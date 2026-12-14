@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.GenusOne
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SimplyConnected
 
 /-!
 # The one-handle model of the twisted `SU(r)` representation model
@@ -39,7 +40,8 @@ is `1`.
 When `ζ` is a primitive `r`-th root of unity, stabilizers on `relationSet r ζ g` are central, so
 each fibre of the incoming map is a copy of `SU(r)`. At genus one, where `relationModuli r ζ 1` is
 a point, the whole handle model is homeomorphic to `SU(r)`; for `r = 2` this is `SU(2)`, a
-three-sphere, embedded by the outgoing map in the genus-two moduli.
+three-sphere, embedded by the outgoing map in the genus-two moduli. Since `SU(r)` is simply
+connected, so is the genus-one handle model.
 
 Over the handle model, the framings of the two ends agree. The pullback along the outgoing end map
 of the orbit map `relationSet r ζ (g + 1) → relationModuli r ζ (g + 1)` is homeomorphic to
@@ -79,6 +81,8 @@ holonomies.
   two points over the same tuple are identified exactly when their handle holonomies agree.
 * `TauCeti.GaugeModuli.handleFramingHomeomorph_apply_snd`: the comparison of framings is
   restriction to the first `g` pairs of holonomies.
+* `TauCeti.GaugeModuli.simplyConnectedSpace_handleModuli_genus_one`: for primitive `ζ`, the
+  genus-one handle model is simply connected.
 
 ## References
 
@@ -414,6 +418,17 @@ theorem handleModuliGenusOneHomeomorph_apply (hζ : IsPrimitiveRoot ζ r)
     (x₀ : relationSet r ζ 1) (C : Matrix.specialUnitaryGroup (Fin r) ℂ) :
     handleModuliGenusOneHomeomorph hζ x₀ C = Quotient.mk _ (x₀, C) :=
   (rfl)
+
+/-- **The genus-one handle model is simply connected.** For a primitive `r`-th root of unity `ζ`,
+the handle model `handleModuli r ζ 1` is homeomorphic to `SU(r)`
+(`TauCeti.GaugeModuli.handleModuliGenusOneHomeomorph`), which is simply connected. So the
+correspondence of a one-handle attached to the torus is simply connected; for `r = 2` it is the
+three-sphere `SU(2)`. -/
+theorem simplyConnectedSpace_handleModuli_genus_one (hζ : IsPrimitiveRoot ζ r) :
+    SimplyConnectedSpace (handleModuli r ζ 1) := by
+  obtain ⟨q⟩ := nonempty_relationModuli_genus_one r ζ hζ
+  obtain ⟨x₀, -⟩ := Quotient.exists_rep q
+  exact (handleModuliGenusOneHomeomorph hζ x₀).symm.toHomotopyEquiv.simplyConnectedSpace
 
 end GenusOne
 

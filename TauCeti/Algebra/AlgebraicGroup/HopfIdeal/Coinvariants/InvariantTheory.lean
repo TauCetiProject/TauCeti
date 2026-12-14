@@ -69,6 +69,20 @@ theorem finiteType_coinvariants_of_isLinearlyReductive [Algebra.FiniteType k H]
   rw [← heq]
   exact ComoduleAlgebra.finiteType_coinvariants hI
 
+/-- The coordinate algebra of an affine group of finite type is finitely presented over the
+invariants of a linearly reductive closed subgroup, since those invariants are finitely
+generated and hence Noetherian. -/
+theorem finitePresentation_coinvariants_of_isLinearlyReductive [Algebra.FiniteType k H]
+    (hI : Coalgebra.IsLinearlyReductive.{u, v, u} k (H ⧸ I.toIdeal)) :
+    I.coinvariants.val.toRingHom.FinitePresentation := by
+  have : Algebra.FiniteType k I.coinvariants := I.finiteType_coinvariants_of_isLinearlyReductive hI
+  have : IsNoetherianRing I.coinvariants := Algebra.FiniteType.isNoetherianRing k I.coinvariants
+  have : Algebra.FiniteType I.coinvariants H :=
+    Algebra.FiniteType.of_restrictScalars_finiteType k I.coinvariants H
+  have : Algebra.FinitePresentation I.coinvariants H :=
+    Algebra.FinitePresentation.of_finiteType.mp inferInstance
+  exact RingHom.finitePresentation_algebraMap.mpr inferInstance
+
 /-- Every ideal of the functions invariant under a linearly reductive closed subgroup is
 recovered by extending it to the ambient coordinate algebra and contracting it again. -/
 theorem comap_map_coinvariants_of_isLinearlyReductive

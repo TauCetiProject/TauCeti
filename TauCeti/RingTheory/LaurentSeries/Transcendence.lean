@@ -7,12 +7,17 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import Mathlib.RingTheory.Algebraic.Defs
+-- Proof-only: power series without constant term are transcendental.
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
-# Laurent series of negative order are transcendental
+# Laurent series of nonzero order are transcendental
 
 For a Laurent series of negative order over a commutative ring without zero divisors,
 the leading term of a polynomial in the series cannot cancel against the lower powers.
+A series of positive order is the image of a nonzero power series without constant term, which
+is transcendental by `PowerSeries.transcendental_of_constantCoeff_eq_zero`. So every Laurent
+series of nonzero order is transcendental over the coefficients.
 
 ## Provenance
 
@@ -43,5 +48,29 @@ theorem transcendental_of_orderTop_lt_zero {k : Type*} [CommRing k] [NoZeroDivis
   rw [hF, HahnSeries.leadingCoeff_zero] at hc
   exact (mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hne)
     (pow_ne_zero _ (HahnSeries.leadingCoeff_ne_zero.mpr hJ))) hc.symm
+
+/-- A Laurent series of nonzero order is transcendental over a coefficient ring without zero
+divisors. -/
+theorem transcendental_of_order_ne_zero {k : Type*} [CommRing k] [NoZeroDivisors k]
+    {J : LaurentSeries k} (h : J.order ≠ 0) : Transcendental k J := by
+  have hJ : J ≠ 0 := fun he ↦ h (by simp [he])
+  rcases h.lt_or_gt with hneg | hpos
+  · exact transcendental_of_orderTop_lt_zero <| by
+      rw [← HahnSeries.order_eq_orderTop_of_ne_zero hJ]
+      exact_mod_cast hneg
+  · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hpos.le
+    set Q : PowerSeries k := PowerSeries.X ^ n * J.powerSeriesPart
+    have hQ : HahnSeries.ofPowerSeries ℤ k Q = J :=
+      LaurentSeries.X_order_mul_powerSeriesPart hn.symm
+    have hQ0 : PowerSeries.constantCoeff Q = 0 := by
+      have : n ≠ 0 := by rintro rfl; omega
+      simp [Q, zero_pow this]
+    have hQne : Q ≠ 0 := fun h ↦ hJ (by rw [← hQ, h, map_zero])
+    rw [← hQ, ← _root_.LaurentSeries.coe_algebraMap,
+      ← IsScalarTower.toAlgHom_apply k (PowerSeries k) (LaurentSeries k), Transcendental,
+      isAlgebraic_algHom_iff _ (by
+        simpa [_root_.LaurentSeries.coe_algebraMap] using
+          HahnSeries.ofPowerSeries_injective (Γ := ℤ) (R := k))]
+    exact PowerSeries.transcendental_of_constantCoeff_eq_zero hQ0 hQne
 
 end TauCeti.LaurentSeries

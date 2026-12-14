@@ -171,7 +171,7 @@ theorem rootSubgroupPoints_inl_mul_inr_of_lt_two (i : Fin 4) (hi : (i : ℕ) < 2
   simp only [Subgroup.coe_mul, Units.val_mul, coe_rootSubgroupPoints_inl_of_lt_two i hi,
     coe_rootSubgroupPoints_inr_of_lt_two i hi, toAdd_ofAdd,
     coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
-    diagGL_coe, torusCharacter_mulSingle]
+    Matrix.GeneralLinearGroup.coe_diagonal_apply, torusCharacter_mulSingle]
   -- The certificate uses `Fin 2`; its embedding into `Fin 4` is exactly the long-node inclusion.
   exact longGaussMatrix ⟨i.val, hi⟩ a b u hu
 

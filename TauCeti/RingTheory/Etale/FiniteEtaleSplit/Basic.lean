@@ -193,10 +193,11 @@ theorem quotient_span_singleton (h : IsTotallySplit R T) {ε : T} (hε : IsIdemp
   have hle (j : Fin m) : Ideal.span {1 - e j} ≤ Ideal.span {1 - e' j} :=
     Ideal.span_singleton_le_span_singleton.mpr
       ⟨1 - e j, by linear_combination (a j - 1) * (he j).eq⟩
-  have hker : RingHom.ker (Ideal.Quotient.piFactorₐ R hle) = Ideal.span {ε'} := by
+  have hker : RingHom.ker (RingHomClass.toRingHom (Ideal.Quotient.piFactorₐ R hle)) =
+      Ideal.span {ε'} := by
     rw [← Ideal.pi_span]
     ext x
-    simp only [RingHom.mem_ker, Ideal.mem_pi, funext_iff, Pi.zero_apply,
+    simp only [RingHom.mem_ker, RingHom.coe_coe, Ideal.mem_pi, funext_iff, Pi.zero_apply,
       Ideal.Quotient.piFactorₐ_apply]
     refine forall_congr' fun j ↦ ?_
     rw [← RingHom.mem_ker, Ideal.Quotient.factor_ker, Ideal.map_span, Set.image_singleton]
@@ -209,9 +210,9 @@ theorem quotient_span_singleton (h : IsTotallySplit R T) {ε : T} (hε : IsIdemp
 idempotent `(0, 1)`. -/
 theorem of_prod_fst {A B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
     (h : IsTotallySplit R (A × B)) : IsTotallySplit R A := by
-  have hfst : RingHom.ker (AlgHom.fst R A B) = Ideal.span {((0, 1) : A × B)} := by
+  have hfst : RingHom.ker (AlgHom.fst R A B : A × B →+* A) = Ideal.span {((0, 1) : A × B)} := by
     ext ⟨a, b⟩
-    simp only [RingHom.mem_ker, AlgHom.fst_apply, Ideal.mem_span_singleton']
+    simp only [RingHom.mem_ker, RingHom.coe_coe, AlgHom.fst_apply, Ideal.mem_span_singleton']
     refine ⟨fun ha ↦ ⟨(0, b), by simp [ha]⟩, fun ⟨⟨_, c⟩, hc⟩ ↦ ?_⟩
     simpa using (congrArg Prod.fst hc).symm
   exact (h.quotient_span_singleton (ε := ((0, 1) : A × B)) (by ext <;> simp)).of_algEquiv
@@ -307,7 +308,7 @@ theorem of_surjective {T' : Type*} [CommRing T'] [Algebra R T'] [Algebra.Etale R
   have := h.etale
   let := g.toAlgebra
   have : Algebra.Etale T T' := .of_restrictScalars R T T'
-  have hidem : IsIdempotentElem (RingHom.ker g) :=
+  have hidem : IsIdempotentElem (RingHom.ker (g : T →+* T')) :=
     (Algebra.FormallyEtale.iff_of_surjective (R := T) (S := T') hg).mp inferInstance
   obtain ⟨ε, hε, hker⟩ := (Ideal.isIdempotentElem_iff_of_fg _
     (Algebra.FinitePresentation.ker_fG_of_surjective (Algebra.ofId T T') hg)).mp hidem
@@ -330,7 +331,7 @@ theorem _root_.Algebra.IsFiniteSplit.of_surjective {K B C : Type*} [Field K] [Co
   have : IsNoetherianRing B := isNoetherian_of_tower K inferInstance
   -- Every `x` is `x * (x * y)`, where `y` inverts the nonzero coordinates of `x` in `Fin m → K`,
   -- so the kernel of `g` is an idempotent ideal.
-  have hidem : IsIdempotentElem (RingHom.ker g) := by
+  have hidem : IsIdempotentElem (RingHom.ker (g : B →+* C)) := by
     refine le_antisymm Ideal.mul_le_right fun x hx ↦ ?_
     have hx' : x = x * (x * e.symm fun i ↦ (e x i)⁻¹) := e.injective <| funext fun i ↦ by
       by_cases h : e x i = 0 <;> simp [h]

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
+public import TauCeti.LinearAlgebra.Pi.Blocks
 
 import Mathlib.Algebra.FiveLemma
 import Mathlib.LinearAlgebra.DirectSum.Finsupp
@@ -52,6 +53,9 @@ equivalence and is compatible with identities, composition and inverses.
   left factor.
 * `TensorProduct.piRightHom_bijective_of_finitePresentation`: tensoring with a finitely presented
   module commutes with arbitrary products.
+* `TensorProduct.piLeft_tmul`: the image of a pure tensor under `TensorProduct.piLeft`.
+* `TensorProduct.equivPiOfBijective`: an isomorphism `R ≃ ∀ i, M i`, `r ↦ (r • b i)ᵢ`, onto a
+  finite product splits every `R`-module `N` as `∀ i, M i ⊗[R] N`, via `n ↦ (b i ⊗ n)ᵢ`.
 * `TensorProduct.piRightHom_injective`: tensoring with a projective module maps injectively into
   an arbitrary product of tensor products.
 * `TensorProduct.piScalarRight_one_tmul`: `1 ⊗ x` corresponds to `algebraMap R N ∘ x`.
@@ -66,6 +70,9 @@ equivalence and is compatible with identities, composition and inverses.
 * `TensorProduct.piScalarRight_rTensor`: `piScalarRight` is natural in the module.
 * `TensorProduct.one_tmul_single_ne_zero`: the basis vector `1 ⊗ eᵢ` of `A ⊗[R] (ι → R)` is
   nonzero over a nontrivial `A`.
+* `TensorProduct.piRight_comp_baseChange_ofBlocks`: under `TensorProduct.piRight`, the base change
+  of a map between finite products assembled from blocks (`LinearMap.ofBlocks`) is assembled from
+  the base-changed blocks.
 
 ## References
 
@@ -98,6 +105,42 @@ section CommSemiring
 
 variable [CommSemiring R] [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
   {N N' : Type*} [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module R N']
+
+/-- The distributivity `(∀ i, M i) ⊗[R] N ≃ ∀ i, M i ⊗[R] N` sends `x ⊗ n` to `(x i ⊗ n)ᵢ`. -/
+theorem piLeft_tmul [Fintype ι] [DecidableEq ι] (x : ∀ i, M i) (n : N) :
+    piLeft R N M (x ⊗ₜ n) = fun i ↦ x i ⊗ₜ n :=
+  rfl
+
+variable (N) in
+/-- If `r ↦ (r • b i)ᵢ` is a bijection from `R` onto the finite product `∀ i, M i` (for instance
+`R → ∀ i, Bᵢ` with `b i = 1` for a decomposition of `R` as a finite product of rings `Bᵢ`), then
+every `R`-module `N` splits as `∀ i, M i ⊗[R] N`, via `n ↦ (b i ⊗ n)ᵢ`
+(`TensorProduct.equivPiOfBijective_apply`). It is the composite of `N ≃ R ⊗[R] N`, the
+isomorphism `R ≃ ∀ i, M i` and `TensorProduct.piLeft`. -/
+noncomputable def equivPiOfBijective [Finite ι] (b : ∀ i, M i)
+    (hb : Function.Bijective fun (r : R) i ↦ r • b i) : N ≃ₗ[R] ∀ i, M i ⊗[R] N :=
+  letI := Fintype.ofFinite ι
+  open scoped Classical in
+  (TensorProduct.lid R N).symm ≪≫ₗ
+    (LinearEquiv.ofBijective (LinearMap.pi fun i ↦ LinearMap.toSpanSingleton R (M i) (b i))
+      (by
+        have h : (fun (r : R) i ↦ r • b i) =
+            ⇑(LinearMap.pi fun i ↦ LinearMap.toSpanSingleton R (M i) (b i)) :=
+          funext fun r ↦ funext fun i ↦ (LinearMap.toSpanSingleton_apply R (M i) (b i) r).symm
+        exact h ▸ hb)).rTensor N ≪≫ₗ
+    piLeft R N M
+
+/-- Each component of `TensorProduct.equivPiOfBijective` sends `n` to `b i ⊗ₜ n`. -/
+@[simp]
+theorem equivPiOfBijective_apply [Finite ι] (b : ∀ i, M i)
+    (hb : Function.Bijective fun (r : R) i ↦ r • b i) (n : N) (i : ι) :
+    equivPiOfBijective N b hb n i = b i ⊗ₜ n := by
+  let := Fintype.ofFinite ι
+  classical
+  rw [equivPiOfBijective, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    TensorProduct.lid_symm_apply, LinearEquiv.rTensor_tmul, piLeft_tmul,
+    LinearEquiv.ofBijective_apply]
+  simp only [LinearMap.pi_apply, LinearMap.toSpanSingleton_apply, one_smul]
 
 /-- The comparison map `N ⊗[R] (∀ i, M i) → ∀ i, N ⊗[R] M i` is natural in `N`. -/
 theorem piRightHom_comp_rTensor (f : N →ₗ[R] N') :
@@ -159,6 +202,25 @@ theorem piRightHom_apply_eq_lTensor_proj (S : Type*) [CommSemiring S] [Algebra R
   simpa only [LinearMap.pi_proj, LinearMap.lTensor_id, LinearMap.id_apply] using
     congrFun (piRightHom_lTensor_pi S (fun j ↦ LinearMap.proj (R := R) (φ := M) j) x) i
 
+/-- Composing `TensorProduct.piRight R S N M` with `(LinearMap.pi f).lTensor N` yields
+`LinearMap.pi fun i ↦ (f i).lTensor N`. -/
+theorem piRight_comp_lTensor_pi (S : Type*) [CommSemiring S] [Algebra R S] [Module S N]
+    [IsScalarTower R S N] [Fintype ι] [DecidableEq ι] (f : ∀ i, N' →ₗ[R] M i) :
+    (piRight R S N M : N ⊗[R] (∀ i, M i) → ∀ i, N ⊗[R] M i) ∘
+        ((LinearMap.pi f).lTensor N) = LinearMap.pi fun i ↦ (f i).lTensor N :=
+  funext fun x ↦ funext fun i ↦ by
+    simpa only [Function.comp_apply, piRight_apply, LinearMap.pi_apply] using
+      congrFun (piRightHom_lTensor_pi S f x) i
+
+/-- For a finite family `f : ∀ i, N' →ₗ[R] M i`, `LinearMap.pi fun i ↦ (f i).lTensor N` is
+injective if and only if `(LinearMap.pi f).lTensor N` is injective. -/
+theorem pi_lTensor_injective_iff [Finite ι] (f : ∀ i, N' →ₗ[R] M i) :
+    Function.Injective (LinearMap.pi fun i ↦ (f i).lTensor N) ↔
+      Function.Injective ((LinearMap.pi f).lTensor N) := by
+  classical
+  let := Fintype.ofFinite ι
+  rw [← piRight_comp_lTensor_pi R f, (piRight R R N M).injective.of_comp_iff]
+
 /-- For a finite family, a tensor over a product equals a pure tensor exactly when the
 corresponding coordinate equations hold. -/
 theorem lTensor_pi_eq_tmul_iff [Finite ι] (f : ∀ i, N' →ₗ[R] M i)
@@ -210,6 +272,24 @@ theorem one_tmul_single_ne_zero [Nontrivial A] (i : ι) :
   simpa using congr_arg (fun w ↦ piScalarRightHom R A A ι w i) h
 
 end PiScalarRight
+
+section OfBlocks
+
+variable (A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] {κ : Type*} [Fintype ι]
+  [DecidableEq ι] [Fintype κ] [DecidableEq κ] [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+  {N : κ → Type*} [∀ j, AddCommMonoid (N j)] [∀ j, Module R (N j)]
+
+/-- **Base change of a map assembled from blocks.** For a map `LinearMap.ofBlocks f` between finite
+products assembled from blocks `f i j : M i → N j`, the isomorphisms `TensorProduct.piRight` of
+`A ⊗[R] Π i, M i` with `Π i, A ⊗[R] M i` carry the base change of the map to the map assembled
+from the base-changed blocks `(f i j).baseChange A`. -/
+theorem piRight_comp_baseChange_ofBlocks (f : ∀ i j, M i →ₗ[R] N j) :
+    (piRight R A A N).toLinearMap ∘ₗ (LinearMap.ofBlocks f).baseChange A =
+      LinearMap.ofBlocks (fun i j ↦ (f i j).baseChange A) ∘ₗ (piRight R A A M).toLinearMap := by
+  ext a x j
+  simp [LinearMap.ofBlocks_apply, tmul_sum]
+
+end OfBlocks
 
 section CommRing
 

@@ -22,6 +22,8 @@ all of which a construction transporting a group of matrices along a change of s
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.map_eq_unitsMap`: `map f` is `Units.map` of `f.mapMatrix`, the form
+  of lemmas stated for semiring homomorphisms.
 * `Matrix.GeneralLinearGroup.piEquiv_apply_eq_map_eval`: a component of a matrix over a product
   is its image under evaluation.
 * `Matrix.GeneralLinearGroup.piEquiv_mapEquiv_apply_eq_map` and
@@ -42,6 +44,9 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.map_iterate`: iterating `map σ` equals `map (σ ^ l)`.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
+* `Matrix.inv_mulVec_mulVec_comp`: for any invertible matrix `U : (Matrix ι ι K)ˣ` satisfying
+  `M * U.val.map φ = U.val`, left multiplication by `U⁻¹` intertwines `y ↦ M *ᵥ (φ ∘ y)` with
+  `y ↦ φ ∘ y`.
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
 * `Matrix.GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff`: a scalar matrix lies in this kernel
@@ -67,6 +72,23 @@ public section
 namespace Matrix.GeneralLinearGroup
 
 variable {n R S : Type*} [DecidableEq n] [Fintype n] [CommRing R] [CommRing S]
+
+/-- Change of scalars `map f` is `Units.map` of the entrywise ring hom `f.mapMatrix`; this lets a
+lemma stated with `Units.map`, such as `map_inverseTranspose`, be applied to `map f`. -/
+theorem map_eq_unitsMap (f : R →+* S) :
+    map (n := n) f = Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) := rfl
+
+/-- After change of scalars along `f`, the matrix of `g` factors as `F (F⁻¹ g)` for any `F`. -/
+theorem map_val_eq_mul_inv_mul (F : GL n S) (f : R →+* S) (g : GL n R) :
+    (g : Matrix n n R).map f = (F : Matrix n n S) * ((F⁻¹ * map f g : GL n S) : Matrix n n S) := by
+  rw [← Units.val_mul, mul_inv_cancel_left, val_map_apply]
+
+/-- The entry `(i, j)` of `F g`, `g` read along `f`, is the coordinate `i` of `F` applied to the
+column `j` of `g` read along `f`. -/
+theorem mul_map_apply (F : GL n S) (f : R →+* S) (g : GL n R) (i j : n) :
+    ((F * map f g : GL n S) : Matrix n n S) i j =
+      ((F : Matrix n n S) *ᵥ (f ∘ (g : Matrix n n R).col j)) i := by
+  rw [← col_map, ← val_map_apply, ← col_mul_eq_mulVec_col, col_apply, Units.val_mul]
 
 /-- The component of an invertible matrix over a product of rings is its image under the
 corresponding evaluation homomorphism. -/
@@ -192,6 +214,21 @@ theorem coe_map_inv_mulVec_map_mulVec (f : R →+* S) (g : GL n R) (v : n → S)
     g.val⁻¹.map f *ᵥ (g.val.map f *ᵥ v) = v := by
   rw [Matrix.mulVec_mulVec, coe_map_inv_mul_map, Matrix.one_mulVec]
 
+/-- If `U : (Matrix ι ι K)ˣ` satisfies `M * U.val.map φ = U.val`, then left multiplication by `U⁻¹`
+intertwines `y ↦ M *ᵥ (φ ∘ y)` with `y ↦ φ ∘ y`. -/
+theorem _root_.Matrix.inv_mulVec_mulVec_comp {ι K : Type*} [Fintype ι] [DecidableEq ι] [Semiring K]
+    (U : (Matrix ι ι K)ˣ) {M : Matrix ι ι K} {φ : K →+* K}
+    (hinv : M * U.val.map φ = U.val) (y : ι → K) :
+    (↑U⁻¹ : Matrix ι ι K) *ᵥ (M *ᵥ (φ ∘ y)) = φ ∘ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y) := by
+  have hy : y = U.val *ᵥ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y) := by
+    rw [Matrix.mulVec_mulVec, Units.mul_inv, Matrix.one_mulVec]
+  conv_lhs => rw [hy]
+  have hmap : φ ∘ (U.val *ᵥ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y)) =
+      U.val.map φ *ᵥ (φ ∘ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y)) :=
+    funext (φ.map_mulVec U.val _)
+  rw [hmap, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hinv, Units.inv_mul,
+    Matrix.one_mulVec]
+
 /-- The kernel of reduction `GL n R → GL n (R ⧸ I)`, the principal congruence level of `I`,
 consists of the matrices congruent to the identity matrix entrywise modulo `I`. -/
 theorem mem_ker_map_quotientMk_iff (I : Ideal R) {g : GL n R} :
@@ -229,9 +266,10 @@ theorem map_det_ker_map_quotientMk [Nonempty n] (I : Ideal R) :
   · rintro _ ⟨g, hg, rfl⟩
     rw [MonoidHom.mem_ker, ← GeneralLinearGroup.map_det, MonoidHom.mem_ker.mp hg, map_one]
   · let i : n := Classical.arbitrary n
-    refine ⟨TauCeti.diagGL (Pi.mulSingle i u), ?_, by
+    refine ⟨Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i u), ?_, by
       rw [TauCeti.det_diagGL, Fintype.prod_pi_mulSingle' i]⟩
-    rw [SetLike.mem_coe, MonoidHom.mem_ker, TauCeti.map_diagGL, ← map_one TauCeti.diagGL]
+    rw [SetLike.mem_coe, MonoidHom.mem_ker, TauCeti.map_diagGL,
+        ← map_one Matrix.GeneralLinearGroup.diagonal]
     congr 1
     funext j
     rcases eq_or_ne j i with rfl | hj

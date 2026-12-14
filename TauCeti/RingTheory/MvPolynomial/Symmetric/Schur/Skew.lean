@@ -14,17 +14,36 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 The skew Schur polynomial of `outer / inner` is the weight generating function of its
 semistandard tableaux in a finite alphabet. This file supplies the tableau-sum definition over
 any commutative semiring, its coefficients and homogeneity, its agreement with the native Schur
-polynomial on straight shapes, and stability under setting the last variable to zero.
+polynomial on straight shapes, and stability under setting the last variable to zero. The weight
+monomial of a tableau is the product of the variables given by its entries
+(`TauCeti.BoundedSkewSSYT.monomial_weight_eq_prod_X`).
 These identities allow straight and skew tableau generating functions to be used together.
 
 Containment is built into the tableau type: if `inner ≤ outer` fails the polynomial is zero.
 For `inner = outer` there is one empty tableau, contributing `1`, including in zero variables.
 No symmetry or Littlewood–Richardson expansion is asserted here.
 
+The file closes with the splitting of the alphabet. Cutting a tableau in `d + e` letters at the
+letter `d` (`TauCeti.BoundedSkewSSYT.sum_eq_sum_Icc`) gives
+`s_(λ/μ)(x, y) = ∑_ν s_(ν/μ)(x) s_(λ/ν)(y)`, the sum over the diagrams `μ ≤ ν ≤ λ`, for the
+alphabets `x` of `d` letters and `y` of `e` letters. In particular
+`s_λ(x, y) = ∑_(ν ≤ λ) s_ν(x) s_(λ/ν)(y)`. These are the identities that the comultiplication of
+the symmetric functions, which also splits the alphabet, turns into coproduct formulas for Schur
+and skew Schur functions.
+
+## Main results
+
+* `TauCeti.skewSchurPoly_add_eq_sum`: the skew Schur polynomial in the letters `Fin (d + e)` as a
+  sum of products of skew Schur polynomials in the first `d` and the last `e` letters.
+* `TauCeti.rename_finSumFinEquiv_symm_skewSchurPoly`,
+  `TauCeti.rename_finSumFinEquiv_symm_diagramSchurPoly`: the same identity on the disjoint alphabet
+  `Fin d ⊕ Fin e`, for skew and for straight shapes.
+
 ## References
 
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), §5.1.
-* I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, second edition, Chapter I, §5.
+* I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, second edition, Chapter I, §5,
+  including the splitting of the alphabet.
 -/
 
 public section
@@ -85,6 +104,59 @@ theorem weight_botEquiv (T : BoundedSkewSSYT n ⊥ outer) :
   simp only [BoundedSSYT.weight_apply, weight_apply,
     SemistandardYoungTableau.content_apply, SkewSemistandardYoungTableau.content_apply,
     botEquiv_apply, YoungDiagram.cells_bot, Finset.sdiff_empty]
+
+/-- The weight monomial of a bounded skew tableau is the product of the variables given by its
+entries on the skew cells. -/
+theorem monomial_weight_eq_prod_X {R : Type*} [CommSemiring R]
+    (T : BoundedSkewSSYT n inner outer) :
+    monomial T.weight (1 : R) = ∏ c : (outer.cells \ inner.cells : Finset (ℕ × ℕ)),
+      X ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩ := by
+  classical
+  have hw : T.weight = ∑ c : (outer.cells \ inner.cells : Finset (ℕ × ℕ)),
+      Finsupp.single ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩ 1 := by
+    ext k
+    rw [weight_apply, SkewSemistandardYoungTableau.content_apply]
+    simp [Finsupp.finsetSum_apply, Finsupp.single_apply, Fin.ext_iff, sum_boole,
+      filter_attach fun c : ℕ × ℕ => T.val c.1 c.2 = k]
+  rw [hw, monomial_sum_one]
+  exact prod_congr rfl fun c _ => (X_pow_eq_monomial.symm.trans (pow_one _))
+
+/-! ### Splitting the alphabet -/
+
+variable {d e : ℕ} {ν : YoungDiagram}
+
+/-- The lower part of a tableau split at `d` carries the weight of the first `d` letters.
+
+Not a `simp` lemma: `simp` proves it from `TauCeti.BoundedSkewSSYT.weight_apply` and
+`TauCeti.BoundedSkewSSYT.content_lowerPart`. -/
+theorem weight_lowerPart (T : BoundedSkewSSYT (d + e) inner outer)
+    (hν : T.val.splitShape d = ν) (i : Fin d) :
+    (lowerPart T ν hν).weight i = T.weight (Fin.castAdd e i) := by
+  simp [weight_apply, content_lowerPart _ _ i.isLt]
+
+/-- The upper part of a tableau split at `d` carries the weight of the last `e` letters.
+
+Not a `simp` lemma: `simp` proves it from `TauCeti.BoundedSkewSSYT.weight_apply` and
+`TauCeti.BoundedSkewSSYT.content_upperPart`. -/
+theorem weight_upperPart (T : BoundedSkewSSYT (d + e) inner outer)
+    (hν : T.val.splitShape d = ν) (j : Fin e) :
+    (upperPart T ν hν).weight j = T.weight (Fin.natAdd d j) := by
+  simp [weight_apply]
+
+/-- **The weight of a tableau split at `d`** is the weight of its lower part on the first `d`
+letters plus the weight of its upper part on the last `e` letters. -/
+theorem weight_eq_mapDomain_lowerPart_add_mapDomain_upperPart
+    (T : BoundedSkewSSYT (d + e) inner outer) (hν : T.val.splitShape d = ν) :
+    T.weight = Finsupp.mapDomain (Fin.castAdd e) (lowerPart T ν hν).weight +
+      Finsupp.mapDomain (Fin.natAdd d) (upperPart T ν hν).weight := by
+  ext k
+  refine Fin.addCases (fun i => ?_) (fun j => ?_) k
+  · rw [Finsupp.add_apply, Finsupp.mapDomain_apply_of_injective (Fin.castAdd_injective _ _),
+      Finsupp.mapDomain_of_notMem_range _ _ (by simp [Fin.ext_iff]; omega), weight_lowerPart,
+      add_zero]
+  · rw [Finsupp.add_apply, Finsupp.mapDomain_apply_of_injective (Fin.natAdd_injective _ _),
+      Finsupp.mapDomain_of_notMem_range _ _ (by simp [Fin.ext_iff]; omega), weight_upperPart,
+      zero_add]
 
 end BoundedSkewSSYT
 
@@ -194,5 +266,61 @@ theorem aeval_snoc_zero_skewSchurPoly :
       have hi : Fin.castLE (Nat.le_succ n) i = i.castSucc := Fin.ext rfl
       simp only [Function.comp_apply, hi, Fin.snoc_castSucc]
     rw [hx, aeval_X_left_apply]
+
+
+/-! ### Splitting the alphabet -/
+
+section Split
+
+variable (R) (d e : ℕ)
+
+/-- **A skew Schur polynomial in two consecutive alphabets.** In the letters `x₀, …, x_(d+e-1)`,
+the skew Schur polynomial of `outer / inner` is the sum, over the diagrams `ν` between `inner` and
+`outer`, of the skew Schur polynomial of `ν / inner` in the first `d` letters times that of
+`outer / ν` in the last `e` letters. -/
+theorem skewSchurPoly_add_eq_sum (inner outer : YoungDiagram) :
+    skewSchurPoly (d + e) R inner outer =
+      ∑ ν ∈ Finset.Icc inner outer, rename (Fin.castAdd e) (skewSchurPoly d R inner ν) *
+        rename (Fin.natAdd d) (skewSchurPoly e R ν outer) := by
+  calc skewSchurPoly (d + e) R inner outer
+      = ∑ T : BoundedSkewSSYT (d + e) inner outer,
+          monomial (Finsupp.mapDomain (Fin.castAdd e)
+              (BoundedSkewSSYT.lowerPart T _ rfl).weight +
+            Finsupp.mapDomain (Fin.natAdd d) (BoundedSkewSSYT.upperPart T _ rfl).weight) 1 :=
+        (skewSchurPoly_eq_sum _ _ _ _).trans <| Finset.sum_congr rfl fun T _ => by
+          rw [← BoundedSkewSSYT.weight_eq_mapDomain_lowerPart_add_mapDomain_upperPart]
+    _ = ∑ ν ∈ Finset.Icc inner outer, ∑ U : BoundedSkewSSYT d inner ν,
+          ∑ V : BoundedSkewSSYT e ν outer,
+            monomial (Finsupp.mapDomain (Fin.castAdd e) U.weight +
+              Finsupp.mapDomain (Fin.natAdd d) V.weight) (1 : R) :=
+        BoundedSkewSSYT.sum_eq_sum_Icc d e inner outer fun _ U V =>
+          monomial (Finsupp.mapDomain (Fin.castAdd e) U.weight +
+            Finsupp.mapDomain (Fin.natAdd d) V.weight) (1 : R)
+    _ = _ := by
+      simp only [skewSchurPoly_eq_sum, map_sum, Finset.sum_mul_sum, rename_monomial,
+        monomial_mul_monomial, mul_one]
+
+/-- **A skew Schur polynomial in two disjoint alphabets**: on the alphabet `Fin d ⊕ Fin e`, the
+skew Schur polynomial of `outer / inner` is `∑_ν s_(ν/inner)(x) s_(outer/ν)(y)`, the sum over the
+diagrams `ν` between `inner` and `outer`. -/
+theorem rename_finSumFinEquiv_symm_skewSchurPoly (inner outer : YoungDiagram) :
+    rename finSumFinEquiv.symm (skewSchurPoly (d + e) R inner outer) =
+      ∑ ν ∈ Finset.Icc inner outer, rename Sum.inl (skewSchurPoly d R inner ν) *
+        rename Sum.inr (skewSchurPoly e R ν outer) := by
+  have hl : (finSumFinEquiv.symm ∘ Fin.castAdd e : Fin d → Fin d ⊕ Fin e) = Sum.inl :=
+    funext finSumFinEquiv_symm_apply_castAdd
+  have hr : (finSumFinEquiv.symm ∘ Fin.natAdd d : Fin e → Fin d ⊕ Fin e) = Sum.inr :=
+    funext finSumFinEquiv_symm_apply_natAdd
+  simp only [skewSchurPoly_add_eq_sum, map_sum, map_mul, rename_rename, hl, hr]
+
+/-- **A Schur polynomial in two disjoint alphabets**: on the alphabet `Fin d ⊕ Fin e`,
+`s_μ(x, y) = ∑_(ν ≤ μ) s_ν(x) s_(μ/ν)(y)`. -/
+theorem rename_finSumFinEquiv_symm_diagramSchurPoly (μ : YoungDiagram) :
+    rename finSumFinEquiv.symm (diagramSchurPoly (d + e) R μ) =
+      ∑ ν ∈ Finset.Icc ⊥ μ, rename Sum.inl (diagramSchurPoly d R ν) *
+        rename Sum.inr (skewSchurPoly e R ν μ) := by
+  simpa only [skewSchurPoly_bot] using rename_finSumFinEquiv_symm_skewSchurPoly R d e ⊥ μ
+
+end Split
 
 end TauCeti

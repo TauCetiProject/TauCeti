@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Adjoint
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Domain
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing
 
 /-!
 # Pre-gluing a Floer cylinder at the output end of the capped input-exchange family
@@ -41,6 +44,13 @@ there is pre-gluing at a fixed end of the pair of pants (`TauCeti.Floer.preglueE
   ).
   This is the case of the recentred output end of the estimate at a moved end, in
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Adjoint`.
+* **The pre-glued map solves the Floer equation far out on both ends.** Near the points of the
+  input end at `1` beyond the height `0` the pre-glued map is `u`, and beyond the height `R + 1` of
+  the recentred output end it is the translate of `v`, where the capped datum is the datum of the
+  input-exchange family. So `w_R` solves the Floer equation of the capped datum far out on both
+  ends whenever `u` does on the input end and `v` is a Floer cylinder
+  (`TauCeti.SymplecticForm.`
+  `isComplexLinearMap_perturbedFDeriv_cappedExchangePerturbation_preglueAffineEnd`).
 
 ## References
 
@@ -234,6 +244,72 @@ eventually_le_mul_integral_floerLinearizationAdjoint_cappedExchangePerturbation_
   have hηR' : tsupport η ⊆ realChart (fun w ↦ (w - c) / 1) ⁻¹' endRegion inf (R / 2) :=
     fun z hz ↦ by simpa only [mem_preimage, hA'] using hηR hz
   simpa only [hψ, endCenter_inf, mul_zero, add_zero] using hR hη hηc hηR'
+
+/-- **The map pre-glued at the output end of the capped family solves the Floer equation far out
+on its ends.** Let `H` be period-one Hamiltonians differentiable in the target point, `L ≥ 2` and
+`0 ≤ c ≤ 1`, let `x` be a `C¹` loop and `v` a `C¹` Floer cylinder for `J_e(t)` and `H'_∞(t) dt`,
+both of period one in `t`, and let `u` be `C¹` on the capped surface `ℂ ∖ {1}` and solve the Floer
+equation of the capped input-exchange datum `TauCeti.Floer.cappedExchangePerturbation H L c` beyond
+the height `R₁` of the input end at `1`. Let the structure be `J_e(ζ.2)` at the points
+`φ'_∞(ζ) + (c, 0)` of the recentred output end with `ζ.1 ≥ R₁`. Then for `R > 2` the map
+`w_R = preglueAffineEnd c 1 ∞ x u v R` solves the Floer equation of the capped datum beyond the
+height `max R₁ (R + 2)` of the input end, where it is `u`, and of the recentred output end, where it
+is the translate of `v`. -/
+theorem isComplexLinearMap_perturbedFDeriv_cappedExchangePerturbation_preglueAffineEnd
+    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHd : ∀ q t, Differentiable ℝ (H q t)) {L c : ℝ} (hL : 2 ≤ L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je ζ.2)
+    {x : ℝ → V} (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u cappedDomain)
+    (hF : ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord one z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z)) (ω.perturbedFDeriv
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v z = 0)
+    {R : ℝ} (hR : 2 < R) :
+    (∀ z ∈ thricePuncturedSphereReal, max R₁ (R + 2) ≤ (positiveEndCoord one z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J z (preglueAffineEnd c 1 inf x u v R z)) (ω.perturbedFDeriv
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
+        (preglueAffineEnd c 1 inf x u v R) z : ℝ × ℝ →ₗ[ℝ] V)) ∧
+      ∀ z : ℝ × ℝ, max R₁ (R + 2) ≤ (positiveEndCoord inf z).1 →
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+          (J (z + (c, 0)) (preglueAffineEnd c 1 inf x u v R (z + (c, 0)))) (ω.perturbedFDeriv
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+            Complex.I)
+          (preglueAffineEnd c 1 inf x u v R) (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V) := by
+  refine ⟨fun z hz hzR ↦ ?_, fun z hzR ↦ ?_⟩
+  · -- On the input end at `1`, `w_R` agrees with `u` near `z`.
+    have heq := preglueAffineEnd_eventuallyEq_of_ne_inf (x := x) (u := u) (v := v) hc₀ hc₁
+      (by decide : Puncture.one ≠ inf) (by linarith [le_max_right R₁ (R + 2)]) hR
+    rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _ heq, heq.eq_of_nhds]
+    exact hF z hz ((le_max_left _ _).trans hzR)
+  · -- On the recentred output end, the input-exchange family solves the equation there.
+    have h1 : 1 < (positiveEndCoord inf z).1 := by linarith [le_max_right R₁ (R + 2)]
+    have hz : positiveEndChart inf (positiveEndCoord inf z) = z :=
+      positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord (by linarith)
+    have h := ω.isComplexLinearMap_perturbedFDeriv_preglueAffineEnd_positiveEndChart_inf_add hH hHd
+      hc₀ hc₁ hx hxp (hu.mono thricePuncturedSphereReal_subset_cappedDomain) hv hvp hvF
+      (by linarith) (ζ := positiveEndCoord inf z) ((le_max_right _ _).trans hzR)
+      (hJeq_inf _ ((le_max_left _ _).trans hzR))
+    rw [hz] at h
+    -- There the capped datum and the input-exchange datum are both the pair-of-pants datum.
+    have hK (e : ℂ) : (fun y ↦ cappedExchangePerturbation H L c
+        (Complex.equivRealProdCLM.symm (z + (c, 0))) y e) =
+        fun y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm (z + (c, 0))) y e :=
+      funext fun y ↦ by
+        rw [cappedExchangePerturbation_add_eq_of_one_lt_fst_positiveEndCoord hL hc₀ hc₁ h1,
+          exchangePerturbation_add_eq_of_one_lt_fst_positiveEndCoord hc₀ hc₁ h1]
+    rwa [ω.perturbedFDeriv_congr _
+      (Ks' := fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y 1)
+      (Kt' := fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y Complex.I)
+      (hK 1) (hK Complex.I)]
 
 end SymplecticForm
 

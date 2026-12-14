@@ -40,6 +40,10 @@ transpose this extends `A`: the distributional section of a test `t` goes to tha
 criterion that `T ↦ T ∘ Aᵗ` sends the distributional section of `u` to that of `v` when
 `∫ (Aᵗ φ) (u) = ∫ φ (v)` for every `φ`
 (`ContinuousLinearMap.extendBundleDistributionCLM_ofSection_of_integralDensity_eq`).
+If `Aᵗ` has finite propagation, so that for each compact `L ⊆ N` the values of `Aᵗ φ` on `L` only
+depend on `φ` near a fixed compact set, then `T ↦ T ∘ Aᵗ` sends distributional sections of compact
+support to distributional sections of compact support
+(`ContinuousLinearMap.isCompact_dsupport_extendBundleDistributionCLM`).
 
 ## Main declarations
 
@@ -52,15 +56,22 @@ criterion that `T ↦ T ∘ Aᵗ` sends the distributional section of `u` to tha
   characterizes the density transpose.
 * `ContinuousLinearMap.IsDensityTranspose.comp`, `ContinuousLinearMap.densityTranspose_comp`:
   density transposition reverses composition.
+* `ContinuousLinearMap.IsDensityTranspose.sub`, `ContinuousLinearMap.densityTranspose_sub`:
+  density transposition is compatible with differences.
 * `ContinuousLinearMap.extendBundleDistributionCLM`: the action `T ↦ T ∘ Aᵗ` of `A` on
-  distributional sections.
+  distributional sections, compatible with composition and differences
+  (`ContinuousLinearMap.extendBundleDistributionCLM_comp`,
+  `ContinuousLinearMap.extendBundleDistributionCLM_sub`).
 * `ContinuousLinearMap.IsDensityTranspose.extendBundleDistributionCLM_ofSection`: when `A` has a
   density transpose, this action extends `A` from tests to distributional sections.
+* `ContinuousLinearMap.isCompact_dsupport_extendBundleDistributionCLM`: when `Aᵗ` has finite
+  propagation, this action preserves compactly supported distributional sections.
 
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, second edition,
-  Springer, 1990, §6.3 (operators between sections of vector bundles and their transposes on
+  Springer, 1990, §5.2 (properly supported kernels and their action on distributions of compact
+  support) and §6.3 (operators between sections of vector bundles and their transposes on
   dual-density sections).
 -/
 
@@ -188,6 +199,39 @@ theorem extendBundleDistributionCLM_apply (T : BundleDistribution J N F' W)
     A.extendBundleDistributionCLM T φ = T (A.densityTranspose φ) :=
   precompCompactConvergenceCLM_apply_apply _ _ _
 
+variable [T2Space M] [T2Space N] in
+open BundleTest Filter Topology in
+/-- **An operator whose density transpose has finite propagation preserves compactly supported
+distributional sections.** Let `A : Γ_c(W) → Γ_c(V)` be a continuous linear map between bundle
+tests, and suppose that for every compact `L ⊆ N` there is a compact `L' ⊆ M` such that `Aᵗ φ`
+vanishes on `L` whenever the dual-density test `φ` vanishes near `L'`. Then its action
+`T ↦ T ∘ Aᵗ` on distributional sections (`ContinuousLinearMap.extendBundleDistributionCLM`) sends a
+distributional section of compact support to one of compact support. -/
+theorem isCompact_dsupport_extendBundleDistributionCLM
+    (A : BundleTest J F' W →L[ℝ] BundleTest I F V)
+    (hA : ∀ L : Set N, IsCompact L → ∃ L' : Set M, IsCompact L' ∧ ∀ φ : DualDensityTest I M F V,
+      (∀ᶠ x in 𝓝ˢ L', φ x = 0) → ∀ y ∈ L, A.densityTranspose φ y = 0)
+    {T : BundleDistribution J N F' W} (hT : IsCompact (dsupport T)) :
+    IsCompact (dsupport (A.extendBundleDistributionCLM T)) := by
+  have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
+  -- A compact neighbourhood `L` of the support of `T`, and the compact `L' ⊆ M` such that `Aᵗ φ`
+  -- vanishes on `L` whenever `φ` vanishes near `L'`.
+  obtain ⟨L, hL, hTL⟩ := exists_compact_superset hT
+  obtain ⟨L', hL', hAL'⟩ := hA L hL
+  refine hL'.of_isClosed_subset (isClosed_dsupport _) fun x hx ↦ by_contra fun hxL' ↦ ?_
+  -- `A T` vanishes off `L'`: a dual-density test `φ` supported off `L'` vanishes near `L'`, so
+  -- `Aᵗ φ` vanishes on `L`, a neighbourhood of the support of `T`.
+  refine (notMem_dsupport_iff.2 ⟨L'ᶜ, hL'.isClosed.isOpen_compl, hxL',
+    isVanishingOn_iff.2 fun φ hφ ↦ ?_⟩) hx
+  have hAφ : ∀ y ∈ L, A.densityTranspose φ y = 0 := hAL' φ <| mem_nhdsSet_iff_exists.2
+    ⟨(closure {x | φ x ≠ 0})ᶜ, isClosed_closure.isOpen_compl, Set.subset_compl_comm.1 hφ,
+      fun x hx ↦ not_not.1 fun h ↦ hx (subset_closure h)⟩
+  rw [extendBundleDistributionCLM_apply]
+  refine map_eq_zero_of_disjoint_dsupport T (Set.disjoint_of_subset_right hTL
+    (Set.subset_compl_iff_disjoint_right.1 ?_))
+  exact closure_minimal (fun y hy hyL ↦ hy (hAφ y (interior_subset hyL)))
+    isOpen_interior.isClosed_compl
+
 variable [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
   [MeasurableSpace E'] [BorelSpace E'] [J.Boundaryless] [T2Space N] [SigmaCompactSpace N] in
 /-- The action of `A` on distributional sections sends the distributional section of a locally
@@ -204,6 +248,31 @@ theorem extendBundleDistributionCLM_ofSection_of_integralDensity_eq {u : (y : N)
   rw [extendBundleDistributionCLM_apply, BundleDistribution.ofSection_apply hu,
     BundleDistribution.ofSection_apply hv]
   exact h φ
+
+variable [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
+  [MeasurableSpace E'] [BorelSpace E'] [J.Boundaryless] [T2Space N] [SigmaCompactSpace N] in
+/-- **Density transposition is compatible with differences.** If `B` is a density transpose of
+`A` and `B'` one of `A'`, then `B - B'` is a density transpose of `A - A'`. -/
+theorem IsDensityTranspose.sub {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
+    {B' : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W}
+    (hA : A.IsDensityTranspose B) (hA' : A'.IsDensityTranspose B') :
+    (A - A').IsDensityTranspose (B - B') := fun φ t ↦ by
+  have hl : (fun y ↦ (B - B') φ y (t y) : RoughDensity J N (Module.finrank ℝ E')) =
+      (fun y ↦ B φ y (t y)) - fun y ↦ B' φ y (t y) := by
+    funext y
+    rw [_root_.sub_apply, BundleTest.sub_apply, _root_.sub_apply, Pi.sub_apply]
+  have hr : (fun x ↦ φ x ((A - A') t x) : RoughDensity I M (Module.finrank ℝ E)) =
+      (fun x ↦ φ x (A t x)) - fun x ↦ φ x (A' t x) := by
+    funext x
+    rw [_root_.sub_apply, BundleTest.sub_apply, map_sub, Pi.sub_apply]
+  -- The pairings of dual-density tests with bundle tests are integrable, so the defining
+  -- identity of a density transpose is additive.
+  have ht := t.contMDiff.continuous.locallyIntegrableSection J
+  rw [hl, hr, integralDensity_sub (ht.integrableDensity _) (ht.integrableDensity _),
+    integralDensity_sub
+      ((A t).contMDiff.continuous.locallyIntegrableSection I |>.integrableDensity φ)
+      ((A' t).contMDiff.continuous.locallyIntegrableSection I |>.integrableDensity φ),
+    hA φ t, hA' φ t]
 
 end
 
@@ -287,6 +356,25 @@ theorem IsDensityTranspose.extendBundleDistributionCLM_ofSection (h : A.IsDensit
     ((A t).contMDiff.continuous.locallyIntegrableSection I) fun φ ↦ by
       rw [h.densityTranspose_eq]
       exact h φ t
+
+variable {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
+
+/-- **The density transpose of a difference** of operators with density transposes is the
+difference of their density transposes. -/
+theorem densityTranspose_sub (hA : ∃ B, A.IsDensityTranspose B)
+    (hA' : ∃ B, A'.IsDensityTranspose B) :
+    (A - A').densityTranspose = A.densityTranspose - A'.densityTranspose :=
+  (hA.choose_spec.isDensityTranspose_densityTranspose.sub
+    hA'.choose_spec.isDensityTranspose_densityTranspose).densityTranspose_eq
+
+/-- **The action on distributional sections of a difference** is the difference of the actions,
+when both operators have density transposes. -/
+theorem extendBundleDistributionCLM_sub (hA : ∃ B, A.IsDensityTranspose B)
+    (hA' : ∃ B, A'.IsDensityTranspose B) :
+    (A - A').extendBundleDistributionCLM =
+      A.extendBundleDistributionCLM - A'.extendBundleDistributionCLM := by
+  ext T φ
+  simp [densityTranspose_sub hA hA']
 
 end ofSection
 

@@ -12,7 +12,6 @@ public import TauCeti.Analysis.Complex.RiemannSurface.RationalFunction
 public import TauCeti.NumberTheory.ModularForms.QExpansion.FunctionField
 import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.FiniteHolomorphicMap
-import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Cofinite
 import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Degree
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Integral
@@ -318,7 +317,6 @@ theorem _root_.Subgroup.exists_compactifiedQuotientComap_eq_iff (H : _root_.Subg
       _root_.Subgroup.compactifiedQuotientMap_ofQuotient]
     refine congrArg (G ∘ ofQuotient) (Quotient.sound (orbitRel_apply.2 ?_))
     exact ⟨⟨sl2zToPSL2R γ, γ, psl2zToPSL2R_mk γ⟩, UpperHalfPlane.sl2zToPSL2R_smul γ τ⟩
-  have := (_root_.Subgroup.isCofinite_map_sl2zToPSL2R H).compactSpace_compactifiedQuotient
   set β := jFiniteHolomorphicMap.comp (Fuchsian.compactifiedQuotientFiniteHolomorphicMap h)
   -- Over a finite point of the sphere, the fibre of `β` consists of the orbits of the
   -- `SL(2, ℤ)`-translates of one point of the upper half-plane, where `F` takes one value.
@@ -357,7 +355,6 @@ theorem _root_.Subgroup.isIntegral_adjoin_jMeromorphicFunction_iff (H : _root_.S
       {_root_.Subgroup.compactifiedQuotientComap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R
         jMeromorphicFunction}) F ↔
       ∀ τ : ℍ, F (ofQuotient (Quotient.mk _ τ)) ≠ ∞ := by
-  have := (_root_.Subgroup.isCofinite_map_sl2zToPSL2R H).compactSpace_compactifiedQuotient
   let β := jFiniteHolomorphicMap.comp
     (Fuchsian.compactifiedQuotientFiniteHolomorphicMap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R)
   have hj : comap β β.holomorphic β.nonconstant coordinate =

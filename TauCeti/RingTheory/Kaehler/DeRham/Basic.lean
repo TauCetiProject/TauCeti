@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.IntegerGrading
 public import TauCeti.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Kaehler.MapSemilinear
+public import TauCeti.RingTheory.Derivation.ExtDeriv
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
@@ -23,10 +24,11 @@ satisfying the graded Leibniz rule
 
 `extDeriv R S (x * y) = extDeriv R S x * y + involute x * extDeriv R S y`.
 
-Equipped with the cohomological `ℤ`-grading `grading R S` obtained by restricting scalars from
-`TauCeti.ExteriorAlgebra.integerGrading S Ω[S⁄R]` to `R`, this makes `ExteriorAlgebra S Ω[S⁄R]` a
-differential graded `R`-algebra (`isDGAlgebra R S`), valid in arbitrary characteristic without
-smoothness or finiteness assumptions on `R → S`.
+Equipped with the cohomological `ℤ`-grading
+`TauCeti.ExteriorAlgebra.restrictScalarsIntegerGrading R S Ω[S⁄R]`, obtained by restricting
+scalars from `TauCeti.ExteriorAlgebra.integerGrading S Ω[S⁄R]` to `R`, this makes
+`ExteriorAlgebra S Ω[S⁄R]` a differential graded `R`-algebra (`isDGAlgebra R S`), valid in
+arbitrary characteristic without smoothness or finiteness assumptions on `R → S`.
 
 We prove the universal property (`liftDGAlgHom`, `dgAlgHom_ext`) of the algebraic de Rham complex
 for `R`-algebra maps `f : S →ₐ[R] B` into a differential graded `R`-algebra `(B, ℬ, dB)` whose
@@ -37,8 +39,6 @@ arbitrary `R`-algebra homomorphisms, acting on `1`-forms through
 
 ## Main definitions
 
-* `TauCeti.KaehlerDeRham.grading R S`: the `ℤ`-grading of `ExteriorAlgebra S Ω[S⁄R]` as an
-  `R`-algebra, obtained by restricting scalars from `TauCeti.ExteriorAlgebra.integerGrading`.
 * `TauCeti.KaehlerDeRham.extDeriv R S`: the algebraic exterior derivative on
   `ExteriorAlgebra S Ω[S⁄R]`, as an `R`-linear endomorphism.
 * `TauCeti.KaehlerDeRham.liftDGAlgHom`: universal property lifting an `R`-algebra homomorphism
@@ -59,7 +59,7 @@ arbitrary `R`-algebra homomorphisms, acting on `1`-forms through
 * `TauCeti.KaehlerDeRham.extDeriv_units_inv_smul_ι_D`: the logarithmic differential `u⁻¹ du` of a
   unit is closed.
 * `TauCeti.KaehlerDeRham.isDGAlgebra`: `ExteriorAlgebra S Ω[S⁄R]` is a differential graded
-  `R`-algebra under `grading R S` and `extDeriv R S`.
+  `R`-algebra under the restricted integer grading and `extDeriv R S`.
 * `TauCeti.KaehlerDeRham.extDeriv_unique`, `extDeriv_unique_of_isDGAlgebra`: uniqueness of the
   algebraic exterior derivative.
 * `TauCeti.KaehlerDeRham.ringHom_ext`: two ring homomorphisms out of `ExteriorAlgebra S Ω[S⁄R]`
@@ -90,70 +90,13 @@ To avoid division by `2` or basis hypotheses, `extDeriv R S` is constructed in t
 public section
 
 open CliffordAlgebra
+open TauCeti.ExteriorAlgebra (restrictScalarsIntegerGrading)
 
 namespace TauCeti.KaehlerDeRham
 
-section Grading
+section Induction
 
-variable (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
-
-/-- The cohomological `ℤ`-grading of the algebraic de Rham algebra `ExteriorAlgebra S Ω[S⁄R]` over
-`R`, obtained by restricting scalars from `TauCeti.ExteriorAlgebra.integerGrading S Ω[S⁄R]`. -/
-noncomputable def grading (p : ℤ) : Submodule R (ExteriorAlgebra S Ω[S⁄R]) :=
-  (TauCeti.ExteriorAlgebra.integerGrading S Ω[S⁄R] p).restrictScalars R
-
-/-- The algebraic de Rham algebra is internally `ℤ`-graded as an `R`-algebra. -/
-noncomputable instance gradedAlgebra : GradedAlgebra (grading R S) :=
-  inferInstanceAs <|
-    GradedAlgebra fun p ↦ (TauCeti.ExteriorAlgebra.integerGrading S Ω[S⁄R] p).restrictScalars R
-
-variable {R S}
-
-/-- Unfolding lemma expressing `grading R S p` as the `R`-scalar restriction of
-`TauCeti.ExteriorAlgebra.integerGrading S Ω[S⁄R] p`. -/
-theorem grading_def (p : ℤ) :
-    grading R S p = (TauCeti.ExteriorAlgebra.integerGrading S Ω[S⁄R] p).restrictScalars R := by
-  rfl
-
-/-- In nonnegative degree `n`, `grading R S n` is the `R`-scalar restriction of the `n`-th exterior
-power `⋀[S]^n Ω[S⁄R]`. -/
-@[simp]
-theorem grading_natCast (n : ℕ) :
-    grading R S (n : ℕ) = (⋀[S]^n Ω[S⁄R]).restrictScalars R := by
-  rw [grading_def, TauCeti.ExteriorAlgebra.integerGrading_natCast]
-
-/-- Membership in `grading R S p` agrees with membership in the `S`-linear integer grading. -/
-@[simp]
-theorem mem_grading_iff {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]} :
-    x ∈ grading R S p ↔ x ∈ TauCeti.ExteriorAlgebra.integerGrading S Ω[S⁄R] p := by
-  simp [grading]
-
-/-- In nonnegative degree `n`, `grading R S n` is the `n`-th exterior power `⋀[S]^n Ω[S⁄R]`. -/
-theorem mem_grading_natCast {n : ℕ} {x : ExteriorAlgebra S Ω[S⁄R]} :
-    x ∈ grading R S n ↔ x ∈ ⋀[S]^n Ω[S⁄R] := by
-  simp
-
-/-- The grading of `ExteriorAlgebra S Ω[S⁄R]` vanishes in negative degrees. -/
-theorem grading_of_neg {p : ℤ} (hp : p < 0) : grading R S p = ⊥ := by
-  ext x
-  simp [TauCeti.ExteriorAlgebra.integerGrading_of_neg hp]
-
-/-- The grade involution acts on the degree-`p` piece `grading R S p` by `p.negOnePow`. -/
-theorem involute_of_mem_grading {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]}
-    (hx : x ∈ grading R S p) :
-    involute (Q := (0 : QuadraticForm S Ω[S⁄R])) x = p.negOnePow • x :=
-  TauCeti.ExteriorAlgebra.involute_of_mem_integerGrading (mem_grading_iff.mp hx)
-
-/-- Elements of `S` sit in degree zero of the algebraic de Rham grading. -/
-theorem algebraMap_mem_grading_zero (s : S) :
-    algebraMap S (ExteriorAlgebra S Ω[S⁄R]) s ∈ grading R S 0 := by
-  rw [← Nat.cast_zero, mem_grading_natCast, _root_.ExteriorAlgebra.exteriorPower, pow_zero]
-  exact Submodule.algebraMap_mem s
-
-/-- Kähler `1`-forms sit in degree one of the algebraic de Rham grading. -/
-theorem ι_mem_grading_one (ω : Ω[S⁄R]) :
-    ExteriorAlgebra.ι S ω ∈ grading R S 1 :=
-  mem_grading_iff.mpr (TauCeti.ExteriorAlgebra.ι_mem_integerGrading_one ω)
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
 /-- **Algebra induction on the algebraic de Rham complex `ExteriorAlgebra S Ω[S⁄R]`**: to prove a
 predicate on `x : ExteriorAlgebra S Ω[S⁄R]`, it suffices to check it on degree-zero scalars
@@ -196,7 +139,7 @@ theorem ringHom_ext {A : Type*} [Semiring A] {f g : ExteriorAlgebra S Ω[S⁄R] 
   | mul x y ihx ihy => rw [map_mul, map_mul, ihx, ihy]
   | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
 
-end Grading
+end Induction
 
 /-! ### Construction of the exterior derivative -/
 
@@ -350,12 +293,6 @@ theorem extDeriv_mul_of_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra S Ω[S�
     extDeriv R S (x * y) = extDeriv R S x * y + (-1 : S) ^ n • (x * extDeriv R S y) := by
   rw [extDeriv_mul, TauCeti.ExteriorAlgebra.involute_of_mem_exteriorPower hx, smul_mul_assoc]
 
-/-- The graded Leibniz rule for a homogeneous left factor of integer degree `p`. -/
-theorem extDeriv_mul_of_mem_grading {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]}
-    (hx : x ∈ grading R S p) (y : ExteriorAlgebra S Ω[S⁄R]) :
-    extDeriv R S (x * y) = extDeriv R S x * y + p.negOnePow • (x * extDeriv R S y) := by
-  rw [extDeriv_mul, involute_of_mem_grading hx, smul_mul_assoc]
-
 /-- `extDeriv R S` carries `⋀[S]^n Ω[S⁄R]` into `⋀[S]^(n + 1) Ω[S⁄R]`. -/
 theorem extDeriv_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra S Ω[S⁄R]}
     (hx : x ∈ ⋀[S]^n Ω[S⁄R]) : extDeriv R S x ∈ ⋀[S]^(n + 1) Ω[S⁄R] :=
@@ -364,27 +301,20 @@ theorem extDeriv_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra S Ω[S⁄R]}
     (fun s ↦ ExteriorAlgebra.ι_mem_exteriorPower_one _)
     (extDerivOne_mem_exteriorPower_two R S) hx
 
-/-- `extDeriv R S` raises the integer degree in `grading R S` by one. -/
-theorem extDeriv_mem_grading {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]} (hx : x ∈ grading R S p) :
-    extDeriv R S x ∈ grading R S (p + 1) :=
-  mem_grading_iff.mpr <|
-    ExteriorAlgebra.liftTwistedDerivation_mem_integerGrading _ _ _ _ _ _ (r := 1)
-      (fun ω ↦ by
-        rw [involute_ι]
-        exact neg_mem (TauCeti.ExteriorAlgebra.ι_mem_integerGrading_one ω))
-      (fun s ↦ TauCeti.ExteriorAlgebra.ι_mem_integerGrading_one _)
-      (fun ω ↦ by
-        rw [one_add_one_eq_two, ← Nat.cast_ofNat (n := 2),
-          TauCeti.ExteriorAlgebra.integerGrading_natCast]
-        exact extDerivOne_mem_exteriorPower_two R S ω)
-      (mem_grading_iff.mp hx)
+/-- `extDeriv R S` raises the integer degree by one. -/
+theorem extDeriv_mem_grading {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]}
+    (hx : x ∈ restrictScalarsIntegerGrading R S Ω[S⁄R] p) :
+    extDeriv R S x ∈ restrictScalarsIntegerGrading R S Ω[S⁄R] (p + 1) := by
+  simpa using ExteriorAlgebra.map_mem_integerGrading_of_map_mem_exteriorPower (extDeriv R S) 1
+    extDeriv_mem_exteriorPower (ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mp hx)
 
 /-- `extDeriv R S` anticommutes with the grade involution on `ExteriorAlgebra S Ω[S⁄R]`. -/
 theorem extDeriv_involute (x : ExteriorAlgebra S Ω[S⁄R]) :
     extDeriv R S (involute (Q := (0 : QuadraticForm S Ω[S⁄R])) x) =
       -involute (Q := (0 : QuadraticForm S Ω[S⁄R])) (extDeriv R S x) := by
   simpa using ExteriorAlgebra.map_involute_of_map_mem_integerGrading (extDeriv R S) 1
-    (fun hx ↦ mem_grading_iff.mp (extDeriv_mem_grading (mem_grading_iff.mpr hx))) x
+    (fun hx ↦ ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mp <|
+      extDeriv_mem_grading (ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mpr hx)) x
 
 /-- **The exterior derivative squares to zero** in arbitrary characteristic. -/
 @[simp]
@@ -406,10 +336,23 @@ theorem extDeriv_comp_extDeriv : (extDeriv R S).comp (extDeriv R S) = 0 :=
 
 variable (R S) in
 /-- **The algebraic de Rham complex is a differential graded `R`-algebra.** -/
-theorem isDGAlgebra : TauCeti.IsDGAlgebra (grading R S) (extDeriv R S) where
-  map_mem := extDeriv_mem_grading
-  sq_zero := extDeriv_extDeriv
-  leibniz := extDeriv_mul_of_mem_grading
+theorem isDGAlgebra :
+    TauCeti.IsDGAlgebra (restrictScalarsIntegerGrading R S Ω[S⁄R]) (extDeriv R S) :=
+  ExteriorAlgebra.isDGAlgebra_restrictScalarsIntegerGrading extDeriv_mem_exteriorPower
+    extDeriv_extDeriv extDeriv_mul
+
+/-- The graded Leibniz rule for a homogeneous left factor of integer degree `p`. -/
+theorem extDeriv_mul_of_mem_grading {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]}
+    (hx : x ∈ restrictScalarsIntegerGrading R S Ω[S⁄R] p) (y : ExteriorAlgebra S Ω[S⁄R]) :
+    extDeriv R S (x * y) = extDeriv R S x * y + p.negOnePow • (x * extDeriv R S y) :=
+  (isDGAlgebra R S).leibniz hx y
+
+variable (R S) in
+/-- The algebraic exterior derivative is an exterior derivative extending the universal derivation
+`KaehlerDifferential.D R S`. -/
+theorem isExtDeriv_extDeriv : (KaehlerDifferential.D R S).IsExtDeriv (extDeriv R S) where
+  toIsDGAlgebra := isDGAlgebra R S
+  map_algebraMap_eq_ι := extDeriv_algebraMap
 
 /-- **Uniqueness of the algebraic exterior derivative**: any `R`-linear map on
 `ExteriorAlgebra S Ω[S⁄R]` that extends `ι ∘ D R S` on `S`, satisfies `d (d s) = 0` on `S`, and
@@ -434,24 +377,27 @@ products `F z * b`. -/
 private theorem d_mul_eq_involute {B : Type*} [Ring B] [Algebra R B]
     {ℬ : ℤ → Submodule R B} [GradedAlgebra ℬ] {dB : B →ₗ[R] B}
     (hB : TauCeti.IsDGAlgebra ℬ dB) (F : ExteriorAlgebra S Ω[S⁄R] →ₐ[R] B)
-    (hF : ∀ {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]}, x ∈ grading R S p → F x ∈ ℬ p)
+    (hF : ∀ {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]},
+      x ∈ restrictScalarsIntegerGrading R S Ω[S⁄R] p → F x ∈ ℬ p)
     (z : ExteriorAlgebra S Ω[S⁄R]) (b : B) :
     dB (F z * b) =
       dB (F z) * b + F (involute (Q := (0 : QuadraticForm S Ω[S⁄R])) z) * dB b := by
-  induction z using DirectSum.Decomposition.inductionOn (grading R S) with
+  induction z using
+    DirectSum.Decomposition.inductionOn (restrictScalarsIntegerGrading R S Ω[S⁄R]) with
   | zero => simp
   | homogeneous z =>
-    rw [hB.leibniz (hF z.property), involute_of_mem_grading z.property, Units.smul_def,
+    rw [hB.leibniz (hF z.property),
+      ExteriorAlgebra.involute_of_mem_restrictScalarsIntegerGrading z.property, Units.smul_def,
       Units.smul_def, map_zsmul, smul_mul_assoc]
   | add z z' ihz ihz' =>
     simp only [map_add, add_mul, ihz, ihz']
     abel
 
-/-- A differential making `(ExteriorAlgebra S Ω[S⁄R], grading R S)` a differential graded
-`R`-algebra and extending `ι ∘ D R S` on `S` is necessarily `extDeriv R S`. -/
+/-- A differential making `ExteriorAlgebra S Ω[S⁄R]`, with the restricted integer grading, a
+differential graded `R`-algebra and extending `ι ∘ D R S` on `S` is necessarily `extDeriv R S`. -/
 theorem extDeriv_unique_of_isDGAlgebra
     {d : ExteriorAlgebra S Ω[S⁄R] →ₗ[R] ExteriorAlgebra S Ω[S⁄R]}
-    (hd : TauCeti.IsDGAlgebra (grading R S) d)
+    (hd : TauCeti.IsDGAlgebra (restrictScalarsIntegerGrading R S Ω[S⁄R]) d)
     (h_alg : ∀ s : S,
       d (algebraMap S _ s) = ExteriorAlgebra.ι S (KaehlerDifferential.D R S s)) :
     d = extDeriv R S :=
@@ -593,15 +539,15 @@ private theorem liftAlgHomAux_ι_mem_one (hB : TauCeti.IsDGAlgebra ℬ dB) (f : 
 private theorem liftAlgHomAux_mem (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
     (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s)
     (hsq : ∀ s : S, dB (f s) * dB (f s) = 0)
-    {i : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]} (hx : x ∈ grading R S i) :
+    {i : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]} (hx : x ∈ restrictScalarsIntegerGrading R S Ω[S⁄R] i) :
     liftAlgHomAux hB f hf₀ hcomm hsq x ∈ ℬ i := by
   rcases lt_or_ge i 0 with hi | hi
-  · rw [grading_of_neg hi, Submodule.mem_bot] at hx
+  · rw [ExteriorAlgebra.restrictScalarsIntegerGrading_of_neg hi, Submodule.mem_bot] at hx
     rw [hx, map_zero]
     exact zero_mem _
   · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hi
     clear hi
-    rw [mem_grading_natCast] at hx
+    rw [ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast] at hx
     induction hx using Submodule.pow_induction_on_left' with
     | algebraMap s =>
       rw [Nat.cast_zero, liftAlgHomAux_algebraMap]
@@ -694,7 +640,7 @@ variable {R A B C : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing C]
 noncomputable def map (f : A →ₐ[R] B) : TauCeti.DGAlgHom (isDGAlgebra R A) (isDGAlgebra R B) :=
   liftDGAlgHom (isDGAlgebra R B)
     ((IsScalarTower.toAlgHom R B (ExteriorAlgebra B Ω[B⁄R])).comp f)
-    (fun a ↦ algebraMap_mem_grading_zero (f a))
+    (fun a ↦ ExteriorAlgebra.algebraMap_mem_restrictScalarsIntegerGrading_zero (f a))
     (fun a₁ _ ↦ Algebra.commutes (f a₁) _)
     fun a ↦ by
       simp only [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, extDeriv_algebraMap]

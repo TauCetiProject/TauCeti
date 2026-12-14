@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Pointwise.Set.Finite
 public import TauCeti.Algebra.Lie.InvariantForm.CartanInteger
 public import TauCeti.LinearAlgebra.BilinearForm.Coroot
 public import TauCeti.Algebra.Lie.InvariantForm.Reflection
@@ -126,6 +127,24 @@ theorem exists_isRootPlane_of_mem (hD : IsRootPlaneDecomposition B t α E J)
   · rw [← neg_neg γ, ← hi]
     exact ⟨E i, -J i, (hD.isRootPlane i).neg, hE i⟩
 
+/-- The root `α_i`, as an index of the real roots `range α ∪ -range α`. -/
+def rootIndex (i : ι) : ↥(range α ∪ -range α) :=
+  ⟨α i, Or.inl (mem_range_self i)⟩
+
+omit [PartialOrder K] in
+/-- The real root `rootIndex i` is `α_i`. -/
+@[simp]
+theorem coe_rootIndex (i : ι) : ((rootIndex i : ↥(range α ∪ -range α)) : Dual K t) = α i :=
+  (rfl)
+
+omit [PartialOrder K] in
+/-- Every real root is `α_i` or `-α_i`. -/
+theorem exists_coe_eq_or_eq_neg (γ : ↥(range α ∪ -range α)) :
+    ∃ i, (γ : Dual K t) = α i ∨ (γ : Dual K t) = -α i := by
+  rcases γ.property with ⟨i, hi⟩ | ⟨i, hi⟩
+  · exact ⟨i, Or.inl hi.symm⟩
+  · exact ⟨i, Or.inr (by rw [hi, neg_neg])⟩
+
 omit [PartialOrder K] in
 /-- The real roots are nonzero when the roots `α_i` are. -/
 private theorem ne_zero_of_mem (hα : ∀ i, α i ≠ 0) {γ : Dual K t} (hγ : γ ∈ range α ∪ -range α) :
@@ -188,7 +207,6 @@ roots `±α_i`, on `(t*, t)` with the evaluation pairing, with roots `γ` and co
 noncomputable def rootPairing [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
     (hBs : B.IsSymm) (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L) (hE : ∀ i, E i ≠ ⊥)
     (hα : ∀ i, α i ≠ 0) : RootPairing ↥(range α ∪ -range α) ℝ (Dual ℝ t) t :=
-  have : Finite ↥(range α ∪ -range α) := ((finite_range α).union (finite_range α).neg).to_subtype
   RootPairing.mk' LinearMap.id (Function.Embedding.subtype _) (corootEmbedding hBp hα)
     (fun γ ↦ LinearMap.BilinForm.apply_coroot
       (hB := (B.anisotropic_toQuadraticMap_restrict hBp.anisotropic t))
@@ -214,6 +232,12 @@ theorem rootPairing_toLinearMap_apply (f : Dual ℝ t) (H : t) :
 @[simp]
 theorem rootPairing_root (γ : ↥(range α ∪ -range α)) :
     (hD.rootPairing hBs hBp hB hE hα).root γ = γ :=
+  (rfl)
+
+/-- On `t`, the weight space of the coroot pairing, the coroot functional of a real root `γ` is
+evaluation of `γ`. -/
+theorem rootPairing_flip_coroot'_apply (γ : ↥(range α ∪ -range α)) (X : t) :
+    (hD.rootPairing hBs hBp hB hE hα).flip.coroot' γ X = (γ : Dual ℝ t) X :=
   (rfl)
 
 @[simp]

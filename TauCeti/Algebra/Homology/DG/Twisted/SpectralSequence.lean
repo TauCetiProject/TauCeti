@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.FirstPage
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Exhaustive
 public import TauCeti.Algebra.Homology.DG.Module.Right.Cohomology
 import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
+import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 
 /-!
 # The spectral sequence of the twisted complex
@@ -123,11 +124,7 @@ theorem isZero_cokernel_twistedIndexSubobject_X (hℳ : ∀ k, 0 < k → ℳ k =
   IsZero.of_iso (isZero_twistedCochainComplex_X
       (0 : TwistingCocycle 𝒜 d {x // ind x = i + 1} fun x ↦ ind x) hM hℳ
       fun x ↦ by rw [x.property]; exact hik)
-    ((HomologicalComplex.eval _ _ k).mapIso
-      ((CochainComplex.cokernelFiltrationFunctorMapIso _ _ _ ≪≫
-        Subobject.cokernelOfLEIsoOfEq (CochainComplex.filtrationEInt_coe _ i)
-          (CochainComplex.filtrationEInt_coe _ (i + 1)) _ _).symm ≪≫
-      m.twistedIndexCokernelIso dM hM i))
+    ((HomologicalComplex.eval _ _ k).mapIso (m.twistedIndexSubobjectCokernelIso dM hM i))
 
 /-- **The graded piece `F_{i+1} / F_i` of the index filtration has no cohomology in degree `k` when
 `H^{k+i+1}(ℳ) = 0`.** It is the twisted complex of the zero cocycle on the generators of index
@@ -138,11 +135,23 @@ theorem isZero_homology_cokernel_twistedIndexSubobject_of_cohomologyGrading_eq_b
     IsZero ((cokernel (Subobject.ofLE (m.twistedIndexSubobject hM i)
       (m.twistedIndexSubobject hM (i + 1))
       (m.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology k) :=
-  (isZero_indexGradedPieceComplex_homology hM ind hH).of_iso (HomologicalComplex.homologyMapIso
-    ((CochainComplex.cokernelFiltrationFunctorMapIso _ _ _ ≪≫
-      Subobject.cokernelOfLEIsoOfEq (CochainComplex.filtrationEInt_coe _ i)
-        (CochainComplex.filtrationEInt_coe _ (i + 1)) _ _).symm ≪≫
-      m.twistedIndexCokernelIso dM hM i) k)
+  (isZero_indexGradedPieceComplex_homology hM ind hH).of_iso
+    (HomologicalComplex.homologyMapIso (m.twistedIndexSubobjectCokernelIso dM hM i) k)
+
+/-- **Vanishing of the index spectral sequence in a low coefficient degree.** If
+`H^{p+2q+1}(ℳ) = 0`, the object at `(p, q)` of every page `r ≥ 2` of the index spectral sequence
+vanishes: on the first page it is the cohomology in degree `p + q` of the graded piece
+`F_{q+1} / F_q`, a product of copies of `H^{p+2q+1}(ℳ)`. -/
+theorem isZero_indexSpectralSequence_page_X_of_cohomologyGrading_eq_bot (r : ℤ) (hr : 2 ≤ r)
+    (pq : ℤ × ℤ) (hH : hM.cohomologyGrading (pq.1 + 2 * pq.2 + 1) = ⊥) :
+    IsZero (((m.indexSpectralSequence dM hM).page r hr).X pq) :=
+  (m.indexSpectralSequence dM hM).isZero_page_X_of_le le_rfl
+    ((((m.isZero_homology_cokernel_twistedIndexSubobject_of_cohomologyGrading_eq_bot hM
+      (i := pq.2) (k := pq.1 + pq.2) (by rwa [show pq.1 + pq.2 + (pq.2 + 1) =
+        pq.1 + 2 * pq.2 + 1 by ring])).of_iso
+        ((HomologicalComplex.homologyFunctor _ _ _).mapIso
+          (m.twistedIndexSubobjectCokernelIso dM hM pq.2)).symm)).of_iso
+      (m.indexSpectralSequenceFirstPageXIso dM hM pq)) r hr
 
 /-- If every generator has index greater than `a`, then each stage `F_j` of the index filtration
 with `j ≤ a` is zero, so it has no cohomology. -/
