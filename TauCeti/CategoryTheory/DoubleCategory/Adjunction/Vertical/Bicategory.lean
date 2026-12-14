@@ -37,13 +37,13 @@ open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 
 variable (B : Type u) [CategoryTheory.Bicategory.{w, v} B]
 
-private theorem verticalEvaluation_map_eqToHom_unop
+private theorem verticalEvaluation_map_eqToHom
     {a b : (leftAdjointDoubleCategory B).VerticalBicategory} {f g : a ⟶ b} (h : f = g) :
-    ((verticalEvaluation B a.obj b.obj).map (eqToHom h)).unop =
-      eqToHom (congrArg Path.evalAdjunction (congrArg HorizontalGlobular.edge h).symm) := by
+    (verticalEvaluation B a.obj b.obj).map (eqToHom h) =
+      (eqToHom (congrArg Path.evalAdjunction (congrArg HorizontalGlobular.edge h).symm)).op := by
   subst h
   rw [eqToHom_refl, eqToHom_refl, (verticalEvaluation B a.obj b.obj).map_id]
-  exact unop_id
+  exact op_id.symm
 
 /-- Evaluate the strict vertical path bicategory in the 2-cell dual of specified
 adjunctions. Its comparisons retain the units and counits of every path composite.
@@ -64,29 +64,38 @@ def verticalPathEvaluation :
       HorizontalGlobular.hom_ext
         ((HorizontalBicategory.whiskerLeft_cell f α).trans
           ((leftAdjointDoubleCategory B).transpose.hWhiskerLeft_map_cell f.edge α).symm)
-    apply Co.hom₂_ext
     rw [hw]
-    refine (verticalEvaluation_hWhiskerLeft f α).trans ?_
-    symm
-    refine (Co.unop_comp₂ _ _).trans ?_
-    refine (congrArg (· ≫ _) (Co.unop_comp₂ _ _)).trans ?_
-    exact (congrArg (fun x ↦ (_ ≫ x) ≫ _) (Co.unop_whiskerLeft _ _)).trans (Category.assoc _ _ _)
+    have h1 := congrArg Quiver.Hom.op (verticalEvaluation_hWhiskerLeft f α)
+    have h2 : ∀ (β : Path.evalAdjunction h.edge ⟶ Path.evalAdjunction g.edge),
+        ((Path.evalAdjunctionComp f.edge h.edge).hom ≫
+          f.edge.evalAdjunction ◁ β ≫
+            (Path.evalAdjunctionComp f.edge g.edge).inv).op =
+        (Path.evalAdjunctionComp f.edge g.edge).symm.op.hom ≫
+          whiskerLeft (B := Co (Adj B)) (Opposite.op f.edge.evalAdjunction) β.op ≫
+            (Path.evalAdjunctionComp f.edge h.edge).symm.op.inv := fun β ↦ by
+      simp only [op_comp, Co.op_whiskerLeft, Iso.op_hom, Iso.op_inv, Iso.symm_hom, Iso.symm_inv,
+        Category.assoc]
+    exact (Quiver.Hom.op_unop _).symm.trans (h1.trans (h2 _))
   map₂_whisker_right {a b c} {f g} α h := by
     have hw : α ▷ h =
         ((leftAdjointDoubleCategory B).transpose.hWhiskerRight h.edge).map α :=
       HorizontalGlobular.hom_ext
         ((HorizontalBicategory.whiskerRight_cell α h).trans
           ((leftAdjointDoubleCategory B).transpose.hWhiskerRight_map_cell h.edge α).symm)
-    apply Co.hom₂_ext
     rw [hw]
-    refine (verticalEvaluation_hWhiskerRight α h).trans ?_
-    symm
-    refine (Co.unop_comp₂ _ _).trans ?_
-    refine (congrArg (· ≫ _) (Co.unop_comp₂ _ _)).trans ?_
-    exact (congrArg (fun x ↦ (_ ≫ x) ≫ _) (Co.unop_whiskerRight _ _)).trans (Category.assoc _ _ _)
+    have h1 := congrArg Quiver.Hom.op (verticalEvaluation_hWhiskerRight α h)
+    have h2 : ∀ (β : Path.evalAdjunction g.edge ⟶ Path.evalAdjunction f.edge),
+        ((Path.evalAdjunctionComp g.edge h.edge).hom ≫
+          β ▷ h.edge.evalAdjunction ≫
+            (Path.evalAdjunctionComp f.edge h.edge).inv).op =
+        (Path.evalAdjunctionComp f.edge h.edge).symm.op.hom ≫
+          whiskerRight (B := Co (Adj B)) β.op (Opposite.op h.edge.evalAdjunction) ≫
+            (Path.evalAdjunctionComp g.edge h.edge).symm.op.inv := fun β ↦ by
+      simp only [op_comp, Co.op_whiskerRight, Iso.op_hom, Iso.op_inv, Iso.symm_hom, Iso.symm_inv,
+        Category.assoc]
+    exact (Quiver.Hom.op_unop _).symm.trans (h1.trans (h2 _))
   map₂_associator {a b c d} f g h := by
-    apply Co.hom₂_ext
-    rw [Bicategory.Strict.associator_eqToIso, eqToIso.hom, verticalEvaluation_map_eqToHom_unop]
+    rw [Bicategory.Strict.associator_eqToIso, eqToIso.hom]
     have hp := congrArg (fun σ ↦
       eqToHom (congrArg Path.evalAdjunction
         (@Path.comp_assoc B (adjunctionQuiver B) _ _ _ _ f.edge g.edge h.edge).symm) ≫ σ ≫
@@ -98,54 +107,37 @@ def verticalPathEvaluation :
     simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
       Iso.hom_inv_id_assoc, ← comp_whiskerRight_assoc, id_whiskerRight, Iso.hom_inv_id,
       Category.comp_id] at hp
-    refine hp.symm.trans ?_
-    symm
-    refine (Co.unop_comp₂ _ _).trans ?_
-    refine (congrArg (· ≫ _) (Co.unop_comp₂ _ _)).trans ?_
-    refine (congrArg (fun x ↦ (x ≫ _) ≫ _) (Co.unop_comp₂ _ _)).trans ?_
-    refine (congrArg (fun x ↦ ((x ≫ _) ≫ _) ≫ _) (Co.unop_comp₂ _ _)).trans ?_
-    refine (congrArg (fun x ↦ (((_ ≫ x) ≫ _) ≫ _) ≫ _) (Co.unop_whiskerLeft _ _)).trans ?_
-    refine (congrArg (fun x ↦ ((_ ≫ x) ≫ _) ≫ _) (Co.unop_associator_hom _ _ _)).trans ?_
-    refine (congrArg (fun x ↦ (_ ≫ x) ≫ _) (Co.unop_whiskerRight _ _)).trans ?_
-    simp only [Category.assoc]
-    -- The remaining `Iso.symm.op.hom/inv.unop` and `(f ≫ g).edge` projections hold definitionally.
-    rfl
+    have hop := congrArg Quiver.Hom.op hp.symm
+    simp only [op_comp, Co.op_whiskerLeft, Co.op_whiskerRight, Co.op_associator_inv,
+      Category.assoc] at hop
+    exact (verticalEvaluation_map_eqToHom B (Bicategory.Strict.assoc f g h)).trans hop
   map₂_left_unitor {a b} f := by
-    apply Co.hom₂_ext
-    rw [Bicategory.Strict.leftUnitor_eqToIso, eqToIso.hom, verticalEvaluation_map_eqToHom_unop]
-    symm
-    refine (Co.unop_comp₂ _ _).trans ?_
-    refine (congrArg (· ≫ _) (Co.unop_comp₂ _ _)).trans ?_
-    refine (congrArg (fun x ↦ (_ ≫ x) ≫ _) (Co.unop_whiskerRight _ _)).trans ?_
-    refine (congrArg (fun x ↦ (x ≫ _) ≫ _) (Co.unop_leftUnitor_hom _)).trans ?_
-    refine (congrArg (fun x ↦ (_ ≫ x ▷ _) ≫ _) (Co.unop_id₂ _)).trans ?_
-    refine (congrArg (· ≫ _)
-      ((congrArg (_ ≫ ·) (id_whiskerRight _ _)).trans (Category.comp_id _))).trans ?_
+    rw [Bicategory.Strict.leftUnitor_eqToIso, eqToIso.hom]
     have hl : (λ_ f.edge.evalAdjunction).inv ≫
-        (Path.evalAdjunctionComp (@Path.nil B (adjunctionQuiver B) a.obj) f.edge).inv =
+        (𝟙 (𝟙 (⟨a.obj⟩ : Adj B)) ▷ f.edge.evalAdjunction) ≫
+          (eqToIso (congrArg Path.evalAdjunction
+            (@Path.nil_comp B (adjunctionQuiver B) _ _ f.edge)) ≪≫
+              (λ_ f.edge.evalAdjunction).symm).inv =
         eqToHom (congrArg Path.evalAdjunction
           (@Path.nil_comp B (adjunctionQuiver B) _ _ f.edge).symm) := by
-      simp only [Path.nil_evalAdjunctionComp, Iso.trans_inv, Iso.symm_inv, eqToIso.inv,
+      simp only [id_whiskerRight, Category.id_comp, Iso.trans_inv, Iso.symm_inv, eqToIso.inv,
         Iso.inv_hom_id_assoc]
-    exact hl
+    have hop := congrArg Quiver.Hom.op hl.symm
+    simp only [op_comp, Co.op_whiskerRight, Co.op_leftUnitor_inv, op_id, Category.assoc,
+      ← Path.nil_evalAdjunctionComp] at hop
+    exact (verticalEvaluation_map_eqToHom B (Bicategory.Strict.id_comp f)).trans hop
   map₂_right_unitor {a b} f := by
-    apply Co.hom₂_ext
-    rw [Bicategory.Strict.rightUnitor_eqToIso, eqToIso.hom, verticalEvaluation_map_eqToHom_unop]
-    symm
-    refine (Co.unop_comp₂ _ _).trans ?_
-    refine (congrArg (· ≫ _) (Co.unop_comp₂ _ _)).trans ?_
-    refine (congrArg (fun x ↦ (_ ≫ x) ≫ _) (Co.unop_whiskerLeft _ _)).trans ?_
-    refine (congrArg (fun x ↦ (x ≫ _) ≫ _) (Co.unop_rightUnitor_hom _)).trans ?_
-    refine (congrArg (fun x ↦ (_ ≫ _ ◁ x) ≫ _) (Co.unop_id₂ _)).trans ?_
-    refine (congrArg (· ≫ _)
-      ((congrArg (_ ≫ ·) (whiskerLeft_id _ _)).trans (Category.comp_id _))).trans ?_
+    rw [Bicategory.Strict.rightUnitor_eqToIso, eqToIso.hom]
     have hr : (ρ_ f.edge.evalAdjunction).inv ≫
-        (Path.evalAdjunctionComp f.edge (@Path.nil B (adjunctionQuiver B) b.obj)).inv =
-        eqToHom (congrArg Path.evalAdjunction
-          (@Path.comp_nil B (adjunctionQuiver B) _ _ f.edge).symm) := by
-      simp only [Path.evalAdjunctionComp_nil, Iso.symm_inv, Iso.inv_hom_id, Path.comp_nil]
-      exact (eqToHom_refl _ _).symm
-    exact hr
+        (f.edge.evalAdjunction ◁ 𝟙 (𝟙 (⟨b.obj⟩ : Adj B))) ≫
+          (ρ_ f.edge.evalAdjunction).symm.inv =
+        𝟙 f.edge.evalAdjunction := by
+      simp only [whiskerLeft_id, Category.id_comp, Iso.symm_inv, Iso.inv_hom_id]
+    have hop := congrArg Quiver.Hom.op hr.symm
+    simp only [op_comp, Co.op_whiskerLeft, Co.op_rightUnitor_inv, op_id, Category.assoc] at hop
+    rw [← Path.evalAdjunctionComp_nil] at hop
+    exact (verticalEvaluation_map_eqToHom B (Bicategory.Strict.comp_id f)).trans
+      (((congrArg Quiver.Hom.op (eqToHom_refl _ _)).trans op_id).trans hop)
 
 @[simp]
 theorem verticalPathEvaluation_obj (a : (leftAdjointDoubleCategory B).VerticalBicategory) :
