@@ -115,6 +115,7 @@ private theorem one_sub_mul_diagonal_const (z : ℂ) :
   rw [← smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one]
 
 /-- The stability function is the AN-stability function at the constant vector `(z, …, z)`. -/
+@[simp]
 theorem anStabilityFunction_const (z : ℂ) :
     T.anStabilityFunction (fun _ ↦ z) = T.stabilityFunction z := by
   rw [anStabilityFunction_def, stabilityFunction_def, one_sub_mul_diagonal_const, mul_sum]
@@ -197,7 +198,7 @@ theorem existsUnique_isStage_smul
     rw [hu i, add_smul, one_smul, mul_sum, sum_smul, smul_sum]
     refine congrArg _ (sum_congr rfl fun j _ ↦ ?_)
     rw [← Complex.coe_smul h, ← Complex.coe_smul (T.A i j), smul_smul, smul_smul]
-    ring_nf
+    exact congrArg (· • y) (by ring)
   refine ⟨fun i ↦ (lam * u i) • y, isStage_iff.mpr fun i ↦ ?_, fun k' hk' ↦ funext fun i ↦ ?_⟩
   · simp only [hsum, smul_smul]
   · have hk'' (j : Fin s) : h • k' j = h • ((lam * u j) • y) := by
@@ -217,7 +218,9 @@ theorem add_smul_sum_eq_stabilityFunction_smul
   rw [stabilityFunction_def, add_smul, one_smul, smul_sum]
   congr 1
   simp only [smul_comm h (T.b _), smul_eq_of_isStage_smul hdet hk, mul_sum, sum_smul]
-  exact sum_congr rfl fun i _ ↦ by rw [← Complex.coe_smul, smul_smul]; ring_nf
+  exact sum_congr rfl fun i _ ↦ by
+    rw [← Complex.coe_smul, smul_smul]
+    exact congrArg (· • y) (by ring)
 
 /-- **One step on the test equation**, in terms of the increment function: if
 `det (1 - h λ A) ≠ 0`, then `y + h • T.increment (fun _ u ↦ λ • u) t y h = R (h λ) • y`. -/
@@ -258,12 +261,6 @@ theorem stabilityFunction_eq_det_div {z : ℂ} (hz : (1 - z • T.A.map ((↑) :
 
 /-! ### Explicit tableaux -/
 
-/-- The matrix `A` of an explicit tableau, mapped to `ℂ`, is nilpotent: `A ^ s = 0`. -/
-private theorem map_pow_eq_zero_of_isExplicit (hT : T.IsExplicit) :
-    T.A.map ((↑) : ℝ → ℂ) ^ s = 0 := by
-  simpa using pow_card_eq_zero_of_apply_eq_zero_of_le (M := T.A.map ((↑) : ℝ → ℂ))
-    (b := OrderDual.toDual) fun i j hji ↦ by simp [isExplicit_iff.mp hT i j hji]
-
 /-- For an explicit tableau `det (1 - z A) = 1` for every `z`: the matrix `1 - z A` is lower
 triangular with ones on its diagonal. -/
 theorem det_one_sub_smul_eq_one_of_isExplicit (hT : T.IsExplicit) (z : ℂ) :
@@ -276,8 +273,10 @@ theorem det_one_sub_smul_eq_one_of_isExplicit (hT : T.IsExplicit) (z : ℂ) :
 theorem stabilityFunction_eq_of_isExplicit (hT : T.IsExplicit) (z : ℂ) :
     T.stabilityFunction z =
       1 + ∑ m ∈ range s, ((T.b ⬝ᵥ (T.A ^ m *ᵥ fun _ ↦ 1) : ℝ) : ℂ) * z ^ (m + 1) := by
+  have hpow (m : ℕ) : T.A.map ((↑) : ℝ → ℂ) ^ m = (T.A ^ m).map ((↑) : ℝ → ℂ) :=
+    (map_pow Complex.ofRealHom.mapMatrix T.A m).symm
   have hN : (z • T.A.map ((↑) : ℝ → ℂ)) ^ s = 0 := by
-    rw [smul_pow, map_pow_eq_zero_of_isExplicit hT, smul_zero]
+    rw [smul_pow, hpow, hT.pow_eq_zero, Matrix.map_zero _ Complex.ofReal_zero, smul_zero]
   -- `(1 - z A)⁻¹ = ∑ m < s, (z A) ^ m`, the finite geometric series.
   have hinv : (1 - z • T.A.map ((↑) : ℝ → ℂ))⁻¹ =
       ∑ m ∈ range s, (z • T.A.map ((↑) : ℝ → ℂ)) ^ m := by
@@ -286,8 +285,6 @@ theorem stabilityFunction_eq_of_isExplicit (hT : T.IsExplicit) (z : ℂ) :
       sub_sub_cancel]
   have hi (m : ℕ) (i : Fin s) : ((z • T.A.map ((↑) : ℝ → ℂ)) ^ m *ᵥ fun _ ↦ (1 : ℂ)) i =
       z ^ m * (((T.A ^ m) *ᵥ fun _ ↦ (1 : ℝ)) i : ℂ) := by
-    have hpow : T.A.map ((↑) : ℝ → ℂ) ^ m = (T.A ^ m).map ((↑) : ℝ → ℂ) :=
-      (map_pow Complex.ofRealHom.mapMatrix T.A m).symm
     rw [smul_pow, smul_mulVec, Pi.smul_apply, smul_eq_mul, hpow]
     congr 1
     have h := (RingHom.map_mulVec Complex.ofRealHom (T.A ^ m) (fun _ ↦ 1) i).symm
@@ -328,9 +325,10 @@ theorem stabilityFunction_explicitEuler (z : ℂ) : explicitEuler.stabilityFunct
   simp [stabilityFunction_eq_of_isExplicit explicitEuler_isExplicit, dotProduct]
 
 /-- The stability function of Heun's method is `R z = 1 + z + z ^ 2 / 2`. -/
+@[simp]
 theorem stabilityFunction_heun (z : ℂ) : heun.stabilityFunction z = 1 + z + z ^ 2 / 2 := by
-  have hTC : heun.TreeConditions 2 := treeConditions_two_iff.mpr ⟨by simp [heun_b]; norm_num,
-    by simp [Fin.sum_univ_two, heun_A, heun_b]⟩
+  have hTC : heun.TreeConditions 2 := treeConditions_two_iff.mpr
+    ⟨by norm_num [heun_b, Fin.sum_univ_two], by simp [Fin.sum_univ_two, heun_A, heun_b]⟩
   rw [stabilityFunction_eq_sum_of_treeConditions heun_isExplicit hTC]
   simp [sum_range_succ]
 
