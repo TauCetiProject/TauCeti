@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Semiparametric.InfluenceFunction
-public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.Calculus.FDeriv.Comp
-import Mathlib.Analysis.Calculus.TangentCone.Real
 
 /-!
 # Two calculus rules for pathwise derivatives
@@ -33,8 +31,6 @@ space orthogonal to all scores vanishes.
 * `TauCeti.HasPathwiseDerivative.comp_hasFDerivAt`: the chain rule for pathwise derivatives.
 * `TauCeti.efficientInfluence_comp`: the efficient influence function of `Dh ∘ ψ'`.
 * `TauCeti.hasPathwiseDerivative_comp`: both together.
-* `TauCeti.eq_zero_of_mem_tangentSpace_of_inner_score_eq_zero`: a tangent vector orthogonal to
-  every score vanishes.
 * `TauCeti.exists_hasPathwiseDerivative_iff_mem_range_adjoint`: the score-operator calculus.
 
 ## References
@@ -102,15 +98,6 @@ theorem hasPathwiseDerivative_comp {k m : ℕ} (F : PathFamily 𝓜 P ν ι)
       ∀ j, efficientInfluence F (Dh ∘L ψ') j =
         ∑ l, Dh (EuclideanSpace.single l 1) j • efficientInfluence F ψ' l :=
   ⟨hψ.comp_hasFDerivAt hval hh, efficientInfluence_comp F ψ' Dh⟩
-
-/-- A vector of the tangent space orthogonal to every score vanishes. -/
-theorem eq_zero_of_mem_tangentSpace_of_inner_score_eq_zero {w : Lp ℝ 2 P}
-    (hw : w ∈ F.tangentSpace) (h : ∀ i, ⟪F.score i, w⟫_ℝ = 0) : w = 0 := by
-  have hperp : w ∈ F.tangentSpace.toSubmoduleᗮ := by
-    rw [F.tangentSpace_def, Measure.mem_orthogonal_tangentSpace_iff]
-    rintro g ⟨i, rfl⟩
-    exact h i
-  exact inner_self_eq_zero.1 (inner_right_of_mem_orthogonal hw hperp)
 
 section ScoreOperator
 
