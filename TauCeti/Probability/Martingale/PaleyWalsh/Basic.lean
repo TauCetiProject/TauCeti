@@ -123,6 +123,11 @@ theorem bitPrefix_finiteWordBits (n : ℕ) (w : Fin n → Bool) :
   ext i
   simp [bitPrefix_apply, i.isLt]
 
+/-- Taking the full prefix of finite-word bits is the identity on words. -/
+@[simp]
+theorem bitPrefix_finiteWordBits_self (n : ℕ) : bitPrefix (finiteWordBits n) n = id :=
+  funext (bitPrefix_finiteWordBits n)
+
 /-- The atom of a word `e` of length `n`: the points whose bits `r i`, `i < n`, are `e i`. -/
 theorem bitPrefix_preimage_singleton (r : ℕ → Ω → Bool) (n : ℕ) (e : Fin n → Bool) :
     bitPrefix r n ⁻¹' {e} = {ω | ∀ i : Fin n, r i ω = e i} := by
@@ -250,6 +255,16 @@ theorem map_bitPrefix_eq_uniformOn (hr : ∀ i, Measurable (r i)) (hind : iIndep
   map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hr
     (measure_bitPrefix_preimage_singleton (hind.precomp Fin.val_injective)
       (fun i _ ↦ hfair i) (N := n) le_rfl)
+
+/-- Shifting an independent fair-bit sequence preserves every finite prefix law. -/
+theorem identDistrib_bitPrefix_shift (hr : ∀ i, Measurable (r i))
+    (hind : iIndepFun r μ) (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹) (n : ℕ) :
+    IdentDistrib (bitPrefix (fun k ↦ r (k + 1)) n) (bitPrefix r n) μ μ := by
+  refine ⟨(measurable_bitPrefix (n := n) fun k ↦ hr (k + 1)).aemeasurable,
+    (measurable_bitPrefix (n := n) fun i ↦ hr i).aemeasurable, ?_⟩
+  rw [map_bitPrefix_eq_uniformOn (fun k ↦ hr (k + 1))
+    (hind.precomp Nat.succ_injective) (fun k ↦ hfair (k + 1)),
+    map_bitPrefix_eq_uniformOn hr hind hfair]
 
 /-- Under independent fair bits, a function of the first `n` bits integrates over the atom with
 prefix `e` to `2⁻¹ ^ n` times its value at `e`. -/
@@ -488,6 +503,14 @@ theorem paleyWalshProcess_apply {E : Type*} [AddCommMonoid E] [Neg E]
     paleyWalshProcess r x v j ω =
       x + ∑ k ∈ Finset.range j.toNat, paleyWalshIncrement r v k ω := (rfl)
 
+/-- A zero-start Paley–Walsh process at a natural time is the sum of its increments. -/
+theorem paleyWalshProcess_zero_eq_sum {F : Type*} [AddCommMonoid F] [Neg F]
+    (r : ℕ → Ω → Bool) (v : (k : ℕ) → (Fin k → Bool) → F) (n : ℕ) :
+    paleyWalshProcess r 0 v n = (fun ω ↦ ∑ i : Fin n, paleyWalshIncrement r v i ω) := by
+  ext ω
+  simp only [paleyWalshProcess_apply, zero_add, Int.toNat_natCast]
+  exact (Fin.sum_univ_eq_sum_range _ n).symm
+
 /-- The zero-start path with scalar-multiplied amplitudes is the sum of its original
 increments with those scalar coefficients. -/
 theorem paleyWalshProcess_zero_smul_eq_sum {𝕂 F : Type*} [AddCommGroup F]
@@ -495,13 +518,9 @@ theorem paleyWalshProcess_zero_smul_eq_sum {𝕂 F : Type*} [AddCommGroup F]
     (c : ℕ → 𝕂) (n : ℕ) :
     paleyWalshProcess r 0 (fun k e ↦ c k • v k e) n =
       ∑ i : Fin n, c i • paleyWalshIncrement r v i := by
+  rw [paleyWalshProcess_zero_eq_sum]
   ext ω
-  simp only [paleyWalshProcess_apply, zero_add, Int.toNat_natCast, Finset.sum_apply,
-    Pi.smul_apply, paleyWalshIncrement_apply]
-  rw [← Fin.sum_univ_eq_sum_range]
-  apply Finset.sum_congr rfl
-  intro i _
-  split <;> simp
+  simp only [Finset.sum_apply, Pi.smul_apply, paleyWalshIncrement_smul]
 
 /-- Linear maps commute with a Paley–Walsh process, acting on its initial value and
 amplitudes. -/
