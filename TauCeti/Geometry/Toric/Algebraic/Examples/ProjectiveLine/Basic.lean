@@ -26,7 +26,8 @@ Likewise the graded cone of that divisor consists of the pairs `(u, j)` with
 weights of the sections of `O(j)`.
 
 Two invariant divisors have the same class exactly when they have the same degree `a₊ + a₋`, so the
-class group of the fan is `ℤ`, of rank `2 - 1 = 1`.
+class group of the fan is `ℤ` (`TauCeti.Toric.projectiveLineFanClassGroupAddEquivInt`), of rank
+`2 - 1 = 1`.
 
 ## References
 
@@ -183,6 +184,10 @@ theorem isComplete_projectiveLineFan : projectiveLineFan.IsComplete := by
     exact (mem_affineRayCone_iff x).mpr hx
   · refine ⟨negativeRayCone, negativeRayCone_mem_projectiveLineFan, ?_⟩
     exact (mem_negativeRayCone_iff x).mpr (le_of_lt (lt_of_not_ge hx))
+
+/-- The projective-line fan is nonempty. -/
+instance nonempty_cones_projectiveLineFan : Nonempty projectiveLineFan.cones :=
+  isComplete_projectiveLineFan.nonempty_cones
 
 /-! ### Rays and character weights -/
 
@@ -343,5 +348,40 @@ theorem finrank_classGroup_projectiveLineFan :
   have h := isComplete_projectiveLineFan.finrank_classGroup_add_finrank
   rw [hcard, Module.finrank_fin_fun] at h
   omega
+
+/-- The class group of the projective-line fan is isomorphic to `ℤ` via the degree `a₊ + a₋` of an
+invariant divisor. -/
+noncomputable def projectiveLineFanClassGroupAddEquivInt : projectiveLineFan.ClassGroup ≃+ ℤ :=
+  AddEquiv.ofBijective
+    (Fan.ClassGroup.lift
+      (LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLinePositiveRay +
+        LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLineNegativeRay) fun u ↦ by
+      simp [Fan.characterDivisor_apply, primitiveGenerator_projectiveLinePositiveRay,
+        primitiveGenerator_projectiveLineNegativeRay]).toAddMonoidHom
+    ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ by
+      obtain ⟨a, rfl⟩ := Fan.divisorClass_surjective x
+      rw [← map_zero projectiveLineFan.divisorClass, divisorClass_projectiveLineFan_eq_iff]
+      simpa [Fan.ClassGroup.lift_divisorClass] using hx,
+    fun d ↦ ⟨projectiveLineFan.divisorClass (Pi.single projectiveLinePositiveRay d), by
+      simp [Fan.ClassGroup.lift_divisorClass, projectiveLinePositiveRay_ne_negativeRay.symm]⟩⟩
+
+/-- `projectiveLineFanClassGroupAddEquivInt` sends the class of an invariant divisor to its degree
+`a₊ + a₋`. -/
+@[simp]
+theorem projectiveLineFanClassGroupAddEquivInt_divisorClass (a : projectiveLineFan.Ray → ℤ) :
+    projectiveLineFanClassGroupAddEquivInt (projectiveLineFan.divisorClass a) =
+      a projectiveLinePositiveRay + a projectiveLineNegativeRay :=
+  Fan.ClassGroup.lift_divisorClass
+    (LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLinePositiveRay +
+      LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLineNegativeRay) _ a
+
+/-- The inverse of `projectiveLineFanClassGroupAddEquivInt` sends an integer degree `d` to the
+class of `d · D₊`. -/
+@[simp]
+theorem projectiveLineFanClassGroupAddEquivInt_symm_apply (d : ℤ) :
+    projectiveLineFanClassGroupAddEquivInt.symm d =
+      projectiveLineFan.divisorClass (Pi.single projectiveLinePositiveRay d) := by
+  refine projectiveLineFanClassGroupAddEquivInt.injective ?_
+  simp [projectiveLinePositiveRay_ne_negativeRay.symm]
 
 end TauCeti.Toric
