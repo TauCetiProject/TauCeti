@@ -231,6 +231,24 @@ private def periodicL1Average {k : (d → ℝ) → ℝ}
     (Lp.compOfMapLeSmul ℝ (by fun_prop : Measurable (periodicProjection (d := d) R)).aemeasurable
       ENNReal.ofReal_ne_top (map_coe_smul_restrict_pi_Ioc_le A hR))
 
+private theorem norm_periodicL1Average_le {k : (d → ℝ) → ℝ}
+    (hk : AEStronglyMeasurable k volume) {K : ℝ} (hkb : ∀ᵐ x ∂volume, ‖k x‖ ≤ K)
+    (A : ℕ) {R : ℝ} (hR : 1 ≤ R) :
+    ‖periodicL1Average hk hkb A hR‖ ≤
+      ‖(ContinuousLinearMap.mul ℝ ℝ).lpPairing (volume.restrict (averagingCube A))
+        ∞ 1 ((memLp_top_of_bound hk.restrict K (ae_restrict_of_ae hkb)).toLp k)‖ *
+        (4 * (A : ℝ)) ^ Fintype.card d := by
+  rw [periodicL1Average]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+  apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
+  intro u
+  simpa only [one_div_one, ENNReal.toReal_one, ENNReal.rpow_one,
+    ENNReal.toReal_ofReal (by positivity : 0 ≤ (4 * (A : ℝ)) ^ Fintype.card d)] using
+    Lp.norm_compOfMapLeSmul_le (𝕜 := ℝ)
+      (by fun_prop : Measurable (periodicProjection (d := d) R)).aemeasurable
+      ENNReal.ofReal_ne_top (map_coe_smul_restrict_pi_Ioc_le A hR) u
+
 private theorem periodicL1Average_apply {k : (d → ℝ) → ℝ}
     (hk : AEStronglyMeasurable k volume) {K : ℝ} (hkb : ∀ᵐ x ∂volume, ‖k x‖ ≤ K)
     {A : ℕ} (hks : support k ⊆ univ.pi fun _ ↦ Ioc (-(A : ℝ)) A)
@@ -306,26 +324,9 @@ private theorem tendsto_integral_periodic_mul_of_support_subset_cube
       (𝓝 ((∫ x, k x) * ∫ z, g z)) := by
   let B : Lp ℝ 1 (volume : Measure (UnitAddTorus d)) →L[ℝ] ℝ :=
     (∫ x, k x) • L1.integralCLM
-  let P := (ContinuousLinearMap.mul ℝ ℝ).lpPairing (volume.restrict (averagingCube A))
-    ∞ 1 ((memLp_top_of_bound hki.aestronglyMeasurable.restrict K
-      (ae_restrict_of_ae hkb)).toLp k)
   let T (R : ℝ) := periodicL1Average hki.aestronglyMeasurable hkb A (le_max_left 1 R)
-  have hbound : ∀ᶠ R in atTop, ‖T R‖ ≤ ‖P‖ * (4 * (A : ℝ)) ^ Fintype.card d := by
-    apply Eventually.of_forall
-    intro R
-    apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
-    intro u
-    change ‖P (Lp.compOfMapLeSmul ℝ _ _ _ u)‖ ≤ _
-    calc
-      _ ≤ ‖P‖ * ‖Lp.compOfMapLeSmul ℝ _ _ _ u‖ := P.le_opNorm _
-      _ ≤ ‖P‖ * ((4 * (A : ℝ)) ^ Fintype.card d * ‖u‖) := by
-        apply mul_le_mul_of_nonneg_left _ (norm_nonneg P)
-        simpa only [one_div_one, ENNReal.toReal_one, ENNReal.rpow_one,
-          ENNReal.toReal_ofReal (by positivity : 0 ≤ (4 * (A : ℝ)) ^ Fintype.card d)] using
-          Lp.norm_compOfMapLeSmul_le (𝕜 := ℝ)
-            (by fun_prop : Measurable (periodicProjection (d := d) (max 1 R))).aemeasurable
-            ENNReal.ofReal_ne_top (map_coe_smul_restrict_pi_Ioc_le A (le_max_left 1 R)) u
-      _ = _ := (mul_assoc _ _ _).symm
+  have hbound := Eventually.of_forall (f := atTop) fun R : ℝ ↦
+    norm_periodicL1Average_le hki.aestronglyMeasurable hkb A (le_max_left 1 R)
   have hB (u : Lp ℝ 1 (volume : Measure (UnitAddTorus d))) :
       B u = (∫ x, k x) * ∫ z, u z := by
     simp [B, ← L1.integral_eq, L1.integral_eq_integral]
