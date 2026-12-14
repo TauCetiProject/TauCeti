@@ -153,13 +153,6 @@ over the generators `[K, E]`, of copies of `𝔽₂[[U]]`. A completed chain is 
 from the generators to `𝔽₂[[U]]`, with no condition on its support. -/
 abbrev CompletedCovectorChain : Type _ := P.CovectorCube → PowerSeries (ZMod 2)
 
-/-- The differential of the finite-support lattice complex is the linear combination of the
-differentials of the generators. -/
-private theorem covectorDifferential_eq_linearCombination :
-    P.covectorDifferential =
-      Finsupp.linearCombination PlumbingCoefficient P.covectorDifferentialOnGenerator :=
-  Finsupp.lhom_ext' fun C => LinearMap.ext_ring (by simp [covectorDifferential_single])
-
 /-- The completed differential: the completion (`TauCeti.completedLinearCombination`) of the
 differential of the finite-support lattice complex. Its component at a generator `D` is the finite
 sum, over the generators `C` whose differential involves `D`, of the coefficient of `D` in the

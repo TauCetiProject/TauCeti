@@ -72,8 +72,6 @@ assume that completion commutes with homology.
 
 * `TauCeti.PlumbingCube.completedSignedWeightedBoundary`: the completed oriented weighted
   boundary on the functions from the cubes to `R[[U]]`.
-* `TauCeti.PlumbingCube.completedChainMap`: applying a ring homomorphism to every coefficient of
-  a completed chain.
 * `TauCeti.PlumbingGraph.completedSignedLatticeDifferential`: the completed oriented lattice
   differential.
 * `TauCeti.PlumbingGraph.completedLatticeHomologyReduction`,
@@ -228,34 +226,19 @@ section ChangeOfCoefficients
 
 variable {S : Type*} [CommRing S] (f : R →+* S)
 
-variable (V) in
-/-- Applying a ring homomorphism `f : R →+* S` to every coefficient of a completed chain, a map
-semilinear along the induced map `R[[U]] →+* S[[U]]`. -/
-noncomputable def completedChainMap :
-    (PlumbingCube V → PowerSeries R) →ₛₗ[PowerSeries.map f] PlumbingCube V → PowerSeries S where
-  toFun c C := PowerSeries.map f (c C)
-  map_add' c d := funext fun C => map_add _ (c C) (d C)
-  map_smul' r c := funext fun C => map_mul _ r (c C)
-
-omit [LinearOrder V] [Finite V] in
-/-- The component at `C` of the image of a completed chain is the image of its component. -/
-@[simp]
-theorem completedChainMap_apply (c : PlumbingCube V → PowerSeries R) (C : PlumbingCube V) :
-    completedChainMap V f c C = PowerSeries.map f (c C) :=
-  (rfl)
-
 /-- **Naturality of the completed boundary in the coefficient ring**: applying a ring
 homomorphism to all coefficients intertwines the completed boundaries over the two rings. -/
 theorem completedSignedWeightedBoundary_completedChainMap (w : PlumbingCube V → ℤ)
     (c : PlumbingCube V → PowerSeries R) :
-    completedSignedWeightedBoundary S w (completedChainMap V f c) =
-      completedChainMap V f (completedSignedWeightedBoundary R w c) :=
-  funext <| completedLinearCombination_map _ f _ (mapRange_signedWeightedBoundaryOnGenerator f w) c
+    completedSignedWeightedBoundary S w (completedChainMap (PlumbingCube V) f c) =
+      completedChainMap (PlumbingCube V) f (completedSignedWeightedBoundary R w c) :=
+  completedLinearCombination_completedChainMap _ f _
+    (mapRange_signedWeightedBoundaryOnGenerator f w) c
 
 /-- Naturality of the completed boundary, as an identity of semilinear maps. -/
 theorem completedChainMap_comp_completedSignedWeightedBoundary (w : PlumbingCube V → ℤ) :
-    completedChainMap V f ∘ₛₗ completedSignedWeightedBoundary R w =
-      completedSignedWeightedBoundary S w ∘ₛₗ completedChainMap V f :=
+    completedChainMap (PlumbingCube V) f ∘ₛₗ completedSignedWeightedBoundary R w =
+      completedSignedWeightedBoundary S w ∘ₛₗ completedChainMap (PlumbingCube V) f :=
   LinearMap.ext fun c => (completedSignedWeightedBoundary_completedChainMap f w c).symm
 
 end ChangeOfCoefficients
@@ -308,37 +291,21 @@ variable {R} in
 differentials over the two coefficient rings. -/
 theorem completedChainMap_comp_completedSignedLatticeDifferential {S : Type*} [CommRing S]
     (f : R →+* S) (P : PlumbingGraph V) (k : P.characteristicVectors) :
-    PlumbingCube.completedChainMap V f ∘ₛₗ P.completedSignedLatticeDifferential R k =
-      P.completedSignedLatticeDifferential S k ∘ₛₗ PlumbingCube.completedChainMap V f :=
+    completedChainMap (PlumbingCube V) f ∘ₛₗ P.completedSignedLatticeDifferential R k =
+      P.completedSignedLatticeDifferential S k ∘ₛₗ completedChainMap (PlumbingCube V) f :=
   PlumbingCube.completedChainMap_comp_completedSignedWeightedBoundary f _
 
 /-! ### Reduction modulo two of the completed complex -/
 
 omit [LinearOrder V] [Fintype V] in
 /-- The completed integral chains that reduce to zero modulo two are the doubles of completed
-integral chains. -/
+integral chains: the case `u = 2` of
+`TauCeti.exact_smul_completedChainMap_of_ker_eq_span_singleton`, with `C 2` written as `2`. -/
 private theorem exact_two_smul_completedChainMap :
     Function.Exact ((2 : PowerSeries ℤ) • · : (PlumbingCube V → PowerSeries ℤ) → _)
-      (PlumbingCube.completedChainMap V (Int.castRingHom (ZMod 2))) := by
-  have hker := PowerSeries.ker_map_of_ker_eq_span_singleton (ZMod.ker_intCastRingHom 2)
-  have h : ∀ _ : PlumbingCube V, Function.Exact ((2 : PowerSeries ℤ) * · : PowerSeries ℤ → _)
-      (PowerSeries.map (Int.castRingHom (ZMod 2))) := fun _ φ => by
-    rw [← RingHom.mem_ker, hker, Ideal.mem_span_singleton', Set.mem_range]
-    simp [mul_comm]
-  exact Function.Exact.piMap h
-
-omit [LinearOrder V] [Fintype V] in
-/-- Reducing a completed integral chain modulo two is onto. -/
-private theorem completedChainMap_zmod_two_surjective :
-    Function.Surjective (PlumbingCube.completedChainMap V (Int.castRingHom (ZMod 2))) :=
-  Function.Surjective.piMap fun _ =>
-    PowerSeries.map_surjective (Int.castRingHom (ZMod 2)) ZMod.intCast_surjective
-
-omit [LinearOrder V] [Fintype V] in
-/-- `2` acts injectively on the completed integral chains. -/
-private theorem isSMulRegular_two_completedChain :
-    IsSMulRegular (PlumbingCube V → PowerSeries ℤ) (2 : PowerSeries ℤ) :=
-  IsSMulRegular.of_ne_zero two_ne_zero
+      (completedChainMap (PlumbingCube V) (Int.castRingHom (ZMod 2))) := by
+  simpa only [Nat.cast_ofNat, map_ofNat] using
+    exact_smul_completedChainMap_of_ker_eq_span_singleton (ZMod.ker_intCastRingHom 2)
 
 variable (P : PlumbingGraph V) (k : P.characteristicVectors)
 
@@ -351,7 +318,7 @@ noncomputable def completedLatticeHomologyReduction :
       PowerSeries.map (Int.castRingHom (ZMod 2))]
       (P.completedSignedLatticeDifferential (ZMod 2) k).homology
         (P.completedSignedLatticeDifferential_comp_self (ZMod 2) k) :=
-  LinearMap.homologyMap (PlumbingCube.completedChainMap V (Int.castRingHom (ZMod 2)))
+  LinearMap.homologyMap (completedChainMap (PlumbingCube V) (Int.castRingHom (ZMod 2)))
     (P.completedSignedLatticeDifferential_comp_self ℤ k)
     (P.completedSignedLatticeDifferential_comp_self (ZMod 2) k)
     (completedChainMap_comp_completedSignedLatticeDifferential _ P k)
@@ -360,12 +327,12 @@ noncomputable def completedLatticeHomologyReduction :
 to the class of its reduction. -/
 theorem completedLatticeHomologyReduction_homologyπ {a : PlumbingCube V → PowerSeries ℤ}
     (ha : a ∈ LinearMap.ker (P.completedSignedLatticeDifferential ℤ k))
-    (ha' : PlumbingCube.completedChainMap V (Int.castRingHom (ZMod 2)) a ∈
+    (ha' : completedChainMap (PlumbingCube V) (Int.castRingHom (ZMod 2)) a ∈
       LinearMap.ker (P.completedSignedLatticeDifferential (ZMod 2) k)) :
     P.completedLatticeHomologyReduction k
         ((P.completedSignedLatticeDifferential ℤ k).homologyπ _ ⟨a, ha⟩) =
       (P.completedSignedLatticeDifferential (ZMod 2) k).homologyπ _
-        ⟨PlumbingCube.completedChainMap V (Int.castRingHom (ZMod 2)) a, ha'⟩ :=
+        ⟨completedChainMap (PlumbingCube V) (Int.castRingHom (ZMod 2)) a, ha'⟩ :=
   LinearMap.homologyMap_homologyπ _ _ _ _ ha
 
 /-- The **Bockstein map** from the completed characteristic-two lattice homology to the completed
@@ -378,19 +345,20 @@ noncomputable def completedLatticeBockstein :
       (P.completedSignedLatticeDifferential ℤ k).homology
         (P.completedSignedLatticeDifferential_comp_self ℤ k) :=
   LinearMap.bockstein (P.completedSignedLatticeDifferential_comp_self ℤ k)
-    (P.completedSignedLatticeDifferential_comp_self (ZMod 2) k) isSMulRegular_two_completedChain
-    completedChainMap_zmod_two_surjective exact_two_smul_completedChainMap
+    (P.completedSignedLatticeDifferential_comp_self (ZMod 2) k)
+    (IsSMulRegular.of_ne_zero two_ne_zero)
+    (completedChainMap_surjective ZMod.intCast_surjective) exact_two_smul_completedChainMap
     (completedChainMap_comp_completedSignedLatticeDifferential _ P k)
 
 /-- **The Bockstein map on classes.** If the completed integral chains `a` and `b` satisfy
 `∂ b = 2 a`, the Bockstein of the class of the reduction of `b` is the class of `a`. -/
 theorem completedLatticeBockstein_homologyπ {a b : PlumbingCube V → PowerSeries ℤ}
     (hab : P.completedSignedLatticeDifferential ℤ k b = (2 : PowerSeries ℤ) • a)
-    (hb : PlumbingCube.completedChainMap V (Int.castRingHom (ZMod 2)) b ∈
+    (hb : completedChainMap (PlumbingCube V) (Int.castRingHom (ZMod 2)) b ∈
       LinearMap.ker (P.completedSignedLatticeDifferential (ZMod 2) k))
     (ha : a ∈ LinearMap.ker (P.completedSignedLatticeDifferential ℤ k)) :
     P.completedLatticeBockstein k ((P.completedSignedLatticeDifferential (ZMod 2) k).homologyπ _
-        ⟨PlumbingCube.completedChainMap V (Int.castRingHom (ZMod 2)) b, hb⟩) =
+        ⟨completedChainMap (PlumbingCube V) (Int.castRingHom (ZMod 2)) b, hb⟩) =
       (P.completedSignedLatticeDifferential ℤ k).homologyπ _ ⟨a, ha⟩ :=
   LinearMap.bockstein_homologyπ _ _ _ _ _ _ hab hb ha
 
@@ -413,8 +381,8 @@ theorem exact_two_smul_completedLatticeHomologyReduction :
           (P.completedSignedLatticeDifferential ℤ k).homology
             (P.completedSignedLatticeDifferential_comp_self ℤ k))
       (P.completedLatticeHomologyReduction k) :=
-  LinearMap.exact_smul_homologyMap _ _ isSMulRegular_two_completedChain
-    completedChainMap_zmod_two_surjective exact_two_smul_completedChainMap _
+  LinearMap.exact_smul_homologyMap _ _ (IsSMulRegular.of_ne_zero two_ne_zero)
+    (completedChainMap_surjective ZMod.intCast_surjective) exact_two_smul_completedChainMap _
 
 /-- **Exactness at the completed characteristic-two homology.** A completed characteristic-two
 class is the reduction of a completed integral class exactly when its Bockstein vanishes. -/
@@ -452,8 +420,8 @@ theorem completedLatticeHomologyReduction_surjective_iff :
         ((P.completedSignedLatticeDifferential ℤ k).homology
           (P.completedSignedLatticeDifferential_comp_self ℤ k))
         (2 : PowerSeries ℤ) :=
-  LinearMap.homologyMap_surjective_iff_isSMulRegular _ _ isSMulRegular_two_completedChain
-    completedChainMap_zmod_two_surjective exact_two_smul_completedChainMap _
+  LinearMap.homologyMap_surjective_iff_isSMulRegular _ _ (IsSMulRegular.of_ne_zero two_ne_zero)
+    (completedChainMap_surjective ZMod.intCast_surjective) exact_two_smul_completedChainMap _
 
 end PlumbingGraph
 
@@ -486,8 +454,8 @@ noncomputable def completedLatticeTorOneMap :
         (ModuleCat.of (PowerSeries ℤ) (PowerSeries ℤ ⧸ Ideal.span {(2 : PowerSeries ℤ)})) :=
   LinearMap.bocksteinTorOneMap (P.completedSignedLatticeDifferential_comp_self ℤ k)
     (P.completedSignedLatticeDifferential_comp_self (ZMod 2) k)
-    (IsSMulRegular.of_ne_zero two_ne_zero) isSMulRegular_two_completedChain
-    completedChainMap_zmod_two_surjective
+    (IsSMulRegular.of_ne_zero two_ne_zero) (IsSMulRegular.of_ne_zero two_ne_zero)
+    (completedChainMap_surjective ZMod.intCast_surjective)
     exact_two_smul_completedChainMap
     (completedChainMap_comp_completedSignedLatticeDifferential _ P k)
 

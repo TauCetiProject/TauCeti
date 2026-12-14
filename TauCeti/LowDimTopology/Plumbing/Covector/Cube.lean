@@ -160,6 +160,12 @@ noncomputable def covectorDifferential :
     P.CovectorChain →ₗ[PlumbingCoefficient] P.CovectorChain :=
   Finsupp.linearCombination PlumbingCoefficient P.covectorDifferentialOnGenerator
 
+/-- The differential is the linear combination of the differentials of the generators. -/
+theorem covectorDifferential_eq_linearCombination :
+    P.covectorDifferential =
+      Finsupp.linearCombination PlumbingCoefficient P.covectorDifferentialOnGenerator := by
+  rw [covectorDifferential]
+
 /-- The differential sends a generator with coefficient `a` to `a` times its differential. -/
 @[simp]
 theorem covectorDifferential_single (C : P.CovectorCube) (a : PlumbingCoefficient) :
@@ -171,8 +177,10 @@ set containing the generators whose differential involves `D`. -/
 theorem covectorDifferential_apply_eq_sum (x : P.CovectorChain) (D : P.CovectorCube)
     {s : Finset P.CovectorCube}
     (hs : ∀ C, P.covectorDifferentialOnGenerator C D ≠ 0 → C ∈ s) :
-    P.covectorDifferential x D = ∑ C ∈ s, x C * P.covectorDifferentialOnGenerator C D :=
-  Finsupp.linearCombination_apply_eq_sum_of_forall_ne_zero x D hs
+    P.covectorDifferential x D = ∑ C ∈ s, x C * P.covectorDifferentialOnGenerator C D := by
+  rw [covectorDifferential_eq_linearCombination,
+    Finsupp.linearCombination_apply_eq_sum_of_forall_ne_zero x D hs]
+  simp only [smul_eq_mul]
 
 /-! ### Comparison with Némethi's complex -/
 
