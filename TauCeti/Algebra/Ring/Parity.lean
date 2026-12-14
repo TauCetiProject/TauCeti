@@ -56,6 +56,12 @@ theorem neg_one_pow_mul_neg_one_pow_mul (a : ℕ) (x : α) :
 theorem neg_one_pow_mul_neg_one_pow (a : ℕ) : (-1 : α) ^ a * (-1) ^ a = 1 := by
   simpa only [mul_one] using neg_one_pow_mul_neg_one_pow_mul a (1 : α)
 
+/-- A power of `-1` is its own inverse: `((-1) ^ n)⁻¹ = (-1) ^ n`. -/
+@[simp]
+theorem inv_neg_one_pow {α : Type*} [DivisionMonoid α] [HasDistribNeg α] (n : ℕ) :
+    ((-1 : α) ^ n)⁻¹ = (-1) ^ n := by
+  rw [← inv_pow, inv_neg_one]
+
 /-- Two equal integer powers of `-1` multiply to one: `(-1)^k * (-1)^k = 1`. -/
 theorem neg_one_zpow_mul_neg_one_zpow {β : Type*} [DivisionMonoid β] [HasDistribNeg β] (k : ℤ) :
     (-1 : β) ^ k * (-1) ^ k = 1 := by

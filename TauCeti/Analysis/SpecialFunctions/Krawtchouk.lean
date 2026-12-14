@@ -7,10 +7,11 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Pochhammer
 public import Mathlib.Basic.Real.Basic
-import Mathlib.Algebra.Polynomial.Eval.Degree
+public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Polynomial.Binomial
+import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 
 /-!
 # Krawtchouk polynomials
@@ -50,7 +51,8 @@ open scoped Nat Real
 namespace TauCeti
 
 /-- The Krawtchouk polynomial `K_s(x; p, N) = Σ_{k ≤ s} (-s)_k (-x)_k / ((-N)_k k!) p^{-k}`
-(DLMF 18.20.6), as a function of `x`. The theorems use it for `s ≤ N` and `p ≠ 0`. -/
+(DLMF 18.20.6), as a function of `x`. The classical range is `s ≤ N` and `p ≠ 0`, but some
+identities hold more generally. -/
 noncomputable def krawtchoukPolynomial (N s : ℕ) (p x : ℝ) : ℝ :=
   ∑ k ∈ Finset.range (s + 1),
     (ascPochhammer ℝ k).eval (-(s : ℝ)) * (ascPochhammer ℝ k).eval (-x) /
@@ -85,24 +87,19 @@ theorem krawtchoukPolynomial_zero_right (N s : ℕ) (p : ℝ) : krawtchoukPolyno
     simp [hk]
   · simp
 
-/-- At a natural number `x`, the terms of the sum for `K_s(x)` with `k > x` vanish, so the sum may
-be taken over any range containing `0, …, min s x`. -/
-private theorem krawtchoukPolynomial_eq_sum_range (N s x : ℕ) (p : ℝ) {m : ℕ} (hs : s ≤ m) :
-    krawtchoukPolynomial N s p x = ∑ k ∈ Finset.range (m + 1),
-      (ascPochhammer ℝ k).eval (-(s : ℝ)) * (ascPochhammer ℝ k).eval (-(x : ℝ)) /
-        ((ascPochhammer ℝ k).eval (-(N : ℝ)) * k.factorial) * (p⁻¹) ^ k := by
-  rw [krawtchoukPolynomial_def]
-  refine sum_subset (range_subset_range.2 (by omega)) fun k _ hk ↦ ?_
-  rw [mem_range, not_lt] at hk
-  rw [ascPochhammer_eval_neg_natCast_of_lt (by omega), zero_mul, zero_div, zero_mul]
+/-- The terminating hypergeometric representation `K_s(x; p, N) = ₂F₁(-s, -x; -N; 1/p)`. -/
+theorem krawtchoukPolynomial_eq_ordinaryHypergeometric (N s : ℕ) (p x : ℝ) :
+    krawtchoukPolynomial N s p x = ordinaryHypergeometric (-(s : ℝ)) (-x) (-N) p⁻¹ := by
+  rw [krawtchoukPolynomial_def, ordinaryHypergeometric_neg_nat_eq_sum]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [smul_eq_mul, div_eq_mul_inv, mul_inv_rev]
+  ac_rfl
 
 /-- **Symmetry.** For natural `s` and `x`, `K_s(x; p, N) = K_x(s; p, N)`. -/
 theorem krawtchoukPolynomial_comm (N s x : ℕ) (p : ℝ) :
     krawtchoukPolynomial N s p x = krawtchoukPolynomial N x p s := by
-  rw [krawtchoukPolynomial_eq_sum_range N s x p (le_max_left s x),
-    krawtchoukPolynomial_eq_sum_range N x s p (le_max_right s x)]
-  refine sum_congr rfl fun k _ ↦ ?_
-  ring
+  rw [krawtchoukPolynomial_eq_ordinaryHypergeometric,
+    krawtchoukPolynomial_eq_ordinaryHypergeometric, ordinaryHypergeometric_symm]
 
 /-- **The Krawtchouk polynomial as a coefficient.** For `s ≤ N`, `C(N, x) K_s(x; p, N)` is the
 coefficient of `t^x` in `(1 + (1 - 1/p) t)^s (1 + t)^{N - s}`:
@@ -113,10 +110,10 @@ theorem choose_mul_krawtchoukPolynomial (N s x : ℕ) (hs : s ≤ N) (p : ℝ) :
         (s.choose lr.1 : ℝ) * (1 - p⁻¹) ^ lr.1 * ((N - s).choose lr.2 : ℝ) := by
   have hcoeff : ((C (1 - p⁻¹) * X + 1) ^ s * (X + 1) ^ (N - s)).coeff x = ∑ lr ∈ antidiagonal x,
       (s.choose lr.1 : ℝ) * (1 - p⁻¹) ^ lr.1 * ((N - s).choose lr.2 : ℝ) := by
-    rw [coeff_mul, show (C (1 - p⁻¹) * X + 1) ^ s = ((X + 1) ^ s).comp (C (1 - p⁻¹) * X) by
-      simp only [pow_comp, add_comp, X_comp, one_comp]]
+    rw [coeff_mul]
     refine sum_congr rfl fun lr _ ↦ ?_
-    rw [comp_C_mul_X_coeff, coeff_X_add_one_pow, coeff_X_add_one_pow]
+    rw [coeff_X_add_one_pow, add_comm (C _ * X) 1, ← C_1, coeff_C_add_C_mul_X_pow,
+      one_pow, mul_one]
   rw [← hcoeff]
   -- Expand `(1 + (1 - u) t)^s = ((1 + t) - u t)^s` by the binomial theorem in `-u t`.
   have hQ : (C (1 - p⁻¹) * X + 1) ^ s * (X + 1) ^ (N - s) =

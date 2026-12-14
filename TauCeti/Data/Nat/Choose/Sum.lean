@@ -122,8 +122,8 @@ theorem sum_range_choose_mul_choose_nsmul_pow {R : Type*} [Semiring R] (t : R) (
 
 /-- Reindexing `l = k - t` of the binomially weighted antidiagonal sum
 `∑_{l + r = k + n} C(k, l) aˡ C(e, r) = ∑_{t ≤ k + e} C(k, t) C(e, t + n) a^(k - t)`, in any
-commutative semiring. -/
-theorem sum_antidiagonal_choose_mul_pow {R : Type*} [CommSemiring R] (k n e : ℕ) (a : R) :
+semiring. -/
+theorem sum_antidiagonal_choose_mul_pow {R : Type*} [Semiring R] (k n e : ℕ) (a : R) :
     ∑ lr ∈ antidiagonal (k + n), (k.choose lr.1 : R) * a ^ lr.1 * (e.choose lr.2 : R) =
       ∑ t ∈ range (k + e + 1), (k.choose t * e.choose (t + n) : ℕ) * a ^ (k - t) := by
   rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk,
@@ -137,9 +137,7 @@ theorem sum_antidiagonal_choose_mul_pow {R : Type*} [CommSemiring R] (k n e : �
   refine sum_congr rfl fun t ht ↦ ?_
   have ht : t ≤ k := Nat.lt_succ_iff.1 (mem_range.1 ht)
   rw [show k + 1 - 1 - t = k - t by omega, show k + n - (k - t) = t + n by omega,
-    Nat.choose_symm ht]
-  push_cast
-  ring
+    Nat.choose_symm ht, Nat.cast_mul, mul_assoc, mul_assoc, Nat.cast_comm (e.choose (t + n))]
 
 end Finset
 

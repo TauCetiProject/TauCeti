@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Krawtchouk
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Basic
-import TauCeti.Algebra.Field.Basic
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Data.Nat.Choose.Sum
 
