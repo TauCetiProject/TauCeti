@@ -62,11 +62,14 @@ open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
 
 namespace TauCeti
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E]
-  {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+variable {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
   {s : n → ℤˣ} {s' : n' → ℤˣ}
 
 open adelicUnitaryGroup
+
+section Components
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-- At an infinite place `w`, the action `x ↦ h x g⁻¹` of a pair read through `Φ_w` is the action
 `TauCeti.Fock.pairHom` of the components `(Φ_w h_w, Φ_w g_w)`. -/
@@ -80,10 +83,8 @@ theorem fockUnitaryAt_infinitePart_onHom (Φ : CMType E) (w : InfinitePlace E)
   rw [Fock.pairHom_val, ← Subgroup.coe_inv, ← map_inv, ← map_inv]
   simp only [coe_fockUnitaryAt, CMType.coe_unitaryAt, coe_infinitePart, coe_onHom_fst,
     Subgroup.coe_inv, Prod.fst_inv]
-  -- Entrywise, `Φ_w` is a ring homomorphism, so it maps `h_{ik} (g⁻¹)_{lj}` to the product of the
-  -- images.
-  ext ⟨i, j⟩ ⟨k, l⟩
-  simp [kroneckerMap_apply]
+  -- `Φ_w` is a ring homomorphism, so it commutes with Kronecker products and transposes.
+  rw [Matrix.map_kronecker, Matrix.transpose_map]
 
 variable [DecidableEq (InfinitePlace E)] in
 /-- The Fock element of the real part of `x ↦ h x g⁻¹` is the block diagonal element of the
@@ -109,9 +110,12 @@ theorem CMType.coe_normOneWeightCharacter_det_ofInfinite (Φ : CMType E)
     coe_det_ofInfinite, IdeleGroup.coe_ofInfiniteIdele, ← CMType.infiniteAdeleToComplex_apply,
     GeneralLinearGroup.val_det_apply, RingHom.map_det, RingHom.mapMatrix_apply]
 
+end Components
+
 namespace WeilData
 
-variable {Φ : CMType E} (W : WeilData Φ) (a b : normOneAutomorphicCharacters E)
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+  (a b : normOneAutomorphicCharacters E)
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
 section Tensor
@@ -164,7 +168,7 @@ theorem pairWeilRep_ofInfinite_realIntegrated
       Fock.piPairCharacter s' s (InfinitePlace E) γ (-γ')
         (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x) := by
     rw [pairCharacter_apply, Units.val_mul, Units.val_inv_eq_inv_val,
-      ha _ (toFiniteIdele_det_ofInfinite y), hb _ (toFiniteIdele_det_ofInfinite x),
+      ha _ (by simp), hb _ (by simp),
       CMType.coe_normOneWeightCharacter_det_ofInfinite,
       CMType.coe_normOneWeightCharacter_det_ofInfinite]
     simp [Fock.piPairCharacter_apply, Fock.pairCharacter_apply, _root_.zpow_neg,
@@ -233,18 +237,14 @@ theorem exists_openSubgroup_pairWeilRep_ofFinite_eq_self {f : W.spaceOfData (pai
     ((hasBasis_nhds_one_principalUnitaryLevel E n).prod
       (hasBasis_nhds_one_principalUnitaryLevel E n')).mem_iff.1
       (by rw [← nhds_prod_eq]; exact Filter.inter_mem hN hfix)
-  have hMM'' : ∀ q ∈ (principalUnitaryLevel E n M).prod (principalUnitaryLevel E n' M'),
-      q ∈ N ∧ W.dataWeilRep (pairSigns s' s) h₄ h₇
-        (onHom E s s' (ofFinite E s q.1, ofFinite E s' q.2)) f = f :=
-    fun q hq ↦ hMM' (Set.mk_mem_prod (Subgroup.mem_prod.1 hq).1 (Subgroup.mem_prod.1 hq).2)
   refine ⟨⟨_, isOpen_principalUnitaryLevel hM⟩, ⟨_, isOpen_principalUnitaryLevel hM'⟩,
     fun k hk k' hk' ↦ ?_⟩
   have hkk' : (k, k') ∈ (principalUnitaryLevel E n M).prod (principalUnitaryLevel E n' M') :=
     Subgroup.mem_prod.2 ⟨hk, hk'⟩
   have hker : pairCharacter s s' a b (ofFinite E s k, ofFinite E s' k') = 1 := by
-    simpa [φ] using hNker _ (fun q hq ↦ (hMM'' q hq).1) hkk'
+    simpa [φ] using hNker _ (fun q hq ↦ (hMM' hq).1) hkk'
   rw [pairWeilRep_apply, hker, Units.val_one, one_smul]
-  exact (hMM'' _ hkk').2
+  exact (hMM' hkk').2
 
 end WeilData
 
