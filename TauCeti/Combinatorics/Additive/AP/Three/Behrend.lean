@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Combinatorics.Additive.AP.Three.Behrend
 
+import TauCeti.Algebra.Order.BigOperators.WeightedMean
+
 /-!
 # Complements to Behrend's construction
 
@@ -58,34 +60,6 @@ theorem sum_smul_eq_of_map_eq {ι : Type*} [Fintype ι] {n d D : ℕ} {a : ι �
     exact (Nat.mul_le_mul_left _ (hle w hw j)).trans_lt hD
   · simpa only [map_sum, map_nsmul, smul_eq_mul] using h
 
-/-- If `b w = ∑ aᵢ vᵢ` with positive weights `aᵢ` summing to `b`, and every `vᵢ` has the same
-squared norm as `w`, then every `vᵢ` equals `w`: indeed `∑ aᵢ ‖vᵢ - w‖² = 0`. -/
-private theorem eq_of_sum_mul_eq_of_sum_sq_eq {ι κ : Type*} [Fintype ι] [Fintype κ]
-    {a : ι → ℤ} (ha : ∀ i, 0 < a i) {v : ι → κ → ℤ} {w : κ → ℤ}
-    (hv : ∀ i, ∑ j, v i j ^ 2 = ∑ j, w j ^ 2) (h : ∀ j, ∑ i, a i * v i j = (∑ i, a i) * w j) :
-    ∀ i, v i = w := by
-  have h1 (i : ι) : ∑ j, (v i j - w j) ^ 2 = 2 * ∑ j, w j ^ 2 - 2 * ∑ j, w j * v i j := by
-    have := hv i
-    simp only [sub_sq, sum_add_distrib, sum_sub_distrib, mul_assoc, ← mul_sum, mul_comm (v i _)]
-    linarith
-  have hzero : ∑ i, a i * ∑ j, (v i j - w j) ^ 2 = 0 := by
-    have hc : ∑ i, a i * ∑ j, w j * v i j = ∑ j, w j * ∑ i, a i * v i j := by
-      simp only [mul_sum]
-      rw [sum_comm]
-      exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by ring
-    calc ∑ i, a i * ∑ j, (v i j - w j) ^ 2
-        = 2 * ((∑ i, a i) * ∑ j, w j ^ 2) - 2 * ∑ i, a i * ∑ j, w j * v i j := by
-          rw [sum_mul]
-          simp only [h1, mul_sub, sum_sub_distrib, mul_sum]
-          congr 1 <;> exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by ring
-      _ = 0 := by simp only [hc, h, mul_left_comm (w _), ← mul_sum, ← sq]; ring
-  intro i
-  have hi := (sum_eq_zero_iff_of_nonneg fun i _ =>
-    mul_nonneg (ha i).le (sum_nonneg fun j _ => sq_nonneg (v i j - w j))).1 hzero i (mem_univ _)
-  have hs := (sum_eq_zero_iff_of_nonneg fun j _ => sq_nonneg (v i j - w j)).1
-    ((mul_eq_zero.1 hi).resolve_left (ha i).ne')
-  exact funext fun j => sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (hs j (mem_univ _)))
-
 /-- **Behrend's sphere step for weighted means.** Let `vᵢ` and `w` lie on the sphere
 `Behrend.sphere n d R`, let all `aᵢ > 0` and `(∑ aᵢ) (d - 1) < D`. If the base-`D` readings
 satisfy `∑ aᵢ map D vᵢ = (∑ aᵢ) map D w`, then every `vᵢ = w`. -/
@@ -96,7 +70,7 @@ theorem eq_of_sum_mul_map_eq {ι : Type*} [Fintype ι] {n d D R : ℕ} {a : ι �
   have hsum := sum_smul_eq_of_map_eq hD (fun i => sphere_subset_box (hv i))
     (sphere_subset_box hw) h
   simp only [sphere, mem_filter] at hv hw
-  have heq := eq_of_sum_mul_eq_of_sum_sq_eq (a := fun i => (a i : ℤ))
+  have heq := TauCeti.eq_of_sum_mul_eq_of_sum_sq_eq (a := fun i => (a i : ℤ))
     (fun i => by exact_mod_cast ha i) (v := fun i j => (v i j : ℤ)) (w := fun j => (w j : ℤ))
     (fun i => by exact_mod_cast (hv i).2.trans hw.2.symm) fun j => by
       have := congrFun hsum j
