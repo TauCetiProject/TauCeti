@@ -47,6 +47,8 @@ public section
 namespace TauCeti
 
 open Finset MvPowerSeries
+open Matrix (isSymmDiagUpperIndex isSymmDiagUpperIndex_comm isSymmDiagUpperIndex_self
+  isSymmDiagUpperIndex_of_lt)
 
 variable {σ R : Type*} [LinearOrder σ] [CommRing R]
 
@@ -57,52 +59,29 @@ private noncomputable def symmWeight : σ ⊕ {p : σ × σ // p.1 < p.2} → σ
   | .inl i => Finsupp.single i 1
   | .inr p => Finsupp.single p.val.1 1 + Finsupp.single p.val.2 1
 
-/-- The free parameter of a symmetric matrix that the entry at `(i, j)` equals. -/
-private def symmPos (i j : σ) : σ ⊕ {p : σ × σ // p.1 < p.2} :=
-  if h : i = j then .inl i else .inr ⟨(min i j, max i j), min_lt_max.mpr h⟩
-
-private theorem symmPos_comm (i j : σ) : symmPos i j = symmPos j i := by
-  unfold symmPos
-  by_cases h : i = j
-  · subst h; rfl
-  · simp [h, Ne.symm h, min_comm, max_comm]
-
-private theorem symmPos_self (i : σ) : symmPos i i = .inl i := by
-  simp [symmPos]
-
-private theorem symmPos_of_lt {i j : σ} (h : i < j) : symmPos i j = .inr ⟨(i, j), h⟩ := by
-  simp [symmPos, h.ne, min_eq_left h.le, max_eq_right h.le]
-
-/-- The entry at `(i, j)` of the symmetric matrix with free parameters `m` is `m (symmPos i j)`. -/
-private theorem coe_isSymmDiagUpperEquiv_symm_apply (m : σ ⊕ {p : σ × σ // p.1 < p.2} → ℕ)
-    (i j : σ) : ((Matrix.isSymmDiagUpperEquiv ℕ σ).symm m).val i j = m (symmPos i j) := by
-  rcases lt_trichotomy i j with h | rfl | h
-  · rw [Matrix.coe_isSymmDiagUpperEquiv_symm_apply_of_lt m h, symmPos_of_lt h]
-  · rw [Matrix.coe_isSymmDiagUpperEquiv_symm_apply_self, symmPos_self]
-  · rw [Matrix.coe_isSymmDiagUpperEquiv_symm_apply_of_gt m h, symmPos_comm, symmPos_of_lt h]
-
 variable [Fintype σ]
 
 /-- The weight of a parameter at `j` counts the entries of column `j` it fills. -/
 private theorem symmWeight_apply (k : σ ⊕ {p : σ × σ // p.1 < p.2}) (j : σ) :
-    symmWeight k j = #{i | symmPos i j = k} := by
+    symmWeight k j = #{i | isSymmDiagUpperIndex i j = k} := by
   rcases k with a | ⟨⟨a, b⟩, hab⟩
-  · have : ∀ i, symmPos i j = .inl a ↔ i = j ∧ j = a := fun i => by
+  · have : ∀ i, isSymmDiagUpperIndex i j = .inl a ↔ i = j ∧ j = a := fun i => by
       rcases lt_trichotomy i j with h | rfl | h
-      · simp [symmPos_of_lt h, h.ne]
-      · simp [symmPos_self, eq_comm]
-      · simp [symmPos_comm i, symmPos_of_lt h, h.ne']
+      · simp [isSymmDiagUpperIndex_of_lt h, h.ne]
+      · simp [isSymmDiagUpperIndex_self, eq_comm]
+      · simp [isSymmDiagUpperIndex_comm i, isSymmDiagUpperIndex_of_lt h, h.ne']
     by_cases h : a = j
     · subst h
       simp [symmWeight, this, filter_eq']
     · simp [symmWeight, this, Ne.symm h]
-  · have : ∀ i, symmPos i j = .inr ⟨(a, b), hab⟩ ↔ (i = a ∧ j = b) ∨ (i = b ∧ j = a) := fun i => by
+  · have : ∀ i, isSymmDiagUpperIndex i j = .inr ⟨(a, b), hab⟩ ↔
+        (i = a ∧ j = b) ∨ (i = b ∧ j = a) := fun i => by
       rcases lt_trichotomy i j with h | rfl | h
-      · rw [symmPos_of_lt h]
+      · rw [isSymmDiagUpperIndex_of_lt h]
         grind
-      · simp only [symmPos_self, reduceCtorEq, false_iff]
+      · simp only [isSymmDiagUpperIndex_self, reduceCtorEq, false_iff]
         grind
-      · rw [symmPos_comm i, symmPos_of_lt h]
+      · rw [isSymmDiagUpperIndex_comm i, isSymmDiagUpperIndex_of_lt h]
         grind
     by_cases ha : a = j
     · subst ha
@@ -114,7 +93,7 @@ private theorem symmWeight_apply (k : σ ⊕ {p : σ × σ // p.1 < p.2}) (j : �
 
 /-- Column sums of the symmetric matrix with free parameters `m`. -/
 private theorem sum_smul_symmWeight_apply (m : σ ⊕ {p : σ × σ // p.1 < p.2} → ℕ) (j : σ) :
-    (∑ k, m k • symmWeight k) j = ∑ i, m (symmPos i j) := by
+    (∑ k, m k • symmWeight k) j = ∑ i, m (isSymmDiagUpperIndex i j) := by
   simp only [Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul,
     symmWeight_apply, card_eq_sum_ones, mul_sum, sum_filter]
   rw [sum_comm]
@@ -140,7 +119,7 @@ theorem mul_prod_one_sub_X_mul_prod_one_sub_X_mul_X_eq_one_iff_natCard_isSymm
     fun m => ?_).trans (Equiv.subtypeSubtypeEquivSubtypeInter (fun A : Matrix σ σ ℕ => A.IsSymm)
       fun A => ∀ j, ∑ i, A i j = t j))]
   refine Finsupp.ext_iff.trans (forall_congr' fun j => ?_)
-  simp only [sum_smul_symmWeight_apply, coe_isSymmDiagUpperEquiv_symm_apply]
+  simp only [sum_smul_symmWeight_apply, Matrix.coe_isSymmDiagUpperEquiv_symm_apply]
 
 /-- **The generating function of symmetric two-line arrays**: a power series `g` in the variables
 `xᵢ`, `i ∈ σ`, is the inverse of `∏ᵢ (1 - xᵢ) ∏_(i<j) (1 - xᵢ xⱼ)` exactly when its coefficient at

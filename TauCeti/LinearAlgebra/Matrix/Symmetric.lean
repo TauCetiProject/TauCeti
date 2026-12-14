@@ -99,7 +99,8 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 * `Matrix.isSymmSumUnitEquiv`: a symmetric matrix on `ι ⊕ Unit` is a symmetric matrix on `ι`
   bordered by a column, its transpose and a corner.
 * `Matrix.isSymmDiagUpperEquiv`: a symmetric matrix on a linearly ordered index type is the same as
-  a free choice of its diagonal entries and its entries strictly above the diagonal.
+  a free choice of its diagonal entries and its entries strictly above the diagonal;
+  `Matrix.isSymmDiagUpperIndex` names the parameter that each entry equals.
 * `Matrix.subTransposeEqEquiv`: for an alternating `Q`, the solutions of `S - Sᵀ = Q` are
   parametrized by the functions on `Sym2 n`.
 * `Matrix.dotProduct_mulVec_star_mulVec`: a star-invariant congruence `Jᵀ * G * J = H` with `H`
@@ -426,6 +427,36 @@ section DiagUpper
 
 variable (α n : Type*) [LinearOrder n]
 
+section Index
+
+variable {n}
+
+/-- The parameter of `isSymmDiagUpperEquiv` that the entry at `(i, j)` of a symmetric matrix
+equals: the diagonal parameter `.inl i` if `i = j`, and otherwise the parameter
+`.inr (min i j, max i j)` strictly above the diagonal. -/
+def isSymmDiagUpperIndex (i j : n) : n ⊕ {p : n × n // p.1 < p.2} :=
+  if h : i = j then .inl i else .inr ⟨(min i j, max i j), min_lt_max.mpr h⟩
+
+/-- The entries at `(i, j)` and `(j, i)` of a symmetric matrix are the same parameter. -/
+theorem isSymmDiagUpperIndex_comm (i j : n) :
+    isSymmDiagUpperIndex i j = isSymmDiagUpperIndex j i := by
+  unfold isSymmDiagUpperIndex
+  by_cases h : i = j
+  · subst h; rfl
+  · simp [h, Ne.symm h, min_comm, max_comm]
+
+/-- The entry at `(i, i)` of a symmetric matrix is the diagonal parameter at `i`. -/
+@[simp]
+theorem isSymmDiagUpperIndex_self (i : n) : isSymmDiagUpperIndex i i = .inl i := by
+  simp [isSymmDiagUpperIndex]
+
+/-- The entry at `(i, j)`, `i < j`, of a symmetric matrix is the parameter at the pair `(i, j)`. -/
+theorem isSymmDiagUpperIndex_of_lt {i j : n} (h : i < j) :
+    isSymmDiagUpperIndex i j = .inr ⟨(i, j), h⟩ := by
+  simp [isSymmDiagUpperIndex, h.ne, min_eq_left h.le, max_eq_right h.le]
+
+end Index
+
 /-- A symmetric matrix is determined by its diagonal entries and its entries strictly above the
 diagonal, and these can be chosen freely. -/
 def isSymmDiagUpperEquiv :
@@ -433,22 +464,18 @@ def isSymmDiagUpperEquiv :
   toFun A := fun
     | .inl i => A.val i i
     | .inr p => A.val p.val.1 p.val.2
-  invFun m := ⟨of fun i j =>
-      if h : i = j then m (.inl i) else m (.inr ⟨(min i j, max i j), min_lt_max.mpr h⟩),
-    IsSymm.ext fun i j => by
-      by_cases h : i = j
-      · subst h; rfl
-      · simp [h, Ne.symm h, min_comm, max_comm]⟩
+  invFun m := ⟨of fun i j => m (isSymmDiagUpperIndex i j),
+    IsSymm.ext fun i j => congrArg m (isSymmDiagUpperIndex_comm j i)⟩
   left_inv A := by
     ext i j
     rcases lt_trichotomy i j with h | rfl | h
-    · simp [h.ne, min_eq_left h.le, max_eq_right h.le]
+    · simp [isSymmDiagUpperIndex_of_lt h]
     · simp
-    · simpa [h.ne', min_eq_right h.le, max_eq_left h.le] using A.property.apply i j
+    · simpa [isSymmDiagUpperIndex_comm i j, isSymmDiagUpperIndex_of_lt h] using A.property.apply i j
   right_inv m := by
     ext (i | ⟨⟨i, j⟩, h⟩)
     · simp
-    · simp [h.ne, min_eq_left h.le, max_eq_right h.le]
+    · simp [isSymmDiagUpperIndex_of_lt h]
 
 variable {α n}
 
@@ -465,25 +492,31 @@ theorem isSymmDiagUpperEquiv_apply_inr (A : {A : Matrix n n α // A.IsSymm})
     isSymmDiagUpperEquiv α n A (.inr p) = A.val p.val.1 p.val.2 :=
   (rfl)
 
-/-- The symmetric matrix with parameters `m` has the diagonal parameter `m (.inl i)` at `(i, i)`. -/
+/-- The symmetric matrix with parameters `m` has the entry `m (isSymmDiagUpperIndex i j)` at
+`(i, j)`. -/
 @[simp]
+theorem coe_isSymmDiagUpperEquiv_symm_apply (m : n ⊕ {p : n × n // p.1 < p.2} → α) (i j : n) :
+    ((isSymmDiagUpperEquiv α n).symm m).val i j = m (isSymmDiagUpperIndex i j) :=
+  (rfl)
+
+/-- The symmetric matrix with parameters `m` has the diagonal parameter `m (.inl i)` at `(i, i)`. -/
 theorem coe_isSymmDiagUpperEquiv_symm_apply_self (m : n ⊕ {p : n × n // p.1 < p.2} → α) (i : n) :
     ((isSymmDiagUpperEquiv α n).symm m).val i i = m (.inl i) := by
-  simp [isSymmDiagUpperEquiv]
+  simp
 
 /-- Above the diagonal, the symmetric matrix with parameters `m` has the entry `m (.inr (i, j))`
 at `(i, j)`. -/
 theorem coe_isSymmDiagUpperEquiv_symm_apply_of_lt (m : n ⊕ {p : n × n // p.1 < p.2} → α)
     {i j : n} (h : i < j) :
     ((isSymmDiagUpperEquiv α n).symm m).val i j = m (.inr ⟨(i, j), h⟩) := by
-  simp [isSymmDiagUpperEquiv, h.ne, min_eq_left h.le, max_eq_right h.le]
+  rw [coe_isSymmDiagUpperEquiv_symm_apply, isSymmDiagUpperIndex_of_lt h]
 
 /-- Below the diagonal, the symmetric matrix with parameters `m` has the entry `m (.inr (j, i))`
 at `(i, j)`. -/
 theorem coe_isSymmDiagUpperEquiv_symm_apply_of_gt (m : n ⊕ {p : n × n // p.1 < p.2} → α)
     {i j : n} (h : j < i) :
     ((isSymmDiagUpperEquiv α n).symm m).val i j = m (.inr ⟨(j, i), h⟩) := by
-  simp [isSymmDiagUpperEquiv, h.ne', min_eq_right h.le, max_eq_left h.le]
+  rw [coe_isSymmDiagUpperEquiv_symm_apply, isSymmDiagUpperIndex_comm, isSymmDiagUpperIndex_of_lt h]
 
 end DiagUpper
 
