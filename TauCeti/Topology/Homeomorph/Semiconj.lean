@@ -32,6 +32,8 @@ intertwining two homeomorphisms also intertwines all of their integer powers.
 * `Homeomorph.coe_zpow`: the underlying function of a power of a homeomorphism is the underlying
   function of the corresponding power of its underlying equivalence.
 * `Homeomorph.zpow_add_apply`: applying `f ^ (m + n)` is applying `f ^ n` and then `f ^ m`.
+* `Homeomorph.iterate_zpow_apply`, `Homeomorph.zpow_iterate_apply`: an iterate composed with an
+  integer power of a homeomorphism is the power with the summed exponent.
 * `Function.Semiconj.homeomorph_zpow_right`: semiconjugacy of homeomorphisms is preserved by
   integer powers.
 -/
@@ -73,6 +75,18 @@ theorem coe_zpow (f : X ≃ₜ X) (n : ℤ) : ⇑(f ^ n) = ⇑(f.toEquiv ^ n) :=
 theorem zpow_add_apply (f : X ≃ₜ X) (m n : ℤ) (x : X) :
     (f ^ (m + n)) x = (f ^ m) ((f ^ n) x) := by
   rw [zpow_add, mul_apply]
+
+/-- Applying the `n`-th iterate of a homeomorphism after its `m`-th power is applying its
+`(n + m)`-th power. -/
+theorem iterate_zpow_apply (f : X ≃ₜ X) (n : ℕ) (m : ℤ) (x : X) :
+    f^[n] ((f ^ m) x) = (f ^ ((n : ℤ) + m)) x := by
+  rw [zpow_add_apply, zpow_natCast, coe_pow]
+
+/-- Applying the `m`-th power of a homeomorphism after its `n`-th iterate is applying its
+`(m + n)`-th power. -/
+theorem zpow_iterate_apply (f : X ≃ₜ X) (m : ℤ) (n : ℕ) (x : X) :
+    (f ^ m) (f^[n] x) = (f ^ (m + n)) x := by
+  rw [zpow_add_apply, zpow_natCast, coe_pow]
 
 end Homeomorph
 

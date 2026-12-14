@@ -22,7 +22,7 @@ hyperbolic local product structure (Bowen's axioms (A2) and (A3),
 `Homeomorph.HasHyperbolicLocalProductStructure`) has the shadowing property: for every `β > 0`
 there is `α > 0` such that every `α`-pseudo-orbit is `β`-shadowed by a true orbit. On a compact
 space the same holds for bi-infinite pseudo-orbits, and the shadowing point is unique at scales
-below half the expansivity constant. Applied to periodic pseudo-orbits, this gives the closing
+up to half an expansivity constant. Applied to periodic pseudo-orbits, this gives the closing
 lemma: an orbit that nearly returns to its starting point is followed by a periodic orbit.
 
 Shadowing and closing are the tools from which density of periodic points, spectral
@@ -42,8 +42,8 @@ the pulled back points `f^(-j N) (y j)` converge geometrically.
   finite pseudo-orbits, for a homeomorphism that is uniformly continuous.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_forall_dist_zpow_le`: shadowing of
   bi-infinite pseudo-orbits on a compact space.
-* `Homeomorph.HasHyperbolicLocalProductStructure.existsUnique_forall_dist_zpow_le`: at small
-  scales the shadowing point of a bi-infinite pseudo-orbit is unique.
+* `Homeomorph.HasHyperbolicLocalProductStructure.existsUnique_forall_dist_zpow_le`: at scales up
+  to half an expansivity constant the shadowing point of a bi-infinite pseudo-orbit is unique.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_isPeriodicPt_forall_dist_iterate_le`:
   the closing lemma.
 
@@ -165,7 +165,7 @@ private theorem dist_zpow_bracket_chain_le {δ δs c ρ : ℝ} {N : ℕ} (hρ₀
   have he₂ : (t : ℤ) - (((k + (i + 1)) * N : ℕ) : ℤ) = -(m : ℤ) := by
     push_cast at hm ⊢
     linarith
-  rw [he₁, he₂, zpow_add_apply, coe_zpow_neg_natCast, zpow_natCast, coe_pow, ← add_assoc]
+  rw [he₁, he₂, ← zpow_iterate_apply, coe_zpow_neg_natCast, ← add_assoc]
   calc dist (f.symm^[m] (f^[N] (y (k + i)))) (f.symm^[m] (y (k + i + 1)))
       ≤ c * ρ ^ m * dist (f^[N] (y (k + i))) (y (k + i + 1)) :=
         hun (localUnstableSet_mono hδs (hyu (k + i))) m
@@ -198,7 +198,7 @@ private theorem dist_iterate_zpow_bracket_chain_le {δ δs c ρ γ : ℝ} {N : �
   set g : ℕ → X := fun i ↦ (f ^ (((k * N + r : ℕ) : ℤ) - (((k + i) * N : ℕ) : ℤ))) (y (k + i))
   have hgK : g (K - k) = f^[k * N + r] ((f ^ (-((K * N : ℕ) : ℤ))) (y K)) := by
     simp only [g]
-    rw [Nat.add_sub_cancel' hkK, ← coe_pow, ← zpow_natCast, ← zpow_add_apply, sub_eq_add_neg]
+    rw [Nat.add_sub_cancel' hkK, iterate_zpow_apply, sub_eq_add_neg]
   have hg0 : g 0 = f^[r] (y k) := by
     have he : ((k * N + r : ℕ) : ℤ) - (((k + 0) * N : ℕ) : ℤ) = (r : ℤ) := by
       push_cast
@@ -309,8 +309,7 @@ theorem exists_forall_dist_zpow_le [CompactSpace X] (hf : f.HasHyperbolicLocalPr
     refine ⟨f^[j] y, fun n hn₁ hn₂ ↦ ?_⟩
     obtain ⟨l, hl⟩ : ∃ l : ℕ, (l : ℤ) = n + j := ⟨(n + j).toNat, Int.toNat_of_nonneg (by omega)⟩
     have hfl : (f ^ n) (f^[j] y) = f^[l] y := by
-      rw [← coe_pow f j, ← coe_pow f l, ← zpow_natCast f j, ← zpow_natCast f l, ← zpow_add_apply,
-        hl]
+      rw [zpow_iterate_apply, ← hl, zpow_natCast, coe_pow]
     have := hy l (by omega)
     rw [hl, add_sub_cancel_right] at this
     rwa [hfl]
@@ -332,19 +331,19 @@ open TauCeti
 variable {X : Type*} [MetricSpace X] {f : X ≃ₜ X}
 
 /-- **Shadowing lemma** with uniqueness: for a homeomorphism `f` of a compact space with
-hyperbolic local product structure there is `β₀ > 0` such that for every `β ∈ (0, β₀]` some
-`α > 0` makes every bi-infinite `α`-pseudo-orbit of `f` `β`-shadowed by exactly one orbit. -/
+hyperbolic local product structure, expansive with constant `δ`, and every `β > 0` with
+`2 β ≤ δ`, some `α > 0` makes every bi-infinite `α`-pseudo-orbit of `f` `β`-shadowed by exactly
+one orbit. By `Homeomorph.isExpansive_toEquiv_of_contraction`, `δ` can be the scale `δ*` of the
+contraction axiom (A3). -/
 theorem existsUnique_forall_dist_zpow_le [CompactSpace X]
-    (hf : f.HasHyperbolicLocalProductStructure) :
-    ∃ β₀ > (0 : ℝ), ∀ β ∈ Ioc 0 β₀, ∃ α > 0, ∀ x : ℤ → X, (∀ n, dist (f (x n)) (x (n + 1)) < α) →
+    (hf : f.HasHyperbolicLocalProductStructure) {δ β : ℝ} (hexp : IsExpansive f.toEquiv δ)
+    (hβ : 0 < β) (h2β : 2 * β ≤ δ) :
+    ∃ α > 0, ∀ x : ℤ → X, (∀ n, dist (f (x n)) (x (n + 1)) < α) →
       ∃! y, ∀ n : ℤ, dist ((f ^ n) y) (x n) ≤ β := by
-  obtain ⟨ε, hε, hexp⟩ := hf.exists_isExpansive
-  refine ⟨ε / 2, half_pos hε, fun β hβ ↦ ?_⟩
-  obtain ⟨α, hα, h⟩ := hf.exists_forall_dist_zpow_le hβ.1
+  obtain ⟨α, hα, h⟩ := hf.exists_forall_dist_zpow_le hβ
   refine ⟨α, hα, fun x hx ↦ ?_⟩
   obtain ⟨y, hy⟩ := h x hx
-  refine ⟨y, hy, fun y' hy' ↦
-    hexp.subsingleton_setOf_forall_dist_le (β := β) (by linarith [hβ.2]) x ?_ ?_⟩
+  refine ⟨y, hy, fun y' hy' ↦ hexp.subsingleton_setOf_forall_dist_le h2β x ?_ ?_⟩
   · intro n
     rw [← coe_zpow]
     exact hy' n
@@ -360,9 +359,10 @@ theorem exists_isPeriodicPt_forall_dist_iterate_le [CompactSpace X]
     (hf : f.HasHyperbolicLocalProductStructure) {ε : ℝ} (hε : 0 < ε) :
     ∃ η > 0, ∀ (y : X) (m : ℕ), dist (f^[m] y) y < η →
       ∃ z, IsPeriodicPt f m z ∧ ∀ k ≤ m, dist (f^[k] z) (f^[k] y) ≤ ε := by
-  obtain ⟨β₀, hβ₀, h⟩ := hf.existsUnique_forall_dist_zpow_le
-  set β := min β₀ (ε / 2)
-  obtain ⟨α, hα, hshadow⟩ := h β ⟨lt_min hβ₀ (half_pos hε), min_le_left _ _⟩
+  obtain ⟨δ, hδ, hexp⟩ := hf.exists_isExpansive
+  set β := min (δ / 2) (ε / 2)
+  obtain ⟨α, hα, hshadow⟩ := hf.existsUnique_forall_dist_zpow_le hexp
+    (lt_min (half_pos hδ) (half_pos hε)) (by linarith [min_le_left (δ / 2) (ε / 2)])
   refine ⟨min α (ε / 2), lt_min hα (half_pos hε), fun y m hy ↦ ?_⟩
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · exact ⟨y, isPeriodicPt_zero f y, fun k hk ↦ by simp [Nat.le_zero.1 hk, hε.le]⟩
@@ -388,7 +388,7 @@ theorem exists_isPeriodicPt_forall_dist_iterate_le [CompactSpace X]
   -- `f^[m] z` shadows the same periodic pseudo-orbit, so it is `z`
   have hper : f^[m] z = z := by
     refine huniq _ fun n ↦ ?_
-    rw [← coe_pow, ← zpow_natCast, ← zpow_add_apply, ← hxper]
+    rw [zpow_iterate_apply, ← hxper]
     exact hz (n + m)
   refine ⟨z, hper, fun k hk ↦ ?_⟩
   rcases hk.lt_or_eq with hk | rfl
@@ -396,11 +396,10 @@ theorem exists_isPeriodicPt_forall_dist_iterate_le [CompactSpace X]
     simpa only [zpow_natCast, coe_pow] using (hz k).trans (min_le_right _ _) |>.trans
       (half_le_self hε.le)
   · rw [hper]
-    have hz0 : dist z y ≤ β := by
-      simpa [hx] using hz 0
+    have hz0 : dist z y ≤ ε / 2 := by
+      simpa [hx] using (hz 0).trans (min_le_right _ _)
     calc dist z (f^[k] y) ≤ dist z y + dist (f^[k] y) y := dist_triangle_right _ _ _
-      _ ≤ ε / 2 + ε / 2 := add_le_add (hz0.trans (min_le_right _ _))
-          (hy.le.trans (min_le_right _ _))
+      _ ≤ ε / 2 + ε / 2 := add_le_add hz0 (hy.le.trans (min_le_right _ _))
       _ = ε := add_halves ε
 
 end Homeomorph.HasHyperbolicLocalProductStructure
