@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Jordan.Basic
 public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.RingTheory.Finiteness.Prod
-import Mathlib.Basic.Real.Basic
+public import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.Module
 
 /-!
@@ -25,7 +25,9 @@ linearly ordered ring and `b u u > 0` for every `u ≠ 0`.
 
 * `TauCeti.Jordan.SpinFactor b`: the spin factor of the bilinear form `b`, a type synonym of
   `R × W`, with the projections `SpinFactor.fst`, `SpinFactor.snd` and the constructor
-  `SpinFactor.mk`.
+  `SpinFactor.mk`, and the linear equivalence `SpinFactor.toProd b` with `R × W`.
+* `TauCeti.Jordan.IsSpinFactor J n`: a real linear equivalence of `J` with `ℝ × (Fin n → ℝ)`
+  carries the product of `J` to the product of the spin factor of the dot product.
 
 ## Main statements
 
@@ -36,7 +38,10 @@ linearly ordered ring and `b u u > 0` for every `u ≠ 0`.
 * `TauCeti.Jordan.SpinFactor.isFormallyReal`: the spin factor of a positive definite form over a
   linearly ordered ring is formally real.
 * `TauCeti.Jordan.SpinFactor.not_isFormallyReal_of_mul_self_add_eq_zero`: if `s * s + b u u = 0`
-  with `s * s ≠ 0`, the spin factor is not formally real.
+  with `s * s ≠ 0`, the spin factor is not formally real. An example applies this to the form
+  `u 0 * v 0 - u 1 * v 1` on `Fin 2 → ℝ`.
+* `TauCeti.Jordan.isSpinFactor_of_linearEquiv`: the spin factor of a symmetric real form that a
+  linear equivalence `W ≃ₗ[ℝ] (Fin n → ℝ)` carries to the dot product satisfies `IsSpinFactor`.
 
 ## References
 
@@ -82,6 +87,14 @@ def mk (t : R) (u : W) : SpinFactor b := (t, u)
 
 @[ext] theorem ext {x y : SpinFactor b} (h₁ : x.fst = y.fst) (h₂ : x.snd = y.snd) : x = y :=
   Prod.ext (α := R) (β := W) h₁ h₂
+
+variable (b) in
+/-- The spin factor of `b` is the product module `R × W`. -/
+def toProd : SpinFactor b ≃ₗ[R] R × W := LinearEquiv.refl R (R × W)
+
+@[simp] theorem toProd_apply (x : SpinFactor b) : toProd b x = (x.fst, x.snd) := rfl
+
+@[simp] theorem toProd_symm_apply (p : R × W) : (toProd b).symm p = mk b p.1 p.2 := rfl
 
 @[simp] theorem fst_zero : (0 : SpinFactor b).fst = 0 := rfl
 
@@ -233,5 +246,23 @@ example :
     (by norm_num)
 
 end SpinFactor
+
+/-- `J` is isomorphic to the spin factor `ℝ × ℝⁿ` of the dot product: a real linear equivalence
+`f : J ≃ₗ[ℝ] ℝ × (Fin n → ℝ)` carries the product of `J` to
+`(t, u) * (s, v) = (t * s + ∑ i, u i * v i, t • v + s • u)`. -/
+def IsSpinFactor (J : Type*) [NonAssocCommRing J] [Module ℝ J] (n : ℕ) : Prop :=
+  ∃ f : J ≃ₗ[ℝ] ℝ × (Fin n → ℝ),
+    ∀ x y : J,
+      f (x * y) =
+        ((f x).1 * (f y).1 + ∑ i, (f x).2 i * (f y).2 i,
+          (f x).1 • (f y).2 + (f y).1 • (f x).2)
+
+/-- The spin factor of a symmetric bilinear form `b` on `W` is a spin factor `ℝ × ℝⁿ` when a
+linear equivalence `e : W ≃ₗ[ℝ] (Fin n → ℝ)` carries `b` to the dot product. -/
+theorem isSpinFactor_of_linearEquiv {W : Type*} [AddCommGroup W] [Module ℝ W]
+    {b : LinearMap.BilinForm ℝ W} [Fact b.IsSymm] {n : ℕ} (e : W ≃ₗ[ℝ] (Fin n → ℝ))
+    (he : ∀ u v, b u v = ∑ i, e u i * e v i) : IsSpinFactor (SpinFactor b) n :=
+  ⟨(SpinFactor.toProd b).trans ((LinearEquiv.refl ℝ ℝ).prodCongr e), fun x y ↦ by
+    simp [he]⟩
 
 end TauCeti.Jordan
