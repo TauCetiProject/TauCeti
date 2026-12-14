@@ -24,6 +24,8 @@ preserves contractions and strict contractions. This is the matrix step of the S
 
 ## Main results
 
+* `TauCeti.posSemidef_smul_iff_of_pos`, `TauCeti.posDef_smul_iff_of_pos`: a positive scalar
+  multiple of a matrix is positive semidefinite, or positive definite, exactly when the matrix is.
 * `TauCeti.isUnit_one_add_smul_of_mul_eq`: the factor `1 + conj γ X` is invertible.
 * `TauCeti.star_mul_one_sub_conjTranspose_mul_self_mul_of_mul_eq`: the congruence identity.
 * `TauCeti.posSemidef_one_sub_conjTranspose_mul_self_iff_of_mul_eq`,
@@ -38,15 +40,33 @@ open scoped ComplexOrder
 
 namespace TauCeti
 
-variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι] {T X : Matrix ι ι 𝕜} {γ : 𝕜}
+variable {𝕜 ι : Type*} [RCLike 𝕜] {γ : 𝕜}
+
+/-- For `‖γ‖ < 1`, the factor `1 - conj γ * γ = 1 - ‖γ‖²` of the Möbius congruence is nonzero. -/
+theorem one_sub_conj_mul_self_ne_zero_of_norm_lt_one (hγ : ‖γ‖ < 1) :
+    1 - starRingEnd 𝕜 γ * γ ≠ 0 := by
+  rw [RCLike.conj_mul]
+  exact_mod_cast (sub_pos.mpr (pow_lt_one₀ (norm_nonneg γ) hγ two_ne_zero)).ne'
+
+/-- Multiplying a matrix by a positive scalar `r` does not change whether it is positive
+semidefinite. -/
+theorem posSemidef_smul_iff_of_pos {A : Matrix ι ι 𝕜} {r : 𝕜} (hr : 0 < r) :
+    (r • A).PosSemidef ↔ A.PosSemidef := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.smul hr.le⟩
+  simpa [smul_smul, inv_mul_cancel₀ hr.ne'] using h.smul (RCLike.inv_pos.mpr hr).le
+
+/-- Multiplying a matrix by a positive scalar `r` does not change whether it is positive
+definite. -/
+theorem posDef_smul_iff_of_pos {A : Matrix ι ι 𝕜} {r : 𝕜} (hr : 0 < r) :
+    (r • A).PosDef ↔ A.PosDef := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.smul hr⟩
+  simpa [smul_smul, inv_mul_cancel₀ hr.ne'] using h.smul (RCLike.inv_pos.mpr hr)
+
+variable [Fintype ι] [DecidableEq ι] {T X : Matrix ι ι 𝕜}
 
 /-- If `T (1 + conj γ X) = γ + X` with `‖γ‖ < 1`, then the factor `1 + conj γ X` is invertible. -/
 theorem isUnit_one_add_smul_of_mul_eq (hγ : ‖γ‖ < 1)
     (h : T * (1 + starRingEnd 𝕜 γ • X) = γ • 1 + X) : IsUnit (1 + starRingEnd 𝕜 γ • X) := by
-  have hr : 1 - starRingEnd 𝕜 γ * γ ≠ 0 := by
-    rw [RCLike.conj_mul, sub_ne_zero, ne_comm, ← RCLike.ofReal_pow, ne_eq, ← RCLike.ofReal_one,
-      RCLike.ofReal_inj]
-    nlinarith [norm_nonneg γ]
   -- `U v = 0` forces `(γ + X) v = T U v = 0`, and together these give `(1 - ‖γ‖²) v = 0`.
   refine mulVec_injective_iff_isUnit.mp fun v w hvw ↦ sub_eq_zero.mp ?_
   have hu : (1 + starRingEnd 𝕜 γ • X) *ᵥ (v - w) = 0 := by rw [mulVec_sub, hvw, sub_self]
@@ -54,7 +74,8 @@ theorem isUnit_one_add_smul_of_mul_eq (hγ : ‖γ‖ < 1)
   simp only [add_mulVec, one_mulVec, smul_mulVec] at hu hγu
   have : (1 - starRingEnd 𝕜 γ * γ) • (v - w) = 0 := by
     linear_combination (norm := module) hu - starRingEnd 𝕜 γ • hγu
-  exact (smul_eq_zero.mp this).resolve_left hr
+  exact (smul_eq_zero.mp this).resolve_left
+    (one_sub_conj_mul_self_ne_zero_of_norm_lt_one hγ)
 
 /-- **Möbius congruence for matrix contractions.** If `T (1 + conj γ X) = γ + X`, then the factor
 `U = 1 + conj γ X` satisfies `Uᴴ (1 - Tᴴ T) U = (1 - ‖γ‖²) (1 - Xᴴ X)`. -/
@@ -81,25 +102,19 @@ exactly when `1 - Xᴴ * X` is. -/
 theorem posSemidef_one_sub_conjTranspose_mul_self_iff_of_mul_eq (hγ : ‖γ‖ < 1)
     (h : T * (1 + starRingEnd 𝕜 γ • X) = γ • 1 + X) :
     (1 - Tᴴ * T).PosSemidef ↔ (1 - Xᴴ * X).PosSemidef := by
-  have hr : (0 : ℝ) < 1 - ‖γ‖ ^ 2 := by nlinarith [norm_nonneg γ]
   rw [← (isUnit_one_add_smul_of_mul_eq hγ h).posSemidef_star_left_conjugate_iff,
-    star_mul_one_sub_conjTranspose_mul_self_mul_of_mul_eq h]
-  refine ⟨fun hp ↦ ?_, fun hp ↦ hp.smul (RCLike.ofReal_nonneg (K := 𝕜).mpr hr.le)⟩
-  have := hp.smul (RCLike.ofReal_nonneg (K := 𝕜).mpr (inv_nonneg.mpr hr.le))
-  rwa [smul_smul, ← RCLike.ofReal_mul, inv_mul_cancel₀ hr.ne', RCLike.ofReal_one,
-    one_smul] at this
+    star_mul_one_sub_conjTranspose_mul_self_mul_of_mul_eq h,
+    posSemidef_smul_iff_of_pos
+      (RCLike.ofReal_pos.mpr (sub_pos.mpr (pow_lt_one₀ (norm_nonneg γ) hγ two_ne_zero)))]
 
 /-- If `T (1 + conj γ X) = γ + X` with `‖γ‖ < 1`, then `1 - Tᴴ * T` is positive definite exactly
 when `1 - Xᴴ * X` is. -/
 theorem posDef_one_sub_conjTranspose_mul_self_iff_of_mul_eq (hγ : ‖γ‖ < 1)
     (h : T * (1 + starRingEnd 𝕜 γ • X) = γ • 1 + X) :
     (1 - Tᴴ * T).PosDef ↔ (1 - Xᴴ * X).PosDef := by
-  have hr : (0 : ℝ) < 1 - ‖γ‖ ^ 2 := by nlinarith [norm_nonneg γ]
   rw [← (isUnit_one_add_smul_of_mul_eq hγ h).posDef_star_left_conjugate_iff,
-    star_mul_one_sub_conjTranspose_mul_self_mul_of_mul_eq h]
-  refine ⟨fun hp ↦ ?_, fun hp ↦ hp.smul (RCLike.ofReal_pos (K := 𝕜).mpr hr)⟩
-  have := hp.smul (RCLike.ofReal_pos (K := 𝕜).mpr (inv_pos.mpr hr))
-  rwa [smul_smul, ← RCLike.ofReal_mul, inv_mul_cancel₀ hr.ne', RCLike.ofReal_one,
-    one_smul] at this
+    star_mul_one_sub_conjTranspose_mul_self_mul_of_mul_eq h,
+    posDef_smul_iff_of_pos
+      (RCLike.ofReal_pos.mpr (sub_pos.mpr (pow_lt_one₀ (norm_nonneg γ) hγ two_ne_zero)))]
 
 end TauCeti

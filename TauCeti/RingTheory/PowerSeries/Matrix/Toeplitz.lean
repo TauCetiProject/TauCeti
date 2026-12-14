@@ -41,7 +41,10 @@ Schur-algorithm proof of the Carathéodory–Fejér criterion for Schur function
 
 * `TauCeti.coeffToeplitz_eq_iff`: `coeffToeplitz c n` determines and depends only on `c 0, …, c n`.
 * `TauCeti.coeffToeplitz_mul`: Toeplitz matrices of coefficients multiply as power series.
+* `TauCeti.coeffToeplitzRingHom_mk`: the series with coefficients `c` goes to `coeffToeplitz c n`.
 * `TauCeti.coeffToeplitzRingHom_C`: a constant series goes to a scalar matrix.
+* `TauCeti.one_sub_conjTranspose_mul_self_coeffToeplitzRingHom_C_eq_zero`: the matrix `T` of a
+  constant `γ` with `star γ * γ = 1` satisfies `1 - Tᴴ * T = 0`.
 * `TauCeti.coeffToeplitzRingHom_mul_one_add_smul_of_mul_eq`: the Schur-step identity
   `F * (1 + a X G) = b + X G` carries over to Toeplitz matrices.
 * `TauCeti.submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks`: for the Toeplitz matrix
@@ -152,6 +155,13 @@ theorem coeffToeplitzRingHom_apply [Semiring R] (n : ℕ) (F : R⟦X⟧) :
     coeffToeplitzRingHom R n F = coeffToeplitz (fun k ↦ coeff k F) n := by
   rfl
 
+/-- The Toeplitz matrix of the power series `mk c` with coefficients `c` is `coeffToeplitz c n`. -/
+@[simp]
+theorem coeffToeplitzRingHom_mk [Semiring R] (n : ℕ) (c : ℕ → R) :
+    coeffToeplitzRingHom R n (mk c) = coeffToeplitz c n := by
+  rw [coeffToeplitzRingHom_apply, coeffToeplitz_eq_iff]
+  simp
+
 /-- The Toeplitz matrix of a constant power series is a scalar matrix. -/
 @[simp]
 theorem coeffToeplitzRingHom_C [Semiring R] (n : ℕ) (a : R) :
@@ -160,6 +170,14 @@ theorem coeffToeplitzRingHom_C [Semiring R] (n : ℕ) (a : R) :
   simp only [coeffToeplitzRingHom_apply, coeffToeplitz_apply, coeff_C, Matrix.scalar_apply,
     Matrix.diagonal_apply, Fin.le_def, Fin.ext_iff]
   split_ifs <;> first | rfl | (exfalso; omega)
+
+/-- The Toeplitz matrix `T` of a constant `γ` with `star γ * γ = 1` is unitary:
+`1 - Tᴴ * T = 0`. -/
+theorem one_sub_conjTranspose_mul_self_coeffToeplitzRingHom_C_eq_zero [Ring R] [StarRing R]
+    {γ : R} (hγ : star γ * γ = 1) (n : ℕ) :
+    1 - (coeffToeplitzRingHom R n (C γ))ᴴ * coeffToeplitzRingHom R n (C γ) = 0 := by
+  rw [coeffToeplitzRingHom_C, scalar_apply, diagonal_conjTranspose, diagonal_mul_diagonal]
+  simp [hγ]
 
 /-- Multiplying a power series by a constant `a` multiplies its Toeplitz matrix by `a`. -/
 theorem coeffToeplitzRingHom_C_mul [Semiring R] (n : ℕ) (a : R) (F : R⟦X⟧) :

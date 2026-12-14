@@ -154,12 +154,8 @@ theorem exists_mul_eq_of_norm_constantCoeff_lt_one {F : ℂ⟦X⟧}
       C (constantCoeff F) + X * G := by
   set γ := constantCoeff F
   have hD : constantCoeff (1 - C (starRingEnd ℂ γ) * F) ≠ 0 := by
-    have : starRingEnd ℂ γ * γ ≠ 1 := by
-      rw [Complex.conj_mul', ← Complex.ofReal_pow, ne_eq, ← Complex.ofReal_one,
-        Complex.ofReal_inj]
-      nlinarith [norm_nonneg γ]
     rw [map_sub, map_one, map_mul, constantCoeff_C]
-    exact sub_ne_zero.mpr (Ne.symm this)
+    exact one_sub_conj_mul_self_ne_zero_of_norm_lt_one hF
   set H := (F - C γ) * (1 - C (starRingEnd ℂ γ) * F)⁻¹
   have hH : constantCoeff H = 0 := by simp [H, γ]
   refine ⟨mk fun k ↦ coeff (k + 1) H, ?_⟩
@@ -169,15 +165,6 @@ theorem exists_mul_eq_of_norm_constantCoeff_lt_one {F : ℂ⟦X⟧}
     rw [mul_assoc, PowerSeries.inv_mul_cancel _ hD, mul_one]
   rw [mul_assoc (C _), hXG]
   linear_combination -hHD
-
-/-- The Toeplitz matrix `T` of a constant of modulus one is unitary: `1 - Tᴴ * T = 0`. -/
-private theorem one_sub_coeffToeplitz_C_eq_zero {γ : ℂ} (hγ : ‖γ‖ = 1) (n : ℕ) :
-    1 - (coeffToeplitzRingHom ℂ n (C γ))ᴴ * coeffToeplitzRingHom ℂ n (C γ) = 0 := by
-  have h₁ : starRingEnd ℂ γ * γ = 1 := by
-    rw [Complex.conj_mul', hγ]
-    simp
-  rw [coeffToeplitzRingHom_C, scalar_apply, diagonal_conjTranspose, diagonal_mul_diagonal]
-  simp [h₁]
 
 /-- The Taylor coefficients of a Schur function satisfy the Carathéodory–Fejér criterion. -/
 private theorem IsSchurFunction.posSemidef_one_sub_coeffToeplitz {f : ℂ → ℂ}
@@ -193,7 +180,11 @@ private theorem IsSchurFunction.posSemidef_one_sub_coeffToeplitz {f : ℂ → �
     · -- A Schur function of modulus one at the origin is a constant of modulus one.
       have hev : f =ᶠ[𝓝 0] fun _ ↦ f 0 := Filter.eventuallyEq_of_mem (ball_mem_nhds 0 one_pos)
         (hf.eqOn_const_of_norm_apply_zero_eq_one h₀)
-      rw [taylorSeries_congr hev, taylorSeries_const, one_sub_coeffToeplitz_C_eq_zero h₀]
+      have h₁ : star (f 0) * f 0 = 1 := by
+        rw [Complex.star_def, Complex.conj_mul', h₀]
+        simp
+      rw [taylorSeries_congr hev, taylorSeries_const,
+        one_sub_conjTranspose_mul_self_coeffToeplitzRingHom_C_eq_zero h₁]
       exact PosSemidef.zero
     rw [posSemidef_one_sub_coeffToeplitzRingHom_iff_of_mul_eq h₀
       (hf.taylorSeries_mul_eq_of_norm_apply_zero_lt_one h₀)]
@@ -288,10 +279,7 @@ Taylor coefficients `iteratedDeriv k f 0 / k! = c k` at `0` for every `k ≤ n` 
 theorem exists_isSchurFunction_taylorCoeff_iff (c : ℕ → ℂ) (n : ℕ) :
     (∃ f, IsSchurFunction f ∧ ∀ k ≤ n, iteratedDeriv k f 0 / k ! = c k) ↔
       (1 - (coeffToeplitz c n)ᴴ * coeffToeplitz c n).PosSemidef := by
-  have hT : coeffToeplitz c n = coeffToeplitzRingHom ℂ n (mk c) := by
-    rw [coeffToeplitzRingHom_apply, coeffToeplitz_eq_iff]
-    simp
-  rw [hT, ← exists_isSchurFunction_coeff_taylorSeries_iff]
+  rw [← coeffToeplitzRingHom_mk, ← exists_isSchurFunction_coeff_taylorSeries_iff]
   refine exists_congr fun f ↦ and_congr_right fun hf ↦ forall₂_congr fun k _ ↦ ?_
   rw [(hf.analyticAt (mem_ball_self one_pos)).coeff_taylorSeries_eq_iteratedDeriv_div, coeff_mk]
 
