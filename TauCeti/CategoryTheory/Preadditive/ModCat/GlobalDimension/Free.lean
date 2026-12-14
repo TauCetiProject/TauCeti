@@ -7,14 +7,12 @@ module
 
 public import Mathlib.Order.Interval.Finset.Defs
 public import TauCeti.CategoryTheory.Linear.Free
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Bass
 public import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Weak
-public import TauCeti.CategoryTheory.VonNeumannRegular
 
 import Mathlib.Data.Set.Finite.Lemmas
-import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.CountablyPresented
 import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Hereditary
 import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
+import TauCeti.CategoryTheory.Preadditive.Radical.Free
 
 /-!
 # Global dimension of the linearization of a linear order
@@ -36,11 +34,6 @@ equal `1` (`TauCeti.ModCat.globalDimension_free`, `TauCeti.ModCat.globalDimensio
 `TauCeti.ModCat.weakGlobalDimension_free`). The basic example is linear `A_∞`, the linearization
 `Free k ℕ` of `0 ⟶ 1 ⟶ 2 ⟶ ⋯`.
 
-For any preorder, the Bass module of the arrows `c n ⟶ c (n + 1)` of a strictly increasing
-sequence `c` is flat but not projective, since no composite of these arrows factors back through a
-later one (`TauCeti.ModCat.not_projective_bassModule_free`). Being countably presented, it has
-projective dimension exactly `1` (`TauCeti.ModCat.projectiveDimension_bassModule_free`).
-
 ## Main results
 
 * `TauCeti.ModCat.globalDimension_free_le_one`, `TauCeti.ModCat.globalDimension_op_free_le_one`:
@@ -48,19 +41,11 @@ projective dimension exactly `1` (`TauCeti.ModCat.projectiveDimension_bassModule
 * `TauCeti.ModCat.weakGlobalDimension_free`, `TauCeti.ModCat.globalDimension_free`,
   `TauCeti.ModCat.globalDimension_op_free`: these three dimensions equal `1` when `α` is
   nontrivial.
-* `TauCeti.ModCat.not_projective_bassModule_free`,
-  `TauCeti.ModCat.projectiveDimension_bassModule_free`: Bass modules of strictly increasing
-  sequences are flat, not projective, and of projective dimension `1`.
 
 ## References
 
 * M. Auslander, *On the dimension of modules and algebras III. Global dimension*,
   Nagoya Math. J. 9 (1955), 67–77, Theorem 1, for the reduction to cyclic modules.
-* H. Bass, *Finitistic dimension and a homological generalization of semi-primary rings*,
-  Trans. Amer. Math. Soc. 95 (1960), 466–488, Lemma 1.1, for Bass modules.
-* C. U. Jensen, *On homological dimensions of rings with countably generated ideals*,
-  Math. Scand. 18 (1966), 97–105, Lemma 2, for the projective dimension of countably presented
-  flat modules.
 -/
 
 public section
@@ -70,18 +55,6 @@ open CategoryTheory Limits Opposite
 universe w u
 
 namespace TauCeti
-
-/-- The linearization of a preorder with elements `a < b` is not von Neumann regular: an inner
-inverse of the embedded morphism `a ⟶ b` would be a morphism `b ⟶ a`, hence zero. -/
-theorem not_isVonNeumannRegularCategory_free (R : Type w) [CommRing R] [Nontrivial R]
-    {α : Type u} [Preorder α] {a b : α} (hab : a < b) :
-    ¬ IsVonNeumannRegularCategory (Free R α) := by
-  intro h
-  obtain ⟨g, hg⟩ := h.exists_comp_comp_eq_self ((Free.embedding R α).map (homOfLE hab.le))
-  have : IsEmpty (b ⟶ a) := ⟨fun f ↦ hab.not_ge f.le⟩
-  rw [Subsingleton.elim (α := (Free.embedding R α).obj b ⟶ (Free.embedding R α).obj a) g 0,
-    zero_comp, comp_zero] at hg
-  exact Free.embedding_map_ne_zero R _ hg.symm
 
 namespace ModCat
 
@@ -98,21 +71,18 @@ theorem Submodule.eq_bot_or_eq_spanSingleton_free (x : α)
       (X := op ((Free.embedding k α).obj y)) ((Free.embedding k α).map (homOfLE hyx)) := by
   refine or_iff_not_imp_left.2 fun hS ↦ ?_
   -- The objects at which `S` is nonzero lie below `x`.
-  let T : Set α := {w | ∃ a ∈ S.carrier (op ((Free.embedding k α).obj w)), a ≠ 0}
+  let T : Set α := {w | ∃ a : (Free.embedding k α).obj w ⟶ (Free.embedding k α).obj x,
+    a ∈ S.carrier (op ((Free.embedding k α).obj w)) ∧ a ≠ 0}
   have hT (w : α) (hw : w ∈ T) : w ≤ x := by
     obtain ⟨a, -, ha⟩ := hw
-    exact Free.le_of_ne_zero k (β := α) (X := w) (Y := x) ha
+    exact Free.le_of_ne_zero k ha
   -- At such an object `w`, `S` contains the embedded morphism `w ⟶ x`.
   have hmem (w : α) (hw : w ∈ T) : (Free.embedding k α).map (homOfLE (hT w hw)) ∈
       S.carrier (op ((Free.embedding k α).obj w)) := by
     obtain ⟨a, ha, ha0⟩ := hw
-    obtain ⟨r, hr⟩ := Free.exists_eq_smul_embedding_map k (C := α) (X := w) (Y := x) a
-      (homOfLE (hT w ⟨a, ha, ha0⟩))
-    have hr0 : r ≠ 0 := by
-      rintro rfl
-      exact ha0 (hr.trans (zero_smul k _))
-    have h := Submodule.comp_mem_yoneda S (r⁻¹ • 𝟙 _) (hr ▸ ha)
-    rwa [Linear.smul_comp, Category.id_comp, smul_smul, inv_mul_cancel₀ hr0, one_smul] at h
+    obtain ⟨r, hr⟩ := Free.exists_embedding_map_eq_smul k ha0 (homOfLE (hT w ⟨a, ha, ha0⟩))
+    have h := Submodule.comp_mem_yoneda S (r • 𝟙 _) ha
+    rwa [Linear.smul_comp, Category.id_comp, ← hr] at h
   -- The set `T` has a greatest element, since it is bounded above and `α` is locally finite.
   obtain ⟨W, a, ha⟩ := S.exists_ne_zero_of_ne_bot hS
   obtain ⟨w₀, rfl⟩ : ∃ w₀ : α, op ((Free.embedding k α).obj w₀) = W := ⟨W.unop, rfl⟩
@@ -155,14 +125,10 @@ theorem Submodule.eq_bot_or_eq_spanSingleton_op_free (x : α)
   have hmem (w : α) (hw : w ∈ T) : ((Free.embedding k α).map (homOfLE (hT w hw))).op ∈
       S.carrier (op (op ((Free.embedding k α).obj w))) := by
     obtain ⟨a, ha, ha0⟩ := hw
-    obtain ⟨r, hr⟩ := Free.exists_eq_smul_embedding_map k (C := α) (X := x) (Y := w) a.unop
-      (homOfLE (hT w ⟨a, ha, ha0⟩))
-    have hr0 : r ≠ 0 := by
-      rintro rfl
-      exact ha0 (Quiver.Hom.unop_inj (hr.trans (zero_smul k _)))
-    have h := Submodule.comp_mem_yoneda S (r⁻¹ • 𝟙 ((Free.embedding k α).obj w)).op ha
-    rwa [← Quiver.Hom.op_unop a, ← op_comp, hr, Linear.smul_comp, Linear.comp_smul,
-      Category.comp_id, smul_smul, mul_inv_cancel₀ hr0, one_smul] at h
+    obtain ⟨r, hr⟩ := Free.exists_embedding_map_eq_smul k (C := α) (X := x) (Y := w) (f := a.unop)
+      (fun h ↦ ha0 (Quiver.Hom.unop_inj h)) (homOfLE (hT w ⟨a, ha, ha0⟩))
+    have h := Submodule.comp_mem_yoneda S (r • 𝟙 ((Free.embedding k α).obj w)).op ha
+    rwa [← Quiver.Hom.op_unop a, ← op_comp, Linear.comp_smul, Category.comp_id, ← hr] at h
   -- The set `T` has a least element, since it is bounded below and `α` is locally finite.
   obtain ⟨W, a, ha⟩ := S.exists_ne_zero_of_ne_bot hS
   obtain ⟨w₀, rfl⟩ : ∃ w₀ : α, op (op ((Free.embedding k α).obj w₀)) = W := ⟨W.unop.unop, rfl⟩
@@ -251,39 +217,6 @@ theorem globalDimension_op_free :
       (weakGlobalDimension_le_globalDimension _))
 
 end GlobalDimension
-
-section BassModule
-
-variable (R : Type w) [CommRing R] [Nontrivial R] {α : Type u} [Preorder α]
-
-/-- The Bass module of the arrows `c n ⟶ c (n + 1)` of a strictly increasing sequence in a preorder
-is not projective: otherwise the composite `c 0 ⟶ c j` would factor back through the arrow
-`c j ⟶ c (j + 1)`, and so vanish, since there are no nonzero morphisms `c (j + 1) ⟶ c j`. -/
-theorem not_projective_bassModule_free {c : ℕ → α} (hc : StrictMono c) :
-    ¬ Projective (bassModule (fun n ↦ (Free.embedding R α).obj (c n))
-      fun n ↦ (Free.embedding R α).map (homOfLE (hc.monotone n.le_succ))) := by
-  intro _
-  obtain ⟨j, hj, hfac⟩ := Functor.isFactorizable_iff.1
-    (isFactorizable_of_projective_bassModule (fun n ↦ (Free.embedding R α).obj (c n))
-      fun n ↦ (Free.embedding R α).map (homOfLE (hc.monotone n.le_succ))) 0
-  obtain ⟨t, ht⟩ := hfac (j + 1) j.le_succ
-  have : IsEmpty (c (j + 1) ⟶ c j) := ⟨fun g ↦ (hc j.lt_succ_self).not_ge g.le⟩
-  rw [Subsingleton.elim (α := (Free.embedding R α).obj (c (j + 1)) ⟶ (Free.embedding R α).obj (c j))
-    t 0, comp_zero] at ht
-  exact Free.ofSequence_embedding_map_ne_zero R _ _ ht.symm
-
-/-- The Bass module of the arrows `c n ⟶ c (n + 1)` of a strictly increasing sequence in a preorder
-has projective dimension `1`: it is a countably presented flat module, so its projective dimension
-is at most `1` by Jensen's lemma, and it is not projective. -/
-theorem projectiveDimension_bassModule_free {c : ℕ → α} (hc : StrictMono c) :
-    projectiveDimension (bassModule (fun n ↦ (Free.embedding R α).obj (c n))
-      fun n ↦ (Free.embedding R α).map (homOfLE (hc.monotone n.le_succ))) = 1 := by
-  refine le_antisymm ((projectiveDimension_le_iff _ 1).2 (Flat.hasProjectiveDimensionLE_one _))
-    ((projectiveDimension_ge_iff _ 1).2 ?_)
-  rw [← projective_iff_hasProjectiveDimensionLT_one]
-  exact not_projective_bassModule_free R hc
-
-end BassModule
 
 end ModCat
 

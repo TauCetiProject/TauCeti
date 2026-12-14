@@ -101,6 +101,15 @@ theorem exists_eq_smul_embedding_map {X Y : C}
   rw [embedding_map]
   exact (Finsupp.unique_single (α := X ⟶ Y) f).trans (Finsupp.smul_single_one g r).symm
 
+/-- Over a field, the embedded morphism `g : X ⟶ Y` of a thin category is a scalar multiple of
+every nonzero morphism `X ⟶ Y` of `Free k C`. -/
+theorem exists_embedding_map_eq_smul (k : Type*) [Field k] {X Y : C}
+    {f : (embedding k C).obj X ⟶ (embedding k C).obj Y} (hf : f ≠ 0) (g : X ⟶ Y) :
+    ∃ r : k, (embedding k C).map g = r • f := by
+  obtain ⟨r, rfl⟩ := exists_eq_smul_embedding_map k f g
+  have hr : r ≠ 0 := mt (smul_embedding_map_eq_zero_iff k g r).2 hf
+  exact ⟨r⁻¹, by rw [smul_smul, inv_mul_cancel₀ hr, one_smul]⟩
+
 /-- In the linearization of a thin category, the structure map `R → End X` is bijective: every
 endomorphism is a unique scalar multiple of the identity. -/
 theorem bijective_algebraMap (X : C) :
