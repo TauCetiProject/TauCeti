@@ -20,7 +20,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.ERealTruncation
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Kernel
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Prod
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.MeasureTheory.OuterMeasure.Basic
 
@@ -192,8 +192,9 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
 theorem ae_prod_neg_diam_le_neg_log_edist {μ : ProbabilityMeasure X} {K : Set X}
     (hK : Bornology.IsBounded K) (hμ : ∀ᵐ x ∂μ.toMeasure, x ∈ K) :
     ∀ᵐ z ∂(μ.prod μ).toMeasure,
-      ((-Metric.diam K : ℝ) : EReal) ≤ -ENNReal.log (edist z.1 z.2) :=
-  (ae_prod_mem_of_ae_mem hμ).mono fun _ h ↦ TauCeti.neg_diam_le_neg_log_edist hK h.1 h.2
+      ((-Metric.diam K : ℝ) : EReal) ≤ -ENNReal.log (edist z.1 z.2) := by
+  rw [ProbabilityMeasure.toMeasure_prod]
+  exact (Measure.ae_prod_fst_and_snd hμ hμ).mono fun _ h ↦ hK.neg_diam_le_neg_log_edist h.1 h.2
 
 /-- When `log d` is integrable for `μ ⊗ μ` and almost no pair is at distance zero, the logarithmic
 energy is the integral `∫∫ -log d(x, y) dμ(x) dμ(y)`. -/
@@ -214,8 +215,9 @@ theorem integrable_log_dist_of_logarithmicEnergy_ne_top [OpensMeasurableSpace X]
     (hs : Bornology.IsBounded s) (hμ : ∀ᵐ x ∂μ.toMeasure, x ∈ s) (h : μ.logarithmicEnergy ≠ ⊤) :
     Integrable (fun z ↦ Real.log (dist z.1 z.2)) (μ.prod μ).toMeasure := by
   set c := Metric.diam s
-  have hc : ∀ᵐ z ∂(μ.prod μ).toMeasure, Real.log (dist z.1 z.2) ≤ c :=
-    (ae_prod_mem_of_ae_mem hμ).mono fun _ h ↦
+  have hc : ∀ᵐ z ∂(μ.prod μ).toMeasure, Real.log (dist z.1 z.2) ≤ c := by
+    rw [ProbabilityMeasure.toMeasure_prod]
+    exact (Measure.ae_prod_fst_and_snd hμ hμ).mono fun _ h ↦
       (Real.log_le_self dist_nonneg).trans (Metric.dist_le_diam_of_mem hs h.1 h.2)
   have h0 : ∀ᵐ z ∂(μ.prod μ).toMeasure, ((-c : ℝ) : EReal) ≤ -ENNReal.log (edist z.1 z.2) :=
     ae_prod_neg_diam_le_neg_log_edist hs hμ

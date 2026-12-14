@@ -10,8 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.EMetricSpace.Diam
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import TauCeti.Data.EReal.Operations
-import TauCeti.Topology.Instances.EReal
 
 /-!
 # Logarithmic kernels for real-measure potentials
@@ -27,7 +25,7 @@ its derivative with respect to the height is `t / (x² + t²)`.
 On a pseudo-extended metric space, the extended-real logarithmic kernel `-log (edist x y)` has
 continuous shifted positive parts `(-log (edist x y) - a)⁺`
 (`TauCeti.continuous_neg_log_edist_sub_toENNReal`), and on a bounded subset `K` of a pseudometric
-space it is bounded below by `-Metric.diam K` (`TauCeti.neg_diam_le_neg_log_edist`).
+space it is bounded below by `-Metric.diam K` (`Bornology.IsBounded.neg_diam_le_neg_log_edist`).
 -/
 
 public section
@@ -45,8 +43,8 @@ theorem continuous_log_sub_of_im_ne_zero {w : ℂ} (hw : w.im ≠ 0) :
 
 /-- On a bounded set `K`, `-Metric.diam K` is a uniform lower bound on the logarithmic kernel
 `-log (edist x y)` for all `x, y ∈ K`. -/
-theorem neg_diam_le_neg_log_edist {X : Type*} [PseudoMetricSpace X] {K : Set X}
-    (hK : Bornology.IsBounded K) {x y : X} (hx : x ∈ K) (hy : y ∈ K) :
+theorem _root_.Bornology.IsBounded.neg_diam_le_neg_log_edist {X : Type*} [PseudoMetricSpace X]
+    {K : Set X} (hK : Bornology.IsBounded K) {x y : X} (hx : x ∈ K) (hy : y ∈ K) :
     ((-Metric.diam K : ℝ) : EReal) ≤ -ENNReal.log (edist x y) := by
   rcases eq_or_ne (dist x y) 0 with h0 | h0
   · simp [edist_dist, h0]

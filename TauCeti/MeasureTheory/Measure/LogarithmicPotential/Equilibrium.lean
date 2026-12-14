@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.DiracProba
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Capacity
 import Mathlib.MeasureTheory.Measure.Prokhorov
-import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.ERealTruncation
+import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Kernel
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.MeasureTheory.Measure.Portmanteau
@@ -28,9 +27,9 @@ infimum over real levels `a` of the lower-truncated integrals
 Note the sign convention: on `ℂ`, when `log ‖x - ·‖` is integrable and `μ {x} = 0`,
 `μ.logPotential x` equals `-(μ : Measure ℂ).logarithmicPotential x`.
 When the kernel is almost surely bounded below (for instance on a pseudometric space when `μ` is
-carried by a bounded set, or more generally when `edist x ·` is uniformly bounded on the support of
-`μ`), this reduces to a single shifted lower integral, and when `log d(x, ·)` is integrable with
-`dist x y ≠ 0` for `μ`-almost every `y`, it equals `-∫ log d(x, y) dμ(y)`.
+carried by a bounded set, or more generally when `edist x ·` is `μ`-almost everywhere bounded by a
+finite constant), this reduces to a single shifted lower integral, and when `log d(x, ·)` is
+integrable with `dist x y ≠ 0` for `μ`-almost every `y`, it equals `-∫ log d(x, y) dμ(y)`.
 
 On a second-countable pseudometric space with an open-measurable σ-algebra, both the logarithmic
 potential `(μ, x) ↦ U^μ(x)` and the logarithmic energy `μ ↦ I(μ)` are lower semicontinuous for weak
@@ -228,7 +227,7 @@ theorem lowerSemicontinuousOn_logPotential {K : Set X} (hK : Bornology.IsBounded
       (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self zero_lt_one))
   filter_upwards [nhdsWithin_le_nhds hball, self_mem_nhdsWithin] with ⟨μ, x⟩ hx hpS
   have hae : ∀ᵐ w ∂(μ : Measure X), (a : EReal) ≤ -ENNReal.log (edist x w) :=
-    (ae_iff.mpr hpS.1).mono fun w hw ↦ TauCeti.neg_diam_le_neg_log_edist hB (Or.inr hx) (Or.inl hw)
+    (ae_iff.mpr hpS.1).mono fun w hw ↦ hB.neg_diam_le_neg_log_edist (Or.inr hx) (Or.inl hw)
   rw [μ.logPotential_eq_lintegral_sub_add x hae]
   symm
   congr 2
@@ -237,14 +236,42 @@ theorem lowerSemicontinuousOn_logPotential {K : Set X} (hK : Bornology.IsBounded
     MeasureTheory.lintegral_prod _ hm.aemeasurable,
     MeasureTheory.lintegral_dirac' _ hm.lintegral_prod_right']
 
+omit [SecondCountableTopology X] in
 /-- For a probability measure carried by a bounded set `K`, its logarithmic potential
 `x ↦ U^μ(x)` is lower semicontinuous on the whole space. -/
 theorem lowerSemicontinuous_logPotential {K : Set X} (hK : Bornology.IsBounded K)
     {μ : ProbabilityMeasure X} (hμ : (μ : Measure X) Kᶜ = 0) :
-    LowerSemicontinuous μ.logPotential :=
-  lowerSemicontinuousOn_univ_iff.mp <|
-    (lowerSemicontinuousOn_logPotential hK).comp (g := fun z ↦ (μ, z))
-      (continuous_const.prodMk continuous_id).continuousOn fun z _ ↦ ⟨hμ, mem_univ z⟩
+    LowerSemicontinuous μ.logPotential := by
+  intro x₀
+  set B := K ∪ Metric.ball x₀ 1
+  have hB : Bornology.IsBounded B := hK.union (Metric.isBounded_ball (x := x₀) (r := 1))
+  set a : ℝ := -Metric.diam B
+  have hcont := TauCeti.continuous_neg_log_edist_sub_toENNReal (α := X) a
+  have hlin : LowerSemicontinuousAt
+      (fun x : X ↦ ∫⁻ w, (-ENNReal.log (edist x w) - (a : EReal)).toENNReal ∂(μ : Measure X))
+      x₀ :=
+    TauCeti.lowerSemicontinuousAt_lintegral
+      (fun x ↦ (hcont.comp (continuous_const.prodMk continuous_id)).measurable.aemeasurable)
+      (Filter.Eventually.of_forall fun w ↦
+        (hcont.comp (continuous_id.prodMk continuous_const)).continuousAt.lowerSemicontinuousAt)
+  have hshift : Continuous (fun u : ℝ≥0∞ ↦ (u : EReal) + (a : EReal)) :=
+    continuous_iff_continuousAt.mpr fun u ↦
+      (EReal.continuousAt_add (.inr (EReal.coe_ne_bot a)) (.inr (EReal.coe_ne_top a))).comp
+        ((continuous_coe_ennreal_ereal.prodMk continuous_const).continuousAt (x := u))
+  have hlsc : LowerSemicontinuousAt
+      (fun x : X ↦ ((∫⁻ w, (-ENNReal.log (edist x w) - (a : EReal)).toENNReal
+        ∂(μ : Measure X) : ℝ≥0∞) : EReal) + (a : EReal)) x₀ :=
+    hshift.continuousAt.comp_lowerSemicontinuousAt hlin fun _ _ h ↦
+      add_le_add_left (EReal.coe_ennreal_strictMono.monotone h) (a : EReal)
+  have heq : (fun x : X ↦ ((∫⁻ w, (-ENNReal.log (edist x w) - (a : EReal)).toENNReal
+      ∂(μ : Measure X) : ℝ≥0∞) : EReal) + (a : EReal)) =ᶠ[𝓝 x₀] μ.logPotential := by
+    filter_upwards [Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self zero_lt_one)] with x hx
+    have hae : ∀ᵐ w ∂(μ : Measure X), (a : EReal) ≤ -ENNReal.log (edist x w) :=
+      (ae_iff.mpr hμ).mono fun w hw ↦ hB.neg_diam_le_neg_log_edist (Or.inr hx) (Or.inl hw)
+    exact (μ.logPotential_eq_lintegral_sub_add x hae).symm
+  intro y hy
+  filter_upwards [hlsc y (lt_of_lt_of_eq hy heq.self_of_nhds.symm), heq] with x hx hxeq
+  exact lt_of_lt_of_eq hx hxeq
 
 /-- **Principle of descent for logarithmic potentials**: if probability measures `μᵢ` eventually
 carried by a bounded set `K` converge weakly to `μ` and `xᵢ → x`, then
@@ -360,7 +387,7 @@ open MeasureTheory Set
 /-- Every nonempty compact set `K` in a second-countable metric space carries a probability measure
 `μ` with `exp (-I(μ)) = TauCeti.logarithmicCapacity K`, i.e. an equilibrium measure attaining the
 capacity. -/
-theorem exists_exp_neg_logarithmicEnergy_eq_logarithmicCapacity
+theorem _root_.IsCompact.exists_exp_neg_logarithmicEnergy_eq_logarithmicCapacity
     {X : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X] [SecondCountableTopology X]
     {K : Set X} (hK : IsCompact K) (hne : K.Nonempty) :
     ∃ μ : ProbabilityMeasure X, (μ : Measure X) Kᶜ = 0 ∧
