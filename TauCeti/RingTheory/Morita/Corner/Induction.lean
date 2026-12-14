@@ -582,9 +582,7 @@ instance projective [Module.Projective A N] : Module.Projective B (he.Induction 
       (CategoryTheory.Functor.map_epi he.cornerFunctor (ModuleCat.ofHom f))
   obtain ⟨g, hg⟩ := Module.projective_lifting_property_semilinear F hF (includeRight he φ N)
   refine ⟨lift g, hom_ext fun n ↦ ?_⟩
-  -- Evaluate the composite and identity linear maps at the generating tensor.
-  change f (lift g (tmul he φ 1 n)) = tmul he φ 1 n
-  rw [lift_tmul, one_smul]
+  rw [LinearMap.comp_apply, LinearMap.id_apply, lift_tmul, one_smul]
   simpa only [LinearMap.comp_apply, hF_apply, coe_includeRight_apply] using
     congrArg Subtype.val (LinearMap.congr_fun hg n)
 

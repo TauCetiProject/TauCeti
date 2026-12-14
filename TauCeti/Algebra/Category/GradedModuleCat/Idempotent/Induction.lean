@@ -33,6 +33,10 @@ gradings gives ungraded induction `IsIdempotentElem.Induction.functor`.
 
 No flatness, finiteness or field hypothesis is used.
 
+The shift comparison and its component lemmas are adapted from
+`TauCeti.GradedModuleCat.extendScalarsShiftIso` and its surrounding shift API in
+`TauCeti.Algebra.Category.GradedModuleCat.ExtendScalars`.
+
 ## Main definitions
 
 * `IsIdempotentElem.inductionGrading`: the total-degree grading of `Be ⊗_A N`.
