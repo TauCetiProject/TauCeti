@@ -163,7 +163,9 @@ theorem IsExplicit.sum_eq_sum_Iio (hT : T.IsExplicit) (i : Fin s) (v : Fin s →
 
 /-- The matrix `A` of an explicit tableau with `s` stages is nilpotent: `A ^ s = 0`. -/
 theorem IsExplicit.pow_eq_zero (hT : T.IsExplicit) : T.A ^ s = 0 := by
-  simpa using Matrix.pow_card_eq_zero_of_apply_eq_zero_of_le (b := OrderDual.toDual) hT
+  simpa [Fintype.card_fin] using Matrix.pow_card_eq_zero_of_apply_eq_zero_of_le
+    (b := OrderDual.toDual) fun i j hij ↦
+      isExplicit_iff.mp hT i j (OrderDual.toDual_le_toDual.mp hij)
 
 /-- For an explicit tableau the stage equations are solved stage by stage:
 `k i = f (t + c i * h) (y + h • ∑ j < i, A i j • k j)`. -/

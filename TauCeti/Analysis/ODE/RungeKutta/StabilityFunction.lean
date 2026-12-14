@@ -11,7 +11,6 @@ public import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
 public import TauCeti.Analysis.ODE.RungeKutta.TreeConditions
 import Mathlib.LinearAlgebra.Complex.Module
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -281,8 +280,7 @@ theorem stabilityFunction_eq_of_isExplicit (hT : T.IsExplicit) (z : ℂ) :
   have hinv : (1 - z • T.A.map ((↑) : ℝ → ℂ))⁻¹ =
       ∑ m ∈ range s, (z • T.A.map ((↑) : ℝ → ℂ)) ^ m := by
     refine inv_eq_right_inv ?_
-    rw [sub_mul, one_mul, ← sub_eq_iff_eq_add'.mpr (geom_sum_eq_one_add_mul_of_pow_eq_zero hN),
-      sub_sub_cancel]
+    rw [mul_neg_geom_sum, hN, sub_zero]
   have hi (m : ℕ) (i : Fin s) : ((z • T.A.map ((↑) : ℝ → ℂ)) ^ m *ᵥ fun _ ↦ (1 : ℂ)) i =
       z ^ m * (((T.A ^ m) *ᵥ fun _ ↦ (1 : ℝ)) i : ℂ) := by
     rw [smul_pow, smul_mulVec, Pi.smul_apply, smul_eq_mul, hpow]
