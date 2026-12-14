@@ -52,13 +52,8 @@ theorem equilibriumExcessLaw_nnrealExpMeasure (r : ℝ) :
   rw [Measure.equilibriumExcessLaw_def, expMeasure_eq_withDensity_restrict_Ioi]
   refine withDensity_congr_ae ?_
   filter_upwards [self_mem_ae_restrict measurableSet_Ioi] with t (ht : 0 < t)
-  -- The tail `P(T > t) = e^{-r t}` is read off the exponential law on `ℝ`.
-  have htail : nnrealExpMeasure r {u | t < (u : ℝ)} = ENNReal.ofReal (Real.exp (-(r * t))) := by
-    rw [← preimage_ofPred_eq, Ioi_def,
-      ← Measure.map_apply measurable_coe_nnreal_real measurableSet_Ioi, nnrealExpMeasure_map_coe,
-      measure_Ioi_expMeasure hr, ite_eq_left ht.le]
-  -- The mean is `1 / r`, so the density `r e^{-r t}` remains.
-  rw [htail, lintegral_coe_nnrealExpMeasure, exponentialPDF_eq, ite_eq_left ht.le,
-    ENNReal.ofReal_inv_of_pos hr, inv_inv, ENNReal.ofReal_mul hr.le]
+  -- The tail is `e^{-r t}` and the mean is `1 / r`, so the density `r e^{-r t}` remains.
+  rw [nnrealExpMeasure_setOf_lt hr, lintegral_coe_nnrealExpMeasure, exponentialPDF_eq]
+  simp [ht.le, hr, ENNReal.ofReal_mul hr.le]
 
 end TauCeti.Probability
