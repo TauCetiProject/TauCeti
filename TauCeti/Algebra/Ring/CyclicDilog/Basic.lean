@@ -222,15 +222,6 @@ private theorem prod_sub_pow_pow_mul_one_sub_pow_mul_pow {c h : ℕ} (hζ : ζ ^
     prod_pow_eq_pow_sum, prod_pow, sum_range_succ' _ h, sum_range_succ' (fun i ↦ i ^ 2) h]
   simp
 
-/-- The case `x = 1` of `prod_sub_pow_pow_mul_one_sub_pow_mul_pow`, pairing the factors of
-`D_ζ(1)`. -/
-private theorem prod_one_sub_pow_pow_mul_one_sub_pow_pow {c h : ℕ} (hζ : ζ ^ (c + 1) = 1)
-    (hh : h ≤ c) :
-    ∏ k ∈ range h, (1 - ζ ^ (k + 1)) ^ (k + 1) * (1 - ζ ^ (c - k)) ^ (c - k) =
-      (-1) ^ (∑ i ∈ range (h + 1), i) * ζ ^ (∑ i ∈ range (h + 1), i ^ 2) *
-        (∏ k ∈ range h, (1 - ζ ^ (c - k))) ^ (c + 1) := by
-  simpa only [mul_one] using prod_sub_pow_pow_mul_one_sub_pow_mul_pow hζ hh 1
-
 /-- **The inversion law of the cyclic dilogarithm**, with denominators cleared. If `ζ ^ n = 1`,
 then `D_ζ(x) * ∏ k < n, (x - ζ ^ k) ^ k` is
 `(-1) ^ (n (n - 1) / 2) * ζ ^ (n (n - 1) (2 n - 1) / 6) * (∏ k < n - 1, (1 - ζ ^ (k + 1) * x)) ^ n`.
@@ -248,8 +239,8 @@ theorem cyclicDilog_mul_prod_sub_pow_pow (hζ : ζ ^ n = 1) (x : R) :
   simp only [zero_add] at hrev hrev'
   rw [cyclicDilog_eq_prod, prod_range_succ', prod_range_succ' (fun k ↦ (x - ζ ^ k) ^ k), ← hrev]
   simp only [pow_zero, mul_one]
-  rw [mul_comm, ← prod_mul_distrib, prod_sub_pow_pow_mul_one_sub_pow_mul_pow hζ le_rfl, hrev',
-    ← sum_range_id_sq, ← sum_range_id]
+  rw [mul_comm (∏ k ∈ range m, (1 - ζ ^ (m - k) * x) ^ (m - k)), ← prod_mul_distrib,
+    prod_sub_pow_pow_mul_one_sub_pow_mul_pow hζ le_rfl, hrev', ← sum_range_id_sq, ← sum_range_id]
   simp
 
 /-- **The inversion law of the cyclic dilogarithm.** If `ζ ^ n = 1` in a field and `x ≠ 0`, then
@@ -325,14 +316,12 @@ theorem cyclicDilog_one_sq [IsDomain R] (hζ : IsPrimitiveRoot ζ n) :
   rcases n.eq_zero_or_pos with rfl | hn
   · simp
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hrev := prod_range_add_sub_eq (fun k ↦ (1 - ζ ^ k) ^ k) 0 m
-  have hrev' := prod_range_add_sub_eq (fun k ↦ 1 - ζ ^ k) 0 m
-  simp only [zero_add] at hrev hrev'
-  have hsq : cyclicDilog (m + 1) ζ 1 ^ 2 =
-      ∏ k ∈ range m, (1 - ζ ^ (k + 1)) ^ (k + 1) * (1 - ζ ^ (m - k)) ^ (m - k) := by
-    rw [prod_mul_distrib, hrev, cyclicDilog_succ_one, sq]
-  rw [hsq, prod_one_sub_pow_pow_mul_one_sub_pow_pow hζ.pow_eq_one le_rfl, hrev',
-    hζ.prod_one_sub_pow_eq_order, ← sum_range_id, ← sum_range_id_sq]
+  have h := cyclicDilog_mul_prod_sub_pow_pow hζ.pow_eq_one (1 : R)
+  have hD : ∏ k ∈ range (m + 1), (1 - ζ ^ k) ^ k = cyclicDilog (m + 1) ζ 1 := by
+    simp [cyclicDilog_eq_prod]
+  simp only [mul_one] at h
+  rw [hD] at h
+  rw [sq, h, Nat.add_sub_cancel, hζ.prod_one_sub_pow_eq_order]
   push_cast
   ring
 
@@ -364,7 +353,9 @@ private theorem exists_cyclicDilog_two_mul_add_one_one_eq {h : ℕ} (hζ : ζ ^ 
   have hsplit : ∏ k ∈ range (2 * h), (1 - ζ ^ (k + 1)) ^ (k + 1) =
       ∏ k ∈ range h, (1 - ζ ^ (k + 1)) ^ (k + 1) * (1 - ζ ^ (2 * h - k)) ^ (2 * h - k) := by
     rw [prod_mul_distrib, two_mul, prod_range_add, hrev]
-  rw [cyclicDilog_succ_one, hsplit, prod_one_sub_pow_pow_mul_one_sub_pow_pow hζ (by omega),
+  have hpair := prod_sub_pow_pow_mul_one_sub_pow_mul_pow hζ (by omega : h ≤ 2 * h) (1 : R)
+  simp only [mul_one] at hpair
+  rw [cyclicDilog_succ_one, hsplit, hpair,
     mul_pow, ← pow_mul, mul_comm _ (2 * h + 1), pow_mul,
     (Odd.neg_one_pow ⟨h, rfl⟩ : (-1 : R) ^ (2 * h + 1) = -1)]
   ring
