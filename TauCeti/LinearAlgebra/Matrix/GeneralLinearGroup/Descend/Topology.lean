@@ -36,7 +36,7 @@ containing all entries.
 * `TauCeti.CoefficientDescent.finiteDimensional_entryField_of_countable`: the case of a compact
   Baire group `Γ` with separately continuous multiplication and `ρ` continuous.
 * `TauCeti.CoefficientDescent.finiteDimensional_entryField_of_isCompact`: the case of `ρ` with
-  compact image, for `L` Hausdorff with continuous ring operations.
+  compact image, for `L` a topological ring.
 
 ## Attribution
 
@@ -122,7 +122,7 @@ theorem finiteDimensional_entryField_of_isCompact [IsTopologicalRing L]
     (hcount : {E : IntermediateField K L | FiniteDimensional K E}.Countable)
     (hclosed : ∀ E : IntermediateField K L, FiniteDimensional K E → IsClosed (E : Set L))
     {ρ : Γ →* GL ι L} (hρ : IsCompact (Set.range ρ)) : FiniteDimensional K (entryField K ρ) := by
-  -- Pass to the image of `ρ`, a compact Hausdorff group, hence Baire.
+  -- Pass to the image of `ρ`, a compact topological group, hence Baire.
   let H : Subgroup (GL ι L) := ρ.range
   have : CompactSpace H := isCompact_iff_compactSpace.mp hρ
   have := finiteDimensional_entryField_of_countable hcount hclosed (ρ := H.subtype)
