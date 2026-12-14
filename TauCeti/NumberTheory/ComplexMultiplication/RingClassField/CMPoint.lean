@@ -38,8 +38,7 @@ theorem for singular moduli of invertible ideal classes then gives, for `K ⊆ �
   field of `ℤ + f 𝓞_K` is `K(j(f τ_D))` and the Hilbert class field is `K(j(τ_D))`.
 * `TauCeti.ClassFieldTheory.finrank_adjoin_j_cmPointOfIndex`,
   `TauCeti.ClassFieldTheory.finrank_adjoin_j_cmPoint`: their degrees over `K`.
-* `TauCeti.ClassFieldTheory.exists_intCast_eq_j_cmPointOfIndex_of_card_pic_eq_one`,
-  `TauCeti.NumberField.exists_intCast_eq_j_cmPointOfIndex_of_card_pic_eq_one`,
+* `TauCeti.NumberField.exists_intCast_eq_j_cmPointOfIndex_of_card_pic_eq_one`,
   `TauCeti.NumberField.exists_intCast_eq_j_cmPoint_of_classNumber_eq_one`: integrality of the
   singular modulus when the Picard group, respectively the class group, is trivial.
 
@@ -139,8 +138,9 @@ theorem finrank_adjoin_j_cmPoint :
 
 /-- **`j(f τ_D)` is a rational integer when `Pic(ℤ + f 𝓞_K)` is trivial**, for an imaginary
 quadratic field `K ⊆ ℂ` of discriminant `D`: it then lies in `K`, and it is a real algebraic
-integer. -/
-theorem exists_intCast_eq_j_cmPointOfIndex_of_card_pic_eq_one (f : ℕ) [NeZero f]
+integer. The public statement, for `K` not necessarily a subfield of `ℂ`, is
+`TauCeti.NumberField.exists_intCast_eq_j_cmPointOfIndex_of_card_pic_eq_one`. -/
+private theorem exists_intCast_eq_j_cmPointOfIndex_of_card_pic_eq_one (f : ℕ) [NeZero f]
     (h : Nat.card (Pic (intAddMulOrder K f)) = 1) :
     ∃ n : ℤ,
       ModularForm.j (cmPointOfIndex (discr K) (IsTotallyComplex.discr_lt_zero hK) f) = n := by
