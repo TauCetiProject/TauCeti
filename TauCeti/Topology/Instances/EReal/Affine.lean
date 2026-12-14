@@ -20,6 +20,8 @@ by a real number are continuous on all of `EReal`.
 
 * `EReal.continuous_coe_mul`: `x ↦ r * x` is continuous for a real `r`.
 * `EReal.continuous_add_coe`: `x ↦ x + s` is continuous for a real `s`.
+* `EReal.coe_mul_iInf_add_coe_of_neg`: for a negative real `c` and a real `d`, the map
+  `x ↦ c * x + d` sends an infimum to the supremum of the images.
 -/
 
 public section
@@ -43,5 +45,16 @@ theorem continuous_add_coe (s : ℝ) : Continuous fun x : EReal ↦ x + s :=
       (g := fun p : EReal × EReal ↦ p.1 + p.2)
       (continuousAt_add (.inr (coe_ne_bot _)) (.inr (coe_ne_top _)))
       (continuousAt_id.prodMk continuousAt_const)
+
+/-- For a negative real `c` and a real `d`, the map `x ↦ c * x + d` sends an infimum to the
+supremum of the images, including the empty infimum `⊤`, which it sends to `⊥`: the map is
+antitone and continuous. -/
+theorem coe_mul_iInf_add_coe_of_neg {ι : Sort*} {c : ℝ} (hc : c < 0) (d : ℝ) (f : ι → EReal) :
+    (c : EReal) * (⨅ i, f i) + d = ⨆ i, ((c : EReal) * f i + d) := by
+  have hanti : Antitone fun x : EReal ↦ (c : EReal) * x + d := fun x y hxy ↦ add_le_add_left (by
+    simpa only [mul_comm] using mul_le_mul_of_nonpos_right hxy (EReal.coe_nonpos.2 hc.le)) _
+  exact hanti.map_iInf_of_continuousAt
+    ((continuous_add_coe d).comp (continuous_coe_mul c)).continuousAt
+    (by simp only [Function.comp_apply, EReal.coe_mul_top_of_neg hc, EReal.bot_add])
 
 end EReal

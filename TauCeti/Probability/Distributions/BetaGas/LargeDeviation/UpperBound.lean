@@ -57,6 +57,8 @@ tending to infinity, which gives such a kernel bound. Both hold under the growth
 * `TauCeti.Probability.setLIntegral_betaGasWeight_le`: its integrated form.
 * `TauCeti.Probability.integrable_betaGasWeight_of_tendsto_logarithmicConfinement`: the weight is
   integrable for every number of particles.
+* `TauCeti.Probability.map_withDensity_betaGasWeight_univ`: for an integrable weight, the law of
+  the empirical measure under the unnormalized gas has total mass the partition function.
 * `TauCeti.Probability.limsup_betaGasWeight_le_of_le_offDiagLogarithmicEnergy`: an off-diagonal
   energy lower bound `c - d / N` on a measurable set of measures gives the rate `-(β / 2) c`.
 * `TauCeti.Probability.exists_isOpen_limsup_betaGasWeight_le`: the local upper bound at a
@@ -172,6 +174,15 @@ theorem integrable_betaGasWeight_of_tendsto_logarithmicConfinement (hV : LowerSe
   refine ⟨(measurable_betaGasWeight n β hV.measurable).aestronglyMeasurable, ?_⟩
   rw [hasFiniteIntegral_iff_ofReal (.of_forall (betaGasWeight_nonneg n β V))]
   exact hle.trans_lt ENNReal.ofReal_lt_top
+
+/-- For an integrable weight, the law of the empirical measure under the unnormalized beta gas of
+`N = n + 1` particles has total mass the partition function. -/
+theorem map_withDensity_betaGasWeight_univ {n : ℕ} (hw : Integrable (betaGasWeight (n + 1) β V)) :
+    (volume.withDensity fun x ↦ ENNReal.ofReal (betaGasWeight (n + 1) β V x)).map
+      empiricalMeasureOfFintype univ = ENNReal.ofReal (betaGasPartitionFunction (n + 1) β V) := by
+  rw [Measure.map_apply measurable_empiricalMeasureOfFintype MeasurableSet.univ, preimage_univ,
+    withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
+    ofReal_betaGasPartitionFunction _ _ _ hw]
 
 /-- **Energy lower bounds give rates.** If every configuration of `N = n + 1` particles whose
 empirical measure lies in a measurable set `U` has off-diagonal energy at least `c - d / N`, then
@@ -350,12 +361,7 @@ theorem limsup_log_betaGasPartitionFunction_le (hV : LowerSemicontinuous V)
       ((-(β / 2) : ℝ) : EReal) * ⨅ μ, logarithmicEnergy V μ := by
   have h := limsup_betaGasWeight_le_of_isClosed hV hconf hint isClosed_univ
   simp only [mem_univ, iInf_pos] at h
-  refine (ENNReal.limsup_coe_mul_log_mono (.of_forall fun n ↦ ?_)).trans h
-  rw [Measure.map_apply measurable_empiricalMeasureOfFintype MeasurableSet.univ, preimage_univ,
-    withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, betaGasPartitionFunction_def]
-  by_cases hw : Integrable (betaGasWeight (n + 1) β V)
-  · exact (ofReal_integral_eq_lintegral_ofReal hw
-      (.of_forall (betaGasWeight_nonneg (n + 1) β V))).le
-  · simp [integral_undef hw]
+  exact (ENNReal.limsup_coe_mul_log_mono (.of_forall fun n ↦ (map_withDensity_betaGasWeight_univ
+    (integrable_betaGasWeight_of_tendsto_logarithmicConfinement hV hconf hint (n + 1))).ge)).trans h
 
 end TauCeti.Probability

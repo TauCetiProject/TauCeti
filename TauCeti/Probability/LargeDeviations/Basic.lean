@@ -120,17 +120,15 @@ theorem IsGoodRateFunction.const_mul [TopologicalSpace X] {I : X → ℝ≥0∞}
     (hI : IsGoodRateFunction I) {c : ℝ≥0∞} (hc0 : c ≠ 0) :
     IsGoodRateFunction fun x => c * I x := by
   rcases eq_or_ne c ∞ with rfl | hc
-  · -- `∞ * I` is `0` on the zeros of `I` and `∞` elsewhere.
-    refine ⟨lowerSemicontinuous_iff_isOpen_preimage.2 fun y => ?_, fun α hα => ?_⟩
-    · rcases eq_or_ne y ∞ with rfl | hy
-      · simp
-      convert lowerSemicontinuous_iff_isOpen_preimage.1 hI.lowerSemicontinuous 0 using 1
+  · -- `∞ * I` is the indicator, with value `∞`, of the open set where `I` is positive.
+    have hind : (fun x => ∞ * I x) = (I ⁻¹' Set.Ioi 0).indicator fun _ => ∞ := by
       ext x
-      simp only [Set.mem_preimage, Set.mem_Ioi, ENNReal.top_mul']
-      split_ifs with h <;> simp [h, pos_iff_ne_zero, hy.lt_top]
-    · convert hI.isCompact_sublevel 0 ENNReal.zero_ne_top using 3 with x
-      rw [ENNReal.top_mul']
-      split_ifs with h <;> simp [h, hα]
+      simp [ENNReal.top_mul', Set.indicator, pos_iff_ne_zero]
+    refine ⟨hind ▸ (hI.lowerSemicontinuous.isOpen_preimage 0).lowerSemicontinuous_indicator
+      zero_le, fun α hα => ?_⟩
+    convert hI.isCompact_sublevel 0 ENNReal.zero_ne_top using 3 with x
+    rw [ENNReal.top_mul']
+    split_ifs with h <;> simp [h, hα]
   refine ⟨(ENNReal.continuous_const_mul hc).comp_lowerSemicontinuous hI.lowerSemicontinuous
     fun _ _ h => mul_le_mul_right h c, fun α hα => ?_⟩
   convert hI.isCompact_sublevel (α / c) (ENNReal.div_ne_top hα hc0) using 3 with x

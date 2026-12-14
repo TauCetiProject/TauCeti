@@ -247,12 +247,11 @@ theorem le_liminf_betaGasWeight_of_isOpen (hV : Continuous V) {a : ℝ}
       liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log
         ((volume.withDensity fun x ↦ ENNReal.ofReal (betaGasWeight (n + 1) β V x)).map
           empiricalMeasureOfFintype U)) atTop := by
-  have hc : -(β / 2) < 0 := by linarith
   -- Multiplying by the negative rate constant turns the infimum over `U` into a supremum.
-  have hanti : Antitone fun x : EReal ↦ ((-(β / 2) : ℝ) : EReal) * x := fun x y hxy ↦ by
-    simpa only [mul_comm] using EReal.mul_le_mul_of_nonpos_right hxy (EReal.coe_nonpos.2 hc.le)
-  rw [iInf_subtype', hanti.map_iInf_of_continuousAt (EReal.continuous_coe_mul _).continuousAt
-    (EReal.coe_mul_top_of_neg hc)]
+  have h := EReal.coe_mul_iInf_add_coe_of_neg (by linarith : -(β / 2) < 0) 0
+    fun μ : {μ // μ ∈ U} ↦ logarithmicEnergy V μ
+  simp only [EReal.coe_zero, add_zero] at h
+  rw [iInf_subtype', h]
   exact iSup_le fun μ ↦
     le_liminf_betaGasWeight_of_mem_nhds_of_continuous hV ha (hU.mem_nhds μ.property)
 
@@ -272,10 +271,8 @@ theorem le_liminf_log_betaGasPartitionFunction (hV : Continuous V)
     (pos_of_integrable_of_le_logarithmicEnergyKernel ha hint) isOpen_univ
   simp only [mem_univ, iInf_pos] at h
   refine h.trans_eq (liminf_congr (.of_forall fun n ↦ ?_))
-  rw [Measure.map_apply measurable_empiricalMeasureOfFintype MeasurableSet.univ, preimage_univ,
-    withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, ofReal_betaGasPartitionFunction
-      _ _ _ (integrable_betaGasWeight_of_tendsto_logarithmicConfinement hV.lowerSemicontinuous hconf
-        hint (n + 1))]
+  rw [map_withDensity_betaGasWeight_univ (integrable_betaGasWeight_of_tendsto_logarithmicConfinement
+    hV.lowerSemicontinuous hconf hint (n + 1))]
 
 /-- **Local rate of the unnormalized beta gas, lower limits.** For a continuous `V` with the
 kernel `(V(x) + V(y)) / 2 - log |x - y|` bounded below and `exp (-(β / 2) V)` integrable, the

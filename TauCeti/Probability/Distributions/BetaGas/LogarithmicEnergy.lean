@@ -865,6 +865,22 @@ theorem logarithmicEnergyRate_eq_zero_iff {V : ℝ → ℝ} {μ : ProbabilityMea
     le_iInf_iff, isMinOn_iff]
   simp
 
+/-- **The rate in affine form.** If the infimum of the energy over all probability measures is the
+real number `m`, then for `0 ≤ β` the negated rate `-(β / 2) (E_V(μ) - m)` of a probability measure
+is `-(β / 2) E_V(μ) + (β / 2) m` in `EReal`, including the value `⊥` when `E_V(μ) = ⊤` and
+`0 < β`. -/
+theorem neg_coe_ofReal_mul_logarithmicEnergyRate {V : ℝ → ℝ} {β : ℝ} (hβ : 0 ≤ β) {m : ℝ}
+    (hm : ⨅ ν, logarithmicEnergy V ν = m) (μ : ProbabilityMeasure ℝ) :
+    -((ENNReal.ofReal (β / 2) * logarithmicEnergyRate V μ : ℝ≥0∞) : EReal) =
+      ((-(β / 2) : ℝ) : EReal) * logarithmicEnergy V μ + ((β / 2 * m : ℝ) : EReal) := by
+  have h0 : 0 ≤ logarithmicEnergy V μ - m :=
+    (EReal.sub_nonneg (.inr (EReal.coe_ne_top m)) (.inr (EReal.coe_ne_bot m))).2
+      (hm ▸ iInf_le _ μ)
+  rw [logarithmicEnergyRate_def, hm, EReal.coe_ennreal_mul, EReal.coe_ennreal_ofReal,
+    max_eq_left (by linarith), EReal.coe_toENNReal h0,
+    EReal.mul_sub_of_nonneg_of_ne_top (EReal.coe_nonneg.2 (by linarith)) (EReal.coe_ne_top _),
+    ← EReal.coe_mul, EReal.neg_sub_coe, sub_eq_add_neg, add_comm, ← EReal.neg_mul, EReal.coe_neg]
+
 /-- For a lower semicontinuous potential whose confinement term tends to infinity at infinity,
 centering the weighted energy at its minimum gives a good rate function. -/
 theorem isGoodRateFunction_logarithmicEnergyRate {V : ℝ → ℝ} (hV : LowerSemicontinuous V)
@@ -883,6 +899,15 @@ theorem isGoodRateFunction_logarithmicEnergyRate {V : ℝ → ℝ} (hV : LowerSe
   · intro α hα
     simpa only [logarithmicEnergyRate_le_iff, ← hm, ← EReal.coe_ennreal_toReal hα,
       ← EReal.coe_add] using isCompact_sublevel_logarithmicEnergy hV hconf (α.toReal + m)
+
+/-- The rate `(β / 2) (E_V - inf E_V)` of the beta-gas large deviation principle is good for
+`0 < β` and a lower semicontinuous potential whose confinement term tends to infinity. -/
+theorem isGoodRateFunction_ofReal_mul_logarithmicEnergyRate {V : ℝ → ℝ} {β : ℝ} (hβ : 0 < β)
+    (hV : LowerSemicontinuous V)
+    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop) :
+    IsGoodRateFunction fun μ ↦ ENNReal.ofReal (β / 2) * logarithmicEnergyRate V μ :=
+  (isGoodRateFunction_logarithmicEnergyRate hV hconf).const_mul
+    (ENNReal.ofReal_pos.2 (half_pos hβ)).ne'
 
 /-- The real-valued kernel capped at height `M`, including on the diagonal. -/
 def truncatedLogarithmicEnergyKernel (V : ℝ → ℝ) (M : ℝ) (z : ℝ × ℝ) : ℝ :=
