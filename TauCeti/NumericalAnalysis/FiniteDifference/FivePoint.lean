@@ -28,9 +28,9 @@ It is meant for the interior points `0 < i, j < N`: natural number subtraction m
 
 ## Main results
 
-* `TauCeti.fivePointLaplacian_add`, `TauCeti.fivePointLaplacian_neg`,
-  `TauCeti.fivePointLaplacian_sub`, `TauCeti.fivePointLaplacian_smul`: the five-point Laplacian
-  is linear in the grid function.
+* `TauCeti.fivePointLaplacian_zero`, `TauCeti.fivePointLaplacian_add`,
+  `TauCeti.fivePointLaplacian_neg`, `TauCeti.fivePointLaplacian_sub`,
+  `TauCeti.fivePointLaplacian_smul`: the five-point Laplacian is linear in the grid function.
 * `TauCeti.abs_fivePointLaplacian_sub_le`: the truncation error. If the two line sections of `u`
   through an interior grid point are `C⁴` on `[0, 1]`, with fourth derivatives bounded by `Mx` and
   `My` between the neighbouring grid points, then `|Δ_h u - Δu| ≤ h² (Mx + My) / 12` there.
@@ -59,7 +59,9 @@ It is meant for the interior points `0 < i, j < N`: natural number subtraction m
   convergence bound, in one dimension.
 * The proof of the maximum principle is adapted from B. Braams, `lean-NASC`
   (<https://github.com/bjbraams/lean-NASC>), `NASC/FiniteDifferences/Stability.lean`,
-  `NASC.fivePoint_nonpos_of_boundary_nonpos`.
+  `NASC.fivePoint_nonpos_of_boundary_nonpos`. The comparison step of the convergence bound, from a
+  bound on the defect to the constant `1 / 96`, follows `NASC.fivePoint_error_le_of_defect` in
+  the same repository.
 -/
 
 public section
@@ -80,6 +82,11 @@ theorem fivePointLaplacian_def (N : ℕ) (v : ℕ → ℕ → ℝ) (i j : ℕ) :
     fivePointLaplacian N v i j =
       (N : ℝ) ^ 2 * (v (i + 1) j + v (i - 1) j + v i (j + 1) + v i (j - 1) - 4 * v i j) :=
   (rfl)
+
+/-- The five-point Laplacian of the zero grid function vanishes. -/
+@[simp]
+theorem fivePointLaplacian_zero (N : ℕ) (i j : ℕ) : fivePointLaplacian N 0 i j = 0 := by
+  simp [fivePointLaplacian_def]
 
 /-- The five-point Laplacian is additive. -/
 @[simp]
@@ -313,6 +320,16 @@ private theorem dirichletMap_apply {N : ℕ} (w : (Fin (N + 1) × Fin (N + 1)) �
       -fivePointLaplacian N (extendGrid N w) p.1 p.2 else w p :=
   rfl
 
+private theorem dirichletMap_apply_of_interior {N i j : ℕ} (w : (Fin (N + 1) × Fin (N + 1)) → ℝ)
+    (hi : 0 < i) (hiN : i < N) (hj : 0 < j) (hjN : j < N) :
+    dirichletMap N w (⟨i, by lia⟩, ⟨j, by lia⟩) = -fivePointLaplacian N (extendGrid N w) i j := by
+  rw [dirichletMap_apply, ite_eq_left ⟨hi, hiN, hj, hjN⟩]
+
+private theorem dirichletMap_apply_of_boundary {N i j : ℕ} (w : (Fin (N + 1) × Fin (N + 1)) → ℝ)
+    (hi : i ≤ N) (hj : j ≤ N) (hb : i = 0 ∨ i = N ∨ j = 0 ∨ j = N) :
+    dirichletMap N w (⟨i, by lia⟩, ⟨j, by lia⟩) = extendGrid N w i j := by
+  rw [dirichletMap_apply, ite_eq_right (by dsimp only; lia), extendGrid_apply w hi hj]
+
 /-- **Existence for the discrete Dirichlet problem.** For all interior data `f` and boundary data
 `g`, some grid function `U` satisfies `-Δ_h U = f` at the interior points and `U = g` at the
 boundary points. By `TauCeti.eq_of_fivePointLaplacian_eq`, its values on the grid are unique. -/
@@ -327,27 +344,21 @@ theorem exists_fivePoint_solution (N : ℕ) (f g : ℕ → ℕ → ℝ) :
     have hint (i j : ℕ) (hi : 0 < i) (hiN : i < N) (hj : 0 < j) (hjN : j < N) :
         fivePointLaplacian N (extendGrid N w) i j = 0 := by
       have := congrFun hw (⟨i, by lia⟩, ⟨j, by lia⟩)
-      rw [dirichletMap_apply, ite_eq_left ⟨hi, hiN, hj, hjN⟩, Pi.zero_apply, neg_eq_zero] at this
-      exact this
+      rwa [dirichletMap_apply_of_interior w hi hiN hj hjN, Pi.zero_apply, neg_eq_zero] at this
     ext ⟨⟨i, hi⟩, ⟨j, hj⟩⟩
     rw [← extendGrid_apply w (by lia) (by lia)]
     refine eq_of_fivePointLaplacian_eq N (V := 0)
-      (fun i j hi hiN hj hjN ↦ by simp [hint i j hi hiN hj hjN, fivePointLaplacian_def])
+      (fun i j hi hiN hj hjN ↦ by simp [hint i j hi hiN hj hjN])
       (fun i j hi hj hb ↦ ?_) (by lia) (by lia)
-    have := congrFun hw (⟨i, by lia⟩, ⟨j, by lia⟩)
-    rw [dirichletMap_apply, ite_eq_right (by dsimp only; lia)] at this
-    rw [extendGrid_apply w hi hj]
-    exact this
+    exact (dirichletMap_apply_of_boundary w hi hj hb).symm.trans (congrFun hw _)
   obtain ⟨w, hw⟩ := LinearMap.injective_iff_surjective.1 hinj
     fun p ↦ if 0 < (p.1 : ℕ) ∧ (p.1 : ℕ) < N ∧ 0 < (p.2 : ℕ) ∧ (p.2 : ℕ) < N then
       f p.1 p.2 else g p.1 p.2
   refine ⟨extendGrid N w, fun i j hi hiN hj hjN ↦ ?_, fun i j hi hj hb ↦ ?_⟩
   · have := congrFun hw (⟨i, by lia⟩, ⟨j, by lia⟩)
-    rwa [dirichletMap_apply, ite_eq_left ⟨hi, hiN, hj, hjN⟩, ite_eq_left ⟨hi, hiN, hj, hjN⟩] at this
+    rwa [dirichletMap_apply_of_interior w hi hiN hj hjN, ite_eq_left ⟨hi, hiN, hj, hjN⟩] at this
   · have := congrFun hw (⟨i, by lia⟩, ⟨j, by lia⟩)
-    have hb' : ¬(0 < i ∧ i < N ∧ 0 < j ∧ j < N) := by lia
-    rw [dirichletMap_apply, ite_eq_right hb', ite_eq_right hb'] at this
-    rwa [extendGrid_apply w hi hj]
+    rwa [dirichletMap_apply_of_boundary w hi hj hb, ite_eq_right (by dsimp only; lia)] at this
 
 /-- The Euclidean norm, scaled by `1 / N`, of a grid function bounded by `c` at the interior
 points is at most `c`: it sums at most `N²` squares. -/
