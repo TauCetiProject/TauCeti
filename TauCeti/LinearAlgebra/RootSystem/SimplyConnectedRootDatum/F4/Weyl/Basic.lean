@@ -54,8 +54,11 @@ theorem geckSimpleReflectionTorusPoint_F4 {A : Type*} [CommRing A] (i : Fin 4)
   · -- The changed coordinate is divided by the value of the simple root.
     refine (weylReflectTorusPoint_apply_same _ j s).trans ?_
     refine (congrArg (fun χ : Aˣ ↦ s j * χ⁻¹) (torusCharacter_root_simpleIndex_F4 j s)).trans ?_
-    rw [Function.update_self, inv_div, pow_two (s j), mul_div_assoc', mul_div_mul_left_eq_div,
-      div_eq_inv_mul]
+    rw [Function.update_self]
+    -- An identity in the commutative group of units, proved additively.
+    apply Additive.ofMul.injective
+    simp only [ofMul_mul, ofMul_inv, ofMul_div, ofMul_pow]
+    abel
   · exact (weylReflectTorusPoint_apply_of_ne _ hj s).trans (Function.update_of_ne hj _ _).symm
 
 /-- **The roots `sⱼ αᵢ` of `F₄` as characters of the torus.** The root attached to the one-letter

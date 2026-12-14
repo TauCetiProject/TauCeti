@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.Weyl.Basic
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.ClosedGenerators
+public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.RootDatum
 public import TauCeti.Algebra.Lie.F4.ShortRoot.Weyl.RootSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Torus
@@ -133,12 +134,9 @@ theorem weightTorusPoints_conj_rootSubgroupPoints_inl (i : Fin 4) (A : Type v) [
     [Algebra (ZMod 2) A] (s : Fin 4 → Aˣ) (u : Multiplicative A) :
     weightTorusPoints A s * rootSubgroupPoints (.inl i) A u * (weightTorusPoints A s)⁻¹ =
       rootSubgroupPoints (.inl i) A (Multiplicative.ofAdd
-        (((s i ^ 2 / ![s 1, s 0 * s 2 ^ 2, s 1 * s 3, s 2] i : Aˣ) : A) * u.toAdd)) :=
-  (weightTorusPoints_conj_rootSubgroupPoints (.inl i) A s u).trans
-    (congrArg (fun χ : Aˣ ↦ rootSubgroupPoints (.inl i) A (.ofAdd ((χ : A) * u.toAdd)))
-      ((congrArg (torusCharacter s)
-        (F4.rootGeneratorWeight_inl_eq_root_simpleIndex valid_F4 i)).trans
-          (torusCharacter_root_simpleIndex_F4 i s)))
+        (((s i ^ 2 / ![s 1, s 0 * s 2 ^ 2, s 1 * s 3, s 2] i : Aˣ) : A) * u.toAdd)) := by
+  rw [weightTorusPoints_conj_rootSubgroupPoints_root_simpleIndex valid_F4,
+    torusCharacter_root_simpleIndex_F4]
 
 /-- The torus point with fundamental-weight coordinates `s` scales the negative simple root
 subgroup at the node `i` by the inverse of the factor of the positive one. -/
@@ -146,12 +144,9 @@ theorem weightTorusPoints_conj_rootSubgroupPoints_inr (i : Fin 4) (A : Type v) [
     [Algebra (ZMod 2) A] (s : Fin 4 → Aˣ) (u : Multiplicative A) :
     weightTorusPoints A s * rootSubgroupPoints (.inr i) A u * (weightTorusPoints A s)⁻¹ =
       rootSubgroupPoints (.inr i) A (Multiplicative.ofAdd
-        (((![s 1, s 0 * s 2 ^ 2, s 1 * s 3, s 2] i / s i ^ 2 : Aˣ) : A) * u.toAdd)) :=
-  (weightTorusPoints_conj_rootSubgroupPoints (.inr i) A s u).trans
-    (congrArg (fun χ : Aˣ ↦ rootSubgroupPoints (.inr i) A (.ofAdd ((χ : A) * u.toAdd)))
-      ((congrArg (torusCharacter s)
-        (F4.rootGeneratorWeight_inr_eq_neg_root_simpleIndex valid_F4 i)).trans
-          (torusCharacter_neg_root_simpleIndex_F4 i s)))
+        (((![s 1, s 0 * s 2 ^ 2, s 1 * s 3, s 2] i / s i ^ 2 : Aˣ) : A) * u.toAdd)) := by
+  rw [weightTorusPoints_conj_rootSubgroupPoints_neg_root_simpleIndex valid_F4,
+    torusCharacter_neg_root_simpleIndex_F4]
 
 /-- Pullback of the Weyl-transported root subgroup, obtained by inner conjugation in the
 prime-field carrier followed by its numbered root-coordinate map. -/
