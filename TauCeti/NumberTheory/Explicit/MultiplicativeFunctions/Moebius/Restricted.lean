@@ -345,8 +345,8 @@ theorem abs_moebiusSumIn_le_sum_abs (S : Set ℕ) (x : ℝ) :
 `1 / a` over the `a ≥ 1` all of whose prime factors lie outside `S`
 (`TauCeti.hasSum_excludedWeight`), and for the coprime restriction `S_q = {p | ¬ p ∣ q}` it
 is `q / φ(q)` (`TauCeti.excludedWeight_setOf_not_dvd`). If infinitely many primes lie outside
-`S`, the product diverges and, by the convention of `finprod`, `excludedWeight S` is the junk value
-`1` (for instance `excludedWeight ∅ = 1`), so every use needs the finiteness hypothesis. -/
+`S`, `finprod` returns the junk value `1` (for instance `excludedWeight ∅ = 1`), whether or not
+the infinite product converges, so every use needs the finiteness hypothesis. -/
 noncomputable def excludedWeight (S : Set ℕ) : ℝ :=
   ∏ᶠ p ∈ {p : ℕ | p.Prime ∧ p ∉ S}, (1 - (p : ℝ)⁻¹)⁻¹
 
@@ -402,17 +402,13 @@ theorem sum_filter_inv_le_excludedWeight (hS : {p : ℕ | p.Prime ∧ p ∉ S}.F
   rw [Set.indicator_of_mem]
   exact ⟨by omega, ha.2⟩
 
-/-- For `q ≠ 0`, the primes outside `S_q = {p | ¬ p ∣ q}` are the prime factors of `q`. -/
-private theorem setOf_prime_not_mem_setOf_not_dvd {q : ℕ} (hq : q ≠ 0) :
-    {p : ℕ | p.Prime ∧ p ∉ {p : ℕ | ¬ p ∣ q}} = q.primeFactors := by
-  ext p
-  simp [Nat.mem_primeFactors, hq]
-
 /-- For the coprime restriction `S_q = {p | ¬ p ∣ q}` with `q ≠ 0`, the excluded weight is
 `w_{S_q} = q / φ(q)`. -/
 theorem excludedWeight_setOf_not_dvd {q : ℕ} (hq : q ≠ 0) :
     excludedWeight {p | ¬ p ∣ q} = q / q.totient := by
-  rw [excludedWeight, setOf_prime_not_mem_setOf_not_dvd hq, finprod_mem_coe_finset,
+  have h : {p : ℕ | p.Prime ∧ p ∉ {p : ℕ | ¬ p ∣ q}} = q.primeFactors := by
+    simpa only [Set.mem_ofPred_eq, not_not] using Nat.setOf_prime_and_dvd hq
+  rw [excludedWeight, h, finprod_mem_coe_finset,
     Nat.prod_inv_one_sub_inv_eq_div_totient (Nat.cast_ne_zero.2 hq)]
 
 /-! ### Bounds for the restricted logarithmic sum -/
@@ -444,9 +440,8 @@ then `|m_q(x)| ≤ (q / φ(q)) B`. -/
 theorem abs_moebiusDivSumIn_setOf_not_dvd_le {q : ℕ} (hq : q ≠ 0) {B : ℝ} (hB : 0 ≤ B)
     (hm : ∀ y, 1 ≤ y → y ≤ x → |moebiusDivSum y| ≤ B) :
     |moebiusDivSumIn {p | ¬ p ∣ q} x| ≤ q / q.totient * B := by
-  have hfin : {p : ℕ | p.Prime ∧ p ∉ {p : ℕ | ¬ p ∣ q}}.Finite := by
-    rw [setOf_prime_not_mem_setOf_not_dvd hq]
-    exact q.primeFactors.finite_toSet
+  have hfin : {p : ℕ | p.Prime ∧ p ∉ {p : ℕ | ¬ p ∣ q}}.Finite :=
+    q.primeFactors.finite_toSet.subset fun p hp ↦ Nat.mem_primeFactors.2 ⟨hp.1, not_not.1 hp.2, hq⟩
   rw [← excludedWeight_setOf_not_dvd hq]
   exact abs_moebiusDivSumIn_le_excludedWeight_mul hfin hB hm
 

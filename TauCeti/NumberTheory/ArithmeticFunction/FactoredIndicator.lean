@@ -34,6 +34,8 @@ bounds for the full sums.
 * `ArithmeticFunction.factoredIndicator`: the indicator of the `S`-factored numbers.
 * `ArithmeticFunction.factoredIndicator_apply`: its value, `1` at the `n ≠ 0` all of whose prime
   factors lie in `S` and `0` elsewhere.
+* `ArithmeticFunction.factoredIndicator_apply_prime`: its value at a prime `p`, `1` when `p ∈ S`
+  and `0` otherwise.
 * `ArithmeticFunction.isMultiplicative_factoredIndicator`: it is multiplicative.
 * `ArithmeticFunction.coe_moebius_pmul_factoredIndicator_apply`: `(μ · 1_{⟨S⟩})(n)` is `μ(n)` on
   the `S`-factored `n` and `0` elsewhere.
@@ -92,6 +94,14 @@ theorem factoredIndicator_apply_of_exists {S : Set ℕ} {n : ℕ}
   rw [factoredIndicator_apply, ite_eq_right_iff]
   exact fun h' ↦ absurd (h'.2 p hp) hpS
 
+open Classical in
+/-- At a prime `p`, `1_{⟨S⟩}(p)` is `1` when `p ∈ S` and `0` otherwise. -/
+@[simp]
+theorem factoredIndicator_apply_prime (S : Set ℕ) {p : ℕ} (hp : p.Prime) :
+    factoredIndicator S p = if p ∈ S then (1 : R) else 0 := by
+  rw [factoredIndicator_apply, hp.primeFactors]
+  simp [hp.ne_zero]
+
 /-- The indicator of the `S`-factored numbers is multiplicative. -/
 @[arith_mult]
 theorem isMultiplicative_factoredIndicator (S : Set ℕ) :
@@ -128,8 +138,8 @@ theorem coe_moebius_pmul_factoredIndicator_mul_coe_zeta (S : Set ℕ) :
   conv_rhs => rw [factoredIndicator, prodPrimeFactors_apply hn]
   refine prod_congr rfl fun p hp ↦ ?_
   have hp := Nat.prime_of_mem_primeFactors hp
-  rw [factoredIndicator_apply, hp.primeFactors]
-  by_cases hpS : p ∈ S <;> simp [hpS, hp.ne_zero]
+  rw [factoredIndicator_apply_prime S hp]
+  by_cases hpS : p ∈ S <;> simp [hpS]
 
 /-- The Möbius function restricted to the `S`-factored numbers is a Dirichlet convolution of `μ`
 with the indicator of the numbers all of whose prime factors lie outside `S`:
