@@ -49,8 +49,9 @@ a class is trivial exactly when its reduced representative vanishes
 is trivial (`TauCeti.LaurentSeries.artinSchreierReduction_ofPowerSeries`).
 
 Both surjectivity hypotheses are needed for existence: the constant `a` is reduced only up to a
-value `b ^ p - b` of `R`, and `TauCeti.not_exists_reduced_representative_single_sub_pow_sub_self`
-shows that `a X^{-p}` has no reduced representative when `a` is not a `p`-th power.
+value `b ^ p - b` of `R`, and, when `R` is a domain and `p > 1`,
+`TauCeti.not_exists_reduced_representative_single_sub_pow_sub_self` shows that `a X^{-p}` has no
+reduced representative when `a` is not a `p`-th power.
 
 ## Main declarations
 
@@ -159,15 +160,6 @@ section Existence
 
 variable {R : Type*} [CommRing R] {p : ℕ} [ExpChar R p]
 
-omit [ExpChar R p] in
-/-- For `p = 1` the map `a ↦ a ^ 1 - a` is zero, so it is surjective only on the zero ring. -/
-private theorem subsingleton_of_surjective_pow_one_sub_self
-    (hR : Function.Surjective fun a : R ↦ a ^ 1 - a) : Subsingleton R :=
-  ⟨fun a b ↦ by
-    obtain ⟨c, rfl⟩ := hR a
-    obtain ⟨d, rfl⟩ := hR b
-    simp⟩
-
 /-- **Integral classes are trivial.** If `R` has characteristic exponent `p` and every element of
 `R` is of the form `b ^ p - b`, then so is every integral Laurent series: the Artin–Schreier
 equation is solved in `R⟦X⟧` by Hensel's lemma (`PowerSeries.exists_pow_sub_self_eq`). -/
@@ -190,9 +182,8 @@ private theorem exists_sub_pow_sub_self_mem_of_coeff_eq_zero (hp : 1 < p)
   induction N generalizing u with
   | zero =>
     -- Split off the power series part and solve the Artin–Schreier equation there.
-    obtain ⟨v, hv⟩ := TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.2 fun n (hn : n < 0) ↦
-      (show (u - truncLT 0 u).coeff n = 0 by
-        rw [HahnSeries.coeff_sub, coeff_truncLT_of_lt hn, sub_self])
+    obtain ⟨v, hv⟩ := TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff (f := u - truncLT 0 u) |>.2
+      fun n hn ↦ by rw [HahnSeries.coeff_sub, coeff_truncLT_of_lt hn, sub_self]
     obtain ⟨w, hw⟩ := exists_ofPowerSeries_eq_pow_sub_self hR v
     refine ⟨w, fun n hn ↦ ?_⟩
     rw [← hw, hv, sub_sub_cancel]
@@ -224,7 +215,8 @@ private theorem exists_sub_pow_sub_self_mem_of_coeff_eq_zero (hp : 1 < p)
       refine ⟨w + single (-m) b, ?_⟩
       rwa [← pow_sub_self_add_pow_sub_self, sub_add_eq_sub_sub_swap]
     · refine ih u fun n hn hpn ↦ hu n ?_ hpn
-      rcases (show n ≤ -((N + 1 : ℕ) : ℤ) by omega).lt_or_eq with h | rfl
+      have hle : n ≤ -((N + 1 : ℕ) : ℤ) := by omega
+      rcases hle.lt_or_eq with h | rfl
       · exact h
       · exact absurd (dvd_neg.1 hpn) hdvd
 
@@ -249,17 +241,6 @@ section Reduction
 
 variable {R : Type*} [CommRing R] (p : ℕ) [ExpChar R p] [PerfectRing R p]
   (hR : Function.Surjective fun a : R ↦ a ^ p - a)
-
-include hR in
-/-- A perfect ring on which `a ↦ a ^ p - a` is surjective is reduced: for `p` prime, a nilpotent
-element is killed by an iterate of the injective Frobenius, and for `p = 1` the ring is zero. -/
-private theorem isReduced_of_surjective_pow_sub_self : IsReduced R := by
-  rcases expChar_is_prime_or_one R p with hp | rfl
-  · refine ⟨fun x ⟨n, hn⟩ ↦ (bijective_iterateFrobenius R p n).1 ?_⟩
-    rw [map_zero, iterateFrobenius_def]
-    exact pow_eq_zero_of_le (Nat.lt_pow_self hp.one_lt).le hn
-  · have := subsingleton_of_surjective_pow_one_sub_self hR
-    exact ⟨fun _ _ ↦ Subsingleton.elim _ _⟩
 
 /-- The reduced representative of `u`, before it is shown to be additive. -/
 private noncomputable def reducedRepresentative (u : R⸨X⸩) : R⸨X⸩ :=
@@ -321,6 +302,7 @@ theorem artinSchreierReduction_eq_iff {u v : R⸨X⸩} :
 variable (p hR)
 
 /-- The reduced representative is Artin–Schreier reduced. -/
+@[simp]
 theorem artinSchreierReduction_mem (u : R⸨X⸩) :
     artinSchreierReduction p hR u ∈ artinSchreierReduced R p :=
   (artinSchreierReduction_eq_iff.1 rfl).1
@@ -331,6 +313,7 @@ theorem exists_sub_artinSchreierReduction_eq (u : R⸨X⸩) :
   (artinSchreierReduction_eq_iff.1 rfl).2
 
 /-- A reduced series is its own reduced representative. -/
+@[simp]
 theorem artinSchreierReduction_of_mem {u : R⸨X⸩} (hu : u ∈ artinSchreierReduced R p) :
     artinSchreierReduction p hR u = u :=
   artinSchreierReduction_eq_iff.2 ⟨hu, 0, by simp [zero_pow (expChar_pos R p).ne']⟩

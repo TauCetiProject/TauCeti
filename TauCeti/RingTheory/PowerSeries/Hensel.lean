@@ -80,8 +80,11 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
   a unit of `K⟦t⟧` whose constant coefficient is a nonzero `n`-th power, with `n` invertible in
   `K`, is an `n`-th power; over an algebraically closed field every unit of `K⟦t⟧` has an `n`-th
   root for every `n` invertible in `K`.
-* `PowerSeries.exists_pow_sub_self_eq`: if `R` has characteristic `p` and every element of `R` is
-  of the form `b ^ p - b`, then so is every power series in `R⟦t⟧`.
+* `PowerSeries.exists_pow_sub_self_eq_of_constantCoeff_eq_pow_sub_self`: if `R` has
+  characteristic `p` and the constant coefficient of `v ∈ R⟦t⟧` is `b ^ p - b`, then `v` is
+  `w ^ p - w` for some `w` with constant coefficient `b`. Hence
+  `PowerSeries.exists_pow_sub_self_eq`: if every element of `R` is of the form `b ^ p - b`, then
+  so is every power series in `R⟦t⟧`.
 * `PowerSeries.exists_smul_pow_eq`: a series `D` whose order `N` is invertible in `K` is `c ωᴺ`
   for its leading coefficient `c` and a series `ω = t + O(t²)`.
 
@@ -482,40 +485,28 @@ theorem exists_pow_eq_of_isUnit [IsAlgClosed K] {n : ℕ} (hn : (n : K) ≠ 0) {
   exact ⟨v, hv⟩
 
 open Polynomial in
+/-- **Artin–Schreier equations in `R⟦t⟧`.** If `R` has characteristic `p` and the constant
+coefficient of `v` is `b ^ p - b`, then `v = w ^ p - w` for some `w ∈ R⟦t⟧` with constant
+coefficient `b`. Indeed `b` is a simple root of the reduction of `X ^ p - X - v`, whose derivative
+is `-1` in characteristic `p`, so it lifts by Hensel's lemma
+(`Polynomial.existsUnique_isRoot_constantCoeff_eq`). -/
+theorem exists_pow_sub_self_eq_of_constantCoeff_eq_pow_sub_self {R : Type*} [CommRing R] {p : ℕ}
+    [CharP R p] {v : R⟦X⟧} {b : R} (hv : constantCoeff v = b ^ p - b) :
+    ∃ w : R⟦X⟧, w ^ p - w = v ∧ constantCoeff w = b := by
+  obtain ⟨w, ⟨hw, hwb⟩, -⟩ := existsUnique_isRoot_constantCoeff_eq
+    (Polynomial.X ^ p - Polynomial.X - Polynomial.C v) (a := b) (by simp [hv])
+    (by simp [Polynomial.derivative_X_pow])
+  exact ⟨w, by simpa [sub_eq_zero] using hw, hwb⟩
+
 /-- **Artin–Schreier equations in `R⟦t⟧`.** If `R` has characteristic `p` and every element of `R`
-is of the form `b ^ p - b`, then so is every power series over `R`. By Hensel's lemma for the
-`t`-adically complete ring `R⟦t⟧`, a root `b` of `X ^ p - X - a₀` for the constant coefficient
-`a₀` of `v` lifts to a root of `X ^ p - X - v`, which is simple because its derivative is `-1` in
-characteristic `p`. -/
+is of the form `b ^ p - b`, then so is every power series over `R`
+(`PowerSeries.exists_pow_sub_self_eq_of_constantCoeff_eq_pow_sub_self`). -/
 theorem exists_pow_sub_self_eq {R : Type*} [CommRing R] {p : ℕ} [CharP R p] (v : R⟦X⟧)
     (hR : Function.Surjective fun a : R ↦ a ^ p - a) :
     ∃ w : R⟦X⟧, w ^ p - w = v := by
-  rcases lt_or_ge 1 p with hp | hp
-  · obtain ⟨b, hb⟩ := hR (constantCoeff v)
-    have hpR : ((p : R⟦X⟧)) = 0 := by
-      rw [← map_natCast (C (R := R)), CharP.cast_eq_zero, map_zero]
-    have hdeg : (Polynomial.X + Polynomial.C v).degree < (p : WithBot ℕ) :=
-      (degree_add_le _ _).trans_lt (max_lt (degree_X_le.trans_lt (by exact_mod_cast hp))
-        (degree_C_le.trans_lt (by exact_mod_cast (by omega : 0 < p))))
-    -- `C b` is a root modulo `t`, and a simple one since the derivative is `-1`.
-    have hroot : (Polynomial.X ^ p - (Polynomial.X + Polynomial.C v)).eval (C b) ∈
-        Ideal.span {(X : R⟦X⟧)} := by
-      rw [Ideal.mem_span_singleton, X_dvd_iff]
-      simp [← sub_sub, ← map_pow, hb]
-    have hsimple : IsUnit (Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧)})
-        ((Polynomial.X ^ p - (Polynomial.X + Polynomial.C v)).derivative.eval (C b))) := by
-      have hd :
-          (Polynomial.X ^ p - (Polynomial.X + Polynomial.C v)).derivative.eval (C b) = -1 := by
-        simp [Polynomial.derivative_X_pow, hpR]
-      rw [hd]
-      exact (isUnit_one.neg).map _
-    obtain ⟨w, hw, -⟩ := HenselianRing.is_henselian _ (monic_X_pow_sub hdeg) _ hroot hsimple
-    refine ⟨w, sub_eq_iff_eq_add'.2 ?_⟩
-    simpa [sub_sub, sub_eq_zero] using hw
-  · interval_cases p
-    · exact ⟨1 - v, by simp⟩
-    · have : Subsingleton R := CharP.CharOne.subsingleton
-      exact ⟨0, Subsingleton.elim _ _⟩
+  obtain ⟨b, hb⟩ := hR (constantCoeff v)
+  obtain ⟨w, hw, -⟩ := exists_pow_sub_self_eq_of_constantCoeff_eq_pow_sub_self hb.symm
+  exact ⟨w, hw⟩
 
 /-- **Normalizing a series to a power of a coordinate.** If the order `N` of `D ∈ K⟦t⟧` is
 invertible in `K`, then `D = c ωᴺ` for a series `ω = t + O(t²)`, where `c` is the leading
