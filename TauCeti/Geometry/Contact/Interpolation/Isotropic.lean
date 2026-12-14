@@ -456,20 +456,16 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_forall_i
   congr 1
   simp
 
-/-- **Relative Gray stability along an isotropic submanifold for contact forms agreeing to first
-order, with identity differential on the contact hyperplanes.** Let `M` be a Hausdorff, second
-countable, finite-dimensional manifold without boundary, and let `i : Q → M` be a smooth embedding
-with closed image, isotropic for a one-form `α₀` which is contact along it. Let `α₁ = c q • α₀` at
-`i q`, with `dα₁ = c q • dα₀` on the contact hyperplanes `ker α₀`, for a positive function `c`.
-Then there is a smooth partial diffeomorphism `φ` of `M`, whose source and target contain `i(Q)`,
-which fixes every point of `i(Q)`, pulls `α₁` back to a positive multiple of `α₀` on its source and
-to exactly `c q • α₀` at `i q`, and whose differential at `i q` is the identity on `ker α₀`.
-Neither `Q` nor `M` need be compact. -/
-theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_eq_smul
+/-- The case of `exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_eq_smul` in which
+every interpolation of the two forms is contact on an open neighbourhood `W` of `i(Q)`: restrict
+both forms and `i` to `W`, apply
+`exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_forall_isContactFormAt` there, and
+read the result in `M`. -/
+private theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_opens
     [SecondCountableTopology M] (i : SmoothEmbedding J I ∞ Q M) (hi : _root_.IsClosed (range i))
-    (hiso : ∀ q t, α₀.val (i q) ![mfderiv J I i q t] = 0)
-    (hα : ∀ q, IsContactFormAt α₀.val (i q)) {c : Q → ℝ} (hc : ∀ q, 0 < c q)
-    (hval : ∀ q, α₁.val (i q) = c q • α₀.val (i q))
+    (hiso : ∀ q t, α₀.val (i q) ![mfderiv J I i q t] = 0) {W : Opens M} (hiW : range i ⊆ W)
+    (hcN : ∀ x ∈ W, ∀ s ∈ Icc (0 : ℝ) 1, IsContactFormAt (α₀ + s • (α₁ - α₀)).val x)
+    {c : Q → ℝ} (hval : ∀ q, α₁.val (i q) = c q • α₀.val (i q))
     (hd : ∀ q, ∀ v ∈ RoughForm.ker α₀.val (i q), ∀ w ∈ RoughForm.ker α₀.val (i q),
       mextDeriv α₁.val (i q) ![v, w] = c q * mextDeriv α₀.val (i q) ![v, w]) :
     ∃ φ : PartialDiffeomorph I I M M ∞, range i ⊆ φ.source ∧ range i ⊆ φ.target ∧
@@ -477,15 +473,7 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_eq_smul
       (∀ x ∈ φ.source, ∃ g : ℝ, 0 < g ∧ TauCeti.mpullback I I φ α₁.val x = g • α₀.val x) ∧
       (∀ q, TauCeti.mpullback I I φ α₁.val (i q) = c q • α₀.val (i q)) ∧
       ∀ q, ∀ v ∈ RoughForm.ker α₀.val (i q), mfderiv I I φ (i q) v = v := by
-  -- Restrict both forms to an open neighbourhood `W` of `i(Q)` on which the segment is contact.
-  have hext (q : Q) : Function.extend i c 1 (i q) = c q :=
-    i.isEmbedding.injective.extend_apply c 1 q
-  obtain ⟨N, hN, hKN, hcN⟩ := exists_isOpen_forall_isContactFormAt_add_smul_sub_of_eq_smul
-    (K := range i) (c := Function.extend i c 1) (by rintro _ ⟨q, rfl⟩; exact hα q)
-    (by rintro _ ⟨q, rfl⟩; rw [hext]; exact hc q) (by rintro _ ⟨q, rfl⟩; rw [hext]; exact hval q)
-    (by rintro _ ⟨q, rfl⟩ v hv w hw; rw [hext]; exact hd q v hv w hw)
-  set W : Opens M := ⟨N, hN⟩
-  set iW := i.codRestrict W fun q ↦ hKN (mem_range_self q)
+  set iW := i.codRestrict W fun q ↦ hiW (mem_range_self q)
   -- Write `i` as the corestriction `iW` followed by the inclusion of `W`.
   have hdi (q : Q) (t : TangentSpace J q) : mfderiv J I i q t = mfderiv J I iW q t := by
     rw [← Manifold.mfderiv_subtype_val_comp_apply, SmoothEmbedding.val_comp_codRestrict]
@@ -512,8 +500,7 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_eq_smul
   obtain ⟨φ, hsrc, htgt, hfix, hφ, hφi, hφd⟩ :=
     exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_forall_isContactFormAt iW hiWc
       (fun q t ↦ by rw [coe_mpullback_subtype_val_apply]; exact hiso q t) hcW (c := c)
-      (fun q ↦ by
-        rw [coe_mpullback_subtype_val_apply, coe_mpullback_subtype_val_apply]; exact hval q)
+      (fun q ↦ by simp only [coe_mpullback_subtype_val_apply]; exact hval q)
       (fun q v hv w hw ↦ by
         rw [RoughForm.mem_ker, coe_mpullback_subtype_val_apply] at hv hw
         rw [hdW, hdW]
@@ -536,5 +523,36 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_eq_smul
     obtain rfl : y = iW q := Subtype.ext hy
     exact (hΦd v).trans (hφd q v (RoughForm.mem_ker.2 ((congrArg (fun T ↦ T ![v])
       (coe_mpullback_subtype_val_apply α₀ (iW q))).trans (RoughForm.mem_ker.1 hv))))
+
+/-- **Relative Gray stability along an isotropic submanifold for contact forms agreeing to first
+order, with identity differential on the contact hyperplanes.** Let `M` be a Hausdorff, second
+countable, finite-dimensional manifold without boundary, and let `i : Q → M` be a smooth embedding
+with closed image, isotropic for a one-form `α₀` which is contact along it. Let `α₁ = c q • α₀` at
+`i q`, with `dα₁ = c q • dα₀` on the contact hyperplanes `ker α₀`, for a positive function `c`.
+Then there is a smooth partial diffeomorphism `φ` of `M`, whose source and target contain `i(Q)`,
+which fixes every point of `i(Q)`, pulls `α₁` back to a positive multiple of `α₀` on its source and
+to exactly `c q • α₀` at `i q`, and whose differential at `i q` is the identity on `ker α₀`.
+Neither `Q` nor `M` need be compact. -/
+theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_eq_smul
+    [SecondCountableTopology M] (i : SmoothEmbedding J I ∞ Q M) (hi : _root_.IsClosed (range i))
+    (hiso : ∀ q t, α₀.val (i q) ![mfderiv J I i q t] = 0)
+    (hα : ∀ q, IsContactFormAt α₀.val (i q)) {c : Q → ℝ} (hc : ∀ q, 0 < c q)
+    (hval : ∀ q, α₁.val (i q) = c q • α₀.val (i q))
+    (hd : ∀ q, ∀ v ∈ RoughForm.ker α₀.val (i q), ∀ w ∈ RoughForm.ker α₀.val (i q),
+      mextDeriv α₁.val (i q) ![v, w] = c q * mextDeriv α₀.val (i q) ![v, w]) :
+    ∃ φ : PartialDiffeomorph I I M M ∞, range i ⊆ φ.source ∧ range i ⊆ φ.target ∧
+      (∀ q, φ (i q) = i q) ∧
+      (∀ x ∈ φ.source, ∃ g : ℝ, 0 < g ∧ TauCeti.mpullback I I φ α₁.val x = g • α₀.val x) ∧
+      (∀ q, TauCeti.mpullback I I φ α₁.val (i q) = c q • α₀.val (i q)) ∧
+      ∀ q, ∀ v ∈ RoughForm.ker α₀.val (i q), mfderiv I I φ (i q) v = v := by
+  -- An open neighbourhood `W` of `i(Q)` on which the segment is contact, to restrict to.
+  have hext (q : Q) : Function.extend i c 1 (i q) = c q :=
+    i.isEmbedding.injective.extend_apply c 1 q
+  obtain ⟨N, hN, hKN, hcN⟩ := exists_isOpen_forall_isContactFormAt_add_smul_sub_of_eq_smul
+    (K := range i) (c := Function.extend i c 1) (by rintro _ ⟨q, rfl⟩; exact hα q)
+    (by rintro _ ⟨q, rfl⟩; rw [hext]; exact hc q) (by rintro _ ⟨q, rfl⟩; rw [hext]; exact hval q)
+    (by rintro _ ⟨q, rfl⟩ v hv w hw; rw [hext]; exact hd q v hv w hw)
+  exact exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_opens i hi hiso
+    (W := ⟨N, hN⟩) hKN hcN hval hd
 
 end TauCeti.SmoothForm
