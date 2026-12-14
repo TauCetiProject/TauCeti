@@ -40,7 +40,13 @@ namespace Submodule
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] (p q : Submodule ℝ E)
-  (μ : Measure E) (ν : Measure p) (ρ : Measure q)
+
+/-- Addition from the product of two complementary subspaces is a measurable embedding. -/
+theorem measurableEmbedding_prodEquivOfIsCompl (h : IsCompl p q) :
+    MeasurableEmbedding (p.prodEquivOfIsCompl q h) :=
+  (p.prodEquivOfIsCompl q h).toContinuousLinearEquiv.toHomeomorph.measurableEmbedding
+
+variable (μ : Measure E) (ν : Measure p) (ρ : Measure q)
   [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] [ρ.IsAddHaarMeasure]
 
 open scoped Classical in
@@ -100,7 +106,7 @@ theorem addHaarSplittingCoeff_eq_iff (h : IsCompl p q) (c : ℝ≥0) :
     rw [Measure.addHaarScalarFactor_smul, Measure.addHaarScalarFactor_self, smul_eq_mul, mul_one]
 
 /-- The change of variables for addition on complementary subspaces. -/
-theorem addHaar_eq_splittingCoeff_smul_map (h : IsCompl p q) :
+theorem eq_addHaarSplittingCoeff_smul_map (h : IsCompl p q) :
     μ = p.addHaarSplittingCoeff q μ ν ρ • (ν.prod ρ).map (p.prodEquivOfIsCompl q h) :=
   (p.addHaarSplittingCoeff_eq_iff q μ ν ρ h _).mp rfl
 
@@ -111,20 +117,20 @@ theorem addHaarSplittingCoeff_comm :
   · rw [addHaarSplittingCoeff_eq_iff p q μ ν ρ h]
     have hswap : (ν.prod ρ).map (p.prodEquivOfIsCompl q h) =
         (ρ.prod ν).map (q.prodEquivOfIsCompl p h.symm) := by
-      have hm : Measurable (p.prodEquivOfIsCompl q h) :=
-        (p.prodEquivOfIsCompl q h).toContinuousLinearEquiv.continuous.measurable
-      rw [← Measure.prod_swap (μ := ρ) (ν := ν), Measure.map_map hm measurable_swap]
+      rw [← Measure.prod_swap (μ := ρ) (ν := ν),
+        Measure.map_map (p.measurableEmbedding_prodEquivOfIsCompl q h).measurable measurable_swap]
       congr 1
       ext x
       simp [add_comm]
     rw [hswap]
-    exact q.addHaar_eq_splittingCoeff_smul_map p μ ρ ν h.symm
+    exact q.eq_addHaarSplittingCoeff_smul_map p μ ρ ν h.symm
   · simp [h, mt IsCompl.symm h]
 
 /-- Changing the three Haar measures multiplies the splitting coefficient by the ambient
 scale divided by the two subspace scales. The cross-multiplied form also applies when
 the coefficient vanishes. -/
-theorem addHaarSplittingCoeff_mul_changeMeasure (μ' : Measure E) (ν' : Measure p) (ρ' : Measure q)
+theorem addHaarSplittingCoeff_mul_addHaarScalarFactor_mul_addHaarScalarFactor
+    (μ' : Measure E) (ν' : Measure p) (ρ' : Measure q)
     [μ'.IsAddHaarMeasure] [ν'.IsAddHaarMeasure] [ρ'.IsAddHaarMeasure] :
     p.addHaarSplittingCoeff q μ' ν' ρ' * (ν'.addHaarScalarFactor ν * ρ'.addHaarScalarFactor ρ) =
       μ'.addHaarScalarFactor μ * p.addHaarSplittingCoeff q μ ν ρ := by
@@ -142,7 +148,7 @@ theorem addHaarSplittingCoeff_mul_changeMeasure (μ' : Measure E) (ν' : Measure
       ← Measure.addHaarScalarFactor_eq_mul μ' μ,
       ← addHaarSplittingCoeff_of_isCompl p q μ' ν ρ h, eq_comm,
       addHaarSplittingCoeff_eq_iff p q μ' ν ρ h]
-    conv_lhs => rw [addHaar_eq_splittingCoeff_smul_map p q μ' ν' ρ' h]
+    conv_lhs => rw [eq_addHaarSplittingCoeff_smul_map p q μ' ν' ρ' h]
     rw [← LinearEquiv.coe_toContinuousLinearEquiv', hprod, smul_smul]
   · simp [h]
 
@@ -150,9 +156,8 @@ theorem addHaarSplittingCoeff_mul_changeMeasure (μ' : Measure E) (ν' : Measure
 theorem addHaar_image_prodEquivOfIsCompl (h : IsCompl p q) (s : Set (p × q)) :
     μ (p.prodEquivOfIsCompl q h '' s) =
       (p.addHaarSplittingCoeff q μ ν ρ : ℝ≥0∞) * (ν.prod ρ) s := by
-  have he : MeasurableEmbedding (p.prodEquivOfIsCompl q h) :=
-    (p.prodEquivOfIsCompl q h).toContinuousLinearEquiv.toHomeomorph.measurableEmbedding
-  conv_lhs => rw [addHaar_eq_splittingCoeff_smul_map p q μ ν ρ h]
+  have he := p.measurableEmbedding_prodEquivOfIsCompl q h
+  conv_lhs => rw [eq_addHaarSplittingCoeff_smul_map p q μ ν ρ h]
   rw [smul_apply, he.map_apply, Set.preimage_image_eq _ he.injective,
     ENNReal.smul_def, smul_eq_mul]
 
@@ -161,9 +166,8 @@ theorem integral_eq_addHaarSplittingCoeff_smul (h : IsCompl p q)
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (f : E → F) :
     ∫ x, f x ∂μ = p.addHaarSplittingCoeff q μ ν ρ •
       ∫ x : p × q, f (x.1 + x.2) ∂ν.prod ρ := by
-  have he : MeasurableEmbedding (p.prodEquivOfIsCompl q h) :=
-    (p.prodEquivOfIsCompl q h).toContinuousLinearEquiv.toHomeomorph.measurableEmbedding
-  conv_lhs => rw [addHaar_eq_splittingCoeff_smul_map p q μ ν ρ h]
-  simp only [integral_smul_nnreal_measure, he.integral_map, coe_prodEquivOfIsCompl']
+  conv_lhs => rw [eq_addHaarSplittingCoeff_smul_map p q μ ν ρ h]
+  simp only [integral_smul_nnreal_measure,
+    (p.measurableEmbedding_prodEquivOfIsCompl q h).integral_map, coe_prodEquivOfIsCompl']
 
 end Submodule
