@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Sheaf.Smooth
-public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # Pulling back smooth functions into an abelian Lie group

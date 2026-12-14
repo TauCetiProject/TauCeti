@@ -42,8 +42,10 @@ cocycles, compatibly with being cohomologous, so the nonabelian Čech `H¹` is a
 the tensor product of two principal `A`-bundles trivialized over the cover, and the inverse, the
 pushforward along `a ↦ a⁻¹` (`TauCeti.NonabelianCechH1.map_invMonoidHom`), is the class of the dual
 bundle. Refinement maps are group homomorphisms (`TauCeti.NonabelianCechH1.refine_mul`,
-`TauCeti.NonabelianCechH1.refine_inv`), and so are pushforwards along `C^n` homomorphisms of
-commutative Lie groups (`TauCeti.NonabelianCechH1.map_mul`, `TauCeti.NonabelianCechH1.map_inv`).
+`TauCeti.NonabelianCechH1.refine_inv`), and so are pullbacks along `C^n` maps
+(`TauCeti.NonabelianCechH1.comap_mul`, `TauCeti.NonabelianCechH1.comap_inv`) and pushforwards along
+`C^n` homomorphisms of commutative Lie groups (`TauCeti.NonabelianCechH1.map_mul`,
+`TauCeti.NonabelianCechH1.map_inv`).
 
 Mathlib's `CategoryTheory.PresheafOfGroups.H1` is the corresponding set for a presheaf of groups on
 a category, whose `1`-cochains are compatible families of sections over every object mapping to
@@ -611,6 +613,27 @@ theorem comap_map [LieGroup IH n H] (hf : ContMDiff IB' IB n f) (ρ : G →* H)
     (hρ : ContMDiff IG IH n ρ) (x : NonabelianCechH1 IB IG n G U) :
     comap hf (map ρ hρ x) = map ρ hρ (comap hf x) :=
   ind (fun _ _ ↦ rfl) x
+
+section CommGroup
+
+variable {A : Type*} [CommGroup A] [TopologicalSpace A] [ChartedSpace HG A] [LieGroup IG n A]
+
+/-- Pullback is multiplicative. -/
+@[simp]
+theorem comap_mul (hf : ContMDiff IB' IB n f) (x y : NonabelianCechH1 IB IG n A U) :
+    comap hf (x * y) = comap hf x * comap hf y := by
+  induction x using ind with | mk c hc => ?_
+  induction y using ind with | mk c' hc' => ?_
+  simp only [mk_mul, comap_mk, Pi.mul_def]
+
+/-- Pullback commutes with inverses. -/
+@[simp]
+theorem comap_inv (hf : ContMDiff IB' IB n f) (x : NonabelianCechH1 IB IG n A U) :
+    comap hf x⁻¹ = (comap hf x)⁻¹ := by
+  induction x using ind with | mk c hc => ?_
+  simp only [mk_inv, comap_mk, Pi.inv_def]
+
+end CommGroup
 
 end NonabelianCechH1
 
