@@ -116,12 +116,13 @@ def monoidalKerIdeal (F : C ⥤ D) [F.Additive] [F.Monoidal] : MonoidalIdeal C w
           rw [Monoidal.map_whiskerRight, Monoidal.map_whiskerRight, hf, F.map_zero]
       _ = 0 := by rw [MonoidalPreadditive.zero_whiskerRight, F.map_zero]
 
+/-- The underlying morphism ideal of `F.monoidalKerIdeal` is `F.kerIdeal`. -/
 @[simp]
 theorem monoidalKerIdeal_toMorphismIdeal (F : C ⥤ D) [F.Additive] [F.Monoidal] :
     F.monoidalKerIdeal.toMorphismIdeal = F.kerIdeal :=
   (rfl)
 
-@[simp]
+/-- A morphism lies in `F.monoidalKerIdeal` exactly when `F` sends it to zero. -/
 theorem mem_monoidalKerIdeal_hom (F : C ⥤ D) [F.Additive] [F.Monoidal] {X Y : C} {f : X ⟶ Y} :
     f ∈ F.monoidalKerIdeal.hom X Y ↔ F.map f = 0 :=
   F.mem_kerIdeal_hom
