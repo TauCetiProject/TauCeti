@@ -136,14 +136,14 @@ theorem generator_translation (a : V) (m : ℤ) :
   rw [neg_smul, eq_neg_iff_add_eq_zero]
   exact h
 
-section FieldTranslation
+section BinomialTranslation
 
-variable {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] [Module 𝕜 V]
+variable [BinomialRing R]
 
 /-- A translated generator collapses to the falling-factorial coefficient at its shifted mode. -/
-theorem generator_translation_pow (A : FormalVertexAxioms 𝕜 V) (a : V) (n : ℤ) (j : ℕ) :
+theorem generator_translation_pow (A : FormalVertexAxioms R V) (a : V) (n : ℤ) (j : ℕ) :
     generator A ((A.translation ^ j) a) n =
-      ((-1 : 𝕜) ^ j * (j.factorial : 𝕜) * Ring.choose (n : 𝕜) j) •
+      ((-1 : R) ^ j * (j.factorial : R) * Ring.choose (n : R) j) •
         generator A a (n - j) := by
   induction j generalizing n with
   | zero => simp
@@ -155,15 +155,15 @@ theorem generator_translation_pow (A : FormalVertexAxioms 𝕜 V) (a : V) (n : �
       omega
     rw [hindex]
     congr 1
-    have hc : ((j : 𝕜) + 1) * Ring.choose (n : 𝕜) (j + 1) =
-        (n : 𝕜) * Ring.choose ((n : 𝕜) - 1) j := by
-      simpa only [sub_add_cancel, nsmul_eq_mul, Nat.cast_add, Nat.cast_one] using
-        TauCeti.Ring.add_one_nsmul_choose_add_one_add_one ((n : 𝕜) - 1) j
+    have hc : ((j : R) + 1) * Ring.choose (n : R) (j + 1) =
+        (n : R) * Ring.choose ((n : R) - 1) j := by
+      simpa [nsmul_eq_mul] using
+        (Ring.choose_smul_choose (n : R) (n := j + 1) (k := 1) (by omega))
     rw [pow_succ, Nat.factorial_succ]
     push_cast
-    linear_combination ((-1 : 𝕜) ^ j * (j.factorial : 𝕜)) * hc
+    linear_combination ((-1 : R) ^ j * (j.factorial : R)) * hc
 
-end FieldTranslation
+end BinomialTranslation
 
 section UniversalProperty
 

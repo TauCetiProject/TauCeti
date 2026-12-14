@@ -27,7 +27,10 @@ off to the complement of `s i` approximates it
 (`MeasureTheory.Lp.tendsto_indicatorMultiplication_compl`). So a stabilizer can be chosen among
 them (`ContinuousLinearMap.IsFredholm.exists_le_isTopCompl_rightInverse_coprod_of_dense`), and,
 being finite-dimensional, it vanishes on one common `s i`
-(`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone`). The last step
+(`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone`). For the
+superlevel sets `{x | n < f x}` of a measurable real function `f`, such as a height on the ends of
+the domain, the stabilizer vanishes where `f` exceeds a common bound
+(`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_measurable`). The last step
 is `Submodule.FG.exists_forall_ae_eq_zero_of_antitone`, for every finitely generated space of `Lᵖ`
 sections, each vanishing on some `s i`. Both steps use the submodule
 `MeasureTheory.Lp.vanishingOn 𝕜 F p μ s` of the sections vanishing almost everywhere on `s`.
@@ -78,5 +81,25 @@ theorem IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone {s : ι → S
     ((Submodule.fg_iff_finiteDimensional S).2 hfin) hanti fun η hη ↦ ?_, Q, hQ⟩
   obtain ⟨i, hi⟩ := (Submodule.mem_iSup_of_directed V hmono.directed_le).1 (hSV hη)
   exact ⟨i, Lp.mem_vanishingOn_iff.1 hi⟩
+
+/-- **Stabilizers vanishing where a function is large.** Let `f` be a measurable real function. For
+`p ≠ ∞`, a Fredholm operator `D` from a Banach space into `Lᵖ(μ, F)` has a stabilizer `S` that is a
+topological complement of the range of `D`, hence finite-dimensional and isomorphic to the cokernel
+of `D`, whose sections all vanish where `f` exceeds a common bound `T`. The stabilized operator
+`(ξ, σ) ↦ D ξ + σ` has a bounded linear right inverse `Q`. -/
+theorem IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_measurable {f : α → ℝ}
+    (hf : Measurable f) {D : E →L[𝕜] Lp F p μ} (hD : D.IsFredholm) (hp : p ≠ ∞) :
+    ∃ S : Submodule 𝕜 (Lp F p μ), S.IsTopCompl D.range ∧ FiniteDimensional 𝕜 S ∧
+      (∃ T : ℝ, ∀ η ∈ S, ∀ᵐ x ∂μ, T < f x → η x = 0) ∧
+      ∃ Q : Lp F p μ →L[𝕜] E × S,
+        (D.coprod S.subtypeL).comp Q = ContinuousLinearMap.id 𝕜 _ := by
+  -- The superlevel sets `n < f` decrease to the empty set.
+  obtain ⟨S, hS, hfin, ⟨n, hn⟩, Q, hQ⟩ := hD.exists_isTopCompl_forall_ae_eq_zero_of_antitone
+    (s := fun n : ℕ ↦ {x | (n : ℝ) < f x}) (fun _ ↦ measurableSet_lt measurable_const hf)
+    (fun _ _ hmn ↦ ofPred_subset_ofPred.2 fun _ ↦ (Nat.cast_le.2 hmn).trans_lt)
+    (eq_empty_of_forall_notMem fun x hx ↦
+      have ⟨n, hn⟩ := exists_nat_gt (f x)
+      (mem_iInter.1 hx n).not_gt hn) hp
+  exact ⟨S, hS, hfin, ⟨n, hn⟩, Q, hQ⟩
 
 end ContinuousLinearMap

@@ -35,7 +35,9 @@ sections of a tensor product there exactly when they do after pullback
 (`Scheme.Hom.surjective_sectionsFunctor_μ_iff_pullback`).
 A morphism out of a pullback is determined by its values on pulled-back sections
 (`Scheme.Modules.pullback_hom_ext`), even by its values on sections over affine opens
-(`Scheme.Modules.pullback_hom_ext_of_isAffineOpen`), with its adjunction transpose evaluated by
+(`Scheme.Modules.pullback_hom_ext_of_isAffineOpen`), and along a composite `p ≫ g` even by
+the restrictions of these values to the preimages under `p` of affine opens
+(`Scheme.Modules.pullback_comp_hom_ext_of_isAffineOpen`), with its adjunction transpose evaluated by
 `Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply` and composite morphisms out of
 iterated pullbacks evaluated by `Scheme.Modules.pullbackComp_inv_comp_app_pullbackSections`.
 An isomorphism `g^* M ≅ N` matching pulled-back sections of `M` with sections of `N` induces one
@@ -109,6 +111,20 @@ lemma pullbackObjUnitIso_hom_app_pullbackSections_ε (r : Γ(X, U)) :
     (Functor.LaxMonoidal.ε (Scheme.Modules.sectionsFunctor U) r))
   rw [pullback_η, pushforward_ε] at h
   simp only [Scheme.Modules.sectionsFunctor_ε] at h ⊢
+  exact h
+/-- The identification `g^* 𝒪_X ≅ 𝒪_Y` sends the pullback of a function `r` on `U`, viewed as a
+section of `𝒪_X`, to the function `g^♯ r` on `g⁻¹ U`. -/
+-- Not `@[simp]`: simp first rewrites `(pullbackObjUnitIso g).hom` on the left-hand side by the simp
+-- lemma `pullbackObjUnitIso_hom`, so this lemma could never fire.
+lemma pullbackObjUnitIso_hom_app_pullbackSections (r : Γ(X, U)) :
+    (pullbackObjUnitIso g).hom.app (g ⁻¹ᵁ U) (pullbackSections g (𝟙_ X.Modules) U r) =
+      g.app U r := by
+  have h := g.pullbackObjUnitIso_hom_app_pullbackSections_ε U r
+  rw [Scheme.Modules.sectionsFunctor_ε, Scheme.Modules.sectionsFunctor_ε] at h
+  -- `h` applies the identity of `ModuleCat.of Γ(X, U) Γ(X, U)` to `r`, and that of
+  -- `ModuleCat.of Γ(Y, g ⁻¹ᵁ U) Γ(Y, g ⁻¹ᵁ U)` to `g.app U r`; the carriers of these modules are
+  -- the rings only up to unfolding `ModuleCat.of`, so `ModuleCat.id_apply` does not rewrite them,
+  -- and the identities are removed by definitional unfolding in `exact`.
   exact h
 /-- The identity comparison `(𝟙 X)^* M ≅ M` carries the pullback of a section along the identity
 back to the section itself. -/
@@ -471,6 +487,27 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.pullback_hom_ext_of_isAffineOpen
     pullbackPushforwardAdjunction_homEquiv_app_apply,
     pullbackPushforwardAdjunction_homEquiv_app_apply]
   exact h U hU _
+
+/-- A morphism out of the pullback `(p ≫ g)^* M` along a composite is determined by its values on
+the pullbacks of the sections of `M` over affine opens `U`, restricted to the preimages under `p`
+of the affine opens `V ≤ g⁻¹ U`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.pullback_comp_hom_ext_of_isAffineOpen
+    {X Y Z : Scheme.{u}} (p : Z ⟶ Y) (g : Y ⟶ X) {M : X.Modules} {N : Z.Modules}
+    {φ ψ : (pullback (p ≫ g)).obj M ⟶ N}
+    (h : ∀ U : X.Opens, IsAffineOpen U → ∀ V : Y.Opens, IsAffineOpen V → ∀ (hVU : V ≤ g ⁻¹ᵁ U)
+      (s : Γ(M, U)),
+      φ.app (p ⁻¹ᵁ V) ((p ≫ g).pullbackSectionsLE M U (p ⁻¹ᵁ V) (p.preimage_mono hVU) s) =
+        ψ.app (p ⁻¹ᵁ V) ((p ≫ g).pullbackSectionsLE M U (p ⁻¹ᵁ V) (p.preimage_mono hVU) s)) :
+    φ = ψ := by
+  refine Scheme.Modules.pullback_hom_ext_of_isAffineOpen fun U hU s ↦
+    Scheme.Modules.sections_ext_of_isAffineOpen (M := (pushforward p).obj N) (V := g ⁻¹ᵁ U)
+      fun V hV hVU ↦ ?_
+  -- restricting the value on the pullback of `s` is evaluating on the restricted pullback
+  have hφ := φ.naturality_apply (homOfLE (p.preimage_mono hVU)) ((p ≫ g).pullbackSections M U s)
+  have hψ := ψ.naturality_apply (homOfLE (p.preimage_mono hVU)) ((p ≫ g).pullbackSections M U s)
+  have hs := (congrArg _ (pullbackSectionsLE_apply _ _ _ _ _ s).symm).trans
+    ((h U hU V hV hVU s).trans (congrArg _ (pullbackSectionsLE_apply _ _ _ _ _ s)))
+  exact hφ.symm.trans (hs.trans hψ)
 
 /-- Evaluating a composite morphism `(f ≫ g)^* M ⟶ f^* g^* M ⟶ f^* N ⟶ P` on a pulled-back
 section computes the iterated pullback and application of `α` and `β`. -/

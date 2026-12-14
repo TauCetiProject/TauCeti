@@ -111,14 +111,9 @@ junk value `0` as soon as `j ≠ 0` and `n ≠ 0`. -/
 @[simp]
 theorem integral_gwKernel_pow_apply (n j : ℕ) :
     ∫ k, (k : ℝ) ∂(ν.gwKernel ^ n) j = j * (∫ k, (k : ℝ) ∂ν) ^ n := by
-  -- both real integrals are the real parts of the corresponding lower integrals
-  have htoReal (ρ : Measure ℕ) : ∫ k, (k : ℝ) ∂ρ = (∫⁻ k, (k : ℝ≥0∞) ∂ρ).toReal := by
-    rw [integral_eq_lintegral_of_nonneg_ae
-      (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)
-      (measurable_of_countable _).aestronglyMeasurable]
-    simp
-  rw [htoReal, htoReal, lintegral_gwKernel_pow_apply, ← offspringMean_def, ENNReal.toReal_mul,
-    ENNReal.toReal_pow, ENNReal.toReal_natCast]
+  rw [integral_natCast_eq_toReal_lintegral, integral_natCast_eq_toReal_lintegral,
+    lintegral_gwKernel_pow_apply, ← offspringMean_def, ENNReal.toReal_mul, ENNReal.toReal_pow,
+    ENNReal.toReal_natCast]
 
 /-- The mean number of offspring of `j` individuals, as a real integral, is `j m`. No
 integrability is needed: if the offspring mean is infinite, both sides are the junk value `0` as

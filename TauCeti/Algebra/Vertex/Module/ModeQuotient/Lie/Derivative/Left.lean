@@ -25,7 +25,7 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [Field 𝕜] [CharZero 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 private theorem translated_sum (A : FormalVertexAxioms 𝕜 V)
     (m k : ℤ) (a b : V) (N : ℕ) :
@@ -66,9 +66,8 @@ theorem rawBracket_modeDerivation_single_left_eq_zero (A : FormalVertexAxioms �
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   have hc : ((i : 𝕜) + 1) * Ring.choose (m : 𝕜) (i + 1) =
       (m : 𝕜) * Ring.choose ((m - 1 : ℤ) : 𝕜) i := by
-    simpa only [sub_add_cancel, nsmul_eq_mul, Nat.cast_add, Nat.cast_one,
-      Int.cast_sub, Int.cast_one] using
-      TauCeti.Ring.add_one_nsmul_choose_add_one_add_one ((m : 𝕜) - 1) i
+    simpa [nsmul_eq_mul] using
+      (Ring.choose_smul_choose (m : 𝕜) (n := i + 1) (k := 1) (by omega))
   -- Match the loop index of the shifted translation sum before adding the two terms.
   -- rw does not normalize these integer expressions, so the explicit equality aligns them.
   rw [show (m - 1) + k - (i : ℤ) = m + k - i - 1 by ring,

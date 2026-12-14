@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Modules.Tensor.AffineSections
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Frame
+import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Tensor
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.FreeShortExact
 
@@ -41,23 +42,36 @@ applied to the sections over the affine opens on which `E` and `G` are free (the
 sections functor over an affine open is exact on quasi-coherent modules, and the wedge formula
 makes the local comparisons compatible with restriction.
 
+The comparison is natural for morphisms of short exact sequences, and it is associative for a
+filtration `A ⊆ B ⊆ C` with finite locally free subquotients: the two identifications of
+`⋀ᵃ A ⊗ ⋀ᵖ (B / A) ⊗ ⋀^q (C / B)` with `⋀ᵃ⁺ᵖ⁺q C` agree. Both are checked on wedges of sections
+over affine opens, which determine morphisms out of tensor products of exterior powers of finite
+locally free sheaves (`exteriorPower_tensor_hom_ext`, `exteriorPower_tensor_tensor_hom_ext`).
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exteriorPowerShortExactIso`: the isomorphism
   `⋀ⁿ E ⊗ ⋀ʳ G ≅ ⋀ⁿ⁺ʳ M` of `𝒪_X`-modules, characterized by its value on wedges
   (`exteriorPowerShortExactIso_hom_app`, `eq_exteriorPowerShortExactIso_hom`);
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exteriorPowerShortExactIso_naturality` and
+  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exteriorPowerShortExactIso_associativity`: its
+  naturality and its associativity for filtrations;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.determinantShortExactIso`: the isomorphism
   `det E ⊗ det G ≅ det F` of invertible sheaves for a vector bundle `F` of rank `n + r`;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_determinant_obj_of_shortExact`: the class of
   `det F` in the Picard group is the product of the classes of `det E` and `det G`.
 
-This file is adapted from `QPainleve.AlgebraicGeometry.VectorBundle.Determinant` in
-[QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache 2.0).
+The construction of the comparison is adapted from
+`QPainleve.AlgebraicGeometry.VectorBundle.Determinant` in
+[QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache 2.0). Its naturality and
+associativity are the sheaf versions of Stacks Project Tags 0FJC and 0FJD.
 
 ## References
 
 * [R. Hartshorne, *Algebraic Geometry*][hartshorne1977], Chapter II, Exercise 5.16(d)
 * [The Stacks Project, Tag 0FJB](https://stacks.math.columbia.edu/tag/0FJB)
+* [The Stacks Project, Tag 0FJC](https://stacks.math.columbia.edu/tag/0FJC)
+* [The Stacks Project, Tag 0FJD](https://stacks.math.columbia.edu/tag/0FJD)
 -/
 
 public noncomputable section
@@ -303,17 +317,128 @@ theorem eq_exteriorPowerShortExactIso_hom (φ : D[n,E.obj.obj] ⊗ D[r,G.obj.obj
           (E.obj.obj.exteriorPowerSections U n (ModuleCat.exteriorPower.mk v))) =
         M.exteriorPowerSections U (n + r)
           (ModuleCat.exteriorPower.mk (Fin.append (f.app U ∘ v) z))) :
-    φ = (exteriorPowerShortExactIso h).hom := by
-  apply SheafOfModules.hom_ext_of_isBasis (isBasis_frameOpens E G)
-  intro U s
-  -- `hom_ext_of_isBasis` compares the underlying maps `φ.val.app (op U)` of sheaves of modules;
-  -- `Hom.app φ U` is that map seen through `forget₂`, the form used by `Hom.app_smul` and by the
-  -- wedge formula `exteriorPowerShortExactIso_hom_app`.
-  change φ.app U.val s = (exteriorPowerShortExactIso h).hom.app U.val s
-  obtain ⟨a, v, z, rfl⟩ := exists_smul_tensorWedge h U s
-  simp only [Hom.app_smul]
-  exact congrArg (a • ·) ((hφ U.val U.property.1 v z).trans
-    (exteriorPowerShortExactIso_hom_app h v z).symm)
+    φ = (exteriorPowerShortExactIso h).hom :=
+  exteriorPower_tensor_hom_ext fun U hU v w ↦ by
+    obtain ⟨z, rfl⟩ := exists_comp_eq_of_shortExact h hU w
+    exact (hφ U hU v z).trans (exteriorPowerShortExactIso_hom_app h v z).symm
+
+/-! ### Naturality and associativity -/
+
+section Naturality
+
+variable {E₁ E₂ : FixedRank X n} {G₁ G₂ : FixedRank X r} {M₁ M₂ : X.Modules}
+  {f₁ : E₁.obj.obj ⟶ M₁} {g₁ : M₁ ⟶ G₁.obj.obj} {hz₁ : f₁ ≫ g₁ = 0}
+  {f₂ : E₂.obj.obj ⟶ M₂} {g₂ : M₂ ⟶ G₂.obj.obj} {hz₂ : f₂ ≫ g₂ = 0}
+
+/-- **Naturality of the determinant of an extension.** A morphism `φ` from a short exact sequence
+`0 → E₁ → M₁ → G₁ → 0` to a short exact sequence `0 → E₂ → M₂ → G₂ → 0`, whose end terms are
+finite locally free of constant ranks `n` and `r`, intertwines the determinant comparisons:
+`⋀ⁿ⁺ʳ φ₂ ∘ γ₁ = γ₂ ∘ (⋀ⁿ φ₁ ⊗ ⋀ʳ φ₃)`. -/
+@[reassoc]
+theorem exteriorPowerShortExactIso_naturality (h₁ : (ShortComplex.mk f₁ g₁ hz₁).ShortExact)
+    (h₂ : (ShortComplex.mk f₂ g₂ hz₂).ShortExact)
+    (φ : ShortComplex.mk f₁ g₁ hz₁ ⟶ ShortComplex.mk f₂ g₂ hz₂) :
+    ((SheafOfModules.exteriorPower X.sheaf n).map φ.τ₁ ⊗ₘ
+        (SheafOfModules.exteriorPower X.sheaf r).map φ.τ₃) ≫ (exteriorPowerShortExactIso h₂).hom =
+      (exteriorPowerShortExactIso h₁).hom ≫
+        (SheafOfModules.exteriorPower X.sheaf (n + r)).map φ.τ₂ := by
+  rw [tensorHom_def]
+  refine exteriorPower_tensor_hom_ext (A := E₁.obj.obj) (B := G₁.obj.obj) fun U hU v w ↦ ?_
+  obtain ⟨z, rfl⟩ := exists_comp_eq_of_shortExact h₁ hU w
+  -- Composites act on sections by definition (`Scheme.Modules.Hom.comp_app`), so the commuting
+  -- squares of `φ` give equalities of families of sections.
+  have h₁₂ : φ.τ₂.app U ∘ f₁.app U ∘ v = f₂.app U ∘ φ.τ₁.app U ∘ v := funext fun i ↦ by
+    simp only [Function.comp_apply, ← ConcreteCategory.comp_apply, ← Hom.comp_app, φ.comm₁₂]
+  have h₃₂ : φ.τ₃.app U ∘ g₁.app U ∘ z = g₂.app U ∘ φ.τ₂.app U ∘ z := funext fun i ↦ by
+    simp only [Function.comp_apply, ← ConcreteCategory.comp_apply, ← Hom.comp_app, φ.comm₂₃]
+  -- Composites of morphisms act on sections by definition, so each side is evaluated step by
+  -- step. The exterior powers of the morphisms act on wedges factorwise; `h₃₂` exhibits a lift
+  -- of the image of the quotient wedge, so that the wedge formula for `γ₂` applies.
+  refine (congrArg (Hom.app _ U).hom ((congrArg (Hom.app _ U).hom
+    (whiskerRight_app_tmulRight _ _ _ _)).trans (whiskerLeft_app_tmulRight _ _ _ _))).trans ?_
+  rw [exteriorPower_map_app_exteriorPowerSections_mk,
+    exteriorPower_map_app_exteriorPowerSections_mk]
+  -- The sections of the exterior powers of `E₂` and `G₂` are displayed through the projections of
+  -- the short complex; they agree with `E₂.obj.obj` and `G₂.obj.obj` only up to unfolding.
+  erw [h₃₂, exteriorPowerShortExactIso_hom_app h₂]
+  refine Eq.trans ?_ ((congrArg (Hom.app _ U).hom
+    (exteriorPowerShortExactIso_hom_app h₁ v z)).trans
+      (exteriorPower_map_app_exteriorPowerSections_mk _ _ _ _)).symm
+  exact congrArg (fun u ↦ M₂.exteriorPowerSections U (n + r) (ModuleCat.exteriorPower.mk u))
+    ((congrArg₂ Fin.append h₁₂.symm rfl).trans (Fin.comp_append _ _ _).symm)
+
+end Naturality
+
+section Associativity
+
+variable {a p q : ℕ} {A : FixedRank X a} {B : FixedRank X (a + p)} {P : FixedRank X p}
+  {Q : FixedRank X q} {D : FixedRank X (p + q)} {C : X.Modules}
+  {f₁ : A.obj.obj ⟶ B.obj.obj} {g₁ : B.obj.obj ⟶ P.obj.obj} {hz₁ : f₁ ≫ g₁ = 0}
+  {f₂ : B.obj.obj ⟶ C} {g₂ : C ⟶ Q.obj.obj} {hz₂ : f₂ ≫ g₂ = 0}
+  {f₃ : P.obj.obj ⟶ D.obj.obj} {g₃ : D.obj.obj ⟶ Q.obj.obj} {hz₃ : f₃ ≫ g₃ = 0}
+  {f₄ : A.obj.obj ⟶ C} {g₄ : C ⟶ D.obj.obj} {hz₄ : f₄ ≫ g₄ = 0}
+
+/-- **Associativity of the determinant of an extension.** For a filtration `A ⊆ B ⊆ C` with
+finite locally free subquotients `P = B / A`, `Q = C / B` and `D = C / A` of constant ranks,
+given by short exact sequences `0 → A → B → P → 0`, `0 → B → C → Q → 0`, `0 → P → D → Q → 0`
+and `0 → A → C → D → 0` whose maps are compatible (`f₁ ≫ f₂ = f₄`, `g₄ ≫ g₃ = g₂` and
+`f₂ ≫ g₄ = g₁ ≫ f₃`), the two ways of identifying `⋀ᵃ A ⊗ ⋀ᵖ P ⊗ ⋀^q Q` with `⋀ᵃ⁺ᵖ⁺q C` through
+the determinant comparisons agree: first combining `A` with `P` and then with `Q`, or first `P`
+with `Q` and then `A` with the result. -/
+@[reassoc]
+theorem exteriorPowerShortExactIso_associativity (h₁ : (ShortComplex.mk f₁ g₁ hz₁).ShortExact)
+    (h₂ : (ShortComplex.mk f₂ g₂ hz₂).ShortExact) (h₃ : (ShortComplex.mk f₃ g₃ hz₃).ShortExact)
+    (h₄ : (ShortComplex.mk f₄ g₄ hz₄).ShortExact) (hf : f₁ ≫ f₂ = f₄) (hg : g₄ ≫ g₃ = g₂)
+    (hfg : f₂ ≫ g₄ = g₁ ≫ f₃) :
+    ((exteriorPowerShortExactIso h₁).hom ▷ D[q,Q.obj.obj]) ≫ (exteriorPowerShortExactIso h₂).hom =
+      (α_ _ _ _).hom ≫ (D[a,A.obj.obj] ◁ (exteriorPowerShortExactIso h₃).hom) ≫
+        (exteriorPowerShortExactIso h₄).hom ≫
+          eqToHom (congrArg (fun k ↦ D[k,C]) (add_assoc a p q).symm) := by
+  refine exteriorPower_tensor_tensor_hom_ext (A := A.obj.obj) (P := P.obj.obj) (Q := Q.obj.obj)
+    fun U hU v w w' ↦ ?_
+  obtain ⟨y, rfl⟩ := exists_comp_eq_of_shortExact h₁ hU w
+  obtain ⟨z, rfl⟩ := exists_comp_eq_of_shortExact h₂ hU w'
+  -- Composites act on sections by definition (`Scheme.Modules.Hom.comp_app`), so the
+  -- compatibilities of the four sequences give equalities of families of sections.
+  have hv : f₂.app U ∘ f₁.app U ∘ v = f₄.app U ∘ v := funext fun i ↦ by
+    simp only [Function.comp_apply, ← ConcreteCategory.comp_apply, ← Hom.comp_app, hf]
+  have hz : g₂.app U ∘ z = g₃.app U ∘ g₄.app U ∘ z := funext fun i ↦ by
+    simp only [Function.comp_apply, ← ConcreteCategory.comp_apply, ← Hom.comp_app, hg]
+  have hy : Fin.append (f₃.app U ∘ g₁.app U ∘ y) (g₄.app U ∘ z) =
+      g₄.app U ∘ Fin.append (f₂.app U ∘ y) z := by
+    rw [Fin.comp_append]
+    congr 1
+    funext i
+    simp only [Function.comp_apply, ← ConcreteCategory.comp_apply, ← Hom.comp_app, hfg]
+  -- The left-hand side: `γ₁` on the first two factors, then `γ₂`.
+  refine ((congrArg (Hom.app _ U).hom
+    ((whiskerRight_app_tmulRight _ _ _ _).trans
+      (congrArg _ (exteriorPowerShortExactIso_hom_app h₁ v y)))).trans
+        (exteriorPowerShortExactIso_hom_app h₂ _ z)).trans ?_
+  -- The right-hand side: reassociate, apply `γ₃` to the last two factors, then `γ₄`, and reindex
+  -- the wedge along `a + (p + q) = a + p + q`. The lift `g₄ ∘ z` of the last factor and the
+  -- relation `hy` let the wedge formulas for `γ₃` and `γ₄` apply. The composites in the first two
+  -- motives are written out, since placeholders there make unification time out; `hy` needs `erw`
+  -- because the goal is type-correct only after unfolding the ring sheaf over which
+  -- `SheafOfModules.exteriorPower` takes its values to `X.ringCatSheaf`.
+  rw [hz]
+  refine Eq.symm ((congrArg (Hom.app ((D[a,A.obj.obj] ◁ (exteriorPowerShortExactIso h₃).hom) ≫
+    (exteriorPowerShortExactIso h₄).hom ≫
+      eqToHom (congrArg (fun k ↦ D[k,C]) (add_assoc a p q).symm)) U).hom
+    (associator_hom_app_tmulRight _ _ _ _)).trans ((congrArg (Hom.app
+      ((exteriorPowerShortExactIso h₄).hom ≫
+        eqToHom (congrArg (fun k ↦ D[k,C]) (add_assoc a p q).symm)) U).hom
+    ((whiskerLeft_app_tmulRight _ _ _ _).trans (congrArg (fun s ↦ tmulRight D[a,A.obj.obj]
+      (L := D[p + q,D.obj.obj]) s _) (exteriorPowerShortExactIso_hom_app h₃ _ _)))).trans ?_))
+  erw [hy]
+  refine ((congrArg (Hom.app _ U).hom (exteriorPowerShortExactIso_hom_app h₄ v _)).trans
+      (eqToHom_app_exteriorPowerSections_mk C (add_assoc a p q).symm _ _)).trans ?_
+  refine congrArg (fun u ↦ C.exteriorPowerSections U (a + p + q) (ModuleCat.exteriorPower.mk u)) ?_
+  exact ((congrArg (Fin.append · z) ((Fin.comp_append _ _ _).trans
+    (congrArg (Fin.append · (f₂.app U ∘ y)) hv))).trans
+      (Fin.append_assoc _ _ _)).symm
+
+end Associativity
 
 /-! ### The determinant of an extension of vector bundles -/
 

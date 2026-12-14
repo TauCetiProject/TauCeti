@@ -25,7 +25,11 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [Field 𝕜] [CharZero 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
+
+/-- The local ℚ≥0-action on the coefficient ring, inherited through ℚ. -/
+local instance jacobiGeneratorModuleNNRat : Module ℚ≥0 𝕜 :=
+  Module.compHom 𝕜 (algebraMap ℚ≥0 ℚ)
 
 private def jacobiDefectPair (A : FormalVertexAxioms 𝕜 V) (a b c : V) (m k l : ℤ)
     (ij : ℕ × ℕ) : ModeQuotient A :=

@@ -23,7 +23,7 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [Field 𝕜] [CharZero 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 /-- The left-nested generator bracket as a genuinely finite pair sum. -/
 theorem bracket_generator_nested_eq_sum (A : FormalVertexAxioms 𝕜 V)

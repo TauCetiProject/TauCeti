@@ -25,7 +25,7 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [Field 𝕜] [CharZero 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 private theorem shifted_sum (m k : ℤ) (f : ℕ → V) (N : ℕ) (hN : f N = 0) :
     (∑ i ∈ Finset.range N, (((i : 𝕜) + 1) * Ring.choose (m : 𝕜) (i + 1)) •
@@ -41,8 +41,8 @@ private theorem shifted_sum (m k : ℤ) (f : ℕ → V) (N : ℕ) (hN : f N = 0)
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hc : ((i : 𝕜) + 1) * Ring.choose (m : 𝕜) (i + 1) =
       Ring.choose (m : 𝕜) i * ((m : 𝕜) - i) := by
-    simpa only [nsmul_eq_mul, Nat.cast_add, Nat.cast_one] using
-      TauCeti.Ring.add_one_nsmul_choose_add_one (m : 𝕜) i
+    simpa [nsmul_eq_mul] using
+      (Ring.choose_smul_choose (m : 𝕜) (n := i + 1) (k := i) (by omega))
   rw [hc, smul_smul, smul_smul, ← add_smul]
   congr 1
   push_cast

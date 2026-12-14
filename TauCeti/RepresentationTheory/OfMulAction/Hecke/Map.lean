@@ -17,6 +17,7 @@ union of orbits gives such a function with values in `B`: this is the coefficien
 functorial in `f`, multiplicative for the matrix product and unital, so it is a ring homomorphism
 `TauCeti.PermutationHecke.mapRingHom f` when `S` has finitely many orbits. It sends the indicator
 of an orbit to the indicator of the same orbit, and acts on columns by `Finsupp.mapRange`.
+The semilinear coefficient map and its functoriality already work over arbitrary semirings.
 
 ## Main definitions
 
@@ -46,7 +47,7 @@ namespace TauCeti
 
 namespace PermutationHecke
 
-variable {G S : Type*} [Group G] [MulAction G S] {A B : Type*} [CommRing A] [CommRing B]
+variable {G S : Type*} [Group G] [MulAction G S] {A B : Type*} [Semiring A] [Semiring B]
   (f : A →+* B)
 
 /-- **Coefficient change** `Fun_G(S × S, A) → Fun_G(S × S, B)` along `f : A →+* B`: apply `f` to
@@ -81,11 +82,12 @@ theorem map_id (h : permutationHeckeModule G S A) : map (RingHom.id A) h = h :=
 
 /-- Coefficient changes compose: changing along `f` and then `g` is changing along `g.comp f`. -/
 @[simp]
-theorem map_map {C : Type*} [CommRing C] (g : B →+* C) (h : permutationHeckeModule G S A) :
+theorem map_map {C : Type*} [Semiring C] (g : B →+* C) (h : permutationHeckeModule G S A) :
     map g (map f h) = map (g.comp f) h :=
   (rfl)
 
-variable [FiniteStabilizerOrbits G S]
+variable {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
+  [FiniteStabilizerOrbits G S]
 
 /-- The columns of the coefficient change are the images of the columns. -/
 theorem column_map (h : permutationHeckeModule G S A) (s : S) :

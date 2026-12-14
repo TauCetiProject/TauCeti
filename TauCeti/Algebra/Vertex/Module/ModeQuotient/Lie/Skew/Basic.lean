@@ -27,7 +27,11 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [Field 𝕜] [CharZero 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
+
+/-- The local ℚ≥0-action on the coefficient ring, inherited through ℚ. -/
+local instance skewBasicModuleNNRat : Module ℚ≥0 𝕜 :=
+  Module.compHom 𝕜 (algebraMap ℚ≥0 ℚ)
 
 private def skewPair (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : ℤ)
     (ij : ℕ × ℕ) : ModeQuotient A :=
@@ -88,7 +92,7 @@ theorem bracket_generator_skew (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : 
     bracket_generator_eq_sum A b a k m (N := 2 * N) (fun i hi ↦ hb i (by omega)),
     ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  -- The scalar identity is generic; normalize the integer casts over the characteristic-zero field.
+  -- Normalize the integer casts in the ambient commutative rational algebra.
   have hc : (∑ ij ∈ Finset.HasAntidiagonal.antidiagonal l,
       (-1 : 𝕜) ^ ij.1 * Ring.choose (m : 𝕜) ij.1 *
         Ring.choose ((m + k - ij.1 : ℤ) : 𝕜) ij.2) = Ring.choose (k : 𝕜) l := by

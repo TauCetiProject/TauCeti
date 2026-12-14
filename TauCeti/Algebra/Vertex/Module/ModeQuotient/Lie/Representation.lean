@@ -25,8 +25,12 @@ attribute [local instance] LieRing.ofAssociativeRing
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V M : Type*} [Field 𝕜] [CharZero 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V M : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
   [AddCommGroup M] [Module 𝕜 M]
+
+/-- The local ℚ≥0-action on the coefficient ring, inherited through ℚ. -/
+local instance representationModuleNNRat : Module ℚ≥0 𝕜 :=
+  Module.compHom 𝕜 (algebraMap ℚ≥0 ℚ)
 
 /-- The literal weak-module state modes form a representation of the mode Lie algebra. -/
 def actionLieHom (A : FormalVertexAxioms 𝕜 V) (B : A.WeakModule M) :

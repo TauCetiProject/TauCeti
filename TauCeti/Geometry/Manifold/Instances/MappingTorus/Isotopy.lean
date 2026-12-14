@@ -116,7 +116,7 @@ private theorem timeSlice_one_eq_inv_mul (hΦ : ψ * Φ.final = φ) : Φ.timeSli
 /-- Near the integer time `k`, on the open interval `(k - 1/4, k + 1)`, the family built from a
 diffeotopy `Φ` with `ψ ∘ Φ₁ = φ` is `ψ ^ (-k) ∘ Φ_(c (t - k)) ∘ φ ^ k`: on `(k - 1/4, k]` both
 expressions equal `ψ ^ (-k) ∘ φ ^ k`. -/
-private theorem diffeotopyFamily_eq_of_mem_Ioo (hΦ : ψ * Φ.final = φ) (k : ℤ) {t : ℝ}
+theorem diffeotopyFamily_eq_of_mem_Ioo (hΦ : ψ * Φ.final = φ) (k : ℤ) {t : ℝ}
     (ht : t ∈ Ioo ((k : ℝ) - 1 / 4) (k + 1)) :
     diffeotopyFamily φ ψ Φ t =
       ψ ^ (-k) * Φ.timeSlice (collaredSmoothTransitionUnit (t - k)) * φ ^ k := by

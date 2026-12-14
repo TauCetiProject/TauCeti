@@ -25,7 +25,11 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [Field 𝕜] [CharZero 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
+
+/-- The local ℚ≥0-action on the coefficient ring, inherited through ℚ. -/
+local instance jacobiDepthModuleNNRat : Module ℚ≥0 𝕜 :=
+  Module.compHom 𝕜 (algebraMap ℚ≥0 ℚ)
 
 private theorem generator_commutator_depth (A : FormalVertexAxioms 𝕜 V)
     (a b c : V) (i j s : ℕ) (d : ℤ) (hij : i + j = s) :

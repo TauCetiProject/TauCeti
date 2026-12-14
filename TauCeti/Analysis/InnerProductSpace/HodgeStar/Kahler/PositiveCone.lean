@@ -46,7 +46,12 @@ Adding `s ω` to the `(1,1)`-part raises the Hermitian form by `s g`. Hence, if
 
 `dist(η, positiveCone) ≤ ‖D_J² η‖ / 4 + s ‖ω‖`
 
-(`infDist_positiveCone_le`), in every dimension.
+(`infDist_positiveCone_le`), in every dimension. Conversely, both quantities are controlled by the
+distance: `‖D_J² η‖ / 4 ≤ dist(η, positiveCone)` (`norm_lieMap_lieMap_le_four_mul_infDist`),
+since `D_J` kills the cone and `‖D_J² ξ‖ ≤ 4 ‖ξ‖`, and
+`η(v, J v) ≥ -dist(η, positiveCone) ‖v‖²` (`neg_infDist_mul_le_inner_ιMulti`), since
+`‖v ∧ J v‖ = ‖v‖²`. So a two-form close to the cone has a small anti-`J`-invariant part and a
+small negative Hermitian part.
 
 **Positive forms as combinations of complex lines.** For a positive `(1,1)`-form `κ`, the
 symmetric operator `T` with `⟪T u, w⟫ = κ(u, J w)` is positive semidefinite, and an orthonormal
@@ -197,6 +202,39 @@ theorem infDist_positiveCone_le {J : AlmostComplexStructure V}
         refine (norm_add_le _ _).trans_eq ?_
         rw [norm_smul, norm_smul, Real.norm_of_nonneg (by norm_num), Real.norm_of_nonneg hs]
         ring
+
+/-- **The anti-`J`-invariant part is controlled by the distance to the cone.** For an orthogonal
+`J`, `‖D_J² η‖ ≤ 4 dist(η, positiveCone)`: the anti-`J`-invariant part `-D_J² η / 4` of `η` is no
+longer than its distance to the cone. `D_J` kills the cone and `‖D_J² ξ‖ ≤ 4 ‖ξ‖`. -/
+theorem norm_lieMap_lieMap_le_four_mul_infDist {J : AlmostComplexStructure V}
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (η : ⋀[ℝ]^2 V) :
+    ‖lieMap 2 J.toLinearMap (lieMap 2 J.toLinearMap η)‖ ≤
+      4 * infDist η (J.positiveCone : Set (⋀[ℝ]^2 V)) := by
+  obtain ⟨κ, hκ, hd⟩ := (isClosed_positiveCone J).exists_infDist_eq_dist
+    ⟨0, J.positiveCone.zero_mem⟩ η
+  have hDκ : lieMap 2 J.toLinearMap (lieMap 2 J.toLinearMap κ) = 0 := by
+    rw [hκ.1, map_zero]
+  calc ‖lieMap 2 J.toLinearMap (lieMap 2 J.toLinearMap η)‖ =
+        ‖lieMap 2 J.toLinearMap (lieMap 2 J.toLinearMap (η - κ))‖ := by
+        rw [map_sub, map_sub, hDκ, sub_zero]
+    _ ≤ 4 * ‖η - κ‖ := norm_lieMap_lieMap_le hJ _
+    _ = 4 * infDist η (J.positiveCone : Set (⋀[ℝ]^2 V)) := by rw [hd, dist_eq_norm]
+
+/-- **The negative Hermitian part is controlled by the distance to the cone.** For an orthogonal
+`J`, `η(v, J v) ≥ -dist(η, positiveCone) ‖v‖²` for every `v`: a positive `(1,1)`-form is
+nonnegative on `v ∧ J v`, and `‖v ∧ J v‖ = ‖v‖²`. With
+`norm_lieMap_lieMap_le_four_mul_infDist`, this is the converse of `infDist_positiveCone_le`. -/
+theorem neg_infDist_mul_le_inner_ιMulti {J : AlmostComplexStructure V}
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (η : ⋀[ℝ]^2 V) (v : V) :
+    -(infDist η (J.positiveCone : Set (⋀[ℝ]^2 V)) * ‖v‖ ^ 2) ≤ ⟪η, ιMulti ℝ 2 ![v, J v]⟫ := by
+  obtain ⟨κ, hκ, hd⟩ := (isClosed_positiveCone J).exists_infDist_eq_dist
+    ⟨0, J.positiveCone.zero_mem⟩ η
+  have hw : ‖ιMulti ℝ 2 ![v, J v]‖ = ‖v‖ ^ 2 :=
+    (sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 (by rw [norm_ιMulti_apply_sq hJ]; ring)
+  have h := neg_le_of_abs_le ((abs_real_inner_le_norm (η - κ) (ιMulti ℝ 2 ![v, J v])).trans_eq
+    (by rw [hw, ← dist_eq_norm, ← hd]))
+  rw [inner_sub_left] at h
+  linarith [hκ.2 v]
 
 /-! ### Positive `(1,1)`-forms as combinations of complex lines -/
 

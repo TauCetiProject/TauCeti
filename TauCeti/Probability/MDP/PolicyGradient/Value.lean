@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 public import TauCeti.LinearAlgebra.Matrix.Stochastic
 public import TauCeti.Probability.MDP.Basic
 import TauCeti.Algebra.Ring.Invertible
@@ -78,6 +79,18 @@ theorem isPolicy_toReal [Fintype A] (p : S → PMF A) : IsPolicy fun s a ↦ (p 
   nonneg _ _ := ENNReal.toReal_nonneg
   sum_eq_one s := (p s).sum_toReal_eq_one
 
+/-- The `π s`-mean of a function of the actions bounded above by `c` is at most `c`. -/
+theorem IsPolicy.sum_mul_le [Fintype A] {π : S → A → ℝ} (hπ : IsPolicy π) (s : S) {f : A → ℝ}
+    {c : ℝ} (hf : ∀ a, f a ≤ c) : ∑ a, π s a * f a ≤ c :=
+  calc ∑ a, π s a * f a ≤ ∑ a, π s a * c :=
+        Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_left (hf a) (hπ.nonneg s a)
+    _ = c := by rw [← Finset.sum_mul, hπ.sum_eq_one, one_mul]
+
+/-- Each row of a policy is a point of the probability simplex. -/
+theorem IsPolicy.mem_simplex [Fintype A] {π : S → A → ℝ} (hπ : IsPolicy π) (s : S) :
+    π s ∈ simplex A :=
+  mem_simplex_iff.2 ⟨hπ.nonneg s, hπ.sum_eq_one s⟩
+
 variable [Fintype A] (M : MDP S A)
 
 /-! ### Definitions -/
@@ -138,6 +151,16 @@ def visitation (γ : ℝ≥0) (μ : S → ℝ) (π : S → A → ℝ) : S → �
 theorem visitation_def (γ : ℝ≥0) (μ : S → ℝ) (π : S → A → ℝ) :
     M.visitation γ μ π = (1 - (γ : ℝ)) • (μ ᵥ* Ring.inverse (1 - (γ : ℝ) • M.transMatrix π)) :=
   (rfl)
+
+/-- The visitation vector is additive in the weight vector. -/
+theorem visitation_add (γ : ℝ≥0) (μ ν : S → ℝ) (π : S → A → ℝ) :
+    M.visitation γ (μ + ν) π = M.visitation γ μ π + M.visitation γ ν π := by
+  rw [visitation_def, visitation_def, visitation_def, add_vecMul, smul_add]
+
+/-- The visitation vector commutes with scaling the weight vector. -/
+theorem visitation_smul (γ : ℝ≥0) (c : ℝ) (μ : S → ℝ) (π : S → A → ℝ) :
+    M.visitation γ (c • μ) π = c • M.visitation γ μ π := by
+  rw [visitation_def, visitation_def, smul_vecMul, smul_comm]
 
 /-- The value `V^π(μ) = ∑ s, μ s * V^π s` of a weight table averaged over a weight vector `μ`. -/
 def objective (γ : ℝ≥0) (μ : S → ℝ) (π : S → A → ℝ) : ℝ :=

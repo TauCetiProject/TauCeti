@@ -26,7 +26,11 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [Field 𝕜] [CharZero 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
+
+/-- The local ℚ≥0-action on the coefficient ring, inherited through ℚ. -/
+local instance commutatorModuleNNRat : Module ℚ≥0 𝕜 :=
+  Module.compHom 𝕜 (algebraMap ℚ≥0 ℚ)
 
 /-- Apply the actual state Borcherds commutator to one common-degree quotient generator. -/
 theorem generator_commutator (A : FormalVertexAxioms 𝕜 V)

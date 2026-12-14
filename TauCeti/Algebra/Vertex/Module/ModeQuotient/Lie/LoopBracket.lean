@@ -35,7 +35,7 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [Field 𝕜] [CharZero 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 private def level (A : FormalVertexAxioms 𝕜 V) (m : ℤ) (i : ℕ) :
     V →ₗ[𝕜] (ℤ →₀ V) →ₗ[𝕜] (ℤ →₀ V) where
@@ -110,7 +110,8 @@ private theorem bracketLeftValue_smul_right (A : FormalVertexAxioms 𝕜 V)
     (m : ℤ) (a : V) (c : 𝕜) (g : ℤ →₀ V) :
     bracketLeftValue A m a (c • g) = c • bracketLeftValue A m a g := by
   unfold bracketLeftValue
-  rw [finsum_congr fun i ↦ by rw [map_smul], smul_finsum]
+  rw [finsum_congr fun i ↦ by rw [map_smul],
+    ← smul_finsum' c (level_support_finite A m a g)]
 
 private theorem bracketLeftValue_add_left (A : FormalVertexAxioms 𝕜 V)
     (m : ℤ) (a b : V) (g : ℤ →₀ V) :
@@ -124,7 +125,8 @@ private theorem bracketLeftValue_smul_left (A : FormalVertexAxioms 𝕜 V)
     (m : ℤ) (c : 𝕜) (a : V) (g : ℤ →₀ V) :
     bracketLeftValue A m (c • a) g = c • bracketLeftValue A m a g := by
   unfold bracketLeftValue
-  rw [finsum_congr fun i ↦ by rw [map_smul, LinearMap.smul_apply], smul_finsum]
+  rw [finsum_congr fun i ↦ by rw [map_smul, LinearMap.smul_apply],
+    ← smul_finsum' c (level_support_finite A m a g)]
 
 private def bracketLeft (A : FormalVertexAxioms 𝕜 V) (m : ℤ) :
     V →ₗ[𝕜] (ℤ →₀ V) →ₗ[𝕜] (ℤ →₀ V) :=
