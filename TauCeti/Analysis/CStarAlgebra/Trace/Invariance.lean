@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Unitization
-public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Abs
 public import TauCeti.Algebra.Algebra.Unitization
 public import TauCeti.Analysis.CStarAlgebra.Trace.Basic
 public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.SemiconjBy
@@ -77,10 +77,11 @@ theorem map_conjStar_of_mem_unitary (hτ : IsTrace τ) {u : Unitization ℂ B}
     (hu : u ∈ unitary (Unitization ℂ B)) {x : B} (hx : 0 ≤ x) : τ (u.conjStar x) = τ x :=
   hτ.map_conjStar (Unitary.star_mul_self_of_mem hu) hx
 
-omit [StarOrderedRing B] in
+omit [PartialOrder B] [StarOrderedRing B] in
 /-- **Adjoint invariance of traces**: `τ(f(x⋆x)) = τ(f(xx⋆))` for every real function `f`
 nonnegative on the quasispectrum of `x⋆x`; with `f(t) = t^{p/2}`, `τ(|x|^p) = τ(|x⋆|^p)`. -/
-theorem map_cfcₙ_star_mul_self (hτ : IsTrace τ) (x : B) {f : ℝ → ℝ}
+theorem map_cfcₙ_star_mul_self (hτ : ∀ x : B, τ (star x * x) = τ (x * star x))
+    (x : B) {f : ℝ → ℝ}
     (hf : ∀ t ∈ quasispectrum ℝ (star x * x), 0 ≤ f t) :
     τ (cfcₙ f (star x * x)) = τ (cfcₙ f (x * star x)) := by
   have hσ : quasispectrum ℝ (star x * x) = quasispectrum ℝ (x * star x) :=
@@ -98,7 +99,21 @@ theorem map_cfcₙ_star_mul_self (hτ : IsTrace τ) (x : B) {f : ℝ → ℝ}
     cfcₙ_congr fun t ht ↦ Real.mul_self_sqrt (hf t ht)
   have h₂ : cfcₙ (fun t ↦ √(f t) * √(f t)) (x * star x) = cfcₙ f (x * star x) :=
     cfcₙ_congr fun t ht ↦ Real.mul_self_sqrt (hf t (hσ ▸ ht))
-  rw [← h₁, ← hy₁, hτ.map_star_mul_self, hy₂, h₂]
+  rw [← h₁, ← hy₁, hτ, hy₂, h₂]
+
+/-- The trace of a power of the absolute value is unchanged by taking adjoints.
+This gives adjoint invariance of the gauge and its finite locus. After rewriting with
+`CFC.abs_nnrpow`, we apply `IsTrace.map_cfcₙ_star_mul_self` to `f(t) = t^(p/2)`. -/
+theorem map_abs_nnrpow_star (hτ : ∀ x : B, τ (star x * x) = τ (x * star x))
+    (p : ℝ≥0) (b : B) :
+    τ (CFC.abs (star b) ^ p) = τ (CFC.abs b ^ p) := by
+  rw [CFC.abs_nnrpow, CFC.abs_nnrpow, star_star,
+    CFC.nnrpow_eq_cfcₙ_real _ _ (mul_star_self_nonneg b),
+    CFC.nnrpow_eq_cfcₙ_real _ _ (star_mul_self_nonneg b)]
+  symm
+  apply map_cfcₙ_star_mul_self hτ
+  intro t ht
+  exact Real.rpow_nonneg (quasispectrum_nonneg_of_nonneg _ (star_mul_self_nonneg b) t ht) _
 
 end IsTrace
 

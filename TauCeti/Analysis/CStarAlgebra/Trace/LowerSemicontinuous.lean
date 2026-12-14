@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Abs
+public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 public import Mathlib.Topology.Semicontinuity.Basic
 public import Mathlib.Topology.Order.MonotoneConvergence
 public import TauCeti.Analysis.CStarAlgebra.Trace.Basic
@@ -84,12 +86,18 @@ omit [StarOrderedRing B] in
 theorem isDenselyDefined_of_lt_top (hfin : ∀ x : B, 0 ≤ x → τ x < ∞) : IsDenselyDefined τ :=
   fun x hx ↦ subset_closure (mem_finitePart.2 ⟨hx, hfin x hx⟩)
 
+/-- Lower semicontinuity on the cone gives lower semicontinuity of every absolute moment. -/
+theorem _root_.LowerSemicontinuousOn.abs_nnrpow
+    (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) (p : ℝ≥0) :
+    LowerSemicontinuous fun b : B ↦ τ (CFC.abs b ^ p) := by
+  rw [← lowerSemicontinuousOn_univ_iff]
+  exact hlsc.comp ((CFC.continuousOn_nnrpow p).comp CFC.continuous_abs.continuousOn
+    fun b _ ↦ CFC.abs_nonneg b) fun _ _ ↦ CFC.nnrpow_nonneg
+
 /-- If `τ` is lower semicontinuous on `B₊`, then `x ↦ τ(x⋆x)` is lower semicontinuous on `B`. -/
 theorem lowerSemicontinuous_star_mul_self (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) :
     LowerSemicontinuous fun x : B ↦ τ (star x * x) := by
-  rw [← lowerSemicontinuousOn_univ_iff]
-  exact hlsc.comp (continuous_star.mul continuous_id).continuousOn
-    fun x _ ↦ star_mul_self_nonneg x
+  simpa only [CFC.abs_nnrpow_two] using hlsc.abs_nnrpow 2
 
 namespace IsTrace
 
