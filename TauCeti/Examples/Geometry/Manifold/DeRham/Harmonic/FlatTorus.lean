@@ -22,19 +22,20 @@ orientation, consider the Fourier mode `η = cos(2πx₀) dx₀ ∧ dx₁`
 (`TauCeti.FlatTorus.greenOperatorTop_cosVolumeForm`), and the primitive selector `S = d* ∘ G`
 gives the coexact primitive
 
-`S η = d*((4π²)⁻¹ η) = (2π)⁻¹ sin(2πx₀) dx₁`,
+`S η = d*((4π²)⁻¹ η) = (2π)⁻¹ sin(2πx₀) dx₁`
 
-with `d(S η) = η` (`TauCeti.FlatTorus.primitiveSelectorTop_cosVolumeForm`). With the
-codifferential's sign convention `S η` is thus a primitive of `η`; with the opposite sign it would
-be `-(2π)⁻¹ sin(2πx₀) dx₁`, whose exterior derivative is `-η`. In the angles `θ = 2πx₀`,
+(`TauCeti.FlatTorus.primitiveSelectorTop_cosVolumeForm`). Its exterior derivative is `η`
+(`TauCeti.FlatTorus.mextDerivₗ_sinDxOne`), so `d(S η) = η`.
+With the codifferential's sign convention `S η` is thus a primitive of `η`; with the opposite sign
+it would be `-(2π)⁻¹ sin(2πx₀) dx₁`, whose exterior derivative is `-η`. In the angles `θ = 2πx₀`,
 `φ = 2πx₁` the form `η` is `(4π²)⁻¹ cos θ dθ ∧ dφ` and `S η` is `(4π²)⁻¹ sin θ dφ`, which is the
 corresponding statement on `(ℝ / 2πℤ)²` after rescaling to `ℝ² / ℤ²`.
 
 Since `cos(2πx₀) dx₀ ∧ dx₁` is exact and `dx₀ ∧ dx₁` is harmonic, the harmonic projection of
 `(1 + s cos(2πx₀)) dx₀ ∧ dx₁` (`TauCeti.FlatTorus.oneAddMulCosVolumeForm s`) is `dx₀ ∧ dx₁` for
 every `s` (`TauCeti.FlatTorus.harmonicProjectionTop_oneAddMulCosVolumeForm`). So along the path of
-area forms `(1 + (t / 2) cos(2πx₀)) dx₀ ∧ dx₁` the harmonic part is constant, the hypothesis of
-Moser's argument, while along `(1 + t) dx₀ ∧ dx₁` it is `(1 + t) dx₀ ∧ dx₁`
+area forms `(1 + (t / 2) cos(2πx₀)) dx₀ ∧ dx₁`, `|t| < 2`, the harmonic part is constant, the
+hypothesis of Moser's argument, while along `(1 + t) dx₀ ∧ dx₁` it is `(1 + t) dx₀ ∧ dx₁`
 (`TauCeti.FlatTorus.harmonicProjectionTop_funVolumeForm_const`).
 
 ## Main definitions

@@ -47,14 +47,6 @@ namespace FlatTorus
 
 variable {n : ℕ}
 
-/-- A translation of `ℝⁿ` by a vector of the integer lattice has derivative the identity. -/
-theorem mfderiv_vadd (l : lattice n) (x : ℝ^n) :
-    mfderiv 𝓘(ℝ, ℝ^n) 𝓘(ℝ, ℝ^n) (l +ᵥ · : (ℝ^n) → ℝ^n) x = ContinuousLinearMap.id ℝ (ℝ^n) := by
-  have ht : (l +ᵥ · : (ℝ^n) → ℝ^n) = fun u ↦ (l : ℝ^n) + u :=
-    funext fun u ↦ by rw [Submodule.vadd_def, vadd_eq_add]
-  rw [ht]
-  exact ((hasFDerivAt_id x).const_add (l : ℝ^n)).hasMFDerivAt.mfderiv
-
 /-- A translation of `ℝⁿ` by a vector of the integer lattice preserves the standard orientation. -/
 theorem isOrientationPreservingAt_vadd (l : lattice n) (x : ℝ^n) :
     IsOrientationPreservingAt (euclideanSpace n) (euclideanSpace n) (l +ᵥ · : (ℝ^n) → ℝ^n) x := by

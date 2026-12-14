@@ -134,16 +134,25 @@ private theorem contDiff_comp_proj_zero (hg : ContDiff ℝ ∞ g) :
 
 variable {k : ℕ}
 
-/-- The smooth `k`-form `g(x₀) α` on `ℝ²`, for a constant `k`-form `α`. -/
+/-- The smooth `k`-form `g(x₀) α` on `ℝ²`, for a constant `k`-form `α`: the constant form `α`
+multiplied by the smooth function `x ↦ g(x₀)`. -/
 private def planeFunSmul (g : ℝ → ℝ) (hg : ContDiff ℝ ∞ g) (α : (ℝ^2) [⋀^Fin k]→L[ℝ] ℝ) :
     SmoothForm 𝓘(ℝ, ℝ^2) (ℝ^2) ℝ k :=
-  ⟨fun y ↦ g (y 0) • α,
-    (isSmoothForm_modelSpace_iff.2
-      ((contDiff_comp_proj_zero hg).smul contDiff_const)).mem_smoothBundleForms⟩
+  SmoothForm.funSMulₗ ⟨fun y ↦ g (y 0), (contDiff_comp_proj_zero hg).contMDiff⟩
+    (SmoothForm.const α)
 
+/-- The value of `g(x₀) α` at `y`, read off `SmoothForm.coe_funSMulₗ` and
+`SmoothForm.const_apply`. -/
 private theorem coe_planeFunSmul (hg : ContDiff ℝ ∞ g) (α : (ℝ^2) [⋀^Fin k]→L[ℝ] ℝ) :
     ((planeFunSmul g hg α).val : (ℝ^2) → (ℝ^2) [⋀^Fin k]→L[ℝ] ℝ) = fun y ↦ g (y 0) • α :=
-  (rfl)
+  (SmoothForm.coe_funSMulₗ _ (SmoothForm.const α)).trans <| funext fun y ↦
+    congrArg (g (y 0) • ·) <| ContinuousAlternatingMap.ext fun v ↦
+      -- The tangent spaces of `ℝ²` are `ℝ²`, and `fromTangentSpace` is the identity.
+      (SmoothForm.const_apply α y v).trans (congrArg α rfl)
+
+private theorem planeFunSmul_apply (hg : ContDiff ℝ ∞ g) (α : (ℝ^2) [⋀^Fin k]→L[ℝ] ℝ)
+    (y : ℝ^2) (v : Fin k → ℝ^2) : (planeFunSmul g hg α).val y v = g (y 0) * α v :=
+  congrFun (congrArg DFunLike.coe (congrFun (coe_planeFunSmul hg α) y)) v
 
 /-- A `1`-periodic function of `x₀` is invariant under the translations by `ℤ²`. -/
 private theorem apply_vadd_zero (hp : ∀ t, g (t + 1) = g t) (l : lattice 2) (x : ℝ^2) :
@@ -159,7 +168,8 @@ private theorem mpullback_vadd_planeFunSmul (hg : ContDiff ℝ ∞ g) (hp : ∀ 
       planeFunSmul g hg α :=
   Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
     rw [SmoothForm.mpullback_apply, mfderiv_vadd]
-    exact congrArg (· • α v) (apply_vadd_zero hp l x)
+    exact (planeFunSmul_apply hg α _ _).trans <|
+      (congrArg (· * α v) (apply_vadd_zero hp l x)).trans (planeFunSmul_apply hg α x v).symm
 
 /-! ### Descent to the torus -/
 
@@ -221,7 +231,7 @@ private theorem mpullback_mk_funDxOne :
 theorem mpullback_mk_funVolumeForm_apply (x : ℝ^2) (v : Fin 2 → ℝ^2) :
     mpullback 𝓘(ℝ, ℝ^2) 𝓘(ℝ, ℝ^2) mk (funVolumeForm g hg hp).val x v =
       g (x 0) * (v 0 0 * v 1 1 - v 1 0 * v 0 1) := by
-  rw [← SmoothForm.coe_mpullback _ contMDiff_mk, mpullback_mk_funVolumeForm]
+  rw [← SmoothForm.coe_mpullback _ contMDiff_mk, mpullback_mk_funVolumeForm, planeFunSmul_apply]
   exact congrArg (g (x 0) * ·) ((Orientation.volumeFormL_apply _ v).trans
     (EuclideanSpace.volumeForm_basisFun_orientation_two v))
 
@@ -229,9 +239,8 @@ theorem mpullback_mk_funVolumeForm_apply (x : ℝ^2) (v : Fin 2 → ℝ^2) :
 @[simp]
 theorem mpullback_mk_funDxOne_apply (x : ℝ^2) (v : Fin 1 → ℝ^2) :
     mpullback 𝓘(ℝ, ℝ^2) 𝓘(ℝ, ℝ^2) mk (funDxOne g hg hp).val x v = g (x 0) * v 0 1 := by
-  rw [← SmoothForm.coe_mpullback _ contMDiff_mk, mpullback_mk_funDxOne]
-  -- `dx₁` evaluates on `v` as `v₁`.
-  rfl
+  rw [← SmoothForm.coe_mpullback _ contMDiff_mk, mpullback_mk_funDxOne, planeFunSmul_apply,
+    planeDxOne_apply]
 
 /-! ### Linearity in the coefficient -/
 
