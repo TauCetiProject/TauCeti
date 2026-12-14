@@ -112,6 +112,39 @@ theorem frobenius_smul_sub_one_le {a : Matrix (Fin d) (Fin d) ℝ} {ε : ℝ} (h
   have hle : (d : ℝ) - 1 + ε ≤ Matrix.trace a ^ 2 / frobSq a := (le_div_iff₀ (frobSq_pos.2 ha)).2 hc
   linarith
 
+/-- For `d ≥ 3`, `b > -1` and a unit vector `v`, the matrix `I + b v vᵀ` satisfies Cordes'
+condition with some `ε` if and only if `b < d / (d - 2)`. -/
+theorem isCordes_one_add_proj_iff (hd : 3 ≤ d) {b : ℝ} (hb : -1 < b) {v : Fin d → ℝ}
+    (hv : ∑ i, v i ^ 2 = 1) :
+    (∃ ε, IsCordes (1 + b • Matrix.vecMulVec v v) ε) ↔ b < (d : ℝ) / ((d : ℝ) - 2) := by
+  have hvv : v ⬝ᵥ v = 1 := by simpa only [dotProduct, sq] using hv
+  have hT : trace (1 + b • vecMulVec v v) = d + b := by
+    rw [trace_add, trace_one, Fintype.card_fin, trace_smul, trace_vecMulVec, hvv, smul_eq_mul,
+      mul_one]
+  have hF : frobSq (1 + b • vecMulVec v v) = d + 2 * b + b ^ 2 := by
+    rw [frobSq_eq_trace_mul_transpose]
+    simp only [transpose_add, transpose_one, transpose_smul, transpose_vecMulVec, mul_add,
+      add_mul, one_mul, mul_one, smul_mul_smul_comm, vecMulVec_mul_vecMulVec, hvv, one_smul,
+      trace_add, trace_one, trace_smul, trace_vecMulVec, Fintype.card_fin, smul_eq_mul]
+    ring
+  have hd3 : (3 : ℝ) ≤ d := by exact_mod_cast hd
+  have hFpos : 0 < (d : ℝ) + 2 * b + b ^ 2 := by nlinarith
+  simp only [isCordes_iff, hT, hF]
+  constructor
+  · rintro ⟨ε, -, hε, -, h⟩
+    rw [lt_div_iff₀ (by linarith)]
+    by_contra! hcon
+    nlinarith [mul_nonneg (sub_nonneg.2 hcon) (by linarith : (0 : ℝ) ≤ b + 1), mul_pos hε hFpos]
+  · intro hlt
+    have hb' : b * (d - 2) < d := (lt_div_iff₀ (by linarith)).1 hlt
+    have hq : ((d : ℝ) - 1) * (d + 2 * b + b ^ 2) < (d + b) ^ 2 := by
+      nlinarith [mul_pos (sub_pos.2 hb') (by linarith : (0 : ℝ) < b + 1)]
+    refine ⟨min 1 ((d + b) ^ 2 / (d + 2 * b + b ^ 2) - (d - 1)), ?_,
+      lt_min one_pos (sub_pos.2 ((lt_div_iff₀ hFpos).2 hq)), min_le_left _ _, ?_⟩
+    · exact frobSq_pos.1 (by rwa [hF])
+    · rw [← le_div_iff₀ hFpos]
+      linarith [min_le_right 1 ((d + b) ^ 2 / (d + 2 * b + b ^ 2) - (d - 1))]
+
 example {c : ℝ} (hc : c ≠ 0) (hd : d ≠ 0) : IsCordes (c • (1 : Matrix (Fin d) (Fin d) ℝ)) 1 := by
   refine isCordes_iff.2 ⟨smul_ne_zero hc ?_, one_pos, le_rfl, ?_⟩
   · have : NeZero d := ⟨hd⟩
