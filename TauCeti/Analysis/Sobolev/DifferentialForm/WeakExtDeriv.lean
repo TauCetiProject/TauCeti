@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 import Mathlib.Analysis.Distribution.Distribution
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 import TauCeti.Analysis.Sobolev.DifferentialForm.LocallyIntegrable
 
 /-!
@@ -33,10 +34,10 @@ of a weak Fréchet derivative; `ContDiffOn.hasWeakExtDerivOn_extDeriv` and
 `HasWeakExtDerivOn.ae_eq_extDeriv` give agreement with Mathlib's classical `extDeriv`.
 `hasWeakExtDerivOn_zero_iff` recovers scalar weak differentiation in degree zero.
 
-The weak exterior derivative squares to zero: `HasWeakExtDerivOn.hasWeakExtDerivOn_zero` says that
-a weak exterior derivative is weakly closed, and `HasWeakExtDerivOn.ae_eq_zero` that a weak
-exterior derivative of a weak exterior derivative vanishes almost everywhere. This is the weak form
-of Mathlib's `extDeriv_extDeriv`; it needs no regularity of `u` beyond local integrability.
+The weak exterior derivative squares to zero: `HasWeakExtDerivOn.hasWeakExtDerivOn_deriv_zero`
+says that a weak exterior derivative is weakly closed, and `HasWeakExtDerivOn.ae_eq_zero` that a
+weak exterior derivative of a weak exterior derivative vanishes almost everywhere. This is the weak
+form of Mathlib's `extDeriv_extDeriv`; it needs no regularity of `u` beyond local integrability.
 -/
 
 public section
@@ -315,7 +316,7 @@ section ExtDerivExtDeriv
 
 /-- **A weak exterior derivative is weakly closed**: if `w` is a weak exterior derivative of `u`,
 then `0` is a weak exterior derivative of `w`. -/
-theorem HasWeakExtDerivOn.hasWeakExtDerivOn_zero [OpensMeasurableSpace V]
+theorem HasWeakExtDerivOn.hasWeakExtDerivOn_deriv_zero [OpensMeasurableSpace V]
     (h : HasWeakExtDerivOn μ Ω u w) : HasWeakExtDerivOn μ Ω w (0 : V → Covector V (k + 1 + 1)) := by
   refine ⟨h.locallyIntegrableOn_deriv, locallyIntegrableOn_zero, fun φ v ↦ ?_⟩
   -- Test `u` against `∂_{v j} φ`: each term of the identity for `w` becomes a sum of second
@@ -337,19 +338,9 @@ theorem HasWeakExtDerivOn.hasWeakExtDerivOn_zero [OpensMeasurableSpace V]
   have hpt (x : V) : ∑ j : Fin (k + 1 + 1), (-1 : ℝ) ^ (j : ℕ) • ∑ i : Fin (k + 1),
       (-1 : ℝ) ^ (i : ℕ) • (lineDeriv ℝ ((∂_{v j} φ : 𝓓(Ω, ℝ)) : V → ℝ) x (j.removeNth v i) •
         (u x).ofCovector (i.removeNth (j.removeNth v))) = 0 := by
-    let B := fderiv ℝ (fderiv ℝ (φ : V → ℝ)) x
-    have hB (a b : V) : lineDeriv ℝ ((∂_{a} φ : 𝓓(Ω, ℝ)) : V → ℝ) x b = B a b := by
-      rw [TestFunction.lineDeriv_lineDerivOp_comm, ← TestFunction.lineDerivOp_apply,
-        TestFunction.lineDerivOp_eq_lineDerivCLM ℝ, TestFunction.lineDerivOp_eq_lineDerivCLM ℝ,
-        TestFunction.lineDerivCLM_lineDerivCLM_apply φ le_top le_top]
-    have hsymm := ((φ.contDiff.contDiffAt (x := x)).isSymmSndFDerivAt (by simp)).eq
-    have := congrArg (fun A ↦ A v)
-      (ContinuousAlternatingMap.alternatizeUncurryFin_alternatizeUncurryFinCLM_comp_of_symmetric
-        (f := ContinuousLinearMap.compL ℝ V ℝ _
-          ((ContinuousLinearMap.id ℝ ℝ).smulRight (u x).ofCovector) ∘L B)
-        (fun a b ↦ by simp [B, hsymm a b]))
-    simpa [hB, ContinuousAlternatingMap.alternatizeUncurryFin_apply,
-      ← Int.cast_smul_eq_zsmul ℝ] using this
+    simp_rw [TestFunction.lineDeriv_lineDerivOp_eq_fderiv_fderiv]
+    exact ContinuousAlternatingMap.sum_neg_one_pow_smul_sum_removeNth_eq_zero_of_symmetric
+      ((φ.contDiff.contDiffAt (x := x)).isSymmSndFDerivAt (by simp)).eq (u x).ofCovector v
   simp only [Pi.zero_apply, Covector.ofCovector_zero, FunLike.coe_zero, smul_zero, integral_zero,
     hj, smul_neg, Finset.sum_neg_distrib, neg_neg, Finset.smul_sum, ← integral_smul]
   simp_rw [← integral_finsetSum _ (fun i _ ↦ hi _ i)]
@@ -361,7 +352,7 @@ exterior derivative vanishes almost everywhere on the open set. -/
 theorem HasWeakExtDerivOn.ae_eq_zero [BorelSpace V] {z : V → Covector V (k + 1 + 1)}
     (hu : HasWeakExtDerivOn μ Ω u w) (hw : HasWeakExtDerivOn μ Ω w z) :
     z =ᵐ[μ.restrict Ω] 0 :=
-  hw.ae_eq hu.hasWeakExtDerivOn_zero
+  hw.ae_eq hu.hasWeakExtDerivOn_deriv_zero
 
 end ExtDerivExtDeriv
 
