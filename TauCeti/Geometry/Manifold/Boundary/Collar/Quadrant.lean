@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.Constructions
 public import TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall
 
 /-!
@@ -84,7 +83,7 @@ theorem preimage_quadrantFoldHomeomorph_setOf_pos {E : Type*} [TopologicalSpace 
   ext s
   simp [lt_min_iff]
 
-variable {L F : Type*} [TopologicalSpace L] [NormedAddCommGroup F]
+variable {L F : Type*} [TopologicalSpace L] [MetricSpace F] [Zero F]
 
 /-- **A half-ball chart at a corner, from a locally injective map.** Let `Ξ : L → ℝ × (ℝ × F)` be
 continuous and injective on a compact neighbourhood `N` of `w`, with nonnegative first two
