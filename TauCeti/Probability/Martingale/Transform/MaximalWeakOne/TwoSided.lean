@@ -38,8 +38,8 @@ Both hypotheses hold when the terminal transform is of weak type `(1, 1)` with c
 all finite tests on `[a, b]` and `f` is itself one: the initial term `z (g a)` of a test
 vanishing up to time `a` is zero. This is the estimate
 `‖T★‖_{L¹ → L^{1,∞}} ≤ 48 ‖T‖_{L¹ → L^{1,∞}}` of Hytönen, van Neerven, Veraar and Weis. The
-theorem `MeasureTheory.Martingale.eLorentzNorm_iSup_transform_le_of_weak_one` is the
-corresponding statement for martingales indexed by `ℕ`.
+theorem `MeasureTheory.Martingale.eLorentzNorm_iSup_transform_le_of_weak_one`, the
+corresponding statement for martingales indexed by `ℕ`, is derived from this one.
 
 ## Implementation notes
 
