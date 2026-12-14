@@ -27,7 +27,8 @@ Multiplication by a positive constant maps the right neighbourhoods of `0` into 
 `r * c` tends to `0` as `r` tends to `0` from above. More generally, the product of eventually
 positive convergent scales and scales tending to `0` from above tends to `0` from above. Finally,
 it records the one-sided bound `x ^ n < 1`, for `n ≠ 0`, for `x` sufficiently close to `1` from
-below.
+below. A strict bound `c < a` persists for `C ^ n * c` for some `C > 1` in a densely ordered
+topological monoid.
 
 ## Main results
 
@@ -50,6 +51,8 @@ below.
   above.
 * `TauCeti.tendsto_mul_nhdsGT_zero` — along eventually positive scales `ε → ε₀` and scales
   `ε' → 0⁺`, the products `ε ε'` tend to `0⁺`.
+* `TauCeti.exists_one_lt_pow_mul_lt` — a strict bound persists after multiplication by a fixed
+  natural power of a factor greater than one.
 
 ## Implementation notes
 
@@ -91,6 +94,19 @@ theorem tendsto_div_nhds_one_of_le_add_const_of_sub_const_le {𝕜 α : Type*} [
       (hlower.mono fun s h ↦ by linarith) (hle.mono fun s h ↦ by linarith) hg
   exact (add_zero (1 : 𝕜) ▸ h0.const_add 1).congr' <|
     (hg.eventually_gt_atTop 0).mono fun s h ↦ by grind
+
+/-- A strict bound `c < a` persists after multiplication by a fixed natural power of some
+factor greater than one. -/
+theorem exists_one_lt_pow_mul_lt {α : Type*} [Monoid α] [LinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α] [NoMaxOrder α] [ContinuousMul α]
+    {c a : α} (hca : c < a) (n : ℕ) :
+    ∃ C : α, 1 < C ∧ C ^ n * c < a := by
+  have hcont : ContinuousAt (fun C : α ↦ C ^ n * c) 1 := by fun_prop
+  have hnear : ∀ᶠ C in 𝓝 (1 : α), C ^ n * c < a :=
+    hcont.eventually_lt_const (by simpa only [one_pow, one_mul] using hca)
+  obtain ⟨C, hCa, hC⟩ := ((hnear.filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin).exists
+    (f := 𝓝[>] (1 : α))
+  exact ⟨C, hC, hCa⟩
 
 /-- A nonzero power is strictly less than one sufficiently close to one from below. -/
 theorem eventually_pow_lt_one_nhdsLT_one {𝕜 : Type*} [MonoidWithZero 𝕜] [LinearOrder 𝕜]

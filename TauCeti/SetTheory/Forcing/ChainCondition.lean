@@ -9,6 +9,7 @@ public import Mathlib.Basic.Countable.Small
 public import Mathlib.Data.Finset.Order
 public import Mathlib.Order.PFilter
 public import Mathlib.Order.UpperLower.Closure
+public import Mathlib.SetTheory.Cardinal.Basic
 public import TauCeti.Data.Set.Countable
 public import TauCeti.Order.Cofinal
 
@@ -389,6 +390,13 @@ theorem IsCCC.countable_of_pairwise (h : IsCCC P) {ι : Type*} {s : Set ι} (g :
 theorem IsCCC.forall_isAntichain_small (h : IsCCC P) :
     ∀ A : Set P, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A → Small.{w} A :=
   fun A hA ↦ have := (h A hA).to_subtype; Countable.toSmall A
+
+open Cardinal in
+/-- Under the countable chain condition, every antichain of conditions has cardinality at most
+`ℵ₀`, lifted to any universe. -/
+theorem IsCCC.lift_mk_le_aleph0 (h : IsCCC P) {A : Set P}
+    (hA : IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A) : lift.{w} #A ≤ ℵ₀ :=
+  lift_le_aleph0.2 (le_aleph0_iff_set_countable.2 (h A hA))
 
 /-- When the type of conditions is `w`-small, so is every antichain of conditions. -/
 theorem forall_isAntichain_small [Small.{w} P] :

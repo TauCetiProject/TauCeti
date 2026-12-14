@@ -23,16 +23,17 @@ import TauCeti.RingTheory.Polynomial.PowerReduction
 # Stepanov's bound for the equation `y ^ d = f(x)`
 
 Let `F` be a finite field with `q` elements, let `d ≠ 0`, and let `f ∈ F[X]` of degree `m` not be
-of the form `C b * hˡ` for any `ℓ > 1` dividing `d`. Stepanov's method shows that the curve
+of the form `C b * hˡ` for any `ℓ > 1` dividing both `d` and `q - 1`. The curve
 `y ^ d = f(x)` has `q + O(√q)` points over `F`, with an implied constant depending only on `d` and
 `m`:
 
-`|#{(x, y) ∈ F² : y ^ d = f(x)} - q| ≤ (5 m + 6) d² √q` once `q ≥ (2 d (m + 3))²`
+`|#{(x, y) ∈ F² : y ^ d = f(x)} - q| ≤ (5 m + 6) d² √q`
 (`Polynomial.abs_card_filter_pow_eq_eval_sub_le`).
 
-Over a perfect field the hypothesis on `f` survives every extension of scalars
-(`TauCeti.Polynomial.exists_map_eq_C_mul_pow_iff`), so the bound holds uniformly over all finite
-extensions `E / F` with `#E ≥ (2 d (m + 3))²` (`Polynomial.abs_card_filter_pow_eq_eval_map_sub_le`).
+For a finite extension `E`, one tests the power exclusions for divisors of `gcd(d, #E - 1)`
+over the base field (`TauCeti.Polynomial.exists_map_eq_C_mul_pow_iff`). Excluding all nontrivial
+divisors of `d` there thus gives a uniform bound over every finite extension
+(`Polynomial.abs_card_filter_pow_eq_eval_map_sub_le`).
 Such a uniform bound with an error of order `√q` is what the power-sum lemma turns into Weil's
 bound `|∑_x χ(f(x))| ≤ (m - 1) √q` for multiplicative character sums.
 
@@ -348,13 +349,36 @@ private theorem abs_add_mul_sub_le {q e d m : ℕ} {Z X : ℝ} (he0 : 0 < e) (hl
   rw [hgoal, abs_le]
   constructor <;> linarith
 
-/-- **Stepanov's bound for `y ^ d = f(x)`.** Let `F` be a finite field with `q` elements, let
-`d ≠ 0`, and let `f` of degree `m` not be of the form `C b * hˡ` for any `ℓ > 1` dividing `d`. If
-`q ≥ (2 d (m + 3))²`, then the number of points `(x, y) ∈ F²` with `y ^ d = f(x)` differs from `q`
-by at most `(5 m + 6) d² √q`. -/
+-- When `√q ≤ 2e(m + 3)`, the trivial bounds `0 ≤ Z, X ≤ q` suffice.
+private theorem abs_add_mul_sub_le_of_small {q e d m : ℕ} {Z X : ℝ}
+    (he : 1 ≤ e) (hed : e ≤ d) (hq : q ≤ (2 * e * (m + 3)) ^ 2)
+    (hZ : 0 ≤ Z) (hZq : Z ≤ q) (hX : 0 ≤ X) (hXq : X ≤ q) :
+    |Z + e * X - q| ≤ (5 * m + 6) * d ^ 2 * √q := by
+  have he' : (1 : ℝ) ≤ e := by exact_mod_cast he
+  have hs : √(q : ℝ) ≤ 2 * e * (m + 3) := by
+    apply (Real.sqrt_le_iff).2
+    exact ⟨by positivity, by exact_mod_cast hq⟩
+  calc
+    |Z + e * X - q| ≤ (e : ℝ) * q := by
+      rw [abs_le]
+      constructor
+      · have := mul_nonneg (by positivity : (0 : ℝ) ≤ e) hX
+        have := mul_le_mul_of_nonneg_right he' (Nat.cast_nonneg (α := ℝ) q)
+        linarith
+      · have := mul_le_mul_of_nonneg_left hXq (Nat.cast_nonneg (α := ℝ) e)
+        linarith
+    _ = (e : ℝ) * √q * √q := by rw [mul_assoc, Real.mul_self_sqrt (by positivity)]
+    _ ≤ (e : ℝ) * (2 * e * (m + 3)) * √q := by gcongr
+    _ = (2 * (m : ℝ) + 6) * e ^ 2 * √q := by ring
+    _ ≤ (5 * m + 6) * d ^ 2 * √q := by gcongr; norm_num
+
+/-- **Stepanov's bound for `y ^ d = f(x)`.** Let `F` be a field of order `q`, let
+`d ≠ 0`, and let `f` have degree `m`. If `f` is not a scalar multiple of an `ℓ`-th power for
+any `ℓ > 1` dividing `gcd(q - 1, d)`, then the number of pairs `(x, y) ∈ F²` satisfying
+`y ^ d = f(x)` differs from `q` by at most `(5m + 6)d²√q`. -/
 theorem abs_card_filter_pow_eq_eval_sub_le {d : ℕ} (hd : d ≠ 0) {f : F[X]}
-    (hf : ∀ (b : F) (h : F[X]) (ℓ : ℕ), 1 < ℓ → ℓ ∣ d → f ≠ C b * h ^ ℓ)
-    (hq : (2 * d * (f.natDegree + 3)) ^ 2 ≤ Nat.card F) :
+    (hf : ∀ (b : F) (h : F[X]) (ℓ : ℕ), 1 < ℓ → ℓ ∣ (Nat.card F - 1).gcd d →
+      f ≠ C b * h ^ ℓ) :
     |(#{z : F × F | z.2 ^ d = f.eval z.1} : ℝ) - Nat.card F| ≤
       (5 * f.natDegree + 6) * d ^ 2 * √(Nat.card F) := by
   rw [TauCeti.card_filter_pow_eq_eq_card_filter_zero_add_mul hd fun x ↦ f.eval x]
@@ -373,11 +397,16 @@ theorem abs_card_filter_pow_eq_eval_sub_le {d : ℕ} (hd : d ≠ 0) {f : F[X]}
     positivity
   have hed : e ∣ d := Nat.gcd_dvd_right _ _
   have hle : e ≤ d := Nat.le_of_dvd (Nat.pos_of_ne_zero hd) hed
-  have hfe (b : F) (h : F[X]) (ℓ : ℕ) (hℓ : 1 < ℓ) (hℓe : ℓ ∣ e) : f ≠ C b * h ^ ℓ :=
-    hf b h ℓ hℓ (hℓe.trans hed)
-  have hqe : (2 * e * (m + 3)) ^ 2 ≤ q := le_trans (Nat.pow_le_pow_left (by gcongr) 2) hq
-  have hup := card_filter_pow_eq_one_le he hfe hqe
-  have hlow := le_card_filter_pow_eq_one he hf0 hfe hqe
+  by_cases hqe : (2 * e * (m + 3)) ^ 2 ≤ q
+  swap
+  · have hcard (s : Finset F) : (s.card : ℝ) ≤ q := by
+      have : s.card ≤ Nat.card F := by simpa [Nat.card_eq_fintype_card] using s.card_le_univ
+      exact_mod_cast this
+    push_cast
+    exact abs_add_mul_sub_le_of_small he0 hle (le_of_not_ge hqe)
+      (by positivity) (hcard _) (by positivity) (hcard _)
+  have hup := card_filter_pow_eq_one_le he hf hqe
+  have hlow := le_card_filter_pow_eq_one he hf0 hf hqe
   have hZ : #{x | f.eval x = 0} ≤ m := card_filter_eval_comp_eq_zero_le hf0 (Set.injOn_id _)
   have hZr : ((#{x | f.eval x = 0} : ℕ) : ℝ) ≤ m := by exact_mod_cast hZ
   have hZ0 : (0 : ℝ) ≤ (#{x | f.eval x = 0} : ℕ) := Nat.cast_nonneg _
@@ -386,20 +415,22 @@ theorem abs_card_filter_pow_eq_eval_sub_le {d : ℕ} (hd : d ≠ 0) {f : F[X]}
   generalize ((#{x | f.eval x ^ ((q - 1) / e) = 1} : ℕ) : ℝ) = X at hup hlow ⊢
   exact abs_add_mul_sub_le he0 hle hq1.le hZ0 hZr hup hlow
 
-/-- **Stepanov's bound for `y ^ d = f(x)`, uniformly over extensions.** Let `K` be a perfect
-field, for instance a finite field, let `d ≠ 0`, and let `f ∈ K[X]` of degree `m` not be of the form
-`C b * hˡ` for any `ℓ > 1` dividing `d`. For every finite field `E` containing `K` with
-`#E ≥ (2 d (m + 3))²`, the number of points `(x, y) ∈ E²` with `y ^ d = f(x)` differs from `#E` by
-at most `(5 m + 6) d² √#E`. The constants depend only on `d` and `m`. -/
-theorem abs_card_filter_pow_eq_eval_map_sub_le {K : Type*} [Field K] [PerfectField K] {d : ℕ}
-    (hd : d ≠ 0) {f : K[X]} (hf : ∀ (b : K) (h : K[X]) (ℓ : ℕ), 1 < ℓ → ℓ ∣ d → f ≠ C b * h ^ ℓ)
-    (E : Type*) [Field E] [Fintype E] [DecidableEq E] [Algebra K E]
-    (hq : (2 * d * (f.natDegree + 3)) ^ 2 ≤ Nat.card E) :
+/-- **Stepanov's bound over extensions.** Let `E` be a field of order `q` containing `K`,
+let `d ≠ 0`, and let `f ∈ K[X]` have degree `m`. Suppose that over `K`, `f` is not a scalar
+multiple of an `ℓ`-th power for any `ℓ > 1` dividing `gcd(q - 1, d)`. Then the number of
+solutions to `y ^ d = f(x)` in `E²` differs from `q` by at most `(5m + 6)d²√q`. Excluding all
+nontrivial divisors of `d` gives the bound uniformly over finite fields containing `K`. -/
+theorem abs_card_filter_pow_eq_eval_map_sub_le {K : Type*} [Field K] {d : ℕ}
+    (hd : d ≠ 0) {f : K[X]} (E : Type*) [Field E] [Fintype E] [DecidableEq E] [Algebra K E]
+    (hf : ∀ (b : K) (h : K[X]) (ℓ : ℕ), 1 < ℓ → ℓ ∣ (Nat.card E - 1).gcd d →
+      f ≠ C b * h ^ ℓ) :
     |(#{z : E × E | z.2 ^ d = (f.map (algebraMap K E)).eval z.1} : ℝ) - Nat.card E| ≤
       (5 * f.natDegree + 6) * d ^ 2 * √(Nat.card E) := by
-  rw [← natDegree_map (algebraMap K E)] at hq ⊢
-  -- Over a perfect field, `f` is a scalar times an `ℓ`-th power exactly when its image is.
-  refine abs_card_filter_pow_eq_eval_sub_le hd (fun b h ℓ hℓ hℓd hfb ↦ ?_) hq
+  -- The embedding in the finite field E makes K finite and hence perfect, as required
+  -- by `exists_map_eq_C_mul_pow_iff` to descend the power decomposition.
+  have hK : Finite K := Finite.of_injective (algebraMap K E) (algebraMap K E).injective
+  rw [← natDegree_map (algebraMap K E)]
+  refine abs_card_filter_pow_eq_eval_sub_le hd (fun b h ℓ hℓ hℓd hfb ↦ ?_)
   obtain ⟨a, g, hfa⟩ := (TauCeti.Polynomial.exists_map_eq_C_mul_pow_iff E).1 ⟨b, h, hfb⟩
   exact hf a g ℓ hℓ hℓd hfa
 

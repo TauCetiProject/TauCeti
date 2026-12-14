@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Group.End
 public import Mathlib.Data.Nat.Prime.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.SetTheory.Cardinal.Finite
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.GroupTheory.Perm.Cycle.Type
 
 /-!
 # Square roots in a group
@@ -29,6 +31,14 @@ irreducible characters. In a group of odd order squaring is a bijection
 * `TauCeti.card_squareRoot_conj`: conjugate elements of a group have equally many square roots.
 * `TauCeti.mul_self_eq_one_iff_of_odd_card` and `TauCeti.card_squareRoot_of_odd_card`: in a group
   of odd order, `g * g = 1` only for `g = 1`, and every element has exactly one square root.
+* `TauCeti.odd_card_iff_bijective_sq`: a finite group has odd order exactly when squaring is
+  bijective.
+* `MonoidHom.exists_rightInverse_prod_eq_one`: a surjection from a commutative group onto a finite
+  group on which squaring is bijective has a right inverse `c` with `∏ g, c g = 1`, namely
+  `c g = b (g²) / b g` for any right inverse `b`. (Adapted from
+  `New.QuadField.exists_mk_eq_and_prod_eq_one` in `grh/src/Lib/CM/ChowlaSelberg.lean` of
+  https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache
+  2.0, Copyright 2026 Anthropic, PBC.)
 
 ## Implementation notes
 
@@ -100,5 +110,26 @@ theorem card_squareRoot_of_odd_card (hG : Odd (Nat.card G)) (x : G) :
   rw [Nat.card_eq_one_iff_unique]
   exact ⟨⟨fun a b => Subtype.ext <| hbij.1 <| by simp only [pow_two, a.property, b.property]⟩,
     ⟨⟨g, by rw [← pow_two]; exact hg⟩⟩⟩
+
+/-- A finite group has odd order exactly when squaring is a bijection. -/
+theorem odd_card_iff_bijective_sq [Finite G] :
+    Odd (Nat.card G) ↔ Function.Bijective (· ^ 2 : G → G) := by
+  refine ⟨fun h ↦ (Nat.coprime_two_right.mpr h).pow_left_bijective, fun h ↦ ?_⟩
+  refine Nat.not_even_iff_odd.mp fun he ↦ ?_
+  -- An element of order two would be a square root of `1` other than `1`.
+  obtain ⟨g, hg⟩ := exists_prime_orderOf_dvd_card' 2 (even_iff_two_dvd.mp he)
+  have h1 : g = 1 := h.injective (by simp only [one_pow, ← hg, pow_orderOf_eq_one])
+  simp [h1] at hg
+
+/-- If `π : M →* G` is a surjection from a commutative group onto a finite group on which squaring
+is bijective, then `π` has a right inverse `c` with `∏ g, c g = 1`. -/
+theorem _root_.MonoidHom.exists_rightInverse_prod_eq_one {M : Type*} [CommGroup M] [Fintype G]
+    (π : M →* G) (hπ : Function.Surjective π) (hsq : Function.Bijective (· ^ 2 : G → G)) :
+    ∃ c : G → M, Function.RightInverse c π ∧ ∏ g, c g = 1 := by
+  -- Choose `b g` over `g` and put `c g = b (g²) / b g`; as squaring permutes `G`, the `b (g²)`
+  -- have the same product as the `b g`.
+  choose b hb using hπ
+  refine ⟨fun g ↦ b (g ^ 2) / b g, fun g ↦ by simp [hb, sq], ?_⟩
+  rw [Finset.prod_div_distrib, hsq.prod_comp b, div_self']
 
 end TauCeti

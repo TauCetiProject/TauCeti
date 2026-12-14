@@ -223,7 +223,8 @@ private theorem ambientGraphCoordinateIso_hom_comp_weightTorusCoordinateMap :
     let q : WithConv (T →ₐ[ℤ] T) := toConv (AlgHom.id ℤ T)
     have hx : GeneralLinear.pointsMulEquiv (r + 1)
         (toConv (q.ofConv.comp x.hom.toAlgHom)) =
-        diagGL fun i => TauCeti.torusCharacter (SplitTorus.pointsMulEquiv q) (weight r i) := by
+        Matrix.GeneralLinearGroup.diagonal fun i => TauCeti.torusCharacter
+            (SplitTorus.pointsMulEquiv q) (weight r i) := by
       calc
         _ = GeneralLinear.pointsMulEquiv (r + 1)
             ((CommHopfAlgCat.Hom.mapPointsFunctor x).app (CommAlgCat.of ℤ T) q) := by
@@ -232,7 +233,8 @@ private theorem ambientGraphCoordinateIso_hom_comp_weightTorusCoordinateMap :
           (weight r) (CommAlgCat.of ℤ T) q
     have hy : GeneralLinear.pointsMulEquiv (r + 1)
         (toConv (q.ofConv.comp y.hom.toAlgHom)) =
-        diagGL fun i => TauCeti.torusCharacter (SplitTorus.pointsMulEquiv q)
+        Matrix.GeneralLinearGroup.diagonal fun i => TauCeti.torusCharacter
+            (SplitTorus.pointsMulEquiv q)
           (weight r i ∘ Fin.revPerm) := by
       calc
         _ = GeneralLinear.pointsMulEquiv (r + 1)

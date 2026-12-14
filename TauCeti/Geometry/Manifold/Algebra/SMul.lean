@@ -26,7 +26,7 @@ Finally, an action by `C^n` maps stays one after a continuous linear change of t
 space, and after restricting the scalars of a boundaryless model. Both operations keep the
 charted space, so the quotient atlas of a free, properly discontinuous action
 (`MulAction.instChartedSpaceQuotient`) is literally the same atlas for the new model. The quotient
-manifold theorem `TauCeti.instIsManifoldQuotient` and the local diffeomorphism
+manifold theorem `MulAction.instIsManifoldQuotient` and the local diffeomorphism
 `TauCeti.isLocalDiffeomorph_quotientMk` therefore apply to the new model on the same orbit space.
 For a linear change of model, Mathlib's `ContinuousLinearEquiv.toTransContinuousLinearEquiv`
 is the identity comparison diffeomorphism there. In particular, the quotient of a complex

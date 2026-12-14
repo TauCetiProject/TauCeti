@@ -134,11 +134,13 @@ private theorem eLpNorm_snd_smul (y : X) (p : ℝ≥0∞) :
 private theorem eLpNorm_gaussianPair_lt_top (hp : p ≠ ⊤) (x y : X) :
     eLpNorm (fun a : ℝ × ℝ ↦ a.1 • x + a.2 • y) p
       ((gaussianReal 0 1).prod (gaussianReal 0 1)) < ⊤ := by
-  have hx : MemLp (fun a : ℝ × ℝ ↦ a.1 • x) p ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-    rw [memLp_iff, eLpNorm_fst_smul]
+  have hx : eLpNorm (fun a : ℝ × ℝ ↦ a.1 • x) p ((gaussianReal 0 1).prod (gaussianReal 0 1)) <
+      ⊤ := by
+    rw [eLpNorm_fst_smul]
     exact ENNReal.mul_lt_top (eLpNorm_id_gaussianReal_lt_top 0 1 hp) eNorm_lt_top
-  have hy : MemLp (fun a : ℝ × ℝ ↦ a.2 • y) p ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-    rw [memLp_iff, eLpNorm_snd_smul]
+  have hy : eLpNorm (fun a : ℝ × ℝ ↦ a.2 • y) p ((gaussianReal 0 1).prod (gaussianReal 0 1)) <
+      ⊤ := by
+    rw [eLpNorm_snd_smul]
     exact ENNReal.mul_lt_top (eLpNorm_id_gaussianReal_lt_top 0 1 hp) eNorm_lt_top
   exact eLpNorm_add_lt_top hx hy
 
@@ -219,6 +221,16 @@ theorem gaussianPairNorm_smul (p : ℝ≥0∞) (c : ℂ) (z : Complexification X
 theorem gaussianPairNorm_neg (p : ℝ≥0∞) (z : Complexification X) :
     gaussianPairNorm p (-z) = gaussianPairNorm p z := by
   rw [← neg_one_smul ℂ z, gaussianPairNorm_smul, norm_neg, norm_one, one_mul]
+
+/-- Conjugation preserves the Gaussian norm. -/
+@[simp] theorem gaussianPairNorm_conj (p : ℝ≥0∞) (z : Complexification X) :
+    gaussianPairNorm p (conj X z) = gaussianPairNorm p z := by
+  have hneg : MeasurePreserving (fun t : ℝ ↦ -t) (gaussianReal 0 1) (gaussianReal 0 1) :=
+    ⟨by fun_prop, by simp [gaussianReal_map_neg]⟩
+  have h := eLpNorm_comp_measurePreserving (aestronglyMeasurable_gaussianPair z.re z.im)
+    ((MeasurePreserving.id (gaussianReal 0 1)).prod hneg) (p := p)
+  simpa [gaussianPairNorm_def, Function.comp_def] using congrArg
+      (fun a : ℝ≥0∞ ↦ a.toReal / (eLpNorm id p (gaussianReal 0 1)).toReal) h
 
 /-- The Gaussian norm extends the norm of `X`. -/
 @[simp]

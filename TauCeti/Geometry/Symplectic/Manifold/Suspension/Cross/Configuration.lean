@@ -32,15 +32,14 @@ and the weighted count in class `A` may be computed over the orbit tori alone
 hypothesis holds on the Poincaré dual of a class pulled back from `Y_φ`
 (`TauCeti.SmoothMappingTorus.closedFormHomologyPeriod_verticalForm_singularCapLinearMap_eq_zero`).
 
-**Proof.** The periods of a closed two-form on the classes of embedded curves are the integrals
-over their complex-oriented parametrizing surfaces, up to one sign `ε = ±1` that depends neither
-on the curve nor on the form
+**Proof.** The periods of a closed two-form on the classes of embedded curves are minus the
+integrals over their complex-oriented parametrizing surfaces
 (`TauCeti.EmbeddedPseudoholomorphicCurve.`
-`exists_forall_closedFormHomologyPeriod_homologyClass_eq_mul_integralTopForm`). The vertical area
+`closedFormHomologyPeriod_homologyClass_eq_neg_integralTopForm`). The vertical area
 `∫_Σ u^* ω_v` of a pseudoholomorphic map is nonnegative, since `ω_v` is nonnegative on complex
 tangent planes
 (`TauCeti.SmoothMappingTorus.integralTopForm_mpullback_mpullback_snd_fiberForm_nonneg`).
-So `ε ⟨[ω_v], A⟩ = ∑ l S ∫_(Σ_S) u_S^* ω_v` is a sum of nonnegative terms, and if it vanishes,
+So `-⟨[ω_v], A⟩ = ∑ l S ∫_(Σ_S) u_S^* ω_v` is a sum of nonnegative terms, and if it vanishes,
 every component has zero vertical area. An embedded curve is a smooth immersion, and a compact
 immersed pseudoholomorphic curve of zero vertical area has image an orbit torus
 (`TauCeti.SmoothMappingTorus.range_eq_range_orbitTorus_of_integralTopForm_eq_zero`).
@@ -131,33 +130,31 @@ theorem eq_range_orbitTorus_of_mem_embeddedCurveConfigurations (hσc : σ.IsClos
     (hqx : q.2 = mk φ t x) :
     S = range (orbitTorus φ (isPeriodicPt_minimalPeriod φ x)) := by
   obtain ⟨himg, -, -⟩ := mem_embeddedCurveConfigurations.1 hl
-  obtain ⟨ε, hε, hper⟩ :=
-    exists_forall_closedFormHomologyPeriod_homologyClass_eq_mul_integralTopForm (J := J)
-  have hεε : (ε : ℝ) * ε = 1 := by rcases hε with rfl | rfl <;> norm_num
-  -- `ε` times the vertical period is additive, and on the class of a component it is the vertical
+  -- Minus the vertical period is additive, and on the class of a component it is the vertical
   -- area, which is nonnegative.
   let f : secondHomology (UnitAddCircle × SmoothMappingTorus φ) →+ ℝ :=
-    (ε : ℝ) • (closedFormHomologyPeriod (verticalForm hσ hσc)).comp
+    -(closedFormHomologyPeriod (verticalForm hσ hσc)).comp
       (LinearMap.toAddMonoidHom
         (uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom)
   -- The codomain of `uliftIntHomologyIso` is `((singularChains ℤ).obj X).homology 2` only up to
   -- unfolding, so `AddMonoidHom.comp_apply` does not fire; the value of `f` is unfolded here, once.
-  have hf (B : secondHomology (UnitAddCircle × SmoothMappingTorus φ)) : f B = ε *
-      closedFormHomologyPeriod (verticalForm hσ hσc)
+  have hf (B : secondHomology (UnitAddCircle × SmoothMappingTorus φ)) : f B =
+      -closedFormHomologyPeriod (verticalForm hσ hσc)
         ((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom B) :=
     rfl
   have hfC (C : EmbeddedPseudoholomorphicCurve J) : f (embeddedCurveClass J (range C.toFun)) =
       integralTopForm ((complexManifoldOrientation ℂ C.carrier).reindex
         (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
         (mpullback 𝓘(ℝ, ℂ) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) C.toFun (verticalForm hσ hσc).val.val) := by
-    rw [hf, embeddedCurveClass_range, hper, ← mul_assoc, hεε, one_mul]
+    rw [hf, embeddedCurveClass_range, closedFormHomologyPeriod_homologyClass_eq_neg_integralTopForm,
+      _root_.neg_neg]
   have hnonneg : ∀ T ∈ {S | IsEmbeddedPseudoholomorphicImage J S},
       0 ≤ f (embeddedCurveClass J T) := fun T hT ↦ by
     obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
     exact (hfC C).symm ▸ integralTopForm_verticalForm_nonneg hσc hJs hJV hJtame C
-  -- These areas, weighted by the multiplicities, add up to `ε` times the vertical period of `A`,
+  -- These areas, weighted by the multiplicities, add up to minus the vertical period of `A`,
   -- which is zero, so each of them vanishes.
-  have hA' : f A = 0 := by rw [hf, hA, mul_zero]
+  have hA' : f A = 0 := by rw [hf, hA, neg_zero]
   have hfS : f (embeddedCurveClass J S) = 0 :=
     le_antisymm ((area_le_of_mem_compatibleConfigurations hnonneg
       (embeddedCurveConfigurations_def (J := J) A ▸ hl) hS).trans_eq hA')
