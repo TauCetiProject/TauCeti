@@ -50,6 +50,7 @@ of the normalized Haar measure of `G`, pulled back to `G⁰`.
 * `TauCeti.SatoTate.numComponents_eq_one_iff`: `G` is connected exactly when it has one component.
 * `TauCeti.SatoTate.numComponents_eq_natCard`: a finite `G` has `|G|` components.
 * `TauCeti.SatoTate.numComponents_uSpClosed_two`: `USp(2) = SU(2)` is connected.
+* `TauCeti.SatoTate.measurableSet_identityComponent`: `G⁰` is a measurable subset of `G`.
 * `TauCeti.SatoTate.haarProb_identityComponent`: the normalized Haar measure of `G⁰` is
   `c` times the pullback of the normalized Haar measure of `G`.
 
@@ -118,6 +119,11 @@ theorem numComponents_eq_natCard [Finite G.toSubgroup] :
 theorem numComponents_uSpClosed_two : numComponents (uSpClosed 2) = 1 :=
   (numComponents_eq_one_iff _).mpr
     (uSpTwoEquivSU2.symm.surjective.connectedSpace uSpTwoEquivSU2.symm.continuous)
+
+/-- The identity component of a closed subgroup of `U(d)` is measurable. -/
+theorem measurableSet_identityComponent :
+    MeasurableSet (identityComponent G : Set G.toSubgroup) :=
+  isClosed_connectedComponent.measurableSet
 
 /-- **Haar measure on the identity component.** The normalized Haar measure of `G⁰` is
 `c = [G : G⁰]` times the pullback to `G⁰` of the normalized Haar measure of `G`. -/

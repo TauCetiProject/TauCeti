@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
-public import Mathlib.Probability.ConditionalProbability
+public import TauCeti.Probability.ConditionalProbability
 public import TauCeti.NumberTheory.SatoTate.IdentityComponent
 
 /-!
@@ -116,11 +116,6 @@ theorem isClopen_componentCoset (C : componentGroup G) : IsClopen (componentCose
 theorem measurableSet_componentCoset (C : componentGroup G) :
     MeasurableSet (componentCoset G C) :=
   (isClopen_componentCoset G C).isClosed.measurableSet
-
-/-- The identity component of `G` is measurable. -/
-theorem measurableSet_identityComponent :
-    MeasurableSet (identityComponent G : Set G.toSubgroup) :=
-  componentCoset_one G ▸ measurableSet_componentCoset G 1
 
 /-- Distinct components are disjoint. -/
 theorem pairwise_disjoint_componentCoset : Pairwise (Function.onFun Disjoint (componentCoset G)) :=
@@ -249,21 +244,23 @@ theorem integral_haarProb_eq_inv_smul_sum_integral_componentMeasure [Fintype (co
 component measure of `C` to the component measure of `g C`. -/
 theorem map_mul_left_componentMeasure (g : G.toSubgroup) (C : componentGroup G) :
     (componentMeasure G C).map (g * ·) = componentMeasure G (g * C) := by
-  have hmeas : Measurable (g * · : G.toSubgroup → G.toSubgroup) := measurable_const_mul g
-  ext s hs
-  rw [Measure.map_apply hmeas hs, componentMeasure_apply, componentMeasure_apply,
-    ← measure_preimage_mul _ g (s ∩ componentCoset G (g * C)), preimage_inter,
-    preimage_mul_left_componentCoset, QuotientGroup.mk_inv, inv_mul_cancel_left]
+  have hC := preimage_mul_left_componentCoset G g (g * C)
+  rw [QuotientGroup.mk_inv, inv_mul_cancel_left] at hC
+  rw [componentMeasure_def, componentMeasure_def, ← hC]
+  exact ProbabilityTheory.map_cond_preimage (measurable_const_mul g) one_ne_zero
+    ENNReal.one_ne_top (fun A _ ↦ by rw [measure_preimage_mul, one_mul])
+    (measurableSet_componentCoset G _)
 
 /-- **Right translation permutes the component measures.** Right translation by `g ∈ G` carries
 the component measure of `C` to the component measure of `C g`. -/
 theorem map_mul_right_componentMeasure (g : G.toSubgroup) (C : componentGroup G) :
     (componentMeasure G C).map (· * g) = componentMeasure G (C * g) := by
-  have hmeas : Measurable (· * g : G.toSubgroup → G.toSubgroup) := measurable_mul_const g
-  ext s hs
-  rw [Measure.map_apply hmeas hs, componentMeasure_apply, componentMeasure_apply,
-    ← measure_preimage_mul_right _ g (s ∩ componentCoset G (C * g)), preimage_inter,
-    preimage_mul_right_componentCoset, QuotientGroup.mk_inv, mul_inv_cancel_right]
+  have hC := preimage_mul_right_componentCoset G g (C * g)
+  rw [QuotientGroup.mk_inv, mul_inv_cancel_right] at hC
+  rw [componentMeasure_def, componentMeasure_def, ← hC]
+  exact ProbabilityTheory.map_cond_preimage (measurable_mul_const g) one_ne_zero
+    ENNReal.one_ne_top (fun A _ ↦ by rw [measure_preimage_mul_right, one_mul])
+    (measurableSet_componentCoset G _)
 
 /-- **Conjugation permutes the component measures.** Conjugation by `g ∈ G` carries the component
 measure of `C` to the component measure of `g C g⁻¹`. -/
