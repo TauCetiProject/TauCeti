@@ -13,10 +13,10 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.P
 
 Let `Φ` be a finite index type (of places), `N : Φ → ℕ` and `μ : Φ → YoungDiagram`. The tensor
 product over `τ : Φ` of the Weyl modules of `GL_{N τ}` of highest weight `μ τ` has the basis of
-families of semistandard tableaux `∀ τ, BoundedSSYT (N τ) (μ τ)`. In these minor-product
-coordinates, the contravariant (normalised Fischer) form of the Weyl lattice has the integer Gram
-matrix `TauCeti.DualWeylModule.prodGramMatrix`, which is positive definite. Its complexification
-makes the Weyl module a Hermitian inner product space.
+families of semistandard tableaux `∀ τ, BoundedSSYT (N τ) (μ τ)`. In the coordinates dual to the
+basis of standard minor products, the contravariant (normalised Fischer) form of the Weyl lattice
+has the integer Gram matrix `TauCeti.DualWeylModule.prodGramMatrix`, which is positive definite.
+Its complexification makes the Weyl module a Hermitian inner product space.
 
 ## Main definitions
 
@@ -62,9 +62,9 @@ namespace TauCeti.DualWeylModule
 
 variable {Φ : Type*} (N : Φ → ℕ) (μ : Φ → YoungDiagram)
 
-/-- The coordinate space `(∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ` of the Weyl module in the
-minor-product basis, with the Hermitian inner product `⟪x, y⟫ = xᴴ G y` of the Gram matrix
-`G = prodGramMatrix ℂ N μ` of its contravariant form. -/
+/-- The coordinate space `(∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ` of the Weyl module in the basis
+dual to the standard minor products, with the Hermitian inner product `⟪x, y⟫ = xᴴ G y` of the
+Gram matrix `G = prodGramMatrix ℂ N μ` of its contravariant form. -/
 @[ext]
 structure WeylCoord where
   /-- The point of `WeylCoord N μ` with the given coordinates. -/

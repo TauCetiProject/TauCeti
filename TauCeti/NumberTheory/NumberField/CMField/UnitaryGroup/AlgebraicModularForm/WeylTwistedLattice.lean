@@ -82,6 +82,29 @@ def weylTwistedLatticeOfLevelForms (lift : ∀ t, U →ₗ[ℂ] Forms[t])
 variable (lift : ∀ t, U →ₗ[ℂ] V.algebraicModularFormsOfLevel ρ (K t) (χ t))
   (allowed : T → Nat.Primes → Prop)
 
+/-- The lift maps of the Weyl target lattice are the given maps into the level spaces. -/
+@[simp] theorem weylTwistedLatticeOfLevelForms_lift :
+    letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+    (V.weylTwistedLatticeOfLevelForms N μ ρ K χ lift allowed).lift = lift :=
+  twistedLatticeOfLevelForms_lift ..
+
+/-- The Weyl target lattice uses the given rule for allowed levels. -/
+@[simp] theorem weylTwistedLatticeOfLevelForms_allowed :
+    letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+    (V.weylTwistedLatticeOfLevelForms N μ ρ K χ lift allowed).allowed = allowed :=
+  twistedLatticeOfLevelForms_allowed ..
+
+/-- The archimedean coordinates of the Weyl target lattice are the class coordinates at the
+distinguished level, in the Weyl coordinates `WeylCoord.toCoords`. -/
+@[simp] theorem weylTwistedLatticeOfLevelForms_coord :
+    letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+    (V.weylTwistedLatticeOfLevelForms N μ ρ K χ lift allowed).coord =
+      V.levelClassCoord ρ (K 1) (χ 1) (WeylCoord.toCoords N μ).toLinearMap :=
+  twistedLatticeOfLevelForms_coord ..
+
 /-- The archimedean Gram matrix of the Weyl target lattice has one copy of the rational Gram
 matrix `prodGramMatrix ℚ N μ` per class at the distinguished level. -/
 @[simp] theorem weylTwistedLatticeOfLevelForms_gram [DecidableEq Classes[1]] :
