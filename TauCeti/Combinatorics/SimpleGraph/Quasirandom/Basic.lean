@@ -34,7 +34,8 @@ The remaining property of the equivalence, C4, bounds the `4`-cycle homomorphism
 `TauCeti.DenseGraphLimits.homDensityFin (cycleGraph 4) G` and needs no definition.
 
 Each property is monotone in the tolerance and forces a nonnegative tolerance on a nonempty vertex
-type. DISC implies DISC′ with the same tolerance, and fixes the edge density
+type. DISC implies DISC′ with the same tolerance, DISC′ implies DISC with twice the tolerance
+(`SimpleGraph.IsDiscSelf.isDisc`, by polarization), and DISC fixes the edge density
 `t(K₂, G) = homDensityFin ⊤ G` within the tolerance of `p`
 (`SimpleGraph.IsDisc.abs_homDensityFin_top_sub_le`). `SimpleGraph.isEig_iff_largestEigenvalue`
 restates EIG through `SimpleGraph.largestEigenvalue` and `SimpleGraph.nontrivialSpectralRadius`.
@@ -169,6 +170,39 @@ theorem IsEig.nonneg [DecidableEq V] [Nonempty V] (h : G.IsEig p ε) : 0 ≤ ε 
 /-- DISC implies DISC′ with the same tolerance. -/
 theorem IsDisc.isDiscSelf (h : G.IsDisc p ε) : G.IsDiscSelf p ε := fun X ↦ by
   simpa only [mul_assoc, sq] using h X X
+
+/-- **DISC′ implies DISC**: if `G` satisfies DISC′ with density `p` and tolerance `ε`, then it
+satisfies DISC with density `p` and tolerance `2ε`. -/
+theorem IsDiscSelf.isDisc (h : G.IsDiscSelf p ε) : G.IsDisc p (2 * ε) := by
+  classical
+  intro X Y
+  -- `S X Y` is the DISC deviation of `(X, Y)`, written over all ordered pairs of vertices
+  obtain ⟨S, hS⟩ : ∃ S : Finset V → Finset V → ℝ, ∀ X Y, S X Y =
+      ∑ u, ∑ v, if u ∈ X ∧ v ∈ Y then (if G.Adj u v then 1 else 0) - (p : ℝ) else 0 :=
+    ⟨_, fun _ _ ↦ rfl⟩
+  have hSsymm (X Y : Finset V) : S X Y = S Y X := by
+    rw [hS, hS, sum_comm]
+    simp_rw [G.adj_comm, and_comm]
+  -- polarization: twice the deviation of `(X, Y)` is a signed sum of the DISC′ deviations of
+  -- `X ∪ Y`, `X ∩ Y`, `X \ Y` and `Y \ X`, checked pair by pair
+  have key : 2 * S X Y = S (X ∪ Y) (X ∪ Y) + S (X ∩ Y) (X ∩ Y) - S (X \ Y) (X \ Y) -
+      S (Y \ X) (Y \ X) := by
+    rw [two_mul]
+    nth_rewrite 2 [hSsymm]
+    simp only [hS, ← sum_add_distrib, ← sum_sub_distrib]
+    refine sum_congr rfl fun u _ ↦ sum_congr rfl fun v _ ↦ ?_
+    by_cases hux : u ∈ X <;> by_cases huy : u ∈ Y <;> by_cases hvx : v ∈ X <;>
+      by_cases hvy : v ∈ Y <;> simp [hux, huy, hvx, hvy]
+  have hD (Z : Finset V) : |S Z Z| ≤ ε * (Fintype.card V : ℝ) ^ 2 := by
+    simpa only [sq (#Z : ℝ), ← mul_assoc, card_interedges_sub_mul_card_mul_card_eq_sum_univ, ← hS]
+      using h Z
+  rw [card_interedges_sub_mul_card_mul_card_eq_sum_univ, ← hS]
+  have h₁ := abs_le.1 (hD (X ∪ Y))
+  have h₂ := abs_le.1 (hD (X ∩ Y))
+  have h₃ := abs_le.1 (hD (X \ Y))
+  have h₄ := abs_le.1 (hD (Y \ X))
+  rw [abs_le]
+  constructor <;> linarith
 
 /-- DISC fixes the edge density: if `G` satisfies DISC with density `p` and tolerance `ε` on a
 nonempty vertex type, then the edge density `t(K₂, G) = homDensityFin ⊤ G` satisfies

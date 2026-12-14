@@ -186,6 +186,16 @@ theorem reducedSigma_mem_thetaSpace_sigmaSignData :
   · simp [L.reducedSigma_add_coe_of_div_two_mem z hl, ZLattice.sigmaSign_of_div_two_mem hl]
   · simp [L.reducedSigma_add_coe_of_div_two_notMem z hl, ZLattice.sigmaSign_of_div_two_notMem hl]
 
+/-- The Gaussian factor `g (z) = exp (-s₂ z² / 2)` of reduced sigma satisfies
+`g (u + v) g (u - v) = g (u)² g (v)²`. -/
+theorem exp_sigmaCorrection_add_mul_exp_sigmaCorrection_sub (u v : ℂ) :
+    exp (-(L.sigmaCorrection * (u + v) ^ 2 / 2)) * exp (-(L.sigmaCorrection * (u - v) ^ 2 / 2)) =
+      exp (-(L.sigmaCorrection * u ^ 2 / 2)) ^ 2 * exp (-(L.sigmaCorrection * v ^ 2 / 2)) ^ 2 := by
+  rw [← exp_add, ← exp_natCast_mul, ← exp_natCast_mul, ← exp_add]
+  congr 1
+  push_cast
+  ring
+
 /-- **The addition formula of reduced sigma**: for `u, v ∉ Λ`,
 `σ(u + v) σ(u - v) = (℘(v) - ℘(u)) σ(u)² σ(v)²`. The Gaussian factors on both sides are
 `exp (-s₂ (u² + v²))`, so this is `PeriodPair.weierstrassSigma_add_mul_weierstrassSigma_sub`. -/
@@ -193,13 +203,7 @@ theorem reducedSigma_add_mul_reducedSigma_sub {u v : ℂ} (hu : u ∉ L.lattice)
     (hv : v ∉ L.lattice) :
     L.reducedSigma (u + v) * L.reducedSigma (u - v) =
       (℘[L] v - ℘[L] u) * L.reducedSigma u ^ 2 * L.reducedSigma v ^ 2 := by
-  have he : exp (-(L.sigmaCorrection * (u + v) ^ 2 / 2)) *
-      exp (-(L.sigmaCorrection * (u - v) ^ 2 / 2)) =
-      exp (-(L.sigmaCorrection * u ^ 2 / 2)) ^ 2 * exp (-(L.sigmaCorrection * v ^ 2 / 2)) ^ 2 := by
-    rw [← exp_add, ← exp_natCast_mul, ← exp_natCast_mul, ← exp_add]
-    congr 1
-    push_cast
-    ring
+  have he := L.exp_sigmaCorrection_add_mul_exp_sigmaCorrection_sub u v
   simp only [reducedSigma_def]
   linear_combination L.weierstrassSigma (u + v) * L.weierstrassSigma (u - v) * he +
     exp (-(L.sigmaCorrection * u ^ 2 / 2)) ^ 2 * exp (-(L.sigmaCorrection * v ^ 2 / 2)) ^ 2 *

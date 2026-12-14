@@ -58,7 +58,9 @@ linear involution `TauCeti.stableOmega R n` permuting the Schur basis by partiti
   Jacobi--Trudi identity and of its dual.
 * `TauCeti.SymmetricFunction.omega_hsymmInt`, `TauCeti.SymmetricFunction.omega_esymmInt`:
   `ω(h_m) = e_m` and `ω(e_m) = h_m` in every integer degree.
-* `TauCeti.SymmetricFunction.omega_of_stableSchur`: **`ω(s_μ) = s_(μᵗ)`**.
+* `TauCeti.SymmetricFunction.omega_of_stableSchur`,
+  `TauCeti.SymmetricFunction.omega_of_stableSchur_shapePartition`: **`ω(s_μ) = s_(μᵗ)`**, for a
+  partition and for a Young diagram.
 * `TauCeti.SymmetricFunction.of_stableSchur_singletonSecondRow_eq_hsymm`,
   `TauCeti.SymmetricFunction.of_stableSchur_conjugate_singletonSecondRow_eq_esymm`:
   `s_{(n + 1, 1)} = h_{n + 1} h₁ - h_{n + 2}` and `s_{(2, 1ⁿ)} = e_{n + 1} e₁ - e_{n + 2}`.
@@ -143,6 +145,22 @@ theorem esymmInt_of_neg {m : ℤ} (hm : m < 0) : esymmInt R m = 0 := by
 /-- `e_0 = 1`. -/
 theorem esymmInt_zero : esymmInt R 0 = 1 := by
   simp
+
+/-- At a difference `n - i` of natural numbers, `TauCeti.SymmetricFunction.hsymmInt` is `h_(n - i)`
+when `i ≤ n`, and `0` otherwise. -/
+theorem hsymmInt_natCast_sub (n i : ℕ) :
+    hsymmInt R (n - i) = if i ≤ n then DirectSum.of _ (n - i) (stableHsymm R (n - i)) else 0 := by
+  split_ifs with h
+  · rw [← Nat.cast_sub h, hsymmInt_natCast]
+  · exact hsymmInt_of_neg (by omega)
+
+/-- At a difference `n - i` of natural numbers, `TauCeti.SymmetricFunction.esymmInt` is `e_(n - i)`
+when `i ≤ n`, and `0` otherwise. -/
+theorem esymmInt_natCast_sub (n i : ℕ) :
+    esymmInt R (n - i) = if i ≤ n then DirectSum.of _ (n - i) (stableEsymm R (n - i)) else 0 := by
+  split_ifs with h
+  · rw [← Nat.cast_sub h, esymmInt_natCast]
+  · exact esymmInt_of_neg (by omega)
 
 /-- In `d` variables, `TauCeti.SymmetricFunction.hsymmInt` specializes to `TauCeti.hsymmInt`. -/
 @[simp]
@@ -296,6 +314,17 @@ theorem omega_of_stableSchur (μ : n.Partition) :
   congr 1
   ext i j : 1
   simp
+
+/-- **`ω(s_λ) = s_(λᵗ)` for a Young diagram**: the involution `ω` sends the Schur function of a
+diagram `λ`, in degree `|λ|`, to the Schur function of the transposed diagram. -/
+theorem omega_of_stableSchur_shapePartition (μ : YoungDiagram) :
+    omega R (DirectSum.of _ μ.card (stableSchur R (shapePartition μ))) =
+      DirectSum.of _ μ.transpose.card (stableSchur R (shapePartition μ.transpose)) := by
+  have h : μ.transpose.toPartition μ.card_transpose = (shapePartition μ).conjugate :=
+    YoungDiagram.ofPartition_injective <| by
+      rw [YoungDiagram.ofPartition_toPartition, YoungDiagram.ofPartition_conjugate,
+        ofPartition_shapePartition]
+  rw [omega_of_stableSchur, ← of_stableSchur_toPartition _ μ.card_transpose, h]
 
 variable (R) in
 /-- **The Jacobi--Trudi expansion of `s_{(n + 1, 1)}`**: for every `n`,
