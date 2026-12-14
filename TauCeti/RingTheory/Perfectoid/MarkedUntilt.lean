@@ -243,13 +243,11 @@ noncomputable abbrev self (P : Pair R) : MarkedUntilt p P :=
 
 /-- The marking of `self p P` is the identification `R♭ ≅ R` of
 `TauCeti.Perfectoid.uniformTilt.equivOfCharP`, which is the zeroth coordinate
-(`TauCeti.Perfectoid.uniformTilt.equivOfCharP_apply`). -/
-theorem self_marking_hom (P : Pair R) :
-    haveI := IsPerfectoidTateRing.of_perfectRing (p := p) (R := R)
-    haveI := IsPerfectoidTateRing.isUniform p (R := R)
-    haveI : Fact (IsTopologicallyNilpotent (p : R)) :=
-      ⟨IsPerfectoidTateRing.isTopologicallyNilpotent_natCast p⟩
-    haveI := (RingHom.id R).isTateRing_uniformTilt (p := p) continuous_id
+(`TauCeti.Perfectoid.uniformTilt.equivOfCharP_apply`). The instance arguments are those that
+`TauCeti.Huber.Pair.tiltPairHomOfCharP` needs; they are propositions, so any choice of them
+agrees with the ones `self` uses. -/
+theorem self_marking_hom [IsUniform R] [Fact (IsTopologicallyNilpotent (p : R))]
+    [IsTateRing (uniformTilt p R)] (P : Pair R) :
     (self p P).marking.hom = HuberPairCat.ofHom (Pair.tiltPairHomOfCharP P) :=
   (rfl)
 
