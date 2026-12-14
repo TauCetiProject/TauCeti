@@ -112,6 +112,32 @@ theorem quotientTrace_quotientExpectation (n : ℕ) (a : htr.Quotient (n + 1)) :
       δ⁻¹ * (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1)) a := by
   simp [quotientExpectation]
 
+/-- For nonzero loop parameter the normalized quotient trace has nondegenerate pairing
+on the ordinary copy of the previous stage. -/
+theorem smul_quotientTrace_nondegenerate_range_quotientStrandIncl (hδ : δ ≠ 0) (n : ℕ) :
+    ∀ x ∈ (htr.quotientStrandIncl n).range, (∀ y ∈ (htr.quotientStrandIncl n).range,
+      ((δ ^ (n + 1))⁻¹ • (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1))) (x * y) = 0) →
+      x = 0 :=
+  (tr n).quotientTrace_nondegenerate_range (htr.map_mul_comm n) (htr.quotientStrandIncl n)
+    fun a ha ↦ by simpa [hδ] using ha
+
+/-- Expectation onto the ordinary copy of the previous stage for the normalized trace
+closes the last strand and reincludes the result. -/
+@[simp]
+theorem traceExpectation_range_quotientStrandIncl_of_ne_zero (hδ : δ ≠ 0) (n : ℕ)
+    (x : htr.Quotient (n + 1)) :
+    (htr.quotientStrandIncl n).range.traceExpectation
+        ((δ ^ (n + 1))⁻¹ • (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1))) x =
+      htr.quotientStrandIncl n (htr.quotientExpectation n x) := by
+  refine (Subalgebra.traceExpectation_eq_iff
+    (htr.smul_quotientTrace_nondegenerate_range_quotientStrandIncl hδ n)
+    ((htr.quotientStrandIncl n).mem_range_self _)).mpr ?_
+  intro z hz
+  obtain ⟨y, rfl⟩ := (htr.quotientStrandIncl n).mem_range.mp hz
+  rw [← map_mul]
+  simp only [LinearMap.smul_apply, quotientTrace_quotientStrandIncl,
+    quotientTrace_quotientExpectation_mul, mul_inv_cancel_left₀ hδ]
+
 /-- The conditional expectation is right linear over the smaller quotient. -/
 @[simp]
 theorem quotientExpectation_mul_quotientStrandIncl (n : ℕ)
@@ -213,16 +239,9 @@ theorem eq_quotientExpectation (hδ : δ ≠ 0) (n : ℕ)
     (h₂ : ∀ a b, g (Ideal.Quotient.mk _ (strandIncl a * e δ (Fin.last n) * strandIncl b)) =
       δ⁻¹ • Ideal.Quotient.mk _ (a * b)) :
     g = htr.quotientExpectation (n + 1) := by
-  let q := (Ideal.Quotient.mkₐ K (htr.traceRadical (n + 2))).toLinearMap
-  have hq : g ∘ₗ q = htr.quotientExpectation (n + 1) ∘ₗ q := by
-    refine LinearMap.ext_on (span_strandIncl_union_strandIncl_mul_e_last_mul_eq_top n) ?_
-    rintro _ (⟨a, rfl⟩ | ⟨⟨a, b⟩, rfl⟩)
-    · simp [q, h₁, htr.quotientExpectation_mk_strandIncl hδ]
-    · simp only [q, LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk]
-      rw [h₂, quotientExpectation_mk_strandIncl_mul_e_last_mul]
-  ext x
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mkₐ_surjective K _ x
-  exact LinearMap.congr_fun hq x
+  refine htr.quotient_linearMap_ext (fun a ↦ ?_) (fun a b ↦ ?_)
+  · rw [h₁, htr.quotientExpectation_mk_strandIncl hδ]
+  · rw [h₂, quotientExpectation_mk_strandIncl_mul_e_last_mul]
 
 include htr in
 /-- Pairing the sandwich `e * ι x * e` on `n + 3` strands with `ι (ι z)` closes it to

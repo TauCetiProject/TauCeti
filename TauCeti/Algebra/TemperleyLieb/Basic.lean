@@ -68,6 +68,8 @@ algebra, which needs the diagram basis developed separately.
 * `TauCeti.TemperleyLieb.e`: the generators.
 * `TauCeti.TemperleyLieb.lift`: the universal property.
 * `TauCeti.TemperleyLieb.strandIncl`: the inclusion adding a straight last strand.
+* `TauCeti.TemperleyLieb.strandShift` adds a straight first strand following the construction
+  of `strandIncl` and its extension `strandInclAll` to zero strands.
 * `TauCeti.TemperleyLieb.aug`: the augmentation killing every generator.
 * `TauCeti.TemperleyLieb.algEquivOfLeOne`: the algebra on at most one strand is the
   base ring.
@@ -489,6 +491,72 @@ theorem eq_of_algHom_e_two {δ' : R}
     _ = δ' • e δ' 0 := e_mul_self 0
 
 end SmallCases
+
+/-! ### Adding a first strand and reflecting the tower
+
+Reflection interchanges the two inclusions, allowing the same trace-radical calculation
+to apply at either end.
+-/
+
+/-- Add a straight strand at the left of an element on `n` strands. -/
+def strandShift : ∀ n : ℕ, TemperleyLieb R δ n →ₐ[R] TemperleyLieb R δ (n + 1)
+  | 0 => strandInclAll 0
+  | n + 1 => lift (fun i : Fin n ↦ e δ i.succ) (fun _ ↦ e_mul_self _)
+      (fun h ↦ e_mul_e_mul_e (by simpa using h)) (fun h ↦ (commute_e (by simpa using h)).eq)
+
+/-- On zero strands the two ways of adjoining a strand agree. -/
+@[simp]
+theorem strandShift_zero : strandShift (R := R) (δ := δ) 0 = strandInclAll 0 := (rfl)
+
+/-- Adding a first strand increases each generator index by one. -/
+@[simp]
+theorem strandShift_e (i : Fin n) :
+    strandShift (n + 1) (e δ i) = e δ i.succ := by
+  rw [strandShift, lift_e]
+
+/-- Adjoining straight strands on opposite sides commutes. -/
+@[simp]
+theorem strandShift_strandIncl (x : TemperleyLieb R δ (n + 1)) :
+    strandShift (n + 2) (strandIncl x) = strandIncl (strandShift (n + 1) x) := by
+  have h : (strandShift (R := R) (δ := δ) (n + 2)).comp strandIncl =
+      strandIncl.comp (strandShift (n + 1)) :=
+    hom_ext fun i ↦ by simp [Fin.castSucc_succ]
+  simpa only [AlgHom.comp_apply] using DFunLike.congr_fun h x
+
+/-- Adjoining strands on opposite sides commutes also at the bottom of the tower. -/
+@[simp]
+theorem strandShift_strandInclAll (n : ℕ) (x : TemperleyLieb R δ n) :
+    strandShift (n + 1) (strandInclAll n x) = strandInclAll (n + 1) (strandShift n x) := by
+  cases n with
+  | zero => simp
+  | succ n => simp
+
+/-- Reflection in a vertical axis reverses the order of the strands. -/
+def reflect (n : ℕ) : TemperleyLieb R δ n →ₐ[R] TemperleyLieb R δ n :=
+  lift (fun i ↦ e δ i.rev) (fun _ ↦ e_mul_self _)
+    (fun h ↦ e_mul_e_mul_e (by simp only [Fin.val_rev]; omega))
+    (fun h ↦ (commute_e (by simp only [Fin.val_rev]; omega)).eq)
+
+/-- Reflection reverses the generator indices. -/
+@[simp]
+theorem reflect_e (i : Fin (n - 1)) : reflect n (e δ i) = e δ i.rev := by
+  rw [reflect, lift_e]
+
+/-- Reflecting the strands twice restores their order. -/
+@[simp]
+theorem reflect_reflect (x : TemperleyLieb R δ n) : reflect n (reflect n x) = x := by
+  have h : (reflect (R := R) (δ := δ) n).comp (reflect n) = AlgHom.id _ _ :=
+    hom_ext fun i ↦ by simp
+  simpa only [AlgHom.comp_apply, AlgHom.id_apply] using DFunLike.congr_fun h x
+
+/-- Reflection turns a straight last strand into a straight first strand. -/
+@[simp]
+theorem reflect_strandIncl (x : TemperleyLieb R δ (n + 1)) :
+    reflect (n + 2) (strandIncl x) = strandShift (n + 1) (reflect (n + 1) x) := by
+  have h : (reflect (R := R) (δ := δ) (n + 2)).comp strandIncl =
+      (strandShift (n + 1)).comp (reflect (n + 1)) :=
+    hom_ext fun i ↦ by simp [Fin.rev_castSucc]
+  simpa only [AlgHom.comp_apply] using DFunLike.congr_fun h x
 
 section Kauffman
 

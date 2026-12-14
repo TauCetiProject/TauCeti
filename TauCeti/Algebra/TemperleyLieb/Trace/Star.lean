@@ -116,8 +116,8 @@ instance instIsStarTraceRadical (n : ℕ) : (htr.traceRadical n).IsStar :=
 @[simp]
 theorem quotientStrandIncl_star (n : ℕ) (x : htr.Quotient n) :
     htr.quotientStrandIncl n (star x) = star (htr.quotientStrandIncl n x) := by
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-  simp only [Ideal.Quotient.star_mk, htr.quotientStrandIncl_mk, strandInclAll_star]
+  rw [quotientStrandIncl_def]
+  exact Ideal.quotientMapₐ_star _ _ _ _ (strandInclAll_star n) x
 
 /-- `quotientStrandIncl n` bundled as a unital `⋆`-algebra homomorphism
 `htr.Quotient n →⋆ₐ[R] htr.Quotient (n + 1)` (`n ≥ 0`), injective at every successor level `n + 1`

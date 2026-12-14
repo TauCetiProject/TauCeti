@@ -59,6 +59,35 @@ theorem mem_traceRadical_iff {n : ℕ} {x : TemperleyLieb R δ n} :
 /-- The trace-radical quotient of `TemperleyLieb R δ n` for a Markov trace `htr`. -/
 abbrev Quotient (n : ℕ) := TemperleyLieb R δ n ⧸ htr.traceRadical n
 
+/-- Linear maps from a trace quotient are determined by the two parts of the tower
+normal form, as in the characterization of the quotient expectation. -/
+theorem quotient_linearMap_ext {M : Type*} [AddCommMonoid M] [Module R M] {n : ℕ}
+    {f g : htr.Quotient (n + 2) →ₗ[R] M}
+    (h₁ : ∀ a, f (Ideal.Quotient.mk _ (strandIncl a)) = g (Ideal.Quotient.mk _ (strandIncl a)))
+    (h₂ : ∀ a b, f (Ideal.Quotient.mk _ (strandIncl a * e δ (Fin.last n) * strandIncl b)) =
+      g (Ideal.Quotient.mk _ (strandIncl a * e δ (Fin.last n) * strandIncl b))) :
+    f = g := by
+  let q := (Ideal.Quotient.mkₐ R (htr.traceRadical (n + 2))).toLinearMap
+  have hq : f ∘ₗ q = g ∘ₗ q := by
+    refine LinearMap.ext_on (span_strandIncl_union_strandIncl_mul_e_last_mul_eq_top n) ?_
+    rintro _ (⟨a, rfl⟩ | ⟨⟨a, b⟩, rfl⟩) <;>
+      simp only [q, LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk]
+    · exact h₁ a
+    · exact h₂ a b
+  ext x
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simpa only [q, LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk]
+    using LinearMap.congr_fun hq a
+
+/-- Reflection preserves and reflects membership in the trace radical. -/
+theorem reflect_mem_traceRadical_iff {n : ℕ} (x : TemperleyLieb R δ n) :
+    reflect n x ∈ htr.traceRadical n ↔ x ∈ htr.traceRadical n := by
+  have h := LinearMap.comap_traceRadical_of_surjective (htr.map_mul_comm n)
+    (htr.map_mul_comm n) (reflect n) (by ext; simp [htr.map_reflect])
+    (fun y ↦ ⟨reflect n y, reflect_reflect y⟩)
+  simpa only [Ideal.mem_comap, RingHom.coe_coe, traceRadical_def] using
+    SetLike.ext_iff.mp h x
+
 /-- Strand inclusion pulls back the trace radical exactly, even at zero loop parameter. -/
 @[simp]
 theorem comap_traceRadical_strandIncl (n : ℕ) :
@@ -131,6 +160,11 @@ These are algebraic quotients; no norm or star structure is asserted here. -/
 def quotientStrandIncl (n : ℕ) : htr.Quotient n →ₐ[R] htr.Quotient (n + 1) :=
   Ideal.quotientMapₐ (htr.traceRadical (n + 1)) (strandInclAll n)
     (htr.traceRadical_le_comap_strandInclAll n)
+
+/-- The strand inclusion is the quotient map induced by `strandInclAll`. -/
+theorem quotientStrandIncl_def (n : ℕ) :
+    htr.quotientStrandIncl n = Ideal.quotientMapₐ (htr.traceRadical (n + 1)) (strandInclAll n)
+      (htr.traceRadical_le_comap_strandInclAll n) := (rfl)
 
 /-- The induced strand map is computed by applying `strandInclAll` to any representative. -/
 @[simp]

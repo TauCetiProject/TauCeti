@@ -256,6 +256,17 @@ omit [Fact (IsSelfAdjoint (δ : ℂ))] in
   rw [normalizedQuotientTrace_apply,
     htr.quotientStarPositiveFunctional_quotientStrandIncl_mul_jonesProjection,
     normalizedQuotientTrace_apply, pow_succ]; ring
+omit [Fact (IsSelfAdjoint (δ : ℂ))] in
+/-- The trace expectation onto the preceding positive Jones quotient closes the last
+strand and reincludes the result. -/
+@[simp] theorem traceExpectation_range_quotientStrandIncl (hδ : δ ∈ jonesLoopParameters)
+    (n : ℕ) (x : htr.Quotient (n + 1)) :
+    (htr.quotientStrandIncl n).range.traceExpectation
+        (htr.normalizedQuotientTrace hδ (n + 1)).toLinearMap x =
+      htr.quotientStrandIncl n (htr.quotientExpectation n x) := by
+  rw [toLinearMap_normalizedQuotientTrace,
+    htr.traceExpectation_range_quotientStrandIncl_of_ne_zero
+      (isUnit_of_mem_jonesLoopParameters hδ).ne_zero]
 end JonesTower
 section CStarTower
 variable {δ : ℝ} [Fact (IsSelfAdjoint (δ : ℂ))]
