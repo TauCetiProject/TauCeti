@@ -160,6 +160,11 @@ theorem qaoaState_nil (C : (ι → Bool) → ℝ) : qaoaState C [] = plusState �
   simp [qaoaState_def]
 
 @[simp]
+theorem qaoaState_cons (C : (ι → Bool) → ℝ) (a : ℝ × ℝ) (θ : List (ℝ × ℝ)) :
+    qaoaState C (a :: θ) = qaoaUnitary C θ *ᵥ (qaoaLayer C a *ᵥ plusState ι) := by
+  simp [qaoaState_def, mulVec_mulVec]
+
+@[simp]
 theorem qaoaState_append (C : (ι → Bool) → ℝ) (θ θ' : List (ℝ × ℝ)) :
     qaoaState C (θ ++ θ') = qaoaUnitary C θ' *ᵥ qaoaState C θ := by
   simp [qaoaState_def, mulVec_mulVec]
@@ -216,11 +221,7 @@ theorem sum_norm_sq_qaoaState (C : (ι → Bool) → ℝ) (θ : List (ℝ × ℝ
 @[simp]
 theorem qaoaMean_nil (C D : (ι → Bool) → ℝ) :
     qaoaMean C D [] = (∑ x, D x) / 2 ^ Fintype.card ι := by
-  have h (x : ι → Bool) : ‖plusState ι x‖ ^ 2 = ((2 : ℝ) ^ Fintype.card ι)⁻¹ := by
-    rw [plusState_apply, norm_pow, norm_inv, Complex.norm_real,
-      Real.norm_of_nonneg (Real.sqrt_nonneg 2), ← pow_mul, mul_comm, pow_mul, inv_pow,
-      Real.sq_sqrt zero_le_two, inv_pow]
-  simp only [qaoaMean_def, qaoaState_nil, h, ← sum_mul, div_eq_mul_inv]
+  simp only [qaoaMean_def, qaoaState_nil, norm_plusState_apply_sq, ← sum_mul, div_eq_mul_inv]
 
 /-- An upper bound on `D` bounds every QAOA expectation of `D`. -/
 theorem qaoaMean_le_of_forall_le (C : (ι → Bool) → ℝ) {D : (ι → Bool) → ℝ} {c : ℝ}
