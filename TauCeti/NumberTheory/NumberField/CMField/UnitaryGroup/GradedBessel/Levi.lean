@@ -123,7 +123,6 @@ theorem besselLeviSection_mem_besselRationalPoints {a : adelicUnitaryGroup E (1 
       MulEquiv.apply_symm_apply, map_apply, infiniteGradedCoords_besselLeviSection,
       finiteGradedCoords_besselLeviSection,
       infinitePart_rationalEmbedding, finitePart_rationalEmbedding] <;>
-    -- Both coordinates are the base change of the graded inclusion of `γ`.
     rw [← GeneralLinearGroup.map_apply, map_gradedInclusion] <;>
     simp [coe_fromBlocksGL, coe_gradedInclusion, coe_unitaryEquivOfEq]
 

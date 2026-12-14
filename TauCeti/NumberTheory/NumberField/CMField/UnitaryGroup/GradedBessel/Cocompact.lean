@@ -14,11 +14,9 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 /-!
 # The rational points of the adelic Bessel group are cocompact
 
-For `V = (J, x)` over a CM field `E` and a grading `Y` of `J` with scalar `N ≠ 0`, the rational
-points `R(E)` of the adelic Bessel group `R(𝔸) ⊆ G(s)` are cocompact: the Levi part of `g ∈ R(𝔸)`
-is moved into a compact set by a rational point of the definite group `U(X)`, and the unipotent
-part (`exists_isCompact_forall_exists_besselRationalPoints_mul_mem_of_mem_gradedUnipotent`, which
-needs no `N ≠ 0`) by a rational unitriangular matrix and a rational unitriangular isometry.
+For a grading `Y` of `V = (J, x)` with `N ≠ 0`, the rational points `R(E)` of the adelic Bessel
+group `R(𝔸) ⊆ G(s)` are cocompact: the Levi part is moved into a compact set by a rational point of
+`U(X)`, the unipotent part (which needs no `N ≠ 0`) by rational unitriangular matrices.
 
 ## Main results
 
@@ -54,14 +52,16 @@ private theorem strictBlockTriangular_of_mem_gradedUnipotent {μ : adelicUnitary
       V.frame.1⁻¹ : GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E)),
       ((V.frame.2 * (μ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 * V.frame.2⁻¹ :
         GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])) - 1).StrictBlockTriangular
-      fun i ↦ -gradedGrade X m (Y.indexEquiv i) := fun i l h ↦ by
-  have h' : gradedGrade X m (Y.indexEquiv i) ≤ gradedGrade X m (Y.indexEquiv l) := by
-    beta_reduce at h; omega
-  have h₁ := mem_gradedUnipotent_iff.1 hμ₁ _ _ h'
-  have h₂ := mem_gradedUnipotent_iff.1 hμ₂ _ _ h'
-  simp only [coe_infiniteGradedCoords, coe_finiteGradedCoords, submatrix_apply,
-    Equiv.symm_apply_apply] at h₁ h₂
-  rw [Matrix.sub_apply, sub_eq_zero]
+      fun i ↦ OrderDual.toDual (gradedGrade X m (Y.indexEquiv i)) := fun i l h ↦ by
+  -- Both graded coordinates minus `1` raise the grade, also after reindexing by `Y.indexEquiv`.
+  replace h := OrderDual.toDual_le_toDual.1 h
+  have h₁ := ((mem_gradedUnipotent_iff_raisesDegree.1 hμ₁).submatrix Y.indexEquiv).apply_eq_zero
+    (r := i) (s := l) (by simp only [Function.comp_apply]; omega)
+  have h₂ := ((mem_gradedUnipotent_iff_raisesDegree.1 hμ₂).submatrix Y.indexEquiv).apply_eq_zero
+    (r := i) (s := l) (by simp only [Function.comp_apply]; omega)
+  simp only [submatrix_apply, Matrix.sub_apply, sub_eq_zero, coe_infiniteGradedCoords,
+    coe_finiteGradedCoords, Equiv.symm_apply_apply] at h₁ h₂
+  rw [Matrix.sub_apply, sub_eq_zero, prodRingEquiv_symm_apply]
   rcases eq_or_ne i l with rfl | hil
   · exact Prod.ext (by simpa using h₁) (by simpa using h₂)
   · exact Prod.ext (by simpa [one_apply, hil] using h₁) (by simpa [one_apply, hil] using h₂)
@@ -84,7 +84,7 @@ theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem_of_mem_grade
     Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦ insert 0 (insert 1 D)
   have hB : IsCompact B :=
     isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ (hD.insert 1).insert 0
-  let lev (i : ι) : ℤ := -gradedGrade X m (Y.indexEquiv i)
+  let lev (i : ι) : ℤᵒᵈ := OrderDual.toDual (gradedGrade X m (Y.indexEquiv i))
   obtain ⟨K, hK, hKmem⟩ := V.exists_isCompact_forall_exists_rationalEmbedding_mul_mem
     (hB.image (continuous_const.matrix_mul (continuous_id.matrix_map continuous_fst)) :
       IsCompact ((fun M ↦ (↑V.frame.1⁻¹ : Matrix ι ι _) * M.map Prod.fst) '' B))
@@ -96,24 +96,25 @@ theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem_of_mem_grade
   rw [← inv_mem_iff, ← map_inv] at hμ₁ hμ₂
   obtain ⟨r, hr, hrB⟩ := exists_mem_unitriangularSubgroup_mul_map_apply_mem f (map_zero f)
     (map_one f) hfq (V.strictBlockTriangular_of_mem_gradedUnipotent Y hμ₁ hμ₂)
-  -- Multiplying a pair by a rational matrix multiplies each component (`map_mul`).
-  have hpr (A : Matrix ι ι (InfiniteAdeleRing E)) (B : Matrix ι ι 𝔸ᶠ[E]) (Q : Matrix ι ι E) :
-      ((prodRingEquiv ι _ _).symm (A, B) * Q.map f).map Prod.fst = A * Q.map (algebraMap E _) ∧
-        ((prodRingEquiv ι _ _).symm (A, B) * Q.map f).map Prod.snd =
-          B * Q.map (algebraMap E _) := by
-    have h := map_mul (prodRingEquiv ι _ _) ((prodRingEquiv ι _ _).symm (A, B)) (Q.map f)
-    rw [RingEquiv.apply_symm_apply] at h
-    exact Prod.ext_iff.1 h
+  have hsplit (A : Matrix ι ι (InfiniteAdeleRing E)) (B : Matrix ι ι 𝔸ᶠ[E]) :
+      ((prodRingEquiv ι _ _).symm (A, B)).map Prod.fst = A ∧
+        ((prodRingEquiv ι _ _).symm (A, B)).map Prod.snd = B := by
+    simpa only [prodRingEquiv_apply, Prod.ext_iff] using (prodRingEquiv ι _ _).apply_symm_apply _
   obtain ⟨β, hβH, hβK⟩ := hKmem μ r hr
-    ⟨_, fun i _ k _ ↦ hrB i k, by beta_reduce; rw [(hpr _ _ _).1]; simp [mul_assoc]⟩
-    ⟨_, fun i _ k _ ↦ hrB i k, by beta_reduce; rw [(hpr _ _ _).2]; simp [mul_assoc]⟩
+    ⟨_, fun i _ k _ ↦ hrB i k, by
+      beta_reduce; rw [← RingHom.coe_fst (R := InfiniteAdeleRing E) (S := 𝔸ᶠ[E]), Matrix.map_mul,
+        Matrix.map_map, ← RingHom.coe_comp, RingHom.fst_comp_prod, RingHom.coe_fst, (hsplit _ _).1]
+      simp [mul_assoc]⟩
+    ⟨_, fun i _ k _ ↦ hrB i k, by
+      beta_reduce; rw [← RingHom.coe_snd (R := InfiniteAdeleRing E) (S := 𝔸ᶠ[E]), Matrix.map_mul,
+        Matrix.map_map, ← RingHom.coe_comp, RingHom.snd_comp_prod, RingHom.coe_snd, (hsplit _ _).2]
+      simp [mul_assoc]⟩
   refine ⟨V.rationalEmbedding β, ?_, hβK⟩
   -- `β` is unitriangular, so it lies in the unipotent group and hence in `R(E)`.
   refine (V.mem_besselRationalPoints_iff Y).2 ⟨β, gradedUnipotent_le_gradedBesselGroup
-    (mem_gradedUnipotent_iff.2 fun i j h ↦ ?_), rfl⟩
-  rw [Grading.coe_unitaryGroupEquiv, submatrix_apply, blockUnitriangular_iff_forall_le.1
-    ((mem_unitriangularSubgroup _).1 hβH) _ _ (by simpa [lev] using h)]
-  exact congrFun (congrFun (submatrix_one_equiv Y.indexEquiv.symm) i) j
+    (mem_gradedUnipotent_iff_blockUnitriangular.2 ?_), rfl⟩
+  simpa [lev, Function.comp_def, Grading.coe_unitaryGroupEquiv] using
+    ((mem_unitriangularSubgroup _).1 hβH).submatrix Y.indexEquiv.symm.injective
 
 /-- **The rational Bessel group is cocompact.** For `N ≠ 0` there is a compact set `K ⊆ G(s)`
 such that every `g ∈ R(𝔸)` has a rational point `γ ∈ R(E)` with `γ g ∈ K`. -/

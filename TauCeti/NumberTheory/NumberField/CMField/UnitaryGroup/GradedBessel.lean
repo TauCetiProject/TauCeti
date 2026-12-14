@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 import TauCeti.Topology.Algebra.Group.Units
 
 /-!
@@ -102,11 +103,10 @@ theorem coe_finiteGradedCoords (g : adelicUnitaryGroup E s) :
 theorem ext_gradedCoords {a b : adelicUnitaryGroup E s}
     (h₁ : V.infiniteGradedCoords Y a = V.infiniteGradedCoords Y b)
     (h₂ : V.finiteGradedCoords Y a = V.finiteGradedCoords Y b) : a = b := by
-  -- The coordinates are the parts of `g`, transported by equivalences.
   simp only [infiniteGradedCoords, finiteGradedCoords, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom,
     Function.comp_apply, EmbeddingLike.apply_eq_iff_eq] at h₁ h₂
-  exact Subtype.ext (Prod.ext (by simpa using congrArg Subtype.val h₁)
-    (by simpa using congrArg Subtype.val h₂))
+  exact (adelicUnitaryGroup.prodEquiv E s).injective
+    (by simpa only [adelicUnitaryGroup.prodEquiv_apply] using Prod.ext h₁ h₂)
 
 /-- The infinite graded coordinates of `x⁻¹ γ x` are those of `γ` mapped to the adeles. -/
 theorem coe_infiniteGradedCoords_rationalEmbedding (γ : unitaryGroupOf V.gram) :
