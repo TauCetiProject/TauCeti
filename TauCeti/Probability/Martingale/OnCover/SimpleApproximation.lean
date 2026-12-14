@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.OnCover
-import TauCeti.Probability.Martingale.Difference.Lp
+import TauCeti.Probability.Martingale.Difference.Lp.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator

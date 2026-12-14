@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Burkholder.Envelope
 public import TauCeti.Probability.Martingale.Transform.Simple
 import TauCeti.Probability.Martingale.Burkholder.Simple
-import TauCeti.Probability.Martingale.Difference.Lp
+import TauCeti.Probability.Martingale.Difference.Lp.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
 import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 
