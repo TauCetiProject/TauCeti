@@ -151,8 +151,9 @@ theorem hypergeometricLogSolution_def (a b : ℂ) (n : ℕ) (z : ℂ) :
 `cₖ = (−m)ₖ (b)ₖ / ((n)ₖ k!) (ψ(1 + m − k) + ψ(b + k) − ψ(1 + k) − ψ(n + k))` for `k ≤ m` and
 `cₖ = (−1)ᵐ m! (k − 1 − m)! (b)ₖ / ((n)ₖ k!)` for `k > m`, with the principal logarithm. For
 `n ≥ 1` and `b ∉ {n − 1, n − 2, …}` it solves 15.10.1 with `c = n` and `a = −m` on the slit unit
-disk (`Complex.hypergeometricLogSolutionNegNat_ode`); outside the unit disk the infinite sum is
-Lean's value of a divergent `tsum`. -/
+disk (`Complex.hypergeometricLogSolutionNegNat_ode`). For `b ∉ {0, −1, −2, …}` the infinite sum
+diverges for `‖z‖ > 1` and is then Lean's junk value of the `tsum`; for `b ∈ {0, −1, −2, …}` it is
+a polynomial. -/
 def hypergeometricLogSolutionNegNat (m : ℕ) (b : ℂ) (n : ℕ) (z : ℂ) : ℂ :=
   ordinaryHypergeometric (-m : ℂ) b (n : ℂ) z * log z -
     ∑ k ∈ Ico 1 n, ((n - 1)! * (k - 1)! : ℂ) /
@@ -266,7 +267,7 @@ private theorem ascPochhammer_eval_one_sub_neg_natCast_ne_zero (m k : ℕ) :
     have h' : -(m : ℤ) = j + 1 := by exact_mod_cast h
     omega
 
-/-- The coefficients `pₖ` of the finite sum of DLMF 15.10.8 satisfy
+/-- The coefficients `pₖ` of the finite sum of DLMF 15.10.8–15.10.10 satisfy
 `pₖ₊₁ (k + 1 − a) (k + 1 − b) = −k (k − (n − 1)) pₖ` for `1 ≤ k` and `k + 1 < n`, here with
 `n = m + 1` and `k = 1 + i`. -/
 private theorem logLaurentCoeff_succ {a b : ℂ} {m i : ℕ} (hi : i + 2 ≤ m)
@@ -291,15 +292,15 @@ private theorem logLaurentCoeff_succ {a b : ℂ} {m i : ℕ} (hi : i + 2 ≤ m)
   field_simp
   ring
 
-/-- The telescoping terms `pₖ (k − a) (k − b) y^{1−k}` of the finite sum of DLMF 15.10.8, for
-`k = 1 + i ≤ m = n − 1`, and `0` beyond. -/
+/-- The telescoping terms `pₖ (k − a) (k − b) y^{1−k}` of the finite sum of DLMF 15.10.8–15.10.10,
+for `k = 1 + i ≤ m = n − 1`, and `0` beyond. -/
 private def logLaurentTail (a b : ℂ) (m : ℕ) (y : ℂ) (i : ℕ) : ℂ :=
   if i < m then
     logLaurentCoeff a b (m + 1) (1 + i) * ((1 + i : ℕ) - a) * ((1 + i : ℕ) - b) * y ^ (-(i : ℤ))
   else 0
 
-/-- Each term of the finite sum of DLMF 15.10.8 under the hypergeometric operator is a difference
-of consecutive telescoping terms. -/
+/-- Each term of the finite sum of DLMF 15.10.8–15.10.10 under the hypergeometric operator is a
+difference of consecutive telescoping terms. -/
 private theorem logLaurent_term_eq_sub {a b : ℂ} {m i : ℕ} (hi : i < m)
     (hA : ∀ k < m + 1, (ascPochhammer ℂ k).eval (1 - a) ≠ 0)
     (hB : ∀ k < m + 1, (ascPochhammer ℂ k).eval (1 - b) ≠ 0) (y : ℂ) :
@@ -326,7 +327,7 @@ private theorem logLaurent_term_eq_sub {a b : ℂ} {m i : ℕ} (hi : i < m)
     linear_combination logLaurentCoeff a b (m + 1) (1 + i) * (1 + i) * Y * him
 
 /-- The hypergeometric operator with `c = n`, multiplied by `z`, maps the finite sum of
-DLMF 15.10.8 to the constant `n − 1`: the sum telescopes. -/
+DLMF 15.10.8–15.10.10 to the constant `n − 1`: the sum telescopes. -/
 private theorem logLaurent_telescope {a b : ℂ} {n : ℕ} (hn : n ≠ 0)
     (hA : ∀ k < n, (ascPochhammer ℂ k).eval (1 - a) ≠ 0)
     (hB : ∀ k < n, (ascPochhammer ℂ k).eval (1 - b) ≠ 0) (y : ℂ) :
@@ -355,7 +356,7 @@ private theorem logLaurent_telescope {a b : ℂ} {n : ℕ} (hn : n ≠ 0)
   ring
 
 /-- The hypergeometric operator with `c = n`, multiplied by `z`, maps the finite sum of
-DLMF 15.10.8 to the constant `n − 1`. -/
+DLMF 15.10.8–15.10.10 to the constant `n − 1`. -/
 private theorem mul_hypergeometricOperator_logLaurent {a b : ℂ} {n : ℕ} (hn : n ≠ 0)
     (hA : ∀ k < n, (ascPochhammer ℂ k).eval (1 - a) ≠ 0)
     (hB : ∀ k < n, (ascPochhammer ℂ k).eval (1 - b) ≠ 0) {z : ℂ} (hz : z ≠ 0) :
@@ -520,7 +521,7 @@ private theorem logSolution_ode {a b : ℂ} {n : ℕ} {G : ℕ → ℂ} (hn : n 
 
 /-! ### The Wronskian -/
 
-/-- The finite sum of DLMF 15.10.8 times `zⁿ` is a polynomial. -/
+/-- The finite sum of DLMF 15.10.8–15.10.10 times `zⁿ` is a polynomial. -/
 private theorem pow_mul_logLaurent (a b : ℂ) (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
     z ^ n * logLaurent a b n z =
       ∑ k ∈ Ico 1 n, logLaurentCoeff a b n k * (-1) ^ k * z ^ (n - k) := by
@@ -528,7 +529,7 @@ private theorem pow_mul_logLaurent (a b : ℂ) (n : ℕ) {z : ℂ} (hz : z ≠ 0
   refine sum_congr rfl fun k hk ↦ ?_
   rw [mul_left_comm, TauCeti.pow_mul_neg_zpow_neg (mem_Ico.mp hk).2.le hz, mul_assoc]
 
-/-- The derivative of the finite sum of DLMF 15.10.8 times `zⁿ` is a polynomial. -/
+/-- The derivative of the finite sum of DLMF 15.10.8–15.10.10 times `zⁿ` is a polynomial. -/
 private theorem pow_mul_deriv_logLaurent (a b : ℂ) (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
     z ^ n * deriv (logLaurent a b n) z =
       ∑ k ∈ Ico 1 n, logLaurentCoeff a b n k * k * (-1) ^ (k + 1) * z ^ (n - (k + 1)) := by
