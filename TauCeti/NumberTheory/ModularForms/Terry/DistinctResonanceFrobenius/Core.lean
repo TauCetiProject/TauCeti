@@ -18,9 +18,10 @@ public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 /-!
 # Core constructions for fundamental systems at a distinct integral resonance
-This file develops the higher-order logarithmic fundamental-system construction requested in
-TauCetiRoadmap, `ModularCovariantDifferentialEquations/README.md`, §7.3, as accepted in roadmap
-PR 5007.  The accepted-files packet has SHA-256
+The cusp-indicial background appears in TauCetiRoadmap,
+`ModularCovariantDifferentialEquations/README.md`, §3.5, as accepted in roadmap PR 5007.  The full
+formal scope is the complete distinct-integral-resonance logarithmic fundamental system.  The
+accepted-files packet has SHA-256
 `a5b3f7d59b738920afd55b87424cb0aecf9b22a00fa120067dda9b4c5dbdbeb6`.
 The first section isolates the exact two-dimensional obstruction which every generic construction
 must retain.  It is deliberately stated in matrix form: the degree-one coefficient operator has a
@@ -545,7 +546,6 @@ theorem forcedFundamental_isSolution (z : ℂ) :
 /-- The actual forced-logarithm fundamental matrix is nonsingular at every cover point. -/
 theorem det_forcedFundamental_ne_zero (z : ℂ) : (forcedFundamental z).det ≠ 0 := by
   simpa [forcedFundamental] using Complex.exp_ne_zero z
-
 /-- The solution with constant coordinate vector `c` in the explicit forced fundamental matrix. -/
 def forcedCombination (c : Fin 2 → ℂ) (z : ℂ) : Fin 2 → ℂ :=
   forcedFundamental z *ᵥ c
