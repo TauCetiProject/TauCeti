@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Field.IsAlgClosed
 public import TauCeti.RingTheory.AlgebraicIndependent.Topological
 import Mathlib.FieldTheory.AlgebraicClosure
-import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.Topology.Algebra.Field
 
 /-!
@@ -72,16 +71,10 @@ theorem dense_setOf_isAlgebraic_adjoin_iff {s : Set L} :
     Dense {y : L | IsAlgebraic (adjoin K s) y} ↔
       ∀ F : IntermediateField K L, s ⊆ F → IsComplete (F : Set L) → IsAlgClosed F → F = ⊤ := by
   refine ⟨fun hd F hsF hFc hFa ↦ ?_, fun h ↦ ?_⟩
-  · -- An element algebraic over `K(s) ⊆ F` is algebraic over the algebraically closed `F`, so it
-    -- lies in `F`; as `F` is closed, it contains the closure of these elements.
-    have hsub : {y : L | IsAlgebraic (adjoin K s) y} ⊆ F := fun y hy ↦ by
-      have hyF : IsAlgebraic F y := IsAlgebraic.tower_top_of_subalgebra_le
-        (A := (adjoin K s).toSubalgebra) (B := F.toSubalgebra) (adjoin_le_iff.mpr hsF) hy
-      obtain ⟨x, rfl⟩ := IsAlgClosed.isIntegral_iff_mem_range.mp hyF.isIntegral
-      simp
-    refine SetLike.coe_injective (Set.eq_univ_of_univ_subset ?_)
-    rw [← hd.closure_eq]
-    exact hFc.isClosed.closure_subset_iff.mpr hsub
+  · -- `F` contains the image of the identity of `L`.
+    exact eq_top_iff.mpr fun y _ ↦
+      (AlgHom.id K L).fieldRange_le_of_dense_setOf_isAlgebraic_adjoin continuous_id hd
+        hFc.isClosed (by simpa using hsF) (AlgHom.mem_fieldRange.mpr ⟨y, rfl⟩)
   · -- The closure of the algebraically closed field `A` of elements algebraic over `K(s)` is a
     -- complete algebraically closed intermediate field containing `s`, hence all of `L`.
     set A := algebraicClosure (adjoin K s) L
