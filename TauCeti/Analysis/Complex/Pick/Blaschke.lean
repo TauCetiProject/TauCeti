@@ -12,11 +12,11 @@ public import TauCeti.Analysis.Complex.Pick.Parameters
 # Finite Blaschke products and Schur parameters
 
 A finite Blaschke product of degree `n` on the open unit disc (`TauCeti.IsFiniteBlaschkeProduct`)
-is a Schur function. Its Schur step is a finite Blaschke product of degree `n - 1`, and the inverse
-Schur step at a point of the open disc raises the degree by one. Hence a Schur function is a finite
-Blaschke product of degree `n` exactly when its Schur parameters `γ₀, …, γₙ₋₁` lie in the open
-unit disc and `γₙ` has modulus one. In particular the degree of a finite Blaschke product is
-determined by the function on the disc.
+is a Schur function. For positive degree `n`, its Schur step is a finite Blaschke product of
+degree `n - 1`, and the inverse Schur step at a point of the open disc raises the degree by one.
+Hence a Schur function is a finite Blaschke product of degree `n` exactly when its Schur parameters
+`γ₀, …, γₙ₋₁` lie in the open unit disc and `γₙ` has modulus one. In particular the degree of a
+finite Blaschke product is determined by the function on the disc.
 
 ## Main statements
 
