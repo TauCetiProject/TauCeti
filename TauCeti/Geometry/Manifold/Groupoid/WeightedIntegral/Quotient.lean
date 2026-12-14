@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.GroupAction.ActionGroupoid.Basic
-public import TauCeti.Geometry.Manifold.Groupoid.WeightedIntegral
+public import TauCeti.Geometry.Manifold.Groupoid.WeightedIntegral.Basic
 public import TauCeti.Geometry.Manifold.Orientation.Pullback
 public import TauCeti.Geometry.Manifold.Orientation.Quotient
 import Mathlib.Topology.Algebra.ProperAction.CompactlyGenerated
@@ -133,7 +133,7 @@ theorem integralTopForm_smul_mpullback_eq_inv_natCast_mul
   have hfib : π ⁻¹' {π x} = {y | Nonempty (x ⟶ y)} := by
     ext y
     exact eq_comm.trans (hπC x y)
-  rw [hfib, hc.finsum_mem_setOf_nonempty_hom_eq_inv hs hm x]
+  rw [hfib, hc.finsum_mem_setOf_nonempty_hom_eq_inv hs x, hm x]
   rfl
 
 variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']

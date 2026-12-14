@@ -35,8 +35,9 @@ For a groupoid, dividing a nonnegative function `β` by its sums `x ↦ ∑ᶠ a
 arrows with source `x` gives a cutoff function, as soon as every orbit meets the locus where `β` is
 nonzero and `β` satisfies the compactness condition (`TauCeti.Quiver.isCutoff_div_finsum`). The
 sums are constant along orbits, by `Quiver.Total.finsum_mem_preimage_left_singleton_eq_of_iso`.
-If every object of the groupoid has `m` automorphisms, the values of a cutoff function on each
-isomorphism class sum to `m⁻¹` (`TauCeti.Quiver.IsCutoff.finsum_mem_setOf_nonempty_hom_eq_inv`).
+In a groupoid, the values of a cutoff function on the isomorphism class of `x` sum to the inverse
+of the number of automorphisms of `x`
+(`TauCeti.Quiver.IsCutoff.finsum_mem_setOf_nonempty_hom_eq_inv`).
 
 Cutoff functions turn sums over the arrows of a proper groupoid into locally finite sums, as needed
 to average data along its orbits. Smooth cutoff functions of proper étale manifold groupoids are
@@ -200,23 +201,23 @@ theorem isCutoff_div_finsum (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.
     exact hfin hK
 
 /-- **A cutoff function sums to the inverse isotropy order on each orbit.** In a groupoid whose
-source map is a local homeomorphism and whose objects all have `m` automorphisms, the values of a
-cutoff function at the objects isomorphic to `x` sum to `m⁻¹`: each such object is the target of
-exactly `m` arrows out of `x`. -/
+source map is a local homeomorphism, the values of a cutoff function at the objects isomorphic to
+`x` sum to the inverse of the number of automorphisms of `x`: each such object is the target of as
+many arrows out of `x` as `x` has automorphisms. -/
 theorem IsCutoff.finsum_mem_setOf_nonempty_hom_eq_inv {c : C → ℝ} (hc : IsCutoff c)
-    (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.Total C → C)) {m : ℕ}
-    (hm : ∀ x : C, Nat.card (x ⟶ x) = m) (x : C) :
-    ∑ᶠ y ∈ {y | Nonempty (x ⟶ y)}, c y = (m : ℝ)⁻¹ := by
+    (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.Total C → C)) (x : C) :
+    ∑ᶠ y ∈ {y | Nonempty (x ⟶ y)}, c y = (Nat.card (x ⟶ x) : ℝ)⁻¹ := by
   have hfin : (Quiver.Total.left ⁻¹' {x} ∩ Quiver.Total.right ⁻¹' Function.support c).Finite :=
     (hc.finite_preimage_left_singleton_inter hs x).subset
       (inter_subset_inter_right _ (preimage_mono (subset_tsupport c)))
-  -- Each object isomorphic to `x` is the target of `m` arrows out of `x`, and the others of none.
+  -- Each object isomorphic to `x` is the target of as many arrows out of `x` as `x` has
+  -- automorphisms, and the others of none.
   have hcard (y : C) : Nat.card (x ⟶ y) • c y =
-      {y | Nonempty (x ⟶ y)}.indicator (fun y ↦ (m : ℝ) * c y) y := by
+      {y | Nonempty (x ⟶ y)}.indicator (fun y ↦ (Nat.card (x ⟶ x) : ℝ) * c y) y := by
     by_cases hy : Nonempty (x ⟶ y)
     · obtain ⟨f⟩ := hy
       rw [indicator_of_mem (show y ∈ {y | Nonempty (x ⟶ y)} from ⟨f⟩), nsmul_eq_mul,
-        ← Nat.card_congr (asIso f).homToEquiv, hm]
+        ← Nat.card_congr (asIso f).homToEquiv]
     · have : IsEmpty (x ⟶ y) := not_nonempty_iff.1 hy
       rw [indicator_of_notMem (show y ∉ {y | Nonempty (x ⟶ y)} from hy), Nat.card_of_isEmpty,
         zero_smul]

@@ -98,14 +98,18 @@ theorem preimage_left_singleton (x : V) :
   · rintro ⟨p, h⟩
     exact congrArg Quiver.Total.left h.symm
 
+/-- An arrow `x ⟶ y`, for some object `y`, is determined by its total arrow. -/
+theorem mk_sigma_injective (x : V) :
+    Function.Injective fun p : Σ y, (x ⟶ y) ↦ (⟨x, p.1, p.2⟩ : Quiver.Total V) := by
+  rintro ⟨y, f⟩ ⟨y', f'⟩ h
+  obtain ⟨-, rfl, hf⟩ := Quiver.Total.mk.inj h
+  exact Sigma.ext rfl hf
+
 /-- A sum over the total arrows with source `x` is a sum over the arrows `x ⟶ y`. -/
 theorem finsum_mem_preimage_left_singleton {M : Type*} [AddCommMonoid M]
     (g : Quiver.Total V → M) (x : V) :
     ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {x}, g a = ∑ᶠ p : Σ y, (x ⟶ y), g ⟨x, p.1, p.2⟩ := by
-  rw [preimage_left_singleton, finsum_mem_range]
-  rintro ⟨y, f⟩ ⟨y', f'⟩ h
-  obtain ⟨-, rfl, hf⟩ := Quiver.Total.mk.inj h
-  exact Sigma.ext rfl hf
+  rw [preimage_left_singleton, finsum_mem_range (mk_sigma_injective x)]
 
 /-- A sum of a function of the target over the total arrows with source `x` counts each object
 `y` as many times as there are arrows `x ⟶ y`, provided only finitely many of these arrows have a
@@ -114,25 +118,13 @@ theorem finsum_mem_preimage_left_singleton_eq_finsum_natCard_smul {M : Type*} [A
     (g : V → M) (x : V)
     (hg : (Quiver.Total.left ⁻¹' {x} ∩ Quiver.Total.right ⁻¹' Function.support g).Finite) :
     ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {x}, g a.right = ∑ᶠ y, Nat.card (x ⟶ y) • g y := by
-  set φ : (Σ y, (x ⟶ y)) → Quiver.Total V := fun p ↦ ⟨x, p.1, p.2⟩
-  have hφ : Function.Injective φ := by
-    rintro ⟨y, f⟩ ⟨y', f'⟩ h
-    obtain ⟨-, rfl, hf⟩ := Quiver.Total.mk.inj h
-    exact Sigma.ext rfl hf
   have hfin : (Sigma.fst ⁻¹' Set.univ ∩ Function.support fun p : Σ y, (x ⟶ y) ↦ g p.1).Finite :=
-    (hg.preimage hφ.injOn).subset fun p ⟨_, hp⟩ ↦ ⟨rfl, hp⟩
+    (hg.preimage (mk_sigma_injective x).injOn).subset fun p ⟨_, hp⟩ ↦ ⟨rfl, hp⟩
   -- Group the arrows out of `x` by their targets.
   rw [finsum_mem_preimage_left_singleton (fun a ↦ g a.right), ← finsum_mem_univ,
     ← Set.preimage_univ, ← TauCeti.finsum_mem_fiberwise _ _ _ hfin, finsum_mem_univ]
   refine finsum_congr fun y ↦ ?_
-  have hy : Sigma.fst ⁻¹' {y} = Set.range (Sigma.mk y : (x ⟶ y) → Σ y, (x ⟶ y)) := by
-    ext ⟨z, f⟩
-    constructor
-    · rintro rfl
-      exact ⟨f, rfl⟩
-    · rintro ⟨f', h⟩
-      exact congrArg Sigma.fst h.symm
-  rw [hy, finsum_mem_range sigma_mk_injective]
+  rw [← Set.range_sigmaMk, finsum_mem_range sigma_mk_injective]
   exact TauCeti.finsum_const (g y)
 
 end Quiver
