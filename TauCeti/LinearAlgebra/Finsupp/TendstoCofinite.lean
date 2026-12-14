@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-public import Mathlib.Order.Filter.TendstoCofinite
+public import TauCeti.Order.Filter.TendstoCofinite
 
 /-!
 # Pullback and pushforward along maps with finite fibres
@@ -18,7 +18,10 @@ linear map `Filter.TendstoCofinite.lcomapDomain`. In the other direction Mathlib
 `Filter.TendstoCofinite.lmapDomain` is that pushforward as a linear map.
 
 The two are transposes of each other for the pairing `Finsupp.linearCombination`
-(`Filter.TendstoCofinite.linearCombination_mapDomain`), and both are functorial in `f`.
+(`Filter.TendstoCofinite.linearCombination_mapDomain`). Precomposition is functorial in `f`
+(`Filter.TendstoCofinite.lcomapDomain_id`, `Filter.TendstoCofinite.lcomapDomain_comp`); the
+functoriality of `mapDomain` is `Filter.TendstoCofinite.mapDomain_id` and
+`Filter.TendstoCofinite.mapDomain_comp` in `TauCeti.Order.Filter.TendstoCofinite`.
 -/
 
 public section
@@ -67,34 +70,6 @@ end lcomapDomain
 section mapDomain
 
 variable {R M}
-
-/-- The value of the pushforward at `b` is the sum over the fibre of `f` above `b`. -/
-theorem mapDomain_apply (f : α → β) [TendstoCofinite f] (v : α → M) (b : β) :
-    mapDomain f v b = ∑ a ∈ (finite_preimage_singleton f b).toFinset, v a := by
-  rfl
-
-/-- Pushing forward along the identity is the identity. -/
-@[simp]
-theorem mapDomain_id (v : α → M) : mapDomain (_root_.id : α → α) v = v := by
-  ext a
-  simp [mapDomain_apply]
-
-/-- Pushing forward along `g ∘ f` is pushing forward along `f`, then along `g`. -/
-theorem mapDomain_comp (f : α → β) [TendstoCofinite f] (g : β → γ) [TendstoCofinite g]
-    (v : α → M) : mapDomain (g ∘ f) v = mapDomain g (mapDomain f v) := by
-  classical
-  ext c
-  simp only [mapDomain_apply]
-  rw [← Finset.sum_fiberwise_of_maps_to (g := f)
-    (t := (finite_preimage_singleton g c).toFinset) (by simp)]
-  refine Finset.sum_congr rfl fun b hb ↦ Finset.sum_congr ?_ fun _ _ ↦ rfl
-  ext a
-  simp only [Set.Finite.mem_toFinset, Set.mem_preimage, Set.mem_singleton_iff,
-    Finset.mem_filter, Function.comp_apply] at hb ⊢
-  constructor
-  · exact fun h ↦ h.2
-  · rintro rfl
-    exact ⟨hb, rfl⟩
 
 variable (R M) in
 /-- `Filter.TendstoCofinite.mapDomain`, the sum over the fibres of a map with finite fibres,

@@ -253,7 +253,7 @@ theorem H1cDualMap_comp :
     (g.comp f).H1cDualMap R M h h'' = g.H1cDualMap R M h' h'' ∘ₗ f.H1cDualMap R M h h' := by
   ext φ e
   simp only [coe_H1cDualMap_apply, LinearMap.coe_comp, Function.comp_apply]
-  exact congrFun (mapDomain_comp f.edge g.edge (φ : G.Edge → M)) e
+  exact congrFun (mapDomain_comp g.edge f.edge (φ : G.Edge → M)) e
 
 end Dual
 
