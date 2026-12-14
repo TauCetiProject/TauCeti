@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Stages
 
 /-!
@@ -27,8 +26,6 @@ slice of the induced splitting at the vector `x_T X`, that is the zero term of `
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.hasSum_apply_homSlice`: if the theta values of the rational matrix
-  slices are summable, `θ(f) = Σ_{ξ ∈ M_{n′×p}(E)} θ₀(f[x_T⁻¹ ξ])`.
 * `TauCeti.IsotropicSplitting.zeroTerm_swap_homSource`: the zero term of `Hom(V, T)` for the
   splitting of `V` with `k` and `l` exchanged is the zero term of the induced splitting with `k`
   and `l` exchanged.
@@ -39,14 +36,13 @@ slice of the induced splitting at the vector `x_T X`, that is the zero term of `
 ## References
 
 Ported from `New.Space.Splitting.homSlice`, `New.Space.Splitting.homSlice_eq_slice`,
-`New.Space.Splitting.hasSum_theta_homSlice`, `New.Space.Splitting.homSlice_rho` and the first
-step of `New.Space.Splitting.symm_homSource_zeroTerm_eq_integral` in
+`New.Space.Splitting.homSlice_rho` and the first step of
+`New.Space.Splitting.symm_homSource_zeroTerm_eq_integral` in
 `src/Lib/Weil/DualPair/MixedModel.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). The source fixes `θ` to be the theta
-functional and proves the expansion from its summation formula; here `θ` is any lattice invariant
-form, the measures are those of `TauCeti.IsotropicSplitting.zeroTerm`, and the expansion assumes
-the summability of the rational slices.
+functional; here `θ` is any lattice invariant form, and the measures are those of
+`TauCeti.IsotropicSplitting.zeroTerm`.
 -/
 
 public section
@@ -105,7 +101,7 @@ theorem homSlice_inv_frame_mul_map (ξ : Matrix n' p E) :
 
 variable {θ θ₀}
 
-section Expansion
+section Swap
 
 variable [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
   (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
@@ -113,27 +109,6 @@ variable [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
     (V₀.hom T).rationalVectors.range)}
   [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7) (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
-
-include hθ h₄ h₇ hθ₀ in
-/-- **The theta value is the sum of the theta values of the rational matrix slices**: if the
-family `θ₀(f[x_T⁻¹ ξ])`, `ξ ∈ M_{n′×p}(E)`, is summable, its sum is `θ(f)`. Here `E` contains
-primitive fourth and seventh roots of unity, `θ` is invariant under the rational vectors of
-`Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for a right-invariant probability measure
-on its core quotient, and the slices are taken against a right-invariant probability measure `μ`
-on `𝔸^{n′ × p} / E^{n′ × p}`. -/
-theorem hasSum_apply_homSlice {f : W.spaceOfData (pairSigns s' s)}
-    (hf : Summable fun ξ : Matrix n' p E ↦ θ₀ (D.homSlice T W μ θ θ₀
-      (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
-        ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) f)) :
-    HasSum (fun ξ : Matrix n' p E ↦ θ₀ (D.homSlice T W μ θ θ₀
-      (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
-        ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) f)) (θ f) := by
-  -- Reindex the sum over `n′ × p → E` of main's expansion by `Function.uncurry`.
-  let e : Matrix n' p E ≃ (n' × p → E) := (Equiv.curry n' p E).symm
-  simp only [homSlice_inv_frame_mul_map] at hf ⊢
-  exact (e.hasSum_iff (f := fun η ↦ θ₀ ((D.homSource T).slice W μ θ θ₀
-    ((FramedHermitianSpace.standard E (n' × p)).rationalVectors η) f))).2
-    ((D.homSource T).hasSum_apply_slice W μ hθ h₄ h₇ hθ₀ ((e.summable_iff).1 hf))
 
 include hθ h₄ h₇ hθ₀ in
 /-- **Exchanging the frames commutes with inducing the splitting**: the zero term of `Hom(V, T)`
@@ -150,7 +125,7 @@ theorem zeroTerm_swap_homSource :
     rw [swap_k, ← kCoord_def, homSource_kCoord, homSource_k, swap_lCoord, ← mul_kronecker_mul,
       ← transpose_mul, kCoord_mul_l, transpose_zero, kronecker_zero]
 
-end Expansion
+end Swap
 
 end Slice
 
