@@ -94,6 +94,20 @@ variable [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [RiemannianBundle (fun y : X' ↦ TangentSpace I'' y)]
   [IsContMDiffRiemannianBundle I'' 1 V' (fun y : X' ↦ TangentSpace I'' y)]
 
+omit [IsManifold I ∞ M] [IsManifold I' ∞ X] [IsManifold I'' ∞ X'] [FiniteDimensional ℝ E]
+  [FiniteDimensional ℝ V] [FiniteDimensional ℝ V'] [I.Boundaryless] [I''.Boundaryless]
+  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
+  [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)]
+  [RiemannianBundle (fun y : X' ↦ TangentSpace I'' y)]
+  [IsContMDiffRiemannianBundle I'' 1 V' (fun y : X' ↦ TangentSpace I'' y)] in
+/-- The coordinate expression of a `C²` map `v` at `f x` is `C²` at the coordinate expression of
+`f` at the chart centre of `x`. -/
+private theorem contDiffAt_writtenInExtChartAt_of_contMDiff (hv : ContMDiff I' I'' 2 v) (x : M) :
+    ContDiffAt ℝ 2 (writtenInExtChartAt I' I'' (f x) v)
+      (writtenInExtChartAt I I' x f (extChartAt I x x)) := by
+  rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)]
+  exact (hv (f x)).contDiffAt_writtenInExtChartAt
+
 omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] [FiniteDimensional ℝ V'] [I''.Boundaryless]
   [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)]
   [RiemannianBundle (fun y : X' ↦ TangentSpace I'' y)]
@@ -110,14 +124,11 @@ private theorem eventually_normalClass_trivializationAt_symm_fderiv_normalChartL
           (fderiv ℝ (writtenInExtChartAt I' I'' (f x) v) (writtenInExtChartAt I I' x f z)
             (f.normalChartLift hn ν x z))) =
         f.normalMap g (u := fun y ↦ y) hn hn' (.of_eq h) (ν ((extChartAt I x).symm z)) := by
-  have hΨ : ContDiffAt ℝ 2 (writtenInExtChartAt I' I'' (f x) v) (extChartAt I' (f x) (f x)) :=
-    (hv (f x)).contDiffAt_writtenInExtChartAt
+  have hΨ := contDiffAt_writtenInExtChartAt_of_contMDiff (f := f) hv x
   have hu : ContinuousAt (writtenInExtChartAt I I' x f) (extChartAt I x x) :=
     ((f.contMDiff x).contDiffAt_writtenInExtChartAt).continuousAt
   have hd : ∀ᶠ z in 𝓝 (extChartAt I x x),
       DifferentiableAt ℝ (writtenInExtChartAt I' I'' (f x) v) (writtenInExtChartAt I I' x f z) := by
-    rw [← writtenInExtChartAt_apply_extChartAt (I := I) (I' := I') (f := f)
-      (mem_extChartAt_source x)] at hΨ
     exact hu.eventually ((hΨ.eventually (by simp)).mono fun _ h ↦ h.differentiableAt (by simp))
   have hsrc : (f : M → X) ⁻¹' (extChartAt I' (f x)).source ∈ 𝓝 x :=
     f.contMDiff.continuous.continuousAt.preimage_mem_nhds (extChartAt_source_mem_nhds (f x))
@@ -158,10 +169,8 @@ private theorem cauchyRiemannLinearization_writtenInExtChartAt_comp (h : v ∘ f
       cauchyRiemannLinearization j₀ (K.inChart (v (f x)))
         (writtenInExtChartAt I' I'' (f x) v ∘ writtenInExtChartAt I I' x f) ξ
         (extChartAt I x x) := by
-  have hc := writtenInExtChartAt_comp (I := I) (I' := I') (I'' := I'') (g := v) (s := univ)
-    (f.contMDiff.continuous.continuousWithinAt (x := x))
-  simp only [preimage_univ, univ_inter, ModelWithCorners.Boundaryless.range_eq_univ,
-    nhdsWithin_univ] at hc
+  have hc := f.contMDiff.continuous.continuousAt.writtenInExtChartAt_comp (I := I) (I' := I')
+    (I'' := I'') (g := v) (x := x)
   rw [← h]
   ext w
   simp only [cauchyRiemannLinearization_apply, hc.fderiv_eq, hc.eq_of_nhds, Function.comp_apply]
@@ -175,7 +184,7 @@ omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V']
 `v` of the chart lift of `ν`, is `dv` composed with the chart linearization of `f` in the
 direction of `ν`. -/
 private theorem cauchyRiemannLinearization_fderiv_normalChartLift (hn : n ≠ 0) (h : v ∘ f = g)
-    (h2 : 2 ≤ n) (hv : ContMDiff I' I'' 2 v) {x : M}
+    (hv : ContMDiff I' I'' 2 v) {x : M}
     (hf : ∀ᶠ y in 𝓝 x, IsPseudoholomorphicAt j J f y)
     (hvJ : ∀ᶠ y in 𝓝 (f x), IsPseudoholomorphicAt J K v y)
     {ν : Π x, f.isImmersion.NormalSpace x hn}
@@ -190,9 +199,7 @@ private theorem cauchyRiemannLinearization_fderiv_normalChartLift (hn : n ≠ 0)
   set Ψ := writtenInExtChartAt I' I'' (f x) v
   have huz₀ : u z₀ = extChartAt I' (f x) (f x) :=
     writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)
-  have hΨ : ContDiffAt ℝ 2 Ψ (u z₀) := by
-    rw [huz₀]
-    exact (hv (f x)).contDiffAt_writtenInExtChartAt
+  have hΨ : ContDiffAt ℝ 2 Ψ (u z₀) := contDiffAt_writtenInExtChartAt_of_contMDiff hv x
   -- `dΨ` intertwines the structures read in the charts at `f x` and `v (f x)`.
   have hJK : ∀ᶠ y in 𝓝 (u z₀), (fderiv ℝ Ψ y).comp (J.inChart (f x) y) =
       (K.inChart (v (f x)) (Ψ y)).comp (fderiv ℝ Ψ y) := by
@@ -211,7 +218,7 @@ private theorem cauchyRiemannLinearization_fderiv_normalChartLift (hn : n ≠ 0)
       (extChartAt_target_mem_nhds (v (f x)))).differentiableAt (by simp)
   have hcomp := cauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero
     (j.inChart x z₀) (J.inChart (f x)) (K.inChart (v (f x))) u (f.normalChartLift hn ν x) Ψ z₀
-    ((((f.contMDiff x).of_le h2).contDiffAt_writtenInExtChartAt).differentiableAt (by simp)) hξ
+    ((f.contMDiff x).mdifferentiableAt hn).differentiableAt_writtenInExtChartAt hξ
     hΨ hJ hK hJK (eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero hf).self_of_nhds
   have hlin : f.normalChartLinearization hn j J ν x =
       cauchyRiemannLinearization (j.inChart x z₀) (J.inChart (f x)) u
@@ -248,12 +255,9 @@ theorem normalClass_normalChartLinearization_normalMap (hn : n ≠ 0) (hn' : n' 
   -- is differentiable at the chart centre.
   have hξ' : DifferentiableAt ℝ (fun z ↦ fderiv ℝ (writtenInExtChartAt I' I'' (f x) v)
       (writtenInExtChartAt I I' x f z) (f.normalChartLift hn ν x z)) (extChartAt I x x) := by
-    have hΨ := (hv (f x)).contDiffAt_writtenInExtChartAt
-    rw [← writtenInExtChartAt_apply_extChartAt (I := I) (I' := I') (f := f)
-      (mem_extChartAt_source x)] at hΨ
+    have hΨ := contDiffAt_writtenInExtChartAt_of_contMDiff (f := f) hv x
     exact (((hΨ.fderiv_right (m := 1) le_rfl).differentiableAt (by simp)).comp _
-      ((((f.contMDiff x).of_le h2).contDiffAt_writtenInExtChartAt).differentiableAt
-        (by simp))).clm_apply hξ
+      ((f.contMDiff x).mdifferentiableAt hn).differentiableAt_writtenInExtChartAt).clm_apply hξ
   have hg : ∀ᶠ y in 𝓝 x, IsPseudoholomorphicAt j K g y := by
     filter_upwards [hf, f.contMDiff.continuous.continuousAt.eventually hvJ] with y hy hvy
     rw [← h]
@@ -264,7 +268,7 @@ theorem normalClass_normalChartLinearization_normalMap (hn : n ≠ 0) (hn' : n' 
   rw [← normalClass_cauchyRiemannLinearization_eq_of_lift h2' hdim' hg
       (mdifferentiableAt_section_normalMap f g hn hn' h h2 h2' hdim hdim' hv hν) hξ'
       (eventually_normalClass_trivializationAt_symm_fderiv_normalChartLift hn hn' h hv ν x) w,
-    cauchyRiemannLinearization_fderiv_normalChartLift hn h h2 hv hf hvJ hξ w,
+    cauchyRiemannLinearization_fderiv_normalChartLift hn h hv hf hvJ hξ w,
     normalMap_normalClass_of_comp f g hn hn' h]
 
 variable {P' G G' : Type*} [NormedAddCommGroup P'] [NormedSpace ℝ P'] [FiniteDimensional ℝ P']
