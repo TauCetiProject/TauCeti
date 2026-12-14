@@ -99,7 +99,8 @@ theorem traceQuotientAdjunction_unit_app (M : ModuleCat.{v} R) :
   rw [traceQuotientHomEquiv_apply, Category.comp_id]
 
 /-- The right orthogonal of a projective family is reflective in the module category. -/
-noncomputable instance : Reflective (ofObj P).rightOrthogonal.ι where
+noncomputable instance instReflectiveRightOrthogonalOfObj :
+    Reflective (ofObj P).rightOrthogonal.ι where
   L := traceQuotientReflector P
   adj := traceQuotientAdjunction P
 
