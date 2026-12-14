@@ -35,6 +35,8 @@ under the module structure `Module.compHom M ρ`, the element `a ∈ R` acts as 
 
 ## Main results
 
+* `LinearMap.map_smul_of_smul_top_le_ker`: scalar congruence modulo a submodule acting into
+  the kernel gives scalar compatibility of a linear map.
 * `LinearMap.map_eq_zero_of_mem_ker_smul_top`: a map semilinear along `σ` kills `ker σ • P`.
 * `LinearMap.CompatibleSMul.of_compHom`: `S`-linear maps between modules on which `R` acts through
   `σ` commute with the action of `R`.
@@ -46,6 +48,24 @@ under the module structure `Module.compHom M ρ`, the element `a ∈ R` acts as 
 -/
 
 public section
+
+namespace LinearMap
+
+variable {k A M Q : Type*} [CommRing k] [Ring A] [Algebra k A]
+  [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
+  [AddCommGroup Q] [Module k Q]
+
+/-- A map whose kernel contains `I M` sends the action of `a` to that of `c` whenever
+`a - algebraMap k A c` lies in `I`. For the augmentation fibre, `I` is the positive-degree part. -/
+theorem map_smul_of_smul_top_le_ker (q : M →ₗ[k] Q) (I : Submodule k A)
+    (hqker : I • (⊤ : Submodule k M) ≤ ker q)
+    {a : A} {c : k} (ha : a - algebraMap k A c ∈ I) (x : M) :
+    q (a • x) = c • q x := by
+  have h : (a - algebraMap k A c) • x ∈ ker q :=
+    hqker (Submodule.smul_mem_smul ha Submodule.mem_top)
+  simpa [mem_ker, sub_smul, sub_eq_zero] using h
+
+end LinearMap
 
 namespace LinearMap
 

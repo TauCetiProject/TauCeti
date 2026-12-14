@@ -131,15 +131,9 @@ theorem bijective_liftBaseChange_of_fiber [Module.Projective A M]
     q.map_smul_of_smul_top_le_ker (positivePart 𝒜)
       (by simpa only [positivePart_def] using hqker.ge)
       (by simpa only [positivePart_def] using hε a) x
-  -- Since `a - ε a` lies in the positive part, `A` vanishes in negative degrees.
-  have h𝒜 : ∀ p < 0, 𝒜 p = ⊥ := by
-    intro p hp
-    refine (Submodule.eq_bot_iff _).mpr fun a ha => ?_
-    have h := mem_positivePart_iff.mp (by simpa only [positivePart_def] using hε a) p hp.le
-    rwa [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub,
-      DirectSum.decompose_of_mem_same 𝒜 ha,
-      DirectSum.decompose_of_mem_ne 𝒜 (SetLike.algebraMap_mem_graded 𝒜 (ε a)) hp.ne',
-      sub_zero] at h
+  have h𝒜 : ∀ p < 0, 𝒜 p = ⊥ :=
+    eq_bot_of_neg_of_forall_sub_algebraMap_mem_positivePart fun a =>
+      ⟨ε a, by simpa only [positivePart_def] using hε a⟩
   let f := fiberComparison 𝒜 G H σ hσ
   have hQ : ∀ p < bM, H.piece p = ⊥ := by
     intro p hp
@@ -194,7 +188,7 @@ theorem exists_tensorProduct_equiv_of_fiber
           (ofInternalGrading H)).grading.piece G.piece 0 ∧
       ∀ x, q (e (1 ⊗ₜ[k] x)) = x := by
   let : Module.Projective k Q :=
-    projective_of_ker_eq_positive_smul_top 𝒜 ε q hsurj
+    projective_of_ker_eq_positivePart_smul_top 𝒜 ε q hsurj
       (by simpa only [positivePart_def] using hqker) (by simpa only [positivePart_def] using hε)
   obtain ⟨σ, hqσ, hσ⟩ := hq.exists_rightInverse hsurj
   rw [neg_zero] at hσ

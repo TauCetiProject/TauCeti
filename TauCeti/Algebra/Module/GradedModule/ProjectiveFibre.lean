@@ -27,24 +27,6 @@ the positive-degree action with the action of the augmentation ideal.
 
 public section
 
-namespace LinearMap
-
-variable {k A M Q : Type*} [CommRing k] [Ring A] [Algebra k A]
-  [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
-  [AddCommGroup Q] [Module k Q]
-
-/-- A map whose kernel contains `I M` sends the action of `a` to that of `c` whenever
-`a - algebraMap k A c` lies in `I`. For the augmentation fibre, `I` is the positive-degree part. -/
-theorem map_smul_of_smul_top_le_ker (q : M →ₗ[k] Q) (I : Submodule k A)
-    (hqker : I • (⊤ : Submodule k M) ≤ ker q)
-    {a : A} {c : k} (ha : a - algebraMap k A c ∈ I) (x : M) :
-    q (a • x) = c • q x := by
-  have h : (a - algebraMap k A c) • x ∈ ker q :=
-    hqker (Submodule.smul_mem_smul ha Submodule.mem_top)
-  simpa [mem_ker, sub_smul, sub_eq_zero] using h
-
-end LinearMap
-
 namespace TauCeti
 
 variable {k A M Q : Type*} [CommRing k] [Ring A] [Algebra k A]
@@ -54,7 +36,7 @@ variable {k A M Q : Type*} [CommRing k] [Ring A] [Algebra k A]
 
 /-- The augmentation fibre of a projective module is projective over the coefficient ring.
 The fibre is specified by a surjective map with kernel the positive-degree action. -/
-theorem projective_of_ker_eq_positive_smul_top [Module.Projective A M]
+theorem projective_of_ker_eq_positivePart_smul_top [Module.Projective A M]
     (ε : A →ₐ[k] k) (q : M →ₗ[k] Q) (hsurj : Function.Surjective q)
     (hqker : LinearMap.ker q = positivePart 𝒜 • (⊤ : Submodule k M))
     (hε : ∀ a, a - algebraMap k A (ε a) ∈ positivePart 𝒜) : Module.Projective k Q := by
@@ -62,9 +44,7 @@ theorem projective_of_ker_eq_positive_smul_top [Module.Projective A M]
     intro a ha
     have hc : algebraMap k A (ε a) ∈ positivePart 𝒜 := by
       simpa only [sub_sub_cancel] using sub_mem ha (hε a)
-    have hzero := (mem_positivePart_iff.mp hc) 0 le_rfl
-    rw [DirectSum.decompose_of_mem_same 𝒜 (SetLike.algebraMap_mem_graded 𝒜 (ε a))] at hzero
-    simpa using congrArg ε hzero
+    simpa using congrArg ε (algebraMap_eq_zero_of_mem_positivePart hc)
   let π : M →ₛₗ[ε.toRingHom] Q :=
     { toFun := fun x => q x
       map_add' := q.map_add
