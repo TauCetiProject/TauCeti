@@ -381,7 +381,8 @@ private theorem isSpecialInert_of_not_isSquare (hmin : minpoly ℤ θ = X ^ 2 - 
     · exact subset_span (by simp)
     · refine subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton_iff.mpr ?_))
       rw [map_sub, algebraMap_eq_sq_add hα]
-      simp [hQdef, map_ofNat]
+      simp only [map_intCast, hQdef, eq_intCast, Int.cast_sub, Int.cast_ofNat, aeval_sub, map_pow,
+        aeval_X, map_ofNat]
       ring
   have hv := span_sub_intCast_mem_primesOver hmin hgen hc
   have : (span {(p : 𝓞 K), θ - c}).LiesOver (span {(p : ℤ)}) := hv.2
