@@ -30,9 +30,8 @@ coupling of the two measures, and of the Gromov–Prokhorov distance
 `TauCeti.gromovProkhorovEDist`, which minimises a Lévy–Prokhorov distance over metric couplings.
 These distances use the following facts proved here.
 
-* A relation whose distance discrepancies are at most `2 * r`, with `0 < r`, can be glued so that
-  every related pair has cross distance exactly `r`. In any metric coupling, the discrepancy
-  between two within-space distances is bounded by the sum of the two cross distances.
+* In any metric coupling, the discrepancy between two within-space distances is bounded by the
+  sum of the two cross distances.
 
 * Every pair of isometric embeddings into a common space induces a metric coupling
   (`TauCeti.IsMetricCoupling.of_isometry`); in particular the distance of `X` is a metric coupling

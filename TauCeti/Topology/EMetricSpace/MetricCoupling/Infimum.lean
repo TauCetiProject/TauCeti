@@ -78,7 +78,7 @@ private theorem biInfCross_le_edist_add_left (C : Set (X × Y)) (η : ℝ≥0∞
     (x x' : X) (y : Y) :
     biInfCross C η x y ≤ edist x x' + biInfCross C η x' y := by
   simp only [biInfCross, ENNReal.add_iInf]
-  refine le_iInf fun p ↦ iInf_le_of_le p ?_
+  refine iInf_mono fun p ↦ ?_
   calc
     edist x p.val.1 + η + edist p.val.2 y ≤
         (edist x x' + edist x' p.val.1) + η + edist p.val.2 y := by
@@ -91,7 +91,7 @@ private theorem biInfCross_le_add_edist_right (C : Set (X × Y)) (η : ℝ≥0�
     (x : X) (y y' : Y) :
     biInfCross C η x y ≤ biInfCross C η x y' + edist y' y := by
   simp only [biInfCross, ENNReal.iInf_add]
-  refine le_iInf fun p ↦ iInf_le_of_le p ?_
+  refine iInf_mono fun p ↦ ?_
   calc
     edist x p.val.1 + η + edist p.val.2 y ≤
         edist x p.val.1 + η + (edist p.val.2 y' + edist y' y) := by

@@ -83,15 +83,13 @@ theorem edist_le_add_add_of_edist_le_add_two_mul {A B : Type*}
     (a a' p₁ q₁ : A) (b p₂ q₂ : B) (h : edist p₁ q₁ ≤ edist p₂ q₂ + 2 * η) :
     edist a a' ≤ (edist a p₁ + η + edist p₂ b) + (edist a' q₁ + η + edist q₂ b) := by
   calc
-    edist a a' ≤ edist a p₁ + (edist p₁ q₁ + edist q₁ a') :=
-      (edist_triangle a p₁ a').trans (by
-        gcongr
-        exact edist_triangle p₁ q₁ a')
+    edist a a' ≤ edist a p₁ + (edist p₁ q₁ + edist q₁ a') := by
+      simpa only [add_assoc] using edist_triangle4 a p₁ q₁ a'
     _ ≤ edist a p₁ + (edist p₂ q₂ + 2 * η + edist q₁ a') := by
       gcongr
     _ ≤ edist a p₁ + (edist p₂ b + edist q₂ b + 2 * η + edist q₁ a') := by
       gcongr
-      simpa only [edist_comm b q₂] using edist_triangle p₂ b q₂
+      exact edist_triangle_right p₂ q₂ b
     _ = (edist a p₁ + η + edist p₂ b) + (edist a' q₁ + η + edist q₂ b) := by
       rw [two_mul, edist_comm q₁ a']
       ac_rfl
