@@ -11,9 +11,10 @@ public import Mathlib.CategoryTheory.Bicategory.Product
 # Interchanging coordinate arrows under a pseudofunctor
 
 A pseudofunctor on a product of bicategories compares the two orders of applying
-one arrow from each factor. The comparison uses both compositors and the source
-unitors. No source or target strictness is required. Its direction agrees with
-the left-then-right to right-then-left tensorator convention.
+one arrow from each factor. In diagrammatic `≫` order, it goes from the
+second-coordinate-then-first-coordinate composite to the
+first-coordinate-then-second-coordinate composite. The comparison uses both
+compositors and the source unitors. No source or target strictness is required.
 
 This is the general comparison underlying recovery of a Gray-monoid tensorator
 from a cubical tensor pseudofunctor. Cubical normalization and monoidal object
