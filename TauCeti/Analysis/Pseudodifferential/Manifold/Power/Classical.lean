@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.L2
+import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 
 /-!
@@ -112,15 +113,6 @@ private theorem negPow_natCast_mul_toL2 {τ : ℝ≥0}
     rw [Nat.cast_succ, add_one_mul, LinearPMap.negPow_add hpos, mul_apply_eq_comp, hT, ih,
       pow_succ, mul_apply_eq_comp]
 
-/-- A positive real `σ` is `N τ` for a natural number `N` and some `0 < τ < 1`. -/
-private theorem exists_eq_natCast_mul {σ : ℝ≥0} (hσ : 0 < σ) :
-    ∃ (N : ℕ) (τ : ℝ≥0), 0 < τ ∧ τ < 1 ∧ σ = N * τ := by
-  have hN : (0 : ℝ≥0) < (⌊σ⌋₊ + 1 : ℕ) := by positivity
-  refine ⟨⌊σ⌋₊ + 1, σ / (⌊σ⌋₊ + 1 : ℕ), div_pos hσ hN, (div_lt_one hN).2 ?_,
-    (mul_div_cancel₀ σ hN.ne').symm⟩
-  push_cast
-  exact Nat.lt_floor_add_one σ
-
 include hpos in
 /-- **The negative powers are classical once the fractional ones are.** Let `P` be a classical
 pseudodifferential operator of order `m ≥ 0` on a compact manifold whose realization `A` in
@@ -144,7 +136,7 @@ theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_forall_lt_one
       rw [LinearPMap.negPow_zero hpos, one_apply_eq_self, LinearMap.id_apply]⟩
     simpa using id_mem_classicalPseudodifferentialOperators
   -- `A^{-σ} = (A^{-τ})^N` for `σ = N τ` with `0 < τ < 1`.
-  obtain ⟨N, τ, hτ, hτ1, rfl⟩ := exists_eq_natCast_mul hσ
+  obtain ⟨N, τ, hτ, hτ1, rfl⟩ := exists_eq_natCast_mul_of_pos hσ
   obtain ⟨T, hT, hTu⟩ := H τ hτ hτ1
   refine ⟨T ^ N, ?_, negPow_natCast_mul_toL2 hA h hpos hTu N⟩
   convert pow_mem_classicalPseudodifferentialOperators hT N using 2
@@ -237,7 +229,7 @@ theorem classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_forall_lt_one
       rw [← hT, LinearPMap.negPow_zero hpos, one_apply_eq_self, LinearMap.id_apply]
     simp [classicalPrincipalSymbol_id x hξ]
   -- `T = T_τ ^ N` for `σ = N τ` with `0 < τ < 1`, and principal symbols multiply.
-  obtain ⟨N, τ, hτ, hτ1, rfl⟩ := exists_eq_natCast_mul hσ
+  obtain ⟨N, τ, hτ, hτ1, rfl⟩ := exists_eq_natCast_mul_of_pos hσ
   obtain ⟨T', hT', hT'u, hT'ξ⟩ := H τ hτ hτ1
   obtain rfl : T = T' ^ N := LinearMap.ext fun u ↦ hinj <| by
     rw [← hT, negPow_natCast_mul_toL2 hA h hpos hT'u]
