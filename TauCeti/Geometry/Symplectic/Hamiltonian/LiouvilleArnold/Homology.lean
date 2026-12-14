@@ -32,7 +32,9 @@ The orbit map descends to a homeomorphism from the orbit space of translation by
 (`TauCeti.SmoothTwoForm.IsSymplectic.orbitRelQuotientHamiltonianFlowStabilizerHomeomorph`); this
 orbit space is the model of `(ι → ℝ) / Λ` on which `AddSubgroup.orbitRelQuotientFirstHomologyEquiv`
 computes first homology, and the isomorphism is that computation transported along the
-homeomorphism.
+homeomorphism. The construction follows the one of `TauCeti.lieExpFirstHomologyEquiv` for the
+first homology of a connected commutative Lie group, with the orbit map of the flow action in
+place of the exponential.
 
 The class of a loop `γ` in `L` goes to `Γ 1 - Γ 0` for any continuous `Γ : [0, 1] → ι → ℝ` with
 `γ t = Γ t • x` (`hamiltonianFlowFirstHomologyEquiv_loopClass`, in the namespace
@@ -57,6 +59,9 @@ Singular chains with integer coefficients are defined on spaces in the lowest un
   homeomorphism from the orbit space of translation by `Λ` onto `L`, `[v] ↦ v • x`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowFirstHomologyEquiv`: the isomorphism
   `H₁(L; ℤ) ≃ₗ[ℤ] Λ`.
+* `TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowFirstHomologyEquiv_singularHomologyMap`: on
+  classes carried from the orbit space, the isomorphism is
+  `AddSubgroup.orbitRelQuotientFirstHomologyEquiv`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowFirstHomologyEquiv_loopClass`: the period
   displacement of a loop written through the flow action.
 * `TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowPeriodLoop`: the loop `t ↦ (t l) • x` of a
@@ -157,12 +162,14 @@ is a regular point of `F`, the first singular homology of `L` with integer coeff
 stabilizer `Λ` of `x` under the Hamiltonian flow action. It is first homology transported along
 `orbitRelQuotientHamiltonianFlowStabilizerHomeomorph` to the orbit space of translation by `Λ`,
 where `AddSubgroup.orbitRelQuotientFirstHomologyEquiv` identifies it with `Λ`. The stabilizer of a
-regular point is discrete (`discreteTopology_hamiltonianFlowStabilizer`). -/
+regular point is discrete (`discreteTopology_hamiltonianFlowStabilizer`), which supplies the
+discreteness hypothesis of `AddSubgroup.orbitRelQuotientFirstHomologyEquiv`. -/
 def hamiltonianFlowFirstHomologyEquiv (hdim : 2 * Fintype.card ι = finrank ℝ E) {x : M}
-    (hreg : ∀ y ∈ connectedComponentIn (F ⁻¹' {F x}) x, IsRegularPoint I 𝓘(ℝ, ι → ℝ) F y)
-    [DiscreteTopology (hσ.hamiltonianFlowStabilizer hF hcomm hc x)] :
+    (hreg : ∀ y ∈ connectedComponentIn (F ⁻¹' {F x}) x, IsRegularPoint I 𝓘(ℝ, ι → ℝ) F y) :
     ((singularChains ℤ).obj (TopCat.of (connectedComponentIn (F ⁻¹' {F x}) x))).homology 1 ≃ₗ[ℤ]
       hσ.hamiltonianFlowStabilizer hF hcomm hc x :=
+  haveI := hσ.discreteTopology_hamiltonianFlowStabilizer hF hcomm hc
+    (hreg x (mem_connectedComponentIn (mem_singleton _)))
   LinearEquiv.trans
     ((hσ.orbitRelQuotientHamiltonianFlowStabilizerHomeomorph hF hcomm hc hdim
       hreg).toHomotopyEquiv.singularHomologyIso (ModuleCat.of ℤ ℤ) 1).symm.toLinearEquiv
@@ -170,7 +177,8 @@ def hamiltonianFlowFirstHomologyEquiv (hdim : 2 * Fintype.card ι = finrank ℝ 
 
 /-- `hamiltonianFlowFirstHomologyEquiv` moves a class to the orbit space along the inverse of
 `orbitRelQuotientHamiltonianFlowStabilizerHomeomorph` and applies
-`AddSubgroup.orbitRelQuotientFirstHomologyEquiv` there. -/
+`AddSubgroup.orbitRelQuotientFirstHomologyEquiv` there. The right-hand side needs the stabilizer
+to be discrete, which `discreteTopology_hamiltonianFlowStabilizer` derives from `hreg`. -/
 theorem hamiltonianFlowFirstHomologyEquiv_apply (hdim : 2 * Fintype.card ι = finrank ℝ E) {x : M}
     (hreg : ∀ y ∈ connectedComponentIn (F ⁻¹' {F x}) x, IsRegularPoint I 𝓘(ℝ, ι → ℝ) F y)
     [DiscreteTopology (hσ.hamiltonianFlowStabilizer hF hcomm hc x)]
@@ -191,18 +199,37 @@ theorem hamiltonianFlowFirstHomologyEquiv_apply (hdim : 2 * Fintype.card ι = fi
   exact LinearMap.congr_fun
     (ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map ℤ 1 _).symm c
 
+/-- On a class carried from the orbit space by
+`orbitRelQuotientHamiltonianFlowStabilizerHomeomorph`, `hamiltonianFlowFirstHomologyEquiv` is
+`AddSubgroup.orbitRelQuotientFirstHomologyEquiv`. -/
+@[simp]
+theorem hamiltonianFlowFirstHomologyEquiv_singularHomologyMap
+    (hdim : 2 * Fintype.card ι = finrank ℝ E) {x : M}
+    (hreg : ∀ y ∈ connectedComponentIn (F ⁻¹' {F x}) x, IsRegularPoint I 𝓘(ℝ, ι → ℝ) F y)
+    [DiscreteTopology (hσ.hamiltonianFlowStabilizer hF hcomm hc x)]
+    (c : ((singularChains ℤ).obj (TopCat.of (AddAction.orbitRel.Quotient
+      (hσ.hamiltonianFlowStabilizer hF hcomm hc x) (ι → ℝ)))).homology 1) :
+    hσ.hamiltonianFlowFirstHomologyEquiv hF hcomm hc hdim hreg
+        (ContinuousMap.singularHomologyMap ℤ 1
+          (hσ.orbitRelQuotientHamiltonianFlowStabilizerHomeomorph hF hcomm hc hdim
+            hreg).toContinuousMap c) =
+      (hσ.hamiltonianFlowStabilizer hF hcomm hc x).orbitRelQuotientFirstHomologyEquiv c := by
+  rw [hamiltonianFlowFirstHomologyEquiv_apply, ← ContinuousMap.singularHomologyMap_comp,
+    Homeomorph.symm_comp_toContinuousMap, ContinuousMap.singularHomologyMap_id]
+
 /-- **Period displacement.** The homology class of a loop `γ` in the regular component `L` of `x`
 corresponds to `Γ 1 - Γ 0`, for any continuous `Γ : [0, 1] → ι → ℝ` with `γ t = Γ t • x`. -/
 theorem hamiltonianFlowFirstHomologyEquiv_loopClass (hdim : 2 * Fintype.card ι = finrank ℝ E)
     {x : M}
     (hreg : ∀ y ∈ connectedComponentIn (F ⁻¹' {F x}) x, IsRegularPoint I 𝓘(ℝ, ι → ℝ) F y)
-    [DiscreteTopology (hσ.hamiltonianFlowStabilizer hF hcomm hc x)]
     {y : connectedComponentIn (F ⁻¹' {F x}) x} (γ : Path y y) (Γ : C(unitInterval, ι → ℝ))
     (hΓ : ∀ t, (hσ.hamiltonianFlowAction hF hcomm hc (Γ t)).toMul x = γ t) :
     (hσ.hamiltonianFlowFirstHomologyEquiv hF hcomm hc hdim hreg
         (H₁AddEquivHomology ℤ _
           (loopClass ℤ (X := TopCat.of (connectedComponentIn (F ⁻¹' {F x}) x)) γ)) :
           ι → ℝ) = Γ 1 - Γ 0 := by
+  have := hσ.discreteTopology_hamiltonianFlowStabilizer hF hcomm hc
+    (hreg x (mem_connectedComponentIn (mem_singleton _)))
   rw [hamiltonianFlowFirstHomologyEquiv_apply, ContinuousMap.singularHomologyMap_loopClass]
   refine AddSubgroup.orbitRelQuotientFirstHomologyEquiv_loopClass _ _ Γ (funext fun t ↦ ?_)
   -- The lift of the transported loop is the orbit of `Γ t`, which the homeomorphism sends to
@@ -242,7 +269,6 @@ theorem coe_hamiltonianFlowPeriodLoop_apply (x : M)
 theorem hamiltonianFlowFirstHomologyEquiv_hamiltonianFlowPeriodLoop
     (hdim : 2 * Fintype.card ι = finrank ℝ E) {x : M}
     (hreg : ∀ y ∈ connectedComponentIn (F ⁻¹' {F x}) x, IsRegularPoint I 𝓘(ℝ, ι → ℝ) F y)
-    [DiscreteTopology (hσ.hamiltonianFlowStabilizer hF hcomm hc x)]
     (l : hσ.hamiltonianFlowStabilizer hF hcomm hc x) :
     hσ.hamiltonianFlowFirstHomologyEquiv hF hcomm hc hdim hreg
         (H₁AddEquivHomology ℤ _
@@ -259,7 +285,6 @@ theorem hamiltonianFlowFirstHomologyEquiv_hamiltonianFlowPeriodLoop
 theorem hamiltonianFlowFirstHomologyEquiv_symm_apply (hdim : 2 * Fintype.card ι = finrank ℝ E)
     {x : M}
     (hreg : ∀ y ∈ connectedComponentIn (F ⁻¹' {F x}) x, IsRegularPoint I 𝓘(ℝ, ι → ℝ) F y)
-    [DiscreteTopology (hσ.hamiltonianFlowStabilizer hF hcomm hc x)]
     (l : hσ.hamiltonianFlowStabilizer hF hcomm hc x) :
     (hσ.hamiltonianFlowFirstHomologyEquiv hF hcomm hc hdim hreg).symm l =
       H₁AddEquivHomology ℤ _
@@ -272,11 +297,12 @@ dimension `2 · |ι|`, if the connected component `L` of `x` in its level `F⁻�
 consists of regular points of `F`, then `H₁(L; ℤ)` has rank `|ι|`. -/
 theorem finrank_hamiltonianFlowFirstHomology (hdim : 2 * Fintype.card ι = finrank ℝ E) {x : M}
     (hreg : ∀ y ∈ connectedComponentIn (F ⁻¹' {F x}) x, IsRegularPoint I 𝓘(ℝ, ι → ℝ) F y)
-    (hL : IsCompact (connectedComponentIn (F ⁻¹' {F x}) x))
-    [DiscreteTopology (hσ.hamiltonianFlowStabilizer hF hcomm hc x)] :
+    (hL : IsCompact (connectedComponentIn (F ⁻¹' {F x}) x)) :
     finrank ℤ
         (((singularChains ℤ).obj (TopCat.of (connectedComponentIn (F ⁻¹' {F x}) x))).homology 1) =
       Fintype.card ι :=
+  have := hσ.discreteTopology_hamiltonianFlowStabilizer hF hcomm hc
+    (hreg x (mem_connectedComponentIn (mem_singleton _)))
   (hσ.hamiltonianFlowFirstHomologyEquiv hF hcomm hc hdim hreg).finrank_eq.trans
     (hσ.finrank_hamiltonianFlowStabilizer hF hcomm hc hdim hreg hL)
 

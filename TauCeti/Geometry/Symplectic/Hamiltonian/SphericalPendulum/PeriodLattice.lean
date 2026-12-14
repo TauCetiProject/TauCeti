@@ -63,6 +63,8 @@ the period lattices is derived in
   lattice of a regular fibre with `j ≠ 0` is spanned by `(T(h, j), -Θ(h, j))` and `(0, 2π)`.
 * `TauCeti.mem_hamiltonianFlowStabilizer_sphericalPendulum_period`: `(T(h, j), -Θ(h, j))` fixes
   every state over `(h, j)`.
+* `TauCeti.sphericalPendulumStabilizerBasis`: the `ℤ`-basis `(T(h, j), -Θ(h, j))`, `(0, 2π)` of
+  the period lattice of a fibre with `j ≠ 0` above the curve of relative equilibria.
 
 ## References
 
@@ -467,9 +469,10 @@ theorem hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_
   let ⟨hj, _, hz₀, hV⟩ := mem_sphericalPendulumTurningPointDomain_iff.1 hc
   hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure hj hz₀ hV hx
 
-/-- **`(T, -Θ)` is a period.** Above the curve of relative equilibria, flowing along the energy
-flow for the period `T(h, j)` of the height and then rotating back through the rotation angle
-`Θ(h, j)` fixes every state over `(h, j)`. -/
+/-- **`(T, -Θ)` is a period.** For `j ≠ 0` above the curve of relative equilibria, that is for
+`(h, j)` in `sphericalPendulumTurningPointDomain`, flowing along the energy flow for the period
+`T(h, j)` of the height and then rotating back through the rotation angle `Θ(h, j)` fixes every
+state over `(h, j)`. -/
 theorem mem_hamiltonianFlowStabilizer_sphericalPendulum_period {h j : ℝ}
     (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {x : sphericalPendulumPhaseSpace}
     (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
@@ -480,6 +483,58 @@ theorem mem_hamiltonianFlowStabilizer_sphericalPendulum_period {h j : ℝ}
         isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec x := by
   rw [hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_mem hc hx]
   exact AddSubgroup.subset_closure (mem_insert _ _)
+
+/-- **A basis of the period lattice.** For `(h, j)` with `j ≠ 0` above the curve of relative
+equilibria, the stabilizer of every state `x` over `(h, j)` is free over `ℤ` with basis
+`(T(h, j), -Θ(h, j))`, `(0, 2π)` (`sphericalPendulumStabilizerBasis_zero`,
+`sphericalPendulumStabilizerBasis_one`). -/
+noncomputable def sphericalPendulumStabilizerBasis {h j : ℝ}
+    (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {x : sphericalPendulumPhaseSpace}
+    (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    Module.Basis (Fin 2) ℤ (isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
+      isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
+      isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
+      isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec x) :=
+  Module.Basis.mk (v := ![⟨_, mem_hamiltonianFlowStabilizer_sphericalPendulum_period hc hx⟩,
+      ⟨_, mem_hamiltonianFlowStabilizer_sphericalPendulum_rotation x⟩])
+    -- The two vectors are independent over `ℤ` since `T > 0` and `2π ≠ 0`.
+    (LinearIndependent.pair_iff.2 fun m n hmn ↦ by
+      have h₀ : (m : ℝ) * sphericalPendulumPeriod h j = 0 := by
+        simpa using congrFun (congrArg Subtype.val hmn) 0
+      have hm : m = 0 := by
+        exact_mod_cast (mul_eq_zero.1 h₀).resolve_right (sphericalPendulumPeriod_pos_of_mem hc).ne'
+      subst hm
+      have h₁ : (n : ℝ) * (2 * π) = 0 := by simpa using congrFun (congrArg Subtype.val hmn) 1
+      exact ⟨rfl, by exact_mod_cast (mul_eq_zero.1 h₁).resolve_right (by positivity)⟩)
+    -- Every element of the stabilizer is an integral combination of the two vectors.
+    (fun w _ ↦ by
+      obtain ⟨m, n, hw⟩ :=
+        AddSubgroup.mem_closure_pair.1
+          ((hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_mem hc hx).le
+            w.property)
+      rw [show w = m • ⟨_, mem_hamiltonianFlowStabilizer_sphericalPendulum_period hc hx⟩ +
+          n • ⟨_, mem_hamiltonianFlowStabilizer_sphericalPendulum_rotation x⟩ from
+        Subtype.ext hw.symm]
+      exact add_mem (Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩))
+        (Submodule.smul_mem _ _ (Submodule.subset_span ⟨1, rfl⟩)))
+
+/-- The first vector of `sphericalPendulumStabilizerBasis` is `(T(h, j), -Θ(h, j))`. -/
+@[simp]
+theorem sphericalPendulumStabilizerBasis_zero {h j : ℝ}
+    (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {x : sphericalPendulumPhaseSpace}
+    (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    sphericalPendulumStabilizerBasis hc hx 0 =
+      ⟨_, mem_hamiltonianFlowStabilizer_sphericalPendulum_period hc hx⟩ := by
+  simp [sphericalPendulumStabilizerBasis]
+
+/-- The second vector of `sphericalPendulumStabilizerBasis` is `(0, 2π)`. -/
+@[simp]
+theorem sphericalPendulumStabilizerBasis_one {h j : ℝ}
+    (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {x : sphericalPendulumPhaseSpace}
+    (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    sphericalPendulumStabilizerBasis hc hx 1 =
+      ⟨_, mem_hamiltonianFlowStabilizer_sphericalPendulum_rotation x⟩ := by
+  simp [sphericalPendulumStabilizerBasis]
 
 end PeriodLattice
 
