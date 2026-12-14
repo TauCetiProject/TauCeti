@@ -84,6 +84,19 @@ private theorem mem_ancestorsBefore {x : ℕ → ℕ} {i j k : ℕ} :
       j < i ∧ ∀ l, j ≤ l → l ≤ k → forestWalk x j ≤ forestWalk x l := by
   simp [ancestorsBefore]
 
+-- Shortening the interval preserves ancestors. Extending it does too if the walk
+-- stays above its value at the old endpoint.
+private theorem ancestorsBefore_subset_of_le {x : ℕ → ℕ} {i i' k k' : ℕ}
+    (hi : i ≤ i') (hik : i ≤ k)
+    (h : ∀ l, k < l → l ≤ k' → forestWalk x k ≤ forestWalk x l) :
+    ancestorsBefore x i k ⊆ ancestorsBefore x i' k' := by
+  intro j hj
+  obtain ⟨hj, hw⟩ := mem_ancestorsBefore.mp hj
+  refine mem_ancestorsBefore.mpr ⟨hj.trans_le hi, fun l hjl hl ↦ ?_⟩
+  rcases le_or_gt l k with hlk | hkl
+  · exact hw l hjl hlk
+  · exact (hw k (hj.le.trans hik) le_rfl).trans (h l hkl hl)
+
 /-- The height of vertex `k` in depth-first order. An earlier vertex `j` is an ancestor
 exactly when the walk stays at or above its value at `j` through time `k`. -/
 def forestHeight (x : ℕ → ℕ) (k : ℕ) : ℕ := (ancestorsBefore x k k).card
@@ -91,6 +104,9 @@ def forestHeight (x : ℕ → ℕ) (k : ℕ) : ℕ := (ancestorsBefore x k k).ca
 theorem forestHeight_def (x : ℕ → ℕ) (k : ℕ) :
     forestHeight x k =
       ((range k).filter fun j ↦ ∀ l ∈ Icc j k, forestWalk x j ≤ forestWalk x l).card := (rfl)
+
+private theorem forestHeight_eq_card_ancestorsBefore (x : ℕ → ℕ) (k : ℕ) :
+    forestHeight x k = (ancestorsBefore x k k).card := (rfl)
 
 /-- On any word agreeing with the first `k` letters, the forest height is the backward
 weak-record count of the finite Łukasiewicz path through time `k`. -/
@@ -119,12 +135,14 @@ theorem forestHeight_le (x : ℕ → ℕ) (k : ℕ) : forestHeight x k ≤ k := 
 /-- The height can rise by at most one generation in one step. -/
 theorem forestHeight_succ_le (x : ℕ → ℕ) (k : ℕ) :
     forestHeight x (k + 1) ≤ forestHeight x k + 1 := by
+  simp only [forestHeight_eq_card_ancestorsBefore]
   have h : ancestorsBefore x (k + 1) (k + 1) ⊆ insert k (ancestorsBefore x k k) := by
     intro j hj
     obtain ⟨hj, h⟩ := mem_ancestorsBefore.mp hj
     rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
-    · exact mem_insert_of_mem (mem_ancestorsBefore.mpr
-        ⟨hj, fun l hl hlk ↦ h l hl (by omega)⟩)
+    · apply mem_insert_of_mem
+      exact ancestorsBefore_subset_of_le le_rfl (Nat.le_succ k) (fun _ _ _ ↦ by omega)
+        (mem_ancestorsBefore.mpr ⟨hj, h⟩)
     · exact mem_insert_self _ _
   exact (card_le_card h).trans (card_insert_le _ _)
 
@@ -134,11 +152,16 @@ def firstVisit (x : ℕ → ℕ) (k : ℕ) : ℕ := 2 * k - forestHeight x k
 theorem firstVisit_def (x : ℕ → ℕ) (k : ℕ) :
     firstVisit x k = 2 * k - forestHeight x k := (rfl)
 
+/-- The first visit and the vertex height together account for two ticks per earlier vertex. -/
+@[simp] theorem firstVisit_add_forestHeight (x : ℕ → ℕ) (k : ℕ) :
+    firstVisit x k + forestHeight x k = 2 * k := by
+  rw [firstVisit_def, Nat.sub_add_cancel ((forestHeight_le x k).trans (by omega))]
+
 @[simp] theorem firstVisit_zero (x : ℕ → ℕ) : firstVisit x 0 = 0 := by
   simp [firstVisit_def]
 
 theorem le_firstVisit (x : ℕ → ℕ) (k : ℕ) : k ≤ firstVisit x k := by
-  rw [firstVisit_def]
+  have := firstVisit_add_forestHeight x k
   have := forestHeight_le x k
   omega
 
@@ -146,8 +169,8 @@ theorem le_firstVisit (x : ℕ → ℕ) (k : ℕ) : k ≤ firstVisit x k := by
 theorem strictMono_firstVisit (x : ℕ → ℕ) : StrictMono (firstVisit x) := by
   apply strictMono_nat_of_lt_succ
   intro k
-  simp only [firstVisit_def]
-  have := forestHeight_le x k
+  have := firstVisit_add_forestHeight x k
+  have := firstVisit_add_forestHeight x (k + 1)
   have := forestHeight_succ_le x k
   omega
 
@@ -265,26 +288,22 @@ private theorem forestContourSeq_last_tick {x : ℕ → ℕ} {i : ℕ} {t : Plan
     (hx : ∀ j < t.size, x (i + j) = t.degrees.getD j 0) :
     forestContourSeq x (firstVisit x i + (2 * t.size - 1)) = forestHeight x i - 1 := by
   have ht := t.size_pos
-  have hi := forestHeight_le x i
   have hend : forestHeight x (i + t.size) ≤ forestHeight x i := by
-    rw [forestHeight, ancestorsBefore_after_tree hx le_rfl]
-    apply card_le_card
-    intro j hj
-    obtain ⟨hj, h⟩ := mem_ancestorsBefore.mp hj
-    exact mem_ancestorsBefore.mpr ⟨hj, fun l hl hl' ↦ h l hl (by omega)⟩
+    simp only [forestHeight_eq_card_ancestorsBefore, ancestorsBefore_after_tree hx le_rfl]
+    exact card_le_card (ancestorsBefore_subset_of_le le_rfl (Nat.le_add_right _ _)
+      (fun _ _ _ ↦ by omega))
   let k := i + t.size - 1
   have hk : i ≤ k := by unfold k; omega
   have hlast : k + 1 = i + t.size := by unfold k; omega
   have hle : forestHeight x i ≤ forestHeight x k := by
-    apply card_le_card
-    intro j hj
-    obtain ⟨hj, h⟩ := mem_ancestorsBefore.mp hj
-    refine mem_ancestorsBefore.mpr ⟨hj.trans_le hk, fun l hjl hl ↦ ?_⟩
-    rcases le_total l i with hli | hil
-    · exact h l hjl hli
-    · exact (h i hj.le le_rfl).trans ((forestWalk_of_tree_degrees hx).1 l hil (by omega))
-  have := forestHeight_le x k
-  rw [forestContourSeq_of_le_of_lt (k := k)] <;> simp only [hlast, firstVisit_def] <;> omega
+    simp only [forestHeight_eq_card_ancestorsBefore]
+    exact card_le_card (ancestorsBefore_subset_of_le hk le_rfl fun l hil _ ↦
+      (forestWalk_of_tree_degrees hx).1 l hil.le (by omega))
+  have := firstVisit_add_forestHeight x i
+  have := firstVisit_add_forestHeight x k
+  have := firstVisit_add_forestHeight x (i + t.size)
+  rw [forestContourSeq_of_le_of_lt (k := k) (by omega) (by rw [hlast]; omega)]
+  omega
 
 -- Inside a tree the padding tick is the step back to the parent. At depth zero this
 -- specializes to the extra zero separating consecutive tree contours.
@@ -320,7 +339,8 @@ private theorem forestContourSeq_eq_contourAtDepth (x : ℕ → ℕ) (f : PlaneF
     have hxt : ∀ j < t.size, x (i + j) = t.degrees.getD j 0 := by
       intro j hj
       rw [hx j (by omega), List.getD_append _ _ _ _ (by simpa using hj)]
-    have hi : forestHeight x i = d := hd i le_rfl (by omega)
+    have hi : forestHeight x i = d := by
+      rw [forestHeight_eq_card_ancestorsBefore, hd i le_rfl (by omega)]
     have hdi := forestHeight_le x i
     rw [ht', contourAtDepth_node_cons]
     have hbody : (d :: contourAtDepth ts (d + 1)).length = 2 * t.size - 1 := by
@@ -331,11 +351,11 @@ private theorem forestContourSeq_eq_contourAtDepth (x : ℕ → ℕ) (f : PlaneF
     by_cases h : u < 2 * t.size
     · rw [List.getD_append _ _ _ _ (by omega)]
       by_cases he : u = 2 * t.size - 1
-      · rw [List.getD_append_right _ _ _ _ (by omega), hbody, he, Nat.sub_self,
-          List.getD_cons_zero, ← hi, ← firstVisit_def, forestContourSeq_last_tick hxt]
+      · rw [List.getD_append_right _ _ _ _ (by omega)]
+        simpa [hbody, he, firstVisit_def, hi] using forestContourSeq_last_tick hxt
       rw [List.getD_append _ _ _ _ (by omega)]
       obtain _ | u := u
-      · rw [List.getD_cons_zero, Nat.add_zero, ← hi, ← firstVisit_def, forestContourSeq_firstVisit]
+      · simpa [firstVisit_def, hi] using forestContourSeq_firstVisit x i
       have htime : 2 * i - d + (u + 1) = 2 * (i + 1) - (d + 1) + u := by omega
       rw [List.getD_cons_succ, htime]
       refine ih _ (by omega) ts (i + 1) (d + 1) u ?_ ?_ (by omega) rfl
@@ -414,15 +434,11 @@ plus one of half the contour time (Duquesne–Le Gall, (2.35)). -/
 theorem abs_sub_half_le_of_firstVisit {x : ℕ → ℕ} {u : ℝ} {k : ℕ}
     (h : (firstVisit x k : ℝ) ≤ u) (h' : u ≤ firstVisit x (k + 1)) :
     |(k : ℝ) - u / 2| ≤ (forestHeight x k : ℝ) / 2 + 1 := by
-  have he (i : ℕ) : (firstVisit x i : ℝ) + forestHeight x i = 2 * (i : ℝ) := by
-    norm_cast
-    rw [firstVisit_def]
-    have := forestHeight_le x i
-    omega
-  have hs := he (k + 1)
-  push_cast at hs
+  have hk := congrArg (Nat.cast : ℕ → ℝ) (firstVisit_add_forestHeight x k)
+  have hs := congrArg (Nat.cast : ℕ → ℝ) (firstVisit_add_forestHeight x (k + 1))
+  push_cast at hk hs
   rw [abs_le]
-  constructor <;> linarith [he k, Nat.cast_nonneg (α := ℝ) (forestHeight x k),
+  constructor <;> linarith [Nat.cast_nonneg (α := ℝ) (forestHeight x k),
     Nat.cast_nonneg (α := ℝ) (forestHeight x (k + 1))]
 
 /-- At any tick between two first visits, the deviation from the first height is at most
@@ -433,8 +449,8 @@ theorem abs_forestContourSeq_sub_forestHeight_le {x : ℕ → ℕ} {k u : ℕ}
       |(forestHeight x (k + 1) : ℝ) - forestHeight x k| + 1 := by
   rcases h'.lt_or_eq with hu | rfl
   · have hc := forestContourSeq_of_le_of_lt h hu
-    rw [firstVisit_def] at hc h hu
-    have := forestHeight_le x (k + 1)
+    have := firstVisit_add_forestHeight x k
+    have := firstVisit_add_forestHeight x (k + 1)
     have hmax : (forestContourSeq x u : ℝ) ≤ forestHeight x k := by
       norm_cast
       omega
@@ -458,7 +474,8 @@ theorem abs_forestContour_sub_forestHeight_le {x : ℕ → ℕ} {k : ℕ} {u : �
     have hr := (Nat.floor_lt hu₀).mpr hu
     have ht : u - ⌊u⌋₊ ∈ Set.Icc (0 : ℝ) 1 :=
       ⟨sub_nonneg.mpr (Nat.floor_le hu₀), by linarith [Nat.lt_floor_add_one u]⟩
-    rw [forestContour_def, linearInterpolate_def, ← Real.dist_eq, ← Metric.mem_closedBall]
+    rw [forestContour_def, linearInterpolate_def, ← smul_eq_mul, ← Real.dist_eq,
+      ← Metric.mem_closedBall]
     apply (convex_closedBall _ _).add_smul_sub_mem _ _ ht
     · rw [Metric.mem_closedBall, Real.dist_eq]
       exact abs_forestContourSeq_sub_forestHeight_le hl hr.le
