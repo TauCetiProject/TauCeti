@@ -9,7 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.Lorentz
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Probability.Martingale.Basic
-import TauCeti.Probability.Martingale.Transform.MaximalWeakOne.TwoSided
+import TauCeti.Probability.Martingale.Transform.Maximal.WeakOne.TwoSided
 import TauCeti.Probability.Martingale.Transform.WeakOne
 
 /-!
