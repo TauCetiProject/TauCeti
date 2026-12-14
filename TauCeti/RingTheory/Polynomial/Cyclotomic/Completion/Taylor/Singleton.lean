@@ -8,11 +8,11 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
-import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Localization
+import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # The completion at a single order as a power series ring
@@ -59,9 +59,9 @@ unity in `B = ℚ(ζ_n)`, the expansion at `ζ` is an isomorphism `ℚ[q]^{n} �
 ## References
 
 * K. Habiro, *Cyclotomic completions of polynomial rings*, Publ. Res. Inst. Math. Sci. **40**
-  (2004), 1127–1146, §1, p. 1128, and §7.5, pp. 1145–1146: over `ℚ` the completion at `S` is the
-  product of the completions at the single orders of `S`, and the restrictions to proper subsets of
-  `S` are surjective but not injective.
+  (2004), 1127–1146, §1, p. 1128, and §7.5, pp. 1145–1146: over `ℚ` the completion at a set `S` of
+  positive orders is the product of the completions at the single orders of `S`, and the
+  restrictions to proper subsets of `S` are surjective but not injective.
 -/
 
 public section
@@ -84,15 +84,8 @@ theorem associated_X_taylorAt_fromPoly_cyclotomic_iff {S : Set ℕ} (hn : n ∈ 
     (hζ : aeval ζ (cyclotomic n R) = 0) :
     Associated PowerSeries.X (taylorAt hn ζ hζ (fromPoly R S (cyclotomic n R))) ↔
       IsUnit (aeval ζ (derivative (cyclotomic n R))) := by
-  -- The expansion of `Φ_n` is `X * w`, where `w(0) = Φ_n′(ζ)`.
-  obtain ⟨w, hw⟩ :=
-    (PowerSeries.X_dvd_iff (φ := taylorAt hn ζ hζ (fromPoly R S (cyclotomic n R)))).2
-      (by rw [constantCoeff_taylorAt, evalRoot_fromPoly, hζ])
-  have hw0 : PowerSeries.constantCoeff w = aeval ζ (derivative (cyclotomic n R)) := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, ← PowerSeries.coeff_succ_X_mul, ← hw,
-      zero_add, coeff_taylorAt_fromPoly, hasseDeriv_one]
-  rw [hw, ← hw0, ← PowerSeries.isUnit_iff_constantCoeff]
-  exact ⟨fun ⟨u, hu⟩ ↦ PowerSeries.X_mul_cancel hu ▸ u.isUnit, associated_mul_unit_right _ _⟩
+  rw [PowerSeries.associated_X_iff, coeff_taylorAt_fromPoly, hasseDeriv_one,
+    and_iff_right (by rw [constantCoeff_taylorAt, evalRoot_fromPoly, hζ])]
 
 section Singleton
 
