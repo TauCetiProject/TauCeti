@@ -15,10 +15,10 @@ import TauCeti.RepresentationTheory.Character.Charpoly
 /-!
 # Ultrametric characteristic-polynomial cancellation from trace identities
 
-Over a characteristic-zero ultrametric normed field `K`, if two finite-dimensional representations
-`ρ` and `σ` of a monoid `G` satisfy `tr (σ g) = tr (ρ g) - ∑ l, ψ l g` for a finite family of
-scalar characters `ψ l : G →* K`, then `(ρ g).charpoly` factors as
-`(σ g).charpoly * ∏ l, (X - C (ψ l g))`
+Over an additively torsion-free ultrametric normed commutative ring `K` with multiplicative norm,
+if two finite free representations `ρ` and `σ` of a monoid `G` satisfy
+`tr (σ g) = tr (ρ g) - ∑ l, ψ l g` for a finite family of scalar characters `ψ l : G →* K`, then
+`(ρ g).charpoly` factors as `(σ g).charpoly * ∏ l, (X - C (ψ l g))`
 (`Representation.charpoly_eq_mul_prod_of_trace_eq_sub_sum`). By ultrametric monic factor
 cancellation (`Polynomial.Monic.norm_coeff_le_of_mul`), any coefficientwise norm bound on
 `(ρ g).charpoly - Q * ∏ l, (X - C (ψ l g))` passes directly to `(σ g).charpoly - Q`.
@@ -26,9 +26,12 @@ cancellation (`Polynomial.Monic.norm_coeff_le_of_mul`), any coefficientwise norm
 ## Main results
 
 * `Representation.norm_coeff_charpoly_sub_le_of_trace_eq_sub_sum`: transfers a coefficientwise
-  norm bound on `(ρ g).charpoly - Q * ∏ l, (X - C (ψ l g))` to `(σ g).charpoly - Q`.
-* `Representation.norm_coeff_charpoly_sub_le_of_character_eq_sub_sum`: specialization taking
-  `Representation.character` and `Kˣ`-valued characters `ψ : ι → G →* Kˣ`.
+  norm bound on `(ρ g).charpoly - Q * ∏ l, (X - C (ψ l g))` to `(σ g).charpoly - Q` for finite
+  free representations over an ultrametric normed commutative ring with multiplicative norm and
+  unique division.
+* `Representation.norm_coeff_charpoly_sub_le_of_character_eq_sub_sum`: specialization over a
+  characteristic-zero ultrametric normed field taking `Representation.character` and `Kˣ`-valued
+  characters `ψ : ι → G →* Kˣ`.
 
 ## Provenance
 
@@ -45,14 +48,15 @@ open scoped Polynomial
 
 namespace Representation
 
-/-- If `ρ` and `σ` are finite-dimensional representations of a monoid `G` over a
-characteristic-zero ultrametric normed field `K` with `tr (σ g) = tr (ρ g) - ∑ l, ψ l g` for a
-finite family of scalar characters `ψ l : G →* K`, then any coefficientwise norm bound on
-`(ρ g).charpoly - Q * ∏ l, (X - C (ψ l g))` passes to `(σ g).charpoly - Q`. -/
+/-- If `ρ` and `σ` are finite free representations of a monoid `G` over an ultrametric normed
+commutative ring `K` with multiplicative norm and unique division satisfying
+`tr (σ g) = tr (ρ g) - ∑ l, ψ l g` for a finite family of scalar characters `ψ l : G →* K`, then
+any coefficientwise norm bound on `(ρ g).charpoly - Q * ∏ l, (X - C (ψ l g))` passes to
+`(σ g).charpoly - Q`. -/
 theorem norm_coeff_charpoly_sub_le_of_trace_eq_sub_sum {G K M N ι : Type*} [Monoid G]
-    [NormedField K] [CharZero K] [IsUltrametricDist K]
-    [AddCommGroup M] [Module K M] [FiniteDimensional K M]
-    [AddCommGroup N] [Module K N] [FiniteDimensional K N] [Fintype ι]
+    [NormedCommRing K] [NormMulClass K] [HasUniqueDiv K] [IsUltrametricDist K]
+    [AddCommGroup M] [Module K M] [Module.Free K M] [Module.Finite K M]
+    [AddCommGroup N] [Module K N] [Module.Free K N] [Module.Finite K N] [Fintype ι]
     (ρ : Representation K G M) (σ : Representation K G N) {ψ : ι → G →* K}
     (hσ : ∀ g : G, LinearMap.trace K N (σ g) = LinearMap.trace K M (ρ g) - ∑ l : ι, ψ l g)
     {g : G} {Q : K[X]} {η : ℝ}
@@ -65,9 +69,9 @@ theorem norm_coeff_charpoly_sub_le_of_trace_eq_sub_sum {G K M N ι : Type*} [Mon
   rw [sub_mul, ← hcp]
   exact hbound j
 
-/-- Specialization of `Representation.norm_coeff_charpoly_sub_le_of_trace_eq_sub_sum` taking a
-character identity `σ.character g = ρ.character g - ∑ l, (ψ l g : K)` for `Kˣ`-valued characters
-`ψ`. -/
+/-- Specialization of `Representation.norm_coeff_charpoly_sub_le_of_trace_eq_sub_sum` over a
+characteristic-zero ultrametric normed field taking a character identity
+`σ.character g = ρ.character g - ∑ l, (ψ l g : K)` for `Kˣ`-valued characters `ψ`. -/
 theorem norm_coeff_charpoly_sub_le_of_character_eq_sub_sum {G K M N ι : Type*} [Monoid G]
     [NormedField K] [CharZero K] [IsUltrametricDist K]
     [AddCommGroup M] [Module K M] [FiniteDimensional K M]
