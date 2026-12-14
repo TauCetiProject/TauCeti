@@ -19,7 +19,6 @@ import TauCeti.Algebra.GCDMonoid.Finset
 import TauCeti.Data.ENat.Map
 import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Order
-import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
 # Monomial valuations on multivariate power series

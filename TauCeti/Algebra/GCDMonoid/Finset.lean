@@ -17,7 +17,7 @@ import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.PrincipalIdealDomain
 
 /-!
-# Greatest common divisors and Bézout's identity for finite families of natural numbers
+# Greatest common divisors of finite families
 
 Natural numbers `f i`, `i ∈ s`, have greatest common divisor `1` in `ℕ` if and only if some
 integer combination of them is `1`. Mathlib's `Finset.gcd_eq_sum_mul` gives the forward direction
@@ -28,11 +28,11 @@ An element of a monoid has power one for the greatest common divisor of `f i`, `
 when it has power one for every `f i` (`Finset.pow_gcd_eq_one`), the finite form of Mathlib's
 `pow_gcd_eq_one` for two exponents.
 
-The file also records elementary `Finset.gcd` utilities for natural-valued families: invariance
-when subtracting one entry from another (`Finset.gcd_update_sub`), vanishing over `Finset.univ`
-(`Finset.gcd_univ_eq_zero_iff`), existence of two distinct positive entries when `gcd = 1` and
-`1 < ∑ w` (`Finset.exists_two_pos_of_gcd_eq_one_of_one_lt_sum`), and evaluation on `Fin 2`
-(`Finset.gcd_fin_two`).
+For natural-valued families, subtracting one entry from another preserves the gcd under the
+hypotheses of `Finset.gcd_update_sub`, and `gcd = 1` with `1 < ∑ w` forces two distinct positive
+entries (`Finset.exists_two_pos_of_gcd_eq_one_of_one_lt_sum`). In a normalized GCD monoid, a
+finite family's gcd vanishes exactly when the family is zero (`Finset.gcd_univ_eq_zero_iff`), and
+the gcd of a two-entry family is the binary gcd (`Finset.gcd_fin_two`).
 
 ## Main results
 
@@ -45,7 +45,7 @@ when subtracting one entry from another (`Finset.gcd_update_sub`), vanishing ove
 * `Finset.gcd_univ_eq_zero_iff`: on a `Fintype`, `univ.gcd f = 0 ↔ f = 0`.
 * `Finset.exists_two_pos_of_gcd_eq_one_of_one_lt_sum`: a primitive family with sum `> 1` has two
   distinct positive entries.
-* `Finset.gcd_fin_two`: `univ.gcd ![a, b] = Nat.gcd a b`.
+* `Finset.gcd_fin_two`: `univ.gcd ![a, b] = gcd a b`.
 -/
 
 public section
@@ -102,11 +102,10 @@ theorem gcd_update_sub {ι : Type*} [DecidableEq ι] (s : Finset ι) (f : ι →
       exact Nat.dvd_sub (Finset.gcd_dvd hk) (Finset.gcd_dvd hi)
     · simpa [hkj] using Finset.gcd_dvd hk (f := f)
 
-/-- On a finite type, the gcd of a natural-valued function is zero exactly when it is zero
-at every index. -/
+/-- On a finite type, the gcd of a function is zero exactly when it is zero at every index. -/
 @[simp]
-theorem gcd_univ_eq_zero_iff {ι : Type*} [Fintype ι] {f : ι → ℕ} :
-    univ.gcd f = 0 ↔ f = 0 := by
+theorem gcd_univ_eq_zero_iff {ι α : Type*} [Fintype ι] [CommMonoidWithZero α]
+    [NormalizedGCDMonoid α] {f : ι → α} : univ.gcd f = 0 ↔ f = 0 := by
   simp only [gcd_eq_zero_iff, mem_univ, true_implies, funext_iff, Pi.zero_apply]
 
 /-- A primitive family of natural numbers with sum greater than one has two distinct positive
@@ -128,8 +127,14 @@ theorem exists_two_pos_of_gcd_eq_one_of_one_lt_sum {σ : Type*} [Fintype σ]
       (Finset.dvd_gcd fun k _ ↦ if hk : k = i₀ then hk ▸ dvd_rfl else by rw [huniq k hk]; simp)
   omega
 
-/-- The gcd of a two-entry family of natural numbers is their ordinary gcd. -/
-theorem gcd_fin_two (a b : ℕ) : Finset.univ.gcd (![a, b] : Fin 2 → ℕ) = Nat.gcd a b := by
-  rw [Fin.univ_succ]; simp [Finset.gcd_insert, gcd_eq_nat_gcd]
+/-- The gcd of a two-entry family is the binary gcd of its entries. -/
+theorem gcd_fin_two {α : Type*} [CommMonoidWithZero α] [NormalizedGCDMonoid α] (a b : α) :
+    univ.gcd (![a, b] : Fin 2 → α) = GCDMonoid.gcd a b := by
+  calc
+    univ.gcd (![a, b] : Fin 2 → α) = GCDMonoid.gcd a (normalize b) := by
+      rw [Fin.univ_succ]
+      simp
+    _ = GCDMonoid.gcd a b := by
+      rw [← gcd_zero_right b, ← gcd_assoc, gcd_zero_right, _root_.normalize_gcd]
 
 end Finset

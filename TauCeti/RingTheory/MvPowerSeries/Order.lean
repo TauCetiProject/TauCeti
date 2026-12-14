@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.MvPowerSeries.Equiv
 -- Proof-only: coefficients of a difference of substitutions.
 import TauCeti.RingTheory.MvPowerSeries.Rename
 import TauCeti.RingTheory.MvPowerSeries.Substitution
-import TauCeti.Data.Finsupp.MapDomain
+import TauCeti.Data.Finsupp.Weight
 
 import Mathlib.Tactic.LinearCombination
 
@@ -276,8 +276,8 @@ theorem weightedOrder_smul [Semiring R] (f : MvPowerSeries σ R) {m : ℕ} (hm :
   by_cases hf : f = 0; · subst hf; simp [hm]
   have hf_fin := (ne_zero_iff_weightedOrder_finite w).mp hf
   obtain ⟨d, hfd, hd⟩ := exists_coeff_ne_zero_and_weightedOrder w hf_fin
-  have hwt (e : σ →₀ ℕ) : Finsupp.weight (m • w) e = m * Finsupp.weight w e := by
-    simp [Finsupp.weight_apply, Finsupp.sum, Finset.mul_sum, mul_left_comm]
+  have hwt (e : σ →₀ ℕ) : Finsupp.weight (m • w) e = m * Finsupp.weight w e :=
+    (Finsupp.weight_smul_left m w e).trans (nsmul_eq_mul _ _)
   refine le_antisymm ((weightedOrder_le (m • w) hfd).trans_eq (by
       rw [hwt, Nat.cast_mul, ← nsmul_eq_mul, hd]))
     (le_weightedOrder (m • w) fun e he ↦ coeff_eq_zero_of_lt_weightedOrder w ?_)
