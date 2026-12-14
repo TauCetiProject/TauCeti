@@ -7,9 +7,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
+public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.Analysis.Meromorphic.Basic
-public import Mathlib.RingTheory.LaurentSeries
+public import TauCeti.Analysis.Meromorphic.LaurentSeries.Germ
 
 /-!
 # Diagonal cusp transport
@@ -21,10 +22,11 @@ reality, finite-order, or distinct-eigenvalue hypothesis is imposed.
 
 noncomputable section
 
-@[expose] public section
+public section
 
 open scoped BigOperators
 open scoped UpperHalfPlane
+open scoped Topology
 
 namespace TauCeti.CuspDiagonalTransport
 
@@ -94,189 +96,9 @@ theorem integerShift_spec {J L : Type*} {P : Matrix L J ℂ} {r : J → ℂ} {s 
   simp only [integerShift, h, ↓reduceDIte]
   exact Classical.choose_spec (exists_integer_shift_of_entry_ne_zero hP h)
 
-/-- The width-`w` parameter on the upper half-plane. -/
-def qParam (w : ℝ) (τ : ℍ) : ℂ := Function.Periodic.qParam w τ
-
-/-- A meromorphic Laurent germ together with the convergent series that represents it near zero. -/
-structure LaurentGerm where
-  /-- The meromorphic function of the local cusp coordinate. -/
-  toFun : ℂ → ℂ
-  /-- Its formal Laurent expansion. -/
-  series : LaurentSeries ℂ
-  /-- Meromorphicity at the puncture. -/
-  meromorphicAt_zero : MeromorphicAt toFun 0
-  /-- Convergence to the function on a punctured disc. -/
-  expansion : ∃ R : ℝ, 0 < R ∧ ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < R →
-    Summable (fun n : ℤ => series.coeff n * q ^ n) ∧
-      toFun q = ∑' n : ℤ, series.coeff n * q ^ n
-
-namespace LaurentGerm
-
-/-- The zero Laurent germ. -/
-protected def zero : LaurentGerm where
-  toFun := 0
-  series := 0
-  meromorphicAt_zero := MeromorphicAt.const 0 0
-  expansion := by
-    refine ⟨1, zero_lt_one, fun q _ _ => ?_⟩
-    simp
-
-instance : Zero LaurentGerm := ⟨LaurentGerm.zero⟩
-
-/-- The sum of two Laurent germs, represented on their common punctured disc. -/
-protected def add (f g : LaurentGerm) : LaurentGerm where
-  toFun q := f.toFun q + g.toFun q
-  series := f.series + g.series
-  meromorphicAt_zero := f.meromorphicAt_zero.add g.meromorphicAt_zero
-  expansion := by
-    obtain ⟨Rf, hRf, hf⟩ := f.expansion
-    obtain ⟨Rg, hRg, hg⟩ := g.expansion
-    refine ⟨min Rf Rg, lt_min hRf hRg, fun q hq hqR => ?_⟩
-    obtain ⟨hsf, hfq⟩ := hf q hq (hqR.trans_le (min_le_left _ _))
-    obtain ⟨hsg, hgq⟩ := hg q hq (hqR.trans_le (min_le_right _ _))
-    constructor
-    · simpa only [HahnSeries.coeff_add, add_mul] using hsf.add hsg
-    · rw [hfq, hgq]
-      simpa only [HahnSeries.coeff_add, add_mul] using (hsf.tsum_add hsg).symm
-
-instance : Add LaurentGerm := ⟨LaurentGerm.add⟩
-
-/-- Laurent germs are determined by their actual functions and formal Laurent series. -/
-@[ext] theorem ext {f g : LaurentGerm} (hfun : f.toFun = g.toFun)
-    (hseries : f.series = g.series) : f = g := by
-  cases f with
-  | mk ffun fseries fmer fexp =>
-    cases g with
-    | mk gfun gseries gmer gexp =>
-      dsimp at hfun hseries
-      cases hfun
-      cases hseries
-      rfl
-
-/-- Pointwise addition makes Laurent germs an additive commutative monoid. -/
-instance : AddCommMonoid LaurentGerm where
-  add_assoc f g h := by
-    apply ext
-    · funext q
-      exact add_assoc _ _ _
-    · exact add_assoc _ _ _
-  zero_add f := by
-    apply ext
-    · funext q
-      exact zero_add _
-    · exact zero_add _
-  add_zero f := by
-    apply ext
-    · funext q
-      exact add_zero _
-    · exact add_zero _
-  add_comm f g := by
-    apply ext
-    · funext q
-      exact add_comm _ _
-    · exact add_comm _ _
-  nsmul := nsmulRec
-
-/-- Constant scalar multiplication of a Laurent germ. -/
-protected def smul (c : ℂ) (f : LaurentGerm) : LaurentGerm where
-  toFun q := c * f.toFun q
-  series := c • f.series
-  meromorphicAt_zero := (MeromorphicAt.const c 0).mul f.meromorphicAt_zero
-  expansion := by
-    obtain ⟨R, hR, hf⟩ := f.expansion
-    refine ⟨R, hR, fun q hq hqR => ?_⟩
-    obtain ⟨hs, hfq⟩ := hf q hq hqR
-    constructor
-    · simpa [smul_eq_mul, mul_assoc] using hs.mul_left c
-    · rw [hfq]
-      simpa [smul_eq_mul, mul_assoc] using (hs.tsum_mul_left c).symm
-
-instance : SMul ℂ LaurentGerm := ⟨LaurentGerm.smul⟩
-
-/-- Multiply a Laurent germ by the integer power `qᵈ`, shifting every Laurent degree. -/
-def shift (d : ℤ) (f : LaurentGerm) : LaurentGerm where
-  toFun q := q ^ d * f.toFun q
-  series := HahnSeries.single d 1 * f.series
-  meromorphicAt_zero := (MeromorphicAt.id (0 : ℂ)).zpow d |>.mul f.meromorphicAt_zero
-  expansion := by
-    obtain ⟨R, hR, hf⟩ := f.expansion
-    refine ⟨R, hR, fun q hq hqR => ?_⟩
-    obtain ⟨hs, hfq⟩ := hf q hq hqR
-    have hq0 : q ≠ 0 := norm_pos_iff.mp hq
-    let e : ℤ ≃ ℤ := Equiv.addRight d
-    let a : ℤ → ℂ := fun n => f.series.coeff n * q ^ n
-    let b : ℤ → ℂ := fun n => f.series.coeff (n - d) * q ^ n
-    have hsa : Summable a := by simpa [a] using hs
-    have heb (n : ℤ) : b (e n) = q ^ d * a n := by
-      simp [a, b, e, zpow_add₀ hq0]
-      ring
-    have hcomp : Summable (b ∘ e) := by
-      rw [show b ∘ e = fun n => q ^ d * a n by
-        funext n
-        exact heb n]
-      exact hsa.mul_left (q ^ d)
-    have hsb : Summable b := e.summable_iff.mp hcomp
-    constructor
-    · simpa only [b, HahnSeries.coeff_single_mul, one_mul] using hsb
-    · rw [hfq]
-      change q ^ d * (∑' n : ℤ, a n) =
-        ∑' n : ℤ, (HahnSeries.single d 1 * f.series).coeff n * q ^ n
-      exact calc
-        q ^ d * (∑' n : ℤ, a n) = ∑' n : ℤ, q ^ d * a n :=
-          (hsa.tsum_mul_left (q ^ d)).symm
-        _ = ∑' n : ℤ, b (e n) := tsum_congr fun n => (heb n).symm
-        _ = ∑' n : ℤ, b n := e.tsum_eq b
-        _ = ∑' n : ℤ, (HahnSeries.single d 1 * f.series).coeff n * q ^ n := by
-          apply tsum_congr
-          intro n
-          simp [b, HahnSeries.coeff_single_mul]
-
-@[simp] theorem zero_toFun (q : ℂ) : (0 : LaurentGerm).toFun q = 0 := rfl
-
-@[simp] theorem zero_series : (0 : LaurentGerm).series = 0 := rfl
-
-@[simp] theorem add_toFun (f g : LaurentGerm) (q : ℂ) :
-    (f + g).toFun q = f.toFun q + g.toFun q := rfl
-
-@[simp] theorem add_series (f g : LaurentGerm) : (f + g).series = f.series + g.series := rfl
-
-@[simp] theorem smul_toFun (c : ℂ) (f : LaurentGerm) (q : ℂ) :
-    (c • f).toFun q = c * f.toFun q := rfl
-
-@[simp] theorem smul_series (c : ℂ) (f : LaurentGerm) :
-    (c • f).series = c • f.series := rfl
-
-@[simp] theorem shift_toFun (d : ℤ) (f : LaurentGerm) (q : ℂ) :
-    (shift d f).toFun q = q ^ d * f.toFun q := rfl
-
-@[simp] theorem shift_series (d : ℤ) (f : LaurentGerm) :
-    (shift d f).series = HahnSeries.single d 1 * f.series := rfl
-
-/-- Evaluation of a finite sum of Laurent germs is the corresponding finite sum. -/
-@[simp] theorem sum_toFun {ι : Type*} (s : Finset ι) (f : ι → LaurentGerm) (q : ℂ) :
-    (∑ i ∈ s, f i).toFun q = ∑ i ∈ s, (f i).toFun q := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih => simp [ha, ih]
-
-/-- The formal series of a finite sum of Laurent germs is the corresponding finite sum. -/
-@[simp] theorem sum_series {ι : Type*} (s : Finset ι) (f : ι → LaurentGerm) :
-    (∑ i ∈ s, f i).series = ∑ i ∈ s, (f i).series := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih => simp [ha, ih]
-
-end LaurentGerm
-
 /-- Evaluate a Laurent germ in the actual width-`w` cusp coordinate. -/
-def LaurentGerm.value (w : ℝ) (h : LaurentGerm) (τ : ℍ) : ℂ := h.toFun (qParam w τ)
-
-/-- A Laurent germ's coefficients vanish below its intrinsic Laurent-series order. -/
-theorem LaurentGerm.coeff_eq_zero_of_lt_order (h : LaurentGerm) {n : ℤ}
-    (hn : n < h.series.order) : h.series.coeff n = 0 :=
-  HahnSeries.coeff_eq_zero_of_lt_order hn
+def LaurentGerm.value (w : ℝ) (h : LaurentGerm) (τ : ℍ) : ℂ :=
+  h.toFun (Function.Periodic.qParam w τ)
 
 /-- A component with exponent `r` and gauged holomorphic/Laurent factor `h`. -/
 def component {J : Type*} (w : ℝ) (r : J → ℂ) (h : J → LaurentGerm)
@@ -298,7 +120,8 @@ theorem gauge_mapComponents {J L : Type*} [Fintype J] (w : ℝ)
     (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) (h : J → LaurentGerm)
     (hP : Intertwines P r s) (l : L) (τ : ℍ) :
     gauge w s (mapComponents P (component w r h)) l τ =
-      ∑ j, P l j * qParam w τ ^ integerShift P r s hP l j * (h j).value w τ := by
+      ∑ j, P l j * Function.Periodic.qParam w τ ^ integerShift P r s hP l j *
+        (h j).value w τ := by
   simp only [gauge, mapComponents, component, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro j _
@@ -310,8 +133,8 @@ theorem gauge_mapComponents {J L : Type*} [Fintype J] (w : ℝ)
       Complex.exp (-2 * Real.pi * Complex.I * s l * (τ : ℂ) / w) *
           Complex.exp (2 * Real.pi * Complex.I *
             (s l + integerShift P r s hP l j) * (τ : ℂ) / w) =
-        qParam w τ ^ integerShift P r s hP l j := by
-    simp only [qParam, Function.Periodic.qParam, ← Complex.exp_intCast_mul,
+        Function.Periodic.qParam w τ ^ integerShift P r s hP l j := by
+    simp only [Function.Periodic.qParam, ← Complex.exp_intCast_mul,
       ← Complex.exp_add]
     congr 1
     ring
@@ -322,7 +145,8 @@ theorem gauge_mapComponents {J L : Type*} [Fintype J] (w : ℝ)
         P l j * (Complex.exp (-2 * Real.pi * Complex.I * s l * (τ : ℂ) / w) *
           Complex.exp (2 * Real.pi * Complex.I *
             (s l + integerShift P r s hP l j) * (τ : ℂ) / w)) * (h j).value w τ := by ring
-    _ = P l j * qParam w τ ^ integerShift P r s hP l j * (h j).value w τ := by
+    _ = P l j * Function.Periodic.qParam w τ ^ integerShift P r s hP l j *
+        (h j).value w τ := by
       rw [hexp]
 
 /-- The transported Laurent series of a target component. -/
@@ -338,26 +162,70 @@ def transportGerm {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (h : J → LaurentGerm) (l : L) : LaurentGerm :=
   ∑ j, P l j • LaurentGerm.shift (integerShift P r s hP l j) (h j)
 
-@[simp] theorem transportGerm_toFun {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
+/-- The transported germ is represented by the expected finite sum on a punctured neighbourhood. -/
+theorem transportGerm_toFun_eventually {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
-    (h : J → LaurentGerm) (l : L) (q : ℂ) :
-    (transportGerm P r s hP h l).toFun q =
-      ∑ j, P l j * q ^ integerShift P r s hP l j * (h j).toFun q := by
-  simp [transportGerm, mul_assoc]
+    (h : J → LaurentGerm) (l : L) :
+    (transportGerm P r s hP h l).toFun =ᶠ[𝓝[≠] 0]
+      fun q => ∑ j, P l j * q ^ integerShift P r s hP l j * (h j).toFun q := by
+  classical
+  have hsum := LaurentGerm.eventuallyEq_sum_toFun Finset.univ
+    (fun j => P l j • LaurentGerm.shift (integerShift P r s hP l j) (h j))
+  have hterms : ∀ᶠ q in 𝓝[≠] (0 : ℂ), ∀ j : J,
+      (P l j • LaurentGerm.shift (integerShift P r s hP l j) (h j)).toFun q =
+        P l j * q ^ integerShift P r s hP l j * (h j).toFun q :=
+    Filter.eventually_all.mpr fun j =>
+      (LaurentGerm.eventuallyEq_smul_toFun (P l j)
+        (LaurentGerm.shift (integerShift P r s hP l j) (h j))).and
+          (LaurentGerm.eventuallyEq_shift_toFun
+            (integerShift P r s hP l j) (h j)) |>.mono fun q hq => by
+              calc
+                _ = P l j * (LaurentGerm.shift
+                    (integerShift P r s hP l j) (h j)).toFun q := hq.1
+                _ = P l j * (q ^ integerShift P r s hP l j * (h j).toFun q) :=
+                  congrArg (fun z => P l j * z) hq.2
+                _ = _ := by ring
+  filter_upwards [hsum, hterms] with q hsumq htermq
+  rw [show (transportGerm P r s hP h l).toFun q =
+      ∑ j, (P l j • LaurentGerm.shift (integerShift P r s hP l j) (h j)).toFun q by
+    simpa [transportGerm] using hsumq]
+  apply Finset.sum_congr rfl
+  intro j _
+  exact htermq j
+
+/-- The local transported-germ identity holds high enough in the upper half-plane. -/
+theorem transportGerm_toFun_eventually_atImInfty {J L : Type*} [Fintype J]
+    (w : ℝ) (hw : 0 < w) (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ)
+    (hP : Intertwines P r s) (h : J → LaurentGerm) (l : L) :
+    (fun τ : ℍ => (transportGerm P r s hP h l).toFun
+      (Function.Periodic.qParam w τ)) =ᶠ[UpperHalfPlane.atImInfty]
+        fun τ => ∑ j, P l j * Function.Periodic.qParam w τ ^
+          integerShift P r s hP l j * (h j).toFun (Function.Periodic.qParam w τ) :=
+  (transportGerm_toFun_eventually P r s hP h l).comp_tendsto
+    ((Function.Periodic.qParam_tendsto hw).comp UpperHalfPlane.tendsto_coe_atImInfty)
+
+/-- High enough in the upper half-plane, the analytic gauge is the canonical transported germ. -/
+theorem gauge_mapComponents_eq_transportGerm_value
+    {J L : Type*} [Fintype J] (w : ℝ) (hw : 0 < w) (P : Matrix L J ℂ)
+    (r : J → ℂ) (s : L → ℂ) (h : J → LaurentGerm) (hP : Intertwines P r s)
+    (l : L) :
+    (fun τ : ℍ => gauge w s (mapComponents P (component w r h)) l τ) =ᶠ[
+      UpperHalfPlane.atImInfty] fun τ =>
+        (transportGerm P r s hP h l).value w τ := by
+  filter_upwards [transportGerm_toFun_eventually_atImInfty w hw P r s hP h l] with τ hτ
+  simpa [LaurentGerm.value] using (gauge_mapComponents w P r s h hP l τ).trans hτ.symm
 
 @[simp] theorem transportGerm_series {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
     (h : J → LaurentGerm) (l : L) :
     (transportGerm P r s hP h l).series = transportSeries P r s hP h l := by
-  simp [transportGerm, transportSeries]
-
-/-- The actual high-half-plane gauge is the value of the transported Laurent germ. -/
-theorem gauge_mapComponents_eq_transportGerm_value {J L : Type*} [Fintype J] (w : ℝ)
-    (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) (h : J → LaurentGerm)
-    (hP : Intertwines P r s) (l : L) (tau : ℍ) :
-    gauge w s (mapComponents P (component w r h)) l tau =
-      (transportGerm P r s hP h l).value w tau := by
-  simpa [LaurentGerm.value] using gauge_mapComponents w P r s h hP l tau
+  classical
+  unfold transportGerm transportSeries
+  induction (Finset.univ : Finset J) using Finset.induction_on with
+  | empty => simp
+  | @insert j t hj ih =>
+      rw [Finset.sum_insert hj, Finset.sum_insert hj, LaurentGerm.add_series,
+        LaurentGerm.smul_series, LaurentGerm.shift_series, ih]
 
 /-- Laurent coefficients transform by the entrywise integer shifts. -/
 theorem transportSeries_coeff {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
@@ -368,7 +236,7 @@ theorem transportSeries_coeff {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
   simp [transportSeries, HahnSeries.coeff_single_mul]
 
 /-- The coefficient formula may be summed only over nonzero intertwiner entries. -/
-theorem transportSeries_coeff_ne_zero {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
+theorem transportSeries_coeff_eq_sum_filter {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
     (h : J → LaurentGerm) (l : L) (n : ℤ) :
     (transportSeries P r s hP h l).coeff n =
@@ -382,14 +250,16 @@ theorem transportSeries_coeff_ne_zero {J L : Type*} [Fintype J] (P : Matrix L J 
   simp [hj]
 
 /-- Shift a Laurent germ after changing one exponent by an integer. -/
-def liftSeries (m : ℤ) (h : LaurentSeries ℂ) : LaurentSeries ℂ :=
+@[expose] def liftSeries (m : ℤ) (h : LaurentSeries ℂ) : LaurentSeries ℂ :=
   HahnSeries.single (-m) 1 * h
 
 /-- The Laurent germ obtained by changing an exponent lift by the integer `m`. -/
-def liftGerm (m : ℤ) (h : LaurentGerm) : LaurentGerm := LaurentGerm.shift (-m) h
+@[expose] def liftGerm (m : ℤ) (h : LaurentGerm) : LaurentGerm := LaurentGerm.shift (-m) h
 
-@[simp] theorem liftGerm_toFun (m : ℤ) (h : LaurentGerm) (q : ℂ) :
-    (liftGerm m h).toFun q = q ^ (-m) * h.toFun q := rfl
+/-- An integer lift multiplies the canonical germ by `q⁻ᵐ` near the puncture. -/
+theorem liftGerm_toFun_eventually (m : ℤ) (h : LaurentGerm) :
+    (liftGerm m h).toFun =ᶠ[𝓝[≠] 0] fun q => q ^ (-m) * h.toFun q :=
+  LaurentGerm.eventuallyEq_shift_toFun (-m) h
 
 @[simp] theorem liftGerm_series (m : ℤ) (h : LaurentGerm) :
     (liftGerm m h).series = liftSeries m h.series := rfl
@@ -413,7 +283,7 @@ theorem cutoff_lift_iff (r : ℂ) (m n : ℤ) (C : ℂ → Prop) :
     C (actualExponent (r + m) n) ↔ C (actualExponent r (n + m)) := by
   rw [actualExponent_lift]
 
-/-- In particular, the actual exponent-zero coefficient is preserved exactly. -/
+/-- Reindexing by an integer lift preserves the condition that the actual exponent is zero. -/
 theorem exponent_zero_lift_iff (r : ℂ) (m n : ℤ) :
     actualExponent (r + m) n = 0 ↔ actualExponent r (n + m) = 0 :=
   cutoff_lift_iff r m n (· = 0)
@@ -422,13 +292,13 @@ theorem exponent_zero_lift_iff (r : ℂ) (m n : ℤ) :
 theorem gauge_integer_lift (w : ℝ) (r : ℂ) (m : ℤ)
     (F : ℍ → ℂ) (τ : ℍ) :
     Complex.exp (-2 * Real.pi * Complex.I * (r + m) * (τ : ℂ) / w) * F τ =
-      qParam w τ ^ (-m) *
+      Function.Periodic.qParam w τ ^ (-m) *
         (Complex.exp (-2 * Real.pi * Complex.I * r * (τ : ℂ) / w) * F τ) := by
   have hexp :
       Complex.exp (-2 * Real.pi * Complex.I * (r + m) * (τ : ℂ) / w) =
-        qParam w τ ^ (-m) *
+        Function.Periodic.qParam w τ ^ (-m) *
           Complex.exp (-2 * Real.pi * Complex.I * r * (τ : ℂ) / w) := by
-    simp only [qParam, Function.Periodic.qParam, ← Complex.exp_intCast_mul,
+    simp only [Function.Periodic.qParam, ← Complex.exp_intCast_mul,
       ← Complex.exp_add]
     congr 1
     push_cast

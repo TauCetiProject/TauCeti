@@ -19,6 +19,12 @@ The definitions work over any preorder of conditions, with smaller conditions st
 and density characterize the behavior under strengthening, while the equality and substitution laws
 give the interpretation of logical equality for first-order forcing.
 
+When the preorder has a weakest condition, the canonical names `x.toPName` of pre-sets are rigid:
+equality and membership between canonical names are forced at a condition exactly when they hold
+between the pre-sets, so forcing does not change atomic facts about ground sets. Membership of a
+name in a canonical name `x.toPName` is forced at `p` exactly when, densely below `p`, the name is
+forced equal to the canonical name of a member of `x`.
+
 ## References
 
 * Kenneth Kunen, *Set Theory: An Introduction to Independence Proofs*, North-Holland (1980),
@@ -164,5 +170,59 @@ theorem ForcesMem.congr_right (h : σ.ForcesMem τ p) (heq : τ.ForcesEq υ p) :
   obtain ⟨s, hsr, j, hj, hij⟩ := forcesMem_iff.mp h r hr
   obtain ⟨t, hts, k, hk, hjk⟩ := (forcesEq_iff.mp heq).1 j s (hsr.trans hr) hj
   exact ⟨t, hts.trans hsr, k, hk, (hij.mono hts).trans hjk⟩
+
+/-! ### Canonical names of pre-sets -/
+
+section toPName
+
+variable [OrderTop P] {x y : PSet.{w}}
+
+/-- Membership in the canonical name of a pre-set `x` is forced at `p` exactly when, densely below
+`p`, conditions force the name equal to the canonical name of a member of `x`. -/
+theorem forcesMem_toPName_iff : σ.ForcesMem x.toPName p ↔
+    ∀ r ≤ p, ∃ q ≤ r, ∃ a, σ.ForcesEq (x.Func a).toPName q := by
+  rw [forcesMem_iff, PSet.toPName_def]
+  simp only [cond_mk, child_mk, le_top, true_and]
+  -- The two sides differ only in the type of the bound index, `(PName.mk x.Type _ _).Index` on the
+  -- left, which is `x.Type` by definition (`PName.index_mk`).
+  rfl
+
+/-- **Rigidity of canonical names under equality.** Equality of the canonical names of two
+pre-sets is forced at a condition exactly when the pre-sets are equivalent. -/
+@[simp]
+theorem forcesEq_toPName_toPName_iff :
+    (x.toPName : PName.{u, w} P).ForcesEq y.toPName p ↔ x.Equiv y := by
+  induction x generalizing y p with
+  | mk α A ih =>
+    obtain ⟨β, C⟩ := y
+    rw [PSet.toPName_mk, PSet.toPName_mk, forcesEq_iff, PSet.equiv_iff]
+    -- A child of either name is forced equal to a child of the other below `p` exactly when it is
+    -- equivalent to one, by the induction hypothesis; the condition `p` itself activates it.
+    refine and_congr (forall_congr' fun i ↦ ⟨fun h ↦ ?_, fun ⟨j, hj⟩ r _ _ ↦
+      ⟨r, le_rfl, j, le_top, (ih i).2 hj⟩⟩) (forall_congr' fun j ↦ ⟨fun h ↦ ?_, fun ⟨i, hi⟩ r _ _ ↦
+      ⟨r, le_rfl, i, le_top, (ih i).2 hi⟩⟩)
+    · obtain ⟨q, -, j, -, hq⟩ := h p le_rfl le_top
+      exact ⟨j, (ih i).1 hq⟩
+    · obtain ⟨q, -, i, -, hq⟩ := h p le_rfl le_top
+      exact ⟨i, (ih i).1 hq⟩
+
+/-- **Rigidity of canonical names under membership.** Membership between the canonical names of
+two pre-sets is forced at a condition exactly when it holds between the pre-sets. -/
+@[simp]
+theorem forcesMem_toPName_toPName_iff :
+    (x.toPName : PName.{u, w} P).ForcesMem y.toPName p ↔ x ∈ y := by
+  simp only [forcesMem_toPName_iff, forcesEq_toPName_toPName_iff, PSet.mem_def]
+  exact ⟨fun h ↦ (h p le_rfl).elim fun _ hq ↦ hq.2, fun h r _ ↦ ⟨r, le_rfl, h⟩⟩
+
+/-- Membership in canonical names is monotone in the pre-set: if `p` forces `σ` to belong to the
+canonical name of `x`, it forces `σ` to belong to the canonical name of every `y` with `x ⊆ y`. -/
+theorem ForcesMem.toPName_mono (h : σ.ForcesMem x.toPName p) (hxy : x ⊆ y) :
+    σ.ForcesMem y.toPName p := by
+  refine forcesMem_toPName_iff.2 fun r hr ↦ ?_
+  obtain ⟨q, hqr, a, hq⟩ := forcesMem_toPName_iff.1 h r hr
+  obtain ⟨b, hab⟩ := hxy a
+  exact ⟨q, hqr, b, hq.trans (forcesEq_toPName_toPName_iff.2 hab)⟩
+
+end toPName
 
 end TauCeti.Forcing.PName

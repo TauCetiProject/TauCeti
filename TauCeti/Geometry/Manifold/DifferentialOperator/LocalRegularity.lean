@@ -209,7 +209,8 @@ theorem IsLocallyAt.of_localOperatorDualCLM {A B : (Ω : Opens E) → 𝓓'(Ω, 
     (trivializationAt F V x).symmL_continuousLinearMapAt (hV hxc) u
   let b := Module.finBasisOfFinrankEq ℝ F' hF'
   have hℓ : Injective (LinearMap.toContinuousLinearMap (b.coord 0)) := by
-    simpa only [LinearMap.coe_toContinuousLinearMap'] using b.coord_injective_of_subsingleton 0
+    simpa only [LinearMap.coe_toContinuousLinearMap'] using
+      (b.coord_bijective_of_subsingleton 0).injective
   -- A cutoff `χ` equal to `1` on a neighbourhood `U` of `c x` in the chart target.
   obtain ⟨χ, U, hUt, hyU, hU1⟩ :=
     TestFunction.exists_opens_le_forall_eq_one (n := ⊤) (Ω := ⟨c.target, c.open_target⟩) hy
