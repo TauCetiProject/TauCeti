@@ -167,21 +167,6 @@ private theorem comap_includeRight_augmentationPoint :
   rw [← Bialgebra.TensorProduct.includeRight_toAlgHom]
   exact BialgHom.comap_augmentationPoint _
 
-/-- The product of the identity components of two affine groups of finite type over a field is
-connected, because the identity is a rational point of each. -/
-private theorem connectedSpace_tensorProduct_quotient_connectedComponentIdeal
-    [LocallyConnectedSpace (PrimeSpectrum H)] [LocallyConnectedSpace (PrimeSpectrum K)] :
-    ConnectedSpace (PrimeSpectrum
-      ((H ⧸ PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)) ⊗[k]
-        (K ⧸ PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k K)))) :=
-  have := PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal
-    (Bialgebra.augmentationPoint k H)
-  have := PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal
-    (Bialgebra.augmentationPoint k K)
-  connectedSpace_primeSpectrum_tensorProduct_of_forall_field fun L _ _ ↦
-    connectedSpace_primeSpectrum_tensorProduct_of_algHom
-      (AlgHom.kernelPointConnectedComponentAlgHom (_root_.Bialgebra.counitAlgHom k K)) L
-
 /-- **The identity component of a product is the product of the identity components.** For
 affine groups `G` and `G'` of finite type over a field, with coordinate Hopf algebras `H` and
 `K`, the ideal of `H ⊗[k] K` cutting out the identity component of `G × G'` is
@@ -195,7 +180,7 @@ theorem identityComponentHopfIdeal_tensorProduct_toIdeal :
   let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
   let _ : IsNoetherianRing K := Algebra.FiniteType.isNoetherianRing k K
   let _ : IsNoetherianRing (tensorProduct H K) := Algebra.FiniteType.isNoetherianRing k _
-  have := connectedSpace_tensorProduct_quotient_connectedComponentIdeal H K
+  have := Bialgebra.connectedSpace_tensorProduct_quotient_connectedComponentIdeal k H K
   rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal,
     HopfAlgebra.identityComponentHopfIdeal_toIdeal,
     HopfAlgebra.identityComponentHopfIdeal_toIdeal]
@@ -216,17 +201,11 @@ theorem identityComponentHopfIdeal_tensorProduct :
   refine le_antisymm (HopfIdeal.toIdeal_le_toIdeal.mp ?_)
     (sup_le (HopfAlgebra.map_identityComponentHopfIdeal_le _)
       (HopfAlgebra.map_identityComponentHopfIdeal_le _))
-  rw [identityComponentHopfIdeal_tensorProduct_toIdeal, sup_le_iff, Ideal.leftTensorIdeal_le_iff,
-    Ideal.rightTensorIdeal_le_iff]
-  refine ⟨fun x hx ↦ ?_, fun y hy ↦ ?_⟩
-  · rw [Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      Algebra.TensorProduct.includeLeft_apply, ← includeLeft_apply, HopfIdeal.mem_toIdeal]
-    exact HopfIdeal.le_def.mp le_sup_left
-      (HopfIdeal.mem_map_of_mem _ (HopfIdeal.mem_toIdeal.mp hx))
-  · rw [Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      Algebra.TensorProduct.includeRight_apply, ← includeRight_apply, HopfIdeal.mem_toIdeal]
-    exact HopfIdeal.le_def.mp le_sup_right
-      (HopfIdeal.mem_map_of_mem _ (HopfIdeal.mem_toIdeal.mp hy))
+  rw [identityComponentHopfIdeal_tensorProduct_toIdeal, HopfIdeal.sup_toIdeal,
+    HopfIdeal.map_toIdeal, HopfIdeal.map_toIdeal, Ideal.leftTensorIdeal_def,
+    Ideal.rightTensorIdeal_def, ← Bialgebra.TensorProduct.includeLeft_toAlgHom,
+    ← Bialgebra.TensorProduct.includeRight_toAlgHom]
+  exact le_rfl
 
 /-- The idempotent selecting the identity component of a product of affine groups of finite type
 over a field is the tensor product of the idempotents selecting the identity components of the two
@@ -238,7 +217,7 @@ theorem connectedComponentIdempotent_augmentationPoint_tensorProduct :
       PrimeSpectrum.connectedComponentIdempotent (Bialgebra.augmentationPoint k H) ⊗ₜ[k]
         PrimeSpectrum.connectedComponentIdempotent (Bialgebra.augmentationPoint k K) := by
   let _ : IsNoetherianRing (tensorProduct H K) := Algebra.FiniteType.isNoetherianRing k _
-  have := connectedSpace_tensorProduct_quotient_connectedComponentIdeal H K
+  have := Bialgebra.connectedSpace_tensorProduct_quotient_connectedComponentIdeal k H K
   exact PrimeSpectrum.connectedComponentIdempotent_tensorProduct
     (comap_includeLeft_augmentationPoint H K) (comap_includeRight_augmentationPoint H K)
 

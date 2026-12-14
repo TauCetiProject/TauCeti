@@ -33,6 +33,8 @@ identifies the kernel of `H ⊗ H → (H ⧸ I) ⊗ (H ⧸ I)` with `I ⊗ H + H
 
 ## Main declarations
 
+* `TauCeti.Bialgebra.connectedSpace_tensorProduct_quotient_connectedComponentIdeal`: the product
+  of the connected components of the augmentation points of two bialgebras is connected.
 * `TauCeti.HopfAlgebra.comul_mem_connectedComponentIdeal_augmentationPoint`: the component ideal
   is stable under comultiplication.
 * `TauCeti.HopfAlgebra.identityComponentHopfIdeal`: the Hopf ideal cutting out the identity
@@ -50,6 +52,32 @@ public section
 
 open AlgebraicGeometry
 open scoped TensorProduct
+
+namespace TauCeti.Bialgebra
+
+universe u v w
+
+variable (k : Type u) [Field k]
+variable (H : Type v) [CommRing H] [_root_.Bialgebra k H] [LocallyConnectedSpace (PrimeSpectrum H)]
+variable (K : Type w) [CommRing K] [_root_.Bialgebra k K] [LocallyConnectedSpace (PrimeSpectrum K)]
+
+/-- **The product of the connected components of the augmentation points is connected.** For
+commutative bialgebras `H` and `K` over a field `k` with locally connected spectra, the tensor
+product of the quotients cutting out the connected components of the two augmentation points has
+connected spectrum: the component of `K` is connected and the counit is a rational point of it,
+so it is geometrically connected. For Hopf algebras, the product of the identity components of two
+affine groups is connected. -/
+theorem connectedSpace_tensorProduct_quotient_connectedComponentIdeal :
+    ConnectedSpace (PrimeSpectrum
+      ((H ⧸ PrimeSpectrum.connectedComponentIdeal (augmentationPoint k H)) ⊗[k]
+        (K ⧸ PrimeSpectrum.connectedComponentIdeal (augmentationPoint k K)))) :=
+  have := PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal (augmentationPoint k H)
+  have := PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal (augmentationPoint k K)
+  connectedSpace_primeSpectrum_tensorProduct_of_forall_field fun L _ _ ↦
+    connectedSpace_primeSpectrum_tensorProduct_of_algHom
+      (AlgHom.kernelPointConnectedComponentAlgHom (_root_.Bialgebra.counitAlgHom k K)) L
+
+end TauCeti.Bialgebra
 
 namespace TauCeti.HopfAlgebra
 
@@ -99,11 +127,8 @@ private theorem map_tensorSquare_quotient_comul_connectedComponentIdempotent_eq_
   -- connected, so that its tensor square is connected.
   let ε : B →ₐ[k] k :=
     AlgHom.kernelPointConnectedComponentAlgHom (_root_.Bialgebra.counitAlgHom k H)
-  have : ConnectedSpace (PrimeSpectrum B) :=
-    PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal _
   have hconn : ConnectedSpace (PrimeSpectrum (B ⊗[k] B)) :=
-    connectedSpace_primeSpectrum_tensorProduct_of_forall_field fun K _ _ ↦
-      connectedSpace_primeSpectrum_tensorProduct_of_algHom ε K
+    Bialgebra.connectedSpace_tensorProduct_quotient_connectedComponentIdeal k H H
   have ha_idem : IsIdempotentElem (F (Coalgebra.comul (R := k) e)) :=
     ((PrimeSpectrum.isIdempotentElem_connectedComponentIdempotent
       (Bialgebra.augmentationPoint k H)).map
