@@ -123,10 +123,9 @@ private theorem norm_sum_petermichlTermLp_le
   have hout := sum_petermichlTermLp_ae_eq (p := p) s (fun n ↦ haarCoeff f (n + 1))
   have hin : (∑ n ∈ s, haarProjection ℝ E p (n + 1) f) =ᵐ[volume]
       fun x ↦ ∑ n ∈ s, haarFun (n + 1) x • haarCoeff f (n + 1) := by
-    filter_upwards [Lp.coeFn_fun_finsetSum s
-      (fun n ↦ haarProjection ℝ E p (n + 1) f), ae_all_iff.mpr
-      (fun n ↦ haarProjection_ae_eq (𝕜 := ℝ) (n + 1) f)] with x hx h
-    exact hx.trans (Finset.sum_congr rfl fun n _ ↦ h n)
+    simpa only [ProjectionFamily.partialSum_apply, haarProjectionFamily_component,
+      Finset.sum_map, addRightEmbedding_apply] using
+      haarProjectionFamily_partialSum_ae_eq (𝕜 := ℝ) (s.map (addRightEmbedding 1)) f
   rw [← eLpNorm_congr_ae hout, ← eLpNorm_congr_ae hin] at hb
   simpa only [Lp.norm_def, ENNReal.toReal_mul, ENNReal.coe_toReal] using
     ENNReal.toReal_mono (by finiteness) hb

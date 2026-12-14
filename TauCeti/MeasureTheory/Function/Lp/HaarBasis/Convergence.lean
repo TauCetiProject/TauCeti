@@ -33,6 +33,20 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
   [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {C : ℝ≥0}
 
+/-- A UMD cube bound controls every finite cancellative Haar projection sum of a mean-zero
+input in Bochner `Lᵖ`, for finite `p ≥ 1`. -/
+theorem _root_.TauCeti.UMD.CubeBound.norm_haarProjectionFamily_partialSum_le
+    (hC : UMD.CubeBound 𝕜 E p C) (hp : p ≠ ∞)
+    (f : Lp E p (volume : Measure I)) (hf : ∫ x, f x = 0)
+    (s : Finset ℕ) (hs : 0 ∉ s) :
+    ‖(haarProjectionFamily 𝕜 E p).partialSum s f‖ ≤ C * ‖f‖ := by
+  have hb := hC.eLpNorm_sum_haarFun_smul_smul_haarCoeff_le Fact.out hp
+    (Lp.memLp f) hf s hs (fun _ ↦ 1) (by simp)
+  simp only [one_smul] at hb
+  rw [← eLpNorm_congr_ae (haarProjectionFamily_partialSum_ae_eq (𝕜 := 𝕜) s f)] at hb
+  simpa only [Lp.norm_def, ENNReal.toReal_mul, ENNReal.coe_toReal] using
+    ENNReal.toReal_mono (by finiteness) hb
+
 /-- A UMD cube bound gives unconditional convergence of the entire Bochner Haar expansion,
 including its mean, at every finite exponent `p ≥ 1`. -/
 theorem _root_.TauCeti.UMD.CubeBound.hasSum_haarProjection
@@ -60,15 +74,8 @@ theorem _root_.TauCeti.UMD.CubeBound.hasSum_haarProjection
     rw [map_sub, sub_eq_self]
     simpa only [P, haarProjectionFamily_component, Finset.notMem_erase, ite_false] using
       (haarProjectionFamily 𝕜 E p).partialSum_component (s.erase 0) 0 g
-  have hb : ‖(haarProjectionFamily 𝕜 E p).partialSum (s.erase 0) (g - P g)‖ ≤
-      C * ‖g - P g‖ := by
-    have hb := hC.eLpNorm_sum_haarFun_smul_smul_haarCoeff_le Fact.out hp
-      (Lp.memLp (g - P g)) hz (s.erase 0) (by simp) (fun _ ↦ 1) (by simp)
-    simp only [one_smul] at hb
-    rw [← eLpNorm_congr_ae
-      (haarProjectionFamily_partialSum_ae_eq (𝕜 := 𝕜) (s.erase 0) (g - P g))] at hb
-    simpa only [Lp.norm_def, ENNReal.toReal_mul, ENNReal.coe_toReal] using
-      ENNReal.toReal_mono (by finiteness) hb
+  have hb := hC.norm_haarProjectionFamily_partialSum_le hp (g - P g) hz
+    (s.erase 0) (by simp)
   rw [he] at hb
   have hsplit : (haarProjectionFamily 𝕜 E p).partialSum s g =
       (if 0 ∈ s then P g else 0) +
