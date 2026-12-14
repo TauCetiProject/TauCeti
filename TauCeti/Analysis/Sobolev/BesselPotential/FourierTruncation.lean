@@ -188,6 +188,19 @@ theorem truncationSymbol_mul_truncationSymbol (N a b : ℝ) (ξ : E) :
       zero_mul]
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- Cutting off to the ball `‖ξ‖ ≤ N` and to a larger ball `‖ξ‖ ≤ M` is cutting off to the
+smaller one. -/
+theorem truncationSymbol_mul_truncationSymbol_of_le {N M : ℝ} (h : N ≤ M) (a b : ℝ) (ξ : E) :
+    truncationSymbol M a ξ * truncationSymbol N b ξ = truncationSymbol N (a + b) ξ := by
+  by_cases hξ : ξ ∈ Metric.closedBall (0 : E) N
+  · rw [← truncationSymbol_mul_truncationSymbol N a b]
+    unfold truncationSymbol
+    simp only [Set.indicator_of_mem (Metric.closedBall_subset_closedBall h hξ),
+      Set.indicator_of_mem hξ]
+  · unfold truncationSymbol
+    rw [Set.indicator_of_notMem hξ, Set.indicator_of_notMem hξ, mul_zero]
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 theorem weight_mul_truncationSymbol (N a b : ℝ) (ξ : E) :
     (((1 + ‖ξ‖ ^ 2) ^ (a / 2) : ℝ) : ℂ) * truncationSymbol N b ξ =
       truncationSymbol N (a + b) ξ := by
@@ -317,6 +330,38 @@ theorem truncationCLM_truncationCLM (N : ℝ) (u : H^{t}(E, F)) :
   rw [h₁, h₂, h₃, smul_smul, truncationSymbol_mul_truncationSymbol,
     show r - s + (s - t) = r - t by ring]
 
+/-- **Nested truncations.** For `N ≤ M`, truncating to the frequencies `‖ξ‖ ≤ N` and then to
+`‖ξ‖ ≤ M` is truncating to `‖ξ‖ ≤ N`. -/
+theorem truncationCLM_truncationCLM_of_le {N M : ℝ} (h : N ≤ M) (u : H^{t}(E, F)) :
+    truncationCLM M r s (truncationCLM N s t u) = truncationCLM N r t u := by
+  refine ext_of_fourier_toLp_ae_eq ?_
+  filter_upwards [coeFn_fourier_toLp_truncationCLM (r := r) M (truncationCLM N s t u),
+    coeFn_fourier_toLp_truncationCLM (r := s) N u, coeFn_fourier_toLp_truncationCLM (r := r) N u]
+    with ξ h₁ h₂ h₃
+  rw [h₁, h₂, h₃, smul_smul, truncationSymbol_mul_truncationSymbol_of_le h,
+    show r - s + (s - t) = r - t by ring]
+
+/-- **Nested truncations.** For `M ≤ N`, truncating to the frequencies `‖ξ‖ ≤ N` and then to
+`‖ξ‖ ≤ M` is truncating to `‖ξ‖ ≤ M`. -/
+theorem truncationCLM_truncationCLM_of_ge {N M : ℝ} (h : M ≤ N) (u : H^{t}(E, F)) :
+    truncationCLM M r s (truncationCLM N s t u) = truncationCLM M r t u := by
+  refine ext_of_fourier_toLp_ae_eq ?_
+  filter_upwards [coeFn_fourier_toLp_truncationCLM (r := r) M (truncationCLM N s t u),
+    coeFn_fourier_toLp_truncationCLM (r := s) N u, coeFn_fourier_toLp_truncationCLM (r := r) M u]
+    with ξ h₁ h₂ h₃
+  rw [h₁, h₂, h₃, smul_smul, mul_comm, truncationSymbol_mul_truncationSymbol_of_le h,
+    show s - t + (r - s) = r - t by ring]
+
+/-- **The truncation commutes with the inclusions** `Hˢ ⊆ Hʳ`, `r ≤ s`. -/
+theorem inclusion_truncationCLM (h : r ≤ s) (N : ℝ) (u : H^{t}(E, F)) :
+    inclusion h (truncationCLM N s t u) = truncationCLM N r t u :=
+  ext (by rw [toDistr_inclusion]; exact toDistr_truncationCLM_eq_of_toDistr_eq N rfl)
+
+/-- Truncating the inclusion of `u ∈ Hˢ` in `Hʳ` is truncating `u`. -/
+theorem truncationCLM_inclusion (h : r ≤ s) (N : ℝ) (u : H^{s}(E, F)) :
+    truncationCLM N t r (inclusion h u) = truncationCLM N t s u :=
+  ext (toDistr_truncationCLM_eq_of_toDistr_eq N (toDistr_inclusion h u))
+
 /-- **The truncation gains as many derivatives as wanted**, at the cost `⟨N⟩ ^ (r - s)`: for
 `s ≤ r`, `‖P_N u‖_{Hʳ} ≤ (1 + N²) ^ ((r - s) / 2) ‖u‖_{Hˢ}`. -/
 theorem norm_truncationCLM_apply_le (h : s ≤ r) (N : ℝ) (u : H^{s}(E, F)) :
@@ -358,6 +403,15 @@ theorem norm_inclusion_sub_truncationCLM_le (h : r ≤ s) {N : ℝ} (hN : 0 ≤ 
     exact Real.rpow_le_rpow_of_nonpos (by positivity)
       (by nlinarith [pow_le_pow_left₀ hN hξN 2]) (by linarith)
 
+/-- **The tail of the truncation in `L²`.** For `0 ≤ s` and `N ≥ 0`, the frequencies `‖ξ‖ > N` of
+`u ∈ Hˢ` have `L²` norm at most `(1 + N²) ^ (-s / 2) ‖u‖_{Hˢ}`. -/
+theorem norm_inclusionLp_sub_truncationCLM_le (hs : 0 ≤ s) {N : ℝ} (hN : 0 ≤ N)
+    (u : H^{s}(E, F)) :
+    ‖inclusionLp hs (u - truncationCLM N s s u)‖ ≤ (1 + N ^ 2) ^ (-s / 2) * ‖u‖ := by
+  rw [← toLp_inclusion, norm_toLp_eq (inclusion hs (u - truncationCLM N s s u)), map_sub,
+    inclusion_truncationCLM, show -s / 2 = (0 - s) / 2 by ring]
+  exact norm_inclusion_sub_truncationCLM_le hs hN u
+
 /-- **The truncation converges to the identity** on `Hˢ` as `N → ∞` along the integers. -/
 theorem tendsto_truncationCLM_self (u : H^{s}(E, F)) :
     Tendsto (fun n : ℕ ↦ truncationCLM n s s u) atTop (𝓝 u) := by
@@ -398,6 +452,14 @@ theorem toZeroAtInfty_truncationCLM_of_eq {N : ℝ} {u : H^{s}(E, F)}
 theorem inner_truncationCLM_left (N : ℝ) (u v : H^{s}(E, F)) :
     ⟪truncationCLM N s s u, v⟫_ℂ = ⟪u, truncationCLM N s s v⟫_ℂ :=
   inner_fourierMultiplierLinftyCLM_left (star_truncationSymbolLinfty N _) u v
+
+/-- For `0 ≤ s`, the truncation `P_N` on `Hˢ` is symmetric for the `L²` inner product. -/
+theorem inner_inclusionLp_truncationCLM_left (hs : 0 ≤ s) (N : ℝ) (u v : H^{s}(E, F)) :
+    ⟪inclusionLp hs (truncationCLM N s s u), inclusionLp hs v⟫_ℂ =
+      ⟪inclusionLp hs u, inclusionLp hs (truncationCLM N s s v)⟫_ℂ := by
+  rw [inner_inclusionLp_inclusionLp, inner_inclusionLp_inclusionLp, inclusion_truncationCLM,
+    inclusion_truncationCLM, ← truncationCLM_inclusion hs, ← truncationCLM_inclusion hs,
+    inner_truncationCLM_left]
 
 /-- The truncation commutes with every operator-valued Fourier multiplier, such as the Leray
 projection. -/
@@ -554,6 +616,39 @@ theorem laplacianTruncationCLM_truncationCLM (N M : ℝ) (u : H^{s}(E, F)) :
     map_neg, sqrtNegLaplacianTruncationCLM_def, truncationCLM_def]
   rw [fourierMultiplierLinftyCLM_comm (truncationSymbolLinfty M (r - s)),
     fourierMultiplierLinftyCLM_comm (truncationSymbolLinfty M (r - s))]
+
+/-- For `N ≤ M`, the truncated Laplacians `Δ_N` and `Δ_M` agree on the frequencies `‖ξ‖ ≤ N`. -/
+theorem laplacianTruncationCLM_truncationCLM_of_le {N M : ℝ} (h : N ≤ M) (u : H^{s}(E, F)) :
+    laplacianTruncationCLM M r (truncationCLM N r s u) =
+      laplacianTruncationCLM N r (truncationCLM N r s u) := by
+  refine ext_of_fourier_toLp_ae_eq ?_
+  filter_upwards [coeFn_fourier_toLp_laplacianTruncationCLM M (truncationCLM N r s u),
+    coeFn_fourier_toLp_laplacianTruncationCLM N (truncationCLM N r s u),
+    coeFn_fourier_toLp_truncationCLM (r := r) N u] with ξ h₁ h₂ h₃
+  rw [h₁, h₂, h₃, smul_smul, smul_smul]
+  congr 1
+  by_cases hξ : ξ ∈ Metric.closedBall (0 : E) N
+  · unfold sqrtNegLaplacianTruncationSymbol
+    rw [Set.indicator_of_mem hξ, Set.indicator_of_mem (Metric.closedBall_subset_closedBall h hξ)]
+  · unfold truncationSymbol
+    rw [Set.indicator_of_notMem hξ, mul_zero, mul_zero]
+
+/-- **The truncated Laplacian commutes with the inclusions** `Hˢ ⊆ Hʳ`, `r ≤ s`. -/
+theorem inclusion_laplacianTruncationCLM (h : r ≤ s) (N : ℝ) (u : H^{s}(E, F)) :
+    inclusion h (laplacianTruncationCLM N s u) = laplacianTruncationCLM N r (inclusion h u) := by
+  refine ext_of_fourier_toLp_ae_eq ?_
+  filter_upwards [coeFn_fourier_toLp_inclusion h (laplacianTruncationCLM N s u),
+    coeFn_fourier_toLp_laplacianTruncationCLM N u,
+    coeFn_fourier_toLp_laplacianTruncationCLM N (inclusion h u),
+    coeFn_fourier_toLp_inclusion h u] with ξ h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄, smul_comm]
+
+/-- For `0 ≤ s`, the truncated Laplacian on `Hˢ` is dissipative for the `L²` inner product. -/
+theorem re_inner_inclusionLp_laplacianTruncationCLM_self_nonpos (hs : 0 ≤ s) (N : ℝ)
+    (u : H^{s}(E, F)) :
+    (⟪inclusionLp hs (laplacianTruncationCLM N s u), inclusionLp hs u⟫_ℂ).re ≤ 0 := by
+  rw [inner_inclusionLp_inclusionLp, inclusion_laplacianTruncationCLM]
+  exact re_inner_laplacianTruncationCLM_self_nonpos N _
 
 /-- The truncated Laplacian commutes with every operator-valued Fourier multiplier. -/
 theorem fourierOperatorMultiplierCLM_laplacianTruncationCLM (N : ℝ)

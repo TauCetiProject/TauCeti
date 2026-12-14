@@ -217,6 +217,13 @@ theorem inner_lerayProjectionCLM_left (u v : H^{s}(E, E_ℂ)) :
     ⟪lerayProjectionCLM s u, v⟫_ℂ = ⟪u, lerayProjectionCLM s v⟫_ℂ :=
   isStarProjection_lerayProjectionCLM.isSelfAdjoint.isSymmetric u v
 
+/-- For `0 ≤ s`, the Leray projection on `Hˢ` is symmetric for the `L²` inner product. -/
+theorem inner_inclusionLp_lerayProjectionCLM_left (hs : 0 ≤ s) (u v : H^{s}(E, E_ℂ)) :
+    ⟪inclusionLp hs (lerayProjectionCLM s u), inclusionLp hs v⟫_ℂ =
+      ⟪inclusionLp hs u, inclusionLp hs (lerayProjectionCLM s v)⟫_ℂ := by
+  rw [inner_inclusionLp_inclusionLp, inner_inclusionLp_inclusionLp,
+    ← lerayProjectionCLM_inclusion, ← lerayProjectionCLM_inclusion, inner_lerayProjectionCLM_left]
+
 /-- The Leray projection commutes with the Fourier truncations. -/
 theorem lerayProjectionCLM_truncationCLM (N : ℝ) (u : H^{s}(E, E_ℂ)) :
     lerayProjectionCLM r (truncationCLM N r s u) =
