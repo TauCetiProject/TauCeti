@@ -41,7 +41,7 @@ For compact oriented manifolds `Y = M`, `Y' = M'` of dimension `n = d q` with `M
 `deg g • ⟨μ'ᵈ, [M']⟩ = (-1)ᵈ ⟨μᵈ, [M]⟩`
 
 (`TauCeti.degree_smul_singularKronecker_singularCohomologyPow_of_conjugateFiberwise`).
-When `g` has degree `±1`, for instance when it is a homeomorphism, one point pairing vanishes
+When `g` has nonzero degree, for instance when it is a homeomorphism, one point pairing vanishes
 exactly when the other does
 (`TauCeti.singularKronecker_singularCohomologyPow_ne_zero_iff_of_conjugateFiberwise`). For
 charge conjugation, a homeomorphism of the moduli spaces, the degree of `g` is the sign `ε_det` of
@@ -58,7 +58,7 @@ moduli spaces or that orientation map.
 * `TauCeti.degree_smul_singularKronecker_singularCohomologyPow_of_conjugateFiberwise`:
   `deg g • ⟨μ'ᵈ, [M']⟩ = (-1)ᵈ ⟨μᵈ, [M]⟩`.
 * `TauCeti.singularKronecker_singularCohomologyPow_ne_zero_iff_of_conjugateFiberwise`:
-  for `deg g = ±1`, `⟨μ'ᵈ, [M']⟩ ≠ 0` if and only if `⟨μᵈ, [M]⟩ ≠ 0`.
+  for `deg g ≠ 0`, `⟨μ'ᵈ, [M']⟩ ≠ 0` if and only if `⟨μᵈ, [M]⟩ ≠ 0`.
 
 ## References
 
@@ -228,13 +228,13 @@ theorem degree_smul_singularKronecker_singularCohomologyPow_of_conjugateFiberwis
 
 /-- **Nonvanishing of point pairings under charge conjugation.** In the situation of
 `TauCeti.degree_smul_singularKronecker_singularCohomologyPow_of_conjugateFiberwise`,
-if `g` has degree `±1`, as a homeomorphism of connected oriented manifolds does, then
-`⟨μ'ᵈ, [M']⟩ ≠ 0` if and only if `⟨μᵈ, [M]⟩ ≠ 0`. -/
+if `g` has nonzero degree (for instance degree `±1`, as a homeomorphism of connected oriented
+manifolds does), then `⟨μ'ᵈ, [M']⟩ ≠ 0` if and only if `⟨μᵈ, [M]⟩ ≠ 0`. -/
 theorem singularKronecker_singularCohomologyPow_ne_zero_iff_of_conjugateFiberwise
     {g : C(M, M')} {φ : ∀ p : X × M, D p ≃L⋆[ℂ] D' (p.1, g p.2)}
     (hφ : Continuous fun v : TotalSpace F D ↦
       TotalSpace.mk' F' (v.proj.1, g v.proj.2) (φ v.proj v.snd))
-    (hg : IsUnit (o.degree o' hE g))
+    (hg : o.degree o' hE g ≠ 0)
     (u : R ⊗ 𝟙_ (ModuleCat.{0} ℤ) ⟶ ModuleCat.of ℤ (ULift.{0} ℤ)) {p q : ℕ} (h : p + q = 2)
     (x : ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj R).obj (TopCat.of X)) (d : ℕ)
     (hn : d * q = n) :
@@ -256,10 +256,10 @@ theorem singularKronecker_singularCohomologyPow_ne_zero_iff_of_conjugateFiberwis
                 (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of X ⊗ TopCat.of M) 2)
               (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
               (firstChernClass F D)))) d hn)).hom (o.fundamentalClassOver hE ℤ) ≠ 0 := by
-  -- Both sides of the degree formula are unit multiples of one of the two pairings.
-  rw [Ne, Ne, ← hg.smul_eq_zero,
+  -- Both sides of the degree formula are nonzero integer multiples of one of the two pairings.
+  rw [← smul_ne_zero_iff_right hg,
     degree_smul_singularKronecker_singularCohomologyPow_of_conjugateFiberwise o o' hE hE' hφ u h x
-      d hn, (isUnit_neg_one.pow d).smul_eq_zero]
+      d hn, smul_ne_zero_iff_right (pow_ne_zero d (neg_ne_zero.2 one_ne_zero))]
 
 end Degree
 
