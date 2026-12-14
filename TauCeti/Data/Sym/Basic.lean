@@ -187,14 +187,6 @@ theorem finite_preimage_ofFn_singleton (s : Sym α n) :
   obtain ⟨σ, hσ⟩ := ofFn_eq_ofFn_iff.mp (Set.mem_singleton_iff.mp hw).symm
   exact ⟨σ, hσ⟩
 
-/-- A permutation-invariant function takes the same value on a tuple and on the representative
-chosen by the right inverse of `ofFn`. -/
-theorem apply_surjInv_ofFn (f : (Fin n → α) → β)
-    (hf : ∀ σ : Equiv.Perm (Fin n), ∀ v, f (v ∘ σ) = f v) (v : Fin n → α) :
-    f (Function.surjInv ofFn_surjective (ofFn v)) = f v := by
-  obtain ⟨σ, hσ⟩ := ofFn_eq_ofFn_iff.mp (Function.surjInv_eq ofFn_surjective (ofFn v))
-  exact (hf σ _).symm.trans (congrArg f hσ)
-
 /-! ### Matchings -/
 
 /-- **Matchings with an ordered tuple.** An unordered tuple `s` is matched to `ofFn f` by a

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorPower.Symmetric
 public import TauCeti.Data.Sym.Basic
-import Mathlib.Data.Set.Finite.Lattice
+import Mathlib.Data.Finsupp.Quotient
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -15,6 +15,8 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 A basis of the coefficient module gives a basis of the symmetric tensors indexed by multisets.
 Each basis vector has coefficient one on every word in its multiset and zero elsewhere.
+The coordinate equivalence uses Mathlib's `Setoid.liftFinsuppEquiv` for the finite classes
+of words representing the same multiset.
 
 The tensor product of the two invariant submodules injects into the
 ambient tensor product. Its image consists of tensors invariant under independent
@@ -31,53 +33,51 @@ namespace Module.Basis
 
 variable {R M κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {n : ℕ}
 
-private noncomputable def symmetricTensorsRead (b : Basis κ R M) :
-    symmetricTensors R M n →ₗ[R] (Sym κ n →₀ R) where
-  toFun x := Finsupp.comapDomain (Function.surjInv Sym.ofFn_surjective)
-    ((Basis.piTensorProduct (fun _ : Fin n ↦ b)).repr (x : ⨂[R]^n M))
-    (Function.injective_surjInv Sym.ofFn_surjective).injOn
-  map_add' := by intros; ext; simp [Finsupp.comapDomain_apply]
-  map_smul' := by intros; ext; simp [Finsupp.comapDomain_apply]
-
-private theorem symmetricTensorsRead_ofFn (b : Basis κ R M)
-    (x : TensorPower.symmetricTensors R M n) (v : Fin n → κ) :
-    symmetricTensorsRead b x (Sym.ofFn v) =
-      (Basis.piTensorProduct (fun _ ↦ b)).repr (x : ⨂[R]^n M) v := by
-  simpa only [symmetricTensorsRead, LinearMap.coe_mk, AddHom.coe_mk,
-    Finsupp.comapDomain_apply] using
-    Sym.apply_surjInv_ofFn _ ((mem_symmetricTensors_iff_repr b).mp x.property) v
-
-private noncomputable def symmetricTensorsWrite (b : Basis κ R M) :
-    (Sym κ n →₀ R) →ₗ[R] symmetricTensors R M n := by
+private noncomputable def symmetricTensorsRepr (b : Basis κ R M) (n : ℕ) :
+    symmetricTensors R M n ≃ (Sym κ n →₀ R) := by
   let B := Basis.piTensorProduct (fun _ : Fin n ↦ b)
-  let expand : (Sym κ n →₀ R) →ₗ[R] ((Fin n → κ) →₀ R) :=
-    { toFun := fun c ↦
-        let h := c.hasFiniteSupport.preimage' fun s _ ↦ Sym.finite_preimage_ofFn_singleton s
-        Finsupp.onFinset h.toFinset (c ∘ Sym.ofFn) fun w hw ↦ h.mem_toFinset.mpr hw
-      map_add' := by intros; ext; simp [Finsupp.onFinset_apply]
-      map_smul' := by intros; ext; simp [Finsupp.onFinset_apply] }
-  let write := B.repr.symm.toLinearMap ∘ₗ expand
-  refine write.codRestrict _ fun c ↦ (mem_symmetricTensors_iff_repr b).mpr fun σ v ↦ ?_
-  simp [B, write, expand, Finsupp.onFinset_apply, Sym.ofFn_comp_perm]
+  let f : (Fin n → κ) → Sym κ n := Sym.ofFn
+  let e := Setoid.quotientKerEquivOfSurjective f Sym.ofFn_surjective
+  let lift := Setoid.liftFinsuppEquiv (β := R) (Setoid.ker f)
+    (fun v ↦ Sym.finite_preimage_ofFn_singleton (f v))
+  refine (B.repr.toEquiv.subtypeEquiv (p := fun x ↦ x ∈ TensorPower.symmetricTensors R M n)
+    ?_).trans (lift.trans (Finsupp.equivCongrLeft e))
+  intro x
+  rw [mem_symmetricTensors_iff_repr b]
+  refine ⟨fun h v w hvw ↦ ?_, fun h σ v ↦ h _ _ (Sym.ofFn_comp_perm σ v)⟩
+  obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.mp hvw
+  rw [← hσ]
+  exact (h σ v).symm
 
-private theorem symmetricTensorsWrite_repr (b : Basis κ R M)
-    (c : Sym κ n →₀ R) (v : Fin n → κ) :
-    (Basis.piTensorProduct (fun _ ↦ b)).repr
-      (symmetricTensorsWrite b c : ⨂[R]^n M) v = c (Sym.ofFn v) := by
-  simp [symmetricTensorsWrite, Finsupp.onFinset_apply]
+private theorem symmetricTensorsRepr_ofFn (b : Basis κ R M)
+    (x : symmetricTensors R M n) (v : Fin n → κ) :
+    symmetricTensorsRepr b n x (Sym.ofFn v) =
+      (Basis.piTensorProduct (fun _ ↦ b)).repr (x : ⨂[R]^n M) v := by
+  have hv : (Setoid.quotientKerEquivOfSurjective Sym.ofFn Sym.ofFn_surjective)
+      (Quotient.mk _ v) = Sym.ofFn v := rfl
+  rw [← hv]
+  simp only [symmetricTensorsRepr, Equiv.trans_apply, Finsupp.equivCongrLeft_apply,
+    Finsupp.equivMapDomain_apply, Equiv.symm_apply_apply, Equiv.subtypeEquiv_apply,
+    LinearEquiv.coe_toEquiv]
+  exact Setoid.liftFinsuppEquiv_apply_mk (s := Setoid.ker Sym.ofFn)
+    (fun w ↦ Sym.finite_preimage_ofFn_singleton (Sym.ofFn w)) _ v
 
 /-- The multiset basis of the symmetric tensors, with coefficient one on each word of the
 given multiset. -/
 noncomputable def symmetricTensors (b : Basis κ R M) (n : ℕ) :
     Basis (Sym κ n) R (TensorPower.symmetricTensors R M n) :=
-  Basis.ofRepr <| LinearEquiv.ofLinearMap (symmetricTensorsRead b) (symmetricTensorsWrite b)
-    (LinearMap.ext fun c ↦ Finsupp.ext fun s ↦ by
-      obtain ⟨v, rfl⟩ := Sym.ofFn_surjective s
-      rw [LinearMap.comp_apply, LinearMap.id_apply, symmetricTensorsRead_ofFn,
-        symmetricTensorsWrite_repr])
-    (LinearMap.ext fun x ↦ Subtype.ext <| (Basis.piTensorProduct fun _ ↦ b).ext_elem fun v ↦ by
-      rw [LinearMap.comp_apply, LinearMap.id_apply, symmetricTensorsWrite_repr,
-        symmetricTensorsRead_ofFn])
+  Basis.ofRepr
+    { toEquiv := symmetricTensorsRepr b n
+      map_add' := by
+        intro x y
+        ext s
+        obtain ⟨v, rfl⟩ := Sym.ofFn_surjective s
+        simp [symmetricTensorsRepr_ofFn]
+      map_smul' := by
+        intro r x
+        ext s
+        obtain ⟨v, rfl⟩ := Sym.ofFn_surjective s
+        simp [symmetricTensorsRepr_ofFn] }
 
 /-- Read a multiset coordinate of an invariant tensor at any word representing it. -/
 @[simp]
@@ -85,7 +85,7 @@ theorem symmetricTensors_repr_ofFn (b : Basis κ R M)
     (x : TensorPower.symmetricTensors R M n) (v : Fin n → κ) :
     (b.symmetricTensors n).repr x (Sym.ofFn v) =
       (Basis.piTensorProduct (fun _ ↦ b)).repr (x : ⨂[R]^n M) v := by
-  exact symmetricTensorsRead_ofFn b x v
+  exact symmetricTensorsRepr_ofFn b x v
 
 /-- The word coordinate of a multiset basis vector is its indicator function. -/
 @[simp]
@@ -151,24 +151,23 @@ theorem mem_range_map_symmetricTensors_subtype_iff (b : Basis κ R M) (c : Basis
   · rintro ⟨x, rfl⟩ v w σ τ
     simp only [repr_map_symmetricTensors_subtype b c, Sym.ofFn_comp_perm]
   · intro h
-    let hu := Sym.ofFn_surjective (α := κ) (n := m)
-    let hv := Sym.ofFn_surjective (α := ι) (n := n)
-    let u := Function.surjInv hu
-    let v := Function.surjInv hv
-    let uv : Sym κ m × Sym ι n → (Fin m → κ) × (Fin n → ι) := Prod.map u v
-    have huv : Function.Injective uv :=
-      (Function.injective_surjInv hu).prodMap (Function.injective_surjInv hv)
-    refine ⟨C.repr.symm (Finsupp.comapDomain uv (B.repr z) huv.injOn), ?_⟩
-    apply B.ext_elem
-    rintro ⟨s, t⟩
+    let f : (Fin m → κ) × (Fin n → ι) → Sym κ m × Sym ι n := Prod.map Sym.ofFn Sym.ofFn
+    let e := Setoid.quotientKerEquivOfSurjective f
+      (Sym.ofFn_surjective.prodMap Sym.ofFn_surjective)
+    have hconst (p q) (hpq : Setoid.ker f p q) : B.repr z p = B.repr z q := by
+      have hpq' : f p = f q := hpq
+      obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.mp (congrArg Prod.fst hpq'.symm)
+      obtain ⟨τ, hτ⟩ := Sym.ofFn_eq_ofFn_iff.mp (congrArg Prod.snd hpq'.symm)
+      exact (congrArg (B.repr z) (Prod.ext hσ hτ)).symm.trans (h q.1 q.2 σ τ)
+    let coeffs := Finsupp.equivMapDomain e (Quotient.liftFinsupp (B.repr z) hconst)
+    refine ⟨C.repr.symm coeffs, B.ext_elem ?_⟩
+    rintro ⟨v, w⟩
     rw [repr_map_symmetricTensors_subtype b c]
     -- Fold the tensor basis back into C to cancel repr against its inverse.
-    change C.repr (C.repr.symm _) _ = _
-    simp only [LinearEquiv.apply_symm_apply, Finsupp.comapDomain_apply, uv, Prod.map_apply]
-    rw [Sym.apply_surjInv_ofFn (fun s' ↦ B.repr z (s', v (Sym.ofFn t)))
-      (fun σ s' ↦ by simpa using h s' (v (Sym.ofFn t)) σ (Equiv.refl _)),
-      Sym.apply_surjInv_ofFn (fun t' ↦ B.repr z (s, t'))
-        (fun τ t' ↦ by simpa using h s t' (Equiv.refl _) τ)]
+    change C.repr (C.repr.symm coeffs) (Sym.ofFn v, Sym.ofFn w) = B.repr z (v, w)
+    have hvw : e (Quotient.mk _ (v, w)) = (Sym.ofFn v, Sym.ofFn w) := rfl
+    rw [LinearEquiv.apply_symm_apply, ← hvw, Finsupp.equivMapDomain_apply,
+      Equiv.symm_apply_apply, Quotient.liftFinsupp_mk]
 
 /-- Reindexing each tensor factor reindexes the corresponding word coordinate. -/
 @[simp]
