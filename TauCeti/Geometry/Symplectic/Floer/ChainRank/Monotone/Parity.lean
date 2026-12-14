@@ -21,12 +21,14 @@ draws two consequences for the PSS comparison.
 
 **Generators of one parity.** If all the critical points of the Morse complex have degrees of one
 parity, the Morse differential vanishes, and if all the orbits have degrees of one parity, every
-count of odd degree between them vanishes (`TauCeti.Floer.eq_zero_of_odd_of_modEq`), the Floer
-differential included. The identities `Φ Ψ - 1 = M K + K M` and `Ψ Φ - 1 = D K' + K' D` given by
-the ends of the one-dimensional moduli spaces then say that the PSS counts are mutually inverse
-matrices (`TauCeti.Floer.mul_eq_one_of_modEq`, `TauCeti.Floer.mul_eq_one_of_modEq'`), and the
-cyclic PSS equivalence, a chain homotopy equivalence between complexes with zero differentials, is
-an isomorphism of complexes (`TauCeti.Floer.isIso_cyclicPSSHomotopyEquiv_hom_of_modEq`).
+count of odd degree between them vanishes
+(`TauCeti.Floer.countMatrix_eq_zero_of_odd_of_modEq`), the Floer differential included. The
+identities `Φ Ψ - 1 = M K + K M` and `Ψ Φ - 1 = D K' + K' D` given by the ends of the
+one-dimensional moduli spaces then say that the PSS counts are mutually inverse matrices
+(`TauCeti.Floer.pss_mul_eq_one_of_modEq_morse`, `TauCeti.Floer.pss_mul_eq_one_of_modEq_floer`),
+and the cyclic PSS equivalence, a chain homotopy equivalence between complexes with zero
+differentials, is an isomorphism of complexes
+(`TauCeti.Floer.isIso_cyclicPSSHomotopyEquiv_hom_of_modEq`).
 
 **Generators in a short window.** If every degree `2 c₁(γ)` of the period group is a multiple of
 `N`, as for `N = 2 N_C`, twice the minimal Chern number, and the degrees of the source and target
@@ -44,10 +46,10 @@ less than twice the minimal Chern number.
 
 ## Main results
 
-* `TauCeti.Floer.eq_zero_of_odd_of_modEq`: counts of odd degree between generators of one parity
-  vanish.
-* `TauCeti.Floer.mul_eq_one_of_modEq`, `TauCeti.Floer.mul_eq_one_of_modEq'`: for generators of one
-  parity, the PSS counts are mutually inverse matrices.
+* `TauCeti.Floer.countMatrix_eq_zero_of_odd_of_modEq`: counts of odd degree between generators of
+  one parity vanish.
+* `TauCeti.Floer.pss_mul_eq_one_of_modEq_morse`, `TauCeti.Floer.pss_mul_eq_one_of_modEq_floer`:
+  for generators of one parity, the PSS counts are mutually inverse matrices.
 * `TauCeti.Floer.isIso_cyclicPSSHomotopyEquiv_hom_of_modEq`: for generators of one parity, the
   cyclic PSS equivalence is an isomorphism of complexes.
 * `TauCeti.Floer.exists_map_coefficientComparison_eq_map_algebraMap`: for degrees in a window
@@ -83,8 +85,8 @@ the rows and `e₀` of the columns of a matrix `X` of class-indexed counts are a
 modulo `2`, and every class `A` counted by the `(i, k)` entry satisfies the index condition
 `e₀ k + 2 c₁(q A) = e₁ i + ε` for an odd `ε`, then `X = 0`: the degree `2 c₁(q A)` is even, so
 no class satisfies the condition. -/
-theorem eq_zero_of_odd_of_modEq {ε : ℤ} (hε : Odd ε) (he : ∀ i k, e₀ k ≡ e₁ i [ZMOD 2])
-    {X : Matrix ι₁ ι₀ (NovikovSeries R G ωG)}
+theorem countMatrix_eq_zero_of_odd_of_modEq {ε : ℤ} (hε : Odd ε)
+    (he : ∀ i k, e₀ k ≡ e₁ i [ZMOD 2]) {X : Matrix ι₁ ι₀ (NovikovSeries R G ωG)}
     (hX : ∀ i k, ∀ A ∈ (X i k).support, e₀ k + degree ω c (q A) = e₁ i + ε) : X = 0 := by
   refine Matrix.ext fun i k ↦ ?_
   by_contra h
@@ -137,7 +139,7 @@ include hN in
 /-- A count between generators in a short window whose degrees do not match vanishes: under the
 index condition `e₀ + 2 c₁(q A) = e₁ + ε` with `|e₁ + ε - e₀| < N`, for `N` dividing every degree
 of the period group, a nonzero count forces `e₀ = e₁ + ε`. -/
-theorem eq_of_ne_zero_of_abs_lt {e₁ e₀ ε : ℤ} {a : NovikovSeries R G ωG}
+theorem eq_of_ne_zero_of_indexCondition_of_abs_lt {e₁ e₀ ε : ℤ} {a : NovikovSeries R G ωG}
     (ha : ∀ A ∈ a.support, e₀ + degree ω c (q A) = e₁ + ε) (hlt : |e₁ + ε - e₀| < N)
     (h : a ≠ 0) : e₀ = e₁ + ε := by
   obtain ⟨A, hA⟩ := support_nonempty_iff.2 h
@@ -163,7 +165,7 @@ theorem exists_map_coefficientComparison_eq_map_algebraMap {ι₁ ι₀ : Type*}
   refine ⟨Matrix.of fun i k ↦ (coefficientComparison q hq (X i k)).coeff 0,
     Matrix.ext fun i k ↦ ?_, fun i k h ↦ ?_⟩
   · exact coefficientComparison_eq_algebraMap_coeff_zero_of_abs_lt q hq hN hker (hX i k) (hlt i k)
-  · refine eq_of_ne_zero_of_abs_lt q hN (hX i k) (hlt i k) fun h0 ↦ h ?_
+  · refine eq_of_ne_zero_of_indexCondition_of_abs_lt q hN (hX i k) (hlt i k) fun h0 ↦ h ?_
     simp [h0]
 
 end Window
@@ -192,10 +194,10 @@ variable {R : Type u} [CommRing R] {n : ℕ} (hn : ∀ γ, (n : ℤ) ∣ degree 
 
 omit [DecidableEq ι₁] in
 include hM hΦΨ he in
-/-- **The PSS counts are inverse to each other on one side when the critical points have degrees
-of one parity.** The Morse differential then vanishes, so the identity
+/-- **The PSS counts are inverse to each other on the Morse side when the critical points have
+degrees of one parity.** The Morse differential then vanishes, so the identity
 `Φ Ψ - 1 = M K + K M` given by the ends of the one-dimensional moduli spaces is `Φ Ψ = 1`. -/
-theorem mul_eq_one_of_modEq : Φ * Ψ = 1 := by
+theorem pss_mul_eq_one_of_modEq_morse : Φ * Ψ = 1 := by
   have hM0 := gradedMatrix_eq_zero_of_odd_of_modEq hM odd_one fun i k ↦ he k i
   subst hM0
   rw [Matrix.map_zero _ (map_zero _), Matrix.zero_mul, Matrix.mul_zero, add_zero] at hΦΨ
@@ -203,12 +205,12 @@ theorem mul_eq_one_of_modEq : Φ * Ψ = 1 := by
 
 omit [DecidableEq ι] in
 include hD hΨΦ he₁ in
-/-- **The PSS counts are inverse to each other on the other side when the orbits have degrees of
+/-- **The PSS counts are inverse to each other on the Floer side when the orbits have degrees of
 one parity.** The Floer counts `D`, of degree `1`, then vanish
-(`TauCeti.Floer.eq_zero_of_odd_of_modEq`), so the identity `Ψ Φ - 1 = D K' + K' D` given by the
-ends of the one-dimensional moduli spaces is `Ψ Φ = 1`. -/
-theorem mul_eq_one_of_modEq' : Ψ * Φ = 1 := by
-  have hD0 := eq_zero_of_odd_of_modEq q odd_one (fun i k ↦ he₁ k i) hD
+(`TauCeti.Floer.countMatrix_eq_zero_of_odd_of_modEq`), so the identity `Ψ Φ - 1 = D K' + K' D`
+given by the ends of the one-dimensional moduli spaces is `Ψ Φ = 1`. -/
+theorem pss_mul_eq_one_of_modEq_floer : Ψ * Φ = 1 := by
+  have hD0 := countMatrix_eq_zero_of_odd_of_modEq q odd_one (fun i k ↦ he₁ k i) hD
   subst hD0
   rw [Matrix.zero_mul, Matrix.mul_zero, add_zero] at hΨΦ
   exact sub_eq_zero.1 hΨΦ
@@ -226,7 +228,7 @@ an isomorphism, from the cyclic Floer complex to the Morse complex with its degr
 theorem isIso_cyclicPSSHomotopyEquiv_hom_of_modEq :
     IsIso (cyclicPSSHomotopyEquiv q hq hn hker hM hMM hD hΦ hΨ hK hK' hDD hΦD hΨD hΦΨ hΨΦ).hom := by
   have hM0 := gradedMatrix_eq_zero_of_odd_of_modEq hM odd_one fun i k ↦ he k i
-  have hD0 := eq_zero_of_odd_of_modEq q odd_one (fun i k ↦ he₁ k i) hD
+  have hD0 := countMatrix_eq_zero_of_odd_of_modEq q odd_one (fun i k ↦ he₁ k i) hD
   refine HomologicalComplex.isIso_of_quasiIso_of_d_eq_zero _ (fun a b ↦ ?_)
     (gradedMatrixComplex_d_eq_zero hM0)
   -- The cyclic Floer complex is the graded matrix complex of the cyclic matrix of the Floer counts.
@@ -246,9 +248,9 @@ point `i` and every orbit `k`. Then the Floer images of the PSS counts `Φ` and 
 `Φ₀` and `Ψ₀` of elements of `R`, read as constant series
 (`TauCeti.Floer.exists_map_coefficientComparison_eq_map_algebraMap`), supported on pairs of
 generators of equal degrees, and they are mutually inverse
-(`TauCeti.Floer.mul_eq_one_of_modEq`, `TauCeti.Floer.mul_eq_one_of_modEq'`). When the degrees of
-the critical points are pairwise distinct, `Φ₀` and `Ψ₀` are therefore monomial matrices, matching
-each critical point with the orbit of the same degree. -/
+(`TauCeti.Floer.pss_mul_eq_one_of_modEq_morse`, `TauCeti.Floer.pss_mul_eq_one_of_modEq_floer`).
+When the degrees of the critical points are pairwise distinct, `Φ₀` and `Ψ₀` are therefore
+monomial matrices, matching each critical point with the orbit of the same degree. -/
 theorem exists_map_coefficientComparison_eq_map_algebraMap_and_mul_eq_one {N : ℤ}
     (hN : ∀ γ, N ∣ degree ω c γ) (hlt : ∀ i k, |e i - e₁ k| < N) :
     ∃ (Φ₀ : Matrix ι ι₁ R) (Ψ₀ : Matrix ι₁ ι R),
@@ -267,10 +269,10 @@ theorem exists_map_coefficientComparison_eq_map_algebraMap_and_mul_eq_one {N : �
   -- The Floer image of the identities `Φ Ψ = 1` and `Ψ Φ = 1` of counts.
   refine ⟨Φ₀, Ψ₀, hΦ₀, hΨ₀, Matrix.map_injective hinj ?_, Matrix.map_injective hinj ?_,
     fun i k h ↦ by simpa using hΦ₀e i k h, fun i k h ↦ by simpa using hΨ₀e i k h⟩
-  · simpa [Matrix.map_mul, ← hΦ₀, ← hΨ₀] using
-      congrArg (Matrix.map · (coefficientComparison q hq)) (mul_eq_one_of_modEq hM hΦΨ he)
-  · simpa [Matrix.map_mul, ← hΦ₀, ← hΨ₀] using
-      congrArg (Matrix.map · (coefficientComparison q hq)) (mul_eq_one_of_modEq' q hD hΨΦ he₁)
+  · simpa [Matrix.map_mul, ← hΦ₀, ← hΨ₀] using congrArg (Matrix.map · (coefficientComparison q hq))
+      (pss_mul_eq_one_of_modEq_morse hM hΦΨ he)
+  · simpa [Matrix.map_mul, ← hΦ₀, ← hΨ₀] using congrArg (Matrix.map · (coefficientComparison q hq))
+      (pss_mul_eq_one_of_modEq_floer q hD hΨΦ he₁)
 
 end Cyclic
 
