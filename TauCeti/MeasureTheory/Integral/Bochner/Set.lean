@@ -60,9 +60,10 @@ their `L¹` distance.
   part of `s` where `f ≥ 0` minus its integral over the rest of `s`.
 * `TauCeti.setIntegral_pos_of_ae_pos`: an integrable function that is almost everywhere positive
   on a set of positive measure has positive integral over it.
-* `TauCeti.div_le_setIntegral_inv` and `TauCeti.setIntegral_inv_pos`: if `λ ≤ a ≤ M` almost
-  everywhere on a set `s` of finite measure, with `λ > 0`, then `∫_s a⁻¹ ≥ μ(s) / M`; the lower
-  bound `a ≥ λ` alone gives `∫_s a⁻¹ > 0` when `μ s > 0`.
+* `TauCeti.div_le_setIntegral_inv`, `TauCeti.setIntegral_inv_le_div` and
+  `TauCeti.setIntegral_inv_pos`: if `λ ≤ a ≤ M` almost everywhere on a set `s` of finite measure,
+  with `λ > 0`, then `μ(s) / M ≤ ∫_s a⁻¹ ≤ μ(s) / λ`; the lower bound `a ≥ λ` alone gives the
+  upper bound, and `∫_s a⁻¹ > 0` when `μ s > 0`.
 * `TauCeti.le_setIntegral_Icc_add_of_le_mul`: if `m ≤ K σ` on `[a, a + K]`, with `K > 0`, then
   `m ≤ ∫_a^{a+K} σ`.
 * `TauCeti.setIntegral_le_mul_add_mul_of_le`: a pointwise bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` on a
@@ -273,6 +274,19 @@ theorem div_le_setIntegral_inv (hs : μ s ≠ ∞) (hlam : 0 < lam)
       ((haM.mono fun _ ht => ht.1).norm_inv_le_inv hlam))
     (haM.mono fun t ht => inv_anti₀ (hlam.trans_le ht.1) ht.2)
   rwa [setIntegral_const, smul_eq_mul, ← div_eq_mul_inv] at h
+
+/-- If `a ≥ λ > 0` almost everywhere on a set `s` of finite measure, then
+`∫_s a⁻¹ ≤ μ(s) / λ`. -/
+theorem setIntegral_inv_le_div (hs : μ s ≠ ∞) (hlam : 0 < lam)
+    (hlama : ∀ᵐ t ∂μ.restrict s, lam ≤ a t) :
+    ∫ t in s, (a t)⁻¹ ∂μ ≤ μ.real s / lam := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
+  by_cases hi : Integrable (fun t => (a t)⁻¹) (μ.restrict s)
+  · have h := integral_mono_ae hi (integrable_const lam⁻¹)
+      (hlama.mono fun _ ht => inv_anti₀ hlam ht)
+    rwa [setIntegral_const, smul_eq_mul, ← div_eq_mul_inv] at h
+  · rw [integral_undef hi]
+    exact div_nonneg measureReal_nonneg hlam.le
 
 /-- If `a ≥ λ > 0` almost everywhere on a set `s` of positive finite measure, then
 `∫_s a⁻¹ > 0`. -/
