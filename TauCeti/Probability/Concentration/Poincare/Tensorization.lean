@@ -9,9 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import TauCeti.MeasureTheory.Constructions.PiLp
 import TauCeti.MeasureTheory.Integral.Pi
-import TauCeti.MeasureTheory.Integral.PiLp
+import TauCeti.MeasureTheory.Integral.WithLp
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Probability.Concentration.EfronStein
 import TauCeti.MeasureTheory.Integral.Entropy.Pi
@@ -79,7 +78,7 @@ theorem PoincareInequality.of_piLp {μ : ∀ i, Measure (E i)}
   intro f hf hfL hdf
   have hv := h.apply (fun x ↦ f ((PiLp.proj 2 E i : PiLp 2 E →L[ℝ] E i) x))
     (hf.comp (ContinuousLinearMap.contDiff _)) (hfL.comp_measurePreserving hm)
-    (PiLp.memLp_norm_fderiv_comp_proj μ i hdf)
+    (PiLp.memLp_norm_fderiv_comp_proj μ i (fun _ _ ↦ inferInstance) hdf)
   rwa [hm.variance_fun_comp hfL.aemeasurable,
     PiLp.integral_norm_fderiv_comp_proj_sq μ i hdf.aestronglyMeasurable] at hv
 
@@ -93,7 +92,8 @@ theorem LogSobolevInequality.of_piLp {μ : ∀ i, Measure (E i)}
   rw [LogSobolevInequality_def]
   intro f hf hdf hf2 hf2log
   have hv := h.apply (fun x ↦ f ((PiLp.proj 2 E i : PiLp 2 E →L[ℝ] E i) x))
-    (hf.comp (ContinuousLinearMap.contDiff _)) (PiLp.memLp_norm_fderiv_comp_proj μ i hdf)
+    (hf.comp (ContinuousLinearMap.contDiff _))
+    (PiLp.memLp_norm_fderiv_comp_proj μ i (fun _ _ ↦ inferInstance) hdf)
     (hm.integrable_comp_of_integrable hf2) (hm.integrable_comp_of_integrable hf2log)
   rwa [hm.entropy_comp (g := fun y ↦ f y ^ 2) hf2.aemeasurable,
     PiLp.integral_norm_fderiv_comp_proj_sq μ i hdf.aestronglyMeasurable] at hv

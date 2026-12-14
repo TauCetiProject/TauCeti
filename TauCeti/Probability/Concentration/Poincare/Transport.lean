@@ -22,10 +22,11 @@ probability or nonnegativity of the constant. The zero-dimensional case needs no
 treatment, since precomposition with a linear isometry equivalence preserves operator norms in
 every dimension.
 
-Along a general continuous linear map `L`, a log-Sobolev inequality with a nonnegative constant
-`C` is pushed forward with the constant `‖L‖² C`. The derivative of `f ∘ L` at `x` is
-`(fderiv f (L x)).comp L`, whose norm is at most `‖L‖ ‖fderiv f (L x)‖`; the hypothesis
-`0 ≤ C` is used to multiply the factor energy bound by `C`.
+Along a general continuous linear map `L`, a Poincaré or log-Sobolev inequality with a
+nonnegative constant `C` is pushed forward with the constant `‖L‖² C`. The derivative of `f ∘ L`
+at `x` is `(fderiv f (L x)).comp L`, whose norm is at most `‖L‖ ‖fderiv f (L x)‖`, so the
+derivative energy of `f ∘ L` is at most `‖L‖²` times that of `f`; the hypothesis `0 ≤ C` is used
+to multiply this energy bound by `C`.
 
 ## Main results
 
@@ -36,8 +37,9 @@ Along a general continuous linear map `L`, a log-Sobolev inequality with a nonne
 * `MeasureTheory.Measure.logSobolevInequality_map_linearIsometryEquiv_iff` and
   `MeasureTheory.Measure.logSobolevInequality_map_add_right_iff`: the same two invariances for
   the logarithmic Sobolev inequality.
-* `MeasureTheory.Measure.LogSobolevInequality.map_continuousLinearMap`: along a continuous linear
-  map `L`, a nonnegative log-Sobolev constant `C` becomes `‖L‖² C`.
+* `MeasureTheory.Measure.PoincareInequality.map_continuousLinearMap` and
+  `MeasureTheory.Measure.LogSobolevInequality.map_continuousLinearMap`: along a continuous linear
+  map `L`, a nonnegative Poincaré or log-Sobolev constant `C` becomes `‖L‖² C`.
 
 ## References
 
@@ -97,6 +99,48 @@ theorem poincareInequality_map_linearIsometryEquiv_iff (e : E ≃ₗᵢ[ℝ] F) 
   have := h.map_linearIsometryEquiv e.symm
   rwa [Measure.map_map e.symm.continuous.measurable e.continuous.measurable,
     LinearIsometryEquiv.symm_comp_self, Measure.map_id] at this
+
+/-- The derivative energy bound along a continuous linear map `L`: if the derivative norm of a
+smooth `f` is square integrable under `μ.map L`, then so is the derivative norm of `f ∘ L` under
+`μ`, and the derivative energy of `f ∘ L` is at most `‖L‖²` times that of `f`. -/
+private theorem memLp_norm_fderiv_comp_continuousLinearMap {f : F → ℝ} (hf : ContDiff ℝ ∞ f)
+    (L : E →L[ℝ] F) (hdf : MemLp (fun y ↦ ‖fderiv ℝ f y‖) 2 (μ.map L)) :
+    MemLp (fun x ↦ ‖fderiv ℝ (fun y ↦ f (L y)) x‖) 2 μ ∧
+      ∫ x, ‖fderiv ℝ (fun y ↦ f (L y)) x‖ ^ 2 ∂μ ≤
+        ‖L‖ ^ 2 * ∫ y, ‖fderiv ℝ f y‖ ^ 2 ∂μ.map L := by
+  have hm : MeasurePreserving L μ (μ.map L) := ⟨L.continuous.measurable, rfl⟩
+  have hderiv (x : E) : ‖fderiv ℝ (fun y ↦ f (L y)) x‖ ≤ ‖L‖ * ‖fderiv ℝ f (L x)‖ := by
+    have hcomp : fderiv ℝ (fun y ↦ f (L y)) x = (fderiv ℝ f (L x)).comp L :=
+      ((hf.differentiable (by simp) (L x)).hasFDerivAt.comp x L.hasFDerivAt).fderiv
+    rw [hcomp, mul_comm]
+    exact ContinuousLinearMap.opNorm_comp_le _ _
+  have hdfL : MemLp (fun x ↦ ‖fderiv ℝ f (L x)‖) 2 μ := hdf.comp_measurePreserving hm
+  have hdg : MemLp (fun x ↦ ‖fderiv ℝ (fun y ↦ f (L y)) x‖) 2 μ :=
+    (hdfL.const_mul ‖L‖).mono'
+      ((hf.comp L.contDiff).continuous_fderiv (by simp)).norm.aestronglyMeasurable
+      (ae_of_all _ fun x ↦ by simpa only [norm_norm] using hderiv x)
+  have hfd : Continuous fun y ↦ ‖fderiv ℝ f y‖ ^ 2 :=
+    (hf.continuous_fderiv (by simp)).norm.pow 2
+  refine ⟨hdg, ?_⟩
+  rw [integral_map hm.measurable.aemeasurable hfd.aestronglyMeasurable, ← integral_const_mul]
+  refine integral_mono hdg.integrable_sq (hdfL.integrable_sq.const_mul _) fun x ↦ ?_
+  rw [← mul_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) (hderiv x) 2
+
+/-- If `μ` satisfies the Poincaré inequality with a nonnegative constant `C`, then its image under
+a continuous linear map `L` satisfies it with the constant `‖L‖² C`. -/
+theorem PoincareInequality.map_continuousLinearMap (h : PoincareInequality μ C)
+    (hC : 0 ≤ C) (L : E →L[ℝ] F) : PoincareInequality (μ.map L) (‖L‖ ^ 2 * C) := by
+  rw [PoincareInequality_def]
+  intro f hf hfL hdf
+  have hm : MeasurePreserving L μ (μ.map L) := ⟨L.continuous.measurable, rfl⟩
+  obtain ⟨hdg, henergy⟩ := memLp_norm_fderiv_comp_continuousLinearMap hf L hdf
+  rw [variance_map hfL.aemeasurable hm.measurable.aemeasurable]
+  calc _ ≤ C * ∫ x, ‖fderiv ℝ (fun y ↦ f (L y)) x‖ ^ 2 ∂μ :=
+        h.apply _ (hf.comp L.contDiff) (hfL.comp_measurePreserving hm) hdg
+    _ ≤ C * (‖L‖ ^ 2 * ∫ y, ‖fderiv ℝ f y‖ ^ 2 ∂μ.map L) :=
+        mul_le_mul_of_nonneg_left henergy hC
+    _ = ‖L‖ ^ 2 * C * ∫ y, ‖fderiv ℝ f y‖ ^ 2 ∂μ.map L := by ring
 
 end LinearIsometryEquiv
 
@@ -171,31 +215,14 @@ theorem LogSobolevInequality.map_continuousLinearMap (h : LogSobolevInequality �
   rw [LogSobolevInequality_def]
   intro f hf hdf hf2 hf2log
   have hm : MeasurePreserving L μ (μ.map L) := ⟨L.continuous.measurable, rfl⟩
-  have hfd : Continuous fun y ↦ ‖fderiv ℝ f y‖ ^ 2 :=
-    (hf.continuous_fderiv (by simp)).norm.pow 2
-  have hderiv (x : E) : ‖fderiv ℝ (fun y ↦ f (L y)) x‖ ≤ ‖L‖ * ‖fderiv ℝ f (L x)‖ := by
-    have hcomp : fderiv ℝ (fun y ↦ f (L y)) x = (fderiv ℝ f (L x)).comp L :=
-      ((hf.differentiable (by simp) (L x)).hasFDerivAt.comp x L.hasFDerivAt).fderiv
-    rw [hcomp, mul_comm]
-    exact ContinuousLinearMap.opNorm_comp_le _ _
-  have hdfL : MemLp (fun x ↦ ‖fderiv ℝ f (L x)‖) 2 μ := hdf.comp_measurePreserving hm
-  have hdg : MemLp (fun x ↦ ‖fderiv ℝ (fun y ↦ f (L y)) x‖) 2 μ :=
-    (hdfL.const_mul ‖L‖).mono'
-      ((hf.comp L.contDiff).continuous_fderiv (by simp)).norm.aestronglyMeasurable
-      (ae_of_all _ fun x ↦ by simpa only [norm_norm] using hderiv x)
-  rw [← hm.entropy_comp (g := fun y ↦ f y ^ 2) (hf.continuous.pow 2).aemeasurable,
-    integral_map hm.measurable.aemeasurable hfd.aestronglyMeasurable]
+  obtain ⟨hdg, henergy⟩ := memLp_norm_fderiv_comp_continuousLinearMap hf L hdf
+  rw [← hm.entropy_comp (g := fun y ↦ f y ^ 2) (hf.continuous.pow 2).aemeasurable]
   calc _ ≤ 2 * C * ∫ x, ‖fderiv ℝ (fun y ↦ f (L y)) x‖ ^ 2 ∂μ :=
         h.apply _ (hf.comp L.contDiff) hdg (hm.integrable_comp_of_integrable hf2)
           (hm.integrable_comp_of_integrable hf2log)
-    _ ≤ 2 * C * ∫ x, ‖L‖ ^ 2 * ‖fderiv ℝ f (L x)‖ ^ 2 ∂μ := by
-        refine mul_le_mul_of_nonneg_left (integral_mono hdg.integrable_sq
-          (hdfL.integrable_sq.const_mul _) fun x ↦ ?_) (by positivity)
-        rw [← mul_pow]
-        exact pow_le_pow_left₀ (norm_nonneg _) (hderiv x) 2
-    _ = 2 * (‖L‖ ^ 2 * C) * ∫ x, ‖fderiv ℝ f (L x)‖ ^ 2 ∂μ := by
-        rw [integral_const_mul]
-        ring
+    _ ≤ 2 * C * (‖L‖ ^ 2 * ∫ y, ‖fderiv ℝ f y‖ ^ 2 ∂μ.map L) :=
+        mul_le_mul_of_nonneg_left henergy (by positivity)
+    _ = 2 * (‖L‖ ^ 2 * C) * ∫ y, ‖fderiv ℝ f y‖ ^ 2 ∂μ.map L := by ring
 
 end LinearIsometryEquiv
 
