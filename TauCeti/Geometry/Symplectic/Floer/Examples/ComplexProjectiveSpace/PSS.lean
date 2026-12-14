@@ -26,8 +26,10 @@ constant cap, has grading `j - (n + 1)`
 the cochain degrees `(n + 1) - μ` of the framework, the gradings `μ` negated and shifted by the
 complex dimension `n + 1`, so this orbit has degree `2 (n + 1) - j`. So both the orbits and the
 critical points have even degrees between `0` and `2 (n + 1)`, a window shorter than `2 (n + 2)`.
-For the PSS counts of such generators, recorded class by class subject to their index conditions
-and to the identities given by the ends of the one-dimensional moduli spaces:
+The results below only use that the orbits have degrees of one parity, that the critical points
+have degrees of one parity, and, for the first one, that all of them lie in this window. For the
+PSS counts of such generators, recorded class by class subject to their index conditions and to the
+identities given by the ends of the one-dimensional moduli spaces:
 
 * the Floer images of the PSS counts are mutually inverse matrices with entries in the coefficient
   ring `R`, supported on pairs of generators of equal degrees
@@ -41,10 +43,12 @@ and to the identities given by the ends of the one-dimensional moduli spaces:
 ## Main results
 
 * `exists_map_coefficientComparison_eq_map_algebraMap_and_mul_eq_one_projectiveSpace`: on
-  `CPⁿ⁺¹`, the PSS matrices of generators of even degrees between `0` and `2 (n + 1)` are mutually
-  inverse matrices with entries in `R`, supported on generators of equal degrees.
+  `CPⁿ⁺¹`, the PSS matrices of orbits of degrees of one parity and critical points of degrees of
+  one parity, all between `0` and `2 (n + 1)`, are mutually inverse matrices with entries in `R`,
+  supported on generators of equal degrees.
 * `TauCeti.Floer.isIso_cyclicPSSHomotopyEquiv_hom_projectiveSpace`: on `CPⁿ⁺¹`, the cyclic PSS
-  equivalence of generators of even degrees is an isomorphism of complexes.
+  equivalence of orbits of degrees of one parity and critical points of degrees of one parity is
+  an isomorphism of complexes.
 
 ## References
 
@@ -90,18 +94,19 @@ variable {n : ℕ}
   (hΨD : D * Ψ = Ψ * M.map (algebraMap R _))
   (hΦΨ : Φ * Ψ - 1 = M.map (algebraMap R _) * K + K * M.map (algebraMap R _))
   (hΨΦ : Ψ * Φ - 1 = D * K' + K' * D)
-  (he₁ : ∀ i, Even (e₁ i)) (he : ∀ k, Even (e k))
+  (he₁ : ∀ i j, e₁ i ≡ e₁ j [ZMOD 2]) (he : ∀ k l, e k ≡ e l [ZMOD 2])
 
 include hc hM hD hΦ hΨ hΦΨ hΨΦ he₁ he in
 /-- **The PSS matrices on `CPⁿ⁺¹` are mutually inverse matrices with entries in `R`.** Let the
-orbits and the critical points have even degrees between `0` and `2 (n + 1)`, as for a small Morse
-Hamiltonian `ε f` with `f` a perfect Morse function, whose gradings `j - (n + 1)` give the cochain
-degrees `2 (n + 1) - j`, and let the counts satisfy the index conditions relative to the reference
-caps and the identities of `TauCeti.Floer.cyclicPSSHomotopyEquiv`. Then the Floer images of the PSS
-counts `Φ` and `Ψ` are matrices `Φ₀` and `Ψ₀` of elements of `R`, read as constant series: no class
-of nonzero degree, hence no recapping, enters, since recapping changes the degree by a multiple of
-`2 (n + 2)`. They are supported on pairs of generators of equal degrees, and they are inverse to
-each other, the Floer and Morse differentials being zero. -/
+orbits have degrees of one parity and the critical points have degrees of one parity, all between
+`0` and `2 (n + 1)`, such as the even degrees of a small Morse Hamiltonian `ε f` with `f` a perfect
+Morse function, whose gradings `j - (n + 1)` give the cochain degrees `2 (n + 1) - j`, and let the
+counts satisfy the index conditions relative to the reference caps and the identities of
+`TauCeti.Floer.cyclicPSSHomotopyEquiv`. Then the Floer images of the PSS counts `Φ` and `Ψ` are
+matrices `Φ₀` and `Ψ₀` of elements of `R`, read as constant series: no class of nonzero degree,
+hence no recapping, enters, since recapping changes the degree by a multiple of `2 (n + 2)`. They
+are supported on pairs of generators of equal degrees, and they are inverse to each other, the Floer
+and Morse differentials being zero. -/
 theorem exists_map_coefficientComparison_eq_map_algebraMap_and_mul_eq_one_projectiveSpace
     (he₁le : ∀ i, 0 ≤ e₁ i ∧ e₁ i ≤ 2 * (n + 1)) (hele : ∀ k, 0 ≤ e k ∧ e k ≤ 2 * (n + 1)) :
     ∃ (Φ₀ : Matrix ι ι₁ R) (Ψ₀ : Matrix ι₁ ι R),
@@ -110,27 +115,25 @@ theorem exists_map_coefficientComparison_eq_map_algebraMap_and_mul_eq_one_projec
       Φ₀ * Ψ₀ = 1 ∧ Ψ₀ * Φ₀ = 1 ∧
       (∀ i k, Φ₀ i k ≠ 0 → e₁ k = e i) ∧ (∀ i k, Ψ₀ i k ≠ 0 → e k = e₁ i) :=
   exists_map_coefficientComparison_eq_map_algebraMap_and_mul_eq_one q hq
-    (ker_chern_le_ker_area_projectiveSpace_of_firstChernHom hc) hM hD hΦ hΨ hΦΨ hΨΦ
-    (fun i j ↦ (Int.even_iff.1 (he₁ i)).trans (Int.even_iff.1 (he₁ j)).symm)
-    (fun i j ↦ (Int.even_iff.1 (he i)).trans (Int.even_iff.1 (he j)).symm)
+    (ker_chern_le_ker_area_projectiveSpace_of_firstChernHom hc) hM hD hΦ hΨ hΦΨ hΨΦ he₁ he
     (dvd_degree_projectiveSpace_of_firstChernHom hc)
     fun i k ↦ abs_sub_lt_iff.2 ⟨by push_cast; linarith [hele i, he₁le k],
       by push_cast; linarith [hele i, he₁le k]⟩
 
 include hΦ hΨ hK hK' hΦD hΨD hΦΨ hΨΦ he₁ he in
-/-- **The cyclic PSS equivalence on `CPⁿ⁺¹` is an isomorphism.** Let the orbits and the critical
-points have even degrees, as for a small Morse Hamiltonian `ε f` with `f` a perfect Morse function,
-whose gradings `j - (n + 1)` give the cochain degrees `2 (n + 1) - j`, and let the counts satisfy
-the hypotheses of `TauCeti.Floer.cyclicPSSHomotopyEquiv`. Then the cyclic Floer complex graded
-modulo `2 (n + 2)` and the Morse complex with its degrees read modulo `2 (n + 2)` have zero
-differentials, and the cyclic PSS equivalence between them, a chain homotopy equivalence between
-complexes with zero differentials, is an isomorphism of complexes. -/
+/-- **The cyclic PSS equivalence on `CPⁿ⁺¹` is an isomorphism.** Let the orbits have degrees of
+one parity and the critical points have degrees of one parity, such as the even degrees of a small
+Morse Hamiltonian `ε f` with `f` a perfect Morse function, whose gradings `j - (n + 1)` give the
+cochain degrees `2 (n + 1) - j`, and let the counts satisfy the hypotheses of
+`TauCeti.Floer.cyclicPSSHomotopyEquiv`. Then the cyclic Floer complex graded modulo `2 (n + 2)` and
+the Morse complex with its degrees read modulo `2 (n + 2)` have zero differentials, and the cyclic
+PSS equivalence between them, a chain homotopy equivalence between complexes with zero
+differentials, is an isomorphism of complexes. -/
 theorem isIso_cyclicPSSHomotopyEquiv_hom_projectiveSpace :
     IsIso (cyclicPSSHomotopyEquiv q hq (dvd_degree_projectiveSpace_of_firstChernHom hc)
       (ker_chern_le_ker_area_projectiveSpace_of_firstChernHom hc) hM hMM hD hΦ hΨ hK hK' hDD hΦD
       hΨD hΦΨ hΨΦ).hom :=
   isIso_cyclicPSSHomotopyEquiv_hom_of_modEq q hq _ _ hM hMM hD hΦ hΨ hK hK' hDD hΦD hΨD hΦΨ hΨΦ
-    (fun i j ↦ (Int.even_iff.1 (he₁ i)).trans (Int.even_iff.1 (he₁ j)).symm)
-    fun i j ↦ (Int.even_iff.1 (he i)).trans (Int.even_iff.1 (he j)).symm
+    he₁ he
 
 end TauCeti.Floer

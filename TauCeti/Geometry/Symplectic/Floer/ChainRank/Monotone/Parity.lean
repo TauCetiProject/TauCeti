@@ -103,17 +103,14 @@ section Window
 variable {R : Type*} [CommSemiring R] {N : ℤ} (hN : ∀ γ, N ∣ degree ω c γ)
   (hker : c.ker ≤ ω.ker)
 
-include hN hker in
+include hN in
 /-- Under the index condition `e₀ + 2 c₁(q A) = e₁ + ε` with `|e₁ + ε - e₀| < N`, for `N`
-dividing every degree of the period group, every counted class `A` has image `0` in the period
-group. -/
-private theorem eq_zero_of_mem_support_of_abs_lt {e₁ e₀ ε : ℤ} {a : NovikovSeries R G ωG}
+dividing every degree of the period group, every counted class `A` has degree `0`. -/
+private theorem degree_eq_zero_of_mem_support_of_abs_lt {e₁ e₀ ε : ℤ} {a : NovikovSeries R G ωG}
     (ha : ∀ A ∈ a.support, e₀ + degree ω c (q A) = e₁ + ε) (hlt : |e₁ + ε - e₀| < N) {A : G}
-    (hA : A ∈ a.support) : q A = 0 := by
-  have h0 : degree ω c (q A) = 0 :=
-    Int.eq_zero_of_abs_lt_dvd (hN _) (by rwa [show degree ω c (q A) = e₁ + ε - e₀ by
-      linarith [ha A hA]])
-  exact degree_injective_iff.2 (chern_injective_iff.2 hker) (h0.trans (map_zero _).symm)
+    (hA : A ∈ a.support) : degree ω c (q A) = 0 :=
+  Int.eq_zero_of_abs_lt_dvd (hN _) (by rwa [show degree ω c (q A) = e₁ + ε - e₀ by
+    linarith [ha A hA]])
 
 include hN hker in
 /-- **A count between generators in a short window has a constant Floer image.** Let `N` divide
@@ -127,16 +124,16 @@ theorem coefficientComparison_eq_algebraMap_coeff_zero_of_abs_lt {e₁ e₀ ε :
     (hlt : |e₁ + ε - e₀| < N) :
     coefficientComparison q hq a =
       algebraMap R (NovikovRing R ω c) ((coefficientComparison q hq a).coeff 0) := by
-  classical
-  refine NovikovSeries.ext fun γ ↦ ?_
-  rw [algebraMap_self_apply, coeff_single, Pi.single_apply]
-  split_ifs with hγ
-  · rw [hγ]
-  · refine of_not_not fun h ↦ hγ ?_
-    obtain ⟨A, hA, rfl⟩ := support_coefficientComparison_subset q hq a (mem_support.2 h)
-    rw [AddMonoidHom.neg_apply, eq_zero_of_mem_support_of_abs_lt q hN hker ha hlt hA, neg_zero]
+  have hmem : coefficientComparison q hq a ∈
+      NovikovSeries.gradeBy R (-area ω c) (degree ω c) (degree ω c 0) := by
+    refine NovikovSeries.mem_gradeBy_iff.2 fun γ hγ ↦ ?_
+    obtain ⟨A, hA, rfl⟩ := support_coefficientComparison_subset q hq a hγ
+    rw [Set.mem_preimage, Set.mem_singleton_iff, AddMonoidHom.neg_apply, map_neg, map_zero,
+      degree_eq_zero_of_mem_support_of_abs_lt q hN ha hlt hA, neg_zero]
+  rw [algebraMap_self_apply]
+  exact NovikovRing.eq_single_of_mem_gradeBy_degree hker hmem
 
-include hN hker in
+include hN in
 /-- A count between generators in a short window whose degrees do not match vanishes: under the
 index condition `e₀ + 2 c₁(q A) = e₁ + ε` with `|e₁ + ε - e₀| < N`, for `N` dividing every degree
 of the period group, a nonzero count forces `e₀ = e₁ + ε`. -/
@@ -145,7 +142,7 @@ theorem eq_of_ne_zero_of_abs_lt {e₁ e₀ ε : ℤ} {a : NovikovSeries R G ωG}
     (h : a ≠ 0) : e₀ = e₁ + ε := by
   obtain ⟨A, hA⟩ := support_nonempty_iff.2 h
   have e := ha A hA
-  rwa [eq_zero_of_mem_support_of_abs_lt q hN hker ha hlt hA, map_zero, add_zero] at e
+  rwa [degree_eq_zero_of_mem_support_of_abs_lt q hN ha hlt hA, add_zero] at e
 
 include hN hker in
 /-- **Count matrices between generators in a short window have constant Floer images, supported
@@ -166,7 +163,7 @@ theorem exists_map_coefficientComparison_eq_map_algebraMap {ι₁ ι₀ : Type*}
   refine ⟨Matrix.of fun i k ↦ (coefficientComparison q hq (X i k)).coeff 0,
     Matrix.ext fun i k ↦ ?_, fun i k h ↦ ?_⟩
   · exact coefficientComparison_eq_algebraMap_coeff_zero_of_abs_lt q hq hN hker (hX i k) (hlt i k)
-  · refine eq_of_ne_zero_of_abs_lt q hN hker (hX i k) (hlt i k) fun h0 ↦ h ?_
+  · refine eq_of_ne_zero_of_abs_lt q hN (hX i k) (hlt i k) fun h0 ↦ h ?_
     simp [h0]
 
 end Window
@@ -265,7 +262,8 @@ theorem exists_map_coefficientComparison_eq_map_algebraMap_and_mul_eq_one {N : �
   obtain ⟨Ψ₀, hΨ₀, hΨ₀e⟩ := exists_map_coefficientComparison_eq_map_algebraMap q hq hN hker
     (ε := 0) (fun i k A hA ↦ by rw [add_zero]; exact hΨ i k A hA)
     fun i k ↦ by rw [add_zero, abs_sub_comm]; exact hlt k i
-  have hinj : Function.Injective (algebraMap R (NovikovRing R ω c)) := algebraMap_injective
+  have hinj : Function.Injective (algebraMap R (NovikovRing R ω c)) :=
+    FaithfulSMul.algebraMap_injective R _
   -- The Floer image of the identities `Φ Ψ = 1` and `Ψ Φ = 1` of counts.
   refine ⟨Φ₀, Ψ₀, hΦ₀, hΨ₀, Matrix.map_injective hinj ?_, Matrix.map_injective hinj ?_,
     fun i k h ↦ by simpa using hΦ₀e i k h, fun i k h ↦ by simpa using hΨ₀e i k h⟩
