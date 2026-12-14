@@ -112,12 +112,10 @@ noncomputable abbrev tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
     DGAlgHom (isDGAlgebra_gradedTensorGrading hA (isDGAlgebra K)) (hA.prod hA) :=
   (tensorEval hA a).prod (tensorEval hA b)
 
-@[simp]
 theorem fst_comp_tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
     (DGAlgHom.fst hA hA).comp (tensorEvalPair hA a b) = tensorEval hA a := by
   simp [tensorEvalPair]
 
-@[simp]
 theorem snd_comp_tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
     (DGAlgHom.snd hA hA).comp (tensorEvalPair hA a b) = tensorEval hA b := by
   simp [tensorEvalPair]
@@ -147,11 +145,10 @@ theorem tensorEvalPair_surjective (hA : IsDGAlgebra 𝒜 dA) {a b : K} (hab : a 
   · simp only [map_add, Prod.fst_add, tensorEvalPair_fst, tensorEval_tmul, eval_apply,
       TrivSqZeroExt.fst_inl, Lagrange.eval_basisDivisor_right,
       Lagrange.eval_basisDivisor_left_of_ne hab,
-      Lagrange.eval_basisDivisor_left_of_ne hab.symm, one_smul, zero_smul, add_zero, zero_add]
+      one_smul, zero_smul, add_zero]
   · simp only [map_add, Prod.snd_add, tensorEvalPair_snd, tensorEval_tmul, eval_apply,
       TrivSqZeroExt.fst_inl, Lagrange.eval_basisDivisor_right,
-      Lagrange.eval_basisDivisor_left_of_ne hab,
-      Lagrange.eval_basisDivisor_left_of_ne hab.symm, one_smul, zero_smul, add_zero, zero_add]
+      Lagrange.eval_basisDivisor_left_of_ne hab.symm, one_smul, zero_smul, zero_add]
 
 /-- The evaluation of `1 ⊗ y` is the scalar `y (a)`. -/
 @[simp]
