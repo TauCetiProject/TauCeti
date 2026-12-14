@@ -28,7 +28,7 @@ Let `n` and `Φ` be finite index types, `ε, ε' : n → ℤˣ` sign vectors, an
 injective ordering of `n`. For each place `τ : Φ`, let `ρ τ` be a `𝔤𝔩_n`-module on `M τ`, let
 `x τ ∈ M τ` be a `K`-highest vector (`TauCeti.IsKHighest`) of weight `u τ` for the sign blocks of
 `ε'` and the reversed order `-o`, let `c τ` be a continuous coefficient map
-(`TauCeti.DiscreteSeries.IsCoeffMap`) for `ρ τ` with values in a complex Banach space `X τ`, and
+(`TauCeti.DiscreteSeries.IsCoeffMap`) for `ρ τ` with values in a complex normed space `X τ`, and
 let `ℓ` be a continuous multilinear form on `Π τ, X τ`.
 
 This file proves that `h ↦ ℓ (fun τ ↦ c τ (h τ) (x τ))` is holomorphic of weight `u` on `U(ε)^Φ`
@@ -45,7 +45,7 @@ in the variant with block-diagonal restriction `ε'`
 * In the exponential chart `Z ↦ exp (lowerLiePart ε ε' o 0 Z) * (1 + Z - lowerLiePart ε ε' o 0 Z)`
   from `TauCeti.DiscreteSeries.exists_eventually_eq_mul_blockTriangularGroup`, the strictly upper
   triangular part of `lowerLiePart ε ε' o 0 Z` kills `x τ`, so the directional derivative along
-  real rays is `ℂ`-linear; integrating along segments proves complex differentiability of
+  real rays is `ℂ`-linear; the segment mean-value bound proves complex differentiability of
   `extend τ`, and finite-dimensional holomorphy gives `AnalyticAt ℂ` for the multilinear pairing.
 
 ## Main results
@@ -73,7 +73,7 @@ aligned to `TauCeti.IsKHighest`, `TauCeti.DiscreteSeries.IsCoeffMap`,
 `TauCeti.DiscreteSeries.exists_eventually_eq_mul_blockTriangularGroup`, `Matrix.compactPart`, and
 `TauCeti.exists_expU_diagonal_eq_of_mem_blockTriangularGroup`, with
 `TauCeti.IsKHighest.map_apply_of_blockTriangular` generalized to arbitrary `ℂ`-valued weights
-`ν : n → ℂ` and `isHolOfWeight_coeffMap` generalized to place-dependent module and Banach-space
+`ν : n → ℂ` and `isHolOfWeight_coeffMap` generalized to place-dependent module and normed-space
 families `M X : Φ → Type*`.
 
 ## References
@@ -241,7 +241,7 @@ open scoped Matrix.Norms.L2Operator in
 `K`-highest vector is complex differentiable at `0`. -/
 private theorem differentiableAt_coeffMap_expU_lowerLiePart {ε ε' : n → ℤˣ} {o : n → ℤ}
     {M X : Type*} [AddCommGroup M] [Module ℂ M] [NormedAddCommGroup X] [NormedSpace ℂ X]
-    [CompleteSpace X] {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M} {ν : n → ℂ} {x : M}
+    {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M} {ν : n → ℂ} {x : M}
     {c : TauCeti.Fock.unitaryGroup ε → M →ₗ[ℂ] X} (ho : Function.Injective o)
     (hx : TauCeti.IsKHighest ρ (fun i ↦ decide (ε' i = 1)) (-o) ν x) (hc : IsCoeffMap ρ c)
     (hc_cont : ∀ y : M, Continuous fun h : TauCeti.Fock.unitaryGroup ε ↦ c h y)
@@ -266,8 +266,9 @@ private theorem differentiableAt_coeffMap_expU_lowerLiePart {ε ε' : n → ℤ�
     have hv_smul (s : ℝ) : v (s • Y) = s • v Y :=
       Subtype.ext (map_smul (lowerLiePart ε ε' o 0) s Y)
     simpa only [hD_apply, hv_smul] using isCoeffMap_iff.1 hc h (v Y) x t
-  exact (HasFDerivAt.of_rays (a := 0) hD_cont
-    (by simpa only [zero_add] using hray)).differentiableAt
+  exact (HasFDerivAt.of_rays (a := 0) hD_cont.continuousAt
+    (Eventually.of_forall fun Y t _ ↦ by
+      simpa only [zero_add] using (hray Y t).hasDerivWithinAt)).differentiableAt
 
 /-- `IsBlockFactor ε' y h b` states that `h` and `b` lie in `blockDiagonalSubalgebra ε'` and
 their product equals `Matrix.compactPart ε' y`. -/
@@ -351,7 +352,7 @@ factorization `compactPart ε' y = h * b`, given the chart `ψ` from
 `exists_eventually_eq_mul_blockTriangularGroup`. -/
 private theorem differentiableAt_extension_at {ε ε' : n → ℤˣ} {o : n → ℤ} {u : n → ℤ}
     {M X : Type*} [AddCommGroup M] [Module ℂ M] [NormedAddCommGroup X] [NormedSpace ℂ X]
-    [CompleteSpace X] {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M} {x : M}
+    {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M} {x : M}
     {c : TauCeti.Fock.unitaryGroup ε → M →ₗ[ℂ] X} (ho : Function.Injective o)
     (hx : TauCeti.IsKHighest ρ (fun i ↦ decide (ε' i = 1)) (-o) (fun a ↦ (u a : ℂ)) x)
     (hc : IsCoeffMap ρ c)
@@ -419,7 +420,7 @@ private theorem differentiableAt_extension_at {ε ε' : n → ℤˣ} {o : n → 
 product `h * b`, and complex differentiable on a neighbourhood of every such product. -/
 private theorem exists_differentiable_extension_coeffMap {ε ε' : n → ℤˣ} {o : n → ℤ} {u : n → ℤ}
     {M X : Type*} [AddCommGroup M] [Module ℂ M] [NormedAddCommGroup X] [NormedSpace ℂ X]
-    [CompleteSpace X] {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M} {x : M}
+    {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M} {x : M}
     {c : TauCeti.Fock.unitaryGroup ε → M →ₗ[ℂ] X} (ho : Function.Injective o)
     (hx : TauCeti.IsKHighest ρ (fun i ↦ decide (ε' i = 1)) (-o) (fun a ↦ (u a : ℂ)) x)
     (hc : IsCoeffMap ρ c)
@@ -452,7 +453,9 @@ private theorem exists_differentiable_extension_coeffMap {ε ε' : n → ℤˣ} 
     NormedSpace.exp_zero (exp_lowerLiePart_mem_blockDiagonalSubalgebra ε ε' o 0)
     (lowerMask_lowerLiePart ε ε' o 0)
   have hψ_complex : HasFDerivAt ψ (ContinuousLinearMap.id ℂ (Matrix n n ℂ)) 1 :=
-    hasFDerivAt_of_restrictScalars ℝ hψ_deriv.hasFDerivAt (by ext; rfl)
+    hasFDerivAt_of_restrictScalars ℝ hψ_deriv.hasFDerivAt (by
+      ext x
+      simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.id_apply])
   have hext (y : Matrix n n ℂ) (h : TauCeti.Fock.unitaryGroup ε)
       (b : TauCeti.blockTriangularGroup ℂ o) (hbf : IsBlockFactor ε' y h b) :
       extend y = Matrix.diagChar u ((b : GL n ℂ) : Matrix n n ℂ) • c h x :=
@@ -477,12 +480,12 @@ private theorem exists_differentiable_extension_coeffMap {ε ε' : n → ℤˣ} 
 /-- **Holomorphic extension of coefficients of `K`-highest vectors.** Let `o` be injective. For
 each `τ : Φ`, let `x τ` be a `K`-highest vector of weight `u τ` for the sign blocks of `ε'` and
 the order `-o` in a `𝔤𝔩_n`-module `ρ τ`, let `c τ` be a continuous coefficient map for `ρ τ` into a
-complex Banach space `X τ`, and let `ℓ` be a continuous multilinear form on `Π τ, X τ`. Then
+complex normed space `X τ`, and let `ℓ` be a continuous multilinear form on `Π τ, X τ`. Then
 `h ↦ ℓ (fun τ ↦ c τ (h τ) (x τ))` is holomorphic of weight `u` on `U(ε)^Φ`, in the variant with
 block-diagonal restriction `ε'`. -/
 theorem isHolOfWeight_coeffMap {Φ : Type*} [Fintype Φ] {ε ε' : n → ℤˣ} {o : n → ℤ}
     {u : Φ → n → ℤ} {M X : Φ → Type*} [∀ τ, AddCommGroup (M τ)] [∀ τ, Module ℂ (M τ)]
-    [∀ τ, NormedAddCommGroup (X τ)] [∀ τ, NormedSpace ℂ (X τ)] [∀ τ, CompleteSpace (X τ)]
+    [∀ τ, NormedAddCommGroup (X τ)] [∀ τ, NormedSpace ℂ (X τ)]
     {ρ : ∀ τ, Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ (M τ)} {x : ∀ τ, M τ}
     {c : ∀ τ, TauCeti.Fock.unitaryGroup ε → M τ →ₗ[ℂ] X τ}
     (ho : Function.Injective o)
