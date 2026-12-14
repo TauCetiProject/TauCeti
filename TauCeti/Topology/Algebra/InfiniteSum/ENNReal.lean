@@ -122,6 +122,15 @@ theorem HasSum.toReal {ι : Type*} {f : ι → ℝ≥0∞} {s : ℝ≥0∞}
   simpa only [← ENNReal.tsum_toReal_eq (_root_.ne_top_of_tsum_ne_top hfin), h.tsum_eq]
     using ENNReal.hasSum_toReal hfin
 
+/-- Every tail of a divergent series of finite nonnegative terms has a nonzero term. -/
+theorem ENNReal.exists_ge_ne_zero_of_tsum_eq_top (f : ℕ → ℝ≥0∞)
+    (hf : ∀ i, f i ≠ ∞)
+    (hs : ∑' i, f i = ∞) (m : ℕ) : ∃ i ≥ m, f i ≠ 0 := by
+  by_contra! hzero
+  have h : (∑' i, f i) = ∑ i ∈ Finset.range m, f i :=
+    tsum_eq_sum (fun i hi ↦ hzero i (by simpa using hi))
+  exact (ENNReal.sum_ne_top.mpr (fun i _ ↦ hf i)) (h.symm.trans hs)
+
 /-- The sum of the two truncated differences `f i - g i` and `g i - f i` over all `i` is finite
 when `f` and `g` have finite sums. -/
 @[simp]
