@@ -8,7 +8,6 @@ module
 public import Mathlib.RepresentationTheory.Coinduced
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.Basic
-public import TauCeti.Topology.Algebra.Group.Basic
 
 /-!
 # Restricting coinduction to a supplement
@@ -28,8 +27,9 @@ a reductive group with `G = P K` (the Iwasawa decomposition), it is the *compact
 representation induced from `P`: its vectors are the functions on `K` covariant under `P ∩ K`.
 
 For a topological group `G` and an open subgroup `K`, a vector is smooth for `G` exactly when it is
-smooth for `K`, so under `G = H K` restriction also identifies the smooth induction, the smooth
-vectors of `σ.coind H.subtype`, with the smooth vectors of the coinduction from `H ∩ K` to `K`.
+smooth for `K` (`Representation.mem_smoothVectors_comp_subtype_iff`), so under `G = H K`
+restriction also identifies the smooth induction, the smooth vectors of `σ.coind H.subtype`, with
+the smooth vectors of the coinduction from `H ∩ K` to `K`.
 
 The representation of `H ∩ K` is any `τ` that acts through `σ`, rather than the composite of `σ`
 with the inclusion, so that a character of `H` given by a different formula on `H ∩ K` can be used
@@ -49,9 +49,7 @@ directly.
 * `Representation.coindRes_surjective`: under `G = H K`, every `(H ∩ K)`-covariant function on `K`
   extends to a function in the coinduction.
 * `Representation.coindResEquivOfMulEqUniv_symm_apply_mul`: the extension takes the value
-  `σ h (φ k)` at `h * k`.
-* `Representation.mem_smoothVectors_comp_subtype_iff`: for an open subgroup `K`, a vector is smooth
-  for `G` exactly when it is smooth for `K`.
+  `σ h (φ k)` at `h * k` (and `φ k` at `k`, `Representation.coindResEquivOfMulEqUniv_symm_apply`).
 * `Representation.coindRes_mem_smoothVectors_iff`,
   `Representation.coindResEquivOfMulEqUniv_symm_mem_smoothVectors_iff`: for `K` open and
   `G = H K`, a coinduced function is smooth exactly when its restriction to `K` is, so restriction
@@ -100,6 +98,12 @@ theorem coindRes_apply (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x
     (coindRes σ τ hτ f).val k = f.val k :=
   (rfl)
 
+/-- Under `G = H K`, every element of `G` is a product `h * k` with `h ∈ H` and `k ∈ K`. -/
+private theorem exists_mul_eq_of_mul_eq_univ (hHK : (H : Set G) * (K : Set G) = Set.univ)
+    (g : G) : ∃ (h : H) (k : K), (h * k : G) = g := by
+  obtain ⟨h, hh, k, hk, rfl⟩ := Set.mem_mul.1 (by rw [hHK]; exact Set.mem_univ g)
+  exact ⟨⟨h, hh⟩, ⟨k, hk⟩, rfl⟩
+
 /-- **A coinduced function is determined by its restriction to a supplement.** Under `G = H K`,
 two functions in the coinduction `σ.coind H.subtype` with the same values on `K` are equal. -/
 theorem coindRes_injective (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
@@ -107,10 +111,10 @@ theorem coindRes_injective (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_le
     Function.Injective (coindRes σ τ hτ) := by
   intro f₁ f₂ hf
   refine Subtype.ext (funext fun g ↦ ?_)
-  obtain ⟨h, hh, k, hk, rfl⟩ := Set.mem_mul.1 (hHK.symm ▸ Set.mem_univ g : g ∈ _)
-  have hk' := congrArg (fun φ ↦ φ.val ⟨k, hk⟩) hf
+  obtain ⟨h, k, rfl⟩ := exists_mul_eq_of_mul_eq_univ hHK g
+  have hk' := congrArg (fun φ ↦ φ.val k) hf
   simp only [coindRes_apply] at hk'
-  rw [← Subgroup.coe_mk H h hh, ← Subgroup.coe_subtype, f₁.property, f₂.property, hk']
+  rw [← Subgroup.coe_subtype, f₁.property, f₂.property, hk']
 
 /-- Two decompositions `h * k = h' * k'` with `h, h' ∈ H` and `k, k' ∈ K` give the same value
 `σ h (φ k) = σ h' (φ k')` for an `(H ∩ K)`-covariant function `φ` on `K`. -/
@@ -132,15 +136,13 @@ theorem coindRes_surjective (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_l
     Function.Surjective (coindRes σ τ hτ) := by
   classical
   intro φ
-  have hdec (g : G) : ∃ hk : H × K, (hk.1 * hk.2 : G) = g := by
-    obtain ⟨h, hh, k, hk, rfl⟩ := Set.mem_mul.1 (hHK.symm ▸ Set.mem_univ g : g ∈ _)
-    exact ⟨(⟨h, hh⟩, ⟨k, hk⟩), rfl⟩
+  have hdec := exists_mul_eq_of_mul_eq_univ hHK
   -- extend by `h * k ↦ σ h (φ k)` along a chosen decomposition of each element
-  let f : G → W := fun g ↦ σ (hdec g).choose.1 (φ.val (hdec g).choose.2)
+  let f : G → W := fun g ↦ σ (hdec g).choose (φ.val (hdec g).choose_spec.choose)
   have hf (h : H) (k : K) : f (h * k) = σ h (φ.val k) :=
-    apply_eq_of_mul_eq hτ φ (hdec _).choose_spec
+    apply_eq_of_mul_eq hτ φ (hdec _).choose_spec.choose_spec
   refine ⟨⟨f, fun h₀ g ↦ ?_⟩, Subtype.ext (funext fun k ↦ ?_)⟩
-  · obtain ⟨⟨h, k⟩, rfl⟩ := hdec g
+  · obtain ⟨h, k, rfl⟩ := hdec g
     simp only [Subgroup.coe_subtype]
     rw [← mul_assoc, ← Subgroup.coe_mul, hf, hf, map_mul, mul_apply_eq_comp]
   · simpa using hf 1 k
@@ -188,25 +190,21 @@ theorem coindResEquivOfMulEqUniv_symm_apply_mul
   rw [← Subgroup.coe_subtype, ((coindResEquivOfMulEqUniv σ τ hτ hHK).symm φ).property,
     ← coindResEquivOfMulEqUniv_apply hτ hHK, Equiv.apply_symm_apply]
 
+/-- The inverse of `coindResEquivOfMulEqUniv` extends an `(H ∩ K)`-covariant function `φ` on `K`:
+its value at `k ∈ K` is `φ k`. -/
+@[simp]
+theorem coindResEquivOfMulEqUniv_symm_apply
+    (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
+    (hHK : (H : Set G) * (K : Set G) = Set.univ)
+    (φ : τ.coindV (Subgroup.inclusion inf_le_right)) (k : K) :
+    ((coindResEquivOfMulEqUniv σ τ hτ hHK).symm φ).val k = φ.val k := by
+  rw [← coindResEquivOfMulEqUniv_apply hτ hHK, Equiv.apply_symm_apply]
+
 /-! ### Smooth vectors -/
 
 section SmoothVectors
 
 variable [TopologicalSpace G] [SeparatelyContinuousMul G]
-
-/-- **Smooth vectors under restriction to an open subgroup.** For an open subgroup `K` of `G`, a
-vector is smooth for the restriction of `ρ` to `K` exactly when it is smooth for `ρ`: its
-stabilizer in `K` is open in `K` exactly when its stabilizer in `G` is open in `G`. -/
-theorem mem_smoothVectors_comp_subtype_iff {V : Type*} [AddCommMonoid V] [Module A V]
-    (ρ : Representation A G V) (hK : IsOpen (K : Set G)) {v : V} :
-    v ∈ smoothVectors (ρ.comp K.subtype) ↔ v ∈ ρ.smoothVectors := by
-  rw [mem_smoothVectors_iff, mem_smoothVectors_iff, stabilizer_comp]
-  refine ⟨fun h ↦ ?_, fun h ↦ h.preimage continuous_subtypeVal⟩
-  -- the stabilizer in `G` contains the open subgroup `ρ.stabilizer v ⊓ K`
-  refine Subgroup.isOpen_mono (inf_le_left : ρ.stabilizer v ⊓ K ≤ _) ?_
-  convert hK.isOpenMap_subtypeVal _ h using 1
-  ext g
-  exact ⟨fun hg ↦ ⟨⟨g, hg.2⟩, hg.1, rfl⟩, by rintro ⟨k, hk, rfl⟩; exact ⟨hk, k.property⟩⟩
 
 /-- **Smoothness in the compact picture.** For an open subgroup `K` with `G = H K`, a function in
 the coinduction `σ.coind H.subtype` is smooth for `G` exactly when its restriction to `K` is smooth

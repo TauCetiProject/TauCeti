@@ -52,7 +52,8 @@ compared; holomorphic and polynomial sections are not treated here.
   sections `s ↦ f s` whose restrictions to `K` agree for every `s` are equal.
 * `TauCeti.SignedHermitianSpace.siegelCompactPictureEquiv_symm_apply_mul`: the extension of a
   compact-picture function `φ` takes the value `δ(p) ^ (1 / 2) χ(det Δ(p))⁻¹ |det Δ(p)|_E ^ s
-  |ν(p)| ^ (-s n / 2) φ(k)` at `p k`.
+  |ν(p)| ^ (-s n / 2) φ(k)` at `p k`, and the value `φ(k)` at `k`
+  (`TauCeti.SignedHermitianSpace.siegelCompactPictureEquiv_symm_apply`).
 
 ## References
 
@@ -243,31 +244,28 @@ noncomputable def siegelCompactPictureEquiv
     (χ : Eˣ →* ℂˣ) (s : ℂ) :
     Representation.Equiv
       ((H.siegelDegeneratePrincipalSeries F v χ s).toRepresentation.comp K.subtype)
-      (H.siegelCompactPicture F K χ).toRepresentation where
-  toFun f := ⟨Representation.coindResEquivOfMulEqUniv _ _
-      (H.ofLinearCharacter_siegelCompactPicture_eq hfix ht χ s hKν hKdet) hPK f.val, by
-    rw [Representation.coe_coindResEquivOfMulEqUniv]
-    exact (Representation.coindRes_mem_smoothVectors_iff hKo _ hPK).2
-      (Representation.mem_smoothVectors_iff.2
-        (H.mem_siegelDegeneratePrincipalSeries_iff.1 f.property))⟩
-  invFun φ := ⟨(Representation.coindResEquivOfMulEqUniv _ _
-      (H.ofLinearCharacter_siegelCompactPicture_eq hfix ht χ s hKν hKdet) hPK).symm φ.val,
-    H.mem_siegelDegeneratePrincipalSeries_iff.2 <| Representation.mem_smoothVectors_iff.1 <|
-      (Representation.coindResEquivOfMulEqUniv_symm_mem_smoothVectors_iff hKo _ hPK).2
-        φ.property⟩
-  left_inv f := Subtype.ext <| (Representation.coindResEquivOfMulEqUniv _ _
-      (H.ofLinearCharacter_siegelCompactPicture_eq hfix ht χ s hKν hKdet) hPK).symm_apply_apply
-    f.val
-  right_inv φ := Subtype.ext <| (Representation.coindResEquivOfMulEqUniv _ _
-      (H.ofLinearCharacter_siegelCompactPicture_eq hfix ht χ s hKν hKdet) hPK).apply_symm_apply
-    φ.val
-  map_add' _ _ := Subtype.ext (map_add _ _ _)
-  map_smul' _ _ := Subtype.ext (map_smul _ _ _)
-  isIntertwining' k := LinearMap.ext fun f ↦ H.siegelCompactPicture_ext fun x ↦ by
-    simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk,
-      siegelCompactPicture_toRepresentation_apply, Representation.coindResEquivOfMulEqUniv_apply,
-      siegelDegeneratePrincipalSeries_toRepresentation_apply, MonoidHom.comp_apply,
-      Subgroup.coe_subtype, Subgroup.coe_mul]
+      (H.siegelCompactPicture F K χ).toRepresentation :=
+  -- restriction to `K` of the whole coinduction, which then matches smooth vectors on both sides
+  let e := Representation.coindResEquivOfMulEqUniv _ _
+    (H.ofLinearCharacter_siegelCompactPicture_eq hfix ht χ s hKν hKdet) hPK
+  { toFun f := ⟨e f.val, by
+      rw [Representation.coe_coindResEquivOfMulEqUniv]
+      exact (Representation.coindRes_mem_smoothVectors_iff hKo _ hPK).2
+        (Representation.mem_smoothVectors_iff.2
+          (H.mem_siegelDegeneratePrincipalSeries_iff.1 f.property))⟩
+    invFun φ := ⟨e.symm φ.val,
+      H.mem_siegelDegeneratePrincipalSeries_iff.2 <| Representation.mem_smoothVectors_iff.1 <|
+        (Representation.coindResEquivOfMulEqUniv_symm_mem_smoothVectors_iff hKo _ hPK).2
+          φ.property⟩
+    left_inv f := Subtype.ext <| e.symm_apply_apply f.val
+    right_inv φ := Subtype.ext <| e.apply_symm_apply φ.val
+    map_add' _ _ := Subtype.ext (map_add _ _ _)
+    map_smul' _ _ := Subtype.ext (map_smul _ _ _)
+    isIntertwining' k := LinearMap.ext fun f ↦ H.siegelCompactPicture_ext fun x ↦ by
+      simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, e,
+        siegelCompactPicture_toRepresentation_apply, Representation.coindResEquivOfMulEqUniv_apply,
+        siegelDegeneratePrincipalSeries_toRepresentation_apply, MonoidHom.comp_apply,
+        Subgroup.coe_subtype, Subgroup.coe_mul] }
 
 /-- The compact picture of a vector of `I(χ, s)` is its restriction to `K`. -/
 @[simp]
@@ -286,9 +284,28 @@ theorem siegelCompactPictureEquiv_apply
     (H.siegelCompactPictureEquiv hfix ht hKo hPK hKν hKdet χ s f).val.val k = f.val.val k :=
   Representation.coindResEquivOfMulEqUniv_apply _ hPK f.val k
 
+/-- The vector of `I(χ, s)` with compact picture `φ` agrees with `φ` on `K`. -/
+@[simp]
+theorem siegelCompactPictureEquiv_symm_apply
+    (hfix : ∀ z : E, IsSelfAdjoint z → z ∈ Set.range (algebraMap F E)) {t : Eˣ}
+    (ht : (t : E) ∈ skewAdjoint E) (hKo : IsOpen (K : Set (H.form.doubled.similitudeGroup F)))
+    (hPK : ((H.form.siegelParabolic F).subgroupOf (H.form.doubled.similitudeGroup F) : Set _) *
+      (K : Set (H.form.doubled.similitudeGroup F)) = Set.univ)
+    {v : F →*₀ ℝ≥0} (hKν : ∀ p : H.form.siegelParabolic F,
+      Subgroup.inclusion (H.form.siegelParabolic_le F) p ∈ K →
+      v ((p : ((V × V) ≃ₗ[E] V × V) × Fˣ).2 : F) = 1)
+    (hKdet : ∀ p : H.form.siegelParabolic F,
+      Subgroup.inclusion (H.form.siegelParabolic_le F) p ∈ K →
+      v (Algebra.norm F (LinearMap.det (H.form.siegelDiagHom F p : Module.End E V))) = 1)
+    (χ : Eˣ →* ℂˣ) (s : ℂ) (φ : H.siegelCompactPicture F K χ) (k : K) :
+    ((H.siegelCompactPictureEquiv hfix ht hKo hPK hKν hKdet χ s).symm φ).val.val k =
+      φ.val.val k :=
+  Representation.coindResEquivOfMulEqUniv_symm_apply _ hPK φ.val k
+
 /-- **Extension from the compact picture.** The vector of `I(χ, s)` with compact picture `φ` takes
 the value `δ(p) ^ (1 / 2) χ(det Δ(p))⁻¹ |det Δ(p)|_E ^ s |ν(p)| ^ (-s n / 2) φ(k)` at `p k`, for
 `p` in the Siegel parabolic and `k ∈ K`. -/
+@[simp]
 theorem siegelCompactPictureEquiv_symm_apply_mul
     (hfix : ∀ z : E, IsSelfAdjoint z → z ∈ Set.range (algebraMap F E)) {t : Eˣ}
     (ht : (t : E) ∈ skewAdjoint E) (hKo : IsOpen (K : Set (H.form.doubled.similitudeGroup F)))
