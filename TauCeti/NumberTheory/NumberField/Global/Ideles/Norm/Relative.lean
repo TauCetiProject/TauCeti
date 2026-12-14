@@ -386,14 +386,8 @@ theorem normOneIdeles_eq_ker :
 /-- The relative norm-one ideles are isomorphic, as topological groups, to the kernel of the idele
 norm map (`normOneIdeles_eq_ker`): the identity on underlying ideles. -/
 def normOneIdelesToKer :
-    normOneIdeles K L ≃ₜ* (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker where
-  toFun x := ⟨x.val, x.prop⟩
-  invFun x := ⟨x.val, x.prop⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-  continuous_toFun := continuous_induced_rng.mpr continuous_subtypeVal
-  continuous_invFun := continuous_induced_rng.mpr continuous_subtypeVal
+    normOneIdeles K L ≃ₜ* (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker :=
+  .mk' (.setCongr (congrArg SetLike.coe (normOneIdeles_eq_ker K L))) fun _ _ ↦ Subtype.ext rfl
 
 variable {K L}
 

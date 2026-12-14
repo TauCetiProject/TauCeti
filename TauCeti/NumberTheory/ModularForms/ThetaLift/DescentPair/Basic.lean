@@ -12,10 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicMod
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
-public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
-import Mathlib.Algebra.Polynomial.Roots
 
 /-!
 # Descent pairs
@@ -34,7 +31,9 @@ consists of
 
 Attached to it are the level `K_O` (`TauCeti.ThetaLift.DescentPair.levelGroup`), the descent level
 `TauCeti.ThetaLift.descentLevel` for the image of `r` in the basis of `V`, with its character
-`k ↦ ∏_{w ∈ Q} ψ_w⁻¹(det k_{w,00})` (`TauCeti.ThetaLift.DescentPair.levelChar`); the weight
+`k ↦ ∏_{w ∈ Q} ψ_w⁻¹(det k_{w,00})` (`TauCeti.ThetaLift.DescentPair.levelChar`), the pullback
+along reduction of the residue characters `ψ_w⁻¹ ∘ det ∘ (·)_{00}` on the block upper triangular
+groups at the twist places (`TauCeti.ThetaLift.DescentPair.residueLevelChar`); the weight
 `(c_O, e_O)` with `c_O(τ, i) = k⁺(τ, i) + k⁻(τ, n - i)` and `e_O(τ) = -∑_{1 ≤ i < n} k⁻(τ, i)`;
 the representation `z ↦ ρ_{c_O,e_O}(conj z)` of `U(n)^Φ` of this weight
 (`TauCeti.ThetaLift.DescentPair.weightRep`, an instance of `TauCeti.CMType.columnWeightRep`);
@@ -43,21 +42,27 @@ the forms on `V` of this weight, of level `K_O` with this character
 doubled parameter `l_O` of the weight (`TauCeti.ThetaLift.DescentPair.paramV`); the parameters on
 `W` that fit the pair (`TauCeti.ThetaLift.DescentPair.FitsParams`); the characters
 `ν_W = υ^{r₋}` and `ν_V = μ υ^{⌊n/2⌋}` (`TauCeti.ThetaLift.DescentPair.charW`,
-`TauCeti.ThetaLift.DescentPair.charV`) with their values `χ(ϖ_w) q^{m/2}` at uniformisers
-(`TauCeti.ThetaLift.DescentPair.frobeniusValue`); and the lift Hecke polynomials of forms on `V`
-(`TauCeti.ThetaLift.DescentPair.HasLiftHeckePolynomial`), stated through the q-Pochhammer
-product `TauCeti.qPochhammer` and the reflected Hecke polynomial `TauCeti.glnHeckePolynomial`.
+`TauCeti.ThetaLift.DescentPair.charV`), read through their values `χ(ϖ_w) q^{m/2}` at uniformisers
+(`TauCeti.WeilData.frobeniusValue`); and the lift Hecke polynomials of forms on `V`
+(`TauCeti.ThetaLift.DescentPair.HasLiftHeckePolynomial`), indexed by the split places `w` such
+that neither `w` nor its conjugate is a level place
+(`TauCeti.ThetaLift.DescentPair.liftPlaces`), stated through the q-Pochhammer product
+`TauCeti.qPochhammer` and the reflected Hecke polynomial `TauCeti.glnHeckePolynomial`.
 
 ## Main results
 
-* `TauCeti.ThetaLift.DescentPair.paramV_eq`: `l_O` is twice the Harish-Chandra parameter of the
-  highest weight of `weightRep`.
+* `TauCeti.ThetaLift.DescentPair.paramV_eq`: `l_O` is twice the Harish-Chandra parameter of
+  `μ = columnEmbeddingWeight n c_O e_O`, the highest weight of the Weyl modules from which
+  `weightRep` is built, before the pullback by entrywise conjugation.
+* `TauCeti.ThetaLift.DescentPair.levelChar_eq_prod_residueLevelChar`: the level character is the
+  product of the residue characters of the reductions at the twist places.
 * `TauCeti.ThetaLift.DescentPair.FitsParams.numbering_injOn`,
   `TauCeti.ThetaLift.DescentPair.FitsParams.numbering_lt`: for a fitting parameter the numbering
   of the vectors of each sign is injective with values below the number of vectors of that sign,
   so a bijection onto an initial segment.
 * `TauCeti.ThetaLift.DescentPair.HasLiftHeckePolynomial.eq`: a nonzero form has the lift Hecke
-  polynomial of at most one family `z(w)`, at the places off the level.
+  polynomial of at most one family `z(w)` indexed by `liftPlaces`, the split places `w` such that
+  neither `w` nor its conjugate is a level place; there the Hecke polynomials are unique.
 
 ## Provenance
 
@@ -68,9 +73,8 @@ The definitions follow `New.DescentPair`, `New.DescentPair.levelGroup`,
 `New.DescentPair.FitsParams` in `grh/src/New/UpperBound/Objects/AuxiliaryPair.lean` of
 lsernau/grh-lean at revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). Here the level
 places are finite sets of places rather than indexed families, the basis of `V` is `Fin n`, and the
-residue character is applied directly on the level, as in `TauCeti.ThetaLift.descentLevelChar`.
-The value `New.AutChar.frobValue` of `grh/src/Lib/Weil/Unramified/HeckeTransfer.lean` is
-`TauCeti.ThetaLift.DescentPair.frobeniusValue`, at a uniformiser given as an argument.
+residue character is applied directly on the level, as in `TauCeti.ThetaLift.descentLevelChar`,
+and lives on the twist places only (`TauCeti.ThetaLift.DescentPair.residueLevelChar`).
 -/
 
 public noncomputable section
@@ -181,6 +185,7 @@ def levelChar : O.levelGroup →* ℂ :=
 open Classical in
 /-- The value of the level character is the product over the twist places of `ψ_w⁻¹` of the
 determinant of the diagonal block indexed by the image of `r`. -/
+@[simp]
 theorem levelChar_apply (k : O.levelGroup) :
     O.levelChar k = ∏ w : O.twist, ((O.twistTamePart w)⁻¹ (GeneralLinearGroup.det
       (BlockTriangularGroup.diagBlock (descentLabel (Set.range O.embedding)) true
@@ -189,6 +194,31 @@ theorem levelChar_apply (k : O.levelGroup) :
   -- Mathlib's `Circle.coeHom_apply` is stated on `Submonoid.unitSphere ℂ`, the type underlying
   -- `Circle`, so `simp` does not fire on it; it applies by unification.
   exact Finset.prod_congr rfl fun w _ ↦ Circle.coeHom_apply _
+
+open Classical in
+/-- The residue character `ψ_w⁻¹(det k_{00})` at a twist place `w`, on the block upper triangular
+group over the residue field at `w` (the residue factor of `levelGroup` at `w`), with `k_{00}` the
+diagonal block indexed by the image of `r`. -/
+def residueLevelChar (w : O.twist) : blockTriangularGroup (IsLocalRing.ResidueField
+    (w.val.adicCompletionIntegers E)) (descentLabel (Set.range O.embedding)) →* ℂ :=
+  (Circle.coeHom.comp (O.twistTamePart w)⁻¹).comp (GeneralLinearGroup.det.comp
+    (BlockTriangularGroup.diagBlock (descentLabel (Set.range O.embedding)) true))
+
+open Classical in
+/-- The residue character at a twist place is `ψ_w⁻¹` of the determinant of the diagonal block
+indexed by the image of `r`. -/
+@[simp]
+theorem residueLevelChar_apply (w : O.twist) (k : blockTriangularGroup (IsLocalRing.ResidueField
+    (w.val.adicCompletionIntegers E)) (descentLabel (Set.range O.embedding))) :
+    O.residueLevelChar w k = ((O.twistTamePart w)⁻¹ (GeneralLinearGroup.det
+      (BlockTriangularGroup.diagBlock (descentLabel (Set.range O.embedding)) true k)) : ℂ) :=
+  Circle.coeHom_apply _
+
+/-- The level character is the pullback along reduction of the residue characters: its value is
+the product over the twist places of the residue characters of the reductions. -/
+theorem levelChar_eq_prod_residueLevelChar (k : O.levelGroup) :
+    O.levelChar k = ∏ w : O.twist, O.residueLevelChar w (columnFixingLevelResidue w k) := by
+  simp only [levelChar_apply, residueLevelChar_apply]
 
 /-! ### The weight, the forms on `V` and the doubled parameter -/
 
@@ -233,8 +263,9 @@ theorem isDoubledHCParameter_paramV (τ : InfinitePlace E) :
     IsDoubledHCParameter (O.columnWeight τ) (O.detWeight τ) (O.paramV τ) :=
   isDoubledHCParameter_doubledHCParameter n (O.columnWeight τ) (O.detWeight τ)
 
-/-- `l_O` is twice the Harish-Chandra parameter `μ + ρ` of the highest weight `μ` of the weight
-representation of the pair: `l_{O,τ,i} = 2 μ_{τ,i} + n - 1 - 2 i`. -/
+/-- `l_O` is twice the Harish-Chandra parameter `μ + ρ` of `μ = columnEmbeddingWeight n c_O e_O`,
+the highest weight of the Weyl module from which `weightRep` is built, before the pullback by
+entrywise conjugation: `l_{O,τ,i} = 2 μ_{τ,i} + n - 1 - 2 i`. -/
 theorem paramV_eq (τ : InfinitePlace E) (i : Fin n) :
     O.paramV τ i =
       2 * (columnEmbeddingWeight n O.columnWeight O.detWeight τ).val i + n - 1 - 2 * i := by
@@ -278,11 +309,18 @@ theorem numbering_lt_numbering (h : O.FitsParams l) (τ : InfinitePlace E) {c d 
     (hcd : O.signs c = O.signs d) (hlt : (O.signs c : ℤ) * l τ c < (O.signs c : ℤ) * l τ d) :
     O.numbering d < O.numbering c := by
   rw [h.numbering_eq τ c, h.numbering_eq τ d, ← hcd]
-  refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset fun c' hc' ↦ ?_).mpr ⟨d, ?_, ?_⟩)
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc' ⊢
-    exact ⟨hc'.1, hlt.trans hc'.2⟩
-  · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcd.symm, hlt⟩
-  · simp
+  -- The vectors above `d` are those above `c` that lie above `d`; `d` itself is not one of them.
+  have hsub : Finset.univ.filter (fun c' : r ↦ O.signs c' = O.signs c ∧
+        (O.signs c : ℤ) * l τ d < (O.signs c : ℤ) * l τ c') =
+      (Finset.univ.filter fun c' : r ↦ O.signs c' = O.signs c ∧
+        (O.signs c : ℤ) * l τ c < (O.signs c : ℤ) * l τ c').filter
+          fun c' ↦ (O.signs c : ℤ) * l τ d < (O.signs c : ℤ) * l τ c' := by
+    rw [Finset.filter_filter]
+    exact Finset.filter_congr fun c' _ ↦
+      ⟨fun h ↦ ⟨⟨h.1, hlt.trans h.2⟩, h.2⟩, fun h ↦ ⟨h.1.1, h.2⟩⟩
+  rw [hsub]
+  exact Finset.card_lt_card (Finset.filter_ssubset.mpr
+    ⟨d, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcd.symm, hlt⟩, lt_irrefl _⟩)
 
 /-- For a fitting parameter, distinct vectors of the same sign have distinct numbers. -/
 theorem numbering_injOn (h : O.FitsParams l) (ε : ℤˣ) :
@@ -302,12 +340,8 @@ sign. -/
 theorem numbering_lt (h : O.FitsParams l) (c : r) :
     O.numbering c < Fintype.card {c' // O.signs c' = O.signs c} := by
   obtain ⟨τ⟩ := (inferInstance : Nonempty (InfinitePlace E))
-  rw [h.numbering_eq τ c, Fintype.card_subtype]
-  refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset fun c' hc' ↦ ?_).mpr ⟨c, ?_, ?_⟩)
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc' ⊢
-    exact hc'.1
-  · simp
-  · simp
+  rw [h.numbering_eq τ c, Fintype.card_subtype, ← Finset.filter_filter]
+  exact Finset.card_lt_card (Finset.filter_ssubset.mpr ⟨c, by simp, lt_irrefl _⟩)
 
 end FitsParams
 
@@ -337,42 +371,45 @@ theorem charV_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
   simp only [charV, mul_apply, ContinuousMonoidHom.coe_comp, Function.comp_apply,
     ContinuousMulEquiv.coe_toContinuousMonoidHom, pow_apply]
 
-/-- The Frobenius value `χ(ϖ) q^{m/2}` for the character `χ(x) = ν(x / conj x) υ(x)^{-m}` of a
-space of rank `m` with character `ν`, at a unit `ϖ` of the completion at `w` (a uniformiser in
-`HasLiftHeckePolynomial`), with `q` the norm of `w`. -/
-def frobeniusValue (D : WeilData Φ) (ν : normOneIdeles E⁺ E →ₜ* Circle) (m : ℕ)
-    (w : HeightOneSpectrum (𝓞 E)) (ϖ : (w.adicCompletion E)ˣ) : ℂ :=
-  (ν (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E w ϖ)) : ℂ) *
-    ((D.υ.finiteComponent w ϖ : ℂˣ) : ℂ)⁻¹ ^ m * (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal))) ^ m
+/-- The places at which the lift Hecke polynomials are read: the split places `w` such that
+neither `w` nor its conjugate is a level place. -/
+def liftPlaces : Set (HeightOneSpectrum (𝓞 E)) :=
+  {w | w.conjPlace ≠ w ∧ w ∉ O.levelPlaces ∧ w.conjPlace ∉ O.levelPlaces}
 
-/-- The Frobenius value is `ν(ϖ / conj ϖ) υ_w(ϖ)^{-m} q^{m/2}`. -/
-theorem frobeniusValue_def (D : WeilData Φ) (ν : normOneIdeles E⁺ E →ₜ* Circle) (m : ℕ)
-    (w : HeightOneSpectrum (𝓞 E)) (ϖ : (w.adicCompletion E)ˣ) :
-    frobeniusValue D ν m w ϖ = (ν (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E w ϖ)) : ℂ) *
-      ((D.υ.finiteComponent w ϖ : ℂˣ) : ℂ)⁻¹ ^ m * (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal))) ^ m :=
-  (rfl)
+/-- A place is in `liftPlaces` when it is split and neither it nor its conjugate is a level
+place. -/
+@[simp]
+theorem mem_liftPlaces {w : HeightOneSpectrum (𝓞 E)} :
+    w ∈ O.liftPlaces ↔ w.conjPlace ≠ w ∧ w ∉ O.levelPlaces ∧ w.conjPlace ∉ O.levelPlaces :=
+  Iff.rfl
 
-/-- A form `y` on `V` has the lift Hecke polynomial of `z`: at every split place `w` such that
-neither `w` nor its conjugate is a level place, `y` is spherical at `w`, and for every `T ∈ ℂ`
-the operator `∑_{0 ≤ i ≤ n} (-T)^i q^{i(i-1)/2} T_{w,i}` acts on `y` by
+/-- A place of `liftPlaces` is split. -/
+theorem conjPlace_ne_of_mem_liftPlaces {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ O.liftPlaces) :
+    w.conjPlace ≠ w :=
+  (O.mem_liftPlaces.mp hw).1
+
+/-- A form `y` on `V` has the lift Hecke polynomial of `z`: at every place `w` of `liftPlaces`
+(split, with neither `w` nor its conjugate a level place), `y` is spherical at `w`, and for every
+`T ∈ ℂ` the operator `∑_{0 ≤ i ≤ n} (-T)^i q^{i(i-1)/2} T_{w,i}` acts on `y` by
 `(ν T; q)_{n - card r} · H_{z(w)}(q^{n - card r} ν / ν' · T)`. Here `(x; q)_m` is the
 q-Pochhammer product `qPochhammer`, `H_{z(w)}(X) = ∑_{0 ≤ i ≤ card r} (-X)^i q^{i(i-1)/2} z_i(w)`
 is the reflected `glnHeckePolynomial`, `q` is the norm of `w`, and `ν`, `ν'` are the Frobenius
-values (`frobeniusValue`) of `ν_W` in rank `card r` and `ν_V` in rank `n` at the given
-uniformiser `ϖ_w`. -/
+values (`TauCeti.WeilData.frobeniusValue`) of `ν_W` in rank `card r` and `ν_V` in rank `n` at the
+given uniformiser `ϖ_w`. -/
 def HasLiftHeckePolynomial (D : WeilData Φ)
     (ϖ : ∀ w : HeightOneSpectrum (𝓞 E), {π : (w.adicCompletion E)ˣ //
       (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (π : w.adicCompletion E)})
-    (y : O.formsV) (z : HeightOneSpectrum (𝓞 E) → Fin (Fintype.card r + 1) → ℂ) : Prop :=
-  ∀ (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w), w ∉ O.levelPlaces →
-    w.conjPlace ∉ O.levelPlaces →
+    (y : O.formsV) (z : O.liftPlaces → Fin (Fintype.card r + 1) → ℂ) : Prop :=
+  ∀ w : O.liftPlaces,
     let π := coind (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
       ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep)
-    let q : ℂ := Nat.card (𝓞 E ⧸ w.asIdeal)
-    let ν := frobeniusValue D (O.charW D) (Fintype.card r) w (ϖ w)
-    let ν' := frobeniusValue D (O.charV D) n w (ϖ w)
-    y.val ∈ π.splitSphericalVectors w hw ∧ ∀ T : ℂ,
-      glnHeckePolynomialOperator q (fun i : Fin (n + 1) ↦ π.splitHeckeOperator w hw i) T y.val =
+    let hw := O.conjPlace_ne_of_mem_liftPlaces w.prop
+    let q : ℂ := Nat.card (𝓞 E ⧸ w.val.asIdeal)
+    let ν := D.frobeniusValue (O.charW D) (Fintype.card r) w.val (ϖ w.val)
+    let ν' := D.frobeniusValue (O.charV D) n w.val (ϖ w.val)
+    y.val ∈ π.splitSphericalVectors w.val hw ∧ ∀ T : ℂ,
+      glnHeckePolynomialOperator q (fun i : Fin (n + 1) ↦ π.splitHeckeOperator w.val hw i) T
+          y.val =
         (qPochhammer (ν * T) q (n - Fintype.card r) *
           ((glnHeckePolynomial (Fintype.card r) q (z w)).reflect (Fintype.card r)).eval
             (q ^ (n - Fintype.card r) * ν / ν' * T)) • y.val
@@ -381,44 +418,40 @@ def HasLiftHeckePolynomial (D : WeilData Φ)
 theorem hasLiftHeckePolynomial_iff (D : WeilData Φ)
     (ϖ : ∀ w : HeightOneSpectrum (𝓞 E), {π : (w.adicCompletion E)ˣ //
       (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (π : w.adicCompletion E)})
-    (y : O.formsV) (z : HeightOneSpectrum (𝓞 E) → Fin (Fintype.card r + 1) → ℂ) :
-    O.HasLiftHeckePolynomial D ϖ y z ↔ ∀ (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w),
-      w ∉ O.levelPlaces → w.conjPlace ∉ O.levelPlaces →
+    (y : O.formsV) (z : O.liftPlaces → Fin (Fintype.card r + 1) → ℂ) :
+    O.HasLiftHeckePolynomial D ϖ y z ↔ ∀ w : O.liftPlaces,
       let π := coind (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
         ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep)
-      let q : ℂ := Nat.card (𝓞 E ⧸ w.asIdeal)
-      let ν := frobeniusValue D (O.charW D) (Fintype.card r) w (ϖ w)
-      let ν' := frobeniusValue D (O.charV D) n w (ϖ w)
-      y.val ∈ π.splitSphericalVectors w hw ∧ ∀ T : ℂ,
-        glnHeckePolynomialOperator q (fun i : Fin (n + 1) ↦ π.splitHeckeOperator w hw i) T y.val =
+      let hw := O.conjPlace_ne_of_mem_liftPlaces w.prop
+      let q : ℂ := Nat.card (𝓞 E ⧸ w.val.asIdeal)
+      let ν := D.frobeniusValue (O.charW D) (Fintype.card r) w.val (ϖ w.val)
+      let ν' := D.frobeniusValue (O.charV D) n w.val (ϖ w.val)
+      y.val ∈ π.splitSphericalVectors w.val hw ∧ ∀ T : ℂ,
+        glnHeckePolynomialOperator q (fun i : Fin (n + 1) ↦ π.splitHeckeOperator w.val hw i) T
+            y.val =
           (qPochhammer (ν * T) q (n - Fintype.card r) *
             ((glnHeckePolynomial (Fintype.card r) q (z w)).reflect (Fintype.card r)).eval
               (q ^ (n - Fintype.card r) * ν / ν' * T)) • y.val :=
   Iff.rfl
 
 open Polynomial in
-/-- A nonzero form on `V` has the lift Hecke polynomial of at most one family: if `y ≠ 0` has the
-lift Hecke polynomials of `z` and `z'`, then `z(w) = z'(w)` at every split place `w` such that
-neither `w` nor its conjugate is a level place. -/
-theorem HasLiftHeckePolynomial.eq {D : WeilData Φ}
+/-- A nonzero form on `V` determines its lift Hecke polynomial at each place of `liftPlaces`: if
+`y ≠ 0` has the lift Hecke polynomials of `z` and `z'`, then `z(w) = z'(w)` for every split place
+`w` such that neither `w` nor its conjugate is a level place. -/
+theorem HasLiftHeckePolynomial.apply_eq {D : WeilData Φ}
     {ϖ : ∀ w : HeightOneSpectrum (𝓞 E), {π : (w.adicCompletion E)ˣ //
       (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (π : w.adicCompletion E)}}
-    {y : O.formsV} {z z' : HeightOneSpectrum (𝓞 E) → Fin (Fintype.card r + 1) → ℂ}
+    {y : O.formsV} {z z' : O.liftPlaces → Fin (Fintype.card r + 1) → ℂ}
     (h : O.HasLiftHeckePolynomial D ϖ y z) (h' : O.HasLiftHeckePolynomial D ϖ y z') (hy : y ≠ 0)
-    {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) (hO : w ∉ O.levelPlaces)
-    (hO' : w.conjPlace ∉ O.levelPlaces) : z w = z' w := by
-  have hq : Nat.card (𝓞 E ⧸ w.asIdeal) ≠ 0 := by
-    rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
-    exact Ideal.absNorm_eq_zero_iff.not.mpr w.ne_bot
-  have hν (ν : normOneIdeles E⁺ E →ₜ* Circle) (m : ℕ) : frobeniusValue D ν m w (ϖ w) ≠ 0 :=
-    mul_ne_zero (mul_ne_zero (Circle.coe_ne_zero _) (pow_ne_zero _ (inv_ne_zero (Units.ne_zero _))))
-      (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr
-        (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hq)))))
-  set q : ℂ := ((Nat.card (𝓞 E ⧸ w.asIdeal) : ℕ) : ℂ)
-  have hq' : q ≠ 0 := Nat.cast_ne_zero.mpr hq
-  set ν := frobeniusValue D (O.charW D) (Fintype.card r) w (ϖ w)
-  set a := q ^ (n - Fintype.card r) * ν / frobeniusValue D (O.charV D) n w (ϖ w)
-  have ha : a ≠ 0 := div_ne_zero (mul_ne_zero (pow_ne_zero _ hq') (hν _ _)) (hν _ _)
+    (w : O.liftPlaces) : z w = z' w := by
+  set q : ℂ := ((Nat.card (𝓞 E ⧸ w.val.asIdeal) : ℕ) : ℂ)
+  have hq : q ≠ 0 := Nat.cast_ne_zero.mpr fun h0 ↦ Ideal.absNorm_eq_zero_iff.not.mpr w.val.ne_bot
+    (by rwa [Ideal.absNorm_apply, Submodule.cardQuot_apply])
+  set ν := D.frobeniusValue (O.charW D) (Fintype.card r) w.val (ϖ w.val)
+  set a := q ^ (n - Fintype.card r) * ν / D.frobeniusValue (O.charV D) n w.val (ϖ w.val)
+  have ha : a ≠ 0 := div_ne_zero
+    (mul_ne_zero (pow_ne_zero _ hq) (D.frobeniusValue_ne_zero _ _ _ _))
+    (D.frobeniusValue_ne_zero _ _ _ _)
   -- The two eigenvalue polynomials `(ν X; q)_m · H_{z(w)}(a X)` agree at every `T`.
   let F (t : Fin (Fintype.card r + 1) → ℂ) : ℂ[X] :=
     qPochhammer (C ν * X) (C q) (n - Fintype.card r) *
@@ -426,7 +459,7 @@ theorem HasLiftHeckePolynomial.eq {D : WeilData Φ}
   have hF : F (z w) = F (z' w) := Polynomial.funext fun T ↦ by
     simp only [F, eval_mul, eval_qPochhammer, eval_comp, eval_C, eval_X]
     exact smul_left_injective ℂ (fun h0 ↦ hy (Subtype.ext h0))
-      (((h w hw hO hO').2 T).symm.trans ((h' w hw hO hO').2 T))
+      (((h w).2 T).symm.trans ((h' w).2 T))
   have hA : qPochhammer (C ν * X) (C q) (n - Fintype.card r) ≠ 0 := fun h0 ↦ by
     simpa [eval_qPochhammer, qPochhammer_zero_left] using congrArg (eval 0) h0
   have hP := mul_left_cancel₀ hA hF
@@ -435,7 +468,17 @@ theorem HasLiftHeckePolynomial.eq {D : WeilData Φ}
   have hi := congrArg (fun p : ℂ[X] ↦ p.coeff i) hP
   simp only [coeff_reflect_glnHeckePolynomial] at hi
   exact mul_left_cancel₀ (pow_ne_zero _ ha) (mul_left_cancel₀
-    (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)) (pow_ne_zero _ hq')) hi)
+    (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)) (pow_ne_zero _ hq)) hi)
+
+/-- A nonzero form on `V` has the lift Hecke polynomial of at most one family `z` on
+`liftPlaces`. -/
+theorem HasLiftHeckePolynomial.eq {D : WeilData Φ}
+    {ϖ : ∀ w : HeightOneSpectrum (𝓞 E), {π : (w.adicCompletion E)ˣ //
+      (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (π : w.adicCompletion E)}}
+    {y : O.formsV} {z z' : O.liftPlaces → Fin (Fintype.card r + 1) → ℂ}
+    (h : O.HasLiftHeckePolynomial D ϖ y z) (h' : O.HasLiftHeckePolynomial D ϖ y z')
+    (hy : y ≠ 0) : z = z' :=
+  funext (HasLiftHeckePolynomial.apply_eq O h h' hy)
 
 end DescentPair
 

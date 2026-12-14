@@ -28,8 +28,8 @@ Weyl module of highest weight `μ_τ`.
 
 * `TauCeti.columnEmbeddingWeight_apply_coe`: the entries of `columnEmbeddingWeight` are those of
   `columnHighestWeight`.
-* `TauCeti.CMType.columnWeightRep_apply`: `z` acts through the entrywise conjugates of its
-  components.
+* `TauCeti.CMType.columnWeightRep_apply`: `z` acts through `coefficientRep`, by the entrywise
+  conjugates of its components on the Weyl modules.
 
 ## Provenance
 
@@ -77,8 +77,9 @@ def columnWeightRep (Φ : CMType E) (n : ℕ) (κ : InfinitePlace E → ℕ → 
     (GeneralLinearGroup.map (starRingEnd ℂ)).comp ((unitaryGroupOf _).subtype.comp
       (Φ.unitaryAt τ (1 : Fin n → ℤˣ)))
 
-/-- The matrix by which `z` acts at `τ` in `columnWeightRep` is the entrywise conjugate of the
-component of `z` read through `Φ_τ`. -/
+/-- `z` acts in `columnWeightRep` through `coefficientRep` on the Weyl modules: at each `τ`, the
+entrywise conjugate of the component of `z` read through `Φ_τ` acts on the Weyl module of highest
+weight `columnEmbeddingWeight n κ e τ`. -/
 theorem columnWeightRep_apply (Φ : CMType E) (n : ℕ) (κ : InfinitePlace E → ℕ → ℕ)
     (e : InfinitePlace E → ℤ) (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) :
     Φ.columnWeightRep n κ e z = (columnEmbeddingWeight n κ e).coefficientRep
