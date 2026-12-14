@@ -36,18 +36,23 @@ group at `0` is the lower group `G_0`, which is the inertia group of `O ∩ M`
 (`TauCeti.IsLocalRing.ramificationGroup_zero_eq_inertiaSubgroup`), and below `-1` it is all of
 `D_M`. Hence `G_K^0` is Mathlib's inertia group `ValuationSubring.inertiaSubgroup K O`, read in
 `G_K`, and `G_K^u` is the decomposition group of `O` for `u ≤ -1`; for every `u`, `G_K^u` is a
-closed subgroup of the decomposition group of `O`, decreasing in `u`. For `w > 0` the upper group
-at every level lies in the first lower group `G_1`, so `G_K^(0+)`, the closure of the union of the
-`G_K^w` with `w > 0`, consists of elements restricting into `G_1` at every finite Galois level,
-that is, it lies in wild inertia.
+closed subgroup of the decomposition group of `O`, decreasing in `u`, and it contains the closure
+`G_K^(u+)` of the union of the `G_K^w` with `w > u`. For `w > 0` the upper group at every level
+lies in the first lower group `G_1`, so `G_K^(0+)` lies in the **absolute wild inertia group**
+`P_K`, the set of elements restricting into `G_1` at every finite Galois level, which itself lies
+in `G_K^0`.
 
 ## Main definitions
 
 * `TauCeti.absoluteUpperRamificationGroup K O u`: the absolute upper ramification group `G_K^u`
   relative to `O`.
+* `TauCeti.absoluteWildInertiaSubgroup K O`: the absolute wild inertia group `P_K` relative to
+  `O`, the inverse limit of the finite first lower ramification groups.
 
 ## Main results
 
+* `TauCeti.absoluteWildInertiaSubgroup_def`, `TauCeti.mem_absoluteWildInertiaSubgroup_iff`: `P_K`
+  is cut out by its conditions at the finite Galois levels.
 * `TauCeti.mem_absoluteUpperRamificationGroup_iff`: membership is decided by the restrictions to
   the finite Galois intermediate fields.
 * `TauCeti.isClosed_absoluteUpperRamificationGroup`: `G_K^u` is closed in the Krull topology.
@@ -61,8 +66,9 @@ that is, it lies in wild inertia.
 * `TauCeti.absoluteUpperRamificationGroup_eq_decompositionSubgroup_of_le_neg_one`: for `u ≤ -1`,
   `G_K^u` is the decomposition group of `O`.
 * `TauCeti.absoluteUpperRamificationGroup_zero`: `G_K^0` is the inertia group of `O`.
-* `TauCeti.topologicalClosure_iSup_absoluteUpperRamificationGroup_le`: `G_K^(0+)` restricts into
-  the first lower ramification group at every finite Galois level.
+* `TauCeti.topologicalClosure_iSup_absoluteUpperRamificationGroup_le_self`: `G_K^(u+) ≤ G_K^u`.
+* `TauCeti.absoluteWildInertiaSubgroup_le_absoluteUpperRamificationGroup_zero`: `P_K ≤ G_K^0`.
+* `TauCeti.topologicalClosure_iSup_absoluteUpperRamificationGroup_le`: `G_K^(0+) ≤ P_K`.
 
 ## References
 
@@ -214,40 +220,93 @@ theorem absoluteUpperRamificationGroup_zero :
   -- `AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K`, in which the finite-level lemma is stated
   rfl
 
+/-- The **absolute wild inertia group** `P_K` relative to a valuation subring `O` of
+`AlgebraicClosure K`: the elements `σ` of `G_K` whose restriction to every finite Galois
+intermediate field `M` lies in the image in `Gal(M/K)` of the first lower ramification group `G_1`
+of the decomposition group `D_M` of the valuation subring `O ∩ M` of `M`, acting on `O ∩ M`. It is
+the inverse limit of the finite groups `G_1`. -/
+def absoluteWildInertiaSubgroup (K : Type*) [Field K] (O : ValuationSubring (AlgebraicClosure K)) :
+    Subgroup (Field.absoluteGaloisGroup K) :=
+  ⨅ M : FiniteGaloisIntermediateField K (AlgebraicClosure K),
+    ((ramificationGroup
+          ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
+          (O.comap (algebraMap M (AlgebraicClosure K))) 1).map
+        ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K).subtype).comap
+      (AlgEquiv.restrictNormalHom M.toIntermediateField)
+
+/-- The absolute wild inertia group `P_K` is cut out by its conditions at the finite Galois
+levels. -/
+theorem absoluteWildInertiaSubgroup_def :
+    absoluteWildInertiaSubgroup K O =
+      ⨅ M : FiniteGaloisIntermediateField K (AlgebraicClosure K),
+        ((ramificationGroup
+              ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
+              (O.comap (algebraMap M (AlgebraicClosure K))) 1).map
+            ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K).subtype).comap
+          (AlgEquiv.restrictNormalHom M.toIntermediateField) :=
+  -- `(rfl)`, not `rfl`: the body of `absoluteWildInertiaSubgroup` is not exposed
+  (rfl)
+
+/-- **Membership in `P_K`**: `σ` lies in the absolute wild inertia group exactly when, for every
+finite Galois intermediate field `M`, its restriction to `M` lies in the image of the first lower
+ramification group of the decomposition group of `O ∩ M`. -/
+theorem mem_absoluteWildInertiaSubgroup_iff {σ : Field.absoluteGaloisGroup K} :
+    σ ∈ absoluteWildInertiaSubgroup K O ↔
+      ∀ M : FiniteGaloisIntermediateField K (AlgebraicClosure K),
+        AlgEquiv.restrictNormalHom M.toIntermediateField σ ∈
+          (ramificationGroup
+              ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
+              (O.comap (algebraMap M (AlgebraicClosure K))) 1).map
+            ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K).subtype := by
+  rw [absoluteWildInertiaSubgroup, Subgroup.mem_iInf]
+  -- membership in a `comap` is membership of the image (`Subgroup.mem_comap`), read after
+  -- unfolding `Field.absoluteGaloisGroup K` to `AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K`
+  rfl
+
+/-- **`P_K` is closed** in the Krull topology, being cut out by conditions on the restrictions to
+finite Galois intermediate fields. -/
+theorem isClosed_absoluteWildInertiaSubgroup :
+    IsClosed (absoluteWildInertiaSubgroup K O : Set (Field.absoluteGaloisGroup K)) :=
+  isClosed_iInf_comap_restrictNormalHom (K := K) (L := AlgebraicClosure K) fun M ↦
+    (ramificationGroup
+        ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
+        (O.comap (algebraMap M (AlgebraicClosure K))) 1).map
+      ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K).subtype
+
+/-- **Wild inertia lies in inertia**: `P_K ≤ G_K^0`, since at every finite Galois level the first
+lower ramification group lies in the inertia group `G_0`, which is the upper group at `0`. -/
+theorem absoluteWildInertiaSubgroup_le_absoluteUpperRamificationGroup_zero :
+    absoluteWildInertiaSubgroup K O ≤ absoluteUpperRamificationGroup K O 0 :=
+  iInf_mono fun _ ↦ Subgroup.comap_mono <| Subgroup.map_mono <| by
+    rw [upperRamificationGroup_zero]
+    exact ramificationGroup_antitone _ _ zero_le_one
+
 /-- **Above `0` the absolute upper filtration lies in wild inertia**: for `w > 0`, every element of
 `G_K^w` restricts, at every finite Galois intermediate field `M`, into the image of the first lower
 ramification group `G_1` of the decomposition group of `O ∩ M`. -/
-theorem absoluteUpperRamificationGroup_le_iInf_comap_ramificationGroup_one {w : ℝ} (hw : 0 < w) :
-    absoluteUpperRamificationGroup K O w ≤
-      ⨅ M : FiniteGaloisIntermediateField K (AlgebraicClosure K),
-        ((ramificationGroup
-              ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
-              (O.comap (algebraMap M (AlgebraicClosure K))) 1).map
-            ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K).subtype).comap
-          (AlgEquiv.restrictNormalHom M.toIntermediateField) :=
+theorem absoluteUpperRamificationGroup_le_absoluteWildInertiaSubgroup {w : ℝ} (hw : 0 < w) :
+    absoluteUpperRamificationGroup K O w ≤ absoluteWildInertiaSubgroup K O :=
   iInf_mono fun _ ↦ Subgroup.comap_mono <| Subgroup.map_mono <|
     upperRamificationGroup_le_ramificationGroup_one _ _ hw
 
+/-- **`G_K^(u+)` lies in `G_K^u`.** For every real `u`, the closure in the Krull topology of the
+union of the `G_K^w` with `w > u` lies in `G_K^u`, which is closed and contains each of them. -/
+theorem topologicalClosure_iSup_absoluteUpperRamificationGroup_le_self (u : ℝ) :
+    (⨆ w : Set.Ioi u, absoluteUpperRamificationGroup K O w).topologicalClosure ≤
+      absoluteUpperRamificationGroup K O u :=
+  Subgroup.topologicalClosure_minimal _
+    (iSup_le fun w ↦ absoluteUpperRamificationGroup_antitone O (le_of_lt w.property))
+    (isClosed_absoluteUpperRamificationGroup O u)
+
 /-- **`G_K^(0+)` lies in wild inertia.** For every field `K` and every valuation subring `O` of
 `AlgebraicClosure K`, the closure in the Krull topology of the union of the `G_K^w` with `w > 0`
-consists of elements whose restriction to every finite Galois intermediate field `M` lies in the
-image of the first lower ramification group `G_1` of the decomposition group of `O ∩ M`: the right
-side is closed and contains every `G_K^w` with `w > 0`. -/
+lies in the absolute wild inertia group `P_K`: the latter is closed and contains every `G_K^w` with
+`w > 0`. -/
 theorem topologicalClosure_iSup_absoluteUpperRamificationGroup_le :
     (⨆ w : Set.Ioi (0 : ℝ), absoluteUpperRamificationGroup K O w).topologicalClosure ≤
-      ⨅ M : FiniteGaloisIntermediateField K (AlgebraicClosure K),
-        ((ramificationGroup
-              ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
-              (O.comap (algebraMap M (AlgebraicClosure K))) 1).map
-            ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K).subtype).comap
-          (AlgEquiv.restrictNormalHom M.toIntermediateField) :=
+      absoluteWildInertiaSubgroup K O :=
   Subgroup.topologicalClosure_minimal _
-    (iSup_le fun w ↦
-      absoluteUpperRamificationGroup_le_iInf_comap_ramificationGroup_one O w.property)
-    (isClosed_iInf_comap_restrictNormalHom (K := K) (L := AlgebraicClosure K) fun M ↦
-      (ramificationGroup
-          ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
-          (O.comap (algebraMap M (AlgebraicClosure K))) 1).map
-        ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K).subtype)
+    (iSup_le fun w ↦ absoluteUpperRamificationGroup_le_absoluteWildInertiaSubgroup O w.property)
+    (isClosed_absoluteWildInertiaSubgroup O)
 
 end TauCeti

@@ -9,13 +9,15 @@ public import Mathlib.RingTheory.Henselian
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.RingTheory.LocalRing.Herbrand.AbsoluteGaloisGroup
 public import TauCeti.RingTheory.DiscreteValuationRing.Herbrand.IntegralClosure
+public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 import TauCeti.RingTheory.IntegralClosure.Action.Basic
+import TauCeti.RingTheory.LocalRing.RamificationGroup.Graded
 import TauCeti.RingTheory.Valuation.Henselian
 
 /-!
-# Finite projections of the absolute upper ramification filtration
+# The absolute upper ramification filtration over a henselian discrete valuation ring
 
 Let `K` be a field and `O` a valuation subring of `AlgebraicClosure K` whose trace
 `A = O ∩ K` is a henselian discrete valuation ring with perfect residue field; a complete discrete
@@ -42,8 +44,17 @@ for every real `u`.
 Lifting an element of the first lower group `G_1` of a finite level, which is the upper group at
 `φ(1) > 0`, through the finite projections, and detecting the Krull closure at the finite levels
 (`TauCeti.mem_topologicalClosure_iff_forall_restrictNormalHom`), shows that the closure `G_K^(0+)`
-of the union of the `G_K^w` with `w > 0` is **wild inertia**: the set of `σ` whose restriction to
-every finite Galois level lies in `G_1`.
+of the union of the `G_K^w` with `w > 0` is **wild inertia** `P_K =
+TauCeti.absoluteWildInertiaSubgroup K O`: the set of `σ` whose restriction to every finite Galois
+level lies in `G_1`.
+
+The remaining structure needs no perfect residue field. Over a henselian base every
+`K`-automorphism of `AlgebraicClosure K` preserves `O`, so each `G_K^u` is normal and `G_K^u = G_K`
+for `u ≤ -1`. Over a henselian discrete valuation ring each finite level is a faithful action on a
+discrete valuation ring, the integral closure of `A`: its upper groups vanish eventually, so the
+`G_K^u` have trivial intersection, and its first lower group `G_1` is a `p`-group for `p` the
+residue characteristic, trivial in residue characteristic zero. Hence `P_K` is **pro-`p`**, and
+trivial in residue characteristic zero.
 
 ## Main results
 
@@ -52,9 +63,21 @@ every finite Galois level lies in `G_1`.
   group acting on the integral closure.
 * `TauCeti.map_restrictNormalHom_upperRamificationGroup_decompositionSubgroup`: Herbrand's theorem
   between two finite Galois levels.
+* `TauCeti.isPGroup_ramificationGroup_decompositionSubgroup`,
+  `TauCeti.ramificationGroup_decompositionSubgroup_eq_bot_of_charZero` and
+  `TauCeti.exists_forall_upperRamificationGroup_decompositionSubgroup_eq_bot`: at a finite Galois
+  level the wild lower groups are `p`-groups, trivial in residue characteristic zero, and the upper
+  groups vanish eventually.
 * `TauCeti.map_restrictNormalHom_absoluteUpperRamificationGroup`: restriction maps `G_K^u` onto the
   upper group of every finite Galois level.
 * `TauCeti.topologicalClosure_iSup_absoluteUpperRamificationGroup`: `G_K^(0+)` is wild inertia.
+* `TauCeti.absoluteUpperRamificationGroup_eq_top_of_le_neg_one`: over a henselian base,
+  `G_K^u = G_K` for `u ≤ -1`; each `G_K^u` is then normal.
+* `TauCeti.iInf_absoluteUpperRamificationGroup_eq_bot`: the `G_K^u` have trivial intersection.
+* `TauCeti.isProP_absoluteWildInertiaSubgroup`: wild inertia is pro-`p`, for `p` the residue
+  characteristic.
+* `TauCeti.absoluteWildInertiaSubgroup_eq_bot_of_charZero`: wild inertia is trivial in residue
+  characteristic zero.
 
 ## References
 
@@ -156,6 +179,137 @@ theorem map_restrictNormalHom_upperRamificationGroup_decompositionSubgroup
 
 end FiniteLevel
 
+section FiniteLevelLower
+
+variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] (O : ValuationSubring Ω)
+  [IsDiscreteValuationRing (O.comap (algebraMap K Ω))]
+  [HenselianRing (O.comap (algebraMap K Ω)) (maximalIdeal (O.comap (algebraMap K Ω)))]
+  (M : FiniteGaloisIntermediateField K Ω)
+
+/-- **At a finite Galois level the wild ramification groups are `p`-groups.** Let `O` be a
+valuation subring of a field `Ω` over `K` whose trace on `K` is a henselian discrete valuation ring
+with residue characteristic `p`. For a finite Galois intermediate field `M` and `i > 0`, the lower
+ramification group `G_i` of the decomposition group of `O ∩ M`, acting on `O ∩ M`, is a `p`-group.
+No hypothesis on the residue extension is needed. -/
+theorem isPGroup_ramificationGroup_decompositionSubgroup (p : ℕ)
+    [CharP (ResidueField (O.comap (algebraMap K Ω))) p] {i : ℤ} (hi : 0 < i) :
+    IsPGroup p (ramificationGroup ((O.comap (algebraMap M Ω)).decompositionSubgroup K)
+      (O.comap (algebraMap M Ω)) i) := by
+  set A := O.comap (algebraMap K Ω)
+  have hcomap : (O.comap (algebraMap M Ω)).comap (algebraMap K M) = A := by
+    rw [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq]
+  have := TauCeti.integralClosure.isDiscreteValuationRing A K M
+  have : FaithfulSMul A M := .trans A K M
+  have : FaithfulSMul A (integralClosure A M) := .tower_bot A _ M
+  have : CharP (ResidueField (integralClosure A M)) p :=
+    charP_of_injective_algebraMap (algebraMap (ResidueField A) _).injective p
+  rw [ValuationSubring.ramificationGroup_decompositionSubgroup_eq_comap hcomap]
+  exact (isPGroup_ramificationGroup (M ≃ₐ[K] M) (integralClosure A M) p hi).comap_of_injective _
+    Subtype.val_injective
+
+/-- **At a finite Galois level wild ramification is trivial in residue characteristic zero.** Let
+`O` be a valuation subring of a field `Ω` over `K` whose trace on `K` is a henselian discrete
+valuation ring with residue field of characteristic zero. For a finite Galois intermediate field
+`M` and `i > 0`, the lower ramification group `G_i` of the decomposition group of `O ∩ M`, acting on
+`O ∩ M`, is trivial. -/
+theorem ramificationGroup_decompositionSubgroup_eq_bot_of_charZero
+    [CharZero (ResidueField (O.comap (algebraMap K Ω)))] {i : ℤ} (hi : 0 < i) :
+    ramificationGroup ((O.comap (algebraMap M Ω)).decompositionSubgroup K)
+      (O.comap (algebraMap M Ω)) i = ⊥ := by
+  set A := O.comap (algebraMap K Ω)
+  have hcomap : (O.comap (algebraMap M Ω)).comap (algebraMap K M) = A := by
+    rw [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq]
+  have := TauCeti.integralClosure.isDiscreteValuationRing A K M
+  have : FaithfulSMul A M := .trans A K M
+  have : FaithfulSMul A (integralClosure A M) := .tower_bot A _ M
+  have : CharZero (ResidueField (integralClosure A M)) :=
+    charZero_of_injective_algebraMap (algebraMap (ResidueField A) _).injective
+  rw [ValuationSubring.ramificationGroup_decompositionSubgroup_eq_comap hcomap,
+    ramificationGroup_eq_bot_of_charZero hi
+      (iInf_ramificationGroup_eq_bot (M ≃ₐ[K] M) (integralClosure A M)),
+    MonoidHom.comap_bot]
+  exact (MonoidHom.ker_eq_bot_iff _).mpr (Subgroup.subtype_injective _)
+
+/-- **At a finite Galois level the upper ramification groups vanish eventually.** Let `O` be a
+valuation subring of a field `Ω` over `K` whose trace on `K` is a henselian discrete valuation
+ring. For a finite Galois intermediate field `M`, the upper ramification groups of the decomposition
+group of `O ∩ M`, acting on `O ∩ M`, are trivial from some index on. -/
+theorem exists_forall_upperRamificationGroup_decompositionSubgroup_eq_bot :
+    ∃ v : ℝ, ∀ w : ℝ, v ≤ w →
+      upperRamificationGroup ((O.comap (algebraMap M Ω)).decompositionSubgroup K)
+        (O.comap (algebraMap M Ω)) w = ⊥ := by
+  set A := O.comap (algebraMap K Ω)
+  have hcomap : (O.comap (algebraMap M Ω)).comap (algebraMap K M) = A := by
+    rw [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq]
+  have := TauCeti.integralClosure.isDiscreteValuationRing A K M
+  obtain ⟨v, hv⟩ := exists_forall_upperRamificationGroup_eq_bot (M ≃ₐ[K] M) (integralClosure A M)
+  refine ⟨v, fun w hw ↦ ?_⟩
+  rw [← Subgroup.map_eq_bot_iff_of_injective _ (Subgroup.subtype_injective _),
+    ValuationSubring.map_subtype_upperRamificationGroup_decompositionSubgroup hcomap, hv w hw]
+
+end FiniteLevelLower
+
+section Henselian
+
+variable {K : Type*} [Field K] (O : ValuationSubring (AlgebraicClosure K))
+  [HenselianRing (O.comap (algebraMap K (AlgebraicClosure K)))
+    (maximalIdeal (O.comap (algebraMap K (AlgebraicClosure K))))]
+
+/-- **Over a henselian base the absolute upper filtration starts at `G_K`.** If the trace of `O` on
+`K` is henselian, every `K`-automorphism of `AlgebraicClosure K` preserves `O`, so for `u ≤ -1` the
+absolute upper ramification group `G_K^u`, the decomposition group of `O`, is all of `G_K`. -/
+theorem absoluteUpperRamificationGroup_eq_top_of_le_neg_one {u : ℝ} (hu : u ≤ -1) :
+    absoluteUpperRamificationGroup K O u = ⊤ := by
+  rw [absoluteUpperRamificationGroup_eq_decompositionSubgroup_of_le_neg_one O hu]
+  exact O.decompositionSubgroup_eq_top_of_comap_eq rfl
+
+/-- **Over a henselian base the absolute upper ramification groups are normal** in `G_K`: every
+`K`-automorphism of `AlgebraicClosure K` preserves `O`. -/
+instance normal_absoluteUpperRamificationGroup_of_henselianRing (u : ℝ) :
+    (absoluteUpperRamificationGroup K O u).Normal :=
+  normal_absoluteUpperRamificationGroup O (O.decompositionSubgroup_eq_top_of_comap_eq rfl) u
+
+variable [IsDiscreteValuationRing (O.comap (algebraMap K (AlgebraicClosure K)))]
+
+/-- **The absolute upper filtration has trivial intersection.** If the trace of `O` on `K` is a
+henselian (for instance complete) discrete valuation ring, the intersection of all the absolute
+upper ramification groups `G_K^u` is trivial: an element in all of them restricts trivially to
+every finite Galois level, where the upper groups vanish eventually. -/
+theorem iInf_absoluteUpperRamificationGroup_eq_bot :
+    ⨅ u : ℝ, absoluteUpperRamificationGroup K O u = ⊥ := by
+  refine eq_bot_iff.mpr fun σ hσ ↦ Subgroup.mem_bot.mpr <|
+    eq_one_of_forall_restrictNormalHom_eq_one fun M ↦ ?_
+  obtain ⟨v, hv⟩ := exists_forall_upperRamificationGroup_decompositionSubgroup_eq_bot O M
+  have hσM := (mem_absoluteUpperRamificationGroup_iff O).mp (Subgroup.mem_iInf.mp hσ v) M
+  rwa [hv v le_rfl, Subgroup.map_bot, Subgroup.mem_bot] at hσM
+
+/-- **Wild inertia is pro-`p`.** If the trace of `O` on `K` is a henselian (for instance complete)
+discrete valuation ring whose residue field has characteristic `p`, then the absolute wild inertia
+group `P_K` is pro-`p` in the Krull topology: its image at every finite Galois level lies in the
+first lower ramification group `G_1`, a `p`-group. For `p = 0` the predicate is vacuous; see
+`TauCeti.absoluteWildInertiaSubgroup_eq_bot_of_charZero` for the content in that case. -/
+theorem isProP_absoluteWildInertiaSubgroup (p : ℕ)
+    [CharP (ResidueField (O.comap (algebraMap K (AlgebraicClosure K)))) p] :
+    IsProP p (absoluteWildInertiaSubgroup K O) := by
+  rw [absoluteWildInertiaSubgroup_def]
+  exact isProP_iInf_comap_restrictNormalHom (L := AlgebraicClosure K) _ fun M ↦
+    (isPGroup_ramificationGroup_decompositionSubgroup O M p zero_lt_one).map _
+
+/-- **Wild inertia is trivial in residue characteristic zero.** If the trace of `O` on `K` is a
+henselian (for instance complete) discrete valuation ring whose residue field has characteristic
+zero, then the absolute wild inertia group `P_K` is trivial: every finite Galois level is tamely
+ramified, with trivial first lower ramification group `G_1`. -/
+theorem absoluteWildInertiaSubgroup_eq_bot_of_charZero
+    [CharZero (ResidueField (O.comap (algebraMap K (AlgebraicClosure K))))] :
+    absoluteWildInertiaSubgroup K O = ⊥ := by
+  refine eq_bot_iff.mpr fun σ hσ ↦ Subgroup.mem_bot.mpr <|
+    eq_one_of_forall_restrictNormalHom_eq_one fun M ↦ ?_
+  have hσM := (mem_absoluteWildInertiaSubgroup_iff O).mp hσ M
+  rwa [ramificationGroup_decompositionSubgroup_eq_bot_of_charZero O M zero_lt_one,
+    Subgroup.map_bot, Subgroup.mem_bot] at hσM
+
+end Henselian
+
 variable {K : Type*} [Field K] (O : ValuationSubring (AlgebraicClosure K))
   [IsDiscreteValuationRing (O.comap (algebraMap K (AlgebraicClosure K)))]
   [HenselianRing (O.comap (algebraMap K (AlgebraicClosure K)))
@@ -193,12 +347,7 @@ field. Then the closure in the Krull topology of the union of the `G_K^w` with `
 lower ramification group `G_1` of the decomposition group of `O ∩ M`. -/
 theorem topologicalClosure_iSup_absoluteUpperRamificationGroup :
     (⨆ w : Set.Ioi (0 : ℝ), absoluteUpperRamificationGroup K O w).topologicalClosure =
-      ⨅ M : FiniteGaloisIntermediateField K (AlgebraicClosure K),
-        ((ramificationGroup
-              ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
-              (O.comap (algebraMap M (AlgebraicClosure K))) 1).map
-            ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K).subtype).comap
-          (AlgEquiv.restrictNormalHom M.toIntermediateField) := by
+      absoluteWildInertiaSubgroup K O := by
   refine le_antisymm (topologicalClosure_iSup_absoluteUpperRamificationGroup_le O) fun σ hσ ↦ ?_
   refine mem_topologicalClosure_iff_forall_restrictNormalHom.mpr fun M ↦ ?_
   set D := (O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K
@@ -210,7 +359,7 @@ theorem topologicalClosure_iSup_absoluteUpperRamificationGroup :
   have hσM : AlgEquiv.restrictNormalHom M.toIntermediateField σ ∈
       (upperRamificationGroup D B w).map D.subtype := by
     rw [upperRamificationGroup_herbrandFun, ramificationGroupReal_def, Int.ceil_one]
-    exact Subgroup.mem_iInf.mp hσ M
+    exact (mem_absoluteWildInertiaSubgroup_iff O).mp hσ M
   rw [← map_restrictNormalHom_absoluteUpperRamificationGroup O M w] at hσM
   exact Subgroup.map_mono (le_iSup_of_le (⟨w, hw⟩ : Set.Ioi (0 : ℝ)) le_rfl) hσM
 

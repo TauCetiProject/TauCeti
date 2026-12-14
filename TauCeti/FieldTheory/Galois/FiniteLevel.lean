@@ -8,7 +8,9 @@ module
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.Restriction
+public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 import TauCeti.Topology.Algebra.Group.DirectedIntersection
 
 /-!
@@ -17,7 +19,9 @@ import TauCeti.Topology.Algebra.Group.DirectedIntersection
 Let `L / K` be a normal extension, and choose a subgroup `H M` of `Gal(M/K)` for each finite
 Galois intermediate field `M`. If restriction carries `H N` onto `H M` whenever `M ≤ N`, then
 the subgroup of `Gal(L/K)` cut out by all these conditions maps onto every `H M`.
-Dually, the Krull closure of any subgroup is detected at the finite Galois levels.
+Dually, the Krull closure of any subgroup is detected at the finite Galois levels; in particular
+an automorphism that is trivial at every finite Galois level is trivial, and a subgroup cut out by
+conditions in `p`-groups is pro-`p`.
 
 This is the inverse-limit surjectivity argument for upper ramification groups: finite-level
 quotient compatibility supplies the hypothesis, and compactness supplies simultaneous lifts.
@@ -32,6 +36,10 @@ have inseparable elements, so compactness is taken from restriction to the separ
   conditions is closed.
 * `TauCeti.mem_topologicalClosure_iff_forall_restrictNormalHom`: the closure of a subgroup consists
   of the automorphisms whose restriction to every finite Galois level is that of a member.
+* `TauCeti.eq_one_of_forall_restrictNormalHom_eq_one`: an automorphism of a normal extension that
+  is trivial at every finite Galois level is trivial.
+* `TauCeti.isProP_iInf_comap_restrictNormalHom`: conditions in `p`-groups at the finite Galois
+  levels cut out a pro-`p` subgroup.
 
 ## References
 
@@ -129,5 +137,50 @@ theorem mem_topologicalClosure_iff_forall_restrictNormalHom [Normal K L] {S : Su
       map_mul, map_inv]
     exact inv_mul_eq_one.mpr hτσ.symm
   exact ⟨τ, by simpa using hEt hfix, hτ⟩
+
+omit H in
+/-- **An automorphism is detected at the finite Galois levels.** In a normal extension `L / K`, an
+automorphism whose restriction to every finite Galois intermediate field is trivial is trivial,
+even when `L / K` has inseparable elements: the Krull topology is Hausdorff, so the trivial subgroup
+is closed. -/
+theorem eq_one_of_forall_restrictNormalHom_eq_one [Normal K L] {σ : Gal(L/K)}
+    (h : ∀ M : FiniteGaloisIntermediateField K L, AlgEquiv.restrictNormalHom M σ = 1) : σ = 1 := by
+  have : T2Space Gal(L/K) := krullTopology_t2
+  have hσ : σ ∈ (⊥ : Subgroup Gal(L/K)).topologicalClosure :=
+    mem_topologicalClosure_iff_forall_restrictNormalHom.mpr fun M ↦ by
+      rw [Subgroup.map_bot, Subgroup.mem_bot]
+      exact h M
+  rwa [← SetLike.mem_coe, Subgroup.topologicalClosure_coe, Subgroup.coe_bot, closure_singleton,
+    Set.mem_singleton_iff] at hσ
+
+/-- **Finite-level conditions in `p`-groups cut out a pro-`p` subgroup.** In a normal extension
+`L / K`, if the prescribed subgroup of `Gal(M/K)` is a `p`-group for every finite Galois
+intermediate field `M`, then the subgroup of `Gal(L/K)` of automorphisms restricting into them
+at every level is pro-`p` in the Krull topology. No compatibility between the levels is needed. -/
+theorem isProP_iInf_comap_restrictNormalHom [Normal K L] {p : ℕ} (hH : ∀ M, IsPGroup p (H M)) :
+    IsProP p (⨅ M, (H M).comap (AlgEquiv.restrictNormalHom M : Gal(L/K) →* Gal(M/K)) :
+      Subgroup Gal(L/K)) := by
+  rw [Subgroup.isProP_iff_isPGroup_map_mk']
+  intro U
+  -- `U` contains the fixing subgroup of a finite normal `E`, which is that of its separable part
+  -- `M`, a finite Galois intermediate field
+  obtain ⟨E, _, _, hEU⟩ := (krullTopology_mem_nhds_one_iff_of_normal K L
+    (U : Set Gal(L/K))).1 (U.isOpen.mem_nhds U.one_mem)
+  let M : IntermediateField K L := E ⊓ separableClosure K L
+  have : FiniteDimensional K M :=
+    Module.Finite.of_injective (inclusion (inf_le_left : M ≤ E)).toLinearMap
+      (inclusion (inf_le_left : M ≤ E)).injective
+  have : Algebra.IsSeparable K M := (le_separableClosure_iff K L M).1 inf_le_right
+  have : IsGalois K M := ⟨⟩
+  rintro ⟨_, σ, hσ, rfl⟩
+  obtain ⟨n, hn⟩ := hH ⟨M⟩ ⟨_, Subgroup.mem_iInf.mp hσ ⟨M⟩⟩
+  refine ⟨n, Subtype.ext ?_⟩
+  have hfix : σ ^ p ^ n ∈ E.fixingSubgroup := by
+    rw [← fixingSubgroup_inf_separableClosure, ← M.restrictNormalHom_ker, MonoidHom.mem_ker,
+      map_pow]
+    exact congrArg Subtype.val hn
+  rw [SubgroupClass.coe_pow, ← map_pow, QuotientGroup.mk'_apply, OneMemClass.coe_one,
+    QuotientGroup.eq_one_iff]
+  exact hEU hfix
 
 end TauCeti
