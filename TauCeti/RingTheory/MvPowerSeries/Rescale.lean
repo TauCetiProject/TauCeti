@@ -39,6 +39,15 @@ sets these variables to zero (`MvPowerSeries.coeff_rescale_indicator_compl`), an
 series restricted (`MvPowerSeries.IsRestricted.rescale_indicator_compl`). Substituting a
 family into a rescaled power series is substituting the rescaled family: `f(a X)` at `X = v` is
 `f(a v)`; in particular, `s • g = f(s X)` gives `s • g(v) = f(s v)`.
+
+Rescaling preserves the constant term (`MvPowerSeries.constantCoeff_rescale`). If a product of
+rescalings of `F` is the image of `U` under an injective coefficient map and the constant term of
+`F` is the image of a unit, then the constant term of `U` is a unit
+(`MvPowerSeries.isUnit_constantCoeff_of_prod_rescale_eq_map`). Differentiating a rescaled series
+in variable `i` introduces the scalar at `i` (`MvPowerSeries.pderiv_rescale`). Over a commutative
+semiring without zero divisors, suppose a rescaling kills `H` and has nonzero scalars on the
+support of `α`. If the coefficient at `α` of `U * ∏ᵢ (∂ᵢ H)^βᵢ` is nonzero, then `α` and `β`
+have disjoint supports (`MvPowerSeries.zero_on_support_of_rescale_eq_zero`).
 -/
 
 public section
@@ -169,9 +178,7 @@ theorem zero_on_support_of_rescale_eq_zero [CommSemiring R] [NoZeroDivisors R]
   have hp : rescale r (β.prod fun k n ↦ pderiv k H ^ n) = 0 := by
     rw [map_finsuppProd]
     apply Finset.prod_eq_zero hi
-    -- The factor at this support index is the positive power of the vanishing derivative.
-    change rescale r (pderiv i H ^ β i) = 0
-    rw [map_pow, hd, zero_pow (Finsupp.mem_support_iff.mp hi)]
+    simp only [map_pow, hd, zero_pow (Finsupp.mem_support_iff.mp hi)]
   have hz := congrArg (coeff α) (show rescale r (U * β.prod fun k n ↦ pderiv k H ^ n) = 0 by
     rw [map_mul, hp, mul_zero])
   rw [coeff_rescale, map_zero] at hz

@@ -82,6 +82,8 @@ by `r ^ γ.degree`.
   hypotheses, for a nonempty finite product of substitutions of copies, a lower bound on the norm
   of its coefficient at `γ` is a lower bound on the product of the norms of coefficients of the
   original series at exponents adding up to `γ.mapDomain Prod.fst`.
+* `MvPowerSeries.norm_coeff_mul_prod_pderiv_copySubst`: a unit coefficient of a product of
+  first partial derivatives gives a coefficient of norm one after substitution in two copies.
 * `MvPowerSeries.coeff_prod_copySubst_rescale`: rescaling every factor of a product of
   substitutions of copies by `r` multiplies the coefficient at `γ` by `r ^ γ.degree`, for any set
   of variables.
@@ -501,11 +503,12 @@ open Finset Finsupp Function
 
 /-- Let `u` be a unit of the closed unit ball of an ultrametric normed field, `W` a unit of power
 series over the ball with inverse `Wi`, and `U`, `Ξ` integral series. If the coefficient of the
-product of the derivatives `∂_(y i) Ξ ^ j i`, multiplied by the series `U` rescaled by `u⁻¹`, is a
-unit at `α`, then the coefficient at `α` in the first copy and `β = ∑ j i • single (y i) 1` in the
-second copy, of `V * ∏ ∂ (H ^ j)`, has norm one. Here `H` is the difference of the translated
-copies `![u, 1]` and `![u, 0]` of `Ξ`, and `V` is the product of the copy `![1, 0]` of `U`, the
-copy `![u, 1]` of `W` and the copy `![u, 0]` of `Wi`. -/
+product `∏ i, (∂_(y i) Ξ) ^ (j i)`, multiplied by `U` rescaled by `u⁻¹`, is a unit at `α`,
+then the coefficient of `V * ∏ i, (∂_(y i, 1) H) ^ (j i)` at `α` in the first copy and zero
+in the second has norm one in the field. The multidegree `β = ∑ i, j i • single (y i) 1`
+counts the first partial derivatives in the second copy. Here `H` is the difference of the copies
+`![u, 1]` and `![u, 0]` of `Ξ`, and `V` is the product of the copy `![1, 0]` of `U`, the copy
+`![u, 1]` of `W` and the copy `![u, 0]` of `Wi`. -/
 theorem norm_coeff_mul_prod_pderiv_copySubst {K X J : Type*} [NormedField K]
     [IsUltrametricDist K] [Fintype J] (u : (Subring.unitClosedBall K)ˣ)
     (U W Wi Ξ : MvPowerSeries X (Subring.unitClosedBall K)) (hWI : W * Wi = 1)
@@ -524,10 +527,9 @@ theorem norm_coeff_mul_prod_pderiv_copySubst {K X J : Type*} [NormedField K]
   classical
   intro A f V H ι₀ ι₁ β
   have hV : killCompl ι₀ V = U := by
-    simp only [V, ι₀, map_mul, killCompl_copySubst, Matrix.cons_val_zero]
-    -- The source copy has constant scale one, so its rescaling fixes the integral prefactor.
-    change rescale (1 : X → A) U * rescale _ W * rescale _ Wi = U
-    rw [rescale_one, RingHom.id_apply, mul_assoc, ← map_mul, hWI, map_one, mul_one]
+    simp only [V, ι₀, map_mul, killCompl_copySubst, Matrix.cons_val_zero, ← Pi.one_def,
+      rescale_one, RingHom.id_apply]
+    rw [mul_assoc, ← map_mul, hWI, map_one, mul_one]
   have hD (z : X) : killCompl ι₀ (pderiv (z, (1 : Fin 2)) H) =
       rescale (fun _ ↦ (u : A)) (pderiv z Ξ) := by
     simp [H, ι₀, pderiv_copySubst, killCompl_copySubst]

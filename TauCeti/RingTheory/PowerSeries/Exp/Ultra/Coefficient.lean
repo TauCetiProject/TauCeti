@@ -203,6 +203,7 @@ theorem norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one_of_rescale
   have hα := zero_on_support_of_rescale_eq_zero U H α β r hr hrH
     (norm_pos_iff.mp (by rw [hlead]; exact zero_lt_one))
   let s : Set σ := ((↑α.support : Set σ) ∪ ↑β.support)ᶜ
+  have mem_s (i) : i ∈ s ↔ i ∉ α.support ∧ i ∉ β.support := by simp [s]
   let q : σ → K := sᶜ.indicator 1
   have hp (f : MvPowerSeries σ K) (t : σ →₀ ℕ) :
       coeff t (rescale q f) = if ∀ j ∈ s, t j = 0 then coeff t f else 0 :=
@@ -221,22 +222,22 @@ theorem norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one_of_rescale
         have hβ : i ∉ β.support := fun hβ ↦ hti (ht i hβ)
         have hαi : i ∈ α.support := by
           by_contra hαi
-          exact hti (h i (show i ∈ s from fun h' ↦ h'.elim hαi hβ))
+          exact hti (h i ((mem_s i).2 ⟨hαi, hβ⟩))
         exact pow_ne_zero _ (hr i hαi)
       have hvan := congrArg (coeff t) hrH
       rw [coeff_rescale, map_zero, mul_eq_zero] at hvan
       exact hvan.resolve_left hprod
     · rfl
   have hαs (i) (hi : i ∈ s) : α i = 0 :=
-    Finsupp.notMem_support_iff.mp fun h ↦ hi (Or.inl h)
+    Finsupp.notMem_support_iff.mp ((mem_s i).1 hi).1
   have hβs (i) (hi : i ∈ s) : β i = 0 :=
-    Finsupp.notMem_support_iff.mp fun h ↦ hi (Or.inr h)
+    Finsupp.notMem_support_iff.mp ((mem_s i).1 hi).2
   have hd : rescale q (β.prod fun i n ↦ pderiv i H ^ n) =
       β.prod fun i n ↦ pderiv i (rescale q H) ^ n := by
     rw [map_finsuppProd]
     apply Finset.prod_congr rfl
     intro i hi
-    have hqi : q i = 1 := Set.indicator_of_mem (fun h ↦ h (Or.inr hi)) _
+    have hqi : q i = 1 := Set.indicator_of_mem (by simp [s, hi]) _
     simp only [map_pow, pderiv_rescale, hqi, one_smul]
   have hl : ‖coeff α (rescale q U * β.prod fun i n ↦ pderiv i (rescale q H) ^ n)‖ = 1 := by
     rw [← hd, ← map_mul, hp, ite_eq_left hαs, hlead]
@@ -255,10 +256,10 @@ open Function
 
 /-- The two-block form of the dominant-term estimate. Let `V` and `H` be integral series over the
 closed unit ball in two copies of the variables, such that `H` is killed by the rescaling that
-keeps the first copy and kills the second. If the coefficient of `V * ∏ ∂ H ^ β` in the first copy
-at `α` and the second at `β` has norm one, and `1 < ‖κ‖`, then the norm of the coefficient of
-`V * exp (κ H)` at the combined multidegree, multiplied by the norm of the factorial of `β`, is
-`‖κ‖ ^ β.degree`. -/
+keeps the first copy and kills the second. Suppose the coefficient of `V * ∏ᵢ (∂_(i, 1) H)^βᵢ`
+at `α` in the first copy and zero in the second has norm one. If `1 < ‖κ‖`, then the norm of the
+coefficient of `V * exp (κ H)` at the combined multidegree `(α, β)`, multiplied by the norm of
+the factorial of `β`, is `‖κ‖ ^ β.degree`. -/
 theorem norm_factorial_mul_norm_coeff_mul_subst_exp_copies {X : Type*}
     (V H : MvPowerSeries (X × Fin 2) (Subring.unitClosedBall K))
     {κ : K} (hκ : 1 < ‖κ‖) (α β : X →₀ ℕ) :
