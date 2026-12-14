@@ -54,11 +54,11 @@ For the standard representation `S^{(n-1,1)}` over `ℚ`, see
 ## Main results
 
 * `TauCeti.spechtSubrepresentation_toRepresentation_eq_trivial`: **`S^{(n)}` is the trivial
-  representation**, and `TauCeti.finrank_spechtSubrepresentation_of_colLen_le_one` that it is a
-  line.
+  representation**. `TauCeti.finrank_spechtSubrepresentation_of_colLen_le_one` shows that it
+  has rank one.
 * `TauCeti.spechtSubrepresentation_toRepresentation_apply_of_rowLen_le_one`: **`S^{(1ⁿ)}` is the
-  sign representation**, and `TauCeti.finrank_spechtSubrepresentation_of_rowLen_le_one` that it too
-  is a line.
+  sign representation**. `TauCeti.finrank_spechtSubrepresentation_of_rowLen_le_one` shows that
+  it has rank one.
 * `TauCeti.spechtModule_indiscrete_ρ_apply`, `TauCeti.finrank_spechtModule_indiscrete`,
   `TauCeti.spechtModule_ones_ρ_apply` and `TauCeti.finrank_spechtModule_ones`: the same four
   statements for the partition-indexed Specht modules `S^{(n)}` and `S^{(1ⁿ)}`.
@@ -138,16 +138,12 @@ private theorem spechtSubrepresentation_toSubmodule_eq_span (t : YoungTableau μ
   · rw [Submodule.span_singleton_le_iff_mem]
     exact Submodule.subset_span ⟨1, by simp⟩
 
-/-- If one polytabloid spans, its tabloid coefficient recovers the scalar multiplying it. -/
+/-- If a single polytabloid spans the Specht module, the module has rank one over `R`. -/
 private theorem finrank_spechtSubrepresentation_eq_one (t : YoungTableau μ)
     (h : (spechtSubrepresentation (R := R) μ).toSubmodule = R ∙ polytabloid (R := R) t) :
     finrank R (spechtSubrepresentation (R := R) μ).toSubmodule = 1 := by
-  have hinj : Function.Injective (LinearMap.toSpanSingleton R _ (polytabloid (R := R) t)) := by
-    refine Function.LeftInverse.injective (g := fun v => MonoidAlgebra.coeff v (tabloid t))
-      fun r => ?_
-    simp only [LinearMap.toSpanSingleton_apply, MonoidAlgebra.coeff_smul, Finsupp.smul_apply,
-      polytabloid_coeff_tabloid, smul_eq_mul, mul_one]
-  rw [h, LinearMap.span_singleton_eq_range, LinearMap.finrank_range_of_inj hinj,
+  rw [h, LinearMap.span_singleton_eq_range,
+    LinearMap.finrank_range_of_inj (toSpanSingleton_polytabloid_injective (R := R) t),
     CommSemiring.finrank_self]
 
 /-- If the group scales a polytabloid, it acts by the same scalars on the Specht module. -/
