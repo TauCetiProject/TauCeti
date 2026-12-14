@@ -15,6 +15,9 @@ number `c ≥ 0`, the real powers of `c • a` split as `(c • a) ^ y = c ^ y �
 (`CFC.smul_rpow`), the operator version of `Real.mul_rpow`. It is what makes real powers of
 positively homogeneous families of operators again positively homogeneous.
 
+For `c p : ℝ≥0`, `CFC.smul_nnrpow` gives `(c • a) ^ p = c ^ (p : ℝ) • a ^ p`
+even in a nonunital algebra.
+
 In particular the image `algebraMap ℝ≥0 A r = (r : ℝ) • 1` of a nonnegative real
 (`TauCeti.algebraMap_nnreal_eq_smul_one`) has the scalar powers
 `(algebraMap ℝ≥0 A r) ^ y = (r : ℝ) ^ y • 1` (`CFC.rpow_algebraMap_eq_smul_one`).

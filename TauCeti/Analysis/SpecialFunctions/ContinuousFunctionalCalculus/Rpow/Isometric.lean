@@ -33,14 +33,15 @@ theorem nnrpow_le_nnNorm_rpow_smul {x : B} (hx : 0 ≤ x)
   · simp
   have hd := tsub_pos_of_lt h
   have hh := half_pos hp
-  have he : p / 2 + (q - p) + p / 2 = q := by
-    rw [add_right_comm, add_halves, add_tsub_cancel_of_le hpq]
-  have hb := CStarAlgebra.star_left_conjugate_le_norm_smul (x ^ (p / 2)) (x ^ (q - p))
-  rw [(CFC.nnrpow_nonneg (a := x) (x := p / 2)).isSelfAdjoint.star_eq,
-    ← CFC.nnrpow_add hh hd, ← CFC.nnrpow_add (add_pos hh hd) hh, he,
-    ← CFC.nnrpow_add hh hh, add_halves, ← coe_nnNorm, CFC.nnNorm_nnrPow x hd hx,
-    NNReal.coe_sub hpq] at hb
-  rw [NNReal.smul_def]
-  exact hb
+  have hq : x ^ (p / 2) * x ^ (q - p) * x ^ (p / 2) = x ^ q := by
+    rw [← CFC.nnrpow_add hh hd, ← CFC.nnrpow_add (add_pos hh hd) hh,
+      add_right_comm, add_halves, add_tsub_cancel_of_le hpq]
+  have hsq : x ^ (p / 2) * x ^ (p / 2) = x ^ p := by
+    rw [← CFC.nnrpow_add hh hh, add_halves]
+  have hn : ‖x ^ (q - p)‖ = (↑(‖x‖₊ ^ ((q : ℝ) - p)) : ℝ) := by
+    rw [← coe_nnNorm, CFC.nnNorm_nnrPow x hd hx, NNReal.coe_sub hpq]
+  have hs := (CFC.nnrpow_nonneg (a := x) (x := p / 2)).isSelfAdjoint.star_eq
+  simpa only [hs, hq, hsq, hn, NNReal.smul_def] using
+    CStarAlgebra.star_left_conjugate_le_norm_smul (x ^ (p / 2)) (x ^ (q - p))
 
 end CFC

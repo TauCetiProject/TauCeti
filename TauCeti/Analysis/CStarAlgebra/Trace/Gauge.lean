@@ -17,7 +17,8 @@ public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 The extended gauge of exponent `p > 0` measures an element `b` by the `p`-th root of the
 trace of `|b|^p`. Its finite locus is the trace ideal `J_p`. We work with sets so that
 adjoint invariance and inclusions between exponents are available before establishing
-the triangle inequality. These results need neither semifiniteness nor lower semicontinuity.
+the triangle inequality. Adjoint invariance, scaling and exponent comparisons require
+neither semifiniteness nor lower semicontinuity.
 
 For a lower semicontinuous trace the gauge is lower semicontinuous in the ambient norm,
 which allows gauge bounds on differences to pass to norm limits.
@@ -119,21 +120,27 @@ variable (hsmul : ∀ c : ℝ≥0, ∀ ⦃x : B⦄, 0 ≤ x → τ ((c : ℝ) �
 
 include hsmul
 
+/-- For a functional homogeneous on the positive cone, scaling by `c` multiplies the
+`p`-th absolute moment by `‖c‖^p`. -/
+theorem map_abs_smul_nnrpow (p : ℝ≥0) (c : ℂ) (b : B) :
+    τ (CFC.abs (c • b) ^ p) = (‖c‖₊ : ℝ≥0∞) ^ (p : ℝ) * τ (CFC.abs b ^ p) := by
+  have habs : CFC.abs (c • b) = ‖c‖₊ • CFC.abs b := by
+    rw [NNReal.smul_def, coe_nnNorm, CFC.abs_smul]
+  rw [habs, CFC.smul_nnrpow _ (CFC.abs_nonneg b), NNReal.smul_def,
+    hsmul _ CFC.nnrpow_nonneg, ENNReal.coe_rpow_of_nonneg _ (by positivity)]
+
 /-- Homogeneity on the positive cone gives complex homogeneity of the gauge. -/
 theorem traceGauge_smul (hp : 0 < p) (c : ℂ) (b : B) :
     traceGauge τ p (c • b) = ‖c‖ₑ * traceGauge τ p b := by
-  rw [traceGauge_def, traceGauge_def, CFC.abs_smul, ← coe_nnNorm, ← NNReal.smul_def,
-    CFC.smul_nnrpow _ (CFC.abs_nonneg b), NNReal.smul_def, hsmul _ CFC.nnrpow_nonneg,
-    ENNReal.coe_rpow_of_nonneg _ (by positivity), ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
-    ENNReal.rpow_rpow_inv (by positivity), eNorm_eq_nnNorm]
+  rw [traceGauge_def, traceGauge_def, map_abs_smul_nnrpow hsmul,
+    ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ENNReal.rpow_rpow_inv (by positivity),
+    eNorm_eq_nnNorm]
 
 /-- The finite locus is closed under complex scalar multiplication. -/
 theorem smul_mem_traceIdeal (c : ℂ) {b : B} (hb : b ∈ traceIdeal τ p) :
     c • b ∈ traceIdeal τ p := by
-  rcases eq_zero_or_pos p with rfl | hp
-  · simpa using hb
-  rw [← traceGauge_lt_top_iff hp, traceGauge_smul hsmul hp]
-  exact ENNReal.mul_lt_top (by finiteness) ((traceGauge_lt_top_iff hp).mpr hb)
+  rw [mem_traceIdeal, map_abs_smul_nnrpow hsmul]
+  exact ENNReal.mul_lt_top (by finiteness) (mem_traceIdeal.mp hb)
 
 variable (hmono : ∀ {x y : B}, 0 ≤ y → y ≤ x → τ y ≤ τ x)
 

@@ -27,13 +27,16 @@ Adjoint invariance: `τ(f(x⋆x)) = τ(f(xx⋆))` for every `x ∈ B` and every 
 nonnegative on the quasispectrum of `x⋆x` (Dixmier 1963, Lemme 3, p. 226). For continuous `f`
 with `f(0) = 0`, write `f = h²` with `h = √f`; then `f(x⋆x) = y⋆y` and `f(xx⋆) = yy⋆` for some
 `y ∈ B` (`TauCeti.exists_star_mul_self_eq_and_mul_star_self_eq`), and the trace identity applies.
-Otherwise both sides are the trace of `0`.
+Otherwise both sides are the trace of `0`. Taking `f(t) = t^{p/2}` in
+`TauCeti.IsTrace.map_cfcₙ_star_mul_self` gives adjoint invariance of absolute moments
+(`TauCeti.IsTrace.map_abs_nnrpow_star`), hence of the trace gauge and its finite locus.
 
 ## Main results
 
 * `TauCeti.IsTrace.map_conjStar`: invariance under conjugation by isometries `u⋆u = 1` of `B^†`.
 * `TauCeti.IsTrace.map_conjStar_of_mem_unitary`: unitary invariance.
 * `TauCeti.IsTrace.map_cfcₙ_star_mul_self`: adjoint invariance, `τ(f(x⋆x)) = τ(f(xx⋆))`.
+* `TauCeti.IsTrace.map_abs_nnrpow_star` gives `τ(|b⋆|^p) = τ(|b|^p)` for every `p ≥ 0`.
 
 ## References
 
@@ -101,9 +104,7 @@ theorem map_cfcₙ_star_mul_self (hτ : ∀ x : B, τ (star x * x) = τ (x * sta
     cfcₙ_congr fun t ht ↦ Real.mul_self_sqrt (hf t (hσ ▸ ht))
   rw [← h₁, ← hy₁, hτ, hy₂, h₂]
 
-/-- The trace of a power of the absolute value is unchanged by taking adjoints.
-This consequence of `IsTrace.map_cfcₙ_star_mul_self` gives adjoint invariance of the gauge
-and its finite locus. -/
+/-- If `τ(x⋆x) = τ(xx⋆)` for all `x`, then `τ(|b⋆|^p) = τ(|b|^p)` for every `p ≥ 0`. -/
 theorem map_abs_nnrpow_star (hτ : ∀ x : B, τ (star x * x) = τ (x * star x))
     (p : ℝ≥0) (b : B) :
     τ (CFC.abs (star b) ^ p) = τ (CFC.abs b ^ p) := by
