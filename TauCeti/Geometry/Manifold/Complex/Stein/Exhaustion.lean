@@ -18,7 +18,7 @@ import TauCeti.Geometry.Manifold.Immersion.Family
 import TauCeti.Topology.Maps.Proper.Metric
 
 /-!
-# Holomorphically convex exhaustions of Stein manifolds
+# Holomorphically convex and strictly plurisubharmonic exhaustions of Stein manifolds
 
 On a weakly locally compact σ-compact Stein manifold `M` the holomorphic hull
 `TauCeti.mholomorphicHull I K` of a compact set `K` is compact, so the manifold has a compact
@@ -300,8 +300,8 @@ theorem exists_mdifferentiable_lp_injective_mfderiv_isProperMap_norm [SecondCoun
 /-- **Strictly plurisubharmonic exhaustions of Stein manifolds.** A second-countable Stein
 manifold modelled on a finite-dimensional space carries a smooth nonnegative proper function `q`,
 so that every sublevel set `{x | q x ≤ c}` is compact, that is strictly plurisubharmonic at every
-point. The proof takes `q = ‖G‖²` for the map `G` of
-`exists_mdifferentiable_lp_injective_mfderiv_isProperMap_norm`. -/
+point. The function `q` may be taken to be the squared norm `‖G‖²` of a holomorphic immersion
+`G : M → ℓ²(ℕ, ℂ)` with proper norm. -/
 theorem exists_contMDiff_isProperMap_nonneg_isManifoldStrictlyPlurisubharmonicAt
     [SecondCountableTopology M] :
     ∃ q : M → ℝ, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ q ∧ IsProperMap q ∧ (∀ x, 0 ≤ q x) ∧
