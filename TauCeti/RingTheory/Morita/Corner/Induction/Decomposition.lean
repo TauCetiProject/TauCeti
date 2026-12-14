@@ -43,7 +43,8 @@ variable {he hf φ ψ} {ι : Type*} [Fintype ι] [DecidableEq ι] {g t : ι → 
 
 include htg hgt hcomm in
 /-- In a matrix-unit splitting, intertwining by the `tₐ` implies intertwining by the `gₐ`. -/
-theorem mul_g_eq_g_mul (a : ι) (x : A) : (φ x).val * g a = g a * (ψ x).val := by
+theorem corner_val_mul_eq_mul_corner_val_of_sum_mul_eq (a : ι) (x : A) :
+    (φ x).val * g a = g a * (ψ x).val := by
   calc
     (φ x).val * g a = e * ((φ x).val * g a) := by
       rw [← mul_assoc, he.mul_corner_val]
@@ -64,8 +65,10 @@ induced module into a finite product. -/
 theorem isPiDecomposition_mapCorner :
     LinearMap.IsPiDecomposition (R := B) (A := fun _ : ι ↦ hf.Induction ψ N)
       (fun a ↦ mapCorner hf ψ he φ (t a) fun x ↦ (hcomm a x).symm)
-      (fun a ↦ mapCorner he φ hf ψ (g a) (mul_g_eq_g_mul htg hgt hcomm a)) := by
-  have hGT (a b : ι) : mapCorner he φ hf ψ (g a) (mul_g_eq_g_mul htg hgt hcomm a) ∘ₗ
+      (fun a ↦ mapCorner he φ hf ψ (g a)
+        (corner_val_mul_eq_mul_corner_val_of_sum_mul_eq htg hgt hcomm a)) := by
+  have hGT (a b : ι) : mapCorner he φ hf ψ (g a)
+      (corner_val_mul_eq_mul_corner_val_of_sum_mul_eq htg hgt hcomm a) ∘ₗ
       mapCorner (N := N) hf ψ he φ (t b) (fun x ↦ (hcomm b x).symm) =
         if a = b then LinearMap.id else 0 := hom_ext fun n ↦ by
     by_cases h : a = b <;> simp [htg, h, eq_comm]
@@ -90,7 +93,8 @@ corresponding matrix unit. -/
 @[simp]
 theorem piEquiv_apply (x : he.Induction φ N) (a : ι) :
     piEquiv htg hgt hcomm x a =
-      mapCorner he φ hf ψ (g a) (mul_g_eq_g_mul htg hgt hcomm a) x :=
+      mapCorner he φ hf ψ (g a)
+        (corner_val_mul_eq_mul_corner_val_of_sum_mul_eq htg hgt hcomm a) x :=
   LinearEquiv.ofPiDecomposition_apply x a
 
 /-- The inverse decomposition multiplies each summand by its reverse matrix unit and sums. -/
@@ -104,9 +108,6 @@ theorem piEquiv_symm_apply (y : ι → hf.Induction ψ N) :
 theorem piEquiv_map {N' : Type*} [AddCommGroup N'] [Module A N'] (u : N →ₗ[A] N')
     (x : he.Induction φ N) (a : ι) :
     piEquiv htg hgt hcomm (map he φ u x) a = map hf ψ u (piEquiv htg hgt hcomm x a) := by
-  rw [piEquiv_apply, piEquiv_apply]
-  induction x using induction_on with
-  | tmul b n => simp
-  | add x y hx hy => simp [hx, hy]
+  simp only [piEquiv_apply, mapCorner_map]
 
 end IsIdempotentElem.Induction

@@ -388,6 +388,24 @@ theorem mapCorner_tmul (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val) (b 
     mapCorner he φ hf ψ z hz (tmul he φ b n) = tmul hf ψ (b * z) n := by
   simp [mapCorner, smul_tmul]
 
+variable {N' : Type*} [AddCommGroup N'] [Module A N']
+
+/-- Right multiplication by an intertwiner commutes with the induced map of modules. -/
+@[simp]
+theorem mapCorner_comp_map (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val)
+    (u : N →ₗ[A] N') :
+    mapCorner he φ hf ψ z hz ∘ₗ map he φ u =
+      map hf ψ u ∘ₗ mapCorner he φ hf ψ z hz :=
+  hom_ext fun n ↦ by simp
+
+/-- Right multiplication by an intertwiner commutes with the induced map on each element. -/
+@[simp]
+theorem mapCorner_map (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val)
+    (u : N →ₗ[A] N') (x : he.Induction φ N) :
+    mapCorner he φ hf ψ z hz (map he φ u x) =
+      map hf ψ u (mapCorner he φ hf ψ z hz x) :=
+  LinearMap.congr_fun (mapCorner_comp_map z hz u) x
+
 end MapCorner
 
 /-! ### Induction as a functor, and Frobenius reciprocity -/
