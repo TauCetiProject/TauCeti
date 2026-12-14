@@ -109,6 +109,26 @@ theorem sum_rankOneMap_left {ι : Type*} (t : Finset ι) (u : ι → n' → E) (
   funext p
   simp [Finset.sum_mul]
 
+/-- The rank-one map is additive in its source vector. -/
+theorem rankOneMap_add_right (u : n' → E) (v v' : n → E) :
+    S.rankOneMap u (v + v') = S.rankOneMap u v + S.rankOneMap u v' := by
+  funext p
+  simp [add_vecMul, mul_add]
+
+/-- The rank-one map is conjugate-homogeneous in its source vector:
+`u ⟨a v, ·⟩_S = conj(a) u ⟨v, ·⟩_S`. -/
+theorem rankOneMap_smul_right (a : E) (u : n' → E) (v : n → E) :
+    S.rankOneMap u (a • v) = star a • S.rankOneMap u v := by
+  funext p
+  simp [star_smul, smul_vecMul, mul_left_comm]
+
+/-- The rank-one map is additive in its source vector over finite sums: the sum of the
+`u ⟨v_j, ·⟩_S` is `u ⟨∑ v_j, ·⟩_S`. -/
+theorem sum_rankOneMap_right {ι : Type*} (t : Finset ι) (u : n' → E) (v : ι → n → E) :
+    ∑ j ∈ t, S.rankOneMap u (v j) = S.rankOneMap u (∑ j ∈ t, v j) := by
+  funext p
+  simp [star_sum, sum_vecMul, Finset.mul_sum]
+
 variable [Fintype n'] [DecidableEq n'] {s' : n' → ℤˣ} (T : FramedHermitianSpace E s')
 
 omit [DecidableEq n'] in
