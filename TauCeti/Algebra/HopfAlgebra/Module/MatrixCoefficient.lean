@@ -26,7 +26,7 @@ representative functions of a Hopf algebra under its transposed antipode.
 ## Main results
 
 * `TauCeti.ConvolutionDual.matrixCoefficient_dual`: `c_{ev_m, φ} = c_{φ,m} ∘ S`.
-* `TauCeti.ConvolutionDual.comp_antipode_mem_matrixCoefficientSpace_dual`: precomposition with
+* `TauCeti.ConvolutionDual.comp_antipode_mem_matrixCoefficientSubmodule_dual`: precomposition with
   the antipode maps the matrix coefficients of `M` into those of its contragredient.
 
 ## References
@@ -56,14 +56,14 @@ theorem matrixCoefficient_dual (φ : Module.Dual R M) (m : M) :
 
 /-- Precomposition with the antipode sends the span of the matrix coefficients of `M` into the
 span of the matrix coefficients of its contragredient module. -/
-theorem comp_antipode_mem_matrixCoefficientSpace_dual {c : ConvolutionDual R H}
-    (hc : c ∈ matrixCoefficientSpace R H M) :
+theorem comp_antipode_mem_matrixCoefficientSubmodule_dual {c : ConvolutionDual R H}
+    (hc : c ∈ matrixCoefficientSubmodule R H M) :
     WithConv.toConv (c.ofConv ∘ₗ HopfAlgebra.antipode R) ∈
-      matrixCoefficientSpace R H (Dual R H M) := by
-  induction hc using matrixCoefficientSpace_induction with
+      matrixCoefficientSubmodule R H (Dual R H M) := by
+  induction hc using matrixCoefficientSubmodule_induction with
   | coeff φ m =>
     rw [← matrixCoefficient_dual]
-    exact matrixCoefficient_mem_matrixCoefficientSpace H _ _
+    exact matrixCoefficient_mem_submodule H _ _
   | zero => simp
   | add c d _ _ hc hd =>
     simpa [LinearMap.add_comp] using Submodule.add_mem _ hc hd

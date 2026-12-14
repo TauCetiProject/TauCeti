@@ -34,22 +34,22 @@ identities used for that purpose.
   unit of the convolution algebra, the counit of `H`, is a matrix coefficient of the trivial
   module `TauCeti.BialgebraModule.Trivial` (`TauCeti.ConvolutionDual.one_eq_matrixCoefficient`).
 
-The span `TauCeti.ConvolutionDual.matrixCoefficientSpace R A M` of all matrix coefficients of `M`
-depends only on `M` up to isomorphism. A quotient of `M`, and over a field a submodule of `M`, has
-no matrix coefficients beyond those of `M`. The span for a product of modules is the sum of the
+The span `TauCeti.ConvolutionDual.matrixCoefficientSubmodule R A M` of all matrix coefficients of
+`M` depends only on `M` up to isomorphism. A quotient of `M`, and over a field a submodule of `M`,
+has no matrix coefficients beyond those of `M`. The span for a product of modules is the sum of the
 spans of the factors, and, for a bialgebra, the product of the spans for two modules lies in the
-span for their coproduct tensor product, while the trivial module contributes the scalars. These
-are the closure properties making the span of the matrix coefficients of a family of modules
-closed under finite products and tensor products, and containing the trivial module, a subalgebra
-of the convolution dual, such as the algebra of representative functions of a quantized
-enveloping algebra spanned by the coefficients of its finite-dimensional type 1 modules.
+span for their coproduct tensor product, while the trivial module contributes the scalars. These are
+the closure properties making the span of the matrix coefficients of a family of modules closed
+under finite products and tensor products, and containing the trivial module, a subalgebra of the
+convolution dual, such as the algebra of representative functions of a quantized enveloping algebra
+spanned by the coefficients of its finite-dimensional type 1 modules.
 
 ## Main definitions
 
 * `TauCeti.ConvolutionDual.matrixCoefficient`: the matrix coefficient `c_{φ,m}`.
 * `TauCeti.ConvolutionDual.matrixCoefficientBilinear`, `matrixCoefficientTensor`: bilinearity in
   the functional and the vector, and the induced map `Module.Dual R M ⊗[R] M → A*`.
-* `TauCeti.ConvolutionDual.matrixCoefficientSpace`: the span of the matrix coefficients of `M`.
+* `TauCeti.ConvolutionDual.matrixCoefficientSubmodule`: the span of the matrix coefficients of `M`.
 
 ## References
 
@@ -106,18 +106,22 @@ theorem matrixCoefficient_zero_left (m : M) : matrixCoefficient A (0 : Module.Du
 theorem matrixCoefficient_zero_right (φ : Module.Dual R M) : matrixCoefficient A φ 0 = 0 :=
   (matrixCoefficientBilinear A φ).map_zero
 
+@[simp]
 theorem matrixCoefficient_add_left (φ ψ : Module.Dual R M) (m : M) :
     matrixCoefficient A (φ + ψ) m = matrixCoefficient A φ m + matrixCoefficient A ψ m :=
   (matrixCoefficientBilinear A).map_add₂ φ ψ m
 
+@[simp]
 theorem matrixCoefficient_add_right (φ : Module.Dual R M) (m n : M) :
     matrixCoefficient A φ (m + n) = matrixCoefficient A φ m + matrixCoefficient A φ n :=
   (matrixCoefficientBilinear A φ).map_add m n
 
+@[simp]
 theorem matrixCoefficient_smul_left (r : R) (φ : Module.Dual R M) (m : M) :
     matrixCoefficient A (r • φ) m = r • matrixCoefficient A φ m :=
   (matrixCoefficientBilinear A).map_smul₂ r φ m
 
+@[simp]
 theorem matrixCoefficient_smul_right (r : R) (φ : Module.Dual R M) (m : M) :
     matrixCoefficient A φ (r • m) = r • matrixCoefficient A φ m :=
   (matrixCoefficientBilinear A φ).map_smul r m
@@ -132,6 +136,7 @@ theorem matrixCoefficientTensor_tmul (φ : Module.Dual R M) (m : M) :
 
 /-- Matrix coefficients are natural in module maps: transporting the functional back along an
 `A`-linear map gives the matrix coefficient at the image vector. -/
+@[simp]
 theorem matrixCoefficient_comp (g : M →ₗ[A] N) (ψ : Module.Dual R N) (m : M) :
     matrixCoefficient A (ψ ∘ₗ g.restrictScalars R) m = matrixCoefficient A ψ (g m) :=
   WithConv.ofConv_injective <| LinearMap.ext fun a => by simp
@@ -161,22 +166,39 @@ theorem ofConv_matrixCoefficient_comp_mul' {ι : Type*} [Fintype ι] (b : Module
   simp [map_sum, TensorProduct.dualDistrib_apply, this]
 
 /-- The span of the matrix coefficients of an `A`-module `M` in the convolution dual of `A`. -/
-noncomputable def matrixCoefficientSpace (R A M : Type*) [CommSemiring R] [Semiring A]
+noncomputable def matrixCoefficientSubmodule (R A M : Type*) [CommSemiring R] [Semiring A]
     [Algebra R A] [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] :
     Submodule R (ConvolutionDual R A) :=
   Submodule.span R (Set.range fun p : Module.Dual R M × M => matrixCoefficient A p.1 p.2)
 
-theorem matrixCoefficient_mem_matrixCoefficientSpace (φ : Module.Dual R M) (m : M) :
-    matrixCoefficient A φ m ∈ matrixCoefficientSpace R A M :=
+/-- A matrix coefficient belongs to the span of all matrix coefficients. -/
+@[simp]
+theorem matrixCoefficient_mem_submodule (φ : Module.Dual R M) (m : M) :
+    matrixCoefficient A φ m ∈ matrixCoefficientSubmodule R A M :=
   Submodule.subset_span ⟨(φ, m), rfl⟩
+
+/-- The span of the matrix coefficients is the smallest submodule containing all of them. -/
+theorem matrixCoefficientSubmodule_le {P : Submodule R (ConvolutionDual R A)}
+    (hP : ∀ (φ : Module.Dual R M) (m : M), matrixCoefficient A φ m ∈ P) :
+    matrixCoefficientSubmodule R A M ≤ P :=
+  Submodule.span_le.mpr <| by
+    rintro _ ⟨⟨φ, m⟩, rfl⟩
+    exact hP φ m
+
+/-- The span of the matrix coefficients lies in a submodule iff that submodule contains each
+matrix coefficient. -/
+theorem matrixCoefficientSubmodule_le_iff {P : Submodule R (ConvolutionDual R A)} :
+    matrixCoefficientSubmodule R A M ≤ P ↔
+      ∀ (φ : Module.Dual R M) (m : M), matrixCoefficient A φ m ∈ P :=
+  ⟨fun hP φ m => hP (matrixCoefficient_mem_submodule A φ m), matrixCoefficientSubmodule_le A⟩
 
 /-- The span of the matrix coefficients is the range of the induced map on
 `Module.Dual R M ⊗[R] M`. -/
 theorem range_matrixCoefficientTensor :
     LinearMap.range (matrixCoefficientTensor (R := R) (M := M) A) =
-      matrixCoefficientSpace R A M := by
+      matrixCoefficientSubmodule R A M := by
   rw [LinearMap.range_eq_map, ← TensorProduct.span_tmul_eq_top, Submodule.map_span,
-    matrixCoefficientSpace]
+    matrixCoefficientSubmodule]
   congr 1
   ext c
   simp
@@ -184,14 +206,14 @@ theorem range_matrixCoefficientTensor :
 /-- A property of the convolution dual holding on all matrix coefficients of `M`, preserved by
 `0`, addition and scalar multiplication, holds on the span of the matrix coefficients. -/
 @[elab_as_elim]
-theorem matrixCoefficientSpace_induction {P : (c : ConvolutionDual R A) →
-      c ∈ matrixCoefficientSpace R A M → Prop}
+theorem matrixCoefficientSubmodule_induction {P : (c : ConvolutionDual R A) →
+      c ∈ matrixCoefficientSubmodule R A M → Prop}
     (coeff : ∀ φ m,
-      P (matrixCoefficient A φ m) (matrixCoefficient_mem_matrixCoefficientSpace A φ m))
+      P (matrixCoefficient A φ m) (matrixCoefficient_mem_submodule A φ m))
     (zero : P 0 (Submodule.zero_mem _))
     (add : ∀ c d hc hd, P c hc → P d hd → P (c + d) (Submodule.add_mem _ hc hd))
     (smul : ∀ (r : R) c hc, P c hc → P (r • c) (Submodule.smul_mem _ r hc))
-    {c : ConvolutionDual R A} (hc : c ∈ matrixCoefficientSpace R A M) : P c hc := by
+    {c : ConvolutionDual R A} (hc : c ∈ matrixCoefficientSubmodule R A M) : P c hc := by
   induction hc using Submodule.span_induction with
   | mem c hc =>
     obtain ⟨⟨φ, m⟩, rfl⟩ := hc
@@ -202,45 +224,43 @@ theorem matrixCoefficientSpace_induction {P : (c : ConvolutionDual R A) →
 
 /-- The span of the matrix coefficients of a finite projective module is finite. -/
 instance [Module.Finite R M] [Module.Projective R M] :
-    Module.Finite R (matrixCoefficientSpace R A M) := by
+    Module.Finite R (matrixCoefficientSubmodule R A M) := by
   rw [← range_matrixCoefficientTensor]
   exact Module.Finite.range _
 
 /-- A quotient of `M` has no new matrix coefficients. -/
-theorem matrixCoefficientSpace_le_of_surjective (g : M →ₗ[A] N) (hg : Function.Surjective g) :
-    matrixCoefficientSpace R A N ≤ matrixCoefficientSpace R A M := by
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨⟨ψ, n⟩, rfl⟩
-  obtain ⟨m, rfl⟩ := hg n
-  dsimp only
-  rw [← matrixCoefficient_comp]
-  exact matrixCoefficient_mem_matrixCoefficientSpace A _ _
+theorem matrixCoefficientSubmodule_le_of_surjective (g : M →ₗ[A] N)
+    (hg : Function.Surjective g) :
+    matrixCoefficientSubmodule R A N ≤ matrixCoefficientSubmodule R A M :=
+  matrixCoefficientSubmodule_le A fun ψ n => by
+    obtain ⟨m, rfl⟩ := hg n
+    rw [← matrixCoefficient_comp]
+    exact matrixCoefficient_mem_submodule A _ _
 
 /-- Isomorphic modules have the same matrix coefficients. -/
-theorem matrixCoefficientSpace_congr (e : M ≃ₗ[A] N) :
-    matrixCoefficientSpace R A M = matrixCoefficientSpace R A N :=
-  le_antisymm (matrixCoefficientSpace_le_of_surjective A e.symm.toLinearMap e.symm.surjective)
-    (matrixCoefficientSpace_le_of_surjective A e.toLinearMap e.surjective)
+theorem matrixCoefficientSubmodule_congr (e : M ≃ₗ[A] N) :
+    matrixCoefficientSubmodule R A M = matrixCoefficientSubmodule R A N :=
+  le_antisymm (matrixCoefficientSubmodule_le_of_surjective A e.symm.toLinearMap e.symm.surjective)
+    (matrixCoefficientSubmodule_le_of_surjective A e.toLinearMap e.surjective)
 
 /-- The matrix coefficients of a product of modules span the sum of the spaces of matrix
 coefficients of the factors. -/
-theorem matrixCoefficientSpace_prod :
-    matrixCoefficientSpace R A (M × N) =
-      matrixCoefficientSpace R A M ⊔ matrixCoefficientSpace R A N := by
-  refine le_antisymm (Submodule.span_le.mpr ?_)
-    (sup_le (matrixCoefficientSpace_le_of_surjective A (LinearMap.fst A M N) Prod.fst_surjective)
-      (matrixCoefficientSpace_le_of_surjective A (LinearMap.snd A M N) Prod.snd_surjective))
-  rintro _ ⟨⟨φ, m, n⟩, rfl⟩
+theorem matrixCoefficientSubmodule_prod :
+    matrixCoefficientSubmodule R A (M × N) =
+      matrixCoefficientSubmodule R A M ⊔ matrixCoefficientSubmodule R A N := by
+  refine le_antisymm (matrixCoefficientSubmodule_le A fun φ p => ?_)
+    (sup_le
+      (matrixCoefficientSubmodule_le_of_surjective A (LinearMap.fst A M N) Prod.fst_surjective)
+      (matrixCoefficientSubmodule_le_of_surjective A (LinearMap.snd A M N) Prod.snd_surjective))
+  obtain ⟨m, n⟩ := p
   have h : matrixCoefficient A φ (m, n) =
       matrixCoefficient A (φ ∘ₗ LinearMap.inl R M N) m +
         matrixCoefficient A (φ ∘ₗ LinearMap.inr R M N) n :=
     WithConv.ofConv_injective <| LinearMap.ext fun a => by
       simp [← map_add]
-  rw [SetLike.mem_coe]
-  dsimp only
   rw [h]
-  exact Submodule.add_mem_sup (matrixCoefficient_mem_matrixCoefficientSpace A _ _)
-    (matrixCoefficient_mem_matrixCoefficientSpace A _ _)
+  exact Submodule.add_mem_sup (matrixCoefficient_mem_submodule A _ _)
+    (matrixCoefficient_mem_submodule A _ _)
 
 end Algebra
 
@@ -252,17 +272,15 @@ variable {K : Type*} (A : Type*) {M N : Type*} [Field K] [Semiring A] [Algebra K
 
 /-- Over a field, a submodule of `N`, or any module embedding into `N`, has no new matrix
 coefficients: every functional extends along an injective linear map. -/
-theorem matrixCoefficientSpace_le_of_injective (g : M →ₗ[A] N) (hg : Function.Injective g) :
-    matrixCoefficientSpace K A M ≤ matrixCoefficientSpace K A N := by
+theorem matrixCoefficientSubmodule_le_of_injective (g : M →ₗ[A] N) (hg : Function.Injective g) :
+    matrixCoefficientSubmodule K A M ≤ matrixCoefficientSubmodule K A N := by
   obtain ⟨r, hr⟩ := (g.restrictScalars K).exists_leftInverse_of_injective
     (LinearMap.ker_eq_bot.mpr hg)
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨⟨φ, m⟩, rfl⟩
+  refine matrixCoefficientSubmodule_le A fun φ m => ?_
   have h : φ = (φ ∘ₗ r) ∘ₗ g.restrictScalars K := by
     rw [LinearMap.comp_assoc, hr, LinearMap.comp_id]
-  dsimp only
   rw [h, matrixCoefficient_comp]
-  exact matrixCoefficient_mem_matrixCoefficientSpace A _ _
+  exact matrixCoefficient_mem_submodule A _ _
 
 end Field
 
@@ -299,21 +317,21 @@ theorem one_eq_matrixCoefficient :
 
 /-- The product of the spans of the matrix coefficients of two modules lies in the span of
 the matrix coefficients of their coproduct tensor product. -/
-theorem matrixCoefficientSpace_mul_le :
-    matrixCoefficientSpace R H M * matrixCoefficientSpace R H N ≤
-      matrixCoefficientSpace R H (Tensor R H M N) := by
-  rw [matrixCoefficientSpace, matrixCoefficientSpace, Submodule.span_mul_span,
+theorem matrixCoefficientSubmodule_mul_le :
+    matrixCoefficientSubmodule R H M * matrixCoefficientSubmodule R H N ≤
+      matrixCoefficientSubmodule R H (Tensor R H M N) := by
+  rw [matrixCoefficientSubmodule, matrixCoefficientSubmodule, Submodule.span_mul_span,
     Submodule.span_le]
   rintro _ ⟨_, ⟨⟨φ, m⟩, rfl⟩, _, ⟨⟨ψ, n⟩, rfl⟩, rfl⟩
   dsimp only
   rw [matrixCoefficient_mul]
-  exact matrixCoefficient_mem_matrixCoefficientSpace H _ _
+  exact matrixCoefficient_mem_submodule H _ _
 
 /-- The scalars of the convolution dual are matrix coefficients of the trivial module. -/
-theorem one_le_matrixCoefficientSpace_trivial :
-    1 ≤ matrixCoefficientSpace R H (Trivial R H) := by
+theorem one_le_matrixCoefficientSubmodule_trivial :
+    1 ≤ matrixCoefficientSubmodule R H (Trivial R H) := by
   rw [Submodule.one_le, one_eq_matrixCoefficient]
-  exact matrixCoefficient_mem_matrixCoefficientSpace H _ _
+  exact matrixCoefficient_mem_submodule H _ _
 
 end Bialgebra
 
