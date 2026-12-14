@@ -41,8 +41,6 @@ follows by the duplication formula. The integral of `log (1 - 1 / (4 cos² θ))`
 
 * `TauCeti.Polylog.lobachevsky_pi_div_four`, `TauCeti.Polylog.lobachevsky_pi_div_three`,
   `TauCeti.Polylog.lobachevsky_pi_div_six`: the three values of `Λ`.
-* `TauCeti.Polylog.sin_two_mul_natCast_mul_pi_div_three_eq_quadraticChar`:
-  `sin (2πm / 3) = (√3 / 2) (m / 3)` for natural `m`.
 * `TauCeti.Polylog.integral_log_two_mul_sin_zero_pi_div_four`,
   `TauCeti.Polylog.integral_log_two_mul_sin_zero_pi_div_three`,
   `TauCeti.Polylog.integral_log_two_mul_sin_zero_pi_div_six`: the same values as integrals.
@@ -76,26 +74,6 @@ namespace TauCeti.Polylog
   rw [show (2 : ℂ) * ((π / 4 : ℝ) : ℂ) * Complex.I = π / 2 * Complex.I by push_cast; ring,
     Complex.exp_pi_div_two_mul_I, blochWigner_I] at h
   linarith
-
-/-- On the natural numbers, `sin (2πm / 3)` is `√3 / 2` times the Legendre symbol `(m / 3)`,
-the character `χ₋₃`. -/
-theorem sin_two_mul_natCast_mul_pi_div_three_eq_quadraticChar (m : ℕ) :
-    sin (2 * m * (π / 3)) = √3 / 2 * (quadraticChar (ZMod 3) m : ℝ) := by
-  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 3 ∧ m = r + 3 * q :=
-    ⟨m / 3, m % 3, m.mod_lt (by norm_num), (Nat.mod_add_div m 3).symm⟩
-  have hcast : ((r + 3 * q : ℕ) : ZMod 3) = r := by
-    rw [ZMod.natCast_eq_natCast_iff']
-    simp
-  rw [hcast, show 2 * ((r + 3 * q : ℕ) : ℝ) * (π / 3) = 2 * r * (π / 3) + q * (2 * π) by
-    push_cast; ring, sin_add_nat_mul_two_pi]
-  interval_cases r
-  · simp [show quadraticChar (ZMod 3) 0 = 0 by decide]
-  · rw [show 2 * ((1 : ℕ) : ℝ) * (π / 3) = π - π / 3 by push_cast; ring, sin_pi_sub,
-      sin_pi_div_three, show quadraticChar (ZMod 3) ((1 : ℕ) : ZMod 3) = 1 by decide]
-    simp
-  · rw [show 2 * ((2 : ℕ) : ℝ) * (π / 3) = π / 3 + π by push_cast; ring, sin_add_pi,
-      sin_pi_div_three, show quadraticChar (ZMod 3) ((2 : ℕ) : ZMod 3) = -1 by decide]
-    simp
 
 /-- `Λ(π/3) = √3 L(2, χ₋₃) / 4`. -/
 @[simp] theorem lobachevsky_pi_div_three : lobachevsky (π / 3) = √3 * lchi3 / 4 := by
