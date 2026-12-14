@@ -94,10 +94,10 @@ theorem upOperator_fixed_of_col_eq (π : Representation k (GL ι F) V)
     (hτ : IsRegular τ) (hker : ∀ x, red x = 0 ↔ τ ∣ x)
     {a : GL ι A} (ha : (map red a : Matrix ι ι R).col l = Pi.single l 1) :
     π (map (algebraMap A F) a)
-        (upOperator π (diagGL (fun i ↦ if i = l then u else 1))⁻¹ l g ψ φ) =
-      upOperator π (diagGL (fun i ↦ if i = l then u else 1))⁻¹ l g ψ φ := by
+        (upOperator π (GeneralLinearGroup.diagonal (fun i ↦ if i = l then u else 1))⁻¹ l g ψ φ) =
+      upOperator π (GeneralLinearGroup.diagonal (fun i ↦ if i = l then u else 1))⁻¹ l g ψ φ := by
   obtain ⟨b, hb, hab⟩ := a.exists_map_eq_diagGL_mul_mul_inv_of_col_eq red l u hu hτ hker ha
-  set U : GL ι F := diagGL (fun i ↦ if i = l then u else 1)
+  set U : GL ι F := GeneralLinearGroup.diagonal (fun i ↦ if i = l then u else 1)
   let S := ∑ y ∈ univ.filter (fun y : ι → R ↦ IsUnit (y l)),
     ψ (y l) • π (map (algebraMap A F) (g y)) φ
   have hcomm : map (algebraMap A F) a * U⁻¹ = U⁻¹ * map (algebraMap A F) b := calc
