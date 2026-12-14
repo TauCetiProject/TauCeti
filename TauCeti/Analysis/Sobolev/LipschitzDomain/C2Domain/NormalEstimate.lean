@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
-import TauCeti.Analysis.Calculus.FDeriv.Remainder
-import TauCeti.Analysis.Normed.Module.Normalize
+import TauCeti.Analysis.Calculus.Gradient.GraphNormal
+import TauCeti.Analysis.Normed.Lp.ProdLp
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 
 /-!
@@ -54,72 +54,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 namespace Set.IsC2Domain
 
-omit [InnerProductSpace ℝ E] in
-/-- The direction `(-1, v)` of the normal in a chart has norm at least `1`. -/
-private theorem one_le_norm_toLp_neg_one (v : E) : 1 ≤ ‖WithLp.toLp 2 ((-1 : ℝ), v)‖ := by
-  simpa using WithLp.norm_fst_le (x := WithLp.toLp 2 ((-1 : ℝ), v))
-
 section Complete
 
 variable [CompleteSpace E]
-
-/-- **Taylor's estimate on a graph**: on the graph of `φ` over a convex set `s` on which `Dφ` is
-`K`-Lipschitz, the unit vector in the direction `(-1, ∇φ)` at `p` is orthogonal to the chord
-`p - q` up to `K ‖p - q‖²`. -/
-private theorem abs_inner_normalize_sub_le {φ : E → ℝ} {s : Set E} (hs : Convex ℝ s)
-    (hφ : ∀ w ∈ s, DifferentiableAt ℝ φ w) {K : ℝ≥0} (hK : LipschitzOnWith K (fderiv ℝ φ) s)
-    {p q : WithLp 2 (ℝ × E)} (hp : p.snd ∈ s) (hq : q.snd ∈ s) (hpφ : p.fst = φ p.snd)
-    (hqφ : q.fst = φ q.snd) :
-    |⟪normalize (WithLp.toLp 2 ((-1 : ℝ), ∇ φ p.snd)), p - q⟫| ≤ K * ‖p - q‖ ^ 2 := by
-  set u := WithLp.toLp 2 ((-1 : ℝ), ∇ φ p.snd)
-  set d := q.snd - p.snd
-  have htaylor : |φ q.snd - φ p.snd - fderiv ℝ φ p.snd d| ≤ K * ‖d‖ * ‖d‖ := by
-    have h := hK.holderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt
-      (fun w hw ↦ (hφ w hw).hasFDerivAt.hasFDerivWithinAt) (x := p.snd) (w := d)
-      (hs.segment_subset hp (by simpa [d] using hq))
-    -- `h` bounds by `K ‖d‖ ^ (1 + 1)` at `p.snd + d = q.snd`.
-    simpa [d, Real.norm_eq_abs, one_add_one_eq_two, sq, mul_assoc] using h
-  have hinner : ⟪u, p - q⟫ = φ q.snd - φ p.snd - fderiv ℝ φ p.snd d := by
-    simp only [u, d, WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd, WithLp.sub_fst,
-      WithLp.sub_snd]
-    rw [hpφ, hqφ, inner_gradient_left, Real.inner_apply, ← neg_sub q.snd p.snd, map_neg]
-    ring
-  have hd : ‖d‖ ≤ ‖p - q‖ := by
-    rw [norm_sub_rev, ← WithLp.sub_snd]
-    exact WithLp.norm_snd_le (x := p - q)
-  simp only [NormedSpace.normalize, real_inner_smul_left, hinner, abs_mul, abs_inv, abs_norm]
-  calc ‖u‖⁻¹ * |φ q.snd - φ p.snd - fderiv ℝ φ p.snd d| ≤ 1 * (K * ‖d‖ * ‖d‖) :=
-        mul_le_mul (inv_le_one_of_one_le₀ (one_le_norm_toLp_neg_one _)) htaylor (abs_nonneg _)
-          zero_le_one
-    _ ≤ K * ‖p - q‖ ^ 2 := by
-        rw [one_mul, mul_assoc, ← sq]
-        exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hd 2) K.coe_nonneg
-
-/-- On a set where `Dφ` is `K`-Lipschitz, the unit vector in the direction `(-1, ∇φ)` is
-`2 K`-Lipschitz. -/
-private theorem norm_normalize_sub_normalize_le {φ : E → ℝ} {s : Set E} {K : ℝ≥0}
-    (hK : LipschitzOnWith K (fderiv ℝ φ) s) {w w' : E} (hw : w ∈ s) (hw' : w' ∈ s) :
-    ‖normalize (WithLp.toLp 2 ((-1 : ℝ), ∇ φ w)) - normalize (WithLp.toLp 2 ((-1 : ℝ), ∇ φ w'))‖
-      ≤ 2 * K * ‖w - w'‖ := by
-  set u := WithLp.toLp 2 ((-1 : ℝ), ∇ φ w)
-  set v := WithLp.toLp 2 ((-1 : ℝ), ∇ φ w')
-  have hu := one_le_norm_toLp_neg_one (∇ φ w)
-  have hu0 : u ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans_le hu)
-  have hv0 : v ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans_le (one_le_norm_toLp_neg_one _))
-  have hvu : ‖v - u‖ = ‖fderiv ℝ φ w' - fderiv ℝ φ w‖ := by
-    -- `∇ φ = (toDual ℝ E).symm ∘ fderiv ℝ φ` by definition, and `toDual` is an isometry.
-    simp [u, v, WithLp.prod_norm_eq_of_L2, gradient, ← map_sub]
-  have hd := norm_mul_dist_sphereDirection_le ⟨normalize u, mem_sphere_zero_iff_norm.2
-    (norm_normalize hu0)⟩ v u
-  rw [Subtype.dist_eq, dist_eq_norm, coe_sphereDirection_of_ne_zero _ hv0,
-    coe_sphereDirection_of_ne_zero _ hu0, hvu] at hd
-  calc ‖normalize u - normalize v‖ ≤ ‖u‖ * ‖normalize v - normalize u‖ := by
-        rw [norm_sub_rev]
-        exact le_mul_of_one_le_left (norm_nonneg _) hu
-    _ ≤ 2 * ‖fderiv ℝ φ w' - fderiv ℝ φ w‖ := hd
-    _ ≤ 2 * K * ‖w - w'‖ := by
-        rw [mul_assoc, norm_sub_rev w w']
-        exact mul_le_mul_of_nonneg_left (hK.norm_sub_le hw' hw) zero_le_two
 
 /-- **Kress's normal estimates near a point**: for a `C²` domain `Ω` and any point `x₀` there are
 a radius `r > 0` and a constant `L ≥ 0` such that `|⟪ν(x), x - y⟫| ≤ L ‖x - y‖²` and
@@ -170,12 +107,13 @@ theorem exists_forall_mem_ball_abs_inner_outerUnitNormal_le {Ω : Set (WithLp 2 
     rw [← dist_eq_norm, e.dist_map, dist_eq_norm]
   constructor
   · rw [hnormal hx.1 hxC, ← hnxy, hxy, LinearIsometryEquiv.inner_map_map]
-    refine (abs_inner_normalize_sub_le (convex_ball 0 ρ) (fun w _ ↦ hφd w) hK hwx hwy
-      (apply_fst_eq_of_symm_mem_iff hφ.continuous hgraph hxC hx.1)
-      (apply_fst_eq_of_symm_mem_iff hφ.continuous hgraph hyC hy.1)).trans ?_
+    refine ((convex_ball (0 : E) ρ).abs_inner_graphUnitNormal_sub_le
+      (fun w _ ↦ hφd w) hK hwx hwy
+      (hφ.continuous.apply_fst_eq_of_symm_mem_iff hgraph hxC hx.1)
+      (hφ.continuous.apply_fst_eq_of_symm_mem_iff hgraph hyC hy.1)).trans ?_
     exact mul_le_mul_of_nonneg_right (by linarith [K.coe_nonneg]) (sq_nonneg _)
   · rw [hnormal hx.1 hxC, hnormal hy.1 hyC, ← map_sub, LinearIsometryEquiv.norm_map, ← hnxy]
-    refine (norm_normalize_sub_normalize_le hK hwx hwy).trans ?_
+    refine (hK.norm_graphUnitNormal_sub_le hwx hwy).trans ?_
     rw [← WithLp.sub_snd]
     exact mul_le_mul_of_nonneg_left (WithLp.norm_snd_le (x := e x - e y)) (by positivity)
 
@@ -192,9 +130,8 @@ theorem exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier
   -- A finite subcover by local balls and a Lebesgue number `δ` of it.
   obtain ⟨t, -, hcover⟩ := hc.elim_nhds_subcover (fun x ↦ ball x (r x))
     fun x _ ↦ ball_mem_nhds x (hr x)
-  have hcover' : frontier Ω ⊆ ⋃ i : t, ball (i : WithLp 2 (ℝ × E)) (r i) := fun x hx ↦ by
-    obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.1 (hcover hx)
-    exact mem_iUnion.2 ⟨⟨i, hi⟩, hxi⟩
+  have hcover' : frontier Ω ⊆ ⋃ i : t, ball (i : WithLp 2 (ℝ × E)) (r i) := by
+    simpa only [Set.iUnion_subtype] using hcover
   obtain ⟨δ, hδ, hleb⟩ := lebesgue_number_lemma_of_metric hc (fun _ ↦ isOpen_ball) hcover'
   have hLsum (i : t) : L i ≤ ∑ j ∈ t, L j :=
     Finset.single_le_sum (fun j _ ↦ hL j) i.property
@@ -235,6 +172,6 @@ theorem exists_abs_inner_outerUnitNormal_le [FiniteDimensional ℝ E]
       |⟪Ω.outerUnitNormal x, x - y⟫| ≤ L * ‖x - y‖ ^ 2 ∧
         ‖Ω.outerUnitNormal x - Ω.outerUnitNormal y‖ ≤ L * ‖x - y‖ :=
   hΩ.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier
-    (hb.isCompact_closure.of_isClosed_subset isClosed_frontier subset_closure)
+    (Metric.isCompact_of_isClosed_isBounded isClosed_frontier hb)
 
 end Set.IsC2Domain

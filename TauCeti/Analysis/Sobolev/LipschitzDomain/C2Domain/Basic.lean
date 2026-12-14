@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 public import TauCeti.Analysis.InnerProductSpace.OuterUnitNormal
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
+import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.InnerProductSpace.Graph.OuterUnitNormal
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
@@ -40,7 +41,7 @@ whose outer unit normal is radial (`TauCeti.outerUnitNormal_ball`).
 * `Set.IsC2Domain.isLipschitzDomainWith`: `C²` domains are Lipschitz domains.
 * `TauCeti.isOuterUnitNormalAt_iff_of_symm_mem_iff`: the outer unit normal in a `C¹` boundary chart.
 * `TauCeti.continuousOn_outerUnitNormal_of_symm_mem_iff`: it is continuous inside the chart.
-* `TauCeti.apply_fst_eq_of_symm_mem_iff`: inside the chart, the boundary lies on the graph.
+* `Continuous.apply_fst_eq_of_symm_mem_iff`: inside the chart, the boundary lies on the graph.
 * `Set.IsC2Domain.isOuterUnitNormalAt`: existence, uniqueness and continuity of the outer unit
   normal of a `C²` domain, also available one fact at a time
   (`Set.IsC2Domain.isOuterUnitNormalAt_outerUnitNormal`,
@@ -99,10 +100,37 @@ namespace TauCeti
 
 /-! ### The outer unit normal in a `C¹` boundary chart -/
 
-omit [InnerProductSpace ℝ E] in
-/-- The direction `(-1, v)` of the normal in a chart has norm `√(1 + ‖v‖²)`. -/
-theorem norm_toLp_neg_one (v : E) : ‖WithLp.toLp 2 ((-1 : ℝ), v)‖ = √(1 + ‖v‖ ^ 2) := by
-  simp [WithLp.prod_norm_eq_of_L2]
+section Frontier
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {Ω : Set F} {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ}
+
+/-- A frontier point of `Ω` in the chart is a frontier point of its image in chart coordinates. -/
+theorem apply_mem_frontier_symm_preimage {y : F} (hyΩ : y ∈ frontier Ω) :
+    e y ∈ frontier (e.symm ⁻¹' Ω) := by
+  rw [← e.symm.coe_toHomeomorph, ← Homeomorph.preimage_frontier, mem_preimage,
+    AffineIsometryEquiv.coe_toHomeomorph, AffineIsometryEquiv.symm_apply_apply]
+  exact hyΩ
+
+/-- **The boundary lies on the graph.** In a chart `e` in which, inside the normal cylinder of
+radii `a` and `b`, `Ω` is the region above the graph of a continuous `φ`, a frontier point `y` of
+`Ω` in the chart lies on the graph: `(e y).fst = φ (e y).snd`. -/
+theorem _root_.Continuous.apply_fst_eq_of_symm_mem_iff (hφ : Continuous φ)
+    (hΩ : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst)) {y : F}
+    (hy : e y ∈ normalCylinder a b) (hyΩ : y ∈ frontier Ω) : (e y).fst = φ (e y).snd := by
+  have hC := isOpen_normalCylinder (E := E) a b
+  have hinter : e.symm ⁻¹' Ω ∩ normalCylinder a b =
+      {z | φ z.snd < z.fst} ∩ normalCylinder a b := by
+    ext z
+    exact and_congr_left (hΩ z)
+  have hy' : e y ∈ frontier (e.symm ⁻¹' Ω) ∩ normalCylinder a b :=
+    ⟨apply_mem_frontier_symm_preimage hyΩ, hy⟩
+  rw [← frontier_inter_open_inter hC, hinter, frontier_inter_open_inter hC,
+    frontier_setOf_lt_fst hφ] at hy'
+  exact hy'.1
+
+end Frontier
 
 section Chart
 
@@ -131,30 +159,6 @@ private theorem toLp_one_zero_ne_zero : WithLp.toLp 2 ((1 : ℝ), (0 : E)) ≠ 0
 private theorem comp_snd_add_smul (z : WithLp 2 (ℝ × E)) (t : ℝ) :
     φ (z + t • WithLp.toLp 2 ((1 : ℝ), (0 : E))).snd = φ z.snd := by
   simp
-
-/-- A frontier point of `Ω` in the chart is a frontier point of its image in chart coordinates. -/
-theorem apply_mem_frontier_symm_preimage {y : F} (hyΩ : y ∈ frontier Ω) :
-    e y ∈ frontier (e.symm ⁻¹' Ω) := by
-  rw [← e.symm.coe_toHomeomorph, ← Homeomorph.preimage_frontier, mem_preimage,
-    AffineIsometryEquiv.coe_toHomeomorph, AffineIsometryEquiv.symm_apply_apply]
-  exact hyΩ
-
-/-- **The boundary lies on the graph.** In a chart `e` in which, inside the normal cylinder of
-radii `a` and `b`, `Ω` is the region above the graph of a continuous `φ`, a frontier point `y` of
-`Ω` in the chart lies on the graph: `(e y).fst = φ (e y).snd`. -/
-theorem apply_fst_eq_of_symm_mem_iff (hφ : Continuous φ)
-    (hΩ : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst)) {y : F}
-    (hy : e y ∈ normalCylinder a b) (hyΩ : y ∈ frontier Ω) : (e y).fst = φ (e y).snd := by
-  have hC := isOpen_normalCylinder (E := E) a b
-  have hinter : e.symm ⁻¹' Ω ∩ normalCylinder a b =
-      {z | φ z.snd < z.fst} ∩ normalCylinder a b := by
-    ext z
-    exact and_congr_left (hΩ z)
-  have hy' : e y ∈ frontier (e.symm ⁻¹' Ω) ∩ normalCylinder a b :=
-    ⟨apply_mem_frontier_symm_preimage hyΩ, hy⟩
-  rw [← frontier_inter_open_inter hC, hinter, frontier_inter_open_inter hC,
-    frontier_setOf_lt_fst hφ] at hy'
-  exact hy'.1
 
 variable [CompleteSpace E]
 
