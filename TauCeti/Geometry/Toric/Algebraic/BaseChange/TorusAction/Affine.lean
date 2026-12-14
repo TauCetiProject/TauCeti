@@ -29,6 +29,10 @@ multiplication of the torus. Changing coefficients along `R → S` commutes with
 
 No rationality, salience or regularity hypothesis is placed on the cone, and none on `R`.
 
+The construction follows the complex-coefficient coaction
+`TauCeti.Toric.affineCoordinateRingCoaction` (in `TauCeti.Geometry.Toric.Algebraic.TorusAction`)
+and its action on the affine toric scheme, carried over to the coordinate rings `affineChartRing R`.
+
 ## Main declarations
 
 * `TauCeti.Toric.affineChartRingCoaction`: the grading coaction `R[P_σ] → R[M] ⊗[R] R[P_σ]`.
@@ -126,7 +130,8 @@ theorem affineChartRingCoaction_comp_face {σ τ : PointedCone ℝ V} (hτσ : �
     simp only [AlgHom.comp_apply, faceAffineChartRingMap_single, affineChartRingCoaction_single,
       Algebra.TensorProduct.map_tmul, AlgHom.id_apply]
     -- Both sides carry the same character, included into the zero-cone dual semigroup.
-    rfl
+    exact congrArg (fun x ↦ single x 1 ⊗ₜ[R] _)
+      (Subtype.ext (by simp [AddSubmonoid.coe_inclusion]))
   · exact Subsingleton.elim _ _
 
 /-- On the zero cone, the coaction is the comultiplication of the torus bialgebra. -/
@@ -138,7 +143,8 @@ theorem affineChartRingCoaction_bot :
   · intro m
     simp only [affineChartRingCoaction_single, Bialgebra.comulAlgHom_apply, comul_single]
     -- The inclusion of the zero-cone dual semigroup into itself is the identity.
-    rfl
+    exact congrArg (fun x ↦ single x 1 ⊗ₜ[R] _)
+      (Subtype.ext (by simp [AddSubmonoid.coe_inclusion]))
   · exact Subsingleton.elim _ _
 
 /-- Changing coefficients along `R → S` commutes with the coaction. -/
@@ -319,13 +325,13 @@ private theorem map_specAlgebraMap_comp_pullbackSpecIso_hom (σ : PointedCone �
       (pullbackSpecIso R (affineChartRing R hi (⊥ : PointedCone ℝ V))
         (affineChartRing R hi σ)).hom ≫
       Spec.map (CommRingCat.ofHom (affineChartRingCoaction R hi σ).toRingHom) =
-    (pullbackSpecIso S (affineChartRing S hi (⊥ : PointedCone ℝ V))
+    ((pullbackSpecIso S (affineChartRing S hi (⊥ : PointedCone ℝ V))
         (affineChartRing S hi σ)).hom ≫
-      Spec.map (CommRingCat.ofHom (affineChartRingCoaction S hi σ).toRingHom) ≫
+      Spec.map (CommRingCat.ofHom (affineChartRingCoaction S hi σ).toRingHom)) ≫
       Spec.algebraMap (affineChartRing R hi σ) (affineChartRing S hi σ) := by
-  rw [← cancel_epi (pullbackSpecIso S _ _).inv, Iso.inv_hom_id_assoc,
-    pullbackSpecIso_inv_comp_map_specAlgebraMap_assoc, Iso.inv_hom_id_assoc, Spec.algebraMap,
-    ← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp,
+  rw [Category.assoc, ← cancel_epi (pullbackSpecIso S _ _).inv, Iso.inv_hom_id_assoc,
+    pullbackSpecIso_inv_comp_map_specAlgebraMap_assoc, Iso.inv_hom_id_assoc]
+  simp only [Spec.algebraMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
     affineChartRingCoaction_comp_algebraMap]
 
 /-- Changing coefficients along `R → S` intertwines the torus actions on an affine chart: the
@@ -346,7 +352,7 @@ theorem map_specAlgebraMap_comp_affineChartModObj_smul_left (σ : PointedCone �
       Spec.algebraMap (affineChartRing R hi σ) (affineChartRing S hi σ) := by
   rw [affineChartModObj_smul_left, affineChartModObj_smul_left]
   -- The chart actions are now spectra of coactions; the remaining square lives on `Spec`s.
-  exact (map_specAlgebraMap_comp_pullbackSpecIso_hom R hi S σ).trans (Category.assoc _ _ _).symm
+  exact map_specAlgebraMap_comp_pullbackSpecIso_hom R hi S σ
 
 end BaseChange
 

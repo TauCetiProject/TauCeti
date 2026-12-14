@@ -29,6 +29,11 @@ the actions, because it does so on every chart.
 No regularity or nonemptiness assumption is placed on the fan, and none on `R`: the ring may be
 zero, nonreduced or non-noetherian.
 
+The gluing follows the complex-coefficient construction of
+`TauCeti.Toric.Fan.algebraicRealizationModObj` (in the modules
+`TauCeti.Geometry.Toric.Algebraic.Fan.TorusAction.Basic` and `.Action`), carried over to the toric
+scheme `finiteFanScheme R` over an arbitrary commutative ring.
+
 ## Main declarations
 
 * `TauCeti.Toric.Fan.finiteFanSchemeAction`: the action morphism `T ⊗ X_{Φ,R} ⟶ X_{Φ,R}` over
@@ -39,8 +44,8 @@ zero, nonreduced or non-noetherian.
 * `TauCeti.Toric.Fan.isModHom_affineChartι`: the affine chart inclusions are equivariant.
 * `TauCeti.Toric.Fan.whiskerLeft_affineChartι_hom_ext`: morphisms out of `T' ⊗ X_{Φ,R}` are
   determined on the charts `T' ⊗ U_σ`.
-* `TauCeti.Toric.Fan.finiteFanSchemeModObj_ext`: the action is the only one for which every chart
-  inclusion is equivariant.
+* `TauCeti.Toric.Fan.eq_finiteFanSchemeModObj_of_isModHom`: the action is the only one for which
+  every chart inclusion is equivariant.
 * `TauCeti.Toric.Fan.map_finiteFanSchemeMap_comp_finiteFanSchemeAction_left`: for an `R`-algebra
   `S`, the coefficient change `X_{Φ,S} ⟶ X_{Φ,R}` intertwines the actions over `S` and over `R`.
 
@@ -267,7 +272,7 @@ instance isModHom_affineChartι (σ : Φ.cones) :
 
 /-- The torus action on the toric scheme of a fan is the only action for which every affine chart
 inclusion is equivariant. -/
-theorem finiteFanSchemeModObj_ext
+theorem eq_finiteFanSchemeModObj_of_isModHom
     (m : ModObj ((affineChart R Φ.lattice (⊥ : PointedCone ℝ V)).asOver (Spec (.of R)))
       ((Φ.finiteFanScheme R).asOver (Spec (.of R))))
     (hm : ∀ σ, letI := m
@@ -340,10 +345,8 @@ theorem map_finiteFanSchemeMap_comp_finiteFanSchemeAction_left :
     (Φ.finiteFanSchemeAction S).left ≫ Φ.finiteFanSchemeMap R S := by
   rw [finiteFanSchemeAction_left, finiteFanSchemeAction_left]
   refine tensorChartMap_hom_ext S Φ (torus S Φ) fun σ ↦ ?_
-  have h := congrArg (· ≫ Φ.affineChartι R σ)
-    (map_specAlgebraMap_comp_affineChartModObj_smul_left R Φ.lattice S σ.val)
-  have h' := tensorChartMap_comp_actionLeft_assoc S Φ σ (Φ.finiteFanSchemeMap R S)
-  rw [affineChartι_finiteFanSchemeMap] at h'
+  have h := tensorChartMap_comp_actionLeft_assoc S Φ σ (Φ.finiteFanSchemeMap R S)
+  rw [affineChartι_finiteFanSchemeMap] at h
   refine (tensorChartMap_comp_map_finiteFanSchemeMap_assoc R Φ S
     (T' := torus S Φ) (T := torus R Φ)
     (Spec.algebraMap (affineChartRing R Φ.lattice ⊥) (affineChartRing S Φ.lattice ⊥))
@@ -351,7 +354,8 @@ theorem map_finiteFanSchemeMap_comp_finiteFanSchemeAction_left :
     (actionLeft R Φ)).trans ?_
   rw [tensorChartMap_comp_actionLeft]
   -- Both sides are now the chart actions, compared by the affine coefficient-change square.
-  exact (Category.assoc _ _ _).symm.trans (h.trans ((Category.assoc _ _ _).trans h'.symm))
+  exact (map_specAlgebraMap_comp_affineChartModObj_smul_left_assoc R Φ.lattice S σ.val
+    (Φ.affineChartι R σ)).trans h.symm
 
 end BaseChange
 
