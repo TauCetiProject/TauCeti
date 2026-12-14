@@ -114,10 +114,7 @@ theorem _root_.DifferentiableAt.hasFDerivAt_comp_graph {Φ : Λ × W → F} {u :
     {u' : Λ →L[ℝ] W} {l : Λ} (hΦ : DifferentiableAt ℝ Φ (l, u l)) (hu : HasFDerivAt u u' l) :
     HasFDerivAt (fun x ↦ Φ (x, u x))
       (parameterFDeriv Φ (u l) l + spatialFDeriv (𝕜 := ℝ) Φ (u l) l ∘L u') l :=
-  (hΦ.hasFDerivAt.comp_graph hu).congr_fderiv <| by
-    ext h
-    simp only [comp_apply, add_apply, ContinuousLinearMap.prod_apply,
-      ContinuousLinearMap.id_apply, fderiv_apply_eq_parameterFDeriv_add_spatialFDeriv]
+  spatialFDeriv_def (𝕜 := ℝ) Φ (u l) l ▸ hΦ.hasFDerivAt.superposition (A := Function.curry Φ) hu
 
 end ParameterFDeriv
 
