@@ -57,7 +57,8 @@ is, with the quotient maps of coordinate Hopf algebras.
   is its case `k = 1`, and `TauCeti.WittGroup.iterateVerschiebung_zero` and
   `TauCeti.WittGroup.iterateVerschiebung_succ` give `v^0 = 1` and `v^{k+1} = v ∘ v^k`.
 * `TauCeti.WittGroup.truncation_comp_verschiebung`: `r ∘ v = v ∘ r`.
-* `TauCeti.WittGroup.truncation_comp_iterateVerschiebung`: `r ∘ v^k : W_n → W_k` is trivial.
+* `TauCeti.WittGroup.truncation_comp_iterateVerschiebung_eq_unit_comp_counit`:
+  `r ∘ v^k : W_n → W_k` is trivial.
 * `TauCeti.WittGroup.frobeniusKernelTruncation`, `TauCeti.WittGroup.frobeniusKernelVerschiebung`,
   `TauCeti.WittGroup.frobeniusKernelInclusion`,
   `TauCeti.WittGroup.frobeniusKernelIterateFrobenius`,
@@ -312,7 +313,7 @@ theorem toAdd_pointsMulEquiv_mapDomain_iterateVerschiebung {A : Type v} [CommRin
 
 /-- The composite `r ∘ v^k : W_n → W_{n+k} → W_k` of the iterated Verschiebung and the truncation
 is the trivial homomorphism: `v^k` inserts `k` zero Witt coordinates, which `r` keeps. -/
-theorem truncation_comp_iterateVerschiebung :
+theorem truncation_comp_iterateVerschiebung_eq_unit_comp_counit :
     truncation p R (Nat.le_add_left k n) ≫ iterateVerschiebung p R n k =
       _root_.CommHopfAlgCat.ofHom
         ((Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R _)) :=

@@ -151,8 +151,7 @@ theorem FaithfullyFlat.of_basis_mul {A B ι κ : Type*} [CommRing A] [CommRing B
       rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
       simp [P, hβ, Algebra.smul_def, RingHom.algebraMap_toAlgebra, mul_comm]
   have hbij : Function.Bijective (Finsupp.linearCombination A v) := by
-    change Function.Bijective ((Finsupp.linearCombination A v).restrictScalars R)
-    rw [hΨ]
+    rw [← LinearMap.coe_restrictScalars R, hΨ]
     exact LinearEquiv.bijective _
   exact .of_linearEquiv _ _ (LinearEquiv.ofBijective _ hbij).symm
 

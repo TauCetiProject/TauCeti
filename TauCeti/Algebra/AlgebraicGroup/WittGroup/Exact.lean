@@ -191,7 +191,8 @@ private theorem iterateVerschiebung_hom_mem_iff (n k m : ℕ)
     -- `W_n^m`.
     obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hy
     have ha' : (iterateVerschiebung p R n k).hom a = 0 := RingHom.mem_ker.mp <|
-      (comp_eq_unit_comp_counit_iff _ _).mp (truncation_comp_iterateVerschiebung p R n k) ha
+      (comp_eq_unit_comp_counit_iff _ _).mp
+        (truncation_comp_iterateVerschiebung_eq_unit_comp_counit p R n k) ha
     rw [map_add, ha', zero_add, ← Ideal.Quotient.eq_zero_iff_mem,
       ← frobeniusKernelIterateVerschiebung_hom_mk, Ideal.Quotient.eq_zero_iff_mem.mpr hb, map_zero]
 
@@ -208,7 +209,8 @@ theorem isShortExact_frobeniusKernelTruncation_frobeniusKernelIterateVerschiebun
       (mkQuotient_comp_frobeniusKernelTruncation ..)]
     ext x
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
-    change (frobeniusKernelIterateVerschiebung p R n k m).hom (Ideal.Quotient.mk _ y) = 0 ↔ _
+    rw [RingHom.mem_ker]
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom]
     rw [frobeniusKernelIterateVerschiebung_hom_mk, Ideal.Quotient.eq_zero_iff_mem,
       Ideal.mem_quotient_iff_mem_sup, iterateVerschiebung_hom_mem_iff]
 
@@ -248,7 +250,8 @@ theorem isShortExact_frobeniusKernelIterateFrobenius_frobeniusKernelInclusion (n
       (mkQuotient_comp_frobeniusKernelIterateFrobenius ..)]
     ext x
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
-    change (frobeniusKernelInclusion p R n _).hom (Ideal.Quotient.mk _ y) = 0 ↔ _
+    rw [RingHom.mem_ker]
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom]
     rw [frobeniusKernelInclusion_hom_mk, Ideal.Quotient.eq_zero_iff_mem]
     exact (Ideal.mem_quotient_iff_mem
       (kernelHopfIdeal_iterateFrobenius_antitone p n R (Nat.le_add_left m m'))).symm
