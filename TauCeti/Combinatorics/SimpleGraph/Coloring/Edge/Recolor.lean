@@ -29,8 +29,8 @@ Daniel Raggi, to the `SimpleGraph.EdgeColoring` API of this library.
   (`extendOfMissing_apply_of_ne`) and giving the edge that colour (`extendOfMissing_apply_self`).
 * `SimpleGraph.EdgeColoring.edgeColorableWith_of_mem_missingColors`: the resulting
   colourability statement.
-* `SimpleGraph.EdgeColoring.exists_recolor`, `SimpleGraph.EdgeColoring.mem_missingColors_of_recolor`:
-  recolouring one edge by a colour missing at both ends, and the colours that stay missing.
+* `SimpleGraph.EdgeColoring.exists_recolor`: recolouring one edge by a colour missing at both
+  ends; `SimpleGraph.EdgeColoring.mem_missingColors_of_recolor`: the colours that stay missing.
 -/
 
 public section

@@ -11,8 +11,9 @@ public import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge.Basic
 # Kempe chains of edge-colourings
 
 For a proper edge-colouring `c` of a simple graph, this module defines the Kempe graph of two
-colours `a` and `b`: the spanning subgraph of the edges coloured `a` or `b`. Each vertex has at most one edge of each colour, so the Kempe graph has
-maximum degree at most `2`, and at most `1` at a vertex missing `a` or `b`.
+colours `a` and `b`: the spanning subgraph of the edges coloured `a` or `b`. Each vertex has at
+most one edge of each colour, so the Kempe graph has maximum degree at most `2`, and at most `1` at
+a vertex missing `a` or `b`.
 
 Exchanging `a` and `b` on the edges of one connected component of the Kempe graph, the Kempe swap,
 gives another proper edge-colouring. It fixes every other colour, and it keeps the missing colours
