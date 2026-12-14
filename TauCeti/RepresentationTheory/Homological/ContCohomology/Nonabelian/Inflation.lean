@@ -422,8 +422,8 @@ section NeutralFiber
 variable [ContinuousMul A] [ContinuousSMul G A]
 
 /-- **Inflation onto the neutral restriction fibre**: inflation identifies `H¹(G ⧸ N, Aᴺ)` with the
-classes of `H¹(G, A)` restricting to the base point of `H¹(N, A)`. It is not a bijection onto
-all of `H¹(G, A)`. -/
+classes of `H¹(G, A)` restricting to the base point of `H¹(N, A)`. Its codomain is this neutral
+fibre of restriction, which is in general a proper subset of `H¹(G, A)`. -/
 noncomputable def inflNeutralEquiv :
     NonabelianH1 (G ⧸ N) (FixedPoints.subgroup N A) ≃ {c : NonabelianH1 G A // res N c = 1} :=
   Equiv.ofBijective (fun c ↦ ⟨infl N c, res_infl N c⟩)
