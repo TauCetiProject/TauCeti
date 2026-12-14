@@ -427,8 +427,7 @@ public theorem sum_fromBlocks (g : Matrix (n ⊕ o) (l ⊕ m) α → β) :
       left_inv t := by simp
       right_inv := fromBlocks_toBlocks }
   rw [← e.sum_comp]
-  simp only [Fintype.sum_prod_type]
-  rfl
+  simp only [e, Equiv.coe_fn_mk, Fintype.sum_prod_type]
 
 end SumFromBlocks
 

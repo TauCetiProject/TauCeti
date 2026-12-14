@@ -42,15 +42,16 @@ the inclusion of `n` in `n ⊕ b` left of `x`. Iterating `next` builds the finit
 descents along a chain of lifts.
 
 For complex values, a primitive additive character `ψ` and a primitive `χ`, the same relation
-holds between Fourier transforms for the trace pairing (`AddChar.traceFourier`) when
-`n = u`, `a = u ⊕ v` and `b = v`: for a function `p` of `a × n` matrices,
-`∑ y, F(conj p) y * L' (y; 1; 0) = γ * c * ∑ x, F(conj next(p)) x * L (1 x)`, with the next datum
-formed with `n` and `a` exchanged and a constant `γ` with `‖γ‖ ^ 2 * #R ^ (#v * (#v + 2 #u)) = 1`
-(`AddChar.IsPrimitive.exists_sum_traceFourier_mul_eq_of_squareLaw`). Here `1 / γ` is
-`#M_{u×v}(R)` times the determinant Gauss sum `∑ t, χ (det t) * ψ (Tr t)` over `v × v` matrices:
-averaging over the block `s` of the next datum kills, by orthogonality, the matrices `x` with a
-nonzero block below `a`, and the sum over the last diagonal block of `x` is the Gauss sum, by
-`AddChar.IsPrimitive.exists_traceFourier_eq_mul_inv_det`.
+holds between Fourier transforms for the trace pairing (`AddChar.traceFourier`): for a function
+`p` of `a × n` matrices, `#GL_a(R) * ∑ y, F(conj p) y * L' (y; 1; 0)` is
+`γ * c * #GL_{n ⊕ b}(R) * ∑ x, F(conj next(p)) x * L (1 x)`, with the next datum formed with `n`
+and `a` exchanged and a constant `γ` with `‖γ‖ ^ 2 * #R ^ (#b * (#b + 2 #n)) = 1`
+(`AddChar.IsPrimitive.exists_sum_traceFourier_mul_eq_of_squareLaw`). For the shapes `n = u`,
+`a = u ⊕ v` and `b = v` the two cardinalities `#GL_a(R)` and `#GL_{n ⊕ b}(R)` are the same nonzero
+number and cancel. Here `1 / γ` is `#M_{n×b}(R)` times the determinant Gauss sum
+`∑ t, χ (det t) * ψ (Tr t)` over `b × b` matrices: averaging over the block `s` of the next datum
+kills, by orthogonality, the matrices `x` with a nonzero block below `a`, and the sum over the last
+diagonal block of `x` is the Gauss sum, by `AddChar.IsPrimitive.exists_traceFourier_eq_mul_inv_det`.
 
 ## Main definitions
 
@@ -76,8 +77,8 @@ nonzero block below `a`, and the sum over the last diagonal block of `x` is the 
   `src/New/Determinant/Chain/SquareLaw.lean` (declarations `New.Exchange.SquareLaw`,
   `New.Exchange.SquareLaw.sum_eq_nextDatum`,
   `New.Exchange.SquareLaw.exists_sum_matrixFourier_eq_sum_nextDatum`); Apache 2.0, Copyright 2026
-  Anthropic, PBC. The statements follow the route of these declarations; the proofs here are
-  written from it.
+  Anthropic, PBC. The statements follow this declaration as named by the roadmap; the proofs here
+  were written from the roadmap's method, without reading the grh-lean code.
 -/
 
 public section
@@ -248,8 +249,10 @@ private theorem apply_fromCols_fromBlocks_eq [CommMonoidWithZero Λ] {χ : MulCh
   simpa using apply_fromCols_fromBlocks_mul hL η 0 s 1 1
 
 /-- Reindexing the columns of its arguments along `a ⊕ (n ⊕ b) ≃ n ⊕ (a ⊕ b)` keeps the
-transformation law of the first function of a square law. -/
-private theorem SquareLaw.apply_mul_submatrix_sumLeftComm [CommSemiring Λ] {χ : MulChar R Λ}
+transformation law of the first function of a square law: the function
+`fun x ↦ L (x.submatrix id (Equiv.sumLeftComm a n b))` transforms by `χ ∘ det` under
+`GL_{n ⊕ b}(R)` acting on the left. -/
+private theorem SquareLaw.apply_mul_left_comp_submatrix [CommSemiring Λ] {χ : MulChar R Λ}
     {c : Λ} {L : Matrix (n ⊕ b) (a ⊕ (n ⊕ b)) R → Λ} {L' : Matrix (a ⊕ (n ⊕ b)) a R → Λ}
     (hL : χ.SquareLaw c L L') (h : GL (n ⊕ b) R) (x : Matrix (n ⊕ b) (n ⊕ (a ⊕ b)) R) :
     L (((h : Matrix (n ⊕ b) (n ⊕ b) R) * x).submatrix id (Equiv.sumLeftComm a n b)) =
@@ -281,14 +284,7 @@ theorem SquareLaw.card_mul_sum_eq_mul_card_mul_sum_nextDatum [Semifield Λ]
         ∑ y, p y * L' ((fromRows y (fromRows 1 0)).submatrix (Equiv.sumLeftComm a n b) id) =
       c * Nat.card (GL (n ⊕ b) R) * ∑ x, TauCeti.nextDatum b p x *
         L ((fromCols (fromRows 1 0) x).submatrix id (Equiv.sumLeftComm a n b)) := by
-  -- Read `L` on the matrices `(1 x)` before the reindexing.
-  obtain ⟨L₀, hL₀⟩ : ∃ L₀ : Matrix (n ⊕ b) (n ⊕ (a ⊕ b)) R → Λ,
-      ∀ x, L (x.submatrix id (Equiv.sumLeftComm a n b)) = L₀ x := ⟨_, fun _ ↦ rfl⟩
-  have hL₀' (h : GL (n ⊕ b) R) (x : Matrix (n ⊕ b) (n ⊕ (a ⊕ b)) R) :
-      L₀ ((h : Matrix (n ⊕ b) (n ⊕ b) R) * x) = χ (h : Matrix (n ⊕ b) (n ⊕ b) R).det * L₀ x := by
-    rw [← hL₀, ← hL₀, hL.apply_mul_submatrix_sumLeftComm]
   have hpt (y : Matrix n a R) := hL.card_mul_apply_fromRows_eq y
-  simp only [hL₀] at hpt ⊢
   by_cases hM : (Nat.card (Matrix n b R) : Λ) = 0
   · -- Then `#GL_{n ⊕ b}(R)` vanishes in `Λ` as well, and both sides are `0`.
     obtain ⟨k, hk⟩ := natCard_matrix_dvd_natCard_GL (m := n) (k := b) (R := R)
@@ -297,7 +293,9 @@ theorem SquareLaw.card_mul_sum_eq_mul_card_mul_sum_nextDatum [Semifield Λ]
     exact Finset.sum_eq_zero fun y _ ↦ by
       rw [mul_left_comm, hpt, hGL, mul_zero, zero_mul, mul_zero]
   rw [TauCeti.sum_nextDatum_mul]
-  simp_rw [apply_fromCols_fromBlocks_eq hL₀', Finset.sum_const, Finset.card_univ,
+  -- Read `L` on the matrices `(1 x)` before the reindexing.
+  simp_rw [apply_fromCols_fromBlocks_eq (L := fun x ↦ L (x.submatrix id (Equiv.sumLeftComm a n b)))
+    hL.apply_mul_left_comp_submatrix, Finset.sum_const, Finset.card_univ,
     ← Nat.card_eq_fintype_card, nsmul_eq_mul]
   rw [← Finset.mul_sum, mul_div_cancel_left₀ _ hM,
     ← Equiv.sum_comp (Equiv.neg (Matrix n a R)), Finset.mul_sum, Finset.mul_sum]
@@ -364,64 +362,54 @@ variable {R : Type*} [CommRing R] [Fintype R]
 
 /-- **The Fourier form of the finite square law.** Let `ψ` be a primitive additive character of
 `R` and `χ` a primitive multiplicative character (for every `e ≠ 0` some `1 + c₀ e` is a unit
-with `χ (1 + c₀ e) ≠ 1`), and take the shapes `n = u`, `a = u ⊕ v`, `b = v`. There is `γ` with
-`‖γ‖ ^ 2 * #R ^ (#v * (#v + 2 #u)) = 1` such that, whenever `L` and `L'` satisfy the square law
-with constant `c`, read along `a ⊕ (n ⊕ b) ≃ n ⊕ (a ⊕ b)`, for every function `p` of `a × n`
-matrices `∑ y, F(conj p) y * L' (y; 1; 0) = γ * c * ∑ x, F(conj next(p)) x * L (1 x)`, where `F` is
-the Fourier transform for the trace pairing (`AddChar.traceFourier`), `conj` the complex
-conjugate, the next datum `next(p)` is formed with the roles of `n` and `a` exchanged, and the
-arguments of `L` and `L'` are reindexed along the splitting. -/
-theorem IsPrimitive.exists_sum_traceFourier_mul_eq_of_squareLaw {u v : Type*} [Fintype u]
-    [Fintype v] [DecidableEq u] [DecidableEq v] {ψ : AddChar R ℂ} (hψ : ψ.IsPrimitive)
-    {χ : MulChar R ℂ} (hχ : ∀ e : R, e ≠ 0 → ∃ c₀ : R, IsUnit (1 + c₀ * e) ∧ χ (1 + c₀ * e) ≠ 1) :
-    ∃ γ : ℂ, ‖γ‖ ^ 2 * (Nat.card R : ℝ) ^ (Nat.card v * (Nat.card v + 2 * Nat.card u)) = 1 ∧
-      ∀ (c : ℂ) (L : Matrix (u ⊕ v) ((u ⊕ v) ⊕ (u ⊕ v)) R → ℂ)
-        (L' : Matrix ((u ⊕ v) ⊕ (u ⊕ v)) (u ⊕ v) R → ℂ), χ.SquareLaw c L L' →
-        ∀ p : Matrix (u ⊕ v) u R → ℂ,
-          ∑ y, ψ.traceFourier (star p) y *
-              L' ((fromRows y (fromRows 1 0)).submatrix (Equiv.sumLeftComm (u ⊕ v) u v) id) =
-            γ * c * ∑ x, ψ.traceFourier (star (TauCeti.nextDatum v p)) x *
-              L ((fromCols (fromRows 1 0) x).submatrix id (Equiv.sumLeftComm (u ⊕ v) u v)) := by
-  obtain ⟨γv, hγv, hF⟩ := hψ.exists_traceFourier_eq_mul_inv_det (n := v) hχ
+with `χ (1 + c₀ e) ≠ 1`). There is `γ` with `‖γ‖ ^ 2 * #R ^ (#b * (#b + 2 #n)) = 1` such that,
+whenever `L` and `L'` satisfy the square law with constant `c`, read along
+`a ⊕ (n ⊕ b) ≃ n ⊕ (a ⊕ b)`, for every function `p` of `a × n` matrices
+`#GL_a(R) * ∑ y, F(conj p) y * L' (y; 1; 0)` is
+`γ * c * #GL_{n ⊕ b}(R) * ∑ x, F(conj next(p)) x * L (1 x)`, where `F` is the Fourier transform
+for the trace pairing (`AddChar.traceFourier`), `conj` the complex conjugate, the next datum
+`next(p)` is formed with the roles of `n` and `a` exchanged, and the arguments of `L` and `L'` are
+reindexed along the splitting. For `a = n ⊕ b` the two cardinalities are equal and nonzero, so
+they cancel. -/
+theorem IsPrimitive.exists_sum_traceFourier_mul_eq_of_squareLaw {n a b : Type*} [Fintype n]
+    [Fintype a] [Fintype b] [DecidableEq n] [DecidableEq a] [DecidableEq b] {ψ : AddChar R ℂ}
+    (hψ : ψ.IsPrimitive) {χ : MulChar R ℂ}
+    (hχ : ∀ e : R, e ≠ 0 → ∃ c₀ : R, IsUnit (1 + c₀ * e) ∧ χ (1 + c₀ * e) ≠ 1) :
+    ∃ γ : ℂ, ‖γ‖ ^ 2 * (Nat.card R : ℝ) ^ (Nat.card b * (Nat.card b + 2 * Nat.card n)) = 1 ∧
+      ∀ (c : ℂ) (L : Matrix (n ⊕ b) (a ⊕ (n ⊕ b)) R → ℂ) (L' : Matrix (a ⊕ (n ⊕ b)) a R → ℂ),
+        χ.SquareLaw c L L' → ∀ p : Matrix a n R → ℂ,
+          Nat.card (GL a R) * ∑ y, ψ.traceFourier (star p) y *
+              L' ((fromRows y (fromRows 1 0)).submatrix (Equiv.sumLeftComm a n b) id) =
+            γ * c * Nat.card (GL (n ⊕ b) R) * ∑ x, ψ.traceFourier (star (TauCeti.nextDatum b p)) x *
+              L ((fromCols (fromRows 1 0) x).submatrix id (Equiv.sumLeftComm a n b)) := by
+  obtain ⟨γb, hγb, hF⟩ := hψ.exists_traceFourier_eq_mul_inv_det (n := b) hχ
   have hR : (Nat.card R : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  have hM : (Nat.card (Matrix u v R) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  have hcard : (Nat.card (Matrix u v R) : ℝ) ^ 2 * ‖γv‖ ^ 2 =
-      (Nat.card R : ℝ) ^ (Nat.card v * (Nat.card v + 2 * Nat.card u)) := by
-    rw [hγv, ← Nat.card_eq_fintype_card, card_matrix, card_matrix]
+  have hM : (Nat.card (Matrix n b R) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+  have hcard : (Nat.card (Matrix n b R) : ℝ) ^ 2 * ‖γb‖ ^ 2 =
+      (Nat.card R : ℝ) ^ (Nat.card b * (Nat.card b + 2 * Nat.card n)) := by
+    rw [hγb, ← Nat.card_eq_fintype_card, card_matrix, card_matrix]
     push_cast
     rw [← pow_mul, ← pow_add]
     ring_nf
-  have hγv0 : γv ≠ 0 := by
+  have hγb0 : γb ≠ 0 := by
     rintro rfl
     rw [norm_zero, zero_pow two_ne_zero, mul_zero] at hcard
     exact pow_ne_zero _ hR hcard.symm
-  refine ⟨(Nat.card (Matrix u v R) * γv)⁻¹, ?_, fun c L L' hL p ↦ ?_⟩
+  refine ⟨(Nat.card (Matrix n b R) * γb)⁻¹, ?_, fun c L L' hL p ↦ ?_⟩
   · rw [norm_inv, norm_mul, Complex.norm_natCast, inv_pow, mul_pow, hcard,
       inv_mul_cancel₀ (pow_ne_zero _ hR)]
-  have hγ (f : Matrix v v R → ℂ) (hf : ∀ (g : GL v R) (D : Matrix v v R),
-      f ((g : Matrix v v R) * D) = χ (g : Matrix v v R).det * f D) :
-      ψ.traceFourier f 1 = γv * f 1 := by
+  have hγ (f : Matrix b b R → ℂ) (hf : ∀ (g : GL b R) (D : Matrix b b R),
+      f ((g : Matrix b b R) * D) = χ (g : Matrix b b R).det * f D) :
+      ψ.traceFourier f 1 = γb * f 1 := by
     rw [hF f hf 1, det_one, map_one, mul_one]
-  have hGL : (Nat.card (GL (u ⊕ v) R) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  -- Read `L` on the matrices `(1 x)` before the reindexing.
-  obtain ⟨L₀, hL₀⟩ : ∃ L₀ : Matrix (u ⊕ v) (u ⊕ ((u ⊕ v) ⊕ v)) R → ℂ,
-      ∀ x, L (x.submatrix id (Equiv.sumLeftComm (u ⊕ v) u v)) = L₀ x := ⟨_, fun _ ↦ rfl⟩
-  have hL₀' (h : GL (u ⊕ v) R) (x : Matrix (u ⊕ v) (u ⊕ ((u ⊕ v) ⊕ v)) R) :
-      L₀ ((h : Matrix (u ⊕ v) (u ⊕ v) R) * x) = χ (h : Matrix (u ⊕ v) (u ⊕ v) R).det * L₀ x := by
-    rw [← hL₀, ← hL₀, hL.apply_mul_submatrix_sumLeftComm]
-  have hpt (y : Matrix u (u ⊕ v) R) :
-      L' ((fromRows y (fromRows 1 0)).submatrix (Equiv.sumLeftComm (u ⊕ v) u v) id) =
-        c * L₀ (fromCols (fromRows 1 0) (fromBlocks (-y) 0 0 1)) := by
-    have h := hL.card_mul_apply_fromRows_eq y
-    rw [hL₀, mul_comm c, mul_assoc] at h
-    exact mul_left_cancel₀ hGL h
-  simp only [hL₀]
-  rw [sum_traceFourier_star_nextDatum_mul hψ hγ hL₀',
-    ← Equiv.sum_comp (Equiv.neg (Matrix u (u ⊕ v) R))]
-  simp_rw [hpt, Equiv.neg_apply, neg_neg]
-  have hk : (Nat.card (Matrix u v R) * γv)⁻¹ * c * Nat.card (Matrix u v R) * γv = c := by
-    field_simp
-  rw [← mul_assoc, ← mul_assoc, hk, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun A _ ↦ by ring
+  -- Apply the Fourier computation to `L` read on the matrices `(1 x)` before the reindexing.
+  rw [sum_traceFourier_star_nextDatum_mul hψ hγ
+      (L := fun x ↦ L (x.submatrix id (Equiv.sumLeftComm a n b)))
+      hL.apply_mul_left_comp_submatrix,
+    ← Equiv.sum_comp (Equiv.neg (Matrix n a R)), Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun y _ ↦ ?_
+  rw [Equiv.neg_apply, mul_left_comm (Nat.card (GL a R) : ℂ), hL.card_mul_apply_fromRows_eq,
+    neg_neg]
+  field_simp
 
 end AddChar

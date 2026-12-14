@@ -82,12 +82,12 @@ theorem areMatrixPartners_top_iff (χ : MulChar A C) (Φ : Matrix a (b ⊕ a) A 
     (GeneralLinearGroup.mem_range_map_subtype_iff ⊤).mpr ⟨fun _ _ ↦ trivial, fun _ _ ↦ trivial⟩
   have hrow (k : GL (b ⊕ a) (⊤ : Subring A)) :
       k⁻¹.val.toRows₂.map Subtype.val = (e k)⁻¹.val.toRows₂ := by
-    rw [← map_inv e]
-    -- Taking the last rows commutes with the entrywise map by definition.
-    rfl
+    ext i j
+    simp [e, ← map_inv]
   have hcol (k : GL (b ⊕ a) (⊤ : Subring A)) :
-      k.val.toCols₁.map Subtype.val = (e k).val.toCols₁ :=
-    rfl
+      k.val.toCols₁.map Subtype.val = (e k).val.toCols₁ := by
+    ext i j
+    simp [e]
   have hdet (k : GL (b ⊕ a) (⊤ : Subring A)) :
       χ.domRestrict ⊤ k.val.det = χ (e k).val.det := by
     rw [MulChar.domRestrict_apply, ite_eq_left (isUnits_det_units k)]

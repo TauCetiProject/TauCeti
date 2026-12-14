@@ -48,8 +48,9 @@ and the block `-z` on the rows `a`.
 
 * `grh-lean`, https://github.com/lsernau/grh-lean, file
   `src/New/Determinant/Exchange/MatchingPartners.lean` (declaration `New.Rows.areMatched_block`);
-  Apache 2.0, Copyright 2026 Anthropic, PBC. The statements follow the route of this declaration;
-  the proofs here are written from it.
+  Apache 2.0, Copyright 2026 Anthropic, PBC. The statements follow this declaration as named by
+  the roadmap; the proofs here were written from the roadmap's method, without reading the
+  grh-lean code.
 -/
 
 public section
