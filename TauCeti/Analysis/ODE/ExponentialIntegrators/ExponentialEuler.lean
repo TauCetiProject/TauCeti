@@ -160,17 +160,6 @@ theorem oneStepSeq_expEulerIncrement_one [CompleteSpace E] (F : ℝ → E → E)
 
 /-! ### The defect along a mild solution -/
 
-/-- The variation-of-constants integrand of a frozen vector `w` is interval integrable on every
-step `[t, t + h]` inside `[a, c]`. -/
-theorem IsEvolutionFamily.intervalIntegrable_smul_apply_frozen (hU : IsEvolutionFamily U)
-    {a c t h : ℝ} (hb : IntervalIntegrable b volume a c) (hat : a ≤ t) (hh : 0 ≤ h)
-    (hc : t + h ≤ c) (w : E) :
-    IntervalIntegrable (fun r ↦ b r • U (t + h) r w) volume t (t + h) := by
-  have hth : t ≤ t + h := le_add_of_nonneg_right hh
-  refine hU.intervalIntegrable_smul_apply_const (hb.mono_set ?_) hth w
-  rw [uIcc_of_le (hat.trans (hth.trans hc)), uIcc_of_le hth]
-  exact Icc_subset_Icc hat hc
-
 namespace IsMildSolutionOn
 
 variable {x : ℝ → E} {a c t h : ℝ}
