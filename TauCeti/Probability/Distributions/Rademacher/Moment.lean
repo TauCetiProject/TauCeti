@@ -26,6 +26,7 @@ namespace TauCeti
 positive finite real exponent. -/
 theorem eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment
     {ι E : Type*} [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E]
+    [MeasurableSpace (ι → ℤˣ)] [MeasurableSingletonClass (ι → ℤˣ)]
     {p : ℝ} (hp : 0 < p) (x : ι → E) :
     eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) (.ofReal p) (uniformOn Set.univ) =
       ENNReal.ofReal (rademacherMoment p x) := by

@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 import TauCeti.Analysis.Normed.Module.RademacherSum.SimpleRandomWalk
 import TauCeti.Probability.Distributions.Rademacher.PartialSum
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Binary witnesses for growth of supremum-norm transform bounds
@@ -211,9 +212,29 @@ theorem sqrt_le_rademacherELpNorm_paleyWalshSupAmplitudes (n : ℕ)
   rw [eLpNorm_const _ (zero_lt_one.trans_le hp).ne' (NeZero.ne μ)] at h
   simpa only [measure_univ, ENNReal.one_rpow, mul_one, eNorm_eq_self] using h
 
+/-- Fixed alternating signs preserve the randomized seminorm of the binary witness,
+for every exponent and every measure on the sampled leaves. -/
+theorem rademacherELpNorm_paleyWalshIncrement_sup_alternating_eq (n : ℕ)
+    (p : ℝ≥0∞) (μ : Measure (Fin n → Bool)) :
+    rademacherELpNorm (fun i : Fin n ↦ paleyWalshIncrement (finiteWordBits n)
+      (fun k e ↦ (-1 : ℝ) ^ k • paleyWalshSupAmplitudes n k e) i) p μ =
+      rademacherELpNorm (fun i : Fin n ↦
+        paleyWalshIncrement (finiteWordBits n) (paleyWalshSupAmplitudes n) i) p μ := by
+  have hinc (i : Fin n) : paleyWalshIncrement (finiteWordBits n)
+      (fun k e ↦ (-1 : ℝ) ^ k • paleyWalshSupAmplitudes n k e) i =
+      (-1 : ℤˣ) ^ (i : ℕ) •
+        paleyWalshIncrement (finiteWordBits n) (paleyWalshSupAmplitudes n) i := by
+    ext ω t
+    rw [paleyWalshIncrement_smul]
+    simp [Pi.smul_apply, Units.smul_def, zsmul_eq_mul]
+  simp_rw [hinc]
+  simpa only [Pi.smul_def] using rademacherELpNorm_units_smul
+    (fun i : Fin n ↦ paleyWalshIncrement (finiteWordBits n) (paleyWalshSupAmplitudes n) i)
+    p μ (fun i ↦ (-1 : ℤˣ) ^ (i : ℕ))
+
 /-- Every random sign transform of the bounded binary witness is controlled pointwise by
 one plus the largest partial sum of its scalar diagonal walk. -/
-theorem norm_sum_units_smul_paleyWalshSup_le (n : ℕ) (ε : Fin n → ℤˣ)
+theorem norm_sum_units_smul_paleyWalshIncrement_sup_le (n : ℕ) (ε : Fin n → ℤˣ)
     (w : Fin n → Bool) :
     ‖∑ i : Fin n, ε i •
       paleyWalshIncrement (finiteWordBits n) (paleyWalshSupAmplitudes n) i w‖ ≤
@@ -226,18 +247,11 @@ theorem norm_sum_units_smul_paleyWalshSup_le (n : ℕ) (ε : Fin n → ℤˣ)
       exact norm_nonneg _
     · have heq : ∑ j ∈ Iic (⟨k, by omega⟩ : Fin n), ε j • ((-1 : ℝ) ^ (j : ℕ)) =
           ∑ j ∈ range (k + 1), c j * (-1 : ℝ) ^ j := by
-        have hsum := Fin.sum_Iic_castLE hk
-          (fun j : Fin n ↦ ε j • ((-1 : ℝ) ^ (j : ℕ))) (Fin.last k)
-        calc
-          _ = ∑ j : Fin (k + 1), ε (Fin.castLE hk j) • ((-1 : ℝ) ^ (j : ℕ)) := by
-            rw [← Fin.top_eq_last, Finset.Iic_top] at hsum
-            simpa only [Fin.top_eq_last, Fin.last, Fin.castLE_mk, Fin.val_castLE] using hsum
-          _ = _ := by
-            rw [← Fin.sum_univ_eq_sum_range]
-            apply sum_congr rfl
-            intro j _
-            simp [c, j.isLt.trans_le hk, Units.smul_def, zsmul_eq_mul,
-              Fin.castLE]
+        rw [← Fin.sum_Iic_eq_sum_range (fun j ↦ c j * (-1 : ℝ) ^ j)
+          (⟨k, by omega⟩ : Fin n)]
+        apply sum_congr rfl
+        intro j _
+        simp [c, j.isLt, Units.smul_def, zsmul_eq_mul]
       rw [← heq]
       exact norm_le_pi_norm
         (fun k : Fin n ↦ ∑ j ∈ Iic k, ε j • ((-1 : ℝ) ^ (j : ℕ))) ⟨k, by omega⟩
@@ -270,7 +284,7 @@ private theorem randomized_sup_le_max_add_one (n : ℕ)
       intro ε
       simpa only [eNorm_eq_self, measure_univ, ENNReal.one_rpow, one_mul, M] using
         eLpNorm_le_of_ae_bound (p := ENNReal.ofReal p)
-        (μ := μ) .of_discrete (.of_forall (norm_sum_units_smul_paleyWalshSup_le n ε))
+        (μ := μ) .of_discrete (.of_forall (norm_sum_units_smul_paleyWalshIncrement_sup_le n ε))
     _ = eLpNorm (fun ε ↦ ‖M ε‖ + 1) (.ofReal p) (uniformOn Set.univ) :=
       eLpNorm_ofReal _ (.of_forall fun _ ↦ by positivity)
     _ ≤ eLpNorm M (.ofReal p) (uniformOn Set.univ) + 1 := by
