@@ -267,8 +267,9 @@ private theorem exists_notMem_lt_of_lt [Finite ι] {s : Set ι}
     by_cases hkB : f k x < c k
     · -- `t m ≤ t k`: the constraint `k` is not crossed before time `t k`.
       have hk := (le_div_iff₀ (by linarith [hzP k])).1 (hmin k (by simpa [B] using hkB))
-      nlinarith
-    · nlinarith [hzP k]
+      linarith
+    · linarith [mul_nonneg ht₀ (sub_nonneg.2 (not_lt.1 hkB)),
+        mul_nonneg (sub_nonneg.2 ht₁) (sub_nonneg.2 (hzP k))]
   · have key : t m * (f m z - f m x) = f m z - c m := div_mul_cancel₀ _ (by linarith)
     rw [hw]
     linear_combination -key

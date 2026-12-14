@@ -166,10 +166,8 @@ theorem facetFace_eq_image_facetPolyhedron [Finite ι] [FiniteDimensional ℝ V'
   · rintro ⟨hxs, hxF⟩
     -- The covector `x - x₀` kills the kernel of `g`, so it factors through `g`.
     have hker : (x - x₀).toLinearMap ∈ (LinearMap.ker g.toLinearMap).dualAnnihilator := by
-      refine (Submodule.mem_dualAnnihilator _).2 fun v hv ↦ ?_
-      refine Submodule.span_induction (p := fun v _ ↦ (x - x₀) v = 0) ?_ (by simp)
-        (fun a b _ _ ha hb ↦ by rw [map_add, ha, hb, add_zero])
-        (fun r a _ ha ↦ by rw [map_smul, ha, smul_zero]) (hg hv)
+      refine (Submodule.mem_dualAnnihilator _).2 fun v hv ↦ LinearMap.mem_ker.1 <|
+        (Submodule.span_le (p := LinearMap.ker (x - x₀).toLinearMap)).2 ?_ (hg hv)
       rintro _ ⟨j, hj, rfl⟩
       simp [hxs j hj, hx₀ j hj]
     rw [← LinearMap.range_dualMap_eq_dualAnnihilator_ker] at hker
