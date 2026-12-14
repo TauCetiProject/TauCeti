@@ -71,6 +71,10 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
 * `TauCeti.gradedGrade_inr_rev`, `TauCeti.gradedGrade_inr_lt_iff`: reversing the string negates
   the grade, and the grade strictly decreases along the string.
 * `TauCeti.even_gradedGrade`: for a string of odd length every grade is even.
+* `TauCeti.gradedGrade_inr_castSucc`, `TauCeti.isUnit_stringMapCoeff_castSucc`: the source basis
+  vector `e_b` of the string map lies one grade above the target one `e'_b`, and, if `c` is a
+  unit when `s` is odd, for `e'_b` of nonnegative grade the string map sends `e_b` to a unit
+  multiple of `e'_b`.
 * `TauCeti.gradedGram_inr_inr_rev`: the pairing of a string vector with its partner.
 * `TauCeti.gradedGram_mul_apply_inl`, `TauCeti.gradedGram_mul_apply_inr`: the rows of
   `gradedGram X s N * M`.
@@ -267,6 +271,14 @@ theorem gradedGrade_inr_lt_iff {a b : Fin s} :
   simp only [gradedGrade_inr, Fin.lt_def]
   omega
 
+variable (X X') in
+/-- The source basis vector `e_b` of `X ⊕ Fin (s + 1)` lies one grade above the target basis
+vector `e'_b` of `X' ⊕ Fin s`. -/
+theorem gradedGrade_inr_castSucc (b : Fin s) :
+    gradedGrade X (s + 1) (.inr b.castSucc) = gradedGrade X' s (.inr b) + 1 := by
+  simp only [gradedGrade_inr, Fin.val_castSucc]
+  omega
+
 variable [Ring R] (N c : R)
 
 lemma gradedShiftCoeff_def (a : ℕ) : gradedShiftCoeff s N c a =
@@ -275,6 +287,17 @@ lemma gradedShiftCoeff_def (a : ℕ) : gradedShiftCoeff s N c a =
 lemma stringMapCoeff_def (a : ℕ) : stringMapCoeff s N c a =
     if Even s then (if 2 * a < s then 1 else if 2 * a = s then -N * c else c)
     else if 2 * a < s then c else 1 := (rfl)
+
+variable {N c} in
+/-- If `c` is a unit when `s` is odd, the string map sends the source basis vector `e_b`, one grade
+above a target basis vector `e'_b` of nonnegative grade, to a unit multiple of `e'_b`. -/
+theorem isUnit_stringMapCoeff_castSucc (hc : Odd s → IsUnit c) {b : Fin s}
+    (hb : 0 ≤ gradedGrade X' s (.inr b)) : IsUnit (stringMapCoeff s N c (b.castSucc : ℕ)) := by
+  -- In nonnegative target grade, `2 b < s`, where the coefficient is `1` or, for odd `s`, `c`.
+  have : 2 * (b : ℕ) < s := by simp only [gradedGrade_inr] at hb; omega
+  rcases Nat.even_or_odd s with hs | hs
+  · simp [stringMapCoeff_def, hs, this]
+  · simp [stringMapCoeff_def, Nat.not_even_iff_odd.mpr hs, this, hc hs]
 
 lemma stringPowerCoeff_def (i : ℕ) : stringPowerCoeff s N c i =
     if 2 * i < s then c⁻¹ʳ ^ (s / 2) * c ^ i else -N * c⁻¹ʳ ^ ((s + 1) / 2) * c ^ (i + 1) := (rfl)

@@ -7,15 +7,16 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # UMD bounds under isomorphisms
 
-A continuous linear equivalence transports an admissible finite Paley–Walsh bound at a cost
-of at most the product of its operator norm and the operator norm of its inverse. The same
-estimate holds for the optimal extended constant, including infinite constants and fibres
-with zero seminorm. In particular, finiteness of the constant is an isomorphic invariant.
+A linear map with `‖x‖ ≤ A * ‖T x‖` and `‖T x‖ ≤ B * ‖x‖` pulls back a cube bound with constant
+`A * C * B`, by `TauCeti.UMD.CubeBound.of_norm_bounds` in the basic module. A continuous linear
+equivalence gives the special case: it transports an admissible finite Paley–Walsh bound at a
+cost of at most the product of its operator norm and the operator norm of its inverse. The same
+estimate holds for the optimal extended constant, including infinite constants and fibres with
+zero seminorm. In particular, finiteness of the constant is an isomorphic invariant.
 
 These estimates allow comparison of UMD constants by changing the norm of the fibre, for
 example when comparing finite-dimensional sequence spaces.
@@ -45,32 +46,10 @@ variable {𝕜 E G : Type*} [NontriviallyNormedField 𝕜]
 the product of the norms of the equivalence and its inverse. -/
 theorem cubeBound (T : E ≃L[𝕜] G) {p : ℝ≥0∞} {C : ℝ≥0} (h : CubeBound 𝕜 E p C) :
     CubeBound 𝕜 G p (‖T.toContinuousLinearMap‖₊ * C * ‖T.symm.toContinuousLinearMap‖₊) := by
-  apply cubeBound_iff.mpr
-  intro n v c hc
-  have hmap (a : (k : ℕ) → (Fin k → Bool) → G) :
-      (fun e ↦ T (paleyWalshCube 0 (fun k b ↦ T.symm (a k b)) n e)) =
-        paleyWalshCube 0 a n := by
-    funext e
-    simp only [map_paleyWalshCube, map_zero, apply_symm_apply]
-  have htest := cubeBound_iff.mp h n (fun k b ↦ T.symm (v k b)) c hc
-  simp_rw [← T.symm.map_smul] at htest
-  calc
-    _ = eLpNorm (fun e ↦ T (paleyWalshCube 0
-        (fun k b ↦ T.symm (c k • v k b)) n e)) p (uniformOn Set.univ) := by rw [hmap]
-    _ ≤ ‖T.toContinuousLinearMap‖ₑ * eLpNorm (paleyWalshCube 0
-        (fun k b ↦ T.symm (c k • v k b)) n) p (uniformOn Set.univ) :=
-      T.toContinuousLinearMap.eLpNorm_comp_le
-    _ ≤ ‖T.toContinuousLinearMap‖ₑ *
-        (C * eLpNorm (paleyWalshCube 0 (fun k b ↦ T.symm (v k b)) n)
-          p (uniformOn Set.univ)) := by gcongr
-    _ ≤ ‖T.toContinuousLinearMap‖ₑ *
-        (C * (‖T.symm.toContinuousLinearMap‖ₑ *
-          eLpNorm (paleyWalshCube 0 v n) p (uniformOn Set.univ))) := by
-      gcongr
-      simpa only [map_paleyWalshCube, T.symm.toContinuousLinearMap.map_zero, coe_apply] using
-        (T.symm.toContinuousLinearMap.eLpNorm_comp_le
-          (u := paleyWalshCube 0 v n) (p := p) (μ := uniformOn Set.univ))
-    _ = _ := by simp [eNorm_eq_nnNorm, mul_assoc]
+  exact h.of_norm_bounds T.symm.toLinearEquiv.toLinearMap
+    (fun x ↦ by simpa using
+      T.toContinuousLinearMap.le_opNorm (T.symm x))
+    (fun x ↦ T.symm.toContinuousLinearMap.le_opNorm x)
 
 /-- The optimal cube constant increases by at most the distortion of a continuous linear
 equivalence. The estimate includes infinite constants and zero-seminorm spaces. -/

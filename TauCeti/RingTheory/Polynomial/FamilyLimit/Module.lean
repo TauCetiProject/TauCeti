@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.AdjoinRoot.Module
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Inverse limits of module quotients along a family of polynomials
@@ -25,7 +26,7 @@ of `R[X]` through `TauCeti.PolyFamilyLimit.fromPoly`.
 
 For an `R`-module `M`, Mathlib's polynomial module `M[q] = PolynomialModule R M` and the family of
 products of cyclotomic polynomials of orders in a set `S`, this is Habiro's completion `M[q]^S` of
-the polynomial module.
+the polynomial module, `TauCeti.CycloCompletionModule R S M`.
 
 ## Main definitions
 
@@ -52,6 +53,10 @@ the polynomial module.
 * `TauCeti.PolyFamilyLimitModule.proj_surjective`: every projection is surjective.
 * `TauCeti.PolyFamilyLimitModule.proj_smul`: the polynomial-family limit acts coordinatewise.
 * `TauCeti.PolyFamilyLimitModule.fromPoly_smul`: its action extends that of `R[X]`.
+* `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular`,
+  `TauCeti.PolyFamilyLimitModule.proj_eq_zero_iff_of_isSMulRegular`: if `g i` acts injectively on
+  `N` and every product `g i * g j` is a member of the family, the kernel of the projection to
+  `N/(g i)N` is `g i` times the limit.
 
 ## References
 
@@ -239,6 +244,63 @@ theorem projSemilinearMap_apply (i : ι) (x : PolyFamilyLimitModule g N) :
 theorem fromPoly_smul (p : R[X]) (x : PolyFamilyLimitModule g N) :
     PolyFamilyLimit.fromPoly g p • x = p • x :=
   ext fun i ↦ by simp only [proj_smul, PolyFamilyLimit.proj_fromPoly, AdjoinRoot.mk_smul, map_smul]
+
+/-! ### Kernels of the projections -/
+
+section Kernel
+
+variable {i : ι}
+
+/-- **The kernel of a projection.** If `g i` acts injectively on `N` and every product
+`g i * g j` is a member `g k` of the family, the kernel of the projection to `N/(g i)N` is `g i`
+times the limit. -/
+theorem ker_proj_of_isSMulRegular (hmul : ∀ j, ∃ k, g k = g i * g j)
+    (hreg : IsSMulRegular N (g i)) :
+    LinearMap.ker (proj i) =
+      Ideal.span {g i} • (⊤ : Submodule R[X] (PolyFamilyLimitModule g N)) := by
+  choose k hk using hmul
+  refine le_antisymm (fun x hx ↦ ?_) (Submodule.smul_le.2 fun r hr y _ ↦ ?_)
+  · rw [LinearMap.mem_ker] at hx
+    -- For each index `j`, the coordinate of `x` at `k j` is the class of some `g i • b j`.
+    have hb (j : ι) : ∃ b : N, proj (k j) x = Submodule.Quotient.mk (g i • b) := by
+      obtain ⟨p, hp⟩ := Submodule.Quotient.mk_surjective _ (proj (k j) x)
+      have hp' : p ∈ Ideal.span {g i} • (⊤ : Submodule R[X] N) := by
+        rw [← Submodule.Quotient.mk_eq_zero, ← hx,
+          ← factor_proj (i := i) (j := k j) (by rw [hk]; exact dvd_mul_right _ _) x, ← hp,
+          Submodule.mapQ_apply, LinearMap.id_apply]
+      obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.1 hp'
+      exact ⟨b, hp.symm⟩
+    choose b hb using hb
+    -- The residues of the `b j` are compatible, as `g i` acts injectively on `N`.
+    have hc : (fun j ↦ Submodule.Quotient.mk (p := Ideal.span {g j} • ⊤) (b j)) ∈
+        polyFamilyModuleCompat g N := by
+      refine mem_polyFamilyModuleCompat.2 fun j j' h ↦ ?_
+      rw [Submodule.mapQ_apply, LinearMap.id_apply, Submodule.Quotient.eq]
+      have hgb : g i • (b j' - b j) ∈ Ideal.span {g (k j)} • (⊤ : Submodule R[X] N) := by
+        rw [smul_sub, ← Submodule.Quotient.eq, ← hb j,
+          ← factor_proj (i := k j) (j := k j') (by rw [hk, hk]; exact mul_dvd_mul_left _ h) x,
+          hb j', Submodule.mapQ_apply, LinearMap.id_apply]
+      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton_smul_top_iff.1 hgb
+      rw [hk, mul_smul] at hc
+      exact Submodule.mem_span_singleton_smul_top_iff.2 ⟨c, hreg hc⟩
+    refine Submodule.mem_span_singleton_smul_top_iff.2 ⟨⟨_, hc⟩, ext fun j ↦ ?_⟩
+    rw [map_smul, proj_mk, ← Submodule.Quotient.mk_smul,
+      ← factor_proj (i := j) (j := k j) (by rw [hk]; exact dvd_mul_left _ _) x, hb j,
+      Submodule.mapQ_apply, LinearMap.id_apply]
+  · obtain ⟨p, hp⟩ := Submodule.Quotient.mk_surjective _ (proj i y)
+    rw [LinearMap.mem_ker, map_smul, ← hp, ← Submodule.Quotient.mk_smul,
+      Submodule.Quotient.mk_eq_zero]
+    exact Submodule.smul_mem_smul hr Submodule.mem_top
+
+/-- Under the hypotheses of `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular`, an element
+of the limit projects to zero modulo `g i` exactly when it is `g i` times an element. -/
+theorem proj_eq_zero_iff_of_isSMulRegular (hmul : ∀ j, ∃ k, g k = g i * g j)
+    (hreg : IsSMulRegular N (g i)) (x : PolyFamilyLimitModule g N) :
+    proj i x = 0 ↔ ∃ y, g i • y = x := by
+  rw [← LinearMap.mem_ker, ker_proj_of_isSMulRegular hmul hreg,
+    Submodule.mem_span_singleton_smul_top_iff]
+
+end Kernel
 
 end PolyFamilyLimitModule
 

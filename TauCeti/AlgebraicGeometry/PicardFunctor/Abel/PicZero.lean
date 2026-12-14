@@ -184,6 +184,19 @@ lemma abelJacobiMapOfDegreeToPicZero_app_apply_val (d : ℕ) {T : (Over S)ᵒᵖ
   -- definitionally the subtype projection `.1` of the claim.
   exact h
 
+/-- The group-valued normalized class has the same underlying Picard class as the
+degree-`d` Abel–Jacobi map. -/
+lemma relativePicardDegreeZeroFunctorι_app_abelJacobiMapOfDegreeToPicZero
+    (d : ℕ) {T : (Over S)ᵒᵖ}
+    (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T) :
+    (relativePicardDegreeZeroFunctorι f).app T
+      ((relativePicardDegreeZeroSubfunctorIsoFunctor f).hom.app T
+        ((abelJacobiMapOfDegreeToPicZero f hx₀ d).app T (ULift.up D))) =
+      (abelJacobiMapOfDegree f hx₀ d).app T (ULift.up D) := by
+  rw [relativePicardDegreeZeroSubfunctorIsoFunctor_hom_app,
+    relativePicardDegreeZeroFunctorι_app_mk]
+  exact abelJacobiMapOfDegreeToPicZero_app_apply_val f hx₀ d (ULift.up D)
+
 /-- **The Abel–Jacobi map into `Pic⁰_{X/S}`**: the natural transformation from the functor of
 points `T ↦ Hom_S(T, X)` to the subfunctor `Pic⁰_{X/S}` of classes of degree zero on every
 geometric fibre, sending a `T`-point `x` to the class of `𝒪(Γₓ - x₀_T)`. Followed by the inclusion
