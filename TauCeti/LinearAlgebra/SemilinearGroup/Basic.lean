@@ -156,7 +156,7 @@ omit [Nontrivial V] in
 
 omit [Nontrivial V] in
 /-- In the standard basis the section acts by postcomposition. -/
-@[simp] theorem _root_.Module.Basis.semilinearSection_basisFun_apply [Finite ι]
+@[simp] theorem semilinearSection_basisFun_apply [Finite ι]
     (σ : RingAut K) (v : ι → K) (i : ι) :
     ((Pi.basisFun K ι).semilinearSection σ).val v i = σ (v i) := by
   simpa only [Pi.basisFun_repr] using (Pi.basisFun K ι).repr_semilinearSection σ v i
