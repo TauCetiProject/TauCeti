@@ -30,7 +30,7 @@ Mathlib provides the analogous `AlgCat.restrictScalars` on the
 * `CommAlgCat.isoRestrictScalarsObjOfHom`: the canonical `k`-algebra isomorphism between a
   `k`-algebra `C` and the restriction of scalars of `C` equipped with a compatible `K`-algebra
   structure.
-* `TauCeti.CommAlgCat.restrictScalarsId` and `TauCeti.CommAlgCat.restrictScalarsComp`: identity
+* `TauCeti.CommAlgCat.restrictScalarsId` and `RingHom.commAlgCatRestrictScalarsComp`: identity
   and composition natural isomorphisms for `CommAlgCat.restrictScalars`.
 -/
 
@@ -169,34 +169,45 @@ lemma restrictScalarsId_inv_app_hom_apply (k : Type u) [CommRing k] (A : _root_.
     ((restrictScalarsId.{x} k).inv.app A).hom a = a :=
   (rfl)
 
+end TauCeti.CommAlgCat
+
+namespace RingHom
+
+universe x u w
+
+variable {k : Type u} {K : Type w} [CommRing k] [CommRing K]
+
 /-- Restricting scalars along a composite `g.comp f` is naturally isomorphic to restricting
 along `g` and then along `f`. -/
-noncomputable def restrictScalarsComp {L : Type*} [CommRing L] (f : k →+* K) (g : K →+* L) :
-    _root_.CommAlgCat.restrictScalars.{x} (g.comp f) ≅
-      _root_.CommAlgCat.restrictScalars.{x} g ⋙ _root_.CommAlgCat.restrictScalars.{x} f :=
+noncomputable def commAlgCatRestrictScalarsComp {L : Type*} [CommRing L] (f : k →+* K)
+    (g : K →+* L) :
+    CommAlgCat.restrictScalars.{x} (g.comp f) ≅
+      CommAlgCat.restrictScalars.{x} g ⋙ CommAlgCat.restrictScalars.{x} f :=
   NatIso.ofComponents
     (fun A ↦
-      _root_.CommAlgCat.isoMk <|
+      CommAlgCat.isoMk <|
         AlgEquiv.ofCommutes (R := k)
-          (A₁ := _root_.CommAlgCat.restrictScalarsObj (g.comp f) A)
-          (A₂ := _root_.CommAlgCat.restrictScalarsObj f (_root_.CommAlgCat.restrictScalarsObj g A))
+          (A₁ := CommAlgCat.restrictScalarsObj (g.comp f) A)
+          (A₂ := CommAlgCat.restrictScalarsObj f (CommAlgCat.restrictScalarsObj g A))
           (RingEquiv.refl A) fun r ↦ by
             simp)
-    fun χ ↦ _root_.CommAlgCat.hom_ext (AlgHom.ext fun a ↦ by
+    fun χ ↦ CommAlgCat.hom_ext (AlgHom.ext fun a ↦ by
       simp)
 
-/-- The forward component of `restrictScalarsComp f g` acts as the identity on elements. -/
+/-- The forward component of `f.commAlgCatRestrictScalarsComp g` acts as the identity on
+elements. -/
 @[simp]
-lemma restrictScalarsComp_hom_app_hom_apply {L : Type*} [CommRing L] (f : k →+* K)
-    (g : K →+* L) (A : _root_.CommAlgCat.{x} L) (a : A) :
-    ((restrictScalarsComp.{x} f g).hom.app A).hom a = a :=
+lemma commAlgCatRestrictScalarsComp_hom_app_hom_apply {L : Type*} [CommRing L] (f : k →+* K)
+    (g : K →+* L) (A : CommAlgCat.{x} L) (a : A) :
+    ((f.commAlgCatRestrictScalarsComp.{x} g).hom.app A).hom a = a :=
   (rfl)
 
-/-- The inverse component of `restrictScalarsComp f g` acts as the identity on elements. -/
+/-- The inverse component of `f.commAlgCatRestrictScalarsComp g` acts as the identity on
+elements. -/
 @[simp]
-lemma restrictScalarsComp_inv_app_hom_apply {L : Type*} [CommRing L] (f : k →+* K)
-    (g : K →+* L) (A : _root_.CommAlgCat.{x} L) (a : A) :
-    ((restrictScalarsComp.{x} f g).inv.app A).hom a = a :=
+lemma commAlgCatRestrictScalarsComp_inv_app_hom_apply {L : Type*} [CommRing L] (f : k →+* K)
+    (g : K →+* L) (A : CommAlgCat.{x} L) (a : A) :
+    ((f.commAlgCatRestrictScalarsComp.{x} g).inv.app A).hom a = a :=
   (rfl)
 
-end TauCeti.CommAlgCat
+end RingHom
