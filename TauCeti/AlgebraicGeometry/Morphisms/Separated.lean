@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
@@ -57,6 +58,10 @@ irreducibility one of these is the whole space. This is the rigidity lemma of Ki
 Pappas and Shin (KMPS22, Lemma 2.2.11), used to compare automorphisms of a torus that agree
 pointwise with members of a finite group on a dense set of rational points.
 
+If `X'` is separated over `S` and `V'` is reduced, an `S`-extension `φExt : V' ⟶ X` of
+a morphism `φ : U' ⟶ U` from a dense open `U' ≤ V'` with an `S`-left inverse satisfies
+`φExt⁻¹(U) = V'.ι⁻¹(U')`. If `φ` is an isomorphism, then `φExt ∣_ U` is an isomorphism.
+
 ## Main results
 
 * `AlgebraicGeometry.IsSeparated.of_openCover`: `f` is separated if each piece of an open cover of
@@ -74,6 +79,10 @@ pointwise with members of a finite group on a dense set of rational points.
   with dense range is surjective.
 * `AlgebraicGeometry.isIso_of_isDominant_of_comp_eq_id`: a separated morphism with reduced source
   and a section with dense range is an isomorphism.
+* `AlgebraicGeometry.Scheme.preimage_eq_of_comp_eq_id`: an extension from a dense open
+  with a left inverse has preimage equal to the original source open.
+* `AlgebraicGeometry.Scheme.isIso_morphismRestrict_of_extends_isIso`: such an extension of
+  an isomorphism restricts to an isomorphism over the original target open.
 * `AlgebraicGeometry.IsSeparated.of_comp_surjective`: separatedness descends along universally
   closed surjections; the instance of `MorphismProperty.HasOfPrecompProperty` records this.
 * `AlgebraicGeometry.isAffineHom_hasOfPostcompProperty`: since affine morphisms are separated,
@@ -369,5 +378,160 @@ theorem Scheme.Hom.exists_ideal_le_ker_iff_points_eq {X : Scheme} [X.IsSeparated
     ∃ I : Ideal A, ∀ (B : CommRingCat) (f : A ⟶ B),
       Spec.map f ≫ x = Spec.map f ≫ y ↔ I ≤ RingHom.ker f.hom :=
   exists_ideal_le_ker_iff_points_eq_of_isSeparated (terminal.from X) x y (terminal.hom_ext _ _)
+
+/-! ### Preimage of an open under a separated extension -/
+
+namespace Scheme
+
+section PreimageInterior
+
+variable {X' X S : Scheme.{u}} (sX' : X' ⟶ S) (sX : X ⟶ S) [IsSeparated sX']
+
+/-- If `φExt : V' ⟶ X` extends `φ : U' ⟶ U` along `U' ≤ V'`, then `V'.ι⁻¹(U') ≤ φExt⁻¹(U)`. -/
+theorem le_preimage_of_homOfLE_comp_eq {U' V' : X'.Opens} (hU'V' : U' ≤ V') {U : X.Opens}
+    {φ : U'.toScheme ⟶ U.toScheme} {φExt : V'.toScheme ⟶ X}
+    (hext : X'.homOfLE hU'V' ≫ φExt = φ ≫ U.ι) :
+    V'.ι ⁻¹ᵁ U' ≤ φExt ⁻¹ᵁ U := by
+  rw [← Scheme.opensRange_homOfLE hU'V']
+  intro x hx
+  obtain ⟨u, rfl⟩ := Scheme.Hom.mem_opensRange.mp hx
+  rw [Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, hext, Scheme.Hom.comp_apply]
+  exact (Opens.range_ι U).le (Set.mem_range_self (φ u))
+
+/-- Inclusion from `U'` into `φExt⁻¹(U)` induced by the extension `φExt`. -/
+private noncomputable def liftToPreimage {U' V' : X'.Opens} (hU'V' : U' ≤ V') {U : X.Opens}
+    {φ : U'.toScheme ⟶ U.toScheme} {φExt : V'.toScheme ⟶ X}
+    (hext : X'.homOfLE hU'V' ≫ φExt = φ ≫ U.ι) :
+    U'.toScheme ⟶ (φExt ⁻¹ᵁ U).toScheme :=
+  IsOpenImmersion.lift (φExt ⁻¹ᵁ U).ι (X'.homOfLE hU'V') (by
+    rw [← Scheme.Hom.coe_opensRange, Scheme.opensRange_homOfLE, Opens.range_ι]
+    exact le_preimage_of_homOfLE_comp_eq hU'V' hext)
+
+@[reassoc]
+private theorem liftToPreimage_comp_ι {U' V' : X'.Opens} (hU'V' : U' ≤ V') {U : X.Opens}
+    {φ : U'.toScheme ⟶ U.toScheme} {φExt : V'.toScheme ⟶ X}
+    (hext : X'.homOfLE hU'V' ≫ φExt = φ ≫ U.ι) :
+    liftToPreimage hU'V' hext ≫ (φExt ⁻¹ᵁ U).ι = X'.homOfLE hU'V' :=
+  IsOpenImmersion.lift_fac _ _ _
+
+@[reassoc]
+private theorem liftToPreimage_comp_morphismRestrict {U' V' : X'.Opens} (hU'V' : U' ≤ V')
+    {U : X.Opens} {φ : U'.toScheme ⟶ U.toScheme} {φExt : V'.toScheme ⟶ X}
+    (hext : X'.homOfLE hU'V' ≫ φExt = φ ≫ U.ι) :
+    liftToPreimage hU'V' hext ≫ (φExt ∣_ U) = φ := by
+  rw [← cancel_mono U.ι, Category.assoc, morphismRestrict_ι,
+    liftToPreimage_comp_ι_assoc, hext]
+
+/-- If `φExt : V' ⟶ X` extends `φ : U' ⟶ U` from a dense open and `ψ : U ⟶ X'` is
+an `S`-morphism with `φ ≫ ψ = U'.ι`, then `(φExt ∣_ U) ≫ ψ` is the inclusion of
+the preimage of `U` into `X'`. -/
+theorem morphismRestrict_comp_eq_ι {U' V' : X'.Opens} (hU' : Dense (U' : Set X'))
+    (hU'V' : U' ≤ V') [IsReduced V'.toScheme] {U : X.Opens}
+    {φ : U'.toScheme ⟶ U.toScheme} {ψ : U.toScheme ⟶ X'}
+    (hψ : ψ ≫ sX' = U.ι ≫ sX) (hφψ : φ ≫ ψ = U'.ι)
+    {φExt : V'.toScheme ⟶ X} (hφExt : φExt ≫ sX = V'.ι ≫ sX')
+    (hext : X'.homOfLE hU'V' ≫ φExt = φ ≫ U.ι) :
+    (φExt ∣_ U) ≫ ψ = (φExt ⁻¹ᵁ U).ι ≫ V'.ι := by
+  have : IsDominant (liftToPreimage hU'V' hext ≫ (φExt ⁻¹ᵁ U).ι) := by
+    rw [liftToPreimage_comp_ι]
+    exact Opens.isDominant_homOfLE hU' hU'V'
+  have := IsDominant.of_comp_of_isOpenImmersion (liftToPreimage hU'V' hext) (φExt ⁻¹ᵁ U).ι
+  refine ext_of_isDominant_of_isSeparated sX' ?_ (liftToPreimage hU'V' hext) ?_
+  · rw [Category.assoc, hψ, ← Category.assoc (φExt ∣_ U), morphismRestrict_ι,
+      Category.assoc, hφExt, Category.assoc]
+  · rw [liftToPreimage_comp_morphismRestrict_assoc, hφψ,
+      liftToPreimage_comp_ι_assoc, Scheme.homOfLE_ι]
+
+/-- If `U' ≤ V'` is dense in `X'`, `V'` is reduced, and `X'` is separated over `S`,
+an `S`-extension `φExt` of `φ : U' ⟶ U` with an `S`-left inverse `ψ : U ⟶ U'`
+satisfies `φExt⁻¹(U) = V'.ι⁻¹(U')`. -/
+theorem preimage_eq_of_comp_eq_id {U' V' : X'.Opens} (hU' : Dense (U' : Set X'))
+    (hU'V' : U' ≤ V') [IsReduced V'.toScheme] {U : X.Opens}
+    {φ : U'.toScheme ⟶ U.toScheme} {ψ : U.toScheme ⟶ U'.toScheme}
+    (hψ : ψ ≫ U'.ι ≫ sX' = U.ι ≫ sX) (hφψ : φ ≫ ψ = 𝟙 U'.toScheme)
+    {φExt : V'.toScheme ⟶ X} (hφExt : φExt ≫ sX = V'.ι ≫ sX')
+    (hext : X'.homOfLE hU'V' ≫ φExt = φ ≫ U.ι) :
+    φExt ⁻¹ᵁ U = V'.ι ⁻¹ᵁ U' := by
+  refine le_antisymm (fun w hw ↦ ?_) (le_preimage_of_homOfLE_comp_eq hU'V' hext)
+  let w' : (φExt ⁻¹ᵁ U).toScheme := ⟨w, hw⟩
+  have hpt := congrArg (fun f : (φExt ⁻¹ᵁ U).toScheme ⟶ X' ↦ f w')
+    (morphismRestrict_comp_eq_ι sX' sX hU' hU'V' hψ (by rw [← Category.assoc, hφψ,
+      Category.id_comp]) hφExt hext)
+  have hmem : V'.ι ((φExt ⁻¹ᵁ U).ι w') ∈ (U' : Set X') := by
+    rw [← Scheme.Hom.comp_apply, ← hpt, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
+    exact (ψ ((φExt ∣_ U) w')).property
+  simpa only [Scheme.Hom.mem_preimage, Opens.ι_apply (φExt ⁻¹ᵁ U) w', w', SetLike.mem_coe]
+    using hmem
+
+/-- **Preimage of the boundary under a separated extension:** `φExt⁻¹(X \ U) = V' ∩ (X' \ U')`. -/
+theorem preimage_compl_eq_of_comp_eq_id {U' V' : X'.Opens} (hU' : Dense (U' : Set X'))
+    (hU'V' : U' ≤ V') [IsReduced V'.toScheme] {U : X.Opens}
+    {φ : U'.toScheme ⟶ U.toScheme} {ψ : U.toScheme ⟶ U'.toScheme}
+    (hψ : ψ ≫ U'.ι ≫ sX' = U.ι ≫ sX) (hφψ : φ ≫ ψ = 𝟙 U'.toScheme)
+    {φExt : V'.toScheme ⟶ X} (hφExt : φExt ≫ sX = V'.ι ≫ sX')
+    (hext : X'.homOfLE hU'V' ≫ φExt = φ ≫ U.ι) :
+    φExt.base ⁻¹' (U : Set X)ᶜ = V'.ι.base ⁻¹' (U' : Set X')ᶜ := by
+  rw [Set.preimage_compl, Set.preimage_compl]
+  congr 1
+  exact congrArg SetLike.coe (preimage_eq_of_comp_eq_id sX' sX hU' hU'V' hψ hφψ hφExt hext)
+
+/-- The canonical isomorphism `U' ≅ φExt⁻¹(U)` induced by `preimage_eq_of_comp_eq_id`. -/
+noncomputable def isoPreimageOfCompEqId {U' V' : X'.Opens} (hU' : Dense (U' : Set X'))
+    (hU'V' : U' ≤ V') [IsReduced V'.toScheme] {U : X.Opens}
+    {φ : U'.toScheme ⟶ U.toScheme} {ψ : U.toScheme ⟶ U'.toScheme}
+    (hψ : ψ ≫ U'.ι ≫ sX' = U.ι ≫ sX) (hφψ : φ ≫ ψ = 𝟙 U'.toScheme)
+    {φExt : V'.toScheme ⟶ X} (hφExt : φExt ≫ sX = V'.ι ≫ sX')
+    (hext : X'.homOfLE hU'V' ≫ φExt = φ ≫ U.ι) :
+    U'.toScheme ≅ (φExt ⁻¹ᵁ U).toScheme :=
+  IsOpenImmersion.isoOfRangeEq (X'.homOfLE hU'V') (φExt ⁻¹ᵁ U).ι (by
+    rw [← Scheme.Hom.coe_opensRange, Scheme.opensRange_homOfLE, Opens.range_ι,
+      preimage_eq_of_comp_eq_id sX' sX hU' hU'V' hψ hφψ hφExt hext])
+
+/-- The canonical preimage isomorphism lifts the inclusion `U' ⟶ V'`. -/
+@[reassoc (attr := simp)]
+theorem isoPreimageOfCompEqId_hom_comp_ι {U' V' : X'.Opens} (hU' : Dense (U' : Set X'))
+    (hU'V' : U' ≤ V') [IsReduced V'.toScheme] {U : X.Opens}
+    {φ : U'.toScheme ⟶ U.toScheme} {ψ : U.toScheme ⟶ U'.toScheme}
+    (hψ : ψ ≫ U'.ι ≫ sX' = U.ι ≫ sX) (hφψ : φ ≫ ψ = 𝟙 U'.toScheme)
+    {φExt : V'.toScheme ⟶ X} (hφExt : φExt ≫ sX = V'.ι ≫ sX')
+    (hext : X'.homOfLE hU'V' ≫ φExt = φ ≫ U.ι) :
+    (isoPreimageOfCompEqId sX' sX hU' hU'V' hψ hφψ hφExt hext).hom ≫ (φExt ⁻¹ᵁ U).ι =
+      X'.homOfLE hU'V' :=
+  IsOpenImmersion.isoOfRangeEq_hom_fac _ _ _
+
+/-- The canonical preimage isomorphism identifies the restricted extension with `φ`. -/
+@[reassoc (attr := simp)]
+theorem isoPreimageOfCompEqId_hom_comp_morphismRestrict {U' V' : X'.Opens}
+    (hU' : Dense (U' : Set X')) (hU'V' : U' ≤ V') [IsReduced V'.toScheme]
+    {U : X.Opens} {φ : U'.toScheme ⟶ U.toScheme}
+    {ψ : U.toScheme ⟶ U'.toScheme} (hψ : ψ ≫ U'.ι ≫ sX' = U.ι ≫ sX)
+    (hφψ : φ ≫ ψ = 𝟙 U'.toScheme) {φExt : V'.toScheme ⟶ X} (hφExt : φExt ≫ sX = V'.ι ≫ sX')
+    (hext : X'.homOfLE hU'V' ≫ φExt = φ ≫ U.ι) :
+    (isoPreimageOfCompEqId sX' sX hU' hU'V' hψ hφψ hφExt hext).hom ≫ (φExt ∣_ U) = φ := by
+  have hhom : (isoPreimageOfCompEqId sX' sX hU' hU'V' hψ hφψ hφExt hext).hom =
+      liftToPreimage hU'V' hext := by
+    rw [← cancel_mono (φExt ⁻¹ᵁ U).ι, isoPreimageOfCompEqId_hom_comp_ι, liftToPreimage_comp_ι]
+  rw [hhom, liftToPreimage_comp_morphismRestrict]
+
+/-- An `S`-extension `φExt` of an isomorphism `φ : U' ⟶ U` from a dense open restricts
+to an isomorphism `φExt⁻¹(U) ⟶ U` when `V'` is reduced and `X'` is separated over `S`. -/
+theorem isIso_morphismRestrict_of_extends_isIso {U' V' : X'.Opens} (hU' : Dense (U' : Set X'))
+    (hU'V' : U' ≤ V') [IsReduced V'.toScheme] {U : X.Opens}
+    {φ : U'.toScheme ⟶ U.toScheme} [IsIso φ]
+    {φExt : V'.toScheme ⟶ X} (hφExt : φExt ≫ sX = V'.ι ≫ sX')
+    (hext : X'.homOfLE hU'V' ≫ φExt = φ ≫ U.ι) :
+    IsIso (φExt ∣_ U) := by
+  have hψ : inv φ ≫ U'.ι ≫ sX' = U.ι ≫ sX := by
+    rw [IsIso.inv_comp_eq, ← Category.assoc, ← hext, Category.assoc, hφExt, Scheme.homOfLE_ι_assoc]
+  let e := isoPreimageOfCompEqId sX' sX hU' hU'V' hψ (IsIso.hom_inv_id φ) hφExt hext
+  have h : φExt ∣_ U = e.inv ≫ φ := by
+    rw [← isoPreimageOfCompEqId_hom_comp_morphismRestrict sX' sX hU' hU'V' hψ
+      (IsIso.hom_inv_id φ) hφExt hext, Iso.inv_hom_id_assoc]
+  rw [h]
+  infer_instance
+
+end PreimageInterior
+
+end Scheme
 
 end AlgebraicGeometry

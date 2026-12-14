@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Birational.PartialIso
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Over
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
@@ -45,13 +46,14 @@ theorem PartialIso.source_le_toPartialMapOver_domain [IsReduced X'] [IsSeparated
   exact φ.source_le_domainOver sX' sX hφ
 
 /-- The maximal representative of `φ` agrees with `φ` on its original source. -/
+@[reassoc]
 theorem PartialIso.homOfLE_comp_toPartialMapOver_hom [IsReduced X'] [IsSeparated sX]
     (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX) [φ.toRationalMap.IsOver sX' sX] :
     X'.homOfLE (φ.source_le_toPartialMapOver_domain sX' sX hφ) ≫
       (φ.toRationalMap.toPartialMapOver sX' sX).hom = φ.iso.hom ≫ φ.target.ι := by
   have := hφ.toPartialMap
-  exact (φ.toPartialMap.hom_eq_homOfLE_comp_toPartialMapOver sX' sX
-    (f := φ.toRationalMap) rfl (φ.source_le_toPartialMapOver_domain sX' sX hφ)).symm.trans
+  exact (φ.toPartialMap.homOfLE_comp_toPartialMapOver_hom sX' sX
+    (f := φ.toRationalMap) rfl (φ.source_le_toPartialMapOver_domain sX' sX hφ)).trans
     φ.toPartialMap_hom
 
 /-- The preimage of `φ.target` under the maximal extension of an `S`-partial isomorphism `φ` is
@@ -73,9 +75,10 @@ theorem PartialIso.preimage_compl_target_toPartialMapOver [IsReduced X'] [IsSepa
     [φ.toRationalMap.IsOver sX' sX] :
     (φ.toRationalMap.toPartialMapOver sX' sX).hom.base ⁻¹' (φ.target : Set X)ᶜ =
       (φ.toRationalMap.toPartialMapOver sX' sX).domain.ι.base ⁻¹' (φ.source : Set X')ᶜ := by
-  rw [Set.preimage_compl, Set.preimage_compl]
-  congr 1
-  exact congrArg SetLike.coe (φ.preimage_target_toPartialMapOver sX' sX hφ)
+  exact preimage_compl_eq_of_comp_eq_id sX' sX φ.dense_source
+    (φ.source_le_toPartialMapOver_domain sX' sX hφ) hφ.symm φ.iso.hom_inv_id
+    ((φ.toRationalMap.toPartialMapOver sX' sX).over sX' sX)
+    (φ.homOfLE_comp_toPartialMapOver_hom sX' sX hφ)
 
 /-- The maximal extension of an `S`-partial isomorphism `φ` restricts to an isomorphism over
 `φ.target`. -/
@@ -83,7 +86,7 @@ theorem PartialIso.isIso_morphismRestrict_toPartialMapOver [IsReduced X'] [IsSep
     [IsSeparated sX] (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX)
     [φ.toRationalMap.IsOver sX' sX] :
     IsIso ((φ.toRationalMap.toPartialMapOver sX' sX).hom ∣_ φ.target) := by
-  exact isIso_morphismRestrict_of_isIso sX' sX φ.dense_source
+  exact isIso_morphismRestrict_of_extends_isIso sX' sX φ.dense_source
     (φ.source_le_toPartialMapOver_domain sX' sX hφ)
     ((φ.toRationalMap.toPartialMapOver sX' sX).over sX' sX)
     (φ.homOfLE_comp_toPartialMapOver_hom sX' sX hφ)
@@ -113,18 +116,6 @@ private theorem restriction_comp_eq_of_partialIso (φ : X'.PartialIso X) (hφ : 
   have hQ : X.homOfLE hQdom ≫ Q.hom = φ.iso.inv ≫ φ.source.ι :=
     φ.symm.homOfLE_comp_toPartialMapOver_hom sX sX' hφ.symm
   rw [Category.assoc, hQ, Iso.hom_inv_id_assoc]
-
-omit [IsReduced X'] [IsReduced X] in
-private theorem range_morphismRestrict_subset_of_comp_eq {V' : X'.Opens} {V : X.Opens}
-    {f : V'.toScheme ⟶ X} {g : V.toScheme ⟶ X'}
-    (h : (f ∣_ V) ≫ g = (f ⁻¹ᵁ V).ι ≫ V'.ι) :
-    Set.range (f ∣_ V) ⊆ Set.range (g ⁻¹ᵁ V').ι := by
-  rw [Opens.range_ι, ← Set.image_univ]
-  apply Set.image_subset_iff.mpr
-  change (Set.univ : Set (f ⁻¹ᵁ V).toScheme) ⊆ ((f ∣_ V) ⁻¹ᵁ g ⁻¹ᵁ V' : Set _)
-  rw [← Scheme.Hom.comp_preimage, h, Scheme.Hom.comp_preimage, Opens.ι_preimage_self,
-    Scheme.Hom.preimage_top]
-  exact le_rfl
 
 /-- **Two-sided open isomorphism of a partial isomorphism between reduced separated schemes:**
 letting `P` and `Q` be the maximal `S`-extensions of `φ` and `φ⁻¹`, the opens `P.hom ⁻¹ᵁ Q.domain`

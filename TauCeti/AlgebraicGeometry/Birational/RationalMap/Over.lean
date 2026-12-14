@@ -44,7 +44,7 @@ The construction and proofs are adapted from Mathlib's `RationalMap.domain`,
   `f.domainOver sX sY`.
 * `AlgebraicGeometry.Scheme.RationalMap.domainOver_eq_domain`: when `X` is reduced and `S` is
   separated, `f.domainOver sX sY = f.domain`.
-* `AlgebraicGeometry.Scheme.PartialMap.hom_eq_homOfLE_comp_toPartialMapOver`: any `S`-partial map
+* `AlgebraicGeometry.Scheme.PartialMap.homOfLE_comp_toPartialMapOver_hom`: any `S`-partial map
   representing `f` is the restriction of `f.toPartialMapOver`.
 * `AlgebraicGeometry.Scheme.RationalMap.toRationalMap_toPartialMapOver`: `f.toPartialMapOver`
   represents `f`.
@@ -186,18 +186,16 @@ private theorem toPartialMapOver_compat [IsReduced X] {sX : X ⟶ S} {sY : Y ⟶
     congrArg₂ (· ⊓ ·) (domainOverRep_domain U).symm (domainOverRep_domain V).symm
   refine (cancel_epi hp.isoPullback.hom).mp ?_
   rw [← cancel_epi (X.isoOfEq hdom).inv, ← Category.assoc, ← Category.assoc]
-  have h1 : (X.isoOfEq hdom).inv ≫ hp.isoPullback.hom ≫
-      pullback.fst fU fV ≫ (X.isoOfEq (domainOverRep_domain U)).inv = X.homOfLE inf_le_left := by
-    rw [← Category.assoc, ← cancel_mono (domainOverRep U).domain.ι,
-      Category.assoc, Category.assoc, Category.assoc, Scheme.isoOfEq_inv_ι,
-      reassoc_of% hp.isoPullback_hom_fst, Scheme.homOfLE_ι, Scheme.isoOfEq_inv_ι,
-      Scheme.homOfLE_ι]
-  have h2 : (X.isoOfEq hdom).inv ≫ hp.isoPullback.hom ≫
-      pullback.snd fU fV ≫ (X.isoOfEq (domainOverRep_domain V)).inv = X.homOfLE inf_le_right := by
-    rw [← Category.assoc, ← cancel_mono (domainOverRep V).domain.ι,
-      Category.assoc, Category.assoc, Category.assoc, Scheme.isoOfEq_inv_ι,
-      reassoc_of% hp.isoPullback_hom_snd, Scheme.homOfLE_ι, Scheme.isoOfEq_inv_ι,
-      Scheme.homOfLE_ι]
+  have hproj {W T : X.Opens} (e : T = W) (p : pullback fU fV ⟶ W.toScheme)
+      (hW : U.val ⊓ V.val ≤ W) (hT : (domainOverRep U).domain ⊓ (domainOverRep V).domain ≤ T)
+      (hpW : hp.isoPullback.hom ≫ p = X.homOfLE hW) :
+      (X.isoOfEq hdom).inv ≫ hp.isoPullback.hom ≫ p ≫ (X.isoOfEq e).inv = X.homOfLE hT := by
+    rw [← cancel_mono T.ι]
+    simp only [Category.assoc, Scheme.isoOfEq_inv_ι, reassoc_of% hpW, Scheme.homOfLE_ι]
+  have h1 := hproj (domainOverRep_domain U) (pullback.fst fU fV) inf_le_left inf_le_left
+    hp.isoPullback_hom_fst
+  have h2 := hproj (domainOverRep_domain V) (pullback.snd fU fV) inf_le_right inf_le_right
+    hp.isoPullback_hom_snd
   calc (((X.isoOfEq hdom).inv ≫ hp.isoPullback.hom) ≫ pullback.fst fU fV) ≫
         (X.isoOfEq (domainOverRep_domain U)).inv ≫ (domainOverRep U).hom
       = ((X.isoOfEq hdom).inv ≫ hp.isoPullback.hom ≫ pullback.fst fU fV ≫
@@ -278,15 +276,16 @@ theorem PartialMap.toPartialMapOver_toRationalMap_restrict [IsReduced X] (sX : X
   rw [PartialMap.restrict_hom]
   exact homOfLE_toPartialMapOverHom_eq (sX := sX) (sY := sY) g
 
-/-- Any `S`-partial map representing `f` is the restriction of `f.toPartialMapOver sX sY` on any
-open contained in `f.domainOver sX sY`. -/
-theorem PartialMap.hom_eq_homOfLE_comp_toPartialMapOver [IsReduced X] (sX : X ⟶ S) (sY : Y ⟶ S)
+/-- Restricting the maximal `S`-representative of `f` to the domain of any `S`-partial map
+`P` representing `f` recovers `P.hom`. -/
+@[reassoc (attr := simp)]
+theorem PartialMap.homOfLE_comp_toPartialMapOver_hom [IsReduced X] (sX : X ⟶ S) (sY : Y ⟶ S)
     [IsSeparated sY] (P : X.PartialMap Y) [P.IsOver sX sY] {f : X ⤏ Y} [f.IsOver sX sY]
     (hP : P.toRationalMap = f)
     (h : P.domain ≤ (f.toPartialMapOver sX sY).domain) :
-    P.hom = X.homOfLE h ≫ (f.toPartialMapOver sX sY).hom := by
+    X.homOfLE h ≫ (f.toPartialMapOver sX sY).hom = P.hom := by
   subst hP
-  exact (P.toPartialMapOver_toRationalMap_restrict sX sY).symm
+  exact P.toPartialMapOver_toRationalMap_restrict sX sY
 
 /-- The canonical `S`-partial map `f.toPartialMapOver sX sY` represents `f`. -/
 @[simp]
@@ -340,6 +339,6 @@ theorem RationalMap.eq_toPartialMapOver_hom_of_restrict [IsReduced X] (sX : X �
     (X.homOfLE ((hP ▸ P.le_domainOver_toRationalMap sX sY).trans_eq
       (f.toPartialMapOver_domain sX sY).symm)) ?_
   · rw [hg, (f.toPartialMapOver sX sY).over sX sY]
-  · rw [hext, P.hom_eq_homOfLE_comp_toPartialMapOver sX sY hP _]
+  · rw [hext, P.homOfLE_comp_toPartialMapOver_hom sX sY hP _]
 
 end AlgebraicGeometry.Scheme

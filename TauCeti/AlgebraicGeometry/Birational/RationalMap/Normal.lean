@@ -5,17 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.RingDivision
-public import Mathlib.RingTheory.KrullDimension.PID
-public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.AlgebraicGeometry.Birational.PartialIso
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Over
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
-public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.PartialIsoOver
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
-import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
@@ -40,10 +35,6 @@ extension lemma used to pull back logarithmic forms between proper normal crossi
 of a common interior (Deligne, *Théorie de Hodge II*, Théorème (3.2.5) (ii); Hacking–Keel,
 *Mirror symmetry and cluster algebras*, Remark 2-2).
 
-Finally, the affine example `𝔸¹_k ⤏ 𝔾_{m,k}` over a field `k` confirms that a codimension-one
-point (the origin) can lie outside the domain of definition when `UniversallyClosed` is dropped
-(`notMem_domain_affineLine_to_gm`).
-
 ## Main results
 
 * `AlgebraicGeometry.Scheme.RationalMap.two_le_coheight_of_notMem_domainOver` and
@@ -56,8 +47,6 @@ point (the origin) can lie outside the domain of definition when `UniversallyClo
 * `AlgebraicGeometry.Scheme.exists_extension_of_interiorIso`: extension of an interior isomorphism
   `U' ≅ U` to an open `V' ⊆ X'` with codimension-at-least-two complement, preserving the interior
   and its complement.
-* `AlgebraicGeometry.Scheme.notMem_domain_affineLine_to_gm`: non-extension counterexample at the
-  origin of `𝔸¹_k ⤏ 𝔾_{m,k}`.
 
 ## References
 
@@ -199,16 +188,6 @@ section InteriorIso
 
 variable {X' X S : Scheme.{u}} (sX' : X' ⟶ S) (sX : X ⟶ S)
 
-/-- Every point outside the extended domain of an `S`-partial isomorphism has codimension at least
-two. -/
-theorem PartialIso.two_le_coheight_of_notMem_domainOver [IsIntegral X'] [IsLocallyNoetherian X']
-    [IsNormalScheme X'] [UniversallyClosed sX] [LocallyOfFiniteType sX]
-    (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX) {x : X'}
-    (hx : x ∉ φ.toRationalMap.domainOver sX' sX) :
-    2 ≤ Order.coheight x :=
-  have := hφ.toRationalMap
-  φ.toRationalMap.two_le_coheight_of_notMem_domainOver hx
-
 /-- **Extension of an interior isomorphism across codimension two** (Deligne *Théorie de Hodge II*
 (3.2.5) (ii); Hacking–Keel Remark 2-2): given an `S`-isomorphism `e : U' ≅ U` between nonempty
 opens of `X'` and `X`, with `X'` locally Noetherian normal integral and separated over `S`, and `X`
@@ -238,70 +217,10 @@ theorem exists_extension_of_interiorIso [IsIntegral X'] [IsLocallyNoetherian X']
     φ.preimage_target_toPartialMapOver sX' sX hφ,
     φ.preimage_compl_target_toPartialMapOver sX' sX hφ,
     φ.isIso_morphismRestrict_toPartialMapOver sX' sX hφ⟩
-  · exact φ.two_le_coheight_of_notMem_domainOver sX' sX hφ
+  · exact φ.toRationalMap.two_le_coheight_of_notMem_domainOver
       ((φ.toRationalMap.toPartialMapOver_domain sX' sX) ▸ hx)
   · exact φ.homOfLE_comp_toPartialMapOver_hom sX' sX hφ
 
 end InteriorIso
-
-/-! ### Non-extension counterexample without properness -/
-
-section Counterexample
-
-/-- **Properness cannot be dropped:** on `𝔸¹_k = Spec k[X]` over a field `k`, the origin `(X)`
-has codimension one yet lies outside the domain of definition of the rational map `𝔸¹_k ⤏ 𝔾_{m,k}`
-induced by the inclusion `D(X) ≅ Spec k[X, X⁻¹]`. -/
-theorem notMem_domain_affineLine_to_gm (k : Type u) [Field k] :
-    let A := CommRingCat.of (Polynomial k)
-    let B := CommRingCat.of (Localization.Away (Polynomial.X : Polynomial k))
-    let origin : Spec A :=
-      ⟨Ideal.span {Polynomial.X},
-        (PrincipalIdealRing.isMaximal_of_irreducible Polynomial.irreducible_X).isPrime⟩
-    let U : (Spec A).Opens := PrimeSpectrum.basicOpen (Polynomial.X : Polynomial k)
-    let P : (Spec A).PartialMap (Spec B) :=
-      ⟨U, U.isOpen.dense ⟨genericPoint (Spec A), by
-        rw [genericPoint_eq_bot_of_affine]
-        change (⊥ : PrimeSpectrum (Polynomial k)) ∈
-          PrimeSpectrum.basicOpen (Polynomial.X : Polynomial k)
-        rw [PrimeSpectrum.mem_basicOpen, PrimeSpectrum.asIdeal_bot, Ideal.mem_bot]
-        exact Polynomial.X_ne_zero⟩,
-        (basicOpenIsoSpecAway (R := A) Polynomial.X).hom⟩
-    Order.coheight origin = 1 ∧ origin ∉ P.toRationalMap.domain := by
-  intro A B origin U P
-  have hmax : origin.asIdeal.IsMaximal :=
-    PrincipalIdealRing.isMaximal_of_irreducible Polynomial.irreducible_X
-  refine ⟨by rw [← idealHeight_eq_coheight A origin, IsPrincipalIdealRing.height_eq_one_of_isMaximal
-    origin.asIdeal (Polynomial.not_isField k)], fun hmem ↦ ?_⟩
-  obtain ⟨g, horg, hgf⟩ := RationalMap.mem_domain.mp hmem
-  let ιB : Spec B ⟶ Spec A := Spec.map (CommRingCat.ofHom (algebraMap A B))
-  have hgf_ff : g.fromFunctionField ≫ ιB = (Spec A).fromSpecStalk (genericPoint (Spec A)) := by
-    have hP : P.toRationalMap.fromFunctionField ≫ ιB =
-        (Spec A).fromSpecStalk (genericPoint (Spec A)) := by
-      rw [RationalMap.fromFunctionField_toRationalMap, PartialMap.fromFunctionField,
-        PartialMap.fromSpecStalkOfMem, Category.assoc,
-        basicOpenIsoSpecAway_hom_SpecMap (R := A) Polynomial.X, Opens.fromSpecStalkOfMem_ι]
-    rwa [← hgf, RationalMap.fromFunctionField_toRationalMap] at hP
-  have hg_loc : g.fromSpecStalkOfMem horg ≫ ιB = (Spec A).fromSpecStalk origin := by
-    obtain ⟨φ₁, hφ₁⟩ := Spec.map_surjective (g.fromSpecStalkOfMem horg ≫ ιB)
-    obtain ⟨φ₂, hφ₂⟩ := Spec.map_surjective ((Spec A).fromSpecStalk origin)
-    have hspec : φ₁ ≫ (Spec A).presheaf.stalkSpecializes (genericPoint_specializes origin) =
-        φ₂ ≫ (Spec A).presheaf.stalkSpecializes (genericPoint_specializes origin) := by
-      rw [← Spec.map_inj, Spec.map_comp, Spec.map_comp, hφ₁, hφ₂,
-        PartialMap.SpecMap_stalkSpecializes_fromSpecStalkOfMem_assoc, hgf_ff,
-        SpecMap_stalkSpecializes_fromSpecStalk]
-    have hring : φ₁ = φ₂ := CommRingCat.hom_ext (RingHom.ext fun r ↦
-      TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_injective (genericPoint_specializes origin)
-        (congrArg (fun h : A ⟶ _ ↦ h r) hspec))
-    rw [← hφ₁, ← hφ₂, hring]
-  let x0 : Spec ((Spec A).presheaf.stalk origin) := IsLocalRing.closedPoint _
-  have hrange : origin ∈ Set.range (PrimeSpectrum.comap (algebraMap A B)) :=
-    ⟨g.fromSpecStalkOfMem horg x0,
-      (Spec.map_apply (CommRingCat.ofHom (algebraMap A B)) _).symm.trans
-        (by rw [← Scheme.Hom.comp_apply, hg_loc, fromSpecStalk_closedPoint])⟩
-  rw [PrimeSpectrum.localization_away_comap_range
-    (Localization.Away (Polynomial.X : Polynomial k)) Polynomial.X] at hrange
-  exact hrange (Ideal.subset_span rfl)
-
-end Counterexample
 
 end AlgebraicGeometry.Scheme
