@@ -32,6 +32,9 @@ The Fourier transform is Mathlib's `𝓕 F ξ = ∫ e^{-2πi x ξ} F x dx`.
 
 ## Main results
 
+* `TauCeti.integrable_norm_fourier_sq_of_support_subset`: `‖𝓕 F‖²` is integrable.
+* `TauCeti.integral_norm_fourier_sq_of_support_subset`: Plancherel's theorem
+  `∫ ‖𝓕 F‖² = ∫ ‖F‖²`.
 * `TauCeti.setIntegral_Icc_norm_fourier_sq_le`: `∫_{-T}^{T} ‖𝓕 F‖² ≤ 2T |s| ∫ ‖F‖²`.
 * `TauCeti.mul_integral_norm_sq_le_integral_mul_norm_fourier_sq`: the weighted lower bound
   `c (1 - 2T |s|) ∫ ‖F‖² ≤ ∫ w ‖𝓕 F‖²`.
@@ -71,6 +74,23 @@ theorem setIntegral_Icc_norm_fourier_sq_le [NormedSpace ℂ E] (hF : MemLp F 2)
         exact hF.sq_integral_norm_le_measureReal_mul_integral_norm_sq hFs hs
     _ = 2 * T * volume.real s * ∫ x, ‖F x‖ ^ 2 := by ring
 
+/-- If `F ∈ L²(ℝ)` vanishes off a set of finite measure, then `‖𝓕 F‖²` is integrable. -/
+theorem integrable_norm_fourier_sq_of_support_subset [InnerProductSpace ℂ E] [CompleteSpace E]
+    (hF : MemLp F 2) (hFs : Function.support F ⊆ s) (hs : volume s ≠ ∞) :
+    Integrable fun ξ ↦ ‖𝓕 F ξ‖ ^ 2 := by
+  refine (Integrable.memLp_fourier_two ?_ hF).integrable_norm_pow two_ne_zero
+  exact hF.integrable_of_ae_notMem_eq_zero one_le_two hs
+    (.of_forall fun _ hx ↦ Function.notMem_support.mp fun h ↦ hx (hFs h))
+
+/-- **Plancherel's theorem for short support.** If `F ∈ L²(ℝ)` vanishes off a set of finite
+measure, then `∫ ‖𝓕 F‖² = ∫ ‖F‖²`. -/
+theorem integral_norm_fourier_sq_of_support_subset [InnerProductSpace ℂ E] [CompleteSpace E]
+    (hF : MemLp F 2) (hFs : Function.support F ⊆ s) (hs : volume s ≠ ∞) :
+    ∫ ξ, ‖𝓕 F ξ‖ ^ 2 = ∫ x, ‖F x‖ ^ 2 := by
+  refine Integrable.integral_norm_sq_fourier ?_ hF
+  exact hF.integrable_of_ae_notMem_eq_zero one_le_two hs
+    (.of_forall fun _ hx ↦ Function.notMem_support.mp fun h ↦ hx (hFs h))
+
 /-- **An uncertainty principle for short support.** Let `F ∈ L²(ℝ)` vanish off a set `s` of
 finite measure `|s|`, and let `w ≥ 0` be a weight that is at least `c ≥ 0` at every frequency
 `|ξ| > T ≥ 0`, with `w ‖𝓕 F‖²` integrable. Then `c (1 - 2T |s|) ∫ ‖F‖² ≤ ∫ w ‖𝓕 F‖²`. -/
@@ -79,10 +99,7 @@ theorem mul_integral_norm_sq_le_integral_mul_norm_fourier_sq [InnerProductSpace 
     {w : ℝ → ℝ} {c T : ℝ} (hc : 0 ≤ c) (hT : 0 ≤ T) (hw : ∀ ξ, 0 ≤ w ξ)
     (hwc : ∀ ξ, T < |ξ| → c ≤ w ξ) (hwF : Integrable fun ξ ↦ w ξ * ‖𝓕 F ξ‖ ^ 2) :
     c * (1 - 2 * T * volume.real s) * ∫ x, ‖F x‖ ^ 2 ≤ ∫ ξ, w ξ * ‖𝓕 F ξ‖ ^ 2 := by
-  have hF₁ : Integrable F := hF.integrable_of_ae_notMem_eq_zero one_le_two hs
-    (.of_forall fun _ hx ↦ Function.notMem_support.mp fun h ↦ hx (hFs h))
-  have hG : Integrable fun ξ ↦ ‖𝓕 F ξ‖ ^ 2 :=
-    (hF₁.memLp_fourier_two hF).integrable_norm_pow two_ne_zero
+  have hG := integrable_norm_fourier_sq_of_support_subset hF hFs hs
   -- Pointwise, `w ≥ c` off `[-T, T]` and `w ≥ 0` on it.
   have hpt (ξ : ℝ) : c * ‖𝓕 F ξ‖ ^ 2 - c * (Icc (-T) T).indicator (fun ξ ↦ ‖𝓕 F ξ‖ ^ 2) ξ ≤
       w ξ * ‖𝓕 F ξ‖ ^ 2 := by
@@ -99,7 +116,7 @@ theorem mul_integral_norm_sq_le_integral_mul_norm_fourier_sq [InnerProductSpace 
     ((hG.const_mul c).sub ((hG.indicator measurableSet_Icc).const_mul c)) hwF hpt
   rw [integral_sub (hG.const_mul c) ((hG.indicator measurableSet_Icc).const_mul c),
     integral_const_mul, integral_const_mul, integral_indicator measurableSet_Icc,
-    hF₁.integral_norm_sq_fourier hF] at hmono
+    integral_norm_fourier_sq_of_support_subset hF hFs hs] at hmono
   have hlow := mul_le_mul_of_nonneg_left (setIntegral_Icc_norm_fourier_sq_le hF hFs hs hT) hc
   linarith
 

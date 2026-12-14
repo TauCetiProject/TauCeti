@@ -15,6 +15,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import TauCeti.Analysis.Calculus.Deriv.Fract
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 public import Mathlib.MeasureTheory.Function.Floor
+public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Analysis.SpecialFunctions.Integrals.Periodic.Stieltjes
 
 /-!
@@ -44,7 +45,10 @@ formula on sectors and to the Stieltjes representation of the Stirling remainder
 
 On the closed right half-plane, `Complex.abs_re_digamma_sub_le_of_re_nonneg` bounds the error in
 the real part by `1 / (2 * √2 * ‖z‖ ^ 2)`, using the sector bound and Mathlib's
-`Complex.abs_re_le_norm`. The case `z = 0` uses Lean's totalized values at the pole.
+`Complex.abs_re_le_norm`. The case `z = 0` uses Lean's totalized values at the pole. On the line
+`Re z = 1/4` this gives `Re ψ(1/4 + it) ≥ log⁺ (2|t|) - 10`
+(`Complex.posLog_sub_le_re_digamma_quarter_add_mul_I`), the lower bound used for the frequency
+term of the archimedean part of Weil's explicit formula.
 
 The positive-strip estimate `Complex.exists_norm_digamma_le_log` supplies the logarithmic
 growth needed in the archimedean term of explicit formulas. Its proof adapts Robby
@@ -453,6 +457,42 @@ theorem abs_re_digamma_sub_le_of_re_nonneg {z : ℂ} (hz : 0 ≤ z.re) :
   simp only [add_re, sub_re, log_re] at hre
   rw [sub_sub_eq_add_sub, add_sub_right_comm]
   exact hre.trans hbound
+
+/-- On the line `Re z = 1/4`, the digamma function has real part at least `log⁺ (2|t|) - 10`
+at height `t`. -/
+theorem posLog_sub_le_re_digamma_quarter_add_mul_I (t : ℝ) :
+    Real.posLog (2 * |t|) - 10 ≤ (digamma (1 / 4 + t * I)).re := by
+  set z : ℂ := 1 / 4 + t * I
+  have hre : z.re = 1 / 4 := by simp [z]
+  have him : z.im = t := by simp [z]
+  have hz₁ : 1 / 4 ≤ ‖z‖ := hre ▸ (le_abs_self _).trans (abs_re_le_norm z)
+  have hz₂ : |t| ≤ ‖z‖ := him ▸ abs_im_le_norm z
+  have hz : 0 < ‖z‖ := by linarith
+  -- The second-order expansion `Re ψ(z) ≈ log ‖z‖ - Re (1 / (2z))` with its error term.
+  have hψ := (abs_le.mp (abs_re_digamma_sub_le_of_re_nonneg (z := z) (by rw [hre]; norm_num))).1
+  have hinv : ((2 * z)⁻¹).re ≤ 2 := by
+    calc ((2 * z)⁻¹).re ≤ ‖(2 * z)⁻¹‖ := re_le_norm _
+      _ = 1 / (2 * ‖z‖) := by rw [norm_inv, norm_mul, Complex.norm_two, one_div]
+      _ ≤ 2 := by
+        rw [div_le_iff₀ (by positivity)]
+        linarith
+  have hsqrt : 4 / 3 ≤ √2 := by
+    rw [Real.le_sqrt (by norm_num) (by norm_num)]
+    norm_num
+  have herr : 1 / (2 * √2 * ‖z‖ ^ 2) ≤ 6 := by
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith [mul_le_mul hz₁ hz₁ (by norm_num) hz.le]
+  -- `log⁺ (2|t|) ≤ log (4 ‖z‖) = log 4 + log ‖z‖`, and `log 4 = 2 log 2 < 2`.
+  have hlog : Real.posLog (2 * |t|) ≤ Real.log 4 + Real.log ‖z‖ := by
+    rw [← Real.log_mul (by norm_num) hz.ne', ← Real.posLog_eq_log (by
+      rw [abs_of_pos (by positivity)]
+      linarith)]
+    exact Real.posLog_le_posLog (by linarith [abs_nonneg t]) (by linarith)
+  have hlog4 : Real.log 4 < 2 := by
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
+    push_cast
+    linarith [Real.log_two_lt_d9]
+  linarith
 
 /-! ### Logarithmic growth to the right of the imaginary axis -/
 

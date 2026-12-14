@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Restriction and set integration on finite-measure sets
@@ -547,27 +548,16 @@ theorem MemLp.sq_integral_norm_le_measureReal_mul_integral_norm_sq {F : Type*}
     (hs : μ s ≠ ⊤) :
     (∫ x, ‖g x‖ ∂μ) ^ 2 ≤ μ.real s * ∫ x, ‖g x‖ ^ 2 ∂μ := by
   set t := toMeasurable μ s
-  have : IsFiniteMeasure (μ.restrict t) :=
-    isFiniteMeasure_restrict.2 (by rwa [measure_toMeasurable])
   have hgt (x : X) (hx : x ∉ t) : g x = 0 :=
     Function.notMem_support.mp fun h ↦ hx (subset_toMeasurable μ s (hgs h))
   have h₁ : ∫ x in t, ‖g x‖ ∂μ = ∫ x, ‖g x‖ ∂μ :=
     setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [hgt x hx]
   have h₂ : ∫ x in t, ‖g x‖ ^ 2 ∂μ = ∫ x, ‖g x‖ ^ 2 ∂μ :=
     setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [hgt x hx]
-  -- Cauchy–Schwarz for `‖g‖` and `1` on `t ⊇ s`, which has the measure of `s`.
-  have h := integral_mul_le_Lp_mul_Lq_of_nonneg (μ := μ.restrict t)
-    Real.HolderConjugate.two_two (f := fun x ↦ ‖g x‖) (g := fun _ ↦ (1 : ℝ))
-    (.of_forall fun _ ↦ norm_nonneg _) (.of_forall fun _ ↦ zero_le_one)
-    (by simpa using hg.norm.restrict t) (memLp_const _)
-  simp only [mul_one, one_pow, integral_const, smul_eq_mul,
-    measureReal_restrict_apply_univ, Real.rpow_two, h₁, h₂] at h
   have hts : μ.real t = μ.real s := by simp [measureReal_def, t, measure_toMeasurable]
-  rw [hts, ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow, ← Real.sqrt_mul
-    (integral_nonneg fun _ ↦ by positivity)] at h
-  rw [mul_comm]
-  exact (Real.le_sqrt (integral_nonneg fun _ ↦ norm_nonneg _)
-    (mul_nonneg (integral_nonneg fun _ ↦ by positivity) measureReal_nonneg)).mp h
+  have h := TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq (μ := μ) (fun x ↦ ‖g x‖) t
+    (by rwa [measure_toMeasurable]) (hg.integrable_norm_pow two_ne_zero).integrableOn
+  rwa [h₁, h₂, hts] at h
 
 end Subset
 
