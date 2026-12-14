@@ -245,15 +245,6 @@ theorem degree_le_two_of_reachable_of_apply_mul_apply_eq_two [Fintype B] (h : Is
     norm_num at huv
   have huvAdj : (diagramGraph A).Adj u v := h.diagramGraph_adj_iff.mpr
     ⟨huvNe, fun hzero ↦ by rw [hzero] at huv; norm_num at huv⟩
-  have hgraph := diagramGraph_transpose A
-  let hgraphIso : diagramGraph A.transpose ≃g diagramGraph A :=
-    ⟨Equiv.refl B, by intro a b; simp only [hgraph, Equiv.refl_apply]⟩
-  have hdegree : (diagramGraph A.transpose).degree c = (diagramGraph A).degree c := by
-    have hdegree := hgraphIso.symm.degree_eq c
-    -- The inverse of this identity graph isomorphism is definitionally the identity on vertices,
-    -- but simplification does not unfold its bundled inverse equivalence.
-    change (diagramGraph A.transpose).degree c = (diagramGraph A).degree c at hdegree
-    exact hdegree
   rcases h.isAcyclic_diagramGraph.dist_eq_dist_add_one_of_adj_of_reachable
       c huvAdj hreach with hdist | hdist
   · rcases Int.eq_neg_one_and_eq_neg_two_or_of_mul_eq_two
@@ -263,14 +254,14 @@ theorem degree_le_two_of_reachable_of_apply_mul_apply_eq_two [Fintype B] (h : Is
         (c := c) (near := v) (far := u) h hc hdist hvuEntry
     · exact false_of_three_le_degree_of_dist_eq_add_one_of_apply_eq_neg_two
         (c := c) (near := v) (far := u) h.transpose
-        (by rw [hdegree]; exact hc) (by rw [hgraph]; exact hdist)
+        (by convert hc using 2; simp) (by simpa using hdist)
         (by simpa using huvEntry)
   · rcases Int.eq_neg_one_and_eq_neg_two_or_of_mul_eq_two
       (h.isGeneralizedCartan.offDiag_nonpos _ _ huvNe) huv with
       ⟨_, hvuEntry⟩ | ⟨huvEntry, _⟩
     · exact false_of_three_le_degree_of_dist_eq_add_one_of_apply_eq_neg_two h.transpose
         (c := c) (near := u) (far := v)
-        (by rw [hdegree]; exact hc) (by rw [hgraph]; exact hdist)
+        (by convert hc using 2; simp) (by simpa using hdist)
         (by simpa using hvuEntry)
     · exact false_of_three_le_degree_of_dist_eq_add_one_of_apply_eq_neg_two
         (c := c) (near := u) (far := v) h hc hdist huvEntry

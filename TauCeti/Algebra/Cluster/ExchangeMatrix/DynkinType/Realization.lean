@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.DynkinType
 
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Irreducible
-import TauCeti.LinearAlgebra.RootSystem.FiniteType.Symmetrizable
+import TauCeti.LinearAlgebra.RootSystem.RootLength
 import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
 /-!
