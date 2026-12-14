@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Bigraded.InternalGrading
 public import TauCeti.Algebra.Bigraded.Stabilization
 public import TauCeti.KnotTheory.Grid.Homology.PartiallyBlocked.Bigraded
 public import TauCeti.KnotTheory.Grid.Homology.Series.SimplyBlocked
-import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
 # The bigraded series of fully blocked grid homology
@@ -87,18 +87,6 @@ local notation "F" => ZMod 2
 
 /-! ### The Poincaré series of partially blocked homology -/
 
-/-- If the columns `S` meet every link component, only finitely many collapsed bidegree pieces of
-the partially blocked homology of `S` are nonzero, since that homology is finite-dimensional. -/
-private theorem finite_support_finrank_collapsedBigradedPartiallyBlockedHomologyGrading_piece
-    {S : Finset (Fin n)} (hS : Set.SurjOn G.componentOfColumn S Set.univ) :
-    (Function.support fun g => Module.finrank F
-      ((G.collapsedBigradedPartiallyBlockedHomologyGrading S).piece g)).Finite := by
-  have := G.finite_partiallyBlockedHomology_of_surjOn hS
-  exact (G.collapsedBigradedPartiallyBlockedHomologyGrading S).finite_piece_ne_bot.subset
-    fun g hg hbot => by
-      rw [Function.mem_support, hbot, finrank_bot] at hg
-      exact hg rfl
-
 /-- The bigraded Poincaré series of the partially blocked grid homology of a set `S` of columns
 meeting every link component, in the (`O`-Maslov, collapsed Alexander) bidegrees: its coefficient
 in bidegree `g` is the dimension of the bidegree-`g` piece. When `S` contains exactly one column of
@@ -106,8 +94,8 @@ each component it is the Poincaré series of simply blocked grid homology `G-hat
 when `S` contains every column it is that of fully blocked grid homology `GH~`. -/
 noncomputable def collapsedBigradedPartiallyBlockedHomologyPoincareSeries {S : Finset (Fin n)}
     (hS : Set.SurjOn G.componentOfColumn S Set.univ) : Bigraded.Series :=
-  AddMonoidAlgebra.ofCoeff <| Finsupp.ofSupportFinite _
-    (G.finite_support_finrank_collapsedBigradedPartiallyBlockedHomologyGrading_piece hS)
+  have := G.finite_partiallyBlockedHomology_of_surjOn hS
+  (G.collapsedBigradedPartiallyBlockedHomologyGrading S).poincareSeries
 
 /-- Each coefficient is the dimension of the corresponding homogeneous piece of partially blocked
 homology. -/
@@ -115,25 +103,18 @@ homology. -/
 theorem coeff_collapsedBigradedPartiallyBlockedHomologyPoincareSeries {S : Finset (Fin n)}
     (hS : Set.SurjOn G.componentOfColumn S Set.univ) (g : ℤ × ℤ) :
     (G.collapsedBigradedPartiallyBlockedHomologyPoincareSeries hS).coeff g =
-      Module.finrank F ((G.collapsedBigradedPartiallyBlockedHomologyGrading S).piece g) := by
-  rw [collapsedBigradedPartiallyBlockedHomologyPoincareSeries, AddMonoidAlgebra.coeff_ofCoeff,
-    Finsupp.ofSupportFinite_coe]
+      Module.finrank F ((G.collapsedBigradedPartiallyBlockedHomologyGrading S).piece g) :=
+  have := G.finite_partiallyBlockedHomology_of_surjOn hS
+  InternalGrading.coeff_poincareSeries _ g
 
 /-- The total dimension of the series is the dimension of the partially blocked homology. -/
 @[simp]
 theorem totalDim_collapsedBigradedPartiallyBlockedHomologyPoincareSeries {S : Finset (Fin n)}
     (hS : Set.SurjOn G.componentOfColumn S Set.univ) :
     Bigraded.totalDim (G.collapsedBigradedPartiallyBlockedHomologyPoincareSeries hS) =
-      Module.finrank F (G.partiallyBlockedHomology S) := by
+      Module.finrank F (G.partiallyBlockedHomology S) :=
   have := G.finite_partiallyBlockedHomology_of_surjOn hS
-  rw [Bigraded.totalDim_apply, ← finsum_finrank_eq_finrank_of_isInternal
-    (G.collapsedBigradedPartiallyBlockedHomologyGrading S).isInternal
-    (G.collapsedBigradedPartiallyBlockedHomologyGrading S).finite_piece_ne_bot,
-    finsum_eq_sum_of_support_subset _ (s :=
-      (G.collapsedBigradedPartiallyBlockedHomologyPoincareSeries hS).coeff.support) fun g hg => ?_]
-  · simp only [Finsupp.sum, coeff_collapsedBigradedPartiallyBlockedHomologyPoincareSeries]
-  · rwa [Finset.mem_coe, Finsupp.mem_support_iff,
-      coeff_collapsedBigradedPartiallyBlockedHomologyPoincareSeries]
+  InternalGrading.totalDim_poincareSeries _
 
 /-- Blocking the columns of `D`, disjoint from columns `S` that meet every link component,
 multiplies the series of `S` by `W ^ |D|`, bidegree by bidegree. -/
