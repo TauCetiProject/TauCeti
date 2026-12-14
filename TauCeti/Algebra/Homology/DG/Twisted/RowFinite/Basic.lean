@@ -67,10 +67,11 @@ is a cycle.
   `RowFiniteTwistingCocycle.sum_subtype_m_mul_m_of_eq_add_two`,
   `RowFiniteTwistingCocycle.indexRowSupport`), and the resulting differential graded left module
   (`RowFiniteTwistingCocycle.isDGLeftModule_rowFiniteTwistedDifferential`).
-* `RowFiniteTwistingCocycle.ofFintype`, `TwistingCocycle.toRowFinite` and
-  `linearEquivFunOnFinite_rowFiniteTwistedDifferential`: recovery of the finite prototype, and of
-  any matrix satisfying the twisting equation on a finite set, through
-  `Finsupp.linearEquivFunOnFinite`.
+* `RowFiniteTwistingCocycle.ofFintype`, `TwistingCocycle.toRowFinite`,
+  `linearEquivFunOnFinite_rowFiniteTwistedDifferential` and
+  `TwistingCocycle.linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite`: recovery of
+  the finite prototype, and of any matrix satisfying the twisting equation on a finite set,
+  through `Finsupp.linearEquivFunOnFinite`.
 * `TwistingCocycle.wellFounded_mem_support_toRowFinite`: a finite twisting cocycle is semi-free.
 
 ## References
@@ -241,6 +242,35 @@ noncomputable instance instDecompositionRowFiniteTotalGrading :
     (iSupIndep_rowFiniteTotalGrading 𝒜 ind)
     (iSup_rowFiniteTotalGrading_eq_top 𝒜 ind)).chooseDecomposition
 
+/-- **Vectors carried by a set of generators form a homogeneous submodule**: the homogeneous
+components, for the total grading, of a vector carried by the generators in `s` are carried by the
+same generators. -/
+theorem isHomogeneous_supported {S : Type*} [Semiring S] [Module S A] (s : Set P) :
+    SetLike.IsHomogeneous (rowFiniteTotalGrading 𝒜 ind) (Finsupp.supported A S s) := by
+  classical
+  intro n f hf
+  rw [Finsupp.mem_supported] at hf ⊢
+  -- Restricting to the generators in `s` preserves total degrees and fixes `f`, so it fixes the
+  -- components of `f` too, which therefore lie in its range.
+  let r := (Finsupp.supported A R s).subtype ∘ₗ Finsupp.restrictDom A R s
+  have hr : LinearMap.IsHomogeneous r (rowFiniteTotalGrading 𝒜 ind)
+      (rowFiniteTotalGrading 𝒜 ind) 0 :=
+    LinearMap.isHomogeneous_def.mpr fun _ g hg ↦ by
+      rw [add_zero, mem_rowFiniteTotalGrading_iff]
+      intro x
+      simp only [r, LinearMap.comp_apply, Submodule.subtype_apply, Finsupp.restrictDom_apply,
+        Finsupp.filter_apply]
+      split_ifs
+      · exact (mem_rowFiniteTotalGrading_iff 𝒜 ind).1 hg x
+      · exact zero_mem _
+  have hrf : r f = f := congrArg Subtype.val
+    (LinearMap.congr_fun (Finsupp.restrictDom_comp_subtype (M := A) (R := R) s)
+      ⟨f, (Finsupp.mem_supported R f).2 hf⟩)
+  have key := hr.map_decompose n f
+  rw [add_zero, hrf] at key
+  rw [← key, ← Finsupp.mem_supported R]
+  exact (Finsupp.restrictDom A R s _).property
+
 end GradingDecomposition
 
 /-! ### Koszul-signed extension -/
@@ -279,6 +309,14 @@ theorem rowFiniteSignedMap_congr {h h' : P → M} {f : P →₀ A}
     rowFiniteSignedMap (𝒜 := 𝒜) h f = rowFiniteSignedMap (𝒜 := 𝒜) h' f := by
   simp only [rowFiniteSignedMap_apply]
   exact Finsupp.sum_congr fun x hx ↦ by rw [hh x hx]
+
+/-- The signed extension of a vector lies in an `A`-submodule containing the images of the
+generators in its support. -/
+theorem rowFiniteSignedMap_mem_submodule_of_forall_mem_support {N₀ : Submodule A M} {h : P → M}
+    {f : P →₀ A} (hh : ∀ x ∈ f.support, h x ∈ N₀) : rowFiniteSignedMap (𝒜 := 𝒜) h f ∈ N₀ := by
+  rw [rowFiniteSignedMap_apply]
+  exact AddSubmonoidClass.finsuppSum_mem _ _ _ fun x hx ↦
+    N₀.smul_mem _ (hh x (Finsupp.mem_support_iff.2 hx))
 
 /-- An `A`-linear map commutes with the signed extension: applying it after the signed extension
 of `h` is the signed extension of its composite with `h`. -/
@@ -1161,6 +1199,17 @@ noncomputable def toRowFinite (m : TwistingCocycle 𝒜 d P ind) :
 theorem toRowFinite_m (m : TwistingCocycle 𝒜 d P ind) (x y : P) :
     m.toRowFinite.m x y = m.m x y :=
   (rfl)
+
+/-- **The row-finite twisted differential of a finite twisting cocycle is its twisted
+differential**, on the free module written as functions through
+`Finsupp.linearEquivFunOnFinite`. -/
+theorem linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite
+    [DirectSum.Decomposition 𝒜] (m : TwistingCocycle 𝒜 d P ind) (g : P →₀ A) :
+    Finsupp.linearEquivFunOnFinite R A P
+        (rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) m.toRowFinite.m g) =
+      twistedDifferential m.m 𝒜 d (Finsupp.linearEquivFunOnFinite R A P g) := by
+  rw [linearEquivFunOnFinite_rowFiniteTwistedDifferential]
+  simp only [toRowFinite_m]
 
 /-- **A finite twisting cocycle is semi-free**: it is one-sided and its indices are bounded below,
 so the row relation `y ∈ (m x).support` of its finite-support rows is well-founded. -/
