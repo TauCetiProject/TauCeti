@@ -58,10 +58,15 @@ biproducts, it has finite orthogonal sums
 
 ## Implementation notes
 
-The supremum defining the norm runs over every object `Z`, so that the action on columns is
-functorial in the matrix: composition is then contractive, and the C*-identity `‖f†f‖ = ‖f‖²`
-follows from the C*-identity of adjointable operators. Completeness follows from the comparison
-with the norms of the entries. Positivity of `f†f` in `End M`, which gives the C*-category
+The construction generalizes Mathlib's `CStarMatrix` (`Mathlib.Analysis.CStarAlgebra.CStarMatrix`),
+whose norm is the operator norm of the action on `C⋆ᵐᵒᵈ(A, n → A)`, and follows its plan: the
+action on columns (`CStarMatrix.toCLM`), the norm as an operator norm (`CStarMatrix.norm_def`), the
+adjoint by the conjugate transpose (`CStarMatrix.inner_toCLM_conjTranspose_left`), the entry bound
+(`CStarMatrix.norm_entry_le_norm`), injectivity of the action (`CStarMatrix.toCLM_injective`) and
+completeness by comparison with the norms of the entries. Here the supremum defining the norm runs
+over every object `Z`, so that the action on columns is functorial in the matrix: composition is
+then contractive, and the C*-identity `‖f†f‖ = ‖f‖²` follows from the C*-identity of adjointable
+operators. Positivity of `f†f` in `End M`, which gives the C*-category
 structure through `TauCeti.CStarCategory.ofSpectrumNonneg`, comes from the norm characterization
 of positivity in a unital C*-algebra (`IsSelfAdjoint.nonneg_iff_norm_algebraMap_sub_le`):
 `‖t - f†f‖ ≤ t` for `t = ‖f†f‖` holds in each column representation, where `f†f` acts as the
@@ -122,7 +127,7 @@ private theorem norm_colLinearMap_le (Z : C) {M N : Mat_ C} (f : M ⟶ N) (v : C
         rw [colLinearMap_apply]
         refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
         exact (CStarCategory.norm_comp_le _ _).trans <| mul_le_mul_of_nonneg_right
-          (norm_apply_le_norm v i) (CStarCategory.norm_nonneg _)
+          (WithCStarModule.norm_apply_le_norm v i) (CStarCategory.norm_nonneg _)
     _ = (∑ i, ∑ j, ‖f i j‖) * ‖v‖ := by
         rw [Finset.sum_comm, Finset.sum_mul]
         simp_rw [Finset.sum_mul, mul_comm ‖v‖]
@@ -216,12 +221,12 @@ private theorem norm_apply_le_norm_columnRep {M N : Mat_ C} (f : M ⟶ N) (i : M
   calc ‖f i j‖ = ‖columnRep (M.X i) f ((equiv _ _).symm (Pi.single i (𝟙 (M.X i)))) j‖ := by
         rw [columnRep_single_id_apply]
     _ ≤ ‖columnRep (M.X i) f ((equiv _ _).symm (Pi.single i (𝟙 (M.X i))))‖ :=
-        norm_apply_le_norm _ _
+        WithCStarModule.norm_apply_le_norm _ _
     _ ≤ ‖columnRep (M.X i) f‖ * ‖(equiv (End (M.X i))ᵐᵒᵖ (Π k, M.X i ⟶ M.X k)).symm
           (Pi.single i (𝟙 (M.X i)))‖ := AdjointableMap.le_opNorm _ _
     _ ≤ ‖columnRep (M.X i) f‖ * 1 := by
         refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-        rw [norm_single]
+        rw [WithCStarModule.norm_single]
         exact CStarCategory.norm_id_le_one _
     _ = ‖columnRep (M.X i) f‖ := mul_one _
 
@@ -342,7 +347,8 @@ theorem columnRep_injective {M N : Mat_ C} :
   refine sub_eq_zero.1 (((normedSpaceCore M N).norm_eq_zero_iff _).1
     (le_antisymm ?_ (norm_nonneg' _)))
   refine norm_le_of_forall_norm_columnRep_le le_rfl fun Z => ?_
-  rw [columnRep_sub, show columnRep Z f = columnRep Z g from congrFun h Z, sub_self, norm_zero]
+  have hZ : columnRep Z f = columnRep Z g := congrFun h Z
+  rw [columnRep_sub, hZ, sub_self, norm_zero]
 
 /-- An element of the linking algebra `End M` is self-adjoint exactly when its action on the
 columns over every object is self-adjoint. -/
