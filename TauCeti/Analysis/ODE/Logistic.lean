@@ -46,6 +46,8 @@ and nonincreasing when it starts above `K`, and the solution starting at `0` is 
   on `[0, ∞)`.
 * `TauCeti.tendsto_atTop_of_isIntegralCurveOn_logisticField`: for `r, K > 0`, a solution with
   `x 0 > 0` tends to the carrying capacity `K`.
+* `TauCeti.tendsto_logisticSolution_atTop_zero_of_neg`: for `r < 0` and `x₀ ≠ K` the logistic
+  solution tends to `0`.
 * `TauCeti.monotoneOn_of_isIntegralCurveOn_logisticField`,
   `TauCeti.antitoneOn_of_isIntegralCurveOn_logisticField`: for `r ≥ 0` a solution is
   nondecreasing on `[0, ∞)` when `0 ≤ x 0 ≤ K`, and for `K > 0` nonincreasing when `K ≤ x 0`.
@@ -220,6 +222,21 @@ theorem tendsto_logisticSolution_atTop {r : ℝ} (hr : 0 < r) (K : ℝ) {x₀ : 
   rw [logisticSolution_def]
   convert h using 2
   simp [hx₀]
+
+/-- For `r < 0` and `x₀ ≠ K` the logistic solution tends to `0`: its denominator grows like
+`(K - x₀) exp (-r t)`. -/
+theorem tendsto_logisticSolution_atTop_zero_of_neg {r : ℝ} (hr : r < 0) {K x₀ : ℝ}
+    (hK : K ≠ x₀) : Tendsto (logisticSolution r K x₀) atTop (𝓝 0) := by
+  have hexp : Tendsto (fun t ↦ Real.exp (r * t)) atTop (𝓝 0) :=
+    Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg hr)
+  have h := (hexp.const_mul (K * x₀)).div ((hexp.const_mul x₀).add_const (K - x₀))
+    (by simpa [sub_eq_zero] using hK)
+  rw [mul_zero, mul_zero, zero_add, zero_div] at h
+  refine h.congr fun t ↦ ?_
+  have hu := (Real.exp_pos (r * t)).ne'
+  simp only [Pi.div_apply, logisticSolution_def, Real.exp_neg]
+  rw [← mul_div_mul_right (K * x₀) _ hu, add_mul, mul_assoc (K - x₀), inv_mul_cancel₀ hu,
+    mul_one]
 
 /-- For `r ≥ 0` and an initial value in `[0, K]`, the logistic solution is nondecreasing on
 `[0, ∞)`. -/
