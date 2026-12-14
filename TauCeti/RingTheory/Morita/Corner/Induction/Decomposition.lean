@@ -93,11 +93,6 @@ theorem piEquiv_apply (x : he.Induction φ N) (a : ι) :
       mapCorner he φ hf ψ (g a) (mul_g_eq_g_mul htg hgt hcomm a) x :=
   LinearEquiv.ofPiDecomposition_apply x a
 
-/-- On a pure tensor the decomposition multiplies by the corresponding matrix unit. -/
-theorem piEquiv_tmul (b : B) (n : N) (a : ι) :
-    piEquiv htg hgt hcomm (tmul he φ b n) a = tmul hf ψ (b * g a) n :=
-  (LinearEquiv.ofPiDecomposition_apply _ a).trans (mapCorner_tmul _ _ _ _)
-
 /-- The inverse decomposition multiplies each summand by its reverse matrix unit and sums. -/
 @[simp]
 theorem piEquiv_symm_apply (y : ι → hf.Induction ψ N) :
