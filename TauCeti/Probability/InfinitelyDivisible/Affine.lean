@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
+import TauCeti.Probability.Distributions.Affine
 
 /-!
 # Affine images of laws with a Lévy–Khintchine triplet
@@ -162,6 +163,7 @@ theorem mapAffine_levyMeasure : (T.mapAffine ha d).levyMeasure = T.levyMeasure.m
   (rfl)
 
 /-- The exponent of the affine-image triplet: `ψ'(t) = ψ(a t) + i d t`. -/
+@[simp]
 theorem exponent_mapAffine (t : ℝ) :
     (T.mapAffine ha d).exponent t = T.exponent (a * t) + d * t * I := by
   have hint := integrable_mul_indicator_sub_indicator T.lintegral_min_lt_top
@@ -191,12 +193,9 @@ has triplet `T.mapAffine ha d`: Gaussian variance `a² σ²`, Lévy measure the 
 `x ↦ a x`, and drift `a b + d + a ∫ x (1{|x| ≤ 1 / |a|} - 1{|x| ≤ 1}) dν`. -/
 theorem map_mul_add (h : HasLevyTriplet μ T) {a : ℝ} (ha : a ≠ 0) (d : ℝ) :
     HasLevyTriplet (μ.map fun x ↦ a * x + d) (T.mapAffine ha d) := hasLevyTriplet_iff.2 fun t ↦ by
-  have hmap : μ.map (fun x ↦ a * x + d) = (μ.map (a * ·)).map (· + d) :=
-    (Measure.map_map (by fun_prop : Measurable fun x : ℝ ↦ x + d)
-      (by fun_prop : Measurable fun x : ℝ ↦ a * x)).symm
-  rw [hmap, charFun_map_add_const, charFun_map_mul, h.charFun_eq,
-    LevyTriplet.exponent_mapAffine, Complex.exp_add, real_inner_eq_re_inner]
-  simp [mul_comm]
+  have hAffine : (fun x ↦ a * x + d) = fun x ↦ d + a * x := funext fun _ ↦ add_comm _ _
+  rw [hAffine, Probability.charFun_map_affine, h.charFun_eq, LevyTriplet.exponent_mapAffine,
+    Complex.exp_add, mul_comm]
 
 /-- **Affine images**, for `a > 0`. If `μ` has triplet `T = (b, σ², ν)` and `a > 0`, the image of
 `μ` under `x ↦ a x + d` has Gaussian variance `a² σ²`, Lévy measure the image of `ν` under
