@@ -9,8 +9,11 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Differential.PeriodLattice
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 import Mathlib.RingTheory.SimpleModule.Basic
+import TauCeti.Analysis.Complex.RiemannSurface.Genus
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Complex.InverseFunction
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Topology.Instances.Shrink
 
 /-!
 # Surfaces of genus one are complex tori
@@ -95,22 +98,21 @@ theorem isLocalDiffeomorph_integralModPeriods (hω : ∀ x, ω.HolomorphicAt x)
   have hfc (y : X) (hy : y ∈ U) : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun z ↦ f z + c) y :=
     (hU y hy).1.add mdifferentiableAt_const
   -- the differential of `q ∘ (f + c)` at `x` is `ω x`: the differential of `q` is the identity,
-  -- and `mvfderiv` is by definition `mfderiv` with its values read in `ℂ`
+  -- and the differential of `f + c` is that of `f`, read in `ℂ` by `mvfderiv`
   have hderiv (v : ℂ) : mfderiv 𝓘(ℂ) 𝓘(ℂ) (fun y ↦ q (f y + c)) x v = ω x v := by
     refine (mfderiv_comp_apply x (hq _) (hfc x hxU) v).trans ?_
     rw [Submodule.mfderiv_orbitRelQuotient_mk, ← (hU x hxU).2,
       ← TauCeti.mvfderiv_add_const (c := c)]
-    rfl
-  -- a nonzero complex linear map `ℂ → ℂ` is bijective; the tangent spaces are by definition `ℂ`,
-  -- and `@id` reads the differentials as maps `ℂ →L[ℂ] ℂ` without changing them
-  have hL : @id (ℂ →L[ℂ] ℂ) (mfderiv 𝓘(ℂ) 𝓘(ℂ) (fun y ↦ q (f y + c)) x) =
-      @id (ℂ →L[ℂ] ℂ) (ω x) :=
-    ContinuousLinearMap.ext hderiv
+    exact (mvfderiv_apply_eq_mfderiv_apply (I := 𝓘(ℂ)) (fun z ↦ f z + c) x v).symm
+  -- it is nonzero since `ω x` is, and a nonzero complex linear map between the tangent spaces,
+  -- which are `ℂ`, is bijective
+  have hne : mfderiv 𝓘(ℂ) 𝓘(ℂ) (fun y ↦ q (f y + c)) x ≠ 0 := fun h ↦
+    hω₀ x <| ContinuousLinearMap.ext fun v ↦ (hderiv v).symm.trans (DFunLike.congr_fun h v)
+  have : IsSimpleModule ℂ (TangentSpace 𝓘(ℂ) x) := inferInstanceAs (IsSimpleModule ℂ ℂ)
+  have : IsSimpleModule ℂ (TangentSpace 𝓘(ℂ) (q (f x + c))) :=
+    inferInstanceAs (IsSimpleModule ℂ ℂ)
   have hb : Bijective (mfderiv 𝓘(ℂ) 𝓘(ℂ) (fun y ↦ q (f y + c)) x) :=
-    LinearMap.bijective_of_ne_zero
-      (f := (@id (ℂ →L[ℂ] ℂ) (mfderiv 𝓘(ℂ) 𝓘(ℂ) (fun y ↦ q (f y + c)) x)).toLinearMap) <| by
-        rw [hL]
-        exact fun h ↦ hω₀ x (ContinuousLinearMap.coe_injective h)
+    LinearMap.bijective_of_ne_zero (ContinuousLinearMap.coe_injective.ne hne)
   exact (MDifferentiableOn.isLocalDiffeomorphAt_of_bijective_mfderiv
     (fun y hy ↦ ((hq _).comp y (hfc y hy)).mdifferentiableWithinAt) (hUo.mem_nhds hxU)
     hb).congr_of_eventuallyEq hc
@@ -142,38 +144,48 @@ end TauCeti.RiemannSurface.OneForm
 
 namespace TauCeti.RiemannSurface
 
-variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X]
-  [T2Space X] [ConnectedSpace X]
+variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
+  [CompactSpace X] [T2Space X] [ConnectedSpace X]
 
 /-- A complex curve is a smooth real surface (`IsManifold.restrictScalars_of_ne_zero`). -/
 local instance : IsManifold 𝓘(ℝ, ℂ) (⊤ : ℕ∞) X :=
   IsManifold.restrictScalars_of_ne_zero _ one_ne_zero ‹_›
 
 open scoped ContDiff in
-/-- **Classification of compact Riemann surfaces of genus one.** A compact connected Riemann
-surface of genus one is biholomorphic to a complex torus `ℂ ⧸ L` for a lattice `L ⊂ ℂ`: the
-lattice of periods of a nonzero holomorphic `1`-form. -/
-theorem exists_zlattice_nonempty_diffeomorph_of_genus_eq_one (hg : genus X = 1) :
+/-- **Classification of compact Riemann surfaces of Euler characteristic zero.** A compact
+connected Riemann surface of Euler characteristic zero, that is of genus one, is biholomorphic to a
+complex torus `ℂ ⧸ L` for a lattice `L ⊂ ℂ`: the lattice of periods of a nonzero holomorphic
+`1`-form. -/
+theorem exists_zlattice_nonempty_diffeomorph_of_eulerChar_eq_zero (hχ : eulerChar X = 0) :
     ∃ (L : Submodule ℤ ℂ) (_ : DiscreteTopology L) (_ : IsZLattice ℝ L),
       Nonempty (X ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ AddAction.orbitRel.Quotient L ℂ) := by
+  -- `X` is biholomorphic to `X₀ = Shrink.{0} X` with the pulled-back charts, a Riemann surface in
+  -- `Type` of the same Euler characteristic, which carries a nowhere vanishing holomorphic form
+  have := ChartedSpace.small_of_lindelof.{0} ℂ X
+  let e : X ≃ₜ Shrink.{0} X := Shrink.homeomorph X
+  let : ChartedSpace ℂ (Shrink.{0} X) := e.symm.pullbackChartedSpace
+  have : IsManifold 𝓘(ℂ) 1 (Shrink.{0} X) := e.symm.pullback_isManifold 𝓘(ℂ) 1
+  have : ConnectedSpace (Shrink.{0} X) := e.surjective.connectedSpace e.continuous
+  have hχ₀ : eulerChar (Shrink.{0} X) = 0 := by
+    rw [← hχ, (e.trans Homeomorph.ulift.symm).eulerChar_eq, eulerChar_ulift]
   obtain ⟨η, hη, hη₀⟩ :=
-    exists_mem_holomorphicOneForms_forall_apply_ne_zero_iff_genus_eq_one.2 hg
+    exists_mem_holomorphicOneForms_forall_apply_ne_zero_iff_eulerChar_eq_zero.2 hχ₀
   have hhol := mem_holomorphicOneForms.1 hη
-  obtain ⟨x₀⟩ := ‹ConnectedSpace X›.toNonempty
+  obtain ⟨x₀⟩ := ‹ConnectedSpace (Shrink.{0} X)›.toNonempty
   have : DiscreteTopology (periodHom η.toRoughForm x₀).range.toIntSubmodule :=
     OneForm.discreteTopology_range_periodHom_toRoughForm hhol hη₀ x₀
   exact ⟨_, this, OneForm.isZLattice_range_periodHom_toRoughForm hhol hη₀ x₀,
-    ⟨OneForm.integralModPeriodsDiffeomorph hhol hη₀ x₀ _⟩⟩
+    ⟨(e.symm.pullbackDiffeomorph 𝓘(ℂ) ∞).symm.trans
+      (OneForm.integralModPeriodsDiffeomorph hhol hη₀ x₀ _)⟩⟩
 
 open scoped ContDiff in
-/-- **Classification of compact Riemann surfaces of Euler characteristic zero.** A compact
-connected Riemann surface of Euler characteristic zero, that is of genus one, is biholomorphic to a
-complex torus `ℂ ⧸ L` for a lattice `L ⊂ ℂ`. -/
-theorem exists_zlattice_nonempty_diffeomorph_of_eulerChar_eq_zero (hχ : eulerChar X = 0) :
+/-- **Classification of compact Riemann surfaces of genus one.** A compact connected Riemann
+surface of genus one is biholomorphic to a complex torus `ℂ ⧸ L` for a lattice `L ⊂ ℂ`. -/
+theorem exists_zlattice_nonempty_diffeomorph_of_genus_eq_one (hg : genus X = 1) :
     ∃ (L : Submodule ℤ ℂ) (_ : DiscreteTopology L) (_ : IsZLattice ℝ L),
       Nonempty (X ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ AddAction.orbitRel.Quotient L ℂ) :=
-  exists_zlattice_nonempty_diffeomorph_of_genus_eq_one <|
-    exists_mem_holomorphicOneForms_forall_apply_ne_zero_iff_genus_eq_one.1
-      (exists_mem_holomorphicOneForms_forall_apply_ne_zero_iff_eulerChar_eq_zero.2 hχ)
+  exists_zlattice_nonempty_diffeomorph_of_eulerChar_eq_zero <| by
+    rw [eulerChar_eq_two_sub_two_mul_genus X, hg]
+    norm_num
 
 end TauCeti.RiemannSurface

@@ -263,6 +263,12 @@ theorem integralModPeriods_proj (hφ : IsSmoothForm I 1 φ) (hclosed : mextDeriv
     (⟨e, rfl⟩ : proj φ ⁻¹' {proj φ e}) ⟨h.choose, hp⟩).1 hmem
   rwa [range_periodHom_eq_of_mem_connectedComponent hφ hclosed he, proj_graph] at hper
 
+/-- Integration modulo the periods sends the base point to `0`. -/
+@[simp]
+theorem integralModPeriods_self (hφ : IsSmoothForm I 1 φ) (hclosed : mextDeriv φ = 0) (x₀ : M) :
+    integralModPeriods φ x₀ x₀ = 0 := by
+  simpa using integralModPeriods_proj hφ hclosed (mem_connectedComponent (x := graph φ 0 x₀))
+
 /-- **Integration modulo the periods integrates along paths.** For a closed `C¹` form, the class
 `integralModPeriods φ x₀ x` is the class of the integral of `φ` along any homotopy class of paths
 from `x₀` to `x`. -/
