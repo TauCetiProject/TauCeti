@@ -141,6 +141,12 @@ theorem quarticIntegral_zero_right (j : ℂ) :
   congr 2
   ring
 
+/-- The `n`-th power of `-(g φ⁴ / 24)` splits as `(-g / 24)ⁿ φ^(4n)`; `ring` does not expand an
+`n`-th power, so this is stated once and rewritten with. -/
+private theorem neg_mul_pow_four_div_pow (g : ℂ) (t : ℝ) (n : ℕ) :
+    (-(g * (t : ℂ) ^ 4 / 24)) ^ n = (-g / 24) ^ n * (t : ℂ) ^ (4 * n) := by
+  rw [pow_mul, show -(g * (t : ℂ) ^ 4 / 24) = -g / 24 * (t : ℂ) ^ 4 by ring, mul_pow]
+
 /-- The `n`-th term `aₙ(j) gⁿ` of the perturbation series is the integral of the `n`-th term of
 the exponential series of `exp(-g φ⁴ / 24)` against `exp(-φ² / 2 + j φ)`. -/
 private theorem quarticCoefficient_mul_pow (n : ℕ) (j g : ℂ) :
@@ -149,9 +155,7 @@ private theorem quarticCoefficient_mul_pow (n : ℕ) (j g : ℂ) :
   rw [quarticCoefficient_def, mul_comm, ← mul_assoc, ← integral_const_mul]
   congr 1
   ext t
-  -- `ring` does not expand an `n`-th power, so split `(-(g φ⁴ / 24))ⁿ` into factors first
-  rw [pow_mul, show -(g * (t : ℂ) ^ 4 / 24) = -1 / 24 * g * (t : ℂ) ^ 4 by ring, mul_pow, mul_pow,
-    div_pow]
+  rw [neg_mul_pow_four_div_pow, div_pow, neg_pow]
   ring
 
 /-- The norm of the real power `φ^(4N)`, viewed in `ℂ`, is `φ^(4N)`, the exponent being even. -/
@@ -170,7 +174,9 @@ private theorem norm_exp_sub_sum_mul_cexp_le {g : ℂ} (hg : 0 ≤ g.re) (j : �
     simp only [← ofReal_pow, neg_re, div_ofNat_re, re_mul_ofReal, neg_nonpos]
     positivity
   have hx : ‖-(g * (t : ℂ) ^ 4 / 24)‖ ^ N = ‖g‖ ^ N * t ^ (4 * N) / 24 ^ N := by
-    simp [norm_pow, pow_mul, ← mul_pow, div_pow, Even.pow_abs ⟨2, rfl⟩]
+    rw [← norm_pow, neg_mul_pow_four_div_pow, norm_mul, norm_ofReal_pow_four_mul, norm_pow,
+      norm_div, norm_neg, Complex.norm_ofNat, div_pow]
+    ring
   rw [norm_mul]
   calc _ ≤ ‖-(g * (t : ℂ) ^ 4 / 24)‖ ^ N / (N ! : ℝ) * ‖cexp (-(t : ℂ) ^ 2 / 2 + j * t)‖ :=
         mul_le_mul_of_nonneg_right (Complex.norm_exp_sub_sum_range_le_of_re_nonpos _ N hre)
@@ -193,9 +199,7 @@ theorem norm_quarticIntegral_sub_sum_le (j g : ℂ) (hg : 0 ≤ g.re) (N : ℕ) 
     integrable_pow_mul_cexp_neg_sq_div_two_add_mul k j
   have hterm (n : ℕ) : Integrable fun t : ℝ ↦ (-x t) ^ n / (n ! : ℂ) * E t := by
     refine ((hE (4 * n)).const_mul ((-g / 24) ^ n / (n ! : ℂ))).congr (ae_of_all _ fun t ↦ ?_)
-    simp only [x]
-    -- as in `quarticCoefficient_mul_pow`, split the `n`-th power into factors before `ring`
-    rw [pow_mul, show -(g * (t : ℂ) ^ 4 / 24) = -g / 24 * (t : ℂ) ^ 4 by ring, mul_pow]
+    simp only [x, neg_mul_pow_four_div_pow]
     ring
   -- the difference is the integral of the Taylor remainder of `exp(-x)` against `E`
   have hdiff : quarticIntegral j g - ∑ n ∈ range N, quarticCoefficient n j * g ^ n =
