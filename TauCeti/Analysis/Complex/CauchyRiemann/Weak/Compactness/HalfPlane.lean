@@ -102,16 +102,17 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
 /-! ### Classical solutions up to the real axis -/
 
-omit [FiniteDimensional ℝ V] in
+section Classical
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
+
 /-- **Classical solutions up to the real axis are weak solutions.** A map `u` of class `C¹` on
 `Ω ∩ {0 ≤ im}`, for an open `Ω`, that solves `∂ₛu + J(z, u) ∂ₜu = η(z, u)` at every point of
 the upper half `Ω ∩ {0 < im}` is a weak solution on `Ω ∩ {0 ≤ im}` for every exponent. No
 regularity of `J` or `η` is needed. -/
-theorem isWeakCauchyRiemannOn_inter_setOf_im_nonneg_of_contDiffOn [CompleteSpace V]
+theorem isWeakCauchyRiemannOn_inter_setOf_im_nonneg_of_contDiffOn
     {p : ℝ≥0∞} {Ω : Opens ℂ} {J : ℂ → V → V →L[ℝ] V} {η : ℂ → V → V} {u : ℂ → V}
     (hu : ContDiffOn ℝ 1 u ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))
     (h : ∀ z ∈ Ω.upperHalf, fderiv ℝ u z 1 + J z (u z) (fderiv ℝ u z I) = η z (u z)) :
@@ -121,7 +122,6 @@ theorem isWeakCauchyRiemannOn_inter_setOf_im_nonneg_of_contDiffOn [CompleteSpace
   rw [interior_inter_setOf_im_nonneg Ω.isOpen, ← Opens.coe_upperHalf]
   exact isWeakCauchyRiemannOn_of_contDiffOn (hu.mono (Opens.coe_upperHalf_subset Ω)) h
 
-omit [FiniteDimensional ℝ V] in
 /-- **Gradient bounds up to the real axis bound the weak derivatives in `Lᵖ`.** If the maps `u n`
 are `C¹` on `Ω ∩ {0 ≤ im}`, for an open `Ω`, and their derivatives within `{0 ≤ im}` are bounded
 on each compact subset of `Ω ∩ {0 ≤ im}` uniformly in `n`, then on the upper half `W⁺` of each
@@ -129,7 +129,7 @@ open `W` with compact closure in `Ω` the `u n` have weak derivatives bounded in
 uniformly in `n`, namely their classical derivatives. This is the derivative hypothesis of the
 compactness theorems below. -/
 theorem exists_forall_hasWeakFDerivOn_upperHalf_eLpNorm_le_of_norm_fderivWithin_le
-    [CompleteSpace V] {κ : Type*} {p : ℝ≥0∞} {Ω : Opens ℂ} {u : κ → ℂ → V}
+    {κ : Type*} {p : ℝ≥0∞} {Ω : Opens ℂ} {u : κ → ℂ → V}
     (hu : ∀ n, ContDiffOn ℝ 1 (u n) ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))
     (hb : ∀ C, IsCompact C → C ⊆ (Ω : Set ℂ) ∩ {z | 0 ≤ z.im} →
       ∃ M, ∀ n, ∀ y ∈ C, ‖fderivWithin ℝ (u n) {z | 0 ≤ z.im} y‖ ≤ M)
@@ -151,6 +151,10 @@ theorem exists_forall_hasWeakFDerivOn_upperHalf_eLpNorm_le_of_norm_fderivWithin_
   -- Off the real axis the derivative within the half-plane is the derivative.
   rw [← fderivWithin_of_mem_nhds (setOfPred_le_im_mem_nhds (Opens.mem_upperHalf.1 hz).2)]
   exact hM n z (hW hz)
+
+end Classical
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-! ### Uniform estimates -/
 
