@@ -650,18 +650,12 @@ private theorem exists_continuous_transportAlong_symm_outputPlaneCap {Λ : Type*
   have hP := continuous_outputPlaneMap_family hU hy HY hh₀
   have hN := continuous_outputNeckLoop_family hU hu hh₀
   -- The caps of the plane halves are the classes of a continuous family of paths of loops.
-  obtain ⟨e, he, hE⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk
-    (fun μ ↦ Path.refl (Path.refl (outputPlaneMap h (u μ) (y μ) 0)))
-    ((hP.comp (continuous_fst.prodMk (continuous_const : Continuous fun _ ↦ (0 : ℝ × ℝ)))).congr
-      fun _ ↦ by simp)
-    (fun μ ↦ PSSPlane.positive.endLoopHomotopy (continuous_outputPlaneMap (hu μ) (hyμ μ) hh₀)
-      (tendsto_endLoopMap_positive_outputPlaneMap (hu μ) hh₀ (y μ)))
-    (PSSPlane.positive.continuous_endLoopHomotopy_family
-      (u := fun μ ↦ outputPlaneMap h (u μ) (y μ)) hP
-      (fun μ ↦ continuous_outputPlaneMap (hu μ) (hyμ μ) hh₀)
-      (γ := fun μ ↦ outputNeckLoop (hu μ) hh₀) hN
-      (fun μ ↦ tendsto_endLoopMap_positive_outputPlaneMap (hu μ) hh₀ (y μ))
-      fun μ t ↦ tendsto_endLoopMap_positive_outputPlaneMap_family hU hh₀ y μ t)
+  obtain ⟨e, he, hE⟩ := PSSPlane.positive.exists_continuous_rawCap_family
+    (u := fun μ ↦ outputPlaneMap h (u μ) (y μ)) hP
+    (fun μ ↦ continuous_outputPlaneMap (hu μ) (hyμ μ) hh₀)
+    (γ := fun μ ↦ outputNeckLoop (hu μ) hh₀) hN
+    (fun μ ↦ tendsto_endLoopMap_positive_outputPlaneMap (hu μ) hh₀ (y μ))
+    fun μ t ↦ tendsto_endLoopMap_positive_outputPlaneMap_family hU hh₀ y μ t
   -- Lifted back along the continuous family of core and output ends, they still are.
   have hO := continuous_pairOfPantsOutputHomotopy_family
     (continuousOn_outputReceivingMap_family hU hh)
@@ -669,15 +663,13 @@ private theorem exists_continuous_transportAlong_symm_outputPlaneCap {Λ : Type*
     (γ := fun μ ↦ outputNeckLoop (hu μ) hh₀) hN
     (fun μ t ↦ tendsto_outputReceivingMap_endChart_inf (hu μ) hh₀ t)
     fun μ t ↦ tendsto_outputReceivingMap_endChart_inf_family hU hh₀ μ t
-  obtain ⟨g, hg, hG⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk e
-    (he.comp (f := fun x : Λ × I × I ↦ ((x.1, x.2.1), x.2.2)) (by fun_prop))
+  obtain ⟨g, hg, hG⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk e he
     (fun μ ↦ (pairOfPantsOutputHomotopy (continuousOn_outputReceivingMap (hu μ) hh)
       fun t ↦ tendsto_outputReceivingMap_endChart_inf (hu μ) hh₀ t).symm)
     ((hO.comp (continuous_fst.prodMk ((unitInterval.continuous_symm.comp
       continuous_snd.fst).prodMk continuous_snd.snd))).congr fun _ ↦ by simp)
   refine ⟨g, hg.comp (f := fun x : Λ × I × I ↦ ((x.1, x.2.1), x.2.2)) (by fun_prop), fun μ ↦ ?_⟩
-  rw [outputPlaneCap_def, PSSPlane.rawCap_def, ← hG μ]
-  exact congrArg _ (hE μ)
+  rw [outputPlaneCap_def, hE μ, hG μ]
 
 /-- **The class of a map capped by a positive plane at its output is constant along a continuous
 family of maps** with fixed asymptotic input loops. Let `u μ`, for `μ ∈ [0, 1]`, be maps of the
