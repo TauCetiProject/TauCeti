@@ -51,8 +51,8 @@ The powers are principal (`Complex.cpow`); each statement asks that every base `
 
 The proofs are adapted from `DLMF.Heun.heun_normalForm`, `DLMF.Heun.heunNormal_A_add_B_add_C`
 (file `DLMF/Heun/Basic/Equation.lean`) and `DLMF.Heun.fuchsian_normalForm`,
-`DLMF.Heun.fuchsianNormalQ_sum` (file `DLMF/Heun/Fuchsian.lean`) of B. Braams, `lean-DLMF`
-(<https://github.com/bjbraams/lean-DLMF>).
+`DLMF.Heun.fuchsianNormalQ_sum`, `fuchsianCoeffR_eq_normalForm` (file `DLMF/Heun/Fuchsian.lean`)
+of B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>).
 -/
 
 public section

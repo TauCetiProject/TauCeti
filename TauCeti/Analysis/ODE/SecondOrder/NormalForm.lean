@@ -34,6 +34,10 @@ logarithmic derivative `-f / 2` on the set, for instance a product of principal 
 
 * *NIST Digital Library of Mathematical Functions*, equations 31.2.2 and 31.14.3.
 * E. L. Ince, *Ordinary Differential Equations*, Longmans, Green and Co., 1926, §5.32.
+
+The proofs of `deriv_deriv_mul_of_hasDerivAt_mul` and `secondOrder_normalForm_iff` are adapted
+from `DLMF.Heun.isLinearODE2On_gauge_mul` in `DLMF/Heun/Basic/Equation.lean` of B. Braams,
+`lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>).
 -/
 
 public section

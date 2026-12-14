@@ -230,7 +230,10 @@ theorem sum_sum_erase_div_sub_eq_zero {ι K : Type*} [DecidableEq ι] [DivisionR
 
 /-- **The square of a sum of simple fractions.** For an injective family `x` on `s` and `z` with
 `z ≠ x j` for `j ∈ s`, `(∑ b j / (z - x j)) ^ 2` is the sum over `j ∈ s` of
-`b j ^ 2 / (z - x j) ^ 2` and of `2 ∑_{k ≠ j} b j b k / (x j - x k)` divided by `z - x j`. -/
+`b j ^ 2 / (z - x j) ^ 2` and of `2 ∑_{k ≠ j} b j b k / (x j - x k)` divided by `z - x j`.
+
+This generalizes the partial-fraction calculation in `fuchsianCoeffR_eq_normalForm` in
+`DLMF/Heun/Fuchsian.lean` of B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>). -/
 theorem sq_sum_div_sub {ι K : Type*} [DecidableEq ι] [Field K] (s : Finset ι) {x : ι → K}
     (hx : Set.InjOn x s) (b : ι → K) {z : K} (hz : ∀ j ∈ s, z - x j ≠ 0) :
     (∑ j ∈ s, b j / (z - x j)) ^ 2 = ∑ j ∈ s, (b j ^ 2 / (z - x j) ^ 2 +
