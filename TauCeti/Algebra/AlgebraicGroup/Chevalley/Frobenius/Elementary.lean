@@ -129,9 +129,7 @@ theorem extendedElementarySubgroup_inf_fixedSubgroup_frobenius_eq_iSup_sup :
         (D.torusPoints (frobeniusFixedSubring K p k)).range.map
           ((D.pointsPresentation _).map (D.pointsPresentation K)
             (frobeniusFixedSubring K p k).subtype) := by
-      simp only [extendedElementarySubgroup_def, elementarySubgroup_def,
-        Subgroup.closure_iUnion, ← MonoidHom.coe_range, Subgroup.closure_eq, Subgroup.map_sup,
-        Subgroup.map_iSup]
+      rw [extendedElementarySubgroup_eq_iSup_sup, Subgroup.map_sup, Subgroup.map_iSup]
     _ = _ := by
       simp only [D.map_range_rootSubgroupPoints_eq_inf_fixedSubgroup_frobenius hf,
         D.map_range_torusPoints_eq_inf_fixedSubgroup_frobenius Subtype.val_injective hf]
