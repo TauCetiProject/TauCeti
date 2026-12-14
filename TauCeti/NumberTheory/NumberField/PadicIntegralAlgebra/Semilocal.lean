@@ -12,6 +12,7 @@ import Mathlib.Algebra.Divisibility.Prod
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
 import TauCeti.RingTheory.NormTrace.Pi
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The local factors of the integral `p`-adic algebra
@@ -70,8 +71,7 @@ noncomputable def semilocalEquiv :
     AlgEquiv.ofCommutes (semilocalRingEquiv K p) fun a ↦ funext fun w ↦ by
       rw [← tensorProductEquiv_tmul_one, semilocalRingEquiv_tmul]
       simp
-  have he : Continuous e := IsModuleTopology.continuous_of_linearMap e.toLinearMap
-  exact ⟨e, he, he.continuous_symm_of_equiv_compact_to_t2⟩
+  exact e.toContinuousAlgEquivOfIsModuleTopology
 
 /-- Each coordinate of a scalar is its image under the local scalar map. Together with
 `semilocalEquiv_algebraMap` this evaluates pure tensors by simplification. -/
@@ -87,7 +87,6 @@ theorem semilocalEquiv_algebraMap (x : 𝓞 K) (w : Primes) :
     semilocalEquiv K p (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) x) w =
       algebraMap (𝓞 K) (Integers w) x := by
   rw [← tensorProductEquiv_one_tmul]
-  rw [← ContinuousAlgEquiv.coe_toAlgEquiv]
   simp [semilocalEquiv, -tensorProductEquiv_tmul, AlgEquiv.ofCommutes_apply,
     semilocalRingEquiv_tmul]
 
@@ -159,8 +158,7 @@ noncomputable def semilocalEquivPiPadicInt
     AlgEquiv.ofBijective (Algebra.ofId _ _) (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp
       ((w.val.finrank_padicInt_adicCompletionIntegers p).trans (h w)))
   let e := (semilocalEquiv K p).toAlgEquiv.trans (AlgEquiv.piCongrRight fun w ↦ (f w).symm)
-  have he : Continuous e := IsModuleTopology.continuous_of_linearMap e.toLinearMap
-  exact ⟨e, he, he.continuous_symm_of_equiv_compact_to_t2⟩
+  exact e.toContinuousAlgEquivOfIsModuleTopology
 
 /-- The split coordinates are characterized by their images in the local factors. -/
 @[simp]
@@ -169,9 +167,8 @@ theorem algebraMap_semilocalEquivPiPadicInt_apply
     (x : PadicIntegralAlgebra K p) (w : Primes) :
     algebraMap ℤ_[p] (Integers w) (semilocalEquivPiPadicInt K p h x w) =
       semilocalEquiv K p x w := by
-  rw [← ContinuousAlgEquiv.coe_toAlgEquiv]
-  simp only [semilocalEquivPiPadicInt, AlgEquiv.trans_apply, AlgEquiv.piCongrRight_apply,
-    ContinuousAlgEquiv.coe_toAlgEquiv]
+  simp only [semilocalEquivPiPadicInt, AlgEquiv.coe_toContinuousAlgEquivOfIsModuleTopology,
+    AlgEquiv.trans_apply, AlgEquiv.piCongrRight_apply, ContinuousAlgEquiv.coe_toAlgEquiv]
   exact AlgEquiv.ofBijective_apply_symm_apply (Algebra.ofId ℤ_[p] (Integers w)) _ _
 
 /-- The inverse split comparison assembles the given scalars in their respective factors. -/

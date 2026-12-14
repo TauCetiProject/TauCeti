@@ -10,6 +10,7 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 public import TauCeti.NumberTheory.NumberField.PadicIntegralAlgebra.Semilocal
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
 import TauCeti.RingTheory.NormTrace.Pi
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The integral algebra of the Gaussian field at five
@@ -43,8 +44,7 @@ example : ∃ e : PadicIntegralAlgebra F 5 ≃A[ℤ_[5]] (Fin 2 → ℤ_[5]),
       PadicIntegralAlgebra.finrank_eq, TauCeti.finrank_eq_two_of_isCyclotomicExtension_four]
   let e := f.toAlgEquiv.trans
     (AlgEquiv.piCongrLeft' ℤ_[5] (fun _ ↦ ℤ_[5]) (Fintype.equivFinOfCardEq h))
-  have he : Continuous e := IsModuleTopology.continuous_of_linearMap e.toLinearMap
-  refine ⟨⟨e, he, he.continuous_symm_of_equiv_compact_to_t2⟩, fun x ↦ ?_⟩
+  refine ⟨e.toContinuousAlgEquivOfIsModuleTopology, fun x ↦ ?_⟩
   rw [← Algebra.norm_eq_of_algEquiv e, TauCeti.Algebra.norm_pi, Fin.prod_univ_two]
   simp
 
