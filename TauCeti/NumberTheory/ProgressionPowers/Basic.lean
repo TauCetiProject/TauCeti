@@ -23,8 +23,8 @@ The strict three-term progression triples `progressionTriples k` index the tripl
 such triple of terms gives a Frey curve.
 
 The equal-sum quadruples `equalSumQuadruples k` index the outer pairs `(j₁, j₂)` and inner pairs
-`(i₁, i₂)`, `j₁ < i₁ ≤ i₂ < j₂`, with `i₁ + i₂ = j₁ + j₂`. The products of the corresponding terms,
-`quadrupleOuterProduct` and `quadrupleInnerProduct`, then differ by `κ d²`, where
+`(i₁, i₂)`, `j₁ < i₁ ≤ i₂ < j₂`, with `i₁ + i₂ = j₁ + j₂`. The products of the corresponding terms
+(`progressionPairProduct`) then differ by `κ d²`, where
 `κ = j₁ j₂ - i₁ i₂` (`quadrupleKappa`) is negative and less than `k²` in absolute value; each such
 quadruple gives a second Frey curve.
 
@@ -210,43 +210,30 @@ theorem quadrupleKappa_eq_neg_mul_of_add_eq (hs : i₁ + i₂ = j₁ + j₂) :
   linear_combination -(j₁ : ℤ) * hs'
 
 variable (n d) in
-/-- The outer product `A = t_{j₁} t_{j₂}` of the terms at the outer indices of a quadruple. -/
-def quadrupleOuterProduct (j₁ j₂ : ℕ) : ℤ := n.progressionTerm d j₁ * n.progressionTerm d j₂
+/-- The product `t_r t_s` of the terms at two indices `r` and `s`. For an equal-sum quadruple
+`(j₁, i₁, i₂, j₂)` it gives the outer product `A = t_{j₁} t_{j₂}` and the inner product
+`B = t_{i₁} t_{i₂}`. -/
+def progressionPairProduct (r s : ℕ) : ℤ := n.progressionTerm d r * n.progressionTerm d s
 
-theorem quadrupleOuterProduct_def :
-    quadrupleOuterProduct n d j₁ j₂ = n.progressionTerm d j₁ * n.progressionTerm d j₂ :=
-  (rfl)
-
-variable (n d) in
-/-- The inner product `B = t_{i₁} t_{i₂}` of the terms at the inner indices of a quadruple. -/
-def quadrupleInnerProduct (i₁ i₂ : ℕ) : ℤ := n.progressionTerm d i₁ * n.progressionTerm d i₂
-
-theorem quadrupleInnerProduct_def :
-    quadrupleInnerProduct n d i₁ i₂ = n.progressionTerm d i₁ * n.progressionTerm d i₂ :=
+theorem progressionPairProduct_def {r s : ℕ} :
+    progressionPairProduct n d r s = n.progressionTerm d r * n.progressionTerm d s :=
   (rfl)
 
 /-- **The product relation of index pairs with equal sums.** The outer and inner products differ
 by `κ d²`: `A - B = t_{j₁} t_{j₂} - t_{i₁} t_{i₂} = κ d²`. -/
-theorem quadrupleOuterProduct_sub_quadrupleInnerProduct (hs : i₁ + i₂ = j₁ + j₂) :
-    quadrupleOuterProduct n d j₁ j₂ - quadrupleInnerProduct n d i₁ i₂ =
+theorem progressionPairProduct_sub_progressionPairProduct (hs : i₁ + i₂ = j₁ + j₂) :
+    progressionPairProduct n d j₁ j₂ - progressionPairProduct n d i₁ i₂ =
       quadrupleKappa j₁ i₁ i₂ j₂ * d ^ 2 := by
-  rw [quadrupleOuterProduct_def, quadrupleInnerProduct_def,
+  rw [progressionPairProduct_def, progressionPairProduct_def,
     n.progressionTerm_mul_progressionTerm_sub_progressionTerm_mul_progressionTerm_of_add_eq d
       hs.symm, quadrupleKappa_def]
 
-/-- The outer product of an equal-sum quadruple of a primitive solution is nonzero. -/
-theorem PrimitiveSolution.quadrupleOuterProduct_ne_zero (hS : PrimitiveSolution n d k y ℓ)
-    (hm : (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k) : quadrupleOuterProduct n d j₁ j₂ ≠ 0 := by
-  obtain ⟨hj₁, -, -, hj₂, -⟩ := (mem_equalSumQuadruples ..).mp hm
-  rw [quadrupleOuterProduct_def]
-  exact _root_.mul_ne_zero (hS.progressionTerm_ne_zero hj₁) (hS.progressionTerm_ne_zero hj₂)
-
-/-- The inner product of an equal-sum quadruple of a primitive solution is nonzero. -/
-theorem PrimitiveSolution.quadrupleInnerProduct_ne_zero (hS : PrimitiveSolution n d k y ℓ)
-    (hm : (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k) : quadrupleInnerProduct n d i₁ i₂ ≠ 0 := by
-  obtain ⟨-, hi₁, hi₂, -⟩ := (mem_equalSumQuadruples ..).mp hm
-  rw [quadrupleInnerProduct_def]
-  exact _root_.mul_ne_zero (hS.progressionTerm_ne_zero hi₁) (hS.progressionTerm_ne_zero hi₂)
+/-- The product of the terms at two indices below the length of a primitive solution is
+nonzero. -/
+theorem PrimitiveSolution.progressionPairProduct_ne_zero (hS : PrimitiveSolution n d k y ℓ)
+    {r s : ℕ} (hr : r < k) (hs : s < k) : progressionPairProduct n d r s ≠ 0 := by
+  rw [progressionPairProduct_def]
+  exact _root_.mul_ne_zero (hS.progressionTerm_ne_zero hr) (hS.progressionTerm_ne_zero hs)
 
 /-- The signed product difference of an equal-sum quadruple is negative. -/
 theorem quadrupleKappa_neg (hm : (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k) :

@@ -13,9 +13,9 @@ import TauCeti.NumberTheory.Padics.PadicVal.Rat
 # The Frey curve of an equal-sum quadruple
 
 Write `t_r = n + r d`. For an equal-sum quadruple `(j₁, i₁, i₂, j₂)`, with outer product
-`A = t_{j₁} t_{j₂}` (`quadrupleOuterProduct`), inner product `B = t_{i₁} t_{i₂}`
-(`quadrupleInnerProduct`) and `κ = j₁ j₂ - i₁ i₂`, the equal-sum
-condition `i₁ + i₂ = j₁ + j₂` cancels the linear terms of the two products, so
+`A = t_{j₁} t_{j₂}`, inner product `B = t_{i₁} t_{i₂}` (both `progressionPairProduct`)
+and `κ = j₁ j₂ - i₁ i₂`, the equal-sum condition `i₁ + i₂ = j₁ + j₂` cancels the linear terms
+of the two products, so
 
   `A - B = κ d²`.
 
@@ -67,7 +67,7 @@ def quadrupleFreyCurve : WeierstrassCurve ℚ where
   a₁ := 0
   a₂ := ((2 * quadrupleKappa j₁ i₁ i₂ j₂ * d : ℤ) : ℚ)
   a₃ := 0
-  a₄ := ((quadrupleKappa j₁ i₁ i₂ j₂ * quadrupleOuterProduct n d j₁ j₂ : ℤ) : ℚ)
+  a₄ := ((quadrupleKappa j₁ i₁ i₂ j₂ * progressionPairProduct n d j₁ j₂ : ℤ) : ℚ)
   a₆ := 0
 
 @[simp] theorem quadrupleFreyCurve_a₁ : (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).a₁ = 0 := (rfl)
@@ -78,7 +78,7 @@ def quadrupleFreyCurve : WeierstrassCurve ℚ where
 @[simp] theorem quadrupleFreyCurve_a₃ : (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).a₃ = 0 := (rfl)
 
 @[simp] theorem quadrupleFreyCurve_a₄ : (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).a₄ =
-    ((quadrupleKappa j₁ i₁ i₂ j₂ * quadrupleOuterProduct n d j₁ j₂ : ℤ) : ℚ) := (rfl)
+    ((quadrupleKappa j₁ i₁ i₂ j₂ * progressionPairProduct n d j₁ j₂ : ℤ) : ℚ) := (rfl)
 
 @[simp] theorem quadrupleFreyCurve_a₆ : (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).a₆ = 0 := (rfl)
 
@@ -87,9 +87,9 @@ variable {n d j₁ i₁ i₂ j₂}
 /-- **The discriminant of the Frey curve of an equal-sum quadruple is `-64 κ³ A² B`.** -/
 theorem quadrupleFreyCurve_Δ (hs : i₁ + i₂ = j₁ + j₂) :
     (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).Δ =
-      ((-64 * quadrupleKappa j₁ i₁ i₂ j₂ ^ 3 * quadrupleOuterProduct n d j₁ j₂ ^ 2 *
-          quadrupleInnerProduct n d i₁ i₂ : ℤ) : ℚ) := by
-  have key := quadrupleOuterProduct_sub_quadrupleInnerProduct (n := n) (d := d) hs
+      ((-64 * quadrupleKappa j₁ i₁ i₂ j₂ ^ 3 * progressionPairProduct n d j₁ j₂ ^ 2 *
+          progressionPairProduct n d i₁ i₂ : ℤ) : ℚ) := by
+  have key := progressionPairProduct_sub_progressionPairProduct (n := n) (d := d) hs
   rw [Δ, b₂, b₄, b₆, b₈]
   simp only [quadrupleFreyCurve_a₁, quadrupleFreyCurve_a₂, quadrupleFreyCurve_a₃,
     quadrupleFreyCurve_a₄, quadrupleFreyCurve_a₆]
@@ -97,13 +97,13 @@ theorem quadrupleFreyCurve_Δ (hs : i₁ + i₂ = j₁ + j₂) :
   have key' := congrArg (Int.cast : ℤ → ℚ) key
   push_cast at key'
   linear_combination
-    (-64 * (quadrupleKappa j₁ i₁ i₂ j₂ : ℚ) ^ 3 * (quadrupleOuterProduct n d j₁ j₂ : ℚ) ^ 2) * key'
+    (-64 * (quadrupleKappa j₁ i₁ i₂ j₂ : ℚ) ^ 3 * (progressionPairProduct n d j₁ j₂ : ℚ) ^ 2) * key'
 
 /-- The `c₄` of the Frey curve of a quadruple is `16 κ (4 κ d² - 3 A)`. -/
 theorem quadrupleFreyCurve_c₄ :
     (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).c₄ =
       ((16 * quadrupleKappa j₁ i₁ i₂ j₂ * (4 * quadrupleKappa j₁ i₁ i₂ j₂ * d ^ 2 -
-          3 * quadrupleOuterProduct n d j₁ j₂) : ℤ) : ℚ) := by
+          3 * progressionPairProduct n d j₁ j₂) : ℤ) : ℚ) := by
   rw [c₄, b₂, b₄]
   simp only [quadrupleFreyCurve_a₁, quadrupleFreyCurve_a₂, quadrupleFreyCurve_a₃,
     quadrupleFreyCurve_a₄]
@@ -113,8 +113,8 @@ theorem quadrupleFreyCurve_c₄ :
 /-- **The Frey curve of an equal-sum quadruple with nonzero outer and inner products and `κ ≠ 0` is
 elliptic.** -/
 theorem isElliptic_quadrupleFreyCurve (hs : i₁ + i₂ = j₁ + j₂)
-    (hκ : quadrupleKappa j₁ i₁ i₂ j₂ ≠ 0) (hA : quadrupleOuterProduct n d j₁ j₂ ≠ 0)
-    (hB : quadrupleInnerProduct n d i₁ i₂ ≠ 0) :
+    (hκ : quadrupleKappa j₁ i₁ i₂ j₂ ≠ 0) (hA : progressionPairProduct n d j₁ j₂ ≠ 0)
+    (hB : progressionPairProduct n d i₁ i₂ ≠ 0) :
     (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).IsElliptic := by
   rw [isElliptic_iff, quadrupleFreyCurve_Δ hs, isUnit_iff_ne_zero, Int.cast_ne_zero]
   simp [hκ, hA, hB]
@@ -124,10 +124,11 @@ variable {k ℓ : ℕ} {y : ℤ}
 /-- **The Frey curve of an equal-sum quadruple of a primitive solution is elliptic.** -/
 theorem PrimitiveSolution.isElliptic_quadrupleFreyCurve (hS : PrimitiveSolution n d k y ℓ)
     (hm : (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k) :
-    (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).IsElliptic :=
-  ProgressionPowers.isElliptic_quadrupleFreyCurve (add_eq_of_mem_equalSumQuadruples hm)
-    (quadrupleKappa_ne_zero hm) (hS.quadrupleOuterProduct_ne_zero hm)
-    (hS.quadrupleInnerProduct_ne_zero hm)
+    (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).IsElliptic := by
+  obtain ⟨hj₁, hi₁, hi₂, hj₂, -⟩ := (mem_equalSumQuadruples ..).mp hm
+  exact ProgressionPowers.isElliptic_quadrupleFreyCurve (add_eq_of_mem_equalSumQuadruples hm)
+    (quadrupleKappa_ne_zero hm) (hS.progressionPairProduct_ne_zero hj₁ hj₂)
+    (hS.progressionPairProduct_ne_zero hi₁ hi₂)
 
 /-- **The generalized Fermat equation of an equal-sum quadruple.** For a signed factorization
 `t_r = A_r z_r^ℓ` and index pairs with equal sums,
@@ -137,8 +138,8 @@ theorem IsSignedFactorization.coeff_mul_coeff_mul_pow_sub_coeff_mul_coeff_mul_po
     {j₁ i₁ i₂ j₂ : Fin k} (hs : (i₁ : ℕ) + i₂ = j₁ + j₂) :
     ((A j₁ : ℤ) * A j₂) * (z j₁ * z j₂) ^ ℓ - ((A i₁ : ℤ) * A i₂) * (z i₁ * z i₂) ^ ℓ =
       quadrupleKappa j₁ i₁ i₂ j₂ * d ^ 2 := by
-  rw [← quadrupleOuterProduct_sub_quadrupleInnerProduct hs, quadrupleOuterProduct_def,
-    quadrupleInnerProduct_def, h.term_eq, h.term_eq, h.term_eq, h.term_eq]
+  rw [← progressionPairProduct_sub_progressionPairProduct hs, progressionPairProduct_def,
+    progressionPairProduct_def, h.term_eq, h.term_eq, h.term_eq, h.term_eq]
   ring
 
 /-! ### Valuations of the discriminant -/
@@ -149,11 +150,11 @@ theorem padicValRat_quadrupleFreyCurve_Δ (hs : i₁ + i₂ = j₁ + j₂) {p : 
     (hp2 : p ≠ 2) (hΔ : (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).Δ ≠ 0) :
     padicValRat p (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).Δ =
       3 * padicValInt p (quadrupleKappa j₁ i₁ i₂ j₂) +
-        2 * padicValInt p (quadrupleOuterProduct n d j₁ j₂) +
-        padicValInt p (quadrupleInnerProduct n d i₁ i₂) := by
+        2 * padicValInt p (progressionPairProduct n d j₁ j₂) +
+        padicValInt p (progressionPairProduct n d i₁ i₂) := by
   rw [quadrupleFreyCurve_Δ hs] at hΔ ⊢
-  generalize quadrupleOuterProduct n d j₁ j₂ = a at hΔ ⊢
-  generalize quadrupleInnerProduct n d i₁ i₂ = b at hΔ ⊢
+  generalize progressionPairProduct n d j₁ j₂ = a at hΔ ⊢
+  generalize progressionPairProduct n d i₁ i₂ = b at hΔ ⊢
   generalize quadrupleKappa j₁ i₁ i₂ j₂ = κ at hΔ ⊢
   have hκ : κ ≠ 0 := by rintro rfl; simp at hΔ
   have ha : a ≠ 0 := by rintro rfl; simp at hΔ
@@ -165,10 +166,11 @@ theorem padicValRat_quadrupleFreyCurve_Δ (hs : i₁ + i₂ = j₁ + j₂) {p : 
 
 /-- At a prime at least the length, the exponent of a primitive progression power divides the
 valuation of the product of any two terms. -/
-private theorem dvd_padicValInt_progressionTerm_mul_progressionTerm (hgcd : n.gcd d = 1)
+private theorem dvd_padicValInt_progressionPairProduct (hgcd : n.gcd d = 1)
     (hprod : ∏ r ∈ Finset.range k, n.progressionTerm d r = y ^ ℓ) {p : ℕ} [hp : Fact p.Prime]
     (hk : k ≤ p) {r s : ℕ} (hr : r < k) (hs : s < k) :
-    ℓ ∣ padicValInt p (n.progressionTerm d r * n.progressionTerm d s) := by
+    ℓ ∣ padicValInt p (progressionPairProduct n d r s) := by
+  rw [progressionPairProduct_def]
   rcases eq_or_ne (n.progressionTerm d r) 0 with h | h
   · simp [h]
   rcases eq_or_ne (n.progressionTerm d s) 0 with h' | h'
@@ -190,11 +192,10 @@ theorem dvd_padicValRat_quadrupleFreyCurve_Δ (hgcd : n.gcd d = 1)
   rcases eq_or_ne (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).Δ 0 with h0 | h0
   · simp [h0]
   rw [padicValRat_quadrupleFreyCurve_Δ (add_eq_of_mem_equalSumQuadruples hm) (by omega) h0,
-    padicValInt.eq_zero_of_not_dvd hκ, Nat.cast_zero, mul_zero, zero_add,
-    quadrupleOuterProduct_def, quadrupleInnerProduct_def]
+    padicValInt.eq_zero_of_not_dvd hκ, Nat.cast_zero, mul_zero, zero_add]
   exact dvd_add (dvd_mul_of_dvd_right (Int.natCast_dvd_natCast.mpr
-    (dvd_padicValInt_progressionTerm_mul_progressionTerm hgcd hprod hk hj₁ hj₂)) _)
+    (dvd_padicValInt_progressionPairProduct hgcd hprod hk hj₁ hj₂)) _)
     (Int.natCast_dvd_natCast.mpr
-      (dvd_padicValInt_progressionTerm_mul_progressionTerm hgcd hprod hk hi₁ hi₂))
+      (dvd_padicValInt_progressionPairProduct hgcd hprod hk hi₁ hi₂))
 
 end TauCeti.ProgressionPowers
