@@ -15,12 +15,13 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 Kontsevich's element `F = ∑_{n ≥ 0} P_n` of the full completion over `ℤ` takes the values
 `F(1) = 1` and `F(-1) = 3` in every ring (`TauCeti.CycloCompletion.evalRoot_one_kontsevich` and
 `TauCeti.CycloCompletion.evalRoot_neg_one_kontsevich`), and `F(i) = 8 - 3i` at the complex root of
-unity of order four. At every root `ζ` of `Φ_3`
-in any ring, for instance the universal root of `ℤ[q]/(Φ_3)`, it takes the value `5 - ζ`
-(`TauCeti.CycloCompletion.evalRoot_three_kontsevich`). Likewise `F(ζ) = 9 - 5ζ - 3ζ²` at every root
-of `Φ_5` and `F(ζ) = 17 - 13ζ` at every root of `Φ_6`
-(`TauCeti.CycloCompletion.evalRoot_five_kontsevich` and `evalRoot_six_kontsevich`). Each value is
-a sum over the first `n` terms at a root of `Φ_n`.
+unity of order four. At every root `ζ` of `Φ_3` in any ring, for instance the universal root of
+`ℤ[q]/(Φ_3)`, it takes the value `5 - ζ`
+(`TauCeti.CycloCompletion.evalRoot_kontsevich_of_cyclotomic_three`). Likewise `F(ζ) = 9 - 5ζ - 3ζ²`
+at every root of `Φ_5` and `F(ζ) = 17 - 13ζ` at every root of `Φ_6`
+(`TauCeti.CycloCompletion.evalRoot_kontsevich_of_cyclotomic_five` and
+`evalRoot_kontsevich_of_cyclotomic_six`). Each value is a sum over the first `n` terms at a root of
+`Φ_n`.
 
 Its Taylor expansion at `1` begins `1 - X + 2 X ^ 2 - 5 X ^ 3 + 15 X ^ 4`, with the Fishburn numbers
 `1, 1, 2, 5, 15` up to sign as coefficients (the coefficients in degrees `2` through `4` are

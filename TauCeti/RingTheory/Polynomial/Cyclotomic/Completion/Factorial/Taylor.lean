@@ -42,8 +42,9 @@ element `F = ∑ P_n` takes the values `F(1) = 1` and `F(-1) = 3` in every ring.
   `TauCeti.CycloCompletion.evalRoot_neg_one_kontsevich`: `F(1) = 1` and `F(-1) = 3`.
 * `TauCeti.CycloCompletion.evalRoot_factorialSeries_eq_aeval`: if `Φ_n ∣ P_N` and
   `∑_{m < N} b_m P_m = r + c Φ_n`, the value at a root of `Φ_n` is `r(ζ)`; and
-  `TauCeti.CycloCompletion.evalRoot_three_kontsevich`, `evalRoot_five_kontsevich`,
-  `evalRoot_six_kontsevich`: the values of `F` at the roots of `Φ_3`, `Φ_5` and `Φ_6`.
+  `TauCeti.CycloCompletion.evalRoot_kontsevich_of_cyclotomic_three`,
+  `evalRoot_kontsevich_of_cyclotomic_five`, `evalRoot_kontsevich_of_cyclotomic_six`: the values of
+  `F` at the roots of `Φ_3`, `Φ_5` and `Φ_6`.
 * `TauCeti.CycloCompletion.coeff_taylorAt_factorialSeries_eq_coeff_taylor_of_le`: the Taylor
   coefficient at a root of `Φ_n` is that of the Taylor shift of the truncation for `N ≥ n (k + 1)`;
   and `TauCeti.CycloCompletion.coeff_two_taylorAt_one_kontsevich`,
@@ -129,7 +130,8 @@ theorem evalRoot_neg_one_kontsevich [Ring B] [Algebra R B] :
 
 /-- **Kontsevich's element at the roots of `Φ_3`.** `F(ζ) = 5 - ζ` at every root `ζ` of `Φ_3` in
 any ring: over `ℤ`, `P_0 + P_1 + P_2 = 5 - q + (q - 2) Φ_3`. -/
-theorem evalRoot_three_kontsevich [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 3 ℤ) = 0) :
+theorem evalRoot_kontsevich_of_cyclotomic_three [Ring B] (ζ : B)
+    (hζ : aeval ζ (cyclotomic 3 ℤ) = 0) :
     evalRoot (S := {m | 0 < m}) (n := 3) (by simp) ζ hζ (kontsevich ℤ) = 5 - ζ := by
   have hd : cyclotomic 3 ℤ ∣ factorialPoly ℤ 3 := cyclotomic_dvd_factorialPoly_iff.2 le_rfl
   have h : ∑ m ∈ range 3, 1 * factorialPoly ℤ m = 5 - X + (X - 2) * cyclotomic 3 ℤ := by
@@ -141,7 +143,8 @@ theorem evalRoot_three_kontsevich [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 
 
 /-- **Kontsevich's element at the roots of `Φ_5`.** `F(ζ) = 9 - 5ζ - 3ζ²` at every root `ζ` of
 `Φ_5` in any ring: over `ℤ`, `P_0 + ⋯ + P_4 = 9 - 5q - 3q² + (q⁶ - 2q⁵ + q³ - q² + 5q - 4) Φ_5`. -/
-theorem evalRoot_five_kontsevich [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 5 ℤ) = 0) :
+theorem evalRoot_kontsevich_of_cyclotomic_five [Ring B] (ζ : B)
+    (hζ : aeval ζ (cyclotomic 5 ℤ) = 0) :
     evalRoot (S := {m | 0 < m}) (n := 5) (by simp) ζ hζ (kontsevich ℤ) =
       9 - 5 * ζ - 3 * ζ ^ 2 := by
   have hd : cyclotomic 5 ℤ ∣ factorialPoly ℤ 5 := cyclotomic_dvd_factorialPoly_iff.2 le_rfl
@@ -155,7 +158,8 @@ theorem evalRoot_five_kontsevich [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 5
 
 /-- **Kontsevich's element at the roots of `Φ_6`.** `F(ζ) = 17 - 13ζ` at every root `ζ` of `Φ_6` in
 any ring: over `ℤ`, `P_0 + ⋯ + P_5` is `17 - 13q` modulo `Φ_6 = q² - q + 1`. -/
-theorem evalRoot_six_kontsevich [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 6 ℤ) = 0) :
+theorem evalRoot_kontsevich_of_cyclotomic_six [Ring B] (ζ : B)
+    (hζ : aeval ζ (cyclotomic 6 ℤ) = 0) :
     evalRoot (S := {m | 0 < m}) (n := 6) (by simp) ζ hζ (kontsevich ℤ) = 17 - 13 * ζ := by
   have hd : cyclotomic 6 ℤ ∣ factorialPoly ℤ 6 := cyclotomic_dvd_factorialPoly_iff.2 le_rfl
   have h : ∑ m ∈ range 6, 1 * factorialPoly ℤ m = 17 - 13 * X +
