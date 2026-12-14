@@ -17,9 +17,9 @@ support hypothesis on the extended function and only an `R1Space` codomain.
 
 ## Main results
 
-* `HasCompactMulSupport.extend_one_of_compactSpace`,
-  `HasCompactSupport.extend_zero_of_compactSpace`: extension along a continuous map from a compact
-  space has compact (multiplicative) support.
+* `Continuous.hasCompactMulSupport_extend_one_of_compactSpace`,
+  `Continuous.hasCompactSupport_extend_zero_of_compactSpace`: extension along a continuous map
+  from a compact space has compact (multiplicative) support.
 -/
 
 public section
@@ -28,8 +28,8 @@ public section
 support. -/
 @[to_additive /-- Extension by `0` along a continuous map from a compact space has compact
 support. -/]
-theorem HasCompactMulSupport.extend_one_of_compactSpace {X Y M : Type*} [TopologicalSpace X]
-    [CompactSpace X] [TopologicalSpace Y] [R1Space Y] [One M] {e : X → Y} (he : Continuous e)
-    (g : X → M) : HasCompactMulSupport (Function.extend e g 1) :=
+theorem Continuous.hasCompactMulSupport_extend_one_of_compactSpace {X Y M : Type*}
+    [TopologicalSpace X] [CompactSpace X] [TopologicalSpace Y] [R1Space Y] [One M] {e : X → Y}
+    (he : Continuous e) (g : X → M) : HasCompactMulSupport (Function.extend e g 1) :=
   .of_mulSupport_subset_isCompact (_root_.isCompact_range he)
     (Function.mulSupport_extend_one_subset.trans (Set.image_subset_range _ _))

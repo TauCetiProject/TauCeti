@@ -49,7 +49,7 @@ namespace Subring
 
 variable {A C b a : Type*} [CommRing A] [TopologicalSpace A] [CommGroupWithZero C]
   [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
-  {O : Subring A} (χ : MulChar O C) (s : Matrix b (b ⊕ a) O)
+  (O : Subring A) (χ : MulChar O C) (s : Matrix b (b ⊕ a) O)
 
 /-- Over an open subring, the standard row datum of a locally constant character is locally
 constant. -/
@@ -57,7 +57,7 @@ theorem isLocallyConstant_standardRowDatum [IsTopologicalRing A] (hO : IsOpen (O
     (hχ : IsLocallyConstant χ) : IsLocallyConstant (O.standardRowDatum χ s) := by
   rw [standardRowDatum_def]
   -- An open additive subgroup is closed, so the integral matrices are open and closed.
-  refine TauCeti.isLocallyConstant_extend_matrix_map hO.isOpenEmbedding_subtypeVal
+  refine hO.isOpenEmbedding_subtypeVal.isLocallyConstant_extend_matrix_map
     (O.toAddSubgroup.isClosed_of_isOpen hO).isClosedEmbedding_subtypeVal.isClosed_range
     ((hχ.comp_continuous ?_).comp (·⁻¹))
   refine (continuous_matrix fun i j ↦ ?_).matrix_det
@@ -69,7 +69,7 @@ constant. -/
 theorem isLocallyConstant_standardColDatum [IsTopologicalRing A] (hO : IsOpen (O : Set A))
     (hχ : IsLocallyConstant χ) : IsLocallyConstant (O.standardColDatum χ s) := by
   rw [standardColDatum_def]
-  refine TauCeti.isLocallyConstant_extend_matrix_map hO.isOpenEmbedding_subtypeVal
+  refine hO.isOpenEmbedding_subtypeVal.isLocallyConstant_extend_matrix_map
     (O.toAddSubgroup.isClosed_of_isOpen hO).isClosedEmbedding_subtypeVal.isClosed_range
     ((hχ.comp_continuous ?_).comp (·⁻¹))
   exact (continuous_const.matrix_mul continuous_id).matrix_det
@@ -79,7 +79,8 @@ theorem hasCompactSupport_standardRowDatum [R1Space A] (hO : IsCompact (O : Set 
     HasCompactSupport (O.standardRowDatum χ s) := by
   have : CompactSpace O := isCompact_iff_compactSpace.mp hO
   rw [standardRowDatum_def]
-  exact .extend_zero_of_compactSpace (continuous_id.matrix_map continuous_subtypeVal) _
+  exact Continuous.hasCompactSupport_extend_zero_of_compactSpace
+    (continuous_id.matrix_map continuous_subtypeVal) _
 
 omit [DecidableEq a] in
 /-- Over a compact subring, the standard column datum has compact support. -/
@@ -87,6 +88,7 @@ theorem hasCompactSupport_standardColDatum [R1Space A] (hO : IsCompact (O : Set 
     HasCompactSupport (O.standardColDatum χ s) := by
   have : CompactSpace O := isCompact_iff_compactSpace.mp hO
   rw [standardColDatum_def]
-  exact .extend_zero_of_compactSpace (continuous_id.matrix_map continuous_subtypeVal) _
+  exact Continuous.hasCompactSupport_extend_zero_of_compactSpace
+    (continuous_id.matrix_map continuous_subtypeVal) _
 
 end Subring

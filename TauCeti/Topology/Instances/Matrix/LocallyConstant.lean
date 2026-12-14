@@ -14,30 +14,38 @@ import TauCeti.Topology.LocallyConstant.Basic
 /-!
 # Extension by zero from a compact open matrix slice
 
-Extending a locally constant function by zero from the matrices over a coefficient space, along
-an entrywise open embedding with closed range, gives a locally constant function
-(`TauCeti.isLocallyConstant_extend_matrix_map`). A locally constant coefficient reduction gives
-locally constant, compactly supported matrix data after extending by zero from the compact open
-slice of matrices over the coefficient subspace.
+For finite row and column index types, extending a locally constant function by zero from the
+matrices over a coefficient space, along an entrywise open embedding with closed range, gives a
+locally constant function (`Topology.IsOpenEmbedding.isLocallyConstant_extend_matrix_map`). For
+finite index types, a locally constant coefficient reduction gives locally constant, compactly
+supported matrix data after extending by zero from the compact open slice of matrices over the
+coefficient subspace.
 -/
 
 public section
 
-namespace TauCeti
+namespace Topology.IsOpenEmbedding
 
-open Matrix Set Topology
+open Matrix Set
 
-/-- Extension by zero along the entrywise map of an open embedding with closed range preserves
-local constancy: the matrices over the coefficient space form an open slice with closed range. -/
+/-- For finite row and column index types, extension by zero along the entrywise map of an open
+embedding with closed range preserves local constancy: the matrices over the coefficient space
+form an open slice with closed range. -/
 theorem isLocallyConstant_extend_matrix_map {m n R K E : Type*} [Finite m] [Finite n] [Zero E]
     [TopologicalSpace R] [TopologicalSpace K] {i : R → K} (hi : IsOpenEmbedding i)
     (hcl : IsClosed (range i)) {g : Matrix m n R → E} (hg : IsLocallyConstant g) :
     IsLocallyConstant (Function.extend (fun x : Matrix m n R ↦ x.map i) g 0) :=
   hg.extend_zero hi.matrix_map (IsClosedEmbedding.matrix_map ⟨hi.isEmbedding, hcl⟩).isClosed_range
 
-/-- Pull a function on matrices back along an entrywise locally constant map, then extend by
-zero along a compact open coefficient embedding. The result is locally constant and compactly
-supported. -/
+end Topology.IsOpenEmbedding
+
+namespace TauCeti
+
+open Matrix Set Topology
+
+/-- For finite row and column index types, pull a function on matrices back along an entrywise
+locally constant map, then extend by zero along a compact open coefficient embedding. The
+result is locally constant and compactly supported. -/
 theorem isLocallyConstant_hasCompactSupport_extend_matrix_map
     {m n R K S E : Type*} [Finite m] [Finite n] [Zero E]
     [TopologicalSpace R] [CompactSpace R] [TopologicalSpace K] [T2Space K]
@@ -47,15 +55,12 @@ theorem isLocallyConstant_hasCompactSupport_extend_matrix_map
     IsLocallyConstant Φ ∧ HasCompactSupport Φ := by
   intro Φ
   have hF : IsLocallyConstant fun x : Matrix m n R ↦ F (x.map q) := by
-    refine (IsLocallyConstant.iff_eventually_eq _).mpr fun y ↦ ?_
-    let U : Set (Matrix m n R) := ⋂ a, ⋂ b, {z | q (z a b) = q (y a b)}
-    have hU : IsOpen U := isOpen_iInter_of_finite fun a ↦ isOpen_iInter_of_finite fun b ↦
-      (hq.isOpen_fiber _).preimage
-        ((continuous_id : Continuous (id : Matrix m n R → _)).matrix_elem a b)
-    filter_upwards [hU.mem_nhds (by simp [U])] with w hw
-    have hw' : w.map q = y.map q := Matrix.ext fun a b ↦ mem_iInter.mp (mem_iInter.mp hw a) b
-    rw [hw']
-  exact ⟨isLocallyConstant_extend_matrix_map hi (isCompact_range hi.continuous).isClosed hF,
-    .extend_zero_of_compactSpace (continuous_id.matrix_map hi.continuous) _⟩
+    let : TopologicalSpace S := ⊥
+    have : DiscreteTopology S := ⟨rfl⟩
+    have : DiscreteTopology (Matrix m n S) := inferInstanceAs (DiscreteTopology (m → n → S))
+    exact ((IsLocallyConstant.iff_continuous (fun x : Matrix m n R ↦ x.map q)).2
+      (continuous_id.matrix_map hq.continuous)).comp F
+  exact ⟨hi.isLocallyConstant_extend_matrix_map (isCompact_range hi.continuous).isClosed hF,
+    (continuous_id.matrix_map hi.continuous).hasCompactSupport_extend_zero_of_compactSpace _⟩
 
 end TauCeti

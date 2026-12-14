@@ -32,15 +32,18 @@ namespace MulChar
 is locally constant. This applies to tame characters, whose inverse on units is inflated from a
 character of a residue ring. -/
 theorem isLocallyConstant_of_comp_eq_inv {R S F C : Type*} [CommMonoid R] [TopologicalSpace R]
-    [CommMonoid S] [FunLike F R S] [CommGroupWithZero C]
+    [CommMonoid S] [FunLike F R S] [CommMonoidWithZero C]
     (χ : MulChar R C) {π : F} [IsLocalHom π] (hπ : IsLocallyConstant π) (η : MulChar S C)
     (hχ : ∀ x, IsUnit x → η (π x) = χ⁻¹ x) : IsLocallyConstant χ := by
-  have h (x : R) : χ x = (η (π x))⁻¹ := by
+  have h : ⇑χ⁻¹ = fun x ↦ η (π x) := by
+    funext x
     by_cases hx : IsUnit x
-    · rw [hχ x hx, inv_apply_eq_inv', inv_inv]
-    · rw [χ.map_nonunit hx, η.map_nonunit (mt (isUnit_of_map_unit π x) hx), inv_zero]
-  have hfun : ⇑χ = fun x ↦ (η (π x))⁻¹ := funext h
+    · rw [hχ x hx]
+    · rw [χ⁻¹.map_nonunit hx, η.map_nonunit (mt (isUnit_of_map_unit π x) hx)]
+  have hfun : ⇑χ = fun x ↦ Ring.inverse (η (π x)) := by
+    funext x
+    rw [← inv_inv χ, inv_apply_eq_inv, h]
   rw [hfun]
-  exact (hπ.comp η).comp (·⁻¹)
+  exact (hπ.comp η).comp Ring.inverse
 
 end MulChar
