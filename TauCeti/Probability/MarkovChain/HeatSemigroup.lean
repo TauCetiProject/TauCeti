@@ -193,12 +193,8 @@ theorem Invariant.vecMul_heatSemigroup [IsFiniteMeasure π] (hπ : κ.Invariant 
 /-- If `κ` is reversible for `π`, then so is the heat semigroup at every time: the matrix `H_t`
 satisfies the detailed balance equations `π {x} H_t x y = π {y} H_t y x`. -/
 theorem IsReversible.hasDetailedBalance_heatSemigroup (h : κ.IsReversible π) (t : ℝ) :
-    (κ.heatSemigroup t).HasDetailedBalance fun x => π.real {x} := by
-  refine HasDetailedBalance.exp_smul (hasDetailedBalance_iff.mpr fun x y => ?_) t
-  rcases eq_or_ne x y with rfl | hxy
-  · rfl
-  · rw [Matrix.sub_apply, Matrix.sub_apply, one_apply_ne hxy, one_apply_ne hxy.symm, sub_zero,
-      sub_zero, h.measureReal_mul_transitionMatrix x y]
+    (κ.heatSemigroup t).HasDetailedBalance fun x => π.real {x} :=
+  (hasDetailedBalance_iff.mpr h.measureReal_mul_transitionMatrix).sub_one.exp_smul t
 
 /-- If `κ` is reversible for `π`, the heat semigroup is self-adjoint for the weighted pairing
 `⟨f, g⟩_π = Σ_x f x g x π {x}`: `⟨H_t f, g⟩_π = ⟨f, H_t g⟩_π`. -/

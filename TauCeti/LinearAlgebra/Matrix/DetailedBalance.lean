@@ -46,6 +46,16 @@ theorem HasDetailedBalance.smul {S : Type*} [Mul R] [SMul S R] [SMulCommClass S 
   simp only [Matrix.smul_apply]
   rw [mul_smul_comm, mul_smul_comm, hasDetailedBalance_iff.mp h i j]
 
+/-- Subtracting the identity preserves the detailed-balance weights: the diagonal entries do not
+enter the detailed-balance equations. -/
+theorem HasDetailedBalance.sub_one [DecidableEq n] [NonAssocRing R] {Q : Matrix n n R}
+    {π : n → R} (h : Q.HasDetailedBalance π) : (Q - 1).HasDetailedBalance π := by
+  rw [hasDetailedBalance_iff]
+  intro i j
+  rcases eq_or_ne i j with rfl | hij
+  · rfl
+  · simp [one_apply_ne hij, one_apply_ne hij.symm, hasDetailedBalance_iff.mp h i j]
+
 /-- Detailed balance says that the diagonal matrix of the weights intertwines the
 matrix and its transpose. The weights may vanish. -/
 theorem hasDetailedBalance_iff_diagonal_mul_eq_transpose_mul [Fintype n] [DecidableEq n]
