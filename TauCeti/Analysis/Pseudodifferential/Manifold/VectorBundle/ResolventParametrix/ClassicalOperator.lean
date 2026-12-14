@@ -113,27 +113,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1}
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m : ℝ}
 
-/-- A linear map into `L²(E, μ)` whose values are classes of smooth sections, read as an operator on
-smooth sections. -/
-private def smoothSectionLift [μ.IsOpenPosMeasure]
-    (L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] LpSection ℂ V E 2 μ)
-    (hL : ∀ u, L u ∈ LinearMap.range
-      (ContMDiffSection.toLp 2 μ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] _)) :
-    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ :=
-  (LinearEquiv.ofInjective _ (ContMDiffSection.toLp_injective 2 μ)).symm.toLinearMap ∘ₗ
-    L.codRestrict _ hL
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-private theorem toLp_smoothSectionLift [μ.IsOpenPosMeasure]
-    (L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] LpSection ℂ V E 2 μ)
-    (hL : ∀ u, L u ∈ LinearMap.range
-      (ContMDiffSection.toLp 2 μ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] _))
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    ContMDiffSection.toLp 2 μ (smoothSectionLift L hL u) = L u := by
-  rw [smoothSectionLift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.ofInjective_symm_apply, LinearMap.codRestrict_apply]
-
 variable (hm : 0 < m)
   (hA : IsSelfAdjoint
     (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le))
@@ -167,7 +146,8 @@ private theorem exists_linearMap_negPow_eq_toLp
     let ⟨v, hv⟩ := exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp hm hA h hpos hker hP
       hPe σ u
     ⟨v, hv⟩
-  exact ⟨smoothSectionLift L hL, fun u ↦ (toLp_smoothSectionLift L hL u).symm⟩
+  exact ⟨L.codRestrictOfInjective _ (ContMDiffSection.toLp_injective 2 μ) hL,
+    fun u ↦ (L.codRestrictOfInjective_comp_apply _ (ContMDiffSection.toLp_injective 2 μ) hL u).symm⟩
 
 /-- **The inverse of `P` on smooth sections.** There is a classical pseudodifferential operator
 `G` of order `-m` which is `A^{-1}` on smooth sections; and every smooth `w` is `A^{-1} (P w)`. -/
