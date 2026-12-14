@@ -17,6 +17,8 @@ Integrating a plane wave against the positive character of order `n` gives the B
 `I ^ n * besselJ n (R * r)` times that character evaluated at the direction of translation.
 For a polar motion acting on a Fourier mode, `fourierCoeff_exp_inner_mul_fourier_sub`
 gives the coefficient of the resulting function, including the phase from the rotation.
+`integral_Ioo_exp_inner_fourier` is Bessel's integral as a Lebesgue integral over the angles in
+`(−π, π)`, the form used in polar coordinates.
 
 The unit vector at an angle is given by `TauCeti.circleSphereHomeomorph`. The measure
 `AddCircle.haarAddCircle` gives the circle mass one.
@@ -67,5 +69,20 @@ theorem fourierCoeff_exp_inner_mul_fourier_sub (R : ℂ) (r : ℝ) (φ α : AddC
   filter_upwards with ψ
   rw [smul_eq_mul, fourier_apply_sub, sub_eq_add_neg, AddCircle.fourier_add]
   ring
+
+/-- Bessel's integral for a plane wave as a Lebesgue integral over the angles in `(−π, π)`:
+`∫_{−π}^{π} e^{iR⟨r e(φ), e(θ)⟩} e^{inθ} dθ = 2π iⁿ e^{inφ} Jₙ(R r)`. -/
+theorem integral_Ioo_exp_inner_fourier (R : ℂ) (r : ℝ) (φ : AddCircle (2 * π)) (n : ℤ) :
+    ∫ θ in Set.Ioo (-π) π, exp (I * R *
+        (⟪r • (circleSphereHomeomorph φ : EuclideanSpace ℝ (Fin 2)),
+          (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2))⟫_ℝ : ℂ)) *
+        AddCircle.fourier n (θ : AddCircle (2 * π)) =
+      2 * π * (I ^ n * AddCircle.fourier n φ * besselJ n (R * r)) := by
+  have h := integral_exp_inner_fourier R r φ n
+  rw [AddCircle.integral_haarAddCircle, ← AddCircle.integral_preimage (2 * π) (-π),
+    show -π + 2 * π = π by ring, integral_Ioc_eq_integral_Ioo] at h
+  have h2π : (2 * π : ℂ) ≠ 0 := mul_ne_zero two_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero)
+  rw [← h, real_smul, ← mul_assoc, ofReal_inv, ofReal_mul, ofReal_ofNat, mul_inv_cancel₀ h2π,
+    one_mul]
 
 end TauCeti
