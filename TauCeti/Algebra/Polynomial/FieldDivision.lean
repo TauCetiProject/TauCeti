@@ -21,7 +21,7 @@ The file also records the degree of a Euclidean quotient: `natDegree (p / q) = d
 `q ≠ 0` (`Polynomial.natDegree_div`).
 
 Two polynomials over a field that are not coprime, the first nonzero, have a common monic factor
-of positive degree, their gcd (`Polynomial.exists_monic_dvd_of_not_isCoprime`).
+of positive degree (`Polynomial.exists_monic_dvd_of_not_isCoprime`).
 -/
 
 public section
@@ -64,8 +64,7 @@ theorem natDegree_div (p : K[X]) {q : K[X]} (hq : q ≠ 0) :
     natDegree_divByMonic _ (monic_mul_leadingCoeff_inv hq),
     natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hq))]
 
-/-- A failure of coprimality is witnessed by the greatest common divisor, a monic common factor of
-positive degree. -/
+/-- If `f ≠ 0` and `f`, `g` are not coprime, they have a common monic factor of positive degree. -/
 theorem exists_monic_dvd_of_not_isCoprime {f g : K[X]} (hf : f ≠ 0) (h : ¬IsCoprime f g) :
     ∃ u : K[X], u.Monic ∧ 0 < u.natDegree ∧ u ∣ f ∧ u ∣ g := by
   classical
