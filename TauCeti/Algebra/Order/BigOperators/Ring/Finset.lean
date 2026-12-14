@@ -14,7 +14,7 @@ import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Data.Finset.Max
 
 /-!
-# Bounds on finite sums: squares, growth, poles, signs, bipartition gaps, Bergström equality
+# Finite sums: squares, growth, poles, signs, weighted means, bipartition gaps, Bergström equality
 
 `Finset.sum_sq_le_sum_mul` bounds the sum of squares of nonnegative elements by their sum
 times a common upper bound, in a partially ordered semiring.
@@ -47,6 +47,10 @@ quotients.
 
 `Finset.sum_div_sub_lt_sum_div_sub` is the strict monotonicity of a sum of simple poles
 `∑ i ∈ s, w i / (f i - t)` with nonnegative weights, not all zero, in `t` above every pole.
+
+`Finset.sum_mul_div_sum_nonneg` shows that a weighted mean of nonnegative values with
+nonnegative weights is nonnegative, even when the weights sum to zero. The proof of the
+weighted Hardy inequality uses this bound.
 
 `TauCeti.forall_pos_or_exists_eq_zero_of_prod_range_nonneg`: in a linearly ordered semiring, if
 every partial product `∏ k < n, f k` of a sequence is nonnegative, then either every term is
