@@ -28,8 +28,8 @@ For an energy `U : S → ℝ` on a finite set `S` and an inverse temperature `β
 (`TauCeti.finiteBoltzmannMeasure`) of the weight `exp (-β U)` on the whole of `S`, and it is
 Mathlib's exponential tilt of the counting measure by `-β U` (`TauCeti.gibbs_eq_tilted`). It is a
 probability measure as soon as `S` is nonempty, and every point has positive mass
-(`TauCeti.gibbs_real_singleton_pos`), for every σ-algebra
-(`TauCeti.gibbs_pos_of_mem`). At `β = 0` it is the uniform law
+(`TauCeti.gibbs_real_singleton_pos`); for every σ-algebra, each set that contains a point has
+positive mass (`TauCeti.gibbs_pos_of_mem`). At `β = 0` it is the uniform law
 (`TauCeti.gibbs_zero_right`), and it does not change when a constant is added to the energy
 (`TauCeti.gibbs_add_const`).
 
