@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.LinearAlgebra.Charpoly.Basic
-public import Mathlib.LinearAlgebra.Trace
-public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Character
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 import TauCeti.Analysis.Polynomial.Monic.Ultrametric
 import TauCeti.RepresentationTheory.Character.Charpoly
@@ -28,6 +27,8 @@ cancellation (`Polynomial.Monic.norm_coeff_le_of_mul`), any coefficientwise norm
 
 * `Representation.norm_coeff_charpoly_sub_le_of_trace_eq_sub_sum`: transfers a coefficientwise
   norm bound on `(ρ g).charpoly - Q * ∏ l, (X - C (ψ l g))` to `(σ g).charpoly - Q`.
+* `Representation.norm_coeff_charpoly_sub_le_of_character_eq_sub_sum`: specialization taking
+  `Representation.character` and `Kˣ`-valued characters `ψ : ι → G →* Kˣ`.
 
 ## Provenance
 
@@ -63,5 +64,23 @@ theorem norm_coeff_charpoly_sub_le_of_trace_eq_sub_sum {G K M N ι : Type*} [Mon
     (Polynomial.monic_prod_X_sub_C _ _) (fun j ↦ ?_) i
   rw [sub_mul, ← hcp]
   exact hbound j
+
+/-- Specialization of `Representation.norm_coeff_charpoly_sub_le_of_trace_eq_sub_sum` taking a
+character identity `σ.character g = ρ.character g - ∑ l, (ψ l g : K)` for `Kˣ`-valued characters
+`ψ`. -/
+theorem norm_coeff_charpoly_sub_le_of_character_eq_sub_sum {G K M N ι : Type*} [Monoid G]
+    [NormedField K] [CharZero K] [IsUltrametricDist K]
+    [AddCommGroup M] [Module K M] [FiniteDimensional K M]
+    [AddCommGroup N] [Module K N] [FiniteDimensional K N] [Fintype ι]
+    (ρ : Representation K G M) (σ : Representation K G N) {ψ : ι → G →* Kˣ}
+    (hσ : ∀ g : G, σ.character g = ρ.character g - ∑ l : ι, (ψ l g : K))
+    {g : G} {Q : K[X]} {η : ℝ}
+    (hbound : ∀ i : ℕ, ‖((ρ g).charpoly - Q * ∏ l : ι, (X - C (ψ l g : K))).coeff i‖ ≤ η)
+    (i : ℕ) :
+    ‖((σ g).charpoly - Q).coeff i‖ ≤ η :=
+  norm_coeff_charpoly_sub_le_of_trace_eq_sub_sum ρ σ (ψ := fun l ↦ (Units.coeHom K).comp (ψ l))
+    (fun g ↦ by
+      simpa only [Representation.character, MonoidHom.comp_apply, Units.coeHom_apply] using hσ g)
+    (fun j ↦ by simpa only [MonoidHom.comp_apply, Units.coeHom_apply] using hbound j) i
 
 end Representation

@@ -192,17 +192,11 @@ theorem exists_subrepresentation_mostFrobenii_approx_of_mul_prod {F K M₀ M₁ 
   have hlim₁ := tendsto_neg_nextCoeff_of_mostFrobenii_approx ρ₁ hψ₁ hP_monic hρ₁
   obtain ⟨σ, hσ_ss, hσ_dim, hσ_char⟩ := Representation.exists_subrepresentation_character_eq_sub_sum
     hne fun g ↦ tendsto_nhds_unique (hlim₀ g) (hlim₁ g)
-  have htr : ∀ g, LinearMap.trace K σ.toSubmodule
-      ((ρ₀.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).toRepresentation g) =
-        LinearMap.trace K M₀ (ρ₀.toRepresentation g) -
-          ∑ l : ι₀, ((Units.coeHom K).comp (ψ₀ l)) g := fun g ↦ by
-    simpa only [Representation.character, ρ₀.toRepresentation_subrepresentation_toSubmodule σ,
-      MonoidHom.comp_apply, Units.coeHom_apply] using hσ_char g
-  exact ⟨σ, hσ_ss, by omega, hσ_char, fun η hη ↦ (hρ₀ η hη).mono fun y hy i ↦ by
-    simpa only [ContinuousRep.coe_toRepresentation] using
-      Representation.norm_coeff_charpoly_sub_le_of_trace_eq_sub_sum ρ₀.toRepresentation
-        (ρ₀.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).toRepresentation
-        htr (fun j ↦ by simpa only [ContinuousRep.coe_toRepresentation, MonoidHom.comp_apply,
-          Units.coeHom_apply] using hy j) i⟩
+  exact ⟨σ, hσ_ss, by omega, hσ_char, fun η hη ↦ (hρ₀ η hη).mono fun _ hy i ↦ by
+    simpa only [← ContinuousRep.coe_toRepresentation,
+      ρ₀.toRepresentation_subrepresentation_toSubmodule σ] using
+      Representation.norm_coeff_charpoly_sub_le_of_character_eq_sub_sum
+        ρ₀.toRepresentation σ.toRepresentation hσ_char
+        (fun j ↦ by simpa only [ContinuousRep.coe_toRepresentation] using hy j) i⟩
 end ContinuousRep
 end TauCeti
