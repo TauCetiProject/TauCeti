@@ -341,9 +341,8 @@ private theorem tendstoCOneAt_iterate_comp (hP : IsChartPerturbationSeq κ L Φ 
 
 end IsChartPerturbationSeq
 
-/-- A sequence of counterexamples to persistence with closeness `ε m → 0` in value, with a
-convergent subsequence of bad points, is a sequence of perturbations in the sense of
-`IsChartPerturbationSeq`. -/
+/-- Continuous maps `Φ m`, equal to the identity off `L` and read in the chart `κ` as `ψ m`, whose
+closeness `‖ψ m z - z‖ ≤ ε m` in value tends to zero, form an `IsChartPerturbationSeq`. -/
 private theorem isChartPerturbationSeq_comp {L : Set M} (hL : IsClosed L)
     (hLκ : L ⊆ κ.source) {Φ : ℕ → M → M} {ψ : ℕ → V → V} {ε : ℕ → ℝ}
     (hε : Tendsto ε atTop (𝓝 0)) (hΦc : ∀ m, Continuous (Φ m))
@@ -359,18 +358,20 @@ private theorem isChartPerturbationSeq_comp {L : Set M} (hL : IsClosed L)
       squeeze_zero_norm (fun m ↦ h₀ m (u m)) hε
     simpa using h.add hu
 
-/-- The perturbation hypotheses with closeness `ε` imply those with any larger closeness. -/
+/-- A property `P ε` that is antitone in `ε` (`P ε'` implies `P ε` for `ε ≤ ε'`) and holds for some
+`ε > 0` holds for all small enough `ε > 0`, that is, eventually in `𝓝[>] 0`. -/
 private theorem eventually_of_exists {P : ℝ → Prop} (hP : ∀ ε ε', ε ≤ ε' → P ε' → P ε)
     (h : ∃ ε > 0, P ε) : ∀ᶠ ε in 𝓝[>] (0 : ℝ), P ε := by
   obtain ⟨ε₀, hε₀, h⟩ := h
   filter_upwards [Ioc_mem_nhdsGT hε₀] with ε hε
   exact hP ε ε₀ hε.2 h
 
-/-- The closeness `1 / (m + 1) / 2` of the counterexamples tends to zero and stays below one. -/
+/-- The closeness `1 / (m + 1) / 2` of the counterexamples tends to zero. -/
 private theorem tendsto_closeness :
     Tendsto (fun m : ℕ ↦ 1 / ((m : ℝ) + 1) / 2) atTop (𝓝 0) := by
   simpa using tendsto_one_div_add_atTop_nhds_zero_nat.div_const (2 : ℝ)
 
+/-- The closeness `1 / (m + 1) / 2` of the counterexamples is less than one. -/
 private theorem closeness_lt_one (m : ℕ) : 1 / ((m : ℝ) + 1) / 2 < 1 := by
   rw [div_lt_one two_pos]
   exact (div_le_one (by positivity)).2 (by simp) |>.trans_lt one_lt_two
