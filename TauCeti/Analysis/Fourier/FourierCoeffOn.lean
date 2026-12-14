@@ -24,9 +24,11 @@ integrand of such a coefficient stays interval-integrable
 (`IntervalIntegrable.fourier_smul`), the additivity of `fourierCoeffOn`
 on interval-integrable functions (`TauCeti.fourierCoeffOn_add`, `TauCeti.fourierCoeffOn_sub`),
 the interval counterparts of Mathlib's `fourierCoeff.add`, bounds the coefficients by a sup bound
-on `(a, b]` (`TauCeti.norm_fourierCoeffOn_le`), and computes the coefficients of the
-Fourier monomials themselves (`TauCeti.fourierCoeffOn_fourier`), the interval counterpart of
-Mathlib's `fourierCoeff_fourier`, in particular for a circle `c + w e^{2πimt/(b-a)}`
+on `(a, b]` (`TauCeti.norm_fourierCoeffOn_le`), supplies a reusable coordinatewise divisor bound
+for finite complex families (`TauCeti.pi_norm_le_div_of_forall_mul_norm_le`), and computes the
+coefficients of the Fourier monomials themselves (`TauCeti.fourierCoeffOn_fourier`), the interval
+counterpart of Mathlib's `fourierCoeff_fourier`, in particular for a circle
+`c + w e^{2πimt/(b-a)}`
 (`TauCeti.fourierCoeffOn_const_add_mul_fourier`). Conversely, a function continuous on `[a, b]`
 with values in a complete normed complex space is determined there by its Fourier coefficients
 (`TauCeti.eqOn_Icc_of_fourierCoeffOn_eq`); the endpoint `a`, which the coefficients do not see,
@@ -69,6 +71,14 @@ theorem IntervalIntegrable.fourier_smul {f : ℝ → E}
       T)).continuousOn
 
 namespace TauCeti
+
+/-- A positive coordinatewise divisor bound controls the sup norm of a finite family. -/
+theorem pi_norm_le_div_of_forall_mul_norm_le {ι : Type*} [Fintype ι]
+    {u : ι → ℂ} {C r : ℝ} (hC0 : 0 ≤ C) (hr : 0 < r)
+    (h : ∀ i, r * ‖u i‖ ≤ C) :
+    ‖u‖ ≤ C / r := by
+  refine (pi_norm_le_iff_of_nonneg (div_nonneg hC0 hr.le)).2 fun i ↦ ?_
+  exact (le_div_iff₀ hr).2 (by simpa [mul_comm] using h i)
 
 /-- Fourier coefficients on an interval are additive on interval-integrable functions. -/
 theorem fourierCoeffOn_add (hab : a < b) {f g : ℝ → E} (hf : IntervalIntegrable f volume a b)

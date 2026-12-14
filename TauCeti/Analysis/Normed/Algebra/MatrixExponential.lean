@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Trace
@@ -560,6 +561,27 @@ on the entries.
 namespace Matrix
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
+
+/-- Exponentiating a complex scalar matrix gives the scalar exponential times the identity. -/
+theorem exp_smul_one (c : ℂ) :
+    NormedSpace.exp (c • (1 : Matrix m m ℂ)) = (Complex.exp c) • 1 := by
+  calc
+    NormedSpace.exp (c • (1 : Matrix m m ℂ)) =
+        NormedSpace.exp (algebraMap ℂ (Matrix m m ℂ) c) := by
+      rw [Algebra.algebraMap_eq_smul_one]
+    _ = algebraMap ℂ (Matrix m m ℂ) (NormedSpace.exp c) :=
+      (NormedSpace.algebraMap_exp_comm (𝔸 := Matrix m m ℂ) c).symm
+    _ = algebraMap ℂ (Matrix m m ℂ) (Complex.exp c) := by
+      rw [Complex.exp_eq_exp_ℂ]
+    _ = (Complex.exp c) • 1 := by
+      rw [Algebra.algebraMap_eq_smul_one]
+
+/-- An integral scalar turn has trivial complex matrix exponential. -/
+theorem exp_int_two_pi_I_smul_one (n : ℤ) :
+    NormedSpace.exp
+        (((n : ℂ) * (2 * (Real.pi : ℂ) * Complex.I)) • (1 : Matrix m m ℂ)) = 1 := by
+  rw [exp_smul_one, Complex.exp_int_mul_two_pi_mul_I]
+  simp
 
 /-- The exponential of a matrix is the square of the exponential of its half,
 `exp A = exp (A / 2) * exp (A / 2)`. -/
