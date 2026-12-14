@@ -126,7 +126,7 @@ theorem exists_dvd_and_sq_dvd_iff (p b n : ℤ) :
       simp [parity_simps] at h ⊢
       tauto
     obtain ⟨t, ht⟩ := (four_dvd_sub_sq_iff e).2 he'
-    refine ⟨r, ⟨e, by linear_combination -hr⟩, t, mul_left_cancel₀ (four_ne_zero (α := ℤ)) ?_⟩
+    refine ⟨r, ⟨e, by linear_combination -hr⟩, -t, mul_left_cancel₀ (four_ne_zero (α := ℤ)) ?_⟩
     linear_combination (-(2 * r + b + p * e)) * hr - p ^ 2 * ht - he
 
 /-- Every integer is `k + n * q` for some natural number `k < n` and integer `q`, when
