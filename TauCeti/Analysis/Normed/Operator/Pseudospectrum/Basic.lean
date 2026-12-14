@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.ApproximatePointSpectrum
+import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.Analysis.Normed.Operator.DistanceToNonunits
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
 
@@ -84,12 +85,6 @@ namespace ContinuousLinearMap
 section Seminormed
 
 variable {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-/-- A scalar is outside the spectrum of an element exactly when `z • 1 - a` is a unit. This is
-`spectrum.notMem_iff` with the scalar acting by `z • 1`, the form that operators come in. -/
-theorem _root_.spectrum.notMem_iff_isUnit_smul_one_sub {R A : Type*} [CommSemiring R] [Ring A]
-    [Algebra R A] {a : A} {z : R} : z ∉ spectrum R a ↔ IsUnit (z • (1 : A) - a) := by
-  rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one]
 
 /-- The open `ε`-pseudospectrum of a bounded operator `T`: for `ε > 0`, the spectrum of `T`
 together with the scalars `z` with a unit vector `v` whose residual `‖z • v - T v‖` is less than
