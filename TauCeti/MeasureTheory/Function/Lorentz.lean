@@ -59,7 +59,8 @@ and so does `t ↦ t ^ (-1 / p) • x` for every nonzero vector `x` of a normed 
   the ratio of its values on each set.
 * `TauCeti.eLorentzNorm_le_of_exponent_le`, `TauCeti.MemLorentz.mono_exponent`: secondary-exponent
   embeddings `L^{p, q₀} ⊆ L^{p, q₁}`.
-* `MeasureTheory.MemLp.memLorentz_top`: the embedding `Lᵖ ⊆ L^{p, ∞}`.
+* `MeasureTheory.MemLp.memLorentz_top`, `TauCeti.eLorentzNorm_top_le_eLpNorm`: the embedding
+  `Lᵖ ⊆ L^{p, ∞}`, with norm at most `1`.
 * `TauCeti.rpow_mul_decreasingRearrangement_le_eLpNorm`,
   `MeasureTheory.MemLp.decreasingRearrangement_lt_top`,
   `MeasureTheory.MemLp.tendsto_decreasingRearrangement_atTop_nhds_zero`: size of the decreasing
@@ -590,6 +591,12 @@ theorem rpow_mul_decreasingRearrangement_le_eLpNorm (hf : AEStronglyMeasurable f
     (hptop : p ≠ ∞) {t : ℝ} (ht : 0 < t) :
     ENNReal.ofReal (t ^ (p⁻¹).toReal) * μ.decreasingRearrangement (‖f ·‖ₑ) t ≤ eLpNorm f p μ := by
   have h := rpow_mul_decreasingRearrangement_le_eLorentzNorm hf hp0 hptop hp0 ht
+  simpa [(ENNReal.toReal_pos hp0 hptop).ne'] using h
+
+/-- **Weak `Lᵖ` embedding**: `‖f‖_{p, ∞} ≤ ‖f‖_p` for `0 < p < ∞`. -/
+theorem eLorentzNorm_top_le_eLpNorm (hp0 : p ≠ 0) (hptop : p ≠ ∞) :
+    eLorentzNorm f p ∞ μ ≤ eLpNorm f p μ := by
+  have h := eLorentzNorm_top_le_eLorentzNorm (f := f) (μ := μ) hp0 hptop hp0
   simpa [(ENNReal.toReal_pos hp0 hptop).ne'] using h
 
 /-- The decreasing rearrangement of a function in `Lᵖ`, `p ≠ 0`, is finite at positive
