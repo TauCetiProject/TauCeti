@@ -64,19 +64,22 @@ theorem resolvent_eq_self (h : ¬∃! x, (x, γ⁻¹ • (z - x)) ∈ Γ) : reso
   simp [resolvent, h]
 
 /-- For monotone `Γ` and `γ > 0`, at most one `x` satisfies `(x, γ⁻¹ • (z - x)) ∈ Γ`. -/
-theorem IsMonotoneSet.eq_of_mem (hΓ : IsMonotoneSet (innerₗ E) Γ) (hγ : 0 < γ)
+theorem IsMonotoneSet.resolvent_unique (hΓ : IsMonotoneSet (innerₗ E) Γ) (hγ : 0 < γ)
     (hx : (x, γ⁻¹ • (z - x)) ∈ Γ) (hy : (y, γ⁻¹ • (z - y)) ∈ Γ) : x = y := by
+  -- The monotonicity gap of the two points is `-γ⁻¹ ‖x - y‖²`, so it is nonnegative only if
+  -- `x = y`.
+  have hgap : γ⁻¹ • (z - x) - γ⁻¹ • (z - y) = γ⁻¹ • -(x - y) := by module
   have h := hΓ.nonneg hx hy
-  simp only [innerₗ_apply_apply, ← smul_sub, sub_sub_sub_cancel_left, ← neg_sub x y,
-    inner_smul_right, inner_neg_right, real_inner_self_eq_norm_sq] at h
-  have h' := (mul_nonneg_iff_of_pos_left (inv_pos.2 hγ)).1 h
+  rw [innerₗ_apply_apply, hgap, inner_smul_right, inner_neg_right,
+    real_inner_self_eq_norm_sq] at h
+  have h' : 0 ≤ -‖x - y‖ ^ 2 := (mul_nonneg_iff_of_pos_left (inv_pos.2 hγ)).1 h
   exact sub_eq_zero.1 (norm_le_zero_iff.1 (by nlinarith [norm_nonneg (x - y)]))
 
 /-- For monotone `Γ` and `γ > 0`, the resolvent at `z` is any `x` with
 `(x, γ⁻¹ • (z - x)) ∈ Γ`. -/
 theorem IsMonotoneSet.resolvent_eq (hΓ : IsMonotoneSet (innerₗ E) Γ) (hγ : 0 < γ)
     (hx : (x, γ⁻¹ • (z - x)) ∈ Γ) : resolvent Γ γ z = x :=
-  resolvent_eq_of_existsUnique ⟨x, hx, fun _ hy ↦ hΓ.eq_of_mem hγ hy hx⟩ hx
+  resolvent_eq_of_existsUnique ⟨x, hx, fun _ hy ↦ hΓ.resolvent_unique hγ hy hx⟩ hx
 
 /-- For monotone `Γ` and `γ > 0`, the resolvent is firmly nonexpansive on the set of `z` for
 which some `x` has `(x, γ⁻¹ • (z - x)) ∈ Γ` (Bauschke–Combettes, Proposition 23.8). -/
@@ -103,7 +106,7 @@ theorem resolvent_spec [CompleteSpace E] (hΓ : Maximal (IsMonotoneSet (innerₗ
     exact ⟨x, by simpa using hx⟩
   refine ⟨fun z ↦ ?_, (hΓ.prop.firmlyNonexpansiveOn_resolvent hγ).mono fun z _ ↦ hex z⟩
   obtain ⟨x, hx⟩ := hex z
-  exact ⟨x, hx, fun _ hy ↦ hΓ.prop.eq_of_mem hγ hy hx⟩
+  exact ⟨x, hx, fun _ hy ↦ hΓ.prop.resolvent_unique hγ hy hx⟩
 
 /-- **Every firmly nonexpansive map is a resolvent** (Bauschke–Combettes, Proposition 23.8 and
 Corollary 23.9): for `T` firmly nonexpansive on `E`, the set `{(T z, z - T z)}` is maximal

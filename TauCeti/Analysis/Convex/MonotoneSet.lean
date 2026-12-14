@@ -69,6 +69,14 @@ theorem IsMonotoneSet.nonneg (h : IsMonotoneSet B Γ) {p q : E × F} (hp : p ∈
 theorem IsMonotoneSet.mono (h : IsMonotoneSet B Γ) (h' : Γ' ⊆ Γ) : IsMonotoneSet B Γ' :=
   fun p hp q hq ↦ h p (h' hp) q (h' hq)
 
+/-- The monotonicity gap `B (x₁ - x₂) (y₁ - y₂)` of `p = (x₁, y₁)` and `q = (x₂, y₂)` is the
+pairing `B x₁ y₁` minus the affine minorant `B x₁ y₂ + B x₂ y₁ - B x₂ y₂` that `q` contributes to
+the Fitzpatrick function at `p`. -/
+theorem apply_fst_sub_fst_snd_sub_snd (p q : E × F) :
+    B (p.1 - q.1) (p.2 - q.2) = B p.1 p.2 - (B p.1 q.2 + B q.1 p.2 - B q.1 q.2) := by
+  simp only [map_sub, LinearMap.sub_apply]
+  ring
+
 /-- Adding a point `p` to a set keeps it monotone exactly when `p` is monotonically related to
 every point of the set. -/
 theorem isMonotoneSet_insert_iff {p : E × F} :
@@ -77,7 +85,7 @@ theorem isMonotoneSet_insert_iff {p : E × F} :
   refine ⟨fun h ↦ ⟨h.mono (subset_insert p Γ), fun q hq ↦ h p (mem_insert p Γ) q
     (mem_insert_of_mem p hq)⟩, fun ⟨h, hp⟩ ↦ ?_⟩
   have hsymm (q : E × F) : B (q.1 - p.1) (q.2 - p.2) = B (p.1 - q.1) (p.2 - q.2) := by
-    simp only [map_sub, LinearMap.sub_apply]
+    rw [apply_fst_sub_fst_snd_sub_snd, apply_fst_sub_fst_snd_sub_snd]
     ring
   rintro q (rfl | hq) r (rfl | hr)
   · simp
@@ -153,9 +161,7 @@ theorem convex_epigraph_fitzpatrick :
 theorem IsMonotoneSet.fitzpatrick_le (h : IsMonotoneSet B Γ) {p : E × F} (hp : p ∈ Γ) :
     fitzpatrick B Γ p ≤ B p.1 p.2 := by
   refine fitzpatrick_le_iff.2 fun q hq ↦ EReal.coe_le_coe_iff.2 ?_
-  have := h p hp q hq
-  simp only [map_sub, LinearMap.sub_apply] at this
-  linarith
+  linarith [apply_fst_sub_fst_snd_sub_snd (B := B) p q, h p hp q hq]
 
 /-- On a monotone set, the Fitzpatrick function equals the pairing (Bauschke–Combettes,
 Proposition 20.56(i)). -/
@@ -170,9 +176,7 @@ theorem le_fitzpatrick_of_maximal (h : Maximal (IsMonotoneSet B) Γ) (p : E × F
   have hrel : ∀ q ∈ Γ, B p.1 q.2 + B q.1 p.2 - B q.1 q.2 < B p.1 p.2 := fun q hq ↦
     EReal.coe_lt_coe_iff.1 ((le_fitzpatrick_of_mem hq).trans_lt hlt)
   have hp : p ∈ Γ := (maximal_isMonotoneSet_iff_forall_mem.1 h).2 p fun q hq ↦ by
-    have := hrel q hq
-    simp only [map_sub, LinearMap.sub_apply]
-    linarith
+    linarith [apply_fst_sub_fst_snd_sub_snd (B := B) p q, hrel q hq]
   linarith [hrel p hp]
 
 end TauCeti
