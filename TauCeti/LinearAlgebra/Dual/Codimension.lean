@@ -82,12 +82,13 @@ theorem finrank_quotient_iInf_ker_eq_finrank_span [Finite ι] (L : ι → Dual K
   rw [← Submodule.dualCoannihilator_span_range]
   exact Subspace.finrank_quotient_dualCoannihilator_eq _
 
-/-- The common kernel of finitely many functionals has codimension at most their number: a
-subspace cut out by `m` linear equations has codimension at most `m`. -/
-theorem finrank_quotient_iInf_ker_le_card [Fintype ι] (L : ι → Dual K V) :
-    finrank K (V ⧸ ⨅ i, LinearMap.ker (L i)) ≤ Fintype.card ι := by
-  rw [finrank_quotient_iInf_ker_eq_finrank_span]
-  exact finrank_range_le_card L
+/-- Over a ring with the strong rank condition, the quotient by the common kernel of `m` linear
+functionals has `finrank` at most `m`. Over a field this is the codimension bound. -/
+theorem finrank_quotient_iInf_ker_le_card {R M : Type*} [Ring R] [StrongRankCondition R]
+    [AddCommGroup M] [Module R M] [Fintype ι] (L : ι → Dual R M) :
+    finrank R (M ⧸ ⨅ i, LinearMap.ker (L i)) ≤ Fintype.card ι := by
+  rw [← LinearMap.ker_pi, (LinearMap.pi L).quotKerEquivRange.finrank_eq, ← Module.finrank_pi R]
+  exact (LinearMap.range (LinearMap.pi L)).finrank_le
 
 /-- Finitely many functionals are linearly independent exactly when the codimension of their
 common kernel equals their number. -/

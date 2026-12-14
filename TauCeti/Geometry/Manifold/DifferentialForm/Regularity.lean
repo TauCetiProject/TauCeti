@@ -130,7 +130,7 @@ theorem differentiableWithinAt_inChartAt [IsManifold I 1 M]
     DifferentiableWithinAt ℝ (φ.inChartAt x) ((extChartAt I x).symm ⁻¹' s ∩ range I)
       (extChartAt I x x) := by
   have heq := φ.trivializationAt_snd_eventuallyEq_inChartAt x
-  have hc := (mdifferentiableWithinAt_section I φ).mp hφ
+  have hc := (mdifferentiableWithinAt_section_iff I φ).mp hφ
   have hflat := hc.differentiableWithinAt_writtenInExtChartAt
   simp only [writtenInExtChartAt, extChartAt_model_space_eq_id,
     PartialEquiv.refl_coe, Function.comp_def, id_eq] at hflat
@@ -423,7 +423,8 @@ theorem mdifferentiableAt_form_of_differentiableWithinAt_inChartAt_self [IsManif
     (hφ : DifferentiableWithinAt ℝ (φ.inChartAt x) (range I) (extChartAt I x x)) :
     MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y)) x := by
-  rw [mdifferentiableAt_section, mdifferentiableAt_iff_source_of_mem_source (mem_chart_source H x),
+  rw [mdifferentiableAt_section_iff,
+    mdifferentiableAt_iff_source_of_mem_source (mem_chart_source H x),
     mdifferentiableWithinAt_iff_differentiableWithinAt]
   have heq := φ.trivializationAt_snd_eventuallyEq_inChartAt x
   exact hφ.congr_of_eventuallyEq heq (heq.self_of_nhdsWithin
@@ -514,7 +515,7 @@ theorem mdifferentiableAt_ofFunction [IsManifold I 1 M] {f : M → F} {x : M}
     (hf : MDifferentiableAt I 𝓘(ℝ, F) f x) :
     MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 0]→L[ℝ] F))
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin 0]→L[ℝ] F) y (RoughForm.ofFunction I f y)) x := by
-  rw [mdifferentiableAt_section]
+  rw [mdifferentiableAt_section_iff]
   -- Alternating maps of degree zero ignore the change of tangent coordinates.
   have heq : (fun y ↦ (trivializationAt (E [⋀^Fin 0]→L[ℝ] F)
       (fun y ↦ TangentSpace I y [⋀^Fin 0]→L[ℝ] F) x ⟨y, RoughForm.ofFunction I f y⟩).2) =

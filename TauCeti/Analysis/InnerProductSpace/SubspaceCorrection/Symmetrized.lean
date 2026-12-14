@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
@@ -21,6 +22,8 @@ correction to the decrease in squared error norm under a forward correction. Thi
 algebraic identity used in the convergence theory of two-level subspace correction. In finite
 dimension, strict contraction of the forward error operator is equivalent to positive
 definiteness of the symmetrized correction.
+The bound `ContinuousLinearMap.mul_norm_sq_le_re_inner_symmetrized` holds on any Hilbert space,
+bounding the real quadratic form below by `(1 - ‖1 - T‖ ^ 2) * ‖x‖ ^ 2`.
 
 ## References
 
@@ -96,6 +99,13 @@ theorem inner_symmetrized_apply (T : V →L[𝕜] V) (x : V) :
 theorem re_inner_symmetrized_apply (T : V →L[𝕜] V) (x : V) :
     RCLike.re ⟪T.symmetrized x, x⟫_𝕜 = ‖x‖ ^ 2 - ‖(1 - T) x‖ ^ 2 := by
   simp only [T.inner_symmetrized_apply, map_sub, ← RCLike.ofReal_pow, RCLike.ofReal_re]
+
+/-- A lower bound on the symmetrized smoother quadratic form in terms of the forward
+error operator norm. -/
+theorem mul_norm_sq_le_re_inner_symmetrized (T : V →L[𝕜] V) (v : V) :
+    (1 - ‖1 - T‖ ^ 2) * ‖v‖ ^ 2 ≤ RCLike.re ⟪T.symmetrized v, v⟫_𝕜 := by
+  rw [T.re_inner_symmetrized_apply]
+  exact (1 - T).one_sub_opNorm_sq_mul_norm_sq_le v
 
 omit [CompleteSpace V] in
 /-- In a finite-dimensional real or complex inner product space, the forward error operator
