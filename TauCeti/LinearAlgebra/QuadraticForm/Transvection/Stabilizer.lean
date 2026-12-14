@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Elementary
 import TauCeti.LinearAlgebra.QuadraticForm.Representation
-import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
 # Orbits of the stabilizer of a singular vector in the elementary orthogonal group
@@ -37,12 +36,10 @@ field, two singular vectors `x` and `y` not orthogonal to `u` satisfy
 **Vectors orthogonal to `u`.** Let `x` and `y` be singular, orthogonal to `u`, and outside
 `K ∙ u`. Let `z` be a singular vector orthogonal to `u` and orthogonal to neither `x` nor `y`,
 and put `c = B z x / B z y`. By the first step, applied to `z`, `x` and `c • y`, a transvection
-`E_{z,w}` sends `x` to `c • y`, and it fixes `u`. Such a `z` exists: if `B x y = 0`,
-nondegeneracy gives a vector `w` orthogonal to `u` with `B x w ≠ 0` and `B y w ≠ 0`, and
-`z = w - (Q w / B x w) • x`. If `B x y ≠ 0`, take `z = x - (Q e / B x y) • y + e` for a
-nonsingular vector `e` orthogonal to `u`, `x` and `y`. In dimension greater than four,
-`QuadraticMap.exists_apply_ne_zero_and_polar_eq_one_of_four_lt_rank` supplies such an `e`.
-This case does not require `u` to be singular or nonzero.
+`E_{z,w}` sends `x` to `c • y`, and it fixes `u`. The singular partner theorem
+`QuadraticMap.exists_isotropic_polar_eq_one_and_polar_eq_zero_and_polar_ne_zero` gives
+such a `z` with `B x z = 1` in dimension greater than four. This case does not require
+`u` to be singular or nonzero.
 
 The bound on the dimension is sharp. In dimension four with Witt index two the singular points
 form a grid `ℙ¹ × ℙ¹`, the two lines through a point consist of the points orthogonal to it, and
@@ -154,35 +151,14 @@ theorem exists_mem_elementaryOrthogonalGroup_apply_eq_self_and_apply_eq_smul_of_
     (hy : Q y = 0) (hux : polar Q u x = 0) (huy : polar Q u y = 0)
     (hxu : x ∉ K ∙ u) (hyu : y ∉ K ∙ u) :
     ∃ g ∈ elementaryOrthogonalGroup Q, ∃ c ≠ (0 : K), g u = u ∧ g x = c • y := by
-  -- A singular centre orthogonal to u but to neither x nor y gives the desired transvection.
-  suffices ∃ z, Q z = 0 ∧ polar Q u z = 0 ∧ polar Q x z ≠ 0 ∧ polar Q y z ≠ 0 by
-    obtain ⟨z, hz, huz, hxz, hyz⟩ := this
-    rw [polar_comm] at hxz hyz
-    obtain ⟨w, hzw, hgx, hgv⟩ :=
-      exists_transvection_apply_eq_smul_of_polar_ne_zero hz hx hy hxz hyz
-    exact ⟨_, transvection_mem_elementaryOrthogonalGroup hz hzw, _, div_ne_zero hxz hyz,
-      hgv u huz (by rw [hux, huy, mul_zero]), hgx⟩
-  have hxx : polar Q x x = 0 := by simp [polar_self, hx]
-  have hyy : polar Q y y = 0 := by simp [polar_self, hy]
-  by_cases hxy : polar Q x y = 0
-  · -- Make a vector `w` pairing with `x` and `y` singular by subtracting a multiple of `x`.
-    obtain ⟨w, hwu : polar Q u w = 0, hwx : polar Q x w ≠ 0, hwy : polar Q y w ≠ 0⟩ :=
-      hQ.1.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero hxu hyu
-    refine ⟨w - (Q w / polar Q x w) • x, ?_, ?_, ?_, ?_⟩
-    · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hx,
-        polar_smul_right, polar_comm Q w x, hwx]
-    · simp [polar_sub_right, polar_smul_right, hux, hwu]
-    · simpa [polar_sub_right, polar_smul_right, hxx] using hwx
-    · simpa [polar_sub_right, polar_smul_right, polar_comm Q y x, hxy] using hwy
-  · -- Correct `x - (Q e / B x y) • y` by a nonsingular vector `e` orthogonal to `u`, `x`, `y`.
-    obtain ⟨e, -, heu, -, hex, -, hey, -, he, -⟩ :=
-      exists_apply_ne_zero_and_polar_eq_one_of_four_lt_rank hQ hV u hxx hxy
-    refine ⟨x + (-Q e / polar Q x y) • y + e, ?_, ?_, ?_, ?_⟩
-    · simp [QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hx, hy, polar_add_left,
-        polar_smul_left, polar_smul_right, hex, hey, hxy]
-    · simp [polar_add_right, polar_smul_right, hux, huy, heu]
-    · simpa [polar_add_right, polar_smul_right, hxx, hex, hxy] using he
-    · simpa [polar_add_right, polar_smul_right, hyy, hey, polar_comm Q y x] using hxy
+  obtain ⟨z, hz, hxz, huz, hyz⟩ :=
+    exists_isotropic_polar_eq_one_and_polar_eq_zero_and_polar_ne_zero hQ hV hx hux hxu hyu
+  rw [polar_comm] at hxz hyz
+  have hzx := hxz.trans_ne one_ne_zero
+  obtain ⟨w, hzw, hgx, hgv⟩ :=
+    exists_transvection_apply_eq_smul_of_polar_ne_zero hz hx hy hzx hyz
+  exact ⟨_, transvection_mem_elementaryOrthogonalGroup hz hzw, _, div_ne_zero hzx hyz,
+    hgv u huz (by rw [hux, huy, mul_zero]), hgx⟩
 
 /-- **The stabilizer of a singular vector `u` has at most two orbits, up to scalars, on the
 singular vectors outside `K ∙ u`.** Over a field, let the polar form of `Q` be nondegenerate and

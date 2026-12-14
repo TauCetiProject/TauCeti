@@ -45,7 +45,10 @@ For a nondegenerate polar form,
 `QuadraticMap.exists_isotropic_forall_polar_eq` constructs an isotropic vector with prescribed
 pairings against a finite independent family. The family must contain an isotropic member
 orthogonal to the whole family whose prescribed pairing is nonzero. Taking the values `1, 0`
-gives `QuadraticMap.exists_isotropic_polar_eq_one_and_polar_eq_zero`. For two such members,
+gives `QuadraticMap.exists_isotropic_polar_eq_one_and_polar_eq_zero`. In rank at least five,
+`QuadraticMap.exists_isotropic_polar_eq_one_and_polar_eq_zero_and_polar_ne_zero` also
+allows the partner to avoid a prescribed polar hyperplane. For two isotropic family members
+orthogonal to the whole family,
 `QuadraticMap.exists_hyperbolic_partners` gives mutually orthogonal isotropic partners.
 
 An injective isometry identifies its source with the restriction of the target to its image.
@@ -564,6 +567,49 @@ theorem exists_isotropic_polar_eq_one_and_polar_eq_zero {Q : QuadraticForm K V}
     intro j
     fin_cases j <;> simp [polar_self, hu, polar_comm Q x u, hux]) ![1, 0] one_ne_zero
   exact ⟨s, hs, h 0, h 1⟩
+
+/-- **A singular partner avoiding a second polar hyperplane.** Suppose the polar form is
+nondegenerate and the rank exceeds four. Let `x` be singular and orthogonal to `u`.
+If neither `x` nor `y` is a multiple of `u`, then `x` has a singular partner orthogonal to `u`
+but not to `y`. The vector `u` may be zero, and `y` need not be singular or orthogonal to `u`. -/
+theorem exists_isotropic_polar_eq_one_and_polar_eq_zero_and_polar_ne_zero
+    {Q : QuadraticForm K V} (hQ : Q.polarBilin.Nondegenerate) (hV : 4 < Module.rank K V)
+    {u x y : V} (hx : Q x = 0) (hux : polar Q u x = 0) (hxu : x ∉ K ∙ u) (hyu : y ∉ K ∙ u) :
+    ∃ z, Q z = 0 ∧ polar Q x z = 1 ∧ polar Q u z = 0 ∧ polar Q y z ≠ 0 := by
+  obtain ⟨v, huv : polar Q u v = 0, hxv : polar Q x v ≠ 0, hyv : polar Q y v ≠ 0⟩ :=
+    hQ.1.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero hxu hyu
+  let w := (polar Q x v)⁻¹ • v
+  have huw : polar Q u w = 0 := by simp [w, polar_smul_right, huv]
+  have hxw : polar Q x w = 1 := by simp [w, polar_smul_right, hxv]
+  have hyw : polar Q y w ≠ 0 := by simp [w, polar_smul_right, hxv, hyv]
+  by_contra! h
+  -- If every singular partner is orthogonal to y, correcting t along x determines B y t.
+  have key (t : V) (hu : polar Q u t = 0) (ht : polar Q x t = 1) :
+      polar Q y t = Q t * polar Q y x := by
+    have hQt : Q (t - Q t • x) = 0 := by
+      simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hx,
+        polar_smul_right, polar_comm Q t x, ht]
+    simpa [polar_sub_right, polar_smul_right, sub_eq_zero] using h _ hQt
+      (by simp [polar_sub_right, polar_smul_right, polar_self, hx, ht])
+      (by simp [polar_sub_right, polar_smul_right, hu, hux])
+  have hw := key w huw hxw
+  -- Translating w by a vector in the common orthogonal complement gives the same identity
+  -- there. Polarizing along a pair with pairing one forces B y x to vanish.
+  have aux (t : V) (hu : polar Q u t = 0) (ht : polar Q x t = 0) (hw' : polar Q w t = 0) :
+      polar Q y t = Q t * polar Q y x := by
+    have heq := key (w + t)
+      (by simp [polar_add_right, huw, hu]) (by simp [polar_add_right, hxw, ht])
+    rw [polar_add_right, hw, QuadraticMap.map_add (⇑Q), hw', add_zero, add_mul] at heq
+    exact add_left_cancel heq
+  obtain ⟨a, b, hua, hub, hxa, hxb, hwa, hwb, -, hab⟩ :=
+    exists_apply_ne_zero_and_polar_eq_one_of_four_lt_rank hQ hV u
+      (by simp [polar_self, hx]) (hxw.trans_ne one_ne_zero)
+  have heq := aux (a + b) (by simp [polar_add_right, hua, hub])
+    (by simp [polar_add_right, hxa, hxb]) (by simp [polar_add_right, hwa, hwb])
+  rw [polar_add_right, aux a hua hxa hwa, aux b hub hxb hwb, QuadraticMap.map_add (⇑Q), hab,
+    add_mul, add_mul, one_mul] at heq
+  have hyx : polar Q y x = 0 := add_left_cancel (heq.symm.trans (add_zero _).symm)
+  exact hyw (by rw [hw, hyx, mul_zero])
 
 /-- An isotropic quadratic form with trivial radical contains two isotropic vectors whose polar
 pairing is one. -/
