@@ -254,8 +254,8 @@ theorem IsHermitian.gram_submatrix_fromCols {n : Type*} [Fintype n] {J : Matrix 
       (TauCeti.hermitianBlockEquiv e).symm (hJ.gram X₁, X₁ᴴ * J * X₂, hJ.gram X₂) := by
   apply Subtype.ext
   rw [hJ.coe_gram, TauCeti.coe_hermitianBlockEquiv_symm_apply, hJ.coe_gram, hJ.coe_gram,
-    ← hJ.conjTranspose_fromCols_mul_mul_fromCols X₁ X₂]
-  -- Both sides are `(Fᴴ J F) (e.symm i) (e.symm j)` entrywise, for `F = fromCols X₁ X₂`.
-  rfl
+    ← hJ.conjTranspose_fromCols_mul_mul_fromCols X₁ X₂, conjTranspose_submatrix,
+    submatrix_mul _ _ _ _ _ Function.bijective_id, submatrix_mul _ _ _ _ _ Function.bijective_id,
+    submatrix_id_id]
 
 end Matrix

@@ -379,8 +379,7 @@ theorem isLeFiberMeasure_gram_mconv {a b c : ℕ} {J : Matrix n n ℂ} (hJ : J.I
   · rw [hE', hJ.gram_submatrix_fromCols, ContinuousLinearEquiv.coe_toHomeomorph]
   · funext g
     simp only [Function.comp_apply, ψ, hE', ← mul_fromCols]
-    -- Both sides are `(g * fromCols E₁ E₂) i (e.symm j)` entrywise.
-    rfl
+    rw [submatrix_mul _ _ _ _ _ Function.bijective_id, submatrix_id_id]
 
 /-- **Appending one vector in Gram fibers.** Let the columns of `E` be those of `E₁` and the vector
 `v`, in the order given by `e : Fin a ⊕ Fin 1 ≃ Fin c`. Suppose that `μ` is below the Gram fiber
@@ -410,9 +409,10 @@ theorem isLeFiberMeasure_gram_mconv_of_mulVec {a c : ℕ} {J : Matrix n n ℂ} (
   have hπ (y : n → ℂ) : ρ ((E₁ᴴ * J) *ᵥ y, (star y ⬝ᵥ J *ᵥ y).re) =
       (E₁ᴴ * J * replicateCol (Fin 1) y, hJ.gram (replicateCol (Fin 1) y)) := by
     refine Prod.ext (replicateCol_mulVec _ _) (Subtype.ext (Matrix.ext fun i j ↦ ?_))
-    have h₂ : (ρ ((E₁ᴴ * J) *ᵥ y, (star y ⬝ᵥ J *ᵥ y).re)).2 =
-        hermitianFinOneEquiv.symm (star y ⬝ᵥ J *ᵥ y).re := rfl
-    rw [h₂, coe_hermitianFinOneEquiv_symm_apply, IsHermitian.coe_gram, conjTranspose_replicateCol,
+    have hρ₂ : (ρ ((E₁ᴴ * J) *ᵥ y, (star y ⬝ᵥ J *ᵥ y).re)).2 =
+        hermitianFinOneEquiv.symm (star y ⬝ᵥ J *ᵥ y).re := by
+      simp only [ρ, Homeomorph.coe_prodCongr, Prod.map_snd, ContinuousLinearEquiv.coe_toHomeomorph]
+    rw [hρ₂, coe_hermitianFinOneEquiv_symm_apply, IsHermitian.coe_gram, conjTranspose_replicateCol,
       ← replicateRow_vecMul, replicateRow_mul_replicateCol_apply, ← dotProduct_mulVec]
     exact Complex.ext (by simp)
       (by simpa using (IsHermitian.im_star_dotProduct_mulVec_self hJ y).symm)
@@ -465,14 +465,13 @@ theorem isLeFiberMeasure_gram_one_submatrix_mconv {a c : ℕ} {J : Matrix n n �
   have hmulVec (y : n → ℂ) :
       (((1 : Matrix n n ℂ).submatrix id κ)ᴴ * J) *ᵥ y = fun i ↦ (J *ᵥ y) (κ i) := by
     rw [conjTranspose_submatrix, conjTranspose_one, ← Equiv.coe_refl,
-      one_submatrix_mul κ (Equiv.refl n) J]
-    -- Both sides are `∑ x, J (κ i) x * y x`.
-    rfl
+      one_submatrix_mul κ (Equiv.refl n) J, ← Equiv.coe_refl, submatrix_mulVec_equiv,
+      Equiv.refl_symm, Equiv.coe_refl, Function.comp_id, Function.id_comp, Function.comp_def]
   refine isLeFiberMeasure_gram_mconv_of_mulVec hJ hJu (v := Pi.single j 1) e ?_ h₁ ?_ ?_
   · have hκe : κ' ∘ e = Sum.elim κ fun _ ↦ j := funext he
     rw [submatrix_submatrix, Function.comp_id, hκe]
     ext x (i | i)
-    · rfl
+    · rw [submatrix_apply, id_eq, Sum.elim_inl, fromCols_apply_inl, submatrix_apply, id_eq]
     · rw [submatrix_apply, id_eq, Matrix.one_apply, Sum.elim_inr, fromCols_apply_inr,
         replicateCol_apply, Pi.single_apply]
   · simpa only [hmulVec] using h₂
