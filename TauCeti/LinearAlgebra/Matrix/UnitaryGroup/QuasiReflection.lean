@@ -128,6 +128,8 @@ theorem orbit_eq_gramFiber_of_isUnit (hσ : ∃ z : K, star z ≠ z) (hA : A.IsH
   · rintro ⟨γ, rfl⟩
     have hγ : star (γ.val : Matrix n n K) * A * (γ.val : Matrix n n K) = A :=
       mem_unitaryGroupOf_iff.1 γ.property
+    rw [Set.mem_ofPred_eq]
+    simp only [MulAction.subgroup_smul_def, GeneralLinearGroup.smul_def]
     exact conjTranspose_mul_mul_mul_of_star_mul_mul_eq hγ X X
   · intro hY
     rw [Set.mem_ofPred_eq] at hY
@@ -137,7 +139,9 @@ theorem orbit_eq_gramFiber_of_isUnit (hσ : ∃ z : K, star z ≠ z) (hA : A.IsH
         ((isUnit_iff_isUnit_det _).mp hZ).ne_zero).linearIndependent_col_of_mul)
     obtain ⟨g, -, hg⟩ := exists_mem_mul_eq_of_conjTranspose_mul_mul_eq hσ hA hSep
       (fun _ _ _ ↦ Subgroup.mem_top _) (hinj hX) (hinj (hY.symm ▸ hX)) hY.symm
-    exact ⟨g, hg⟩
+    refine ⟨g, ?_⟩
+    simp only [MulAction.subgroup_smul_def, GeneralLinearGroup.smul_def]
+    exact hg
 
 /-- **Quasi-reflections generate the unitary group** (Witt). Over a field whose involution is not
 the identity, a subgroup of the unitary group of an invertible hermitian matrix `A` that contains
