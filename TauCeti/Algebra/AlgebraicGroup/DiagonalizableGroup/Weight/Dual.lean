@@ -236,6 +236,22 @@ theorem weightSpaceDualEquiv_apply (x : X)
     weightSpaceDualEquiv π x φ v = (φ : Module.Dual R V) (v : V) :=
   (rfl)
 
+/-- The inverse of `TauCeti.DiagonalizableGroup.weightSpaceDualEquiv` extends a functional on the
+`x⁻¹`-weight space of `V` to `V` by composing it with the projection onto the `x⁻¹`-weight
+space. -/
+@[simp]
+theorem coe_weightSpaceDualEquiv_symm_apply (x : X)
+    (χ : Module.Dual R (weightSpace V π.toCoalgHom x⁻¹)) (v : V) :
+    letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict π.toCoalgHom
+    ((weightSpaceDualEquiv π x).symm χ : Module.Dual R V) v =
+      χ ⟨Comodule.weightProj R X V x⁻¹ v,
+        (weightSpace_eq_comoduleWeightSpace V π.toCoalgHom x⁻¹).ge
+          (Comodule.weightProj_mem_weightSpace x⁻¹ v)⟩ := by
+  rw [← apply_weightProj_of_forall_map_matrixCoefficient_eq π.toCoalgHom
+    ((forall_map_matrixCoefficient_eq_smul_single_iff π.toCoalgHom).mpr
+      ((mem_weightSpace_dual_iff π).mp ((weightSpaceDualEquiv π x).symm χ).property)) v]
+  exact LinearMap.congr_fun ((weightSpaceDualEquiv π x).apply_symm_apply χ) ⟨_, _⟩
+
 /-- **The weights of the dual are the inverses of the weights.** The `x`-weight space of the dual
 of `V` is zero if and only if the `x⁻¹`-weight space of `V` is zero. -/
 theorem weightSpace_dual_eq_bot_iff {x : X} :

@@ -183,6 +183,23 @@ theorem weightSpaceContravariantDualEquiv_apply
     weightSpaceContravariantDualEquiv π θ hθ x φ v = (φ : Module.Dual R M) (v : M) :=
   (rfl)
 
+/-- The inverse of `TauCeti.DiagonalizableGroup.weightSpaceContravariantDualEquiv` extends a
+functional on the `x`-weight space of `M` to `M` by composing it with the projection onto the
+`x`-weight space. -/
+@[simp]
+theorem coe_weightSpaceContravariantDualEquiv_symm_apply
+    (hθ : ∀ a, π (θ (HopfAlgebra.antipode R a)) = π a) (x : X)
+    (χ : Module.Dual R (weightSpace M π x)) (m : M) :
+    letI : Comodule R (MonoidAlgebra R X) M := Comodule.Corestrict π
+    ((weightSpaceContravariantDualEquiv π θ hθ x).symm χ : Module.Dual R M) m =
+      χ ⟨Comodule.weightProj R X M x m,
+        (weightSpace_eq_comoduleWeightSpace M π x).ge
+          (Comodule.weightProj_mem_weightSpace x m)⟩ := by
+  rw [← apply_weightProj_of_mem_weightSpace_contravariantDual π θ hθ
+    ((weightSpaceContravariantDualEquiv π θ hθ x).symm χ).property m]
+  exact LinearMap.congr_fun ((weightSpaceContravariantDualEquiv π θ hθ x).apply_symm_apply χ)
+    ⟨_, _⟩
+
 end Semiring
 
 section Field
