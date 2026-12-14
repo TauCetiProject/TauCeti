@@ -55,10 +55,10 @@ the end data `H₁` and `J_{(1, t)}`, is
 The negative end is also treated with the nondegeneracy of the orbits of `H₀` replaced by that of
 the reflected Hamiltonian `-H₀(-t)`, the form of the hypothesis taken along the negative end by
 `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Breaking`
-(`exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_neg`). The reflected
-limit `w ↦ v(-w)` is, on `s ≥ 0`, a Floer half-cylinder of `-H₀(-t)` and `J(0, -t)` off the
-reflected bubbling points (`TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection`), so its loops
-converge to an orbit of `-H₀(-t)` as `s → ∞`.
+(`…_tendstoUniformly_atBot_of_floer_off_translates_neg_continuationHomotopy`). The
+reflected limit `w ↦ v(-w)` is, on `s ≥ 0`, a Floer half-cylinder of `-H₀(-t)` and `J(0, -t)`
+off the reflected bubbling points (`TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection`), so its
+loops converge to an orbit of `-H₀(-t)` as `s → ∞`.
 
 The Floer cylinders that break off between the solutions and their limit along the two ends, and
 the bubbles at the points of `Z`, are not treated here.
@@ -189,13 +189,14 @@ with the nondegeneracy of the one-periodic orbits of `H₀` replaced by that of 
 Hamiltonian `-H₀(-t)`: the reflected limit `w ↦ v(-w)` is, on `s ≥ 0`, a Floer half-cylinder of
 `-H₀(-t)` and `J(0, -t)` off the reflected bubbling points, so its loops converge to an orbit of
 `-H₀(-t)` as `s → ∞`, and the loops of `v` to the reversed orbit as `s → -∞`. -/
-theorem exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_neg
+theorem
+exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_neg_continuationHomotopy
     (hω : ω.IsNondegenerate) {H₀ H₁ : ℝ → M → ℝ}
     (hH₀ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry H₀)) (hH₀per : Periodic H₀ 1)
     (hH₁per : Periodic H₁ 1) {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJ₀s : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J (0, z.2))
       (univ ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
+    (hJ₀t : ∀ t x, (hω.symplecticFormAt x).Tames (J (0, t) x))
     (hJ₀per : Periodic (fun t ↦ J (0, t)) 1) (hJ₀ : ∀ s t, s ≤ 0 → J (s, t) = J (0, t))
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) (hde : ∀ x, Injective (mvfderiv I e x))
     (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H₀ (-t) y)) 1,
@@ -223,7 +224,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_transla
       fun _ hp ↦ ⟨mem_univ _, hp.2⟩
   obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic_of_snd one_pos
     (J := fun t ↦ J (0, -t)) hJ₀per.comp_neg isCompact_univ (fun α _ ↦ (hJ' α).continuousOn)
-    (fun t _ x _ ↦ hJt _ x) he
+    (fun t _ x _ ↦ hJ₀t _ x) he
   -- The reflected limit, off the reflected bubbling points.
   have hs : ∀ (w : ℝ × ℝ) (x : M), (fun _ _ ↦ (0 : ℝ)) w x = -(fun _ _ ↦ (0 : ℝ)) (-w) x :=
     fun _ _ ↦ neg_zero.symm

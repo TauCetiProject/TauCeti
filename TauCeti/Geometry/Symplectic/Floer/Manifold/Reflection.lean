@@ -38,9 +38,7 @@ reverses the direction of its loops. Let `u : ℝ × ℝ → M` be a map into a 
 For a cylindrical perturbation `K = H_t dt`, the reflected datum is `H∨_t dt` with the reflected
 Hamiltonian `H∨_t = -H_{-t}`, and structures `J_t` independent of `s` reflect to `J∨_t = J_{-t}`;
 these reflected end data are as regular and as periodic as the end data
-(`TauCeti.Floer.contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg`; unreflected,
-the end structures read along a line are as regular as on the strip,
-`TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_snd`).
+(`TauCeti.Floer.contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg`).
 If `u(s, ·)` converges to the loops `x₋` and `x₊` as `s → -∞` and `s → ∞`, then `v(s, ·)` converges
 to the reversed loop `t ↦ x₊(-t)` as `s → -∞` and to `t ↦ x₋(-t)` as `s → ∞`: the positive end of
 `u`, its input in the convention in which the action increases along Floer cylinders, is the
@@ -75,9 +73,7 @@ The reflected data are stated through the pointwise hypotheses `K∨_s w x = -K_
   `TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc`: the reflection
   preserves the energy.
 * `TauCeti.Floer.contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg`: the
-  reflected Hamiltonian and end structures keep the regularity and the period of the end data;
-  `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_snd`: so do the unreflected end structures,
-  read along a line.
+  reflected Hamiltonian and end structures keep the regularity and the period of the end data.
 * `TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_comp_neg_univ_prod_Ico_iff`,
   `TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_comp_neg_univ_prod_Ico`: the same for the
   Bochner integral over the strip `ℝ × [0, 1)`, in which the energy bounds of compactness are
@@ -273,21 +269,6 @@ namespace TauCeti.Floer
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I (⊤ : ℕ∞) M]
-
-/-- **The end structures read along a line are as regular as on the strip.** If the end structures
-`J(a, t)` of a family over the strip, read as the family `z ↦ J(a, z.2)` over the strip, are `Cⁿ`
-in the charts of `M`, then so are the structures `t ↦ J(a, t)` over the line. These are the data at
-a positive end of a cylinder; for a negative end, read through the reflection, see
-`contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg`. -/
-theorem contDiffOn_almostComplexInChartAt_of_snd {n : WithTop ℕ∞}
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {a : ℝ}
-    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J (a, z.2))
-      (univ ×ˢ (extChartAt I α).target)) :
-    ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α fun t ↦ J (a, t))
-      (univ ×ˢ (extChartAt I α).target) :=
-  fun α ↦ contDiffOn_almostComplexInChartAt_comp (J := fun z : ℝ × ℝ ↦ J (a, z.2))
-    (f := fun t ↦ ((0 : ℝ), t)) (hJ α) (contDiff_const.prodMk contDiff_id)
-    fun _ hp ↦ ⟨mem_univ _, hp.2⟩
 
 /-- **The reflected end data are as regular as the end data.** Let `K` be a `Cᵐ` Hamiltonian of
 period one in time, and let the end structures `J(a, t)` of a family over the strip be `Cⁿ` in the

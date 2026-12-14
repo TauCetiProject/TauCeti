@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.BrokenLim
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.LimitOrbit
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
-import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -347,9 +346,11 @@ private theorem exists_pos_forall_exists_strictMono_and_mem_periodicSolutions_co
   refine ⟨κ, hκ, fun u E₀ hu hper hfl hint hE ↦ ?_⟩
   obtain ⟨φ, Z, v, μ, hφ, hZ, hcard, -, -, hv, hvper, hconv, hpt, -, hvfl, hvint, hμ, -, hsum⟩ :=
     hreg hu hper hfl hint hE
+  -- The name of the negative-end theorem fills a whole line, so it starts at the first column.
   obtain ⟨y₀, hy₀, hconv₀, hpt₀⟩ :=
-    exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_neg hω hH₀
-      hH₀per hH₁per hJ₀s hJt (hJper 0) hJ₀ he he_inj hde hnd₀ hv hvper hvfl hvint
+exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_neg_continuationHomotopy
+    hω hH₀ hH₀per hH₁per hJ₀s (fun t x ↦ hJt _ x) (hJper 0) hJ₀ he he_inj hde hnd₀ hv hvper hvfl
+    hvint
   obtain ⟨y₁, hy₁, hconv₁, hpt₁⟩ :=
     exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_continuationHomotopy
       hω hH₁ hH₁per hJ₁s (fun t x ↦ hJt _ x) (hJper 1) hJ₁ he he_inj hde hnd₁ hv hvper hvfl hvint
