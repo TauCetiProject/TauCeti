@@ -118,14 +118,11 @@ theorem finsum_mem_preimage_left_singleton_eq_finsum_natCard_smul {M : Type*} [A
     (g : V → M) (x : V)
     (hg : (Quiver.Total.left ⁻¹' {x} ∩ Quiver.Total.right ⁻¹' Function.support g).Finite) :
     ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {x}, g a.right = ∑ᶠ y, Nat.card (x ⟶ y) • g y := by
-  have hfin : (Sigma.fst ⁻¹' Set.univ ∩ Function.support fun p : Σ y, (x ⟶ y) ↦ g p.1).Finite :=
-    (hg.preimage (mk_sigma_injective x).injOn).subset fun p ⟨_, hp⟩ ↦ ⟨rfl, hp⟩
+  have hfin : (Function.support fun p : Σ y, (x ⟶ y) ↦ g p.1).Finite :=
+    (hg.preimage (mk_sigma_injective x).injOn).subset fun _ hp ↦ ⟨rfl, hp⟩
   -- Group the arrows out of `x` by their targets.
-  rw [finsum_mem_preimage_left_singleton (fun a ↦ g a.right), ← finsum_mem_univ,
-    ← Set.preimage_univ, ← TauCeti.finsum_mem_fiberwise _ _ _ hfin, finsum_mem_univ]
-  refine finsum_congr fun y ↦ ?_
-  rw [← Set.range_sigmaMk, finsum_mem_range sigma_mk_injective]
-  exact TauCeti.finsum_const (g y)
+  rw [finsum_mem_preimage_left_singleton (fun a ↦ g a.right), TauCeti.finsum_sigma _ hfin]
+  exact finsum_congr fun y ↦ TauCeti.finsum_const (g y)
 
 end Quiver
 

@@ -278,9 +278,7 @@ theorem weightedIntegral_mpullback_quotientMk {oX : Manifold.Orientation I X (Fi
   have hq := TauCeti.isLocalDiffeomorph_quotientMk (I := I) (n := ∞) (G := G) (M := X)
   rw [weightedIntegral_mpullback_eq_inv_natCast_mul hq Quotient.mk_surjective (fun x y ↦ ?_)
     (m := 1) (fun x ↦ ?_) (fun x ↦ ?_) hη hηc, Nat.cast_one, inv_one, one_mul]
-  · rw [Quotient.eq, orbitRel_apply, mem_orbit_iff]
-    exact ⟨fun ⟨g, hg⟩ ↦ ⟨g⁻¹, by rw [← hg, inv_smul_smul]⟩,
-      fun ⟨g, hg⟩ ↦ ⟨g⁻¹, by rw [← hg, inv_smul_smul]⟩⟩
+  · rw [Quotient.eq, orbitRel_apply, mem_orbit_symm, mem_orbit_iff]
   · rw [IsCancelSMul.stabilizer_eq_bot, Subgroup.card_bot]
   · have h := (Manifold.Orientation.isOrientationPreservingAt_quotientMk oX hoX
       (objectDiffeomorph I ∞ G X x)).comp
