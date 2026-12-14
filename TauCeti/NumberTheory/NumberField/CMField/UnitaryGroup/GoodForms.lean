@@ -15,7 +15,7 @@ public import TauCeti.NumberTheory.SecondMoment.GoodIdempotent
 Let `V` be a hermitian space with an adelic frame of signs `s` over a CM field `E`, let `e` be a
 kernel on the archimedean group `G_∞(s)` and let `w` be a family of finite places of `E`. This
 file defines the space `𝒜(V)` of forms of type `e` fixed by the principal residue level
-`J = K(w, 1)` (`TauCeti.residueLevel E ι w ⊥`), the action on it of the product
+`J_M = K(w, 1)` (`TauCeti.residueLevel E ι w ⊥`), the action on it of the product
 `𝖦 = ∏ᵢ GL_n(k_{wᵢ})` of residue general linear groups by right translation by integral lifts,
 and the *good forms* `e₀ · 𝒜(V)` cut out by the good idempotent
 `TauCeti.SecondMoment.goodIdempotent`.
@@ -74,12 +74,31 @@ variable {E ι σ : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] 
 /-- The space `𝒜(V)` of **forms of principal level**: the forms of type `e` fixed by right
 translation by the principal residue level `residueLevel E ι w ⊥` at the places `w`, as a
 submodule of the forms of type `e`. -/
-def principalForms (w : σ → HeightOneSpectrum (𝓞 E)) :
+@[expose] def principalForms (w : σ → HeightOneSpectrum (𝓞 E)) :
     Submodule ℂ (V.formsOfType μ e).toSubmodule :=
   invariants (V := (V.formsOfType μ e).toSubmodule)
     ((V.formsOfType μ e).toRepresentation.comp (residueLevel E ι w ⊥).subtype)
 
-variable {V μ e} {w : σ → HeightOneSpectrum (𝓞 E)}
+/-- Unfolding lemma for `principalForms`. -/
+theorem principalForms_def (w : σ → HeightOneSpectrum (𝓞 E)) :
+    V.principalForms μ e w = invariants (V := (V.formsOfType μ e).toSubmodule)
+      ((V.formsOfType μ e).toRepresentation.comp (residueLevel E ι w ⊥).subtype) :=
+  (rfl)
+
+variable (w : σ → HeightOneSpectrum (𝓞 E))
+
+/-- The forms of principal level are the forms of type `e` and level `residueLevel E ι w ⊥`. -/
+theorem map_subtype_principalForms :
+    (V.principalForms μ e w).map (V.formsOfType μ e).toSubmodule.subtype =
+      V.formsOfTypeOfLevel μ e (residueLevel E ι w ⊥) := by
+  rw [principalForms_def, map_subtype_invariants_toRepresentation_comp]
+  ext F
+  rw [Submodule.mem_inf, mem_formsOfTypeOfLevel_iff, Subrepresentation.mem_toSubmodule, and_comm]
+  simp only [mem_invariants, MonoidHom.comp_apply, Subgroup.coe_subtype, Subtype.forall,
+    BoundedAutomorphicFunction.ext_iff, coe_boundedAutomorphicRepresentation_apply,
+    BoundedContinuousFunction.rightRegular_apply]
+
+variable {V μ e w}
 
 /-- A form of type `e` has principal level exactly when it is a bounded automorphic function of
 level `residueLevel E ι w ⊥`. -/
@@ -87,25 +106,12 @@ theorem mem_principalForms_iff (F : (V.formsOfType μ e).toSubmodule) :
     F ∈ V.principalForms μ e w ↔
       (F : V.BoundedAutomorphicFunction) ∈
         V.boundedAutomorphicFunctionsOfLevel (residueLevel E ι w ⊥) := by
-  rw [mem_boundedAutomorphicFunctionsOfLevel_iff]
-  simp only [principalForms, mem_invariants, MonoidHom.comp_apply, Subgroup.coe_subtype,
-    Subtype.forall, Subtype.ext_iff, Subrepresentation.coe_toRepresentation_apply,
-    BoundedContinuousFunction.ext_iff, coe_boundedAutomorphicRepresentation_apply,
-    BoundedContinuousFunction.rightRegular_apply]
+  rw [← Submodule.comap_map_eq_of_injective (Submodule.injective_subtype _)
+      (V.principalForms μ e w), map_subtype_principalForms, Submodule.mem_comap,
+    Submodule.subtype_apply, mem_formsOfTypeOfLevel_iff, mem_boundedAutomorphicFunctionsOfLevel_iff]
+  exact and_iff_right F.property
 
 variable (V μ e w)
-
-/-- The forms of principal level are the forms of type `e` and level `residueLevel E ι w ⊥`. -/
-theorem map_subtype_principalForms :
-    (V.principalForms μ e w).map (V.formsOfType μ e).toSubmodule.subtype =
-      V.formsOfTypeOfLevel μ e (residueLevel E ι w ⊥) := by
-  ext F
-  rw [Submodule.mem_map, mem_formsOfTypeOfLevel_iff, ← mem_boundedAutomorphicFunctionsOfLevel_iff]
-  constructor
-  · rintro ⟨F', hF', rfl⟩
-    exact ⟨F'.property, (mem_principalForms_iff F').1 hF'⟩
-  · rintro ⟨hF, hl⟩
-    exact ⟨⟨F, hF⟩, (mem_principalForms_iff _).2 hl, rfl⟩
 
 /-- The forms of principal level, identified with the forms of type `e` and level
 `residueLevel E ι w ⊥`. -/
@@ -122,12 +128,21 @@ theorem coe_principalFormsEquiv_apply (F : V.principalForms μ e w) :
     (principalFormsEquiv V μ e w F : V.BoundedAutomorphicFunction) = F :=
   (rfl)
 
+/-- `(principalFormsEquiv V μ e w).symm` does not change the underlying function. -/
+@[simp]
+theorem coe_principalFormsEquiv_symm_apply
+    (F : V.formsOfTypeOfLevel μ e (residueLevel E ι w ⊥)) :
+    (((principalFormsEquiv V μ e w).symm F : (V.formsOfType μ e).toSubmodule) :
+      V.BoundedAutomorphicFunction) = F := by
+  rw [← coe_principalFormsEquiv_apply, LinearEquiv.apply_symm_apply]
+
 /-! ### The action of the residue groups -/
 
 variable (V μ e) in
 /-- The action of `𝖦 = ∏ᵢ GL_n(k_{wᵢ})` on the forms of principal level, when the reduction at
-the places `w` is surjective: an element acts by right translation by any of its integral
-lifts. -/
+the places `w` is surjective (for instance by
+`TauCeti.integralAdelicUnitaryGroup.residuePi_surjective`): an element acts by right translation
+by any of its integral lifts. -/
 def principalRep (hsurj : Function.Surjective (residuePi E ι w)) :
     Representation ℂ (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))
       (V.principalForms μ e w) :=
@@ -135,6 +150,13 @@ def principalRep (hsurj : Function.Surjective (residuePi E ι w)) :
     (V := (V.formsOfType μ e).toSubmodule) hsurj :)
 
 variable (hsurj : Function.Surjective (residuePi E ι w))
+
+/-- `principalRep` is `Representation.residueLevelRepresentation` of the forms of type `e`. -/
+theorem principalRep_def :
+    principalRep V μ e hsurj =
+      (V.formsOfType μ e).toRepresentation.residueLevelRepresentation (R := ℂ)
+        (V := (V.formsOfType μ e).toSubmodule) hsurj :=
+  (rfl)
 
 /-- The reduction of an integral element `g` acts on forms of principal level as right
 translation by `g`. -/
@@ -148,8 +170,7 @@ theorem coe_principalRep_apply_residuePi (g : integralAdelicUnitaryGroup E ι)
 
 /-! ### Good forms -/
 
-variable [Fintype σ] [∀ i, Finite (ResidueField ((w i).adicCompletionIntegers E))]
-  {K : σ → Type*} [∀ i, Field (K i)]
+variable [Fintype σ] {K : σ → Type*} [∀ i, Field (K i)]
   [∀ i, Algebra (ResidueField ((w i).adicCompletionIntegers E)) (K i)]
   {J : Type*}
 
@@ -166,20 +187,16 @@ theorem goodForms_def (T : ∀ i, MulChar (K i) ℂ) (π : σ → J) (M : ℕ) :
       ((principalRep V μ e hsurj).asAlgebraHom (SecondMoment.goodIdempotent T ι π M)) :=
   (rfl)
 
-/-- When the good idempotent is idempotent
-(`TauCeti.SecondMoment.isIdempotentElem_goodIdempotent`), a form of principal level is good
-exactly when `e₀` fixes it. -/
-theorem mem_goodForms_iff [∀ i, IsAlgClosed (K i)] {T : ∀ i, MulChar (K i) ℂ}
-    (hT : ∀ i (P : (ResidueField ((w i).adicCompletionIntegers E))[X]), Irreducible P →
-      P.natDegree ≤ Fintype.card ι →
-      Set.InjOn (T i) {x | x ^ (Nat.card (ResidueField ((w i).adicCompletionIntegers E)) ^
-        P.natDegree - 1) = 1})
-    (π : σ → J) (M : ℕ) {F : V.principalForms μ e w} :
+/-- When the good idempotent is idempotent, a form of principal level is good exactly when `e₀`
+fixes it. Callers get `he` from `TauCeti.SecondMoment.isIdempotentElem_goodIdempotent`. -/
+theorem mem_goodForms_iff {T : ∀ i, MulChar (K i) ℂ} {π : σ → J} {M : ℕ}
+    (he : IsIdempotentElem
+      (SecondMoment.goodIdempotent (k := fun i ↦ ResidueField ((w i).adicCompletionIntegers E))
+        T ι π M))
+    {F : V.principalForms μ e w} :
     F ∈ V.goodForms μ e hsurj T π M ↔
       (principalRep V μ e hsurj).asAlgebraHom (SecondMoment.goodIdempotent T ι π M) F = F :=
-  LinearMap.IsIdempotentElem.mem_range_iff
-    ((SecondMoment.isIdempotentElem_goodIdempotent T hT π M).map
-      (principalRep V μ e hsurj).asAlgebraHom)
+  LinearMap.IsIdempotentElem.mem_range_iff (he.map _)
 
 /-- The good forms are stable under `𝖦`, since the good idempotent is central. -/
 theorem principalRep_apply_mem_goodForms (T : ∀ i, MulChar (K i) ℂ) (π : σ → J) (M : ℕ)
