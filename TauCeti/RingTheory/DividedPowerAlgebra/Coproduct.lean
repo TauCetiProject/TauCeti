@@ -114,20 +114,6 @@ section BaseChange
 
 variable (S : Type*) [CommSemiring S] [Algebra R S]
 
-local notation "Γ'" => homogeneousSubmodule (R := S) (M := S ⊗[R] M)
-
-private theorem baseChangeHomogeneousEquiv_one_tmul_decompose_prod_dp
-    {ι : Type*} [Fintype ι] (m : ι → M) (k : ι → ℕ) (d : ℕ) :
-    baseChangeHomogeneousEquiv R M S d
-        (1 ⊗ₜ[R] DirectSum.decompose Γₙ (∏ j, dp R (k j) (m j)) d) =
-      DirectSum.decompose Γ' (∏ j, dp S (k j) ((1 : S) ⊗ₜ[R] m j)) d := by
-  have h := LinearMap.congr_fun
-    (baseChangeHomogeneousEquiv_comp_baseChange_homogeneousProj R M S d)
-    ((1 : S) ⊗ₜ[R] (∏ j, dp R (k j) (m j)))
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
-    AlgEquiv.toLinearMap_apply, baseChangeEquiv_tmul, one_smul, TauCeti.homogeneousProj_apply,
-    map_prod, map_apply_dp, TensorProduct.mk_apply] using h
-
 /-- The homogeneous coproduct commutes with extension of scalars, with the usual distribution
 of scalar extension over the two tensor factors. -/
 theorem homogeneousCoproduct_comp_baseChangeHomogeneousEquiv (a b : ℕ) :

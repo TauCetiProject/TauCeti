@@ -238,6 +238,22 @@ theorem baseChangeHomogeneousEquiv_comp_baseChange_homogeneousProj :
     coe_baseChangeHomogeneousEquiv_apply, TauCeti.homogeneousProj_apply]
   rw [coe_decompose_baseChangeEquiv, LinearMap.baseChange_comp, LinearMap.comp_apply]
 
+/-- Scalar extension carries the degree-`d` component of a divided-power monomial
+to the degree-`d` component of the monomial with scalar-extended coefficients. -/
+theorem baseChangeHomogeneousEquiv_one_tmul_decompose_prod_dp
+    {ι : Type*} [Fintype ι] (m : ι → M) (k : ι → ℕ) :
+    baseChangeHomogeneousEquiv R M S d
+        (1 ⊗ₜ[R] DirectSum.decompose (homogeneousSubmodule (R := R) (M := M))
+          (∏ j, dp R (k j) (m j)) d) =
+      DirectSum.decompose (homogeneousSubmodule (R := S) (M := S ⊗[R] M))
+        (∏ j, dp S (k j) ((1 : S) ⊗ₜ[R] m j)) d := by
+  have h := LinearMap.congr_fun
+    (baseChangeHomogeneousEquiv_comp_baseChange_homogeneousProj R M S d)
+    ((1 : S) ⊗ₜ[R] (∏ j, dp R (k j) (m j)))
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
+    AlgEquiv.toLinearMap_apply, baseChangeEquiv_tmul, one_smul, TauCeti.homogeneousProj_apply,
+    map_prod, map_apply_dp, TensorProduct.mk_apply] using h
+
 /-- The base change isomorphism of homogeneous pieces sends `1 ⊗ dp R d m` to
 `dp S d (1 ⊗ m)`. -/
 @[simp]
