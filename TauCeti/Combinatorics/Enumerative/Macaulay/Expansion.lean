@@ -352,7 +352,7 @@ theorem IsMacaulayExpansion.lt_iff_lt {d a b : ℕ} {s t : List ℕ}
 
 /-- In positive degree, `a < b` exactly when the expansion of `a` is lexicographically smaller
 than the expansion of `b`. -/
-theorem macaulayCoeffs_lt_macaulayCoeffs_iff {d a b : ℕ} (hd : 0 < d) :
+@[simp] theorem macaulayCoeffs_lt_macaulayCoeffs_iff {d a b : ℕ} (hd : 0 < d) :
     macaulayCoeffs d a < macaulayCoeffs d b ↔ a < b :=
   ((isMacaulayExpansion_macaulayCoeffs hd a).lt_iff_lt
     (isMacaulayExpansion_macaulayCoeffs hd b)).symm
@@ -375,7 +375,7 @@ theorem IsMacaulayExpansion.lt_iff_rightpad_lt {d a b : ℕ} {s t : List ℕ}
 
 /-- In positive degree, `a < b` exactly when the expansion of `a`, padded with zeros to length
 `d`, is lexicographically smaller than the padded expansion of `b`. -/
-theorem rightpad_macaulayCoeffs_lt_rightpad_macaulayCoeffs_iff {d a b : ℕ} (hd : 0 < d) :
+@[simp] theorem rightpad_macaulayCoeffs_lt_rightpad_macaulayCoeffs_iff {d a b : ℕ} (hd : 0 < d) :
     (macaulayCoeffs d a).rightpad d 0 < (macaulayCoeffs d b).rightpad d 0 ↔ a < b :=
   ((isMacaulayExpansion_macaulayCoeffs hd a).lt_iff_rightpad_lt
     (isMacaulayExpansion_macaulayCoeffs hd b)).symm

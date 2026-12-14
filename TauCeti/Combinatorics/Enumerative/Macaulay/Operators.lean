@@ -78,6 +78,11 @@ theorem IsMacaulayExpansion.macaulayRaise_eq {d a : ℕ} {s : List ℕ}
     macaulayRaise d (m.choose d) = (m + 1).choose d := by
   simp [macaulayRaise_def, macaulayCoeffs_choose hd hm]
 
+/-- In positive degree `d`, the raising operator sends `1 = C(d, d)` to `C(d + 1, d) = d + 1`. -/
+@[simp] theorem macaulayRaise_one {d : ℕ} (hd : 0 < d) : macaulayRaise d 1 = d + 1 := by
+  have h := macaulayRaise_choose hd (le_refl d)
+  rwa [Nat.choose_self, Nat.choose_succ_self_right] at h
+
 /-! ### Splitting off the leading term -/
 
 /-- The raising operator on a number with leading term `m.choose (d + 1)`. -/
