@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-public import TauCeti.Analysis.Matrix.Exponential.Gramian
 public import TauCeti.Analysis.Matrix.Exponential.ReachabilityGramian
+public import TauCeti.LinearAlgebra.Matrix.Control.Lyapunov
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
@@ -58,9 +58,12 @@ private theorem coupled_eigenspace
     (hm : μ.re = 0) (hv : D *ᵥ v = μ • v) :
     D *ᵥ ((P * Q) *ᵥ v) = μ • ((P * Q) *ᵥ v) ∧
       F *ᵥ ((P * Q) *ᵥ v) = (R * S) *ᵥ (F *ᵥ v) := by
-  obtain ⟨hc, hx⟩ := eigenspace_on_axis hq hm hv
+  have hc := mulVec_eq_zero_of_lyapunov_of_re_eq_zero hq hm hv
+  have hx := conjTranspose_mulVec_mulVec_eq_neg_smul_of_lyapunov_of_re_eq_zero hq hm hv
   have hp' : Dᴴᴴ * P + P * Dᴴ + Bᴴᴴ * Bᴴ = 0 := by simpa using hp
-  obtain ⟨hb, hy⟩ := eigenspace_on_axis hp' (by simp [hm] : (-μ).re = 0) hx
+  have hm' : (-μ).re = 0 := by simp [hm]
+  have hb := mulVec_eq_zero_of_lyapunov_of_re_eq_zero hp' hm' hx
+  have hy := conjTranspose_mulVec_mulVec_eq_neg_smul_of_lyapunov_of_re_eq_zero hp' hm' hx
   simp only [conjTranspose_conjTranspose, neg_neg] at hy
   refine ⟨by rw [← mulVec_mulVec]; exact hy, ?_⟩
   have he := congrArg (fun M : Matrix k n ℂ => M *ᵥ v) hs
@@ -101,7 +104,7 @@ private theorem stable_retained_block
     ∀ μ ∈ spectrum ℂ D, μ.re < 0 := by
   intro μ hμ
   obtain ⟨v, hv, hev⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ
-  have he := dissipative_eigenvector hq hev
+  have he := two_mul_re_mul_re_dotProduct_add_re_dotProduct_eq_zero_of_lyapunov hq hev
   have ht := (Complex.pos_iff.mp (hQ.dotProduct_mulVec_pos hv)).1
   have hu := (Complex.nonneg_iff.mp (dotProduct_star_self_nonneg (C *ᵥ v))).1
   have hle : μ.re ≤ 0 := by

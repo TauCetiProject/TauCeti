@@ -36,7 +36,7 @@ variable {n p : Type*} [Fintype n] [Fintype p]
 
 /-- The Lyapunov equation evaluated on an eigenvector of `D` relates its output energy
 to the real part of the eigenvalue. This identity holds even for non-Hermitian `Q`. -/
-theorem dissipative_eigenvector
+theorem two_mul_re_mul_re_dotProduct_add_re_dotProduct_eq_zero_of_lyapunov
     (h : Dᴴ * Q + Q * D + Cᴴ * C = 0) (hv : D *ᵥ v = μ • v) :
     2 * μ.re * (star v ⬝ᵥ Q *ᵥ v).re + (star (C *ᵥ v) ⬝ᵥ C *ᵥ v).re = 0 := by
   have hform : star μ * (star v ⬝ᵥ Q *ᵥ v) + μ * (star v ⬝ᵥ Q *ᵥ v) +
@@ -51,20 +51,27 @@ theorem dissipative_eigenvector
     Complex.conj_im, Complex.zero_re] at hre
   linarith
 
-/-- On the imaginary axis the output vanishes and `Q` takes the `μ`-eigenspace of `D`
-into the `-μ`-eigenspace of `Dᴴ`. -/
-theorem eigenspace_on_axis
+/-- Every mode on the imaginary axis has zero output, even if the Lyapunov
+weight is singular or non-Hermitian. -/
+theorem mulVec_eq_zero_of_lyapunov_of_re_eq_zero
     (h : Dᴴ * Q + Q * D + Cᴴ * C = 0) (hm : μ.re = 0) (hv : D *ᵥ v = μ • v) :
-    C *ᵥ v = 0 ∧ Dᴴ *ᵥ (Q *ᵥ v) = -μ • (Q *ᵥ v) := by
-  have hz : C *ᵥ v = 0 := by
-    by_contra hne
-    have he := dissipative_eigenvector h hv
-    rw [hm] at he
-    linarith [(Complex.pos_iff.mp (dotProduct_star_self_pos_iff.mpr hne)).1]
+    C *ᵥ v = 0 := by
+  by_contra hne
+  have he := two_mul_re_mul_re_dotProduct_add_re_dotProduct_eq_zero_of_lyapunov h hv
+  rw [hm] at he
+  linarith [(Complex.pos_iff.mp (dotProduct_star_self_pos_iff.mpr hne)).1]
+
+/-- On the imaginary axis, the Lyapunov weight `Q` maps the `μ`-eigenspace of `D`
+into the `-μ`-eigenspace of `Dᴴ`. -/
+theorem conjTranspose_mulVec_mulVec_eq_neg_smul_of_lyapunov_of_re_eq_zero
+    (h : Dᴴ * Q + Q * D + Cᴴ * C = 0) (hm : μ.re = 0) (hv : D *ᵥ v = μ • v) :
+    Dᴴ *ᵥ (Q *ᵥ v) = -μ • (Q *ᵥ v) := by
+  have hz := mulVec_eq_zero_of_lyapunov_of_re_eq_zero h hm hv
   have he := congrArg (fun M : Matrix n n ℂ => M *ᵥ v) h
   simp only [add_mulVec, ← mulVec_mulVec, hv, hz, mulVec_zero, add_zero, zero_mulVec,
     mulVec_smul] at he
-  exact ⟨hz, by rw [neg_smul]; exact eq_neg_of_add_eq_zero_left he⟩
+  rw [neg_smul]
+  exact eq_neg_of_add_eq_zero_left he
 
 /-- A positive definite solution of the observability Lyapunov equation guarantees
 observability when the spectrum of the state matrix avoids the imaginary axis. -/
@@ -75,7 +82,7 @@ theorem isObservable_of_lyapunov_of_re_ne_zero [DecidableEq n]
   intro μ v hv hc
   by_contra hne
   have hn := hD μ (mem_spectrum_iff_exists_mulVec_eq_smul.mpr ⟨v, hne, hv⟩)
-  have he := dissipative_eigenvector hq hv
+  have he := two_mul_re_mul_re_dotProduct_add_re_dotProduct_eq_zero_of_lyapunov hq hv
   rw [hc, dotProduct_zero, Complex.zero_re, add_zero] at he
   have ht := (Complex.pos_iff.mp (hQ.dotProduct_mulVec_pos hne)).1
   exact mul_ne_zero (mul_ne_zero two_ne_zero hn) ht.ne' he
