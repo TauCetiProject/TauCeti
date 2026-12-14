@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Operator.OfTendsto
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.DyadicSum
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!

@@ -14,6 +14,7 @@ import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Topology.Algebra.Order.Group
 import Mathlib.Topology.Order.Compact
 import Mathlib.Tactic.Ring
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!

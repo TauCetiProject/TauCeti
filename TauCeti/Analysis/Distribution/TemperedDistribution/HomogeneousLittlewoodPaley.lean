@@ -23,6 +23,7 @@ import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!

@@ -53,8 +53,9 @@ that series with the expansion here of the function read in the scaling coordina
 
 * `TauCeti.UpperHalfPlane.laurentQExpansion`: the Laurent `q`-expansion at `i∞`.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_eq`: its description through any admissible twisting
-  exponent, `TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul` for any
-  exponent making the twisted cusp function analytic, and
+  exponent, `TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_zpow_mul` for any
+  integer twist with analytic cusp function, its natural-power specialization
+  `TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul`, and
   `TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt` at analytic points, where
   `TauCeti.UpperHalfPlane.qExpansion_eq_map_iff_laurentQExpansion_eq_mapRingHom` compares
   coefficient maps of the two expansions.
@@ -177,23 +178,6 @@ theorem laurentQExpansion_eq (hh : 0 < h) (hf : MeromorphicAt (cuspFunction h f)
     rw [hshift]
     simp [HahnSeries.single_pow, ← mul_assoc, HahnSeries.single_mul_single]
   rw [laurentQExpansion, ← key (neg_cuspPoleOrder_le h f) k, add_comm, key hk]
-
-/-- If the cusp function of `𝕢 ^ k * f` is analytic at `0`, then the Laurent `q`-expansion of `f`
-is the `q`-expansion of `𝕢 ^ k * f` shifted down by `k`. -/
-theorem laurentQExpansion_eq_of_analyticAt_qParam_pow_mul (hh : 0 < h) {k : ℕ}
-    (hk : AnalyticAt ℂ (cuspFunction h (fun τ ↦ 𝕢 h τ ^ k * f τ)) 0) :
-    laurentQExpansion h f = HahnSeries.single (-(k : ℤ)) 1 *
-      (qExpansion h (fun τ ↦ 𝕢 h τ ^ k * f τ) : LaurentSeries ℂ) := by
-  have htw := cuspFunction_qParam_pow_mul_eventuallyEq hh k f
-  have heq : cuspFunction h f =ᶠ[𝓝[≠] 0]
-      fun q ↦ (q ^ k)⁻¹ * cuspFunction h (fun τ ↦ 𝕢 h τ ^ k * f τ) q := by
-    filter_upwards [htw, self_mem_nhdsWithin] with q h₁ hq
-    rw [h₁, inv_mul_cancel_left₀ (pow_ne_zero k hq)]
-  have hf : MeromorphicAt (cuspFunction h f) 0 :=
-    ((analyticAt_id.pow k).meromorphicAt.inv.mul hk.meromorphicAt).congr heq.symm
-  refine laurentQExpansion_eq hh hf ((neg_le_meromorphicOrderAt_iff hf).mpr ?_)
-  rw [← meromorphicOrderAt_congr htw]
-  exact hk.meromorphicOrderAt_nonneg
 
 /-- The pole order only depends on the cusp function off `q = 0`. -/
 private theorem cuspPoleOrder_congr (hfg : cuspFunction h f =ᶠ[𝓝[≠] 0] cuspFunction h g) :
@@ -545,6 +529,32 @@ theorem laurentQExpansion_div (hf : MeromorphicAt (cuspFunction h f) 0)
   rw [div_eq_mul_inv, laurentQExpansion_mul hf (meromorphicAt_cuspFunction_inv hg),
     laurentQExpansion_inv hg, div_eq_mul_inv]
 
+/-- An analytic twist by any integer power determines the Laurent `q`-expansion. A negative
+twist removes a zero of the cusp function before taking its power series. -/
+theorem laurentQExpansion_eq_of_analyticAt_qParam_zpow_mul (hh : 0 < h) {k : ℤ}
+    (hk : AnalyticAt ℂ (cuspFunction h (fun τ ↦ 𝕢 h τ ^ k * f τ)) 0) :
+    laurentQExpansion h f = HahnSeries.single (-k) 1 *
+      (qExpansion h (fun τ ↦ 𝕢 h τ ^ k * f τ) : LaurentSeries ℂ) := by
+  have hq := analyticAt_cuspFunction_qParam h
+  have heq : f = (fun τ : ℍ ↦ 𝕢 h τ) ^ (-k) * (fun τ : ℍ ↦ 𝕢 h τ ^ k * f τ) := by
+    funext τ
+    rw [Pi.mul_apply, Pi.pow_apply, ← mul_assoc,
+      zpow_neg_mul_zpow_self k (Periodic.qParam_ne_zero _), one_mul]
+  conv_lhs => rw [heq]
+  rw [laurentQExpansion_mul (meromorphicAt_cuspFunction_zpow hq.meromorphicAt _) hk.meromorphicAt,
+    laurentQExpansion_zpow hq.meromorphicAt, laurentQExpansion_of_analyticAt hk,
+    laurentQExpansion_of_analyticAt hq, qExpansion_qParam hh, PowerSeries.coe_X,
+    ← RatFunc.single_zpow]
+
+/-- If the cusp function of `𝕢 ^ k * f` is analytic at `0`, then the Laurent `q`-expansion of `f`
+is the `q`-expansion of `𝕢 ^ k * f` shifted down by `k`. -/
+theorem laurentQExpansion_eq_of_analyticAt_qParam_pow_mul (hh : 0 < h) {k : ℕ}
+    (hk : AnalyticAt ℂ (cuspFunction h (fun τ ↦ 𝕢 h τ ^ k * f τ)) 0) :
+    laurentQExpansion h f = HahnSeries.single (-(k : ℤ)) 1 *
+      (qExpansion h (fun τ ↦ 𝕢 h τ ^ k * f τ) : LaurentSeries ℂ) := by
+  simpa only [zpow_natCast] using laurentQExpansion_eq_of_analyticAt_qParam_zpow_mul
+    (f := f) (k := k) hh (by simpa only [zpow_natCast] using hk)
+
 /-! ### Convergence and the `q`-expansion principle -/
 
 /-- **Convergence of the Laurent `q`-expansion.** A periodic function whose cusp function is
@@ -715,19 +725,8 @@ theorem laurentQExpansion_eq_upperHalfPlane_laurentQExpansion (D : Γ.CuspDatum)
     (f : ℍ → ℂ) (hT : AnalyticAt ℂ (twistedExtension D k f) 0) :
     laurentQExpansion D k f =
       UpperHalfPlane.laurentQExpansion D.width fun z ↦ f (D.scaling⁻¹ • z) := by
-  have hk : k ≤ (k.toNat : ℤ) := Int.self_le_toNat k
-  have hmero : MeromorphicAt (cuspExtension D f) 0 :=
-    (((MeromorphicAt.id 0).zpow (-k)).mul hT.meromorphicAt).congr
-      (cuspExtension_eventuallyEq_zpow_mul_twistedExtension D k f).symm
-  have hord : ((-k.toNat : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspExtension D f) 0 := by
-    rw [meromorphicOrderAt_cuspExtension_eq_neg_add_meromorphicOrderAt_twistedExtension
-      D k f hT.meromorphicAt]
-    exact (WithTop.coe_le_coe.mpr (neg_le_neg hk)).trans
-      (le_add_of_nonneg_right hT.meromorphicOrderAt_nonneg)
-  rw [cuspExtension_def] at hmero hord
-  rw [laurentQExpansion_eq_of_le D f hk hT,
-    UpperHalfPlane.laurentQExpansion_eq D.width_pos hmero hord,
-    laurentQExpansion_def, twistedQExpansion_def]
-  simp only [cuspTwist_inv_smul, zpow_natCast]
+  simp only [twistedExtension_def, cuspExtension_def, cuspTwist_inv_smul] at hT
+  simpa only [laurentQExpansion_def, twistedQExpansion_def, cuspTwist_inv_smul] using
+    (UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_zpow_mul D.width_pos hT).symm
 
 end TauCeti.Subgroup.CuspDatum

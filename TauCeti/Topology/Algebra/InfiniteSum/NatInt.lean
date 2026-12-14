@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.SuccPred
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
@@ -28,9 +27,8 @@ lemmas for the tails `∏_{m > n} f m` and `∑_{m > n} f m`, with the grouping 
 indexed by `ℤ` or `ℕ` into blocks of `M` consecutive terms, and with the splitting of a
 multipliable or summable integer-indexed family into its residue classes modulo `M`. It also
 identifies limits of one-sided partial products or sums `∏_{a < j ≤ c} f j` and
-`∏_{c < j ≤ b} f j` with partial products or sums over `ℕ`, combines them into the two-sided
-partial products or sums `∏_{a < j ≤ b} f j`, and passes from paired partial products or sums
-over `ℕ` to ordinary ones.
+`∏_{c < j ≤ b} f j` with partial products or sums over `ℕ`, and passes from paired partial products
+or sums over `ℕ` to ordinary ones.
 
 ## Main results
 
@@ -45,9 +43,6 @@ over `ℕ` to ordinary ones.
   (sums) over `Finset.range N` converge, with the same limit.
 * `TauCeti.tprod_Ioi_eq_tprod_nat_add`, `TauCeti.tsum_Ioi_eq_tsum_nat_add`: the tail
   `∏_{m > n} f m` (`∑_{m > n} f m`) is the product (sum) of the family shifted by `n + 1`.
-* `Multipliable.tprod_Ioi_eq_mul`, `Summable.tsum_Ioi_eq_add`: in any `SuccAddOrder` without a
-  maximum (such as `ℕ` or `ℤ`), the tail over `Set.Ioi n` splits off its first factor (term)
-  `f (n + 1)`.
 * `HasProd.prod_fin_mul_add`, `HasSum.sum_fin_mul_add`: a family on `ℤ` has the same product (sum)
   as its products (sums) over the blocks `q * M + r`, `r < M`.
 * `HasProd.prod_fin_mul_add_nat`, `HasSum.sum_fin_mul_add_nat`: the same grouping into blocks
@@ -71,10 +66,6 @@ over `ℕ` to ordinary ones.
   (sums) over `Ioc a c` as `a → -∞`, respectively `Ioc c b` as `b → ∞`, converge to `w` if and only
   if the partial products (sums) over `k < n` of `f (c - k)`, respectively `f (c + k + 1)`, do,
   with corollaries for unconditionally convergent products (sums).
-* `Filter.Tendsto.prod_Ioc_prod_atBot_atTop`, `Filter.Tendsto.sum_Ioc_prod_atBot_atTop`: in any
-  locally finite linear order, if the partial products (sums) over `Ioc a c` and `Ioc c b`
-  converge, then so do the two-sided partial products (sums) over `Ioc a b` as `a → -∞` and
-  `b → ∞`, to the product (sum) of the two limits.
 * `Filter.Tendsto.prod_range_of_even_mul_odd`, `Filter.Tendsto.sum_range_of_even_add_odd`: if the
   partial products (sums) of the paired terms `f (2 n) * f (2 n + 1)` (`f (2 n) + f (2 n + 1)`)
   tend to `a` and the even terms `f (2 n)` tend to `1` (`0`), then the partial products (sums) over
@@ -145,19 +136,6 @@ theorem tprod_Ioi_eq_tprod_nat_add {α : Type*} [CommMonoid α] [TopologicalSpac
 
 end TauCeti
 
-/-- The tail `∏_{m > n} f m` splits off its first factor `f (n + 1)`, provided the tail
-`∏_{m > n + 1} f m` is multipliable. -/
-@[to_additive (dont_translate := ι) /-- The tail `∑_{m > n} f m` splits off its first term
-`f (n + 1)`, provided the tail `∑_{m > n + 1} f m` is summable. -/]
-theorem Multipliable.tprod_Ioi_eq_mul {ι α : Type*} [PartialOrder ι] [Add ι] [One ι]
-    [SuccAddOrder ι] [NoMaxOrder ι] [CommMonoid α] [TopologicalSpace α] [ContinuousMul α]
-    [T2Space α] {f : ι → α} {n : ι} (hf : Multipliable fun m : Set.Ioi (n + 1) ↦ f m) :
-    ∏' m : Set.Ioi n, f m = f (n + 1) * ∏' m : Set.Ioi (n + 1), f m := by
-  have h : ({n + 1} : Set ι) ∪ Set.Ioi (n + 1) = Set.Ioi n := by
-    rw [Set.singleton_union, Set.insert_Ioi, ← Order.succ_eq_add_one, Order.Ici_succ]
-  rw [← h, Multipliable.tprod_union_of_disjoint (Set.disjoint_singleton_left.2 (lt_irrefl _))
-    .of_finite hf, tprod_singleton]
-
 section ResidueClasses
 
 /-- **A product over the integers grouped into blocks of `M` consecutive factors**: if `f` has
@@ -210,8 +188,8 @@ theorem TauCeti.hasProd_int_of_fin_mul_add {E : Type*} [CommMonoid E] [Topologic
       HasProd (fun p : ℤ × Fin M ↦ if p.2 = r then f (p.1 * M + p.2) else 1) (g r) := by
     have hoff : ∀ p ∉ Set.range (fun q : ℤ ↦ (q, r)),
         (if p.2 = r then f (p.1 * M + p.2) else 1) = 1 := by
-      rintro ⟨q, r'⟩ hp
-      exact ite_eq_right fun h ↦ hp ⟨q, by subst h; rfl⟩
+      rw [← Set.preimage_snd_singleton_eq_range]
+      exact fun p hp ↦ ite_eq_right hp
     exact ((Prod.mk_left_injective r).hasProd_iff hoff).1 (by simpa [Function.comp_def] using hf r)
   convert hasProd_prod (s := Finset.univ) fun r _ ↦ hfiber r using 1
   ext ⟨q, r⟩
@@ -330,26 +308,6 @@ theorem HasProd.tendsto_prod_Ioc_atTop {M : Type*} [CommMonoid M] [TopologicalSp
     {f : ℤ → M} {c : ℤ} {w : M} (hf : HasProd (fun k : ℕ ↦ f (c + k + 1)) w) :
     Tendsto (fun b : ℤ ↦ ∏ j ∈ Finset.Ioc c b, f j) atTop (𝓝 w) :=
   TauCeti.tendsto_prod_Ioc_atTop_iff.2 hf.tendsto_prod_nat
-
-/-- **Two-sided partial products over a locally finite linear order.** If the partial products
-`∏_{a < j ≤ c} f j` converge to `v` as `a → -∞` and the partial products `∏_{c < j ≤ b} f j`
-converge to `w` as `b → ∞`, then the partial products `∏_{a < j ≤ b} f j` converge to `v * w` as
-`a → -∞` and `b → ∞`. -/
-@[to_additive sum_Ioc_prod_atBot_atTop /-- **Two-sided partial sums over a locally finite linear
-order.** If the partial sums `∑_{a < j ≤ c} f j` converge to `v` as `a → -∞` and the partial sums
-`∑_{c < j ≤ b} f j` converge to `w` as `b → ∞`, then the partial sums `∑_{a < j ≤ b} f j` converge
-to `v + w` as `a → -∞` and `b → ∞`. -/]
-theorem Filter.Tendsto.prod_Ioc_prod_atBot_atTop {ι M : Type*} [LinearOrder ι]
-    [LocallyFiniteOrder ι] [CommMonoid M] [TopologicalSpace M] [ContinuousMul M] {f : ι → M}
-    {c : ι} {v w : M}
-    (hlow : Tendsto (fun a : ι ↦ ∏ j ∈ Finset.Ioc a c, f j) atBot (𝓝 v))
-    (hhigh : Tendsto (fun b : ι ↦ ∏ j ∈ Finset.Ioc c b, f j) atTop (𝓝 w)) :
-    Tendsto (fun ab : ι × ι ↦ ∏ j ∈ Finset.Ioc ab.1 ab.2, f j) (atBot ×ˢ atTop) (𝓝 (v * w)) := by
-  refine ((hlow.comp tendsto_fst).mul (hhigh.comp tendsto_snd)).congr' ?_
-  filter_upwards [tendsto_fst.eventually (eventually_le_atBot c),
-    tendsto_snd.eventually (eventually_ge_atTop c)] with ab ha hb
-  rw [Function.comp_apply, Function.comp_apply, ← Finset.prod_union
-    (Finset.Ioc_disjoint_Ioc_of_le le_rfl), Finset.Ioc_union_Ioc_eq_Ioc ha hb]
 
 end PartialSums
 

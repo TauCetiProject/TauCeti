@@ -100,7 +100,7 @@ theorem tendsto_digamma_half_sub {z : ℂ} (hz : ∀ m : ℕ, z ≠ -m) :
       (𝓝 (digamma ((z + 1) / 2) - digamma (z / 2))) := by
   have hterm : Tendsto (fun k : ℕ ↦ 2 * (-1) ^ (2 * k) / (((2 * k : ℕ) : ℂ) + z)) atTop (𝓝 0) := by
     have h2 : Tendsto (fun k : ℕ ↦ 2 * k) atTop atTop :=
-      tendsto_atTop_mono (fun k ↦ Nat.le_mul_of_pos_left k two_pos) tendsto_id
+      tendsto_id.const_mul_atTop' two_pos
     have hk : Tendsto (fun k : ℕ ↦ ((2 * k : ℕ) : ℂ) + z) atTop (Bornology.cobounded ℂ) :=
       (tendsto_add_const_cobounded z).comp (tendsto_natCast_atTop_cobounded.comp h2)
     rw [tendsto_zero_iff_norm_tendsto_zero]
