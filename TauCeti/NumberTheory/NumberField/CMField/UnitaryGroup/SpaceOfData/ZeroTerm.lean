@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.Analysis.HeisenbergModel.ThetaFunctional.OrthogonalSum
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint
 
 /-!
 # Zero terms and slices along an isotropic splitting
