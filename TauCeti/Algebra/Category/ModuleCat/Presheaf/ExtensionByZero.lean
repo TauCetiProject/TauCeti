@@ -282,12 +282,16 @@ private def restrictHom {F : PresheafOfModules.{v} S} {M : PresheafOfModules.{v}
     F ⟶ (PresheafOfModules.pushforward.{v} φ).obj M where
   app := restrictApp φ α
   naturality {X Y} f := by
-    refine ConcreteCategory.hom_ext _ _ fun (x : F.obj X) ↦ ?_
+    refine ModuleCat.hom_ext (LinearMap.ext fun (x : F.obj X) ↦ ?_)
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
     refine (ModuleCat.restrictScalars.map_apply (S.map f).hom (restrictApp φ α Y) _).trans ?_
-    change (restrictApp φ α Y).hom ((F.map f).hom x) =
-      (((PresheafOfModules.pushforward φ).obj M).map f).hom ((restrictApp φ α X).hom x)
     refine (restrictApp_hom_apply φ α Y ((F.map f).hom x)).trans ?_
-    rw [pushforward_obj_map_apply, restrictApp_hom_apply, ← ι_map_apply φ F f x]
+    -- The intermediate module on the right is the pushforward at X, presented by restrictApp
+    -- as a restriction of scalars. Specify both maps so the composition lemma matches.
+    refine Eq.trans ?_ (ModuleCat.comp_apply (restrictApp φ α X)
+      (((PresheafOfModules.pushforward φ).obj M).map f) x).symm
+    refine Eq.trans ?_ (pushforward_obj_map_apply φ M f ((restrictApp φ α X).hom x)).symm
+    rw [restrictApp_hom_apply, ← ι_map_apply φ F f x]
     exact PresheafOfModules.naturality_apply α ((Over.forget U).op.map f) _
 
 @[simp]
