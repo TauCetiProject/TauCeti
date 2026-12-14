@@ -82,6 +82,8 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
   form is `ϱ - grade / 2`.
 * `TauCeti.gradedGram_eq_of_even`: for even length the Gram matrix is independent of `N`,
   Hermitian and unimodular.
+* `TauCeti.gradedGram_submatrix_finCongr`: the Gram matrix does not change along an equality of
+  string lengths.
 * `TauCeti.gradedGram_eq_submatrix_splitGram`, `TauCeti.reindex_gradedGram`: for odd length the
   graded Gram matrix is the split form `splitGram ϱ (middleGram N)`, reordered.
 * `TauCeti.raisesDegree_gradedShift`, `TauCeti.stringMap_apply_eq_zero_of_ne`: the shift lowers
@@ -583,6 +585,16 @@ end Degree
 section Even
 
 variable {X : Type*} {s : ℕ} [DecidableEq X]
+
+/-- Changing the length of the string along an equality does not change the graded Gram
+matrix. -/
+@[simp]
+theorem gradedGram_submatrix_finCongr {R : Type*} [Zero R] [One R] [Neg R] {s' : ℕ}
+    (h : s = s') (N : R) :
+    (gradedGram X s' N).submatrix (Equiv.sumCongr (Equiv.refl X) (finCongr h))
+        (Equiv.sumCongr (Equiv.refl X) (finCongr h)) = gradedGram X s N := by
+  subst h
+  simp
 
 /-- For an even string there is no middle coordinate, so the graded Gram matrix does not
 depend on the middle parameter. -/
