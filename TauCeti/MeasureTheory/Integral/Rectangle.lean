@@ -18,7 +18,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.LinearAlgebra.Determinant.Prod
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -49,6 +49,7 @@ a doubly (twisted) periodic map are used.
   the strip `[a₁, b₁] × I` has the same integral over every wider strip `[c, d] × I`.
 * `TauCeti.setIntegral_Icc_add_prod_eq`: the integral over a translated strip
   `[c + L, d + L] × I` is the integral of the translate `z ↦ f (z + (L, 0))` over `[c, d] × I`.
+* `TauCeti.preimage_prodMap_neg_id_Icc`: the reflection `(s, t) ↦ (-s, t)` of a rectangle.
 * `TauCeti.setIntegral_preimage_prodMap_neg_id`: the reflection `(s, t) ↦ (-s, t)` preserves
   integrals over arbitrary sets.
 * `TauCeti.setIntegral_Icc_neg_prod_eq`: the integral over a reflected strip `[-d, -c] × I` is
@@ -215,6 +216,14 @@ private theorem preimage_neg_fst_Icc_prod (c d : ℝ) (I : Set ℝ) :
   ext z
   simp only [mem_preimage, mem_prod, mem_Icc, Prod.map_fst, Prod.map_snd, id_eq]
   constructor <;> rintro ⟨⟨h, h'⟩, h''⟩ <;> exact ⟨⟨by linarith, by linarith⟩, h''⟩
+
+/-- The reflection `(s, t) ↦ (-s, t)` carries the rectangle with corners `(-b.1, a.2)` and
+`(-a.1, b.2)` onto the rectangle with corners `a` and `b`. -/
+theorem preimage_prodMap_neg_id_Icc (a b : ℝ × ℝ) :
+    Prod.map Neg.neg id ⁻¹' Icc a b = Icc (-b.1, a.2) (-a.1, b.2) := by
+  ext z
+  simp only [mem_preimage, mem_Icc, Prod.le_def, Prod.map_fst, Prod.map_snd, id_eq]
+  constructor <;> rintro ⟨⟨h₁, h₂⟩, h₃, h₄⟩ <;> exact ⟨⟨by linarith, h₂⟩, by linarith, h₄⟩
 
 /-- **Integrals under the reflection.** The reflection `(s, t) ↦ (-s, t)` preserves integrals:
 the integral of `f` over a set `K` is the integral of `f` composed with the reflection over the

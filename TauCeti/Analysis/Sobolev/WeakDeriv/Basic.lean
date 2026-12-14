@@ -861,6 +861,24 @@ theorem _root_.Module.Basis.hasWeakFDerivOn_of_forall {ι : Type*} [CompleteSpac
   rw [hy] at key
   exact key.congr_ae_deriv (Filter.Eventually.of_forall hval)
 
+/-- Weak derivatives along a finite basis assemble into a weak Fréchet derivative by summing
+against the coordinate functionals. Local integrability of `u` is required separately for an
+empty basis. -/
+theorem _root_.Module.Basis.hasWeakFDerivOn_sum_smulRight {ι : Type*} [Fintype ι]
+    [FiniteDimensional ℝ E] [CompleteSpace F] (b : Module.Basis ι ℝ E)
+    {g : ι → E → F} (hu : LocallyIntegrableOn u Ω μ)
+    (hg : ∀ i, HasWeakLineDerivOn μ Ω u (g i) (b i)) :
+    HasWeakFDerivOn μ Ω u
+      (fun x => ∑ i, (b.coord i).toContinuousLinearMap.smulRight (g i x)) := by
+  classical
+  apply b.hasWeakFDerivOn_of_forall hu
+  intro i
+  have h : ∀ x, (∑ j, (b.coord j).toContinuousLinearMap.smulRight (g j x)) (b i) =
+      g i x := by
+    intro x
+    simp [b.coord_apply, b.repr_self, Finsupp.single_apply]
+  simpa only [h] using hg i
+
 end Basis
 
 /-- `Cᵏ` weak derivatives along an orthonormal basis assemble into a `Cᵏ` weak Fréchet

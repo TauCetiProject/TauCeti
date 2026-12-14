@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Besov
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Besov.BundleDistribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Extension
+import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Schwartz
 import TauCeti.Analysis.Holder.OpenSet.Comp.Left
@@ -36,7 +38,21 @@ continuous operator agreeing with `P` on smooth sections
 (`TauCeti.littleHolderSectionPseudodifferentialCLM_ofContMDiffSection`,
 `TauCeti.littleHolderSectionPseudodifferentialCLM_unique`), with the same estimate
 (`TauCeti.norm_littleHolderSectionPseudodifferentialCLM_apply_le`). Only the action of `P` on
-smooth sections enters; `P` is not extended to the full Hölder space `C^{a,α}(E)` here.
+smooth sections enters.
+
+The smooth sections are not dense in the full Hölder space `C^{a,α}(E)`, so on it `P` acts through
+its action on distributional sections (`ContinuousLinearMap.extendBundleDistributionCLM`). This
+action sends the distributional section of every `w ∈ C^{a,α}(E)` to that of an element of
+`C^{b,α'}(F)` (`MemHolderSection.exists_memHolderSection_ofSection_eq_extendBundleDistributionCLM`,
+in the namespace `TauCeti.FiniteBundleAtlas`), which is unique since continuous sections are
+determined by their distributional sections. This defines a linear map `C^{a,α}(E) → C^{b,α'}(F)`,
+bounded by the closed graph theorem: tested on each dual-density test, the distributional sections
+of `w` and of its image depend continuously on `w`. It is the bounded operator
+`C^{a,α}(E) → C^{b,α'}(F)` of `P` (`TauCeti.holderSectionPseudodifferentialCLM`,
+`TauCeti.toBundleDistribution_holderSectionPseudodifferentialCLM`), which is `P` on smooth sections
+(`TauCeti.holderSectionPseudodifferentialCLM_ofContMDiffSection`) and restricts on `h^{a,α}(E)` to
+the operator `h^{a,α}(E) → h^{b,α'}(F)`
+(`TauCeti.coe_littleHolderSectionPseudodifferentialCLM_apply`).
 
 ## The argument
 
@@ -70,6 +86,12 @@ readings with the Hölder norms of the atlases.
   `TauCeti.littleHolderSectionPseudodifferentialCLM_ofContMDiffSection`,
   `TauCeti.norm_littleHolderSectionPseudodifferentialCLM_apply_le` and
   `TauCeti.littleHolderSectionPseudodifferentialCLM_unique`.
+* `TauCeti.holderSectionPseudodifferentialCLM`: the bounded operator `C^{a,α}(E) → C^{b,α'}(F)` of
+  `P`, with `TauCeti.toBundleDistribution_holderSectionPseudodifferentialCLM`,
+  `TauCeti.holderSectionPseudodifferentialCLM_apply_eq_iff` and
+  `TauCeti.holderSectionPseudodifferentialCLM_ofContMDiffSection`.
+* `TauCeti.coe_littleHolderSectionPseudodifferentialCLM_apply`: on the little Hölder spaces it is
+  the operator `h^{a,α}(E) → h^{b,α'}(F)` of `P`.
 
 ## References
 
@@ -334,5 +356,150 @@ theorem littleHolderSectionPseudodifferentialCLM_unique
       ofContMDiffSection B (by simp) hα1'.le (P u)) :
     littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm = L :=
   littleHolderExtension_unique hα1.le hα1'.le _ L hL
+
+/-! ### Pseudodifferential operators on the Hölder spaces -/
+
+section HolderSpace
+
+variable [NeZero n] [SigmaCompactSpace M] [∀ x, IsTopologicalAddGroup (E x)]
+  [∀ x, ContinuousSMul ℝ (E x)] [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)]
+
+open BundleTest
+
+/-- The image under `P` of an element `w` of `C^{a,α}(E)`: the element of `C^{b,α'}(F)` whose
+distributional section is the image under `P` of that of `w`. -/
+private def holderSectionPseudodifferentialFun
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (a b : ℕ) (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α) (w : HolderSection A a α) :
+    HolderSection B b α' :=
+  ofSection _ (FiniteBundleAtlas.memHolderSection_toSection w
+    |>.exists_memHolderSection_ofSection_eq_extendBundleDistributionCLM B hP hm hα0 hα1 hα0' hα1'
+    |>.choose_spec.1)
+
+private theorem toBundleDistribution_holderSectionPseudodifferentialFun
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α) (w : HolderSection A a α) :
+    toBundleDistribution B b α'
+        (holderSectionPseudodifferentialFun hP A B a b hα0 hα1 hα0' hα1' hm w) =
+      (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
+        (toBundleDistribution A a α w) := by
+  rw [toBundleDistribution_apply, holderSectionPseudodifferentialFun, toSection_ofSection,
+    (FiniteBundleAtlas.memHolderSection_toSection w
+      |>.exists_memHolderSection_ofSection_eq_extendBundleDistributionCLM B hP hm hα0 hα1 hα0' hα1'
+      |>.choose_spec.2), toBundleDistribution_apply]
+
+/-- The image under `P` of an element of `C^{a,α}(E)`, as a linear map to `C^{b,α'}(F)`. -/
+private def holderSectionPseudodifferentialLinearMap
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (a b : ℕ) (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α) :
+    HolderSection A a α →ₗ[ℝ] HolderSection B b α' where
+  toFun := holderSectionPseudodifferentialFun hP A B a b hα0 hα1 hα0' hα1' hm
+  map_add' w w' := toBundleDistribution_injective (by
+    simp only [map_add, toBundleDistribution_holderSectionPseudodifferentialFun])
+  map_smul' c w := toBundleDistribution_injective (by
+    simp only [map_smul, toBundleDistribution_holderSectionPseudodifferentialFun,
+      RingHom.id_apply])
+
+/-- **Pseudodifferential operators on the Hölder spaces.** A classical pseudodifferential operator
+`P` of order `m` between bundles over a compact manifold, as a bounded operator
+`C^{a,α}(E) → C^{b,α'}(F)` between the Hölder spaces of finite bundle atlases, for exponents
+`0 < α, α' < 1` and natural numbers `a`, `b` with `b + α' + m ≤ a + α`. It sends `w` to the element
+of `C^{b,α'}(F)` whose distributional section is the image under `P` of that of `w`
+(`TauCeti.toBundleDistribution_holderSectionPseudodifferentialCLM`), and it is `P` on smooth
+sections (`TauCeti.holderSectionPseudodifferentialCLM_ofContMDiffSection`). On the little Hölder
+spaces it is the extension by continuity of `P` from the smooth sections
+(`TauCeti.coe_littleHolderSectionPseudodifferentialCLM_apply`). -/
+def holderSectionPseudodifferentialCLM (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (a b : ℕ) (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α) :
+    HolderSection A a α →L[ℝ] HolderSection B b α' :=
+  -- Tested on each dual-density test, the distributional sections of `w` and of its image depend
+  -- continuously on `w`, and they determine the image, so the graph is closed.
+  ⟨holderSectionPseudodifferentialLinearMap hP A B a b hα0 hα1 hα0' hα1' hm,
+    (holderSectionPseudodifferentialLinearMap hP A B a b hα0 hα1 hα0' hα1' hm
+      ).continuous_of_injective_comp_eq
+      (continuous_pi fun ψ ↦ continuous_toBundleDistribution_apply
+        ((sectionPseudodifferentialCLM P hP).densityTranspose ψ))
+      (continuous_pi continuous_toBundleDistribution_apply)
+      (DFunLike.coe_injective.comp toBundleDistribution_injective) fun w ↦ by
+        ext ψ
+        simp [holderSectionPseudodifferentialLinearMap,
+          toBundleDistribution_holderSectionPseudodifferentialFun]⟩
+
+/-- The distributional section of the image of `w` under the operator `C^{a,α}(E) → C^{b,α'}(F)` of
+`P` is the image under `P` of the distributional section of `w`. -/
+@[simp]
+theorem toBundleDistribution_holderSectionPseudodifferentialCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α) (w : HolderSection A a α) :
+    toBundleDistribution B b α'
+        (holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm w) =
+      (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
+        (toBundleDistribution A a α w) :=
+  toBundleDistribution_holderSectionPseudodifferentialFun hP A B hα0 hα1 hα0' hα1' hm w
+
+/-- **Characterization.** The operator `C^{a,α}(E) → C^{b,α'}(F)` of `P` sends `w` to `w'` exactly
+when the distributional section of `w'` is the image under `P` of that of `w`. -/
+theorem holderSectionPseudodifferentialCLM_apply_eq_iff
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α) {w : HolderSection A a α}
+    {w' : HolderSection B b α'} :
+    holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm w = w' ↔
+      toBundleDistribution B b α' w' =
+        (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
+          (toBundleDistribution A a α w) := by
+  rw [← toBundleDistribution_holderSectionPseudodifferentialCLM, eq_comm,
+    toBundleDistribution_injective.eq_iff]
+
+/-- On smooth sections, the operator `C^{a,α}(E) → C^{b,α'}(F)` of `P` is `P`. -/
+@[simp]
+theorem holderSectionPseudodifferentialCLM_ofContMDiffSection
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm
+        (ofContMDiffSection A (by simp) hα1.le u) =
+      ofContMDiffSection B (by simp) hα1'.le (P u) := by
+  rw [holderSectionPseudodifferentialCLM_apply_eq_iff, toBundleDistribution_apply,
+    toBundleDistribution_apply, toSection_ofContMDiffSection, toSection_ofContMDiffSection]
+  exact (extendBundleDistributionCLM_sectionPseudodifferentialCLM_ofSection hP u).symm
+
+/-- **Restriction to the little Hölder spaces.** On the little Hölder space `h^{a,α}(E)`, the
+operator `C^{a,α}(E) → C^{b,α'}(F)` of `P` is the operator `h^{a,α}(E) → h^{b,α'}(F)` of `P`, the
+extension by continuity of `P` from the smooth sections. In particular it maps `h^{a,α}(E)` into
+`h^{b,α'}(F)`. -/
+@[simp]
+theorem coe_littleHolderSectionPseudodifferentialCLM_apply
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+    (B : FiniteBundleAtlas (CoordinateSpace n) M W F) (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (b : ℝ) + α' + m ≤ a + α) (w : littleHolder A a α) :
+    (littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm w :
+        HolderSection B b α') =
+      holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm w := by
+  -- Both sides are continuous in `w` and agree with `P` on the smooth sections, which are dense.
+  refine congrFun ((denseRange_ofContMDiffSection_codRestrict_littleHolder (A := A) (k := a)
+    hα1.le).equalizer ((littleHolder B b α').subtypeL.comp
+      (littleHolderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm)).continuous
+    ((holderSectionPseudodifferentialCLM hP A B a b hα0 hα1 hα0' hα1' hm).comp
+      (littleHolder A a α).subtypeL).continuous (funext fun u ↦ ?_)) w
+  simp only [Function.comp_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+    LinearMap.codRestrict_apply, holderSectionPseudodifferentialCLM_ofContMDiffSection]
+  exact littleHolderSectionPseudodifferentialCLM_ofContMDiffSection hP A B hα0 hα1 hα0' hα1' hm u
+
+end HolderSpace
 
 end TauCeti

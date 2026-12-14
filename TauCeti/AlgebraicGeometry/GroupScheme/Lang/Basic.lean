@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
-public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel
+public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.MultiplicativeGroup
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 public import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
@@ -176,8 +176,6 @@ instance mono_langKernelι : Mono (langKernelι k a ha G) :=
 
 /-- The kernel of the Lang map is commutative. -/
 instance isCommMonObj_langKernel : IsCommMonObj (langKernel k a ha G).X :=
-  -- the group object underlying `G` in `Grp (Over S)` has the same carrier `G.X`
-  have : IsCommMonObj ((CommGrp.forget₂Grp _).obj G).X := inferInstanceAs (IsCommMonObj G.X)
   isCommMonObj_kernel _
 
 /-- **The kernel of the Lang map is the fibre of the Lang map over the unit section.** -/

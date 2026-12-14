@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Inversion
-public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Translation
+public import TauCeti.NumberTheory.ModularForms.ThetaSeries.SlashSpan
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Cusp
 public import Mathlib.NumberTheory.ModularForms.BoundedAtCusp
-import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 
 /-!
 # Boundedness of lattice theta series at rational cusps
@@ -18,12 +16,9 @@ For an even full lattice of rank `2k`, every coset theta series with offset in t
 is bounded at every rational cusp in weight `k`. This supplies the cusp-growth condition for
 bundling these functions as modular forms, independently of their congruence transformation laws.
 
-The translation law sends each coset series to a scalar multiple of itself, and the inversion
-law sends it to a finite linear combination of coset series. Mathlib's
-`FixedDetMatrices.induction_on` propagates boundedness under these two operations to every
-matrix in `SL(2, ℤ)`. Each constituent is bounded at infinity by
-`ZLattice.isBoundedAtImInfty_thetaCoset`. No linear independence of the coset series is needed
-or asserted; in particular the relations `θ_γ = θ_{-γ}` cause no difficulty.
+The modular group preserves the span of the coset theta series in weight `k`. Each constituent
+is bounded at infinity by `ZLattice.isBoundedAtImInfty_thetaCoset`, so the entire span consists
+of functions bounded at infinity.
 
 ## Main statements
 
@@ -53,40 +48,17 @@ is bounded at infinity, for an even full lattice of rank `2k`. -/
 theorem isBoundedAtImInfty_thetaCoset_slash (hL : IsEven L)
     (hk : finrank ℝ E = 2 * k) {γ : E} (hγ : γ ∈ dual L) (A : SL(2, ℤ)) :
     IsBoundedAtImInfty (thetaCoset L γ ∣[(k : ℤ)] A) := by
-  classical
-  -- Borel volume is only used internally by the inversion formula.
-  borelize E
-  let := hL.isIntegral.finite_discriminantGroup
-  let := Fintype.ofFinite (DiscriminantGroup L)
-  suffices h : ∀ γ : dual L, IsBoundedAtImInfty (thetaCoset L γ ∣[(k : ℤ)] A) from h ⟨γ, hγ⟩
-  induction A using (FixedDetMatrices.induction_on one_ne_zero) with
-  | h0 A ha hc _ hd =>
-    rw [FixedDetMatrices.reps_one_id A ha hc hd]
-    intro γ
-    simpa using isBoundedAtImInfty_thetaCoset L (γ : E)
-  | hS B ih =>
-    -- The induction principle uses `FixedDetMatrix _ _ 1`; name the same subtype as
-    -- `SL(2, ℤ)` so rewriting can find its multiplication and slash-action instances.
-    change SL(2, ℤ) at B
-    intro γ
-    change IsBoundedAtImInfty (thetaCoset L γ ∣[(k : ℤ)] (ModularGroup.S * B))
-    rw [SlashAction.slash_mul, hL.isIntegral.thetaCoset_slash_S hk,
-      ModularForm.SL_smul_slash, SlashAction.sum_slash]
-    apply (Filter.boundedFilterSubmodule ℂ atImInfty).smul_mem
-    apply (Filter.boundedFilterSubmodule ℂ atImInfty).sum_mem
-    intro δ _
-    rw [ModularForm.SL_smul_slash]
-    apply (Filter.boundedFilterSubmodule ℂ atImInfty).smul_mem
-    have hδ := ih (Quotient.out δ)
-    simpa only [← thetaCosetClass_mk, Submodule.Quotient.mk_out] using! hδ
-  | hT B ih =>
-    -- As in the `S` case, use the special-linear name of the fixed-determinant subtype.
-    change SL(2, ℤ) at B
-    intro γ
-    change IsBoundedAtImInfty (thetaCoset L γ ∣[(k : ℤ)] (ModularGroup.T * B))
-    rw [SlashAction.slash_mul, hL.thetaCoset_slash_T γ.property,
-      ModularForm.SL_smul_slash]
-    exact (Filter.boundedFilterSubmodule ℂ atImInfty).smul_mem _ (ih γ)
+  have hspan : Submodule.span ℂ (Set.range (thetaCosetClass L)) ≤
+      Filter.boundedFilterSubmodule ℂ atImInfty := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨δ, rfl⟩
+    induction δ using Submodule.Quotient.induction_on with
+    | H x =>
+      rw [thetaCosetClass_mk]
+      exact isBoundedAtImInfty_thetaCoset L (x : E)
+  apply hspan
+  rw [← thetaCosetClass_mk L ⟨γ, hγ⟩]
+  exact hL.thetaCosetClass_slash_mem_span hk _ A
 
 /-- Every integral modular-group slash of the theta series of an even full lattice of rank
 `2k` is bounded at infinity in weight `k`. -/

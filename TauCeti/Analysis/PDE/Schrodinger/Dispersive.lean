@@ -221,7 +221,7 @@ private theorem tendsto_fourierMultiplierCLM_gaussian_schrodingerPropagator {t :
     rw [norm_cexp_neg_mul_sq, Real.exp_le_one_iff]
     exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (hbre k).le) (sq_nonneg _)
   · filter_upwards [ae_all_iff.2 fun k ↦
-        (SchwartzMap.gaussian (hbre k) : 𝓢(E, ℂ)).coeFn_toLp ∞ volume,
+        (SchwartzMap.gaussian (hbre k) : 𝓢(E, ℂ)).coeFn_toLp ENNReal.top_ne_zero volume,
       (memLp_phaseSymbol (E := E) laplacianSymbol t).coeFn_toLp] with ξ h₁ h₂
     simp only [h₁, h₂, SchwartzMap.gaussian_apply]
     have hval : cexp (-b₀ * (‖ξ‖ : ℂ) ^ 2) = phaseSymbol laplacianSymbol t ξ := by
@@ -351,13 +351,13 @@ theorem norm_fourierInv_phaseSymbol_laplacianSymbol_smul_fourier_le {t : ℝ} (h
       simp only [G, SchwartzMap.fourierMultiplierCLM_apply, SchwartzMap.fourierInv_coe, h]
   have hL2 := SchwartzMap.toLp_fourierMultiplierCLM_eq hg (memLp_phaseSymbol laplacianSymbol t) f
   have hae := norm_schrodingerPropagator_apply_le ht (f.toLp 2)
-    (f.integrable.congr (f.coeFn_toLp 2).symm)
+    (f.integrable.congr (f.coeFn_toLp two_ne_zero).symm)
   rw [schrodingerPropagator_def, phasePropagator_def, hL2] at hae
   have hint : ∫ y, ‖(f.toLp 2 : E → F) y‖ = ∫ y, ‖f y‖ :=
-    integral_congr_ae (by filter_upwards [f.coeFn_toLp 2] with y hy; rw [hy])
+    integral_congr_ae (by filter_upwards [f.coeFn_toLp two_ne_zero] with y hy; rw [hy])
   rw [hint] at hae
   have hae' : ∀ᵐ y ∂volume, ‖G y‖ ≤ c := by
-    filter_upwards [hae, G.coeFn_toLp 2] with y h₁ h₂
+    filter_upwards [hae, G.coeFn_toLp two_ne_zero] with y h₁ h₂
     rwa [h₂] at h₁
   -- `G` is continuous, so the almost-everywhere bound holds everywhere.
   rw [← hG]

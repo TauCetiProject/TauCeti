@@ -127,6 +127,14 @@ theorem smul_eq_convolution (a : NovikovSeries R H N) (v : NovikovSeries V H N) 
     a • v = convolution (smulAddHom R V) a v :=
   (rfl)
 
+/-- For `V = R`, convolution along scalar multiplication is the multiplication of the Novikov ring,
+so the action `TauCeti.NovikovSeries.module` of the Novikov ring on itself is its multiplication. -/
+theorem convolution_smulAddHom_eq_mul (a b : NovikovSeries R H N) :
+    convolution (smulAddHom R R) a b = a * b := by
+  rw [mul_eq_convolution,
+    show smulAddHom R R = AddMonoidHom.mul from
+      AddMonoidHom.ext fun x => AddMonoidHom.ext fun y => smul_eq_mul x y]
+
 /-- A coefficient of `a • v` is the sum of `a_u • v_(u')` over any finite set of pairs `(u, u')`
 with `u + u' = h` containing every such pair of support exponents. -/
 theorem coeff_smul_eq_sum {a : NovikovSeries R H N} {v : NovikovSeries V H N} {h : H}

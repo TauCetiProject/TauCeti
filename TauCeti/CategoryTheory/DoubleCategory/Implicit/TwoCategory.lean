@@ -314,6 +314,13 @@ theorem comp_assoc {O₄ : Type u₄} {H₄ : Quiver.{h₄} O₄} {D₄ : Implic
   simp only [doubleFunctorEquiv, Equiv.coe_fn_mk, comp_toDoubleFunctor,
     ImplicitDoubleFunctor.comp_assoc]
 
+/-- The horizontal strict 2-functor induced by `toDoubleFunctor` is the original strict
+2-functor. -/
+@[simp]
+theorem toDoubleFunctor_mapHorizontalBicategory (F : ImplicitTwoFunctor D₁ D₂) :
+    F.toDoubleFunctor.toStrictDoubleFunctor.mapHorizontalBicategory = F.toStrictPseudofunctor := by
+  rw [← ofDoubleFunctor_toStrictPseudofunctor, toDoubleFunctor_ofDoubleFunctor]
+
 end ImplicitTwoFunctor
 
 end TauCeti

@@ -5,25 +5,37 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.Valuation.RamificationGroup
+import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Integral
+import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
-# Unique prolongation of a henselian valuation
+# Henselian valuation subrings
 
 A henselian valuation subring `A` of `K` admits a unique prolongation to each algebraic
 extension `L / K`: the unique valuation subring whose pullback to `K` is `A` is the
 integral closure of `A` in `L`. Uniqueness means equality of valuation subrings, independent
 of value groups or normalizations. This applies in particular to complete discrete valuation
 rings. Every `K`-automorphism of `L` preserves the prolongation, so the decomposition group
-for its ramification action is the full group.
+for its ramification action is the full group. When every ideal of `A` is principal and `L / K`
+is finite separable, the prolongation is free of rank `[L : K]` over `A`, so its quotient by the
+image of `a ∈ A` has `#(A / (a)) ^ [L : K]` elements
+(`ValuationSubring.natCard_quotient_span_singleton_of_comap_eq`).
+
+If a natural number `q` is invertible in the residue field of `A`, every principal unit of `A`
+is the `q`-th power of a principal unit, by Hensel's lemma for `X ^ q - a`
+(`ValuationSubring.exists_pow_eq_of_mem_principalUnitGroup`). Thus the principal units become
+trivial in `Kˣ / (Kˣ) ^ q`, the input to the rigidity of Milnor K-theory modulo `q`.
 
 ## References
 
@@ -136,5 +148,43 @@ theorem decompositionSubgroup_eq_top_of_comap_eq {B : ValuationSubring L} {A : V
     mem_iff_isIntegral_of_comap_eq hB (Algebra.IsAlgebraic.isAlgebraic x)]
   simpa only [AlgEquiv.restrictScalars_apply] using
     isIntegral_algEquiv (σ.restrictScalars A) (x := x)
+
+/-- In a henselian valuation subring `A`, every principal unit is the `q`-th power of a principal
+unit, for every natural number `q` that is invertible in the residue field of `A`. -/
+theorem exists_pow_eq_of_mem_principalUnitGroup (A : ValuationSubring K)
+    [HenselianRing A (maximalIdeal A)] {q : ℕ} (hq : (q : ResidueField A) ≠ 0) {a : Kˣ}
+    (ha : a ∈ A.principalUnitGroup) : ∃ b ∈ A.principalUnitGroup, b ^ q = a := by
+  have haA : (a : K) ∈ A :=
+    (A.valuation_le_one_iff _).1 ((A.mem_unitGroup_iff _).1 (A.principal_units_le_units ha)).le
+  obtain ⟨c, hc, hc1⟩ := TauCeti.HenselianRing.exists_pow_eq_and_sub_one_mem_of_sub_one_mem
+    (I := maximalIdeal A) le_rfl ((residue_ne_zero_iff_isUnit _).1 (by simpa using hq))
+    (w := ⟨a, haA⟩) ((A.valuation_lt_one_iff _).2 (by simpa [mem_principalUnitGroup_iff] using ha))
+  have hcK : (c : K) ^ q = a := by simpa using congrArg ((↑) : A → K) hc
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    simp at hq
+  refine ⟨Units.mk0 _ (ne_zero_pow hq0 (hcK ▸ a.ne_zero)), ?_, Units.ext (by simpa using hcK)⟩
+  simpa [mem_principalUnitGroup_iff] using (A.valuation_lt_one_iff _).1 hc1
+
+/-- **Reduction of a henselian prolongation.** Let `A` be a henselian valuation subring of `K` in
+which every ideal is principal, `L / K` a finite separable extension, and `B` the valuation subring
+of `L` prolonging `A`. If `b ∈ B` is the image of `a ∈ A`, then `B ⧸ (b)` has
+`#(A ⧸ (a)) ^ [L : K]` elements: `B` is the integral closure of `A`, free of rank `[L : K]`. -/
+theorem natCard_quotient_span_singleton_of_comap_eq (B : ValuationSubring L)
+    {A : ValuationSubring K} [HenselianRing A (maximalIdeal A)] [IsPrincipalIdealRing A]
+    [FiniteDimensional K L] [Algebra.IsSeparable K L] (hB : B.comap (algebraMap K L) = A)
+    (a : A) {b : B} (hb : (b : L) = algebraMap K L a) :
+    Nat.card (B ⧸ Ideal.span {b}) = Nat.card (A ⧸ Ideal.span {a}) ^ Module.finrank K L := by
+  let C := integralClosure A L
+  -- `B` and `C` are the subtypes of their underlying subrings, which are equal.
+  let e : B ≃+* C := RingEquiv.subringCongr (toSubring_eq_integralClosure_of_comap_eq hB)
+  have he : e b = algebraMap A C a := Subtype.ext <| by
+    rw [RingEquiv.coe_subringCongr_apply, hb, Subalgebra.coe_algebraMap,
+      IsScalarTower.algebraMap_apply A K L, ValuationSubring.algebraMap_apply]
+  have : Module.Free A C := IsIntegralClosure.module_free A K L C
+  have : Module.Finite A C := IsIntegralClosure.finite A K L C
+  rw [Nat.card_congr (Ideal.quotientEquiv _ (Ideal.span {algebraMap A C a}) e
+      (by simp [Ideal.map_span, he])).toEquiv,
+    TauCeti.natCard_quotient_span_singleton_algebraMap, IsIntegralClosure.rank A K L C]
 
 end ValuationSubring

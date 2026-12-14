@@ -68,6 +68,10 @@ graded abelian category, whose canonical exact structure is
   and the map itself form a short exact sequence.
 * `TauCeti.GradedModuleCat.shortExact_cokernelπ`: a monomorphism and the projection onto its
   cokernel form a short exact sequence.
+* `TauCeti.GradedModuleCat.map_exact_of_compToModuleCatIso` and
+  `TauCeti.GradedModuleCat.preservesFiniteLimitsAndColimits_of_compToModuleCatIso`: a functor of
+  graded module categories that agrees, after forgetting gradings, with an exact functor of module
+  categories is exact, and so (when additive) preserves finite limits and colimits.
 -/
 
 public section
@@ -376,5 +380,27 @@ theorem shortExact_cokernelπ [Mono f] :
     (ShortComplex.mk f (cokernelπ f) (comp_cokernelπ f)).ShortExact where
   exact := exact_iff.mpr (LinearMap.exact_map_mkQ_range f.hom)
   epi_g := (epi_iff_surjective _).mpr (Submodule.mkQ_surjective _)
+
+/-- A functor of graded module categories preserves exact sequences when, after forgetting the
+gradings, it agrees with an exact functor of module categories. -/
+theorem map_exact_of_compToModuleCatIso {B : Type*} [Ring B] [Algebra k B]
+    {ℬ : ℤ → Submodule k B} {F : GradedModuleCat.{v} 𝒜 ⥤ GradedModuleCat.{w} ℬ}
+    [F.PreservesZeroMorphisms] {G : ModuleCat.{v} A ⥤ ModuleCat.{w} B}
+    [G.PreservesZeroMorphisms] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+    (e : F ⋙ toModuleCat ≅ toModuleCat ⋙ G) {S : ShortComplex (GradedModuleCat.{v} 𝒜)}
+    (hS : S.Exact) : (S.map F).Exact := by
+  rw [← (S.map F).exact_map_iff_of_faithful toModuleCat]
+  exact (ShortComplex.exact_iff_of_iso (S.mapNatIso e)).2 ((hS.map toModuleCat).map G)
+
+/-- A graded additive functor preserves finite limits and colimits if, after forgetting
+gradings, it agrees with an exact functor of module categories. -/
+theorem preservesFiniteLimitsAndColimits_of_compToModuleCatIso
+    {B : Type*} [Ring B] [Algebra k B]
+    {ℬ : ℤ → Submodule k B} {F : GradedModuleCat.{v} 𝒜 ⥤ GradedModuleCat.{w} ℬ}
+    [F.Additive] {G : ModuleCat.{v} A ⥤ ModuleCat.{w} B}
+    [G.PreservesZeroMorphisms] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+    (e : F ⋙ toModuleCat ≅ toModuleCat ⋙ G) :
+    PreservesFiniteLimits F ∧ PreservesFiniteColimits F :=
+  ((Functor.exact_tfae F).out 2 4).mp fun _ hS ↦ map_exact_of_compToModuleCatIso e hS
 
 end TauCeti.GradedModuleCat

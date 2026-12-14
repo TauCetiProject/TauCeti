@@ -98,8 +98,8 @@ theorem coe_ofLinearEquiv_expAd (x : L) (hx : IsNilpotent (ad K L x)) :
 form of `TauCeti.expAd_symm` in the general linear group. -/
 theorem inv_ofLinearEquiv_expAd (x : L) (hx : IsNilpotent (ad K L x)) :
     (ofLinearEquiv (expAd x hx.exists_pow_apply_eq_zero).toLinearEquiv)⁻¹ =
-      ofLinearEquiv (expAd (-x) fun y ↦
-        (hx.exists_pow_apply_eq_zero y).imp fun _ ↦ ad_neg_pow_apply_eq_zero).toLinearEquiv := by
+      ofLinearEquiv (expAd (-x) fun y ↦ (hx.exists_pow_apply_eq_zero y).imp
+        fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr).toLinearEquiv := by
   refine inv_eq_of_mul_eq_one_right (Units.ext (LinearMap.ext fun y ↦ ?_))
   -- in `GL(L)`, the product applied to `y` is `exp (ad x) (exp (ad (-x)) y)`
   simp only [Units.val_mul, mul_apply_eq_comp, coe_ofLinearEquiv, LieEquiv.coe_toLinearEquiv,

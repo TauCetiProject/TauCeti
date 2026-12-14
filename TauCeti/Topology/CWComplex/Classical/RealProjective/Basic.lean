@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.CWComplex.Classical.Finite
-public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Basic
+public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 public import TauCeti.Data.Fin.Basic
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
@@ -47,6 +47,10 @@ homeomorphism `ContinuousLinearEquiv.unitBallHomeomorph`.
 * `TauCeti.RealProjectiveSpace.exists_openCell_cwComplex_eq`,
   `TauCeti.RealProjectiveSpace.exists_openCell_cwComplex_eq_openCell`: the cells of `cwComplex n`
   are exactly the open cells `openCell n i`, in dimension `i`.
+* `TauCeti.RealProjectiveSpace.mk_mem_skeletonLT_cwComplex_iff`: the `m`-skeleton is `RPᵐ`, the
+  classes of the unit vectors whose coordinates beyond `m` vanish;
+  `TauCeti.RealProjectiveSpace.image_homeomorphProjectivization_skeletonLT_cwComplex` reads it in
+  the projectivization as the lines in the span of the first `m + 1` coordinate vectors.
 * `TauCeti.RealProjectiveSpace.finiteCWType`: `RPⁿ` has finite CW type.
 
 ## References
@@ -508,6 +512,46 @@ theorem exists_openCell_cwComplex_eq_openCell (i : Fin (n + 1)) :
   let := cwComplex n
   obtain ⟨j⟩ := nonempty_cell_cwComplex (n := n) (Nat.le_of_lt_succ i.is_lt)
   exact ⟨j, by rw [RelCWComplex.openCell, map_cwComplex i j, image_cellMap_ball]⟩
+
+/-- **The skeleta of `RPⁿ`.** The class of a unit vector `y` lies in `skeletonLT k`, the union of
+the cells of dimension below `k`, exactly when the coordinates `yⱼ` with `k ≤ j` vanish. So the
+`m`-skeleton is `RPᵐ ⊆ RPⁿ`, the classes of the unit vectors whose coordinates beyond `m`
+vanish. -/
+theorem mk_mem_skeletonLT_cwComplex_iff (k : ℕ)
+    (y : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
+    letI := cwComplex n
+    mk n y ∈ (skeletonLT (univ : Set (RealProjectiveSpace n)) (k : ℕ∞) :
+      Set (RealProjectiveSpace n)) ↔
+      ∀ j : Fin (n + 1), k ≤ (j : ℕ) → (y : EuclideanSpace ℝ (Fin (n + 1))) j = 0 := by
+  let := cwComplex n
+  rw [← CWComplex.iUnion_openCell_eq_skeletonLT]
+  simp only [mem_iUnion]
+  constructor
+  · rintro ⟨m, hm, c, hc⟩ j hj
+    obtain ⟨i, rfl, hci⟩ := exists_openCell_cwComplex_eq c
+    rw [hci, mk_mem_openCell_iff] at hc
+    exact hc.2 j (Fin.lt_def.2 (by norm_cast at hm; omega))
+  · intro hy
+    obtain ⟨i, hi, hyi⟩ := exists_lt_mk_mem_openCell y hy
+    obtain ⟨c, hc⟩ := exists_openCell_cwComplex_eq_openCell i
+    exact ⟨i, by norm_cast, c, hc ▸ hyi⟩
+
+/-- **The skeleta of `RPⁿ` as linear subspaces.** The homeomorphism
+`RPⁿ ≃ₜ ℙ ℝ (Fin (n + 1) → ℝ)` carries `skeletonLT k`, the union of the cells of dimension
+below `k`, onto the lines in the span of the coordinate vectors `eⱼ` with `j < k`. -/
+theorem image_homeomorphProjectivization_skeletonLT_cwComplex (k : ℕ) :
+    letI := cwComplex n
+    homeomorphProjectivization n '' (skeletonLT (univ : Set (RealProjectiveSpace n)) (k : ℕ∞) :
+      Set (RealProjectiveSpace n)) =
+      (Pi.spanSubset ℝ {j : Fin (n + 1) | (j : ℕ) < k}).projectivization := by
+  let := cwComplex n
+  ext x
+  obtain ⟨p, rfl⟩ := (homeomorphProjectivization n).surjective x
+  obtain ⟨y, rfl⟩ := mk_surjective n p
+  rw [(homeomorphProjectivization n).injective.mem_set_image, mk_mem_skeletonLT_cwComplex_iff,
+    homeomorphProjectivization_mk, SetLike.mem_coe, Submodule.mk_mem_projectivization_iff,
+    Pi.mem_spanSubset_iff]
+  simp only [mem_ofPred_eq, not_lt]
 
 /-- Real projective space has finite CW type. -/
 instance finiteCWType : FiniteCWType (RealProjectiveSpace n) :=

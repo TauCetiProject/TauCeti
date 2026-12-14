@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Data.Nat.Prime.Defs
 import TauCeti.NumberTheory.ArithmeticFunction.PrimeRecurrence
@@ -35,9 +36,15 @@ in particular by reduction to a residue ring, possibly with nilpotents or of cha
   the predicate; `TauCeti.isHeckeEigensequence_map_iff` gives the converse along an injective
   one.
 * `TauCeti.isHeckeEigensequence_congr_left`: only the values of `e` at the primes matter.
+* `TauCeti.IsHeckeEigensequence.theta`: multiplying the `n`-th term by `n`, as `q d/dq` does on
+  `q`-expansions, gives a normalized Hecke eigensequence for `ℓ ↦ ℓ ^ 2 · e ℓ`;
+  `TauCeti.IsHeckeEigensequence.theta_of_expChar` reads this as a weight shift by `p + 1` in
+  characteristic `p`.
 * `TauCeti.IsHeckeEigensequence.apply_mul_of_coprime`: `a` is multiplicative at coprime indices.
 * `TauCeti.IsHeckeEigensequence.apply_prime_pow_add_two`: the recurrence
   `a (ℓ ^ (r + 2)) = a ℓ · a (ℓ ^ (r + 1)) - e ℓ · a (ℓ ^ r)` along the powers of a prime.
+* `TauCeti.IsHeckeEigensequence.apply_eq_of_forall_prime_le`: two normalized Hecke
+  eigensequences for the same `e` agreeing at the primes `p ≤ B` agree at every `1 ≤ n ≤ B`.
 * `TauCeti.isHeckeEigensequence_iff_mul_of_coprime_and_prime_pow`: conversely, `a 1 = 1`,
   multiplicativity at coprime indices, the prime-power recurrences and the equations at the
   index `0` characterize a normalized Hecke eigensequence. This is the ring-valued form of
@@ -95,6 +102,31 @@ theorem map (h : IsHeckeEigensequence e a) (φ : R →+* S) :
   apply_prime_mul_add ℓ hℓ n := by
     simpa [apply_ite φ] using congrArg φ (h.apply_prime_mul_add ℓ hℓ n)
 
+/-- **Theta on Hecke eigensequences.** Multiplying the `n`-th term by `n`, the effect of the
+operator `q d/dq` on a `q`-expansion, turns a normalized Hecke eigensequence for `e` into one for
+`ℓ ↦ ℓ ^ 2 · e ℓ`, with eigenvalue `ℓ · a ℓ` at the prime `ℓ`. For `e ℓ = χ ℓ · ℓ ^ (k - 1)` this
+raises the weight `k` by two. -/
+theorem theta (h : IsHeckeEigensequence e a) :
+    IsHeckeEigensequence (fun ℓ ↦ (ℓ : R) ^ 2 * e ℓ) (fun n ↦ (n : R) * a n) where
+  apply_one := by simp [h.apply_one]
+  apply_prime_mul_add ℓ hℓ n := by
+    have hrec := h.apply_prime_mul_add ℓ hℓ n
+    split_ifs at hrec ⊢ with hn
+    · obtain ⟨m, rfl⟩ := hn
+      rw [Nat.mul_div_cancel_left m hℓ.pos] at hrec ⊢
+      -- Multiply the recurrence at `ℓ m` by `ℓ ^ 2 m`; the casts commute with every term.
+      have key := congrArg (((ℓ * (ℓ * m) : ℕ) : R) * ·) hrec
+      simp only [mul_add] at key
+      convert key using 1
+      · push_cast
+        simp only [sq, mul_assoc, (Nat.cast_commute m (e ℓ)).left_comm]
+      · push_cast
+        simp only [mul_assoc, (Nat.cast_commute _ (a ℓ)).left_comm]
+    · rw [mul_zero, add_zero] at hrec ⊢
+      rw [hrec]
+      push_cast
+      simp only [mul_assoc, (Nat.cast_commute _ (a ℓ)).left_comm]
+
 end IsHeckeEigensequence
 
 /-- Over a nontrivial semiring the zero sequence is not normalized, so it is no Hecke
@@ -121,6 +153,24 @@ theorem isHeckeEigensequence_congr_left {e e' a : ℕ → R} (he : ∀ ℓ : ℕ
     exact h.apply_prime_mul_add ℓ hℓ n
 
 end Semiring
+
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R] {a : ℕ → R}
+
+/-- **Theta raises the weight by `p + 1` in characteristic `p`.** If `a` is a normalized Hecke
+eigensequence for `e ℓ = χ ℓ · ℓ ^ k`, the second Euler coefficient of weight `k + 1` and
+nebentypus `χ`, then `n ↦ n · a n` is one for the second Euler coefficient of weight `k + p + 2`.
+This is the shift of `IsHeckeEigensequence.theta`, since `ℓ ^ p = ℓ` in characteristic `p`. -/
+theorem IsHeckeEigensequence.theta_of_expChar (p : ℕ) [ExpChar R p] {χ : ℕ → R} {k : ℕ}
+    (h : IsHeckeEigensequence (fun ℓ ↦ χ ℓ * (ℓ : R) ^ k) a) :
+    IsHeckeEigensequence (fun ℓ ↦ χ ℓ * (ℓ : R) ^ (k + p + 1)) (fun n ↦ (n : R) * a n) := by
+  refine (isHeckeEigensequence_congr_left fun ℓ _ ↦ ?_).1 h.theta
+  have hℓp : (ℓ : R) ^ p = ℓ := by rw [← frobenius_def p, map_natCast]
+  rw [pow_add, pow_add, hℓp]
+  ring
+
+end CommSemiring
 
 section Ring
 
@@ -175,6 +225,33 @@ theorem apply_mul_of_coprime (h : IsHeckeEigensequence e a) {u v : ℕ} (huv : u
       mul_assoc, mul_assoc]
   · have hndvd : ¬ ℓ ∣ m * v := fun hd ↦ (hℓ.dvd_mul.mp hd).elim hℓm hℓv
     rw [ite_eq_right hndvd, ite_eq_right hℓm, sub_zero, sub_zero, mul_assoc]
+
+/-- **A normalized Hecke eigensequence is determined by its values at the primes.** Two normalized
+Hecke eigensequences for the same `e` that agree at every prime `p ≤ B` agree at every index
+`1 ≤ n ≤ B`. -/
+theorem apply_eq_of_forall_prime_le {b : ℕ → R} (ha : IsHeckeEigensequence e a)
+    (hb : IsHeckeEigensequence e b) {B : ℕ} (h : ∀ p : ℕ, p.Prime → p ≤ B → a p = b p) {n : ℕ}
+    (hn : n ≠ 0) (hnB : n ≤ B) : a n = b n := by
+  -- Strong induction on `n`: the Hecke recurrence at the least prime factor `ℓ` of `n = ℓ m`
+  -- expresses `a n` through `a ℓ`, `a m` and `a (m / ℓ)`.
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  rcases eq_or_ne n 1 with rfl | hn1
+  · rw [ha.apply_one, hb.apply_one]
+  obtain ⟨m, hm⟩ := Nat.minFac_dvd n
+  have hℓ := Nat.minFac_prime hn1
+  generalize n.minFac = ℓ at hm hℓ
+  subst hm
+  have hm0 : m ≠ 0 := right_ne_zero_of_mul hn
+  have hmlt : m < ℓ * m := by
+    simpa using Nat.mul_lt_mul_of_pos_right hℓ.one_lt (Nat.pos_of_ne_zero hm0)
+  have hℓB : ℓ ≤ B := (Nat.le_mul_of_pos_right ℓ (Nat.pos_of_ne_zero hm0)).trans hnB
+  rw [ha.apply_prime_mul hℓ, hb.apply_prime_mul hℓ, h ℓ hℓ hℓB, ih m hmlt hm0 (hmlt.le.trans hnB)]
+  split_ifs with hℓm
+  · have hle : m / ℓ ≤ m := Nat.div_le_self m ℓ
+    rw [ih (m / ℓ) (hle.trans_lt hmlt) (Nat.div_ne_zero_iff_of_dvd hℓm |>.2 ⟨hm0, hℓ.ne_zero⟩)
+      (hle.trans (hmlt.le.trans hnB))]
+  · rfl
 
 end IsHeckeEigensequence
 

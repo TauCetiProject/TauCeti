@@ -51,7 +51,8 @@ equality when `v` and `w` are nonzero with different jumps.
 * `TauCeti.min_le_filtrationJump_add` and `TauCeti.filtrationJump_add_eq_min_of_ne`: the
   ultrametric inequality, with equality for distinct jumps.
 * `TauCeti.filtrationJump_comap`: the jump for the pulled-back filtration
-  `fun d ↦ (G d).comap f` is the jump of the image; `TauCeti.HasFiltrationJump.le_of_le_comap`:
+  `fun d ↦ (G d).comap f` is the jump of the image (`TauCeti.filtrationJump_comap_eq_comp` as
+  functions); `TauCeti.HasFiltrationJump.le_of_le_comap`:
   a filtered map does not decrease jumps.
 
 ## References
@@ -236,6 +237,12 @@ theorem hasFiltrationJump_comap_iff (f : M →ₛₗ[τ] N) :
 theorem filtrationJump_comap (f : M →ₛₗ[τ] N) :
     filtrationJump (fun i ↦ (G i).comap f) v = filtrationJump G (f v) := by
   simp [filtrationJump]
+
+/-- The jump function of the pullback of a filtration along `f` is the jump function of the
+filtration composed with `f`. -/
+theorem filtrationJump_comap_eq_comp (f : M →ₛₗ[τ] N) :
+    filtrationJump (fun i ↦ (G i).comap f) = filtrationJump G ∘ f :=
+  funext fun _ ↦ filtrationJump_comap f
 
 /-- A map carrying each step `F i` into `G i` does not decrease jumps, for `G` decreasing: if
 `v ∈ F a` and `f v` has jump `b`, then `a ≤ b`. -/

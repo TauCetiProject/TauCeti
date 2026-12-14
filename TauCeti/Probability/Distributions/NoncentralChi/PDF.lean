@@ -365,7 +365,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 theorem hasPDF_of_hasLaw_noncentralChiMeasure (hk : 0 < k) (hs : 0 < s)
     (hX : HasLaw X (noncentralChiMeasure k δ s) P) : HasPDF X P := by
   rw [noncentralChiMeasure_eq_withDensity hk hs] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_noncentralChiPDF k δ s).aemeasurable hX
+  exact hX.hasPDF (measurable_noncentralChiPDF k δ s).aemeasurable
 
 /-- The canonical density of a positive-degree noncentral chi variable agrees almost everywhere
 with `noncentralChiPDF`. -/
@@ -373,7 +373,7 @@ theorem pdf_eq_noncentralChiPDF_of_hasLaw_noncentralChiMeasure (hk : 0 < k) (hs 
     (hX : HasLaw X (noncentralChiMeasure k δ s) P) :
     pdf X P =ᵐ[volume] noncentralChiPDF k δ s := by
   rw [noncentralChiMeasure_eq_withDensity hk hs] at hX
-  exact pdf_eq_of_hasLaw_withDensity (measurable_noncentralChiPDF k δ s).aemeasurable hX
+  exact hX.pdf_eq (measurable_noncentralChiPDF k δ s).aemeasurable
 
 /-- The support is empty for negative degree, the singleton zero at zero degree and
 noncentrality, and `[0, ∞)` in every other case of positive scale. -/

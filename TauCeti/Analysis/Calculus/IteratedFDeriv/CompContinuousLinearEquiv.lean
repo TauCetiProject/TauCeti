@@ -30,7 +30,9 @@ In particular, for a rescaling `z ↦ f (a • z)` the `i`-th derivative at `x` 
 of `f` at `a • x`, again without any differentiability of `f`
 (`TauCeti.iteratedFDeriv_comp_const_smul_apply`); for a dilation `z ↦ f (x + a • z)` about `x`
 its norm is `‖a‖ ^ i` times that of the `i`-th derivative of `f` at `x + a • z`
-(`TauCeti.norm_iteratedFDeriv_comp_add_const_smul`). A Hölder bound on a set `t` for the `i`-th
+(`TauCeti.norm_iteratedFDeriv_comp_add_const_smul`); for a reflection `z ↦ f (a - z)` the
+`i`-th derivative at `x` is `(-1) ^ i` times that of `f` at `a - x`
+(`TauCeti.iteratedFDeriv_comp_const_sub`). A Hölder bound on a set `t` for the `i`-th
 derivative of `f` transfers to the rescaled map on any set that rescaling maps into `t`
 (`HolderOnWith.iteratedFDeriv_comp_const_smul`).
 -/
@@ -192,6 +194,14 @@ theorem norm_iteratedFDeriv_comp_add_const_smul (f : E → F) (x : E) (a : 𝕜)
     ‖iteratedFDeriv 𝕜 i (fun y ↦ f (x + a • y)) z‖ =
       ‖a‖ ^ i * ‖iteratedFDeriv 𝕜 i f (x + a • z)‖ := by
   rw [norm_iteratedFDeriv_comp_const_smul (fun y ↦ f (x + y)) a z i, iteratedFDeriv_comp_add_left]
+
+/-- **Iterated derivatives of a reflection.** The `i`-th derivative of `z ↦ f (a - z)` at `x` is
+`(-1) ^ i` times the `i`-th derivative of `f` at `a - x`. No differentiability of `f` is
+needed. -/
+theorem iteratedFDeriv_comp_const_sub (f : E → F) (a x : E) (i : ℕ) :
+    iteratedFDeriv 𝕜 i (fun z ↦ f (a - z)) x = (-1 : 𝕜) ^ i • iteratedFDeriv 𝕜 i f (a - x) := by
+  have h := iteratedFDeriv_comp_const_smul_apply (fun z ↦ f (a + z)) (-1 : 𝕜) x i
+  simpa only [neg_one_smul, ← sub_eq_add_neg, iteratedFDeriv_comp_add_left] using h
 
 end TauCeti
 

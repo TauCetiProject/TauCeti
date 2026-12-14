@@ -125,8 +125,6 @@ lemma pullback_obj_eq_pullback_complexBasePairMap :
     (pullback f.hom).obj L =
       (pullback (TopPair.Hom.fst (complexBasePairMap C C' hf)).hom).obj L := by
   rw [complexBasePairMap_fst]
-  -- `(complexBasePair C).fst` is `TopCat.of C` by definition.
-  rfl
 
 /-! ### The chain map -/
 
