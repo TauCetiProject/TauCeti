@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Negative
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Positive
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.ConstantMultiplication
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.RingTheory.MvPolynomial.AwayTensorProduct
 
 /-!
@@ -467,9 +468,7 @@ private theorem eval_map {A : Type v} {B : Type w} [CommRing A] [CommRing B] [Al
     (fun p : WithConv (GeneralLinear.coordinateHopfAlgebra ℤ D.dim →ₐ[ℤ] B) => p.ofConv x)
     (GeneralLinear.toConv_comp_generalLinearToPoint_ofConv (R := ℤ) D.dim f.toIntAlgHom'
       (g : Matrix.GeneralLinearGroup (Fin D.dim) A))
-  rw [RingHom.toIntAlgHom'_toRingHom, WithConv.ofConv_toConv, AlgHom.comp_apply,
-    RingHom.toIntAlgHom'_apply] at h
-  rw [eval, GeneralLinear.IntegralPointsPresentation.coe_map, ← h]
+  simpa [eval, GeneralLinear.IntegralPointsPresentation.coe_map] using h.symm
 
 private theorem eval_mul {A : Type v} [CommRing A] [Algebra ℤ A] (g h : D.points A)
     (x : GeneralLinear.coordinateHopfAlgebra ℤ D.dim) :
@@ -520,29 +519,6 @@ private theorem eval_eq_zero_of_field {K : Type} [Field K] [Algebra ℤ K] {g : 
   rw [← hf]
   exact D.eval_map_genericBigCellPoint_eq_zero _ hx
 
-/-- A ring homomorphism carries a principal minor of an invertible matrix to the same minor of
-the image of the matrix. -/
-private theorem map_det_toBlock {A B : Type*} [CommRing A] [CommRing B] {n : Type*} [Fintype n]
-    [DecidableEq n] (f : A →+* B) (g : Matrix.GeneralLinearGroup n A) (p : n → Prop)
-    [DecidablePred p] :
-    f ((g : Matrix n n A).toBlock p p).det =
-      ((Matrix.GeneralLinearGroup.map f g : Matrix n n B).toBlock p p).det := by
-  rw [RingHom.map_det]
-  refine congrArg Matrix.det (Matrix.ext fun i j => ?_)
-  rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.toBlock_apply, Matrix.toBlock_apply,
-    Matrix.GeneralLinearGroup.map_apply]
-
-/-- A principal minor of an invertible matrix is nonzero when some ring homomorphism to a
-nontrivial ring sends the matrix to the identity. -/
-private theorem det_toBlock_ne_zero_of_map_eq_one {A B : Type*} [CommRing A] [CommRing B]
-    [Nontrivial B] {n : Type*} [Fintype n] [DecidableEq n] (f : A →+* B)
-    (g : Matrix.GeneralLinearGroup n A) (hg : Matrix.GeneralLinearGroup.map f g = 1)
-    (p : n → Prop) [DecidablePred p] : ((g : Matrix n n A).toBlock p p).det ≠ 0 := by
-  intro h
-  have h₁ := map_det_toBlock f g p
-  rw [h, map_zero, hg, Units.val_one, Matrix.toBlock_one_self, Matrix.det_one] at h₁
-  exact zero_ne_one h₁
-
 /-- Over an integral domain, a point that specializes to the identity and lies in `E` over the
 fraction field kills the kernel of evaluation at the generic big-cell point. -/
 private theorem eval_eq_zero_of_isDomain {A : Type} [CommRing A] [IsDomain A] [Algebra ℤ A]
@@ -556,12 +532,13 @@ private theorem eval_eq_zero_of_isDomain {A : Type} [CommRing A] [IsDomain A] [A
   refine IsFractionRing.injective A (FractionRing A) ?_
   rw [map_zero, ← eval_map]
   refine D.eval_eq_zero_of_field hg (fun b h => ?_) hx
-  rw [GeneralLinear.IntegralPointsPresentation.coe_map,
-    ← map_det_toBlock (algebraMap A (FractionRing A)),
+  rw [GeneralLinear.IntegralPointsPresentation.coe_map, Matrix.GeneralLinearGroup.val_map_apply,
+    Matrix.det_map_toSquareBlockProp,
     map_eq_zero_iff _ (IsFractionRing.injective A (FractionRing A))] at h
-  refine det_toBlock_ne_zero_of_map_eq_one ε _ ?_ _ h
-  rw [← GeneralLinear.IntegralPointsPresentation.coe_map (D.pointsPresentation A)
-    (D.pointsPresentation B), hε, OneMemClass.coe_one]
+  refine Matrix.det_toSquareBlockProp_ne_zero_of_map_eq_one ε ?_ _ h
+  simpa [GeneralLinear.IntegralPointsPresentation.coe_map] using
+    congrArg (fun x : D.points B => ((x : Matrix.GeneralLinearGroup (Fin D.dim) B) :
+      Matrix (Fin D.dim) (Fin D.dim) B)) hε
 
 /-! ### The kernel of evaluation at the generic point is a Hopf ideal -/
 
@@ -711,8 +688,8 @@ private theorem genericKer_le_ker {A : Type} [CommRing A] [Algebra ℤ A]
       ((GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear D.dim φ').symm.trans
         (by rw [RingHom.coe_toIntAlgHom', hφ])))
   have h := D.eval_bigCellPoint_eq_zero a s hx
-  rw [eval, ← hpt, WithConv.ofConv_toConv, RingHom.toIntAlgHom'_apply] at h
-  exact RingHom.mem_ker.mpr h
+  rw [eval, ← hpt] at h
+  simpa [φ'] using h
 
 private theorem genericKer_le_ker_root (i : Fin t.rank ⊕ Fin t.rank) :
     D.genericKer ≤ RingHom.ker (kostantRootSubgroupCoordinateMap (t.lieBasis ht).rootGenerator
