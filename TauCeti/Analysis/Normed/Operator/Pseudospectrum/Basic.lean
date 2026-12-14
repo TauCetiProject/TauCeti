@@ -19,10 +19,10 @@ admitting a unit vector `v` with residual `‖z • v - T v‖ < ε`. It is empt
 zero space, and it grows with `ε`. The norm of `E` is arbitrary; nothing is specific to Hilbert
 spaces.
 
-This is the operator pseudospectrum of Trefethen and Embree: it is the set where the resolvent
-norm exceeds `ε⁻¹`, with the convention that this norm is infinite on the spectrum
-(`ContinuousLinearMap.mem_pseudospectrum_iff_resolvent`), and on a Banach space it is the union
-of the spectra of the perturbations `T + Δ` with `‖Δ‖ < ε`
+Over `ℝ` or `ℂ` this is the operator pseudospectrum of Trefethen and Embree: it is the set where
+the resolvent norm exceeds `ε⁻¹`, with the convention that this norm is infinite on the spectrum
+(`ContinuousLinearMap.mem_pseudospectrum_iff_resolvent`), and on a Banach space over `ℝ` or `ℂ` it
+is the union of the spectra of the perturbations `T + Δ` with `‖Δ‖ < ε`
 (`ContinuousLinearMap.mem_pseudospectrum_iff_exists_mem_spectrum_add`). In finite dimension over
 `ℝ` or `ℂ` every point of the spectrum is an eigenvalue, so the pseudospectrum is the set of `z`
 with a unit vector of residual below `ε`, the definition of Trefethen and Embree for matrices

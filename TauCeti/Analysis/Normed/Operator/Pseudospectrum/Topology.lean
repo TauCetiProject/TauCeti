@@ -17,11 +17,11 @@ import TauCeti.Topology.ConnectedComponents
 /-!
 # The shape of pseudospectra
 
-For a bounded operator `T` on a Banach space and a real `ε`, the `ε`-pseudospectrum
-`T.pseudospectrum ε` is open, and it lies in the open ball of radius `‖T‖ + ε` about `0`, so it is
-bounded. For a complex finite-dimensional space that is nonzero and for `ε > 0` it is nonempty.
-Completeness enters through the spectrum: near a point of the spectrum the resolvent norm is
-large, and the spectrum lies in the closed ball of radius `‖T‖`.
+For a bounded operator `T` on a Banach space over `ℝ` or `ℂ` and a real `ε`, the
+`ε`-pseudospectrum `T.pseudospectrum ε` is open, and it lies in the open ball of radius `‖T‖ + ε`
+about `0`, so it is bounded. For a complex finite-dimensional space that is nonzero and for `ε > 0`
+it is nonempty. Completeness enters through the spectrum: near a point of the spectrum the
+resolvent norm is large, and the spectrum lies in the closed ball of radius `‖T‖`.
 
 On a finite-dimensional complex space, every connected component of the `ε`-pseudospectrum
 contains an eigenvalue, so the pseudospectrum has at most `dim E` components. The proof applies
@@ -31,7 +31,8 @@ frontier, which lies outside the pseudospectrum, the resolvent has norm at most 
 
 ## Main results
 
-* `ContinuousLinearMap.isOpen_pseudospectrum`: on a Banach space, pseudospectra are open.
+* `ContinuousLinearMap.isOpen_pseudospectrum`: over `ℝ` or `ℂ`, on a Banach space, pseudospectra
+  are open.
 * `ContinuousLinearMap.pseudospectrum_subset_ball`, `ContinuousLinearMap.isBounded_pseudospectrum`:
   on a Banach space, the `ε`-pseudospectrum lies in the open ball of radius `‖T‖ + ε` about `0`.
 * `ContinuousLinearMap.pseudospectrum_nonempty_isOpen_isBounded`: on a nonzero finite-dimensional
@@ -53,10 +54,10 @@ open Set Metric Topology
 
 namespace ContinuousLinearMap
 
-/-- Every pseudospectrum of an operator on a Banach space is open. The scalars with a unit vector
-`v` of residual below `ε` form the union over `v` of the open sets `{z | ‖z • v - T v‖ < ε}`, and
-the open `ε`-disc about a point of the spectrum lies in the pseudospectrum
-(`ContinuousLinearMap.iUnion_ball_subset_pseudospectrum`). -/
+/-- Every pseudospectrum of an operator on a Banach space over `ℝ` or `ℂ` is open. The scalars with
+a unit vector `v` of residual below `ε` form the union over `v` of the open sets
+`{z | ‖z • v - T v‖ < ε}`, and the open `ε`-disc about a point of the spectrum lies in the
+pseudospectrum (`ContinuousLinearMap.iUnion_ball_subset_pseudospectrum`). -/
 theorem isOpen_pseudospectrum {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [NormedSpace 𝕜 E] [CompleteSpace E] (T : E →L[𝕜] E) (ε : ℝ) :
     IsOpen (T.pseudospectrum ε) := by
