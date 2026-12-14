@@ -558,7 +558,7 @@ theorem blockSymbolEntry_smul_one {r : ℕ} (a : Lp ℂ ∞ (haarAddCircle (T :=
 /-- `star` on `blockSymbolSingle r i j a` transposes `(i, j)` to `(j, i)` and conjugates `a`. -/
 @[simp] theorem star_blockSymbolSingle {r : ℕ} (i j : Fin r) (a : Lp ℂ ∞ (haarAddCircle (T := 1))) :
     star (blockSymbolSingle r i j a) = blockSymbolSingle r j i (star a) := by
-  rw [blockSymbol_ext_iff]; intro k l; simp [and_comm]; split_ifs <;> simp
+  rw [blockSymbol_ext_iff]; intro k l; simp [and_comm]
 
 /-- Scalar `(i, j)` Fourier coefficient of `A` equals entry `(i, j)` of `fourierCoeff A n`. -/
 theorem fourierCoeff_blockSymbolEntry {r : ℕ} (A : BlockSymbol r) (i j : Fin r) (n : ℤ) :

@@ -44,7 +44,7 @@ def isometryEquivFromIciZero : Set.Ici (0 : ℝ) ≃ᵢ ℝ≥0 where
   toFun s := ⟨s.val, s.property⟩
   invFun t := ⟨(t : ℝ), t.coe_nonneg⟩
   left_inv _ := Subtype.ext rfl
-  right_inv _ := Subtype.ext rfl
+  right_inv _ := Nonneg.ext rfl
   isometry_toFun := Isometry.of_dist_eq fun s t ↦
     (isometry_coe.dist_eq _ _).symm.trans (isometry_subtypeVal.dist_eq s t)
 

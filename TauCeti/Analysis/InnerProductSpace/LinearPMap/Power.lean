@@ -239,7 +239,7 @@ theorem re_inner_negPow_apply_eq_norm_sq (s : ℝ≥0) (f : H) :
 /-- Powers of negative powers: `(A^{-s})^t = A^{-s t}`. -/
 theorem negPow_rpow (s : ℝ≥0) (t : ℝ≥0) : A.negPow hA h s ^ (t : ℝ) = A.negPow hA h (s * t) := by
   simp only [negPow_def, NNReal.coe_mul]
-  exact CFC.rpow_rpow_of_exponent_nonneg _ _ _ s.property t.property
+  exact CFC.rpow_rpow_of_exponent_nonneg _ _ _ s.val_nonneg t.val_nonneg
       (greenOperator_nonneg hA h hpos)
 
 /-- Natural powers: `A^{-n} = G ^ n`. -/
@@ -259,7 +259,7 @@ theorem negPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ} (
   rw [negPow_def, CFC.rpow_eq_cfc_real hG]
   refine ((A.isCompactOperator_greenOperator hA h).cfc_apply_of_apply_eq_smul
     (fun x : ℝ ↦ x ^ (s : ℝ)) (inv_ne_zero hlam.ne') hGu
-    (Real.continuous_rpow_const s.property).continuousOn hG.isSelfAdjoint).trans ?_
+    (Real.continuous_rpow_const s.val_nonneg).continuousOn hG.isSelfAdjoint).trans ?_
   rw [Real.inv_rpow hlam.le, Real.rpow_neg hlam.le]
 
 /-- The negative powers of a strictly positive operator are injective. -/
