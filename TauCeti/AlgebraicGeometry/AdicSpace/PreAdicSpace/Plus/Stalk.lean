@@ -166,6 +166,9 @@ private theorem exists_vle_germ_one_iff {A : Type u} [CommRing A] [UniformSpace 
   rw [presentationLimitAppTop_id]
   -- the global sections of the ring presheaf are those of the presheaf of topological rings
   erw [presentationLimitPreAdicSpaceTopIso_hom_inv_id_apply]
+  -- `z` is a point of the space but `germ_res_apply` expects one of `toRingPresheafedSpace`; the
+  -- two types agree only up to unfolding, so `rw`/`simp` cannot match `germ_res_apply` and the
+  -- equation is pushed through `vle _ 1` by elaboration
   exact (congrArg (fun f ↦ (_ : PreAdicSpace).stalkValuation z |>.toValuativeRel.vle f 1)
     (TopCat.Presheaf.germ_res_apply _ (homOfLE hU) z (Opens.mem_top z) _)).to_iff.symm
 
@@ -211,6 +214,9 @@ theorem mem_plusStalk_iff_vle_one (hX : isLocallyAffinoid X)
   let W : Opens X := U ⊓ ⟨_, isOpen_setOf_vle_germ_one hX U s⟩
   have hWU : W ≤ U := inf_le_left
   have hxW : x ∈ W := ⟨hx, hx, hf⟩
+  -- The points of `X.toTopCat` and the carrier of `X.toRingPresheafedSpace` agree only up to
+  -- unfolding, so `rw`/`simp` cannot match `germ_res_apply`; below its equation is pushed through
+  -- by elaboration, with `▸` and with `congrArg` along `vle _ 1`.
   have hres := TopCat.Presheaf.germ_res_apply _ (homOfLE hWU) x hxW s
   refine hres ▸ germ_mem_plusStalk hxW (mem_plusSubring_iff.mpr fun y hy ↦ ?_)
   obtain ⟨_, hy'⟩ := hy.2
