@@ -32,6 +32,27 @@ public section
 
 namespace TauCeti.IntegralLattice
 
+private noncomputable def antiInvariantIntegralMap :
+    (hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)) →ₗ[ℤ] k3Lattice := by
+  let T := hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)
+  exact ((k3EnriquesAntiInvariantMap.restrictScalars ℤ).comp T.carrier.subtype).codRestrict
+      k3Lattice.carrier
+      (fun x ↦ isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.map_carrier
+        ⟨x, x.property, rfl⟩)
+
+@[simp] private theorem antiInvariantIntegralMap_apply
+    (x : hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)) :
+    (antiInvariantIntegralMap x : _) = k3EnriquesAntiInvariantMap x := rfl
+
+private theorem antiInvariantIntegralMap_integralForm
+    (x y : hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)) :
+    (hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)).integralForm x y =
+      k3Lattice.integralForm (antiInvariantIntegralMap x) (antiInvariantIntegralMap y) := by
+  apply Int.cast_injective (α := ℚ)
+  simp only [integralForm_cast]
+  simpa only [antiInvariantIntegralMap_apply] using
+    (isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.map_form x y).symm
+
 private theorem norm_sub_k3EnriquesInvolution (c : k3Lattice)
     (hc : k3Lattice.norm c = -2)
     (horth : k3Lattice.form c (k3EnriquesInvolution c) = 0) :
@@ -50,18 +71,6 @@ private theorem k3Lattice_form_sub_involution_antiInvariantMap (c : k3Lattice)
   rw [map_sub, LinearMap.sub_apply]
   linarith
 
-private theorem exists_antiInvariant_sub (c : k3Lattice) :
-    ∃ t : hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice),
-      k3EnriquesAntiInvariantMap t = (c : _) - k3EnriquesInvolution c := by
-  have hmem : (c : _) - k3EnriquesInvolution c ∈ k3Lattice.carrier :=
-    sub_mem c.property (k3EnriquesInvolution.apply_mem_carrier_iff _ |>.mpr c.property)
-  have heig : k3EnriquesInvolution ((c : _) - k3EnriquesInvolution c) =
-      -((c : _) - k3EnriquesInvolution c) := by
-    simp [map_sub, neg_sub]
-  obtain ⟨t, ht, he⟩ :=
-    (mem_carrier_and_k3EnriquesInvolution_apply_eq_neg_iff _).mp ⟨hmem, heig⟩
-  exact ⟨⟨t, by simpa [orthogonalSum_carrier, smul_carrier] using ht⟩, he⟩
-
 private theorem divisibility_antiInvariant_sub (c : k3Lattice)
     (t : hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice))
     (ht : k3EnriquesAntiInvariantMap t = (c : _) - k3EnriquesInvolution c)
@@ -71,21 +80,22 @@ private theorem divisibility_antiInvariant_sub (c : k3Lattice)
   have htwo : (2 : ℤ) ∣ (T.divisibility t : ℤ) := by
     apply (T.dvd_divisibility_iff t 2).mpr
     intro w
-    let w' : k3Lattice := ⟨k3EnriquesAntiInvariantMap w,
-      isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.map_carrier ⟨w, w.property, rfl⟩⟩
-    refine ⟨k3Lattice.integralForm c w', ?_⟩
+    refine ⟨k3Lattice.integralForm c (antiInvariantIntegralMap w), ?_⟩
+    rw [antiInvariantIntegralMap_integralForm]
     apply Int.cast_injective (α := ℚ)
     push_cast
-    rw [T.integralForm_cast, k3Lattice.integralForm_cast,
-      ← isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.map_form, ht,
+    rw [k3Lattice.integralForm_cast, k3Lattice.integralForm_cast,
+      antiInvariantIntegralMap_apply, antiInvariantIntegralMap_apply, ht,
       k3Lattice_form_sub_involution_antiInvariantMap]
   obtain ⟨w, hw⟩ := isUnimodular_k3Lattice.exists_integralForm_eq_one hp
-  obtain ⟨s, hs⟩ := exists_antiInvariant_sub w
+  obtain ⟨s, hs⟩ := exists_k3EnriquesAntiInvariantMap_eq_sub_k3EnriquesInvolution w
   have hw' : k3Lattice.form ((c : _) - k3EnriquesInvolution c) w = 1 := by
     simpa using congrArg (Int.cast : ℤ → ℚ) hw
   have hts : T.integralForm t s = 2 := by
+    rw [antiInvariantIntegralMap_integralForm]
     apply Int.cast_injective (α := ℚ)
-    rw [T.integralForm_cast, ← isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.map_form,
+    rw [k3Lattice.integralForm_cast, antiInvariantIntegralMap_apply,
+      antiInvariantIntegralMap_apply,
       ht, hs, k3Lattice.isSymm.eq]
     have he := k3Lattice_form_sub_involution_antiInvariantMap w
       (t : (Fin 2 → ℚ) × ((Fin 2 → ℚ) × (Fin 8 → ℚ)))
@@ -107,24 +117,21 @@ theorem exists_antiInvariant_nodalVector_of_orthogonal_root (c : k3Lattice)
       (hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)).norm t = -4 ∧
       (hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)).divisibility t = 2 := by
   let T := hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)
-  obtain ⟨t, ht⟩ := exists_antiInvariant_sub c
+  obtain ⟨t, ht⟩ := exists_k3EnriquesAntiInvariantMap_eq_sub_k3EnriquesInvolution c
   let δ : k3Lattice := c - k3EnriquesInvolution.carrierEquiv c
   have hδ : k3Lattice.integralNorm δ = -4 := by
     apply Int.cast_injective (α := ℚ)
     simpa [δ] using norm_sub_k3EnriquesInvolution c hc horth
-  have hp := isEven_k3Lattice.isPrimitive_of_integralNorm_eq_neg_four hδ
-  let f : T →ₗ[ℤ] k3Lattice :=
-    ((k3EnriquesAntiInvariantMap.restrictScalars ℤ).comp T.carrier.subtype).codRestrict
-      k3Lattice.carrier
-      (fun x ↦ isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.map_carrier
-        ⟨x, x.property, rfl⟩)
-  have hft : f t = δ := by
+  have hp := isEven_k3Lattice.isPrimitive_of_integralNorm_eq_two_mul
+    (m := -2) ((Int.squarefree_natAbs (n := (-2 : ℤ))).mp (by
+      simpa using Nat.prime_two.squarefree)) (by simpa using hδ)
+  have hft : antiInvariantIntegralMap t = δ := by
     apply Subtype.ext
-    simpa [f, δ] using ht
-  refine ⟨t, ht, IsPrimitive.of_map (g := f) (hft.symm ▸ hp), ?_, ?_⟩
-  · rw [norm_apply, ← isPrimitiveEmbedding_k3EnriquesAntiInvariantMap.map_form, ht,
-      ← norm_apply]
-    exact norm_sub_k3EnriquesInvolution c hc horth
+    simpa [antiInvariantIntegralMap, δ] using ht
+  refine ⟨t, ht, IsPrimitive.of_map (g := antiInvariantIntegralMap) (hft.symm ▸ hp), ?_, ?_⟩
+  · rw [← T.integralNorm_cast t, integralNorm_apply, antiInvariantIntegralMap_integralForm,
+      ← integralNorm_apply, hft, hδ]
+    norm_num
   · exact divisibility_antiInvariant_sub c t ht hp
 
 end TauCeti.IntegralLattice
