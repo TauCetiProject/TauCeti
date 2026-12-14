@@ -332,8 +332,7 @@ theorem coe_lineSphereModuliHomeomorph_mk (hA : Injective A) :
       finiteGrassmannian.frameSpan (finiteFullRankFrame.ofInjective A hA) := by
     refine (lineSphereModuliHomeomorph n).eq_symm_apply.1 (Subtype.ext ?_)
     rw [coe_lineSphereModuliHomeomorph_symm, grassmannianLine_frameSpan, frameLine_ofInjective]
-  rw [h, finiteGrassmannian.coe_frameSpan_eq_range_linearCombination,
-    finiteFullRankFrame.linearCombination_ofInjective]
+  rw [h, finiteGrassmannian.coe_frameSpan_ofInjective]
 
 /-- **The line of a plane.** The class corresponding to a plane `W` of `ℂⁿ⁺²` is the line of any
 injective `A : ℂ² → ℂⁿ⁺²` with range `W`. -/

@@ -224,8 +224,7 @@ theorem exists_mem_pointedLineIncidence_of_normalizationClass_eq
   obtain ⟨i₀, A, hA, hline, hle⟩ :=
     exists_forall_submodule_le_range_of_normalizationClass_eq e hu hv h hΓ hnode
   refine ⟨i₀, A, hA, hline, fun l ↦ ?_⟩
-  rw [finiteGrassmannian.coe_frameSpan_eq_range_linearCombination,
-    finiteFullRankFrame.linearCombination_ofInjective]
+  rw [finiteGrassmannian.coe_frameSpan_ofInjective]
   exact hle _
 
 end StableMap
@@ -246,8 +245,7 @@ noncomputable def markedLinePlane (x : markedLineSpace ℂ (n + 1)) :
 theorem coe_markedLinePlane (x : markedLineSpace ℂ (n + 1)) :
     (markedLinePlane x : Submodule ℂ (Fin (n + 2) → ℂ)) =
       LinearMap.range (markedLineCoords ℂ (n + 1) x.val.rep) := by
-  rw [markedLinePlane, finiteGrassmannian.coe_frameSpan_eq_range_linearCombination,
-    finiteFullRankFrame.linearCombination_ofInjective]
+  rw [markedLinePlane, finiteGrassmannian.coe_frameSpan_ofInjective]
 
 /-- **The point of a three-pointed line in the incidence correspondence**: the plane of the line,
 with its three marked points, the images of `[0 : 1]`, `[1 : 1]` and `[1 : 0]`. -/
@@ -307,11 +305,11 @@ private theorem homeomorphProjectivization_comp_markedLinePoint_snd_mk
   rw [homeomorphProjectivization_comp_markedLinePoint_snd,
     markedLineEval_mk hv ((mk_mem_markedLineSpace_iff hv).1 hx)]
   ext i : 1
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 /-- The plane of a three-pointed line `[v]` is the range of the linear map with homogeneous
 coordinates `v`. -/
-private theorem coe_markedLinePlane_mk {v : Fin (2 * (n + 1) + 1 + 1) → ℂ} (hv : v ≠ 0)
+theorem coe_markedLinePlane_mk {v : Fin (2 * (n + 1) + 1 + 1) → ℂ} (hv : v ≠ 0)
     (hx : Projectivization.mk ℂ v hv ∈ markedLineSpace ℂ (n + 1)) :
     (markedLinePlane ⟨_, hx⟩ : Submodule ℂ (Fin (n + 2) → ℂ)) =
       LinearMap.range (markedLineCoords ℂ (n + 1) v) := by
@@ -336,13 +334,13 @@ theorem continuous_markedLinePlane : Continuous (markedLinePlane (n := n)) := by
     exact (continuous_apply _).comp (continuous_subtypeVal.comp continuous_subtypeVal)
   convert finiteGrassmannian.continuous_frameSpan.comp hF using 1
   funext v
-  refine Subtype.ext ?_
   have hv : Projectivization.mk ℂ v.val.val v.val.property ∈ markedLineSpace ℂ (n + 1) :=
     v.property
-  simp only [comp_apply, Set.restrictPreimage, MapsTo.restrict, Subtype.map, mk'_eq_mk]
-  rw [coe_markedLinePlane_mk v.val.property hv,
-    finiteGrassmannian.coe_frameSpan_eq_range_linearCombination,
-    finiteFullRankFrame.linearCombination_ofInjective]
+  have hv' : (markedLineSpace ℂ (n + 1)).restrictPreimage (mk' ℂ) v = ⟨_, hv⟩ :=
+    Subtype.ext (by rw [Set.restrictPreimage_coe, mk'_eq_mk])
+  refine Subtype.ext ?_
+  rw [comp_apply, hv', coe_markedLinePlane_mk v.val.property hv, comp_apply,
+    finiteGrassmannian.coe_frameSpan_ofInjective]
 
 /-- **The point of a three-pointed line depends continuously on the line.** -/
 theorem continuous_markedLinePoint : Continuous (markedLinePoint (n := n)) := by
@@ -356,7 +354,7 @@ theorem continuous_markedLinePoint : Continuous (markedLinePoint (n := n)) := by
 
 /-- **A three-pointed line is a point of the incidence correspondence**: its marked points lie on
 its line. -/
-theorem markedLinePoint_mem (x : markedLineSpace ℂ (n + 1)) :
+theorem markedLinePoint_mem_pointedLineIncidence (x : markedLineSpace ℂ (n + 1)) :
     markedLinePoint x ∈ pointedLineIncidence n (Fin 3) := by
   obtain ⟨x, hx⟩ := x
   induction x using Projectivization.ind with | h v hv =>
@@ -389,7 +387,7 @@ theorem range_markedLinePoint :
   ext y
   refine ⟨?_, fun ⟨hy, hinj⟩ ↦ ?_⟩
   · rintro ⟨⟨x, hx⟩, rfl⟩
-    refine ⟨markedLinePoint_mem _, ?_⟩
+    refine ⟨markedLinePoint_mem_pointedLineIncidence _, ?_⟩
     induction x using Projectivization.ind with | h v hv =>
     have h := homeomorphProjectivization_comp_markedLinePoint_snd_mk hv hx
     exact (homeomorphProjectivization (n + 1)).injective.of_comp_iff _ |>.1
@@ -423,7 +421,7 @@ theorem range_markedLinePoint :
 closure of their image: on the line of a plane, three points can be moved apart. -/
 theorem closure_range_markedLinePoint :
     closure (range (markedLinePoint (n := n))) = pointedLineIncidence n (Fin 3) := by
-  refine (closure_minimal (range_subset_iff.2 markedLinePoint_mem)
+  refine (closure_minimal (range_subset_iff.2 markedLinePoint_mem_pointedLineIncidence)
     (isClosed_pointedLineIncidence n _)).antisymm fun ⟨W, x⟩ hy ↦ ?_
   -- Parametrize the line of `W` by the Riemann sphere, and move the three points apart along it.
   obtain ⟨f, rfl⟩ := finiteGrassmannian.frameSpan_surjective W
@@ -473,7 +471,7 @@ theorem pointedLineIncidence_inter_eq_image {φ : Module.Dual ℂ (Fin (n + 2) �
     simp only [mem_ofPred_eq, homeomorphProjectivization_markedLinePoint_snd_zero,
       homeomorphProjectivization_markedLinePoint_snd_one,
       homeomorphProjectivization_markedLinePoint_snd_two]
-    exact ⟨markedLinePoint_mem x, h₀, h₁, h₂⟩
+    exact ⟨markedLinePoint_mem_pointedLineIncidence x, h₀, h₁, h₂⟩
 
 /-- **The evaluation of the incidence correspondence meets `H × {p} × {q}` in one point.** Let
 `H = ℙ(ker φ)` be a hyperplane and `p ≠ q` two points off `H`. Exactly one point of the compact
@@ -494,11 +492,12 @@ theorem existsUnique_mem_pointedLineIncidence {φ : Module.Dual ℂ (Fin (n + 2)
   have hS := markedLineSpace_inter_preimage_markedLineEval hpq hp hq hv₀
     (LinearEquiv.apply_symm_apply _ _)
   have hset := pointedLineIncidence_inter_eq_image (n := n) hpq hp hq
-  obtain ⟨hx₀, hev₀⟩ := hS.ge rfl
+  obtain ⟨hx₀, hev₀⟩ := hS.ge (mem_singleton _)
   refine ⟨markedLinePoint ⟨_, hx₀⟩, ?_, fun y hy ↦ ?_⟩
-  · exact (hset.ge (mem_image_of_mem markedLinePoint (x := ⟨_, hx₀⟩) hev₀) :)
+  · simpa only [mem_ofPred_eq] using
+      hset.ge (mem_image_of_mem markedLinePoint (x := ⟨_, hx₀⟩) hev₀)
   · obtain ⟨x, hx, rfl⟩ := hset.le hy
-    exact congrArg markedLinePoint (Subtype.ext (hS.le ⟨x.property, hx⟩))
+    exact congrArg markedLinePoint (Subtype.ext (mem_singleton_iff.1 (hS.le ⟨x.property, hx⟩)))
 
 end MarkedLine
 
