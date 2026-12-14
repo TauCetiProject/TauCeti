@@ -109,7 +109,8 @@ private lemma add_eq_constraintIndicator_add {f g F G : E → EReal} {x : E} {V 
   · rw [not_imp_comm.1 (hV y) hyf, EReal.top_add_of_ne_bot (hbg y)]
   · rw [not_imp_comm.1 (hW y) hyg, EReal.add_top_of_ne_bot (hbf y)]
 
-/-- The affine retraction along `p` fixes the affine span of the domain. -/
+/-- The affine retraction along `p` fixes `x + V`, where `V` is the direction of the
+affine span of the effective domain. -/
 private lemma localization_eq {f : E → EReal} {x y : E}
     (p : E →L[ℝ] (affineSpan ℝ {y | f y ≠ ⊤}).direction)
     (hp : ∀ v : (affineSpan ℝ {y | f y ≠ ⊤}).direction, p v = v)
@@ -122,14 +123,9 @@ private lemma convex_epigraph_localization {f : E → EReal}
     (hf : Convex ℝ {q : E × ℝ | f q.1 ≤ q.2}) (x : E)
     (p : E →L[ℝ] (affineSpan ℝ {y | f y ≠ ⊤}).direction) :
     Convex ℝ {q : E × ℝ | f (x + p (q.1 - x)) ≤ q.2} := by
-  let A : E →ᵃ[ℝ] E :=
-    { toFun := fun y ↦ x + p (y - x)
-      linear := (affineSpan ℝ {y | f y ≠ ⊤}).direction.subtypeL.comp p
-      map_vadd' := fun y v ↦ by
-        simp only [vadd_eq_add, add_sub_assoc, map_add, ContinuousLinearMap.coe_coe,
-          ContinuousLinearMap.coe_comp, Function.comp_apply, Submodule.coe_subtypeL,
-          Submodule.coe_subtype, Submodule.coe_add]
-        abel }
+  let L := (affineSpan ℝ {y | f y ≠ ⊤}).direction.subtypeL.comp p
+  let A := AffineMap.const ℝ E x +
+    L.toLinearMap.toAffineMap.comp (AffineMap.id ℝ E - AffineMap.const ℝ E x)
   exact convex_epigraph_comp_affineMap hf A
 
 variable [FiniteDimensional ℝ E]

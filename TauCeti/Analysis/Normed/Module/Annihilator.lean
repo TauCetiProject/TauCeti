@@ -198,8 +198,9 @@ end TauCeti
 
 namespace Submodule
 
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E]
-  [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul 𝕜 E] [T2Space E] [FiniteDimensional 𝕜 E]
 
 /-- In finite dimension, a continuous linear functional `β` vanishing on `V ⊓ W` is the sum
 `ν + μ` of a continuous linear functional `ν` vanishing on `V` and one `μ` vanishing on `W`: the

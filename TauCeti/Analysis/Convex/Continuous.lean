@@ -65,8 +65,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **Continuity on the relative interior.** A function `f : E → EReal` with convex real epigraph
 on a finite-dimensional real normed space is continuous, relative to the affine span of its
-effective domain, at every point of the relative interior of that domain. If `f` takes the value
-`⊥` somewhere, then it is `⊥` on the whole relative interior. -/
+effective domain, at every point of the relative interior of that domain. -/
 theorem continuousWithinAt_affineSpan_of_mem_intrinsicInterior
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {x : E}
     (hx : x ∈ intrinsicInterior ℝ {x | f x ≠ ⊤}) :
