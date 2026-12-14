@@ -65,6 +65,27 @@ theorem ContinuousLinearMap.norm_sub_le_noise_add_bias {𝕜 E F : Type*}
 
 namespace TauCeti
 
+/-- **No convergence in operator norm.** Let `X` be complete. If the range of `K` is not closed,
+then for no family of bounded operators `R a` does `R a ∘L K` tend to the identity in operator
+norm along a nontrivial filter; regularization schemes in particular converge only pointwise. -/
+theorem not_tendsto_comp_of_not_isClosed_range {𝕜 X Y κ : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X] [NormedAddCommGroup Y]
+    [NormedSpace 𝕜 Y] {K : X →L[𝕜] Y} {R : κ → Y →L[𝕜] X} {l : Filter κ} [l.NeBot]
+    (hK : ¬ IsClosed (Set.range K)) :
+    ¬ Tendsto (fun a ↦ R a ∘L K) l (𝓝 (ContinuousLinearMap.id 𝕜 X)) := by
+  intro h
+  obtain ⟨a, ha⟩ := (h.eventually (Metric.ball_mem_nhds _ (by norm_num : (0 : ℝ) < 2⁻¹))).exists
+  rw [dist_eq_norm] at ha
+  have hbound : ∀ x, ‖x‖ ≤ ((2 * ‖R a‖₊ : NNReal) : ℝ) * ‖K x‖ := fun x => by
+    have h1 : ‖x - R a (K x)‖ ≤ 2⁻¹ * ‖x‖ := by
+      simpa [norm_sub_rev] using ((R a ∘L K - ContinuousLinearMap.id 𝕜 X).le_opNorm x).trans
+        (mul_le_mul_of_nonneg_right ha.le (norm_nonneg x))
+    have h2 := (R a).le_opNorm (K x)
+    have h3 := norm_le_norm_add_norm_sub' x (R a (K x))
+    push_cast
+    linarith
+  exact hK ((K.antilipschitz_of_bound hbound).isClosed_range K.uniformContinuous)
+
 variable {𝕜 X Y : Type*} [RCLike 𝕜]
   [NormedAddCommGroup X] [InnerProductSpace 𝕜 X]
   [NormedAddCommGroup Y] [InnerProductSpace 𝕜 Y] {κ : Type*}
@@ -121,25 +142,6 @@ theorem isRegularizationScheme_iff_of_injective (hK : Function.Injective K) :
   have hker : (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ = ⊤ := by
     rw [LinearMap.ker_eq_bot.2 hK, Submodule.bot_orthogonal_eq_top]
   simp [isRegularizationScheme_iff_forall_mem_orthogonal, hker]
-
-/-- **No convergence in operator norm.** Let `X` be complete. If the range of `K` is not closed,
-then for no family of bounded operators `R a` does `R a ∘L K` tend to the identity in operator
-norm along a nontrivial filter; regularization schemes in particular converge only pointwise. -/
-theorem not_tendsto_comp_of_not_isClosed_range [CompleteSpace X] [l.NeBot]
-    (hK : ¬ IsClosed (Set.range K)) :
-    ¬ Tendsto (fun a ↦ R a ∘L K) l (𝓝 (ContinuousLinearMap.id 𝕜 X)) := by
-  intro h
-  obtain ⟨a, ha⟩ := (h.eventually (Metric.ball_mem_nhds _ (by norm_num : (0 : ℝ) < 2⁻¹))).exists
-  rw [dist_eq_norm] at ha
-  have hbound : ∀ x, ‖x‖ ≤ ((2 * ‖R a‖₊ : NNReal) : ℝ) * ‖K x‖ := fun x => by
-    have h1 : ‖x - R a (K x)‖ ≤ 2⁻¹ * ‖x‖ := by
-      simpa [norm_sub_rev] using ((R a ∘L K - ContinuousLinearMap.id 𝕜 X).le_opNorm x).trans
-        (mul_le_mul_of_nonneg_right ha.le (norm_nonneg x))
-    have h2 := (R a).le_opNorm (K x)
-    have h3 := norm_le_norm_add_norm_sub' x (R a (K x))
-    push_cast
-    linarith
-  exact hK ((K.antilipschitz_of_bound hbound).isClosed_range K.uniformContinuous)
 
 /-- **A priori parameter choice.** If `R` is a regularization scheme along `l`, `α δ → l` and the
 propagated noise `δ ‖R (α δ)‖` tends to `0` as `δ → 0⁺`, then the choice `(δ, yᵟ) ↦ α δ` is
