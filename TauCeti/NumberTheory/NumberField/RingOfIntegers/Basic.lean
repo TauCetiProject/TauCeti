@@ -83,12 +83,12 @@ theorem charZero_of_heightOneSpectrum (v : HeightOneSpectrum (𝓞 K)) : CharZer
   let _ : Algebra (ZMod p) K := ZMod.algebra K p
   have hfield : IsField (𝓞 K) := by
     refine ⟨⟨0, 1, zero_ne_one⟩, mul_comm, fun {x} hx ↦ ?_⟩
-    have hxF : (x : K) ≠ 0 := fun h ↦ hx (Subtype.ext h)
-    have hint : IsIntegral (ZMod p) (x : K) := (x.property : IsIntegral ℤ (x : K)).tower_top
+    have hxF : (x : K) ≠ 0 := fun h ↦ hx (RingOfIntegers.ext h)
+    have hint : IsIntegral (ZMod p) (x : K) := x.isIntegral_coe.tower_top
     have halg : IsAlgebraic (ZMod p) (x : K) := hint.isAlgebraic
     have hinv : IsIntegral (ZMod p) (x : K)⁻¹ := halg.inv.isIntegral
     exact ⟨⟨(x : K)⁻¹, isIntegral_trans (R := ℤ) (A := ZMod p) _ hinv⟩,
-      Subtype.ext (mul_inv_cancel₀ hxF)⟩
+      RingOfIntegers.ext (mul_inv_cancel₀ hxF)⟩
   obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot v.ne_bot
   obtain ⟨b, hb⟩ := hfield.mul_inv_cancel ha0
   exact v.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 (hb ▸ v.asIdeal.mul_mem_right b ha))
