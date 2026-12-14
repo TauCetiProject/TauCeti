@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Frattini
 public import Mathlib.GroupTheory.PGroup
+public import TauCeti.GroupTheory.Commutator.Central
 public import TauCeti.GroupTheory.QuotientGroup.MulAut
 import Mathlib.GroupTheory.IndexNormal
 import TauCeti.Algebra.Module.ZMod.Dual
@@ -32,8 +33,7 @@ nontrivial elements (`TauCeti.IsExtraspecial.center_eq_zpowers`):
 * the centre consists of non-generators: a subgroup that generates the group together with the
   centre is the whole group (`TauCeti.IsExtraspecial.eq_top_of_sup_center_eq_top`);
 * for a noncentral element `a`, the map `x ↦ ⁅a, x⁆` is a homomorphism onto the centre
-  (`TauCeti.IsExtraspecial.commutatorHom`), so the centralizer of `a` is a maximal subgroup of
-  index `p`
+  (`TauCeti.commutatorHom`), so the centralizer of `a` is a maximal subgroup of index `p`
   (`TauCeti.IsExtraspecial.index_centralizer_singleton`,
   `TauCeti.IsExtraspecial.isCoatom_centralizer_singleton`), and the conjugacy class of `a` is its
   coset of the centre (`TauCeti.IsExtraspecial.isConj_iff_mul_inv_mem_center`).
@@ -44,9 +44,11 @@ normal extraspecial subgroup, such as the involution centralizer `2^{1+24}.Co₁
 are listed from the action on `G / Z(G)`.
 
 The commutator is a pairing `G × G → Z(G)`, multiplicative in each argument, whose kernel on either
-side is the centre. For a finite extraspecial group it is perfect: there are exactly `[G : Z(G)]`
-homomorphisms from `G` to its centre (`TauCeti.IsExtraspecial.natCard_monoidHom_center`), so each
-of them is `x ↦ ⁅a, x⁆` for some `a` (`TauCeti.IsExtraspecial.commutatorHom_surjective`). Hence an
+side is the centre; this needs only that commutators are central, and is set up in
+`TauCeti.GroupTheory.Commutator.Central`. For a finite extraspecial group it is perfect: there are
+exactly `[G : Z(G)]` homomorphisms from `G` to its centre
+(`TauCeti.IsExtraspecial.natCard_monoidHom_center`), so each of them is `x ↦ ⁅a, x⁆` for some `a`
+(`TauCeti.IsExtraspecial.commutatorHom_surjective`). Hence an
 automorphism `φ` of a finite extraspecial group that acts trivially on `G / Z(G)` is inner, because
 `x ↦ x⁻¹ * φ x` is such a homomorphism (`TauCeti.IsExtraspecial.ker_mapQuotient_center`). This is
 the kernel in Winter's description of the automorphism group of an extraspecial group, and it is
@@ -61,8 +63,6 @@ odd `p` the groups constructed there have exponent `p`, so the extraspecial grou
 ## Main definitions
 
 * `TauCeti.IsExtraspecial p G`: the group `G` is extraspecial for the prime `p`.
-* `TauCeti.IsExtraspecial.commutatorHom`: the homomorphism `x ↦ ⁅a, x⁆` from an extraspecial group
-  to its centre.
 
 ## Main results
 
@@ -77,8 +77,9 @@ odd `p` the groups constructed there have exponent `p`, so the extraspecial grou
   has index `p`.
 * `TauCeti.IsExtraspecial.isConj_iff_mul_inv_mem_center`: the conjugacy class of a noncentral
   element is its coset of the centre.
-* `TauCeti.IsExtraspecial.natCard_monoidHom_center`: there are `[G : Z(G)]` homomorphisms from `G`
-  to its centre.
+* `TauCeti.IsExtraspecial.natCard_monoidHom_center`: for finite `G`, there are `[G : Z(G)]`
+  homomorphisms from `G` to its centre. The statement is an equality of `Nat.card` values with no
+  finiteness assumption; for infinite `G` it only says that both are `0`.
 * `TauCeti.IsExtraspecial.commutatorHom_surjective`: for finite `G`, every homomorphism from `G`
   to its centre is `x ↦ ⁅a, x⁆` for some `a`.
 * `TauCeti.IsExtraspecial.exists_conj_eq_of_forall_inv_mul_mem_center`,
@@ -189,56 +190,18 @@ theorem eq_top_of_sup_center_eq_top {K : Subgroup G} (hK : K ⊔ center G = ⊤)
     exact K.mul_mem (K.mul_mem (K.mul_mem ha' hb') (K.inv_mem ha')) (K.inv_mem hb')
   rwa [sup_eq_left.2 hle] at hK
 
-/-- In an extraspecial group the commutator is multiplicative in its first argument, because
-commutators are central. -/
-theorem commutatorElement_mul_left (a b c : G) : ⁅a * b, c⁆ = ⁅a, c⁆ * ⁅b, c⁆ := by
-  have hc := mem_center_iff.1 (h.commutatorElement_mem_center b c)
-  rw [commutatorElement_mul_left_of_commute (hc a), hc]
-
-/-- In an extraspecial group the commutator is multiplicative in its second argument, because
-commutators are central. -/
-theorem commutatorElement_mul_right (a b c : G) : ⁅a, b * c⁆ = ⁅a, b⁆ * ⁅a, c⁆ := by
-  rw [← commutatorElement_inv, h.commutatorElement_mul_left, mul_inv_rev, commutatorElement_inv,
-    commutatorElement_inv, mem_center_iff.1 (h.commutatorElement_mem_center a b)]
-
-/-- **The commutator pairing of an extraspecial group**: the homomorphism `x ↦ ⁅a, x⁆` from the
-group to its centre, for a fixed element `a`. It is multiplicative in `a` as well
-(`TauCeti.IsExtraspecial.commutatorElement_mul_left`). -/
-def commutatorHom (a : G) : G →* center G :=
-  MonoidHom.mk' (fun x ↦ ⟨⁅a, x⁆, h.commutatorElement_mem_center a x⟩) fun x y ↦
-    Subtype.ext (h.commutatorElement_mul_right a x y)
-
-/-- The commutator homomorphism of `a` sends `x` to the commutator `⁅a, x⁆`. -/
-@[simp]
-theorem coe_commutatorHom_apply (a x : G) : (h.commutatorHom a x : G) = ⁅a, x⁆ :=
-  (rfl)
-
-/-- The homomorphism `x ↦ ⁅a, x⁆` of an extraspecial group has the centralizer of `a` as its
-kernel. -/
-@[simp]
-theorem ker_commutatorHom (a : G) : (h.commutatorHom a).ker = centralizer {a} := by
-  ext x
-  simp [Subtype.ext_iff, mem_centralizer_singleton_iff, commute_iff_eq,
-    commutatorElement_eq_one_iff_mul_comm, eq_comm]
-
-/-- The commutator homomorphism `x ↦ ⁅a, x⁆` of an extraspecial group is trivial exactly when `a`
-is central: the commutator pairing has the centre as its kernel. -/
-@[simp]
-theorem commutatorHom_eq_one_iff {a : G} : h.commutatorHom a = 1 ↔ a ∈ center G := by
-  simp [MonoidHom.ext_iff, Subtype.ext_iff, mem_center_iff, commutatorElement_eq_one_iff_mul_comm,
-    eq_comm]
-
 /-- **The centralizer of a noncentral element of an extraspecial group has index `p`**: the map
 `x ↦ ⁅a, x⁆` is a homomorphism onto the centre with kernel the centralizer of `a`. -/
 theorem index_centralizer_singleton {a : G} (ha : a ∉ center G) :
     (centralizer {a}).index = p := by
   -- The image of `x ↦ ⁅a, x⁆` is a subgroup of the centre, so of order `1` or `p`.
-  have hdvd := card_subgroup_dvd_card (h.commutatorHom a).range
+  have hdvd := card_subgroup_dvd_card (commutatorHom h.commutator_le_center a).range
   rw [h.natCard_center] at hdvd
-  rw [← h.ker_commutatorHom, index_ker]
+  rw [← ker_commutatorHom h.commutator_le_center, index_ker]
   -- It is not trivial, because `a` is not central.
   refine ((Nat.dvd_prime h.prime).1 hdvd).resolve_left fun hone ↦ ha ?_
-  exact h.commutatorHom_eq_one_iff.1 (MonoidHom.range_eq_bot_iff.1 (eq_bot_of_card_eq _ hone))
+  exact (commutatorHom_eq_one_iff h.commutator_le_center).1
+    (MonoidHom.range_eq_bot_iff.1 (eq_bot_of_card_eq _ hone))
 
 /-- The centralizer of a noncentral element of an extraspecial group is a maximal subgroup. -/
 theorem isCoatom_centralizer_singleton {a : G} (ha : a ∉ center G) :
@@ -284,10 +247,13 @@ theorem frattini_eq_center : frattini G = center G := by
 /-! ### Homomorphisms to the centre and central automorphisms -/
 
 open scoped IsMulCommutative in
-/-- **An extraspecial group has as many homomorphisms to its centre as elements modulo the
-centre.** Such a homomorphism kills the derived subgroup, which is the centre, so it is a
-functional on the quotient by the centre, an elementary abelian `p`-group; and the centre is cyclic
-of order `p`. For an infinite group both numbers are `0`. -/
+/-- **A finite extraspecial group has as many homomorphisms to its centre as elements modulo the
+centre**, namely `[G : Z(G)]`. The statement is an equality of `Nat.card` values and is proved
+with no finiteness assumption, but for an infinite extraspecial group it only says that both
+values are `0`: it does not compare the two infinite cardinalities.
+
+Such a homomorphism kills the derived subgroup, which is the centre, so it is a functional on the
+quotient by the centre, an elementary abelian `p`-group; and the centre is cyclic of order `p`. -/
 theorem natCard_monoidHom_center : Nat.card (G →* center G) = (center G).index := by
   have := h.finite_center
   have : NeZero p := ⟨h.prime.ne_zero⟩
@@ -311,11 +277,14 @@ open scoped IsMulCommutative in
 /-- **The commutator pairing of a finite extraspecial group is perfect**: every homomorphism from
 the group to its centre is `x ↦ ⁅a, x⁆` for some element `a`. This fails for infinite extraspecial
 groups, which have more homomorphisms to the centre than elements. -/
-theorem commutatorHom_surjective [Finite G] : Function.Surjective h.commutatorHom := by
+theorem commutatorHom_surjective [Finite G] :
+    Function.Surjective (commutatorHom h.commutator_le_center) := by
   have : Finite (G →* center G) := .of_injective _ DFunLike.coe_injective
   -- The pairing is a homomorphism in its first argument as well, with kernel the centre.
-  let c : G →* G →* center G := MonoidHom.mk' h.commutatorHom fun a b ↦
-    MonoidHom.ext fun x ↦ Subtype.ext (h.commutatorElement_mul_left a b x)
+  let c : G →* G →* center G := MonoidHom.mk' (commutatorHom h.commutator_le_center) fun a b ↦
+    MonoidHom.ext fun x ↦ Subtype.ext <| by
+      simp only [MonoidHom.mul_apply, Subgroup.coe_mul, coe_commutatorHom_apply,
+        commutatorElement_mul_left_of_commutator_le_center h.commutator_le_center]
   have hker : c.ker = center G := by
     ext a
     simp [c, MonoidHom.mem_ker]
@@ -335,7 +304,9 @@ theorem exists_conj_eq_of_forall_inv_mul_mem_center [Finite G] {φ : MulAut G}
     rw [← mul_assoc (x⁻¹ * φ x), ← mem_center_iff.1 (hφ x) y⁻¹]
     simp only [mul_assoc]
   obtain ⟨a, ha⟩ := h.commutatorHom_surjective χ
-  have hχ (x : G) : ⁅a, x⁆ = x⁻¹ * φ x := congrArg Subtype.val (DFunLike.congr_fun ha x)
+  have hχ (x : G) : ⁅a, x⁆ = x⁻¹ * φ x :=
+    (coe_commutatorHom_apply h.commutator_le_center a x).symm.trans
+      (congrArg Subtype.val (DFunLike.congr_fun ha x))
   refine ⟨a, MulEquiv.ext fun x ↦ ?_⟩
   rw [conj_eq_commutatorElement_mul, hχ, ← mem_center_iff.1 (hφ x) x, mul_inv_cancel_left]
 
