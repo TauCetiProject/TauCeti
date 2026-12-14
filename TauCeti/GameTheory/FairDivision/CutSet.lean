@@ -143,7 +143,7 @@ theorem piece_eq_empty_iff {k : Fin m} : piece x k = ∅ ↔ x k ≤ 0 := by
 
 /-- A piece is nonempty exactly when its length is positive. -/
 @[simp]
-theorem piece_nonempty_iff {k : Fin m} : (piece x k).Nonempty ↔ 0 < x k := by
+theorem nonempty_piece {k : Fin m} : (piece x k).Nonempty ↔ 0 < x k := by
   rw [piece_eq_Ico_add, nonempty_Ico, lt_add_iff_pos_right]
 
 variable {x}
