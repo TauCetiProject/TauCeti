@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 
@@ -27,6 +28,9 @@ by the iterates of `a` below its minimal period.
   list underlying the periodic orbit.
 * `Equiv.Perm.mem_map_iterate_range_minimalPeriod_iff`: for a permutation `σ` of a finite type,
   the members of the list `[a, σ a, …, σ^(k - 1) a]` are the points on the cycle of `a`.
+* `Equiv.Perm.SameCycle.mem_range_pow_of_pow_eq` and `Equiv.Perm.finite_sameCycle_of_pow_eq`:
+  on an arbitrary type, the cycle of a periodic point is contained in the finite range of its
+  first `m` powers.
 -/
 
 public section
@@ -47,6 +51,30 @@ theorem nodup_map_iterate_range_minimalPeriod (f : α → α) (a : α) :
 end Function
 
 namespace Equiv.Perm
+
+/-- Any element in the same cycle as a periodic point `d` with `(f ^ m) d = d` (`0 < m`) is one of
+`(f ^ j) d` for `j : Fin m`. -/
+theorem SameCycle.mem_range_pow_of_pow_eq {D : Type*} {f : Perm D} {d x : D} {m : ℕ}
+    (hm : 0 < m) (hfm : (f ^ m) d = d) (h : f.SameCycle d x) :
+    x ∈ Set.range (fun j : Fin m ↦ (f ^ (j : ℕ)) d) := by
+  obtain ⟨i, rfl⟩ := h
+  have hmod_nonneg : 0 ≤ i % (m : ℤ) := Int.emod_nonneg i (Int.natCast_ne_zero.mpr hm.ne')
+  have hmod_lt : (i % (m : ℤ)).toNat < m := by
+    have := Int.emod_lt_of_pos i (Int.natCast_pos.mpr hm)
+    omega
+  refine ⟨⟨(i % (m : ℤ)).toNat, hmod_lt⟩, ?_⟩
+  dsimp only
+  have hq : (f ^ ((m : ℤ) * (i / (m : ℤ)))) d = d := by
+    rw [zpow_mul, zpow_natCast]
+    exact zpow_apply_eq_self_of_apply_eq_self hfm (i / (m : ℤ))
+  conv_rhs => rw [← Int.emod_add_mul_ediv i (m : ℤ), zpow_add, mul_apply, hq]
+  rw [← zpow_natCast, Int.toNat_of_nonneg hmod_nonneg]
+
+/-- The cycle of a periodic point is finite. -/
+theorem finite_sameCycle_of_pow_eq {D : Type*} {f : Perm D} {d : D} {m : ℕ}
+    (hm : 0 < m) (hfm : (f ^ m) d = d) :
+    {x | f.SameCycle d x}.Finite :=
+  (Set.finite_range _).subset fun _ hx ↦ hx.mem_range_pow_of_pow_eq hm hfm
 
 variable {α : Type*} [Finite α] {σ : Perm α} {a x : α}
 

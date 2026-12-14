@@ -84,6 +84,11 @@ abbrev Vertex : Type u := Quotient (Perm.SameCycle.setoid M.σ)
 /-- The vertex at which the dart `d` starts. -/
 def vertexOf (d : D) : M.Vertex := Quotient.mk _ d
 
+theorem vertexOf_surjective : Surjective M.vertexOf := Quotient.mk_surjective
+
+@[simp]
+theorem mk_eq_vertexOf (d : D) : (Quotient.mk _ d : M.Vertex) = M.vertexOf d := by rfl
+
 theorem vertexOf_eq_iff {d₁ d₂ : D} :
     M.vertexOf d₁ = M.vertexOf d₂ ↔ M.σ.SameCycle d₁ d₂ :=
   Quotient.eq
