@@ -40,6 +40,10 @@ normalized Haar measure on the ideles; it is the multiplicative counterpart of
 * `IsDedekindDomain.FiniteAdeleRing.haarMeasure_integralUnits_eq_map_restrictedHaar`: the Haar
   measure on the finite ideles giving `Ôˣ` mass one is the restricted product of local Haar
   measures giving each `𝒪_vˣ` mass one.
+* `IsDedekindDomain.HeightOneSpectrum.unitsHaar_units_adicCompletionIntegers`: the normalized
+  local Haar measure gives `𝒪_vˣ` mass one.
+* `TauCeti.FiniteAdeleRing.haarMeasure_preimage_box`: if `C v = 𝒪_vˣ` outside a finite set,
+  the corresponding box of finite ideles has mass `∏ᶠ v, d^×x_v(C v)`.
 
 ## References
 
@@ -137,10 +141,9 @@ theorem haarMeasure_preimage_box {C : ∀ v : HeightOneSpectrum R, Set (v.adicCo
       ∏ᶠ v, unitsHaar (v.adicCompletion K) (C v) := by
   have he : MeasurableEmbedding (unitsContinuousMulEquiv R K).symm :=
     (unitsContinuousMulEquiv R K).symm.toHomeomorph.measurableEmbedding
-  have hbox : (unitsContinuousMulEquiv R K).symm ⁻¹' (unitsContinuousMulEquiv R K ⁻¹' box C) =
-      box C := (unitsContinuousMulEquiv R K).toEquiv.symm_preimage_preimage (box C)
   rw [haarMeasure_integralUnits_eq_map_restrictedHaar R K _
-    (fun v ↦ v.unitsHaar_units_adicCompletionIntegers), he.map_apply, hbox,
+    (fun v ↦ v.unitsHaar_units_adicCompletionIntegers), he.map_apply,
+    Function.LeftInverse.preimage_preimage (unitsContinuousMulEquiv R K).apply_symm_apply,
     restrictedHaar_box_eq_finprod _ _ _ hC]
 
 end TauCeti.FiniteAdeleRing

@@ -32,7 +32,7 @@ variable (K : Type*) [Field K] [NumberField K]
 
 /-- The product over the finite places of the `|dx/x|`-masses of `𝒪_vˣ` converges to zero.
 Here `dx` is normalized by giving `𝒪_v` volume one. -/
-theorem hasProd_unitsFormMeasure_units_adicCompletionIntegers :
+theorem hasProd_unitsFormMeasure_units_adicCompletionIntegers_zero :
     HasProd (fun v : HeightOneSpectrum (𝓞 K) ↦
       unitsFormMeasure (v.adicCompletion K) (localAddHaar (v.adicCompletion K))
         (Submonoid.ofClass (v.adicCompletionIntegers K)).units) 0 := by

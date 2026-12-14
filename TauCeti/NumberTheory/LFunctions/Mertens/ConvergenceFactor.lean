@@ -72,8 +72,7 @@ theorem tendsto_prod_one_sub_inv_absNorm_nhds_zero :
   exact finprod_congr fun 𝔭 ↦ by split_ifs <;> simp
 
 open scoped ENNReal in
-/-- The unordered product of `1 - (N v)⁻¹` over finite places is zero. The finite products
-are antitone, so it suffices to take the limit along the cofinal norm cutoffs. -/
+/-- The unordered product of `1 - (N v)⁻¹` over the finite places of `K` is zero in `ℝ≥0∞`. -/
 theorem hasProd_one_sub_inv_absNorm_zero :
     HasProd (fun v : HeightOneSpectrum (𝓞 K) ↦ 1 - (Ideal.absNorm v.asIdeal : ℝ≥0∞)⁻¹) 0 := by
   let N := fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal
