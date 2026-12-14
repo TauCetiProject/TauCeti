@@ -83,6 +83,8 @@ The statements in the namespaces `IsMorseSmalePair` and `IsMorseSmaleMap` are in
   boundaries.
 * `IsMorseSmalePair.exists_continuationChainSystem_isRepresenting_of_le_add_one`: the same with no
   collar hypothesis, when every continuation space has dimension at most one.
+* `IsMorseSmalePair.existsUnique_isFundamentalClassRel_of_isCollared`: in every dimension, the
+  fundamental class of a continuation space relative to a collared boundary is unique.
 * `IsMorseSmalePair.existsUnique_isFundamentalClassRel`: in dimension at most two, given the
   collar in dimension two, the fundamental class of a continuation space relative to its boundary
   is unique; `existsUnique_isFundamentalClassRel_of_le_add_one` needs no collar in dimension at
@@ -759,6 +761,26 @@ theorem exists_continuationChainSystem_isRepresenting_of_le_add_one
     hS₀ hμ₁ hS₁
 
 include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
+/-- **Fundamental classes of the continuation spaces with collared boundary.** If the boundary of
+the continuation space `N(x, y)` along the identity is collared, then with coefficients in a
+commutative ring `k` whose only unit is `1`, such as `ZMod 2`, exactly one class of
+`H_{ind x - ind y}(N(x, y), ∂N(x, y); k)` generates the local homology at every unbroken
+configuration, in every dimension. -/
+theorem existsUnique_isFundamentalClassRel_of_isCollared (k : Type) [CommRing k]
+    [Subsingleton kˣ] {x : criticalPoints 𝓘(ℝ, E) f₀} {y : criticalPoints 𝓘(ℝ, E) f₁}
+    (hcol : IsCollared (Subtype.val :
+      ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y) →
+        hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)) :
+    ∃! ν : ((TopPair.ofSubset
+        (X := TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y))
+        (hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x
+          y)).cubicalChainComplex k).homology
+        ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f₁ y).toNat,
+      IsFundamentalClassRel ν :=
+  existsUnique_isFundamentalClassRel_of_compl_range_eq h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ k
+    (compl_range_subtypeVal_compl_morseContinuationSpaceBoundary (x : M) y) hcol
+
+include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- **Fundamental classes of the continuation spaces in dimension at most two.** If the
 continuation space `N(x, y)` along the identity has dimension at most two, `ind x ≤ ind y + 2`, and
 its boundary is collared when the dimension is two, then with coefficients in a commutative ring
@@ -779,8 +801,7 @@ theorem existsUnique_isFundamentalClassRel (k : Type) [CommRing k] [Subsingleton
           y)).cubicalChainComplex k).homology
         ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f₁ y).toNat,
       IsFundamentalClassRel ν :=
-  existsUnique_isFundamentalClassRel_of_compl_range_eq h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ k
-    (compl_range_subtypeVal_compl_morseContinuationSpaceBoundary (x : M) y)
+  h.existsUnique_isFundamentalClassRel_of_isCollared h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ k
     (isCollared_boundary h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hxy hcol)
 
 include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
@@ -821,8 +842,7 @@ theorem existsUnique_isFundamentalClassRel_of_eq_empty (k : Type) [CommRing k] [
   have : IsEmpty ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y) := by
     rw [hb]
     infer_instance
-  exact existsUnique_isFundamentalClassRel_of_compl_range_eq h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ k
-    (compl_range_subtypeVal_compl_morseContinuationSpaceBoundary (x : M) y)
+  exact h.existsUnique_isFundamentalClassRel_of_isCollared h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ k
     (isCollared_of_isEmpty _)
 
 end IsMorseSmalePair
