@@ -77,7 +77,7 @@ namespace Coend
 
 variable (B : BranchComplex.{u}) (W : FinInj ⥤ Type v)
 
-/-- The canonical inclusion `B.cell n × W.obj ⟨n⟩ → Coend B W`. -/
+/-- The canonical map from `B.cell n × W.obj ⟨n⟩` into `Coend B W`. -/
 def ι (n : ℕ) (c : B.cell n) (w : W.obj ⟨n⟩) : Coend B W :=
   CategoryTheory.Limits.Types.coend.ι (B.coendBifunctor W) ⟨n⟩ (c, w)
 
@@ -280,6 +280,12 @@ noncomputable abbrev weightFunctor (M : Type v) [Zero M] : FinInj ⥤ Type v whe
   map_comp {X Y Z} (f : Fin X.len ↪ Fin Y.len) (g : Fin Y.len ↪ Fin Z.len) :=
     TypeCat.Hom.ext (TypeCat.Fun.ext (funext fun w ↦ funext fun j ↦
       congrFun (Function.Injective.extend_comp f.injective g.injective w (0 : Fin Z.len → M)) j))
+
+/-- The weight functor extends a weight vector by zero along an injection. -/
+@[simp↓]
+theorem weightFunctor_map_apply {M : Type v} [Zero M] {m n : ℕ} (f : Fin m ↪ Fin n)
+    (w : Fin m → M) :
+    (weightFunctor M).map (X := ⟨m⟩) (Y := ⟨n⟩) f w = Function.extend f w 0 := (rfl)
 
 /-- The weighted coend `∫^n B.cell n × (Fin n → M)` modulo extending weights by `0` along
 injections `Fin m ↪ Fin n`. -/
@@ -525,13 +531,18 @@ theorem smul_ι [SMulZeroClass R M] (r : R) (n : ℕ) (c : B.cell n) (w : Fin n 
     r • ι B M n c w = ι B M n c (fun i ↦ r • w i) := by
   rfl
 
+/-- Scalar multiplication fixes each vertex of the weighted quotient. -/
+@[simp]
+theorem smul_vertex [SMulZeroClass R M] (r : R) (c : B.cell 0) :
+    r • vertex B M c = vertex B M c :=
+  mapCoeff_vertex B (r • ·) (smul_zero r) c
+
 /-- `Coend.map` is equivariant with respect to the scalar action on `WeightedQuot`. -/
 @[simp]
 theorem map_smul {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₂}} [SMulZeroClass R M]
     (φ : Hom B₁ B₂) (r : R) (p : WeightedQuot B₁ M) :
-    Coend.map φ (r • p) = r • Coend.map φ p := by
-  obtain ⟨n, c, w, rfl⟩ := ι_jointly_surjective B₁ M p
-  simp only [smul_ι, Coend.map_ι]
+    Coend.map φ (r • p) = r • Coend.map φ p :=
+  map_mapCoeff φ (r • ·) (smul_zero r) p
 
 /-- Scaling a representative by `0` collapses it to the vertex of its restricted `0`-cell. -/
 theorem zero_smul_ι [Zero R] [SMulWithZero R M] (n : ℕ) (c : B.cell n) (w : Fin n → M) :

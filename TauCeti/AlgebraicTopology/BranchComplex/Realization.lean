@@ -167,7 +167,9 @@ noncomputable abbrev simplexFunctor : FinInj ⥤ Type where
       rw [Function.Embedding.coe_trans]
       exact (StdSimplex.map_map w (f : _ → _) (g : _ → _)).symm))
 
-private theorem simplexFunctor_map_apply {m n : ℕ} (f : Fin m ↪ Fin n)
+/-- The simplex functor pushes a simplex forward along the underlying injection. -/
+@[simp↓]
+theorem simplexFunctor_map_apply {m n : ℕ} (f : Fin m ↪ Fin n)
     (w : StdSimplex ℝ (Fin m)) :
     simplexFunctor.map (X := ⟨m⟩) (Y := ⟨n⟩) f w = w.map f := (rfl)
 
@@ -192,15 +194,20 @@ theorem ι_map {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : StdSimplex 
 theorem ι_jointly_surjective (q : DualComplex B) : ∃ n c w, ι B n c w = q :=
   Coend.ι_jointly_surjective B simplexFunctor q
 
+/-- The positive-rank simplex charts cover the dual complex. -/
+theorem ι_jointly_surjective_pos (q : DualComplex B) : ∃ n c w, ι B (n + 1) c w = q := by
+  obtain ⟨n, c, w, rfl⟩ := ι_jointly_surjective B q
+  cases n with
+  | zero => exact absurd (by simpa using w.total_of_fintype) (zero_ne_one : (0 : ℝ) ≠ 1)
+  | succ k => exact ⟨k, c, w, rfl⟩
+
 /-- `𝒟(B)` is empty iff `B` has no cells of positive rank (rank-zero cells contribute only
 vertices of the cone complex). -/
 theorem isEmpty_iff : IsEmpty (DualComplex B) ↔ ∀ n, IsEmpty (B.cell (n + 1)) := by
   refine ⟨fun h n ↦ ⟨fun c ↦ ?_⟩, fun h ↦ ⟨fun q ↦ ?_⟩⟩
   · exact h.false (ι B (n + 1) c (StdSimplex.single (R := ℝ) (0 : Fin (n + 1))))
-  · obtain ⟨n, c, w, rfl⟩ := ι_jointly_surjective B q
-    cases n with
-    | zero => exact (zero_ne_one : (0 : ℝ) ≠ 1) (by simpa using w.total_of_fintype)
-    | succ k => exact (h k).false c
+  · obtain ⟨n, c, _, _⟩ := ι_jointly_surjective_pos B q
+    exact (h n).false c
 
 /-- A dual complex with finitely many positive-rank cells is compact. -/
 instance compactSpace_of_finite_pos [Finite (Σ n, B.cell (n + 1))] :
@@ -208,10 +215,8 @@ instance compactSpace_of_finite_pos [Finite (Σ n, B.cell (n + 1))] :
   let π : (Σ p : (Σ n, B.cell (n + 1)), StdSimplex ℝ (Fin (p.1 + 1))) → DualComplex B :=
     fun ⟨⟨n, c⟩, w⟩ ↦ ι B (n + 1) c w
   have hsurj : Function.Surjective π := fun q ↦ by
-    obtain ⟨n, c, w, rfl⟩ := ι_jointly_surjective B q
-    cases n with
-    | zero => exact absurd (by simpa using w.total_of_fintype) (zero_ne_one : (0 : ℝ) ≠ 1)
-    | succ k => exact ⟨⟨⟨k, c⟩, w⟩, rfl⟩
+    obtain ⟨n, c, w, hw⟩ := ι_jointly_surjective_pos B q
+    exact ⟨⟨⟨n, c⟩, w⟩, hw⟩
   rw [← isCompact_univ_iff, ← hsurj.range_eq]
   exact isCompact_range
     (continuous_sigma fun ⟨n, c⟩ ↦ Coend.continuous_ι B simplexFunctor (n + 1) c)
@@ -223,13 +228,18 @@ instance compactSpace [Finite (Σ n, B.cell n)] : CompactSpace (DualComplex B) :
       fun ⟨n₁, c₁⟩ ⟨n₂, c₂⟩ h ↦ by cases h; rfl
   compactSpace_of_finite_pos B
 
+private theorem toNNReal_weights_natural ⦃m n : ℕ⦄ (f : Fin m ↪ Fin n)
+    (w : StdSimplex ℝ (Fin m)) :
+    (fun i ↦ Real.toNNReal ((simplexFunctor.map (X := ⟨m⟩) (Y := ⟨n⟩) f w).weights i)) =
+      (weightFunctor NNReal).map (X := ⟨m⟩) (Y := ⟨n⟩) f (fun i ↦ Real.toNNReal (w.weights i)) := by
+  rw [simplexFunctor_map_apply, weightFunctor_map_apply]
+  simp_rw [StdSimplex.weights_map_eq_extend f.injective]
+  exact Function.comp_extend_zero Real.toNNReal Real.toNNReal_zero f (fun i ↦ w.weights i)
+
 /-- Canonical continuous embedding of `𝒟(B)` into `Σ(B)` as the locus of total weight `1`. -/
 noncomputable def toConeComplex : C(DualComplex B, ConeComplex B) where
   toFun := Coend.mapCoeff B (fun _ (w : StdSimplex ℝ (Fin _)) i ↦ Real.toNNReal (w.weights i))
-    fun _ _ f w ↦ by
-      rw [simplexFunctor_map_apply]
-      simp_rw [StdSimplex.weights_map_eq_extend f.injective]
-      exact Function.comp_extend_zero Real.toNNReal Real.toNNReal_zero f (fun i ↦ w.weights i)
+    toNNReal_weights_natural
   continuous_toFun := Coend.continuous_mapCoeff B _
     (fun _ ↦ continuous_pi fun i ↦
       continuous_real_toNNReal.comp (StdSimplex.continuous_weights_apply ℝ i)) _
@@ -250,9 +260,9 @@ noncomputable def toConeComplex : C(DualComplex B, ConeComplex B) where
 /-- `DualComplex.toConeComplex` is natural with respect to morphisms of branch complexes. -/
 @[simp] theorem map_toConeComplex {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₂}}
     (φ : Hom B₁ B₂) (q : DualComplex B₁) :
-    Coend.map φ (toConeComplex B₁ q) = toConeComplex B₂ (Coend.map φ q) := by
-  obtain ⟨n, c, w, rfl⟩ := ι_jointly_surjective B₁ q
-  simp
+    Coend.map φ (toConeComplex B₁ q) = toConeComplex B₂ (Coend.map φ q) :=
+  Coend.map_mapCoeff φ (W₁ := simplexFunctor) (W₂ := weightFunctor NNReal)
+    (fun _ w i ↦ Real.toNNReal (w.weights i)) toNNReal_weights_natural q
 
 /-- Every point of `𝒟(B)` has a representative in the open interior of some simplex. -/
 theorem exists_pos_rep (q : DualComplex B) :
