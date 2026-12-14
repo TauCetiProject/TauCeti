@@ -240,17 +240,14 @@ theorem exists_forall_norm_transferCoeff_movingEndsOutputBandChart_endCutoff_le
       ‖(movingEndsOutputBandChart c).transferCoeff (V := V) (movingEndsWeight c)
         (endCutoff inf T) ζ‖ ≤ τ := by
   obtain ⟨B, hB0, hB⟩ := exists_endCutoff_bound inf
-  refine ⟨2 * π * √(4 * Fintype.card ι + 1) + 2 * π * B + 2 * B, by positivity,
-    fun T hT ζ ↦ ((movingEndsOutputBandChart c).norm_transferCoeff_le _ _ ζ).trans ?_⟩
-  have hne := equivRealProdCLM_symm_positiveEndChart_ne_endCenter inf ζ
-  obtain ⟨h₁, -, h₃⟩ := hB T (by linarith) _ hne
-  have h₂ := norm_mul_sqrt_movingEndsWeight_mul_endCutoff_inf_le (c := c) hc hT
-    (positiveEndChart inf ζ)
-  rw [endCenter_inf, sub_zero] at h₃
-  rw [movingEndsOutputBandChart_chart, movingEndsOutputBandChart_scale, positiveEndChartScale_apply,
-    endCenter_inf, sub_zero]
-  have hπ : 0 ≤ 2 * π := by positivity
-  nlinarith [mul_le_mul_of_nonneg_left h₂ hπ, mul_le_mul_of_nonneg_left h₃ hπ]
+  set B' := max B √(4 * Fintype.card ι + 1)
+  refine ⟨2 * π * B' + 2 * π * B' + 2 * B', by positivity, fun T hT ζ ↦ ?_⟩
+  rw [movingEndsOutputBandChart, ConformalBandChart.transferCoeff_ofAEMem]
+  refine norm_transferCoeff_positiveEndBandChart_le_of_bound inf (fun z hz ↦ ?_) ζ
+  obtain ⟨h₁, -, h₃⟩ := hB T (by linarith) z hz
+  refine ⟨h₁.trans (le_max_left _ _), ?_, h₃.trans (le_max_left _ _)⟩
+  rw [endCenter_inf, sub_zero]
+  exact (norm_mul_sqrt_movingEndsWeight_mul_endCutoff_inf_le hc hT z).trans (le_max_right _ _)
 
 /-- Beyond the height `T + 1` of the output end, where the end cutoff at the height `T` is `1` to
 first order, the transfer with it has the jet coefficient of the transfer with the cutoff `1`, for

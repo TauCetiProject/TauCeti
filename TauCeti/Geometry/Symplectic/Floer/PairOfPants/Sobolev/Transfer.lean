@@ -262,16 +262,15 @@ theorem memLp_comp_positiveEndChart (q : Puncture) {β : ℝ × ℝ → ℝ} (h�
     |>.aestronglyMeasurable) B (ae_of_all _ fun ζ ↦ by
       simpa using hB _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ))
 
-/-- The jet coefficient of the transfer along an end chart is bounded by `2πB + 2πB + 2B` if
-`|β|`, `|w - c_q| √ρ |β|` and `|w - c_q| ‖dβ‖` are bounded by `B` away from the center `c_q` of the
-end. -/
-theorem norm_transferCoeff_positiveEndBandChart_le_of_bound (q : Puncture) {β : ℝ × ℝ → ℝ}
+/-- The jet coefficient of the transfer along an end chart, for any weight `ρ`, is bounded by
+`2πB + 2πB + 2B` if `|β|`, `|w - c_q| √ρ |β|` and `|w - c_q| ‖dβ‖` are bounded by `B` away from the
+center `c_q` of the end. -/
+theorem norm_transferCoeff_positiveEndBandChart_le_of_bound (q : Puncture) {ρ β : ℝ × ℝ → ℝ}
     {B : ℝ}
     (hB : ∀ z, Complex.equivRealProdCLM.symm z ≠ q.endCenter →
-      |β z| ≤ B ∧ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ *
-        (√(cylindricalWeight z) * |β z|) ≤ B ∧
+      |β z| ≤ B ∧ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * (√(ρ z) * |β z|) ≤ B ∧
         ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * ‖fderiv ℝ β z‖ ≤ B) (ζ : ℝ × ℝ) :
-    ‖(positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight β ζ‖ ≤
+    ‖(positiveEndBandChart q).transferCoeff (V := V) ρ β ζ‖ ≤
       2 * π * B + 2 * π * B + 2 * B := by
   obtain ⟨h₁, h₂, h₃⟩ := hB _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
   refine ((positiveEndBandChart q).norm_transferCoeff_le _ _ ζ).trans ?_
