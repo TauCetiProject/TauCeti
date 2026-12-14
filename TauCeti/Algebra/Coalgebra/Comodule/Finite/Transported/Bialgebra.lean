@@ -83,6 +83,32 @@ noncomputable def transportedTensorPresentation :
   unit := E.functor.obj (𝟙_ C)
   unitEquiv := E.functor.fiberUnitEquiv ω θ
 
+/-- The transported tensor object of `M` and `N` is `E (E⁻¹ M ⊗ E⁻¹ N)`. -/
+@[simp]
+theorem transportedTensorPresentation_tensor (M N : FGComoduleCat.{u, u, u} k B) :
+    (E.transportedTensorPresentation ω θ).tensor M N =
+      E.functor.obj (E.inverse.obj M ⊗ E.inverse.obj N) :=
+  (rfl)
+
+/-- The transported tensor identification is the inverse of `transportedTensorEquiv`. -/
+@[simp]
+theorem transportedTensorPresentation_tensorEquiv (M N : FGComoduleCat.{u, u, u} k B) :
+    (E.transportedTensorPresentation ω θ).tensorEquiv M N =
+      (E.transportedTensorEquiv ω θ M N).symm :=
+  (rfl)
+
+/-- The transported unit object is `E (𝟙_ C)`. -/
+@[simp]
+theorem transportedTensorPresentation_unit :
+    (E.transportedTensorPresentation ω θ).unit = E.functor.obj (𝟙_ C) :=
+  (rfl)
+
+/-- The transported unit identification is `fiberUnitEquiv`. -/
+@[simp]
+theorem transportedTensorPresentation_unitEquiv :
+    (E.transportedTensorPresentation ω θ).unitEquiv = E.functor.fiberUnitEquiv ω θ :=
+  (rfl)
+
 /-- A pure tensor in a transported tensor object is given by the transported identification. -/
 @[simp]
 theorem transportedTensorPresentation_tensorVector (M N : FGComoduleCat.{u, u, u} k B)
@@ -111,13 +137,6 @@ private theorem tensorVector_eq_fiberTensorEquiv (M N : FGComoduleCat.{u, u, u} 
   (E.transportedTensorPresentation_tensorVector ω θ M N m n).trans
     (LinearMap.congr_fun (E.transportedTensorEquiv_toLinearMap ω θ M N) (m ⊗ₜ[k] n))
 
-private theorem map_tensorHom_fiberTensorEquiv_tmul {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y')
-    (x : E.functor.obj X) (y : E.functor.obj Y) :
-    (E.functor.map (f ⊗ₘ g)).hom.toLinearMap (E.functor.fiberTensorEquiv ω θ X Y (x ⊗ₜ[k] y)) =
-      E.functor.fiberTensorEquiv ω θ X' Y'
-        ((E.functor.map f).hom.toLinearMap x ⊗ₜ[k] (E.functor.map g).hom.toLinearMap y) :=
-  LinearMap.congr_fun (E.functor.map_fiberTensorEquiv ω θ f g) (x ⊗ₜ[k] y)
-
 omit [MonoidalCategory C] in
 private theorem map_unitInv_counitInv_apply (X : C) (x : E.functor.obj X) :
     (E.functor.map (E.unitIso.app X).inv).hom.toLinearMap
@@ -132,6 +151,18 @@ private theorem map_unitIso_hom_apply (X : C) (x : E.functor.obj X) :
       (E.counitInv.app (E.functor.obj X)).hom.toLinearMap x := by
   rw [counitInv_app_functor, Iso.app_hom]
 
+/-- The first step of the transported associator and left unitor: undoing the unit of `E` on the
+left factor. -/
+private theorem map_unitIso_inv_tensorHom_id_apply (X Y : C) (x : E.functor.obj X)
+    (y : E.functor.obj Y) :
+    (E.functor.map
+      ((E.unitIso.app X).inv ⊗ₘ 𝟙 Y : E.inverse.obj (E.functor.obj X) ⊗ Y ⟶ X ⊗ Y)).hom.toLinearMap
+      (E.functor.fiberTensorEquiv ω θ (E.inverse.obj (E.functor.obj X)) Y
+        ((E.counitInv.app (E.functor.obj X)).hom.toLinearMap x ⊗ₜ[k] y)) =
+      E.functor.fiberTensorEquiv ω θ X Y (x ⊗ₜ[k] y) := by
+  rw [E.functor.map_fiberTensorEquiv_tmul, map_unitInv_counitInv_apply, Functor.map_id,
+    FGComoduleCat.toLinearMap_id, LinearMap.id_apply]
+
 private theorem exists_associator (X Y Z : C) :
     ∃ f : E.functor.obj (E.inverse.obj (E.functor.obj (X ⊗ Y)) ⊗ Z) ≅
       E.functor.obj (X ⊗ E.inverse.obj (E.functor.obj (Y ⊗ Z))),
@@ -143,15 +174,11 @@ private theorem exists_associator (X Y Z : C) :
           (E.functor.fiberTensorEquiv ω θ Y Z (y ⊗ₜ[k] z))) := by
   refine ⟨E.functor.mapIso (((E.unitIso.app _).symm ⊗ᵢ Iso.refl _) ≪≫ α_ _ _ _ ≪≫
     (Iso.refl _ ⊗ᵢ E.unitIso.app _)), fun x y z => ?_⟩
-  rw [Functor.mapIso_hom, Iso.trans_hom, Iso.trans_hom, Functor.map_comp, Functor.map_comp,
-    FGComoduleCat.toLinearMap_comp, FGComoduleCat.toLinearMap_comp, LinearMap.comp_apply,
-    LinearMap.comp_apply, tensorIso_hom, tensorIso_hom, Iso.refl_hom, Iso.refl_hom, Iso.symm_hom,
-    map_tensorHom_fiberTensorEquiv_tmul, map_unitInv_counitInv_apply, Functor.map_id,
-    FGComoduleCat.toLinearMap_id, LinearMap.id_apply]
-  -- The unit isomorphism has source `(𝟭 C).obj (X ⊗ Y)`; reduce it to `X ⊗ Y`.
-  dsimp only [Functor.id_obj]
-  rw [E.functor.map_associator_fiberTensorEquiv, map_tensorHom_fiberTensorEquiv_tmul,
-    Functor.map_id, FGComoduleCat.toLinearMap_id, LinearMap.id_apply, map_unitIso_hom_apply]
+  simp only [Functor.mapIso_hom, Iso.trans_hom, Functor.map_comp, FGComoduleCat.toLinearMap_comp,
+    LinearMap.comp_apply, tensorIso_hom, Iso.refl_hom, Iso.symm_hom, Functor.id_obj]
+  rw [map_unitIso_inv_tensorHom_id_apply, E.functor.map_associator_fiberTensorEquiv,
+    E.functor.map_fiberTensorEquiv_tmul, map_unitIso_hom_apply]
+  simp only [Functor.map_id, FGComoduleCat.toLinearMap_id, LinearMap.id_apply]
 
 private theorem exists_leftUnitor (M : FGComoduleCat.{u, u, u} k B) :
     ∃ f : E.functor.obj (E.inverse.obj (E.functor.obj (𝟙_ C)) ⊗ E.inverse.obj M) ≅ M,
@@ -161,16 +188,11 @@ private theorem exists_leftUnitor (M : FGComoduleCat.{u, u, u} k B) :
           (E.counitInv.app M).hom.toLinearMap m)) = r • m := by
   refine ⟨E.functor.mapIso (((E.unitIso.app _).symm ⊗ᵢ Iso.refl _) ≪≫ λ_ _) ≪≫
     E.counitIso.app M, fun r m => ?_⟩
-  rw [Iso.trans_hom, Functor.mapIso_hom, Iso.trans_hom, Functor.map_comp,
-    FGComoduleCat.toLinearMap_comp, FGComoduleCat.toLinearMap_comp, LinearMap.comp_apply,
-    LinearMap.comp_apply, tensorIso_hom, Iso.refl_hom, Iso.symm_hom,
-    map_tensorHom_fiberTensorEquiv_tmul, map_unitInv_counitInv_apply, Functor.map_id,
-    FGComoduleCat.toLinearMap_id, LinearMap.id_apply]
-  -- The unit isomorphism has source `(𝟭 C).obj (𝟙_ C)`; reduce it to `𝟙_ C`.
-  dsimp only [Functor.id_obj]
-  rw [E.functor.map_leftUnitor_fiberTensorEquiv, LinearEquiv.apply_symm_apply,
-    LinearMap.map_smul, FGComoduleCat.hom_toLinearMap_apply, FGComoduleCat.hom_toLinearMap_apply,
-    ← Iso.app_inv, Iso.inv_hom_id_apply]
+  simp only [Functor.mapIso_hom, Iso.trans_hom, Functor.map_comp, FGComoduleCat.toLinearMap_comp,
+    LinearMap.comp_apply, tensorIso_hom, Iso.refl_hom, Iso.symm_hom, Functor.id_obj]
+  rw [map_unitIso_inv_tensorHom_id_apply, E.functor.map_leftUnitor_fiberTensorEquiv,
+    LinearEquiv.apply_symm_apply, LinearMap.map_smul, FGComoduleCat.hom_toLinearMap_apply,
+    FGComoduleCat.hom_toLinearMap_apply, ← Iso.app_inv, Iso.inv_hom_id_apply]
 
 /-- The coalgebra map `k → B` sending `1` to the matrix coefficient of the transported unit
 `E (𝟙_ C)` at its unit vector, which is group-like. -/
@@ -246,14 +268,15 @@ tensor product. -/
 theorem transportedCommRing_mul (a b : B) :
     letI := E.transportedCommRing ω θ
     a * b = (E.transportedTensorCoaction ω θ).coalgHom (a ⊗ₜ[k] b) :=
-  (rfl)
+  (E.coefficientCompatibility_transportedTensorPresentation ω θ).commSemiring_mul a b
 
 /-- The unit of `transportedCommRing` is the coefficient of `E (𝟙_ C)` at its unit vector. -/
 theorem transportedCommRing_one :
     letI := E.transportedCommRing ω θ
     (1 : B) = Comodule.matrixCoefficient (C := B) (E.functor.fiberUnitEquiv ω θ).toLinearMap
       ((E.functor.fiberUnitEquiv ω θ).symm 1) :=
-  E.transportedUnit_one ω θ
+  (E.coefficientCompatibility_transportedTensorPresentation ω θ).commSemiring_one.trans
+    (E.transportedUnit_one ω θ)
 
 /-- The product of coefficients of `E X` and `E Y` is the corresponding coefficient of
 `E (X ⊗ Y)`. -/

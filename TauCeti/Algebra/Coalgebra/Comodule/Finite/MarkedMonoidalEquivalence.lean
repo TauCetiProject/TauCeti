@@ -85,6 +85,14 @@ theorem map_fiberTensorEquiv {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y') :
   -- What remains is definitional: the underlying maps of `fiberTensorEquiv` and of `U.map`.
   exact h'
 
+/-- The naturality of the prescribed identification, evaluated at a pure tensor. -/
+theorem map_fiberTensorEquiv_tmul {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y')
+    (x : E.obj X) (y : E.obj Y) :
+    (E.map (f ⊗ₘ g)).hom.toLinearMap (E.fiberTensorEquiv ω θ X Y (x ⊗ₜ[k] y)) =
+      E.fiberTensorEquiv ω θ X' Y'
+        ((E.map f).hom.toLinearMap x ⊗ₜ[k] (E.map g).hom.toLinearMap y) :=
+  LinearMap.congr_fun (E.map_fiberTensorEquiv ω θ f g) (x ⊗ₜ[k] y)
+
 omit [MonoidalCategory C] [ω.Monoidal] in
 private theorem marking_hom_map_apply {X Y : C} (f : X ⟶ Y) (x : E.obj X) :
     (θ.hom.app Y).hom ((E.map f).hom.toLinearMap x) = (ω.map f).hom ((θ.hom.app X).hom x) :=
