@@ -22,6 +22,15 @@ integrability on the fibre suffices.
 The frame stabilizer and the Gram-orbit argument follow `New.Space.ratStabilizer` and
 `New.Space.gram_eq_iff_mem_orbit` in `Lib/Weil/Periods/DescentVanishing.lean` of
 lsernau/grh-lean at `72fead1`. The period calculation uses the orbit cutoff measure.
+
+The mathematical source of the unfolding is the calculation of the Fourier coefficient of a theta
+lift as a period over a stabilizer: the sum over the rational frames with a nondegenerate Gram
+matrix is one orbit, which unfolds into an integral over the quotient by the stabilizer. It is in
+P. Walls, *The theta correspondence, periods of automorphic forms and special values of standard
+automorphic L-functions*, arXiv:1501.01565 (2015), Section 2.1 and Proposition 2.1.1. The same
+unfolding of a theta series over the orbits of a rational group, with the stabilizers of the orbit
+points, computes the constant terms of theta series in S. Rallis, *On the Howe duality
+conjecture*, Compositio Math. 51 (1984), 333-399, Section 1.1.
 -/
 
 public section
