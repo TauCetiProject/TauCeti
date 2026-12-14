@@ -10,6 +10,7 @@ public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Quadratic
 public import TauCeti.LowDimTopology.Plumbing.NegativeDefinite
 
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Cycles of rational curves
@@ -100,6 +101,11 @@ theorem cycleIntersectionMatrix_isSymm (c : List ℤ) : (cycleIntersectionMatrix
   simp only [Matrix.transpose_apply, cycleIntersectionMatrix_apply, eq_comm (a := i)]
   split_ifs <;> simp_all [add_comm]
 
+/-- The intersection matrix of a cycle is Hermitian. -/
+theorem isHermitian_cycleIntersectionMatrix (c : List ℤ) :
+    (cycleIntersectionMatrix c).IsHermitian :=
+  Matrix.isHermitian_iff_isSymm.mpr (cycleIntersectionMatrix_isSymm c)
+
 /-- The intersection numbers of a cycle `∑ⱼ xⱼ Sⱼ` with the curve `Sᵢ`:
 `cᵢ xᵢ + xᵢ₊₁ + xᵢ₋₁`, with indices taken cyclically. -/
 theorem cycleIntersectionMatrix_mulVec_apply (c : List ℤ) (x : Fin c.length → ℤ)
@@ -158,8 +164,8 @@ theorem intersectionMatrix_cyclePlumbing {c : List ℤ} (hc : 3 ≤ c.length) :
   -- Adjacency in the cycle graph says that one index is the cyclic successor of the other.
   have hadj : (SimpleGraph.cycleGraph (n + 2)).Adj i j ↔
       finRotate _ j = i ∨ finRotate _ i = j := by
-    rw [SimpleGraph.cycleGraph_adj, sub_eq_iff_eq_add, sub_eq_iff_eq_add, finRotate_apply,
-      finRotate_apply, add_comm j, add_comm i, eq_comm (a := i), eq_comm (a := j)]
+    simp only [SimpleGraph.cycleGraph_adj, finRotate_apply, sub_eq_iff_eq_add]
+    grind
   -- The two neighbours of `i` are distinct because there are at least three curves.
   have hex : ¬(finRotate _ i = j ∧ finRotate _ j = i) := by
     rintro ⟨h₁, h₂⟩
@@ -206,20 +212,29 @@ theorem dotProduct_cycleIntersectionMatrix_mulVec_one (c : List ℤ) :
 
 /-! ### Negative definiteness -/
 
-private theorem getElem_fin_le {c : List ℤ} {a : ℤ} (h : ∀ b ∈ c, b ≤ a) (i : Fin c.length) :
-    c[i] ≤ a :=
-  h _ (List.getElem_mem _)
+/-- The pairing of the negated intersection form of a cycle, in the form used by
+`Matrix.posSemidef_iff_dotProduct_mulVec` and `Matrix.posDef_iff_dotProduct_mulVec`. -/
+private theorem star_dotProduct_neg_cycleIntersectionMatrix_mulVec (c : List ℤ)
+    (x : Fin c.length → ℤ) :
+    star x ⬝ᵥ (-cycleIntersectionMatrix c *ᵥ x) =
+      ∑ i, (x i - x (finRotate _ i)) ^ 2 - ∑ i, (c[i] + 2) * x i ^ 2 := by
+  rw [Matrix.neg_mulVec, dotProduct_neg, star_trivial, dotProduct_cycleIntersectionMatrix_mulVec,
+    neg_sub]
+
+/-- Each term of the dominance sum is nonpositive when every `cᵢ ≤ -2`. -/
+private theorem dominance_term_nonpos {c : List ℤ} (h : ∀ a ∈ c, a ≤ -2) (x : Fin c.length → ℤ)
+    (i : Fin c.length) : (c[i] + 2) * x i ^ 2 ≤ 0 := by
+  have hi : c[i] ≤ -2 := h _ (List.getElem_mem _)
+  exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (sq_nonneg _)
 
 /-- **A cycle of curves of self-intersection at most `-2` is negative semidefinite.** -/
 theorem posSemidef_neg_cycleIntersectionMatrix {c : List ℤ} (h : ∀ a ∈ c, a ≤ -2) :
     (-cycleIntersectionMatrix c).PosSemidef := by
   rw [Matrix.posSemidef_iff_dotProduct_mulVec]
-  refine ⟨(Matrix.isHermitian_iff_isSymm.mpr (cycleIntersectionMatrix_isSymm c)).neg,
-    fun x => ?_⟩
-  rw [Matrix.neg_mulVec, dotProduct_neg, star_trivial, dotProduct_cycleIntersectionMatrix_mulVec,
-    neg_sub, sub_nonneg]
-  refine (Finset.sum_nonpos fun i _ => ?_).trans (Finset.sum_nonneg fun i _ => sq_nonneg _)
-  exact mul_nonpos_of_nonpos_of_nonneg (by linarith [getElem_fin_le h i]) (sq_nonneg _)
+  refine ⟨(isHermitian_cycleIntersectionMatrix c).neg, fun x => ?_⟩
+  rw [star_dotProduct_neg_cycleIntersectionMatrix_mulVec, sub_nonneg]
+  exact (Finset.sum_nonpos fun i _ => dominance_term_nonpos h x i).trans
+    (Finset.sum_nonneg fun i _ => sq_nonneg _)
 
 /-- **A cycle of curves of self-intersection at most `-2`, one of them at most `-3`, is negative
 definite.** A vector with nonnegative self-pairing has vanishing cyclic differences, so it is
@@ -227,12 +242,9 @@ constant along the cycle, and it vanishes at a curve with `cᵢ ≤ -3`. -/
 theorem posDef_neg_cycleIntersectionMatrix {c : List ℤ} (h : ∀ a ∈ c, a ≤ -2)
     (h₃ : ∃ a ∈ c, a ≤ -3) : (-cycleIntersectionMatrix c).PosDef := by
   rw [Matrix.posDef_iff_dotProduct_mulVec]
-  refine ⟨(Matrix.isHermitian_iff_isSymm.mpr (cycleIntersectionMatrix_isSymm c)).neg,
-    fun x hx => ?_⟩
-  rw [Matrix.neg_mulVec, dotProduct_neg, star_trivial, dotProduct_cycleIntersectionMatrix_mulVec,
-    neg_sub, sub_pos]
-  have hterm (i : Fin c.length) : (c[i] + 2) * x i ^ 2 ≤ 0 :=
-    mul_nonpos_of_nonpos_of_nonneg (by linarith [getElem_fin_le h i]) (sq_nonneg _)
+  refine ⟨(isHermitian_cycleIntersectionMatrix c).neg, fun x hx => ?_⟩
+  rw [star_dotProduct_neg_cycleIntersectionMatrix_mulVec, sub_pos]
+  have hterm := dominance_term_nonpos h x
   refine lt_of_le_of_ne ((Finset.sum_nonpos fun i _ => hterm i).trans
     (Finset.sum_nonneg fun i _ => sq_nonneg _)) fun heq => hx ?_
   -- Both sums vanish: the dominance sum is nonpositive and the sum of squares nonnegative.
@@ -301,14 +313,10 @@ theorem HirzebruchJung.IsReduced.posDef_neg_cycleIntersectionMatrix {F : Type*} 
       simp only [List.mem_flatten, List.mem_replicate]
       exact ⟨_, ⟨hk.1, rfl⟩, List.mem_map_of_mem hb⟩
   -- Otherwise the cycle is empty, and the empty matrix is positive definite.
-  have hnil : (List.replicate k ((hjPeriod v₁ w).map fun b => -b)).flatten = [] := by
+  have : IsEmpty (Fin (List.replicate k ((hjPeriod v₁ w).map fun b => -b)).flatten.length) := by
     rcases not_and_or.mp hk with hk | hp
     · simp [not_not.mp hk]
     · simp [not_not.mp hp]
-  rw [Matrix.posDef_iff_dotProduct_mulVec]
-  refine ⟨(Matrix.isHermitian_iff_isSymm.mpr (cycleIntersectionMatrix_isSymm _)).neg,
-    fun x hx => (hx (funext fun i => ?_)).elim⟩
-  have hi := i.isLt
-  simp [hnil] at hi
+  exact Matrix.PosDef.of_isEmpty _
 
 end TauCeti
