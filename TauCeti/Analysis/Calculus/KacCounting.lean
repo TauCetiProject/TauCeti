@@ -29,17 +29,17 @@ function theorem this number does not depend on `v` near `u`
 (`IsCompact.eventually_encard_inter_preimage_singleton_eq`), since near each solution the marks
 stay inside, respectively outside, the set `B`.
 
-For maps of `EuclideanSpace ℝ (Fin n)`, the determinant of the derivative is that of the matrix of
-partial derivatives `TauCeti.derivMatrix F t = (∂ⱼ Fᵢ(t))ᵢⱼ`.
+For self-maps of `EuclideanSpace ℝ (Fin n)`, `TauCeti.derivMatrix F t` represents `fderiv ℝ F t`
+in the standard basis. At points where `F` is differentiable, this is the matrix of partial
+derivatives `(∂ⱼ Fᵢ(t))ᵢⱼ`. Elsewhere it is the zero matrix by the convention for `fderiv`.
 
 ## Main definitions
 
-* `TauCeti.derivMatrix F t`: the matrix `(∂ⱼ Fᵢ(t))ᵢⱼ` of first partial derivatives of
-  `F : ℝⁿ → ℝⁿ` at `t`.
+* `TauCeti.derivMatrix F t`: the matrix of `fderiv ℝ F t` in the standard basis of `ℝⁿ`.
 
 ## Main results
 
-* `TauCeti.det_derivMatrix`: its determinant is the determinant of the derivative of `F`.
+* `TauCeti.det_derivMatrix`: its determinant equals `(fderiv ℝ F t).det`.
 * `TauCeti.integral_bump_abs_det_fderiv_eq_ncard_levelSet`: Kac's counting formula, for a
   self-map of a finite-dimensional real inner product space.
 * `TauCeti.integral_bump_eq_ncard_levelSet`: the same for maps of `ℝⁿ`, with the determinant of
@@ -59,26 +59,27 @@ open scoped Topology
 
 namespace TauCeti
 
-/-! ### The matrix of partial derivatives -/
+/-! ### The matrix of the Fréchet derivative -/
 
 section DerivMatrix
 
 variable {n : ℕ}
 
-/-- The matrix of first partial derivatives `(∂ⱼ Fᵢ(t))ᵢⱼ` of `F : ℝⁿ → ℝⁿ` at `t`. Where `F` is
-not differentiable, `fderiv` is `0`, and so is this matrix. -/
+/-- The matrix of `fderiv ℝ F t` in the standard basis. If `F` is differentiable at `t`, this
+is the matrix of first partial derivatives `(∂ⱼ Fᵢ(t))ᵢⱼ`. Otherwise it is the zero matrix. -/
 noncomputable def derivMatrix (F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
     (t : EuclideanSpace ℝ (Fin n)) : Fin n → Fin n → ℝ :=
   fun i j ↦ fderiv ℝ F t (EuclideanSpace.single j 1) i
 
-/-- The entries of `derivMatrix F t` are the partial derivatives `∂ⱼ Fᵢ(t)`. -/
+/-- Entry `(i, j)` is the `i`-th coordinate of `fderiv ℝ F t` applied to the `j`-th basis vector.
+If `F` is differentiable at `t`, this entry is the partial derivative `∂ⱼ Fᵢ(t)`. -/
 @[simp]
 theorem derivMatrix_apply (F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
     (t : EuclideanSpace ℝ (Fin n)) (i j : Fin n) :
     derivMatrix F t i j = fderiv ℝ F t (EuclideanSpace.single j 1) i :=
   (rfl)
 
-/-- `derivMatrix F t` is the matrix of the derivative of `F` at `t` in the standard basis. -/
+/-- `derivMatrix F t` is the matrix of `fderiv ℝ F t` in the standard basis. -/
 theorem of_derivMatrix_eq_toMatrix (F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
     (t : EuclideanSpace ℝ (Fin n)) :
     Matrix.of (derivMatrix F t) = LinearMap.toMatrix (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
@@ -86,7 +87,8 @@ theorem of_derivMatrix_eq_toMatrix (F : EuclideanSpace ℝ (Fin n) → Euclidean
   ext i j
   simp [LinearMap.toMatrix_apply]
 
-/-- The determinant of the matrix of partial derivatives is the determinant of the derivative. -/
+/-- The determinant of `derivMatrix F t` equals `(fderiv ℝ F t).det`. At differentiable points
+this is the determinant of the matrix of partial derivatives `(∂ⱼ Fᵢ(t))ᵢⱼ`. -/
 theorem det_derivMatrix (F : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
     (t : EuclideanSpace ℝ (Fin n)) :
     (Matrix.of (derivMatrix F t)).det = (fderiv ℝ F t).det := by
