@@ -139,10 +139,14 @@ private theorem exists_mem_sections_pow_smul (y : D.right) :
     ∃ (k : ℕ) (x : D.left), (x, f ^ k • y) ∈ D.sections := by
   obtain ⟨k, x, hx⟩ := IsLocalizedModule.Away.surj
     (TensorProduct.mk R' L D.left 1) (algebraMap R R' f) (D.transition.symm (1 ⊗ₜ y))
-  refine ⟨k, x, ?_⟩
-  rw [mem_sections_iff, ← D.algebraMap_tmul, ← TensorProduct.mk_apply, ← hx,
-    ← algebraMap_smul L, map_smul, LinearEquiv.apply_symm_apply, smul_tmul', smul_eq_mul,
-    mul_one, map_pow, map_pow, ← IsScalarTower.algebraMap_apply]
+  refine ⟨k, x, (D.mem_sections_iff _).mpr ?_⟩
+  -- Apply `α` to `hx : f'ᵏ • α⁻¹ (1 ⊗ y) = 1 ⊗ x`.
+  calc D.transition (1 ⊗ₜ x)
+      = D.transition (algebraMap R' L (algebraMap R R' f ^ k) • D.transition.symm (1 ⊗ₜ y)) := by
+        rw [algebraMap_smul, hx, TensorProduct.mk_apply]
+    _ = algebraMap R L (f ^ k) ⊗ₜ y := by
+        simp [smul_tmul', IsScalarTower.algebraMap_apply R R' L]
+    _ = 1 ⊗ₜ (f ^ k • y) := D.algebraMap_tmul _ _
 
 /-- If `R` is dense in `R'` modulo every power of `f`, every element of the overlap is
 `α (1 ⊗ x) + 1 ⊗ y` with `x` in the image of the first comparison map. -/
@@ -174,12 +178,16 @@ private theorem exists_eq_transition_compareLeft_add
     simp only [map_mul, map_sub, map_pow, hf, ← IsScalarTower.algebraMap_apply] at hr hbL
     -- Both sides are `r' ⊗ f⁻ⁿ y`.
     refine ⟨b ⊗ₜ ⟨_, hx⟩, a • u ^ n • y, ?_⟩
-    rw [compareLeft_tmul, transition_tmul_smul, (D.mem_sections_iff _).mp hx, smul_tmul',
-      smul_eq_mul, mul_one, ← mul_algebraMap_tmul, ← D.mul_algebraMap_tmul 1, ← add_tmul,
-      hy, ← mul_algebraMap_tmul, ← hy, map_pow, hr]
-    congr 1
-    rw [map_pow]
-    linear_combination -hbL
+    calc l ⊗ₜ y = (l * algebraMap R L f ^ n) ⊗ₜ[R₂] (u ^ n • y) := by
+          rw [← map_pow, D.mul_algebraMap_tmul, ← hy]
+      _ = (algebraMap R' L b * algebraMap R L f ^ k + algebraMap R L a) ⊗ₜ (u ^ n • y) := by
+          congr 1
+          linear_combination hr - hbL
+      _ = algebraMap R' L b ⊗ₜ (f ^ k • u ^ n • y) + 1 ⊗ₜ (a • u ^ n • y) := by
+          rw [add_tmul, ← map_pow, D.mul_algebraMap_tmul, D.algebraMap_tmul]
+      _ = _ := by
+          rw [compareLeft_tmul, transition_tmul_smul, (D.mem_sections_iff _).mp hx, smul_tmul',
+            smul_eq_mul, mul_one]
 
 /-- If `R` is dense in `R'` modulo every power of `f`, the first comparison map
 `R' ⊗[R] sections D → M'` is surjective. -/
