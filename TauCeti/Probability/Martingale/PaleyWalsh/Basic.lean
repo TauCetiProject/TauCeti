@@ -552,6 +552,15 @@ theorem paleyWalshProcess_natCast_add_one {E : Type*} [AddCommMonoid E] [Neg E]
   rw [show ((n : ℤ) + 1).toNat = n + 1 by omega, Finset.sum_range_succ, add_assoc,
     paleyWalshIncrement_apply]
 
+/-- Each Paley–Walsh jump has the norm of its predictable amplitude, independently
+of the sign of the new bit. -/
+theorem norm_paleyWalshProcess_sub {E : Type*} [SeminormedAddCommGroup E]
+    (r : ℕ → Ω → Bool) (x : E) (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (ω : Ω) :
+    ‖paleyWalshProcess r x v (n + 1) ω - paleyWalshProcess r x v n ω‖ =
+      ‖v n (bitPrefix r n ω)‖ := by
+  rw [paleyWalshProcess_natCast_add_one, add_sub_cancel_left]
+  split <;> simp
+
 /-- The term added to the Paley–Walsh process at time `k + 1` is a function of the first `k + 1`
 bits. -/
 theorem paleyWalshIncrement_eq_comp_bitPrefix {E : Type*} [Neg E] (r : ℕ → Ω → Bool)
