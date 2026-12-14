@@ -188,8 +188,8 @@ theorem _root_.Complex.infDist_span_one (z : ℂ) :
   refine le_antisymm ((Metric.infDist_le_dist_of_mem hre).trans_eq ?_)
     ((Metric.le_infDist ⟨_, hre⟩).2 fun y hy ↦ ?_)
   · have : z - z.re = z.im * Complex.I := Complex.ext (by simp) (by simp)
-    rw [dist_eq_norm, this, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
-      Real.norm_eq_abs]
+    rw [dist_eq_norm, this]
+    simp
   · have him : (z - y).im = z.im := by simp [Complex.mem_span_one_iff.1 hy]
     rw [dist_eq_norm, ← him]
     exact Complex.abs_im_le_norm _

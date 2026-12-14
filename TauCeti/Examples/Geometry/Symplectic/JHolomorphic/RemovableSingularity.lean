@@ -130,7 +130,8 @@ theorem norm_normalPrimitive_span_one (z : ℂ) :
     ext ζ
     rw [LinearMap.coe_toContinuousLinearMap', normalPrimitive_span_one_apply]
     simp
-  rw [h, norm_smul, reCLM_norm, mul_one, Real.norm_eq_abs, abs_neg]
+  rw [h]
+  simp [norm_smul]
 
 /-- **The opposite sign gives a negative form.** The primitive `y dx = -β` has differential
 `(-β)_v(w) - (-β)_w(v) = -(dx ∧ dy)(v, w)`, which is negative on every complex line `(v, i v)`,
@@ -203,7 +204,8 @@ theorem inv_mem_span_one {z : ℂ} (hz : z ∈ ℝ ∙ (1 : ℂ)) : z⁻¹ ∈ �
 /-- The energy density of `u(z) = 1 / z` is `‖∂ₛu‖² = |z|⁻⁴`. -/
 theorem norm_fderiv_inv_apply_one_sq {z : ℂ} (hz : z ≠ 0) :
     ‖fderiv ℝ (fun w : ℂ ↦ w⁻¹) z 1‖ ^ 2 = ‖z‖⁻¹ ^ 4 := by
-  rw [fderiv_inv_apply_one hz, norm_neg, norm_inv, norm_pow, inv_pow, inv_pow, ← pow_mul]
+  rw [fderiv_inv_apply_one hz]
+  simp [inv_pow, ← pow_mul]
 
 /-- On the closed upper half-plane, the derivative of `1 / z` within the half-plane is its
 derivative, away from `0`. -/
