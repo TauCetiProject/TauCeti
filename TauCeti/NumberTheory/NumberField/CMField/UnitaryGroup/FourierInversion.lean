@@ -36,7 +36,7 @@ Let `δ ∈ E` be integral at every finite place with `δ * star δ = N ∈ ℕ`
   `TauCeti.WeilData.idealLattice_le_inv_smul_idealLattice`: `δ • 𝔞₀ⁿ ≤ 𝔞₀ⁿ`, `star δ • 𝔞₀ⁿ ≤ 𝔞₀ⁿ`,
   and `𝔞₀ⁿ ≤ δ⁻¹ • 𝔞₀ⁿ`.
 * `TauCeti.WeilData.relIndex_map_nsmul_idealLattice`: `[𝔞₀ⁿ : N • 𝔞₀ⁿ] = N ^ (2 r)`.
-* `TauCeti.WeilData.relIndex_star_smul_mul_relIndex_inv_smul_idealLattice`:
+* `TauCeti.WeilData.relIndex_star_smul_mul_relIndex_idealLattice_inv_smul`:
   `[𝔞₀ⁿ : star δ • 𝔞₀ⁿ] * [δ⁻¹ 𝔞₀ⁿ : 𝔞₀ⁿ] = N ^ (2 r)`.
 * `TauCeti.WeilData.sum_selfDualAddChar_inv_smul`,
   `TauCeti.WeilData.sum_selfDualAddChar_star_smul`: character orthogonality on the dual quotients.
@@ -126,9 +126,13 @@ theorem relIndex_map_nsmul_idealLattice (N : ℕ) :
   change (nsmulAddMonoidHom (α := W.realLattice n) N).range.index = _
   rw [AddSubgroup.index_range_nsmul, h_rank]
 
+private theorem zero_smul_idealLattice_toAddSubgroup :
+    ((0 : E) • W.idealLattice n).toAddSubgroup = ⊥ := by
+  rw [zero_smul, Submodule.zero_eq_bot, Submodule.bot_toAddSubgroup]
+
 /-- For `δ ∈ E` integral at every finite place with `δ * star δ = N`, the product of the
 indices `[𝔞₀ⁿ : star δ • 𝔞₀ⁿ]` and `[δ⁻¹ • 𝔞₀ⁿ : 𝔞₀ⁿ]` is `N ^ (2 * #(InfinitePlace E × n))`. -/
-theorem relIndex_star_smul_mul_relIndex_inv_smul_idealLattice {δ : E} {N : ℕ}
+theorem relIndex_star_smul_mul_relIndex_idealLattice_inv_smul {δ : E} {N : ℕ}
     (hδ : algebraMap E 𝔸ᶠ[E] δ ∈ integralAdeles (𝓞 E) E) (hN : δ * star δ = N) :
     (star δ • W.idealLattice n).toAddSubgroup.relIndex (W.idealLattice n).toAddSubgroup *
       (W.idealLattice n).toAddSubgroup.relIndex (δ⁻¹ • W.idealLattice n).toAddSubgroup =
@@ -141,7 +145,7 @@ theorem relIndex_star_smul_mul_relIndex_inv_smul_idealLattice {δ : E} {N : ℕ}
       simp only [AddSubgroup.mem_map, Submodule.mem_toAddSubgroup, nsmulAddMonoidHom_apply,
         zero_nsmul, AddSubgroup.mem_bot]
       exact ⟨fun ⟨_, _, h⟩ ↦ h.symm, fun h ↦ ⟨0, zero_mem _, h.symm⟩⟩
-    rw [star_zero, _root_.inv_zero, zero_smul, Submodule.zero_eq_bot, Submodule.bot_toAddSubgroup,
+    rw [star_zero, _root_.inv_zero, W.zero_smul_idealLattice_toAddSubgroup,
       AddSubgroup.relIndex_bot_right, mul_one, ← hbot, W.relIndex_map_nsmul_idealLattice 0]
   · have hδ_ne : δ ≠ 0 := fun h ↦ hN_ne (by simpa [h] using hN.symm)
     have h_small : (star δ • W.idealLattice n).toAddSubgroup.map
@@ -184,7 +188,6 @@ theorem sum_selfDualAddChar_inv_smul {δ : E} (hδ_ne : δ ≠ 0)
       if x ∈ star δ • W.idealLattice n then (Fintype.card Y : ℂ) else 0 := by
   classical
   let H := (W.idealLattice n).toAddSubgroup.addSubgroupOf (δ⁻¹ • W.idealLattice n).toAddSubgroup
-  let : Fintype ((δ⁻¹ • W.idealLattice n).toAddSubgroup ⧸ H) := Fintype.ofBijective _ hy
   let ψ₀ : AddChar (δ⁻¹ • W.idealLattice n).toAddSubgroup ℂ :=
     { toFun := fun v ↦ (W.selfDualAddChar (star (W.finImage x) ⬝ᵥ W.finImage (v : n → E)) : ℂ)
       map_zero_eq_one' := by simp [W.finImage_zero]
@@ -195,14 +198,11 @@ theorem sum_selfDualAddChar_inv_smul {δ : E} (hδ_ne : δ ≠ 0)
       ψ₀ v = (W.selfDualAddChar (star (W.finImage x) ⬝ᵥ W.finImage (v : n → E)) : ℂ) := rfl
   have hH : ∀ v ∈ H, ψ₀ v = 1 := fun v hv ↦ by
     rw [hψ₀, W.mem_idealLattice_iff_forall_selfDualAddChar.1 hx v hv, Circle.coe_one]
-  have hsum : ∑ i : Y, ψ₀ (y i) = ∑ q, ψ₀.quotientLift H hH q :=
-    Fintype.sum_bijective _ hy _ _ fun i ↦ (AddChar.quotientLift_mk ψ₀ H hH (y i)).symm
   have hiff : ψ₀ = 0 ↔ x ∈ star δ • W.idealLattice n := by
     rw [AddChar.eq_zero_iff, W.mem_star_smul_idealLattice_iff hδ_ne]
     exact ⟨fun hv u hu ↦ Circle.ext ((hψ₀ ⟨u, hu⟩).symm.trans (hv ⟨u, hu⟩)),
       fun hv ⟨u, hu⟩ ↦ by rw [hψ₀, hv u hu, Circle.coe_one]⟩
-  simp only [← hψ₀, hsum, AddChar.sum_eq_ite, AddChar.quotientLift_eq_zero_iff, hiff]
-  rw [Fintype.card_of_bijective hy]
+  simpa only [← hψ₀, hiff] using AddChar.sum_eq_ite_of_bijective_quotient ψ₀ H hH hy
 
 /-- For `x ∈ δ⁻¹ • 𝔞₀ⁿ`, the sum of `ψ₀((α⁻¹ γ_j)* (α⁻¹ x))` over any finite system of
 representatives `γ` of `𝔞₀ⁿ / star δ • 𝔞₀ⁿ` is `#Γ` if `x ∈ 𝔞₀ⁿ`, and `0` otherwise. -/
@@ -221,7 +221,6 @@ theorem sum_selfDualAddChar_star_smul {δ : E}
   · classical
     let H :=
       (star δ • W.idealLattice n).toAddSubgroup.addSubgroupOf (W.idealLattice n).toAddSubgroup
-    let : Fintype ((W.idealLattice n).toAddSubgroup ⧸ H) := Fintype.ofBijective _ hγ
     let ψ₀ : AddChar (W.idealLattice n).toAddSubgroup ℂ :=
       { toFun := fun v ↦ (W.selfDualAddChar (star (W.finImage (v : n → E)) ⬝ᵥ W.finImage x) : ℂ)
         map_zero_eq_one' := by simp [W.finImage_zero]
@@ -233,8 +232,6 @@ theorem sum_selfDualAddChar_star_smul {δ : E}
     have hH : ∀ v ∈ H, ψ₀ v = 1 := fun v hv ↦ by
       rw [hψ₀, (W.mem_star_smul_idealLattice_iff hδ_ne).1 (AddSubgroup.mem_addSubgroupOf.1 hv) x hx,
         Circle.coe_one]
-    have hsum : ∑ j : Γ, ψ₀ (γ j) = ∑ q, ψ₀.quotientLift H hH q :=
-      Fintype.sum_bijective _ hγ _ _ fun j ↦ (AddChar.quotientLift_mk ψ₀ H hH (γ j)).symm
     have hswap (v : n → E) : W.selfDualAddChar (star (W.finImage v) ⬝ᵥ W.finImage x) =
         (W.selfDualAddChar (star (W.finImage x) ⬝ᵥ W.finImage v))⁻¹ := by
       rw [W.selfDualAddChar_star_finImage_dotProduct, W.selfDualAddChar_star_finImage_dotProduct,
@@ -244,8 +241,7 @@ theorem sum_selfDualAddChar_star_smul {δ : E}
       exact ⟨fun hv u hu ↦
           inv_eq_one.1 (hswap u ▸ Circle.ext ((hψ₀ ⟨u, hu⟩).symm.trans (hv ⟨u, hu⟩))),
         fun hv ⟨u, hu⟩ ↦ by rw [hψ₀, hswap, hv u hu, inv_one, Circle.coe_one]⟩
-    simp only [← hψ₀, hsum, AddChar.sum_eq_ite, AddChar.quotientLift_eq_zero_iff, hiff]
-    rw [Fintype.card_of_bijective hγ]
+    simpa only [← hψ₀, hiff] using AddChar.sum_eq_ite_of_bijective_quotient ψ₀ H hH hγ
 
 private theorem card_eq_card_of_bijective_quotient_idealLattice_zero
     {Y Γ : Type*} [Fintype Y] [Fintype Γ]
@@ -261,9 +257,9 @@ private theorem card_eq_card_of_bijective_quotient_idealLattice_zero
           (W.idealLattice n).toAddSubgroup) ∘ γ)) :
     Fintype.card Y = Fintype.card Γ := by
   have h0 : ((0 : E)⁻¹ • W.idealLattice n).toAddSubgroup = ⊥ := by
-    rw [_root_.inv_zero, zero_smul, Submodule.zero_eq_bot, Submodule.bot_toAddSubgroup]
+    rw [_root_.inv_zero, W.zero_smul_idealLattice_toAddSubgroup]
   have hstar0 : (star (0 : E) • W.idealLattice n).toAddSubgroup = ⊥ := by
-    rw [star_zero, zero_smul, Submodule.zero_eq_bot, Submodule.bot_toAddSubgroup]
+    rw [star_zero, W.zero_smul_idealLattice_toAddSubgroup]
   have : Subsingleton ((0 : E)⁻¹ • W.idealLattice n).toAddSubgroup :=
     ⟨fun a b ↦ Subtype.ext <|
       (AddSubgroup.mem_bot.1 (h0 ▸ a.property)).trans
@@ -342,7 +338,7 @@ theorem relIndex_idealLattice_inv_smul {δ : E} {N : ℕ}
     (hδ : algebraMap E 𝔸ᶠ[E] δ ∈ integralAdeles (𝓞 E) E) (hN_ne : N ≠ 0) (hN : δ * star δ = N) :
     (W.idealLattice n).toAddSubgroup.relIndex (δ⁻¹ • W.idealLattice n).toAddSubgroup =
       N ^ Fintype.card (InfinitePlace E × n) := by
-  have h_prod := W.relIndex_star_smul_mul_relIndex_inv_smul_idealLattice (n := n) hδ hN
+  have h_prod := W.relIndex_star_smul_mul_relIndex_idealLattice_inv_smul (n := n) hδ hN
   have h_ne : _ * _ ≠ 0 := h_prod.trans_ne (pow_ne_zero _ hN_ne)
   let Q₁ := (δ⁻¹ • W.idealLattice n).toAddSubgroup ⧸
     (W.idealLattice n).toAddSubgroup.addSubgroupOf (δ⁻¹ • W.idealLattice n).toAddSubgroup
@@ -370,11 +366,11 @@ theorem relIndex_star_smul_idealLattice {δ : E} {N : ℕ}
     (hδ : algebraMap E 𝔸ᶠ[E] δ ∈ integralAdeles (𝓞 E) E) (hN : δ * star δ = N) :
     (star δ • W.idealLattice n).toAddSubgroup.relIndex (W.idealLattice n).toAddSubgroup =
       N ^ Fintype.card (InfinitePlace E × n) := by
-  have h_prod := W.relIndex_star_smul_mul_relIndex_inv_smul_idealLattice (n := n) hδ hN
+  have h_prod := W.relIndex_star_smul_mul_relIndex_idealLattice_inv_smul (n := n) hδ hN
   rcases eq_or_ne N 0 with rfl | hN_ne
   · have hδ0 : δ = 0 := by simpa using hN
     subst hδ0
-    rw [_root_.inv_zero, zero_smul, Submodule.zero_eq_bot, Submodule.bot_toAddSubgroup,
+    rw [_root_.inv_zero, W.zero_smul_idealLattice_toAddSubgroup,
       AddSubgroup.relIndex_bot_right, mul_one] at h_prod
     rw [h_prod, zero_pow_eq, zero_pow_eq]
     simp [mul_eq_zero]

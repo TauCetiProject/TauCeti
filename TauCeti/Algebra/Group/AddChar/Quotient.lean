@@ -33,7 +33,8 @@ lattice of integral adelic vectors modulo a smaller lattice.
   uniqueness properties of the induced character.
 * `AddChar.quotientLift_zero`, `AddChar.quotientLift_add`: descent of the trivial character and
   of a sum of characters.
-* `AddChar.sum_quotient_out_eq_ite`: the sum of `ψ` over representatives of the cosets of `H`.
+* `AddChar.sum_quotient_out_eq_ite`, `AddChar.sum_eq_ite_of_bijective_quotient`: the sum of `ψ` over
+  coset representatives of `H`.
 -/
 
 public section
@@ -109,6 +110,21 @@ theorem sum_quotient_out_eq_ite {R : Type*} [CommSemiring R] [IsDomain R] (ψ : 
     rw [← quotientLift_mk ψ H hψ, QuotientAddGroup.out_eq']
   simp_rw [hout]
   rw [sum_eq_ite]
+  exact if_congr (quotientLift_eq_zero_iff ψ H hψ) rfl rfl
+
+/-- **Orthogonality over an arbitrary system of coset representatives.** For an additive character
+`ψ` into a commutative semiring that is a domain, trivial on the normal subgroup `H`, and any
+finite family `y : ι → A` whose composition with `QuotientAddGroup.mk` is bijective, the sum of
+`ψ (y i)` equals `#ι` if `ψ = 0` and `0` otherwise. -/
+theorem sum_eq_ite_of_bijective_quotient {R ι : Type*} [CommSemiring R] [IsDomain R] [Fintype ι]
+    (ψ : AddChar A R) (H : AddSubgroup A) [H.Normal] (hψ : ∀ h ∈ H, ψ h = 1) {y : ι → A}
+    (hy : Function.Bijective (QuotientAddGroup.mk (s := H) ∘ y)) [Decidable (ψ = 0)] :
+    ∑ i : ι, ψ (y i) = if ψ = 0 then (Fintype.card ι : R) else 0 := by
+  classical
+  let : Fintype (A ⧸ H) := Fintype.ofBijective _ hy
+  have hsum : ∑ i : ι, ψ (y i) = ∑ q : A ⧸ H, ψ.quotientLift H hψ q :=
+    Fintype.sum_bijective _ hy _ _ fun i ↦ (quotientLift_mk ψ H hψ (y i)).symm
+  rw [hsum, sum_eq_ite, Fintype.card_of_bijective hy]
   exact if_congr (quotientLift_eq_zero_iff ψ H hψ) rfl rfl
 
 end AddChar
