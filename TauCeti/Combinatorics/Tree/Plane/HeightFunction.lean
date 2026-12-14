@@ -158,13 +158,7 @@ private theorem getD_heights_node_cons_succ (a : α) (ts f : PlaneForest α) (n 
       (heights (ts ++ f)).getD n 0 + if n < size ts then 1 else 0 := by
   simp only [heights_cons, PlaneTree.heights_node, heights_append, List.cons_append,
     List.getD_cons_succ]
-  split_ifs with h
-  · have hm : n < ((heights ts).map (· + 1)).length := by simpa using h
-    rw [List.getD_append _ _ _ _ hm, List.getD_append _ _ _ _ (by simpa using h),
-      List.getD_eq_getElem _ _ hm, List.getD_eq_getElem _ _ (by simpa using h), List.getElem_map]
-  · rw [List.getD_append_right _ _ _ _ (by simpa using h),
-      List.getD_append_right _ _ _ _ (by simpa using h)]
-    simp
+  split_ifs with h <;> simp [List.getD_eq_getElem?_getD, List.getElem?_append, h]
 
 /-- In the word of `ts ++ f`, the Łukasiewicz path stays above `-ts.length` up to time `n`
 exactly when `n` is less than the number of vertices of `ts`: the path first reaches
