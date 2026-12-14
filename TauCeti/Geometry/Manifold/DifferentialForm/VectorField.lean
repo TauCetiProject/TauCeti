@@ -248,7 +248,8 @@ theorem mextDeriv_apply_vectorField_of_mlieBracket_eq_zero {n : ℕ} {φ : Rough
   | zero =>
     have h := mextDeriv_ofFunction_apply (I := I) (fun y ↦ φ y 0) x (V 0 x)
     rw [← φ.eq_ofFunction] at h
-    rw [Fin.sum_univ_one, Fin.val_zero, pow_zero, one_smul, mvfderiv_apply_eq_mfderiv_apply]
+    rw [Fin.sum_univ_one, Fin.val_zero, pow_zero, one_smul,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
     have hv : (V · x) = ![V 0 x] := funext fun i ↦ by fin_cases i; rfl
     have hf : (fun y ↦ φ y (Fin.removeNth 0 (V · y))) = fun y ↦ φ y 0 :=
       funext fun y ↦ congrArg (φ y) (Subsingleton.elim _ _)

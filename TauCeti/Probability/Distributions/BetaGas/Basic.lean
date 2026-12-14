@@ -9,8 +9,12 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Data.Fin.StrictAnti
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Distributions.OrderStatistic.Joint
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Topology.Constructions.Pi
 
 /-!
@@ -28,6 +32,11 @@ it does not represent an infinite singularity there.
 For one particle the gas is the law on `ℝ` with density proportional to `exp (-(β / 2) V)`.
 For `β = 0` and `n ≠ 0` the weight is the constant `1`, so the partition function and the measure
 are zero.
+The measure is invariant under permutations of the particles, which are almost everywhere
+distinct, so it has `n!` times the mass of the strictly decreasing chamber and `n!` times its
+restriction there gives every permutation-invariant statistic the same law
+(`TauCeti.Probability.betaGasMeasure_univ_eq_factorial_mul_setOf_strictAnti`,
+`TauCeti.Probability.map_smul_restrict_setOf_strictAnti_betaGasMeasure`).
 The factor `β n / 2` corresponds to the `1 / √n` eigenvalue scaling for invariant ensembles
 and to the `n²` speed of empirical-measure large deviations.
 
@@ -95,6 +104,26 @@ theorem betaGasWeight_pos (n : ℕ) (β : ℝ) (V : ℝ → ℝ) {x : Fin n → 
   intro j hj
   have hne : i ≠ j := ne_of_lt (Finset.mem_Ioi.mp hj)
   exact Real.rpow_pos_of_pos (abs_pos.mpr (sub_ne_zero.mpr (fun h => hne (hx h)))) β
+
+/-- Away from collisions, the logarithm of the beta-gas weight is the potential term plus `β`
+times the sum of the pair logarithms. -/
+theorem log_betaGasWeight_of_injective (n : ℕ) (β : ℝ) (V : ℝ → ℝ) {x : Fin n → ℝ}
+    (hx : Function.Injective x) :
+    Real.log (betaGasWeight n β V x) =
+      -(β * (n : ℝ) / 2) * ∑ i, V (x i) +
+        β * ∑ i : Fin n, ∑ j ∈ Finset.Ioi i, Real.log |x i - x j| := by
+  have hpos (i j : Fin n) (hj : j ∈ Finset.Ioi i) : 0 < |x i - x j| :=
+    abs_pos.mpr (sub_ne_zero.mpr fun h ↦ (Finset.mem_Ioi.mp hj).ne (hx h))
+  have hne (i : Fin n) : ∀ j ∈ Finset.Ioi i, |x i - x j| ^ β ≠ 0 :=
+    fun j hj ↦ (rpow_pos_of_pos (hpos i j hj) β).ne'
+  rw [betaGasWeight_def, Real.log_mul (exp_ne_zero _)
+      (Finset.prod_ne_zero_iff.mpr fun i _ ↦ Finset.prod_ne_zero_iff.mpr (hne i)),
+    Real.log_exp, Real.log_prod fun i _ ↦ Finset.prod_ne_zero_iff.mpr (hne i)]
+  refine congrArg (fun t ↦ -(β * (n : ℝ) / 2) * ∑ i, V (x i) + t) ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Real.log_prod (hne i), Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j hj ↦ Real.log_rpow (hpos i j hj) β
 
 /-- For nonzero inverse temperature, the weight vanishes exactly at collisions. -/
 theorem betaGasWeight_eq_zero_iff (n : ℕ) {β : ℝ} (hβ : β ≠ 0) (V : ℝ → ℝ)
@@ -169,6 +198,14 @@ theorem betaGasPartitionFunction_pos_of_integrable (n : ℕ) (β : ℝ) (V : ℝ
   exact lt_of_lt_of_le
     ((volume : Measure (Fin n → ℝ)).measure_pos_of_mem_nhds
       (TauCeti.isOpen_setOf_injective.mem_nhds hx₀)) (measure_mono hsupport)
+
+/-- For an integrable weight, the partition function is the lower integral of the weight. -/
+theorem ofReal_betaGasPartitionFunction (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
+    (hint : Integrable (betaGasWeight n β V) (volume : Measure (Fin n → ℝ))) :
+    ENNReal.ofReal (betaGasPartitionFunction n β V) =
+      ∫⁻ x, ENNReal.ofReal (betaGasWeight n β V x) := by
+  rw [betaGasPartitionFunction_def,
+    ofReal_integral_eq_lintegral_ofReal hint (.of_forall (betaGasWeight_nonneg n β V))]
 
 /-- The partition function is positive exactly when the weight is integrable. -/
 theorem betaGasPartitionFunction_pos_iff (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
@@ -259,6 +296,20 @@ theorem betaGasMeasure_def (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
       (volume : Measure (Fin n → ℝ)).withDensity
         (fun x => ENNReal.ofReal (betaGasPDFReal n β V x)) := (rfl)
 
+/-- With a positive partition function, the beta-gas measure is the measure with the unnormalized
+weight as density, scaled by the inverse of the partition function. -/
+theorem betaGasMeasure_eq_inv_smul_withDensity (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
+    (hpos : 0 < betaGasPartitionFunction n β V) :
+    betaGasMeasure n β V = (ENNReal.ofReal (betaGasPartitionFunction n β V))⁻¹ •
+      (volume : Measure (Fin n → ℝ)).withDensity
+        fun x => ENNReal.ofReal (betaGasWeight n β V x) := by
+  rw [betaGasMeasure_def, ← withDensity_smul' _ _
+    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hpos).ne')]
+  congr 1
+  funext x
+  rw [Pi.smul_apply, smul_eq_mul, betaGasPDFReal_def, ENNReal.ofReal_div_of_pos hpos,
+    div_eq_mul_inv, mul_comm]
+
 /-- The mass of a set is the integral of the beta-gas density over it. -/
 theorem betaGasMeasure_apply (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (s : Set (Fin n → ℝ)) :
     betaGasMeasure n β V s =
@@ -283,10 +334,7 @@ theorem measurePreserving_comp_perm_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ
     MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ) (betaGasMeasure n β V)
       (betaGasMeasure n β V) := by
   let e : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) := MeasurableEquiv.arrowCongr' σ.symm (.refl ℝ)
-  have he : ⇑e = fun x ↦ x ∘ σ := by
-    ext x i
-    rw [← MeasurableEquiv.coe_toEquiv]
-    exact Equiv.arrowCongr'_apply σ.symm (Equiv.refl ℝ) x i
+  have he : ⇑e = fun x ↦ x ∘ σ := MeasurableEquiv.coe_arrowCongr'_symm_refl σ
   have hvol : MeasurePreserving e volume volume :=
     volume_preserving_arrowCongr' σ.symm (.refl ℝ) (.id volume)
   have hpdf : (fun x ↦ ENNReal.ofReal (betaGasPDFReal n β V x)) ∘ e =
@@ -297,6 +345,33 @@ theorem measurePreserving_comp_perm_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ
   refine ⟨e.measurable, ?_⟩
   conv_lhs => rw [betaGasMeasure_def, ← hpdf]
   rw [e.measurableEmbedding.map_withDensity_comp, hvol.map_eq, betaGasMeasure_def]
+
+/-- Under the beta-gas measure the particles are almost everywhere at distinct positions, since
+the measure has a density with respect to Lebesgue measure. -/
+theorem ae_injective_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
+    ∀ᵐ x ∂betaGasMeasure n β V, Function.Injective x :=
+  (withDensity_absolutelyContinuous _ _).ae_le (ae_injective_pi fun _ : Fin n ↦ volume)
+
+/-- The beta-gas measure has `n!` times the mass of the strictly decreasing chamber: it is
+invariant under the `n!` permutations of the coordinates, which permute the chambers, and the
+particles are almost everywhere distinct. -/
+theorem betaGasMeasure_univ_eq_factorial_mul_setOf_strictAnti (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
+    betaGasMeasure n β V Set.univ = n.factorial * betaGasMeasure n β V {x | StrictAnti x} := by
+  have h := measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp
+    (measurePreserving_comp_perm_betaGasMeasure n β V) (ae_injective_betaGasMeasure n β V)
+    (S := Set.univ) (fun _ _ ↦ Iff.rfl) Fin.revPerm
+  rwa [Set.univ_inter, setOf_strictMono_comp_revPerm] at h
+
+/-- A permutation-invariant statistic has the same law under the beta-gas measure as under
+`n!` times its restriction to the strictly decreasing chamber. -/
+theorem map_smul_restrict_setOf_strictAnti_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
+    {X : Type*} [MeasurableSpace X] {F : (Fin n → ℝ) → X} (hF : Measurable F)
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) :
+    ((n.factorial : ENNReal) • (betaGasMeasure n β V).restrict {x | StrictAnti x}).map F =
+      (betaGasMeasure n β V).map F := by
+  rw [Measure.map_smul _ hF.aemeasurable, map_eq_nsmul_map_restrict_setOf_strictMono_comp
+    (measurePreserving_comp_perm_betaGasMeasure n β V) (ae_injective_betaGasMeasure n β V)
+    hF hFσ Fin.revPerm, setOf_strictMono_comp_revPerm, Nat.cast_smul_eq_nsmul]
 
 /-- Integrals against the beta-gas measure are weighted integrals against product volume. -/
 theorem integral_betaGasMeasure_eq_integral_smul {E : Type*}

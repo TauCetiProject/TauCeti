@@ -654,7 +654,7 @@ def comp (b : LocalHomogeneousSymbol U W Y m') (a : LocalHomogeneousSymbol U V W
   zero_covector x := by simp
   contDiffOn_coefficient :=
     -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map.
-    ((((ContinuousLinearMap.compL ℂ V W Y).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn
+    ((((ContinuousLinearMap.compL ℂ V W Y).bilinearRestrictScalars ℝ ℝ).contDiff.comp_contDiffOn
       b.contDiffOn_coefficient).clm_apply a.contDiffOn_coefficient).congr fun _ _ => by simp
   homogeneous x ξ t ht := by
     ext v
@@ -991,7 +991,7 @@ theorem spatialDeriv_comp (v : CoordinateSpace n) :
     (b.comp a).spatialDeriv v = (b.spatialDeriv v).comp a + b.comp (a.spatialDeriv v) :=
   ext_of_mem fun x hx ξ hξ => by
     -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map.
-    have h := ((ContinuousLinearMap.compL ℂ V W Y).bilinearRestrictScalars ℝ).fderiv_of_bilinear
+    have h := ((ContinuousLinearMap.compL ℂ V W Y).bilinearRestrictScalars ℝ ℝ).fderiv_of_bilinear
       (b.differentiableAt_coefficient_position hx hξ)
       (a.differentiableAt_coefficient_position hx hξ)
     rw [coefficient_add, Pi.add_apply, add_comm (_ : V →L[ℂ] Y)]
@@ -1006,7 +1006,7 @@ theorem frequencyDeriv_comp (w : CoordinateSpace n) :
         (b.comp (a.frequencyDeriv w)).castDegree (by ring) :=
   ext_of_mem fun x hx ξ hξ => by
     -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map.
-    have h := ((ContinuousLinearMap.compL ℂ V W Y).bilinearRestrictScalars ℝ).fderiv_of_bilinear
+    have h := ((ContinuousLinearMap.compL ℂ V W Y).bilinearRestrictScalars ℝ ℝ).fderiv_of_bilinear
       (b.differentiableAt_coefficient_frequency hx hξ)
       (a.differentiableAt_coefficient_frequency hx hξ)
     rw [coefficient_add, Pi.add_apply, add_comm (_ : V →L[ℂ] Y)]
