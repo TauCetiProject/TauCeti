@@ -102,10 +102,10 @@ end TauCeti
 
 namespace NormedSpace
 
-variable (𝕜 E : Type*) [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+variable (𝕜 E : Type*) [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
 
-/-- The canonical image of a Banach space in its bidual is closed: it is complete, since the
-canonical embedding is isometric. -/
+/-- The canonical image of a complete seminormed space in its bidual is closed: it is complete,
+since the canonical embedding is isometric. -/
 theorem isClosed_range_inclusionInDoubleDual : IsClosed (range (inclusionInDoubleDual 𝕜 E)) :=
   -- `inclusionInDoubleDualLi` is `inclusionInDoubleDual` bundled as a linear isometry
   (inclusionInDoubleDualLi 𝕜 (E := E)).isometry.isUniformInducing.isComplete_range.isClosed

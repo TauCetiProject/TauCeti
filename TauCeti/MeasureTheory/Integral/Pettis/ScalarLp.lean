@@ -357,9 +357,12 @@ finite measure is the Pettis integral of `f` over `A`. -/
 theorem pettisLpCLM_indicatorConstLp {A : Set S} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
     pettisLpCLM f hf hfp hq (indicatorConstLp q hA hμA 1) = pettisIntegral 𝕜 (μ.restrict A) f := by
   have : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.2 hμA
-  simpa only [indicatorConstLp, ← Pi.one_def, one_smul] using
-    pettisLpCLM_toLp_indicator (hf := hf) (hfp := hfp) (hq := hq)
-      hA.nullMeasurableSet (memLp_const (1 : 𝕜))
+  have h1 : MemLp (fun _ ↦ (1 : 𝕜)) q (μ.restrict A) := memLp_const 1
+  -- Identify the indicator with the class of `𝟙_A • 1` through their a.e. representatives.
+  have hind : indicatorConstLp q hA hμA (1 : 𝕜) =
+      ((memLp_indicator_iff_restrict hA.nullMeasurableSet).2 h1).toLp _ :=
+    Lp.ext (indicatorConstLp_coeFn.trans (MemLp.coeFn_toLp _).symm)
+  rw [hind, pettisLpCLM_toLp_indicator hA.nullMeasurableSet h1, ← Pi.one_def, one_smul]
 
 end Values
 
