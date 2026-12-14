@@ -295,7 +295,7 @@ theorem ouSemigroup_exp_mul_inner (t c : ℝ) (v x : EuclideanSpace ℝ ι) :
     ouSemigroup t (fun y ↦ Real.exp (c * ⟪v, y⟫)) x =
       Real.exp (c * Real.exp (-t) * ⟪v, x⟫ +
         max (1 - Real.exp (-2 * t)) 0 * c ^ 2 * ‖v‖ ^ 2 / 2) := by
-  rw [ouSemigroup_eq_integral_stdGaussian]
+  rw [ouSemigroup_def, integral_ouKernel_eq_integral_stdGaussian]
   set σ := √(1 - Real.exp (-2 * t)) with hσ
   have hsplit (z : EuclideanSpace ℝ ι) :
       Real.exp (c * ⟪v, Real.exp (-t) • x + σ • z⟫) =
