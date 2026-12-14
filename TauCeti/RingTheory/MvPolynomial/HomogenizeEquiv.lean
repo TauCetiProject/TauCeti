@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Block.Homogenize
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Fixed-degree homogenization of bounded-degree polynomials
@@ -281,55 +281,15 @@ variable {k}
 theorem coneChartEval_X (g : ι → A) {i : ι} (hg : IsUnit (g i)) (l : ι) :
     coneChartEval k g hg (X l) = (↑(hg.unit⁻¹) : A) * g l := by simp [coneChartEval]
 
-/-- Homogenizing `P` with respect to `X i` in degree `P.totalDegree`. -/
-noncomputable def coneChartHomogenize (i : ι) (P : MvPolynomial ι k) : MvPolynomial ι k :=
-  rename (Option.elim' i id)
-    (homogenizeEquiv ι k P.totalDegree
-      ⟨P, (mem_restrictTotalDegree ι P.totalDegree P).mpr le_rfl⟩)
-
-/-- Unfolding lemma for `coneChartHomogenize`. -/
-theorem coneChartHomogenize_def (i : ι) (P : MvPolynomial ι k) :
-    coneChartHomogenize i P =
-      rename (Option.elim' i id)
-        (homogenizeEquiv ι k P.totalDegree
-          ⟨P, (mem_restrictTotalDegree ι P.totalDegree P).mpr le_rfl⟩) :=
-  (rfl)
-
-/-- `coneChartHomogenize i P` is homogeneous of degree `P.totalDegree`. -/
-theorem isHomogeneous_coneChartHomogenize (i : ι) (P : MvPolynomial ι k) :
-    (coneChartHomogenize i P).IsHomogeneous P.totalDegree :=
-  (homogenizeEquiv ι k P.totalDegree
-    ⟨P, (mem_restrictTotalDegree ι P.totalDegree P).mpr le_rfl⟩).property.rename_isHomogeneous
-
-/-- Evaluating `coneChartHomogenize i P` at any tuple `w` with `w i = 1` agrees with
-evaluating `P` at `w`. -/
-@[simp]
-theorem aeval_coneChartHomogenize_of_eq_one {w : ι → A} {i : ι} (hw : w i = 1)
+/-- Evaluating the homogenization `P.homogenizeWith (X i) P.totalDegree` at `w` (with `w i` a
+unit) is associated to evaluating `P` at `(w i)⁻¹ • w`. -/
+theorem associated_aeval_homogenizeWith_X {w : ι → A} {i : ι} (hwi : IsUnit (w i))
     (P : MvPolynomial ι k) :
-    aeval w (coneChartHomogenize i P) = aeval w P := by
-  let f : restrictTotalDegree ι k P.totalDegree :=
-    ⟨P, (mem_restrictTotalDegree ι P.totalDegree P).mpr le_rfl⟩
-  calc
-    aeval w (coneChartHomogenize i P)
-        = aeval (Option.elim' 1 w)
-            (homogenizeEquiv ι k P.totalDegree f : MvPolynomial (Option ι) k) := by
-          rw [coneChartHomogenize, aeval_rename]
-          congr 1; ext (_ | l) <;> simp [hw]
-    _ = aeval w (aeval (Option.elim' 1 X)
-          (homogenizeEquiv ι k P.totalDegree f : MvPolynomial (Option ι) k)) :=
-          (aeval_aeval_option_elim_one_X w _).symm
-    _ = aeval w P := by
-          rw [aeval_homogenizeEquiv_one_X]
-
-/-- Evaluating `coneChartHomogenize i P` at `w` (with `w i` a unit) is associated to evaluating `P`
-at `(w i)⁻¹ • w`. -/
-theorem associated_aeval_coneChartHomogenize {w : ι → A} {i : ι} (hwi : IsUnit (w i))
-    (P : MvPolynomial ι k) :
-    Associated (aeval w (coneChartHomogenize i P)) (coneChartEval k w hwi P) := by
+    Associated (aeval w (P.homogenizeWith (X i) P.totalDegree)) (coneChartEval k w hwi P) := by
   refine ⟨hwi.unit⁻¹ ^ P.totalDegree, ?_⟩
-  rw [coneChartEval_def, ← aeval_coneChartHomogenize_of_eq_one
-    (w := (↑(hwi.unit⁻¹) : A) • w) (i := i) (by simp [hwi.val_inv_mul]) P,
-    (isHomogeneous_coneChartHomogenize i P).aeval_smul_of_algebra,
+  rw [coneChartEval_def, ← apply_homogenizeWith_eq_of_map_eq_one
+    (aeval ((↑(hwi.unit⁻¹) : A) • w)) (L := X i) (by simp [hwi.val_inv_mul]) le_rfl,
+    (isHomogeneous_homogenizeWith (isHomogeneous_X k i)).aeval_smul_of_algebra,
     smul_eq_mul, mul_comm, Units.val_pow_eq_pow_val]
 
 end Chart

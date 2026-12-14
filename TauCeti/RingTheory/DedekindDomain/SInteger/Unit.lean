@@ -35,11 +35,12 @@ for global fields"*. This file supplies the finite-generation half.
   to a product" — but is not that statement: the map here is defined *on* the `S`-units and its
   kernel is the `∅`-units.
 
-The argument is one application of `Group.fg_of_fg_ker_of_fg_range`. Sending an `S`-unit to its
+The argument is one application of Mathlib's `IsMulFG.of_ker_le`. Sending an `S`-unit to its
 tuple of valuations at the primes *in* `S` gives `Set.unitValuation`, a homomorphism to `ℤ^S`; its
-image is a subgroup of a finitely generated commutative group and so is finitely generated, and its
-kernel is the group of `∅`-units (`Set.unitValuation_ker`), which is `Rˣ`
-(`Set.unitEmptyEquivUnits`). An extension of finitely generated groups is finitely generated.
+image is a subgroup of a finitely generated commutative group and so is finitely generated
+(Mathlib's `CommGroup.isMulFG_subgroup`), and its kernel is the group of `∅`-units
+(`Set.unitValuation_ker`), which is `Rˣ` (`Set.unitEmptyEquivUnits`). An extension of finitely
+generated groups is finitely generated.
 
 `Set.unit_mono` — the `S`-units grow with `S` — is what lets `unit_fg` identify the kernel
 subgroup with the `∅`-units along `Subgroup.subgroupOfEquivOfLe`; it is not in Mathlib.
@@ -150,13 +151,13 @@ theorem unit_fg [Finite S] (hu : Group.FG ((∅ : Set (HeightOneSpectrum R)).uni
     Group.FG (S.unit K) := by
   -- `Group.FG (↥S → Multiplicative ℤ)` is Mathlib's `Pi.instGroupFG` composed with
   -- `Group.fg_of_mul_group_fg` and `AddGroup.FG ℤ`; instance search finds it from `[Finite S]`
-  -- and the range side from `Subgroup.fg_of_commGroup`, the only instance that can discharge it
+  -- and the range side from Mathlib's `CommGroup.isMulFG_subgroup`
   have : Group.FG (unitValuation S K).ker := by
     rw [unitValuation_ker]
     exact Group.fg_of_surjective
       (f := (Subgroup.subgroupOfEquivOfLe (unit_mono K S.empty_subset)).symm.toMonoidHom)
       (Subgroup.subgroupOfEquivOfLe (unit_mono K S.empty_subset)).symm.surjective
-  exact Group.fg_of_fg_ker_of_fg_range (unitValuation S K)
+  exact IsMulFG.of_ker_le (unitValuation S K) le_rfl
 
 /-- The `∅`-units are exactly the units of the base ring: `Set.unit ∅ K ≃* Rˣ`. The `∅`-integers
 are the base ring `R` (`IsDedekindDomain.integerEmptyEquiv`), and `S`-units are the units of the

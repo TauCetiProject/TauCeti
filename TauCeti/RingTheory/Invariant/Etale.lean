@@ -76,7 +76,7 @@ private theorem exists_mem_span_smul_sub_forall_smul_notMem [Finite G] (q : Idea
   have hJ (h : G) : ¬ J ≤ q.comap (MulSemiringAction.toRingHom G B h) := by
     intro hsub
     -- A finite intersection of ideals lies in a prime only if one of the ideals does.
-    obtain ⟨g, -, hg⟩ := ((Ideal.comap_isPrime (MulSemiringAction.toRingHom G B h) q).inf_le'
+    obtain ⟨g, -, hg⟩ := ((Ideal.comap_isPrime q (MulSemiringAction.toRingHom G B h)).inf_le'
       (s := (Finset.univ : Finset {g : G // g ≠ 1}))).mp (by rwa [Finset.inf_univ_eq_iInf])
     -- The displacement by `g` of `h⁻¹ • b_{h g h⁻¹}` is carried by `h` to a displacement by
     -- the conjugate `h g h⁻¹ ≠ 1`, which lies outside `q`.

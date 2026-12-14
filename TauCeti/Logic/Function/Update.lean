@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Defs
+public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Data.Finset.Insert
 public import Mathlib.Data.Set.Function
+
+import Mathlib.Algebra.Group.Basic
+import Mathlib.Data.Fintype.EquivFin
 
 /-!
 # Agreement of functions away from a finite set
@@ -21,6 +26,9 @@ Applying an involution at one coordinate of a dependent function is itself an in
 (`Function.Involutive.update`).
 
 ## Main results
+
+* `Function.sub_eq_sub_of_update_sub_eq_update_sub`: on a finite product, functions with the
+  same single-coordinate differences differ by a constant.
 
 * `Finset.forall_notMem_iff_forall_notMem_insert`: a property holds away from `s` iff it holds
   away from `insert a s` and at `a`, for `a ∉ s`.
@@ -64,6 +72,41 @@ theorem forall_notMem_iff_forall_notMem_insert {s : Finset α} {a : α} {p : α 
 end Finset
 
 namespace Function
+
+/-- On a finite dependent product, two functions with the same differences under updates
+from a reference coordinate value differ by a constant.
+
+Adapted from `log_weight_eq_at_zero_of_update_sub` in B. Braams's `lean-MSSS`,
+`MSSS/Lattice/MarkovField.lean` (<https://github.com/bjbraams/lean-MSSS>), with an arbitrary
+reference configuration and additive commutative group. -/
+theorem sub_eq_sub_of_update_sub_eq_update_sub [Finite α] {β : α → Type*} {M : Type*}
+    [AddCommGroup M] (f w : (∀ i, β i) → M) (a : ∀ i, β i)
+    (h : ∀ i x y, f (update x i y) - f (update x i (a i)) =
+      w (update x i y) - w (update x i (a i))) (x : ∀ i, β i) :
+    f x - w x = f a - w a := by
+  have := Fintype.ofFinite α
+  let u (T : Finset α) (j : α) : β j := if j ∈ T then x j else a j
+  have hu (T : Finset α) : f (u T) - w (u T) = f a - w a := by
+    induction T using Finset.induction_on with
+    | empty =>
+      have he : u ∅ = a := funext fun j ↦ by simp [u]
+      rw [he]
+    | insert i T hi ih =>
+      have hup : update (u T) i (x i) = u (insert i T) := by
+        funext j
+        by_cases hji : j = i
+        · subst hji; simp [u]
+        · simp [u, hji]
+      have hz : update (u T) i (a i) = u T :=
+        update_eq_self_iff.2 (by simp [u, hi])
+      have hv := h i (u T) (x i)
+      rw [hup, hz] at hv
+      calc
+        f (u (insert i T)) - w (u (insert i T)) = f (u T) - w (u T) := by
+          rw [sub_eq_sub_iff_add_eq_add] at hv ⊢
+          exact hv.trans (add_comm _ _)
+        _ = f a - w a := ih
+  simpa [u] using hu Finset.univ
 
 /-- Applying an involution at one coordinate of a dependent function is an involution. -/
 theorem Involutive.update {β : α → Type*} {a : α} {f : β a → β a}

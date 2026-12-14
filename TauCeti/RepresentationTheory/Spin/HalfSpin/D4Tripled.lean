@@ -415,14 +415,15 @@ theorem d4SpinPlusBlockEquiv_serreE (hline : P.line = ⊥) (i : Fin 4)
         (P.typeDSpinPlusLieRep b hline (TypeDStd.rootGenerator 4 (by omega) (.inl i)) x) =
       (D4Tripled.weightTable.raisingMatrixQ i).submatrix Subtype.val Subtype.val *ᵥ
         P.d4SpinPlusBlockEquiv b x := by
-  apply (P.d4SpinPlusBasis b).intertwines_of_apply
-    (P.d4SpinPlusBlockEquiv b).toLinearMap
-    (f := P.typeDSpinPlusLieRep b hline
+  apply (P.d4SpinPlusBasis b).comp_apply_eq_of_apply
+    (P.d4SpinPlusBlockEquiv b)
+    (P.typeDSpinPlusLieRep b hline
       (TypeDStd.rootGenerator 4 (by omega) (.inl i)))
-    (g := Matrix.mulVecLin
+    (Matrix.mulVecLin
       ((D4Tripled.weightTable.raisingMatrixQ i).submatrix Subtype.val Subtype.val))
+    (P.d4SpinPlusBlockEquiv b)
   intro s
-  simpa only [LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply, d4SpinPlusBasis,
+  simpa only [Matrix.mulVecLin_apply, d4SpinPlusBasis,
     coe_basisOfLinearIndependentOfCardEqFinrank'] using
     P.d4SpinPlusBlockEquiv_serreE_exteriorBasis b hline i s
 
@@ -435,14 +436,15 @@ theorem d4SpinPlusBlockEquiv_serreF (hline : P.line = ⊥) (i : Fin 4)
         (P.typeDSpinPlusLieRep b hline (TypeDStd.rootGenerator 4 (by omega) (.inr i)) x) =
       (D4Tripled.weightTable.loweringMatrixQ i).submatrix Subtype.val Subtype.val *ᵥ
         P.d4SpinPlusBlockEquiv b x := by
-  apply (P.d4SpinPlusBasis b).intertwines_of_apply
-    (P.d4SpinPlusBlockEquiv b).toLinearMap
-    (f := P.typeDSpinPlusLieRep b hline
+  apply (P.d4SpinPlusBasis b).comp_apply_eq_of_apply
+    (P.d4SpinPlusBlockEquiv b)
+    (P.typeDSpinPlusLieRep b hline
       (TypeDStd.rootGenerator 4 (by omega) (.inr i)))
-    (g := Matrix.mulVecLin
+    (Matrix.mulVecLin
       ((D4Tripled.weightTable.loweringMatrixQ i).submatrix Subtype.val Subtype.val))
+    (P.d4SpinPlusBlockEquiv b)
   intro s
-  simpa only [LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply, d4SpinPlusBasis,
+  simpa only [Matrix.mulVecLin_apply, d4SpinPlusBasis,
     coe_basisOfLinearIndependentOfCardEqFinrank'] using
     P.d4SpinPlusBlockEquiv_serreF_exteriorBasis b hline i s
 
@@ -477,14 +479,15 @@ theorem d4SpinPlusBlockEquiv_serreH (hline : P.line = ⊥) (i : Fin 4)
         (P.typeDSpinPlusLieRep b hline (TypeDStd.cartanGenerator 4 (by omega) i) x) =
       (D4Tripled.weightTable.cartanGeneratorMatrixQ i).submatrix Subtype.val Subtype.val *ᵥ
         P.d4SpinPlusBlockEquiv b x := by
-  apply (P.d4SpinPlusBasis b).intertwines_of_apply
-    (P.d4SpinPlusBlockEquiv b).toLinearMap
-    (f := P.typeDSpinPlusLieRep b hline
+  apply (P.d4SpinPlusBasis b).comp_apply_eq_of_apply
+    (P.d4SpinPlusBlockEquiv b)
+    (P.typeDSpinPlusLieRep b hline
       (TypeDStd.cartanGenerator 4 (by omega) i))
-    (g := Matrix.mulVecLin
+    (Matrix.mulVecLin
       ((D4Tripled.weightTable.cartanGeneratorMatrixQ i).submatrix Subtype.val Subtype.val))
+    (P.d4SpinPlusBlockEquiv b)
   intro s
-  simpa only [LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply, d4SpinPlusBasis,
+  simpa only [Matrix.mulVecLin_apply, d4SpinPlusBasis,
     coe_basisOfLinearIndependentOfCardEqFinrank'] using
     P.d4SpinPlusBlockEquiv_serreH_exteriorBasis b hline i s
 
@@ -579,14 +582,15 @@ theorem d4SpinMinusBlockEquiv_serreE (hline : P.line = ⊥) (i : Fin 4)
         (P.typeDSpinMinusLieRep b hline (TypeDStd.rootGenerator 4 (by omega) (.inl i)) x) =
       (D4Tripled.weightTable.raisingMatrixQ i).submatrix Subtype.val Subtype.val *ᵥ
         P.d4SpinMinusBlockEquiv b x := by
-  apply (P.d4SpinMinusBasis b).intertwines_of_apply
-    (P.d4SpinMinusBlockEquiv b).toLinearMap
-    (f := P.typeDSpinMinusLieRep b hline
+  apply (P.d4SpinMinusBasis b).comp_apply_eq_of_apply
+    (P.d4SpinMinusBlockEquiv b)
+    (P.typeDSpinMinusLieRep b hline
       (TypeDStd.rootGenerator 4 (by omega) (.inl i)))
-    (g := Matrix.mulVecLin
+    (Matrix.mulVecLin
       ((D4Tripled.weightTable.raisingMatrixQ i).submatrix Subtype.val Subtype.val))
+    (P.d4SpinMinusBlockEquiv b)
   intro s
-  simpa only [LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply, d4SpinMinusBasis,
+  simpa only [Matrix.mulVecLin_apply, d4SpinMinusBasis,
     coe_basisOfLinearIndependentOfCardEqFinrank'] using
     P.d4SpinMinusBlockEquiv_serreE_exteriorBasis b hline i s
 
@@ -599,14 +603,15 @@ theorem d4SpinMinusBlockEquiv_serreF (hline : P.line = ⊥) (i : Fin 4)
         (P.typeDSpinMinusLieRep b hline (TypeDStd.rootGenerator 4 (by omega) (.inr i)) x) =
       (D4Tripled.weightTable.loweringMatrixQ i).submatrix Subtype.val Subtype.val *ᵥ
         P.d4SpinMinusBlockEquiv b x := by
-  apply (P.d4SpinMinusBasis b).intertwines_of_apply
-    (P.d4SpinMinusBlockEquiv b).toLinearMap
-    (f := P.typeDSpinMinusLieRep b hline
+  apply (P.d4SpinMinusBasis b).comp_apply_eq_of_apply
+    (P.d4SpinMinusBlockEquiv b)
+    (P.typeDSpinMinusLieRep b hline
       (TypeDStd.rootGenerator 4 (by omega) (.inr i)))
-    (g := Matrix.mulVecLin
+    (Matrix.mulVecLin
       ((D4Tripled.weightTable.loweringMatrixQ i).submatrix Subtype.val Subtype.val))
+    (P.d4SpinMinusBlockEquiv b)
   intro s
-  simpa only [LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply, d4SpinMinusBasis,
+  simpa only [Matrix.mulVecLin_apply, d4SpinMinusBasis,
     coe_basisOfLinearIndependentOfCardEqFinrank'] using
     P.d4SpinMinusBlockEquiv_serreF_exteriorBasis b hline i s
 
@@ -641,14 +646,15 @@ theorem d4SpinMinusBlockEquiv_serreH (hline : P.line = ⊥) (i : Fin 4)
         (P.typeDSpinMinusLieRep b hline (TypeDStd.cartanGenerator 4 (by omega) i) x) =
       (D4Tripled.weightTable.cartanGeneratorMatrixQ i).submatrix Subtype.val Subtype.val *ᵥ
         P.d4SpinMinusBlockEquiv b x := by
-  apply (P.d4SpinMinusBasis b).intertwines_of_apply
-    (P.d4SpinMinusBlockEquiv b).toLinearMap
-    (f := P.typeDSpinMinusLieRep b hline
+  apply (P.d4SpinMinusBasis b).comp_apply_eq_of_apply
+    (P.d4SpinMinusBlockEquiv b)
+    (P.typeDSpinMinusLieRep b hline
       (TypeDStd.cartanGenerator 4 (by omega) i))
-    (g := Matrix.mulVecLin
+    (Matrix.mulVecLin
       ((D4Tripled.weightTable.cartanGeneratorMatrixQ i).submatrix Subtype.val Subtype.val))
+    (P.d4SpinMinusBlockEquiv b)
   intro s
-  simpa only [LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply, d4SpinMinusBasis,
+  simpa only [Matrix.mulVecLin_apply, d4SpinMinusBasis,
     coe_basisOfLinearIndependentOfCardEqFinrank'] using
     P.d4SpinMinusBlockEquiv_serreH_exteriorBasis b hline i s
 

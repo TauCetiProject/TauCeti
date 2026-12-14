@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import Mathlib.RingTheory.FractionalIdeal.Norm
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
@@ -33,6 +34,8 @@ invertible over `Ô` has index `1`.
 
 * `NumberField.FiniteAdeleRing.genIndex`: the generalised index `𝔸_f →*₀ ℚ`.
 * `NumberField.FiniteAdeleRing.genIndex_units_eq_inv_norm`: `[t] = ‖t‖⁻¹` for a finite idele `t`.
+* `TauCeti.GlobalNumberFields.coe_ideleClassNorm_ofFiniteIdele`: the idele class with finite part
+  `t` and infinite part `1` has norm `[t]⁻¹`.
 * `NumberField.FiniteAdeleRing.genIndex_algebraMap`: `[x] = |N_{K/ℚ} x|` for `x ∈ K`.
 * `NumberField.FiniteAdeleRing.genIndex_eq_cardQuot`: `[g] = [Ô : gÔ]`.
 * `NumberField.FiniteAdeleRing.cardQuot_span_singleton_ne_zero`: `[Ô : gÔ] ≠ 0` for `g` a unit
@@ -201,7 +204,8 @@ theorem genIndex_map (σ : 𝔸ᶠ[K] ≃+* 𝔸ᶠ[K])
   have h_int : genIndex K (σ ((m : 𝔸ᶠ[K]) * a)) = genIndex K ((m : 𝔸ᶠ[K]) * a) := by
     have h₁ := genIndex_eq_cardQuot (g := τ ⟨_, hma⟩) ((isUnit_map_iff σ _).2 (hm'.mul ha))
     have h₂ := genIndex_eq_cardQuot (g := ⟨_, hma⟩) (hm'.mul ha)
-    rw [← Set.image_singleton, ← Ideal.map_span, Ideal.cardQuot_map_of_ringEquiv] at h₁
+    rw [← Set.image_singleton, ← RingHom.coe_coe τ, ← Ideal.map_span,
+      Ideal.cardQuot_map_of_ringEquiv] at h₁
     exact h₁.trans h₂.symm
   rw [map_mul, map_natCast, map_mul, map_mul] at h_int
   exact mul_left_cancel₀ ((genIndex_units_pos hm'.unit).ne') h_int
@@ -241,3 +245,19 @@ theorem genIndex_det_map_val_eq_one {n : Type*} [Fintype n] [DecidableEq n]
     (by rw [← Units.val_mul, Matrix.GeneralLinearGroup.map_mul_map_inv, Units.val_one])
 
 end NumberField.FiniteAdeleRing
+
+namespace TauCeti.GlobalNumberFields
+
+open IsDedekindDomain NumberField NumberField.FiniteAdeleRing
+open scoped NumberField.AdeleRing
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- The norm of the idele class with finite part `x` and infinite part `1` is `[x]⁻¹`, where
+`[x] = |x|⁻¹` is the generalised index of `x`. -/
+theorem coe_ideleClassNorm_ofFiniteIdele (x : 𝔸ᶠ[K]ˣ) :
+    (((ideleClassNorm (IdeleGroup.ofFiniteIdele (𝓞 K) K x : IdeleClassGroup (𝓞 K) K) : NNReal) :
+      ℝ)) = (genIndex K (x : 𝔸ᶠ[K]) : ℝ)⁻¹ := by
+  rw [ideleClassNorm_mk, coe_ideleNorm_ofFiniteIdele, genIndex_units_eq_inv_norm, inv_inv]
+
+end TauCeti.GlobalNumberFields

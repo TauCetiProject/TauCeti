@@ -172,9 +172,6 @@ theorem filteredSpaceHomologicalSpectralSequence_first_page_d_eq (p q : ℤ) (n 
   refine ((Iso.eq_comp_inv _).2 h.symm).trans ?_
   simp only [filteredSpaceHomologicalSpectralSequenceFirstPageXIso, Iso.trans_hom, Iso.trans_inv,
     Category.assoc]
-  -- The pages of the two indexings agree only up to unfolding, so `simp` cannot reassociate the
-  -- last composite and it is reassociated as a term.
-  exact congrArg (_ ≫ ·) (congrArg (_ ≫ ·) (Category.assoc _ _ _))
 
 /-- **Strong convergence of the homological spectral sequence of a finite filtration of a
 space.** If `X a = ∅` and `X b` is all of `Y`, then on every page `r ≥ 1` with `p - r ≤ a` and

@@ -90,8 +90,7 @@ theorem classicalPrincipalSymbol_eq_zero_of_isCompactOperator
   have hx : x ∈ e.source := mem_chart_source _ x
   -- A cutoff `χ` in `e` with `χ (e x) = 1`, and the symbol `a` of the compression of `P` by `χ`.
   obtain ⟨χ, -, hχ⟩ := TestFunction.exists_tsupport_subset_apply_eq
-    (Ω := ⟨e.target, e.open_target⟩) (n := ⊤) (e.open_target.mem_nhds (e.map_source hx))
-    subset_rfl (1 : ℝ)
+    (Ω := ⟨e.target, e.open_target⟩) (n := ⊤) Filter.univ_mem (e.map_source hx) (1 : ℝ)
   obtain ⟨a, ha⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hP).2 e he χ χ
   have has := hasCompactSpatialSupport_of_eq_complexChartCompression he ha
   -- `Op(a) : H^s(ℝⁿ) → H^{s - m}(ℝⁿ)` is the compact `T` between the pullback through `χ` and the

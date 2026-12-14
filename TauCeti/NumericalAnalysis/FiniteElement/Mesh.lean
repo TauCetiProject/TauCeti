@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.SimplicialComplex.Glue
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 public import Mathlib.Analysis.Convex.Topology
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.SimplicialComplex.Frontier
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Topology
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
@@ -29,7 +30,8 @@ In dimension zero every simplex is a single point whose open simplex is empty, s
 disjointness condition is vacuous and a zero-dimensional mesh may repeat the same cell.
 
 We define the mesh domain, its interior, the mesh size, facet adjacency, connected stars,
-shape regularity and quasi-uniformity. In positive dimension the closed cells overlap only on
+shape regularity and quasi-uniformity. The frontier of a positive-dimensional mesh is covered
+by closed facets contained in the frontier. In positive dimension the closed cells overlap only on
 null sets, so the cell decomposition gives an additive formula for integrals over the domain;
 this fails in dimension zero, where repeated cells would be counted more than once.
 
@@ -182,6 +184,45 @@ theorem frontier_interior_domain : frontier (interior M.domain) = frontier M.dom
   have h := M.closure_domainOpens
   rw [M.coe_domainOpens] at h
   simp only [frontier, h, interior_interior, M.isClosed_domain.closure_eq]
+
+/-- Every face of the underlying complex with exactly `d` vertices is a facet of some cell
+of a positive-dimensional mesh. -/
+theorem exists_eq_range_faceOpposite_points_of_mem_faces [NeZero d]
+    {s : Finset (EuclideanSpace ℝ (Fin d))} (hs : s ∈ M.toSimplicialComplex.faces)
+    (hc : s.card = d) :
+    ∃ i : Fin M.numCells, ∃ j : Fin (d + 1),
+      (s : Set _) = range ((M.cell i).faceOpposite j).points := by
+  classical
+  obtain ⟨-, i, hi⟩ := (M.mem_toSimplicialComplex_faces s).mp hs
+  have hlt : s.card < (M.cellVertices i).card := by simp [hc]
+  obtain ⟨v, hv, hvs⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
+  obtain ⟨j, rfl⟩ := M.mem_cellVertices.mp hv
+  have he : s = (M.cellVertices i).erase ((M.cell i).points j) :=
+    Finset.eq_of_subset_of_card_le (Finset.subset_erase.mpr ⟨hi, hvs⟩) (by
+      rw [Finset.card_erase_of_mem hv, M.card_cellVertices, hc]
+      omega)
+  refine ⟨i, j, ?_⟩
+  rw [he, Finset.coe_erase, M.coe_cellVertices, Affine.Simplex.range_faceOpposite_points]
+  simp only [← Set.image_univ, Set.compl_eq_univ_sdiff,
+    Set.image_sdiff (M.cell i).independent.injective, Set.image_singleton]
+
+/-- The frontier of the region of a positive-dimensional conforming mesh is covered by the
+closed facets of cells that are contained in that frontier. -/
+theorem mem_frontier_domain_iff [NeZero d] {x : EuclideanSpace ℝ (Fin d)} :
+    x ∈ frontier M.domain ↔ ∃ i : Fin M.numCells, ∃ j : Fin (d + 1),
+      x ∈ ((M.cell i).faceOpposite j).closedInterior ∧
+      ((M.cell i).faceOpposite j).closedInterior ⊆ frontier M.domain := by
+  have hreg : closure (interior M.toSimplicialComplex.space) = M.toSimplicialComplex.space := by
+    rw [M.space_toSimplicialComplex]
+    simpa only [M.coe_domainOpens] using M.closure_domainOpens
+  have h := Geometry.SimplicialComplex.mem_frontier_space_iff (x := x)
+    M.finite_toSimplicialComplex_faces hreg
+  rw [M.space_toSimplicialComplex, finrank_euclideanSpace_fin] at h
+  refine ⟨fun hx ↦ ?_, fun ⟨_, _, hx, hsub⟩ ↦ hsub hx⟩
+  obtain ⟨s, hs, hc, hx, hsub⟩ := h.mp hx
+  obtain ⟨i, j, he⟩ := M.exists_eq_range_faceOpposite_points_of_mem_faces hs hc
+  rw [he, Affine.Simplex.convexHull_eq_closedInterior] at hx hsub
+  exact ⟨i, j, hx, hsub⟩
 
 /-- Maximum of the diameters of the closed cells (zero for the empty mesh). -/
 noncomputable def meshSize : ℝ := ⨆ i, Metric.diam (M.cell i).closedInterior

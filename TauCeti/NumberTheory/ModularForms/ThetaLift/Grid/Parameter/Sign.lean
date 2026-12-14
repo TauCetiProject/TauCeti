@@ -12,23 +12,27 @@ import TauCeti.Data.Fin.PrefixCount
 /-!
 # Signs of the theta-lift grid parameters
 
-Let `0 < k`, `k ≤ k / 2 + κ + 2 g`, `t < 2 g` and `o ≤ m`, and let `o = 0` or `i = 0`: the node
-`(i, j)` with offset `o` lies on a grid (`o = 0`) or on a triangle (`i = 0`). Write
-`κ_a = κ + (2 a + 1) g`. At an entry `y = gridEntry x` of the node, the centres of
+Let `0 < k`, `k ≤ k / 2 + κ + 2 g`, `t < 2 g` and `o ≤ m`, and consider the node `(i, j)` with
+offset `o`. Write `κ_a = κ + (2 a + 1) g`. At an entry `y = gridEntry x` of the node, the centres of
 `thetaGridCenterSystem k κ g m t enlarged` outside `gridBlocks m o i j` that reverse the sign of
 `y` are the down centres `-κ_{l+1}` with `l < a` and `l ∉ [o, o + j)` for a base index `x = n`
 with `a = n + 1 - k`, none for an index of a block of the first kind, and the down centres with
-`l < o` for an index of a block of the second kind. So the grid signature `gridSign k o` is
-`(-1) ^ o` times the sign of the system (`TauCeti.ThetaLift.gridSign_eq_mul_sign`). For `i ≤ m`,
-`o + j ≤ m` and `k - 1 + m` odd when `i + j` is odd, the doubled parameter of the node is then the
-parameter `λ_B` of `gridBlocks m o i j` with the signs `gridSign k o` and the common sign `(-1) ^ o`
+`l < o` for an index of a block of the second kind. So the grid signature `gridSign k o` is the
+sign of the system, times `1` on blocks of the first kind and `(-1) ^ o` elsewhere
+(`TauCeti.ThetaLift.gridSign_eq_mul_sign`). When `o` is even or `i = 0`, which covers the nodes of
+a grid (`o = 0`) and of a triangle (`i = 0`), the factor is `(-1) ^ o` throughout
+(`TauCeti.ThetaLift.gridSign_eq_neg_one_pow_mul_sign`). Then, for `i ≤ m`, `o + j ≤ m` and
+`k - 1 + m` odd when `i + j` is odd, the doubled parameter of the node is the parameter `λ_B` of
+`gridBlocks m o i j` with the signs `gridSign k o` and the common sign `(-1) ^ o`
 (`TauCeti.ThetaLift.isParam_gridSign_gridParam`). Hence, for odd `t` and odd `k - 1 + m`, it has
 the gap `2 g` for these signs (`TauCeti.ThetaLift.hasGap_gridSign_gridParam`).
 
 ## Main results
 
-* `TauCeti.ThetaLift.gridSign_eq_mul_sign`: the grid signature is `(-1) ^ o` times the sign of the
-  centre system.
+* `TauCeti.ThetaLift.gridSign_eq_mul_sign`: the grid signature is the sign of the centre system,
+  times `1` on blocks of the first kind and `(-1) ^ o` elsewhere.
+* `TauCeti.ThetaLift.gridSign_eq_neg_one_pow_mul_sign`: for `o` even or `i = 0`, the grid
+  signature is `(-1) ^ o` times the sign of the centre system.
 * `TauCeti.ThetaLift.isParam_gridSign_gridParam`: the node is `λ_B` with its signs.
 * `TauCeti.ThetaLift.hasGap_gridSign_gridParam`: the node has the gap `2 g` for its signs.
 
@@ -57,7 +61,7 @@ local notation "𝒦" => thetaGridCenterSystem k κ g m t enlarged
 /-- No centre outside `B` reverses an entry of a block of the first kind: the up centres
 `κ_{l+1}` with `l ≥ i` lie above it, and the down centres below it. -/
 private theorem not_flips_upBlock (htg : t < 2 * g) {l' : Fin i} {c : Fin m ⊕ Fin m}
-    (hc : c ∉ gridBlocks m 0 i j) (b : Fin (t + enlarged.toNat)) :
+    (hc : c ∉ gridBlocks m o i j) (b : Fin (t + enlarged.toNat)) :
     ¬(𝒦).Flips c (2 * ((κ : ℤ) + (2 * (l' : ℤ) + 3) * g) + (t + enlarged.toNat : ℕ) - 1 -
       2 * (b : ℤ)) := by
   have he := Bool.toNat_le enlarged
@@ -109,20 +113,20 @@ private theorem flips_inr_downBlock_iff (htg : t < 2 * g) (l' : Fin j) {l : Fin 
     have hla' : (l : ℤ) + 1 ≤ ((o + l' : ℕ) : ℤ) := by omega
     nlinarith [hla', hb, hte, htg', (Nat.cast_nonneg b : (0 : ℤ) ≤ b)]
 
-/-- **The grid signature is `(-1) ^ o` times the sign of the centre system.** Let `0 < k`,
-`k ≤ k / 2 + κ + 2 g`, `t < 2 g`, `o ≤ m`, and `o = 0` or `i = 0`. At every index `x` of the
-node `(i, j)` with offset `o`, the grid signature `gridSign k o x` is `(-1) ^ o` times the sign of
+/-- **The grid signature and the sign of the centre system.** Let `0 < k`,
+`k ≤ k / 2 + κ + 2 g`, `t < 2 g` and `o ≤ m`. At every index `x` of the node `(i, j)` with
+offset `o`, the grid signature `gridSign k o x` is the sign of
 `thetaGridCenterSystem k κ g m t enlarged` with the blocks of `gridBlocks m o i j` at the entry
-`gridEntry x`. -/
+`gridEntry x`, times `1` on a block of the first kind and `(-1) ^ o` elsewhere. -/
 theorem gridSign_eq_mul_sign (htg : t < 2 * g) (hk : k ≤ k / 2 + κ + 2 * g) (hk₀ : 0 < k)
-    (ho : o ≤ m) (hoi : o = 0 ∨ i = 0) (x : GridIndex enlarged (k - 1 + m) t i j) :
-    gridSign k o x =
-      (-1) ^ o * (𝒦).sign (gridBlocks m o i j) (gridEntry enlarged k κ g m t o i j x) := by
+    (ho : o ≤ m) (x : GridIndex enlarged (k - 1 + m) t i j) :
+    gridSign k o x = Sum.elim (fun _ ↦ (-1) ^ o) (Sum.elim (fun _ ↦ 1) fun _ ↦ (-1) ^ o) x *
+      (𝒦).sign (gridBlocks m o i j) (gridEntry enlarged k κ g m t o i j x) := by
   have hg : 0 < g := by omega
   rcases x with n | ⟨l', b⟩ | ⟨l', b⟩
   · -- a base index: the down centres `l < n + 1 - k` outside `[o, o + j)` reverse it
     have ha : (n : ℕ) + 1 - k ≤ m := by have := n.isLt; have := Bool.toNat_le enlarged; omega
-    rw [gridSign_inl, gridEntry_inl, CenterSystem.sign_eq_neg_one_pow_card
+    rw [gridSign_inl, gridEntry_inl, Sum.elim_inl, CenterSystem.sign_eq_neg_one_pow_card
       (({l : Fin m | (l : ℕ) < n + 1 - k ∧ ¬(o ≤ (l : ℕ) ∧ (l : ℕ) < o + j)} :
         Finset (Fin m)).map Function.Embedding.inr), card_map,
       Fin.card_filter_val_lt_and_notMem_Ico o j ha, ← pow_add]
@@ -133,15 +137,15 @@ theorem gridSign_eq_mul_sign (htg : t < 2 * g) (hk : k ≤ k / 2 + κ + 2 * g) (
     rintro (l | l)
     · simp [thetaGridCenterSystem_not_flips_inl hg hk l n]
     · simp [thetaGridCenterSystem_flips_inr_iff hg hk l n, and_comm]
-  · -- a block of the first kind: here `o = 0`, and no centre outside `B` reverses it
-    obtain rfl : o = 0 := hoi.resolve_right fun h ↦ (h ▸ l').elim0
-    rw [gridSign_inr, gridEntry_inr_inl, pow_zero, one_mul,
+  · -- a block of the first kind: no centre outside `B` reverses it
+    rw [gridSign_inr, gridEntry_inr_inl, Sum.elim_inr, Sum.elim_inl, one_mul,
       CenterSystem.sign_eq_neg_one_pow_card ∅, card_empty, pow_zero]
     intro c
     simp only [notMem_empty, false_iff, not_and]
     exact fun hc ↦ not_flips_upBlock htg hc b
   · -- a block of the second kind: the down centres `l < o` reverse it
-    rw [gridSign_inr, gridEntry_inr_inr, CenterSystem.sign_eq_neg_one_pow_card
+    rw [gridSign_inr, gridEntry_inr_inr, Sum.elim_inr, Sum.elim_inr,
+      CenterSystem.sign_eq_neg_one_pow_card
       (({l : Fin m | (l : ℕ) < o} : Finset (Fin m)).map Function.Embedding.inr), card_map,
       Fin.card_filter_val_lt, min_eq_right (by omega), ← pow_add, ← two_mul, pow_mul]
     · simp
@@ -159,23 +163,38 @@ theorem gridSign_eq_mul_sign (htg : t < 2 * g) (hk : k ≤ k / 2 + κ + 2 * g) (
         · have := (flips_inr_downBlock_iff htg l' hlo b).1 hfl
           omega
 
-/-- For `0 < k`, `k ≤ k / 2 + κ + 2 g`, `t < 2 g`, `i ≤ m`, `o + j ≤ m`, `o = 0` or `i = 0`, and
+/-- **The grid signature is `(-1) ^ o` times the sign of the centre system** when `o` is even or
+the node has no block of the first kind (`i = 0`), under the hypotheses of
+`TauCeti.ThetaLift.gridSign_eq_mul_sign`. -/
+theorem gridSign_eq_neg_one_pow_mul_sign (htg : t < 2 * g) (hk : k ≤ k / 2 + κ + 2 * g)
+    (hk₀ : 0 < k) (ho : o ≤ m) (hoi : Even o ∨ i = 0)
+    (x : GridIndex enlarged (k - 1 + m) t i j) :
+    gridSign k o x =
+      (-1) ^ o * (𝒦).sign (gridBlocks m o i j) (gridEntry enlarged k κ g m t o i j x) := by
+  rw [gridSign_eq_mul_sign htg hk hk₀ ho x]
+  rcases x with n | ⟨l', b⟩ | ⟨l', b⟩
+  · rw [Sum.elim_inl]
+  · -- a block of the first kind exists, so `o` is even
+    rw [Sum.elim_inr, Sum.elim_inl, (hoi.resolve_right fun h ↦ (h ▸ l').elim0).neg_one_pow]
+  · rw [Sum.elim_inr, Sum.elim_inr]
+
+/-- For `0 < k`, `k ≤ k / 2 + κ + 2 g`, `t < 2 g`, `i ≤ m`, `o + j ≤ m`, `o` even or `i = 0`, and
 `k - 1 + m` odd when `i + j` is odd, the doubled parameter of the node
 `(i, j)` with offset `o` is the parameter `λ_B` of `gridBlocks m o i j` with the grid signature
 `gridSign k o` and the common sign `(-1) ^ o`. -/
 theorem isParam_gridSign_gridParam (htg : t < 2 * g) (hk : k ≤ k / 2 + κ + 2 * g) (hk₀ : 0 < k)
-    (hr : Odd (i + j) → Odd (k - 1 + m)) (hi : i ≤ m) (hj : o + j ≤ m) (hoi : o = 0 ∨ i = 0) :
+    (hr : Odd (i + j) → Odd (k - 1 + m)) (hi : i ≤ m) (hj : o + j ≤ m) (hoi : Even o ∨ i = 0) :
     (𝒦).IsParam (gridBlocks m o i j) ((-1) ^ o) (gridSign k o)
       (gridParam enlarged k κ g m t o i j) :=
   (isParam_gridParam_iff (card_thetaGridCenterSystem_stem (by omega) hk) hr hi hj).2
-    (gridSign_eq_mul_sign htg hk hk₀ (by omega) hoi)
+    (gridSign_eq_neg_one_pow_mul_sign htg hk hk₀ (by omega) hoi)
 
 /-- For odd `t` and `k - 1 + m`, `0 < k`, `k ≤ k / 2 + κ + 2 g`, `t < 2 g`, `i ≤ m`, `o + j ≤ m`,
-and `o = 0` or `i = 0`, the doubled parameter of the node `(i, j)` with offset `o` has the gap
+and `o` even or `i = 0`, the doubled parameter of the node `(i, j)` with offset `o` has the gap
 `2 g` for the grid signature: its entries are distinct, have the parity of the rank minus one, and
 differ by at least `4 g` where the signs differ. -/
 theorem hasGap_gridSign_gridParam (ht : Odd t) (htg : t < 2 * g) (hk : k ≤ k / 2 + κ + 2 * g)
-    (hk₀ : 0 < k) (hr : Odd (k - 1 + m)) (hi : i ≤ m) (hj : o + j ≤ m) (hoi : o = 0 ∨ i = 0) :
+    (hk₀ : 0 < k) (hr : Odd (k - 1 + m)) (hi : i ≤ m) (hj : o + j ≤ m) (hoi : Even o ∨ i = 0) :
     HasGap (2 * g) (gridSign (enlarged := enlarged) (r := k - 1 + m) (t := t) (i := i) (j := j)
       k o) (gridParam enlarged k κ g m t o i j) :=
   (isParam_gridSign_gridParam htg hk hk₀ (fun _ ↦ hr) hi hj hoi).hasGap_thetaGridCenterSystem ht
