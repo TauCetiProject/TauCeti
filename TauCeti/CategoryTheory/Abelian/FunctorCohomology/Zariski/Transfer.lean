@@ -7,8 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Transfer
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision
-import Mathlib.Algebra.Category.Grp.Abelian
-import Mathlib.Algebra.Category.Grp.EpiMono
 
 /-!
 # Zariski descent for the transfer quotient and injectivity of pullback
@@ -67,13 +65,9 @@ theorem isZariskiLocallyZero_cokernel_transferDescent
     (hsurj : (Subfunctor.range p).IsZariskiLocallyTop ι) :
     IsZariskiLocallyZero ι (cokernel (transferDescent f p)) :=
   isZariskiLocallyZero_cokernel_of_epi_free ι (transferDescent f p)
-    (𝟙 (V ⋙ AddCommGrpCat.free)) (Subfunctor.range p) hsurj fun d y hy ↦ by
-      obtain ⟨z, hz⟩ := mem_range_transferDescent_of_mem_range f p hy
-      rw [NatTrans.id_app, ConcreteCategory.id_apply, AddCommGrpCat.freeMk_eq_of, ← hz]
-      have hcond := ConcreteCategory.congr_hom
-        (NatTrans.congr_app (cokernel.condition (transferDescent f p)) d) z
-      simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.app_zero,
-        AddCommGrpCat.zero_apply] using hcond
+    (𝟙 (V ⋙ AddCommGrpCat.free)) (Subfunctor.range p) hsurj fun _ _ hy ↦ by
+      rw [NatTrans.id_app, ConcreteCategory.id_apply, AddCommGrpCat.freeMk_eq_of]
+      exact mem_range_transferDescent_of_mem_range f p hy
 
 /-- If `permutedPairs f p` is Zariski-locally everything, then two generators of `ℤ[V'(c)]` with
 the same image under `p` have difference in `zariskiLocallyZeroSubgroup` after `transferProj`. -/

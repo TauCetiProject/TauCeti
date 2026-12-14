@@ -11,7 +11,6 @@ public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Pullback
-import TauCeti.Algebra.Homology.Ext.Transfer
 
 /-!
 # Transfer quotient and norm map for functor cohomology
@@ -227,7 +226,7 @@ theorem precomp_free_injective_of_transfer [HasExt.{t} (C ⥤ AddCommGrpCat.{w})
         ((Ext.mk₀ (transferDescent f p)).precomp F (zero_add n)) ∘
           (fun x : Ext.{t} (V ⋙ AddCommGrpCat.free) F n ↦ Fintype.card J • x) := by
     funext x
-    exact (Ext.precomp_mk₀_precomp_mk₀_of_comp_eq_nsmul (transferNorm_comp_free f p hf) n x).trans
+    exact (precomp_transferNorm_comp_free f p hf F n x).trans
       (map_nsmul ((Ext.mk₀ (transferDescent f p)).precomp F (zero_add n)) (Fintype.card J) x).symm
   exact Function.Injective.of_comp (hcomp ▸ hl.comp hcard)
 
