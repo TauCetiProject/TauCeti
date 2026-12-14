@@ -393,7 +393,7 @@ theorem pathAlgebraGenerator_update_apply {a b c : Fin (n + 1)} (hab : a.val + 1
     pathAlgebraGenerator G v₀ r a b c v (s.update hab hbc hac hx) u =
       if (u : Fin (n + 1) → V) = update (s : Fin (n + 1) → V) b (u b) ∧ G.Adj (s a) (u b) then
         r x * r (u b) / r (s a) ^ 2 else 0 :=
-  walkGenerator_update_apply DFunLike.coe (fun _ ↦ True) hab hbc trivial hac
+  walkGenerator_update_apply DFunLike.coe (fun _ ↦ True) (by omega) (by omega) trivial hac
     (EndpointWalk.coe_update s hab hbc hac hx) u
 /-- When the vertex weights `r` are self-adjoint, each block of `pathAlgebraGenerator` is
 Hermitian. -/
@@ -403,14 +403,14 @@ theorem conjTranspose_pathAlgebraGenerator [StarRing K] (hrs : ∀ v, IsSelfAdjo
     (pathAlgebraGenerator G v₀ r a b c v)ᴴ = pathAlgebraGenerator G v₀ r a b c v :=
   conjTranspose_walkGenerator hrs DFunLike.coe (fun _ ↦ True) hab hbc (fun {s} _ ↦ s.isWalkFrom)
     (fun _ _ _ _ ↦ trivial)
-/-- Temperley–Lieb idempotent relation `e_i ^ 2 = δ • e_i` for `pathAlgebraGenerator`. -/
-theorem pathAlgebraGenerator_mul_self (hr : ∀ v, r v ≠ 0) {δ : K}
+/-- The quadratic relation `e_i ^ 2 = δ • e_i` for `pathAlgebraGenerator` allows zero weights. -/
+theorem pathAlgebraGenerator_mul_self {δ : K}
     (hδ : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = δ * r v ^ 2)
     {a b c : Fin (n + 1)} (hab : a.val + 1 = b.val) (hbc : b.val + 1 = c.val) :
     pathAlgebraGenerator G v₀ r a b c * pathAlgebraGenerator G v₀ r a b c =
       δ • pathAlgebraGenerator G v₀ r a b c :=
-  funext fun _ ↦ walkGenerator_mul_self hr DFunLike.coe DFunLike.coe_injective (fun _ ↦ True)
-    hab hbc (fun _ ↦ hδ _) (fun s _ hac _ hx ↦ s.update hab hbc hac hx)
+  funext fun _ ↦ walkGenerator_mul_self DFunLike.coe DFunLike.coe_injective (fun _ ↦ True)
+    (by omega) (by omega) (fun _ _ ↦ hδ _) (fun s _ hac _ hx ↦ s.update hab hbc hac hx)
     (fun _ _ _ _ ↦ EndpointWalk.coe_update _ hab hbc _ _) (fun _ _ _ _ ↦ trivial)
 /-- Temperley–Lieb zigzag relation `e_i * e_{i±1} * e_i = e_i` for adjacent
 `pathAlgebraGenerator`s. -/
@@ -420,7 +420,7 @@ private theorem pathAlgebraGenerator_zigzag (hr : ∀ v, r v ≠ 0) {a₁ b₁ c
     (hc : (a₂ = b₁ ∧ b₂ = c₁ ∧ c₂ = q) ∨ (c₂ = b₁ ∧ b₂ = a₁ ∧ a₂ = q)) :
     pathAlgebraGenerator G v₀ r a₁ b₁ c₁ * pathAlgebraGenerator G v₀ r a₂ b₂ c₂ *
       pathAlgebraGenerator G v₀ r a₁ b₁ c₁ = pathAlgebraGenerator G v₀ r a₁ b₁ c₁ :=
-  funext fun _ ↦ walkGenerator_zigzag hr DFunLike.coe DFunLike.coe_injective (fun _ ↦ True)
+  funext fun _ ↦ walkGenerator_zigzag DFunLike.coe DFunLike.coe_injective (fun _ ↦ True) hr
     (fun {s} _ ↦ s.isWalkFrom) hab₁ hbc₁ hab₂ hbc₂ hc
     (fun hab hbc s _ hac _ hx ↦ s.update hab hbc hac hx)
     (fun {_ _ _} hab hbc {_} _ hac {_} hx ↦ EndpointWalk.coe_update _ hab hbc hac hx)
@@ -474,7 +474,7 @@ variable (G v₀) in
 /-- Endpoint-graded path representation `TemperleyLieb K δ n →ₐ[K] PathAlgebra K G v₀ n`. -/
 def pathAlgebraRep : TemperleyLieb K δ n →ₐ[K] PathAlgebra K G v₀ n :=
   lift (fun i ↦ pathAlgebraGenerator G v₀ r ⟨i, by omega⟩ ⟨i + 1, by omega⟩ ⟨i + 2, by omega⟩)
-    (fun _ ↦ pathAlgebraGenerator_mul_self hr hδ rfl rfl)
+    (fun _ ↦ pathAlgebraGenerator_mul_self hδ rfl rfl)
     (fun {i j} h ↦ by
       rcases i, j, h with ⟨⟨i, _⟩, ⟨j, _⟩, rfl | rfl⟩
       · exact pathAlgebraGenerator_zigzag hr rfl rfl rfl rfl (Or.inl ⟨rfl, rfl, rfl⟩)
