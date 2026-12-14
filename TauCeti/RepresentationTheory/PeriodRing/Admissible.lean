@@ -97,6 +97,13 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
 * O. Brinon and B. Conrad, *CMI Summer School notes on p-adic Hodge theory* (2009),
   Theorem 5.2.1.
 * J.-M. Fontaine and Y. Ouyang, *Theory of p-adic Galois representations*, Theorem 2.13.
+
+## Provenance
+
+`Representation.periodAction_liftBaseChange` is adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/PadicHodge/Crystalline/Basic.lean`
+(`New.Lift.baseChangePairing_map`).
 -/
 
 public section
