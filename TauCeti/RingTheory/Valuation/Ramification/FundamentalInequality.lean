@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Torsion
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.Idx
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-import Mathlib.RingTheory.Valuation.Algebraic
-import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Algebraic.LinearIndependent
 import TauCeti.RingTheory.Valuation.LinearIndependent
 
@@ -33,11 +30,11 @@ pairwise distinct values and cannot cancel. This gives the **fundamental inequal
 `[Γ_L : Γ_K] · [k_L : k_K] ≤ [L : K]` for a finite extension, where `Γ_K` is the subgroup of values
 of elements of `K` in the value group `Γ_L` of `vL`.
 
-For an algebraic extension `L / K` the quotient `Γ_L / Γ_K` is a torsion group, since some
-positive power of the value of an algebraic `x ∈ L` is the value of an element of `K`
-(`Valuation.exists_map_pow_eq_map_algebraMap_of_isAlgebraic`). The residue extension `k_L / k_K`
-is algebraic by the independence statements above: if the residue of `y ∈ L₀` were transcendental
-over `k_K`, then arbitrarily many powers of `y` would be linearly independent over `K`.
+For an algebraic extension `L / K` the residue extension `k_L / k_K` is algebraic by the
+independence statements above: if the residue of `y ∈ L₀` were transcendental over `k_K`, then
+arbitrarily many powers of `y` would be linearly independent over `K`. The companion statement
+that `Γ_L / Γ_K` is torsion, `Valuation.isMulTorsion_quotient_valueGroup`, is in
+`TauCeti.RingTheory.Valuation.Ramification.Idx`.
 
 ## Main results
 
@@ -49,9 +46,6 @@ over `k_K`, then arbitrarily many powers of `y` would be linearly independent ov
   linearly independent over the residue field of `K` are linearly independent.
 * `Valuation.HasExtension.ramificationIdx_mul_finrank_residueField_le_finrank`: the fundamental
   inequality `[Γ_L : Γ_K] · [k_L : k_K] ≤ [L : K]`.
-* `Valuation.isMulTorsion_quotient_valueGroup`, with the pointwise
-  `Valuation.isOfFinOrder_mk_valueGroup_of_isAlgebraic`: for `L / K` algebraic, `Γ_L / Γ_K` is a
-  torsion group.
 * `Valuation.HasExtension.isAlgebraic_residue` and the instance
   `Valuation.HasExtension.isAlgebraic_residueField`: for `L / K` algebraic, `k_L / k_K` is
   algebraic.
@@ -191,33 +185,3 @@ instance isAlgebraic_residueField [Algebra.IsAlgebraic K L] :
     exact isAlgebraic_residue vK vL (Algebra.IsAlgebraic.isAlgebraic _)
 
 end Valuation.HasExtension
-
-namespace Valuation
-
-variable {K L Γ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ]
-
-/-- **Values of algebraic elements are torsion modulo the base value group.** If `x ∈ L` is
-algebraic over `K` with `w x = g`, then the class of `g` in `Γ_w / Γ_{w|_K}` has finite order. -/
-theorem isOfFinOrder_mk_valueGroup_of_isAlgebraic [Ring L] [Algebra K L] (w : Valuation L Γ)
-    {x : L} (hx : IsAlgebraic K x) {g : w.valueGroup} (hg : w x = ((g : Γˣ) : Γ)) :
-    IsOfFinOrder (QuotientGroup.mk
-      (s := ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) g) := by
-  -- Some positive power `w x ^ n` is the value of an element `r` of `K`.
-  obtain ⟨n, r, hn, -, hr⟩ := w.exists_map_pow_eq_map_algebraMap_of_isAlgebraic hx
-  refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, ?_⟩
-  rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
-  exact MonoidWithZeroHom.mem_valueGroup _ ⟨r, by simp [← hr, hg]⟩
-
-/-- **In an algebraic extension the value-group quotient is torsion**: `Γ_w / Γ_{w|_K}` is a
-torsion group. -/
-theorem isMulTorsion_quotient_valueGroup [DivisionRing L] [Algebra K L] (w : Valuation L Γ)
-    [Algebra.IsAlgebraic K L] :
-    IsMulTorsion
-      (w.valueGroup ⧸ ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) := by
-  intro q
-  induction q using QuotientGroup.induction_on with | H g => ?_
-  obtain ⟨x, hx⟩ : ∃ x : L, w x = ((g : Γˣ) : Γ) := by
-    simpa only [coe_toMonoidWithZeroHom] using MonoidWithZeroHom.mem_valueGroup_iff.mp g.property
-  exact w.isOfFinOrder_mk_valueGroup_of_isAlgebraic (Algebra.IsAlgebraic.isAlgebraic x) hx
-
-end Valuation
