@@ -128,7 +128,7 @@ theorem loopChainToGroupAlgebra_barraudCorneaContinuationCocycle_ν (T : S.Homot
     split_ifs <;> simp
   rw [hδ, add_eq_left]
   exact loopChainToGroupAlgebra_cubicalChainSumMap_eq_zero _ (T.mem_graded x y)
-    fun hk ↦ h.isEmpty_morseBrokenTrajectorySpace_of_index_eq hf (by omega)
+    fun hk ↦ h.isEmpty_morseBrokenTrajectorySpace_of_le hf (by omega)
 
 include h in
 /-- On the fibre of a classical local system, the continuation map of a homotopy of chain systems
@@ -208,7 +208,7 @@ theorem loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν
   rw [hδ, add_eq_left]
   -- A marked point of an empty trajectory space would be a point of it.
   exact loopChainToGroupAlgebra_cubicalChainSumMap_eq_zero _ (T.mem_graded x y) fun hk ↦
-    ⟨fun p ↦ (h.isEmpty_morseBrokenTrajectorySpace_of_index_eq hf (by omega)).false p.val.1⟩
+    ⟨fun p ↦ (h.isEmpty_morseBrokenTrajectorySpace_of_le hf (by omega)).false p.val.1⟩
 
 include h in
 /-- On the fibre of a classical local system, the continuation map of a homotopy of collapse maps

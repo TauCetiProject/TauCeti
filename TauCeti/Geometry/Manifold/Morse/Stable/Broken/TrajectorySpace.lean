@@ -88,8 +88,8 @@ empty unless `y` has smaller index than `x`
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectorySpace_eq_empty_of_le`: under
   the Morse–Smale condition, the trajectory space from `x` to `y` is empty when the index of `x` is
   at most that of `y`.
-* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isEmpty_morseBrokenTrajectorySpace_of_index_eq`:
-  in particular it is empty between critical points of equal index.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isEmpty_morseBrokenTrajectorySpace_of_le`: the
+  same statement in `IsEmpty` form.
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpace_eq_empty_of_value_le`: the trajectory
   space from `x` to `y` is empty when `f x ≤ f y`.
 
@@ -194,13 +194,13 @@ theorem IsMorseSmale.morseBrokenTrajectorySpace_eq_empty_of_le (h : hX.IsMorseSm
   · exact hne (h0.symm.trans hk)
   · omega
 
-/-- Under the Morse–Smale condition, the trajectory space between critical points of equal Morse
-index is empty. -/
-theorem IsMorseSmale.isEmpty_morseBrokenTrajectorySpace_of_index_eq (h : hX.IsMorseSmale)
+/-- Under the Morse–Smale condition, the trajectory space from `x` to `y` is an empty type when
+the Morse index of `x` is at most that of `y`. -/
+theorem IsMorseSmale.isEmpty_morseBrokenTrajectorySpace_of_le (h : hX.IsMorseSmale)
     (hf : IsMorse 𝓘(ℝ, E) f) {x y : M}
-    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y) :
+    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y) :
     IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
-  rw [h.morseBrokenTrajectorySpace_eq_empty_of_le hf hxy.le]
+  rw [h.morseBrokenTrajectorySpace_eq_empty_of_le hf hxy]
   infer_instance
 
 /-- **Between consecutive indices a trajectory space is made of unbroken trajectories.** Under the

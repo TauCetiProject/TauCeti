@@ -278,8 +278,8 @@ theorem augmentation_comp_ν (ν₁ : ContinuationCocycle mP mQ) (ν₂ : Contin
 
 /-- **A continuation cocycle with Kronecker augmentation does not change augmentations.** If the
 augmentations of the entries of `ν₁` in the row of `x` are those of the Kronecker matrix, then
-composing `ν₁` with `ν₂` on the left leaves the augmentations of the entries of `ν₂` in that row
-unchanged. -/
+composing `ν₂` with `ν₁` on the left (the composite `ν₁.comp h ν₂`) leaves the augmentations of the
+entries of `ν₂` in that row unchanged. -/
 theorem augmentation_comp_ν_of_augmentation_ν_eq_one [DecidableEq P] {indP' : P → ℤ}
     {mP' : TwistingCocycle 𝒜 d P indP'} {ν₁ : ContinuationCocycle mP mP'} {x : P}
     (hν₁ : ∀ z, e (ν₁.ν x z) = (1 : Matrix P P R) x z) (ν₂ : ContinuationCocycle mP' mS)

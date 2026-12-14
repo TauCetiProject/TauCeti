@@ -235,7 +235,7 @@ theorem quasiIso_dgMorseComplexBasepointHom (hMS : hX.IsMorseSmale)
     (hX.barraudCorneaBasepointCocycle_ν_eq_moorePathHomotopyCocycle_ν hf hdense hθ₀ hθ₁ hc H T)).mpr
     (TwistingChainSystem.MarkedHomotopy.quasiIso_continuationHom_moorePathHomotopyCocycle _ _ _
       hθ₀ hθ₁ H
-      (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_index_eq hf (by exact_mod_cast hxy))
+      (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf (by exact_mod_cast hxy.le))
       T 𝓕)
 
 /-- **The isomorphism of DG Morse homology given by a homotopy of collapse maps onto different
@@ -321,7 +321,7 @@ theorem coe_dgMorseMaxComponent_homologyMap_dgMorseComplexBasepointHom
       pathChainPoint R (H.mooreTrackPath (hθ₀ xmax) (hθ₁ xmax)) := by
     rw [barraudCorneaBasepointCocycle_ν_eq_moorePathHomotopyCocycle_ν]
     exact TwistingChainSystem.MarkedHomotopy.moorePathHomotopyCocycle_ν_self _ _ _ hθ₀ hθ₁ H T
-      (hMS.isEmpty_morseBrokenTrajectorySpace_of_index_eq hf rfl)
+      (hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf le_rfl)
   -- Compare the two classes in the homology of the differential of `𝓕 ⊗ C_*(P_{y₀→y₁} Y)`, the
   -- form in which the bimodule statement and `tensorPathChainPointCohomologyEquiv` are stated.
   apply (DGRightModuleCat.tensorBimoduleObj 𝓕
@@ -339,12 +339,12 @@ theorem coe_dgMorseMaxComponent_homologyMap_dgMorseComplexBasepointHom
     (fun x hne ↦ ?_) α).trans ?_
   · rw [barraudCorneaBasepointCocycle_ν_eq_moorePathHomotopyCocycle_ν]
     refine TwistingChainSystem.MarkedHomotopy.moorePathHomotopyCocycle_ν_eq_zero_of_ne _ _ _
-      hθ₀ hθ₁ H T (hMS.isEmpty_morseBrokenTrajectorySpace_of_index_eq hf ?_)
+      hθ₀ hθ₁ H T (hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf ?_)
       fun h ↦ hne (Subtype.ext h)
     have hx : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = Module.finrank ℝ E :=
       x.property.trans (sub_add_cancel _ _)
     rw [hmax]
-    exact_mod_cast hx
+    exact_mod_cast hx.le
   · -- On the class of a cycle `z`, both sides are the class of `z ⊗ [γ]`.
     obtain ⟨z, hz⟩ := Submodule.Quotient.mk_surjective _
       ((hX.barraudCorneaCocycle hf hdense hθ₀ hc S).topComponentCohomology 𝓕.differential

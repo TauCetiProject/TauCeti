@@ -277,7 +277,7 @@ theorem quasiIso_dgMorseComplexCollapseHom (hMS : hX.IsMorseSmale)
     (hX.barraudCorneaCollapseCocycle_ν_eq_mooreHomotopyCocycle_ν hf hdense hθ₀ hθ₁ hc H T)
     𝓕.isDGRightModule).mpr
     (TwistingChainSystem.MarkedHomotopy.quasiIso_continuationHom_mooreHomotopyCocycle hθ₀ hθ₁ H
-      (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_index_eq hf (by exact_mod_cast hxy))
+      (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf (by exact_mod_cast hxy.le))
       T 𝓕.isDGRightModule)
 
 /-- **The isomorphism of DG Morse homology given by a homotopy of collapse maps**, under the
@@ -341,7 +341,7 @@ theorem loopChainAugmentation_barraudCorneaCollapseCocycle_ν (hMS : hX.IsMorseS
       (1 : Matrix (criticalPoints 𝓘(ℝ, E) f) (criticalPoints 𝓘(ℝ, E) f) R) x y := by
   rw [barraudCorneaCollapseCocycle_ν_eq_mooreHomotopyCocycle_ν]
   exact TwistingChainSystem.MarkedHomotopy.loopChainAugmentation_mooreHomotopyCocycle_ν hθ₀ hθ₁ H
-    (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_index_eq hf (by exact_mod_cast hxy))
+    (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf (by exact_mod_cast hxy.le))
     T x y
 
 /-- **Changing the collapse map does not change the augmentations of a continuation cocycle**,
