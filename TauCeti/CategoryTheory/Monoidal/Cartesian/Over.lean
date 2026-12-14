@@ -39,6 +39,9 @@ on base-changed points with the action on their transposes. For monoid objects t
 preserves the product, unit and natural powers of points; for group objects it also preserves
 inverses and integer powers.
 
+`CategoryTheory.Over.Hom.left_comp_one_left`: the unit point of a monoid object of `Over S`
+restricts to the unit point along every morphism `q : X ⟶ Y` over `S`.
+
 Finally, `CategoryTheory.Over.mapGrpPullbackComp` lifts Mathlib's `Over.pullbackComp` to group
 objects: base change of group objects along `f ≫ g` is base change along `g` followed by base change
 along `f`. `CategoryTheory.Over.mapGrpPullbackCompOfEq` restates it for any `b` with `f ≫ g = b`.
@@ -87,6 +90,13 @@ theorem isPullback_whiskerLeft (G : Over S) {A B : Over S} (p : A ⟶ B) :
     (IsPullback.of_hasPullback G.hom B.hom).flip
   simpa only [Over.whiskerLeft_left_fst, Over.w] using
     (IsPullback.of_hasPullback G.hom A.hom).flip
+
+/-- Whiskering on the right in the slice is pullback along the first product projection. -/
+theorem isPullback_whiskerRight {X Y : Over S} (g : X ⟶ Y) (Z : Over S) :
+    IsPullback (pullback.fst X.hom Z.hom) (g ▷ Z).left g.left
+      (pullback.fst Y.hom Z.hom) := by
+  refine IsPullback.of_bot ?_ (Over.whiskerRight_left_fst g).symm (.of_hasPullback _ _)
+  simpa only [Over.whiskerRight_left_snd, Over.w] using IsPullback.of_hasPullback X.hom Z.hom
 
 /-- The pullback of two sections `a` and `b` over the same base has equal projections to that base,
 so the map it induces to `pullback D.hom D'.hom` is the first projection followed by the pairing
@@ -366,5 +376,16 @@ theorem mapGrpPullbackCompOfEq_inv_app_hom_hom {X Y Z : C} (f : X ⟶ Y) {a : Y 
   -- Both sides are now `𝟙 _ ≫ (Over.pullbackComp f a).hom.app G.X`, up to the unfolding of
   -- `((Over.pullback (f ≫ a)).mapGrp.obj G).X` to `(Over.pullback (f ≫ a)).obj G.X`.
   rfl
+
+namespace Hom
+
+/-- The restriction of the unit point of a monoid object `G` of `Over S` along a morphism
+`q : X ⟶ Y` over `S` is the unit point. -/
+@[reassoc (attr := simp)]
+theorem left_comp_one_left {G : Over S} [MonObj G] {X Y : Over S} (q : X ⟶ Y) :
+    q.left ≫ (1 : Y ⟶ G).left = (1 : X ⟶ G).left :=
+  congr(($(MonObj.comp_one q)).left)
+
+end Hom
 
 end CategoryTheory.Over

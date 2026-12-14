@@ -256,6 +256,6 @@ theorem exists_isIntegral_pow_mul_iff_mem_integer {A : Type*} [CommRing A] [Alge
     (∃ n : ℕ, IsIntegral A (algebraMap R K r ^ n * x)) ↔
       x ∈ {v : HeightOneSpectrum R | r ∈ v.asIdeal}.integer K := by
   rw [← exists_pow_mul_mem_range_iff_mem_integer]
-  simp [IsIntegralClosure.isIntegral_iff (A := R), RingHom.mem_range]
+  simp [IsIntegralClosure.isIntegral_iff (A := R)]
 
 end IsDedekindDomain

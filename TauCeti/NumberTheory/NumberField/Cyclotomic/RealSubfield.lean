@@ -180,30 +180,15 @@ theorem realCyclotomicSubfield_sup_adjoin_eq_adjoin {ι ζ : L} (h : m ∣ N) (h
     ← hζ.autToPow_eq_one_iff, hζ.autToPow_eq_unitsMap_galEquivZMod h]
   exact hu
 
-/-- If `E` contains the real subfield of level `m`, then raising the reduction of `a` modulo `m`
-to the order of the Artin image of `a` on `E` gives a sign. -/
-theorem unitsMap_pow_orderOf_cyclotomicArtin_mem_zpowers_neg_one (h : m ∣ N)
-    (E : IntermediateField ℚ L) (hE : realCyclotomicSubfield h ≤ E) (a : (ZMod N)ˣ) :
-    ZMod.unitsMap h a ^ orderOf (E.cyclotomicArtin N a) ∈
-      Subgroup.zpowers (-1 : (ZMod m)ˣ) := by
-  have hker : a ^ orderOf (E.cyclotomicArtin N a) ∈ (E.cyclotomicArtin N).ker := by
-    rw [MonoidHom.mem_ker, map_pow, pow_orderOf_eq_one]
-  rw [ker_cyclotomicArtin, Subgroup.mem_comap] at hker
-  simpa only [Subgroup.mem_zpowers_neg_one_iff, map_pow, MulEquiv.coe_toMonoidHom,
-    MulEquiv.apply_symm_apply] using (realCyclotomicSubfield_le_iff h E).mp hE _ hker
-
-/-- If `E` contains the real subfield of level `2 ^ (n + k + 2)` and the order of the Artin image
-of `a` on `E` is not divisible by `2 ^ (k + 1)`, then `a` is a sign modulo `2 ^ (n + 2)`. -/
-theorem unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_cyclotomicArtin {n k : ℕ}
-    (h : 2 ^ (n + k + 2) ∣ N) (E : IntermediateField ℚ L) (hE : realCyclotomicSubfield h ≤ E)
-    {a : (ZMod N)ˣ} (hord : ¬ 2 ^ (k + 1) ∣ orderOf (E.cyclotomicArtin N a)) :
-    ZMod.unitsMap ((pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)).trans h) a = 1 ∨
-      ZMod.unitsMap ((pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)).trans h) a = -1 := by
-  have hsign :=
-    (ZMod.unitsMap_eq_one_or_neg_one_iff_exists_not_two_pow_dvd_and_pow_mem_zpowers_neg_one
-      (ZMod.unitsMap h a)).mpr
-        ⟨_, hord, unitsMap_pow_orderOf_cyclotomicArtin_mem_zpowers_neg_one h E hE a⟩
-  rwa [← MonoidHom.comp_apply, ZMod.unitsMap_comp] at hsign
+/-- If `E` contains the real subfield of level `m`, then every unit in the kernel of the Artin map
+of `E` reduces to a sign modulo `m`. -/
+theorem ker_cyclotomicArtin_le_comap_unitsMap (h : m ∣ N) (E : IntermediateField ℚ L)
+    (hE : realCyclotomicSubfield h ≤ E) :
+    (E.cyclotomicArtin N).ker ≤ (Subgroup.zpowers (-1 : (ZMod m)ˣ)).comap (ZMod.unitsMap h) := by
+  intro a ha
+  rw [ker_cyclotomicArtin, Subgroup.mem_comap] at ha
+  simpa only [Subgroup.mem_comap, Subgroup.mem_zpowers_neg_one_iff, MulEquiv.coe_toMonoidHom,
+    MulEquiv.apply_symm_apply] using (realCyclotomicSubfield_le_iff h E).mp hE _ ha
 
 /-- If the order of the Artin image of `-p` on `E` is not divisible by `2 ^ (k + 1)` (for
 instance, it is odd, or less than `2 ^ (k + 1)`) and `E` contains the real subfield of level
@@ -214,9 +199,8 @@ theorem natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_cyclotomicArtin {n 
     (hE : realCyclotomicSubfield h ≤ E)
     (hord : ¬ 2 ^ (k + 1) ∣ orderOf (E.cyclotomicArtin N (-ZMod.unitOfCoprime p hp))) :
     (p : ZMod (2 ^ (n + 2))) = 1 ∨ (p : ZMod (2 ^ (n + 2))) = -1 := by
-  have hs := unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_cyclotomicArtin h E hE hord
-  rw [ZMod.unitsMap_neg, ZMod.unitsMap_unitOfCoprime, Units.ext_iff, Units.ext_iff] at hs
-  simpa only [Units.val_neg, ZMod.coe_unitOfCoprime, Units.val_one, neg_eq_iff_eq_neg, neg_neg,
-    or_comm] using hs
+  have hs := ZMod.unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf h
+    (ker_cyclotomicArtin_le_comap_unitsMap h E hE) hord
+  exact (ZMod.unitsMap_neg_unitOfCoprime_eq_one_or_neg_one_iff _ hp).mp hs
 
 end TauCeti.IsCyclotomicExtension.Rat
