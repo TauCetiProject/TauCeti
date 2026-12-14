@@ -464,22 +464,15 @@ theorem isLeFiberMeasure_gram_one_submatrix_mconv {a c : ℕ} {J : Matrix n n �
     simp [e, Equiv.apply_ofInjective_symm]
   have hmulVec (y : n → ℂ) :
       (((1 : Matrix n n ℂ).submatrix id κ)ᴴ * J) *ᵥ y = fun i ↦ (J *ᵥ y) (κ i) := by
-    rw [conjTranspose_submatrix, conjTranspose_one, ← Equiv.coe_refl,
-      one_submatrix_mul κ (Equiv.refl n) J, ← Equiv.coe_refl, submatrix_mulVec_equiv,
-      Equiv.refl_symm, Equiv.coe_refl, Function.comp_id, Function.id_comp, Function.comp_def]
+    funext i
+    simp [mulVec, dotProduct, Matrix.mul_apply, Matrix.one_apply]
   refine isLeFiberMeasure_gram_mconv_of_mulVec hJ hJu (v := Pi.single j 1) e ?_ h₁ ?_ ?_
-  · have hκe : κ' ∘ e = Sum.elim κ fun _ ↦ j := funext he
-    rw [submatrix_submatrix, Function.comp_id, hκe]
-    ext x (i | i)
-    · rw [submatrix_apply, id_eq, Sum.elim_inl, fromCols_apply_inl, submatrix_apply, id_eq]
-    · rw [submatrix_apply, id_eq, Matrix.one_apply, Sum.elim_inr, fromCols_apply_inr,
-        replicateCol_apply, Pi.single_apply]
+  · ext x (i | i) <;> simp [he, Matrix.one_apply, Pi.single_apply]
   · simpa only [hmulVec] using h₂
   · filter_upwards [hfix] with g hg
-    conv_lhs => rw [← Equiv.coe_refl, mul_submatrix_one (Equiv.refl n) κ (g.val : Matrix n n ℂ)]
     ext x i
-    rw [submatrix_apply, submatrix_apply, id_eq, Equiv.refl_symm, Equiv.coe_refl,
-      Function.id_comp, Matrix.one_apply, ← Pi.single_apply, ← hg i, mulVec_single_one, col_apply]
+    simpa [Matrix.mul_apply, Matrix.one_apply, mulVec, dotProduct, Pi.single_apply]
+      using congrFun (hg i) x
 
 end unitaryGroupOf
 
