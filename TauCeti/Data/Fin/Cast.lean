@@ -21,7 +21,7 @@ rewritten directly.
 * `Fin.heq_apply`: a length-dependent family respects equal lengths and numerical indices.
 * `Fin.castLE_eq_castAdd`: `Fin.castLE` on an element below `q` agrees with `Fin.castAdd`.
 * `Fin.eq_castLE_or_eq_addNat`: an index of `Fin (n + k)` is one of the first `k`, cast with
-  `Fin.castLE`, or the shift by `k` of an index of `Fin n`.
+  `Fin.castLE`, or the shift by `k` of an index of `Fin n`; by `Fin.castLE_ne_addNat` not both.
 -/
 
 public section
@@ -50,6 +50,12 @@ theorem eq_castLE_or_eq_addNat {n k : ℕ} (j : Fin (n + k)) :
   by_cases h : (j : ℕ) < k
   · exact .inl ⟨⟨j, h⟩, Fin.ext rfl⟩
   · exact .inr ⟨⟨j - k, by omega⟩, Fin.ext (by simp; omega)⟩
+
+/-- None of the first `k` indices of `Fin (n + k)`, cast with `Fin.castLE`, is a shift
+`j.addNat k` of an index `j : Fin n`. -/
+theorem castLE_ne_addNat {n k : ℕ} (i : Fin k) (j : Fin n) :
+    Fin.castLE (Nat.le_add_left k n) i ≠ j.addNat k :=
+  Fin.ne_of_val_ne (by simp; omega)
 
 /-- A family indexed by finite ordinals respects equal lengths and equal numerical indices,
 including when its result type depends on the length. -/
