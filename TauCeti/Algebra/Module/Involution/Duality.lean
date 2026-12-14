@@ -296,8 +296,9 @@ theorem dualDualEquiv_toLinearMap (h : Function.Bijective J.secondAction) [Modul
 theorem apply_dualDualEquiv_symm (h : Function.Bijective J.secondAction) [Module.Finite R P]
     [Module.Projective R P] (F : J.DualModule (J.DualModule P)) (f : J.DualModule P) :
     f ((J.dualDualEquiv P h).symm F) = J (F f) := by
-  rw [← J.apply_apply (f _), ← dualDualEval_apply, ← dualDualEquiv_apply J h,
-    LinearEquiv.apply_symm_apply]
+  obtain ⟨p, rfl⟩ := (J.dualDualEquiv P h).surjective F
+  rw [LinearEquiv.symm_apply_apply]
+  simp
 
 /-! ### The dual of `R` and of finitely generated projective modules -/
 
@@ -462,9 +463,9 @@ theorem dualTranspose_comp_comp_dualModuleMap (h : Function.Bijective J.secondAc
   ext x
   apply (J.dualDualEquiv P' h).injective
   ext f
-  simp only [dualDualEquiv_apply, dualDualEval_apply, LinearMap.comp_apply]
-  rw [← dualModuleMap_apply J k f, apply_dualTranspose_apply, apply_dualTranspose_apply]
-  rfl
+  have hφ := J.apply_dualTranspose_apply h φ (J.dualModuleMap g x) (J.dualModuleMap k f)
+  simp only [dualModuleMap_apply] at hφ
+  simp [hφ]
 
 /-- Under evaluation `Q ≃ D D Q`, the transpose of `φ : D P → Q` is the transpose of the pairing
 `ev_Q ∘ φ : D P → D (D Q)`, followed by the inverse of evaluation on `P`. -/
@@ -480,9 +481,9 @@ theorem dualTranspose_eq_transpose (h : Function.Bijective J.secondAction) [Modu
 
 end Semiring
 
-section Ring
+section AddCommGroup
 
-variable {R M P Q : Type*} [Ring R] [AddCommGroup M] [Module R M] (J : ModuleWithInvolution R M)
+variable {R M P Q : Type*} [Semiring R] [AddCommGroup M] [Module R M] (J : ModuleWithInvolution R M)
   [AddCommMonoid P] [Module R P] [AddCommGroup Q] [Module R Q]
 
 instance DualModule.instAddCommGroup : AddCommGroup (J.DualModule P) :=
@@ -505,6 +506,6 @@ theorem dualModuleMap_sub (g h : P →ₗ[R] Q) :
     J.dualModuleMap (g - h) = J.dualModuleMap g - J.dualModuleMap h := by
   ext; simp
 
-end Ring
+end AddCommGroup
 
 end TauCeti.ModuleWithInvolution
