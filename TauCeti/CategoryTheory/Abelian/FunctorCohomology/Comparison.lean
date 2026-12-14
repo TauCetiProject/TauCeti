@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Abelian
+public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+public import Mathlib.CategoryTheory.Limits.Shapes.Products
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Exact.LongSequence
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
@@ -639,5 +642,62 @@ theorem bijectiveUpTo_extComparison_X₃_of_shortExact (φ : C' ⥤ C) (β : φ 
             Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n) (add_comm 1 n)]
         exact hdelta }
     (r := r + 1) h₂ h₁
+
+end CategoryTheory.Functor
+
+namespace CategoryTheory.Functor
+
+/-- The free-functor comparison morphism `ℤ[Y'] ⟶ φ ⋙ ℤ[Y]` induced by `u : Y' ⟶ φ ⋙ Y`. -/
+abbrev freeComparisonMap {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    (φ : C' ⥤ C) {Y : C ⥤ Type w} {Y' : C' ⥤ Type w} (u : Y' ⟶ φ ⋙ Y) :
+    Y' ⋙ AddCommGrpCat.free ⟶ φ ⋙ (Y ⋙ AddCommGrpCat.free) :=
+  Functor.whiskerRight u AddCommGrpCat.free ≫ (Functor.associator φ Y AddCommGrpCat.free).hom
+
+/-- Naturality of `freeComparisonMap`: a commuting square `f' ≫ u = v ≫ φ.whiskerLeft f` of
+`Type`-valued functors induces a commuting square on free abelian functors. -/
+lemma whiskerRight_comp_freeComparisonMap {C : Type u} [Category.{v} C]
+    {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
+    {X Y : C ⥤ Type w} {X' Y' : C' ⥤ Type w}
+    {f : X ⟶ Y} {f' : X' ⟶ Y'} {u : Y' ⟶ φ ⋙ Y} {v : X' ⟶ φ ⋙ X}
+    (h : f' ≫ u = v ≫ φ.whiskerLeft f) :
+    Functor.whiskerRight f' AddCommGrpCat.free ≫ freeComparisonMap φ u =
+      freeComparisonMap φ v ≫ φ.whiskerLeft (Functor.whiskerRight f AddCommGrpCat.free) := by
+  ext D : 2
+  simp only [freeComparisonMap, NatTrans.comp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app, Functor.associator_hom_app, Category.comp_id,
+    ← Functor.map_comp]
+  exact congrArg AddCommGrpCat.free.map (NatTrans.congr_app h D)
+
+/-- If `cL` and `cL'` are coproduct cocones for families `X` and `X'` indexed by `J`, and a map
+`v₁ : cL'.pt ⟶ φ ⋙ cL.pt` restricts on each summand `j` to `v_j : X' j ⟶ φ ⋙ X j` along which
+the Ext comparison is bijective, then the Ext comparison is bijective along `v₁`. -/
+lemma isExtComparisonBijective_of_coproduct
+    {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
+    [EnoughInjectives (C ⥤ AddCommGrpCat.{w})] [EnoughInjectives (C' ⥤ AddCommGrpCat.{w})]
+    {F : C ⥤ AddCommGrpCat.{w}} {F' : C' ⥤ AddCommGrpCat.{w}}
+    (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
+    {J : Type*} {X : J → C ⥤ Type w} {X' : J → C' ⥤ Type w}
+    {cL : Limits.Cofan X} {cL' : Limits.Cofan X'}
+    (hcL : Limits.IsColimit cL) (hcL' : Limits.IsColimit cL')
+    (v₁ : cL'.pt ⟶ φ ⋙ cL.pt) (vj : ∀ j, X' j ⟶ φ ⋙ X j)
+    (hsq : ∀ j, cL'.inj j ≫ v₁ = vj j ≫ φ.whiskerLeft (cL.inj j))
+    (hj : ∀ j, IsExtComparisonBijective.{t, t'} φ β (freeComparisonMap φ (vj j))) :
+    IsExtComparisonBijective.{t, t'} φ β (freeComparisonMap φ v₁) := by
+  rw [isExtComparisonBijective_iff]
+  intro n
+  have hcomm : ∀ z : Ext.{t} (cL.pt ⋙ AddCommGrpCat.free) F n,
+      extFreeCoproductAddEquiv hcL' F' n (extComparison.{t, t'} φ β (freeComparisonMap φ v₁) n z) =
+        fun j ↦ extComparison.{t, t'} φ β (freeComparisonMap φ (vj j)) n
+          (extFreeCoproductAddEquiv hcL F n z j) := fun z ↦ funext fun j ↦ by
+    simp only [extFreeCoproductAddEquiv_apply]
+    exact mk₀_comp_extComparison.{t, t'} φ β (whiskerRight_comp_freeComparisonMap φ (hsq j)) z
+  have hpi := Function.Bijective.piMap fun j ↦ (hj j).bijective n
+  have heq : ⇑(extFreeCoproductAddEquiv hcL' F' n) ∘
+      ⇑(extComparison.{t, t'} φ β (freeComparisonMap φ v₁) n) =
+      (fun f j ↦ extComparison.{t, t'} φ β (freeComparisonMap φ (vj j)) n (f j)) ∘
+        ⇑(extFreeCoproductAddEquiv hcL F n) := funext hcomm
+  exact ((extFreeCoproductAddEquiv hcL' F' n).bijective.of_comp_iff' _).mp
+    (heq ▸ hpi.comp (extFreeCoproductAddEquiv hcL F n).bijective)
 
 end CategoryTheory.Functor

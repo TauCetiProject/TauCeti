@@ -42,31 +42,6 @@ open CategoryTheory Abelian
 
 universe t t' t'' w v u v' u' v'' u''
 
-namespace CategoryTheory.Functor
-
-/-- The free-functor comparison morphism `ℤ[Y'] ⟶ φ ⋙ ℤ[Y]` induced by `u : Y' ⟶ φ ⋙ Y`. -/
-abbrev freeComparisonMap {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
-    (φ : C' ⥤ C) {Y : C ⥤ Type w} {Y' : C' ⥤ Type w} (u : Y' ⟶ φ ⋙ Y) :
-    Y' ⋙ AddCommGrpCat.free ⟶ φ ⋙ (Y ⋙ AddCommGrpCat.free) :=
-  Functor.whiskerRight u AddCommGrpCat.free ≫ (Functor.associator φ Y AddCommGrpCat.free).hom
-
-/-- Naturality of `freeComparisonMap`: a commuting square `f' ≫ u = v ≫ φ.whiskerLeft f` of
-`Type`-valued functors induces a commuting square on free abelian functors. -/
-lemma whiskerRight_comp_freeComparisonMap {C : Type u} [Category.{v} C]
-    {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
-    {X Y : C ⥤ Type w} {X' Y' : C' ⥤ Type w}
-    {f : X ⟶ Y} {f' : X' ⟶ Y'} {u : Y' ⟶ φ ⋙ Y} {v : X' ⟶ φ ⋙ X}
-    (h : f' ≫ u = v ≫ φ.whiskerLeft f) :
-    Functor.whiskerRight f' AddCommGrpCat.free ≫ freeComparisonMap φ u =
-      freeComparisonMap φ v ≫ φ.whiskerLeft (Functor.whiskerRight f AddCommGrpCat.free) := by
-  ext D : 2
-  simp only [freeComparisonMap, NatTrans.comp_app, Functor.whiskerRight_app,
-    Functor.whiskerLeft_app, Functor.associator_hom_app, Category.comp_id,
-    ← Functor.map_comp]
-  exact congrArg AddCommGrpCat.free.map (NatTrans.congr_app h D)
-
-end CategoryTheory.Functor
-
 namespace CategoryTheory.Functor.CorepresentableBy
 
 section Single
