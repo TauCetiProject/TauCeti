@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Quotient.Refine
 
 /-!
@@ -36,10 +35,10 @@ example (D : Determinant A (MonoidAlgebra A (G ⧸ (⊤ : Subgroup G))) 2) (g : 
 example (D : Determinant A (MonoidAlgebra A (G ⧸ (⊤ : Subgroup G))) 2) (g h : G) :
     D.refineQuotient le_top
       ((2 : A) • MonoidAlgebra.of A (G ⧸ V) g + (3 : A) • MonoidAlgebra.of A (G ⧸ V) h) = 25 := by
-  rw [refineQuotient_eq_comap, comap_apply, map_add, _root_.map_smul, _root_.map_smul,
-    MonoidAlgebra.mapDomainAlgHom_of, MonoidAlgebra.mapDomainAlgHom_of, QuotientGroup.mapOfLE_mk,
-    QuotientGroup.mapOfLE_mk,
-    (QuotientGroup.eq_one_iff g).mpr (Subgroup.mem_top g),
-    (QuotientGroup.eq_one_iff h).mpr (Subgroup.mem_top h), _root_.map_one, ← add_smul,
-    Determinant.map_smul, Determinant.map_one]
+  -- Every class in `G ⧸ G` is `1`, and `[1] * 5` is the scalar `5`, where `D` takes `5 ^ 2`.
+  have h1 (x : G) : (x : G ⧸ (⊤ : Subgroup G)) = 1 := (QuotientGroup.eq_one_iff x).2 trivial
+  have h5 := D.map_algebraMap (2 + 3)
+  simp only [MonoidAlgebra.coe_algebraMap, Function.comp_apply, Algebra.algebraMap_self,
+    RingHom.id_apply] at h5
+  simp [MonoidAlgebra.mapDomain_add, h1, ← MonoidAlgebra.single_add, h5]
   norm_num

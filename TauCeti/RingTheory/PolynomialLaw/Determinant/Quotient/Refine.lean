@@ -77,11 +77,27 @@ theorem refineQuotient_eq_comap (hVU : V ≤ U) (D : Determinant A (MonoidAlgebr
       D.comap (MonoidAlgebra.mapDomainAlgHom A A (QuotientGroup.mapOfLE hVU)) :=
   (rfl)
 
+/-- The value of the refinement at `x` is the value of `D` at the image of `x` in `A[G ⧸ U]`. -/
+@[simp]
+theorem refineQuotient_apply (hVU : V ≤ U) (D : Determinant A (MonoidAlgebra A (G ⧸ U)) d)
+    (x : MonoidAlgebra A (G ⧸ V)) :
+    D.refineQuotient hVU x = D (MonoidAlgebra.mapDomainAlgHom A A (QuotientGroup.mapOfLE hVU) x) :=
+  comap_apply ..
+
+/-- The characteristic coefficients of the refinement at `x` are those of `D` at the image of `x`
+in `A[G ⧸ U]`. -/
+@[simp]
+theorem charCoeff_refineQuotient (hVU : V ≤ U) (D : Determinant A (MonoidAlgebra A (G ⧸ U)) d)
+    (i : ℕ) (x : MonoidAlgebra A (G ⧸ V)) :
+    (D.refineQuotient hVU).charCoeff i x =
+      D.charCoeff i (MonoidAlgebra.mapDomainAlgHom A A (QuotientGroup.mapOfLE hVU) x) :=
+  charCoeff_comap ..
+
 /-- The value of the refinement at the class of `g` is the value of `D` at the class of `g`. -/
 theorem refineQuotient_apply_of (hVU : V ≤ U) (D : Determinant A (MonoidAlgebra A (G ⧸ U)) d)
     (g : G) :
     D.refineQuotient hVU (MonoidAlgebra.of A (G ⧸ V) g) = D (MonoidAlgebra.of A (G ⧸ U) g) := by
-  rw [refineQuotient_eq_comap, comap_mapDomainAlgHom_apply_of, QuotientGroup.mapOfLE_mk]
+  rw [refineQuotient_apply, MonoidAlgebra.mapDomainAlgHom_of, QuotientGroup.mapOfLE_mk]
 
 /-- The characteristic coefficients of the refinement at the class of `g` are those of `D` at the
 class of `g`. -/
@@ -89,7 +105,7 @@ theorem charCoeff_refineQuotient_of (hVU : V ≤ U) (D : Determinant A (MonoidAl
     (i : ℕ) (g : G) :
     (D.refineQuotient hVU).charCoeff i (MonoidAlgebra.of A (G ⧸ V) g) =
       D.charCoeff i (MonoidAlgebra.of A (G ⧸ U) g) := by
-  rw [refineQuotient_eq_comap, charCoeff_comap, MonoidAlgebra.mapDomainAlgHom_of,
+  rw [charCoeff_refineQuotient, MonoidAlgebra.mapDomainAlgHom_of,
     QuotientGroup.mapOfLE_mk]
 
 /-- **Refinement is compatible with the pullbacks to `A[G]`.** The refinement of `D` and `D`
@@ -122,6 +138,15 @@ section CommRing
 
 variable {A : Type u} [CommRing A]
 
+/-- The characteristic polynomial of the refinement at `x` is that of `D` at the image of `x` in
+`A[G ⧸ U]`. -/
+@[simp]
+theorem charpoly_refineQuotient (hVU : V ≤ U) (D : Determinant A (MonoidAlgebra A (G ⧸ U)) d)
+    (x : MonoidAlgebra A (G ⧸ V)) :
+    (D.refineQuotient hVU).charpoly x =
+      D.charpoly (MonoidAlgebra.mapDomainAlgHom A A (QuotientGroup.mapOfLE hVU) x) :=
+  charpoly_comap ..
+
 /-- **The characteristic polynomial of a refinement.** At the class of `g ∈ G` in `G ⧸ V`, the
 characteristic polynomial of the refinement of `D` is that of `D` at the class of `g` in
 `G ⧸ U`. -/
@@ -129,8 +154,7 @@ theorem charpoly_refineQuotient_of (hVU : V ≤ U) (D : Determinant A (MonoidAlg
     (g : G) :
     (D.refineQuotient hVU).charpoly (MonoidAlgebra.of A (G ⧸ V) g) =
       D.charpoly (MonoidAlgebra.of A (G ⧸ U) g) := by
-  rw [refineQuotient_eq_comap, charpoly_comap, MonoidAlgebra.mapDomainAlgHom_of,
-    QuotientGroup.mapOfLE_mk]
+  rw [charpoly_refineQuotient, MonoidAlgebra.mapDomainAlgHom_of, QuotientGroup.mapOfLE_mk]
 
 /-- A determinant on `A[G ⧸ U]` is determined by its restriction to `A[G]`. -/
 private theorem comap_mk'_injective :
@@ -140,10 +164,8 @@ private theorem comap_mk'_injective :
 
 /-- Refinement is injective: a determinant on `A[G ⧸ U]` is determined by its refinement. -/
 theorem refineQuotient_injective (hVU : V ≤ U) :
-    Function.Injective (refineQuotient (A := A) (d := d) hVU) := fun D₁ D₂ h ↦
-  comap_mk'_injective <| by
-    simpa only [comap_mk'_refineQuotient] using
-      congrArg (comap · (MonoidAlgebra.mapDomainAlgHom A A (QuotientGroup.mk' V))) h
+    Function.Injective (refineQuotient (A := A) (d := d) hVU) :=
+  comap_injective (MonoidAlgebra.mapDomainAlgHom_surjective (QuotientGroup.mapOfLE_surjective hVU))
 
 /-- Two determinants on `A[G ⧸ U]` are equal exactly when their refinements are. -/
 @[simp]
