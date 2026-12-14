@@ -7,14 +7,9 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import TauCeti.NumberTheory.GaussSum.Canonical
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
-import Mathlib.NumberTheory.JacobiSum.Basic
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.NumberTheory.JacobiSum.QuadraticChar
-import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
-import TauCeti.NumberTheory.MulChar.Duality
 import TauCeti.NumberTheory.MulChar.Orthogonality
 
 /-!
@@ -99,19 +94,6 @@ private def dupCoeff (t s : F) : ℤ :=
   ∑ x : F, ∑ y : F, ((if x ^ 2 = t ∧ x + y = s then quadraticChar F y else 0) -
     if 4 * x * y = t ∧ x + y = s then quadraticChar F y else 0)
 
-/-- A double sum of `w x y χ(T x y) ψ(S x y)` is the double sum over `(t, s)` of the integer
-coefficient of `χ(t) ψ(s)`. -/
-private lemma sum_sum_eq_sum_sum_coeff {R : Type*} [CommRing R] (χ : MulChar F R)
-    (ψ : AddChar F R) (w : F → F → ℤ) (T S : F → F → F) :
-    ∑ x, ∑ y, (w x y : R) * (χ (T x y) * ψ (S x y)) = ∑ t, ∑ s,
-      ((∑ x, ∑ y, if T x y = t ∧ S x y = s then w x y else 0 : ℤ) : R) * (χ t * ψ s) := by
-  simp only [Int.cast_sum, sum_mul]
-  rw [sum_comm_cycle]
-  refine sum_congr rfl fun x _ ↦ ?_
-  rw [sum_comm_cycle]
-  refine sum_congr rfl fun y _ ↦ ?_
-  simp [ite_and]
-
 /-- Both sides of the duplication formula as one double sum with the coefficients
 `dupCoeff`. -/
 private lemma sub_eq_sum_dupCoeff {R : Type*} [CommRing R] (χ : MulChar F R) (ψ : AddChar F R) :
@@ -137,13 +119,15 @@ private lemma sub_eq_sum_dupCoeff {R : Type*} [CommRing R] (χ : MulChar F R) (�
     simp only [MulChar.mul_apply, AddChar.map_add_eq_mul, MulChar.ringHomComp_apply,
       Int.coe_castRingHom, map_mul, h4, map_pow]
     ring
-  rw [hL, hR, sum_sum_eq_sum_sum_coeff χ ψ (fun _ y ↦ quadraticChar F y) (fun x _ ↦ x ^ 2),
-    sum_sum_eq_sum_sum_coeff χ ψ (fun _ y ↦ quadraticChar F y) (fun x y ↦ 4 * x * y),
-    ← sum_sub_distrib]
+  rw [hL, hR, sum_sum_mul_apply_eq_sum_sum_sum_ite_mul (fun _ y ↦ ((quadraticChar F y : ℤ) : R))
+      (fun x _ ↦ x ^ 2) (fun x y ↦ x + y) (fun t s ↦ χ t * ψ s),
+    sum_sum_mul_apply_eq_sum_sum_sum_ite_mul (fun _ y ↦ ((quadraticChar F y : ℤ) : R))
+      (fun x y ↦ 4 * x * y) (fun x y ↦ x + y) (fun t s ↦ χ t * ψ s), ← sum_sub_distrib]
   refine sum_congr rfl fun t _ ↦ ?_
   rw [← sum_sub_distrib]
   refine sum_congr rfl fun s _ ↦ ?_
-  simp only [dupCoeff, sum_sub_distrib, Int.cast_sub, sub_mul]
+  simp only [dupCoeff, sum_sub_distrib, Int.cast_sub, Int.cast_sum, Int.cast_ite, Int.cast_zero,
+    sub_mul]
 
 /-- The coefficients `dupCoeff t s` vanish for `t ≠ 0`: the duplication formula holds for every
 complex multiplicative character and every complex additive character, and the orthogonality of
@@ -154,30 +138,17 @@ private lemma dupCoeff_eq_zero (hF : ringChar F ≠ 2) {t₀ : F} (ht₀ : t₀ 
   have h (χ : MulChar F ℂ) (ψ : AddChar F ℂ) :
       ∑ t, ∑ s, (dupCoeff t s : ℂ) * (χ t * ψ s) = 0 := by
     rw [← sub_eq_sum_dupCoeff, sub_eq_zero, hasseDavenport_two_of_isDomain hF]
-  have h0 : ∑ χ : MulChar F ℂ, ∑ ψ : AddChar F ℂ, χ⁻¹ u * ψ (-s₀) *
-      ∑ t, ∑ s, (dupCoeff t s : ℂ) * (χ t * ψ s) = 0 := by
-    simp [h]
-  have h1 : ∑ χ : MulChar F ℂ, ∑ ψ : AddChar F ℂ, χ⁻¹ u * ψ (-s₀) *
-      ∑ t, ∑ s, (dupCoeff t s : ℂ) * (χ t * ψ s) = ∑ t, ∑ s, (dupCoeff t s : ℂ) *
-        ((∑ χ : MulChar F ℂ, χ⁻¹ u * χ t) * ∑ ψ : AddChar F ℂ, ψ (s - s₀)) := by
-    simp only [mul_sum]
-    rw [sum_comm_cycle]
-    refine sum_congr rfl fun t _ ↦ ?_
-    rw [sum_comm_cycle]
-    refine sum_congr rfl fun s _ ↦ ?_
-    simp only [mul_sum, sum_mul]
-    rw [sum_comm]
-    refine sum_congr rfl fun ψ _ ↦ sum_congr rfl fun χ _ ↦ ?_
-    rw [sub_eq_neg_add, AddChar.map_add_eq_mul]
-    ring
-  rw [h1] at h0
-  -- Orthogonality of the multiplicative and of the additive characters: only the term at
-  -- `(u, s₀)` stays, with the factor `#Fˣ * #F`.
-  simp_rw [Units.sum_inv_mul_mulChar_apply_eq_ite, AddChar.sum_apply_eq_ite, sub_eq_zero] at h0
-  simp only [ite_mul, zero_mul, mul_ite, mul_zero, sum_ite_eq', mem_univ, ite_true] at h0
-  have hne : (Nat.card Fˣ : ℂ) * (Fintype.card F : ℂ) ≠ 0 :=
-    mul_ne_zero (Nat.cast_ne_zero.mpr Nat.card_pos.ne') (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
-  exact_mod_cast (mul_eq_zero.mp h0).resolve_right hne
+  -- Multiplicative Fourier inversion on `Fˣ`: each additive coefficient vanishes at `u`.
+  have hψ (ψ : AddChar F ℂ) : ∑ s, (dupCoeff (u : F) s : ℂ) * ψ s = 0 := by
+    rw [apply_eq_inv_card_units_mul_sum_mulChar (fun t ↦ ∑ s, (dupCoeff t s : ℂ) * ψ s) u]
+    refine mul_eq_zero_of_right _ (sum_eq_zero fun χ _ ↦ mul_eq_zero_of_right _ ?_)
+    refine (sum_congr rfl fun t _ ↦ ?_).trans (h χ⁻¹ ψ)
+    rw [← MulChar.inv_apply_eq_inv', sum_mul]
+    exact sum_congr rfl fun s _ ↦ by ring
+  -- The evaluations at the points of `F` are linearly independent functions on `AddChar F ℂ`.
+  have hli := (AddChar.linearIndependent (AddChar F ℂ) ℂ).comp _ AddChar.doubleDualEmb_injective
+  exact_mod_cast Fintype.linearIndependent_iff.mp hli (fun s ↦ (dupCoeff (u : F) s : ℂ))
+    (funext fun ψ ↦ by simpa [mul_comm] using hψ ψ) s₀
 
 /-- **The Hasse-Davenport duplication formula**: in a finite field of odd characteristic, with
 `η` the quadratic character, `g(χ², ψ) g(η, ψ) = χ(2)² g(χ, ψ) g(χη, ψ)` for every additive
