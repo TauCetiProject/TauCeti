@@ -33,6 +33,8 @@ a field (`TrivSqZeroExt.depth_eq_zero`, `TrivSqZeroExt.not_flat`).
 
 ## Main results
 
+* `TrivSqZeroExt.snd_mul_of_isCentralScalar`: the `M`-component of a product when the two actions
+  of `R` on `M` agree.
 * `TrivSqZeroExt.isLocalRing`: the trivial square-zero extension of a local ring is local.
 * `TrivSqZeroExt.mem_maximalIdeal_iff`: its maximal ideal consists of the elements whose first
   component lies in the maximal ideal of `R`.
@@ -44,6 +46,13 @@ public section
 open IsLocalRing
 
 namespace TrivSqZeroExt
+
+/-- When the left and right actions of `R` on `M` agree, the `M`-component of a product in
+`TrivSqZeroExt R M` is `x.fst • y.snd + y.fst • x.snd`. -/
+theorem snd_mul_of_isCentralScalar {R M : Type*} [Mul R] [Add M] [SMul R M] [SMul Rᵐᵒᵖ M]
+    [IsCentralScalar R M] (x y : TrivSqZeroExt R M) :
+    (x * y).snd = x.fst • y.snd + y.fst • x.snd := by
+  rw [snd_mul, op_smul_eq_smul]
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module Rᵐᵒᵖ M]
   [IsCentralScalar R M]

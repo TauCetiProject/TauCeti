@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DividedPowers.DPMorphism
 public import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 import TauCeti.RingTheory.DividedPowers.Basic
+import TauCeti.RingTheory.TrivSqZeroExt
 
 /-!
 # Divided powers on a trivial square-zero extension
@@ -79,11 +80,6 @@ private lemma snd_trivSqZeroExtDpow_succ (n : ℕ) (x : TrivSqZeroExt A M) :
 
 variable [Module Aᵐᵒᵖ M] [IsCentralScalar A M]
 
-/-- The second component of a product in a commutative trivial square-zero extension. -/
-private lemma snd_mul_of_comm (x y : TrivSqZeroExt A M) :
-    (x * y).snd = x.fst • y.snd + y.fst • x.snd := by
-  rw [snd_mul, op_smul_eq_smul]
-
 private lemma mem_comap_fstHom {x : TrivSqZeroExt A M} :
     x ∈ I.comap (fstHom A A M : TrivSqZeroExt A M →+* A) ↔ x.fst ∈ I :=
   Iff.rfl
@@ -92,7 +88,7 @@ private lemma mem_comap_fstHom {x : TrivSqZeroExt A M} :
 private lemma snd_trivSqZeroExtDpow_add {n : ℕ} {x y : TrivSqZeroExt A M} (hx : x.fst ∈ I)
     (hy : y.fst ∈ I) : (trivSqZeroExtDpow hI n (x + y)).snd =
       (∑ k ∈ antidiagonal n, trivSqZeroExtDpow hI k.1 x * trivSqZeroExtDpow hI k.2 y).snd := by
-  simp_rw [snd_sum, snd_mul_of_comm, sum_add_distrib, fst_trivSqZeroExtDpow]
+  simp_rw [snd_sum, snd_mul_of_isCentralScalar, sum_add_distrib, fst_trivSqZeroExtDpow]
   cases n with
   | zero => simp [snd_trivSqZeroExtDpow_zero]
   | succ n =>
@@ -111,7 +107,7 @@ private lemma snd_trivSqZeroExtDpow_mul {n : ℕ} (a : TrivSqZeroExt A M) {x : T
   cases n with
   | zero => simp [snd_trivSqZeroExtDpow_zero]
   | succ n =>
-    simp only [snd_trivSqZeroExtDpow_succ, snd_mul_of_comm, fst_mul, fst_pow, snd_pow,
+    simp only [snd_trivSqZeroExtDpow_succ, snd_mul_of_isCentralScalar, fst_mul, fst_pow, snd_pow,
       fst_trivSqZeroExtDpow, hI.dpow_mul hx, Nat.pred_succ, smul_add, smul_smul,
       ← Nat.cast_smul_eq_nsmul A]
     push_cast
@@ -127,7 +123,8 @@ rule for binomial coefficients. -/
 private lemma snd_trivSqZeroExtDpow_mul_trivSqZeroExtDpow {m n : ℕ} {x : TrivSqZeroExt A M}
     (hx : x.fst ∈ I) : (trivSqZeroExtDpow hI m x * trivSqZeroExtDpow hI n x).snd =
       ((m + n).choose m * trivSqZeroExtDpow hI (m + n) x).snd := by
-  rw [snd_mul_of_comm, snd_mul_of_comm, fst_natCast, snd_natCast, smul_zero, add_zero]
+  rw [snd_mul_of_isCentralScalar, snd_mul_of_isCentralScalar, fst_natCast, snd_natCast,
+    smul_zero, add_zero]
   rcases m with _ | m <;> rcases n with _ | n
   · simp [snd_trivSqZeroExtDpow_zero]
   · simp [snd_trivSqZeroExtDpow_succ, snd_trivSqZeroExtDpow_zero, fst_trivSqZeroExtDpow,
@@ -153,7 +150,7 @@ private lemma snd_trivSqZeroExtDpow_trivSqZeroExtDpow {m n : ℕ} (hn : n ≠ 0)
     (trivSqZeroExtDpow hI m (trivSqZeroExtDpow hI n x)).snd =
       (m.uniformBell n * trivSqZeroExtDpow hI (m * n) x).snd := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  rw [snd_mul_of_comm, fst_natCast, snd_natCast, smul_zero, add_zero]
+  rw [snd_mul_of_isCentralScalar, fst_natCast, snd_natCast, smul_zero, add_zero]
   cases m with
   | zero => simp [snd_trivSqZeroExtDpow_zero]
   | succ m =>
@@ -210,7 +207,6 @@ def trivSqZeroExt : DividedPowers (I.comap (fstHom A A M : TrivSqZeroExt A M →
     · simp [fst_trivSqZeroExtDpow, hI.dpow_comp hn hx]
     · exact snd_trivSqZeroExtDpow_trivSqZeroExtDpow hI hn hx
 
-variable (M) in
 /-- The `A`-component of `δₙ(x)` is `γₙ` of the `A`-component of `x`. -/
 @[simp]
 theorem fst_trivSqZeroExt_dpow (n : ℕ) (x : TrivSqZeroExt A M) :
