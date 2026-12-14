@@ -111,8 +111,9 @@ from a complex-linear loop, where that sign is `+`, it would have to vanish.
   the frame changes sign along the period `a ℓ + n d i`, and the twisted sign of `S'` at `χ` is
   that of `S` at `χ + k n ι` (`TauCeti.torusTwistSign_eq_torusTwistSign_add_zsmul`). Hence the
   identification of the twisted signs with the prescribed signs passes from `S` to `S'`
-  (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_rotate`). This reaches loops of every
-  Conley–Zehnder index from one model, which segments of nondegenerate loops do not.
+  (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_rotate`). Applied to a hyperbolic model,
+  this reaches hyperbolic loops of every Conley–Zehnder index, which segments of nondegenerate
+  loops from that model do not.
 
 ## Main results
 
