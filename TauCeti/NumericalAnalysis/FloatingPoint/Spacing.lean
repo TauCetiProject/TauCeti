@@ -45,7 +45,10 @@ number above `x` is an integral multiple of `quantum x`.
   `TauCeti.FloatingPointFormat.sub_le_spacing_of_adjacent`: the gap between the two neighbours of
   a real `x`, at most `β ^ (1 - p)` times the smaller of their magnitudes when `|x| ≥ β ^ emin`,
   and at most `α` when `|x| < β ^ emin`.
-
+* `TauCeti.FloatingPointFormat.integralSignificand_add_quantum_of_add_one_lt`,
+  `TauCeti.FloatingPointFormat.integralSignificand_add_quantum_of_add_one_eq`: the integral
+  significand of `x + quantum x` is one more than that of a positive `x` inside a binade, and
+  `β ^ (p - 1)` when `x` is at the top of a binade.
 * `TauCeti.FloatingPointFormat.even_integralSignificand_iff_of_adjacent`: adjacent numbers have
   integral significands of opposite parity.
 
@@ -315,7 +318,7 @@ theorem sub_le_mul_min_abs_of_adjacent {l r x : ℝ} (hl : l ∈ F.numbers) (hr 
 
 /-- Inside a binade, the successor `l + quantum l` of a positive number `l` has integral
 significand one more than that of `l`. -/
-private theorem integralSignificand_add_quantum_of_lt {l : ℝ} (hl : l ∈ F.numbers)
+theorem integralSignificand_add_quantum_of_add_one_lt {l : ℝ} (hl : l ∈ F.numbers)
     (hl0 : 0 < l)
     (hlt : F.integralSignificand l + 1 < (F.radix : ℤ) ^ F.precision) :
     F.integralSignificand (l + F.quantum l) = F.integralSignificand l + 1 := by
@@ -340,7 +343,7 @@ private theorem integralSignificand_add_quantum_of_lt {l : ℝ} (hl : l ∈ F.nu
 /-- At the top of a binade, where `l` has integral significand `β ^ p - 1`, the sum
 `l + quantum l` is `β ^ (e + 1)`, with integral significand `β ^ (p - 1)`. This sum is the
 successor of `l` in the format when `l < maxFinite`. -/
-private theorem integralSignificand_add_quantum_of_eq {l : ℝ} (hl : l ∈ F.numbers)
+theorem integralSignificand_add_quantum_of_add_one_eq {l : ℝ} (hl : l ∈ F.numbers)
     (heq : F.integralSignificand l + 1 = (F.radix : ℤ) ^ F.precision) :
     F.integralSignificand (l + F.quantum l) = (F.radix : ℤ) ^ (F.precision - 1) := by
   have hp := F.two_le_precision
@@ -381,10 +384,10 @@ private theorem even_integralSignificand_iff_of_adjacent_of_nonneg {l r : ℝ}
     simp [integralSignificand_spacing]
   obtain rfl := eq_add_quantum_of_adjacent hl hr hl0 hlr hadj
   rcases (F.integralSignificand_add_one_le l).lt_or_eq with hlt | heq
-  · rw [integralSignificand_add_quantum_of_lt hl hl0 hlt, Int.even_add_one, not_not]
+  · rw [integralSignificand_add_quantum_of_add_one_lt hl hl0 hlt, Int.even_add_one, not_not]
   · -- `β ^ p - 1` and `β ^ (p - 1)` have opposite parity since `p ≥ 2`.
     have hp := F.two_le_precision
-    rw [integralSignificand_add_quantum_of_eq hl heq, eq_sub_of_add_eq heq,
+    rw [integralSignificand_add_quantum_of_add_one_eq hl heq, eq_sub_of_add_eq heq,
       Int.even_sub_one, not_iff_not, Int.even_pow, Int.even_pow]
     exact ⟨fun h ↦ ⟨h.1, by omega⟩, fun h ↦ ⟨h.1, by omega⟩⟩
 

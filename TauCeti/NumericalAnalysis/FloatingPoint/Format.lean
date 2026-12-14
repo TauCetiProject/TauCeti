@@ -30,15 +30,9 @@ characterizes subnormal magnitudes by a bound on the canonical significand.
 The quantum `quantum x = β ^ (exponent x - p + 1)` is the unit in the last place of the
 canonical representation: a number is its integral significand times its quantum, and the
 quantum of a nonzero `x` with `|x| < minNormal` is the subnormal spacing. On a binade
-`[β ^ e, β ^ (e + 1))` with `emin ≤ e`, the quantum is `β ^ (e - p + 1)`.
+`[β ^ e, β ^ (e + 1))` with `emin ≤ e`, the quantum is `β ^ (e - p + 1)`. Negating a number
+negates its integral significand, and the least positive number has integral significand `1`.
 The IEEE 754 formats `binary32` and `binary64` are instances.
-
-## Main results
-
-* `TauCeti.FloatingPointFormat.integralSignificand_neg_of_mem`: negating a number negates its
-  integral significand.
-* `TauCeti.FloatingPointFormat.integralSignificand_spacing`: the least positive number has
-  integral significand `1`.
 
 ## References
 
