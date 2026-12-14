@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Growth
 public import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 public import Mathlib.RingTheory.LaurentSeries
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
 # Laurent expansions at a Fuchsian cusp
@@ -21,9 +20,10 @@ zero, shifted down by `k`, is the Laurent expansion of `f` at the cusp.
 This file packages that construction as a formal `LaurentSeries ℂ`. It proves that all
 coefficients below exponent `-k` vanish and, more importantly, that the resulting Laurent series
 converges to the descended function throughout the punctured unit disc. Thus the formal series is
-connected to the actual quotient function. For uniqueness, convergence sufficiently high in the
-scaling coordinate and the lower support bound suffice. Increasing the twist does not change
-the Laurent series once the lower twisted extension is analytic at zero.
+connected to the actual quotient function rather than merely recording its coefficients. The
+coefficients are uniquely characterized by this convergence together with the prescribed lower
+support bound, so the resulting series is independent of the valid growth bound `k` used to
+construct it.
 
 ## Main declarations
 
@@ -35,10 +35,8 @@ the Laurent series once the lower twisted extension is analytic at zero.
   the punctured q-disc.
 * `TauCeti.Subgroup.CuspDatum.hasSum_laurentQExpansion_coordinate`: the corresponding expansion
   of the original function on the upper half-plane.
-* `TauCeti.Subgroup.CuspDatum.laurentQExpansion_coeff_unique`: a Laurent expansion converging near
-  the cusp and supported in the prescribed range has these coefficients.
-* `TauCeti.Subgroup.CuspDatum.laurentQExpansion_eq_of_le`: increasing an analytic twist preserves
-  the Laurent expansion.
+* `TauCeti.Subgroup.CuspDatum.laurentQExpansion_coeff_unique`: any convergent Laurent expansion
+  supported in the prescribed range has these coefficients.
 * `TauCeti.Subgroup.CuspDatum.laurentQExpansion_eq`: the expansion is independent of the valid
   growth bound used in its construction.
 
@@ -227,67 +225,82 @@ theorem hasSum_laurentQExpansion_coordinate (D : Γ.CuspDatum) (k : ℤ) (f : �
     hasSum_laurentQExpansion D k f hf hhol hbound (coordinate_ne_zero D z)
       (norm_coordinate_lt_one D z)
 
-/-- A Laurent series supported in exponents at least `-k` that represents `f` sufficiently high
-in the scaling coordinate has the coefficients of `laurentQExpansion D k f`. -/
+/-- A Laurent series supported in exponents at least `-k` and converging to `f` in the cusp
+coordinate has the coefficients of `laurentQExpansion D k f`. -/
 theorem laurentQExpansion_coeff_unique (D : Γ.CuspDatum) (k : ℤ) (f : ℍ → ℂ)
+    (hf : ∀ (g : stabilizer Γ D.cusp) (z : ℍ), f (g • z) = f z)
+    (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
+    (hbound : (fun z : ℍ ↦ f (D.scaling⁻¹ • z)) =O[atImInfty]
+      fun z ↦ Real.exp (2 * Real.pi * (k : ℝ) * z.im / D.width))
     {c : ℤ → ℂ} (hc : ∀ j < -k, c j = 0)
-    (hsum : ∀ᶠ z : ℍ in atImInfty,
-      HasSum (fun j : ℤ ↦ c j * Periodic.qParam D.width z ^ j) (f (D.scaling⁻¹ • z))) (j : ℤ) :
+    (hsum : ∀ z, HasSum (fun j : ℤ ↦ c j * coordinate D z ^ j) (f z)) (j : ℤ) :
     c j = (laurentQExpansion D k f).coeff j := by
   by_cases hj : j < -k
   · rw [hc j hj, laurentQExpansion_coeff_eq_zero_of_lt_neg D k f hj]
-  let n := (j + k).toNat
-  have hn : (n : ℤ) - k = j := by
-    simp only [n]
-    omega
-  let F := fun z : ℍ ↦ cuspTwist D k f (D.scaling⁻¹ • z)
-  let a (m : ℕ) := c ((m : ℤ) - k)
-  have ha : ∀ᶠ z : ℍ in atImInfty,
-      HasSum (fun m ↦ a m • Periodic.qParam D.width z ^ m) (F z) := by
-    filter_upwards [hsum] with z hz
-    have hreindexed := (hasSum_int_iff_natCast_sub fun j hj ↦ by
-      rw [hc j hj, zero_mul]).mp hz
-    simp only [F, cuspTwist_inv_smul, smul_eq_mul]
-    rw [mul_comm (Periodic.qParam D.width z ^ k)]
-    exact (hasSum_mul_zpow_natCast_sub_iff (Periodic.qParam_ne_zero z) k).mp hreindexed
-  have hp := UpperHalfPlane.hasFPowerSeriesAt_cuspFunction_of_hasSum_qParam D.width_pos ha
-  rw [← hn, laurentQExpansion_coeff_natCast_sub, twistedQExpansion_def,
-    UpperHalfPlane.qExpansion_eq_taylorSeries hp.analyticAt, hp.coeff_taylorSeries]
-  simp [a]
+  · let n := (j + k).toNat
+    have hn : (n : ℤ) - k = j := by
+      simp only [n]
+      omega
+    rw [← hn, laurentQExpansion_coeff_natCast_sub, twistedQExpansion_def]
+    let F : ℍ → ℂ := fun z ↦ cuspTwist D k f (D.scaling⁻¹ • z)
+    refine UpperHalfPlane.qExpansion_coeff_unique (f := F)
+      (c := fun m ↦ c ((m : ℤ) - k)) D.width_pos ?_ ?_ n
+    · simpa only [F, twistedExtension_def, cuspExtension_def] using
+        analyticAt_twistedExtension_zero D k f hf
+          (.of_forall fun z ↦ hhol (D.scaling⁻¹ • z)) hbound
+    · intro z
+      have hsum' := hsum (D.scaling⁻¹ • z)
+      rw [coordinate_inv_smul] at hsum'
+      have hreindexed := (hasSum_int_iff_natCast_sub fun j hj ↦ by
+        rw [hc j hj, zero_mul]).mp hsum'
+      simp only [F]
+      rw [cuspTwist_inv_smul D k f z]
+      simp only [smul_eq_mul]
+      rw [mul_comm (Periodic.qParam D.width z ^ k)]
+      exact (hasSum_mul_zpow_natCast_sub_iff
+        (Function.Periodic.qParam_ne_zero z) k).mp hreindexed
 
-/-- Increasing the twisting exponent preserves the Laurent expansion whenever the lower
-twisted extension is analytic at zero. -/
+/-- Increasing a valid exponential growth rate does not change the Laurent q-expansion. -/
 theorem laurentQExpansion_eq_of_le (D : Γ.CuspDatum) {k k' : ℤ} (f : ℍ → ℂ)
-    (hkk' : k ≤ k') (hT : AnalyticAt ℂ (twistedExtension D k f) 0) :
+    (hkk' : k ≤ k')
+    (hf : ∀ (g : stabilizer Γ D.cusp) (z : ℍ), f (g • z) = f z)
+    (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
+    (hbound : (fun z : ℍ ↦ f (D.scaling⁻¹ • z)) =O[atImInfty]
+      fun z ↦ Real.exp (2 * Real.pi * (k : ℝ) * z.im / D.width)) :
     laurentQExpansion D k f = laurentQExpansion D k' f := by
-  obtain ⟨m, rfl⟩ : ∃ m : ℕ, k' = k + m := ⟨(k' - k).toNat, by omega⟩
-  simp only [twistedExtension_def, cuspExtension_def, cuspTwist_inv_smul] at hT
-  simp only [laurentQExpansion_def, twistedQExpansion_def, cuspTwist_inv_smul]
-  rw [UpperHalfPlane.qExpansion_qParam_zpow_add_mul D.width_pos m hT]
-  simp [HahnSeries.single_pow, ← mul_assoc, HahnSeries.single_mul_single]
+  apply HahnSeries.ext
+  funext j
+  exact laurentQExpansion_coeff_unique D k' f hf hhol
+    (TauCeti.UpperHalfPlane.isBigO_exp_of_le D.width_pos.le
+      (k := (k : ℝ)) (k' := (k' : ℝ)) (by exact_mod_cast hkk') hbound)
+    (fun j hj ↦ laurentQExpansion_coeff_eq_zero_of_lt_neg D k f (by omega))
+    (hasSum_laurentQExpansion_coordinate D k f hf hhol hbound) j
 
-/-- When the `k`-twisted extension is analytic at zero, reindexing its Laurent coefficients
-by `n - k'` for `k ≤ k'` gives the Taylor coefficients of the `k'`-twisted extension. -/
+/-- If `k ≤ k'`, the coefficients of the Laurent expansion constructed using the `k`-bound,
+reindexed by `n - k'`, are the Taylor coefficients of the `k'`-twisted extension. -/
 theorem laurentQExpansion_coeff_natCast_sub_of_le (D : Γ.CuspDatum) {k k' : ℤ}
-    (hkk' : k ≤ k') (f : ℍ → ℂ) (hT : AnalyticAt ℂ (twistedExtension D k f) 0) (n : ℕ) :
+    (hkk' : k ≤ k') (f : ℍ → ℂ)
+    (hf : ∀ (g : stabilizer Γ D.cusp) (z : ℍ), f (g • z) = f z)
+    (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
+    (hbound : (fun z : ℍ ↦ f (D.scaling⁻¹ • z)) =O[atImInfty]
+      fun z ↦ Real.exp (2 * Real.pi * (k : ℝ) * z.im / D.width)) (n : ℕ) :
     (laurentQExpansion D k f).coeff ((n : ℤ) - k') =
       (twistedQExpansion D k' f).coeff n := by
-  rw [laurentQExpansion_eq_of_le D f hkk' hT, laurentQExpansion_coeff_natCast_sub]
+  rw [laurentQExpansion_eq_of_le D f hkk' hf hhol hbound,
+    laurentQExpansion_coeff_natCast_sub]
 
 /-- The Laurent q-expansion is independent of which valid exponential growth bound is used to
 construct it. -/
 theorem laurentQExpansion_eq (D : Γ.CuspDatum) (k k' : ℤ) (f : ℍ → ℂ)
     (hf : ∀ (g : stabilizer Γ D.cusp) (z : ℍ), f (g • z) = f z)
-    (hhol : ∀ᶠ z in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f (D.scaling⁻¹ • z))
+    (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
     (hbound : (fun z : ℍ ↦ f (D.scaling⁻¹ • z)) =O[atImInfty]
       fun z ↦ Real.exp (2 * Real.pi * (k : ℝ) * z.im / D.width))
     (hbound' : (fun z : ℍ ↦ f (D.scaling⁻¹ • z)) =O[atImInfty]
       fun z ↦ Real.exp (2 * Real.pi * (k' : ℝ) * z.im / D.width)) :
     laurentQExpansion D k f = laurentQExpansion D k' f := by
   rcases le_total k k' with hkk' | hk'k
-  · exact laurentQExpansion_eq_of_le D f hkk'
-      (analyticAt_twistedExtension_zero D k f hf hhol hbound)
-  · exact (laurentQExpansion_eq_of_le D f hk'k
-      (analyticAt_twistedExtension_zero D k' f hf hhol hbound')).symm
+  · exact laurentQExpansion_eq_of_le D f hkk' hf hhol hbound
+  · exact (laurentQExpansion_eq_of_le D f hk'k hf hhol hbound').symm
 
 end TauCeti.Subgroup.CuspDatum

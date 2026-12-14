@@ -44,18 +44,17 @@ holomorphic `h`-periodic functions, descends back from `d * h` to `h`.
 
 These are the expansions at `i∞` through which modular functions, and fields of modular
 functions with prescribed Fourier coefficients, are described. Compare
-`TauCeti.Subgroup.CuspDatum.laurentQExpansion`, which uses a chosen integer twist at a cusp
-of a Fuchsian group. When the twisted extension is analytic at zero,
-`TauCeti.Subgroup.CuspDatum.laurentQExpansion_eq_upperHalfPlane_laurentQExpansion` identifies
-that series with the expansion here of the function read in the scaling coordinate of the cusp.
+`TauCeti.Subgroup.CuspDatum.laurentQExpansion`, which expands functions holomorphic on the whole
+upper half-plane at an arbitrary cusp of a Fuchsian group, for a chosen growth exponent; by
+`TauCeti.Subgroup.CuspDatum.laurentQExpansion_eq_upperHalfPlane_laurentQExpansion` it is the
+expansion here of the function read in the scaling coordinate of the cusp.
 
 ## Main declarations
 
 * `TauCeti.UpperHalfPlane.laurentQExpansion`: the Laurent `q`-expansion at `i∞`.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_eq`: its description through any admissible twisting
-  exponent, `TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_zpow_mul` for any
-  integer twist with analytic cusp function, its natural-power specialization
-  `TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul`, and
+  exponent, `TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul` for any
+  exponent making the twisted cusp function analytic, and
   `TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt` at analytic points, where
   `TauCeti.UpperHalfPlane.qExpansion_eq_map_iff_laurentQExpansion_eq_mapRingHom` compares
   coefficient maps of the two expansions.
@@ -160,6 +159,18 @@ def laurentQExpansion (h : ℝ) (f : ℍ → ℂ) : LaurentSeries ℂ :=
   HahnSeries.single (-(cuspPoleOrder h f : ℤ)) 1 *
     (qExpansion h (fun τ ↦ 𝕢 h τ ^ cuspPoleOrder h f * f τ) : LaurentSeries ℂ)
 
+/-- Multiplying a twisted `q`-expansion by `X ^ m` twists further by `𝕢 ^ m`. -/
+private theorem qExpansion_qParam_pow_add_mul (hh : 0 < h) {k : ℕ} (m : ℕ)
+    (hk : AnalyticAt ℂ (cuspFunction h (fun τ ↦ 𝕢 h τ ^ k * f τ)) 0) :
+    qExpansion h (fun τ ↦ 𝕢 h τ ^ (k + m) * f τ) =
+      PowerSeries.X ^ m * qExpansion h (fun τ ↦ 𝕢 h τ ^ k * f τ) := by
+  have hfun : (fun τ : ℍ ↦ 𝕢 h τ ^ (k + m) * f τ) =
+      (fun τ : ℍ ↦ 𝕢 h τ ^ m) * fun τ : ℍ ↦ 𝕢 h τ ^ k * f τ := by
+    funext τ
+    simp only [Pi.mul_apply]
+    ring
+  rw [hfun, qExpansion_mul (analyticAt_cuspFunction_qParam_pow h m) hk, qExpansion_qParam_pow hh]
+
 /-- **Independence of the twisting exponent.** The Laurent `q`-expansion is the `q`-expansion of
 `𝕢 ^ k * f` shifted down by `k`, for every `k` bounding the order of the pole at `i∞`. -/
 theorem laurentQExpansion_eq (hh : 0 < h) (hf : MeromorphicAt (cuspFunction h f) 0) {k : ℕ}
@@ -172,12 +183,26 @@ theorem laurentQExpansion_eq (hh : 0 < h) (hf : MeromorphicAt (cuspFunction h f)
         HahnSeries.single (-(k : ℤ)) 1 *
           (qExpansion h (fun τ ↦ 𝕢 h τ ^ k * f τ) : LaurentSeries ℂ) := by
     intro k hk m
-    have han := analyticAt_cuspFunction_qParam_pow_mul hf hk
-    have hshift := qExpansion_qParam_zpow_add_mul (f := f) (k := k) hh m (by simpa using han)
-    simp only [← Nat.cast_add, zpow_natCast] at hshift
-    rw [hshift]
+    rw [qExpansion_qParam_pow_add_mul hh m (analyticAt_cuspFunction_qParam_pow_mul hf hk)]
     simp [HahnSeries.single_pow, ← mul_assoc, HahnSeries.single_mul_single]
   rw [laurentQExpansion, ← key (neg_cuspPoleOrder_le h f) k, add_comm, key hk]
+
+/-- If the cusp function of `𝕢 ^ k * f` is analytic at `0`, then the Laurent `q`-expansion of `f`
+is the `q`-expansion of `𝕢 ^ k * f` shifted down by `k`. -/
+theorem laurentQExpansion_eq_of_analyticAt_qParam_pow_mul (hh : 0 < h) {k : ℕ}
+    (hk : AnalyticAt ℂ (cuspFunction h (fun τ ↦ 𝕢 h τ ^ k * f τ)) 0) :
+    laurentQExpansion h f = HahnSeries.single (-(k : ℤ)) 1 *
+      (qExpansion h (fun τ ↦ 𝕢 h τ ^ k * f τ) : LaurentSeries ℂ) := by
+  have htw := cuspFunction_qParam_pow_mul_eventuallyEq hh k f
+  have heq : cuspFunction h f =ᶠ[𝓝[≠] 0]
+      fun q ↦ (q ^ k)⁻¹ * cuspFunction h (fun τ ↦ 𝕢 h τ ^ k * f τ) q := by
+    filter_upwards [htw, self_mem_nhdsWithin] with q h₁ hq
+    rw [h₁, inv_mul_cancel_left₀ (pow_ne_zero k hq)]
+  have hf : MeromorphicAt (cuspFunction h f) 0 :=
+    ((analyticAt_id.pow k).meromorphicAt.inv.mul hk.meromorphicAt).congr heq.symm
+  refine laurentQExpansion_eq hh hf ((neg_le_meromorphicOrderAt_iff hf).mpr ?_)
+  rw [← meromorphicOrderAt_congr htw]
+  exact hk.meromorphicOrderAt_nonneg
 
 /-- The pole order only depends on the cusp function off `q = 0`. -/
 private theorem cuspPoleOrder_congr (hfg : cuspFunction h f =ᶠ[𝓝[≠] 0] cuspFunction h g) :
@@ -529,32 +554,6 @@ theorem laurentQExpansion_div (hf : MeromorphicAt (cuspFunction h f) 0)
   rw [div_eq_mul_inv, laurentQExpansion_mul hf (meromorphicAt_cuspFunction_inv hg),
     laurentQExpansion_inv hg, div_eq_mul_inv]
 
-/-- An analytic twist by any integer power determines the Laurent `q`-expansion. A negative
-twist removes a zero of the cusp function before taking its power series. -/
-theorem laurentQExpansion_eq_of_analyticAt_qParam_zpow_mul (hh : 0 < h) {k : ℤ}
-    (hk : AnalyticAt ℂ (cuspFunction h (fun τ ↦ 𝕢 h τ ^ k * f τ)) 0) :
-    laurentQExpansion h f = HahnSeries.single (-k) 1 *
-      (qExpansion h (fun τ ↦ 𝕢 h τ ^ k * f τ) : LaurentSeries ℂ) := by
-  have hq := analyticAt_cuspFunction_qParam h
-  have heq : f = (fun τ : ℍ ↦ 𝕢 h τ) ^ (-k) * (fun τ : ℍ ↦ 𝕢 h τ ^ k * f τ) := by
-    funext τ
-    rw [Pi.mul_apply, Pi.pow_apply, ← mul_assoc,
-      zpow_neg_mul_zpow_self k (Periodic.qParam_ne_zero _), one_mul]
-  conv_lhs => rw [heq]
-  rw [laurentQExpansion_mul (meromorphicAt_cuspFunction_zpow hq.meromorphicAt _) hk.meromorphicAt,
-    laurentQExpansion_zpow hq.meromorphicAt, laurentQExpansion_of_analyticAt hk,
-    laurentQExpansion_of_analyticAt hq, qExpansion_qParam hh, PowerSeries.coe_X,
-    ← RatFunc.single_zpow]
-
-/-- If the cusp function of `𝕢 ^ k * f` is analytic at `0`, then the Laurent `q`-expansion of `f`
-is the `q`-expansion of `𝕢 ^ k * f` shifted down by `k`. -/
-theorem laurentQExpansion_eq_of_analyticAt_qParam_pow_mul (hh : 0 < h) {k : ℕ}
-    (hk : AnalyticAt ℂ (cuspFunction h (fun τ ↦ 𝕢 h τ ^ k * f τ)) 0) :
-    laurentQExpansion h f = HahnSeries.single (-(k : ℤ)) 1 *
-      (qExpansion h (fun τ ↦ 𝕢 h τ ^ k * f τ) : LaurentSeries ℂ) := by
-  simpa only [zpow_natCast] using laurentQExpansion_eq_of_analyticAt_qParam_zpow_mul
-    (f := f) (k := k) hh (by simpa only [zpow_natCast] using hk)
-
 /-! ### Convergence and the `q`-expansion principle -/
 
 /-- **Convergence of the Laurent `q`-expansion.** A periodic function whose cusp function is
@@ -719,14 +718,23 @@ namespace TauCeti.Subgroup.CuspDatum
 
 variable {Γ : Subgroup PSL(2, ℝ)}
 
-/-- If the `k`-twisted extension is analytic at zero, the Laurent expansion at the cusp of `D`
-is the Laurent `q`-expansion at `i∞` in the scaling coordinate, with width `D.width`. -/
+/-- The Laurent expansion `laurentQExpansion D k f` at the cusp of `D`, built from a growth bound
+`k`, is the Laurent `q`-expansion at `i∞`, in width `D.width`, of `f` read in the scaling
+coordinate. -/
 theorem laurentQExpansion_eq_upperHalfPlane_laurentQExpansion (D : Γ.CuspDatum) (k : ℤ)
-    (f : ℍ → ℂ) (hT : AnalyticAt ℂ (twistedExtension D k f) 0) :
+    (f : ℍ → ℂ) (hf : ∀ (g : MulAction.stabilizer Γ D.cusp) (z : ℍ), f (g • z) = f z)
+    (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
+    (hbound : (fun z : ℍ ↦ f (D.scaling⁻¹ • z)) =O[atImInfty]
+      fun z ↦ Real.exp (2 * Real.pi * (k : ℝ) * z.im / D.width)) :
     laurentQExpansion D k f =
       UpperHalfPlane.laurentQExpansion D.width fun z ↦ f (D.scaling⁻¹ • z) := by
-  simp only [twistedExtension_def, cuspExtension_def, cuspTwist_inv_smul] at hT
-  simpa only [laurentQExpansion_def, twistedQExpansion_def, cuspTwist_inv_smul] using
-    (UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_zpow_mul D.width_pos hT).symm
+  have hk : k ≤ (k.toNat : ℤ) := Int.self_le_toNat k
+  have han := analyticAt_twistedExtension_zero D k.toNat f hf (.of_forall fun z ↦ hhol _)
+    (TauCeti.UpperHalfPlane.isBigO_exp_of_le D.width_pos.le (by exact_mod_cast hk) hbound)
+  simp only [twistedExtension_def, cuspExtension_def, cuspTwist_inv_smul, zpow_natCast] at han
+  rw [laurentQExpansion_eq_of_le D f hk hf hhol hbound,
+    UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul D.width_pos han,
+    laurentQExpansion_def, twistedQExpansion_def]
+  simp only [cuspTwist_inv_smul, zpow_natCast]
 
 end TauCeti.Subgroup.CuspDatum

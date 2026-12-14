@@ -15,14 +15,12 @@ import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 /-!
 # Transformation identities and estimates for the one-variable Jacobi theta function
 
-Four identities, holomorphy of `z ↦ jacobiTheta (2 * z)` on `ℍ`, a positivity statement and two
+Three identities, holomorphy of `z ↦ jacobiTheta (2 * z)` on `ℍ`, a positivity statement and two
 estimates for Mathlib's `jacobiTheta`, `θ(τ) = ∑_n e^{πi n² τ}`, complementing the transformation
 laws in `Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable`.
 
 ## Main results
 
-* `TauCeti.hasSum_jacobiTheta_two_div_add`: the theta series at `2/N + δ` for `im δ > 0` sums to
-  a finite combination of transformed two-variable theta functions indexed by residues modulo `N`.
 * `TauCeti.jacobiTheta_sub_natCast_div_two`: splitting `n` by parity,
   `θ(τ - N/2) = e^{-πiN/2} θ(τ) + (1 - e^{-πiN/2}) θ(4τ)` for every natural number `N`.
 * `TauCeti.jacobiTheta_I_mul`: the functional equation on the imaginary axis,
@@ -43,46 +41,6 @@ open scoped Manifold Real ComplexOrder UpperHalfPlane
 
 namespace TauCeti
 
-/-- For `0 < im δ`, the series for `θ(2/N + δ)` converges to a finite sum over the residue
-classes of `n` modulo `N`. On the class of `r` the factor `e^{πi n² · 2/N}` is the constant
-`e^{2πi r²/N}`. The functional equation transforms the shifted theta series in `T = N²δ`. -/
-theorem hasSum_jacobiTheta_two_div_add (N : ℕ) [NeZero N] {δ : ℂ} (hδ : 0 < δ.im) :
-    HasSum (fun n : ℤ ↦ jacobiTheta₂_term n 0 (2 / N + δ))
-      (1 / (-I * (N ^ 2 * δ)) ^ (1 / 2 : ℂ) *
-        ∑ r : Fin N, cexp (2 * π * I * (r : ℕ) ^ 2 / N) *
-          jacobiTheta₂ ((r : ℕ) / N) (-1 / (N ^ 2 * δ))) := by
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
-  have hδ0 : δ ≠ 0 := fun h ↦ by simp [h] at hδ
-  set T : ℂ := N ^ 2 * δ with hT
-  have hT0 : T ≠ 0 := mul_ne_zero (pow_ne_zero 2 hN) hδ0
-  have hτ : 0 < (2 / (N : ℂ) + δ).im := by
-    rw [add_im, ← ofReal_natCast, ← ofReal_ofNat, ← ofReal_div, ofReal_im, zero_add]
-    exact hδ
-  have hs := (summable_jacobiTheta₂_term_iff 0 _).2 hτ
-  rw [hs.hasSum_iff, hs.tsum_int_eq_sum_fin_tsum N, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  set a : ℂ := (r : ℕ) / N with ha
-  -- Each residue class is a shifted theta series in `T`, to which the functional equation applies.
-  have hterm (q : ℤ) : jacobiTheta₂_term (q * N + (r : ℕ)) 0 (2 / N + δ) =
-      cexp (2 * π * I * (r : ℕ) ^ 2 / N) * cexp (π * I * T * a ^ 2) *
-        jacobiTheta₂_term q (T * a) T := by
-    rw [jacobiTheta₂_term, jacobiTheta₂_term, ← Complex.exp_add, ← Complex.exp_add,
-      ← Complex.exp_periodic.int_mul (-(q ^ 2 * N + 2 * q * (r : ℕ)))]
-    congr 1
-    rw [hT, ha]
-    push_cast
-    field_simp
-    ring
-  rw [tsum_congr hterm, tsum_mul_left, ← jacobiTheta₂, jacobiTheta₂_functional_equation,
-    mul_div_cancel_left₀ _ hT0]
-  have hcancel : cexp (π * I * T * a ^ 2) * cexp (-π * I * (T * a) ^ 2 / T) = 1 := by
-    rw [← Complex.exp_add, ← Complex.exp_zero]
-    congr 1
-    field_simp
-    ring
-  linear_combination (1 / (-I * T) ^ (1 / 2 : ℂ) * cexp (2 * π * I * (r : ℕ) ^ 2 / N) *
-    jacobiTheta₂ a (-1 / T)) * hcancel
-
 /-- Splitting `θ(τ - N/2)` by the parity of `n`: the shift multiplies the even terms by `1` and
 the odd terms by `e^{-πiN/2}`, and the even terms alone form `θ(4τ)`. -/
 theorem jacobiTheta_sub_natCast_div_two (N : ℕ) {τ : ℂ} :
@@ -97,6 +55,9 @@ theorem jacobiTheta_sub_natCast_div_two (N : ℕ) {τ : ℂ} :
       h0 (τ - N / 2) (by simpa [← ofReal_natCast, ← ofReal_ofNat, ← ofReal_div] using hτ)]
     ring
   rw [not_le] at hτ
+  -- Adding an integer multiple of `2πi` does not change `cexp`.
+  have hper (x : ℂ) (k : ℤ) : cexp (x + k * (2 * π * I)) = cexp x := by
+    rw [Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
   have hτ' : 0 < (τ - N / 2).im := by
     rw [sub_im, ← ofReal_natCast, ← ofReal_ofNat, ← ofReal_div, ofReal_im, sub_zero]
     exact hτ
@@ -107,14 +68,14 @@ theorem jacobiTheta_sub_natCast_div_two (N : ℕ) {τ : ℂ} :
     simp [mul_comm]
   -- Even terms see the shift by `-N/2` as a multiple of `2πi`, odd terms as `-πiN/2`.
   have heven (q : ℤ) : jacobiTheta₂_term (2 * q) 0 (τ - N / 2) = jacobiTheta₂_term q 0 (4 * τ) := by
-    rw [jacobiTheta₂_term, jacobiTheta₂_term, ← Complex.exp_periodic.int_mul (q ^ 2 * N)]
+    rw [jacobiTheta₂_term, jacobiTheta₂_term, ← hper _ (q ^ 2 * N)]
     congr 1
     push_cast
     ring
   have hodd (q : ℤ) : jacobiTheta₂_term (2 * q + 1) 0 (τ - N / 2) =
       cexp (-π * I * N / 2) * jacobiTheta₂_term (2 * q + 1) 0 τ := by
     rw [jacobiTheta₂_term, jacobiTheta₂_term, ← Complex.exp_add,
-      ← Complex.exp_periodic.int_mul ((q ^ 2 + q) * N)]
+      ← hper _ ((q ^ 2 + q) * N)]
     congr 1
     push_cast
     ring

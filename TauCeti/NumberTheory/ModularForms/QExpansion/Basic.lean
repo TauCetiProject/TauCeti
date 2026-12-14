@@ -58,11 +58,6 @@ expanded through: one multiplies by `q` and divides the expansion of the product
 * `TauCeti.ModularForm.qExpansionLinearMap`.
 * `ModularForm.qExpansion_zsmul` (at root, so dot notation on `ModularForm` elaborates): the
   `q`-expansion commutes with integer multiples.
-* `TauCeti.UpperHalfPlane.hasFPowerSeriesAt_cuspFunction_of_hasSum_qParam`: for positive width,
-  a series representing the function sufficiently high in the upper half-plane is the power
-  series of its cusp function at `0`.
-* `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_of_hasSum_qParam`: the same local convergence
-  implies analyticity at `0` for any width.
 * `TauCeti.UpperHalfPlane.hasFPowerSeriesAt_cuspFunction`: the `q`-expansion of a raw function
   is the power series of its cusp function at `0`.
 * `CuspForm.qExpansionCoeffₗ` (at root, so dot notation on `CuspForm` elaborates): the `n`-th
@@ -85,8 +80,6 @@ expanded through: one multiplies by `q` and divides the expansion of the product
   functions with analytic cusp functions.
 * `TauCeti.UpperHalfPlane.qExpansion_qParam` and `TauCeti.UpperHalfPlane.qExpansion_qParam_pow`:
   the `q`-expansions of `q` and of its powers are `X` and its powers.
-* `TauCeti.UpperHalfPlane.qExpansion_qParam_zpow_add_mul`: raising the twisting exponent by `m`
-  multiplies the expansion by `X ^ m` when the lower twist is analytic at zero.
 * `TauCeti.UpperHalfPlane.tendsto_div_qParam_atImInfty`: `f / q` tends to the `q`-coefficient of
   `f` when the constant coefficient vanishes.
 
@@ -324,40 +317,6 @@ theorem UpperHalfPlane.qExpansion_of_nonpos (hh : h ≤ 0) (f : ℍ → ℂ) :
     (UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos hh f).filter_mono
       nhdsWithin_le_nhds
 
-open Function.Periodic in
-/-- For positive width, a series in the `q`-parameter representing `f` sufficiently high in the
-upper half-plane gives the power series of its cusp function at zero. -/
-theorem UpperHalfPlane.hasFPowerSeriesAt_cuspFunction_of_hasSum_qParam {a : ℕ → ℂ} (hh : 0 < h)
-    (ha : ∀ᶠ z : ℍ in atImInfty, HasSum (fun m ↦ a m • qParam h z ^ m) (f z)) :
-    HasFPowerSeriesAt (cuspFunction h f) (.ofScalars ℂ a) 0 := by
-  let p := FormalMultilinearSeries.ofScalars ℂ a
-  -- Convergence at one nonzero parameter gives a positive radius.
-  obtain ⟨z, hz⟩ := ha.exists
-  have hr : 0 < p.radius := by
-    refine lt_of_lt_of_le ?_ (p.le_radius_of_tendsto (r := ‖qParam h z‖₊) (l := 0) ?_)
-    · simpa using norm_pos_iff.mpr (qParam_ne_zero (z : ℂ) (h := h))
-    · simpa [p, FormalMultilinearSeries.ofScalars_norm] using
-        hz.summable.tendsto_atTop_zero.norm
-  have hp := (p.hasFPowerSeriesOnBall hr).hasFPowerSeriesAt
-  -- Pull the representation back along the inverse parameter, then fill in the value at zero.
-  have heq : cuspFunction h f =ᶠ[𝓝[≠] 0] p.sum := by
-    refine EventuallyEq.trans ?_ (cuspFunction_comp_qParam_eventuallyEq_nhdsNE hh)
-    filter_upwards [self_mem_nhdsWithin,
-      (tendsto_comap_im_ofComplex.comp (invQParam_tendsto hh)).eventually ha] with q hq hs
-    rw [cuspFunction_of_ne_zero hq, cuspFunction_of_ne_zero hq]
-    exact ((FormalMultilinearSeries.ofScalars_sum_eq a _).trans hs.tsum_eq).symm
-  exact hp.congr (cuspFunction_eventuallyEq_nhds_of_continuousAt heq hp.continuousAt).symm
-
-open Function.Periodic in
-/-- A series representation sufficiently high in the upper half-plane makes the cusp function
-analytic at zero. For nonpositive width the cusp function is already constant near zero. -/
-theorem UpperHalfPlane.analyticAt_cuspFunction_of_hasSum_qParam {a : ℕ → ℂ}
-    (ha : ∀ᶠ z : ℍ in atImInfty, HasSum (fun m ↦ a m • qParam h z ^ m) (f z)) :
-    AnalyticAt ℂ (cuspFunction h f) 0 := by
-  rcases le_or_gt h 0 with hh | hh
-  · exact analyticAt_const.congr (cuspFunction_eventuallyEq_const_of_nonpos hh f).symm
-  exact (hasFPowerSeriesAt_cuspFunction_of_hasSum_qParam hh ha).analyticAt
-
 /-- The cusp function of `1` is `1`. -/
 @[simp]
 theorem UpperHalfPlane.cuspFunction_one (h : ℝ) : cuspFunction h (1 : ℍ → ℂ) = 1 :=
@@ -495,19 +454,6 @@ theorem UpperHalfPlane.qExpansion_qParam_pow (hh : 0 < h) (m : ℕ) :
     qExpansion h (fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ m) = PowerSeries.X ^ m := by
   rw [← Pi.pow_def (fun τ : ℍ ↦ Function.Periodic.qParam h τ) m,
     qExpansion_pow (analyticAt_cuspFunction_qParam h) m, qExpansion_qParam hh]
-
-open Function.Periodic in
-/-- Once the twist by `q ^ k` is analytic at the cusp, increasing the integer exponent by
-`m : ℕ` shifts the power series by `X ^ m`. -/
-theorem UpperHalfPlane.qExpansion_qParam_zpow_add_mul {f : ℍ → ℂ} (hh : 0 < h) {k : ℤ} (m : ℕ)
-    (hk : AnalyticAt ℂ (cuspFunction h (fun τ ↦ qParam h τ ^ k * f τ)) 0) :
-    qExpansion h (fun τ ↦ qParam h τ ^ (k + m) * f τ) =
-      PowerSeries.X ^ m * qExpansion h (fun τ ↦ qParam h τ ^ k * f τ) := by
-  have hfun : (fun τ : ℍ ↦ qParam h τ ^ (k + m) * f τ) =
-      (fun τ : ℍ ↦ qParam h τ ^ m) * fun τ : ℍ ↦ qParam h τ ^ k * f τ := by
-    funext τ
-    rw [Pi.mul_apply, add_comm k, zpow_add₀ (qParam_ne_zero _), zpow_natCast, mul_assoc]
-  rw [hfun, qExpansion_mul (analyticAt_cuspFunction_qParam_pow h m) hk, qExpansion_qParam_pow hh]
 
 /-- A periodic function whose `q`-expansion has no constant term is asymptotic to its first
 coefficient times `q` at `i∞`: `f τ / q` tends to the coefficient of `q`. -/
