@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Spline.BSpline.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
@@ -35,7 +34,7 @@ B-splines are defined by the Cox–de Boor recurrence with the convention `x / 0
 
 * `TauCeti.monotone_insertKnot`: inserting `u ∈ [t l, t (l + 1)]` keeps a knot sequence
   nondecreasing.
-* `TauCeti.boehmWeight_mem_Icc`: for `u ∈ [t l, t (l + 1))`, the weights lie in `[0, 1]`.
+* `TauCeti.boehmWeight_mem_Icc`: for `u ∈ [t l, t (l + 1)]`, the weights lie in `[0, 1]`.
 * `TauCeti.bSpline_eq_boehm`: Boehm's knot insertion formula.
 * `TauCeti.sum_mul_bSpline_eq_sum_insertKnot`: the coefficients of a spline after knot
   insertion.
@@ -109,7 +108,7 @@ theorem boehmWeight_def (t : ℕ → ℝ) (k l : ℕ) (u : ℝ) (j : ℕ) :
       if j + k ≤ l then 1 else if l < j then 0 else (u - t j) / (t (j + k) - t j) :=
   (rfl)
 
-/-- Boehm's weight is `1` for the B-splines whose knots all lie at or before `t l`. -/
+/-- Boehm's weight is `1` when the last knot index `j + k + 1` is at most `l + 1`. -/
 theorem boehmWeight_of_add_le (t : ℕ → ℝ) {k l j : ℕ} (u : ℝ) (h : j + k ≤ l) :
     boehmWeight t k l u j = 1 := by
   simp [boehmWeight_def, h]
@@ -124,18 +123,18 @@ theorem boehmWeight_of_le_of_lt (t : ℕ → ℝ) {k l j : ℕ} (u : ℝ) (h₁ 
     boehmWeight t k l u j = (u - t j) / (t (j + k) - t j) := by
   simp [boehmWeight_def, show ¬j + k ≤ l by omega, show ¬l < j by omega]
 
-/-- For `u ∈ [t l, t (l + 1))` and nondecreasing knots, Boehm's weights lie in `[0, 1]`. -/
+/-- For `u ∈ [t l, t (l + 1)]` and nondecreasing knots, Boehm's weights lie in `[0, 1]`. -/
 theorem boehmWeight_mem_Icc {t : ℕ → ℝ} (ht : Monotone t) (k l : ℕ) {u : ℝ}
-    (hu : u ∈ Ico (t l) (t (l + 1))) (j : ℕ) : boehmWeight t k l u j ∈ Icc (0 : ℝ) 1 := by
+    (hu : u ∈ Icc (t l) (t (l + 1))) (j : ℕ) : boehmWeight t k l u j ∈ Icc (0 : ℝ) 1 := by
   rcases le_or_gt (j + k) l with h | h
   · simp [boehmWeight_of_add_le t u h]
   rcases lt_or_ge l j with h' | h'
   · simp [boehmWeight_of_lt t u h']
   rw [boehmWeight_of_le_of_lt t u h' h]
   have h₁ : t j ≤ u := (ht h').trans hu.1
-  have h₂ : u < t (j + k) := hu.2.trans_le (ht (by omega))
-  exact ⟨div_nonneg (sub_nonneg.2 h₁) (sub_nonneg.2 (h₁.trans h₂.le)),
-    (div_le_one (sub_pos.2 (h₁.trans_lt h₂))).2 (by linarith)⟩
+  have h₂ : u ≤ t (j + k) := hu.2.trans (ht h)
+  have hd := sub_nonneg.2 (h₁.trans h₂)
+  exact ⟨div_nonneg (sub_nonneg.2 h₁) hd, div_le_one_of_le₀ (sub_le_sub h₂ le_rfl) hd⟩
 
 /-- Boehm's identity at degree `0`: the indicator of `[t j, t (j + 1))` splits at the inserted
 knot. -/
@@ -193,8 +192,9 @@ private theorem boehm_coeff_right {t : ℕ → ℝ} (ht : Monotone t) {k l : ℕ
     ring
   rw [show j + 1 + k + 2 = j + k + 2 + 1 by omega, insertKnot_add_one_of_lt t u h] at hx ⊢
   rcases lt_trichotomy (j + 1) l with h' | h' | h'
-  · rw [boehmWeight_of_le_of_lt t u (by omega) (by omega),
-      boehmWeight_of_le_of_lt t u (by omega) (by omega), insertKnot_of_le t u (by omega)] at *
+  · rw [boehmWeight_of_le_of_lt (j := j + 1 + 1) (k := k) t u (by omega) (by omega),
+      boehmWeight_of_le_of_lt (j := j + 1) (k := k + 1) t u h'.le (by omega)]
+    rw [insertKnot_of_le t u (by omega : j + 1 + 1 ≤ l)] at hx ⊢
     have h₁ : t (j + 1) ≤ t (j + 1 + 1) := ht (by omega)
     have h₂ : t (j + k + 2) - t (j + 1 + 1) ≠ 0 := (sub_pos.2 (hx.1.trans_lt hx.2)).ne'
     have h₃ : t (j + k + 2) - t (j + 1) ≠ 0 := (sub_pos.2 (h₁.trans_lt
@@ -203,8 +203,8 @@ private theorem boehm_coeff_right {t : ℕ → ℝ} (ht : Monotone t) {k l : ℕ
     field_simp
     ring
   · subst h'
-    rw [boehmWeight_of_lt t u (by omega), boehmWeight_of_le_of_lt t u le_rfl (by omega),
-      insertKnot_self_add_one] at *
+    rw [boehmWeight_of_lt t u (by omega), boehmWeight_of_le_of_lt t u le_rfl (by omega)]
+    rw [insertKnot_self_add_one] at hx ⊢
     have h₂ : t (j + k + 2) - u ≠ 0 := (sub_pos.2 (hx.1.trans_lt hx.2)).ne'
     have h₃ : t (j + k + 2) - t (j + 1) ≠ 0 := (sub_pos.2 (hu.1.trans_lt
       (hx.1.trans_lt hx.2))).ne'
@@ -232,9 +232,10 @@ private theorem boehm_coeff_mid {t : ℕ → ℝ} (ht : Monotone t) {k l : ℕ} 
       show j + k + 2 = j + k + 1 + 1 by omega, insertKnot_add_one_of_lt t u (by omega)]
     ring
   rcases h.eq_or_lt with rfl | h
-  · rw [boehmWeight_of_lt t u (by omega), boehmWeight_of_le_of_lt t u le_rfl (by omega),
-      boehmWeight_of_lt t u (by omega), insertKnot_self_add_one,
-      show j + k + 2 = j + k + 1 + 1 by omega, insertKnot_add_one_of_lt t u (by omega)] at *
+  · rw [boehmWeight_of_lt (k := k) t u (by omega), boehmWeight_of_le_of_lt t u le_rfl (by omega),
+      boehmWeight_of_lt (k := k + 1) t u (by omega)]
+    rw [insertKnot_self_add_one, show j + k + 2 = j + k + 1 + 1 by omega,
+      insertKnot_add_one_of_lt t u (by omega)] at hx ⊢
     have h₁ : t (j + k + 1) - u ≠ 0 := (sub_pos.2 (hx.1.trans_lt hx.2)).ne'
     have h₂ : t (j + k + 1) - t j ≠ 0 := (sub_pos.2 (hu.1.trans_lt
       (hx.1.trans_lt hx.2))).ne'
@@ -246,18 +247,19 @@ private theorem boehm_coeff_mid {t : ℕ → ℝ} (ht : Monotone t) {k l : ℕ} 
   · rw [boehmWeight_of_add_le t u (by omega), boehmWeight_of_add_le t u (by omega),
       boehmWeight_of_add_le t u (by omega), insertKnot_of_le t u (by omega : j + k + 2 ≤ l)]
     ring
-  · rw [boehmWeight_of_add_le t u (by omega), boehmWeight_of_add_le t u (by omega),
-      boehmWeight_of_le_of_lt t u h (by omega), show j + k + 2 = l + 1 by omega,
-      insertKnot_self_add_one] at *
+  · rw [boehmWeight_of_add_le (j := j + 1) (k := k) t u (by omega),
+      boehmWeight_of_add_le (j := j) (k := k + 1) t u (by omega),
+      boehmWeight_of_le_of_lt t u h (by omega)]
+    rw [show j + k + 2 = l + 1 by omega, insertKnot_self_add_one] at hx ⊢
     have h₁ : u - t (j + 1) ≠ 0 := (sub_pos.2 (hx.1.trans_lt hx.2)).ne'
     have h₂ : t (l + 1) - t (j + 1) ≠ 0 := (sub_pos.2 ((hx.1.trans_lt hx.2).trans hu.2)).ne'
     rw [show j + 1 + (k + 1) = l + 1 by omega]
     field_simp
     ring
-  · rw [boehmWeight_of_le_of_lt t u (by omega) (by omega),
-      boehmWeight_of_le_of_lt t u (by omega) (by omega),
-      boehmWeight_of_le_of_lt t u (by omega) (by omega),
-      show j + k + 2 = j + k + 1 + 1 by omega, insertKnot_add_one_of_lt t u h'] at *
+  · rw [boehmWeight_of_le_of_lt (j := j + 1) (k := k) t u h (by omega),
+      boehmWeight_of_le_of_lt (j := j) (k := k + 1) t u h.le (by omega),
+      boehmWeight_of_le_of_lt (j := j + 1) (k := k + 1) t u h (by omega)]
+    rw [show j + k + 2 = j + k + 1 + 1 by omega, insertKnot_add_one_of_lt t u h'] at hx ⊢
     have hp : t j ≤ t (j + 1) := ht (by omega)
     have h₁ : t (j + k + 1) - t (j + 1) ≠ 0 := (sub_pos.2 (hx.1.trans_lt hx.2)).ne'
     have h₂ : t (j + k + 1) - t j ≠ 0 := (sub_pos.2 (hp.trans_lt (hx.1.trans_lt hx.2))).ne'
@@ -300,7 +302,7 @@ theorem bSpline_eq_boehm {t : ℕ → ℝ} (ht : Monotone t) (k l : ℕ) {u : �
       ∀ (j : ℕ) (x : ℝ), bSpline t k j x =
         boehmWeight t k l u j * bSpline (insertKnot t l u) k j x +
           (1 - boehmWeight t k l u (j + 1)) * bSpline (insertKnot t l u) k (j + 1) x :=
-  ⟨boehmWeight_mem_Icc ht k l hu, bSpline_eq_boehm_aux ht hu k⟩
+  ⟨boehmWeight_mem_Icc ht k l (Ico_subset_Icc_self hu), bSpline_eq_boehm_aux ht hu k⟩
 
 /-- **Refined coefficients.** Insert `u ∈ [t l, t (l + 1))` into a nondecreasing knot sequence
 `t` after `t l`. A spline `∑_{j<n} c_j N_{j,k}` on `t` is the spline `∑_{j ≤ n} d_j N'_{j,k}`
