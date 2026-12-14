@@ -104,6 +104,15 @@ theorem fullCycleType_translation [Fintype F] [DecidableEq F]
     rw [← sum_cycleType, h, Multiset.sum_singleton]
   rw [fullCycleType_def, parts_partition, h, hsupp, Nat.sub_self, Multiset.replicate_zero, add_zero]
 
+/-- Translation by a nonzero displacement over a ring of prime cardinality acts
+by a single cycle of length equal to the ring's cardinality. -/
+theorem fullCycleType_inl_ofAdd [Fintype F] [DecidableEq F] (hp : (Fintype.card F).Prime)
+    {t : F} (ht : t ≠ 0) :
+    (MulAction.toPerm (SemidirectProduct.inl (Multiplicative.ofAdd t) : AffineGroup F) :
+      Equiv.Perm F).fullCycleType = {Fintype.card F} := by
+  apply fullCycleType_translation _ hp (SemidirectProduct.right_inl _)
+  simpa using ht
+
 end Ring
 
 section DivisionRing
