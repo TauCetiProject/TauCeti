@@ -17,10 +17,10 @@ multiplied on the right by `diag(x, 1)` for some `x ∈ GL_q(R)`, then `g⁻¹ F
 matrix of `e` (the columns of `1` reordered by `e`) followed by `diag(x⁻¹, 1)`
 (`Matrix.inv_mul_eq_submatrix_one_mul_fromBlocks`).
 
-For a bijection `e : q ⊕ n ≃ m`, a square matrix `G` sends the vector with coordinates `0` on `q`
-and `w` on `n`, read along `e`, to `G_n w`, where `G_n` is the block of the columns of `G` indexed
-by `n` through `e` (`Matrix.mulVec_sumElim_zero_comp_symm`). If the columns of `G` reordered by `e`
-are `(A, B) · diag(X, 1)`, that block is `B`
+For a bijection `e : q ⊕ n ≃ m`, a matrix `G` with columns indexed by `m` sends the vector with
+coordinates `0` on `q` and `w` on `n`, read along `e`, to `G_n w`, where `G_n` is the block of the
+columns of `G` indexed by `n` through `e` (`Matrix.mulVec_sumElim_zero_comp_symm`). If the columns
+of `G` reordered by `e` are `(A, B) · diag(X, 1)`, that block is `B`
 (`Matrix.submatrix_comp_inr_eq_of_fromCols_mul_fromBlocks`).
 
 ## References
@@ -54,8 +54,8 @@ theorem inv_mul_eq_submatrix_one_mul_fromBlocks {R m q n : Type*} [Semiring R] [
 /-- For a bijection `e : q ⊕ n ≃ m`, a matrix `G` sends the vector with coordinates `0` on `q` and
 `w` on `n`, read along `e`, to `G_n w`, where `G_n` is the block of the columns of `G` indexed by
 `n` through `e`. -/
-theorem mulVec_sumElim_zero_comp_symm {R m q n : Type*} [NonUnitalNonAssocSemiring R] [Fintype m]
-    [Fintype n] (G : Matrix m m R) (e : q ⊕ n ≃ m) (w : n → R) :
+theorem mulVec_sumElim_zero_comp_symm {R l m q n : Type*} [NonUnitalNonAssocSemiring R]
+    [Fintype m] [Fintype n] (G : Matrix l m R) (e : q ⊕ n ≃ m) (w : n → R) :
     G *ᵥ (Sum.elim 0 w ∘ e.symm) = G.submatrix id (e ∘ Sum.inr) *ᵥ w := by
   have : Finite q := .of_injective _ (e.injective.comp Sum.inl_injective)
   have := Fintype.ofFinite q
