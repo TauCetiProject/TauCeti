@@ -162,17 +162,6 @@ theorem latticeElementaryDivisors_unipotentLattice {t : R} (ht : Irreducible t) 
     · refine ⟨⟨1, t ^ n, ?_⟩, ⟨0, 1, ?_⟩⟩ <;> ext i <;> fin_cases i <;> simp [Algebra.smul_def]
     · refine ⟨⟨1, -t ^ n, ?_⟩, ⟨0, 1, ?_⟩⟩ <;> ext i <;> fin_cases i <;> simp [Algebra.smul_def]
 
-/-- A full lattice in `ι → K` meets each coordinate line in a full lattice. -/
-local instance isFullLattice_comap_single {ι : Type*} [DecidableEq ι] (L : Submodule R (ι → K))
-    [L.IsFullLattice K] (i : ι) :
-    (L.comap ((LinearMap.single K (fun _ : ι ↦ K) i).restrictScalars R)).IsFullLattice K :=
-  isFullLattice_comap L _ (Pi.single_injective (M := fun _ : ι ↦ K) i)
-
-/-- A full lattice in `ι → K` projects onto a full lattice in each coordinate. -/
-local instance isFullLattice_map_proj {ι : Type*} (L : Submodule R (ι → K)) [L.IsFullLattice K]
-    (i : ι) : (L.map ((LinearMap.proj i : (ι → K) →ₗ[K] K).restrictScalars R)).IsFullLattice K :=
-  isFullLattice_map L _ (LinearMap.proj_surjective i)
-
 /-- **The induced bilattice on the line.** The standard lattice `R²` and the unipotent lattice
 induce the same lattice `R e₀` on the line `K e₀`, so the induced bilattice has type `{0}`. -/
 theorem latticeElementaryDivisors_comap_single_unipotentLattice (c : K) :
