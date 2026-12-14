@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Permutation
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!
 # Arithmetic cost model for Fourier transforms
@@ -23,6 +25,7 @@ can compare different factorizations of the same transform.
 public section
 
 open Finset Matrix Complex
+open scoped Real
 
 noncomputable section
 
@@ -51,6 +54,20 @@ theorem constMulCost_eq_ite_fourth_root (c : ℂ) :
   · rfl
   · rename_i hn
     simp [hn, sq_eq_one_iff, show c ^ 8 = (c ^ 4) ^ 2 by ring]
+
+/-- The arithmetic cost of a Fourier phase can be read off from divisibility
+of its exponent, without evaluating the complex exponential. -/
+theorem constMulCost_exp_neg {N : ℕ} (hN : N ≠ 0) (j : ℕ) :
+    (cexp (-(2 * π * I * j / N))).constMulCost =
+      if N ∣ j * 4 then 0 else if N ∣ j * 8 then (2, 2) else (3, 3) := by
+  have he : cexp (2 * π * I * j / N) = cexp (2 * π * I / N) ^ j := by
+    rw [← Complex.exp_natCast_mul]
+    congr 1
+    ring
+  have h (k : ℕ) : cexp (-(2 * π * I * j / N)) ^ k = 1 ↔ N ∣ j * k := by
+    rw [Complex.exp_neg, inv_pow, inv_eq_one, he, ← pow_mul,
+      (Complex.isPrimitiveRoot_exp N hN).pow_eq_one_iff_dvd]
+  simp only [constMulCost_def, h]
 
 @[simp] theorem constMulCost_one : (1 : ℂ).constMulCost = 0 := by simp [constMulCost]
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.CostModel
 public import TauCeti.Analysis.Fourier.ZMod.RadixTwo
-import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Data.ZMod.Count
 import TauCeti.Data.ZMod.FinEquiv
 
@@ -68,20 +67,6 @@ theorem mulVecCost_butterflyMatrix {t n : ℕ} (hn : n < t) :
     rw [butterflyMatrix_apply] at hj' ⊢
     split_ifs at * <;> simp_all
   simp [h, card_butterfly, ZMod.card, Prod.smul_mk, mul_comm]
-
-/-- The arithmetic cost of a Fourier phase can be read off from divisibility
-of its exponent, without evaluating the complex exponential. -/
-theorem _root_.Complex.constMulCost_exp_neg {N : ℕ} (hN : N ≠ 0) (j : ℕ) :
-    (cexp (-(2 * π * I * j / N))).constMulCost =
-      if N ∣ j * 4 then 0 else if N ∣ j * 8 then (2, 2) else (3, 3) := by
-  have he : cexp (2 * π * I * j / N) = cexp (2 * π * I / N) ^ j := by
-    rw [← Complex.exp_natCast_mul]
-    congr 1
-    ring
-  have h (k : ℕ) : cexp (-(2 * π * I * j / N)) ^ k = 1 ↔ N ∣ j * k := by
-    rw [Complex.exp_neg, inv_pow, inv_eq_one, he, ← pow_mul,
-      (Complex.isPrimitiveRoot_exp N hN).pow_eq_one_iff_dvd]
-  simp only [constMulCost_def, h]
 
 /-- All repetitions of a twiddle block have the same cost. Only the second half
 of the block contributes. -/
