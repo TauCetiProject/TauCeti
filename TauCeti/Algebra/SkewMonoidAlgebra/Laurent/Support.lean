@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Group.Int.TypeTags
 public import Mathlib.Algebra.SkewMonoidAlgebra.Basic
 import Mathlib.Algebra.SkewMonoidAlgebra.Support
-import TauCeti.Algebra.Group.TypeTags.Basic
 
 /-!
 # Support bounds and integer-indexed monomial coefficients for skew Laurent operators
@@ -30,14 +29,14 @@ variable {R : Type*} [Semiring R] [MulSemiringAction (Multiplicative ℤ) R]
 theorem coeff_single_mul_ofAdd (a : Multiplicative ℤ) (c : R)
     (P : SkewMonoidAlgebra R (Multiplicative ℤ)) (i : ℤ) :
     (single a c * P).coeff (ofAdd i) = c * (a • P.coeff (ofAdd (i - a.toAdd))) := by
-  rw [coeff_single_mul, inv_mul_ofAdd]
+  rw [coeff_single_mul, inv_mul_eq_div, ofAdd_sub, ofAdd_toAdd]
 
 /-- The integer-indexed coefficient of a right monomial product `P * single a c`. -/
 theorem coeff_mul_single_ofAdd (P : SkewMonoidAlgebra R (Multiplicative ℤ))
     (a : Multiplicative ℤ) (c : R) (i : ℤ) :
     (P * single a c).coeff (ofAdd i) =
       P.coeff (ofAdd (i - a.toAdd)) * (ofAdd (i - a.toAdd) • c) := by
-  rw [coeff_mul_single, ofAdd_mul_inv]
+  rw [coeff_mul_single, ← div_eq_mul_inv, ofAdd_sub, ofAdd_toAdd]
 
 /-- If `f` vanishes outside `[a₁, b₁]` and `g` vanishes outside `[a₂, b₂]`, then `f * g`
 vanishes outside `[a₁ + a₂, b₁ + b₂]`. -/

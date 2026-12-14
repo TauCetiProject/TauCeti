@@ -262,20 +262,12 @@ private theorem exists_mul_of_newtonFace_eq_singleton_normalized
   have hRb : IsTiltedBound v γ (-γ * d + ε) (R - single (ofAdd d) 1) := by
     obtain ⟨N, hN⟩ := hRlim (-γ * d + ε); simpa using isTiltedBound_add (hN N le_rfl) (hinv N).2.1
   have hRd : R.coeff (ofAdd d) = 1 := by
-    rw [← sub_eq_zero]
-    have hsingle : (single (ofAdd d) (R.coeff (ofAdd d) - 1) :
-        SkewMonoidAlgebra K (Multiplicative ℤ)) = 0 := by
-      refine eq_zero_of_forall_isTiltedBound (v := v) (γ := γ) fun M ↦
-        isTiltedBound_iff.mpr fun i ↦ ?_
-      by_cases hid : i = d
-      · rw [hid]
-        obtain ⟨N, hN⟩ := hRlim M
-        have h1 := (hN N le_rfl).le d
-        rw [coeff_sub, Finsupp.sub_apply, (hsup N).2.2] at h1
-        simpa using h1
-      · simp [ofAdd.injective.eq_iff, hid]
-    simpa using congrArg (fun f : SkewMonoidAlgebra K (Multiplicative ℤ) ↦ f.coeff (ofAdd d))
-      hsingle
+    rw [← sub_eq_zero, ← v.top_iff, WithTop.eq_top_iff_forall_ge]
+    intro M
+    obtain ⟨N, hN⟩ := hRlim (M - γ * d)
+    have h1 := (hN N le_rfl).le d
+    rw [coeff_sub, Finsupp.sub_apply, (hsup N).2.2] at h1
+    simpa only [sub_add_cancel] using h1
   exact ⟨Q, R, hQR, fun i hi ↦ hQs i (Or.inl hi),
     (newtonFace_eq_singleton_zero_of_isTiltedBound_sub_one hε hQb).1,
     fun i hi ↦ hRs i (Or.inr hi), hRd,

@@ -13,7 +13,6 @@ public import TauCeti.Algebra.SkewMonoidAlgebra.Reversal
 public import TauCeti.Analysis.Convex.Sequence.Int.Basic
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Group.TypeTags.Basic
 
 /-!
 # Newton faces of skew Laurent operators
@@ -31,8 +30,8 @@ when both factors have a face of positive length at the same slope. Multiplying 
 invertible Laurent operator preserves these lengths.
 
 The file also exports the tilted valuation bound calculus (`SkewMonoidAlgebra.IsTiltedBound`),
-reversal formulas (`SkewMonoidAlgebra.newtonFace_invReverse` and
-`SkewMonoidAlgebra.newtonSlopeMultiplicity_invReverse`), and the singleton-face gap estimate.
+the reversal formula (`SkewMonoidAlgebra.newtonFace_invReverse`), and the singleton-face gap
+estimate.
 
 ## References
 
@@ -339,25 +338,6 @@ theorem newtonSlopeMultiplicity_eq_zero_of_ge {R : SkewMonoidAlgebra K (Multipli
     (hface : R.newtonFace v γ = {d}) (hσ : γ ≤ σ) : R.newtonSlopeMultiplicity v σ = 0 := by
   rw [newtonSlopeMultiplicity_def, newtonFace_eq_singleton_of_ge hsupp hface hσ]; simp
 
-/-- Reversing exponents negates the geometric slope when taking Newton slope multiplicities. -/
-@[simp]
-theorem newtonSlopeMultiplicity_invReverse [MulSemiringAction (Multiplicative ℤ) K]
-    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (v : AddValuation K (WithTop ℝ)) (σ : ℝ) :
-    (invReverse K P).newtonSlopeMultiplicity v σ = P.newtonSlopeMultiplicity v (-σ) := by
-  rw [newtonSlopeMultiplicity_def, newtonFace_invReverse]
-  rcases (P.newtonFace v (-σ)).eq_empty_or_nonempty with h | hn
-  · simp [newtonSlopeMultiplicity_def, h, Int.csInf_empty, Int.csSup_empty]
-  · have hf := P.newtonFace_finite v (-σ)
-    have hl := hn.isLeast_csInf hf
-    have hu := hn.isGreatest_csSup hf
-    have hl' : IsLeast (Neg.neg '' P.newtonFace v (-σ)) (-sSup (P.newtonFace v (-σ))) :=
-      ⟨Set.mem_image_of_mem _ hu.1, by rintro _ ⟨x, hx, rfl⟩; exact neg_le_neg (hu.2 hx)⟩
-    have hu' : IsGreatest (Neg.neg '' P.newtonFace v (-σ)) (-sInf (P.newtonFace v (-σ))) :=
-      ⟨Set.mem_image_of_mem _ hl.1, by rintro _ ⟨x, hx, rfl⟩; exact neg_le_neg (hl.2 hx)⟩
-    rw [hl'.csInf_eq, hu'.csSup_eq, newtonSlopeMultiplicity_def]
-    congr 1
-    ring
-
 /-- The tilted valuation bound predicate: every coefficient height lies on or above the line
 `i ↦ r + γ * i`. -/
 def IsTiltedBound (v : AddValuation K (WithTop ℝ)) (γ r : ℝ)
@@ -471,8 +451,9 @@ theorem isTiltedBound_mul [MulSemiringAction (Multiplicative ℤ) K]
   have hline : r₁ + r₂ + γ * i = (r₁ + γ * a.toAdd) + (r₂ + γ * (i - a.toAdd : ℤ)) := by
     push_cast
     ring
-  rw [hline, WithTop.coe_add, v.map_mul, hv, inv_mul_ofAdd]
-  exact add_le_add (by simpa [ofAdd_toAdd] using hf a.toAdd) (hg (i - a.toAdd))
+  rw [hline, WithTop.coe_add, v.map_mul, hv, inv_mul_eq_div]
+  exact add_le_add (by simpa [ofAdd_toAdd] using hf a.toAdd)
+    (by simpa [ofAdd_sub, ofAdd_toAdd] using hg (i - a.toAdd))
 
 /-- If a coefficient at `d` has valuation `0` and all other coefficients lie strictly above the
 line of slope `γ` through `(d, 0)`, then the Newton face at `γ` is `{d}`. -/
@@ -536,9 +517,9 @@ private theorem valuation_coeff_mul_summand (n : ℤ) (a : Multiplicative ℤ) :
     push_cast
     ring
   dsimp only
-  rw [hline, WithTop.coe_add, v.map_mul, hv, inv_mul_ofAdd,
+  rw [hline, WithTop.coe_add, v.map_mul, hv, inv_mul_eq_div,
     mem_newtonFace_iff_of_intSupportingValue_eq hc, mem_newtonFace_iff_of_intSupportingValue_eq hd]
-  simp only [ofAdd_toAdd] at hp ⊢
+  simp only [ofAdd_sub, ofAdd_toAdd] at hp hq ⊢
   refine ⟨add_le_add hp hq, ⟨fun h ↦ ?_, fun ⟨hp', hq'⟩ ↦ by rw [hp', hq']⟩⟩
   constructor
   · exact (eq_of_le_of_not_lt hp fun hlt ↦
