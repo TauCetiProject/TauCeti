@@ -8,7 +8,10 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Kronecker
 
 /-!
 # The space of maps between two hermitian spaces with an adelic frame
@@ -38,6 +41,14 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
 
 * `TauCeti.adelicUnitaryGroup.coe_onHom_fst`, `TauCeti.adelicUnitaryGroup.coe_onHom_snd`: the
   components of `onHom (g, h)` are `h_∞ ⊗ (g_∞⁻¹)ᵀ` and `h_f ⊗ (g_f⁻¹)ᵀ`.
+* `TauCeti.FramedHermitianSpace.coe_inv_frame_fst_hom`,
+  `TauCeti.FramedHermitianSpace.coe_inv_frame_snd_hom`: the inverse frame of `Hom(S, T)` is
+  `x_T⁻¹ ⊗ x_Sᵀ`.
+* `TauCeti.FramedHermitianSpace.smul_onHom_hom`: moving `Hom(S, T)` by `x ↦ h x g⁻¹` gives
+  `Hom(S · g, T · h)`.
+* `TauCeti.adelicUnitaryGroup.continuous_onHom`: the action is continuous.
+* `TauCeti.adelicUnitaryGroup.det_onHom`: the determinant of `x ↦ h x g⁻¹` is
+  `(det h)^{|n|} (det g)^{-|n′|}`.
 * `TauCeti.adelicUnitaryGroup.mul_mul_inv_apply_eq_sum_onHom_fst`,
   `TauCeti.adelicUnitaryGroup.mul_mul_inv_apply_eq_sum_onHom_snd`: on matrices read as vectors
   indexed by `n′ × n`, these components act as `X ↦ h X g⁻¹`.
@@ -50,12 +61,20 @@ Adapted from `New.homSigns`, `New.stdForm_homSigns`, `New.G.onHom` and `New.Spac
 Apache 2.0, Copyright 2026 Anthropic, PBC), expressed over TauCeti's
 `TauCeti.FramedHermitianSpace`, `TauCeti.adelicUnitaryGroup` and
 `Matrix.kroneckerHom_mem_unitaryGroupOf`.
+
+`TauCeti.adelicUnitaryGroup.continuous_onHom` and `TauCeti.adelicUnitaryGroup.det_onHom` are
+ported from `New.G.continuous_onHom` and `New.G.det_onHom` in
+`src/Lib/Weil/DualPair/WeilAction.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from https://github.com/lsernau/grh-lean).
+`TauCeti.FramedHermitianSpace.smul_onHom_hom` is the frame form of `New.coordMatrix_rankOneMaps` in
+`src/Lib/Weil/DualPair/KernelDecay.lean` of the same repository and commit.
 -/
 
 public section
 noncomputable section
 
-open IsDedekindDomain Matrix NumberField NumberField.IsCMField
+open IsDedekindDomain Matrix NumberField NumberField.IsCMField TauCeti.GlobalNumberFields
 open scoped Kronecker NumberField.AdeleRing
 
 namespace TauCeti
@@ -120,6 +139,27 @@ theorem coe_frame_snd_hom :
     ((S.hom T).frame.2 : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) =
       (T.frame.2 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ ((S.frame.2⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᵀ := by
   rw [hom, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
+
+-- Not `@[simp]`: `simp` first rewrites the left side by `Matrix.coe_units_inv` and
+-- `coe_frame_fst_hom`, so the lemma would never fire.
+/-- The inverse of the infinite component of the frame of `Hom(S, T)` is
+`x_{T,∞}⁻¹ ⊗ x_{S,∞}ᵀ`. -/
+theorem coe_inv_frame_fst_hom :
+    (((S.hom T).frame.1⁻¹ : GL (n' × n) (InfiniteAdeleRing E)) :
+        Matrix (n' × n) (n' × n) (InfiniteAdeleRing E)) =
+      ((T.frame.1⁻¹ : GL n' (InfiniteAdeleRing E)) : Matrix n' n' (InfiniteAdeleRing E)) ⊗ₖ
+        (S.frame.1 : Matrix n n (InfiniteAdeleRing E))ᵀ := by
+  rw [hom, ← map_inv, Prod.inv_mk, ← map_inv, GeneralLinearGroup.coe_kroneckerHom,
+    GeneralLinearGroup.coe_inverseTranspose, inv_inv]
+
+-- Not `@[simp]`: `simp` first rewrites the left side by `Matrix.coe_units_inv` and
+-- `coe_frame_snd_hom`, so the lemma would never fire.
+/-- The inverse of the finite component of the frame of `Hom(S, T)` is `x_{T,f}⁻¹ ⊗ x_{S,f}ᵀ`. -/
+theorem coe_inv_frame_snd_hom :
+    (((S.hom T).frame.2⁻¹ : GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) =
+      ((T.frame.2⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ (S.frame.2 : Matrix n n 𝔸ᶠ[E])ᵀ := by
+  rw [hom, ← map_inv, Prod.inv_mk, ← map_inv, GeneralLinearGroup.coe_kroneckerHom,
+    GeneralLinearGroup.coe_inverseTranspose, inv_inv]
 
 end FramedHermitianSpace
 
@@ -191,6 +231,71 @@ theorem coe_onHom_snd (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
         (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2⁻¹ : GL n _) : Matrix n n _)ᵀ := by
   rw [coe_onHom, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
 
+/-- `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` has archimedean part `1`. -/
+@[simp]
+theorem infinitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
+    (k' : finiteAdelicUnitaryGroup E n') :
+    infinitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) = 1 :=
+  Subtype.ext <| Units.ext <| by simp
+
+/-- `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` is the finite point `(1, k₀)`,
+where `k₀` is its finite part. -/
+@[simp]
+theorem ofFinite_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
+    (k' : finiteAdelicUnitaryGroup E n') :
+    ofFinite E (pairSigns s' s)
+        (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k'))) =
+      onHom E s s' (ofFinite E s k, ofFinite E s' k') := by
+  conv_rhs => rw [← ofFinite_finitePart_mul_ofInfinite_infinitePart (onHom E s s' _)]
+  rw [infinitePart_onHom_ofFinite, map_one, mul_one]
+
+/-- `x ↦ h x g⁻¹` for real points `g = (x, 1)`, `h = (y, 1)` has finite part `1`. -/
+@[simp]
+theorem finitePart_onHom_ofInfinite (x : infiniteAdelicUnitaryGroup E s)
+    (y : infiniteAdelicUnitaryGroup E s') :
+    finitePart E (pairSigns s' s) (onHom E s s' (ofInfinite E s x, ofInfinite E s' y)) = 1 :=
+  Subtype.ext <| Units.ext <| by simp
+
+/-- The homomorphism `(g, h) ↦ (x ↦ h x g⁻¹)` from `G(s) × G(s′)` to `G(pairSigns s′ s)` is
+continuous. -/
+@[fun_prop]
+theorem continuous_onHom : Continuous (onHom E s s') := by
+  -- Both components of `onHom (g, h)` are `h ⊗ (g⁻¹)ᵀ`, at the infinite and the finite places.
+  have h₁ : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
+      (p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]) := continuous_subtypeVal.comp continuous_fst
+  have h₂ : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
+      (p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]) := continuous_subtypeVal.comp continuous_snd
+  exact Continuous.subtype_mk
+    ((GeneralLinearGroup.continuous_kroneckerHom.comp
+        (h₂.fst.prodMk (GeneralLinearGroup.continuous_inverseTranspose.comp h₁.fst))).prodMk
+      (GeneralLinearGroup.continuous_kroneckerHom.comp
+        (h₂.snd.prodMk (GeneralLinearGroup.continuous_inverseTranspose.comp h₁.snd)))) _
+
+/-- The determinant of `x ↦ h x g⁻¹` on `n′ × n` matrices is `(det h)^{|n|} (det g)^{-|n′|}`. -/
+theorem det_onHom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    det E (pairSigns s' s) (onHom E s s' p) =
+      det E s' p.2 ^ Fintype.card n * (det E s p.1)⁻¹ ^ Fintype.card n' := by
+  -- Compare the infinite and the finite components, where `det (A ⊗ B) = det A ^ |n| det B ^ |n′|`.
+  rw [← map_inv]
+  have h₁ : Units.map (MonoidHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E])
+      (det E (pairSigns s' s) (onHom E s s' p) : IdeleGroup (𝓞 E) E) =
+        Units.map (MonoidHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E])
+          ((det E s' p.2 ^ Fintype.card n * det E s p.1⁻¹ ^ Fintype.card n' :
+            normOneIdeles (maximalRealSubfield E) E) : IdeleGroup (𝓞 E) E) := by
+    simp only [Subgroup.coe_mul, SubgroupClass.coe_pow, map_mul, map_pow, units_map_fst_det]
+    ext1
+    simp [coe_onHom_fst, det_kronecker, det_transpose]
+  have h₂ : IdeleGroup.toFiniteIdele (𝓞 E) E
+      (det E (pairSigns s' s) (onHom E s s' p) : IdeleGroup (𝓞 E) E) =
+        IdeleGroup.toFiniteIdele (𝓞 E) E
+          ((det E s' p.2 ^ Fintype.card n * det E s p.1⁻¹ ^ Fintype.card n' :
+            normOneIdeles (maximalRealSubfield E) E) : IdeleGroup (𝓞 E) E) := by
+    simp only [Subgroup.coe_mul, SubgroupClass.coe_pow, map_mul, map_pow, toFiniteIdele_det]
+    ext1
+    simp [coe_onHom_snd, det_kronecker, det_transpose]
+  refine Subtype.ext (Units.ext (Prod.ext (congrArg Units.val h₁) ?_))
+  rw [← IdeleGroup.coe_toFiniteIdele, ← IdeleGroup.coe_toFiniteIdele, h₂]
+
 /-- At the infinite places, `onHom (g, h)` acts on an `n′ × n` matrix `X`, read as the vector
 `(i, j) ↦ X i j`, as `X ↦ h_∞ X g_∞⁻¹`. -/
 theorem mul_mul_inv_apply_eq_sum_onHom_fst (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s')
@@ -216,5 +321,24 @@ theorem mul_mul_inv_apply_eq_sum_onHom_snd (p : adelicUnitaryGroup E s × adelic
   rw [coe_onHom_snd, mul_mul_apply_eq_sum_kronecker_transpose]
 
 end adelicUnitaryGroup
+
+namespace FramedHermitianSpace
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+  {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+  {s : n → ℤˣ} {s' : n' → ℤˣ} (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E s')
+
+/-- **Moving the space of maps.** Moving `Hom(S, T)` by `x ↦ h x g⁻¹` gives the space of maps
+between the moved spaces: `Hom(S, T) · (h ⊗ (g⁻¹)ᵀ) = Hom(S · g, T · h)`. -/
+theorem smul_onHom_hom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    MulOpposite.op (adelicUnitaryGroup.onHom E s s' p) • S.hom T =
+      (MulOpposite.op p.1 • S).hom (MulOpposite.op p.2 • T) := by
+  -- Both frames are values of the homomorphism `(a, b) ↦ a ⊗ (b⁻¹)ᵀ`, at `(x_T h, x_S g)`.
+  refine FramedHermitianSpace.ext (by simp only [hom, gram_smul]) ?_
+  rw [frame_smul, MulOpposite.unop_op, adelicUnitaryGroup.coe_onHom]
+  simp only [hom, frame_smul, MulOpposite.unop_op, Prod.mk_mul_mk, Prod.fst_mul, Prod.snd_mul,
+    ← map_mul]
+
+end FramedHermitianSpace
 
 end TauCeti

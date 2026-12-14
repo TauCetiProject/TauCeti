@@ -336,7 +336,8 @@ theorem trialityPoints_weightTorusPoints (A : Type v) [CommRing A] (s : Fin 4 �
     trialityModuleEquiv_latticeBasis A (fun i => torusCharacter s (d4TripledWeight i))
   apply Subtype.ext
   rw [coe_trialityPoints, coe_weightTorusPoints, coe_weightTorusPoints, trialityMatrix]
-  simpa only [kostantTorusMatrix_apply] using hconj.trans (congrArg diagGL (funext hpt))
+  simpa only [kostantTorusMatrix_apply] using hconj.trans (congrArg
+      Matrix.GeneralLinearGroup.diagonal (funext hpt))
 
 /-- **Triality on matrix-valued points is the map induced by the carrier automorphism.** After
 inclusion into `GL₂₄`, composing a scheme-valued point with `trialityAutomorphism` is conjugation

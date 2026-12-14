@@ -82,7 +82,7 @@ variable {A G}
 @[simp] lemma algebraMap_app_hom_hom_apply (a : A) (V : SmoothRep.{w} A G) (v : V.obj) :
     ((algebraMap A (SmoothCenter.{w} A G) a).app V).hom.hom v = a • v := by
   rw [CatCenter.algebraMap_app]
-  rfl
+  simp [SmoothRep.hom_smul, Rep.smul_hom]
 
 /-- Two elements of the smooth centre are equal if they act alike on every vector of every smooth
 representation. -/
