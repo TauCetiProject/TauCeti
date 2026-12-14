@@ -88,7 +88,7 @@ open scoped Kronecker
 
 namespace MonoidHom
 
-variable {G k ι₁ ι₂ ι' : Type*} [Group G] [CommRing k] [Fintype ι₂] [DecidableEq ι₂]
+variable {G k ι₁ ι₂ ι' : Type*} [Group G] [CommSemiring k] [Fintype ι₂] [DecidableEq ι₂]
 
 /-- The twisted model of a function `f : G → ι' × ι₂ → k` for a Kronecker-product representation
 `σ ⊗ₖ ρ₂` and a coordinate matrix `M : Matrix (ι₁ × ι₂) (ι' × ι₂) k`. -/
@@ -129,7 +129,7 @@ noncomputable local instance {G : Type*} [Group G] {Γ K : Subgroup G} {c g : G}
 
 section Algebra
 
-variable {G k ι₁ ι₂ ι' : Type*} [Group G] [CommRing k] [Fintype ι₂] [DecidableEq ι₂]
+variable {G k ι₁ ι₂ ι' : Type*} [Group G] [CommSemiring k] [Fintype ι₂] [DecidableEq ι₂]
 
 /-- The linear operator sending `ψ : K → k` to
 `(g, i) ↦ ∑ γ, θ k_γ * (1 ⊗ₖ ρ₂ (c * k_γ)⁻¹) i y * ψ k_γ`, summed over the double-coset
