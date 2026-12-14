@@ -94,8 +94,7 @@ theorem eqOn_inChartAt_ofSubsingletonLIE_comp (α : SmoothForm I M ℝ 1)
         Prod.snd ∘ extChartAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z₀ ∘ f ∘ (extChartAt I z₀.proj).symm)
       (extChartAt I z₀.proj).target := fun z hz ↦ by
   rw [inChartAt_eq_ofSubsingleton_extChartAt_snd α z₀ hz]
-  simp only [Function.comp_apply, hf]
-  rfl
+  simp only [Function.comp_apply, hf, ContinuousAlternatingMap.ofSubsingletonLIE_apply]
 
 end Chart
 
@@ -110,27 +109,32 @@ private noncomputable def fiberCoordCLM : (E × (E →L[ℝ] ℝ)) →L[ℝ] E [
     (0 : Fin 1)).toContinuousLinearEquiv.toContinuousLinearMap.comp
       (ContinuousLinearMap.snd ℝ E (E →L[ℝ] ℝ))
 
+/-- The chart expression `ψ ∘ f ∘ φ⁻¹` of a smooth map `f : M → T*M` equal to the section of a
+one-form is smooth on the target of `φ`: `f` sends `φ⁻¹` of that target into the source of `ψ`. -/
+private theorem contDiffWithinAt_extChartAt_comp (α : SmoothForm I M ℝ 1)
+    (f : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯)
+    (hf : ∀ x, f x = TotalSpace.mk' (E →L[ℝ] ℝ) x (degreeOneEquiv α x))
+    (z₀ : CotangentBundle I M) {z : E} (hz : z ∈ (extChartAt I z₀.proj).target) :
+    ContDiffWithinAt ℝ ∞ (extChartAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z₀ ∘ f ∘
+      (extChartAt I z₀.proj).symm) (extChartAt I z₀.proj).target z :=
+  f.contDiffWithinAt_extChartAt hz (by
+    rw [hf]
+    exact CotangentBundle.mk'_mem_extChartAt_source z₀ ((extChartAt I z₀.proj).map_target hz) _)
+
 /-- The coordinate derivatives of a one-form are those of the chart expression of any smooth map
 `f : M → T*M` equal to its section, followed by `fiberCoordCLM`. -/
 private theorem iteratedFDerivWithin_inChartAt_eq (α : SmoothForm I M ℝ 1)
     (f : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯)
     (hf : ∀ x, f x = TotalSpace.mk' (E →L[ℝ] ℝ) x (degreeOneEquiv α x))
     (z₀ : CotangentBundle I M) (l : ℕ) {z : E} (hz : z ∈ (extChartAt I z₀.proj).target) :
-    ContDiffWithinAt ℝ ∞ (extChartAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z₀ ∘ f ∘
-        (extChartAt I z₀.proj).symm) (extChartAt I z₀.proj).target z ∧
-      iteratedFDerivWithin ℝ l (RoughForm.inChartAt (α : RoughForm I M ℝ 1) z₀.proj)
-          (extChartAt I z₀.proj).target z =
-        fiberCoordCLM.compContinuousMultilinearMap (iteratedFDerivWithin ℝ l
-          (extChartAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z₀ ∘ f ∘ (extChartAt I z₀.proj).symm)
-          (extChartAt I z₀.proj).target z) := by
-  have hR : ContDiffWithinAt ℝ ∞ (extChartAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z₀ ∘ f ∘
-      (extChartAt I z₀.proj).symm) (extChartAt I z₀.proj).target z :=
-    f.contDiffWithinAt_extChartAt hz (by
-      rw [hf]
-      exact CotangentBundle.mk'_mem_extChartAt_source z₀ ((extChartAt I z₀.proj).map_target hz) _)
-  refine ⟨hR, ?_⟩
+    iteratedFDerivWithin ℝ l (RoughForm.inChartAt (α : RoughForm I M ℝ 1) z₀.proj)
+        (extChartAt I z₀.proj).target z =
+      fiberCoordCLM.compContinuousMultilinearMap (iteratedFDerivWithin ℝ l
+        (extChartAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z₀ ∘ f ∘ (extChartAt I z₀.proj).symm)
+        (extChartAt I z₀.proj).target z) := by
   rw [iteratedFDerivWithin_congr (eqOn_inChartAt_ofSubsingletonLIE_comp α hf z₀) hz]
-  exact fiberCoordCLM.iteratedFDerivWithin_comp_left hR (uniqueDiffOn_extChartAt_target _) hz
+  exact fiberCoordCLM.iteratedFDerivWithin_comp_left
+    (contDiffWithinAt_extChartAt_comp α f hf z₀ hz) (uniqueDiffOn_extChartAt_target _) hz
     ENat.LEInfty.out
 
 /-- **The coordinate expression of a smooth one-form is smooth on the chart target**, boundary and
@@ -142,7 +146,7 @@ theorem contDiffOn_inChartAt (α : SmoothForm I M ℝ 1) (c : M) :
     let f : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ :=
       ⟨fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ) x (degreeOneEquiv α x), (degreeOneEquiv α).contMDiff⟩
     let z₀ : CotangentBundle I M := TotalSpace.mk' (E →L[ℝ] ℝ) c 0
-    ((iteratedFDerivWithin_inChartAt_eq α f (fun _ ↦ rfl) z₀ 0 hz).1.continuousLinearMap_comp
+    ((contDiffWithinAt_extChartAt_comp α f (fun _ ↦ rfl) z₀ hz).continuousLinearMap_comp
       fiberCoordCLM).congr (fun _ hw ↦ eqOn_inChartAt_ofSubsingletonLIE_comp α
         (f := f) (fun _ ↦ rfl) z₀ hw) (eqOn_inChartAt_ofSubsingletonLIE_comp α (f := f)
         (fun _ ↦ rfl) z₀ hz)
@@ -169,7 +173,7 @@ theorem tendstoUniformlyOn_iteratedFDerivWithin_inChartAt {P : Type*} [Topologic
         fiberCoordCLM.compContinuousMultilinearMap (iteratedFDerivWithin ℝ l
           (extChartAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z₀ ∘ f p ∘ (extChartAt I c).symm)
           (extChartAt I c).target z) :=
-    (iteratedFDerivWithin_inChartAt_eq (α p) (f p) (hfα p) z₀ l hz).2
+    iteratedFDerivWithin_inChartAt_eq (α p) (f p) (hfα p) z₀ l hz
   -- The chart expressions of the sections converge with their derivatives, uniformly on `C`.
   have hR := ContMDiffMap.tendstoUniformlyOn_iteratedFDerivWithin_extChartAt (f₀ := f p₀)
     (y := z₀) hC hCc (fun w hw ↦ by
