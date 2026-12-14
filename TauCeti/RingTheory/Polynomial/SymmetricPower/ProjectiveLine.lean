@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.SymmetricPower
 public import TauCeti.LinearAlgebra.Projectivization.AffineChart
 public import TauCeti.RingTheory.Polynomial.DegreeLT.Projectivization
+public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 
 /-!
 # The symmetric power of the projective line is projective space
@@ -32,8 +33,9 @@ classical identification of the `n`-th symmetric power of the Riemann sphere wit
 topological form is `Sym.binaryFormHomeomorph` in
 `TauCeti.Analysis.Polynomial.SymmetricPower.ProjectiveLine`.
 
-The finite points `[t : 1]` of `ℙ¹` form the affine line `K`, and the unordered tuples of finite
-points the affine part `Sym K n` of `Sym ℙ¹ n`. On it the binary form is the monic polynomial
+The finite points `[t : 1]` of `ℙ¹` form the affine line `K`, embedded by Mathlib's
+`OnePoint.equivProjectivization`, and the unordered tuples of finite points the affine part
+`Sym K n` of `Sym ℙ¹ n`. On it the binary form is the monic polynomial
 `Sym.toMonic s` of degree `n`, so in the standard affine chart of `ℙⁿ` where the top coordinate is
 `1` the map is the elementary symmetric chart `Sym.coeffEquiv` of the symmetric product
 (`Sym.binaryForm_map_eq_affineChart_symm_coeffEquiv`).
@@ -62,7 +64,7 @@ points the affine part `Sym K n` of `Sym ℙ¹ n`. On it the binary form is the 
 public section
 
 open Multiset Polynomial Projectivization
-open scoped LinearAlgebra.Projectivization
+open scoped LinearAlgebra.Projectivization OnePoint
 
 namespace TauCeti
 
@@ -152,10 +154,10 @@ private theorem natDegree_repPoly_le (m : Multiset (ℙ K (Fin 2 → K))) :
     have := natDegree_C_mul_X_sub_C_le x.rep
     omega
 
-/-- The roots of the binary form are the affine coordinates `x₀ / x₁` of the finite points. -/
+/-- The roots of the binary form are the affine coordinates `x₁⁻¹ x₀` of the finite points. -/
 private theorem roots_repPoly [DecidableEq K] (m : Multiset (ℙ K (Fin 2 → K))) :
     (repPoly m).roots =
-      (m.filter fun x => x.rep 1 ≠ 0).map fun x => x.rep 0 / x.rep 1 := by
+      (m.filter fun x => x.rep 1 ≠ 0).map fun x => (x.rep 1)⁻¹ * x.rep 0 := by
   induction m using Multiset.induction_on with
   | empty => simp [repPoly]
   | cons x m ih =>
@@ -163,68 +165,37 @@ private theorem roots_repPoly [DecidableEq K] (m : Multiset (ℙ K (Fin 2 → K)
       (repPoly_ne_zero m)), ih, Multiset.filter_cons]
     by_cases hx : x.rep 1 = 0
     · simp [hx, roots_C]
-    · have : C (x.rep 1) * X - C (x.rep 0) = C (x.rep 1) * (X - C (x.rep 0 / x.rep 1)) := by
-        rw [mul_sub, ← C_mul, mul_div_cancel₀ _ hx]
-      simp [hx, this, roots_C_mul _ hx]
+    · have : C (x.rep 1) * X - C (x.rep 0) = C (x.rep 1) * (X - C ((x.rep 1)⁻¹ * x.rep 0)) := by
+        rw [mul_sub, ← C_mul, mul_inv_cancel_left₀ hx]
+      rw [this, roots_C_mul _ hx, roots_X_sub_C]
+      simp [hx]
 
-private theorem affine_ne_zero (t : K) : ![t, 1] ≠ 0 := fun h => by
-  simpa using congrFun h 1
-
-private theorem infinity_ne_zero : (![1, 0] : Fin 2 → K) ≠ 0 := fun h => by
-  simpa using congrFun h 0
-
-/-- The finite point `[t : 1]` of the projective line. -/
-private noncomputable def affinePt (t : K) : ℙ K (Fin 2 → K) :=
-  Projectivization.mk K ![t, 1] (affine_ne_zero t)
-
-/-- The point `[1 : 0]` at infinity of the projective line. -/
-private noncomputable def infinityPt : ℙ K (Fin 2 → K) :=
-  Projectivization.mk K ![1, 0] infinity_ne_zero
-
-/-- A finite point is `[x₀ / x₁ : 1]`. -/
-private theorem mk_rep_div_rep {x : ℙ K (Fin 2 → K)} (hx : x.rep 1 ≠ 0) :
-    Projectivization.mk K ![x.rep 0 / x.rep 1, 1] (affine_ne_zero _) = x := by
-  conv_rhs => rw [← mk_rep x]
-  refine (mk_eq_mk_iff' K _ _ _ _).2 ⟨(x.rep 1)⁻¹, funext fun i => ?_⟩
-  fin_cases i
-  · simp [div_eq_inv_mul]
-  · simp [hx]
-
-/-- A point with `x₁ = 0` is the point at infinity. -/
-private theorem eq_infinity {x : ℙ K (Fin 2 → K)} (hx : x.rep 1 = 0) :
-    x = infinityPt := by
+/-- The point of `OnePoint K` corresponding to `x` under `OnePoint.equivProjectivization`, in
+terms of the chosen representative: `∞` when `x₁ = 0`, and `x₁⁻¹ x₀` otherwise. -/
+private theorem equivProjectivization_symm_eq_ite [DecidableEq K] (x : ℙ K (Fin 2 → K)) :
+    (OnePoint.equivProjectivization K).symm x =
+      if x.rep 1 = 0 then ∞ else ↑((x.rep 1)⁻¹ * x.rep 0) := by
   conv_lhs => rw [← mk_rep x]
-  refine (mk_eq_mk_iff' K _ _ _ _).2 ⟨x.rep 0, funext fun i => ?_⟩
-  fin_cases i <;> simp [hx]
-
-private theorem rep_affine (t : K) :
-    (affinePt t).rep 1 ≠ 0 ∧
-      (affinePt t).rep 0 / (affinePt t).rep 1 = t := by
-  obtain ⟨a, ha⟩ := exists_smul_eq_mk_rep K ![t, 1] (affine_ne_zero t)
-  rw [affinePt, ← ha]
-  refine ⟨by simp [Units.smul_def], ?_⟩
-  simp [Units.smul_def]
-
-private theorem rep_infinity : (infinityPt : ℙ K (Fin 2 → K)).rep 1 = 0 := by
-  obtain ⟨a, ha⟩ := exists_smul_eq_mk_rep K (![1, 0] : Fin 2 → K) infinity_ne_zero
-  rw [infinityPt, ← ha]
-  simp
+  exact OnePoint.equivProjectivization_symm_apply_mk K _ _
 
 /-- A multiset of points of the projective line is recovered from the roots of its binary form,
 which are the finite points, and its cardinality, which counts the points at infinity too. -/
-private theorem eq_map_roots_repPoly_add_replicate (m : Multiset (ℙ K (Fin 2 → K))) :
-    m = (repPoly m).roots.map affinePt +
+private theorem eq_map_roots_repPoly_add_replicate [DecidableEq K]
+    (m : Multiset (ℙ K (Fin 2 → K))) :
+    m = (repPoly m).roots.map (fun t : K => OnePoint.equivProjectivization K t) +
       Multiset.replicate (Multiset.card m - Multiset.card (repPoly m).roots)
-        infinityPt := by
-  classical
-  have hfin : ((m.filter fun x => x.rep 1 ≠ 0).map fun x => x.rep 0 / x.rep 1).map
-      affinePt = m.filter fun x => x.rep 1 ≠ 0 := by
+        (OnePoint.equivProjectivization K ∞) := by
+  have hfin : ((m.filter fun x => x.rep 1 ≠ 0).map fun x => (x.rep 1)⁻¹ * x.rep 0).map
+      (fun t : K => OnePoint.equivProjectivization K t) = m.filter fun x => x.rep 1 ≠ 0 := by
     rw [Multiset.map_map]
     conv_rhs => rw [← Multiset.map_id (m.filter fun x => x.rep 1 ≠ 0)]
-    exact Multiset.map_congr rfl fun x hx => mk_rep_div_rep (Multiset.mem_filter.1 hx).2
+    refine Multiset.map_congr rfl fun x hx => ?_
+    refine ((Equiv.symm_apply_eq _).1 ?_).symm
+    rw [id_eq, equivProjectivization_symm_eq_ite, ite_eq_right (Multiset.mem_filter.1 hx).2]
   have hinf : m.filter (fun x => ¬x.rep 1 ≠ 0) = Multiset.replicate
-      (Multiset.card (m.filter fun x => ¬x.rep 1 ≠ 0)) infinityPt :=
-    Multiset.eq_replicate_card.2 fun x hx => eq_infinity (not_not.1 (Multiset.mem_filter.1 hx).2)
+      (Multiset.card (m.filter fun x => ¬x.rep 1 ≠ 0)) (OnePoint.equivProjectivization K ∞) :=
+    Multiset.eq_replicate_card.2 fun x hx => (Equiv.symm_apply_eq _).1 <| by
+      rw [equivProjectivization_symm_eq_ite, ite_eq_left (not_not.1 (Multiset.mem_filter.1 hx).2)]
   have hcard := congrArg Multiset.card (Multiset.filter_add_not (fun x => x.rep 1 ≠ 0) m)
   rw [Multiset.card_add] at hcard
   rw [roots_repPoly, hfin, Multiset.card_map]
@@ -282,6 +253,7 @@ theorem binaryForm_injective : Function.Injective (binaryForm (K := K) (n := n))
   obtain ⟨c, hc, hst⟩ := exists_eq_C_mul_of_mk_eq (natDegree_symPoly_le s)
     (natDegree_symPoly_le t) _ _ h
   apply Sym.coe_injective
+  classical
   rw [eq_map_roots_repPoly_add_replicate (s : Multiset (ℙ K (Fin 2 → K))),
     eq_map_roots_repPoly_add_replicate (t : Multiset (ℙ K (Fin 2 → K)))]
   simp only [symPoly] at hst
@@ -289,44 +261,61 @@ theorem binaryForm_injective : Function.Injective (binaryForm (K := K) (n := n))
 
 /-- The unordered tuple of `n` points whose finite points are the roots of `p`, counted with
 multiplicity, completed by points at infinity. -/
-private noncomputable def ofRoots (p : K[X]) (hp : p.natDegree ≤ n)
+private noncomputable def ofRoots [DecidableEq K] (p : K[X]) (hp : p.natDegree ≤ n)
     (hroots : Multiset.card p.roots = p.natDegree) : Sym (ℙ K (Fin 2 → K)) n :=
-  ⟨p.roots.map affinePt +
-    Multiset.replicate (n - p.natDegree) infinityPt, by
+  ⟨p.roots.map (fun t : K => OnePoint.equivProjectivization K t) +
+    Multiset.replicate (n - p.natDegree) (OnePoint.equivProjectivization K ∞), by
       simp [hroots, Nat.add_sub_cancel' hp]⟩
 
-private theorem coe_ofRoots (p : K[X]) (hp : p.natDegree ≤ n)
+private theorem coe_ofRoots [DecidableEq K] (p : K[X]) (hp : p.natDegree ≤ n)
     (hroots : Multiset.card p.roots = p.natDegree) :
     (ofRoots p hp hroots : Multiset (ℙ K (Fin 2 → K))) =
-      p.roots.map affinePt +
-        Multiset.replicate (n - p.natDegree) infinityPt :=
+      p.roots.map (fun t : K => OnePoint.equivProjectivization K t) +
+        Multiset.replicate (n - p.natDegree) (OnePoint.equivProjectivization K ∞) :=
   (rfl)
 
-private theorem roots_repPoly_ofRoots (p : K[X]) (hp : p.natDegree ≤ n)
+private theorem roots_repPoly_ofRoots [DecidableEq K] (p : K[X]) (hp : p.natDegree ≤ n)
     (hroots : Multiset.card p.roots = p.natDegree) :
     (symPoly (ofRoots p hp hroots)).roots = p.roots := by
-  classical
+  -- read off the coordinates of `[t : 1]` and `[1 : 0]` from the inverse of the equivalence
+  have hsymm (y : OnePoint K) :
+      (if (OnePoint.equivProjectivization K y).rep 1 = 0 then ∞
+        else ↑(((OnePoint.equivProjectivization K y).rep 1)⁻¹ *
+          (OnePoint.equivProjectivization K y).rep 0)) = y := by
+    rw [← equivProjectivization_symm_eq_ite, Equiv.symm_apply_apply]
   have hinf : (Multiset.replicate (n - p.natDegree)
-      (infinityPt : ℙ K (Fin 2 → K))).filter
-        (fun x => x.rep 1 ≠ 0) = 0 :=
+      (OnePoint.equivProjectivization K ∞)).filter (fun x => x.rep 1 ≠ 0) = 0 :=
     Multiset.filter_eq_nil.2 fun x hx => by
-      rw [Multiset.eq_of_mem_replicate hx]
-      exact not_not.2 rep_infinity
-  have hfin : (p.roots.map affinePt).filter
-      (fun x => x.rep 1 ≠ 0) = p.roots.map affinePt :=
+      rw [Multiset.eq_of_mem_replicate hx, not_not]
+      by_contra h
+      have h' := hsymm ∞
+      rw [ite_eq_right h] at h'
+      exact OnePoint.coe_ne_infty _ h'
+  have hcoe (t : K) : (OnePoint.equivProjectivization K t).rep 1 ≠ 0 ∧
+      ((OnePoint.equivProjectivization K t).rep 1)⁻¹ *
+        (OnePoint.equivProjectivization K t).rep 0 = t := by
+    have h := hsymm t
+    by_cases h1 : (OnePoint.equivProjectivization K t).rep 1 = 0
+    · rw [ite_eq_left h1] at h
+      exact absurd h (OnePoint.infty_ne_coe t)
+    · rw [ite_eq_right h1] at h
+      exact ⟨h1, OnePoint.coe_injective h⟩
+  have hfin : (p.roots.map fun t : K => OnePoint.equivProjectivization K t).filter
+      (fun x => x.rep 1 ≠ 0) = p.roots.map fun t : K => OnePoint.equivProjectivization K t :=
     Multiset.filter_eq_self.2 fun x hx => by
       obtain ⟨t, -, rfl⟩ := Multiset.mem_map.1 hx
-      exact (rep_affine t).1
+      exact (hcoe t).1
   rw [symPoly, roots_repPoly, coe_ofRoots, Multiset.filter_add, hinf, hfin, add_zero,
     Multiset.map_map]
   conv_rhs => rw [← Multiset.map_id p.roots]
-  exact Multiset.map_congr rfl fun t _ => (rep_affine t).2
+  exact Multiset.map_congr rfl fun t _ => (hcoe t).2
 
 /-- **Every point of `ℙⁿ` is the binary form of an unordered tuple of points of the projective
 line** over an algebraically closed field: a nonzero binary form of degree `n` splits into linear
 forms. -/
 theorem binaryForm_surjective [IsAlgClosed K] :
     Function.Surjective (binaryForm (K := K) (n := n)) := by
+  classical
   intro x
   induction x using Projectivization.ind with | h a ha =>
   -- the polynomial `p` with coefficients `a`, of degree at most `n`
@@ -365,15 +354,17 @@ noncomputable def binaryFormEquiv [IsAlgClosed K] :
 theorem coe_binaryFormEquiv [IsAlgClosed K] : ⇑(binaryFormEquiv (K := K) (n := n)) = binaryForm :=
   (rfl)
 
-/-- On unordered tuples of finite points `[t : 1]`, the binary form is the monic polynomial
-`∏ₜ (X - t)` of the tuple, normalized to have top coordinate `1`: it is the elementary symmetric
-chart `Sym.coeffEquiv`, read through the standard affine chart of `ℙⁿ` at the top coordinate. -/
-theorem binaryForm_map_eq_affineChart_symm_coeffEquiv [IsAlgClosed K] (s : Sym K n) :
-    binaryForm (s.map fun t => Projectivization.mk K ![t, 1] (by simp)) =
+/-- On unordered tuples of finite points `[t : 1]`, the images of `t : K` under
+`OnePoint.equivProjectivization`, the binary form is the monic polynomial `∏ₜ (X - t)` of the
+tuple, normalized to have top coordinate `1`: it is the elementary symmetric chart
+`Sym.coeffEquiv`, read through the standard affine chart of `ℙⁿ` at the top coordinate. -/
+theorem binaryForm_map_eq_affineChart_symm_coeffEquiv [IsAlgClosed K] [DecidableEq K]
+    (s : Sym K n) :
+    binaryForm (s.map fun t : K => OnePoint.equivProjectivization K t) =
       (affineChart (Fin.last n)).symm (coeffEquiv K n s) := by
   obtain ⟨g, rfl⟩ := ofFn_surjective s
-  rw [Sym.map_ofFn]
-  refine (binaryForm_ofFn_mk (fun i => ![g i, 1]) fun i => affine_ne_zero (g i)).trans ?_
+  simp only [Sym.map_ofFn, Function.comp_def, OnePoint.equivProjectivization_apply_coe]
+  refine (binaryForm_ofFn_mk (fun i => ![g i, 1]) fun i => by simp).trans ?_
   rw [affineChart_symm_apply]
   refine (mk_eq_mk_iff' K _ _ _ _).2 ⟨1, funext fun k => ?_⟩
   have hprod : ∏ i, (C ((fun i => ![g i, 1]) i 1) * X - C ((fun i => ![g i, 1]) i 0)) =
@@ -394,12 +385,12 @@ coefficient of `X ^ 0`. -/
 theorem binaryForm_replicate_infinity :
     binaryForm (Sym.replicate n (Projectivization.mk K ![1, 0] (by simp))) =
       Projectivization.mk K (Pi.single 0 1) (by simp) := by
-  have hrep : Sym.replicate n (Projectivization.mk K (![1, 0] : Fin 2 → K) infinity_ne_zero) =
-      ofFn fun _ => Projectivization.mk K (![1, 0] : Fin 2 → K) infinity_ne_zero :=
+  have hrep : Sym.replicate n (Projectivization.mk K (![1, 0] : Fin 2 → K) (by simp)) =
+      ofFn fun _ => Projectivization.mk K (![1, 0] : Fin 2 → K) (by simp) :=
     Sym.coe_injective (by simp [Sym.coe_ofFn, List.ofFn_const, Sym.coe_replicate,
       Multiset.coe_replicate])
   rw [hrep]
-  refine (binaryForm_ofFn_mk (fun _ => ![1, 0]) fun _ => infinity_ne_zero).trans
+  refine (binaryForm_ofFn_mk (fun _ => ![1, 0]) fun _ => by simp).trans
     ((mk_eq_mk_iff' K _ _ _ _).2 ⟨(-1) ^ n, funext fun k => ?_⟩)
   have hprod : ∏ _i : Fin n, (C ((![1, 0] : Fin 2 → K) 1) * X - C ((![1, 0] : Fin 2 → K) 0)) =
       C ((-1) ^ n) := by
