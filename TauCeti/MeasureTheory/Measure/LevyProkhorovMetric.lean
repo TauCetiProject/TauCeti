@@ -22,6 +22,8 @@ into a common extended pseudometric space `Z`, in terms of sets of `X` and `Y`.
 * `MeasureTheory.Measure.levyProkhorovEDist_map_le_of_edist_le`: if two a.e.-measurable maps are
   almost everywhere at distance at most `δ`, then the Lévy–Prokhorov distance between the
   pushforwards of a measure along them is at most `δ`.
+* `LipschitzWith.levyProkhorovEDist_map_le`: pushforward along a measurable `1`-Lipschitz map
+  does not increase Lévy–Prokhorov edistance.
 * `MeasureTheory.FiniteMeasure.instFirstCountableTopology`: on a separable pseudo-metrizable
   space with measurable open sets, the topology of weak convergence of finite measures is first
   countable.
@@ -130,3 +132,32 @@ instance instFirstCountableTopology : FirstCountableTopology (FiniteMeasure X) w
       infer_instance
 
 end MeasureTheory.FiniteMeasure
+
+namespace LipschitzWith
+
+/-- A measurable map that does not increase distances does not increase the Lévy–Prokhorov
+edistance between two measures. -/
+theorem levyProkhorovEDist_map_le {Z W : Type*} [PseudoEMetricSpace Z]
+    [MeasurableSpace Z] [PseudoEMetricSpace W] [MeasurableSpace W] {φ : Z → W}
+    (hφ : LipschitzWith 1 φ) (hφm : Measurable φ) (μ ν : Measure Z) :
+    levyProkhorovEDist (μ.map φ) (ν.map φ) ≤ levyProkhorovEDist μ ν := by
+  refine levyProkhorovEDist_le_of_forall _ _ _ fun ε B hε _ hB ↦ ?_
+  have hsub : thickening ε.toReal (φ ⁻¹' B) ⊆ φ ⁻¹' thickening ε.toReal B := by
+    intro z hz
+    rw [mem_thickening_iff_exists_edist_lt] at hz
+    rw [mem_preimage, mem_thickening_iff_exists_edist_lt]
+    obtain ⟨w, hw, hzw⟩ := hz
+    exact ⟨φ w, hw, (hφ.edist_le_mul z w).trans_lt (by simpa using hzw)⟩
+  have key (ρ σ : Measure Z) (h : levyProkhorovEDist ρ σ < ε) :
+      ρ.map φ B ≤ σ.map φ (thickening ε.toReal B) + ε := by
+    calc
+      ρ.map φ B = ρ (φ ⁻¹' B) := Measure.map_apply hφm hB
+      _ ≤ σ (thickening ε.toReal (φ ⁻¹' B)) + ε :=
+        left_measure_le_of_levyProkhorovEDist_lt h (hφm hB)
+      _ ≤ σ (φ ⁻¹' thickening ε.toReal B) + ε :=
+        add_le_add_left (measure_mono hsub) _
+      _ ≤ σ.map φ (thickening ε.toReal B) + ε :=
+        add_le_add_left (Measure.le_map_apply hφm.aemeasurable _) _
+  exact ⟨key μ ν hε, key ν μ (by simpa only [levyProkhorovEDist_comm] using hε)⟩
+
+end LipschitzWith

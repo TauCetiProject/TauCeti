@@ -36,13 +36,14 @@ theorem MemLp.polynomial_eval_of_degree_le {f : X → R} {n : ℕ}
     (hfn : MemLp (fun x ↦ f x ^ n) q μ) (hf : AEStronglyMeasurable f μ)
     (p : Polynomial R) (hp : p.degree ≤ (n : WithBot ℕ)) :
     MemLp (fun x ↦ p.eval (f x)) q μ := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · have hconst : (fun x : X ↦ p.eval (f x)) = (fun _ : X ↦ (0 : R)) :=
-      funext fun _ ↦ Subsingleton.elim _ _
-    rw [hconst]
-    exact memLp_const (0 : R)
+  by_cases hp0 : p = 0
+  · subst p
+    simpa only [Polynomial.eval_zero] using (memLp_const (0 : R) (p := q) (μ := μ))
+  have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun hR ↦ by
+    let _ := hR
+    exact hp0 (Subsingleton.elim p 0)
   obtain ⟨C, _, hC⟩ := Polynomial.exists_norm_eval_le_mul_one_add_norm_eval
-    (A := p) (Q := Polynomial.X ^ n) (by simpa only [Polynomial.degree_X_pow] using hp)
+    (A := p) (Q := Polynomial.X ^ n) (by rw [Polynomial.degree_X_pow]; exact hp)
   have hbound : MemLp (fun x ↦ C * (1 + ‖f x ^ n‖)) q μ :=
     ((memLp_const (1 : ℝ)).add hfn.norm).const_mul C
   refine hbound.mono' (p.continuous.comp_aestronglyMeasurable hf) ?_
@@ -58,13 +59,9 @@ theorem AEStronglyMeasurable.memLp_polynomial_eval_iff_pow_natDegree {f : X → 
   · intro hp
     by_cases hp0 : p = 0
     · simpa [hp0] using (memLp_const (1 : R) (p := q) (μ := μ))
-    rcases subsingleton_or_nontrivial R with _ | _
-    · have hpzero : p = 0 := by
-        apply AddMonoidAlgebra.ext
-        apply Finsupp.ext
-        intro n
-        exact Subsingleton.elim (p.coeff n) ((0 : Polynomial R).coeff n)
-      exact False.elim (hp0 hpzero)
+    have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun hR ↦ by
+      let _ := hR
+      exact hp0 (Subsingleton.elim p 0)
     obtain ⟨C, _, hC⟩ := Polynomial.exists_norm_eval_le_mul_one_add_norm_eval
       (A := Polynomial.X ^ p.natDegree) (Q := p)
       (by rw [Polynomial.degree_X_pow, Polynomial.degree_eq_natDegree hp0])

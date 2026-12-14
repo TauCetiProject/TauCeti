@@ -113,7 +113,7 @@ theorem exists_fourierMultiplierCLM_dyadicMultiplier_eq :
   have hsym : (m • (φ.dyadicDilate σ j).toLp ∞ : Lp ℂ ∞ (volume : Measure V)) = m := by
     refine Lp.ext ?_
     filter_upwards [Lp.coeFn_lpSMul (r := ∞) m ((φ.dyadicDilate σ j).toLp ∞),
-      (φ.dyadicDilate σ j).coeFn_toLp ∞ volume, hm] with ξ hξ hσξ hmξ
+      (φ.dyadicDilate σ j).coeFn_toLp ENNReal.top_ne_zero volume, hm] with ξ hξ hσξ hmξ
     rw [hξ, Pi.smul_apply', hσξ, hmξ, smul_eq_mul]
     by_cases h : φ.littlewoodPaley j ξ = 0
     · rw [h, Complex.ofReal_zero, zero_mul]
@@ -147,7 +147,7 @@ theorem exists_eLpNorm_fourierMultiplierCLM_littlewoodPaley_le {p q : ℝ≥0∞
   have h := φ.eLpNorm_dyadicMultiplier_le_of_le σ j (Lp.fourierMultiplierCLM F m f) hp hpq
   rw [hQP] at h
   refine h.trans_eq ?_
-  rw [ENNReal.coe_toNNReal (φ.memLp_fourierInv_dyadicDilate σ 0 _).eLpNorm_ne_top]
+  rw [ENNReal.coe_toNNReal (φ.eLpNorm_fourierInv_dyadicDilate_ne_top σ 0 _)]
   ring
 
 /-- **Bernstein's inequality from `Lᵖ` to `L^q` for the Littlewood–Paley blocks.** For
@@ -169,7 +169,8 @@ theorem exists_eLpNorm_fourierMultiplierCLM_littlewoodPaley_le_eLpNorm {p q : �
   obtain ⟨C, hC⟩ := φ.exists_eLpNorm_fourierMultiplierCLM_littlewoodPaley_le (F := F) hp hpq
   set K := eLpNorm (𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))) 1 volume
   refine ⟨C * K.toNNReal, fun j m hm f ↦ (hC j m hm f).trans ?_⟩
-  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal (φ.memLp_fourierInv_littlewoodPaley 0 1).eLpNorm_ne_top,
+  rw [ENNReal.coe_mul,
+    ENNReal.coe_toNNReal (φ.memLp_fourierInv_littlewoodPaley 0 1 one_ne_zero).eLpNorm_ne_top,
     mul_right_comm _ K, mul_assoc _ K]
   gcongr
   exact φ.eLpNorm_fourierMultiplierCLM_littlewoodPaley_le hm f hp
