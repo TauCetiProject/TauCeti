@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 
 /-!
-# Holomorphy of the resolvent
+# Holomorphy and size of the resolvent
 
 For an element `a` of a Banach algebra over a nontrivially normed field, Mathlib proves that the
 resolvent `z ↦ (z1 - a)⁻¹` has a derivative at every point of the resolvent set. This file packages
@@ -20,6 +20,12 @@ If the powers of `a` are bounded, `‖aⁿ‖ ≤ M`, then the Neumann series `�
 for every `‖z‖ > 1`, not only for `‖z‖ > ‖a‖`, and its sum is the resolvent
 (`spectrum.hasSum_resolvent_of_norm_pow_le`); in particular the spectrum of a power-bounded element
 lies in the closed unit disc (`spectrum.mem_resolventSet_of_norm_pow_le`).
+
+The resolvent is large near the spectrum: for `z` in the resolvent set and a spectral point `w`,
+`1 ≤ ‖(z1 - a)⁻¹‖ |z - w| ‖1‖` (`spectrum.one_le_norm_resolvent_mul_norm_sub`). Over `ℂ`, beyond a
+nonzero spectral point `w₀` of maximal modulus, the points `t w₀` with `t > 1` lie in the resolvent
+set and satisfy `1 ≤ ‖(t w₀ 1 - b)⁻¹‖ (t - 1) |w₀| ‖1‖`
+(`spectrum.one_le_norm_resolvent_mul_of_isMaxOn`).
 -/
 
 public section
