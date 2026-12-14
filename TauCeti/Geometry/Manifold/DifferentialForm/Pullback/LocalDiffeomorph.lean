@@ -332,9 +332,9 @@ Let `f` be a surjective smooth local diffeomorphism, and let `l, r : P → M` be
 image under `f` are `l p` and `r p` for some `p`. Then a smooth form on `M` is the pullback of a
 smooth form on `M'` exactly when its pullbacks along `l` and `r` agree. -/
 theorem IsLocalDiffeomorph.exists_smoothForm_mpullback_eq_iff_mpullback_eq_mpullback
-    [IsManifold I ∞ M] [IsManifold I' ∞ M'] {EP HP P : Type*} [NormedAddCommGroup EP]
+    [IsManifold I 1 M] [IsManifold I' 1 M'] {EP HP P : Type*} [NormedAddCommGroup EP]
     [NormedSpace ℝ EP] [TopologicalSpace HP] [TopologicalSpace P] [ChartedSpace HP P]
-    {J : ModelWithCorners ℝ EP HP} [IsManifold J ∞ P] {l r : P → M}
+    {J : ModelWithCorners ℝ EP HP} [IsManifold J 1 P] {l r : P → M}
     (hf : IsLocalDiffeomorph I I' ∞ f) (hsurj : Function.Surjective f) (hl : ContMDiff J I ∞ l)
     (hl' : ∀ p, Function.Surjective (mfderiv J I l p)) (hr : ContMDiff J I ∞ r)
     (hlr : f ∘ l = f ∘ r) (hfib : ∀ x y, f x = f y → ∃ p, l p = x ∧ r p = y)

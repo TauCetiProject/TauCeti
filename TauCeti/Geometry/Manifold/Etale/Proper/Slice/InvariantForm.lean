@@ -42,7 +42,7 @@ derivative of `σ` along the source plus orbit directions, which `α` kills, and
 undone by the invariance of `α` (`TauCeti.RoughForm.mpullback_eq_of_eventually_smul_eq`).
 
 When the slices meet every orbit, every invariant form of the slice presentation arises this way,
-from exactly one such `α` (in the namespace `CategoryTheory.InducedCategory`,
+from exactly one such `α` (in the namespace `IsLocalDiffeomorph`,
 `existsUnique_mpullback_eq_of_mem_invariantForms_of_isLocalDiffeomorph_smul`).
 This is the descent of forms along the Morita equivalence between the slice presentation and
 `G ⋉ M`: restriction along `σ` identifies their invariant forms. The form `α` is found on the
@@ -55,24 +55,24 @@ So the pulled-back form descends along `π`
 `M`, which restricts to `φ` along the unit section `x ↦ (x, 1)`. It is invariant and vanishes on
 orbit directions because its pullback to `X × G` does not depend on the group coordinate. Two such
 forms with the same restriction along `σ` have the same pullback along `π`, which only sees the
-restriction (`TauCeti.mpullback_sliceBundleMap_eq_mpullback_comp_fst`), so they are equal
-(`TauCeti.SmoothForm.eq_of_mpullback_eq_of_isLocalDiffeomorph_smul`).
+restriction (`ContMDiff.mpullback_sliceBundleMap_eq_mpullback_comp_fst`), so they are equal
+(`IsLocalDiffeomorph.smoothForm_eq_of_mpullback_eq_of_isLocalDiffeomorph_smul`).
 
 ## Main results
 
 * `CategoryTheory.InducedCategory.mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul`: the
   pullback along a slice of an invariant form vanishing on the orbit directions is an invariant
   form of the slice presentation.
-* `TauCeti.mpullback_sliceBundleMap_eq_mpullback_comp_fst`: the pullback of such a form to the
+* `ContMDiff.mpullback_sliceBundleMap_eq_mpullback_comp_fst`: the pullback of such a form to the
   principal bundle `X × G` does not see the group coordinate.
-* `TauCeti.SmoothForm.eq_of_mpullback_eq_of_isLocalDiffeomorph_smul`: for slices meeting every
-  orbit, such a form is determined by its pullback along the slices.
+* `IsLocalDiffeomorph.smoothForm_eq_of_mpullback_eq_of_isLocalDiffeomorph_smul`: for slices
+  meeting every orbit, such a form is determined by its pullback along the slices.
 * `exists_mpullback_eq_of_mem_invariantForms_of_isLocalDiffeomorph_smul` and
   `mem_invariantForms_iff_exists_mpullback_eq_of_isLocalDiffeomorph_smul`, in the namespace
-  `CategoryTheory.InducedCategory`: for slices meeting every orbit, the invariant forms of the
+  `IsLocalDiffeomorph`: for slices meeting every orbit, the invariant forms of the
   slice presentation are exactly these pullbacks.
 * `existsUnique_mpullback_eq_of_mem_invariantForms_of_isLocalDiffeomorph_smul`, in the namespace
-  `CategoryTheory.InducedCategory`: each invariant form of the slice presentation is the pullback
+  `IsLocalDiffeomorph`: each invariant form of the slice presentation is the pullback
   of exactly one such form.
 
 ## References
@@ -154,7 +154,7 @@ source, map to the principal bundle `X × G` by the source `(a, t) ↦ (x, t)` a
 `(a, t) ↦ (y, h t)` of the arrow `a : x ⟶ y` labelled `h`. A form `φ` on `X`, pulled back to
 `X × G` along the first projection, has the same pullbacks along these two maps when `φ` is an
 invariant form of the slice presentation. -/
-private theorem mpullback_fst_mpullback_eq_of_mem_invariantForms
+private theorem _root_.IsLocalDiffeomorph.mpullback_fst_mpullback_eq_of_mem_invariantForms
     (hΦ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2)
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {k : ℕ} {φ : SmoothForm J X V k} :
     letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
@@ -209,7 +209,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace
 on `M` invariant under every element of `G` and vanishing as soon as one of its arguments is an
 orbit direction. Its pullback along the map `(x, t) ↦ t⁻¹ • σ x` from `X × G` to `M` is its pullback
 along `(x, t) ↦ σ x`: the group coordinate is not seen. -/
-theorem mpullback_sliceBundleMap_eq_mpullback_comp_fst (hσ : ContMDiff J I' ∞ σ)
+theorem _root_.ContMDiff.mpullback_sliceBundleMap_eq_mpullback_comp_fst (hσ : ContMDiff J I' ∞ σ)
     (hπ : ContMDiff (J.prod I) I' ∞ (sliceBundleMap σ : X × G → M)) {α : SmoothForm I' M V k}
     (hinv : ∀ g : G, SmoothForm.mpullback (fun y : M ↦ g • y)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
@@ -225,7 +225,8 @@ omit [CompleteSpace E] [CompleteSpace E'] [ContMDiffSMul I I' ∞ G M] in
 /-- A form on `M` whose pullback along `(x, t) ↦ t⁻¹ • σ x` is the pullback of `φ` along the first
 projection restricts to `φ` along `σ`, the composite of that map with the unit section
 `x ↦ (x, 1)`. -/
-private theorem mpullback_eq_of_mpullback_sliceBundleMap_eq (hσ : ContMDiff J I' ∞ σ)
+private theorem _root_.ContMDiff.mpullback_eq_of_mpullback_sliceBundleMap_eq
+    (hσ : ContMDiff J I' ∞ σ)
     (hπ : ContMDiff (J.prod I) I' ∞ (sliceBundleMap σ : X × G → M)) {α : SmoothForm I' M V k}
     {φ : SmoothForm J X V k}
     (h : SmoothForm.mpullback _ hπ α = SmoothForm.mpullback _root_.Prod.fst contMDiff_fst φ) :
@@ -239,6 +240,56 @@ private theorem mpullback_eq_of_mpullback_sliceBundleMap_eq (hσ : ContMDiff J I
         exact (SmoothForm.mpullback_congr _ contMDiff_id rfl φ).trans
           (LinearMap.congr_fun SmoothForm.mpullback_id φ)
 
+/-- **Basic forms are determined by their restriction to a covering slice.** Let the slice map
+`(h, x) ↦ h • σ x` be a smooth local diffeomorphism `G × X → M` whose image meets every orbit.
+Two forms on `M`, each invariant under every element of `G` and vanishing on the orbit directions,
+that have the same pullback along `σ` are equal. -/
+theorem _root_.IsLocalDiffeomorph.smoothForm_eq_of_mpullback_eq_of_isLocalDiffeomorph_smul
+    (hΦ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2)
+    (hcov : ∀ y : M, ∃ g : G, ∃ x : X, g • σ x = y) {α β : SmoothForm I' M V k}
+    (hαinv : ∀ g : G, SmoothForm.mpullback (fun y : M ↦ g • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
+    (hαvert : ∀ (y : M) (v : Fin k → TangentSpace I' y) (j : Fin k),
+      v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent y → α.val y v = 0)
+    (hβinv : ∀ g : G, SmoothForm.mpullback (fun y : M ↦ g • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) β = β)
+    (hβvert : ∀ (y : M) (v : Fin k → TangentSpace I' y) (j : Fin k),
+      v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent y → β.val y v = 0)
+    (h : SmoothForm.mpullback σ (contMDiff_of_contMDiff_smul_slice hΦ.contMDiff) α =
+      SmoothForm.mpullback σ (contMDiff_of_contMDiff_smul_slice hΦ.contMDiff) β) :
+    α = β := by
+  have hσ := contMDiff_of_contMDiff_smul_slice hΦ.contMDiff
+  have hπ := isLocalDiffeomorph_sliceBundleMap hΦ
+  refine SmoothForm.mpullback_injective_of_surjective hπ.contMDiff
+    (surjective_sliceBundleMap_iff.2 hcov)
+    (fun q ↦ (hπ.isInvertible_mfderiv (by simp) q).surjective) ?_
+  -- Both pullbacks to `X × G` only see the restrictions along `σ`.
+  rw [hσ.mpullback_sliceBundleMap_eq_mpullback_comp_fst _ hαinv hαvert,
+    hσ.mpullback_sliceBundleMap_eq_mpullback_comp_fst _ hβinv hβvert,
+    ← SmoothForm.mpullback_mpullback _root_.Prod.fst σ contMDiff_fst hσ,
+    ← SmoothForm.mpullback_mpullback _root_.Prod.fst σ contMDiff_fst hσ, h]
+
+end TauCeti
+
+namespace IsLocalDiffeomorph
+
+open CategoryTheory.InducedCategory
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {F K : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace K]
+  {J : ModelWithCorners ℝ F K}
+  {G M X : Type*} [Group G] [TopologicalSpace G] [ChartedSpace H G] [LieGroup I ∞ G]
+  [ContinuousInv G] [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
+  [ContMDiffSMul I I' ∞ G M]
+  [TopologicalSpace X] [ChartedSpace K X] [IsManifold J ∞ X] {σ : X → M}
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {k : ℕ}
+
+omit [ContinuousInv G] in
 /-- A form on `M` whose pullback along the surjective local diffeomorphism
 `(x, t) ↦ t⁻¹ • σ x` is the pullback of a form on `X` along the first projection is invariant under
 every element of `G` and vanishes on the orbit directions. It suffices to compare its pullbacks
@@ -275,53 +326,6 @@ private theorem forall_mpullback_smul_eq_and_apply_eq_zero_of_mpullback_sliceBun
     SmoothForm.mpullback_mpullback_of_comp_eq hF.contMDiff ContMDiffSMul.contMDiff_smul hρ
       hπ.contMDiff hact, h,
     SmoothForm.mpullback_mpullback_of_comp_eq contMDiff_snd contMDiff_fst hρ contMDiff_fst rfl]
-
-/-- **Basic forms are determined by their restriction to a covering slice.** Let the slice map
-`(h, x) ↦ h • σ x` be a smooth local diffeomorphism `G × X → M` whose image meets every orbit.
-Two forms on `M`, each invariant under every element of `G` and vanishing on the orbit directions,
-that have the same pullback along `σ` are equal. -/
-theorem SmoothForm.eq_of_mpullback_eq_of_isLocalDiffeomorph_smul
-    (hΦ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2)
-    (hcov : ∀ y : M, ∃ g : G, ∃ x : X, g • σ x = y) {α β : SmoothForm I' M V k}
-    (hαinv : ∀ g : G, SmoothForm.mpullback (fun y : M ↦ g • y)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
-    (hαvert : ∀ (y : M) (v : Fin k → TangentSpace I' y) (j : Fin k),
-      v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent y → α.val y v = 0)
-    (hβinv : ∀ g : G, SmoothForm.mpullback (fun y : M ↦ g • y)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) β = β)
-    (hβvert : ∀ (y : M) (v : Fin k → TangentSpace I' y) (j : Fin k),
-      v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent y → β.val y v = 0)
-    (h : SmoothForm.mpullback σ (contMDiff_of_contMDiff_smul_slice hΦ.contMDiff) α =
-      SmoothForm.mpullback σ (contMDiff_of_contMDiff_smul_slice hΦ.contMDiff) β) :
-    α = β := by
-  have hσ := contMDiff_of_contMDiff_smul_slice hΦ.contMDiff
-  have hπ := isLocalDiffeomorph_sliceBundleMap hΦ
-  refine SmoothForm.mpullback_injective_of_surjective hπ.contMDiff
-    (surjective_sliceBundleMap_iff.2 hcov)
-    (fun q ↦ (hπ.isInvertible_mfderiv (by simp) q).surjective) ?_
-  -- Both pullbacks to `X × G` only see the restrictions along `σ`.
-  rw [mpullback_sliceBundleMap_eq_mpullback_comp_fst hσ _ hαinv hαvert,
-    mpullback_sliceBundleMap_eq_mpullback_comp_fst hσ _ hβinv hβvert,
-    ← SmoothForm.mpullback_mpullback _root_.Prod.fst σ contMDiff_fst hσ,
-    ← SmoothForm.mpullback_mpullback _root_.Prod.fst σ contMDiff_fst hσ, h]
-
-end TauCeti
-
-namespace CategoryTheory.InducedCategory
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
-  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {F K : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace K]
-  {J : ModelWithCorners ℝ F K}
-  {G M X : Type*} [Group G] [TopologicalSpace G] [ChartedSpace H G] [LieGroup I ∞ G]
-  [ContinuousInv G] [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
-  [ContMDiffSMul I I' ∞ G M]
-  [TopologicalSpace X] [ChartedSpace K X] [IsManifold J ∞ X] {σ : X → M}
-  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {k : ℕ}
 
 /-- **Invariant forms of the slice presentation descend to `M`.** Let the slice map
 `(h, x) ↦ h • σ x` be a smooth local diffeomorphism `G × X → M` whose image meets every orbit. Every
@@ -383,10 +387,11 @@ theorem exists_mpullback_eq_of_mem_invariantForms_of_isLocalDiffeomorph_smul
     -- `(a.right, h t)` is the action of the arrow `a` on `(a.left, t)`
     -- (`TauCeti.GroupoidAction.act_inducedActionCategoryProd`).
     (funext fun q ↦ (TauCeti.sliceBundleMap_act q.1 (q.1.left, q.2) rfl).symm) hfib).2
-    (mpullback_fst_mpullback_eq_of_mem_invariantForms hΦ hφ hl hr)
+    (IsLocalDiffeomorph.mpullback_fst_mpullback_eq_of_mem_invariantForms hΦ hφ hl hr)
   exact ⟨α,
-    TauCeti.forall_mpullback_smul_eq_and_apply_eq_zero_of_mpullback_sliceBundleMap_eq hπ hsurj hα,
-    TauCeti.mpullback_eq_of_mpullback_sliceBundleMap_eq _ hπ.contMDiff hα⟩
+    IsLocalDiffeomorph.forall_mpullback_smul_eq_and_apply_eq_zero_of_mpullback_sliceBundleMap_eq hπ
+      hsurj hα,
+    ContMDiff.mpullback_eq_of_mpullback_sliceBundleMap_eq _ hπ.contMDiff hα⟩
 
 /-- **Invariant forms of the slice presentation are the restrictions of basic forms.** Let the
 slice map `(h, x) ↦ h • σ x` be a smooth local diffeomorphism `G × X → M` whose image meets every
@@ -412,7 +417,7 @@ theorem mem_invariantForms_iff_exists_mpullback_eq_of_isLocalDiffeomorph_smul
           ∀ (y : M) (v : Fin k → TangentSpace I' y) (j : Fin k),
             v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent y → α.val y v = 0) ∧
         SmoothForm.mpullback σ (TauCeti.contMDiff_of_contMDiff_smul_slice hΦ.contMDiff) α = φ := by
-  refine ⟨exists_mpullback_eq_of_mem_invariantForms_of_isLocalDiffeomorph_smul hΦ hcov, ?_⟩
+  refine ⟨hΦ.exists_mpullback_eq_of_mem_invariantForms_of_isLocalDiffeomorph_smul hcov, ?_⟩
   rintro ⟨α, ⟨hinv, hvert⟩, rfl⟩
   exact mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul hΦ hinv hvert
 
@@ -445,9 +450,9 @@ theorem existsUnique_mpullback_eq_of_mem_invariantForms_of_isLocalDiffeomorph_sm
         SmoothForm.mpullback σ (TauCeti.contMDiff_of_contMDiff_smul_slice hΦ.contMDiff) α = φ := by
   intro hφ
   obtain ⟨α, hα, hασ⟩ :=
-    exists_mpullback_eq_of_mem_invariantForms_of_isLocalDiffeomorph_smul hΦ hcov hφ
+    hΦ.exists_mpullback_eq_of_mem_invariantForms_of_isLocalDiffeomorph_smul hcov hφ
   exact ⟨α, ⟨hα, hασ⟩, fun β ⟨hβ, hβσ⟩ ↦
-    TauCeti.SmoothForm.eq_of_mpullback_eq_of_isLocalDiffeomorph_smul hΦ hcov hβ.1 hβ.2 hα.1 hα.2
+    hΦ.smoothForm_eq_of_mpullback_eq_of_isLocalDiffeomorph_smul hcov hβ.1 hβ.2 hα.1 hα.2
       (hβσ.trans hασ.symm)⟩
 
-end CategoryTheory.InducedCategory
+end IsLocalDiffeomorph
