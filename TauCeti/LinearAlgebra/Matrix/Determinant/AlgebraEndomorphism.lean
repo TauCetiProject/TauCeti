@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import TauCeti.Algebra.Matrix.BaseChange
 import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 
@@ -21,6 +22,10 @@ equality.
 This argument works over nonreduced rings, as needed when comparing matrix splittings of an
 Azumaya algebra in the construction of the reduced norm (Grothendieck, *Le groupe de Brauer I*,
 §5.13).
+
+`AlgEquiv.det_baseChangeMatrix_eq` compares the determinants of two splittings over a common
+coefficient ring. `AlgEquiv.map_det_baseChangeMatrix` describes how this determinant changes
+along a further coefficient homomorphism.
 -/
 
 public section
@@ -47,3 +52,31 @@ theorem TauCeti.det_apply_matrix {A n F : Type*} [CommRing A] [Fintype n] [Decid
       rw [hM, Matrix.GeneralLinearGroup.innerAut_apply]
       exact Matrix.det_units_conj g _
     _ = φ M.det := (φ.map_det _).symm
+
+open scoped TensorProduct
+
+namespace AlgEquiv
+
+variable {A B C S T R n : Type*} [CommSemiring A] [CommSemiring B] [CommSemiring C]
+  [CommRing S] [CommRing T] [Semiring R] [Algebra A B] [Algebra A C] [Algebra A S]
+  [Algebra A T] [Algebra A R] [Fintype n] [DecidableEq n]
+
+/-- Two splittings of the same matrix size give equal determinants after extending to a
+common coefficient ring. -/
+theorem det_baseChangeMatrix_eq (e : B ⊗[A] R ≃ₐ[B] Matrix n n B) (f : B →ₐ[A] S)
+    (e' : C ⊗[A] R ≃ₐ[C] Matrix n n C) (g : C →ₐ[A] S) (x : S ⊗[A] R) :
+    (e.baseChangeMatrix f x).det = (e'.baseChangeMatrix g x).det := by
+  simpa only [trans_apply, symm_apply_apply] using
+    TauCeti.det_apply_matrix ((e'.baseChangeMatrix g).symm.trans (e.baseChangeMatrix f))
+      (e'.baseChangeMatrix g x)
+
+/-- Taking the determinant after extending a splitting commutes with further scalar
+extension. -/
+theorem map_det_baseChangeMatrix (e : B ⊗[A] R ≃ₐ[B] Matrix n n B)
+    (f : B →ₐ[A] S) (g : S →ₐ[A] T) (x : S ⊗[A] R) :
+    g (e.baseChangeMatrix f x).det =
+      (e.baseChangeMatrix (g.comp f) (g.toLinearMap.rTensor R x)).det := by
+  rw [← e.baseChangeMatrix_natural]
+  exact g.toRingHom.map_det _
+
+end AlgEquiv

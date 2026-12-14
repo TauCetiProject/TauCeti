@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.PolynomialLaw.MatrixDet
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
-import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.Matrix.Determinant.AlgebraEndomorphism
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -44,62 +43,9 @@ variable {A B S T : Type u} {R : Type*} [CommRing A] [Ring R] [Algebra A R]
   [CommRing B] [Algebra A B] [CommRing S] [Algebra A S] [CommRing T] [Algebra A T]
   {d : ℕ}
 
-private noncomputable def splitMatrix (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B)
-    (f : B →ₐ[A] S) : S ⊗[A] R →ₐ[S] Matrix (Fin d) (Fin d) S :=
-  AlgHom.liftEquiv A S R _ (f.mapMatrix.comp
-    ((e.toAlgHom.restrictScalars A).comp Algebra.TensorProduct.includeRight))
-
-private theorem splitMatrix_tmul (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B)
-    (f : B →ₐ[A] S) (s : S) (x : R) :
-    splitMatrix e f (s ⊗ₜ x) = s • (e (1 ⊗ₜ x)).map f := by
-  simp [splitMatrix]
-
-private theorem splitMatrix_bijective (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B)
-    (f : B →ₐ[A] S) : Function.Bijective (splitMatrix e f) := by
-  let : Algebra B S := f.toAlgebra
-  let : IsScalarTower A B S := IsScalarTower.of_algebraMap_eq' f.comp_algebraMap.symm
-  let E := (TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv A B R S).symm.trans
-    ((Algebra.TensorProduct.congr AlgEquiv.refl e).trans
-      (TauCeti.Algebra.matrixBaseChangeAlgEquiv B S (Fin d)))
-  have h : splitMatrix e f = E.toAlgHom := by
-    apply AlgHom.toLinearMap_injective
-    ext s x
-    simp [E, splitMatrix_tmul, RingHom.algebraMap_toAlgebra]
-  rw [h]
-  exact E.bijective
-
-private theorem splitMatrix_natural (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B)
-    (f : B →ₐ[A] S) (g : S →ₐ[A] T) (x : S ⊗[A] R) :
-    (splitMatrix e f x).map g = splitMatrix e (g.comp f) (g.toLinearMap.rTensor R x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul s x =>
-    ext i j
-    simp [splitMatrix_tmul, Matrix.smul_apply, smul_eq_mul]
-  | add x y hx hy => simp [Matrix.map_add, hx, hy]
-
-private theorem det_splitMatrix_eq (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B)
-    (f : B →ₐ[A] S) {C : Type u} [CommRing C] [Algebra A C]
-    (e' : C ⊗[A] R ≃ₐ[C] Matrix (Fin d) (Fin d) C) (g : C →ₐ[A] S) (x : S ⊗[A] R) :
-    (splitMatrix e f x).det = (splitMatrix e' g x).det := by
-  let E := AlgEquiv.ofBijective (splitMatrix e' g) (splitMatrix_bijective e' g)
-  let σ := (splitMatrix e f).comp E.symm.toAlgHom
-  simpa [σ, E] using TauCeti.det_apply_matrix σ (E x)
-
-private theorem splitMatrix_id (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B) :
-    splitMatrix e (AlgHom.id A B) = e.toAlgHom := by
-  apply AlgHom.toLinearMap_injective
-  ext b x
-  simp [splitMatrix_tmul]
-
-private theorem det_splitMatrix_natural (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B)
-    (f : B →ₐ[A] S) (g : S →ₐ[A] T) (x : S ⊗[A] R) :
-    g (splitMatrix e f x).det =
-      (splitMatrix e (g.comp f) (g.toLinearMap.rTensor R x)).det := by
-  rw [g.map_det, AlgHom.mapMatrix_apply, splitMatrix_natural]
-
 private theorem splitDet_mem_range [Module.FaithfullyFlat A B]
     (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B) (x : S ⊗[A] R) :
-    (splitMatrix e (includeRight : B →ₐ[A] S ⊗[A] B)
+    (e.baseChangeMatrix (includeRight : B →ₐ[A] S ⊗[A] B)
       ((includeLeft : S →ₐ[A] S ⊗[A] B).toLinearMap.rTensor R x)).det ∈
         Set.range (algebraMap S (S ⊗[A] B)) := by
   let C := S ⊗[A] B
@@ -112,13 +58,13 @@ private theorem splitDet_mem_range [Module.FaithfullyFlat A B]
     ext s
     exact (l.commutes s).trans (r.commutes s).symm
   rw [← (Algebra.IsEffective.of_faithfullyFlat S C).eqLocus_includeLeft_includeRight]
-  have h : l (splitMatrix e j (i.toLinearMap.rTensor R x)).det =
-      r (splitMatrix e j (i.toLinearMap.rTensor R x)).det := by
+  have h : l (e.baseChangeMatrix j (i.toLinearMap.rTensor R x)).det =
+      r (e.baseChangeMatrix j (i.toLinearMap.rTensor R x)).det := by
     rw [← AlgHom.restrictScalars_apply A l, ← AlgHom.restrictScalars_apply A r,
-      det_splitMatrix_natural, det_splitMatrix_natural,
+      e.map_det_baseChangeMatrix, e.map_det_baseChangeMatrix,
       ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply,
       ← AlgHom.comp_toLinearMap, ← AlgHom.comp_toLinearMap, hlr]
-    exact det_splitMatrix_eq e _ e _ _
+    exact e.det_baseChangeMatrix_eq _ e _ _
   exact h
 
 private noncomputable def descendedDet [Module.FaithfullyFlat A B]
@@ -128,17 +74,17 @@ private noncomputable def descendedDet [Module.FaithfullyFlat A B]
 private theorem algebraMap_descendedDet [Module.FaithfullyFlat A B]
     (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B) (x : S ⊗[A] R) :
     algebraMap S (S ⊗[A] B) (descendedDet e x) =
-      (splitMatrix e (includeRight : B →ₐ[A] S ⊗[A] B)
+      (e.baseChangeMatrix (includeRight : B →ₐ[A] S ⊗[A] B)
         ((includeLeft : S →ₐ[A] S ⊗[A] B).toLinearMap.rTensor R x)).det :=
   (splitDet_mem_range e x).choose_spec
 
 private theorem map_descendedDet [Module.FaithfullyFlat A B]
     (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B)
     (f : B →ₐ[A] T) (g : S →ₐ[A] T) (x : S ⊗[A] R) :
-    g (descendedDet e x) = (splitMatrix e f (g.toLinearMap.rTensor R x)).det := by
+    g (descendedDet e x) = (e.baseChangeMatrix f (g.toLinearMap.rTensor R x)).det := by
   let p := productMap g f
   have hp := congrArg p (algebraMap_descendedDet e x)
-  rw [det_splitMatrix_natural, ← LinearMap.rTensor_comp_apply, ← AlgHom.comp_toLinearMap,
+  rw [e.map_det_baseChangeMatrix, ← LinearMap.rTensor_comp_apply, ← AlgHom.comp_toLinearMap,
     productMap_left, productMap_right] at hp
   simpa [p, Algebra.TensorProduct.algebraMap_apply] using hp
 
@@ -150,7 +96,7 @@ private theorem descendedDet_natural [Module.FaithfullyFlat A B]
   apply FaithfulSMul.algebraMap_injective T (T ⊗[A] B)
   calc
     i (g (descendedDet e x)) =
-        (splitMatrix e j ((i.comp g).toLinearMap.rTensor R x)).det :=
+        (e.baseChangeMatrix j ((i.comp g).toLinearMap.rTensor R x)).det :=
       map_descendedDet e j (i.comp g) x
     _ = i (descendedDet e (g.toLinearMap.rTensor R x)) := by
       rw [map_descendedDet e j i, AlgHom.comp_toLinearMap, LinearMap.rTensor_comp_apply]
@@ -194,7 +140,7 @@ private theorem map_rid_reducedNormLaw_toFun' [Module.FaithfullyFlat A B]
     (e : B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B)
     (f : B →ₐ[A] T) (g : V →ₐ[A] T) (x : V ⊗[A] R) :
     g (Algebra.TensorProduct.rid A V V ((reducedNormLaw e).toFun' V x)) =
-      (splitMatrix e f (g.toLinearMap.rTensor R x)).det := by
+      (e.baseChangeMatrix f (g.toLinearMap.rTensor R x)).det := by
   let : CommRing V := (algebraMap A V).commSemiringToCommRing
   simpa only [reducedNormLaw, AlgEquiv.apply_symm_apply] using map_descendedDet e f g x
 
@@ -210,11 +156,11 @@ theorem reducedNormLaw_toFun_eq_det [Module.FaithfullyFlat A B]
   rw [← PolynomialLaw.toFun'_eq_toFun]
   calc
     i (Algebra.TensorProduct.rid A S S ((reducedNormLaw e).toFun' S x)) =
-        (splitMatrix e j (i.toLinearMap.rTensor R x)).det :=
+        (e.baseChangeMatrix j (i.toLinearMap.rTensor R x)).det :=
       map_rid_reducedNormLaw_toFun' e j i x
-    _ = (splitMatrix e' (i.comp (AlgHom.id A S)) (i.toLinearMap.rTensor R x)).det :=
-      det_splitMatrix_eq e j e' _ _
-    _ = i (e' x).det := by rw [← det_splitMatrix_natural, splitMatrix_id, AlgEquiv.coe_toAlgHom]
+    _ = (e'.baseChangeMatrix (i.comp (AlgHom.id A S)) (i.toLinearMap.rTensor R x)).det :=
+      e.det_baseChangeMatrix_eq j e' _ _
+    _ = i (e' x).det := by rw [← e'.map_det_baseChangeMatrix, e'.baseChangeMatrix_id]
 
 /-- The law descended from a faithfully flat matrix splitting has the reduced-norm property. -/
 theorem isReducedNormLaw_reducedNormLaw [Module.FaithfullyFlat A B]
@@ -236,7 +182,7 @@ theorem IsReducedNormLaw.eq {N P : PolynomialLaw A R A} (hN : IsReducedNormLaw d
   let : Module.FaithfullyFlat A (W ⊗[A] B) := Module.FaithfullyFlat.trans A W _
   let i : W →ₐ[A] W ⊗[A] B := includeLeft
   let j : B →ₐ[A] W ⊗[A] B := includeRight
-  let eW := AlgEquiv.ofBijective (splitMatrix e j) (splitMatrix_bijective e j)
+  let eW := e.baseChangeMatrix j
   have hi : Function.Injective i := FaithfulSMul.algebraMap_injective W (W ⊗[A] B)
   apply (Algebra.TensorProduct.rid A A W).injective
   apply hi

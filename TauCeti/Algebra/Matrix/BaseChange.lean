@@ -58,6 +58,9 @@ makes the second one go through.
 The dimension calculation `TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix` recovers the square
 dimension of a `K`-algebra from a matrix presentation after scalar extension. The extension algebra
 may be any nontrivial commutative `K`-algebra; it need not be a field.
+
+`AlgEquiv.baseChangeMatrix` extends a chosen matrix splitting along an algebra homomorphism
+between coefficient algebras.
 -/
 
 public section
@@ -186,3 +189,53 @@ theorem finrank_eq_sq_of_algEquiv_matrix (K : Type*) [Field K] (A : Type*) [Ring
 end Algebra
 
 end TauCeti
+
+open scoped TensorProduct
+
+namespace AlgEquiv
+
+variable {A B S T R n : Type*} [CommSemiring A] [CommSemiring B] [CommSemiring S]
+  [CommSemiring T] [Semiring R] [Algebra A B] [Algebra A S] [Algebra A T] [Algebra A R]
+  [Fintype n] [DecidableEq n]
+
+/-- Extend a matrix splitting over `B` along the coefficient homomorphism `f : B →ₐ[A] S`. -/
+def baseChangeMatrix (e : B ⊗[A] R ≃ₐ[B] Matrix n n B) (f : B →ₐ[A] S) :
+    S ⊗[A] R ≃ₐ[S] Matrix n n S :=
+  let : Algebra B S := f.toAlgebra
+  let : IsScalarTower A B S := IsScalarTower.of_algebraMap_eq' f.comp_algebraMap.symm
+  (TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv A B R S).symm.trans
+    ((Algebra.TensorProduct.congr AlgEquiv.refl e).trans
+      (TauCeti.Algebra.matrixBaseChangeAlgEquiv B S n))
+
+/-- On a pure tensor, the extended splitting maps the entries along `f` and scales the matrix
+by the coefficient of the tensor. -/
+@[simp]
+theorem baseChangeMatrix_tmul (e : B ⊗[A] R ≃ₐ[B] Matrix n n B)
+    (f : B →ₐ[A] S) (s : S) (x : R) :
+    e.baseChangeMatrix f (s ⊗ₜ x) = s • (e (1 ⊗ₜ x)).map f := by
+  unfold baseChangeMatrix
+  rw [AlgEquiv.trans_apply, AlgEquiv.trans_apply,
+    TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv_symm_tmul]
+  simp [RingHom.algebraMap_toAlgebra]
+
+/-- Mapping the entries of an extended splitting agrees with extending along the composite
+coefficient homomorphism. -/
+theorem baseChangeMatrix_natural (e : B ⊗[A] R ≃ₐ[B] Matrix n n B)
+    (f : B →ₐ[A] S) (g : S →ₐ[A] T) (x : S ⊗[A] R) :
+    (e.baseChangeMatrix f x).map g = e.baseChangeMatrix (g.comp f) (g.toLinearMap.rTensor R x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s x =>
+    ext i j
+    simp [Matrix.smul_apply, smul_eq_mul]
+  | add x y hx hy => simp [Matrix.map_add, hx, hy]
+
+/-- Extending a matrix splitting along the identity leaves the splitting unchanged. -/
+@[simp]
+theorem baseChangeMatrix_id (e : B ⊗[A] R ≃ₐ[B] Matrix n n B) :
+    e.baseChangeMatrix (AlgHom.id A B) = e := by
+  apply AlgEquiv.coe_toAlgHom_injective
+  apply AlgHom.toLinearMap_injective
+  ext b x
+  simp
+
+end AlgEquiv
