@@ -27,10 +27,10 @@ action is Hamiltonian for the symplectic form `ω = a σ₁ + b σ₂ + c σ₁`
 inputs of the Atiyah–Guillemin–Sternberg convexity theorem for `(X, ω, μ)` and applies it.
 
 **Fixed points.** A point of `ℂP²` fixed by every diagonal unitary matrix is a coordinate point
-`[eᵢ]`: the matrix `diag(-1, 1, 1)`, up to the position of `-1`, changes the sign of one
-coordinate of a representative and fixes the others. So the fixed points of `T` on `X` are the
-triples `([eᵢ], [eₗ], [eⱼ])` of coordinate points satisfying the incidences, `i ≠ 2`, `l ≠ i` and
-`l ≠ j`. There are exactly eight of them
+`[eᵢ]` (`TauCeti.forall_toGL_unitaryAngleTorusHom_smul_eq_iff`): the matrix `diag(-1, 1, 1)`, up
+to the position of `-1`, changes the sign of one coordinate of a representative and fixes the
+others. So the fixed points of `T` on `X` are the triples `([eᵢ], [eₗ], [eⱼ])` of coordinate points
+satisfying the incidences, `i ≠ 2`, `l ≠ i` and `l ≠ j`. There are exactly eight of them
 (`TauCeti.BottSamelson.fixedPoints_variety`, `TauCeti.BottSamelson.ncard_fixedPoints_variety`),
 the points `TauCeti.BottSamelson.fixedPoint k`, listed in the order of the rows of
 `TauCeti.BottSamelson.fixedMoment`: in the notation `ij = span(eᵢ, eⱼ)` with coordinates counted
@@ -46,8 +46,9 @@ and the moment value of `fixedPoint k` is the row `fixedMoment a b c k`
 Its three incidence conditions `v₁ 2 = 0`, `m ⬝ v₁ = 0` and `m ⬝ v = 0` are linear in each
 representative separately, so moving one representative along a segment, or the two copies of
 `v₁` together, stays in `X` as long as the segment avoids `0`, which it does between
-representatives of distinct points. Three such moves join `([v₁], [m], [v])` to
-`([v₁], [m], [v₁])`, then to `([v₁], [e₂], [v₁])`, and then to the fixed point `([e₀], [e₂], [e₀])`.
+representatives of distinct points (`Projectivization.exists_isPreconnected_of_forall_mk_mem`).
+Three such moves join `([v₁], [m], [v])` to `([v₁], [m], [v₁])`, then to `([v₁], [e₂], [v₁])`, and
+then to the fixed point `([e₀], [e₂], [e₀])`.
 
 **Convexity.** With these inputs the convexity theorem
 (`TauCeti.SmoothTwoForm.IsMomentMap.range_eq_convexHull_image_fixedPoints`) identifies the image of
@@ -157,48 +158,6 @@ theorem fixedPoint_injective : Function.Injective fixedPoint := by
   exact fixedPointCoords_injective (Prod.ext (mk_single_injective (K := ℂ) h'.1)
     (Prod.ext (mk_single_injective (K := ℂ) h'.2.1) (mk_single_injective (K := ℂ) h'.2.2)))
 
-/-- A coordinate point `[eᵢ]` of `ℂP²` is fixed by every diagonal unitary matrix. -/
-private theorem smul_mk_single (θ : Multiplicative (Fin 3 → AddCircle (2 * π))) (i : Fin 3) :
-    UnitaryGroup.toGL (unitaryAngleTorusHom (Fin 3) θ) •
-        mk ℂ (Pi.single i 1 : Fin 3 → ℂ) (by simp) =
-      mk ℂ (Pi.single i 1 : Fin 3 → ℂ) (by simp) := by
-  rw [Projectivization.smul_mk, mk_eq_mk_iff']
-  refine ⟨((θ.toAdd i).toCircle : ℂ), funext fun j ↦ ?_⟩
-  rw [UnitaryGroup.toGL_smul, coe_unitaryAngleTorusHom, mulVec_diagonal]
-  by_cases hj : j = i
-  · subst hj
-    simp
-  · simp [hj]
-
-/-- **The fixed points of the diagonal torus on `ℂP²` are the coordinate points.** A point of
-`ℂP²` fixed by every diagonal unitary matrix `diag(e^{iθₖ})` is a coordinate point `[eᵢ]`. -/
-private theorem exists_eq_mk_single_of_forall_smul_eq {p : ℙ ℂ (Fin 3 → ℂ)}
-    (hp : ∀ θ : Multiplicative (Fin 3 → AddCircle (2 * π)),
-      UnitaryGroup.toGL (unitaryAngleTorusHom (Fin 3) θ) • p = p) :
-    ∃ i, p = mk ℂ (Pi.single i 1 : Fin 3 → ℂ) (by simp) := by
-  induction p with | h v hv => ?_
-  -- The matrix `diag(-1 at k, 1 elsewhere)`, the class of `π eₖ`, rescales `v` only when `v` has
-  -- no nonzero coordinate besides `vₖ`.
-  have key (k j : Fin 3) (hjk : j ≠ k) (hk : v k ≠ 0) : v j = 0 := by
-    have h := hp (Multiplicative.ofAdd fun l ↦ ((Pi.single k π : Fin 3 → ℝ) l : AddCircle (2 * π)))
-    rw [Projectivization.smul_mk, eq_comm, mk_eq_mk_iff'] at h
-    obtain ⟨r, hr⟩ := h
-    rw [UnitaryGroup.toGL_smul, coe_unitaryAngleTorusHom_ofAdd_coe] at hr
-    have hk' := congrFun hr k
-    have hj' := congrFun hr j
-    simp only [Pi.smul_apply, mulVec_diagonal, smul_eq_mul, Pi.single_eq_same,
-      Complex.exp_pi_mul_I, Pi.single_eq_of_ne hjk, Complex.ofReal_zero, zero_mul, Complex.exp_zero,
-      one_mul] at hk' hj'
-    have hr' : r = -1 := by
-      have h' := mul_right_cancel₀ hk (show -r * v k = 1 * v k by linear_combination hk')
-      linear_combination -h'
-    rw [hr'] at hj'
-    linear_combination -hj' / 2
-  obtain ⟨i, hi⟩ : ∃ i, v i ≠ 0 := by
-    by_contra! h
-    exact hv (funext h)
-  exact ⟨i, (mk_eq_mk_single_iff i v hv).2 fun j hj ↦ key i j hj hi⟩
-
 /-- **The torus-fixed points of the word `121` Bott–Samelson variety.** The points of `X` fixed by
 the torus `T = (ℝ / 2πℤ)³` are exactly the eight points `fixedPoint k`, the triples of coordinate
 points satisfying the incidences. -/
@@ -212,17 +171,17 @@ theorem fixedPoints_variety :
     have h (θ : Multiplicative (Fin 3 → AddCircle (2 * π))) :=
       congrArg Subtype.val (hx θ)
     simp only [coe_smul_variety, Prod.mk.injEq] at h
-    obtain ⟨i, rfl⟩ := exists_eq_mk_single_of_forall_smul_eq fun θ ↦ (h θ).1
-    obtain ⟨l, rfl⟩ := exists_eq_mk_single_of_forall_smul_eq fun θ ↦ by
+    obtain ⟨i, rfl⟩ := forall_toGL_unitaryAngleTorusHom_smul_eq_iff.1 fun θ ↦ (h θ).1
+    obtain ⟨l, rfl⟩ := forall_toGL_unitaryAngleTorusHom_smul_eq_iff.1 fun θ ↦ by
       simpa using (h θ⁻¹).2.1
-    obtain ⟨j, rfl⟩ := exists_eq_mk_single_of_forall_smul_eq fun θ ↦ (h θ).2.2
+    obtain ⟨j, rfl⟩ := forall_toGL_unitaryAngleTorusHom_smul_eq_iff.1 fun θ ↦ (h θ).2.2
     obtain ⟨k, hk⟩ := (exists_fixedPointCoords_eq_iff i l j).2
       ((mk_single_mem_variety_iff i l j).1 hmem)
     refine ⟨k, Subtype.ext ?_⟩
     simp only [coe_fixedPoint, hk]
   · rintro ⟨k, rfl⟩ θ
     refine Subtype.ext ?_
-    simp only [coe_smul_variety, coe_fixedPoint, smul_mk_single]
+    simp only [coe_smul_variety, coe_fixedPoint, toGL_unitaryAngleTorusHom_smul_mk_single]
 
 /-- **The torus has exactly eight fixed points** on the word `121` Bott–Samelson variety. -/
 theorem ncard_fixedPoints_variety :
@@ -251,39 +210,11 @@ theorem varietyMoment_image_fixedPoints :
 
 /-! ### Connectedness -/
 
-/-- **Segments between representatives.** Let `S ⊆ ℂP²` contain the class of every nonzero point
-`(1 - t) u + t w` of the real line through two nonzero vectors `u` and `w`. Then `[u]` and `[w]` lie
-in a preconnected subset of `S`: the point `[u]` if `[u] = [w]`, and otherwise the classes of the
-whole line, which then avoids `0`. -/
-private theorem exists_isPreconnected_of_forall_mk_mem {u w : Fin 3 → ℂ} (hu : u ≠ 0)
-    (hw : w ≠ 0) {S : Set (ℙ ℂ (Fin 3 → ℂ))}
-    (hS : ∀ (t : ℝ) (h : ((1 - t : ℝ) : ℂ) • u + (t : ℂ) • w ≠ 0), mk ℂ _ h ∈ S) :
-    ∃ C ⊆ S, IsPreconnected C ∧ mk ℂ u hu ∈ C ∧ mk ℂ w hw ∈ C := by
-  have h₀ : mk ℂ u hu ∈ S := by simpa using hS 0 (by simpa using hu)
-  by_cases huw : mk ℂ u hu = mk ℂ w hw
-  · exact ⟨{mk ℂ u hu}, singleton_subset_iff.2 h₀, isPreconnected_singleton, rfl, huw.symm⟩
-  -- Between representatives of distinct points the line avoids `0`.
-  have hne (t : ℝ) : ((1 - t : ℝ) : ℂ) • u + (t : ℂ) • w ≠ 0 := by
-    intro h
-    have ht : (1 - t : ℂ) ≠ 0 := by
-      intro ht
-      obtain rfl : t = 1 := by exact_mod_cast (sub_eq_zero.1 ht).symm
-      simp [hw] at h
-    push_cast at h
-    refine huw ((mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨-(t / (1 - t)), smul_right_injective _ ht ?_⟩)
-    beta_reduce
-    rw [smul_smul, eq_neg_of_add_eq_zero_left h, ← neg_smul, mul_neg, mul_div_cancel₀ _ ht]
-  refine ⟨range fun t : ℝ ↦ mk ℂ _ (hne t), ?_, isPreconnected_range ?_, ⟨0, ?_⟩, ⟨1, ?_⟩⟩
-  · rintro _ ⟨t, rfl⟩
-    exact hS t (hne t)
-  · exact Projectivization.continuous_mk (by fun_prop) hne
-  · simp
-  · simp
-
-/-- **The word `121` Bott–Samelson variety is connected**, as a subset of `ℂP² × ℂP² × ℂP²`. Three
-moves along segments of representatives join every point `([v₁], [m], [v])` to the fixed point
-`([e₀], [e₂], [e₀])`: first `v` to `v₁`, then `m` to `e₂`, then both copies of `v₁` to `e₀`. -/
+/-- **The word `121` Bott–Samelson variety is connected**, as a subset of `ℂP² × ℂP² × ℂP²`. -/
 theorem isPreconnected_variety : IsPreconnected variety := by
+  -- Three moves along segments of representatives join every point `([v₁], [m], [v])` to the
+  -- fixed point `([e₀], [e₂], [e₀])`: first `v` to `v₁`, then `m` to `e₂`, then both copies of
+  -- `v₁` to `e₀`.
   set e₀ : Fin 3 → ℂ := Pi.single 0 1
   set e₂ : Fin 3 → ℂ := Pi.single 2 1
   have he₀ : e₀ ≠ 0 := by simp [e₀]
@@ -296,15 +227,18 @@ theorem isPreconnected_variety : IsPreconnected variety := by
   obtain ⟨h₁, h₂, h₃⟩ := (mk_mem_variety_iff hv₁ hm hv).1 hy
   -- Move `v` to `v₁` inside the plane `ker m`.
   obtain ⟨C₁, hC₁, hC₁c, hv, hv₁'⟩ := exists_isPreconnected_of_forall_mk_mem hv hv₁
-    (S := {p | (mk ℂ v₁ hv₁, mk ℂ m hm, p) ∈ variety}) fun t h ↦ by
+    (S := {p | (mk ℂ v₁ hv₁, mk ℂ m hm, p) ∈ variety}) fun _ ⟨α, β, _, _, _, hx⟩ h ↦ by
+      subst hx
       simp [dotProduct_add, dotProduct_smul, h₁, h₂, h₃]
   -- Move `m` to `e₂`, through the planes containing `v₁`.
   obtain ⟨C₂, hC₂, hC₂c, hm', he₂'⟩ := exists_isPreconnected_of_forall_mk_mem hm he₂
-    (S := {p | (mk ℂ v₁ hv₁, p, mk ℂ v₁ hv₁) ∈ variety}) fun t h ↦ by
+    (S := {p | (mk ℂ v₁ hv₁, p, mk ℂ v₁ hv₁) ∈ variety}) fun _ ⟨α, β, _, _, _, hx⟩ h ↦ by
+      subst hx
       simp [add_dotProduct, smul_dotProduct, e₂, single_dotProduct, h₁, h₂]
   -- Move `v₁` to `e₀` inside `P₀ = ker e₂`, in the first and the third factor together.
   obtain ⟨C₃, hC₃, hC₃c, hv₁'', he₀'⟩ := exists_isPreconnected_of_forall_mk_mem hv₁ he₀
-    (S := {p | (p, mk ℂ e₂ he₂, p) ∈ variety}) fun t h ↦ by
+    (S := {p | (p, mk ℂ e₂ he₂, p) ∈ variety}) fun _ ⟨α, β, _, _, _, hx⟩ h ↦ by
+      subst hx
       simp [e₂, e₀, single_dotProduct, h₁]
   set f₁ := fun p : ℙ ℂ (Fin 3 → ℂ) ↦ (mk ℂ v₁ hv₁, mk ℂ m hm, p)
   set f₂ := fun p : ℙ ℂ (Fin 3 → ℂ) ↦ (mk ℂ v₁ hv₁, p, mk ℂ v₁ hv₁)
