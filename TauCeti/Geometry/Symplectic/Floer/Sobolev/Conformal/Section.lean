@@ -281,15 +281,6 @@ theorem continuous_inv_sqrt_smul_fderiv_hamiltonianVectorField (ω : SymplecticF
       (ω.continuous_fderiv_hamiltonianVectorField_uncurry hδK).continuousOn)
     (hρ.isOpen.prod isOpen_univ) hsub
 
-/-- For a jointly `C²` family `δK` of Hamiltonians with compact support in `(z, y)`, the target
-derivatives `ρ(z)^(-1/2) dX_{δK(z)}(y)` have compact support in `(z, y)`. -/
-theorem hasCompactSupport_inv_sqrt_smul_fderiv_hamiltonianVectorField (ω : SymplecticForm V)
-    (ρ : ℝ × ℝ → ℝ) (hδKc : HasCompactSupport (uncurry δK)) :
-    HasCompactSupport fun q : (ℝ × ℝ) × V ↦
-      (√(ρ q.1))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK q.1)) q.2 :=
-  IsCompact.of_isClosed_subset (ω.hasCompactSupport_fderiv_hamiltonianVectorField_uncurry hδKc)
-    (isClosed_tsupport _) (tsupport_smul_subset_right _ _)
-
 /-- **A uniform bound for variations in the orthonormal frame.** For a conformal weight `ρ` on `U`
 and a jointly `C²` family `δK` of Hamiltonians with compact support lying over `U`, the target
 derivatives `ρ(z)^(-1/2) dX_{δK(z)}(y)` are bounded uniformly in `(z, y)`. -/
@@ -299,7 +290,8 @@ theorem exists_bound_inv_sqrt_smul_fderiv_hamiltonianVectorField (ω : Symplecti
     ∃ M : ℝ≥0, ∀ z y, ‖(√(ρ z))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK z)) y‖ ≤ M := by
   obtain ⟨M, hM⟩ := Continuous.bounded_above_of_compact_support
     (ω.continuous_inv_sqrt_smul_fderiv_hamiltonianVectorField hρ hδK hδKU)
-    (ω.hasCompactSupport_inv_sqrt_smul_fderiv_hamiltonianVectorField ρ hδKc)
+    ((ω.hasCompactSupport_fderiv_hamiltonianVectorField_uncurry hδKc).smul_left
+      (f := fun q : (ℝ × ℝ) × V ↦ (√(ρ q.1))⁻¹))
   exact ⟨M.toNNReal, fun z y ↦ (hM (z, y)).trans (Real.le_coe_toNNReal M)⟩
 
 /-- **Uniform equicontinuity of variations in the orthonormal frame.** For a conformal weight `ρ`
@@ -310,7 +302,8 @@ theorem uniformEquicontinuous_inv_sqrt_smul_fderiv_hamiltonianVectorField (ω : 
     (hδKU : tsupport (uncurry δK) ⊆ U ×ˢ Set.univ) :
     UniformEquicontinuous fun z y ↦ (√(ρ z))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK z)) y :=
   UniformContinuous.uniformEquicontinuous_curry <| HasCompactSupport.uniformContinuous_of_continuous
-    (ω.hasCompactSupport_inv_sqrt_smul_fderiv_hamiltonianVectorField ρ hδKc)
+    ((ω.hasCompactSupport_fderiv_hamiltonianVectorField_uncurry hδKc).smul_left
+      (f := fun q : (ℝ × ℝ) × V ↦ (√(ρ q.1))⁻¹))
     (ω.continuous_inv_sqrt_smul_fderiv_hamiltonianVectorField hρ hδK hδKU)
 
 /-- **The zeroth-order term of a variation in the orthonormal frame is Lipschitz.** For a conformal
