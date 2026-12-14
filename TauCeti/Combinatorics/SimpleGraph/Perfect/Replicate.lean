@@ -174,8 +174,8 @@ private theorem IsPerfect.colorable_cliqueNum_replicate_of_mem [Finite V] (hG : 
   have hcol : ((G.replicate x).induce ({none} : Set (Option V))ᶜ).Colorable G.cliqueNum :=
     hG.colorable_cliqueNum.of_hom (induceEmbeddingGetD (s := ({none} : Set (Option V))ᶜ)
       (by simp)).toHom
-  exact ((show (G.replicate x).IsIndepSet {none} from Set.pairwise_singleton _ _).colorable_succ
-    hcol).mono hω
+  have hsingle : (G.replicate x).IsIndepSet {none} := Set.pairwise_singleton _ _
+  exact (hsingle.colorable_succ hcol).mono hω
 
 /-- If `x` lies in no maximum clique of a finite perfect graph `G`, then `G.replicate x` can be
 coloured with as many colours as its clique number. -/
