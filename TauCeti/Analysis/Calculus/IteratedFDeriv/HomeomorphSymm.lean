@@ -83,6 +83,10 @@ private theorem exists_norm_iteratedFDeriv_homeomorph_symm_le_aux (n : ℕ) (b M
       (fun l hl ↦ (norm_iteratedFDeriv_fderiv).trans_le (hM _ (by omega) (by omega) _))
       fun i hi hij ↦ (hK e L hL hb he hM (by omega) i hi hij y).trans (le_max_right _ _)
   -- The point `De (e⁻¹ y)` is the unit `L (e⁻¹ y)`, whose inverse has norm at most `b`.
+  -- Both steps use the definition of `ContinuousLinearEquiv.toUnit`, which has no `val`/`inv`
+  -- simp lemmas: `hv` holds because the value of `toUnit f` is `f` by definition (after unfolding
+  -- `Function.comp`), and `hb _` below bounds `‖↑(toUnit (L _))⁻¹‖` because its inverse is
+  -- `(L _).symm` by definition.
   have hv : (fderiv 𝕜 e ∘ e.symm) y = ((L (e.symm y)).toUnit : E →L[𝕜] E) := (hL _).fderiv
   rw [← norm_iteratedFDeriv_fderiv, fderiv_homeomorph_symm_eq_ringInverse hL]
   refine norm_iteratedFDeriv_comp_le_of_contDiffAt
