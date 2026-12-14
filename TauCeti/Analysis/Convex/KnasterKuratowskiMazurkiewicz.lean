@@ -10,13 +10,15 @@ public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Convex.SchauderFixedPoint
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.Convex.PartitionOfUnity
 import Mathlib.Topology.EMetricSpace.Paracompact
 
 /-!
 # The lemma of Knaster, Kuratowski and Mazurkiewicz and Ky Fan's minimax inequality
 
-This file proves three intersection theorems in a real normed space `E`.
+This file proves three intersection theorems in a real normed space `E`, and Ky Fan's section
+lemma.
 
 * **The lemma of Knaster, Kuratowski and Mazurkiewicz** (`TauCeti.knaster_kuratowski_mazurkiewicz`):
   let `a i` be finitely many points of `E` and `F i` closed sets such that, for every set `A` of
@@ -170,22 +172,14 @@ theorem kyFan_section_lemma {K : Set E} (hK : IsCompact K) (hconv : Convex ℝ K
     (hne : K.Nonempty) {D : Set (E × E)} (hD : ∀ x ∈ K, IsClosed {y ∈ K | (x, y) ∈ D})
     (hdiag : ∀ x ∈ K, (x, x) ∈ D) (hsec : ∀ y ∈ K, Convex ℝ {x ∈ K | (x, y) ∉ D}) :
     ∃ y ∈ K, ∀ x ∈ K, (x, y) ∈ D := by
-  classical
-  -- Ky Fan's inequality for the indicator `f x y` of `(x, y) ∉ D`.
-  let f : E → E → ℝ := fun x y ↦ if (x, y) ∈ D then 0 else 1
-  have hf0 (x y : E) : 0 ≤ f x y := by
-    simp only [f]
-    split_ifs <;> norm_num
-  have hf1 {x y : E} (h : (x, y) ∉ D) : f x y = 1 := ite_eq_right h
-  have hf : ∀ x ∈ K, LowerSemicontinuousOn (f x) K := by
-    intro x hx y _ c hc
-    by_cases hxy : (x, y) ∈ D
-    · rw [show f x y = 0 from ite_eq_left hxy] at hc
-      exact Filter.Eventually.of_forall fun y' ↦ hc.trans_le (hf0 x y')
-    · have hnot : y ∉ {y ∈ K | (x, y) ∈ D} := fun h ↦ hxy h.2
-      filter_upwards [mem_nhdsWithin_of_mem_nhds ((hD x hx).isOpen_compl.mem_nhds hnot),
-        self_mem_nhdsWithin] with y' hy' hy'K
-      rwa [hf1 hxy, ← hf1 fun h ↦ hy' ⟨hy'K, h⟩] at hc
+  -- Ky Fan's inequality for the indicator `f x` of the complement of the section of `D` at `x`,
+  -- which is lower semicontinuous because the section is closed.
+  let f : E → E → ℝ := fun x ↦ {y ∈ K | (x, y) ∈ D}ᶜ.indicator fun _ ↦ 1
+  have hf0 (x y : E) : 0 ≤ f x y := indicator_nonneg (fun _ _ ↦ zero_le_one) y
+  have hf1 {x y : E} (h : (x, y) ∉ D) : f x y = 1 :=
+    indicator_of_mem (fun h' ↦ h h'.2) _
+  have hf : ∀ x ∈ K, LowerSemicontinuousOn (f x) K := fun x hx ↦
+    (hD x hx).isOpen_compl.lowerSemicontinuousOn_indicator zero_le_one
   have hqc : ∀ y ∈ K, QuasiconcaveOn ℝ K fun x ↦ f x y := by
     intro y hy r
     rcases le_or_gt r 0 with hr | hr
@@ -194,12 +188,12 @@ theorem kyFan_section_lemma {K : Set E} (hK : IsCompact K) (hconv : Convex ℝ K
     rcases le_or_gt r 1 with hr₁ | hr₁
     · convert hsec y hy using 1
       ext x
-      by_cases hxy : (x, y) ∈ D <;> simp [f, hxy, hr₁, not_le.2 hr]
+      by_cases hxy : (x, y) ∈ D <;> simp [f, hy, hxy, hr₁, not_le.2 hr]
     · convert convex_empty (𝕜 := ℝ) (E := E) using 1
       refine eq_empty_of_forall_notMem fun x ⟨_, hx⟩ ↦ ?_
-      by_cases hxy : (x, y) ∈ D <;> simp [f, hxy] at hx <;> linarith
+      by_cases hxy : (x, y) ∈ D <;> simp [f, hy, hxy] at hx <;> linarith
   obtain ⟨y, hy, hle⟩ := kyFan_minimax_inequality hK hne hf hqc fun x hx ↦ by
-    simp [f, hdiag x hx]
+    simp [f, hx, hdiag x hx]
   refine ⟨y, hy, fun x hx ↦ ?_⟩
   by_contra hxy
   linarith [hle x hx, hf1 hxy]
