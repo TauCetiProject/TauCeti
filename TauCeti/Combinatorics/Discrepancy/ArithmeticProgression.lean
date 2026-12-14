@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Discrepancy.SetSystem
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Algebra.Order.Ring.Abs
+import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Data.Nat.Sqrt
 import TauCeti.Analysis.Complex.Polynomial.Fourier
 import TauCeti.Analysis.Complex.Polynomial.PowSumAverage
@@ -231,18 +232,15 @@ private theorem sq_div_four_mul_le {n L : ℕ} (f : Fin n → ℝ) {c : ℝ}
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp only [univ_eq_empty, sum_empty, mul_zero]
     positivity
-  set F : ℂ[X] := ∑ y ∈ range n, C ((Function.extend Fin.val f 0 y : ℝ) : ℂ) * X ^ y with hF
+  set F : ℂ[X] := ofFn n fun v ↦ (f v : ℂ) with hF
   set G : ℕ → ℂ[X] := fun d ↦ ∑ k ∈ range L, X ^ (k * d) with hG
   have hnorm : ∀ r : ℝ, ‖(r : ℂ)‖ ^ 2 = r ^ 2 := fun r ↦ by
     simp only [Complex.norm_real, Real.norm_eq_abs, sq_abs]
   have hFc : ∀ y, F.coeff y = Function.extend Fin.val f 0 y := by
     intro y
-    rw [hF, finsetSum_coeff]
-    simp only [coeff_C_mul_X_pow]
-    rw [sum_ite_eq]
-    split_ifs with h
-    · rfl
-    · rw [Fin.extend_val_apply_of_le f 0 (not_lt.1 (mem_range.not.1 h)), Pi.zero_apply,
+    rcases lt_or_ge y n with h | h
+    · rw [hF, ofFn_coeff_eq_val_of_lt _ h, Fin.val_injective.extend_apply f 0 ⟨y, h⟩]
+    · rw [hF, ofFn_coeff_eq_zero_of_ge _ h, Fin.extend_val_apply_of_le f 0 h, Pi.zero_apply,
         Complex.ofReal_zero]
   have hPc : ∀ d m, (F * G d).coeff m =
       ((∑ k ∈ range L,
