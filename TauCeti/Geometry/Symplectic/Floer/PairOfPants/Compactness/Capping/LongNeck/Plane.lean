@@ -98,8 +98,12 @@ for the capping families of
 `exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison_plane`.
 
 The pole `0` of the inserted plane is not a point of its end coordinates, and it is not treated
-here; nor are the bubbles at the points of `Z` and the Floer cylinders that break off along the
-neck between the end orbit of the plane limit and the end orbit of the pair-of-pants limit at `q`.
+here; nor are the bubbles at the points of `Z`. The Floer cylinders that break off along the neck
+between the end orbit of the plane limit and the end orbit of the pair-of-pants limit at `q` are
+those of the plumbed datum, with `Pi.single ∞ H_q` as inserted Hamiltonians
+(`exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_plumbedPerturbation_neck`
+in the same namespace), with the capping structures along the neck given by
+`TauCeti.SmoothTwoForm.Compatible.cappingAlmostComplex_positiveEndChart`.
 
 ## Main results
 

@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.DirectSum.RestrictScalars
-public import TauCeti.Algebra.Lie.Graded.Truncation
+public import TauCeti.Algebra.Lie.Graded.PositiveDegreeHom
 public import TauCeti.Algebra.Lie.Quotient
 public import TauCeti.Algebra.Lie.RestrictScalars
 public import TauCeti.Algebra.PositiveDegrees.RestrictScalars
@@ -20,11 +20,13 @@ by `DirectSum.coe_decompose_restrictScalars`, without freeness or flatness
 assumptions. The bracket compatibility is unchanged. For a positive grading, degree
 ideals and finite truncations commute with scalar restriction. The Lie equivalence
 preserves quotient representatives, homogeneous pieces and projections, and commutes
-with transitions between cutoffs.
+with transitions between cutoffs. Induced maps of Lie quotients also commute with scalar
+restriction, using the original cutoff modulus of the graded map.
 
 Adapted from `Mei/Algebra/Lie/Graded/RestrictScalars.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
-commit `a79c57178cc83666fc244ca6e6eeaa722e9b8bc7` (Apache 2.0).
+commits `a79c57178cc83666fc244ca6e6eeaa722e9b8bc7` and
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
 -/
 
 public section
@@ -132,3 +134,45 @@ theorem truncatedRestrictScalarsEquiv_comp_truncationMap {k l : ℕ} (h : k ≤ 
   simp [LieIdeal.mkQ_apply]
 
 end TauCeti.PositiveDegrees
+
+namespace TauCeti.GradedLieHom
+
+variable {N M S L L' : Type*} [AddCommMonoid N] [AddCommMonoid M] [CommRing S]
+  [LieRing L] [LieAlgebra S L] [LieRing L'] [LieAlgebra S L']
+  {d : PositiveDegrees N} {e : PositiveDegrees M} {T : PositiveDegreeMap d e}
+  {ℒ : N → Submodule S L} {ℳ : M → Submodule S L'}
+
+/-- Restrict the coefficient scalars of a graded Lie homomorphism, with the same
+map on degrees and the same cutoff modulus. -/
+def restrictScalars (f : GradedLieHom T ℒ ℳ) (R : Type*) [CommRing R] [SMul R S]
+    [LieAlgebra R L] [IsScalarTower R S L] [LieAlgebra R L'] [IsScalarTower R S L'] :
+    GradedLieHom T (fun n => (ℒ n).restrictScalars R) (fun n => (ℳ n).restrictScalars R) where
+  toLieHom := f.toLieHom.restrictScalars R
+  map_mem {n x} hx := by
+    simpa only [LieHom.restrictScalars_apply, Submodule.restrictScalars_mem] using
+      f.map_mem ((Submodule.restrictScalars_mem R (ℒ n) x).mp hx)
+
+variable {R : Type*} [CommRing R] [SMul R S]
+  [LieAlgebra R L] [IsScalarTower R S L] [LieAlgebra R L'] [IsScalarTower R S L']
+
+/-- Scalar restriction preserves the underlying value of a graded Lie homomorphism. -/
+@[simp]
+theorem restrictScalars_apply (f : GradedLieHom T ℒ ℳ) (x : L) :
+    f.restrictScalars R x = f x :=
+  LieHom.restrictScalars_apply (R := R) f.toLieHom x
+
+variable [DecidableEq N] [DecidableEq M] [GradedLieAlgebra ℒ] [GradedLieAlgebra ℳ]
+  [IsPositiveGrading d ℒ] [IsPositiveGrading e ℳ]
+
+/-- At every allowable source cutoff, scalar restriction of a graded map commutes with the
+quotient comparisons on its source and target. -/
+theorem truncatedMap_restrictScalars (f : GradedLieHom T ℒ ℳ) {a : ℕ} (k : ℕ)
+    (h : T.modulus k ≤ a) :
+    (e.truncatedRestrictScalarsEquiv (R := R) ℳ k).toLieHom.comp
+        ((f.restrictScalars R).truncatedMap k h) =
+      ((f.truncatedMap k h).restrictScalars R).comp
+        (d.truncatedRestrictScalarsEquiv (R := R) ℒ a).toLieHom := by
+  ext x
+  simp [LieIdeal.mkQ_apply]
+
+end TauCeti.GradedLieHom

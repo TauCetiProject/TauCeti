@@ -9,12 +9,15 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Identities for finite sums and products in commutative rings
 
 `Finset.sq_dvd_prod_sub_one_sub_sum_add_card` expands a product of elements congruent to `1`
-modulo `r`, up to terms divisible by `r ^ 2`.
+modulo `r`, up to terms divisible by `r ^ 2`. Its additive counterpart is exact:
+`Fintype.sum_eq_card_add_sum_sub_one` writes the sum of a family equal to `1` outside a finset `s`
+as `card ι + ∑ i ∈ s, (g i - 1)`.
 
 ## Scaling weighted sums of natural numbers
 
@@ -64,6 +67,9 @@ antisymmetric kernel, expressing it as the negative pairing of its row sums with
 
 `Finset.prod_eq_one_or_neg_one`: a finite product of elements each equal to `1` or `-1` is
 `1` or `-1`.
+
+`Finset.prod_ne_one_iff_eq_neg_one`: when `-1 ≠ 1`, such a product differs from `1` exactly when
+it equals `-1`.
 
 ## Extracting exponents from products of powers
 
@@ -140,6 +146,25 @@ theorem sum_range_mul_pow_mul_mul_pow_sub {R : Type*} [CommSemiring R] (ζ : R)
   rw [← pow_mul_pow_sub ζ (mem_range_succ_iff.mp hk)]
   ring
 
+open Finset in
+/-- A double sum against a matrix with the value `α` on the diagonal and `β` off the diagonal:
+if `v` has coordinate sum `0`, only the multiple `α - β` of the identity contributes. -/
+theorem sum_sum_mul_mul_eq_sub_mul_sum {ι R : Type*} [Fintype ι] [CommRing R]
+    {u v : ι → R} (hv : ∑ i, v i = 0) {g : ι → ι → R} {α β : R} (hdiag : ∀ i, g i i = α)
+    (hoff : ∀ i j, i ≠ j → g i j = β) :
+    ∑ i, ∑ j, u i * v j * g i j = (α - β) * ∑ i, u i * v i := by
+  classical
+  have hterm (i j : ι) :
+      u i * v j * g i j = u i * v j * β + if i = j then u i * v i * (α - β) else 0 := by
+    split_ifs with h
+    · subst h
+      rw [hdiag]
+      ring
+    · rw [hoff i j h, add_zero]
+  simp only [hterm, sum_add_distrib, sum_ite_eq, mem_univ, ite_true, ← sum_mul, ← mul_sum, hv,
+    mul_zero, zero_mul, zero_add]
+  ring
+
 end TauCeti
 
 namespace Finset
@@ -211,6 +236,37 @@ theorem prod_eq_one_or_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
     (fun _ _ ha hb ↦ by rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp)
     (Or.inl rfl) hf
 
+/-- A finite product of elements each equal to `1` or `-1` differs from `1` exactly when it equals
+`-1`, provided `-1 ≠ 1`. -/
+theorem prod_ne_one_iff_eq_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
+    {s : Finset ι} {f : ι → M} (hf : ∀ i ∈ s, f i = 1 ∨ f i = -1) (h : (-1 : M) ≠ 1) :
+    ∏ i ∈ s, f i ≠ 1 ↔ ∏ i ∈ s, f i = -1 := by
+  have := prod_eq_one_or_neg_one s hf
+  grind
+
+/-- The parity sign of a sum of natural numbers over the complement `sᶜ` of a finset equals the
+parity sign of the total sum times the parity sign of the sum over `s`. -/
+theorem neg_one_pow_sum_compl {ι M : Type*} [Fintype ι] [DecidableEq ι]
+    [Monoid M] [HasDistribNeg M] (s : Finset ι) (f : ι → ℕ) :
+    (-1 : M) ^ (∑ x ∈ sᶜ, f x) = (-1 : M) ^ (∑ x, f x) * (-1 : M) ^ (∑ x ∈ s, f x) := by
+  rw [← sum_compl_add_sum s f, add_comm, TauCeti.neg_one_pow_add_mul_neg_one_pow]
+
+/-- The parity sign of the sum of `f` over the complements `sᶜ` and `tᶜ` of two finsets of the
+same finite type equals the parity sign of the sum over `s` and `t`. -/
+theorem neg_one_pow_sum_compl_add_sum_compl {ι M : Type*} [Fintype ι] [DecidableEq ι]
+    [Monoid M] [HasDistribNeg M] (s t : Finset ι) (f : ι → ℕ) :
+    (-1 : M) ^ (∑ x ∈ sᶜ, f x + ∑ y ∈ tᶜ, f y) =
+      (-1 : M) ^ (∑ x ∈ s, f x + ∑ y ∈ t, f y) := by
+  rw [pow_add, neg_one_pow_sum_compl s f, neg_one_pow_sum_compl t f]
+  simp only [← pow_add]
+  -- Regroup the two copies of `∑ x, f x` into `2 * ∑ x, f x` on the right to match
+  -- `TauCeti.neg_one_pow_add_two_mul`.
+  have hexp :
+      (∑ x, f x) + (∑ x ∈ s, f x) + ((∑ x, f x) + (∑ y ∈ t, f y)) =
+        (∑ x ∈ s, f x + ∑ y ∈ t, f y) + 2 * (∑ x, f x) := by
+    omega
+  rw [hexp, TauCeti.neg_one_pow_add_two_mul]
+
 /-- Over an additively torsion-free commutative ring, if
 `(∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r` for every `x : ι → R` and `r ≠ 0`, then
 `u a = w a` for every `a`. -/
@@ -233,3 +289,11 @@ theorem eq_of_prod_pow_mul_eq {ι R : Type*} [Fintype ι] [CommRing R] [IsAddTor
   exact pow_right_injective₀ (by decide : (0 : ℤ) < 2) (by decide) hpow
 
 end Finset
+
+/-- The sum of a family that equals `1` outside a finset `s` is the number of indices plus the
+excesses `g i - 1` over `s`. -/
+theorem Fintype.sum_eq_card_add_sum_sub_one {ι R : Type*} [Fintype ι] [AddCommGroupWithOne R]
+    {g : ι → R} (s : Finset ι) (hg : ∀ i ∉ s, g i = 1) :
+    ∑ i, g i = Fintype.card ι + ∑ i ∈ s, (g i - 1) := by
+  rw [Finset.sum_subset (Finset.subset_univ s) fun i _ hi ↦ by rw [hg i hi, sub_self],
+    Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_one, add_sub_cancel]

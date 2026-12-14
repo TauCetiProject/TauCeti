@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
+public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
 /-!
 # Basic facts about manifolds, tangent spaces, and smoothness exponents
@@ -26,6 +28,13 @@ by `tangentSpaceCast`.
 * `ENat.LEInfty.add`: a sum of exponents at most `∞` is at most `∞`.
 * `IsManifold.minSmoothness_of_isRCLikeNormedField`: a `Cⁿ` manifold over an `IsRCLikeNormedField`
   is a `C^(minSmoothness 𝕜 n)` manifold (opt-in local instance).
+* `IsManifold.one_of_two`, `IsManifold.two_of_three`, `IsManifold.three_of_infty`: shortcut
+  instances that lower the order of a manifold from `2`, `3` and `∞` to `1`, `2` and `3`.
+* `TopologicalSpace.Opens.isManifold_one`, `TopologicalSpace.Opens.isManifold_two`,
+  `TopologicalSpace.Opens.isManifold_three`: shortcut instances that make an open subset of a
+  manifold of order `1`, `2` or `3` a manifold of the same order.
+* `ContMDiffVectorBundle.one_of_infty`, `ContMDiffVectorBundle.two_of_infty`: shortcut instances
+  that make a smooth vector bundle a `C^1` and a `C^2` vector bundle.
 * `TauCeti.isManifold_natCast_zero`: every charted space is a `C⁰` manifold for the order `0`
   written as the cast of the natural number `0`.
 * `TauCeti.finrank_tangentSpace`, `TauCeti.fact_finrank_tangentSpace`: the tangent space at any
@@ -76,7 +85,101 @@ protected theorem IsManifold.minSmoothness_of_isRCLikeNormedField [IsRCLikeNorme
     [IsManifold I n M] : IsManifold I (minSmoothness 𝕜 n) M := by
   rwa [_root_.minSmoothness_of_isRCLikeNormedField]
 
+/-! ### Shortcut instances for the orders `1`, `2` and `3`
+
+`IsManifold.one_of_two` and `IsManifold.two_of_three` restate Mathlib's
+`IsManifold.instOfNatWithTopENat_1` and `IsManifold.instOfNatWithTopENat_2`, and
+`IsManifold.three_of_infty` is the case `3` of `IsManifold.instOfSomeENatTopOfLEInfty`. They are
+declared again only for the order in which instances are tried: among instances with the same
+priority and the same pattern, the one declared last is tried first. Mathlib's instances
+`instIsManifoldOfNatWithTopENatOfMinSmoothness_1` and
+`instIsManifoldOfNatWithTopENatOfMinSmoothness` (`Mathlib.Geometry.Manifold.VectorField.Pullback`),
+which give the order `n` from the order `minSmoothness 𝕜 n`, are declared later than those above
+and so are tried first. A search for `IsManifold I 1 M` then climbs to the order
+`minSmoothness 𝕜 3`, trying every class that extends `IsManifold` on the way, before it finds a
+hypothesis of order `∞`. The three instances below are declared after both and go from `1` to `2`,
+`3` and `∞` directly.
+
+This file imports `Mathlib.Geometry.Manifold.VectorField.Pullback` only so that these instances
+come after Mathlib's in every file, whatever the order of that file's imports. -/
+
+/-- A `C^2` manifold is a `C^1` manifold. -/
+instance IsManifold.one_of_two [IsManifold I 2 M] : IsManifold I 1 M :=
+  .of_le (n := 2) one_le_two
+
+/-- A `C^3` manifold is a `C^2` manifold. -/
+instance IsManifold.two_of_three [IsManifold I 3 M] : IsManifold I 2 M :=
+  .of_le (n := 3) (by norm_cast)
+
+/-- A smooth manifold is a `C^3` manifold. -/
+instance IsManifold.three_of_infty [IsManifold I ∞ M] : IsManifold I 3 M :=
+  .of_le (n := ∞) ENat.LEInfty.out
+
+/-! ### Shortcut instances for open subsets at the orders `1`, `2` and `3`
+
+`TopologicalSpace.Opens.isManifold_one`, `TopologicalSpace.Opens.isManifold_two` and
+`TopologicalSpace.Opens.isManifold_three` restate Mathlib's
+`TopologicalSpace.Opens.instIsManifoldSubtypeMem` for these three orders. They are declared again
+only for the order in which instances are tried. Mathlib's instance for open subsets is declared
+before the instances above and before Mathlib's `minSmoothness` instances, so a search for
+`IsManifold I 1 U` with `U : Opens M` first climbs through the orders `2`, `3` and `∞` on both `U`
+and `M` before it reaches the open subset instance. When `M` has no structure at those orders (as
+for the cotangent bundle of a `C^2` manifold), each step of that climb fails and is undone; when it
+has, the search succeeds only after that detour. The three instances below are declared after all
+of them and go from `U` to `M` at the same order. -/
+
+/-- An open subset of a `C^1` manifold is a `C^1` manifold. -/
+instance TopologicalSpace.Opens.isManifold_one [IsManifold I 1 M] (U : TopologicalSpace.Opens M) :
+    IsManifold I 1 U :=
+  inferInstance
+
+/-- An open subset of a `C^2` manifold is a `C^2` manifold. -/
+instance TopologicalSpace.Opens.isManifold_two [IsManifold I 2 M] (U : TopologicalSpace.Opens M) :
+    IsManifold I 2 U :=
+  inferInstance
+
+/-- An open subset of a `C^3` manifold is a `C^3` manifold. -/
+instance TopologicalSpace.Opens.isManifold_three [IsManifold I 3 M]
+    (U : TopologicalSpace.Opens M) : IsManifold I 3 U :=
+  inferInstance
+
 end Regularity
+
+section BundleRegularity
+
+open Bundle
+
+variable {𝕜 B F : Type*} {E : B → Type*} [NontriviallyNormedField 𝕜]
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners 𝕜 EB HB}
+  [TopologicalSpace B] [ChartedSpace HB B]
+  [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜 (E x)] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)]
+  [FiberBundle F E] [VectorBundle 𝕜 F E]
+
+/-! ### Shortcut instances for smooth vector bundles at the orders `1` and `2`
+
+`ContMDiffVectorBundle.one_of_infty` and `ContMDiffVectorBundle.two_of_infty` are the cases `1`
+and `2` of Mathlib's instance giving a `C^n` vector bundle from a smooth one when `n ≤ ∞`. They
+are declared again only for the order in which instances are tried. A search for
+`IsManifold (IB.prod 𝓘(𝕜, F)) 1 (TotalSpace F E)` asks for `ContMDiffVectorBundle 1 F E IB`.
+Without the instances below, that search goes from the order `1` to the order `2`, tries the
+constructions of vector bundles there, and then the order `ω`, which fails for a bundle declared
+only at `∞`, before it reaches the order `∞`, where the bundles in this library are declared.
+This matters most for open subsets of total spaces, where
+`TopologicalSpace.Opens.isManifold_one` asks for the total space at the order `1`. -/
+
+/-- A smooth vector bundle is a `C^2` vector bundle. -/
+instance ContMDiffVectorBundle.two_of_infty [ContMDiffVectorBundle ∞ F E IB] :
+    ContMDiffVectorBundle 2 F E IB :=
+  .of_le (n := ∞) ENat.LEInfty.out
+
+/-- A smooth vector bundle is a `C^1` vector bundle. -/
+instance ContMDiffVectorBundle.one_of_infty [ContMDiffVectorBundle ∞ F E IB] :
+    ContMDiffVectorBundle 1 F E IB :=
+  .of_le (n := ∞) ENat.LEInfty.out
+
+end BundleRegularity
 
 namespace TauCeti
 
@@ -96,6 +199,12 @@ instance isManifold_natCast_zero (I : ModelWithCorners 𝕜 E H) (M : Type*) [To
 @[simp]
 theorem finrank_tangentSpace (x : M) : Module.finrank 𝕜 (TangentSpace I x) = Module.finrank 𝕜 E :=
   (tangentSpaceCastModel I x).toLinearEquiv.finrank_eq
+
+/-- A finite basis of a tangent space has as many indices as the dimension of the model space. -/
+theorem _root_.Module.Basis.card_tangentSpace_eq_finrank_model {x : M} {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι 𝕜 (TangentSpace I x)) :
+    Fintype.card ι = Module.finrank 𝕜 E :=
+  (Module.finrank_eq_card_basis b).symm.trans (TauCeti.finrank_tangentSpace x)
 
 /-- A sum indexed by `Fin (finrank 𝕜 (T_x M))`, such as a sum over the standard orthonormal basis
 of a tangent space, of terms of norm at most `A` has norm at most `n A`, with `n` the dimension of

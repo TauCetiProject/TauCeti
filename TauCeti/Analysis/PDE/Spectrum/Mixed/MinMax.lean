@@ -424,6 +424,12 @@ private theorem mixedEigenvalue_properties :
 theorem monotone_mixedEigenvalue : Monotone (mixedEigenvalue mu Omega Γ a b c) :=
   (mixedEigenvalue_properties hcoeff hB hΓ hsymm hK hOmega).1
 
+/-- `λ₀(Γ)` is the least of the mixed eigenvalues `λₖ(Γ)`. -/
+theorem isLeast_range_mixedEigenvalue :
+    IsLeast (range (mixedEigenvalue mu Omega Γ a b c)) (mixedEigenvalue mu Omega Γ a b c 0) :=
+  ⟨mem_range_self 0, forall_mem_range.2 fun k ↦
+    monotone_mixedEigenvalue hcoeff hB hΓ hsymm hK hOmega k.zero_le⟩
+
 /-- The mixed eigenvalues tend to infinity. -/
 theorem tendsto_mixedEigenvalue_atTop : Tendsto (mixedEigenvalue mu Omega Γ a b c) atTop atTop :=
   (mixedEigenvalue_properties hcoeff hB hΓ hsymm hK hOmega).2.1
@@ -467,8 +473,7 @@ theorem mixedEigenvalue_zero_eq_firstMixedEigenvalue [Nonempty ι]
   refine IsLeast.unique ?_
     (isLeast_spectrum_mixedOperator_firstMixedEigenvalue hcoeff hB hΓ hsymm hK hOmega)
   rw [spectrum_mixedOperator_eq_range hcoeff hB hΓ hsymm hK hOmega]
-  exact ⟨mem_range_self 0, forall_mem_range.2 fun k ↦
-    monotone_mixedEigenvalue hcoeff hB hΓ hsymm hK hOmega k.zero_le⟩
+  exact isLeast_range_mixedEigenvalue hcoeff hB hΓ hsymm hK hOmega
 
 /-! ### Monotonicity in the boundary part -/
 

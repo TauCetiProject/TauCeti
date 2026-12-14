@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
 # Biproducts of complexes of modules
@@ -283,18 +284,17 @@ theorem finrank_range_biprod_d (i j : ι) [Module.Finite F (K.X i)] [Module.Fini
     · rw [reassoc_of% (biprod.inl : K ⟶ K ⊞ L).comm i j,
         inl_f_comp_biprodXIso_trans_biprodIsoProd_hom,
         reassoc_of% inl_f_comp_biprodXIso_trans_biprodIsoProd_hom]
-      ext x <;> simp [map_zero]
+      ext x <;> simp
     · rw [reassoc_of% (biprod.inr : L ⟶ K ⊞ L).comm i j,
         inr_f_comp_biprodXIso_trans_biprodIsoProd_hom,
         reassoc_of% inr_f_comp_biprodXIso_trans_biprodIsoProd_hom]
-      ext x <;> simp [map_zero]
+      ext x <;> simp
   have hrange : (LinearMap.range ((K ⊞ L).d i j).hom).map (e j).toLinearEquiv.toLinearMap =
       (LinearMap.range (K.d i j).hom).prod (LinearMap.range (L.d i j).hom) := by
     rw [← LinearMap.range_comp, ← LinearMap.range_prodMap,
       ← LinearMap.range_comp_of_range_eq_top _ (e i).toLinearEquiv.range]
     exact congrArg (fun f ↦ LinearMap.range (ModuleCat.Hom.hom f)) hd
-  rw [← LinearEquiv.finrank_map_eq (e j).toLinearEquiv, hrange,
-    (Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod]
+  rw [← LinearEquiv.finrank_map_eq (e j).toLinearEquiv, hrange, Submodule.finrank_prod]
 
 end Finrank
 
