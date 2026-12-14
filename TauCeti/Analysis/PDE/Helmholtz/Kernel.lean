@@ -67,7 +67,10 @@ namespace TauCeti
 variable (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- The Bessel order `ν = (d − 2)/2` attached to the dimension `d` of `V`: radial solutions of the
-Helmholtz equation on `V` are `|x|^{−ν}` times cylinder functions of order `ν` in `k|x|`. -/
+Helmholtz equation on `V` are `|x|^{−ν}` times cylinder functions of order `ν` in `k|x|`.
+
+The argument is the whole space `V`, of dimension `d`, not a hyperplane of dimension `d − 1`: on
+`V = WithLp 2 (ℝ × E)` the order is `(finrank ℝ E − 1)/2`. -/
 noncomputable def besselIndex : ℝ := ((finrank ℝ V : ℝ) - 2) / 2
 
 /-- The defining formula `ν = (d − 2)/2`. -/
@@ -116,25 +119,31 @@ private theorem helmholtzKernel_eq_mul_cpow {k : ℝ} (hk : 0 ≤ k) {x : V} (hx
     div_eq_mul_inv _ (‖x‖ ^ _), ← Real.rpow_neg hr.le, ofReal_mul, ofReal_cpow hr.le, ofReal_neg]
   ring
 
+/-- For `k, r > 0`, the argument `kr` of the radial profile lies in the slit plane. -/
+private theorem ofReal_mul_mem_slitPlane {k r : ℝ} (hk : 0 < k) (hr : 0 < r) :
+    (k : ℂ) * r ∈ slitPlane := by
+  rw [← ofReal_mul]
+  exact ofReal_mem_slitPlane.2 (mul_pos hk hr)
+
 /-- The radial profile `z ↦ z^{−ν} H⁽¹⁾_ν(kz)` is holomorphic at every positive real. -/
-private theorem analyticAt_cpow_neg_mul_hankelH1 (ν : ℂ) {k r : ℝ} (hk : 0 < k) (hr : 0 < r) :
-    AnalyticAt ℂ (fun w : ℂ ↦ w ^ (-ν) * hankelH1 ν (k * w)) r := by
-  have hkr : (k : ℂ) * r ∈ slitPlane := by
-    rw [← ofReal_mul]
-    exact ofReal_mem_slitPlane.2 (mul_pos hk hr)
-  exact (analyticAt_id.cpow analyticAt_const (ofReal_mem_slitPlane.2 hr)).mul
-    ((analyticOnNhd_hankelH1 ν _ hkr).comp (analyticAt_const.mul analyticAt_id))
+private theorem analyticAt_radialProfile (ν : ℂ) {k r : ℝ} (hk : 0 < k) (hr : 0 < r) :
+    AnalyticAt ℂ (fun w : ℂ ↦ w ^ (-ν) * hankelH1 ν (k * w)) r :=
+  analyticAt_cpow_neg_mul_hankelH1_const_mul ν (ofReal_mem_slitPlane.2 hr)
+    (ofReal_mul_mem_slitPlane hk hr)
+
+/-- On the positive reals, the radial profile `s ↦ s^{−ν} H⁽¹⁾_ν(ks)` is `Cⁿ` for every `n`. -/
+private theorem contDiffAt_radialProfile (ν : ℂ) {k r : ℝ} (hk : 0 < k) (hr : 0 < r)
+    {n : WithTop ℕ∞} : ContDiffAt ℝ n (fun s : ℝ ↦ (s : ℂ) ^ (-ν) * hankelH1 ν (k * s)) r :=
+  ((analyticAt_radialProfile ν hk hr).contDiffAt.restrict_scalars ℝ).comp _
+    ofRealCLM.contDiff.contDiffAt
 
 /-- **Smoothness of the fundamental solution**: for `k > 0`, `Φ_k` is `Cⁿ` at every `x ≠ 0`, for
 every `n`, including `n = ω`: `Φ_k` is real analytic away from the origin. -/
 theorem contDiffAt_helmholtzKernel {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 0)
     {n : WithTop ℕ∞} : ContDiffAt ℝ n (helmholtzKernel V k) x := by
-  have hG : ContDiffAt ℝ n (fun s : ℝ ↦ (s : ℂ) ^ (-(besselIndex V : ℂ)) *
-      hankelH1 (besselIndex V) (k * s)) ‖x‖ :=
-    ((analyticAt_cpow_neg_mul_hankelH1 _ hk (norm_pos_iff.2 hx)).contDiffAt.restrict_scalars
-      ℝ).comp _ ofRealCLM.contDiff.contDiffAt
   refine ((contDiffAt_const (c := I / 4 * (((k / (2 * π)) ^ besselIndex V : ℝ) : ℂ))).mul
-    (hG.comp x (contDiffAt_norm ℝ hx))).congr_of_eventuallyEq ?_
+    ((contDiffAt_radialProfile (besselIndex V) hk (norm_pos_iff.2 hx)).comp x
+      (contDiffAt_norm ℝ hx))).congr_of_eventuallyEq ?_
   filter_upwards [isOpen_ne.mem_nhds hx] with y hy
   exact helmholtzKernel_eq_mul_cpow hk.le hy
 
@@ -153,7 +162,7 @@ theorem laplacian_helmholtzKernel {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 0) 
   set ν : ℂ := (besselIndex V : ℂ)
   set c : ℂ := I / 4 * (((k / (2 * π)) ^ besselIndex V : ℝ) : ℂ)
   set w : ℂ → ℂ := fun z ↦ z ^ (-ν) * hankelH1 ν (k * z)
-  have hw {s : ℝ} (hs : 0 < s) : AnalyticAt ℂ w s := analyticAt_cpow_neg_mul_hankelH1 ν hk hs
+  have hw {s : ℝ} (hs : 0 < s) : AnalyticAt ℂ w s := analyticAt_radialProfile ν hk hs
   -- Near `|x|`, the real derivatives of `s ↦ c w(s)` are `c` times the complex ones of `w`.
   have hd : deriv (fun s : ℝ ↦ c * w s) =ᶠ[𝓝 ‖x‖] fun s ↦ c * deriv w s := by
     filter_upwards [Ioi_mem_nhds hr] with s hs
@@ -162,10 +171,9 @@ theorem laplacian_helmholtzKernel {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 0) 
     rw [hd.deriv_eq, Function.iterate_succ_apply, Function.iterate_one]
     exact (((hw hr).deriv.differentiableAt.hasDerivAt.comp_ofReal).const_mul c).deriv
   have hG : ContDiffAt ℝ 2 (fun s : ℝ ↦ c * w s) ‖x‖ :=
-    contDiffAt_const.mul (((hw hr).contDiffAt.restrict_scalars ℝ).comp _
-      ofRealCLM.contDiff.contDiffAt)
+    contDiffAt_const.mul (contDiffAt_radialProfile ν hk hr)
   have hode := cpow_neg_mul_hankelH1_const_mul_ode ν (ofReal_mem_slitPlane.2 hr)
-    (by rw [← ofReal_mul]; exact ofReal_mem_slitPlane.2 (mul_pos hk hr)) (k := k)
+    (ofReal_mul_mem_slitPlane hk hr)
   have hcoef : (((finrank ℝ V : ℝ) - 1) / ‖x‖ : ℝ) = ((2 * ν + 1) / ‖x‖ : ℂ) := by
     rw [← two_mul_besselIndex_add_one]
     push_cast [ν]
@@ -193,14 +201,20 @@ theorem helmholtzKernel_of_finrank_eq_two (hV : finrank ℝ V = 2) (k : ℝ) {x 
 `Φ_k(x) = e^{ik|x|}/(4π|x|)` for `x ≠ 0`. -/
 theorem helmholtzKernel_of_finrank_eq_three (hV : finrank ℝ V = 3) {k : ℝ} (hk : 0 < k) {x : V}
     (hx : x ≠ 0) : helmholtzKernel V k x = cexp (I * k * ‖x‖) / (4 * π * ‖x‖) := by
-  have hr : 0 < ‖x‖ := norm_pos_iff.2 hx
   have hν : besselIndex V = 1 / 2 := by
     rw [besselIndex_def, hV]
     norm_num
   have harg : ((k : ℂ) * ‖x‖).arg ≠ π := by
     rw [← ofReal_mul, arg_ofReal_of_nonneg (by positivity)]
     exact Real.pi_ne_zero.symm
-  -- `J_{1/2}` and `Y_{1/2}` carry the factor `(2/(πz))^{1/2}`, real for `z = k|x| > 0`.
+  -- DLMF 10.16.1: `H⁽¹⁾_{1/2}(z) = −i (2/(πz))^{1/2} e^{iz}` off the negative real axis.
+  have hH : hankelH1 (1 / 2) ((k : ℂ) * ‖x‖) =
+      -I * (2 / (π * ((k : ℂ) * ‖x‖))) ^ (1 / 2 : ℂ) * cexp (I * (k * ‖x‖)) := by
+    rw [hankelH1_def, besselJ_one_half harg, besselY_one_half harg,
+      mul_comm I ((k : ℂ) * ‖x‖), exp_mul_I]
+    linear_combination (2 / (π * ((k : ℂ) * ‖x‖))) ^ (1 / 2 : ℂ) * sin (k * ‖x‖) * I_sq
+  -- For `z = k|x| > 0` the factor `(2/(πz))^{1/2}` is real, and multiplies `(k/(2π|x|))^{1/2}`
+  -- to `(π|x|)⁻¹`.
   have hB : (2 / (π * ((k : ℂ) * ‖x‖))) ^ (1 / 2 : ℂ) =
       (((2 / (π * (k * ‖x‖))) ^ (1 / 2 : ℝ) : ℝ) : ℂ) := by
     rw [ofReal_cpow (by positivity)]
@@ -208,18 +222,14 @@ theorem helmholtzKernel_of_finrank_eq_three (hV : finrank ℝ V = 3) {k : ℝ} (
     ring_nf
   have hAB : (k / (2 * π * ‖x‖)) ^ (1 / 2 : ℝ) * (2 / (π * (k * ‖x‖))) ^ (1 / 2 : ℝ) =
       (π * ‖x‖)⁻¹ := by
-    rw [← Real.mul_rpow (by positivity) (by positivity), ← Real.sqrt_eq_rpow,
-      show k / (2 * π * ‖x‖) * (2 / (π * (k * ‖x‖))) = (π * ‖x‖)⁻¹ ^ 2 by field_simp,
+    have hsq : k / (2 * π * ‖x‖) * (2 / (π * (k * ‖x‖))) = (π * ‖x‖)⁻¹ ^ 2 := by field_simp
+    rw [← Real.mul_rpow (by positivity) (by positivity), ← Real.sqrt_eq_rpow, hsq,
       Real.sqrt_sq (by positivity)]
   have hAB' := congrArg (fun t : ℝ ↦ (t : ℂ)) hAB
   push_cast at hAB'
-  rw [helmholtzKernel_of_ne_zero k hx, hankelH1_def, hν, ofReal_div, ofReal_one, ofReal_ofNat,
-    besselJ_one_half harg, besselY_one_half harg, hB,
-    show ∀ a b s c : ℂ, I / 4 * a * (b * s + I * -(b * c)) = I / 4 * (a * b) * (s - I * c) from
-      fun _ _ _ _ ↦ by ring, hAB', show I * k * ‖x‖ = (k * ‖x‖ : ℂ) * I by ring, exp_mul_I]
-  have hr' : (‖x‖ : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
-  generalize (k : ℂ) * ‖x‖ = z
-  field_simp [hr']
-  linear_combination (-cos z) * I_sq
+  rw [helmholtzKernel_of_ne_zero k hx, hν, ofReal_div, ofReal_one, ofReal_ofNat, hH, hB,
+    mul_assoc I]
+  linear_combination (-(cexp (I * (k * ‖x‖)) * ((k / (2 * π * ‖x‖)) ^ (1 / 2 : ℝ) : ℝ) *
+    ((2 / (π * (k * ‖x‖))) ^ (1 / 2 : ℝ) : ℝ) / 4)) * I_sq + cexp (I * (k * ‖x‖)) / 4 * hAB'
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
+import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 
 /-!
@@ -31,10 +32,12 @@ solve Bessel's equation `z² w′′ + z w′ + (z² − ν²) w = 0` (DLMF 10.2
 * `Complex.differentiable_hankelH1_left`, `Complex.differentiable_hankelH2_left`: entire dependence
   on the order at nonzero argument.
 * `Complex.hankelH1_ode`, `Complex.hankelH2_ode`: Bessel's equation.
-* `Complex.hasDerivAt_cpow_neg_mul_hankelH1_const_mul`,
-  `Complex.cpow_neg_mul_hankelH1_const_mul_ode`: `w(z) = z^{−ν} H⁽¹⁾_ν(kz)` has derivative
-  `−k z^{−ν} H⁽¹⁾_{ν+1}(kz)` (DLMF 10.6.6) and solves `w′′ + ((2ν + 1)/z) w′ + k² w = 0`
-  (DLMF 10.13.4), the radial equation of the Helmholtz operator in dimension `2ν + 2`.
+* `Complex.analyticAt_cpow_neg_mul_hankelH1_const_mul`,
+  `Complex.hasDerivAt_cpow_neg_mul_hankelH1_const_mul`,
+  `Complex.cpow_neg_mul_hankelH1_const_mul_ode`: where `z` and `kz` lie in the slit plane,
+  `w(z) = z^{−ν} H⁽¹⁾_ν(kz)` is holomorphic, has derivative `−k z^{−ν} H⁽¹⁾_{ν+1}(kz)`
+  (DLMF 10.6.6) and solves `w′′ + ((2ν + 1)/z) w′ + k² w = 0` (DLMF 10.13.4), the radial equation
+  of the Helmholtz operator in dimension `2ν + 2`.
 * `Complex.hankelH1_sub_one_add_hankelH1_add_one`, `Complex.hankelH1_sub_one_sub_hankelH1_add_one`
   and their `H⁽²⁾` analogues: DLMF 10.6.1.
 * `Complex.besselJ_mul_deriv_hankelH1_sub`, `Complex.besselJ_mul_deriv_hankelH2_sub`,
@@ -179,6 +182,13 @@ theorem hankelH2_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
   simpa only [one_mul] using bessel_ode_of_hasDerivAt (σ := 1)
     (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw =>
       by simpa only [one_mul] using hasDerivAt_hankelH2 ν hw) hH₁
+
+/-- `w(z) = z^{−ν} H⁽¹⁾_ν(kz)` is holomorphic wherever `z` and `kz` lie in the slit plane. -/
+theorem analyticAt_cpow_neg_mul_hankelH1_const_mul (ν : ℂ) {k z : ℂ} (hz : z ∈ slitPlane)
+    (hkz : k * z ∈ slitPlane) :
+    AnalyticAt ℂ (fun w ↦ w ^ (-ν) * hankelH1 ν (k * w)) z :=
+  (analyticAt_id.cpow analyticAt_const hz).mul
+    ((analyticOnNhd_hankelH1 ν _ hkz).comp (analyticAt_const.mul analyticAt_id))
 
 /-- The derivative of `w(z) = z^{−ν} H⁽¹⁾_ν(kz)`, wherever `z` and `kz` lie in the slit plane:
 `w′(z) = −k z^{−ν} H⁽¹⁾_{ν+1}(kz)` (DLMF 10.6.6 with a scaled argument). -/
