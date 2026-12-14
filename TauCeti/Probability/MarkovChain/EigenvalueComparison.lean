@@ -55,52 +55,16 @@ namespace ProbabilityTheory.Kernel
 
 variable {S : Type*} [MeasurableSpace S] {κ : Kernel S S} {π : Measure S}
 
-/-- Multiplication by `√π`, from functions to the Euclidean space on the states: it carries
-`‖f‖²_π` to the squared Euclidean norm and `⟨f, P f⟩_π` to the quadratic form of the symmetrized
-transition matrix. -/
-private def sqrtWeight (π : Measure S) (hpos : ∀ x, 0 < π.real {x}) :
-    (S → ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ S where
-  toFun f := WithLp.toLp 2 fun x => √(π.real {x}) * f x
-  invFun g := fun x => g x / √(π.real {x})
-  map_add' f g := by ext x; simp [mul_add]
-  map_smul' c f := by ext x; simp [mul_left_comm]
-  left_inv f := by funext x; simp [(Real.sqrt_pos.2 (hpos x)).ne']
-  right_inv g := by
-    ext x
-    have := (Real.sqrt_pos.2 (hpos x)).ne'
-    field_simp
-
-private theorem sqrtWeight_apply (hpos : ∀ x, 0 < π.real {x}) (f : S → ℝ) :
-    sqrtWeight π hpos f = WithLp.toLp 2 fun x => √(π.real {x}) * f x := (rfl)
-
-variable [Fintype S]
-
-private theorem norm_sqrtWeight_sq (hpos : ∀ x, 0 < π.real {x}) (f : S → ℝ) :
-    ‖sqrtWeight π hpos f‖ ^ 2 = ∑ x, f x ^ 2 * π.real {x} := by
-  rw [EuclideanSpace.norm_sq_eq]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  simp [sqrtWeight_apply, mul_pow, Real.sq_sqrt (hpos x).le, mul_comm]
-
-/-- The positive weighted squared norm of a nonzero function under a measure charging every
-state. -/
-private theorem sum_sq_mul_measureReal_pos (hpos : ∀ x, 0 < π.real {x}) {f : S → ℝ}
-    (hf : f ≠ 0) : 0 < ∑ x, f x ^ 2 * π.real {x} := by
-  obtain ⟨x, hx⟩ := Function.ne_iff.1 hf
-  exact Finset.sum_pos' (fun y _ => mul_nonneg (sq_nonneg _) (hpos y).le)
-    ⟨x, Finset.mem_univ _, mul_pos (sq_pos_of_ne_zero hx) (hpos x)⟩
-
-variable [MeasurableSingletonClass S] [IsFiniteMeasure π]
-
-variable [DecidableEq S]
+variable [Fintype S] [MeasurableSingletonClass S] [IsFiniteMeasure π] [DecidableEq S]
 
 /-- The quadratic form of the symmetrized transition matrix at `√π · f` is
 `‖f‖²_π - E(f)`. -/
 private theorem inner_toEuclideanLin_sqrtWeight [IsMarkovKernel κ] (hrev : κ.IsReversible π)
     (hpos : ∀ x, 0 < π.real {x}) (f : S → ℝ) :
-    ⟪Matrix.toEuclideanLin (κ.symmetrizedTransitionMatrix π) (sqrtWeight π hpos f),
-        sqrtWeight π hpos f⟫_ℝ =
+    ⟪Matrix.toEuclideanLin (κ.symmetrizedTransitionMatrix π) (π.sqrtWeight hpos f),
+        π.sqrtWeight hpos f⟫_ℝ =
       ∑ x, f x ^ 2 * π.real {x} - κ.dirichletForm π f := by
-  rw [sqrtWeight_apply, Matrix.inner_toEuclideanLin_toLp_eq_dotProduct_mulVec,
+  rw [Measure.sqrtWeight_apply, Matrix.inner_toEuclideanLin_toLp_eq_dotProduct_mulVec,
     hrev.symmetrizedTransitionMatrix_mulVec_sqrt_mul,
     hrev.invariant.dirichletForm_eq_sum_sub_sum_mulVec]
   simp only [dotProduct, sq, sub_sub_cancel]
@@ -133,13 +97,13 @@ theorem IsReversible.exists_submodule_forall_dirichletForm_le [IsMarkovKernel κ
   set b := hT.eigenvectorBasis finrank_euclideanSpace
   set i : Fin (Fintype.card S) := ⟨k, hrev.length_transitionEigenvalues hpos ▸ hk⟩
   refine ⟨(b.spanIndices ↑(Finset.Iic i)).map
-    ((sqrtWeight π hp).symm : EuclideanSpace ℝ S →ₗ[ℝ] S → ℝ), ?_, fun f hf => ?_⟩
+    ((π.sqrtWeight hp).symm : EuclideanSpace ℝ S →ₗ[ℝ] S → ℝ), ?_, fun f hf => ?_⟩
   · rw [LinearEquiv.finrank_map_eq, b.finrank_spanIndices, Fin.card_Iic]
   · rw [Submodule.mem_map_equiv, LinearEquiv.symm_symm] at hf
     -- On the span of the eigenvectors of `λ_0, …, λ_k` the form of `A` is at least `λ_k ‖·‖²`.
     have h := hT.le_re_inner_apply_self_of_mem_spanIndices finrank_euclideanSpace
       (fun _ hj => hT.eigenvalues_antitone _ (by simpa using hj)) hf
-    rw [RCLike.re_to_real, inner_toEuclideanLin_sqrtWeight hrev, norm_sqrtWeight_sq] at h
+    rw [RCLike.re_to_real, inner_toEuclideanLin_sqrtWeight hrev, Measure.norm_sqrtWeight_sq] at h
     rw [getElem_transitionEigenvalues hrev hpos]
     linarith
 
@@ -157,13 +121,13 @@ theorem IsReversible.exists_ne_zero_mul_le_dirichletForm [IsMarkovKernel κ]
   have hT := Matrix.isSymmetric_toEuclideanLin_iff.mpr hrev.isHermitian_symmetrizedTransitionMatrix
   obtain ⟨g, hgV, hg1, hg⟩ := hT.exists_unit_vector_re_inner_le_eigenvalue_of_le_finrank
     finrank_euclideanSpace ⟨k, hrev.length_transitionEigenvalues hpos ▸ hk⟩
-    (V.map (sqrtWeight π hp : (S → ℝ) →ₗ[ℝ] EuclideanSpace ℝ S))
+    (V.map (π.sqrtWeight hp : (S → ℝ) →ₗ[ℝ] EuclideanSpace ℝ S))
     (by rwa [LinearEquiv.finrank_map_eq])
   obtain ⟨f, hf, rfl⟩ := Submodule.mem_map.1 hgV
   simp only [LinearEquiv.coe_toLinearMap] at hg1 hg
-  have hn := norm_sqrtWeight_sq hp f
+  have hn := π.norm_sqrtWeight_sq hp f
   rw [hg1, one_pow] at hn
-  refine ⟨f, hf, fun hf0 => by simp [hf0] at hg1, ?_⟩
+  refine ⟨f, hf, fun hf0 => by simp [hf0] at hn, ?_⟩
   rw [RCLike.re_to_real, inner_toEuclideanLin_sqrtWeight hrev, ← hn] at hg
   rw [getElem_transitionEigenvalues hrev hpos, ← hn]
   linarith
@@ -190,8 +154,8 @@ theorem one_sub_transitionEigenvalues_le [IsMarkovKernel κ] (hrev : κ.IsRevers
   -- Test the eigenvalue `λ'_k` on the subspace where `E ≤ (1 - λ_k) ‖·‖²_π`.
   obtain ⟨V, hVdim, hV⟩ := hrev.exists_submodule_forall_dirichletForm_le hpos hkκ
   obtain ⟨f, hfV, hf0, hf⟩ := hrev'.exists_ne_zero_mul_le_dirichletForm hpos' hkκ' V hVdim.ge
-  have hN := sum_sq_mul_measureReal_pos (fun x => (measureReal_pos_iff).2 (hpos x)) hf0
-  have hN' := sum_sq_mul_measureReal_pos (fun x => (measureReal_pos_iff).2 (hpos' x)) hf0
+  have hN := sum_sq_mul_measureReal_singleton_pos hpos hf0
+  have hN' := sum_sq_mul_measureReal_singleton_pos hpos' hf0
   have hμ : 0 ≤ μ := by nlinarith [hV f hfV, κ.dirichletForm_nonneg π f]
   rw [← mul_le_mul_iff_of_pos_right hN']
   rcases le_or_gt 0 a with ha | ha
@@ -212,7 +176,7 @@ theorem one_sub_transitionEigenvalues_le [IsMarkovKernel κ] (hrev : κ.IsRevers
     obtain ⟨g, -, hg0, hg⟩ := hrev.exists_ne_zero_mul_le_dirichletForm hpos hkκ V hVdim.ge
     have hμ0 : μ = 0 := le_antisymm (by
       rw [hE₀] at hg
-      nlinarith [sum_sq_mul_measureReal_pos (fun x => (measureReal_pos_iff).2 (hpos x)) hg0]) hμ
+      nlinarith [sum_sq_mul_measureReal_singleton_pos hpos hg0]) hμ
     rw [hE₀'] at hf
     rw [hμ0, mul_zero, zero_mul]
     exact hf

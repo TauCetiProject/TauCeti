@@ -6,6 +6,7 @@ Authors: Claude Code
 module
 
 public import TauCeti.Probability.Kernel.Matrix.Transition
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
@@ -36,7 +37,12 @@ the quadratic form of `A ^ k` at `√π · v`. The spectral theorem for `A` give
 of eigenvectors that contains `√π`, with eigenvalue `1`, for every reversing probability measure
 (`Kernel.IsReversible.exists_eigenvectors_symmetrizedTransitionMatrix`).
 
-When every state has positive mass, the spectral theorem for `A` gives the spectral decomposition
+When every state has positive mass, multiplication by `√π` is a linear equivalence
+`MeasureTheory.Measure.sqrtWeight` from the functions on the states to the Euclidean space on them,
+which carries the weighted squared norm `Σ_x f(x)² π {x}` to the Euclidean one
+(`MeasureTheory.Measure.norm_sqrtWeight_sq`).
+
+In that case the spectral theorem for `A` also gives the spectral decomposition
 of the chain (`Kernel.exists_orthonormal_eigenbasis`): real eigenfunctions `f j` of `P`, indexed
 by the states, orthonormal for `⟨·, ·⟩_π`, with eigenvalues `l j ∈ [-1, 1]`, such that
 
@@ -63,6 +69,45 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory
 open scoped Matrix
+
+namespace MeasureTheory.Measure
+
+variable {S : Type*} [MeasurableSpace S]
+
+/-- Multiplication by `√π`, from the real functions on the states to the Euclidean space on them,
+for a measure `π` that gives every state positive real mass. It carries the weighted squared norm
+`Σ_x f(x)² π {x}` to the squared Euclidean norm (`MeasureTheory.Measure.norm_sqrtWeight_sq`). -/
+def sqrtWeight (π : Measure S) (hpos : ∀ x, 0 < π.real {x}) :
+    (S → ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ S where
+  toFun f := WithLp.toLp 2 fun x => √(π.real {x}) * f x
+  invFun g := fun x => g x / √(π.real {x})
+  map_add' f g := by ext x; simp [mul_add]
+  map_smul' c f := by ext x; simp [mul_left_comm]
+  left_inv f := by funext x; simp [(Real.sqrt_pos.2 (hpos x)).ne']
+  right_inv g := by
+    ext x
+    have := (Real.sqrt_pos.2 (hpos x)).ne'
+    field_simp
+
+/-- Multiplication by `√π` multiplies each value `f x` by `√(π {x})`. -/
+@[simp]
+theorem sqrtWeight_apply (π : Measure S) (hpos : ∀ x, 0 < π.real {x}) (f : S → ℝ) :
+    π.sqrtWeight hpos f = WithLp.toLp 2 fun x => √(π.real {x}) * f x := (rfl)
+
+/-- The inverse of multiplication by `√π` divides each value `g x` by `√(π {x})`. -/
+@[simp]
+theorem sqrtWeight_symm_apply (π : Measure S) (hpos : ∀ x, 0 < π.real {x})
+    (g : EuclideanSpace ℝ S) : (π.sqrtWeight hpos).symm g = fun x => g x / √(π.real {x}) := (rfl)
+
+/-- Multiplication by `√π` carries the weighted squared norm `Σ_x f(x)² π {x}` to the squared
+Euclidean norm. -/
+theorem norm_sqrtWeight_sq [Fintype S] (π : Measure S) (hpos : ∀ x, 0 < π.real {x})
+    (f : S → ℝ) : ‖π.sqrtWeight hpos f‖ ^ 2 = ∑ x, f x ^ 2 * π.real {x} := by
+  rw [EuclideanSpace.norm_sq_eq]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  simp [mul_pow, Real.sq_sqrt (hpos x).le, mul_comm]
+
+end MeasureTheory.Measure
 
 namespace ProbabilityTheory.Kernel
 
