@@ -66,6 +66,9 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
   the finite points supported on `S` is left invariant under them, since `G(s)` normalizes them.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
   and along the complement of `S`.
+* `TauCeti.finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn`: an element
+  supported on any set `T` of places, stable under conjugation or not, is its own cut along the
+  indicator of `T` in `GL_n(𝔸_f)`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
   places, every `g ∈ G_f` is a product `a * b` with `a` supported on `S ∪ conj S` and `b` trivial
   there, with `a, b ∈ K₀` when `g ∈ K₀`.
@@ -230,6 +233,23 @@ theorem exists_mem_supportedOn_mulVec_eq {S : Set (HeightOneSpectrum (𝓞 E))} 
   · simp [hu v hv i]
   · simp [hu v hv i, hij]
 
+/-- An element of `G_f` supported on a set `T` of finite places, not necessarily stable under
+conjugation, is its own cut along the indicator `e_T` of `T`. -/
+theorem cutGL_indicatorOne_eq_self_of_mem_supportedOn {T : Set (HeightOneSpectrum (𝓞 E))}
+    {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ supportedOn E ι T) :
+    (FiniteAdeleRing.isIdempotentElem_indicatorOne T).cutGL (g : GL ι 𝔸ᶠ[E]) = g := by
+  refine Units.ext <| Matrix.ext fun i j ↦ FiniteAdeleRing.ext E fun v ↦ ?_
+  rw [IsIdempotentElem.val_cutGL]
+  by_cases hv : v ∈ T
+  · simp [FiniteAdeleRing.indicatorOne_apply_of_mem hv,
+      FiniteAdeleRing.indicatorOne_apply_of_notMem (Set.notMem_compl_iff.2 hv)]
+  · have hgv := congrArg (fun g : GL ι (v.adicCompletion E) ↦ g.val i j)
+      (mem_supportedOn_iff.1 hg v hv)
+    simp only [proj_apply, Units.val_one] at hgv
+    simp [FiniteAdeleRing.indicatorOne_apply_of_notMem hv,
+      FiniteAdeleRing.indicatorOne_apply_of_mem (Set.mem_compl hv), hgv, Matrix.one_apply,
+      apply_ite (fun a : 𝔸ᶠ[E] ↦ a v)]
+
 /-! ### Cutting along a set of places stable under conjugation -/
 
 /-- Cutting an element of `G_f` along the indicator of a set stable under conjugation stays in
@@ -323,11 +343,9 @@ theorem cut_mem_supportedOn_inter {S T : Set (HeightOneSpectrum (𝓞 E))}
 /-- Cutting along `S` fixes exactly the elements supported on `S`. -/
 @[simp]
 theorem cut_eq_self_iff {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S)
-    {g : finiteAdelicUnitaryGroup E ι} : cut E ι S hS g = g ↔ g ∈ supportedOn E ι S := by
-  refine ⟨fun h ↦ h ▸ cut_mem_supportedOn hS g, fun hg ↦ ext_proj fun w ↦ ?_⟩
-  by_cases hw : w ∈ S
-  · exact proj_cut_of_mem hS g hw
-  · rw [proj_cut_of_notMem hS g hw, mem_supportedOn_iff.1 hg w hw]
+    {g : finiteAdelicUnitaryGroup E ι} : cut E ι S hS g = g ↔ g ∈ supportedOn E ι S :=
+  ⟨fun h ↦ h ▸ cut_mem_supportedOn hS g,
+    fun hg ↦ Subtype.ext (cutGL_indicatorOne_eq_self_of_mem_supportedOn hg)⟩
 
 /-- The image of cutting along `S` is the subgroup of elements supported on `S`. -/
 @[simp]
