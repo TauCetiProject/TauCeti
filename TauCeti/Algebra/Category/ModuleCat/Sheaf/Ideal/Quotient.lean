@@ -19,7 +19,7 @@ Let `R` be a sheaf of commutative rings on a site and `N ⊆ R` an ideal sheaf. 
 a sheaf in general; its sheafification is the quotient sheaf `R ⧸ N`
 (`SheafOfModules.Submodule.quotient`), with the projection `N.toQuotient : R ⟶ R ⧸ N`.
 
-The projection is the cokernel of `N` among sheaves of commutative rings:
+The projection has the following properties:
 
 * when the rings live in the universe of the site and the forgetful functor of commutative rings
   preserves sheafification (for instance on a topological space), its ideal kernel is exactly `N`
@@ -27,8 +27,9 @@ The projection is the cokernel of `N` among sheaves of commutative rings:
   `R ⧸ N` exactly when it is a section of `N`;
 * under the same hypotheses, it is locally surjective
   (`SheafOfModules.Submodule.isLocallySurjective_toQuotient`);
-* a morphism `φ : R ⟶ S` to a sheaf of commutative rings whose ideal kernel contains `N` factors
-  uniquely through it (`SheafOfModules.Submodule.quotientLift`, `toQuotient_quotientLift`,
+* it is universal among morphisms of sheaves of commutative rings killing `N`: a morphism
+  `φ : R ⟶ S` to a sheaf of commutative rings whose ideal kernel contains `N` factors uniquely
+  through it (`SheafOfModules.Submodule.quotientLift`, `toQuotient_quotientLift`,
   `quotient_hom_ext`).
 
 When `R` is the structure sheaf of a locally ringed space and `N` is proper over every nonempty
