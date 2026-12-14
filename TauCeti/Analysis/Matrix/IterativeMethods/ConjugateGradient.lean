@@ -99,12 +99,6 @@ theorem IsCGIterate.residual_mem_krylov (hx : IsCGIterate A b x₀ k x) :
   rw [h]
   exact sub_mem (self_mem_krylov k.succ_pos) (mulVec_mem_krylov_succ hx.1)
 
-/-- For invertible `A`, multiplying the error `z − A⁻¹ b` by `A` gives minus the residual
-`b − A z`. -/
-private theorem mulVec_sub_inv_mulVec (hA : IsUnit A) (z : ι → 𝕜) :
-    A *ᵥ (z - A⁻¹ *ᵥ b) = -(b - A *ᵥ z) := by
-  rw [mulVec_sub, mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det A).1 hA), neg_sub]
-
 /-- If `x'` satisfies the Galerkin condition on a subspace `K`, then for every `y ∈ x' + K` the
 squared energy norm of the error splits as `‖y − A⁻¹ b‖_A² = ‖x' − A⁻¹ b‖_A² + ‖y − x'‖_A²`. -/
 private theorem energyNorm_sub_inv_mulVec_sq (hA : A.PosDef) {K : Submodule 𝕜 (ι → 𝕜)}
@@ -112,7 +106,8 @@ private theorem energyNorm_sub_inv_mulVec_sq (hA : A.PosDef) {K : Submodule 𝕜
     energyNorm A (y - A⁻¹ *ᵥ b) ^ 2 =
       energyNorm A (x' - A⁻¹ *ᵥ b) ^ 2 + energyNorm A (y - x') ^ 2 := by
   have hcross : star (x' - A⁻¹ *ᵥ b) ⬝ᵥ (A *ᵥ (y - x')) = 0 := by
-    rw [← hA.isHermitian.star_dotProduct_mulVec_comm (y - x'), mulVec_sub_inv_mulVec hA.isUnit,
+    rw [← hA.isHermitian.star_dotProduct_mulVec_comm (y - x'),
+      mulVec_sub_nonsing_inv_mulVec hA.isUnit _ b,
       dotProduct_neg, hx' _ hy, neg_zero, star_zero]
   have h := hA.posSemidef.energyNorm_add_sq (x' - A⁻¹ *ᵥ b) (y - x')
   rwa [sub_add_sub_cancel', hcross, map_zero, mul_zero, add_zero] at h
@@ -139,7 +134,8 @@ private theorem exists_forall_star_dotProduct_eq_zero (hA : A.PosDef) (b x₀ : 
       (x₀ - A⁻¹ *ᵥ b)
   refine ⟨x₀ - p, by simpa using hp, fun v hv ↦ ?_⟩
   have h := hpo v hv
-  rwa [sub_right_comm, mulVec_sub_inv_mulVec hA.isUnit, dotProduct_neg, neg_eq_zero] at h
+  rwa [sub_right_comm, mulVec_sub_nonsing_inv_mulVec hA.isUnit _ b, dotProduct_neg,
+    neg_eq_zero] at h
 
 /-- A conjugate gradient iterate equals every point of `x₀ + K_k(A, b − A x₀)` whose residual
 is orthogonal to `K_k(A, b − A x₀)`. -/
@@ -233,7 +229,7 @@ theorem IsCGIterate.exists_sub_inv_mulVec_eq_aeval_mulVec (hA : IsUnit A)
   · -- `A e₀ = −r₀`, so `(1 − q(A) A) e₀ = e₀ + q(A) r₀ = e₀ + (x − x₀)`.
     have hqx' : aeval A q *ᵥ (A *ᵥ x₀ - b) = x₀ - x := by
       rw [← neg_sub, mulVec_neg, hqx, neg_sub]
-    simp [sub_mulVec, ← mulVec_mulVec, mulVec_sub_inv_mulVec hA, hqx']
+    simp [sub_mulVec, ← mulVec_mulVec, mulVec_sub_nonsing_inv_mulVec hA _ b, hqx']
 
 /-- **Polynomial optimality.** For invertible `A`, the error of a `k`-th conjugate gradient iterate
 has energy norm at most that of `p(A) e₀`, where `e₀ = x₀ − A⁻¹ b`, for every polynomial `p` of
@@ -254,7 +250,7 @@ theorem IsCGIterate.energyNorm_le_energyNorm_aeval_mulVec (hA : IsUnit A)
   · convert hmem using 1
     conv_lhs => rw [hsplit]
     simp only [map_add, map_mul, aeval_X, map_one, add_mulVec, one_mulVec, ← mulVec_mulVec,
-      mulVec_sub_inv_mulVec hA, mulVec_neg, map_neg, neg_mulVec]
+      mulVec_sub_nonsing_inv_mulVec hA _ b, mulVec_neg, map_neg, neg_mulVec]
     abel
 
 /-- **Finite termination.** For positive definite `A`, once `k` reaches the grade of the initial

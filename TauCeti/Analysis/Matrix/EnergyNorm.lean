@@ -109,7 +109,7 @@ theorem energyNorm_neg (W : Matrix ι ι 𝕜) (v : ι → 𝕜) : energyNorm W 
   simp [energyNorm_def, mulVec_neg]
 
 /-- The energy norm of `u − w` equals that of `w − u`. -/
-theorem energyNorm_sub_comm (W : Matrix ι ι 𝕜) (u w : ι → 𝕜) :
+theorem energyNorm_sub_rev (W : Matrix ι ι 𝕜) (u w : ι → 𝕜) :
     energyNorm W (u - w) = energyNorm W (w - u) := by
   rw [← energyNorm_neg, neg_sub]
 
