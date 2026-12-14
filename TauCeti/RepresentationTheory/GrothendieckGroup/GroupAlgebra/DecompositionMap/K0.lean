@@ -216,7 +216,7 @@ the landed `decompositionMap` is the residue-field specialization of
 `decompositionMapK0`. Both sides send the class of a representation to its reduction
 class, by `TauCeti.decompositionMapK0_of_fdRep` and
 `TauCeti.decompositionMap_of_fdRep`. -/
-theorem decompositionMapK0_residueField [CharZero K] :
+theorem decompositionMapK0_residueField :
     (decompositionMapK0 (R := R) (K := K) (G := G)
       (k := IsLocalRing.ResidueField R)
       IsLocalRing.residue_surjective IsLocalRing.ker_residue).toAddMonoidHom =
