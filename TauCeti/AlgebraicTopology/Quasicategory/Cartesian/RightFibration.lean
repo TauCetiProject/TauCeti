@@ -73,9 +73,10 @@ theorem leftFibration_iff_coCartesianFibration_and_forall_isCoCartesian :
       ∀ ⦃x y : X _⦋0⦌⦄ (f : Edge x y), f.IsCoCartesian p := by
   rw [← rightFibration_opFunctor_map_iff,
     rightFibration_iff_cartesianFibration_and_forall_isCartesian,
-    coCartesianFibration_iff_cartesianFibration_opFunctor_map]
+    cartesianFibration_opFunctor_map_iff]
   refine and_congr_right fun _ ↦ ⟨fun h x y f ↦
     (Edge.isCoCartesian_iff_isCartesian_opEquiv f p).2 (h _), fun h x y f ↦ ?_⟩
+  -- Both vertices reduce under `opObjEquiv.symm ∘ opObjEquiv`, so `f` has the required endpoints.
   exact (Edge.isCoCartesian_opEquiv_symm_iff (x := X.opObjEquiv y)
     (y := X.opObjEquiv x) f p).1 (h _)
 

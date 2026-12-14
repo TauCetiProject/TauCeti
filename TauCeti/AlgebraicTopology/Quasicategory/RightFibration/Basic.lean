@@ -81,6 +81,22 @@ lemma exists_compStruct_of_hasLiftingProperty_horn₂₂ (q : X ⟶ Y)
   exact ⟨Edge.mk (X.δ 2 σ) hsrc htgt, ⟨CompStruct.mk σ rfl hσ₀ hσ₁⟩,
     (δ_naturality_apply q 2 σ).trans (by rw [hqσ])⟩
 
+/-- Lifting edges with prescribed target suffices to lift against `Λ[1, 1] ⟶ Δ[1]`. -/
+lemma hasLiftingProperty_horn₁₁_of_exists_edge (q : X ⟶ Y)
+    (lift : ∀ (x : X _⦋0⦌) (e : Y _⦋1⦌), Y.δ 0 e = q.app _ x →
+      ∃ g : X _⦋1⦌, X.δ 0 g = x ∧ q.app _ g = e) :
+    HasLiftingProperty Λ[1, 1].ι q where
+  sq_hasLift {a b} sq := by
+    let x := yonedaEquiv (horn.ι 1 0 (by decide) ≫ a)
+    have hx : Y.δ 0 (yonedaEquiv b) = q.app _ x := by
+      simpa only [x, ← Category.assoc, yonedaEquiv_comp] using
+        (horn.δ_yonedaEquiv_eq_iff_one (i := 1) (j := 0) (by decide)).2 sq.w.symm
+    obtain ⟨g, hg, hqg⟩ := lift x _ hx
+    refine ⟨⟨{ l := yonedaEquiv.symm g, fac_left := ?_, fac_right := ?_ }⟩⟩
+    · apply (horn.δ_yonedaEquiv_eq_iff_one (i := 1) (j := 0) (by decide)).1
+      simpa only [Equiv.apply_symm_apply] using hg
+    · rw [yonedaEquiv_symm_comp, hqg, Equiv.symm_apply_apply]
+
 /-- If `q : X ⟶ Y` has the right lifting property with respect to `Λ[1, 1] ⟶ Δ[1]`, every edge
 of `Y` ending at the image of a vertex `x` of `X` is the image of an edge of `X` ending at `x`. -/
 lemma exists_edge_of_hasLiftingProperty_horn₁₁ (q : X ⟶ Y) [HasLiftingProperty Λ[1, 1].ι q]
@@ -97,30 +113,6 @@ lemma exists_edge_of_hasLiftingProperty_horn₁₁ (q : X ⟶ Y) [HasLiftingProp
   · rw [← stdSimplex.δ_comp_yonedaEquiv_symm, hg, ← horn.ι_ι_assoc (n := 0) 1 0 (by decide),
       sq.fac_left, hc.ι_desc]
   · rw [← yonedaEquiv_symm_comp, hg, sq.fac_right]
-
-/-- Restricting an edge to a one-dimensional horn specifies its corresponding vertex. -/
-private lemma δ_yonedaEquiv_eq_iff_horn_one {i j : Fin 2} (hj : j ≠ i)
-    {a : (Λ[1, i] : SSet) ⟶ X} {b : Δ[1] ⟶ X} :
-    X.δ j (yonedaEquiv b) = yonedaEquiv (horn.ι i j hj ≫ a) ↔ Λ[1, i].ι ≫ b = a := by
-  have := horn.isIso_ι_one i j hj
-  rw [← cancel_epi (horn.ι i j hj), horn.ι_ι_assoc, ← stdSimplex.yonedaEquiv_δ_comp,
-    Equiv.apply_eq_iff_eq]
-
-/-- Lifting edges with prescribed target suffices to lift against `Λ[1, 1] ⟶ Δ[1]`. -/
-lemma hasLiftingProperty_horn₁₁_of_exists_edge (q : X ⟶ Y)
-    (lift : ∀ (x : X _⦋0⦌) (e : Y _⦋1⦌), Y.δ 0 e = q.app _ x →
-      ∃ g : X _⦋1⦌, X.δ 0 g = x ∧ q.app _ g = e) :
-    HasLiftingProperty Λ[1, 1].ι q where
-  sq_hasLift {a b} sq := by
-    let x := yonedaEquiv (horn.ι 1 0 (by decide) ≫ a)
-    have hx : Y.δ 0 (yonedaEquiv b) = q.app _ x := by
-      simpa only [x, ← Category.assoc, yonedaEquiv_comp] using
-        (δ_yonedaEquiv_eq_iff_horn_one (i := 1) (j := 0) (by decide)).2 sq.w.symm
-    obtain ⟨g, hg, hqg⟩ := lift x _ hx
-    refine ⟨⟨{ l := yonedaEquiv.symm g, fac_left := ?_, fac_right := ?_ }⟩⟩
-    · apply (δ_yonedaEquiv_eq_iff_horn_one (i := 1) (j := 0) (by decide)).1
-      simpa only [Equiv.apply_symm_apply] using hg
-    · rw [yonedaEquiv_symm_comp, hqg, Equiv.symm_apply_apply]
 
 /-- If `q` lifts `Λ[2, 2]`, an edge `e : x₀ ⟶ x₁` of `X` whose image is an equivalence has a
 right inverse `v` up to a `2`-simplex, with `v ≫ e = id x₁`, whose image is again an

@@ -123,29 +123,34 @@ class CoCartesianFibration {X S : SSet.{u}} (p : X ⟶ S) : Prop extends InnerFi
   exists_isCoCartesian_lift {x : X _⦋0⦌} {t : S _⦋0⦌} (e : Edge (p.app _ x) t) :
     ∃ (y : X _⦋0⦌) (f : Edge x y), f.IsCoCartesian p ∧ (f.map p).edge = e.edge
 
-/-- A map is a coCartesian fibration if and only if its opposite is a Cartesian fibration. -/
-theorem coCartesianFibration_iff_cartesianFibration_opFunctor_map {X S : SSet.{u}} (p : X ⟶ S) :
-    CoCartesianFibration p ↔ CartesianFibration (opFunctor.map p) := by
+/-- The opposite of a map is a Cartesian fibration if and only if the map is a
+coCartesian fibration. -/
+theorem cartesianFibration_opFunctor_map_iff {X S : SSet.{u}} (p : X ⟶ S) :
+    CartesianFibration (opFunctor.map p) ↔ CoCartesianFibration p := by
   constructor
   · intro hp
+    have := (innerFibration_opFunctor_map_iff p).1 hp.toInnerFibration
+    refine { exists_isCoCartesian_lift := fun {x t} e ↦ ?_ }
+    obtain ⟨y, f, hf, h⟩ := CartesianFibration.exists_isCartesian_lift
+      (p := opFunctor.map p) (y := X.opObjEquiv.symm x) (Edge.opEquiv e)
+    -- At the endpoints `opObjEquiv` is the identity on the underlying vertices, so
+    -- `X.opObjEquiv.symm (X.opObjEquiv y)` reduces to `y` in the type of `f`.
+    refine ⟨X.opObjEquiv y, Edge.opEquiv.symm f, ?_, ?_⟩
+    · exact (Edge.isCoCartesian_opEquiv_symm_iff (x := x) (y := X.opObjEquiv y) f p).2 hf
+    · rw [Edge.map_edge, opFunctor_map] at h
+      rw [Edge.map_edge]
+      refine (congrArg (p.app _) (Edge.opEquiv_symm_edge _)).trans ?_
+      exact S.opObjEquiv.symm.injective (h.trans (Edge.opEquiv_edge e))
+  · intro hp
     refine { exists_isCartesian_lift := fun {y s} e ↦ ?_ }
+    -- The endpoints of `e` reduce to those of the reversal since `opFunctor.map`
+    -- acts by the original map on underlying vertices and `opObjEquiv` is the identity.
     obtain ⟨x, f, hf, h⟩ := CoCartesianFibration.exists_isCoCartesian_lift
       (p := p) (x := X.opObjEquiv y) (t := S.opObjEquiv s) (Edge.opEquiv.symm e)
     refine ⟨_, Edge.opEquiv f, (Edge.isCoCartesian_iff_isCartesian_opEquiv f p).1 hf, ?_⟩
     refine (Edge.opEquiv_map_edge f p).symm.trans ?_
     rw [Edge.opEquiv_edge, h]
     exact (Equiv.symm_apply_eq _).2 (Edge.opEquiv_symm_edge _)
-  · intro hp
-    have := (innerFibration_opFunctor_map_iff p).1 hp.toInnerFibration
-    refine { exists_isCoCartesian_lift := fun {x t} e ↦ ?_ }
-    obtain ⟨y, f, hf, h⟩ := CartesianFibration.exists_isCartesian_lift
-      (p := opFunctor.map p) (y := X.opObjEquiv.symm x) (Edge.opEquiv e)
-    refine ⟨X.opObjEquiv y, Edge.opEquiv.symm f, ?_, ?_⟩
-    · exact (Edge.isCoCartesian_opEquiv_symm_iff (x := x) (y := X.opObjEquiv y) f p).2 hf
-    · rw [Edge.map_edge]
-      refine (congrArg (p.app _)
-        (Edge.opEquiv_symm_edge (x₀ := x) (x₁ := X.opObjEquiv y) f)).trans ?_
-      exact congrArg S.opObjEquiv (h.trans (Edge.opEquiv_edge e))
 
 namespace CoCartesianFibration
 
