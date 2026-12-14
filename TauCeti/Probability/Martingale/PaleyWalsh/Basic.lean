@@ -256,6 +256,16 @@ theorem map_bitPrefix_eq_uniformOn (hr : ∀ i, Measurable (r i)) (hind : iIndep
     (measure_bitPrefix_preimage_singleton (hind.precomp Fin.val_injective)
       (fun i _ ↦ hfair i) (N := n) le_rfl)
 
+/-- Shifting an independent fair-bit sequence preserves every finite prefix law. -/
+theorem identDistrib_bitPrefix_shift (hr : ∀ i, Measurable (r i))
+    (hind : iIndepFun r μ) (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹) (n : ℕ) :
+    IdentDistrib (bitPrefix (fun k ↦ r (k + 1)) n) (bitPrefix r n) μ μ := by
+  refine ⟨(measurable_bitPrefix (n := n) fun k ↦ hr (k + 1)).aemeasurable,
+    (measurable_bitPrefix (n := n) fun i ↦ hr i).aemeasurable, ?_⟩
+  rw [map_bitPrefix_eq_uniformOn (fun k ↦ hr (k + 1))
+    (hind.precomp Nat.succ_injective) (fun k ↦ hfair (k + 1)),
+    map_bitPrefix_eq_uniformOn hr hind hfair]
+
 /-- Under independent fair bits, a function of the first `n` bits integrates over the atom with
 prefix `e` to `2⁻¹ ^ n` times its value at `e`. -/
 theorem setIntegral_bitPrefix_preimage_singleton_comp [CompleteSpace E]
