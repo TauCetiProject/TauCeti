@@ -820,7 +820,7 @@ theorem prod_det_mul_X_mem_multiDualWeylModule {R Φ : Type*} [CommRing R] [Fint
           (X (i, e τ l) :
             MvPolynomial (Fin (N τ) × Fin (k τ)) R)).det) := by
     refine Finset.prod_congr rfl fun τ _ ↦ ?_
-    simp only [map_prod, Matrix.map_det_map_C_mul, algebraMap_eq]
+    simp only [map_prod, AlgHom.map_det_map_C_mul, algebraMap_eq]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     congr 2; ext i l; simp
   rw [hP_eq]

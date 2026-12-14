@@ -340,7 +340,10 @@ theorem span_range_mvPolynomialMulLeft_unitary {N n : ℕ} {μ : YoungDiagram} (
     rintro _ ⟨u, rfl⟩
     exact mvPolynomialMulLeft_mem_dualWeylModule _ hf
   · let e := MvPolynomial.renameEquiv ℂ (Equiv.uniqueSigma (fun _ : Unit ↦ Fin N × Fin n))
-    have he_symm (h : MvPolynomial (Fin N × Fin n) ℂ) : e.symm h = rename (Sigma.mk ()) h := rfl
+    have he_symm (h : MvPolynomial (Fin N × Fin n) ℂ) : e.symm h = rename (Sigma.mk ()) h := by
+      simp only [e, MvPolynomial.renameEquiv_symm, MvPolynomial.renameEquiv_apply]
+      refine congrArg (fun k ↦ rename k h) (funext fun x ↦ ?_)
+      rw [Equiv.uniqueSigma_symm_apply, Subsingleton.elim default ()]
     have hspan := span_range_prodMvPolynomialMulLeft_unitary (Φ := Unit)
       (N := fun _ ↦ N) (n := fun _ ↦ n) (μ := fun _ ↦ μ) (fun _ ↦ hμ)
       (he_symm f ▸ rename_mem_multiDualWeylModule () hf)

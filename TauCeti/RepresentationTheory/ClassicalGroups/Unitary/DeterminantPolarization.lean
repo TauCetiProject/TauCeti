@@ -65,7 +65,7 @@ private theorem exists_prod_det_mul_eq_sum_unitary_fin.{u} {Φ : Type*} [Fintype
       ((ξ τ j).map C * Xmat τ).det =
       rename (Sigma.mk τ) (mvPolynomialMulLeft (ξ τ j)
         (mvPolynomialMinor ℂ (id : p τ → p τ) (Fintype.equivFin (p τ)))) := by
-    rw [mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det, map_det_map_C_mul]
+    rw [mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det, AlgHom.map_det_map_C_mul]
     congr 2; ext i l; simp [Xmat, mvPolynomialX_apply]
   have hP0_ne : P η₀ ≠ 0 := nonZeroDivisors.ne_zero <|
     Submonoid.prod_mem _ fun τ _ ↦ Submonoid.prod_mem _ fun j _ ↦ by
@@ -83,7 +83,7 @@ private theorem exists_prod_det_mul_eq_sum_unitary_fin.{u} {Φ : Type*} [Fintype
   let φ : MvPolynomial (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) ℂ →ₐ[ℂ] S :=
     aeval fun q ↦ Y q.fst q.snd.fst ((Fintype.equivFin (p q.fst)).symm q.snd.snd)
   have hφ (ξ) : φ (P ξ) = ∏ τ : Φ, ∏ j : Ω τ, ((ξ τ j).map (algebraMap ℂ S) * Y τ).det := by
-    simp only [P, map_prod, map_det_map_C_mul]
+    simp only [P, map_prod, AlgHom.map_det_map_C_mul]
     refine Finset.prod_congr rfl fun τ _ ↦ Finset.prod_congr rfl fun j _ ↦ ?_
     congr 2; ext i l; simp [φ, Xmat]
   have hres := congrArg φ hc.symm
