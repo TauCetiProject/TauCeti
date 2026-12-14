@@ -48,7 +48,7 @@ Modulo `Φ_n`, the polynomial `Φ_m` of an order `m ∤ n` is a multiple of the 
 (`TauCeti.natCast_cycloAdjIndex_dvd_mk_cyclotomic`). Over a domain of characteristic zero these
 congruences combine, as distinct cyclotomic polynomials are coprime over the fraction field: a
 polynomial divisible by `Φ_n ^ k` and by finitely many `Φ_m` is, modulo `Φ_n ^ (k + 1)`, divisible
-by the product of the corresponding multipliers (`TauCeti.prod_natCast_dvd_mk_of_cyclotomic_dvd`).
+by the product of the corresponding multipliers (`TauCeti.natCast_prod_dvd_mk_of_cyclotomic_dvd`).
 In characteristic `p`, every power of `Φ_n` divides `Φ_{n p ^ a}` for `a` large
 (`TauCeti.exists_cyclotomic_pow_dvd_cyclotomic_of_charP`). These are the cyclotomic inputs of
 Habiro's evaluation uniqueness theorem for cyclotomic completions.
@@ -73,7 +73,7 @@ while `{1}` and `{6}` are the two classes of `{1, 6}`.
 * `TauCeti.cyclotomic_mul_prime_pow_mem_span`: `Φ_{n p ^ e} ∈ (p, Φ_n)`.
 * `TauCeti.natCast_cycloAdjIndex_dvd_mk_cyclotomic`: if `m` does not divide `n`, then modulo
   `Φ_n` the polynomial `Φ_m` is a multiple of the adjacency index of `n` and `m`.
-* `TauCeti.prod_natCast_dvd_mk_of_cyclotomic_dvd`: over a domain of characteristic zero, a
+* `TauCeti.natCast_prod_dvd_mk_of_cyclotomic_dvd`: over a domain of characteristic zero, a
   polynomial divisible by `Φ_n ^ k` and by `Φ_m` for finitely many orders `m ≠ n`, with `Φ_m` a
   multiple of `P m` modulo `Φ_n`, is divisible by `∏ P m` modulo `Φ_n ^ (k + 1)`.
 * `TauCeti.exists_cyclotomic_pow_dvd_cyclotomic_of_charP`: in characteristic `p`, if infinitely
@@ -196,7 +196,7 @@ theorem natCast_cycloAdjIndex_dvd_mk_cyclotomic {m n : ℕ} (h : ¬m ∣ n) :
 /-- Over a domain of characteristic zero, let `g` be divisible by `Φ_n ^ k` and by `Φ_m` for every
 `m` in a finite set `F` of orders other than `n`, where modulo `Φ_n` each `Φ_m` is a multiple of
 `P m`. Then modulo `Φ_n ^ (k + 1)` the class of `g` is divisible by `∏_{m ∈ F} P m`. -/
-theorem prod_natCast_dvd_mk_of_cyclotomic_dvd [IsDomain R] [CharZero R] {n k : ℕ}
+theorem natCast_prod_dvd_mk_of_cyclotomic_dvd [IsDomain R] [CharZero R] {n k : ℕ}
     {F : Finset ℕ} (hnF : n ∉ F) {P : ℕ → ℕ}
     (hP : ∀ m ∈ F, (P m : AdjoinRoot (cyclotomic n R)) ∣ AdjoinRoot.mk _ (cyclotomic m R))
     {g : R[X]}

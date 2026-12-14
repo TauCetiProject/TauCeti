@@ -24,10 +24,10 @@ This is the last step of Habiro's evaluation uniqueness theorem for cyclotomic c
 
 ## Main results
 
-* `Algebra.IsAlgebraic.eq_zero_of_forall_prod_dvd`: an element divisible by the products of all
-  finite subfamilies of an infinite family of natural numbers `P i`, with the ring `P i`-adically
-  separated, vanishes.
-* `Algebra.IsAlgebraic.eq_zero_of_forall_prod_nsmul`: the same in a free module.
+* `TauCeti.eq_zero_of_forall_prod_dvd_of_isAlgebraic`: an element divisible by the products of
+  all finite subfamilies of an infinite family of natural numbers `P i`, with the ring
+  `P i`-adically separated, vanishes.
+* `TauCeti.eq_zero_of_forall_prod_nsmul_of_isAlgebraic`: the same in a free module.
 
 ## References
 
@@ -37,15 +37,15 @@ This is the last step of Habiro's evaluation uniqueness theorem for cyclotomic c
 
 public section
 
-namespace Algebra.IsAlgebraic
+namespace TauCeti
 
 variable {R : Type*} [CommRing R] [IsDomain R] [Algebra.IsAlgebraic ℤ R]
 
 /-- In a domain algebraic over `ℤ`, let `P i`, `i ∈ s`, be an infinite family of natural numbers
 at which the ring is `P i`-adically separated. An element divisible by `∏_{i ∈ t} P i` for every
 finite `t ⊆ s` vanishes. -/
-theorem eq_zero_of_forall_prod_dvd {ι : Type*} {s : Set ι} (hs : s.Infinite) {P : ι → ℕ}
-    (hsep : ∀ i ∈ s, IsHausdorff (Ideal.span {(P i : R)}) R) {a : R}
+theorem eq_zero_of_forall_prod_dvd_of_isAlgebraic {ι : Type*} {s : Set ι} (hs : s.Infinite)
+    {P : ι → ℕ} (hsep : ∀ i ∈ s, IsHausdorff (Ideal.span {(P i : R)}) R) {a : R}
     (ha : ∀ t : Finset ι, ↑t ⊆ s → ((∏ i ∈ t, P i : ℕ) : R) ∣ a) : a = 0 := by
   by_contra ha0
   obtain ⟨c, hc0, hc⟩ := (Algebra.IsAlgebraic.isAlgebraic (R := ℤ) a).exists_ne_zero_dvd
@@ -89,16 +89,16 @@ theorem eq_zero_of_forall_prod_dvd {ι : Type*} {s : Set ι} (hs : s.Infinite) {
 /-- In a free module over a domain algebraic over `ℤ`, let `P i`, `i ∈ s`, be an infinite family of
 natural numbers at which the ring is `P i`-adically separated. An element divisible by
 `∏_{i ∈ t} P i` for every finite `t ⊆ s` vanishes. -/
-theorem eq_zero_of_forall_prod_nsmul {M : Type*} [AddCommMonoid M] [Module R M] [Module.Free R M]
-    {ι : Type*} {s : Set ι} (hs : s.Infinite) {P : ι → ℕ}
+theorem eq_zero_of_forall_prod_nsmul_of_isAlgebraic {M : Type*} [AddCommMonoid M] [Module R M]
+    [Module.Free R M] {ι : Type*} {s : Set ι} (hs : s.Infinite) {P : ι → ℕ}
     (hsep : ∀ i ∈ s, IsHausdorff (Ideal.span {(P i : R)}) R) {z : M}
     (hz : ∀ t : Finset ι, ↑t ⊆ s → ∃ w : M, z = (∏ i ∈ t, P i) • w) : z = 0 := by
   -- The coordinates of `z` in a basis vanish.
   let b := Module.Free.chooseBasis R M
   refine b.repr.injective (Finsupp.ext fun j ↦ ?_)
   rw [map_zero, Finsupp.zero_apply]
-  refine eq_zero_of_forall_prod_dvd hs hsep fun t hts ↦ ?_
+  refine eq_zero_of_forall_prod_dvd_of_isAlgebraic hs hsep fun t hts ↦ ?_
   obtain ⟨w, rfl⟩ := hz t hts
   exact ⟨b.repr w j, by rw [map_nsmul, Finsupp.smul_apply, nsmul_eq_mul]⟩
 
-end Algebra.IsAlgebraic
+end TauCeti

@@ -37,9 +37,9 @@ adjacency index, and modulo `Φ_n` the polynomial `Φ_m` is a multiple of `p`
 (`TauCeti.natCast_cycloAdjIndex_dvd_mk_cyclotomic`). For finitely many such orders, a representative
 `g` of `x` is divisible by `Φ_n ^ k` and by each `Φ_m`. These polynomials are pairwise coprime
 over the fraction field, so `g = Φ_n ^ k ∏ Φ_m h`, and modulo `Φ_n ^ (k + 1)` the residue of `x`
-is divisible by the product of the primes `p` (`TauCeti.prod_natCast_dvd_mk_of_cyclotomic_dvd`).
+is divisible by the product of the primes `p` (`TauCeti.natCast_prod_dvd_mk_of_cyclotomic_dvd`).
 The residue lies in a free `R`-module, and over a domain algebraic over `ℤ` an element divisible
-by arbitrarily long such products vanishes (`Algebra.IsAlgebraic.eq_zero_of_forall_prod_nsmul`).
+by arbitrarily long such products vanishes (`TauCeti.eq_zero_of_forall_prod_nsmul_of_isAlgebraic`).
 So `Φ_n ^ (k + 1)` divides `x`.
 
 The three facts about cyclotomic polynomials cited above are in
@@ -99,7 +99,7 @@ private theorem cyclotomic_pow_dvd_of_universalValues_eq_zero [IsDomain R]
   refine (proj_eq_zero_iff_dvd f x).1 ?_
   have : Module.Free R (AdjoinRoot (cyclotomic n R ^ (k + 1))) :=
     .of_basis (AdjoinRoot.powerBasis' ((cyclotomic.monic n R).pow (k + 1))).basis
-  refine Algebra.IsAlgebraic.eq_zero_of_forall_prod_nsmul (s := s) (P := cycloAdjIndex n)
+  refine eq_zero_of_forall_prod_nsmul_of_isAlgebraic (s := s) (P := cycloAdjIndex n)
     (hadj.sdiff (Finset.finite_toSet _)) (fun m hm ↦ cycloAdjacent_iff_isHausdorff.1 hm.1.2)
     fun t hts ↦ ?_
   -- A representative `g` of `x` modulo `Φ_n ^ (k + 1) ∏_{m ∈ t} Φ_m`.
@@ -117,7 +117,7 @@ private theorem cyclotomic_pow_dvd_of_universalValues_eq_zero [IsDomain R]
       ← hrep (f' := ⟨_, cyclotomic_mem_cycloIndex (hTS (hts hm).1.1)⟩)
         (dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ hm) _)]
     exact hT (hts hm).1.1
-  obtain ⟨w, hw⟩ := prod_natCast_dvd_mk_of_cyclotomic_dvd (fun h ↦ hs (hts h) dvd_rfl)
+  obtain ⟨w, hw⟩ := natCast_prod_dvd_mk_of_cyclotomic_dvd (fun h ↦ hs (hts h) dvd_rfl)
     (fun m hm ↦ natCast_cycloAdjIndex_dvd_mk_cyclotomic (hs (hts hm))) hgk hgt
   exact ⟨w, by rw [hrep (dvd_mul_right _ _), hw, nsmul_eq_mul]⟩
 
