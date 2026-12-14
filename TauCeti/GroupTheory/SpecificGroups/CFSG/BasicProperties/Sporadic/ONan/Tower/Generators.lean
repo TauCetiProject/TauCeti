@@ -79,7 +79,6 @@ theorem closure_range_onanGen : Subgroup.closure (Set.range onanGen) = ⊤ := by
 /-- The eight letters in which the relators of the presented group of `O'N` are written: the
 letters `0, …, 6` are the generators `a`, `b`, `c`, `d`, `e`, `f`, `g`, and the letter `7` is
 the inverse of `g`. -/
-@[expose]
 def onanLetter : Fin 8 → onanPresentation.Group :=
   ![onanGen 0, onanGen 1, onanGen 2, onanGen 3, onanGen 4, onanGen 5, onanGen 6, (onanGen 6)⁻¹]
 
@@ -90,7 +89,7 @@ theorem onanLetter_castSucc (i : Fin 7) : onanLetter i.castSucc = onanGen i := b
 
 /-- The last letter is the inverse of the generator `g`. -/
 @[simp]
-theorem onanLetter_last : onanLetter (Fin.last 7) = (onanGen 6)⁻¹ := rfl
+theorem onanLetter_last : onanLetter (Fin.last 7) = (onanGen 6)⁻¹ := (rfl)
 
 /-- The relators of `TauCeti.Sporadic.onanPresentation` as words in the eight letters
 `TauCeti.Sporadic.onanLetter`. The first two words are the products of `g` and its inverse
