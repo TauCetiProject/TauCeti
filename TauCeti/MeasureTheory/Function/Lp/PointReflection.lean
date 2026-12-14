@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
-import TauCeti.MeasureTheory.Group.Measure
+-- `TauCeti.sub_mem_iff_symm` appears in the statements of the inverse lemmas.
+public import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Point reflections of `Lᵖ`
@@ -24,8 +25,6 @@ with functions on its reflection.
 
 ## Main declarations
 
-* `TauCeti.div_mem_iff_symm`, `TauCeti.sub_mem_iff_symm`: if `x ↦ g / x` (or `x ↦ g - x`) maps
-  `t` onto `s`, then it maps `s` onto `t`.
 * `MeasureTheory.Measure.reflectLp`: the point reflection `f ↦ f (g - ·)` from `Lᵖ(s, F)` to
   `Lᵖ(t, F)`, as a linear isometric equivalence.
 * `MeasureTheory.Measure.coeFn_reflectLp`: the reflection is almost everywhere precomposition by
@@ -40,17 +39,6 @@ noncomputable section
 
 open MeasureTheory
 open scoped ENNReal
-
-namespace TauCeti
-
-/-- If `x ↦ g / x` maps `t` onto `s`, then it maps `s` onto `t`, since it is an involution. -/
-@[to_additive /-- If the point reflection `x ↦ g - x` maps `t` onto `s`, then it maps `s` onto `t`,
-since it is an involution. -/]
-theorem div_mem_iff_symm {G : Type*} [CommGroup G] {g : G} {s t : Set G}
-    (hs : ∀ x, g / x ∈ s ↔ x ∈ t) (x : G) : g / x ∈ t ↔ x ∈ s := by
-  rw [← hs, div_div_cancel]
-
-end TauCeti
 
 namespace MeasureTheory.Measure
 
