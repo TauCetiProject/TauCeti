@@ -66,7 +66,8 @@ forms. In total there are `p⁴ + p³ - p²` nonmaximal forms among `p⁶`.
 * `TauCeti.BinaryQuadraticForm.isMaximalAt_rootAlgebra_iff_not_sq_dvd_discrim`: for odd `p`, it is
   maximal at `p` iff `p² ∤ b² - 4ac`.
 * `TauCeti.BinaryQuadraticForm.isMaximalAt_rootAlgebra_congr`: maximality at `p` only depends on
-  the form modulo `p²`.
+  the form modulo `p²`; in particular it can be read off the canonical lift of the reduction
+  (`TauCeti.BinaryQuadraticForm.isMaximalAt_rootAlgebra_iff_val_lift`).
 * `TauCeti.BinaryQuadraticForm.maximalProportion_eq`: `β₂(p) = (1 - p⁻¹)(1 + p⁻¹ - p⁻³)` for every
   prime `p`.
 * `TauCeti.BinaryQuadraticForm.maximalProportion_two`: `β₂(2) = 11/16`.
@@ -252,11 +253,6 @@ private theorem card_isBadRoot_of_red_ne_zero {r : ZMod (p ^ 2)} (hr : red p r �
     show red p r ^ 2 + -(2 * red p r) * red p r = -(red p r ^ 2) by ring, neg_neg]
   exact pow_ne_zero 2 hr
 
-/-- The canonical lift of the coefficients reduces back to the form. -/
-private theorem map_val_mk (f : BinaryQuadraticForm (ZMod (p ^ 2))) :
-    (⟨f.a.val, f.b.val, f.c.val⟩ : BinaryQuadraticForm ℤ).map (Int.castRingHom _) = f := by
-  ext <;> simp
-
 /-- There are `p⁴ + p³ - p²` forms modulo `p²` whose ring is not maximal at `p`. -/
 private theorem card_not_isMaximalAt :
     Nat.card {f : BinaryQuadraticForm (ZMod (p ^ 2)) //
@@ -308,6 +304,16 @@ theorem isMaximalAt_rootAlgebra_congr (hp : p.Prime) {f g : BinaryQuadraticForm 
   have := Fact.mk hp
   rw [← not_iff_not, not_isMaximalAt_iff_exists_isBadRoot, not_isMaximalAt_iff_exists_isBadRoot,
     h]
+
+/-- The ring of an integral form is maximal at `p` iff the ring of the canonical lift of its
+reduction modulo `p²` is; this is the form in which `maximalProportion` counts it. -/
+theorem isMaximalAt_rootAlgebra_iff_val_lift (hp : p.Prime) (g : BinaryQuadraticForm ℤ) :
+    IsMaximalAt (p : ℤ) (RootAlgebra g) ↔
+      IsMaximalAt (p : ℤ) (RootAlgebra (⟨(g.map (Int.castRingHom (ZMod (p ^ 2)))).a.val,
+        (g.map (Int.castRingHom (ZMod (p ^ 2)))).b.val,
+        (g.map (Int.castRingHom (ZMod (p ^ 2)))).c.val⟩ : BinaryQuadraticForm ℤ)) :=
+  have := Fact.mk hp
+  isMaximalAt_rootAlgebra_congr hp (map_val_mk _).symm
 
 section Proportion
 
