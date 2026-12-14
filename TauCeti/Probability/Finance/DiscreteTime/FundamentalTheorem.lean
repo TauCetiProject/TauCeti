@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Finance.DiscreteTime.Basic
 public import TauCeti.Geometry.Convex.Cone.Alternative
+public import TauCeti.MeasureTheory.Integral.Bochner.Dirac
 
 /-!
 # The first fundamental theorem of asset pricing in discrete time
@@ -50,6 +51,7 @@ public section
 noncomputable section
 
 open MeasureTheory Finset
+open scoped NNReal
 
 namespace TauCeti.Finance
 
@@ -90,38 +92,12 @@ private theorem gains_ite_indicator_single {t : ℕ} (ht : t < T) (A : Set Ω)
   rw [gains_eq_sum_dotProduct, sum_eq_single_of_mem t (mem_range.2 ht) fun k _ hk ↦ by simp [hk]]
   by_cases hω : ω ∈ A <;> simp [hω, single_dotProduct]
 
-/-- The measure with mass `q c` at each point `c` of positive `P`-mass (and mass `0` where
-`q c < 0`). -/
-private def weightedDirac [Fintype {ω // P {ω} ≠ 0}] (q : {ω // P {ω} ≠ 0} → ℝ) : Measure Ω :=
-  ∑ c, ENNReal.ofReal (q c) • Measure.dirac (c : Ω)
-
-/-- The mass `weightedDirac q` gives a measurable set. -/
-private theorem weightedDirac_apply [Fintype {ω // P {ω} ≠ 0}] (q : {ω // P {ω} ≠ 0} → ℝ)
-    {s : Set Ω} (hs : MeasurableSet s) :
-    weightedDirac q s = ∑ c, ENNReal.ofReal (q c) * s.indicator 1 (c : Ω) := by
-  simp [weightedDirac, Measure.dirac_apply' _ hs]
-
-/-- `weightedDirac q` is a finite measure. -/
-private instance isFiniteMeasure_weightedDirac [Fintype {ω // P {ω} ≠ 0}]
-    (q : {ω // P {ω} ≠ 0} → ℝ) : IsFiniteMeasure (weightedDirac q) :=
-  ⟨by simp [weightedDirac, ENNReal.sum_lt_top]⟩
-
-/-- Integrals under `weightedDirac q` with `q ≥ 0` are weighted sums. -/
-private theorem integral_weightedDirac [Fintype {ω // P {ω} ≠ 0}]
-    {q : {ω // P {ω} ≠ 0} → ℝ} (hq : 0 ≤ q) {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {g : Ω → E} (hg : StronglyMeasurable g) :
-    ∫ ω, g ω ∂weightedDirac q = ∑ c, q c • g c := by
-  rw [weightedDirac, integral_finsetSum_measure (s := univ)
-    (μ := fun c : {ω // P {ω} ≠ 0} ↦ ENNReal.ofReal (q c) • Measure.dirac (c : Ω)) fun c _ ↦
-    (integrable_dirac' hg eNorm_lt_top).smul_measure ENNReal.ofReal_ne_top]
-  simp [integral_smul_measure, integral_dirac' _ _ hg, ENNReal.toReal_ofReal (hq _)]
-
 /-- Weights `q ≥ 0` on the points of positive mass that are orthogonal to all terminal gains
-define a measure under which the prices stopped at `T` form a martingale. -/
-private theorem martingale_weightedDirac [Finite Ω] [Fintype {ω // P {ω} ≠ 0}]
-    (hX : ∀ t ≤ T, StronglyMeasurable[ℱ t] (X t)) {q : {ω // P {ω} ≠ 0} → ℝ} (hq : 0 ≤ q)
-    (hqK : ∀ v ∈ chargedGains P ℱ X T, q ⬝ᵥ v = 0) :
-    Martingale (fun t ↦ X (min t T)) ℱ (weightedDirac q) := by
+define a measure `∑ c, q c • δ_c` under which the prices stopped at `T` form a martingale. -/
+private theorem martingale_sum_smul_dirac [Finite Ω] [Fintype {ω // P {ω} ≠ 0}]
+    (hX : ∀ t ≤ T, StronglyMeasurable[ℱ t] (X t)) {q : {ω // P {ω} ≠ 0} → ℝ≥0}
+    (hqK : ∀ v ∈ chargedGains P ℱ X T, (fun c ↦ (q c : ℝ)) ⬝ᵥ v = 0) :
+    Martingale (fun t ↦ X (min t T)) ℱ (∑ c, q c • Measure.dirac (c : Ω)) := by
   classical
   refine martingale_of_setIntegral_eq_succ
     (fun t ↦ (hX _ (min_le_right t T)).mono (ℱ.mono (min_le_left t T)))
@@ -132,8 +108,8 @@ private theorem martingale_weightedDirac [Finite Ω] [Fintype {ω // P {ω} ≠ 
   simp only [min_eq_left ht.le, min_eq_left (Nat.add_one_le_of_lt ht)]
   have hA' := ℱ.le t A hA
   rw [← integral_indicator hA', ← integral_indicator hA',
-    integral_weightedDirac hq (((hX t ht.le).mono (ℱ.le t)).indicator hA'),
-    integral_weightedDirac hq (((hX (t + 1) ht).mono (ℱ.le _)).indicator hA')]
+    (((hX t ht.le).mono (ℱ.le t)).indicator hA').integral_finsetSum_smul_dirac,
+    (((hX (t + 1) ht).mono (ℱ.le _)).indicator hA').integral_finsetSum_smul_dirac]
   ext i
   -- Orthogonality to the gains of one unit of asset `i` held over `(t, t + 1]` on `A`.
   have hH : StronglyAdapted ℱ fun k ↦
@@ -171,31 +147,36 @@ theorem nonempty_equivMartingaleMeasures_of_noArbitrage [Finite Ω] [IsProbabili
       fun ω _ ↦ not_not.1 fun hω ↦ h ⟨⟨ω, hω⟩⟩
     simp at hP
   have hW : 0 < ∑ c, w c := sum_pos (fun c _ ↦ hw c) univ_nonempty
-  set q := (∑ c, w c)⁻¹ • w
-  have hq : ∀ c, 0 < q c := fun c ↦ mul_pos (inv_pos.2 hW) (hw c)
-  have hprob : IsProbabilityMeasure (weightedDirac q) := by
+  -- The normalised weights.
+  let q : {ω // P {ω} ≠ 0} → ℝ≥0 := fun c ↦ ⟨(∑ c, w c)⁻¹ * w c, (mul_pos (inv_pos.2 hW) (hw c)).le⟩
+  have hq_coe : ∀ c, (q c : ℝ) = (∑ c, w c)⁻¹ * w c := fun c ↦ NNReal.coe_mk _ _
+  have hq : ∀ c, 0 < q c := fun c ↦ NNReal.coe_pos.1 (mul_pos (inv_pos.2 hW) (hw c))
+  have hprob : IsProbabilityMeasure (∑ c, q c • Measure.dirac (c : Ω)) := by
     refine ⟨?_⟩
-    rw [weightedDirac_apply q MeasurableSet.univ]
+    rw [TauCeti.finsetSum_smul_dirac_apply _ _ _ MeasurableSet.univ]
     simp only [Set.indicator_univ, Pi.one_apply, mul_one]
-    rw [← ENNReal.ofReal_sum_of_nonneg fun c _ ↦ (hq c).le]
-    simp [q, ← mul_sum, inv_mul_cancel₀ hW.ne']
-  refine ⟨weightedDirac q, mem_equivMartingaleMeasures_iff.2 ⟨mem_martingaleMeasures_iff.2
-    ⟨hprob, ?_, martingale_weightedDirac hX (fun c ↦ (hq c).le) fun v hv ↦ ?_⟩, ?_⟩⟩
-  · -- `weightedDirac q` charges only points of positive `P`-mass.
+    rw [← ENNReal.ofNNReal_finsetSum, ENNReal.coe_eq_one, ← NNReal.coe_inj, NNReal.coe_sum]
+    simp [hq_coe, ← mul_sum, inv_mul_cancel₀ hW.ne']
+  refine ⟨∑ c, q c • Measure.dirac (c : Ω), mem_equivMartingaleMeasures_iff.2
+    ⟨mem_martingaleMeasures_iff.2 ⟨hprob, ?_, martingale_sum_smul_dirac hX fun v hv ↦ ?_⟩, ?_⟩⟩
+  · -- The measure charges only points of positive `P`-mass.
     refine Measure.AbsolutelyContinuous.mk fun s hs hPs ↦ ?_
-    rw [weightedDirac_apply q hs]
+    rw [TauCeti.finsetSum_smul_dirac_apply _ _ _ hs]
     refine sum_eq_zero fun c _ ↦ ?_
     have hc : (c : Ω) ∉ s := fun hc ↦
       c.property (measure_mono_null (Set.singleton_subset_iff.2 hc) hPs)
     simp [hc]
-  · rw [smul_dotProduct, hwK v hv, smul_zero]
-  · -- `weightedDirac q` charges every point of positive `P`-mass.
+  · have hqw : (fun c ↦ (q c : ℝ)) = (∑ c, w c)⁻¹ • w := by
+      ext c
+      rw [hq_coe, Pi.smul_apply, smul_eq_mul]
+    rw [hqw, smul_dotProduct, hwK v hv, smul_zero]
+  · -- The measure charges every point of positive `P`-mass.
     refine Measure.AbsolutelyContinuous.mk fun s hs hQs ↦ ?_
-    rw [weightedDirac_apply q hs, sum_eq_zero_iff] at hQs
+    rw [TauCeti.finsetSum_smul_dirac_apply _ _ _ hs, sum_eq_zero_iff] at hQs
     refine (measure_null_iff_singleton s.to_countable).2 fun ω hω ↦ not_not.1 fun h ↦ ?_
     have := hQs ⟨ω, h⟩ (mem_univ _)
-    rw [Set.indicator_of_mem hω, Pi.one_apply, mul_one, ENNReal.ofReal_eq_zero] at this
-    exact absurd this (not_le.2 (hq _))
+    rw [Set.indicator_of_mem hω, Pi.one_apply, mul_one, ENNReal.coe_eq_zero] at this
+    exact (hq _).ne' this
 
 /-- **The first fundamental theorem of asset pricing.** On a finite sample space, for a
 probability measure `P` and prices with `X t` `ℱ t`-measurable for `t ≤ T`, the market has no
