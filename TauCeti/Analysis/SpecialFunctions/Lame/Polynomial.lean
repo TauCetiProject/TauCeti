@@ -528,13 +528,9 @@ theorem lameTypeFactor_neg (k : ℝ) (s c d : Bool) (z : ℝ) :
 theorem lameTypeFactor_two_mul_legendreK_sub {k : ℝ} (hk : k ^ 2 < 1) (s c d : Bool) (z : ℝ) :
     lameTypeFactor k s c d (2 * legendreK k - z) =
       (if c then -1 else 1) * lameTypeFactor k s c d z := by
-  have hsn : jacobiSn k (2 * legendreK k - z) = jacobiSn k z := by
-    rw [sub_eq_neg_add, Real.jacobiSn_antiperiodic hk, Real.jacobiSn_neg, neg_neg]
-  have hcn : jacobiCn k (2 * legendreK k - z) = -jacobiCn k z := by
-    rw [sub_eq_neg_add, Real.jacobiCn_antiperiodic hk, Real.jacobiCn_neg]
-  have hdn : jacobiDn k (2 * legendreK k - z) = jacobiDn k z := by
-    rw [sub_eq_neg_add, Real.jacobiDn_periodic hk, Real.jacobiDn_neg]
-  cases s <;> cases c <;> cases d <;> simp [lameTypeFactor_def, hsn, hcn, hdn]
+  cases s <;> cases c <;> cases d <;>
+    simp [lameTypeFactor_def, Real.jacobiSn_two_mul_legendreK_sub hk,
+      Real.jacobiCn_two_mul_legendreK_sub hk, Real.jacobiDn_two_mul_legendreK_sub hk]
 
 /-- The polynomial `ξ^s (1 - ξ)^c (1 - k²ξ)^d`, whose value at `ξ = sn² z` is the square of the
 type factor `sn^s cn^c dn^d` at `z`. -/
@@ -549,6 +545,14 @@ private theorem lameTypeFactor_sq {k : ℝ} (hk : k ^ 2 ≤ 1) (s c d : Bool) (z
     linear_combination Real.jacobiDn_sq_add_sq_mul_jacobiSn_sq hk z
   cases s <;> cases c <;> cases d <;>
     simp [lameTypeFactor_def, typeFactorSq, mul_pow, hcn, hdn]
+
+/-- The value of `ξ^s (1 - ξ)^c (1 - k²ξ)^d P(ξ)²` at `ξ = sn² z` is the square of
+`sn^s cn^c dn^d P(sn²)` at `z`. -/
+private theorem eval_typeFactorSq_mul_sq {k : ℝ} (hk : k ^ 2 ≤ 1) (s c d : Bool) (P : ℝ[X])
+    (z : ℝ) :
+    (typeFactorSq k s c d * P ^ 2).eval (jacobiSn k z ^ 2) =
+      (lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2)) ^ 2 := by
+  rw [eval_mul, eval_pow, ← lameTypeFactor_sq hk, mul_pow]
 
 private theorem typeFactorSq_ne_zero (k : ℝ) (s c d : Bool) : typeFactorSq k s c d ≠ 0 := by
   have h₁ : (1 - X : ℝ[X]) ≠ 0 := fun h ↦ by simpa using congrArg (eval 0) h
@@ -580,7 +584,7 @@ private theorem mul_deriv_lameTypeFactor_mul_eval {k : ℝ} (hk : k ^ 2 < 1) (s 
   have hsq : (fun z ↦ u z ^ 2) =
       fun z ↦ (typeFactorSq k s c d * P ^ 2).eval (jacobiSn k z ^ 2) := by
     funext z
-    rw [hu, eval_mul, eval_pow, ← lameTypeFactor_sq hk.le, mul_pow]
+    rw [hu, eval_typeFactorSq_mul_sq hk.le]
   rw [hsq] at h₁
   have h₂ := ((typeFactorSq k s c d * P ^ 2).hasDerivAt _).comp z
     (Real.hasDerivAt_jacobiSn_sq hk z)
@@ -613,10 +617,8 @@ private theorem C_sq_mul_mul_eq_typeFactorSq_mul_wronskian_sq {k : ℝ} (hk : k 
   set V := typeFactorSq k s' c' d' * P' ^ 2 with hV
   refine sub_eq_zero.1 (eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero hk
     (s := false) (c := false) (d := false) fun z ↦ ?_)
-  have hUz : U.eval (jacobiSn k z ^ 2) = u z ^ 2 := by
-    rw [hU, eval_mul, eval_pow, ← lameTypeFactor_sq hk.le, hu, mul_pow]
-  have hVz : V.eval (jacobiSn k z ^ 2) = w z ^ 2 := by
-    rw [hV, eval_mul, eval_pow, ← lameTypeFactor_sq hk.le, hw, mul_pow]
+  have hUz : U.eval (jacobiSn k z ^ 2) = u z ^ 2 := eval_typeFactorSq_mul_sq hk.le s c d P z
+  have hVz : V.eval (jacobiSn k z ^ 2) = w z ^ 2 := eval_typeFactorSq_mul_sq hk.le s' c' d' P' z
   have hΦ := lameTypeFactor_sq hk.le true true true z
   have hA : u z * deriv u z = jacobiSn k z * (jacobiCn k z * jacobiDn k z) *
       (derivative U).eval (jacobiSn k z ^ 2) :=
@@ -652,13 +654,15 @@ private theorem eq_zero_of_C_sq_mul_mul_eq {k : ℝ} (hk₀ : k ≠ 0) {U V G : 
     natDegree_typeFactorSq hk₀, lameTypeDegree_scd, hUV] at hdeg
   omega
 
-/-- For `k ≠ 0` and `k² < 1`, two Lamé polynomials of the same order and eigenvalue are
-proportional as solutions of Lamé's equation. -/
-private theorem exists_ofReal_lameTypeFactor_mul_eval_eq_smul {k : ℝ} (hk₀ : k ≠ 0)
+/-- For `k ≠ 0` and `k² < 1`, two Lamé polynomials of the same order and eigenvalue have zero
+Wronskian as solutions of Lamé's equation. -/
+private theorem wronskian_ofReal_lameTypeFactor_mul_eval_eq_zero {k : ℝ} (hk₀ : k ≠ 0)
     (hk : k ^ 2 < 1) {n : ℕ} {h : ℝ} {s c d s' c' d' : Bool} {P P' : ℝ[X]}
     (hP : IsLamePolynomial n k h s c d P) (hP' : IsLamePolynomial n k h s' c' d' P') :
-    ∃ κ : ℂ, (fun z ↦ ((lameTypeFactor k s' c' d' z * P'.eval (jacobiSn k z ^ 2) : ℝ) : ℂ)) =
-      κ • fun z ↦ ((lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2) : ℝ) : ℂ) := by
+    ((lameTypeFactor k s c d 0 * P.eval (jacobiSn k 0 ^ 2) : ℝ) : ℂ) *
+        deriv (fun z ↦ ((lameTypeFactor k s' c' d' z * P'.eval (jacobiSn k z ^ 2) : ℝ) : ℂ)) 0 -
+      deriv (fun z ↦ ((lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2) : ℝ) : ℂ)) 0 *
+        ((lameTypeFactor k s' c' d' 0 * P'.eval (jacobiSn k 0 ^ 2) : ℝ) : ℂ) = 0 := by
   have hderiv {f : ℝ → ℝ} (hf : Differentiable ℝ f) (x : ℝ) :
       deriv (fun z ↦ (f z : ℂ)) x = deriv f x :=
     (hf x).hasDerivAt.ofReal_comp.deriv
@@ -676,20 +680,8 @@ private theorem exists_ofReal_lameTypeFactor_mul_eval_eq_smul {k : ℝ} (hk₀ :
     (mul_ne_zero (typeFactorSq_ne_zero k s c d) (pow_ne_zero 2 hP.ne_zero))
     (mul_ne_zero (typeFactorSq_ne_zero k s' c' d') (pow_ne_zero 2 hP'.ne_zero))
     ((hdeg hP).trans (hdeg hP').symm) (C_sq_mul_mul_eq_typeFactorSq_mul_wronskian_sq hk hW)
-  refine hP.isHillSolution.exists_eq_smul_of_wronskian_eq_zero (continuous_lamePotential _ _)
-    hP'.isHillSolution (ofReal_lameTypeFactor_mul_eval_ne_zero hk hP.ne_zero) ?_
   rw [hderiv hud, hderiv hwd]
   exact_mod_cast hW0
-
-/-- If `w = κ u` is nonzero and `u ∘ f = a u`, `w ∘ f = b w`, then `a = b`. -/
-private theorem eq_of_forall_comp_eq_mul {u w : ℝ → ℂ} {κ a b : ℂ} {f : ℝ → ℝ}
-    (hw : w = κ • u) (hw0 : w ≠ 0) (hu : ∀ z, u (f z) = a * u z)
-    (hwf : ∀ z, w (f z) = b * w z) : a = b := by
-  obtain ⟨z, hz⟩ := Function.ne_iff.1 hw0
-  have h₁ := hwf z
-  rw [hw] at h₁ hz
-  simp only [Pi.smul_apply, smul_eq_mul, hu z, Pi.zero_apply] at h₁ hz
-  exact mul_right_cancel₀ hz (by linear_combination h₁)
 
 /-- **A Lamé eigenvalue has Lamé polynomials of one type only.** For `k ≠ 0` and `k² < 1`, if
 `sn^s cn^c dn^d P(sn²)` and `sn^s' cn^c' dn^d' P'(sn²)` are Lamé polynomials of the same order
@@ -699,7 +691,8 @@ Lemma 3.3). The hypothesis `k ≠ 0` is needed: at `k = 0` the Lamé polynomials
 theorem IsLamePolynomial.type_eq {k : ℝ} (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) {n : ℕ} {h : ℝ}
     {s c d s' c' d' : Bool} {P P' : ℝ[X]} (hP : IsLamePolynomial n k h s c d P)
     (hP' : IsLamePolynomial n k h s' c' d' P') : s = s' ∧ c = c' ∧ d = d' := by
-  obtain ⟨κ, hκ⟩ := exists_ofReal_lameTypeFactor_mul_eval_eq_smul hk₀ hk hP hP'
+  have hW := wronskian_ofReal_lameTypeFactor_mul_eval_eq_zero hk₀ hk hP hP'
+  have hu0 := ofReal_lameTypeFactor_mul_eval_ne_zero hk (s := s) (c := c) (d := d) hP.ne_zero
   have hw0 := ofReal_lameTypeFactor_mul_eval_ne_zero hk (s := s') (c := c') (d := d')
     hP'.ne_zero
   have hneg {s c d : Bool} {P : ℝ[X]} (z : ℝ) :
@@ -713,12 +706,14 @@ theorem IsLamePolynomial.type_eq {k : ℝ} (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) {n
           P.eval (jacobiSn k (2 * legendreK k - z) ^ 2) : ℝ) : ℂ) =
         (if c then -1 else 1) *
           ((lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2) : ℝ) : ℂ) := by
-    rw [lameTypeFactor_two_mul_legendreK_sub hk, sub_eq_neg_add, Real.jacobiSn_antiperiodic hk,
-      Real.jacobiSn_neg, neg_neg]
+    rw [lameTypeFactor_two_mul_legendreK_sub hk, Real.jacobiSn_two_mul_legendreK_sub hk]
     split_ifs <;> push_cast <;> ring
-  have hs := eq_of_forall_comp_eq_mul (f := Neg.neg) hκ hw0 (fun z ↦ hneg z) (fun z ↦ hneg z)
-  have hc := eq_of_forall_comp_eq_mul (f := (2 * legendreK k - ·)) hκ hw0 (fun z ↦ hrefl z)
-    (fun z ↦ hrefl z)
+  have hs : (if s then -1 else 1 : ℂ) = if s' then -1 else 1 := by_contra fun hne ↦
+    hP.isHillSolution.wronskian_ne_zero_of_ne (continuous_lamePotential _ _) hP'.isHillSolution
+      hu0 hw0 (f := Neg.neg) hne (fun z ↦ hneg z) (fun z ↦ hneg z) hW
+  have hc : (if c then -1 else 1 : ℂ) = if c' then -1 else 1 := by_contra fun hne ↦
+    hP.isHillSolution.wronskian_ne_zero_of_ne (continuous_lamePotential _ _) hP'.isHillSolution
+      hu0 hw0 (f := (2 * legendreK k - ·)) hne (fun z ↦ hrefl z) (fun z ↦ hrefl z) hW
   have hs' : s = s' := by revert hs; cases s <;> cases s' <;> norm_num
   have hc' : c = c' := by revert hc; cases c <;> cases c' <;> norm_num
   subst hs' hc'
