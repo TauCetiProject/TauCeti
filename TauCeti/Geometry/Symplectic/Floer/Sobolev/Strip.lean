@@ -41,7 +41,7 @@ essentially bounded, the linearization of the Floer coefficients is the realizat
 the strict derivative of the Floer section at `x₀`
 (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_floerStripSobolevOperator`); at the
 reference map, `x₀ = 0`, it is `D_w`
-(`TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_floerStripSobolevOperator_zero`). This is
+(`TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_zero_floerStripSobolevOperator`). This is
 how surjectivity and Fredholm properties of `D_w`, such as the surjectivity of the universal
 operator obtained by adding Hamiltonian variations
 (`TauCeti.SymplecticForm.range_floerStripSobolevOperator_sup_span_hamiltonianVariations_eq_top`),
@@ -58,7 +58,7 @@ and Sard–Smale theorems require.
 * `TauCeti.SymplecticForm.floerStripSobolevOperator_jetLp_ae_eq`: on the jet of a test section the
   realization is the linearized Floer operator.
 * `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_floerStripSobolevOperator`,
-  `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_floerStripSobolevOperator_zero`: the
+  `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_zero_floerStripSobolevOperator`: the
   realization is the strict derivative of the Floer section of the strip.
 
 ## References
@@ -206,7 +206,7 @@ hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection`, with Hami
 fields differentiable along `w`, the strict derivative of the Floer section on `W^{1,p}_F` of the
 strip around `w` at `0` is the Sobolev realization `D_w` of the linearized Floer operator along
 `w`. -/
-theorem hasStrictFDerivAt_floerSection_floerStripSobolevOperator_zero (hp : 2 < p)
+theorem hasStrictFDerivAt_floerSection_zero_floerStripSobolevOperator (hp : 2 < p)
     (hpt : p ≠ ∞) (hJc : Continuous (Function.uncurry J))
     (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
     (hJ'c : Continuous (Function.uncurry J')) (hG'c : Continuous (Function.uncurry G'))
