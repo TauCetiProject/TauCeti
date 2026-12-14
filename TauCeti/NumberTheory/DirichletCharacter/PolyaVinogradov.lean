@@ -50,11 +50,11 @@ The same Fourier expansion, with each geometric sum of length `H` at the frequen
 (`DirichletCharacter.norm_intervalSum_le_inv_sqrt_mul_sum_min`). Bounding the cosecant sum by
 comparison with `∫ 1 / sin` (`Real.sum_inv_sin_pi_mul_div_lt`) yields
 `‖S_χ(M, H)‖ < (2 / π) √N log (4N / π)` for primitive nonprincipal `χ`
-(`DirichletCharacter.norm_intervalSum_lt`), hence `‖S_χ(M, H)‖ < √N log N`
-(`DirichletCharacter.norm_intervalSum_lt_sqrt_mul_log`), and, through the reduction to the
-conductor, a bound for the maximal interval sum of every nonprincipal character
-(`DirichletCharacter.maxIntervalSum_lt_pow_mul`). This follows C. Pomerance, *Remarks on the
-Pólya–Vinogradov inequality*, Integers 11 (2011), displays (4)–(10).
+(`DirichletCharacter.norm_intervalSum_lt_two_div_pi_mul_sqrt_mul_log`), hence
+`‖S_χ(M, H)‖ < √N log N` (`DirichletCharacter.norm_intervalSum_lt_sqrt_mul_log`), and,
+through the reduction to the conductor, a bound for the maximal interval sum of every nonprincipal
+character (`DirichletCharacter.maxIntervalSum_lt_pow_mul`). This follows C. Pomerance, *Remarks on
+the Pólya–Vinogradov inequality*, Integers 11 (2011), displays (4)–(10).
 -/
 
 public section
@@ -209,8 +209,8 @@ theorem norm_intervalSum_le_inv_sqrt_mul_sum_min (χ : DirichletCharacter ℂ N)
 Dirichlet character `χ` modulo `N`, every interval sum satisfies
 `‖S_χ(M, H)‖ < (2 / π) √N log (4N / π)`. Since `log (4N / π) = log N + log (4 / π)`, this is
 slightly sharper than the classical form `(2 / π) √N (log N + log (4 / π) + π² / (12 N²))`. -/
-theorem norm_intervalSum_lt (χ : DirichletCharacter ℂ N) (hχ : χ.IsPrimitive) (hχ₀ : χ ≠ 1)
-    (M : ℤ) (H : ℕ) :
+theorem norm_intervalSum_lt_two_div_pi_mul_sqrt_mul_log (χ : DirichletCharacter ℂ N)
+    (hχ : χ.IsPrimitive) (hχ₀ : χ ≠ 1) (M : ℤ) (H : ℕ) :
     ‖χ.intervalSum M H‖ < 2 / π * √N * Real.log (4 * N / π) := by
   calc
     _ ≤ (√N)⁻¹ * ∑ b ∈ Ico 1 N, min (H : ℝ) (Real.sin (π * b / N))⁻¹ :=
@@ -226,10 +226,11 @@ theorem norm_intervalSum_lt (χ : DirichletCharacter ℂ N) (hχ : χ.IsPrimitiv
 
 /-- The maximal interval sum of a primitive nonprincipal complex Dirichlet character `χ` modulo
 `N` satisfies `M_χ < (2 / π) √N log (4N / π)`. -/
-theorem maxIntervalSum_lt (χ : DirichletCharacter ℂ N) (hχ : χ.IsPrimitive) (hχ₀ : χ ≠ 1) :
+theorem maxIntervalSum_lt_two_div_pi_mul_sqrt_mul_log (χ : DirichletCharacter ℂ N)
+    (hχ : χ.IsPrimitive) (hχ₀ : χ ≠ 1) :
     χ.maxIntervalSum < 2 / π * √N * Real.log (4 * N / π) := by
   obtain ⟨M, -, H, -, h⟩ := χ.exists_norm_intervalSum_eq_maxIntervalSum
-  exact h ▸ χ.norm_intervalSum_lt hχ hχ₀ M H
+  exact h ▸ χ.norm_intervalSum_lt_two_div_pi_mul_sqrt_mul_log hχ hχ₀ M H
 
 /-- **Classical explicit Pólya–Vinogradov inequality for nonprincipal characters.** A
 nonprincipal complex Dirichlet character `χ` modulo `N` with conductor `c` satisfies
@@ -239,7 +240,7 @@ theorem maxIntervalSum_lt_pow_mul (χ : DirichletCharacter ℂ N) (hχ : χ ≠ 
     χ.maxIntervalSum < 2 ^ ω (radical N / (radical N).gcd χ.conductor) *
       (2 / π * √χ.conductor * Real.log (4 * χ.conductor / π)) :=
   (χ.maxIntervalSum_le_pow_mul_maxIntervalSum_primitiveCharacter hχ).trans_lt <|
-    mul_lt_mul_of_pos_left (χ.primitiveCharacter.maxIntervalSum_lt
+    mul_lt_mul_of_pos_left (χ.primitiveCharacter.maxIntervalSum_lt_two_div_pi_mul_sqrt_mul_log
       χ.primitiveCharacter_isPrimitive (mt χ.primitiveCharacter_eq_one_iff.mp hχ))
       (by positivity)
 
@@ -265,7 +266,8 @@ theorem norm_intervalSum_lt_sqrt_mul_log (χ : DirichletCharacter ℂ N) (hχ : 
     rw [div_mul_eq_mul_div, div_le_iff₀ Real.pi_pos]
     linarith
   calc
-    _ < 2 / π * √N * Real.log (4 * N / π) := χ.norm_intervalSum_lt hχ hχ₀ M H
+    _ < 2 / π * √N * Real.log (4 * N / π) :=
+      χ.norm_intervalSum_lt_two_div_pi_mul_sqrt_mul_log hχ hχ₀ M H
     _ = 2 / π * (Real.log N + Real.log (4 / π)) * √N := by rw [hsplit]; ring
     _ ≤ Real.log N * √N := mul_le_mul_of_nonneg_right key (Real.sqrt_nonneg _)
     _ = _ := mul_comm _ _
