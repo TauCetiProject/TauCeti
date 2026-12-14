@@ -253,9 +253,8 @@ theorem maninMapPSL_one_add_single_S : maninMapPSL R (1 + single (S : PSL(2, ℤ
 theorem maninMapPSL_one_add_single_U_add_single_U_sq :
     maninMapPSL R (1 + single (U : PSL(2, ℤ)) 1 + single ((U : PSL(2, ℤ)) ^ 2) 1) = 0 := by
   -- the relation `{0} - {∞} + {1} - {0} + {∞} - {1} = 0` of the triangle `0, 1, ∞`
-  have h3 := unimodularDivisor_add_mul_T_mul_S_add_mul_T_mul_S_sq (R := R) 1
+  have h3 := unimodularDivisor_add_mul_U_add_mul_U_sq (R := R) 1
   simp only [one_mul] at h3
-  rw [T_mul_S_sq, T_mul_S_eq_neg_U_sq, unimodularDivisor_neg, add_right_comm] at h3
   rw [← QuotientGroup.mk_pow]
   simpa only [map_add, maninMapPSL_one, maninMapPSL_single, one_smul, unimodularDivisorPSL_coe]
     using h3

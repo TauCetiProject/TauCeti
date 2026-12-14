@@ -12,6 +12,7 @@ public import Mathlib.Probability.UniformOn
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.Data.Fin.Tuple.Sort
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.MeasurableSpace.Sort
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
@@ -210,38 +211,22 @@ theorem _root_.MeasureTheory.Measure.measure_rank_eq_perm (P : Measure α) [Sigm
   set X : Set (Fin n → α) := {x | (fun i ↦ x (Tuple.sort x i)) ∈ A}
   let C : Equiv.Perm (Fin n) → Set (Fin n → α) := fun τ ↦ {x | StrictMono (x ∘ τ)}
   have hinj : ∀ᵐ x ∂ρ, Injective x := Probability.ae_injective_pi fun _ ↦ P
-  -- A coordinate permutation preserves `ρ` and the sorted sample, and moves the chambers, so
-  -- every chamber meets `X` in the same mass.
-  have hcell (τ : Equiv.Perm (Fin n)) : ρ (X ∩ C τ) = ρ (X ∩ C 1) := by
-    let e := MeasurableEquiv.piCongrLeft (fun _ : Fin n ↦ α) τ.symm
-    have he (x : Fin n → α) : e x = x ∘ τ := by
-      funext i
-      simp [e, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
-    have hpre : e ⁻¹' (X ∩ C 1) = X ∩ C τ := by
-      ext x
-      simp only [mem_preimage, he, X, C, mem_inter_iff, mem_ofPred_eq, Equiv.Perm.coe_one,
-        comp_id]
-      refine and_congr_left' (iff_of_eq (congrArg (· ∈ A) (funext fun i ↦ ?_)))
-      simpa only [orderStatistic_def] using orderStatistic_comp_perm i x τ
-    rw [← hpre, (measurePreserving_piCongrLeft (fun _ : Fin n ↦ P) τ.symm).measure_preimage_equiv]
-  -- Splitting `ρ` along the strictly increasing chambers gives `n!` copies of one chamber.
-  have hsplit : ρ X = n.factorial * ρ (X ∩ C 1) := by
-    calc ρ X = (Measure.sum fun τ : Equiv.Perm (Fin n) ↦ ρ.restrict (C τ)) X :=
-          congrArg (· X) (Probability.eq_sum_restrict_setOf_strictMono_comp hinj)
-      _ = ∑ τ, ρ (X ∩ C τ) := by
-          rw [Measure.sum_apply_of_countable, tsum_fintype]
-          exact Finset.sum_congr rfl fun τ _ ↦
-            Measure.restrict_apply' (Probability.measurableSet_setOf_strictMono_comp τ)
-      _ = n.factorial * ρ (X ∩ C 1) := by
-          simp only [hcell, Finset.sum_const, Finset.card_univ, Fintype.card_perm,
-            Fintype.card_fin, nsmul_eq_mul]
+  -- A coordinate permutation preserves `ρ` and the sorted sample, so `X` has `n!` times the mass
+  -- of its intersection with any one chamber.
+  have hρ (τ : Equiv.Perm (Fin n)) : MeasurePreserving (fun x : Fin n → α ↦ x ∘ τ) ρ ρ :=
+    MeasurableEquiv.coe_arrowCongr'_symm_refl (β := α) τ ▸
+      measurePreserving_arrowCongr' (fun _ ↦ P) (fun _ ↦ P) τ.symm (.refl α) fun _ ↦ .id P
+  have hXτ (τ : Equiv.Perm (Fin n)) (x : Fin n → α) : x ∘ τ ∈ X ↔ x ∈ X := by
+    refine iff_of_eq (congrArg (· ∈ A) (funext fun i ↦ ?_))
+    simpa only [orderStatistic_def] using orderStatistic_comp_perm i x τ
   -- The rank event is the cell of the chamber `σ.symm`, up to ties.
   have hset : {x : Fin n → α | (∀ i, rank x i = (σ i : ℕ) + 1) ∧
       (fun i ↦ x (Tuple.sort x i)) ∈ A} =ᵐ[ρ] X ∩ C σ.symm := by
     filter_upwards [hinj] with x hx
     simp only [X, C, mem_ofPred_eq, mem_inter_iff, forall_rank_eq_iff_sort_eq_symm hx,
       Tuple.strictMono_comp_perm_iff_sort_eq hx, and_comm]
-  rw [measure_congr hset, hsplit, hcell, ← mul_assoc,
+  rw [measure_congr hset, Probability.measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp
+    hρ hinj hXτ σ.symm, ← mul_assoc,
     ENNReal.inv_mul_cancel (by positivity) (ENNReal.natCast_ne_top _), one_mul]
 
 /-- A real function of the rank vector of a tuple is integrable against every finite measure,
@@ -266,15 +251,10 @@ theorem _root_.MeasureTheory.Measure.integral_comp_rank_comp_perm (P : Measure �
     (τ : Equiv.Perm (Fin n)) (g : (Fin n → ℕ) → ℝ) :
     ∫ x, g (fun i ↦ rank x (τ i)) ∂(Measure.pi fun _ : Fin n ↦ P) =
       ∫ x, g (rank x) ∂(Measure.pi fun _ : Fin n ↦ P) := by
-  have he (x : Fin n → α) : MeasurableEquiv.piCongrLeft (fun _ : Fin n ↦ α) τ.symm x = x ∘ τ := by
-    funext i
-    simp [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
-  rw [← (measurePreserving_piCongrLeft (fun _ : Fin n ↦ P) τ.symm).integral_comp'
-    fun y ↦ g (rank y)]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  dsimp only
-  rw [he]
-  exact congrArg g (funext fun i ↦ (rank_comp_equiv x τ i).symm)
+  rw [← (measurePreserving_arrowCongr' (fun _ : Fin n ↦ P) (fun _ ↦ P) τ.symm (.refl α)
+    fun _ ↦ .id P).integral_comp' fun y ↦ g (rank y), MeasurableEquiv.coe_arrowCongr'_symm_refl]
+  exact integral_congr_ae (ae_of_all _ fun x ↦
+    congrArg g (funext fun i ↦ (rank_comp_equiv x τ i).symm))
 
 /-- For an i.i.d. sample of size `n` from a σ-finite measure with null singletons, almost surely
 the ranks run through `1, …, n`, so `∑ᵢ g (rank x i) = ∑_{k < n} g (k + 1)` for every `g`. -/

@@ -47,10 +47,9 @@ private theorem isUnit_augmentation_of_mem (s : S) : IsUnit (φ s) := by
 variable {φ ψ} in
 include S hψ in
 private theorem ker_eq_map_of_localized_augmentation :
-    RingHom.ker ψ = (RingHom.ker φ).map (algebraMap A B) := by
-  simpa only [RingHom.ker_coe_toRingHom] using
-    (ψ : B →+* O).ker_eq_map_of_isLocalization S (φ := (φ : A →+* O))
-      (congrArg AlgHom.toRingHom hψ)
+    RingHom.ker (ψ : B →+* O) = (RingHom.ker (φ : A →+* O)).map (algebraMap A B) :=
+  (ψ : B →+* O).ker_eq_map_of_isLocalization S (φ := (φ : A →+* O))
+    (congrArg AlgHom.toRingHom hψ)
 
 variable {M N : Type*} [AddCommGroup M] [Module O M] [Module A M] [IsScalarTower O A M]
   [AddCommGroup N] [Module O N] [Module A N] [Module B N] [IsScalarTower O A N]
@@ -59,12 +58,13 @@ variable {M N : Type*} [AddCommGroup M] [Module O M] [Module A M] [IsScalarTower
 
 /-- The localization map carries the submodule killed by `ker φ` isomorphically onto the
 submodule killed by `ker ψ`, provided `ker φ` is finitely generated. -/
-noncomputable def torsionByKerLocalizationEquiv (hfin : (RingHom.ker φ).FG) :
-    torsionBySet A M (RingHom.ker φ) ≃ₗ[O] torsionBySet B N (RingHom.ker ψ) :=
+noncomputable def torsionByKerLocalizationEquiv (hfin : (RingHom.ker (φ : A →+* O)).FG) :
+    torsionBySet A M (RingHom.ker (φ : A →+* O)) ≃ₗ[O]
+      torsionBySet B N (RingHom.ker (ψ : B →+* O)) :=
   letI := φ.isLocalizedModule_id_of_isTorsionBySet_ker S (isUnit_augmentation_of_mem S hψ)
-    (torsionBySet_isTorsionBySet (R := A) (M := M) (RingHom.ker φ))
+    (torsionBySet_isTorsionBySet (R := A) (M := M) (RingHom.ker (φ : A →+* O)))
   ((IsLocalizedModule.linearEquiv S LinearMap.id
-      ((torsionBySet A M (RingHom.ker φ)).toLocalized' B S f)).restrictScalars O).trans
+      ((torsionBySet A M (RingHom.ker (φ : A →+* O))).toLocalized' B S f)).restrictScalars O).trans
     ((LinearEquiv.ofEq _ _ (by
       rw [ker_eq_map_of_localized_augmentation S hψ,
         localized'_torsionBySet_ideal S f _ hfin])).restrictScalars O)
@@ -72,24 +72,25 @@ noncomputable def torsionByKerLocalizationEquiv (hfin : (RingHom.ker φ).FG) :
 /-- On the submodule killed by the augmentation kernel, the comparison is the original
 localization map. -/
 @[simp]
-theorem coe_torsionByKerLocalizationEquiv_apply (hfin : (RingHom.ker φ).FG)
-    (x : torsionBySet A M (RingHom.ker φ)) :
+theorem coe_torsionByKerLocalizationEquiv_apply (hfin : (RingHom.ker (φ : A →+* O)).FG)
+    (x : torsionBySet A M (RingHom.ker (φ : A →+* O))) :
     ↑(φ.torsionByKerLocalizationEquiv S ψ hψ f hfin x) = f (x : M) := by
   let := φ.isLocalizedModule_id_of_isTorsionBySet_ker S (isUnit_augmentation_of_mem S hψ)
-    (torsionBySet_isTorsionBySet (R := A) (M := M) (RingHom.ker φ))
+    (torsionBySet_isTorsionBySet (R := A) (M := M) (RingHom.ker (φ : A →+* O)))
   have hx := IsLocalizedModule.linearEquiv_apply S LinearMap.id
-    ((torsionBySet A M (RingHom.ker φ)).toLocalized' B S f) x
+    ((torsionBySet A M (RingHom.ker (φ : A →+* O))).toLocalized' B S f) x
   simpa [torsionByKerLocalizationEquiv] using congrArg Subtype.val hx
 
 /-- The localization map induces an equivalence of the quotients by the augmentation
 kernels acting on the two modules. -/
 noncomputable def quotientKerSMulLocalizationEquiv :
-    (M ⧸ (RingHom.ker φ • ⊤ : Submodule A M)) ≃ₗ[O]
-      (N ⧸ (RingHom.ker ψ • ⊤ : Submodule B N)) :=
+    (M ⧸ (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M)) ≃ₗ[O]
+      (N ⧸ (RingHom.ker (ψ : B →+* O) • ⊤ : Submodule B N)) :=
   letI := φ.isLocalizedModule_id_of_isTorsionBySet_ker S (isUnit_augmentation_of_mem S hψ)
-    (Module.isTorsionBySet_quotient_ideal_smul M (RingHom.ker φ))
+    (Module.isTorsionBySet_quotient_ideal_smul M (RingHom.ker (φ : A →+* O)))
   ((IsLocalizedModule.linearEquiv S LinearMap.id
-      ((RingHom.ker φ • ⊤ : Submodule A M).toLocalizedQuotient' B S f)).restrictScalars O).trans
+      ((RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M).toLocalizedQuotient' B S f)).restrictScalars
+        O).trans
     ((Submodule.quotEquivOfEq _ _ (by
       rw [ker_eq_map_of_localized_augmentation S hψ,
         localized'_smul, localized'_top, Ideal.localized'_eq_map])).restrictScalars O)
@@ -101,19 +102,20 @@ theorem quotientKerSMulLocalizationEquiv_mk (x : M) :
     φ.quotientKerSMulLocalizationEquiv S ψ hψ f (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (f x) := by
   let := φ.isLocalizedModule_id_of_isTorsionBySet_ker S (isUnit_augmentation_of_mem S hψ)
-    (Module.isTorsionBySet_quotient_ideal_smul M (RingHom.ker φ))
+    (Module.isTorsionBySet_quotient_ideal_smul M (RingHom.ker (φ : A →+* O)))
   have hx := IsLocalizedModule.linearEquiv_apply S LinearMap.id
-    ((RingHom.ker φ • ⊤ : Submodule A M).toLocalizedQuotient' B S f) (Submodule.Quotient.mk x)
+    ((RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M).toLocalizedQuotient' B S f)
+    (Submodule.Quotient.mk x)
   simp only [LinearMap.id_apply] at hx
   simp [quotientKerSMulLocalizationEquiv, hx]
 
 /-- The comparison of quotients by the kernel actions identifies their quotients by
 `O`-torsion. -/
 noncomputable def quotientKerSMulTorsionLocalizationEquiv :
-    ((M ⧸ (RingHom.ker φ • ⊤ : Submodule A M)) ⧸
-      torsion O (M ⧸ (RingHom.ker φ • ⊤ : Submodule A M))) ≃ₗ[O]
-      ((N ⧸ (RingHom.ker ψ • ⊤ : Submodule B N)) ⧸
-        torsion O (N ⧸ (RingHom.ker ψ • ⊤ : Submodule B N))) :=
+    ((M ⧸ (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M)) ⧸
+      torsion O (M ⧸ (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M))) ≃ₗ[O]
+      ((N ⧸ (RingHom.ker (ψ : B →+* O) • ⊤ : Submodule B N)) ⧸
+        torsion O (N ⧸ (RingHom.ker (ψ : B →+* O) • ⊤ : Submodule B N))) :=
   let e := φ.quotientKerSMulLocalizationEquiv S ψ hψ f
   Submodule.Quotient.equiv _ _ e (by
     rw [Submodule.map_equiv_eq_comap_symm]
@@ -129,7 +131,7 @@ theorem quotientKerSMulTorsionLocalizationEquiv_mk (x : M) :
   simp [quotientKerSMulTorsionLocalizationEquiv]
 
 /-- Localization intertwines the two maps that define the congruence modules. -/
-theorem congruenceMap_localization (hfin : (RingHom.ker φ).FG) :
+theorem congruenceMap_localization (hfin : (RingHom.ker (φ : A →+* O)).FG) :
     (φ.quotientKerSMulTorsionLocalizationEquiv S ψ hψ f).toLinearMap ∘ₗ φ.congruenceMap M =
       ψ.congruenceMap N ∘ₗ (φ.torsionByKerLocalizationEquiv S ψ hψ f hfin).toLinearMap := by
   ext x
@@ -137,7 +139,7 @@ theorem congruenceMap_localization (hfin : (RingHom.ker φ).FG) :
 
 /-- Localizing at denominators sent to units by an augmentation preserves the associated
 congruence module over `O` when the augmentation kernel is finitely generated. -/
-noncomputable def congruenceModuleLocalizationEquiv (hfin : (RingHom.ker φ).FG) :
+noncomputable def congruenceModuleLocalizationEquiv (hfin : (RingHom.ker (φ : A →+* O)).FG) :
     φ.congruenceModule M ≃ₗ[O] ψ.congruenceModule N :=
   Submodule.Quotient.equiv _ _ (φ.quotientKerSMulTorsionLocalizationEquiv S ψ hψ f) (by
     rw [← LinearMap.range_comp, φ.congruenceMap_localization S ψ hψ f hfin,
@@ -146,7 +148,7 @@ noncomputable def congruenceModuleLocalizationEquiv (hfin : (RingHom.ker φ).FG)
 /-- The congruence-module comparison is induced by the localization map on representatives. -/
 @[simp]
 theorem congruenceModuleLocalizationEquiv_congruenceModuleMk
-    (hfin : (RingHom.ker φ).FG) (x : M) :
+    (hfin : (RingHom.ker (φ : A →+* O)).FG) (x : M) :
     φ.congruenceModuleLocalizationEquiv S ψ hψ f hfin (φ.congruenceModuleMk M x) =
       ψ.congruenceModuleMk N (f x) := by
   simp [congruenceModuleLocalizationEquiv, congruenceModuleMk_apply]
@@ -154,7 +156,7 @@ theorem congruenceModuleLocalizationEquiv_congruenceModuleMk
 include S hψ in
 /-- The congruence ideal is unchanged under localization at denominators sent to units
 by the augmentation, provided its kernel is finitely generated. -/
-theorem congruenceIdeal_eq_of_localization (hfin : (RingHom.ker φ).FG) :
+theorem congruenceIdeal_eq_of_localization (hfin : (RingHom.ker (φ : A →+* O)).FG) :
     φ.congruenceIdeal = ψ.congruenceIdeal := by
   let f := Algebra.linearMap A B
   let e := φ.congruenceModuleLocalizationEquiv S ψ hψ f hfin
