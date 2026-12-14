@@ -10,6 +10,7 @@ import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.InformationTheory.Coding.ReedSolomon
+import TauCeti.RingTheory.MvPolynomial.Harmonic
 
 /-!
 # Double points on a line in the plane
@@ -30,8 +31,7 @@ For instance the seven points `(0, 0), …, (6, 0)` give `21` conditions on the 
 of a polynomial of degree at most five, yet over every field of characteristic zero the rank of
 their first-jet matrix is `6 + 5 = 11`
 (`TauCeti.rank_firstJetMatrix_fin_seven_axis`, `TauCeti.not_wellPoised_fin_seven_axis`). So the
-dimension inequality alone does not make every configuration of distinct points well poised; only
-general configurations are.
+dimension inequality alone does not make every configuration of distinct points well poised.
 
 ## Main results
 
@@ -190,13 +190,6 @@ private theorem X_one_mul_toMvPolynomial_mem_restrictTotalDegree {d : ℕ} {h : 
     have := totalDegree_rename_le (fun _ : Unit ↦ (0 : Fin 2)) g
     omega
 
-/-- A polynomial in `x` alone has no `y`-derivative. -/
-private theorem pderiv_one_rename_zero (g : MvPolynomial Unit k) :
-    pderiv 1 (rename (fun _ ↦ (0 : Fin 2)) g) = 0 :=
-  pderiv_eq_zero_of_notMem_vars fun h ↦ by
-    obtain ⟨_, _, h⟩ := Finset.mem_image.1 (vars_rename _ _ h)
-    exact absurd h (by decide)
-
 /-- Every jet at the points `(a i, 0)` splits into the jet of `f(x, 0)` and the jet of
 `y (∂f/∂y)(x, 0)`. -/
 private theorem range_firstJetMap_axis_le :
@@ -233,7 +226,8 @@ private theorem range_firstJetMap_axis :
     · fin_cases j
       · simp [axisJet, eval_rename, Function.comp_def,
           pderiv_rename (f := fun _ : Unit ↦ (0 : Fin 2)) (fun _ _ _ ↦ Subsingleton.elim _ _) ()]
-      · simp [axisJet, pderiv_one_rename_zero]
+      · simp [axisJet, pderiv_rename_eq_zero_of_notMem_range
+          (f := fun _ : Unit ↦ (0 : Fin 2)) (t := 1) (by simp)]
   · rintro _ ⟨h, rfl⟩
     refine ⟨⟨_, X_one_mul_toMvPolynomial_mem_restrictTotalDegree h.property⟩, ?_⟩
     funext i z
