@@ -310,8 +310,9 @@ private def extendHom {F : PresheafOfModules.{v} S} {M : PresheafOfModules.{v} R
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, summandMap_hom_apply]
     refine (extendSummand_hom_apply φ β (f.unop ≫ h)
       ((F.map (overHom U f h rfl)).hom x)).trans ?_
-    exact (PresheafOfModules.naturality_apply β (overHom U f h rfl) x).trans
-      (congrArg (M.map f).hom (extendSummand_hom_apply φ β h x).symm)
+    refine (PresheafOfModules.naturality_apply β (overHom U f h rfl) x).trans ?_
+    refine (pushforward_obj_map_apply φ M (overHom U f h rfl) _).trans ?_
+    exact congrArg (M.map f).hom (extendSummand_hom_apply φ β h x).symm
 
 @[simp]
 private lemma extendHom_app {F : PresheafOfModules.{v} S} {M : PresheafOfModules.{v} R}
@@ -355,6 +356,7 @@ private def adjunction : functor.{v} φ ⊣ PresheafOfModules.pushforward.{v} φ
       homEquiv_naturality_right {F M M'} α β := PresheafOfModules.hom_ext fun X ↦ by
         refine ModuleCat.hom_ext (LinearMap.ext fun (x : F.obj X) ↦ ?_)
         refine (restrictApp_hom_apply φ (α ≫ β) X x).trans ?_
+        refine Eq.trans ?_ (pushforward_map_app_apply φ β X ((restrictApp φ α X).hom x)).symm
         exact congrArg (β.app (op X.unop.left)).hom (restrictApp_hom_apply φ α X x).symm }
 
 /-- Evaluating extension by zero at `V` is taking the coproduct of `diagramFunctor φ V`. -/
