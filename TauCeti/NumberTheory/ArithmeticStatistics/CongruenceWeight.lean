@@ -20,7 +20,8 @@ Congruence weights form a commutative monoid by pointwise multiplication of thei
 `CongruenceWeight.ConvergesTo.mul` multiplies the limits of convergent weights, and
 `CongruenceWeight.weight_one` computes the Euler product of the unit weight.
 `CongruenceWeight.IsAcceptable.mul` and `CongruenceWeight.isAcceptable_one` give closure
-of acceptability under these operations.
+of acceptability under these operations. The same holds for local constancy off closed null
+sets by `CongruenceWeight.IsLocallyConstantAE.mul` and `CongruenceWeight.isLocallyConstantAE_one`.
 
 The construction `LocalConditions.indicatorWeight` turns allowed local subsets into local
 factors. The conventions follow Bhargava and Shankar, *Binary quartic forms having bounded
@@ -143,6 +144,25 @@ theorem convergesTo_one : (1 : CongruenceWeight loc).ConvergesTo 1 := by
 /-- The Euler product of the unit weight is the constant function `1`. -/
 @[simp] theorem weight_one : (1 : CongruenceWeight loc).weight = 1 :=
   funext fun i ↦ (1 : CongruenceWeight loc).weight_eq_of_convergesTo convergesTo_one i
+
+/-- A product of weights is locally constant off the union of the two closed null sets
+at each place. -/
+theorem IsLocallyConstantAE.mul [∀ p, TopologicalSpace (X p)] [∀ p, MeasurableSpace (X p)]
+    {μ : (p : P) → Measure (X p)} {w v : CongruenceWeight loc}
+    (hw : w.IsLocallyConstantAE μ) (hv : v.IsLocallyConstantAE μ) :
+    (w * v).IsLocallyConstantAE μ := by
+  intro p
+  obtain ⟨S, hS, hμS, hs⟩ := hw p
+  obtain ⟨T, hT, hμT, ht⟩ := hv p
+  refine ⟨S ∪ T, hS.union hT, measure_union_null hμS hμT, fun x hx ↦ ?_⟩
+  exact ((hs x fun h ↦ hx (.inl h)).and (ht x fun h ↦ hx (.inr h))).mono fun y hy ↦ by
+    rw [factor_mul, factor_mul, hy.1, hy.2]
+
+/-- The unit weight is locally constant everywhere. -/
+@[simp] theorem isLocallyConstantAE_one [∀ p, TopologicalSpace (X p)]
+    [∀ p, MeasurableSpace (X p)] (μ : (p : P) → Measure (X p)) :
+    (1 : CongruenceWeight loc).IsLocallyConstantAE μ :=
+  fun _ ↦ ⟨∅, isClosed_empty, measure_empty, fun _ _ ↦ Eventually.of_forall fun _ ↦ rfl⟩
 
 /-- Products of weights acceptable relative to the same bad loci are acceptable. -/
 theorem IsAcceptable.mul {w v : CongruenceWeight loc} {B : (p : P) → Set (X p)}
