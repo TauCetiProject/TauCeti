@@ -176,11 +176,6 @@ private theorem eqOn_of_tendsto_log_two_div_pi {Ω : Set ℂ} (hΩb : IsBounded 
   obtain ⟨w', hw', rfl⟩ := hL.surjOn hz
   exact hEq hw'
 
-/-- Translation by a real number preserves the open strip. -/
-private theorem add_ofReal_mem_strip {z : ℂ} (c : ℝ) (hz : z ∈ {z : ℂ | z.im ∈ Ioo 0 1}) :
-    z + c ∈ {z : ℂ | z.im ∈ Ioo 0 1} := by
-  simpa using hz
-
 /-- Translating a strip map by a real number `c` keeps it a holomorphic bijection onto `Ω` with the
 same limits at the two ends. -/
 private theorem translate_strip {Ω : Set ℂ} {u : ℂ → ℂ} (c : ℝ)
@@ -191,9 +186,7 @@ private theorem translate_strip {Ω : Set ℂ} {u : ℂ → ℂ} (c : ℝ)
       BijOn (fun z => u (z + c)) {z | z.im ∈ Ioo 0 1} Ω ∧
       Tendsto (fun z => u (z + c)) (comap re atBot ⊓ 𝓟 {z | z.im ∈ Ioo 0 1}) (𝓝 x) ∧
       Tendsto (fun z => u (z + c)) (comap re atTop ⊓ 𝓟 {z | z.im ∈ Ioo 0 1}) (𝓝 y) := by
-  have hT : BijOn (fun z : ℂ => z + c) {z | z.im ∈ Ioo 0 1} {z | z.im ∈ Ioo 0 1} :=
-    ⟨fun z hz => add_ofReal_mem_strip c hz, (add_left_injective _).injOn,
-      fun z hz => ⟨z - c, by simpa using hz, by simp⟩⟩
+  have hT := bijOn_add_ofReal_setOf_im_mem c (Ioo 0 1)
   have hre (z : ℂ) : (z + c).re = z.re + c := by simp
   exact ⟨hu.comp ((differentiable_id.add_const _).differentiableOn) hT.mapsTo, huΩ.comp hT,
     hux.comp (tendsto_comap_re_inf_principal hre hT.mapsTo
@@ -223,7 +216,7 @@ theorem eqOn_add_of_tendsto_of_bijOn_strip {Ω : Set ℂ} (hΩb : IsBounded Ω)
   have hshift {f : ℂ → ℂ} (r : ℝ) (hf : Tendsto f (𝓝[{z | z.im ∈ Ioo 0 1}] (r : ℂ)) (𝓝 w)) :
       Tendsto (fun z => f (z + ((r - σ : ℝ) : ℂ))) (𝓝[{z | z.im ∈ Ioo 0 1}] (σ : ℂ)) (𝓝 w) := by
     refine hf.comp (tendsto_nhdsWithin_iff.mpr ⟨?_, eventually_nhdsWithin_of_forall fun z hz =>
-      add_ofReal_mem_strip _ hz⟩)
+      (bijOn_add_ofReal_setOf_im_mem _ _).mapsTo hz⟩)
     have : ContinuousAt (fun z : ℂ => z + ((r - σ : ℝ) : ℂ)) (σ : ℂ) :=
       continuousAt_id.add continuousAt_const
     simpa using this.tendsto.mono_left nhdsWithin_le_nhds

@@ -16,8 +16,9 @@ The closed strip `ℝ × [0, 1] = {z | 0 ≤ z.im ≤ 1}` is the closure of the 
 `ℝ × (0, 1) = {z | 0 < z.im < 1}`, so an identity between maps continuous on the closed strip
 extends from the open strip to the closed strip.
 
-The real translations `z ↦ z + c` preserve each horizontal line, while the reflection `z ↦ i - z`
-preserves the open and the closed strip and exchanges both its two boundary lines and its two ends.
+The real translations `z ↦ z + c` preserve each horizontal line and each horizontal strip, while
+the reflection `z ↦ i - z` preserves the open and the closed strip and exchanges both its two
+boundary lines and its two ends.
 
 ## Main results
 
@@ -25,7 +26,8 @@ preserves the open and the closed strip and exchanges both its two boundary line
   differ by a real translation on the open strip differ by that translation on the closed strip.
 * `TauCeti.tendsto_comap_re_inf_principal`: a self-map of a set `S` acting on real parts by a map
   `g` with `g → l'` along `l` sends the end `comap re l` of `S` to the end `comap re l'`.
-* `TauCeti.image_add_ofReal_setOf_im_eq`: a real translation preserves each horizontal line.
+* `TauCeti.image_add_ofReal_setOf_im_eq`, `TauCeti.bijOn_add_ofReal_setOf_im_mem`: a real
+  translation preserves each horizontal line and each horizontal strip.
 * `TauCeti.bijOn_I_sub_strip`, `TauCeti.bijOn_I_sub_closedStrip`: the reflection `z ↦ i - z`
   is a bijection of the open and of the closed strip.
 * `TauCeti.image_I_sub_setOf_im_eq`: the reflection `z ↦ i - z` maps the line `z.im = a` onto
@@ -66,6 +68,12 @@ theorem image_add_ofReal_setOf_im_eq (c a : ℝ) :
   refine ⟨?_, fun hz => ⟨z - c, by simpa using hz, by simp⟩⟩
   rintro ⟨z, hz, rfl⟩
   simpa using hz
+
+/-- A real translation `z ↦ z + c` is a bijection of every horizontal strip `{z | z.im ∈ S}`. -/
+theorem bijOn_add_ofReal_setOf_im_mem (c : ℝ) (S : Set ℝ) :
+    BijOn (fun z : ℂ => z + c) {z | z.im ∈ S} {z | z.im ∈ S} :=
+  ⟨fun z hz => by simpa using hz, (add_left_injective _).injOn,
+    fun w hw => ⟨w - c, by simpa using hw, by simp⟩⟩
 
 /-- The reflection `z ↦ i - z` is a bijection of every horizontal strip `{z | z.im ∈ S}` with `S`
 symmetric about `1 / 2`. -/
