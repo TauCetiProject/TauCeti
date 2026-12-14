@@ -124,15 +124,15 @@ noncomputable def quotientSMulTopEquiv (f : R[X]) :
     have hmap : Submodule.map (e : R[X] →ₗ[R[X]] N) (Ideal.span {f}) = Ideal.span {f} • ⊤ := by
       conv_lhs => rw [← Ideal.mul_top (Ideal.span {f}), ← smul_eq_mul]
       rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range]
-    have hmk (p : R[X]) : (AdjoinRoot.mk f p : R[X] ⧸ Ideal.span {f}) = Submodule.Quotient.mk p :=
-      rfl
     have hE : ⇑(LinearMap.toSpanSingleton (AdjoinRoot f) _ (Submodule.Quotient.mk (e 1))) =
         Submodule.Quotient.equiv _ _ e hmap := funext fun c ↦ by
       induction c using AdjoinRoot.induction_on with
       | ih p =>
-        rw [LinearMap.toSpanSingleton_apply, AdjoinRoot.mk_smul, ← Submodule.Quotient.mk_smul,
-          ← map_smul, smul_eq_mul, mul_one, hmk, Submodule.Quotient.equiv_apply,
-          Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
+        -- `AdjoinRoot f` is by definition the quotient `R[X] ⧸ Ideal.span {f}`, in which
+        -- `AdjoinRoot.mk f p` is the class `Submodule.Quotient.mk p` of `p`.
+        change _ = Submodule.Quotient.equiv _ _ e hmap (Submodule.Quotient.mk p)
+        rw [Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
+        simp [← Submodule.Quotient.mk_smul, ← map_smul]
     rw [hE]
     exact (Submodule.Quotient.equiv _ _ e hmap).bijective
 
@@ -145,8 +145,7 @@ theorem quotientSMulTopEquiv_apply {f : R[X]} (c : AdjoinRoot f) :
 @[simp]
 theorem quotientSMulTopEquiv_mk (f p : R[X]) :
     e.quotientSMulTopEquiv f (AdjoinRoot.mk f p) = Submodule.Quotient.mk (e p) := by
-  rw [quotientSMulTopEquiv_apply, AdjoinRoot.mk_smul, ← Submodule.Quotient.mk_smul, ← map_smul,
-    smul_eq_mul, mul_one]
+  simp [quotientSMulTopEquiv_apply, ← Submodule.Quotient.mk_smul, ← map_smul]
 
 /-- The inverse identification sends the class of `n` to the class of `e.symm n`. -/
 @[simp]
