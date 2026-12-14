@@ -27,6 +27,12 @@ The horizontal zigzags of any specified adjunction in the horizontal globular pa
 evaluate to identities up to heterogeneous equality (`pathCellEquiv_leftZigzag_heq_id`,
 `pathCellEquiv_rightZigzag_heq_id`).
 
+In `implicitDoubleCategory B`, the identity `1`-cell at `a` of the generator bicategory of
+`horizontalRepresentation B` is the chosen unit generator (`TauCeti.BicategoryInductionData.id_eq`),
+which is `𝟙 a` (`horizontalRepresentation_unit`), while the identity of the strict horizontal path
+bicategory is the empty path (`TauCeti.StrictDoubleCategory.HorizontalBicategory.id_edge`), which
+differs from the singleton path on that generator (`nil_ne_unit_toPath`).
+
 ## References
 
 * A. D. Fairbanks and M. Shulman, *Doubly weak double categories*, Applied Categorical
@@ -336,18 +342,6 @@ theorem nil_ne_unit_toPath (a : B) :
     (Path.nil : Path a a) ≠ ((horizontalRepresentation B).unit a).toPath := by
   rw [horizontalRepresentation_unit]
   rintro ⟨⟩
-
-/-- In the represented implicit `2`-category `implicitDoubleCategory B`, for an arbitrary
-non-strict bicategory `B`, the identity `1`-cell at `a` of the underlying generator bicategory
-is the chosen unit generator, which is `𝟙 a`, while the identity of the strict horizontal path
-bicategory is the empty path `[]`, which differs from the singleton path on that generator. -/
-example (a : B) :
-    (𝟙 (⟨a⟩ : (horizontalRepresentation B).GeneratorBicategory) : _ ⟶ _) =
-        (horizontalRepresentation B).unit a ∧
-      (horizontalRepresentation B).unit a = 𝟙 a ∧
-      (𝟙 (⟨a⟩ : (implicitDoubleCategory B).HorizontalBicategory) : _ ⟶ _).edge = Path.nil ∧
-      (Path.nil : Path a a) ≠ ((horizontalRepresentation B).unit a).toPath :=
-  ⟨rfl, horizontalRepresentation_unit a, rfl, nil_ne_unit_toPath a⟩
 
 /-- Explicit left zigzag identity for the conjugated singleton adjunction in the represented
 implicit `2`-category `implicitDoubleCategory B`, for an arbitrary non-strict bicategory `B`. -/
