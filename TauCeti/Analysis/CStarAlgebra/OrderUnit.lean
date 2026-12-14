@@ -23,7 +23,6 @@ and their Lipschitz seminorms applies to `selfAdjoint A`.
 
 * `TauCeti.isOrderUnitNorm_selfAdjoint_one`: the C⋆-norm on `selfAdjoint A` is the order-unit
   norm of `1`.
-* `IsSelfAdjoint.le_norm_smul_one`: a self-adjoint element is at most its norm times `1`.
 * `IsSelfAdjoint.algebraMap_sub_le_algebraMap_add_smul` and
   `IsSelfAdjoint.algebraMap_add_smul_le_algebraMap_add`: C⋆-order perturbation bounds for adding
   a real multiple of a self-adjoint element to a real scalar.
@@ -57,13 +56,6 @@ theorem isOrderUnitNorm_selfAdjoint_one : IsOrderUnitNorm (1 : selfAdjoint A) wh
 section Perturbation
 
 variable {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-
-/-- A self-adjoint element of a unital C⋆-algebra is at most its norm times `1`: the scalar
-multiplication form of `IsSelfAdjoint.le_algebraMap_norm_self`. -/
-theorem _root_.IsSelfAdjoint.le_norm_smul_one {a : A} (ha : IsSelfAdjoint a) :
-    a ≤ ‖a‖ • (1 : A) := by
-  rw [← Algebra.algebraMap_eq_smul_one]
-  exact ha.le_algebraMap_norm_self
 
 /-- Adding a real multiple of a self-adjoint element to a real scalar shifts it below by at most
 `b`: if `z` is self-adjoint and `|r| * ‖z‖ ≤ b`, then `a - b ≤ a + r • z` in the C⋆-order. -/
