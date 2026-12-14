@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # Moderate and rapid spectral symbols on vertical strips
@@ -158,7 +159,7 @@ theorem comp_mulVec_mem_moderateSymbols {κ : Type*} [Fintype κ] {μ : (κ → 
   refine ⟨C * (1 + ‖A'‖) ^ k, k, fun z hz ↦ ?_⟩
   have hw : 1 + ‖A' *ᵥ z‖ ≤ (1 + ‖A'‖) * (1 + ‖z‖) := by
     nlinarith [Matrix.linfty_opNorm_mulVec A' z, norm_nonneg A', norm_nonneg z]
-  calc ‖μ (A' *ᵥ z)‖ ≤ C * (1 + ‖A' *ᵥ z‖) ^ k := hC _ (norm_re_map_ofReal_mulVec_le A hz)
+  calc ‖μ (A' *ᵥ z)‖ ≤ C * (1 + ‖A' *ᵥ z‖) ^ k := hC _ (Matrix.norm_re_map_ofReal_mulVec_le A hz)
     _ ≤ C * ((1 + ‖A'‖) * (1 + ‖z‖)) ^ k := by gcongr
     _ = C * (1 + ‖A'‖) ^ k * (1 + ‖z‖) ^ k := by rw [mul_pow, mul_assoc]
 
