@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
+public import TauCeti.MeasureTheory.Function.StronglyMeasurable.Prod
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
@@ -45,16 +46,6 @@ theorem isFourierSymbol_of_uncurry {ν : Measure V} {t : α} {b : ℝ}
   exact (ContinuousLinearMap.apply ℂ Y x).continuous.comp_aestronglyMeasurable
     hm.of_uncurry_left.aestronglyMeasurable
 
-omit [SFinite μ] in
-/-- Applying a jointly operator-norm strongly measurable symbol family to a.e. strongly
-measurable frequency data gives a jointly a.e. strongly measurable function. -/
-theorem aestronglyMeasurable_uncurry_symbol_apply {ν : Measure V}
-    (hm : StronglyMeasurable (Function.uncurry m)) {g : V → X}
-    (hg : AEStronglyMeasurable g ν) :
-    AEStronglyMeasurable (fun z : α × V ↦ m z.1 z.2 (g z.2)) (μ.prod ν) :=
-  (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
-    (hm.aestronglyMeasurable.prodMk hg.comp_snd)
-
 /-- Integrating a jointly operator-norm strongly measurable symbol family with an integrable
 uniform frequency bound gives a Fourier symbol. -/
 theorem isFourierSymbol_integral {ν : Measure V}
@@ -88,8 +79,8 @@ theorem aestronglyMeasurable_uncurry_fourierInv_symbol_apply
     (hchar.measurable.comp (measurable_snd.prodMk measurable_fst.fst)).stronglyMeasurable
   simp only [Circle.smul_def]
   exact he.aestronglyMeasurable.smul
-    (aestronglyMeasurable_uncurry_symbol_apply (μ := volume.prod μ)
-      (m := fun z ξ ↦ m z.2 ξ) hm' hg)
+    (hm'.aestronglyMeasurable_prod_clm_apply (μ := volume.prod μ)
+      (A := fun z ξ ↦ m z.2 ξ) hg)
 
 /-- Inverse Fourier transformation commutes with integration of a dominated family of
 operator-valued symbols applied to integrable frequency data. -/
@@ -102,7 +93,7 @@ theorem fourierInv_integral_symbol_apply
     hB.mono' hm.of_uncurry_right.aestronglyMeasurable (.of_forall fun t ↦ hb t ξ)
   have hi : Integrable (fun z : α × V ↦ m z.1 z.2 (g z.2)) (μ.prod volume) := by
     refine (hB.mul_prod hg.norm).mono'
-      (aestronglyMeasurable_uncurry_symbol_apply hm hg.aestronglyMeasurable) ?_
+      (hm.aestronglyMeasurable_prod_clm_apply hg.aestronglyMeasurable) ?_
     exact .of_forall fun z ↦ (m z.1 z.2).le_of_opNorm_le (hb z.1 z.2) _
   have hswap : Integrable
       (fun z : V × α ↦ (𝐞 ⟪z.1, x⟫ : ℂ) • m z.2 z.1 (g z.1)) (volume.prod μ) := by
