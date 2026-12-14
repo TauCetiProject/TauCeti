@@ -71,7 +71,7 @@ theorem isZariskiLocallyZero_cokernel_transferDescent
 
 /-- If `permutedPairs f p` is Zariski-locally everything, then two generators of `ℤ[V'(c)]` with
 the same image under `p` have difference in `zariskiLocallyZeroSubgroup` after `transferProj`. -/
-theorem transferProj_sub_mem_zariskiLocallyZeroSubgroup
+private theorem transferProj_sub_mem_zariskiLocallyZeroSubgroup
     (hperm : (permutedPairs f p).IsZariskiLocallyTop ι)
     {c : C} {w₀ w₁ : V'.obj c} (hw : p.app c w₀ = p.app c w₁) :
     (transferProj f p).app c (AddCommGrpCat.freeMk w₀ - AddCommGrpCat.freeMk w₁) ∈

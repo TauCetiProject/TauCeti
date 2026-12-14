@@ -32,6 +32,13 @@ We prove that for every coefficient functor `F` with Zariski descent
   `Extⁿ(N, F)` vanishes in every degree `n`.
 * `CategoryTheory.isExtEquivFor_of_isZariskiLocallyZero`: a morphism `α : M ⟶ N` whose kernel and
   cokernel are Zariski-locally zero induces bijections `Extⁿ(N, F) → Extⁿ(M, F)` in every degree.
+* Reusable Zariski-descent criteria for `IsZariskiLocallyZero` shared by both excision and
+  transfer descent: `CategoryTheory.mem_zariskiLocallyZeroSubgroup_of_isZariskiLocallyTop`,
+  `CategoryTheory.isZariskiLocallyZero_cokernel_of_epi_free` (vanishing of `cokernel α` when
+  generators from a Zariski-locally top subfunctor land in the range of `α`),
+  `CategoryTheory.exists_freeDesc_mod_zariskiLocallyZero`, and
+  `CategoryTheory.isZariskiLocallyZero_kernel_of_factor` (vanishing of `kernel α` when the
+  quotient map to `M(c) ⧸ zariskiLocallyZeroSubgroup ι M c` factors through `α.app c`).
 * `CategoryTheory.isExtEquivFor_relFreeMap_of_isZariskiLocallyTop`: for a morphism `u : E ⟶ Y` of
   set-valued functors and a subfunctor `U : Subfunctor Y`, if `Subfunctor.range u ⊔ U` and the
   same-class locus `CategoryTheory.Subfunctor.sameClassLocus u U` on the fibre pair
@@ -114,7 +121,7 @@ theorem isZariskiLocallyZero_iff (N : C ⥤ AddCommGrpCat.{w}) :
 
 /-- If the quotient map `N(c) ⟶ N(c) ⧸ zariskiLocallyZeroSubgroup ι N c` is zero for every `c`,
 then `N` is Zariski-locally zero. -/
-theorem isZariskiLocallyZero_of_forall_mk'_eq_zero {N : C ⥤ AddCommGrpCat.{w}}
+private theorem isZariskiLocallyZero_of_forall_mk'_eq_zero {N : C ⥤ AddCommGrpCat.{w}}
     (h : ∀ c, AddCommGrpCat.ofHom (QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι N c)) = 0) :
     IsZariskiLocallyZero ι N := by
   rw [isZariskiLocallyZero_iff]

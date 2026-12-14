@@ -21,7 +21,11 @@ Given a finite family of morphisms `f : ι → (V' ⟶ V'')` of functors `C ⥤ 
 (`transferDescent`), and `ν : Q ⟶ ℤ[V'']` (`transferNorm`). They satisfy `m ≫ l = ℤ[p]`,
 `m ≫ ν = ∑ i, ℤ[f i]`, and `ν ≫ ℤ[p'] = Fintype.card ι • l` (inducing the corresponding transfer
 relation `precomp_transferNorm_comp_free` on `Extⁿ(-, F)`), while fibre differences vanish locally
-on `permutedPairs f p` and generators in `Subfunctor.range p` lie in the image of `l`.
+on `permutedPairs f p` and generators in `Subfunctor.range p` lie in the image of `l`. If
+precomposition with `transferDescent f p` is injective on `Extⁿ(-, F)` and `Fintype.card J • ·`
+is injective (in particular, when `(Fintype.card J : R)` is a unit in a scalar ring `R`) on
+`Extⁿ(ℤ[V], F)`, then pullback along `ℤ[p']` is injective (`precomp_free_injective_of_transfer`,
+`precomp_free_injective_of_transfer_isUnit_card`).
 
 ## Provenance
 
