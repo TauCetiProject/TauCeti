@@ -7,11 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.SignedQuotient
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Basic
-import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card
 
 /-!
-# Orders and `Nat.card` formulas for `{±I}` and `SL₂(ℤ/Nℤ) ⧸ {±I}`
+# `Nat.card` formulas for `SL₂(ℤ/Nℤ) ⧸ {±I}`
 
 When `N ∣ 2` (`N = 1` or `N = 2`), `-I = I` modulo `N`, so `{±I}` is trivial and the signed
 quotient `Q_N = TauCeti.Matrix.SignedQuotient (Fin 2) (ZMod N)` has finite order `|SL₂(ℤ/Nℤ)|`
@@ -30,26 +29,9 @@ public section
 
 open scoped MatrixGroups
 
-namespace TauCeti.Matrix.SpecialLinearGroup
-
-open _root_.Matrix.SpecialLinearGroup
-
-/-- When `N ∣ 2` (`N = 1` or `N = 2`), `{±I} ≤ SL₂(ℤ/Nℤ)` is trivial of order `1`. -/
-theorem card_zpowers_neg_one_zmod_eq_one_of_dvd_two {N : ℕ} (h : N ∣ 2) :
-    Nat.card (Subgroup.zpowers (-1 : SL(2, ZMod N))) = 1 :=
-  card_zpowers_neg_one_of_neg_one_eq_one (neg_one_eq_one_iff_dvd_two.mpr h)
-
-/-- When `¬ (N ∣ 2)`, `{±I} ≤ SL₂(ℤ/Nℤ)` has order `2`. -/
-theorem card_zpowers_neg_one_zmod_eq_two {N : ℕ} (h : ¬ N ∣ 2) :
-    Nat.card (Subgroup.zpowers (-1 : SL(2, ZMod N))) = 2 :=
-  card_zpowers_neg_one_of_neg_one_ne_one fun heq ↦ h (neg_one_eq_one_iff_dvd_two.mp heq)
-
-end TauCeti.Matrix.SpecialLinearGroup
-
 namespace TauCeti.Matrix.SignedQuotient
 
 open _root_.Matrix.SpecialLinearGroup
-open TauCeti.Matrix.SpecialLinearGroup
 
 /-- When `N ∣ 2` (`N = 1` or `N = 2`), `-I = I` modulo `N`, so `|Q_N| = |SL₂(ℤ/Nℤ)|`. -/
 theorem card_fin_two_zmod_of_dvd_two {N : ℕ} (h : N ∣ 2) :

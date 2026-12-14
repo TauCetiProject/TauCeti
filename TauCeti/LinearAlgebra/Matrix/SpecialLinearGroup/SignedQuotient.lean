@@ -37,19 +37,6 @@ theorem zpowers_neg_one_le_center :
       Subgroup.center (_root_.Matrix.SpecialLinearGroup n R) :=
   Subgroup.zpowers_le.mpr <| Subgroup.mem_center_iff.mpr fun _ ↦ by rw [neg_one_mul, mul_neg_one]
 
-/-- When `-I = I` in `SL(n, R)`, the subgroup `{±I}` is trivial of order `1`. -/
-theorem card_zpowers_neg_one_of_neg_one_eq_one
-    (h : (-1 : _root_.Matrix.SpecialLinearGroup n R) = 1) :
-    Nat.card (Subgroup.zpowers (-1 : _root_.Matrix.SpecialLinearGroup n R)) = 1 := by
-  rw [Nat.card_zpowers, h, orderOf_one]
-
-/-- When `-I ≠ I` in `SL(n, R)`, the subgroup `{±I}` has order `2`. -/
-theorem card_zpowers_neg_one_of_neg_one_ne_one
-    (h : (-1 : _root_.Matrix.SpecialLinearGroup n R) ≠ 1) :
-    Nat.card (Subgroup.zpowers (-1 : _root_.Matrix.SpecialLinearGroup n R)) = 2 := by
-  rw [Nat.card_zpowers]
-  exact orderOf_eq_prime neg_one_sq h
-
 end TauCeti.Matrix.SpecialLinearGroup
 
 namespace TauCeti.Matrix
@@ -71,7 +58,7 @@ theorem card_of_neg_one_eq_one {n R : Type*} [Fintype n] [DecidableEq n] [CommRi
     [Fact (Even (Fintype.card n))] (h : (-1 : _root_.Matrix.SpecialLinearGroup n R) = 1) :
     Nat.card (SignedQuotient n R) = Nat.card (_root_.Matrix.SpecialLinearGroup n R) := by
   conv_rhs => rw [Subgroup.card_eq_card_quotient_mul_card_subgroup (Subgroup.zpowers (-1)),
-    card_zpowers_neg_one_of_neg_one_eq_one h, mul_one]
+    Subgroup.card_zpowers_neg_one_of_neg_one_eq_one h, mul_one]
 
 /-- When `-I ≠ I` in `SL(n, R)`, twice the order of the signed quotient `SL(n, R) ⧸ {±I}` is the
 order of `SL(n, R)`. If `SL(n, R)` is infinite, both sides are `0`. -/
@@ -79,7 +66,7 @@ theorem two_mul_card_of_neg_one_ne_one {n R : Type*} [Fintype n] [DecidableEq n]
     [Fact (Even (Fintype.card n))] (h : (-1 : _root_.Matrix.SpecialLinearGroup n R) ≠ 1) :
     2 * Nat.card (SignedQuotient n R) = Nat.card (_root_.Matrix.SpecialLinearGroup n R) := by
   conv_rhs => rw [Subgroup.card_eq_card_quotient_mul_card_subgroup (Subgroup.zpowers (-1)),
-    card_zpowers_neg_one_of_neg_one_ne_one h, mul_comm]
+    Subgroup.card_zpowers_neg_one_of_neg_one_ne_one h, mul_comm]
 
 /-- The canonical quotient homomorphism `SignedQuotient n R →* PSL(n, R)`, dividing out any
 remaining central roots of unity beyond `±I`. -/
