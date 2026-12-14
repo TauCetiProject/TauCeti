@@ -10,26 +10,32 @@ public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
 public import TauCeti.CategoryTheory.Monoidal.Mod.Bimodule
 
 /-!
-# One-sided modules as bimodules over the trivial monoid
+# Bimodules and one-sided modules
 
 Let `A` and `B` be monoid objects in a monoidal category `C`. Right `B`-modules in `C` are encoded
 as left modules over the monoid object `mop B.X` of the monoidal opposite `Cᴹᵒᵖ`, that is, as
 objects of `Mod Cᴹᵒᵖ (mop B.X)`: an action `mop B.X ⊗ mop M ⟶ mop M` in `Cᴹᵒᵖ` is an action
 `M ⊗ B.X ⟶ M` in `C`. No braiding is needed, and none is used.
 
-This file identifies one-sided modules with bimodules over the trivial monoid, whose action on any
-bimodule is forced to be a unitor (`Bimod.actLeft_eq_leftUnitor`,
+For arbitrary `A` and `B`, `Bimod.toRightMod` forgets the left action of an `A`-`B`-bimodule,
+complementing `Bimod.toLeftMod`, and the regular bimodule is the regular module on either side.
+These declarations live here rather than next to `Bimod.toLeftMod`, because the right-hand side
+needs `Cᴹᵒᵖ` and its monoid objects, which that widely imported file does not import.
+
+This file then identifies one-sided modules with bimodules over the trivial monoid, whose action on
+any bimodule is forced to be a unitor (`Bimod.actLeft_eq_leftUnitor`,
 `Bimod.actRight_eq_rightUnitor`):
 
 ```text
 Bimod A 𝟙 ≌ Mod C A.X,      Bimod 𝟙 B ≌ Mod Cᴹᵒᵖ (mop B.X),      Bimod 𝟙 𝟙 ≌ C.
 ```
 
-Through these equivalences the relative tensor products of Mathlib's bicategory of bimodules,
-`Bimod.tensorBimod`, apply to one-sided modules: the tensor product over `A` of a right `A`-module
-with an `A`-`B`-bimodule is a right `B`-module, and the tensor product over `A` of a right
-`A`-module with a left `A`-module is an object of `C`. The regular bimodule corresponds to the
-regular module on either side.
+These equivalences are the comparison through which the relative tensor products of Mathlib's
+bicategory of bimodules, `Bimod.tensorBimod`, can be transported to one-sided modules when `C` has
+coequalizers preserved by tensoring on either side: the tensor product over `A` of a right
+`A`-module with an `A`-`B`-bimodule is then a right `B`-module, and the tensor product over `A` of a
+right `A`-module with a left `A`-module an object of `C`. This file does not construct that
+transport.
 
 The trivial monoid is written `Mon.mk (𝟙_ C)`, which is `Mon.trivial C` by definition, so that its
 carrier is reducibly `𝟙_ C` and the unitors are its actions on the nose.
@@ -38,13 +44,13 @@ carrier is reducibly `𝟙_ C` and the unitors are its actions on the nose.
 
 * `Bimod.toRightMod`: forget the left action of an `A`-`B`-bimodule, retaining its right
   `B`-module as an object of `Mod Cᴹᵒᵖ (mop B.X)`; it complements `Bimod.toLeftMod`.
+* `Bimod.toLeftModRegularIso` and `Bimod.toRightModRegularIso`: the regular bimodule is the
+  regular left module and the regular right module.
 * `Bimod.ofLeftMod` and `Bimod.ofRightMod`: a left (resp. right) module as a bimodule on which the
   trivial monoid acts on the other side by the right (resp. left) unitor.
 * `Bimod.leftModEquivalence`: `Bimod A (Mon.mk (𝟙_ C)) ≌ Mod C A.X`.
 * `Bimod.rightModEquivalence`: `Bimod (Mon.mk (𝟙_ C)) B ≌ Mod Cᴹᵒᵖ (mop B.X)`.
 * `Bimod.ofObj` and `Bimod.trivialEquivalence`: `Bimod (Mon.mk (𝟙_ C)) (Mon.mk (𝟙_ C)) ≌ C`.
-* `Bimod.toLeftModRegularIso` and `Bimod.toRightModRegularIso`: the regular bimodule is the
-  regular left module and the regular right module.
 
 ## References
 
@@ -62,14 +68,75 @@ namespace Bimod
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
+section General
+
+variable (A B : Mon C)
+
+/-- Forget the left action of a bimodule, retaining its right `B`-module as a left module over
+`mop B.X` in the monoidal opposite. -/
+-- The axioms are the bimodule's right-action axioms read through `unmop`: whiskering, associators
+-- and the unit and multiplication of `mopMonObj` in `Cᴹᵒᵖ` are defined as the `mop` of the
+-- corresponding `C`-side morphisms, so both sides agree by definition. A `simp` proof through
+-- `unmop_whiskerRight` and `MonObj.mopMonObj_mul_unmop` fails: after `unmop`, the source of `μ`
+-- is `unmop (mop B.X ⊗ mop B.X)`, which matches the lemma's `unmop (mop (B.X ⊗ B.X))` only up
+-- to unfolding the tensor product of `Cᴹᵒᵖ`, beyond reducible transparency.
+abbrev toRightMod : Bimod A B ⥤ Mod Cᴹᵒᵖ (mop B.X) where
+  obj M :=
+    { X := mop M.X
+      mod :=
+        { smul := M.actRight.mop
+          one_smul := Quiver.Hom.unmop_inj M.actRight_one
+          mul_smul := Quiver.Hom.unmop_inj M.right_assoc } }
+  map f := Mod.Hom.mk' f.hom.mop (Quiver.Hom.unmop_inj f.right_act_hom)
+
+@[simp]
+theorem toRightMod_obj_X (M : Bimod A B) : ((toRightMod A B).obj M).X = mop M.X := (rfl)
+
+/-- The action of `mop B.X` is the right action of the bimodule. -/
+@[simp]
+theorem toRightMod_smul (M : Bimod A B) :
+    ((toRightMod A B).obj M).mod.smul = M.actRight.mop := (rfl)
+
+/-- The regular bimodule, viewed as a left module, is the regular left module. -/
+def toLeftModRegularIso :
+    (Bimod.toLeftMod A A).obj (regular A) ≅ Mod.regular A.X :=
+  -- Both modules are `A.X` acting on itself by `μ`.
+  Iso.refl _
+
+@[simp]
+theorem toLeftModRegularIso_hom_hom :
+    (toLeftModRegularIso A).hom.hom = eqToHom (Mod.regular_X A.X).symm := (rfl)
+
+@[simp]
+theorem toLeftModRegularIso_inv_hom :
+    (toLeftModRegularIso A).inv.hom = eqToHom (Mod.regular_X A.X) := (rfl)
+
+/-- The regular bimodule, viewed as a right module, is the regular right module. -/
+def toRightModRegularIso :
+    (toRightMod B B).obj (regular B) ≅ Mod.regular (mop B.X) :=
+  -- Both modules are `mop B.X` acting on itself by `μ.mop`, the multiplication of `mop B.X`.
+  Iso.refl _
+
+@[simp]
+theorem toRightModRegularIso_hom_hom :
+    (toRightModRegularIso B).hom.hom = eqToHom (Mod.regular_X (mop B.X)).symm := (rfl)
+
+@[simp]
+theorem toRightModRegularIso_inv_hom :
+    (toRightModRegularIso B).inv.hom = eqToHom (Mod.regular_X (mop B.X)) := (rfl)
+
+end General
+
 section Trivial
 
 /-- The left action of the trivial monoid on a bimodule is the left unitor. -/
+@[simp]
 theorem actLeft_eq_leftUnitor {B : Mon C} (M : Bimod (Mon.mk (𝟙_ C)) B) :
     M.actLeft = (λ_ M.X).hom := by
   simpa [-one_actLeft] using M.one_actLeft
 
 /-- The right action of the trivial monoid on a bimodule is the right unitor. -/
+@[simp]
 theorem actRight_eq_rightUnitor {A : Mon C} (M : Bimod A (Mon.mk (𝟙_ C))) :
     M.actRight = (ρ_ M.X).hom := by
   simpa [-actRight_one] using M.actRight_one
@@ -117,7 +184,7 @@ theorem ofLeftMod_map_hom {M N : Mod C A.X} (f : M ⟶ N) : ((ofLeftMod A).map f
   functor := Bimod.toLeftMod A (Mon.mk (𝟙_ C))
   inverse := ofLeftMod A
   unitIso := NatIso.ofComponents
-    (fun M ↦ isoOfIso (Iso.refl M.X) (by dsimp; simp) (by simp [actRight_eq_rightUnitor]))
+    (fun M ↦ isoOfIso (Iso.refl M.X) (by dsimp; simp) (by simp))
   counitIso := NatIso.ofComponents (fun M ↦ Iso.refl _) (fun f ↦ by ext; dsimp; simp)
 
 @[simp]
@@ -143,47 +210,19 @@ theorem leftModEquivalence_counitIso_hom_app_hom (M : Mod C A.X) :
 theorem leftModEquivalence_counitIso_inv_app_hom (M : Mod C A.X) :
     ((leftModEquivalence A).counitIso.inv.app M).hom = 𝟙 M.X := (rfl)
 
-/-- The regular bimodule, viewed as a left module, is the regular left module. -/
-def toLeftModRegularIso :
-    (Bimod.toLeftMod A A).obj (regular A) ≅ Mod.regular A.X :=
-  -- Both modules are `A.X` acting on itself by `μ`.
-  Iso.refl _
-
-@[simp]
-theorem toLeftModRegularIso_hom_hom :
-    (toLeftModRegularIso A).hom.hom = eqToHom (Mod.regular_X A.X).symm := (rfl)
-
-@[simp]
-theorem toLeftModRegularIso_inv_hom :
-    (toLeftModRegularIso A).inv.hom = eqToHom (Mod.regular_X A.X) := (rfl)
-
 end LeftMod
 
 section RightMod
 
-variable (A B : Mon C)
-
-/-- Forget the left action of a bimodule, retaining its right `B`-module as a left module over
-`mop B.X` in the monoidal opposite. -/
-abbrev toRightMod : Bimod A B ⥤ Mod Cᴹᵒᵖ (mop B.X) where
-  obj M :=
-    { X := mop M.X
-      mod :=
-        { smul := M.actRight.mop
-          one_smul := Quiver.Hom.unmop_inj M.actRight_one
-          mul_smul := Quiver.Hom.unmop_inj M.right_assoc } }
-  map f := Mod.Hom.mk' f.hom.mop (Quiver.Hom.unmop_inj f.right_act_hom)
-
-@[simp]
-theorem toRightMod_obj_X (M : Bimod A B) : ((toRightMod A B).obj M).X = mop M.X := (rfl)
-
-/-- The action of `mop B.X` is the right action of the bimodule. -/
-@[simp]
-theorem toRightMod_smul (M : Bimod A B) :
-    ((toRightMod A B).obj M).mod.smul = M.actRight.mop := (rfl)
+variable (B : Mon C)
 
 /-- A right `B`-module, given as a left module over `mop B.X` in the monoidal opposite, as a
 bimodule over the trivial monoid on the left, which acts by the left unitor. -/
+-- As for `Bimod.toRightMod`, the right-action axioms are the module axioms of `M` read through
+-- `mop`, by definition of the monoidal structure of `Cᴹᵒᵖ` and of `mopMonObj`. A `simp` proof
+-- fails: `simp` turns the goal into `η.mop ▷ M.X ≫ γ = (λ_ M.X).hom`, but Mathlib's simp lemmas for
+-- `mopMonObj` only rewrite `η.unmop` and `μ.unmop`, so nothing rewrites `η[mop B.X]` in the
+-- module axiom of `M` to `η.mop`.
 abbrev ofRightMod : Mod Cᴹᵒᵖ (mop B.X) ⥤ Bimod (Mon.mk (𝟙_ C)) B where
   obj M :=
     { X := unmop M.X
@@ -220,7 +259,10 @@ theorem ofRightMod_map_hom {M N : Mod Cᴹᵒᵖ (mop B.X)} (f : M ⟶ N) :
   functor := toRightMod (Mon.mk (𝟙_ C)) B
   inverse := ofRightMod B
   unitIso := NatIso.ofComponents
-    (fun M ↦ isoOfIso (Iso.refl M.X) (by simp [actLeft_eq_leftUnitor]) (by dsimp; simp))
+    (fun M ↦ isoOfIso (Iso.refl M.X) (by simp) (by dsimp; simp))
+  -- Both components are identities, so naturality is `comp_id` against `id_comp` on underlying
+  -- morphisms. `simp` leaves the goal unsolved: it does not reduce the composite of `Mod.Hom.mk'`
+  -- with the identity of the structure-literal module produced by `toRightMod ⋙ ofRightMod`.
   counitIso := NatIso.ofComponents (fun M ↦ Iso.refl _) (fun f ↦ by
     ext
     exact (Category.comp_id _).trans (Category.id_comp _).symm)
@@ -247,20 +289,6 @@ theorem rightModEquivalence_counitIso_hom_app_hom (M : Mod Cᴹᵒᵖ (mop B.X))
 @[simp]
 theorem rightModEquivalence_counitIso_inv_app_hom (M : Mod Cᴹᵒᵖ (mop B.X)) :
     ((rightModEquivalence B).counitIso.inv.app M).hom = 𝟙 M.X := (rfl)
-
-/-- The regular bimodule, viewed as a right module, is the regular right module. -/
-def toRightModRegularIso :
-    (toRightMod B B).obj (regular B) ≅ Mod.regular (mop B.X) :=
-  -- Both modules are `mop B.X` acting on itself by `μ.mop`, the multiplication of `mop B.X`.
-  Iso.refl _
-
-@[simp]
-theorem toRightModRegularIso_hom_hom :
-    (toRightModRegularIso B).hom.hom = eqToHom (Mod.regular_X (mop B.X)).symm := (rfl)
-
-@[simp]
-theorem toRightModRegularIso_inv_hom :
-    (toRightModRegularIso B).inv.hom = eqToHom (Mod.regular_X (mop B.X)) := (rfl)
 
 end RightMod
 
@@ -301,8 +329,10 @@ theorem ofObj_map_hom {X Y : C} (f : X ⟶ Y) : ((ofObj C).map f).hom = f := (rf
   functor := forget (Mon.mk (𝟙_ C)) (B := Mon.mk (𝟙_ C))
   inverse := ofObj C
   unitIso := NatIso.ofComponents
-    (fun M ↦ isoOfIso (Iso.refl M.X) (by simp [forget, actLeft_eq_leftUnitor])
-      (by simp [forget, actRight_eq_rightUnitor])) (fun f ↦ by
+    (fun M ↦ isoOfIso (Iso.refl M.X) (by simp [forget])
+      (by simp [forget])) (fun f ↦ by
+      -- As in `rightModEquivalence`: the components are identities, and `simp` does not reduce
+      -- the underlying morphism of `isoOfIso (Iso.refl _)`, so naturality is checked directly.
       ext
       exact (Category.comp_id _).trans (Category.id_comp _).symm)
   counitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) (fun f ↦ by simp [forget])
