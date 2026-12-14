@@ -13,6 +13,8 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Local collars of a manifold with boundary
@@ -376,6 +378,26 @@ theorem contMDiffOn_interiorEmbedding_symm_target (n : ℕ) {k : WithTop ℕ∞}
         (interiorEmbedding n)).target := by
   rw [IsOpenEmbedding.toOpenPartialHomeomorph_target, range_interiorEmbedding]
   exact contMDiffOn_interiorEmbedding_symm n
+
+/-- The normal coordinate `t ↦ t` of `[0, ε)` has injective differential. -/
+theorem mvfderiv_normalIioOpens_injective {ε : ℝ} (t : normalIioOpens ε) :
+    Injective
+      (mvfderiv (𝓡∂ 1) (fun s : normalIioOpens ε ↦ (s : EuclideanHalfSpace 1).val 0) t) := by
+  let L : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := EuclideanSpace.proj 0
+  have hL : Injective L := fun a b hab ↦ by
+    ext i
+    rw [Subsingleton.elim i 0]
+    exact hab
+  have hval := (isLocalDiffeomorph_subtype_val (I := 𝓡∂ 1) (n := 1)
+    (U := normalIioOpens ε) t)
+  have hfun : (fun s : normalIioOpens ε ↦ (s : EuclideanHalfSpace 1).val 0) =
+      (L ∘ (𝓡∂ 1)) ∘ Subtype.val := rfl
+  rw [hfun, mvfderiv_comp t ((L.contMDiff.comp (𝓡∂ 1).contMDiff).mdifferentiableAt one_ne_zero)
+    (hval.mdifferentiableAt one_ne_zero)]
+  intro v w h
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    L.mvfderiv_comp_modelWithCorners_apply, L.mvfderiv_comp_modelWithCorners_apply] at h
+  exact (hval.isInvertible_mfderiv one_ne_zero).injective (hL h)
 
 end EuclideanHalfSpace
 

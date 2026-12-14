@@ -59,30 +59,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanHalf
 
 local notation "B" => ModelWithCorners.boundary (I := 𝓡∂ (n + 1)) M
 
-namespace EuclideanHalfSpace
-
-/-- The depth coordinate `t ↦ t` of `[0, 1)` has injective differential. -/
-theorem injective_mvfderiv_normalIioOpens (t : normalIioOpens 1) :
-    Injective
-      (mvfderiv (𝓡∂ 1) (fun s : normalIioOpens 1 ↦ (s : EuclideanHalfSpace 1).val 0) t) := by
-  let L : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := EuclideanSpace.proj 0
-  have hL : Injective L := fun a b hab ↦ by
-    ext i
-    rw [Subsingleton.elim i 0]
-    exact hab
-  have hval := (isLocalDiffeomorph_subtype_val (I := 𝓡∂ 1) (n := 1)
-    (U := normalIioOpens 1) t)
-  have hfun : (fun s : normalIioOpens 1 ↦ (s : EuclideanHalfSpace 1).val 0) =
-      (L ∘ (𝓡∂ 1)) ∘ Subtype.val := rfl
-  rw [hfun, mvfderiv_comp t ((L.contMDiff.comp (𝓡∂ 1).contMDiff).mdifferentiableAt one_ne_zero)
-    (hval.mdifferentiableAt one_ne_zero)]
-  intro v w h
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    L.mvfderiv_comp_modelWithCorners_apply, L.mvfderiv_comp_modelWithCorners_apply] at h
-  exact (hval.isInvertible_mfderiv one_ne_zero).injective (hL h)
-
-end EuclideanHalfSpace
-
 namespace SmoothCollar
 
 variable {k : WithTop ℕ∞} (c : SmoothCollar n k M)
@@ -94,7 +70,7 @@ coordinate is the global depth of `c`, and it is orthogonal along the collar: fo
 structure IsNeatEmbedding (Φ : M → V × ℝ) : Prop where
   contMDiff : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ, V × ℝ) k Φ
   isClosedEmbedding : IsClosedEmbedding Φ
-  injective_mfderiv (x : M) : Injective (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, V × ℝ) Φ x)
+  mfderiv_injective (x : M) : Injective (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, V × ℝ) Φ x)
   snd_apply (x : M) : (Φ x).2 = c.globalDepth x
   apply_collar : ∃ ε > 0, ∀ p : ↥B × normalIioOpens 1, (p.2 : EuclideanHalfSpace 1).val 0 < ε →
     Φ (c p) = ((Φ p.1).1, (p.2 : EuclideanHalfSpace 1).val 0)
@@ -232,7 +208,7 @@ theorem neatBoundaryPart_eq_zero (ψ : ↥B → V) {x : M}
   · simp [neatBoundaryPart, h]
 
 /-- The neat map is injective. -/
-theorem injective_neatMap {ψ : ↥B → V} {g : M → W} (hψi : Injective ψ) (hgi : Injective g) :
+theorem neatMap_injective {ψ : ↥B → V} {g : M → W} (hψi : Injective ψ) (hgi : Injective g) :
     Injective (c.neatMap ψ g) := by
   intro x x' h
   simp only [neatMap, Prod.mk.injEq] at h
@@ -296,8 +272,6 @@ theorem eq_zero_of_mvfderiv_neatBoundaryPart_eq_zero (hk : k ≤ ∞) (hk0 : k �
   set A := c.neatBoundaryPart ψ
   have hρ : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k ρ := c.contMDiff_globalDepth hk
   have hA : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ, V) k A := c.contMDiff_neatBoundaryPart hk hψ
-  have hcut : ∀ t, DifferentiableAt ℝ neatCutoff t :=
-    fun t ↦ contDiff_neatCutoff.differentiable (by simp) t
   have hc := c.isLocalDiffeomorph p
   have hcd : MDifferentiableAt ((𝓡 n).prod (𝓡∂ 1)) (𝓡∂ (n + 1)) c p :=
     hc.mdifferentiableAt hk0
@@ -324,27 +298,29 @@ theorem eq_zero_of_mvfderiv_neatBoundaryPart_eq_zero (hk : k ≤ ∞) (hk0 : k �
     (hψ.comp contMDiff_fst).mdifferentiableAt hk0
   have hcτ : MDifferentiableAt ((𝓡 n).prod (𝓡∂ 1)) 𝓘(ℝ) (fun q ↦ neatCutoff (τ q)) p :=
     (contDiff_neatCutoff.contMDiff.comp hτ).mdifferentiableAt (by simp)
-  rw [mvfderiv_fun_smul hcτ hψ1, add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
-    ← comp_def neatCutoff τ, mvfderiv_scalar_comp (hτ.mdifferentiableAt (by simp)) (hcut _),
-    smul_apply, hτw, smul_zero, zero_smul, add_zero, neatCutoff_eq_one_iff.2 hp, one_smul,
+  have hcτw : mvfderiv ((𝓡 n).prod (𝓡∂ 1)) (fun q ↦ neatCutoff (τ q)) p w = 0 := by
+    simp only [← comp_def neatCutoff τ,
+      mvfderiv_scalar_comp (hτ.mdifferentiableAt (by simp))
+        (contDiff_neatCutoff.differentiable (by simp) _), smul_apply, hτw, smul_zero]
+  simp only [mvfderiv_fun_smul hcτ hψ1, add_apply, ContinuousLinearMap.smulRight_apply, hcτw,
+    zero_smul, add_zero, τ, neatCutoff_eq_one_iff.2 hp, one_smul,
     hψ1.mvfderiv_prod_eq_add_apply] at hAw
-  rw [(hτ.mdifferentiableAt (by simp)).mvfderiv_prod_eq_add_apply] at hτw
+  simp only [(hτ.mdifferentiableAt (by simp)).mvfderiv_prod_eq_add_apply] at hτw
   -- The slices of `ψ ∘ fst` along `[0, 1)` and of `τ` along `∂M` are constant.
   simp only [τ, mvfderiv_const] at hAw hτw
-  -- `mvfderiv_const` gives `0` as a map out of the tangent space, which `zero_apply` sees only
-  -- after unfolding `TangentSpace`.
+  -- `mvfderiv_const` gives `0` as a map out of the tangent space, which `zero_apply` (also under
+  -- `simp`) sees only after unfolding `TangentSpace`.
   erw [zero_apply, add_zero] at hAw
   erw [zero_apply, zero_add] at hτw
   have hw1 := (injective_iff_map_eq_zero _).1 (hψd p.1) _
     ((congrArg (NormedSpace.fromTangentSpace (ψ p.1)).symm hAw).trans (map_zero _))
   have hw2 := (injective_iff_map_eq_zero _).1
-    (EuclideanHalfSpace.injective_mvfderiv_normalIioOpens p.2) _ hτw
-  obtain rfl : w = 0 := Prod.ext hw1 hw2
-  exact map_zero _
+    (EuclideanHalfSpace.mvfderiv_normalIioOpens_injective p.2) _ hτw
+  rw [show w = 0 from Prod.ext hw1 hw2, map_zero]
 
 open ContinuousLinearMap in
 /-- The neat map has injective differential. -/
-theorem injective_mfderiv_neatMap (hk : k ≤ ∞) (hk0 : k ≠ 0) {ψ : ↥B → V} {g : M → W}
+theorem mfderiv_neatMap_injective (hk : k ≤ ∞) (hk0 : k ≠ 0) {ψ : ↥B → V} {g : M → W}
     (hψ : ContMDiff (𝓡 n) 𝓘(ℝ, V) k ψ) (hψd : ∀ y, Injective (mfderiv (𝓡 n) 𝓘(ℝ, V) ψ y))
     (hg : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ, W) k g)
     (hgd : ∀ x, Injective (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, W) g x)) (x : M) :
@@ -373,11 +349,11 @@ theorem injective_mfderiv_neatMap (hk : k ≤ ∞) (hk0 : k ≠ 0) {ψ : ↥B �
   obtain ⟨⟨hAv, hGv⟩, hρv⟩ := hv'
   -- The derivative of the coefficient `1 - β` along `v` vanishes with that of `ρ`.
   have hβv : mvfderiv (𝓡∂ (n + 1)) (fun z ↦ 1 - neatCutoff (ρ z)) x v = 0 := by
-    rw [mvfderiv_fun_sub mdifferentiableAt_const (hβ.mdifferentiableAt hk0),
+    simp only [mvfderiv_fun_sub mdifferentiableAt_const (hβ.mdifferentiableAt hk0),
       mvfderiv_const, zero_sub, neg_apply, ← comp_def neatCutoff ρ,
-      mvfderiv_scalar_comp (hρ.mdifferentiableAt hk0) (hcut _), smul_apply, hρv,
-      smul_zero, neg_zero]
-  rw [mvfderiv_fun_smul (hβ'.mdifferentiableAt hk0) (hg.mdifferentiableAt hk0),
+      mvfderiv_scalar_comp (hρ.mdifferentiableAt hk0) (hcut _), smul_apply, hρv, smul_zero,
+      neg_zero]
+  simp only [mvfderiv_fun_smul (hβ'.mdifferentiableAt hk0) (hg.mdifferentiableAt hk0),
     add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, hβv, zero_smul,
     add_zero] at hGv
   by_cases hb : neatCutoff (ρ x) = 1
@@ -404,8 +380,8 @@ theorem isNeatEmbedding_neatMap (hk : k ≤ ∞) (hk0 : k ≠ 0) {ψ : ↥B → 
     c.IsNeatEmbedding (c.neatMap ψ g) where
   contMDiff := c.contMDiff_neatMap hk hψ hg
   isClosedEmbedding := (c.contMDiff_neatMap hk hψ hg).continuous.isClosedEmbedding
-    (c.injective_neatMap hψi hgi)
-  injective_mfderiv := c.injective_mfderiv_neatMap hk hk0 hψ hψd hg hgd
+    (c.neatMap_injective hψi hgi)
+  mfderiv_injective := c.mfderiv_neatMap_injective hk hk0 hψ hψd hg hgd
   snd_apply _ := rfl
   apply_collar := ⟨1 / 8, by norm_num, fun p hp ↦ by
     rw [c.neatMap_apply_of_le ψ g p hp.le, c.neatMap_boundary]⟩
