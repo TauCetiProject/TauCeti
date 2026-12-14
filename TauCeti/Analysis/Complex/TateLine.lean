@@ -34,6 +34,8 @@ with the identification.
   `ℂ / ℝ(k + 1)` with `ℝ(k)` sends the class of `z` to `(z + (-1)^k conj z) / 2`.
 * `Complex.coe_quotientEquivOfIsCompl_realTateLine_succ_realTateLineQuotientConj`: the
   identification commutes with complex conjugation.
+* `Complex.mk_intCast_mul_two_pi_I_pow_eq_zero`: the image of `ℤ(k) = (2πi)^k ℤ` in
+  `ℂ / ℝ(k)` is zero.
 
 ## References
 
@@ -82,6 +84,11 @@ theorem conj_mem_realTateLine {k : ℕ} {z : ℂ} (hz : z ∈ realTateLine k) :
   rw [mem_realTateLine_iff_conj_eq] at hz ⊢
   rw [conj_conj, hz, ← mul_assoc, ← mul_pow]
   simp
+
+/-- The integral Tate line `ℤ(k) = (2πi)^k ℤ` lies in the real Tate line `ℝ(k)`. -/
+theorem intCast_mul_two_pi_I_pow_mem_realTateLine (m : ℤ) (k : ℕ) :
+    (m : ℂ) * (2 * Real.pi * I) ^ k ∈ realTateLine k :=
+  (mem_realTateLine_iff k _).mpr ⟨m, by push_cast; rfl⟩
 
 private theorem neg_one_pow_mul_self (k : ℕ) : ((-1 : ℂ) ^ k) * (-1) ^ k = 1 := by
   rw [← mul_pow]
@@ -144,6 +151,19 @@ def realTateLineQuotientConj (k : ℕ) : (ℂ ⧸ realTateLine k) →ₗ[ℝ] �
 theorem realTateLineQuotientConj_mk (k : ℕ) (z : ℂ) :
     realTateLineQuotientConj k (Submodule.Quotient.mk z) = Submodule.Quotient.mk (conj z) :=
   (rfl)
+
+/-- Complex conjugation on `ℂ / ℝ(k)` is an involution. -/
+@[simp]
+theorem realTateLineQuotientConj_realTateLineQuotientConj (k : ℕ) (x : ℂ ⧸ realTateLine k) :
+    realTateLineQuotientConj k (realTateLineQuotientConj k x) = x := by
+  induction x using Submodule.Quotient.induction_on with
+  | H z => simp
+
+/-- The image of `ℤ(k) = (2πi)^k ℤ` in `ℂ / ℝ(k)` is zero. -/
+@[simp]
+theorem mk_intCast_mul_two_pi_I_pow_eq_zero (m : ℤ) (k : ℕ) :
+    (Submodule.Quotient.mk ((m : ℂ) * (2 * Real.pi * I) ^ k) : ℂ ⧸ realTateLine k) = 0 :=
+  (Submodule.Quotient.mk_eq_zero _).mpr (intCast_mul_two_pi_I_pow_mem_realTateLine m k)
 
 /-- The identification of `ℂ / ℝ(k + 1)` with `ℝ(k)` commutes with complex conjugation. -/
 theorem coe_quotientEquivOfIsCompl_realTateLine_succ_realTateLineQuotientConj (k : ℕ)
