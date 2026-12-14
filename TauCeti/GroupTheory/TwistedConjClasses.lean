@@ -87,7 +87,9 @@ variable (σ : G →* G) {τ : G' →* G'} {υ : G'' →* G''}
 def mk (g : G) : σ.TwistedConjClasses :=
   Quotient.mk _ g
 
-/-- The class of `g` in the orbit space of the twisted conjugation action is `mk σ g`. -/
+/-- The class of `g` in the orbit space of the twisted conjugation action is `mk σ g`, the
+normal form for a twisted conjugacy class. -/
+@[simp]
 theorem quotientMk_eq_mk (g : G) : (⟦g⟧ : σ.TwistedConjClasses) = mk σ g :=
   (rfl)
 
