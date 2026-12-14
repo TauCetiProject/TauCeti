@@ -66,6 +66,25 @@ private theorem sqrt_six_div_four_le : √6 / 4 ≤ 1 / √2 := by
   rw [le_div_iff₀ h2]
   linarith
 
+/-- With `s = k`, `t = 36 k`, `L = 3` and `δ = 1/2`, the coefficients
+`√(1 - δ) √t - L √s √(1 + δ)` and `√t + L √s` of the general block estimate are
+`6 √k (1/√2 - √6/4)` and `9 √k`. -/
+private theorem block_coefficients (k : ℕ) :
+    √(1 - 1 / 2 : ℝ) * √((36 * k : ℕ) : ℝ) - 3 * √(k : ℝ) * √(1 + 1 / 2) =
+      6 * √(k : ℝ) * (1 / √2 - √6 / 4) ∧
+    √((36 * k : ℕ) : ℝ) + 3 * √(k : ℝ) = 9 * √(k : ℝ) := by
+  have h36 : √((36 * k : ℕ) : ℝ) = 6 * √(k : ℝ) := by
+    rw [Nat.cast_mul, Real.sqrt_mul (by norm_num), show ((36 : ℕ) : ℝ) = 6 ^ 2 by norm_num,
+      Real.sqrt_sq (by norm_num)]
+  have h₁ : √(1 - 1 / 2 : ℝ) = 1 / √2 := by
+    rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, Real.sqrt_div zero_le_one, Real.sqrt_one]
+  have h₂ : √(1 + 1 / 2 : ℝ) = 2 * (√6 / 4) := by
+    rw [show (1 : ℝ) + 1 / 2 = 6 / 2 ^ 2 by norm_num, Real.sqrt_div (by norm_num),
+      Real.sqrt_sq (by norm_num)]
+    ring
+  rw [h36, h₁, h₂]
+  constructor <;> ring
+
 namespace HasRIP
 
 /-- **The block estimate on a cone.** Let `A` have the restricted isometry property of order
@@ -162,24 +181,14 @@ theorem mul_norm_le_norm_toEuclideanLin {A : Matrix m ι ℝ} {S : Finset ι}
     obtain rfl : δ = 0 := by ext j; simpa using h0 j (mem_univ j)
     simp
   -- The general block estimate with `s = |S|`, `t = 36 |S|` and `L = 3`.
-  have hs : 0 < √(#S : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hS.card_pos)
-  have h36 : √((36 * #S : ℕ) : ℝ) = 6 * √(#S : ℝ) := by
-    rw [Nat.cast_mul, Real.sqrt_mul (by norm_num), show ((36 : ℕ) : ℝ) = 6 ^ 2 by norm_num,
-      Real.sqrt_sq (by norm_num)]
-  have h₁ : √(1 - 1 / 2 : ℝ) = 1 / √2 := by
-    rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, Real.sqrt_div zero_le_one, Real.sqrt_one]
-  have h₂ : √(1 + 1 / 2 : ℝ) = 2 * (√6 / 4) := by
-    rw [show (1 : ℝ) + 1 / 2 = 6 / 2 ^ 2 by norm_num, Real.sqrt_div (by norm_num),
-      Real.sqrt_sq (by norm_num)]
-    ring
   have hA' : A.HasRIP (#S + 36 * #S) (1 / 2) := by rwa [show #S + 36 * #S = 37 * #S by ring]
   have h := hA'.mul_norm_le_mul_norm_toEuclideanLin le_rfl hδ
-  rw [h36, h₁, h₂] at h
+  rw [(block_coefficients #S).1, (block_coefficients #S).2] at h
+  have hs : 0 < √(#S : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hS.card_pos)
   refine le_of_mul_le_mul_left ?_ (by positivity : 0 < 9 * √(#S : ℝ))
   calc 9 * √(#S : ℝ) * (2 / 3 * (1 / √2 - √6 / 4) * ‖δ‖)
-        = (1 / √2 * (6 * √(#S : ℝ)) - 3 * √(#S : ℝ) * (2 * (√6 / 4))) * ‖δ‖ := by ring
-    _ ≤ (6 * √(#S : ℝ) + 3 * √(#S : ℝ)) * ‖toEuclideanLin A δ‖ := h
-    _ = 9 * √(#S : ℝ) * ‖toEuclideanLin A δ‖ := by ring
+        = 6 * √(#S : ℝ) * (1 / √2 - √6 / 4) * ‖δ‖ := by ring
+    _ ≤ 9 * √(#S : ℝ) * ‖toEuclideanLin A δ‖ := h
 
 end HasRIP
 
@@ -190,16 +199,20 @@ restricted eigenvalue condition on the cone `‖δ_{Sᶜ}‖₁ ≤ 3 ‖δ_S‖
 theorem hasRestrictedEigenvalue_of_rip {n : ℕ} (X : Matrix (Fin n) ι ℝ) {S : Finset ι}
     (hX : HasRIP ((√(n : ℝ))⁻¹ • X) (37 * S.card) (1 / 2)) :
     HasRestrictedEigenvalue X S 3 (((2 / 3) * (1 / √2 - √6 / 4)) ^ 2) := by
-  rw [hasRestrictedEigenvalue_def]
-  intro δ hδ
-  have h := hX.mul_norm_le_norm_toEuclideanLin hδ
-  have hc : 0 ≤ 2 / 3 * (1 / √2 - √6 / 4) * ‖δ‖ :=
-    mul_nonneg (mul_nonneg (by norm_num) (sub_nonneg.2 sqrt_six_div_four_le)) (norm_nonneg _)
-  have hn : ‖toEuclideanLin ((√(n : ℝ))⁻¹ • X) δ‖ ^ 2 = ‖toEuclideanLin X δ‖ ^ 2 / n := by
-    rw [map_smul, LinearMap.smul_apply, TauCeti.norm_inv_sqrt_smul_sq (Nat.cast_nonneg _)]
-  calc ((2 / 3) * (1 / √2 - √6 / 4)) ^ 2 * ‖δ‖ ^ 2 = (2 / 3 * (1 / √2 - √6 / 4) * ‖δ‖) ^ 2 := by
-        ring
-    _ ≤ _ := pow_le_pow_left₀ hc h 2
-    _ = _ := hn
+  -- For `S = ∅` the cone is `{0}`.
+  rcases S.eq_empty_or_nonempty with rfl | hS
+  · refine (hasRestrictedEigenvalue_def _ _ _ _).2 fun δ hδ ↦ ?_
+    rcases eq_or_ne δ 0 with rfl | hδ0
+    · simp
+    exact absurd (restrictedL1Norm_pos_of_compl_le hδ0 hδ) (by simp)
+  -- The general form with `s = |S|`, `t = 36 |S|`, `L = 3` and `δ = 1/2`.
+  have hX' : ((√(n : ℝ))⁻¹ • X).HasRIP (#S + 36 * #S) (1 / 2) := by
+    rwa [show #S + 36 * #S = 37 * #S by ring]
+  obtain ⟨hc, hd⟩ := block_coefficients #S
+  have hs : 0 < √(#S : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hS.card_pos)
+  have h := hX'.hasRestrictedEigenvalue le_rfl <| sub_nonneg.1 <| hc ▸
+    mul_nonneg (by positivity) (sub_nonneg.2 sqrt_six_div_four_le)
+  rwa [hc, hd, show 6 * √(#S : ℝ) * (1 / √2 - √6 / 4) / (9 * √(#S : ℝ)) =
+    2 / 3 * (1 / √2 - √6 / 4) by field_simp; ring] at h
 
 end Matrix
