@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Order.WithTop.Untop0
 public import TauCeti.Algebra.Module.Lattice.ValuationRing
 public import TauCeti.RingTheory.FittingIdeal.Degree
-import TauCeti.Algebra.Module.FinitePresentation
 import TauCeti.RingTheory.FittingIdeal.Determinant
 import TauCeti.RingTheory.Valuation.ValuationRing.Free
 
@@ -21,7 +20,9 @@ algebraically closed nonarchimedean field with `v(p) = 1` and `Γ = ℝ`. For fu
 in a finite-dimensional `K`-vector space `V`, Fargues defines their index `χ(A, B) ∈ Γ`, the
 difference of the degrees (`AddValuation.fittingDegree`) of the finitely presented torsion modules
 `A ⧸ (A ⊓ B)` and `B ⧸ (A ⊓ B)`. When `B ≤ A` it is the degree of `A ⧸ B`, and if `φ` is an
-endomorphism of `A` with image `B` it is the valuation of `det φ`, so `χ(A, a A) = v(a) · dim V`.
+injective endomorphism of `A` with image `B` it is the valuation of `det φ`, so
+`χ(A, a A) = v(a) · dim V` for `a ≠ 0`. (In the formal statements these valuations are read in `Γ`
+through `WithTop.untop₀`, which sends `⊤` to `0`, so they also hold when `det φ = 0` or `a = 0`.)
 Like the degree, the index is not a length: over `O_C` the index of `p^{1/2} A` in `A` is
 `(dim V) / 2`, although `A ⧸ p^{1/2} A` has no finite composition series. This is why the
 length-based `Submodule.lengthIndex`, which serves over a discrete valuation ring, cannot be used
@@ -34,8 +35,9 @@ and torsion, of finite degree. The index may be computed with any full lattice `
 of `A ⊓ B`, and it is additive with no inclusion among the lattices.
 
 This is the index in which Fargues measures the growth of the degree of a finite flat group scheme
-along a generic isomorphism: for a generic isomorphism `G → G'` over `O_K` with coordinate algebras
-`A` and `A'`, `deg G' - deg G = (2 / |G|) χ(A, A')`.
+along a generic isomorphism: for a generic isomorphism `f : G → G'` over `O_K` with coordinate
+algebras `A` and `A'`, `deg G' - deg G = (2 / |G|) χ(A, f^* A')`, where `f^* A'` is the image of
+`A'` under the pullback by `f`, compared with `A` inside `A ⊗ K`.
 
 ## Main definitions
 
@@ -56,8 +58,9 @@ along a generic isomorphism: for a generic isomorphism `G → G'` over `O_K` wit
   `AddValuation.fittingIndex_pos_of_lt`: for `B ≤ A` the index is nonnegative, and it vanishes
   only when `B = A`, if `v` vanishes only at units.
 * `AddValuation.fittingIndex_map_subtype_range`: if `φ` is an endomorphism of `A` with image `B`,
-  then `χ(A, B) = v(det φ)`.
-* `AddValuation.fittingIndex_smul_right_self`: `χ(A, a A) = (dim V) • v(a)`.
+  then `χ(A, B) = v(det φ)`, with `v(det φ)` read in `Γ` through `WithTop.untop₀`.
+* `AddValuation.fittingIndex_smul_right_self`: `χ(A, a A) = (dim V) • v(a)`, with `v(a)` read in `Γ`
+  through `WithTop.untop₀`.
 
 ## References
 
@@ -257,7 +260,8 @@ theorem fittingIndex_pos_of_lt (hv : ∀ x, 0 ≤ v x) (hsupp : ∀ x, v x = ⊤
   exact (v.fittingIndex_eq_zero_iff_of_le (K := K) hv hsupp hunit h.le).1 h0.symm
 
 /-- **Fargues's index is a determinant.** If `φ` is an endomorphism of a lattice `A` with image
-`B`, then `χ(A, B) = v(det φ)`. -/
+`B`, then `χ(A, B) = v(det φ)`, with `v(det φ)` read in `Γ` through `WithTop.untop₀`. When `φ` is
+injective, `det φ ≠ 0` and this is the valuation of `det φ`; otherwise both sides are `0`. -/
 theorem fittingIndex_map_subtype_range (hv : ∀ x, 0 ≤ v x) [A.IsLattice K] (φ : Module.End R A) :
     v.fittingIndex A ((LinearMap.range φ).map A.subtype) = (v (LinearMap.det φ)).untop₀ := by
   have := Submodule.IsLattice.finite K A
@@ -269,8 +273,9 @@ theorem fittingIndex_map_subtype_range (hv : ∀ x, 0 ≤ v x) [A.IsLattice K] (
       (Submodule.comap_map_eq_of_injective A.injective_subtype _)),
     v.fittingDegree_eq_of_fittingIdeal_eq_span hv φ.fittingIdeal_coker_zero_eq_span_det]
 
-/-- **The index of a homothety.** For a full lattice `A` and `a ∈ R`, `χ(A, a A) = (dim V) • v(a)`;
-with `v(p) = 1`, `χ(A, p^k A) = k · dim V`. -/
+/-- **The index of a homothety.** For a full lattice `A` and `a ∈ R`, `χ(A, a A) = (dim V) • v(a)`,
+with `v(a)` read in `Γ` through `WithTop.untop₀`, so that both sides are `0` when `a = 0`; with
+`v(p) = 1`, `χ(A, p^k A) = k · dim V`. -/
 theorem fittingIndex_smul_right_self (hv : ∀ x, 0 ≤ v x) [A.IsFullLattice K] (a : R) :
     v.fittingIndex A (a • A) = Module.finrank K V • (v a).untop₀ := by
   have := Submodule.IsLattice.free_of_valuationRing K A
