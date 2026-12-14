@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.Reduced
 public import TauCeti.RingTheory.TensorProduct.Reduced
-import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 
 /-!
@@ -46,12 +46,9 @@ theorem smoothCommHopfAlgProperty_quotient_commonKernelHopfIdeal_of_perfectField
     smoothCommHopfAlgProperty k (quotient H (commonKernelHopfIdeal f)) := by
   -- The reduced tensor-square criterion makes the nilradical a Hopf ideal. Maximality of
   -- the common-kernel defining ideal kills that nilradical, as supplied by the lemma below.
-  -- Reduced algebras over perfect fields then remain reduced after every field extension.
+  -- A reduced affine group of finite type over a perfect field is smooth.
   let : IsReduced (quotient H (commonKernelHopfIdeal f)) :=
     isReduced_quotient_commonKernelHopfIdeal_of_isReduced_tensorProduct f
-  apply smoothCommHopfAlgProperty_of_geometricallyReduced
-  rw [geometricallyReducedCommHopfAlgProperty_iff]
-  intro L _ _
-  infer_instance
+  exact smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _
 
 end TauCeti.CommHopfAlgCat
