@@ -438,10 +438,7 @@ theorem center_le_invariants_adjointRepresentation_comp [PreconnectedSpace G] {�
     (center ℝ (GroupLieAlgebra I G)).toSubmodule ≤
       Representation.invariants ((adjointRepresentation ℝ I G).comp ρ) := fun X hX γ ↦ by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have hγ : ρ γ ∈ Subgroup.connectedComponentOfOne G := by
-    rw [← SetLike.mem_coe, Subgroup.coe_connectedComponentOfOne,
-      PreconnectedSpace.connectedComponent_eq_univ]
-    exact Set.mem_univ _
+  have hγ : ρ γ ∈ Subgroup.connectedComponentOfOne G := by simp
   rw [MonoidHom.comp_apply, adjointRepresentation_apply]
   exact adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne hγ hX
 
