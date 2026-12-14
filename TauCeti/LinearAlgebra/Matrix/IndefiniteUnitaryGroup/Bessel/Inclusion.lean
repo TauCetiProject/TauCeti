@@ -115,6 +115,7 @@ theorem coe_splitInclusion (N : R) (h : unitaryGroup κ R) :
   simp [splitInclusion]
 
 /-- `ι(h)` acts by `h` on the `x_i`. -/
+@[simp↓]
 theorem splitInclusion_mul_besselInclusionMatrix (N : R) (h : unitaryGroup κ R) :
     ((splitInclusion ϱ N h : GL (BesselIndex ϱ κ) R) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * besselInclusionMatrix =

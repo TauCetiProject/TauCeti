@@ -104,6 +104,7 @@ section CommRing
 variable {R : Type*} [CommRing R] [StarRing R]
 
 /-- `ι(h)` fixes the frame vectors. -/
+@[simp↓]
 theorem splitInclusion_mul_besselFrameMatrix (N : R) (h : unitaryGroup κ R) :
     ((splitInclusion ϱ N h : GL (BesselIndex ϱ κ) R) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * besselFrameMatrix = besselFrameMatrix := by
