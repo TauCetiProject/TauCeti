@@ -299,13 +299,10 @@ theorem not_exists_hom_eq_shiftedTensorEquiv_regular {n : ℤ} (hn : Odd n) (h2 
     (NormalizedCubicalChain.ofCube (MooreLoopSpace B b) R c)
   have hw : -w = w := by
     have h := hd (cubicalChainLof (MooreLoopSpace B b) R 1 (NormalizedCubicalChain.ofCube _ R c))
-    rw [Int.negOnePow_odd n hn, Units.neg_smul, one_smul] at h
     -- The differential of the regular module is that of the loop chains.
-    have h' : -cubicalChainLof (MooreLoopSpace B b) R 0 w =
-        cubicalChainLof (MooreLoopSpace B b) R 0 w := by
-      simpa only [cubicalChainDifferential_lof_succ] using h
-    rw [← map_neg] at h'
-    exact DirectSum.of_injective (β := fun k ↦ NormalizedCubicalChain (MooreLoopSpace B b) R k) 0 h'
+    rw [Int.negOnePow_odd n hn, Units.neg_smul, one_smul, DGRightModuleCat.of_differential,
+      cubicalChainDifferential_lof_succ, ← map_neg, DirectSum.lof_eq_of, DirectSum.lof_eq_of] at h
+    exact DirectSum.of_injective (β := fun k ↦ NormalizedCubicalChain (MooreLoopSpace B b) R k) 0 h
   -- The unit loop has length `0`, so it is not the constant loop of length `1`.
   have h1 : MooreLoopSpace.constOfLength b 1 ≠ 1 := fun h ↦ by
     simpa using congrArg MooreLoopSpace.length h
