@@ -59,8 +59,7 @@ namespace TauCeti.BoxIntegral
 variable {f g : ℝ → ℝ} {a b : ℝ}
 
 /-- An almost everywhere nonnegative Henstock–Kurzweil integrable function on `[a, b]`,
-`a ≤ b`, is Lebesgue integrable there: its primitive is monotone, and its derivative is the
-function almost everywhere. -/
+`a ≤ b`, is Lebesgue integrable there. -/
 theorem HenstockIntervalIntegrable.integrableOn_Icc_of_ae_nonneg (hab : a ≤ b)
     (hf : HenstockIntervalIntegrable f a b) (h0 : ∀ᵐ x, x ∈ Icc a b → 0 ≤ f x) :
     IntegrableOn f (Icc a b) := by

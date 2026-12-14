@@ -40,22 +40,7 @@ open MeasureTheory Set Filter Topology
 
 namespace TauCeti.BoxIntegral
 
-variable {f g h φ : ℝ → ℝ} {a b y : ℝ}
-
-/-- A function Lebesgue integrable on `[a, b]`, `a ≤ b`, has its Lebesgue integral on `[a, b]`
-as Henstock–Kurzweil integral. -/
-theorem _root_.MeasureTheory.IntegrableOn.hasHenstockIntervalIntegral_setIntegral_Icc
-    (hab : a ≤ b) (hf : IntegrableOn f (Icc a b)) :
-    HasHenstockIntervalIntegral f a b (∫ x in Icc a b, f x) := by
-  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hab]
-  exact (hf.mono_set (uIcc_of_le hab).subset).intervalIntegrable.hasHenstockIntervalIntegral
-
-/-- For a function Lebesgue integrable on `[a, b]`, `a ≤ b`, the Henstock–Kurzweil integral is
-the Lebesgue integral on `[a, b]`. -/
-theorem HasHenstockIntervalIntegral.setIntegral_Icc_eq (hab : a ≤ b)
-    (h : HasHenstockIntervalIntegral f a b y) (hf : IntegrableOn f (Icc a b)) :
-    ∫ x in Icc a b, f x = y :=
-  (h.unique (hf.hasHenstockIntervalIntegral_setIntegral_Icc hab)).symm
+variable {g h φ : ℝ → ℝ} {a b : ℝ}
 
 /-- **The monotone convergence theorem for the Henstock–Kurzweil integral** (Gordon,
 Theorem 9.22, p. 152): if `fₙ` has integral `yₙ` on `[a, b]`, the sequence `fₙ x` is monotone
