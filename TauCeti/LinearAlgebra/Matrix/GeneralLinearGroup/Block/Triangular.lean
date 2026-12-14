@@ -62,7 +62,7 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: `g ∈ GL n R` maps the vectors with coordinates
   in `I` on `s` into those with coordinates in `I` on `t` exactly when `g_{ab} ∈ I` for `a ∈ t`,
   `b ∉ s` (the case of `Matrix.map_mulVecLin_pi_le_pi_iff` for a square invertible matrix).
-* `RingHom.exists_mem_unitriangularSubgroup_mul_map_apply_mem`: if `N - 1` is strictly block
+* `TauCeti.exists_mem_unitriangularSubgroup_mul_map_apply_mem`: if `N - 1` is strictly block
   upper triangular and every `a : S` is moved into `A` by adding an element of the image of `f`,
   some block upper unitriangular `r` puts every entry of `N * r.map f` in `{0, 1} ∪ A`.
 * `TauCeti.parahoricSubgroup_eq_stabilizer_pi`: the parahoric subgroup modulo `I` of the labelling
@@ -78,11 +78,9 @@ stated for any index type, commutative ring, and ideal.
 `TauCeti.blockTriangularGroup_inf_leviSubgroup_le` is adapted from
 `New.IsBorelMatrix.of_mem_blockDiagAlg` in `src/Lib/DiscreteSeries/Holomorphic/ModelFunction.lean`
 of the same project (commit `72fead1`).
-`RingHom.exists_matrix_apply_eq_ite` and
-`RingHom.exists_mem_unitriangularSubgroup_mul_map_apply_mem` are adapted from
-`New.Grading.exists_matrix_eq_ite_of_sub_one_lowers` and
+`TauCeti.exists_mem_unitriangularSubgroup_mul_map_apply_mem` is adapted from
 `New.Grading.exists_unitriangular_mul_map_mem_matrix` in `src/Lib/Weil/Periods/BesselIntegral.lean`
-of the same project, for any level, ring map and target set.
+of the same project, for any level, entry map fixing `0` and `1`, and target set.
 -/
 
 public section
@@ -180,44 +178,19 @@ theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangula
         simp only [Units.val_mul, Matrix.mul_apply, Finset.sum_mul, h_term]
     _ = (1 : Matrix n n R) i j := by simp
 
-/-- **Recursion downward in the level.** If `M` is strictly block triangular for the level `lev`,
-then for any `q : S → T` some matrix `Z` over `T` agrees with `1` on and below the diagonal blocks,
-and above them each entry is `q` of the same entry of `M * Z.map f`. -/
-theorem _root_.RingHom.exists_matrix_apply_eq_ite {T S : Type*} [Semiring T] [Semiring S]
-    (f : T →+* S) (q : S → T) {M : Matrix n n S} (hM : M.StrictBlockTriangular lev) :
-    ∃ Z : Matrix n n T, ∀ i k,
-      Z i k = if lev k ≤ lev i then (1 : Matrix n n T) i k else q ((M * Z.map f) i k) := by
-  -- Row `i` only involves the rows `l` with `lev i < lev l`; this is well founded as `n` is finite.
-  have wf : WellFounded fun l i : n ↦ lev i < lev l := by
-    let := Preorder.lift lev
-    exact wellFounded_gt
-  let step (k i : n) (Z : ∀ l, lev i < lev l → T) : T :=
-    if lev k ≤ lev i then (1 : Matrix n n T) i k
-    else q (∑ l, M i l * if h : lev i < lev l then f (Z l h) else 0)
-  refine ⟨Matrix.of fun i k ↦ wf.fix (step k) i, fun i k ↦ ?_⟩
-  have h_sum : (∑ l, M i l * if _ : lev i < lev l then f (wf.fix (step k) l) else 0) =
-      (M * (Matrix.of fun i k ↦ wf.fix (step k) i).map f) i k := by
-    rw [Matrix.mul_apply]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    by_cases h : lev i < lev l
-    · rw [dite_eq_left h, Matrix.map_apply, Matrix.of_apply]
-    · rw [dite_eq_right h, hM (not_lt.1 h), zero_mul, zero_mul]
-  -- Unfold the fixed point once: its value at row `i` is `step k i`.
-  rw [← h_sum, Matrix.of_apply, wf.fix_eq]
-
 /-- **Unitriangular reduction.** Let `N - 1` be strictly block triangular for the level `lev`
 (its entry `(i, l)` vanishes unless `lev i < lev l`), and let `q a` shift every `a : S` into `A`,
 in the sense that `f (q a) + a ∈ A`. Then some block upper unitriangular matrix `r` over `R`
 makes every entry of `N * r.map f` lie in `{0, 1} ∪ A`. -/
-theorem _root_.RingHom.exists_mem_unitriangularSubgroup_mul_map_apply_mem {S : Type*} [Ring S]
-    (f : R →+* S)
+theorem exists_mem_unitriangularSubgroup_mul_map_apply_mem {S : Type*} [Ring S] (f : R → S)
+    (h₀ : f 0 = 0) (h₁ : f 1 = 1)
     {A : Set S} {q : S → R} (hq : ∀ a, f (q a) + a ∈ A) {N : Matrix n n S}
     (hN : (N - 1).StrictBlockTriangular lev) :
     ∃ r ∈ unitriangularSubgroup lev R, ∀ i k,
       (N * (r : Matrix n n R).map f) i k ∈ insert 0 (insert 1 A) := by
   -- On and below the diagonal blocks `Z` is `1`; above them `N * Z = Z + (N - 1) * Z` has entries
   -- `f (q a) + a ∈ A`.
-  obtain ⟨Z, hZ⟩ := f.exists_matrix_apply_eq_ite q hN
+  obtain ⟨Z, hZ⟩ := hN.exists_apply_eq_ite f q
   have hZ_le {i k : n} (h : lev k ≤ lev i) : Z i k = (1 : Matrix n n R) i k :=
     (hZ i k).trans (ite_eq_left h)
   have hZ_tri : Z.BlockUnitriangular lev := blockUnitriangular_iff_forall_le.2 fun _ _ ↦ hZ_le
@@ -231,11 +204,11 @@ theorem _root_.RingHom.exists_mem_unitriangularSubgroup_mul_map_apply_mem {S : T
   split_ifs with h
   · -- On and below the diagonal blocks `(N - 1) * r` vanishes and `r` agrees with `1`.
     have h_zero : ((N - 1) * (r : Matrix n n R).map f) i k = 0 :=
-      hN.mul_blockTriangular (hZ_tri.blockTriangular.map f) h
+      hN.mul_blockTriangular (hZ_tri.blockTriangular.map (⟨f, h₀⟩ : ZeroHom R S)) h
     rw [h_zero, add_zero]
     by_cases hik : i = k
-    · exact .inr (.inl (by rw [hik, one_apply_eq, map_one]))
-    · exact .inl (by rw [one_apply_ne hik, map_zero])
+    · exact .inr (.inl (by rw [hik, one_apply_eq, h₁]))
+    · exact .inl (by rw [one_apply_ne hik, h₀])
   · exact .inr (.inr (hq _))
 
 end Triangular
