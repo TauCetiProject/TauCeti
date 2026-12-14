@@ -22,10 +22,10 @@ can make every instance of T true.
 
 ## Main statements
 
-* `TauCeti.Modal.sat_box_iterate`, `TauCeti.Modal.sat_dia_iterate`: `□ⁿφ` and `◇ⁿφ` are true at
-  `w` when `φ` is true at every world, or at some world, reached from `w` in `n` steps.
 * `TauCeti.Modal.Convergent.frameValid_geachFormula`: a convergent frame validates every instance
   of the Geach schema.
+* `TauCeti.Modal.Convergent.frameValid_of_mem_geachAxioms`: the same for each member of
+  `geachAxioms h i j k`.
 * `TauCeti.Modal.frameValid_geachFormula_var_iff`: the Geach formula of a variable is valid on a
   frame if and only if the frame is convergent.
 * `TauCeti.Modal.forall_frameValid_geachAxioms_iff`: if there is a variable, every instance of
@@ -55,27 +55,6 @@ open Formula Relation
 
 variable {α : Type u} {W : Type v}
 
-/-- `□ⁿφ` is true at `w` if and only if `φ` is true at every world reached from `w` in `n`
-steps. -/
-theorem sat_box_iterate (R : W → W → Prop) (V : α → Set W) (n : ℕ) (w : W) (φ : Formula α) :
-    Sat R V w (box^[n] φ) ↔ ∀ u, relPow R n w u → Sat R V u φ := by
-  induction n generalizing w with
-  | zero => simp
-  | succ n ih =>
-    simp only [Function.iterate_succ_apply', sat_box, ih, relPow_succ_iff]
-    exact ⟨fun h u ⟨y, hy, hyu⟩ => h y hy u hyu, fun h y hy u hyu => h u ⟨y, hy, hyu⟩⟩
-
-/-- `◇ⁿφ` is true at `w` if and only if `φ` is true at some world reached from `w` in `n`
-steps. -/
-theorem sat_dia_iterate (R : W → W → Prop) (V : α → Set W) (n : ℕ) (w : W) (φ : Formula α) :
-    Sat R V w (dia^[n] φ) ↔ ∃ u, relPow R n w u ∧ Sat R V u φ := by
-  induction n generalizing w with
-  | zero => simp
-  | succ n ih =>
-    simp only [Function.iterate_succ_apply', sat_dia, ih, relPow_succ_iff]
-    exact ⟨fun ⟨y, hy, u, hyu, hu⟩ => ⟨u, ⟨y, hy, hyu⟩, hu⟩,
-      fun ⟨u, ⟨y, hy, hyu⟩, hu⟩ => ⟨y, hy, u, hyu, hu⟩⟩
-
 /-- An `(h, i, j, k)`-convergent frame validates every instance `◇ʰ□ⁱφ → □ʲ◇ᵏφ` of the Geach
 schema. -/
 theorem Convergent.frameValid_geachFormula {R : W → W → Prop} {h i j k : ℕ}
@@ -84,6 +63,13 @@ theorem Convergent.frameValid_geachFormula {R : W → W → Prop} {h i j k : ℕ
   rintro V x ⟨y, hxy, hy⟩ z hxz
   obtain ⟨u, hyu, hzu⟩ := convergent_iff.mp hR x y z hxy hxz
   exact ⟨u, hzu, hy u hyu⟩
+
+/-- An `(h, i, j, k)`-convergent frame validates every member of `geachAxioms h i j k`. -/
+theorem Convergent.frameValid_of_mem_geachAxioms {R : W → W → Prop} {h i j k : ℕ}
+    (hR : Convergent h i j k R) {φ : Formula α} (hφ : φ ∈ geachAxioms h i j k) :
+    FrameValid R φ := by
+  obtain ⟨ψ, rfl⟩ := mem_geachAxioms.mp hφ
+  exact hR.frameValid_geachFormula ψ
 
 /-- **Lemmon-Scott correspondence.** The Geach formula `◇ʰ□ⁱp → □ʲ◇ᵏp` of a variable `p` is
 valid on a frame if and only if the frame is `(h, i, j, k)`-convergent. -/
@@ -100,11 +86,11 @@ theorem frameValid_geachFormula_var_iff (R : W → W → Prop) (h i j k : ℕ) (
 /-- **Lemmon-Scott correspondence for the schema.** If there is at least one variable, every
 instance of the Geach schema `◇ʰ□ⁱφ → □ʲ◇ᵏφ` is valid on a frame if and only if the frame is
 `(h, i, j, k)`-convergent. -/
-theorem forall_frameValid_geachAxioms_iff [Nonempty α] (R : W → W → Prop) (h i j k : ℕ) :
-    (∀ φ ∈ (geachAxioms h i j k : Set (Formula α)), FrameValid R φ) ↔ Convergent h i j k R := by
-  rw [geachAxioms_def, Set.forall_mem_range]
-  exact ⟨fun hv => (frameValid_geachFormula_var_iff R h i j k
-    (Classical.arbitrary α)).mp (hv _), fun hR => hR.frameValid_geachFormula⟩
+theorem forall_frameValid_geachAxioms_iff [Nonempty α] {W : Type v} (R : W → W → Prop)
+    (h i j k : ℕ) :
+    (∀ φ ∈ (geachAxioms h i j k : Set (Formula α)), FrameValid R φ) ↔ Convergent h i j k R :=
+  ⟨fun hv => (frameValid_geachFormula_var_iff R h i j k (Classical.arbitrary α)).mp
+    (hv _ (mem_geachAxioms.mpr ⟨_, rfl⟩)), fun hR _ => hR.frameValid_of_mem_geachAxioms⟩
 
 /-- The formula T, `□p → p`, is valid on a frame if and only if the frame is reflexive. -/
 theorem frameValid_box_imp_iff (R : W → W → Prop) (p : α) :
