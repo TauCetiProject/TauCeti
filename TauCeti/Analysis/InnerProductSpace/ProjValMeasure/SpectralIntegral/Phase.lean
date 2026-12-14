@@ -66,15 +66,11 @@ theorem integral_phase_mem_spectralIntegral_norm_domain_iff (P : ProjValMeasure 
         (Complex.measurable_ofReal.comp hf.norm)).domain ↔
       x ∈ (P.spectralIntegral f hf).domain := by
   let u := BoundedBorelFunction.phase hf
-  have hx := P.mem_spectralIntegral_domain_coe_boundedBorelFunction u x
   have hn : Measurable (fun t => (‖f t‖ : ℂ)) :=
     Complex.measurable_ofReal.comp hf.norm
-  have h := P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
-    (f := fun t => (‖f t‖ : ℂ)) (g := (u : X → ℂ)) hn u.measurable ⟨x, hx⟩
-  have hp := spectralIntegral_norm_mul_phase P hf
-  rw [hp] at h
-  have hv := P.spectralIntegral_coe_boundedBorelFunction_apply u x
-  simpa only [hv] using h
+  have h := P.integral_apply_mem_spectralIntegral_domain_iff hn u x
+  rw [spectralIntegral_norm_mul_phase P hf] at h
+  exact h
 
 /-- Bounded phase after modulus recovers the original integral on its full domain. -/
 theorem integral_phase_apply_spectralIntegral_norm_apply (P : ProjValMeasure X H)
@@ -105,19 +101,16 @@ theorem spectralIntegral_norm_apply_integral_phase_apply (P : ProjValMeasure X H
         (P.integral_phase_mem_spectralIntegral_norm_domain_iff hf x).2 x.property⟩ =
       P.spectralIntegral f hf x := by
   let u := BoundedBorelFunction.phase hf
-  have hx := P.mem_spectralIntegral_domain_coe_boundedBorelFunction u (x : H)
-  have hv := P.spectralIntegral_coe_boundedBorelFunction_apply u (x : H)
   have hn : Measurable (fun t => (‖f t‖ : ℂ)) :=
     Complex.measurable_ofReal.comp hf.norm
-  have ha : P.spectralIntegral u u.measurable ⟨x, hx⟩ ∈
-      (P.spectralIntegral (fun t => (‖f t‖ : ℂ))
-        (Complex.measurable_ofReal.comp hf.norm)).domain := by
-    rw [hv]
-    exact (P.integral_phase_mem_spectralIntegral_norm_domain_iff hf x).2 x.property
-  have h := P.spectralIntegral_apply_spectralIntegral_apply
-    hn u.measurable ⟨x, hx⟩ ha
+  have hx : (x : H) ∈
+      (P.spectralIntegral ((fun t => (‖f t‖ : ℂ)) * (u : X → ℂ))
+        (hn.mul u.measurable)).domain := by
+    rw [spectralIntegral_norm_mul_phase P hf]
+    exact x.property
+  have h := P.spectralIntegral_apply_integral_apply hn u (x : H) hx
   have hp := spectralIntegral_norm_mul_phase P hf
-  simpa only [hv] using h.trans (LinearPMap.congr_fun hp _ x.property)
+  exact h.trans (LinearPMap.congr_fun hp hx x.property)
 
 /-- The initial phase projection is the spectral projection of the nonzero set. -/
 theorem star_integral_phase_mul_integral_phase (P : ProjValMeasure X H)
@@ -149,10 +142,10 @@ theorem integral_phase_mul_star_integral_phase (P : ProjValMeasure X H)
 theorem isPartialIsometry_integral_phase (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) :
     (P.integral (BoundedBorelFunction.phase hf)).IsPartialIsometry := by
-  apply ContinuousLinearMap.isPartialIsometry_iff_starMul.2
-  exact TauCeti.IsPartialIsometry.of_star_mul_self_eq
-    (P.isStarProjection_proj _ (hf (measurableSet_singleton 0)).compl)
-    (P.star_integral_phase_mul_integral_phase hf)
+  apply ContinuousLinearMap.isPartialIsometry_iff_isStarProjection_adjoint_comp_self.2
+  rw [← ContinuousLinearMap.mul_def, ← ContinuousLinearMap.star_eq_adjoint,
+    P.star_integral_phase_mul_integral_phase hf]
+  exact P.isStarProjection_proj _ (hf (measurableSet_singleton 0)).compl
 
 /-- The initial space of the phase integral is the range of the nonzero projection. -/
 theorem orthogonal_ker_integral_phase (P : ProjValMeasure X H)
