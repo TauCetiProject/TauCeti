@@ -153,8 +153,9 @@ theorem isFiniteLocallyFree_iff_finite_and_projective_universal (M : Module (yon
   rw [← isFiniteType_iff_finite_universal, moduleCorepresentableEquiv_functor, evalUniversal_obj]
   refine ⟨fun h ↦ ⟨h.isFiniteType, h.projective (𝟙 (op B))⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁.finiteType, ?_⟩⟩
   intro A x
-  -- The point `x` is the image of the universal point `𝟙 B` under `x`.
-  exact M.projective_obj_map x.unop (𝟙 (op B))
+  -- Transport along the base change isomorphism from the universal point `𝟙 B` to `x`.
+  let := x.unop.hom.toRingHom.toAlgebra
+  exact .of_equiv' (M.universalBaseChange x).toLinearEquiv
 
 end Affine
 

@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.Flat
 import Mathlib.RingTheory.Flat.Localization
-import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.RingTheory.Localization.Pi
 
 /-!
@@ -92,20 +91,15 @@ theorem Module.Flat.of_flat_tensorProduct_pi {X : Type*} [AddCommGroup X] [Modul
     Module.Flat (∀ i, B i) X := by
   classical
   let (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
-  refine Module.flat_of_localized_span (∀ j, B j) _ _ (Ideal.span_single_eq_top B) ?_
-  rintro ⟨_, i, rfl⟩
-  -- The factor `Bᵢ` is a localization of the product, hence flat over it, and `Bᵢ ⊗ X` is the
-  -- corresponding localization of `X`.
-  have := Pi.isLocalization_away_single (B := B) i
-  have : IsLocalizedModule.Away (Pi.single i 1 : ∀ j, B j)
-      (TensorProduct.mk (∀ j, B j) (B i) X 1) :=
-    (isLocalizedModule_iff_isBaseChange _ (B i) _).mpr (TensorProduct.isBaseChange _ _ _)
-  have : Module.Flat (∀ j, B j) (B i) :=
-    IsLocalization.flat _ (Submonoid.powers (Pi.single i 1 : ∀ j, B j))
-  have := h i
-  have : Module.Flat (∀ j, B j) (B i ⊗[∀ j, B j] X) := .trans _ (B i) _
-  exact .of_linearEquiv (IsLocalizedModule.linearEquiv (Submonoid.powers (Pi.single i 1))
-    (LocalizedModule.mkLinearMap _ X) (TensorProduct.mk (∀ j, B j) (B i) X 1))
+  have := Pi.isLocalization_away_singleIndex (B := B)
+  have := Pi.isLocalizedModule_away_singleIndex (B := B) (X := X)
+  -- The factor `Bᵢ` is a localization of the product, hence flat over it.
+  have (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) :
+      Module.Flat (∀ j, B j) (B (Pi.singleIndex g)) :=
+    IsLocalization.flat _ (Submonoid.powers g.val)
+  exact Module.flat_of_isLocalized_span _ _ _ (Ideal.span_single_eq_top B) _
+    (fun g ↦ TensorProduct.mk _ (B (Pi.singleIndex g)) X 1)
+    fun g ↦ have := h (Pi.singleIndex g); .trans _ (B (Pi.singleIndex g)) _
 
 end Pi
 
