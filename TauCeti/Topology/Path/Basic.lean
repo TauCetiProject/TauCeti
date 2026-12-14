@@ -50,6 +50,12 @@ theorem trans_mem_of_mem {x y z : X} (P : Path x y) (Q : Path y z) {s : Set X}
 
 variable {x y : X}
 
+/-- The restriction of a map on the real line evaluates at the given unit interval parameter. -/
+@[simp]
+theorem ofLine_apply {f : ℝ → X} (hf : ContinuousOn f unitInterval)
+    (h₀ : f 0 = x) (h₁ : f 1 = y) (t : unitInterval) : ofLine hf h₀ h₁ t = f t :=
+  rfl
+
 /-- The image of the open unit interval `(0, 1)` under an injective path is its range minus its
 endpoints. -/
 theorem image_Ioo_eq_range_sdiff_endpoints {γ : Path x y} (hγ : Injective γ) :
