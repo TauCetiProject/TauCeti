@@ -41,8 +41,8 @@ The majorant-step estimate is adapted from B. Braams, `lean-DLMF`
 ## Main results
 
 * `TauCeti.eventually_forall_ge_mul_eq_mul_of_mul_eq_mul` — two solutions `s`, `t` of the
-  first-order recurrence `aₖ x(k + 1) = bₖ x(k)` satisfy `t(N) s(k) = s(N) t(k)` for all
-  `k ≥ N`, for every large `N`.
+  first-order recurrence `aₖ x(k + 1) = bₖ x(k)`, with `aₖ ≠ 0` for large `k`, satisfy
+  `t(N) s(k) = s(N) t(k)` for all `k ≥ N`, for every large `N`.
 * `TauCeti.max_mul_norm_sub_le_of_eq_mul_add_mul` — a weighted maximum of the norm and first
   difference grows by at most `r` in a recurrence step close to one with roots `1` and `μ`.
 

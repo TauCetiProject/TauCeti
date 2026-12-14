@@ -287,9 +287,9 @@ theorem IsHypergeometricTerm.add_of_eval_mul_eq (ht : IsHypergeometricTerm t)
   field_simp
   linear_combination hk'
 
-/-- If two sequences with infinitely many nonzero values satisfy the same first-order relation
-`p(k) x(k + 1) = q(k) x(k)` for every `k`, with `p ≠ 0`, then they are proportional: eventually
-`s(k) t(N) = s(N) t(k)` with `s(N), t(N) ≠ 0`, so `s` and `t` are similar. -/
+/-- If two eventually nonzero sequences satisfy the same first-order relation
+`p(k) x(k + 1) = q(k) x(k)` for every `k`, with `p ≠ 0`, then they are similar: there are nonzero
+polynomials `P`, `Q` with `P(k) s(k) = Q(k) t(k)` for every `k`. -/
 private theorem exists_similar_of_shift_relation [CharZero K] {p q : K[X]} (hp : p ≠ 0)
     (hs₀ : ∀ᶠ k : ℕ in atTop, s k ≠ 0) (ht₀ : ∀ᶠ k : ℕ in atTop, t k ≠ 0)
     (hs : ∀ k : ℕ, p.eval (k : K) * s (k + 1) = q.eval (k : K) * s k)
