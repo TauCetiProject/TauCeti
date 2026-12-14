@@ -64,6 +64,9 @@ proves:
   `New.CMLattice.theta_pow_mul_eval_eq_sum` in `Lib/CM/Integrality/IntegralSections.lean`, of the
   folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207 (Apache 2.0, Copyright 2026 Anthropic, PBC).
+* The Wronskian proof of `PeriodPair.cubicSection_mem_thetaSpace`, and the hypothesis `2 t ∈ Λ` of
+  it and of `PeriodPair.monomialSection_mem_thetaSpace`, are adapted from the closed Tau Ceti pull
+  request https://github.com/TauCetiProject/TauCeti/pull/48472.
 -/
 
 public section
