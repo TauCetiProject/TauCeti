@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Order.LiminfLimsup
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
-import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
+import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 
 /-!
@@ -107,11 +107,7 @@ theorem exists_pos_mul_norm_sq_le_apply_self
   have hbdd : Bornology.IsBounded (range u) :=
     isBounded_iff_forall_norm_le.mpr ⟨1, by simp [hu]⟩
   obtain ⟨p, σ, hσ, hlim⟩ := tendsto_subseq_toWeakSpace_of_isBounded hX hbdd
-  have hpV : p ∈ V := by
-    have hclosed := Convex.isClosed_toWeakSpace_image ℝ V.convex hV
-    obtain ⟨q, hq, hqp⟩ := hclosed.mem_of_tendsto hlim
-      (Eventually.of_forall fun n ↦ mem_image_of_mem _ (huV (σ n)))
-    exact (toWeakSpace ℝ X).injective hqp ▸ hq
+  have hpV : p ∈ V := V.convex.mem_of_tendsto_weak hV (fun n ↦ huV (σ n)) hlim
   have hle := liminf_apply_self_nonpos hu hBu hσ
   rcases eq_or_ne p 0 with rfl | hp0
   · exact (hnull (u ∘ σ) (fun n ↦ huV _) (fun n ↦ hu _) (by simpa using hlim)).not_ge hle

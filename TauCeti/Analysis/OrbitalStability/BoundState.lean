@@ -29,13 +29,15 @@ solution `e^{ω t J} (φ ω)`. Along a differentiable branch `ω ↦ φ ω` of b
 
 * `TauCeti.hasDerivAt_sub_mul_comp_of_hasFDerivAt_eq_zero`: along a branch of critical points of
   `𝓔 - ω 𝓠`, for any `𝓠` continuous along the branch, the derivative of `𝔞` is `-𝓠 (φ ω)`.
+* `TauCeti.hasDerivAt_deriv_sub_mul_comp_of_hasFDerivAt_eq_zero`: along a branch of critical
+  points, for any charge `𝓠`, the second derivative of `𝔞` is `-(𝓠 ∘ φ)'`.
 * `TauCeti.hasDerivAt_deriv_sub_mul_half_norm_sq`: for the charge `‖ι u‖ ^ 2 / 2`, the second
   derivative of `𝔞` is `-⟪ι (φ ω), ι φ'⟫`, where `φ'` is the derivative of the branch.
 * `TauCeti.apply_eq_inner_add_mul_inner_of_hasFDerivAt`: differentiating the critical point
   equation along the branch gives `𝓢_ω''(φ ω) φ' = ⟪ι (φ ω), ι ·⟫`.
-* `TauCeti.apply_self_pos_of_inner_eq_zero`: if the second variation `S` has a direction `χ` with
-  `S χ = μ ⟪ι χ, ι ·⟫`, `μ ≠ 0`, is positive on the nonzero vectors orthogonal in `H` to `χ` and to
-  a vector `ψ` (for `ψ = J (φ ω)` the generator of the phase symmetry), and if
+* `LinearMap.BilinForm.apply_self_pos_of_inner_eq_zero`: if the second variation `S` has a
+  direction `χ` with `S χ = μ ⟪ι χ, ι ·⟫`, `μ ≠ 0`, is positive on the nonzero vectors orthogonal
+  in `H` to `χ` and to a vector `ψ` (for `ψ = J (φ ω)` the generator of the phase symmetry), and if
   `S φ' = ⟪ι (φ ω), ι ·⟫` with `⟪ι (φ ω), ι φ'⟫ < 0`, then `S` is positive on the nonzero vectors
   orthogonal in `H` to `φ ω` and `ψ`. This is the constrained positivity lemma
   `LinearMap.BilinForm.apply_self_eq_zero_iff_mem_ker_of_apply_self_neg` applied on the
@@ -90,6 +92,20 @@ theorem hasDerivAt_sub_mul_comp_of_hasFDerivAt_eq_zero {𝓔 𝓠 : X → ℝ} {
   · simp
 
 /-- **The second derivative of the action along a branch of bound states.** Let `φ ν` be a
+critical point of `𝓔 - ν 𝓠`, `φ` be differentiable at `ν` and `ν ↦ 𝓠 (φ ν)` be continuous at `ν`,
+for every `ν` near `ω`, and let `ν ↦ 𝓠 (φ ν)` have derivative `q'` at `ω`. Then the derivative of
+`𝔞 ν = 𝓔 (φ ν) - ν 𝓠 (φ ν)` has derivative `-q'` at `ω`. -/
+theorem hasDerivAt_deriv_sub_mul_comp_of_hasFDerivAt_eq_zero {𝓔 𝓠 : X → ℝ} {φ : ℝ → X}
+    {q' ω : ℝ} (hcrit : ∀ᶠ ν in 𝓝 ω, HasFDerivAt (fun u ↦ 𝓔 u - ν * 𝓠 u) (0 : X →L[ℝ] ℝ) (φ ν) ∧
+      DifferentiableAt ℝ φ ν ∧ ContinuousAt (fun ν ↦ 𝓠 (φ ν)) ν)
+    (h𝓠 : HasDerivAt (fun ν ↦ 𝓠 (φ ν)) q' ω) :
+    HasDerivAt (deriv fun ν ↦ 𝓔 (φ ν) - ν * 𝓠 (φ ν)) (-q') ω := by
+  have hderiv : (deriv fun ν ↦ 𝓔 (φ ν) - ν * 𝓠 (φ ν)) =ᶠ[𝓝 ω] fun ν ↦ -𝓠 (φ ν) := by
+    filter_upwards [hcrit] with ν ⟨hν, hφν, h𝓠ν⟩
+    exact (hasDerivAt_sub_mul_comp_of_hasFDerivAt_eq_zero hν hφν.hasDerivAt h𝓠ν).deriv
+  exact h𝓠.neg.congr_of_eventuallyEq hderiv
+
+/-- **The second derivative of the action for the charge `‖ι ·‖ ^ 2 / 2`.** Let `φ ν` be a
 critical point of `𝓔 - ν ‖ι ·‖ ^ 2 / 2` and `φ` be differentiable at `ν`, for every `ν` near `ω`,
 and let `φ` have derivative `φ'` at `ω`. Then the derivative of
 `𝔞 ν = 𝓔 (φ ν) - ν ‖ι (φ ν)‖ ^ 2 / 2` has derivative `-⟪ι (φ ω), ι φ'⟫` at `ω`. -/
@@ -98,16 +114,12 @@ theorem hasDerivAt_deriv_sub_mul_half_norm_sq {𝓔 : X → ℝ} {ι : X →L[�
       (0 : X →L[ℝ] ℝ) (φ ν) ∧ DifferentiableAt ℝ φ ν)
     (hφ : HasDerivAt φ φ' ω) :
     HasDerivAt (deriv fun ν ↦ 𝓔 (φ ν) - ν * (‖ι (φ ν)‖ ^ 2 / 2)) (-⟪ι (φ ω), ι φ'⟫) ω := by
-  have hderiv : (deriv fun ν ↦ 𝓔 (φ ν) - ν * (‖ι (φ ν)‖ ^ 2 / 2)) =ᶠ[𝓝 ω]
-      fun ν ↦ -(‖ι (φ ν)‖ ^ 2 / 2) := by
-    filter_upwards [hcrit] with ν ⟨hν, hφν⟩
-    exact (hasDerivAt_sub_mul_comp_of_hasFDerivAt_eq_zero (𝓠 := fun u ↦ ‖ι u‖ ^ 2 / 2) hν
-      hφν.hasDerivAt ((ι.continuous.continuousAt.comp hφν.continuousAt).norm.pow 2
-        |>.div_const 2)).deriv
-  have h := HasDerivAt.neg (HasDerivAt.div_const
-    (HasDerivAt.norm_sq (ι.hasFDerivAt.comp_hasDerivAt ω hφ)) 2)
-  rw [mul_div_cancel_left₀ _ two_ne_zero] at h
-  exact HasDerivAt.congr_of_eventuallyEq h hderiv
+  have hq : HasDerivAt (fun ν ↦ ‖ι (φ ν)‖ ^ 2 / 2) ⟪ι (φ ω), ι φ'⟫ ω := by
+    have h := (HasDerivAt.norm_sq (ι.hasFDerivAt.comp_hasDerivAt ω hφ)).div_const 2
+    rwa [mul_div_cancel_left₀ _ two_ne_zero] at h
+  refine hasDerivAt_deriv_sub_mul_comp_of_hasFDerivAt_eq_zero (𝓠 := fun u ↦ ‖ι u‖ ^ 2 / 2) ?_ hq
+  filter_upwards [hcrit] with ν ⟨hν, hφν⟩
+  exact ⟨hν, hφν, ((ι.continuous.continuousAt.comp hφν.continuousAt).norm.pow 2).div_const 2⟩
 
 /-- **Differentiating the bound-state equation.** Let `𝓔` have derivative `𝓔' u` at every `u`
 near `φ ω`, and let `𝓔'` have derivative `𝓔''` at `φ ω`. If `φ ν` is a critical point of
@@ -152,7 +164,8 @@ Then `S p p > 0` for every nonzero `p` orthogonal in `H` to `φ` and `ψ`. For t
 hypotheses follow from Ohta's assumptions (B1) and (B2a), from `S (J φ) = 0`, which is the
 infinitesimal phase invariance, and from `𝔞'' > 0`; the identity for `S φ'` is
 `TauCeti.apply_eq_inner_add_mul_inner_of_hasFDerivAt`. -/
-theorem apply_self_pos_of_inner_eq_zero {S : LinearMap.BilinForm ℝ X} (hS : S.IsSymm)
+theorem _root_.LinearMap.BilinForm.apply_self_pos_of_inner_eq_zero {S : LinearMap.BilinForm ℝ X}
+    (hS : S.IsSymm)
     {ι : X →ₗ[ℝ] H} {χ ψ φ φ' p : X} {μ : ℝ} (hμ : μ ≠ 0) (hχ : ∀ q, S χ q = μ * ⟪ι χ, ι q⟫)
     (hχψ : ⟪ι χ, ι ψ⟫ = 0)
     (hpos : ∀ q, q ≠ 0 → ⟪ι χ, ι q⟫ = 0 → ⟪ι ψ, ι q⟫ = 0 → 0 < S q q)
@@ -188,10 +201,11 @@ theorem apply_self_pos_of_inner_eq_zero {S : LinearMap.BilinForm ℝ X} (hS : S.
 
 /-- **Coercivity of the second variation at a stable bound state.** Let `X` be reflexive, and let
 `S` be a bounded symmetric bilinear form on `X` satisfying the hypotheses of
-`TauCeti.apply_self_pos_of_inner_eq_zero` and Ohta's assumption (B3), needed only along sequences
-orthogonal in `H` to `φ` and `ψ`: `p ↦ S p p` is weakly sequentially lower semicontinuous, and
-`liminf S (u n) (u n) > 0` for every sequence of unit vectors tending weakly to `0`. Then there is
-`c > 0` with `c ‖p‖ ^ 2 ≤ S p p` for every `p` orthogonal in `H` to `φ` and `ψ`. -/
+`LinearMap.BilinForm.apply_self_pos_of_inner_eq_zero` and Ohta's assumption (B3), needed only along
+sequences orthogonal in `H` to `φ` and `ψ`: `p ↦ S p p` is weakly sequentially lower
+semicontinuous, and `liminf S (u n) (u n) > 0` for every sequence of unit vectors tending weakly
+to `0`. Then there is `c > 0` with `c ‖p‖ ^ 2 ≤ S p p` for every `p` orthogonal in `H` to `φ`
+and `ψ`. -/
 theorem exists_pos_mul_norm_sq_le_apply_self_of_inner_eq_zero
     (hX : Surjective (inclusionInDoubleDual ℝ X)) {S : X →L[ℝ] X →L[ℝ] ℝ}
     (hS : ∀ p q, S p q = S q p) {ι : X →L[ℝ] H} {χ ψ φ φ' : X} {μ : ℝ} (hμ : μ ≠ 0)
@@ -213,8 +227,8 @@ theorem exists_pos_mul_norm_sq_le_apply_self_of_inner_eq_zero
     ⟨fun p q ↦ by simpa using hS p q⟩
   obtain ⟨c, hc, hcV⟩ := exists_pos_mul_norm_sq_le_apply_self hX hVc
     (fun p hp hp0 ↦ by
-      simpa using apply_self_pos_of_inner_eq_zero (S := ContinuousLinearMap.toLinearMap₁₂ S) hSsymm
-        (ι := (ι : X →ₗ[ℝ] H)) hμ
+      simpa using LinearMap.BilinForm.apply_self_pos_of_inner_eq_zero
+        (S := ContinuousLinearMap.toLinearMap₁₂ S) hSsymm (ι := (ι : X →ₗ[ℝ] H)) hμ
         (by simpa using hχ) hχψ (by simpa using hpos) (by simpa using hφ') hψφ' hneg hp0
         ((hV p).1 hp).1 ((hV p).1 hp).2)
     (fun u p hu ↦ hlsc u p fun n ↦ (hV _).1 (hu n)) (fun u hu ↦ hnull u fun n ↦ (hV _).1 (hu n))
