@@ -49,7 +49,8 @@ commutative group schemes.
 * `TauCeti.GroupScheme.torsionι G n`: its inclusion `G[n] ⟶ G`.
 * `TauCeti.GroupScheme.torsionLift`: the point of `G[n]` given by a point of `G` killed by `n`.
 * `TauCeti.GroupScheme.torsionMap`: the homomorphism `G[n] ⟶ H[n]` induced by a homomorphism
-  `G ⟶ H`.
+  `G ⟶ H`, and `TauCeti.GroupScheme.torsionMapIso`, the isomorphism `G[n] ≅ H[n]` induced by an
+  isomorphism `G ≅ H`.
 * `TauCeti.GroupScheme.torsionPointsMulEquiv`: the points of `G[n]` with values in `Z`, as a group,
   are the `n`-torsion of the points of `G` with values in `Z`.
 * `TauCeti.GroupScheme.torsionBaseChangeIso`: formation of `G[n]` commutes with base change.
@@ -377,6 +378,32 @@ theorem torsionMap_id (n : ℤ) : torsionMap (𝟙 G) n = 𝟙 _ :=
 theorem torsionMap_comp (f : G ⟶ H) (g : H ⟶ K) (n : ℤ) :
     torsionMap (f ≫ g) n = torsionMap f n ≫ torsionMap g n :=
   torsion_hom_ext K (by simp)
+
+/-- The isomorphism `G[n] ≅ H[n]` of group schemes induced by an isomorphism `e : G ≅ H` of
+commutative group schemes, the restriction of `e` to the `n`-torsion. -/
+noncomputable def torsionMapIso (e : G ≅ H) (n : ℤ) : torsion G n ≅ torsion H n where
+  hom := Grp.homMk (torsionMap e.hom n)
+  inv := Grp.homMk (torsionMap e.inv n)
+  hom_inv_id := by
+    ext1
+    simp only [Grp.comp', Mon.comp_hom', Grp.homMk_hom_hom, ← torsionMap_comp, Iso.hom_inv_id,
+      torsionMap_id, Grp.id', Mon.id_hom']
+  inv_hom_id := by
+    ext1
+    simp only [Grp.comp', Mon.comp_hom', Grp.homMk_hom_hom, ← torsionMap_comp, Iso.inv_hom_id,
+      torsionMap_id, Grp.id', Mon.id_hom']
+
+/-- The forward map of `torsionMapIso e n` is the map induced by `e.hom`. -/
+@[simp]
+theorem torsionMapIso_hom_hom_hom (e : G ≅ H) (n : ℤ) :
+    (torsionMapIso e n).hom.hom.hom = torsionMap e.hom n :=
+  (rfl)
+
+/-- The backward map of `torsionMapIso e n` is the map induced by `e.inv`. -/
+@[simp]
+theorem torsionMapIso_inv_hom_hom (e : G ≅ H) (n : ℤ) :
+    (torsionMapIso e n).inv.hom.hom = torsionMap e.inv n :=
+  (rfl)
 
 variable (G)
 

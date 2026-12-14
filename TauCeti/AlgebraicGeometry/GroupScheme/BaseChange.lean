@@ -34,7 +34,8 @@ base change to the members of an open cover of `S` are equal.
 * `TauCeti.GroupScheme.baseChangePointMulEquiv_apply_left`: the identification is
   postcomposition with the first pullback projection.
 * `TauCeti.GroupScheme.baseChangeSectionMulEquiv`: the identification on sections over
-  the new base, expressed as points over the base-change morphism.
+  the new base, expressed as points over the base-change morphism, natural in the group scheme
+  (`TauCeti.GroupScheme.baseChangeSectionMulEquiv_comp_map`).
 * `TauCeti.GroupScheme.pullback_mapGrp_mul_left_fst` (and its `one`/`inv` analogues): the group
   law of a base change projects to the group law of the original group scheme.
 * `TauCeti.GroupScheme.pullbackMapGrp_preservesFiniteLimits`: base change of group schemes
@@ -110,26 +111,38 @@ noncomputable def baseChangeSectionMulEquiv (s : Y ⟶ X) (G : Grp (Over X)) :
     Over.isoMk (Iso.refl _) (by simp [Over.tensorUnit_hom])
   (baseChangePointMulEquiv s G _).trans (((yonedaGrpObj G.X).mapIso e.op).groupIsoToMulEquiv)
 
+/-- The section equivalence is the point equivalence over the unit `𝟙_ (Over Y)`, precomposed
+with the identification of `Over.mk s` with the image of that unit under `Over.map s`. -/
+theorem baseChangeSectionMulEquiv_apply (s : Y ⟶ X) (G : Grp (Over X))
+    (P : 𝟙_ (Over Y) ⟶ ((Over.pullback s).mapGrp.obj G).X) :
+    baseChangeSectionMulEquiv s G P =
+      (Over.homMk (𝟙 Y) (by simp [Over.tensorUnit_hom]) :
+          Over.mk s ⟶ (Over.map s).obj (𝟙_ (Over Y))) ≫ baseChangePointMulEquiv s G _ P :=
+  -- The Yoneda group functor acts by precomposition.
+  (rfl)
+
 /-- The section equivalence projects the point along the first pullback projection. -/
 @[simp]
 theorem baseChangeSectionMulEquiv_apply_left (s : Y ⟶ X) (G : Grp (Over X))
     (P : 𝟙_ (Over Y) ⟶ ((Over.pullback s).mapGrp.obj G).X) :
     (baseChangeSectionMulEquiv s G P).left = P.left ≫ Limits.pullback.fst G.X.hom s := by
-  rw [← baseChangePointMulEquiv_apply_left s G (𝟙_ (Over Y)) P]
-  let e : Over.mk s ≅ (Over.map s).obj (𝟙_ (Over Y)) :=
-    Over.isoMk (Iso.refl _) (by simp [Over.tensorUnit_hom])
-  let p := baseChangePointMulEquiv s G (𝟙_ (Over Y)) P
-  have h : baseChangeSectionMulEquiv s G P = e.hom ≫ p := by
-    have happly : ((yonedaGrpObj G.X).mapIso e.op).groupIsoToMulEquiv p =
-        ((yonedaGrpObj G.X).mapIso e.op).hom p := by
-      simp only [Iso.groupIsoToMulEquiv, MonoidHom.toMulEquiv_apply]
-    refine (MulEquiv.trans_apply (baseChangePointMulEquiv s G _) _ P).trans
-      (happly.trans ?_)
-    rw [Functor.mapIso_hom]
-    -- The Yoneda group functor acts by precomposition.
-    rfl
-  rw [h, Over.comp_left]
-  simp [e, p]
+  rw [baseChangeSectionMulEquiv_apply, Over.comp_left, baseChangePointMulEquiv_apply_left]
+  -- `(Over.homMk (𝟙 Y) _).left` is `𝟙 Y` (`Over.homMk_left`); `rw` cannot rewrite it here because
+  -- the carriers of the two sides agree only up to unfolding `mapGrp`.
+  exact Category.id_comp _
+
+/-- The section equivalence is natural in the group scheme: the base change of a morphism `φ`
+of underlying objects over `X` corresponds to postcomposition with `φ`. -/
+theorem baseChangeSectionMulEquiv_comp_map (s : Y ⟶ X) {G H : Grp (Over X)} (φ : G.X ⟶ H.X)
+    (P : 𝟙_ (Over Y) ⟶ (Over.pullback s).obj G.X) :
+    baseChangeSectionMulEquiv s H (P ≫ (Over.pullback s).map φ) =
+      baseChangeSectionMulEquiv s G P ≫ φ := by
+  -- The source of `P ≫ (Over.pullback s).map φ` is the pullback only up to unfolding the group
+  -- object `(Over.pullback s).mapGrp.obj H`, so `rw` cannot rewrite the right-hand side; compose
+  -- the characterizations by unification instead.
+  refine (baseChangeSectionMulEquiv_apply s H _).trans
+    (.trans ?_ ((baseChangeSectionMulEquiv_apply s G P =≫ φ).trans (Category.assoc _ _ _)).symm)
+  exact _ ≫= (Over.mapPullbackAdj s).homEquiv_naturality_right_symm P φ
 
 /-- The identity point of a base change projects to the identity point of the original group
 scheme. -/
