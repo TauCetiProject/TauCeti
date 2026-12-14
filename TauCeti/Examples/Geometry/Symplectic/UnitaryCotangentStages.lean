@@ -748,8 +748,8 @@ theorem momentMap_apply_quotientMk_firstStage_comp {Φ : Q₁ → CotangentBundl
 
 /-- The cotangent moment map of left multiplication of `U(1)` on `T*U(1)` is a
 coadjoint-equivariant moment map for the canonical symplectic form. -/
-private theorem hμU₁ : (symplecticForm (𝓡 1) Circle).IsEquivariantMomentMap
-    (momentMap (𝓡 1) Circle) :=
+private theorem isEquivariantMomentMap_TU₁ :
+    (symplecticForm (𝓡 1) Circle).IsEquivariantMomentMap (momentMap (𝓡 1) Circle) :=
   isEquivariantMomentMap_momentMap (IG := 𝓡 1) (G := Circle) (I := 𝓡 1) (M := Circle)
 
 -- Elaboration performance: the action of `U(1)` on `T*U(1)` is otherwise found only after a long
@@ -833,7 +833,8 @@ example : ∃ Φ : PUnit.{1} ≃ₘ⟮𝓘(ℝ, PUnit.{1}), 𝓘(ℝ, PUnit.{1})
     (surjective_groupLieAlgebraMap_detCircle (n := Fin 2))
     (range_groupLieAlgebraMap_subtype_ker_detCircle (n := Fin 2)).ge
     forall_differential_surjective_restrict finrank_sub_finrank_specialUnitary
-    finrank_sub_finrank_unitary hμU₁ (fun y _ ↦ differential_momentMap_surjective hμU₁ y)
+    finrank_sub_finrank_unitary isEquivariantMomentMap_TU₁
+    (fun y _ ↦ differential_momentMap_surjective isEquivariantMomentMap_TU₁ y)
     finrank_sub_finrank_circle surjective_reductionMap_comp_firstStage
     reductionMap_comp_firstStage_eq_iff reductionMap_comp_firstStage_smul
     (fun z ↦ momentMap_reductionMap_detCircle_comp_groupLieAlgebraMap
