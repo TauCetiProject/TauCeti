@@ -70,7 +70,7 @@ module concentrated in one degree, including modules that are not finitely gener
 * `TauCeti.GradedModuleCat.subsingleton_of_subsingleton_hom_gradedPositiveMulQuotient`:
   the regular head detects concentrated modules when the degree-zero algebra is semisimple.
 * `TauCeti.decompose_eq_zero_of_mem_gradedPositiveMulIdeal`: over a nonnegatively graded algebra,
-  the elements of `A₊e` have no component in degrees `≤ 0`.
+  the elements of `A₊f` have no component in degrees `≤ 0` for any `f : A`.
 * `TauCeti.gradedPositiveMulQuotientLift_gradedPositiveMulQuotientMk`,
   `TauCeti.gradedPositiveMulQuotientLift_unique`: the universal property of `Ae / A₊e`.
 * `TauCeti.smulGradedDimension_gradedIdempotentHead`: the graded dimension of `eⱼ • Sᵢ` is `δᵢⱼ`.
@@ -312,8 +312,8 @@ theorem gradedPositiveMulQuotient_piece_zero_eq_top (hneg : ∀ p < 0, 𝒜 p = 
 variable (hneg : ∀ p < 0, 𝒜 p = ⊥)
 include hneg
 
-/-- In a nonnegatively graded algebra, every element of `A₊e` has vanishing components in all
-degrees `q ≤ 0`. -/
+/-- In a nonnegatively graded algebra, for any `f : A`, every element of `A₊f` has vanishing
+components in all degrees `q ≤ 0`. -/
 theorem decompose_eq_zero_of_mem_gradedPositiveMulIdeal {f y : A}
     (hy : y ∈ gradedPositiveMulIdeal 𝒜 f) {q : ℤ} (hq : q ≤ 0) : (decompose 𝒜 y q : A) = 0 := by
   apply mem_positivePart_iff.1 ?_ q hq

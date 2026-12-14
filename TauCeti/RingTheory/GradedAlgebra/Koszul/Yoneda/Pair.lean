@@ -176,20 +176,28 @@ def letterLiftDiagram (φ : D₁) : U ⟶ T₁ := by
   exact ShortComplex.homMk (hT.exact.lift _ hz) (G.regularLetterLift φ)
     (G.letterRepresentative hn φ) (hT.exact.lift_f _ hz) (lift_square G hn φ)
 
+-- These projections recover the two maps supplied directly to `ShortComplex.homMk`.
+/-- The middle component lifts the functional to the shifted regular module. -/
+@[simp] theorem letterLiftDiagram_τ₂ (φ : D₁) :
+    (G.letterLiftDiagram hn φ).τ₂ = G.regularLetterLift φ := (rfl)
+
+/-- The right component represents the functional on the positive ideal. -/
+@[simp] theorem letterLiftDiagram_τ₃ (φ : D₁) :
+    (G.letterLiftDiagram hn φ).τ₃ = G.letterRepresentative hn φ := (rfl)
+
 /-- On quadratic cycles the syzygy lift is precisely the contracted letter in the positive ideal. -/
 theorem letterLiftDiagram_τ₁_quadraticSyzygy (φ : D₁)
     (r : LinearMap.ker (G.firstLetterMul 1)) :
     ((G.letterLiftDiagram hn φ).τ₁).hom (G.quadraticSyzygy r) =
       G.firstPresentationMap.hom (G.firstLetterAtUnit (G.contractFirst φ r.val)) := by
-  let D := G.letterLiftDiagram hn φ
   have he := congrArg (fun f : (U).X₁ ⟶ (T₁).X₂ =>
-    (f.hom (G.quadraticSyzygy r)).val.unop) D.comm₁₂
+    (f.hom (G.quadraticSyzygy r)).val.unop) (G.letterLiftDiagram hn φ).comm₁₂
   apply Subtype.ext
   apply Subtype.ext
   apply unop_injective
   rw [G.firstLetterAtUnit_apply, G.firstPresentationMap_tensor, mul_one]
-  simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply, ShortComplex.map_f,
-    hom_shift_functor_map] at he
+  simp only [G.letterLiftDiagram_τ₂, GradedModuleCat.hom_comp, LinearMap.comp_apply,
+    ShortComplex.map_f, hom_shift_functor_map] at he
   rw [hom_kernelι, hom_kernelι] at he
   simp only [Submodule.subtype_apply, G.quadraticSyzygy_val] at he
   exact he.trans (G.regularLetterLift_inclusion φ r.val)
@@ -224,7 +232,7 @@ theorem degreeOne_comp_shift_degreeOne (φ ψ : D₁) :
       homBoundary k (hT.map_of_exact F) _ ((F).map (G.letterRepresentative hn ψ)) := by
     rw [rightAugmentationBoundary, homBoundary_apply, Ext.mapExactFunctor_comp,
       Ext.mapExactFunctor_extClass, Ext.mapExactFunctor_mk₀, homBoundary_apply]
-  rw [em]
+  rw [em, ← G.letterLiftDiagram_τ₃ hn φ, pairRepresentative]
   exact G.rightAugmentationBoundary_comp_homBoundary (hT.map_of_exact F)
     (G.letterLiftDiagram hn φ)
     ((F).map (G.letterRepresentative hn ψ))
