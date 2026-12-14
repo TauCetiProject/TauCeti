@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Basic
-public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Boundary
+public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Boundary
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.KanComplex.MulStruct
@@ -71,6 +70,17 @@ theorem lastVertexRealization_naturality {n m : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌)
   simp only [lastVertexRealization, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass]
   rw [← TopCat.comp_app, h, TopCat.comp_app,
     SimplexCategory.toTopHomeo_naturality_apply]
+
+/-- The realized last-vertex map carries the subdivided boundary into the
+boundary of the original simplex. -/
+theorem mapsTo_lastVertexRealization_boundary (n : ℕ) :
+    Set.MapsTo (lastVertexRealization.{u} (n + 1))
+      (Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)))
+      {w | ∃ i, w.weights i = 0} := by
+  rintro _ ⟨y, rfl⟩
+  obtain ⟨i, w, rfl⟩ := exists_toTop_map_sd_boundary_ι_eq y
+  rw [toTop_map_sd_boundary_ι_ι, lastVertexRealization_naturality]
+  exact ⟨i, StdSimplex.weights_map_succAbove_self i _⟩
 
 /-- A face-vertex realizes at its largest vertex under the last-vertex map. -/
 @[simp]
@@ -140,17 +150,6 @@ theorem sdRealizationHomotopy_sdVertex_singleton {n : ℕ} (a : Fin (n + 1))
 
 end TauCeti.SSet.stdSimplex
 
-namespace SSet
-
-/-- Every point of the subdivided simplex boundary lies on a subdivided facet. -/
-lemma exists_toTop_map_sd_boundary_ι_eq {n : ℕ}
-    (x : toTop.obj (sd.obj (∂Δ[n + 1] : SSet.{u}))) :
-    ∃ (j : Fin (n + 2)) (z : toTop.obj (sd.obj (Δ[n] : SSet.{u}))),
-      toTop.map (sd.map (boundary.ι j)) z = x :=
-  exists_map_stdSimplex_boundary_ι_eq (sd ⋙ toTop ⋙ forget TopCat) x
-
-end SSet
-
 namespace TauCeti.SSet.stdSimplex
 
 open _root_.SSet
@@ -183,18 +182,12 @@ def sdRealizationHomotopyRel {X : Type v} [TopologicalSpace X] {n : ℕ}
   prop' t x hx := by
     obtain ⟨y, rfl⟩ := hx
     obtain ⟨i, z, rfl⟩ := exists_toTop_map_sd_boundary_ι_eq y
-    have hcomp := congrArg (fun f => toTop.map (sd.map f)) (boundary.ι_ι i)
-    simp only [Functor.map_comp] at hcomp
-    have hpoint := ConcreteCategory.congr_hom hcomp z
-    simp only [TopCat.comp_app] at hpoint
-    -- Convert the composite boundary inclusion to the standard facet operator.
-    rw [hpoint]
+    rw [toTop_map_sd_boundary_ι_ι]
     -- The relative-homotopy field exposes `toFun` rather than the homotopy coercion.
     change g (sdRealizationHomotopy (n + 1)
-      (t, toTop.map (sd.map (_root_.SSet.stdSimplex.δ i)) z)) =
+      (t, toTop.map (sd.map (_root_.SSet.stdSimplex.map (SimplexCategory.δ i))) z)) =
         g (sdRealizationHomeomorph (n + 1)
-          (toTop.map (sd.map (_root_.SSet.stdSimplex.δ i)) z))
-    simp only [CosimplicialObject.δ]
+          (toTop.map (sd.map (_root_.SSet.stdSimplex.map (SimplexCategory.δ i))) z))
     rw [sdRealizationHomotopy_face, sdRealizationHomeomorph_face]
     exact (hg i (sdRealizationHomotopy n (t, z))).trans
       (hg i (sdRealizationHomeomorph n z)).symm

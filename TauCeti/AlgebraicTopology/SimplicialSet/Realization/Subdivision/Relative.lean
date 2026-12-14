@@ -9,13 +9,12 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Ho
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!
-# Last-vertex precomposition with constant boundary values
+# Last-vertex precomposition with prescribed facet values
 
-The barycentric homeomorphism of a subdivided standard simplex carries the image
-of its subdivided boundary exactly onto the points with a zero barycentric weight.
-Consequently last-vertex precomposition preserves and detects homotopy relative
-to a constant boundary, and every continuous relative homotopy class on the
-subdivided simplex has a representative obtained by this precomposition.
+Last-vertex precomposition gives a bijection on continuous homotopy classes of
+standard-simplex maps relative to the boundary, with a prescribed constant value
+on each facet. Prescribing the same value on every facet gives the pointed
+comparison. The inverse precomposes with the inverse barycentric homeomorphism.
 
 The comparison uses the barycentre/last-vertex homotopy of J. F. Jardine,
 *Simplicial approximation* (2004), with the actual realization images as the
@@ -33,112 +32,85 @@ namespace TauCeti.SSet.stdSimplex
 
 open _root_.SSet
 
-/-- The barycentric homeomorphism identifies the actual subdivided boundary
-image with the boundary in barycentric coordinates. -/
-theorem sdRealizationHomeomorph_preimage_boundary (n : ℕ) :
-    (sdRealizationHomeomorph.{u} (n + 1)) ⁻¹'
-        (Set.ofPred fun w : StdSimplex ℝ (Fin (n + 2)) ↦ ∃ i, w.weights i = 0) =
-      Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)) := by
-  ext z
-  simp only [Set.mem_preimage, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨i, hi⟩
-    obtain ⟨w, hw⟩ := (StdSimplex.mem_range_map_succAbove_iff i _).2 hi
-    let y := (sdRealizationHomeomorph.{u} n).symm w
-    have hz : toTop.map (sd.map (_root_.SSet.stdSimplex.δ i)) y = z := by
-      apply (sdRealizationHomeomorph (n + 1)).injective
-      simp only [CosimplicialObject.δ]
-      rw [sdRealizationHomeomorph_face, Homeomorph.apply_symm_apply, hw]
-    refine ⟨toTop.map (sd.map (boundary.ι i)) y, ?_⟩
-    rw [← TopCat.comp_app, ← Functor.map_comp, ← Functor.map_comp, boundary.ι_ι]
-    exact hz
-  · rintro ⟨y, rfl⟩
-    obtain ⟨i, w, rfl⟩ := exists_toTop_map_sd_boundary_ι_eq y
-    rw [← TopCat.comp_app, ← Functor.map_comp, ← Functor.map_comp, boundary.ι_ι]
-    simp only [CosimplicialObject.δ]
-    rw [sdRealizationHomeomorph_face]
-    exact ⟨i, StdSimplex.weights_map_succAbove_self i _⟩
-
-/-- The realized last-vertex map carries the subdivided boundary into the
-boundary of the original simplex. -/
-theorem mapsTo_lastVertexRealization_boundary (n : ℕ) :
-    Set.MapsTo (lastVertexRealization.{u} (n + 1))
-      (Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)))
-      {w | ∃ i, w.weights i = 0} := by
-  rintro _ ⟨y, rfl⟩
-  obtain ⟨i, w, rfl⟩ := exists_toTop_map_sd_boundary_ι_eq y
-  rw [← TopCat.comp_app, ← Functor.map_comp, ← Functor.map_comp, boundary.ι_ι]
-  simp only [CosimplicialObject.δ]
-  rw [lastVertexRealization_naturality]
-  exact ⟨i, StdSimplex.weights_map_succAbove_self i _⟩
-
 open ContinuousMap
 
 variable {X : Type v} [TopologicalSpace X]
 
-private def sdBoundaryMapEquiv (n : ℕ) (x : X) :
-    {g : C(StdSimplex ℝ (Fin (n + 2)), X) //
-      Set.EqOn g (fun _ ↦ x) {w | ∃ i, w.weights i = 0}} ≃
-    {F : C(toTop.obj (sd.obj (Δ[n + 1] : SSet.{u})), X) //
-      Set.EqOn F (fun _ ↦ x) (Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)))} :=
+private def sdBoundaryMapEquiv (n : ℕ) (b : Fin (n + 2) → X) :
+    {g : C(StdSimplex ℝ (Fin (n + 2)), X) // ∀ i,
+      Set.EqOn g (fun _ ↦ b i) {w | w.weights i = 0}} ≃
+    {F : C(toTop.obj (sd.obj (Δ[n + 1] : SSet.{u})), X) // ∀ i,
+      Set.EqOn F (fun _ ↦ b i)
+        (Set.range (toTop.map (sd.map (_root_.SSet.stdSimplex.map (SimplexCategory.δ i)))))} :=
   Equiv.subtypeEquiv
     (((sdRealizationHomeomorph.{u} (n + 1)).symm.arrowCongr (Homeomorph.refl X)).toEquiv)
     fun g ↦ by
-      constructor
-      · intro hg z hz
-        apply hg
-        rwa [← sdRealizationHomeomorph_preimage_boundary] at hz
-      · intro hg w hw
-        have hz : (sdRealizationHomeomorph.{u} (n + 1)).symm w ∈
-            Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)) := by
-          rw [← sdRealizationHomeomorph_preimage_boundary]
-          simpa only [Set.mem_preimage, Homeomorph.apply_symm_apply] using hw
-        simpa only [Homeomorph.arrowCongr, Equiv.coe_fn_mk, id_eq,
-          ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
-          Homeomorph.symm_symm, Homeomorph.apply_symm_apply, Homeomorph.refl_apply] using hg hz
+      let e := sdRealizationHomeomorph.{u} (n + 1)
+      -- Expose precomposition by the domain homeomorphism in both functions.
+      change _ ↔ ∀ i, Set.EqOn (g ∘ e) ((fun _ ↦ b i) ∘ e) _
+      simp_rw [Set.eqOn_comp_right_iff, e, sdRealizationHomeomorph_image_facet]
+
+private theorem sdBoundaryMapEquiv_apply {n : ℕ} {b : Fin (n + 2) → X} (g) :
+    (sdBoundaryMapEquiv.{u} n b g).val =
+      g.val.comp (sdRealizationHomeomorph (n + 1)).toContinuousMap := rfl
+
+private theorem sdBoundaryMapEquiv_symm_apply {n : ℕ} {b : Fin (n + 2) → X} (F) :
+    ((sdBoundaryMapEquiv.{u} n b).symm F).val =
+      F.val.comp (sdRealizationHomeomorph (n + 1)).symm.toContinuousMap := rfl
 
 /-- Last-vertex precomposition gives a bijection on continuous homotopy classes
-of maps with a prescribed constant boundary. Its inverse uses the barycentric
-homeomorphism. The target is an arbitrary topological space. -/
-def lastVertexHomotopyClassEquiv (n : ℕ) (x : X) :
-    Quot (fun g h : {g : C(StdSimplex ℝ (Fin (n + 2)), X) //
-        Set.EqOn g (fun _ ↦ x) {w | ∃ i, w.weights i = 0}} ↦
+relative to the boundary, for maps with a prescribed constant value on each
+facet. Its inverse uses the inverse barycentric homeomorphism. -/
+def lastVertexRelativeHomotopyClassEquiv (n : ℕ) (b : Fin (n + 2) → X) :
+    Quot (fun g h : {g : C(StdSimplex ℝ (Fin (n + 2)), X) // ∀ i,
+        Set.EqOn g (fun _ ↦ b i) {w | w.weights i = 0}} ↦
       g.val.HomotopicRel h.val {w | ∃ i, w.weights i = 0}) ≃
-    Quot (fun F G : {F : C(toTop.obj (sd.obj (Δ[n + 1] : SSet.{u})), X) //
-        Set.EqOn F (fun _ ↦ x) (Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)))} ↦
+    Quot (fun F G : {F : C(toTop.obj (sd.obj (Δ[n + 1] : SSet.{u})), X) // ∀ i,
+        Set.EqOn F (fun _ ↦ b i)
+          (Set.range (toTop.map (sd.map (_root_.SSet.stdSimplex.map (SimplexCategory.δ i)))))} ↦
       F.val.HomotopicRel G.val (Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)))) :=
-  Quot.congr (sdBoundaryMapEquiv n x) fun g h ↦ by
+  Quot.congr (sdBoundaryMapEquiv n b) fun g h ↦ by
     have e := homotopicRel_comp_homeomorph_iff (f₀ := g.val) (f₁ := h.val)
       (S := {w | ∃ i, w.weights i = 0}) (sdRealizationHomeomorph.{u} (n + 1))
     rw [sdRealizationHomeomorph_preimage_boundary] at e
-    exact e.symm
+    simpa only [sdBoundaryMapEquiv_apply] using e.symm
 
 /-- On representatives the class bijection is precomposition with the realized
-last-vertex map, with the same prescribed boundary value. -/
+last-vertex map, preserving the prescribed values on each facet. -/
 @[simp]
-theorem lastVertexHomotopyClassEquiv_mk (n : ℕ) (x : X)
+theorem lastVertexRelativeHomotopyClassEquiv_mk (n : ℕ) (b : Fin (n + 2) → X)
     (g : C(StdSimplex ℝ (Fin (n + 2)), X))
-    (hg : Set.EqOn g (fun _ ↦ x) {w | ∃ i, w.weights i = 0}) :
-    lastVertexHomotopyClassEquiv.{u} n x (Quot.mk _ ⟨g, hg⟩) =
-      Quot.mk _ ⟨g.comp (lastVertexRealization (n + 1)),
-        fun _ hz ↦ hg (mapsTo_lastVertexRealization_boundary n hz)⟩ := by
+    (hg : ∀ i, Set.EqOn g (fun _ ↦ b i) {w | w.weights i = 0}) :
+    lastVertexRelativeHomotopyClassEquiv.{u} n b (Quot.mk _ ⟨g, hg⟩) =
+      Quot.mk _ ⟨g.comp (lastVertexRealization (n + 1)), by
+        rintro i _ ⟨z, rfl⟩
+        rw [ContinuousMap.comp_apply, lastVertexRealization_naturality]
+        exact hg i (StdSimplex.weights_map_succAbove_self i _)⟩ := by
+  rw [lastVertexRelativeHomotopyClassEquiv, Quot.congr_mk]
   apply Quot.sound
-  exact ⟨g.sdRealizationHomotopyRel (fun _ ↦ x) (fun i w ↦
-    hg ⟨i, StdSimplex.weights_map_succAbove_self i w⟩)⟩
+  rw [sdBoundaryMapEquiv_apply]
+  exact ⟨g.sdRealizationHomotopyRel b (fun i w ↦
+    hg i (StdSimplex.weights_map_succAbove_self i w))⟩
 
-/-- The inverse bijection evaluates a subdivided representative through the
+/-- The inverse bijection precomposes a subdivided representative with the
 inverse barycentric homeomorphism. -/
 @[simp]
-theorem lastVertexHomotopyClassEquiv_symm_mk (n : ℕ) (x : X)
+theorem lastVertexRelativeHomotopyClassEquiv_symm_mk (n : ℕ) (b : Fin (n + 2) → X)
     (F : C(toTop.obj (sd.obj (Δ[n + 1] : SSet.{u})), X))
-    (hF : Set.EqOn F (fun _ ↦ x)
-      (Set.range (toTop.map (sd.map ∂Δ[n + 1].ι)))) :
-    (lastVertexHomotopyClassEquiv.{u} n x).symm (Quot.mk _ ⟨F, hF⟩) =
+    (hF : ∀ i, Set.EqOn F (fun _ ↦ b i)
+      (Set.range (toTop.map (sd.map (_root_.SSet.stdSimplex.map (SimplexCategory.δ i)))))) :
+    (lastVertexRelativeHomotopyClassEquiv.{u} n b).symm (Quot.mk _ ⟨F, hF⟩) =
       Quot.mk _ ⟨F.comp (sdRealizationHomeomorph (n + 1)).symm.toContinuousMap, by
-        intro w hw
-        apply hF
-        rw [← sdRealizationHomeomorph_preimage_boundary]
-        simpa only [Set.mem_preimage, Homeomorph.coe_toContinuousMap,
-          Homeomorph.apply_symm_apply] using hw⟩ := (rfl)
+        intro i
+        have h := congrArg (Set.preimage (sdRealizationHomeomorph.{u} (n + 1)))
+          (sdRealizationHomeomorph_image_facet i).symm
+        rw [Homeomorph.preimage_image, ← Homeomorph.image_symm] at h
+        refine (hF i).comp_right ?_
+        rw [← h]
+        exact Set.mapsTo_image _ _⟩ := by
+  rw [lastVertexRelativeHomotopyClassEquiv, Equiv.symm_apply_eq, Quot.congr_mk]
+  apply congrArg (Quot.mk _)
+  rw [← Equiv.symm_apply_eq]
+  exact Subtype.ext (sdBoundaryMapEquiv_symm_apply ⟨F, hF⟩)
 
 end TauCeti.SSet.stdSimplex
