@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Span
 
 /-!
-# Quotients by left ideals
+# Quotients by left and two-sided ideals
 
 A linear map from the quotient by a left ideal is determined by its value on the class of
 `1` (`LinearMap.apply_quotient_mk_eq_smul_apply_one`).

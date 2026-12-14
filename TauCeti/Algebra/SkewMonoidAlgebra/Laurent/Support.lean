@@ -9,9 +9,10 @@ public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import TauCeti.Algebra.SkewMonoidAlgebra.NoZeroDivisors
 public import Mathlib.Algebra.Group.Int.TypeTags
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
+import Mathlib.Algebra.SkewMonoidAlgebra.Support
 
 /-!
-# Support width of skew Laurent operators
+# Support bounds and width of skew Laurent operators
 
 The support width `SkewMonoidAlgebra.supportWidth P` of a skew Laurent operator `P` is the
 difference between the greatest and least exponents of its support in `ℤ`; it vanishes on zero
@@ -26,6 +27,11 @@ and units have support width zero (`SkewMonoidAlgebra.supportWidth_eq_zero_of_is
 Over a division ring the units are exactly the nonzero operators of support width zero
 (`SkewMonoidAlgebra.isUnit_iff_ne_zero_and_supportWidth_eq_zero`).
 
+The integer-indexed coefficient formulas for multiplication by a monomial are
+`SkewMonoidAlgebra.coeff_single_mul_ofAdd` and `SkewMonoidAlgebra.coeff_mul_single_ofAdd`.
+The support bound for a product of operators supported in given intervals is
+`SkewMonoidAlgebra.coeff_mul_eq_zero_outside`.
+
 ## References
 
 * J. Sauloy, *La filtration canonique par les pentes d'un module aux q-différences et le gradué
@@ -38,6 +44,43 @@ public noncomputable section
 open Multiplicative
 
 namespace SkewMonoidAlgebra
+
+section MonomialProducts
+
+variable {R : Type*} [Semiring R] [MulSemiringAction (Multiplicative ℤ) R]
+
+/-- The integer-indexed coefficient of a left monomial product `single a c * P`. -/
+theorem coeff_single_mul_ofAdd (a : Multiplicative ℤ) (c : R)
+    (P : SkewMonoidAlgebra R (Multiplicative ℤ)) (i : ℤ) :
+    (single a c * P).coeff (ofAdd i) = c * (a • P.coeff (ofAdd (i - a.toAdd))) := by
+  rw [coeff_single_mul, inv_mul_eq_div, ofAdd_sub, ofAdd_toAdd]
+
+/-- The integer-indexed coefficient of a right monomial product `P * single a c`. -/
+theorem coeff_mul_single_ofAdd (P : SkewMonoidAlgebra R (Multiplicative ℤ))
+    (a : Multiplicative ℤ) (c : R) (i : ℤ) :
+    (P * single a c).coeff (ofAdd i) =
+      P.coeff (ofAdd (i - a.toAdd)) * (ofAdd (i - a.toAdd) • c) := by
+  rw [coeff_mul_single, ← div_eq_mul_inv, ofAdd_sub, ofAdd_toAdd]
+
+/-- If `f` vanishes outside `[a₁, b₁]` and `g` vanishes outside `[a₂, b₂]`, then `f * g`
+vanishes outside `[a₁ + a₂, b₁ + b₂]`. -/
+theorem coeff_mul_eq_zero_outside
+    {f g : SkewMonoidAlgebra R (Multiplicative ℤ)} {a₁ b₁ a₂ b₂ : ℤ}
+    (hf : ∀ i : ℤ, i < a₁ ∨ b₁ < i → f.coeff (ofAdd i) = 0)
+    (hg : ∀ i : ℤ, i < a₂ ∨ b₂ < i → g.coeff (ofAdd i) = 0)
+    {i : ℤ} (hi : i < a₁ + a₂ ∨ b₁ + b₂ < i) : (f * g).coeff (ofAdd i) = 0 := by
+  classical
+  by_contra h0
+  obtain ⟨x, hx, y, hy, hxy⟩ := Finset.mem_mul.mp (support_mul f g (mem_support_iff.mpr h0))
+  have hx' : a₁ ≤ x.toAdd ∧ x.toAdd ≤ b₁ :=
+    by_contra fun h ↦ mem_support_iff.mp hx (hf x.toAdd (by omega))
+  have hy' : a₂ ≤ y.toAdd ∧ y.toAdd ≤ b₂ :=
+    by_contra fun h ↦ mem_support_iff.mp hy (hg y.toAdd (by omega))
+  have hsum : x.toAdd + y.toAdd = i := by
+    simpa [toAdd_mul] using congrArg toAdd hxy
+  omega
+
+end MonomialProducts
 
 section AddMonoid
 

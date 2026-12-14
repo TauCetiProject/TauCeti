@@ -29,10 +29,8 @@ namespace Ideal
 
 variable {R : Type*} [Ring R] [IsDedekindFiniteMonoid R] {I : Ideal R}
 
-/-- **A quotient of a ring is isomorphic to the ring as a module only for the zero ideal.** For a
-left ideal `I` of a Dedekind-finite ring `R`, `R ⧸ I ≃ₗ[R] R` exactly when `I = ⊥`: an isomorphism
-maps the class of `1` to an element with a left inverse, which is a unit by Dedekind-finiteness and
-therefore cannot be killed by any nonzero element of `I`. -/
+/-- For a left ideal `I` of a Dedekind-finite ring `R`, the quotient `R ⧸ I` is isomorphic
+to `R` as a left `R`-module exactly when `I = ⊥`. -/
 theorem nonempty_quotient_linearEquiv_self_iff : Nonempty ((R ⧸ I) ≃ₗ[R] R) ↔ I = ⊥ := by
   refine ⟨fun ⟨e⟩ ↦ ?_, fun hI ↦ ⟨Submodule.quotEquivOfEqBot I hI⟩⟩
   obtain ⟨b, hb⟩ := Submodule.Quotient.mk_surjective I (e.symm 1)

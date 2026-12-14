@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.SimpleModule.Basic
 
-import TauCeti.RingTheory.Idempotents.Lifting
+import TauCeti.RingTheory.Idempotents.Lifting.Basic
 
 /-!
 # Semisimple rings from simple left ideals in corners
