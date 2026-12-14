@@ -35,12 +35,12 @@ variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ}
 /-- The power Marcinkiewicz function norm agrees with the extended weak Lebesgue norm. -/
 theorem marcinkiewicz_eNormOf_eq (u : WeakLp ℝ p μ) :
     (FunctionNorm.marcinkiewicz μ (fun t => t ^ (1 - p⁻¹))).eNormOf (toAEEqFun u) = ‖u‖ₑ := by
-  rw [eNorm_eq_iSup_lintegral, FunctionNorm.eNormOf_def, FunctionNorm.marcinkiewicz_apply]
+  rw [eNorm_eq_iSup_integratedDecreasingRearrangement, FunctionNorm.eNormOf_def,
+    FunctionNorm.marcinkiewicz_apply]
   refine iSup_congr fun t => iSup_congr fun ht => ?_
-  rw [μ.decreasingRearrangement_congr_ae (AEEqFun.coeFn_comp _ continuous_eNorm _),
+  rw [μ.integratedDecreasingRearrangement_congr_ae (AEEqFun.coeFn_comp _ continuous_eNorm _),
     div_eq_mul_inv, ← ENNReal.ofReal_inv_of_pos (Real.rpow_pos_of_pos ht _),
     ← Real.rpow_neg ht.le, neg_sub, mul_comm]
-  simp only [Function.comp_def]
 
 /-- Finite power Marcinkiewicz norm implies the weak Lorentz membership condition. -/
 theorem memLorentz_of_mem_marcinkiewicz (hp : 0 < p)
