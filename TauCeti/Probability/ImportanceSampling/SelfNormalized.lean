@@ -127,9 +127,9 @@ theorem ae_tendsto_snisEstimator [IsFiniteMeasure p] [p.HaveLebesgueDecompositio
       ae_tendsto_isEstimator hX hindep (integrable_const (1 : ℝ))
         ((withDensity_absolutelyContinuous p _).trans hpq)] with ω hnum hden
     rw [integral_const, smul_eq_mul, mul_one] at hden
-    have hmass : p.real Set.univ ≠ 0 := by
-      simpa [measureReal_def, ENNReal.toReal_eq_zero_iff, measure_ne_top] using hp
+    have : NeZero p := ⟨hp⟩
     rw [inv_mul_eq_div]
-    exact (hnum.div hden hmass).congr fun n ↦ (snisEstimator_eq_div p q f X n ω).symm
+    exact (hnum.div hden measureReal_univ_ne_zero).congr fun n ↦
+      (snisEstimator_eq_div p q f X n ω).symm
 
 end TauCeti
