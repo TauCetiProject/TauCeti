@@ -23,7 +23,7 @@ There is an absolute constant `c > 0` such that every real quadratic field `K` o
 `D` satisfies `h R ≥ c √D / log D`, where `h` is its class number and `R` its regulator
 (`TauCeti.NumberField.real_classNumber_mul_regulator_lower_bound`), and every imaginary quadratic
 field satisfies `h ≥ c √|D| / log |D|`
-(`TauCeti.NumberField.imaginary_classNumber_div_log_lower_bound`).
+(`TauCeti.NumberField.imaginary_classNumber_lower_bound_sqrt_div_log`).
 
 Both combine the class number formulas `h R = √D L(1, χ_D) / 2` and `h ≥ √|D| L(1, χ_D) / π`
 (`TauCeti.NumberField.classNumber_mul_regulator_eq_LFunction_one`,
@@ -44,8 +44,8 @@ Since `log |D| ≤ |D| ^ ε / ε`, the bounds give `h R ≥ c ε D ^ (1 / 2 - ε
   `L(1, χ_D) ≥ c / log |D|` for the character `χ_D` of every quadratic field.
 * `TauCeti.NumberField.real_classNumber_mul_regulator_lower_bound`: `h R ≥ c √D / log D` for real
   quadratic fields.
-* `TauCeti.NumberField.imaginary_classNumber_div_log_lower_bound`: `h ≥ c √|D| / log |D|` for
-  imaginary quadratic fields.
+* `TauCeti.NumberField.imaginary_classNumber_lower_bound_sqrt_div_log`:
+  `h ≥ c √|D| / log |D|` for imaginary quadratic fields.
 
 ## References
 
@@ -103,7 +103,7 @@ theorem real_classNumber_mul_regulator_lower_bound :
 /-- **Siegel's lower bound for imaginary quadratic class numbers.** There is an absolute constant
 `c > 0` such that every imaginary quadratic field `K` of discriminant `D` has class number at least
 `c √|D| / log |D|`. -/
-theorem imaginary_classNumber_div_log_lower_bound :
+theorem imaginary_classNumber_lower_bound_sqrt_div_log :
     ∃ c > 0, ∀ (K : Type u) [Field K] [NumberField K] [IsTotallyComplex K], finrank ℚ K = 2 →
       c * √|(discr K : ℝ)| / Real.log |(discr K : ℝ)| ≤ classNumber K := by
   obtain ⟨c, hc, hS⟩ := fundamentalDiscriminantChar_LFunction_one_lower_bound.{u}
