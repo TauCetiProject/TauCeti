@@ -123,8 +123,9 @@ private theorem valuation_apply_sub_pow_lt_one [Fintype k] {Q : Place k' F'} (hQ
     (Q.mem_integers_iff.mpr hw)
   -- `x ↦ x ^ q` is additive on `F'`, which has characteristic dividing `q`.
   have hfrob : (w - algebraMap k' F' c) ^ Fintype.card k =
-      w ^ Fintype.card k - algebraMap k' F' c ^ Fintype.card k :=
-    map_sub (FiniteField.frobeniusAlgHom k F') w (algebraMap k' F' c)
+      w ^ Fintype.card k - algebraMap k' F' c ^ Fintype.card k := by
+    simpa only [FiniteField.coe_frobeniusAlgHom] using
+      map_sub (FiniteField.frobeniusAlgHom k F') w (algebraMap k' F' c)
   have hsplit : τ w - w ^ Fintype.card k =
       τ (w - algebraMap k' F' c) - (w - algebraMap k' F' c) ^ Fintype.card k := by
     rw [hfrob, map_sub, hτ]

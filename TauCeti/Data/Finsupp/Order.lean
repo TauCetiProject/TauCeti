@@ -100,8 +100,8 @@ theorem equivMapDomain_nonneg_iff {ι κ M : Type*} [Zero M] [LE M] (e : ι ≃ 
 /-- Reindexing a finitely supported function along a bijection of indices, as an additive
 equivalence, preserves and reflects nonnegativity. -/
 theorem domCongr_nonneg_iff {ι κ M : Type*} [AddCommMonoid M] [LE M] (e : ι ≃ κ) {f : ι →₀ M} :
-    0 ≤ Finsupp.domCongr e f ↔ 0 ≤ f :=
-  equivMapDomain_nonneg_iff e
+    0 ≤ Finsupp.domCongr e f ↔ 0 ≤ f := by
+  rw [Finsupp.domCongr_apply, equivMapDomain_nonneg_iff]
 
 /-- A nonnegative finitely supported function has total mass zero if and only if it vanishes. -/
 theorem sum_eq_zero_iff_of_nonneg {ι M : Type*} [AddCommMonoid M] [PartialOrder M]
