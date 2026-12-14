@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.Analysis.Calculus.EulerHomogeneous
+import TauCeti.Analysis.Analytic.DilationEquation.Linear
 import TauCeti.Analysis.SpecialFunctions.Exp.ExponentialPolynomial
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
@@ -213,8 +213,8 @@ theorem exists_det_step_ne {n : ℕ} (hn : 3 ≤ n) (hb : ∑ i, T.b i = 1) :
   have hlog (t : ℝ) (ht : |t| < ε / 2) : Real.log (T.stab t) = t := by
     have hd : HasDerivAt (fun x ↦ Real.log (T.stab x)) 1 0 := by
       simpa [stab_zero] using hR.log (by rw [stab_zero]; exact one_ne_zero)
-    simpa using hd.eq_smul_of_two_mul
-      (fun t ht ↦ by rw [hdouble t ht, Real.log_pow, smul_eq_mul, Nat.cast_ofNat]) ht
+    simpa using hd.hasFDerivAt.eq_of_comp_smul_eq_smul (a := (2 : ℝ)) (by norm_num)
+      (r := ε / 2) (fun x hx ↦ by simp [hdouble x hx, Real.log_pow]) (z := t) ht
   have hQ0 : T.A.charpolyRev ≠ 0 := fun h ↦ by simpa [h] using T.A.eval_charpolyRev
   have hP0 : -T.stabNum ≠ 0 := fun h ↦ by simpa [neg_eq_zero.mp h] using T.eval_zero_stabNum
   have hfin := finite_setOf_sum_eval_mul_exp_eq_zero (s := Finset.univ) Finset.univ_nonempty

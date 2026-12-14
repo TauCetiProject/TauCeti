@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.FDeriv.Comp
 public import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
-import TauCeti.Analysis.Analytic.DilationEquation.Linear
 
 /-!
 # Functions satisfying Euler's identity of degree one
@@ -28,10 +27,6 @@ Conversely, a function that is positively homogeneous of degree one along the ra
 satisfies Euler's identity `Df(x) x = f(x)` at `x`, by Mathlib's
 `HasFDerivAt.apply_self_eq_smul_of_eventuallyEq`.
 
-Homogeneity under the single dilation `t ↦ 2t` already forces linearity on an interval around `0`
-for a function of one real variable that is differentiable at `0`: iterating `g (t / 2) = g t / 2`
-turns the difference quotients of `g` at `0` along `t / 2 ^ n` into the constant `g t / t`.
-
 ## Main results
 
 * `TauCeti.eq_fderiv_apply_of_forall_eq_fderiv_apply`: `v(y) = Dv(0) y`.
@@ -40,8 +35,6 @@ turns the difference quotients of `g` at `0` along `t / 2 ^ n` into the constant
   identity fails somewhere in every ball around `0`.
 * `HasFDerivAt.apply_self_eq_of_eventually_homogeneous`: Euler's identity `f' x = f x` for a
   function with `f (t • x) = t • f x` for `t` near `1`.
-* `HasDerivAt.eq_smul_of_two_mul`: if `g (2 t) = 2 • g t` for `|t| < r` and `g` has
-  derivative `g'` at `0`, then `g t = t • g'` for `|t| < r`.
 -/
 
 public section
@@ -134,12 +127,5 @@ theorem _root_.HasFDerivAt.apply_self_eq_of_eventually_homogeneous {𝕜 E' F' :
     [NormedSpace 𝕜 F'] {f : E' → F'} {f' : E' →L[𝕜] F'} {x : E'} (hd : HasFDerivAt f f' x)
     (hhom : ∀ᶠ t in 𝓝 (1 : 𝕜), f (t • x) = t • f x) : f' x = f x := by
   simpa using hd.apply_self_eq_smul_of_eventuallyEq (hasDerivAt_id (1 : 𝕜)) hhom
-
-/-- **Homogeneity under doubling forces linearity.** If `g` has derivative `g'` at `0` and
-`g (2 t) = 2 • g t` whenever `|t| < r`, then `g t = t • g'` whenever `|t| < r`. -/
-theorem _root_.HasDerivAt.eq_smul_of_two_mul {g : ℝ → F} {g' : F} {r : ℝ} (hd : HasDerivAt g g' 0)
-    (hg : ∀ t, |t| < r → g (2 * t) = (2 : ℝ) • g t) {t : ℝ} (ht : |t| < r) : g t = t • g' := by
-  simpa using hd.hasFDerivAt.eq_of_comp_smul_eq_smul (a := (2 : ℝ)) (by norm_num)
-    (r := r) (fun x hx ↦ hg x hx) (z := t) ht
 
 end TauCeti
