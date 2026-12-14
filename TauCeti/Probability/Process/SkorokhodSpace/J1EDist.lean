@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.LogSlope
 
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Topology.Metrizable.Uniformity
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
@@ -227,9 +226,7 @@ theorem lintegral_exp_neg_mul_stoppedEDist_le {T : ℝ} {c : ℝ≥0∞} {B : Se
           exact Measure.restrict_apply_le _ _
         · calc _ ≤ ∫⁻ u, (Ioi T).indicator g u := setLIntegral_le_lintegral _ _
             _ = ∫⁻ u in Ioi T, g u := lintegral_indicator measurableSet_Ioi _
-            _ = _ := by
-              rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_exp_neg_Ioi T)
-                (ae_of_all _ fun _ ↦ (Real.exp_pos _).le), integral_exp_neg_Ioi]
+            _ = _ := by simpa using lintegral_Ioi_ofReal_exp_mul (a := -1) (by norm_num) T
 
 /-- `j1EDist x y` is at most `max (γ(λ)) (c + volume B + exp (-T))` if, for the time change `λ`,
 `stoppedEDist x y λ u` is at most `c` at the stopping times `u ∈ (0, T]` outside a measurable set
