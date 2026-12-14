@@ -19,6 +19,8 @@ Every nonempty finite set `A` of nonzero integers has a sum-free subset `B` with
 
 ## Main results
 
+* `TauCeti.card_image_natCast_Icc`: for `b < p`, the residues of `a, …, b` in `ZMod p` are
+  `b + 1 - a` distinct elements.
 * `TauCeti.isSumFree_image_natCast_Icc_of_lt`: the residues of `a, …, b` form a sum-free subset
   of `ZMod p` when `b < 2 * a` and `2 * b < p + a`.
 * `TauCeti.isSumFree_image_natCast_Icc`: for `p = 3j + 2`, the residues of `j + 1, …, 2j + 1`
@@ -37,6 +39,12 @@ public section
 open Finset
 
 namespace TauCeti
+
+/-- For `b < p`, the residues of `a, …, b` in `ZMod p` are `b + 1 - a` distinct elements. -/
+theorem card_image_natCast_Icc {p a b : ℕ} (hb : b < p) :
+    #((Icc a b).image ((↑) : ℕ → ZMod p)) = b + 1 - a := by
+  rw [card_image_of_injOn ((CharP.natCast_injOn_Iio (ZMod p) p).mono fun u hu ↦
+    Set.mem_Iio.2 ((mem_Icc.1 (mem_coe.1 hu)).2.trans_lt hb)), Nat.card_Icc]
 
 /-- The residues of `a, …, b` form a sum-free subset of `ZMod p` when `b < 2 * a` and
 `2 * b < p + a`. -/
@@ -76,10 +84,7 @@ theorem exists_isSumFree_card_add_one_le {A : Finset ℤ} (hA : A.Nonempty) (h0 
     ⟨p / 3, by have := (ZMod.natCast_eq_natCast_iff' p 2 3).mp (by simpa using hp3); omega⟩
   set M : Finset (ZMod p) := (Icc (j + 1) (2 * j + 1)).image (↑) with hM_def
   have hM : #M = j + 1 := by
-    have hlt : (Icc (j + 1) (2 * j + 1) : Set ℕ) ⊆ Set.Iio p := fun u hu ↦
-      Set.mem_Iio.2 (by rw [mem_coe, mem_Icc] at hu; omega)
-    rw [hM_def, card_image_of_injOn ((CharP.natCast_injOn_Iio (ZMod p) p).mono hlt),
-      Nat.card_Icc]
+    rw [hM_def, card_image_natCast_Icc (by omega)]
     omega
   have hMsf : (M : Set (ZMod p)).IsSumFree := by
     rw [hM_def]
