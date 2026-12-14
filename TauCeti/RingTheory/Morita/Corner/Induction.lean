@@ -364,6 +364,32 @@ theorem map_add (g g' : N →ₗ[A] N') : map he φ (g + g') = map he φ g + map
 
 end Map
 
+section MapCorner
+
+variable {f : B} {hf : IsIdempotentElem f} {ψ : A →+* hf.Corner}
+
+variable (he φ hf ψ) in
+/-- The `B`-linear map `Be ⊗_A N → Bf ⊗_A N`, `be ⊗ n ↦ bez ⊗ n`, given by right multiplication
+by an element `z` intertwining `φ` and `ψ`. -/
+def mapCorner (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val) :
+    he.Induction φ N →ₗ[B] hf.Induction ψ N :=
+  lift
+    { toFun n := ⟨tmul hf ψ z n, he.mem_smul_top_iff_smul_eq_self.2 (by
+        -- `ez = zf` by the intertwining identity at `1`, and `f` is absorbed in `Bf`.
+        have h1 : e * z = z * f := by simpa using hz 1
+        rw [smul_tmul, h1, tmul_mul_self])⟩
+      map_add' n n' := Subtype.ext (tmul_add z n n')
+      map_smul' a n := Subtype.ext (by
+        simp only [IsIdempotentElem.Corner.coe_smul, tmul_smul, smul_tmul, hz a]) }
+
+/-- The map attached to an intertwiner `z` sends `be ⊗ n` to `bz ⊗ n`. -/
+@[simp]
+theorem mapCorner_tmul (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val) (b : B) (n : N) :
+    mapCorner he φ hf ψ z hz (tmul he φ b n) = tmul hf ψ (b * z) n := by
+  simp [mapCorner, smul_tmul]
+
+end MapCorner
+
 /-! ### Induction as a functor, and Frobenius reciprocity -/
 
 variable (he φ)

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Morita.Corner.Induction
-public import TauCeti.RingTheory.Idempotents.DirectPower
+public import TauCeti.LinearAlgebra.Pi.Decomposition
 
 /-!
 # Decomposing induction along a corner
@@ -36,26 +36,7 @@ variable {A B : Type*} [Ring A] [Ring B] {e f : B}
   (φ : A →+* he.Corner) (ψ : A →+* hf.Corner)
   {N : Type*} [AddCommGroup N] [Module A N]
 
-/-- Right multiplication by an intertwiner on the first factor of an induced module. -/
-def mapCorner (z : B) (hez : e * z = z)
-    (hz : ∀ a, (φ a).val * z = z * (ψ a).val) :
-    he.Induction φ N →ₗ[B] hf.Induction ψ N :=
-  lift
-    { toFun n := ⟨tmul hf ψ z n, he.mem_smul_top_iff_smul_eq_self.2 (by
-        rw [smul_tmul, hez])⟩
-      map_add' n n' := Subtype.ext (tmul_add z n n')
-      map_smul' a n := Subtype.ext (by
-        simp only [IsIdempotentElem.Corner.coe_smul, tmul_smul, smul_tmul, hz a]) }
-
-/-- The map attached to `z` sends `be ⊗ n` to `bzf ⊗ n`. -/
-@[simp]
-theorem mapCorner_tmul (z : B) (hez : e * z = z)
-    (hz : ∀ a, (φ a).val * z = z * (ψ a).val) (b : B) (n : N) :
-    mapCorner he hf φ ψ z hez hz (tmul he φ b n) = tmul hf ψ (b * z) n := by
-  simp [mapCorner, smul_tmul]
-
 variable {he hf φ ψ} {ι : Type*} [Fintype ι] [DecidableEq ι] {g t : ι → B}
-  (hg : ∀ a, g a * f = g a) (ht : ∀ a, t a * e = t a)
   (htg : ∀ a b, t a * g b = if a = b then f else 0)
   (hgt : ∑ a, g a * t a = e)
   (hcomm : ∀ a x, t a * (φ x).val = (ψ x).val * t a)
@@ -77,61 +58,49 @@ theorem mul_g_eq_g_mul (a : ι) (x : A) : (φ x).val * g a = g a * (ψ x).val :=
       simp only [htg, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
         hf.corner_val_mul]
 
+include htg hgt hcomm in
+/-- The maps `b ⊗ n ↦ bgₐ ⊗ n` and `b ⊗ n ↦ btₐ ⊗ n` of a matrix-unit splitting decompose the
+induced module into a finite product. -/
+theorem isPiDecomposition_mapCorner :
+    LinearMap.IsPiDecomposition (R := B) (A := fun _ : ι ↦ hf.Induction ψ N)
+      (fun a ↦ mapCorner hf ψ he φ (t a) fun x ↦ (hcomm a x).symm)
+      (fun a ↦ mapCorner he φ hf ψ (g a) (mul_g_eq_g_mul htg hgt hcomm a)) := by
+  have hGT (a b : ι) : mapCorner he φ hf ψ (g a) (mul_g_eq_g_mul htg hgt hcomm a) ∘ₗ
+      mapCorner (N := N) hf ψ he φ (t b) (fun x ↦ (hcomm b x).symm) =
+        if a = b then LinearMap.id else 0 := hom_ext fun n ↦ by
+    by_cases h : a = b <;> simp [htg, h, eq_comm]
+  refine ⟨fun a ↦ by simpa using hGT a a, fun a b hab ↦ by simpa [hab] using hGT a b, ?_⟩
+  refine hom_ext fun n ↦ ?_
+  simp only [LinearMap.sum_apply, LinearMap.comp_apply, mapCorner_tmul, one_mul,
+    LinearMap.id_apply]
+  -- The tensor is additive in its first factor, so the matrix-unit sum contracts to `e`.
+  calc
+    ∑ a, tmul he φ (g a * t a) n = ∑ a, (g a * t a) • tmul he φ 1 n :=
+      Finset.sum_congr rfl fun a _ ↦ tmul_eq_smul_one_tmul _ _
+    _ = tmul he φ 1 n := by rw [← Finset.sum_smul, hgt, smul_tmul, mul_one, tmul_self]
+
 /-- A matrix-unit splitting of the inducing idempotent gives a finite direct-power
 splitting of every induced module. The maps are `b ⊗ n ↦ (bgₐ ⊗ n)ₐ` and
 `(bₐ ⊗ nₐ)ₐ ↦ ∑ₐ bₐtₐ ⊗ nₐ`. -/
-def piEquiv : he.Induction φ N ≃ₗ[B] (ι → hf.Induction ψ N) := by
-  let G (a : ι) := mapCorner (N := N) he hf φ ψ (g a)
-    (TauCeti.mul_eq_self_of_sum_mul_eq hg htg hgt a)
-    (mul_g_eq_g_mul htg hgt hcomm a)
-  let T (a : ι) := mapCorner (N := N) hf he ψ φ (t a)
-    (TauCeti.mul_eq_self_of_mul_eq_ite htg hgt ht a)
-    (fun x ↦ (hcomm a x).symm)
-  refine LinearEquiv.ofLinearMap (LinearMap.pi G) (∑ a, (T a).comp (LinearMap.proj a)) ?_ ?_
-  · apply LinearMap.ext
-    intro y
-    funext a
-    simp only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.sum_apply, map_sum,
-      LinearMap.proj_apply, LinearMap.id_apply]
-    have hGT (b : ι) : (G a).comp (T b) = if b = a then LinearMap.id else 0 := by
-      apply hom_ext
-      intro n
-      simp only [LinearMap.comp_apply, G, T, mapCorner_tmul, one_mul, htg]
-      split_ifs with h
-      · simp
-      · simp
-    have H (b : ι) : G a (T b (y b)) = if b = a then y b else 0 := by
-      rw [← LinearMap.comp_apply, hGT]
-      split_ifs <;> rfl
-    simp only [H, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  · apply hom_ext
-    intro n
-    simp only [LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.pi_apply,
-      LinearMap.proj_apply, G, T, mapCorner_tmul, one_mul]
-    -- The tensor is additive in its first factor, so the matrix-unit sum contracts to `e`.
-    calc
-      ∑ a, tmul he φ (g a * t a) n = ∑ a, (g a * t a) • tmul he φ 1 n :=
-        Finset.sum_congr rfl fun a _ ↦ tmul_eq_smul_one_tmul _ _
-      _ = tmul he φ 1 n := by rw [← Finset.sum_smul, hgt, smul_tmul, mul_one, tmul_self]
+def piEquiv : he.Induction φ N ≃ₗ[B] (ι → hf.Induction ψ N) :=
+  LinearEquiv.ofPiDecomposition (isPiDecomposition_mapCorner htg hgt hcomm)
 
 /-- On a pure tensor the decomposition multiplies by the corresponding matrix unit. -/
 @[simp]
 theorem piEquiv_tmul (b : B) (n : N) (a : ι) :
-    piEquiv hg ht htg hgt hcomm (tmul he φ b n) a = tmul hf ψ (b * g a) n :=
-  mapCorner_tmul _ _ _ _ _ _ _ _ _
+    piEquiv htg hgt hcomm (tmul he φ b n) a = tmul hf ψ (b * g a) n :=
+  (LinearEquiv.ofPiDecomposition_apply _ a).trans (mapCorner_tmul _ _ _ _)
 
 /-- The inverse decomposition multiplies each summand by its reverse matrix unit and sums. -/
 theorem piEquiv_symm_apply (y : ι → hf.Induction ψ N) :
-    (piEquiv hg ht htg hgt hcomm).symm y = ∑ a,
-      mapCorner hf he ψ φ (t a) (TauCeti.mul_eq_self_of_mul_eq_ite htg hgt ht a)
-        (fun x ↦ (hcomm a x).symm) (y a) := by
-  simp [piEquiv]
+    (piEquiv htg hgt hcomm).symm y =
+      ∑ a, mapCorner hf ψ he φ (t a) (fun x ↦ (hcomm a x).symm) (y a) :=
+  LinearEquiv.ofPiDecomposition_symm_apply y
 
 /-- The decomposition commutes with every map of the module being induced. -/
 theorem piEquiv_map {N' : Type*} [AddCommGroup N'] [Module A N'] (u : N →ₗ[A] N')
     (x : he.Induction φ N) (a : ι) :
-    piEquiv hg ht htg hgt hcomm (map he φ u x) a =
-      map hf ψ u (piEquiv hg ht htg hgt hcomm x a) := by
+    piEquiv htg hgt hcomm (map he φ u x) a = map hf ψ u (piEquiv htg hgt hcomm x a) := by
   induction x using induction_on with
   | tmul b n => simp
   | add x y hx hy => simp [hx, hy]
