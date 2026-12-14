@@ -66,6 +66,8 @@ product in elementary symmetric polynomials.
 * `TauCeti.mk_multiset_esymm_eq_prod_one_add_X`: the same for the `eₙ` of a family of elements,
   and `Multiset.mk_esymm_eq_prod_one_add_X` for those of a multiset.
 * `Multiset.esymm_add`: `eₙ(s + t) = ∑_{i + j = n} eᵢ(s) eⱼ(t)`.
+* `TauCeti.aeval_append_esymm_succ_eq_zero`: if the positive `eₖ` vanish at two families, they
+  vanish at their concatenation.
 * `Multiset.esymm_map_mul_product`: `eₙ(s t)` is the coefficient of `uⁿ` in
   `∏_{y ∈ t} ∑ₖ eₖ(s) (y u)ᵏ`.
 * `TauCeti.prod_one_add_mul_eq_sum_esymm`: its evaluation at a family `μ`,
@@ -803,5 +805,26 @@ theorem esymm_fin_castSucc (R : Type*) [CommSemiring R] (n k : ℕ) :
   have h := congrArg (rename finSuccEquivLast.symm) (esymm_option_succ R (Fin n) k)
   simpa only [rename_esymm, map_add, map_mul, rename_rename, rename_X,
     Function.comp_def, finSuccEquivLast_symm_some, finSuccEquivLast_symm_none] using h
+
+open MvPolynomial in
+/-- **Elementary symmetric functions of two blocks.** If the positive elementary symmetric
+functions vanish at the families `u` and `v`, they vanish at their concatenation
+`Fin.append u v`, since `e_(k+1)(u, v) = ∑_(i + j = k + 1) eᵢ(u) eⱼ(v)`. -/
+theorem aeval_append_esymm_succ_eq_zero {R S : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] {n m : ℕ} {u : Fin n → S} {v : Fin m → S}
+    (hu : ∀ k, aeval u (esymm (Fin n) R (k + 1)) = 0)
+    (hv : ∀ k, aeval v (esymm (Fin m) R (k + 1)) = 0) (k : ℕ) :
+    aeval (Fin.append u v) (esymm (Fin (n + m)) R (k + 1)) = 0 := by
+  simp only [aeval_esymm_eq_multiset_esymm, Fin.univ_val_map, List.ofFn_fin_append,
+    ← Multiset.coe_add] at hu hv ⊢
+  rw [Multiset.esymm_add]
+  refine Finset.sum_eq_zero fun p hp ↦ ?_
+  obtain ⟨i, j⟩ := p
+  rw [Finset.mem_antidiagonal] at hp
+  cases i with
+  | zero =>
+    obtain rfl : j = k + 1 := by simpa using hp
+    rw [hv, mul_zero]
+  | succ i => rw [hu, zero_mul]
 
 end TauCeti

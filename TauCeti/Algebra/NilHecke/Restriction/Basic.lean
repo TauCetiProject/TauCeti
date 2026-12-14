@@ -14,7 +14,9 @@ import TauCeti.RingTheory.Ideal.AdjoinNilpotent
 # Restricting the coinvariant module to the last strand
 
 Through the concatenation map `NHₙ ⊗ NHₘ → NHₙ₊ₘ`, the nilHecke coinvariant module
-`L = R[x₀, …, xₙ₊ₘ₋₁] ⧸ Λ⁺` of `n + m` strands is a module over `NHₙ ⊗ NHₘ`. This file treats
+`L = R[x₀, …, xₙ₊ₘ₋₁] ⧸ Λ⁺` of `n + m` strands is a module over `NHₙ ⊗ NHₘ`. Each block acts on
+the classes of polynomials in its own variables through its polynomial representation, and
+polynomials in the dots of a block act by multiplication. This file then treats
 the case `m = 1` of the last strand, where `NH₁ = R[xₙ]`: over a field, the restriction of `L`
 to `NHₙ ⊗ NH₁` is uniserial, and its submodules are exactly the `xₙᵗ L` for `0 ≤ t ≤ n + 1`, all
 distinct.
@@ -63,25 +65,82 @@ open scoped TensorProduct
 
 variable {R : Type*} [CommRing R] {n m : ℕ}
 
-/-- The first `n` strands act on the coinvariants of `n + 1` variables through the polynomial
+/-- The first `n` strands act on the coinvariants of `n + m` variables through the polynomial
 representation of `NHₙ` on the first `n` variables. -/
-theorem coinvariantRepresentation_blockMap_mk_rename (a : NilHeckeAlgebra R n)
+theorem coinvariantRepresentation_blockMap_zero_mk_rename_castAdd (a : NilHeckeAlgebra R n)
     (p : MvPolynomial (Fin n) R) :
-    coinvariantRepresentation R (n + 1) (blockMap 0 n (n + 1) (by omega) a)
-        (mk R (Fin (n + 1)) (rename Fin.castSucc p)) =
-      mk R (Fin (n + 1)) (rename Fin.castSucc (polynomialRepresentation R n a p)) := by
+    coinvariantRepresentation R (n + m) (blockMap 0 n (n + m) (by omega) a)
+        (mk R (Fin (n + m)) (rename (Fin.castAdd m) p)) =
+      mk R (Fin (n + m)) (rename (Fin.castAdd m) (polynomialRepresentation R n a p)) := by
   have ha : a ∈ Algebra.adjoin R (Set.range (x (R := R) (n := n)) ∪ Set.range d) := by
     rw [adjoin_range_x_union_range_d]
     trivial
   induction ha using Algebra.adjoin_induction generalizing p with
   | mem a ha =>
     rcases ha with ⟨i, rfl⟩ | ⟨r, rfl⟩
-    · have hi : (⟨i, by omega⟩ : Fin (n + 1)) = i.castSucc := Fin.ext (Fin.val_castSucc i).symm
+    · have hi : (⟨i, by omega⟩ : Fin (n + m)) = Fin.castAdd m i := Fin.ext (by simp)
       simp [hi]
-    · simp [crossingDemazure_def, rename_demazure _ (Fin.castSucc_injective n)]
+    · simp [crossingDemazure_def, rename_demazure _ (Fin.castAdd_injective n m)]
   | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
   | add a b _ _ ha hb => simp [ha, hb]
   | mul a b _ _ ha hb => simp [ha, hb]
+
+/-- The last `m` strands act on the coinvariants of `n + m` variables through the polynomial
+representation of `NHₘ` on the last `m` variables. -/
+theorem coinvariantRepresentation_blockMap_mk_rename_natAdd (b : NilHeckeAlgebra R m)
+    (p : MvPolynomial (Fin m) R) :
+    coinvariantRepresentation R (n + m) (blockMap n m (n + m) (by omega) b)
+        (mk R (Fin (n + m)) (rename (Fin.natAdd n) p)) =
+      mk R (Fin (n + m)) (rename (Fin.natAdd n) (polynomialRepresentation R m b p)) := by
+  have hb : b ∈ Algebra.adjoin R (Set.range (x (R := R) (n := m)) ∪ Set.range d) := by
+    rw [adjoin_range_x_union_range_d]
+    trivial
+  induction hb using Algebra.adjoin_induction generalizing p with
+  | mem b hb =>
+    rcases hb with ⟨i, rfl⟩ | ⟨r, rfl⟩
+    · have hi : (⟨n + i, by omega⟩ : Fin (n + m)) = Fin.natAdd n i := Fin.ext (by simp)
+      simp [hi]
+    · simp [crossingDemazure_def, rename_demazure _ (Fin.natAdd_injective m n)]
+  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
+  | add a b _ _ ha hb => simp [ha, hb]
+  | mul a b _ _ ha hb => simp [ha, hb]
+
+/-- Polynomials in the last `m` dots act on the coinvariants of `n + m` variables by
+multiplication. -/
+theorem coinvariantRepresentation_blockMap_polynomialMap
+    (p : MvPolynomial (Fin m) R) :
+    coinvariantRepresentation R (n + m) (blockMap n m (n + m) (by omega) (polynomialMap R m p)) =
+      LinearMap.mulLeft R (mk R (Fin (n + m)) (rename (Fin.natAdd n) p)) := by
+  have h : ((coinvariantRepresentation R (n + m)).comp
+      ((blockMap n m (n + m) (by omega)).comp (polynomialMap R m))) =
+      (Algebra.lmul R _).comp ((mk R (Fin (n + m))).comp (rename (Fin.natAdd n))) :=
+    MvPolynomial.algHom_ext fun j ↦ LinearMap.ext fun q ↦ by
+      have hj : (⟨n + j, by omega⟩ : Fin (n + m)) = Fin.natAdd n j := Fin.ext (by simp)
+      simp [polynomialMap_X, hj]
+  exact AlgHom.congr_fun h p
+
+/-- Polynomials in the first `n` dots act on the coinvariants of `n + m` variables by
+multiplication. -/
+theorem coinvariantRepresentation_blockMap_zero_polynomialMap
+    (p : MvPolynomial (Fin n) R) :
+    coinvariantRepresentation R (n + m) (blockMap 0 n (n + m) (by omega) (polynomialMap R n p)) =
+      LinearMap.mulLeft R (mk R (Fin (n + m)) (rename (Fin.castAdd m) p)) := by
+  have h : ((coinvariantRepresentation R (n + m)).comp
+      ((blockMap 0 n (n + m) (by omega)).comp (polynomialMap R n))) =
+      (Algebra.lmul R _).comp ((mk R (Fin (n + m))).comp (rename (Fin.castAdd m))) :=
+    MvPolynomial.algHom_ext fun i ↦ LinearMap.ext fun q ↦ by
+      have hi : (⟨i, by omega⟩ : Fin (n + m)) = Fin.castAdd m i := Fin.ext (by simp)
+      simp [polynomialMap_X, hi]
+  exact AlgHom.congr_fun h p
+
+/-- The first `n` strands act on the coinvariants of `n + 1` variables through the polynomial
+representation of `NHₙ` on the first `n` variables. -/
+theorem coinvariantRepresentation_blockMap_mk_rename (a : NilHeckeAlgebra R n)
+    (p : MvPolynomial (Fin n) R) :
+    coinvariantRepresentation R (n + 1) (blockMap 0 n (n + 1) (by omega) a)
+        (mk R (Fin (n + 1)) (rename Fin.castSucc p)) =
+      mk R (Fin (n + 1)) (rename Fin.castSucc (polynomialRepresentation R n a p)) :=
+  coinvariantRepresentation_blockMap_zero_mk_rename_castAdd a p
 
 /-- **Stable subspaces are ideals in the last variable.** Over every commutative ring, a
 subspace of the coinvariants of `n + 1` variables that is stable under the nilHecke algebra of
