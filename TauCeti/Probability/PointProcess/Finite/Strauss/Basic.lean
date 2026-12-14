@@ -40,6 +40,9 @@ reference intensity `μ`, gives the Poisson process with intensity measure `β �
   points are more than `R` apart.
 * `TauCeti.Probability.closePairs_le_choose`, `TauCeti.Probability.closePairs_eq_choose`: there
   are at most `n(x).choose 2` close pairs, with equality when all distinct points are within `R`.
+* `TauCeti.Probability.straussDensity_le_of_card_le`,
+  `TauCeti.Probability.le_straussDensity_of_card_le`: the bounds on configurations of at most `n`
+  points.
 * `TauCeti.Probability.straussDensity_insert`,
   `TauCeti.Probability.papangelou_straussDensity`: adding a point `ξ ∉ x` multiplies the Strauss
   function by `β * γ ^ #{η ∈ x | dist ξ η ≤ R}`, which is its Papangelou intensity where the
@@ -132,6 +135,30 @@ noncomputable def straussDensity (β γ : ℝ≥0) (R : ℝ) (x : Finset S) : �
 theorem straussDensity_def (β γ : ℝ≥0) (R : ℝ) (x : Finset S) :
     straussDensity β γ R x = β ^ #x * γ ^ closePairs R x :=
   (rfl)
+
+/-- On a configuration of at most `n` points the Strauss function is at most
+`max(1, β)ⁿ max(1, γ)^{n.choose 2}`. -/
+theorem straussDensity_le_of_card_le (β γ : ℝ≥0) (R : ℝ) {x : Finset S} {n : ℕ}
+    (hx : #x ≤ n) : straussDensity β γ R x ≤ max 1 β ^ n * max 1 γ ^ n.choose 2 := by
+  rw [straussDensity_def]
+  exact mul_le_mul'
+    ((pow_le_pow_left₀ zero_le (le_max_right 1 β) _).trans
+      (pow_le_pow_right₀ (le_max_left 1 β) hx))
+    ((pow_le_pow_left₀ zero_le (le_max_right 1 γ) _).trans
+      (pow_le_pow_right₀ (le_max_left 1 γ)
+        ((closePairs_le_choose R x).trans (Nat.choose_le_choose 2 hx))))
+
+/-- On a configuration of at most `n` points the Strauss function is at least
+`min(1, β)ⁿ min(1, γ)^{n.choose 2}`. -/
+theorem le_straussDensity_of_card_le (β γ : ℝ≥0) (R : ℝ) {x : Finset S} {n : ℕ}
+    (hx : #x ≤ n) : min 1 β ^ n * min 1 γ ^ n.choose 2 ≤ straussDensity β γ R x := by
+  rw [straussDensity_def]
+  exact mul_le_mul'
+    ((pow_le_pow_of_le_one zero_le (min_le_left 1 β) hx).trans
+      (pow_le_pow_left₀ zero_le (min_le_right 1 β) _))
+    ((pow_le_pow_of_le_one zero_le (min_le_left 1 γ)
+      ((closePairs_le_choose R x).trans (Nat.choose_le_choose 2 hx))).trans
+        (pow_le_pow_left₀ zero_le (min_le_right 1 γ) _))
 
 @[simp]
 theorem straussDensity_empty (β γ : ℝ≥0) (R : ℝ) : straussDensity β γ R (∅ : Finset S) = 1 := by
