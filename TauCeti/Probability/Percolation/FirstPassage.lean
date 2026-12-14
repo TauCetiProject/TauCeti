@@ -23,6 +23,7 @@ the properties that make `n ↦ T(0, n e₀)` a subadditive process over the tra
 
 ## Main definitions
 
+* `TauCeti.FirstPassage.translateWeights z`: the translation of the edge weights by `z`.
 * `TauCeti.FirstPassage.stepVec i b`: the unit step `eᵢ` (for `b = true`) or `-eᵢ`.
 * `TauCeti.FirstPassage.pathEnd x p`: the endpoint of the path from `x` with the steps `p`.
 * `TauCeti.FirstPassage.pathWeight τ x p`: the total weight of the edges that path crosses.
@@ -53,7 +54,60 @@ open scoped NNReal
 
 namespace TauCeti.FirstPassage
 
-variable {ι : Type*} [DecidableEq ι]
+variable {ι : Type*}
+
+/-- The translation of edge weights by `z`: the weight of the edge `(i, x)` becomes that of the
+edge `(i, x + z)`. -/
+def translateWeights (z : ι → ℤ) (τ : ι × (ι → ℤ) → ℝ≥0) : ι × (ι → ℤ) → ℝ≥0 :=
+  fun e ↦ τ (e.1, e.2 + z)
+
+/-- Unfolding `translateWeights`. -/
+@[simp]
+theorem translateWeights_apply (z : ι → ℤ) (τ : ι × (ι → ℤ) → ℝ≥0) (e : ι × (ι → ℤ)) :
+    translateWeights z τ e = τ (e.1, e.2 + z) :=
+  (rfl)
+
+/-- Translating the weights by `0` leaves them unchanged. -/
+@[simp]
+theorem translateWeights_zero : translateWeights (0 : ι → ℤ) = id := by
+  funext τ e
+  simp
+
+/-- Translating the weights by `z` and then by `w` is translating them by `w + z`. -/
+@[simp]
+theorem translateWeights_translateWeights (z w : ι → ℤ) (τ : ι × (ι → ℤ) → ℝ≥0) :
+    translateWeights w (translateWeights z τ) = translateWeights (w + z) τ := by
+  funext e
+  simp only [translateWeights_apply, add_assoc]
+
+/-- The translations of the weights by the multiples of `v` are the iterates of the translation
+by `v`. -/
+@[simp]
+theorem iterate_translateWeights (v : ι → ℤ) (m : ℕ) :
+    (translateWeights v)^[m] = translateWeights (m • v) := by
+  induction m with
+  | zero => funext τ e; simp
+  | succ m ih =>
+    funext τ
+    rw [Function.iterate_succ_apply', ih, translateWeights_translateWeights, succ_nsmul']
+
+/-- A set of weights invariant under the translation by `v` is invariant under the translation by
+every integer multiple of `v`. -/
+theorem preimage_translateWeights_zsmul_eq {s : Set (ι × (ι → ℤ) → ℝ≥0)} {v : ι → ℤ}
+    (h : translateWeights v ⁻¹' s = s) (k : ℤ) : translateWeights (k • v) ⁻¹' s = s := by
+  have hnat (n : ℕ) : translateWeights ((n : ℤ) • v) ⁻¹' s = s := by
+    rw [natCast_zsmul, ← iterate_translateWeights, Set.preimage_iterate_eq]
+    exact Function.iterate_fixed h n
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
+  · exact hnat n
+  -- The translation by `-n v` undoes the translation by `n v`.
+  conv_lhs => rw [← hnat n]
+  rw [← Set.preimage_comp]
+  convert Set.preimage_id (s := s)
+  funext τ
+  simp
+
+variable [DecidableEq ι]
 
 /-- The unit step in direction `i`, forward for `b = true` and backward for `b = false`. -/
 def stepVec (i : ι) (b : Bool) : ι → ℤ :=
@@ -168,7 +222,7 @@ theorem pathWeight_append (x : ι → ℤ) (p q : List (ι × Bool)) :
 /-- The travel time of a path for the weights translated by `z` is the travel time of the
 translated path. -/
 theorem pathWeight_translate (z x : ι → ℤ) (p : List (ι × Bool)) :
-    pathWeight (fun e ↦ τ (e.1, e.2 + z)) x p = pathWeight τ (x + z) p := by
+    pathWeight (translateWeights z τ) x p = pathWeight τ (x + z) p := by
   induction p generalizing x with
   | nil => simp
   | cons s p ih =>
@@ -207,6 +261,11 @@ variable {τ} in
 theorem passageTime_le_pathWeight {x y : ι → ℤ} {p : List (ι × Bool)} (hp : pathEnd x p = y) :
     passageTime τ x y ≤ pathWeight τ x p :=
   ciInf_le (OrderBot.bddBelow _) (⟨p, hp⟩ : {p : List (ι × Bool) // pathEnd x p = y})
+
+/-- The passage time across one edge is at most the weight of that edge. -/
+theorem passageTime_le_apply (x : ι → ℤ) (i : ι) :
+    passageTime τ x (x + Pi.single i 1) ≤ τ (i, x) :=
+  (passageTime_le_pathWeight (p := [(i, true)]) (by simp)).trans_eq (by simp)
 
 /-- A lower bound on every connecting path's travel time bounds the passage time from below,
 provided a connecting path exists. -/
@@ -258,7 +317,7 @@ theorem passageTime_le_add [Finite ι] (x y z : ι → ℤ) :
 /-- **Translation covariance of passage times.** Translating the weights by `z` translates the
 passage times by `z`. -/
 theorem passageTime_translate (z x y : ι → ℤ) :
-    passageTime (fun e ↦ τ (e.1, e.2 + z)) x y = passageTime τ (x + z) (y + z) := by
+    passageTime (translateWeights z τ) x y = passageTime τ (x + z) (y + z) := by
   simp only [passageTime_def, pathWeight_translate]
   -- The paths from `x` to `y` are the paths from `x + z` to `y + z`: the same lists of steps.
   exact (Equiv.subtypeEquivRight fun p ↦ by rw [pathEnd_add, add_left_inj]).iInf_congr

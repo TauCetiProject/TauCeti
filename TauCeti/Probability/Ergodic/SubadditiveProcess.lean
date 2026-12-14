@@ -479,11 +479,11 @@ theorem IsSubadditiveProcess.subadditiveRate_add (hT : MeasurePreserving T μ μ
   exact tendsto_nhds_unique
     ((hf.add hg).tendsto_integral_div hT fun n hn ↦ (hf_int n hn).add (hg_int n hn)) hsum
 
-/-- The subadditive rate of a process of nonnegative functions is nonnegative. -/
-theorem subadditiveRate_nonneg {f : ℕ → Ω → ℝ} (hf : ∀ n x, 0 ≤ f n x) :
+/-- The subadditive rate is nonnegative if each positive-time term is a.e. nonnegative. -/
+theorem subadditiveRate_nonneg {f : ℕ → Ω → ℝ} (hf : ∀ n, 0 < n → 0 ≤ᵐ[μ] f n) :
     0 ≤ subadditiveRate μ f :=
-  le_subadditiveRate_iff.2 fun n _ ↦ EReal.coe_nonneg.2
-    (div_nonneg (integral_nonneg (hf n)) n.cast_nonneg)
+  le_subadditiveRate_iff.2 fun n hn ↦ EReal.coe_nonneg.2
+    (div_nonneg (integral_nonneg_of_ae (hf n hn)) n.cast_nonneg)
 
 end SubadditiveProcess
 
