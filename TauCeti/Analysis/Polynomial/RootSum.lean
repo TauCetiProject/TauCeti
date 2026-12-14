@@ -75,6 +75,8 @@ circle is a continuous linear functional on `C(sphere w r, ℂ)`.
   coordinate change acts analytically on elementary symmetric coordinates**, colliding points
   included.
 * `TauCeti.prod_nthRoots`: the product of the `m`-th roots of `s` is `(-1) ^ (m + 1) * s`.
+* `TauCeti.eventually_forall_mem_nthRoots`: for `s` near `0`, all the `m`-th roots of `s` lie in
+  any prescribed neighbourhood of `0`.
 * `TauCeti.analyticAt_sum_map_nthRoots`: the sum of a holomorphic function over the `m`-th roots
   of `s` is analytic in `s` at `0`, where all the roots collide.
 * `TauCeti.analyticAt_prod_map_nthRoots` and `TauCeti.analyticOrderAt_prod_map_nthRoots`: so is
@@ -446,6 +448,18 @@ theorem prod_nthRoots {K : Type*} [Field K] [IsAlgClosed K] {m : ℕ} (hm : 0 < 
   linear_combination -(-1 : K) ^ m * hc -
     (X ^ m - C s).roots.prod * (even_two_mul m).neg_one_pow (α := K)
 
+/-- **Small radicands have small roots.** For `0 < m`, if a property holds near `0`, then for
+every `s` near `0` it holds at all the `m`-th roots of `s`: those roots have norm `‖s‖ ^ (1 / m)`.
+-/
+theorem eventually_forall_mem_nthRoots {K : Type*} [NormedField K] {m : ℕ} (hm : 0 < m)
+    {P : K → Prop} (hP : ∀ᶠ w in 𝓝 0, P w) : ∀ᶠ s in 𝓝 0, ∀ w ∈ nthRoots m s, P w := by
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 hP
+  filter_upwards [Metric.ball_mem_nhds 0 (pow_pos hr m)] with s hs w hw
+  refine hball w ?_
+  rw [Metric.mem_ball, dist_zero_right] at hs ⊢
+  refine lt_of_pow_lt_pow_left₀ m hr.le ?_
+  rwa [← norm_pow, (mem_nthRoots hm).1 hw]
+
 /-- **Sums over the `m`-th roots depend analytically on the radicand.** If `G` is holomorphic at
 the origin, then `s ↦ ∑ G(w)`, the sum running over the `m`-th roots `w` of `s` counted with
 multiplicity, is analytic at `s = 0`. At `s = 0` all `m` roots collide at the origin, and for
@@ -496,20 +510,11 @@ colliding roots. -/
 theorem analyticOrderAt_prod_map_nthRoots {G : ℂ → ℂ} (hG : AnalyticAt ℂ G 0) {m : ℕ}
     (hm : 0 < m) :
     analyticOrderAt (fun s ↦ ((nthRoots m s).map G).prod) 0 = analyticOrderAt G 0 := by
-  -- For `s` near `0`, the `m`-th roots of `s` lie in any prescribed neighbourhood of `0`.
-  have hroots {P : ℂ → Prop} (hP : ∀ᶠ w in 𝓝 0, P w) :
-      ∀ᶠ s in 𝓝 0, ∀ w ∈ nthRoots m s, P w := by
-    obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 hP
-    filter_upwards [Metric.ball_mem_nhds 0 (pow_pos hr m)] with s hs w hw
-    refine hball w ?_
-    rw [Metric.mem_ball, dist_zero_right] at hs ⊢
-    refine lt_of_pow_lt_pow_left₀ m hr.le ?_
-    rwa [← norm_pow, (mem_nthRoots hm).1 hw]
   cases h : analyticOrderAt G 0 with
   | top =>
     -- `G` vanishes near `0`, so every product over the (nonempty) set of roots vanishes.
     rw [analyticOrderAt_eq_top] at h ⊢
-    filter_upwards [hroots h] with s hs
+    filter_upwards [eventually_forall_mem_nthRoots hm h] with s hs
     obtain ⟨w, hw⟩ := IsAlgClosed.exists_pow_nat_eq s hm
     have hw' : w ∈ nthRoots m s := (mem_nthRoots hm).2 hw
     exact Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨w, hw', hs w hw'⟩)
@@ -521,7 +526,7 @@ theorem analyticOrderAt_prod_map_nthRoots {G : ℂ → ℂ} (hG : AnalyticAt ℂ
     · dsimp only
       rw [nthRoots_zero_right, Multiset.map_replicate, Multiset.prod_replicate]
       exact mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) (pow_ne_zero _ hH0)
-    · filter_upwards [hroots hGH] with s hs
+    · filter_upwards [eventually_forall_mem_nthRoots hm hGH] with s hs
       rw [Multiset.map_congr rfl hs]
       simp only [sub_zero, smul_eq_mul, Multiset.prod_map_mul, Multiset.prod_map_pow,
         Multiset.map_id', prod_nthRoots hm, pow_mul]

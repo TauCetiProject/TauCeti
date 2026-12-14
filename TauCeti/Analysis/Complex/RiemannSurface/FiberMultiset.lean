@@ -189,17 +189,12 @@ private theorem exists_chart_sum_replicate_inter_source_eq {x : X}
     exists_chart_eq_pow_localMultiplicity hf hne he' hfx hW'
   refine ⟨e, he, hxe, hex, hsrc.trans inter_subset_left, ?_⟩
   set c := e' (f x)
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 e.open_target 0 (hex ▸ e.map_source hxe)
+  -- For `z` near `c`, the `m`-th roots of `z - c` lie in the target of `e`.
   filter_upwards [e'.open_target.mem_nhds (e'.map_source hfx),
-    Metric.ball_mem_nhds c (pow_pos hr m)] with z hz hzr
+    (tendsto_sub_nhds_zero_iff.2 tendsto_id).eventually
+      (eventually_forall_mem_nthRoots hm (e.open_target.mem_nhds (hex ▸ e.map_source hxe)))]
+    with z hz hroot
   set s := z - c
-  -- The `m`-th roots of `s` lie in the target of `e`.
-  have hroot (w : ℂ) (hw : w ^ m = s) : w ∈ e.target := by
-    refine hball ?_
-    rw [Metric.mem_ball, dist_zero_right]
-    refine lt_of_pow_lt_pow_left₀ m hr.le ?_
-    rw [← norm_pow, hw]
-    simpa [s, dist_eq_norm] using hzr
   -- The points of the fibre in the domain of `e` are those whose coordinate is an `m`-th root.
   have hmem (x' : X) : x' ∈ f ⁻¹' {e'.symm z} ∩ e.source ↔ x' ∈ e.source ∧ e x' ^ m = s := by
     refine ⟨fun ⟨h1, h2⟩ ↦ ⟨h2, ?_⟩, fun ⟨h2, h1⟩ ↦ ⟨?_, h2⟩⟩
@@ -236,13 +231,11 @@ private theorem exists_chart_sum_replicate_inter_source_eq {x : X}
       rw [hmem]
       refine ⟨fun ⟨h2, h⟩ ↦ ⟨e x', (mem_nthRoots hm).2 h, e.left_inv h2⟩, ?_⟩
       rintro ⟨w, hw, rfl⟩
-      have hw' := (mem_nthRoots hm).1 hw
-      exact ⟨e.map_target (hroot w hw'), by rwa [e.right_inv (hroot w hw')]⟩
+      exact ⟨e.map_target (hroot w hw), by rwa [e.right_inv (hroot w hw), ← mem_nthRoots hm]⟩
     rw [hT]
     exact Multiset.finsum_mem_image_singleton_eq_map
       ((Complex.isPrimitiveRoot_exp m hm.ne').nthRoots_nodup hs)
-      fun w hw w' hw' h ↦ e.symm.injOn (hroot w ((mem_nthRoots hm).1 hw))
-        (hroot w' ((mem_nthRoots hm).1 hw')) h
+      fun w hw w' hw' h ↦ e.symm.injOn (hroot w hw) (hroot w' hw') h
 
 /-- **The fibre multiset near `y₀` from charts at the points of the fibre.** For a proper
 holomorphic map which is constant near no point, a chart `e'` at `y₀` and charts
