@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialCosets
+public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialCosets.Basic
 
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
