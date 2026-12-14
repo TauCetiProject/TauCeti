@@ -15,7 +15,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
 import TauCeti.Analysis.Normed.Ring.Units

@@ -226,12 +226,6 @@ theorem _root_.Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra {ε : 
     · simp [hsign]
     · simp [hsign, mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 hx i j hsign]⟩
 
-/-- A matrix in `TauCeti.Fock.blockDiagonalSubalgebra ε` equals its own `Matrix.compactPart ε`. -/
-theorem _root_.Matrix.compactPart_eq_self_of_mem_blockDiagonalSubalgebra {ε : ι → ℤˣ}
-    {x : Matrix ι ι ℂ} (hx : x ∈ blockDiagonalSubalgebra ε) :
-    Matrix.compactPart ε x = x :=
-  Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra.2 hx
-
 /-- For the sign vector `ε = 1` the block diagonal algebra is everything: the sign
 matrix `diag 1` is the identity, which commutes with every matrix. -/
 @[simp]

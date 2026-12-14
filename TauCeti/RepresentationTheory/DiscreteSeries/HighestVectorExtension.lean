@@ -5,21 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
-public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.RepresentationTheory.DiscreteSeries.HolomorphicWeight
 public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Representation
-import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.Calculus.FDeriv.Rays
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
 import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
-import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Holomorphic extension of coefficients of `K`-highest vectors
@@ -50,8 +42,6 @@ in the variant with block-diagonal restriction `ε'`
 
 ## Main results
 
-* `TauCeti.IsKHighest.map_apply_of_blockTriangular`: an `ε'`-block-diagonal `o`-upper
-  triangular matrix `Y` acts on a `K`-highest vector of weight `ν` (for `-o`) by `∑ a, ν a * Y a a`.
 * `TauCeti.DiscreteSeries.coeffMap_mul_blockTriangular`: right translation by an `o`-triangular
   element `t ∈ U(ε)` multiplies `c h x` by `Matrix.diagChar u t`.
 * `TauCeti.DiscreteSeries.diagChar_smul_coeffMap_eq`: `Matrix.diagChar u b • c h x` depends only
@@ -61,8 +51,8 @@ in the variant with block-diagonal restriction `ε'`
 
 ## Provenance
 
-Adapted from `New.HCParam.IsKHighest.apply_triangular`,
-`New.HCParam.IsKHighest.coef_mul_triangular`, `New.HCParam.IsKHighest.diagChar_smul_coeffMap_eq`,
+Adapted from `New.HCParam.IsKHighest.coef_mul_triangular`,
+`New.HCParam.IsKHighest.diagChar_smul_coeffMap_eq`,
 `New.HCParam.IsKHighest.apply_lowerLiePart_zero`,
 `New.HCParam.IsKHighest.differentiableAt_coeffMap_expU`, and
 `New.HCParam.IsKHighest.isHolOfWeight_coeffMap` in
@@ -72,9 +62,9 @@ aligned to `TauCeti.IsKHighest`, `TauCeti.DiscreteSeries.IsCoeffMap`,
 `TauCeti.DiscreteSeries.IsHolOfWeight`,
 `TauCeti.DiscreteSeries.exists_eventually_eq_mul_blockTriangularGroup`, `Matrix.compactPart`, and
 `TauCeti.exists_expU_diagonal_eq_of_mem_blockTriangularGroup`, with
-`TauCeti.IsKHighest.map_apply_of_blockTriangular` generalized to arbitrary `ℂ`-valued weights
-`ν : n → ℂ` and `isHolOfWeight_coeffMap` generalized to place-dependent module and normed-space
-families `M X : Φ → Type*`.
+`coeffMap_mul_blockTriangular` and `diagChar_smul_coeffMap_eq` generalized to arbitrary linearly
+ordered rankings `o : n → α` and `isHolOfWeight_coeffMap` generalized to place-dependent module
+and normed-space families `M X : Φ → Type*`.
 
 ## References
 
@@ -94,56 +84,15 @@ namespace TauCeti.DiscreteSeries
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-! ### Action of upper-triangular matrices on `K`-highest vectors -/
-
-/-- An `ε'`-block-diagonal, `o`-upper-triangular matrix `Y` acts on a `K`-highest vector `x` of
-weight `ν` (for signs `ε'` and order `-o`) by the scalar `∑ a, ν a * Y a a`. -/
-theorem _root_.TauCeti.IsKHighest.map_apply_of_blockTriangular {ε' : n → ℤˣ} {o : n → ℤ}
-    {M : Type*} [AddCommGroup M] [Module ℂ M] {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M}
-    {ν : n → ℂ} {x : M}
-    (hx : TauCeti.IsKHighest ρ (fun i ↦ decide (ε' i = 1)) (-o) ν x)
-    (ho : Function.Injective o)
-    {Y : Matrix n n ℂ} (hY_block : Y ∈ TauCeti.Fock.blockDiagonalSubalgebra ε')
-    (hY_tri : Y.BlockTriangular o) :
-    ρ Y x = (∑ a : n, ν a * Y a a) • x := by
-  have hdiag_part : ρ (Matrix.diagonal fun a ↦ Y a a) x = (∑ a : n, ν a * Y a a) • x := by
-    simpa only [mul_comm] using
-      TauCeti.map_diagonal_apply_of_map_single_self hx.map_single_self_apply (fun a ↦ Y a a)
-  have hoff_zero : ρ (Y - Matrix.diagonal fun a ↦ Y a a) x = 0 := by
-    have hdecomp : Y - Matrix.diagonal (fun a ↦ Y a a) =
-        ∑ a : n, ∑ b : n,
-          (Y - Matrix.diagonal fun a ↦ Y a a) a b • Matrix.single a b (1 : ℂ) := by
-      simpa [Matrix.smul_single] using
-        Matrix.matrix_eq_sum_single (Y - Matrix.diagonal fun a ↦ Y a a)
-    rw [hdecomp, map_sum, LinearMap.sum_apply]
-    refine Finset.sum_eq_zero fun a _ ↦ ?_
-    rw [map_sum, LinearMap.sum_apply]
-    refine Finset.sum_eq_zero fun b _ ↦ ?_
-    rw [map_smul, LinearMap.smul_apply]
-    rcases eq_or_ne b a with rfl | hab
-    · simp
-    · rw [Matrix.sub_apply, Matrix.diagonal_apply_ne _ hab.symm, sub_zero]
-      by_cases hsign : ε' a = ε' b
-      · obtain hlt | hgt := (ho.ne hab).lt_or_gt
-        · rw [hY_tri hlt, zero_smul]
-        · rw [hx.map_single_apply_eq_zero ((Int.units_decide_eq_one_iff _ _).2 hsign)
-            (neg_lt_neg hgt), smul_zero]
-      · rw [TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 hY_block a b hsign,
-          zero_smul]
-  have hsplit : Y = (Y - Matrix.diagonal fun a ↦ Y a a) + Matrix.diagonal fun a ↦ Y a a :=
-    (sub_add_cancel Y _).symm
-  conv_lhs => rw [hsplit]
-  rw [map_add, LinearMap.add_apply, hoff_zero, zero_add, hdiag_part]
-
 /-! ### Equivariance of coefficient maps under triangular unitary elements -/
 
 /-- **Right equivariance under triangular unitary elements.** For an injective order `o`, a weight
 vector `x` of integer weight `u` (each diagonal matrix unit `E a a` acts on `x` by `u a`), and a
 coefficient map `c` for `ρ`, right multiplication by `t ∈ U(ε) ∩ blockTriangularGroup ℂ o`
 multiplies `c h x` by `Matrix.diagChar u t`. -/
-theorem coeffMap_mul_blockTriangular {ε : n → ℤˣ} {o : n → ℤ} {u : n → ℤ}
-    {M X : Type*} [AddCommGroup M] [Module ℂ M] [NormedAddCommGroup X] [NormedSpace ℂ X]
-    {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M} {x : M}
+theorem coeffMap_mul_blockTriangular {α : Type*} [LinearOrder α] {ε : n → ℤˣ} {o : n → α}
+    {u : n → ℤ} {M X : Type*} [AddCommGroup M] [Module ℂ M] [NormedAddCommGroup X]
+    [NormedSpace ℂ X] {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M} {x : M}
     {c : TauCeti.Fock.unitaryGroup ε → M →ₗ[ℂ] X}
     (ho : Function.Injective o)
     (hx : ∀ a : n, ρ (Matrix.single a a 1) x = (u a : ℂ) • x)
@@ -183,9 +132,9 @@ theorem coeffMap_mul_blockTriangular {ε : n → ℤˣ} {o : n → ℤ} {u : n �
 /-- **Well-definedness on `U(ε) · B`.** Under the hypotheses of
 `coeffMap_mul_blockTriangular`, the vector `Matrix.diagChar u b • c h x` depends only on the
 product `h * b`. -/
-theorem diagChar_smul_coeffMap_eq {ε : n → ℤˣ} {o : n → ℤ} {u : n → ℤ}
-    {M X : Type*} [AddCommGroup M] [Module ℂ M] [NormedAddCommGroup X] [NormedSpace ℂ X]
-    {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M} {x : M}
+theorem diagChar_smul_coeffMap_eq {α : Type*} [LinearOrder α] {ε : n → ℤˣ} {o : n → α}
+    {u : n → ℤ} {M X : Type*} [AddCommGroup M] [Module ℂ M] [NormedAddCommGroup X]
+    [NormedSpace ℂ X] {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M} {x : M}
     {c : TauCeti.Fock.unitaryGroup ε → M →ₗ[ℂ] X}
     (ho : Function.Injective o)
     (hx : ∀ a : n, ρ (Matrix.single a a 1) x = (u a : ℂ) • x)
@@ -200,10 +149,8 @@ theorem diagChar_smul_coeffMap_eq {ε : n → ℤˣ} {o : n → ℤ} {u : n → 
     apply Units.ext
     rw [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc] at heq
     exact (h : GL n ℂ).isUnit.mul_left_cancel heq
-  have ht_tri : (t : GL n ℂ) ∈ TauCeti.blockTriangularGroup ℂ o := by
-    have hmul : (b : GL n ℂ) * (b' : GL n ℂ)⁻¹ ∈ TauCeti.blockTriangularGroup ℂ o :=
-      mul_mem b.property (inv_mem b'.property)
-    rwa [← htb, mul_inv_cancel_right] at hmul
+  have ht_tri : (t : GL n ℂ) ∈ TauCeti.blockTriangularGroup ℂ o :=
+    (mul_mem_cancel_right b'.property).mp (htb.symm ▸ b.property)
   have hchar : Matrix.diagChar u ((b : GL n ℂ) : Matrix n n ℂ) =
       Matrix.diagChar u ((b' : GL n ℂ) : Matrix n n ℂ) *
         Matrix.diagChar u ((t : GL n ℂ) : Matrix n n ℂ) := by
@@ -226,13 +173,15 @@ private theorem apply_lowerLiePart_zero {ε ε' : n → ℤˣ} {o : n → ℤ} {
   have hsub : lowerLiePart ε ε' o 0 Y = lowerMask ε' o Y - U := (sub_sub_cancel _ _).symm
   have hU_zero {i j : n} (h : ¬(o i < o j ∧ ε' j = ε' i)) : U i j = 0 := by
     simp [U, lowerLiePart_apply_apply, h]
-  have hU_block : U ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' :=
-    TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 fun _ _ hij ↦
-      hU_zero fun h ↦ hij h.2.symm
+  have hU_block (i j : n) (hij : decide (ε' i = 1) ≠ decide (ε' j = 1)) : U i j = 0 :=
+    hU_zero fun h ↦ hij (congrArg (fun u ↦ decide (u = 1)) h.2.symm)
   have hU_tri : U.BlockTriangular o := fun _ _ hij ↦ hU_zero fun h ↦ hij.not_gt h.1
   have hU_diag (a : n) : U a a = 0 := by simp [U]
+  have hx' : TauCeti.IsKHighest ρ (fun i ↦ decide (ε' i = 1)) (OrderDual.toDual ∘ o) ν x :=
+    TauCeti.isKHighest_iff.2 ⟨hx.map_single_self_apply, fun _ _ hab hl ↦
+      hx.map_single_apply_eq_zero hab (neg_lt_neg (OrderDual.toDual_lt_toDual.1 hl))⟩
   have hU_apply : ρ U x = 0 := by
-    rw [hx.map_apply_of_blockTriangular ho hU_block hU_tri]
+    rw [hx'.map_apply_of_blockTriangular ho hU_block hU_tri]
     simp [hU_diag]
   rw [hsub, map_sub, LinearMap.sub_apply, hU_apply, sub_zero]
 
@@ -324,9 +273,9 @@ private theorem eventually_local_chart_factor {ε ε' : n → ℤˣ} {o : n → 
       shift z = (↑(h : GL n ℂ)⁻¹ : Matrix n n ℂ) * Matrix.compactPart ε' z *
         (↑(b : GL n ℂ)⁻¹ : Matrix n n ℂ) := by
     rw [hshift_apply, Matrix.compactPart_mul_of_compactPart_eq_right
-        (Matrix.compactPart_eq_self_of_mem_blockDiagonalSubalgebra hb_inv),
+        (Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra.2 hb_inv),
       Matrix.compactPart_mul_of_compactPart_eq_left
-        (Matrix.compactPart_eq_self_of_mem_blockDiagonalSubalgebra hh_inv)]
+        (Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra.2 hh_inv)]
   have hshift_y : shift y = 1 := by
     simp [hshift_eq, hy.eq_mul]
   refine ⟨hshift_y, ?_⟩
@@ -463,13 +412,14 @@ private theorem exists_differentiable_extension_coeffMap {ε ε' : n → ℤˣ} 
   let ofCLM : (n → n → ℂ) →L[ℂ] Matrix n n ℂ :=
     (Matrix.ofLinearEquiv ℂ).toLinearMap.toContinuousLinearMap
   refine ⟨extend, fun h b hh hb ↦
-      hext _ h b ⟨hh, hb, Matrix.compactPart_eq_self_of_mem_blockDiagonalSubalgebra
+      hext _ h b ⟨hh, hb, Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra.2
         (mul_mem hh hb)⟩,
     fun h b hh hb ↦ ?_⟩
   have hev : ∀ᶠ y in 𝓝 (((h : GL n ℂ) : Matrix n n ℂ) * ((b : GL n ℂ) : Matrix n n ℂ)),
       DifferentiableAt ℂ extend y :=
     (differentiableAt_extension_at ho hx hc hc_cont hext hψ_complex hψ_one hchart
-      ⟨hh, hb, Matrix.compactPart_eq_self_of_mem_blockDiagonalSubalgebra (mul_mem hh hb)⟩).2.mono
+      ⟨hh, hb, Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra.2
+        (mul_mem hh hb)⟩).2.mono
       fun y ⟨h', b', hbf'⟩ ↦
         (differentiableAt_extension_at ho hx hc hc_cont hext hψ_complex hψ_one hchart hbf').1
   filter_upwards [ofCLM.continuous.continuousAt.tendsto.eventually hev] with w hw
