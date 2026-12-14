@@ -55,7 +55,7 @@ instance, for an abelian variety `X` and a prime `l` at which `End(X) ⊗ ℤ_l`
 ## Main results
 
 * `TauCeti.IsSeparabilityIdempotent.mulLeftRightTensor_mem_centralizer`,
-  `TauCeti.IsSeparabilityIdempotent.mulLeftRightTensor_of_mem_centralizer`,
+  `TauCeti.IsSeparabilityIdempotent.mulLeftRightTensor_eq_self_of_mem_centralizer`,
   `TauCeti.IsSeparabilityIdempotent.range_mulLeftRightTensor`: for a separability idempotent,
   the map is a projection onto the centralizer of `ι(A)`.
 * `AlgHom.map_mulLeftRightTensor`: the map commutes with algebra homomorphisms.
@@ -64,7 +64,6 @@ instance, for an abelian variety `X` and a prime `l` at which `End(X) ⊗ ℤ_l`
 * `TauCeti.IsSeparabilityIdempotent.smul_top_inf_centralizer`: `I • B ⊓ C = I • C`.
 * `TauCeti.IsSeparabilityIdempotent.map_eq_zero_iff_mem_smul_centralizer`: if `r` has kernel
   `I • B`, then `r` kills exactly `I • C` on `C`.
-* `Ideal.Quotient.ker_mapMatrix_mkₐ`: entrywise reduction modulo `I` has kernel `I • M_n(R)`.
 * `TauCeti.IsSeparabilityIdempotent.map_centralizer_range_mapMatrix`,
   `TauCeti.IsSeparabilityIdempotent.map_mk_eq_zero_iff_mem_smul_centralizer`: in `M_n(R)`,
   reduction modulo `I` maps the centralizer onto the centralizer of the reduced action, with
@@ -148,7 +147,7 @@ theorem mulLeftRightTensor_mem_centralizer (he : IsSeparabilityIdempotent R A e)
 
 /-- For a separability idempotent `e`, the map `b ↦ ∑ᵢ ι xᵢ * b * ι yᵢ` fixes the centralizer
 of `ι(A)`. -/
-theorem mulLeftRightTensor_of_mem_centralizer (he : IsSeparabilityIdempotent R A e)
+theorem mulLeftRightTensor_eq_self_of_mem_centralizer (he : IsSeparabilityIdempotent R A e)
     (ι : A →ₐ[R] B) {b : B} (hb : b ∈ Subalgebra.centralizer R (Set.range ι)) :
     ι.mulLeftRightTensor e b = b := by
   rw [ι.mulLeftRightTensor_eq_mul_of_mem_centralizer e hb, he.mul'_eq_one, map_one, one_mul]
@@ -159,7 +158,7 @@ theorem range_mulLeftRightTensor (he : IsSeparabilityIdempotent R A e) (ι : A �
     LinearMap.range (ι.mulLeftRightTensor e) =
       Subalgebra.toSubmodule (Subalgebra.centralizer R (Set.range ι)) := by
   ext b
-  refine ⟨?_, fun hb ↦ ⟨b, he.mulLeftRightTensor_of_mem_centralizer ι hb⟩⟩
+  refine ⟨?_, fun hb ↦ ⟨b, he.mulLeftRightTensor_eq_self_of_mem_centralizer ι hb⟩⟩
   rintro ⟨b, rfl⟩
   exact he.mulLeftRightTensor_mem_centralizer ι b
 
@@ -174,7 +173,7 @@ theorem map_centralizer_range (he : IsSeparabilityIdempotent R A e) (ι : A →�
   rw [← Set.range_comp, ← AlgHom.coe_comp] at hc
   obtain ⟨b, rfl⟩ := hr c
   refine Subalgebra.mem_map.2 ⟨_, he.mulLeftRightTensor_mem_centralizer ι b, ?_⟩
-  rw [AlgHom.map_mulLeftRightTensor, he.mulLeftRightTensor_of_mem_centralizer _ hc]
+  rw [AlgHom.map_mulLeftRightTensor, he.mulLeftRightTensor_eq_self_of_mem_centralizer _ hc]
 
 /-- **The centralizer meets `I • B` in `I • C`.** If `A` has a separability idempotent, then for
 every ideal `I` of `R` the centralizer `C` of `ι(A)` satisfies `I • B ⊓ C = I • C`. -/
@@ -183,7 +182,7 @@ theorem smul_top_inf_centralizer (he : IsSeparabilityIdempotent R A e) (ι : A �
     I • ⊤ ⊓ Subalgebra.toSubmodule (Subalgebra.centralizer R (Set.range ι)) =
       I • Subalgebra.toSubmodule (Subalgebra.centralizer R (Set.range ι)) :=
   LinearMap.IsProj.smul_top_inf_eq_smul ⟨he.mulLeftRightTensor_mem_centralizer ι,
-    fun _ ↦ he.mulLeftRightTensor_of_mem_centralizer ι⟩ I
+    fun _ ↦ he.mulLeftRightTensor_eq_self_of_mem_centralizer ι⟩ I
 
 /-- **The kernel of a homomorphism on the centralizer.** If `A` has a separability idempotent and
 `r : B →ₐ[R] B'` has kernel `I • B`, an element `c` of the centralizer `C` of `ι(A)` is killed
@@ -203,38 +202,27 @@ namespace TauCeti.IsSeparabilityIdempotent
 variable {R A B B' : Type*} [CommRing R] [Semiring A] [Ring B] [Ring B'] [Algebra R A]
   [Algebra R B] [Algebra R B'] {e : A ⊗[R] A}
 
-/-- An algebra homomorphism `r : B →ₐ[R] B'`, restricted to the centralizers of `ι(A)` and of
-`r(ι(A))`. -/
-private noncomputable def centralizerMap (ι : A →ₐ[R] B) (r : B →ₐ[R] B') :
-    Subalgebra.centralizer R (Set.range ι) →ₐ[R] Subalgebra.centralizer R (r '' Set.range ι) :=
-  AlgHom.codRestrict (r.comp (Subalgebra.centralizer R (Set.range ι)).val) _ fun c ↦
-    Subalgebra.map_centralizer_le_centralizer_image _ _ (Subalgebra.mem_map.2 ⟨c, c.property, rfl⟩)
-
-private theorem coe_centralizerMap (ι : A →ₐ[R] B) (r : B →ₐ[R] B')
-    (c : Subalgebra.centralizer R (Set.range ι)) : (centralizerMap ι r c : B') = r c := by
-  simp [centralizerMap]
-
 private theorem centralizerMap_surjective (he : IsSeparabilityIdempotent R A e) (ι : A →ₐ[R] B)
-    {r : B →ₐ[R] B'} (hr : Function.Surjective r) : Function.Surjective (centralizerMap ι r) := by
+    {r : B →ₐ[R] B'} (hr : Function.Surjective r) : Function.Surjective
+      (r.centralizerMap (Set.Subset.refl (r '' Set.range ι))) := by
   rintro ⟨c, hc⟩
   rw [← he.map_centralizer_range ι hr] at hc
   obtain ⟨b, hb, rfl⟩ := Subalgebra.mem_map.1 hc
-  exact ⟨⟨b, hb⟩, Subtype.ext (coe_centralizerMap ι r _)⟩
+  exact ⟨⟨b, hb⟩, Subtype.ext (r.centralizerMap_apply_coe _ _)⟩
 
 private theorem ker_centralizerMap (he : IsSeparabilityIdempotent R A e) (ι : A →ₐ[R] B)
     (I : Ideal R) {r : B →ₐ[R] B'} (hker : LinearMap.ker r.toLinearMap = I • ⊤) :
-    LinearMap.ker (centralizerMap ι r).toLinearMap = I • ⊤ := by
+    LinearMap.ker (r.centralizerMap (Set.Subset.refl (r '' Set.range ι))).toLinearMap = I • ⊤ := by
   ext c
   refine (LinearMap.mem_ker.trans ?_).trans (Submodule.mem_smul_top_iff I
     (Subalgebra.toSubmodule (Subalgebra.centralizer R (Set.range ι))) c).symm
-  simp [← Subtype.coe_inj, coe_centralizerMap,
-    he.map_eq_zero_iff_mem_smul_centralizer ι I hker c.property]
+  simp [← Subtype.coe_inj, he.map_eq_zero_iff_mem_smul_centralizer ι I hker c.property]
 
 /-- **The centralizer base-change identity.** If `A` has a separability idempotent and
 `r : B →ₐ[R] B'` is surjective with kernel `I • B`, then `r` identifies `C ⧸ I • C`, where `C` is
-the centralizer of `ι(A)`, with the centralizer of `r(ι(A))`. For `r` the reduction
-`M_n(R) → M_n(R ⧸ I)` the hypotheses are `Matrix.map_surjective` and
-`Ideal.Quotient.ker_mapMatrix_mkₐ`. -/
+the centralizer of `ι(A)`, with the centralizer of `r(ι(A))`; the map is induced by
+`AlgHom.centralizerMap`. For `r` the reduction `M_n(R) → M_n(R ⧸ I)` the hypotheses are
+`Matrix.map_surjective` and `Ideal.Quotient.ker_mapMatrix_mkₐ`. -/
 noncomputable def centralizerQuotientEquiv (he : IsSeparabilityIdempotent R A e)
     (ι : A →ₐ[R] B) (I : Ideal R) {r : B →ₐ[R] B'} (hr : Function.Surjective r)
     (hker : LinearMap.ker r.toLinearMap = I • ⊤) :
@@ -249,21 +237,11 @@ theorem coe_centralizerQuotientEquiv_mk (he : IsSeparabilityIdempotent R A e) (�
     (I : Ideal R) {r : B →ₐ[R] B'} (hr : Function.Surjective r)
     (hker : LinearMap.ker r.toLinearMap = I • ⊤) (c : Subalgebra.centralizer R (Set.range ι)) :
     (he.centralizerQuotientEquiv ι I hr hker (Submodule.Quotient.mk c) : B') = r c := by
-  simp [centralizerQuotientEquiv, coe_centralizerMap, LinearMap.quotKerEquivOfSurjective_apply_mk
-    (centralizerMap ι r).toLinearMap (he.centralizerMap_surjective ι hr)]
+  simp [centralizerQuotientEquiv, LinearMap.quotKerEquivOfSurjective_apply_mk
+    (r.centralizerMap (Set.Subset.refl (r '' Set.range ι))).toLinearMap
+    (he.centralizerMap_surjective ι hr)]
 
 end TauCeti.IsSeparabilityIdempotent
-
-namespace Ideal.Quotient
-
-/-- Entrywise reduction modulo an ideal `I` has kernel `I • M_n(R)`. -/
-theorem ker_mapMatrix_mkₐ {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n] (I : Ideal R) :
-    LinearMap.ker (mkₐ R I).mapMatrix.toLinearMap = (I • ⊤ : Submodule R (Matrix n n R)) := by
-  ext c
-  rw [LinearMap.mem_ker, Matrix.mem_ideal_smul_top_iff, ← Matrix.ext_iff]
-  simp [eq_zero_iff_mem]
-
-end Ideal.Quotient
 
 namespace TauCeti.IsSeparabilityIdempotent
 
