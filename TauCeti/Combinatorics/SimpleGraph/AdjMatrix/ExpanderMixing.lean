@@ -38,7 +38,7 @@ on vectors with zero sum lies between `θₙ ‖z‖²` and `θ₂ ‖z‖²`, a
 
 ## Main results
 
-* `SimpleGraph.indicator_dotProduct_mulVec_adjMatrix_indicator`: `𝟙_Sᵀ A 𝟙_T = e(S, T)`.
+* `SimpleGraph.indicator_one_dotProduct_mulVec_adjMatrix_indicator_one`: `𝟙_Sᵀ A 𝟙_T = e(S, T)`.
 * `SimpleGraph.dotProduct_mulVec_adjMatrix_le_secondAdjEigenvalue_mul`: in a regular graph,
   `xᵀ A x ≤ θ₂ ‖x‖²` for every `x` with zero sum.
 * `SimpleGraph.abs_dotProduct_mulVec_adjMatrix_le`: in a regular graph,
@@ -65,7 +65,7 @@ omit [DecidableEq V] in
 variable (G) in
 /-- The adjacency bilinear form at the indicator vectors of `S` and `T` counts the ordered
 adjacent pairs `e(S, T)` in `S × T`. -/
-theorem indicator_dotProduct_mulVec_adjMatrix_indicator {R : Type*} [NonAssocSemiring R]
+theorem indicator_one_dotProduct_mulVec_adjMatrix_indicator_one {R : Type*} [NonAssocSemiring R]
     (S T : Finset V) :
     (S : Set V).indicator 1 ⬝ᵥ (G.adjMatrix R *ᵥ (T : Set V).indicator 1) =
       (#(G.interedges S T) : R) := by
@@ -180,7 +180,7 @@ theorem abs_card_interedges_sub_le {d : ℕ} (hd : G.IsRegularOfDegree d) {β : 
       c S ⬝ᵥ (G.adjMatrix ℝ *ᵥ c T) := by
     rw [hc]
     simp only [mulVec_sub, mulVec_smul, hA1, dotProduct_sub, sub_dotProduct, dotProduct_smul,
-      smul_dotProduct, indicator_dotProduct_mulVec_adjMatrix_indicator,
+      smul_dotProduct, indicator_one_dotProduct_mulVec_adjMatrix_indicator_one,
       indicator_one_dotProduct_one, one_dotProduct_one, h1A, smul_eq_mul]
     field_simp
     ring
