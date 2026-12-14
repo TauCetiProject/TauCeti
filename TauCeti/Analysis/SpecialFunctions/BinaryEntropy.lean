@@ -98,7 +98,7 @@ theorem choose_le_exp_mul_binEntropy (n k : ℕ) :
   have h := single_le_sum (s := range (n + 1)) (f := fun j ↦ ((k : ℝ) / n) ^ j *
     (1 - (k : ℝ) / n) ^ (n - j) * (n.choose j : ℝ)) (fun j _ ↦ by positivity)
     (mem_range.2 (Nat.lt_succ_of_le hkn))
-  rwa [sum_binomial_eq_one, pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy hkn, exp_neg,
+  rwa [Nat.sum_binomial_eq_one, pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy hkn, exp_neg,
     inv_mul_le_iff₀ (exp_pos _), mul_one] at h
 
 /-- **Lower binomial–entropy bound**: `exp (n H(k / n)) / (n + 1) ≤ C(n, k)` for `k ≤ n`. -/
@@ -110,8 +110,7 @@ theorem exp_mul_binEntropy_div_le_choose {n k : ℕ} (hk : k ≤ n) :
     · obtain rfl := Nat.le_zero.1 hk
       simp
     have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-    have e : ((n : ℝ) + 1) * ((k : ℝ) / n) = k + k / n := by field_simp
-    rw [e]
+    rw [add_mul, one_mul, ← mul_div_assoc, mul_div_cancel_left₀ _ hn'.ne']
     exact ⟨by linarith [(by positivity : (0 : ℝ) ≤ k / n)],
       by linarith [div_le_one_of_le₀ (by exact_mod_cast hk : (k : ℝ) ≤ n) hn'.le]⟩
   have hsum : 1 ≤ (n + 1) * (exp (-(n * binEntropy ((k : ℝ) / n))) * n.choose k) := by
