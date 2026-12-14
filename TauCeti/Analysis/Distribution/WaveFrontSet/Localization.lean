@@ -350,23 +350,22 @@ theorem exists_norm_localFourier_sub_le (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℂ)
     _ = _ := by rw [hθ]; ring
 
 /-- **The localized Fourier transform of a smooth multiple, with explicit coefficients.** For a
-cutoff `φ` and an open set `U ⊇ tsupport φ` there are a discrete subgroup `L` of `E`, a constant
-`κ` and a smooth compactly supported function `χ` with `tsupport χ ⊆ U ∩ Ω` such that for every
+cutoff `φ` and a neighbourhood `U` of `tsupport φ`, there are a discrete subgroup `L` of `E`, a
+constant `κ` and a smooth compactly supported `χ` with `tsupport χ ⊆ U ∩ Ω` such that for every
 `g` smooth on `Ω` and every cutoff `ψ = φ g`,
 `T (ψ e_η) = ∑ m : L, κ 𝓕 (χ g) (m) T (φ e_(η - m))`
 for every frequency `η`. This is the discrete form of the convolution formula
 `(φ g T)^ = ĝ * (φ T)^`: the coefficients are those of a Fourier series of `χ g` on a compact set
 around the support of `φ`, and the same `L`, `κ` and `χ` serve for every `g`. -/
 theorem exists_forall_hasSum_localFourier_of_eq_mul [MeasurableSpace E] [BorelSpace E]
-    (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℂ)) {U : Set E} (hU : IsOpen U) (hφU : tsupport φ ⊆ U) :
+    (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℂ)) {U : Set E} (hU : U ∈ 𝓝ˢ (tsupport φ)) :
     ∃ (L : Submodule ℤ E) (κ : ℂ) (χ : E → ℝ), DiscreteTopology L ∧ ContDiff ℝ ∞ χ ∧
       HasCompactSupport χ ∧ tsupport χ ⊆ U ∩ Ω ∧
       ∀ ⦃g : E → ℂ⦄, ContDiffOn ℝ ∞ g Ω → ∀ ⦃ψ : 𝓓(Ω, ℂ)⦄, (∀ x, ψ x = φ x * g x) → ∀ η,
         HasSum (fun m : L ↦ κ * 𝓕 (fun x ↦ (χ x : ℂ) * g x) m * T.localFourier φ (η - m))
           (T.localFourier ψ η) := by
   -- Enclose the inner test’s support in `K` and choose a lattice with disjoint translates of `K`.
-  obtain ⟨χ₁, -, hχ₁1, hχ₁U⟩ := φ.exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤)
-    (hU.mem_nhdsSet.2 hφU)
+  obtain ⟨χ₁, -, hχ₁1, hχ₁U⟩ := φ.exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) hU
   obtain ⟨K₂, hK₂, hχ₁K₂, hKΩ⟩ :=
     exists_compact_between χ₁.hasCompactSupport Ω.isOpen χ₁.tsupport_subset
   let K : Compacts E := ⟨K₂, hK₂⟩
@@ -429,7 +428,7 @@ theorem exists_hasSum_localFourier_of_eq_mul (T : 𝓓'(Ω, ℂ)) {φ ψ : 𝓓(
         ∀ η, HasSum (fun m : L ↦ a m * T.localFourier φ (η - m)) (T.localFourier ψ η) := by
   borelize E
   obtain ⟨L, κ, χ, hL, hχ, hχc, hχΩ, hsum⟩ :=
-    exists_forall_hasSum_localFourier_of_eq_mul T φ isOpen_univ (subset_univ _)
+    exists_forall_hasSum_localFourier_of_eq_mul T φ univ_mem
   refine ⟨L, fun m ↦ κ * 𝓕 (fun x ↦ (χ x : ℂ) * g x) m, fun j ↦ ?_, hsum hg hψ⟩
   -- `χ g` is a test function on `tsupport χ`, whose Fourier transform decays rapidly along `L`.
   have hχg : ContDiff ℝ ∞ fun x ↦ (χ x : ℂ) * g x := by

@@ -347,7 +347,7 @@ linear and is handled by non-stationary phase. -/
 theorem exists_one_add_norm_pow_mul_norm_complexPairing_le_of_phase {T : 𝓓'(Ω, ℂ)}
     {φ : 𝓓(Ω, ℂ)} {Γ : Set E}
     (hdecay : ∀ N : ℕ, ∃ C, ∀ ξ ∈ Γ, (1 + ‖ξ‖) ^ N * ‖T.localFourier φ ξ‖ ≤ C)
-    {U : Set E} (hU : IsOpen U) (hφU : tsupport φ ⊆ U) {Φ : E → E'} (hΦ : ContDiffOn ℝ ∞ Φ Ω)
+    {U : Set E} (hU : U ∈ 𝓝ˢ (tsupport φ)) {Φ : E → E'} (hΦ : ContDiffOn ℝ ∞ Φ Ω)
     {Γ' : Set E'} {c : ℝ} (hc : 0 < c)
     (hΓ' : ∀ x ∈ U, ∀ η ∈ Γ', c * ‖η‖ ≤ ‖((fderiv ℝ Φ x)†) η‖ ∧
       closedBall (((fderiv ℝ Φ x)†) η) (c * ‖((fderiv ℝ Φ x)†) η‖) ⊆ Γ) (N : ℕ) :
@@ -356,7 +356,7 @@ theorem exists_one_add_norm_pow_mul_norm_complexPairing_le_of_phase {T : 𝓓'(�
   borelize E
   -- The Fourier expansion of smooth multiples of `φ` on a compact set around its support.
   obtain ⟨L, κ, χ, hL, hχ, hχc, hχUΩ, hsum⟩ :=
-    exists_forall_hasSum_localFourier_of_eq_mul T φ hU hφU
+    exists_forall_hasSum_localFourier_of_eq_mul T φ hU
   set r := Module.finrank ℤ L + 1
   have hr := ZLattice.summable_one_add_norm_pow_inv L (r := r) (Nat.lt_succ_self _)
   obtain ⟨C, hC⟩ :=
@@ -419,16 +419,17 @@ theorem IsMicrolocallySmoothAt.exists_nhds_cone_forall_decay_fourierChar {T : �
     obtain ⟨t, ht, o, ho, rfl⟩ := by simpa [mem_iUnion₂, mem_smul_set] using hη'
     exact mem_iUnion₂.2 ⟨s * t, mul_pos hs ht, o, ho, by simp [smul_smul]⟩
   -- On `V × Γ'` the pulled-back covectors stay in `Γ₁` and are bounded below.
-  have hVΓ' : ∀ x' ∈ interior (u ∩ U), ∀ η' ∈ ⋃ t ∈ Ioi (0 : ℝ), t • interior v,
+  have hVΓ' : ∀ x' ∈ u ∩ U, ∀ η' ∈ ⋃ t ∈ Ioi (0 : ℝ), t • interior v,
       G (x', η') ∈ Γ₁ ∧ c₂ * ‖η'‖ < ‖G (x', η')‖ := by
     intro x' hx' η' hη'
     obtain ⟨t, ht, o, ho, rfl⟩ := by simpa [mem_iUnion₂, mem_smul_set] using hη'
-    obtain ⟨-, h1, h2⟩ := huv (mk_mem_prod (interior_subset hx').1 (interior_subset ho))
+    obtain ⟨-, h1, h2⟩ := huv (mk_mem_prod hx'.1 (interior_subset ho))
     simp only [G, map_smul, norm_smul, Real.norm_eq_abs, abs_of_pos ht] at h1 h2 ⊢
     exact ⟨hcone₁ t ht _ h1, by nlinarith⟩
   intro φ hφ N
   refine exists_one_add_norm_pow_mul_norm_complexPairing_le_of_phase
-    (hdec φ (hφ.trans (interior_subset.trans inter_subset_right))) isOpen_interior hφ hΦ
+    (hdec φ (hφ.trans (interior_subset.trans inter_subset_right)))
+    (subset_interior_iff_mem_nhdsSet.1 hφ) hΦ
     (lt_min hc₁ hc₂) (fun x' hx' η' hη' ↦ ⟨?_, ?_⟩) N
   · exact (mul_le_mul_of_nonneg_right (min_le_right _ _) (norm_nonneg _)).trans
       (hVΓ' x' hx' η' hη').2.le
