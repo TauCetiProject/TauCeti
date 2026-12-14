@@ -17,6 +17,8 @@ import TauCeti.Probability.Independence.BorelCantelli
 For independent real random variables, almost sure convergence can be tested using only the
 probabilities of large terms and the first two moments of the remaining terms. The series of
 means is tested in the given order, so conditionally convergent deterministic series are included.
+The cutoff `Real.truncate c` from `TauCeti.Data.Real.Truncation` keeps observations in the
+closed interval `[-c, c]` and replaces all others with zero.
 
 The key to necessity is the bounded-summand central limit theorem
 `ProbabilityTheory.HasLaw.tendstoInDistribution_sum_sub_div_sqrt_of_abs_sub_le`. If the variance
@@ -26,10 +28,12 @@ The resulting Gaussian limit for a sequence of constants is impossible.
 
 ## Main results
 
+* `summable_variance_of_ae_exists_tendsto_partialSum` shows that almost sure convergence
+  forces summability of the variances when the centred summands are uniformly bounded.
 * `ae_exists_tendsto_partialSum_iff_of_abs_le` gives the two-series criterion for uniformly
   bounded summands.
-* `Real.truncate c` keeps observations in the closed interval `[-c, c]` and discards
-  the rest.
+* `ThreeSeries X c μ` requires summable exceedance probabilities, convergence of the series
+  of truncated means in order, and summable variances of the truncated variables.
 * `ae_exists_tendsto_partialSum_iff_threeSeries` characterizes almost sure convergence by
   `ThreeSeries X c μ` for any positive `c`. In particular, the criterion is independent of the
   positive truncation level.
