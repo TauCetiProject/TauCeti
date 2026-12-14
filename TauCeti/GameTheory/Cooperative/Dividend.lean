@@ -40,7 +40,9 @@ dividends of `v`.
   `∑_{S ⊆ U} d S * unanimity S T = ∑_{S ⊆ T} d S`.
 * `TauCeti.eq_sum_smul_unanimity_iff`: on a finite type, `v = ∑_S d S • unanimity S` if and only
   if `d = dividend v`.
-* `TauCeti.dividend_unanimity`, `TauCeti.dividend_sum_set`: the dividends of a unanimity game
+* `TauCeti.eq_sum_nonempty_smul_unanimity_iff`: for `v ∅ = 0`, the same basis statement with the
+  unanimity games of the nonempty coalitions.
+* `TauCeti.dividend_unanimity`, `TauCeti.dividend_finsetSum`: the dividends of a unanimity game
   and of an additive set function.
 * `TauCeti.isSubmodular_neg_unanimity`: a unanimity game is convex.
 * `TauCeti.isSubmodular_neg_of_dividend_nonneg`: a set function whose dividends are nonnegative
@@ -114,18 +116,6 @@ theorem unanimity_inter (S A B : Finset ι) :
     unanimity S (A ∩ B) = unanimity S A * unanimity S B := by
   by_cases hA : S ⊆ A <;> by_cases hB : S ⊆ B <;> simp [hA, hB]
 
-/-- A unanimity game is convex: its negation is submodular. -/
-theorem isSubmodular_neg_unanimity (S : Finset ι) : IsSubmodular (-unanimity S) := by
-  rw [isSubmodular_def]
-  intro A B
-  simp only [Pi.neg_apply, unanimity_apply, subset_inter_iff]
-  by_cases hA : S ⊆ A
-  · simp [hA, hA.trans subset_union_left]
-  · by_cases hB : S ⊆ B
-    · simp [hA, hB, hB.trans subset_union_right]
-    · simp only [hA, hB, and_self, ite_false, neg_zero, add_zero]
-      split_ifs <;> norm_num
-
 end Unanimity
 
 section Dividend
@@ -196,7 +186,7 @@ theorem dividend_unanimity [DecidableEq ι] (S T : Finset ι) :
 
 /-- The dividends of an additive set function `S ↦ ∑ i ∈ S, a i`: the sum over `T` when `T` has
 one player, and `0` otherwise. -/
-theorem dividend_sum_set (a : ι → ℝ) (T : Finset ι) :
+theorem dividend_finsetSum (a : ι → ℝ) (T : Finset ι) :
     dividend (fun S ↦ ∑ i ∈ S, a i) T = if #T = 1 then ∑ i ∈ T, a i else 0 := by
   have h : (fun T : Finset ι ↦ if #T = 1 then ∑ i ∈ T, a i else 0) =
       dividend (fun S ↦ ∑ i ∈ S, a i) :=
@@ -207,9 +197,9 @@ theorem dividend_sum_set (a : ι → ℝ) (T : Finset ι) :
 
 /-- The dividend of an additive set function `S ↦ ∑ i ∈ S, a i` at `{i}` is `a i`. -/
 @[simp]
-theorem dividend_sum_set_singleton (a : ι → ℝ) (i : ι) :
+theorem dividend_finsetSum_singleton (a : ι → ℝ) (i : ι) :
     dividend (fun S ↦ ∑ j ∈ S, a j) {i} = a i := by
-  rw [dividend_sum_set, ite_eq_left (card_singleton i), sum_singleton]
+  rw [dividend_finsetSum, ite_eq_left (card_singleton i), sum_singleton]
 
 /-- A combination of the unanimity games of the subcoalitions of `U`, at a subcoalition `T` of
 `U`, is the sum of the coefficients of the subcoalitions of `T`. -/
@@ -236,6 +226,23 @@ theorem eq_sum_smul_unanimity_iff [Fintype ι] [DecidableEq ι] (v d : Finset ι
     v = ∑ S, d S • unanimity S ↔ d = dividend v := by
   rw [eq_dividend_iff_sum_powerset_eq, funext_iff]
   exact forall_congr' fun T ↦ by rw [sum_smul_unanimity_apply, eq_comm]
+
+/-- **The unanimity basis of the games.** On a finite type of players, a set function `v` with
+`v ∅ = 0` is a linear combination of the unanimity games of the nonempty coalitions with
+coefficients `d` if and only if `d` agrees with the dividends of `v` on the nonempty
+coalitions. -/
+theorem eq_sum_nonempty_smul_unanimity_iff [Fintype ι] [DecidableEq ι] {v : Finset ι → ℝ}
+    (hv : v ∅ = 0) (d : Finset ι → ℝ) :
+    v = ∑ S with S.Nonempty, d S • unanimity S ↔ ∀ S, S.Nonempty → d S = dividend v S := by
+  have hsum : ∑ S with S.Nonempty, d S • unanimity S =
+      ∑ S, (if S.Nonempty then d S else 0) • unanimity S := by
+    rw [sum_filter]
+    exact sum_congr rfl fun S _ ↦ by split_ifs <;> simp
+  rw [hsum, eq_sum_smul_unanimity_iff, funext_iff]
+  refine ⟨fun h S hS ↦ by simpa [hS] using h S, fun h S ↦ ?_⟩
+  by_cases hS : S.Nonempty
+  · simp [hS, h S hS]
+  · simp [not_nonempty_iff_eq_empty.1 hS, hv]
 
 /-- On the subcoalitions `T` of a coalition `U`, a set function is the combination of the
 unanimity games of the subcoalitions of `U` with its dividends as coefficients. -/
@@ -276,6 +283,11 @@ theorem isSubmodular_neg_of_dividend_nonneg [DecidableEq ι] {v : Finset ι → 
   rw [hexp] at key
   simp only [Pi.neg_apply]
   linarith
+
+/-- A unanimity game is convex: its negation is submodular. -/
+theorem isSubmodular_neg_unanimity [DecidableEq ι] (S : Finset ι) :
+    IsSubmodular (-unanimity S) :=
+  isSubmodular_neg_of_dividend_nonneg fun T _ ↦ by rw [dividend_unanimity]; split_ifs <;> norm_num
 
 end Dividend
 
