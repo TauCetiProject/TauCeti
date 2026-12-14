@@ -10,6 +10,7 @@ public import TauCeti.Probability.Kernel.Invariance
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
+import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
 # The Ornstein–Uhlenbeck kernels and semigroup
@@ -47,6 +48,10 @@ assume `0 ≤ t`.
 * `TauCeti.Probability.ouSemigroup_inner`, `TauCeti.Probability.ouSemigroup_inner_sq`: linear
   functions are eigenfunctions, `ouSemigroup t ⟪v, ·⟫ = e^(-t) ⟪v, ·⟫`, and for `t ≥ 0`
   `ouSemigroup t ⟪v, ·⟫² = e^(-2t) ⟪v, ·⟫² + (1 - e^(-2t)) ‖v‖²`.
+* `TauCeti.Probability.ouSemigroup_exp_mul_inner`,
+  `TauCeti.Probability.eLpNorm_ouSemigroup_exp_mul_inner`: the semigroup maps the exponential
+  `exp (c ⟪v, ·⟫)` of a linear function to a constant multiple of `exp (c e^(-t) ⟪v, ·⟫)`, and
+  the `L^p(γ)` norm of the result, at every real time `t`.
 
 ## References
 
@@ -276,5 +281,45 @@ theorem ouSemigroup_inner_sq {t : ℝ} (ht : 0 ≤ t) (v x : EuclideanSpace ℝ 
     integral_add (integrable_const _) (hint.const_mul _), integral_const_mul,
     integral_const_mul, integral_inner_stdGaussian, integral_sq_inner_stdGaussian, hσ]
   simp [mul_pow, hρ]
+
+/-- The Ornstein–Uhlenbeck semigroup maps the exponential `exp (c ⟪v, ·⟫)` of a linear function to
+`exp (c e^(-t) ⟪v, ·⟫ + max (1 - e^(-2t)) 0 · c² ‖v‖² / 2)`, at every real time `t`. The noise
+coefficient `max (1 - e^(-2t)) 0` is `1 - e^(-2t)` for `t ≥ 0` and `0` for `t ≤ 0`. -/
+theorem ouSemigroup_exp_mul_inner (t c : ℝ) (v x : EuclideanSpace ℝ ι) :
+    ouSemigroup t (fun y ↦ Real.exp (c * ⟪v, y⟫)) x =
+      Real.exp (c * Real.exp (-t) * ⟪v, x⟫ +
+        max (1 - Real.exp (-2 * t)) 0 * c ^ 2 * ‖v‖ ^ 2 / 2) := by
+  rw [ouSemigroup_eq_integral_stdGaussian]
+  set σ := √(1 - Real.exp (-2 * t)) with hσ
+  have hsplit (z : EuclideanSpace ℝ ι) :
+      Real.exp (c * ⟪v, Real.exp (-t) • x + σ • z⟫) =
+        Real.exp (c * Real.exp (-t) * ⟪v, x⟫) * Real.exp (c * σ * ⟪v, z⟫) := by
+    rw [← Real.exp_add, inner_add_right, inner_smul_right, inner_smul_right]
+    ring_nf
+  simp_rw [hsplit]
+  rw [integral_const_mul, integral_exp_mul_inner_stdGaussian, ← Real.exp_add, mul_pow, hσ,
+    Real.sq_sqrt']
+  ring_nf
+
+/-- The `L^p(γ)` norm of the image of `exp (c ⟪v, ·⟫)` under the Ornstein–Uhlenbeck semigroup,
+for `0 < p < ∞` and every real time `t`:
+`‖P_t exp (c ⟪v, ·⟫)‖_p = exp ((max (1 - e^(-2t)) 0 + p e^(-2t)) c² ‖v‖² / 2)`. -/
+theorem eLpNorm_ouSemigroup_exp_mul_inner (t c : ℝ) (v : EuclideanSpace ℝ ι) {p : ℝ≥0∞}
+    (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    eLpNorm (ouSemigroup t fun y ↦ Real.exp (c * ⟪v, y⟫)) p
+        (stdGaussian (EuclideanSpace ℝ ι)) =
+      .ofReal (Real.exp ((max (1 - Real.exp (-2 * t)) 0 + p.toReal * Real.exp (-2 * t)) *
+        c ^ 2 * ‖v‖ ^ 2 / 2)) := by
+  have hρ : Real.exp (-t) ^ 2 = Real.exp (-2 * t) := by
+    rw [← Real.sqrt_exp_neg_two_mul, Real.sq_sqrt (Real.exp_pos _).le]
+  have hfun : ouSemigroup t (fun y ↦ Real.exp (c * ⟪v, y⟫)) =
+      Real.exp (max (1 - Real.exp (-2 * t)) 0 * c ^ 2 * ‖v‖ ^ 2 / 2) •
+        fun y ↦ Real.exp (c * Real.exp (-t) * ⟪v, y⟫) := by
+    ext y
+    rw [ouSemigroup_exp_mul_inner, Pi.smul_apply, smul_eq_mul, ← Real.exp_add, add_comm]
+  rw [hfun, eLpNorm_const_smul, eLpNorm_exp_mul_inner_stdGaussian _ _ hp0 hp,
+    Real.eNorm_eq_ofReal (Real.exp_pos _).le, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
+    ← Real.exp_add, mul_pow, hρ]
+  ring_nf
 
 end TauCeti.Probability
