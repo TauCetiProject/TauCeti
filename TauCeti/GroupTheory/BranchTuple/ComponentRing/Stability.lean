@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.BranchTuple.ComponentRing.Basic
 public import TauCeti.GroupTheory.BranchTuple.Stabilization
+import Mathlib.Data.SetLike.Fintype
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.Filter.Finite
 import Mathlib.Order.Preorder.Finite
@@ -101,15 +102,6 @@ theorem stabilizationSum_mul_single (hc : c.IsNonsplitting) {x : BraidOrbitMonoi
 
 end Diagonal
 
-/-- A positive block with entry outside the generated subgroup moves to a strictly larger
-stratum. -/
-private theorem generated_lt_of_pow_mul {s : Set G} {x : BraidOrbitMonoid s} {b : s}
-    (hb : (b : G) ∉ generated x) (hm : m ≠ 0) :
-    generated x < generated (PresentedMonoid.of (HurwitzRel s) b ^ m * x) := by
-  rw [generated_mul, generated_pow _ hm, generated_of]
-  exact lt_of_le_not_ge le_sup_right fun h ↦
-    hb ((le_sup_left.trans h) (Subgroup.subset_closure rfl))
-
 section Triangular
 
 variable [Fintype c.carrier]
@@ -150,11 +142,13 @@ private theorem coeff_stabilizationSum_mul_of_minimalFor (hc : c.IsNonsplitting)
     rw [single_mul_single, coeff_single]
     refine Finsupp.single_eq_of_ne fun he ↦ hyx ?_
     have he' : generated (o b ^ m * y) = generated x := (congrArg generated he.symm).trans hgen
-    rw [generated_mul, generated_pow _ hm, generated_of] at he'
-    have hle : generated y ≤ generated x := le_sup_right.trans_eq he'
+    have hle : generated y ≤ generated x := by
+      rw [← he', generated_mul]
+      exact le_sup_right
     have heq := hle.antisymm (hx.le_of_le hy hle)
-    have hb : (b : G) ∈ generated y :=
-      heq.symm ▸ (le_sup_left.trans_eq he') (Subgroup.subset_closure rfl)
+    have hb : (b : G) ∈ generated y := by
+      by_contra h
+      exact (generated_lt_of_pow_mul h hm).ne (heq.trans he'.symm)
     exact hinj (mem_stratum.mpr ⟨mem_lengthGrade_iff.mp hf y hy, heq⟩)
       (mem_stratum.mpr ⟨mem_lengthGrade_iff.mp hf x hx.prop, rfl⟩)
       ((of_pow_mul_eq_of_pow_mul hc ha (heq.symm ▸ hax) hb).trans he.symm)
@@ -202,7 +196,6 @@ private theorem surjOn_stabilizationSum_mul (hc : c.IsNonsplitting)
         (mem_stratum.mpr ⟨mem_lengthGrade_iff.mp hf x hx, rfl⟩) _
     obtain ⟨y, hy, hfy⟩ := Submodule.mem_map.mp hmem
     exact ⟨y, hy, by simpa only [LinearMap.mulLeft_apply] using hfy⟩
-  have : Finite (Subgroup G) := Finite.of_injective _ SetLike.coe_injective
   intro H
   induction H using WellFoundedGT.induction with
   | ind H ih =>
@@ -292,7 +285,6 @@ theorem exists_bijOn_stabilizationSum_mul_subgroup (hc : c.IsNonsplitting) :
         Set.BijOn (stabilizationSum k (ConjClasses.mk a).carrier (D * orderOf (a : G)) * ·)
           (lengthGrade k (ConjClasses.mk a).carrier n)
           (lengthGrade k (ConjClasses.mk a).carrier (n + D * orderOf (a : G))) := by
-  have : Finite (Subgroup G) := Finite.of_injective _ SetLike.coe_injective
   refine eventually_atTop.mp (eventually_all.mpr fun H ↦ eventually_all.mpr fun a ↦
     eventually_all.mpr fun ha ↦ eventually_all.mpr fun hgen ↦ ?_)
   have hd := hc.isNonsplitting_mk_subgroup ha a.property hgen
