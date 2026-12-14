@@ -20,11 +20,10 @@ for the hyperbolic splitting of `H_p` over an empty core, so that
 integral, the product `Δ(m_H(a, 1)) υ(det a)` of the Weil multiplier and the splitting character at
 the idele `det a = (det a_∞, det a_f)` is a nonnegative real number.
 
-At an infinite place `w` the lower right block of `x_H⁻¹ diag((A⁻¹)*, A) x_H`, `A = Φ_w(a_∞)`, is
-`((A⁻¹)* + A) / 2`, so the Fock multiplier times the phase of `det A` is a positive multiple of
-`det(1 + A* A) ≥ 0`. At the finite places `x_H` is integral, so
-`Δ_f(m_H(a, 1)) = conj χ_𝔸(det a_f) |Δ_f(a_f)|²` with `χ_𝔸 = υ [·]^{1/2}`, and the phases of
-`conj υ(det a_f)` and `υ(det a_f)` cancel.
+The factor of this product at each infinite place and its finite factor are each nonnegative
+reals. A scalar `c` with `|c|² = |d|` at an idele class `d`, whose phase against some `m` with
+`m υ(d) ≥ 0` is positive, is `χ_𝔸(d)⁻¹`, where `χ_𝔸 = υ |·|^{-1/2}` is the adelic character of
+the Weil data.
 
 ## Main results
 
@@ -65,7 +64,7 @@ variable {p : Type*} [Fintype p] [DecidableEq p]
 
 /-- For `r ∈ ℂ` with `2 r² = 1` and `A ∈ GL_p(ℂ)`, let `B` be the lower right block of
 `r (1 1; −1 1) diag((A⁻¹)*, A) r (1 −1; 1 1)`. Then `conj (det B) · det A` is a nonnegative real
-number: `B = ((A⁻¹)* + A) / 2`, and `conj (det B) · det A = 2^{-|p|} det(1 + A* A)`. -/
+number. -/
 theorem conj_det_toBlocks₂₂_hyperbolic_mul_det_nonneg {r : ℂ} (hr : 2 * r * r = 1)
     (A : GL p ℂ) :
     0 ≤ conj (((r • fromBlocks 1 1 (-1) 1 : Matrix (p ⊕ p) (p ⊕ p) ℂ) *
