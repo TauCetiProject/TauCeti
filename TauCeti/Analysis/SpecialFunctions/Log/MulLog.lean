@@ -35,10 +35,6 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
   `p * ∑ⱼ negMulLog (rⱼ / p) = ∑ⱼ negMulLog rⱼ - negMulLog p`.
 * `Real.sub_mul_log_le`: for `0 ≤ t` and `t ≤ x / 2`,
   `(x - t) * log (x - t) - x * log x ≤ -t * (log x - log 2 + 1)`.
-* `TauCeti.neg_sum_mul_log_eq_neg_sum_mul_log_add_sum_mul_log_div` decomposes cross entropy
-  into entropy and relative entropy.
-* `TauCeti.neg_sum_mul_log_le_neg_sum_mul_log` gives Gibbs' inequality for nonnegative weights
-  when the report has at most the total mass of the truth and contains its support.
 * `TauCeti.sq_sqrt_sub_sqrt_le_mul_log_sub_mul_log_sub`: for `0 < a` and `0 ≤ u`, the gap
   between the graph and the supporting line at `a` is at least `(√u - √a) ^ 2`.
 * `TauCeti.mul_log_sub_mul_log_sub_le_sq_div`: for `0 < a` and `0 ≤ u`, that gap is at most
@@ -464,32 +460,6 @@ end Real
 namespace TauCeti
 
 open Real
-
-section
-
-open Finset
-
-variable {ι : Type*} [Fintype ι] {p q : ι → ℝ}
-
-/-- Cross entropy equals entropy plus the finite relative-entropy sum whenever the report is
-nonzero on the support of the weights. The identity does not require normalization. -/
-theorem neg_sum_mul_log_eq_neg_sum_mul_log_add_sum_mul_log_div
-    (hsupp : ∀ i, q i = 0 → p i = 0) :
-    -(∑ i, p i * log (q i)) =
-      -(∑ i, p i * log (p i)) + ∑ i, p i * log (p i / q i) := by
-  simp_rw [mul_log_div_of_zero_imp _ _ (hsupp _), sum_sub_distrib]
-  abel
-
-/-- Reporting the true nonnegative weights minimizes logarithmic loss among nonnegative reports
-of at most the same total mass that are positive on the support of the truth. -/
-theorem neg_sum_mul_log_le_neg_sum_mul_log (hp : ∀ i, 0 ≤ p i) (hq : ∀ i, 0 ≤ q i)
-    (hmass : ∑ i, q i ≤ ∑ i, p i) (hsupp : ∀ i, q i = 0 → p i = 0) :
-    -(∑ i, p i * log (p i)) ≤ -(∑ i, p i * log (q i)) := by
-  rw [neg_le_neg_iff, ← sub_nonneg, ← sum_sub_distrib]
-  rw [← sub_nonneg, ← sum_sub_distrib] at hmass
-  exact hmass.trans (sum_le_sum fun i _ ↦ sub_le_mul_log_sub_mul_log (hp i) (hq i) (hsupp i))
-
-end
 
 /-- The gap between the convex function `u ↦ u * log u` and its supporting line at a positive
 point `a` dominates the squared difference of square roots: for every nonnegative `u`,

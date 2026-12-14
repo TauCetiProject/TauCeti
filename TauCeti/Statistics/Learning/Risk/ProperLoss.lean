@@ -16,7 +16,7 @@ For any real report, even outside the probability simplex, the excess expected B
 is the sum of squared coordinate errors.
 
 For logarithmic loss, see `TauCeti.neg_sum_mul_log_eq_neg_sum_mul_log_add_sum_mul_log_div`
-and `TauCeti.neg_sum_mul_log_le_neg_sum_mul_log` in `TauCeti.Analysis.SpecialFunctions.Log.MulLog`.
+and `TauCeti.neg_sum_mul_log_le_neg_sum_mul_log` in `TauCeti.Analysis.MeanInequalities.LogSum`.
 
 ## References
 

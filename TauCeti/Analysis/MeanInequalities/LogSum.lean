@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Convex.Jensen
-import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
 /-!
 # The log-sum inequality
@@ -33,6 +33,10 @@ When `∑ a = ∑ b` the log-sum inequality is the Gibbs inequality.
 * `TauCeti.sum_mul_log_div_le`: the log-sum inequality.
 * `TauCeti.sum_mul_log_div_le_of_nonneg`: the log-sum inequality allowing zero denominators
   when the corresponding numerators also vanish.
+* `TauCeti.neg_sum_mul_log_eq_neg_sum_mul_log_add_sum_mul_log_div` decomposes cross entropy
+  into entropy and relative entropy.
+* `TauCeti.neg_sum_mul_log_le_neg_sum_mul_log` gives Gibbs' inequality for nonnegative weights
+  when the report has at most the total mass of the truth and contains its support.
 * `TauCeti.sum_mul_log_div_eq_iff`: equality holds if and only if `a i = c * b i` on `s` for
   some real `c`.
 
@@ -107,6 +111,30 @@ theorem sum_mul_log_div_le_of_nonneg (ha : ∀ i ∈ s, 0 ≤ a i) (hb : ∀ i �
   rw [hsum a hzero, hsum b (fun _ _ h ↦ h),
     hsum _ (fun i hi hz ↦ by simp only [hzero i hi hz, zero_mul])] at h
   exact h
+
+section
+
+variable {ι : Type*} [Fintype ι] {p q : ι → ℝ}
+
+/-- Cross entropy equals entropy plus the finite relative-entropy sum whenever the report is
+nonzero on the support of the weights. The identity does not require normalization. -/
+theorem neg_sum_mul_log_eq_neg_sum_mul_log_add_sum_mul_log_div
+    (hsupp : ∀ i, q i = 0 → p i = 0) :
+    -(∑ i, p i * log (q i)) =
+      -(∑ i, p i * log (p i)) + ∑ i, p i * log (p i / q i) := by
+  simp_rw [mul_log_div_of_zero_imp _ _ (hsupp _), sum_sub_distrib]
+  abel
+
+/-- Reporting the true nonnegative weights minimizes logarithmic loss among nonnegative reports
+of at most the same total mass that are positive on the support of the truth. -/
+theorem neg_sum_mul_log_le_neg_sum_mul_log (hp : ∀ i, 0 ≤ p i) (hq : ∀ i, 0 ≤ q i)
+    (hmass : ∑ i, q i ≤ ∑ i, p i) (hsupp : ∀ i, q i = 0 → p i = 0) :
+    -(∑ i, p i * log (p i)) ≤ -(∑ i, p i * log (q i)) := by
+  rw [neg_le_neg_iff, ← sub_nonneg, ← sum_sub_distrib]
+  rw [← sub_nonneg, ← sum_sub_distrib] at hmass
+  exact hmass.trans (sum_le_sum fun i _ ↦ sub_le_mul_log_sub_mul_log (hp i) (hq i) (hsupp i))
+
+end
 
 /-- The equality case of the **log-sum inequality**: for `a ≥ 0` and `b > 0` on a finset `s`,
 `(∑ a) * log ((∑ a) / ∑ b) = ∑ a i * log (a i / b i)` if and only if `a = c * b` on `s` for some
