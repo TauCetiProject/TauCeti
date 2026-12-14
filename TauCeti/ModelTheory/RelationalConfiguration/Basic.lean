@@ -244,11 +244,16 @@ theorem eval_mk (c : Atom L V → Bool) (a : Atom L V) : (mk c).eval a = c a := 
 theorem ext {c d : RelationalConfiguration L V} (h : ∀ a, c.eval a = d.eval a) : c = d :=
   funext h
 
+/-- A configuration is rebuilt from its values at atoms. -/
+@[simp]
+theorem mk_eval (c : RelationalConfiguration L V) : mk c.eval = c :=
+  ext fun a => eval_mk _ a
+
 /-- A configuration is its truth-value function on atoms, through `eval` and `mk`. -/
 def equivFun : RelationalConfiguration L V ≃ (Atom L V → Bool) where
   toFun c := c.eval
   invFun := mk
-  left_inv _ := ext fun a => eval_mk _ a
+  left_inv := mk_eval
   right_inv f := funext (eval_mk f)
 
 @[simp]
@@ -337,8 +342,7 @@ theorem exists_countable_mem_iff_of_measurableSet {S : Set (RelationalConfigurat
       ∀ ⦃c d : RelationalConfiguration L V⦄, Set.EqOn c.eval d.eval I → (c ∈ S ↔ d ∈ S) := by
   obtain ⟨I, t, hI, hSt⟩ := (hS.preimage measurable_mk).eq_preimage_restrict_countable
   have hmem (c : RelationalConfiguration L V) : c ∈ S ↔ I.domRestrict c.eval ∈ t := by
-    conv_lhs => rw [← equivFun.symm_apply_apply c]
-    exact Set.ext_iff.1 hSt _
+    simpa only [Set.mem_preimage, mk_eval] using Set.ext_iff.1 hSt c.eval
   refine ⟨I, hI, fun c d hcd => ?_⟩
   rw [hmem, hmem,
     show I.domRestrict c.eval = I.domRestrict d.eval from funext fun a => hcd a.property]
