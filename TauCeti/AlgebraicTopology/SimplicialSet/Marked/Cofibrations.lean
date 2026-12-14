@@ -177,12 +177,13 @@ def markedFactorization
   i :=
     { app f := ⟨d.i.app (forget.mapArrow.obj f), by
         intro e he
-        -- The preimage marking is along `d.p`, with endpoints obtained by
-        -- applying `forget.mapArrow` to the original marked arrow.
-        change (d.p.app (forget.mapArrow.obj f)).app _
-          ((d.i.app (forget.mapArrow.obj f)).app _ e) ∈ f.right.marked
-        erw [← NatTrans.comp_app_apply, d.fac_app]
-        exact map_mem_marked f.hom he⟩
+        -- Specialize the factorization to the underlying arrow before pulling
+        -- the target marking back along the second factor.
+        have fac : d.i.app (forget.mapArrow.obj f) ≫ d.p.app (forget.mapArrow.obj f) =
+            f.hom.hom := d.fac_app (f := forget.mapArrow.obj f)
+        have h := map_mem_marked f.hom he
+        rw [← fac] at h
+        exact h⟩
       naturality f g u := hom_ext (d.i.naturality (forget.mapArrow.map u)) }
   p :=
     { app f := ⟨d.p.app (forget.mapArrow.obj f), fun _ he ↦ he⟩
