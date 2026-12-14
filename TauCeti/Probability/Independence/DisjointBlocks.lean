@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.Independence.Process.Basic
+import TauCeti.Data.Set.Pi
 
 /-!
 # Independence from disjoint blocks of an independent family
@@ -249,16 +250,11 @@ theorem iIndepFun.measure_setOf_and_shift_eq_mul {Ω β : Type*} [MeasurableSpac
       μ {ω | p (X · ω)} * μ {ω | q (fun i ↦ X (a + i) ω)} := by
   -- The first event is read off the prefix vector.
   have hA : (fun ω (i : Fin a) ↦ X i ω) ⁻¹'
-      {v | ∃ x : ℕ → β, (∀ i : Fin a, x i = v i) ∧ p x} = {ω | p (X · ω)} := by
-    ext ω
-    exact ⟨fun ⟨x, hx, hpx⟩ ↦ hp x _ (fun i hi ↦ hx ⟨i, hi⟩) hpx, fun h ↦ ⟨_, fun _ ↦ rfl, h⟩⟩
+      {v | ∃ x : ℕ → β, (∀ i : Fin a, x i = v i) ∧ p x} = {ω | p (X · ω)} :=
+    (congrArg (Set.preimage fun ω ↦ (X · ω)) (Set.setOf_eq_preimage_restrict hp)).symm
   -- The second event is a cylinder set of sequences, hence measurable.
   have hB : MeasurableSet {y : ℕ → β | q y} := by
-    have hcyl : {y : ℕ → β | q y} = (fun y (i : Fin m) ↦ y i) ⁻¹'
-        {v | ∃ y : ℕ → β, (∀ i : Fin m, y i = v i) ∧ q y} := by
-      ext y
-      exact ⟨fun h ↦ ⟨y, fun _ ↦ rfl, h⟩, fun ⟨z, hz, hqz⟩ ↦ hq z y (fun i hi ↦ hz ⟨i, hi⟩) hqz⟩
-    rw [hcyl]
+    rw [Set.setOf_eq_preimage_restrict hq]
     exact (by fun_prop : Measurable fun (y : ℕ → β) (i : Fin m) ↦ y i)
       (Set.to_countable _).measurableSet
   have h := (hindep.indepFun_prefix_shift hX a).measure_inter_preimage_eq_mul

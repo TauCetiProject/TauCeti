@@ -9,6 +9,7 @@ public import TauCeti.Probability.RandomWalk.Simple
 public import TauCeti.Probability.IndependentSeries.PartialSum
 import TauCeti.Analysis.Normed.Module.RademacherSum.SimpleRandomWalk
 import TauCeti.Algebra.BigOperators.Ring.Int
+import TauCeti.Data.Set.Pi
 import TauCeti.MeasureTheory.Group.Arithmetic
 
 /-!
@@ -81,7 +82,7 @@ theorem IsSimpleRandomWalk.measure_setOf_eq_of_isSimpleRandomWalk
   -- Both events are the preimage of the same set `s` of sign vectors under the first `n` steps.
   set s : Set (Fin n → ℤ) := {v | ∃ x : ℕ → ℤ, (∀ i : Fin n, x i = v i) ∧ p x}
   have hs (x : ℕ → ℤ) : p x ↔ (fun i : Fin n ↦ x i) ∈ s :=
-    ⟨fun hx ↦ ⟨x, fun _ ↦ rfl, hx⟩, fun ⟨y, hy, hpy⟩ ↦ hp y x (fun i hi ↦ hy ⟨i, hi⟩) hpy⟩
+    Set.ext_iff.1 (Set.setOf_eq_preimage_restrict hp) x
   simp only [hs]
   exact ((h.hasLaw_steps_fin n).measure_eq MeasurableSet.of_discrete).trans
     ((h'.hasLaw_steps_fin n).measure_eq MeasurableSet.of_discrete).symm

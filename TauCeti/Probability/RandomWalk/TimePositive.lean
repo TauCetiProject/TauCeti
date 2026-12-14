@@ -34,6 +34,9 @@ arcsine distribution.
 * `TauCeti.Probability.timePositive_succ`, `TauCeti.Probability.timePositive_eq_self_iff`,
   `TauCeti.Probability.timePositive_eq_zero_iff`: the recursion in the horizon and the walks that
   spend all or none of their time positive.
+* `TauCeti.Probability.timePositive_eq_self_of_forall_pos`,
+  `TauCeti.Probability.timePositive_eq_zero_of_forall_neg`: a walk that stays positive spends all
+  of its time positive, and a walk that stays negative spends none.
 * `TauCeti.Probability.timePositive_add`: after a zero at time `a`, the time spent positive adds up
   over the walk before time `a` and the walk started afresh at time `a`.
 * `TauCeti.Probability.IsSimpleRandomWalk.measure_timePositive_eq`: the law of the time a simple
@@ -144,34 +147,37 @@ theorem timePositive_add (h : partialSum ξ a ω = 0) (m : ℕ) :
 
 end Defs
 
+/-! ### Paths that stay on one side -/
+
+section OneSided
+
+variable {Ω β : Type*} [AddCommMonoid β] [PartialOrder β] [IsOrderedCancelAddMonoid β]
+  [DecidableLT β] {ξ : ℕ → Ω → β} {n : ℕ} {ω : Ω}
+
+/-- A walk that is positive at times `1, ..., n` spends all of its time positive up to time
+`n`. -/
+theorem timePositive_eq_self_of_forall_pos (h : ∀ j ∈ Icc 1 n, 0 < partialSum ξ j ω) :
+    timePositive ξ n ω = n := by
+  refine timePositive_eq_self_iff.2 fun k hk ↦ ?_
+  obtain ⟨hk1, hkn⟩ := mem_Icc.1 hk
+  rcases eq_or_lt_of_le hk1 with rfl | hk1
+  · simpa using h 1 hk
+  · exact add_pos (h (k - 1) (mem_Icc.2 ⟨by omega, by omega⟩)) (h k hk)
+
+/-- A walk that is negative at times `1, ..., n` spends no time positive up to time `n`. -/
+theorem timePositive_eq_zero_of_forall_neg (h : ∀ j ∈ Icc 1 n, partialSum ξ j ω < 0) :
+    timePositive ξ n ω = 0 := by
+  refine timePositive_eq_zero_iff.2 fun k hk hpos ↦ lt_asymm hpos ?_
+  obtain ⟨hk1, hkn⟩ := mem_Icc.1 hk
+  rcases eq_or_lt_of_le hk1 with rfl | hk1
+  · simpa using h 1 hk
+  · exact add_neg (h (k - 1) (mem_Icc.2 ⟨by omega, by omega⟩)) (h k hk)
+
+end OneSided
+
 namespace IsSimpleRandomWalk
 
 variable {Ω : Type*} {ξ : ℕ → Ω → ℤ}
-
-/-! ### Paths that stay on one side -/
-
-/-- A walk that is positive at times `1, ..., n` spends all of its time positive. -/
-private theorem timePositive_eq_self_of_forall_pos {n : ℕ} {ω : Ω}
-    (h : ∀ j ∈ Icc 1 n, 0 < partialSum ξ j ω) : timePositive ξ n ω = n := by
-  refine timePositive_eq_self_iff.2 fun k hk ↦ ?_
-  obtain ⟨hk1, hkn⟩ := mem_Icc.1 hk
-  have hpos := h k hk
-  rcases eq_or_lt_of_le hk1 with rfl | hk1
-  · simp only [Nat.sub_self, partialSum_zero, Pi.zero_apply, zero_add, hpos]
-  · have := h (k - 1) (mem_Icc.2 ⟨by omega, by omega⟩)
-    omega
-
-/-- A walk that is negative at times `1, ..., n` spends no time positive. -/
-private theorem timePositive_eq_zero_of_forall_neg {n : ℕ} {ω : Ω}
-    (h : ∀ j ∈ Icc 1 n, partialSum ξ j ω < 0) : timePositive ξ n ω = 0 := by
-  refine timePositive_eq_zero_iff.2 fun k hk ↦ ?_
-  obtain ⟨hk1, hkn⟩ := mem_Icc.1 hk
-  have hneg := h k hk
-  rcases eq_or_lt_of_le hk1 with rfl | hk1
-  · simp only [Nat.sub_self, partialSum_zero, Pi.zero_apply, zero_add]
-    omega
-  · have := h (k - 1) (mem_Icc.2 ⟨by omega, by omega⟩)
-    omega
 
 variable [MeasurableSpace Ω] {P : Measure Ω}
 
@@ -200,41 +206,6 @@ private theorem measure_eq_add_sum_firstZero (h : IsSimpleRandomWalk P ξ) (E : 
     rw [ih, hstep, sum_range_succ]
     ring
 
-/-- For `j ≥ 1`, a walk that avoids `0` at times `1, ..., j` is positive at all these times or
-negative at all of them. -/
-private theorem measure_inter_forall_ne_zero (h : IsSimpleRandomWalk P ξ) (F : Set Ω) {j : ℕ}
-    (hj : j ≠ 0) :
-    P (F ∩ {ω | ∀ i ∈ Icc 1 j, partialSum ξ i ω ≠ 0}) =
-      P (F ∩ {ω | ∀ i ∈ Icc 1 j, 0 < partialSum ξ i ω}) +
-        P (F ∩ {ω | ∀ i ∈ Icc 1 j, partialSum ξ i ω < 0}) := by
-  have h0 : NullMeasurableSet {ω | ξ 0 ω = 1} P :=
-    (h.hasLaw 0).aemeasurable.nullMeasurable (MeasurableSet.of_discrete (s := {1}))
-  have h1 : 1 ∈ Icc 1 j := mem_Icc.2 ⟨le_rfl, by omega⟩
-  have hS1 (ω : Ω) : partialSum ξ 1 ω = ξ 0 ω := by simp [partialSum_apply]
-  -- Split according to the sign of the first step.
-  rw [← measure_inter_add_sdiff₀ (F ∩ {ω | ∀ i ∈ Icc 1 j, partialSum ξ i ω ≠ 0}) h0]
-  congr 1 <;> refine measure_congr (Filter.eventuallyEqSet_iff.2 ?_) <;>
-    filter_upwards [ae_all_iff.2 fun i ↦ (h.hasLaw i).ae_eq_one_or_eq_neg_one_of_signLaw]
-      with ω hω <;>
-    simp only [Set.mem_inter_iff, Set.mem_sdiff, Set.mem_ofPred_eq]
-  · refine ⟨fun ⟨⟨hF, hne⟩, _⟩ ↦ ⟨hF, forall_partialSum_pos_of_forall_ne_zero
-      (fun i _ ↦ by rcases hω i with hi | hi <;> omega) (by omega) hne⟩,
-      fun ⟨hF, hpos⟩ ↦ ⟨⟨hF, fun i hi ↦ (hpos i hi).ne'⟩, ?_⟩⟩
-    have := hpos 1 h1
-    rw [hS1] at this
-    rcases hω 0 with h0 | h0 <;> omega
-  · refine ⟨fun ⟨⟨hF, hne⟩, _⟩ ↦ ⟨hF, fun i hi ↦ ?_⟩,
-      fun ⟨hF, hneg⟩ ↦ ⟨⟨hF, fun i hi ↦ (hneg i hi).ne⟩, ?_⟩⟩
-    · -- The negated walk starts with a positive step and avoids `0`, so it stays positive.
-      have hnpos := forall_partialSum_pos_of_forall_ne_zero (ξ := -ξ) (ω := ω) (m := j)
-        (fun i _ ↦ by rcases hω i with hi | hi <;> simp [hi])
-        (by rcases hω 0 with h0 | h0 <;> simp_all)
-        (fun i hi ↦ by simpa [partialSum_neg] using hne i hi)
-      simpa [partialSum_neg] using hnpos i hi
-    · have := hneg 1 h1
-      rw [hS1] at this
-      omega
-
 /-- Splitting an event according to the first return of the walk to `0` before time `2 * n`:
 either the walk does not return, or its first return is at an even time `2 * m + 2` after a
 positive or a negative excursion. -/
@@ -253,7 +224,7 @@ private theorem measure_eq_add_sum_excursion (h : IsSimpleRandomWalk P ξ) (E : 
   rw [sum_eq_zero hodd, zero_add]
   refine sum_congr rfl fun m _ ↦ ?_
   have hsplit := h.measure_inter_forall_ne_zero (E ∩ {ω | partialSum ξ (2 * m + 2) ω = 0})
-    (j := 2 * m + 1) (by omega)
+    (m := 2 * m + 1) (by omega)
   have hset (r : ℤ → Prop) : E ∩ {ω | (∀ i ∈ Icc 1 (2 * m + 1), r (partialSum ξ i ω)) ∧
       partialSum ξ (2 * m + 2) ω = 0} = E ∩ {ω | partialSum ξ (2 * m + 2) ω = 0} ∩
         {ω | ∀ i ∈ Icc 1 (2 * m + 1), r (partialSum ξ i ω)} := by
@@ -382,6 +353,39 @@ private theorem measure_timePositive_inter_forall_ne_zero (h : IsSimpleRandomWal
       rw [Set.mem_ofPred_eq, timePositive_eq_zero_of_forall_neg hω] at htp
       exact hk (by omega)
 
+/-- On the paths whose first excursion from `0` has length `2 * m + 2` and a given sign, and
+spends `c` units of time positive, the time spent positive up to time `2 * n` is `c` plus that of
+the walk started afresh at time `2 * m + 2`, which is independent of the excursion. -/
+private theorem measure_timePositive_inter_excursion (h : IsSimpleRandomWalk P ξ) (r : ℤ → Prop)
+    {n k m c : ℕ} (hm : m < n)
+    (hc : ∀ ω, (∀ i ∈ Icc 1 (2 * m + 1), r (partialSum ξ i ω)) →
+      partialSum ξ (2 * m + 2) ω = 0 → timePositive ξ (2 * m + 2) ω = c) :
+    P ({ω | timePositive ξ (2 * n) ω = 2 * k} ∩
+        {ω | (∀ i ∈ Icc 1 (2 * m + 1), r (partialSum ξ i ω)) ∧
+          partialSum ξ (2 * m + 2) ω = 0}) =
+      P {ω | (∀ i ∈ Icc 1 (2 * m + 1), r (partialSum ξ i ω)) ∧ partialSum ξ (2 * m + 2) ω = 0} *
+        P {ω | c + timePositive (fun i ↦ ξ (2 * m + 2 + i)) (2 * (n - m - 1)) ω = 2 * k} := by
+  set L := 2 * (n - m - 1)
+  -- The walk started afresh, read as a walk on `Unit` driven by a sequence of steps.
+  have htp (ω : Ω) : timePositive (fun i (_ : Unit) ↦ ξ (2 * m + 2 + i) ω) L () =
+      timePositive (fun i ↦ ξ (2 * m + 2 + i)) L ω := timePositive_congr fun _ _ ↦ rfl
+  have hset : {ω | timePositive ξ (2 * n) ω = 2 * k} ∩
+      {ω | (∀ i ∈ Icc 1 (2 * m + 1), r (partialSum ξ i ω)) ∧ partialSum ξ (2 * m + 2) ω = 0} =
+      {ω | ((∀ i ∈ Icc 1 (2 * m + 1), r (partialSum ξ i ω)) ∧ partialSum ξ (2 * m + 2) ω = 0) ∧
+        c + timePositive (fun i (_ : Unit) ↦ ξ (2 * m + 2 + i) ω) L () = 2 * k} := by
+    ext ω
+    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, htp]
+    refine ⟨fun ⟨_, hr, h0⟩ ↦ ⟨⟨hr, h0⟩, ?_⟩, fun ⟨⟨hr, h0⟩, _⟩ ↦ ⟨?_, hr, h0⟩⟩ <;>
+    · have key := timePositive_add h0 L
+      rw [hc ω hr h0, show 2 * m + 2 + L = 2 * n by omega] at key
+      omega
+  rw [hset, h.measure_excursion_and_shift_eq_mul r m L
+    (q := fun x ↦ c + timePositive (fun i (_ : Unit) ↦ x i) L () = 2 * k)
+    fun x y hxy hx ↦ by
+      rwa [← timePositive_congr (ξ := fun i (_ : Unit) ↦ x i) (ξ' := fun i (_ : Unit) ↦ y i)
+        (ω := ()) (ω' := ()) hxy]]
+  simp only [htp]
+
 /-- The time spent positive by paths whose first excursion is positive, of length `2 * m + 2`:
 they spend all of it positive, so the walk started afresh at time `2 * m + 2` has to spend
 `2 * (k - m - 1)` units of time positive. -/
@@ -396,30 +400,13 @@ private theorem measure_timePositive_inter_posExcursion (h : IsSimpleRandomWalk 
       if m < k then P {ω | (∀ i ∈ Icc 1 (2 * m + 1), 0 < partialSum ξ i ω) ∧
           partialSum ξ (2 * m + 2) ω = 0} * ((k - m - 1).centralBinom / 4 ^ (k - m - 1)) *
           ((n - k).centralBinom / 4 ^ (n - k)) else 0 := by
-  set L := 2 * (n - m - 1)
-  have htp (ω : Ω) : timePositive (fun i (_ : Unit) ↦ ξ (2 * m + 2 + i) ω) L () =
-      timePositive (fun i ↦ ξ (2 * m + 2 + i)) L ω := timePositive_congr fun _ _ ↦ rfl
   -- On a positive excursion of length `2 * m + 2`, the walk spends all of this time positive.
-  have hset : {ω | timePositive ξ (2 * n) ω = 2 * k} ∩
-      {ω | (∀ i ∈ Icc 1 (2 * m + 1), 0 < partialSum ξ i ω) ∧ partialSum ξ (2 * m + 2) ω = 0} =
-      {ω | ((∀ i ∈ Icc 1 (2 * m + 1), 0 < partialSum ξ i ω) ∧ partialSum ξ (2 * m + 2) ω = 0) ∧
-        2 * m + 2 + timePositive (fun i (_ : Unit) ↦ ξ (2 * m + 2 + i) ω) L () = 2 * k} := by
-    ext ω
-    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, htp]
-    refine ⟨fun ⟨_, hpos, h0⟩ ↦ ⟨⟨hpos, h0⟩, ?_⟩, fun ⟨⟨hpos, h0⟩, _⟩ ↦ ⟨?_, hpos, h0⟩⟩ <;>
-    · have hlast := hpos (2 * m + 1) (mem_Icc.2 ⟨by omega, le_rfl⟩)
-      have h0' : partialSum ξ (2 * m + 1 + 1) ω = 0 := h0
-      have hexc : timePositive ξ (2 * m + 2) ω = 2 * m + 2 := by
-        rw [timePositive_succ, timePositive_eq_self_of_forall_pos hpos, ite_eq_left (by omega)]
-      have key := timePositive_add h0 L
-      rw [hexc, ← show 2 * n = 2 * m + 2 + L by omega] at key
-      omega
-  rw [hset, h.measure_excursion_and_shift_eq_mul (0 < ·) m L
-    (q := fun x ↦ 2 * m + 2 + timePositive (fun i (_ : Unit) ↦ x i) L () = 2 * k)
-    fun x y hxy hx ↦ by
-      rwa [← timePositive_congr (ξ := fun i (_ : Unit) ↦ x i) (ξ' := fun i (_ : Unit) ↦ y i)
-        (ω := ()) (ω' := ()) hxy]]
-  simp only [htp]
+  have hc (ω : Ω) (hpos : ∀ i ∈ Icc 1 (2 * m + 1), 0 < partialSum ξ i ω)
+      (h0 : partialSum ξ (2 * m + 2) ω = 0) : timePositive ξ (2 * m + 2) ω = 2 * m + 2 := by
+    have hlast := hpos (2 * m + 1) (mem_Icc.2 ⟨by omega, le_rfl⟩)
+    rw [show 2 * m + 2 = 2 * m + 1 + 1 by omega] at h0 ⊢
+    rw [timePositive_succ, timePositive_eq_self_of_forall_pos hpos, ite_eq_left (by omega)]
+  rw [h.measure_timePositive_inter_excursion (0 < ·) hm hc]
   split_ifs with hmk
   · -- The walk started afresh at time `2 * m + 2` is a simple random walk.
     have hfresh := ih _ (h.precomp (add_right_injective (2 * m + 2))) (k - m - 1) (by omega)
@@ -428,7 +415,8 @@ private theorem measure_timePositive_inter_posExcursion (h : IsSimpleRandomWalk 
     ext ω
     simp only [Set.mem_ofPred_eq]
     omega
-  · rw [show {ω | 2 * m + 2 + timePositive (fun i ↦ ξ (2 * m + 2 + i)) L ω = 2 * k} = ∅ from
+  · rw [show {ω | 2 * m + 2 + timePositive (fun i ↦ ξ (2 * m + 2 + i)) (2 * (n - m - 1)) ω =
+        2 * k} = ∅ from
       Set.eq_empty_of_forall_notMem fun ω hω ↦ hmk (by rw [Set.mem_ofPred_eq] at hω; omega),
       measure_empty, mul_zero]
 
@@ -447,39 +435,22 @@ private theorem measure_timePositive_inter_negExcursion (h : IsSimpleRandomWalk 
           (P {ω | (∀ i ∈ Icc 1 (2 * m + 1), 0 < partialSum ξ i ω) ∧
             partialSum ξ (2 * m + 2) ω = 0} *
           ((n - k - m - 1).centralBinom / 4 ^ (n - k - m - 1))) else 0 := by
-  set L := 2 * (n - m - 1)
-  have htp (ω : Ω) : timePositive (fun i (_ : Unit) ↦ ξ (2 * m + 2 + i) ω) L () =
-      timePositive (fun i ↦ ξ (2 * m + 2 + i)) L ω := timePositive_congr fun _ _ ↦ rfl
   -- On a negative excursion of length `2 * m + 2`, the walk spends no time positive.
-  have hset : {ω | timePositive ξ (2 * n) ω = 2 * k} ∩
-      {ω | (∀ i ∈ Icc 1 (2 * m + 1), partialSum ξ i ω < 0) ∧ partialSum ξ (2 * m + 2) ω = 0} =
-      {ω | ((∀ i ∈ Icc 1 (2 * m + 1), partialSum ξ i ω < 0) ∧ partialSum ξ (2 * m + 2) ω = 0) ∧
-        timePositive (fun i (_ : Unit) ↦ ξ (2 * m + 2 + i) ω) L () = 2 * k} := by
-    ext ω
-    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, htp]
-    refine ⟨fun ⟨_, hneg, h0⟩ ↦ ⟨⟨hneg, h0⟩, ?_⟩, fun ⟨⟨hneg, h0⟩, _⟩ ↦ ⟨?_, hneg, h0⟩⟩ <;>
-    · have hlast := hneg (2 * m + 1) (mem_Icc.2 ⟨by omega, le_rfl⟩)
-      have h0' : partialSum ξ (2 * m + 1 + 1) ω = 0 := h0
-      have hexc : timePositive ξ (2 * m + 2) ω = 0 := by
-        rw [timePositive_succ, timePositive_eq_zero_of_forall_neg hneg, ite_eq_right (by omega)]
-      have key := timePositive_add h0 L
-      rw [hexc, ← show 2 * n = 2 * m + 2 + L by omega] at key
-      omega
-  rw [hset, h.measure_excursion_and_shift_eq_mul (· < 0) m L
-    (q := fun x ↦ timePositive (fun i (_ : Unit) ↦ x i) L () = 2 * k)
-    fun x y hxy hx ↦ by
-      rwa [← timePositive_congr (ξ := fun i (_ : Unit) ↦ x i) (ξ' := fun i (_ : Unit) ↦ y i)
-        (ω := ()) (ω' := ()) hxy],
-    h.measure_negExcursion_eq]
-  simp only [htp]
+  have hc (ω : Ω) (hneg : ∀ i ∈ Icc 1 (2 * m + 1), partialSum ξ i ω < 0)
+      (h0 : partialSum ξ (2 * m + 2) ω = 0) : timePositive ξ (2 * m + 2) ω = 0 := by
+    have hlast := hneg (2 * m + 1) (mem_Icc.2 ⟨by omega, le_rfl⟩)
+    rw [show 2 * m + 2 = 2 * m + 1 + 1 by omega] at h0 ⊢
+    rw [timePositive_succ, timePositive_eq_zero_of_forall_neg hneg, ite_eq_right (by omega)]
+  rw [h.measure_timePositive_inter_excursion (· < 0) hm hc, h.measure_negExcursion_eq]
+  simp only [zero_add]
   split_ifs with hmk
   · -- The walk started afresh at time `2 * m + 2` is a simple random walk.
     rw [ih _ (h.precomp (add_right_injective (2 * m + 2))) k (by omega),
       show n - m - 1 - k = n - k - m - 1 by omega]
     ring
-  · rw [show {ω | timePositive (fun i ↦ ξ (2 * m + 2 + i)) L ω = 2 * k} = ∅ from
+  · rw [show {ω | timePositive (fun i ↦ ξ (2 * m + 2 + i)) (2 * (n - m - 1)) ω = 2 * k} = ∅ from
       Set.eq_empty_of_forall_notMem fun ω hω ↦ by
-        have := timePositive_le (fun i ↦ ξ (2 * m + 2 + i)) L ω
+        have := timePositive_le (fun i ↦ ξ (2 * m + 2 + i)) (2 * (n - m - 1)) ω
         rw [Set.mem_ofPred_eq] at hω
         omega,
       measure_empty, mul_zero]
@@ -509,14 +480,12 @@ theorem measure_timePositive_eq_centralBinom (h : IsSimpleRandomWalk P ξ) {n k 
     show (range n).filter (· < n - k) = range (n - k) by ext; simp; omega,
     ← sum_mul, ← mul_sum]
   -- Close the recursion with the renewal identity.
-  have hu0 : ((Nat.centralBinom 0 : ℕ) : ℝ≥0∞) / 4 ^ 0 = 1 := by simp
   rcases eq_or_ne k 0 with rfl | hk0
-  · rw [sum_range_zero, Nat.sub_zero, h.sum_measure_excursion_mul hn, ite_eq_right (Ne.symm hn),
-      ite_eq_left rfl, hu0, zero_mul, zero_add, zero_add, one_mul, one_mul, ENNReal.add_halves]
+  · rw [sum_range_zero, Nat.sub_zero, h.sum_measure_excursion_mul hn]
+    simp [Ne.symm hn]
   rw [h.sum_measure_excursion_mul hk0, ite_eq_right hk0]
   rcases eq_or_ne k n with rfl | hkn
-  · rw [ite_eq_left rfl, Nat.sub_self, sum_range_zero, hu0, mul_zero, add_zero, add_zero, mul_one,
-      mul_one, ENNReal.add_halves]
+  · simp
   rw [h.sum_measure_excursion_mul (j := n - k) (by omega), ite_eq_right hkn, zero_add,
     zero_add]
   calc _ = (k.centralBinom : ℝ≥0∞) / 4 ^ k * ((n - k).centralBinom / 4 ^ (n - k)) *
