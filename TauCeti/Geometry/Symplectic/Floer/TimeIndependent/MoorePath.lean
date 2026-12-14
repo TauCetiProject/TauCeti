@@ -210,9 +210,8 @@ hypotheses on `u` are discharged in
 `TauCeti.SmoothTwoForm.IsNondegenerate.floerMoorePath_flow_eq_map_morseLevelPath`. -/
 theorem IsNondegenerate.floerMoorePath_eq_map_morseLevelPath {c : ι → ℝ}
     (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (w : hV.morseBrokenTrajectoryRecords p r c)
-    (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r)
-    (hy : y ∈ hV.flow.unstableSet p ∩ hV.flow.stableSet r)
-    (hwy : ∀ i, f (w.val i) = c i ∧ ∃ t, hV.flow t y = w.val i)
+    (hpr : p ≠ r) (hy : y ∈ hV.flow.unstableSet p ∩ hV.flow.stableSet r)
+    (hwy : ∀ i, ∃ t, hV.flow t y = w.val i)
     (hHt : H = fun _ ↦ -f) (hγu : u = fun z ↦ hV.flow z.1 y) :
     hω.floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁ =
       (hV.morseLevelPath hf hdense w).map ContinuousMap.const' := by
@@ -226,7 +225,7 @@ theorem IsNondegenerate.floerMoorePath_eq_map_morseLevelPath {c : ι → ℝ}
     simpa using tendsto_nhds_unique h₁ (hωe.tendsto_contractibleLoopAction_const
       (hfc.continuousAt (x := r)) (Flow.mem_stableSet.1 hy.2))
   -- The Morse Moore path is the orbit parametrized by the values `f (φ_s y) = -(-f) (φ_s y)`.
-  rw [hV.morseLevelPath_eq_ofLevel hf hdense w hp hr hpr hy hwy]
+  rw [hV.morseLevelPath_eq_ofLevel hf hdense w hpr hy hwy]
   exact hω.floerMoorePath_eq_map_ofLevel hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁ rfl rfl
     (fun _ ↦ (neg_neg _).symm) ..
 
@@ -250,9 +249,8 @@ theorem IsNondegenerate.floerMoorePath_flow_eq_map_morseLevelPath
     (hJg : ∀ s (v w : TangentSpace 𝓘(ℝ, E) (hV.flow s y)),
       ⟪v, w⟫ = ω.eval₂ (hV.flow s y) v (J₀ (hV.flow s y) w)) {c : ι → ℝ}
     (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (w : hV.morseBrokenTrajectoryRecords p r c)
-    (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r)
-    (hy : y ∈ hV.flow.unstableSet p ∩ hV.flow.stableSet r)
-    (hwy : ∀ i, f (w.val i) = c i ∧ ∃ t, hV.flow t y = w.val i) :
+    (hpr : p ≠ r) (hy : y ∈ hV.flow.unstableSet p ∩ hV.flow.stableSet r)
+    (hwy : ∀ i, ∃ t, hV.flow t y = w.val i) :
     hω.floerMoorePath hωe ((hf.contMDiff.neg.comp contMDiff_snd).of_le (by simp))
         (fun _ ↦ hJt) hJ hX ((hV.contMDiff_flow_comp_fst y).of_le (by simp)) (fun _ _ ↦ rfl)
         (hV.isComplexLinearMap_perturbedMFDeriv_flow_comp_fst hω hVg hJg)
@@ -265,8 +263,8 @@ theorem IsNondegenerate.floerMoorePath_flow_eq_map_morseLevelPath
         (AddCircle.tendsto_liftCurry_comp_fst _ _ (Flow.mem_unstableSet.1 hy.1))
         (AddCircle.tendsto_liftCurry_comp_fst _ _ (Flow.mem_stableSet.1 hy.2)) =
       (hV.morseLevelPath hf hdense w).map ContinuousMap.const' :=
-  hω.floerMoorePath_eq_map_morseLevelPath hωe _ _ _ _ _ _ _ _ _ _ _ _ _ hV hf hdense w hp hr hpr
-    hy hwy rfl rfl
+  hω.floerMoorePath_eq_map_morseLevelPath hωe _ _ _ _ _ _ _ _ _ _ _ _ _ hV hf hdense w hpr hy hwy
+    rfl rfl
 
 /-- **The Floer evaluation of the time-independent cylinder of a Morse trajectory into loops.**
 Let `Θ` be a map out of the free loop space sending the constant loops at the critical points of `f`
@@ -282,16 +280,13 @@ theorem IsNondegenerate.map_floerMoorePath_eq_toMoorePath_morseLoopEvaluation {c
     {x x' : criticalPoints 𝓘(ℝ, E) f} (hxx' : x ≠ x')
     (w : hV.morseBrokenTrajectoryRecords x x' ((c ⁻¹' Ioo (f x') (f x)).domRestrict c))
     (hy : y ∈ hV.flow.unstableSet x ∩ hV.flow.stableSet x')
-    (hwy : ∀ i, f (w.val i) = (c ⁻¹' Ioo (f x') (f x)).domRestrict c i ∧
-      ∃ t, hV.flow t y = w.val i)
+    (hwy : ∀ i, ∃ t, hV.flow t y = w.val i)
     (hHt : H = fun _ ↦ -f) (hγu : u = fun z ↦ hV.flow z.1 y) :
     (hω.floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁).map Θ =
       (hV.morseLoopEvaluation hf hdense hΘ x x' w).toMoorePath := by
   rw [IsAdaptedPseudoGradient.toMoorePath_morseLoopEvaluation,
     hω.floerMoorePath_eq_map_morseLevelPath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁
-      hV hf _ w (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x'.property) (Subtype.coe_injective.ne hxx') hy hwy
-      hHt hγu,
+      hV hf _ w (Subtype.coe_injective.ne hxx') hy hwy hHt hγu,
     MoorePath.map_map]
 
 end SmoothTwoForm

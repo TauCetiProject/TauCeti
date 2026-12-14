@@ -820,10 +820,9 @@ theorem morseLevelPath_injective : Injective (hX.morseLevelPath hf hdense) := fu
 If the record `w` lies on the orbit of a point `y` of a trajectory from the critical point `p` to a
 different critical point `r`, its Moore path is the orbit `t ↦ φ_t(y)` read at the speed at which
 `f` decreases along it, `TauCeti.MoorePath.ofLevel`. -/
-theorem morseLevelPath_eq_ofLevel (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0)
-    (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r) {y : M}
+theorem morseLevelPath_eq_ofLevel (hpr : p ≠ r) {y : M}
     (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r)
-    (hwy : ∀ i, f (w.val i) = c i ∧ ∃ t, hX.flow t y = w.val i) :
+    (hwy : ∀ i, ∃ t, hX.flow t y = w.val i) :
     hX.morseLevelPath hf hdense w =
       MoorePath.ofLevel (hX.flow.continuous continuous_id continuous_const)
         (hX.strictAnti_flow_of_mfderiv_ne_zero
@@ -838,7 +837,10 @@ theorem morseLevelPath_eq_ofLevel (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0)
     (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpr
       (hX.flow.isInvariant_unstableSet_inter_stableSet p r s hy)).2.le
   rw [morseLevelPath_apply, Real.coe_toNNReal _ (sub_nonneg.2 hle), sub_sub_cancel]
-  exact hX.morseLevelPoint_eq_of_orbit hf hdense hp hr hpr hy hwy (Or.inr (Or.inr ⟨s, rfl⟩))
+  exact hX.morseLevelPoint_eq_of_orbit hf hdense (hX.mfderiv_eq_zero_of_mem_unstableSet hy.1)
+    (hX.mfderiv_eq_zero_of_mem_stableSet hy.2) hpr hy
+    (fun i ↦ ⟨hX.value_apply_eq_of_mem_morseBrokenTrajectoryRecords w.property i, hwy i⟩)
+    (Or.inr (Or.inr ⟨s, rfl⟩))
 
 end LevelPath
 

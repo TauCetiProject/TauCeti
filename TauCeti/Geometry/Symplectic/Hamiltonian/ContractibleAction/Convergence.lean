@@ -329,12 +329,6 @@ section ConstantLoop
 
 variable {ω : RoughForm I M ℝ 2} {Ham₀ : M → ℝ}
 
-/-- For a weakly exact form, the action of the constant loop at `x` for an autonomous Hamiltonian
-`Ham₀` is `-Ham₀ x`. -/
-theorem IsWeaklyExact.contractibleLoopAction_const_autonomous (hw : IsWeaklyExact ω) (x : M) :
-    contractibleLoopAction ω (fun _ ↦ Ham₀) (fun _ ↦ x) = -Ham₀ x := by
-  rw [hw.contractibleLoopAction_const, intervalIntegral.integral_const, sub_zero, one_smul]
-
 /-- **Actions of constant loops along a convergent curve.** For a weakly exact form and an
 autonomous Hamiltonian `Ham₀` continuous at `x`, if `γ` tends to `x` along a filter `l`, the
 actions of the constant loops at the points `γ i` tend to the action `-Ham₀ x` of the constant loop
