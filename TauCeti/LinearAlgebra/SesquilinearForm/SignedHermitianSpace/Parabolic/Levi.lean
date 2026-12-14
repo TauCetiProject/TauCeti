@@ -158,6 +158,33 @@ theorem eq_hyperbolicLevi_iff
   · rintro ⟨hg, hfirst, hsecond⟩
     exact eq_hyperbolicLevi_of_apply_snd g hg a hfirst hsecond
 
+/-- An isometry of the hyperbolic space preserving the first coordinate subspace acts on the second
+coordinates through an invertible matrix `a`, and on the first coordinate subspace as the Levi
+element `m(a)` does. -/
+theorem exists_hyperbolicLevi_apply_inl_eq
+    (g : ((ι → R) × (ι → R)) ≃ₗ[R] ((ι → R) × (ι → R)))
+    (hg : g ∈ (hyperbolic R σ ε ι).form.isometryGroup) (hfirst : ∀ x, (g (x, 0)).2 = 0) :
+    ∃ a : GL ι R, (∀ x, g (x, 0) = hyperbolicLevi σ a (x, 0)) ∧
+      ∀ y, (g (0, y)).2 = (a : Matrix ι ι R) *ᵥ y := by
+  let A : Matrix ι ι R := LinearMap.toMatrix'
+    ((LinearMap.fst R _ _).comp (g.toLinearMap.comp (LinearMap.inl R _ _)))
+  let D : Matrix ι ι R := LinearMap.toMatrix'
+    ((LinearMap.snd R _ _).comp (g.toLinearMap.comp (LinearMap.inr R _ _)))
+  have hA (x : ι → R) : g (x, 0) = (A *ᵥ x, 0) :=
+    Prod.ext (by simp [A, LinearMap.toMatrix'_mulVec]) (hfirst x)
+  have hD (y : ι → R) : (g (0, y)).2 = D *ᵥ y := by simp [D, LinearMap.toMatrix'_mulVec]
+  -- Pairing `g (x, 0)` with `g (0, y)` shows that `(σ A)ᵀ` is a left inverse of `D`.
+  have hAD : (A.map σ)ᵀ * D = 1 := by
+    ext i j
+    have h := (LinearMap.mem_isometryGroup_iff.1 hg) (Pi.single i 1, 0) (0, Pi.single j 1)
+    simp only [hA, hyperbolic_form_apply, hD] at h
+    rw [Matrix.mul_apply, Matrix.one_apply]
+    simpa [mulVec_single_one, Pi.single_apply, apply_ite σ, eq_comm] using h
+  let a : GL ι R := ⟨D, (A.map σ)ᵀ, mul_eq_one_comm.1 hAD, hAD⟩
+  refine ⟨a, fun x ↦ ?_, hD⟩
+  rw [hA, hyperbolicLevi_apply, Units.inv_mk,
+    transpose_map_transpose_map (fun _ ↦ RingHomInvPair.comp_apply_eq₂), mulVec_zero]
+
 variable {V : Type*} [AddCommGroup V] [Module R V]
   {H : SignedHermitianSpace R V σ ε}
 
