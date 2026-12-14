@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.SU11.PrincipalSeries
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.Monomial
-import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # Matrix elements of the principal series of `SU(1,1)`
