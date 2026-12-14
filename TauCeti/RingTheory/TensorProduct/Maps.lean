@@ -65,7 +65,7 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `AlgHom.map_comp_productMap_includeRight`: changing the coefficient algebra of a product map
   postcomposes its first factor and preserves the canonical inclusion of the second factor.
 * `AlgHom.apply_one_tmul_algebraMap`: an algebra map out of `K ⊗[R] S` sends
-  `1 ⊗ₜ algebraMap A S a` to the image of `a` in `K`.
+  `1 ⊗ₜ algebraMap A S a` to the image of `a` in `L` through `A → K → L`.
 * `LinearMap.tensorProduct_tmul`, `LinearMap.tensorProductEnd_tmul`: the extension of linear maps
   and of endomorphisms sends `a ⊗ f` to `a • f.baseChange A`.
 * `Algebra.TensorProduct.mulLeft`, `Algebra.TensorProduct.mulRight`: the
@@ -588,8 +588,8 @@ theorem apply_tensorProduct_rid {R A B : Type*} [CommSemiring R] [Semiring A] [S
   simpa only [← Algebra.TensorProduct.coe_rid R R A, ← Algebra.TensorProduct.coe_rid R R B,
     AlgHom.toLinearMap_apply] using (LinearMap.rid_rTensor_apply f.toLinearMap t).symm
 
-/-- An algebra map `χ` out of `K ⊗[R] S` sends `1 ⊗ₜ a`, for `a` coming from a ring `A` below `R`,
-to the image of `a` in `K`. -/
+/-- An algebra map `χ : K ⊗[R] S →ₐ[K] L` sends `1 ⊗ₜ algebraMap A S a`, for `a` in a ring `A`
+below `R`, to the image `algebraMap K L (algebraMap A K a)` of `a` in `L` through `A → K → L`. -/
 theorem apply_one_tmul_algebraMap {A R K S L : Type*} [CommSemiring A] [CommSemiring R]
     [Algebra A R] [CommSemiring K] [Algebra R K] [Algebra A K] [IsScalarTower A R K] [Semiring S]
     [Algebra R S] [Algebra A S] [IsScalarTower A R S] [Semiring L] [Algebra K L]

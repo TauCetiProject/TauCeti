@@ -110,7 +110,7 @@ theorem isTamelyRamifiedWRT_of_isTamelyRamifiedAlong [IsNoetherianRing A]
       map_eq_zero_iff _ (IsFractionRing.injective A K)]
     exact nonZeroDivisors.ne_zero hf₀
   rw [Algebra.isTamelyRamifiedWRT_iff_forall_liesOver
-    (IsIntegralClosure.closure_range_eq_top_of_surjective (A := A) (M := .powers f) (C := C) χ hχ)
+    (χ.closure_range_eq_top_of_surjective (A := A) (M := .powers f) (C := C) hχ)
     hQ]
   intro Q _ hQP _
   have : Q.LiesOver (Ideal.span {f}) := ⟨hQP.symm⟩
