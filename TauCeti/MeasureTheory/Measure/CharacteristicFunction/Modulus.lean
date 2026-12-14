@@ -48,7 +48,8 @@ summands with an infinite second moment. The **doubling inequality**
 `μ` on `ℝ`
 (`MeasureTheory.Measure.one_sub_norm_charFun_two_mul_sq_le`).
 A translation does not change the modulus of the characteristic function
-(`MeasureTheory.Measure.norm_charFun_map_add_const`).
+(`MeasureTheory.Measure.norm_charFun_map_add_const`, and
+`MeasureTheory.Measure.norm_charFun_map_sub_const` for a random variable `X - m`).
 
 ## References
 
@@ -77,10 +78,28 @@ theorem norm_charFun_sq_eq_integral_cos_inner {E : Type*} [SeminormedAddCommGrou
     ofReal_re]
 
 /-- A translation does not change the modulus of the characteristic function. -/
+@[simp]
 theorem _root_.MeasureTheory.Measure.norm_charFun_map_add_const {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
     (μ : Measure E) (c t : E) : ‖charFun (μ.map (· + c)) t‖ = ‖charFun μ t‖ := by
   rw [charFun_map_add_const, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
+
+/-- Centring does not change the modulus of the characteristic function. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.norm_charFun_map_sub_const {Ω : Type*}
+    [MeasurableSpace Ω] (P : Measure Ω) (X : Ω → ℝ) (m t : ℝ) :
+    ‖charFun (P.map fun ω ↦ X ω - m) t‖ = ‖charFun (P.map X) t‖ := by
+  by_cases hX : AEMeasurable X P
+  swap
+  · have hXm : ¬AEMeasurable (fun ω ↦ X ω - m) P := fun h ↦ hX (by simpa using h.add_const m)
+    obtain rfl | hP := eq_or_ne P 0
+    · simp
+    rw [Measure.map_of_not_aemeasurable_of_ne_zero hX hP,
+      Measure.map_of_not_aemeasurable_of_ne_zero hXm hP]
+  have h : (P.map fun ω ↦ X ω - m) = (P.map X).map (· + -m) := by
+    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
+    congr 1 with ω
+  rw [h, Measure.norm_charFun_map_add_const]
 
 variable {μ : Measure ℝ}
 

@@ -96,25 +96,16 @@ theorem charFun_map_inv_sqrt_mul_sum_sub {X : ℕ → Ω → ℝ} (hindep : iInd
   simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul] at h
   rwa [div_eq_inv_mul]
 
-/-- Centring does not change the modulus of the characteristic function. -/
-private theorem norm_charFun_map_sub_const {X : Ω → ℝ} (hX : AEMeasurable X P) (m t : ℝ) :
-    ‖charFun (P.map fun ω ↦ X ω - m) t‖ = ‖charFun (P.map X) t‖ := by
-  have h : (P.map fun ω ↦ X ω - m) = (P.map X).map (· + -m) := by
-    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
-    congr 1 with ω
-  rw [h, Measure.norm_charFun_map_add_const]
-
 /-- The characteristic function `χ` of `X - m` is continuous with `‖χ‖ ≤ 1`, and `‖χ‖^ν` is
 integrable when `‖φ‖^ν` is, for the characteristic function `φ` of `X`. -/
 private theorem charFun_map_sub_const_props [IsProbabilityMeasure P] {X : Ω → ℝ}
-    (hX : AEMeasurable X P) {ν : ℕ} (hν : Integrable fun t ↦ ‖charFun (P.map X) t‖ ^ ν)
-    (m : ℝ) :
+    {ν : ℕ} (hν : Integrable fun t ↦ ‖charFun (P.map X) t‖ ^ ν) (m : ℝ) :
     Continuous (charFun (P.map fun ω ↦ X ω - m)) ∧
       (∀ t, ‖charFun (P.map fun ω ↦ X ω - m) t‖ ≤ 1) ∧
       Integrable fun t ↦ ‖charFun (P.map fun ω ↦ X ω - m) t‖ ^ ν :=
   ⟨TauCeti.continuous_charFun_of_opensMeasurableSpace,
-    fun t ↦ (norm_charFun_map_sub_const hX m t).trans_le (norm_charFun_le_one t),
-    hν.congr (.of_forall fun t ↦ by simp only [norm_charFun_map_sub_const hX])⟩
+    fun t ↦ (Measure.norm_charFun_map_sub_const P X m t).trans_le (norm_charFun_le_one t),
+    hν.congr (.of_forall fun t ↦ by simp only [Measure.norm_charFun_map_sub_const])⟩
 
 /-- **Existence of the densities.** Let `X 0, X 1, ...` be independent identically distributed and
 real, and let `|φ|^ν` be integrable for the characteristic function `φ` of `X 0`. Then for every
@@ -127,7 +118,7 @@ theorem localLimit_density_eq_withDensity (X : ℕ → Ω → ℝ)
       volume.withDensity fun x ↦ ENNReal.ofReal (Measure.charFunDensity
         (P.map fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * m)) x) := by
   have := hindep.isProbabilityMeasure
-  obtain ⟨hc, h1, hint⟩ := charFun_map_sub_const_props (hident 0).aemeasurable_fst hν m
+  obtain ⟨hc, h1, hint⟩ := charFun_map_sub_const_props hν m
   refine Measure.eq_withDensity_charFunDensity ?_
   rw [funext (charFun_map_inv_sqrt_mul_sum_sub hindep hident m n)]
   exact integrable_pow_comp_div_sqrt hc.measurable h1 hint hn
@@ -174,7 +165,7 @@ private theorem not_isLatticeLaw_map {X : ℕ → Ω → ℝ}
   rintro ⟨t, ht, h1⟩
   obtain ⟨η, -, hη, hfar⟩ := exists_forall_norm_charFun_sub_le hindep hident hν 0 (abs_pos.2 ht)
   have h := hfar t le_rfl
-  rw [norm_charFun_map_sub_const (hident 0).aemeasurable_fst, h1] at h
+  rw [Measure.norm_charFun_map_sub_const, h1] at h
   linarith
 
 /-- The inversion density of `(√n)⁻¹ (X 0 + ... + X (n - 1) - n m)` is at most `(2π)⁻¹ √n ∫ ‖χ‖ⁿ`,
@@ -213,7 +204,7 @@ private theorem localLimit_density_of_memLp (X : ℕ → Ω → ℝ)
   have hχn (n : ℕ) (t : ℝ) : charFun (P.map fun ω ↦ (√(n : ℝ))⁻¹ *
       (∑ i ∈ Finset.range n, X i ω - n * m)) t = χ (t / √(n : ℝ)) ^ n := by
     rw [charFun_map_inv_sqrt_mul_sum_sub hindep hident, hχdef]
-  obtain ⟨hχc, hχ1, hνχ⟩ := charFun_map_sub_const_props hX0 hν m
+  obtain ⟨hχc, hχ1, hνχ⟩ := charFun_map_sub_const_props hν m
   rw [← hχdef] at hχc hχ1 hνχ
   -- The law of `X 0` is not a lattice law, so the variance is positive.
   have hV := Measure.variance_pos_of_not_isLatticeLaw hX (not_isLatticeLaw_map hindep hident hν)
@@ -262,7 +253,7 @@ theorem localLimit_density_of_not_memLp (X : ℕ → Ω → ℝ)
   intro ε hε
   have hX0 := (hident 0).aemeasurable_fst
   obtain ⟨χ, hχdef⟩ : ∃ χ : ℝ → ℂ, χ = charFun (P.map fun ω ↦ X 0 ω - m) := ⟨_, rfl⟩
-  obtain ⟨hχc, -, hνχ⟩ := charFun_map_sub_const_props hX0 hν m
+  obtain ⟨hχc, -, hνχ⟩ := charFun_map_sub_const_props hν m
   rw [← hχdef] at hχc hνχ
   have hμ : ¬MemLp id 2 (P.map (X 0)) := by
     rwa [memLp_map_measure_iff aestronglyMeasurable_id hX0]
@@ -270,7 +261,7 @@ theorem localLimit_density_of_not_memLp (X : ℕ → Ω → ℝ)
   set M : ℝ := 2 / (π * ε ^ 2)
   obtain ⟨δ, hδ, hnear⟩ := exists_mul_sq_le_one_sub_norm_charFun_sq hμ M
   have hnear' (t : ℝ) (ht : |t| < δ) : M * t ^ 2 ≤ 1 - ‖χ t‖ ^ 2 := by
-    rw [hχdef, norm_charFun_map_sub_const hX0]
+    rw [hχdef, Measure.norm_charFun_map_sub_const]
     exact hnear t ht
   -- Away from `0`, Cramér's condition bounds `‖χ‖` by `η < 1`.
   obtain ⟨η, hη₀, hη, hfar⟩ := exists_forall_norm_charFun_sub_le hindep hident hν m hδ
