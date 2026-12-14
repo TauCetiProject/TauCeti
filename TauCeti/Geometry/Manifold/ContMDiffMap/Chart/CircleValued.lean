@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
-public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Topology.Homotopy.Contractible
+public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.Covering.AddCircle
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
@@ -30,7 +31,7 @@ a nonempty connected subset of `M`. This file shows that the `C^n` maps `g : M �
 `n ≤ ∞`, which vanish on a neighbourhood of `s` form a contractible space for the weak Whitney
 topology (`ContMDiffMap.contractibleSpace_nhdsZeroAddSubgroup_addCircle`). These maps form an
 additive subgroup of the group of `C^n` maps into the circle
-(`ContMDiffMap.nhdsZeroAddSubgroup`), defined for any additive Lie group as target.
+(`ContMDiffMap.nhdsZeroAddSubgroup`).
 
 For `M` the square `[0, 1]²` and `s` its boundary, these maps are the angle functions `g` of the
 unit vector fields `v = (cos (2π g / T), sin (2π g / T))` on the square equal to `∂ₓ` near the
@@ -72,8 +73,6 @@ a point, the degree of a map is locally constant and takes every integer value.
 
 ## Main declarations
 
-* `ContMDiffMap.nhdsZeroAddSubgroup`: the `C^n` maps into an additive Lie group vanishing on a
-  neighbourhood of a set.
 * `ContMDiffMap.contractibleSpace_nhdsZeroAddSubgroup_addCircle`: the `C^n` circle-valued maps
   vanishing near a nonempty connected subset of a compact simply connected manifold form a
   contractible space.
@@ -95,58 +94,6 @@ open scoped Manifold ContDiff TauCeti.ManifoldWeakWhitney
 
 namespace ContMDiffMap
 
-section Subgroup
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
-  {G : Type*} [AddGroup G] [TopologicalSpace G] [ChartedSpace H' G] {n : ℕ∞ω} [LieAddGroup I' n G]
-
-/-- The `C^n` maps into an additive Lie group `G` which vanish on a neighbourhood of `s`. For the
-circle as target, the square as source and its boundary as `s`, these are the angle functions of
-the unit vector fields on the square equal to `∂ₓ` near the boundary. -/
-def nhdsZeroAddSubgroup (s : Set M) : AddSubgroup C^n⟮I, M; I', G⟯ where
-  carrier := {f | ∀ᶠ x in 𝓝ˢ s, f x = 0}
-  zero_mem' := by
-    simp only [mem_ofPred_eq]
-    exact Eventually.of_forall fun _ ↦ rfl
-  add_mem' {f g} hf hg := by
-    simp only [mem_ofPred_eq] at hf hg ⊢
-    filter_upwards [hf, hg] with x hfx hgx
-    simp [hfx, hgx]
-  neg_mem' {f} hf := by
-    simp only [mem_ofPred_eq] at hf ⊢
-    filter_upwards [hf] with x hfx
-    simp [hfx]
-
-/-- A map lies in `nhdsZeroAddSubgroup s` when it vanishes on a neighbourhood of `s`. -/
-@[simp]
-theorem mem_nhdsZeroAddSubgroup_iff {s : Set M} {f : C^n⟮I, M; I', G⟯} :
-    f ∈ nhdsZeroAddSubgroup s ↔ ∀ᶠ x in 𝓝ˢ s, f x = 0 := by
-  simp only [nhdsZeroAddSubgroup]
-  rfl
-
-/-- Vanishing near a larger set gives a smaller subgroup. -/
-theorem nhdsZeroAddSubgroup_antitone {s t : Set M} (hst : s ⊆ t) :
-    nhdsZeroAddSubgroup (I := I) (I' := I') (G := G) (n := n) t ≤ nhdsZeroAddSubgroup s :=
-  fun _ hf ↦ mem_nhdsZeroAddSubgroup_iff.2
-    ((mem_nhdsZeroAddSubgroup_iff.1 hf).filter_mono (nhdsSet_mono hst))
-
-/-- Every map vanishes near the empty set. -/
-@[simp]
-theorem nhdsZeroAddSubgroup_empty :
-    nhdsZeroAddSubgroup (I := I) (I' := I') (G := G) (n := n) (∅ : Set M) = ⊤ :=
-  eq_top_iff.2 fun _ _ ↦ by simp
-
-end Subgroup
-
-end ContMDiffMap
-
-namespace ContMDiffMap
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
@@ -163,7 +110,7 @@ private theorem exists_angleLift [SimplyConnectedSpace M] (hx₀ : x₀ ∈ s) :
       ∃ G : C^n⟮I, M; 𝓘(ℝ), ℝ⟯,
         (∀ x, (G x : AddCircle T) = (g : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) x) ∧ G x₀ = 0 := by
     have h0 : ((0 : ℝ) : AddCircle T) = (g : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) x₀ := by
-      rw [(mem_nhdsZeroAddSubgroup_iff.1 g.property).self_of_nhdsSet x₀ hx₀, AddCircle.coe_zero]
+      rw [apply_eq_zero_of_mem_nhdsZeroAddSubgroup g.property hx₀, AddCircle.coe_zero]
     obtain ⟨G, hG, hGg, hG₀⟩ := (AddCircle.isCoveringMap_coe T).exists_contMDiff_lift
       (AddCircle.isLocalDiffeomorph_coe T n) (g : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯).contMDiff x₀ h0
     exact ⟨⟨G, hG⟩, congrFun hGg, hG₀⟩
@@ -220,13 +167,15 @@ private theorem continuous_angleLift [PreconnectedSpace M]
   have hσ0 : (σ 0 : AddCircle T) = 0 := hσδ 0 (by simpa using hδ)
   refine continuous_iff_continuousAt.2 fun g₀ ↦ ?_
   set f₀ : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯ := (g₀ : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯)
-  have hf₀ : f₀ x₀ = 0 := (mem_nhdsZeroAddSubgroup_iff.1 g₀.property).self_of_nhdsSet x₀ hx₀
+  have hf₀ : f₀ x₀ = 0 := apply_eq_zero_of_mem_nhdsZeroAddSubgroup g₀.property hx₀
   -- Near `g₀` the lift is `G₀ + σ ∘ (g - g₀) - σ 0`, a continuous expression in `g`.
   let F : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯ → C^n⟮I, M; 𝓘(ℝ), ℝ⟯ := fun f ↦
     L g₀ + σn.comp (sub.comp (f.prodMk f₀)) - const (σ 0)
   have hFapply (f : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) (x : M) :
-      F f x = L g₀ x + σ (f x - f₀ x) - σ 0 :=
-    rfl
+      F f x = L g₀ x + σ (f x - f₀ x) - σ 0 := by
+    simp only [F, coe_sub, coe_add, Pi.add_apply, Pi.sub_apply, const_apply]
+    rw [ContMDiffMap.comp_apply, ContMDiffMap.comp_apply, prodMk_apply]
+    simp only [σn, sub, coeFn_mk]
   have hF : Continuous F :=
     (continuous_const.add ((continuous_postcomp_manifoldWeakWhitney σn).comp
       ((continuous_postcomp_manifoldWeakWhitney sub).comp
@@ -241,9 +190,8 @@ private theorem continuous_angleLift [PreconnectedSpace M]
   · have hx := hσδ _ (by simpa [dist_eq_norm] using hg x (mem_univ x))
     rw [Function.comp_apply, hFapply, AddCircle.coe_sub, AddCircle.coe_add, hL, hx, hσ0,
       sub_zero, add_sub_cancel]
-  · have hg₀ : (g : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) x₀ = 0 :=
-      (mem_nhdsZeroAddSubgroup_iff.1 g.property).self_of_nhdsSet x₀ hx₀
-    rw [Function.comp_apply, hFapply, hL₀, hg₀, hf₀, sub_zero, zero_add, sub_self]
+  · rw [Function.comp_apply, hFapply, hL₀, apply_eq_zero_of_mem_nhdsZeroAddSubgroup g.property hx₀,
+      hf₀, sub_zero, zero_add, sub_self]
 
 /-- **Circle-valued maps vanishing near a connected set form a contractible space.** Let `M` be a
 compact, simply connected manifold, possibly with boundary or corners, and `s` a nonempty
@@ -265,8 +213,9 @@ theorem contractibleSpace_nhdsZeroAddSubgroup_addCircle [SimplyConnectedSpace M]
   let K : unitInterval × nhdsZeroAddSubgroup (I := I) (I' := 𝓘(ℝ)) (G := AddCircle T) (n := n) s →
       C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯ := fun p ↦
     q.comp ((const (p.1 : ℝ)).prodMk (L p.2))
-  have hKapply (p) (x : M) : K p x = (((1 - p.1) * L p.2 x : ℝ) : AddCircle T) :=
-    rfl
+  have hKapply (p) (x : M) : K p x = (((1 - p.1) * L p.2 x : ℝ) : AddCircle T) := by
+    rw [ContMDiffMap.comp_apply, prodMk_apply, const_apply]
+    simp only [q, coeFn_mk]
   have hKs (p) : K p ∈ nhdsZeroAddSubgroup (I := I) (I' := 𝓘(ℝ)) (G := AddCircle T) (n := n) s :=
     mem_nhdsZeroAddSubgroup_iff.2 <|
       (angleLift_eventually_eq_zero hL hL₀ hs.isPreconnected hx₀ p.2).mono fun x hx ↦ by
