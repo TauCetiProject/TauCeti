@@ -215,8 +215,7 @@ def coeffSubfield (K : Subfield ℂ) : Subfield (MeromorphicFunction Γ.Compacti
 Laurent `q`-expansion at `D` lie in `K`. -/
 theorem mem_coeffSubfield {K : Subfield ℂ} :
     F ∈ coeffSubfield D K ↔ ∀ n, (laurentQExpansion D F).coeff n ∈ K := by
-  rw [coeffSubfield, Subfield.mem_comap, TauCeti.LaurentSeries.mem_coeffSubfield]
-  rfl
+  rw [coeffSubfield, Subfield.mem_comap, RingHom.coe_coe, TauCeti.LaurentSeries.mem_coeffSubfield]
 
 /-- A meromorphic function lies in `coeffSubfield D K` exactly when its Laurent `q`-expansion at
 `D` is the image of a Laurent series over `K`. -/

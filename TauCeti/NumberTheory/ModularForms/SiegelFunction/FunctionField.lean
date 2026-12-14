@@ -152,6 +152,12 @@ private theorem siegelFunction_div_pow_eq [NeZero N] {α : ℕ} (hα : α < N) (
 private theorem six_mul_div_gcd (N : ℕ) : 6 * (N / Nat.gcd 6 N) = 6 / Nat.gcd 6 N * N := by
   rw [← Nat.mul_div_assoc _ (Nat.gcd_dvd_right 6 N), Nat.div_mul_right_comm (Nat.gcd_dvd_left 6 N)]
 
+/-- If `6k = tN`, then `6k (x / N) = t x`. -/
+private theorem six_mul_mul_div_eq {k t : ℕ} (hN : (N : ℝ) ≠ 0) (hkt : (6 * k : ℝ) = t * N)
+    (x : ℝ) : 6 * k * (x / N) = t * x := by
+  rw [hkt]
+  field_simp
+
 /-- Replacing `a₁` by its residue modulo `N` does not change `g_{a/N}^{12k}` when `6k` is a
 multiple of `N`. -/
 private theorem siegelFunction_div_pow_eq_emod [NeZero N] (a : Fin 2 → ℤ) {k t : ℕ}
@@ -176,15 +182,11 @@ private theorem siegelFunction_div_pow_eq_emod [NeZero N] (a : Fin 2 → ℤ) {k
   · refine ⟨t * ((a 0 % N).toNat : ℕ), ?_⟩
     simp only [Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero]
     push_cast
-    field_simp
-    rw [hkt']
-    ring
+    exact six_mul_mul_div_eq hN hkt' _
   · refine ⟨t * a 1, ?_⟩
     simp only [Fin.mk_one, Fin.isValue, Matrix.cons_val_one, Matrix.cons_val_fin_one]
     push_cast
-    field_simp
-    rw [hkt']
-    ring
+    exact six_mul_mul_div_eq hN hkt' _
 
 /-! ### The Laurent expansion at `∞` -/
 
@@ -203,7 +205,7 @@ private theorem analyticAt_cuspFunction_tprod_and_mem [NeZero N] {K : Subfield �
     rw [norm_zpow, hζ.norm'_eq_one (NeZero.ne N), one_zpow]
   exact ⟨UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow hN hc he,
     TauCeti.LaurentSeries.coe_mem_coeffSubfield.mpr <|
-      UpperHalfPlane.qExpansion_tprod_one_sub_mul_qParam_pow_coeff_mem hN
+      UpperHalfPlane.qExpansion_tprod_one_sub_mul_qParam_pow_coeff_mem (K := K.toSubring) hN
         (fun _ ↦ zpow_mem (hK _ hζ.pow_eq_one) m) hc he⟩
 
 /-- For `0 ≤ α < N` and `6k = tN`, the function `g_{(α/N, β/N)}^{12k}` is meromorphic at `∞`

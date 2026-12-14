@@ -20,8 +20,9 @@ and shows that this property is preserved by the field operations.
 
 * `TauCeti.LaurentSeries.coeffSubfield K`: the Laurent series over `L` with coefficients in `K`.
 * `TauCeti.LaurentSeries.mem_coeffSubfield`: membership is a condition on every coefficient.
-* `TauCeti.LaurentSeries.coe_mem_coeffSubfield`,
-  `TauCeti.LaurentSeries.C_mem_coeffSubfield`: power series and constants with coefficients in `K`.
+* `TauCeti.LaurentSeries.coe_mem_coeffSubfield`, `TauCeti.LaurentSeries.single_mem_coeffSubfield`,
+  `TauCeti.LaurentSeries.C_mem_coeffSubfield`: power series, monomials and constants with
+  coefficients in `K`.
 -/
 
 public noncomputable section
@@ -44,7 +45,9 @@ theorem mem_coeffSubfield {F : LaurentSeries L} : F ∈ coeffSubfield K ↔ ∀ 
   simp
 
 /-- A power series lies in `coeffSubfield K`, as a Laurent series, exactly when all its
-coefficients lie in `K`. -/
+coefficients lie in `K`. It takes priority over `TauCeti.LaurentSeries.mem_coeffSubfield`, so
+`simp` states the condition on the coefficients of the power series. -/
+@[simp high]
 theorem coe_mem_coeffSubfield {p : PowerSeries L} :
     (p : LaurentSeries L) ∈ coeffSubfield K ↔ ∀ n, p.coeff n ∈ K := by
   rw [mem_coeffSubfield]
@@ -54,13 +57,21 @@ theorem coe_mem_coeffSubfield {p : PowerSeries L} :
   · exact K.zero_mem
   · exact h _
 
-/-- A constant Laurent series lies in `coeffSubfield K` exactly when its value lies in `K`. -/
-theorem C_mem_coeffSubfield {c : L} : HahnSeries.C c ∈ coeffSubfield K ↔ c ∈ K := by
+/-- A monomial Laurent series lies in `coeffSubfield K` exactly when its coefficient lies in `K`.
+It takes priority over `TauCeti.LaurentSeries.mem_coeffSubfield`, and since `simp` writes the
+constant `HahnSeries.C c` as `HahnSeries.single 0 c`, it also decides constants. -/
+@[simp high]
+theorem single_mem_coeffSubfield {n : ℤ} {c : L} :
+    HahnSeries.single n c ∈ coeffSubfield K ↔ c ∈ K := by
   rw [mem_coeffSubfield]
-  refine ⟨fun h ↦ by simpa using h 0, fun hc n ↦ ?_⟩
-  rw [HahnSeries.C_apply, HahnSeries.coeff_single]
+  refine ⟨fun h ↦ by simpa using h n, fun hc m ↦ ?_⟩
+  rw [HahnSeries.coeff_single]
   split_ifs
   · exact hc
   · exact K.zero_mem
+
+/-- A constant Laurent series lies in `coeffSubfield K` exactly when its value lies in `K`. -/
+theorem C_mem_coeffSubfield {c : L} : HahnSeries.C c ∈ coeffSubfield K ↔ c ∈ K := by
+  rw [HahnSeries.C_apply, single_mem_coeffSubfield]
 
 end TauCeti.LaurentSeries
