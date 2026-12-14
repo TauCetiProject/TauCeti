@@ -37,6 +37,8 @@ Let `O` be a discrete valuation ring with valuation `v` and uniformizer `ϖ`, an
   `v(π F)` equal to the colength of `π(N)`.
 * `TauCeti.fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq`: a finite `O`-module of length `n`
   has `Fitt₀ = 𝔪 ^ n`.
+* `TauCeti.length_quotient_le_length_of_fittingIdeal_zero_le`: an ideal containing `Fitt₀(Y)` has
+  colength at most the length of `Y`.
 
 ## References
 
@@ -171,5 +173,17 @@ theorem fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq {Y : Type*} [AddCommG
     have : Module.FinitePresentation O (Y ⧸ N) := Module.finitePresentation_of_finite O _
     rw [fittingIdeal_eq_mul_of_exact_of_finitePresentation N.injective_subtype N.mkQ_surjective
       hexact, ih hlen, fittingIdeal_congr e, fittingIdeal_quotient_zero, pow_succ]
+
+/-- **An ideal containing the zeroth Fitting ideal has colength at most the length.** Over a
+discrete valuation ring, if an ideal `J` contains the zeroth Fitting ideal of a finite module `Y`,
+then `O ⧸ J` has length at most that of `Y`. -/
+theorem length_quotient_le_length_of_fittingIdeal_zero_le {Y : Type*} [AddCommGroup Y]
+    [Module O Y] [Module.Finite O Y] {J : Ideal O} (h : fittingIdeal O Y 0 ≤ J) :
+    length O (O ⧸ J) ≤ length O Y := by
+  cases hY : length O Y with
+  | top => exact le_top
+  | coe n =>
+    rw [fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq hY] at h
+    exact (length_quotient_anti h).trans (length_quotient_pow_maximalIdeal O n).le
 
 end TauCeti

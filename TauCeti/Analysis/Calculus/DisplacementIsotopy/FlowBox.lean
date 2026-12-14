@@ -37,6 +37,17 @@ field is as regular as its ingredients: `TauCeti.contDiff_timeDependentFlowBoxPu
 `TauCeti.contDiff_displacementIsotopyGenerator` makes it `C^n` for a `C^(n+1)` field `v`, a `C^n`
 map `h` and a `C^(n+1)` cutoff `ρ`, `1 ≤ n`.
 
+The modification is also small. At a time `τ` it is `v' τ - v τ = G ∘ φ(τ, τ₀)` with
+`G z = Dφ(τ₀, τ)(z) (Z_τ z)`, and the generator `Z_τ` is bounded by `|ρ'(τ)| ε` and
+`|ρ'(τ)| c / (1 - c)`-Lipschitz when the displacement `h - id` is bounded by `ε` and
+`c`-Lipschitz. The derivatives of the time maps are bounded by `exp (K |τ - τ₀|)`
+(`TauCeti.norm_fderiv_timeDependentFlow_le`), and the second derivative of `φ(τ₀, τ)` is bounded
+on a compact set containing the support of `h - id`. So, uniformly over all such `h` with support
+in a fixed compact set and over the times of a compact set, `v'` is `C¹`-close to `v`: its
+difference from `v` is at most `C ε`, and the derivative of that difference is at most
+`C (ε + c / (1 - c))`, for a constant `C` depending only on `v`, `ρ` and the two compact sets
+(`TauCeti.exists_forall_norm_timeDependentFlowBoxPushforward_displacementIsotopyGenerator_sub_le`).
+
 ## Main results
 
 * `TauCeti.timeDependentFlowBoxPushforward_displacementIsotopyGenerator_of_notMem_Ioo`: the
@@ -45,6 +56,10 @@ map `h` and a `C^(n+1)` cutoff `ρ`, `1 ≤ n`.
   `t ↦ (t, φ(τ₀, t) (h_t w))` are integral curves of the steered field.
 * `IsIntegralCurveOn.apply_add_sub_eq_timeDependentFlow_of_displacementIsotopyGenerator`: the
   transit map of the steered field across the slab is `φ(τ₀, τ₁) ∘ h`.
+* `TauCeti.exists_forall_norm_timeDependentFlowBoxPushforward_displacementIsotopyGenerator_sub_le`:
+  the steered field is a
+  `C¹`-small change of `v` when the displacement `h - id` is small, with Lipschitz constant small,
+  and supported in a fixed compact set.
 
 ## References
 
@@ -106,3 +121,73 @@ theorem IsIntegralCurveOn.apply_add_sub_eq_timeDependentFlow_of_displacementIsot
   have hend := hγ.apply_add_sub_eq_of_displacementIsotopyGenerator hρc hρ₀ hρ₁ hτ hγa
   rw [comp_apply, Homeomorph.symm_apply_eq] at hend
   simpa using hend
+
+namespace TauCeti
+
+/-- **The steered field is a `C¹`-small change of the field.** Let `v` be jointly `C²`, let `T` be
+a compact set of times, `B` a compact subset of `E` and `ρ` a `C¹` function with `|ρ| ≤ 1`. There
+is a constant `C` such that, for every differentiable map `h` whose displacement `h - id` is
+`c`-Lipschitz with `c < 1`, bounded by `ε` and supported in `B`, the steered field `v'` differs
+from `v` at every time `τ ∈ T` by at most `C ε`, and the derivative of `v' τ - v τ` has norm at
+most `C (ε + c / (1 - c))`. -/
+theorem exists_forall_norm_timeDependentFlowBoxPushforward_displacementIsotopyGenerator_sub_le
+    (hvs : ContDiff ℝ 2 fun p : ℝ × E ↦ v p.1 p.2) {T : Set ℝ} (hT : IsCompact T) {B : Set E}
+    (hB : IsCompact B) (hρ : ∀ τ, |ρ τ| ≤ 1) (hρc : ContDiff ℝ 1 ρ) :
+    ∃ C, 0 ≤ C ∧ ∀ {h : E → E} {c : ℝ≥0} (hu : LipschitzWith c fun z ↦ h z - z) (hc : c < 1)
+      {ε : ℝ}, Differentiable ℝ h → (support fun z ↦ h z - z) ⊆ B → (∀ z, ‖h z - z‖ ≤ ε) →
+      ∀ τ ∈ T, ∀ y,
+        ‖timeDependentFlowBoxPushforward hv τ₀ (displacementIsotopyGenerator hu hc hρ) τ y -
+            v τ y‖ ≤ C * ε ∧
+        ‖fderiv ℝ (fun y ↦ timeDependentFlowBoxPushforward hv τ₀
+            (displacementIsotopyGenerator hu hc hρ) τ y - v τ y) y‖ ≤ C * (ε + c / (1 - c)) := by
+  -- Bounds, uniform on the compact sets, for `D²φ`, for `ρ'` and for `exp (K |τ - τ₀|)`.
+  obtain ⟨M₂, hM₂⟩ := exists_forall_norm_fderiv_fderiv_timeDependentFlow_le hv hvs τ₀ hT hB
+  obtain ⟨Mρ, hMρ⟩ := hT.exists_bound_of_continuousOn (hρc.continuous_deriv le_rfl).continuousOn
+  obtain ⟨Mφ, hMφ⟩ := hT.exists_bound_of_continuousOn
+    (f := fun τ ↦ Real.exp (K * |τ - τ₀|)) (by fun_prop)
+  refine ⟨|Mρ| * (|Mφ| + |M₂|) * (|Mφ| + 1), by positivity, ?_⟩
+  intro h c hu hc ε hh hsupp hε τ hτ y
+  set Z := displacementIsotopyGenerator hu hc hρ
+  set z := timeDependentFlow v hv τ τ₀ y
+  have hε0 : 0 ≤ ε := (norm_nonneg _).trans (hε y)
+  have hac : 0 ≤ (c : ℝ) / (1 - c) := div_nonneg c.coe_nonneg (sub_pos.2 (by exact_mod_cast hc)).le
+  have hρτ : |deriv ρ τ| ≤ |Mρ| := (hMρ τ hτ).trans (le_abs_self _)
+  have hexp : Real.exp (K * |τ - τ₀|) ≤ |Mφ| :=
+    (le_abs_self _).trans ((hMφ τ hτ).trans (le_abs_self _))
+  -- The generator is bounded by `|ρ'| ε` and `|ρ'| c / (1 - c)`-Lipschitz, and vanishes off `B`.
+  have hZ : ‖Z τ z‖ ≤ |Mρ| * ε := (norm_displacementIsotopyGenerator_le hu hc hρ hε τ z).trans
+    (mul_le_mul_of_nonneg_right hρτ hε0)
+  have hDZ : ‖fderiv ℝ (Z τ) z‖ ≤ |Mρ| * (c / (1 - c)) := by
+    refine (norm_fderiv_le_of_lipschitz ℝ (lipschitzWith_displacementIsotopyGenerator hu hc hρ τ)
+      (x₀ := z)).trans ?_
+    push_cast [NNReal.coe_sub hc.le, Real.norm_eq_abs]
+    rw [mul_assoc, ← div_eq_mul_inv]
+    exact mul_le_mul_of_nonneg_right hρτ hac
+  have hDAZ : ‖fderiv ℝ (fderiv ℝ (timeDependentFlow v hv τ₀ τ)) z‖ * ‖Z τ z‖ ≤
+      |M₂| * (|Mρ| * ε) := by
+    by_cases hz : z ∈ B
+    · exact mul_le_mul ((hM₂ τ hτ z hz).trans (le_abs_self _)) hZ (norm_nonneg _)
+        (abs_nonneg _)
+    · have hZ0 : Z τ z = 0 := notMem_support.1 fun hz' ↦
+        hz (hsupp (support_displacementIsotopyGenerator_subset hu hc hρ τ hz'))
+      rw [hZ0, norm_zero, mul_zero]
+      positivity
+  constructor
+  · refine (norm_timeDependentFlowBoxPushforward_sub_le Z τ y).trans
+      ((mul_le_mul hexp hZ (norm_nonneg _) (abs_nonneg _)).trans ?_)
+    nlinarith [abs_nonneg Mρ, abs_nonneg Mφ, abs_nonneg M₂, mul_nonneg (abs_nonneg Mρ) hε0,
+      mul_nonneg (mul_nonneg (abs_nonneg Mρ) (abs_nonneg Mφ)) hε0]
+  · refine (norm_fderiv_timeDependentFlowBoxPushforward_sub_le hvs (fun z ↦
+      (hasFDerivAt_displacementIsotopyGenerator hu hc hρ τ (hh _)).differentiableAt) y).trans
+      ((mul_le_mul hexp (add_le_add (mul_le_mul hexp hDZ (norm_nonneg _) (abs_nonneg _)) hDAZ)
+        (by positivity) (abs_nonneg _)).trans ?_)
+    have hkey : |Mφ| * (c / (1 - c)) + |M₂| * ε ≤ (|Mφ| + |M₂|) * (ε + c / (1 - c)) := by
+      nlinarith [mul_nonneg (abs_nonneg Mφ) hε0, mul_nonneg (abs_nonneg M₂) hac]
+    calc |Mφ| * (|Mφ| * (|Mρ| * (c / (1 - c))) + |M₂| * (|Mρ| * ε))
+        = |Mρ| * (|Mφ| * (c / (1 - c)) + |M₂| * ε) * |Mφ| := by ring
+      _ ≤ |Mρ| * ((|Mφ| + |M₂|) * (ε + c / (1 - c))) * (|Mφ| + 1) := by
+        gcongr
+        linarith
+      _ = _ := by ring
+
+end TauCeti

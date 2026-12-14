@@ -28,11 +28,15 @@ by `g`, that is `ι' ≫ f = g ≫ ι`. Then for every line-bundle class `a` on 
 the intersection number of `a` with the cycle `f_* C' = n C`
 (`LineBundleClass.intersectionNumber_pullback_of_finrank_eq` and
 `LineBundleClass.intersectionNumber_pullback_of_isDominant`). Curves contracted by `f` are
-treated by `LineBundleClass.intersectionNumber_eq_zero_of_eq_comp`.
+treated by `LineBundleClass.intersectionNumber_eq_zero_of_eq_comp`. For a finite modification
+`g`, such as the normalization of a singular curve, the factor is one: intersection numbers with
+`C` may be computed on `C'` (`LineBundleClass.intersectionNumber_comp_of_isModification`).
 
 ## Main results
 
 * `LineBundleClass.intersectionNumber_comp_of_finrank_eq`: `(a · (g ≫ ι)) = n · (a · ι)`.
+* `LineBundleClass.intersectionNumber_comp_of_isModification`: `(a · (g ≫ ι)) = (a · ι)` for a
+  finite modification `g`.
 * `LineBundleClass.intersectionNumber_pullback_of_finrank_eq` and
   `LineBundleClass.intersectionNumber_pullback_of_isDominant`: the projection formula
   `(f^* a · C') = n · (a · C)`.
@@ -75,6 +79,16 @@ theorem intersectionNumber_comp_of_finrank_eq [Flat g] {n : ℕ} (hg : ∀ x, g.
     intersectionNumber k (g ≫ ι) a = n * intersectionNumber k ι a := by
   rw [intersectionNumber_def, intersectionNumber_def, ← pullback_comp,
     eulerDegree_pullback_of_finrank_eq k g hg]
+
+/-- **Intersection numbers with a finite modification of a curve.** If `g : C' ⟶ C` is a finite
+modification over `k` from an integral scheme onto a curve `ι : C ⟶ X`, as in
+`LineBundleClass.eulerDegree_pullback_of_isModification`, for instance the normalization of `C`,
+then every class `a` on `X` has the same intersection number with `C'`, mapping to `X` by
+`g ≫ ι`, as with `C`. -/
+theorem intersectionNumber_comp_of_isModification [IsIntegral C'] [IsModification g]
+    (a : LineBundleClass X) : intersectionNumber k (g ≫ ι) a = intersectionNumber k ι a := by
+  rw [intersectionNumber_def, intersectionNumber_def, ← pullback_comp,
+    eulerDegree_pullback_of_isModification k g]
 
 /-- **The projection formula.** Let `ι : C ⟶ X` and `ι' : C' ⟶ X'` be curves, `f : X' ⟶ X` a
 morphism and `g : C' ⟶ C` a finite flat morphism of constant rank `n` with `ι' ≫ f = g ≫ ι`, where

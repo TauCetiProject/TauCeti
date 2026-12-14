@@ -72,6 +72,8 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   along the direction `e`, and equals `r` at the point `r i e`.
 * `Circle.exp_pow_eq_neg_one` and `Circle.mixed_power_rotation_factor`: power identities for
   complex exponentials on the circle.
+* `Complex.exists_circle_eq_add_div_two`: every point of the closed unit disc is the midpoint of
+  two points of the circle.
 * `Circle.exists_pow_nat_eq` and `Circle.instRootableByNat`: the circle group has roots of every
   positive integral degree.
 * `Circle.isSquare`: every point of the circle is a square.
@@ -325,6 +327,25 @@ theorem continuousAt_exp_neg_arg {x : ℂ} (hx : x ≠ 0) :
 /-- The phase `x ↦ exp (-i arg x)` is continuous on the punctured plane. -/
 theorem continuousOn_exp_neg_arg : ContinuousOn (fun c : ℂ => exp (-Complex.arg c)) {0}ᶜ :=
   fun _ hx => (continuousAt_exp_neg_arg hx).continuousWithinAt
+
+/-- Every complex number in the closed unit disc is the midpoint of two points of the unit
+circle. -/
+theorem _root_.Complex.exists_circle_eq_add_div_two {c : ℂ} (hc : ‖c‖ ≤ 1) :
+    ∃ u v : Circle, c = ((u : ℂ) + v) / 2 := by
+  set φ := Real.arccos ‖c‖
+  refine ⟨exp (c.arg + φ), exp (c.arg - φ), ?_⟩
+  have hcos : Complex.cos φ = ‖c‖ := by
+    rw [← Complex.ofReal_cos, Real.cos_arccos (by linarith [norm_nonneg c]) hc]
+  have hexp := Complex.two_cos (φ : ℂ)
+  rw [neg_mul, Complex.exp_neg] at hexp
+  have hnorm :
+      (‖c‖ : ℂ) = (Complex.exp (φ * Complex.I) + (Complex.exp (φ * Complex.I))⁻¹) / 2 := by
+    rw [← hcos]
+    linear_combination hexp / 2
+  rw [coe_exp, coe_exp, Complex.ofReal_add, Complex.ofReal_sub, add_mul, sub_mul,
+    Complex.exp_add, Complex.exp_sub]
+  conv_lhs => rw [← Complex.norm_mul_exp_arg_mul_I c, hnorm]
+  ring
 
 /-- Every point of the circle is a square on the circle. -/
 theorem isSquare (z : Circle) : IsSquare z :=
