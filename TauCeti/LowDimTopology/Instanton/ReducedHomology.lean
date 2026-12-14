@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.Tactic.LinearCombination
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
-import TauCeti.RingTheory.PowerBasis
+import TauCeti.RingTheory.Adjoin.Polynomial.Basic
 
 /-!
 # Frøyshov's reduced instanton homology
