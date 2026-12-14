@@ -607,7 +607,8 @@ theorem TendstoUniformlyOn.tendsto_intervalIntegral_comp {ι β E : Type*} [Unif
 open MeasureTheory in
 /-- For `φ` integrable under a finite measure `ρ` on `ℝ` and every `a`, the truncation
 `x ↦ φ (max x a)` is integrable. -/
-theorem MeasureTheory.Integrable.comp_max {ρ : Measure ℝ} {φ : ℝ → ℝ} [IsFiniteMeasure ρ]
+theorem MeasureTheory.Integrable.comp_max {E : Type*} [NormedAddCommGroup E]
+    {ρ : Measure ℝ} {φ : ℝ → E} [IsFiniteMeasure ρ]
     (hφρ : Integrable φ ρ) (a : ℝ) : Integrable (fun x ↦ φ (max x a)) ρ := by
   have hmax : Measurable fun x : ℝ ↦ max x a := measurable_id.max measurable_const
   -- The law of `max x a` lives on the support of `ρ` and the point `a`.
@@ -622,12 +623,14 @@ theorem MeasureTheory.Integrable.comp_max {ρ : Measure ℝ} {φ : ℝ → ℝ} 
       simp [Measure.dirac_apply' _ hs, hx] at h0
   have hm : AEStronglyMeasurable φ (ρ.map fun x ↦ max x a) :=
     (hφρ.aestronglyMeasurable.add_measure aestronglyMeasurable_dirac).mono_ac hac
-  refine (hφρ.abs.add (integrable_const |φ a|)).mono' (hm.comp_aemeasurable hmax.aemeasurable)
+  refine (hφρ.norm.add (integrable_const ‖φ a‖)).mono' (hm.comp_aemeasurable hmax.aemeasurable)
     (ae_of_all _ fun x ↦ ?_)
-  rw [Real.norm_eq_abs, Pi.add_apply]
+  rw [Pi.add_apply]
   rcases le_total x a with hxa | hxa
-  · rw [max_eq_right hxa]; linarith [abs_nonneg (φ x)]
-  · rw [max_eq_left hxa]; linarith [abs_nonneg (φ a)]
+  · rw [max_eq_right hxa]
+    exact le_add_of_nonneg_left (norm_nonneg _)
+  · rw [max_eq_left hxa]
+    exact le_add_of_nonneg_right (norm_nonneg _)
 
 namespace Monotone
 
