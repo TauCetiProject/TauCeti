@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Projective
 public import TauCeti.RingTheory.GradedAlgebra.PositivePart
-public import TauCeti.Algebra.Module.Projective.Reduction.Lift
 public import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Module.Projective.Reduction.Lift
 
 /-!
 # Projectivity of the fibre of a graded module
@@ -45,22 +46,26 @@ theorem projective_of_ker_eq_positivePart_smul_top [Module.Projective A M]
     have hc : algebraMap k A (ε a) ∈ positivePart 𝒜 := by
       simpa only [sub_sub_cancel] using sub_mem ha (hε a)
     simpa using congrArg ε (algebraMap_eq_zero_of_mem_positivePart hc)
-  let π : M →ₛₗ[ε.toRingHom] Q :=
+  let π : M →ₛₗ[(ε : A →+* k)] Q :=
     { toFun := fun x => q x
       map_add' := q.map_add
-      map_smul' := fun a x => q.map_smul_of_smul_top_le_ker _ hqker.ge (hε a) x }
+      map_smul' := fun a x => by
+        rw [AlgHom.coe_toRingHom]
+        exact q.map_smul_of_smul_top_le_ker _ hqker.ge (hε a) x }
   apply projective_of_reduction (f := π)
-    ε.augmentation_surjective hsurj
+    (by simpa only [AlgHom.coe_toRingHom] using ε.augmentation_surjective) hsurj
   intro x
   constructor
   · intro hx
     have hx' : x ∈ positivePart 𝒜 • (⊤ : Submodule k M) :=
       hqker ▸ (LinearMap.mem_ker.mpr hx)
     have hle : positivePart 𝒜 • (⊤ : Submodule k M) ≤
-        (RingHom.ker ε.toRingHom • (⊤ : Submodule A M)).restrictScalars k :=
+        (RingHom.ker (ε : A →+* k) • (⊤ : Submodule A M)).restrictScalars k :=
       Submodule.smul_le.mpr fun a ha y _ => by
         rw [Submodule.restrictScalars_mem]
-        exact Submodule.smul_mem_smul (RingHom.mem_ker.mpr (hεzero a ha)) Submodule.mem_top
+        refine Submodule.smul_mem_smul (RingHom.mem_ker.mpr ?_) Submodule.mem_top
+        rw [AlgHom.coe_toRingHom]
+        exact hεzero a ha
     exact hle hx'
   · intro hx
     exact π.map_eq_zero_of_mem_ker_smul_top hx

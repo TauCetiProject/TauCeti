@@ -132,7 +132,7 @@ theorem bijective_liftBaseChange_of_fiber [Module.Projective A M]
       (by simpa only [positivePart_def] using hqker.ge)
       (by simpa only [positivePart_def] using hε a) x
   have h𝒜 : ∀ p < 0, 𝒜 p = ⊥ :=
-    eq_bot_of_neg_of_forall_sub_algebraMap_mem_positivePart fun a =>
+    eq_bot_of_neg_of_forall_exists_sub_algebraMap_mem_positivePart fun a =>
       ⟨ε a, by simpa only [positivePart_def] using hε a⟩
   let f := fiberComparison 𝒜 G H σ hσ
   have hQ : ∀ p < bM, H.piece p = ⊥ := by

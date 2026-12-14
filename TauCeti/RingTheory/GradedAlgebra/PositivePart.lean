@@ -71,8 +71,8 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
   vanishes in negative degrees, `A⁺` is a two-sided ideal, and so is `A⁺ · A⁺`
   (`TauCeti.mul_mem_positivePart_mul_positivePart_of_left` and its mirror).
 * `TauCeti.algebraMap_eq_zero_of_mem_positivePart`: a scalar in the positive part is zero.
-* `TauCeti.eq_bot_of_neg_of_forall_sub_algebraMap_mem_positivePart`: if every element is a
-  scalar modulo the positive part, the negative-degree pieces vanish.
+* `TauCeti.eq_bot_of_neg_of_forall_exists_sub_algebraMap_mem_positivePart`: if every element
+  is a scalar modulo the positive part, the negative-degree pieces vanish.
 * `TauCeti.exists_sub_algebraMap_mem_positivePart`: when `A` vanishes in negative degrees and
   `A⁰ = R · 1`, every element is a scalar modulo `A⁺`.
 * `TauCeti.Indecomposables.map_id`, `TauCeti.Indecomposables.map_comp`: functoriality of the
@@ -255,17 +255,18 @@ variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {𝒜 : ℤ → Submo
   [GradedAlgebra 𝒜]
 
 /-- If every element is a scalar modulo the positive part, all negative-degree pieces vanish. -/
-theorem eq_bot_of_neg_of_forall_sub_algebraMap_mem_positivePart
+theorem eq_bot_of_neg_of_forall_exists_sub_algebraMap_mem_positivePart
     (h : ∀ a : A, ∃ c : R, a - algebraMap R A c ∈ positivePart 𝒜) :
     ∀ p < 0, 𝒜 p = ⊥ := by
   intro p hp
   refine (Submodule.eq_bot_iff _).mpr fun a ha => ?_
   obtain ⟨c, hc⟩ := h a
-  have hz := mem_positivePart_iff.mp hc p hp.le
-  simpa only [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub,
+  have hz : GradedAlgebra.proj 𝒜 p (a - algebraMap R A c) = 0 := by
+    rw [GradedAlgebra.proj_apply]
+    exact mem_positivePart_iff.mp hc p hp.le
+  rwa [map_sub, GradedAlgebra.proj_apply, GradedAlgebra.proj_apply,
     DirectSum.decompose_of_mem_same 𝒜 ha,
-    DirectSum.decompose_of_mem_ne 𝒜 (SetLike.algebraMap_mem_graded 𝒜 c) hp.ne',
-    sub_zero] using hz
+    DirectSum.decompose_of_mem_ne 𝒜 (SetLike.algebraMap_mem_graded 𝒜 c) hp.ne', sub_zero] at hz
 
 /-- **Over a connected grading every element is a scalar modulo `A⁺`**: if `A` vanishes in
 negative degrees and its degree-zero piece is `R · 1`, then `a - c · 1` lies in the positive part
