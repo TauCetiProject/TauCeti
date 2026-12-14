@@ -14,9 +14,10 @@ import TauCeti.MeasureTheory.Function.Lp.Translation
 
 Multiplying an operator-valued symbol by a character `𝐞 ⟪·, c⟫` preserves `IsFourierSymbol`,
 every `FourierMultiplierBound` and the optimal norm `fourierMultiplierNorm`. On the physical
-side the new multiplier is the old one followed by the translation by `c`, by
-`fourierInv_fourierChar_smul`, and translations preserve `Lᵖ` seminorms. The statements hold for
-arbitrary complex Banach fibres and every exponent, including when the multiplier norm is infinite.
+side the new multiplier is the old one followed by the translation `g ↦ fun x ↦ g (x + c)` (by
+`-c`, as in `fourierInv_fourierChar_smul`), and translations preserve `Lᵖ` seminorms. The
+statements hold for arbitrary complex Banach fibres and every exponent, including when the
+multiplier norm is infinite.
 
 Together with the affine invariance in `TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables`
 this gives invariance of the multiplier norm under modulation, translation and invertible linear
@@ -63,7 +64,7 @@ variable {V X Y : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {p : ℝ≥0∞} {m : V → X →L[ℂ] Y} {C : ℝ≥0}
 
 /-- Multiplying the symbol by the character `𝐞 ⟪·, c⟫` preserves a multiplier bound. On the
-physical side this composes the multiplier with the translation by `c`. -/
+physical side this composes the multiplier with the translation `g ↦ fun x ↦ g (x + c)`. -/
 theorem FourierMultiplierBound.fourierChar_smul (h : FourierMultiplierBound p m C) (c : V) :
     FourierMultiplierBound p (fun ξ ↦ (𝐞 ⟪ξ, c⟫ : ℂ) • m ξ) C := by
   refine fourierMultiplierBound_iff.mpr ⟨h.isFourierSymbol.fourierChar_smul c, fun a ha hap ↦ ?_⟩
