@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 import Mathlib.Analysis.Convex.Deriv
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Hazard
 
@@ -120,6 +122,10 @@ theorem gaussianHazard_mul_one_sub_cdf (x : ℝ) :
   norm_num
   field_simp
 
+/-- At the mode, `λ(0) = 1/√(π/2)`. -/
+@[simp] theorem gaussianHazard_zero : gaussianHazard 0 = (√(π / 2))⁻¹ := by
+  rw [← inv_millsRatio, millsRatio_zero]
+
 /-- The Mills ratio solves `R′(x) = x R(x) − 1`. -/
 theorem hasDerivAt_millsRatio (x : ℝ) : HasDerivAt millsRatio (x * millsRatio x - 1) x := by
   have hφ := gaussianPDFReal_pos 0 1 x one_ne_zero
@@ -144,11 +150,13 @@ theorem mul_millsRatio_lt_one (x : ℝ) : x * millsRatio x < 1 := by
   have hφ := gaussianPDFReal_pos 0 1 x one_ne_zero
   nlinarith
 
-/-- **Comparison lemma for the Mills ratio.** Let `u` have derivative `u′` on `[x, ∞)`, be
-bounded above there, and satisfy `y u(y) − 1 − u′(y) < 0` for `y > x`, that is, let `u` be a
-strict subsolution of `R′ = y R − 1` on `(x, ∞)`. Then `u(x) < R(x)`. -/
+/-- **Comparison lemma for the Mills ratio.** Let `u` be continuous on `[x, ∞)`, have derivative
+`u′` on `(x, ∞)`, be bounded above on `[x, ∞)`, and satisfy `y u(y) − 1 − u′(y) < 0` for
+`y > x`, that is, let `u` be a strict subsolution of `R′ = y R − 1` on `(x, ∞)`. Then
+`u(x) < R(x)`. -/
 theorem lt_millsRatio_of_hasDerivAt {u u' : ℝ → ℝ} {x : ℝ}
-    (hu : ∀ y ∈ Ici x, HasDerivAt u (u' y) y) (hu' : ∀ y ∈ Ioi x, y * u y - 1 - u' y < 0)
+    (hc : ContinuousOn u (Ici x)) (hu : ∀ y ∈ Ioi x, HasDerivAt u (u' y) y)
+    (hu' : ∀ y ∈ Ioi x, y * u y - 1 - u' y < 0)
     (hbdd : BddAbove (u '' Ici x)) : u x < millsRatio x := by
   -- `g(y) = (R(y) − u(y)) e^{−y²/2}` has derivative `e^{−y²/2} (y u(y) − 1 − u′(y)) < 0`, because
   -- the terms in `R` cancel by `R′ = y R − 1`, and `g` has no negative limit points at `∞`.
@@ -158,20 +166,21 @@ theorem lt_millsRatio_of_hasDerivAt {u u' : ℝ → ℝ} {x : ℝ}
   set e : ℝ → ℝ := fun y ↦ Real.exp (-(y ^ 2 / 2)) with he
   set g : ℝ → ℝ := fun y ↦ √(2 * π) * (1 - cdf (gaussianReal 0 1) y) - u y * e y with hg
   have he' (y : ℝ) : HasDerivAt e (-y * e y) y := by
-    convert (((hasDerivAt_pow 2 y).div_const 2).neg).exp using 1
-    simp [he]
-    ring
-  have hg' : ∀ y ∈ Ici x, HasDerivAt g (e y * (y * u y - 1 - u' y)) y := by
+    simpa only [he, mul_comm] using TauCeti.hasDerivAt_exp_neg_sq_div_two y
+  have hg' : ∀ y ∈ Ioi x, HasDerivAt g (e y * (y * u y - 1 - u' y)) y := by
     intro y hy
     convert ((hasDerivAt_cdf_gaussianReal 0 one_ne_zero y).const_sub 1).const_mul (√(2 * π)) |>.sub
       ((hu y hy).mul (he' y)) using 1
     simp only [he, exp_neg_sq_div_two_eq_mul_gaussianPDFReal]
     ring
   have hanti : StrictAntiOn g (Ici x) := by
-    refine strictAntiOn_of_deriv_neg (convex_Ici x)
-      (fun y hy ↦ (hg' y hy).continuousAt.continuousWithinAt) fun y hy ↦ ?_
+    refine strictAntiOn_of_deriv_neg (convex_Ici x) (fun y hy ↦
+      ((((hasDerivAt_cdf_gaussianReal 0 one_ne_zero y).const_sub 1).const_mul
+        (√(2 * π))).continuousAt.continuousWithinAt.sub
+        ((hc y hy).mul (he' y).continuousAt.continuousWithinAt)))
+      fun y hy ↦ ?_
     rw [interior_Ici] at hy
-    rw [(hg' y (le_of_lt hy)).deriv]
+    rw [(hg' y hy).deriv]
     exact mul_neg_of_pos_of_neg (Real.exp_pos _) (hu' y hy)
   -- `g` is bounded below by `√(2π) (1 − Φ(y)) − C e^{−y²/2}`, which tends to `0`.
   have hlim : Tendsto (fun y ↦ √(2 * π) * (1 - cdf (gaussianReal 0 1) y) - C * e y) atTop
@@ -218,12 +227,10 @@ theorem sqrt_sq_add_four_sub_div_two_lt_millsRatio (x : ℝ) :
   set s : ℝ → ℝ := fun y ↦ √(y ^ 2 + 4)
   have hs (y : ℝ) : 0 < s y := Real.sqrt_pos.2 (by positivity)
   have hs2 (y : ℝ) : s y ^ 2 = y ^ 2 + 4 := Real.sq_sqrt (by positivity)
-  have hds (y : ℝ) : HasDerivAt s (y / s y) y := by
-    convert ((hasDerivAt_pow 2 y).add_const 4).sqrt (by positivity) using 1
-    simp only [s]
-    field_simp
-    ring
+  have hds (y : ℝ) : HasDerivAt s (y / s y) y :=
+    Real.hasDerivAt_sqrt_sq_add (p := 4) y (by positivity)
   refine lt_millsRatio_of_hasDerivAt (u := fun y ↦ (s y - y) / 2) (u' := fun y ↦ (y / s y - 1) / 2)
+    (fun y _ ↦ (((hds y).sub (hasDerivAt_id y)).div_const 2).continuousAt.continuousWithinAt)
     (fun y _ ↦ ((hds y).sub (hasDerivAt_id y)).div_const 2) (fun y _ ↦ ?_) ⟨|x| + 1, ?_⟩
   · -- `y u − 1 − u′ = (y (y² + 3) − s (1 + y²)) / (2 s)`.
     have key := mul_sq_add_three_lt_sqrt_mul y
@@ -237,9 +244,10 @@ theorem sqrt_sq_add_four_sub_div_two_lt_millsRatio (x : ℝ) :
   · rintro _ ⟨y, hy, rfl⟩
     dsimp only
     have hsy : s y ≤ |y| + 2 := by
-      simp only [s]
-      rw [Real.sqrt_le_left (by positivity)]
-      nlinarith [sq_abs y, abs_nonneg y]
+      have h4 : √(4 : ℝ) = 2 := by
+        rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]
+      have h := Real.sqrt_add_le_add_sqrt (y ^ 2) 4
+      rwa [Real.sqrt_sq_eq_abs, h4] at h
     simp only [mem_Ici] at hy
     rcases le_total 0 y with h0 | h0
     · rw [abs_of_nonneg h0] at hsy
@@ -303,8 +311,7 @@ theorem gaussianHazard_mul_sub_lt_one (x : ℝ) :
   have hR := millsRatio_pos x
   have hlow := sqrt_sq_add_four_sub_div_two_lt_millsRatio x
   have hs2 : √(x ^ 2 + 4) ^ 2 = x ^ 2 + 4 := Real.sq_sqrt (by positivity)
-  have hs0 := Real.sqrt_nonneg (x ^ 2 + 4)
-  have hsx' : -x < √(x ^ 2 + 4) := by nlinarith
+  have hsx' : -x < √(x ^ 2 + 4) := by linarith [Real.add_sqrt_sq_add_pos (p := 4) (by norm_num) x]
   -- `r² + x r − 1 = (r − a)(r + a + x)` with `a = (√(x² + 4) − x)/2`.
   have hpos : 0 < millsRatio x ^ 2 + x * millsRatio x - 1 := by
     have : millsRatio x ^ 2 + x * millsRatio x - 1 =
