@@ -357,7 +357,7 @@ theorem sum_closedLaw [NeZero J] {α : Fin J → ℝ} (hα : ∀ j, 0 < α j) {�
     (hφ : ∀ j r, 1 ≤ r → 0 < φ j r) (N : ℕ) : ∑ n : ClosedState J N, closedLaw α φ N n = 1 :=
   sum_closedLaw_of_ne_zero (normalizingConstant_pos hα hφ N).ne'
 
-/-- **Partial balance makes the product weights stationary.** For a Metzler routing matrix,
+/-- **The product weights are stationary.** For a Metzler routing matrix,
 positive service rates and a solution `α ≥ 0` of the traffic equations
 `α j ∑_{k ≠ j} lam j k = ∑_{k ≠ j} α k lam k j`, the product weights on the states with `N`
 customers are annihilated by the generator. -/
