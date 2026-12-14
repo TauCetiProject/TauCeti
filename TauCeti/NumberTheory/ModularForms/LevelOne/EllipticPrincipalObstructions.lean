@@ -215,7 +215,7 @@ theorem existsUnique_natDegree_le_and_aeval_j_eq {f : ℍ → ℂ}
     (hN : ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction 1 f) 0) :
     ∃! P : ℂ[X], P.natDegree ≤ N ∧ ∀ τ, aeval (j τ) P = f τ := by
   obtain ⟨P, hPdeg, hPf⟩ := exists_natDegree_le_and_aeval_j_eq (R := ℂ) hf hinv hmer hN
-    (fun n hn ↦ by simp)
+    (fun n _ ↦ by simp)
   refine ⟨P, ⟨hPdeg, hPf⟩, fun Q hQ ↦ ?_⟩
   apply aeval_j_injective (R := ℂ) (by simpa using Function.injective_id)
   funext τ
@@ -323,8 +323,7 @@ theorem ellipticBasisCoeff_eq_zero_of_lt (a b n r : ℕ) (h : a + b + r < n) :
   rw [orderTop_laurentQExpansion_ellipticBasisFunction]
   apply WithTop.coe_lt_coe.mpr
   push_cast
-  have hn : (a : ℤ) + (b : ℤ) + (r : ℤ) < (n : ℤ) := by exact_mod_cast h
-  omega
+  exact Int.neg_lt_neg (by exact_mod_cast h)
 
 @[simp]
 theorem ellipticBasisCoeff_diagonal (a b r : ℕ) :
@@ -412,14 +411,14 @@ theorem ellipticCandidatePolynomial_eq_factor_mul (a b N : ℕ)
       ellipticFactor a b * ∑ r, C (u r) * X ^ (r : ℕ) := by
   rw [ellipticCandidatePolynomial, Finset.mul_sum]
   apply Finset.sum_congr rfl
-  intro r hr
+  intro r _
   simp [ellipticBasis, Algebra.smul_def, mul_left_comm]
 
 theorem natDegree_ellipticCandidatePolynomial_le {a b N : ℕ} (h : a + b ≤ N)
     (u : Fin (N - (a + b) + 1) → ℂ) :
     (ellipticCandidatePolynomial a b N u).natDegree ≤ N := by
   apply Polynomial.natDegree_sum_le_of_forall_le
-  intro r hr
+  intro r _
   refine (Polynomial.natDegree_smul_le _ _).trans ?_
   rw [natDegree_ellipticBasis]
   omega
@@ -429,7 +428,7 @@ theorem ellipticFactor_dvd_ellipticCandidatePolynomial (a b N : ℕ)
     ellipticFactor a b ∣ ellipticCandidatePolynomial a b N u := by
   unfold ellipticCandidatePolynomial
   apply Finset.dvd_sum
-  intro r hr
+  intro r _
   refine ⟨C (u r) * X ^ (r : ℕ), ?_⟩
   simp [ellipticBasis, Algebra.smul_def, mul_left_comm]
 
@@ -462,7 +461,7 @@ theorem laurentQExpansion_ellipticCandidateFunction (a b N : ℕ)
   rw [Polynomial.laurentQExpansion_aeval_j]
   rw [ellipticCandidatePolynomial, eval₂_finsetSum]
   apply Finset.sum_congr rfl
-  intro r hr
+  intro r _
   rw [eval₂_smul]
   simp only [RingHom.comp_apply, HahnSeries.C_mul_eq_smul]
   change u r • eval₂ (HahnSeries.C.comp (algebraMap ℂ ℂ))
@@ -488,7 +487,7 @@ def ellipticPrincipalMap (a b N : ℕ) (u : Fin (N - (a + b) + 1) → ℂ) :
     simp only [ellipticPrincipalMap, Pi.smul_apply, smul_eq_mul]
     rw [Finset.mul_sum]
     apply Finset.sum_congr rfl
-    intro r hr
+    intro r _
     simp only [RingHom.id_apply]
     ring
 
@@ -551,10 +550,10 @@ def SatisfiesEllipticObstructions {a b N : ℕ} (h : a + b ≤ N) (c : Fin (N + 
     congr 1
     rw [Finset.mul_sum]
     apply Finset.sum_congr rfl
-    intro r hr
+    intro r _
     rw [Finset.mul_sum]
     apply Finset.sum_congr rfl
-    intro i hi
+    intro i _
     ring
 
 @[simp]
@@ -665,7 +664,7 @@ theorem neg_le_meromorphicOrderAt_ellipticCandidateFunction {a b N : ℕ}
     (ellipticCandidateFunction a b N u)).coeff n = 0
   rw [laurentQExpansion_ellipticCandidateFunction, HahnSeries.coeff_sum]
   apply Finset.sum_eq_zero
-  intro r hr
+  intro r _
   rw [HahnSeries.coeff_smul]
   apply mul_eq_zero_of_right
   apply HahnSeries.coeff_eq_zero_of_lt_orderTop
@@ -673,8 +672,8 @@ theorem neg_le_meromorphicOrderAt_ellipticCandidateFunction {a b N : ℕ}
   have hrN : a + b + (r : ℕ) ≤ N := by
     have := r.isLt
     omega
-  have hrN' : (a : ℤ) + (b : ℤ) + (r : ℕ) ≤ (N : ℤ) := by exact_mod_cast hrN
-  have hneg : -(N : ℤ) ≤ -((a : ℤ) + (b : ℤ) + (r : ℕ)) := by omega
+  have hneg : -(N : ℤ) ≤ -((a : ℤ) + (b : ℤ) + (r : ℕ)) :=
+    Int.neg_le_neg (by exact_mod_cast hrN)
   exact hn.trans_le (WithTop.coe_le_coe.mpr hneg)
 
 /-- The complete actual-function realization predicate for elliptic zeros and prescribed
@@ -716,7 +715,7 @@ theorem isEllipticPrincipalRealization_iff {a b N : ℕ} (h : a + b ≤ N)
   constructor
   · intro hf
     obtain ⟨P, hPdeg, hPf⟩ := exists_natDegree_le_and_aeval_j_eq (R := ℂ) hf.holo
-      hf.invariant hf.meromorphic hf.poleOrder (fun n hn ↦ by simp)
+      hf.invariant hf.meromorphic hf.poleOrder (fun n _ ↦ by simp)
     have hdiv : ellipticFactor a b ∣ P :=
       (ellipticFactor_dvd_iff_orders_of_aeval_j_eq hPf a b).mpr ⟨hf.order_ρ, hf.order_I⟩
     obtain ⟨u, huP⟩ := exists_ellipticCandidatePolynomial_eq_of_dvd hPdeg hdiv
