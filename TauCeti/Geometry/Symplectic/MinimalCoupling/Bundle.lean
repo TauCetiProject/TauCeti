@@ -250,7 +250,7 @@ private theorem mvfderiv_minimalCouplingPrimitive_zeroSection (x : M)
     (fun _ hZ ↦ hΩπ.clm_bundle_apply₂_trivial (V₁ := V) (V₂ := V)
       (hZ.comp _ (mdifferentiableAt_proj V)) hWd)
     (mdifferentiableAt_proj V) (mdifferentiableAt_sectionCoord_snd _) (zeroSection_snd F V x) ξ
-  rw [hfun, mvfderiv_const_smul hpair, smul_apply, hprod, alongMap_proj_snd_eq_connector,
+  rw [hfun, TauCeti.mvfderiv_const_smul hpair, smul_apply, hprod, alongMap_proj_snd_eq_connector,
     smul_eq_mul, div_eq_inv_mul]
   dsimp only [zeroSection_proj, W]
   -- The sides differ only in the fibre, `V (zeroSection F V x).proj` or `V x`, in which the

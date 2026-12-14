@@ -15,8 +15,8 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 
 For a map `T : X → X` and a set `A ⊆ X`, the positive return time
 `TauCeti.positiveReturnTime T A x : ℕ∞` is the least `n ≥ 1` with `T^[n] x ∈ A`, and `∞` if there
-is none. It is Mathlib's hitting time `MeasureTheory.hittingAfter` of the orbit process
-`n ↦ T^[n]` after time `1`, and it is measurable for measurable `T` and `A`.
+is none. It is Mathlib's hitting time `Function.hittingAfter` of the orbit
+`n ↦ T^[n] x` after time `1`, and it is measurable for measurable `T` and `A`.
 
 For a measure-preserving equivalence, `TauCeti.lintegral_positiveReturnTime_eq_measure`
 computes the extended integral of the return time over `A` as the measure of the set of points
@@ -64,24 +64,24 @@ variable {X : Type*}
 type of `hittingAfter`, and its order, `1`, `⊤` and casts from `ℕ` are definitionally those of
 `WithTop ℕ`; the lemmas below use this to state the `hittingAfter` API in `ℕ∞`. -/
 noncomputable def positiveReturnTime (T : X → X) (A : Set X) : X → ℕ∞ :=
-  hittingAfter (fun n x ↦ T^[n] x) A 1
+  fun x ↦ Function.hittingAfter (fun n ↦ T^[n] x) A 1
 
 /-- The positive return time is Mathlib's hitting time of the orbit process after time `1`. -/
 theorem positiveReturnTime_eq_hittingAfter (T : X → X) (A : Set X) :
-    positiveReturnTime T A = hittingAfter (fun n x ↦ T^[n] x) A 1 :=
+    positiveReturnTime T A = fun x ↦ Function.hittingAfter (fun n ↦ T^[n] x) A 1 :=
   (rfl)
 
 /-- The return time is at most `k` exactly when the orbit visits `A` at some time in `[1, k]`. -/
 theorem positiveReturnTime_le_iff {T : X → X} {A : Set X} {x : X} {k : ℕ} :
     positiveReturnTime T A x ≤ k ↔ ∃ i ∈ Icc 1 k, T^[i] x ∈ A := by
   rw [positiveReturnTime_eq_hittingAfter]
-  exact hittingAfter_le_iff
+  exact Function.hittingAfter_le_iff
 
 /-- The return time is `≥ 1`: time `0` does not count as a return. -/
 theorem one_le_positiveReturnTime (T : X → X) (A : Set X) (x : X) :
     1 ≤ positiveReturnTime T A x := by
   rw [positiveReturnTime_eq_hittingAfter]
-  exact le_hittingAfter x
+  exact Function.start_le_hittingAfter _ A 1
 
 /-- The return time is never `0`. -/
 @[simp]
@@ -99,7 +99,7 @@ theorem lt_positiveReturnTime_iff {T : X → X} {A : Set X} {x : X} {k : ℕ} :
 theorem positiveReturnTime_le_of_mem {T : X → X} {A : Set X} {x : X} {n : ℕ} (hn : 0 < n)
     (hx : T^[n] x ∈ A) : positiveReturnTime T A x ≤ n := by
   rw [positiveReturnTime_eq_hittingAfter]
-  exact hittingAfter_le_of_mem (by omega) hx
+  exact Function.hittingAfter_le_of_mem (by omega) hx
 
 /-- The return time is `n ≥ 1` exactly when the orbit visits `A` at time `n` and not before. -/
 theorem positiveReturnTime_eq_coe_iff {T : X → X} {A : Set X} {x : X} {n : ℕ} (hn : 0 < n) :
@@ -119,7 +119,7 @@ theorem positiveReturnTime_eq_coe_iff {T : X → X} {A : Set X} {x : X} {n : ℕ
 theorem positiveReturnTime_eq_top_iff {T : X → X} {A : Set X} {x : X} :
     positiveReturnTime T A x = ⊤ ↔ ∀ n, 0 < n → T^[n] x ∉ A := by
   rw [positiveReturnTime_eq_hittingAfter]
-  exact hittingAfter_eq_top_iff.trans <| forall_congr' fun n ↦ by
+  exact Function.hittingAfter_eq_top_iff.trans <| forall_congr' fun n ↦ by
     rw [Nat.one_le_iff_ne_zero, Nat.pos_iff_ne_zero]
 
 /-- The return time is finite exactly when the orbit returns to `A`. -/
@@ -130,8 +130,8 @@ theorem positiveReturnTime_ne_top_iff {T : X → X} {A : Set X} {x : X} :
 /-- At a finite return time, the orbit is in `A`. -/
 theorem iterate_toNat_positiveReturnTime_mem {T : X → X} {A : Set X} {x : X}
     (h : positiveReturnTime T A x ≠ ⊤) : T^[(positiveReturnTime T A x).toNat] x ∈ A := by
-  have hmem := hittingAfter_mem_set_of_ne_top (u := fun n x ↦ T^[n] x) (s := A) (n := 1) h
-  rw [← positiveReturnTime_eq_hittingAfter] at hmem
+  have hmem : T^[WithTop.untopA (positiveReturnTime T A x)] x ∈ A :=
+    Function.hittingAfter_mem_of_ne_top (f := fun n ↦ T^[n] x) (A := A) (t₀ := 1) h
   obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 h
   simpa [← hn] using hmem
 
@@ -161,7 +161,7 @@ after any time `n`, is measurable as an `ℕ∞`-valued map. It is a stopping ti
 filtration. -/
 theorem measurable_hittingAfter_iterate {f : X → X} (hf : Measurable f) {A : Set X}
     (hA : MeasurableSet A) (n : ℕ) :
-    Measurable (β := ℕ∞) (hittingAfter (fun k x ↦ f^[k] x) A n) :=
+    Measurable (β := ℕ∞) (fun x ↦ Function.hittingAfter (fun k ↦ f^[k] x) A n) :=
   -- `ℕ∞` carries the discrete measurable structure and `WithTop ℕ` the Borel one; the identity
   -- from the countable type `WithTop ℕ` to `ℕ∞` is measurable.
   (measurable_of_countable (α := WithTop ℕ) (β := ℕ∞) id).comp

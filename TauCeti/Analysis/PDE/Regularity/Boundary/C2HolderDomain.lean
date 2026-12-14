@@ -15,7 +15,7 @@ import TauCeti.Analysis.Holder.C2HolderBoundary.Flattening
 import TauCeti.Analysis.PDE.Regularity.Boundary.Curved.SecondDerivatives
 import TauCeti.Analysis.PDE.Regularity.Hessian.DivergenceForm
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
-import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Topology.Compactness.Compact

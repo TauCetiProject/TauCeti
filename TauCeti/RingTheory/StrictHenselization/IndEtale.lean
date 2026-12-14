@@ -46,7 +46,7 @@ instance indEtale : Algebra.IndEtale R (algebra R Ω) :=
   ⟨ObjectProperty.of_essentiallySmall_index
     (((ColimitPresentation.colimit (diagram R Ω)).ofIso (algebraIsoColimitDiagram R Ω).symm).reindex
       (equivSmallModel.{u} (Neighbourhood R Ω)).functor)
-    fun _ => Neighbourhood.etale R Ω _⟩
+    fun _ => Neighbourhood.etale _⟩
 
 -- The strict henselization is flat over the base ring.
 example : Module.Flat R (algebra R Ω) := inferInstance
