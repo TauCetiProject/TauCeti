@@ -175,8 +175,10 @@ theorem tendsto_inv_mul_log_wedgeNorm_cocycle_apply_iff (hx : IsUnit (A x)) {l :
 
 /-- If `f` and `g` converge to the same limits, then `limUnder F f = limUnder F g`. -/
 theorem _root_.Filter.limUnder_congr_of_tendsto_iff {α X : Type*} [TopologicalSpace X]
-    [T2Space X] [Nonempty X] {F : Filter α} [F.NeBot] {f g : α → X}
+    [T2Space X] [Nonempty X] {F : Filter α} {f g : α → X}
     (h : ∀ l, Tendsto f F (𝓝 l) ↔ Tendsto g F (𝓝 l)) : limUnder F f = limUnder F g := by
+  rcases F.eq_or_neBot with rfl | _
+  · simp [limUnder]
   by_cases hf : ∃ l, Tendsto f F (𝓝 l)
   · obtain ⟨l, hl⟩ := hf
     rw [hl.limUnder_eq, ((h l).1 hl).limUnder_eq]
