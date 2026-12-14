@@ -16,8 +16,8 @@ For `s > d / 2`, `d` the dimension of `E`, the real functions in the Sobolev spa
 closed under pointwise multiplication (`TemperedDistribution.mul_mem_realSobolevFunctions`), because
 they are bounded. This file shows that the endpoint `s = d / 2` is excluded: in the plane, `d = 2`,
 some real function `f ∈ H¹` has `f ^ 2 ∉ H¹`
-(`TemperedDistribution.exists_mul_self_notMem_realSobolevFunctions_one`). More generally, in
-dimension `d ≥ 2` the space `H^{1,d}` is not an algebra
+(`TemperedDistribution.exists_mul_self_notMem_realSobolevFunctions_one_of_finrank_eq_two`). More
+generally, in dimension `d ≥ 2` the space `H^{1,d}` is not an algebra
 (`TemperedDistribution.exists_mul_self_notMem_realSobolevFunctions_one_finrank`).
 
 The example is the element of `W^{1,2}(E)` that `TauCeti.exists_w1p_not_exists_w1p_value_ae_eq_mul`
@@ -71,7 +71,8 @@ space `H^s` are closed under multiplication for `s > 1`
 has `f ^ 2 ∉ H¹`. One example is `f(x) = χ(x) (-log ‖x‖) ^ (1/4)` for a bump function `χ` equal
 to `1` near the origin. This is the case `d = 2` of
 `TemperedDistribution.exists_mul_self_notMem_realSobolevFunctions_one_finrank`. -/
-theorem exists_mul_self_notMem_realSobolevFunctions_one (hE : finrank ℝ E = 2) :
+theorem exists_mul_self_notMem_realSobolevFunctions_one_of_finrank_eq_two
+    (hE : finrank ℝ E = 2) :
     ∃ f ∈ realSobolevFunctions E 1 2, f * f ∉ realSobolevFunctions E 1 2 := by
   -- Generalize the exponent `2` to `p = d`, on which the `Fact (1 ≤ p)` instance depends.
   suffices h : ∀ (p : ℝ≥0∞) [Fact (1 ≤ p)], p = finrank ℝ E →
