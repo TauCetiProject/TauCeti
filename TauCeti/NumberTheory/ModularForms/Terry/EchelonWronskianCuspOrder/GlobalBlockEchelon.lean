@@ -92,7 +92,7 @@ theorem reindexBlockRowChange_det_ne_zero {β : Type*} [Finite β] [DecidableEq 
     {m : β → ℕ} {n : ℕ} (e : Fin n ≃ (Σ b, Fin (m b)))
     (U : ∀ b, Matrix (Fin (m b)) (Fin (m b)) ℂ)
     (hU : ∀ b, (U b).det ≠ 0) : (reindexBlockRowChange e U).det ≠ 0 := by
-  letI : Fintype β := Fintype.ofFinite β
+  let : Fintype β := Fintype.ofFinite β
   rw [reindexBlockRowChange, Matrix.det_reindex_self]
   exact blockRowChange_det_ne_zero m U hU
 
@@ -259,7 +259,7 @@ theorem exists_reindexed_equalShift_echelon {β : Type*} [Finite β]
       (∀ i j, (e i).1 ≠ (e j).1 → U i j = 0) ∧
       Function.Injective (fun i => (p i : ℂ) + shift (e i).1) := by
   classical
-  letI : Fintype β := Fintype.ofFinite β
+  let : Fintype β := Fintype.ofFinite β
   let aσ : (Σ b, Fin (m b)) → ℤ → ℂ := fun x => a (e.symm x)
   have hbelowσ : ∀ b i k, k < lower b → aσ ⟨b, i⟩ k = 0 := by
     intro b i k hk
@@ -318,7 +318,7 @@ theorem exists_reindexed_equalShift_echelon_of_unique {β : Type*}
       (∀ i j, (e i).1 ≠ (e j).1 → U i j = 0) ∧
       Function.Injective (fun i ↦ (p i : ℂ) + shift (e i).1) := by
   classical
-  letI : Fintype β := Fintype.ofFinite β
+  let : Fintype β := Fintype.ofFinite β
   have hwindow : ∀ b, ∃ N : ℤ, lower b ≤ N ∧
       ∀ x : Fin (m b) → ℂ, (∀ k, lower b ≤ k → k ≤ N →
         coefficientEval (fun i t ↦ a (e.symm ⟨b, i⟩) t) k x = 0) → x = 0 := by
