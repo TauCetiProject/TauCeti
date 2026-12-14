@@ -5,9 +5,7 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import TauCeti.Probability.PointProcess.Poisson.Basic
-import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.ExpNegBounds
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 
