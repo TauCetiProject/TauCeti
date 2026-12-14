@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
+public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
+import TauCeti.Analysis.Normed.Module.RademacherSum.SimpleRandomWalk
 
 /-!
 # Binary witnesses for growth of supremum-norm transform bounds
@@ -21,10 +23,15 @@ Before that disagreement its increments alternate between one and minus one. At 
 first disagreement the next increment is reversed, and all later increments vanish.
 The alternating transform instead adds one at every step in the sampled leaf coordinate.
 
+Independent real-sign randomization places a scalar random walk on that diagonal. Its mean
+absolute value is at least `√(n / 2)`, by
+`TauCeti.sqrt_card_div_two_le_expect_abs_sum_units`. The randomized Lᵖ seminorm therefore has
+that lower bound for every exponent at least one, under any probability law on the leaves.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
-  §4.2, proof of Theorem 4.2.19, pp. 294–296.
+  §4.2, proof of Theorem 4.2.19, pp. 294–296, and §4.3, pp. 306–309.
 -/
 
 public section
@@ -32,7 +39,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Finset
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal BigOperators
 
 namespace TauCeti
 
@@ -133,6 +140,56 @@ theorem le_eLpNorm_paleyWalshProcess_sup_alternating (n : ℕ)
     (f := fun _ : Fin n → Bool ↦ (n : ℝ)) aestronglyMeasurable_const
     (fun w ↦ by simpa using le_norm_paleyWalshProcess_sup_alternating n w)
   simpa [eLpNorm_const _ hp (NeZero.ne μ), Real.eNorm_eq_ofReal] using h
+
+private theorem sup_randomized_diagonal (n : ℕ) (ε : Fin n → ℤˣ)
+    (w : Fin n → Bool) :
+    (∑ i : Fin n, ε i •
+      paleyWalshIncrement (finiteWordBits n) (paleyWalshSupAmplitudes n) i w) w =
+        ∑ i : Fin n, ε i • ((-1 : ℝ) ^ (i : ℕ)) := by
+  rw [Finset.sum_apply]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Units.smul_def, Pi.smul_apply, sup_increment]
+  simp [Units.smul_def]
+
+/-- Independent sign randomization of the bounded supremum-norm witness has Lᵖ seminorm
+at least `√(n / 2)` for every `1 ≤ p`, under any probability law on the sampled leaves. -/
+theorem sqrt_le_rademacherELpNorm_paleyWalshSupAmplitudes (n : ℕ)
+    (μ : Measure (Fin n → Bool)) [IsProbabilityMeasure μ] {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    ENNReal.ofReal (Real.sqrt (n / 2)) ≤
+      rademacherELpNorm (fun i : Fin n ↦
+        paleyWalshIncrement (finiteWordBits n) (paleyWalshSupAmplitudes n) i) p μ := by
+  let S (ε : Fin n → ℤˣ) : ℝ := ∑ i, ε i • ((-1 : ℝ) ^ (i : ℕ))
+  have havg : Real.sqrt (n / 2) ≤ 𝔼 ε : Fin n → ℤˣ, ‖S ε‖ := by
+    have hflip : (𝔼 ε : Fin n → ℤˣ, ‖S ε‖) =
+        𝔼 ε : Fin n → ℤˣ, |∑ i, ((ε i : ℤ) : ℝ)| := by
+      simpa [S, Units.smul_def, zsmul_eq_mul, Real.norm_eq_abs] using
+        expect_sum_units_smul_units_smul (fun i : Fin n ↦ (-1 : ℤˣ) ^ (i : ℕ))
+          (fun x : ℝ ↦ ‖x‖) (fun _ ↦ (1 : ℝ))
+    rw [hflip]
+    simpa only [Fintype.card_fin] using sqrt_card_div_two_le_expect_abs_sum_units (ι := Fin n)
+  have hscalar : ENNReal.ofReal (Real.sqrt (n / 2)) ≤
+      eLpNorm S p (uniformOn Set.univ) := by
+    calc
+      _ ≤ ENNReal.ofReal (𝔼 ε : Fin n → ℤˣ, ‖S ε‖) := ENNReal.ofReal_le_ofReal havg
+      _ = eLpNorm S 1 (uniformOn Set.univ) := by
+        rw [eLpNorm_one_eq_lintegral_eNorm (.of_discrete : AEStronglyMeasurable S _),
+          ← ofReal_integral_norm_eq_lintegral_eNorm (Set.integrable_uniformOn _ S),
+          Probability.integral_uniformOn_univ_eq_expect]
+      _ ≤ _ := eLpNorm_le_eLpNorm_of_exponent_le hp
+  refine hscalar.trans ?_
+  rw [rademacherELpNorm_def]
+  refine eLpNorm_mono_eNorm .of_discrete fun ε ↦ ?_
+  have hdiag (w : Fin n → Bool) : ‖S ε‖ ≤
+      ‖∑ i : Fin n, ε i •
+        paleyWalshIncrement (finiteWordBits n) (paleyWalshSupAmplitudes n) i w‖ := by
+    dsimp only [S]
+    rw [← sup_randomized_diagonal n ε w]
+    exact norm_le_pi_norm _ w
+  have h := eLpNorm_mono (p := p) (μ := μ) (f := fun _ : Fin n → Bool ↦ S ε)
+    aestronglyMeasurable_const hdiag
+  rw [eLpNorm_const _ (zero_lt_one.trans_le hp).ne' (NeZero.ne μ)] at h
+  simpa only [measure_univ, ENNReal.one_rpow, mul_one, eNorm_eq_self] using h
 
 /-- A uniform real-sign Paley–Walsh transform bound on the real supremum-norm space
 with `2 ^ n` coordinates is at least `n / 2`. The tests may use any probability law on

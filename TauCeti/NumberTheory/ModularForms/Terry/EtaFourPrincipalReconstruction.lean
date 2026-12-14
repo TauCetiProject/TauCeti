@@ -96,7 +96,7 @@ theorem exists_aeval_j_eq {f : ℍ → ℂ} (hf : IsEtaFourWeakForm f) :
     ∃ P : ℂ[X], ∀ τ, etaFour τ * aeval (j τ) P = f τ := by
   obtain ⟨P, hP⟩ := TauCeti.ModularForm.exists_aeval_j_eq
     hf.gauge_mdiff hf.gauge_invariant hf.meromorphicAt_gauge
-    (fun n hn ↦ ⟨(UpperHalfPlane.laurentQExpansion 1 (etaFourGauge f)).coeff n, rfl⟩)
+    (fun n _ ↦ ⟨(UpperHalfPlane.laurentQExpansion 1 (etaFourGauge f)).coeff n, rfl⟩)
   exact ⟨P, fun τ ↦ by rw [hP, etaFour_mul_gauge]⟩
 
 /-- The polynomial representing an eta-four weak form is unique. -/
@@ -282,12 +282,12 @@ theorem isEtaFourWeakForm_reconstruction (N : ℕ) (c : Fin (N + 1) → ℂ) :
 /-- Reconstruction is visibly the sum of the `N + 1` principal forms. -/
 theorem etaFourReconstruction_apply (N : ℕ) (c : Fin (N + 1) → ℂ) (τ : ℍ) :
     etaFourReconstruction N c τ = ∑ r, c r * etaFourPrincipalForm r τ := by
-  simp [etaFourReconstruction, etaFourReconstructionPolynomial, etaFourPrincipalForm,
-    map_sum, aeval_def]
-  rw [Finset.mul_sum]
+  unfold etaFourReconstruction etaFourReconstructionPolynomial etaFourPrincipalForm
+  rw [map_sum, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro r _
-  ring
+  rw [map_mul, aeval_C, Algebra.algebraMap_self_apply]
+  exact mul_left_comm _ _ _
 
 /-- Every principal polynomial has integral coefficients by construction. -/
 theorem etaFourPrincipalPolynomial_intCoeffs (n : ℕ) :
