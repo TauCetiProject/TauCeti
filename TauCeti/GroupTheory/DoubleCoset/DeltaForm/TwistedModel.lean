@@ -44,8 +44,9 @@ in the uniform closure of the linear span of `D`.
 
 * `MonoidHom.twistedModel`: the twisted model
   `(g, i) ↦ (M *ᵥ ((σ g⁻¹ ⊗ₖ ρ₂ g⁻¹) *ᵥ f g)) i`.
-* `Subgroup.transporterLinearMap`: the linear operator summing the off-factor twist along the
-  double-coset transporter `{γ : Γ // c⁻¹ * γ * g ∈ K}`.
+* `Subgroup.transporterLinearMap`: the linear operator sending `ψ : K → k` to
+  `(g, i) ↦ ∑ γ, θ k_γ * (1 ⊗ₖ ρ₂ (c * k_γ)⁻¹) i y * ψ k_γ` along the double-coset transporter
+  `{γ : Γ // c⁻¹ * γ * g ∈ K}`, where `k_γ = c⁻¹ * γ * g`.
 
 ## Main results
 
@@ -53,6 +54,8 @@ in the uniform closure of the linear span of `D`.
   inputs.
 * `MonoidHom.kronecker_mul_kronecker_one_mul_kronecker_eq_self`: verifies that `X ⊗ₖ 1` intertwines
   `ρ₁ ⊗ₖ ρ₂` and `σ ⊗ₖ ρ₂` whenever `ρ₁ g = 1` and `σ g = 1`.
+* `Subgroup.transporterLinearMap_apply_eq_sum`: finite-sum evaluation of `transporterLinearMap`
+  given a `Fintype` instance on `{γ : Γ // c⁻¹ * γ * g ∈ K}`.
 * `Subgroup.twistedModel_eq_finsum_transporterLinearMap`: expresses `ρ₁.twistedModel ρ₂ 1 f` as a
   stabilizer-weighted sum over finite double cosets and coordinates of `transporterLinearMap`.
 * `Subgroup.norm_transporterLinearMap_apply_le`: ultrametric uniform-norm bound on
@@ -60,11 +63,12 @@ in the uniform closure of the linear span of `D`.
 * `Subgroup.twistedModel_deltaForm_eq_transporterLinearMap`: `transporterLinearMap` sends a matrix
   coefficient pulled back along `u ↦ (c * u)⁻¹` to the twisted model of a `deltaForm` of level
   `(K, θ)` and weight `σ ⊗ₖ ρ₂` through the coordinate map `vecMulVec (Pi.single y.fst 1) β ⊗ₖ 1`.
-* `Subgroup.ofFun_twistedModel_mem_closure_span`: membership of `ρ₁.twistedModel ρ₂ 1 f` in the
-  uniform closure of the linear span of `D` when `D` contains the twisted models of `(K, θ)`-forms
-  of weights `σ a ⊗ₖ ρ₂` through intertwining coordinate maps and the first-factor transforms of
-  `θ u⁻¹ • f (c q * u)` lie in the uniform closure of the span of matrix coefficients pulled back
-  along `u ↦ (c q * u)⁻¹`.
+* `Subgroup.ofFun_twistedModel_mem_closure_span`: for a `Γ`-equivariant `f` over an ultrametric
+  field `k` with finite `Γ \ G / K` and Mackey stabilizers of order invertible in `k`, membership
+  of `ρ₁.twistedModel ρ₂ 1 f` in the uniform closure of the linear span of `D` when `D` contains
+  the twisted models of `(K, θ)`-forms of weights `σ a ⊗ₖ ρ₂` through intertwining coordinate maps
+  and the first-factor transforms of `θ u⁻¹ • f (c q * u)` lie in the uniform closure of the span
+  of matrix coefficients pulled back along `u ↦ (c q * u)⁻¹`.
 
 ## Provenance
 
@@ -134,8 +138,9 @@ section Algebra
 
 variable {G k ι₁ ι₂ ι' : Type*} [Group G] [CommRing k] [Fintype ι₂] [DecidableEq ι₂]
 
-/-- The linear operator summing the off-factor twist `θ k_γ * (1 ⊗ₖ ρ₂ (c * k_γ)⁻¹)` along the
-double-coset transporter `{γ : Γ // c⁻¹ * γ * g ∈ K}`. -/
+/-- The linear operator sending `ψ : K → k` to
+`(g, i) ↦ ∑ γ, θ k_γ * (1 ⊗ₖ ρ₂ (c * k_γ)⁻¹) i y * ψ k_γ`, summed over the double-coset
+transporter `{γ : Γ // c⁻¹ * γ * g ∈ K}`, where `k_γ = c⁻¹ * γ * g`. -/
 noncomputable def transporterLinearMap [DecidableEq ι₁] (Γ : Subgroup G) {K : Subgroup G}
     (θ : K →* k) (ρ₂ : G →* GL ι₂ k) (c : G) [Finite (mackeySubgroup c K Γ)] (y : ι₁ × ι₂) :
     (K → k) →ₗ[k] (G × (ι₁ × ι₂) → k) :=
@@ -161,6 +166,18 @@ theorem transporterLinearMap_apply [DecidableEq ι₁] (Γ : Subgroup G) {K : Su
   rw [transporterLinearMap, LinearMap.pi_apply, LinearMap.sum_apply, finsum_eq_sum_of_fintype]
   simp only [LinearMap.smul_apply, LinearMap.proj_apply, smul_eq_mul]
 
+/-- Finite-sum evaluation of `transporterLinearMap` given a `Fintype` instance on the double-coset
+transporter `{γ : Γ // c⁻¹ * γ * g ∈ K}`. -/
+theorem transporterLinearMap_apply_eq_sum [DecidableEq ι₁] (Γ : Subgroup G) {K : Subgroup G}
+    (θ : K →* k) (ρ₂ : G →* GL ι₂ k) (c : G) [Finite (mackeySubgroup c K Γ)] (y : ι₁ × ι₂)
+    (ψ : K → k) (g : G) (i : ι₁ × ι₂) [Fintype {γ : Γ // c⁻¹ * γ * g ∈ K}] :
+    Γ.transporterLinearMap θ ρ₂ c y ψ (g, i) =
+      ∑ γ : {γ : Γ // c⁻¹ * γ * g ∈ K},
+        (if i.fst = y.fst then
+          θ ⟨_, γ.property⟩ * (ρ₂ (c * (c⁻¹ * γ * g))⁻¹).val i.snd y.snd
+        else 0) * ψ ⟨_, γ.property⟩ := by
+  rw [transporterLinearMap_apply, finsum_eq_sum_of_fintype]
+
 /-- **Transporter image of a matrix coefficient.** Applying `transporterLinearMap` to a matrix
 coefficient pulled back along `u ↦ (c * u)⁻¹` produces the twisted model of a `deltaForm` of
 level `(K, θ)` and weight `σ ⊗ₖ ρ₂` through the coordinate map
@@ -181,19 +198,16 @@ theorem twistedModel_deltaForm_eq_transporterLinearMap [DecidableEq ι₁] [Fint
   funext ⟨g, i⟩
   have := finite_inv_mul_mul_mem (s := c) (H := K) (K := Γ) g
   let := Fintype.ofFinite {γ : Γ // c⁻¹ * γ * g ∈ K}
-  rw [MonoidHom.twistedModel_apply, transporterLinearMap_apply, finsum_eq_sum_of_fintype,
-    deltaForm_def, finsum_eq_sum_of_fintype, mulVec_sum, mulVec_sum, Finset.sum_apply]
+  simp only [MonoidHom.twistedModel_apply, transporterLinearMap_apply_eq_sum, deltaForm_def,
+    finsum_eq_sum_of_fintype, mulVec_sum, Finset.sum_apply]
   refine Finset.sum_congr rfl fun γ _ ↦ ?_
   have hcg : c * (c⁻¹ * (γ : G) * g) = (γ : G) * g := by group
-  rw [hcg, Matrix.GeneralLinearGroup.kroneckerDistribMulAction_smul]
-  simp only [mulVec_smul, Pi.smul_apply, smul_eq_mul, MonoidHom.comp_apply, Subgroup.coe_subtype,
-    Subgroup.coe_inv]
+  simp only [hcg, Matrix.GeneralLinearGroup.kroneckerDistribMulAction_smul, mulVec_smul,
+    Pi.smul_apply, smul_eq_mul, MonoidHom.comp_apply, Subgroup.coe_subtype, Subgroup.coe_inv]
   rw [mulVec_mulVec (M := (σ g⁻¹).val ⊗ₖ (ρ₂ g⁻¹).val)]
-  simp only [← mul_kronecker_mul, ← Units.val_mul, ← map_mul, ← _root_.mul_inv_rev]
-  rw [Matrix.vecMulVec_kronecker_one_mulVec_kronecker_mulVec_single]
-  by_cases hi : i.fst = y.fst
-  · simp [hi, mul_assoc]
-  · simp [hi]
+  simp only [← mul_kronecker_mul, ← Units.val_mul, ← map_mul, ← _root_.mul_inv_rev,
+    Matrix.vecMulVec_kronecker_one_mulVec_kronecker_mulVec_single]
+  split_ifs <;> simp [mul_assoc]
 
 end Algebra
 
@@ -214,15 +228,14 @@ private lemma sum_transporter_term_eq_twistedModel {Γ K : Subgroup G}
         (θ ⟨_, γ.property⟩⁻¹ • f (c * (c⁻¹ * γ * g)))) y =
     ρ₁.twistedModel ρ₂ 1 f (g, i) := by
   have hxg : c * (c⁻¹ * (γ : G) * g) = (γ : G) * g := by group
-  have hθ : θ ⟨_, γ.property⟩ * θ ⟨_, γ.property⟩⁻¹ = 1 := by
-    rw [← map_mul, mul_inv_cancel, map_one]
+  have hθ (a : k) : θ ⟨_, γ.property⟩ * a * θ ⟨_, γ.property⟩⁻¹ = a := by
+    rw [mul_right_comm, ← map_mul, mul_inv_cancel, map_one, one_mul]
   rw [Fintype.sum_prod_type]
   simp only [ite_mul, zero_mul, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq,
-    Finset.mem_univ, ↓reduceIte, hxg, mulVec_smul, Pi.smul_apply, smul_eq_mul]
-  conv_lhs => arg 2; ext y₂; rw [← mul_assoc, mul_right_comm (θ _), hθ, one_mul]
-  rw [← Matrix.one_kronecker_mulVec_apply, mulVec_mulVec, ← mul_kronecker_mul, Matrix.one_mul,
-    Matrix.mul_one, hf γ g, mulVec_mulVec, ← mul_kronecker_mul]
-  simp [MonoidHom.twistedModel_apply, ← Units.val_mul, ← map_mul]
+    Finset.mem_univ, ↓reduceIte, hxg, mulVec_smul, Pi.smul_apply, smul_eq_mul, ← mul_assoc, hθ]
+  rw [← Matrix.one_kronecker_mulVec_apply]
+  simp [MonoidHom.twistedModel_apply, hf γ g, mulVec_mulVec, ← mul_kronecker_mul,
+    ← Units.val_mul, ← map_mul]
 
 /-- **Double-coset decomposition of a twisted model.** Suppose `Γ \ G / K` is finite and every
 Mackey stabilizer `mackeySubgroup (c q) K Γ` is finite with order invertible in `k`. For a
@@ -232,8 +245,8 @@ the stabilizer-weighted sum over double cosets `Γ \ G / K` and coordinates `y` 
 theorem twistedModel_eq_finsum_transporterLinearMap (Γ : Subgroup G) {K : Subgroup G}
     (θ : K →* k) (ρ₁ : G →* GL ι₁ k) (ρ₂ : G →* GL ι₂ k)
     [Finite (DoubleCoset.Quotient (Γ : Set G) K)]
-    (hfin : ∀ g : G, Finite (mackeySubgroup g K Γ))
     (c : DoubleCoset.Quotient (Γ : Set G) K → G)
+    [∀ q, Finite (mackeySubgroup (c q) K Γ)]
     (hc : ∀ q, DoubleCoset.mk Γ K (c q) = q)
     (hcard : ∀ q, (Nat.card (mackeySubgroup (c q) K Γ) : k) ≠ 0)
     (f : G → ι₁ × ι₂ → k)
@@ -241,22 +254,19 @@ theorem twistedModel_eq_finsum_transporterLinearMap (Γ : Subgroup G) {K : Subgr
     ρ₁.twistedModel ρ₂ 1 f =
       ∑ᶠ q, (Nat.card (mackeySubgroup (c q) K Γ) : k)⁻¹ •
         ∑ y : ι₁ × ι₂,
-          have := hfin (c q)
           Γ.transporterLinearMap θ ρ₂ (c q) y
             (fun u ↦ (((ρ₁ (c q * u)⁻¹).val ⊗ₖ (1 : Matrix ι₂ ι₂ k)) *ᵥ
               (θ u⁻¹ • f (c q * u))) y) := by
   funext ⟨g, i⟩
   rw [finsum_apply (Set.toFinite _), finsum_eq_single _ (DoubleCoset.mk Γ K g) fun q hq ↦ by
-    have := hfin (c q)
     have : IsEmpty {γ : Γ // (c q)⁻¹ * γ * g ∈ K} :=
       DoubleCoset.isEmpty_inv_mul_mul_mem_of_mk_ne fun h ↦ hq ((hc q).symm.trans h.symm)
     simp [finsum_of_isEmpty]]
   set q₀ := DoubleCoset.mk Γ K g
   have hx : DoubleCoset.mk Γ K (c q₀) = q₀ := hc q₀
-  have := hfin (c q₀); have := finite_inv_mul_mul_mem (s := c q₀) (H := K) (K := Γ) g
+  have := finite_inv_mul_mul_mem (s := c q₀) (H := K) (K := Γ) g
   let := Fintype.ofFinite {γ : Γ // (c q₀)⁻¹ * γ * g ∈ K}
-  simp only [Pi.smul_apply, Finset.sum_apply, transporterLinearMap_apply,
-    finsum_eq_sum_of_fintype, smul_eq_mul]
+  simp only [Pi.smul_apply, Finset.sum_apply, transporterLinearMap_apply_eq_sum, smul_eq_mul]
   rw [Finset.sum_comm]
   simp only [sum_transporter_term_eq_twistedModel θ ρ₁ ρ₂ f hf (c q₀) g i, Finset.sum_const,
     Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card, natCard_inv_mul_mul_mem hx]
@@ -282,7 +292,7 @@ theorem norm_transporterLinearMap_apply_le (Γ : Subgroup G) {K : Subgroup G}
   have hδ : 0 ≤ δ := (norm_nonneg _).trans (hψ 1)
   have := finite_inv_mul_mul_mem (s := c) (H := K) (K := Γ) p.fst
   let := Fintype.ofFinite {γ : Γ // c⁻¹ * γ * p.fst ∈ K}
-  rw [transporterLinearMap_apply, finsum_eq_sum_of_fintype]
+  rw [transporterLinearMap_apply_eq_sum]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (mul_nonneg hB hδ) fun γ _ ↦ ?_
   rw [norm_mul]
   by_cases hi : p.snd.fst = y.fst
@@ -291,17 +301,19 @@ theorem norm_transporterLinearMap_apply_le (Γ : Subgroup G) {K : Subgroup G}
   · simp only [hi, ↓reduceIte, norm_zero, zero_mul]
     exact mul_nonneg hB hδ
 
-/-- **Ultrametric density of twisted models of character-level forms.** Let `D` be a set whose
-linear span contains the twisted models of all `(K, θ)`-forms of weight `σ a ⊗ₖ ρ₂` through a
-coordinate map intertwining `ρ₁ ⊗ₖ ρ₂` and `σ a ⊗ₖ ρ₂` on `{g | ρ₁ g = 1 ∧ σ a g = 1}`. If on each
-double coset representative `c q`, the off-factor twist is uniformly bounded on `K` and each
-coordinate of the first-factor transform of `θ u⁻¹ • f (c q * u)` lies in the uniform closure of
-the linear span of matrix coefficients of the `σ a` pulled back along `u ↦ (c q * u)⁻¹`, then
-`ρ₁.twistedModel ρ₂ 1 f` lies in the uniform closure of the linear span of `D`. -/
+/-- **Ultrametric density of twisted models of character-level forms.** Let `k` be an ultrametric
+normed field, suppose `Γ \ G / K` is finite and each Mackey stabilizer `mackeySubgroup (c q) K Γ`
+has order invertible in `k` (hence is finite), and let `f` be a `Γ`-equivariant function of weight
+`ρ₁ ⊗ₖ ρ₂`. Let `D` be a set whose linear span contains the twisted models of all `(K, θ)`-forms of
+weight `σ a ⊗ₖ ρ₂` through a coordinate map intertwining `ρ₁ ⊗ₖ ρ₂` and `σ a ⊗ₖ ρ₂` on
+`{g | ρ₁ g = 1 ∧ σ a g = 1}`. If on each double coset representative `c q`, the off-factor twist is
+uniformly bounded on `K` and each coordinate of the first-factor transform of
+`θ u⁻¹ • f (c q * u)` lies in the uniform closure of the linear span of matrix coefficients of the
+`σ a` pulled back along `u ↦ (c q * u)⁻¹`, then `ρ₁.twistedModel ρ₂ 1 f` lies in the uniform closure
+of the linear span of `D`. -/
 theorem ofFun_twistedModel_mem_closure_span [Fintype ι₁] (Γ : Subgroup G)
     {K : Subgroup G} (θ : K →* k) (ρ₁ : G →* GL ι₁ k) (ρ₂ : G →* GL ι₂ k)
     [Finite (DoubleCoset.Quotient (Γ : Set G) K)]
-    (hfin : ∀ g : G, Finite (mackeySubgroup g K Γ))
     (c : DoubleCoset.Quotient (Γ : Set G) K → G)
     (hc : ∀ q, DoubleCoset.mk Γ K (c q) = q)
     (hcard : ∀ q, (Nat.card (mackeySubgroup (c q) K Γ) : k) ≠ 0)
@@ -328,6 +340,8 @@ theorem ofFun_twistedModel_mem_closure_span [Fintype ι₁] (Γ : Subgroup G)
     UniformFun.ofFun (ρ₁.twistedModel ρ₂ 1 f) ∈
       _root_.closure (UniformFun.ofFun '' (Submodule.span k D : Set (G × (ι₁ × ι₂) → k))) := by
   let := Fintype.ofFinite (DoubleCoset.Quotient (Γ : Set G) K)
+  have : ∀ q, Finite (mackeySubgroup (c q) K Γ) :=
+    fun q ↦ Nat.finite_of_card_ne_zero fun h ↦ hcard q (by rw [h, Nat.cast_zero])
   let e : (G × (ι₁ × ι₂) → k) →ₗ[k] UniformFun (G × (ι₁ × ι₂)) k :=
     { toFun := UniformFun.ofFun
       map_add' := fun _ _ ↦ rfl
@@ -339,10 +353,9 @@ theorem ofFun_twistedModel_mem_closure_span [Fintype ι₁] (Γ : Subgroup G)
       _root_.closure (UniformFun.ofFun '' (Submodule.span k D : Set (G × (ι₁ × ι₂) → k))) := by
     simp [C, he, Submodule.map_coe, Submodule.topologicalClosure_coe]
   rw [← hC, SetLike.mem_coe,
-    Γ.twistedModel_eq_finsum_transporterLinearMap θ ρ₁ ρ₂ hfin c hc hcard f hf,
+    Γ.twistedModel_eq_finsum_transporterLinearMap θ ρ₁ ρ₂ c hc hcard f hf,
     finsum_eq_sum_of_fintype, ← he, map_sum]
   refine Submodule.sum_mem C fun q _ ↦ ?_
-  have := hfin (c q)
   obtain ⟨B, hBq⟩ := hbound q
   rw [map_smul, map_sum]
   refine Submodule.smul_mem C _ (Submodule.sum_mem C fun y _ ↦ ?_)
@@ -353,7 +366,8 @@ theorem ofFun_twistedModel_mem_closure_span [Fintype ι₁] (Γ : Subgroup G)
   rintro _ ⟨a, β, ξ, rfl⟩
   let := Matrix.GeneralLinearGroup.kroneckerDistribMulAction ((σ a).comp Γ.subtype)
     (ρ₂.comp Γ.subtype)
-  have : SMulCommClass k Γ (ι' a × ι₂ → k) := ⟨fun s γ w ↦ by simp [mulVec_smul]⟩
+  have := Matrix.GeneralLinearGroup.kroneckerDistribMulAction_smulCommClass ((σ a).comp Γ.subtype)
+    (ρ₂.comp Γ.subtype)
   rw [← Γ.twistedModel_deltaForm_eq_transporterLinearMap θ (σ a) ρ₂ (c q) y β ξ]
   refine hD a _ (fun γ g u ↦ ?_) _ (fun g h₁ hσ ↦
     ρ₁.kronecker_mul_kronecker_one_mul_kronecker_eq_self (σ a) ρ₂

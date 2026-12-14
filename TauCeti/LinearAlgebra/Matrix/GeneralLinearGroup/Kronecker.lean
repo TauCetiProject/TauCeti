@@ -57,4 +57,13 @@ theorem kroneckerDistribMulAction_smul {G : Type*} [Group G] (σ : G →* GL m R
     g • w = ((σ g : Matrix m m R) ⊗ₖ (ρ g : Matrix n n R)) *ᵥ w :=
   Matrix.mulVecLin_apply _ _
 
+/-- The coordinate action `kroneckerDistribMulAction` commutes with scalar multiplication by
+`R`. -/
+theorem kroneckerDistribMulAction_smulCommClass {G : Type*} [Group G] (σ : G →* GL m R)
+    (ρ : G →* GL n R) :
+    letI := kroneckerDistribMulAction σ ρ
+    SMulCommClass R G (m × n → R) := by
+  let := kroneckerDistribMulAction σ ρ
+  exact ⟨fun _ _ _ ↦ by simp [Matrix.mulVec_smul]⟩
+
 end Matrix.GeneralLinearGroup
