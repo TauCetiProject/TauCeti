@@ -122,7 +122,8 @@ theorem traceRiemannForm_swap {ξ : E} (hξ : star ξ = -ξ) (x y : E) :
 theorem traceRiemannForm_mul_mul (ξ u x y : E) :
     traceRiemannForm ξ (u * x) (u * y) = traceRiemannForm (ξ * u * star u) x y := by
   simp only [traceRiemannForm_apply, star_mul']
-  ring_nf
+  congr 1
+  ring
 
 /-- A rational scalar factors out of the first argument of the trace Riemann form. -/
 theorem traceRiemannForm_algebraMap_mul_left (ξ : E) (q : ℚ) (x y : E) :
@@ -309,7 +310,7 @@ variable {Φ : CMType E} {O : Subring E} (D : PolarizedLattice Φ O)
 /-- The Riemann form of polarized CM lattice data takes integer values on the lattice. -/
 theorem traceRiemannForm_mem_one {x y : E} (hx : x ∈ D.lattice) (hy : y ∈ D.lattice) :
     traceRiemannForm D.ξ x y ∈ (1 : Submodule ℤ ℚ) :=
-  D.le_dualSubmodule hx y hy
+  (LinearMap.BilinForm.mem_dualSubmodule _).mp (D.le_dualSubmodule hx) y hy
 
 /-- The Riemann form of polarized CM lattice data is alternating. -/
 theorem traceRiemannForm_self (x : E) : traceRiemannForm D.ξ x x = 0 :=
@@ -339,8 +340,9 @@ theorem isPrincipal_iff_dualSubmodule_le :
 with `E_ξ(x, I) ⊆ ℤ` lies in `I`. -/
 theorem isPrincipal_iff :
     D.IsPrincipal ↔
-      ∀ x, (∀ y ∈ D.lattice, traceRiemannForm D.ξ x y ∈ (1 : Submodule ℤ ℚ)) → x ∈ D.lattice :=
-  D.isPrincipal_iff_dualSubmodule_le
+      ∀ x, (∀ y ∈ D.lattice, traceRiemannForm D.ξ x y ∈ (1 : Submodule ℤ ℚ)) → x ∈ D.lattice := by
+  rw [isPrincipal_iff_dualSubmodule_le, le_iff_mem_imp_mem]
+  simp only [LinearMap.BilinForm.mem_dualSubmodule]
 
 /-- **Homothety of polarized CM lattice data**: a unit `u` carries `(I, ξ)` to
 `(u I, ξ / (u conj u))`. It preserves the Riemann form,

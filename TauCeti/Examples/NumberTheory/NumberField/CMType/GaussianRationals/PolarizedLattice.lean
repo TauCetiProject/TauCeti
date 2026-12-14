@@ -181,7 +181,9 @@ noncomputable def gaussianLattice : CMType.PolarizedLattice Φ gaussianOrder whe
   im_pos ψ hψ := by
     rw [mem_Φ_iff.mp hψ]
     simp [ξ₀, φ_ζ, map_ofNat]
-  le_dualSubmodule x hx y hy := by
+  le_dualSubmodule x hx := by
+    rw [LinearMap.BilinForm.mem_dualSubmodule]
+    intro y hy
     obtain ⟨c, d, rfl⟩ := Submodule.mem_span_pair.mp hx
     refine traceRiemannForm_mem_one_of_mem_gaussianIntegers ?_ ?_ hy <;>
       simp only [map_add, map_zsmul, LinearMap.add_apply, LinearMap.smul_apply,
