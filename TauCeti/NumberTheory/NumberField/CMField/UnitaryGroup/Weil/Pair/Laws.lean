@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.RealPair
 public import TauCeti.NumberTheory.NumberField.CMType.IdeleWeight
@@ -66,29 +66,6 @@ namespace TauCeti
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
   {s : n → ℤˣ} {s' : n' → ℤˣ}
-
-namespace adelicUnitaryGroup
-
-/-- `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` has archimedean part `1`. -/
-@[simp]
-theorem infinitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
-    (k' : finiteAdelicUnitaryGroup E n') :
-    infinitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) = 1 :=
-  Subtype.ext <| Units.ext <| by simp
-
-/-- `x ↦ h x g⁻¹` for real points `g = (x, 1)`, `h = (y, 1)` has finite part `1`. -/
-@[simp]
-theorem finitePart_onHom_ofInfinite (x : infiniteAdelicUnitaryGroup E s)
-    (y : infiniteAdelicUnitaryGroup E s') :
-    finitePart E (pairSigns s' s) (onHom E s s' (ofInfinite E s x, ofInfinite E s' y)) = 1 :=
-  Subtype.ext <| Units.ext <| by simp
-
-/-- The determinant of a real point `(x, 1)` of `G(s)` has trivial finite part. -/
-theorem toFiniteIdele_det_ofInfinite (x : infiniteAdelicUnitaryGroup E s) :
-    IdeleGroup.toFiniteIdele (𝓞 E) E (det E s (ofInfinite E s x) : IdeleGroup (𝓞 E) E) = 1 := by
-  rw [toFiniteIdele_det, coe_ofInfinite, map_one]
-
-end adelicUnitaryGroup
 
 open adelicUnitaryGroup
 
@@ -153,10 +130,8 @@ theorem pairWeilRep_ofFinite_realIntegrated (k : finiteAdelicUnitaryGroup E n)
       W.realIntegrated (pairSigns s' s) v
         (W.pairWeilRep s s' a b h₄ h₇ (ofFinite E s k, ofFinite E s' k') f) := by
   -- `x ↦ h x g⁻¹` is the finite point `(1, finitePart)`, which acts through `f`.
-  have h := ofFinite_finitePart_mul_ofInfinite_infinitePart
-    (onHom E s s' (ofFinite E s k, ofFinite E s' k'))
-  rw [infinitePart_onHom_ofFinite, map_one, mul_one] at h
-  rw [pairWeilRep_apply, pairWeilRep_apply, map_smul, ← h, dataWeilRep_ofFinite_realIntegrated]
+  rw [pairWeilRep_apply, pairWeilRep_apply, map_smul, ← ofFinite_finitePart_onHom_ofFinite,
+    dataWeilRep_ofFinite_realIntegrated]
 
 variable {γ γ' : InfinitePlace E → ℤ}
 
@@ -177,19 +152,28 @@ theorem pairWeilRep_ofInfinite_realIntegrated
     W.pairWeilRep s s' a b h₄ h₇ (ofInfinite E s x, ofInfinite E s' y)
         (W.realIntegrated (pairSigns s' s) v f) =
       W.realIntegrated (pairSigns s' s) (realPairWeil Φ s s' γ γ' (x, y) v) f := by
-  -- The determinants of real points have trivial finite part, so there `a`, `b` are the weight
-  -- characters of `γ`, `γ′`.
-  rw [pairWeilRep_apply, dataWeilRep_realIntegrated, finitePart_onHom_ofInfinite, map_one,
-    map_one, one_apply_eq_self, fockBlockUnitary_infinitePart_onHom, realPairWeil_apply,
-    Fock.piPairWeil_def, ← map_smul, _root_.smul_apply, pairCharacter_apply,
-    Units.val_mul, Units.val_inv_eq_inv_val, ha _ (toFiniteIdele_det_ofInfinite y),
-    hb _ (toFiniteIdele_det_ofInfinite x),
-    CMType.coe_normOneWeightCharacter_det_ofInfinite,
-    CMType.coe_normOneWeightCharacter_det_ofInfinite, Fock.piPairCharacter_apply, Units.coe_prod,
-    ← Finset.prod_inv_distrib, ← Finset.prod_mul_distrib]
-  -- Both scalars are `∏_w det(Φ_w y_w)^{γ_w} · (det(Φ_w x_w)^{γ′_w})⁻¹`: unfold the character of
-  -- `TauCeti.Fock.pairCharacter` and use `z ^ (-γ′) = (z ^ γ′)⁻¹`.
-  simp [Fock.pairCharacter_apply, _root_.zpow_neg]
+  -- The operator: the real part of `x ↦ h x g⁻¹` has the actions `x ↦ y_w x x_w⁻¹` as blocks.
+  have hop : fockBlockUnitary Φ (pairSigns s' s)
+      (infinitePart E _ (onHom E s s' (ofInfinite E s x, ofInfinite E s' y))) =
+        Fock.piPairHom s' s (InfinitePlace E)
+          (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x) := by
+    simp [fockBlockUnitary_infinitePart_onHom]
+  -- The scalar: the determinants of real points have trivial finite part, so there `a`, `b` are
+  -- the weight characters of `γ`, `γ′`, and both scalars are
+  -- `∏_w det(Φ_w y_w)^{γ_w} · (det(Φ_w x_w)^{γ′_w})⁻¹`.
+  have hχ : (pairCharacter s s' a b (ofInfinite E s x, ofInfinite E s' y) : ℂ) =
+      Fock.piPairCharacter s' s (InfinitePlace E) γ (-γ')
+        (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x) := by
+    rw [pairCharacter_apply, Units.val_mul, Units.val_inv_eq_inv_val,
+      ha _ (toFiniteIdele_det_ofInfinite y), hb _ (toFiniteIdele_det_ofInfinite x),
+      CMType.coe_normOneWeightCharacter_det_ofInfinite,
+      CMType.coe_normOneWeightCharacter_det_ofInfinite]
+    simp [Fock.piPairCharacter_apply, Fock.pairCharacter_apply, _root_.zpow_neg,
+      Finset.prod_mul_distrib]
+  -- The finite part of `x ↦ h x g⁻¹` is `1`, so `ω_{a,b}` acts on `v` alone.
+  rw [pairWeilRep_apply, dataWeilRep_realIntegrated, hop, hχ, realPairWeil_apply,
+    Fock.piPairWeil_def]
+  simp
 
 /-- **The tensor law of the Weil representation of a pair**: suppose `a` has weight `γ` and `b` has
 weight `γ′`, in the sense that `a(u) = ∏_w Φ_w(u_w)^{γ_w}` and `b(u) = ∏_w Φ_w(u_w)^{γ′_w}` for
@@ -231,18 +215,20 @@ theorem exists_openSubgroup_pairWeilRep_ofFinite_eq_self {f : W.spaceOfData (pai
   let φ : finiteAdelicUnitaryGroup E n × finiteAdelicUnitaryGroup E n' →ₜ*
       adelicUnitaryGroup E s × adelicUnitaryGroup E s' :=
     ContinuousMonoidHom.prodMap ⟨ofFinite E s, continuous_ofFinite s⟩
-      ⟨ofFinite E s' , continuous_ofFinite s'⟩
+      ⟨ofFinite E s', continuous_ofFinite s'⟩
   -- Near `1` the character of the pair kills every subgroup (no small subgroups of `ℂˣ`).
   obtain ⟨N, hN, hNker⟩ := ((pairCharacter s s' a b).comp φ).exists_mem_nhds_one_forall_le_ker
   -- Near `1` the Weil operator of the finite point `x ↦ h x g⁻¹` fixes `f`.
   have hfix : ∀ᶠ q in 𝓝 (1 : finiteAdelicUnitaryGroup E n × finiteAdelicUnitaryGroup E n'),
-      W.dataWeilRep (pairSigns s' s) h₄ h₇
-        (ofFinite E _ (adelicUnitaryGroup.finitePart E _ (onHom E s s' (φ q)))) f = f := by
-    have hc : Continuous fun q ↦
-        adelicUnitaryGroup.finitePart E (pairSigns s' s) (onHom E s s' (φ q)) := by
+      W.dataWeilRep (pairSigns s' s) h₄ h₇ (onHom E s s' (ofFinite E s q.1, ofFinite E s' q.2)) f =
+        f := by
+    have hc : Continuous fun q : finiteAdelicUnitaryGroup E n × finiteAdelicUnitaryGroup E n' ↦
+        adelicUnitaryGroup.finitePart E (pairSigns s' s)
+          (onHom E s s' (ofFinite E s q.1, ofFinite E s' q.2)) := by
       fun_prop
-    exact hc.tendsto' 1 1 (by simp) |>.eventually
-      (W.eventually_dataWeilRep_ofFinite_eq_self h₄ h₇ hf)
+    exact (hc.tendsto' 1 1 (by simp [Prod.mk_one_one]) |>.eventually
+      (W.eventually_dataWeilRep_ofFinite_eq_self h₄ h₇ hf)).mono fun q hq ↦ by
+        rwa [ofFinite_finitePart_onHom_ofFinite] at hq
   -- A product of principal levels lies in both neighbourhoods.
   obtain ⟨⟨M, M'⟩, ⟨hM, hM'⟩, hMM'⟩ :=
     ((hasBasis_nhds_one_principalUnitaryLevel E n).prod
@@ -250,22 +236,16 @@ theorem exists_openSubgroup_pairWeilRep_ofFinite_eq_self {f : W.spaceOfData (pai
       (by rw [← nhds_prod_eq]; exact Filter.inter_mem hN hfix)
   have hMM'' : ∀ q ∈ (principalUnitaryLevel E n M).prod (principalUnitaryLevel E n' M'),
       q ∈ N ∧ W.dataWeilRep (pairSigns s' s) h₄ h₇
-        (ofFinite E _ (adelicUnitaryGroup.finitePart E _ (onHom E s s' (φ q)))) f = f :=
+        (onHom E s s' (ofFinite E s q.1, ofFinite E s' q.2)) f = f :=
     fun q hq ↦ hMM' (Set.mk_mem_prod (Subgroup.mem_prod.1 hq).1 (Subgroup.mem_prod.1 hq).2)
   refine ⟨⟨_, isOpen_principalUnitaryLevel hM⟩, ⟨_, isOpen_principalUnitaryLevel hM'⟩,
     fun k hk k' hk' ↦ ?_⟩
   have hkk' : (k, k') ∈ (principalUnitaryLevel E n M).prod (principalUnitaryLevel E n' M') :=
     Subgroup.mem_prod.2 ⟨hk, hk'⟩
-  have hker : pairCharacter s s' a b (ofFinite E s k, ofFinite E s' k') = 1 :=
-    hNker _ (fun q hq ↦ (hMM'' q hq).1) hkk'
-  -- Both facts are stated at `φ (k, k')`, which is `((1, k), (1, k′))` by definition.
-  have hfk : W.dataWeilRep (pairSigns s' s) h₄ h₇ (ofFinite E _ (adelicUnitaryGroup.finitePart E _
-      (onHom E s s' (ofFinite E s k, ofFinite E s' k')))) f = f := (hMM'' _ hkk').2
-  have h := ofFinite_finitePart_mul_ofInfinite_infinitePart (onHom E s s' (φ (k, k')))
-  -- `φ (k, k')` is `((1, k), (1, k′))` by the definition of `φ`.
-  rw [show φ (k, k') = (ofFinite E s k, ofFinite E s' k') from rfl, infinitePart_onHom_ofFinite,
-    map_one, mul_one] at h
-  rw [pairWeilRep_apply, ← h, hfk, hker, Units.val_one, one_smul]
+  have hker : pairCharacter s s' a b (ofFinite E s k, ofFinite E s' k') = 1 := by
+    simpa [φ] using hNker _ (fun q hq ↦ (hMM'' q hq).1) hkk'
+  rw [pairWeilRep_apply, hker, Units.val_one, one_smul]
+  exact (hMM'' _ hkk').2
 
 end WeilData
 

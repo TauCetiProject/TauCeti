@@ -212,6 +212,11 @@ theorem coe_det_ofInfinite (g : infiniteAdelicUnitaryGroup E s) :
         (GeneralLinearGroup.det (g : GL n (InfiniteAdeleRing E))) := by
   simp [coe_det]
 
+/-- The determinant of a point `(g, 1)` of `G_∞(s) ⊆ G(s)` has trivial finite part. -/
+theorem toFiniteIdele_det_ofInfinite (g : infiniteAdelicUnitaryGroup E s) :
+    IdeleGroup.toFiniteIdele (𝓞 E) E (det E s (ofInfinite E s g) : IdeleGroup (𝓞 E) E) = 1 := by
+  rw [toFiniteIdele_det, coe_ofInfinite, map_one]
+
 /-- The determinant `G(s) → U(1)(𝔸)` is continuous. -/
 @[fun_prop]
 theorem continuous_det : Continuous (det E s) := by
