@@ -141,12 +141,11 @@ private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
         T (w k.castSucc - gramSchmidt ℝ w k.castSucc) := by
       rw [map_sub, diagMul_spectralVandermondeVec]
     have h0 : ⟪e k.succ, w k.succ - T (gramSchmidt ℝ w k.castSucc)⟫ = 0 := by
-      rw [hdiff, gramSchmidtNormed, inner_smul_left,
-        Submodule.inner_left_of_mem_orthogonal hTrem
-          (gramSchmidt_mem_orthogonal_span_Iio w k.succ), mul_zero]
+      rw [hdiff]
+      exact gramSchmidtNormed_ortho_span_Iio (𝕜 := ℝ) w k.succ hTrem
     linarith [inner_sub_right (𝕜 := ℝ) (e k.succ) (w k.succ) (T (gramSchmidt ℝ w k.castSucc))]
   have hstep2 : ⟪e k.succ, w k.succ⟫ = ‖gramSchmidt ℝ w k.succ‖ := by
-    simpa [e] using (inner_gramSchmidtNormed_eq_norm (𝕜 := ℝ) w k.succ)
+    simp [e]
   have hval : ⟪e k.succ, T (e k.castSucc)⟫ =
       ‖gramSchmidt ℝ w k.castSucc‖⁻¹ * ‖gramSchmidt ℝ w k.succ‖ := by
     -- Expand the normalized Gram-Schmidt vector so linearity can pull out its norm factor.
@@ -277,8 +276,8 @@ theorem exists_symmJacobi_of_strictAnti_weights {lam q : Fin (n + 1) → ℝ}
         exact hsum
       exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp (by simpa using hsq)
     rw [gramSchmidtNormed_eq_self_of_inner_eq_zero
-      (fun j hj => (not_lt_of_ge (Fin.zero_le j)) hj) hnorm0]
-    simp [spectralVandermondeVec]
+      (fun j hj => (not_lt_of_ge (Fin.zero_le j) hj).elim) hnorm0]
+    simp only [w, spectralVandermondeVec, WithLp.ofLp_toLp, Fin.val_zero, pow_zero, mul_one]
   rw [hv0, Real.sq_sqrt (hq k).le]
 
 end TauCeti
