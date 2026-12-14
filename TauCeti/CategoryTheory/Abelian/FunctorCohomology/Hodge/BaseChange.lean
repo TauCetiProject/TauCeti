@@ -62,22 +62,11 @@ map `H^q_Hdg(N) →ₛₗ[f] H^q_Hdg(CommAlgCat.restrictScalars f ⋙ N)`. -/
 noncomputable def hodgeCohomologyBaseChange
     (N : _root_.CommAlgCat.{u} E ⥤ AddCommGrpCat.{u}) (f : E →+* k) (q : ℕ) :
     N.HodgeCohomology.{t} q →ₛₗ[f]
-      (_root_.CommAlgCat.restrictScalars f ⋙ N).HodgeCohomology.{t'} q where
-  toFun x :=
-    (ExtWithAction.toExt _).symm <|
-      extComparison f.hodgePairRestrictScalars
-        f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
-        (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) q
-        (ExtWithAction.toExt _ x)
-  map_add' x y := by
-    apply (ExtWithAction.toExt _).injective
-    simp only [AddEquiv.apply_symm_apply, _root_.map_add]
-  map_smul' c x := by
-    apply (ExtWithAction.toExt _).injective
-    simp only [AddEquiv.apply_symm_apply, ExtWithAction.toExt_smul]
-    exact extComparison_comp_mk₀ f.hodgePairRestrictScalars
-      (f.whiskerLeft_hodgePairRestrictScalars_exteriorAction c)
-      (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) (ExtWithAction.toExt _ x)
+      (_root_.CommAlgCat.restrictScalars f ⋙ N).HodgeCohomology.{t'} q :=
+  extComparisonSemilinearMap (φ := f.hodgePairRestrictScalars) f
+    f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
+    f.whiskerLeft_hodgePairRestrictScalars_exteriorAction
+    (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) q
 
 /-- Underlying `Ext` formula for `hodgeCohomologyBaseChange`. -/
 @[simp]
@@ -89,7 +78,9 @@ theorem toExt_hodgeCohomologyBaseChange
         f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
         (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) q
         (ExtWithAction.toExt _ x) :=
-  (ExtWithAction.toExt _).apply_symm_apply _
+  toExt_extComparisonSemilinearMap f f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
+    f.whiskerLeft_hodgePairRestrictScalars_exteriorAction
+    (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) q x
 
 /-- Evaluation of `hodgeCohomologyBaseChange` on a class built with `ExtWithAction.toExt.symm`. -/
 @[simp]
@@ -100,9 +91,13 @@ theorem hodgeCohomologyBaseChange_toExt_symm
       (ExtWithAction.toExt _).symm
         (extComparison f.hodgePairRestrictScalars
           f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
-          (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) q y) := by
-  apply (ExtWithAction.toExt _).injective
-  simp only [toExt_hodgeCohomologyBaseChange, AddEquiv.apply_symm_apply]
+          (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) q y) :=
+by
+  unfold hodgeCohomologyBaseChange
+  exact extComparisonSemilinearMap_toExt_symm (φ := f.hodgePairRestrictScalars) f
+    f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
+    f.whiskerLeft_hodgePairRestrictScalars_exteriorAction
+    (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) q y
 
 /-- Base change intertwines scaling by `c : E` with scaling by `f c : k`. -/
 @[simp]
@@ -182,32 +177,33 @@ theorem hodgeCohomologyBaseChange_comp {L : Type u} [CommRing L]
     (_root_.CommAlgCat.restrictScalars f ⋙ N).hodgeCohomologyBaseChange.{t', t''} g q
         (N.hodgeCohomologyBaseChange.{t, t'} f q x) =
       NatTrans.hodgeCohomologyPullback
-        (whiskerRight (f.commAlgCatRestrictScalarsComp.{u} g).inv N) q
+        (whiskerRight (f.commAlgCatRestrictScalarsComp.{u} g (g.comp f) rfl).inv N) q
         (N.hodgeCohomologyBaseChange.{t, t''} (g.comp f) q x) := by
   have hα :
       (whiskerRight g.hodgePairRestrictScalarsSqZeroExtIso.inv
           (_root_.CommAlgCat.restrictScalars f ⋙ N) ≫
         g.hodgePairRestrictScalars.whiskerLeft
           (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N)) ≫
-        whiskerRight (f.hodgePairRestrictScalarsComp g).inv (HodgePair.sqZeroExt ⋙ N) =
+        whiskerRight (f.hodgePairRestrictScalarsComp g (g.comp f) rfl).inv
+          (HodgePair.sqZeroExt ⋙ N) =
       HodgePair.sqZeroExt.whiskerLeft
-          (whiskerRight (f.commAlgCatRestrictScalarsComp.{u} g).inv N) ≫
+          (whiskerRight (f.commAlgCatRestrictScalarsComp.{u} g (g.comp f) rfl).inv N) ≫
         whiskerRight (g.comp f).hodgePairRestrictScalarsSqZeroExtIso.inv N := by
     have h := congrArg (fun τ ↦ whiskerRight τ N)
       (f.hodgePairRestrictScalarsSqZeroExtIso_inv_comp_hodgePairRestrictScalarsComp
-        g)
+        g (g.comp f) rfl)
     simp only [Functor.whiskerRight_comp] at h
     exact h
   apply (ExtWithAction.toExt _).injective
   simp only [toExt_hodgeCohomologyBaseChange, NatTrans.toExt_hodgeCohomologyPullback]
   rw [extComparison_extComparison,
-    ← f.whiskerRight_hodgePairRestrictScalarsComp_exteriorAddCommGrp g,
+    ← f.whiskerRight_hodgePairRestrictScalarsComp_exteriorAddCommGrp g (g.comp f) rfl,
     extComparison_whiskerRight_comp, hα]
   let a' : (HodgePair.sqZeroExt ⋙
         (_root_.CommAlgCat.restrictScalars g ⋙ _root_.CommAlgCat.restrictScalars f) ⋙ N) ⟶
       (HodgePair.sqZeroExt ⋙ _root_.CommAlgCat.restrictScalars (g.comp f) ⋙ N) :=
     HodgePair.sqZeroExt.whiskerLeft
-      (whiskerRight (f.commAlgCatRestrictScalarsComp.{u} g).inv N)
+      (whiskerRight (f.commAlgCatRestrictScalarsComp.{u} g (g.comp f) rfl).inv N)
   let a : (HodgePair.sqZeroExt ⋙ _root_.CommAlgCat.restrictScalars (g.comp f) ⋙ N) ⟶
       ((g.comp f).hodgePairRestrictScalars ⋙ HodgePair.sqZeroExt ⋙ N) :=
     whiskerRight (g.comp f).hodgePairRestrictScalarsSqZeroExtIso.inv N

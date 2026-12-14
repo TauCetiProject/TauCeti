@@ -174,37 +174,40 @@ lemma commAlgCatRestrictScalarsId_inv_app_hom_apply (f : k →+* k) (hf : f = Ri
     ((f.commAlgCatRestrictScalarsId.{x} hf).inv.app A).hom a = a :=
   (rfl)
 
-/-- Restricting scalars along a composite `g.comp f` is naturally isomorphic to restricting
-along `g` and then along `f`. -/
+/-- Restricting scalars along a homomorphism `gf` equal to `g.comp f` is naturally isomorphic
+to restricting along `g` and then along `f`. -/
 noncomputable def commAlgCatRestrictScalarsComp {L : Type*} [CommRing L] (f : k →+* K)
-    (g : K →+* L) :
-    CommAlgCat.restrictScalars.{x} (g.comp f) ≅
+    (g : K →+* L) (gf : k →+* L) (hgf : gf = g.comp f) :
+    CommAlgCat.restrictScalars.{x} gf ≅
       CommAlgCat.restrictScalars.{x} g ⋙ CommAlgCat.restrictScalars.{x} f :=
   NatIso.ofComponents
     (fun A ↦
       CommAlgCat.isoMk <|
-        AlgEquiv.ofCommutes (R := k)
-          (A₁ := CommAlgCat.restrictScalarsObj (g.comp f) A)
-          (A₂ := CommAlgCat.restrictScalarsObj f (CommAlgCat.restrictScalarsObj g A))
+        @AlgEquiv.ofCommutes k (CommAlgCat.restrictScalarsObj gf A)
+          (CommAlgCat.restrictScalarsObj f (CommAlgCat.restrictScalarsObj g A)) _ _ _
+          (CommAlgCat.restrictScalarsObj gf A).algebra
+          (CommAlgCat.restrictScalarsObj f (CommAlgCat.restrictScalarsObj g A)).algebra
           (RingEquiv.refl A) fun r ↦ by
+            subst hgf
             simp)
-    fun χ ↦ CommAlgCat.hom_ext (AlgHom.ext fun a ↦ by
-      simp)
+    fun χ ↦ by
+      subst hgf
+      exact CommAlgCat.hom_ext (AlgHom.ext fun a ↦ by simp)
 
-/-- The forward component of `f.commAlgCatRestrictScalarsComp g` acts as the identity on
+/-- The forward component of `f.commAlgCatRestrictScalarsComp g gf hgf` acts as the identity on
 elements. -/
 @[simp]
 lemma commAlgCatRestrictScalarsComp_hom_app_hom_apply {L : Type*} [CommRing L] (f : k →+* K)
-    (g : K →+* L) (A : CommAlgCat.{x} L) (a : A) :
-    ((f.commAlgCatRestrictScalarsComp.{x} g).hom.app A).hom a = a :=
+    (g : K →+* L) (gf : k →+* L) (hgf : gf = g.comp f) (A : CommAlgCat.{x} L) (a : A) :
+    ((f.commAlgCatRestrictScalarsComp.{x} g gf hgf).hom.app A).hom a = a :=
   (rfl)
 
-/-- The inverse component of `f.commAlgCatRestrictScalarsComp g` acts as the identity on
+/-- The inverse component of `f.commAlgCatRestrictScalarsComp g gf hgf` acts as the identity on
 elements. -/
 @[simp]
 lemma commAlgCatRestrictScalarsComp_inv_app_hom_apply {L : Type*} [CommRing L] (f : k →+* K)
-    (g : K →+* L) (A : CommAlgCat.{x} L) (a : A) :
-    ((f.commAlgCatRestrictScalarsComp.{x} g).inv.app A).hom a = a :=
+    (g : K →+* L) (gf : k →+* L) (hgf : gf = g.comp f) (A : CommAlgCat.{x} L) (a : A) :
+    ((f.commAlgCatRestrictScalarsComp.{x} g gf hgf).inv.app A).hom a = a :=
   (rfl)
 
 end RingHom

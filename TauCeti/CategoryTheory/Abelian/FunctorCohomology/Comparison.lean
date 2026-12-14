@@ -53,7 +53,11 @@ For module-valued coefficients there is also a linear comparison map
 (`CategoryTheory.Functor.extComparisonLinearMap_natural`): the comparison as an `S`-linear map
 between the cohomology groups with their scalar actions, compatible with the connecting
 homomorphisms of short exact sequences of coefficients
-(`CategoryTheory.Functor.extComparison_comp_extClass`). More generally, for a `k`-algebra `K`,
+(`CategoryTheory.Functor.extComparison_comp_extClass`). More generally, for any ring
+homomorphism `σ : k →+* K`,
+`CategoryTheory.Functor.extComparisonSemilinearMap` makes `extComparison` `σ`-semilinear from
+`G₀`-cohomology to `Ψ`-cohomology (with `@[simp]` lemmas `toExt_extComparisonSemilinearMap` and
+`extComparisonSemilinearMap_toExt_symm`); in particular, for a `k`-algebra `K`,
 `CategoryTheory.Functor.extComparisonAlgebraLinearMap` makes `extComparison` `k`-linear from
 `G₀`-cohomology to `K`-module cohomology `Ψ`; it is natural in the source
 (`CategoryTheory.Functor.extComparisonAlgebraLinearMap_natural`) and is bijective iff
@@ -410,6 +414,57 @@ lemma isExtComparisonBijective_moduleCoeffMap_iff {φ : C' ⥤ C} (β : φ ⋙ �
   rw [isExtComparisonBijective_iff]
   exact forall_congr' fun n ↦ (bijective_extComparisonLinearMap_iff β α n).symm
 
+section SemilinearComparison
+
+variable {k : Type*} [Ring k] {K : Type*} [Ring K]
+  {G₀ : C ⥤ ModuleCat.{w} k} {Ψ : C' ⥤ ModuleCat.{w} K}
+
+/-- The `σ`-semilinear comparison map `Extⁿ(N, G₀) →ₛₗ[σ] Extⁿ(N', Ψ)` induced by a coefficient
+map `β : φ ⋙ moduleCoeff G₀ ⟶ moduleCoeff Ψ` intertwining `k`-scalar multiplication on `G₀` with
+`σ`-scalar multiplication on `Ψ`. -/
+noncomputable def extComparisonSemilinearMap {φ : C' ⥤ C} (σ : k →+* K)
+    (β : φ ⋙ moduleCoeff G₀ ⟶ moduleCoeff Ψ)
+    (hβ : ∀ a : k, φ.whiskerLeft (moduleScalarAction G₀ a).asHom ≫ β =
+      β ≫ (moduleScalarAction Ψ (σ a)).asHom)
+    (α : N' ⟶ φ ⋙ N) (n : ℕ) :
+    TauCeti.Abelian.ExtWithAction (moduleScalarAction G₀) N n →ₛₗ[σ]
+      TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) N' n where
+  toFun x := (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Ψ)).symm
+    (extComparison φ β α n (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction G₀) x))
+  map_add' x y := by simp only [_root_.map_add]
+  map_smul' a x := by
+    rw [TauCeti.Abelian.ExtWithAction.smul_toExt_symm,
+      TauCeti.Abelian.ExtWithAction.toExt_smul,
+      extComparison_comp_mk₀ φ (hβ a) α]
+
+/-- Under `ExtWithAction.toExt`, `extComparisonSemilinearMap` agrees with `extComparison`. -/
+@[simp]
+lemma toExt_extComparisonSemilinearMap {φ : C' ⥤ C} (σ : k →+* K)
+    (β : φ ⋙ moduleCoeff G₀ ⟶ moduleCoeff Ψ)
+    (hβ : ∀ a : k, φ.whiskerLeft (moduleScalarAction G₀ a).asHom ≫ β =
+      β ≫ (moduleScalarAction Ψ (σ a)).asHom)
+    (α : N' ⟶ φ ⋙ N) (n : ℕ)
+    (x : TauCeti.Abelian.ExtWithAction (moduleScalarAction G₀) N n) :
+    TauCeti.Abelian.ExtWithAction.toExt _ (extComparisonSemilinearMap σ β hβ α n x) =
+      extComparison φ β α n (TauCeti.Abelian.ExtWithAction.toExt _ x) :=
+  (TauCeti.Abelian.ExtWithAction.toExt _).apply_symm_apply _
+
+/-- On a class coming from an `Ext` group via `toExt.symm`, `extComparisonSemilinearMap`
+is `extComparison` followed by `toExt.symm`. -/
+@[simp]
+lemma extComparisonSemilinearMap_toExt_symm {φ : C' ⥤ C} (σ : k →+* K)
+    (β : φ ⋙ moduleCoeff G₀ ⟶ moduleCoeff Ψ)
+    (hβ : ∀ a : k, φ.whiskerLeft (moduleScalarAction G₀ a).asHom ≫ β =
+      β ≫ (moduleScalarAction Ψ (σ a)).asHom)
+    (α : N' ⟶ φ ⋙ N) (n : ℕ)
+    (y : Ext N (moduleCoeff G₀) n) :
+    extComparisonSemilinearMap σ β hβ α n ((TauCeti.Abelian.ExtWithAction.toExt _).symm y) =
+      (TauCeti.Abelian.ExtWithAction.toExt _).symm (extComparison φ β α n y) := by
+  apply (TauCeti.Abelian.ExtWithAction.toExt _).injective
+  rw [toExt_extComparisonSemilinearMap, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+
+end SemilinearComparison
+
 section AlgebraComparison
 
 variable {k : Type*} [CommRing k] {K : Type*} [Ring K] [Algebra k K]
@@ -427,16 +482,12 @@ noncomputable def extComparisonAlgebraLinearMap {φ : C' ⥤ C}
     [IsScalarTower k K (TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) N' n)] :
     TauCeti.Abelian.ExtWithAction (moduleScalarAction G₀) N n →ₗ[k]
       TauCeti.Abelian.ExtWithAction (moduleScalarAction Ψ) N' n where
-  toFun x := (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Ψ)).symm
-    (extComparison φ β α n (TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction G₀) x))
-  map_add' x y := by simp only [_root_.map_add]
+  toFun := extComparisonSemilinearMap (algebraMap k K) β hβ α n
+  map_add' := _root_.map_add (extComparisonSemilinearMap (algebraMap k K) β hβ α n)
   map_smul' a x := by
     simp only [RingHom.id_apply]
-    rw [← algebraMap_smul K a
-        ((TauCeti.Abelian.ExtWithAction.toExt (moduleScalarAction Ψ)).symm _),
-      TauCeti.Abelian.ExtWithAction.smul_toExt_symm,
-      TauCeti.Abelian.ExtWithAction.toExt_smul,
-      extComparison_comp_mk₀ φ (hβ a) α]
+    rw [← algebraMap_smul K a (extComparisonSemilinearMap (algebraMap k K) β hβ α n x)]
+    exact map_smulₛₗ (extComparisonSemilinearMap (algebraMap k K) β hβ α n) a x
 
 /-- Under `ExtWithAction.toExt`, `extComparisonAlgebraLinearMap` agrees with `extComparison`. -/
 @[simp]
@@ -450,7 +501,7 @@ lemma toExt_extComparisonAlgebraLinearMap {φ : C' ⥤ C}
     (x : TauCeti.Abelian.ExtWithAction (moduleScalarAction G₀) N n) :
     TauCeti.Abelian.ExtWithAction.toExt _ (extComparisonAlgebraLinearMap β hβ α n x) =
       extComparison φ β α n (TauCeti.Abelian.ExtWithAction.toExt _ x) :=
-  (TauCeti.Abelian.ExtWithAction.toExt _).apply_symm_apply _
+  toExt_extComparisonSemilinearMap (algebraMap k K) β hβ α n x
 
 /-- On a class coming from an `Ext` group via `toExt.symm`, `extComparisonAlgebraLinearMap`
 is `extComparison` followed by `toExt.symm`. -/
