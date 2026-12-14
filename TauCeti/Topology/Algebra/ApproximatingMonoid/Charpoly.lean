@@ -30,7 +30,8 @@ By Newton's identities (`Matrix.eval_integralNewtonPolynomial_trace_pow`), the s
 uniform commutative ring `K`. Whenever the relevant factorials are units in `K` (for instance, over
 any field of characteristic zero or characteristic `> Fintype.card n`), the coefficients of
 `charpolyRev` and `charpoly` themselves are uniformly approximated, and polynomial approximation
-along an arbitrary filter `ℱ` (such as `mostFrobenii`) passes from `r` to `R`.
+along an arbitrary filter `ℱ` (such as `mostFrobenii`) passes from `r` to `R`. We also provide
+the corresponding `Module.End K (n → K)`-valued variant.
 
 ## Main results
 
@@ -43,6 +44,8 @@ along an arbitrary filter `ℱ` (such as `mostFrobenii`) passes from `r` to `R`.
   `Submonoid.IsApproximating.eventually_coeff_charpoly_sub_mem_of_mem`,
   `Submonoid.IsApproximating.eventually_coeff_charpoly_sub_mem_of_neg_mem`: coefficientwise
   approximation of `(R (f y)).charpoly` by `P y` along a filter `ℱ`.
+* `Submonoid.IsApproximating.eventually_coeff_charpoly_sub_mem_of_neg_mem_end`: the corresponding
+  variant for `Module.End K (n → K)`-valued monoid homomorphisms.
 
 ## Provenance
 

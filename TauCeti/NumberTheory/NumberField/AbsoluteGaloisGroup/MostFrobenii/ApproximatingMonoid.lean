@@ -34,7 +34,7 @@ representation `ρ` of `G_F` on `n → K` attached to `P` along `id` such that
 `TauCeti.exists_continuous_isSemisimpleRepresentation_of_tendsto_character` from the
 trace-coefficient filters `(mostFrobeniiAt F g).map d`, and Frobenius characteristic polynomial
 approximation follows from
-`Submonoid.IsApproximating.eventually_coeff_charpoly_sub_mem_of_neg_mem`.
+`Submonoid.IsApproximating.eventually_coeff_charpoly_sub_mem_of_neg_mem_end`.
 
 ## Main results
 
