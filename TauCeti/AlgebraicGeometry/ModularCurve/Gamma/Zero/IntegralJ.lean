@@ -192,22 +192,22 @@ theorem mem_lemosIntegralJ_iff_exists_rat {r : ℕ} {j : ℤ} :
     rw [natDegree_lemosNumerator hr]
     simp only [Finset.mem_insert, Finset.mem_singleton] at hr
     omega
-  have key (a : ℤ) :
-      aeval (a : ℚ) (lemosNumerator r) = (((lemosNumerator r).eval a : ℤ) : ℚ) := by
-    rw [aeval_def, eval₂_at_intCast, eq_intCast, Int.cast_id]
+  -- At a divisor `a` of `f_r(0)` the rational quotient is the exact integer quotient.
+  have hval {a : ℤ} (ha : a ∣ (lemosNumerator r).coeff 0) :
+      aeval (a : ℚ) (lemosNumerator r) / a = (((lemosNumerator r).eval a / a : ℤ) : ℚ) := by
+    have ha0 : (a : ℚ) ≠ 0 := Int.cast_ne_zero.2 (ne_zero_of_dvd_ne_zero hc ha)
+    obtain ⟨n, hn⟩ := dvd_eval_self_iff.2 ha
+    have key := aeval_algebraMap_apply_eq_algebraMap_eval (A := ℚ) a (lemosNumerator r)
+    simp only [algebraMap_int_eq, eq_intCast] at key
+    rw [key, hn, Int.mul_ediv_cancel_left _ (Int.cast_ne_zero.1 ha0), Int.cast_mul,
+      mul_div_cancel_left₀ _ ha0]
   constructor
   · rintro ⟨t, ht, rfl⟩
-    have ht0 : (t : ℚ) ≠ 0 := Int.cast_ne_zero.2 (ne_zero_of_dvd_ne_zero hc ht)
-    obtain ⟨n, hn⟩ := dvd_eval_self_iff.2 ht
-    refine ⟨t, ht0, ?_⟩
-    rw [key, hn, Int.mul_ediv_cancel_left _ (Int.cast_ne_zero.1 ht0), Int.cast_mul,
-      mul_div_cancel_left₀ _ ht0]
+    exact ⟨t, Int.cast_ne_zero.2 (ne_zero_of_dvd_ne_zero hc ht), hval ht⟩
   · rintro ⟨t, ht0, hj⟩
     obtain ⟨a, rfl, ha⟩ := (hmonic.isInteger_aeval_div_iff hdeg ht0).1 ⟨j, by simp [hj]⟩
-    obtain ⟨n, hn⟩ := dvd_eval_self_iff.2 ha
-    simp only [algebraMap_int_eq, eq_intCast] at ht0 hj
-    rw [key, hn, Int.cast_mul, mul_div_cancel_left₀ _ ht0, Int.cast_inj] at hj
-    exact ⟨a, ha, by rw [hn, Int.mul_ediv_cancel_left _ (Int.cast_ne_zero.1 ht0), hj]⟩
+    simp only [algebraMap_int_eq, eq_intCast] at hj
+    exact ⟨a, ha, Int.cast_injective ((hval ha).symm.trans hj)⟩
 
 /-! ### The five finite sets
 
