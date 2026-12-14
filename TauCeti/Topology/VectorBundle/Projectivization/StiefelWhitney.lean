@@ -34,8 +34,8 @@ all the positive classes vanish exactly when `aⁿ = 0`
 (`TauCeti.singularCohomologyPow_modTwoLineClass_eq_zero_iff`). In the mod `2` cohomology ring
 `⨁ n, Hⁿ(P(E); 𝔽₂)` the relation says that `∑_{i ≤ n} π^* wᵢ(E) aⁿ⁻ⁱ` vanishes
 (`TauCeti.stiefelWhitneyRelation_projHom_modTwoLineClass`), and any classes `dₖ` with `d₀ = 1` for
-which `∑_{k ≤ n} π^* dₖ aⁿ⁻ᵏ` vanishes are the Stiefel–Whitney classes
-(`TauCeti.eq_stiefelWhitneyClass_of_sum_eq_zero`). For a line bundle the projection
+which `∑_{k ≤ n} π^* dₖ aⁿ⁻ᵏ` vanishes agree with the Stiefel–Whitney classes in degrees
+`1 ≤ k ≤ n` (`TauCeti.eq_stiefelWhitneyClass_of_sum_eq_zero`). For a line bundle the projection
 `P(E) → B` is a homeomorphism and the relation reads `a = π^* w₁(E)`: the first Stiefel–Whitney
 class of a line bundle `E` pulls back to the mod `2` Euler class of the tautological line bundle,
 whose fibres are the fibres of `E`
@@ -85,7 +85,7 @@ definitions are not compared here.
   `TauCeti.stiefelWhitneyRelation`.
 * `TauCeti.stiefelWhitneyRelation_projHom_modTwoLineClass`: `∑_{i ≤ n} π^* wᵢ(E) aⁿ⁻ⁱ = 0`.
 * `TauCeti.eq_stiefelWhitneyClass_of_sum_eq_zero`: classes `dₖ` with `d₀ = 1` and
-  `∑_{k ≤ n} π^* dₖ aⁿ⁻ᵏ = 0` are the Stiefel–Whitney classes.
+  `∑_{k ≤ n} π^* dₖ aⁿ⁻ᵏ = 0` agree with the Stiefel–Whitney classes in degrees `1 ≤ k ≤ n`.
 * `TauCeti.singularCohomologyMap_projHom_stiefelWhitneyClass_one`: for a line bundle,
   `π^* w₁(E) = a`.
 * `TauCeti.stiefelWhitneyClass_one_eq_zero_of_forall_ne_zero`: a line bundle with a
@@ -353,21 +353,6 @@ theorem singularCohomologyAlgHom_stiefelWhitneyRelation {Y Z : TopCat.{0}} (f : 
     TopCat.singularCohomologyAlgHom_of, TopCat.singularCohomologyMap_comp,
     ConcreteCategory.comp_apply]
 
-omit [CompactSpace B] in
-/-- The mod `2` cohomology ring of the projectivization of a bundle of rank zero, which is empty,
-is trivial. -/
-private theorem subsingleton_singularCohomology_of_finrank_eq_zero (hF : finrank ℝ F = 0) :
-    Subsingleton (⨁ n, ((TopCat.of (TotalSpace (ℙ ℝ V)
-      (ProjectiveBundle ℝ F E V))).singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
-      (𝟙_ (ModuleCat.{0} (ZMod 2))) n : Type)) := by
-  have : IsEmpty (TopCat.of (TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V))) :=
-    isEmpty_totalSpace_of_finrank_eq_zero hF
-  refine ⟨fun x y ↦ DirectSum.ext fun n ↦ ?_⟩
-  have := ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_isEmpty
-    (R := 𝟙_ (ModuleCat.{0} (ZMod 2))) (k := ZMod 2) (M := 𝟙_ (ModuleCat.{0} (ZMod 2)))
-    (TopCat.of (TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V))) n)
-  exact Subsingleton.elim _ _
-
 /-- **The projective relation in the cohomology ring.** For `E` of rank `N + 1`, classes
 `cᵢ₊₁ ∈ Hⁱ⁺¹(B; 𝔽₂)` satisfy `a^{N + 1} = ∑_{i ≤ N} π^* cᵢ₊₁ a^{N - i}` in the mod `2` cohomology
 ring of `P(E)` exactly when they are the Stiefel–Whitney classes `w_{i + 1}(E)`: the form of
@@ -417,7 +402,9 @@ private theorem sum_range_eq_add_sum_fin {N : ℕ}
 theorem stiefelWhitneyRelation_projHom_modTwoLineClass :
     stiefelWhitneyRelation F E V (projHom ℝ F E V) (modTwoLineClass F E V) = 0 := by
   rcases Nat.eq_zero_or_pos (finrank ℝ F) with hF | hF
-  · exact (subsingleton_singularCohomology_of_finrank_eq_zero hF).elim _ _
+  · have : IsEmpty (TopCat.of (TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V))) :=
+      isEmpty_totalSpace_of_finrank_eq_zero hF
+    exact (TopCat.subsingleton_singularCohomology_of_isEmpty _).elim _ _
   obtain ⟨N, hN⟩ := Nat.exists_eq_add_one_of_ne_zero hF.ne'
   rw [stiefelWhitneyRelation_def, hN, sum_range_eq_add_sum_fin, stiefelWhitneyClass_zero,
     ← TopCat.one_singularCohomology, map_one, one_mul,

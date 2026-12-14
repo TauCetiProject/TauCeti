@@ -53,8 +53,6 @@ vanishes (`TauCeti.ProjectiveBundle.modTwoLineClass_eq_zero_of_forall_ne_zero`).
 
 ## Main results
 
-* `TauCeti.ProjectiveBundle.isEmpty_totalSpace_of_finrank_eq_zero`: the projectivization of a
-  bundle of rank zero is empty.
 * `TauCeti.ProjectiveBundle.modTwoLineClass_eq`: the line class is the Euler class of any mod `2`
   Thom class of the tautological line bundle.
 * `TauCeti.ProjectiveBundle.singularCohomologyMap_modTwoLineClass`,
@@ -104,15 +102,6 @@ private def fiberHomeomorphRealProjectiveSpace {N : ℕ} (hN : finrank ℝ F = N
     (FiberBundle.mem_baseSet_trivializationAt' x)).trans
     (RealProjectiveSpace.homeomorphProjectivizationOfFinrankEq
       ((Fact.out : finrank ℝ V = finrank ℝ F).trans hN)).symm
-
-/-- The real projectivization of a bundle of rank zero is empty: a zero vector space has no
-lines. -/
-theorem isEmpty_totalSpace_of_finrank_eq_zero (hF : finrank ℝ F = 0) :
-    IsEmpty (TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V)) := by
-  have : Subsingleton V := Module.finrank_zero_iff.1 ((Fact.out : finrank ℝ V = _).trans hF)
-  exact ⟨fun y ↦ ((trivializationAt (ℙ ℝ V) (ProjectiveBundle ℝ F E V)
-    y.proj).preimageSingletonHomeomorph (FiberBundle.mem_baseSet_trivializationAt' y.proj)
-      ⟨y, rfl⟩).rep_ne_zero (Subsingleton.elim _ _)⟩
 
 /-- The fibres of the projectivization of a bundle of rank zero are empty. -/
 private theorem isEmpty_fiber (hF : finrank ℝ F = 0) (x : B) :

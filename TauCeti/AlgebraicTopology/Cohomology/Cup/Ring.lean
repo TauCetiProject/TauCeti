@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Monoidal.GradedRing
 public import TauCeti.Algebra.DirectSum.Pow
 public import TauCeti.AlgebraicTopology.Cohomology.DegreeZero
 public import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
+import TauCeti.AlgebraicTopology.Cohomology.Point
 
 /-!
 # The singular cohomology ring
@@ -78,6 +79,8 @@ It satisfies `a⁰ = 1`, `a¹ = a` and `aᵈ⁺¹ = aᵈ ⌣ a`, and pullback co
 * `TopCat.singularCohomologyCommRingOfTwoEqZero`: the cohomology ring as a commutative ring
   when `2 = 0` in `k`, and `TopCat.singularCohomology_add_self_eq_zero_of_two_eq_zero`: then
   `x + x = 0` for every class `x`.
+* `TopCat.subsingleton_singularCohomology_of_isEmpty`: the cohomology ring of the empty space is
+  trivial.
 * `TopCat.of_mul_of_evenSingularCohomology`, `TopCat.one_evenSingularCohomology`: the same for the
   even cohomology ring.
 * `TopCat.singularCohomologyAlgHom_apply`: the pullback on the cohomology ring is the pullback
@@ -322,6 +325,16 @@ theorem singularCohomology_add_self_eq_zero_of_two_eq_zero (h2 : (2 : k) = 0)
     (x : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)) :
     x + x = 0 := by
   rw [← two_smul k, h2, zero_smul]
+
+/-- **The cohomology ring of the empty space is trivial**: every cohomology group of the empty
+space vanishes (`TauCeti.isZero_singularCohomology_of_isEmpty`). -/
+theorem subsingleton_singularCohomology_of_isEmpty [IsEmpty X] :
+    Subsingleton (⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :
+      Type w)) :=
+  ⟨fun _ _ ↦ DirectSum.ext fun n ↦
+    have := ModuleCat.subsingleton_of_isZero (TauCeti.isZero_singularCohomology_of_isEmpty
+      (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) X n)
+    Subsingleton.elim _ _⟩
 
 end Ring
 
