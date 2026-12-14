@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.CanonicalDecomposition
 public import TauCeti.Analysis.Complex.Conformal.Moebius
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Meromorphic.Order
+import TauCeti.Data.Multiset.Fintype
 
 /-!
 # Boundary-compatible Blaschke factors and finite Blaschke products
@@ -373,13 +374,10 @@ less than one. -/
 theorem IsFiniteBlaschkeProduct.norm_apply_lt_one {n : ℕ} (hf : IsFiniteBlaschkeProduct f n)
     (hn : n ≠ 0) {z : ℂ} (hz : z ∈ ball 0 1) : ‖f z‖ < 1 := by
   obtain ⟨c, a, hc, ha, hf⟩ := hf
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   have hz' : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
-  rw [hf hz, norm_mul, hc, one_mul, norm_prod, Fin.prod_univ_succ]
-  refine (mul_le_of_le_one_right (norm_nonneg _) ?_).trans_lt
-    (norm_blaschkeFactor_lt_one (ha 0) hz')
-  exact Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦
-    (norm_blaschkeFactor_lt_one (ha i.succ) hz').le
+  rw [hf hz, norm_mul, hc, one_mul]
+  simpa [blaschkeProduct_apply] using (norm_blaschkeProduct_lt_one_iff (n := fun _ ↦ 1)
+    (fun i ↦ (ha i).le) hz').mpr ⟨⟨0, Nat.pos_of_ne_zero hn⟩, ha _, one_ne_zero⟩
 
 /-- A finite Blaschke product maps the open unit disc into the closed unit disc. -/
 theorem IsFiniteBlaschkeProduct.mapsTo {n : ℕ} (hf : IsFiniteBlaschkeProduct f n) :
@@ -425,15 +423,6 @@ private theorem pow_mul_conj_prod_one_sub_conj_mul_inv_conj {z : ℂ} (hz : z �
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [map_sub, map_mul, map_inv₀, Complex.conj_conj, Complex.conj_conj, map_one]
   field_simp
-
-/-- A multiset of `m` complex numbers is the family of values of some `b : Fin m → ℂ`. -/
-private theorem exists_fin_prod_map_eq {s : Multiset ℂ} (hs : Multiset.card s = m) :
-    ∃ b : Fin m → ℂ, (∀ j, b j ∈ s) ∧ ∀ g : ℂ → ℂ, ∏ j, g (b j) = (s.map g).prod := by
-  induction s using Quotient.inductionOn with | h l => ?_
-  simp only [Multiset.quot_mk_to_coe, Multiset.coe_card] at hs ⊢
-  subst hs
-  refine ⟨fun j ↦ l[j.val], fun j ↦ Multiset.mem_coe.mpr (List.getElem_mem _), fun g ↦ ?_⟩
-  rw [Fin.prod_univ_fun_getElem, Multiset.map_coe, Multiset.prod_coe]
 
 /-- For a constant `c` of modulus one, parameters `a i` in the open unit disc and `‖γ‖ < 1`, every
 solution `w` of `c * ∏ i, (w - a i) = γ * ∏ i, (1 - conj (a i) * w)` lies in the open unit disc:
@@ -500,14 +489,15 @@ private theorem exists_mul_prod_sub_mul_prod_eq {c γ : ℂ} (hc : ‖c‖ = 1) 
   have hR0 : R ≠ 0 := fun h ↦ hl0 (by rw [← hcoeff, h, coeff_zero])
   -- Over `ℂ`, `R` is `l` times the product of `X - C b` over its `m` roots `b`.
   have hroots := IsAlgClosed.card_roots_eq_natDegree (p := R)
-  obtain ⟨b, hbmem, hbprod⟩ := exists_fin_prod_map_eq (hroots.trans hdeg)
+  obtain ⟨b, hb⟩ := Multiset.exists_fin_univ_val_map_eq (hroots.trans hdeg)
   refine ⟨l, b, hl0, fun j ↦ ?_, fun z ↦ ?_⟩
-  · have hroot : R.eval (b j) = 0 := (mem_roots hR0).mp (hbmem j)
+  · have hroot : R.eval (b j) = 0 :=
+      (mem_roots hR0).mp (hb ▸ Multiset.mem_map_of_mem _ (Finset.mem_univ j))
     rw [heval, sub_eq_zero] at hroot
     exact norm_lt_one_of_mul_prod_eq hc hγ ha hroot
   · rw [← heval, ← C_leadingCoeff_mul_prod_multiset_X_sub_C hroots, leadingCoeff, hdeg, hcoeff,
-      eval_mul, eval_C, eval_multiset_prod, Multiset.map_map, hbprod]
-    simp
+      eval_mul, eval_C, eval_multiset_prod, ← hb, Multiset.map_map]
+    simp [Finset.prod_eq_multiset_prod, Function.comp_def]
 
 /-- The reflected identity: for `c`, `γ`, `a`, `l` and `b` as in
 `exists_mul_prod_sub_mul_prod_eq`, the denominator `∏ i, (1 - conj (a i) * z) - conj γ * c *
