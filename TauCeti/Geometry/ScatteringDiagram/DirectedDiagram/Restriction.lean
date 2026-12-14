@@ -14,9 +14,18 @@ At a cutoff where every active index is retained, a restriction computes the sam
 path products and has the same consistency condition. This allows consistency of an
 order-finite union to be tested on bounded families of walls.
 
+More generally, along an index embedding that preserves walls and whose range contains every
+active index of the target, admissible paths transport with the same ambient vertices and path
+products (`DirectedDiagram.exists_levelPathProduct_eq_of_embedding`), so consistency passes to
+the target (`DirectedDiagram.IsLevelConsistent.of_embedding`). In particular, adjoining a diagram
+with no active walls at order `k` preserves consistency at order `k`
+(`DirectedDiagram.IsLevelConsistent.sum`).
+
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Restriction.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
-commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0). The consistency of a disjoint
+union with inactive added walls (`DirectedDiagram.IsLevelConsistent.sum`) follows the cutoff
+comparison in `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Append.lean` at the same commit.
 -/
 
 public section
@@ -27,9 +36,7 @@ open Set TauCeti.CompletedGroup
 
 namespace TauCeti.DirectedDiagram
 
-universe u
-
-variable {Γ : Type} {Λ R V : Type*} {L : Type u}
+variable {Γ Λ R V L : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ]
   [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
@@ -55,6 +62,7 @@ theorem active_restrict (s : Set ι) (k : ℕ) :
   ext j
   simp only [mem_preimage, mem_active, restrict_wall]
 
+-- Give the path quiver the underlying index explicitly so its support family computes.
 private def activeOfRestrict (s : Set ι) (k : ℕ) (j : (D.restrict s).active k) : D.active k :=
   ⟨j.val.val, by simpa only [active_restrict, mem_preimage] using j.property⟩
 
@@ -82,33 +90,43 @@ def restrictLevelPath (s : Set ι) (k : ℕ) :
 theorem restrictLevelPath_obj_val (s : Set ι) (k : ℕ) (x : WallComplement (D.levelSupport k)) :
     ((D.restrictLevelPath s k).obj x).val = x.val := (rfl)
 
--- The mapped path is typed over the pulled-back supports. The wall equality identifies the
--- normals and labels of the target family with the reindexed originals.
-private theorem levelPathProduct_reindex {κ : Type*} [Finite κ] {k : ℕ}
-    (e : κ ≃ D.active k) {wall : κ → DirectedWall (d := d) h H}
-    (hwall : ∀ j, wall j = D.wall (e j))
-    (hcomm : ∀ a b, affineSpan ℝ (D.levelSupport k (e a)) = affineSpan ℝ (D.levelSupport k (e b)) →
-      Commute (projection k (wall a).label) (projection k (wall b).label))
+/-- On the original active supports, a restriction is represented by keeping the retained
+labels and setting the deleted labels to the identity. -/
+theorem levelPathProduct_restrict_eq_wallPathProduct (s : Set ι) (k : ℕ)
+    (label : D.active k → BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k))
+    (hcomm : ∀ a b, affineSpan ℝ (D.levelSupport k a) = affineSpan ℝ (D.levelSupport k b) →
+      Commute (label a) (label b))
+    (hkeep : ∀ j : D.active k, j.val ∈ s → label j = projection k (D.wall j).label)
+    (hdrop : ∀ j : D.active k, j.val ∉ s → label j = 1)
     {x y : WallComplement (D.levelSupport k)} (p : AdmissiblePLPath x y) :
-    ((WallComplement.restrictPrefunctor (D.levelSupport k) e).mapPath p).wallPathProduct
-      (fun j => h.realCharacter (wall j).normal) (fun j => projection k (wall j).label) hcomm =
-      D.levelPathProduct k p := by
+    (D.restrict s).levelPathProduct k ((D.restrictLevelPath s k).mapPath p) =
+      p.wallPathProduct (fun j : D.active k => h.realCharacter (D.wall j).normal) label hcomm := by
+  let f := D.activeOfRestrict s k
+  let e := (D.restrict s).activeEmbedding D k (Function.Embedding.subtype (· ∈ s))
+    (fun j => by rw [Function.Embedding.subtype_apply, restrict_wall])
+  have hf : f = ⇑e := by
+    funext j
+    apply Subtype.ext
+    simp only [f, activeOfRestrict, e, activeEmbedding_apply_val,
+      Function.Embedding.subtype_apply]
+  have hz (j : D.active k) (hj : j ∉ range f) : label j = 1 := by
+    apply hdrop j
+    simpa only [hf, e, mem_range_activeEmbedding, Function.Embedding.coe_subtype,
+      Subtype.range_val] using hj
   rw [levelPathProduct_def]
-  refine (Quiver.Path.wallPathProduct_congr _ ?_ ?_).trans
-    (p.wallPathProduct_restrict (fun j : D.active k => h.realCharacter (D.wall j).normal)
-      (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k)
-      e e.injective (fun j hj => (hj (e.surjective j)).elim))
-  · exact funext fun j => congrArg (fun W => h.realCharacter W.normal) (hwall j)
-  · exact funext fun j => congrArg (fun W => projection k W.label) (hwall j)
+  exact p.wallPathProduct_restrict_congr (f := f)
+    (ν := fun j : D.active k => h.realCharacter (D.wall j).normal)
+    (hcomm := hcomm) (hcomm' := (D.restrict s).commute_projection_of_affineSpan_eq k)
+    (hf.symm ▸ e.injective) rfl (funext fun j => (hkeep (f j) j.val.property).symm) hz
 
 /-- Restricting a diagram while retaining every active wall preserves path products. -/
 theorem levelPathProduct_restrict {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s)
     {x y : WallComplement (D.levelSupport k)} (p : AdmissiblePLPath x y) :
     (D.restrict s).levelPathProduct k ((D.restrictLevelPath s k).mapPath p) =
-      D.levelPathProduct k p :=
-  ((D.restrict s).levelPathProduct_def k _).trans
-    (D.levelPathProduct_reindex (D.activeRestrictEquiv hs) (D.restrict_wall_activeRestrictEquiv hs)
-      ((D.restrict s).commute_projection_of_affineSpan_eq k) p)
+      D.levelPathProduct k p := by
+  rw [D.levelPathProduct_def k p]
+  exact D.levelPathProduct_restrict_eq_wallPathProduct s k _ _
+    (fun _ _ => rfl) (fun j hj => (hj (hs j.property)).elim) p
 
 /-- When all active walls are retained, the restricted and original diagrams are
 consistent at exactly the same cutoffs. -/
@@ -132,10 +150,76 @@ theorem isLevelConsistent_restrict_iff {s : Set ι} {k : ℕ} (hs : D.active k �
             ((WallComplement.restrictPrefunctor ((D.restrict s).levelSupport k) e.symm).mapPath r) =
           (D.restrict s).levelPathProduct k r :=
       (D.levelPathProduct_def k _).trans
-        ((D.restrict s).levelPathProduct_reindex e.symm hwall
-          (D.commute_projection_of_affineSpan_eq k) r)
+        ((r.wallPathProduct_restrict_congr
+          (hcomm := (D.restrict s).commute_projection_of_affineSpan_eq k)
+          (hcomm' := D.commute_projection_of_affineSpan_eq k) e.symm.injective
+          (funext fun j => congrArg (fun W => h.realCharacter W.normal) (hwall j))
+          (funext fun j => congrArg (fun W => projection k W.label) (hwall j))
+          (fun j hj => (hj (e.symm.surjective j)).elim)).trans
+          ((D.restrict s).levelPathProduct_def k r).symm)
     rw [← hprod p, ← hprod q]
     exact hD.levelPathProduct_eq _ _
+
+section Embedding
+
+variable {κ : Type*} {E : DirectedDiagram (d := d) h H κ} {k : ℕ}
+
+/-- **Transport along a wall-preserving embedding.** If an index embedding `e` carries the walls
+of `D` to walls of `E` and its range contains every active index of `E` at order `k`, then each
+admissible path for `E` has a counterpart for `D` with the same vertices in the ambient space and
+the same order-`k` path product. -/
+theorem exists_levelPathProduct_eq_of_embedding (e : ι ↪ κ) (he : ∀ j, E.wall (e j) = D.wall j)
+    (hrange : E.active k ⊆ range e) {x y : WallComplement (E.levelSupport k)}
+    (p : AdmissiblePLPath x y) :
+    ∃ (x' y' : WallComplement (D.levelSupport k)) (p' : AdmissiblePLPath x' y'),
+      x'.val = x.val ∧ y'.val = y.val ∧
+      p'.vertices.map WallComplement.val = p.vertices.map WallComplement.val ∧
+      D.levelPathProduct k p' = E.levelPathProduct k p := by
+  let a := D.activeEmbedding E k e fun j => by rw [he]
+  have hwall (j : D.active k) : E.wall (a j) = D.wall j := by
+    rw [activeEmbedding_apply_val, he]
+  have hW : (fun j => E.levelSupport k (a j)) = D.levelSupport k :=
+    funext fun j => congrArg DirectedWall.support (hwall j)
+  have hcomm (i j : D.active k)
+      (hij : affineSpan ℝ (E.levelSupport k (a i)) = affineSpan ℝ (E.levelSupport k (a j))) :
+      Commute (projection k (D.wall i).label) (projection k (D.wall j).label) := by
+    rw [congrFun hW i, congrFun hW j] at hij
+    exact D.commute_projection_of_affineSpan_eq k i j hij
+  obtain ⟨x', y', p', hcomm', hx', hy', hv', hp'⟩ :=
+    Quiver.Path.exists_wallPathProduct_eq_of_walls_eq
+      (fun j : D.active k => h.realCharacter (D.wall j).normal)
+      (fun j : D.active k => projection k (D.wall j).label) hW hcomm
+      ((WallComplement.restrictPrefunctor (E.levelSupport k) a).mapPath p)
+  refine ⟨x', y', p', hx', hy', ?_, ?_⟩
+  · simp only [hv', Prefunctor.vertices_mapPath, List.map_map, Function.comp_def]
+  · rw [levelPathProduct_def, hp', E.levelPathProduct_def k p]
+    exact p.wallPathProduct_restrict_congr (hcomm := E.commute_projection_of_affineSpan_eq k)
+      a.injective
+      (funext fun j => congrArg (fun W => h.realCharacter W.normal) (hwall j).symm)
+      (funext fun j => congrArg (fun W => projection k W.label) (hwall j).symm)
+      fun j hj => (hj ((D.mem_range_activeEmbedding E k e _ j).mpr (hrange j.property))).elim
+
+/-- Consistency at order `k` passes along a wall-preserving index embedding whose range contains
+every active index of the target at order `k`. -/
+theorem IsLevelConsistent.of_embedding {D : DirectedDiagram (d := d) h H ι}
+    (hD : D.IsLevelConsistent k) (e : ι ↪ κ) (he : ∀ j, E.wall (e j) = D.wall j)
+    (hrange : E.active k ⊆ range e) : E.IsLevelConsistent k := by
+  refine (E.isLevelConsistent_iff k).mpr fun y z q r => ?_
+  obtain ⟨y₁, z₁, q', hy₁, hz₁, -, hq'⟩ := D.exists_levelPathProduct_eq_of_embedding e he hrange q
+  obtain ⟨y₂, z₂, r', hy₂, hz₂, -, hr'⟩ := D.exists_levelPathProduct_eq_of_embedding e he hrange r
+  rw [← hq', ← hr']
+  exact hD.levelPathProduct_eq_of_endpoints_eq q' r' (WallComplement.ext (hy₁.trans hy₂.symm))
+    (WallComplement.ext (hz₁.trans hz₂.symm))
+
+/-- Adjoining a diagram with no active walls at order `k` preserves consistency at order `k`. -/
+theorem IsLevelConsistent.sum {D : DirectedDiagram (d := d) h H ι}
+    (hD : D.IsLevelConsistent k) (hE : E.active k = ∅) : (D.sum E).IsLevelConsistent k :=
+  hD.of_embedding Function.Embedding.inl (D.sum_wall_inl E) fun
+    | Sum.inl i, _ => ⟨i, rfl⟩
+    | Sum.inr a, ha => absurd ((E.mem_active_iff_of_projection_eq (D.sum E) k (e := Sum.inr)
+        (by rw [sum_wall_inr])).mp ha) (hE ▸ Set.notMem_empty a)
+
+end Embedding
 
 /-- Consistency can be checked on a family of restrictions that retains the active walls
 at each cutoff. -/
