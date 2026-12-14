@@ -179,6 +179,11 @@ section Central
 variable {G B M : Type*} [Monoid G] [Group B] [MulDistribMulAction G B] [AddCommGroup M]
   [DistribMulAction G M] {i : Multiplicative M →* B}
 
+/-- A value of a homomorphism with central range commutes with every element. -/
+theorem commute_of_range_le_center {F N : Type*} [Group N] [FunLike F N B] [MonoidHomClass F N B]
+    (f : F) (hf : (f : N →* B).range ≤ Subgroup.center B) (n : N) (x : B) : Commute (f n) x :=
+  (hf ⟨n, rfl⟩).comm x
+
 /-- **A central correction of the lift adds the positive differential to its defect**:
 multiplying `b` by the central cochain `g ↦ i (ofAdd (a g))` multiplies its defect by the image of
 `d¹ a (g, h) = g • a h - a (g * h) + a g`. -/
@@ -187,8 +192,7 @@ theorem defect_central_mul (hequiv : ∀ (g : G) (m : Multiplicative M), i (g �
     defect (fun g ↦ i (ofAdd (a g)) * b g) p =
       i (ofAdd (ContCohomology.d1 G M a p)) * defect b p := by
   obtain ⟨g, h⟩ := p
-  have hcomm (m : Multiplicative M) (x : B) : Commute (i m) x :=
-    (hcent (MonoidHom.mem_range.2 ⟨m, rfl⟩)).comm x
+  have hcomm := commute_of_range_le_center i hcent
   have hxv : Commute (b g) (g • i (ofAdd (a h))) := by
     rw [← hequiv]
     exact (hcomm _ _).symm

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Abelian
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ExactSequence
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Twist
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Central.Defect
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Fiber
 
 /-!
 # The action of `H¹(G, Z)` on `H¹(G, B)` for a central subgroup `Z`
@@ -30,8 +30,8 @@ When `i` is the kernel of a short exact sequence `1 → M → B → C → 1` of 
 * the action preserves the image in `H¹(G, C)`, and the fibres of `H¹(G, B) → H¹(G, C)` are
   exactly its orbits;
 * the stabilizer of the class of a cocycle `c` is trivial as soon as the twist of `C` by the
-  image of `c` has no `G`-invariant element other than `1`. If this holds for every `c`, then every
-  nonempty fibre of `H¹(G, B) → H¹(G, C)` is a principal homogeneous space under `H¹(G, M)`
+  image of `c` has no `G`-invariant element other than `1`. Then the fibre of
+  `H¹(G, B) → H¹(G, C)` through the class of `c` is a principal homogeneous space under `H¹(G, M)`
   (`TauCeti.NonabelianH1.IsGroupExtension.centralFiberEquiv`).
 
 This is the first half of the inductive step in Kim's proof that the Selmer varieties of a
@@ -47,9 +47,9 @@ from `TauCeti.NonabelianH1.defect`.
 * `TauCeti.NonabelianH1.Cocycle.centralMul`: the cocycle `g ↦ i z(g) * c(g)`.
 * `TauCeti.NonabelianH1.centralVAdd`: the action of `H¹(G, M)` on `H¹(G, B)`, packaged as an
   `AddAction` by `TauCeti.NonabelianH1.centralAddAction`.
-* `TauCeti.NonabelianH1.IsGroupExtension.centralFiberEquiv`: when all the twisted invariants of
-  `C` vanish, the bijection `H¹(G, M) ≃ {y | y and x have the same image in H¹(G, C)}` given by
-  acting on `x`.
+* `TauCeti.NonabelianH1.IsGroupExtension.centralFiberEquiv`: when the invariants of the twist of
+  `C` by the image of `c` vanish, the bijection
+  `H¹(G, M) ≃ {y | y and [c] have the same image in H¹(G, C)}` given by acting on `[c]`.
 
 ## Main results
 
@@ -79,6 +79,14 @@ variable {G B M : Type*} [Group G] [TopologicalSpace G]
   [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M] [DistribMulAction G M]
   {i : Multiplicative M →ₜ* B}
 
+omit [TopologicalSpace G] [IsTopologicalAddGroup M] in
+/-- Gauging by a central element `i n` multiplies by the image of `n⁻¹ * g • n`. -/
+private theorem inv_mul_mul_smul_eq_mul (hi : ∀ (g : G) (m : Multiplicative M), i (g • m) = g • i m)
+    (hcent : i.toMonoidHom.range ≤ Subgroup.center B) (n : Multiplicative M) (b : B) (g : G) :
+    (i n)⁻¹ * b * g • i n = i (n⁻¹ * g • n) * b := by
+  rw [← hi, mul_assoc, ← (commute_of_range_le_center i hcent _ b).eq, ← mul_assoc, ← map_inv,
+    ← map_mul]
+
 section Cocycle
 
 variable [ContinuousMul B] (hi : ∀ (g : G) (m : Multiplicative M), i (g • m) = g • i m)
@@ -95,15 +103,12 @@ def Cocycle.centralMul (z : ContCohomology.Z1 G M) (c : Cocycle G B) : Cocycle G
     have hz : Continuous fun g ↦ ofAdd ((z : G → M) g) :=
       continuous_ofAdd.comp (ContCohomology.mem_Z1_iff.mp z.property).1
     fun_prop
-  map_mul' g h := by
-    have hz : (z : G → M) (g * h) = g • (z : G → M) h + (z : G → M) g :=
-      (ContCohomology.mem_Z1_iff.mp z.property).2 g h
-    have hcomm (m : Multiplicative M) (x : B) : Commute (i m) x :=
-      (hcent (MonoidHom.mem_range.2 ⟨m, rfl⟩)).comm x
-    -- The central factor `i z(h)`, moved past `c g`, combines with `i z(g)`.
-    rw [hz, ofAdd_add, map_mul, c.apply_mul, smul_mul', ← hi, ← Multiplicative.ofAdd_smul,
-      mul_assoc, (hcomm _ (i _)).left_comm, (hcomm _ (c g)).left_comm]
-    simp only [mul_assoc]
+  map_mul' := defect_eq_one_iff.mp <| funext fun p ↦ by
+    -- The defect of `i ∘ z * c` is `i (d¹ z) * defect c`, and both factors vanish.
+    have hz : ContCohomology.d1 G M z p = 0 := congrFun
+      (ContCohomology.d1_apply_eq_zero_iff.mpr (ContCohomology.mem_Z1_iff.mp z.property).2) p
+    rw [defect_central_mul (i := i.toMonoidHom) hi hcent, hz, ofAdd_zero, _root_.map_one, one_mul,
+      c.defect_eq_one]
 
 @[simp]
 theorem Cocycle.centralMul_apply (z : ContCohomology.Z1 G M) (c : Cocycle G B) (g : G) :
@@ -125,27 +130,18 @@ theorem mk_centralMul_of_mem_B1 {z : ContCohomology.Z1 G M}
     (hz : (z : G → M) ∈ ContCohomology.B1 G M) (c : Cocycle G B) :
     mk (c.centralMul hi hcent z) = mk c := by
   obtain ⟨n, hn⟩ := ContCohomology.mem_B1_iff.mp hz
-  have hcomm (m : Multiplicative M) (x : B) : Commute (i m) x :=
-    (hcent (MonoidHom.mem_range.2 ⟨m, rfl⟩)).comm x
-  -- Gauge by `i (-n)`: the central factors `i n`, `i (g • n - n)` and `i (-(g • n))` cancel.
-  refine mk_eq_mk_iff.mpr ⟨i (ofAdd (-n)), fun g ↦ ?_⟩
-  rw [Cocycle.centralMul_apply, ← hi, ← Multiplicative.ofAdd_smul, ← map_inv, mul_assoc,
-    mul_assoc, ← (hcomm _ (c g)).eq, ← mul_assoc, ← mul_assoc, ← map_mul, ← map_mul, ← hn g]
-  suffices h : (ofAdd (-n))⁻¹ * ofAdd (g • n - n) * ofAdd (g • -n) = 1 by
-    rw [h, _root_.map_one, one_mul]
-  apply Multiplicative.toAdd.injective
-  simp only [toAdd_mul, toAdd_inv, toAdd_ofAdd, smul_neg, toAdd_one]
-  abel
+  -- Gauging `c` by `i n` multiplies it by `i (g • n - n) = i z(g)`.
+  refine (mk_eq_mk_iff.mpr ⟨i (ofAdd n), fun g ↦ ?_⟩).symm
+  rw [inv_mul_mul_smul_eq_mul hi hcent, Cocycle.centralMul_apply, ← hn g, ofAdd_sub,
+    div_eq_inv_mul, Multiplicative.ofAdd_smul]
 
 /-- Multiplying cohomologous cocycles by the same `z` gives cohomologous cocycles. -/
 theorem mk_centralMul_eq_of_mk_eq (z : ContCohomology.Z1 G M) {c c' : Cocycle G B}
     (hc : mk c = mk c') : mk (c.centralMul hi hcent z) = mk (c'.centralMul hi hcent z) := by
   obtain ⟨a, ha⟩ := mk_eq_mk_iff.mp hc
-  have hcomm (m : Multiplicative M) (x : B) : Commute (i m) x :=
-    (hcent (MonoidHom.mem_range.2 ⟨m, rfl⟩)).comm x
   refine mk_eq_mk_iff.mpr ⟨a, fun g ↦ ?_⟩
   rw [Cocycle.centralMul_apply, Cocycle.centralMul_apply, ha, mul_assoc a⁻¹,
-    (hcomm _ a⁻¹).left_comm]
+    (commute_of_range_le_center i hcent _ a⁻¹).left_comm]
   simp only [mul_assoc]
 
 /-- The class of `c.centralMul hi hcent z` depends only on the class of `c` and on `z` modulo
@@ -253,39 +249,20 @@ theorem map_eq_map_iff_exists_centralVAdd {x y : NonabelianH1 G B} :
       ∃ z : ContCohomology.H1 G M, centralVAdd hE.map_smul_left hcent z x = y := by
   refine ⟨fun h ↦ ?_, fun ⟨z, hz⟩ ↦ hz ▸ (hE.map_centralVAdd hcent z x).symm⟩
   induction x using induction_on with | mk c =>
-  induction y using induction_on with | mk c' =>
-  rw [map_mk, map_mk] at h
-  obtain ⟨a, ha⟩ := mk_eq_mk_iff.mp h
-  obtain ⟨b, rfl⟩ := hE.surjective a
-  -- Twisting `c'` by `b⁻¹` makes its image in `C` equal to that of `c`.
-  set d := c'.twist b⁻¹ with hd
-  have hpd (g : G) : p (d g) = p (c g) := by
-    have hg := ha g
-    simp only [Cocycle.map_apply, ContinuousMonoidHom.id_toFun] at hg
-    simp only [hd, Cocycle.twist_apply, inv_inv, _root_.map_mul, _root_.map_inv, hg,
-      hE.map_smul_right, smul_inv']
-    group
-  have hmem (g : G) : d g * (c g)⁻¹ ∈ Set.range i :=
-    (hE.mulExact _).mp (by rw [_root_.map_mul, _root_.map_inv, hpd, mul_inv_cancel])
-  choose m hm using hmem
-  have hdm (g : G) : d g = i (m g) * c g := by rw [hm, inv_mul_cancel_right]
-  have hcomm (m : Multiplicative M) (x : B) : Commute (i m) x :=
-    (hcent (MonoidHom.mem_range.2 ⟨m, rfl⟩)).comm x
-  have hcont : Continuous m := hE.isEmbedding.continuous_iff.mpr <| by
-    simp only [Function.comp_def, hm]
-    fun_prop
-  have hcocycle (g h : G) : m (g * h) = g • m h * m g := hE.isEmbedding.injective <| by
-    rw [_root_.map_mul i, hm (g * h), hm g, d.apply_mul, c.apply_mul, hdm h, smul_mul',
-      ← hE.map_smul_left, mul_inv_rev]
-    simp only [mul_assoc, mul_inv_cancel_left]
-    exact ((hcomm _ _).left_comm _).symm
-  let z : ContCohomology.Z1 G M := ⟨fun g ↦ (m g).toAdd, ContCohomology.mem_Z1_iff.mpr
-    ⟨continuous_toAdd.comp hcont, fun g h ↦ by
-      dsimp only
-      rw [hcocycle, toAdd_mul, toAdd_smul]⟩⟩
-  refine ⟨z, ?_⟩
-  rw [centralVAdd_mk, ← mk_twist c' b⁻¹, ← hd]
-  exact congrArg NonabelianH1.mk (Cocycle.ext fun g ↦ by simp [z, hdm])
+  -- By the twisting description of the fibre, `y` comes from a cocycle `d` of `₍c₎M`.
+  rw [map_mk, eq_comm, hE.map_eq_mk_map_iff_mem_range c] at h
+  obtain ⟨w, rfl⟩ := h
+  induction w using induction_on with | mk d =>
+  -- As `M` is central, `₍c₎M` is `M` with its own action, so `d` is a cocycle of `M`.
+  let e := (hE.twistKerEquiv c).symm.toContinuousMonoidHom
+  have he (g : G) (x : Twist.ker c p hE.compatible_right) :
+      e (ContinuousMonoidHom.id G g • x) = g • e x := hE.isEmbedding.injective <| by
+    rw [ContinuousMonoidHom.id_toFun, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+      apply_twistKerEquiv_symm_smul, ← hE.map_smul_left,
+      ← (commute_of_range_le_center i hcent _ _).eq, mul_inv_cancel_right]
+  refine ⟨Cocycle.additiveEquiv G M (d.map (ContinuousMonoidHom.id G) e he), ?_⟩
+  rw [centralVAdd_mk, Function.comp_apply, map_mk, ofTwistEquiv_mk]
+  exact congrArg NonabelianH1.mk (Cocycle.ext fun g ↦ by simp [e])
 
 omit [ContinuousSMul G B] in
 /-- **The stabilizer of a class is trivial when the twisted invariants vanish**: if the twist of
@@ -298,7 +275,7 @@ theorem centralVAdd_mk_eq_self_iff {c : Cocycle G B}
     centralVAdd hE.map_smul_left hcent z (NonabelianH1.mk c) = NonabelianH1.mk c ↔ z = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ zero_centralVAdd _ _ _⟩
   induction z using QuotientAddGroup.induction_on with | H z =>
-  rw [centralVAdd_mk, mk_eq_mk_iff] at h
+  rw [centralVAdd_mk, eq_comm, mk_eq_mk_iff] at h
   obtain ⟨u, hu⟩ := h
   -- The image of `u` in `C` is invariant for the twisted action, hence trivial.
   have hpu : p u = 1 := by
@@ -311,62 +288,54 @@ theorem centralVAdd_mk_eq_self_iff {c : Cocycle G B}
         using hg.symm
     simpa using congrArg Twist.toOriginal hfix
   obtain ⟨n, rfl⟩ := (hE.mulExact u).mp hpu
-  have hcomm (m : Multiplicative M) (x : B) : Commute (i m) x :=
-    (hcent (MonoidHom.mem_range.2 ⟨m, rfl⟩)).comm x
-  -- Hence, in additive notation, `z g = n - g • n` is the coboundary of `-n`.
-  refine ContCohomology.H1pi_eq_zero_iff.mpr (ContCohomology.mem_B1_iff.mpr ⟨-n.toAdd, fun g ↦ ?_⟩)
+  -- Hence `i z(g) = i (n⁻¹ * g • n)`, so `z` is the coboundary of `n`.
+  refine ContCohomology.H1pi_eq_zero_iff.mpr (ContCohomology.mem_B1_iff.mpr ⟨n.toAdd, fun g ↦ ?_⟩)
   have hg := hu g
-  rw [Cocycle.centralMul_apply, ← hE.map_smul_left, mul_assoc,
-    ← (hcomm _ _).eq, ← mul_assoc, ← mul_assoc, ← _root_.map_inv,
-    ← _root_.map_mul, ← _root_.map_mul, eq_comm, mul_eq_right, ← _root_.map_one i] at hg
-  have h0 := congrArg toAdd (hE.isEmbedding.injective hg)
-  simp only [toAdd_mul, toAdd_inv, toAdd_ofAdd, toAdd_smul, toAdd_one] at h0
-  calc g • -n.toAdd - -n.toAdd = -(-n.toAdd + g • n.toAdd + (z : G → M) g) + (z : G → M) g := by
-        rw [smul_neg]
-        abel
-    _ = (z : G → M) g := by rw [h0, neg_zero, zero_add]
-
-section Free
-
-variable (hfree : ∀ c : Cocycle G B, ∀ x ∈ MulAction.fixedPoints G
-  (Twist (c.map (ContinuousMonoidHom.id G) p hE.compatible_right)), x = 1)
-
-include hfree
+  rw [Cocycle.centralMul_apply, inv_mul_mul_smul_eq_mul hE.map_smul_left hcent] at hg
+  have h := congrArg toAdd (hE.isEmbedding.injective (mul_right_cancel hg))
+  rw [toAdd_ofAdd, toAdd_mul, toAdd_inv, toAdd_smul] at h
+  rw [h, neg_add_eq_sub]
 
 omit [ContinuousSMul G B] in
-/-- **The action is free** when every twist of `C` by the image of a cocycle of `B` has no
-`G`-invariant element other than `1`: distinct classes of `H¹(G, M)` move each class of
-`H¹(G, B)` to distinct classes. -/
-theorem centralVAdd_left_injective (x : NonabelianH1 G B) :
-    Function.Injective fun z : ContCohomology.H1 G M ↦ centralVAdd hE.map_smul_left hcent z x := by
+/-- **The action is free at a class whose twisted invariants vanish**: if the twist of `C` by the
+image of a cocycle `c` of `B` has no `G`-invariant element other than `1`, then distinct classes of
+`H¹(G, M)` move the class of `c` to distinct classes. -/
+theorem centralVAdd_left_injective {c : Cocycle G B}
+    (hc : ∀ x ∈ MulAction.fixedPoints G
+      (Twist (c.map (ContinuousMonoidHom.id G) p hE.compatible_right)), x = 1) :
+    Function.Injective fun z : ContCohomology.H1 G M ↦
+      centralVAdd hE.map_smul_left hcent z (NonabelianH1.mk c) := by
   intro z z' h
-  induction x using induction_on with | mk c =>
   have h' := congrArg (centralVAdd hE.map_smul_left hcent (-z')) h
   simp only [← add_centralVAdd, neg_add_cancel, zero_centralVAdd] at h'
-  exact (neg_add_eq_zero.mp ((hE.centralVAdd_mk_eq_self_iff hcent (hfree c)).mp h')).symm
+  exact (neg_add_eq_zero.mp ((hE.centralVAdd_mk_eq_self_iff hcent hc).mp h')).symm
 
-/-- **Each fibre of `H¹(G, B) → H¹(G, C)` is a principal homogeneous space under `H¹(G, M)`**
-when every twist of `C` by the image of a cocycle of `B` has no `G`-invariant element other than
-`1`: acting on `x` is a bijection from `H¹(G, M)` onto the classes with the same image as `x` in
-`H¹(G, C)`. -/
-noncomputable def centralFiberEquiv (x : NonabelianH1 G B) :
+/-- **The fibre through a class whose twisted invariants vanish is a principal homogeneous space
+under `H¹(G, M)`**: if the twist of `C` by the image of a cocycle `c` of `B` has no `G`-invariant
+element other than `1`, then acting on the class of `c` is a bijection from `H¹(G, M)` onto the
+classes with the same image as `c` in `H¹(G, C)`. -/
+noncomputable def centralFiberEquiv {c : Cocycle G B}
+    (hc : ∀ x ∈ MulAction.fixedPoints G
+      (Twist (c.map (ContinuousMonoidHom.id G) p hE.compatible_right)), x = 1) :
     ContCohomology.H1 G M ≃
       {y : NonabelianH1 G B // map (ContinuousMonoidHom.id G) p hE.compatible_right y =
-        map (ContinuousMonoidHom.id G) p hE.compatible_right x} :=
+        map (ContinuousMonoidHom.id G) p hE.compatible_right (NonabelianH1.mk c)} :=
   Equiv.ofBijective
-    (fun z ↦ ⟨centralVAdd hE.map_smul_left hcent z x, hE.map_centralVAdd hcent z x⟩)
-    ⟨fun _ _ h ↦ hE.centralVAdd_left_injective hcent hfree x (congrArg Subtype.val h),
+    (fun z ↦ ⟨centralVAdd hE.map_smul_left hcent z (NonabelianH1.mk c),
+      hE.map_centralVAdd hcent z _⟩)
+    ⟨fun _ _ h ↦ hE.centralVAdd_left_injective hcent hc (congrArg Subtype.val h),
       fun ⟨_, hy⟩ ↦
         let ⟨z, hz⟩ := (hE.map_eq_map_iff_exists_centralVAdd hcent).mp hy.symm
         ⟨z, Subtype.ext hz⟩⟩
 
 @[simp]
-theorem coe_centralFiberEquiv_apply (x : NonabelianH1 G B) (z : ContCohomology.H1 G M) :
-    (hE.centralFiberEquiv hcent hfree x z : NonabelianH1 G B) =
-      centralVAdd hE.map_smul_left hcent z x :=
+theorem coe_centralFiberEquiv_apply {c : Cocycle G B}
+    (hc : ∀ x ∈ MulAction.fixedPoints G
+      (Twist (c.map (ContinuousMonoidHom.id G) p hE.compatible_right)), x = 1)
+    (z : ContCohomology.H1 G M) :
+    (hE.centralFiberEquiv hcent hc z : NonabelianH1 G B) =
+      centralVAdd hE.map_smul_left hcent z (NonabelianH1.mk c) :=
   (rfl)
-
-end Free
 
 end IsGroupExtension
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ContinuousMap.Algebra
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.CentralDefect
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Central.Defect
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ExactSequence
 public import TauCeti.Topology.Algebra.ConstMulAction.Discrete
 public import TauCeti.Topology.Algebra.Group.CrossedModule
