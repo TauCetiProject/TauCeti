@@ -10,6 +10,7 @@ public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.Probability.Martingale.OnCover.Stopping
 import TauCeti.Probability.Martingale.Transform.Cotlar
+import TauCeti.Probability.Martingale.Transform.StartedDistribution
 import TauCeti.Probability.Process.Filtration.Comp
 
 /-!
@@ -28,14 +29,14 @@ and its maximal truncation is `T★ g = sup_{j ≤ b} ‖Tⱼ g‖`.
 **Theorem** (`TauCeti.MartingaleOnCover.eLorentzNorm_iSup_transform_le_of_weak_one`). Let `f` be
 a martingale on a cover with `f b ∈ L¹`, and suppose that the orbits `ω ↦ z ω x` are strongly
 measurable at time `a` and the orbits `ω ↦ v k ω x`, `a < k ≤ b`, at time `k`. If
-`‖T_b f‖_{1, ∞} ≤ K ‖f b‖₁`, and `‖T_{b'} g‖_{1, ∞} ≤ K ‖g b'‖₁` for every finite test `g` on a
-window `[a', b']` that vanishes up to time `a'` and has `g b' ∈ L¹`, then
+`‖T_b f‖_{1, ∞} ≤ K ‖f b‖₁`, and `‖T_b g‖_{1, ∞} ≤ K ‖g b‖₁` for every finite test `g` on
+`[a, b]` that vanishes up to time `a` and has `g b ∈ L¹`, then
 
 `‖T★ f‖_{1, ∞} ≤ 48 K ‖f b‖₁`.
 
 Both hypotheses hold when the terminal transform is of weak type `(1, 1)` with constant `K` on
-all finite tests and `f` is itself a finite test on `[a, b]`: the initial term `z (g a')` of a test
-vanishing up to time `a'` is zero. This is the estimate
+all finite tests on `[a, b]` and `f` is itself one: the initial term `z (g a)` of a test
+vanishing up to time `a` is zero. This is the estimate
 `‖T★‖_{L¹ → L^{1,∞}} ≤ 48 ‖T‖_{L¹ → L^{1,∞}}` of Hytönen, van Neerven, Veraar and Weis. The
 theorem `MeasureTheory.Martingale.eLorentzNorm_iSup_transform_le_of_weak_one` is the
 corresponding statement for martingales indexed by `ℕ`.
@@ -52,8 +53,8 @@ adapted without assuming that the coefficient `z` is measurable for the tail σ-
 The localized hypothesis of Cotlar's inequality at level `j` is the weak `(1, 1)` bound applied
 to the finite test `1_A (f (min k b) - f (min k j'))`, with `j' = max j a < b` and `A` a set
 of level `j'` (`TauCeti.MartingaleOnCover.indicator_sub_min`). This test vanishes up to time
-`j'`, is constant from time `b` on, and its transform on the window `[j', b]` is
-`1_A (T_b f - T_{j'} f)`; its terminal value is `1_A (f b - f j')`, and `f j'` is the
+`j' ≥ a`, so also up to time `a`, is constant from time `b` on, and its transform on the window
+`[a, b]` is `1_A (T_b f - T_{j'} f)`; its terminal value is `1_A (f b - f j')`, and `f j'` is the
 conditional expectation of `f b` given `ℱ j'`. The global hypothesis of Cotlar's inequality is
 the weak bound for `f` itself.
 
@@ -120,28 +121,13 @@ private theorem stronglyMeasurable_truncation_clamp {g : ℤ → Ω → E} (hg :
   exact key (((hg k).mono hk).sub ((hg (k - 1)).mono ((ℱ.mono (by omega)).trans hk)))
     fun x ↦ (hv k (mem_Ioc.2 ⟨hak, hkj.trans (min_le_right _ _)⟩) x).mono hk
 
-/-- The transform on the window `[j, b]` of `g` started at time `j` on `A` and stopped at time `b`,
-that is of `1_A (g (min k b) - g (min k j))`, which vanishes up to time `j`, is `1_A` times the
-difference of the truncations of the transform of `g` at times `b` and `j`. -/
-private theorem sum_indicator_sub_min (g : ℤ → Ω → E) {j : ℤ} (haj : a ≤ j) (hjb : j ≤ b)
-    (A : Set Ω) :
-    (fun ω ↦ ∑ k ∈ Ioc j b, v k ω (A.indicator (g (min k b) - g (min k j)) ω -
-        A.indicator (g (min (k - 1) b) - g (min (k - 1) j)) ω)) =
-      A.indicator (truncation z v a g b - truncation z v a g j) := by
+/-- Between two times of the window, the truncations differ by the transform on `(j, b]`. -/
+private theorem truncation_sub (g : ℤ → Ω → E) {j : ℤ} (haj : a ≤ j) (hjb : j ≤ b) :
+    truncation z v a g b - truncation z v a g j =
+      fun ω ↦ ∑ k ∈ Ioc j b, v k ω (g k ω - g (k - 1) ω) := by
   funext ω
-  by_cases hω : ω ∈ A
-  · -- Inside the window `(j, b]` the started process moves like `g`.
-    have h : ∀ k ∈ Ioc j b, v k ω ((g (min k b) ω - g (min k j) ω) -
-        (g (min (k - 1) b) ω - g (min (k - 1) j) ω)) = v k ω (g k ω - g (k - 1) ω) :=
-      fun k hk ↦ by
-        obtain ⟨hjk, hkb⟩ := mem_Ioc.1 hk
-        rw [min_eq_left hkb, min_eq_left (by omega : k - 1 ≤ b), min_eq_right hjk.le,
-          min_eq_right (by omega : j ≤ k - 1), sub_sub_sub_cancel_right]
-    simp only [truncation, Set.indicator_of_mem hω, Pi.sub_apply]
-    rw [sum_congr rfl h, ← Ioc_union_Ioc_eq_Ioc haj hjb,
-      sum_union (Ioc_disjoint_Ioc_of_le le_rfl)]
-    abel
-  · simp [Set.indicator_of_notMem hω]
+  simp only [Pi.sub_apply, truncation_def, ← Ioc_union_Ioc_eq_Ioc haj hjb,
+    sum_union (Ioc_disjoint_Ioc_of_le le_rfl), add_sub_add_left_eq_sub, add_sub_cancel_left]
 
 variable [CompleteSpace E] [SigmaFiniteFiltration μ ℱ]
 
@@ -151,10 +137,10 @@ to time `max j a`, controls the weak
 `L¹` norm of `1_A (T_b f - T_{min (max j a) b} f)` by `K ∫_A ‖f b - E_{max j a} (f b)‖`. -/
 private theorem eLorentzNorm_indicator_truncation_sub_le {f : ℤ → Ω → E}
     (hf : MartingaleOnCover f ℱ μ) (hfb : Integrable (f b) μ) {K : ℝ≥0}
-    (hK : ∀ ⦃a' b' : ℤ⦄, a' ≤ b' → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
-      (∀ k ≤ a', g k = 0) → (∀ k, b' ≤ k → g k = g b') → Integrable (g b') μ →
-      eLorentzNorm (fun ω ↦ ∑ k ∈ Ioc a' b', v k ω (g k ω - g (k - 1) ω)) 1 ∞ μ ≤
-        K * eLpNorm (g b') 1 μ)
+    (hK : ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ → (∀ k ≤ a, g k = 0) →
+      (∀ k, b ≤ k → g k = g b) → Integrable (g b) μ →
+      eLorentzNorm (fun ω ↦ ∑ k ∈ Ioc a b, v k ω (g k ω - g (k - 1) ω)) 1 ∞ μ ≤
+        K * eLpNorm (g b) 1 μ)
     (j : ℤ) {A : Set Ω} (hA : MeasurableSet[ℱ (max j a)] A) :
     eLorentzNorm (A.indicator fun ω ↦
         truncation z v a f b ω - truncation z v a f (min (max j a) b) ω) 1 ∞ μ ≤
@@ -182,11 +168,18 @@ private theorem eLorentzNorm_indicator_truncation_sub_le {f : ℤ → Ω → E}
     simp only [hg, min_eq_left hk, min_eq_left (hk.trans hjb), sub_self, Set.indicator_zero']
   have hg₁ : ∀ k, b ≤ k → g k = g b := fun k hk ↦ (hgk k hk).trans hgb.symm
   have hgm : MartingaleOnCover g ℱ μ := hg ▸ hf.indicator_sub_min hjb hA
-  have h := hK hjb hgm hg₀ hg₁ (hgb ▸ hint)
-  have hsum : (fun ω ↦ ∑ k ∈ Ioc j' b, v k ω (g k ω - g (k - 1) ω)) =
+  have h := hK hgm (fun k hk ↦ hg₀ k (hk.trans haj)) hg₁ (hgb ▸ hint)
+  -- The test vanishes up to time `j'`, so its transform on `(a, b]` is that on `(j', b]`.
+  have hsum : (fun ω ↦ ∑ k ∈ Ioc a b, v k ω (g k ω - g (k - 1) ω)) =
       A.indicator (truncation z v a f b - truncation z v a f j') := by
-    rw [hg]
-    exact sum_indicator_sub_min f haj hjb A
+    have h0 : ∀ ω, ∑ k ∈ Ioc a j', v k ω (g k ω - g (k - 1) ω) = 0 := fun ω ↦
+      sum_eq_zero fun k hk ↦ by
+        rw [hg₀ k (mem_Ioc.1 hk).2, hg₀ (k - 1) (by have := (mem_Ioc.1 hk).2; omega)]
+        simp
+    simp only [← Ioc_union_Ioc_eq_Ioc haj hjb, sum_union (Ioc_disjoint_Ioc_of_le le_rfl), h0,
+      zero_add]
+    rw [truncation_sub f haj hjb, hg]
+    exact sum_indicator_sub_min v f j' b A
   rw [hsum] at h
   refine h.trans (mul_le_mul_right (le_of_eq ?_) _)
   -- The terminal value of the test is `1_A (f b - f j')`, and `f j' = E_{j'} (f b)`.
@@ -204,24 +197,24 @@ time `k`. Suppose that the terminal transform of `f` satisfies
 
 `‖z (f a) + ∑_{a < k ≤ b} v k (f k - f (k - 1))‖_{1, ∞} ≤ K ‖f b‖₁`,
 
-and that `‖∑_{a' < k ≤ b'} v k (g k - g (k - 1))‖_{1, ∞} ≤ K ‖g b'‖₁` for every finite test `g` on a
-window `[a', b']` that vanishes up to time `a'`: a martingale on a cover with `g k = 0` for
-`k ≤ a'`, constant from time `b'` on, with `g b' ∈ L¹`. Then the maximal truncation satisfies
+and that `‖∑_{a < k ≤ b} v k (g k - g (k - 1))‖_{1, ∞} ≤ K ‖g b‖₁` for every finite test `g` on
+`[a, b]` that vanishes up to time `a`: a martingale on a cover with `g k = 0` for `k ≤ a`,
+constant from time `b` on, with `g b ∈ L¹`. Then the maximal truncation satisfies
 
 `‖sup_{j ≤ b} ‖z (f a) + ∑_{a < k ≤ j} v k (f k - f (k - 1))‖‖_{1, ∞} ≤ 48 K ‖f b‖₁`.
 
 Both hypotheses hold when the terminal transform is of weak type `(1, 1)` with constant `K` on
-all finite tests and `f` is itself a finite test on `[a, b]`. -/
+all finite tests on `[a, b]` and `f` is itself one. -/
 theorem eLorentzNorm_iSup_transform_le_of_weak_one {f : ℤ → Ω → E}
     (hf : MartingaleOnCover f ℱ μ) (hab : a ≤ b) (hfb : Integrable (f b) μ)
     (hz : ∀ x, StronglyMeasurable[ℱ a] fun ω ↦ z ω x)
     (hv : ∀ k ∈ Ioc a b, ∀ x, StronglyMeasurable[ℱ k] fun ω ↦ v k ω x) {K : ℝ≥0}
     (hKf : eLorentzNorm (fun ω ↦ z ω (f a ω) + ∑ k ∈ Ioc a b, v k ω (f k ω - f (k - 1) ω))
       1 ∞ μ ≤ K * eLpNorm (f b) 1 μ)
-    (hK : ∀ ⦃a' b' : ℤ⦄, a' ≤ b' → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
-      (∀ k ≤ a', g k = 0) → (∀ k, b' ≤ k → g k = g b') → Integrable (g b') μ →
-      eLorentzNorm (fun ω ↦ ∑ k ∈ Ioc a' b', v k ω (g k ω - g (k - 1) ω)) 1 ∞ μ ≤
-        K * eLpNorm (g b') 1 μ) :
+    (hK : ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ → (∀ k ≤ a, g k = 0) →
+      (∀ k, b ≤ k → g k = g b) → Integrable (g b) μ →
+      eLorentzNorm (fun ω ↦ ∑ k ∈ Ioc a b, v k ω (g k ω - g (k - 1) ω)) 1 ∞ μ ≤
+        K * eLpNorm (g b) 1 μ) :
     eLorentzNorm
         (fun ω ↦ ⨆ j ≤ b, ‖z ω (f a ω) + ∑ k ∈ Ioc a j, v k ω (f k ω - f (k - 1) ω)‖ₑ)
         1 ∞ μ ≤ 48 * K * eLpNorm (f b) 1 μ := by
