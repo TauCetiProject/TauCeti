@@ -42,9 +42,10 @@ lemma shuffleCofan_inj_comp_mul [X.functor.LaxMonoidal] (m : ℕ) (S : Finset (F
       (MonObj.mul : X ⊗ X ⟶ X).natTrans.app (mk m) =
         Functor.LaxMonoidal.μ X.functor (mk S.card) (mk Sᶜ.card) ≫
           X.functor.map (shuffle S) := by
-  -- Reassociate at the Day cofan point, definitionally the level of the tensor.
-  erw [DayFunctor.shuffleCofan_inj, Category.assoc, NatTrans.naturality,
-    DayFunctor.η_app_comp_mul_natTrans_app_assoc]
+  refine (congrArg (· ≫ (MonObj.mul : X ⊗ X ⟶ X).natTrans.app (mk m))
+    (DayFunctor.shuffleCofan_inj X X (mk m) S)).trans ?_
+  rw [Category.assoc, NatTrans.naturality]
+  exact DayFunctor.η_app_comp_mul_natTrans_app_assoc X _ _ _
 
 /-- A shuffle summand maps isomorphically to the output level if the corresponding
 monoidal comparison is invertible. -/

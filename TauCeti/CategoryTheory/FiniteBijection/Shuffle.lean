@@ -300,6 +300,19 @@ lemma complementEmbeddingEquiv_apply (n m : ℕ) (p : Σ S : Finset (Fin m), mk 
     complementEmbeddingEquiv n m p = complementEmbedding p.1 p.2 :=
   (rfl)
 
+/-- The bijection on the complementary block recovers the injection. -/
+@[simp]
+lemma complementEmbeddingEquiv_symm_snd {n m : ℕ} (f : Fin n ↪ Fin m) :
+    complementEmbedding _ ((complementEmbeddingEquiv n m).symm f).2 = f :=
+  (complementEmbeddingEquiv n m).apply_symm_apply f
+
+/-- The left shuffle block consists of the coordinates missed by the injection. -/
+@[simp]
+lemma complementEmbeddingEquiv_symm_fst {n m : ℕ} (f : Fin n ↪ Fin m) :
+    ((complementEmbeddingEquiv n m).symm f).1 = (Finset.univ.map f)ᶜ := by
+  obtain ⟨p, rfl⟩ := (complementEmbeddingEquiv n m).surjective f
+  rw [Equiv.symm_apply_apply, complementEmbeddingEquiv_apply, map_complementEmbedding, compl_compl]
+
 /-- Permuting the output coordinates postcomposes the injection of generator coordinates. -/
 lemma complementEmbedding_blockRight {n m l : ℕ} (S : Finset (Fin m))
     (σ : mk n ⟶ mk Sᶜ.card) (τ : mk m ⟶ mk l) :
@@ -310,15 +323,17 @@ lemma complementEmbedding_blockRight {n m l : ℕ} (S : Finset (Fin m))
     Equiv.toEmbedding_apply, toEquiv_comp, Equiv.trans_apply]
   rw [orderEmbOfFin_blockRight, toEquiv_comp, Equiv.trans_apply, toEquiv_shuffle_natAdd]
 
-/-- The non-generator coordinates of a free summand number exactly `m - n`. -/
-lemma card_complementEmbeddingEquiv_symm_fst {n m : ℕ} (f : Fin n ↪ Fin m) :
-    ((complementEmbeddingEquiv n m).symm f).fst.card = m - n := by
-  obtain ⟨⟨S, σ⟩, rfl⟩ := (complementEmbeddingEquiv n m).surjective f
-  rw [Equiv.symm_apply_apply]
+/-- The complement of a block enumerated by `Fin n` has `m - n` coordinates. -/
+lemma card_eq_sub_of_compl_bijection {n m : ℕ} (S : Finset (Fin m)) (σ : mk n ⟶ mk Sᶜ.card) :
+    S.card = m - n := by
   have h : n = Sᶜ.card := congrArg FiniteBijection.len (FiniteBijection.eq_of_hom σ)
   have hc : S.card + Sᶜ.card = m := S.card_add_card_compl.trans (Fintype.card_fin m)
-  dsimp only
   omega
+
+/-- The non-generator coordinates of a free summand number exactly `m - n`. -/
+lemma card_complementEmbeddingEquiv_symm_fst {n m : ℕ} (f : Fin n ↪ Fin m) :
+    ((complementEmbeddingEquiv n m).symm f).fst.card = m - n :=
+  card_eq_sub_of_compl_bijection _ ((complementEmbeddingEquiv n m).symm f).snd
 
 end FiniteBijection
 
@@ -461,10 +476,8 @@ lemma shuffleCofan_inj_comp_map (F G : FiniteBijection ⊛⥤ V) {n m : FiniteBi
     (shuffleCofan F G n).inj S ≫ (F ⊗ G).functor.map τ =
       (F.functor.map (blockLeft (shuffle S ≫ τ)) ⊗ₘ G.functor.map (blockRight (shuffle S ≫ τ))) ≫
         (shuffleCofan F G m).inj (blockImage (shuffle S ≫ τ)) := by
-  rw [shuffleCofan_inj]
-  refine (Category.assoc _ _ _).trans ?_
-  refine (congrArg ((η F G).app (FiniteBijection.mk #S, FiniteBijection.mk #Sᶜ) ≫ ·)
-    ((F ⊗ G).functor.map_comp (shuffle S) τ).symm).trans ?_
+  dsimp only [shuffleCofan_inj, shuffleCofan_pt]
+  rw [Category.assoc, ← Functor.map_comp]
   exact η_app_comp_map_eq_tensorHom_comp_shuffleCofan_inj F G (shuffle S ≫ τ)
 
 end CategoryTheory.MonoidalCategory.DayFunctor
