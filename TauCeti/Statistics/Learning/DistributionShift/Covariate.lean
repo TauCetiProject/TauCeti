@@ -94,8 +94,9 @@ theorem hDeltaHDivergence_comm (H : Set (X → Bool)) (PS PT : Measure (X × Boo
 
 /-- The `HΔH`-divergence is nonnegative. -/
 theorem hDeltaHDivergence_nonneg (H : Set (X → Bool)) (PS PT : Measure (X × Bool)) :
-    0 ≤ hDeltaHDivergence H PS PT :=
-  mul_nonneg zero_le_two (Real.iSup_nonneg fun _ ↦ abs_nonneg _)
+    0 ≤ hDeltaHDivergence H PS PT := by
+  rw [hDeltaHDivergence_def]
+  exact mul_nonneg zero_le_two (Real.iSup_nonneg fun _ ↦ abs_nonneg _)
 
 /-- The `HΔH`-divergence of a class with at most one member is `0`: a classifier never disagrees
 with itself. -/
@@ -122,8 +123,9 @@ theorem two_mul_abs_measureReal_sub_le_hDeltaHDivergence {H : Set (X → Bool)}
     (PS PT : Measure (X × Bool)) [IsFiniteMeasure PS] [IsFiniteMeasure PT] {h h' : X → Bool}
     (hh : h ∈ H) (hh' : h' ∈ H) :
     2 * |PS.real {z | h z.1 ≠ h' z.1} - PT.real {z | h z.1 ≠ h' z.1}| ≤
-      hDeltaHDivergence H PS PT :=
-  mul_le_mul_of_nonneg_left
+      hDeltaHDivergence H PS PT := by
+  rw [hDeltaHDivergence_def]
+  exact mul_le_mul_of_nonneg_left
     (le_ciSup (bddAbove_abs_measureReal_sub H PS PT) (⟨h, hh⟩, ⟨h', hh'⟩)) zero_le_two
 
 /-- If twice the difference of the masses of every disagreement region `{h ≠ h'}`, `h, h' ∈ H`,

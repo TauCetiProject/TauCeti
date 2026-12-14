@@ -290,21 +290,22 @@ theorem sum_of_iIndepFun {ι : Type*} {X : ι → Ω → ℝ} (h_indep : iIndepF
   rw [Finset.sum_coe_sort] at this
   exact this.congr (ae_of_all _ fun ω ↦ Finset.sum_coe_sort s fun i ↦ X i ω)
 
-/-- For `n` independent draws `z` from a probability law `μ`, the sum `∑ᵢ X (z i)` of a variable
+/-- For independent draws `z` from `μ` indexed by finite `ι`, the sum `∑ᵢ X (z i)` of a variable
 `X` that is sub-gamma under `μ` with variance factor `v` and scale `c` is sub-gamma under
-`Measure.pi fun _ ↦ μ` with variance factor `n v` and scale `c`. -/
-theorem sum_pi [IsProbabilityMeasure μ] (h : HasSubgammaMGF X v c μ) (n : ℕ) :
-    HasSubgammaMGF (fun z : Fin n → Ω ↦ ∑ i, X (z i)) (n * v) c (Measure.pi fun _ ↦ μ) := by
-  have hi (i : Fin n) :
-      HasSubgammaMGF (fun z : Fin n → Ω ↦ X (z i)) v c (Measure.pi fun _ ↦ μ) :=
-    ⟨fun t ht hct ↦ integrable_comp_eval (μ := fun _ : Fin n ↦ μ) (i := i)
+`Measure.pi fun _ ↦ μ` with variance factor `Fintype.card ι * v` and scale `c`. -/
+theorem sum_pi {ι : Type*} [Fintype ι] [IsProbabilityMeasure μ] (h : HasSubgammaMGF X v c μ) :
+    HasSubgammaMGF (fun z : ι → Ω ↦ ∑ i, X (z i)) (Fintype.card ι * v) c
+      (Measure.pi fun _ ↦ μ) := by
+  have hi (i : ι) :
+      HasSubgammaMGF (fun z : ι → Ω ↦ X (z i)) v c (Measure.pi fun _ ↦ μ) :=
+    ⟨fun t ht hct ↦ integrable_comp_eval (μ := fun _ : ι ↦ μ) (i := i)
       (f := fun y ↦ exp (t * X y)) (h.integrable_exp_mul ht hct),
       fun t ht hct ↦ by
         rw [mgf]
-        exact (integral_comp_eval (μ := fun _ : Fin n ↦ μ) (i := i) (f := fun y ↦ exp (t * X y))
+        exact (integral_comp_eval (μ := fun _ : ι ↦ μ) (i := i) (f := fun y ↦ exp (t * X y))
           (h.integrable_exp_mul ht hct).aestronglyMeasurable).trans_le (h.mgf_le ht hct)⟩
   simpa using sum_of_iIndepFun
-    (iIndepFun_pi (μ := fun _ : Fin n ↦ μ) (X := fun _ ↦ X) fun _ ↦ h.aemeasurable)
+    (iIndepFun_pi (μ := fun _ : ι ↦ μ) (X := fun _ ↦ X) fun _ ↦ h.aemeasurable)
     (s := Finset.univ) (fun i _ ↦ hi i) (fun _ _ ↦ le_rfl)
 
 /-- The expected maximum of sub-gamma variables, at a fixed admissible `l`:

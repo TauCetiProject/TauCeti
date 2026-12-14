@@ -81,9 +81,11 @@ theorem measureReal_lt_abs_empiricalMean_sub_le [IsProbabilityMeasure P] [NeZero
         refine measureReal_mono fun z hz ↦ ?_
         simp only [mem_union, mem_ofPred_eq, hsum, hsum']
         exact lt_abs.1 (hs.trans_lt hz)
-    _ ≤ exp (-ℓ) + exp (-ℓ) :=
-        (measureReal_union_le _ _).trans (add_le_add ((hY.sum_pi n).measureReal_gt_sqrt_add_le ℓ)
-          ((hY'.sum_pi n).measureReal_gt_sqrt_add_le ℓ))
+    _ ≤ exp (-ℓ) + exp (-ℓ) := by
+        refine (measureReal_union_le _ _).trans ?_
+        simpa only [Fintype.card_fin] using add_le_add
+          ((hY.sum_pi (ι := Fin n)).measureReal_gt_sqrt_add_le ℓ)
+          ((hY'.sum_pi (ι := Fin n)).measureReal_gt_sqrt_add_le ℓ)
     _ = δ := by rw [Real.exp_neg, Real.exp_log (div_pos two_pos hδ), inv_div]; ring
 
 end TauCeti
