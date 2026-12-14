@@ -12,8 +12,8 @@ public import TauCeti.Topology.Sheaves.KSheaf.Pure.Basic
 import Mathlib.Algebra.Category.ModuleCat.AB
 import Mathlib.Algebra.Homology.Embedding.TruncGEHomology
 import Mathlib.Algebra.Homology.Embedding.TruncLEHomology
+import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.Functor.QuasiIso
-import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 import TauCeti.Topology.Sheaves.KSheaf.Cech.Stalk
 import TauCeti.Topology.Sheaves.KSheaf.Kernel
 import TauCeti.Topology.Sheaves.KSheaf.ShortExact
@@ -110,20 +110,12 @@ private lemma ιTruncLEZero_app (K : (Compacts X)ᵒᵖ) :
       HomologicalComplex.ιTruncLE ((truncGEZero F).obj K) (ComplexShape.embeddingUpIntLE 0) :=
   rfl
 
--- The values of `truncGEZero F` and `truncLEZero F` are, by definition of the truncation
--- functors, the truncations of the values of `F`, for which Mathlib provides these instances.
+-- The values of `truncGEZero F` are, by definition of the truncation functor, the truncations
+-- of the values of `F`, for which Mathlib provides this instance.
 
 /-- The values of `τ^{≥0} F` are strictly concentrated in nonnegative degrees. -/
 private instance (K : (Compacts X)ᵒᵖ) : ((truncGEZero F).obj K).IsStrictlyGE 0 :=
   inferInstanceAs (((F.obj K).truncGE 0).IsStrictlyGE 0)
-
-/-- The values of `τ^{≤0} τ^{≥0} F` are strictly concentrated in nonnegative degrees. -/
-private instance (K : (Compacts X)ᵒᵖ) : ((truncLEZero F).obj K).IsStrictlyGE 0 :=
-  inferInstanceAs ((((F.obj K).truncGE 0).truncLE 0).IsStrictlyGE 0)
-
-/-- The values of `τ^{≤0} τ^{≥0} F` are strictly concentrated in nonpositive degrees. -/
-private instance (K : (Compacts X)ᵒᵖ) : ((truncLEZero F).obj K).IsStrictlyLE 0 :=
-  inferInstanceAs ((((F.obj K).truncGE 0).truncLE 0).IsStrictlyLE 0)
 
 /-- The terms of `τ^{≥0} F` vanish in negative degrees. -/
 private lemma isZero_truncGEZero_X (K : (Compacts X)ᵒᵖ) {q : ℤ} (hq : q < 0) :
@@ -132,10 +124,8 @@ private lemma isZero_truncGEZero_X (K : (Compacts X)ᵒᵖ) {q : ℤ} (hq : q < 
 
 /-- The terms of `τ^{≤0} τ^{≥0} F` vanish outside degree `0`. -/
 private lemma isZero_truncLEZero_X (K : (Compacts X)ᵒᵖ) {q : ℤ} (hq : q ≠ 0) :
-    IsZero (((truncLEZero F).obj K).X q) := by
-  rcases lt_or_gt_of_ne hq with hq | hq
-  · exact CochainComplex.isZero_of_isStrictlyGE _ 0 q hq
-  · exact CochainComplex.isZero_of_isStrictlyLE _ 0 q hq
+    IsZero (((truncLEZero F).obj K).X q) :=
+  ((truncGEZero F).obj K).isZero_truncLE_X_of_ne 0 q hq
 
 variable [CompactSpace X] [T2Space X]
 
@@ -185,16 +175,6 @@ private def homologyTruncGEZeroIso :
     exact HomologicalComplex.quasiIsoAt_πTruncGE _ _ (j := 0) (j' := 0) (by simp)
   asIso (Functor.whiskerRight (πTruncGEZero F) _)
 
-/-- The degree `0` term of `τ^{≤0} τ^{≥0} F` is its cohomology in degree `0`, the complex being
-concentrated in degree `0`. -/
-private def evalTruncLEZeroIso :
-    truncLEZero F ⋙ eval _ _ 0 ≅ truncLEZero F ⋙ homologyFunctor _ _ 0 :=
-  NatIso.ofComponents
-    (fun K ↦ ((truncLEZero F).obj K).XIsoHomologyOfDEqZero 0
-      ((isZero_truncLEZero_X K (by simp)).eq_of_src _ _)
-      ((isZero_truncLEZero_X K (by simp)).eq_of_tgt _ _))
-    fun f ↦ XIsoHomologyOfDEqZero_hom_naturality ((truncLEZero F).map f) 0 _ _ _ _
-
 /-- The colimit axiom for `τ^{≤0} τ^{≥0} F`: its cohomology vanishes outside degree `0`, and in
 degree `0` it is the cohomology of `τ^{≥0} F`, a homotopy K-sheaf. -/
 private lemma exists_isColimit_quasiIso_desc_truncLEZero (hF : F.IsPure) (K : Compacts X) :
@@ -236,6 +216,9 @@ def homologyIsoCompactCoverCechCohomology (hF : F.IsPure) (n : ℕ) :
     TauCeti.CategoryTheory.cechHypercohomologyIsoOfIsZero _ _ (truncLEZero F) 0
       (fun K _ hq ↦ isZero_truncLEZero_X K hq) n n (zero_add _) ≪≫
     (compactCoverCechCohomology X (ModuleCat.{u} R) n).mapIso
-      (evalTruncLEZeroIso ≪≫ homologyTruncLEZeroIso ≪≫ homologyTruncGEZeroIso.symm)
+      ((NatIso.ofComponents (fun K ↦ ((truncGEZero F).obj K).truncLEXIsoHomology 0)
+        (fun f ↦ CochainComplex.truncLEXIsoHomology_hom_naturality _ ((truncGEZero F).map f) 0) :
+          truncLEZero F ⋙ eval _ _ 0 ≅ truncGEZero F ⋙ homologyFunctor _ _ 0) ≪≫
+        homologyTruncGEZeroIso.symm)
 
 end TopCat.KPresheaf.IsPure
