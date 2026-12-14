@@ -331,6 +331,7 @@ instance instZero [AddCommMonoid G] : Zero (AddContent G C) where
       empty' := rfl
       sUnion' := by simp }
 
+@[simp]
 theorem zero_apply [AddCommMonoid G] (s : Set α) :
     (0 : AddContent G C) s = 0 := (rfl)
 
@@ -343,6 +344,7 @@ instance instAdd [AddCommMonoid G] : Add (AddContent G C) where
           Finset.sum_add_distrib] }
 
 /-- Addition of contents is pointwise. -/
+@[simp]
 theorem add_apply [AddCommMonoid G] (m n : AddContent G C) (s : Set α) :
     (m + n) s = m s + n s := by rfl
 
@@ -357,6 +359,7 @@ instance instAddCommMonoid [AddCommMonoid G] : AddCommMonoid (AddContent G C) :=
   DFunLike.coe_injective.addCommMonoid DFunLike.coe rfl (fun _ _ => rfl) (fun _ _ => rfl)
 
 /-- Scalar multiplication of contents is pointwise. -/
+@[simp]
 theorem smul_apply {R : Type*} [AddCommMonoid G] [DistribSMul R G]
     (r : R) (m : AddContent G C) (s : Set α) : (r • m) s = r • m s := (rfl)
 
@@ -368,12 +371,14 @@ instance instNeg [AddCommGroup G] : Neg (AddContent G C) where
         rw [addContent_sUnion (m := m) hI hd hu, Finset.sum_neg_distrib] }
 
 /-- Negation of contents is pointwise. -/
+@[simp]
 theorem neg_apply [AddCommGroup G] (m : AddContent G C) (s : Set α) :
     (-m) s = -m s := by rfl
 
 instance instSub [AddCommGroup G] : Sub (AddContent G C) where
   sub m n := m + -n
 
+@[simp]
 theorem sub_apply [AddCommGroup G] (m n : AddContent G C) (s : Set α) :
     (m - n) s = m s - n s := by
   rw [sub_eq_add_neg]
