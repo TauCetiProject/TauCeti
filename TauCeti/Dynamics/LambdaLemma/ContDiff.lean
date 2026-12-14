@@ -27,7 +27,8 @@ norm in which the linear part contracts the first factor and expands the second.
 
 The **λ-lemma** (inclination lemma) says that the forward images of a disc crossing the stable axis
 accumulate on the unstable axis, as graphs converging in `C¹`. Given a slope bound `σ`, this file
-proves it on every small enough box `‖x‖, ‖y‖ ≤ r`
+proves it in Lipschitz form, which replaces `C¹` convergence by uniform convergence together with
+Lipschitz constants tending to zero, on every small enough box `‖x‖, ‖y‖ ≤ r`
 (`ContDiffAt.exists_graph_mem_image_iterate_lipschitzOnWith_tendstoUniformlyOn`): if `g₀` is a
 `σ`-Lipschitz map on a ball of radius `ρ₀ ≤ r` of `Eᵤ` with values in the ball of radius `r` of
 `Eₛ`, then for every large `n` the `n`-th image of its graph `{(g₀ y, y)}` contains the graph of a
