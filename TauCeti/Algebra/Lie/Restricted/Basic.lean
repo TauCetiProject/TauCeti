@@ -153,7 +153,7 @@ theorem pMap_lie_eq_zero_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0) : ⁅pMap
   · have := subsingleton_of_eq_zero (L := L) R hp
     exact Subsingleton.elim _ _
   · obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp
-    rw [pMap_lie, pow_succ, mul_apply_eq_comp, LieAlgebra.ad_apply, h, map_zero]
+    simp [pMap_lie, pow_succ, h]
 
 /-- `x^[p]` commutes with `x`. -/
 @[simp]
