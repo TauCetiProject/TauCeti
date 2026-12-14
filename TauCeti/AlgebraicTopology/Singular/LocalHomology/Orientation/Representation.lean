@@ -293,15 +293,6 @@ theorem dualOrientationLine_map (ρ : Representation ℝ G E) (g : G) :
       ((orientation ρ).baseChange R).dual g :=
   (rfl)
 
-variable (R) in
-/-- An element `g` of `G` acts on a functional in the dual orientation line by the sign of the
-determinant of `ρ g`. -/
-theorem dualOrientationLine_map_apply (ρ : Representation ℝ G E) (g : G)
-    (f : Module.Dual R (R ⊗[ℤ] orientationModule E)) :
-    ((dualOrientationLine R ρ).map (X := SingleObj.star _) (Y := SingleObj.star _) g).hom f =
-      (SignType.sign (LinearMap.det (ρ g)) : ℤ) • f :=
-  dual_baseChange_orientation_apply_eq_sign_det_smul ρ g f
-
 end Dual
 
 end Representation

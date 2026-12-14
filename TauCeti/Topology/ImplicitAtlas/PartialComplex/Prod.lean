@@ -194,19 +194,19 @@ theorem partialVirtualCoefficientsCross_comm (g : (α : B) → Sum.elim Γ₁ Γ
       (X := SingleObj.star _) (Y := SingleObj.star _) p.1).hom φ =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun a : B.toLeft ↦ ρ₁ a) p.1)) :
         ℤ) • φ :=
-    Representation.dualOrientationLine_map_apply k _ _ φ
+    Representation.dual_baseChange_orientation_apply_eq_sign_det_smul _ _ φ
   have h₂ : ((partialVirtualCoefficients ρ₂ k B.toRight).map
       (X := SingleObj.star _) (Y := SingleObj.star _) p.2).hom ψ =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun b : B.toRight ↦ ρ₂ b) p.2)) :
         ℤ) • ψ :=
-    Representation.dualOrientationLine_map_apply k _ _ ψ
+    Representation.dual_baseChange_orientation_apply_eq_sign_det_smul _ _ ψ
   have h : ∀ x, ((partialVirtualCoefficients (sumElimRep ρ₁ ρ₂) k B).map
       (X := SingleObj.star _) (Y := SingleObj.star _) g).hom x =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun b : B.toLeft ↦ ρ₁ b) p.1)) *
         SignType.sign (LinearMap.det (Representation.externalPi (fun b : B.toRight ↦ ρ₂ b) p.2)) :
           ℤ) • x := fun x ↦ by
     rw [← SignType.coe_mul, ← sign_mul]
-    exact (Representation.dualOrientationLine_map_apply k _ _ x).trans
+    exact (Representation.dual_baseChange_orientation_apply_eq_sign_det_smul _ _ x).trans
       (congrArg (fun d : ℝ ↦ ((SignType.sign d : ℤ)) • x)
         ((det_externalPi_sumElimRep B g).trans (by rw [hp])))
   rw [h₁, h₂, h, ← TensorProduct.smul_tmul', TensorProduct.tmul_smul, map_zsmul, map_zsmul,
