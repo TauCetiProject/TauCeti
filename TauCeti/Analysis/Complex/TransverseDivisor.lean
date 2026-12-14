@@ -274,20 +274,20 @@ end Differentiable
 
 namespace Continuous
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- **Uniqueness of division by an affine form.** For a nonzero continuous linear functional `L`
-on a complex normed space, two continuous functions whose products with the affine form `L z - c`
-agree are equal. -/
-theorem eq_of_forall_apply_sub_mul_eq {L : StrongDual ℂ E} (hL : L ≠ 0) {c : ℂ} {ν₁ ν₂ : E → ℂ}
+on a normed space over a nontrivially normed field, two continuous functions whose products with
+the affine form `L z - c` agree are equal. -/
+theorem eq_of_forall_apply_sub_mul_eq {L : StrongDual 𝕜 E} (hL : L ≠ 0) {c : 𝕜} {ν₁ ν₂ : E → 𝕜}
     (h₁ : Continuous ν₁) (h₂ : Continuous ν₂) (h : ∀ z, (L z - c) * ν₁ z = (L z - c) * ν₂ z) :
     ν₁ = ν₂ := by
   obtain ⟨e, he⟩ : ∃ e, L e ≠ 0 := by
     by_contra! h0
     exact hL (ContinuousLinearMap.ext h0)
   funext z
-  -- On the complex line `t ↦ z + t e` the affine form is `L z - c + t L e`, nonzero off one point.
-  have hline : Continuous fun t : ℂ ↦ z + t • e := by fun_prop
+  -- On the line `t ↦ z + t e` the affine form is `L z - c + t L e`, nonzero off one point.
+  have hline : Continuous fun t : 𝕜 ↦ z + t • e := by fun_prop
   have heq := (h₁.comp hline).ext_on (dense_compl_singleton (-(L z - c) / L e))
     (h₂.comp hline) fun t ht ↦ by
       have hform : L (z + t • e) - c = L z - c + t * L e := by

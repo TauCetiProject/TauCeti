@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.Analysis.Normed.MulAction
 
 /-!
 # Norms on products
@@ -30,7 +31,9 @@ coefficients against a vector satisfies `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖a
 finite product of seminormed groups, the decay weight `(1 + ‖s‖) ^ (-k |ι|)` is at most the
 product `∏ᵢ (1 + ‖sᵢ‖) ^ (-k)` of the coordinate weights (`Pi.inv_one_add_norm_pow_le_prod`).
 For a real vector, the dot product `x ⬝ᵥ x` is at most `|ι| ‖x‖²`
-(`TauCeti.dotProduct_self_le_card_mul_sq_norm`).
+(`TauCeti.dotProduct_self_le_card_mul_sq_norm`). Over a seminormed ring, the map
+`x ↦ x - (∑ i, ℓ i * x i - t) • a` moves a point of norm `R` to one of norm at most
+`R + ‖a‖ ((∑ i, ‖ℓ i‖) R + ‖t‖)` (`TauCeti.norm_sub_sum_mul_sub_smul_le`).
 -/
 
 public section
@@ -119,3 +122,15 @@ theorem TauCeti.dotProduct_self_le_card_mul_sq_norm {ι : Type*} [Fintype ι] (x
         rw [← sq_abs, ← Real.norm_eq_abs]
         exact pow_le_pow_left₀ (norm_nonneg _) (norm_le_pi_norm x i) 2
     _ = Fintype.card ι * ‖x‖ ^ 2 := by simp
+
+/-- The map `x ↦ x - (∑ i, ℓ i * x i - t) • a` sends a point of norm `R` to a point of norm at most
+`R + ‖a‖ ((∑ i, ‖ℓ i‖) R + ‖t‖)`, for the sup norm. -/
+theorem TauCeti.norm_sub_sum_mul_sub_smul_le {ι 𝕜 : Type*} [Fintype ι] [SeminormedRing 𝕜]
+    (ℓ a x : ι → 𝕜) (t : 𝕜) :
+    ‖x - (∑ i, ℓ i * x i - t) • a‖ ≤ ‖x‖ + ‖a‖ * ((∑ i, ‖ℓ i‖) * ‖x‖ + ‖t‖) := by
+  calc ‖x - (∑ i, ℓ i * x i - t) • a‖ ≤ ‖x‖ + ‖∑ i, ℓ i * x i - t‖ * ‖a‖ :=
+        (norm_sub_le _ _).trans (by gcongr; exact norm_smul_le _ _)
+    _ ≤ ‖x‖ + ((∑ i, ‖ℓ i‖) * ‖x‖ + ‖t‖) * ‖a‖ := by
+        gcongr
+        exact (norm_sub_le _ _).trans (by gcongr; exact Pi.norm_sum_mul_le ℓ x)
+    _ = _ := by ring

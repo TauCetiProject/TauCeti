@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import TauCeti.Analysis.Complex.VerticalStrip.Division
+import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
@@ -45,8 +46,6 @@ difference operators on spectral symbols.
 
 ## Main results
 
-* `TauCeti.norm_sub_sum_mul_sub_smul_le`: a bound on how far the map `x ↦ x - (ℓ x - t) • a` moves
-  a ball centred at the origin.
 * `TauCeti.eVerticalStripSeminorm_comp_sub_smul_le`: pulling back along an affine reflection with
   real linear part costs the factor `K ^ |r|` and the change of width `M ↦ M'`.
 * `Differentiable.exists_sub_comp_eq_mul_eVerticalStripSeminorm_le`: the divided difference of an
@@ -67,22 +66,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
-
-/-- The map `x ↦ x - (∑ i, ℓ i * x i - t) • a` sends a point of norm `R` to a point of norm at most
-`R + ‖a‖ ((∑ i, ‖ℓ i‖) R + ‖t‖)`, for the sup norm. -/
-theorem norm_sub_sum_mul_sub_smul_le {𝕜 : Type*} [NormedField 𝕜] (ℓ a x : ι → 𝕜) (t : 𝕜) :
-    ‖x - (∑ i, ℓ i * x i - t) • a‖ ≤ ‖x‖ + ‖a‖ * ((∑ i, ‖ℓ i‖) * ‖x‖ + ‖t‖) := by
-  have hsum : ‖∑ i, ℓ i * x i‖ ≤ (∑ i, ‖ℓ i‖) * ‖x‖ := by
-    rw [Finset.sum_mul]
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-    rw [norm_mul]
-    exact mul_le_mul_of_nonneg_left (norm_le_pi_norm x i) (norm_nonneg _)
-  calc ‖x - (∑ i, ℓ i * x i - t) • a‖ ≤ ‖x‖ + ‖∑ i, ℓ i * x i - t‖ * ‖a‖ :=
-        (norm_sub_le _ _).trans_eq (by rw [norm_smul])
-    _ ≤ ‖x‖ + ((∑ i, ‖ℓ i‖) * ‖x‖ + ‖t‖) * ‖a‖ := by
-        gcongr
-        exact (norm_sub_le _ _).trans (by gcongr)
-    _ = _ := by ring
 
 /-- The real part of an affine reflection with real linear part is the real reflection of the real
 part, with the constant replaced by its real part. -/

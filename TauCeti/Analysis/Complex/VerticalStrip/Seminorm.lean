@@ -173,10 +173,8 @@ theorem eVerticalStripSeminorm_comp_le {κ : Type*} [Fintype κ] {f : (ι → �
       rcases le_total 0 r with hr | hr
       · rw [abs_of_nonneg hr, ← Real.mul_rpow hK0.le h1.le]
         exact Real.rpow_le_rpow h0.le (hK z hz) hr
-      · have h := Real.rpow_le_rpow_of_nonpos h1 (hK' z hz) hr
-        rw [Real.mul_rpow hK0.le h0.le] at h
-        rw [abs_of_nonpos hr, Real.rpow_neg hK0.le, le_inv_mul_iff₀ (by positivity)]
-        exact h
+      · simpa [abs_of_nonpos hr] using
+          Real.rpow_neg_le_mul_rpow_neg h1 hK0.le (neg_nonneg.2 hr) (hK' z hz)
     calc ENNReal.ofReal (‖μ (f z)‖ * (1 + ‖z‖) ^ r)
         ≤ ENNReal.ofReal (K ^ |r| * (‖μ (f z)‖ * (1 + ‖f z‖) ^ r)) :=
           ENNReal.ofReal_le_ofReal (by
