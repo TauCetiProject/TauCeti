@@ -123,7 +123,7 @@ variable {A : Type u} [Ring A]
 
 /-- Finite generation and indecomposability transfer along a linear equivalence, also between
 modules in different universes. -/
-private theorem finite_and_indecomposable_of_linearEquiv {M : ModuleCat.{v} A}
+theorem finite_and_indecomposable_of_linearEquiv {M : ModuleCat.{v} A}
     {N : ModuleCat.{v'} A} (e : M ≃ₗ[A] N) (h : Module.Finite A M ∧ Indecomposable M) :
     Module.Finite A N ∧ Indecomposable N :=
   have := h.1
@@ -235,13 +235,21 @@ theorem card_skeleton_finite_indecomposable_eq_card_skeleton_finite_indecomposab
         fun N : ModuleCat.{v'} A ↦ Module.Finite A N ∧ Indecomposable N)) :=
   Nat.card_congr (skeletonFiniteIndecomposableEquivSkeletonFiniteIndecomposable.{v, v', u} A)
 
+/-- If the ring is small in a universe where it is representation-finite, then it is
+representation-finite in every universe. The target universe need only see a subset
+of the isomorphism classes. -/
+theorem IsRepresentationFinite.of_small [Small.{v} A] (h : IsRepresentationFinite.{v} A) :
+    IsRepresentationFinite.{v'} A := by
+  rw [isRepresentationFinite_iff, (skeletonFiniteIndecomposableEquivMax.{v, v'} A).finite_iff] at h
+  rw [isRepresentationFinite_iff]
+  exact Finite.of_injective _ (uliftFiniteIndecomposable.{v', v} A).mapSkeleton_injective
+
 variable (A) in
 /-- **Representation-finiteness does not depend on the universe** of the modules, among the
 universes in which the ring is small. -/
 theorem isRepresentationFinite_iff_isRepresentationFinite [Small.{v} A] [Small.{v'} A] :
-    IsRepresentationFinite.{v} A ↔ IsRepresentationFinite.{v'} A := by
-  rw [isRepresentationFinite_iff, isRepresentationFinite_iff,
-    (skeletonFiniteIndecomposableEquivSkeletonFiniteIndecomposable.{v, v'} A).finite_iff]
+    IsRepresentationFinite.{v} A ↔ IsRepresentationFinite.{v'} A :=
+  ⟨fun h ↦ h.of_small, fun h ↦ h.of_small⟩
 
 end Universe
 
