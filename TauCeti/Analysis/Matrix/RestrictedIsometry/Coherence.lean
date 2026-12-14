@@ -58,8 +58,7 @@ theorem transpose_submatrix_mul_submatrix_sub_one_apply (A : Matrix m ι ℝ) (S
     ((A.submatrix id (Subtype.val : S → ι))ᵀ * A.submatrix id (Subtype.val : S → ι) -
       1 : Matrix S S ℝ) j k =
       ⟪A.designCol j, A.designCol k⟫ - (1 : Matrix S S ℝ) j k := by
-  rw [Matrix.sub_apply, inner_designCol_designCol]
-  rfl
+  simp [Matrix.sub_apply, inner_designCol_designCol, Matrix.mul_apply]
 
 omit [Fintype ι] in
 /-- The inner product of two distinct columns in `S` is at most the Gram deviation of `S` in
@@ -83,9 +82,8 @@ theorem coherence_le_restrictedIsometryConstant_two (A : Matrix m ι ℝ) :
     (mem_insert_of_mem (mem_singleton_self k)) hjk).trans ?_
   exact A.restrictedGramDeviation_le_restrictedIsometryConstant (card_le_two)
 
-/-- **Gershgorin bound for the Gram deviation.** For unit columns, `A_Sᵀ A_S - 1` has zero
-diagonal and its row `j` has absolute sum `∑_{k ∈ S, k ≠ j} |⟪a_j, a_k⟫| ≤ μ₁(|S| - 1)`; it is
-symmetric, so by the Schur test its operator norm is at most `μ₁(|S| - 1)`. -/
+/-- If the columns of `A` indexed by `S` are unit vectors, their Gram deviation satisfies
+`‖A_Sᵀ A_S - 1‖ ≤ μ₁(|S| - 1)`. -/
 theorem restrictedGramDeviation_le_coherenceFunction {A : Matrix m ι ℝ} (S : Finset ι)
     (hcol : ∀ j ∈ S, ‖A.designCol j‖ = 1) :
     (A.restrictedGramDeviation S : ℝ) ≤ A.coherenceFunction (S.card - 1) := by
@@ -95,30 +93,22 @@ theorem restrictedGramDeviation_le_coherenceFunction {A : Matrix m ι ℝ} (S : 
     transpose_submatrix_mul_submatrix_sub_one_apply A S j k
   -- the row sums: the diagonal entry vanishes, the others are inner products with other columns
   have hrow (j : S) : ∑ k, ‖M j k‖ ≤ A.coherenceFunction (S.card - 1) := by
-    rw [← sum_erase_add _ _ (mem_univ j), hM j j, one_apply_eq, real_inner_self_eq_norm_sq,
-      hcol j j.property, one_pow, sub_self, norm_zero, add_zero]
+    have hdiag : M j j = 0 := by simp [hM, hcol j j.property]
+    rw [← sum_erase_add _ _ (mem_univ j), hdiag, norm_zero, add_zero]
     have hT : ((univ : Finset S).erase j).map (Function.Embedding.subtype _) =
         S.erase j := by
-      ext l
-      simp only [mem_map, mem_erase, mem_univ, and_true, Function.Embedding.subtype_apply]
-      exact ⟨fun ⟨l', hl', h⟩ ↦ h ▸ ⟨fun h' ↦ hl' (Subtype.ext h'), l'.property⟩,
-        fun ⟨hl, hlS⟩ ↦ ⟨⟨l, hlS⟩, fun h ↦ hl (congrArg Subtype.val h), rfl⟩⟩
+      simp only [map_erase, univ_eq_attach, attach_map_val, Function.Embedding.subtype_apply]
     have h := A.sum_norm_inner_designCol_le_coherenceFunction (s := S.card - 1)
       (notMem_erase (j : ι) S) (card_erase_of_mem j.property).le
     rw [← hT, sum_map] at h
     refine le_of_eq_of_le (sum_congr rfl fun k hk ↦ ?_) h
-    rw [hM, one_apply_ne (ne_of_mem_erase hk).symm, sub_zero]
-    rfl
-  -- `M` is symmetric, so its column sums are its row sums
-  have hcolsum (k : S) : ∑ j, ‖M j k‖ ≤ A.coherenceFunction (S.card - 1) := by
-    refine le_of_eq_of_le (sum_congr rfl fun j _ ↦ ?_) (hrow k)
-    rw [hM, hM, real_inner_comm]
-    by_cases h : j = k
-    · rw [h]
-    · rw [one_apply_ne h, one_apply_ne (Ne.symm h)]
+    rw [hM, one_apply_ne (ne_of_mem_erase hk).symm, sub_zero, Function.Embedding.subtype_apply]
+  have hM_herm : M.IsHermitian := by
+    simpa only [M, conjTranspose_eq_transpose_of_trivial] using
+      (isHermitian_conjTranspose_mul_self (A.submatrix id (Subtype.val : S → ι))).sub
+        isHermitian_one
   rw [coe_restrictedGramDeviation]
-  refine (l2_opNorm_le_sqrt_mul_of_row_col_sum_le M hrow hcolsum).trans_eq ?_
-  exact Real.sqrt_mul_self (A.coherenceFunction_nonneg _)
+  exact hM_herm.l2_opNorm_le_of_row_sum_le (A.coherenceFunction_nonneg _) hrow
 
 /-- **Restricted isometry constants from the coherence function** (Foucart–Rauhut, Theorem 5.3):
 for unit columns, `δₛ ≤ μ₁(s - 1)`. -/
