@@ -46,29 +46,59 @@ noncomputable def semisimpleEval (f : K → M) (S : Module.End K (ι → K)) : M
   ∑ α ∈ (minpoly K S).roots.toFinset,
     f α • (LinearMap.toMatrix' (Module.End.scalarOn S (Pi.single α 1))).map (algebraMap K M)
 
-/-- When the eigenspaces of `S` span, `semisimpleEval f S` scales every `α`-eigenvector by
-`f α`. -/
-theorem semisimpleEval_mulVec_of_mem_eigenspace {S : Module.End K (ι → K)}
-    (hS : ⨆ α : K, S.eigenspace α = ⊤) (f : K → M) {α : K} {v : ι → K}
-    (hv : v ∈ S.eigenspace α) :
+/-- Explicit spectral-projection formula for `semisimpleEval`. -/
+theorem semisimpleEval_def [DecidableEq K] (f : K → M) (S : Module.End K (ι → K)) :
+    semisimpleEval f S =
+      ∑ α ∈ (minpoly K S).roots.toFinset,
+        f α • (LinearMap.toMatrix' (Module.End.scalarOn S (Pi.single α 1))).map
+          (algebraMap K M) := by
+  unfold semisimpleEval
+  convert rfl
+
+/-- If the generalized eigenspaces of `S` do not span, then `semisimpleEval f S` is `0`. -/
+theorem semisimpleEval_eq_zero {S : Module.End K (ι → K)}
+    (hS : ⨆ α : K, S.maxGenEigenspace α ≠ ⊤) (f : K → M) :
+    semisimpleEval f S = 0 := by
+  classical
+  rw [semisimpleEval_def]
+  simp [Module.End.scalarOn_eq_zero hS]
+
+/-- When the generalized eigenspaces of `S` span, `semisimpleEval f S` scales every generalized
+`α`-eigenvector by `f α`. -/
+theorem semisimpleEval_mulVec_of_mem_maxGenEigenspace {S : Module.End K (ι → K)}
+    (hS : ⨆ α : K, S.maxGenEigenspace α = ⊤) (f : K → M) {α : K} {v : ι → K}
+    (hv : v ∈ S.maxGenEigenspace α) :
     semisimpleEval f S *ᵥ (algebraMap K M ∘ v) = f α • (algebraMap K M ∘ v) := by
   classical
   rcases eq_or_ne v 0 with rfl | hv₀
   · ext i; simp
   have hα : α ∈ (minpoly K S).roots.toFinset := by
     rw [Multiset.mem_toFinset, Polynomial.mem_roots (minpoly.ne_zero (.of_finite K S))]
+    have hgen : S.HasGenEigenvalue α (S.maxGenEigenspaceIndex α) := by
+      rw [Module.End.hasGenEigenvalue_iff, ← Module.End.maxGenEigenspace_eq]
+      exact (S.maxGenEigenspace α).ne_bot_iff.mpr ⟨v, hv, hv₀⟩
     exact Module.End.hasEigenvalue_iff_isRoot.mp
-      (Module.End.hasEigenvalue_of_hasEigenvector ⟨hv, hv₀⟩)
-  have hspan : ⨆ μ, S.maxGenEigenspace μ = ⊤ := top_le_iff.mp <|
-    hS.symm.le.trans <| iSup_mono fun _ ↦ Module.End.eigenspace_le_maxGenEigenspace
-  rw [semisimpleEval, Matrix.sum_mulVec]
+      (Module.End.hasEigenvalue_of_hasGenEigenvalue hgen)
+  rw [semisimpleEval_def, Matrix.sum_mulVec]
   refine (Finset.sum_eq_single α (fun β _ hβα ↦ ?_) (fun h ↦ absurd hα h)).trans ?_
-  · rw [Matrix.smul_mulVec, ← funext ((algebraMap K M).map_mulVec _ v), LinearMap.toMatrix'_mulVec,
-      Module.End.scalarOn_apply hspan _ (Module.End.eigenspace_le_maxGenEigenspace hv),
-      Pi.single_apply]; ext i; simp [hβα.symm]
-  · rw [Matrix.smul_mulVec, ← funext ((algebraMap K M).map_mulVec _ v), LinearMap.toMatrix'_mulVec,
-      Module.End.scalarOn_apply hspan _ (Module.End.eigenspace_le_maxGenEigenspace hv),
-      Pi.single_eq_same, one_smul]; ext i; simp
+  · rw [Matrix.smul_mulVec, ← funext ((algebraMap K M).map_mulVec _ v),
+      LinearMap.toMatrix'_mulVec, Module.End.scalarOn_apply hS _ hv, Pi.single_apply]
+    ext i; simp [hβα.symm]
+  · rw [Matrix.smul_mulVec, ← funext ((algebraMap K M).map_mulVec _ v),
+      LinearMap.toMatrix'_mulVec, Module.End.scalarOn_apply hS _ hv,
+      Pi.single_eq_same, one_smul]
+    ext i; simp
+
+/-- When the eigenspaces of `S` span, `semisimpleEval f S` scales every `α`-eigenvector by
+`f α`. -/
+theorem semisimpleEval_mulVec_of_mem_eigenspace {S : Module.End K (ι → K)}
+    (hS : ⨆ α : K, S.eigenspace α = ⊤) (f : K → M) {α : K} {v : ι → K}
+    (hv : v ∈ S.eigenspace α) :
+    semisimpleEval f S *ᵥ (algebraMap K M ∘ v) = f α • (algebraMap K M ∘ v) :=
+  semisimpleEval_mulVec_of_mem_maxGenEigenspace
+    (top_le_iff.mp <| hS.symm.le.trans <|
+      iSup_mono fun _ ↦ Module.End.eigenspace_le_maxGenEigenspace)
+    f (Module.End.eigenspace_le_maxGenEigenspace hv)
 
 omit [DecidableEq ι] in
 /-- Two matrices over `M` that agree on the base-changed eigenvectors of an endomorphism `S` with
