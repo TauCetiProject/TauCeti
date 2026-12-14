@@ -22,12 +22,14 @@ variable {ι : Type*} {R : Type*} [Semiring R] {M : ι → Type*}
 
 namespace Submodule
 
-/-- Restricting a product submodule to a coordinate axis recovers the corresponding factor. -/
+/-- Restricting a product submodule to an axis indexed by a member of `I`
+recovers the corresponding factor. -/
 @[simp]
-theorem comap_single_pi_univ [DecidableEq ι] (P : ∀ i, Submodule R (M i)) (i : ι) :
-    (pi Set.univ P).comap (LinearMap.single R M i) = P i := by
+theorem comap_single_pi [DecidableEq ι] (P : ∀ i, Submodule R (M i))
+    {I : Set ι} {i : ι} (hi : i ∈ I) :
+    (pi I P).comap (LinearMap.single R M i) = P i := by
   refine le_antisymm (fun x hx ↦ ?_) (le_comap_single_pi P)
-  simpa using (mem_pi.mp (mem_comap.mp hx) i (Set.mem_univ i))
+  simpa using (mem_pi.mp (mem_comap.mp hx) i hi)
 
 /-- A submodule of a finite product splits into its intersections with the axes exactly
 when it is stable under every coordinate idempotent. -/

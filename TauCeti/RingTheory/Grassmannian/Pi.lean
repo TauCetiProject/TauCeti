@@ -70,33 +70,63 @@ theorem pi_inj {P Q : ∀ i, G(k i, M i; R)} : pi P = pi Q ↔ P = Q := by
   simpa using congrArg (fun T : G(∑ i, k i, (∀ i, M i); R) ↦
     T.toSubmodule.comap (LinearMap.single R M i)) h
 
-/-- **Image of the direct-sum map.** Coordinate stability splits the total quotient into
-finite projective summands. Only their ranks need to be tested separately. -/
+section Component
+
+variable [DecidableEq ι] (T : G(∑ i, k i, (∀ i, M i); R))
+  (hs : ∀ x ∈ T.toSubmodule, ∀ i, Pi.single i (x i) ∈ T.toSubmodule)
+  (hr : ∀ i p, rankAtStalk (R := R)
+    (M i ⧸ T.toSubmodule.comap (LinearMap.single R M i)) p = k i)
+
+/-- Recover the factor on axis `i` by restricting a coordinate-stable kernel to that axis. -/
+noncomputable def piComponent (i : ι) : G(k i, M i; R) := by
+  have he := (Submodule.pi_comap_single_eq_iff T.toSubmodule).2 hs
+  let K := fun i ↦ T.toSubmodule.comap (LinearMap.single R M i)
+  let Q := fun i ↦ M i ⧸ K i
+  let e : ((∀ i, M i) ⧸ T.toSubmodule) ≃ₗ[R] (∀ i, Q i) :=
+    (Submodule.quotEquivOfEq _ _ he.symm).trans (Submodule.quotientPi K)
+  have : Module.Finite R (∀ i, Q i) := Module.Finite.equiv e
+  have : Projective R (∀ i, Q i) := Projective.of_equiv' e
+  exact ⟨K i, Module.Finite.of_pi Q i,
+    Projective.of_split (LinearMap.single R Q i) (LinearMap.proj i)
+      (LinearMap.proj_comp_single_same ..), hr i⟩
+
+@[simp]
+theorem toSubmodule_piComponent (i : ι) :
+    (piComponent T hs hr i).toSubmodule = T.toSubmodule.comap (LinearMap.single R M i) :=
+  (rfl)
+
+/-- Summing the recovered factors reconstructs the original point. -/
+@[simp]
+theorem pi_piComponent : pi (piComponent T hs hr) = T := by
+  apply Grassmannian.ext
+  simp only [toSubmodule_pi, toSubmodule_piComponent]
+  exact (Submodule.pi_comap_single_eq_iff _).2 hs
+
+/-- Restricting a direct sum to the axes recovers its factors. -/
+@[simp]
+theorem piComponent_pi (P : ∀ i, G(k i, M i; R)) (hs hr) :
+    piComponent (pi P) hs hr = P :=
+  pi_inj.mp (pi_piComponent _ hs hr)
+
+end Component
+
+/-- A point lies in the image of `pi` iff its kernel contains `Pi.single i (x i)` for every
+kernel element `x` and every `i`, and the quotient of each axis by its intersection with the
+kernel has rank `k i` at every prime. -/
 theorem mem_range_pi_iff [DecidableEq ι] (T : G(∑ i, k i, (∀ i, M i); R)) :
     T ∈ Set.range (pi (k := k)) ↔
       (∀ x ∈ T.toSubmodule, ∀ i, Pi.single i (x i) ∈ T.toSubmodule) ∧
       ∀ i p, rankAtStalk (R := R)
         (M i ⧸ T.toSubmodule.comap (LinearMap.single R M i)) p = k i := by
-  rw [← Submodule.pi_comap_single_eq_iff]
   constructor
   · rintro ⟨P, rfl⟩
     constructor
-    · simp
+    · rw [← Submodule.pi_comap_single_eq_iff]
+      simp
     · intro i p
-      rw [toSubmodule_pi, Submodule.comap_single_pi_univ, rankAtStalk_eq]
+      rw [toSubmodule_pi, Submodule.comap_single_pi _ (Set.mem_univ i), rankAtStalk_eq]
   · rintro ⟨hs, hr⟩
-    let K := fun i ↦ T.toSubmodule.comap (LinearMap.single R M i)
-    let Q := fun i ↦ M i ⧸ K i
-    let e : ((∀ i, M i) ⧸ T.toSubmodule) ≃ₗ[R] (∀ i, Q i) :=
-      (Submodule.quotEquivOfEq _ _ hs.symm).trans (Submodule.quotientPi K)
-    have : Module.Finite R (∀ i, Q i) := Module.Finite.equiv e
-    have : Projective R (∀ i, Q i) := Projective.of_equiv' e
-    have hp (i : ι) : Projective R (Q i) :=
-      Projective.of_split (LinearMap.single R Q i) (LinearMap.proj i)
-        (LinearMap.proj_comp_single_same ..)
-    refine ⟨fun i ↦ ⟨K i, Module.Finite.of_pi Q i, hp i, hr i⟩, Grassmannian.ext ?_⟩
-    rw [toSubmodule_pi]
-    exact hs
+    exact ⟨piComponent T hs hr, pi_piComponent T hs hr⟩
 
 variable [DecidableEq ι] {A B : Type w} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
 
@@ -146,5 +176,38 @@ theorem map_piBaseChange (f : A →ₐ[R] B) (P : ∀ i, G(k i, A ⊗[R] M i; A)
   rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor,
     ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply]
   exact rTensor_mem_map f (hx i)
+
+/-- Recover the factors of a test-algebra point after distributing the tensor product. -/
+noncomputable def piBaseChangeComponent (T : G(∑ i, k i, A ⊗[R] (∀ i, M i); A))
+    (h : T ∈ Set.range (piBaseChange (k := k))) : ∀ i, G(k i, A ⊗[R] M i; A) :=
+  let hc := (mem_range_pi_iff _).mp ((mem_range_piBaseChange_iff T).mp h)
+  piComponent ((piRight R A A M).grassmannianCongr T) hc.1 hc.2
+
+@[simp]
+theorem piBaseChange_piBaseChangeComponent (T : G(∑ i, k i, A ⊗[R] (∀ i, M i); A))
+    (h : T ∈ Set.range (piBaseChange (k := k))) :
+    piBaseChange (piBaseChangeComponent T h) = T := by
+  simp only [piBaseChangeComponent, piBaseChange, pi_piComponent,
+    ← LinearEquiv.grassmannianCongr_symm, Equiv.symm_apply_apply]
+
+@[simp]
+theorem piBaseChangeComponent_piBaseChange (P : ∀ i, G(k i, A ⊗[R] M i; A)) (h) :
+    piBaseChangeComponent (piBaseChange P) h = P :=
+  piBaseChange_inj.mp (piBaseChange_piBaseChangeComponent _ h)
+
+/-- Extension of the test algebra preserves the direct-sum locus. -/
+theorem map_mem_range_piBaseChange (f : A →ₐ[R] B)
+    {T : G(∑ i, k i, A ⊗[R] (∀ i, M i); A)} (h : T ∈ Set.range (piBaseChange (k := k))) :
+    map f T ∈ Set.range (piBaseChange (k := k)) := by
+  obtain ⟨P, rfl⟩ := h
+  exact ⟨_, (map_piBaseChange f P).symm⟩
+
+/-- Recovering the factors commutes with extension of the test algebra. -/
+theorem map_piBaseChangeComponent (f : A →ₐ[R] B)
+    (T : G(∑ i, k i, A ⊗[R] (∀ i, M i); A)) (h : T ∈ Set.range (piBaseChange (k := k))) :
+    (fun i ↦ map f (piBaseChangeComponent T h i)) =
+      piBaseChangeComponent (map f T) (map_mem_range_piBaseChange f h) := by
+  rw [← piBaseChange_inj, ← map_piBaseChange, piBaseChange_piBaseChangeComponent,
+    piBaseChange_piBaseChangeComponent]
 
 end Module.Grassmannian
