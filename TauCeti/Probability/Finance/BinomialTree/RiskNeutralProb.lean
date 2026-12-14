@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecificLimits.Basic
@@ -117,8 +115,8 @@ variable {r σ T : ℝ} {N : ℕ}
 /-- The down return is smaller than the up return exactly when `σ √(T / N)` is positive. -/
 theorem crrDownReturn_lt_crrUpReturn_iff :
     crrDownReturn r σ T N < crrUpReturn r σ T N ↔ 0 < σ * Real.sqrt (T / N) := by
-  rw [crrDownReturn_def, crrUpReturn_def, sub_lt_sub_iff_right, Real.exp_lt_exp]
-  constructor <;> intro h <;> linarith
+  rw [crrDownReturn_def, crrUpReturn_def, sub_lt_sub_iff_right, Real.exp_lt_exp,
+    sub_lt_sub_iff_right, neg_lt_self_iff]
 
 /-- The risk-neutral weight is `(B - d) / (u - d)` with `u = exp x`, `d = exp (-x)`,
 `x = σ √(T / N)` and the bank factor `B = exp (r T / N)`. -/
@@ -129,18 +127,9 @@ theorem crrRiskNeutralProb_eq (r σ T : ℝ) (N : ℕ) :
   rw [crrRiskNeutralProb_def, crrDownReturn_def, crrUpReturn_def]
   set x := σ * Real.sqrt (T / N)
   set c := r * T / N
-  have hd : Real.exp (-x - c) = Real.exp (-c) * Real.exp (-x) := by
-    rw [← Real.exp_add]; congr 1; ring
-  have hu : Real.exp (x - c) = Real.exp (-c) * Real.exp x := by
-    rw [← Real.exp_add]; congr 1; ring
-  have hc : Real.exp (-c) * Real.exp c = 1 := by
-    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-  have hnum : -(Real.exp (-x - c) - 1) = Real.exp (-c) * (Real.exp c - Real.exp (-x)) := by
-    rw [hd]; linear_combination -hc
-  have hden : Real.exp (x - c) - 1 - (Real.exp (-x - c) - 1) =
-      Real.exp (-c) * (Real.exp x - Real.exp (-x)) := by
-    rw [hd, hu]; ring
-  rw [hnum, hden, mul_div_mul_left _ _ (Real.exp_pos _).ne']
+  rw [neg_sub, sub_sub_sub_cancel_right, Real.exp_sub, Real.exp_sub,
+    one_sub_div (Real.exp_ne_zero c), div_sub_div_same,
+    div_div_div_cancel_right₀ (Real.exp_ne_zero c)]
 
 /-- For `b ≠ a`, the weighted sum `q (1 + b) + (1 - q) (1 + a)` of the discounted gross returns
 with the risk-neutral weight `q` is `1`. When also `0 ≤ q ≤ 1`, this sum is the mean of the
@@ -213,7 +202,7 @@ private lemma tendsto_crrExpansion (hσ : σ ≠ 0) :
   rw [hc₃] at hlim
   refine hlim.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with h (hh : h ≠ 0)
-  have hx : σ * h ≠ -(σ * h) := fun H => mul_ne_zero hσ hh (by linarith)
+  have hx : σ * h ≠ -(σ * h) := CharZero.eq_neg_self_iff.not.mpr (mul_ne_zero hσ hh)
   have hne : Real.exp (σ * h) - Real.exp (-(σ * h)) ≠ 0 :=
     sub_ne_zero.2 (Real.exp_injective.ne hx)
   simp only [Pi.div_apply]
@@ -279,7 +268,7 @@ theorem tendsto_crrRiskNeutralProb_half (hσ : σ ≠ 0) (hT : 0 < T) :
   rw [mul_zero, add_zero] at h
   refine (h.comp (tendsto_const_div_atTop_nhdsGT_zero_nat hT)).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
-  have := Real.sqrt_pos.2 (div_pos hT (Nat.cast_pos.2 hN))
+  have := Real.sqrt_div_pos hT (Nat.cast_pos.2 hN)
   rw [Function.comp_apply, crrRiskNeutralProb_eq_div_one r σ T N]
   field_simp
   ring
@@ -303,10 +292,10 @@ theorem tendsto_mul_two_mul_crrRiskNeutralProb_sub_one (hσ : σ ≠ 0) (hT : 0 
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hpos := Real.sqrt_pos.2 (div_pos hT hN')
+  have hpos := Real.sqrt_div_pos hT hN'
   have hNt : (N : ℝ) * Real.sqrt (T / N) = T / Real.sqrt (T / N) := by
-    rw [eq_div_iff hpos.ne', mul_assoc, Real.mul_self_sqrt (div_pos hT hN').le]
-    field_simp
+    rw [eq_div_iff hpos.ne', mul_comm (N : ℝ)]
+    exact Real.sqrt_div_mul_mul_sqrt_div (div_pos hT hN').le hN'.ne'
   have hσN : (N : ℝ) * (σ * Real.sqrt (T / N)) = σ * (N * Real.sqrt (T / N)) := by ring
   rw [Function.comp_apply, ← crrRiskNeutralProb_eq_div_one, hσN, hNt]
   field_simp
