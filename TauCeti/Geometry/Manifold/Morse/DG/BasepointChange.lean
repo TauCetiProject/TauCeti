@@ -229,16 +229,14 @@ theorem quasiIso_dgMorseComplexBasepointHom (hMS : hX.IsMorseSmale)
       (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
     (𝓕 : DGLocalSystem.{max u v} Y y₀ R) :
     QuasiIso (hX.dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H T 𝓕) :=
-  have hM {x y : criticalPoints 𝓘(ℝ, E) f} (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x =
-      manifoldMorseIndex 𝓘(ℝ, E) f y) : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
-    rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf hxy.le]
-    infer_instance
   (BimoduleContinuationCocycle.quasiIso_continuationHom_iff_of_eq 𝓕
     (hX.barraudCorneaCocycle_eq_mooreTwistingCocycle hf hdense hθ₀ hc S)
     (hX.barraudCorneaCocycle_eq_mooreTwistingCocycle hf hdense hθ₁ hc S) _ _
     (hX.barraudCorneaBasepointCocycle_ν_eq_moorePathHomotopyCocycle_ν hf hdense hθ₀ hθ₁ hc H T)).mpr
     (TwistingChainSystem.MarkedHomotopy.quasiIso_continuationHom_moorePathHomotopyCocycle _ _ _
-      hθ₀ hθ₁ H (fun _ _ hxy ↦ hM (by exact_mod_cast hxy)) T 𝓕)
+      hθ₀ hθ₁ H
+      (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_index_eq hf (by exact_mod_cast hxy))
+      T 𝓕)
 
 /-- **The isomorphism of DG Morse homology given by a homotopy of collapse maps onto different
 points**, under the Morse–Smale condition: the map induced in each degree by the quasi-isomorphism

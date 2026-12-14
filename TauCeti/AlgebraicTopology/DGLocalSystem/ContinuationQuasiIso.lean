@@ -37,9 +37,7 @@ its continuation map is a quasi-isomorphism
 (`TauCeti.TwistingChainSystem.MarkedHomotopy.quasiIso_continuationHom_mooreHomotopyCocycle`):
 changing the collapse map does not change the twisted cohomology. Under the same condition its
 augmentation is the Kronecker matrix
-(`TauCeti.TwistingChainSystem.MarkedHomotopy.loopChainAugmentation_mooreHomotopyCocycle_ν`): the
-point chain of a track has augmentation `1`, and the other entries either vanish or have nonzero
-degree.
+(`TauCeti.TwistingChainSystem.MarkedHomotopy.loopChainAugmentation_mooreHomotopyCocycle_ν`).
 
 ## Main results
 
@@ -49,6 +47,8 @@ degree.
 * `TauCeti.TwistingChainSystem.MarkedHomotopy.mooreHomotopyCocycle_ν_eq_zero_of_ne`: the
   continuation cocycle of a homotopy of collapse maps vanishes off the diagonal where the space is
   empty.
+* `TwistingChainSystem.MarkedHomotopy.mooreHomotopyCocycle_ν_self`: its diagonal entries are the
+  point chains of the tracks of the homotopy, where the space is empty.
 * `TwistingChainSystem.MarkedHomotopy.loopChainToGroupAlgebra_mooreHomotopyCocycle_ν_self`: its
   diagonal entries are the classes of the tracks of the homotopy in the group ring, where the
   space is empty.
@@ -136,6 +136,18 @@ theorem mooreHomotopyCocycle_ν_eq_zero_of_ne
     Subsingleton.elim (T.chain x y) 0, map_zero]
 
 /-- The diagonal entry at `x` of the continuation cocycle of a homotopy `H` between two collapse
+maps is the point chain of the track of `H` at `x`, a loop at `x₀`, when the space `M x x` of the
+twisting chain system is empty: the marked space is then empty, so the chain of the marked
+homotopy `T` vanishes. -/
+theorem mooreHomotopyCocycle_ν_self
+    (T : S.MarkedHomotopy (length_eq_add_of_eq_trans he₀ he₁ he)) {x : P} (hM : IsEmpty (M x x)) :
+    (T.mooreHomotopyCocycle he₀ he₁ he hθ₀ hθ₁ H).ν x x =
+      cubicalChainPoint _ R (H.mooreTrackLoop (hθ₀ x) (hθ₁ x)) := by
+  have : IsEmpty (markedSpace e x x) := ⟨fun p ↦ isEmptyElim p.val.1⟩
+  rw [mooreHomotopyCocycle_ν, Matrix.diagonal_apply_eq, Subsingleton.elim (T.chain x x) 0, map_zero,
+    add_zero]
+
+/-- The diagonal entry at `x` of the continuation cocycle of a homotopy `H` between two collapse
 maps, read in the group ring `R[π₁(X, x₀)]`, is the class of the track of `H` at `x`, a loop at
 `x₀`, when the space `M x x` of the twisting chain system is empty: the entry is then the point
 chain of the track. -/
@@ -144,9 +156,7 @@ theorem loopChainToGroupAlgebra_mooreHomotopyCocycle_ν_self
     loopChainToGroupAlgebra X x₀ R ((T.mooreHomotopyCocycle he₀ he₁ he hθ₀ hθ₁ H).ν x x) =
       MonoidAlgebra.single
         (MooreLoopSpace.fundamentalGroupHom x₀ (H.mooreTrackLoop (hθ₀ x) (hθ₁ x))) 1 := by
-  have : IsEmpty (markedSpace e x x) := ⟨fun p ↦ isEmptyElim p.val.1⟩
-  rw [mooreHomotopyCocycle_ν, Matrix.diagonal_apply_eq, Subsingleton.elim (T.chain x x) 0, map_zero,
-    add_zero, loopChainToGroupAlgebra_cubicalChainPoint]
+  rw [mooreHomotopyCocycle_ν_self hθ₀ hθ₁ H T hM, loopChainToGroupAlgebra_cubicalChainPoint]
 
 /-- The diagonal entry at `x` of the continuation cocycle of a homotopy `H` between two collapse
 maps is a unit of the group ring `R[π₁(X, x₀)]` when the space `M x x` of the twisting chain system
@@ -160,20 +170,19 @@ theorem isUnit_loopChainToGroupAlgebra_mooreHomotopyCocycle_ν
 
 /-- **The augmentation of the continuation cocycle of a homotopy of collapse maps is the Kronecker
 matrix**, when the spaces `M x y` of the twisting chain system are empty between elements of equal
-index, as the trajectory spaces of a Morse–Smale pair are. An entry `ν x y` with
-`ind x ≠ ind y` has nonzero degree, so its augmentation vanishes; when `ind x = ind y` the marked
-space is empty, so the entry is the point chain of the track of `H` at `x` on the diagonal, of
-augmentation `1`, and `0` off it. -/
+index, as the trajectory spaces of a Morse–Smale pair are: `ε(ν x y)` is `1` if `x = y` and `0`
+otherwise. -/
 theorem loopChainAugmentation_mooreHomotopyCocycle_ν
     (hM : ∀ x y, ind x = ind y → IsEmpty (M x y))
     (T : S.MarkedHomotopy (length_eq_add_of_eq_trans he₀ he₁ he)) (x y : P) :
     loopChainAugmentation X x₀ R ((T.mooreHomotopyCocycle he₀ he₁ he hθ₀ hθ₁ H).ν x y) =
       (1 : Matrix P P R) x y := by
   by_cases hxy : ind x = ind y
-  · have : IsEmpty (markedSpace e x y) := ⟨fun p ↦ (hM x y hxy).elim p.val.1⟩
-    rw [mooreHomotopyCocycle_ν, Subsingleton.elim (T.chain x y) 0, map_zero, add_zero,
-      Matrix.diagonal_apply, Matrix.one_apply]
-    split_ifs <;> simp
+  · obtain rfl | hne := eq_or_ne x y
+    · rw [mooreHomotopyCocycle_ν_self hθ₀ hθ₁ H T (hM x x rfl),
+        loopChainAugmentation_cubicalChainPoint, Matrix.one_apply_eq]
+    · rw [mooreHomotopyCocycle_ν_eq_zero_of_ne hθ₀ hθ₁ H T (hM x y hxy) hne, map_zero,
+        Matrix.one_apply_ne hne]
   · rw [Matrix.one_apply_ne fun h ↦ hxy (congrArg ind h)]
     exact (loopChainAugmentation X x₀ R).map_eq_zero_of_mem_ne_zero
       ((T.mooreHomotopyCocycle he₀ he₁ he hθ₀ hθ₁ H).mem_graded x y) (by omega)

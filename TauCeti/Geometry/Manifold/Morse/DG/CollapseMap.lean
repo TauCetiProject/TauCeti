@@ -47,11 +47,7 @@ Under the Morse–Smale condition the augmentation of the continuation cocycle o
 collapse maps is the Kronecker matrix
 (`TauCeti.IsAdaptedPseudoGradient.loopChainAugmentation_barraudCorneaCollapseCocycle_ν`), so
 composing it with a continuation cocycle `ν` leaves the augmentation of each entry of `ν` unchanged
-(`TauCeti.IsAdaptedPseudoGradient.loopChainAugmentation_barraudCorneaCollapseCocycle_comp_ν`). The
-continuation cocycle of the direct map of DG Morse complexes is such a composite, with `ν` the
-continuation cocycle along the map; its augmentations at the critical points of index `0` are the
-degree-zero condition under which a continuation cocycle between Brown models lifts a based map
-(`TauCeti.BrownModel.exists_homotopy_of_augmentation_eq`).
+(`TauCeti.IsAdaptedPseudoGradient.loopChainAugmentation_barraudCorneaCollapseCocycle_comp_ν`).
 
 ## Main definitions
 
@@ -275,17 +271,14 @@ theorem quasiIso_dgMorseComplexCollapseHom (hMS : hX.IsMorseSmale)
       (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
     (𝓕 : DGLocalSystem Y y₀ R) :
     QuasiIso (hX.dgMorseComplexCollapseHom hf hdense hθ₀ hθ₁ hc H T 𝓕) :=
-  have hM {x y : criticalPoints 𝓘(ℝ, E) f} (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x =
-      manifoldMorseIndex 𝓘(ℝ, E) f y) : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
-    rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf hxy.le]
-    infer_instance
   (ContinuationCocycle.quasiIso_continuationHom_iff_of_eq
     (hX.barraudCorneaCocycle_eq_mooreTwistingCocycle hf hdense hθ₀ hc S)
     (hX.barraudCorneaCocycle_eq_mooreTwistingCocycle hf hdense hθ₁ hc S) _ _
     (hX.barraudCorneaCollapseCocycle_ν_eq_mooreHomotopyCocycle_ν hf hdense hθ₀ hθ₁ hc H T)
     𝓕.isDGRightModule).mpr
     (TwistingChainSystem.MarkedHomotopy.quasiIso_continuationHom_mooreHomotopyCocycle hθ₀ hθ₁ H
-      (fun _ _ hxy ↦ hM (by exact_mod_cast hxy)) T 𝓕.isDGRightModule)
+      (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_index_eq hf (by exact_mod_cast hxy))
+      T 𝓕.isDGRightModule)
 
 /-- **The isomorphism of DG Morse homology given by a homotopy of collapse maps**, under the
 Morse–Smale condition: the map induced in each degree by the quasi-isomorphism
@@ -338,9 +331,7 @@ variable {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
   (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
 
 /-- **The augmentation of the continuation cocycle of a homotopy of collapse maps is the Kronecker
-matrix**, under the Morse–Smale condition: an entry between critical points of distinct indices has
-nonzero degree, the trajectory spaces between critical points of equal index are empty, and the
-diagonal entry at `x` is then the point chain of the track of the homotopy at `x`. -/
+matrix**, under the Morse–Smale condition: `ε(ν x y)` is `1` if `x = y` and `0` otherwise. -/
 theorem loopChainAugmentation_barraudCorneaCollapseCocycle_ν (hMS : hX.IsMorseSmale)
     (T : S.MarkedHomotopy
       (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
@@ -348,13 +339,10 @@ theorem loopChainAugmentation_barraudCorneaCollapseCocycle_ν (hMS : hX.IsMorseS
     loopChainAugmentation Y y₀ R
         ((hX.barraudCorneaCollapseCocycle hf hdense hθ₀ hθ₁ hc H T).ν x y) =
       (1 : Matrix (criticalPoints 𝓘(ℝ, E) f) (criticalPoints 𝓘(ℝ, E) f) R) x y := by
-  have hM (x y : criticalPoints 𝓘(ℝ, E) f) (hxy : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) =
-      manifoldMorseIndex 𝓘(ℝ, E) f y) : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
-    rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf (by exact_mod_cast hxy.le)]
-    infer_instance
   rw [barraudCorneaCollapseCocycle_ν_eq_mooreHomotopyCocycle_ν]
   exact TwistingChainSystem.MarkedHomotopy.loopChainAugmentation_mooreHomotopyCocycle_ν hθ₀ hθ₁ H
-    hM T x y
+    (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_index_eq hf (by exact_mod_cast hxy))
+    T x y
 
 /-- **Changing the collapse map does not change the augmentations of a continuation cocycle**,
 under the Morse–Smale condition: composing a continuation cocycle `ν` out of the Barraud–Cornea
