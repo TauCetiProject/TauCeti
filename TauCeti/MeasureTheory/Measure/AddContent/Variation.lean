@@ -8,7 +8,22 @@ module
 public import TauCeti.MeasureTheory.Measure.AddContent.Basic
 import Mathlib.Tactic.Linarith
 
-/-! # Variations of bounded real additive contents -/
+/-!
+# Variations of bounded real additive contents
+
+The positive variation of a bounded-above real additive content is the supremum of its
+values on subsets. Negative variation applies this construction to the negated content.
+When the absolute values are bounded, total variation is the sum of these two contents.
+It dominates the absolute value pointwise and is bounded by twice any uniform bound.
+These estimates let the Phillips proof apply Rosenthal's lemma to a nonnegative content.
+
+## References
+
+* P. van den Bosch, *The Grothendieck property of Weak Lp spaces and Marcinkiewicz spaces*,
+  master's thesis, TU Delft, 2019, Theorem 1.31.
+* P. van den Bosch, *GrothendieckMarcinkiewicz*, `posVar` (Apache-2.0).
+  <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/blob/d21e468561467f1c8944006c718fea52ce016e4b/GrothendieckMarcinkiewicz/Lattice/Phillips.lean>
+-/
 
 public section
 
@@ -95,28 +110,6 @@ theorem positiveVariation_monotone (hB : BddAbove (range lam)) :
   fun _ _ h => addContent_mono_of_nonneg isSetRing_univ
     (fun A _ => positiveVariation_nonneg lam hB A) (mem_univ _) (mem_univ _) h
 
-/-- An absolute bound also bounds each value of the content from above. -/
-theorem apply_le_of_abs_apply_le (hB : ∀ S, |lam S| ≤ B) (S : Set α) :
-    lam S ≤ B :=
-  (le_abs_self _).trans (hB S)
-
-/-- A uniform absolute bound bounds the range of the content from above. -/
-theorem bddAbove_range_of_abs_apply_le (hB : ∀ S, |lam S| ≤ B) :
-    BddAbove (range lam) :=
-  ⟨B, by rintro _ ⟨S, rfl⟩; exact apply_le_of_abs_apply_le lam hB S⟩
-
-/-- A real content is bounded above if its absolute values are bounded above. -/
-theorem bddAbove_range_of_abs_bddAbove_range
-    (hB : BddAbove (range fun S => |lam S|)) : BddAbove (range lam) := by
-  obtain ⟨b, hb⟩ := hB
-  exact bddAbove_range_of_abs_apply_le lam (fun S => hb (mem_range_self S))
-
-/-- The negation of a real content is bounded above if the absolute values are bounded above. -/
-theorem bddAbove_range_neg_of_abs_bddAbove_range
-    (hB : BddAbove (range fun S => |lam S|)) : BddAbove (range (-lam)) := by
-  apply bddAbove_range_of_abs_bddAbove_range
-  simpa only [neg_apply, abs_neg] using hB
-
 /-- The negative variation of a bounded real content is the positive variation of its negation. -/
 noncomputable def negativeVariation (hB : BddAbove (range (-lam))) :
     AddContent ℝ (univ : Set (Set α)) :=
@@ -151,14 +144,14 @@ theorem negativeVariation_monotone (hB : BddAbove (range (-lam))) :
 /-- Total variation is the sum of the positive and negative variations. -/
 noncomputable def totalVariation (hB : BddAbove (range fun S => |lam S|)) :
     AddContent ℝ (univ : Set (Set α)) :=
-  positiveVariation lam (bddAbove_range_of_abs_bddAbove_range lam hB) +
-    negativeVariation lam (bddAbove_range_neg_of_abs_bddAbove_range lam hB)
+  positiveVariation lam (hB.range_mono _ (fun S ↦ le_abs_self (lam S))) +
+    negativeVariation lam (hB.range_mono _ (fun S ↦ neg_le_abs (lam S)))
 
 /-- The total variation decomposes as the sum of the positive and negative variations. -/
 theorem totalVariation_eq_add (hB : BddAbove (range fun S => |lam S|)) :
     totalVariation lam hB =
-      positiveVariation lam (bddAbove_range_of_abs_bddAbove_range lam hB) +
-        negativeVariation lam (bddAbove_range_neg_of_abs_bddAbove_range lam hB) := by
+      positiveVariation lam (hB.range_mono _ (fun S ↦ le_abs_self (lam S))) +
+        negativeVariation lam (hB.range_mono _ (fun S ↦ neg_le_abs (lam S))) := by
   rw [totalVariation]
 
 /-- Evaluate the total variation as the sum of the two suprema over subsets. -/
@@ -182,17 +175,17 @@ theorem totalVariation_monotone (hB : BddAbove (range fun S => |lam S|)) :
 theorem totalVariation_le (hB : BddAbove (range fun S => |lam S|))
     (h : ∀ S, |lam S| ≤ B) (A : Set α) : totalVariation lam hB A ≤ 2 * B := by
   rw [totalVariation_eq_add, add_apply, two_mul]
-  exact add_le_add (positiveVariation_le _ _ fun S _ => (le_abs_self _).trans (h S))
+  exact add_le_add (positiveVariation_le _ _ fun S _ => le_of_abs_le (h S))
     (negativeVariation_le _ _ fun S _ => (neg_le_abs _).trans (h S))
 
 /-- The absolute value of a content is bounded by its total variation. -/
 theorem abs_le_totalVariation (hB : BddAbove (range fun S => |lam S|)) (A : Set α) :
     |lam A| ≤ totalVariation lam hB A := by
   rw [abs_le, totalVariation_eq_add, add_apply]
-  have hn := (neg_le_negativeVariation lam (bddAbove_range_neg_of_abs_bddAbove_range lam hB)
+  have hn := (neg_le_negativeVariation lam (hB.range_mono _ (fun S ↦ neg_le_abs (lam S)))
     (le_refl A)).trans
       (le_add_of_nonneg_left (positiveVariation_nonneg lam
-        (bddAbove_range_of_abs_bddAbove_range lam hB) A))
+        (hB.range_mono _ (fun S ↦ le_abs_self (lam S))) A))
   exact ⟨by linarith only [hn], (le_positiveVariation lam _ (le_refl A)).trans
     (le_add_of_nonneg_right (negativeVariation_nonneg lam _ A))⟩
 
