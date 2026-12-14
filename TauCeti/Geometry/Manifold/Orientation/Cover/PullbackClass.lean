@@ -125,7 +125,12 @@ theorem twistedHomologyMap_projHom_pullbackCoverFundamentalClass :
     VectorBundleOrientationCover.proj_comp_deck VectorBundleOrientationCover.deck_deck
     (coverFundamentalClass M hE)
   rw [sectionHomologyMap_def] at h
-  exact h.trans (permutationLocalSystemToSign_coverFundamentalClass hE)
+  simp only [ModuleCat.hom_comp] at h
+  rw [pullbackCoverFundamentalClass_def, ← permutationLocalSystemToSign_coverFundamentalClass hE]
+  -- `[M']` lies in the singular homology of the cover, which is only definitionally the source of
+  -- `twistedHomologyConstantIso`, so `LinearMap.comp_apply` cannot rewrite `h`; the composite in
+  -- `h` is matched against the goal as a term instead.
+  exact h
 
 /-- **The localization of `[M']_π` at the fibre over `b`, read at `b`, contracts to `2`.** The
 localization of `[M']_π` at the fibre `π⁻¹(b)`, a class of `Hₙ₊₁(M', M' ∖ π⁻¹(b); π*o(TM))`, is
