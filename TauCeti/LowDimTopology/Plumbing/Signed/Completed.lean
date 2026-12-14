@@ -11,7 +11,6 @@ public import TauCeti.LowDimTopology.Plumbing.Signed.Differential
 public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.CompletedLinearCombination
 import Mathlib.RingTheory.ZMod
-import TauCeti.Algebra.Exact.Pi
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -81,8 +80,6 @@ assume that completion commutes with homology.
 
 ## Main results
 
-* `TauCeti.PlumbingCube.finite_setOf_signedWeightedBoundaryOnGenerator_apply_ne_zero`: a cube is
-  a face of finitely many cubes.
 * `TauCeti.PlumbingCube.completedSignedWeightedBoundary_apply`: the components of the completed
   boundary.
 * `TauCeti.PlumbingCube.completedSignedWeightedBoundary_comp_self`: `∂ ∘ ∂ = 0` for a
@@ -119,47 +116,6 @@ namespace TauCeti
 namespace PlumbingCube
 
 variable {V : Type*} [LinearOrder V] [Finite V] (R : Type*) [CommRing R]
-
-/-! ### Cofaces of a cube -/
-
-/-- The cubes of which `D = (y, T)` can be a codimension-one face: `(y, T ∪ {v})` and
-`(y - E_v, T ∪ {v})` for `v ∉ T`. -/
-private noncomputable def cofaces (D : PlumbingCube V) : Finset (PlumbingCube V) := by
-  classical
-  have := Fintype.ofFinite V
-  exact (Finset.univ.filter (· ∉ D.directions)).biUnion fun v =>
-    {⟨D.base, insert v D.directions⟩, ⟨D.base - Pi.single v 1, insert v D.directions⟩}
-
-variable {R} in
-/-- A cube whose weighted boundary involves `D` is a coface of `D`. -/
-private theorem mem_cofaces_of_apply_ne_zero {w : PlumbingCube V → ℤ} {C D : PlumbingCube V}
-    (h : signedWeightedBoundaryOnGenerator R w C D ≠ 0) : C ∈ cofaces D := by
-  classical
-  have := Fintype.ofFinite V
-  rw [signedWeightedBoundaryOnGenerator_def, Finsupp.finsetSum_apply] at h
-  obtain ⟨⟨v, hv⟩, -, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
-  simp only [cofaces, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and,
-    Finset.mem_insert, Finset.mem_singleton]
-  by_cases h₁ : C.lowerFace v hv = D
-  · subst h₁
-    refine ⟨v, by simp, Or.inl ?_⟩
-    ext1
-    · simp
-    · simp [Finset.insert_erase hv]
-  by_cases h₂ : C.upperFace v hv = D
-  · subst h₂
-    refine ⟨v, by simp, Or.inr ?_⟩
-    ext1
-    · simp
-    · simp [Finset.insert_erase hv]
-  simp [h₁, h₂] at hne
-
-/-- **Every cube is a face of only finitely many cubes.** The cubes `C` whose oriented weighted
-boundary involves a given cube `D` form a finite set. This is what lets the boundary extend to
-the completed chains, which have arbitrary support. -/
-theorem finite_setOf_signedWeightedBoundaryOnGenerator_apply_ne_zero (w : PlumbingCube V → ℤ)
-    (D : PlumbingCube V) : {C | signedWeightedBoundaryOnGenerator R w C D ≠ 0}.Finite :=
-  (cofaces D).finite_toSet.subset fun _ hC => mem_cofaces_of_apply_ne_zero hC
 
 /-! ### Completed chains and the completed boundary -/
 
