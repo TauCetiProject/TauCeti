@@ -31,6 +31,8 @@ and projects to `f` under `g ↦ Finsupp.mapDomain QuotientGroup.mk a.coeff g`.
 * `Representation.isHeckeOperatorOf_one`: `1` on `W^K` is realized by the indicator of `K`.
 * `Representation.IsHeckeOperatorOf.apply_eq_heckeOperator`: a realized endomorphism agrees with
   `ρ.heckeOperator K f` on `W^K`.
+* `Representation.heckeOperator_indicator_self_apply`: on any `K`-invariant vector, the Hecke
+  operator of the indicator of `K` acts as the identity.
 * `Representation.IsHeckeOperatorOf.heckeOperator_mul`: left composition with
   `Representation.heckeOperator (ρ.comp a) J F` realizes the left-translated Hecke sum of `f`.
 * `Representation.heckeOperator_funLeft_mul_of_leftInvariant`: left-invariant factors commute past
@@ -99,6 +101,12 @@ theorem IsHeckeOperatorOf.apply_eq_heckeOperator {ρ : Representation A G W} {K 
     (T v : W) = ρ.heckeOperator K f v := by
   obtain ⟨a, hf, hTa⟩ := isHeckeOperatorOf_iff.mp hT
   rw [hTa, asAlgebraHom_apply_eq_heckeOperator, funext hf]
+
+/-- On a `K`-invariant vector, the Hecke operator of the indicator of `K` acts as the identity. -/
+theorem heckeOperator_indicator_self_apply {ρ : Representation A G W} {K : Subgroup G} {v : W}
+    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.heckeOperator K ((K : Set G).indicator 1) v = v :=
+  ((isHeckeOperatorOf_one ρ K).apply_eq_heckeOperator ⟨v, hv⟩).symm
 
 /-- Composing a Hecke operator `T` of `f` with `Representation.heckeOperator (ρ.comp a) J F` along
 `a : G' →* G` yields a Hecke operator of the left-translated Hecke sum of `f`. -/
