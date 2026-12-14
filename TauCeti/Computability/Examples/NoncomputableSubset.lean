@@ -6,51 +6,35 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Jump.Basic
+import TauCeti.Computability.Join
+import TauCeti.Computability.RE
 
 /-!
 # A noncomputable subset of a computable set
 
-Subset inclusion is not a reducibility: a subset of a computable set can be noncomputable. The
+Subset inclusion does not imply Turing reducibility: a subset of a computable set can be
+noncomputable. The
 concrete example is the set `{2 * x | x ∈ K}` of doubles of the halting set `K = (∅ : Set ℕ).jump`,
 which is a subset of the computable set of even numbers.
 
 ## Main statements
 
-* `Set.not_computablePred_mem_image_two_mul`: if `A` is not computable, then neither is
-  `(2 * ·) '' A`.
-* `Set.computablePred_mem_setOf_even`: the set of even numbers is computable.
-* `Set.exists_subset_computablePred_not_computablePred`: there are sets `A ⊆ B` of naturals with
-  `B` computable and `A` not computable.
+* `TauCeti.Examples.exists_subset_computablePred_not_computablePred`: there are sets `A ⊆ B` of
+  naturals with `B` computable and `A` not computable.
 -/
 
 public section
 
-namespace Set
+namespace TauCeti.Examples
 
-/-- If membership in `A` is not computable, then membership in the set `(2 * ·) '' A` of doubles
-of elements of `A` is not computable. -/
-theorem not_computablePred_mem_image_two_mul {A : Set ℕ} (hA : ¬ComputablePred (· ∈ A)) :
-    ¬ComputablePred (· ∈ (2 * ·) '' A) := fun h =>
-  hA <| ComputablePred.computable_of_manyOneReducible
-    ⟨(2 * ·), Primrec.nat_double.to_comp, fun _ =>
-      ((mul_right_injective₀ two_ne_zero).mem_set_image).symm⟩ h
-
-/-- The set of even numbers is computable. -/
-theorem computablePred_mem_setOf_even : ComputablePred (· ∈ {n : ℕ | Even n}) :=
-  (Primrec.eq.comp (Primrec.nat_mod.comp Primrec.id (Primrec.const 2))
-    (Primrec.const 0)).computablePred.of_eq fun _ => Nat.even_iff.symm
-
-/-- The doubles of the elements of the halting set `(∅ : Set ℕ).jump` are even numbers. -/
-theorem image_two_mul_jump_empty_subset_setOf_even :
-    (2 * ·) '' (∅ : Set ℕ).jump ⊆ {n : ℕ | Even n} := by
-  rintro _ ⟨x, -, rfl⟩
-  exact even_two_mul x
-
-/-- **Subset inclusion is not a reducibility:** there are sets `A ⊆ B` of naturals such that `B`
-is computable and `A` is not computable. -/
+/-- **Subset inclusion does not imply Turing reducibility:** there are sets `A ⊆ B` of naturals
+such that `B` is computable and `A` is not computable. -/
 theorem exists_subset_computablePred_not_computablePred :
     ∃ A B : Set ℕ, A ⊆ B ∧ ComputablePred (· ∈ B) ∧ ¬ComputablePred (· ∈ A) :=
-  ⟨_, _, image_two_mul_jump_empty_subset_setOf_even, computablePred_mem_setOf_even,
-    not_computablePred_mem_image_two_mul (∅ : Set ℕ).not_computablePred_mem_jump⟩
+  ⟨(2 * ·) '' (∅ : Set ℕ).jump, {n : ℕ | Even n},
+    (Set.image_subset_range _ _).trans (range_two_mul ℕ).subset,
+    Set.computablePred_mem_setOf_even, fun h => (∅ : Set ℕ).not_computablePred_mem_jump <|
+      ComputablePred.computable_of_oneOneReducible
+        (Primrec.nat_double.to_comp.oneOneReducible_image (mul_right_injective₀ two_ne_zero)) h⟩
 
-end Set
+end TauCeti.Examples
