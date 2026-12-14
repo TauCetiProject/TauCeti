@@ -29,7 +29,8 @@ open Filter Topology NormedSpace
 
 namespace TauCeti
 
-/-- A seminormed space over a real-like field is Grothendieck if each sequence lies in a Grothendieck subspace.
+/-- A seminormed space over a real-like field is Grothendieck if each sequence lies in a
+Grothendieck subspace.
 This gives Lemma 1.30 in Pascal van den Bosch's thesis without requiring closedness. -/
 theorem isGrothendieck_of_forall_seq_exists_submodule
     {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
