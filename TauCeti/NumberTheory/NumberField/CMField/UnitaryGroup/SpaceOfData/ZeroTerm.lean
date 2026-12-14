@@ -50,15 +50,15 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.exists_zeroTerm`,
+* `TauCeti.IsotropicSplitting.exists_hasZeroTermValues`,
   `TauCeti.IsotropicSplitting.apply_dataHeisenbergRep_zeroTerm`,
-  `TauCeti.IsotropicSplitting.existsUnique_zeroTerm`: for `E` containing primitive fourth and
-  seventh roots of unity, `θ` invariant under the rational vectors of `V`, a finite `μ` and a
-  right-invariant probability measure `ν₀`, the zero term exists, is unique, and has the stated
-  theta values.
+  `TauCeti.IsotropicSplitting.existsUnique_hasZeroTermValues`: for `E` containing primitive
+  fourth and seventh roots of unity, `θ` invariant under the rational vectors of `V`, a finite `μ`
+  and a right-invariant probability measure `ν₀`, the zero term exists, is unique, and has the
+  stated theta values.
 * `TauCeti.IsotropicSplitting.apply_dataHeisenbergRep_zeroTerm_of_exists`,
-  `TauCeti.IsotropicSplitting.zeroTerm_of_not_exists`: for any `θ`, `θ₀` and `μ`, `ev_D` has the
-  stated theta values whenever some bounded map has them, and is `0` otherwise.
+  `TauCeti.IsotropicSplitting.zeroTerm_eq_zero_of_not_exists`: for any `θ`, `θ₀` and `μ`, `ev_D`
+  has the stated theta values whenever some bounded map has them, and is `0` otherwise.
 * `TauCeti.IsotropicSplitting.zeroTerm_dataHeisenbergRep_coreVec`,
   `TauCeti.IsotropicSplitting.zeroTerm_dataHeisenbergRep_kVec`: for a finite right-invariant
   `ν₀`, `ev_D` is equivariant along the core and, for a right-invariant `μ` and `θ` invariant
@@ -133,12 +133,12 @@ on `𝒮(V₀)` and a measure `μ` on `𝔸^p / E^p`: the bounded map whose thet
 along the frame `k` (`TauCeti.IsotropicSplitting.HasZeroTermValues`). It is a map with these theta
 values if one exists, and `0` otherwise
 (`TauCeti.IsotropicSplitting.apply_dataHeisenbergRep_zeroTerm_of_exists`,
-`TauCeti.IsotropicSplitting.zeroTerm_of_not_exists`). Such a map exists and is unique when `E`
-contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational vectors
-of `V`, `μ` is finite, and `θ₀` is a theta functional of `V₀` for a right-invariant probability
-measure `ν₀` on the core quotient `𝔸^{n₀} / E^{n₀}`
-(`TauCeti.IsotropicSplitting.existsUnique_zeroTerm`). Uniqueness alone needs only `ν₀` finite and
-right-invariant (`TauCeti.IsotropicSplitting.eq_zeroTerm`). -/
+`TauCeti.IsotropicSplitting.zeroTerm_eq_zero_of_not_exists`). Such a map exists and is unique
+when `E` contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational
+vectors of `V`, `μ` is finite, and `θ₀` is a theta functional of `V₀` for a right-invariant
+probability measure `ν₀` on the core quotient `𝔸^{n₀} / E^{n₀}`
+(`TauCeti.IsotropicSplitting.existsUnique_hasZeroTermValues`). Uniqueness alone needs only `ν₀`
+finite and right-invariant (`TauCeti.IsotropicSplitting.eq_zeroTerm`). -/
 def zeroTerm : W.spaceOfData s →L[ℂ] W.spaceOfData s₀ :=
   if h : ∃ L, D.HasZeroTermValues W μ θ θ₀ L then h.choose else 0
 
@@ -152,7 +152,7 @@ theorem apply_dataHeisenbergRep_zeroTerm_of_exists (h : ∃ L, D.HasZeroTermValu
   exact h.choose_spec f y
 
 /-- If no bounded map has the theta values of the zero term, the zero term is `0`. -/
-theorem zeroTerm_of_not_exists (h : ¬∃ L, D.HasZeroTermValues W μ θ θ₀ L) :
+theorem zeroTerm_eq_zero_of_not_exists (h : ¬∃ L, D.HasZeroTermValues W μ θ θ₀ L) :
     D.zeroTerm W μ θ θ₀ = 0 := by
   rw [zeroTerm, dite_eq_right h]
 
@@ -287,7 +287,7 @@ theorem zeroTerm_dataHeisenbergRep_coreVec [IsFiniteMeasure ν₀]
     rw [HeisenbergDatum.Representation.apply_apply, map_smul, HeisenbergDatum.map_add_left,
       adelicHeisenbergDatum_coreVec_coreVec, adelicHeisenbergDatum_kVec_coreVec, mul_one,
       smul_eq_mul, map_add, add_right_comm]
-  · simp [D.zeroTerm_of_not_exists W μ h]
+  · simp [D.zeroTerm_eq_zero_of_not_exists W μ h]
 
 omit [IsFiniteMeasure μ] in
 include hθ hθ₀ in
@@ -307,7 +307,7 @@ theorem zeroTerm_dataHeisenbergRep_kVec [μ.IsAddRightInvariant] [IsFiniteMeasur
       one_pow, one_smul]
     exact (W.dataHeisenbergRep s).integral_apply_map_out_apply_map μ
       (D.adelicHeisenbergDatum_kVec_kVec _ _) (D.apply_dataHeisenbergRep_kVec_of_mem W hθ) b _
-  · simp [D.zeroTerm_of_not_exists W μ h]
+  · simp [D.zeroTerm_eq_zero_of_not_exists W μ h]
 
 omit [IsFiniteMeasure μ] in
 include hθ hθ₀ in
@@ -400,7 +400,7 @@ invariant under the rational vectors of `V`, `μ` is finite and `θ₀` is a the
 for a right-invariant probability measure `ν₀` on the core quotient, there is a bounded map
 `L : 𝒮(V) → 𝒮(V₀)` whose theta values `θ₀(ϱ(y) L f)` are the means
 `∫ θ(ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) f) dμ(b)`. -/
-theorem exists_zeroTerm : ∃ L, D.HasZeroTermValues W μ θ θ₀ L := by
+theorem exists_hasZeroTermValues : ∃ L, D.HasZeroTermValues W μ θ θ₀ L := by
   simp_rw [hasZeroTermValues_iff, D.integral_apply_dataHeisenbergRep_coreVec_add_kVec W μ hθ]
   -- A point `g` adapted to `1` carries the coordinates of `H_p ⊕ V₀` to the adelic frames.
   obtain ⟨u, hu⟩ := IsCMField.exists_star_mul_self_eq_neg_one h₄ h₇
@@ -455,14 +455,15 @@ theorem apply_dataHeisenbergRep_zeroTerm (f : W.spaceOfData s)
     (y : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
     θ₀ (W.dataHeisenbergRep s₀ y (D.zeroTerm W μ θ θ₀ f)) =
       ∫ q, θ (W.dataHeisenbergRep s (D.coreVec y + D.kVec (Quotient.out q)) f) ∂μ :=
-  D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ (D.exists_zeroTerm W μ hθ h₄ h₇ hθ₀) f y
+  D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ
+    (D.exists_hasZeroTermValues W μ hθ h₄ h₇ hθ₀) f y
 
 /-- **Existence and uniqueness of the zero term**: if `E` contains primitive fourth and seventh
 roots of unity, `θ` is invariant under the rational vectors of `V`, `μ` is finite and `θ₀` is a
 theta functional of `V₀` for a right-invariant probability measure `ν₀` on the core quotient, there
 is exactly one bounded linear map `ev_D : 𝒮(V) → 𝒮(V₀)` whose theta values `θ₀(ϱ(y) ev_D f)` are
 the means `∫ θ(ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) f) dμ(b)` over `b ∈ 𝔸^p / E^p`. -/
-theorem existsUnique_zeroTerm : ∃! L, D.HasZeroTermValues W μ θ θ₀ L :=
+theorem existsUnique_hasZeroTermValues : ∃! L, D.HasZeroTermValues W μ θ θ₀ L :=
   ⟨_, D.apply_dataHeisenbergRep_zeroTerm W μ hθ h₄ h₇ hθ₀,
     fun _ hL ↦ D.eq_zeroTerm W μ hθ₀ hL⟩
 
