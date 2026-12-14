@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Bialgebra.TensorProduct
 
+import TauCeti.RingTheory.TensorProduct.Maps
+
 /-!
 # R-matrices of bialgebras
 
@@ -39,6 +41,7 @@ The identity for `Δ ⊗ id` lives in `(H ⊗[k] H) ⊗[k] H` and uses these leg
 * `TauCeti.RMatrix.includeLeft_mul_map_comul`: `R₁₂ (Δ ⊗ id)(y) = (Δᵒᵖ ⊗ id)(y) R₁₂`.
 * `TauCeti.RMatrix.projectRight_R` and `TauCeti.RMatrix.projectLeft_R`: the counit identities
   `(ε ⊗ id) R = 1` and `(id ⊗ ε) R = 1`. The same identities hold for `R⁻¹`.
+* `TauCeti.RMatrix.comul_left_inv`: `(Δ ⊗ id) R⁻¹ = R₂₃⁻¹ R₁₃⁻¹`.
 * `TauCeti.RMatrix.comul_right_inv`: `(id ⊗ Δ) R⁻¹ = R₁₂⁻¹ R₁₃⁻¹`.
 * `TauCeti.RMatrix.yang_baxter`: the Yang-Baxter equation `R₁₂ R₁₃ R₂₃ = R₂₃ R₁₃ R₁₂`.
 
@@ -162,6 +165,22 @@ theorem projectLeft_R_inv (r : RMatrix k H) :
   have h := congrArg Bialgebra.TensorProduct.projectLeft r.R.inv_mul
   rwa [map_mul, r.projectLeft_R, mul_one, map_one] at h
 
+/-- `(Δ ⊗ id) R⁻¹ = R₂₃⁻¹ R₁₃⁻¹` in `(H ⊗[k] H) ⊗[k] H`. -/
+theorem comul_left_inv (r : RMatrix k H) :
+    map (Bialgebra.comulAlgHom k H) (AlgHom.id k H) (↑r.R⁻¹ : H ⊗[k] H) =
+      map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (↑r.R⁻¹ : H ⊗[k] H) *
+        map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (↑r.R⁻¹ : H ⊗[k] H) := by
+  let F := map (Bialgebra.comulAlgHom k H) (AlgHom.id k H)
+  let A := map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H)
+  let B := map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H)
+  -- Both sides are left inverses of `F R = R₁₃ R₂₃`.
+  have h₁ : F ↑r.R⁻¹ * F r.R = 1 := by rw [← map_mul, Units.inv_mul, map_one]
+  have hF : F r.R = A r.R * B r.R := r.comul_left
+  have h₂ : B ↑r.R⁻¹ * A ↑r.R⁻¹ * F r.R = 1 := by
+    rw [hF, mul_assoc, ← mul_assoc (A _),
+      ← map_mul A, Units.inv_mul, map_one, one_mul, ← map_mul, Units.inv_mul, map_one]
+  exact (r.R.isUnit.map F).mul_left_inj.1 (h₁.trans h₂.symm)
+
 /-- `(id ⊗ Δ) R⁻¹ = R₁₂⁻¹ R₁₃⁻¹` in `H ⊗[k] (H ⊗[k] H)`. -/
 theorem comul_right_inv (r : RMatrix k H) :
     map (AlgHom.id k H) (Bialgebra.comulAlgHom k H) (↑r.R⁻¹ : H ⊗[k] H) =
@@ -191,22 +210,6 @@ theorem includeLeft_mul_map_comul (r : RMatrix k H) (y : H ⊗[k] H) :
       r.comm_comul_mul, one_mul, mul_one]
   | add x y hx hy => rw [map_add, map_add, mul_add, add_mul, hx, hy]
 
-/-- The flip of the first two factors sends the leg `R₁₃` to the leg `R₂₃`. -/
-private theorem map_comm_comp_map_includeLeft {A B C : Type*} [Semiring A] [Algebra k A]
-    [Semiring B] [Algebra k B] [Semiring C] [Algebra k C] :
-    (map (Algebra.TensorProduct.comm k A B).toAlgHom (AlgHom.id k C)).comp
-        (map (includeLeft : A →ₐ[k] A ⊗[k] B) (AlgHom.id k C)) =
-      map (includeRight : A →ₐ[k] B ⊗[k] A) (AlgHom.id k C) := by
-  rw [← map_comp, AlgHom.comp_id, comm_comp_includeLeft]
-
-/-- The flip of the first two factors sends the leg `R₂₃` to the leg `R₁₃`. -/
-private theorem map_comm_comp_map_includeRight {A B C : Type*} [Semiring A] [Algebra k A]
-    [Semiring B] [Algebra k B] [Semiring C] [Algebra k C] :
-    (map (Algebra.TensorProduct.comm k A B).toAlgHom (AlgHom.id k C)).comp
-        (map (includeRight : B →ₐ[k] A ⊗[k] B) (AlgHom.id k C)) =
-      map (includeLeft : B →ₐ[k] B ⊗[k] A) (AlgHom.id k C) := by
-  rw [← map_comp, AlgHom.comp_id, comm_comp_includeRight]
-
 /-- The Yang-Baxter equation `R₁₂ R₁₃ R₂₃ = R₂₃ R₁₃ R₁₂` in `(H ⊗[k] H) ⊗[k] H`. -/
 theorem yang_baxter (r : RMatrix k H) :
     (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) r.R *
@@ -235,22 +238,6 @@ theorem ofIsCocomm_R [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).R = 1 :=
   (rfl)
 
 section Map
-
-/-- A leg map `g ⊗ id` commutes with tensor maps when `g` does. -/
-private theorem map_comp_map_of_comp_eq_left {A B C D E F : Type*} [Semiring A] [Algebra k A]
-    [Semiring B] [Algebra k B] [Semiring C] [Algebra k C] [Semiring D] [Algebra k D]
-    [Semiring E] [Algebra k E] [Semiring F] [Algebra k F] {φ : A →ₐ[k] B} {g : A →ₐ[k] C}
-    {g' : B →ₐ[k] D} {ψ : C →ₐ[k] D} (χ : E →ₐ[k] F) (hg : ψ.comp g = g'.comp φ) :
-    (map g' (AlgHom.id k F)).comp (map φ χ) = (map ψ χ).comp (map g (AlgHom.id k E)) := by
-  rw [← map_comp, ← map_comp, ← hg, AlgHom.id_comp, AlgHom.comp_id]
-
-/-- A leg map `id ⊗ g` commutes with tensor maps when `g` does. -/
-private theorem map_comp_map_of_comp_eq_right {A B C D E F : Type*} [Semiring A] [Algebra k A]
-    [Semiring B] [Algebra k B] [Semiring C] [Algebra k C] [Semiring D] [Algebra k D]
-    [Semiring E] [Algebra k E] [Semiring F] [Algebra k F] {φ : A →ₐ[k] B} {g : A →ₐ[k] C}
-    {g' : B →ₐ[k] D} {ψ : C →ₐ[k] D} (χ : E →ₐ[k] F) (hg : ψ.comp g = g'.comp φ) :
-    (map (AlgHom.id k F) g').comp (map χ φ) = (map χ ψ).comp (map (AlgHom.id k E) g) := by
-  rw [← map_comp, ← map_comp, ← hg, AlgHom.id_comp, AlgHom.comp_id]
 
 variable (r : RMatrix k H) (f : H →ₐc[k] H')
 
