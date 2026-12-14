@@ -6,19 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Orientation.Euclidean
-public import TauCeti.Geometry.Manifold.Orientation.OrbitRelQuotient
+public import TauCeti.Geometry.Manifold.Orientation.Quotient
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Basic
 
 /-!
 # The orientation of the flat torus
 
-The standard orientation of `ℝⁿ`, in which the standard basis is positive, descends to the flat
-torus `ℝⁿ / ℤⁿ` (`TauCeti.FlatTorus.orientation n`), since the integer lattice acts by
-translations (`Submodule.orbitRelQuotientOrientation`). Its tangent spaces are `ℝⁿ`, on which it
-is the orientation of the standard basis at every point
-(`TauCeti.FlatTorus.orientationAt_orientation`), and the projection `π : ℝⁿ → ℝⁿ / ℤⁿ` preserves
-orientation (`TauCeti.FlatTorus.isOrientationPreservingAt_mk`). With the flat metric this makes
-the flat torus a compact oriented Riemannian manifold, on which Hodge theory applies.
+The translations of `ℝⁿ` by the integer lattice have derivative the identity
+(`TauCeti.FlatTorus.mfderiv_vadd`), so they preserve the standard orientation of `ℝⁿ`, in which the
+standard basis is positive. It therefore descends to the flat torus `ℝⁿ / ℤⁿ`
+(`TauCeti.FlatTorus.orientation n`, an instance of
+`TauCeti.Manifold.Orientation.addQuotient`), and the projection `π : ℝⁿ → ℝⁿ / ℤⁿ` preserves
+orientation (`TauCeti.FlatTorus.isOrientationPreservingAt_mk`). Its tangent spaces are `ℝⁿ`, on
+which it is the orientation of the standard basis at every point
+(`TauCeti.FlatTorus.orientationAt_orientation`). With the flat metric this makes the flat torus a
+compact oriented Riemannian manifold, on which Hodge theory applies.
 
 ## Main definitions
 
@@ -26,8 +28,8 @@ the flat torus a compact oriented Riemannian manifold, on which Hodge theory app
 
 ## Main results
 
-* `TauCeti.FlatTorus.orientationAt_orientation`: the standard basis is positive at every point.
 * `TauCeti.FlatTorus.isOrientationPreservingAt_mk`: the projection preserves orientation.
+* `TauCeti.FlatTorus.orientationAt_orientation`: the standard basis is positive at every point.
 -/
 
 public section
@@ -45,25 +47,44 @@ namespace FlatTorus
 
 variable {n : ℕ}
 
+/-- A translation of `ℝⁿ` by a vector of the integer lattice has derivative the identity. -/
+theorem mfderiv_vadd (l : lattice n) (x : ℝ^n) :
+    mfderiv 𝓘(ℝ, ℝ^n) 𝓘(ℝ, ℝ^n) (l +ᵥ · : (ℝ^n) → ℝ^n) x = ContinuousLinearMap.id ℝ (ℝ^n) := by
+  have ht : (l +ᵥ · : (ℝ^n) → ℝ^n) = fun u ↦ (l : ℝ^n) + u :=
+    funext fun u ↦ by rw [Submodule.vadd_def, vadd_eq_add]
+  rw [ht]
+  exact ((hasFDerivAt_id x).const_add (l : ℝ^n)).hasMFDerivAt.mfderiv
+
+/-- A translation of `ℝⁿ` by a vector of the integer lattice preserves the standard orientation. -/
+theorem isOrientationPreservingAt_vadd (l : lattice n) (x : ℝ^n) :
+    IsOrientationPreservingAt (euclideanSpace n) (euclideanSpace n) (l +ᵥ · : (ℝ^n) → ℝ^n) x := by
+  refine (isOrientationPreservingAt_iff_of_coe_eq _ _ _ x (ContinuousLinearEquiv.refl ℝ (ℝ^n))
+    (mfderiv_vadd l x).symm).mpr ?_
+  rw [orientationAt_euclideanSpace, orientationAt_euclideanSpace]
+  exact DFunLike.congr_fun (_root_.Orientation.map_refl (Fin n)) _
+
 /-- The standard orientation of the flat torus `ℝⁿ / ℤⁿ`, descended from the orientation of `ℝⁿ`
 in which the standard basis is positive. -/
 def orientation (n : ℕ) : Manifold.Orientation 𝓘(ℝ, ℝ^n) (FlatTorus n) (Fin n) :=
-  (lattice n).orbitRelQuotientOrientation (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.orientation
-    (by simp)
-
-/-- At every point of the flat torus, whose tangent spaces are `ℝⁿ`, the standard orientation is
-the orientation of the standard basis. -/
-@[simp]
-theorem orientationAt_orientation (x : FlatTorus n) :
-    (orientation n).orientationAt x = (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.orientation :=
-  (lattice n).orientationAt_orbitRelQuotientOrientation _ _ x
+  (euclideanSpace n).addQuotient isOrientationPreservingAt_vadd
 
 /-- The projection `π : ℝⁿ → ℝⁿ / ℤⁿ` preserves orientation, from the standard orientation of
 `ℝⁿ` to that of the flat torus. -/
 theorem isOrientationPreservingAt_mk (x : ℝ^n) :
     IsOrientationPreservingAt (euclideanSpace n) (orientation n) mk x := by
-  rw [euclideanSpace_eq_model, show (mk : (ℝ^n) → FlatTorus n) = _ from funext mk_def]
-  exact (lattice n).isOrientationPreservingAt_orbitRelQuotient_mk _ _ x
+  rw [show (mk : (ℝ^n) → FlatTorus n) = _ from funext mk_def]
+  exact isOrientationPreservingAt_addQuotientMk _ _ x
+
+/-- At every point of the flat torus, whose tangent spaces are `ℝⁿ`, the standard orientation is
+the orientation of the standard basis. -/
+@[simp]
+theorem orientationAt_orientation (x : FlatTorus n) :
+    (orientation n).orientationAt x = (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.orientation := by
+  obtain ⟨y, rfl⟩ := mk_surjective x
+  -- The derivative of the projection is the identity of `ℝⁿ`.
+  rw [← (isOrientationPreservingAt_iff_of_coe_eq _ _ _ y (ContinuousLinearEquiv.refl ℝ (ℝ^n))
+    (mfderiv_mk y).symm).mp (isOrientationPreservingAt_mk y), orientationAt_euclideanSpace]
+  exact DFunLike.congr_fun (_root_.Orientation.map_refl (Fin n)) _
 
 end FlatTorus
 
