@@ -113,6 +113,23 @@ their `L¹` distance.
 
 public section
 
+open MeasureTheory Set in
+/-- The integral of an integrable function bounded above by one is at most the measure of
+a measurable set outside which the function is nonpositive. -/
+theorem TauCeti.integral_le_measureReal_of_le_one
+    {X : Type*} [MeasurableSpace X] {ν : Measure X} [IsFiniteMeasure ν]
+    {f : X → ℝ} (hf : Integrable f ν)
+    (hf1 : ∀ x, f x ≤ 1) {s : Set X} (hs : MeasurableSet s)
+    (hf0 : ∀ x ∉ s, f x ≤ 0) : (∫ x, f x ∂ν) ≤ ν.real s := by
+  rw [← integral_indicator_one hs]
+  refine integral_mono hf ((integrable_const 1).indicator hs) fun x ↦ ?_
+  by_cases hx : x ∈ s
+  · rw [indicator_of_mem hx]
+    exact hf1 x
+  · rw [indicator_of_notMem hx]
+    exact hf0 x hx
+
+
 open MeasureTheory Function Set
 open scoped ENNReal
 

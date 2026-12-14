@@ -6,12 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
+public import Mathlib.Topology.Algebra.Ring.Real
+public import Mathlib.Topology.ContinuousMap.Compact
+public import Mathlib.Topology.ContinuousMap.Lattice
 import TauCeti.Algebra.Order.Module.FiniteDisjointNorming
-public import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
+import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
+import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.Topology.ContinuousMap.Lattice
 import TauCeti.Analysis.Normed.Order.StateSpace.Basic
 import Mathlib.Order.Filter.Ultrafilter.Basic
 import Mathlib.Topology.UrysohnsLemma
-import Mathlib.Topology.ContinuousMap.Lattice
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Push
@@ -21,22 +26,31 @@ import Mathlib.Tactic.Ring
 # Disjoint norming functions on a compact Hausdorff space
 
 A sequence of positive functionals on continuous real-valued functions, normalized at the
-constant one function, has uniformly norming disjoint tests if it contains disjoint blocks of
-arbitrarily large finite size. This is the compact-space step of Proposition 2.33 of
-P. van den Bosch's thesis.
+constant one function, has uniformly norming disjoint tests if it contains arbitrarily large
+finite families disjoint in the order dual. The splitting condition on each pair means that
+for every nonnegative `w`, the sum of evaluations on `x` and `w - x` can be made arbitrarily
+small with `0 ≤ x ≤ w`.
 
-Adapted from the Apache-2.0 Lean formalization accompanying the thesis.
+## References
+
+* P. van den Bosch, *The Grothendieck property of Weak Lp spaces and Marcinkiewicz spaces*,
+  master's thesis, TU Delft, 2019, Proposition 2.33.
+  <https://resolver.tudelft.nl/uuid:fbb37593-56dd-46ce-af07-92689af74d77>
+* P. van den Bosch, *GrothendieckMarcinkiewicz* (Apache-2.0), the disjoint extraction in
+  Proposition 2.33.
+  <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/blob/d21e468561467f1c8944006c718fea52ce016e4b/GrothendieckMarcinkiewicz/Lattice/Prop233.lean>
 -/
-
-public section
 
 open MeasureTheory Set Filter Topology Finset
 open scoped ENNReal
 
 namespace TauCeti
 
-variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [T2Space X] [MeasurableSpace X]
-  [BorelSpace X]
+variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [T2Space X]
+
+section Measure
+
+variable [MeasurableSpace X] [BorelSpace X]
 
 section IntegralBounds
 
@@ -48,21 +62,11 @@ private theorem continuousMap_integrable (f : C(X, ℝ)) : Integrable (fun x => 
 
 omit [T2Space X] in
 private theorem measureReal_le_integral {f : C(X, ℝ)} (hf0 : ∀ x, 0 ≤ f x) {C : Set X}
-    (hC : MeasurableSet C) (hf1 : ∀ x ∈ C, 1 ≤ f x) : ν.real C ≤ ∫ x, f x ∂ν := by
-  rw [← integral_indicator_one hC]
-  refine integral_mono ((integrable_const 1).indicator hC) (continuousMap_integrable f) fun x => ?_
-  by_cases hx : x ∈ C
-  · rw [indicator_of_mem hx]; exact hf1 x hx
-  · rw [indicator_of_notMem hx]; exact hf0 x
-
-omit [T2Space X] in
-private theorem integral_le_measureReal {f : C(X, ℝ)} (hf1 : ∀ x, f x ≤ 1) {O : Set X}
-    (hO : MeasurableSet O) (hf0 : ∀ x ∉ O, f x ≤ 0) : ∫ x, f x ∂ν ≤ ν.real O := by
-  rw [← integral_indicator_one hO]
-  refine integral_mono (continuousMap_integrable f) ((integrable_const 1).indicator hO) fun x => ?_
-  by_cases hx : x ∈ O
-  · rw [indicator_of_mem hx]; exact hf1 x
-  · rw [indicator_of_notMem hx]; exact hf0 x hx
+    (hf1 : ∀ x ∈ C, 1 ≤ f x) : ν.real C ≤ ∫ x, f x ∂ν := by
+  have h := mul_meas_ge_le_integral_of_nonneg (ae_of_all ν hf0) (continuousMap_integrable f) 1
+  rw [one_mul] at h
+  have hsubset : C ⊆ {x | 1 ≤ f x} := fun x hx ↦ hf1 x hx
+  exact (measureReal_mono hsubset).trans h
 
 end IntegralBounds
 
@@ -77,18 +81,19 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
     {Z : Set X} (hZ : IsClosed Z) (hZρ : νρ.real Z ≤ 1 / 8) (M L : ℕ) :
     ∃ j : ℕ, 2 * (M + L) + 2 ≤ j ∧ (∑ i ∈ P j, (μ i).real Z) < ((j : ℝ) + 1) / 4 := by
   have hZlt : νρ Z < ENNReal.ofReal (3 / 16) := by
-    rw [← ENNReal.ofReal_toReal (measure_ne_top νρ Z)]
-    exact (ENNReal.ofReal_lt_ofReal_iff (by norm_num)).2 (by
-      have : νρ.real Z = (νρ Z).toReal := rfl; linarith)
+    rw [← ENNReal.ofReal_toReal (measure_ne_top νρ Z), ENNReal.ofReal_lt_ofReal_iff (by norm_num),
+      ← measureReal_def]
+    linarith
   obtain ⟨O, hZO, hOopen, hOν⟩ := Set.exists_isOpen_lt_of_lt Z _ hZlt
   have hOreal : νρ.real O < 3 / 16 := by
-    have := (ENNReal.toReal_lt_toReal (measure_ne_top νρ O) ENNReal.ofReal_ne_top).2 hOν
-    rwa [ENNReal.toReal_ofReal (by norm_num)] at this
+    simpa only [measureReal_def, ENNReal.toReal_ofReal (by norm_num : (0 : ℝ) ≤ 3 / 16)] using
+      (ENNReal.toReal_lt_toReal (measure_ne_top νρ O) ENNReal.ofReal_ne_top).2 hOν
   obtain ⟨g, hg0, hg1, hg01⟩ := exists_continuous_zero_one_of_isClosed hOopen.isClosed_compl hZ
     (disjoint_compl_left_iff_subset.2 hZO)
   have hρg : ρ g < 3 / 16 := by
     rw [hνrep]
-    refine lt_of_le_of_lt (integral_le_measureReal (fun x => (hg01 x).2) hOopen.measurableSet
+    refine lt_of_le_of_lt (integral_le_measureReal_of_le_one (continuousMap_integrable g)
+      (fun x ↦ (hg01 x).2) hOopen.measurableSet
       fun x hx => le_of_eq (hg0 hx)) hOreal
   -- a block in which the average of `ψ g` is small
   have hev : ∀ᶠ j : ℕ in (hyperfilter ℕ : Filter ℕ),
@@ -101,7 +106,7 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
   have hsumZ : ∑ i ∈ S, (μ i).real Z < ((j : ℝ) + 1) / 4 := by
     have h1 : ∀ i ∈ S, (μ i).real Z ≤ ψ i g := fun i _ => by
       rw [hrep]
-      exact measureReal_le_integral (fun x => (hg01 x).1) hZ.measurableSet fun x hx => (hg1 hx).ge
+      exact measureReal_le_integral (fun x ↦ (hg01 x).1) fun x hx => (hg1 hx).ge
     have h2 := Finset.sum_le_sum h1
     rw [one_div, inv_mul_lt_iff₀ hj1] at hjavg
     linarith
@@ -167,8 +172,7 @@ private theorem exists_urysohn_norming_off_closed {L : ℕ} (ψ : ℕ → C(X, �
     have h1 : (μ (e t)).real Zᶜ = 1 - (μ (e t)).real Z := by
       rw [measureReal_compl hZ.measurableSet, hμ1]
     have h2 : (7 / 16 : ℝ) < (μ (e t)).real Zᶜ := by linarith [heZ t]
-    rw [← ENNReal.ofReal_toReal (measure_ne_top (μ (e t)) Zᶜ)]
-    exact (ENNReal.ofReal_lt_ofReal_iff (lt_trans (by norm_num) h2)).2 h2
+    exact (ENNReal.ofReal_lt_iff_lt_toReal (by norm_num) (measure_ne_top _ _)).2 h2
   choose K hKZ hKc hKμ using hKex
   set C := ⋃ t, K t
   have hCc : IsCompact C := isCompact_iUnion hKc
@@ -179,44 +183,14 @@ private theorem exists_urysohn_norming_off_closed {L : ℕ} (ψ : ℕ → C(X, �
   have hψw : ∀ t, 7 / 16 < ψ (e t) w := by
     intro t
     rw [hrep]
-    have h1 := measureReal_le_integral (ν := μ (e t)) (fun x => (hw01 x).1) hCc.measurableSet
+    have h1 := measureReal_le_integral (ν := μ (e t)) (fun x ↦ (hw01 x).1)
       fun x hx => (hw1 hx).ge
     have h2 : (μ (e t)).real (K t) ≤ (μ (e t)).real C :=
       measureReal_mono (Set.subset_iUnion K t)
-    have h3 : (7 / 16 : ℝ) < (μ (e t)).real (K t) := by
-      have := (ENNReal.toReal_lt_toReal ENNReal.ofReal_ne_top (measure_ne_top _ _)).2 (hKμ t)
-      rwa [ENNReal.toReal_ofReal (by norm_num)] at this
+    have h3 : (7 / 16 : ℝ) < (μ (e t)).real (K t) :=
+      (ENNReal.ofReal_lt_iff_lt_toReal (by norm_num) (measure_ne_top _ _)).1 (hKμ t)
     linarith
   exact ⟨w, hw0, hw01, hψw⟩
-
-omit [CompactSpace X] [T2Space X] in
-private theorem exists_small_superlevel {L : ℕ} (hL : 0 < L)
-    (v : Fin L → C(X, ℝ)) (hvdis : Pairwise (fun i j ↦ v i ⊓ v j = 0))
-    (νρ : Measure X) [IsFiniteMeasure νρ] (hν1 : νρ.real univ = 1) :
-    ∃ t : Fin L, νρ.real {x | 1 / 4 ≤ v t x} ≤ 1 / (L : ℝ) := by
-  set D : Fin L → Set X := fun t => {x | 1 / 4 ≤ v t x}
-  have hDc : ∀ t, IsClosed (D t) := fun t => isClosed_le continuous_const (v t).continuous
-  have hDdis : ∀ s t, s ≠ t → Disjoint (D s) (D t) := by
-    intro s t hst
-    refine Set.disjoint_left.2 fun x hxs hxt => ?_
-    have h := congrArg (fun f : C(X, ℝ) => f x) (hvdis hst)
-    simp only [ContinuousMap.inf_apply, zero_apply] at h
-    have : (1 / 4 : ℝ) ≤ min (v s x) (v t x) := le_min hxs hxt
-    linarith
-  -- some `D t` has small `ν_ρ`-measure
-  have hsumD : ∑ t, νρ.real (D t) ≤ 1 := by
-    have h1 : νρ (⋃ t ∈ (Finset.univ : Finset (Fin L)), D t) = ∑ t, νρ (D t) :=
-      measure_biUnion_finset (fun s _ t _ hst => hDdis s t hst) fun t _ => (hDc t).measurableSet
-    have h2 : ∑ t, νρ.real (D t) = (∑ t, νρ (D t)).toReal := by
-      rw [ENNReal.toReal_sum fun t _ => measure_ne_top νρ _]; rfl
-    rw [h2, ← h1, ← hν1]
-    exact ENNReal.toReal_mono (measure_ne_top νρ univ) (measure_mono (Set.subset_univ _))
-  obtain ⟨t, -, ht⟩ : ∃ t ∈ (Finset.univ : Finset (Fin L)), νρ.real (D t) ≤ 1 / (L : ℝ) := by
-    refine Finset.exists_le_of_sum_le (Finset.univ_nonempty_iff.2 ⟨⟨0, hL⟩⟩) ?_
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      mul_one_div_cancel (by exact_mod_cast hL.ne')]
-    exact hsumD
-  exact ⟨t, ht⟩
 
 omit [CompactSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X] in
 private theorem exists_truncated_norming_function (ψ : C(X, ℝ) →P[ℝ] ℝ) (hone : ψ 1 = 1)
@@ -236,9 +210,10 @@ private theorem exists_truncated_norming_function (ψ : C(X, ℝ) →P[ℝ] ℝ)
     fun x hx ↦ ?_, fun x hx ↦ ?_, ?_, rfl⟩
   · rw [hhx]
     exact max_le (by linarith [hvw x, (hw01 x).2]) zero_le_one
-  · have hle : v ≤ hh + (1 / 4 : ℝ) • (1 : C(X, ℝ)) := fun x => by
-      change v x ≤ hh x + 1 / 4 * 1
-      rw [hhx]; linarith [le_max_left (v x - 1 / 4) 0]
+  · have hle : v ≤ hh + (1 / 4 : ℝ) • (1 : C(X, ℝ)) :=
+      ContinuousMap.le_def.2 fun x ↦ by
+        rw [add_apply, smul_apply, one_apply, hhx, smul_eq_mul, mul_one]
+        linarith [le_max_left (v x - 1 / 4) 0]
     have h1 : ψ v ≤ ψ (hh + (1 / 4 : ℝ) • 1) := ψ.monotone hle
     rw [map_add, map_smul, smul_eq_mul] at h1
     rw [hone] at h1
@@ -246,7 +221,7 @@ private theorem exists_truncated_norming_function (ψ : C(X, ℝ) →P[ℝ] ℝ)
   · rw [hhx]
     have : v x ≤ 0 := (hvw x).trans (le_of_eq (hw0 x hx))
     exact max_eq_right (by linarith)
-  · change 1 / 4 ≤ v x
+  · simp only [D, Set.mem_ofPred_eq]
     rw [hhx] at hx
     by_contra h; push Not at h
     have : max (v x - 1 / 4) 0 = 0 := max_eq_right (by linarith)
@@ -256,7 +231,7 @@ private theorem exists_truncated_norming_function (ψ : C(X, ℝ) →P[ℝ] ℝ)
     have h2 : (1 / 4 : ℝ) ≤ v x := hxD
     linarith
 
-private theorem extraction_step (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
+private theorem extraction_step (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (hone : ∀ n, ψ n 1 = 1)
     (μ : ℕ → Measure X) [∀ n, IsFiniteMeasure (μ n)] (hμreg : ∀ n, (μ n).Regular)
     (hrep : ∀ n f, ψ n f = ∫ x, f x ∂μ n) (hμ1 : ∀ n, (μ n).real univ = 1)
     (P : ℕ → Finset ℕ) (hPcard : ∀ j, (P j).card = j + 1)
@@ -285,14 +260,20 @@ private theorem extraction_step (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
     exists_disjoint_norming_of_forall_exists_complement (fun t ↦ (ψ (e t)).toPositiveLinearMap) hwnn
       (by norm_num : (0 : ℝ) < 1 / 16) fun s t hst ↦
         hPdis j _ (heS s) _ (heS t) (fun h ↦ hst (e.injective h)) w hwnn
-  obtain ⟨t, ht⟩ := exists_small_superlevel hL v hvdis νρ hν1
-  have hone : ψ (e t) 1 = 1 := by
-    rw [hrep]
-    change ∫ _x, (1 : ℝ) ∂μ (e t) = 1
-    rw [integral_const, smul_eq_mul, mul_one]
-    exact hμ1 _
+  let Dv (t : Fin L) := {x | 1 / 4 ≤ v t x}
+  have hDdis : Pairwise (fun i j ↦ Disjoint (Dv i) (Dv j)) := by
+    intro i j hij
+    refine Set.disjoint_left.2 fun x hxi hxj ↦ ?_
+    have h := congrArg (fun f : C(X, ℝ) ↦ f x) (hvdis hij)
+    rw [ContinuousMap.inf_apply, zero_apply] at h
+    have hc : (1 / 4 : ℝ) ≤ min (v i x) (v j x) := le_min hxi hxj
+    linarith
+  let : Nonempty (Fin L) := ⟨⟨0, hL⟩⟩
+  obtain ⟨t, ht⟩ := exists_measureReal_le_div_card_of_pairwise_disjoint νρ
+    (fun t ↦ (isClosed_le continuous_const (v t).continuous).measurableSet) hDdis
+  rw [hν1, Fintype.card_fin] at ht
   obtain ⟨h, D, hDc, hh01, hhψ, hhZ, hhD, hdis, hD⟩ :=
-    exists_truncated_norming_function (ψ (e t)) hone (hv0w t) hw0 hw01 (hψw t) (hvψ t)
+    exists_truncated_norming_function (ψ (e t)) (hone (e t)) (hv0w t) hw0 hw01 (hψw t) (hvψ t)
   refine ⟨e t, heM t, h, D, hDc, hh01, hhψ, hhZ, hhD, hdis, ?_⟩
   rw [hD]
   exact ht.trans_eq (by simp [L, one_div, inv_pow])
@@ -338,17 +319,6 @@ private theorem exists_block_average_state (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ
       (WeakDual.continuous_eval continuous_id f).continuousAt.tendsto.comp hρlim
   exact ⟨ρ, hρmem, hρ'⟩
 
-omit [CompactSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X] in
-private theorem inf_eq_zero_of_pointwise (f g : C(X, ℝ)) (hf : 0 ≤ f) (hg : 0 ≤ g)
-    (h : ∀ x, f x = 0 ∨ g x = 0) : f ⊓ g = 0 := by
-  ext x
-  rw [ContinuousMap.inf_apply, zero_apply]
-  rcases h x with h' | h'
-  · rw [h']
-    exact min_eq_left (hg x)
-  · rw [h']
-    exact min_eq_right (hf x)
-
 omit [CompactSpace X] [T2Space X] [BorelSpace X] in
 private theorem iterate_extraction (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (νρ : Measure X)
     (step : ∀ (Z : Set X) (M k : ℕ), ∃ (n : ℕ) (h : C(X, ℝ)) (D : Set X),
@@ -357,12 +327,14 @@ private theorem iterate_extraction (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (νρ 
         νρ.real D ≤ (1 / 2) ^ (k + 4))) :
     ∃ (σ : ℕ → ℕ) (h : ℕ → C(X, ℝ)), StrictMono σ ∧ (∀ m x, 0 ≤ h m x ∧ h m x ≤ 1) ∧
       (∀ i j, i ≠ j → h i ⊓ h j = 0) ∧ ∀ m, 1 / 8 ≤ ψ (σ m) (h m) := by
+  -- The state stores the accumulated closed sets and the next admissible index.
   choose nf hf Df hprop using step
   set seq : ℕ → Set X × ℕ := fun m =>
     Nat.rec ((∅ : Set X), 0) (fun m p => (p.1 ∪ Df p.1 p.2 m, nf p.1 p.2 m + 1)) m
   have hseq0 : seq 0 = (∅, 0) := rfl
   have hseqs : ∀ m, seq (m + 1) =
       ((seq m).1 ∪ Df (seq m).1 (seq m).2 m, nf (seq m).1 (seq m).2 m + 1) := fun m => rfl
+  -- The accumulated mass stays below the geometric budget at each step.
   have hinv : ∀ m, IsClosed (seq m).1 ∧ νρ.real (seq m).1 ≤ 1 / 8 - (1 / 2) ^ (m + 3) := by
     intro m
     induction m with
@@ -370,22 +342,22 @@ private theorem iterate_extraction (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (νρ 
     | succ m ih =>
       have hZ : IsClosed (seq m).1 ∧ νρ.real (seq m).1 ≤ 1 / 8 :=
         ⟨ih.1, ih.2.trans (by linarith [pow_pos (by norm_num : (0 : ℝ) < 1 / 2) (m + 3)])⟩
-      have hp := hprop (seq m).1 (seq m).2 m hZ
+      obtain ⟨_, hclosed, _, _, _, _, _, hsmall⟩ := hprop (seq m).1 (seq m).2 m hZ
       rw [hseqs]
-      refine ⟨ih.1.union hp.2.1, ?_⟩
+      refine ⟨ih.1.union hclosed, ?_⟩
       have h1 := measureReal_union_le (μ := νρ) (seq m).1 (Df (seq m).1 (seq m).2 m)
       have h2 : (1 / 2 : ℝ) ^ (m + 3) = 2 * (1 / 2) ^ (m + 1 + 3) := by ring
-      have h3 := hp.2.2.2.2.2.2.2
       have h4 : (1 / 2 : ℝ) ^ (m + 4) = (1 / 2) ^ (m + 1 + 3) := by ring_nf
-      linarith only [ih.2, h1, h2, h3, h4]
+      linarith only [ih.2, h1, h2, hsmall, h4]
   have hZ : ∀ m, IsClosed (seq m).1 ∧ νρ.real (seq m).1 ≤ 1 / 8 := fun m =>
     ⟨(hinv m).1, (hinv m).2.trans (by linarith [pow_pos (by norm_num : (0 : ℝ) < 1 / 2) (m + 3)])⟩
   set σ : ℕ → ℕ := fun m => nf (seq m).1 (seq m).2 m
   set H : ℕ → C(X, ℝ) := fun m => hf (seq m).1 (seq m).2 m
   set D : ℕ → Set X := fun m => Df (seq m).1 (seq m).2 m
-  have hP := fun m => hprop (seq m).1 (seq m).2 m (hZ m)
+  choose hindex _ h01 htest hvanish hsupport _ _ using
+    fun m ↦ hprop (seq m).1 (seq m).2 m (hZ m)
   have hσ : StrictMono σ := strictMono_nat_of_lt_succ fun m => by
-    have h1 : (seq (m + 1)).2 ≤ σ (m + 1) := (hP (m + 1)).1
+    have h1 : (seq (m + 1)).2 ≤ σ (m + 1) := hindex (m + 1)
     have h2 : (seq (m + 1)).2 = σ m + 1 := by rw [hseqs]
     omega
   have hZmono : Monotone fun m => (seq m).1 := monotone_nat_of_le_succ fun m => by
@@ -395,22 +367,30 @@ private theorem iterate_extraction (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (νρ 
     refine subset_trans ?_ (hZmono (Nat.succ_le_of_lt hmm'))
     change Df (seq m).1 (seq m).2 m ⊆ (seq (m + 1)).1
     rw [hseqs]; exact Set.subset_union_right
-  refine ⟨σ, H, hσ, fun m x => (hP m).2.2.1 x, fun i j hij => ?_, fun m => (hP m).2.2.2.1⟩
+  refine ⟨σ, H, hσ, h01, fun i j hij ↦ ?_, htest⟩
+  -- A positive value at an earlier step lies in a closed set avoided by later functions.
   have key : ∀ a b, a < b → ∀ x, H a x = 0 ∨ H b x = 0 := by
     intro a b hab x
     by_cases hx : 0 < H a x
     · right
-      exact (hP b).2.2.2.2.1 x (hDZ a b hab ((hP a).2.2.2.2.2.1 x hx))
+      exact hvanish b x (hDZ a b hab (hsupport a x hx))
     · left
-      exact le_antisymm (not_lt.1 hx) ((hP a).2.2.1 x).1
-  apply inf_eq_zero_of_pointwise _ _ (fun x ↦ ((hP i).2.2.1 x).1) (fun x ↦ ((hP j).2.2.1 x).1)
+      exact le_antisymm (not_lt.1 hx) (h01 a x).1
+  apply ContinuousMap.inf_eq_zero_of_forall_eq_zero_or
+    (fun x ↦ (h01 i x).1) (fun x ↦ (h01 j x).1)
   rcases Nat.lt_or_gt_of_ne hij with h | h
   · exact key i j h
   · exact fun x ↦ (key j i h x).symm
 
-/-- **Infinite disjoint extraction in `C(X)`.** A finitely disjoint sequence of positive
-functionals with `ψ_n(1) = 1` has a subsequence `ψ_{σ m}` and pairwise disjoint `h_m ∈ [0, 1]`
-with `ψ_{σ m}(h_m) ≥ 1/8`. -/
+end Measure
+
+public section
+
+/-- On a compact Hausdorff space, suppose a sequence of positive functionals normalized at one
+contains arbitrarily large finite families disjoint in the order dual. For each pair, the sum
+of evaluations on `x` and `w - x` can be made arbitrarily small for each `w ≥ 0` and some
+`x ∈ Icc 0 w`. There is a subsequence and pairwise disjoint `h_m ∈ Icc 0 1` whose evaluations
+along that subsequence are at least `1/8`. -/
 theorem exists_disjoint_norming_continuousMap (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
     (hone : ∀ n, ψ n 1 = 1)
     (hfd : ∀ N : ℕ, ∃ P : Finset ℕ, P.card = N ∧ Set.Pairwise (P : Set ℕ)
@@ -419,12 +399,13 @@ theorem exists_disjoint_norming_continuousMap (ψ : ℕ → C(X, ℝ) →P[ℝ] 
     ∃ (σ : ℕ → ℕ) (h : ℕ → C(X, ℝ)), StrictMono σ ∧ (∀ m x, 0 ≤ h m x ∧ h m x ≤ 1) ∧
       (∀ i j, i ≠ j → h i ⊓ h j = 0) ∧ ∀ m, 1 / 8 ≤ ψ (σ m) (h m) := by
   classical
-  -- blocks
+  borelize X
+  -- Choose a disjoint family of each finite size.
   choose P hPcard hPdis using fun j : ℕ => hfd (j + 1)
   have hrep (n : ℕ) := (ψ n).toContinuousLinearMap.toLinearMap
     |>.exists_isProbabilityMeasure_integral_eq_div (by
-      change 0 < ψ n 1
-      rw [hone]
+      rw [ContinuousLinearMap.coe_coe, PositiveContinuousLinearMap.coe_toContinuousLinearMap,
+        hone]
       exact zero_lt_one)
       (fun _ hf ↦ (ψ n).map_nonneg hf)
   choose μ hμprob hμreg hμrep using hrep
@@ -449,10 +430,12 @@ theorem exists_disjoint_norming_continuousMap (ψ : ℕ → C(X, ℝ) →P[ℝ] 
         νρ.real D ≤ (1 / 2) ^ (k + 4)) := by
     intro Z M k
     by_cases hZ : IsClosed Z ∧ νρ.real Z ≤ 1 / 8
-    · obtain ⟨n, hn, h, D, hD⟩ := extraction_step ψ μ hμreg hrep' hμ1 P hPcard hPdis
+    · obtain ⟨n, hn, h, D, hD⟩ := extraction_step ψ hone μ hμreg hrep' hμ1 P hPcard hPdis
         (WeakDual.toStrongDual ρ) hρ' νρ hνreg hνrep' hν1 hZ.1 hZ.2 M k
       exact ⟨n, h, D, fun _ => ⟨hn, hD⟩⟩
     · exact ⟨0, 0, ∅, fun h => absurd h hZ⟩
   exact iterate_extraction ψ νρ step
+
+end
 
 end TauCeti
