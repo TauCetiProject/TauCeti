@@ -39,11 +39,10 @@ homology of a twisted complex depends on its DG coefficient module only up to qu
 The identification with the row-finite twisted complex is also compatible with continuation maps:
 it carries the continuation map of a continuation cocycle `ν` on finite sets to the continuation
 map of its row-finite form `TauCeti.ContinuationCocycle.toRowFinite`
-(`TauCeti.ContinuationCocycle.continuationHom_twistedCochainComplexIsoToRowFinite_hom`), whose
-coefficient map is the continuation map of `ν` read on finitely supported vectors
-(`TauCeti.ContinuationCocycle.coefficientMap_toRowFinite`). This is how chain maps built from
-finite cocycles, such as the direct maps of DG Morse complexes, are compared with constructions
-made for row-finite cocycles, such as the direct maps of Brown models.
+(`TauCeti.ContinuationCocycle.continuationHom_twistedCochainComplexIsoToRowFinite_hom`). This is
+how chain maps built from finite cocycles, such as the direct maps of DG Morse complexes, are
+compared with constructions made for row-finite cocycles, such as the direct maps of Brown
+models.
 
 For the DG Morse complexes of Barraud, Damian, Humilière and Oancea this is the naturality of DG
 Morse homology in the coefficients and its invariance under quasi-isomorphisms of DG local
@@ -342,20 +341,6 @@ theorem continuationHom_twistedCochainComplexMap (ν : ContinuationCocycle mP mQ
     exact f.compLeft_continuationMap ν.ν _
 
 /-! ### Continuation maps on the row-finite twisted complex -/
-
-/-- The coefficient map of the row-finite form of a continuation cocycle on finite sets is its
-continuation map, read on finitely supported coefficient vectors. -/
-@[simp]
-theorem coefficientMap_toRowFinite (ν : ContinuationCocycle mP mQ) (u : P →₀ M) :
-    ν.toRowFinite.coefficientMap u =
-      (Finsupp.linearEquivFunOnFinite R M Q).symm (continuationMap R M ν.ν u) := by
-  classical
-  ext y
-  have hu : ν.toRowFinite.coefficientMap u =
-      ∑ x, ν.toRowFinite.coefficientMap (Finsupp.single x (u x)) := by
-    rw [← map_sum, Finsupp.univ_sum_single]
-  rw [hu, Finset.sum_apply']
-  simp [RowFiniteContinuationCocycle.coefficientMap_single_apply, continuationMap_apply]
 
 /-- **Continuation maps on the row-finite twisted complex**: the identification of the twisted
 complex with the row-finite twisted complex carries the continuation map of a continuation cocycle

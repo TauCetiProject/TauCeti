@@ -41,7 +41,7 @@ The same holds for the direct map with a coefficient morphism
 and for the square of fibre-chain local systems induced by a commutative square `p' ∘ k = g ∘ p`,
 it is the direct map of the square
 (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
-`dgMorseComplexDirectMap_fibrationLocalSystemSquareMap_isoToRowFinite_hom`).
+`dgMorseComplexDirectMap_fibrationLocalSystemSquareMap_twistedCochainComplexIsoToRowFinite_hom`).
 
 Direct maps of Brown models correspond to maps of total spaces
 (`TauCeti.BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom`) when the
@@ -68,7 +68,7 @@ direct maps of Brown models do.
   the DG Morse direct map is the direct map of `rowFiniteMorseDirectCocycle`.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectMap_twistedCochainComplexIsoToRowFinite_hom`:
   the same with a coefficient morphism.
-* `dgMorseComplexDirectMap_fibrationLocalSystemSquareMap_isoToRowFinite_hom`
+* `dgMorseComplexDirectMap_fibrationLocalSystemSquareMap_twistedCochainComplexIsoToRowFinite_hom`
   (in the namespace `TauCeti.IsAdaptedPseudoGradient`): with the fibre-chain coefficients of a
   commutative square, it is the direct map of the square.
 
@@ -275,7 +275,8 @@ with the coefficient morphism `C_*(F'_p) → g^* C_*(F'_{p'})` induced by the sq
 (`fibrationLocalSystemSquareMap`) is the direct map of the square
 `RowFiniteContinuationCocycle.fibrationDirectMap` of `rowFiniteMorseDirectCocycle`. -/
 @[reassoc]
-theorem dgMorseComplexDirectMap_fibrationLocalSystemSquareMap_isoToRowFinite_hom
+theorem
+    dgMorseComplexDirectMap_fibrationLocalSystemSquareMap_twistedCochainComplexIsoToRowFinite_hom
     {Z Z' : Type u} [TopologicalSpace Z] [TopologicalSpace Z'] {p : C(Z, Y₀)} {p' : C(Z', Y)}
     (k : C(Z, Z')) (hsq : p'.comp k = g.comp p) :
     hX₀.dgMorseComplexDirectMap φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
