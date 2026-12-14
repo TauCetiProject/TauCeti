@@ -99,7 +99,8 @@ theorem exists_abs_convectiveFormL_le (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
   have hYf : eLpNorm Y 3 volume ≠ ∞ :=
     ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
       (ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top, hy⟩)) hY
-  have hYm : MemLp Y 3 volume := memLp_iff.2 (lt_top_iff_ne_top.2 hYf)
+  have hYm : MemLp Y 3 volume :=
+    (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 (lt_top_iff_ne_top.2 hYf)
   have hY' : (eLpNorm Y 3 volume).toReal ≤ K * (‖Y‖ + β.toReal) := by
     refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
       (ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top, hy⟩)) hY).trans_eq ?_

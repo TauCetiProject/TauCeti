@@ -108,19 +108,19 @@ theorem endRotation_apply (J : AlmostComplexStructure V) (t : ℝ) (v : V) :
     endRotation J t v = Real.cos (2 * π * t) • v + Real.sin (2 * π * t) • J v := by
   simp [endRotation_def]
 
-/-- The rotation `cos (2π t) + sin (2π t) J` of the end lift has the right inverse
-`cos (2π t) - sin (2π t) J`, the rotation of `-J` at `t`. -/
+/-- The rotation of the end lift for `J` has the right inverse the rotation for `-J`. -/
 @[simp]
 theorem endRotation_comp_endRotation_neg (J : AlmostComplexStructure V) (t : ℝ) :
-    (endRotation J t).comp (endRotation (-J) t) = ContinuousLinearMap.id ℝ V :=
-  J.rotation_comp_rotation_neg (Real.cos_sq_add_sin_sq _)
+    (endRotation J t).comp (endRotation (-J) t) = ContinuousLinearMap.id ℝ V := by
+  rw [endRotation_def, endRotation_def]
+  exact J.rotation_comp_rotation_neg (Real.cos_sq_add_sin_sq _)
 
-/-- The rotation `cos (2π t) + sin (2π t) J` of the end lift has the left inverse
-`cos (2π t) - sin (2π t) J`, the rotation of `-J` at `t`. -/
+/-- The rotation of the end lift for `J` has the left inverse the rotation for `-J`. -/
 @[simp]
 theorem endRotation_neg_comp_endRotation (J : AlmostComplexStructure V) (t : ℝ) :
-    (endRotation (-J) t).comp (endRotation J t) = ContinuousLinearMap.id ℝ V :=
-  J.rotation_neg_comp_rotation (Real.cos_sq_add_sin_sq _)
+    (endRotation (-J) t).comp (endRotation J t) = ContinuousLinearMap.id ℝ V := by
+  rw [endRotation_def, endRotation_def]
+  exact J.rotation_neg_comp_rotation (Real.cos_sq_add_sin_sq _)
 
 /-- **The rotation part of the end lift.** For `(a, b) = dφ (1, 0)` and the conformal scale `r` of
 the end lift `φ` at `ζ = (s, t)`, the map `r⁻¹ (a + b J)` is the rotation of `J` at `t`. -/

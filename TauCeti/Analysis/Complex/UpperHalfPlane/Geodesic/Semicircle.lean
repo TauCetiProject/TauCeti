@@ -193,12 +193,6 @@ theorem exists_geodesicBetween_eq_toPoint_mul_rotation {P Q : ℍ} (hPQ : P ≠ 
   refine ⟨θ, ?_, hne, hθ⟩
   rw [← hθ, ← geodesicBetween_smul (toPoint P) hne, toPoint_smul_I, smul_inv_smul]
 
-private theorem pos_mul_iff_of_pos_mul {a b X : ℝ} (h : 0 < a * b) : 0 < a * X ↔ 0 < b * X := by
-  rcases mul_pos_iff.1 h with ⟨ha, hb⟩ | ⟨ha, hb⟩
-  · rw [mul_pos_iff_of_pos_left ha, mul_pos_iff_of_pos_left hb]
-  · rw [← neg_mul_neg a X, ← neg_mul_neg b X, mul_pos_iff_of_pos_left (neg_pos.2 ha),
-      mul_pos_iff_of_pos_left (neg_pos.2 hb)]
-
 /-- A point of the rotated imaginary axis above `I`, that is `rotation θ • i·y` with `1 < y`, has
 real part of the sign opposite to that of `sin θ cos θ`. -/
 theorem sign_re_rotation_smul_mk_of_one_lt (θ : ℝ) {y : ℝ} (hy₀ : 0 < y) (hy : 1 < y) :

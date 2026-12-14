@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.Algebra.DirectSum.Ring
+import TauCeti.Algebra.Exact.Triangle
 import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
@@ -39,7 +40,14 @@ functors and natural transformations (`CategoryTheory.Abelian.TotalExt.comp_map_
 The long exact sequence of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` in the first variable
 becomes, in all degrees at once, an exact triangle
 `TotalExt X₃ Y ⟶ TotalExt X₂ Y ⟶ TotalExt X₁ Y ⟶ TotalExt X₃ Y` of the two pull-backs and of the
-product with the extension class (`CategoryTheory.Abelian.TotalExt.exact_triangle`).
+product with the extension class (`CategoryTheory.Abelian.TotalExt.exact_triangle`). When two short
+exact sequences `0 → I → W → B → 0` and `0 → K → P → I → 0` meet at `I` and the composite
+`P ⟶ I ⟶ W` induces a bijection on `TotalExt (-, F)`,
+the Yoneda product of their extension classes also induces a bijection on `TotalExt (-, F)`
+(`CategoryTheory.Abelian.TotalExt.bijective_comp_extClass_comp_extClass` and
+`CategoryTheory.Abelian.TotalExt.bijective_comp_map_extClass_comp_extClass`). When the two
+sequences map to short exact sequences `S` and `T` compatibly with `n : S₁ ⟶ T₃`, the product of
+their classes is natural (`CategoryTheory.Abelian.TotalExt.comp_extClass_comp_extClass_mk₀`).
 
 ## References
 
@@ -50,6 +58,13 @@ product with the extension class (`CategoryTheory.Abelian.TotalExt.exact_triangl
   `New.Variety.TotalH.exact_precomp`, `New.Variety.TotalH.exact_triangle`); Apache 2.0,
   Copyright 2026 Anthropic, PBC. The definitions and results are adapted from these declarations,
   stated here for an arbitrary abelian category.
+  The bijectivity of the product of two connecting classes
+  (`CategoryTheory.Abelian.TotalExt.bijective_comp_extClass_comp_extClass`) is adapted from the
+  coimage-splitting step of `New.Variety.exists_isTodaCancellation`, and the naturality of
+  that product (`CategoryTheory.Abelian.TotalExt.comp_extClass_comp_extClass_mk₀`) from the same
+  proof, in
+  `src/Lib/Cohomology/ProjectiveLine/TiltedLineFormula.lean` of the same repository (Apache 2.0,
+  Copyright 2026 Anthropic, PBC).
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge Studies in Advanced
   Mathematics 38, Cambridge University Press, 1994, Section 3.4 (Yoneda Ext and its products).
 -/
@@ -485,6 +500,64 @@ theorem exact_triangle :
       exact .inr ⟨n, add_comm 1 n, x, hx⟩
 
 end Triangle
+
+/-- If two short exact sequences `0 → I → W → B → 0` and `0 → K → P → I → 0` meet at `I` and
+precomposition with `g₂ ≫ f₁ : P ⟶ W` is bijective on `TotalExt (-, F)`, then precomposition with
+the Yoneda product of their connecting classes is bijective on `TotalExt (-, F)`. -/
+theorem bijective_comp_extClass_comp_extClass {ℬ : Type*} [Category* ℬ] [Abelian ℬ]
+    [HasExt.{w} ℬ] {K P I W B F : ℬ} {f₁ : I ⟶ W} {g₁ : W ⟶ B} {w₁ : f₁ ≫ g₁ = 0}
+    (hS₁ : (ShortComplex.mk f₁ g₁ w₁).ShortExact) {f₂ : K ⟶ P} {g₂ : P ⟶ I} {w₂ : f₂ ≫ g₂ = 0}
+    (hS₂ : (ShortComplex.mk f₂ g₂ w₂).ShortExact)
+    (h : Function.Bijective (TotalExt.comp (Z := F) (TotalExt.mk₀ (g₂ ≫ f₁)))) :
+    Function.Bijective (TotalExt.comp (Z := F)
+      (TotalExt.comp (DirectSum.of _ 1 hS₁.extClass) (DirectSum.of _ 1 hS₂.extClass))) := by
+  have h_fac : Function.Bijective
+      ((TotalExt.comp (Z := F) (TotalExt.mk₀ g₂)).comp (TotalExt.comp (TotalExt.mk₀ f₁))) := by
+    rw [← TotalExt.mk₀_comp_mk₀] at h
+    simpa only [AddMonoidHom.coe_comp, Function.comp_def, ← TotalExt.comp_assoc] using h
+  obtain ⟨h₁, h₂, h₃⟩ := TotalExt.exact_triangle hS₁ F
+  obtain ⟨h₄, h₅, h₆⟩ := TotalExt.exact_triangle hS₂ F
+  have h_tri := Function.Exact.bijective_of_two_triangles h₁ h₂ h₃ h₄ h₅ h₆ h_fac
+  simpa only [AddMonoidHom.coe_comp, Function.comp_def, ← TotalExt.comp_assoc] using h_tri
+
+/-- Functorial form of `TotalExt.bijective_comp_extClass_comp_extClass`: for two short exact
+sequences `0 → I → W → B → 0` and `0 → K → P → I → 0` in `𝒜` and an exact functor `Φ : 𝒜 ⥤ ℬ`,
+if precomposition with `Φ.map (g₂ ≫ f₁)` is bijective on `TotalExt (-, F)`, then precomposition
+with `TotalExt.map Φ` of the product of their connecting classes is bijective on
+`TotalExt (-, F)`. -/
+theorem bijective_comp_map_extClass_comp_extClass {𝒜 : Type*} [Category* 𝒜] [Abelian 𝒜]
+    [HasExt.{w} 𝒜] {ℬ : Type*} [Category* ℬ] [Abelian ℬ] [HasExt.{w'} ℬ] {K P I W B : 𝒜}
+    {f₁ : I ⟶ W} {g₁ : W ⟶ B} {w₁ : f₁ ≫ g₁ = 0}
+    (hS₁ : (ShortComplex.mk f₁ g₁ w₁).ShortExact) {f₂ : K ⟶ P} {g₂ : P ⟶ I} {w₂ : f₂ ≫ g₂ = 0}
+    (hS₂ : (ShortComplex.mk f₂ g₂ w₂).ShortExact) (Φ : 𝒜 ⥤ ℬ) [Φ.Additive]
+    [PreservesFiniteLimits Φ] [PreservesFiniteColimits Φ] {F : ℬ}
+    (h : Function.Bijective (TotalExt.comp (Z := F) (TotalExt.mk₀ (Φ.map (g₂ ≫ f₁))))) :
+    Function.Bijective (TotalExt.comp (Z := F)
+      (TotalExt.map Φ (TotalExt.comp (DirectSum.of _ 1 hS₁.extClass)
+        (DirectSum.of _ 1 hS₂.extClass)))) := by
+  rw [TotalExt.map_comp, TotalExt.map_of_extClass Φ hS₁, TotalExt.map_of_extClass Φ hS₂]
+  exact bijective_comp_extClass_comp_extClass (hS₁.map_of_exact Φ) (hS₂.map_of_exact Φ)
+    (by rwa [← Φ.map_comp])
+
+/-- Let `0 → I → W → B → 0` and `0 → K → P → I → 0` be short exact, mapped by `φ₁` to a short exact
+`S` and by `φ₂` to a short exact `T`, where `φ₂` lies over `φ₁.τ₁ ≫ n` on `I`. Then the product of
+their extension classes, followed by `φ₂.τ₁`, is `φ₁.τ₃` followed by the extension class of `S`
+times that of `T` pulled back along `n`. -/
+theorem comp_extClass_comp_extClass_mk₀ {S T : ShortComplex C} (hS : S.ShortExact)
+    (hT : T.ShortExact) {K P I W B : C} {f₁ : I ⟶ W} {g₁ : W ⟶ B} {w₁ : f₁ ≫ g₁ = 0}
+    (h₁ : (ShortComplex.mk f₁ g₁ w₁).ShortExact) {f₂ : K ⟶ P} {g₂ : P ⟶ I} {w₂ : f₂ ≫ g₂ = 0}
+    (h₂ : (ShortComplex.mk f₂ g₂ w₂).ShortExact) (φ₁ : ShortComplex.mk f₁ g₁ w₁ ⟶ S)
+    (φ₂ : ShortComplex.mk f₂ g₂ w₂ ⟶ T) (n : S.X₁ ⟶ T.X₃) (hn : φ₂.τ₃ = φ₁.τ₁ ≫ n) :
+    comp (comp (of _ 1 h₁.extClass) (of _ 1 h₂.extClass)) (mk₀ φ₂.τ₁) = comp (mk₀ φ₁.τ₃) (of _ 2
+      (hS.extClass.comp ((Ext.mk₀ n).comp hT.extClass (zero_add 1)) one_add_one_eq_two)) := by
+  have e : h₁.extClass.comp (h₂.extClass.comp (Ext.mk₀ φ₂.τ₁) (add_zero 1)) one_add_one_eq_two =
+      (Ext.mk₀ φ₁.τ₃).comp (hS.extClass.comp ((Ext.mk₀ n).comp hT.extClass (zero_add 1))
+        one_add_one_eq_two) (zero_add 2) := by
+    rw [h₂.extClass_naturality hT φ₂, hn, ← Ext.mk₀_comp_mk₀, Ext.comp_assoc_of_second_deg_zero,
+      ← Ext.comp_assoc_of_second_deg_zero, h₁.extClass_naturality hS φ₁]
+    exact Ext.comp_assoc _ _ _ _ _ (by lia)
+  rw [comp_assoc, comp_of_of _ _ (add_zero 1), comp_of_of _ _ one_add_one_eq_two,
+    comp_of_of _ _ (zero_add 2), e]
 
 end TotalExt
 

@@ -23,7 +23,9 @@ Doubling the argument does not decrease the square root, with no sign hypothesis
 for `x ≤ 0`. Taking square roots in a bound `Z ≤ (K² / r) (T + T')` gives
 `√Z ≤ (K / √r) (√T + √T')`, with no sign condition on `T` or `T'`. Powers of `(√a)⁻¹` absorb
 integer powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the
-normalisation that leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem.
+normalisation that leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem. For
+`0 ≤ x` the square root commutes with natural powers, `√(x ^ n) = √x ^ n`, which turns a bound
+in `√(q ^ n)` over a degree-`n` field extension into one in `√q ^ n`.
 
 The rational square-root map `k ↦ 2√k / (1 + k)` has complementary square
 `((1 - k) / (1 + k))²` and inverts `k ↦ (1 - √(1 - k²)) / (1 + √(1 - k²))` up to sign.
@@ -69,8 +71,15 @@ The natural floor of a square root is the integer square root of the natural flo
 natural numbers to real arguments. In particular `√2` has integer part `1` and fractional part
 `√2 - 1`.
 
+The positive square root of a positive real is a unit, `Real.sqrtUnit`, whose square is the
+original number; this builds unit parameters from positive reals.
+
 ## Main results
 
+* `Real.image_sub_sq_Icc`, `Real.mapsTo_sub_sq_Icc`: for `0 ≤ b`, the map `s ↦ T - s²`
+  sends `[0, b]` onto `[T - b², T]`.
+* `Real.forall_Ioo_sub_sq_of_forall_Icc`: a predicate holding on `[T - τ, T]` holds at
+  `T - s²` for `s ∈ (0, √τ)`.
 * `Real.inv_sqrt_mul_sq`, `Real.div_sqrt_sq`: `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a` and
   `(x / √a) ^ 2 = x ^ 2 / a` for `0 ≤ a`.
 * `Real.sqrt_sq_mul`, `Real.sqrt_mul_sq`: `√(x ^ 2 * y) = |x| * √y` and
@@ -83,6 +92,8 @@ natural numbers to real arguments. In particular `√2` has integer part `1` and
 * `Real.sqrt_div_le_sqrt_div_add_sqrt_div`: dividing by `p ≥ 0` preserves a square-root triangle
   inequality `√x ≤ √a + √b`.
 * `Real.inv_sqrt_pow_mul_pow`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `0 < a` and `2p ≤ n`.
+* `Real.map_inv_sqrt_sq_mul`: a ring homomorphism `f` out of `ℝ` satisfies `f (√a)⁻¹ ^ 2 * f a = 1`.
+* `Real.sqrt_pow`: `√(x ^ n) = √x ^ n` for `0 ≤ x`.
 * `Real.sqrt_natCast_pow_self_pos`: `0 < √n ^ n` for every natural number `n`.
 * `Real.one_sub_sq_two_mul_sqrt_div_one_add`: the complementary square of `2√k / (1 + k)`.
 * `Real.sq_two_mul_sqrt_div_one_add_lt_one`: this square is less than `1` for `k ≠ 1`.
@@ -155,6 +166,9 @@ natural numbers to real arguments. In particular `√2` has integer part `1` and
   `⌊x⌋₊` satisfies `Nat.sqrt ⌊x⌋₊ ≤ √x < Nat.sqrt ⌊x⌋₊ + 1`, so `⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`.
 * `Real.floor_sqrt_two`, `Real.fract_sqrt_two`: the integer part `1` and the fractional part
   `√2 - 1` of `√2`.
+* `ENNReal.ofReal_sqrt_sq`: `ENNReal.ofReal (√t) ^ 2 = ENNReal.ofReal t` for every real `t`.
+* `Real.sqrtUnit`, `Real.sq_sqrtUnit`, `Real.sqrtUnit_sq`: the positive square root of a positive
+  real as a unit of `ℝ`, with `(sqrtUnit hQ) ^ 2 = Q` and `sqrtUnit _ = q` for a positive unit `q`.
 * `TauCeti.le_sqrt_two_mul_iff_forall_mul_le`: for `0 ≤ D` and `0 ≤ v`, `d ≤ √(2 * v * D)` holds
   iff `t * d ≤ D + v * t ^ 2 / 2` for all `t ≥ 0`.
 * `TauCeti.tendsto_sqrt_natCast_add_one_atTop`: `√(n + 1) → ∞` along the natural numbers, the
@@ -179,6 +193,36 @@ adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), fi
 public section
 
 namespace Real
+
+open Set in
+/-- The map `s ↦ T - s ^ 2` sends `[0, b]` onto `[T - b², T]` for nonnegative `b`. -/
+theorem image_sub_sq_Icc {T b : ℝ} (hb : 0 ≤ b) :
+    (fun s : ℝ ↦ T - s ^ 2) '' Icc 0 b = Icc (T - b ^ 2) T := by
+  apply Subset.antisymm
+  · rintro _ ⟨s, hs, rfl⟩
+    exact ⟨sub_le_sub_left (pow_le_pow_left₀ hs.1 hs.2 2) _, sub_le_self _ (sq_nonneg s)⟩
+  · intro t ht
+    have hle : T - t ≤ b ^ 2 := sub_le_comm.1 ht.1
+    refine ⟨√(T - t), ⟨sqrt_nonneg _, (sqrt_le_sqrt hle).trans_eq (sqrt_sq hb)⟩, ?_⟩
+    dsimp only
+    rw [sq_sqrt (sub_nonneg.mpr ht.2), sub_sub_cancel]
+
+open Set in
+/-- The map `s ↦ T - s ^ 2` takes values in `[T - b², T]` on `[0, b]`. -/
+theorem mapsTo_sub_sq_Icc {T b : ℝ} (hb : 0 ≤ b) :
+    MapsTo (fun s : ℝ ↦ T - s ^ 2) (Icc 0 b) (Icc (T - b ^ 2) T) := by
+  rw [mapsTo_iff_image_subset, image_sub_sq_Icc hb]
+
+open Set in
+/-- A predicate on the backward interval `[T - τ, T]` holds at each interior square time. -/
+theorem forall_Ioo_sub_sq_of_forall_Icc {T τ : ℝ} {P : ℝ → Prop}
+    (h : ∀ t ∈ Icc (T - τ) T, P t) : ∀ s ∈ Ioo 0 (√τ), P (T - s ^ 2) := by
+  intro s hs
+  by_cases hτ : 0 ≤ τ
+  · exact h _ (by simpa only [sq_sqrt hτ] using
+      mapsTo_sub_sq_Icc (T := T) (sqrt_nonneg τ) (Ioo_subset_Icc_self hs))
+  · rw [sqrt_eq_zero_of_nonpos (le_of_not_ge hτ)] at hs
+    exact (lt_asymm hs.1 hs.2).elim
 
 /-- For any nonzero integer `d`, `1 ≤ √d.natAbs`. -/
 theorem one_le_sqrt_natAbs {d : ℤ} (hd : d ≠ 0) : (1 : ℝ) ≤ √d.natAbs :=
@@ -303,6 +347,20 @@ theorem inv_sqrt_pow_mul_pow {a : ℝ} (ha : 0 < a) {n p : ℕ} (h : 2 * p ≤ n
   have ha' : a ^ p = √a ^ (2 * p) := by rw [pow_mul, sq_sqrt ha.le]
   rw [Nat.add_sub_cancel_left, ha', pow_add, mul_right_comm, ← mul_pow,
     inv_mul_cancel₀ (sqrt_pos.2 ha).ne', one_pow, one_mul]
+
+/-- `(√a)⁻¹ ^ 2 * a = 1` for `0 < a`. -/
+theorem inv_sqrt_sq_mul {a : ℝ} (ha : 0 < a) : (√a)⁻¹ ^ 2 * a = 1 := by
+  simpa using inv_sqrt_pow_mul_pow ha (n := 2) (p := 1) le_rfl
+
+/-- Any ring homomorphism out of `ℝ` sends `(√a)⁻¹ ^ 2 * a = 1` (for `0 < a`) to its image. -/
+theorem map_inv_sqrt_sq_mul {R : Type*} [Semiring R] (f : ℝ →+* R) {a : ℝ} (ha : 0 < a) :
+    f (√a)⁻¹ ^ 2 * f a = 1 := by
+  rw [← map_pow, ← map_mul, inv_sqrt_sq_mul ha, map_one]
+
+/-- The square root of a power of a nonnegative number is the power of its square root:
+`√(x ^ n) = √x ^ n`. -/
+theorem sqrt_pow {x : ℝ} (hx : 0 ≤ x) (n : ℕ) : √(x ^ n) = √x ^ n := by
+  rw [← sqrt_sq (pow_nonneg (sqrt_nonneg x) n), ← pow_mul, mul_comm, pow_mul, sq_sqrt hx]
 
 /-- The power `√n ^ n` (the constant `n^{n/2}`) is positive; it is `1` for `n = 0`. -/
 theorem sqrt_natCast_pow_self_pos (n : ℕ) : 0 < √(n : ℝ) ^ n := by
@@ -1006,7 +1064,41 @@ theorem floor_sqrt_two : ⌊√2⌋ = 1 := by
 theorem fract_sqrt_two : Int.fract √2 = √2 - 1 := by
   rw [← Int.self_sub_floor, floor_sqrt_two, Int.cast_one]
 
+/-- The positive square root of a positive real number, as a unit. -/
+noncomputable def sqrtUnit {Q : ℝ} (hQ : 0 < Q) : ℝˣ :=
+  Units.mk0 (Real.sqrt Q) (Real.sqrt_pos.mpr hQ).ne'
+
+/-- The underlying real number of the square-root unit. -/
+@[simp]
+theorem val_sqrtUnit {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) = Real.sqrt Q := by simp [sqrtUnit]
+
+/-- The square-root unit has positive underlying real value. -/
+theorem sqrtUnit_pos {Q : ℝ} (hQ : 0 < Q) : 0 < (sqrtUnit hQ : ℝ) :=
+  Real.sqrt_pos.mpr hQ
+
+/-- Squaring the square-root unit recovers the original real number. -/
+theorem sq_sqrtUnit {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) ^ 2 = Q :=
+  Real.sq_sqrt hQ.le
+
+/-- The positive square root of the square of a positive real unit is that unit. -/
+@[simp]
+theorem sqrtUnit_sq {q : ℝˣ} (hq : 0 < (q : ℝ)) :
+    sqrtUnit (sq_pos_of_pos hq) = q :=
+  Units.ext ((val_sqrtUnit _).trans (Real.sqrt_sq hq.le))
+
 end Real
+
+namespace ENNReal
+
+/-- `ENNReal.ofReal (√t) ^ 2 = ENNReal.ofReal t` for every real `t`: for `t < 0` both sides
+vanish. -/
+theorem ofReal_sqrt_sq (t : ℝ) : ENNReal.ofReal √t ^ 2 = ENNReal.ofReal t := by
+  rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg t), Real.sq_sqrt']
+  rcases le_total 0 t with h | h
+  · rw [max_eq_left h]
+  · rw [max_eq_right h, ENNReal.ofReal_zero, ENNReal.ofReal_of_nonpos h]
+
+end ENNReal
 
 namespace TauCeti
 
