@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.KrullTopology
-public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 
 /-!
 # Galois groups of a tower as fixing subgroups, transported along an isomorphism
@@ -23,10 +22,10 @@ closure `Ω'` of `F` there is an `F`-isomorphism `ι : AlgebraicClosure K ≃ₐ
 (`IsAlgClosure.equiv`), and `ι.restrictScalarsAutCongr K` realizes `G_K` as the subgroup of
 `Gal(Ω'/F)` fixing the copy `ι(K)` of `K` in `Ω'`. For `F = ℚ_[p]`, `Ω' = PadicAlgCl p` and `K` a
 finite extension of `ℚ_[p]`, this is the model of `G_K` inside `Gal(PadicAlgCl p / ℚ_[p])` through
-which `G_K` acts on `PadicAlgCl p` and on its completion `ℂ_p`. The model of `σ ∈ Gal(Ω/K)` has
-the same `p`-adic cyclotomic character as `σ`
-(`TauCeti.cyclotomicCharacter_restrictScalarsAutCongr`); for `Ω = AlgebraicClosure K` this is
-`TauCeti.localCyclotomicCharacter p K σ`.
+which `G_K` acts on `PadicAlgCl p` and on its completion `ℂ_p`. That the model of `σ ∈ Gal(Ω/K)`
+has the same `p`-adic cyclotomic character as `σ` is
+`TauCeti.cyclotomicCharacter_restrictScalarsAutCongr`, in
+`TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Map`.
 
 The model is determined by `ι` up to conjugation in `Gal(Ω'/F)`, and not better. Two isomorphisms
 `ι, ι' : Ω ≃ₐ[F] Ω'` differ by `g = ι' ∘ ι⁻¹ ∈ Gal(Ω'/F)`, which conjugates the model for `ι` into
@@ -50,8 +49,6 @@ transport along `ι` and the topology.
   the model and its inverse are conjugation by `ι` and by `ι⁻¹`.
 * `AlgEquiv.coe_restrictScalarsAutCongr_eq_conj`: the models for two isomorphisms `ι` and `ι'`
   are conjugate by `ι' ∘ ι⁻¹`.
-* `TauCeti.cyclotomicCharacter_restrictScalarsAutCongr`: the model preserves the `p`-adic cyclotomic
-  character.
 -/
 
 public section
@@ -141,19 +138,3 @@ theorem coe_restrictScalarsAutCongr_eq_conj (ι ι' : Ω ≃ₐ[F] Ω') (σ : Ga
   simp
 
 end AlgEquiv
-
-namespace TauCeti
-
-variable {F : Type*} (K : Type*) {Ω Ω' : Type*} [Field F] [Field K] [Field Ω] [Field Ω']
-  [Algebra F K] [Algebra K Ω] [Algebra F Ω] [IsScalarTower F K Ω] [Algebra F Ω']
-  [Algebra.IsAlgebraic F Ω] (p : ℕ) [Fact p.Prime]
-
-/-- **The model preserves the cyclotomic character**: the `p`-adic cyclotomic character of
-`ι.restrictScalarsAutCongr K σ`, acting on `Ω'`, is that of `σ`, acting on `Ω`. -/
-theorem cyclotomicCharacter_restrictScalarsAutCongr (ι : Ω ≃ₐ[F] Ω') (σ : Gal(Ω/K)) :
-    cyclotomicCharacter Ω' p (ι.restrictScalarsAutCongr K σ : Gal(Ω'/F)).toRingEquiv =
-      cyclotomicCharacter Ω p σ.toRingEquiv := by
-  rw [AlgEquiv.coe_restrictScalarsAutCongr_apply, cyclotomicCharacter_autCongr,
-    AlgEquiv.toRingEquiv_restrictScalars]
-
-end TauCeti
