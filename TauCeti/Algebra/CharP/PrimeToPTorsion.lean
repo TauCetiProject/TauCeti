@@ -19,7 +19,9 @@ the condition on `R ⧸ I` is equivalent to the condition modulo any positive po
 
 ## References
 
-* P. Scholze, *Étale cohomology of diamonds*, Introduction, p. 2.
+* P. Scholze, *Étale cohomology of diamonds*, Introduction, p. 2, for the annihilator
+  condition, §14, Definition 14.13, for the étale derived category, and §26, p. 161,
+  for the corresponding condition on the coefficient ideal.
 -/
 
 public section

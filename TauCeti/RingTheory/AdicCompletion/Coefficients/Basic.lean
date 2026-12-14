@@ -19,8 +19,8 @@ prime to `p`. An adic coefficient ring is complete and separated for an ideal ge
 regular sequence, with discrete coefficients modulo that ideal. The generating sequence is
 not part of the data. No Noetherian hypothesis is required.
 
-* `TauCeti.IsAdicCoefficientPair.quotient_pow` gives discrete coefficients at every level
-  of the tower of reductions, even when the coefficient ring has characteristic zero.
+* `TauCeti.IsAdicCoefficientPair.isPrimeToPTorsion_quotient_pow` gives discrete coefficients
+  at every level of the tower of reductions, even when the coefficient ring has characteristic zero.
 * `TauCeti.isAdicCoefficientPair_bot_iff` identifies the discrete case. Regular sequences
   require a nonzero quotient, so the zero ring only qualifies as a discrete coefficient ring.
 
@@ -64,18 +64,19 @@ theorem isAdicCoefficientPair_iff_of_isRegular {rs : List R}
 namespace IsAdicCoefficientPair
 
 /-- Reduction modulo the coefficient ideal gives discrete coefficients. -/
-theorem quotient (h : IsAdicCoefficientPair p I) : IsPrimeToPTorsion p (R ⧸ I) :=
+theorem isPrimeToPTorsion_quotient (h : IsAdicCoefficientPair p I) :
+    IsPrimeToPTorsion p (R ⧸ I) :=
   isPrimeToPTorsion_quotient_iff.mpr h.primeToP
 
 /-- Each finite reduction belongs to the discrete coefficient domain. -/
-theorem quotient_pow (h : IsAdicCoefficientPair p I) (m : ℕ) :
+theorem isPrimeToPTorsion_quotient_pow (h : IsAdicCoefficientPair p I) (m : ℕ) :
     IsPrimeToPTorsion p (R ⧸ I ^ m) :=
-  h.quotient.quotient_pow m
+  h.isPrimeToPTorsion_quotient.quotient_pow m
 
 /-- The residue characteristic is invertible in the coefficient ring itself. -/
 theorem isUnit_natCast (h : IsAdicCoefficientPair p I) : IsUnit (p : R) := by
   have := h.isAdicComplete
-  exact h.quotient.isUnit_natCast_of_le_jacobson (IsAdicComplete.le_jacobson I)
+  exact h.isPrimeToPTorsion_quotient.isUnit_natCast_of_le_jacobson (IsAdicComplete.le_jacobson I)
 
 /-- The coefficient ideal is proper, since a regular sequence has nonzero quotient. -/
 theorem ne_top (h : IsAdicCoefficientPair p I) : I ≠ ⊤ := by
