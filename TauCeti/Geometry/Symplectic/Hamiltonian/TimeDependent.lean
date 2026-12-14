@@ -211,13 +211,14 @@ theorem apply_fderiv_timeDependentHamiltonianFlow (omega : SymplecticForm V)
     (omega.contDiff_timeDependentHamiltonianSuspension 0 hH)
     (fun r ↦ hH.comp (contDiff_prodMk_right r)) s t x u v
 
-/-- The construction does not depend on the chosen Lipschitz bound for the suspended Hamiltonian
-vector field. -/
-theorem timeDependentHamiltonianFlow_congr (omega : SymplecticForm V) (H : ℝ → V → ℝ)
-    {K K' : ℝ≥0} (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H))
-    (hX' : LipschitzWith K' (omega.timeDependentHamiltonianSuspension H)) :
-    omega.timeDependentHamiltonianFlow H hX = omega.timeDependentHamiltonianFlow H hX' :=
-  timeDependentFlow_congr _ hX hX'
+/-- The construction only depends on the Hamiltonian, not on the chosen Lipschitz bound for the
+suspended Hamiltonian vector field. -/
+theorem timeDependentHamiltonianFlow_congr (omega : SymplecticForm V) {H H' : ℝ → V → ℝ}
+    (h : H = H') {K K' : ℝ≥0} (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H))
+    (hX' : LipschitzWith K' (omega.timeDependentHamiltonianSuspension H')) :
+    omega.timeDependentHamiltonianFlow H hX = omega.timeDependentHamiltonianFlow H' hX' := by
+  subst h
+  exact timeDependentFlow_congr _ hX hX'
 
 /-- Orbits solve the evolution equation for the `fderiv`-defined Hamiltonian vector field. -/
 theorem hasDerivAt_timeDependentHamiltonianFlow (omega : SymplecticForm V)

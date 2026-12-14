@@ -37,7 +37,10 @@ conditional expectation of `x ↦ B (a x) (f x)`
 `m`-measurable set on which both mixed pairings `B f v` and `B u k` of two σ-integrable functions
 and their relative conditional expectations are integrable, the twice-conditioned pairing `B u v`
 is integrable and all three pairings have the same integral
-(`TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`).
+(`TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`). For Hilbert-valued `f`, the integral of the
+pairing of the error `f - g` with any `m`-measurable function vanishes; when the pairing is
+integrable, this is the orthogonality of the error to that function
+(`TauCeti.IsRelativeCondExp.integral_inner_sub_eq_zero`).
 
 An operator field that is only strongly measurable admits no approximation by simple
 `m`-measurable fields, so the proof approximates the vector instead, in three steps.
@@ -62,6 +65,8 @@ An operator field that is only strongly measurable admits no approximation by si
   factor out of a bilinear map.
 * `TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`: the two mixed pairings and the twice-conditioned
   pairing have equal integrals.
+* `TauCeti.IsRelativeCondExp.integral_inner_sub_eq_zero`: the conditioning error is orthogonal
+  to `m`-measurable functions whenever the pairing is integrable.
 
 ## References
 
@@ -428,5 +433,36 @@ theorem setIntegral_bilin_eq [CompleteSpace F] (B : E →L[ℝ] F →L[ℝ] G)
 end IsRelativeCondExp
 
 end Bilinear
+
+section Inner
+
+open scoped InnerProductSpace
+
+variable {𝕜 : Type*} [RCLike 𝕜] [InnerProductSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] {a : α → E}
+
+/-- **Orthogonality of the conditioning error.** Let `g` be a relative conditional expectation of
+a σ-integrable Hilbert-valued function `f` with respect to `m`, and let `a` be almost everywhere
+strongly `m`-measurable. Then the integral of the pairing `x ↦ ⟪a x, f x - g x⟫` vanishes. When
+this pairing is integrable, for instance when `a` and `f - g` are square integrable, this says that
+`f - g` is orthogonal to `a`; otherwise the integral is `0` by the convention for non-integrable
+functions, and the statement carries no information. -/
+theorem IsRelativeCondExp.integral_inner_sub_eq_zero (h : IsRelativeCondExp hm μ f g)
+    (hf : SigmaIntegrable m f μ) (ha : AEStronglyMeasurable[m] a μ) :
+    ∫ x, ⟪a x, f x - g x⟫_𝕜 ∂μ = 0 := by
+  by_cases hint : Integrable (fun x ↦ ⟪a x, f x - g x⟫_𝕜) μ
+  swap
+  · exact integral_undef hint
+  -- The error `f - g` has the relative conditional expectation `0`, which passes through the
+  -- real-bilinear inner product with the `m`-measurable factor `a`.
+  have hg := h.sigmaIntegrable
+  have h0 : IsRelativeCondExp hm μ (f - g) 0 := by
+    simpa only [sub_self] using h.sub (hg.isRelativeCondExp_self h.aestronglyMeasurable) hf hg
+  have hB := h0.bilin_of_aestronglyMeasurable_left
+    (isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := E)).toContinuousLinearMap ha (hf.sub hg)
+  simpa only [Measure.restrict_univ, IsBoundedBilinearMap.toContinuousLinearMap_apply,
+    Pi.sub_apply, Pi.zero_apply, inner_zero_right, integral_zero] using
+    (hB.setIntegral_eq_of_integrableOn MeasurableSet.univ hint.integrableOn).symm
+
+end Inner
 
 end TauCeti
