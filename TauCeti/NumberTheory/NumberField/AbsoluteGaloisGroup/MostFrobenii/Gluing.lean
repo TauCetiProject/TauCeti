@@ -29,9 +29,7 @@ inclusions (which automatically implies that `N₀` and each `N t` are open in `
   restriction of semisimplicity (`Representation.isSemisimpleRepresentation_comp_inclusion`),
   equality of Frobenius characteristic polynomials
   (`TauCeti.ContinuousRep.IsAttached.charpoly_eq`), and Brauer–Nesbitt
-  (`Representation.nonempty_equiv_of_charpoly_eq_of_isSemisimpleRepresentation`). In particular,
-  any element of `N₀ ⊓ N₁` killed by `ρ₁` is also killed by `ρ₀`
-  (`TauCeti.ContinuousRep.IsAttached.apply_eq_one_of_mem_inf`).
+  (`Representation.nonempty_equiv_of_charpoly_eq_of_isSemisimpleRepresentation`).
 * `TauCeti.ContinuousRep.IsAttached.of_locally_equiv`: a continuous semisimple representation `R`
   of `G_F` that is equivalent on each `N t` to `ρ t` is attached to `P`, provided every Frobenius
   datum has its Frobenius element in some `N t`.
@@ -44,12 +42,8 @@ inclusions (which automatically implies that `N₀` and each `N t` are open in `
 
 ## Main results
 
-* `TauCeti.ContinuousRep.IsAttached.isOpen_subgroup`: the domain subgroup of a representation
-  attached along `N.subtype` is open in `G_F`.
 * `TauCeti.ContinuousRep.IsAttached.exists_equiv_on_inf`: attached representations on normal
   subgroups are equivalent on their intersection.
-* `TauCeti.ContinuousRep.IsAttached.apply_eq_one_of_mem_inf`: an element of `N₀ ⊓ N₁` killed by
-  one attached representation is killed by the other.
 * `TauCeti.ContinuousRep.IsAttached.of_locally_equiv`: local equivalence on subgroups covering all
   Frobenius data implies attachment on `G_F`.
 * `TauCeti.ContinuousRep.IsAttached.exists_isAttached_of_open_subgroups`: gluing attached
@@ -74,21 +68,11 @@ namespace TauCeti.ContinuousRep.IsAttached
 
 open GaloisRep
 
-variable {F K M M' : Type*} [Field F]
+variable {F K M M' : Type*} [Field F] [NumberField F]
   [Field K] [TopologicalSpace K]
   [AddCommGroup M] [Module K M] [FiniteDimensional K M] [TopologicalSpace M]
   [AddCommGroup M'] [Module K M'] [FiniteDimensional K M'] [TopologicalSpace M']
   {P : HeightOneSpectrum (𝓞 F) → K[X]}
-
-/-- If a continuous representation on a subgroup `N ≤ G_F` is attached along `N.subtype`, then `N`
-is an open subgroup of `G_F`. -/
-theorem isOpen_subgroup {N : Subgroup (Field.absoluteGaloisGroup F)}
-    {ρ : ContinuousRep N K M} (hρ : ρ.IsAttached P N.subtype) :
-    IsOpen (N : Set (Field.absoluteGaloisGroup F)) := by
-  simpa only [Subgroup.coe_subtype, Subtype.range_coe_subtype, SetLike.setOfPred_mem_eq] using
-    hρ.isOpenMap.isOpen_range
-
-variable [NumberField F]
 
 /-- A continuous semisimple representation `R` of `G_F` that is equivalent on each subgroup `N t`
 to a representation `ρ t` attached to `P` along `(N t).subtype` is attached to `P` on `G_F`,
@@ -144,25 +128,6 @@ theorem exists_equiv_on_inf {N₀ N₁ : Subgroup (Field.absoluteGaloisGroup F)}
         (x' := Subgroup.inclusion inf_le_right x)
         (by simp only [Subgroup.coe_subtype, Subgroup.coe_inclusion])
 
-/-- If two attached representations on normal subgroups `N₀` and `N₁` of `G_F` share the same
-polynomial system `P`, then any element of `N₀ ⊓ N₁` killed by `ρ₁` is also killed by `ρ₀`. -/
-theorem apply_eq_one_of_mem_inf {N₀ N₁ : Subgroup (Field.absoluteGaloisGroup F)}
-    [N₀.Normal] [N₁.Normal]
-    {ρ₀ : ContinuousRep N₀ K M} {ρ₁ : ContinuousRep N₁ K M'}
-    (hρ₀ : ρ₀.IsAttached P N₀.subtype) (hρ₁ : ρ₁.IsAttached P N₁.subtype)
-    {x : Field.absoluteGaloisGroup F} (hx₀ : x ∈ N₀) (hx₁ : x ∈ N₁)
-    (h1 : ρ₁ ⟨x, hx₁⟩ = 1) : ρ₀ ⟨x, hx₀⟩ = 1 := by
-  obtain ⟨e⟩ := hρ₀.exists_equiv_on_inf hρ₁
-  let z : ↥(N₀ ⊓ N₁) := ⟨x, hx₀, hx₁⟩
-  have hz_r : Subgroup.inclusion inf_le_right z = ⟨x, hx₁⟩ :=
-    Subtype.ext (Subgroup.coe_inclusion inf_le_right z)
-  have hz_l : Subgroup.inclusion inf_le_left z = ⟨x, hx₀⟩ :=
-    Subtype.ext (Subgroup.coe_inclusion inf_le_left z)
-  have hz₁ : z ∈ (ρ₁.toRepresentation.comp (Subgroup.inclusion inf_le_right)).ker := by
-    rwa [MonoidHom.mem_ker, MonoidHom.comp_apply, hz_r]
-  have hz₀ := (SetLike.ext_iff.mp e.ker_eq z).mpr hz₁
-  rwa [MonoidHom.mem_ker, MonoidHom.comp_apply, hz_l] at hz₀
-
 /-- **Gluing attached representations on open normal subgroups.** Over a Hausdorff topological
 field `K`, let `M` be a finite-dimensional `K`-vector space carrying the `K`-module topology, and
 let `ρ₀` on a normal subgroup `N₀ ≤ G_F` and `ρ t` on normal subgroups `N t ≤ G_F` be attached to
@@ -195,12 +160,12 @@ theorem exists_isAttached_of_open_subgroups {ι : Type*}
     Subgroup.mem_map.mpr ⟨⟨c * s * c⁻¹, hm⟩, MonoidHom.mem_ker.mpr h1, rfl⟩
   have hsup : N₀ ⊔ Ksub = ⊤ :=
     eq_top_iff.mpr (h_gen.symm.le.trans (sup_le_sup_left ((Subgroup.closure_le Ksub).mpr hIK) _))
-  -- Show `ρ₀` vanishes on `N₀ ⊓ Ksub` via `apply_eq_one_of_mem_inf` at any `t₀`.
+  -- Show `ρ₀` vanishes on `N₀ ⊓ Ksub` via `e t₀` on `N₀ ⊓ N t₀`.
   have h_ker (y : N₀) (hy : (y : Field.absoluteGaloisGroup F) ∈ Ksub) : ρ₀ y = 1 := by
     obtain ⟨y₀, -, -⟩ := isOpen_univ.exists_frobeniusDatum_mem (F := F) Set.univ_nonempty
       (Eventually.of_forall fun _ ↦ _root_.trivial)
-    obtain ⟨t₀, -⟩ := h_frob y₀
-    exact let ⟨hm, h1⟩ := hKsub t₀ hy; hρ₀.apply_eq_one_of_mem_inf (hρ t₀) y.property hm h1
+    obtain ⟨t₀, -⟩ := h_frob y₀; obtain ⟨hm, h1⟩ := hKsub t₀ hy
+    exact (SetLike.ext_iff.mp (e t₀).ker_eq ⟨y, y.property, hm⟩).mpr h1
   -- Extend `ρ₀` to `G_F` killing `Ksub`, and lift semisimplicity and continuity.
   obtain ⟨R_rep, ⟨hR_comp, hR_ker⟩, -⟩ :=
     ρ₀.toRepresentation.existsUnique_extend_of_sup_eq_top hsup h_ker
@@ -219,10 +184,11 @@ theorem exists_isAttached_of_open_subgroups {ι : Type*}
   have hz_l : Subgroup.inclusion inf_le_left z = ⟨x, hx⟩ := Subtype.ext (Subgroup.coe_inclusion _ _)
   have hz_r : Subgroup.inclusion inf_le_right z = g * ⟨k⁻¹, hk_mem⟩ := Subtype.ext
     ((Subgroup.coe_inclusion _ _).trans (hx_eq.trans (Subgroup.coe_mul (N t) g ⟨k⁻¹, hk_mem⟩).symm))
+  have hR_x : R_rep x = ρ₀ ⟨x, hx⟩ := by
+    simpa [MonoidHom.comp_apply] using DFunLike.congr_fun hR_comp ⟨x, hx⟩
   have hRg : R g = ρ₀ (Subgroup.inclusion inf_le_left z) := by
-    rw [coe_ofEqOnOpenSubgroup, hz_l, ← hxk, R_rep.map_mul, MonoidHom.mem_ker.mp (hR_ker hk),
-      mul_one, ← ContinuousRep.coe_toRepresentation, ← DFunLike.congr_fun hR_comp ⟨x, hx⟩,
-      MonoidHom.comp_apply, Subgroup.coe_subtype]
+    rw [coe_ofEqOnOpenSubgroup]
+    simp only [hz_l, ← hxk, map_mul, MonoidHom.mem_ker.mp (hR_ker hk), mul_one, hR_x]
   have hρg : ρ t (Subgroup.inclusion inf_le_right z) = ρ t g := by
     rw [hz_r, map_mul, hk_triv, mul_one]
   simpa only [MonoidHom.comp_apply, Subgroup.coe_subtype, ContinuousRep.coe_toRepresentation,
