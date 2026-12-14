@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
+public import TauCeti.Data.Nat.Totient
 public import TauCeti.NumberTheory.Divisors
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Resultant
 public import TauCeti.RingTheory.Polynomial.Resultant.Remainder
@@ -61,7 +62,7 @@ factor `D_2(N) = |det|`: a pair with `e = d p ^ a`, for a prime `p` and `a > 0`,
   is surjective, hence bijective, if `N` is a unit.
 * `TauCeti.simultaneousRemainderMatrix`, `TauCeti.simultaneousRemainderMatrix_apply`: the
   remainder matrix of `E_N`, over any ring, and its entries.
-* `TauCeti.sum_map_totient_sort_divisors`: the rows of the remainder matrix number `N`.
+* `Nat.sum_map_totient_sort_divisors`: the rows of the remainder matrix number `N`.
 * `TauCeti.det_simultaneousRemainderMatrix`: its determinant is `∏_{d < e} Res(Φ_e, Φ_d)`.
 * `TauCeti.natAbs_det_simultaneousRemainderMatrix`: over `ℤ`,
   `D_2(N) = ∏_{d < e} cycloAdjIndex e d ^ φ(gcd(e, d))`, and
@@ -172,13 +173,6 @@ theorem simultaneousRemainder_bijective (hN : IsUnit (N : R)) :
 
 /-! ### The remainder matrix of `E_N` -/
 
-/-- The rows of the remainder matrix of `E_N` number `N`: the totients of the positive divisors of
-`N`, in any order, sum to `N`. -/
-@[simp]
-theorem sum_map_totient_sort_divisors (N : ℕ) : (N.divisors.sort.map Nat.totient).sum = N := by
-  rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.sort_eq, ← Finset.sum_eq_multiset_sum,
-    Nat.sum_totient]
-
 section Ring
 
 variable (R : Type*) [Ring R] (N : ℕ)
@@ -191,8 +185,8 @@ increasing `j`, labelled by `Polynomial.listRemainderLabels Nat.totient N.diviso
 `(m, j)` holds the coefficients of `q ^ j` in the remainders modulo `Φ_m`. For `N = 0` it is the
 empty matrix. -/
 noncomputable def simultaneousRemainderMatrix : Matrix (Fin N) (Fin N) R :=
-  Matrix.reindex (finCongr (sum_map_totient_sort_divisors N))
-    (finCongr (sum_map_totient_sort_divisors N))
+  Matrix.reindex (finCongr (Nat.sum_map_totient_sort_divisors N))
+    (finCongr (Nat.sum_map_totient_sort_divisors N))
     (listRemainderMatrix (cyclotomic · R) Nat.totient N.divisors.sort)
 
 variable {R N}

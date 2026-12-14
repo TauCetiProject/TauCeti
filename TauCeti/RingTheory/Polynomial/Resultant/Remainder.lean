@@ -210,6 +210,15 @@ theorem det_remainderMatrix (hf : f.Monic) (hg : g.Monic) :
 
 variable {ι : Type*} {F : ι → R[X]} {d : ι → ℕ}
 
+private theorem monic_prod_map {L : List ι} (hF : ∀ b ∈ L, (F b).Monic) :
+    (L.map F).prod.Monic := by
+  simpa using monic_multiset_prod_of_monic (L : Multiset ι) F hF
+
+private theorem natDegree_prod_map {L : List ι} (hF : ∀ b ∈ L, (F b).Monic)
+    (hd : ∀ b ∈ L, (F b).natDegree = d b) : (L.map F).prod.natDegree = (L.map d).sum := by
+  simpa [Function.comp_def, List.map_congr_left hd] using
+    natDegree_multiset_prod_of_monic (L.map F : Multiset R[X]) (by simpa using hF)
+
 /-- **Factorization of the simultaneous remainder matrix.** For monic `F b`, `b ∈ L`, of degrees
 `d b`, the remainders modulo the `F b` factor through the remainder modulo their product: the
 simultaneous remainder matrix of `a :: L` is, after reindexing, the block matrix of the identity on
@@ -220,11 +229,8 @@ theorem reindex_listRemainderMatrix_cons {a : ι} {L : List ι} (hF : ∀ b ∈ 
     reindex (finCongr (by simp)) (finCongr (by simp)) (listRemainderMatrix F d (a :: L)) =
       reindex finSumFinEquiv finSumFinEquiv (fromBlocks 1 0 0 (listRemainderMatrix F d L)) *
         remainderMatrix (F a) (L.map F).prod (d a) (L.map d).sum := by
-  have hP : (L.map F).prod.Monic := by
-    simpa using monic_multiset_prod_of_monic (L : Multiset ι) F hF
-  have hPd : (L.map F).prod.natDegree = (L.map d).sum := by
-    simpa [Function.comp_def, List.map_congr_left hd] using
-      natDegree_multiset_prod_of_monic (L.map F : Multiset R[X]) (by simpa using hF)
+  have hP := monic_prod_map hF
+  have hPd := natDegree_prod_map hF hd
   have hsum : ((a :: L).map d).sum = d a + (L.map d).sum := by simp
   ext r k
   rw [reindex_apply, submatrix_apply, finCongr_symm]
@@ -264,11 +270,8 @@ theorem det_listRemainderMatrix_cons {a : ι} {L : List ι} (ha : (F a).Monic)
     (hd : ∀ b ∈ L, (F b).natDegree = d b) :
     (listRemainderMatrix F d (a :: L)).det =
       (L.map F).prod.resultant (F a) * (listRemainderMatrix F d L).det := by
-  have hP : (L.map F).prod.Monic := by
-    simpa using monic_multiset_prod_of_monic (L : Multiset ι) F hF
-  have hPd : (L.map F).prod.natDegree = (L.map d).sum := by
-    simpa [Function.comp_def, List.map_congr_left hd] using
-      natDegree_multiset_prod_of_monic (L.map F : Multiset R[X]) (by simpa using hF)
+  have hP := monic_prod_map hF
+  have hPd := natDegree_prod_map hF hd
   have hsum : ((a :: L).map d).sum = d a + (L.map d).sum := by simp
   -- The remainders modulo the `F b`, `b ∈ L`, factor through the remainder modulo their product.
   have key := reindex_listRemainderMatrix_cons (a := a) hF hd
