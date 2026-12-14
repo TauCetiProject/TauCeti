@@ -180,18 +180,16 @@ theorem norm_eulerProductData_apply_le (I : (Ideal (𝓞 K))⁰) :
       Complex.norm_natCast, hsqrt]
   rw [← hnorm]
   refine W.eulerProductData.isMultiplicative.norm_apply_le hg (fun P n ↦ ?_) I
-  have hcard := P.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := K)
-  have hbound := (W.baseChange (P.adicCompletion K)).abs_coeff_localPowerSeries_le
-    (P.adicCompletionIntegers K) n
-  rw [hcard, Real.sqrt_eq_rpow] at hbound
-  rw [eulerProductData_primeIdealPow, Complex.norm_intCast, hg_def, Pi.mul_apply, norm_mul,
-    IdealArithmeticFunction.convolution_primeIdealPow, hsqrt,
-    HeightOneSpectrum.absNorm_primeIdealPow, Nat.cast_pow, Real.sqrt_eq_rpow,
-    ← Real.rpow_pow_comm (Nat.cast_nonneg _)]
-  simp only [Pi.one_apply, mul_one, Finset.sum_const, Finset.Nat.card_antidiagonal, nsmul_eq_mul,
-    Complex.norm_natCast]
-  push_cast
-  exact hbound
+  -- At `𝔭 ^ n` the majorant is `(n + 1) √N𝔭 ^ n`, the local Hasse bound.
+  have hgP : ‖g (P.primeIdealPow n)‖ = (n + 1) * √(Ideal.absNorm P.asIdeal : ℝ) ^ n := by
+    rw [hg_def, Pi.mul_apply, norm_mul, IdealArithmeticFunction.convolution_primeIdealPow, hsqrt,
+      HeightOneSpectrum.absNorm_primeIdealPow]
+    simp only [Pi.one_apply, mul_one, Finset.sum_const, Finset.Nat.card_antidiagonal, nsmul_eq_mul,
+      Complex.norm_natCast]
+    simp [Real.sqrt_eq_rpow, Real.rpow_pow_comm]
+  rw [eulerProductData_primeIdealPow, Complex.norm_intCast, hgP,
+    ← P.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := K)]
+  exact (W.baseChange (P.adicCompletion K)).abs_coeff_localPowerSeries_le _ n
 
 /-- **The ideal-indexed Dirichlet series of `W` converges absolutely on `Re s > 3/2`.** It is
 dominated by the series of `ζ_K(s - 1/2)²`. -/
@@ -225,6 +223,26 @@ private theorem norm_mul_absNorm_cpow_neg_lt_one (P : HeightOneSpectrum (𝓞 K)
     exact Real.rpow_lt_one_of_one_lt_of_neg hP' (by linarith)
   rw [norm_mul]
   exact (mul_le_mul_of_nonneg_right hγ (norm_nonneg _)).trans_lt hlt
+
+/-- At real `s = σ` the parameter `N ^ (-s)` is the real number `N ^ (-σ)`. -/
+private theorem natCast_cpow_neg_ofReal (N : ℕ) (σ : ℝ) :
+    (N : ℂ) ^ (-(σ : ℂ)) = (((N : ℝ) ^ (-σ) : ℝ) : ℂ) := by
+  rw [Complex.ofReal_cpow (Nat.cast_nonneg _), Complex.ofReal_natCast, Complex.ofReal_neg]
+
+/-- The real values of an integer polynomial are its complex values at real arguments. -/
+private theorem ofReal_aeval (p : ℤ[X]) (t : ℝ) : ((aeval t p : ℝ) : ℂ) = aeval (t : ℂ) p := by
+  rw [← Complex.coe_algebraMap, aeval_algebraMap_apply]
+
+/-- The real-variable form of `norm_mul_absNorm_cpow_neg_lt_one`: for real `σ > 1/2` and
+`t ∈ [0, N𝔭 ^ (-σ)]`, `‖γ t‖ < 1` whenever `‖γ‖ ≤ √N𝔭`. -/
+private theorem norm_mul_ofReal_lt_one (P : HeightOneSpectrum (𝓞 K)) {σ : ℝ} (hσ : 1 / 2 < σ)
+    {γ : ℂ} (hγ : ‖γ‖ ≤ √(Ideal.absNorm P.asIdeal : ℝ)) {t : ℝ}
+    (ht : t ∈ Set.Icc 0 ((Ideal.absNorm P.asIdeal : ℝ) ^ (-σ))) : ‖γ * t‖ < 1 := by
+  have hγx := norm_mul_absNorm_cpow_neg_lt_one P (s := σ) (by simpa using hσ) hγ
+  rw [natCast_cpow_neg_ofReal] at hγx
+  refine lt_of_le_of_lt ?_ hγx
+  rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real]
+  exact mul_le_mul_of_nonneg_left (abs_le_abs_of_nonneg ht.1 ht.2) (norm_nonneg γ)
 
 /-- The factorization `f_𝔭 = (1 - α T)(1 - β T)` of the local polynomial of `W` at `𝔭` over `ℂ`,
 with `|α|, |β| ≤ √N𝔭`. -/
@@ -302,18 +320,11 @@ theorem aeval_localPolynomial_pos (P : HeightOneSpectrum (𝓞 K)) {σ : ℝ} (h
   set x := (Ideal.absNorm P.asIdeal : ℝ) ^ (-σ)
   -- The real values of `f` are the complex values `(1 - α t)(1 - β t)`.
   have hreal (t : ℝ) : ((aeval t f : ℝ) : ℂ) = (1 - α * t) * (1 - β * t) := by
-    rw [← Complex.coe_algebraMap, ← aeval_algebraMap_apply, Complex.coe_algebraMap,
-      W.aeval_localPolynomial_eq_mul P hf]
+    rw [ofReal_aeval, W.aeval_localPolynomial_eq_mul P hf]
   -- On `[0, x]` the factors `1 - α t`, `1 - β t` stay away from `0`.
   have hne (t : ℝ) (ht : t ∈ Set.Icc 0 x) : aeval t f ≠ 0 := by
     have hx (γ : ℂ) (hγ : ‖γ‖ ≤ √(Ideal.absNorm P.asIdeal : ℝ)) : 1 - γ * t ≠ 0 := fun h0 ↦ by
-      have hγx := norm_mul_absNorm_cpow_neg_lt_one P (s := σ) (by simpa using hσ) hγ
-      rw [← Complex.ofReal_natCast, ← Complex.ofReal_neg, ← Complex.ofReal_cpow hN.le] at hγx
-      have : ‖γ * t‖ < 1 := by
-        refine lt_of_le_of_lt ?_ hγx
-        rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real]
-        exact mul_le_mul_of_nonneg_left (abs_le_abs_of_nonneg ht.1 ht.2) (norm_nonneg γ)
-      simp [← sub_eq_zero.mp h0] at this
+      simpa [← sub_eq_zero.mp h0] using norm_mul_ofReal_lt_one P hσ hγ ht
     intro h0
     have := hreal t
     rw [h0, Complex.ofReal_zero] at this
@@ -363,9 +374,7 @@ theorem LSeries_pos {σ : ℝ} (hσ : 3 / 2 < σ) : 0 < W.LSeries σ := by
   -- Each local factor is the image of a positive real number.
   have hfac (P : HeightOneSpectrum (𝓞 K)) : 0 < (aeval ((Ideal.absNorm P.asIdeal : ℂ) ^ (-σ : ℂ))
       ((W.baseChange (P.adicCompletion K)).localPolynomial (P.adicCompletionIntegers K)))⁻¹ := by
-    rw [← Complex.ofReal_natCast, ← Complex.ofReal_neg,
-      ← Complex.ofReal_cpow (Nat.cast_nonneg _), ← Complex.coe_algebraMap,
-      aeval_algebraMap_apply, Complex.coe_algebraMap, ← Complex.ofReal_inv, Complex.zero_lt_real]
+    rw [natCast_cpow_neg_ofReal, ← ofReal_aeval, ← Complex.ofReal_inv, Complex.zero_lt_real]
     exact inv_pos.mpr (W.aeval_localPolynomial_pos P (by linarith))
   -- A nonzero limit of products of positive numbers is positive.
   refine lt_of_le_of_ne (isClosed_Ici.mem_of_tendsto (W.hasProd_LSeries hs)
