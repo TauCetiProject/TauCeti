@@ -43,7 +43,7 @@ variable {X : Type*} {f g : X → EReal}
 
 -- Apply this before Set.ofPred.injEq turns the epigraphs into predicates.
 /-- An extended-real function is determined by its real epigraph. -/
-@[simp high] theorem real_epigraph_eq_iff :
+@[simp high] theorem epigraph_inj :
     {p : X × ℝ | f p.1 ≤ p.2} = {p : X × ℝ | g p.1 ≤ p.2} ↔ f = g := by
   refine ⟨fun h ↦ funext fun x ↦ ?_, by rintro rfl; rfl⟩
   have he (r : ℝ) : f x ≤ r ↔ g x ≤ r := Set.ext_iff.mp h (x, r)
@@ -110,7 +110,7 @@ theorem innerLimit_epigraph (F : ℕ → X → EReal) :
 theorem epiTendsto_iff_gammaLiminf_eq_and_gammaLimsup_eq :
     EpiTendsto F f ↔ gammaLiminf F = f ∧ gammaLimsup F = f := by
   simp only [epiTendsto_def, isKuratowskiLimit_iff_outerLimit_eq_and_innerLimit_eq,
-    outerLimit_epigraph, innerLimit_epigraph, real_epigraph_eq_iff]
+    outerLimit_epigraph, innerLimit_epigraph, epigraph_inj]
 
 /-- In a first-countable space epi-convergence is equivalent to the sequential liminf
 inequality and the existence of recovery sequences. -/
@@ -131,7 +131,7 @@ namespace EpiTendsto
 
 /-- An epi-limit is unique. -/
 theorem unique (h : EpiTendsto F f) (h' : EpiTendsto F g) : f = g :=
-  real_epigraph_eq_iff.mp ((epiTendsto_def.mp h).unique (epiTendsto_def.mp h'))
+  epigraph_inj.mp ((epiTendsto_def.mp h).unique (epiTendsto_def.mp h'))
 
 /-- Epi-convergence passes to subsequences. -/
 theorem comp (h : EpiTendsto F f) {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atTop) :
