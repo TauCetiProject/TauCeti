@@ -30,6 +30,8 @@ classification of finite-type mutation classes.
 
 ## Main results
 
+* `Matrix.preconnected_fromRel_of_cartanCompanion_eq_cartanMatrix`: a valid Dynkin type for the
+  Cartan companion gives a preconnected support graph.
 * `Matrix.IsSkewSymmetrizer.rootLength_of_cartanCompanion_eq`: the pulled-back root lengths
   skew-symmetrize `B`.
 * `Matrix.IsSkewSymmetrizer.exists_pos_rootLength_eq_mul`: on a connected matrix they are a
@@ -50,6 +52,30 @@ public section
 open scoped Matrix
 
 open TauCeti
+
+namespace Matrix
+
+variable {K : Type*} [DecidableEq K] {t : DynkinType}
+
+/-- The graph of the nonzero entries of `B` is preconnected when the Cartan companion of `B` is the
+transposed Cartan matrix of a valid Dynkin type after the simultaneous relabelling `e`. -/
+theorem preconnected_fromRel_of_cartanCompanion_eq_cartanMatrix (B : Matrix K K ℤ) (ht : t.Valid)
+    (e : K ≃ Fin t.rank) (hB : B.cartanCompanion = t.cartanMatrixᵀ.submatrix e e) :
+    (SimpleGraph.fromRel fun i j ↦ B i j ≠ 0).Preconnected := by
+  let f : diagramGraph t.cartanMatrix →g SimpleGraph.fromRel fun i j ↦ B i j ≠ 0 :=
+    { toFun := e.symm
+      map_rel' := fun {a b} hab ↦ by
+        rw [diagramGraph_adj] at hab
+        have hne : e.symm a ≠ e.symm b := e.symm.injective.ne hab.1
+        have hc := congrFun₂ hB (e.symm b) (e.symm a)
+        simp only [Matrix.submatrix_apply, Matrix.transpose_apply, Equiv.apply_symm_apply,
+          cartanCompanion_apply_of_ne _ hne.symm] at hc
+        rw [SimpleGraph.fromRel_adj]
+        refine ⟨hne, Or.inr fun h0 ↦ hab.2.1 ?_⟩
+        rw [← hc, h0, abs_zero, neg_zero] }
+  exact (DynkinType.connected_diagramGraph_cartanMatrix ht).preconnected.map f e.symm.surjective
+
+end Matrix
 
 namespace Matrix.IsSkewSymmetrizer
 
@@ -80,26 +106,6 @@ theorem exists_pos_rootLength_eq_mul (h : B.IsSkewSymmetrizer s)
     fun i ↦ ?_⟩
   rw [hc i, SimpleGraph.ConnectedComponent.eq.mpr (hconn i i₀)]
 
-/-- The graph of the nonzero entries of `B` is connected when the Cartan companion of `B` is the
-transposed Cartan matrix of a valid Dynkin type, whose diagram is connected. -/
-private theorem preconnected_of_cartanCompanion_eq (ht : t.Valid) (e : K ≃ Fin t.rank)
-    (hB : B.cartanCompanion = t.cartanMatrixᵀ.submatrix e e) :
-    (SimpleGraph.fromRel fun i j ↦ B i j ≠ 0).Preconnected := by
-  let f : diagramGraph t.cartanMatrix →g SimpleGraph.fromRel fun i j ↦ B i j ≠ 0 :=
-    { toFun := e.symm
-      map_rel' := fun {a b} hab ↦ by
-        rw [diagramGraph_adj] at hab
-        have hne : e.symm a ≠ e.symm b := e.symm.injective.ne hab.1
-        have hc := congrFun₂ hB (e.symm b) (e.symm a)
-        simp only [Matrix.submatrix_apply, Matrix.transpose_apply, Equiv.apply_symm_apply,
-          cartanCompanion_apply_of_ne _ hne.symm] at hc
-        rw [SimpleGraph.fromRel_adj]
-        refine ⟨hne, Or.inr fun h0 ↦ hab.2.1 ?_⟩
-        rw [← hc, h0, abs_zero, neg_zero] }
-  intro x y
-  simpa [f] using
-    ((DynkinType.connected_diagramGraph_cartanMatrix ht).preconnected (e x) (e y)).map f
-
 omit [DecidableEq K] in
 /-- Comparing two proportionality constants at a simple root of length `1`. -/
 private theorem le_of_rootLength_eq_mul (hs : ∀ i, 0 < s i) {t₁ t₂ : DynkinType}
@@ -127,9 +133,11 @@ theorem rootLength_eq_rootLength_of_cartanCompanion_eq (h₁ : B₁.IsSkewSymmet
     (hB₂ : B₂.cartanCompanion = t₂.cartanMatrixᵀ.submatrix e₂ e₂) (i : K) :
     t₁.rootLength (e₁ i) = t₂.rootLength (e₂ i) := by
   obtain ⟨q₁, -, hq₁⟩ :=
-    h₁.exists_pos_rootLength_eq_mul (preconnected_of_cartanCompanion_eq ht₁ e₁ hB₁) e₁ hB₁
+    h₁.exists_pos_rootLength_eq_mul
+      (B₁.preconnected_fromRel_of_cartanCompanion_eq_cartanMatrix ht₁ e₁ hB₁) e₁ hB₁
   obtain ⟨q₂, -, hq₂⟩ :=
-    h₂.exists_pos_rootLength_eq_mul (preconnected_of_cartanCompanion_eq ht₂ e₂ hB₂) e₂ hB₂
+    h₂.exists_pos_rootLength_eq_mul
+      (B₂.preconnected_fromRel_of_cartanCompanion_eq_cartanMatrix ht₂ e₂ hB₂) e₂ hB₂
   obtain ⟨a₁, ha₁⟩ := DynkinType.exists_rootLength_eq_one ht₁
   obtain ⟨a₂, ha₂⟩ := DynkinType.exists_rootLength_eq_one ht₂
   have hq : q₁ = q₂ := le_antisymm (le_of_rootLength_eq_mul h₁.pos e₁ e₂ hq₁ hq₂ ha₁)
