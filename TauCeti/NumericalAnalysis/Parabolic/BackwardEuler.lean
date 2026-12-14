@@ -42,9 +42,10 @@ where `ω n = ι (Ru((n + 1)k) - Ru(nk)) - k ι u'((n + 1)k)`. The defect splits
 `ι (Ru - u)` over `[nk, (n + 1)k]`, bounded by `∫ ‖ι (Rdu - u')‖`, and the Taylor remainder
 `ι u((n + 1)k) - ι u(nk) - k ι u'((n + 1)k)`, the increment of
 `ψ s = ι u s - ι u(nk) - (s - nk) ι u'(s)`, whose derivative is `-(s - nk) u2 s`, bounded by
-`k ∫ ‖u2‖`. Both increments are bounded with
-`TauCeti.enorm_le_enorm_add_lintegral_of_inner_deriv_right_le`, so all bounds are in `ℝ≥0∞`,
-with lower Lebesgue integrals, and need no integrability of `Rdu - u'` or `u2`.
+`k ∫ ‖u2‖`. Both increments are bounded with `TauCeti.enorm_sub_le_lintegral_of_hasDerivWithinAt`
+(which comes from `TauCeti.enorm_le_enorm_add_lintegral_of_inner_deriv_right_le` through a
+norming functional), so all bounds are in `ℝ≥0∞`, with lower Lebesgue integrals, and need no
+integrability of `Rdu - u'` or `u2`.
 
 ## References
 
