@@ -51,6 +51,11 @@ would block rewriting with the general lemmas about `sheafPushforwardContinuous`
 
 The corresponding statements for the comparisons `ε` and `a_X` out of the big fppf site are in
 `TauCeti/AlgebraicGeometry/Sites/Fppf/EtaleComparison.lean`.
+The Nisnevich dense-subsite and postcomposition continuity instances adapt
+`AlgebraicGeometry.Scheme.Etale.isDenseSubsite_iteratedSliceEquiv_inverse`,
+`AlgebraicGeometry.Scheme.Etale.isContinuous_hom_smallEtaleMap`, and
+`AlgebraicGeometry.Scheme.Hom.isContinuous_smallEtaleMap` from
+`TauCeti/AlgebraicGeometry/Sites/Etale/Over/Basic.lean`.
 
 ## Main declarations
 
@@ -62,8 +67,6 @@ The corresponding statements for the comparisons `ε` and `a_X` out of the big f
   sheaves along a morphism of schemes.
 * `AlgebraicGeometry.Scheme.Hom.isRightAdjoint_smallNisnevichPushforward_of_etale`: along an étale
   morphism the inverse image exists.
-* `AlgebraicGeometry.Scheme.Hom.opensToEtaleCompSmallEtaleBaseChangeIso`: `U ×_X Y ≅ f⁻¹ U` as
-  étale `Y`-schemes, naturally in the open `U` of `X`.
 * `AlgebraicGeometry.Scheme.etaleToNisnevichPushforwardBaseChangeIso`,
   `AlgebraicGeometry.Scheme.etaleToNisnevichPullbackBaseChangeIso`: base change for
   `X_ét → X_Nis`.
@@ -101,17 +104,7 @@ theorem coverPreserving_smallEtaleBaseChange_smallNisnevichTopology :
     rw [Sieve.functorPushforward_ofArrows, ofArrows_mem_smallNisnevichTopology_iff]
     refine hg.of_isPullback (pullback.fst W.hom f) _ (fun i ↦ pullback.fst (Z i).hom f)
       fun i ↦ ?_
-    refine IsPullback.of_right (h₁₂ := pullback.snd W.hom f) (h₂₂ := W.hom) (v₁₃ := f) ?_ ?_
-      (IsPullback.of_hasPullback W.hom f).flip
-    · -- The composites are `pullback.snd (Z i).hom f` and `(Z i).hom`. Rewriting them in the goal
-      -- fails, as the goal is not type-correct at instance transparency, so generalize instead.
-      have key (a : pullback (Z i).hom f ⟶ Y) (b : (Z i).left ⟶ X)
-          (ha : a = pullback.snd (Z i).hom f) (hb : b = (Z i).hom) :
-          IsPullback a (pullback.fst (Z i).hom f) f b := by
-        subst ha hb
-        exact (IsPullback.of_hasPullback (Z i).hom f).flip
-      exact key _ _ (pullback.lift_snd _ _ _) (MorphismProperty.Over.w (g i))
-    · exact pullback.lift_fst _ _ _
+    exact f.isPullback_smallEtaleBaseChange_map (g i)
 
 /-- Base change of étale schemes along `f : Y ⟶ X` is continuous for the small Nisnevich
 topologies. -/
@@ -268,43 +261,6 @@ noncomputable example [Etale f] (Λ : Type u) [Ring Λ] :
   etaleToNisnevichPullbackBaseChangeIso f (ModuleCat.{u} Λ)
 
 /-! ### Base change for the comparison `X_Nis → X_Zar` -/
-
-namespace Hom
-
-/-- For `f : Y ⟶ X`, base change of the open subschemes of `X`, as étale `X`-schemes, along `f` is
-their preimage under `f`: `U ×_X Y ≅ f⁻¹ U` as étale `Y`-schemes, naturally in `U`. -/
-noncomputable def opensToEtaleCompSmallEtaleBaseChangeIso :
-    opensToEtale X ⋙ f.smallEtaleBaseChange ≅ Opens.map f.base ⋙ opensToEtale Y :=
-  NatIso.ofComponents
-    (fun U ↦ MorphismProperty.Over.isoMk
-      (pullbackSymmetry U.ι f ≪≫ pullbackRestrictIsoRestrict f U)
-      (by
-        -- The goal, stated with objects of `Y.Etale`, is not type-correct at instance
-        -- transparency, so `rw` and `simp` cannot rewrite it. `change` restates it with the
-        -- underlying schemes, to which the objects of `Y.Etale` unfold.
-        change (pullbackSymmetry U.ι f).hom ≫ (pullbackRestrictIsoRestrict f U).hom ≫
-          (f ⁻¹ᵁ U).ι = pullback.snd U.ι f
-        rw [pullbackRestrictIsoRestrict_hom_ι, pullbackSymmetry_hom_comp_fst]))
-    -- Morphisms to an open subscheme of `Y` over `Y` are unique.
-    fun _ ↦ (subsingleton_hom_opensToEtale_obj Y _ _).elim _ _
-
-/-- On underlying schemes, `opensToEtaleCompSmallEtaleBaseChangeIso f` at `U` is
-`U ×_X Y ≅ Y ×_X U ≅ f⁻¹ U`. -/
-@[simp]
-theorem opensToEtaleCompSmallEtaleBaseChangeIso_hom_app_left (U : X.Opens) :
-    ((f.opensToEtaleCompSmallEtaleBaseChangeIso).hom.app U).left =
-      (pullbackSymmetry U.ι f).hom ≫ (pullbackRestrictIsoRestrict f U).hom :=
-  (rfl)
-
-/-- On underlying schemes, the inverse of `opensToEtaleCompSmallEtaleBaseChangeIso f` at `U` is
-`f⁻¹ U ≅ Y ×_X U ≅ U ×_X Y`. -/
-@[simp]
-theorem opensToEtaleCompSmallEtaleBaseChangeIso_inv_app_left (U : X.Opens) :
-    ((f.opensToEtaleCompSmallEtaleBaseChangeIso).inv.app U).left =
-      (pullbackRestrictIsoRestrict f U).inv ≫ (pullbackSymmetry U.ι f).inv :=
-  (rfl)
-
-end Hom
 
 /-- **`X_Nis → X_Zar` commutes with base change, direct images.** For `f : Y ⟶ X`, restricting
 the Nisnevich direct image of a Nisnevich sheaf on `Y` to the open subschemes of `X` is the
