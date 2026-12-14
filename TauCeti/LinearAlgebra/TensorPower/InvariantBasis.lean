@@ -31,14 +31,6 @@ namespace Module.Basis
 
 variable {R M κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {n : ℕ}
 
-private theorem finite_fiber_ofFn (s : Sym κ n) :
-    (Sym.ofFn ⁻¹' {s}).Finite := by
-  obtain ⟨v, rfl⟩ := Sym.ofFn_surjective s
-  refine (Set.finite_range (fun σ : Equiv.Perm (Fin n) ↦ v ∘ σ)).subset ?_
-  intro w hw
-  obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.mp (Set.mem_singleton_iff.mp hw).symm
-  exact ⟨σ, hσ⟩
-
 private noncomputable def symmetricTensorsRead (b : Basis κ R M) :
     symmetricTensors R M n →ₗ[R] (Sym κ n →₀ R) where
   toFun x := Finsupp.comapDomain (Function.surjInv Sym.ofFn_surjective)
@@ -60,7 +52,7 @@ private noncomputable def symmetricTensorsWrite (b : Basis κ R M) :
   let B := Basis.piTensorProduct (fun _ : Fin n ↦ b)
   let expand : (Sym κ n →₀ R) →ₗ[R] ((Fin n → κ) →₀ R) :=
     { toFun := fun c ↦
-        let h := c.hasFiniteSupport.preimage' fun s _ ↦ finite_fiber_ofFn s
+        let h := c.hasFiniteSupport.preimage' fun s _ ↦ Sym.finite_preimage_ofFn_singleton s
         Finsupp.onFinset h.toFinset (c ∘ Sym.ofFn) fun w hw ↦ h.mem_toFinset.mpr hw
       map_add' := by intros; ext; simp [Finsupp.onFinset_apply]
       map_smul' := by intros; ext; simp [Finsupp.onFinset_apply] }
@@ -146,18 +138,17 @@ theorem mem_range_map_symmetricTensors_subtype_iff (b : Basis κ R M) (c : Basis
     (z : (⨂[R]^m M) ⊗[R] (⨂[R]^n N)) :
     z ∈ LinearMap.range (TensorProduct.map (symmetricTensors R M m).subtype
       (symmetricTensors R N n).subtype) ↔
-    let B := (Basis.piTensorProduct fun _ : Fin m ↦ b).tensorProduct
-      (Basis.piTensorProduct fun _ : Fin n ↦ c)
     ∀ (v : Fin m → κ) (w : Fin n → ι) (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n)),
-      B.repr z (v ∘ σ, w ∘ τ) = B.repr z (v, w) := by
+      ((Basis.piTensorProduct fun _ : Fin m ↦ b).tensorProduct
+        (Basis.piTensorProduct fun _ : Fin n ↦ c)).repr z (v ∘ σ, w ∘ τ) =
+      ((Basis.piTensorProduct fun _ : Fin m ↦ b).tensorProduct
+        (Basis.piTensorProduct fun _ : Fin n ↦ c)).repr z (v, w) := by
   classical
   let B := (Basis.piTensorProduct fun _ : Fin m ↦ b).tensorProduct
     (Basis.piTensorProduct fun _ : Fin n ↦ c)
   let C := (b.symmetricTensors m).tensorProduct (c.symmetricTensors n)
   refine ⟨?_, ?_⟩
-  · rintro ⟨x, rfl⟩
-    dsimp only
-    intro v w σ τ
+  · rintro ⟨x, rfl⟩ v w σ τ
     simp only [repr_map_symmetricTensors_subtype b c, Sym.ofFn_comp_perm]
   · intro h
     let hu := Sym.ofFn_surjective (α := κ) (n := m)

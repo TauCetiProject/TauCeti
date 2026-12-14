@@ -15,6 +15,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Finset.NatAntidiagonal
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.List.FinRange
+import Mathlib.Data.Set.Finite.Range
 import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Fintype.Fiber
@@ -176,6 +177,15 @@ theorem ofFn_eq_ofFn_iff {f g : Fin n → α} :
     rw [Fin.univ_val_map, Fin.univ_val_map, ← coe_ofFn, ← coe_ofFn, h]
   · rintro ⟨σ, rfl⟩
     exact (ofFn_comp_perm σ f).symm
+
+/-- An unordered tuple has only finitely many ordered representatives. -/
+theorem finite_preimage_ofFn_singleton (s : Sym α n) :
+    (ofFn ⁻¹' {s}).Finite := by
+  obtain ⟨v, rfl⟩ := ofFn_surjective s
+  refine (Set.finite_range (fun σ : Equiv.Perm (Fin n) ↦ v ∘ σ)).subset ?_
+  intro w hw
+  obtain ⟨σ, hσ⟩ := ofFn_eq_ofFn_iff.mp (Set.mem_singleton_iff.mp hw).symm
+  exact ⟨σ, hσ⟩
 
 /-- A permutation-invariant function takes the same value on a tuple and on the representative
 chosen by the right inverse of `ofFn`. -/
