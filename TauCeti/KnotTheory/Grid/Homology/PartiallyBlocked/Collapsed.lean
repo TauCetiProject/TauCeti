@@ -345,6 +345,7 @@ noncomputable def collapsedBigradedFullyBlockedHomologyGrading :
 
 /-- The bidegree-`g` piece of `GH~` is the image of the bidegree-`g` piece of the partially blocked
 homology of every column. -/
+@[simp]
 theorem collapsedBigradedFullyBlockedHomologyGrading_piece (g : ℤ × ℤ) :
     G.collapsedBigradedFullyBlockedHomologyGrading.piece g =
       ((G.collapsedBigradedPartiallyBlockedHomologyGrading Finset.univ).piece g).map
