@@ -22,8 +22,9 @@ Let `A` be a seminormed commutative ring and `r > 0`. The weighted sum norm
 `‖∑ₙ aₙ Tⁿ‖ = ∑ₙ ‖aₙ‖ rⁿ` on the Laurent polynomials `A[T;T⁻¹]` is a ring seminorm
 (`TauCeti.laurentSumSeminorm`), because the weight `n ↦ rⁿ` is multiplicative on `ℤ`. The
 completion `A((T))_r = TauCeti.WeightedLaurentCompletion A r` for this norm is a complete normed
-commutative ring in which the Laurent polynomials are dense. It contains `A` isometrically
-(`TauCeti.WeightedLaurentCompletion.C`), `T` is a unit, and the monomial `a Tⁿ` has norm `‖a‖ rⁿ`.
+commutative ring in which the Laurent polynomials are dense. Its structure map
+`TauCeti.WeightedLaurentCompletion.C : A → A((T))_r` preserves norms, so it embeds `A`
+isometrically when `A` is normed; `T` is a unit, and the monomial `a Tⁿ` has norm `‖a‖ rⁿ`.
 For `r = 1/2` this is the ring `A((T))_{1/2}` that Scholze uses to make every Banach ring
 analytic up to an arc-cover: for `r < 1`, `T` is a topologically nilpotent unit.
 
