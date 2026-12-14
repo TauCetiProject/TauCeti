@@ -168,6 +168,9 @@ theorem isAdmissible_algebraMap_iff {δ : 𝓞 E} :
     IsAdmissible (algebraMap (𝓞 E) 𝔸ᶠ[E] δ) S x ↔
       ∀ j, x j ∈ integralAfter (𝓞 E) E (X (j + 1) × X j) δ S := by
   simp only [isAdmissible_iff_forall, mem_integralAfter, mem_sIntegralAdeles]
+  -- The two sides differ only in the `𝓞 E`-algebra structure on `𝔸ᶠ[E]` behind `algebraMap`:
+  -- `RingOfIntegers.instAlgebra` (through the `E`-algebra structure) on the left and
+  -- `FiniteAdeleRing.instAlgebra_1` on the right. They agree definitionally.
   exact Iff.rfl
 
 /-- Admissibility passes to a larger set of places. -/
