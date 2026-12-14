@@ -166,7 +166,8 @@ theorem SeparatingLeft.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero 
     · obtain ⟨w, hw⟩ := hB.exists_forall_apply_eq
         ((LinearIndependent.pair_iff' hu).mpr fun a ha =>
           ht (Submodule.mem_span_singleton.mpr ⟨a, ha⟩)) ![0, 1]
-      exact ⟨w, hw 0, (hw 1).trans_ne one_ne_zero⟩
+      obtain ⟨huw, htw⟩ : B u w = 0 ∧ B t w = 1 := by simpa [Fin.forall_fin_succ] using hw
+      exact ⟨w, huw, htw.trans_ne one_ne_zero⟩
   obtain ⟨w₁, hw₁u, hw₁x⟩ := key hx
   obtain ⟨w₂, hw₂u, hw₂y⟩ := key hy
   by_cases h₁ : B y w₁ = 0

@@ -508,7 +508,7 @@ private theorem exists_frame_not_exc_of_exc
         apply Eq.ge
         rw [Module.rank_eq_ofNat_iff_finrank_eq_ofNat 2, Submodule.finrank_map_subtype_eq, hdim])
   obtain ⟨s₁', s₂', hQs₁', hQs₂', hs₁'s₂', hs₁', hs₂'⟩ :=
-    exists_hyperbolic_partners hB hli 2 3 hQs₁ hQs₂
+    exists_hyperbolic_partners hB hli 2 3 (by simpa using hQs₁) (by simpa using hQs₂)
       (by intro j; fin_cases j <;> simp [hes₁, hfs₁, polar_self, hQs₁,
         polar_comm (⇑Q) s₂ s₁, hs₁s₂])
       (by intro j; fin_cases j <;> simp [hes₂, hfs₂, polar_self, hQs₂, hs₁s₂])

@@ -195,7 +195,9 @@ theorem exists_mem_elementaryOrthogonalGroup_apply_eq_of_linearIndependent
     (hv : Q v = 0) (huv : polar Q u v = 0) (hli : LinearIndependent K ![u, v]) :
     ∃ g ∈ elementaryOrthogonalGroup Q, g u = v := by
   obtain ⟨w, hw⟩ := hQ.1.exists_forall_apply_eq hli ![1, 1]
-  exact exists_mem_elementaryOrthogonalGroup_apply_eq_of_polar_eq_zero hu hv huv (hw 0) (hw 1)
+  obtain ⟨huw, hvw⟩ : polar Q u w = 1 ∧ polar Q v w = 1 := by
+    simpa [Fin.forall_fin_succ, polarBilin_apply_apply] using hw
+  exact exists_mem_elementaryOrthogonalGroup_apply_eq_of_polar_eq_zero hu hv huv huw hvw
 
 /-- Under the hypotheses of `exists_mem_elementaryOrthogonalGroup_apply_eq_of_linearIndependent`,
 every nonzero singular vector `u` is the image of `e` under the elementary orthogonal group, for a

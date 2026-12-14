@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
@@ -446,8 +447,7 @@ theorem exists_isotropic_polar_eq_one_of_radical_eq_bot
   let z := (polar Q x w)⁻¹ • w
   have hxz : polar Q x z = 1 := by simp [z, polar_smul_right, hw]
   refine ⟨z - Q z • x, ?_, ?_⟩
-  · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add, Q.map_smul, hxQ,
-      polar_smul_right, polar_comm Q z x, hxz, smul_eq_mul]
+  · simp [apply_sub_smul_of_apply_eq_zero hxQ, polar_comm Q z x, hxz]
   · simp [polar_sub_right, polar_smul_right, polar_self, hxQ, hxz]
 
 /-- A quadratic form with nonzero polar form has a vector of nonzero norm pairing to one
@@ -507,17 +507,19 @@ theorem exists_apply_ne_zero_and_polar_eq_one_of_four_lt_rank {Q : QuadraticForm
     let F : V →ₗ[K] Fin 4 → K := LinearMap.pi ![Q.polarBilin u, Q.polarBilin x, Q.polarBilin y, φ]
     obtain ⟨a, -, ha, ha₀⟩ := Submodule.exists_mem_ker_ne_zero_of_rank_lt (V := ⊤) (f := F)
       (n := 4) (by simpa using hV) (F.rank_le_range.trans (by simp))
-    have hF : F a = 0 := ha
-    have hx : polar Q x a = 0 := congrFun hF 1
-    have hy : polar Q y a = 0 := congrFun hF 2
-    have haT := (mem a).mpr ⟨congrFun hF 0, hx, hy⟩
-    obtain ⟨c, d, rfl⟩ := Submodule.mem_span_pair.mp (hφ a (hTS haT) (congrFun hF 3))
+    obtain ⟨hu, hx, hy, hφa⟩ :
+        polar Q u a = 0 ∧ polar Q x a = 0 ∧ polar Q y a = 0 ∧ φ a = 0 := by
+      simpa [F, funext_iff, LinearMap.pi_apply, Fin.forall_fin_succ, polarBilin_apply_apply]
+        using (LinearMap.mem_ker.mp ha)
+    have haT := (mem a).mpr ⟨hu, hx, hy⟩
+    obtain ⟨c, d, rfl⟩ := Submodule.mem_span_pair.mp (hφ a (hTS haT) hφa)
     have hd : d = 0 := by simpa [polar_add_right, polar_smul_right, hxx, hxy] using hx
     have hc : c = 0 := by simpa [hd, polar_smul_right, polar_comm Q y x, hxy] using hy
     exact ha₀ (by simp [hc, hd])
   obtain ⟨a, b, ha, hab⟩ := exists_apply_ne_zero_and_polar_eq_one hT
   obtain ⟨hua, hxa, hya⟩ := (mem a).mp a.property
   obtain ⟨hub, hxb, hyb⟩ := (mem b).mp b.property
+  -- Restriction evaluates Q and its polar form on the underlying vectors of T.
   exact ⟨a, b, hua, hub, hxa, hxb, hya, hyb, ha, hab⟩
 
 /-- **Prescribed polar pairings for an isotropic vector.** Suppose the polar form is
@@ -531,8 +533,7 @@ theorem exists_isotropic_forall_polar_eq {Q : QuadraticForm K V} (hB : Q.polarBi
   simp only [polarBilin_apply_apply] at ht
   -- Translating along `v i` preserves all pairings and changes the norm with slope `c i`.
   refine ⟨t - (Q t / c i) • v i, ?_, fun j ↦ ?_⟩
-  · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul,
-      hi, polar_smul_right, polar_comm Q t (v i), ht, div_mul_cancel₀ _ hc]
+  · simp [apply_sub_smul_of_apply_eq_zero hi, polar_comm Q t (v i), ht, div_mul_cancel₀ _ hc]
   · simp [polar_sub_right, polar_smul_right, hp, ht]
 
 /-- Two isotropic members of a finite independent family, each polar-orthogonal to the
@@ -554,8 +555,7 @@ theorem exists_hyperbolic_partners {Q : QuadraticForm K V} (hB : Q.polarBilin.No
     (fun k ↦ if k = j then 1 else 0) (by simp)
   -- Translating y along v i kills its pairing with x and preserves its norm and coordinates.
   refine ⟨x, y - polar Q x y • v i, hQx, ?_, ?_, hx, fun k ↦ ?_⟩
-  · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul,
-      hQy, hi, polar_smul_right, polar_comm Q y (v i), hy, hij]
+  · simp [apply_sub_smul_of_apply_eq_zero hi, hQy, polar_comm Q y (v i), hy, hij]
   · simp [polar_sub_right, polar_smul_right, polar_comm Q x (v i), hx]
   · simp [polar_sub_right, polar_smul_right, hpi, hy]
 
@@ -566,10 +566,10 @@ theorem exists_isotropic_polar_eq_one_and_polar_eq_zero {Q : QuadraticForm K V}
     (hQ : (polarBilin Q).Nondegenerate) {u x : V} (hu : Q u = 0) (hux : polar Q u x = 0)
     (hli : LinearIndependent K ![u, x]) :
     ∃ s, Q s = 0 ∧ polar Q u s = 1 ∧ polar Q x s = 0 := by
-  obtain ⟨s, hs, h⟩ := exists_isotropic_forall_polar_eq hQ hli 0 hu (by
+  obtain ⟨s, hs, h⟩ := exists_isotropic_forall_polar_eq hQ hli 0 (by simpa using hu) (by
     intro j
-    fin_cases j <;> simp [polar_self, hu, polar_comm Q x u, hux]) ![1, 0] one_ne_zero
-  exact ⟨s, hs, h 0, h 1⟩
+    fin_cases j <;> simp [polar_self, hu, polar_comm Q x u, hux]) ![1, 0] (by simp)
+  exact ⟨s, hs, by simpa [Fin.forall_fin_succ] using h⟩
 
 /-- **A singular partner avoiding a second polar hyperplane.** Suppose the polar form is
 nondegenerate and the rank exceeds four. Let `x` be singular and orthogonal to `u`.
@@ -579,8 +579,9 @@ theorem exists_isotropic_polar_eq_one_and_polar_eq_zero_and_polar_ne_zero
     {Q : QuadraticForm K V} (hQ : Q.polarBilin.Nondegenerate) (hV : 4 < Module.rank K V)
     {u x y : V} (hx : Q x = 0) (hux : polar Q u x = 0) (hxu : x ∉ K ∙ u) (hyu : y ∉ K ∙ u) :
     ∃ z, Q z = 0 ∧ polar Q x z = 1 ∧ polar Q u z = 0 ∧ polar Q y z ≠ 0 := by
-  obtain ⟨v, huv : polar Q u v = 0, hxv : polar Q x v ≠ 0, hyv : polar Q y v ≠ 0⟩ :=
+  obtain ⟨v, huv, hxv, hyv⟩ :=
     hQ.1.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero hxu hyu
+  simp only [polarBilin_apply_apply] at huv hxv hyv
   let w := (polar Q x v)⁻¹ • v
   have huw : polar Q u w = 0 := by simp [w, polar_smul_right, huv]
   have hxw : polar Q x w = 1 := by simp [w, polar_smul_right, hxv]
@@ -590,8 +591,7 @@ theorem exists_isotropic_polar_eq_one_and_polar_eq_zero_and_polar_ne_zero
   have key (t : V) (hu : polar Q u t = 0) (ht : polar Q x t = 1) :
       polar Q y t = Q t * polar Q y x := by
     have hQt : Q (t - Q t • x) = 0 := by
-      simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hx,
-        polar_smul_right, polar_comm Q t x, ht]
+      simp [apply_sub_smul_of_apply_eq_zero hx, polar_comm Q t x, ht]
     simpa [polar_sub_right, polar_smul_right, sub_eq_zero] using h _ hQt
       (by simp [polar_sub_right, polar_smul_right, polar_self, hx, ht])
       (by simp [polar_sub_right, polar_smul_right, hu, hux])
@@ -641,9 +641,8 @@ theorem exists_isotropic_polar_eq_one_of_polarBilin_ne_zero
   -- `z + e - Q z • f` is isotropic, so `x` is orthogonal to it, to `e` and to `f`, hence to `y`.
   have hz : Q ((y - polar Q f y • e - polar Q e y • f) + e -
       Q (y - polar Q f y • e - polar Q e y • f) • f) = 0 := by
-    simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, he, hf,
-      polar_add_left, polar_smul_left, polar_smul_right, polar_self,
-      polar_comm Q f e, polar_comm Q y e, polar_comm Q y f, hef]
+    rw [apply_sub_smul_of_apply_eq_zero hf, QuadraticMap.map_add (⇑Q)]
+    simp [he, hf, polar_self, polar_comm Q f e, polar_comm Q y e, polar_comm Q y f, hef]
   have hxz := h _ hz
   simpa [polar_add_right, polar_sub_right, polar_smul_right, h e he, h f hf] using hxz
 

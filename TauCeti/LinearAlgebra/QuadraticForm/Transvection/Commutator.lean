@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Elementary
 import Mathlib.GroupTheory.IsPerfect
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
@@ -197,8 +198,7 @@ theorem transvection_mem_commutator_elementaryOrthogonalGroup (hu : Q u = 0)
   -- Replace `v'` by the singular vector `v' - Q v' • v`, which satisfies the same hypotheses.
   refine transvection_mem_commutator_of_map_eq_zero (v := v) (v' := v' - Q v' • v) hu hux hv ?_ ?_
     huv ?_ hua hub hva hvb ?_ ?_ hab
-  · simp [sub_eq_add_neg, QuadraticMap.map_add Q, QuadraticMap.map_smul, hv, polar_comm Q v' v,
-      hvv']
+  · simp [apply_sub_smul_of_apply_eq_zero hv, polar_comm Q v' v, hvv']
   · simp [polar_sub_right, polar_smul_right, hvv', hvv]
   · simp [polar_sub_right, polar_smul_right, huv', huv]
   · simp [polar_sub_left, polar_smul_left, hv'a, hva]
@@ -221,12 +221,14 @@ private theorem exists_forall_transvection_mem_commutator (hQ : (polarBilin Q).N
         ⁅elementaryOrthogonalGroup Q, elementaryOrthogonalGroup Q⁆ := by
   obtain ⟨e₁, h₁, e₂, h₂, hli⟩ := Submodule.exists_linearIndependent_pair_of_two_le_finrank hW₂
   obtain ⟨p, hp⟩ := hQ.1.exists_forall_apply_eq hli ![0, 1]
+  obtain ⟨he₁p, he₂p⟩ : polar Q e₁ p = 0 ∧ polar Q e₂ p = 1 := by
+    simpa [Fin.forall_fin_succ, polarBilin_apply_apply] using hp
   obtain ⟨a, b, ha₁, hb₁, ha₂, hb₂, ha₃, hb₃, -, hab⟩ :=
     exists_apply_ne_zero_and_polar_eq_one_of_four_lt_rank hQ hV e₁ (hW.polar_eq_zero h₂ h₂)
-      (show polar Q e₂ p ≠ 0 from ne_zero_of_eq_one (hp 1))
-  exact ⟨e₁, hW.apply_eq_zero h₁, hli.ne_zero 0, fun x hux =>
-    transvection_mem_commutator_elementaryOrthogonalGroup _ hux (hW.apply_eq_zero h₂) (hp 1)
-      (hW.polar_eq_zero h₁ h₂) (hp 0) ha₁ hb₁ ha₂ hb₂ ha₃ hb₃ hab⟩
+      (he₂p.trans_ne one_ne_zero)
+  exact ⟨e₁, hW.apply_eq_zero h₁, by simpa using hli.ne_zero 0, fun x hux =>
+    transvection_mem_commutator_elementaryOrthogonalGroup _ hux (hW.apply_eq_zero h₂) he₂p
+      (hW.polar_eq_zero h₁ h₂) he₁p ha₁ hb₁ ha₂ hb₂ ha₃ hb₃ hab⟩
 
 /-- **The elementary orthogonal group is perfect in Witt index at least two and dimension at least
 five.** Over a field, let the polar form of `Q` be nondegenerate, let `Q` vanish on a subspace of
