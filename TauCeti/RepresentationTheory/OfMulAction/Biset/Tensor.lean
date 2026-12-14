@@ -212,7 +212,7 @@ theorem _root_.Rep.bisetTensorFunctor_obj (M : Rep.{w} k L) :
   (rfl)
 
 @[simp]
-theorem bisetTensorFunctor_map {M M' : Rep.{w} k L} (f : M ⟶ M') :
+theorem _root_.Rep.Hom.bisetTensorFunctor_map {M M' : Rep.{w} k L} (f : M ⟶ M') :
     (bisetTensorFunctor k G X).map f = Rep.ofHom (f.hom.bisetTensor G X) :=
   (rfl)
 

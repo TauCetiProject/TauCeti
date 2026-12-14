@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.GroupAction.CosetRepresentation
-public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 /-!
 # The right action of `P ⧸ N` on the cosets `G ⧸ N`
@@ -25,10 +24,6 @@ the cosets of `N` in its normalizer (`Subgroup.centralizerToPermHomQuotientMulEq
 maps to that quotient of the normalizer because `P` normalizes `N`. The action is defined through
 the resulting homomorphism `Subgroup.opQuotientToCentralizerToPermHomQuotient`.
 
-Conversely, an operator on `G ⧸ H` commuting with the left action of `G` is determined by where it
-sends the base coset: if it sends `[1]` to `[a]`, it is right multiplication by `a`
-(`TauCeti.smul_mk_eq_mk_mul_of_smul_mk_one`).
-
 The motivating case is a parabolic subgroup `P` of a finite reductive group with unipotent radical
 `N` and Levi quotient `P ⧸ N`: the biset `G ⧸ N` is the one whose permutation bimodule defines
 Harish-Chandra induction.
@@ -44,20 +39,6 @@ Harish-Chandra induction.
 public section
 
 open MulOpposite
-
-namespace TauCeti
-
-variable {G M : Type*} [Group G] {H : Subgroup G} [SMul M (G ⧸ H)] [SMulCommClass G M (G ⧸ H)]
-
-/-- If an operator `m` on `G ⧸ H` commuting with the left action of `G` moves the base coset `[1]`
-to `[a]`, then it acts on every coset as right multiplication by `a`. -/
-theorem smul_mk_eq_mk_mul_of_smul_mk_one {m : M} {a : G}
-    (h : m • ((1 : G) : G ⧸ H) = (a : G ⧸ H)) (g : G) :
-    m • (g : G ⧸ H) = ((g * a : G) : G ⧸ H) := by
-  rw [apply_mk_eq_smul (f := (m • ·)) (fun g q ↦ (smul_comm g m q).symm) g, h,
-    MulAction.Quotient.smul_mk, smul_eq_mul]
-
-end TauCeti
 
 namespace Subgroup
 

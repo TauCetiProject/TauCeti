@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.HarishChandra.Basic
 public import TauCeti.RepresentationTheory.Induction.Basic
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.OfMulAction.Biset.Tensor
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.RepresentationTheory.Induction.Transitivity
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 
@@ -70,16 +71,6 @@ namespace Representation
 variable {k G L V : Type*} [CommRing k] [Group G] [Group L] [AddCommGroup V] [Module k V]
   {P : Subgroup G} {π : P →* L} {U : Subgroup G} (ρ : Representation k L V)
 
-/-- The linear map `V → Ind_P^G (Inf V)`, `v ↦ ⟦1 ⊗ v⟧`, is fixed by `U` for the action of `G` on
-linear maps into the induced representation, because `U` lies in the kernel of `π`. -/
-private theorem le_stabilizer_linHom_indV_mk_one (hU : U ≤ π.ker.map P.subtype) :
-    U ≤ (linHom (trivial k G V) (ind P.subtype (ρ.comp π))).stabilizer
-      (IndV.mk P.subtype (ρ.comp π) 1) := fun u hu ↦ by
-  obtain ⟨p, hp, rfl⟩ := hU hu
-  rw [mem_stabilizer]
-  ext v
-  simpa [MonoidHom.mem_ker.mp hp] using ind_apply_map_mk_one (φ := P.subtype) (ρ.comp π) p v
-
 variable [MulAction Lᵐᵒᵖ (G ⧸ U)] [SMulCommClass G Lᵐᵒᵖ (G ⧸ U)]
 
 /-- The map `k[G ⧸ U] ⊗_{k[L]} V → Ind_P^G (Inf V)`, `[g] ⊗ v ↦ ⟦g⁻¹ ⊗ v⟧`: on `k[G ⧸ U]` it is
@@ -89,7 +80,8 @@ private def bisetTensorToInd (hπ : Function.Surjective π) (hU : U ≤ π.ker.m
     (ρ.bisetTprod (G ⧸ U)).Coinvariants →ₗ[k] IndV P.subtype (ρ.comp π) :=
   Coinvariants.lift _
     (TensorProduct.lift ((linHom (trivial k G V) (ind P.subtype (ρ.comp π))).cosetLift U _
-      (le_stabilizer_linHom_indV_mk_one ρ hU)).toLinearMap) fun l ↦ by
+      (hU.trans <| (Subgroup.map_mono fun _ hp ↦ by simp [MonoidHom.mem_ker.mp hp]).trans <|
+        map_ker_le_stabilizer_linHom_indV_mk_one P.subtype (ρ.comp π))).toLinearMap) fun l ↦ by
     obtain ⟨p, rfl⟩ := hπ l
     ext x v
     induction x using QuotientGroup.induction_on with
@@ -204,7 +196,7 @@ def bisetTensorFunctorIsoHarishChandraInd (hπ : Function.Surjective π)
     -- The two sides of the naturality square, evaluated at `z`, unfold to the two sides of `key`:
     -- composition in `Rep` is composition of intertwining maps (`Rep.hom_comp`), the components
     -- are `Rep.mkIso` of the equivalences (`Rep.mkIso_hom_hom_apply`), and the two functors act
-    -- on `f` by `bisetTensorFunctor_map` and `Rep.harishChandraInd_map`.
+    -- on `f` by `Rep.Hom.bisetTensorFunctor_map` and `Rep.harishChandraInd_map`.
     exact key
 
 variable {k P π} (hπ : Function.Surjective π) (hU : U ≤ π.ker.map P.subtype)
