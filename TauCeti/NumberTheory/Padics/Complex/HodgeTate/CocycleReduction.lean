@@ -64,7 +64,7 @@ theorem eventually_exists_pow_smul_of_isHodgeTateFrame
   filter_upwards [hsmall] with g hg
   have h_dvd (i : ι) : (p : ℤ_[p]) ^ m ∣ e.repr (c g) i := by
     have h1 := hg i
-    rw [norm_algebraMap'] at h1
+    rw [norm_algebraMap', PadicInt.norm_coe] at h1
     exact Ideal.mem_span_singleton.mp ((PadicInt.norm_le_pow_iff_mem_span_pow _ m).mp h1)
   choose y hy using h_dvd
   exact ⟨e.equivFun.symm y, e.ext_elem fun i ↦ by simp [hy, Finsupp.single_apply]⟩

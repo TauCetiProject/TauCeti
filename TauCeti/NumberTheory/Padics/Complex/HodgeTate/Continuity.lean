@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Frame
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Topology.Algebra.Group.Neighborhood
 import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Topology.Algebra.Ring.Basic
 
 /-!
 # Automatic continuity of representations admitting a Hodge–Tate frame
@@ -111,24 +113,6 @@ end Tendsto
 
 section Continuity
 
-private theorem isTopologicalSemiring_of_isInducing {R S : Type*} [NonAssocSemiring R]
-    [TopologicalSpace R] [NonAssocSemiring S] [TopologicalSpace S]
-    [IsTopologicalSemiring S] (f : R →+* S) (hf : Topology.IsInducing f) :
-    IsTopologicalSemiring R :=
-  have : ContinuousAdd R := hf.continuousAdd f
-  have : ContinuousMul R := hf.continuousMul f
-  ⟨⟩
-
-private theorem continuous_of_tendsto_nhds_one {G M hom : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] [MulOneClass M] [TopologicalSpace M] [ContinuousMul M]
-    [FunLike hom G M] [MonoidHomClass hom G M] (f : hom) (hf : Tendsto f (𝓝 1) (𝓝 1)) :
-    Continuous f := by
-  refine continuous_iff_continuousAt.mpr fun g ↦ ?_
-  have hmap : Filter.map (g * ·) (𝓝 1) = 𝓝 g := by
-    simpa only [Homeomorph.coe_mulLeft, mul_one] using (Homeomorph.mulLeft g).map_nhds_eq 1
-  simpa only [ContinuousAt, ← hmap, tendsto_map'_iff, Function.comp_def, map_mul, mul_one] using
-    hf.const_mul (f g)
-
 variable {p : ℕ} [Fact p.Prime] {Γ R T ι : Type*} [Group Γ] [TopologicalSpace Γ]
   [SeparatelyContinuousMul Γ] [CommSemiring R] [TopologicalSpace R]
   [AddCommMonoid T] [Module R T] [Fintype ι] [DecidableEq ι]
@@ -141,18 +125,19 @@ variable {p : ℕ} [Fact p.Prime] {Γ R T ι : Type*} [Group Γ] [TopologicalSpa
 theorem continuous_toMatrix_of_isHodgeTateFrame (hj : Continuous j) (hγ : Topology.IsInducing γ)
     {e : Basis ι R T} {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ} (hP : IsHodgeTateFrame j ρ γ e P k) :
     Continuous (fun g : Γ ↦ (ρ g).toMatrix e e) := by
-  have : IsTopologicalSemiring R := isTopologicalSemiring_of_isInducing γ hγ
+  have : IsTopologicalSemiring R := hγ.isTopologicalSemiring γ
   have h1 : Tendsto (fun g : Γ ↦ (ρ g).toMatrix e e) (𝓝 1) (𝓝 1) :=
     (tendsto_toMatrix_of_isHodgeTateFrame hγ hP).mono_left <| by
       simpa only [map_one] using (hj.continuousAt (x := 1)).tendsto.le_comap
-  have hf : ⇑((LinearMap.toMatrixAlgEquiv e).toMonoidHom.comp ρ) =
+  have hf : ⇑((MonoidHom.ofClass (LinearMap.toMatrixAlgEquiv e)).comp ρ) =
       fun g : Γ ↦ (ρ g).toMatrix e e := by
     funext g
     ext i j
-    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, LinearMap.toMatrix_apply]
+    simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, LinearMap.toMatrix_apply]
     exact LinearMap.toMatrixAlgEquiv_apply e (ρ g) i j
   rw [← hf] at h1 ⊢
-  exact continuous_of_tendsto_nhds_one ((LinearMap.toMatrixAlgEquiv e).toMonoidHom.comp ρ) h1
+  exact TauCeti.continuous_of_tendsto_nhds_one
+    ((MonoidHom.ofClass (LinearMap.toMatrixAlgEquiv e)).comp ρ) h1
 
 /-- **Joint automatic continuity of a representation from a Hodge–Tate frame.** Under the hypotheses
 of `continuous_toMatrix_of_isHodgeTateFrame`, if `T` carries the `R`-module topology
@@ -161,7 +146,7 @@ theorem continuous_uncurry_of_isHodgeTateFrame [TopologicalSpace T] [IsModuleTop
     (hj : Continuous j) (hγ : Topology.IsInducing γ)
     {e : Basis ι R T} {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ} (hP : IsHodgeTateFrame j ρ γ e P k) :
     Continuous (Function.uncurry fun g : Γ ↦ fun v : T ↦ ρ g v) := by
-  have : IsTopologicalSemiring R := isTopologicalSemiring_of_isInducing γ hγ
+  have : IsTopologicalSemiring R := hγ.isTopologicalSemiring γ
   exact (TauCeti.ModuleTopology.continuous_linearMap_apply_iff_continuous_toMatrix e e ρ).mpr
     (continuous_toMatrix_of_isHodgeTateFrame hj hγ hP)
 
