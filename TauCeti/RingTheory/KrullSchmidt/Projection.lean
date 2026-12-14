@@ -39,12 +39,13 @@ theorem IsIndecomposableModule.nonempty_linearEquiv_quotient_of_section
   let i := K.liftQ (f ∘ₗ s) (by
     rw [LinearMap.ker_comp]
     exact Submodule.map_le_iff_le_comap.mp hk)
+  have hr (x : F) : r (f x) = K.mkQ (p x) := by
+    simp [r]
   have hri : r ∘ₗ i = LinearMap.id := by
     refine K.quot_hom_ext _ _ fun x ↦ ?_
-    change r (f (s x)) = K.mkQ x
-    dsimp only [r]
-    rw [LinearMap.equivOfSurjective_apply]
-    exact congrArg K.mkQ (LinearMap.congr_fun hs x)
+    have hps : p (s x) = x := by
+      simpa only [LinearMap.comp_apply, LinearMap.id_apply] using LinearMap.congr_fun hs x
+    simp [i, hr, hps]
   have hi := hM.bijective_of_bijective_comp (f := i) (g := r) (by
     rw [hri]
     exact Function.bijective_id)

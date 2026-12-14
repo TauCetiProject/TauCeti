@@ -5,20 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Jacobson.Semiprimary
+public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
-public import TauCeti.RingTheory.Uniserial.Radical
 
 /-!
-# Serial rings and uniserial modules
+# Serial and Nakayama rings
 
 We express uniseriality by totality of the submodule order. The two-sided condition on
 finitely generated indecomposable projectives defines a Nakayama ring. We keep finiteness
 conditions on the ring separate from this predicate. We use the projective criterion in
 the semiperfect setting, where the regular module is a finite sum of such projectives.
-
-Over a semiprimary ring the nilpotence index of the ring radical bounds the length of
-every uniserial module, even without an initial finite-generation hypothesis.
 
 ## References
 
@@ -26,7 +22,7 @@ every uniserial module, even without an initial finite-generation hypothesis.
 * W. Crawley-Boevey, *Representations of Algebras* (2025), §1.11.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti
 
@@ -40,21 +36,32 @@ def IsLeftSerial (R : Type u) [Ring R] : Prop :=
 /-- A ring is Nakayama when it is serial on both sides. -/
 def IsNakayama (R : Type u) [Ring R] : Prop := IsLeftSerial R ∧ IsLeftSerial Rᵐᵒᵖ
 
-/-- A nonzero uniserial module is indecomposable. -/
-theorem isIndecomposableModule_of_total (R M : Type*) [Semiring R] [AddCommMonoid M]
-    [Module R M] [Nontrivial M] [Std.Total (α := Submodule R M) (· ≤ ·)] :
-    IsIndecomposableModule R M := by
-  refine isIndecomposableModule_of_forall_isCompl fun U V h ↦ ?_
-  exact (total_of (· ≤ ·) U V).imp h.disjoint.eq_bot_of_le h.disjoint.eq_bot_of_ge
+/-- The projective criterion for left seriality. -/
+theorem isLeftSerial_iff (R : Type u) [Ring R] :
+    IsLeftSerial R ↔ ∀ (P : Type u) [AddCommGroup P] [Module R P] [Module.Finite R P]
+      [Module.Projective R P], IsIndecomposableModule R P →
+        Std.Total (α := Submodule R P) (· ≤ ·) :=
+  Iff.rfl
 
-/-- A uniserial module over a semiprimary ring has finite length. -/
-theorem isFiniteLength_of_isSemiprimaryRing_of_total (R M : Type*) [Ring R] [AddCommGroup M]
-    [Module R M] [IsSemiprimaryRing R] [Std.Total (α := Submodule R M) (· ≤ ·)] :
-    IsFiniteLength R M := by
-  obtain ⟨n, hn⟩ := IsSemiprimaryRing.isNilpotent (R := R)
-  have h : radicalPower R M n = ⊥ := by
-    rw [radicalPower_eq_jacobson_pow_smul_top, hn, Ideal.zero_eq_bot, Submodule.bot_smul]
-  exact Module.length_ne_top_iff.mp
-    (ne_top_of_le_ne_top (ENat.natCast_ne_top n) ((radicalPower_eq_bot_iff R M n).mp h))
+/-- Nakayama rings are precisely the left and right serial rings. -/
+theorem isNakayama_iff (R : Type u) [Ring R] :
+    IsNakayama R ↔ IsLeftSerial R ∧ IsLeftSerial Rᵐᵒᵖ :=
+  Iff.rfl
+
+variable {R : Type u} [Ring R]
+
+/-- A finitely generated indecomposable projective over a left serial ring is uniserial. -/
+theorem IsLeftSerial.total (hR : IsLeftSerial R) {P : Type u} [AddCommGroup P] [Module R P]
+    [Module.Finite R P] [Module.Projective R P] (hP : IsIndecomposableModule R P) :
+    Std.Total (α := Submodule R P) (· ≤ ·) :=
+  (isLeftSerial_iff R).mp hR P hP
+
+/-- A Nakayama ring is left serial. -/
+theorem IsNakayama.isLeftSerial (hR : IsNakayama R) : IsLeftSerial R :=
+  ((isNakayama_iff R).mp hR).1
+
+/-- The opposite of a Nakayama ring is left serial. -/
+theorem IsNakayama.isLeftSerial_op (hR : IsNakayama R) : IsLeftSerial Rᵐᵒᵖ :=
+  ((isNakayama_iff R).mp hR).2
 
 end TauCeti

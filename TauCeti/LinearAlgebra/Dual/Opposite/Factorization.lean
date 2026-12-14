@@ -36,19 +36,51 @@ theorem range_lcomp_le_range_lcomp_iff
   · obtain ⟨n, t, ht⟩ := Module.Finite.exists_fin (R := R) (M := T)
     obtain ⟨s, hs⟩ := Module.projective_def'.mp (inferInstance : Module.Projective R P)
     have lift (y : P) : ∃ ψ : Module.Dual R Q, ψ ∘ₗ g = (Finsupp.lapply y ∘ₗ s) ∘ₗ f :=
-      h ⟨Finsupp.lapply y ∘ₗ s, rfl⟩
+      h ⟨Finsupp.lapply y ∘ₗ s, lcomp_apply' ..⟩
     choose ψ hψ using lift
     let S := Finset.univ.biUnion fun k ↦ (s (f (t k))).support
+    have reconstruct (x : P) (hx : (s x).support ⊆ S) : ∑ y ∈ S, s x y • y = x := by
+      calc
+        ∑ y ∈ S, s x y • y = Finsupp.linearCombination R (_root_.id : P → P) (s x) := by
+          rw [Finsupp.linearCombination_apply, Finsupp.sum_of_support_subset _ hx _ (by simp)]
+          simp
+        _ = x := by simpa using LinearMap.congr_fun hs x
     refine ⟨∑ y ∈ S, (ψ y).smulRight y, LinearMap.ext_on_range ht fun k ↦ ?_⟩
     have hsub : (s (f (t k))).support ⊆ S :=
       Finset.subset_biUnion_of_mem (fun l ↦ (s (f (t l))).support) (Finset.mem_univ k)
-    have he := LinearMap.congr_fun hs (f (t k))
-    rw [LinearMap.comp_apply, Finsupp.linearCombination_apply,
-      Finsupp.sum_of_support_subset _ hsub _ (by simp), LinearMap.id_apply] at he
-    simpa only [LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.smulRight_apply,
-      ← LinearMap.comp_apply (ψ _) g, hψ, Finsupp.lapply_apply, id_eq] using he
+    rw [LinearMap.comp_apply, LinearMap.sum_apply]
+    calc
+      ∑ y ∈ S, (ψ y).smulRight y (g (t k)) = ∑ y ∈ S, s (f (t k)) y • y := by
+        refine Finset.sum_congr rfl fun y _ ↦ ?_
+        have hcoord : ψ y (g (t k)) = s (f (t k)) y := by
+          simpa using LinearMap.congr_fun (hψ y) (t k)
+        rw [LinearMap.smulRight_apply, hcoord]
+      _ = f (t k) := reconstruct _ hsub
   · rintro ⟨a, rfl⟩ _ ⟨φ, rfl⟩
-    exact ⟨φ ∘ₗ a, rfl⟩
+    exact ⟨φ ∘ₗ a, by simp only [lcomp_apply', LinearMap.comp_assoc]⟩
+
+/-- If a component of a map to a product generates all components by postcomposition,
+its projection admits a section carrying that component back to the given map. -/
+theorem exists_proj_comp_eq_id_of_forall_factor {A : Type*} [Semiring A]
+    {ι : Type*} {P : ι → Type*} [∀ i, AddCommMonoid (P i)] [∀ i, Module A (P i)]
+    {T : Type*} [AddCommMonoid T] [Module A T] (f : T →ₗ[A] ∀ i, P i) (j : ι)
+    (h : ∀ i, ∃ a : P j →ₗ[A] P i, a ∘ₗ (proj j ∘ₗ f) = proj i ∘ₗ f) :
+    ∃ s : P j →ₗ[A] ∀ i, P i, proj j ∘ₗ s = LinearMap.id ∧ s ∘ₗ (proj j ∘ₗ f) = f := by
+  classical
+  choose a ha using h
+  refine ⟨LinearMap.pi (Function.update a j LinearMap.id), ?_, ?_⟩
+  · rw [proj_pi, Function.update_self]
+  · ext x i
+    simp only [comp_apply, pi_apply, proj_apply]
+    by_cases hij : i = j
+    · subst i
+      simp only [Function.update_self, id_apply]
+    · rw [Function.update_of_ne hij]
+      simpa only [comp_apply, proj_apply] using LinearMap.congr_fun (ha i) x
+
+end LinearMap
+
+namespace TauCeti
 
 /-- If the opposite dual of a finite module is uniserial, every nonempty finite family of
 maps from that module to projectives has a member through which all the maps factor. -/
@@ -59,11 +91,11 @@ theorem exists_factor_through_of_total_opDual {R T : Type*} [Semiring R] [AddCom
     [∀ i, Module R (P i)] [∀ i, Module.Projective R (P i)] (f : ∀ i, T →ₗ[R] P i) :
     ∃ j, ∀ i, ∃ a : P j →ₗ[R] P i, a ∘ₗ f j = f i := by
   let dualMap (i : ι) := (f i).lcomp Rᵐᵒᵖ R
-  obtain ⟨j, hj⟩ := Set.Finite.exists_maximalFor (fun i ↦ range (dualMap i))
+  obtain ⟨j, hj⟩ := Set.Finite.exists_maximalFor (fun i ↦ LinearMap.range (dualMap i))
     Set.univ Set.finite_univ Set.univ_nonempty
   refine ⟨j, fun i ↦ ?_⟩
-  have hi : range (dualMap i) ≤ range (dualMap j) :=
+  have hi : LinearMap.range (dualMap i) ≤ LinearMap.range (dualMap j) :=
     (h.total _ _).elim _root_.id (hj.2 (Set.mem_univ i))
   exact ((f i).range_lcomp_le_range_lcomp_iff (f j)).mp hi
 
-end LinearMap
+end TauCeti

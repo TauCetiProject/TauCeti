@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.RepresentationFinite
 public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
 public import TauCeti.RingTheory.Serial.Basic
+public import TauCeti.RingTheory.Uniserial.Radical
 import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 import TauCeti.CategoryTheory.Skeletal
 import TauCeti.RingTheory.Serial.Existence
@@ -54,7 +55,7 @@ noncomputable abbrev radicalQuotient (x : D.RadicalQuotientIndex) : ModuleCat.{u
 /-- The length of each indexed quotient equals its radical exponent. -/
 theorem length_radicalQuotient (hR : IsLeftSerial R) (x : D.RadicalQuotientIndex) :
     Module.length R (D.radicalQuotient x) = ↑(x.2.val + 1) := by
-  have := hR _ (D.cover x.1).isIndecomposableModule
+  have := hR.total (D.cover x.1).isIndecomposableModule
   have hfin : Module.length R (D.P x.1) ≠ ⊤ := by
     intro h
     simpa [h] using x.2.isLt
@@ -70,7 +71,7 @@ theorem radicalQuotient_spec (hR : IsLeftSerial R)
     (x : D.RadicalQuotientIndex) :
     Std.Total (α := Submodule R (D.radicalQuotient x)) (· ≤ ·) ∧
     Module.Finite R (D.radicalQuotient x) ∧ Indecomposable (D.radicalQuotient x) := by
-  have := hR _ (D.cover x.1).isIndecomposableModule
+  have := hR.total (D.cover x.1).isIndecomposableModule
   have : Nontrivial (D.radicalQuotient x) := (Module.length_pos_iff (R := R)).mp (by
     rw [D.length_radicalQuotient hR x]
     exact ENat.natCast_lt_natCast.mpr (Nat.succ_pos _))
@@ -83,7 +84,7 @@ theorem top_and_length_of_iso_radicalQuotient (hR : IsLeftSerial R)
     {M : ModuleCat.{u} R} {x : D.RadicalQuotientIndex} (e : M ≅ D.radicalQuotient x) :
     Nonempty (ModuleCat.of R (M ⧸ Module.jacobson R M) ≅ D.L x.1) ∧
       Module.length R M = ↑(x.2.val + 1) := by
-  have := hR _ (D.cover x.1).isIndecomposableModule
+  have := hR.total (D.cover x.1).isIndecomposableModule
   let U := radicalPower R (D.P x.1) (x.2.val + 1)
   let p : D.P x.1 →ₗ[R] M := e.inv.hom ∘ₗ U.mkQ
   have hp : Function.Surjective p := e.symm.toLinearEquiv.surjective.comp U.mkQ_surjective
@@ -132,12 +133,12 @@ theorem existsUnique_iso_radicalQuotient_iff (hR : IsNakayama R) (M : ModuleCat.
   constructor
   · rintro ⟨x, ⟨e⟩, -⟩
     exact finite_and_indecomposable_of_linearEquiv e.symm.toLinearEquiv
-      (D.radicalQuotient_spec hR.1 x).2
+      (D.radicalQuotient_spec hR.isLeftSerial x).2
   rintro ⟨_, hM⟩
   obtain ⟨P, n, hf, hp, hi, hn, hle, ⟨e⟩⟩ := hR.exists_projective_radical_quotient M hM
   have hind := (indecomposable_iff_isIndecomposableModule P).mp hi
   obtain ⟨i, ⟨a⟩, -⟩ := (D.existsUnique_nonempty_iso_projective_iff P).mpr ⟨hf, hp, hind⟩
-  have := hR.1 P hind
+  have := hR.isLeftSerial.total hind
   have hfin := Module.length_ne_top_iff.mpr
     (isFiniteLength_of_isSemiprimaryRing_of_total R P)
   have hbound := ENat.toNat_le_toNat hle hfin
@@ -148,15 +149,15 @@ theorem existsUnique_iso_radicalQuotient_iff (hR : IsNakayama R) (M : ModuleCat.
     (a.toLinearEquiv.toLinearMap.map_radicalPower_of_range_eq_top_of_total
       (LinearMap.range_eq_top.mpr a.toLinearEquiv.surjective) (d + 1))
   let f : M ≅ D.radicalQuotient x := e ≪≫ b.toModuleIso
-  exact ⟨x, ⟨f⟩, fun y ⟨g⟩ ↦ (D.nonempty_iso_radicalQuotient_iff hR.1 y x).mp
+  exact ⟨x, ⟨f⟩, fun y ⟨g⟩ ↦ (D.nonempty_iso_radicalQuotient_iff hR.isLeftSerial y x).mp
     ⟨g.symm ≪≫ f⟩⟩
 
 private theorem bijective_toSkeleton_radicalQuotient (hR : IsNakayama R) :
     Function.Bijective fun x : D.RadicalQuotientIndex ↦
-      toSkeleton (⟨D.radicalQuotient x, (D.radicalQuotient_spec hR.1 x).2⟩ :
+      toSkeleton (⟨D.radicalQuotient x, (D.radicalQuotient_spec hR.isLeftSerial x).2⟩ :
         ObjectProperty.FullSubcategory
           fun M : ModuleCat.{u} R ↦ Module.Finite R M ∧ Indecomposable M) := by
-  refine ⟨fun x y h ↦ (D.nonempty_iso_radicalQuotient_iff hR.1 x y).mp
+  refine ⟨fun x y h ↦ (D.nonempty_iso_radicalQuotient_iff hR.isLeftSerial x y).mp
     ((ObjectProperty.toSkeleton_eq_toSkeleton_iff_nonempty_iso _ _ _).mp h), fun z ↦ ?_⟩
   let M := (fromSkeleton _).obj z
   obtain ⟨x, ⟨e⟩, -⟩ := (D.existsUnique_iso_radicalQuotient_iff hR M.obj).mpr M.property
@@ -176,7 +177,7 @@ noncomputable def radicalQuotientEquivSkeletonFiniteIndecomposable (hR : IsNakay
 theorem radicalQuotientEquivSkeletonFiniteIndecomposable_apply (hR : IsNakayama R)
     (x : D.RadicalQuotientIndex) :
     D.radicalQuotientEquivSkeletonFiniteIndecomposable hR x =
-      toSkeleton ⟨D.radicalQuotient x, (D.radicalQuotient_spec hR.1 x).2⟩ := by
+      toSkeleton ⟨D.radicalQuotient x, (D.radicalQuotient_spec hR.isLeftSerial x).2⟩ := by
   rw [radicalQuotientEquivSkeletonFiniteIndecomposable, Equiv.ofBijective_apply]
 
 /-- The inverse reads off the simple top and composition length. -/
@@ -192,7 +193,7 @@ theorem radicalQuotientEquivSkeletonFiniteIndecomposable_symm_apply_eq_iff
     (toSkeleton M)).symm
   rw [radicalQuotientEquivSkeletonFiniteIndecomposable_apply,
     ObjectProperty.toSkeleton_eq_toSkeleton_iff_nonempty_iso] at h
-  exact D.index_eq_iff hR.1 h.some x
+  exact D.index_eq_iff hR.isLeftSerial h.some x
 
 /-- The exact number of finitely generated indecomposables up to isomorphism is the
 sum of the composition lengths of the projective covers of the simples. -/
