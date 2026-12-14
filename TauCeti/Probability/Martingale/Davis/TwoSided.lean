@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Probability.Martingale.OnCover
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
-import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.Probability.Martingale.MaximalInequality.DualDoob
 import TauCeti.Probability.Process.Adapted
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # The two-sided Davis decomposition
@@ -597,13 +597,6 @@ private theorem MartingaleOnCover.exists_eq_zero_of_le {g₀ : ℤ → Ω → E}
   · simpa only [g, hj, ite_true] using stronglyMeasurable_zero
   · simpa only [g, hj, ite_false] using hg₀.stronglyAdapted j
 
-/-- A finite sum over the window `(a, b]` is part of the sum over all times `b - k`, `k : ℕ`. -/
-private theorem sum_Ioc_le_tsum_sub (hab : a ≤ b) (F : ℤ → ℝ≥0∞) :
-    ∑ j ∈ Ioc a b, F j ≤ ∑' k : ℕ, F (b - k) := by
-  rw [show Ioc a b = Ioc (b - ((b - a).toNat : ℕ)) b by rw [Int.toNat_of_nonneg (by omega),
-    sub_sub_cancel], sum_Ioc_sub_eq_sum_range]
-  exact sum_le_tsum _
-
 omit [NormedSpace ℝ E] in
 /-- Twice the maximum of `‖f i‖` over `a ≤ i < j`: the predictable majorant of the jumps of the
 good part of the Davis decomposition of a window starting at `a`. -/
@@ -692,7 +685,7 @@ theorem MartingaleOnCover.exists_davis_decomposition_Icc [CompleteSpace E]
     have hhω (j : ℤ) : (f - g) j ω = h₀ j ω := by simp [← sub_eq_of_eq_add' hgh₀.symm, hω]
     simp only [eNorm_eq_self, hhω]
     gcongr
-    exact sum_Ioc_le_tsum_sub hab _
+    exact sum_Ioc_le_tsum_sub (fun _ _ ↦ zero_le) CompleteLattice.summable
   · -- The maxima over the window are at most those of the decomposition.
     refine le_trans (eLpNorm_mono_eNorm_ae ((Measurable.iSup fun j ↦ Measurable.iSup fun _ ↦
       ((hg.stronglyAdapted j).mono (ℱ.le j)).eNorm).max (Measurable.iSup fun j ↦
