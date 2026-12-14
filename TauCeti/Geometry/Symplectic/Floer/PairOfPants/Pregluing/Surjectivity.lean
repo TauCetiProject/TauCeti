@@ -52,6 +52,11 @@ norms tending to zero.
   For `ε ≤ r / 2` this says that `w_k` is the solution which the gluing construction attaches to a
   kernel element of norm at most `r / 2`.
 
+This argument adapts the surjectivity of the gluing construction for Floer cylinders
+(`TauCeti.SymplecticForm.`
+`exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue`) to the end of a pair of
+pants.
+
 The convergence of the jets of `w_k - w_{R_k}` in `Lᵖ(S, ρ ds dt)` is assumed here. Deriving it
 from the convergence of the `w_k` to the broken configuration in `C¹` with exponential bounds along
 the neck and the ends, the a priori estimate behind the gluing theorem, is not treated here; for
