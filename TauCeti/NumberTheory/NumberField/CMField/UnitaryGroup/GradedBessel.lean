@@ -31,9 +31,8 @@ Bessel group** `R(𝔸) ⊆ G(s)`: the `g` whose rational coordinates `x g x⁻�
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.ext_gradedCoords`: an element of `G(s)` is determined by its
-  graded coordinates; `coe_infiniteGradedCoords_rationalEmbedding`,
-  `coe_finiteGradedCoords_rationalEmbedding`: those of `x⁻¹ γ x` are the images of `γ`.
+* `TauCeti.FramedHermitianSpace.ext_gradedCoords`: an element of `G(s)` is determined by its graded
+  coordinates; those of `x⁻¹ γ x` are images of `γ` (`coe_*GradedCoords_rationalEmbedding`).
 * `TauCeti.FramedHermitianSpace.continuous_infiniteGradedCoords`, `continuous_finiteGradedCoords`:
   the coordinates are continuous; `isClosed_besselGroup`: `R(𝔸)` is closed in `G(s)`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_mem_besselGroup_iff`,

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Levi
+import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MahlerCriterion
@@ -27,8 +28,7 @@ group `R(𝔸) ⊆ G(s)` are cocompact: the Levi part is moved into a compact se
 
 Ported from `New.Grading.isCocompact_ratBessel` in `src/Lib/Weil/Periods/BesselIntegral.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-Apache 2.0, Copyright 2026 Anthropic, PBC), where the adele ring is a single ring; here the
-infinite and finite components are shifted by the same rational number.
+Apache 2.0, Copyright 2026 Anthropic, PBC); there the adele ring is a single ring.
 -/
 
 public section
@@ -48,12 +48,11 @@ is strictly block triangular for the level `-grade`. -/
 private theorem strictBlockTriangular_of_mem_gradedUnipotent {μ : adelicUnitaryGroup E s}
     (hμ₁ : V.infiniteGradedCoords Y μ ∈ gradedUnipotent X m _)
     (hμ₂ : V.finiteGradedCoords Y μ ∈ gradedUnipotent X m _) :
-    ((prodRingEquiv ι _ _).symm (((V.frame.1 * (μ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 *
+    ((prodEquiv ι ι _ _).symm (((V.frame.1 * (μ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 *
       V.frame.1⁻¹ : GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E)),
       ((V.frame.2 * (μ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 * V.frame.2⁻¹ :
         GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])) - 1).StrictBlockTriangular
       fun i ↦ OrderDual.toDual (gradedGrade X m (Y.indexEquiv i)) := fun i l h ↦ by
-  -- Both graded coordinates minus `1` raise the grade, also after reindexing by `Y.indexEquiv`.
   replace h := OrderDual.toDual_le_toDual.1 h
   have h₁ := ((mem_gradedUnipotent_iff_raisesDegree.1 hμ₁).submatrix Y.indexEquiv).apply_eq_zero
     (r := i) (s := l) (by simp only [Function.comp_apply]; omega)
@@ -61,7 +60,7 @@ private theorem strictBlockTriangular_of_mem_gradedUnipotent {μ : adelicUnitary
     (r := i) (s := l) (by simp only [Function.comp_apply]; omega)
   simp only [submatrix_apply, Matrix.sub_apply, sub_eq_zero, coe_infiniteGradedCoords,
     coe_finiteGradedCoords, Equiv.symm_apply_apply] at h₁ h₂
-  rw [Matrix.sub_apply, sub_eq_zero, prodRingEquiv_symm_apply]
+  rw [Matrix.sub_apply, sub_eq_zero, prodEquiv_symm_apply]
   rcases eq_or_ne i l with rfl | hil
   · exact Prod.ext (by simpa using h₁) (by simpa using h₂)
   · exact Prod.ext (by simpa [one_apply, hil] using h₁) (by simpa [one_apply, hil] using h₂)
@@ -79,7 +78,6 @@ theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem_of_mem_grade
   let f : E →+* InfiniteAdeleRing E × 𝔸ᶠ[E] := (algebraMap E _).prod (algebraMap E _)
   have hfq (a : InfiniteAdeleRing E × 𝔸ᶠ[E]) : f (-q a) + a ∈ D := by
     rw [map_neg, neg_add_eq_sub]; exact hq a
-  -- The matrices `B` with entries in `D ∪ {0, 1}` and their frames `x⁻¹ M` are compact.
   let B : Set (Matrix ι ι (InfiniteAdeleRing E × 𝔸ᶠ[E])) :=
     Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦ insert 0 (insert 1 D)
   have hB : IsCompact B :=
@@ -96,21 +94,12 @@ theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem_of_mem_grade
   rw [← inv_mem_iff, ← map_inv] at hμ₁ hμ₂
   obtain ⟨r, hr, hrB⟩ := exists_mem_unitriangularSubgroup_mul_map_apply_mem f (map_zero f)
     (map_one f) hfq (V.strictBlockTriangular_of_mem_gradedUnipotent Y hμ₁ hμ₂)
-  have hsplit (A : Matrix ι ι (InfiniteAdeleRing E)) (B : Matrix ι ι 𝔸ᶠ[E]) :
-      ((prodRingEquiv ι _ _).symm (A, B)).map Prod.fst = A ∧
-        ((prodRingEquiv ι _ _).symm (A, B)).map Prod.snd = B := by
-    simpa only [prodRingEquiv_apply, Prod.ext_iff] using (prodRingEquiv ι _ _).apply_symm_apply _
   obtain ⟨β, hβH, hβK⟩ := hKmem μ r hr
     ⟨_, fun i _ k _ ↦ hrB i k, by
-      beta_reduce; rw [← RingHom.coe_fst (R := InfiniteAdeleRing E) (S := 𝔸ᶠ[E]), Matrix.map_mul,
-        Matrix.map_map, ← RingHom.coe_comp, RingHom.fst_comp_prod, RingHom.coe_fst, (hsplit _ _).1]
-      simp [mul_assoc]⟩
+      simp [-prodEquiv_symm_apply, f, map_fst_mul_map_prod, map_fst_prodEquiv_symm, mul_assoc]⟩
     ⟨_, fun i _ k _ ↦ hrB i k, by
-      beta_reduce; rw [← RingHom.coe_snd (R := InfiniteAdeleRing E) (S := 𝔸ᶠ[E]), Matrix.map_mul,
-        Matrix.map_map, ← RingHom.coe_comp, RingHom.snd_comp_prod, RingHom.coe_snd, (hsplit _ _).2]
-      simp [mul_assoc]⟩
+      simp [-prodEquiv_symm_apply, f, map_snd_mul_map_prod, map_snd_prodEquiv_symm, mul_assoc]⟩
   refine ⟨V.rationalEmbedding β, ?_, hβK⟩
-  -- `β` is unitriangular, so it lies in the unipotent group and hence in `R(E)`.
   refine (V.mem_besselRationalPoints_iff Y).2 ⟨β, gradedUnipotent_le_gradedBesselGroup
     (mem_gradedUnipotent_iff_blockUnitriangular.2 ?_), rfl⟩
   simpa [lev, Function.comp_def, Grading.coe_unitaryGroupEquiv] using
@@ -144,7 +133,6 @@ theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem (hN : N ≠ 
   refine ⟨β * γ, mul_mem hβ hγ, ?_⟩
   have hfac : β * γ * g = β * (γ * g * (V.besselLeviSection Y c)⁻¹) * V.besselLeviSection Y c := by
     group
-  rw [hfac]
-  exact Set.mul_mem_mul hβK ⟨c, hc, rfl⟩
+  exact hfac ▸ Set.mul_mem_mul hβK ⟨c, hc, rfl⟩
 
 end TauCeti.FramedHermitianSpace
