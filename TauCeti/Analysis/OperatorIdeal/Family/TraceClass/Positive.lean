@@ -38,9 +38,10 @@ infinite-dimensional space.
 
 The same identity computes the Hilbert–Schmidt energy of the positive square root
 `C^{1/2} = cfc Real.sqrt C` of a positive operator `C`: since `C = (C^{1/2})† C^{1/2}`, the energy
-`∑ᵢ ‖C^{1/2} bᵢ‖²` is the trace norm `‖C‖₁`. So `C^{1/2}` is Hilbert–Schmidt, hence compact,
-exactly when `C` is trace class. For the covariance operator of a Gaussian measure on a Hilbert
-space this makes `C^{1/2}` a Hilbert–Schmidt operator whose energy is the trace of the covariance.
+`∑ᵢ ‖C^{1/2} bᵢ‖²` is the trace norm `‖C‖₁`. So `C^{1/2}` is Hilbert–Schmidt exactly when `C`
+is trace class, and in that case `C^{1/2}` is compact. For the covariance operator of a Gaussian
+measure on a Hilbert space this makes `C^{1/2}` a Hilbert–Schmidt operator whose energy is the
+trace of the covariance.
 
 ## Main definitions
 
@@ -67,6 +68,8 @@ space this makes `C^{1/2}` a Hilbert–Schmidt operator whose energy is the trac
 * `ContinuousLinearMap.positiveTrace_modulus` and
   `ContinuousLinearMap.mem_traceClass_iff_positiveTrace_modulus_ne_top`: `Tr |T| = ‖T‖₁`, so that
   `T` is trace class exactly when `Tr |T| < ∞`.
+* `ContinuousLinearMap.IsPositive.adjoint_comp_cfc_sqrt`: `(C^{1/2})† C^{1/2} = C` for a positive
+  operator `C`.
 * `ContinuousLinearMap.IsPositive.hilbertSchmidtEnergy_cfc_sqrt`: `‖C^{1/2}‖_HS² = ‖C‖₁` for a
   positive operator `C`.
 * `ContinuousLinearMap.IsPositive.hilbertSchmidtEnergy_cfc_sqrt_ne_top_iff`: `C^{1/2}` is
@@ -258,15 +261,22 @@ section Sqrt
 
 variable [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)]
 
+/-- **A positive operator is the Gram operator of its square root**: `(C^{1/2})† C^{1/2} = C`,
+where `C^{1/2} = cfc Real.sqrt C`. -/
+theorem IsPositive.adjoint_comp_cfc_sqrt {C : E →L[𝕜] E} (hC : C.IsPositive) :
+    adjoint (cfc Real.sqrt C) ∘L cfc Real.sqrt C = C := by
+  -- `C^{1/2}` is self-adjoint, and `√x * √x = x` on the spectrum of `C`, which is nonnegative.
+  conv_rhs => rw [← cfc_id' ℝ C hC.isSelfAdjoint]
+  rw [IsSelfAdjoint.cfc.adjoint_eq, ← mul_def, ← cfc_mul Real.sqrt Real.sqrt C]
+  exact cfc_congr fun x hx ↦
+    Real.mul_self_sqrt (spectrum_nonneg_of_nonneg (nonneg_iff_isPositive.2 hC) hx)
+
 /-- **The Hilbert–Schmidt energy of the square root of a positive operator is its trace norm**:
 `‖C^{1/2}‖_HS² = ∑ᵢ ‖C^{1/2} bᵢ‖² = ‖C‖₁` in `ℝ≥0∞`, in every Hilbert basis `(bᵢ)`, with no
 finiteness hypothesis. Here `C^{1/2} = cfc Real.sqrt C`. -/
 theorem IsPositive.hilbertSchmidtEnergy_cfc_sqrt {C : E →L[𝕜] E} (hC : C.IsPositive)
     (b : HilbertBasis ι 𝕜 E) : (cfc Real.sqrt C).hilbertSchmidtEnergy b = C.nuclearENorm := by
-  -- `C^{1/2}` is self-adjoint with square `C`, so `C` is its Gram operator `(C^{1/2})† C^{1/2}`.
-  have hC₀ : 0 ≤ C := nonneg_iff_isPositive.2 hC
-  rw [← nuclearENorm_adjoint_comp_self, ← cfcₙ_eq_cfc, ← CFC.sqrt_eq_real_sqrt C hC₀,
-    (CFC.sqrt_nonneg C).isSelfAdjoint.adjoint_eq, ← mul_def, CFC.sqrt_mul_sqrt_self C hC₀]
+  rw [← nuclearENorm_adjoint_comp_self, hC.adjoint_comp_cfc_sqrt]
 
 /-- **The square root of a positive operator is Hilbert–Schmidt exactly when the operator is
 trace class**: `C^{1/2}` has finite Hilbert–Schmidt energy if and only if the singular values of
