@@ -204,6 +204,12 @@ private noncomputable def primitiveElement (hmin : minpoly ℤ θ = X ^ 2 - 2)
     (hKF : finrank K F = 2) : IntegralPrimitiveElement F :=
   ⟨α, adjoin_eq_top_of_sq_eq_sub_three hmin hgen hα hKF⟩
 
+/-- The underlying element of `primitiveElement` is `α`. -/
+private theorem primitiveElement_val (hmin : minpoly ℤ θ = X ^ 2 - 2)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3)
+    (hKF : finrank K F = 2) : (primitiveElement hmin hgen hα hKF).val = α :=
+  rfl
+
 /-- **The minimal polynomial of the quartic generator.** If `F` is a quadratic extension of
 `ℚ(√2)` containing `α` with `α² = θ - 3`, then `α` has minimal polynomial `X⁴ + 6X² + 7`. -/
 theorem minpoly_eq_of_sq_eq_sub_three (hmin : minpoly ℤ θ = X ^ 2 - 2)
@@ -215,7 +221,7 @@ theorem minpoly_eq_of_sq_eq_sub_three (hmin : minpoly ℤ θ = X ^ 2 - 2)
     (minpoly.isIntegrallyClosed_dvd α.isIntegral (aeval_quartic hmin hα)) ?_).symm
   have h := (primitiveElement hmin hgen hα hKF).natDegree_minpoly
   rw [← Module.finrank_mul_finrank ℚ K F, finrank_eq_two hmin hgen, hKF] at h
-  simp only [primitiveElement] at h
+  rw [primitiveElement_val] at h
   omega
 
 /-- The discriminant of `X⁴ + 6X² + 7` is `2¹⁰ · 7`. -/
@@ -246,7 +252,7 @@ theorem isUnramifiedIn_of_sq_eq_sub_three (hmin : minpoly ℤ θ = X ^ 2 - 2)
   apply not_dvd_discr_quartic hp hp2 hp7
   rw [← discr_quartic, ← minpoly_eq_of_sq_eq_sub_three hmin hgen hα hKF]
   have := (primitiveElement hmin hgen hα hKF).discr_minpoly_eq_index_sq_mul_discr
-  simp only [primitiveElement] at this
+  rw [primitiveElement_val] at this
   rw [this]
   exact h.mul_left _
 
@@ -259,7 +265,7 @@ theorem not_isUnramifiedIn_seven_of_sq_eq_sub_three (hmin : minpoly ℤ θ = X ^
   have h7 : Prime (7 : ℤ) := Int.prime_iff_natAbs_prime.mpr (by norm_num)
   rw [← not_dvd_discr_iff_isUnramifiedIn F (𝓞 F) (by exact_mod_cast h7), not_not]
   have h := (primitiveElement hmin hgen hα hKF).discr_minpoly_eq_index_sq_mul_discr
-  simp only [primitiveElement] at h
+  rw [primitiveElement_val] at h
   rw [minpoly_eq_of_sq_eq_sub_three hmin hgen hα hKF, discr_quartic] at h
   rcases h7.dvd_or_dvd (h ▸ dvd_mul_left 7 (2 ^ 10) : (7 : ℤ) ∣ _) with hi | hd
   · obtain ⟨k, hk⟩ := h7.dvd_of_dvd_pow hi
@@ -276,10 +282,9 @@ private theorem not_dvd_exponent_of_sq_eq_sub_three (hmin : minpoly ℤ θ = X ^
     ¬p ∣ α.exponent := by
   have := (primitiveElement hmin hgen hα hKF).not_dvd_exponent_of_not_dvd_discr_minpoly
     (p := p) (by
-      simp only [primitiveElement]
-      rw [minpoly_eq_of_sq_eq_sub_three hmin hgen hα hKF, discr_quartic]
+      rw [primitiveElement_val, minpoly_eq_of_sq_eq_sub_three hmin hgen hα hKF, discr_quartic]
       exact not_dvd_discr_quartic hp hp2 hp7)
-  simpa only [primitiveElement] using this
+  rwa [primitiveElement_val] at this
 
 /-! ### Special inert primes -/
 
@@ -351,8 +356,7 @@ private theorem isSpecialInert_of_not_isSquare (hmin : minpoly ℤ θ = X ^ 2 - 
   have hexp := not_dvd_exponent_of_sq_eq_sub_three hmin hgen hα hKF hp.out hp2 hp7
   set Q : ℤ[X] := X ^ 2 - C (c - 3) with hQdef
   have hQmap : Q.map (Int.castRingHom (ZMod p)) = X ^ 2 - C ((c : ZMod p) - 3) := by
-    rw [hQdef, Polynomial.map_sub, Polynomial.map_pow, map_X, Polynomial.map_C, map_sub,
-      eq_intCast, map_ofNat]
+    simp [hQdef, C_ofNat]
   have hQ : Q.map (Int.castRingHom (ZMod p)) ∈ NumberField.RingOfIntegers.monicFactorsMod α p := by
     rw [NumberField.RingOfIntegers.mem_monicFactorsMod_iff, hQmap]
     refine ⟨irreducible_of_degree_le_three_of_not_isRoot ?_ fun x hx ↦ hsq ⟨x, ?_⟩,
@@ -376,8 +380,8 @@ private theorem isSpecialInert_of_not_isSquare (hmin : minpoly ℤ θ = X ^ 2 - 
     refine liesOver_span_sub_intCast hmin hgen hc P IsPrime.ne_top' ?_ ?_ <;> rw [hPeq]
     · exact subset_span (by simp)
     · refine subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton_iff.mpr ?_))
-      rw [map_sub, algebraMap_eq_sq_add hα, map_intCast, hQdef, map_sub, map_pow, aeval_X, aeval_C,
-        algebraMap_int_eq, eq_intCast, Int.cast_sub, Int.cast_ofNat]
+      rw [map_sub, algebraMap_eq_sq_add hα]
+      simp [hQdef, map_ofNat]
       ring
   have hv := span_sub_intCast_mem_primesOver hmin hgen hc
   have : (span {(p : 𝓞 K), θ - c}).LiesOver (span {(p : ℤ)}) := hv.2
