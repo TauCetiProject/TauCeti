@@ -52,22 +52,23 @@ namespace Matrix
 variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι] {A : Matrix ι ι 𝕜}
 
 /-- Orthonormal families of the Euclidean space, read on coordinates, are the families of
-coordinate vectors with `uₐ* u_b = δₐ_b`; on them the Euclidean quadratic form of `A` is
-`re (uₐ* A uₐ)`. So the values of `∑ₐ re (uₐ* A uₐ)` over coordinate families with
-`uₐ* u_b = δₐ_b` are those of `∑ₐ re ⟪A wₐ, wₐ⟫` over orthonormal families `(wₐ)`. -/
+coordinate vectors with `uₐ* u_b = δₐ_b` (`EuclideanSpace.orthonormal_toLp_iff_star_dotProduct`);
+on them the Euclidean quadratic form of `A` is `re (uₐ* A uₐ)`. So the values of
+`∑ₐ re (uₐ* A uₐ)` over coordinate families with `uₐ* u_b = δₐ_b` are those of
+`∑ₐ re ⟪A wₐ, wₐ⟫` over orthonormal families `(wₐ)`. -/
 private theorem setOf_sum_re_star_dotProduct_mulVec_eq (A : Matrix ι ι 𝕜) (k : ℕ) :
     {t | ∃ u : Fin k → ι → 𝕜, (∀ a b, star (u a) ⬝ᵥ u b = if a = b then 1 else 0) ∧
         t = ∑ a, RCLike.re (star (u a) ⬝ᵥ (A *ᵥ u a))} =
       {s | ∃ w : Fin k → EuclideanSpace 𝕜 ι, Orthonormal 𝕜 w ∧
         ∑ a, RCLike.re ⟪toEuclideanLin A (w a), w a⟫_𝕜 = s} := by
   ext t
-  simp_rw [Set.mem_ofPred_eq, re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec,
-    orthonormal_iff_ite, EuclideanSpace.inner_eq_star_dotProduct]
+  simp_rw [Set.mem_ofPred_eq, re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec]
   constructor
   · rintro ⟨u, hu, rfl⟩
-    exact ⟨fun a ↦ WithLp.toLp 2 (u a), fun a b ↦ by simpa [dotProduct_comm] using hu a b, rfl⟩
+    exact ⟨fun a ↦ WithLp.toLp 2 (u a),
+      EuclideanSpace.orthonormal_toLp_iff_star_dotProduct.2 hu, rfl⟩
   · rintro ⟨w, hw, rfl⟩
-    exact ⟨fun a ↦ (w a).ofLp, fun a b ↦ by simpa [dotProduct_comm] using hw a b, rfl⟩
+    exact ⟨fun a ↦ (w a).ofLp, EuclideanSpace.orthonormal_toLp_iff_star_dotProduct.1 hw, rfl⟩
 
 /-- **Ky Fan's maximum principle for Hermitian matrices.** For `k ≤ card ι`, the sum
 `λ₀ + ⋯ + λₖ₋₁` of the `k` largest eigenvalues of `A` is the largest value of

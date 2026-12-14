@@ -125,7 +125,9 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
   `Matrix.GeneralLinearGroup.continuous_toEuclideanCLE`);
 * `TauCeti.matrixUnitaryContinuousMulEquivEuclidean` — topological group isomorphism induced by
   `Matrix.toEuclideanCLM` identifying unitary matrices with unitary operators on
-  `EuclideanSpace 𝕜 ι`.
+  `EuclideanSpace 𝕜 ι`;
+* `EuclideanSpace.orthonormal_toLp_iff_star_dotProduct` — a family of coordinate vectors is
+  orthonormal in Euclidean space exactly when `star (u a) ⬝ᵥ u b = δₐ_b`.
 -/
 
 public section
@@ -187,6 +189,18 @@ theorem euclideanEntryCLM_comp_toEuclideanCLM (i j : ι)
   simp only [euclideanEntryCLM_toEuclideanCLM, Matrix.mul_apply]
 
 end TauCeti
+
+namespace EuclideanSpace
+
+/-- A family of coordinate vectors is orthonormal in Euclidean space exactly when its
+coordinate Gram matrix is the identity, `star (u a) ⬝ᵥ u b = δₐ_b`. -/
+theorem orthonormal_toLp_iff_star_dotProduct {𝕜 ι κ : Type*} [RCLike 𝕜] [Fintype ι]
+    [DecidableEq κ] {u : κ → ι → 𝕜} :
+    Orthonormal 𝕜 (fun a ↦ WithLp.toLp 2 (u a)) ↔
+      ∀ a b, star (u a) ⬝ᵥ u b = if a = b then 1 else 0 := by
+  simp_rw [orthonormal_iff_ite, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+
+end EuclideanSpace
 
 namespace Matrix
 

@@ -37,6 +37,9 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 
 * `TauCeti.WeightedGraph.normalizedLaplacian_mulVec_sqrt_degree`: with positive degrees, the
   vector of square roots of the degrees lies in the kernel of the normalized Laplacian.
+* `TauCeti.WeightedGraph.sqrt_mul_dotProduct_sqrt_mul`: with nonnegative degrees, the
+  substitution `u = D^{1/2} Y` carries the degree-weighted inner product `∑ᵢ dᵢ Yᵢ Zᵢ` to the dot
+  product.
 * `TauCeti.WeightedGraph.normalizedLaplacian_apply_self_of_nonneg`: at a vertex of nonnegative
   degree, the diagonal entry is `(dᵢ - Wᵢᵢ) / dᵢ`.
 * `TauCeti.WeightedGraph.trace_normalizedLaplacian_le`: the trace of the normalized Laplacian
@@ -263,6 +266,16 @@ theorem diagonal_inv_sqrt_degree_mulVec_sqrt_mul {W : Matrix V V ℝ}
     diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ (fun i ↦ √(degree W i) * g i) = g := by
   ext i
   simp [mulVec_diagonal, (Real.sqrt_pos.2 (hdeg i)).ne']
+
+omit [DecidableEq V] in
+/-- With nonnegative degrees, the substitution `u = D^{1/2} Y` carries the degree-weighted inner
+product `∑ᵢ dᵢ Yᵢ Zᵢ` to the dot product: `(D^{1/2} Y) ⬝ᵥ (D^{1/2} Z) = ∑ᵢ dᵢ Yᵢ Zᵢ`. -/
+theorem sqrt_mul_dotProduct_sqrt_mul {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ degree W i)
+    (Y Z : V → ℝ) :
+    (fun i ↦ √(degree W i) * Y i) ⬝ᵥ (fun i ↦ √(degree W i) * Z i) =
+      ∑ i, degree W i * Y i * Z i :=
+  sum_congr rfl fun i _ ↦ by
+    rw [mul_mul_mul_comm, Real.mul_self_sqrt (hdeg i), mul_assoc]
 
 /-- With positive degrees, the vector of square roots of the degrees lies in the kernel of the
 normalized Laplacian. -/

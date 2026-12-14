@@ -32,10 +32,12 @@ eigenmap can be taken constant.
 
 * `TauCeti.WeightedGraph.isLeast_laplacianEigenmap`: the least energy of a degree-orthonormal
   family of `k ≤ card V` functions is the sum of the `k` smallest eigenvalues of `𝓛`.
-* `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec_inv_sqrt_mul_eq`: for a unit eigenvector `u`
-  of `𝓛` with eigenvalue `μ`, the function `D^{-1/2} u` has energy `μ`.
-* `TauCeti.WeightedGraph.sqrt_mul_dotProduct_sqrt_mul`: the substitution `u = D^{1/2} Y` carries
-  the degree-weighted inner product to the dot product.
+* `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec_inv_sqrt_mul_eq`: for an eigenvector `u` of
+  `𝓛` with eigenvalue `μ`, the function `D^{-1/2} u` has energy `μ (u ⬝ u)`, which is `μ` for a
+  unit eigenvector.
+
+The substitution `u = D^{1/2} Y` carries the degree-weighted inner product to the dot product
+(`TauCeti.WeightedGraph.sqrt_mul_dotProduct_sqrt_mul`).
 
 ## References
 
@@ -51,17 +53,7 @@ open Finset Matrix
 
 namespace TauCeti.WeightedGraph
 
-variable {V : Type*} [Fintype V] {W : Matrix V V ℝ}
-
-/-- With nonnegative degrees, the substitution `u = D^{1/2} Y` carries the degree-weighted inner
-product `∑ᵢ dᵢ Yᵢ Zᵢ` to the dot product: `(D^{1/2} Y) ⬝ᵥ (D^{1/2} Z) = ∑ᵢ dᵢ Yᵢ Zᵢ`. -/
-theorem sqrt_mul_dotProduct_sqrt_mul (hdeg : ∀ i, 0 ≤ degree W i) (Y Z : V → ℝ) :
-    (fun i ↦ √(degree W i) * Y i) ⬝ᵥ (fun i ↦ √(degree W i) * Z i) =
-      ∑ i, degree W i * Y i * Z i :=
-  sum_congr rfl fun i _ ↦ by
-    linear_combination (Y i * Z i) * Real.mul_self_sqrt (hdeg i)
-
-variable [DecidableEq V]
+variable {V : Type*} [Fintype V] [DecidableEq V] {W : Matrix V V ℝ}
 
 /-- **Laplacian eigenmaps.** For a symmetric weight matrix with positive degrees and
 `k ≤ card V`, the least value of the energy `∑ₐ Yₐᵀ L Yₐ` over families `Y₀, …, Yₖ₋₁` of functions
@@ -93,20 +85,20 @@ theorem isLeast_laplacianEigenmap (hW : W.IsSymm) (hdeg : ∀ i, 0 < degree W i)
       simpa only [hu] using hu' a b
     · simp only [← dotProduct_normalizedLaplacian_mulVec_sqrt_mul hdeg, hu]
 
-/-- **The energy of an eigenvector coordinate.** With positive degrees, if `u` is a unit
+/-- **The energy of an eigenvector coordinate.** With positive degrees, if `u` is an
 eigenvector of the normalized Laplacian with eigenvalue `μ`, then `Y = D^{-1/2} u` has energy
-`Yᵀ L Y = μ`. Since `D^{1/2} Y = u`, `sqrt_mul_dotProduct_sqrt_mul` turns orthonormality of
-eigenvectors `u₀, …, uₖ₋₁` into degree-weighted orthonormality of the `Yₐ`; for eigenvectors of the
-`k` smallest eigenvalues the family `(Yₐ)` therefore attains the least energy of
-`isLeast_laplacianEigenmap`. -/
+`Yᵀ L Y = μ (u ⬝ u)`, which is `μ` for a unit eigenvector. Since `D^{1/2} Y = u`,
+`sqrt_mul_dotProduct_sqrt_mul` turns orthonormality of eigenvectors `u₀, …, uₖ₋₁` into
+degree-weighted orthonormality of the `Yₐ`; for eigenvectors of the `k` smallest eigenvalues the
+family `(Yₐ)` therefore attains the least energy of `isLeast_laplacianEigenmap`. -/
 theorem dotProduct_laplacian_mulVec_inv_sqrt_mul_eq (hdeg : ∀ i, 0 < degree W i)
-    {u : V → ℝ} {μ : ℝ} (hu : u ⬝ᵥ u = 1) (hμ : normalizedLaplacian W *ᵥ u = μ • u) :
+    {u : V → ℝ} {μ : ℝ} (hμ : normalizedLaplacian W *ᵥ u = μ • u) :
     (fun i ↦ (√(degree W i))⁻¹ * u i) ⬝ᵥ
-      (laplacian W *ᵥ fun i ↦ (√(degree W i))⁻¹ * u i) = μ := by
+      (laplacian W *ᵥ fun i ↦ (√(degree W i))⁻¹ * u i) = μ * (u ⬝ᵥ u) := by
   have hu' (i : V) (y : ℝ) : √(degree W i) * ((√(degree W i))⁻¹ * y) = y :=
     mul_inv_cancel_left₀ (Real.sqrt_pos.2 (hdeg i)).ne' y
   rw [← dotProduct_normalizedLaplacian_mulVec_sqrt_mul hdeg]
   simp only [hu']
-  rw [hμ, dotProduct_smul, hu, smul_eq_mul, mul_one]
+  rw [hμ, dotProduct_smul, smul_eq_mul]
 
 end TauCeti.WeightedGraph
