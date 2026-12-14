@@ -37,7 +37,7 @@ spaces `𝒞^s = B^s_{∞,∞}`, and for positive non-integer `s = k + α` the H
   for the Hölder spaces `C^{k,α}(E)` of finite bundle atlases
   (`TauCeti.FiniteBundleAtlas.MemHolderSection`). The operator `P` maps the distributional section
   of every `C^{j,α}` section of `E`, not only of the smooth ones, to the distributional section of a
-  `C^{k,α}` section of `F`
+  `C^{k,α'}` section of `F` whenever `k + α' + m ≤ j + α`
   (`MemHolderSection.exists_memHolderSection_ofSection_eq_extendBundleDistributionCLM`, in the
   namespace `TauCeti.FiniteBundleAtlas`). If `P` is elliptic and `P u` is the distributional
   section of a `C^{k,α}` section of `F`, then `u` is the distributional section of a `C^{j,α}`
@@ -487,22 +487,25 @@ namespace FiniteBundleAtlas
 omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
 /-- **Pseudodifferential operators on Hölder sections.** Let `A` and `A'` be finite bundle atlases
 of `E` and `F`, so that `M` is compact, and let `P : Γ(E) → Γ(F)` be a classical pseudodifferential
-operator of integer order `m = j - k`. For `0 < α < 1`, the image under `P` of the distributional
-section of a `C^{j,α}` section `w` of `E` is the distributional section of a `C^{k,α}` section of
-`F`. Here `w` need not be smooth, and `C^{j,α}` regularity is read in the charts of `A`. -/
+operator of order `m`. For exponents `0 < α, α' < 1` and natural numbers `j`, `k` with
+`k + α' + m ≤ j + α`, the image under `P` of the distributional section of a `C^{j,α}` section `w`
+of `E` is the distributional section of a `C^{k,α'}` section of `F`. Here `w` need not be smooth,
+and `C^{j,α}` regularity is read in the charts of `A`. -/
 theorem MemHolderSection.exists_memHolderSection_ofSection_eq_extendBundleDistributionCLM
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hkj : (k : ℝ) + m = j)
-    (hα0 : 0 < α) (hα1 : α < 1) {w : ∀ x, E x} (hw : A.MemHolderSection j α w) :
-    ∃ w' : ∀ x, F x, A'.MemHolderSection k α w' ∧
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {α' : ℝ≥0}
+    (hm : (k : ℝ) + α' + m ≤ j + α) (hα0 : 0 < α) (hα1 : α < 1) (hα0' : 0 < α') (hα1' : α' < 1)
+    {w : ∀ x, E x} (hw : A.MemHolderSection j α w) :
+    ∃ w' : ∀ x, F x, A'.MemHolderSection k α' w' ∧
       BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) W w' =
         (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
           (BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) V w) := by
   let φ : ContDiffBump (0 : CoordinateSpace n) := default
-  refine (exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt A' φ hα0 hα1).2
+  refine (exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt A' φ hα0' hα1').2
     fun x ↦ ?_
-  rw [show (k + α : ℝ) = (j + α) - m by linarith]
-  exact ((exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt A φ hα0 hα1).1
-    ⟨w, hw, rfl⟩ x).extendBundleDistributionCLM_sectionPseudodifferentialCLM hP
+  -- `P` loses `m` orders of local Hölder–Zygmund regularity, and `k + α' ≤ j + α - m`.
+  exact (((exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt A φ hα0 hα1).1
+    ⟨w, hw, rfl⟩ x).extendBundleDistributionCLM_sectionPseudodifferentialCLM hP).mono
+      (by linarith) le_rfl
 
 end FiniteBundleAtlas
 

@@ -1125,7 +1125,8 @@ theorem exists_eLpNorm_gradient_ball_le_of_setAverage_le (hn : n ≠ 0) {p q : �
   obtain ⟨H, -, hHle, hHh⟩ := hD _ hhq (HasCompactSupport.intro hζc fun x hx => by
     simp [gradient_of_notMem_tsupport hx])
   have hHp : MemLp H p volume :=
-    hHle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hhq.eLpNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp1).ne').2 <|
+      hHle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hhq.eLpNorm_lt_top)
   obtain ⟨hG₁p, hG₁le⟩ := memLp_and_eLpNorm_le_divergenceDatum ha hbd hLam u (G := G)
     measurableSet_ball hp1 hζ.continuous hζle (by positivity) hgζk hζ0 hgζ0 m hvum hGp
   -- The whole-space estimate for the cutoff `ζ (u - m)`.

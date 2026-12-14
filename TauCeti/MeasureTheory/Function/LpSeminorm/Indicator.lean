@@ -205,7 +205,8 @@ theorem MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt_of_sigmaFinite_tri
   · exact ⟨∅, @MeasurableSet.empty _ m, by simp,
       by simpa [hf.aestronglyMeasurable] using pos_iff_ne_zero.2 hε⟩
   obtain ⟨s, hsm, hs, hsε⟩ := exists_setLIntegral_compl_lt_of_sigmaFinite_trim hm
-    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp₀ hp_top hf.aestronglyMeasurable).1 hf).ne
+    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp₀ hp_top hf.aestronglyMeasurable).1
+      hf.eLpNorm_lt_top).ne
     (ε := ε ^ p.toReal) (by simp [hε])
   refine ⟨s, hsm, hs, ?_⟩
   rwa [eLpNorm_indicator_eq_eLpNorm_restrict (hm _ hsm).compl.nullMeasurableSet,

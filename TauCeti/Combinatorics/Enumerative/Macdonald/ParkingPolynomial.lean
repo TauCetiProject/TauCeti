@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Tactic.Order
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Finite parking polynomials
@@ -67,6 +68,55 @@ def parkingPolynomial (n m : ℕ) : ParkingPoly m := by
     ∑ w ∈ (Finset.univ.filter (fun w : Fin n → Fin m ↦ wordParking a w)),
       MvPolynomial.C (q ^ wordDinv a w * t ^ area a) * ∏ i, MvPolynomial.X (w i)
 
+/-- The two-row area sequence `[0, 1]` satisfies both Dyck-area conditions. -/
+theorem dyckArea_zero_one : DyckArea (fun i : Fin 2 ↦ i) := by
+  constructor
+  · intro i
+    exact le_rfl
+  · intro i j hij
+    omega
+
+/-- The sequence `[0, 0, 2]` satisfies every row bound but fails the adjacent-row bound. -/
+theorem rowBounds_zero_zero_two_and_not_dyckArea :
+    (∀ i : Fin 3, ((if i = 2 then 2 else 0 : Fin 3)).val ≤ i.val) ∧
+      ¬ DyckArea (fun i : Fin 3 ↦ if i = 2 then 2 else 0) := by
+  constructor
+  · intro i
+    split_ifs <;> omega
+  · intro h
+    have hadj := h.2 (1 : Fin 3) (2 : Fin 3) (by decide)
+    simp at hadj
+
+/-- On area sequence `[0, 1]`, decreasing labels `[1, 0]` form a parking word. -/
+theorem wordParking_zero_one_one_zero :
+    wordParking (fun i : Fin 2 ↦ i) (fun i : Fin 2 ↦ 1 - i) := by
+  intro i j hij _
+  have hi : i = 0 := by
+    apply Fin.ext
+    omega
+  have hj : j = 1 := by
+    apply Fin.ext
+    omega
+  subst i
+  subst j
+  decide
+
+/-- On area sequence `[0, 1]`, increasing labels `[0, 1]` do not form a parking word. -/
+theorem not_wordParking_zero_one_zero_one :
+    ¬ wordParking (fun i : Fin 2 ↦ i) (fun i : Fin 2 ↦ i) := by
+  intro h
+  have hlabels := h (0 : Fin 2) (1 : Fin 2) (by decide) (by decide)
+  simp at hlabels
+
+/-- Rows zero and one form a primary attack in the constant two-row area sequence. -/
+theorem primaryAttack_zero_zero : attack (fun _ : Fin 2 ↦ 0) 0 1 := by
+  exact Or.inl ⟨by decide, rfl⟩
+
+/-- Rows two and one form a secondary attack in area sequence `[0, 1, 0]`. -/
+theorem secondaryAttack_zero_one_zero :
+    attack (fun i : Fin 3 ↦ if i = 1 then 1 else 0) 2 1 := by
+  exact Or.inr ⟨by decide, by decide⟩
+
 private lemma dyckArea_fin_one (a : Fin 1 → Fin 1) : DyckArea a := by
   constructor
   · intro i
@@ -92,11 +142,6 @@ private lemma wordDinv_fin_one (a : Fin 1 → Fin 1) (w : Fin 1 → Fin m) :
 private lemma area_fin_one (a : Fin 1 → Fin 1) : area a = 0 := by
   simp [area]
 
-private lemma prod_X_fin_one (w : Fin 1 → Fin m) :
-    (∏ i : Fin 1, (MvPolynomial.X (w i) : ParkingPoly m)) =
-      (MvPolynomial.X (w 0) : ParkingPoly m) := by
-  simp
-
 /-- The size-one parking polynomial is the sum of the finite alphabet variables. -/
 theorem parkingPolynomial_one (m : ℕ) :
     parkingPolynomial 1 m = ∑ i : Fin m, MvPolynomial.X i := by
@@ -108,7 +153,7 @@ theorem parkingPolynomial_one (m : ℕ) :
       (Equiv.sum_comp (Equiv.funUnique (Fin 1) (Fin m))
         (fun i : Fin m ↦ (MvPolynomial.X i : ParkingPoly m)))
   simpa [parkingPolynomial, dyckArea_fin_one, wordParking_fin_one,
-    wordDinv_fin_one, area_fin_one, prod_X_fin_one] using hlabels
+    wordDinv_fin_one, area_fin_one, Fin.prod_univ_one] using hlabels
 
 end
 
