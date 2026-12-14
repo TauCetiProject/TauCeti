@@ -94,9 +94,7 @@ theorem chainPayoff_append (μ : Measure α) (w w' : List α) :
 /-- The chain payoff of `w` is the reciprocal of the probability `Π_{a ∈ w} μ.real {a}` of `w`. -/
 theorem chainPayoff_eq_inv_prod (μ : Measure α) (w : List α) :
     chainPayoff μ w = ((w.map fun a ↦ μ.real {a}).prod)⁻¹ := by
-  induction w with
-  | nil => simp
-  | cons a w ih => rw [chainPayoff_cons, ih, List.map_cons, List.prod_cons, mul_inv]
+  rw [chainPayoff_def, List.prod_inv, List.map_map, Function.comp_def]
 
 /-- The chain payoff is nonnegative. -/
 theorem chainPayoff_nonneg (μ : Measure α) (w : List α) : 0 ≤ chainPayoff μ w := by
@@ -123,8 +121,8 @@ theorem correlation_def (μ : Measure α) (u v : List α) :
 /-- The correlation written with `u.drop (u.length - k)`, the last `k` letters of `u`. -/
 theorem correlation_eq_sum_drop (μ : Measure α) (u v : List α) :
     correlation μ u v = ∑ k ∈ Finset.Icc 1 (min u.length v.length),
-      if u.drop (u.length - k) = v.take k then chainPayoff μ (v.take k) else 0 :=
-  (rfl)
+      if u.drop (u.length - k) = v.take k then chainPayoff μ (v.take k) else 0 := by
+  simp only [correlation_def, List.rtake_eq_drop]
 
 /-- The correlation of the empty word with any word is `0`. -/
 @[simp]

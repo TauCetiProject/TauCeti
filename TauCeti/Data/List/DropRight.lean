@@ -21,9 +21,14 @@ namespace List
 
 variable {α : Type*} {l₁ l₂ : List α} {n : ℕ}
 
+/-- The last `n` entries of `l` are the entries of `l` after the first `l.length - n`. -/
+theorem rtake_eq_drop (l : List α) (n : ℕ) : l.rtake n = l.drop (l.length - n) := by
+  rw [rtake]
+
 /-- The last `n` entries of `l` form a suffix of `l`. -/
-theorem rtake_suffix (l : List α) (n : ℕ) : l.rtake n <:+ l :=
-  drop_suffix _ _
+theorem rtake_suffix (l : List α) (n : ℕ) : l.rtake n <:+ l := by
+  rw [rtake_eq_drop]
+  exact drop_suffix _ _
 
 /-- The list of the last `n` entries of `l` has length `min n l.length`. -/
 @[simp]
