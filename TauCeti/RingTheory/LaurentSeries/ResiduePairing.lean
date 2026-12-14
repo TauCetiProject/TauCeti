@@ -79,7 +79,8 @@ theorem residueProductPairing_apply (f g : R⸨X⸩) :
 
 /-- The residue pairing `Res(f dg)` is the residue product pairing of `f` with `g'`. -/
 theorem residuePairing_eq_residueProductPairing (f g : R⸨X⸩) :
-    residuePairing R f g = residueProductPairing R f (derivative R g) := (rfl)
+    residuePairing R f g = residueProductPairing R f (derivative R g) := by
+  rw [residuePairing_apply, residueProductPairing_apply]
 
 /-- Integration by parts for formal residues: `Res(f dg) = -Res(g df)`. -/
 theorem residuePairing_eq_neg_swap (f g : R⸨X⸩) :

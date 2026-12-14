@@ -272,8 +272,8 @@ theorem maurerCartanLiftEquiv_mul {φ₁ φ₂ : C ≃ₗ⁅R⁆ C} {θ₁ θ₂
   -- The central corrections add up because `φ₁` preserves the residue product pairing.
   have hB := h₁.residueProductPairing_map_map θ₂ (φ₂ ((ofProd cΦ).symm v).1)
   simp only [ofProd_symm_maurerCartanLiftEquiv, mul_apply_eq_comp, map_add,
-    LinearMap.add_apply, hB, neg_add, add_assoc, Prod.mk.injEq, true_and]
-  rw [add_comm (TrivialLieModule.equiv R C R |>.symm _)]
+    LinearMap.add_apply, hB, neg_add, Prod.mk.injEq, true_and]
+  abel
 
 /-- The lift of the inverse pair `(φ⁻¹, -φ⁻¹ θ)` is the inverse of the lift. -/
 theorem maurerCartanLiftEquiv_inv :
