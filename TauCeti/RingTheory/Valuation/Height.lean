@@ -285,33 +285,13 @@ theorem ringKrullDim_eq_ringKrullDim_add_ringKrullDim_mapResidue {B : ValuationS
 exactly one coarsening of height `i`. -/
 theorem existsUnique_le_ringKrullDim_eq {d i : ℕ} (hA : ringKrullDim A = d) (hi : i ≤ d) :
     ∃! B : ValuationSubring K, A ≤ B ∧ ringKrullDim B = i := by
-  have hle (S : {S // A ≤ S}) : coheight S ≤ d := by
-    have := coheight_le_krullDim S
-    rw [← ringKrullDim_eq_krullDim_overring, hA] at this
-    exact_mod_cast this
-  have hfin (S : {S // A ≤ S}) : coheight S ≠ ⊤ := ((hle S).trans_lt (by simp)).ne
-  have hinj : Function.Injective (coheight (α := {S // A ≤ S})) :=
-    StrictAnti.injective fun S T hST ↦ coheight_strictAnti hST (hfin T).lt_top
-  have hcard := (ringKrullDim_eq_krullDim_overring A ▸ hA :)
-  rw [krullDim_eq_natCast_iff_natCard_eq] at hcard
-  have : Finite {S // A ≤ S} := Nat.finite_of_card_ne_zero (by omega)
-  -- the coheights are `d + 1` distinct numbers in `[0, d]`, so each of them occurs
-  let φ (S : {S // A ≤ S}) : Fin (d + 1) :=
-    ⟨(coheight S).toNat, Nat.lt_succ_of_le (ENat.toNat_le_of_le_natCast (hle S))⟩
-  have hφ : Function.Bijective φ := by
-    refine Function.Injective.bijective_of_nat_card_le (fun S T hST ↦ hinj ?_) (by simp [hcard])
-    rw [← ENat.natCast_toNat (hfin S), ← ENat.natCast_toNat (hfin T)]
-    exact congrArg _ (Fin.val_eq_of_eq hST)
-  have hcoe (S : {S // A ≤ S}) : ringKrullDim S.val = (φ S : ℕ) := by
-    rw [ringKrullDim_eq_coheight, ← ENat.natCast_toNat (hfin S)]
-    simp only [φ]
-    norm_cast
-  obtain ⟨S, hS⟩ := hφ.2 ⟨i, Nat.lt_succ_of_le hi⟩
-  refine ⟨S.val, ⟨S.property, by rw [hcoe, hS]⟩, fun B ⟨hB, hBi⟩ ↦ ?_⟩
-  have : φ ⟨B, hB⟩ = φ S := Fin.ext (by
-    rw [hS]
-    exact_mod_cast (hcoe ⟨B, hB⟩).symm.trans hBi)
-  exact congrArg Subtype.val (hφ.1 this)
+  obtain ⟨S, hS, huniq⟩ :=
+    existsUnique_coheight_eq_of_krullDim_eq (ringKrullDim_eq_krullDim_overring A ▸ hA) hi
+  refine ⟨S.val, ⟨S.property, by rw [ringKrullDim_eq_coheight, hS]; norm_cast⟩,
+    fun B ⟨hB, hBi⟩ ↦ congrArg Subtype.val (huniq ⟨B, hB⟩ ?_)⟩
+  have := ringKrullDim_eq_coheight ⟨B, hB⟩
+  rw [hBi] at this
+  exact_mod_cast this.symm
 
 /-- **The induced valuation on the residue field of a coarsening.** If `A` has height `d` and its
 coarsening `B` has height `i`, then the image of `A` in the residue field `κ(B)` has height

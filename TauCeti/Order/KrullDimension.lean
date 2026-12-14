@@ -36,6 +36,7 @@ extended above its last element. In topology this gives `dim Z + 1 ≤ dim Y` fo
 
 Finally, a linear order has Krull dimension `n` exactly when it has `n + 1` elements: an infinite
 linear order contains strict chains of every length, and a finite one is a single strict chain.
+Such an order then has exactly one element of each coheight `i ≤ n`.
 This computes the height of a valuation ring, whose prime ideals form a chain, as the number of
 its nonzero prime ideals.
 
@@ -54,6 +55,8 @@ its nonzero prime ideals.
   `f : α → β` taking no maximal value.
 * `Order.krullDim_eq_natCast_iff_natCard_eq`: a linear order has Krull dimension `n` exactly when
   it has `n + 1` elements.
+* `Order.existsUnique_coheight_eq_of_krullDim_eq`: a linear order of Krull dimension `d` has
+  exactly one element of each coheight `i ≤ d`.
 
 ## Implementation notes
 
@@ -211,5 +214,30 @@ theorem krullDim_eq_natCast_iff_natCard_eq {α : Type*} [LinearOrder α] {n : �
   have hk : ((Nat.card α - 1 : ℕ) : WithBot ℕ∞) = n := (key _ (by omega)).symm.trans h
   have : Nat.card α - 1 = n := by exact_mod_cast hk
   omega
+
+/-- **A linear order of Krull dimension `d` has exactly one element of each coheight `i ≤ d`.**
+Its coheights are `d + 1` distinct numbers in `[0, d]`, so each of them occurs. -/
+theorem existsUnique_coheight_eq_of_krullDim_eq {α : Type*} [LinearOrder α] {d i : ℕ}
+    (h : krullDim α = d) (hi : i ≤ d) : ∃! a : α, coheight a = i := by
+  have hle (a : α) : coheight a ≤ d := by
+    have := coheight_le_krullDim a
+    rw [h] at this
+    exact_mod_cast this
+  have hfin (a : α) : coheight a ≠ ⊤ := ((hle a).trans_lt (by simp)).ne
+  have hinj : Function.Injective (coheight (α := α)) :=
+    StrictAnti.injective fun a b hab ↦ coheight_strictAnti hab (hfin b).lt_top
+  have hcard := krullDim_eq_natCast_iff_natCard_eq.mp h
+  have : Finite α := Nat.finite_of_card_ne_zero (by omega)
+  let φ (a : α) : Fin (d + 1) :=
+    ⟨(coheight a).toNat, Nat.lt_succ_of_le (ENat.toNat_le_of_le_natCast (hle a))⟩
+  have hcoe (a : α) : coheight a = (φ a : ℕ) := by
+    simp only [φ]
+    exact (ENat.natCast_toNat (hfin a)).symm
+  have hφ : Function.Bijective φ :=
+    Function.Injective.bijective_of_nat_card_le (fun a b hab ↦ hinj (by rw [hcoe a, hcoe b, hab]))
+      (by simp [hcard])
+  obtain ⟨a, ha⟩ := hφ.2 ⟨i, Nat.lt_succ_of_le hi⟩
+  have hai : coheight a = i := by rw [hcoe, ha]
+  exact ⟨a, hai, fun b hb ↦ hinj (hb.trans hai.symm)⟩
 
 end Order
