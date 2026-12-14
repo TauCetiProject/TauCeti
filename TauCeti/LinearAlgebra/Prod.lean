@@ -61,6 +61,8 @@ quadratic forms with the subgroup preserving both summands.
   `f.coprod (-g)` are surjective if and only if `range f ⊔ range g = ⊤`;
   `LinearMap.surjective_coprod_of_surjective_left`: `f.coprod g` is onto when `f` is.
 * `LinearMap.prodMap_inj`: products of linear maps are equal exactly when their factors are.
+* `LinearMap.prodMap_eq_zero_iff`: a product of linear maps vanishes exactly when both factors do.
+* `LinearMap.prodMap_sub`: the product of differences is the difference of products.
 * `Submodule.prod_le_prod_iff`: `p.prod q ≤ p'.prod q'` exactly when `p ≤ p'` and `q ≤ q'`.
 * `LinearMap.injective_prodMap`, `LinearMap.surjective_prodMap`: a product of injective, resp.
   surjective, linear maps is injective, resp. surjective, stated for the coercion of
@@ -400,6 +402,12 @@ theorem prodMap_inj {f f' : M₁ →ₗ[R] M₃} {g g' : M₂ →ₗ[R] M₄} :
   · simpa using congrArg Prod.fst (LinearMap.congr_fun h (x, 0))
   · simpa using congrArg Prod.snd (LinearMap.congr_fun h (0, y))
 
+/-- A componentwise product of linear maps vanishes exactly when both factors do. -/
+@[simp]
+theorem prodMap_eq_zero_iff {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} :
+    f.prodMap g = 0 ↔ f = 0 ∧ g = 0 := by
+  rw [← prodMap_zero, prodMap_inj]
+
 /-- A product of injective linear maps is injective, stated for the coercion of `f.prodMap g`. -/
 theorem injective_prodMap {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (hf : Function.Injective f)
     (hg : Function.Injective g) : Function.Injective (f.prodMap g) := hf.prodMap hg
@@ -509,6 +517,12 @@ end Semiring
 
 /-- The difference coproduct `(x, y) ↦ f x - g y` of two linear maps is surjective if and only if
 their ranges together span the codomain. -/
+theorem prodMap_sub {R M₁ M₂ M₃ M₄ : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁]
+    [AddCommMonoid M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃] [AddCommGroup M₄]
+    [Module R M₄] (f₁ f₂ : M₁ →ₗ[R] M₃) (g₁ g₂ : M₂ →ₗ[R] M₄) :
+    (f₁ - f₂).prodMap (g₁ - g₂) = f₁.prodMap g₁ - f₂.prodMap g₂ := by
+  ext <;> simp
+
 theorem surjective_coprod_neg_iff {R M₁ M₂ M₃ : Type*} [Ring R]
     [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
     [AddCommGroup M₃] [Module R M₃] (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₃) :
