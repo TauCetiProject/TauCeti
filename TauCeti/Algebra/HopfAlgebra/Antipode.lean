@@ -33,6 +33,8 @@ commutative affine group.
   `TauCeti.HopfAlgebra.antipode_involutive_of_isCocomm`,
   `TauCeti.HopfAlgebra.antipode_bijective_of_isCocomm`: the antipode of a cocommutative Hopf
   algebra is involutive, hence bijective.
+* `TauCeti.HopfAlgebra.lTensor_antipode_lTensor_antipode`: in the commutative case, applying the
+  antipode twice to the second factor of a tensor product is the identity.
 * `TauCeti.HopfAlgebra.antipodeAlgEquiv`: the antipode as an algebra equivalence in the
   commutative case.
 * `TauCeti.HopfAlgebra.antipodeAlgEquiv_toAlgHom`: the underlying algebra homomorphism is
@@ -160,6 +162,22 @@ theorem antipodeAlgEquiv_toRingHom :
 theorem antipodeAlgEquiv_symm :
     (antipodeAlgEquiv (R := R) (A := A)).symm = antipodeAlgEquiv :=
   by rw [antipodeAlgEquiv, AlgEquiv.ofAlgHom_symm]
+
+/-- Applying the antipode twice to the second factor of `M ⊗[R] A` is the identity. -/
+theorem lTensor_antipode_comp_lTensor_antipode (M : Type*) [AddCommMonoid M] [Module R M] :
+    (HopfAlgebraStruct.antipode R (A := A)).lTensor M ∘ₗ
+        (HopfAlgebraStruct.antipode R (A := A)).lTensor M = LinearMap.id := by
+  rw [← LinearMap.lTensor_comp]
+  refine TensorProduct.ext' fun m f ↦ ?_
+  simp
+
+/-- Applying the antipode twice to the second factor of `M ⊗[R] A` is the identity. -/
+@[simp]
+theorem lTensor_antipode_lTensor_antipode {M : Type*} [AddCommMonoid M] [Module R M]
+    (t : M ⊗[R] A) :
+    (HopfAlgebraStruct.antipode R (A := A)).lTensor M
+        ((HopfAlgebraStruct.antipode R (A := A)).lTensor M t) = t := by
+  rw [← LinearMap.comp_apply, lTensor_antipode_comp_lTensor_antipode, LinearMap.id_apply]
 
 end Commutative
 
