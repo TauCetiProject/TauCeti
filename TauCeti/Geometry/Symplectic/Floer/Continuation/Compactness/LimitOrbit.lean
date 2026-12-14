@@ -48,7 +48,9 @@ The proof applies, at each end, the theorem for Floer data independent of `s` ne
 be `C³`, tame and of period one in `t`; nothing is assumed of `J` between the ends. Each end
 structure is uniformly tame: its tameness constant over the compact interval `t ∈ [0, 1]` serves
 every `t`, by periodicity in `t` (`exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic_of_snd`, in
-the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`).
+the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). The positive end alone, which needs only
+the end data `H₁` and `J_{(1, t)}`, is
+`exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_continuationHomotopy`.
 
 The negative end is also treated with the nondegeneracy of the orbits of `H₀` replaced by that of
 the reflected Hamiltonian `-H₀(-t)`, the form of the hypothesis taken along the negative end by
@@ -82,6 +84,43 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {ω : SmoothTwoForm I M} {e : M → F}
+
+/-- **The limit of continuation cylinders converges to an orbit at its positive end.** The
+positive-end half of
+`exists_mem_periodicSolutions_tendstoUniformly_of_floer_off_translates_continuationHomotopy`: only
+the end data `H₁` and `J(1, t)` at `s ≥ 1` need to be regular and nondegenerate, and the loops of
+`v` converge to a one-periodic orbit of `H₁` as `s → ∞`. -/
+theorem
+    exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_continuationHomotopy
+    (hω : ω.IsNondegenerate) {H₀ H₁ : ℝ → M → ℝ}
+    (hH₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry H₁)) (hH₁per : Periodic H₁ 1)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ₁s : ∀ α, ContDiffOn ℝ 3 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J (1, z.2))
+      (univ ×ˢ (extChartAt I α).target))
+    (hJ₁t : ∀ t x, (hω.symplecticFormAt x).Tames (J (1, t) x))
+    (hJ₁per : Periodic (fun t ↦ J (1, t)) 1) (hJ₁ : ∀ s t, 1 ≤ s → J (s, t) = J (1, t))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) (hde : ∀ p, Injective (mvfderiv I e p))
+    (hnd₁ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 0 1)
+        (x 0))
+    {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M}
+    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z})
+    (hvper : ∀ s t, v (s, t + 1) = v (s, t))
+    (hvfl : ∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (v y))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) v y).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) v)
+      (univ ×ˢ Ico 0 1)) :
+    ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1,
+      TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x) atTop ∧
+        ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (x t)) := by
+  -- The end structure `t ↦ J (1, t)` is uniformly tame, by periodicity in `t`.
+  obtain ⟨c₁, hc₁, hJc₁⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic_of_snd
+    one_pos hJ₁per isCompact_univ (fun α _ ↦ (hJ₁s α).continuousOn) (fun t _ x _ ↦ hJ₁t t x) he
+  exact hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_of_ends
+    hH₁ hH₁per hJ₁s he he_inj hde hc₁ (fun t x ↦ hJc₁ t x (mem_univ x)) hnd₁ (b := 1)
+    (fun _ _ ↦ rfl) (fun z hz ↦ funext (continuationHomotopy_of_one_le hz))
+    (fun z hz ↦ hJ₁ z.1 z.2 hz) hv hvper hvfl hint
 
 /-- **The limit of continuation cylinders in a closed manifold converges to an orbit at each end.**
 Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, let `H₀` and `H₁` be
@@ -133,19 +172,15 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_of_floer_off_translates_co
       ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1,
         TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x) atTop ∧
           ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (x t)) := by
-  -- Each end structure `t ↦ J (σ, t)` is uniformly tame, by periodicity in `t`.
+  -- The end structure `t ↦ J (0, t)` is uniformly tame, by periodicity in `t`.
   obtain ⟨c₀, hc₀, hJc₀⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic_of_snd
     one_pos hJ₀per isCompact_univ (fun α _ ↦ (hJ₀s α).continuousOn) (fun t _ x _ ↦ hJ₀t t x) he
-  obtain ⟨c₁, hc₁, hJc₁⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic_of_snd
-    one_pos hJ₁per isCompact_univ (fun α _ ↦ (hJ₁s α).continuousOn) (fun t _ x _ ↦ hJ₁t t x) he
   exact ⟨hω.exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_of_ends
       hH₀ hH₀per hJ₀s he he_inj hde hc₀ (fun t x ↦ hJc₀ t x (mem_univ x)) hnd₀ (a := 0)
       (fun _ _ ↦ rfl) (fun z hz ↦ funext (continuationHomotopy_of_nonpos hz))
       (fun z hz ↦ hJ₀ z.1 z.2 hz) hv hvper hvfl hint,
-    hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_of_ends
-      hH₁ hH₁per hJ₁s he he_inj hde hc₁ (fun t x ↦ hJc₁ t x (mem_univ x)) hnd₁ (b := 1)
-      (fun _ _ ↦ rfl) (fun z hz ↦ funext (continuationHomotopy_of_one_le hz))
-      (fun z hz ↦ hJ₁ z.1 z.2 hz) hv hvper hvfl hint⟩
+    exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_continuationHomotopy
+      hω hH₁ hH₁per hJ₁s hJ₁t hJ₁per hJ₁ he he_inj hde hnd₁ hv hvper hvfl hint⟩
 
 /-- **The limit of continuation cylinders converges to an orbit at its negative end, under the
 reflected nondegeneracy hypothesis.** The negative-end half of

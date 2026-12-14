@@ -244,10 +244,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_co
         ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) v y ≤ E₀ := by
   obtain ⟨δ, hδ, h⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ici hH₁
-      hH₁per (J := fun t ↦ J (1, t)) (fun α ↦ contDiffOn_almostComplexInChartAt_comp
-        (J := fun z : ℝ × ℝ ↦ J (1, z.2)) (f := fun t ↦ ((0 : ℝ), t)) (hJ₁s α)
-        (contDiff_const.prodMk contDiff_id) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-      (fun t x ↦ hJt _ x) hJ₁per he he_inj
+      hH₁per (contDiffOn_almostComplexInChartAt_of_snd hJ₁s) (fun t x ↦ hJt _ x) hJ₁per he he_inj
   refine ⟨δ, hδ, fun u R E₀ hR hu hper hfl hint hE ↦ ?_⟩
   -- On `s ≥ 1` the cylinders are Floer half-cylinders of `H₁` and `J(1, t)`.
   have hend (k : ℕ) :=
@@ -311,10 +308,8 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_contin
             ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (x t)) := by
   obtain ⟨δ, hδ, h⟩ :=
     hω.exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_Ici hH₁
-      hH₁per (J := fun t ↦ J (1, t)) (fun α ↦ contDiffOn_almostComplexInChartAt_comp
-        (J := fun z : ℝ × ℝ ↦ J (1, z.2)) (f := fun t ↦ ((0 : ℝ), t)) (hJ₁s α)
-        (contDiff_const.prodMk contDiff_id) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-      (fun t x ↦ hJt _ x) hJ₁per he he_inj hde hnd
+      hH₁per (contDiffOn_almostComplexInChartAt_of_snd hJ₁s) (fun t x ↦ hJt _ x)
+      hJ₁per he he_inj hde hnd
   refine ⟨δ, hδ, fun u R E₀ hR hu hper hfl hint hE ↦ ?_⟩
   -- On `s ≥ 1` the cylinders are Floer half-cylinders of `H₁` and `J(1, t)`.
   have hend (k : ℕ) :=

@@ -172,10 +172,7 @@ theorem exists_pos_forall_exists_strictMono_levels_continuationHomotopy (hω : �
             Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ 0 = x := by
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, h⟩ :=
     hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi hH₁ hH₁per
-      (J := fun t ↦ J (1, t)) (fun α ↦ contDiffOn_almostComplexInChartAt_comp
-        (J := fun z : ℝ × ℝ ↦ J (1, z.2)) (f := fun t ↦ ((0 : ℝ), t)) (hJ₁s α)
-        (contDiff_const.prodMk contDiff_id) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-      hJ₁per he he_inj hde (fun t x ↦ hJt _ x) hnd
+      (contDiffOn_almostComplexInChartAt_of_snd hJ₁s) hJ₁per he he_inj hde (fun t x ↦ hJt _ x) hnd
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun u E₀ hu hper hfl hint hE x₁ hx₁ hux₁ ↦ ?_⟩
   -- On `s ≥ 1` the cylinders are Floer half-cylinders of `H₁` and `J(1, t)`.
   have hend (k : ℕ) :=
@@ -347,10 +344,6 @@ private theorem exists_pos_forall_exists_strictMono_and_mem_periodicSolutions_co
     hω.exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_continuationHomotopy
       (hH₀.of_le (by norm_num)) (hH₁.of_le (by norm_num)) hH₀per hH₁per hJ hJt hJper hJ₀ hJ₁ he
       he_inj
-  -- The end structures `J(1, t)` are uniformly tame, by periodicity in `t`.
-  obtain ⟨c₁, hc₁, hJc₁⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic_of_snd
-    (J := fun t ↦ J (1, t)) one_pos (hJper 1) isCompact_univ (fun α _ ↦ (hJ₁s α).continuousOn)
-    (fun t _ x _ ↦ hJt _ x) he
   refine ⟨κ, hκ, fun u E₀ hu hper hfl hint hE ↦ ?_⟩
   obtain ⟨φ, Z, v, μ, hφ, hZ, hcard, -, -, hv, hvper, hconv, hpt, -, hvfl, hvint, hμ, -, hsum⟩ :=
     hreg hu hper hfl hint hE
@@ -358,11 +351,8 @@ private theorem exists_pos_forall_exists_strictMono_and_mem_periodicSolutions_co
     exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_neg hω hH₀
       hH₀per hH₁per hJ₀s hJt (hJper 0) hJ₀ he he_inj hde hnd₀ hv hvper hvfl hvint
   obtain ⟨y₁, hy₁, hconv₁, hpt₁⟩ :=
-    hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_of_ends
-      (J := fun t ↦ J (1, t)) hH₁ hH₁per hJ₁s he he_inj hde hc₁
-      (fun t y w ↦ hJc₁ t y (mem_univ y) w) hnd₁ (b := 1) (fun _ _ ↦ rfl)
-      (fun z hz ↦ funext (continuationHomotopy_of_one_le hz)) (fun z hz ↦ hJ₁ z.1 z.2 hz) hv hvper
-      hvfl hvint
+    exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_continuationHomotopy
+      hω hH₁ hH₁per hJ₁s (fun t x ↦ hJt _ x) (hJper 1) hJ₁ he he_inj hde hnd₁ hv hvper hvfl hvint
   -- The masses of the bubbling points are positive, so the limit has energy at most `E₀`.
   exact ⟨φ, hφ, Z, v, y₀, y₁, hZ, hcard, hv, hvper, hconv, hpt, hvfl, hvint,
     (le_add_of_nonneg_right (Finset.sum_nonneg fun z hz ↦ hκ.le.trans (hμ z hz))).trans hsum,
