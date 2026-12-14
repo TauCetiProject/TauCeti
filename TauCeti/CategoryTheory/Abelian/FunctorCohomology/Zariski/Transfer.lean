@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Transfer
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision
+import TauCeti.Algebra.Homology.Ext.Transfer
 
 /-!
 # Zariski descent for the transfer quotient and injectivity of pullback
@@ -14,7 +15,7 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision
 Given a family of morphisms `f : J → (V' ⟶ V'')` of functors `C ⥤ Type w` over `V` (so
 `f i ≫ p' = p` for `p : V' ⟶ V` and `p' : V'' ⟶ V`), `CategoryTheory.transferQuot` builds
 the transfer quotient of `ℤ[V']` by the differences of permuted pairs, together with the descent
-map `transferDescent f p : transferQuot f p ⟶ ℤ[V]` and the norm map
+map `transferDescent f p : transferQuot f p ⟶ ℤ[V]` and, when `J` is finite, the norm map
 `transferNorm f p : transferQuot f p ⟶ ℤ[V'']` satisfying
 `transferNorm f p ≫ ℤ[p'] = |J| • transferDescent f p`.
 
@@ -28,9 +29,10 @@ everything (`CategoryTheory.Subfunctor.IsZariskiLocallyTop ι`), then:
 * `CategoryTheory.isExtEquivFor_transferDescent_of_isZariskiLocallyTop`: for every coefficient
   functor `F` with Zariski descent (`CategoryTheory.HasZariskiDescent ι F`),
   `transferDescent f p` is an `Ext`-equivalence for `F`.
-* `CategoryTheory.precomp_free_injective_of_isZariskiLocallyTop`: when `J` is finite and
-  multiplication by `Fintype.card J` is injective on `Extⁿ(ℤ[V], F)`, pullback along `ℤ[p']` is
-  injective on `Extⁿ(-, F)`.
+* `CategoryTheory.precomp_free_injective_of_isZariskiLocallyTop`: for `F` with
+  `HasZariskiDescent ι F`, when `J` is finite, `f i ≫ p' = p` for every `i`, and multiplication
+  by `Fintype.card J` is injective on `Extⁿ(ℤ[V], F)`, pullback along `ℤ[p']` is injective on
+  `Extⁿ(-, F)`.
 
 ## References
 
@@ -109,10 +111,10 @@ theorem isExtEquivFor_transferDescent_of_isZariskiLocallyTop
     (isZariskiLocallyZero_kernel_transferDescent ι f p hperm)
     (isZariskiLocallyZero_cokernel_transferDescent ι f p hsurj)
 
-/-- **Injectivity of pullback via Zariski transfer.** If `F` has Zariski descent for `ι`,
-`Subfunctor.range p` and `permutedPairs f p` are Zariski-locally everything, and
-`Fintype.card J • ·` is injective on `Extⁿ(ℤ[V], F)`, then pullback along `ℤ[p']` is injective
-on `Extⁿ(-, F)`. -/
+/-- **Injectivity of pullback via Zariski transfer.** Given a finite family `f : J → (V' ⟶ V'')`
+with `f i ≫ p' = p` for every `i`, if `F` has Zariski descent for `ι`, `Subfunctor.range p` and
+`permutedPairs f p` are Zariski-locally everything, and `Fintype.card J • ·` is injective on
+`Extⁿ(ℤ[V], F)`, then pullback along `ℤ[p']` is injective on `Extⁿ(-, F)`. -/
 theorem precomp_free_injective_of_isZariskiLocallyTop
     [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
     {F : C ⥤ AddCommGrpCat.{max u v w}} (hF : HasZariskiDescent.{t} ι F)
@@ -124,7 +126,7 @@ theorem precomp_free_injective_of_isZariskiLocallyTop
       (fun x : Ext.{t} (V ⋙ AddCommGrpCat.free) F n ↦ Fintype.card J • x)) :
     Function.Injective ((Ext.mk₀ (Functor.whiskerRight p' AddCommGrpCat.free)).precomp F
       (zero_add n)) :=
-  precomp_free_injective_of_transfer f p hf n
+  Ext.precomp_mk₀_injective_of_comp_eq_nsmul (transferNorm_comp_free f p hf)
     ((isExtEquivFor_transferDescent_of_isZariskiLocallyTop ι hF f p hsurj hperm).bijective
       n).injective hcard
 
