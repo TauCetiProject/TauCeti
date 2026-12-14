@@ -84,9 +84,8 @@ private theorem differentiableAt_linearAutoencoderLoss_and_fderiv (X : Matrix (F
     ).congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun y => linearAutoencoderLoss_eq_frobenius_norm_sq X y)
   refine ⟨h.differentiableAt, fun d => (DFunLike.congr_fun h.fderiv d).trans ?_⟩
-  -- The derivative is `2 ⟪R, -(B dA + dB A) X⟫` with `R = X - B A X`. The bilinear derivative
-  -- is built from `ContinuousLinearMap.precompR` and `precompL`, which have no evaluation
-  -- lemmas, and `simp only [frobeniusMulCLM_apply]` does not match the coercions in it. So
+  -- The derivative is `2 ⟪R, -(B dA + dB A) X⟫` with `R = X - B A X`. On the terms that
+  -- `hasFDerivAt_of_bilinear` gives, `simp only [frobeniusMulCLM_apply]` makes no progress, so
   -- `change` evaluates the derivative by definition.
   change (2 : ℕ) • inner ℝ (X - q.2 * q.1 * X) (-((q.2 * d.1 + d.2 * q.1) * X)) = _
   rw [inner_neg_right, frobenius_inner_eq_trace_conjTranspose_mul, trace_mul_comm,
