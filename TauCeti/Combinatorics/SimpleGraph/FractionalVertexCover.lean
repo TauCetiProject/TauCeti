@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Combinatorics.SimpleGraph.VertexCover
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Algebra.CharP.Invertible
-import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Convex.KreinMilman
+import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Fractional vertex covers: half-integrality and persistency
@@ -283,16 +283,13 @@ theorem exists_half_integral_minimizer [Finite V] {w : V → ℝ} (hw : ∀ v, 0
       ∀ y ∈ G.fractionalVertexCovers, ∑ᶠ v, w v * x v ≤ ∑ᶠ v, w v * y v := by
   have := Fintype.ofFinite V
   simp only [finsum_eq_sum_of_fintype, ← dotProduct.eq_1]
-  -- The weight `y ↦ w ⬝ᵥ y` as a continuous linear functional.
-  let W : StrongDual ℝ (V → ℝ) := LinearMap.toContinuousLinearMap (dotProductBilin ℝ ℝ w)
-  have hW (y : V → ℝ) : W y = w ⬝ᵥ y := rfl
-  -- Minimize it at an extreme point `z` of the compact set `K` of fractional vertex covers with
-  -- values at most `1`.
+  -- Minimize the weight, the continuous linear functional `y ↦ w ⬝ᵥ y`, at an extreme point `z`
+  -- of the compact set `K` of fractional vertex covers with values at most `1`.
   set K := G.fractionalVertexCovers ∩ Icc 0 1
   have hKc : IsCompact K := isCompact_Icc.inter_left (isClosed_fractionalVertexCovers G)
   have hone : (1 : V → ℝ) ∈ K :=
     ⟨⟨fun _ ↦ zero_le_one, fun _ _ _ ↦ by norm_num⟩, zero_le_one, le_rfl⟩
-  obtain ⟨z, hz, hmin⟩ := hKc.exists_mem_extremePoints_isMinOn ⟨1, hone⟩ W
+  obtain ⟨z, hz, hmin⟩ := hKc.exists_mem_extremePoints_isMinOn ⟨1, hone⟩ (TauCeti.dotProductCLM w)
   obtain ⟨hzF, -, hz1⟩ := hz.1
   have hK' {s : ℝ} (hs : |s| ≤ 1) : z + s • (shift ∘ z) ∈ K :=
     ⟨add_smul_shift_mem hzF hs, (add_smul_shift_mem hzF hs).1, add_smul_shift_le_one hz1 hs⟩
@@ -304,7 +301,8 @@ theorem exists_half_integral_minimizer [Finite V] {w : V → ℝ} (hw : ∀ v, 0
     ⟨inf_one_mem_fractionalVertexCovers hy, fun v ↦ le_min (hy.1 v) zero_le_one,
       fun _ ↦ min_le_right _ _⟩
   have hle : w ⬝ᵥ (y ⊓ 1) ≤ w ⬝ᵥ y := dotProduct_le_dotProduct_of_nonneg_left inf_le_left hw
-  have hzy : w ⬝ᵥ z ≤ w ⬝ᵥ (y ⊓ 1) := by simpa only [hW, mem_ofPred_eq] using hmin hyK
+  have hzy : w ⬝ᵥ z ≤ w ⬝ᵥ (y ⊓ 1) := by
+    simpa only [TauCeti.dotProductCLM_apply, mem_ofPred_eq] using hmin hyK
   exact hzy.trans hle
 
 /-! ### Persistency -/
