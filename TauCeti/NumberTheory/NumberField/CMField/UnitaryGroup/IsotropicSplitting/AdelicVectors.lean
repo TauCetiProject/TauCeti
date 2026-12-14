@@ -117,18 +117,14 @@ theorem exists_lVec_add_coreVec_add_kVec (y : (n → InfiniteAdeleRing E) × (n 
     ∃ a w b, D.lVec a + D.coreVec w + D.kVec b = y := by
   refine ⟨(D.infiniteSplitting.lCoord *ᵥ y.1, D.finiteSplitting.lCoord *ᵥ y.2),
     (D.infiniteSplitting.ιCoord *ᵥ y.1, D.finiteSplitting.ιCoord *ᵥ y.2),
-    (D.infiniteSplitting.kCoord *ᵥ y.1, D.finiteSplitting.kCoord *ᵥ y.2), ?_⟩
-  rw [lVec_apply, coreVec_apply, kVec_apply]
-  -- At each component, `k kCoord + ι ιCoord + l lCoord = 1`.
-  refine Prod.ext ?_ ?_
-  · conv_rhs => rw [← one_mulVec y.1,
-      ← D.infiniteSplitting.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord]
-    simp only [Prod.fst_add, add_mulVec, mulVec_mulVec]
-    abel
-  · conv_rhs => rw [← one_mulVec y.2,
-      ← D.finiteSplitting.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord]
-    simp only [Prod.snd_add, add_mulVec, mulVec_mulVec]
-    abel
+    (D.infiniteSplitting.kCoord *ᵥ y.1, D.finiteSplitting.kCoord *ᵥ y.2), Prod.ext ?_ ?_⟩
+  -- Each component is the vector form of `k kCoord + ι ιCoord + l lCoord = 1`.
+  · simpa [lVec_apply, coreVec_apply, kVec_apply, add_comm, add_left_comm] using
+      k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_add_l_mulVec_lCoord_mulVec
+        D.infiniteSplitting y.1
+  · simpa [lVec_apply, coreVec_apply, kVec_apply, add_comm, add_left_comm] using
+      k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_add_l_mulVec_lCoord_mulVec
+        D.finiteSplitting y.2
 
 variable (t : E) (ht : t ∈ skewAdjoint E)
 
