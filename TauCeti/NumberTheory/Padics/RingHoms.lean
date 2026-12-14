@@ -48,6 +48,8 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
 * `PadicInt.continuous_toZModPow`, `PadicInt.continuous_toZMod`: truncation modulo `p ^ n` and
   reduction modulo `p` are continuous, `ZMod (p ^ n)` and `ZMod p` carrying the discrete
   topology.
+* `PadicInt.toZModPowPi`, `PadicInt.continuous_toZModPowPi`: truncation modulo `p ^ n` applied
+  coordinatewise to a family of `p`-adic integers, a continuous ring homomorphism.
 * `PadicInt.toZMod_eq_zero_iff_dvd`, `PadicInt.toZModPow_eq_zero_iff_dvd`: the kernels of
   reduction and truncation, as divisibility statements; `PadicInt.toZModPow_eq_iff_dvd_sub`:
   two `p`-adic integers truncate to the same residue exactly when `p ^ n` divides their
@@ -195,6 +197,20 @@ theorem continuous_toZModPow (n : ℕ) : Continuous (toZModPow (p := p) n) := by
   have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.out.pos
   rw [h]
   exact IsUltrametricDist.isOpen_closedBall _ (zpow_ne_zero _ hp0.ne')
+
+/-- Truncation modulo `p ^ n`, applied coordinatewise to a family of `p`-adic integers indexed by
+`ι`; it is the ring homomorphism `RingHom.compLeft` induced by `toZModPow n`. -/
+noncomputable def toZModPowPi (n : ℕ) (ι : Type*) : (ι → ℤ_[p]) →+* ι → ZMod (p ^ n) :=
+  (toZModPow n).compLeft ι
+
+/-- The coordinates of the coordinatewise truncation are the truncations of the coordinates. -/
+@[simp] theorem toZModPowPi_apply (n : ℕ) {ι : Type*} (x : ι → ℤ_[p]) :
+    toZModPowPi n ι x = fun i ↦ toZModPow n (x i) := (rfl)
+
+/-- Coordinatewise truncation modulo `p ^ n` is continuous, for the product topologies. -/
+theorem continuous_toZModPowPi (n : ℕ) (ι : Type*) : Continuous (toZModPowPi (p := p) n ι) :=
+  (continuous_pi fun i ↦ (continuous_toZModPow n).comp (continuous_apply i)).congr fun x ↦
+    (toZModPowPi_apply n x).symm
 
 /-- Reduction modulo `p` is continuous: its fibres are those of the truncation `toZModPow 1`,
 both kernels being the maximal ideal `(p)`. -/

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.NumberTheory.ArithmeticStatistics.Congruence.Weight
+public import TauCeti.NumberTheory.Padics.RingHoms
 
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.NumberTheory.Padics.ProperSpace
@@ -16,7 +17,6 @@ import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.Topology.Metrizable.Basic
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.NumberTheory.EulerProduct.ZetaTwo
-import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # Congruence conditions on coefficient lattices
@@ -113,26 +113,23 @@ def sqDvdLocus : Set (Fin n → ℤ_[p]) := {x | (p : ℤ_[p]) ^ 2 ∣ aeval x f
 
 /-- Divisibility of `f(x)` by `p²` depends only on `x` modulo `p²`. -/
 theorem sqDvdLocus_eq_preimage :
-    sqDvdLocus f p = (fun x i ↦ PadicInt.toZModPow 2 (x i)) ⁻¹' {a | aeval a f = 0} := by
+    sqDvdLocus f p = PadicInt.toZModPowPi 2 (Fin n) ⁻¹' {a | aeval a f = 0} := by
   ext x
-  rw [mem_sqDvdLocus, ← PadicInt.toZModPow_eq_zero_iff_dvd, mem_preimage, mem_ofPred_eq,
-    ← RingHom.toIntAlgHom_apply, comp_aeval_apply]
-  simp only [RingHom.toIntAlgHom_apply]
+  rw [mem_sqDvdLocus, ← PadicInt.toZModPow_eq_zero_iff_dvd, map_aeval]
+  simp [aeval_def, RingHom.eq_intCast']
 
 /-- The bad locus is open and closed, since it is a union of residue classes modulo `p²`. -/
 theorem isClopen_sqDvdLocus : IsClopen (sqDvdLocus f p) := by
   rw [sqDvdLocus_eq_preimage]
-  exact (isClopen_discrete _).preimage
-    (continuous_pi fun i ↦ (PadicInt.continuous_toZModPow 2).comp (continuous_apply i))
+  exact (isClopen_discrete _).preimage (PadicInt.continuous_toZModPowPi 2 (Fin n))
 
 /-- An integral vector lies in the bad locus at `p` exactly when `p²` divides `f(v)` in `ℤ`. -/
 theorem padicCoeffLoc_mem_sqDvdLocus_iff (v : Fin n → ℤ) :
     padicCoeffLoc n p v ∈ sqDvdLocus f p ↔ (p : ℤ) ^ 2 ∣ eval v f := by
-  have h : aeval (padicCoeffLoc n p v) f = ((eval v f : ℤ) : ℤ_[p]) := by
-    have h := aeval_algebraMap_apply ℤ_[p] v f
-    simp only [algebraMap_int_eq, eq_intCast] at h
-    exact h
-  rw [mem_sqDvdLocus, h, PadicInt.pow_p_dvd_int_iff]
+  have hv : padicCoeffLoc n p v = algebraMap ℤ ℤ_[p] ∘ v := funext (padicCoeffLoc_apply p v)
+  rw [mem_sqDvdLocus, hv, aeval_algebraMap_apply, algebraMap_int_eq, eq_intCast,
+    PadicInt.pow_p_dvd_int_iff]
+  simp
 
 end Locus
 
@@ -227,25 +224,24 @@ variable (k : Nat.Primes → ℕ) (A : (p : Nat.Primes) → Set (Fin n → ZMod 
 `p`. When only finitely many `A p` are proper (`LocalConditions.FinitelyMany`), they define a set
 by finitely many congruence conditions. -/
 noncomputable def residueConditions : LocalConditions (padicCoeffLoc n) :=
-  ⟨fun p ↦ (fun x i ↦ PadicInt.toZModPow (k p) (x i)) ⁻¹' A p⟩
+  ⟨fun p ↦ PadicInt.toZModPowPi (k p) (Fin n) ⁻¹' A p⟩
 
 /-- The allowed set at `p` is the preimage of `A p` under reduction modulo `p ^ k p`. -/
 @[simp] theorem cond_residueConditions (p : Nat.Primes) :
-    (residueConditions k A).cond p = (fun x i ↦ PadicInt.toZModPow (k p) (x i)) ⁻¹' A p := (rfl)
+    (residueConditions k A).cond p = PadicInt.toZModPowPi (k p) (Fin n) ⁻¹' A p := (rfl)
 
 /-- The residue conditions cut out the integral vectors whose residues modulo `p ^ k p` lie in
 `A p` for every prime `p`. -/
 @[simp] theorem family_residueConditions : (residueConditions k A).family =
     {v | ∀ p : Nat.Primes, (fun i ↦ (v i : ZMod ((p : ℕ) ^ k p))) ∈ A p} := by
   ext v
-  simp only [LocalConditions.mem_family, cond_residueConditions, mem_preimage, padicCoeffLoc_apply,
-    map_intCast, mem_ofPred_eq]
+  simp only [LocalConditions.mem_family, cond_residueConditions, mem_preimage,
+    PadicInt.toZModPowPi_apply, padicCoeffLoc_apply, map_intCast, mem_ofPred_eq]
 
 /-- The residue conditions are open and closed. -/
 theorem isClopen_cond_residueConditions (p : Nat.Primes) :
     IsClopen ((residueConditions k A).cond p) :=
-  (isClopen_discrete (A p)).preimage
-    (continuous_pi fun i ↦ (PadicInt.continuous_toZModPow (k p)).comp (continuous_apply i))
+  (isClopen_discrete (A p)).preimage (PadicInt.continuous_toZModPowPi (k p) (Fin n))
 
 /-- The presentation whose factor at `p` is the characteristic function of the set `A p` of
 residue classes modulo `p ^ k p`. -/
@@ -254,7 +250,7 @@ noncomputable def ofResidues : CongruenceConditions n := (residueConditions k A)
 /-- The factor at `p` of the residue presentation tests the residue class modulo `p ^ k p`. -/
 @[simp] theorem factor_ofResidues (p : Nat.Primes) (x : Fin n → ℤ_[p]) :
     (ofResidues k A).factor p x =
-      ((fun x i ↦ PadicInt.toZModPow (k p) (x i)) ⁻¹' A p).indicator 1 x := by
+      (PadicInt.toZModPowPi (k p) (Fin n) ⁻¹' A p).indicator 1 x := by
   rw [ofResidues, LocalConditions.indicatorWeight_factor, cond_residueConditions]
 
 /-- The residue presentation converges to the characteristic function of the integral vectors
@@ -292,17 +288,15 @@ theorem localMass_ofResidues (p : Nat.Primes) [MeasurableSpace ℤ_[p]] [BorelSp
     (μ : Measure (Fin n → ℤ_[p])) [μ.IsAddLeftInvariant] [IsProbabilityMeasure μ] :
     (ofResidues k A).localMass p μ = Nat.card (A p) / (p : ℝ) ^ (k p * n) := by
   let φ : (Fin n → ℤ_[p]) →+ (Fin n → ZMod ((p : ℕ) ^ k p)) :=
-    AddMonoidHom.mk' (fun x i ↦ PadicInt.toZModPow (k p) (x i)) fun x y ↦ by ext; simp
+    PadicInt.toZModPowPi (p := p) (k p) (Fin n)
   have hφ : Function.Surjective φ := fun a ↦
     ⟨fun i ↦ ((a i).val : ℤ_[p]), funext fun i ↦ by simp [φ]⟩
-  have hcont : Continuous φ :=
-    continuous_pi fun i ↦ (PadicInt.continuous_toZModPow (k p)).comp (continuous_apply i)
   have hker : MeasurableSet (φ.ker : Set (Fin n → ℤ_[p])) := by
     rw [AddMonoidHom.coe_ker]
-    exact ((isClopen_discrete {0}).preimage hcont).isClosed.measurableSet
+    exact ((isClopen_discrete {0}).preimage
+      (PadicInt.continuous_toZModPowPi (k p) (Fin n))).isClosed.measurableSet
   have hpre : (residueConditions k A).cond p = φ ⁻¹' A p := by
-    ext x
-    simp [φ]
+    rw [cond_residueConditions, AddMonoidHom.coe_ofClass]
   rw [ofResidues, LocalConditions.localMass_indicatorWeight _ _ _
     (isClopen_cond_residueConditions k A p).isClosed.measurableSet, hpre, measureReal_def,
     measure_preimage_addMonoidHom μ φ hφ hker]
