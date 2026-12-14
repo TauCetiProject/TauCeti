@@ -106,15 +106,9 @@ theorem IsIsogeny.tateMap_baseChange_bijective_of_isUnit {f : A ⟶ B} (hf : IsI
     (R : Type*) [Semiring R] [Algebra ℤ_[ℓ] R] (hu : IsUnit (deg f : R)) :
     Function.Bijective ((tateMap ℓ f).baseChange R) := by
   obtain ⟨g, hgf, hfg⟩ := hf.exists_tateMap_comp_eq_nsmul ℓ
-  -- Both composites of the base changes of `T_ℓ f` and `T_ℓ g` are multiplication by `deg f`.
   rw [← Nat.cast_smul_eq_nsmul ℤ_[ℓ]] at hgf hfg
-  have hgf' (x) := LinearMap.lTensor_lTensor_of_comp_eq_smul (W := R) _ _ hgf x
-  have hfg' (x) := LinearMap.lTensor_lTensor_of_comp_eq_smul (W := R) _ _ hfg x
-  simp only [← LinearMap.baseChange_eq_lTensor, map_natCast] at hgf' hfg'
-  refine ⟨fun x y hxy ↦ hu.smul_left_cancel.1 ?_, fun y ↦ ?_⟩
-  · rw [← hgf', ← hgf', hxy]
-  · obtain ⟨z, rfl⟩ := hu.smul_bijective.surjective y
-    exact ⟨(tateMap ℓ g).baseChange R z, hfg' z⟩
+  exact LinearMap.baseChange_bijective_of_comp_eq_smul hgf hfg R (by rwa [map_natCast])
+    (by rwa [map_natCast])
 
 /-- **An isogeny induces an isomorphism of rational Tate modules.** The map
 `F ⊗ T_ℓ A → F ⊗ T_ℓ B` induced by an isogeny is bijective for every division ring `F` of
