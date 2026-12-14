@@ -15,8 +15,8 @@ import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.FinEquiv
-import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.Constructions
+import TauCeti.Topology.Algebra.InfiniteSum.Ring
 
 /-!
 # Reindexing infinite products and sums between the integers and natural numbers
