@@ -27,7 +27,9 @@ The direct-sum formulas apply both to submodules with a module alphabet and to a
 with an additive group alphabet. Neither alphabet needs to be finite.
 The puncturing and shortening bounds hold for additive codes over arbitrary abelian alphabets.
 Deleting a nonzero coordinate of a minimum-weight word lowers the distance by exactly one
-when the original distance is at least two. The linear results are their specializations.
+when the original distance is at least two. The linear results are their specializations, except
+that shortening to fewer coordinates than the minimum distance is treated directly, for linear
+codes over any semiring.
 These formulas connect coordinate operations
 to the distance parameters of codes.
 They follow Huffman and Pless, *Fundamentals of Error-Correcting Codes*, §§1.5–1.6.
@@ -174,16 +176,30 @@ theorem hammingMinDist_le_hammingMinDist_shorten (hS : shorten C s ≠ ⊥) :
   simpa only [← LinearCode.shorten_toAddSubgroup, Submodule.coe_toAddSubgroup] using
     AdditiveCode.hammingMinDist_le_hammingMinDist_shorten C.toAddSubgroup s hS'
 
-omit [DecidablePred (· ∈ s)] in
-/-- Shortening a linear code to fewer coordinates than its minimum distance gives the zero
-code. -/
-theorem shorten_eq_bot_of_ncard_lt_hammingMinDist
-    (hs : s.ncard < hammingMinDist (C : Set (ι → F))) : shorten C s = ⊥ :=
-  Submodule.toAddSubgroup_injective <| by
-    rw [LinearCode.shorten_toAddSubgroup, Submodule.bot_toAddSubgroup]
-    exact AdditiveCode.shorten_eq_bot_of_ncard_lt_hammingMinDist C.toAddSubgroup s hs
-
 end CoordinateSets
+
+section Shorten
+
+variable {F ι : Type*} [Semiring F] [DecidableEq F] [Fintype ι]
+  (C : LinearCode F ι) (s : Set ι)
+
+/-- Shortening a linear code to fewer coordinates than its minimum distance gives the zero
+code: a codeword vanishing off the retained coordinates has weight at most their number, so it
+is zero. -/
+theorem shorten_eq_bot_of_ncard_lt_hammingMinDist
+    (hs : s.ncard < hammingMinDist (C : Set (ι → F))) : shorten C s = ⊥ := by
+  have h : C ⊓ Submodule.pi sᶜ (fun _ ↦ (⊥ : Submodule F F)) = ⊥ := by
+    rw [eq_bot_iff]
+    intro x hx
+    simp only [Submodule.mem_inf, Submodule.mem_pi, Submodule.mem_bot, mem_compl_iff] at hx
+    by_contra hx0
+    have hle : hammingNorm x ≤ s.ncard := by
+      rw [hammingNorm_eq_ncard_support]
+      exact ncard_le_ncard (fun i hi ↦ by_contra fun his ↦ hi (hx.2 i his)) s.toFinite
+    exact (hs.trans_le (hammingMinDist_le_hammingNorm C.zero_mem hx.1 hx0)).not_ge hle
+  rw [shorten_def, h, Submodule.map_bot]
+
+end Shorten
 
 section DualDistance
 

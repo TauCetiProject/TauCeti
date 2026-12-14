@@ -44,8 +44,8 @@ theorem exponent_dvd_of_module_zmod {n : ℕ} {W : Type*} [CommMonoid W]
 end TauCeti
 
 /-- The `n`-th power of an element of the multiplicative copy of a `ZMod n`-module is trivial,
-since `n` kills every `ZMod n`-module (`ZModModule.char_nsmul_eq_zero`). -/
-theorem Multiplicative.pow_eq_one_of_module_zmod {n : ℕ} {G : Type*} [AddCommGroup G]
+since `n` kills every `ZMod n`-module. -/
+theorem Multiplicative.pow_eq_one_of_module_zmod {n : ℕ} {G : Type*} [AddCommMonoid G]
     [Module (ZMod n) G] (x : Multiplicative G) : x ^ n = 1 :=
   Multiplicative.toAdd.injective <| by
-    rw [toAdd_pow, ZModModule.char_nsmul_eq_zero n, toAdd_one]
+    rw [toAdd_pow, toAdd_one, ← Nat.cast_smul_eq_nsmul (ZMod n), ZMod.natCast_self, zero_smul]

@@ -752,11 +752,6 @@ theorem eight_le_hammingNorm {x : Fin 24 → ZMod 2} (hx : x ∈ code) (hx0 : x 
     8 ≤ hammingNorm x := by
   simpa using Set.hammingMinDist_le_hammingNorm code.zero_mem hx hx0
 
-/-- The extended binary Golay code shortened to a set of at most seven coordinates is zero: a
-nonzero codeword has weight at least eight. -/
-theorem shorten_code_eq_bot {s : Set (Fin 24)} (hs : s.ncard ≤ 7) : shorten code s = ⊥ :=
-  shorten_eq_bot_of_ncard_lt_hammingMinDist code s (by rw [hammingMinDist_code]; omega)
-
 /-- **Any seven coordinates of the extended binary Golay code are independent**: the code
 punctured to a set of at most seven coordinates is the whole word space, because the code is its
 own dual and has minimum distance eight. -/
