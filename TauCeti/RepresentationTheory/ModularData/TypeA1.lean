@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Order
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.Analysis.Matrix.TridiagonalToeplitz
 
@@ -33,8 +32,9 @@ diagonal entries `θ a⁻¹`.
 * `TauCeti.QuantumGroupModularData.normalizedS_square`: `S * S = 1`. All labels are self-dual,
   so the charge conjugation matrix is the identity. The proof reduces the statement to the
   orthogonality of the sine vectors, `TauCeti.sineVector_dotProduct`.
-* `TauCeti.QuantumGroupModularData.normalizedS_zero_pos`: the entries of the unit row are
-  positive real numbers (`ComplexOrder`), so in particular nonzero.
+* `TauCeti.QuantumGroupModularData.normalizedS_zero_pos`,
+  `TauCeti.QuantumGroupModularData.normalizedS_zero_ne_zero`: the entries of the unit row are
+  positive real numbers, so in particular nonzero.
 * `TauCeti.QuantumGroupModularData.twist_pow_eq_one`,
   `TauCeti.QuantumGroupModularData.inverseTwist_order`: `θ a ^ (4 ℓ) = 1` and
   `(θ a)⁻¹ ^ (4 ℓ) = 1` for every label `a`, also for `k = 0`.
@@ -130,16 +130,22 @@ theorem normalizedS_square (k : ℕ) :
   · rw [hk, Complex.ofReal_one]
   · rw [mul_zero, Complex.ofReal_zero]
 
-open scoped ComplexOrder in
-/-- Every entry of the unit row of the normalized sine matrix is a positive real number, for the
-order `ComplexOrder` on `ℂ`. In particular the unit row has no zero entry. -/
-theorem normalizedS_zero_pos (k : ℕ) (b : Labels k) : 0 < normalizedS k 0 b := by
+/-- The entry `normalizedS k 0 b` of the unit row is the positive real number
+`√(2 / (k + 2)) sin ((b + 1) π / (k + 2))`. -/
+theorem normalizedS_zero_pos (k : ℕ) (b : Labels k) :
+    0 < √(2 / ((k : ℝ) + 2)) * sin (((b.val : ℝ) + 1) * angle k) := by
   have hb := pi_mul_succ_div_succ_mem_Ioo b
-  have hs : 0 < sineVector (k + 1) 0 b := by
-    rw [sineVector_apply, Fin.val_zero, Nat.cast_zero, zero_add, mul_one]
-    exact sin_pos_of_pos_of_lt_pi hb.1 hb.2
-  rw [normalizedS_apply_eq_sineVector, Complex.zero_lt_real]
-  exact mul_pos (sqrt_pos.2 (by positivity)) hs
+  have he : ((b.val : ℝ) + 1) * angle k = π * ((b.val : ℝ) + 1) / (((k + 1 : ℕ) : ℝ) + 1) := by
+    rw [angle_def]
+    push_cast
+    ring
+  rw [he]
+  exact mul_pos (sqrt_pos.2 (by positivity)) (sin_pos_of_pos_of_lt_pi hb.1 hb.2)
+
+/-- The unit row of the normalized sine matrix has no zero entry. -/
+theorem normalizedS_zero_ne_zero (k : ℕ) (b : Labels k) : normalizedS k 0 b ≠ 0 := by
+  rw [normalizedS_apply, Fin.val_zero, Nat.cast_zero, zero_add, one_mul]
+  exact Complex.ofReal_ne_zero.2 (normalizedS_zero_pos k b).ne'
 
 /-- The `4 (k + 2)`-th power of every ribbon twist of type A1 at level `k` is `1`. -/
 theorem twist_pow_eq_one (k : ℕ) (a : Labels k) : twist k a ^ (4 * (k + 2)) = 1 := by
