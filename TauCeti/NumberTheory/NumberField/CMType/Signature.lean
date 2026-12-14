@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.Algebra.Order.BigOperators.HodgeAverage
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
 
