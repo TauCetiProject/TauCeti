@@ -59,11 +59,7 @@ theorem seminormalShuffleEmbedding_apply (k : ℕ)
 /-- Inserting columns at all masks is injective. -/
 theorem seminormalShuffleEmbedding_injective (k : ℕ) :
     Function.Injective (seminormalShuffleEmbedding hn t k) := by
-  intro v w h
-  funext S
-  apply (seminormalPathIdealEquiv hn t).symm.injective
-  apply Subtype.ext
-  exact congrFun h S
+  exact (Subtype.val_injective.comp (seminormalPathIdealEquiv hn t).symm.injective).comp_left
 
 /-- The shuffle of the simple module is the image of maskwise right multiplication by the
 chosen path idempotent on the regular shuffle module. -/
@@ -71,18 +67,12 @@ theorem range_seminormalShuffleEmbedding (k : ℕ) :
     LinearMap.range (seminormalShuffleEmbedding hn t k) =
       LinearMap.range ((LinearMap.mulRight K (seminormalPathIdempotent hn t)).compLeft
         (ShuffleMask k l)) := by
-  ext f
-  rw [LinearMap.range_compLeft, Submodule.mem_pi]
-  constructor
-  · rintro ⟨v, rfl⟩ S _
-    exact Ideal.mem_span_singleton'.mp ((seminormalPathIdealEquiv hn t).symm (v S)).property
-  · intro hf
-    have hm (S) : f S ∈ Ideal.span {seminormalPathIdempotent hn t} := by
-      obtain ⟨x, hx⟩ := hf S trivial
-      exact Ideal.mem_span_singleton'.mpr ⟨x, hx⟩
-    refine ⟨fun S => seminormalPathIdealEquiv hn t ⟨f S, hm S⟩, ?_⟩
-    ext S
-    simp
+  unfold seminormalShuffleEmbedding
+  rw [LinearMap.range_compLeft, LinearMap.range_compLeft, LinearEquiv.range_comp,
+    LinearMap.range_restrictScalars, Submodule.range_subtype]
+  congr 1
+  ext
+  simp [Ideal.mem_span_singleton', eq_comm]
 
 /-- The column embedding intertwines the entire shuffle action, not only the parabolic action
 at the initial mask. -/
