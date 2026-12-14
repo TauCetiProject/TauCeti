@@ -1,0 +1,235 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+public import TauCeti.MeasureTheory.Integral.Average.Ball
+public import TauCeti.Topology.Semicontinuity.Regularization
+import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
+import TauCeti.Topology.MetricSpace.SeparatedBalls
+
+/-!
+# Superharmonic functions and their envelopes
+
+A superharmonic function can have poles of value `⊤`. We use `EReal` and test the mean
+inequality against continuous minorants on closed balls. This avoids any integrability
+assumption on the function. The requirement that each connected component contain a finite
+point rules out entire components of poles.
+
+* `IsSuperharmonicOn.tendsto_ballMean` recovers the function pointwise from its ball means,
+  including at poles.
+* `IsSuperharmonicOn.inf` and `IsSuperharmonicOn.iSup_of_directed` give stability under
+  minima and increasing limits, with the component condition imposed on the limit.
+* `IsSuperharmonicOn.lscRegularization_iInf` gives the superharmonic lower envelope of a
+  nonempty family locally uniformly bounded below. This is the operation used in balayage,
+  where the raw infimum may fail to be lower semicontinuous.
+
+The definition and the order operations make sense for general metric measure spaces.
+For lower envelopes we use translation invariance of Haar measure to move ball means
+between nearby centres.
+-/
+
+public section
+
+namespace TauCeti
+
+open MeasureTheory Metric Set Filter Topology InnerProductSpace
+
+section Metric
+
+variable {E : Type*} [MetricSpace E] [MeasurableSpace E] {μ : Measure E}
+  {Ω : Set E} {s t : E → EReal} {x : E} {r : ℝ}
+
+/-- An extended-real superharmonic function on `Ω` is lower semicontinuous, never `⊥`,
+dominates its ball means, and is finite somewhere on each connected component of `Ω`.
+The measure defaults to volume. -/
+structure IsSuperharmonicOn (s : E → EReal) (Ω : Set E) (μ : Measure E := by volume_tac) :
+    Prop where
+  /-- Lower semicontinuity relative to the domain. -/
+  lowerSemicontinuousOn : LowerSemicontinuousOn s Ω
+  /-- Negative infinity is excluded. -/
+  ne_bot : ∀ x ∈ Ω, s x ≠ ⊥
+  /-- The super-mean-value inequality on every closed ball in the domain. -/
+  ballMean_le : ∀ ⦃x : E⦄ ⦃r : ℝ⦄, 0 < r → closedBall x r ⊆ Ω → ballMean s x r μ ≤ s x
+  /-- No component consists entirely of poles. -/
+  exists_ne_top : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, s y ≠ ⊤
+
+/-- The super-mean-value inequality in terms of individual continuous tests. -/
+theorem IsSuperharmonicOn.setAverage_le (hs : IsSuperharmonicOn s Ω μ) (hr : 0 < r)
+    (hsub : closedBall x r ⊆ Ω) (φ : C(E, ℝ))
+    (hφ : ∀ y ∈ closedBall x r, (φ y : EReal) ≤ s y) :
+    ((⨍ y in ball x r, φ y ∂μ : ℝ) : EReal) ≤ s x :=
+  (φ.setAverage_le_ballMean hφ).trans (hs.ballMean_le hr hsub)
+
+/-- A characterization of superharmonicity using only ordinary averages of continuous
+test functions, without computing any extended-real means. -/
+theorem isSuperharmonicOn_iff :
+    IsSuperharmonicOn s Ω μ ↔ LowerSemicontinuousOn s Ω ∧ (∀ x ∈ Ω, s x ≠ ⊥) ∧
+      (∀ ⦃x : E⦄ ⦃r : ℝ⦄, 0 < r → closedBall x r ⊆ Ω → ∀ φ : C(E, ℝ),
+        (∀ y ∈ closedBall x r, (φ y : EReal) ≤ s y) →
+          ((⨍ y in ball x r, φ y ∂μ : ℝ) : EReal) ≤ s x) ∧
+      ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, s y ≠ ⊤ := by
+  refine ⟨fun hs ↦ ⟨hs.lowerSemicontinuousOn, hs.ne_bot, fun _ _ ↦ hs.setAverage_le,
+    hs.exists_ne_top⟩, ?_⟩
+  rintro ⟨hc, hb, hmean, hfin⟩
+  exact ⟨hc, hb, fun _ _ hr hsub ↦ ballMean_le (hmean hr hsub), hfin⟩
+
+/-- Only the values on the domain affect superharmonicity. -/
+theorem IsSuperharmonicOn.congr (hs : IsSuperharmonicOn s Ω μ) (h : EqOn s t Ω) :
+    IsSuperharmonicOn t Ω μ where
+  lowerSemicontinuousOn x hx :=
+    (hs.lowerSemicontinuousOn.lowerSemicontinuousWithinAt hx).congr_of_eventuallyEq hx
+      (h.eventuallyEq_nhdsWithin)
+  ne_bot x hx := (h hx) ▸ hs.ne_bot x hx
+  ballMean_le x r hr hsub := by
+    rw [← h (hsub (mem_closedBall_self hr.le))]
+    exact (ballMean_mono fun _ hy ↦ (h (hsub hy)).ge).trans (hs.ballMean_le hr hsub)
+  exists_ne_top x hx := by
+    obtain ⟨y, hy, hfin⟩ := hs.exists_ne_top x hx
+    exact ⟨y, hy, (h (connectedComponentIn_subset Ω x hy)) ▸ hfin⟩
+
+/-- Restriction to a connected component preserves superharmonicity. -/
+theorem IsSuperharmonicOn.restrict_connectedComponentIn (hs : IsSuperharmonicOn s Ω μ) (x : E) :
+    IsSuperharmonicOn s (connectedComponentIn Ω x) μ where
+  lowerSemicontinuousOn := hs.lowerSemicontinuousOn.mono (connectedComponentIn_subset Ω x)
+  ne_bot _ hy := hs.ne_bot _ (connectedComponentIn_subset Ω x hy)
+  ballMean_le _ _ hr hsub := hs.ballMean_le hr (hsub.trans (connectedComponentIn_subset Ω x))
+  exists_ne_top y hy := by
+    rw [isPreconnected_connectedComponentIn.connectedComponentIn hy, connectedComponentIn_eq hy]
+    exact hs.exists_ne_top y (connectedComponentIn_subset Ω x hy)
+
+/-- The pointwise minimum of two superharmonic functions is superharmonic. -/
+theorem IsSuperharmonicOn.inf (hs : IsSuperharmonicOn s Ω μ) (ht : IsSuperharmonicOn t Ω μ) :
+    IsSuperharmonicOn (s ⊓ t) Ω μ where
+  lowerSemicontinuousOn := hs.lowerSemicontinuousOn.inf ht.lowerSemicontinuousOn
+  ne_bot x hx := (lt_min (bot_lt_iff_ne_bot.2 (hs.ne_bot x hx))
+    (bot_lt_iff_ne_bot.2 (ht.ne_bot x hx))).ne'
+  ballMean_le _ _ hr hsub := le_inf
+    ((ballMean_mono fun _ _ ↦ inf_le_left).trans (hs.ballMean_le hr hsub))
+    ((ballMean_mono fun _ _ ↦ inf_le_right).trans (ht.ballMean_le hr hsub))
+  exists_ne_top x hx := by
+    obtain ⟨y, hy, hfin⟩ := hs.exists_ne_top x hx
+    exact ⟨y, hy, ne_top_of_le_ne_top hfin inf_le_left⟩
+
+variable [ProperSpace E] [IsFiniteMeasureOnCompacts μ]
+
+/-- Shrinking balls recover the value at any interior point, even when it is infinite. -/
+theorem IsSuperharmonicOn.tendsto_ballMean [μ.IsOpenPosMeasure]
+    (hs : IsSuperharmonicOn s Ω μ) (hx : Ω ∈ 𝓝 x) :
+    Tendsto (fun r ↦ ballMean s x r μ) (𝓝[>] 0) (𝓝 (s x)) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
+  · obtain ⟨c, hac, hc⟩ := EReal.exists_between_coe_real ha
+    have hev := hs.lowerSemicontinuousOn x (mem_of_mem_nhds hx) c hc
+    rw [nhdsWithin_eq_nhds.2 hx] at hev
+    filter_upwards [self_mem_nhdsWithin,
+      nhdsWithin_le_nhds (eventually_closedBall_subset hev)] with r hr hsub
+    exact hac.trans_le (le_ballMean_of_forall_le (measure_ball_pos μ x hr).ne'
+      measure_ball_lt_top.ne fun _ hy ↦ le_of_lt (hsub hy))
+  · filter_upwards [self_mem_nhdsWithin,
+      nhdsWithin_le_nhds (eventually_closedBall_subset hx)] with r hr hsub
+    exact (hs.ballMean_le hr hsub).trans_lt hb
+
+variable [OpensMeasurableSpace E]
+
+/-- The supremum of an upward directed family is superharmonic provided it is finite
+somewhere on each component. Directedness is required only on the domain. -/
+theorem IsSuperharmonicOn.iSup_of_directed {ι : Type*} [Nonempty ι] {F : ι → E → EReal}
+    (hF : ∀ i, IsSuperharmonicOn (F i) Ω μ)
+    (hd : Directed (fun f g ↦ ∀ y ∈ Ω, f y ≤ g y) F)
+    (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, (⨆ i, F i y) ≠ ⊤) :
+    IsSuperharmonicOn (fun y ↦ ⨆ i, F i y) Ω μ where
+  lowerSemicontinuousOn := lowerSemicontinuousOn_iSup fun i ↦ (hF i).lowerSemicontinuousOn
+  ne_bot y hy := by
+    obtain ⟨i⟩ := ‹Nonempty ι›
+    exact ne_bot_of_le_ne_bot ((hF i).ne_bot y hy) (le_iSup (fun j ↦ F j y) i)
+  ballMean_le x r hr hsub := by
+    rw [ballMean_iSup_of_directed
+      (fun i ↦ (hF i).lowerSemicontinuousOn.mono hsub)
+      (hd.mono fun _ _ h y hy ↦ h y (hsub hy))]
+    exact iSup_mono fun i ↦ (hF i).ballMean_le hr hsub
+  exists_ne_top := hfin
+
+/-- The pointwise limit of an increasing net of superharmonic functions is superharmonic
+if it is finite somewhere on each component. -/
+theorem IsSuperharmonicOn.of_tendsto_of_monotone {ι : Type*} [Preorder ι]
+    [IsDirectedOrder ι] [Nonempty ι] {F : ι → E → EReal}
+    (hF : ∀ i, IsSuperharmonicOn (F i) Ω μ) (hm : ∀ x ∈ Ω, Monotone fun i ↦ F i x)
+    (hlim : ∀ x ∈ Ω, Tendsto (fun i ↦ F i x) atTop (𝓝 (s x)))
+    (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, s y ≠ ⊤) :
+    IsSuperharmonicOn s Ω μ := by
+  have heq : EqOn (fun x ↦ ⨆ i, F i x) s Ω :=
+    fun x hx ↦ tendsto_nhds_unique (tendsto_atTop_iSup (hm x hx)) (hlim x hx)
+  refine (IsSuperharmonicOn.iSup_of_directed hF ?_ ?_).congr heq
+  · exact directed_of_isDirected_le fun _ _ hij x hx ↦ hm x hx hij
+  · intro x hx
+    obtain ⟨y, hy, h⟩ := hfin x hx
+    exact ⟨y, hy, ne_of_eq_of_ne (heq (connectedComponentIn_subset Ω x hy)) h⟩
+
+end Metric
+
+/-- A harmonic function is superharmonic when regarded as extended-real valued. -/
+theorem _root_.InnerProductSpace.HarmonicOnNhd.isSuperharmonicOn {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+    {f : E → ℝ} {Ω : Set E} (hf : HarmonicOnNhd f Ω) :
+    IsSuperharmonicOn (fun x ↦ (f x : EReal)) Ω μ where
+  lowerSemicontinuousOn := (continuous_coe_real_ereal.comp_continuousOn
+    hf.continuousOn).lowerSemicontinuousOn
+  ne_bot _ _ := EReal.coe_ne_bot _
+  ballMean_le _ _ hr hsub := by
+    rw [(hf.continuousOn.mono hsub).ballMean_coe_eq_setAverage,
+      (hf.mono hsub).setAverage_ball_eq hr]
+  exists_ne_top _ hx := ⟨_, mem_connectedComponentIn hx, EReal.coe_ne_top _⟩
+
+section Envelope
+
+variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [ProperSpace E]
+  {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Set E} {u : E → EReal}
+
+/-- Lower semicontinuous regularization preserves the super-mean-value inequality on
+open sets. The original function need not be semicontinuous or finite. -/
+theorem ballMean_lscRegularization_le (hΩ : IsOpen Ω)
+    (hu : ∀ ⦃x : E⦄ ⦃r : ℝ⦄, 0 < r → closedBall x r ⊆ Ω → ballMean u x r μ ≤ u x)
+    {x : E} {r : ℝ} (hr : 0 < r) (hsub : closedBall x r ⊆ Ω) :
+    ballMean (lscRegularization u) x r μ ≤ lscRegularization u x := by
+  -- The mean of the regularization is itself a lower semicontinuous local minorant of u.
+  have hc := (lowerSemicontinuous_lscRegularization u).ballMean (μ := μ) r
+  apply (hc.lowerSemicontinuousAt x).le_lscRegularization
+  obtain ⟨R, hR, hsub'⟩ := hΩ.exists_gt_closedBall_subset hsub
+  filter_upwards [ball_mem_nhds x (sub_pos.2 hR)] with z hz
+  have hz' : closedBall z r ⊆ Ω :=
+    (closedBall_subset_closedBall' (by linarith [mem_ball.1 hz] : r + dist z x ≤ R)).trans hsub'
+  exact (ballMean_mono fun y _ ↦ lscRegularization_le u y).trans (hu hr hz')
+
+/-- **Lower envelope theorem.** For a nonempty family of superharmonic functions locally
+uniformly bounded below on an open set, the lower semicontinuous regularization of the
+pointwise infimum is superharmonic there. It is finite somewhere on each component because
+it lies below every member of the family. -/
+theorem IsSuperharmonicOn.lscRegularization_iInf {ι : Type*} [Nonempty ι] {F : ι → E → EReal}
+    (hF : ∀ i, IsSuperharmonicOn (F i) Ω μ) (hΩ : IsOpen Ω)
+    (hbdd : ∀ x ∈ Ω, ∃ c : ℝ, ∀ᶠ y in 𝓝 x, ∀ i, (c : EReal) ≤ F i y) :
+    IsSuperharmonicOn (lscRegularization (fun y ↦ ⨅ i, F i y)) Ω μ where
+  lowerSemicontinuousOn := (lowerSemicontinuous_lscRegularization _).lowerSemicontinuousOn Ω
+  ne_bot x hx := by
+    obtain ⟨c, hc⟩ := hbdd x hx
+    rw [lscRegularization_def]
+    exact ne_bot_of_le_ne_bot (EReal.coe_ne_bot c)
+      (le_liminf_of_le (by isBoundedDefault) (hc.mono fun y hy ↦ le_iInf (hy ·)))
+  ballMean_le _ _ hr hsub := by
+    refine ballMean_lscRegularization_le hΩ ?_ hr hsub
+    intro z ρ hρ hz
+    exact le_iInf fun i ↦ (ballMean_mono fun y _ ↦ iInf_le (fun j ↦ F j y) i).trans
+      ((hF i).ballMean_le hρ hz)
+  exists_ne_top x hx := by
+    obtain ⟨i⟩ := ‹Nonempty ι›
+    obtain ⟨y, hy, hfin⟩ := (hF i).exists_ne_top x hx
+    exact ⟨y, hy, ne_top_of_le_ne_top hfin
+      ((lscRegularization_le _ y).trans (iInf_le (fun j ↦ F j y) i))⟩
+
+end Envelope
+
+end TauCeti

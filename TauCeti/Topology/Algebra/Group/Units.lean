@@ -47,7 +47,8 @@ file records consequences of that definition.
   preconnected sets of units.
 * `Topology.IsEmbedding.isPathConnected_isUnit_iff`: when `Units.val : Mˣ → M` is an embedding,
   `{m : M | IsUnit m}` is path-connected if and only if `Mˣ` is.
-* `MonoidHom.continuous_iff_continuous_val`: continuity of a homomorphism into the units.
+* `MonoidHom.continuous_iff_continuous_val`, `MonoidHom.continuous_iff_continuous_val_subgroup`:
+  continuity of a homomorphism into the units, or into a subgroup of them.
 * `ContinuousMulEquiv.val_piUnits_apply`, `ContinuousMulEquiv.val_piUnits_symm_apply`: the
   evaluation lemmas of `ContinuousMulEquiv.piUnits` and its inverse.
 -/
@@ -128,6 +129,12 @@ theorem MonoidHom.continuous_iff_continuous_val {G M : Type*} [Group G] [Topolog
     Continuous ρ ↔ Continuous fun g => (ρ g : M) := by
   refine ⟨fun h => Units.continuous_val.comp h, fun h => Units.continuous_iff.2 ⟨h, ?_⟩⟩
   exact (h.comp continuous_inv).congr fun g => by rw [Function.comp_apply, map_inv]
+
+/-- A homomorphism into a subgroup `H ≤ Mˣ` is continuous exactly when its values in `M` are. -/
+theorem MonoidHom.continuous_iff_continuous_val_subgroup {G M : Type*} [Group G]
+    [TopologicalSpace G] [ContinuousInv G] [Monoid M] [TopologicalSpace M] {H : Subgroup Mˣ}
+    (ρ : G →* H) : Continuous ρ ↔ Continuous fun g => ((ρ g : Mˣ) : M) :=
+  continuous_induced_rng.trans (H.subtype.comp ρ).continuous_iff_continuous_val
 
 /-- **Preconnected sets of nonzero elements pull back to preconnected sets of units.**  In a group
 with zero whose inversion is continuous away from zero, the coercion from the units is a
