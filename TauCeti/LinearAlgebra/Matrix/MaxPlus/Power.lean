@@ -88,8 +88,8 @@ theorem isCriticalArc_mpPow_iff :
   · intro ha
     exact (h ((A.cycleMeans_mpPow_nonempty_iff hk).mp ha.cycleMeans_nonempty)).elim
   · intro hp
-    obtain ⟨w, -, -, hw⟩ := pow_criticalPattern_apply_pos_iff.mp hp
-    exact (h (hw ⟨0, Nat.pos_of_ne_zero hk⟩).cycleMeans_nonempty).elim
+    obtain ⟨_, ha⟩ := isCriticalNode_iff.mp (isCriticalNode_of_pow_criticalPattern_apply_pos hk hp)
+    exact (h ha.cycleMeans_nonempty).elim
 
 /-- Positive max-plus powers preserve the critical nodes, including for reducible matrices. -/
 @[simp]
@@ -99,8 +99,7 @@ theorem isCriticalNode_mpPow_iff (hk : k ≠ 0) :
   simp_rw [isCriticalArc_mpPow_iff]
   constructor
   · rintro ⟨j, hj⟩
-    obtain ⟨w, rfl, -, hw⟩ := pow_criticalPattern_apply_pos_iff.mp hj
-    exact isCriticalNode_iff.mpr ⟨_, by simpa using hw ⟨0, Nat.pos_of_ne_zero hk⟩⟩
+    exact isCriticalNode_of_pow_criticalPattern_apply_pos hk hj
   · intro hi
     -- A critical arc always leads to another critical node.
     clear hk

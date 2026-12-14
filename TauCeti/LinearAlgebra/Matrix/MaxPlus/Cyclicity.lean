@@ -114,6 +114,12 @@ theorem pow_criticalPattern_apply_pos_iff {k : ℕ} {i j : n} :
   simp only [pow_apply_pos_iff_exists_walk (criticalPattern_apply_nonneg A),
     criticalPattern_apply_pos_iff]
 
+/-- A walk of critical arcs of positive length starts at a critical node. -/
+theorem isCriticalNode_of_pow_criticalPattern_apply_pos {k : ℕ} {i j : n} (hk : k ≠ 0)
+    (h : 0 < (A.criticalPattern ^ k) i j) : A.IsCriticalNode i := by
+  obtain ⟨w, rfl, -, hw⟩ := pow_criticalPattern_apply_pos_iff.mp h
+  exact isCriticalNode_iff.mpr ⟨_, by simpa using hw ⟨0, Nat.pos_of_ne_zero hk⟩⟩
+
 /-- The return lengths of a node `i` in the critical pattern are the lengths of the closed walks
 of critical arcs through `i`; so `(criticalPattern A).period i` is the gcd of those lengths. -/
 theorem succ_mem_returnLengths_criticalPattern_iff {k : ℕ} {i : n} :
@@ -269,7 +275,7 @@ theorem pow_criticalPattern_apply_pos_iff_exists_mpPow_add_mpPow_nonneg
     cases k with
     | zero => exact ⟨0, by simp⟩
     | succ k =>
-      have hi : A.IsCriticalNode (w 0) := isCriticalNode_iff.mpr ⟨_, by simpa using hw 0⟩
+      have hi := isCriticalNode_of_pow_criticalPattern_apply_pos (Nat.succ_ne_zero k) h
       have heq := walkWeight_add_kleenePlus_eq_of_isCriticalArc h0 (w 0) w hw
       rw [(kleenePlus_apply_self_eq_zero_iff h0 _).mpr hi] at heq
       obtain ⟨l, -, -, v, hv, hv', hwt⟩ := A.exists_walkWeight_eq_kleenePlus (w (Fin.last _)) (w 0)
@@ -289,15 +295,23 @@ theorem pow_criticalPattern_apply_pos_iff_exists_mpPow_add_mpPow_nonneg
       rw [mpPow_succ, mpMul_apply, WithBot.finset_sup_add,
         Finset.le_sup_iff (by simp : (⊥ : WithBot R) < 0)] at hl
       obtain ⟨u, -, hu⟩ := hl
-      rw [add_assoc (A.mpPow k i u) (A u j) (A.mpPow l j i)] at hu
+      -- Split at the last arc u → j. The prefix i → u closes via that arc and the return
+      -- j → i (length 1 + l). The arc closes via the return and the prefix (length l + k).
       rw [pow_succ]
       refine mul_apply_pos_of_pos (pow_apply_nonneg hnn k) hnn (j := u)
         (ih (l := 1 + l) ?_) (criticalPattern_apply_pos_iff.mpr
           (isCriticalArc_of_apply_add_mpPow_nonneg h0.2 (l := l + k) ?_))
-      · refine hu.trans (add_le_add le_rfl ?_)
-        simpa only [mpPow_one] using A.mpPow_apply_add_mpPow_apply_le 1 l u j i
-      · rw [add_rotate' (A.mpPow k i u) (A u j) (A.mpPow l j i)] at hu
-        exact hu.trans (add_le_add le_rfl (A.mpPow_apply_add_mpPow_apply_le l k j i u))
+      · calc
+          0 ≤ A.mpPow k i u + A u j + A.mpPow l j i := hu
+          _ = A.mpPow k i u + (A u j + A.mpPow l j i) := add_assoc ..
+          _ ≤ A.mpPow k i u + A.mpPow (1 + l) u i := by
+            refine add_le_add le_rfl ?_
+            simpa only [mpPow_one] using A.mpPow_apply_add_mpPow_apply_le 1 l u j i
+      · calc
+          0 ≤ A.mpPow k i u + A u j + A.mpPow l j i := hu
+          _ = A u j + (A.mpPow l j i + A.mpPow k i u) := by ac_rfl
+          _ ≤ A u j + A.mpPow (l + k) j u :=
+            add_le_add le_rfl (A.mpPow_apply_add_mpPow_apply_le l k j i u)
 
 /-- If the maximum cycle mean is `0` and `i` is a critical node of period `ρ` in the critical
 pattern, the diagonal entry of `mpPow A (ρ * m)` at `i` is `0` for all large `m`: closed walks of
