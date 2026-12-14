@@ -86,8 +86,13 @@ private theorem exists_affineIsometryEquiv_det_fderiv_neg (b : OrthonormalBasis 
     have : (A : V → V) = fun z ↦ (x₀ - ρ x₀) + ρ z := funext hA
     rw [this]
     exact ρ.toContinuousLinearEquiv.hasFDerivAt.const_add _
-  have hρL : ((ρ.toContinuousLinearEquiv : V →L[ℝ] V) : V →ₗ[ℝ] V) = ρ.toLinearEquiv :=
-    LinearMap.ext fun _ ↦ rfl
+  have hρL : ((ρ.toContinuousLinearEquiv : V →L[ℝ] V) : V →ₗ[ℝ] V) = ρ.toLinearEquiv := by
+    ext w
+    simp only [ContinuousLinearMap.coe_coe, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv]
+  -- `ContinuousLinearMap.det` is the abbreviation for the determinant of the underlying linear
+  -- map; unfolding it lets us compute through `LinearEquiv.det` of the reflection.
   rw [hAd.fderiv, ContinuousLinearMap.det, hρL, ← LinearEquiv.coe_det,
     linearEquiv_det_reflection_orthogonal_singleton (b.orthonormal.ne_zero i₀)]
   norm_num
