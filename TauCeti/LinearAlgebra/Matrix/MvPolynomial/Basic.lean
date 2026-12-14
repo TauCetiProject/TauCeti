@@ -58,8 +58,9 @@ bases of determinantal and flag-minor algebras. For finite index types such as `
 * `Matrix.aeval_det_submatrix_mvPolynomialX` and `Matrix.aeval_det_submatrix_pow_mvPolynomialX`:
   the minors of a matrix `Z`, and of `Z ^ j`, are evaluations of minors of the generic matrix.
 * `Matrix.det_mvPolynomialX_mem_nonZeroDivisors`: the generic determinant is regular.
-* `Matrix.map_rename_sigma_submatrix_mvPolynomialX`: renaming a submatrix of `mvPolynomialX` into
-  the `τ`-th place of a multi-place polynomial ring yields the matrix of entries `X ⟨τ, r i, c j⟩`.
+* `Matrix.map_rename_sigmaMk_submatrix_mvPolynomialX`: renaming a submatrix of `mvPolynomialX`
+  into the `τ`-th place of a multi-place polynomial ring yields the matrix of entries
+  `X ⟨τ, r i, c j⟩`.
 * `AlgHom.map_det_map_C_mul`: applying an `R`-algebra homomorphism `φ : MvPolynomial σ R →ₐ[R] S`
   to `det (ξ.map C * Y)` yields `det (ξ.map (algebraMap R S) * Y.map φ)`.
 * `Matrix.det_submatrix_mvPolynomialX_eq_sum_monomial`: the monomial expansion of a generic minor.
@@ -368,7 +369,7 @@ end LeadingTerm
 /-- Renaming a submatrix of the generic matrix `mvPolynomialX (m τ) (n τ) R` into the `τ`-th place
 of a multi-place polynomial ring gives the matrix with entries `X ⟨τ, r i, c j⟩`. -/
 @[simp]
-theorem map_rename_sigma_submatrix_mvPolynomialX {R Φ : Type*} [CommSemiring R]
+theorem map_rename_sigmaMk_submatrix_mvPolynomialX {R Φ : Type*} [CommSemiring R]
     {m n : Φ → Type*} {k l : Type*} {τ : Φ} (r : l → m τ) (c : k → n τ) :
     ((mvPolynomialX (m τ) (n τ) R).submatrix r c).map
         (rename (Sigma.mk (β := fun τ ↦ m τ × n τ) τ)) =

@@ -193,7 +193,7 @@ theorem rename_sigmaMk_mvPolynomialMulLeft_mvPolynomialMinor_id {R Φ : Type*} [
       (ξ.map C * Matrix.of fun (i : m τ) (l : k) ↦
         (X ⟨τ, i, c l⟩ : MvPolynomial (Σ τ, m τ × n τ) R)).det := by
   rw [mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det, AlgHom.map_det_map_C_mul,
-    MvPolynomial.algebraMap_eq, map_rename_sigma_submatrix_mvPolynomialX]
+    MvPolynomial.algebraMap_eq, map_rename_sigmaMk_submatrix_mvPolynomialX]
   simp only [id_eq]
 
 /-- The single-place image under `rename (Sigma.mk τ)` of `mvPolynomialMinor R r c` equals the
@@ -220,7 +220,7 @@ theorem rename_sigmaMk_mvPolynomialMinor {R Φ : Type*} [CommRing R] {m n : Φ �
     ext i l
     simp
   simp [hrow, mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det, AlgHom.mapMatrix_apply,
-    map_rename_sigma_submatrix_mvPolynomialX]
+    map_rename_sigmaMk_submatrix_mvPolynomialX]
 
 /-- **Substitution in a minor, by the Cauchy–Binet formula.** Substituting `g * X` for a rectangular
 matrix `g : Matrix m' m R` sends the minor of the generic `m' × n` matrix on the rows `row` and the
