@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import Mathlib.Algebra.Group.Subgroup.Pointwise
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
-import Mathlib.Algebra.Ring.Int.Parity
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import Mathlib.Data.ZMod.QuotientGroup
 
 /-!
@@ -198,27 +198,6 @@ theorem finite_dihedralGL [Finite S] : Finite (dihedralGL S) := by
 
 /-! ### Generating pairs up to conjugation -/
 
-/-- If `μ ∈ ⟨u⟩ ⊔ {±1}` and `u ∈ ⟨μ⟩ ⊔ {±1}` for a unit `u` of infinite order, then
-`μ = ±u^{±1}`. -/
-private theorem eq_of_mem_sup_zpowers {u μ : Rˣ} (hu : ¬IsOfFinOrder u)
-    (hμ : μ ∈ zpowers u ⊔ zpowers (-1)) (hu' : u ∈ zpowers μ ⊔ zpowers (-1)) :
-    μ = u ∨ μ = u⁻¹ ∨ μ = -u ∨ μ = -u⁻¹ := by
-  -- Squaring is a homomorphism killing `±1`.
-  have hsq : ∀ (a : Rˣ) (j : ℤ), ∀ δ ∈ zpowers (-1 : Rˣ), (a ^ j * δ) ^ 2 = (a ^ 2) ^ j := by
-    have h2 : ∀ (a : Rˣ) (j : ℤ), (a ^ j) ^ 2 = (a ^ 2) ^ j := map_zpow (powMonoidHom 2)
-    rintro a j _ ⟨i, rfl⟩
-    simp [mul_pow, h2]
-  obtain ⟨_, ⟨k, rfl⟩, ε, hε, rfl⟩ := mem_sup.1 hμ
-  obtain ⟨_, ⟨n, rfl⟩, ε', hε', h⟩ := mem_sup.1 hu'
-  have hkn : (u ^ 2) ^ (1 : ℤ) = (u ^ 2) ^ (k * n) := by
-    conv_lhs => rw [← h]
-    simp [hsq _ _ _ hε', hsq _ _ _ hε, _root_.zpow_mul]
-  have hu2 : ¬IsOfFinOrder (u ^ 2) := fun h2 ↦ hu (h2.of_pow two_ne_zero)
-  obtain rfl | rfl := Int.eq_one_or_neg_one_of_mul_eq_one
-      (injective_zpow_iff_not_isOfFinOrder.2 hu2 hkn).symm <;>
-    obtain ⟨i, rfl⟩ := hε <;> obtain hi | hi := Int.even_or_odd i <;>
-    simp [hi.neg_one_zpow]
-
 /-- Conjugation by `diag(s, 1)` fixes `diag(μ, μ⁻¹)`. -/
 private theorem conj_diagGL_mulSingle_diagInvGL (s μ : Rˣ) :
     MulAut.conj (diagGL (Pi.mulSingle 0 s)) (diagInvGL μ) = diagInvGL μ := by
@@ -282,7 +261,7 @@ theorem exists_conj_eq_of_closure_pair_eq_dihedralGL {u : Rˣ}
         Subgroup.closure {diagInvGL α, transvectionWeylElement zero_ne_one} →
       α = u ∨ α = u⁻¹ ∨ α = -u ∨ α = -u⁻¹ := by
     intro s α hα hcl
-    refine eq_of_mem_sup_zpowers hu hα ?_
+    refine eq_or_eq_inv_or_eq_neg_or_eq_neg_inv_of_mem_sup_zpowers_neg_one hu hα ?_
     rw [← diagInvGL_mem_dihedralGL_iff, ← closure_pair_diagInvGL_transvectionWeylElement, ← hcl,
       ← conj_diagGL_mulSingle_diagInvGL s u]
     have := mem_map_of_mem (MulAut.conj (diagGL (Pi.mulSingle 0 s))).toMonoidHom
