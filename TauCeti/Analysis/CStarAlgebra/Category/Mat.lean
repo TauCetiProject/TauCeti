@@ -182,6 +182,11 @@ def columnRep (Z : C) {M N : Mat_ C} (f : M ⟶ N) :
 @[simp] theorem columnRep_zero (Z : C) {M N : Mat_ C} : columnRep Z (0 : M ⟶ N) = 0 := by
   simpa using columnRep_add Z (0 : M ⟶ N) 0
 
+/-- The action on columns commutes with negation of matrices. -/
+@[simp] theorem columnRep_neg (Z : C) {M N : Mat_ C} (f : M ⟶ N) :
+    columnRep Z (-f) = -columnRep Z f := by
+  simpa using columnRep_sub Z 0 f
+
 /-- The identity matrix acts as the identity on columns. -/
 @[simp] theorem columnRep_id (Z : C) (M : Mat_ C) :
     columnRep Z (𝟙 M) = AdjointableMap.id _ _ := by
@@ -330,15 +335,22 @@ private theorem norm_smul_id_sub_le {M : Mat_ C} {x : M ⟶ M} (hx : ∀ Z, 0 �
   rw [columnRep_sub, columnRep_smul, columnRep_id]
   simpa [Algebra.algebraMap_eq_smul_one, AdjointableMap.one_def] using key
 
-/-- A square matrix acting as a self-adjoint operator on the columns over every object is
-self-adjoint. -/
-private theorem dagger_eq_self_of_forall_columnRep {M : Mat_ C} {x : M ⟶ M}
-    (hx : ∀ Z, IsSelfAdjoint (columnRep Z x)) : dagger x = x := by
-  refine sub_eq_zero.1 (((normedSpaceCore M M).norm_eq_zero_iff _).1
+/-- A matrix is determined by its actions on the columns over all objects. -/
+theorem columnRep_injective {M N : Mat_ C} :
+    Function.Injective fun (f : M ⟶ N) (Z : C) => columnRep Z f := by
+  intro f g h
+  refine sub_eq_zero.1 (((normedSpaceCore M N).norm_eq_zero_iff _).1
     (le_antisymm ?_ (norm_nonneg' _)))
   refine norm_le_of_forall_norm_columnRep_le le_rfl fun Z => ?_
-  rw [columnRep_sub, ← adjoint_columnRep, ← AdjointableMap.star_eq_adjoint, (hx Z).star_eq,
-    sub_self, norm_zero]
+  rw [columnRep_sub, show columnRep Z f = columnRep Z g from congrFun h Z, sub_self, norm_zero]
+
+/-- An element of the linking algebra `End M` is self-adjoint exactly when its action on the
+columns over every object is self-adjoint. -/
+theorem isSelfAdjoint_iff_forall_columnRep {M : Mat_ C} (a : End M) :
+    IsSelfAdjoint a ↔ ∀ Z : C, IsSelfAdjoint (columnRep Z a.asHom) := by
+  simp only [IsSelfAdjoint, AdjointableMap.star_eq_adjoint, adjoint_columnRep]
+  exact ⟨fun h Z => by rw [← End.star_asHom, h],
+    fun h => End.ext (columnRep_injective (funext h))⟩
 
 /-- The action of `f†f` on columns is the positive operator `T*T` for the action `T` of `f`. -/
 private theorem columnRep_comp_dagger_nonneg (Z : C) {M N : Mat_ C} (f : M ⟶ N) :
@@ -356,7 +368,7 @@ private theorem spectrum_nonneg_of_forall_columnRep_nonneg {M : Mat_ C} {x : M �
   let _ : PartialOrder (End M) := CStarAlgebra.spectralOrder (End M)
   have _ : StarOrderedRing (End M) := CStarAlgebra.spectralOrderedRing (End M)
   have hsa : IsSelfAdjoint (End.of x) :=
-    End.ext (dagger_eq_self_of_forall_columnRep fun Z => (hx Z).isSelfAdjoint)
+    (isSelfAdjoint_iff_forall_columnRep _).2 fun Z => (hx Z).isSelfAdjoint
   have hEq : algebraMap ℝ (End M) ‖End.of x‖ - End.of x = End.of ((‖x‖ : ℂ) • 𝟙 M - x) := by
     ext
     simp [Algebra.algebraMap_eq_smul_one, ← Complex.coe_smul, End.norm_of]
@@ -419,7 +431,7 @@ theorem nonneg_iff_forall_columnRep_nonneg (a : End M) :
   · obtain ⟨Y, g, rfl⟩ := End.nonneg_iff.1 ha
     exact columnRep_comp_dagger_nonneg Z g
   have hsa : IsSelfAdjoint a :=
-    End.ext (dagger_eq_self_of_forall_columnRep fun Z => (h Z).isSelfAdjoint)
+    (isSelfAdjoint_iff_forall_columnRep a).2 fun Z => (h Z).isSelfAdjoint
   exact (StarOrderedRing.nonneg_iff_spectrum_nonneg (R := ℂ) a hsa.isStarNormal).2
     fun _ => spectrum_nonneg_of_forall_columnRep_nonneg h
 
