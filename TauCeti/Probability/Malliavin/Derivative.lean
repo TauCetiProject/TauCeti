@@ -10,6 +10,7 @@ public import TauCeti.Probability.Malliavin.Cylinder
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
 import TauCeti.Probability.Malliavin.Exponential
 
 /-!
@@ -105,7 +106,7 @@ theorem mem_smoothGraph_iff {x : Lp ℝ 2 P × Lp H 2 P} :
   Iff.rfl
 
 /-- The **graph of the Malliavin derivative**: the closure in `L²(P) × L²(P; H)` of the span of
-the smooth graph. For an isonormal process it is the graph of a function
+the smooth graph. For an isonormal process on a complete `H` it is the graph of a function
 (`TauCeti.IsIsonormal.malliavinGraph_closable`). -/
 noncomputable def malliavinGraph (W : H → Ω → ℝ) (P : Measure Ω) :
     Submodule ℝ (Lp ℝ 2 P × Lp H 2 P) :=
@@ -253,7 +254,7 @@ private theorem snd_mem_lpMeas_of_mem_malliavinGraph [CompleteSpace H] (hW : IsI
     {x : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ malliavinGraph W P) :
     x.2 ∈ lpMeas H ℝ (isonormalSigma W) 2 P := by
   refine malliavinGraph_le (S := (lpMeas H ℝ (isonormalSigma W) 2 P).comap (LinearMap.snd ℝ _ _))
-    (fun y hy ↦ ?_) (hW.isClosed_lpMeas.preimage continuous_snd) hx
+    (fun y hy ↦ ?_) ((isClosed_lpMeas hW.isonormalSigma_le).preimage continuous_snd) hx
   obtain ⟨n, k, f, hf, -, h₂⟩ := hy
   have hcont : Continuous fun v : EuclideanSpace ℝ (Fin n) ↦
       ∑ i, fderiv ℝ f v (EuclideanSpace.single i 1) • k i := by
