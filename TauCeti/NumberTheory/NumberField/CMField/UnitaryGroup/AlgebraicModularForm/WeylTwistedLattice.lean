@@ -35,11 +35,14 @@ the Weyl coordinates of its values at the class representatives are integral.
 
 ## Provenance
 
-This is the target lattice `New.Data.targetLattice` of `New/Reduction/IntegralTargetForms.lean`
-with the value coordinates `New.LevelPlaces.LevelForm.valueCoord` and the Gram matrix
-`New.LevelPlaces.LevelForm.valueMetric` of `Lib/Adelic/AutomorphicForms/PAdicGauge.lean` in
+This adapts the coefficient data of the target lattice `New.Data.targetLattice` of
+`New/Reduction/IntegralTargetForms.lean`, namely the value coordinates
+`New.LevelPlaces.LevelForm.valueCoord` and the Gram matrix `New.LevelPlaces.LevelForm.valueMetric`
+of `Lib/Adelic/AutomorphicForms/PAdicGauge.lean`, in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic,
-PBC) at revision `72fead102f663d5c7a407964a13dc0cf9d977207`.
+PBC) at revision `72fead102f663d5c7a407964a13dc0cf9d977207`. The lifts and the allowed rule are
+arbitrary here; the target lattice itself, with the chain lifts and the allowed rule of the
+`m`-fold twists, is not built in this file.
 -/
 
 public section

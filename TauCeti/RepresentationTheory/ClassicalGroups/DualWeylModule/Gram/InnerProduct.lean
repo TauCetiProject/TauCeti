@@ -104,6 +104,31 @@ theorem toCoords_symm_apply (v : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
     (toCoords N μ).symm v = ofCoords v :=
   (rfl)
 
+/-- The coordinates of `0` are `0`. -/
+@[simp]
+theorem coords_zero : (0 : WeylCoord N μ).coords = 0 := by
+  simpa using (toCoords N μ).map_zero
+
+/-- Coordinates are additive. -/
+@[simp]
+theorem coords_add (x y : WeylCoord N μ) : (x + y).coords = x.coords + y.coords := by
+  simpa using (toCoords N μ).map_add x y
+
+/-- The coordinates of `-x` are the negated coordinates of `x`. -/
+@[simp]
+theorem coords_neg (x : WeylCoord N μ) : (-x).coords = -x.coords := by
+  simpa using (toCoords N μ).map_neg x
+
+/-- The coordinates of a difference are the difference of the coordinates. -/
+@[simp]
+theorem coords_sub (x y : WeylCoord N μ) : (x - y).coords = x.coords - y.coords := by
+  simpa using (toCoords N μ).map_sub x y
+
+/-- Coordinates are `ℂ`-linear. -/
+@[simp]
+theorem coords_smul (c : ℂ) (x : WeylCoord N μ) : (c • x).coords = c • x.coords := by
+  exact (toCoords N μ).map_smul c x
+
 /-- `WeylCoord N μ` is finite dimensional over `ℂ`. -/
 instance [Finite Φ] : FiniteDimensional ℂ (WeylCoord N μ) :=
   (toCoords N μ).symm.finiteDimensional
