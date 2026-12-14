@@ -22,7 +22,10 @@ given by the Nijenhuis tensor `N_J = TauCeti.SmoothAlmostComplexStructure.nijenh
 On one-forms this is explicit. The `(0,2)` component of `dα` for a one-form `α` of type `(1,0)`
 is the tensor `(v, w) ↦ α (N_J (v, w)) / 4`, and symmetrically the `(2,0)` component of `dα` for
 a one-form `α` of type `(0,1)` is `(v, w) ↦ α (N_J (v, w)) / 4`. These components vanish exactly
-when `α ∘ N_J = 0`.
+when `α ∘ N_J = 0`. For a real one-form `a` and its rotation `J₁ a`, `(J₁ a)(v) = -a(J v)`, the
+same computation gives `d(J₁ a)(v, w) - d(J₁ a)(J v, J w) + da(J v, w) + da(v, J w) =
+(J₁ a)(N_J(v, w))`: the `J`-anti-invariant part of `d(J₁ a)` is that of `-da(J ·, ·)` up to the
+Nijenhuis tensor.
 
 In every degree, the components of types `(p+2,q-1)` and `(p-1,q+2)` of `dφ` at `x` are `1 / 8`
 times those of the alternation of `v ↦ (N_J(v, ·)).alternatingDerivation (φ x)`, which inserts
@@ -38,6 +41,8 @@ of every degree, as on a complex manifold.
 * `TauCeti.SmoothForm.IsOfType.typeProjection_zero_two_mextDerivₗ_eq_zero_iff`,
   `TauCeti.SmoothForm.IsOfType.typeProjection_two_zero_mextDerivₗ_eq_zero_iff`: these components
   vanish exactly when `α ∘ N_J = 0`.
+* `TauCeti.SmoothAlmostComplexStructure.mextDeriv_covectorComplexStructure_sub_add_eq_nijenhuis`:
+  the real form of the one-form statement, for a real one-form `a` and its rotation `J₁ a`.
 * `TauCeti.SmoothForm.IsOfType.typeProjection_mextDeriv_apply_eq_inv_eight_smul`: the components
   of bidegrees `(2,-1)` and `(-1,2)` of `d` on forms of every degree through `N_J`.
 * `TauCeti.SmoothForm.IsOfType.typeProjection_mextDerivₗ_eq_zero_of_nijenhuis_eq_zero`: these
@@ -182,6 +187,67 @@ theorem IsOfType.typeProjection_two_zero_mextDerivₗ_eq_zero_iff (hα : α.IsOf
     simp
 
 end SmoothForm
+
+/-! ### Real one-forms -/
+
+namespace SmoothAlmostComplexStructure
+
+variable [IsManifold I ∞ M] [FiniteDimensional ℝ E] (J : SmoothAlmostComplexStructure I M)
+
+/-- **The `J`-anti-invariant part of `d` on a real one-form is the Nijenhuis tensor.** For a smooth
+real one-form `a` and its rotation `J₁ a = J.covectorComplexStructure a`, `(J₁ a)(v) = -a(J v)`,
+
+`d(J₁ a)(v, w) - d(J₁ a)(J v, J w) + da(J v, w) + da(v, J w) = (J₁ a)(N_J(v, w))`.
+
+This is the imaginary part of the statement that the `(0,2)` component of `d` of the `(1,0)`-form
+`a + i J₁ a` is `(a + i J₁ a) ∘ N_J / 4`. In particular the left side vanishes when `J` is
+integrable. -/
+theorem mextDeriv_covectorComplexStructure_sub_add_eq_nijenhuis (a : SmoothForm I M ℝ 1) (x : M)
+    (v w : TangentSpace I x) :
+    mextDeriv (J.covectorComplexStructure a).val x ![v, w] -
+        mextDeriv (J.covectorComplexStructure a).val x ![J x v, J x w] +
+        (mextDeriv a.val x ![J x v, w] + mextDeriv a.val x ![v, J x w]) =
+      (J.covectorComplexStructure a).val x ![J.nijenhuis x v w] := by
+  set b := J.covectorComplexStructure a with hb
+  -- `α = a + i J₁ a` is a `(1,0)`-form: `α (J z) = i α z`, as `a (J z) = -(J₁ a) z` and
+  -- `(J₁ a)(J z) = a z`.
+  let L : ℝ →L[ℝ] ℂ := Complex.ofRealCLM
+  let α : SmoothForm I M ℂ 1 := SmoothForm.mapCoeff L a + SmoothForm.mapCoeff (Complex.I • L) b
+  have hα {k : ℕ} (φ ψ : RoughForm I M ℝ k) (y : M) (z : Fin k → TangentSpace I y) :
+      (RoughForm.mapCoeff L φ + RoughForm.mapCoeff (Complex.I • L) ψ) y z =
+        (φ y z : ℂ) + Complex.I * (ψ y z : ℂ) := by
+    simp [L]
+  have hJα (y : M) (z : TangentSpace I y) : α.val y ![J y z] = Complex.I • α.val y ![z] := by
+    have hJb : J.covectorComplexStructure b = -a := J.covectorComplexStructure.apply_apply a
+    have hba : b.val y ![J y z] = a.val y ![z] := by
+      have h := covectorComplexStructure_apply_vec J b y z
+      rw [hJb] at h
+      exact (neg_inj.mp h).symm
+    have hab : a.val y ![J y z] = -b.val y ![z] := by
+      rw [hb, covectorComplexStructure_apply_vec, _root_.neg_neg]
+    simp only [α, Submodule.coe_add, SmoothForm.coe_mapCoeff, hα, hab, hba, smul_eq_mul]
+    push_cast
+    linear_combination -(b.val y ![z] : ℂ) * Complex.I_mul_I
+  -- `d` commutes with the coefficient maps, so the imaginary part of the complex identity for `α`
+  -- is the real identity.
+  have hdα : mextDeriv α.val = RoughForm.mapCoeff L (mextDeriv a.val) +
+      RoughForm.mapCoeff (Complex.I • L) (mextDeriv b.val) := by
+    have hd : mextDerivₗ I 1 α = SmoothForm.mapCoeff L (mextDerivₗ I 1 a) +
+        SmoothForm.mapCoeff (Complex.I • L) (mextDerivₗ I 1 b) := by
+      simp only [α, map_add, SmoothForm.mextDerivₗ_mapCoeff]
+    simpa only [mextDerivₗ_apply, Submodule.coe_add, SmoothForm.coe_mapCoeff] using
+      congrArg Subtype.val hd
+  have h := congrArg Complex.im
+    (SmoothForm.mextDeriv_sub_add_smul_eq_nijenhuis Complex.I_mul_I hJα x v w)
+  rw [hdα] at h
+  -- Writing `X = A + i B` for each value, the imaginary part of `X₁ - X₂ + i (X₃ + X₄)` is
+  -- `B₁ - B₂ + A₃ + A₄`, and that of `a N + i b N` is `b N`.
+  simp only [α, Submodule.coe_add, SmoothForm.coe_mapCoeff, hα] at h
+  simp only [Complex.sub_im, Complex.add_im, Complex.add_re, Complex.mul_im, Complex.mul_re,
+    smul_eq_mul, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im] at h
+  linear_combination h
+
+end SmoothAlmostComplexStructure
 
 /-! ### Forms of every degree -/
 

@@ -55,6 +55,8 @@ operator.
 * `LinearMap.mul_sesqVolume_eq_prod`, `LinearMap.sesqVolume_eq_prod_div`: the diagonal formula
   for an orthogonal basis.
 * `LinearMap.mul_sesqVolume_of_apply_eq_mul`: the rescaling law.
+* `LinearMap.sesqVolume_compl₂`: precomposing the second argument with an endomorphism `f`
+  multiplies the volume by `det f`.
 * `LinearMap.isUnit_sesqVolume_iff`, `LinearMap.sesqVolume_ne_zero_iff`: the volume is
   invertible exactly when the Gram matrix of a basis is.
 * `LinearMap.IsSymm.apply_sesqVolume`: the volume of a Hermitian form is fixed by `σ`.
@@ -162,6 +164,15 @@ theorem sesqVolume_ne_zero_iff (B : M →ₛₗ[σ] M →ₗ[R] R) (d : ⋀[R]^n
     B.sesqVolume d ≠ 0 ↔ (toMatrix₂ b b B).det ≠ 0 := by
   have hc := b.isUnit_apply_ιMulti d
   rw [not_iff_not, ← mul_sesqVolume_eq_det_toMatrix₂, ((hc.map σ).mul hc).mul_right_eq_zero]
+
+/-- Precomposing the second argument of `B` with an endomorphism `f` of a finite free module
+multiplies the volume relative to a trivialisation of the top exterior power by `det f`. -/
+@[simp]
+theorem sesqVolume_compl₂ [Module.Free R M] (B : M →ₛₗ[σ] M →ₗ[R] R) (f : M →ₗ[R] M)
+    (d : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R) :
+    (B.compl₂ f).sesqVolume d = LinearMap.det f * B.sesqVolume d := by
+  rw [sesqVolume_def, sesqExteriorPower_compl₂_apply, f.map_exteriorPower_finrank_eq_det_smul,
+    LinearMap.smul_apply, LinearMap.id_apply, map_smul, smul_eq_mul, sesqVolume_def]
 
 section Field
 

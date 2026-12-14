@@ -27,9 +27,10 @@ an exponent `ℓ : V →ₗ[R] W` for `I₁` and the dominant diagonal submonoid
 * `Representation.IsExponent.map_apply_diagGL_apply_diagGL_mul_permutationGL`: if `y : V` is fixed
   by the congruence-1 elements of `TauCeti.parahoricSubgroup τ 𝔪` and `(s, σ, τ)` satisfy the
   valuation condition, then the averaging projector `e_{I₁}` drops out at
-  `ρ (diagGL s * permutationGL σ) y` for every dominant `d`.
+  `ρ (GeneralLinearGroup.diagonal s * permutationGL σ) y` for every dominant `d`.
 * `Representation.IsExponent.map_apply_diagGL_mul_permutationGL`: when `ξ` extends to a character
-  `ξ' : (m → Kˣ) →* R`, `ℓ (ρ (diagGL t * permutationGL σ) y) = ξ' t • ℓ (ρ (permutationGL σ) y)`.
+  `ξ' : (m → Kˣ) →* R`,
+  `ℓ (ρ (GeneralLinearGroup.diagonal t * permutationGL σ) y) = ξ' t • ℓ (ρ (permutationGL σ) y)`.
 
 ## References
 
@@ -65,7 +66,8 @@ variable {R K Γ₀ V W m α : Type*} [CommRing R] [Field K] [LinearOrderedCommG
 /-- Dropping the pro-`p` Iwahori averaging projector at a monomial translate: if `ℓ` is an exponent
 for `I₁` and `T⁺` with character `ξ`, `y` is fixed by the elements of `parahoricSubgroup τ 𝔪` with
 diagonal entries `≡ 1` mod `𝔪`, `d` is dominant, and `s` satisfies the valuation condition for `σ`
-and `τ`, then `ℓ (ρ (diagGL d) (ρ (diagGL s * permutationGL σ) y)) = ξ (diagGL d) • ℓ (...)`. -/
+and `τ`, then, writing `D = GeneralLinearGroup.diagonal`,
+`ℓ (ρ (D d) (ρ (D s * permutationGL σ) y)) = ξ (D d) • ℓ (...)`. -/
 theorem IsExponent.map_apply_diagGL_apply_diagGL_mul_permutationGL
     (hℓ : IsExponent ρ ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K))) hI
@@ -83,11 +85,13 @@ theorem IsExponent.map_apply_diagGL_apply_diagGL_mul_permutationGL
         (Valued.v (R := K)).valuationSubring.valuation x *
           (Valued.v (R := K)).valuationSubring.valuation (s (σ j) : K) ≤
           (Valued.v (R := K)).valuationSubring.valuation (s (σ i) : K))) :
-    ℓ (ρ (TauCeti.diagGL d) (ρ (TauCeti.diagGL s * TauCeti.permutationGL σ) y)) =
-      ξ ⟨TauCeti.diagGL d, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr hd⟩ •
-        ℓ (ρ (TauCeti.diagGL s * TauCeti.permutationGL σ) y) := by
-  let 𝒪 := (Valued.v (R := K)).valuationSubring; let g₀ := diagGL s * permutationGL σ
-  refine hℓ.map_apply_of_factor (t := ⟨TauCeti.diagGL d,
+    ℓ (ρ (GeneralLinearGroup.diagonal d) (ρ (GeneralLinearGroup.diagonal s *
+        TauCeti.permutationGL σ) y)) =
+      ξ ⟨GeneralLinearGroup.diagonal d, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr hd⟩ •
+        ℓ (ρ (GeneralLinearGroup.diagonal s * TauCeti.permutationGL σ) y) := by
+  let 𝒪 := (Valued.v (R := K)).valuationSubring; let g₀ := GeneralLinearGroup.diagonal s *
+      permutationGL σ
+  refine hℓ.map_apply_of_factor (t := ⟨GeneralLinearGroup.diagonal d,
     (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr hd⟩) fun c hc ↦ ?_
   obtain ⟨u, hu_ut, hu_mem, hlow⟩ :=
     𝒪.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul hc
@@ -130,12 +134,13 @@ theorem IsExponent.map_apply_diagGL_apply_diagGL_mul_permutationGL
 and `T⁺` whose character extends to `ξ' : (m → Kˣ) →* R`, `y` is fixed by the elements of
 `parahoricSubgroup τ 𝔪` with diagonal entries `≡ 1` mod `𝔪`, and `t` satisfies the valuation
 condition for `σ` and `τ`, then
-`ℓ (ρ (diagGL t * permutationGL σ) y) = ξ' t • ℓ (ρ (permutationGL σ) y)`. -/
+`ℓ (ρ (GeneralLinearGroup.diagonal t * permutationGL σ) y) = ξ' t • ℓ (ρ (permutationGL σ) y)`. -/
 theorem IsExponent.map_apply_diagGL_mul_permutationGL
     {ξ' : (m → Kˣ) →* R}
     (hξ : ∀ (t : m → Kˣ)
       (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)),
-      ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩ = ξ' t)
+      ξ ⟨GeneralLinearGroup.diagonal t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr
+          ht⟩ = ξ' t)
     (hℓ : IsExponent ρ ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K))) hI
       ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m) ξ ℓ)
@@ -151,17 +156,19 @@ theorem IsExponent.map_apply_diagGL_mul_permutationGL
         (Valued.v (R := K)).valuationSubring.valuation x *
           (Valued.v (R := K)).valuationSubring.valuation (t (σ j) : K) ≤
           (Valued.v (R := K)).valuationSubring.valuation (t (σ i) : K))) :
-    ℓ (ρ (TauCeti.diagGL t * TauCeti.permutationGL σ) y) =
+    ℓ (ρ (GeneralLinearGroup.diagonal t * TauCeti.permutationGL σ) y) =
       ξ' t • ℓ (ρ (TauCeti.permutationGL σ) y) := by
   obtain ⟨d, hd, hdt⟩ := (Valued.v (R := K)).valuationSubring.valuation.exists_monotone_mul t
-  have hmul : ξ' d • ℓ (ρ (TauCeti.diagGL t * TauCeti.permutationGL σ) y) =
+  have hmul : ξ' d • ℓ (ρ (GeneralLinearGroup.diagonal t * TauCeti.permutationGL σ) y) =
       ξ' d • (ξ' t • ℓ (ρ (TauCeti.permutationGL σ) y)) := by
-    calc ξ' d • ℓ (ρ (TauCeti.diagGL t * TauCeti.permutationGL σ) y)
-        = ℓ (ρ (TauCeti.diagGL d) (ρ (TauCeti.diagGL t * TauCeti.permutationGL σ) y)) := by
+    calc ξ' d • ℓ (ρ (GeneralLinearGroup.diagonal t * TauCeti.permutationGL σ) y)
+        = ℓ (ρ (GeneralLinearGroup.diagonal d) (ρ (GeneralLinearGroup.diagonal t *
+            TauCeti.permutationGL σ) y)) := by
           rw [hℓ.map_apply_diagGL_apply_diagGL_mul_permutationGL hy σ hd ht, hξ d hd]
-      _ = ℓ (ρ (TauCeti.diagGL (d * t)) (ρ (TauCeti.diagGL 1 * TauCeti.permutationGL σ) y)) := by
+      _ = ℓ (ρ (GeneralLinearGroup.diagonal (d * t)) (ρ (GeneralLinearGroup.diagonal 1 *
+          TauCeti.permutationGL σ) y)) := by
           simp [map_mul]
-      _ = ξ' (d * t) • ℓ (ρ (TauCeti.diagGL 1 * TauCeti.permutationGL σ) y) := by
+      _ = ξ' (d * t) • ℓ (ρ (GeneralLinearGroup.diagonal 1 * TauCeti.permutationGL σ) y) := by
           rw [hℓ.map_apply_diagGL_apply_diagGL_mul_permutationGL hy σ hdt
             (fun _ _ _ ↦ .inl le_rfl), hξ (d * t) hdt]
       _ = ξ' d • (ξ' t • ℓ (ρ (TauCeti.permutationGL σ) y)) := by simp [map_mul, mul_smul]

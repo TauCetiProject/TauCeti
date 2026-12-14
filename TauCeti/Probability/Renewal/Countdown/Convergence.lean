@@ -94,7 +94,7 @@ theorem tendsto_countdownKernel_map_pred_pow_apply_zero (ν : Measure ℕ) [IsPr
     have hm := μ.countdownKernel.lintegral_hittingAfter_markovChainLaw_subtype
       μ.measurableSet_countdownStates (dirac z) (measurableSet_singleton 0) 1
     rw [hpre, map_dirac' measurable_subtypeVal] at hm
-    have hret : (∫⁻ ω, (hittingAfter (fun n ω => ω n) {z} 1 ω).recTopCoe ⊤
+    have hret : (∫⁻ ω, (Function.hittingAfter ω {z} 1).recTopCoe ⊤
         (fun n => (n : ℝ≥0∞)) ∂markovChainLaw (dirac z) κ) = ∞ := by
       rw [hm]
       simp_rw [WithTop.recTopCoe_top_natCast_eq_toENNReal]

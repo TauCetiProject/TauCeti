@@ -24,12 +24,16 @@ splitting of the discrete Fourier transform.
 * `TauCeti.zmodAddMulEquiv m n`: the equivalence `(a, b) ↦ a + m * b` from `ZMod m × ZMod n` to
   `ZMod (m * n)`. It takes moduli rather than `ZMod` values, so it is not dot notation on
   `ZMod` and lives in `TauCeti`.
+* `TauCeti.zmodSqPairEquiv p n`: tuples of `n` residues modulo `p ^ 2` as pairs of tuples of
+  residues modulo `p`, through `(a, b) ↦ a.val + p * b.val` in each slot.
 
 ## Main results
 
 * `TauCeti.val_zmodAddMulEquiv`: the representative of `a + m * b` is `a.val + m * b.val`.
 * `TauCeti.zmodAddMulEquiv_symm_apply`: the inverse sends `x` to the digits
   `(x.val % m, x.val / m)` of its representative.
+* `TauCeti.val_zmodSqPairEquiv_apply`: the representative of slot `i` of
+  `TauCeti.zmodSqPairEquiv p n (a, b)` is `(a i).val + p * (b i).val`.
 -/
 
 public section
@@ -88,5 +92,19 @@ theorem zmodAddMulEquiv_symm_apply (x : ZMod (m * n)) :
   refine ZMod.val_injective _ ?_
   rw [val_zmodAddMulEquiv, ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt hmod,
     Nat.mod_eq_of_lt hdiv, Nat.mod_add_div]
+
+/-- Tuples of `n` residues modulo `p ^ 2` as pairs `(a, b)` of tuples of residues modulo `p`: the
+residue in slot `i` is the class of `(a i).val + p * (b i).val`. -/
+noncomputable def zmodSqPairEquiv (p n : ℕ) [NeZero p] :
+    (Fin n → ZMod p) × (Fin n → ZMod p) ≃ (Fin n → ZMod (p ^ 2)) :=
+  (Equiv.arrowProdEquivProdArrow _ _ _).symm.trans (Equiv.piCongrRight fun _ =>
+    (zmodAddMulEquiv p p).trans (ZMod.ringEquivCongr (sq p).symm).toEquiv)
+
+/-- The canonical representative of slot `i` of `TauCeti.zmodSqPairEquiv p n (a, b)` is
+`(a i).val + p * (b i).val`. -/
+@[simp]
+theorem val_zmodSqPairEquiv_apply [NeZero p] {n : ℕ} (ab : (Fin n → ZMod p) × (Fin n → ZMod p))
+    (i : Fin n) : (zmodSqPairEquiv p n ab i).val = (ab.1 i).val + p * (ab.2 i).val := by
+  simp [zmodSqPairEquiv, ZMod.ringEquivCongr_val]
 
 end TauCeti

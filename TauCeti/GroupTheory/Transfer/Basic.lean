@@ -40,6 +40,13 @@ index to one of finite index, and in a tower `K ≤ H` the index of `H` divides 
   `MonoidHom.transfer_one`: the transfer of the trivial homomorphism is trivial.
 * `MonoidHom.transfer_apply_of_mulEquiv`: the transfer is invariant under an isomorphism of
   ambient groups carrying one subgroup onto the other.
+* `MonoidHom.apply_transfer_eq_self_of_conj`: for a normal subgroup, an endomorphism of the
+  target intertwining `ϕ` with a conjugation fixes the values of the transfer, and
+  `MonoidHom.transfer_apply_of_mem`: on the subgroup, the transfer is the product of `ϕ` over the
+  conjugates by quotient representatives.
+* `MonoidHom.transfer_top`: the transfer to the improper subgroup `⊤` is `ϕ` itself.
+* `MonoidHom.transfer_comp_subtype`: the transfer of the restriction of `ψ : G →* A` to `H` is
+  `g ↦ ψ g ^ [G : H]`.
 * `MonoidHom.transfer_transfer`: transitivity of the transfer along a tower `K ≤ H ≤ G`.
 * `TauCeti.transfer_eq_prod_lWord`: computation with the transversal words used by
   cohomological corestriction.
@@ -149,7 +156,53 @@ theorem transfer_one [H.FiniteIndex] : transfer (1 : H →* A) = 1 := by
   ext
   simp [transfer_eq_prod_out]
 
+/-- **Conjugation invariance of the transfer.** For a normal subgroup `H` and `a : G`, an
+endomorphism `χ` of `A` that intertwines `ϕ` with conjugation by `a` on `H` fixes every value of
+the transfer of `ϕ`. -/
+theorem apply_transfer_eq_self_of_conj [H.Normal] [H.FiniteIndex] (a : G) (χ : A →* A)
+    (hχ : ∀ h : H, χ (ϕ h) = ϕ (MulAut.conjNormal a h)) (g : G) :
+    χ (transfer ϕ g) = transfer ϕ g := by
+  have he : H.map (MulAut.conj a⁻¹).toMonoidHom = H := Subgroup.Normal.map_conj_eq H a⁻¹
+  -- `χ ∘ ϕ` corresponds to `ϕ` along conjugation by `a⁻¹`, and the transfer to the commutative
+  -- group `A` takes the same value on `g` and on its conjugates.
+  have key := transfer_apply_of_mulEquiv ϕ (MulAut.conj a⁻¹) he (χ.comp ϕ) (fun h ↦ ?_) g
+  · simpa only [transfer_comp, comp_apply, map_inv, MulAut.conj_inv_apply, map_mul,
+      inv_mul_cancel_comm] using key
+  · rw [comp_apply, hχ]
+    exact congrArg ϕ (Subtype.ext (by simp [MulAut.conjNormal_apply, mul_assoc]))
+
+/-- **On a normal subgroup the transfer is the norm.** For a normal subgroup `H` and `h ∈ H`, the
+transfer of `ϕ` at `h` is the product of `ϕ` at the conjugates of `h` by the representatives
+`q.out` of the cosets `q ∈ G ⧸ H`. -/
+theorem transfer_apply_of_mem [H.Normal] [H.FiniteIndex] (h : H) :
+    transfer ϕ h = ∏ q : G ⧸ H, ϕ (MulAut.conjNormal q.out h) := by
+  rw [transfer_eq_prod_mul_out]
+  refine Finset.prod_congr rfl fun q _ ↦ congrArg ϕ (Subtype.ext ?_)
+  simp [MulAut.conjNormal_apply, (QuotientGroup.eq_one_iff (h : G)).mpr h.property]
+
+/-- The transfer to the improper subgroup `⊤ ≤ G` is `ϕ` itself, read on `G`. -/
+@[simp]
+theorem transfer_top (ϕ : (⊤ : Subgroup G) →* A) (g : G) : transfer ϕ g = ϕ ⟨g, mem_top g⟩ := by
+  have : Subsingleton (G ⧸ (⊤ : Subgroup G)) := QuotientGroup.subsingleton_quotient_top
+  have hbij : Function.Bijective fun _ : Unit ↦ ((1 : G) : G ⧸ (⊤ : Subgroup G)) :=
+    ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun q ↦ ⟨(), Subsingleton.elim _ _⟩⟩
+  rw [transfer_eq_prod_of_bijective ϕ (fun _ : Unit ↦ (1 : G)) hbij g _root_.id
+    (fun _ ↦ Subsingleton.elim _ _)]
+  simp only [Finset.univ_unique, PUnit.default_eq_unit, inv_one, one_mul, mul_one,
+    Finset.prod_singleton]
+
 end
+
+/-- **The transfer of a restriction is a power.** For a homomorphism `ψ : G →* A`, the transfer
+of its restriction to a finite-index subgroup `H` sends `g` to `ψ g ^ [G : H]`. -/
+@[simp]
+theorem transfer_comp_subtype [H.FiniteIndex] (ψ : G →* A) (g : G) :
+    transfer (ψ.comp H.subtype) g = ψ g ^ H.index := by
+  classical
+  let := H.fintypeQuotientOfFiniteIndex
+  rw [transfer_eq_prod_quotient_orbitRel_zpowers_quot]
+  simp only [comp_apply, coe_subtype, map_mul, map_inv, map_pow, inv_mul_cancel_comm,
+    Finset.prod_pow_eq_pow_sum, ← index_eq_sum_minimalPeriod H g]
 
 /-- **Transitivity of the transfer.** For subgroups `K ≤ H ≤ G` with `K` of finite index (so that
 `H` has finite index too), the transfer from `G` to `K` is the transfer from `G` to `H` of the

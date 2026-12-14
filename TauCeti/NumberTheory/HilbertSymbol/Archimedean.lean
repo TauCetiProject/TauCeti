@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.LinearAlgebra.CliffordAlgebra.RealForm.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Real
 public import TauCeti.NumberTheory.HilbertSymbol.Basic
+import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # The Hilbert symbol over `ℝ`
@@ -99,10 +100,8 @@ real place of a number field through `TauCeti.unitAtRealPlace`. -/
 @[simp]
 theorem hilbertSymbol_real_mul_left (a a' b : ℝˣ) :
     hilbertSymbol (a * a') b = hilbertSymbol a b * hilbertSymbol a' b := by
-  simp only [hilbertSymbol_real, Units.val_mul, mul_neg_iff]
-  have := a.ne_zero
-  have := a'.ne_zero
-  split_ifs <;> (simp) <;> grind
+  simp only [hilbertSymbol_real, Units.val_mul, and_comm (b := (b : ℝ) < 0)]
+  exact ite_and_mul_lt_zero a.ne_zero a'.ne_zero
 
 /-- The real Hilbert symbol is multiplicative in its second parameter.  Being `[simp]`, it
 expands a product in the second parameter of any real symbol, in particular of a symbol read at a

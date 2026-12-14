@@ -21,6 +21,10 @@ convexity and concavity feed Sion's minimax theorem.
 A function of one variable that is both convex and concave on a set agrees there with an affine
 function `x ↦ a * x + b` (`ConvexOn.exists_forall_eq_mul_add_of_concaveOn`), since its adjacent
 slopes agree.
+
+For a function defined only on the points of a convex set `K`, that is on the subtype `K`,
+`TauCeti.IsAffineOn` is the corresponding condition: it preserves the convex combinations of two
+points of `K`. A linear functional restricted to `K` satisfies it (`LinearMap.isAffineOn`).
 -/
 
 public section
@@ -76,3 +80,28 @@ theorem ConvexOn.exists_forall_eq_mul_add_of_concaveOn {𝕜 : Type*} [Field �
     rw [eq_div_iff hqp]
     exact hline
   linear_combination hz'
+
+namespace TauCeti
+
+variable {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [SMul 𝕜 E] {K : Set E}
+
+/-- A function `a` on a convex set `K` is *affine* if it preserves convex combinations of two
+points: `a (s • y + t • z) = s * a y + t * a z` for all `y, z ∈ K` and `s, t ≥ 0` with
+`s + t = 1`. -/
+def IsAffineOn (hKc : Convex 𝕜 K) (a : K → 𝕜) : Prop :=
+  ∀ (y z : K) (s t : 𝕜) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1),
+    a ⟨s • (y : E) + t • (z : E), hKc y.property z.property hs ht hst⟩ = s * a y + t * a z
+
+/-- Unfolds `TauCeti.IsAffineOn`, for proving or using it outside this module. -/
+theorem isAffineOn_iff {hKc : Convex 𝕜 K} {a : K → 𝕜} :
+    IsAffineOn hKc a ↔ ∀ (y z : K) (s t : 𝕜) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1),
+      a ⟨s • (y : E) + t • (z : E), hKc y.property z.property hs ht hst⟩ = s * a y + t * a z :=
+  Iff.rfl
+
+end TauCeti
+
+/-- A linear functional restricted to a convex set is affine there. -/
+theorem LinearMap.isAffineOn {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E]
+    [Module 𝕜 E] {K : Set E} (φ : E →ₗ[𝕜] 𝕜) (hKc : Convex 𝕜 K) :
+    TauCeti.IsAffineOn hKc fun y : K => φ y :=
+  TauCeti.isAffineOn_iff.2 fun y z s t _ _ _ => by simp

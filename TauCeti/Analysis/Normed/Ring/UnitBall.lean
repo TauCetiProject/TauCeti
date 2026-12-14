@@ -48,6 +48,8 @@ the valuation ring of a nonarchimedean field.
   generated, some element has the largest norm less than one.
 * `TauCeti.isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul`: for a power-multiplicative
   norm, topological nilpotence is equivalent to norm less than one.
+* `TauCeti.norm_map_lt_one_of_continuousAt_zero`: a zero-preserving monoid homomorphism continuous
+  at zero preserves norm less than one when the target seminorm is power-multiplicative.
 * `TauCeti.isLinearTopology_of_norm_le_one`: if every element has norm at most one, the norm
   topology is linear.
 * `TauCeti.norm_inverse_one_sub` and `TauCeti.norm_inverse_one_sub_sub_one`: the ultrametric
@@ -62,6 +64,11 @@ the valuation ring of a nonarchimedean field.
 * `TauCeti.isUnit_unitClosedBall_iff_norm_eq_one`, `TauCeti.isLocalRing_unitClosedBall` and
   `TauCeti.maximalIdeal_unitClosedBall`: over an ultrametric normed division ring the unit ball
   is a local ring, and over an ultrametric normed field its maximal ideal is the open-ball ideal.
+* `TauCeti.mk_unitBallIdeal_eq_mk_iff`, `TauCeti.mk_unitBallIdeal_eq_zero_iff` and
+  `TauCeti.charP_quotient_unitBallIdeal`: over an ultrametric seminormed ring with `‖1‖ = 1`, two
+  elements of `R⁰` have the same reduction exactly when their distance is less than one, an
+  element reduces to zero exactly when its norm is less than one, and for a prime `p` with
+  `‖p‖ < 1` the ring `R⁰ ⧸ R⁰⁰` has characteristic `p`.
 * `TauCeti.isPrincipalIdealRing_unitClosedBall_of_norm_eq_zpow`: if the nonzero norms of `K` are
   the integer powers of `‖π‖` for some `0 < ‖π‖ < 1`, then `K⁰` is a principal ideal ring.
 * `TauCeti.norm_map_eq_one_of_isUnit`: a ring homomorphism into the closed unit ball maps units
@@ -110,6 +117,42 @@ theorem unitBallIdeal_ne_top : unitBallIdeal R ≠ ⊤ := by
   rw [Ne, Ideal.eq_top_iff_one, mem_unitBallIdeal]
   simp
 
+/-- The open-ball ideal is two-sided, so `R⁰ ⧸ R⁰⁰` is a ring. -/
+instance : (unitBallIdeal R).IsTwoSided := by
+  refine ⟨fun {a} b ha ↦ ?_⟩
+  rw [mem_unitBallIdeal] at ha ⊢
+  rw [Subring.coe_mul]
+  exact (norm_mul_le _ (b : R)).trans_lt
+    ((mul_le_of_le_one_right (norm_nonneg _) (Subring.mem_unitClosedBall.mp b.property)).trans_lt
+      ha)
+
+variable {R} in
+/-- Two elements of the unit ball `R⁰` have the same reduction in `R⁰ ⧸ R⁰⁰` exactly when their
+distance is less than one. -/
+@[simp]
+theorem mk_unitBallIdeal_eq_mk_iff {x y : Subring.unitClosedBall R} :
+    Ideal.Quotient.mk (unitBallIdeal R) x = Ideal.Quotient.mk (unitBallIdeal R) y ↔
+      ‖(x : R) - y‖ < 1 := by
+  rw [Ideal.Quotient.eq, mem_unitBallIdeal, AddSubgroupClass.coe_sub]
+
+variable {R} in
+/-- An element of the unit ball `R⁰` reduces to zero in `R⁰ ⧸ R⁰⁰` exactly when its norm is less
+than one. -/
+@[simp]
+theorem mk_unitBallIdeal_eq_zero_iff {x : Subring.unitClosedBall R} :
+    Ideal.Quotient.mk (unitBallIdeal R) x = 0 ↔ ‖(x : R)‖ < 1 :=
+  Ideal.Quotient.eq_zero_iff_mem.trans mem_unitBallIdeal
+
+variable {R} in
+/-- If `‖p‖ < 1` for a prime `p`, the residue ring `R⁰ ⧸ R⁰⁰` has characteristic `p`. -/
+theorem charP_quotient_unitBallIdeal {p : ℕ} (hp : p.Prime) (h : ‖(p : R)‖ < 1) :
+    CharP (Subring.unitClosedBall R ⧸ unitBallIdeal R) p := by
+  have : Nontrivial (Subring.unitClosedBall R ⧸ unitBallIdeal R) :=
+    Ideal.Quotient.nontrivial_iff.mpr (unitBallIdeal_ne_top R)
+  refine (CharP.charP_iff_prime_eq_zero hp).2 ?_
+  rw [← map_natCast (Ideal.Quotient.mk _), mk_unitBallIdeal_eq_zero_iff]
+  simpa using h
+
 variable {R} in
 /-- **A largest norm below one.** If the open-ball ideal is finitely generated, for instance when
 the closed unit ball is noetherian, some `π` has the largest norm less than one: the generator of
@@ -147,6 +190,15 @@ theorem isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul {R : Type*} [Semino
     refine (tendsto_norm_zero.comp hx).congr' ?_
     filter_upwards [eventually_ge_atTop 1] with n hn using hR x hn
   rwa [← abs_of_nonneg (norm_nonneg x), ← tendsto_pow_atTop_nhds_zero_iff]
+
+/-- A zero-preserving monoid homomorphism continuous at zero maps elements of norm less than one
+to elements of norm less than one when the target seminorm is power-multiplicative. -/
+theorem norm_map_lt_one_of_continuousAt_zero {R S F : Type*} [SeminormedRing R] [SeminormedRing S]
+    [FunLike F R S] [MonoidWithZeroHomClass F R S] {f : F} (hS : IsPowMul (‖·‖ : S → ℝ))
+    (hf : ContinuousAt f 0) {x : R} (hx : ‖x‖ < 1) : ‖f x‖ < 1 := by
+  apply (isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul hS).mp
+  simpa only [IsTopologicallyNilpotent, Function.comp_def, map_pow, map_zero] using
+    hf.tendsto.comp (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hx)
 
 /-- **Linearity of the norm topology.** In an ultrametric seminormed ring in which every element
 has norm at most one, the open balls about zero are left ideals, so the norm topology is linear. -/

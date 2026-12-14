@@ -79,9 +79,6 @@ its principal symbol is `∑ᵢ χᵢ(x)² s(x, ξ) = s(x, ξ)`
   the symmetric patched quantizations of `‖η‖ ^ m`.
 * `TauCeti.classicalPrincipalSymbol_mulLeft_comp_comp_mulLeft`: localizing an operator by chart
   cutoffs `φ` and `ψ` multiplies its principal symbol by `φ ψ`.
-* `TauCeti.sub_locallyFiniteSum_mulLeft_comp_comp_mulLeft_mem_classicalPseudodifferentialOperators`:
-  the symmetric localization `∑ᵢ χᵢ P χᵢ` by chart cutoffs whose squares sum to `1` differs from
-  `P` by an operator of order `m - 1`.
 
 ## References
 
@@ -529,67 +526,5 @@ theorem classicalPrincipalSymbol_mulLeft_comp_comp_mulLeft
   · rw [e.classicalPrincipalSymbol_chartQuantization_of_notMem he θ θ a hx,
       e.complexCutoffPullback_apply_of_notMem he _ _ hx]
     simp
-
-section SquarePartition
-
-variable {ι : Type*} {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-  {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
-  {χ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
-  {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-  {hQ : ∀ f, LocallyFinite fun i ↦ Function.support
-    ((LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (χ i) 1) ∘ₗ P ∘ₗ
-      LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (χ i) 1)) f)}
-
-/-- **Symmetric localization by a square partition.** Let `χᵢ` be cutoffs in charts `eᵢ` whose
-chart preimages form a locally finite family and whose squares, read on `M`, add up to `1`. Then
-every classical pseudodifferential operator `P` of order `m` differs from its symmetric
-localization `∑ᵢ χᵢ P χᵢ` by an operator of order `m - 1`, so both have the same principal symbol.
-Each `χᵢ P χᵢ` is the chart quantization of the symbol of the compression of `P` by `χᵢ`
-(`OpenPartialHomeomorph.chartQuantization_eq_mulLeft_comp_comp_mulLeft`); for the ordinary
-localization `∑ᵢ ρᵢ P χᵢ` by a finite partition of unity `ρᵢ`, with `χᵢ = 1` near the support of
-`ρᵢ`, the difference has order `-∞` instead
-(`TauCeti.sub_sum_chartQuantization_mem_smoothingPseudodifferentialOperators`). -/
-theorem sub_locallyFiniteSum_mulLeft_comp_comp_mulLeft_mem_classicalPseudodifferentialOperators
-    (hP : P ∈ classicalPseudodifferentialOperators m)
-    (hS : LocallyFinite fun i ↦ (e i).symm '' tsupport (χ i))
-    (hsq : ∀ y, ∑ᶠ i, (e i).cutoffPullback (he i) (χ i) 1 y ^ 2 = 1) :
-    P - ContMDiffMap.locallyFiniteSum (fun i ↦
-        LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (χ i) 1) ∘ₗ P ∘ₗ
-          LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (χ i) 1)) hQ ∈
-      classicalPseudodifferentialOperators (m - 1) := by
-  set c := fun i ↦ (e i).complexCutoffPullback (he i) (χ i) 1
-  have hc (i : ι) : tsupport (c i) ⊆ (e i).symm '' tsupport (χ i) :=
-    (e i).tsupport_complexCutoffPullback_subset (he i) _ _
-  have hPi (i : ι) : LinearMap.mulLeft ℂ (c i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (c i) ∈
-      classicalPseudodifferentialOperators m :=
-    mulLeft_comp_mem_classicalPseudodifferentialOperators
-      (comp_mulLeft_mem_classicalPseudodifferentialOperators hP _) _
-  have hsupp (i : ι) (f) : tsupport ((LinearMap.mulLeft ℂ (c i) ∘ₗ P ∘ₗ
-      LinearMap.mulLeft ℂ (c i)) f) ⊆ (e i).symm '' tsupport (χ i) := by
-    rw [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul]
-    exact tsupport_mul_subset_left.trans (hc i)
-  -- A function vanishing near the support of `χᵢ` is killed by the right factor `χᵢ`.
-  have hloc (i : ι) (f) (hf : ∀ᶠ y in 𝓝ˢ ((e i).symm '' tsupport (χ i)), f y = 0) :
-      (LinearMap.mulLeft ℂ (c i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (c i)) f = 0 := by
-    have h0 : LinearMap.mulLeft ℂ (c i) f = 0 := by
-      ext y
-      by_cases hy : c i y = 0
-      · simp [hy]
-      · simp [hf.self_of_nhdsSet y (hc i (subset_tsupport _ hy))]
-    simp [h0]
-  have hQm := locallyFiniteSum_mem_classicalPseudodifferentialOperators (hP := hQ) hS
-    (fun i ↦ (e i).isCompact_symm_image_tsupport (χ i)) hPi hsupp hloc
-  -- The principal symbol of `∑ᵢ χᵢ P χᵢ` is `∑ᵢ χᵢ(x)² σ_m(P)(x, ξ) = σ_m(P)(x, ξ)`.
-  refine sub_mem_classicalPseudodifferentialOperators_of_classicalPrincipalSymbol_eq hP hQm
-    fun x ξ ↦ ?_
-  rw [classicalPrincipalSymbol_locallyFiniteSum hS hsupp hPi hQm]
-  refine (Eq.trans (finsum_congr fun i ↦ ?_) (finsum_cutoffPullback_sq_mul he hS hsq x _)).symm
-  rw [classicalPrincipalSymbol_mulLeft_comp_comp_mulLeft (he i) _ _ hP,
-    OpenPartialHomeomorph.complexCutoffPullback_one_apply]
-  push_cast
-  ring
-
-end SquarePartition
 
 end TauCeti

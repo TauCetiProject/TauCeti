@@ -280,16 +280,15 @@ private lemma toStable₁_of_distTriang_of_prop₃ (hA : A.retractClosure = ⊤)
     toStable₁ A (SplitK0.of T.obj₂) =
       toStable₁ A (SplitK0.of T.obj₁) + toStable₁ A (SplitK0.of T.obj₃) := by
   obtain ⟨Y', hY'⟩ := A.exists_prop_biprod_of_retractClosure_eq_top hA T.obj₂
-  obtain ⟨S, hS, ⟨e₁⟩, ⟨e₂⟩, ⟨e₃⟩⟩ :=
-    exists_distTriang_iso_biprod T _ hT (contractible_distinguished Y')
-  have hS₂ : A S.obj₂ := A.prop_of_iso e₂.symm hY'
-  have hS₃ : A S.obj₃ := A.prop_of_iso e₃.symm
-    (A.prop_biprod_of_isClosedUnderBinaryProducts h₃ A.prop_zero)
-  have hS₁ : A S.obj₁ := A.ext_of_isTriangulatedClosed₁ _ hS hS₂ hS₃
+  have hS := Triangle.biprod_distinguished hT (contractible_distinguished Y')
+  have hS₂ : A (T.biprod (contractibleTriangle Y')).obj₂ := hY'
+  have hS₃ : A (T.biprod (contractibleTriangle Y')).obj₃ :=
+    A.prop_biprod_of_isClosedUnderBinaryProducts h₃ A.prop_zero
+  have hS₁ := A.ext_of_isTriangulatedClosed₁ _ hS hS₂ hS₃
   have h := congrArg (toStable₂ A) (of_fullSubcategory_distTriang A hS hS₁ hS₂ hS₃)
-  rw [map_add, ← toStable₁_of_prop, ← toStable₁_of_prop, ← toStable₁_of_prop,
-    SplitK0.of_congr e₁, SplitK0.of_congr e₂, SplitK0.of_congr e₃] at h
-  simp only [contractibleTriangle_obj₁, contractibleTriangle_obj₂, contractibleTriangle_obj₃,
+  rw [map_add, ← toStable₁_of_prop, ← toStable₁_of_prop, ← toStable₁_of_prop] at h
+  simp only [Triangle.biprod_obj₁, Triangle.biprod_obj₂, Triangle.biprod_obj₃,
+    contractibleTriangle_obj₁, contractibleTriangle_obj₂, contractibleTriangle_obj₃,
     SplitK0.of_biprod, SplitK0.of_zero, add_zero, map_add] at h
   rw [add_right_comm] at h
   exact add_right_cancel h
@@ -301,12 +300,11 @@ private lemma toStable₁_of_distTriang (hA : A.retractClosure = ⊤) {T : Trian
     toStable₁ A (SplitK0.of T.obj₂) =
       toStable₁ A (SplitK0.of T.obj₁) + toStable₁ A (SplitK0.of T.obj₃) := by
   obtain ⟨Z', hZ'⟩ := A.exists_prop_biprod_of_retractClosure_eq_top hA T.obj₃
-  obtain ⟨S, hS, ⟨e₁⟩, ⟨e₂⟩, ⟨e₃⟩⟩ :=
-    exists_distTriang_iso_biprod T _ hT (contractible_distinguished₁ Z')
-  have h := toStable₁_of_distTriang_of_prop₃ A hA hS (A.prop_of_iso e₃.symm hZ')
-  rw [SplitK0.of_congr e₁, SplitK0.of_congr e₂, SplitK0.of_congr e₃] at h
-  simp only [Triangle.mk_obj₁, Triangle.mk_obj₂, Triangle.mk_obj₃, SplitK0.of_biprod,
-    SplitK0.of_zero, add_zero, map_add] at h
+  have h := toStable₁_of_distTriang_of_prop₃ A hA
+    (Triangle.biprod_distinguished hT (contractible_distinguished₁ Z')) hZ'
+  simp only [Triangle.biprod_obj₁, Triangle.biprod_obj₂, Triangle.biprod_obj₃, Triangle.mk_obj₁,
+    Triangle.mk_obj₂, Triangle.mk_obj₃, SplitK0.of_biprod, SplitK0.of_zero, add_zero,
+    map_add] at h
   rw [← add_assoc] at h
   exact add_right_cancel h
 
