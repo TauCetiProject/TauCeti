@@ -178,17 +178,13 @@ private theorem kuhnCellVertices_erase_base_eq_image_snoc {n : ℕ} {v : Fin (n 
     (hperm : ∀ j, τ j.succ = (σ j).castSucc) :
     (kuhnCellVertices (w, τ)).erase w =
       (kuhnCellVertices (v, σ)).image (Fin.snoc · (0 : ℤ)) := by
-  ext x
-  simp only [mem_erase, mem_kuhnCellVertices, mem_image]
-  constructor
-  · rintro ⟨hx, t, rfl⟩
-    have ht : t ≠ 0 := fun h => hx (h ▸ kuhnVertex_zero w τ)
-    obtain ⟨r, rfl⟩ := Fin.exists_succ_eq_of_ne_zero ht
-    exact ⟨_, ⟨r, rfl⟩, (kuhnVertex_succ_eq_snoc hbase hperm r).symm⟩
-  · rintro ⟨_, ⟨t, rfl⟩, rfl⟩
-    rw [← kuhnVertex_succ_eq_snoc hbase hperm]
-    exact ⟨fun h => Fin.succ_ne_zero t
-      (kuhnVertex_injective w τ (h.trans (kuhnVertex_zero w τ).symm)), ⟨t.succ, rfl⟩⟩
+  simp only [kuhnCellVertices]
+  have herase := image_erase (kuhnVertex_injective w τ) univ 0
+  rw [kuhnVertex_zero] at herase
+  rw [← herase, ← compl_singleton, ← Fin.image_succ_univ, image_image, image_image]
+  congr 1
+  funext t
+  exact kuhnVertex_succ_eq_snoc hbase hperm t
 
 private theorem one_le_base_last_of_mem_kuhnCells {n N : ℕ} {v : Fin (n + 1) → ℤ}
     {σ : Equiv.Perm (Fin n)} (hN : 0 < N) (hc : (v, σ) ∈ kuhnCells n N) :
