@@ -35,7 +35,7 @@ For a function `W : G → EuclideanSpace ℂ I` and two heads `p, q : ℕ → �
   `TauCeti.FloorDatum.pivotL1Norm`, the integral over a floor of its modulus;
 * `TauCeti.FloorDatum.partialCorrelationProduct`, `TauCeti.FloorDatum.formIntegrand`, the form
   `TauCeti.FloorDatum.floorForm` `𝓘_j(p, q; ω)` of floor `j`, its pointwise version
-  `TauCeti.FloorDatum.formIntegrandL1Norm` `𝖥_j(x; ω)`, and
+  `TauCeti.FloorDatum.formIntegrandL1Norm` `𝐅_j(x; ω)`, and
   `TauCeti.FloorDatum.formMajorant`, the majorant of the form.
 
 The definitions are the complex-place forms of the corresponding definitions for a general
@@ -58,7 +58,7 @@ sum `simpleRootSum`, the measures of the floors and of the group, and the Weyl e
 heads. The measures are carried as data: `floorMeasure j` is the measure `θ_j` of floor `j`,
 `quotientMeasureFrom j` is the measure representing the quotient by the floors from `j` on,
 `partialGroupMeasure l i` is the convolution of the measures of the `i` floors from `l` on,
-and `groupMeasure` is the measure `𝖬` of all floors. -/
+and `groupMeasure` is the measure `𝐌` of all floors. -/
 structure FloorDatum (G : Type*) [Group G] [MeasurableSpace G] (I : Type*) where
   /-- The parameter `k` of the shape, entering the exponents of the head density. -/
   k : ℕ
@@ -68,7 +68,7 @@ structure FloorDatum (G : Type*) [Group G] [MeasurableSpace G] (I : Type*) where
   levelUnit : ℂˣ
   /-- The compact set `K` of the group, the box. -/
   boxSet : Set G
-  /-- The Bessel unipotent subgroup `𝖴` of `G`. -/
+  /-- The Bessel unipotent subgroup `𝐔` of `G`. -/
   besselU : Subgroup G
   /-- The superdiagonal sum `σ₀` on the frame block, evaluated on `besselU`. -/
   simpleRootSum : G → ℂ
@@ -78,7 +78,7 @@ structure FloorDatum (G : Type*) [Group G] [MeasurableSpace G] (I : Type*) where
   quotientMeasureFrom : ℕ → Measure G
   /-- The convolution of the measures of the `i` floors from floor `l` on. -/
   partialGroupMeasure : ℕ → ℕ → Measure G
-  /-- The measure `𝖬` of all floors. -/
+  /-- The measure `𝐌` of all floors. -/
   groupMeasure : Measure G
   /-- The Weyl element `w_p` of the first `j` hyperbolic pairs with entries `p a`. -/
   weylElem : ℕ → (ℕ → ℂˣ) → G
@@ -132,19 +132,19 @@ namespace FloorDatum
 variable [Fintype I]
 
 /-- `W` is a Bessel function of frequency `η`: bounded and strongly measurable, with
-`W (u x) = ψ (η σ₀(u)) W x` for `u` in the Bessel unipotent group `𝖴`, where `ψ` is
+`W (u x) = ψ (η σ₀(u)) W x` for `u` in the Bessel unipotent group `𝐔`, where `ψ` is
 `TauCeti.besselAddChar` and `σ₀` is the superdiagonal sum of the datum. -/
 structure IsBessel (F : FloorDatum G I) (W : G → EuclideanSpace ℂ I) (η : ℂˣ) : Prop where
   /-- A Bessel function is strongly measurable. -/
   stronglyMeasurable : StronglyMeasurable W
   /-- A Bessel function is bounded. -/
   exists_norm_le : ∃ C : ℝ, ∀ x : G, ‖W x‖ ≤ C
-  /-- Left translation by `u ∈ 𝖴` multiplies `W` by `ψ (η σ₀(u))`. -/
+  /-- Left translation by `u ∈ 𝐔` multiplies `W` by `ψ (η σ₀(u))`. -/
   map_unipotent_mul : ∀ u ∈ F.besselU, ∀ x : G,
     W (u * x) = besselAddChar ((η : ℂ) * F.simpleRootSum u) • W x
 
 /-- `W` is a cut Bessel function for the floor datum: a Bessel function of frequency
-`levelUnit⁻¹`, vanishing at `x` unless `u x` lies in the box for some `u ∈ 𝖴`. -/
+`levelUnit⁻¹`, vanishing at `x` unless `u x` lies in the box for some `u ∈ 𝐔`. -/
 structure IsCut (F : FloorDatum G I) (W : G → EuclideanSpace ℂ I) : Prop
     extends F.IsBessel W F.levelUnit⁻¹ where
   /-- `W` vanishes off the translates of the box by the Bessel unipotent group. -/
@@ -156,7 +156,7 @@ theorem IsCut.isBessel (F : FloorDatum G I) {W : G → EuclideanSpace ℂ I}
   hW.toIsBessel
 
 /-- The squared `L²` norm of the correlation `⟪W x, W y⟫` for the quotient measure from
-floor `0` in both variables, which stands for integration over `𝖴 ∖ G`. -/
+floor `0` in both variables, which stands for integration over `𝐔 ∖ G`. -/
 noncomputable def pairingNormSq (F : FloorDatum G I) (W : G → EuclideanSpace ℂ I) : ℝ≥0∞ :=
   ∫⁻ x : G, ∫⁻ y : G, ‖⟪W x, W y⟫_ℂ‖ₑ ^ 2 ∂F.quotientMeasureFrom 0
     ∂F.quotientMeasureFrom 0
@@ -170,7 +170,7 @@ noncomputable def partialCorrelationProduct (F : FloorDatum G I) (j : ℕ)
     conj (F.partialCorrelation j (frameCorrelation W d) (w⁻¹ * g) (w⁻¹ * g * x))
 
 /-- At the position `x` and the point `g`, the double integral
-`∬ ω (σ τ⁻¹) k (σ g, σ g x) conj (k' (τ w⁻¹ g, τ w⁻¹ g x)) dθ_j (τ) dθ_j (σ)`, where
+`∫∫ ω (σ τ⁻¹) k (σ g, σ g x) conj (k' (τ w⁻¹ g, τ w⁻¹ g x)) dθ_j (τ) dθ_j (σ)`, where
 `w = F.weylRatio j p q` and `k`, `k'` are the partial correlation products from floor `j + 1`
 on for the twist `w`. -/
 noncomputable def formIntegrand (F : FloorDatum G I) (j : ℕ) (p q : ℕ → ℂˣ)
@@ -180,7 +180,7 @@ noncomputable def formIntegrand (F : FloorDatum G I) (j : ℕ) (p q : ℕ → �
       (σ * F.weylElem j p * τ⁻¹) (σ * g) ∂F.floorMeasure j ∂F.floorMeasure j
 
 /-- The form `𝓘_j (p, q; ω)` of floor `j`: the head density `κ_j` times the integral of the
-form integrand over the position against `𝖬` and over the point against the partial group
+form integrand over the position against `𝐌` and over the point against the partial group
 measure of the floors below `j`. -/
 noncomputable def floorForm (F : FloorDatum G I) (j : ℕ) (p q : ℕ → ℂˣ)
     (W : G → EuclideanSpace ℂ I) (ω : G → ℂ) : ℂ :=
@@ -188,7 +188,7 @@ noncomputable def floorForm (F : FloorDatum G I) (j : ℕ) (p q : ℕ → ℂˣ)
     ∫ z : G × G, F.formIntegrand j p q W z.1 ω z.2
       ∂F.groupMeasure.prod (F.partialGroupMeasure 0 j)
 
-/-- The number `𝖥_j (x; ω)`: at the position `x`, the integral against the partial group
+/-- The number `𝐅_j (x; ω)`: at the position `x`, the integral against the partial group
 measure of the floors below `j` of the modulus of the form integrand. -/
 noncomputable def formIntegrandL1Norm (F : FloorDatum G I) (j : ℕ) (p q : ℕ → ℂˣ)
     (W : G → EuclideanSpace ℂ I) (x : G) (ω : G → ℂ) : ℝ≥0∞ :=
