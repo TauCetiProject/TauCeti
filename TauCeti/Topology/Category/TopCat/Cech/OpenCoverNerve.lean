@@ -95,9 +95,10 @@ theorem openCoverNerveTuple_openCoverCechTupleInclusion {p : ℕ} (a : Fin (p + 
   exact congrArg Sigma.fst (openCoverTupleInclusion_π_apply U a j y)
 
 /-- The tuple of a point of the Čech nerve is constant along a connected family of points. -/
-theorem openCoverNerveTuple_apply_eq {p : ℕ} {D : Type*} [TopologicalSpace D] [ConnectedSpace D]
-    (f : C(D, (openCoverArrow U).cechNerve _⦋p⦌)) (x y : D) :
+theorem openCoverNerveTuple_apply_eq {p : ℕ} {D : Type*} [TopologicalSpace D]
+    [PreconnectedSpace D] (f : C(D, (openCoverArrow U).cechNerve _⦋p⦌)) (x y : D) :
     openCoverNerveTuple U (f x) = openCoverNerveTuple U (f y) := by
+  have : ConnectedSpace D := { toNonempty := ⟨x⟩ }
   apply Subtype.ext
   funext j
   obtain ⟨i, g, hg⟩ :=
