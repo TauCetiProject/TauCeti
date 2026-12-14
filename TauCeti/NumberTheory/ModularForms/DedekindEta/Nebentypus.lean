@@ -431,7 +431,7 @@ theorem etaQuotientChar_twentythree_apply (u : (ZMod 23)ˣ) (d : ℤ) (hd : (d :
     (etaQuotientChar 23 (fun _ ↦ 1) 1 (by decide) (by decide) (by decide) u : ℂ) =
       kroneckerSym (-23) d := by
   rw [etaQuotientChar_apply _ _ _ u hd, (by decide : Nat.Prime 23).divisors,
-    Finset.prod_pair (by norm_num), show (-23 : ℤ) = -1 * 23 by norm_num,
+    Finset.prod_pair (by norm_num), ← neg_one_mul (23 : ℤ),
     kroneckerSym_mul_left (a := -1) (a' := 23) (by norm_num) (by norm_num)]
   simp [kroneckerSym_one_left]
 

@@ -157,7 +157,9 @@ theorem mem_diamondIntegral_iff_of_mem_cuspFormCharSpace
       rintro _ ⟨n, rfl⟩
       have hd := mem_diamondIntegral_iff.mp h d n
       rw [coeff_qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hf d n] at hd
-      exact ⟨⟨_, hd⟩, rfl⟩)
+      refine ⟨⟨_, hd⟩, ?_⟩
+      simp only [Algebra.linearMap_apply, Algebra.algebraMap_ofSubring, Subring.subtype_apply,
+        LinearMap.mulLeft_apply])
   obtain ⟨r, hr⟩ := hm ⟨1, h₁, rfl⟩
   have he : (r : ℂ) = χ d := by
     simpa only [Algebra.linearMap_apply, Algebra.algebraMap_ofSubring, Subring.subtype_apply,
