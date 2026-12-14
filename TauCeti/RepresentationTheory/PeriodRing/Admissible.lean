@@ -15,7 +15,9 @@ public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
 public import TauCeti.RepresentationTheory.RestrictScalars
 import Mathlib.RingTheory.Flat.Basic
+import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.TensorProduct.Free
 
 /-!
@@ -63,7 +65,11 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
   is the `B`-span of `D_B(V)`.
 * `Representation.periodComparison_surjective_trivial`: the comparison map is surjective for the
   trivial representation.
-* `Representation.periodAction_baseChange`: base change of an intertwining map commutes with
+* `Representation.periodAction_smul`: the diagonal action is `B`-semilinear along the action of
+  `G` on `B`; in particular (`Representation.periodAction_smul_of_smul_eq`) `ρ.periodAction B g`
+  commutes with multiplication by an element of `B` fixed by `g`.
+* `Representation.periodAction_baseChange` and `Representation.periodAction_liftBaseChange`:
+  base change of an intertwining map or equivariant bilinear map commutes with
   `Representation.periodAction`.
 * `Representation.periodAction_eq_baseChange_of_smul_eq`,
   `Representation.baseChange_eq_id_of_periodAction_eq_on_spanning`: an element acting trivially on
@@ -79,8 +85,9 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
   map is bijective if and only if `dim_E D_B(V) = dim_F V`.
 * `Representation.baseChange_comp_periodComparison`: naturality of `periodComparison` with
   respect to intertwining maps.
-* `Representation.periodComparison_surjective_of_surjective`: equivariant surjections preserve
-  surjectivity of `periodComparison`.
+* `Representation.periodComparison_surjective_of_span_eq_top`,
+  `Representation.periodComparison_surjective_of_surjective`: spanning families of equivariant maps,
+  in particular equivariant surjections, preserve surjectivity of `periodComparison`.
 * `Representation.periodComparison_injective_of_retract`,
   `Representation.periodComparison_bijective_of_retract`: descent of injectivity and bijectivity
   of `periodComparison` along equivariant retractions.
@@ -90,6 +97,13 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
 * O. Brinon and B. Conrad, *CMI Summer School notes on p-adic Hodge theory* (2009),
   Theorem 5.2.1.
 * J.-M. Fontaine and Y. Ouyang, *Theory of p-adic Galois representations*, Theorem 2.13.
+
+## Provenance
+
+`Representation.periodAction_liftBaseChange` is adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/PadicHodge/Crystalline/Basic.lean`
+(`New.Lift.baseChangePairing_map`).
 -/
 
 public section
@@ -127,6 +141,13 @@ theorem periodAction_tmul (g : G) (b : B) (v : V) :
     ρ.periodAction B g (b ⊗ₜ v) = (g • b) ⊗ₜ ρ g v :=
   (rfl)
 
+-- Not `@[simp]`: `simp` already proves it from `map_smulₛₗ` and
+-- `MulSemiringAction.toRingHom_apply`.
+/-- The diagonal action is `B`-semilinear along the action of `g` on `B`. -/
+theorem periodAction_smul (g : G) (b : B) (x : B ⊗[F] V) :
+    ρ.periodAction B g (b • x) = (g • b) • ρ.periodAction B g x :=
+  map_smulₛₗ _ b x
+
 /-- Applying `periodAction` is `TensorProduct.map` of the action on `B` and `ρ g`. -/
 theorem periodAction_apply (g : G) (x : B ⊗[F] V) :
     ρ.periodAction B g x =
@@ -157,6 +178,19 @@ theorem periodAction_baseChange {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module
   | tmul b v => simp [f.isIntertwining]
   | add x y hx hy => simp [hx, hy]
 
+/-- The `B`-bilinear scalar extension of a `G`-equivariant `F`-bilinear map `Φ` is equivariant
+for the diagonal action `periodAction B`. -/
+theorem periodAction_liftBaseChange {V₁ V₂ V₃ : Type*} [AddCommMonoid V₁] [Module F V₁]
+    [AddCommMonoid V₂] [Module F V₂] [AddCommMonoid V₃] [Module F V₃]
+    {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂} {ρ₃ : Representation F G V₃}
+    (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃) (hΦ : ∀ g v₁ v₂, Φ (ρ₁ g v₁) (ρ₂ g v₂) = ρ₃ g (Φ v₁ v₂))
+    (g : G) (x : B ⊗[F] V₁) (y : B ⊗[F] V₂) :
+    (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B
+        (ρ₁.periodAction B g x) (ρ₂.periodAction B g y) =
+      ρ₃.periodAction B g ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B x y) := by
+  simpa only [periodAction_apply] using
+    Φ.liftBaseChange_tensorMap (MulSemiringAction.toAlgHom F B g) (ρ₁ g) (ρ₂ g) (ρ₃ g) (hΦ g) x y
+
 /-- If `g : G` acts trivially on `B`, then `ρ.periodAction B g` coincides with the `B`-linear
 base change `(ρ g).baseChange B`. -/
 theorem periodAction_eq_baseChange_of_smul_eq {g : G} (hg : ∀ b : B, g • b = b)
@@ -165,6 +199,11 @@ theorem periodAction_eq_baseChange_of_smul_eq {g : G} (hg : ∀ b : B, g • b =
   have hid : (MulSemiringAction.toAlgHom F B g).toLinearMap = LinearMap.id :=
     LinearMap.ext hg
   rw [periodAction_apply, hid, LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_def]
+
+/-- `ρ.periodAction B g` commutes with multiplication by an element `u : B` fixed by `g`. -/
+theorem periodAction_smul_of_smul_eq {g : G} {u : B} (hu : g • u = u) (x : B ⊗[F] V) :
+    ρ.periodAction B g (u • x) = u • ρ.periodAction B g x := by
+  rw [periodAction_smul, hu]
 
 /-- If `g : G` acts trivially on `B` and fixes a `B`-spanning subset `S` of `B ⊗[F] V`, then
 `(ρ g).baseChange B = LinearMap.id`. -/
@@ -356,22 +395,11 @@ theorem periodComparison_surjective_iff_span_eq_top :
       Submodule.span B (ρ.periodInvariants B E : Set (B ⊗[F] V)) = ⊤ := by
   rw [← LinearMap.range_eq_top, range_periodComparison]
 
-variable {B E} in
-/-- If every pure tensor `1 ⊗ v` lies in the range of `periodComparison B E`, then
-`periodComparison B E` is surjective. -/
-theorem periodComparison_surjective_of_one_tmul_mem_range
-    (h : ∀ v : V, (1 : B) ⊗ₜ[F] v ∈ LinearMap.range (ρ.periodComparison B E)) :
-    Function.Surjective (ρ.periodComparison B E) :=
-  fun z ↦ TensorProduct.inductionOn (motive := fun z ↦
-    z ∈ LinearMap.range (ρ.periodComparison B E)) z
-    (fun b v ↦ by
-      simpa only [smul_tmul', smul_eq_mul, mul_one] using Submodule.smul_mem _ b (h v))
-    (fun _ _ ha hb ↦ add_mem ha hb)
-
 /-- The trivial representation has surjective period comparison map `periodComparison B E`. -/
 theorem periodComparison_surjective_trivial :
     Function.Surjective ((Representation.trivial F G V).periodComparison B E) :=
-  (Representation.trivial F G V).periodComparison_surjective_of_one_tmul_mem_range fun v ↦ by
+  LinearMap.surjective_of_one_tmul_mem_range ((Representation.trivial F G V).periodComparison B E)
+    fun v ↦ by
     have hv : (1 : B) ⊗ₜ[F] v ∈ (Representation.trivial F G V).periodInvariants B E :=
       (Representation.trivial F G V).mem_periodInvariants_iff.mpr fun g ↦ by simp
     exact ⟨(1 : B) ⊗ₜ ⟨(1 : B) ⊗ₜ v, hv⟩, by simp⟩
@@ -423,6 +451,33 @@ theorem baseChange_comp_periodComparison (f : ρ₁.IntertwiningMap ρ₂) :
       (ρ₂.periodComparison B E).comp ((periodInvariants.map B E f).baseChange B) :=
   LinearMap.ext (baseChange_periodComparison_apply B E f)
 
+/-- If equivariant maps `f j : V j → W` from representations `ρ j` to `σ` have images spanning
+`W`, and every `(ρ j).periodComparison B E` is surjective, then `σ.periodComparison B E` is
+surjective. -/
+theorem periodComparison_surjective_of_span_eq_top {ι : Type*} {V : ι → Type*}
+    [∀ j, AddCommMonoid (V j)] [∀ j, Module F (V j)] {ρ : ∀ j, Representation F G (V j)}
+    {W : Type*} [AddCommMonoid W] [Module F W] {σ : Representation F G W}
+    (f : ∀ j, V j →ₗ[F] W) (hf : ∀ j g v, f j (ρ j g v) = σ g (f j v))
+    (hspan : Submodule.span F (⋃ j, Set.range (f j)) = ⊤)
+    (h : ∀ j, Function.Surjective ((ρ j).periodComparison B E)) :
+    Function.Surjective (σ.periodComparison B E) := by
+  -- The vectors `w` with `1 ⊗ w` in the range of the comparison map form an `F`-submodule.
+  let S : Submodule F W :=
+    ((LinearMap.range (σ.periodComparison B E)).restrictScalars F).comap
+      (TensorProduct.mk F B W 1)
+  have hS : ⊤ ≤ S := by
+    rw [← hspan, Submodule.span_le]
+    intro w hw
+    obtain ⟨j, v, rfl⟩ := Set.mem_iUnion.1 hw
+    let p : (ρ j).IntertwiningMap σ :=
+      LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (f j) (hf j)
+    obtain ⟨z, hz⟩ := h j ((1 : B) ⊗ₜ[F] v)
+    refine ⟨(periodInvariants.map B E p).baseChange B z, ?_⟩
+    rw [← baseChange_periodComparison_apply, hz]
+    simp [LinearMap.baseChange_tmul, p]
+  exact LinearMap.surjective_of_one_tmul_mem_range (σ.periodComparison B E)
+    fun w ↦ hS Submodule.mem_top
+
 /-- Injectivity of `periodComparison` descends along an equivariant retraction `r ∘ s = id`. -/
 theorem periodComparison_injective_of_retract (r : ρ₁.IntertwiningMap ρ₂)
     (s : ρ₂.IntertwiningMap ρ₁) (hrs : r.comp s = IntertwiningMap.id ρ₂)
@@ -440,11 +495,10 @@ theorem periodComparison_injective_of_retract (r : ρ₁.IntertwiningMap ρ₂)
 theorem periodComparison_surjective_of_surjective (f : V₁ →ₗ[F] V₂)
     (hf : ∀ g v, f (ρ₁ g v) = ρ₂ g (f v)) (hsurj : Function.Surjective f)
     (h₁ : Function.Surjective (ρ₁.periodComparison B E)) :
-    Function.Surjective (ρ₂.periodComparison B E) := by
-  let p : ρ₁.IntertwiningMap ρ₂ := LinearMap.intertwiningMap_of_isIntertwiningMap _ _ f hf
-  refine Function.Surjective.of_comp (g := (periodInvariants.map B E p).baseChange B) ?_
-  rw [← LinearMap.coe_comp, ← baseChange_comp_periodComparison B E p, LinearMap.coe_comp]
-  exact (LinearMap.baseChange_surjective B hsurj).comp h₁
+    Function.Surjective (ρ₂.periodComparison B E) :=
+  periodComparison_surjective_of_span_eq_top B E (ι := Unit) (ρ := fun _ ↦ ρ₁) (fun _ ↦ f)
+    (fun _ ↦ hf) (by rw [Set.iUnion_const, Set.range_eq_univ.2 hsurj, Submodule.span_univ])
+    fun _ ↦ h₁
 
 /-- Bijectivity (`B`-admissibility) of `periodComparison` descends along an equivariant retraction
 `r ∘ s = id`. -/

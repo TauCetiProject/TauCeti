@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.LinearPMap
+public import TauCeti.LinearAlgebra.LinearPMap.Restrict
 
 /-!
 # Domains of the iterates of a partially defined linear map
@@ -36,6 +36,8 @@ Its two recursion identities and domain-extension criterion relate successive it
 * `LinearPMap.mem_domainPow_succ`: the recursive membership criterion defining it.
 * `LinearPMap.domainPow_antitone`: `D(Aⁿ)` decreases with `n`.
 * `LinearPMap.apply_mem_domainPow`: `A` maps `D(Aⁿ⁺¹)` into `D(Aⁿ)`.
+* `LinearPMap.map_mem_domainPow_of_intertwines`: transport along arbitrary intertwiners.
+* `LinearPMap.isInvariant_iInf_domainPow`: invariance of the intersection of all iterated domains.
 -/
 
 public section
@@ -94,6 +96,39 @@ theorem apply_mem_domainPow {A : E →ₗ.[R] E} {n : ℕ} {x : E} (hx : x ∈ d
     A ⟨x, domainPow_succ_le_domain A n hx⟩ ∈ domainPow A n :=
   (mem_domainPow_succ.mp hx).choose_spec
 
+<<<<<<< 5d765cbcf944d5c0281663ce9d2d841a58d28e94
+variable {S F : Type*} [Ring S] [AddCommGroup F] [Module S F]
+
+/-- A domain-preserving intertwiner maps each natural iterated domain
+into the corresponding target iterated domain. -/
+theorem map_mem_domainPow_of_intertwines (A : E →ₗ.[R] E) (B : F →ₗ.[S] F) (T : E → F)
+    (hD : ∀ x (_hx : x ∈ A.domain), T x ∈ B.domain)
+    (hT : ∀ x (hx : x ∈ A.domain), B ⟨T x, hD x hx⟩ = T (A ⟨x, hx⟩))
+    {n : ℕ} {x : E} (hx : x ∈ A.domainPow n) : T x ∈ B.domainPow n := by
+  induction n generalizing x with
+  | zero => rw [domainPow_zero]; exact Submodule.mem_top
+  | succ n ih =>
+    obtain ⟨hxd, hAx⟩ := mem_domainPow_succ.mp hx
+    refine mem_domainPow_succ.mpr ⟨hD x hxd, ?_⟩
+    rw [hT x hxd]
+    exact ih hAx
+
+/-- A domain-preserving intertwiner maps the intersection of all natural iterated domains. -/
+theorem map_mem_iInf_domainPow_of_intertwines (A : E →ₗ.[R] E) (B : F →ₗ.[S] F) (T : E → F)
+    (hD : ∀ x (_hx : x ∈ A.domain), T x ∈ B.domain)
+    (hT : ∀ x (hx : x ∈ A.domain), B ⟨T x, hD x hx⟩ = T (A ⟨x, hx⟩))
+    {x : E} (hx : x ∈ ⨅ n : ℕ, A.domainPow n) : T x ∈ ⨅ n : ℕ, B.domainPow n :=
+  (Submodule.mem_iInf _).mpr fun n =>
+    map_mem_domainPow_of_intertwines A B T hD hT ((Submodule.mem_iInf _).mp hx n)
+
+/-- The intersection of all natural iterated domains is invariant under the original action. -/
+theorem isInvariant_iInf_domainPow (A : E →ₗ.[R] E) :
+    A.IsInvariant (⨅ n : ℕ, A.domainPow n) := by
+  rw [isInvariant_iff]
+  intro x hx
+  exact (Submodule.mem_iInf _).mpr fun n =>
+    apply_mem_domainPow (A := A) ((Submodule.mem_iInf _).mp hx (n + 1))
+=======
 /-- The original `n` successive actions on the existing natural domain `D(Aⁿ)`. -/
 @[expose] def domainPowAction (A : E →ₗ.[R] E) : (n : ℕ) → A.domainPow n →ₗ[R] E
   | 0 => (A.domainPow 0).subtype
@@ -136,6 +171,7 @@ theorem domainPowAction_succ_eq_apply (A : E →ₗ.[R] E) (n : ℕ)
     simpa only [domainPowAction_succ] using ih
       ⟨A ⟨x, A.domainPow_succ_le_domain (n + 1) x.property⟩,
         apply_mem_domainPow x.property⟩
+>>>>>>> e68c06dde8af91e1e9f2f273c87fd010e1f127f9
 
 end LinearPMap
 
