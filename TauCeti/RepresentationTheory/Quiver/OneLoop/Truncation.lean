@@ -58,11 +58,12 @@ noncomputable def oneLoopQuotientAlgEquiv (n : ℕ) :
     (pathAlgebra k OneLoop ⧸ arrowIdeal k OneLoop ^ n) ≃ₐ[k] k[X] ⧸ Ideal.span {(X : k[X]) ^ n} :=
   Ideal.quotientEquivAlg _ _ (oneLoopAlgEquiv k) (map_oneLoop_arrowIdeal_pow k n).symm
 
-/-- A path of length `d` represents the residue class of `X ^ d`. -/
+/-- The truncated equivalence sends the class of any representative to the class of its
+image under the one-loop polynomial equivalence. -/
 @[simp]
-theorem oneLoopQuotientAlgEquiv_mk_ofPath (n : ℕ) (p : Quiver.TotalPath OneLoop) :
-    oneLoopQuotientAlgEquiv k n (Ideal.Quotient.mk _ (ofPath p)) =
-      Ideal.Quotient.mk (Ideal.span {(X : k[X]) ^ n}) (X ^ p.2.2.length) := by
-  simp [oneLoopQuotientAlgEquiv]
+theorem oneLoopQuotientAlgEquiv_mk (n : ℕ) (x : pathAlgebra k OneLoop) :
+    oneLoopQuotientAlgEquiv k n (Ideal.Quotient.mk _ x) =
+      Ideal.Quotient.mk (Ideal.span {(X : k[X]) ^ n}) (oneLoopAlgEquiv k x) := by
+  simp only [oneLoopQuotientAlgEquiv, Ideal.quotientEquivAlg_mk]
 
 end TauCeti.PathAlgebra

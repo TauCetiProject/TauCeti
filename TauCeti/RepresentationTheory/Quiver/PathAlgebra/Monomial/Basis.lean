@@ -36,21 +36,30 @@ private noncomputable def survivingPathCoords (I : Ideal (pathAlgebra k Q)) :
   (Finsupp.lcomapDomain Subtype.val Subtype.val_injective).comp
     (pathAlgebraBasis k Q).repr.toLinearMap
 
+private theorem survivingPathCoords_apply (x : pathAlgebra k Q) (p : SurvivingPath I) :
+    survivingPathCoords I x p = (pathAlgebraBasis k Q).repr x p.val := by
+  simp only [survivingPathCoords, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, Finsupp.lcomapDomain_apply, Finsupp.comapDomain_apply]
+
 private theorem survivingPathCoords_surjective (I : Ideal (pathAlgebra k Q)) :
-    Function.Surjective (survivingPathCoords I) :=
-  (Finsupp.comapDomain_surjective Subtype.val_injective).comp
-    (pathAlgebraBasis k Q).repr.surjective
+    Function.Surjective (survivingPathCoords I) := by
+  intro y
+  obtain ⟨z, hz⟩ := Finsupp.comapDomain_surjective Subtype.val_injective y
+  refine ⟨(pathAlgebraBasis k Q).repr.symm z, ?_⟩
+  rw [survivingPathCoords, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply, Finsupp.lcomapDomain_apply]
+  exact hz
 
 private theorem ker_survivingPathCoords (h : IsMonomialIdeal I) :
     LinearMap.ker (survivingPathCoords I) = I.restrictScalars k := by
   ext x
-  rw [LinearMap.mem_ker, Submodule.restrictScalars_mem, h.mem_iff]
+  rw [LinearMap.mem_ker, Finsupp.ext_iff, Submodule.restrictScalars_mem, h.mem_iff]
+  simp only [survivingPathCoords_apply, Finsupp.zero_apply]
   constructor
   · intro hx p hp
     by_contra hI
-    exact hp (Finsupp.ext_iff.mp hx ⟨p, hI⟩)
-  · intro hx
-    ext p
+    exact hp (hx ⟨p, hI⟩)
+  · intro hx p
     by_contra hp
     exact p.property (hx p.val hp)
 
@@ -73,9 +82,7 @@ theorem IsMonomialIdeal.quotientBasis_repr_mk (h : IsMonomialIdeal I)
     h.quotientBasis.repr (Submodule.Quotient.mk x) p = (pathAlgebraBasis k Q).repr x p.val := by
   simp only [IsMonomialIdeal.quotientBasis, LinearEquiv.trans_apply,
     Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk]
-  simp only [survivingPathCoords, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, Finsupp.lcomapDomain_apply, Finsupp.comapDomain_apply]
+    LinearMap.quotKerEquivOfSurjective_apply_mk, survivingPathCoords_apply]
 
 /-- For a two-sided ideal, `Ideal.Quotient.mk_eq_mk` makes the ring quotient map the
 simp normal form of the representative. Its coordinates are the same path coefficients. -/
