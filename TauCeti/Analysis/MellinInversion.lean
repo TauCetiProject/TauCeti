@@ -95,10 +95,13 @@ the integral sign.
   `mellinInv σ G x` as `x^{-σ}` times a Fourier transform of `G` on the line `Re z = σ`,
   evaluated at `log x`, and the Riemann–Lebesgue lemma applies to it.
 * `TauCeti.integrable_and_integral_norm_cpow_div_ascPochhammer_le`: absolute convergence and a
-  full-line L¹ bound for all-order Perron kernels, with separate first/last-factor margins.
-* `TauCeti.integrable_cpow_div_ascPochhammer` and `TauCeti.integral_cpow_div_ascPochhammer`:
-  absolute convergence and evaluation of the Perron kernel for every order `j ≥ 1` on
-  a positive vertical line; the value is `2π` times the normalized cutoff at `x⁻¹`, zero at `x = 1`.
+  full-line L¹ bound for all-order Perron kernels on any pole-free line, with separate
+  first/last-factor margins and the intermediate factor product `∏_{0 < k < j} |c + k|`.
+* `TauCeti.integrable_cpow_div_ascPochhammer`,
+  `TauCeti.integrable_cpow_add_natCast_div_ascPochhammer`, and
+  `TauCeti.integral_cpow_div_ascPochhammer`: absolute convergence on every pole-free vertical
+  line (unshifted and shifted by `j`) and evaluation on a positive vertical line for every order
+  `j ≥ 1`; the value is `2π` times the normalized cutoff at `x⁻¹`, zero at `x = 1`.
 * `TauCeti.isTheta_cpow_div_ascPochhammer`: the all-order Perron kernel decays as
   `|t|⁻(j+1)` uniformly on every bounded set of real parts.
 * `TauCeti.integrable_cpow_smul_of_norm_le_exp_neg_mul_abs`,
@@ -296,70 +299,92 @@ theorem mellinInv_eq_mellinInv_add_sum_residue_of_norm_le
       (hbound.mono fun T hT u hu ↦ (hT u hu).1)
 
 /-- The all-order Perron kernel is integrable and its full-line L¹ norm is bounded by the
-mixed square-root majorant determined by its first and last factors.
+mixed square-root majorant determined by its first and last factors, divided by the product of
+the intermediate real-part factors `∏_{0 < k < j} |c + k|`.
 
-The positive margins `a` and `b` bound `|c|` and `|c + j|` from below. Every intermediate real
-factor has absolute value at least one, so discarding those factors only increases the bound.
-The real part `c` may be positive or negative. For `j = 1` the intermediate condition is empty,
-and every line away from `0` and `-1` admits such margins. Zero input is included.
+The positive margins `a` and `b` bound `|c|` and `|c + j|` from below, and `hmid` keeps the
+intermediate real parts away from zero, so the bound applies on every pole-free vertical line
+`c ∉ {0, -1, …, -j}`. For `j = 1` the intermediate condition is empty (`∏ = 1`). Zero input is
+included.
 
 Keeping both margins separate preserves unequal majorants; taking their minimum gives a
 scaled Cauchy majorant useful when the vertical line moves outwards. -/
 theorem integrable_and_integral_norm_cpow_div_ascPochhammer_le
     (j : ℕ) (hj : 1 ≤ j) {x c a b : ℝ} (hx : 0 ≤ x) (ha : 0 < a) (hb : 0 < b)
     (hac : a ≤ |c|) (hbc : b ≤ |c + j|)
-    (hmid : ∀ k : ℕ, 0 < k → k < j → 1 ≤ |c + k|) :
+    (hmid : ∀ k : ℕ, 0 < k → k < j → c ≠ -(k : ℝ)) :
     Integrable (fun t : ℝ ↦ (x : ℂ) ^ ((c : ℂ) + t * I) /
       (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) ∧
     (∫ t : ℝ, ‖(x : ℂ) ^ ((c : ℂ) + t * I) /
       (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)‖) ≤
-      x ^ c * ∫ t : ℝ, 1 /
+      (x ^ c / ∏ k ∈ Finset.Ioo 0 j, |c + k|) * ∫ t : ℝ, 1 /
         (Real.sqrt (a ^ 2 + t ^ 2) * Real.sqrt (b ^ 2 + t ^ 2)) := by
   have hc : c ≠ 0 := abs_pos.mp (ha.trans_le hac)
-  have hden (t : ℝ) : Real.sqrt (a ^ 2 + t ^ 2) * Real.sqrt (b ^ 2 + t ^ 2) ≤
+  set m : ℝ := ∏ k ∈ Finset.Ioo 0 j, |c + k|
+  have hm : 0 < m := Finset.prod_pos fun k hk ↦ abs_pos.mpr fun h ↦
+    hmid k (Finset.mem_Ioo.mp hk).1 (Finset.mem_Ioo.mp hk).2 (eq_neg_of_add_eq_zero_left h)
+  have hden (t : ℝ) : m * (Real.sqrt (a ^ 2 + t ^ 2) * Real.sqrt (b ^ 2 + t ^ 2)) ≤
       ‖(ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)‖ :=
-    (mul_le_mul (Complex.sqrt_sq_add_sq_le_norm_add_mul_I ha.le hac)
-      (Complex.sqrt_sq_add_sq_le_norm_add_mul_I hb.le hbc)
-      (Real.sqrt_nonneg _) (norm_nonneg _)).trans
-        (norm_endpoints_le_norm_ascPochhammer_eval j hj c t hmid)
-  have hne (t : ℝ) : (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I) ≠ 0 := by
-    apply norm_pos_iff.mp
-    exact lt_of_lt_of_le (by positivity) (hden t)
+    (mul_le_mul_of_nonneg_left
+      (mul_le_mul (Complex.sqrt_sq_add_sq_le_norm_add_mul_I ha.le hac)
+        (Complex.sqrt_sq_add_sq_le_norm_add_mul_I hb.le hbc)
+        (Real.sqrt_nonneg _) (norm_nonneg _)) hm.le).trans
+      (prod_abs_mul_norm_endpoints_le_norm_ascPochhammer_eval j hj c t)
+  have hne (t : ℝ) : (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I) ≠ 0 :=
+    norm_pos_iff.mp (lt_of_lt_of_le (by positivity) (hden t))
   rcases hx.eq_or_lt with rfl | hx
-  · have hz (t : ℝ) : (c : ℂ) + t * I ≠ 0 := by
-      intro h
-      exact hc (by simpa using congrArg Complex.re h)
+  · have hz (t : ℝ) : (c : ℂ) + t * I ≠ 0 := fun h ↦
+      hc (by simpa using congrArg Complex.re h)
     simp only [Complex.ofReal_zero, Complex.zero_cpow (hz _), zero_div, norm_zero,
       integral_zero, Real.zero_rpow hc, zero_mul]
     exact ⟨integrable_zero ℝ ℂ volume, le_rfl⟩
-  have hmajor := (integrable_one_div_sqrt_mul_sqrt ha hb).const_mul (x ^ c)
+  have hmajor := (integrable_one_div_sqrt_mul_sqrt ha hb).const_mul (x ^ c / m)
   have hcont : Continuous (fun t : ℝ ↦ (x : ℂ) ^ ((c : ℂ) + t * I) /
       (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) :=
     (Continuous.const_cpow (by fun_prop) (Or.inl (ofReal_ne_zero.mpr hx.ne'))).div
       ((Polynomial.continuous _).comp (by fun_prop)) hne
   have hpoint (t : ℝ) : ‖(x : ℂ) ^ ((c : ℂ) + t * I) /
       (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)‖ ≤
-      x ^ c * (1 / (Real.sqrt (a ^ 2 + t ^ 2) * Real.sqrt (b ^ 2 + t ^ 2))) := by
+      (x ^ c / m) * (1 / (Real.sqrt (a ^ 2 + t ^ 2) * Real.sqrt (b ^ 2 + t ^ 2))) := by
     rw [norm_div, norm_cpow_eq_rpow_re_of_pos hx]
     simp only [add_re, ofReal_re, re_ofReal_mul, I_re, mul_zero, add_zero]
-    rw [mul_one_div]
-    exact div_le_div_of_nonneg_left (Real.rpow_nonneg hx.le _) (by positivity) (hden t)
+    calc x ^ c / ‖(ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)‖
+        ≤ x ^ c / (m * (Real.sqrt (a ^ 2 + t ^ 2) * Real.sqrt (b ^ 2 + t ^ 2))) :=
+          div_le_div_of_nonneg_left (Real.rpow_nonneg hx.le _) (by positivity) (hden t)
+      _ = (x ^ c / m) * (1 / (Real.sqrt (a ^ 2 + t ^ 2) * Real.sqrt (b ^ 2 + t ^ 2))) := by
+          ring
   have hint := hmajor.mono' hcont.aestronglyMeasurable (Eventually.of_forall hpoint)
   refine ⟨hint, ?_⟩
   simpa only [integral_const_mul] using
     integral_mono hint.norm hmajor hpoint
 
-/-- The order-`j` Perron kernel is absolutely integrable on each positive vertical line
-for a nonnegative real base and `j ≥ 1`. -/
+/-- The order-`j` Perron kernel is absolutely integrable on every pole-free vertical line
+`c ∉ {0, -1, …, -j}` for a nonnegative real base and `j ≥ 1`. -/
 theorem integrable_cpow_div_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
-    (hc : 0 < c) (hx : 0 ≤ x) :
+    (hc : ∀ k : ℕ, k ≤ j → c ≠ -(k : ℝ)) (hx : 0 ≤ x) :
     Integrable (fun t : ℝ ↦ (x : ℂ) ^ ((c : ℂ) + t * I) /
+      (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) :=
+  (integrable_and_integral_norm_cpow_div_ascPochhammer_le j hj hx
+    (abs_pos.mpr (by simpa using hc 0 (Nat.zero_le j)))
+    (abs_pos.mpr fun h ↦ hc j le_rfl (eq_neg_of_add_eq_zero_left h))
+    le_rfl le_rfl (fun k _ hk ↦ hc k hk.le)).1
+
+/-- On any pole-free vertical line `c ∉ {0, -1, …, -j}`, the shifted order-`j` Landau–Perron
+kernel `t ↦ x ^ (c + it + j) / (ascPochhammer ℂ (j + 1)).eval (c + it)` is integrable on `ℝ` for
+`1 ≤ j` and `0 ≤ x`. -/
+theorem integrable_cpow_add_natCast_div_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
+    (hc : ∀ k : ℕ, k ≤ j → c ≠ -(k : ℝ)) (hx : 0 ≤ x) :
+    Integrable (fun t : ℝ ↦ (x : ℂ) ^ ((c : ℂ) + t * I + j) /
       (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) := by
-  refine (integrable_and_integral_norm_cpow_div_ascPochhammer_le j hj hx hc
-    (by positivity : 0 < c + (j : ℝ)) (le_abs_self c) (le_abs_self _) ?_).1
-  intro k hk _
-  have hk₁ : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  exact (by linarith : 1 ≤ c + (k : ℝ)).trans (le_abs_self _)
+  refine ((integrable_cpow_div_ascPochhammer j hj hc hx).const_mul ((x : ℂ) ^ j)).congr
+    (Eventually.of_forall fun t ↦ ?_)
+  dsimp only
+  rcases hx.eq_or_lt with rfl | hxpos
+  · have hne : (c : ℂ) + t * I + j ≠ 0 := fun h ↦
+      hc j le_rfl (eq_neg_of_add_eq_zero_left (by simpa using congrArg Complex.re h))
+    simp [zero_cpow hne, zero_pow (by omega : j ≠ 0)]
+  · rw [cpow_add ((c : ℂ) + t * I) j (ofReal_ne_zero.mpr hxpos.ne'), cpow_natCast, ← mul_div_assoc,
+      mul_comm]
 
 /-- For `j ≥ 1`, the inverse Mellin transform of `1 / (s(s+1)⋯(s+j))` on
 `Re s = c > 0` is the continuous cutoff `(max (1 - x) 0)^j / j!` at `x > 0`. -/
@@ -372,8 +397,10 @@ theorem mellinInv_inv_ascPochhammer (j : ℕ) (hj : 1 ≤ j) {c x : ℝ}
       ((ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I))⁻¹ :=
     (hasMellin_max_one_sub_pow_div_factorial j hj (by simpa using hc)).2
   have hv : VerticalIntegrable (mellin f) c := by
+    have hcne : ∀ k : ℕ, k ≤ j → c ≠ -(k : ℝ) :=
+      fun k _ ↦ ne_of_gt (by linarith [Nat.cast_nonneg (α := ℝ) k])
     simpa only [VerticalIntegrable, hm, ofReal_one, one_cpow, one_div] using
-      integrable_cpow_div_ascPochhammer j hj (x := 1) hc zero_le_one
+      integrable_cpow_div_ascPochhammer j hj (x := 1) hcne zero_le_one
   have hf : Continuous f := by dsimp only [f]; fun_prop
   have h := mellinInv_mellin_eq c f hx
     (hasMellin_max_one_sub_pow_div_factorial j hj (by simpa using hc)).1 hv hf.continuousAt
@@ -393,12 +420,7 @@ theorem cpow_div_ascPochhammer_succ (n : ℕ) (hn : 0 < n) (x : ℂ) {s : ℂ}
       positivity
     simp [zero_cpow (ne_zero_of_re_pos hs), zero_cpow (ne_zero_of_re_pos hs₁)]
   have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  have hD : (ascPochhammer ℂ (n + 1)).eval s ≠ 0 := by
-    intro h
-    obtain ⟨k, _, hk⟩ := (ascPochhammer_eval_eq_zero_iff _ _).mp h
-    have hkRe : (k : ℝ) = -s.re := by simpa using congrArg Complex.re hk
-    have hk₀ : (0 : ℝ) ≤ k := Nat.cast_nonneg _
-    linarith only [hkRe, hk₀, hs]
+  have hD : (ascPochhammer ℂ (n + 1)).eval s ≠ 0 := ascPochhammer_eval_ne_zero_of_re_pos hs
   have hright : x ^ s / (ascPochhammer ℂ n).eval s =
       x ^ s * (s + n) / (ascPochhammer ℂ (n + 1)).eval s := by
     apply (eq_div_iff hD).mpr

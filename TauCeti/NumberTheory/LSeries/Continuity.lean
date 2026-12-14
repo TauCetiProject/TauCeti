@@ -26,6 +26,9 @@ boundary line of that half-plane, which is exactly the situation in the Wiener--
   `{z | s.re ≤ z.re}` whenever `LSeriesSummable a s`.
 * `LSeriesSummable.norm_LSeries_le`: on the same closed half-plane, `‖LSeries a z‖` is at most
   `∑' n, ‖LSeries.term a s n‖`.
+* `LSeriesSummable.norm_LSeries_sub_sum_le`: on the same closed half-plane, the tail after
+  `∑ n ∈ Finset.range M, LSeries.term a z n` has norm at most the tail of
+  `∑' n, ‖LSeries.term a s n‖`.
 * `LSeriesSummable.isBounded_image_LSeries`: `LSeries a` has bounded image on that half-plane.
 * `TauCeti.LSeries.continuous_vertical`: `fun t : ℝ ↦ LSeries a (s + t * I)` is continuous, with no
   summability hypothesis (when `LSeriesSummable a s` fails the function is identically `0`).
@@ -59,6 +62,22 @@ theorem norm_LSeries_le (hs : LSeriesSummable a s) {z : ℂ} (hz : s.re ≤ z.re
   have hz' : LSeriesSummable a z := hs.of_re_le_re hz
   exact (norm_tsum_le_tsum_norm hz'.norm).trans
     (hz'.norm.tsum_le_tsum (fun n ↦ LSeries.norm_term_le_of_re_le_re a hz n) hs.norm)
+
+/-- On the closed half-plane `{z | s.re ≤ z.re}` of absolute convergence, the remainder of
+`LSeries a z` after its first `M` terms is uniformly bounded in norm by the corresponding tail
+of `∑' n, ‖LSeries.term a s n‖`. -/
+theorem norm_LSeries_sub_sum_le (hs : LSeriesSummable a s) {z : ℂ} (hz : s.re ≤ z.re) (M : ℕ) :
+    ‖LSeries a z - ∑ n ∈ Finset.range M, LSeries.term a z n‖ ≤
+      (∑' n, ‖LSeries.term a s n‖) - ∑ n ∈ Finset.range M, ‖LSeries.term a s n‖ := by
+  have hz' : LSeriesSummable a z := hs.of_re_le_re hz
+  have hsub : LSeries a z - ∑ n ∈ Finset.range M, LSeries.term a z n =
+      ∑' k, LSeries.term a z (k + M) := by
+    rw [LSeries, ← hz'.sum_add_tsum_nat_add M, add_sub_cancel_left]
+  rw [hsub, ← eq_sub_of_add_eq' (hs.norm.sum_add_tsum_nat_add M)]
+  exact (norm_tsum_le_tsum_norm (hz'.norm.comp_injective (add_left_injective M))).trans
+    ((hz'.norm.comp_injective (add_left_injective M)).tsum_le_tsum
+      (fun k ↦ LSeries.norm_term_le_of_re_le_re a hz (k + M))
+      (hs.norm.comp_injective (add_left_injective M)))
 
 /-- A Dirichlet series summable at `s` has bounded image on the closed half-plane
 `{z | s.re ≤ z.re}`. -/

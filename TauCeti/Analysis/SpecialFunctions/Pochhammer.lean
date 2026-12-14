@@ -34,9 +34,13 @@ factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞`.
   `‖(ascPochhammer R n).eval x‖ ≤ M.ascFactorial n`.
 * `TauCeti.norm_ascPochhammer_eval_le_factorial_mul_pow`: if `‖x‖ ≤ M` for `M : ℕ`, then
   `‖(ascPochhammer R n).eval x‖ ≤ n! (M + n) ^ M`.
-* `TauCeti.norm_endpoints_le_norm_ascPochhammer_eval`: the first and last factor norms are
-  bounded by the polynomial norm when every intermediate real factor has absolute value at
-  least one.
+* `TauCeti.norm_ascPochhammer_eval_le_pow`: `‖(ascPochhammer R n).eval x‖ ≤ (‖x‖ + n) ^ n`.
+* `TauCeti.prod_abs_mul_norm_endpoints_le_norm_ascPochhammer_eval`: the product of the first and
+  last factor norms weighted by `∏_{0 < k < j} |c + k|` is bounded by the polynomial norm on a
+  vertical line.
+* `TauCeti.ascPochhammer_eval_ne_zero_of_re_ne_neg_natCast`: `(ascPochhammer ℂ n).eval z ≠ 0`
+  whenever `z.re ∉ {0, -1, …, -(n - 1)}`.
+* `TauCeti.ascPochhammer_eval_ne_zero_of_re_pos`: `(ascPochhammer ℂ n).eval z ≠ 0` for `0 < z.re`.
 * `TauCeti.pow_le_norm_ascPochhammer_eval`: in a ring with multiplicative norm, if every factor
   `x + k` of `(x)ₙ` has norm at least `d ≥ 0`, then `dⁿ ≤ ‖(ascPochhammer R n).eval x‖`.
 * `TauCeti.mul_factorial_le_ascPochhammer_eval`: for real `a ≥ 1`,
@@ -103,36 +107,74 @@ theorem norm_ascPochhammer_eval_le_factorial_mul_pow {R : Type*} [SeminormedRing
     _ ≤ ((n ! * (M + n) ^ M : ℕ) : ℝ) := by exact_mod_cast Nat.mul_le_mul_left _ hc
     _ = n ! * ((M : ℝ) + n) ^ M := by push_cast; ring
 
-/-- If the intermediate real factors have absolute value at least one, the norm of the
-ascending Pochhammer polynomial bounds the product of its first and last factor norms on a
-vertical line. For `j = 1` the intermediate condition is empty; the endpoint factors may vanish. -/
-theorem norm_endpoints_le_norm_ascPochhammer_eval (j : ℕ) (hj : 1 ≤ j) (c t : ℝ)
-    (hmid : ∀ k : ℕ, 0 < k → k < j → 1 ≤ |c + k|) :
-    ‖(c : ℂ) + t * Complex.I‖ * ‖((c + j : ℝ) : ℂ) + t * Complex.I‖ ≤
+/-- In a seminormed ring with `‖1‖ = 1`, the evaluated ascending Pochhammer polynomial
+`(x)ₙ = x (x + 1) ⋯ (x + n - 1)` satisfies `‖(x)ₙ‖ ≤ (‖x‖ + n) ^ n`. -/
+theorem norm_ascPochhammer_eval_le_pow {R : Type*} [SeminormedRing R] [NormOneClass R]
+    (n : ℕ) (x : R) :
+    ‖(ascPochhammer R n).eval x‖ ≤ (‖x‖ + n) ^ n := by
+  refine (norm_ascPochhammer_eval_le n x).trans ?_
+  have hle : ∀ m ≤ n, (ascPochhammer ℝ m).eval ‖x‖ ≤ (‖x‖ + n) ^ m := by
+    intro m hm
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [ascPochhammer_succ_eval, pow_succ]
+      have hmn : (m : ℝ) ≤ n := by exact_mod_cast Nat.le_of_succ_le hm
+      exact mul_le_mul (ih (Nat.le_of_succ_le hm)) (by linarith)
+        (by positivity) (by positivity)
+  exact hle n le_rfl
+
+/-- On a vertical line `Re s = c`, the norm of the ascending Pochhammer polynomial `(s)ⱼ₊₁`
+bounds the product of its first and last factor norms weighted by the intermediate real-part
+factors `∏_{0 < k < j} |c + k|`. For `j = 1` the intermediate product is empty (`1`); the
+endpoint factors may vanish. -/
+theorem prod_abs_mul_norm_endpoints_le_norm_ascPochhammer_eval (j : ℕ) (hj : 1 ≤ j) (c t : ℝ) :
+    (∏ k ∈ Finset.Ioo 0 j, |c + k|) *
+        (‖(c : ℂ) + t * Complex.I‖ * ‖((c + j : ℝ) : ℂ) + t * Complex.I‖) ≤
       ‖(ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * Complex.I)‖ := by
-  have hprefix : ∀ n : ℕ, 1 ≤ n → n ≤ j →
-      ‖(c : ℂ) + t * Complex.I‖ ≤ ‖(ascPochhammer ℂ n).eval ((c : ℂ) + t * Complex.I)‖ := by
-    intro n
-    induction n with
-    | zero => omega
-    | succ n ih =>
-      intro hn hnj
-      rcases n.eq_zero_or_pos with rfl | hn0
-      · simp
-      have hfactor : 1 ≤ ‖(c : ℂ) + t * Complex.I + n‖ := by
-        calc
-          1 ≤ |c + n| := hmid n hn0 (by omega)
-          _ ≤ ‖(c : ℂ) + t * Complex.I + n‖ := by
-            simpa using Complex.abs_re_le_norm ((c : ℂ) + t * Complex.I + n)
-      rw [ascPochhammer_succ_eval, norm_mul]
-      exact (ih hn0 (by omega)).trans
-        (le_mul_of_one_le_right (norm_nonneg _) hfactor)
-  rw [ascPochhammer_succ_eval, norm_mul]
+  have hprefix : ∀ n : ℕ, 1 ≤ n →
+      (∏ k ∈ Finset.Ioo 0 n, |c + k|) * ‖(c : ℂ) + t * Complex.I‖ ≤
+        ‖(ascPochhammer ℂ n).eval ((c : ℂ) + t * Complex.I)‖ := by
+    intro n hn
+    induction n, hn using Nat.le_induction with
+    | base =>
+      have hempty : Finset.Ioo 0 1 = ∅ := by decide
+      simp [hempty]
+    | succ n hn ih =>
+      have hIoo : Finset.Ioo 0 (n + 1) = insert n (Finset.Ioo 0 n) := by
+        ext k
+        simp only [Finset.mem_Ioo, Finset.mem_insert]
+        omega
+      have hfac : |c + n| ≤ ‖(c : ℂ) + t * Complex.I + n‖ := by
+        simpa using Complex.abs_re_le_norm ((c : ℂ) + t * Complex.I + n)
+      rw [hIoo, Finset.prod_insert (by simp), ascPochhammer_succ_eval, norm_mul]
+      calc |c + n| * (∏ k ∈ Finset.Ioo 0 n, |c + k|) * ‖(c : ℂ) + t * Complex.I‖
+          = (∏ k ∈ Finset.Ioo 0 n, |c + k|) * ‖(c : ℂ) + t * Complex.I‖ * |c + n| := by ring
+        _ ≤ ‖(ascPochhammer ℂ n).eval ((c : ℂ) + t * Complex.I)‖ *
+              ‖(c : ℂ) + t * Complex.I + n‖ :=
+            mul_le_mul ih hfac (abs_nonneg _) (norm_nonneg _)
   have heq : (c : ℂ) + t * Complex.I + j = ((c + j : ℝ) : ℂ) + t * Complex.I := by
     push_cast
     ring
-  rw [heq]
-  exact mul_le_mul_of_nonneg_right (hprefix j hj le_rfl) (norm_nonneg _)
+  rw [ascPochhammer_succ_eval, norm_mul, heq, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (hprefix j hj) (norm_nonneg _)
+
+/-- The ascending Pochhammer polynomial `(z)ₙ = z (z + 1) ⋯ (z + n - 1)` does not vanish at
+`z : ℂ` whenever `z.re ∉ {0, -1, …, -(n - 1)}`. -/
+theorem ascPochhammer_eval_ne_zero_of_re_ne_neg_natCast {n : ℕ} {z : ℂ}
+    (hz : ∀ k < n, z.re ≠ -(k : ℝ)) : (ascPochhammer ℂ n).eval z ≠ 0 := by
+  intro h
+  obtain ⟨k, hk, heq⟩ := (ascPochhammer_eval_eq_zero_iff n z).mp h
+  have hre := congrArg Complex.re heq
+  simp at hre
+  exact hz k hk (by linarith)
+
+/-- The ascending Pochhammer polynomial `(z)ₙ` does not vanish in the open right half-plane
+`0 < z.re`. -/
+theorem ascPochhammer_eval_ne_zero_of_re_pos {n : ℕ} {z : ℂ} (hz : 0 < z.re) :
+    (ascPochhammer ℂ n).eval z ≠ 0 :=
+  ascPochhammer_eval_ne_zero_of_re_ne_neg_natCast fun k _ ↦
+    ne_of_gt (by linarith [Nat.cast_nonneg (α := ℝ) k])
 
 /-- In a seminormed ring with multiplicative norm and `‖1‖ = 1`, if every factor `x + k`, `k < n`,
 of the evaluated ascending Pochhammer polynomial `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` has norm at

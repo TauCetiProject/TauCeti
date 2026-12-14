@@ -20,7 +20,9 @@ of the endpoints clipped at `c`, acting on that constant by scalar multiplicatio
 Restricting the integrand to `Ici p` raises the lower limit to `max a p` when both lower bounds
 are at most the upper limit and the cutoff is at or below the lower limit or has measure zero.
 For Lebesgue measure, `TauCeti.intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le`
-uses this restriction and `integral_pow` to integrate factorial-normalized powers on a half-line.
+and `TauCeti.intervalIntegral.integral_indicator_Ici_const_sub_pow_div_factorial_of_le` use this
+restriction and `integral_pow` to integrate factorial-normalized powers `(t - n)^j / j!` and
+`(x - t)^j / j!` on a half-line.
 -/
 
 public section
@@ -88,6 +90,29 @@ theorem integral_indicator_Ici_sub_pow_div_factorial_of_le
       Nat.cast_succ, div_div, mul_comm ((j : ℝ) + 1)]
   · have hzero : (uIoo a x).EqOn
         ((Ici n).indicator (fun t ↦ (t - n) ^ j / (j.factorial : ℝ))) (fun _ ↦ 0) := by
+      intro t ht
+      have ht' : t < max a x := ht.2
+      exact indicator_of_notMem (not_le_of_gt (ht'.trans_le (max_le han (le_of_not_ge hx)))) _
+    rw [indicator_of_notMem hx, _root_.intervalIntegral.integral_congr_uIoo hzero]
+    exact _root_.intervalIntegral.integral_zero
+
+/-- Integrating the truncated reversed monomial `(x - t)^j / j!` from `a ≤ n` to `x` evaluates to
+`(x - n)^(j + 1) / (j + 1)!` when `n ≤ x` and `0` otherwise. -/
+theorem integral_indicator_Ici_const_sub_pow_div_factorial_of_le
+    {a n : ℝ} (han : a ≤ n) (j : ℕ) (x : ℝ) :
+    (∫ t in a..x, (Ici n).indicator (fun t ↦ (x - t) ^ j / (j.factorial : ℝ)) t) =
+    (Ici n).indicator (fun t ↦ (t - n) ^ (j + 1) / ((j + 1).factorial : ℝ)) x := by
+  by_cases hx : n ≤ x
+  · rw [indicator_of_mem hx,
+      integral_indicator_Ici_eq_integral_max (han.trans hx) hx
+        (.inr (measure_singleton _)), max_eq_right han]
+    rw [_root_.intervalIntegral.integral_div,
+      _root_.intervalIntegral.integral_comp_sub_left (fun t : ℝ ↦ t ^ j) x,
+      sub_self, integral_pow]
+    simp only [zero_pow (Nat.succ_ne_zero j), sub_zero, Nat.factorial_succ, Nat.cast_mul,
+      Nat.cast_succ, div_div, mul_comm ((j : ℝ) + 1)]
+  · have hzero : (uIoo a x).EqOn
+        ((Ici n).indicator (fun t ↦ (x - t) ^ j / (j.factorial : ℝ))) (fun _ ↦ 0) := by
       intro t ht
       have ht' : t < max a x := ht.2
       exact indicator_of_notMem (not_le_of_gt (ht'.trans_le (max_le han (le_of_not_ge hx)))) _
