@@ -34,6 +34,7 @@ operator `v ⊗ v′ ↦ Σ_y ϱ_f(P_y) v ⊗ ϱ_f(R_y) v′` on the tensor prod
 
 ## Main results
 
+* `TauCeti.residueOverN_apply_of_mem`: at a place `w` of `P`, `y / N` is `y_w / N`.
 * `TauCeti.indicatorOne_mul_residueOverN`: `y / N` is supported on `P`, and
   `TauCeti.residueOverN_apply_of_notMem`, `TauCeti.star_residueOverN_apply_of_notMem`: `y / N`
   vanishes outside `P` and its conjugate outside the conjugates of `P`.
@@ -93,6 +94,23 @@ theorem residueOverN_apply_of_notMem (y : P → ZMod N) {v : HeightOneSpectrum (
   rw [← indicatorOne_mul_residueOverN, FiniteAdeleRing.mul_apply,
     indicatorOne_apply_of_notMem (by simpa), zero_mul]
 
+/-- At a place `w` of `P`, `y / N` is `y_w / N`. -/
+theorem residueOverN_apply_of_mem (y : P → ZMod N) (w : P) :
+    residueOverN P N y w =
+      algebraMap E ((w : HeightOneSpectrum (𝓞 E)).adicCompletion E) (((y w).val : E) / N) := by
+  have h : indicatorOne {(w : HeightOneSpectrum (𝓞 E))} * residueOverN P N y =
+      indicatorOne {(w : HeightOneSpectrum (𝓞 E))} * algebraMap E 𝔸ᶠ[E] (((y w).val : E) / N) := by
+    rw [residueOverN_def, Finset.mul_sum, Finset.sum_eq_single w]
+    · rw [← mul_assoc, indicatorOne_mul_indicatorOne, Set.inter_self]
+    · intro w' _ hw'
+      rw [← mul_assoc, indicatorOne_mul_indicatorOne, Set.singleton_inter_eq_empty.2
+        fun h ↦ hw' (Subtype.ext (Set.mem_singleton_iff.1 h).symm), indicatorOne_empty, zero_mul]
+    · exact fun h ↦ (h (Finset.mem_univ w)).elim
+  have hw := congrArg (· (w : HeightOneSpectrum (𝓞 E))) h
+  simp only [FiniteAdeleRing.mul_apply, indicatorOne_apply_of_mem (Set.mem_singleton _),
+    one_mul] at hw
+  exact hw
+
 variable [IsCMField E]
 
 /-- The conjugate of `y / N` vanishes at every place whose conjugate is not in `P`. -/
@@ -146,7 +164,7 @@ theorem poleColumn_apply_of_notMem [DecidableEq a] (i₀ : a) (y : b → P → Z
   rw [poleColumn_apply]
   split_ifs
   · rw [FiniteAdeleRing.neg_apply, residueOverN_apply_of_notMem _ hv, neg_zero]
-  · rfl
+  · exact FiniteAdeleRing.zero_apply v
 
 /-- The entries of `R_y` vanish at every place whose conjugate is not in `P`. -/
 theorem poleRow_apply_of_notMem [DecidableEq c] (k₀ : c) (y : b → P → ZMod N) (p : c × b)
@@ -155,12 +173,13 @@ theorem poleRow_apply_of_notMem [DecidableEq c] (k₀ : c) (y : b → P → ZMod
   rw [poleRow_apply]
   split_ifs
   · rw [FiniteAdeleRing.neg_apply, star_residueOverN_apply_of_notMem _ hv, neg_zero]
-  · rfl
+  · exact FiniteAdeleRing.zero_apply v
 
 variable {Φ : CMType E} (W : WeilData Φ) [Fintype a] [DecidableEq a] [Fintype b]
   [DecidableEq b] [Fintype c] [DecidableEq c] [NeZero N]
 
 open scoped Classical in
+variable (P N) in
 /-- The **gluing** of a double lift `X → X′ → X″` with bases `a`, `b`, `c`: the operator
 `v ⊗ v′ ↦ Σ_y ϱ_f(P_y) v ⊗ ϱ_f(R_y) v′` on the tensor product of the data spaces of `Hom(X, X′)`
 and `Hom(X′, X″)`, of signatures `s` and `s′`, the sum over all `y : b → P → ZMod N`. -/
@@ -172,7 +191,7 @@ noncomputable def doubleLiftGluing (s : b × a → ℤˣ) (s' : c × b → ℤˣ
 open scoped Classical in
 /-- The gluing is the sum over `y` of the tensor products `ϱ_f(P_y) ⊗ ϱ_f(R_y)`. -/
 theorem doubleLiftGluing_def (s : b × a → ℤˣ) (s' : c × b → ℤˣ) (i₀ : a) (k₀ : c) :
-    W.doubleLiftGluing (P := P) (N := N) s s' i₀ k₀ =
+    W.doubleLiftGluing P N s s' i₀ k₀ =
       ∑ y : b → P → ZMod N, TensorProduct.map
         (W.finHeisenbergOp s (poleColumn P N i₀ y)).toLinearMap
         (W.finHeisenbergOp s' (poleRow P N k₀ y)).toLinearMap :=
@@ -182,7 +201,7 @@ open scoped Classical in
 /-- The gluing of a pure tensor: `Glue(v ⊗ v′) = Σ_y ϱ_f(P_y) v ⊗ ϱ_f(R_y) v′`. -/
 theorem doubleLiftGluing_tmul (s : b × a → ℤˣ) (s' : c × b → ℤˣ) (i₀ : a) (k₀ : c)
     (v : W.spaceOfData s) (v' : W.spaceOfData s') :
-    W.doubleLiftGluing (P := P) (N := N) s s' i₀ k₀ (v ⊗ₜ v') =
+    W.doubleLiftGluing P N s s' i₀ k₀ (v ⊗ₜ v') =
       ∑ y : b → P → ZMod N,
         W.finHeisenbergOp s (poleColumn P N i₀ y) v ⊗ₜ
           W.finHeisenbergOp s' (poleRow P N k₀ y) v' := by
