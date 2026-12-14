@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.Module.Defs
 import Mathlib.Analysis.Normed.Group.Completeness
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import TauCeti.MeasureTheory.Function.AEEqFun
 
 /-!
 # Function norms and the spaces they define
@@ -205,10 +206,7 @@ theorem hasFatouProperty_lintegral : (lintegral μ).HasFatouProperty := by
   intro f g hf hg
   simp only [lintegral_apply]
   rw [lintegral_congr_ae hg]
-  refine lintegral_iSup' (fun n ↦ (f n).aemeasurable) ?_
-  filter_upwards [ae_all_iff.2 fun m ↦ ae_all_iff.2 fun n ↦ ae_all_iff.2 fun (_ : m ≤ n) ↦
-    AEEqFun.coeFn_le.2 (hf ‹_›)] with x hx
-  exact hx
+  exact lintegral_iSup' (fun n ↦ (f n).aemeasurable) (AEEqFun.ae_monotone_coeFn hf)
 
 /-! ### The norm of a real class -/
 
