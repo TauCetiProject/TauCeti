@@ -226,8 +226,6 @@ theorem tendsto_ofLevel_iff {P : MoorePath X} :
       Tendsto (fun k ↦ L₀ k - L₁ k) l (𝓝 P.length) ∧ Tendsto x₀ l (𝓝 P.source) ∧
         Tendsto x₁ l (𝓝 P.target) ∧ ∀ t ≤ P.length, ∀ U ∈ 𝓝 (P t),
           ∃ δ > 0, ∀ᶠ k in l, ∀ s, |L₀ k - φ k s - t| < δ → γ k s ∈ U := by
-  have hpos (k : ι) : 0 < L₀ k - L₁ k :=
-    sub_pos.2 (((hφ k).lt_of_tendsto (h₁ k) 0).trans ((hφ k).gt_of_tendsto (h₀ k) 0))
   constructor
   · intro hP
     refine ⟨?_, by simpa [Function.comp_def] using (continuous_source.tendsto P).comp hP,
@@ -235,7 +233,7 @@ theorem tendsto_ofLevel_iff {P : MoorePath X} :
       fun t _ U hU ↦ ?_⟩
     · refine ((NNReal.continuous_coe.tendsto _).comp ((continuous_length.tendsto P).comp hP)).congr
         fun k ↦ ?_
-      simp [Real.coe_toNNReal _ (hpos k).le]
+      exact coe_length_ofLevel ..
     -- Compact-open convergence on the locally compact `[0, ∞)` is continuous convergence.
     obtain ⟨V, hV, hkV⟩ :=
       ContinuousMap.tendsto_nhds_iff_forall_exists_mem_nhds_eventually_mapsTo.1
@@ -312,9 +310,7 @@ theorem tendsto_ofLevel_ofLevel {τ : ι → ℝ} {g : C(ℝ, X)} {ψ : ℝ → 
     Tendsto (fun k ↦ ofLevel (hγ k) (hφ k) (hφc k) (h₀ k) (h₁ k) (hγ₀ k) (hγ₁ k)) l
       (𝓝 (ofLevel g.continuous hψ hψc hψa hψb hgy₀ hgy₁)) := by
   set P := ofLevel g.continuous hψ hψc hψa hψb hgy₀ hgy₁
-  have hab : b < a := (hψ.lt_of_tendsto hψb 0).trans (hψ.gt_of_tendsto hψa 0)
-  have hlen : (P.length : ℝ) = a - b := by
-    rw [length_ofLevel, Real.coe_toNNReal _ (sub_pos.2 hab).le]
+  have hlen : (P.length : ℝ) = a - b := coe_length_ofLevel ..
   refine tendsto_ofLevel_of_forall_tendsto_comp_add hγ hφ hφc h₀ h₁ hγ₀ hγ₁ (J := Unit)
     (fun _ ↦ hψ) (fun _ ↦ hg) (fun _ ↦ hψl) ha (hlen ▸ ha.sub hb) (by rwa [source_ofLevel])
     (by rwa [target_ofLevel]) (fun _ s ↦ ofLevel_apply_sub ..) fun t ht ↦ ?_
@@ -350,9 +346,8 @@ private theorem trans_ofLevel_apply_sub {g₀ g₁ : C(ℝ, X)} {ψ₀ ψ₁ : �
     ((ofLevel g₀.continuous hψ₀ hψ₀c hψ₀a hψ₀m hg₀y₀ hg₀y₁).trans
       (ofLevel g₁.continuous hψ₁ hψ₁c hψ₁m hψ₁b hg₁y₁ hg₁y₂) hP) (a - ![ψ₀, ψ₁] j s).toNNReal =
       ![g₀, g₁] j s := by
-  have ham : m < a := (hψ₀.lt_of_tendsto hψ₀m 0).trans (hψ₀.gt_of_tendsto hψ₀a 0)
-  have hlen₀ : ((ofLevel g₀.continuous hψ₀ hψ₀c hψ₀a hψ₀m hg₀y₀ hg₀y₁).length : ℝ) = a - m := by
-    rw [length_ofLevel, Real.coe_toNNReal _ (sub_pos.2 ham).le]
+  have hlen₀ : ((ofLevel g₀.continuous hψ₀ hψ₀c hψ₀a hψ₀m hg₀y₀ hg₀y₁).length : ℝ) = a - m :=
+    coe_length_ofLevel ..
   fin_cases j
   · -- The level points of `g₀` come first.
     have hs : (a - ψ₀ s).toNNReal ≤
@@ -366,9 +361,10 @@ private theorem trans_ofLevel_apply_sub {g₀ g₁ : C(ℝ, X)} {ψ₀ ψ₁ : �
   · -- Those of `g₁` come after the length of the first path.
     have hs : (a - ψ₁ s).toNNReal = (ofLevel g₀.continuous hψ₀ hψ₀c hψ₀a hψ₀m hg₀y₀ hg₀y₁).length +
         (m - ψ₁ s).toNNReal := by
-      rw [← NNReal.coe_inj, NNReal.coe_add, hlen₀, Real.coe_toNNReal _ (sub_pos.2
-        ((hψ₁.gt_of_tendsto hψ₁m s).trans ham)).le, Real.coe_toNNReal _ (sub_pos.2
-        (hψ₁.gt_of_tendsto hψ₁m s)).le]
+      have hm := hψ₁.gt_of_tendsto hψ₁m s
+      have ham : 0 ≤ a - m := hlen₀ ▸ NNReal.coe_nonneg _
+      rw [← NNReal.coe_inj, NNReal.coe_add, hlen₀, Real.coe_toNNReal _ (by linarith),
+        Real.coe_toNNReal _ (sub_pos.2 hm).le]
       ring
     simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one]
     rw [hs, trans_apply_length_add]
@@ -405,13 +401,9 @@ theorem tendsto_ofLevel_trans {τ₀ τ₁ : ι → ℝ} {g₀ g₁ : C(ℝ, X)}
   set P₀ := ofLevel g₀.continuous hψ₀ hψ₀c hψ₀a hψ₀m hg₀y₀ hg₀y₁
   set P₁ := ofLevel g₁.continuous hψ₁ hψ₁c hψ₁m hψ₁b hg₁y₁ hg₁y₂
   have hP : P₀.target = P₁.source := by rw [target_ofLevel, source_ofLevel]
-  have ham : m < a := (hψ₀.lt_of_tendsto hψ₀m 0).trans (hψ₀.gt_of_tendsto hψ₀a 0)
-  have hmb : b < m := (hψ₁.lt_of_tendsto hψ₁b 0).trans (hψ₁.gt_of_tendsto hψ₁m 0)
-  have hlen₀ : (P₀.length : ℝ) = a - m := by
-    rw [length_ofLevel, Real.coe_toNNReal _ (sub_pos.2 ham).le]
+  have hlen₀ : (P₀.length : ℝ) = a - m := coe_length_ofLevel ..
   have hlen : ((P₀.trans P₁ hP).length : ℝ) = a - b := by
-    rw [length_trans, NNReal.coe_add, hlen₀, length_ofLevel,
-      Real.coe_toNNReal _ (sub_pos.2 hmb).le]
+    rw [length_trans, NNReal.coe_add, hlen₀, coe_length_ofLevel]
     ring
   refine tendsto_ofLevel_of_forall_tendsto_comp_add hγ hφ hφc h₀ h₁ hγ₀ hγ₁
     (τ := ![τ₀, τ₁]) (g := ![g₀, g₁]) (ψ := ![ψ₀, ψ₁]) (Fin.forall_fin_two.2 ⟨hψ₀, hψ₁⟩)
