@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 
 /-!
-# Interior points, density of the manifold interior, and common supports
+# Interior points, density of the manifold interior, and boundary neighborhoods
 
 A model space `H`, charted over itself, has the identity as its preferred chart. So a point of `H`
 is an interior point for a model with corners `I` exactly when `I` sends it into the interior of
@@ -22,13 +22,12 @@ extended preferred chart detects interior points (`ModelWithCorners.dense_interi
 (`ModelWithCorners.mem_interior_iff_extChartAt_mem_interior_range`).
 
 A family agreeing with a fixed map off one closed subset of the manifold interior agrees with it
-on a single open neighborhood of the boundary. Restriction to an open submanifold containing a
-common compact interior support preserves that support as the preimage under inclusion.
+on a single open neighborhood of the boundary.
 -/
 
 public section
 
-open Function Manifold Set TopologicalSpace
+open Manifold Set
 open scoped ContDiff
 
 namespace ModelWithCorners
@@ -92,21 +91,5 @@ theorem IsClosed.exists_isOpen_boundary_subset_eqOn_family {K : Set M} {S : Set 
     ∃ U : Set M, IsOpen U ∧ I.boundary M ⊆ U ∧ ∀ t ∈ S, EqOn (F t) f U := by
   refine ⟨Kᶜ, hK.isOpen_compl, ?_, hF⟩
   exact fun _ hx hxK ↦ Set.disjoint_left.mp (I.disjoint_interior_boundary (M := M)) (hKi hxK) hx
-
-/-- The preimage of a common compact interior support in an open submanifold containing it is
-compact, lies in the submanifold interior, and supports the restricted family. -/
-theorem TopologicalSpace.Opens.isCompact_preimage_subset_interior_eqOn_compl
-    {K : Set M} {S : Set T} (U : Opens M) (hK : IsCompact K) (hKU : K ⊆ (U : Set M))
-    (hKi : K ⊆ I.interior M) {F : T → M → N} {f : M → N}
-    (hF : ∀ t ∈ S, EqOn (F t) f Kᶜ) :
-    IsCompact ((Subtype.val : U → M) ⁻¹' K) ∧
-      (Subtype.val : U → M) ⁻¹' K ⊆ I.interior U ∧
-      ∀ t ∈ S, EqOn (F t ∘ Subtype.val) (f ∘ Subtype.val)
-        ((Subtype.val : U → M) ⁻¹' K)ᶜ := by
-  refine ⟨?_, ?_, fun t ht x hx ↦ hF t ht hx⟩
-  · apply Topology.IsEmbedding.subtypeVal.isInducing.isCompact_preimage' hK
-    rwa [Subtype.range_coe]
-  · rw [I.interior_open]
-    exact fun _ hx ↦ hKi hx
 
 end FamilySupport

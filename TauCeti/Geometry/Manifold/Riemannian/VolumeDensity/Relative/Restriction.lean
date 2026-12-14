@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Restriction
-public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
 public import TauCeti.Geometry.Manifold.ChartedSpace
 
 /-!
@@ -15,8 +14,8 @@ public import TauCeti.Geometry.Manifold.ChartedSpace
 
 The relative volume of the restricted metrics is the integral of the ambient relative-volume
 integrand over the open domain. This gives localization to any open domain containing the
-support of the volume change. The common-support results for families agreeing with a fixed map
-off one closed subset of the manifold interior are in
+support of the volume change. The common boundary neighborhood for families agreeing with a
+fixed map off one closed subset of the manifold interior is in
 `TauCeti.Geometry.Manifold.IsManifold.Interior.Boundary`.
 -/
 
