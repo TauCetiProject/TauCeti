@@ -22,7 +22,8 @@ an initial compact time interval into the constant. Squaring the profile doubles
 turns decay bounds on two factors into a decay bound on a quadratic expression in them.
 
 For a positive rate `c` the profile `exp (-c ‖x‖)` tends to zero at infinity, and a faster profile
-is `O` of a slower one, so a decay estimate at one rate gives one at every slower rate.
+is `O` of a slower one, so a decay estimate at one rate gives one at every slower rate. Dually,
+a growth estimate `O(exp (σ ‖x‖))` gives one at every faster rate.
 
 ## Main declarations
 
@@ -35,6 +36,8 @@ is `O` of a slower one, so a decay estimate at one rate gives one at every slowe
   `b > 0`, is nonpositive.
 * `TauCeti.isBigO_exp_neg_mul_norm_of_le`: `exp (-c' ‖x‖) = O(exp (-c ‖x‖))` for `c ≤ c'`, so a
   decay estimate at a rate `c'` gives one at every slower rate `c`.
+* `TauCeti.isBigO_exp_mul_norm_of_le`: `exp (σ ‖x‖) = O(exp (τ ‖x‖))` for `σ ≤ τ`, so a growth
+  estimate at a rate `σ` gives one at every faster rate `τ`.
 * `TauCeti.exists_forall_le_mul_exp_of_eventually_le`: an exponential bound outside a compact set
   extends to the whole space for a continuous function, with a larger constant.
 * `TauCeti.abs_exp_mul_sub_le_exp`: a bound `|f x| ≤ M` bounds `|exp (t * (f x - I))|` by
@@ -92,6 +95,16 @@ theorem isBigO_exp_neg_mul_norm_of_le {E : Type*} [SeminormedAddGroup E] {c c' :
   isBigO_of_le _ fun x ↦ by
     simp only [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_exp, neg_le_neg_iff]
     exact mul_le_mul_of_nonneg_right hcc' (norm_nonneg _)
+
+open Asymptotics in
+/-- A slower exponential growth is a stronger bound: `exp (σ ‖x‖) = O(exp (τ ‖x‖))` along any
+filter when `σ ≤ τ`. -/
+theorem isBigO_exp_mul_norm_of_le {E : Type*} [SeminormedAddGroup E] {σ τ : ℝ}
+    (hστ : σ ≤ τ) (l : Filter E) :
+    (fun x : E ↦ Real.exp (σ * ‖x‖)) =O[l] fun x ↦ Real.exp (τ * ‖x‖) :=
+  isBigO_of_le _ fun x ↦ by
+    simp only [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_exp]
+    exact mul_le_mul_of_nonneg_right hστ (norm_nonneg _)
 
 open Filter in
 /-- A continuous function bounded by `K exp (-c ‖x‖)` outside a compact set is bounded by

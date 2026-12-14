@@ -53,6 +53,9 @@ inclusion.
   `TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi_of_pos`: `x ↦ x ^ s * exp (a * x)` is not
   integrable on `(c, ∞)` for any `c : ℝ` when `0 < a`, and for `0 < c` is integrable on `(c, ∞)`
   precisely when `a < 0`, or `a = 0` and `s < -1`.
+* `TauCeti.integrableOn_exp_neg_mul_mul_rpow_add_exp_mul_Ioi`: the majorant
+  `exp (-c * r) * (r ^ s + exp (σ * r))` is integrable on `(0, ∞)` for `-1 < s` and `σ < c`,
+  `0 < c`.
 * `TauCeti.integrable_exp_neg_mul_pow_four_add_mul_sq_iff`: the quartic weight
   `exp (-λ x⁴ + b x²)` is integrable on `ℝ` exactly when `0 < λ`, or `λ = 0` and `b < 0`;
   `TauCeti.integrable_exp_neg_mul_pow_four_add_mul_sq` is the case `0 < λ`.
@@ -763,6 +766,21 @@ theorem integrableOn_rpow_mul_exp_neg_mul_Ioi_of_pos {a s c : ℝ} (hc : 0 < c)
   · rcases ha.eq_or_lt with rfl | ha'
     · exact Or.inr ⟨neg_zero, hs⟩
     · exact Or.inl (neg_lt_zero.mpr ha')
+
+/-- The majorant `exp (-c * r) * (r ^ s + exp (σ * r))` of a function with an integrable power
+singularity `r ^ s`, `-1 < s`, at `0` and exponential growth of rate `σ < c` at `+∞` is
+integrable on `(0, ∞)` when `0 < c`. -/
+theorem integrableOn_exp_neg_mul_mul_rpow_add_exp_mul_Ioi {s σ c : ℝ} (hs : -1 < s) (hc : 0 < c)
+    (hσc : σ < c) :
+    IntegrableOn (fun r : ℝ => Real.exp (-c * r) * (r ^ s + Real.exp (σ * r))) (Ioi 0) := by
+  have h1 := integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) hs one_pos hc
+  have h2 := exp_neg_integrableOn_Ioi 0 (sub_pos.mpr hσc)
+  refine IntegrableOn.congr_fun (h1.add h2) (fun r _ => ?_) measurableSet_Ioi
+  have he : Real.exp (-(c - σ) * r) = Real.exp (-c * r) * Real.exp (σ * r) := by
+    rw [← Real.exp_add]
+    ring_nf
+  simp only [Pi.add_apply, Real.rpow_one, he]
+  ring
 
 /-- If `t ↦ exp (-(q * t)) • f t` is Bochner integrable on `(0, ∞)` with respect to `μ` and
 `q < p`, then every polynomial moment `t ↦ (exp (-(p * t)) * t ^ j) • f t` is Bochner integrable on

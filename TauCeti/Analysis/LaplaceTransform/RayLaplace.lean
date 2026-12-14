@@ -12,9 +12,11 @@ import TauCeti.Analysis.Contour.Cauchy.RayRotation
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.Watson.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Ray
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Complex
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Laplace integrals along rotated rays
@@ -139,13 +141,6 @@ private theorem rayLaplaceDomain_subset_max (σ θ : ℝ) :
   · rw [max_eq_right hσ, rayLaplaceDomain_of_nonpos hσ, rayLaplaceDomain_of_nonpos le_rfl]
   · rw [max_eq_left hσ]
 
-/-- A bound `O(e^{σ|t|})` gives the bound `O(e^{max σ 0 |t|})`. -/
-private theorem isBigO_exp_max {l : Filter ℂ} {q : ℂ → ℂ} {σ : ℝ}
-    (h : q =O[l] fun t => Real.exp (σ * ‖t‖)) : q =O[l] fun t => Real.exp (max σ 0 * ‖t‖) :=
-  h.trans (isBigO_of_le _ fun t => by
-    simp only [Real.norm_eq_abs, Real.abs_exp]
-    exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))
-
 /-- A function `q` complex differentiable on the open sector `α₁ < arg t < α₂`, with
 `q(t) = O(|t|^{ρ-1})` as `t → 0` and `q(t) = O(e^{σ|t|})` as `t → ∞` in the closed subsector
 `α₁ + δ ≤ arg t ≤ α₂ - δ`, is bounded by `C (r^{ρ-1} + e^{σ⁺r})`, `σ⁺ = max σ 0`, on the rays
@@ -168,7 +163,7 @@ private theorem exists_norm_le_of_isBigO {q : ℂ → ℂ} {α₁ α₂ σ ρ δ
   -- the bounds near `0` and near `∞`
   obtain ⟨C₀, hC₀⟩ := h0.bound
   obtain ⟨ε, hε, hε0⟩ := Metric.eventually_nhds_iff.mp (eventually_nhdsWithin_iff.mp hC₀)
-  obtain ⟨C₁, hC₁⟩ := (isBigO_exp_max hinf).bound
+  obtain ⟨C₁, hC₁⟩ := (hinf.trans (isBigO_exp_mul_norm_of_le (le_max_left σ 0) _)).bound
   obtain ⟨R, -, hR⟩ := hasBasis_cobounded_norm.eventually_iff.mp
     (eventually_inf_principal.mp hC₁)
   -- the bound in between, by compactness
@@ -207,28 +202,18 @@ private theorem exists_norm_le_of_isBigO {q : ℂ → ℂ} {α₁ α₂ σ ρ δ
             hexp.le)
       _ ≤ C * (r ^ (ρ - 1) + Real.exp (max σ 0 * r)) := by gcongr; linarith
 
-/-- The majorant `e^{-cr} C (r^{ρ-1} + e^{σr})` is integrable on `(0, ∞)` for `0 < ρ` and
-`0 ≤ σ < c`. -/
-private theorem integrableOn_majorant {ρ σ c C : ℝ} (hρ : 0 < ρ) (hσ : 0 ≤ σ) (hc : σ < c) :
-    IntegrableOn (fun r : ℝ => Real.exp (-c * r) * (C * (r ^ (ρ - 1) + Real.exp (σ * r))))
-      (Ioi 0) := by
-  have h1 := (integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (by linarith : -1 < ρ - 1) one_pos
-    (hσ.trans_lt hc)).const_mul C
-  have h2 := (exp_neg_integrableOn_Ioi 0 (sub_pos.mpr hc)).const_mul C
-  refine IntegrableOn.congr_fun (h1.add h2) (fun r _ => ?_) measurableSet_Ioi
-  have he : Real.exp (-(c - σ) * r) = Real.exp (-c * r) * Real.exp (σ * r) := by
-    rw [← Real.exp_add]
-    ring_nf
-  simp only [Pi.add_apply, Real.rpow_one, he]
-  ring
-
 /-- Along a ray with the bound `C (r^{ρ-1} + e^{σr})`, `r ↦ e^{-cr} q(r e^{iθ})` is integrable on
 `(0, ∞)` for `c > σ ≥ 0`. -/
 private theorem integrableOn_exp_smul_ray {q : ℂ → ℂ} {σ ρ θ C c : ℝ} (hρ : 0 < ρ) (hσ : 0 ≤ σ)
     (hc : σ < c) (hcont : ContinuousOn (fun r : ℝ => q (r * cexp (θ * I))) (Ioi 0))
     (hb : ∀ r : ℝ, 0 < r → ‖q (r * cexp (θ * I))‖ ≤ C * (r ^ (ρ - 1) + Real.exp (σ * r))) :
     IntegrableOn (fun r : ℝ => Real.exp (-c * r) • q (r * cexp (θ * I))) (Ioi 0) := by
-  refine (integrableOn_majorant (C := C) hρ hσ hc).mono' (((by fun_prop : Continuous fun r : ℝ =>
+  have hmaj : IntegrableOn
+      (fun r : ℝ => Real.exp (-c * r) * (C * (r ^ (ρ - 1) + Real.exp (σ * r)))) (Ioi 0) :=
+    IntegrableOn.congr_fun ((integrableOn_exp_neg_mul_mul_rpow_add_exp_mul_Ioi (s := ρ - 1)
+      (by linarith) (hσ.trans_lt hc) hc).const_mul C) (fun r _ => mul_left_comm _ _ _)
+      measurableSet_Ioi
+  refine hmaj.mono' (((by fun_prop : Continuous fun r : ℝ =>
     Real.exp (-c * r)).continuousOn.smul hcont).aestronglyMeasurable measurableSet_Ioi)
     (ae_restrict_of_forall_mem measurableSet_Ioi fun r hr => ?_)
   rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
@@ -297,7 +282,9 @@ private theorem rayLaplace_eq_of_norm_le {q : ℂ → ℂ} {σ ρ θ θ' C : ℝ
       refine mul_le_mul (Real.exp_le_exp.mpr ?_) (hb r hr _ (hangle y hy)) (norm_nonneg _)
         (Real.exp_pos _).le
       nlinarith [min_re_exp_add_mul_I_le hζ.1 hζ'.1 (hangle y hy)])
-    (integrableOn_majorant hρ (le_max_right σ 0) (lt_min hζ.2 hζ'.2))
+    (IntegrableOn.congr_fun ((integrableOn_exp_neg_mul_mul_rpow_add_exp_mul_Ioi (s := ρ - 1)
+      (by linarith) ((le_max_right σ 0).trans_lt (lt_min hζ.2 hζ'.2))
+      (lt_min hζ.2 hζ'.2)).const_mul C) (fun r _ => mul_left_comm _ _ _) measurableSet_Ioi)
   simp only [hf, add_sub_cancel] at hrot
   rw [rayLaplace_def, rayLaplace_def, hrot, smul_eq_mul, ← mul_assoc, ← exp_add]
   congr 2
