@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Odd cycles and the graphs with `χ = Δ + 1`
@@ -22,17 +23,19 @@ cycles and proves that both families attain the bound.
 
 ## Main statements
 
-* `SimpleGraph.maxDegree_cycleGraph`: the cycle on `n ≥ 3` vertices has maximum degree `2`.
 * `SimpleGraph.IsOddCycle.chromaticNumber_eq`, `SimpleGraph.IsOddCycle.maxDegree_eq`: an odd
   cycle has chromatic number `3` and maximum degree `2`.
 * `SimpleGraph.chromaticNumber_eq_maxDegree_add_one_of_eq_top_or_isOddCycle`: a nonempty finite
   graph that is complete or an odd cycle has `χ(G) = Δ(G) + 1`.
 
-The last statement is the easy direction of the characterisation
-`chromaticNumber_eq_maxDegree_add_one_iff` of the GraphColouring roadmap (§2.2); the other
-direction is Brooks' theorem (§2.1). The triangle `cycleGraph 3` is both complete and an odd cycle.
+The last statement is the easy direction of the characterisation of the connected graphs with
+`χ(G) = Δ(G) + 1`; the converse, for connected graphs, is Brooks' theorem. The triangle
+`cycleGraph 3` is both complete and an odd cycle.
 
-See Bondy–Murty, *Graph Theory*, §8.2, p. 122, and Diestel, *Graph Theory*, p. 127.
+## References
+
+* J. A. Bondy and U. S. R. Murty, *Graph Theory with Applications*, 1976, §8.2, p. 122.
+* R. Diestel, *Graph Theory*, 6th ed., 2025, §5.2 (Brooks' theorem).
 -/
 
 public section
@@ -46,6 +49,7 @@ least three, of vertices. -/
 def IsOddCycle (G : SimpleGraph V) : Prop :=
   ∃ n, 3 ≤ n ∧ Odd n ∧ Nonempty (G ≃g cycleGraph n)
 
+/-- The cycle graph on an odd number, at least three, of vertices is an odd cycle. -/
 theorem isOddCycle_cycleGraph {n : ℕ} (h3 : 3 ≤ n) (hn : Odd n) : (cycleGraph n).IsOddCycle :=
   ⟨n, h3, hn, ⟨Iso.refl⟩⟩
 
@@ -54,23 +58,13 @@ theorem Iso.isOddCycle_iff (e : G ≃g H) : G.IsOddCycle ↔ H.IsOddCycle :=
   ⟨fun ⟨n, h3, hn, ⟨f⟩⟩ ↦ ⟨n, h3, hn, ⟨f.comp e.symm⟩⟩,
     fun ⟨n, h3, hn, ⟨f⟩⟩ ↦ ⟨n, h3, hn, ⟨f.comp e⟩⟩⟩
 
-/-- The cycle on at least three vertices is `2`-regular. -/
-theorem isRegularOfDegree_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
-    (cycleGraph n).IsRegularOfDegree 2 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  exact fun _ ↦ cycleGraph_degree_three_le
-
-/-- The cycle on at least three vertices has maximum degree `2`. -/
-theorem maxDegree_cycleGraph {n : ℕ} (hn : 3 ≤ n) : (cycleGraph n).maxDegree = 2 := by
-  have : NeZero n := ⟨by omega⟩
-  exact (isRegularOfDegree_cycleGraph hn).maxDegree_eq
-
 namespace IsOddCycle
 
+/-- An odd cycle is connected. -/
 theorem connected (h : G.IsOddCycle) : G.Connected := by
   obtain ⟨n, h3, -, ⟨e⟩⟩ := h
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ n by omega)
-  exact e.connected_iff.mpr connected_cycleGraph_add_one
+  have : NeZero n := ⟨by omega⟩
+  exact e.connected_iff.mpr connected_cycleGraph
 
 /-- An odd cycle has chromatic number `3`. -/
 theorem chromaticNumber_eq (h : G.IsOddCycle) : G.chromaticNumber = 3 := by
@@ -86,27 +80,30 @@ theorem maxDegree_eq [Fintype V] [DecidableRel G.Adj] (h : G.IsOddCycle) : G.max
 theorem chromaticNumber_eq_maxDegree_add_one [Fintype V] [DecidableRel G.Adj]
     (h : G.IsOddCycle) : G.chromaticNumber = G.maxDegree + 1 := by
   rw [h.chromaticNumber_eq, h.maxDegree_eq]
-  rfl
+  norm_num
 
 end IsOddCycle
 
-/-- A nonempty finite complete graph attains the greedy bound: `χ(⊤) = Δ(⊤) + 1`. -/
-theorem chromaticNumber_top_eq_maxDegree_add_one [Fintype V] [DecidableEq V] [Nonempty V] :
+/-- A nonempty finite complete graph attains the greedy bound: `χ(⊤) = Δ(⊤) + 1`. This holds for
+any decidability instance on the adjacency of `⊤`. -/
+theorem chromaticNumber_top_eq_maxDegree_add_one [Fintype V] [Nonempty V]
+    [DecidableRel (⊤ : SimpleGraph V).Adj] :
     (⊤ : SimpleGraph V).chromaticNumber = (⊤ : SimpleGraph V).maxDegree + 1 := by
+  classical
+  obtain rfl : ‹DecidableRel (⊤ : SimpleGraph V).Adj› = Top.adjDecidable V :=
+    Subsingleton.elim _ _
   rw [chromaticNumber_top, maxDegree_top]
   norm_cast
   have := Fintype.card_pos (α := V)
   omega
 
 /-- A nonempty finite graph that is complete or an odd cycle has `χ(G) = Δ(G) + 1`. This is the
-easy direction of the characterisation of the graphs attaining the greedy bound; Brooks' theorem
-is the other. -/
+easy direction of the characterisation of the connected graphs attaining the greedy bound; Brooks'
+theorem is the other. -/
 theorem chromaticNumber_eq_maxDegree_add_one_of_eq_top_or_isOddCycle [Fintype V] [Nonempty V]
     [DecidableRel G.Adj] (h : G = ⊤ ∨ G.IsOddCycle) : G.chromaticNumber = G.maxDegree + 1 := by
   obtain rfl | h := h
-  · classical
-    convert chromaticNumber_top_eq_maxDegree_add_one (V := V) using 3
-    congr!
+  · exact chromaticNumber_top_eq_maxDegree_add_one
   · exact h.chromaticNumber_eq_maxDegree_add_one
 
 end SimpleGraph
