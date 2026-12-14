@@ -140,6 +140,12 @@ theorem RingTheory.Sequence.isWeaklyRegular_of_forall_isUnit {R : Type u} [CommR
       isWeaklyRegular_of_forall_isUnit (QuotSMulTop r M)
         fun s hs ↦ h s (List.mem_cons_of_mem r hs)⟩
 
+/-- A sequence is regular on the ring itself exactly when it is weakly regular and
+generates a proper ideal. -/
+theorem RingTheory.Sequence.isRegular_ring_iff {R : Type*} [CommRing R] {rs : List R} :
+    IsRegular R rs ↔ IsWeaklyRegular R rs ∧ Ideal.ofList rs ≠ ⊤ := by
+  rw [isRegular_iff, smul_eq_mul, Ideal.mul_top, ne_comm]
+
 section Bijective
 
 variable {R S : Type*} [CommRing R] [CommRing S]
