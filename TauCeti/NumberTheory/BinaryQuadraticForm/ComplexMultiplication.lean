@@ -859,6 +859,10 @@ theorem coe_cmPoint_neg_four : (cmPoint (-4) (by decide) : ℂ) = I := by
   rw [h4, Real.sqrt_sq (by norm_num)]
   push_cast; ring
 
+/-- At discriminant `-4`, the canonical CM point is the upper half-plane point `i`. -/
+theorem cmPoint_neg_four : cmPoint (-4) (by decide) = UpperHalfPlane.I :=
+  UpperHalfPlane.ext (coe_cmPoint_neg_four.trans UpperHalfPlane.coe_I.symm)
+
 /-- At discriminant `-3`, `cmPoint (-3)` is `(3 + i √3) / 2`. -/
 theorem coe_cmPoint_neg_three :
     (cmPoint (-3) (by decide) : ℂ) = (3 + (√(3 : ℝ) : ℂ) * I) / 2 := by
@@ -870,11 +874,12 @@ theorem coe_cmPointOfIndex_neg_four (f : ℕ) [NeZero f] :
   rw [coe_cmPointOfIndex, coe_cmPoint_neg_four]
 
 /-- **`j(τ_(-4)) = 1728`**, since `τ_(-4) = i`. -/
+@[simp]
 theorem j_cmPoint_neg_four : ModularForm.j (cmPoint (-4) (by decide)) = 1728 := by
-  rw [show cmPoint (-4) (by decide) = UpperHalfPlane.I from
-    UpperHalfPlane.ext (coe_cmPoint_neg_four.trans UpperHalfPlane.coe_I.symm), ModularForm.j_I]
+  rw [cmPoint_neg_four, ModularForm.j_I]
 
 /-- **`j(τ_(-3)) = 0`**, since `τ_(-3) = (3 + i √3) / 2 = ρ + 2` with `ρ = (-1 + i √3) / 2`. -/
+@[simp]
 theorem j_cmPoint_neg_three : ModularForm.j (cmPoint (-3) (by decide)) = 0 := by
   have h : cmPoint (-3) (by decide) = ModularGroup.T ^ (2 : ℤ) • UpperHalfPlane.ρ := by
     apply UpperHalfPlane.ext

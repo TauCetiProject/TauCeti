@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Quadratic
+public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.QuadraticPoint
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GeneralLinear
 public import TauCeti.NumberTheory.QuadraticOrder.LevelMatrix.Quotient
 import TauCeti.NumberTheory.BinaryQuadraticForm.Root
@@ -51,8 +51,7 @@ values separate the nonzero residues up to sign, so only `± 1` fix all of them
 * `TauCeti.exists_mem_unitPeriodMatrixSubgroup_modularFunctionFieldGLAction_ne_one_iff`: for
   `N ≠ 1` and negative discriminant, some unit acts nontrivially on `F_N` if and only if the
   discriminant is at least `-4`.
-* `TauCeti.EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply` and
-  `TauCeti.unop_modularFunctionFieldGLAction_frickeModularFunction_apply_ofQuotient_of_quadratic`:
+* `TauCeti.unop_modularFunctionFieldGLAction_frickeModularFunction_apply_ofQuotient_of_quadratic`:
   the multiplication matrix of `t + s ω` multiplies the division point of a Fricke value at `τ`
   by `t + s τ`.
 
@@ -157,29 +156,6 @@ section Fricke
 
 open PeriodPair
 open scoped Matrix Real
-
-/-- **Multiplication matrices multiply division points.** Let `τ ∈ ℍ` satisfy
-`τ² + B τ + C = 0` and let `z ∈ QuadraticAlgebra ℤ (-C) (-B)`, with image `s = z.re + z.im τ` in
-`ℤ τ + ℤ`. If `M` is the reduction modulo `N` of the multiplication matrix of `z`, the division
-value of the residue `a M` at `τ` is `N⁻² ℘(s (a₀ τ + a₁) / N; ℤ τ + ℤ)`: the matrix `M` multiplies
-the division point `(a₀ τ + a₁) / N` by `s`. -/
-theorem EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply {τ : ℍ} {B C : ℤ}
-    (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) (z : QuadraticAlgebra ℤ (-C) (-B)) (a : Fin 2 → ZMod N) :
-    EisensteinSeries.weightedG2
-        (Pi.single (a ᵥ* z.periodMulMatrix.map (Int.castRingHom (ZMod N))) (1 : ℂ)) τ =
-      ((N : ℂ) ^ 2)⁻¹ *
-        ℘[τ.periodPair] ((z.re + z.im * τ) * (((a 0).val * (τ : ℂ) + (a 1).val) / N)) := by
-  -- Lift `a` to integers; the integral multiplication matrix then reduces to `M`.
-  let r : Fin 2 → ℤ := fun i ↦ ((a i).val : ℤ)
-  have hr : a ᵥ* z.periodMulMatrix.map (Int.castRingHom (ZMod N)) =
-      fun i ↦ (((r ᵥ* z.periodMulMatrix) i : ℤ) : ZMod N) := by
-    ext i
-    simp [r, Matrix.vecMul, dotProduct, Fin.sum_univ_two]
-  have h := τ.quadraticOrderEquiv_mul_divisionPoint hτ z r N
-  rw [UpperHalfPlane.coe_quadraticOrderEquiv] at h
-  simp only [r, Int.cast_natCast] at h
-  rw [EisensteinSeries.weightedG2_single_apply, h,
-    UpperHalfPlane.weierstrassP_periodPair_div_eq_val, hr]
 
 /-- **Multiplication matrices on Fricke values at a quadratic point.** Let `τ ∈ ℍ` satisfy
 `τ² + B τ + C = 0`, and let `M ∈ GL(2, ℤ/Nℤ)` be the reduction modulo `N` of the multiplication
