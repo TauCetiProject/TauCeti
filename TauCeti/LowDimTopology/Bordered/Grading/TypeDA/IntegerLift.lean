@@ -21,11 +21,13 @@ and `φ_B : G_B → ℤ` with `φ_B(l) = 1`, together with a map `ψ : U → ℤ
 actions, `ψ(h • u) = ψ(u) - φ_B(h)` and `ψ(u · g) = ψ(u) - φ_A(g)`. As for type `D` structures
 (`TauCeti.LowDimTopology.Bordered.Grading.IntegerLift`), the generator `y` then sits in
 cohomological degree `-ψ(gr y)`, and the lifted gradings of the algebras are the coarsenings
-along `φ_A` and `φ_B` (`TauCeti.coarsenGrading`). This file constructs the `ℤ`-cochain
-specializations of graded type `DA` bimodules and of their box tensor products with type `A`
-modules, completing the integer lifts of the type `A`, `AA` and `D` gradings
-(`TauCeti.LowDimTopology.Bordered.Grading.TypeA.IntegerLift`,
-`TauCeti.LowDimTopology.Bordered.Grading.TypeAA.IntegerLift`).
+along `φ_A` and `φ_B` (`TauCeti.coarsenGrading`). This file proves the lifted degrees of the
+operations of graded type `DA` bimodules `P` and of the coefficients of their box tensor products
+`P ⊠ N` with type `D` structures, and constructs the `ℤ`-graded `A∞` module structure on the box
+tensor product `M ⊠ P` with an `A∞` module, as for the integer lifts of the type `A`, `AA` and `D`
+gradings (`TauCeti.LowDimTopology.Bordered.Grading.TypeA.IntegerLift`,
+`TauCeti.LowDimTopology.Bordered.Grading.TypeAA.IntegerLift`,
+`TauCeti.LowDimTopology.Bordered.Grading.IntegerLift`).
 
 * **Lifted degrees of the coefficients.** A homogeneous family of degree `c`
   (`TauCeti.IsHomogeneousFamily`), standing for maps `φ¹_{n+1} : Z ⊗ A^{⊗ n} → B ⊗ Z'`, has its
@@ -59,7 +61,7 @@ modules, completing the integer lifts of the type `A`, `AA` and `D` gradings
   (`TauCeti.TypeDAStructure.IsGraded.typeABoxToAInfinityRightModule`), with the operations of
   `M ⊠ P` and the twisted total grading. Forgetting its grading gives back `M ⊠ P`
   (`toUngradedAInfinityRightModule_typeABoxToAInfinityRightModule`, in the namespace
-  `TauCeti.TypeDAStructure.IsGraded`): the specialization commutes with the box tensor product.
+  `TauCeti.TypeDAStructure.IsGraded`): the specialization commutes with forgetting the grading.
 
 ## Main definitions
 
