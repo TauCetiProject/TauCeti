@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSpl
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.Analysis.HeisenbergModel.ThetaFunctional.OrthogonalSum
-import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.FrameVector.WeilData
 
 /-!
 # Zero terms and slices along an isotropic splitting
@@ -415,13 +415,7 @@ for a right-invariant probability measure `ν₀` on the core quotient, there is
 theorem exists_hasZeroTermValues : ∃ L, D.HasZeroTermValues W μ θ θ₀ L := by
   simp_rw [hasZeroTermValues_iff, D.integral_apply_dataHeisenbergRep_coreVec_add_kVec W μ hθ]
   -- A point `g` adapted to `1` carries the coordinates of `H_p ⊕ V₀` to the adelic frames.
-  obtain ⟨u, hu⟩ := IsCMField.exists_star_mul_self_eq_neg_one h₄ h₇
-  have hε : algebraMap E 𝔸ᶠ[E] W.traceOne + star (algebraMap E 𝔸ᶠ[E] W.traceOne) = 1 := by
-    rw [← algebraMap_star_comm, ← map_add, W.traceOne_add_star, map_one]
-  obtain ⟨g, -, e, hs, hg₁, hg₂⟩ := D.exists_isAdapted
-    (IsCMField.coe_star_mul_self_eq_neg_one hu) hε
-    (u : IsDedekindDomain.FiniteAdeleRing.integralAdeles (𝓞 E) E).property
-    W.algebraMap_traceOne_mem_integralAdeles 1
+  obtain ⟨_, _, _, _, g, -, e, hs, hg₁, hg₂⟩ := D.exists_isAdapted_of_isPrimitiveRoot W h₄ h₇ 1
   rw [adelicFramesAt_one_one] at hg₁ hg₂
   have hg := D.smul_adelicSplitEquiv_zero (X := (_, _)) hg₁ hg₂
   obtain ⟨c, hc⟩ := D.exists_kMean_dataWeilRep_boxProd_eq_mul W μ hθ h₄ h₇ hθ₀ hs hg

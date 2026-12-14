@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.RealVacuum
 public import TauCeti.Analysis.HeisenbergModel.Wiener
-import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 
 /-!
 # The mixed model of a moved vacuum and Wiener's bound for slices
@@ -28,8 +27,6 @@ every `f`. Taking `t = 1`, the norms of `T_0` on the translates of `ω(g) vac` a
   `g` adapted to `t` there is `c` with `T_x(ω(g) vac) = c |vac(t* x)|² vac₀` for all `x ∈ 𝔸^p`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.apply_dataWeilRep_eq_integral`: given the formula for
   `T_x(ω(g) vac)`, `T_x(ω(g) f)` is an integral over `⟨ϱ(y) vac, f⟩` of translates of `vac₀`.
-* `TauCeti.IsotropicSplitting.exists_isAdapted_of_isPrimitiveRoot`: adapted points exist for Weil
-  data with primitive fourth and seventh roots of unity.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.exists_isCompact_tsum_enorm_le`: there are a compact
   `B ⊂ 𝔸^p` and `M` with `∑_i ‖T_{φ(i)} f‖ ≤ #φ⁻¹(B) · M · ‖f‖` for every homomorphism `φ` from
   an additive group to `𝔸^p`.
@@ -98,16 +95,11 @@ theorem IsAdapted.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw (hg : D.IsAd
     rw [coordEquiv_apply, finCoord_apply, inv_smul_smul]
   have ha : W.coordEquiv (a, z) - W.finVec z = W.realVec a := by
     rw [← realVec_add_finVec, add_sub_cancel_right]
-  -- The Gaussian is positive, so it is its own norm.
-  have h_gauss : (‖Fock.gaussian (InfinitePlace E × p) a‖ : ℂ) = Fock.gaussian _ a := by
-    rw [Fock.norm_gaussian, Fock.gaussian_apply, Complex.ofReal_exp]
-    push_cast
-    ring_nf
   rw [hz, Set.univ_union, mem_integralBox_univ, projectPlaces_univ, ha, h_real]
   split_ifs with hz_mem
   · rw [W.finiteVacuum_of_mem hz_mem, map_smul, ← projReal_projOn,
       ← innerSL_dataVacuum_smul_dataVacuum, smul_smul, norm_mul, Circle.norm_coe, mul_one,
-      h_gauss, mul_comm]
+      Fock.ofReal_norm_gaussian, mul_comm]
   · rw [W.finiteVacuum_of_notMem hz_mem, mul_zero, norm_zero, Complex.ofReal_zero,
       zero_pow two_ne_zero, mul_zero, zero_smul]
 
@@ -142,20 +134,6 @@ theorem IsMixedLaw.apply_dataWeilRep_eq_integral (hT : D.IsMixedLaw W T) {c : �
     (isMixedLaw_iff D W).1 hT, hc, map_smul, smul_smul, hv,
     ReproducingModel.innerSL_heisenbergRep_vacuum, smul_smul, mul_assoc]
 
-variable (D) in
-include W h₄ h₇ in
-/-- **Adapted points exist** for a CM field with Weil data containing primitive fourth and seventh
-roots of unity: for every `t ∈ GL_p(𝔸)` some `g ∈ G(s)` is adapted to `t`. -/
-theorem exists_isAdapted_of_isPrimitiveRoot (t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) :
-    ∃ g : adelicUnitaryGroup E s, D.IsAdapted g t := by
-  obtain ⟨ν, hν⟩ := IsCMField.exists_star_mul_self_eq_neg_one h₄ h₇
-  have hε : algebraMap E 𝔸ᶠ[E] W.traceOne + star (algebraMap E 𝔸ᶠ[E] W.traceOne) = 1 := by
-    rw [← algebraMap_star_comm, ← map_add, W.traceOne_add_star, map_one]
-  obtain ⟨g, hg, -⟩ := D.exists_isAdapted (IsCMField.coe_star_mul_self_eq_neg_one hν) hε
-    (ν : IsDedekindDomain.FiniteAdeleRing.integralAdeles (𝓞 E) E).property
-    W.algebraMap_traceOne_mem_integralAdeles t
-  exact ⟨g, hg⟩
-
 include h₄ h₇ in
 /-- **Wiener's bound for a mixed law.** Let `E` contain primitive fourth and seventh roots of unity
 and let `T` obey the law of a mixed model for `D`. There are a compact `B ⊂ 𝔸^p` and a constant `M`
@@ -166,7 +144,7 @@ theorem IsMixedLaw.exists_isCompact_tsum_enorm_le (hT : D.IsMixedLaw W T) :
       ∀ {I : Type*} [AddGroup I] (φ : I →+ (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]))
         (f : W.spaceOfData s), ∑' i, ‖T (φ i) f‖ₑ ≤ (φ ⁻¹' B).encard * M * ‖f‖ₑ := by
   -- A point `g` adapted to `1`: the mixed model of `ω(g) vac` is `c |vac|² vac₀`.
-  obtain ⟨g, hg⟩ := D.exists_isAdapted_of_isPrimitiveRoot W h₄ h₇ 1
+  obtain ⟨_, _, _, _, g, hg, -⟩ := D.exists_isAdapted_of_isPrimitiveRoot W h₄ h₇ 1
   obtain ⟨c, hc⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
   set u := W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)
   have hu : u 0 ≠ 0 := by
@@ -187,11 +165,9 @@ theorem IsMixedLaw.exists_isCompact_tsum_enorm_le (hT : D.IsMixedLaw W T) :
       conv_lhs => rw [← hz z]
       rw [map_add]
       abel
-    have h_iso (v : W.spaceOfData s₀) : ‖W.dataHeisenbergRep s₀ (w z) v‖ₑ = ‖v‖ₑ := by
-      simp only [eNorm_eq_nnNorm, ENNReal.coe_inj]
-      exact NNReal.eq (HeisenbergDatum.Representation.norm_apply _ _ _)
     rw [← dataHeisenbergRep_eq, h_vec, (isMixedLaw_iff D W).1 hT, eNorm_smul,
-      HeisenbergDatum.enorm_apply, one_mul, h_iso, zero_add, hc]
+      HeisenbergDatum.enorm_apply, one_mul, HeisenbergDatum.Representation.enorm_apply, zero_add,
+      hc]
     simp only [G, Prod.fst_one, Prod.snd_one, Units.val_one, conjTranspose_one,
       Prod.adelicMulVec_apply, one_mulVec, Prod.mk.eta]
   obtain ⟨B, hB, M, hM⟩ := ReproducingModel.exists_isCompact_tsum_enorm_le (T 0) hu D.lVec hG a
