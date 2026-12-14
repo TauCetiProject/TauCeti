@@ -17,11 +17,15 @@ an infinite place `w` (`TauCeti.infiniteAdelicUnitaryGroup.proj`). For a kernel 
 `U(diag s)(ℂ)` at every infinite place `w`, the *place kernel* is `x ↦ ∏_w e_w(x_w)`
 (`TauCeti.infiniteAdelicUnitaryGroup.placeKernel`). For the discrete series kernels
 `e_w = d(l_w)·conj c_{l_w}` it is the type kernel `e_l` of ShortGRH, sub-roadmap
-`AdelicUnitaryGroupsAndAlgebraicModularForms` §5.1.
+`AdelicUnitaryGroupsAndAlgebraicModularForms` §5.1. Each component `x_w` is read through `proj s w`,
+that is through the embedding attached to `w`, so a consumer defining the type kernel from this
+must use the same reading: `TauCeti.CMType.unitaryAt` differs from it by complex conjugation.
 
 If every `e_w` is an idempotent kernel for a σ-finite measure `μ_w`, the place kernel is an
-idempotent kernel for the product measure `∏_w μ_w` carried to `G_∞(s)` along the isomorphism
-`G_∞(s) ≃ ∏_w U(diag s)(ℂ)` (`TauCeti.infiniteAdelicUnitaryGroup.placeEquiv`). This is the
+idempotent kernel for every measure on `G_∞(s)` that the isomorphism
+`G_∞(s) ≃ ∏_w U(diag s)(ℂ)` (`TauCeti.infiniteAdelicUnitaryGroup.placeEquiv`) carries to the
+product measure `∏_w μ_w`, in particular for `∏_w μ_w` carried back along it, which is a Haar
+measure if every `μ_w` is. This is the
 product over the infinite places of the idempotence in the method of §5.2 (a), that `e_l` is a
 cusp kernel; the decay and the moments are not treated here.
 
@@ -31,8 +35,11 @@ cusp kernel; the decay and the moments are not treated here.
 
 ## Main results
 
-* `TauCeti.infiniteAdelicUnitaryGroup.isIdempotentKernel_placeKernel`: the place kernel of
-  idempotent kernels is an idempotent kernel for the transported product measure.
+* `TauCeti.infiniteAdelicUnitaryGroup.isIdempotentKernel_placeKernel_of_measurePreserving`: the
+  place kernel of idempotent kernels is an idempotent kernel for a measure that `placeEquiv`
+  carries to the product measure.
+* `TauCeti.infiniteAdelicUnitaryGroup.isIdempotentKernel_placeKernel`: the same for the
+  transported product measure.
 
 ## Provenance
 
@@ -70,20 +77,45 @@ theorem placeKernel_apply (x : infiniteAdelicUnitaryGroup E s) :
     placeKernel s e x = ∏ w, e w (proj s w x) :=
   (rfl)
 
+/-- The place kernel of continuous kernels is continuous. -/
+theorem continuous_placeKernel (he : ∀ w, Continuous (e w)) : Continuous (placeKernel s e) :=
+  continuous_finsetProd _ fun w _ ↦ (he w).comp (continuous_proj w)
+
+variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+  [BorelSpace (infiniteAdelicUnitaryGroup E s)]
+  [MeasurableSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))]
+  [BorelSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))]
+  {μ : InfinitePlace E → Measure (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))}
+
+/-- The product of Haar measures `∏_w μ_w` carried to `G_∞(s)` along
+`placeEquiv E s : G_∞(s) ≃ ∏_w U(diag s)(ℂ)` is a Haar measure. -/
+instance [∀ w, (μ w).IsHaarMeasure] :
+    ((Measure.pi μ).map (placeEquiv E s).symm).IsHaarMeasure :=
+  have := Measure.pi.isHaarMeasure μ
+  (placeEquiv E s).symm.isHaarMeasure_map _
+
 /-- **The place kernel of idempotent kernels is an idempotent kernel**: if `e_w` is an idempotent
 kernel on `U(diag s)(ℂ)` for a σ-finite measure `μ_w` at every infinite place `w`, then
-`x ↦ ∏_w e_w(x_w)` is an idempotent kernel on `G_∞(s)` for the product measure `∏_w μ_w`
-transported along `placeEquiv E s : G_∞(s) ≃ ∏_w U(diag s)(ℂ)`. -/
-theorem isIdempotentKernel_placeKernel [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
-    [BorelSpace (infiniteAdelicUnitaryGroup E s)]
-    [MeasurableSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))]
-    [BorelSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))]
-    {μ : InfinitePlace E → Measure (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))}
-    [∀ w, SigmaFinite (μ w)] (he : ∀ w, IsIdempotentKernel (e w) (μ w)) :
-    IsIdempotentKernel (placeKernel s e) ((Measure.pi μ).map (placeEquiv E s).symm) := by
+`x ↦ ∏_w e_w(x_w)` is an idempotent kernel on `G_∞(s)` for every measure `ν` that
+`placeEquiv E s : G_∞(s) ≃ ∏_w U(diag s)(ℂ)` carries to the product measure `∏_w μ_w`. -/
+theorem isIdempotentKernel_placeKernel_of_measurePreserving [∀ w, SigmaFinite (μ w)]
+    (he : ∀ w, IsIdempotentKernel (e w) (μ w)) {ν : Measure (infiniteAdelicUnitaryGroup E s)}
+    (hν : MeasurePreserving (placeEquiv E s) ν (Measure.pi μ)) :
+    IsIdempotentKernel (placeKernel s e) ν := by
   have h : placeKernel s e = fun x ↦ ∏ w, e w (placeEquiv E s x w) :=
     funext fun x ↦ by simp
   rw [h]
-  exact (IsIdempotentKernel.pi he).comp_continuousMulEquiv (placeEquiv E s)
+  exact (IsIdempotentKernel.pi he).comp_continuousMulEquiv (placeEquiv E s) hν
+
+/-- **The place kernel of idempotent kernels is an idempotent kernel** for the transported
+product measure: if `e_w` is an idempotent kernel on `U(diag s)(ℂ)` for a σ-finite measure `μ_w`
+at every infinite place `w`, then `x ↦ ∏_w e_w(x_w)` is an idempotent kernel on `G_∞(s)` for
+the product measure `∏_w μ_w` transported along `placeEquiv E s : G_∞(s) ≃ ∏_w U(diag s)(ℂ)`. -/
+theorem isIdempotentKernel_placeKernel [∀ w, SigmaFinite (μ w)]
+    (he : ∀ w, IsIdempotentKernel (e w) (μ w)) :
+    IsIdempotentKernel (placeKernel s e) ((Measure.pi μ).map (placeEquiv E s).symm) :=
+  isIdempotentKernel_placeKernel_of_measurePreserving he ⟨(placeEquiv E s).continuous.measurable,
+    by rw [Measure.map_map (g := placeEquiv E s) (f := (placeEquiv E s).symm)
+      (placeEquiv E s).continuous.measurable (placeEquiv E s).symm.continuous.measurable]; simp⟩
 
 end TauCeti.infiniteAdelicUnitaryGroup
