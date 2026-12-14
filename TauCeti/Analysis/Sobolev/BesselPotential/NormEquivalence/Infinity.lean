@@ -11,7 +11,7 @@ import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Conjugation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
-import TauCeti.Analysis.Fourier.RieszTransform.Hilbert
+import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.SpecialFunctions.Log.DivSub
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic

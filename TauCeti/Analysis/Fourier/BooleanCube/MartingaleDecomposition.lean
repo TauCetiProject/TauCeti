@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.RademacherProjection
 public import Mathlib.Data.Finset.Max
+public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
 import TauCeti.Analysis.Convex.StrictConvexSpace
 
 /-!
@@ -20,7 +21,9 @@ martingale on a finite ordered cube.
 Randomize the groups by auxiliary coordinate signs and translate the input by the auxiliary
 cube point. Averaging extracts exactly the singleton terms, hence the Rademacher projection.
 Jensen's inequality then compares every convex observable of the projection with the doubly
-averaged observable of the randomized differences, without changing its constant.
+averaged observable of the randomized differences, without changing its constant. The same
+comparison holds between Lᵖ seminorms for every finite exponent at least one, with
+independent auxiliary signs.
 
 ## References
 
@@ -150,5 +153,39 @@ theorem finiteMean_norm_rademacherProjection_rpow_le
       finiteMean ℝ (fun ε ↦ finiteMean ℝ (fun x ↦
         ‖∑ j, walsh {j} ε • walshLastDifference j f x‖ ^ p)) :=
   finiteMean_apply_rademacherProjection_le f (convexOn_norm_rpow hp)
+
+open scoped ENNReal in
+open MeasureTheory ProbabilityTheory in
+/-- The first-order Rademacher projection is bounded by the independent randomization of
+its coordinate martingale differences, with constant one, at every finite exponent at
+least one. The fibre need not be complete. -/
+theorem eLpNorm_rademacherProjection_le_rademacherELpNorm {ι E : Type*} [Fintype ι] [LinearOrder ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : (ι → ZMod 2) → E) {p : ℝ≥0∞} (hp : 1 ≤ p) (hptop : p ≠ ∞) :
+    eLpNorm (rademacherProjection f) p (uniformOn Set.univ) ≤
+      rademacherELpNorm (fun i ↦ walshLastDifference i f) p (uniformOn Set.univ) := by
+  let μ : Measure (ι → ZMod 2) := uniformOn Set.univ
+  let R (z : (ι → ZMod 2) × (ι → ZMod 2)) :=
+    ∑ i, walsh {i} z.1 • walshLastDifference i f z.2
+  have hrandom : rademacherELpNorm (fun i ↦ walshLastDifference i f) p μ =
+      eLpNorm R p (μ.prod μ) := by
+    rw [rademacherELpNorm_def, eLpNorm_prod_eq_eLpNorm_eLpNorm (.of_discrete :
+      AEStronglyMeasurable R (μ.prod μ))]
+    have he := eLpNorm_comp_measurePreserving
+      (g := fun ε : ι → ZMod 2 ↦ eLpNorm (fun x ↦ R (ε, x)) p μ)
+      (.of_discrete) ((signCubeEquiv ι).measurePreserving_uniformOn_univ .of_discrete) (p := p)
+    simpa only [R, Function.comp_def, walsh_singleton_signCubeEquiv,
+      Int.cast_smul_eq_zsmul, Units.smul_def] using he
+  rw [hrandom]
+  rw [MemLp.eLpNorm_eq_integral_rpow_norm (zero_lt_one.trans_le hp).ne' hptop
+      (.of_discrete : MemLp (rademacherProjection f) p μ),
+    MemLp.eLpNorm_eq_integral_rpow_norm (zero_lt_one.trans_le hp).ne' hptop
+      (.of_discrete : MemLp R p (μ.prod μ))]
+  gcongr
+  rw [integral_prod _ (MemLp.integrable le_rfl (.of_discrete : MemLp _ 1 _))]
+  simp only [μ, R, Probability.integral_uniformOn_univ]
+  simpa only [finiteMean_eq_inv_smul_sum] using
+    finiteMean_norm_rademacherProjection_rpow_le f
+      (by simpa using ENNReal.toReal_mono hptop hp)
 
 end TauCeti
