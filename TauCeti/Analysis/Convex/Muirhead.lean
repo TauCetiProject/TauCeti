@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.LinearAlgebra.Matrix.Permanent
 public import TauCeti.Algebra.Order.BigOperators.Majorization
 
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import Mathlib.LinearAlgebra.Matrix.Permanent
 import TauCeti.Analysis.Convex.Function.Topology
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -76,6 +76,11 @@ theorem muirheadSum_def (α x : ι → ℝ) :
     muirheadSum α x = ∑ σ : Equiv.Perm ι, ∏ i, x (σ i) ^ α i := by
   rw [muirheadSum]
 
+/-- The Muirhead sum is the permanent of the matrix with entries `x j ^ α i`. -/
+theorem muirheadSum_eq_permanent (α x : ι → ℝ) :
+    muirheadSum α x = Matrix.permanent (Matrix.of fun j i ↦ x j ^ α i) := by
+  simp [muirheadSum_def, Matrix.permanent]
+
 /-- The Muirhead sum with the zero exponent counts the permutations. -/
 @[simp]
 theorem muirheadSum_zero_left (x : ι → ℝ) : muirheadSum 0 x = (Fintype.card ι).factorial := by
@@ -84,14 +89,18 @@ theorem muirheadSum_zero_left (x : ι → ℝ) : muirheadSum 0 x = (Fintype.card
 /-- The Muirhead sum is invariant under permutations of the exponent. -/
 @[simp]
 theorem muirheadSum_comp_perm_left (α x : ι → ℝ) (τ : Equiv.Perm ι) :
-    muirheadSum (α ∘ τ) x = muirheadSum α x :=
-  Matrix.permanent_permute_rows τ (Matrix.of fun j i ↦ x j ^ α i)
+    muirheadSum (α ∘ τ) x = muirheadSum α x := by
+  rw [muirheadSum_eq_permanent, muirheadSum_eq_permanent,
+    ← Matrix.permanent_permute_rows τ (Matrix.of fun j i ↦ x j ^ α i)]
+  rfl
 
 /-- The Muirhead sum is invariant under permutations of the variables. -/
 @[simp]
 theorem muirheadSum_comp_perm_right (α x : ι → ℝ) (τ : Equiv.Perm ι) :
-    muirheadSum α (x ∘ τ) = muirheadSum α x :=
-  Matrix.permanent_permute_cols τ (Matrix.of fun j i ↦ x j ^ α i)
+    muirheadSum α (x ∘ τ) = muirheadSum α x := by
+  rw [muirheadSum_eq_permanent, muirheadSum_eq_permanent,
+    ← Matrix.permanent_permute_cols τ (Matrix.of fun j i ↦ x j ^ α i)]
+  rfl
 
 /-- The Muirhead sum of a constant positive vector. -/
 theorem muirheadSum_const_right (α : ι → ℝ) {t : ℝ} (ht : 0 < t) :
