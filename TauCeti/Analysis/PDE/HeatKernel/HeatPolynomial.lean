@@ -38,7 +38,7 @@ negative times.
 ## Main declarations
 
 * `TauCeti.heatPolynomial`: the heat polynomial `vₙ(t, x)`.
-* `TauCeti.hasDerivAt_heatPolynomial_succ`: `∂ₓvₙ₊₁ = (n + 1) vₙ`.
+* `TauCeti.hasDerivAt_heatPolynomial_succ_space`: `∂ₓvₙ₊₁ = (n + 1) vₙ`.
 * `TauCeti.hasDerivAt_heatPolynomial_add_two`: `∂ₜvₙ₊₂ = (n + 2)(n + 1) vₙ`.
 * `TauCeti.hasDerivAt_heatPolynomial`: every heat polynomial solves the heat equation on `ℝ²`.
 * `TauCeti.heatCauchyPotential_eq_integral_gaussianReal`: on the line the Cauchy heat potential
@@ -125,21 +125,11 @@ theorem heatPolynomial_eq_sum_choose (n : ℕ) (t x : ℝ) :
   field_simp
   ring
 
-/-- A sum over `j ≤ n` whose odd terms vanish is the sum of its even terms. -/
-private theorem sum_range_succ_eq_sum_two_mul {M : Type*} [AddCommMonoid M] {n : ℕ}
-    {f : ℕ → M} (hf : ∀ k, 2 * k + 1 ≤ n → f (2 * k + 1) = 0) :
-    ∑ j ∈ range (n + 1), f j = ∑ k ∈ range (n / 2 + 1), f (2 * k) := by
-  rw [show n / 2 + 1 = (n + 1 + 1) / 2 by omega, ← sum_range_ite_even]
-  refine sum_congr rfl fun j hj ↦ ?_
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' j
-  · simp
-  · rw [ite_eq_right (Nat.not_even_iff_odd.2 ⟨k, rfl⟩), hf k (by simpa [Nat.lt_succ_iff] using hj)]
-
 /-! ## The heat equation -/
 
 /-- **The spatial derivative.** `∂ₓvₙ₊₁ = (n + 1) vₙ`: the heat polynomials form an Appell
 sequence in `x`. -/
-theorem hasDerivAt_heatPolynomial_succ (n : ℕ) (t x : ℝ) :
+theorem hasDerivAt_heatPolynomial_succ_space (n : ℕ) (t x : ℝ) :
     HasDerivAt (heatPolynomial (n + 1) t) ((n + 1) * heatPolynomial n t x) x := by
   have h : heatPolynomial (n + 1) t = fun y ↦ ∑ k ∈ range (n + 1),
       ((n + 1).descFactorial (2 * k) : ℝ) / k ! * y ^ (n + 1 - 2 * k) * t ^ k :=
@@ -184,10 +174,11 @@ theorem hasDerivAt_heatPolynomial_add_two (n : ℕ) (t x : ℝ) :
 theorem iteratedDeriv_two_heatPolynomial_add_two (n : ℕ) (t x : ℝ) :
     iteratedDeriv 2 (heatPolynomial (n + 2) t) x = (n + 2) * (n + 1) * heatPolynomial n t x := by
   have h : deriv (heatPolynomial (n + 2) t) = fun y ↦ (n + 2 : ℝ) * heatPolynomial (n + 1) t y :=
-    funext fun y ↦ (hasDerivAt_heatPolynomial_succ (n + 1) t y).deriv.trans (by push_cast; ring)
+    funext fun y ↦
+      (hasDerivAt_heatPolynomial_succ_space (n + 1) t y).deriv.trans (by push_cast; ring)
   rw [iteratedDeriv_succ, iteratedDeriv_one, h, deriv_const_mul_field']
   beta_reduce
-  rw [(hasDerivAt_heatPolynomial_succ n t x).deriv]
+  rw [(hasDerivAt_heatPolynomial_succ_space n t x).deriv]
   ring
 
 /-- **The heat polynomials solve the heat equation** on `ℝ²`: at every `(t, x)`, the function
