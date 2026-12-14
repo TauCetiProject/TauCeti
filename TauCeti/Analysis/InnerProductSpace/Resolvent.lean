@@ -60,6 +60,7 @@ theorem resolvent_eq_of_existsUnique (h : ∃! x, (x, γ⁻¹ • (z - x)) ∈ �
   h.unique (resolvent_mem h) hx
 
 /-- Where there is no unique defining point, the resolvent returns its argument. -/
+@[simp]
 theorem resolvent_eq_self (h : ¬∃! x, (x, γ⁻¹ • (z - x)) ∈ Γ) : resolvent Γ γ z = z := by
   simp [resolvent, h]
 

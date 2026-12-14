@@ -165,6 +165,7 @@ theorem IsMonotoneSet.fitzpatrick_le (h : IsMonotoneSet B Γ) {p : E × F} (hp :
 
 /-- On a monotone set, the Fitzpatrick function equals the pairing (Bauschke–Combettes,
 Proposition 20.56(i)). -/
+@[simp]
 theorem IsMonotoneSet.fitzpatrick_eq (h : IsMonotoneSet B Γ) {p : E × F} (hp : p ∈ Γ) :
     fitzpatrick B Γ p = B p.1 p.2 :=
   (h.fitzpatrick_le hp).antisymm <| by simpa using le_fitzpatrick_of_mem (B := B) (p := p) hp

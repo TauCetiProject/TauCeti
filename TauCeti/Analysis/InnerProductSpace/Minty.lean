@@ -59,8 +59,11 @@ theorem maximal_isMonotoneSet_of_forall_exists (hΓ : IsMonotoneSet (innerₗ E)
   refine maximal_isMonotoneSet_iff_forall_mem.2 ⟨hΓ, fun p hp ↦ ?_⟩
   obtain ⟨x, hx⟩ := h (p.1 + p.2)
   have hle := hp _ hx
-  simp only [innerₗ_apply_apply, show p.2 - (p.1 + p.2 - x) = -(p.1 - x) by abel,
-    inner_neg_right, neg_nonneg, real_inner_self_nonpos, sub_eq_zero] at hle
+  -- The monotonicity gap of `p` and `(x, p.1 + p.2 - x)` is `-‖p.1 - x‖²`, so it is nonnegative
+  -- only if `p.1 = x`.
+  have hgap : p.2 - (p.1 + p.2 - x) = -(p.1 - x) := by abel
+  simp only [innerₗ_apply_apply, hgap, inner_neg_right, neg_nonneg, real_inner_self_nonpos,
+    sub_eq_zero] at hle
   convert hx using 1
   ext <;> simp [hle]
 
