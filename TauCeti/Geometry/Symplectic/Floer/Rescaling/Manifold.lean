@@ -317,12 +317,12 @@ theorem lintegral_enorm_hamiltonianCurvature_rescale (ω : SmoothTwoForm I M) (h
   simp [ContinuousLinearMap.det, sq]
 
 open Metric in
-/-- **The energy of a rescaled pseudoholomorphic map.** Let `ω` be nondegenerate on a boundaryless
+/-- **The energy of a rescaled pseudoholomorphic map.** Let `ω` be nondegenerate on a
 manifold, taming structures `J`, and let `u` be `C¹` on an open set `U` containing the ball
 `B_{ε r}(c)`, `ε > 0`, and `J`-holomorphic on that ball, with integrable energy density there.
 Then the rescaled map `w ↦ u(c + ε w)` has integrable energy density on the ball `B_r(0)`, and its
 energy there is at most the energy of `u` over `B_{ε r}(c)`. -/
-theorem IsNondegenerate.integrableOn_and_setIntegral_rescale_le [I.Boundaryless]
+theorem IsNondegenerate.integrableOn_and_setIntegral_rescale_le
     {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
     {J : (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJ : ∀ x, (hω.symplecticFormAt x).Tames (J x)) {U : Set (ℝ × ℝ)} (hU : IsOpen U)

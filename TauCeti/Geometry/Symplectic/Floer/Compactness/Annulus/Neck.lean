@@ -654,7 +654,7 @@ private theorem IsNondegenerate.exists_pos_exists_pos_exists_forall_setIntegral_
     ((hEle (by linarith) (by linarith)).2.2.trans_lt hE.1.1)
     (by nlinarith [Real.sq_sqrt hδ₁.le, hb.1.2])).2
 
-omit [FiniteDimensional ℝ E] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- Along a sequence of `C³` solutions of the Floer equation on open sets `Ωₙ ⊆ D` containing the
 annuli `aₙ / 4 ≤ |w - w₀ₙ| ≤ 2bₙ`, `0 < aₙ ≤ 3bₙ`, with energies and squared outer radii `bₙ²` less
 than `1 / (n + 1)`, the energies and the outer radii tend to `0`. -/
