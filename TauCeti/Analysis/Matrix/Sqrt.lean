@@ -91,6 +91,9 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   `S⁻¹ - X` of the pencil and its positive-definiteness;
 * `Matrix.PosDef.inv_sub_smul_eq_conjugate` and `Matrix.PosDef.posDef_inv_sub_smul_iff` — the same
   two statements for a scaled perturbation `c • Θ`;
+* `Matrix.conjugate_pow_mul_mul_pow_eq_conjTranspose_mul` — conjugating
+  `S ^ ν₂ * Q * (A * S ^ ν₁)` by a square root `L` of `A` that commutes with `S` gives the Gram
+  product `(R * L * S ^ ν₂)ᴴ * (R * L * S ^ ν₁)`, where `R` is a square root of `Q`;
 * `Matrix.PosDef.exists_generalLinearGroup_mul_transpose_eq` — every positive-definite real
   matrix is `C * Cᵀ` for an invertible `C`.
 -/
@@ -433,6 +436,24 @@ theorem PosDef.rank_mul_mul_conjTranspose {m : Type*} [Finite m] {S : Matrix ι 
         simp only [Matrix.mul_assoc]
     _ = (M * CFC.sqrt S).rank := rank_self_mul_conjTranspose _
     _ = M.rank := rank_mul_eq_left_of_isUnit_det _ _ hS.isUnit_det_sqrt
+
+/-! ### Conjugating a product by a square root -/
+
+/-- For square roots `L * L = A` and `R * R = Q`, with `L` invertible, `L`, `R`, `S` Hermitian
+and `L` commuting with `S`, conjugating `S ^ ν₂ * Q * (A * S ^ ν₁)` by `L` gives the Gram product
+`Xᴴ₂ * X₁` with `Xᵢ = R * L * S ^ νᵢ`. -/
+theorem conjugate_pow_mul_mul_pow_eq_conjTranspose_mul {α : Type*} [CommRing α] [StarRing α]
+    [DecidableEq ι] {A Q S L R : Matrix ι ι α} (hLL : L * L = A) (hL : IsUnit L.det)
+    (hRR : R * R = Q) (hLh : Lᴴ = L) (hRh : Rᴴ = R) (hSh : Sᴴ = S) (hLS : Commute L S)
+    (ν₁ ν₂ : ℕ) :
+    L * (S ^ ν₂ * Q * (A * S ^ ν₁)) * L⁻¹ = (R * L * S ^ ν₂)ᴴ * (R * L * S ^ ν₁) := by
+  have h₁ : L * S ^ ν₁ * L⁻¹ = S ^ ν₁ := by
+    rw [(hLS.pow_right ν₁).eq, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hL, Matrix.mul_one]
+  -- Expand the Gram product and cancel the final square root against its inverse.
+  rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_pow, hSh, hLh, hRh, ← hLL, ← hRR]
+  simp only [Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc L (S ^ ν₁), h₁, ← Matrix.mul_assoc L (S ^ ν₂), (hLS.pow_right ν₂).eq]
+  simp only [Matrix.mul_assoc]
 
 /-! ### The square-root factorization over the reals -/
 

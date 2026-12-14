@@ -76,20 +76,6 @@ private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le {A Q : Matrix n n 𝕜} (hA : A
     _ ≤ ‖Q‖ * (richardsonEta (2 * ν) * ‖A‖) :=
       mul_le_mul_of_nonneg_left (hA.norm_mul_one_sub_inv_norm_smul_pow_le (2 * ν)) (norm_nonneg _)
 
-/-- Conjugating `S^ν₂ Q (A S^ν₁)` by `L = A^{1/2}` gives `X₂ᴴ X₁` with `Xᵢ = R L S^νᵢ`, where
-`R * R = Q`, the matrices `L`, `R`, `S` are Hermitian and `L` commutes with `S`. -/
-private theorem sqrt_mul_mul_inv_sqrt_eq {A Q S L R : Matrix n n 𝕜} (hLL : L * L = A)
-    (hL : IsUnit L.det) (hRR : R * R = Q) (hLh : Lᴴ = L) (hRh : Rᴴ = R) (hSh : Sᴴ = S)
-    (hLS : Commute L S) (ν₁ ν₂ : ℕ) :
-    L * (S ^ ν₂ * Q * (A * S ^ ν₁)) * L⁻¹ = (R * L * S ^ ν₂)ᴴ * (R * L * S ^ ν₁) := by
-  have h₁ : L * S ^ ν₁ * L⁻¹ = S ^ ν₁ := by
-    rw [(hLS.pow_right ν₁).eq, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hL, Matrix.mul_one]
-  -- Expand the Gram product and cancel the final square root against its inverse.
-  rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_pow, hSh, hLh, hRh, ← hLL, ← hRR]
-  simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc L (S ^ ν₁), h₁, ← Matrix.mul_assoc L (S ^ ν₂), (hLS.pow_right ν₂).eq]
-  simp only [Matrix.mul_assoc]
-
 variable (H : LevelHierarchy 𝕜)
 
 /-- In the Galerkin setting, with `Q = A⁻¹ − p A_c⁻¹ r` at the fine level, `‖Q^{1/2} A^{1/2}‖ ≤ 1`,
@@ -142,7 +128,7 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H
     rw [smoother_def, hN, Matrix.smul_mul, Matrix.one_mul]
   have hLL : CFC.sqrt A * CFC.sqrt A = A := CFC.sqrt_mul_sqrt_self A hpd.posSemidef.nonneg
   have hRR : CFC.sqrt Q * CFC.sqrt Q = Q := CFC.sqrt_mul_sqrt_self Q hQ.nonneg
-  have hconj := sqrt_mul_mul_inv_sqrt_eq hLL hpd.isUnit_det_sqrt hRR
+  have hconj := conjugate_pow_mul_mul_pow_eq_conjTranspose_mul hLL hpd.isUnit_det_sqrt hRR
     (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq)
     (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg Q).star_eq)
     hpd.isHermitian.conjTranspose_one_sub_inv_norm_smul
