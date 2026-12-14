@@ -17,15 +17,24 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Etale
 # The universal property of the component group and étale quotients
 
 Let `G` be an affine group of finite type over a field `k`, with coordinate Hopf algebra `H`. The
-identity component `G°` is normal, and the Hopf algebra of `G°`-invariant functions is the
-coordinate algebra of the component group `π₀(G) = G / G°`. It is finite étale over `k`
+identity component `G°` is normal, and the `G°`-invariant functions form a Hopf subalgebra of
+`H`, finite étale over `k`
 (`TauCeti.FiniteTypeCommHopfAlgCat.algebraEtale_coinvariants_of_le_identityComponentHopfIdeal`).
-This file proves, with no reducedness or perfectness hypothesis:
+This Hopf algebra is the candidate coordinate algebra of the component group `π₀(G) = G / G°`.
+Over an algebraically closed field it is the algebra of functions on the finite constant group of
+connected components, which represents the fppf quotient
+`TauCeti.FiniteTypeCommHopfAlgCat.componentGroupFppfSheaf`
+(`TauCeti.FiniteTypeCommHopfAlgCat.componentGroupFppfGroupObjectIso`). Over a general field its
+identification with that fppf quotient is not proved here, and the same holds for the invariants
+of a normal closed subgroup `N` and the fppf quotient `G / N`. The results below are therefore
+stated for invariant algebras. This file proves, with no reducedness or perfectness hypothesis:
 
 * every homomorphism from `G` to an étale affine group kills `G°`, and so factors uniquely
-  through `G → π₀(G)`;
-* for a normal closed subgroup `N`, the quotient `G / N` is étale exactly when `G° ⊆ N`;
-* `G°` is the unique connected normal closed subgroup of `G` with étale quotient.
+  through the affine group whose coordinate algebra is the algebra of `G°`-invariants;
+* for a normal closed subgroup `N`, the algebra of `N`-invariant functions is étale exactly when
+  `G° ⊆ N`;
+* `G°` is the unique connected normal closed subgroup of `G` whose algebra of invariant functions
+  is étale.
 
 A morphism to a constant group kills the connected identity component. An étale affine group
 over an algebraically closed field is constant by `Tangent.Etale` and
@@ -42,11 +51,12 @@ from any étale finite-type coordinate Hopf algebra.
 * `TauCeti.FiniteTypeCommHopfAlgCat.kernelHopfIdeal_le_identityComponentHopfIdeal_of_etale`: a
   homomorphism to an étale affine group kills the identity component.
 * `TauCeti.FiniteTypeCommHopfAlgCat.existsUnique_comp_coinvariantsι_identityComponentHopfIdeal`:
-  the universal property of the component group over any field.
+  the universal property of the `G°`-invariants over any field.
 * `TauCeti.HopfIdeal.IsNormal.algebraEtale_coinvariants_iff_le_identityComponentHopfIdeal`:
-  a normal quotient is étale exactly when the subgroup contains the identity component.
+  the invariant algebra of a normal subgroup is étale exactly when the subgroup contains the
+  identity component.
 * `TauCeti.HopfIdeal.IsNormal.eq_identityComponentHopfIdeal_iff`: the identity component is the
-  unique connected normal subgroup with étale quotient.
+  unique connected normal subgroup with étale invariant algebra.
 * `TauCeti.FiniteTypeCommHopfAlgCat.existsUnique_comp_componentCoordinateHom` and
   `TauCeti.FiniteTypeCommHopfAlgCat.componentEtaleHomEquiv`: over an algebraically closed field,
   the universal property in terms of the constant group of connected components.
@@ -123,12 +133,13 @@ theorem kernelHopfIdeal_le_identityComponentHopfIdeal_of_etale
   exact kernelHopfIdeal_le_identityComponentHopfIdeal_of_etale_of_isAlgClosed
     (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) Q' (CommHopfAlgCat.baseChangeMap (K := K) f)
 
-/-- **The universal property of the component group over any field.** Let `G` be an affine group
-of finite type over a field, with coordinate Hopf algebra `H`. The Hopf algebra of functions
-invariant under the identity component `G°` is the coordinate algebra of the component group
-`π₀(G) = G / G°`. Every homomorphism from `G` to an étale affine group factors uniquely through
-the projection `G → π₀(G)`: in coordinates, every morphism from an étale Hopf algebra to `H`
-factors uniquely through the inclusion of the `G°`-invariants. -/
+/-- **The universal property of the identity-component invariants over any field.** Let `G` be
+an affine group of finite type over a field, with coordinate Hopf algebra `H`. Every morphism
+from an étale Hopf algebra to `H` factors uniquely through the inclusion of the Hopf algebra of
+functions invariant under the identity component `G°`. Geometrically, every homomorphism from
+`G` to an étale affine group factors uniquely through the affine group whose coordinate algebra
+is the algebra of `G°`-invariants. That this affine group represents the fppf component group
+`componentGroupFppfSheaf` over a general field is not proved here. -/
 theorem existsUnique_comp_coinvariantsι_identityComponentHopfIdeal
     (Q : _root_.CommHopfAlgCat.{u} k) [Algebra.Etale k Q] (f : Q ⟶ H.obj) :
     ∃! g : Q ⟶ CommHopfAlgCat.coinvariants (isNormal_identityComponentHopfIdeal H),
@@ -207,10 +218,12 @@ universe u
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
 
-/-- **The quotient by a normal subgroup is étale exactly when the subgroup contains the identity
-component.** For a normal closed subgroup `N` of an affine group `G` of finite type over a field,
-the algebra of `N`-invariant functions, which is the coordinate algebra of `G / N`, is étale if
-and only if `G° ⊆ N`. Coordinate ideals reverse the containment.
+/-- **The invariant algebra of a normal subgroup is étale exactly when the subgroup contains the
+identity component.** For a normal closed subgroup `N` of an affine group `G` of finite type over
+a field, the algebra of `N`-invariant functions is étale if and only if `G° ⊆ N`. Coordinate
+ideals reverse the containment. This is the coordinate form of the statement that `G / N` is
+étale exactly when `G° ⊆ N`; the identification of the invariant algebra with the coordinate
+algebra of the fppf quotient `G / N` over a general field is not proved here.
 
 Normality is needed for the forward direction: the functions on `SL₂` invariant under a Borel
 subgroup are the constants, an étale algebra, although `SL₂` is connected. -/
@@ -219,16 +232,17 @@ theorem algebraEtale_coinvariants_iff_le_identityComponentHopfIdeal (hI : I.IsNo
       I ≤ HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H) := by
   refine ⟨fun _ ↦ ?_, algebraEtale_coinvariants_of_le_identityComponentHopfIdeal H I⟩
   have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  -- The kernel of `G → G / N` is `N`, and it contains `G°` because `G / N` is étale.
+  -- The kernel of the inclusion of the `N`-invariants is `N`, and it contains `G°` because the
+  -- invariant algebra is étale.
   rw [← CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_fg hI
     (IsNoetherian.noetherian I.toIdeal)]
   exact kernelHopfIdeal_le_identityComponentHopfIdeal_of_etale H
     (CommHopfAlgCat.coinvariants hI) (CommHopfAlgCat.coinvariantsι hI)
 
-/-- **The identity component is the unique connected normal subgroup with étale quotient.** A
-normal closed subgroup `N` of an affine group `G` of finite type over a field is the identity
-component `G°` if and only if `N` is connected and the coordinate algebra of `G / N`, the algebra
-of `N`-invariant functions, is étale. Connectedness of `N` is that of its spectrum, which is
+/-- **The identity component is the unique connected normal subgroup with étale invariant
+algebra.** A normal closed subgroup `N` of an affine group `G` of finite type over a field is
+the identity component `G°` if and only if `N` is connected and the algebra of `N`-invariant
+functions is étale. Connectedness of `N` is that of its spectrum, which is
 equivalent to geometric connectedness by
 `TauCeti.geometricallyConnectedCommHopfAlgProperty.of_connectedSpace`. -/
 theorem eq_identityComponentHopfIdeal_iff (hI : I.IsNormal) :

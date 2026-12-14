@@ -19,8 +19,10 @@ import TauCeti.RingTheory.Smooth.GeometricallyReduced
 # Finite étale quotients by subgroups containing the identity component
 
 Over a field, the coinvariants of a closed subgroup containing the identity component of an affine
-group of finite type form a finite étale algebra. For normal subgroups this is the coordinate
-algebra of the represented quotient. Neither the ambient group nor the subgroup needs to be
+group of finite type form a finite étale algebra. For a normal subgroup of a geometrically
+reduced group this is the coordinate algebra of the affine group representing the fppf quotient
+(`TauCeti.CommHopfAlgCat.coinvariantsFppfQuotientIso`); without reducedness of the ambient group
+that representability is not proved here. Neither the ambient group nor the subgroup needs to be
 reduced, the field need not be perfect, and neither finiteness nor étaleness of the invariant
 algebra requires normality.
 
@@ -29,8 +31,8 @@ finite constant group of connected components. Over a general field, the invaria
 the identity component both commute with extension to an algebraic closure, and étaleness
 descends along the extension.
 
-For a normal subgroup containing the identity component, the quotient is therefore a
-finite étale quotient of the component group.
+For a normal subgroup containing the identity component, the invariant Hopf algebra is therefore
+a finite étale Hopf subalgebra of the identity-component invariants.
 
 ## Main declarations
 
@@ -126,8 +128,8 @@ private theorem algebraEtale_coinvariants_of_le_identityComponentHopfIdeal_of_is
     ⟨Module.Finite.of_injective j.toLinearMap (Subalgebra.inclusion_injective hsub),
       isReduced_of_injective j (Subalgebra.inclusion_injective hsub)⟩
 
-/-- **The quotient by a subgroup containing the identity component is étale.** For a closed
-subgroup `N ⊇ G°` of an affine group `G` of finite type over a field, the algebra of
+/-- **The invariant algebra of a subgroup containing the identity component is étale.** For a
+closed subgroup `N ⊇ G°` of an affine group `G` of finite type over a field, the algebra of
 `N`-invariant functions on `G` is étale. Neither `G` nor `N` needs to be reduced, `N` need not
 be normal, and the field need not be perfect. -/
 theorem algebraEtale_coinvariants_of_le_identityComponentHopfIdeal
