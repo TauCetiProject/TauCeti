@@ -67,9 +67,6 @@ symmetry of the weights of integrable modules, are not proved here.
 * `TauCeti.KacMoody.exists_natCast_eq_of_pow_toEnd_negativeGenerator_eq_zero`: a nonzero vector of
   weight `λ` killed by `eᵢ` and by a power of `fᵢ` forces `λ(hᵢ) ∈ ℕ`, assuming `Aᵢᵢ = 2`
   and characteristic zero.
-* `TauCeti.KacMoody.pow_toEnd_negativeGenerator_eq_zero_of_isIrreducible`: in a simple module
-  containing a highest-weight vector `v` of weight `λ`, if `Aᵢᵢ = 2` and `λ(hᵢ) = n` for
-  some `n : ℕ`, then `fᵢ^(n+1) v = 0` in characteristic zero.
 * `TauCeti.KacMoody.isIntegrable_iff_of_isIrreducible`: such a module is integrable exactly when
   `λ` is dominant integral.
 * `TauCeti.KacMoody.isIntegrable_irreducibleModule_iff`: `L(λ)` is integrable exactly when `λ` is
@@ -127,16 +124,6 @@ variable [CharZero K] {lam : Module.Dual K H} {v : M}
 
 variable [IsIrreducible K (PresentedLieAlgebra R) M]
 
-/-- Over a field of characteristic zero, if `Aᵢᵢ = 2` and a simple module contains a vector
-`v` of weight `λ` killed by every `eⱼ`, with `λ(hᵢ) = n`, then `fᵢ^(n+1) v = 0`. -/
-theorem pow_toEnd_negativeGenerator_eq_zero_of_isIrreducible {i : I} (hdiag : A i i = 2)
-    (hv : v ∈ weightSpace R M lam) (hpos : ∀ j, ⁅positiveGenerator R j, v⁆ = 0)
-    {n : ℕ} (hn : lam (R.coroot i) = n) :
-    (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ (n + 1)) v = 0 := by
-  by_contra hw
-  exact lieSpan_pow_toEnd_negativeGenerator_ne_top hdiag hv (ne_zero_of_map hw) hpos hn
-    (lieSpan_singleton_eq_top_of_ne_zero hw)
-
 omit [CharZero K] in
 /-- In a simple module containing a nonzero vector killed by `eᵢ`, the raising generator `eᵢ` acts
 locally nilpotently. -/
@@ -193,20 +180,6 @@ theorem isIntegrable_irreducibleModule_iff (lam : Module.Dual K H) :
     (lie_positiveGenerator_irreducibleGenerator R lam)
 
 end IrreducibleModule
-
-/-- In characteristic zero, if `Aᵢᵢ = 2` and `λ(hᵢ) = n`, then `fᵢ^(n+1) v_λ` lies in the
-maximal submodule of the Verma module `M(λ)`. -/
-theorem pow_toEnd_negativeGenerator_vermaGenerator_mem_maximalSubmodule [CharZero K]
-    {lam : Module.Dual K H} {i : I} (hdiag : A i i = 2) {n : ℕ}
-    (hn : lam (R.coroot i) = n) :
-    (toEnd K (PresentedLieAlgebra R) (VermaModule R lam) (negativeGenerator R i) ^ (n + 1))
-      (vermaGenerator R lam) ∈ maximalSubmodule R lam := by
-  by_cases hv0 : vermaGenerator R lam = 0
-  · simp [hv0]
-  · exact le_maximalSubmodule
-      (lieSpan_pow_toEnd_negativeGenerator_ne_top hdiag (vermaGenerator_mem_weightSpace R lam)
-        hv0 (lie_positiveGenerator_vermaGenerator R lam) hn)
-      (LieSubmodule.subset_lieSpan (Set.mem_singleton _))
 
 end KacMoody
 
