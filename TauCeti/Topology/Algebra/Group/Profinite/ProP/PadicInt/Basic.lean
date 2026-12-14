@@ -47,7 +47,10 @@ scalar multiplication by `l`, that is coordinatewise multiplication by `l`.
   `TauCeti.exists_padicIntLevel_le`: it consists of the multiples of `p ^ m`, has index `p ^ m`,
   and every open subgroup contains some level.
 * `TauCeti.padicIntLevelEquiv`: multiplication by `p ^ m`, as a topological isomorphism of
-  `Multiplicative ℤ_[p]` onto its level `p ^ m ℤ_p`.
+  `Multiplicative ℤ_[p]` onto its level `p ^ m ℤ_p`, whose inverse divides by `p ^ m`
+  (`TauCeti.toAdd_symm_padicIntLevelEquiv`).
+* `TauCeti.pow_dvd_mul_pow_iff`: multiplying by `p ^ n` shifts divisibility by `p ^ m` to
+  divisibility by `p ^ (n + m)`.
 * `Subgroup.exists_eq_padicIntLevel_of_isClosed`: every nontrivial closed subgroup of
   `Multiplicative ℤ_[p]` is a level. Closed additive subgroups are `ℤ_[p]`-submodules, and
   Mathlib's classification of ideals of `ℤ_[p]` therefore applies.
@@ -132,6 +135,19 @@ theorem mem_padicIntLevel_iff {x : Multiplicative ℤ_[p]} :
   simp only [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, ofAdd_eq_one,
     RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
 
+/-- Divisibility by `p ^ m` in `ℤ_p` is unchanged by multiplying by `p ^ n`: multiplying by
+`p ^ n` shifts the level `p ^ m` to the level `p ^ (n + m)`. -/
+theorem pow_dvd_mul_pow_iff (n : ℕ) (z : ℤ_[p]) :
+    (p : ℤ_[p]) ^ m ∣ z ↔ (p : ℤ_[p]) ^ (n + m) ∣ z * (p : ℤ_[p]) ^ n := by
+  have hp : (p : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  constructor
+  · rintro ⟨w, rfl⟩
+    exact ⟨w, by rw [pow_add]; ring⟩
+  · rintro ⟨w, hw⟩
+    refine ⟨w, mul_right_cancel₀ (pow_ne_zero n hp) ?_⟩
+    rw [hw, pow_add]
+    ring
+
 /-- The level `p ^ m` of `ℤ_p` has index `p ^ m`. -/
 @[simp]
 theorem index_padicIntLevel : (padicIntLevel p m).toSubgroup.index = p ^ m := by
@@ -180,6 +196,17 @@ theorem coe_padicIntLevelEquiv_apply (t : Multiplicative ℤ_[p]) :
   -- is the subgroup `(padicIntLevel p m).toSubgroup`, which matches `padicIntLevel p m` only up to
   -- unfolding instances.
   congrArg Subtype.val (congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _) t)
+
+/-- The inverse of `padicIntLevelEquiv` divides by `p ^ m`: an element of the level `p ^ m ℤ_p`
+multiplied by `p ^ m` recovers the element it came from. -/
+theorem toAdd_symm_padicIntLevelEquiv (y : padicIntLevel p m) :
+    ((padicIntLevelEquiv p m).symm y).toAdd * (p : ℤ_[p]) ^ m =
+      ((y : Multiplicative ℤ_[p])).toAdd := by
+  have h := congrArg Multiplicative.toAdd
+    (coe_padicIntLevelEquiv_apply p m ((padicIntLevelEquiv p m).symm y))
+  rw [ContinuousMulEquiv.apply_symm_apply] at h
+  simp only [toAdd_pow, nsmul_eq_mul, Nat.cast_pow] at h
+  rw [h, mul_comm]
 
 end Level
 
