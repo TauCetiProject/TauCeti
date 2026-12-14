@@ -6,7 +6,7 @@ Authors: Jon Crall, Claude Fable 5
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.KernelExtension
 
 /-!
 # Exact-rank factorizations and rank-bounded fixing products
@@ -106,43 +106,23 @@ private theorem exists_unit_of_full_rank_factorization {n : Type*} [Fintype n] [
   have hker : Module.finrank 𝕜 (LinearMap.ker L.mulVecLin) = k := by
     rw [finrank_ker_mulVecLin, hL, ← Fintype.card_congr e, Fintype.card_sum, Fintype.card_fin]
     omega
-  let b := Module.finBasisOfFinrankEq 𝕜 _ hker
-  let N : Matrix ι (Fin k) 𝕜 := of fun i t ↦ (b t : ι → 𝕜) i
-  have hN (y : Fin k → 𝕜) : N *ᵥ y = ∑ t, y t • (b t : ι → 𝕜) := by
-    ext i
-    simp only [mulVec_eq_sum, Finset.sum_apply, Pi.smul_apply, op_smul_eq_smul,
-      N, transpose_apply, of_apply]
-  have hLN : L * N = (0 : Matrix n (Fin k) 𝕜) := by
-    apply col_injective
-    funext t
-    simpa only [col_mul_eq_mulVec_col, N, col_of, Function.swap, LinearMap.mem_ker,
-      mulVecLin_apply, col_zero, Pi.zero_apply] using (b t).property
-  have hMinj := (rank_eq_card_iff_mulVec_injective M).1 hM
-  -- The completed matrix is injective, hence invertible.
+  have hdet : (L * R).det ≠ 0 := by
+    rw [← h, ← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit]
+    exact (rank_eq_card_iff_mulVec_injective M).mp hM
+  obtain ⟨s, N, hN⟩ := exists_isKernelExtension hdet le_top
+  have hs : s = k := by rw [← hN.finrank_eq, top_inf_eq, hker]
+  subst s
+  obtain ⟨V, hV⟩ := hN.exists_mul_eq_one
   have hW : IsUnit ((fromCols R N).submatrix id e.symm) := by
-    refine mulVec_injective_iff_isUnit.1 ((injective_iff_map_eq_zero
-      ((fromCols R N).submatrix id e.symm).mulVecLin).2 fun v hv ↦ ?_)
-    rw [mulVecLin_apply, submatrix_mulVec_equiv, Equiv.symm_symm, fromCols_mulVec] at hv
-    -- Remove the identity row reindexing introduced by `submatrix_mulVec_equiv`.
-    have hv : R *ᵥ (v ∘ e ∘ Sum.inl) + N *ᵥ (v ∘ e ∘ Sum.inr) = 0 := by
-      simpa only [Function.comp_id, Function.comp_assoc] using hv
-    have hx : v ∘ e ∘ Sum.inl = 0 := by
-      refine hMinj ((?_ : M *ᵥ (v ∘ e ∘ Sum.inl) = 0).trans (mulVec_zero M).symm)
-      simpa [mulVec_add, mulVec_mulVec, ← h, hLN] using congrArg (L *ᵥ ·) hv
-    rw [hx, mulVec_zero, zero_add] at hv
-    have hy : v ∘ e ∘ Sum.inr = 0 := by
-      refine funext <| (Fintype.linearIndependent_iff.1 b.linearIndependent) _ <|
-        Subtype.ext ?_
-      simpa only [Submodule.coe_sum, Submodule.coe_smul, Submodule.coe_zero, hN] using hv
-    ext i
-    obtain ⟨j | t, rfl⟩ := e.surjective i
-    exacts [congrFun hx j, congrFun hy t]
+    have hleft : V.submatrix e.symm id * (fromCols R N).submatrix id e.symm = 1 := by
+      rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hV, submatrix_one_equiv]
+    exact ⟨⟨_, _, mul_eq_one_comm.mp hleft, hleft⟩, rfl⟩
   refine ⟨hW.unit, ?_, ?_⟩
   · rw [IsUnit.unit_spec, submatrix_mul_equiv, fromCols_mul_fromRows, Matrix.mul_one,
       Matrix.mul_zero, add_zero, submatrix_id_id]
   · have hsub := submatrix_mul_equiv L (fromCols R N) id (Equiv.refl ι) e.symm
     rw [Equiv.coe_refl, submatrix_id_id] at hsub
-    rw [IsUnit.unit_spec, hsub, mul_fromCols, ← h, hLN]
+    rw [IsUnit.unit_spec, hsub, mul_fromCols, ← h, hN.mul_eq_zero]
 
 /-- Two factorizations through any finite type `ι` of a square matrix `M` of full rank differ by
 an invertible change of basis on `ι`. Unlike `Matrix.exists_unit_eq_mul_of_rank_factorization`,
