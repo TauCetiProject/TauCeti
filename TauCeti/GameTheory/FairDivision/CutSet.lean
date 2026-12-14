@@ -45,8 +45,9 @@ limits of cut-sets, which needs the set of cut-sets to be compact, as it is by
 * `TauCeti.FairDivision.pairwise_disjoint_piece`,
   `TauCeti.FairDivision.iUnion_piece_of_mem_simplex`: the pieces of a cut-set are pairwise
   disjoint and their union is `[0, 1)`.
-* `TauCeti.FairDivision.piece_eq_empty_iff`: a piece is empty exactly when its length is
-  nonpositive.
+* `TauCeti.FairDivision.piece_eq_empty_iff`, `TauCeti.FairDivision.measure_piece_of_nonpos`: a
+  piece is empty exactly when its length is nonpositive, and then every measure gives it value
+  `0`.
 * `TauCeti.FairDivision.sum_measure_piece_of_mem_simplex`: for every measure, the values of the
   pieces of a cut-set add up to the value of `[0, 1)`.
 * `TauCeti.FairDivision.measure_Ico_cutPoint_succ`: the value of `[0, cutPoint x (k + 1))` is the
@@ -146,6 +147,11 @@ theorem piece_nonempty_iff {k : Fin m} : (piece x k).Nonempty ↔ 0 < x k := by
   rw [piece_eq_Ico_add, nonempty_Ico, lt_add_iff_pos_right]
 
 variable {x}
+
+/-- A piece of nonpositive length is empty, so every measure gives it value `0`. -/
+theorem measure_piece_of_nonpos (μ : Measure ℝ) {k : Fin m} (hk : x k ≤ 0) :
+    μ (piece x k) = 0 := by
+  rw [(piece_eq_empty_iff x).2 hk, measure_empty]
 
 /-- For nonnegative piece lengths the cut points are nonnegative. -/
 theorem cutPoint_nonneg (hx : ∀ j, 0 ≤ x j) (k : ℕ) : 0 ≤ cutPoint x k :=
