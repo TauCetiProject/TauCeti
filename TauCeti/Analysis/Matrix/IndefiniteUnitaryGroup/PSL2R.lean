@@ -10,9 +10,10 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Projective
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.PSL2R
 public import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Group.Strict
 import Mathlib.Analysis.SpecialFunctions.Pow.Complex
-import Mathlib.Topology.Algebra.Group.OpenMapping
-import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Data.Matrix.Block
 
@@ -114,27 +115,16 @@ theorem mk_cayleyHom_surjective :
     exact ⟨u, rfl⟩
   rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).mpr hu, one_mul]
 
-/-- `cayleyHom` followed by the quotient map onto `PU(1, 1)` is an open map. -/
-theorem isOpenMap_mk_cayleyHom :
-    IsOpenMap fun M : SL(2, ℝ) =>
-      (cayleyHom M : ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ) :=
-  ((QuotientGroup.mk' _).comp cayleyHom).isOpenMap_of_sigmaCompact mk_cayleyHom_surjective
-    (QuotientGroup.continuous_mk.comp continuous_cayleyHom)
-
 /-- The isomorphism of topological groups `PSL(2, ℝ) ≃ₜ* PU(1, 1)` induced by conjugation by the
 Cayley matrix, `[M] ↦ [C⁻¹ M C]`. -/
 noncomputable def pslEquivProjectiveIndefiniteUnitaryGroup :
     PSL(2, ℝ) ≃ₜ* ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ :=
-  (MulEquiv.ofBijective (QuotientGroup.lift _ _ ker_mk_comp_cayleyHom.ge)
-    ⟨(QuotientGroup.injective_lift_iff _ _ _).2 ker_mk_comp_cayleyHom.symm, fun x => by
-      obtain ⟨M, hM⟩ := mk_cayleyHom_surjective x
-      refine ⟨M, ?_⟩
-      rw [QuotientGroup.lift_mk, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
-      exact hM⟩).toContinuousMulEquiv fun s => by
-    rw [← (QuotientGroup.isQuotientMap_mk _).isOpen_preimage, ← Set.preimage_comp]
-    exact (IsOpenQuotientMap.mk mk_cayleyHom_surjective
-      (QuotientGroup.continuous_mk.comp continuous_cayleyHom)
-      isOpenMap_mk_cayleyHom).isQuotientMap.isOpen_preimage
+  ((ContinuousMulEquiv.refl _).quotientCongr _ _ (by simp [ker_mk_comp_cayleyHom])).trans
+    (ContinuousMulEquiv.quotientKerEquivOfSurjective ((QuotientGroup.mk' _).comp cayleyHom)
+      (MonoidHom.isStrictMap_of_sigmaCompact_of_isClosed_range
+        (QuotientGroup.continuous_mk.comp continuous_cayleyHom)
+        (Set.range_eq_univ.mpr mk_cayleyHom_surjective ▸ isClosed_univ))
+      mk_cayleyHom_surjective)
 
 /-- The isomorphism `PSL(2, ℝ) ≃ₜ* PU(1, 1)` sends the class of `M` to the class of
 `cayleyHom M`. -/
@@ -143,11 +133,9 @@ theorem _root_.Matrix.SpecialLinearGroup.pslEquivProjectiveIndefiniteUnitaryGrou
     (M : SL(2, ℝ)) :
     pslEquivProjectiveIndefiniteUnitaryGroup (M : PSL(2, ℝ)) =
       (cayleyHom M : ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ) := by
-  rw [pslEquivProjectiveIndefiniteUnitaryGroup, MulEquiv.toContinuousMulEquiv_apply]
-  -- `MulEquiv.ofBijective f _` applies `f` (`MulEquiv.ofBijective_apply`, which `rw` cannot match
-  -- here through the coercion of `MulEquiv`), and `QuotientGroup.lift_mk` computes `f`.
-  refine (QuotientGroup.lift_mk (Subgroup.center SL(2, ℝ)) ker_mk_comp_cayleyHom.ge M).trans ?_
-  rw [MonoidHom.comp_apply, QuotientGroup.mk'_apply]
+  rw [pslEquivProjectiveIndefiniteUnitaryGroup, ContinuousMulEquiv.trans_apply,
+    ContinuousMulEquiv.quotientCongr_mk, ContinuousMulEquiv.refl_apply]
+  exact ContinuousMulEquiv.quotientKerEquivOfSurjective_apply_mk _ _ _ M
 
 /-- The inverse isomorphism `PU(1, 1) ≃ₜ* PSL(2, ℝ)` sends the class of `cayleyHom M` to the class
 of `M`. -/
