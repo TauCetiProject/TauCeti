@@ -90,18 +90,29 @@ variable (φ : U ≃ₘ⟮I.prod I, I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯ V)
 private def imageMap : C^∞⟮I.prod I, U; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ :=
   ⟨fun u ↦ φ u, contMDiff_subtypeVal.comp φ.contMDiff⟩
 
-/-- The base point of the image under `φ` of a point of `U`, as a `C^∞` map into `M`. -/
-private def projMap : C^∞⟮I.prod I, U; I, M⟯ :=
-  ⟨fun u ↦ (φ u : CotangentBundle I M).proj,
-    (Bundle.contMDiff_proj _).comp (contMDiff_subtypeVal.comp φ.contMDiff)⟩
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 private theorem imageMap_apply (u : U) : imageMap φ u = φ u :=
   (rfl)
 
+open Classical in
+/-- The image under `φ` of a `C^∞` map with values in `U`, and the zero section at the other
+maps. -/
+private def imageComp (u : C^∞⟮I, M; I.prod I, M × M⟯) :
+    C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ :=
+  if h : ∀ x, u x ∈ U then (imageMap φ).comp (u.codRestrictOpens U h)
+  else (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap
+
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-private theorem projMap_apply (u : U) : projMap φ u = (φ u : CotangentBundle I M).proj :=
-  (rfl)
+private theorem imageComp_apply {u : C^∞⟮I, M; I.prod I, M × M⟯} (hu : ∀ x, u x ∈ U) (x : M) :
+    imageComp φ u x = imageMap φ ⟨u x, hu x⟩ := by
+  rw [imageComp, dite_eq_left hu, ContMDiffMap.comp_apply]
+  exact congrArg (imageMap φ) (Subtype.ext (ContMDiffMap.coe_codRestrictOpens_apply u U hu x))
+
+omit [I.Boundaryless] [T2Space M] in
+private theorem continuousAt_imageComp {u : C^∞⟮I, M; I.prod I, M × M⟯} (hu : ∀ x, u x ∈ U) :
+    ContinuousAt (imageComp φ) u :=
+  ContMDiffMap.continuousAt_manifoldWeakWhitney_of_apply_eq U (imageMap φ)
+    (fun _ hf ↦ imageComp_apply φ hf) hu
 
 /-- For `k` close to the identity, the projection to `M` of the image under `φ` of the graph of `k`
 is a diffeomorphism, which tends to the identity as `k` tends to the identity. -/
@@ -117,30 +128,28 @@ private theorem exists_tendsto_diffeomorph_proj_graph
   have hΓ : Continuous Γ :=
     ContMDiffMap.continuous_prodMk_manifoldWeakWhitney.comp (continuous_const.prodMk continuous_id)
   have hΓ₀ (x : M) : Γ ContMDiffMap.id x ∈ U := (hφ₀ x).1
-  -- The projection of the image under `φ` of a map with values in `U`, and a junk value at the
-  -- other maps.
-  let g : C^∞⟮I, M; I.prod I, M × M⟯ → C^∞⟮I, M; I, M⟯ := fun u ↦
-    if h : ∀ x, u x ∈ U then (projMap φ).comp (u.codRestrictOpens U h) else ContMDiffMap.id
-  have hg (u : C^∞⟮I, M; I.prod I, M × M⟯) (hu : ∀ x, u x ∈ U) (x : M) :
-      g u x = projMap φ ⟨u x, hu x⟩ := by
-    rw [show g u = (projMap φ).comp (u.codRestrictOpens U hu) from dite_eq_left hu,
-      ContMDiffMap.comp_apply]
-    exact congrArg (projMap φ) (Subtype.ext (ContMDiffMap.coe_codRestrictOpens_apply u U hu x))
+  -- The projection to `M` of the image under `φ` of the graph of `k`.
+  let pr : C^∞⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M; I, M⟯ :=
+    ⟨TotalSpace.proj, Bundle.contMDiff_proj _⟩
+  let g : C^∞⟮I, M; I, M⟯ → C^∞⟮I, M; I, M⟯ := fun k ↦ pr.comp (imageComp φ (Γ k))
+  have hg {k : C^∞⟮I, M; I, M⟯} (hk : ∀ x, Γ k x ∈ U) (x : M) :
+      g k x = (φ ⟨Γ k x, hk x⟩ : CotangentBundle I M).proj := by
+    rw [ContMDiffMap.comp_apply, imageComp_apply φ hk, imageMap_apply]
+    simp only [pr, ContMDiffMap.coeFn_mk]
   -- At the identity, the graph is the diagonal, which `φ` sends to the zero section.
-  have hg₀ : g (Γ ContMDiffMap.id) = (Diffeomorph.refl I M ∞).toContMDiffMap :=
+  have hg₀ : g ContMDiffMap.id = (Diffeomorph.refl I M ∞).toContMDiffMap :=
     ContMDiffMap.ext fun x ↦ by
-      rw [hg _ hΓ₀, projMap_apply]
+      rw [hg hΓ₀]
       exact congrArg Bundle.TotalSpace.proj (hφ₀ x).2
-  have hgt : Tendsto (fun k ↦ g (Γ k)) (𝓝 ContMDiffMap.id)
-      (𝓝 (Diffeomorph.refl I M ∞).toContMDiffMap) :=
-    hg₀ ▸ (ContMDiffMap.continuousAt_manifoldWeakWhitney_of_apply_eq U (projMap φ) hg
-      hΓ₀).tendsto.comp (hΓ.tendsto _)
+  have hgt : Tendsto g (𝓝 ContMDiffMap.id) (𝓝 (Diffeomorph.refl I M ∞).toContMDiffMap) :=
+    hg₀ ▸ ((ContMDiffMap.continuous_postcomp_manifoldWeakWhitney pr).tendsto _).comp
+      ((continuousAt_imageComp φ hΓ₀).tendsto.comp (hΓ.tendsto _))
   -- Near the identity, `g` is a diffeomorphism, which is chosen.
   have hD := hgt.eventually (eventually_exists_diffeomorph_coe_eq (Diffeomorph.refl I M ∞)
     (by simp))
   let D : C^∞⟮I, M; I, M⟯ → M ≃ₘ⟮I, I⟯ M := fun k ↦
-    if h : ∃ D : M ≃ₘ⟮I, I⟯ M, ⇑D = ⇑(g (Γ k)) then h.choose else Diffeomorph.refl I M ∞
-  have hDeq : ∀ᶠ k in 𝓝 ContMDiffMap.id, (D k).toContMDiffMap = g (Γ k) :=
+    if h : ∃ D : M ≃ₘ⟮I, I⟯ M, ⇑D = ⇑(g k) then h.choose else Diffeomorph.refl I M ∞
+  have hDeq : ∀ᶠ k in 𝓝 ContMDiffMap.id, (D k).toContMDiffMap = g k :=
     hD.mono fun k hk ↦ ContMDiffMap.ext fun x ↦ by
       simp only [D, dite_eq_left hk, coe_toContMDiffMap, hk.choose_spec]
   refine ⟨D, isEmbedding_toContMDiffMap.isInducing.tendsto_nhds_iff.2
@@ -149,9 +158,8 @@ private theorem exists_tendsto_diffeomorph_proj_graph
     U.isOpen fun x _ ↦ hΓ₀ x), hDeq] with k hkU hk
   replace hkU (x : M) : Γ k x ∈ U := hkU (mem_univ x)
   refine ⟨hkU, fun x ↦ ?_⟩
-  rw [← coe_toContMDiffMap, hk, hg (Γ k) hkU, projMap_apply]
-  -- `Γ k x` is the pair `(x, k x)` by definition.
-  rfl
+  rw [← coe_toContMDiffMap, hk, hg hkU]
+  simp only [Γ, ContMDiffMap.prodMk_apply, ContMDiffMap.id_apply]
 
 /-- **Maps near the identity are read in the Weinstein chart of the diagonal as small one-forms.**
 Let `M` be a compact boundaryless manifold and let `φ : U ≃ V` be a chart from an open
@@ -188,37 +196,32 @@ theorem eventually_exists_smoothForm_symm_section_eq_graph_and_mem
   -- Their images under `φ` tend to the image of the diagonal, the zero section.
   have hΔ (x : M) : (ContMDiffMap.id.prodMk ContMDiffMap.id : C^∞⟮I, M; I.prod I, M × M⟯) x ∈ U :=
     (hφ₀ x).1
-  -- The image under `φ` of a map with values in `U`, and a junk value at the other maps.
-  let T : C^∞⟮I, M; I.prod I, M × M⟯ →
-      C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ := fun u ↦
-    if h : ∀ x, u x ∈ U then (imageMap φ).comp (u.codRestrictOpens U h)
-    else (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap
-  have hT (u : C^∞⟮I, M; I.prod I, M × M⟯) (hu : ∀ x, u x ∈ U) (x : M) :
-      T u x = imageMap φ ⟨u x, hu x⟩ := by
-    rw [show T u = (imageMap φ).comp (u.codRestrictOpens U hu) from dite_eq_left hu,
-      ContMDiffMap.comp_apply]
-    exact congrArg (imageMap φ) (Subtype.ext (ContMDiffMap.coe_codRestrictOpens_apply u U hu x))
-  have hT₀ : T (ContMDiffMap.id.prodMk ContMDiffMap.id) =
+  have hT₀ : imageComp φ (ContMDiffMap.id.prodMk ContMDiffMap.id) =
       (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap :=
     ContMDiffMap.ext fun x ↦ by
-      rw [hT _ hΔ, imageMap_apply, ContMDiffSection.toContMDiffMap_apply, map_zero]
+      rw [imageComp_apply φ hΔ, imageMap_apply, ContMDiffSection.toContMDiffMap_apply, map_zero]
       -- The zero section is the graph of the zero section of `T*M`, by definition.
       exact (hφ₀ x).2
-  have hTt := hT₀ ▸ (ContMDiffMap.continuousAt_manifoldWeakWhitney_of_apply_eq U (imageMap φ) hT
-    hΔ).tendsto.comp hFt
+  have hTt := hT₀ ▸ (continuousAt_imageComp φ hΔ).tendsto.comp hFt
   filter_upwards [hD, hTt hN] with k ⟨hkU, hk⟩ hkN
   -- Over `y`, the covector is the image of the point of the graph of `k` over `f y = D⁻¹ y`.
-  have hFU (y : M) : F k y ∈ U := hkU ((D k).symm y)
-  obtain ⟨θ, hV, hgraph, hθ⟩ := φ.exists_smoothForm_of_proj_eq (T (F k)).contMDiff
+  have hFk (y : M) : F k y = ((D k).symm y, k ((D k).symm y)) := by
+    simp only [F, ContMDiffMap.prodMk_apply, ContMDiffMap.comp_apply, coe_toContMDiffMap]
+  have hFU (y : M) : F k y ∈ U := by
+    rw [hFk]
+    exact hkU _
+  obtain ⟨θ, hV, hgraph, hθ⟩ := φ.exists_smoothForm_of_proj_eq (imageComp φ (F k)).contMDiff
     (fun y ↦ by
-      rw [hT _ hFU, imageMap_apply]
+      rw [imageComp_apply φ hFU, imageMap_apply]
+      simp only [hFk]
       exact (hk ((D k).symm y)).symm.trans ((D k).apply_symm_apply y))
     (f := (D k).symm) (k := k) (fun y ↦ hkU _)
-    -- `F k y` is the pair `((D k).symm y, k ((D k).symm y))` by definition.
-    (fun y ↦ by rw [hT _ hFU, imageMap_apply]; rfl)
+    (fun y ↦ by
+      rw [imageComp_apply φ hFU, imageMap_apply]
+      simp only [hFk])
   refine ⟨θ, hV, (D k).symm, hgraph, ?_⟩
-  -- The graph of `θ` is `T (F k)`, which lies in `N`.
-  rw [show (SmoothForm.degreeOneEquiv θ).toContMDiffMap = T (F k) from
+  -- The graph of `θ` is `imageComp φ (F k)`, which lies in `N`.
+  rw [show (SmoothForm.degreeOneEquiv θ).toContMDiffMap = imageComp φ (F k) from
     ContMDiffMap.ext fun x ↦ by rw [ContMDiffSection.toContMDiffMap_apply, hθ]]
   rwa [mem_preimage, Function.comp_apply] at hkN
 

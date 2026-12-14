@@ -19,6 +19,7 @@ them; the zero section of the bundle is `(0 : Cₛ^n⟮I; F, V⟯).toContMDiffMa
 ## Main declarations
 
 * `ContMDiffSection.toContMDiffMap`: a `C^n` section as a `C^n` map into the total space.
+* `ContMDiffSection.toContMDiffMap_injective`: a section is determined by its graph.
 -/
 
 public section
@@ -44,5 +45,14 @@ def toContMDiffMap (s : Cₛ^n⟮I; F, V⟯) : C^n⟮I, M; I.prod 𝓘(𝕜, F),
 theorem toContMDiffMap_apply (s : Cₛ^n⟮I; F, V⟯) (x : M) :
     s.toContMDiffMap x = TotalSpace.mk' F x (s x) :=
   (rfl)
+
+/-- A `C^n` section is determined by its graph. -/
+theorem toContMDiffMap_injective :
+    Function.Injective (toContMDiffMap : Cₛ^n⟮I; F, V⟯ → _) :=
+  fun _ _ h ↦ ContMDiffSection.ext fun x ↦ TotalSpace.mk_inj.1 (DFunLike.congr_fun h x)
+
+@[simp]
+theorem toContMDiffMap_inj {s t : Cₛ^n⟮I; F, V⟯} : s.toContMDiffMap = t.toContMDiffMap ↔ s = t :=
+  toContMDiffMap_injective.eq_iff
 
 end ContMDiffSection
