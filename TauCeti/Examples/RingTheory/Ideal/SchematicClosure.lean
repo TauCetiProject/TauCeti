@@ -61,7 +61,7 @@ theorem closureIdeal_span_X_sub_inv (hϖ0 : ϖ ≠ 0) :
   have hu : IsUnit (algebraMap O K ϖ ⊗ₜ[O] (1 : O[X])) :=
     (isUnit_iff_ne_zero.mpr (IsFractionRing.to_map_eq_zero_iff.not.mpr hϖ0)).map
       (algebraMap K (K ⊗[O] O[X]))
-  rw [Ideal.map_span, Set.image_singleton, includeRight_C_mul_X_sub_one hϖ0]
+  rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe, includeRight_C_mul_X_sub_one hϖ0]
   exact Ideal.span_singleton_mul_left_unit hu _
 
 /-- `ϖ` is invertible in the closure of `x = ϖ⁻¹`, with inverse the class of `x`. -/

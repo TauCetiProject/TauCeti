@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
+public import Mathlib.Combinatorics.SimpleGraph.Copy
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.Combinatorics.SimpleGraph.Copy
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
 import TauCeti.Combinatorics.SimpleGraph.Degree
@@ -50,6 +52,8 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   the same characteristic polynomial have this property over every commutative ring.
 * `SimpleGraph.adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix`: the adjacency matrix of the
   complement is `J - I - A`, where `J` is the all-ones matrix.
+* `SimpleGraph.eq_of_reachable_of_adjMatrix`: for `C = φ A` with `φ ≠ 0`, the symmetry condition
+  `C v w κ w = C w v κ v` forces `κ` to be constant on connected components.
 * `SimpleGraph.sum_filter_adjMatrix_apply`: the sum of row `v` of `A` over the vertices
   satisfying `p` is the number of neighbours of `v` satisfying `p`.
 * `SimpleGraph.one_dotProduct_mulVec_adjMatrix_eq_two_mul_card_edgeFinset`: the adjacency
@@ -81,6 +85,10 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   `SimpleGraph.lapMatrix_sup_of_disjoint`: the matrices of the union of two edge-disjoint graphs
   are the sums of their matrices.
 * `SimpleGraph.lapMatrix_sdiff_of_le`: for `G ≤ H`, `L(H \ G) = L(H) - L(G)`.
+* `SimpleGraph.Copy.adjMatrix_mulVec_le_extend`, `SimpleGraph.Copy.adjMatrix_mulVec_lt_extend`:
+  along a copy `f` of `H` in `G`, the row of `A_H` at `a` evaluated at a nonnegative vector `x` is
+  at most the row of `A_G` at `f a` evaluated at the extension of `x` by zero; it is strictly
+  smaller when `G.Adj (f a) (f b)`, `¬ H.Adj a b` and `0 < x b`.
 -/
 
 public section
@@ -125,6 +133,23 @@ theorem adjMatrix_apply_eq_zero_of_connectedComponentMk_ne [DecidableRel G.Adj] 
     G.adjMatrix R v w = 0 := by
   rw [adjMatrix_apply, ite_eq_right]
   exact fun hvw ↦ (h (ConnectedComponent.connectedComponentMk_eq_of_adj hvw)).elim
+
+/-- For `C = φ N`, with `N` the adjacency matrix of a simple graph `G` and `φ ≠ 0`, the symmetry
+condition `C i j κ j = C j i κ i` forces `κ i = κ j` whenever `i` and `j` are joined by a path in
+`G`: `κ` is constant on each connected component. The coefficients may lie in any semiring with
+left cancellation by nonzero elements. -/
+theorem eq_of_reachable_of_adjMatrix {R : Type*} [Semiring R] [IsLeftCancelMulZero R]
+    [DecidableRel G.Adj] {φ : R} (hφ : φ ≠ 0) {κ : V → R}
+    (hsymm : ∀ i j, (φ • G.adjMatrix R) i j * κ j = (φ • G.adjMatrix R) j i * κ i)
+    {i j : V} (h : G.Reachable i j) : κ i = κ j := by
+  have h' := (reachable_iff_reflTransGen i j).1 h
+  clear h
+  induction h' with
+  | refl => rfl
+  | @tail b c _ hadj ih =>
+    refine ih.trans (mul_left_cancel₀ hφ ?_).symm
+    simpa only [Matrix.smul_apply, smul_eq_mul, adjMatrix_apply, hadj, hadj.symm, ↓reduceIte,
+      mul_one] using hsymm b c
 
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 
@@ -425,5 +450,40 @@ theorem lapMatrix_sdiff_of_le [AddGroupWithOne R] [Fintype V] [DecidableEq V]
   rw [hsup, lapMatrix_sup_of_disjoint R disjoint_sdiff_self_left, add_sub_cancel_right]
 
 end Disjoint
+
+section Copy
+
+variable {W : Type*} {H : SimpleGraph W} [Fintype V] [Fintype W] [DecidableRel H.Adj]
+
+/-- Along a copy, each row of `A_H` at a nonnegative vector is at most the corresponding row of
+`A_G` at its extension by zero. -/
+theorem Copy.adjMatrix_mulVec_le_extend [NonAssocSemiring R] [Preorder R] [AddLeftMono R]
+    (f : Copy H G) {x : W → R} (hx : 0 ≤ x) (a : W) :
+    (H.adjMatrix R *ᵥ x) a ≤ (G.adjMatrix R *ᵥ Function.extend f x 0) (f a) := by
+  rw [adjMatrix_mulVec_apply, adjMatrix_mulVec_apply]
+  calc ∑ b ∈ H.neighborFinset a, x b
+      = ∑ b ∈ H.neighborFinset a, Function.extend f x 0 (f b) :=
+        Finset.sum_congr rfl fun b _ => (f.injective.extend_apply _ _ b).symm
+    _ ≤ _ := f.sum_neighborFinset_comp_le fun w _ _ => Function.extend_nonneg hx le_rfl w
+
+/-- Along a copy `f`, if `f a` and `f b` are adjacent in `G` but `a` and `b` are not adjacent in
+`H`, and the vector is nonnegative and positive at `b`, the row of `A_H` at `a` is strictly smaller
+than the row of `A_G` at `f a` evaluated at the extension by zero. -/
+theorem Copy.adjMatrix_mulVec_lt_extend [NonAssocSemiring R] [PartialOrder R]
+    [IsOrderedCancelAddMonoid R]
+    (f : Copy H G) {x : W → R} (hx : 0 ≤ x) {a b : W}
+    (hG : G.Adj (f a) (f b)) (hH : ¬H.Adj a b) (hb : 0 < x b) :
+    (H.adjMatrix R *ᵥ x) a < (G.adjMatrix R *ᵥ Function.extend f x 0) (f a) := by
+  have hf : Function.Injective (f : W → V) := f.injective
+  have hnot : f b ∉ (H.neighborFinset a).map f.toEmbedding :=
+    fun hm => hH (f.mem_map_neighborFinset_iff.1 hm)
+  rw [adjMatrix_mulVec_apply, adjMatrix_mulVec_apply]
+  calc ∑ c ∈ H.neighborFinset a, x c
+      = ∑ c ∈ H.neighborFinset a, Function.extend f x 0 (f c) :=
+        Finset.sum_congr rfl fun c _ => (hf.extend_apply _ _ c).symm
+    _ < _ := f.sum_neighborFinset_comp_lt ((mem_neighborFinset _ _ _).2 hG) hnot
+        (by rwa [hf.extend_apply]) fun w _ _ => Function.extend_nonneg hx le_rfl w
+
+end Copy
 
 end SimpleGraph

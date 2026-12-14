@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
@@ -100,6 +101,8 @@ lattice `ℤ + τℤ` with `Im τ ≠ 0` and an integer `k`, the level-`k` facto
   homomorphism in the datum.
 * `TauCeti.AppellHumbertData.factor`: the factor of automorphy `e_l (z)`.
 * `TauCeti.AppellHumbertData.factor_cocycle`: the cocycle law.
+* `TauCeti.AppellHumbertData.tsum_factor_inv_mul_add`: the translation law of a series
+  `∑_l e_l (z)⁻¹ h (z + l)` of translates, for any function `h`.
 * `TauCeti.AppellHumbertData.le_dualSubmodule`: `E` is integral on `L`.
 * `TauCeti.AppellHumbertData.torusChar`: for `l ∈ L`, the character `x ↦ exp (2πi E (l, x))` of
   the torus `V ⧸ L`.
@@ -663,6 +666,21 @@ theorem factor_cocycle (l m : L) (z : V) :
     _ = _ := by
         rw [h_exp, exp_add, exp_add, h_one]
         ring
+
+/-- **Translation law of a series of translates.** For any function `h`, the series
+`∑_{m ∈ L} e_m (z)⁻¹ h (z + m)` satisfies the translation law of a theta function,
+`∑_m e_m (z + l)⁻¹ h (z + l + m) = e_l (z) ∑_m e_m (z)⁻¹ h (z + m)` for `l ∈ L`, by the cocycle law;
+no convergence is needed. -/
+theorem tsum_factor_inv_mul_add (h : V → ℂ) (z : V) (l : L) :
+    ∑' m : L, (D.factor m (z + l))⁻¹ * h (z + l + m) =
+      D.factor l z * ∑' m : L, (D.factor m z)⁻¹ * h (z + m) := by
+  have key (m : L) : (D.factor m (z + l))⁻¹ * h (z + l + m) =
+      D.factor l z * ((D.factor (m + l) z)⁻¹ * h (z + ↑(m + l))) := by
+    rw [D.factor_cocycle m l z, Submodule.coe_add, add_comm (m : V) l, ← add_assoc]
+    field_simp [D.factor_ne_zero]
+  simp only [key, tsum_mul_left]
+  congr 1
+  exact (Equiv.addRight l).tsum_eq fun m ↦ (D.factor m z)⁻¹ * h (z + m)
 
 /-- Evaluation of the factor of automorphy is a homomorphism from addition of data to
 multiplication of nonzero complex numbers. -/

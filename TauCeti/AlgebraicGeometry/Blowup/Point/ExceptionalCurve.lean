@@ -108,7 +108,7 @@ private theorem exists_isPullback_projectiveLine_stalkBlowup (x : X)
         (Scheme.ΓSpecIso R).hom ≫ X.residue x := by
       refine CommRingCat.hom_ext (RingHom.ext fun y ↦ ?_)
       simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply, ψ,
-        RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.trans_apply,
+        RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.trans_apply,
         Ideal.quotEquivOfEq_mk, RingHom.quotientKerEquivOfSurjective_apply_mk]
       simp only [φ, e, Iso.commRingCatIsoToRingEquiv_toRingHom, RingHom.comp_apply]
     rw [Category.assoc, hquot, Iso.inv_hom_id_assoc]
