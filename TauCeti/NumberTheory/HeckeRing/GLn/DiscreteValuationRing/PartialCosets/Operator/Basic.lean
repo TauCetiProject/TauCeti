@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialCosets.Basic
 public import TauCeti.RepresentationTheory.HeckeOperator
 
+import TauCeti.RepresentationTheory.HeckeOperator.Retraction
+
 /-!
 # Partial minuscule Hecke operators for `GL_n`
 
