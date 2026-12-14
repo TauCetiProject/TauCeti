@@ -134,9 +134,9 @@ state `0`. -/
 theorem productWeight_engset (l μ : ℝ) (n : ℕ) :
     productWeight (fun k ↦ ((M - k : ℕ) : ℝ) * l) (fun k ↦ (k : ℝ) * μ) n =
       M.choose n * (l / μ) ^ n := by
-  simp_rw [productWeight_linear_death, mul_div_assoc, prod_mul_distrib, prod_const, card_range,
-    ← Nat.cast_prod, ← Nat.descFactorial_eq_prod_range, Nat.descFactorial_eq_factorial_mul_choose,
-    Nat.cast_mul]
+  have h : ∏ k ∈ range n, ((M - k : ℕ) : ℝ) * l / μ = M.descFactorial n * (l / μ) ^ n := by
+    simp [mul_div_assoc, prod_mul_distrib, Nat.descFactorial_eq_prod_range, div_pow]
+  rw [productWeight_linear_death, h, Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
   field_simp
 
 /-- **Stationary law of the Engset system.** With `M` sources, each idle source calling at rate
