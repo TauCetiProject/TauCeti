@@ -306,13 +306,13 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_of_eq_smul {K : Set M} {c : 
       IsContactFormAt (res α₀ + s • (res α₁ - res α₀)).val y := by
     rw [← map_sub, ← map_smul, ← map_add]
     exact (isContactFormAt_mpullback_subtype_val_iff _ y).2 (hcN y y.property s hs)
-  obtain ⟨φ, hsrc, htgt, hfix, hφ, hφK⟩ :=
+  obtain ⟨φ, hsrc, -, hfix, hφ, hφK⟩ :=
     exists_partialDiffeomorph_mpullback_eq_smul_of_forall_isContactFormAt (K := Subtype.val ⁻¹' K)
       (c := c ∘ Subtype.val) hcW fun y hy ↦ (coe_mpullback_subtype_val_apply α₁ y).trans
         ((hval y hy).trans (congrArg (c y • ·) (coe_mpullback_subtype_val_apply α₀ y).symm))
   -- Read `φ` in `M`.
   obtain ⟨Φ, hsrcΦ, htgtΦ, hfixΦ, hΦ⟩ :=
-    exists_partialDiffeomorph_mpullback_apply_eq_of_opens (by simp) hKN φ hsrc htgt hfix
+    exists_partialDiffeomorph_mpullback_apply_eq_of_opens hKN φ hsrc hfix
   -- A multiple of `res α₀` on `W` read at `y` is the same multiple of `α₀` at `y`.
   have hread {y : W} {g : ℝ}
       (h : TauCeti.mpullback I I φ (res α₁).val y = g • (res α₀).val y) :

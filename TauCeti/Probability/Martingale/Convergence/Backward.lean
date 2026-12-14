@@ -24,8 +24,10 @@ theorem `MeasureTheory.tendsto_ae_condExp_of_tendsto`, gives almost everywhere c
 Uniform integrability and tightness then give norm convergence.
 
 For an integer-indexed martingale on a cover, these results identify its backward limit with the
-relative tail expectation of any fixed level. In particular, they supply the backward values
-used when stopping a martingale at a time that can equal `−∞`.
+relative tail expectation of any fixed level, and give a backward limit in `Lᵖ` of a martingale
+with one level in `Lᵖ`, which is the relative tail expectation of every level σ-integrable over
+the tail. In particular, they supply the backward values used when stopping a martingale at a
+time that can equal `−∞`.
 
 ## References
 
@@ -140,5 +142,26 @@ theorem tendsto_eLpNorm_atBot_of_isRelativeCondExp (hf : MartingaleOnCover f ℱ
       -- Transport the inclusion proof along the equality of the two tail σ-algebras.
       convert hu using 1)
   rwa [← TauCeti.map_sub_natCast_atTop_eq n, tendsto_map'_iff]
+
+/-- On a σ-finite tail, a martingale on a cover with a level in `Lᵖ` has a backward limit in `Lᵖ`,
+almost everywhere and in norm, which is the relative tail expectation of every level that is
+σ-integrable over the tail. -/
+theorem exists_tendsto_atBot_of_sigmaFinite (hf : MartingaleOnCover f ℱ μ)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) {n : ℤ} (hn : MemLp (f n) p μ) :
+    ∃ u, MemLp u p μ ∧
+      (∀ j, SigmaIntegrable (⨅ i, ℱ i) (f j) μ →
+        IsRelativeCondExp (iInf_le_of_le 0 (ℱ.le 0)) μ (f j) u) ∧
+      (∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (u ω))) ∧
+      Tendsto (fun j ↦ eLpNorm (f j - u) p μ) atBot (𝓝 0) := by
+  have hσ := hn.sigmaIntegrable (iInf_le_of_le 0 (ℱ.le 0)) hp
+  obtain ⟨u, hu⟩ := hσ.exists_isRelativeCondExp (iInf_le_of_le 0 (ℱ.le 0))
+  have hlim := hf.ae_tendsto_atBot_of_isRelativeCondExp hσ hu
+  refine ⟨u, hu.memLp hp hn, fun j hj ↦ ?_, hlim,
+    hf.tendsto_eLpNorm_atBot_of_isRelativeCondExp hn hp hp_top hu⟩
+  -- The tail expectation of `f j` is the backward limit too, so it agrees with `u`.
+  obtain ⟨v, hv⟩ := hj.exists_isRelativeCondExp (iInf_le_of_le 0 (ℱ.le 0))
+  refine hv.congr_right ?_
+  filter_upwards [hf.ae_tendsto_atBot_of_isRelativeCondExp hj hv, hlim] with ω h₁ h₂
+  exact tendsto_nhds_unique h₁ h₂
 
 end TauCeti.MartingaleOnCover

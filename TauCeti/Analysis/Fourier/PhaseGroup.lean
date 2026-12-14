@@ -153,7 +153,7 @@ theorem phaseSymbol_neg (t : ℝ) (ξ : E) : phaseSymbol ω (-t) ξ = phaseSymbo
 `exp(i(ct)ω(D))`. -/
 theorem phaseSymbol_smul (c t : ℝ) (ξ : E) :
     phaseSymbol (c • ω) t ξ = phaseSymbol ω (c * t) ξ := by
-  simp only [phaseSymbol_apply, ContinuousMap.smul_apply, smul_eq_mul, mul_left_comm, mul_assoc]
+  simp only [phaseSymbol_apply, smul_apply, smul_eq_mul, mul_left_comm, mul_assoc]
 
 /-- The phase symbol is jointly continuous in time and frequency. -/
 theorem continuous_phaseSymbol_uncurry : Continuous fun p : ℝ × E ↦ phaseSymbol ω p.1 p.2 := by
