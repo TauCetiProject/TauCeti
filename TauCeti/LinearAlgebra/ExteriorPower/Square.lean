@@ -24,6 +24,7 @@ comparing the index set `{(i, j) | i < j}` with Mathlib's index set of two-eleme
 
 ## Main definitions
 
+* `exteriorPower.antisymmetrizeTwo`: the integral antisymmetrization into the binary tensor square.
 * `exteriorPower.wedgeTwo`: the projection from the binary tensor square to the exterior square.
 * `LinearMap.IsAlt.exteriorSquareEquiv`: the isomorphism `⋀²M ≃ N` induced by an alternating
   bilinear map carrying the ordered pairs of a basis of `M` to a basis of `N`.
@@ -139,6 +140,30 @@ theorem linearMap_ext_ιMulti_two {N : Type*} [AddCommGroup N] [Module R N]
     {f g : ⋀[R]^2 M →ₗ[R] N}
     (h : ∀ u v : M, f (ιMulti R 2 ![u, v]) = g (ιMulti R 2 ![u, v])) : f = g :=
   linearMap_ext <| AlternatingMap.ext fun v ↦ by rw [← FinVec.etaExpand_eq v]; exact h (v 0) (v 1)
+
+/-- Integral antisymmetrization from the exterior square to the binary tensor square. -/
+noncomputable def antisymmetrizeTwo : ⋀[R]^2 M →ₗ[R] M ⊗[R] M :=
+  (TauCeti.tensorProductEquivTensorSquare R M).symm.toLinearMap ∘ₗ toTensorPower R M 2
+
+/-- Antisymmetrization sends a pure wedge to the difference of the two ordered tensors. -/
+@[simp]
+theorem antisymmetrizeTwo_ιMulti (u v : M) :
+    antisymmetrizeTwo (ιMulti R 2 ![u, v]) = u ⊗ₜ v - v ⊗ₜ u := by
+  have h : (fun i ↦ (![u, v] : Fin 2 → M) (Equiv.swap 0 1 i)) = ![v, u] := by
+    ext i
+    fin_cases i <;> simp
+  simp only [antisymmetrizeTwo, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  rw [toTensorPower_ιMulti_two, h, map_sub, TauCeti.tensorProductEquivTensorSquare_symm_tprod,
+    TauCeti.tensorProductEquivTensorSquare_symm_tprod]
+  rfl
+
+/-- Antisymmetrization commutes with linear maps of the coefficient module. -/
+theorem antisymmetrizeTwo_comp_map {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) :
+    antisymmetrizeTwo ∘ₗ map 2 f = TensorProduct.map f f ∘ₗ antisymmetrizeTwo := by
+  apply linearMap_ext_ιMulti_two
+  intro u v
+  simp only [LinearMap.comp_apply, map_apply_ιMulti_two, antisymmetrizeTwo_ιMulti,
+    map_sub, TensorProduct.map_tmul]
 
 end exteriorPower
 

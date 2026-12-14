@@ -5,25 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
-public import TauCeti.LinearAlgebra.TensorSquare
 public import TauCeti.LinearAlgebra.PiTensorProduct.TensorProduct
-import TauCeti.Data.Fin.Basic
-import TauCeti.LinearAlgebra.ExteriorPower.Square
+public import TauCeti.LinearAlgebra.ExteriorPower.Square
 import TauCeti.LinearAlgebra.SymmetricPower.Basic
 public import TauCeti.LinearAlgebra.TensorPower.InvariantBasis
 
 /-!
 # Determinant insertion on symmetric tensors
 
-For a finite free module, send a symmetric tensor of exterior squares to a pair of
-symmetric tensors by applying exterior antisymmetrization in each slot, collecting
-the two strands, and summing over permutations of the right strand. The sum
-produces invariance in both strands because the input is invariant under simultaneous
-permutation. On a rank-two module this is the determinant insertion used in the
-Clebsch–Gordan construction of [Kings–Loeffler–Zerbes, §5.1]
-(https://arxiv.org/abs/1501.03289v2).
+For a finite free module, send a symmetric tensor of exterior squares to the tensor
+product of two modules of symmetric tensors. Apply exterior antisymmetrization in each slot,
+collect the two strands, and sum over permutations of the right strand. Invariance under
+simultaneous permutation of the strands gives invariance in each strand after summation.
+
+On a rank-two module this is the determinant factor of the Clebsch–Gordan construction of
+[Kings–Loeffler–Zerbes, §5.1](https://arxiv.org/abs/1501.03289v2).
+The pure tensor power of an ordered wedge `u ∧ v` goes to the divided shuffle power of
+`u ⊗ v − v ⊗ u`. The construction is integral: the full sum over permutations of both
+strands is `j!` times the single-strand sum, because the simultaneous permutations already
+fix the regrouped tensor. For an ordered basis wedge the coefficient of
+`u^[j] ⊗ v^[j]` is `j!`, in agreement in magnitude with the extreme coefficient of
+KLZ Proposition 5.1.2 at `k = k′ = j`, which reads the opposite strand order.
 -/
 
 public section
@@ -36,32 +39,10 @@ namespace TensorPower
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] {n : ℕ}
 
-private noncomputable def wedgeToTensor : ⋀[R]^2 M →ₗ[R] M ⊗[R] M :=
-  (TauCeti.tensorProductEquivTensorSquare R M).symm.toLinearMap ∘ₗ
-    exteriorPower.toTensorPower R M 2
-
-@[simp]
-private theorem wedgeToTensor_ιMulti (u v : M) :
-    wedgeToTensor (exteriorPower.ιMulti R 2 ![u, v]) = u ⊗ₜ v - v ⊗ₜ u := by
-  have h : (fun i ↦ (![u, v] : Fin 2 → M) (Equiv.swap 0 1 i)) = ![v, u] := by
-    ext i
-    fin_cases i <;> simp
-  simp only [wedgeToTensor, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  rw [exteriorPower.toTensorPower_apply_ιMulti, Equiv.Perm.univ_fin_two,
-    Finset.sum_insert (by decide), Finset.sum_singleton, Equiv.Perm.sign_swap (by decide)]
-  simp [h, sub_eq_add_neg]
-
-private theorem wedgeToTensor_comp_map (f : M →ₗ[R] N) :
-    wedgeToTensor ∘ₗ exteriorPower.map 2 f = TensorProduct.map f f ∘ₗ wedgeToTensor := by
-  apply exteriorPower.linearMap_ext_ιMulti_two
-  intro u v
-  simp only [LinearMap.comp_apply, exteriorPower.map_apply_ιMulti_two, wedgeToTensor_ιMulti,
-    map_sub, TensorProduct.map_tmul]
-
 private noncomputable def determinantInsertionUnrestricted (x : symmetricTensors R (⋀[R]^2 M) n) :
     (⨂[R]^n M) ⊗[R] (⨂[R]^n M) :=
   tensorDistribEquiv R (fun _ : Fin n ↦ M) (fun _ ↦ M)
-    (PiTensorProduct.map (fun _ ↦ wedgeToTensor) (x : ⨂[R]^n (⋀[R]^2 M)))
+    (PiTensorProduct.map (fun _ ↦ exteriorPower.antisymmetrizeTwo) (x : ⨂[R]^n (⋀[R]^2 M)))
 
 private theorem determinantInsertionUnrestricted_diagonal (x : symmetricTensors R (⋀[R]^2 M) n)
     (σ : Equiv.Perm (Fin n)) :
@@ -69,7 +50,7 @@ private theorem determinantInsertionUnrestricted_diagonal (x : symmetricTensors 
         (reindex R (fun _ ↦ M) σ).toLinearMap (determinantInsertionUnrestricted x) =
       determinantInsertionUnrestricted x := by
   rw [determinantInsertionUnrestricted, ← tensorDistribEquiv_reindex,
-    ← PiTensorProduct.map_reindex (fun _ ↦ wedgeToTensor),
+    ← PiTensorProduct.map_reindex (fun _ ↦ exteriorPower.antisymmetrizeTwo),
     (mem_symmetricTensors.mp x.property) σ]
 
 private noncomputable def determinantInsertionAmbient (R M : Type*) [CommRing R]
@@ -78,7 +59,8 @@ private noncomputable def determinantInsertionAmbient (R M : Type*) [CommRing R]
   TensorProduct.map LinearMap.id
     (SymmetricPower.toTensorPower R (Fin n) M ∘ₗ SymmetricPower.mk R (Fin n) M) ∘ₗ
     (tensorDistribEquiv R (fun _ : Fin n ↦ M) (fun _ ↦ M)).toLinearMap ∘ₗ
-    PiTensorProduct.map (fun _ ↦ wedgeToTensor) ∘ₗ (symmetricTensors R (⋀[R]^2 M) n).subtype
+    PiTensorProduct.map (fun _ ↦ exteriorPower.antisymmetrizeTwo) ∘ₗ
+      (symmetricTensors R (⋀[R]^2 M) n).subtype
 
 private theorem determinantInsertionAmbient_eq_sum (x : symmetricTensors R (⋀[R]^2 M) n) :
     determinantInsertionAmbient R M n x =
@@ -93,7 +75,8 @@ private theorem determinantInsertionAmbient_eq_sum (x : symmetricTensors R (⋀[
     induction z using TensorProduct.inductionOn with
     | tmul u v => simp [TensorProduct.tmul_sum]
     | add u v hu hv => simp [hu, hv, Finset.sum_add_distrib]
-  exact h
+  simpa only [determinantInsertionAmbient, determinantInsertionUnrestricted, z,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply] using h
 
 private theorem determinantInsertionAmbient_reindex (x : symmetricTensors R (⋀[R]^2 M) n)
     (σ τ : Equiv.Perm (Fin n)) :
@@ -106,14 +89,12 @@ private theorem determinantInsertionAmbient_reindex (x : symmetricTensors R (⋀
   have hcomp (a b : Equiv.Perm (Fin n)) :
       (reindex R (fun _ ↦ M) a).toLinearMap ∘ₗ (reindex R (fun _ ↦ M) b).toLinearMap =
         (reindex R (fun _ ↦ M) (a * b)).toLinearMap :=
-    LinearMap.ext fun z ↦ reindex_reindex b a z
+    congrArg LinearEquiv.toLinearMap (reindex_trans b a)
   conv_lhs => rw [← determinantInsertionUnrestricted_diagonal x σ⁻¹]
-  have hone : (reindex R (fun _ : Fin n ↦ M) (1 : Equiv.Perm (Fin n))).toLinearMap =
-      LinearMap.id := by
-    exact congrArg LinearEquiv.toLinearMap (reindex_refl (R := R) (s := fun _ : Fin n ↦ M))
-  simp only [TensorProduct.map_map, LinearMap.id_comp, hcomp, mul_inv_cancel, hone,
-    Equiv.trans_apply]
-  rfl
+  simp only [TensorProduct.map_map, LinearMap.id_comp, hcomp, mul_inv_cancel,
+    Equiv.Perm.one_def, reindex_refl, LinearEquiv.refl_toLinearMap, Equiv.trans_apply,
+    Equiv.coe_mulLeft, Equiv.coe_mulRight]
+  rw [_root_.mul_assoc τ ρ (σ⁻¹)]
 
 private theorem determinantInsertionAmbient_mem_range {ι : Type*} [Finite ι]
     (b : Basis ι R M) (x : symmetricTensors R (⋀[R]^2 M) n) :
@@ -157,11 +138,10 @@ theorem map_subtype_symmetricDeterminantInsertion
       ∑ σ : Equiv.Perm (Fin n),
         TensorProduct.map LinearMap.id (reindex R (fun _ ↦ M) σ).toLinearMap
           (tensorDistribEquiv R (fun _ : Fin n ↦ M) (fun _ ↦ M)
-            (PiTensorProduct.map (fun _ : Fin n ↦
-              (TauCeti.tensorProductEquivTensorSquare R M).symm.toLinearMap ∘ₗ
-                exteriorPower.toTensorPower R M 2) (x : ⨂[R]^n (⋀[R]^2 M)))) := by
+            (PiTensorProduct.map (fun _ : Fin n ↦ exteriorPower.antisymmetrizeTwo)
+              (x : ⨂[R]^n (⋀[R]^2 M)))) := by
   rw [map_subtype_symmetricDeterminantInsertion_aux, determinantInsertionAmbient_eq_sum]
-  rfl
+  simp only [determinantInsertionUnrestricted]
 
 omit [Module.Free R M] [Module.Finite R M] in
 private theorem determinantInsertionUnrestricted_map (f : M →ₗ[R] N)
@@ -170,7 +150,7 @@ private theorem determinantInsertionUnrestricted_map (f : M →ₗ[R] N)
       TensorProduct.map (PiTensorProduct.map fun _ ↦ f) (PiTensorProduct.map fun _ ↦ f)
         (determinantInsertionUnrestricted x) := by
   simp only [determinantInsertionUnrestricted, coe_mapSymmetricTensors_apply,
-    ← LinearMap.comp_apply, ← PiTensorProduct.map_comp, wedgeToTensor_comp_map]
+    ← LinearMap.comp_apply, ← PiTensorProduct.map_comp, exteriorPower.antisymmetrizeTwo_comp_map]
   rw [PiTensorProduct.map_comp, LinearMap.comp_apply, tensorDistribEquiv_map]
 
 /-- Determinant insertion commutes with linear maps of finite free coefficient modules,
@@ -207,7 +187,7 @@ theorem repr_symmetricDeterminantInsertion_tprod_wedge {ι : Type*} [Finite ι]
   classical
   rw [← repr_map_symmetricTensors_subtype b b, map_subtype_symmetricDeterminantInsertion,
     map_sum, Finsupp.finsetSum_apply]
-  simp only [map_tprod, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  simp only [map_tprod]
   let B := (Basis.piTensorProduct fun _ : Fin n ↦ b).tensorProduct
     (Basis.piTensorProduct fun _ : Fin n ↦ b)
   have hrepr (s t : Fin n → ι) (z : ⨂[R] _ : Fin n, M ⊗[R] M) :
@@ -225,13 +205,11 @@ theorem repr_symmetricDeterminantInsertion_tprod_wedge {ι : Type*} [Finite ι]
     exact LinearMap.congr_fun h z
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   have hid : (reindex R (fun _ : Fin n ↦ M) (Equiv.refl (Fin n))).toLinearMap =
-      LinearMap.id := by rw [reindex_refl]; rfl
+      LinearMap.id := by rw [reindex_refl, LinearEquiv.refl_toLinearMap]
   rw [← hid, repr_map_reindex_tensorPower b b, hrepr, Basis.piTensorProduct_repr_tprod_apply]
   apply Finset.prod_congr rfl
   intro i _
-  have hw := wedgeToTensor_ιMulti (R := R) u v
-  simp only [wedgeToTensor, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hw
-  simp only [Function.comp_apply, Equiv.refl_apply, hw, map_sub,
+  simp only [Function.comp_apply, Equiv.refl_apply, exteriorPower.antisymmetrizeTwo_ιMulti, map_sub,
     Finsupp.sub_apply, Basis.tensorProduct_repr_tmul_apply, smul_eq_mul, mul_comm]
 
 /-- The coefficient of the two opposite constant words is the factorial of the degree,

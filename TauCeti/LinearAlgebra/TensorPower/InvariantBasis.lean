@@ -15,6 +15,11 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 A basis of the coefficient module gives a basis of the symmetric tensors indexed by multisets.
 Each basis vector has coefficient one on every word in its multiset and zero elsewhere.
+
+For finite bases, the tensor product of the two invariant submodules injects into the
+ambient tensor product. Its image consists of tensors invariant under independent
+permutations of the two words. This criterion lets ambient constructions factor through
+the tensor product of the symmetric tensors.
 -/
 
 public section
@@ -22,51 +27,65 @@ public section
 open Module PiTensorProduct TensorPower
 open scoped TensorProduct
 
+private theorem apply_surjInv_ofFn {κ X : Type*} {n : ℕ} (f : (Fin n → κ) → X)
+    (hf : ∀ σ : Equiv.Perm (Fin n), ∀ v, f (v ∘ σ) = f v) (v : Fin n → κ) :
+    f (Function.surjInv Sym.ofFn_surjective (Sym.ofFn v)) = f v := by
+  obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.mp
+    (Function.surjInv_eq Sym.ofFn_surjective (Sym.ofFn v))
+  exact (hf σ (Function.surjInv Sym.ofFn_surjective (Sym.ofFn v))).symm.trans (congrArg f hσ)
+
 namespace Module.Basis
 
 variable {R M κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {n : ℕ}
 
-/-- A symmetric tensor is determined by one coordinate for each multiset of basis letters. -/
-private noncomputable def symmetricTensorsEquivFun (b : Basis κ R M) [Finite κ] :
-    symmetricTensors R M n ≃ₗ[R] (Sym κ n → R) := by
-  classical
+private noncomputable def symmetricTensorsRead (b : Basis κ R M) :
+    symmetricTensors R M n →ₗ[R] (Sym κ n → R) where
+  toFun x s := (Basis.piTensorProduct (fun _ : Fin n ↦ b)).repr (x : ⨂[R]^n M)
+    (Function.surjInv Sym.ofFn_surjective s)
+  map_add' := by intros; ext; simp
+  map_smul' := by intros; ext; simp
+
+private theorem symmetricTensorsRead_ofFn (b : Basis κ R M)
+    (x : TensorPower.symmetricTensors R M n) (v : Fin n → κ) :
+    symmetricTensorsRead b x (Sym.ofFn v) =
+      (Basis.piTensorProduct (fun _ ↦ b)).repr (x : ⨂[R]^n M) v := by
+  simpa only [symmetricTensorsRead, LinearMap.coe_mk, AddHom.coe_mk] using
+    apply_surjInv_ofFn _ ((mem_symmetricTensors_iff_repr b).mp x.property) v
+
+private noncomputable def symmetricTensorsWrite (b : Basis κ R M) [Finite κ] :
+    (Sym κ n → R) →ₗ[R] symmetricTensors R M n := by
   let B := Basis.piTensorProduct (fun _ : Fin n ↦ b)
-  let w := Function.surjInv (Sym.ofFn_surjective (α := κ) (n := n))
-  have hw : ∀ s, Sym.ofFn (w s) = s := Function.surjInv_eq _
-  let read : symmetricTensors R M n →ₗ[R] (Sym κ n → R) :=
-    { toFun := fun x s ↦ B.equivFun x (w s)
-      map_add' := by intros; ext; simp
-      map_smul' := by intros; ext; simp }
   let expand : (Sym κ n → R) →ₗ[R] ((Fin n → κ) → R) :=
     { toFun := fun c v ↦ c (Sym.ofFn v)
       map_add' := by intros; rfl
       map_smul' := by intros; rfl }
   let write := B.equivFun.symm.toLinearMap ∘ₗ expand
-  have hwrite (c : Sym κ n → R) (v : Fin n → κ) : B.repr (write c) v = c (Sym.ofFn v) := by
-    rw [← B.equivFun_apply]
-    exact congrFun (B.equivFun.apply_symm_apply (expand c)) v
-  let writeSym := write.codRestrict (symmetricTensors R M n) fun c ↦ by
-    refine (mem_symmetricTensors_iff_repr b).mpr fun σ v ↦ ?_
-    rw [hwrite _ (v ∘ σ), hwrite _ v, Sym.ofFn_comp_perm]
-  refine LinearEquiv.ofLinearMap read writeSym ?_ ?_
-  · apply LinearMap.ext
-    intro c
-    funext s
-    have he : B.equivFun (write c) (w s) = c s := by
-      simp only [Basis.equivFun_apply, hwrite, hw]
-    exact he
-  · apply LinearMap.ext
-    intro x
-    apply Subtype.ext
-    apply B.ext_elem
-    intro v
-    rw [LinearMap.comp_apply, LinearMap.id_apply]
-    -- The choice of a representative word is immaterial on invariant tensors.
-    have h := (mem_symmetricTensors_iff_repr b).mp x.property
-    obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.mp (hw (Sym.ofFn v))
-    have he := h σ (w (Sym.ofFn v))
-    rw [hσ] at he
-    exact (hwrite (read x) v).trans ((congrFun (B.equivFun_apply _) _).trans he.symm)
+  refine write.codRestrict _ fun c ↦ (mem_symmetricTensors_iff_repr b).mpr fun σ v ↦ ?_
+  change B.repr (write c) (v ∘ σ) = B.repr (write c) v
+  simp [write, ← Basis.equivFun_apply, expand, Sym.ofFn_comp_perm]
+
+private theorem symmetricTensorsWrite_repr (b : Basis κ R M) [Finite κ]
+    (c : Sym κ n → R) (v : Fin n → κ) :
+    (Basis.piTensorProduct (fun _ ↦ b)).repr
+      (symmetricTensorsWrite b c : ⨂[R]^n M) v = c (Sym.ofFn v) := by
+  simp [symmetricTensorsWrite, ← Basis.equivFun_apply]
+
+/-- A symmetric tensor is determined by one coordinate for each multiset of basis letters. -/
+private noncomputable def symmetricTensorsEquivFun (b : Basis κ R M) [Finite κ] :
+    symmetricTensors R M n ≃ₗ[R] (Sym κ n → R) :=
+  LinearEquiv.ofLinearMap (symmetricTensorsRead b) (symmetricTensorsWrite b)
+    (LinearMap.ext fun c ↦ funext fun s ↦ by
+      obtain ⟨v, rfl⟩ := Sym.ofFn_surjective s
+      rw [LinearMap.comp_apply, LinearMap.id_apply, symmetricTensorsRead_ofFn,
+        symmetricTensorsWrite_repr])
+    (LinearMap.ext fun x ↦ Subtype.ext <| (Basis.piTensorProduct fun _ ↦ b).ext_elem fun v ↦ by
+      rw [LinearMap.comp_apply, LinearMap.id_apply, symmetricTensorsWrite_repr,
+        symmetricTensorsRead_ofFn])
+
+private theorem symmetricTensorsEquivFun_apply (b : Basis κ R M) [Finite κ]
+    (x : TensorPower.symmetricTensors R M n) (s : Sym κ n) :
+    b.symmetricTensorsEquivFun x s = symmetricTensorsRead b x s := by
+  rw [symmetricTensorsEquivFun, LinearEquiv.coe_ofLinearMap]
 
 /-- The multiset basis of the symmetric tensors, with coefficient one on each word of the
 given multiset. -/
@@ -77,24 +96,19 @@ noncomputable def symmetricTensors (b : Basis κ R M) [Finite κ] (n : ℕ) :
   exact Basis.ofEquivFun b.symmetricTensorsEquivFun
 
 /-- Read a multiset coordinate of an invariant tensor at any word representing it. -/
+@[simp]
 theorem symmetricTensors_repr_ofFn (b : Basis κ R M) [Finite κ]
     (x : TensorPower.symmetricTensors R M n) (v : Fin n → κ) :
     (b.symmetricTensors n).repr x (Sym.ofFn v) =
       (Basis.piTensorProduct (fun _ ↦ b)).repr (x : ⨂[R]^n M) v := by
   classical
   let := Fintype.ofFinite κ
-  rw [symmetricTensors, Basis.ofEquivFun_repr_apply]
-  let w := Function.surjInv (Sym.ofFn_surjective (α := κ) (n := n)) (Sym.ofFn v)
-  have hw : Sym.ofFn w = Sym.ofFn v := Function.surjInv_eq _ _
-  obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.mp hw
-  have h := (mem_symmetricTensors_iff_repr b).mp x.property σ w
-  rw [hσ] at h
-  -- The forward equivalence reads the coordinate at the chosen word.
-  exact (congrFun (Basis.equivFun_apply (Basis.piTensorProduct fun _ : Fin n ↦ b) _) _).trans h.symm
+  rw [symmetricTensors, Basis.ofEquivFun_repr_apply, symmetricTensorsEquivFun_apply,
+    symmetricTensorsRead_ofFn]
 
 /-- The word coordinate of a multiset basis vector is its indicator function. -/
 @[simp]
-theorem repr_symmetricTensors_apply (b : Basis κ R M) [Finite κ] [DecidableEq κ]
+theorem piTensorProduct_repr_coe_symmetricTensors (b : Basis κ R M) [Finite κ] [DecidableEq κ]
     (s : Sym κ n) (v : Fin n → κ) :
     (Basis.piTensorProduct (fun _ ↦ b)).repr (↑(b.symmetricTensors n s) : ⨂[R]^n M) v =
       if s = Sym.ofFn v then 1 else 0 := by
@@ -122,7 +136,7 @@ theorem repr_map_symmetricTensors_subtype (b : Basis κ R M) (c : Basis ι R N)
         (Sym.ofFn v, Sym.ofFn w) := by
   induction x using TensorProduct.inductionOn with
   | tmul x y =>
-    simp [Basis.tensorProduct_repr_tmul_apply, Basis.symmetricTensors_repr_ofFn]
+    simp [Basis.tensorProduct_repr_tmul_apply]
   | add x y hx hy => simp [hx, hy]
 
 /-- For modules with finite bases, the tensor of the inclusions of the invariant submodules
@@ -165,15 +179,11 @@ theorem mem_range_map_symmetricTensors_subtype_iff (b : Basis κ R M) (c : Basis
     rintro ⟨s, t⟩
     rw [repr_map_symmetricTensors_subtype b c, ← C.equivFun_apply]
     simp only [LinearEquiv.apply_symm_apply]
-    obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.mp
-      (Function.surjInv_eq (Sym.ofFn_surjective (α := κ) (n := m)) (Sym.ofFn s))
-    obtain ⟨τ, hτ⟩ := Sym.ofFn_eq_ofFn_iff.mp
-      (Function.surjInv_eq (Sym.ofFn_surjective (α := ι) (n := n)) (Sym.ofFn t))
-    have hs : u (Sym.ofFn s) ∘ σ = s := hσ
-    have ht : v (Sym.ofFn t) ∘ τ = t := hτ
-    have he := h (u (Sym.ofFn s)) (v (Sym.ofFn t)) σ τ
-    rw [hs, ht] at he
-    exact he.symm
+    change B.repr z (u (Sym.ofFn s), v (Sym.ofFn t)) = B.repr z (s, t)
+    rw [apply_surjInv_ofFn (fun s' ↦ B.repr z (s', v (Sym.ofFn t)))
+      (fun σ s' ↦ by simpa using h s' (v (Sym.ofFn t)) σ (Equiv.refl _)),
+      apply_surjInv_ofFn (fun t' ↦ B.repr z (s, t'))
+        (fun τ t' ↦ by simpa using h s t' (Equiv.refl _) τ)]
 
 /-- Reindexing each tensor factor reindexes the corresponding word coordinate. -/
 theorem repr_map_reindex_tensorPower (b : Basis κ R M) (c : Basis ι R N)
