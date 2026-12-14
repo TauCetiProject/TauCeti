@@ -120,4 +120,24 @@ theorem eigenvalues_sub_mem_convexHull (hT : T.IsSymmetric) (hS : S.IsSymmetric)
   have h := hS.eigenvalues_add_sub_mem_convexHull (hT.sub hS) hn
   rwa [eigenvalues_congr (add_sub_cancel S T) (hS.add (hT.sub hS)) hT hn] at h
 
+/-- **Ky Fan's majorization in convex-hull form.** The decreasing eigenvalues of `T - S` lie in
+the convex hull of the permutations of `λ↓(T) - λ↑(S)`, where `λ↑(S)ᵢ = λ↓(S)_{n-1-i}`. -/
+theorem eigenvalues_sub_mem_convexHull_sub_rev (hT : T.IsSymmetric) (hS : S.IsSymmetric)
+    (hn : finrank 𝕜 E = n) :
+    (hT.sub hS).eigenvalues hn ∈ convexHull ℝ (Set.range fun σ : Equiv.Perm (Fin n) ↦
+      (fun i ↦ hT.eigenvalues hn i - hS.eigenvalues hn i.rev) ∘ σ) := by
+  -- Write `T - S = T + (-S)`; the decreasing eigenvalues of `-S` are `-λ↑(S)`.
+  have hw : (fun i ↦ hT.eigenvalues hn i - hS.eigenvalues hn i.rev) =
+      hT.eigenvalues hn + hS.neg.eigenvalues hn := by
+    ext i
+    rw [Pi.add_apply, hS.eigenvalues_neg hn, sub_eq_add_neg]
+  have hx : (hT.sub hS).eigenvalues hn = (hT.add hS.neg).eigenvalues hn :=
+    eigenvalues_congr (sub_eq_add_neg T S) _ _ hn
+  rw [hw, hx, TauCeti.mem_convexHull_range_comp_perm_iff_of_antitone
+    (w := hT.eigenvalues hn + hS.neg.eigenvalues hn)
+    ((hT.eigenvalues_antitone hn).add (hS.neg.eigenvalues_antitone hn))
+    ((hT.add hS.neg).eigenvalues_antitone hn)]
+  refine ⟨fun k ↦ ?_, by rw [sum_eigenvalues_add hT hS.neg hn, ← sum_add_distrib]; rfl⟩
+  simpa only [TauCeti.prefixSum_add] using hT.prefixSum_eigenvalues_add_le hS.neg hn k
+
 end LinearMap.IsSymmetric
