@@ -149,8 +149,13 @@ theorem restrict_separatingRight_iff_disjoint_orthogonal {B : LinearMap.BilinFor
     {W : Submodule K V} :
     (B.restrict W).SeparatingRight ↔ Disjoint W (B.orthogonal W) := by
   rw [Submodule.disjoint_def]
-  refine ⟨fun h x hx hx' ↦ ?_, fun h x hx ↦ Subtype.ext <| h x x.property fun y hy ↦ hx ⟨y, hy⟩⟩
-  simpa using congrArg Subtype.val (h ⟨x, hx⟩ fun y ↦ (mem_orthogonal_iff.mp hx') y y.property)
+  constructor
+  · intro h x hx hx'
+    have hzero := mem_orthogonal_iff.mp hx'
+    exact congrArg Subtype.val (h ⟨x, hx⟩ fun y ↦ by simpa using hzero y y.property)
+  · intro h x hx
+    refine Subtype.ext (h x x.property (mem_orthogonal_iff.mpr fun y hy ↦ ?_))
+    simpa using hx ⟨y, hy⟩
 
 /-- For a reflexive form, the restriction to a submodule is nondegenerate exactly when the
 submodule meets its orthogonal complement only in zero. Unlike
@@ -484,9 +489,9 @@ theorem nondegenerate_restrict_orthogonal_of_sup_eq_top {B : LinearMap.BilinForm
     (hB : B.IsRefl) (hsep : B.SeparatingRight) {S : Submodule K V}
     (hS : S ⊔ B.orthogonal S = ⊤) : (B.restrict (B.orthogonal S)).Nondegenerate := by
   rw [restrict_nondegenerate_iff_disjoint_orthogonal hB, disjoint_iff]
-  unfold orthogonal at hS ⊢
-  rw [← Submodule.orthogonalBilin_sup, hS, Submodule.orthogonalBilin_top_eq_ker]
-  exact separatingRight_iff_flip_ker_eq_bot.mp hsep
+  have h := Submodule.orthogonalBilin_sup (B := B) S (B.orthogonal S)
+  rw [hS, Submodule.orthogonalBilin_top_eq_ker, separatingRight_iff_flip_ker_eq_bot.mp hsep] at h
+  simpa only [orthogonal] using h.symm
 
 /-- If a submodule and its orthogonal complement span the ambient module of a right-separating
 reflexive form, the submodule equals its double orthogonal complement. -/
@@ -498,7 +503,8 @@ theorem orthogonal_orthogonal_of_sup_eq_top (B : LinearMap.BilinForm K V)
   intro x hx
   obtain ⟨s, hs, t, ht, rfl⟩ := Submodule.mem_sup.mp (hS ▸ Submodule.mem_top (x := x))
   have ht0 : t = 0 := congrArg Subtype.val <| hnd.2 ⟨t, ht⟩ fun u ↦ by
-    simpa [hB.eq_zero (u.property s hs)] using hx u u.property
+    have hus := hB.eq_zero (mem_orthogonal_iff.mp u.property s hs)
+    simpa [hus] using mem_orthogonal_iff.mp hx u u.property
   simpa [ht0] using hs
 
 /-- The perfect-pairing identification with the dual sends the dual annihilator of a
@@ -507,9 +513,11 @@ theorem map_dualAnnihilator_toPerfPair_symm (B : LinearMap.BilinForm K V) [B.IsP
     (hB : B.IsRefl) (S : Submodule K V) :
     S.dualAnnihilator.map B.toPerfPair.symm.toLinearMap = B.orthogonal S := by
   rw [Submodule.map_equiv_eq_comap_symm, LinearEquiv.symm_symm]
-  -- The forward equivalence of a perfect pairing is the form itself.
-  exact (Submodule.comap_dualAnnihilator_eq_orthogonalBilin B.flip S).trans
-    (LinearMap.IsRefl.orthogonalBilin_flip hB S)
+  have hmap : B.toPerfPair.toLinearMap = B := LinearMap.ext B.toLinearMap_toPerfPair
+  rw [hmap]
+  simpa only [LinearMap.flip_flip, orthogonal] using
+    (Submodule.comap_dualAnnihilator_eq_orthogonalBilin (LinearMap.flip B) S).trans
+      (LinearMap.IsRefl.orthogonalBilin_flip hB S)
 
 end LinearMap.BilinForm
 
@@ -598,15 +606,18 @@ theorem isPerfPair_restrict_of_isCompl_orthogonal
     LinearMap.IsPerfPair.of_bijective (LinearMap.flip (B.restrict S)) ⟨?_, ?_⟩
   · exact (restrict_separatingRight_iff_disjoint_orthogonal.mpr hS.disjoint).flip_injective
   · let F := S.dualRestrict.comp (LinearMap.flip B)
+    have hdual : Function.Surjective S.dualRestrict := by
+      simpa only [Function.Surjective, Submodule.dualRestrict_def, LinearMap.dualMap_apply'] using
+        LinearMap.surjective_comp_subtype_of_isComplemented (M := R) ⟨_, hS⟩
     have hF : Function.Surjective F :=
-      (LinearMap.surjective_comp_subtype_of_isComplemented (M := R) ⟨_, hS⟩).comp
-        (LinearMap.IsPerfPair.bijective_right B).surjective
+      hdual.comp (LinearMap.IsPerfPair.bijective_right B).surjective
     have hker : LinearMap.ker F = B.orthogonal S := by
       rw [LinearMap.ker_comp, Submodule.dualRestrict_ker_eq_dualAnnihilator]
-      exact Submodule.comap_dualAnnihilator_eq_orthogonalBilin B S
-    -- Restricting F to S gives the flipped restricted form.
-    change Function.Surjective (F.domRestrict S)
-    rw [LinearMap.surjective_domRestrict_iff hF, hker]
+      simpa only [orthogonal] using Submodule.comap_dualAnnihilator_eq_orthogonalBilin B S
+    have hrestrict : LinearMap.flip (B.restrict S) = F.domRestrict S := by
+      ext x y
+      simp [F]
+    rw [hrestrict, LinearMap.surjective_domRestrict_iff hF, hker]
     exact hS.codisjoint
 
 /-- Adjoining an orthogonal summand to an internal orthogonal decomposition of its complement

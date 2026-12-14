@@ -220,9 +220,8 @@ private theorem exists_forall_transvection_mem_commutator (hQ : (polarBilin Q).N
       transvection Q hu hux ∈
         ⁅elementaryOrthogonalGroup Q, elementaryOrthogonalGroup Q⁆ := by
   obtain ⟨e₁, h₁, e₂, h₂, hli⟩ := Submodule.exists_linearIndependent_pair_of_two_le_finrank hW₂
-  obtain ⟨p, hp⟩ := hQ.1.exists_forall_apply_eq hli ![0, 1]
-  obtain ⟨he₁p, he₂p⟩ : polar Q e₁ p = 0 ∧ polar Q e₂ p = 1 := by
-    simpa [Fin.forall_fin_succ, polarBilin_apply_apply] using hp
+  obtain ⟨p, he₁p, he₂p⟩ := hQ.1.exists_apply_eq_and_apply_eq hli 0 1
+  simp only [polarBilin_apply_apply] at he₁p he₂p
   obtain ⟨a, b, ha₁, hb₁, ha₂, hb₂, ha₃, hb₃, -, hab⟩ :=
     exists_apply_ne_zero_and_polar_eq_one_of_four_lt_rank hQ hV e₁ (hW.polar_eq_zero h₂ h₂)
       (he₂p.trans_ne one_ne_zero)

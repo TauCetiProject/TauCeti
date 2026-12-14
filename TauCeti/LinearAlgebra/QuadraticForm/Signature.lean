@@ -751,9 +751,8 @@ theorem card_le_sigPos_toQuadraticMap_of_iIsOrtho {ι : Type*} [Fintype ι]
   have hc : c ≠ 0 := by
     rintro rfl
     exact hx0 (by simp)
-  have hcv : B.iIsOrtho fun j ↦ c j • v j := by
-    unfold iIsOrtho at hv ⊢
-    exact hv.smul c
+  have hcv : B.iIsOrtho fun j ↦ c j • v j :=
+    iIsOrtho_def.mpr fun j k hjk ↦ by simp [iIsOrtho_def.mp hv j k hjk]
   rw [QuadraticMap.restrict_apply, LinearMap.BilinMap.toQuadraticMap_apply, hcv.apply_sum_sum]
   refine ((QuadraticMap.posDef_weightedSumSquares_iff _).2 hpos c hc).trans_eq ?_
   rw [QuadraticMap.weightedSumSquares_apply]

@@ -38,6 +38,8 @@ target.
   the origin is a bijection onto the dual.
 * `LinearMap.SeparatingLeft.exists_forall_apply_eq`: a left-separating bilinear pairing over a
   field realizes prescribed values on any finite linearly independent family.
+* `LinearMap.SeparatingLeft.exists_apply_eq_and_apply_eq`: prescribe the two values on an
+  independent pair and obtain the two equations directly.
 * `LinearMap.SeparatingLeft.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero`: through a
   left-separating form, some vector pairs to zero with `u` and nontrivially with two given vectors
   that are not multiples of `u`.
@@ -149,6 +151,15 @@ theorem SeparatingLeft.exists_forall_apply_eq {K V W : Type*}
   obtain ⟨w, hw⟩ := (hv.map' B (separatingLeft_iff_ker_eq_bot.mp hB)).pi_surjective c
   exact ⟨w, fun i ↦ by simpa only [LinearMap.pi_apply, Function.comp_apply] using congrFun hw i⟩
 
+/-- A left-separating bilinear pairing realizes any two prescribed values on an independent
+pair. Neither space needs to be finite-dimensional. -/
+theorem SeparatingLeft.exists_apply_eq_and_apply_eq {K V W : Type*}
+    [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+    {B : V →ₗ[K] W →ₗ[K] K} (hB : B.SeparatingLeft) {u v : V}
+    (hli : LinearIndependent K ![u, v]) (a b : K) : ∃ w, B u w = a ∧ B v w = b := by
+  obtain ⟨w, hw⟩ := hB.exists_forall_apply_eq hli ![a, b]
+  exact ⟨w, by simpa [Fin.forall_fin_succ] using hw⟩
+
 /-- **A vector orthogonal to `u` and to neither of two vectors off the line of `u`.** Over a
 field, let `B` pair `V` with `W` and separate the vectors of `V`. If neither `x` nor `y` is a
 multiple of `u`, there is `w` with `B u w = 0`, `B x w ≠ 0` and `B y w ≠ 0`: neither `B x` nor
@@ -163,10 +174,9 @@ theorem SeparatingLeft.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero 
     rcases eq_or_ne u 0 with rfl | hu
     · obtain ⟨w, hw⟩ := hB.exists_apply_ne_zero (x := t) (by simpa using ht)
       exact ⟨w, by simp, hw⟩
-    · obtain ⟨w, hw⟩ := hB.exists_forall_apply_eq
+    · obtain ⟨w, huw, htw⟩ := hB.exists_apply_eq_and_apply_eq
         ((LinearIndependent.pair_iff' hu).mpr fun a ha =>
-          ht (Submodule.mem_span_singleton.mpr ⟨a, ha⟩)) ![0, 1]
-      obtain ⟨huw, htw⟩ : B u w = 0 ∧ B t w = 1 := by simpa [Fin.forall_fin_succ] using hw
+          ht (Submodule.mem_span_singleton.mpr ⟨a, ha⟩)) 0 1
       exact ⟨w, huw, htw.trans_ne one_ne_zero⟩
   obtain ⟨w₁, hw₁u, hw₁x⟩ := key hx
   obtain ⟨w₂, hw₂u, hw₂y⟩ := key hy
