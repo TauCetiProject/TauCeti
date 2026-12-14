@@ -144,7 +144,7 @@ theorem coe_convIndicator (a : R[G]) :
   induction a using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a a' ha ha' =>
-    rw [map_add, Submodule.coe_add, LocallyConstant.coe_add, ha, ha', coeff_add,
+    rw [map_add, Submodule.coe_add, FunLike.coe_add, ha, ha', coeff_add,
       Finsupp.sum_add_index' (fun _ ↦ Set.indicator_zero' _) fun _ _ _ ↦ Set.indicator_add' _ _ _]
   | single b c =>
     rw [coe_convIndicator_single, coeff_single,
@@ -178,7 +178,7 @@ theorem convIndicator_single_mul (g : G) (c : R) (a : R[G]) :
     classical
     ext x
     -- Both sides are `c c'` at the points of `gbU` and `0` elsewhere.
-    simp only [single_mul_single, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply,
+    simp only [single_mul_single, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply,
       compactlySupportedRep_apply_coe, coe_convIndicator_single, Set.indicator_apply,
       Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul, mul_inv_rev, mul_assoc, mul_ite, mul_zero]
 
@@ -187,7 +187,7 @@ theorem convIndicator_single_mul (g : G) (c : R) (a : R[G]) :
 theorem convIndicator_single_mul_apply (g : G) (c : R) (a : R[G]) (x : G) :
     (convIndicator R U hU (single g c * a) : LocallyConstant G R) x =
       c * (convIndicator R U hU a : LocallyConstant G R) (g⁻¹ * x) := by
-  rw [convIndicator_single_mul, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply,
+  rw [convIndicator_single_mul, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply,
     compactlySupportedRep_apply_coe, smul_eq_mul, smul_eq_mul]
 
 /-- **Right multiplication by elements of `U` does not change the test function**: for `k ∈ U`,
@@ -217,6 +217,19 @@ theorem mem_range_convIndicator_iff {f : compactlySupported R G R} :
       (compactlySupportedRightInvariantEquiv U hU f')
     refine ⟨ofCoeff a, compactlySupported.ext fun x ↦ ?_⟩
     rw [convIndicator_apply, ha, compactlySupportedRightInvariantEquiv_apply_mk]
+
+/-- Convolution with the indicator of `U ≤ K` vanishes outside `K` if the group-algebra
+input is supported on `K`. -/
+@[simp]
+theorem convIndicator_mapDomain_subtype_apply_of_notMem {K : Subgroup G}
+    (hUK : (U : Subgroup G) ≤ K) (a : R[K]) {x : G} (hx : x ∉ K) :
+    (convIndicator R U hU (mapDomain ((↑) : K → G) a) : LocallyConstant G R) x = 0 := by
+  classical
+  by_contra h
+  obtain ⟨y, hy, u, hu, rfl⟩ := Set.mem_mul.1 (support_convIndicator_subset _ h)
+  obtain ⟨k, _, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support (by
+    simpa only [coeff_mapDomain, Finset.mem_coe, ← Finsupp.mem_support_iff] using hy))
+  exact hx (K.mul_mem k.property (hUK hu))
 
 end Semiring
 

@@ -82,7 +82,8 @@ Unless stated otherwise, the declarations named below are in the namespace
   So the reduced form of `M` at `c` alone supplies the direct reduced form of `M × O⁻` at zero,
   without invoking the existence part of the Marsden–Weinstein–Meyer theorem for `M × O⁻`; this
   is the form that reduction in stages at zero
-  (`exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel`) takes for `Ψ`.
+  (`NormalSecondStageData.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel`) takes
+  for `Ψ`.
 
 All Lie group structures on the stabilizers `G_c` and `G_0` are arbitrary, and the theorem holds
 for every value `c`, whether or not it is fixed by the coadjoint action.
