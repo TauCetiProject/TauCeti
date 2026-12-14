@@ -185,6 +185,60 @@ theorem one_le_betaCubeRandom [NontrivialTopology E] (hp : p ≠ 0) (upper : Boo
     1 ≤ betaCubeRandom E upper p :=
   le_betaCubeRandom_iff.mpr fun _ h ↦ by exact_mod_cast h.one_le hp
 
+/-- A linear map with two-sided norm bounds pulls either dyadic randomized bound back
+with loss at most the product of the comparison constants. -/
+theorem CubeRandomBound.of_norm_bounds {F G : Type*}
+    [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+    [SeminormedAddCommGroup G] [NormedSpace ℝ G] {A B : ℝ≥0}
+    (h : CubeRandomBound G upper p C) (T : F →ₗ[ℝ] G)
+    (hlo : ∀ x, ‖x‖ ≤ A * ‖T x‖) (hhi : ∀ x, ‖T x‖ ≤ B * ‖x‖) :
+    CubeRandomBound F upper p (A * C * B) := by
+  intro n v
+  let d := fun i : Fin n ↦ paleyWalshIncrement (finiteWordBits n) v i
+  have hnorm {Ω : Type} [MeasurableSpace Ω] [Finite Ω] [MeasurableSingletonClass Ω]
+      (μ : Measure Ω) (f : Ω → F) :
+      eLpNorm f p μ ≤ A * eLpNorm (fun ω ↦ T (f ω)) p μ ∧
+      eLpNorm (fun ω ↦ T (f ω)) p μ ≤ B * eLpNorm f p μ := by
+    constructor <;> apply eLpNorm_le_mul_eLpNorm_of_ae_le_mul' .of_discrete (.of_forall _) p
+    · intro ω
+      simp only [eNorm_eq_nnNorm]
+      exact_mod_cast hlo (f ω)
+    · intro ω
+      simp only [eNorm_eq_nnNorm]
+      exact_mod_cast hhi (f ω)
+  have hmap (i : Fin n) :
+      paleyWalshIncrement (finiteWordBits n) (fun k a ↦ T (v k a)) i =
+        fun ω ↦ T (d i ω) := by
+    funext ω
+    simp only [d, paleyWalshIncrement_apply]
+    split <;> simp
+  have ht := h n (fun k a ↦ T (v k a))
+  dsimp only at ht ⊢
+  simp_rw [hmap, ← map_sum] at ht
+  have hrandom : rademacherELpNorm d p (uniformOn Set.univ) ≤
+      A * rademacherELpNorm (fun i ω ↦ T (d i ω)) p (uniformOn Set.univ) ∧
+      rademacherELpNorm (fun i ω ↦ T (d i ω)) p (uniformOn Set.univ) ≤
+        B * rademacherELpNorm d p (uniformOn Set.univ) := by
+    simp only [rademacherELpNorm_def, Units.smul_def, ← map_zsmul, ← map_sum]
+    constructor <;> apply eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p .of_discrete (.of_forall _)
+    · exact fun ε ↦ by simpa only [eNorm_eq_self] using (hnorm (uniformOn Set.univ)
+        (fun ω : Fin n → Bool ↦ ∑ i, (ε i : ℤ) • d i ω)).1
+    · exact fun ε ↦ by simpa only [eNorm_eq_self] using (hnorm (uniformOn Set.univ)
+        (fun ω : Fin n → Bool ↦ ∑ i, (ε i : ℤ) • d i ω)).2
+  have hpull := (hnorm (uniformOn Set.univ) (fun ω ↦ ∑ i, d i ω)).1
+  have hpush := (hnorm (uniformOn Set.univ) (fun ω ↦ ∑ i, d i ω)).2
+  cases upper <;> simp only [Bool.false_eq_true, ↓reduceIte] at ht ⊢
+  · calc
+      _ ≤ (A : ℝ≥0∞) * _ := hpull
+      _ ≤ (A : ℝ≥0∞) * (C * _) := by gcongr
+      _ ≤ (A : ℝ≥0∞) * (C * (B * _)) := by gcongr; exact hrandom.2
+      _ = _ := by simp [mul_assoc, d]
+  · calc
+      _ ≤ (A : ℝ≥0∞) * _ := hrandom.1
+      _ ≤ (A : ℝ≥0∞) * (C * _) := by gcongr
+      _ ≤ (A : ℝ≥0∞) * (C * (B * _)) := by gcongr
+      _ = _ := by simp [mul_assoc, d]
+
 /-- A linear isometric embedding pulls either dyadic randomized bound back to its source. -/
 theorem CubeRandomBound.of_linearIsometry {𝕜 F G : Type*} [NormedField 𝕜]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
