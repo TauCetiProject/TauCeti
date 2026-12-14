@@ -526,7 +526,7 @@ theorem hasSum_digamma_sub_digamma {x y : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : �
     linear_combination hxs - hys
 
 /-- A positive real is a regular point of digamma: it is not of the form `-m` with `m : ℕ`. -/
-private theorem ne_neg_natCast_of_pos {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) :=
+theorem ne_neg_natCast_of_pos {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) :=
   fun m h ↦ by linarith [m.cast_nonneg (α := ℝ)]
 
 /-- The increments of real digamma over intervals of a fixed length `c ≥ 0` decrease along the
@@ -572,7 +572,7 @@ theorem abs_digamma_add_one_sub_digamma_add_le {a x : ℝ} (ha₀ : 0 ≤ a) (ha
   have hle : digamma (x + 1) - digamma (x + a) ≤ digamma (1 + 1) - digamma (1 + 0) :=
     digamma_add_one_sub_digamma_add_le (by norm_num) (by norm_num) hx ha₀
   have h2 : digamma (1 + 1) = digamma (1 + 0) + 1 := by
-    rw [add_zero, digamma_apply_add_one fun m hm ↦ by linarith [m.cast_nonneg (α := ℝ)], div_one]
+    rw [add_zero, digamma_apply_add_one (ne_neg_natCast_of_pos one_pos), div_one]
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- Gauss' series for the derivative of real digamma: `ψ′(x) = ∑ₙ 1 / (x + n)²` at every regular
