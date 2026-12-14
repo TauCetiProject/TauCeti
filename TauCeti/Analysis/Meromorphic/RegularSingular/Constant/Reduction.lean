@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Analytic.DilationEquation.ConstantReduction
+import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Resonance
 
@@ -52,64 +53,9 @@ open TauCeti TauCeti.holomorphicStructureSheaf
 
 section StalkAnalytic
 
-attribute [local instance] Matrix.linftyOpNormedRing Matrix.linftyOpNormedAlgebra
+open scoped Matrix.Norms.Operator
 
 variable {ι : Type*} [Fintype ι]
-
-private theorem exists_analyticAt_matrix_of_stalk [DecidableEq ι]
-    (M : Matrix ι ι ↑((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ))) :
-    ∃ F : ℂ → Matrix ι ι ℂ, AnalyticAt ℂ F 0 ∧
-      (∀ i j (l : Filter ℂ) (hl : l ≤ 𝓝 0),
-        toFilterGerm 𝓘(ℂ) ℂ 0 l hl (M i j) = (fun z ↦ F z i j)) ∧
-      F 0 = M.map (eval 𝓘(ℂ) ℂ (0 : ℂ)) := by
-  choose f hf hfs using fun i j ↦ exists_toFilterGerm_eq_analyticAt 0 (M i j)
-  let F (z : ℂ) : Matrix ι ι ℂ := ∑ i, ∑ j, f i j z • Matrix.single i j (1 : ℂ)
-  have hFentry (z : ℂ) (i j : ι) : F z i j = f i j z := by
-    simp [F, Matrix.sum_apply, Matrix.single_apply, ite_and]
-  have hFan : AnalyticAt ℂ F 0 :=
-    Finset.analyticAt_fun_sum _ fun i _ ↦ Finset.analyticAt_fun_sum _ fun j _ ↦
-      (hf i j).smul analyticAt_const
-  refine ⟨F, hFan, fun i j l hl ↦ ?_, Matrix.ext fun i j ↦ ?_⟩
-  · simpa only [hFentry] using hfs i j l hl
-  · rw [hFentry, Matrix.map_apply, eval_eq_of_toFilterGerm_eq (hfs i j (𝓝 0) le_rfl)]
-
-private theorem exists_stalk_matrix_of_analyticAt [DecidableEq ι] (H : ℂ → Matrix ι ι ℂ)
-    (hH : AnalyticAt ℂ H 0) :
-    ∃ M : Matrix ι ι ↑((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ)),
-      (∀ i j (l : Filter ℂ) (hl : l ≤ 𝓝 0),
-        toFilterGerm 𝓘(ℂ) ℂ 0 l hl (M i j) = (fun z ↦ H z i j)) ∧
-      M.map (eval 𝓘(ℂ) ℂ (0 : ℂ)) = H 0 := by
-  let entry (i j : ι) : Matrix ι ι ℂ →ₗ[ℂ] ℂ :=
-    { toFun := fun M ↦ M i j
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  have h_entryAn (i j : ι) : AnalyticAt ℂ (fun z ↦ H z i j) 0 :=
-    (entry i j).toContinuousLinearMap.analyticAt (H 0) |>.comp hH
-  choose m hm using fun i j ↦ exists_toFilterGerm_eq_of_analyticAt (h_entryAn i j)
-  refine ⟨Matrix.of m, fun i j l hl ↦ hm i j l hl, Matrix.ext fun i j ↦ ?_⟩
-  exact eval_eq_of_toFilterGerm_eq (hm i j (𝓝 0) le_rfl)
-
-/-- Passing to germs at `0` turns a product of stalk matrices into the pointwise product of
-representatives. -/
-private theorem toFilterGerm_mul
-    {A H_mat : Matrix ι ι ↑((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ))}
-    {F H : ℂ → Matrix ι ι ℂ}
-    (hF : ∀ i j, toFilterGerm 𝓘(ℂ) ℂ 0 (𝓝 0) le_rfl (A i j) = (fun z ↦ F z i j))
-    (hH : ∀ i j, toFilterGerm 𝓘(ℂ) ℂ 0 (𝓝 0) le_rfl (H_mat i j) = (fun z ↦ H z i j))
-    (i j : ι) :
-    toFilterGerm 𝓘(ℂ) ℂ 0 (𝓝 0) le_rfl ((A * H_mat) i j) = (fun z ↦ (F z * H z) i j) := by
-  rw [Matrix.mul_apply, map_sum]
-  have hsum :
-      (∑ k : ι, toFilterGerm 𝓘(ℂ) ℂ 0 (𝓝 0) le_rfl (A i k * H_mat k j)) =
-        Germ.coeRingHom (𝓝 (0 : ℂ)) (∑ k : ι, fun z ↦ F z i k * H z k j) := by
-    rw [map_sum (Germ.coeRingHom (𝓝 (0 : ℂ)))]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [map_mul, hF i k, hH k j]
-    -- The product of the germs of two functions is by definition the germ of their product.
-    rfl
-  refine hsum.trans ?_
-  rw [Germ.coe_coeRingHom, Germ.coe_eq]
-  exact .of_forall fun z ↦ by simp [Matrix.mul_apply]
 
 /-- The germ of `H(qz) A(0)` at `0`, computed from representatives of `H` and of `A(0)`. -/
 private theorem toFilterGerm_rescale_mul_eval (q : ℂˣ)
@@ -124,7 +70,7 @@ private theorem toFilterGerm_rescale_mul_eval (q : ℂˣ)
         (A.map (eval 𝓘(ℂ) ℂ (0 : ℂ))).map
           (algebraMap ℂ ↑((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ)))) i j) =
       (fun z ↦ (H ((q : ℂ) * z) * F 0) i j) := by
-  refine toFilterGerm_mul (F := fun z ↦ H ((q : ℂ) * z)) (H := fun _ ↦ F 0)
+  refine toFilterGerm_matrix_mul le_rfl (F := fun z ↦ H ((q : ℂ) * z)) (G := fun _ ↦ F 0)
     (fun i k ↦ ?_) (fun k j ↦ ?_) i j
   · -- The entries of the rescaled matrix are the germs of `z ↦ H (q * z)`.
     have hr : (holomorphicStructureSheaf.rescale q).toRingEquiv.toRingHom (H_mat i k) =
@@ -153,7 +99,7 @@ private theorem stalk_gauge_eq_iff_eventually_comp_mul (q : ℂˣ)
   have hF₀ (i j : ι) : F 0 i j = eval 𝓘(ℂ) ℂ (0 : ℂ) (A i j) :=
     (eval_eq_of_toFilterGerm_eq (hF i j (𝓝 0) le_rfl)).symm
   have hLHS (i j : ι) := toFilterGerm_rescale_mul_eval q hF₀ hH i j
-  have hRHS (i j : ι) := toFilterGerm_mul (fun i j ↦ hF i j (𝓝 0) le_rfl)
+  have hRHS (i j : ι) := toFilterGerm_matrix_mul le_rfl (fun i j ↦ hF i j (𝓝 0) le_rfl)
     (fun i j ↦ hH i j (𝓝 0) le_rfl) i j
   rw [← Matrix.ext_iff]
   constructor
@@ -190,9 +136,9 @@ theorem eq_of_holomorphic_gauge_of_nonresonant
       A * H₂) :
     H₁ = H₂ := by
   let _ := Classical.decEq ι
-  obtain ⟨F, hFan, hF, hF₀⟩ := exists_analyticAt_matrix_of_stalk A
-  obtain ⟨G₁, hG₁an, hG₁, hG₁₀⟩ := exists_analyticAt_matrix_of_stalk H₁
-  obtain ⟨G₂, hG₂an, hG₂, hG₂₀⟩ := exists_analyticAt_matrix_of_stalk H₂
+  obtain ⟨F, hFan, hF, hF₀⟩ := exists_analyticAt_matrix_of_stalk (0 : ℂ) A
+  obtain ⟨G₁, hG₁an, hG₁, hG₁₀⟩ := exists_analyticAt_matrix_of_stalk (0 : ℂ) H₁
+  obtain ⟨G₂, hG₂an, hG₂, hG₂₀⟩ := exists_analyticAt_matrix_of_stalk (0 : ℂ) H₂
   have heq₁ := (stalk_gauge_eq_iff_eventually_comp_mul q hF hG₁).mp h₁
   have heq₂ := (stalk_gauge_eq_iff_eventually_comp_mul q hF hG₂).mp h₂
   have h0' : G₁ 0 = G₂ 0 := hG₁₀.trans (h₀.trans hG₂₀.symm)
@@ -227,7 +173,7 @@ theorem exists_holomorphic_gauge_of_nonresonant
             (map (eval 𝓘(ℂ) ℂ (0 : ℂ)) A) =
         A * H := by
   have _ : CompleteSpace (Matrix ι ι ℂ) := FiniteDimensional.completeSpace ℂ (Matrix ι ι ℂ)
-  obtain ⟨F, hFan, hF, hF₀⟩ := exists_analyticAt_matrix_of_stalk A.val
+  obtain ⟨F, hFan, hF, hF₀⟩ := exists_analyticAt_matrix_of_stalk (0 : ℂ) A.val
   have hF₀_unit : IsUnit (F 0) := by
     rw [hF₀, ← val_map_apply]
     exact (map (eval 𝓘(ℂ) ℂ (0 : ℂ)) A).isUnit
@@ -236,7 +182,7 @@ theorem exists_holomorphic_gauge_of_nonresonant
     simpa only [hF₀] using hres
   obtain ⟨Hfun, hHan, hH₀, hHeq, -, -⟩ :=
     AnalyticAt.exists_comp_mul_mul_eq_mul hFan hF₀_unit hq hres'
-  obtain ⟨Hmat, hH, hHmat₀⟩ := exists_stalk_matrix_of_analyticAt Hfun hHan
+  obtain ⟨Hmat, hH, hHmat₀⟩ := exists_stalk_matrix_of_analyticAt hHan
   have hdet : IsUnit Hmat.det := by
     rw [isUnit_stalk_iff, RingHom.map_det, RingHom.mapMatrix_apply, hHmat₀, hH₀, det_one]
     exact one_ne_zero
