@@ -288,30 +288,13 @@ theorem neg_sum_add_le_action_add_action_sub_action_of_pairOfPantsContinuationPe
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) := by
-  -- The perturbed datum `K_L + δ` as a one-form on `ℂ`, as in the energy cutoff.
-  set K : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ pairOfPantsContinuationPerturbation G H L w x +
-    (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-      δt (Complex.equivRealProdCLM w) x • Complex.imCLM) with hKdef
-  have hKs : (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1) = fun z x ↦
-      pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1 + δs z x := by
-    funext z x
-    simp [hKdef]
-  have hKt : (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) = fun z x ↦
-      pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I +
-        δt z x := by
-    funext z x
-    simp [hKdef]
-  have hR := hω.integrableOn_hamiltonianCurvature_pairOfPantsContinuationPerturbation_add hG hH
-    hGs hHs L hδs hδt hY hU hYU hcore hs ht hu.continuousOn
-  have hRC := (abs_le.1
-    (ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_add_le hG hH hGs
-      hHs hGB hHB hD L hY.isClosed hU hYU hcore hs ht u hC₀ hC thricePuncturedSphereReal)).1
-  rw [← hKs, ← hKt] at hfloer hR hRC
-  exact hω.neg_le_action_add_action_sub_action_of_isComplexLinearMap (K := K) (H := H)
-    (fun w x ↦ contMDiffAt_pairOfPantsContinuationPerturbation_add hG hH hGs hHs L hδs hδt w x)
-    (fun q w x hw ↦ pairOfPantsContinuationPerturbation_add_eq_smul_endAngularForm
-      (fun z hz ↦ hcore z (hYU hz) q) hs ht hw x)
-    hH (fun q ↦ (hHs q).continuous) hu hA hR hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁
-    hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ hRC hJ hfloer
+  -- The energy over the empty set vanishes.
+  have hcut :=
+    hω.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_add_le_action_add hG hH
+      hGs hHs hGB hHB hD hδs hδt hY hU hYU hcore hs ht hu hC₀ hC hA hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀
+      hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ
+      hJ hfloer (empty_subset _)
+  rw [Measure.restrict_empty, integral_zero_measure] at hcut
+  linarith
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
