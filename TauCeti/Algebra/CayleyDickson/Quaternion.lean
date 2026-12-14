@@ -325,12 +325,6 @@ theorem trace_lmul_conformal (a : CayleyDickson ℍ[R]) :
   rw [mul_add, mul_add] at pol_ax
   exact (add_left_cancel pol_ax).symm
 
-/-- For a **unit** octonion (`normSq a = 1`), left multiplication is an exact isometry
-of the trace pairing: `trace (a * x * star (a * y)) = trace (x * star y)`. -/
-theorem trace_lmul_conformal_unit (a : CayleyDickson ℍ[R]) (ha : normSq a = 1) :
-    trace (a * x * star (a * y)) = trace (x * star y) := by
-  rw [trace_lmul_conformal, ha, one_mul]
-
 end CommRing
 
 /-! ### Definiteness of the norm -/
