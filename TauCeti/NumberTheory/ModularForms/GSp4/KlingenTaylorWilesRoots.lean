@@ -91,6 +91,31 @@ theorem isKlingenTaylorWilesRoots_iff [Mul R] {r : Fin 4 → R} {ν : R} :
       IsSymplecticRootLabeling r ν ∧ r 0 * r 1 ≠ r 2 * r 3 :=
   ⟨fun h ↦ ⟨h.toIsSymplecticRootLabeling, h.mul_ne_mul⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
+namespace IsSymplecticRootLabeling
+
+variable {r : Fin 4 → R} {ν : R}
+
+/-- The roots `α` and `δ` of a symplectic labelling `(α, β, γ, δ)` multiply to `ν`. -/
+theorem mul_zero_three [Mul R] (h : IsSymplecticRootLabeling r ν) : r 0 * r 3 = ν := by
+  simpa using h.mul_rev 0
+
+/-- The roots `β` and `γ` of a symplectic labelling `(α, β, γ, δ)` multiply to `ν`. -/
+theorem mul_one_two [Mul R] (h : IsSymplecticRootLabeling r ν) : r 1 * r 2 = ν := by
+  simpa using h.mul_rev 1
+
+/-- Four distinct roots `(α, β, γ, δ)` with `α δ = β γ = ν` form a symplectic labelling. -/
+theorem of_mul [CommMagma R] (hinj : Function.Injective r) (h03 : r 0 * r 3 = ν)
+    (h12 : r 1 * r 2 = ν) : IsSymplecticRootLabeling r ν where
+  injective := hinj
+  mul_rev i := by
+    fin_cases i
+    · simpa using h03
+    · simpa using h12
+    · simpa [mul_comm] using h12
+    · simpa [mul_comm] using h03
+
+end IsSymplecticRootLabeling
+
 /-- For an explicit vector `(α, β, γ, δ)`, a symplectic labelling means four distinct roots
 with `α δ = ν` and `β γ = ν`. -/
 @[simp]
@@ -98,19 +123,15 @@ theorem isSymplecticRootLabeling_vecCons_iff [CommMagma R] {α β γ δ ν : R} 
     IsSymplecticRootLabeling ![α, β, γ, δ] ν ↔
       (α ≠ β ∧ α ≠ γ ∧ α ≠ δ ∧ β ≠ γ ∧ β ≠ δ ∧ γ ≠ δ) ∧ α * δ = ν ∧ β * γ = ν := by
   constructor
-  · intro ⟨hinj, hmul⟩
+  · intro h
+    have hinj := h.injective
     exact ⟨⟨hinj.ne (by decide : (0 : Fin 4) ≠ 1), hinj.ne (by decide : (0 : Fin 4) ≠ 2),
       hinj.ne (by decide : (0 : Fin 4) ≠ 3), hinj.ne (by decide : (1 : Fin 4) ≠ 2),
       hinj.ne (by decide : (1 : Fin 4) ≠ 3), hinj.ne (by decide : (2 : Fin 4) ≠ 3)⟩,
-      hmul 0, hmul 1⟩
+      by simpa using h.mul_zero_three, by simpa using h.mul_one_two⟩
   · rintro ⟨⟨hαβ, hαγ, hαδ, hβγ, hβδ, hγδ⟩, hαδν, hβγν⟩
-    refine ⟨?_, fun i ↦ ?_⟩
-    · simp [Function.Injective, Fin.forall_fin_succ, eq_comm, *]
-    · fin_cases i
-      · exact hαδν
-      · exact hβγν
-      · exact (mul_comm γ β).trans hβγν
-      · exact (mul_comm δ α).trans hαδν
+    exact .of_mul (by simp [Function.Injective, Fin.forall_fin_succ, eq_comm, *])
+      (by simpa using hαδν) (by simpa using hβγν)
 
 /-- For an explicit vector `(α, β, γ, δ)`, the Klingen Taylor–Wiles conditions mean four
 distinct roots with `α δ = ν`, `β γ = ν` and `α β ≠ γ δ`. -/
@@ -143,8 +164,8 @@ otherwise two of the four distinct roots would vanish. -/
 theorem multiplier_ne_zero [MulZeroClass R] [NoZeroDivisors R]
     (h : IsSymplecticRootLabeling r ν) : ν ≠ 0 := by
   intro hν
-  have h03 : r 0 * r 3 = ν := h.mul_rev 0
-  have h12 : r 1 * r 2 = ν := h.mul_rev 1
+  have h03 := h.mul_zero_three
+  have h12 := h.mul_one_two
   rw [hν, mul_eq_zero] at h03 h12
   rcases h03 with h0 | h3 <;> rcases h12 with h1 | h2
   · exact h.injective.ne (by decide : (0 : Fin 4) ≠ 1) (h0.trans h1.symm)
@@ -222,8 +243,8 @@ theorem IsKlingenTaylorWilesRoots.comp_perm [CommMagma R] {r : Fin 4 → R} {ν 
     IsKlingenTaylorWilesRoots (r ∘ σ) ν where
   toIsSymplecticRootLabeling := h.toIsSymplecticRootLabeling.comp_perm hσ
   mul_ne_mul := by
-    have h2 : σ 2 = (σ 1).rev := hσ 1
-    have h3 : σ 3 = (σ 0).rev := hσ 0
+    have h2 : σ 2 = (σ 1).rev := by simpa using hσ 1
+    have h3 : σ 3 = (σ 0).rev := by simpa using hσ 0
     have hne : σ 0 ≠ σ 1 := σ.injective.ne (by decide)
     simp only [Function.comp_apply, h2, h3]
     obtain ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ : (σ 0 = 0 ∧ σ 1 = 1) ∨
