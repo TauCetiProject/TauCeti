@@ -8,9 +8,8 @@ module
 public import TauCeti.NumberTheory.LocalField.Eisenstein.RamificationPolygon.Rams
 public import TauCeti.NumberTheory.LocalField.Herbrand.Embeddings
 public import TauCeti.NumberTheory.LocalField.Herbrand.Subextension
-import TauCeti.Data.Multiset.Filter
+import TauCeti.Data.Multiset.CountLE
 import TauCeti.FieldTheory.Normal.Embeddings
-import TauCeti.GroupTheory.Index.Basic
 import TauCeti.NumberTheory.LocalField.Eisenstein.TotallyRamified
 import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
 import TauCeti.RingTheory.Polynomial.Eisenstein.Minpoly
@@ -34,8 +33,9 @@ multiplicities, so the ram `r_k` and the Swan slope `s_k` correspond under the H
 
 * `Polynomial.IsEisensteinAt.one_add_card_filter_newtonSlopes_eq_relIndex`: the polygon-to-break
   count.
-* `TauCeti.map_rams_eq_flatMap_herbrand`: the rams are the values of `φ_{M/L}` at the lower breaks
-  of `L/K`, with multiplicity.
+* `TauCeti.map_rams_eq_flatMap_herbrand`: the rams are the positive lower breaks of `L/K`, namely
+  the values `φ_{M/L}(i)` at the lower indices `i` of `M/K` with `G_i H ≠ G_{i + 1} H`, with
+  multiplicity `log_p [G_i H : G_{i + 1} H]`.
 * `TauCeti.artinSlopeList_eq_map_rams`: the Artin slopes of `L/K` are `φ_{M/K}(ψ_{M/L}(r_k)) + 1`.
 
 ## References
@@ -113,39 +113,12 @@ private theorem pow_countP_rams_eq_relIndex [Module.Finite K M] [Module.Finite L
         (fun r : ℚ ↦ (herbrand L M t : ℝ) ≤ r) =
       (embeddingSubgroup K L M).relIndex (lowerRamificationGroupReal K M t) := by
   have : Algebra.IsSeparable K L := Algebra.isSeparable_tower_bot_of_isSeparable K L M
-  have hpos := Subtype.coe_lt_coe.2 (herbrand_strictMono L M
-    (Subtype.mk_lt_mk.2 ht : (⟨0, by norm_num⟩ : RamificationIndexDomain) < t))
-  rw [herbrand_of_coe_le_zero L M le_rfl] at hpos
+  have hpos := (coe_herbrand_pos_iff L M).2 ht
   have h := hφ.one_add_card_filter_newtonSlopes_eq_relIndex (M := M) hroot hgen t
   rw [card_filter_newtonSlopes_ramificationPolynomial_le_neg hφ hroot hgen hpos] at h
   have := Nat.one_le_pow (rams (φ.map (algebraMap 𝒪[K] K)) α |>.countP
     (fun r : ℚ ↦ (herbrand L M t : ℝ) ≤ r)) _ (CharP.prime_ringChar 𝓀[K]).pos
-  simp only [Subtype.coe_eta] at h
   omega
-
-omit [ValuativeExtension L M] in
-/-- `[G_{k + 1} : G_{k + 1} ∩ H] = p ^ ∑_{k ≤ j < J} log_p [G_{j + 1} H : G_{j + 2} H]` for every
-`k`, where `J = largestLowerJump K M` and `H = Gal(M/L)`. -/
-private theorem relIndex_lowerRamificationGroup_eq_pow_sum [Module.Finite K M] (k : ℕ) :
-    (embeddingSubgroup K L M).relIndex (lowerRamificationGroup K M ((k + 1 : ℕ) : ℤ)) =
-      ringChar 𝓀[K] ^ ∑ j ∈ Finset.Ico k (largestLowerJump K M).toNat,
-        Nat.log (ringChar 𝓀[K])
-          ((lowerRamificationGroup K M ((j + 2 : ℕ) : ℤ) ⊔ embeddingSubgroup K L M).relIndex
-            (lowerRamificationGroup K M ((j + 1 : ℕ) : ℤ) ⊔ embeddingSubgroup K L M)) := by
-  rw [← Subgroup.relIndex_sup_of_le_normalizer Subgroup.le_normalizer_of_normal, sup_comm]
-  by_cases hk : k ≤ (largestLowerJump K M).toNat
-  · have hmul := Subgroup.relIndex_mul_index (le_sup_right : embeddingSubgroup K L M ≤
-      lowerRamificationGroup K M ((k + 1 : ℕ) : ℤ) ⊔ embeddingSubgroup K L M)
-    have hJ := index_lowerRamificationGroup_succ_sup_embeddingSubgroup K L M
-      (largestLowerJump K M).toNat
-    rw [lowerRamificationGroup_toNat_largestLowerJump_add_one, bot_sup_eq,
-      ← Finset.sum_range_add_sum_Ico _ hk, pow_add] at hJ
-    rw [index_lowerRamificationGroup_succ_sup_embeddingSubgroup, hJ] at hmul
-    exact Nat.eq_of_mul_eq_mul_right (Nat.mul_pos (Nat.mul_pos (inertiaDegree_pos (K := K)
-      (L := L)) (tameRamificationIndex_pos K L)) (pow_pos (CharP.prime_ringChar 𝓀[K]).pos _))
-      (hmul.trans (by ring))
-  · rw [lowerRamificationGroup_eq_bot_of_largestLowerJump_lt (by omega), bot_sup_eq,
-      Subgroup.relIndex_self, Finset.Ico_eq_empty (by omega), Finset.sum_empty, pow_zero]
 
 /-- For `x > 0`, the rams at least `x` are as many as the values `φ_{M/L}(i)` at least `x`, the
 value at `i` counted `log_p [G_i H : G_{i + 1} H]` times: both counts are
@@ -175,7 +148,7 @@ private theorem countP_map_rams_eq_countP_flatMap_herbrand [Module.Finite K M] [
   rw [hxt, lowerRamificationGroupReal_eq_of_sub_one_lt_of_le K M (i := ((n - 1 + 1 : ℕ) : ℤ))
       (by push_cast [Nat.sub_add_cancel hn]; linarith [Nat.ceil_lt_add_one ht0.le])
       (by push_cast [Nat.sub_add_cancel hn]; exact Nat.le_ceil _),
-    relIndex_lowerRamificationGroup_eq_pow_sum] at hpow
+    relIndex_embeddingSubgroup_lowerRamificationGroup_succ] at hpow
   rw [List.countP_map]
   simp only [Function.comp_def]
   rw [Nat.pow_right_injective (CharP.prime_ringChar 𝓀[K]).two_le hpow, List.countP_flatMap,
@@ -223,11 +196,7 @@ theorem map_rams_eq_flatMap_herbrand {φ : 𝒪[K][X]} (hφ : φ.IsEisensteinAt 
     (herbrand L M ⟨((j + 1 : ℕ) : ℝ), Nat.cast_mem_ramificationIndexDomain (j + 1)⟩ : ℝ)
   have hb_mono : StrictMono b := fun i j hij ↦ Subtype.coe_lt_coe.2 (herbrand_strictMono L M
     (Subtype.mk_lt_mk.2 (by exact_mod_cast Nat.add_lt_add_right hij 1)))
-  have hb_pos (j : ℕ) : 0 < b j := by
-    have hpos := Subtype.coe_lt_coe.2 (herbrand_strictMono L M (Subtype.mk_lt_mk.2
-      (by positivity) : (⟨0, by norm_num⟩ : RamificationIndexDomain) <
-        ⟨((j + 1 : ℕ) : ℝ), Nat.cast_mem_ramificationIndexDomain (j + 1)⟩))
-    rwa [herbrand_of_coe_le_zero L M le_rfl] at hpos
+  have hb_pos (j : ℕ) : 0 < b j := (coe_herbrand_pos_iff L M).2 (by positivity)
   -- Both lists are sorted, and every entry is positive, so the counts above each `x > 0` match.
   refine List.Perm.eq_of_pairwise'
     (List.pairwise_map.2 ((sortedLE_rams hφ hroot hgen).pairwise.imp fun h ↦ Rat.cast_le.2 h))
@@ -245,11 +214,10 @@ theorem map_rams_eq_flatMap_herbrand {φ : 𝒪[K][X]} (hφ : φ.IsEisensteinAt 
   · obtain ⟨j, -, hj⟩ := List.mem_flatMap.1 (Multiset.mem_coe.1 hx)
     exact (List.mem_replicate.1 hj).2 ▸ hb_pos j
 
-/-- **The Herbrand function of `L/K` read off the ramification polygon.** For an Eisenstein
-polynomial `φ` with a root `α` generating `L/K` and a finite Galois `M/K` containing `L`, the
-Artin slopes of `L/K` are `φ_{M/K}(ψ_{M/L}(r_k)) + 1` for the rams `r_k` of `(φ, α)`, in order.
-Thus the Swan slope `s_k` is the image of the ram `r_k` under `φ_{M/K} ∘ ψ_{M/L}`, the Herbrand
-function of `L/K`. -/
+/-- **Artin slopes from rams.** For an Eisenstein polynomial `φ` with a root `α` generating `L/K`
+and a finite Galois `M/K` containing `L`, the Artin slopes of `L/K` are `φ_{M/K}(ψ_{M/L}(r_k)) + 1`
+for the rams `r_k` of `(φ, α)`, in order. Thus the Swan slope is `s_k = φ_{L/K}(r_k)`, where
+`φ_{L/K} = φ_{M/K} ∘ ψ_{M/L}`. -/
 theorem artinSlopeList_eq_map_rams {φ : 𝒪[K][X]} (hφ : φ.IsEisensteinAt 𝓂[K]) {α : L}
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤) :
     letI : Module.Finite K M := finite_of_valuativeExtension K M

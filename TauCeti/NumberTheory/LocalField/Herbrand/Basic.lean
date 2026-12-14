@@ -72,6 +72,8 @@ classical `φ_{L/K}` is instead defined through a Galois closure.
 * `TauCeti.LocalFieldsRamification.herbrand_of_coe_le_zero` and
   `TauCeti.LocalFieldsRamification.inverseHerbrand_of_coe_le_zero`: `φ` and `ψ` are the identity
   on `[-1, 0]`.
+* `TauCeti.LocalFieldsRamification.coe_herbrand_pos_iff`: `φ` is positive exactly at positive
+  arguments.
 * `TauCeti.LocalFieldsRamification.herbrand_inverseHerbrand` and
   `TauCeti.LocalFieldsRamification.inverseHerbrand_herbrand`: `φ ∘ ψ = id` and `ψ ∘ φ = id`.
 * `TauCeti.LocalFieldsRamification.coe_herbrand_sub_coe_herbrand_of_forall_eq`: `φ` is affine
@@ -224,6 +226,12 @@ theorem herbrand_of_coe_le_zero {u : RamificationIndexDomain} (hu : (u : ℝ) �
     herbrand K L u = u :=
   Subtype.ext <| (coe_herbrand_eq_herbrandFun K L u).trans <|
     TauCeti.IsLocalRing.herbrandFun_eq_self_of_mem_Icc _ _ ⟨u.property, hu⟩
+
+/-- The Herbrand function is positive exactly at positive arguments. -/
+theorem coe_herbrand_pos_iff {u : RamificationIndexDomain} :
+    0 < (herbrand K L u : ℝ) ↔ 0 < (u : ℝ) := by
+  rw [coe_herbrand_eq_herbrandFun]
+  exact TauCeti.IsLocalRing.herbrandFun_pos_iff _ _
 
 /-- On an interval `[a, b]` over which the lower ramification filtration is constant, that is
 `G_t = G_b` for every `a < t ≤ b`, the Herbrand function is affine of slope `#G_b / #G_0`:

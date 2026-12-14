@@ -10,13 +10,20 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 public import Mathlib.Data.Multiset.Count
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Finset.Max
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Finset.Range
 
 /-!
-# Multisets of natural numbers compared through their initial counts
+# Multisets compared through their counts
 
-A multiset `s` of natural numbers is determined by its *initial counts*
+In a linear order, the number of elements of a multiset at most `a` splits into the multiplicity
+of `a` and the number of elements below `a` (`Multiset.countP_le_eq_count_add_countP_lt`), and
+dually above `a` (`Multiset.countP_ge_eq_count_add_countP_gt`). A multiset is determined by the
+numbers of its elements at least `a`, for `a` ranging over its elements
+(`Multiset.eq_of_forall_mem_countP_le_eq`).
+
+In particular, a multiset `s` of natural numbers is determined by its *initial counts*
 `countP (· ≤ n) s`, the numbers of its elements of size at most `n`
 (`Multiset.ext_countP_le`). Its sum is read off the complementary counts:
 `s.sum = ∑_{k < B} countP (k < ·) s` for every bound `B` on the elements of `s`
@@ -41,28 +48,54 @@ public section
 
 namespace Multiset
 
-/-- The number of elements of size at most `a` is the multiplicity of `a` plus the number of
-elements smaller than `a`. -/
-theorem countP_le_eq_count_add_countP_lt (s : Multiset ℕ) (a : ℕ) :
+/-- The number of elements at most `a` is the multiplicity of `a` plus the number of elements
+smaller than `a`. -/
+theorem countP_le_eq_count_add_countP_lt {α : Type*} [LinearOrder α] (s : Multiset α) (a : α) :
     s.countP (· ≤ a) = s.count a + s.countP (· < a) := by
   induction s using Multiset.induction_on with
   | empty => simp
   | cons b s ih =>
     simp only [countP_cons, count_cons, ih]
-    split_ifs <;> omega
+    split_ifs <;> grind
+
+/-- The number of elements at least `a` is the multiplicity of `a` plus the number of elements
+larger than `a`. -/
+theorem countP_ge_eq_count_add_countP_gt {α : Type*} [LinearOrder α] (s : Multiset α) (a : α) :
+    s.countP (a ≤ ·) = s.count a + s.countP (a < ·) :=
+  countP_le_eq_count_add_countP_lt (α := αᵒᵈ) s a
+
+/-- **A multiset in a linear order is determined by its upper counts.** If, for every element `a`
+of `s` or `t`, the multisets `s` and `t` have the same number of elements at least `a`, then
+`s = t`. -/
+theorem eq_of_forall_mem_countP_le_eq {α : Type*} [LinearOrder α] {s t : Multiset α}
+    (h : ∀ a ∈ s + t, s.countP (a ≤ ·) = t.countP (a ≤ ·)) : s = t := by
+  ext a
+  by_cases ha : a ∈ s + t
+  · -- Above `a`, the least element `b` of `s + t` past `a` turns `a < ·` into `b ≤ ·`.
+    have hlt : s.countP (a < ·) = t.countP (a < ·) := by
+      rcases ((s + t).toFinset.filter (a < ·)).eq_empty_or_nonempty with hU | hU
+      · have hno (x : α) (hx : x ∈ s + t) : ¬a < x := fun hax ↦
+          (Finset.notMem_empty x) (hU ▸ Finset.mem_filter.2 ⟨mem_toFinset.2 hx, hax⟩)
+        rw [countP_eq_zero.2 fun x hx ↦ hno x (mem_add.2 (Or.inl hx)),
+          countP_eq_zero.2 fun x hx ↦ hno x (mem_add.2 (Or.inr hx))]
+      · obtain ⟨hbst, hab⟩ := Finset.mem_filter.1 (Finset.min'_mem _ hU)
+        have hiff (x : α) (hx : x ∈ s + t) : (a < x) = (_ ≤ x) := propext
+          ⟨fun hax ↦ Finset.min'_le _ x (Finset.mem_filter.2 ⟨mem_toFinset.2 hx, hax⟩),
+            hab.trans_le⟩
+        rw [countP_congr rfl fun x hx ↦ hiff x (mem_add.2 (Or.inl hx)),
+          countP_congr rfl fun x hx ↦ hiff x (mem_add.2 (Or.inr hx)),
+          h _ (mem_toFinset.1 hbst)]
+    have := h a ha
+    rw [countP_ge_eq_count_add_countP_gt, countP_ge_eq_count_add_countP_gt, hlt] at this
+    omega
+  · rw [count_eq_zero.2 fun has ↦ ha (mem_add.2 (Or.inl has)),
+      count_eq_zero.2 fun hat ↦ ha (mem_add.2 (Or.inr hat))]
 
 /-- **A multiset of natural numbers is determined by its initial counts.** If, for every `n`, the
 multisets `s` and `t` have the same number of elements of size at most `n`, then `s = t`. -/
 theorem ext_countP_le {s t : Multiset ℕ}
-    (h : ∀ n, s.countP (· ≤ n) = t.countP (· ≤ n)) : s = t := by
-  have hlt : ∀ a, s.countP (· < a) = t.countP (· < a) := by
-    rintro (_ | a)
-    · simp
-    · simpa only [Nat.lt_succ_iff] using h a
-  ext a
-  have := h a
-  rw [countP_le_eq_count_add_countP_lt, countP_le_eq_count_add_countP_lt, hlt] at this
-  omega
+    (h : ∀ n, s.countP (· ≤ n) = t.countP (· ≤ n)) : s = t :=
+  eq_of_forall_mem_countP_le_eq (α := ℕᵒᵈ) fun n _ ↦ h n
 
 /-- **The sum of a multiset of natural numbers from its counts.** If every element of `s` is at
 most `B`, then `s.sum` is the sum over `k < B` of the number of elements of `s` larger than `k`. -/

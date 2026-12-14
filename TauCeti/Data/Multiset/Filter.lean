@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Multiset.Filter
-import Mathlib.Data.Finset.Max
 
 /-!
 # Filtering a finite sum of multisets
@@ -37,9 +36,7 @@ Summing the multiplicities of the distinct elements satisfying `p` counts the el
 `Finset.sum_filter_count_eq_countP` for lists.
 
 In a linear order, the cardinality splits into the counts above, below, and at a given element
-(`Multiset.card_eq_countP_gt_add_countP_lt_add_count`), and a multiset is determined by the
-numbers of its elements at least `a`, for `a` ranging over its elements
-(`Multiset.eq_of_forall_mem_countP_le_eq`).
+(`Multiset.card_eq_countP_gt_add_countP_lt_add_count`).
 -/
 
 public section
@@ -58,42 +55,6 @@ theorem card_eq_countP_gt_add_countP_lt_add_count {α : Type*} [LinearOrder α]
     · simp [h, h.not_gt, h.ne.symm, ih, add_comm, add_left_comm]
     · simp [h, ih, add_assoc, add_comm, add_left_comm]
     · simp [h, h.not_gt, h.ne, ih, add_assoc, add_comm, add_left_comm]
-
-/-- **A multiset in a linear order is determined by its upper counts.** If, for every element `a`
-of `s` or `t`, the multisets `s` and `t` have the same number of elements at least `a`, then
-`s = t`. -/
-theorem eq_of_forall_mem_countP_le_eq {α : Type*} [LinearOrder α] {s t : Multiset α}
-    (h : ∀ a ∈ s + t, s.countP (a ≤ ·) = t.countP (a ≤ ·)) : s = t := by
-  classical
-  have hsplit (u : Multiset α) (a : α) : u.countP (a ≤ ·) = u.count a + u.countP (a < ·) := by
-    induction u using Multiset.induction_on with
-    | empty => simp
-    | cons b u ih =>
-      rcases lt_trichotomy a b with hab | rfl | hab
-      · simp [hab, hab.le, count_cons_of_ne hab.ne, ih, add_assoc]
-      · simp [ih, add_assoc, add_comm, add_left_comm]
-      · simp [hab.not_ge, hab.not_gt, count_cons_of_ne hab.ne', ih]
-  ext a
-  by_cases ha : a ∈ s + t
-  · -- Above `a`, the least element `b` of `s + t` past `a` turns `a < ·` into `b ≤ ·`.
-    have hlt : s.countP (a < ·) = t.countP (a < ·) := by
-      rcases ((s + t).toFinset.filter (a < ·)).eq_empty_or_nonempty with hU | hU
-      · have hno (x : α) (hx : x ∈ s + t) : ¬a < x := fun hax ↦
-          (Finset.notMem_empty x) (hU ▸ Finset.mem_filter.2 ⟨mem_toFinset.2 hx, hax⟩)
-        rw [countP_eq_zero.2 fun x hx ↦ hno x (mem_add.2 (Or.inl hx)),
-          countP_eq_zero.2 fun x hx ↦ hno x (mem_add.2 (Or.inr hx))]
-      · obtain ⟨hbst, hab⟩ := Finset.mem_filter.1 (Finset.min'_mem _ hU)
-        have hiff (x : α) (hx : x ∈ s + t) : (a < x) = (_ ≤ x) := propext
-          ⟨fun hax ↦ Finset.min'_le _ x (Finset.mem_filter.2 ⟨mem_toFinset.2 hx, hax⟩),
-            hab.trans_le⟩
-        rw [countP_congr rfl fun x hx ↦ hiff x (mem_add.2 (Or.inl hx)),
-          countP_congr rfl fun x hx ↦ hiff x (mem_add.2 (Or.inr hx)),
-          h _ (mem_toFinset.1 hbst)]
-    have := h a ha
-    rw [hsplit, hsplit, hlt] at this
-    omega
-  · rw [count_eq_zero.2 fun has ↦ ha (mem_add.2 (Or.inl has)),
-      count_eq_zero.2 fun hat ↦ ha (mem_add.2 (Or.inr hat))]
 
 /-- A map that fixes a multiset and preserves a predicate on its members also fixes the
 filtered multiset. -/
