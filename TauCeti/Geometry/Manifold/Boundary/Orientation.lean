@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Boundary.TransitionNormal
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
+import Mathlib.Topology.Algebra.Group.Order
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 
@@ -424,13 +425,11 @@ integral curve of `v` on a set `s` of times which is a neighbourhood of `t` on t
 not outward. -/
 theorem _root_.IsMIntegralCurveOn.not_isOutwardPointing_neg
     {v : (x : M) → TangentSpace (𝓡∂ (n + 1)) x} {γ : ℝ → M} {s : Set ℝ} {t : ℝ}
-    (hγ : IsMIntegralCurveOn γ v s) (ht : t ∈ s)
-    (hs : s ∈ 𝓝[≤] t) : ¬IsOutwardPointing (γ t) (-v (γ t)) := by
+    (hγ : IsMIntegralCurveOn γ v s) (hs : s ∈ 𝓝[≤] t) :
+    ¬IsOutwardPointing (γ t) (-v (γ t)) := by
   -- Reversed in time, `γ` runs for parameters `≥ -t` with velocity `-v (γ t)` at `-t`.
-  have hs' : -s ∈ 𝓝[≥] (-t) := by
-    obtain ⟨l, hl, hls⟩ := mem_nhdsLE_iff_exists_Ioc_subset.mp hs
-    refine mem_of_superset (Ico_mem_nhdsGE (neg_lt_neg (mem_Iio.mp hl))) fun r hr ↦ hls ?_
-    exact ⟨lt_neg_of_lt_neg hr.2, neg_le.mp hr.1⟩
+  have ht : t ∈ s := mem_of_mem_nhdsWithin self_mem_Iic hs
+  have hs' : -s ∈ 𝓝[≥] (-t) := tendsto_def.mp (tendsto_neg_nhdsGE_neg (a := t)) s hs
   have hc := ((hγ.comp_neg) (-t) (by rwa [Set.mem_neg, neg_neg])).mono_of_mem_nhdsWithin hs'
   have h := not_isOutwardPointing_curveVelocityWithin_Ici (n := n) (fun r ↦ γ (-r)) (-t)
   rw [Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt hc (uniqueDiffWithinAt_Ici _)] at h
@@ -442,12 +441,12 @@ boundary point and `γ` is an integral curve of `v` on a set of times which is a
 `t` on the left, then `γ t` is an interior point. -/
 theorem _root_.IsMIntegralCurveOn.apply_mem_interior_of_isOutwardPointing_neg
     {v : (x : M) → TangentSpace (𝓡∂ (n + 1)) x} {γ : ℝ → M} {s : Set ℝ} {t : ℝ}
-    (hγ : IsMIntegralCurveOn γ v s) (ht : t ∈ s)
-    (hs : s ∈ 𝓝[≤] t) (hin : ∀ a ∈ (𝓡∂ (n + 1)).boundary M, IsOutwardPointing a (-v a)) :
+    (hγ : IsMIntegralCurveOn γ v s) (hs : s ∈ 𝓝[≤] t)
+    (hin : ∀ a ∈ (𝓡∂ (n + 1)).boundary M, IsOutwardPointing a (-v a)) :
     γ t ∈ (𝓡∂ (n + 1)).interior M := by
   rcases (𝓡∂ (n + 1)).isInteriorPoint_or_isBoundaryPoint (γ t) with h | h
   · exact h
-  · exact absurd (hin _ h) (hγ.not_isOutwardPointing_neg ht hs)
+  · exact absurd (hin _ h) (hγ.not_isOutwardPointing_neg hs)
 
 end IntegralCurves
 

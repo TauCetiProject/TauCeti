@@ -30,6 +30,9 @@ def closedBall (o : _root_.Orientation ℝ V (Fin n)) :
     Orientation (𝓡∂ n) (Metric.closedBall (0 : V) 1) (Fin n) :=
   have : FiniteDimensional ℝ V :=
     Module.finite_of_finrank_pos ((Fact.out : Module.finrank ℝ V = n) ▸ Nat.pos_of_neZero n)
+  -- The tangent space of the normed space `V` at a point is `V` itself, so the inclusion tangent
+  -- equivalence has the manifold derivative of the inclusion as its underlying linear map by
+  -- definition (`NormedSpace.fromTangentSpace` is the identity).
   (model (I := 𝓘(ℝ, V)) o (by simp [(Fact.out : Module.finrank ℝ V = n)])).pullback
     (contMDiff_subtypeVal_closedBall (n := n) (k := 1))
     (fun x ↦ ⟨_, subtypeValClosedBallTangentEquiv_toContinuousLinearMap (n := n) x⟩) (by simp)
@@ -44,6 +47,7 @@ theorem map_orientationAt_closedBall (o : _root_.Orientation ℝ V (Fin n))
       ((closedBall o).orientationAt x) = o := by
   have : FiniteDimensional ℝ V :=
     Module.finite_of_finrank_pos ((Fact.out : Module.finrank ℝ V = n) ▸ Nat.pos_of_neZero n)
+  -- As in `closedBall`: the tangent identification is the identity by definition.
   exact (map_orientationAt_pullback _ _ _ _ x _
     (subtypeValClosedBallTangentEquiv_toContinuousLinearMap (n := n) x)).trans
       (orientationAt_model o _ (x : V))
