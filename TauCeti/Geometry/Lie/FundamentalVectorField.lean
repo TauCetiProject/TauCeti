@@ -54,6 +54,8 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   `φ : K →* G`, the fundamental vector field of `ξ ∈ Lie(K)` is that of `dφ ξ ∈ Lie(G)`; it
   vanishes at points fixed by `φ K`
   (`MonoidHom.fundamentalVectorField_groupLieAlgebraMap_eq_zero_of_forall_smul_eq`).
+  If moreover `dφ` is surjective, `K` and `G` have the same orbit tangent spaces
+  (`MonoidHom.orbitTangent_fundamental_eq_of_surjective`).
 * `TauCeti.mfderiv_fundamentalVectorField_of_map_smul_monoidHom`: a map `f` with
   `f (g • x) = φ g • f x` sends `ξ_M` to `(dφ ξ)_N`.
 * `TauCeti.fundamentalVectorField_prod_of_smul_eq`: for an action on `M × N` through
@@ -963,6 +965,29 @@ theorem _root_.MonoidHom.groupLieAlgebraMap_mem_isotropy_fundamental_iff (φ : K
       η ∈ (InfinitesimalAction.fundamental J K I' M).isotropy x := by
   simp only [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply,
     φ.fundamentalVectorField_groupLieAlgebraMap hφ hsmul]
+
+/-- **Orbit directions along a homomorphism with surjective differential.** Let `K` act on `M`
+through a homomorphism `φ : K →* G`, `k • x = φ k • x`, differentiable at the identity and with
+surjective differential `dφ : Lie(K) → Lie(G)`. Then `K` and `G` have the same orbit tangent space
+at every point: the fundamental vector field of `η ∈ Lie(K)` is that of `dφ η`. -/
+theorem _root_.MonoidHom.orbitTangent_fundamental_eq_of_surjective (φ : K →* G)
+    (hφ : MDifferentiableAt J I φ 1) (hsmul : ∀ (k : K) (y : M), k • y = φ k • y)
+    (hsurj : Surjective (φ.groupLieAlgebraMap J I)) (x : M) :
+    (InfinitesimalAction.fundamental J K I' M).orbitTangent x =
+      (InfinitesimalAction.fundamental I G I' M).orbitTangent x := by
+  have hfun (η : GroupLieAlgebra J K) :
+      InfinitesimalAction.fundamental J K I' M η x =
+        InfinitesimalAction.fundamental I G I' M (φ.groupLieAlgebraMap J I η) x := by
+    rw [InfinitesimalAction.fundamental_apply, InfinitesimalAction.fundamental_apply,
+      φ.fundamentalVectorField_groupLieAlgebraMap hφ hsmul]
+  ext v
+  simp only [InfinitesimalAction.mem_orbitTangent_iff]
+  constructor
+  · rintro ⟨η, rfl⟩
+    exact ⟨_, (hfun η).symm⟩
+  · rintro ⟨ξ, rfl⟩
+    obtain ⟨η, rfl⟩ := hsurj ξ
+    exact ⟨η, hfun η⟩
 
 end Homomorphism
 

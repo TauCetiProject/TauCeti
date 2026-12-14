@@ -20,8 +20,10 @@ need not imply effectiveness of every local germ.
 The quotient action uses Mathlib's `QuotientGroup.kerLift` and `MulAction.compHom`. We also record
 `MulAction.orderOf_toPerm` (for a faithful action, an element has the same order as its induced
 permutation), `MulAction.mem_ker_toPermHom_iff` (the action kernel consists of the elements fixing
-every point) and `FaithfulSMul.eq_of_smul_eq_smul_of_injective`, showing that two maps into a
-faithfully acting type that are compatible with the same injective map are equal.
+every point), `TauCeti.isCancelSMul_quotientKerToPermHom_iff` (the faithful quotient acts freely
+exactly when every stabilizer lies in the kernel) and
+`FaithfulSMul.eq_of_smul_eq_smul_of_injective`, showing that two maps into a faithfully acting type
+that are compatible with the same injective map are equal.
 
 ## References
 
@@ -111,6 +113,19 @@ theorem ker_effectiveStabilizerMap (x : X) :
   simpa only [effectiveStabilizerMap, QuotientGroup.ker_mk'] using
     (QuotientGroup.mk' (toPermHom G X).ker).ker_stabilizerMap x
       (quotientKerToPermHom_mk_smul G X · x)
+
+/-- **The faithful quotient acts freely exactly when every stabilizer is contained in the
+kernel**, that is, when all points have the same stabilizer, the kernel `K` of the action: the
+stabilizer of `x` in `G ⧸ K` is the image of the stabilizer of `x` in `G`. -/
+theorem isCancelSMul_quotientKerToPermHom_iff :
+    IsCancelSMul (G ⧸ (toPermHom G X).ker) X ↔ ∀ x : X, stabilizer G x ≤ (toPermHom G X).ker := by
+  simp only [isCancelSMul_iff_stabilizer_eq_bot, Subgroup.eq_bot_iff_forall]
+  refine forall_congr' fun x ↦ ⟨fun h g hg ↦ ?_, fun h q hq ↦ ?_⟩
+  · refine (QuotientGroup.eq_one_iff g).1 (h _ ?_)
+    rwa [mem_stabilizer_iff, quotientKerToPermHom_mk_smul]
+  · induction q using QuotientGroup.induction_on with | H g =>
+    rw [mem_stabilizer_iff, quotientKerToPermHom_mk_smul] at hq
+    exact (QuotientGroup.eq_one_iff g).2 (h hq)
 
 /-- Isotropy of the faithful quotient is the original stabilizer modulo the action kernel. -/
 noncomputable def effectiveStabilizerEquiv (x : X) :

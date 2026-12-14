@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Normal
 public import TauCeti.Geometry.Symplectic.Manifold.Descent
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
-import TauCeti.Geometry.Lie.Exponential.Basic
 import TauCeti.Geometry.Lie.FundamentalVectorField.FixedTangentSubspace
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Manifold.GroupAction.Restrict
@@ -88,47 +87,6 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-! ### The Lie algebra of an embedded Lie subgroup -/
-
-namespace Lie.EmbeddedLieSubgroupData
-
-attribute [local instance] ContMDiffMul.boundarylessManifold
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  {K : Subgroup G} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- **The Lie algebra of an embedded Lie subgroup is its exponential Lie algebra.** For any
-embedded Lie subgroup structure `dK` on `K`, the differential at `1` of the inclusion `K → G` has
-as its range the `ξ ∈ 𝔤` whose one-parameter subgroup `t ↦ exp (t ξ)` lies in `K`. -/
-theorem mem_range_groupLieAlgebraMap_subtype_iff [T2Space G] (dK : EmbeddedLieSubgroupData I K F)
-    {ξ : GroupLieAlgebra I G} :
-    letI := dK.chartedSpace
-    ξ ∈ (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).range ↔
-      ∀ t : ℝ, mulInvariantExp (I := I) (t • ξ) ∈ K := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  let := dK.chartedSpace
-  have := dK.finiteDimensional
-  have hrange := dK.range_groupLieAlgebraMap_subtype
-  dsimp only at hrange
-  set e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  -- The exponential of a derivation `X` is that of the tangent vector `e X`.
-  have hexp (t : ℝ) (X : LeftInvariantDerivation I G) :
-      lieExp (I := I) (t • X) = mulInvariantExp (I := I) (t • e X) := by
-    rw [lieExp_eq_mulInvariantExp, ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
-      map_smul]
-  rw [hrange, LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map]
-  refine ⟨fun ⟨X, hX, hXξ⟩ t ↦ ?_, fun hξ ↦ ⟨e.symm ξ, ?_, e.apply_symm_apply ξ⟩⟩
-  · rw [← hXξ, LieEquiv.coe_toLieHom, ← hexp]
-    exact (mem_lieSubalgebraOfSubgroup dK.isClosed).1 hX t
-  · refine (mem_lieSubalgebraOfSubgroup dK.isClosed).2 fun t ↦ ?_
-    rw [hexp, e.apply_symm_apply]
-    exact hξ t
-
-end Lie.EmbeddedLieSubgroupData
 
 /-! ### Orbit-type pieces of a level -/
 
