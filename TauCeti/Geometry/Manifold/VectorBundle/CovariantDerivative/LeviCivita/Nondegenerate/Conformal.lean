@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Strong
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Conformal
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Exp
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
 
@@ -46,6 +47,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `conformalConnectionTensor_apply`, `conformalConnectionTensor_comm` and
   `apply_conformalConnectionTensor`: its value, its symmetry, and its pairing with a third vector
   where `g` is invertible.
+* `contMDiff_conformalConnectionTensor_apply`: on a Banach model space, for a strong metric of
+  class `C^k` and `u` of class `C^(n + 1)`, `n ≤ k`, the tensor evaluated on two `C^n` vector
+  fields is a `C^n` vector field.
 * `isMetricCompatible_conformal_addOneForm`: adding `A` to a connection compatible with a strong
   metric `g` gives a connection compatible with `e^{2u} g`.
 * `IsMetricCompatible.apply_eq_add_conformalConnectionTensor`: the conformal connection formula
@@ -120,6 +124,24 @@ theorem apply_conformalConnectionTensor (u : M → ℝ) (hx : (g x).IsInvertible
   simp only [conformalConnectionTensor_apply, map_sub, map_add, map_smul, sub_apply, add_apply,
     smul_apply, hx.self_apply_inverse, smul_eq_mul]
   ring
+
+/-- On a Banach model space, the conformal connection tensor of a strong metric `g` of class
+`C^k` and a `C^(n + 1)` function `u`, evaluated on two `C^n` vector fields, is a `C^n` vector
+field, for `n ≤ k`. -/
+theorem contMDiff_conformalConnectionTensor_apply [CompleteSpace E] (hg : g.IsStrong) {n : ℕ∞ω}
+    (hn : n ≤ k) {u : M → ℝ} (hu : ContMDiff I 𝓘(ℝ) (n + 1) u)
+    {Y Z : Π x : M, TangentSpace I x} (hY : CMDiff n (T% Y)) (hZ : CMDiff n (T% Z)) :
+    CMDiff n (T% (fun y ↦ g.conformalConnectionTensor u y (Y y) (Z y))) := by
+  have hdu := hu.contMDiff_totalSpaceMk_mvfderiv
+  have hdu_apply {V : Π x : M, TangentSpace I x} (hV : CMDiff n (T% V)) :
+      ContMDiff I 𝓘(ℝ) n (fun y ↦ mvfderiv I u y (V y)) := fun x ↦ by
+    simpa [contMDiffAt_section_iff] using hdu.clm_bundle_apply hV x
+  have hgYZ : ContMDiff I 𝓘(ℝ) n (fun y ↦ g y (Y y) (Z y)) := fun x ↦ by
+    simpa [contMDiffAt_section_iff] using (g.contMDiff.of_le hn).clm_bundle_apply₂ hY hZ x
+  refine ((((hdu_apply hZ).smul_section hY).add_section
+    ((hdu_apply hY).smul_section hZ)).sub_section
+      (hgYZ.smul_section (hg.contMDiff_inverse_apply hn hdu))).congr fun y ↦ ?_
+  simp [conformalConnectionTensor_apply]
 
 /-! ### Conformal change of compatible connections -/
 
