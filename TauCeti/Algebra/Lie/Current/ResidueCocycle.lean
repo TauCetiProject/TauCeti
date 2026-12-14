@@ -208,16 +208,10 @@ theorem residuePairing_self (hΦ : Φ.IsSymm) (u : currentAlgebra R L) :
     simp [hu, hv, residuePairing_eq_neg_swap R L hΦ v u]
 
 /-- The residue product pairing of a symmetric form is symmetric. -/
-theorem isSymm_residueProductPairing (hΦ : Φ.IsSymm) : (residueProductPairing R L Φ).IsSymm := by
-  refine ⟨fun u v ↦ ?_⟩
-  induction u using TensorProduct.inductionOn with
-  | add u₁ u₂ hu₁ hu₂ => simp only [map_add, LinearMap.add_apply, hu₁, hu₂]
-  | tmul f x =>
-    induction v using TensorProduct.inductionOn with
-    | add v₁ v₂ hv₁ hv₂ => simp only [map_add, LinearMap.add_apply, hv₁, hv₂]
-    | tmul g y =>
-      simp only [residueProductPairing_tmul, LaurentSeries.residueProductPairing_apply, mul_comm f,
-        hΦ.eq x y]
+theorem isSymm_residueProductPairing (hΦ : Φ.IsSymm) : (residueProductPairing R L Φ).IsSymm :=
+  LinearMap.BilinForm.isSymm_iff.2 <| LinearMap.IsSymm.tmul
+    ⟨fun f g ↦ by simp only [LaurentSeries.residueProductPairing_apply, mul_comm f,
+      RingHom.id_apply]⟩ (LinearMap.BilinForm.isSymm_iff.1 hΦ)
 
 end Module
 

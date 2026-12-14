@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 public import TauCeti.Algebra.Lie.Current.Derivation
 public import TauCeti.Algebra.Lie.Hom
 
@@ -290,9 +289,7 @@ the constant current `1 ⊗ y` by `-Φ(z, y) K`. For the level `κ = -Φ` this i
 theorem maurerCartanLiftEquiv_ofProd_one_tmul_of_mem_center {z : L}
     (hz : z ∈ LieAlgebra.center R L) (y : L) :
     maurerCartanLiftEquiv hΦ hΦs
-        ((isMaurerCartanPair_one_iff Φ).2 ((LieModule.mem_maxTrivSubmodule _ _ _ _).2
-          ((LieModule.mem_maxTrivSubmodule _ _ _ _).1 (LieModule.baseChange_maxTrivSubmodule_le
-            R R⸨X⸩ L L (Submodule.tmul_mem_baseChange_of_mem (HahnSeries.single (-1) 1) hz)))))
+        ((isMaurerCartanPair_one_iff Φ).2 (tmul_mem_center (HahnSeries.single (-1) 1) hz))
         (ofProd cΦ (1 ⊗ₜ y, 0)) =
       ofProd cΦ (1 ⊗ₜ y, 0) - Φ z y • centralElement cΦ := by
   rw [maurerCartanLiftEquiv_ofProd_zero, one_apply_eq_self, residueProductPairing_tmul,
