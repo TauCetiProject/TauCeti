@@ -307,6 +307,7 @@ theorem exists_isRegularPointTower_isEffectiveCartier_comap [IsLocallyNoetherian
     (hdim : ∀ x ∈ I.support, ringKrullDim (X.presheaf.stalk x) = 2) :
     ∃ (n : ℕ) (Y : Scheme.{u}) (T : BlowupTower X n Y),
       BlowupTower.IsRegularPointTower X T ∧ (I.comap T.toBase).IsEffectiveCartier := by
+  have := LocallyOfFiniteType.isLocallyNoetherian I.subschemeι
   have hlen (x : X) : colength I x < ⊤ :=
     I.length_stalkIdeal_lt_top_of_forall_isClosed_singleton (fun _ hy ↦
       Scheme.isClosed_singleton_of_ringKrullDim_stalk_eq I.support.isClosed (n := 2) (by decide)

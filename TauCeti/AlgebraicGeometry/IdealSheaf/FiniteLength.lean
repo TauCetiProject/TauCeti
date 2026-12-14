@@ -7,9 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import Mathlib.AlgebraicGeometry.Artinian
-import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.RingTheory.Length
-import TauCeti.RingTheory.Length.Quotient
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
@@ -20,16 +18,13 @@ Noetherian cuts out a locally Artinian closed subscheme. Its support consists of
 and if the support is quasi-compact it is finite. These criteria turn local colength bounds into
 finiteness of the centres needed for successive point blowups.
 
-Conversely, on a locally Noetherian scheme, an ideal sheaf whose support consists of closed points
-has finite colength at every point: its closed subscheme is then discrete, so near each point of
-the support the ideal sheaf is cosupported at that point alone, and its stalk there contains a
-power of the maximal ideal. At a point of positive local dimension, finite colength makes the
-order of the stalk ideal a positive natural number.
+Conversely, an ideal sheaf whose closed subscheme is locally Noetherian and whose support
+consists of closed points has finite colength at every point: the local rings of its closed
+subscheme are then zero-dimensional Noetherian rings, hence Artinian. At a point of positive local
+dimension, finite colength makes the order of the stalk ideal a positive natural number.
 -/
 
 public section
-
-open CategoryTheory
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
@@ -115,46 +110,33 @@ theorem exists_le_maximalIdeal_pow_not_le_succ_of_length_stalkIdeal_lt_top {x : 
     rw [← hr, Nat.cast_le] at this
     omega
 
-/-- **Closed points in the support give finite colength.** If every point of the support of an
-ideal sheaf on a locally Noetherian scheme is closed, every stalk quotient of the ideal sheaf has
-finite length. -/
-theorem length_stalkIdeal_lt_top_of_forall_isClosed_singleton [IsLocallyNoetherian X]
+/-- **Closed points in the support give finite colength.** If the closed subscheme of an
+ideal sheaf is locally Noetherian and every point of its support is closed in the ambient scheme,
+every stalk quotient of the ideal sheaf has finite length. -/
+theorem length_stalkIdeal_lt_top_of_forall_isClosed_singleton
+    [IsLocallyNoetherian I.subscheme]
     (hcl : ∀ x ∈ I.support, IsClosed ({x} : Set X)) (x : X) :
     Module.length (X.presheaf.stalk x) (X.presheaf.stalk x ⧸ I.stalkIdeal x) < ⊤ := by
-  -- The closed subscheme is locally Noetherian with closed points, so it is discrete, and the
-  -- other points of the support form a closed set.
-  have := LocallyOfFiniteType.isLocallyNoetherian I.subschemeι
-  have : T1Space I.subscheme := ⟨fun z ↦ by
-    simpa only [← Set.image_singleton,
-      Set.preimage_image_eq _ I.subschemeι.isClosedEmbedding.injective] using
-      (hcl _ (I.range_subschemeι ▸ Set.mem_range_self z :)).preimage I.subschemeι.continuous⟩
-  have : IsLocallyArtinian I.subscheme := .of_topologicalKrullDim_le_zero <|
-    TauCeti.topologicalKrullDim_le_of_forall_coheight_le fun z ↦
-      (Order.coheight_eq_zero.mpr fun _ hb ↦ (Specializes.eq hb).le).le
-  have hC : IsClosed ((I.support : Set X) \ {x}) := by
-    rw [← I.range_subschemeι, ← Set.image_compl_preimage]
-    exact I.subschemeι.isClosedEmbedding.isClosedMap _ (isClosed_discrete _)
-  -- On the complement `U` of the other points of the support, `I` is cosupported at `x` alone.
-  obtain ⟨U, hU⟩ : ∃ U : X.Opens, (U : Set X) = ((I.support : Set X) \ {x})ᶜ :=
-    ⟨⟨_, hC.isOpen_compl⟩, rfl⟩
-  obtain ⟨x', rfl⟩ : x ∈ Set.range U.ι := by
-    rw [Scheme.Opens.range_ι, hU]
-    exact fun h ↦ h.2 rfl
-  have hJ : ((I.comap U.ι).support : Set U) ⊆ {x'} := fun y hy ↦ by
-    rw [support_comap] at hy
-    have hyU : U.ι y ∈ (U : Set X) := by
-      rw [← Scheme.Opens.range_ι]
-      exact ⟨y, rfl⟩
-    rw [hU] at hyU
-    exact U.ι.isOpenEmbedding.injective (by_contra fun h ↦ hyU ⟨hy, h⟩)
-  obtain ⟨n, hn⟩ :=
-    (I.comap U.ι).exists_maximalIdeal_pow_le_stalkIdeal_of_support_subset_singleton hJ
-  -- The stalk of `I` at `x` is carried isomorphically to the stalk of its restriction to `U`.
-  rw [stalkIdeal_comap, ← asIso_hom (U.ι.stalkMap x'),
-    ← Iso.commRingCatIsoToRingEquiv_toRingHom] at hn
-  rw [← Ideal.length_quotient_map_ringEquiv _ (asIso (U.ι.stalkMap x')).commRingCatIsoToRingEquiv]
-  exact (TauCeti.length_quotient_anti hn).trans_lt (Module.length_ne_top_iff.mpr
-    (TauCeti.isFiniteLength_quotient_maximalIdeal_pow n)).lt_top
+  by_cases hx : x ∈ I.support
+  · obtain ⟨z, rfl⟩ : x ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
+    have : T1Space I.subscheme := ⟨fun z ↦ by
+      simpa only [← Set.image_singleton,
+        Set.preimage_image_eq _ I.subschemeι.isClosedEmbedding.injective] using
+        (hcl _ (I.range_subschemeι ▸ Set.mem_range_self z :)).preimage I.subschemeι.continuous⟩
+    -- The subscheme stalk is Noetherian of dimension zero, hence Artinian.
+    have : Ring.KrullDimLE 0 (I.subscheme.presheaf.stalk z) := Ring.krullDimLE_iff.mpr (by
+      rw [ringKrullDim_stalk_eq_coheight,
+        Order.coheight_eq_zero.mpr fun _ hb ↦ (Specializes.eq hb).le]
+      simp)
+    have : IsArtinianRing (I.subscheme.presheaf.stalk z) :=
+      isArtinianRing_iff_krullDimLE_zero.mpr inferInstance
+    have hlen : Module.length (I.subscheme.presheaf.stalk z)
+        (I.subscheme.presheaf.stalk z) < ⊤ := by
+      apply lt_top_iff_ne_top.mpr
+      exact Module.length_ne_top_iff.mpr
+        (isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩)
+    rwa [I.subschemeι.length_stalk_of_isClosedImmersion, I.ker_subschemeι] at hlen
+  · simp [I.stalkIdeal_eq_top_of_notMem_support hx]
 
 /-- A locally Artinian closed subscheme with quasi-compact support has finite support. -/
 theorem finite_support_of_isLocallyArtinian [IsLocallyArtinian I.subscheme]
