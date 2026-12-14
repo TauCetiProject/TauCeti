@@ -279,6 +279,15 @@ instance _root_.Subrepresentation.isNoetherian_invariants_toRepresentation {k G 
   rw [← weightSpace_one] at *
   infer_instance
 
+/-- If `L₀ ≤ L.comap a`, then every `L`-fixed vector of `ρ` is `L₀`-fixed under `ρ.comp a`. -/
+theorem weightSpace_le_weightSpace_comp_of_le_comap {H : Type*} [Monoid H]
+    (ρ : Representation k G V) {a : H →* G} {L : Submonoid G} {L₀ : Submonoid H}
+    (hL₀ : L₀ ≤ L.comap a) :
+    weightSpace (ρ.comp L.subtype) 1 ≤ weightSpace ((ρ.comp a).comp L₀.subtype) 1 := by
+  intro v hv
+  rw [mem_weightSpace_comp_subtype_one_iff] at hv ⊢
+  exact fun h hh ↦ hv (a h) (hL₀ hh)
+
 end Basic
 
 section Subgroup
@@ -308,15 +317,6 @@ theorem mem_weightSpace_comp_subgroup_subtype_one_iff {ρ : Representation k G V
   rw [← weightSpace_comp_toSubmonoid_subtype_one, mem_weightSpace_comp_subtype_one_iff]
   simp only [Subgroup.mem_toSubmonoid]
 
-/-- If `L₀ ≤ L.comap a`, then every `L`-fixed vector of `ρ` is `L₀`-fixed under `ρ.comp a`. -/
-theorem weightSpace_le_weightSpace_comp_of_le_comap {H : Type*} [Group H]
-    (ρ : Representation k G V) {a : H →* G} {L : Subgroup G} {L₀ : Subgroup H}
-    (hL₀ : L₀ ≤ L.comap a) :
-    weightSpace (ρ.comp L.subtype) 1 ≤ weightSpace ((ρ.comp a).comp L₀.subtype) 1 := by
-  intro v hv
-  rw [mem_weightSpace_comp_subgroup_subtype_one_iff] at hv ⊢
-  exact fun h hh ↦ hv (a h) (hL₀ hh)
-
 /-- For a group retraction `r ∘ a = id` and subgroups `L₀ ≤ L.comap a` and `L ≤ L₀.comap r`, the
 `L`-fixed vectors split as the intersection of the `L₀`-fixed vectors (via `a`) and the
 `(r.ker ⊓ L)`-fixed vectors. -/
@@ -326,7 +326,10 @@ theorem weightSpace_eq_inf_of_retraction {H : Type*} [Group H] (ρ : Representat
     weightSpace (ρ.comp L.subtype) 1 =
       weightSpace ((ρ.comp a).comp L₀.subtype) 1 ⊓ weightSpace (ρ.comp (r.ker ⊓ L).subtype) 1 := by
   apply le_antisymm
-  · exact le_inf (weightSpace_le_weightSpace_comp_of_le_comap ρ hL₀) fun v hv ↦
+  · exact le_inf (by
+      simpa only [weightSpace_comp_toSubmonoid_subtype_one] using
+        weightSpace_le_weightSpace_comp_of_le_comap ρ (L := L.toSubmonoid) (L₀ := L₀.toSubmonoid)
+          (fun h hh ↦ hL₀ hh)) fun v hv ↦
       mem_weightSpace.mpr fun g ↦ by simpa using mem_weightSpace.mp hv ⟨g, g.property.right⟩
   · rintro v ⟨hv_loc, hv_ker⟩
     refine mem_weightSpace.mpr fun g ↦ ?_

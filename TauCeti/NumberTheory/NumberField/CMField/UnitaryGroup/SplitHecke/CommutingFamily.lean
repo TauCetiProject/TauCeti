@@ -260,7 +260,11 @@ theorem isCommutingLocalSplitHeckeFamily_of_isLocalRetraction
     (h_off : ∀ x : X, u x ∉ S ∪ conjPlace ⁻¹' S)
     (h_sph : ∀ x : X, sphericalSubgroup E (Fin n) (u x) (hu x) ≤ L) :
     IsCommutingLocalSplitHeckeFamily ρ a L L₀ F hu := by
-  have h_fixed := weightSpace_le_weightSpace_comp_of_le_comap ρ hL₀
+  have h_fixed :
+      weightSpace (ρ.comp L.subtype) 1 ≤ weightSpace ((ρ.comp a).comp L₀.subtype) 1 := by
+    simpa only [weightSpace_comp_toSubmonoid_subtype_one] using
+      weightSpace_le_weightSpace_comp_of_le_comap ρ (L := L.toSubmonoid) (L₀ := L₀.toSubmonoid)
+        (fun h hh ↦ hL₀ hh)
   have h_comm_triv (h : H) (k : finiteAdelicUnitaryGroup E (Fin n))
       (hk : k ∈ r.ker ⊓ L) : Commute (a h) k :=
     commute_of_mem_supportedOn_of_disjoint disjoint_compl_right
@@ -295,13 +299,10 @@ theorem isCommutingLocalSplitHeckeFamily_of_isLocalRetraction
       (commute_splitHeckeOperator_heckeOperator_of_mem_supportedOn ρ (hu x)
         (fun h _ ↦ supportedOn_mono (h_sub_compl x) (h_retract.map_mem_supportedOn h)) m)
       _ _
-  · have h1 : restrictLocalSplitHeckeFamily ρ a L L₀ F hu h_mapsTo (.inr (x, m)) =
-        ρ.splitHeckeOperatorRestrict (hu x) (h_sph x) (hK x) m :=
+  · have h_eq (z : X) (k : ℕ) : restrictLocalSplitHeckeFamily ρ a L L₀ F hu h_mapsTo (.inr (z, k)) =
+        ρ.splitHeckeOperatorRestrict (hu z) (h_sph z) (hK z) k :=
       LinearMap.ext fun v ↦ Subtype.ext (by simp [coe_splitHeckeOperatorRestrict_apply])
-    have h2 : restrictLocalSplitHeckeFamily ρ a L L₀ F hu h_mapsTo (.inr (y, m')) =
-        ρ.splitHeckeOperatorRestrict (hu y) (h_sph y) (hK y) m' :=
-      LinearMap.ext fun v ↦ Subtype.ext (by simp [coe_splitHeckeOperatorRestrict_apply])
-    rw [h1, h2]
+    rw [h_eq, h_eq]
     exact commute_splitHeckeOperatorRestrict (hu x) (hu y) (h_sph x) (hK x) (h_sph y)
       (hK y) m m'
 
@@ -338,7 +339,9 @@ theorem exists_isLocalSplitHeckeRelation
   have hL₀ : L₀ ≤ L.comap a := fun h hh ↦
     hL.ge ⟨by simpa [Subgroup.mem_comap, h_retract.leftInverse] using hh, haBC h⟩
   have hL_le : L ≤ L₀.comap r := hL.le.trans inf_le_left
-  have h_fixed := weightSpace_le_weightSpace_comp_of_le_comap ρ hL₀
+  have h_fixed := (weightSpace_comp_toSubmonoid_subtype_one ρ L).symm.trans_le
+    ((weightSpace_le_weightSpace_comp_of_le_comap ρ (L := L.toSubmonoid) (L₀ := L₀.toSubmonoid)
+      (fun h hh ↦ hL₀ hh)).trans (weightSpace_comp_toSubmonoid_subtype_one (ρ.comp a) L₀).le)
   have hfam := isCommutingLocalSplitHeckeFamily_of_isLocalRetraction hu h_retract hL₀ hL_le hK
     hF_right hF_left h_comm h_off h_sph
   let family := restrictLocalSplitHeckeFamily ρ a L L₀ F hu hfam.mapsTo_family
@@ -368,8 +371,7 @@ theorem exists_isLocalSplitHeckeRelation
       Function.Involutive.pair_subset_compl_union_preimage conjPlace_conjPlace (h_off x)
     have hT : IsHeckeOperatorOf ρ L (family (.inl i) * s)
         (((F i ∘ r) * (C : Set (finiteAdelicUnitaryGroup E (Fin n))).indicator 1) * φ) := by
-      have hsi := hs i
-      rwa [mul_comm φ, ← mul_assoc] at hsi
+      simpa only [mul_comm φ, ← mul_assoc] using hs i
     have hstep := hT.splitHeckeOperator_mul (hu x) m (fun g hg y ↦ by
       have h_ker : r g = 1 := MonoidHom.mem_ker.mp (h_retract.ker_eq.ge (supportedOn_mono h_sub hg))
       simp only [Pi.mul_apply, Function.comp_apply, map_mul, map_inv, h_ker, inv_one, one_mul,

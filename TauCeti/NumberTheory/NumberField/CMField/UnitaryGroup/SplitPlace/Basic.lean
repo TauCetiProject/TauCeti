@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.Data.Set.Image
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
