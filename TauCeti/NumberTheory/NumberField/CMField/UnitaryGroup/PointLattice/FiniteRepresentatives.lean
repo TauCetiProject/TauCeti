@@ -41,9 +41,9 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `grh/src/Lib/Weil/Periods/LatticeBounds.lean`, declaration
 `New.Grading.exists_finite_representatives`. Here `W` is any submodule containing the columns of a
 matrix with a left inverse, in place of the complement `X^⊥` of a graded space, the bounds are given
-by arbitrary units `a`, `b` in place of `q̄ᵏ`, `qᵏ`, and `r` is a point fixing `B` in place of a
-point of the finite Bessel subgroup. The bounds are assumed of `g` itself rather than of some point
-of its orbit under that subgroup, and the gradedness of the lattices is not used.
+by arbitrary units `a`, `b` in place of `(star q)ᵏ`, `qᵏ`, and `r` is a point fixing `B` in place of
+a point of the finite Bessel subgroup. The bounds are assumed of `g` itself rather than of some
+point of its orbit under that subgroup, and the gradedness of the lattices is not used.
 -/
 
 public section
