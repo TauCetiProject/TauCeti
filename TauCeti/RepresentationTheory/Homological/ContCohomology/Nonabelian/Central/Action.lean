@@ -224,12 +224,15 @@ end Action
 namespace IsGroupExtension
 
 variable {C : Type*} [Group C] [TopologicalSpace C] [MulDistribMulAction G C]
-  [IsTopologicalGroup B] [ContinuousSMul G B] [ContinuousSMul G M]
+  [ContinuousSMul G M]
   {p : B →ₜ* C} (hE : IsGroupExtension G i p) (hcent : i.toMonoidHom.range ≤ Subgroup.center B)
 
 include hE
 
-omit [ContinuousSMul G B] in
+section ContinuousMul
+
+variable [ContinuousMul B]
+
 /-- The action of `H¹(G, M)` preserves the image in `H¹(G, C)`. -/
 @[simp]
 theorem map_centralVAdd (z : ContCohomology.H1 G M) (x : NonabelianH1 G B) :
@@ -241,30 +244,6 @@ theorem map_centralVAdd (z : ContCohomology.H1 G M) (x : NonabelianH1 G B) :
   rw [centralVAdd_mk, map_mk, map_mk]
   exact congrArg NonabelianH1.mk (Cocycle.ext fun g ↦ by simp [hE.mulExact.apply_apply_eq_one])
 
-/-- **The fibres of `H¹(G, B) → H¹(G, C)` are the orbits of `H¹(G, M)`**: two classes have the
-same image in `H¹(G, C)` exactly when one is carried to the other by a class of `H¹(G, M)`. -/
-theorem map_eq_map_iff_exists_centralVAdd {x y : NonabelianH1 G B} :
-    map (ContinuousMonoidHom.id G) p hE.compatible_right x =
-        map (ContinuousMonoidHom.id G) p hE.compatible_right y ↔
-      ∃ z : ContCohomology.H1 G M, centralVAdd hE.map_smul_left hcent z x = y := by
-  refine ⟨fun h ↦ ?_, fun ⟨z, hz⟩ ↦ hz ▸ (hE.map_centralVAdd hcent z x).symm⟩
-  induction x using induction_on with | mk c =>
-  -- By the twisting description of the fibre, `y` comes from a cocycle `d` of `₍c₎M`.
-  rw [map_mk, eq_comm, hE.map_eq_mk_map_iff_mem_range c] at h
-  obtain ⟨w, rfl⟩ := h
-  induction w using induction_on with | mk d =>
-  -- As `M` is central, `₍c₎M` is `M` with its own action, so `d` is a cocycle of `M`.
-  let e := (hE.twistKerEquiv c).symm.toContinuousMonoidHom
-  have he (g : G) (x : Twist.ker c p hE.compatible_right) :
-      e (ContinuousMonoidHom.id G g • x) = g • e x := hE.isEmbedding.injective <| by
-    rw [ContinuousMonoidHom.id_toFun, ContinuousMulEquiv.coe_toContinuousMonoidHom,
-      apply_twistKerEquiv_symm_smul, ← hE.map_smul_left,
-      ← (commute_of_range_le_center i hcent _ _).eq, mul_inv_cancel_right]
-  refine ⟨Cocycle.additiveEquiv G M (d.map (ContinuousMonoidHom.id G) e he), ?_⟩
-  rw [centralVAdd_mk, Function.comp_apply, map_mk, ofTwistEquiv_mk]
-  exact congrArg NonabelianH1.mk (Cocycle.ext fun g ↦ by simp [e])
-
-omit [ContinuousSMul G B] in
 /-- **The stabilizer of a class is trivial when the twisted invariants vanish**: if the twist of
 `C` by the image `p ∘ c` of a cocycle `c` of `B` has no `G`-invariant element other than `1`, then
 the only class of `H¹(G, M)` fixing the class of `c` is `0`. -/
@@ -296,7 +275,6 @@ theorem centralVAdd_mk_eq_self_iff {c : Cocycle G B}
   rw [toAdd_ofAdd, toAdd_mul, toAdd_inv, toAdd_smul] at h
   rw [h, neg_add_eq_sub]
 
-omit [ContinuousSMul G B] in
 /-- **The action is free at a class whose twisted invariants vanish**: if the twist of `C` by the
 image of a cocycle `c` of `B` has no `G`-invariant element other than `1`, then distinct classes of
 `H¹(G, M)` move the class of `c` to distinct classes. -/
@@ -309,6 +287,35 @@ theorem centralVAdd_left_injective {c : Cocycle G B}
   have h' := congrArg (centralVAdd hE.map_smul_left hcent (-z')) h
   simp only [← add_centralVAdd, neg_add_cancel, zero_centralVAdd] at h'
   exact (neg_add_eq_zero.mp ((hE.centralVAdd_mk_eq_self_iff hcent hc).mp h')).symm
+
+end ContinuousMul
+
+section IsTopologicalGroup
+
+variable [IsTopologicalGroup B] [ContinuousSMul G B]
+
+/-- **The fibres of `H¹(G, B) → H¹(G, C)` are the orbits of `H¹(G, M)`**: two classes have the
+same image in `H¹(G, C)` exactly when one is carried to the other by a class of `H¹(G, M)`. -/
+theorem map_eq_map_iff_exists_centralVAdd {x y : NonabelianH1 G B} :
+    map (ContinuousMonoidHom.id G) p hE.compatible_right x =
+        map (ContinuousMonoidHom.id G) p hE.compatible_right y ↔
+      ∃ z : ContCohomology.H1 G M, centralVAdd hE.map_smul_left hcent z x = y := by
+  refine ⟨fun h ↦ ?_, fun ⟨z, hz⟩ ↦ hz ▸ (hE.map_centralVAdd hcent z x).symm⟩
+  induction x using induction_on with | mk c =>
+  -- By the twisting description of the fibre, `y` comes from a cocycle `d` of `₍c₎M`.
+  rw [map_mk, eq_comm, hE.map_eq_mk_map_iff_mem_range c] at h
+  obtain ⟨w, rfl⟩ := h
+  induction w using induction_on with | mk d =>
+  -- As `M` is central, `₍c₎M` is `M` with its own action, so `d` is a cocycle of `M`.
+  let e := (hE.twistKerEquiv c).symm.toContinuousMonoidHom
+  have he (g : G) (x : Twist.ker c p hE.compatible_right) :
+      e (ContinuousMonoidHom.id G g • x) = g • e x := hE.isEmbedding.injective <| by
+    rw [ContinuousMonoidHom.id_toFun, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+      apply_twistKerEquiv_symm_smul, ← hE.map_smul_left,
+      ← (commute_of_range_le_center i hcent _ _).eq, mul_inv_cancel_right]
+  refine ⟨Cocycle.additiveEquiv G M (d.map (ContinuousMonoidHom.id G) e he), ?_⟩
+  rw [centralVAdd_mk, Function.comp_apply, map_mk, ofTwistEquiv_mk]
+  exact congrArg NonabelianH1.mk (Cocycle.ext fun g ↦ by simp [e])
 
 /-- **The fibre through a class whose twisted invariants vanish is a principal homogeneous space
 under `H¹(G, M)`**: if the twist of `C` by the image of a cocycle `c` of `B` has no `G`-invariant
@@ -336,6 +343,8 @@ theorem coe_centralFiberEquiv_apply {c : Cocycle G B}
     (hE.centralFiberEquiv hcent hc z : NonabelianH1 G B) =
       centralVAdd hE.map_smul_left hcent z (NonabelianH1.mk c) :=
   (rfl)
+
+end IsTopologicalGroup
 
 end IsGroupExtension
 

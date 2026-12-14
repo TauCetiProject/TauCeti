@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.GroupAction.TypeTags
+public import TauCeti.GroupTheory.Subgroup.Center
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
 public import TauCeti.Topology.Algebra.Group.Exact
@@ -178,11 +179,6 @@ section Central
 
 variable {G B M : Type*} [Monoid G] [Group B] [MulDistribMulAction G B] [AddCommGroup M]
   [DistribMulAction G M] {i : Multiplicative M →* B}
-
-/-- A value of a homomorphism with central range commutes with every element. -/
-theorem commute_of_range_le_center {F N : Type*} [Group N] [FunLike F N B] [MonoidHomClass F N B]
-    (f : F) (hf : (f : N →* B).range ≤ Subgroup.center B) (n : N) (x : B) : Commute (f n) x :=
-  (hf ⟨n, rfl⟩).comm x
 
 /-- **A central correction of the lift adds the positive differential to its defect**:
 multiplying `b` by the central cochain `g ↦ i (ofAdd (a g))` multiplies its defect by the image of
