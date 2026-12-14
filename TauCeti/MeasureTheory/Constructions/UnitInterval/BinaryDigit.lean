@@ -129,7 +129,7 @@ theorem memLp_comp_bitPrefix_binaryDigit {E : Type*} [NormedAddCommGroup E] (j :
     (F : (Fin j → Bool) → E) (q : ℝ≥0∞) :
     MemLp (fun x ↦ F (bitPrefix binaryDigit j x)) q volume := by
   refine (memLp_map_measure_iff StronglyMeasurable.of_discrete.aestronglyMeasurable
-    (measurable_bitPrefix measurable_binaryDigit j).aemeasurable).1 ?_
+    (measurable_bitPrefix (n := j) fun i ↦ measurable_binaryDigit i).aemeasurable).1 ?_
   rw [map_bitPrefix_binaryDigit]
   exact .of_discrete
 
