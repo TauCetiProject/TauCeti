@@ -24,8 +24,8 @@ most `r`, in which each vertex at depth `r` becomes a leaf.
 
 * `TauCeti.ButcherTree.leafCount_mk`: the leaf count does not depend on the representative.
 * `TauCeti.ButcherTree.leafCount_node_zero`, `TauCeti.ButcherTree.leafCount_node_of_ne_zero`:
-  the single vertex has one leaf, and for `s ≠ 0` the leaves of `[t₁, …, t_m]` are the leaves of
-  `t₁, …, t_m`.
+  the single vertex has one leaf, and for `s ≠ 0` the leaves of `[t₁, ..., t_m]` are the leaves of
+  `t₁, ..., t_m`.
 * `TauCeti.ButcherTree.one_le_leafCount`, `TauCeti.ButcherTree.leafCount_le_order`:
   `1 ≤ L(t) ≤ |t|` for the leaf count `L(t)` and the order `|t|`.
 * `TauCeti.ButcherTree.trunc_trunc`: the truncation at `r` of the truncation at `s` is the
@@ -34,7 +34,7 @@ most `r`, in which each vertex at depth `r` becomes a leaf.
 ## References
 
 * [HM] B. Haas and G. Miermont, [*Scaling limits of Markov branching trees with applications to
-  Galton–Watson and random unordered trees*](https://arxiv.org/pdf/1003.3632v3),
+  Galton-Watson and random unordered trees*](https://arxiv.org/pdf/1003.3632v3),
   arXiv:1003.3632v3, §1.1.
 * [P] C. Pagnard,
   [*Local limits of Markov Branching trees and their volume growth*](https://arxiv.org/pdf/1608.06968v1),
@@ -102,7 +102,7 @@ noncomputable def leafCount (t : ButcherTree) : ℕ := orderedLeaves t.out
 @[simp] theorem leafCount_mk (t : OrderedTree) : leafCount (ButcherTree.mk t) = orderedLeaves t :=
   apply_out_mk_of_swap _ (fun _ _ ↦ Swap.orderedLeaves_eq) t
 
-/-- The leaf count of `[t₁, …, t_m]` is one for `m = 0` and `L(t₁) + ⋯ + L(t_m)` otherwise. -/
+/-- The leaf count of `[t₁, ..., t_m]` is one for `m = 0` and `L(t₁) + ⋯ + L(t_m)` otherwise. -/
 theorem leafCount_node (s : Multiset ButcherTree) :
     (node s).leafCount = if s = 0 then 1 else (s.map leafCount).sum := by
   obtain ⟨⟨m, ch⟩, h⟩ := mk_surjective (node s)
@@ -115,7 +115,7 @@ theorem leafCount_node (s : Multiset ButcherTree) :
 @[simp] theorem leafCount_node_zero : (node 0).leafCount = 1 := by
   simp [leafCount_node]
 
-/-- For `s ≠ 0`, the leaf count of `[t₁, …, t_m]` is `L(t₁) + ⋯ + L(t_m)`. -/
+/-- For `s ≠ 0`, the leaf count of `[t₁, ..., t_m]` is `L(t₁) + ⋯ + L(t_m)`. -/
 theorem leafCount_node_of_ne_zero {s : Multiset ButcherTree} (hs : s ≠ 0) :
     (node s).leafCount = (s.map leafCount).sum := by
   simp [leafCount_node, hs]
@@ -140,7 +140,7 @@ of `t`. -/
 theorem trunc_succ (r : ℕ) (t : ButcherTree) :
     trunc (r + 1) t = node (t.children.map (trunc r)) := (rfl)
 
-/-- The truncation at depth `r + 1` of `[t₁, …, t_m]` is `[trunc r t₁, …, trunc r t_m]`. -/
+/-- The truncation at depth `r + 1` of `[t₁, ..., t_m]` is `[trunc r t₁, ..., trunc r t_m]`. -/
 @[simp] theorem trunc_succ_node (r : ℕ) (s : Multiset ButcherTree) :
     trunc (r + 1) (node s) = node (s.map (trunc r)) := by
   rw [trunc_succ, children_node]
