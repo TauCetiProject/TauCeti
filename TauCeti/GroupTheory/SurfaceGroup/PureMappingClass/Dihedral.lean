@@ -165,14 +165,10 @@ theorem dihedralRep_peripheral_castSucc (j : Fin m) :
 @[simp]
 theorem dihedralRep_peripheral_last :
     dihedralRep m u (peripheral 1 (m + 1) (Fin.last m)) = diagInvGL (u ^ 2) := by
-  rw [peripheral_last]
-  simp only [map_inv, map_mul, map_list_prod, List.map_ofFn, Function.comp_def, dihedralRep_a,
-    dihedralRep_b, dihedralRep_peripheral_castSucc, List.ofFn_const, List.prod_replicate, one_pow,
-    mul_one, List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_inv_rev, inv_inv,
-    inv_one, one_mul]
-  -- `J⁻¹ diag(u, u⁻¹)⁻¹ J diag(u, u⁻¹) = J⁻¹ diag(u⁻², u²) J = diag(u², u⁻²)`
-  rw [transvectionWeylElement_mul_diagInvGL, ← mul_assoc (diagInvGL u)⁻¹, ← map_inv, ← map_mul,
-    inv_mul_eq_iff_eq_mul, transvectionWeylElement_mul_diagInvGL, sq, mul_inv]
+  -- `J⁻¹ diag(u, u⁻¹)⁻¹ J diag(u, u⁻¹) = diag(u, u⁻¹)²`
+  simpa [peripheral_last, map_list_prod, List.map_ofFn, Function.comp_def, List.ofFn_succ, sq,
+    mul_assoc] using
+    congrArg (· * diagInvGL u) (transvectionWeylElement_inv_mul_diagInvGL_mul (R := R) u⁻¹)
 
 /-- The image of the special dihedral representation is the special dihedral group
 `dihedralGL ⟨u⟩`. -/
