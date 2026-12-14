@@ -32,7 +32,7 @@ an orthonormal family `x` in `M` with the determinant of the compression of `Q` 
 ## Main results
 
 * `LinearMap.prod_singularValues_comp_le_of_strictMono`: the Gelfand–Naimark inequality.
-* `LinearMap.prod_singularValues_comp_le_of_strictMono'`: the same inequality with the indices
+* `LinearMap.prod_singularValues_comp_le_of_strictMono_left`: the same inequality with the indices
   on the left factor `A`.
 
 ## References
@@ -114,7 +114,7 @@ theorem prod_singularValues_comp_le_of_strictMono (A : F →ₗ[𝕜] G) (B : E 
 /-- **The Gelfand–Naimark inequality, with the indices on the left factor.** For
 `B : E →ₗ[𝕜] F`, `A : F →ₗ[𝕜] G` and indices `i 0 < ⋯ < i (k-1)`,
 `∏ⱼ s_{i j}(A B) ≤ ∏ⱼ s_{i j}(A) · ∏_{j < k} sⱼ(B)`. -/
-theorem prod_singularValues_comp_le_of_strictMono' (A : F →ₗ[𝕜] G) (B : E →ₗ[𝕜] F) {k : ℕ}
+theorem prod_singularValues_comp_le_of_strictMono_left (A : F →ₗ[𝕜] G) (B : E →ₗ[𝕜] F) {k : ℕ}
     {i : Fin k → ℕ} (hi : StrictMono i) :
     ∏ j, (A ∘ₗ B).singularValues (i j) ≤
       (∏ j, A.singularValues (i j)) * ∏ j ∈ Finset.range k, B.singularValues j := by
