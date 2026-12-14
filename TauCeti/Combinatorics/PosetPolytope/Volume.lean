@@ -54,6 +54,7 @@ monotone along the word `e.symm`. -/
 def sortingCell (e : ι ≃ Fin n) : Set (ι → ℝ) :=
   Icc 0 1 ∩ {f | Monotone (f ∘ e.symm)}
 
+@[simp]
 theorem mem_sortingCell {e : ι ≃ Fin n} {f : ι → ℝ} :
     f ∈ sortingCell e ↔ f ∈ Icc 0 1 ∧ Monotone (f ∘ e.symm) :=
   Iff.rfl
@@ -63,7 +64,6 @@ theorem sortingCell_subset_Icc (e : ι ≃ Fin n) : sortingCell e ⊆ Icc 0 1 :=
 
 /-- Relabelling the coordinates along `σ : κ ≃ ι` carries the sorting cell of `e` to the sorting
 cell of `σ.trans e`. -/
-@[simp]
 theorem comp_mem_sortingCell_trans_iff {κ : Type*} (σ : κ ≃ ι) (e : ι ≃ Fin n) {f : ι → ℝ} :
     f ∘ σ ∈ sortingCell (σ.trans e) ↔ f ∈ sortingCell e := by
   have hcomp : f ∘ σ ∘ (σ.trans e).symm = f ∘ e.symm := by
