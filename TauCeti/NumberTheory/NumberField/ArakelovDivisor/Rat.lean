@@ -52,7 +52,8 @@ Cl(K) → 0`.
 * `TauCeti.RatArakelovPicardGroup.ofInfinitePart_surjective`: every hermitian `ℚ`-line is the
   class of a divisor supported at the infinite places.
 * `TauCeti.RatArakelovPicardGroup.ker_ofInfinitePart`: such a divisor `(𝓞 K, λ)` gives the zero
-  `ℚ`-line exactly when `λ` lies in the `ℚ`-span of the unit lattice.
+  `ℚ`-line exactly when `λ` lies in the `ℚ`-span of the unit lattice; pointwise,
+  `TauCeti.RatArakelovPicardGroup.ofInfinitePart_eq_zero_iff`.
 
 ## References
 
@@ -154,6 +155,22 @@ theorem ker_ofInfinitePart :
       (by simpa [Nat.cast_smul_eq_nsmul] using Submodule.subset_span hl)
   · rw [SetLike.mem_coe, LinearMap.mem_ker, ofInfinitePart_apply,
       ArakelovPicardGroup.ofInfinitePart_eq_zero_iff.mpr hl, TensorProduct.tmul_zero]
+
+/-- The hermitian `ℚ`-line of `(𝓞 K, λ)` vanishes exactly when `λ` lies in the `ℚ`-span of the
+unit lattice. -/
+theorem ofInfinitePart_eq_zero_iff {l : InfinitePlace K → ℝ} :
+    ofInfinitePart K l = 0 ↔
+      l ∈ Submodule.span ℚ (unitLogSubgroup K : Set (InfinitePlace K → ℝ)) := by
+  rw [← LinearMap.mem_ker, ker_ofInfinitePart]
+
+/-- The class `1 ⊗ [(𝓞 K, λ)]` vanishes in `Pic^(𝓞 K)_ℚ` exactly when `λ` lies in the `ℚ`-span
+of the unit lattice; the simp normal form of
+`TauCeti.RatArakelovPicardGroup.ofInfinitePart_eq_zero_iff`. -/
+@[simp]
+theorem one_tmul_ofInfinitePart_eq_zero_iff {l : InfinitePlace K → ℝ} :
+    (1 : ℚ) ⊗ₜ[ℤ] ArakelovPicardGroup.ofInfinitePart K l = 0 ↔
+      l ∈ Submodule.span ℚ (unitLogSubgroup K : Set (InfinitePlace K → ℝ)) := by
+  rw [← ofInfinitePart_apply, ofInfinitePart_eq_zero_iff]
 
 variable (K)
 
