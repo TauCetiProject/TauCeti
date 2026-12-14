@@ -67,6 +67,21 @@ theorem spatialCurve_apply {s : ℝ} (hs : s ∈ Icc a b) :
     q.spatialCurve s = q.spatial ⟨s, hs⟩ :=
   IccExtend_of_mem q.ordered q.spatial hs
 
+/-- Clamping the parameter to the interval leaves the extended spatial value unchanged. -/
+theorem spatialCurve_projIcc (s : ℝ) :
+    q.spatialCurve (projIcc a b q.ordered s) = q.spatialCurve s := by
+  rw [q.spatialCurve_apply (projIcc a b q.ordered s).property]
+  rfl
+
+/-- The extended spatial curve is continuously differentiable within the path interval. -/
+theorem contMDiffOn_spatialCurve : ContMDiffOn 𝓘(ℝ) I 1 q.spatialCurve (Icc a b) :=
+  q.contMDiffOn_spatial
+
+/-- The extended spatial curve has an integrable backward action density on the path interval. -/
+theorem intervalIntegrable_backwardReducedActionDensity_spatialCurve :
+    IntervalIntegrable (backwardReducedActionDensity g T q.spatialCurve) volume a b :=
+  q.intervalIntegrable_backwardReducedActionDensity
+
 /-- A backward path is determined by its spatial values on the parameter interval. -/
 @[ext]
 theorem ext {q r : ProductBackwardPath g J T a b}
@@ -92,6 +107,12 @@ theorem curve_snd (s : ℝ) : (q.curve s).2 = q.spatialCurve s :=
 /-- The projected spacetime curve is the endpoint-extended spatial curve. -/
 @[simp]
 theorem snd_comp_curve : Prod.snd ∘ q.curve = q.spatialCurve := funext q.curve_snd
+
+/-- The horizontal velocity of a surviving path is represented by its extended spatial velocity. -/
+theorem productHorizontalEquiv_productHorizontalVelocity_curve (s : ℝ) :
+    productHorizontalEquiv I (q.curve s) (productHorizontalVelocity I q.curve s) =
+      curveVelocity I q.spatialCurve s :=
+  productHorizontalEquiv_productHorizontalVelocity_productBackwardCurve T q.spatialCurve s
 
 private theorem curve_eq_prodMk : q.curve = fun s ↦ (T - s, q.spatialCurve s) :=
   funext fun s ↦ Prod.ext (q.curve_fst s) (q.curve_snd s)
