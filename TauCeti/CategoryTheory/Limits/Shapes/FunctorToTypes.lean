@@ -8,8 +8,11 @@ module
 public import Mathlib.CategoryTheory.Elements
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Types.Coproducts
+import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # Products, coproducts, and canonical covers of type-valued functors
@@ -27,8 +30,12 @@ Complements to `Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes`:
   `CategoryTheory.FunctorToTypes.sigmaFunctorι`, and
   `CategoryTheory.FunctorToTypes.isColimitCofanSigma`, showing that it is the categorical
   coproduct in `C ⥤ Type w`.
-* **Canonical cover by corepresentables**: `CategoryTheory.FunctorToTypes.elementsCover` and the
-  pointwise-surjective map `CategoryTheory.FunctorToTypes.elementsCoverMap`.
+* **Canonical cover by corepresentables**: `CategoryTheory.FunctorToTypes.elementsCover`, the
+  epimorphism `CategoryTheory.FunctorToTypes.elementsCoverMap`, and its pullback along
+  `v : E' ⟶ φ ⋙ E`: the fibres `CategoryTheory.Functor.fiberOver` (with section API under
+  `fiberOver.*`, projection `fiberOverProj`, and pullback invariance `fiberOverIsoOfIsPullback`)
+  and the fibre cover `CategoryTheory.Functor.fiberCover` / `fiberCoverMap` /
+  `fiberCoverComparison`.
 
 ## References
 
@@ -82,7 +89,7 @@ lemma sigmaFunctor_map_apply {J : Type w} (X : J → C ⥤ Type w) {B₁ B₂ : 
   rfl
 
 /-- The `j`-th canonical inclusion `X j ⟶ sigmaFunctor X`. -/
-@[expose] def sigmaFunctorι {J : Type w} (X : J → C ⥤ Type w) (j : J) :
+def sigmaFunctorι {J : Type w} (X : J → C ⥤ Type w) (j : J) :
     X j ⟶ sigmaFunctor X where
   app _ := TypeCat.ofHom fun x ↦ ⟨j, x⟩
 
@@ -90,17 +97,15 @@ lemma sigmaFunctor_map_apply {J : Type w} (X : J → C ⥤ Type w) {B₁ B₂ : 
 @[simp]
 lemma sigmaFunctorι_app {J : Type w} (X : J → C ⥤ Type w) (j : J) (B : C) (x : (X j).obj B) :
     (sigmaFunctorι X j).app B x = ⟨j, x⟩ :=
-  rfl
+  (rfl)
 
 /-- `sigmaFunctor X` with the inclusions `sigmaFunctorι X` is a coproduct in `C ⥤ Type w`. -/
 noncomputable def isColimitCofanSigma {J : Type w} (X : J → C ⥤ Type w) :
     IsColimit (Cofan.mk (sigmaFunctor X) (sigmaFunctorι X)) := by
   refine evaluationJointlyReflectsColimits _ fun B ↦
-    (isColimitMapCoconeCofanMkEquiv ((evaluation C _).obj B) _ _).symm
-      ((Cofan.isColimit_cofanTypes_iff _).mp (CofanTypes.isColimit_mk _ ?_ ?_ ?_)).some
-  · exact fun p ↦ ⟨p.fst, p.snd, rfl⟩
-  · exact fun _ _ _ h ↦ by cases h; rfl
-  · exact fun _ _ _ _ h ↦ by cases h; rfl
+    (isColimitMapCoconeCofanMkEquiv ((evaluation C _).obj B) _ _).symm ?_
+  refine ((Cofan.isColimit_cofanTypes_iff _).mp ?_).some
+  exact CofanTypes.isColimit_sigma fun j ↦ (X j).obj B
 
 /-- The canonical cover of `E : C ⥤ Type (max u v w)` by the corepresentable functors of all its
 elements, as `FunctorToTypes.sigmaFunctor`. -/
@@ -118,5 +123,254 @@ lemma elementsCoverMap_app (E : C ⥤ Type (max u v w)) (B : C) (p : (elementsCo
     (elementsCoverMap E).app B p = E.map p.snd.down p.fst.val :=
   (rfl)
 
+/-- The canonical cover map `elementsCoverMap E : elementsCover E ⟶ E` is an epimorphism. -/
+instance epi_elementsCoverMap (E : C ⥤ Type (max u v w)) : Epi (elementsCoverMap E) :=
+  have (B : C) : Epi ((elementsCoverMap E).app B) :=
+    (epi_iff_surjective _).mpr fun e ↦
+      ⟨⟨Functor.elementsMk E B e, ⟨𝟙 B⟩⟩,
+        (elementsCoverMap_app E B ⟨Functor.elementsMk E B e, ⟨𝟙 B⟩⟩).trans (E.map_id_apply B e)⟩
+  NatTrans.epi_of_epi_app _
+
 end CategoryTheory.FunctorToTypes
+
+namespace CategoryTheory.Functor
+
+universe v' u'
+
+variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+
+/-- The fibre of `u : Y' ⟶ φ ⋙ Y` over a point `y : Y.obj A`, as a functor
+`C' ⥤ Type (max u v w)` whose sections over `D` are pairs `(z, f)` with `z : Y'.obj D`,
+`f : A ⟶ φ.obj D`, and `u.app D z = Y.map f y`. -/
+def fiberOver (φ : C' ⥤ C) {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+    (u : Y' ⟶ φ ⋙ Y) {A : C} (y : Y.obj A) : C' ⥤ Type (max u v w) where
+  obj D := { p : Y'.obj D × ULift.{max u w} (A ⟶ φ.obj D) // u.app D p.fst = Y.map p.snd.down y }
+  map g := TypeCat.ofHom fun p ↦ ⟨(Y'.map g p.val.fst, ⟨p.val.snd.down ≫ φ.map g⟩), by
+    rw [NatTrans.naturality_apply u g p.val.fst, p.property, Functor.comp_map,
+      Functor.map_comp_apply]⟩
+
+namespace fiberOver
+
+/-- Construct a section of `fiberOver φ u y` over `D` from `z : Y'.obj D`, `f : A ⟶ φ.obj D`,
+and `h : u.app D z = Y.map f y`. -/
+noncomputable def mk {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+    {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D : C'}
+    (z : Y'.obj D) (f : A ⟶ φ.obj D) (h : u.app D z = Y.map f y) :
+    (fiberOver φ u y).obj D :=
+  ⟨(z, ⟨f⟩), h⟩
+
+/-- The underlying point of `Y'.obj D` of a section of `fiberOver φ u y`. -/
+noncomputable def pt {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+    {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D : C'} (p : (fiberOver φ u y).obj D) : Y'.obj D :=
+  p.val.fst
+
+/-- The underlying morphism `A ⟶ φ.obj D` of a section of `fiberOver φ u y`. -/
+noncomputable def hom {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+    {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D : C'} (p : (fiberOver φ u y).obj D) :
+    A ⟶ φ.obj D :=
+  p.val.snd.down
+
+/-- Applying `u.app D` to `fiberOver.pt p` equals `Y.map (fiberOver.hom p) y`. -/
+lemma app_pt {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+    {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D : C'} (p : (fiberOver φ u y).obj D) :
+    u.app D (pt p) = Y.map (hom p) y :=
+  p.property
+
+/-- Extensionality for sections of `fiberOver φ u y`. -/
+@[ext]
+lemma ext {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+    {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D : C'} {p q : (fiberOver φ u y).obj D}
+    (hpt : pt p = pt q) (hhom : hom p = hom q) :
+    p = q :=
+  Subtype.ext (Prod.ext hpt (congrArg ULift.up hhom))
+
+/-- `fiberOver.pt` of `fiberOver.mk z f h` is `z`. -/
+@[simp]
+lemma pt_mk {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+    {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D : C'}
+    (z : Y'.obj D) (f : A ⟶ φ.obj D) (h : u.app D z = Y.map f y) :
+    pt (mk (φ := φ) (u := u) (y := y) z f h) = z :=
+  (rfl)
+
+/-- `fiberOver.hom` of `fiberOver.mk z f h` is `f`. -/
+@[simp]
+lemma hom_mk {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+    {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D : C'}
+    (z : Y'.obj D) (f : A ⟶ φ.obj D) (h : u.app D z = Y.map f y) :
+    hom (mk (φ := φ) (u := u) (y := y) z f h) = f :=
+  (rfl)
+
+/-- Applying `(fiberOver φ u y).map g` maps the `Y'`-point via `Y'.map g`. -/
+@[simp]
+lemma pt_map {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+    {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D₁ D₂ : C'} (g : D₁ ⟶ D₂)
+    (p : (fiberOver φ u y).obj D₁) :
+    pt ((fiberOver φ u y).map g p) = Y'.map g (pt p) :=
+  (rfl)
+
+/-- Applying `(fiberOver φ u y).map g` postcomposes the morphism with `φ.map g`. -/
+@[simp]
+lemma hom_map {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+    {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D₁ D₂ : C'} (g : D₁ ⟶ D₂)
+    (p : (fiberOver φ u y).obj D₁) :
+    hom ((fiberOver φ u y).map g p) = hom p ≫ φ.map g :=
+  (rfl)
+
+end fiberOver
+
+/-- The projection `fiberOver φ u y ⟶ φ ⋙ uliftCoyoneda.obj (op A)` forgetting the point of `Y'`. -/
+noncomputable def fiberOverProj (φ : C' ⥤ C) {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+    (u : Y' ⟶ φ ⋙ Y) {A : C} (y : Y.obj A) :
+    fiberOver φ u y ⟶ φ ⋙ uliftCoyoneda.{max u w}.obj (Opposite.op A) where
+  app _ := TypeCat.ofHom fun p ↦ ULift.up (fiberOver.hom p)
+
+/-- Evaluating `fiberOverProj φ u y` on `p` gives `ULift.up (fiberOver.hom p)`. -/
+lemma fiberOverProj_app_apply (φ : C' ⥤ C) {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+    (u : Y' ⟶ φ ⋙ Y) {A : C} (y : Y.obj A) (D : C') (p : (fiberOver φ u y).obj D) :
+    (fiberOverProj φ u y).app D p = ULift.up (fiberOver.hom p) :=
+  (rfl)
+
+/-- If `v : E' ⟶ φ ⋙ E` is the pullback of `u : Y' ⟶ φ ⋙ Y` along `t : E ⟶ Y`, then the fibre
+of `v` over `x : E.obj A` is isomorphic to the fibre of `u` over `t.app A x`, compatibly with the
+projections to `φ ⋙ uliftCoyoneda.obj (op A)`. -/
+noncomputable def fiberOverIsoOfIsPullback (φ : C' ⥤ C) {Y E : C ⥤ Type (max u v w)}
+    {Y' E' : C' ⥤ Type (max u v w)} {u : Y' ⟶ φ ⋙ Y} {t : E ⟶ Y} {v : E' ⟶ φ ⋙ E} {p' : E' ⟶ Y'}
+    (hpb : IsPullback v p' (φ.whiskerLeft t) u) {A : C} (x : E.obj A) :
+    fiberOver φ v x ≅ fiberOver φ u (t.app A x) :=
+  NatIso.ofComponents (fun D ↦
+    let lift (q : (fiberOver φ u (t.app A x)).obj D) :=
+      Types.exists_of_isPullback (hpb.app D) (E.map (fiberOver.hom q) x) (fiberOver.pt q)
+        ((NatTrans.naturality_apply t (fiberOver.hom q) x).trans (fiberOver.app_pt q).symm)
+    Equiv.toIso
+      { toFun := fun (q : (fiberOver φ v x).obj D) ↦
+          fiberOver.mk (p'.app D (fiberOver.pt q)) (fiberOver.hom q) <| by
+            have h1 : u.app D (p'.app D (fiberOver.pt q)) =
+                t.app (φ.obj D) (v.app D (fiberOver.pt q)) :=
+              (ConcreteCategory.congr_hom (NatTrans.congr_app hpb.w D)
+                (fiberOver.pt q : E'.obj D)).symm
+            rw [h1, fiberOver.app_pt q, NatTrans.naturality_apply]
+        invFun := fun (q : (fiberOver φ u (t.app A x)).obj D) ↦
+          fiberOver.mk (lift q).choose (fiberOver.hom q) (lift q).choose_spec.left
+        left_inv := fun (q : (fiberOver φ v x).obj D) ↦ by
+          dsimp only
+          have hex := (lift (fiberOver.mk (p'.app D (fiberOver.pt q)) (fiberOver.hom q) (by
+            have h1 : u.app D (p'.app D (fiberOver.pt q)) =
+                t.app (φ.obj D) (v.app D (fiberOver.pt q)) :=
+              (ConcreteCategory.congr_hom (NatTrans.congr_app hpb.w D)
+                (fiberOver.pt q : E'.obj D)).symm
+            rw [h1, fiberOver.app_pt q, NatTrans.naturality_apply]))).choose_spec
+          exact fiberOver.ext
+            (Types.ext_of_isPullback (hpb.app D) (hex.left.trans (fiberOver.app_pt q).symm)
+              hex.right) rfl
+        right_inv := fun (q : (fiberOver φ u (t.app A x)).obj D) ↦
+          fiberOver.ext (lift q).choose_spec.right rfl })
+    fun {D₁ D₂} g ↦ ConcreteCategory.hom_ext _ _ fun q ↦ by
+      refine fiberOver.ext ?_ rfl
+      exact ConcreteCategory.congr_hom (p'.naturality g) (fiberOver.pt (u := v) q)
+
+/-- The `Y'`-point of `(fiberOverIsoOfIsPullback φ hpb x).hom.app D q` is
+`p'.app D (fiberOver.pt q)`. -/
+@[simp]
+lemma fiberOverIsoOfIsPullback_hom_app_pt (φ : C' ⥤ C) {Y E : C ⥤ Type (max u v w)}
+    {Y' E' : C' ⥤ Type (max u v w)} {u : Y' ⟶ φ ⋙ Y} {t : E ⟶ Y} {v : E' ⟶ φ ⋙ E} {p' : E' ⟶ Y'}
+    (hpb : IsPullback v p' (φ.whiskerLeft t) u) {A : C} (x : E.obj A) (D : C')
+    (q : (fiberOver φ v x).obj D) :
+    fiberOver.pt ((fiberOverIsoOfIsPullback φ hpb x).hom.app D q) = p'.app D (fiberOver.pt q) :=
+  (rfl)
+
+/-- The morphism component of `(fiberOverIsoOfIsPullback φ hpb x).hom.app D q` is
+`fiberOver.hom q`. -/
+@[simp]
+lemma fiberOverIsoOfIsPullback_hom_app_hom (φ : C' ⥤ C) {Y E : C ⥤ Type (max u v w)}
+    {Y' E' : C' ⥤ Type (max u v w)} {u : Y' ⟶ φ ⋙ Y} {t : E ⟶ Y} {v : E' ⟶ φ ⋙ E} {p' : E' ⟶ Y'}
+    (hpb : IsPullback v p' (φ.whiskerLeft t) u) {A : C} (x : E.obj A) (D : C')
+    (q : (fiberOver φ v x).obj D) :
+    fiberOver.hom ((fiberOverIsoOfIsPullback φ hpb x).hom.app D q) = fiberOver.hom q :=
+  (rfl)
+
+/-- The isomorphism `fiberOverIsoOfIsPullback` commutes with the fibre projections. -/
+lemma fiberOverIsoOfIsPullback_hom_comp_fiberOverProj (φ : C' ⥤ C)
+    {Y E : C ⥤ Type (max u v w)} {Y' E' : C' ⥤ Type (max u v w)}
+    {u : Y' ⟶ φ ⋙ Y} {t : E ⟶ Y} {v : E' ⟶ φ ⋙ E} {p' : E' ⟶ Y'}
+    (hpb : IsPullback v p' (φ.whiskerLeft t) u) {A : C} (x : E.obj A) :
+    (fiberOverIsoOfIsPullback φ hpb x).hom ≫ fiberOverProj φ u (t.app A x) =
+      fiberOverProj φ v x :=
+  NatTrans.ext <| funext fun D ↦ ConcreteCategory.hom_ext _ _ fun q ↦ by
+    simp only [NatTrans.comp_app, types_comp_apply]
+    rw [fiberOverProj_app_apply, fiberOverProj_app_apply, fiberOverIsoOfIsPullback_hom_app_hom]
+
+/-- The cover of `E'` by the fibres of `v : E' ⟶ φ ⋙ E` over all elements of `E`. -/
+abbrev fiberCover (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' ⥤ Type (max u v w)}
+    (v : E' ⟶ φ ⋙ E) : C' ⥤ Type (max u v w) :=
+  FunctorToTypes.sigmaFunctor fun x : E.Elements ↦ fiberOver φ v x.val
+
+/-- The projection `fiberCover φ v ⟶ E'` forgetting the element of `E` and the morphism. -/
+noncomputable def fiberCoverMap (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' ⥤ Type (max u v w)}
+    (v : E' ⟶ φ ⋙ E) : fiberCover φ v ⟶ E' where
+  app _ := TypeCat.ofHom fun p ↦ fiberOver.pt p.snd
+
+/-- Evaluating `fiberCoverMap φ v` on `p` yields `fiberOver.pt p.snd`. -/
+@[simp]
+lemma fiberCoverMap_app (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' ⥤ Type (max u v w)}
+    (v : E' ⟶ φ ⋙ E) (D : C') (p : (fiberCover φ v).obj D) :
+    (fiberCoverMap φ v).app D p = fiberOver.pt p.snd :=
+  (rfl)
+
+/-- The fibre cover map `fiberCoverMap φ v : fiberCover φ v ⟶ E'` is an epimorphism. -/
+instance epi_fiberCoverMap (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' ⥤ Type (max u v w)}
+    (v : E' ⟶ φ ⋙ E) : Epi (fiberCoverMap φ v) :=
+  have (D : C') : Epi ((fiberCoverMap φ v).app D) :=
+    (epi_iff_surjective _).mpr fun e' ↦
+      ⟨⟨Functor.elementsMk E (φ.obj D) (v.app D e'),
+        fiberOver.mk e' (𝟙 (φ.obj D)) (by simp)⟩, rfl⟩
+  NatTrans.epi_of_epi_app _
+
+/-- The comparison map `fiberCover φ v ⟶ φ ⋙ FunctorToTypes.elementsCover E` acting by
+`fiberOverProj` on each summand. -/
+noncomputable def fiberCoverComparison (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)}
+    {E' : C' ⥤ Type (max u v w)} (v : E' ⟶ φ ⋙ E) :
+    fiberCover φ v ⟶ φ ⋙ FunctorToTypes.elementsCover E where
+  app _ := TypeCat.ofHom fun p ↦ ⟨p.fst, ULift.up (fiberOver.hom p.snd)⟩
+
+/-- Evaluating `fiberCoverComparison φ v` on `p` yields `⟨p.fst, ⟨fiberOver.hom p.snd⟩⟩`. -/
+lemma fiberCoverComparison_app (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)}
+    {E' : C' ⥤ Type (max u v w)} (v : E' ⟶ φ ⋙ E) (D : C') (p : (fiberCover φ v).obj D) :
+    (fiberCoverComparison φ v).app D p = ⟨p.fst, ULift.up (fiberOver.hom p.snd)⟩ :=
+  (rfl)
+
+/-- On each summand `x : E.Elements`, `fiberCoverComparison φ v` restricts to
+`fiberOverProj φ v x.val`. -/
+lemma sigmaFunctorι_comp_fiberCoverComparison (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)}
+    {E' : C' ⥤ Type (max u v w)} (v : E' ⟶ φ ⋙ E) (x : E.Elements) :
+    FunctorToTypes.sigmaFunctorι (fun y : E.Elements ↦ fiberOver φ v y.val) x ≫
+        fiberCoverComparison φ v =
+      fiberOverProj φ v x.val ≫
+        φ.whiskerLeft (FunctorToTypes.sigmaFunctorι
+          (fun y : E.Elements ↦ uliftCoyoneda.{max u w}.obj (Opposite.op y.obj)) x) :=
+  NatTrans.ext <| funext fun D ↦ ConcreteCategory.hom_ext _ _ fun q ↦ by
+    rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app, types_comp_apply,
+      types_comp_apply, fiberCoverComparison_app, FunctorToTypes.sigmaFunctorι_app,
+      fiberOverProj_app_apply, FunctorToTypes.sigmaFunctorι_app]
+
+/-- The fibre cover `fiberCover φ v` is the pullback of `v : E' ⟶ φ ⋙ E` along
+`FunctorToTypes.elementsCoverMap E`. -/
+lemma isPullback_fiberCover (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' ⥤ Type (max u v w)}
+    (v : E' ⟶ φ ⋙ E) :
+    IsPullback (fiberCoverComparison φ v) (fiberCoverMap φ v)
+      (φ.whiskerLeft (FunctorToTypes.elementsCoverMap E)) v := by
+  refine IsPullback.of_forall_isPullback_app fun D ↦ (Types.isPullback_iff _ _ _ _).mpr ?_
+  refine ⟨ConcreteCategory.hom_ext _ _ fun p ↦ by
+      rw [types_comp_apply, types_comp_apply, Functor.whiskerLeft_app,
+        FunctorToTypes.elementsCoverMap_app, fiberCoverComparison_app, fiberCoverMap_app]
+      exact (fiberOver.app_pt p.snd).symm,
+    fun ⟨x₁, q₁⟩ ⟨x₂, q₂⟩ ⟨h₁, h₂⟩ ↦ ?_,
+    fun l e' hle' ↦ ⟨⟨l.fst, fiberOver.mk e' l.snd.down
+      (hle'.symm.trans (FunctorToTypes.elementsCoverMap_app E (φ.obj D) l))⟩, rfl, rfl⟩⟩
+  have hfst : x₁ = x₂ := congrArg Sigma.fst h₁
+  subst hfst
+  have hhom : fiberOver.hom q₁ = fiberOver.hom q₂ :=
+    congrArg ULift.down (eq_of_heq (Sigma.mk.inj_iff.mp h₁).right)
+  exact congrArg (Sigma.mk x₁) (fiberOver.ext h₂ hhom)
+
+end CategoryTheory.Functor
 

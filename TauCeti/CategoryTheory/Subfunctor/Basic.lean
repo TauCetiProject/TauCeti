@@ -123,4 +123,16 @@ lemma mem_graph_obj {E L : C ⥤ Type w} (q : L ⟶ E) {B : C} (p : E.obj B × L
 
 end Graph
 
+/-- A commuting square `v₁ ≫ φ.whiskerLeft q = q' ≫ v` sends sections of `Subfunctor.graph q'`
+into `Subfunctor.graph q`. -/
+lemma mem_graph_of_comm {C' : Type*} [Category* C'] (φ : C' ⥤ C)
+    {E L : C ⥤ Type w} {E' L' : C' ⥤ Type w}
+    {v : E' ⟶ φ ⋙ E} {q : L ⟶ E} {q' : L' ⟶ E'} {v₁ : L' ⟶ φ ⋙ L}
+    (hw : v₁ ≫ φ.whiskerLeft q = q' ≫ v) (D : C') (e' : E'.obj D) (l' : L'.obj D)
+    (hl' : (e', l') ∈ (graph q').obj D) :
+    (v.app D e', v₁.app D l') ∈ (graph q).obj (φ.obj D) :=
+  (mem_graph_obj q _).mpr <|
+    (ConcreteCategory.congr_hom (NatTrans.congr_app hw D) l').trans
+      (congrArg (v.app D) ((mem_graph_obj q' _).mp hl'))
+
 end CategoryTheory.Subfunctor

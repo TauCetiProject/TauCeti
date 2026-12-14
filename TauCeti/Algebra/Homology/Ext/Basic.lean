@@ -549,12 +549,9 @@ an abelian category with `HasExt`. -/
   f n := (Ext.mk₀ S.g).precomp F (zero_add n)
   g n := (Ext.mk₀ S.f).precomp F (zero_add n)
   δ n := hS.extClass.precomp F (add_comm 1 n)
-  exact_f_g n := (ShortComplex.ab_exact_iff_function_exact _).mp
-    (Ext.contravariant_sequence_exact₂' hS F n)
-  exact_g_delta n := (ShortComplex.ab_exact_iff_function_exact _).mp
-    (Ext.contravariant_sequence_exact₁' hS F n (n + 1) (add_comm 1 n))
-  exact_delta_f n := (ShortComplex.ab_exact_iff_function_exact _).mp
-    (Ext.contravariant_sequence_exact₃' hS F n (n + 1) (add_comm 1 n))
+  exact_f_g n := TauCeti.exact_precomp hS F n
+  exact_g_delta n := TauCeti.exact_precomp₁ hS F n (n + 1) (add_comm 1 n)
+  exact_delta_f n := TauCeti.exact_precomp₃ hS F n (n + 1) (add_comm 1 n)
   injective_f := have := hS.epi_g; Ext.precomp_mk₀_injective_of_epi F S.g
 
 /-- The `f` map of `extContravariantLongExactSeq` is precomposition with `Ext.mk₀ S.g`. -/
