@@ -40,7 +40,9 @@ In particular, it supplies the common continuity step for
 uniform pointwise bound `‖T i x‖ ≤ C * ‖x‖` (`AddMonoidHomClass.tendsto_apply_of_eventually_bound`).
 Consequently a strongly continuous family of such maps `T a` sends a continuous function `f` to
 the continuous function `a ↦ T a (f a)` (`AddMonoidHomClass.continuousOn_apply_of_bound`,
-`AddMonoidHomClass.continuous_apply_of_bound`). Continuous semilinear maps over an isometric scalar
+`AddMonoidHomClass.continuous_apply_of_bound`). The error of a Newton-type step through an
+additive map `D` obeys `‖D (x + s - z)‖ ≤ ‖v + D s‖ + ‖v - D (x - z)‖` for every `v`
+(`AddMonoidHomClass.norm_apply_add_sub_le`). Continuous semilinear maps over an isometric scalar
 homomorphism whose operator norms tend to zero eventually map any bounded set into any
 neighbourhood of `0` (`Filter.Tendsto.eventually_clm_mapsTo_of_opNorm_tendsto_zero`).
 
@@ -234,6 +236,16 @@ theorem continuous_apply_of_bound {α : Type*} [TopologicalSpace α] {T : α →
     (hf : Continuous f) : Continuous fun a => T a (f a) :=
   continuousOn_univ.1 <| continuousOn_apply_of_bound (fun x => (hT x).continuousOn)
     (fun a _ => hC a) hf.continuousOn
+
+/-- The error of a Newton-type step through an additive map `D`: for every `v`,
+`‖D (x + s - z)‖ ≤ ‖v + D s‖ + ‖v - D (x - z)‖`. -/
+theorem norm_apply_add_sub_le (D : G) (v : Y) (x s z : X) :
+    ‖D (x + s - z)‖ ≤ ‖v + D s‖ + ‖v - D (x - z)‖ := by
+  have h : D (x + s - z) = (v + D s) - (v - D (x - z)) := by
+    simp only [map_sub, map_add]
+    abel
+  rw [h]
+  exact norm_sub_le _ _
 
 end AddMonoidHomClass
 

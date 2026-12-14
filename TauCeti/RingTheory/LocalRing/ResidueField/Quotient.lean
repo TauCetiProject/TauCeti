@@ -28,6 +28,8 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra.
   sending the class of `r` to `residue R r`.
 * `TauCeti.quotientToResidueField`: `R ⧸ I →+* κ` for an ideal `I ≤ 𝔪`, sending the class of `r`
   to `residue R r`; it is surjective.
+* `TauCeti.infinite_quotient_of_le_maximalIdeal`: if the residue field is infinite, so is `R ⧸ I`
+  for every ideal `I ≤ 𝔪`.
 * `TauCeti.residueFieldAlgEquivOfSurjective`: `ResidueField R ≃ₐ[R₀] L` induced by a surjective
   `R₀`-algebra map `ψ : R →ₐ[R₀] L` onto a field `L`.
 * `TauCeti.card_residueField_of_surjective`: along a surjective ring homomorphism of
@@ -112,6 +114,12 @@ theorem quotientToResidueField_mk {I : Ideal R} (hI : I ≤ maximalIdeal R) (r :
 theorem quotientToResidueField_surjective {I : Ideal R} (hI : I ≤ maximalIdeal R) :
     Function.Surjective (quotientToResidueField hI) :=
   Ideal.Quotient.lift_surjective_of_surjective _ _ residue_surjective
+
+/-- If the residue field of a local ring is infinite, then so is its quotient by any ideal
+contained in the maximal ideal. -/
+theorem infinite_quotient_of_le_maximalIdeal [Infinite (ResidueField R)] {I : Ideal R}
+    (hI : I ≤ maximalIdeal R) : Infinite (R ⧸ I) :=
+  Infinite.of_surjective _ (quotientToResidueField_surjective hI)
 
 /-- A surjective `R₀`-algebra map `ψ : R →ₐ[R₀] L` from a local ring `R` onto a field `L` has
 kernel `maximalIdeal R`, inducing an `R₀`-algebra isomorphism `ResidueField R ≃ₐ[R₀] L`. -/

@@ -35,7 +35,8 @@ Over `𝕜 = ℝ` this is the factor `A` of the Iwasawa decomposition `GL n ℝ 
   diagonal matrix of the inverse entries.
 * `TauCeti.det_pos_of_mem_posDiagonalSubgroup`: a positive diagonal matrix has positive
   determinant.
-* `TauCeti.diagGL_mem_posDiagonalSubgroup_iff`: `diagGL t` is positive diagonal exactly when every
+* `TauCeti.diagGL_mem_posDiagonalSubgroup_iff`: `GeneralLinearGroup.diagonal t` is positive diagonal
+  exactly when every
   `t i` is positive.
 * `TauCeti.centralizer_posDiagonalSubgroup`: the centralizer of the positive diagonal subgroup in
   `GL n 𝕜` is the diagonal torus, since positive diagonal matrices separate the coordinates.
@@ -99,12 +100,13 @@ theorem det_pos_of_mem_posDiagonalSubgroup {g : GL ι 𝕜} (hg : g ∈ posDiago
   rw [hgd, det_diagonal]
   exact Finset.prod_pos fun i _ => hd i
 
-/-- The diagonal element `diagGL t` lies in the positive diagonal subgroup exactly when every
+/-- The diagonal element `GeneralLinearGroup.diagonal t` lies in the positive diagonal subgroup
+exactly when every
 unit `t i` is positive. -/
 @[simp]
 theorem diagGL_mem_posDiagonalSubgroup_iff {t : ι → 𝕜ˣ} :
-    diagGL t ∈ posDiagonalSubgroup ι 𝕜 ↔ ∀ i, 0 < (t i : 𝕜) := by
-  rw [mem_posDiagonalSubgroup_iff, diagGL_coe]
+    GeneralLinearGroup.diagonal t ∈ posDiagonalSubgroup ι 𝕜 ↔ ∀ i, 0 < (t i : 𝕜) := by
+  rw [mem_posDiagonalSubgroup_iff, GeneralLinearGroup.coe_diagonal_apply]
   refine ⟨fun ⟨d, hd, h⟩ => ?_, fun h => ⟨_, h, rfl⟩⟩
   obtain rfl := diagonal_injective h
   exact hd
@@ -118,10 +120,11 @@ theorem posDiagonalSubgroup_le_diagonalTorus (n : ℕ) :
   exact isDiag_diagonal d
 
 /-- **Positive diagonal matrices separate coordinates**: for distinct coordinates `i ≠ j` there is
-a positive diagonal matrix `diagGL t` with `t i ≠ t j`, namely the one with `2` at `i` and `1`
+a positive diagonal matrix `GeneralLinearGroup.diagonal t` with `t i ≠ t j`, namely the one with `2`
+at `i` and `1`
 elsewhere. -/
 private theorem exists_diagGL_mem_posDiagonalSubgroup_ne {i j : ι} (hij : i ≠ j) :
-    ∃ t : ι → 𝕜ˣ, diagGL t ∈ posDiagonalSubgroup ι 𝕜 ∧ t i ≠ t j := by
+    ∃ t : ι → 𝕜ˣ, GeneralLinearGroup.diagonal t ∈ posDiagonalSubgroup ι 𝕜 ∧ t i ≠ t j := by
   refine ⟨Pi.mulSingle i (Units.mk0 2 two_ne_zero),
     diagGL_mem_posDiagonalSubgroup_iff.mpr fun m => ?_, ?_⟩
   · rcases eq_or_ne m i with rfl | hm <;> simp [*]
@@ -139,7 +142,7 @@ theorem centralizer_posDiagonalSubgroup (n : ℕ) :
       (Subgroup.centralizer_le (posDiagonalSubgroup_le_diagonalTorus 𝕜 n)))
   obtain ⟨t, ht, hti⟩ := exists_diagGL_mem_posDiagonalSubgroup_ne (𝕜 := 𝕜) hij
   have hcomm := congrArg Units.val (Subgroup.mem_centralizer_iff.mp hg _ ht)
-  rw [Units.val_mul, Units.val_mul, diagGL_coe] at hcomm
+  rw [Units.val_mul, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply] at hcomm
   exact apply_eq_zero_of_commute_diagonal hcomm (Units.val_injective.ne hti)
 
 section Normalizer
@@ -169,7 +172,7 @@ theorem normalizer_posDiagonalSubgroup :
     Subgroup.mem_normalizer_iff.mpr fun a => ⟨mul_mul_inv_mem_posDiagonalSubgroup hg, fun ha => ?_⟩
   · -- The positive diagonal matrices separate the coordinates.
     have hsep (i j : Fin n) (hij : i ≠ j) : ∃ t : Fin n → 𝕜ˣ,
-        g * diagGL t * g⁻¹ ∈ diagonalTorus 𝕜 n ∧ t i ≠ t j := by
+        g * GeneralLinearGroup.diagonal t * g⁻¹ ∈ diagonalTorus 𝕜 n ∧ t i ≠ t j := by
       obtain ⟨t, ht, hti⟩ := exists_diagGL_mem_posDiagonalSubgroup_ne (𝕜 := 𝕜) hij
       exact ⟨t, posDiagonalSubgroup_le_diagonalTorus 𝕜 n
         ((Subgroup.mem_normalizer_iff.mp hg _).mp ht), hti⟩

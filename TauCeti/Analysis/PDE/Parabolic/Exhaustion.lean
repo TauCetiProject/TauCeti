@@ -237,9 +237,9 @@ private theorem exists_value_eq_resolvent_dirichletSemigroup {U : Opens (Euclide
       IsWeakSolutionDirichlet (fun _ => (1 : Matrix ι ι ℝ)) 0 (fun _ => 1) z w := by
   set L := dirichletOperator _ hcoercive
   rw [dirichletSemigroup_generator]
-  have hres : (1 : ℝ) ∈ LinearPMap.resolventSet (-L) := by
+  have hres : (1 : ℝ) ∈ LinearPMap.continuousResolventSet (-L) := by
     simpa only [dirichletSemigroup_generator] using
-      (dirichletSemigroup _ hcoercive).mem_resolventSet_generator one_pos
+      (dirichletSemigroup _ hcoercive).mem_continuousResolventSet_generator one_pos
   set y := LinearPMap.resolvent (-L) 1 z
   have hy : y ∈ L.domain := LinearPMap.resolvent_mem_domain hres z
   -- The generator is `-L`, so `-L y = y - z`, that is `L y = z - y`.
@@ -265,7 +265,7 @@ private theorem resolvent_heatSemigroup_eq (x : Lp ℝ 2 (volume : Measure (Eucl
     LinearPMap.resolvent (heatSemigroup (E := EuclideanSpace ℝ ι) (F := ℝ) (p := 2)
       ENNReal.ofNat_ne_top).toStronglyContinuousSemigroup.generator 1 x = y := by
   have hres := (heatSemigroup (E := EuclideanSpace ℝ ι) (F := ℝ) (p := 2)
-    ENNReal.ofNat_ne_top).mem_resolventSet_generator one_pos
+    ENNReal.ofNat_ne_top).mem_continuousResolventSet_generator one_pos
   rw [generator_heatSemigroup_eq_weakLaplacianLp] at hres ⊢
   -- `u` solves `-Δu = f - u` weakly, hence in the sense of distributions.
   have h0 : IsWeakSolutionDirichlet (fun _ => (1 : Matrix ι ι ℝ)) 0 0

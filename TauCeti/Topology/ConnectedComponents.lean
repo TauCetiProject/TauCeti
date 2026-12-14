@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Connected.TotallyDisconnected
 public import Mathlib.Topology.Connected.Clopen
@@ -61,6 +62,8 @@ space by them.
   `TauCeti.frontier_connectedComponentIn_subset_compl`: in a locally connected space, a connected
   component of a set has its frontier outside the interior of that set (hence in the complement of
   an open set).
+* `TauCeti.encard_range_connectedComponentIn_le`: if every component of a set meets `A`, the
+  number of distinct nonempty components is at most the cardinality of `A`.
 * `TauCeti.frontier_connectedComponentIn_sdiff_subset_compl_interior_union_closure`,
   `TauCeti.frontier_connectedComponentIn_sdiff_subset_closure`,
   `IsOpen.frontier_connectedComponentIn_sdiff_subset_closure`, and
@@ -520,6 +523,17 @@ theorem _root_.IsOpen.frontier_carrierIn_subset [LocallyConnectedSpace X] {s : S
   rw [ConnectedComponents.carrierIn_mk, hs.frontier_eq]
   exact fun t ht => ⟨closure_mono (connectedComponentIn_subset _ _) ht.1,
     frontier_connectedComponentIn_subset_compl hs x ht⟩
+
+/-- If every connected component of `S` meets `A`, then the number of distinct nonempty
+connected components of `S` is at most the cardinality of `A`. -/
+theorem encard_range_connectedComponentIn_le {S A : Set X}
+    (hmeet : ∀ z ∈ S, (connectedComponentIn S z ∩ A).Nonempty) :
+    (range fun z : S ↦ connectedComponentIn S z).encard ≤ A.encard := by
+  have hsub : (range fun z : S ↦ connectedComponentIn S z) ⊆ connectedComponentIn S '' A := by
+    rintro _ ⟨⟨z, hz⟩, rfl⟩
+    obtain ⟨a, ha, haA⟩ := hmeet z hz
+    exact ⟨a, haA, (connectedComponentIn_eq ha).symm⟩
+  exact (encard_le_encard hsub).trans (encard_image_le _ _)
 
 /-- In a locally connected space, the frontier of a component in the complement of a set lies
 in that set's frontier. -/
