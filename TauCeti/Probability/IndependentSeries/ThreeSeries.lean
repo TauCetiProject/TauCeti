@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Real.Truncation
 public import TauCeti.Probability.IndependentSeries.TwoSeries
 import Mathlib.MeasureTheory.Measure.LevyConvergence
-import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.Probability.CentralLimitTheorem.Lindeberg
 import TauCeti.Probability.Independence.BorelCantelli
 
@@ -28,7 +28,7 @@ The resulting Gaussian limit for a sequence of constants is impossible.
 
 * `ae_exists_tendsto_partialSum_iff_of_abs_le` gives the two-series criterion for uniformly
   bounded summands.
-* `ThreeSeries.truncate c` keeps observations in the closed interval `[-c, c]` and discards
+* `Real.truncate c` keeps observations in the closed interval `[-c, c]` and discards
   the rest.
 * `ae_exists_tendsto_partialSum_iff_threeSeries` characterizes almost sure convergence by
   `ThreeSeries X c μ` for any positive `c`. In particular, the criterion is independent of the
@@ -116,47 +116,7 @@ theorem ae_exists_tendsto_partialSum_iff_of_abs_le (X : ℕ → Ω → ℝ)
   refine ⟨⟨l - m, (hl.sub hm).congr fun n ↦ ?_⟩, hv⟩
   simp only [partialSum_apply, sum_sub_distrib, sub_sub_cancel]
 
-namespace ThreeSeries
-
-/-- Keep `x` when `|x| ≤ c` and return zero otherwise. For `c ≥ 0` this retains both endpoints
-of `[-c, c]`. Mathlib’s `ProbabilityTheory.truncation` uses the half-open interval `(-c, c]`. -/
-noncomputable def truncate (c : ℝ) : ℝ → ℝ :=
-  {x : ℝ | |x| ≤ c}.indicator id
-
-/-- The value of the closed-interval truncation. -/
-theorem truncate_apply (c x : ℝ) : truncate c x = if |x| ≤ c then x else 0 := by
-  simp only [truncate, Set.indicator_apply, Set.mem_ofPred_eq, id_eq]
-
-/-- Values on or inside the boundary survive truncation. -/
-@[simp] theorem truncate_of_abs_le {c x : ℝ} (h : |x| ≤ c) : truncate c x = x := by
-  rw [truncate_apply, ite_eq_left h]
-
-/-- Values strictly outside the boundary are discarded. -/
-@[simp] theorem truncate_of_lt_abs {c x : ℝ} (h : c < |x|) : truncate c x = 0 := by
-  rw [truncate_apply, ite_eq_right h.not_ge]
-
-/-- Every truncation fixes zero. -/
-@[simp] theorem truncate_zero (c : ℝ) : truncate c 0 = 0 := by
-  simp [truncate_apply]
-
-/-- At level zero the truncation vanishes identically. -/
-@[simp] theorem truncate_zero_level : truncate 0 = 0 := by
-  ext x
-  simp [truncate_apply]
-
-/-- Truncation is a measurable function of the observation. -/
-@[fun_prop] theorem measurable_truncate (c : ℝ) : Measurable (truncate c) := by
-  simpa only [truncate, Real.norm_eq_abs, id_eq] using
-    (measurable_id : Measurable (id : ℝ → ℝ)).indicator_setOf_norm_le c
-
-/-- Truncation at a nonnegative level bounds the absolute value by that level. -/
-theorem abs_truncate_le {c : ℝ} (hc : 0 ≤ c) (x : ℝ) : |truncate c x| ≤ c := by
-  simpa only [truncate, Real.norm_eq_abs, id_eq] using
-    norm_indicator_setOf_norm_le_le (id : ℝ → ℝ) hc x
-
-end ThreeSeries
-
-open ThreeSeries
+open Real (truncate measurable_truncate abs_truncate_le truncate_of_abs_le)
 
 /-- Kolmogorov's three conditions at level `c`. The means of the truncated variables are
 summed in order, whereas both the probabilities and the variances are nonnegative. -/
