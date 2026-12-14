@@ -175,12 +175,14 @@ def truncationSymbol (N a : ℝ) (ξ : E) : ℂ :=
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The truncation symbol inside the ball `‖ξ‖ ≤ N`. -/
+@[simp]
 theorem truncationSymbol_of_mem {N : ℝ} {ξ : E} (hξ : ξ ∈ Metric.closedBall (0 : E) N) (a : ℝ) :
     truncationSymbol N a ξ = (((1 + ‖ξ‖ ^ 2) ^ (a / 2) : ℝ) : ℂ) :=
   Set.indicator_of_mem hξ _
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The truncation symbol vanishes outside the ball `‖ξ‖ ≤ N`. -/
+@[simp]
 theorem truncationSymbol_of_notMem {N : ℝ} {ξ : E} (hξ : ξ ∉ Metric.closedBall (0 : E) N)
     (a : ℝ) : truncationSymbol N a ξ = 0 :=
   Set.indicator_of_notMem hξ _
@@ -453,6 +455,7 @@ def sqrtNegLaplacianTruncationSymbol (N : ℝ) (ξ : E) : ℂ :=
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The symbol of `(-Δ_N) ^ (1 / 2)` inside the ball `‖ξ‖ ≤ N`. -/
+@[simp]
 theorem sqrtNegLaplacianTruncationSymbol_of_mem {N : ℝ} {ξ : E}
     (hξ : ξ ∈ Metric.closedBall (0 : E) N) :
     sqrtNegLaplacianTruncationSymbol N ξ = ((2 * π * ‖ξ‖ : ℝ) : ℂ) :=
@@ -460,6 +463,7 @@ theorem sqrtNegLaplacianTruncationSymbol_of_mem {N : ℝ} {ξ : E}
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The symbol of `(-Δ_N) ^ (1 / 2)` vanishes outside the ball `‖ξ‖ ≤ N`. -/
+@[simp]
 theorem sqrtNegLaplacianTruncationSymbol_of_notMem {N : ℝ} {ξ : E}
     (hξ : ξ ∉ Metric.closedBall (0 : E) N) : sqrtNegLaplacianTruncationSymbol N ξ = 0 :=
   Set.indicator_of_notMem hξ _
