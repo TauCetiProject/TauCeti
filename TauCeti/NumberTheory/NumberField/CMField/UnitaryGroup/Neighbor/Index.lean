@@ -87,6 +87,15 @@ theorem relIndexLattice_def (g : finiteAdelicUnitaryGroup E ι) :
         (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι) := by
   rfl
 
+/-- `x` lies in the preimage of the standard lattice `L = Ôⁱ` under the matrix of `g` if and
+only if `g • x ∈ L`. -/
+theorem mem_comap_piIntegralAdeles_iff (g : finiteAdelicUnitaryGroup E ι) (x : ι → 𝔸ᶠ[E]) :
+    x ∈ (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+        (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) ↔
+      g • x ∈ FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι := by
+  rw [AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, mulVecLin_apply, Subgroup.smul_def,
+    Units.smul_def, smul_eq_mulVec]
+
 /-- The lattice index of `g` is `1` exactly when `g` lies in the integral
 subgroup `K₀` (`TauCeti.integralAdelicUnitaryGroup`), that is, when `g` has
 integral entries, equivalently when `g` maps `L` into itself. -/

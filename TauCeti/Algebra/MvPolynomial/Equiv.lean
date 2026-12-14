@@ -213,6 +213,18 @@ theorem quotientSpanAlgEquivAdjoinRoot_mk {R σ : Type*} [CommRing R] [Unique σ
   change _ = Ideal.Quotient.mk _ (uniqueAlgEquiv R σ g)
   exact Ideal.quotientEquivAlg_mk ..
 
+/-- In one variable, the class of the variable maps to the adjoined root. -/
+theorem quotientSpanAlgEquivAdjoinRoot_mk_X {R σ : Type*} [CommRing R] [Unique σ]
+    (f : MvPolynomial σ R) :
+    quotientSpanAlgEquivAdjoinRoot f (Ideal.Quotient.mk _ (X default)) = AdjoinRoot.root _ := by
+  simp [AdjoinRoot.mk_X]
+
+/-- In one variable, the linear factor `X i - C b` maps to the univariate `X - C b`. -/
+theorem uniqueAlgEquiv_X_sub_C {R σ : Type*} [CommRing R] [Unique σ] (i : σ) (b : R) :
+    uniqueAlgEquiv R σ (X i - C b) = Polynomial.X - Polynomial.C b := by
+  rw [map_sub]
+  simp
+
 section Map
 
 variable {S : Type*} [CommSemiring S]
