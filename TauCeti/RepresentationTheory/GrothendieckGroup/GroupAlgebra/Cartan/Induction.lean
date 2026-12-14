@@ -20,7 +20,7 @@ commutes with the Cartan map: the key module identification is that extending a
 `k[S]`-module `M` along the inclusion gives the induced representation of `M`, viewed as a
 balanced extension (`MonoidHom.indAsModuleEquivBalancedExtension`, in
 `TauCeti/RepresentationTheory/Induction/BalancedExtension.lean`). Restriction of projective
-modules (`TauCeti.resProjK0`, in
+modules (`TauCeti.projResK0`, in
 `TauCeti/RepresentationTheory/GrothendieckGroup/GroupAlgebra/Restriction.lean`), defined
 through the split Grothendieck group, likewise commutes with the Cartan map.
 
@@ -62,9 +62,9 @@ restricting a projective `k[G]`-module and then applying the Cartan map of `k[S]
 with applying the Cartan map of `k[G]` and then restricting finite modules. -/
 theorem _root_.Subgroup.resK0_cartanMap (S : Subgroup G)
     (x : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) :
-    resK0 k S.subtype (cartanMap k[G] x) = cartanMap k[↥S] (resProjK0 k S x) := by
+    resK0 k S.subtype (cartanMap k[G] x) = cartanMap k[↥S] (projResK0 k S x) := by
   have h : (resK0 k S.subtype).comp (cartanMap k[G]) =
-      (cartanMap k[↥S]).comp (resProjK0 k S) := by
+      (cartanMap k[↥S]).comp (projResK0 k S) := by
     apply ExactK0.hom_ext
     intro P
     have hgen := RingHom.cartanMap_fromSplit_finiteProjectiveModulesK0Restrict
@@ -72,7 +72,7 @@ theorem _root_.Subgroup.resK0_cartanMap (S : Subgroup G)
       (Subgroup.mapDomainRingHom_moduleFinite_of_finiteIndex S)
       (MonoidHom.mapDomainRingHom_moduleProjective_of_injective S.subtype
         S.subtype_injective) (SplitK0.of P)
-    simp only [AddMonoidHom.comp_apply, resProjK0_of, cartanMap_of, resK0_of,
+    simp only [AddMonoidHom.comp_apply, projResK0_of, cartanMap_of, resK0_of,
       ExactK0.fromSplit_of, RingHom.finiteProjectiveModulesK0Restrict_of,
       RingHom.finiteModulesK0Restrict_of] at hgen ⊢
     exact hgen.symm
