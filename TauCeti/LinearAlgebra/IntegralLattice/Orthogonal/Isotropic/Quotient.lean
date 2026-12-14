@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isometry
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Basic
@@ -66,8 +65,8 @@ variable {V : Type u} [AddCommGroup V] [Module ℚ V]
 
 /-- An isotropic vector belongs to the orthogonal complement of its span. -/
 theorem self_mem_orthogonal_span_singleton (L : IntegralLattice V) {δ : L}
-    (h0 : L.integralForm δ δ = 0) : δ ∈ L.integralForm.orthogonal (ℤ ∙ δ) :=
-  L.integralForm.mem_orthogonal_span_singleton_iff.mpr h0
+    (h0 : L.integralForm δ δ = 0) : δ ∈ L.integralForm.orthogonal (ℤ ∙ δ) := by
+  simpa [LinearMap.BilinForm.orthogonal] using h0
 
 /-- The radical quotient of `L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))`. When `L` is
 nondegenerate and `δ` is primitive and isotropic, this identifies with
@@ -114,8 +113,8 @@ theorem isotropicQuotientMap_eq_zero_iff_forall_integralForm (L : IntegralLattic
 @[simp] theorem isotropicQuotientMap_self (L : IntegralLattice V) {δ : L}
     (h0 : L.integralForm δ δ = 0) :
     L.isotropicQuotientMap δ ⟨δ, L.self_mem_orthogonal_span_singleton h0⟩ = 0 :=
-  (L.isotropicQuotientMap_eq_zero_iff_forall_integralForm δ _).mpr
-    fun y ↦ L.integralForm.mem_orthogonal_span_singleton_iff.mp y.property
+  (L.isotropicQuotientMap_eq_zero_iff_forall_integralForm δ _).mpr fun y ↦
+    (LinearMap.BilinForm.mem_orthogonal_iff.mp y.property) δ (mem_span_singleton_self δ)
 
 instance instIsNondegenerateIsotropicQuotient (L : IntegralLattice V) (δ : L) :
     (L.isotropicQuotient δ).IsNondegenerate :=
@@ -152,8 +151,9 @@ theorem ker_isotropicQuotientMap (L : IntegralLattice V) [L.IsNondegenerate] {δ
     exact Submodule.mem_span_singleton.mpr ⟨φ x, (smul_right_injective L hk hkx').symm⟩
   · intro hxd y
     obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.mp hxd
+    have hy := (LinearMap.BilinForm.mem_orthogonal_iff.mp y.property) δ (mem_span_singleton_self δ)
     rw [Subtype.coe_mk, ← hk, map_zsmul, LinearMap.smul_apply,
-      L.integralForm.mem_orthogonal_span_singleton_iff.mp y.property, smul_zero]
+      hy, smul_zero]
 
 /-- In a nondegenerate lattice, a vector of `δ^⊥` maps to zero in `L.isotropicQuotient δ` if and
 only if it is an integer multiple of primitive `δ`. -/
@@ -214,7 +214,8 @@ private theorem sub_smul_mem_orthogonal_pair (L : IntegralLattice V) {δ e : L}
     x - L.integralForm e x • δ ∈ L.integralForm.orthogonal (span ℤ (Set.range ![δ, e])) := by
   rw [LinearMap.BilinForm.orthogonal, Submodule.mem_orthogonalBilin_span, Set.forall_mem_range,
     Fin.forall_fin_two]
-  exact ⟨by simp [L.integralForm.mem_orthogonal_span_singleton_iff.mp hx, h0],
+  have hxδ := (LinearMap.BilinForm.mem_orthogonal_iff.mp hx) δ (mem_span_singleton_self δ)
+  exact ⟨by simp [hxδ, h0],
     by simp [L.isSymm_integralForm.eq e δ, he]⟩
 
 private theorem isotropicQuotientMap_sub_smul (L : IntegralLattice V) {δ e : L}
@@ -232,14 +233,15 @@ private theorem injective_isotropicQuotientMap_perp (L : IntegralLattice V) [L.I
           ((Submodule.span_singleton_le_iff_mem δ (span ℤ (Set.range ![δ, e]))).mpr
             (subset_span ⟨0, rfl⟩))))) := by
   refine (LinearMap.ker_eq_bot).mp (eq_bot_iff.mpr fun ⟨x, hxP⟩ hfx ↦ ?_)
+  have hxδ : x ∈ L.integralForm.orthogonal (ℤ ∙ δ) := by
+    simpa [LinearMap.BilinForm.orthogonal] using hxP δ (subset_span ⟨0, rfl⟩)
   have hrad := (L.isotropicQuotientMap_eq_zero_iff_forall_integralForm δ
-    ⟨x, L.integralForm.mem_orthogonal_span_singleton_iff.mpr
-      (hxP δ (subset_span ⟨0, rfl⟩))⟩).mp hfx
+    ⟨x, hxδ⟩).mp hfx
   have hx_pair : L.integralForm x e = 0 := (L.isSymm_integralForm.eq _ _).trans
     ((LinearMap.BilinForm.mem_orthogonal_iff.mp hxP) _ (subset_span ⟨1, rfl⟩))
   exact Subtype.ext <| ((nondegenerate_integralForm_iff L).mpr L.form_nondegenerate).1 x fun y ↦
-    have hy' : y - L.integralForm δ y • e ∈ L.integralForm.orthogonal (ℤ ∙ δ) :=
-      L.integralForm.mem_orthogonal_span_singleton_iff.mpr (by simp [he])
+    have hy' : y - L.integralForm δ y • e ∈ L.integralForm.orthogonal (ℤ ∙ δ) := by
+      simp [LinearMap.BilinForm.orthogonal, he]
     by simpa [hx_pair] using hrad ⟨_, hy'⟩
 
 /-- An isotropic vector `δ` and a partner `e` with `δ · e = 1` give a linear equivalence
@@ -329,11 +331,11 @@ noncomputable def isotropicQuotientQuotEquiv (L : IntegralLattice V) [L.IsNondeg
 
 /-- The quotient of the carrier by the orthogonal complement of a vector is torsion-free. -/
 theorem isTorsionFree_quotient_orthogonal_span_singleton (L : IntegralLattice V) (δ : L) :
-    Module.IsTorsionFree ℤ (L ⧸ L.integralForm.orthogonal (ℤ ∙ δ)) :=
-  Submodule.isTorsionFree_quotient_iff.mpr fun k x hk hkx ↦
-    L.integralForm.mem_orthogonal_span_singleton_iff.mpr <| (mul_eq_zero.mp <| by
-      simpa only [map_zsmul, smul_eq_mul] using
-        L.integralForm.mem_orthogonal_span_singleton_iff.mp hkx).resolve_left hk.ne_zero
+    Module.IsTorsionFree ℤ (L ⧸ L.integralForm.orthogonal (ℤ ∙ δ)) := by
+  rw [LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton]
+  exact Submodule.isTorsionFree_quotient_iff.mpr fun k x hk hkx ↦
+    LinearMap.mem_ker.mpr ((mul_eq_zero.mp <| by
+      simpa only [map_zsmul, smul_eq_mul] using LinearMap.mem_ker.mp hkx).resolve_left hk.ne_zero)
 
 /-- For any `δ : L` and any submodule `M ≤ δ^⊥`, the torsion submodule of `L / M` is
 linearly equivalent to the torsion submodule of `δ^⊥ / M`. -/

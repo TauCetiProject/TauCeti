@@ -29,9 +29,10 @@ agrees with Mathlib's martingales for integrable levels.
 On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
 every earlier level, adjacent differences with relative conditional mean zero characterize these
 martingales. Adding an initial value to partial sums of martingale differences gives a martingale
-on a cover. A martingale on a cover does not move on an earlier-level set on which the later
-σ-algebra adds no sets modulo null sets
-(`TauCeti.MartingaleOnCover.ae_eq_restrict_of_isNonsplitting`).
+on a cover. Over `ℤ`, summing the increments of a martingale on a cover over predictable events
+gives a martingale on a cover (`TauCeti.MartingaleOnCover.sum_Ioc_indicator_sub`). A martingale
+on a cover does not move on an earlier-level set on which the later σ-algebra adds no sets modulo
+null sets (`TauCeti.MartingaleOnCover.ae_eq_restrict_of_isNonsplitting`).
 
 ## References
 
@@ -69,6 +70,13 @@ theorem martingaleOnCover_zero (ℱ : Filtration ι m) (μ : Measure Ω) :
     fun _ _ _ ↦ isRelativeCondExp_zero⟩
 
 namespace MartingaleOnCover
+
+/-- The difference between any two levels of a martingale on a cover is almost everywhere
+strongly measurable for the ambient measure. -/
+theorem aestronglyMeasurable_sub (hf : MartingaleOnCover f ℱ μ) (i j : ι) :
+    AEStronglyMeasurable (f i - f j) μ :=
+  ((hf.stronglyAdapted i).mono (ℱ.le i)).aestronglyMeasurable.sub
+    ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable
 
 /-- A strongly adapted version of a martingale on a cover is a martingale on a cover. -/
 theorem congr (hf : MartingaleOnCover f ℱ μ) (hg : StronglyAdapted ℱ g)
@@ -129,6 +137,16 @@ theorem comp_measurePreserving (hf : MartingaleOnCover f ℱ μ) {Ω' : Type*}
       using 2
     exact hℱ' i
 
+/-- On a linearly ordered time set, every level is σ-integrable with respect to every level of
+the filtration: for earlier levels this is part of the definition, and for later levels the level
+is measurable there. -/
+theorem sigmaIntegrable_of_linearOrder {κ : Type*} [LinearOrder κ] {ℱ : Filtration κ m}
+    {f : κ → Ω → E} (hf : MartingaleOnCover f ℱ μ) (i j : κ) :
+    SigmaIntegrable (ℱ i) (f j) μ := by
+  rcases le_total i j with hij | hji
+  · exact hf.sigmaIntegrable hij
+  · exact (hf.sigmaIntegrable le_rfl).mono_measurableSpace (ℱ.mono hji)
+
 end MartingaleOnCover
 
 variable [CompleteSpace E]
@@ -162,6 +180,24 @@ theorem eLpNorm_le (hf : MartingaleOnCover f ℱ μ) {i j : ι} [SigmaFinite (μ
 theorem memLp_of_le (hf : MartingaleOnCover f ℱ μ) {i j : ι} [SigmaFinite (μ.trim (ℱ.le i))]
     (hij : i ≤ j) {p : ℝ≥0∞} (hp : 1 ≤ p) (hj : MemLp (f j) p μ) : MemLp (f i) p μ :=
   (hf.isRelativeCondExp hij).memLp hp hj
+
+/-- On a discrete time interval, domination of jump norms propagates `Lᵖ` membership from
+the initial value of the subordinate martingale. Only the terminal value of the dominating
+martingale needs to belong to `Lᵖ`, with `1 ≤ p ≤ ∞`. The two target spaces may differ. -/
+theorem memLp_of_dominated_succ {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]
+    [SuccOrder ι] [IsSuccArchimedean ι] [SigmaFiniteFiltration μ ℱ] {g : ι → Ω → K}
+    (hf : MartingaleOnCover f ℱ μ) (hg : MartingaleOnCover g ℱ μ) {a b : ι} (hab : a ≤ b)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hfb : MemLp (f b) p μ) (hga : MemLp (g a) p μ)
+    (hsub : ∀ j, a ≤ j → succ j ≤ b →
+      ∀ᵐ ω ∂μ, ‖g (succ j) ω - g j ω‖ ≤ ‖f (succ j) ω - f j ω‖) :
+    MemLp (g b) p μ := by
+  have hfm (j : ι) (hj : j ≤ b) := hf.memLp_of_le hj hp hfb
+  refine Succ.rec (P := fun j _ ↦ j ≤ b → MemLp (g j) p μ) (fun _ ↦ hga) ?_ hab le_rfl
+  intro j haj ih hjb
+  have hj : j ≤ b := (le_succ j).trans hjb
+  have hd := ((hfm (succ j) hjb).sub (hfm j hj)).of_le
+    (hg.aestronglyMeasurable_sub _ _) (hsub j haj hjb)
+  simpa only [add_sub_cancel] using (ih hj).add hd
 
 /-- Over every set of an earlier level, the integral of the norm is bounded by that at any later
 level. -/
@@ -277,5 +313,38 @@ theorem martingaleOnCover_sum_range {ℱ : Filtration ℕ m} {u : Ω → E} {d :
     (fun i j _ ↦ (hsum j).mono_measurableSpace (ℱ.mono (Nat.zero_le i))) fun n ↦ ?_
   refine (hc n).congr_left (Eventually.of_forall fun ω ↦ ?_)
   simp [Finset.sum_range_succ]
+
+/-- **Transform by predictable events.** Let `f` be a martingale on a cover indexed by `ℤ` and let
+`k : ℤ`. If each event `C j` with `k < j` is `ℱ (j - 1)`-measurable, the sums
+`∑_{k < j ≤ n} 1_{C j} (f j - f (j - 1))` of the increments of `f` over these events, started at
+time `k`, form a martingale on a cover. Stopping and starting `f` at stopping times are special
+cases. -/
+theorem MartingaleOnCover.sum_Ioc_indicator_sub {ℱ : Filtration ℤ m} {f : ℤ → Ω → E}
+    (hf : MartingaleOnCover f ℱ μ) (k : ℤ) {C : ℤ → Set Ω}
+    (hC : ∀ j, k < j → MeasurableSet[ℱ (j - 1)] (C j)) :
+    MartingaleOnCover (fun n ↦ ∑ j ∈ Finset.Ioc k n, (C j).indicator (f j - f (j - 1))) ℱ μ := by
+  refine MartingaleOnCover.of_succ_sub (fun n ↦ ?_) (fun i n _ ↦ ?_) fun i ↦ ?_
+  · refine Finset.stronglyMeasurable_sum _ fun j hj ↦ ?_
+    rw [Finset.mem_Ioc] at hj
+    exact (((hf.stronglyAdapted j).mono (ℱ.mono hj.2)).sub
+      ((hf.stronglyAdapted (j - 1)).mono (ℱ.mono (by omega)))).indicator
+      (ℱ.mono (by omega) _ (hC j hj.1))
+  · refine Finset.sum_induction _ (fun u ↦ SigmaIntegrable (ℱ i) u μ) (fun _ _ ↦ .add)
+      ((integrable_zero Ω E μ).sigmaIntegrable) fun j hj ↦ ?_
+    exact ((hf.sigmaIntegrable_of_linearOrder i j).sub
+      (hf.sigmaIntegrable_of_linearOrder i (j - 1))).indicator
+      (ℱ.le _ _ (hC j (Finset.mem_Ioc.1 hj).1))
+  · rw [Order.succ_eq_add_one]
+    rcases lt_or_ge i k with hik | hki
+    · -- Before time `k` the process vanishes.
+      rw [Finset.Ioc_eq_empty (by omega), Finset.Ioc_eq_empty (by omega)]
+      simp
+    · rw [← Finset.insert_Ioc_right_eq_Ioc_add_one hki,
+        Finset.sum_insert (by simp), add_sub_cancel_right, add_sub_cancel_right]
+      have hCi : MeasurableSet[ℱ i] (C (i + 1)) := by
+        have h := hC (i + 1) (by omega)
+        rwa [add_sub_cancel_right] at h
+      simpa [Order.succ_eq_add_one] using
+        (hf.isRelativeCondExp_sub (Order.le_succ i)).indicator hCi
 
 end TauCeti

@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.Basic
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 
@@ -185,7 +184,7 @@ noncomputable def orthogonalSubmodule : Submodule ℤ L := L.integralForm.orthog
 
 @[simp] theorem mem_nullOrthogonal_iff (x : L) :
     x ∈ C.nullOrthogonal ↔ L.integralForm C.nullVector x = 0 := by
-  rw [nullOrthogonal, L.integralForm.mem_orthogonal_span_singleton_iff]
+  simp [nullOrthogonal, LinearMap.BilinForm.orthogonal]
 
 @[simp] theorem mem_orthogonalSubmodule_iff (x : L) :
     x ∈ C.orthogonalSubmodule ↔ ∀ i : ZMod n, L.integralForm (C.comp i) x = 0 := by

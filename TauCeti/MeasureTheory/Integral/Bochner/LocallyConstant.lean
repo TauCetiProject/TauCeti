@@ -27,6 +27,9 @@ constant function on a compact space) on a measurable space with `[OpensMeasurab
   formula and almost-everywhere submodule-membership lemmas for locally constant families
   (`IsLocallyConstant.integral_apply_eq_sum_measureReal_smul_of_finite_range`,
   `IsLocallyConstant.integral_apply_mem_of_finite_range`, `IsLocallyConstant.integral_apply_mem`).
+* A linear map that is constant on a locally constant family over a compact space with a
+  probability measure takes the same value on its pointwise mean
+  (`IsLocallyConstant.map_integral_apply_eq`).
 * For an arbitrary measure `μ`, the integral of a locally constant function on a compact space
   taking values almost everywhere in an `R`-submodule lies in that submodule
   (`IsLocallyConstant.integral_mem`), via `MeasureTheory.integral_mem_of_finite_range`.
@@ -126,5 +129,23 @@ theorem integral_apply_mem {Z R : Type*} [CompactSpace X] [IsFiniteMeasure μ] [
     {P : Submodule R (Z → E)} (hP : ∀ᵐ x ∂μ, f x ∈ P) :
     (fun z ↦ ∫ x, f x z ∂μ) ∈ P :=
   hf.integral_apply_mem_of_finite_range hf.range_finite hP
+
+/-- A linear map that takes the value `v` on every member of a locally constant family
+`f : X → Z → E`, over a compact space with a probability measure, takes the value `v` on the
+pointwise mean `z ↦ ∫ x, f x z ∂μ` of the family. -/
+theorem map_integral_apply_eq {Z F : Type*} [CompactSpace X] [IsProbabilityMeasure μ]
+    [CompleteSpace E] [AddCommGroup F] [Module ℝ F] {f : X → Z → E} (hf : IsLocallyConstant f)
+    (Λ : (Z → E) →ₗ[ℝ] F) {v : F} (hv : ∀ x, Λ (f x) = v) :
+    Λ (fun z ↦ ∫ x, f x z ∂μ) = v := by
+  obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure μ
+  -- The mean minus `f x₀` is the mean of the family `f x - f x₀` in the kernel of `Λ`.
+  have h_diff : (fun z ↦ ∫ x, f x z ∂μ) - f x₀ = fun z ↦ ∫ x, (f x - f x₀) z ∂μ := by
+    ext z
+    have hint : Integrable (fun x ↦ f x z) μ := (hf.comp (· z)).integrable
+    simp [integral_sub hint (integrable_const _)]
+  have h_ker : (fun z ↦ ∫ x, f x z ∂μ) - f x₀ ∈ LinearMap.ker Λ :=
+    h_diff ▸ (hf.comp (· - f x₀)).integral_apply_mem (.of_forall fun x ↦ by simp [hv])
+  rw [← sub_add_cancel (fun z ↦ ∫ x, f x z ∂μ) (f x₀), map_add, LinearMap.mem_ker.1 h_ker,
+    zero_add, hv]
 
 end IsLocallyConstant

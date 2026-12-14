@@ -34,9 +34,13 @@ lemma says that replacing every clause of `S` by a subset of it replaces every d
 by a derivable subset of it; it is the form in which derivations survive the deletion of
 subsumed clauses.
 
+The restricted relation `InputDerivable S D C` starts with `D` and requires each step to use
+an input clause of `S` as the other premise. It implies ordinary derivability from `insert D S`.
+
 ## Main definitions
 
 * `TauCeti.Propositional.resolve C D l`: the resolvent of `C` and `D` on `l`.
+* `TauCeti.Propositional.InputDerivable S D C`: input resolution from `D` using clauses of `S`.
 * `TauCeti.Propositional.Derivable S C`: `C` has a resolution derivation from `S`.
 * `TauCeti.Propositional.Derivation S C`: resolution derivation trees of `C` from `S`, and
   `TauCeti.Propositional.Derivation.size`, their number of nodes.
@@ -45,6 +49,8 @@ subsumed clauses.
 
 ## Main results
 
+* `TauCeti.Propositional.InputDerivable.derivable`: input derivations are resolution derivations
+  from the inputs together with the initial clause.
 * `TauCeti.Propositional.satisfies_resolve`: an assignment satisfying `C` and `D` satisfies every
   resolvent of them; `TauCeti.Propositional.Derivable.entails` and
   `TauCeti.Propositional.not_satisfiable_of_derivable_empty` are the soundness of resolution.
@@ -68,6 +74,11 @@ subsumed clauses.
 
 ## References
 
+* P. Beame, H. Kautz and A. Sabharwal, *Towards understanding and harnessing the potential of
+  clause learning*, J. Artificial Intelligence Res. **22** (2004), 319–351, Proposition 4.
+* R. Nieuwenhuis, A. Oliveras and C. Tinelli, *Solving SAT and SAT modulo theories: from an
+  abstract Davis–Putnam–Logemann–Loveland procedure to DPLL(T)*, J. ACM **53** (2006),
+  937–977, Example 2.6.
 * J. A. Robinson, *A machine-oriented logic based on the resolution principle*, J. ACM **12**
   (1965), 23–41.
 -/
@@ -398,5 +409,22 @@ theorem derivable_iff_exists_isDerivation : Derivable S C ↔ ∃ L, IsDerivatio
   obtain ⟨t⟩ := h.nonempty_derivation
   obtain ⟨L, hL, -⟩ := t.exists_isDerivation_length_le_size
   exact ⟨C :: L, hL, List.mem_cons_self⟩
+
+/-- Input resolution starts at a clause `D` and repeatedly resolves the current result
+with an input clause from `S`. Such chains arise in conflict analysis (Beame, Kautz and
+Sabharwal, Proposition 4, and Nieuwenhuis, Oliveras and Tinelli, Example 2.6). -/
+inductive InputDerivable (S : Set (Clause V)) (D : Clause V) : Clause V → Prop
+  /-- The initial clause requires no resolution steps. -/
+  | refl : InputDerivable S D D
+  /-- Resolve an input clause against the current clause. -/
+  | resolve {R E : Clause V} {l : Literal V} :
+      InputDerivable S D E → R ∈ S → l ∈ R → l.negate ∈ E →
+        InputDerivable S D (Propositional.resolve R E l)
+
+/-- Input resolution uses only the input clauses and the initial clause as premises. -/
+theorem InputDerivable.derivable (h : InputDerivable S D C) : Derivable (insert D S) C := by
+  induction h with
+  | refl => exact .of_mem (Set.mem_insert ..)
+  | resolve _ hR hl hn ih => exact (Derivable.of_mem (Set.mem_insert_of_mem _ hR)).resolve ih hl hn
 
 end TauCeti.Propositional
