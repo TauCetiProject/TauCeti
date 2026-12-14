@@ -130,13 +130,6 @@ theorem qExpansion_coeff_mem_of_mem_diamondIntegral {f : CuspForm ((Gamma1 N).ma
     (hf : f ∈ diamondIntegral R N k) (n : ℕ) : (qExpansion 1 f).coeff n ∈ R := by
   simpa using hf 1 n
 
-private theorem coeff_qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace
-    {χ : (ZMod N)ˣ →* ℂˣ} {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
-    (hf : f ∈ cuspFormCharSpace k χ) (d : (ZMod N)ˣ) (n : ℕ) :
-    (qExpansion 1 (diamondOpCusp k d f)).coeff n = (χ d : ℂ) * (qExpansion 1 f).coeff n := by
-  rw [qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hf d one_pos
-    (one_mem_strictPeriods_Gamma1_map N), PowerSeries.coeff_smul, smul_eq_mul]
-
 /-- Coefficients and character values in `R` suffice for diamond integrality, without
 any normalization of the form. -/
 theorem mem_diamondIntegral_of_mem_cuspFormCharSpace
@@ -144,32 +137,9 @@ theorem mem_diamondIntegral_of_mem_cuspFormCharSpace
     (hf : f ∈ cuspFormCharSpace k χ) (hχ : ∀ d, (χ d : ℂ) ∈ R)
     (h : ∀ n, (qExpansion 1 f).coeff n ∈ R) : f ∈ diamondIntegral R N k := by
   refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
-  rw [coeff_qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hf d n]
+  rw [qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hf d one_pos
+    (one_mem_strictPeriods_Gamma1_map N), PowerSeries.coeff_smul, smul_eq_mul]
   exact R.mul_mem (hχ d) (h n)
-
-/-- When the ordinary coefficients span one over `R`, a form of character `χ` is diamond
-integral over `R` exactly when its ordinary coefficients and the values of `χ` lie in `R`.
-In particular this applies if any one coefficient equals one. -/
-theorem mem_diamondIntegral_iff_of_mem_cuspFormCharSpace
-    {χ : (ZMod N)ˣ →* ℂˣ} {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
-    (hf : f ∈ cuspFormCharSpace k χ)
-    (h₁ : (1 : ℂ) ∈ Submodule.span R (Set.range fun n ↦ (qExpansion 1 f).coeff n)) :
-    f ∈ diamondIntegral R N k ↔ (∀ d, (χ d : ℂ) ∈ R) ∧ ∀ n, (qExpansion 1 f).coeff n ∈ R := by
-  refine ⟨fun h ↦ ⟨fun d ↦ ?_, qExpansion_coeff_mem_of_mem_diamondIntegral h⟩,
-    fun ⟨hχ, h⟩ ↦ mem_diamondIntegral_of_mem_cuspFormCharSpace hf hχ h⟩
-  have hm := (Submodule.image_span_subset (LinearMap.mulLeft R (χ d : ℂ))
-    (Set.range fun n ↦ (qExpansion 1 f).coeff n) (Algebra.linearMap R ℂ).range).mpr (by
-      rintro _ ⟨n, rfl⟩
-      have hd := mem_diamondIntegral_iff.mp h d n
-      rw [coeff_qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hf d n] at hd
-      refine ⟨⟨_, hd⟩, ?_⟩
-      simp only [Algebra.linearMap_apply, Algebra.algebraMap_ofSubring, Subring.subtype_apply,
-        LinearMap.mulLeft_apply])
-  obtain ⟨r, hr⟩ := hm ⟨1, h₁, rfl⟩
-  have he : (r : ℂ) = χ d := by
-    simpa only [Algebra.linearMap_apply, Algebra.algebraMap_ofSubring, Subring.subtype_apply,
-      LinearMap.mulLeft_apply, mul_one] using hr
-  exact he ▸ r.property
 
 /-- `diamondIntegral` is monotone in the coefficient ring. -/
 theorem diamondIntegral_mono {S : Subring ℂ} (h : R ≤ S) :
@@ -212,6 +182,26 @@ theorem diamondOpCusp_mem_diamondIntegral (e : (ZMod N)ˣ)
     {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ diamondIntegral R N k) :
     diamondOpCusp k e f ∈ diamondIntegral R N k := fun d n ↦ by
   simpa only [diamondOpCusp_mul, LinearMap.comp_apply] using hf (d * e) n
+
+/-- When the ordinary coefficients span one over `R`, a form of character `χ` is diamond
+integral over `R` exactly when its ordinary coefficients and the values of `χ` lie in `R`.
+In particular this applies if any one coefficient equals one. -/
+theorem mem_diamondIntegral_iff_of_mem_cuspFormCharSpace
+    {χ : (ZMod N)ˣ →* ℂˣ} {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hf : f ∈ cuspFormCharSpace k χ)
+    (h₁ : (1 : ℂ) ∈ Submodule.span R (Set.range fun n ↦ (qExpansion 1 f).coeff n)) :
+    f ∈ diamondIntegral R N k ↔ (∀ d, (χ d : ℂ) ∈ R) ∧ ∀ n, (qExpansion 1 f).coeff n ∈ R := by
+  refine ⟨fun h ↦ ⟨fun d ↦ ?_, qExpansion_coeff_mem_of_mem_diamondIntegral h⟩,
+    fun ⟨hχ, h⟩ ↦ mem_diamondIntegral_of_mem_cuspFormCharSpace hf hχ h⟩
+  -- The coefficients of `f` are among those of its diamond translates, by `⟨1⟩ f = f`.
+  have hspan : (1 : ℂ) ∈ Submodule.span R (Set.range fun p : (ZMod N)ˣ × ℕ ↦
+      (qExpansion 1 (diamondOpCusp k p.1 f)).coeff p.2) :=
+    Submodule.span_mono (by
+      rintro _ ⟨n, rfl⟩
+      exact ⟨(1, n), by simp only [diamondOpCusp_one, LinearMap.id_apply]⟩) h₁
+  have hd := diamondOpCusp_mem_diamondIntegral d h
+  rw [diamondOpCusp_apply_of_mem_cuspFormCharSpace k χ d hf] at hd
+  exact (smul_mem_diamondIntegral_iff_of_one_mem_span h hspan).mp hd
 
 /-- The zero-extended diamond operator `⟨n⟩` preserves `diamondIntegral R N k`. -/
 theorem diamondOpCuspNat_mem_diamondIntegral (m : ℕ)

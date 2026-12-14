@@ -382,10 +382,8 @@ theorem qExpansion_natCast_E_coeff_mem {K : Subfield ℂ} {k : ℕ} (hk : 3 ≤ 
 theorem qExpansion_natCast_discriminant :
     qExpansion N discriminant =
       PowerSeries.expand N (NeZero.ne N) (qExpansion 1 discriminant) := by
-  -- The cusp form `Δ` has the function `discriminant` as its underlying function, by definition.
-  have hcoe : ⇑CuspForm.discriminant = discriminant := rfl
-  simpa only [hcoe] using ModularFormClass.qExpansion_natCast_eq_expand (m := N)
-    CuspForm.discriminant one_mem_strictPeriods_SL
+  simpa only [CuspForm.coe_discriminant] using ModularFormClass.qExpansion_natCast_eq_expand
+    (m := N) CuspForm.discriminant one_mem_strictPeriods_SL
 
 omit [NeZero N] in
 /-- The coefficients of `Δ` at period `N` vanish below `N`. -/
