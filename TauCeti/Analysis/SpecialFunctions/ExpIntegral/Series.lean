@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.NumberTheory.Harmonic.GammaDeriv
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
+import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Complementary
 import TauCeti.NumberTheory.Harmonic.Basic
 
@@ -26,7 +27,11 @@ origin. Throughout, `z` ranges over `slitPlane`, where `E_p` is the principal br
 ## Main results
 
 * `TauCeti.tricomiIncompleteGamma_one_sub`: `γ*(1 − p, z) = z^{p−1} − E_p(z)/Γ(1 − p)` for every
-  `p`, and `TauCeti.hasSum_cpow_sub_expIntegralE_div_Gamma`, its series form DLMF 8.19.11;
+  `p` and every `z ∈ slitPlane`, and `TauCeti.hasSum_cpow_sub_expIntegralE_div_Gamma`, its series
+  form DLMF 8.19.11;
+* `TauCeti.hasDerivAt_tricomiIncompleteGamma_left_zero` and
+  `TauCeti.deriv_tricomiIncompleteGamma_left_zero`: DLMF 8.8.14, the parameter derivative
+  `∂_a γ*(a, z)|_{a=0} = −E₁(z) − ln z` for `z ∈ slitPlane`;
 * `TauCeti.hasSum_cpow_mul_Gamma_sub_expIntegralE`: DLMF 8.19.10,
   `E_p(z) = z^{p−1} Γ(1 − p) − ∑ (−z)ᵏ/(k! (1 − p + k))` for `p ∉ ℤ_{>0}`;
 * `TauCeti.hasSum_mul_digamma_sub_log_sub_expIntegralE`: DLMF 8.19.8,
@@ -56,7 +61,7 @@ orders follow by the recurrence DLMF 8.19.12 (`TauCeti.expIntegralE_add_one`).
 ## References
 
 * NIST *Digital Library of Mathematical Functions*, §§8.4 and 8.19, <https://dlmf.nist.gov/8.19>,
-  and §6.6.
+  §6.6, and 8.8.14, <https://dlmf.nist.gov/8.8.E14>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, A K Peters, 1997, Ch. 2, Ex. 3.5, p. 43.
 * A. Cuyt, V. B. Petersen, B. Verdonk, H. Waadeland and W. B. Jones, *Handbook of Continued
   Fractions for Special Functions*, Springer, 2008, (14.1.11), p. 276.
@@ -67,7 +72,9 @@ The induction for DLMF 8.19.8 and 8.4.15, the Cauchy product for DLMF 6.6.3 and 
 (`expIntegralE_nat_finite`, `expIntegralE_nat_hasSum`, `expIntE1_digamma_series`,
 `GeneralizedExpIntegral.digamma_conv_term`, `expIntegralE_hasSum_noninteger`,
 `expIntegralE_hasSum_exponential`) and `DLMF/IncompleteGamma/SpecialValues.lean`
-(`upperIncompleteGamma_neg_nat_finite`, `upperIncompleteGamma_neg_nat_hasSum`).
+(`upperIncompleteGamma_neg_nat_finite`, `upperIncompleteGamma_neg_nat_hasSum`). DLMF 8.8.14 is
+adapted from `DLMF/IncompleteGamma/SeriesRecurrences.lean`
+(`tricomiIncompleteGamma_deriv_parameter_zero`) of the same repository.
 -/
 
 public section
@@ -102,6 +109,38 @@ theorem tricomiIncompleteGamma_one_sub (p : ℂ) {z : ℂ} (hz : z ∈ slitPlane
     have hp : p - 1 = n := by linear_combination -hn
     rw [hn, tricomiIncompleteGamma_neg_natCast, Gamma_neg_nat_eq_zero, div_zero, sub_zero, hp,
       cpow_natCast]
+
+/-- **The parameter derivative of Tricomi's `γ*` at `a = 0`** (DLMF 8.8.14):
+`∂_a γ*(a, z)|_{a=0} = −E₁(z) − ln z` for every `z ∈ slitPlane`. It follows from
+`TauCeti.tricomiIncompleteGamma_one_sub`, `γ*(a, z) = z^{−a} − E_{1−a}(z)/Γ(a)`, since `1/Γ` has
+the value `0` and the derivative `1` at `a = 0`. -/
+theorem hasDerivAt_tricomiIncompleteGamma_left_zero {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun a => tricomiIncompleteGamma a z) (-expIntegralE 1 z - log z) 0 := by
+  have hf : (fun a => tricomiIncompleteGamma a z) =
+      fun a => z ^ (-a) - expIntegralE (1 - a) z * (Gamma a)⁻¹ := by
+    funext a
+    have h := tricomiIncompleteGamma_one_sub (1 - a) hz
+    rw [sub_sub_cancel, sub_sub_cancel_left] at h
+    rw [h, div_eq_mul_inv]
+  have hpow : HasDerivAt (fun a : ℂ => z ^ (-a)) (z ^ (-(0 : ℂ)) * log z * (-1)) 0 :=
+    (hasDerivAt_neg (0 : ℂ)).const_cpow (Or.inl (slitPlane_ne_zero hz))
+  have hE : DifferentiableAt ℂ (fun a => expIntegralE (1 - a) z) 0 :=
+    (differentiable_expIntegralE_left hz _).comp (0 : ℂ)
+      (by fun_prop : DifferentiableAt ℂ (fun a : ℂ => 1 - a) 0)
+  have hg : HasDerivAt (fun a : ℂ => (Gamma a)⁻¹) 1 0 := by
+    simpa using hasDerivAt_inv_Gamma_neg_nat 0
+  rw [hf]
+  convert hpow.fun_sub (hE.hasDerivAt.fun_mul hg) using 1
+  simp only [neg_zero, cpow_zero, sub_zero, Gamma_zero, inv_zero, mul_zero, zero_add, mul_one,
+    one_mul]
+  ring
+
+/-- DLMF 8.8.14 as a value of `deriv`: `∂_a γ*(a, z)|_{a=0} = −E₁(z) − ln z` for every
+`z ∈ slitPlane`. -/
+@[simp]
+theorem deriv_tricomiIncompleteGamma_left_zero {z : ℂ} (hz : z ∈ slitPlane) :
+    deriv (fun a => tricomiIncompleteGamma a z) 0 = -expIntegralE 1 z - log z :=
+  (hasDerivAt_tricomiIncompleteGamma_left_zero hz).deriv
 
 /-- **DLMF 8.19.11**: `e^{−z} ∑ zᵏ/Γ(2 − p + k) = z^{p−1} − E_p(z)/Γ(1 − p)` for every `p` and
 every `z ∈ slitPlane`. For `p ∉ ℤ_{>0}` this is DLMF's
