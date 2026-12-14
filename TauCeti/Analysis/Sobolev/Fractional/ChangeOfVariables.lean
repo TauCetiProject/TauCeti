@@ -212,9 +212,9 @@ theorem fractionalSobolevEquiv_apply (u : FractionalSobolev 𝕜 X (volume.restr
 theorem coeFn_toLp_fractionalSobolevEquiv
     (u : FractionalSobolev 𝕜 X (volume.restrict e.target) s p) :
     toLp 𝕜 X _ s p (e.fractionalSobolevEquiv he hi 𝕜 X s p u) =ᵐ[volume.restrict e.source]
-      (toLp 𝕜 X _ s p u) ∘ e := by
-  rw [fractionalSobolevEquiv_apply, toLp_compOfMapLeSmul]
-  exact Lp.coeFn_compOfMapLeSmul _ _ _ _
+      (toLp 𝕜 X _ s p u) ∘ e :=
+  -- The forward map of `fractionalSobolevEquiv` is definitionally `e.pullback`.
+  e.coeFn_toLp_pullback he hi u
 
 /-- Quantitative change of variables. Both this equivalence and its inverse are bounded
 in terms of the dimension, order, exponent and common Lipschitz constant alone. -/
