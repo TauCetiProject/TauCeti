@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Haar.Quotient
+public import TauCeti.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 -- Proof-only: uniqueness of Haar measures on a compact group.
 import Mathlib.MeasureTheory.Measure.Haar.Unique
@@ -65,8 +66,6 @@ coset representatives; for a function invariant under `H` it is the mean of the 
 Each of the last four has an additive version (`IsAddFundamentalDomain.addQuotientMeasure_eq_smul`
 and so on).
 
-* `MeasureTheory.Measure.isProbabilityMeasure_haarMeasure_top`: the Haar measure of a compact
-  group normalised on the whole group is a probability measure.
 * `Subgroup.quotientMean_eq_integral_out`: the mean over `G ⧸ H` is the integral at the coset
   representatives against any Haar probability measure of `G ⧸ H`.
 * `Subgroup.quotientMean_eq_integral_lift`: for a function invariant under `H` it is the integral
@@ -270,19 +269,6 @@ end MeasureTheory.IsFundamentalDomain
 end CompactQuotient
 
 /-! ### The mean over a compact quotient -/
-
-namespace MeasureTheory.Measure
-
-/-- The Haar measure of a compact group normalised on the whole group is a probability
-measure. -/
-@[to_additive /-- The additive Haar measure of a compact additive group normalised on the whole
-group is a probability measure. -/]
-instance isProbabilityMeasure_haarMeasure_top {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G] :
-    IsProbabilityMeasure (haarMeasure (⊤ : TopologicalSpace.PositiveCompacts G)) :=
-  ⟨by simpa using haarMeasure_self (K₀ := (⊤ : TopologicalSpace.PositiveCompacts G))⟩
-
-end MeasureTheory.Measure
 
 namespace Subgroup
 
