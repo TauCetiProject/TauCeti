@@ -39,6 +39,8 @@ topological ring and `M` carries the module topology.
 * `TauCeti.ContinuousRep.IsAttached.congr`: attachment only depends on `P` along most Frobenii.
 * `TauCeti.ContinuousRep.IsAttached.of_eventually_charpoly_eq`: exact agreement of characteristic
   polynomials along most Frobenii gives attachment.
+* `TauCeti.ContinuousRep.IsAttached.isOpen_subgroup`: the domain subgroup of a representation
+  attached along `S.subtype` is open in `G_F`.
 * `TauCeti.ContinuousRep.IsAttached.eventually_coeff_mem_mostFrobeniiAt`: the fiberwise
   approximation along most Frobenii at any `g`, in the form taken by the lemmas of
   `TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Charpoly`.
@@ -145,6 +147,14 @@ theorem of_eventually_charpoly_eq (hs : ρ.toRepresentation.IsSemisimpleRepresen
   eventually_coeff_mem _ hU :=
     h.mono fun y hy x hx i ↦ by
       simpa only [hy x hx, sub_self, Polynomial.coeff_zero] using mem_of_mem_nhds hU
+
+/-- If a continuous representation on a subgroup `S ≤ G_F` is attached along `S.subtype`, then `S`
+is an open subgroup of `G_F`. -/
+theorem isOpen_subgroup {S : Subgroup (Field.absoluteGaloisGroup F)}
+    {ρ : ContinuousRep S K M} (hρ : ρ.IsAttached P S.subtype) :
+    IsOpen (S : Set (Field.absoluteGaloisGroup F)) := by
+  simpa only [Subgroup.coe_subtype, Subtype.range_coe_subtype, SetLike.setOfPred_mem_eq] using
+    hρ.isOpenMap.isOpen_range
 
 end IsAttached
 
