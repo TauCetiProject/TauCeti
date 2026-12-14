@@ -20,7 +20,7 @@ All results hold over any field, including when the central kernel is nonreduced
 need not be assumed semisimple: faithful flatness and triviality of its center suffice.
 The kernel calculation is `kernelHopfIdeal_eq_centerDefiningIdeal_of_injective`; coordinate
 exactness is `coinvariants_kernelHopfIdeal_eq_range`. The represented quotient and its
-factorization are those of `Reductive.CenterQuotient`.
+factorization are those of `Center.RepresentableQuotient`.
 
 ## References
 

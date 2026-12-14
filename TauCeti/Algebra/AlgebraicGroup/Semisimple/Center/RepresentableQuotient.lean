@@ -15,8 +15,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Reductive
 
 This file proves that the represented center-quotient projection of a semisimple group is a
 central isogeny and that its target is semisimple. The named quotient, its projection, their
-universal property, and the fppf comparison are defined for reductive groups in
-`Reductive.CenterQuotient`.
+universal property, and the fppf comparison are defined for finite-type affine groups in
+`Center.RepresentableQuotient`.
 
 For a semisimple group, the center is finite. The represented center quotient is therefore the
 target of a central isogeny and is again semisimple. Proving that its scheme-theoretic center is
