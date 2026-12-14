@@ -185,6 +185,21 @@ theorem uncenteredMaximalFunction_le_eLpNormEssSup (μ : Measure X) (f : X → F
   rw [eLpNormEssSup_eq_essSup_eNorm]
   exact uncenteredMaximalFunction_le fun _ _ _ => setLAverage_le_essSup _ _
 
+/-- The maximal function is bounded by the essential supremum: `‖M_u f‖_∞ ≤ ‖f‖_∞`, for every
+measure. -/
+theorem eLpNorm_top_uncenteredMaximalFunction_le [OpensMeasurableSpace X] [TopologicalSpace F]
+    (f : X → F) :
+    eLpNorm (uncenteredMaximalFunction μ f) ∞ μ ≤ eLpNorm f ∞ μ := by
+  by_cases hf : AEStronglyMeasurable f μ
+  swap
+  · rw [eLpNorm_of_not_aestronglyMeasurable hf]
+    exact le_top
+  rw [eLpNorm_exponent_top (measurable_uncenteredMaximalFunction μ f).aestronglyMeasurable,
+    eLpNorm_exponent_top hf]
+  refine eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun x ↦ ?_)
+  rw [eNorm_eq_self]
+  exact uncenteredMaximalFunction_le_eLpNormEssSup μ f x
+
 /-- The uncentred maximal function of a constant is at most its extended norm. No hypothesis on `μ`
 is needed. -/
 theorem uncenteredMaximalFunction_const_le (μ : Measure X) (c : F) (x : X) :

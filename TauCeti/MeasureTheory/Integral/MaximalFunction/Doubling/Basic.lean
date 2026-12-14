@@ -46,6 +46,42 @@ open scoped ENNReal NNReal Topology
 variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [ENorm F] {μ : Measure X}
   {D : ℝ≥0} {f : X → F} {t : ℝ≥0∞}
 
+/-- **Centred and uncentred maximal functions** for a doubling measure:
+`M_u f ≤ D² M_c f`, with `M_c` the centred maximal function `TauCeti.maximalFunction`. A ball
+`B(y, r)` containing `x` lies in `B(x, 2r)`, which lies in `B(y, 4r)`, of measure at most
+`D² μ(B(y, r))`. -/
+theorem uncenteredMaximalFunction_le_mul_maximalFunction (hD : IsDoubling μ D)
+    (f : X → F) (x : X) :
+    uncenteredMaximalFunction μ f x ≤ D ^ 2 * maximalFunction μ f x := by
+  refine uncenteredMaximalFunction_le fun y r hx ↦ ?_
+  have hr : 0 < r := pos_of_mem_ball hx
+  rw [mem_ball] at hx
+  have hsub : ball y r ⊆ ball x (2 * r) := fun z hz ↦ by
+    rw [mem_ball] at hz ⊢
+    linarith [dist_triangle z y x, dist_comm y x]
+  have hsub' : ball x (2 * r) ⊆ ball y (2 ^ 2 * r) := fun z hz ↦ by
+    rw [mem_ball] at hz ⊢
+    linarith [dist_triangle z x y]
+  have hμ : μ (ball x (2 * r)) ≤ D ^ 2 * μ (ball y r) :=
+    (measure_mono hsub').trans (hD.measure_ball_two_pow_mul_le y r 2)
+  refine le_trans ?_ (mul_le_mul_right (setLAverage_le_maximalFunction μ f x
+    (mul_pos two_pos hr)) _)
+  rcases eq_or_ne (μ (ball y r)) ∞ with hmy | hmy
+  · rw [setLAverage_eq, hmy, ENNReal.div_top]
+    exact zero_le
+  have hmx : μ (ball x (2 * r)) ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) hmy) hμ
+  simpa only [ENNReal.rpow_one] using
+    rpow_setLAverage_le_mul_rpow_setLAverage_of_subset (g := fun z ↦ ‖f z‖ₑ) zero_le_one hsub hmx hμ
+
+/-- For a doubling measure with constant `0` every ball is null, so the maximal function
+vanishes. -/
+theorem uncenteredMaximalFunction_eq_zero_of_isDoubling_zero (hD : IsDoubling μ 0)
+    (f : X → F) : uncenteredMaximalFunction μ f = 0 := by
+  funext x
+  exact le_antisymm (by simpa using uncenteredMaximalFunction_le_mul_maximalFunction hD f x)
+    zero_le
+
 /-- Vitali selection: among the balls of radius at most `R` on which the average of `‖f‖ₑ`
 exceeds `t`, a disjoint subfamily whose quadruples cover all of them. -/
 private lemma exists_disjoint_subfamily_ball_four_mul (f : X → F) (t : ℝ≥0∞) (R : ℝ) :

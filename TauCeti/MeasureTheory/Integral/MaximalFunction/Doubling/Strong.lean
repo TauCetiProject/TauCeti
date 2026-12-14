@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling
+public import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling.Basic
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Quantitative
-import TauCeti.MeasureTheory.Integral.MaximalFunction.WeightedUncentered
 
 /-!
 # The strong type bound of the maximal function for doubling measures
@@ -25,14 +25,14 @@ The bound for finite `p` interpolates, by the Marcinkiewicz theorem with an `L^�
 `(1, 1)` bound `t μ({M_u f > t}) ≤ D² ‖f‖₁` (`TauCeti.mul_meas_lt_uncenteredMaximalFunction_le`)
 and the bound `M_u f ≤ ‖f‖_∞`. No hypothesis is needed on `f`, and none on `μ` beyond doubling.
 
+The interpolation argument adapts `TauCeti.eLpNorm_uncenteredMaximalFunction_withDensity_le`
+and its supporting proof `lintegral_rpow_uncenteredMaximalFunction_withDensity_le` in
+`TauCeti.MeasureTheory.Integral.MaximalFunction.WeightedUncentered`.
+
 ## Main results
 
 * `TauCeti.eLpNorm_uncenteredMaximalFunction_le_of_isDoubling`: the strong type bound with the
   explicit constant `D ^ (2 / p) p / (p - 1)`, for `1 < p < ∞`.
-* `TauCeti.eLpNorm_top_uncenteredMaximalFunction_le`: the bound `‖M_u f‖_∞ ≤ ‖f‖_∞`, for every
-  measure.
-* `TauCeti.uncenteredMaximalFunction_le_mul_maximalFunction`: the comparison `M_u f ≤ D² M_c f`
-  with the centred maximal function `TauCeti.maximalFunction`.
 * `TauCeti.exists_eLpNorm_uncenteredMaximalFunction_le`: for `1 < p ≤ ∞` and every `D`, a constant
   `C(D, p)` bounding `M_u` on `Lᵖ` uniformly over all doubling measures with constant `D` on all
   metric spaces.
@@ -55,80 +55,7 @@ universe u
 
 variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} {D : ℝ≥0}
 
-/-- **Centred and uncentred maximal functions** for a doubling measure:
-`M_u f ≤ D² M_c f`, with `M_c` the centred maximal function `TauCeti.maximalFunction`. A ball
-`B(y, r)` containing `x` lies in `B(x, 2r)`, which lies in `B(y, 4r)`, of measure at most
-`D² μ(B(y, r))`. -/
-theorem uncenteredMaximalFunction_le_mul_maximalFunction [ENorm F] (hD : IsDoubling μ D)
-    (f : X → F) (x : X) :
-    uncenteredMaximalFunction μ f x ≤ D ^ 2 * maximalFunction μ f x := by
-  refine uncenteredMaximalFunction_le fun y r hx ↦ ?_
-  have hr : 0 < r := pos_of_mem_ball hx
-  rw [mem_ball] at hx
-  have hsub : ball y r ⊆ ball x (2 * r) := fun z hz ↦ by
-    rw [mem_ball] at hz ⊢
-    linarith [dist_triangle z y x, dist_comm y x]
-  have hsub' : ball x (2 * r) ⊆ ball y (2 ^ 2 * r) := fun z hz ↦ by
-    rw [mem_ball] at hz ⊢
-    linarith [dist_triangle z x y]
-  have hμ : μ (ball x (2 * r)) ≤ D ^ 2 * μ (ball y r) :=
-    (measure_mono hsub').trans (hD.measure_ball_two_pow_mul_le y r 2)
-  refine le_trans ?_ (mul_le_mul_right (setLAverage_le_maximalFunction μ f x
-    (mul_pos two_pos hr)) _)
-  rw [setLAverage_eq, setLAverage_eq]
-  -- It remains to compare `I_y / m_y ≤ D² I_x / m_x`, with `I_y ≤ I_x` and `m_x ≤ D² m_y`.
-  set mx := μ (ball x (2 * r))
-  set my := μ (ball y r)
-  have hI : ∫⁻ z in ball y r, ‖f z‖ₑ ∂μ ≤ ∫⁻ z in ball x (2 * r), ‖f z‖ₑ ∂μ :=
-    lintegral_mono_set hsub
-  rcases eq_or_ne mx 0 with hmx | hmx
-  · rw [setLIntegral_measure_zero _ _ hmx] at hI
-    rw [nonpos_iff_eq_zero.1 hI, ENNReal.zero_div]
-    exact zero_le
-  rcases eq_or_ne my ∞ with hmy | hmy
-  · rw [hmy, ENNReal.div_top]
-    exact zero_le
-  have hmx' : mx ≠ ∞ := ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) hmy) hμ
-  calc (∫⁻ z in ball y r, ‖f z‖ₑ ∂μ) / my ≤ (∫⁻ z in ball x (2 * r), ‖f z‖ₑ ∂μ) / my := by
-        gcongr
-    _ = (∫⁻ z in ball x (2 * r), ‖f z‖ₑ ∂μ) / mx * (mx / my) := by
-        rw [div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, mul_assoc,
-          ← mul_assoc mx⁻¹, ENNReal.inv_mul_cancel hmx hmx', one_mul]
-    _ ≤ (∫⁻ z in ball x (2 * r), ‖f z‖ₑ ∂μ) / mx * D ^ 2 := by
-        gcongr
-        exact ENNReal.div_le_of_le_mul hμ
-    _ = D ^ 2 * ((∫⁻ z in ball x (2 * r), ‖f z‖ₑ ∂μ) / mx) := mul_comm _ _
-
-variable [TopologicalSpace F] [ContinuousENorm F]
-
-/-- For a doubling measure with constant `0` every ball is null, so the maximal function
-vanishes. -/
-private theorem uncenteredMaximalFunction_eq_zero_of_isDoubling_zero (hD : IsDoubling μ 0)
-    (f : X → F) : uncenteredMaximalFunction μ f = 0 := by
-  funext x
-  refine le_antisymm (uncenteredMaximalFunction_le fun y r _ ↦ ?_) zero_le
-  have h0 : μ (ball y r) = 0 := by
-    have := hD.measure_ball_two_mul_le y (r / 2)
-    rwa [mul_div_cancel₀ _ two_ne_zero, ENNReal.coe_zero, zero_mul, nonpos_iff_eq_zero] at this
-  rw [setLAverage_eq, Measure.restrict_eq_zero.2 h0, lintegral_zero_measure, ENNReal.zero_div]
-  exact zero_le
-
-variable [OpensMeasurableSpace X]
-
-/-- The maximal function is bounded by the essential supremum: `‖M_u f‖_∞ ≤ ‖f‖_∞`, for every
-measure. -/
-theorem eLpNorm_top_uncenteredMaximalFunction_le (f : X → F) :
-    eLpNorm (uncenteredMaximalFunction μ f) ∞ μ ≤ eLpNorm f ∞ μ := by
-  by_cases hf : AEStronglyMeasurable f μ
-  swap
-  · rw [eLpNorm_of_not_aestronglyMeasurable hf]
-    exact le_top
-  rw [eLpNorm_exponent_top (measurable_uncenteredMaximalFunction μ f).aestronglyMeasurable,
-    eLpNorm_exponent_top hf]
-  refine eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun x ↦ ?_)
-  rw [eNorm_eq_self]
-  exact uncenteredMaximalFunction_le_eLpNormEssSup μ f x
-
+variable [TopologicalSpace F] [ContinuousENorm F] [OpensMeasurableSpace X]
 
 /-- The strong type bound for `q`-th powers,
 `∫⁻ (M_u f) ^ q dμ ≤ D² (q / (q - 1)) ^ q ∫⁻ ‖f‖ₑ ^ q dμ`, for `f ∈ L^q`. -/
