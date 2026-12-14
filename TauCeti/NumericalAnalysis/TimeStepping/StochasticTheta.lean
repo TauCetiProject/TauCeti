@@ -119,13 +119,9 @@ theorem tendsto_thetaAmplification_pow_mul_iff (hh : 0 < h) (hden : 1 - θ * r *
     (hx : x ≠ 0) :
     Tendsto (fun n : ℕ ↦ thetaAmplification r σ θ h ^ n * x ^ 2) atTop (𝓝 0) ↔
       r + σ ^ 2 / 2 + (1 - 2 * θ) * r ^ 2 * h / 2 < 0 := by
-  have hx2 : x ^ 2 ≠ 0 := pow_ne_zero 2 hx
-  have hmul : Tendsto (fun n : ℕ ↦ thetaAmplification r σ θ h ^ n * x ^ 2) atTop (𝓝 0) ↔
-      Tendsto (fun n : ℕ ↦ thetaAmplification r σ θ h ^ n) atTop (𝓝 0) :=
-    ⟨fun H ↦ by
-      refine (zero_mul (x ^ 2)⁻¹ ▸ H.mul_const (x ^ 2)⁻¹).congr fun n ↦ ?_
-      rw [mul_assoc, mul_inv_cancel₀ hx2, mul_one],
-      fun H ↦ by simpa using H.mul_const (x ^ 2)⟩
+  have hmul := tendsto_const_smul_iff₀ (f := fun n : ℕ ↦ thetaAmplification r σ θ h ^ n)
+    (l := atTop) (a := 0) (pow_ne_zero 2 hx)
+  simp only [smul_eq_mul, mul_comm (x ^ 2), zero_mul] at hmul
   rw [hmul, tendsto_pow_atTop_nhds_zero_iff, abs_of_nonneg (thetaAmplification_nonneg hh.le),
     thetaAmplification_lt_one_iff hh hden]
 
