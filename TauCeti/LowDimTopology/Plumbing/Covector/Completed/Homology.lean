@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.GradedModule.Monomial.CompletedHomology
 public import TauCeti.LowDimTopology.Plumbing.Covector.Completed.Grading
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Completed lattice homology from the finitely supported complex
@@ -35,7 +37,8 @@ The input is a finiteness theorem: on a negative-definite plumbing only finitely
   namespace `TauCeti.PlumbingGraph.IsNegativeDefinite`).
 * **The coefficient change is injective on homology.** A finitely supported chain is a boundary
   exactly when its image is a completed boundary
-  (`TauCeti.PlumbingGraph.IsNegativeDefinite.covectorChainToCompleted_mem_range_iff`).
+  (`TauCeti.PlumbingGraph.IsNegativeDefinite.covectorChainToCompleted_mem_range_iff`), from the
+  homogeneous case `TauCeti.exists_mem_monomialGradedPiece_eq_of_coe_mem_range`.
 * **Completed cycles and boundaries are products.** A completed chain is a cycle exactly when each
   of its homogeneous components is the image of a finitely supported cycle
   (`mem_ker_completedCovectorDifferential_iff_forall_exists`), and a boundary exactly when each
@@ -43,14 +46,33 @@ The input is a finiteness theorem: on a negative-definite plumbing only finitely
   `p + 1` (`mem_range_completedCovectorDifferential_iff_forall_exists`), both in the namespace
   `TauCeti.PlumbingGraph.IsNegativeDefinite`.
 
-These characterizations are the ingredients for identifying the completed lattice homology,
-through the decomposition of completed chains as the product of their homogeneous pieces
-(`TauCeti.completedMonomialEquivPi`), with the product over all gradings `p` of the degree-`p`
-homology of the finitely supported complex, each a finite-dimensional `𝔽₂`-vector space. That
-identification itself, as an equivalence of homology modules, is not constructed here. The
-characterizations are statements about the chain carriers, proved from the finiteness of the graded
-pieces; no equality of the completion of the homology with the homology of the completion is
-assumed.
+**Completed lattice homology is a product.** These characterizations identify the completed lattice
+homology with the product, over all gradings `p`, of the degree-`p` pieces of the homology of the
+finitely supported complex (`TauCeti.PlumbingGraph.covectorHomologyGrading`), each a
+finite-dimensional `𝔽₂`-vector space
+(`TauCeti.PlumbingGraph.IsNegativeDefinite.finite_covectorHomologyGrading_piece`). The coefficient
+change restricts to an isomorphism of the homogeneous pieces of the two carriers
+(`TauCeti.PlumbingGraph.IsNegativeDefinite.covectorChainPieceEquiv`), and the class of a completed
+cycle goes to the family of the classes of the finitely supported cycles which these isomorphisms
+match with its homogeneous components
+(`TauCeti.PlumbingGraph.IsNegativeDefinite.completedCovectorHomologyEquivPi`). This is an
+isomorphism of `𝔽₂`-vector spaces, under which `U` moves the entry of grading `p + 2` to grading
+`p` (`coe_completedCovectorHomologyEquivPi_X_smul` in the namespace
+`TauCeti.PlumbingGraph.IsNegativeDefinite`). These are the general comparisons
+`TauCeti.mem_ker_iff_forall_exists_completedMonomialComponent`,
+`TauCeti.mem_range_iff_forall_exists_completedMonomialComponent` and
+`TauCeti.completedMonomialHomologyEquivPi` for completions of monomially graded complexes, which
+work on the chain carriers, from the finiteness of the graded pieces; no equality of the completion
+of the homology with the homology of the completion is assumed. The categorical completed lattice
+homology `TauCeti.PlumbingGraph.completedCovectorHomology` is identified with the concrete quotient
+`ker ∂ ⧸ im ∂` used here by `LinearMap.homologyIso`.
+
+## Main definitions
+
+* `TauCeti.PlumbingGraph.IsNegativeDefinite.covectorChainPieceEquiv`: the coefficient change on
+  homogeneous pieces.
+* `TauCeti.PlumbingGraph.IsNegativeDefinite.completedCovectorHomologyEquivPi`: completed lattice
+  homology as the product of the graded finitely supported homologies.
 
 ## Main results
 
@@ -63,6 +85,11 @@ assumed.
   `mem_range_completedCovectorDifferential_iff_forall_exists`, in the namespace
   `TauCeti.PlumbingGraph.IsNegativeDefinite`: completed cycles and boundaries are the products of
   the finitely supported ones, degree by degree.
+* `TauCeti.PlumbingGraph.IsNegativeDefinite.completedCovectorHomologyEquivPi`: the completed
+  lattice homology is the product of the graded pieces of the finitely supported lattice homology,
+  with `completedCovectorHomologyEquivPi_homologyπ` and
+  `coe_completedCovectorHomologyEquivPi_X_smul` in the namespace
+  `TauCeti.PlumbingGraph.IsNegativeDefinite` computing it on cycles and on multiples by `U`.
 
 ## References
 
@@ -95,6 +122,30 @@ theorem IsNegativeDefinite.exists_mem_covectorChainGrading_piece_covectorChainTo
 
 /-! ### Cycles and boundaries -/
 
+/-- The pieces of the grading of the finitely supported chains are the monomial pieces of the
+absolute grading. -/
+private theorem covectorChainGrading_piece_eq (p : ℚ) :
+    P.covectorChainGrading.piece p = monomialGradedPiece (ZMod 2) P.covectorGrading p := by
+  rw [covectorChainGrading_def, monomialGrading_piece]
+
+/-- The completed differential extends the finitely supported one, in the form of the hypothesis of
+`TauCeti.completedMonomialHomologyEquivPi`. -/
+private theorem completedCovectorDifferential_coe (x : P.CovectorChain) :
+    P.completedCovectorDifferential (fun C => (x C : PowerSeries (ZMod 2))) =
+      fun C => (P.covectorDifferential x C : PowerSeries (ZMod 2)) := by
+  simpa only [covectorChainToCompleted_eq_coe] using
+    P.completedCovectorDifferential_covectorChainToCompleted x
+
+/-- The completed differential commutes with homogeneous components, shifting the degree by `-1`,
+in the form of the hypothesis of `TauCeti.completedMonomialHomologyEquivPi`. -/
+private theorem completedMonomialComponent_add_neg_one_completedCovectorDifferential
+    (hQ : P.intersectionMatrix.det ≠ 0) (p : ℚ) (c : P.CompletedCovectorChain) :
+    completedMonomialComponent (ZMod 2) P.covectorGrading (p + -1)
+        (P.completedCovectorDifferential c) =
+      P.completedCovectorDifferential
+        (completedMonomialComponent (ZMod 2) P.covectorGrading p c) := by
+  rw [← sub_eq_add_neg, completedMonomialComponent_sub_one_completedCovectorDifferential hQ]
+
 /-- **Homogeneous finite chains that are completed boundaries are finite boundaries.** On a
 negative-definite plumbing, a homogeneous finitely supported chain of grading `p` whose image is a
 completed boundary is the boundary of a homogeneous finitely supported chain of grading `p + 1`. -/
@@ -103,12 +154,12 @@ theorem IsNegativeDefinite.exists_mem_covectorChainGrading_piece_covectorDiffere
     (hx : x ∈ P.covectorChainGrading.piece p)
     (hrange : P.covectorChainToCompleted x ∈ LinearMap.range P.completedCovectorDifferential) :
     ∃ y ∈ P.covectorChainGrading.piece (p + 1), P.covectorDifferential y = x := by
-  obtain ⟨b, hb, hdb⟩ := exists_mem_completedMonomialGradedPiece_completedCovectorDifferential_eq
-    h.det_intersectionMatrix_ne_zero
-    (covectorChainToCompleted_mem_completedMonomialGradedPiece_iff.mpr hx) hrange
-  obtain ⟨y, hy, rfl⟩ := h.exists_mem_covectorChainGrading_piece_covectorChainToCompleted_eq hb
-  refine ⟨y, hy, P.covectorChainToCompleted_injective ?_⟩
-  rw [← completedCovectorDifferential_covectorChainToCompleted, hdb]
+  rw [covectorChainGrading_piece_eq, ← add_neg_cancel_right p 1] at hx
+  rw [covectorChainToCompleted_eq_coe] at hrange
+  rw [covectorChainGrading_piece_eq]
+  exact exists_mem_monomialGradedPiece_eq_of_coe_mem_range completedCovectorDifferential_coe
+    (completedMonomialComponent_add_neg_one_completedCovectorDifferential
+      h.det_intersectionMatrix_ne_zero) h.finite_setOfPred_covectorGrading_eq hx hrange
 
 /-- **The coefficient change is injective on homology.** On a negative-definite plumbing, a
 finitely supported chain is a boundary exactly when its image is a completed boundary. -/
@@ -129,19 +180,6 @@ theorem IsNegativeDefinite.covectorChainToCompleted_mem_range_iff (h : P.IsNegat
   · rintro ⟨y, rfl⟩
     exact ⟨_, P.completedCovectorDifferential_covectorChainToCompleted y⟩
 
-/-- **Homogeneous completed cycles are finite cycles.** On a negative-definite plumbing, every
-homogeneous completed cycle of grading `p` is the image of a homogeneous finitely supported cycle
-of grading `p`. -/
-theorem IsNegativeDefinite.exists_mem_covectorChainGrading_piece_covectorDifferential_eq_zero
-    (h : P.IsNegativeDefinite) {p : ℚ} {c : P.CompletedCovectorChain}
-    (hc : c ∈ completedMonomialGradedPiece (ZMod 2) P.covectorGrading p)
-    (hdc : P.completedCovectorDifferential c = 0) :
-    ∃ x ∈ P.covectorChainGrading.piece p,
-      P.covectorDifferential x = 0 ∧ P.covectorChainToCompleted x = c := by
-  obtain ⟨x, hx, rfl⟩ := h.exists_mem_covectorChainGrading_piece_covectorChainToCompleted_eq hc
-  refine ⟨x, hx, P.covectorChainToCompleted_injective ?_, rfl⟩
-  rw [← completedCovectorDifferential_covectorChainToCompleted, hdc, map_zero]
-
 /-- **Completed cycles are products of finite cycles.** On a negative-definite plumbing, a
 completed chain is a cycle exactly when, in every grading `p`, its homogeneous component of
 grading `p` is the image of a finitely supported cycle of grading `p`. -/
@@ -151,13 +189,10 @@ theorem IsNegativeDefinite.mem_ker_completedCovectorDifferential_iff_forall_exis
       ∀ p, ∃ x ∈ P.covectorChainGrading.piece p, P.covectorDifferential x = 0 ∧
         P.covectorChainToCompleted x =
           completedMonomialComponent (ZMod 2) P.covectorGrading p c := by
-  rw [mem_ker_completedCovectorDifferential_iff h.det_intersectionMatrix_ne_zero]
-  refine forall_congr' fun p => ⟨fun hp =>
-    h.exists_mem_covectorChainGrading_piece_covectorDifferential_eq_zero
-      (completedMonomialComponent_mem p c) hp, ?_⟩
-  rintro ⟨x, -, hx, hxc⟩
-  rw [LinearMap.mem_ker, ← hxc, completedCovectorDifferential_covectorChainToCompleted, hx,
-    map_zero]
+  simp_rw [covectorChainGrading_piece_eq, covectorChainToCompleted_eq_coe]
+  exact mem_ker_iff_forall_exists_completedMonomialComponent completedCovectorDifferential_coe
+    (completedMonomialComponent_add_neg_one_completedCovectorDifferential
+      h.det_intersectionMatrix_ne_zero) h.finite_setOfPred_covectorGrading_eq
 
 /-- **Completed boundaries are products of finite boundaries.** On a negative-definite plumbing, a
 completed chain is a boundary exactly when, in every grading `p`, its homogeneous component of
@@ -168,14 +203,92 @@ theorem IsNegativeDefinite.mem_range_completedCovectorDifferential_iff_forall_ex
       ∀ p, ∃ y ∈ P.covectorChainGrading.piece (p + 1),
         P.covectorChainToCompleted (P.covectorDifferential y) =
           completedMonomialComponent (ZMod 2) P.covectorGrading p c := by
-  rw [mem_range_completedCovectorDifferential_iff h.det_intersectionMatrix_ne_zero]
-  refine forall_congr' fun p => ⟨?_, ?_⟩
-  · rintro ⟨b, hb, hdb⟩
-    obtain ⟨y, hy, rfl⟩ := h.exists_mem_covectorChainGrading_piece_covectorChainToCompleted_eq hb
-    exact ⟨y, hy, by rw [← completedCovectorDifferential_covectorChainToCompleted, hdb]⟩
-  · rintro ⟨y, hy, hyc⟩
-    exact ⟨_, covectorChainToCompleted_mem_completedMonomialGradedPiece_iff.mpr hy,
-      by rw [completedCovectorDifferential_covectorChainToCompleted, hyc]⟩
+  simp_rw [covectorChainGrading_piece_eq, covectorChainToCompleted_eq_coe]
+  rw [mem_range_iff_forall_exists_completedMonomialComponent completedCovectorDifferential_coe
+    (completedMonomialComponent_add_neg_one_completedCovectorDifferential
+      h.det_intersectionMatrix_ne_zero) h.finite_setOfPred_covectorGrading_eq]
+  refine ⟨fun H p => ?_, fun H a => ?_⟩
+  · have := H (p + 1)
+    rwa [add_neg_cancel_right] at this
+  · have := H (a + -1)
+    rwa [neg_add_cancel_right] at this
+
+/-! ### The coefficient change on homogeneous pieces -/
+
+/-- **The coefficient change identifies the homogeneous pieces.** On a negative-definite plumbing,
+the coefficient change restricts to an `𝔽₂`-linear equivalence from the homogeneous finitely
+supported chains of grading `p` onto the homogeneous completed chains of grading `p`: the
+equivalence `TauCeti.monomialGradedPieceEquivCompleted` for the finitely many monomials of grading
+`p`. -/
+noncomputable def IsNegativeDefinite.covectorChainPieceEquiv (h : P.IsNegativeDefinite) (p : ℚ) :
+    P.covectorChainGrading.piece p ≃ₗ[ZMod 2]
+      completedMonomialGradedPiece (ZMod 2) P.covectorGrading p :=
+  (LinearEquiv.ofEq _ _ (by rw [covectorChainGrading_def, monomialGrading_piece])).trans
+    (monomialGradedPieceEquivCompleted (h.finite_setOfPred_covectorGrading_eq p))
+
+/-- The equivalence of homogeneous pieces is the coefficient change. -/
+@[simp]
+theorem IsNegativeDefinite.coe_covectorChainPieceEquiv_apply (h : P.IsNegativeDefinite) {p : ℚ}
+    (x : P.covectorChainGrading.piece p) :
+    (h.covectorChainPieceEquiv p x : P.CompletedCovectorChain) = P.covectorChainToCompleted x := by
+  simp [covectorChainPieceEquiv, covectorChainToCompleted_eq_coe]
+
+/-- The inverse of the equivalence of homogeneous pieces is a section of the coefficient change. -/
+@[simp]
+theorem IsNegativeDefinite.covectorChainToCompleted_covectorChainPieceEquiv_symm_apply
+    (h : P.IsNegativeDefinite) {p : ℚ}
+    (c : completedMonomialGradedPiece (ZMod 2) P.covectorGrading p) :
+    P.covectorChainToCompleted ((h.covectorChainPieceEquiv p).symm c) = c := by
+  rw [← h.coe_covectorChainPieceEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-! ### Completed lattice homology is the product of the graded pieces -/
+
+/-- **Completed lattice homology is the product of the graded finitely supported homologies.** On a
+negative-definite plumbing, the homology of the completed lattice complex over `𝔽₂[[U]]` is, as an
+`𝔽₂`-vector space, the product over all gradings `p` of the degree-`p` pieces of the homology of
+the finitely supported lattice complex over `𝔽₂[U]`, each finite-dimensional
+(`finite_covectorHomologyGrading_piece`). The degree-`p` entry
+of the class of a completed cycle is the class of the finitely supported cycle with image its
+grading-`p` component (`completedCovectorHomologyEquivPi_homologyπ`), and `U` acts on the product
+by moving each entry down two gradings (`coe_completedCovectorHomologyEquivPi_X_smul`).
+
+The categorical completed lattice homology `TauCeti.PlumbingGraph.completedCovectorHomology` is
+identified with the concrete homology on the left by `LinearMap.homologyIso`. -/
+noncomputable def IsNegativeDefinite.completedCovectorHomologyEquivPi (h : P.IsNegativeDefinite) :
+    P.completedCovectorDifferential.homology P.completedCovectorDifferential_comp_self ≃ₗ[ZMod 2]
+      ∀ p, (covectorHomologyGrading h.det_intersectionMatrix_ne_zero).piece p :=
+  completedMonomialHomologyEquivPi completedCovectorDifferential_coe
+    (completedMonomialComponent_add_neg_one_completedCovectorDifferential
+      h.det_intersectionMatrix_ne_zero)
+    h.finite_setOfPred_covectorGrading_eq
+    (fun p _ => by rw [mem_covectorHomologyGrading_piece_iff, covectorChainGrading_piece_eq])
+    P.completedCovectorDifferential_comp_self
+
+/-- The degree-`p` entry of the class of a completed cycle `c` is the class of a finitely supported
+cycle `x` whose image is the grading-`p` component of `c`. -/
+theorem IsNegativeDefinite.completedCovectorHomologyEquivPi_homologyπ (h : P.IsNegativeDefinite)
+    {c : P.CompletedCovectorChain} (hc : c ∈ LinearMap.ker P.completedCovectorDifferential)
+    {p : ℚ} {x : P.CovectorChain} (hx : x ∈ LinearMap.ker P.covectorDifferential)
+    (hxc : P.covectorChainToCompleted x =
+      completedMonomialComponent (ZMod 2) P.covectorGrading p c) :
+    (h.completedCovectorHomologyEquivPi (P.completedCovectorDifferential.homologyπ _ ⟨c, hc⟩) p :
+        P.covectorDifferential.homology P.covectorDifferential_comp_self) =
+      P.covectorDifferential.homologyπ _ ⟨x, hx⟩ :=
+  completedMonomialHomologyEquivPi_homologyπ _ _ _ _ _ hc hx
+    (by rwa [← covectorChainToCompleted_eq_coe])
+
+/-- **`U` moves the entries down two gradings.** The degree-`p` entry of `U` times a class of
+completed lattice homology is `U` times the degree-`(p + 2)` entry of the class. -/
+@[simp]
+theorem IsNegativeDefinite.coe_completedCovectorHomologyEquivPi_X_smul (h : P.IsNegativeDefinite)
+    (y : P.completedCovectorDifferential.homology P.completedCovectorDifferential_comp_self)
+    (p : ℚ) :
+    (h.completedCovectorHomologyEquivPi ((PowerSeries.X : PowerSeries (ZMod 2)) • y) p :
+        P.covectorDifferential.homology P.covectorDifferential_comp_self) =
+      (Polynomial.X : PlumbingCoefficient) •
+        (h.completedCovectorHomologyEquivPi y (p + 2) :
+          P.covectorDifferential.homology P.covectorDifferential_comp_self) :=
+  coe_completedMonomialHomologyEquivPi_X_smul _ _ _ _ _ P.covectorGrading_succ y p
 
 end PlumbingGraph
 

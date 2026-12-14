@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
+public import Mathlib.Probability.Kernel.Invariance
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Convolution
 import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Analysis.Convex.Cocoercive
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Kernel.Basic
+import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.Kernel.Randomization
 
 /-!
@@ -44,6 +47,23 @@ for all probability measures `μ`, `ν` and every exponent `p`
 (`TauCeti.wassersteinEDist_ulaKernel_le`); this is a contraction when `0 < h * m`. No moment is
 assumed, and `m` may be zero or negative, in which case the factor is at least `1`.
 
+Iterating this bound with the triangle inequality controls the chain after `k` steps. If
+`m ≠ 0`, then for `1 ≤ p` and all probability measures `μ`, `ν`,
+
+`W_p (ulaKernel g h ^ k ∘ₘ μ, ν) ≤ (1 - h * m) ^ k * W_p (μ, ν)`
+`  + (1 - (1 - h * m) ^ k) / (h * m) * W_p (ulaKernel g h ∘ₘ ν, ν)`
+
+(`TauCeti.wassersteinEDist_ulaKernel_pow_le`): the law of the chain approaches `ν` geometrically
+up to the *one-step defect* `W_p (ulaKernel g h ∘ₘ ν, ν)` of `ν` divided by `h * m`. For an
+invariant probability measure `π` the defect vanishes, which gives
+`W_p (ulaKernel g h ^ k ∘ₘ μ, π) ≤ (1 - h * m) ^ k * W_p (μ, π)` with no condition on `m`
+(`TauCeti.wassersteinEDist_ulaKernel_pow_le_of_invariant`): when `0 < h * m` and `W_p (μ, π) < ∞`,
+the chain converges to `π` at the rate `(1 - h * m) ^ k`. Conversely, when
+`0 < m` and `0 < h`, the distance from an invariant probability measure `π` to any probability
+measure `ν` at finite distance from it is at most the one-step defect of `ν` divided by `h * m`
+(`TauCeti.wassersteinEDist_le_of_invariant_ulaKernel`): the bias of the invariant law against,
+say, the target measure is controlled by how far one step moves the target.
+
 For `h ≤ 0` the noise coefficient `√(2 h)` is `0`, so for a measurable drift `g` the kernel is
 deterministic; for `h = 0` it is the identity kernel whatever `g` is
 (`TauCeti.ulaKernel_zero_right`).
@@ -61,6 +81,13 @@ deterministic; for `h = 0` it is the identity kernel whatever `g` is
   distance, with the Lipschitz constant of the gradient step.
 * `TauCeti.wassersteinEDist_ulaKernel_le`: the Lipschitz bound `1 - h * m` for an `m`-strongly
   convex potential with `L`-Lipschitz gradient, a contraction when `0 < h * m`.
+* `TauCeti.wassersteinEDist_ulaKernel_pow_le`: the distance after `k` steps to any probability
+  measure, in terms of the initial distance and the one-step defect.
+* `TauCeti.wassersteinEDist_ulaKernel_pow_le_of_invariant`: the distance after `k` steps to an
+  invariant probability measure is at most `(1 - h * m) ^ k` times the initial distance, which is
+  geometric convergence when `0 < h * m` and the initial distance is finite.
+* `TauCeti.wassersteinEDist_le_of_invariant_ulaKernel`: the distance from an invariant probability
+  measure is at most the one-step defect divided by `h * m`.
 
 ## References
 
@@ -170,5 +197,109 @@ theorem wassersteinEDist_ulaKernel_le {U : E → ℝ} {m : ℝ} {L : ℝ≥0}
       ENNReal.ofReal (1 - h * m) * wassersteinEDist p μ ν :=
   -- `ENNReal.ofReal r` is defined as the coercion of `r.toNNReal`, the Lipschitz constant here.
   wassersteinEDist_ulaKernel_le_mul (hU.lipschitzWith_sub_smul hUg hg hh hhmL) p μ ν
+
+omit [FiniteDimensional ℝ E] in
+/-- The degenerate case of the bounds below: if the factor `1 - h * m` of
+`TauCeti.wassersteinEDist_ulaKernel_le` is negative, the gradient step would have a negative
+Lipschitz constant, so the space is trivial and any two probability measures on it are at
+Wasserstein distance `0`. -/
+private theorem wassersteinEDist_eq_zero_of_one_sub_mul_neg {U : E → ℝ} {m : ℝ} {L : ℝ≥0}
+    (hU : StrongConvexOn univ m U) (hUg : ∀ x, HasFDerivAt U (innerSL ℝ (g x)) x)
+    (hg : LipschitzWith L g) (hh : 0 ≤ h) (hhmL : h * (m + L) ≤ 2) (hρ : 1 - h * m < 0)
+    (p : ℝ≥0∞) (μ ν : Measure E) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    wassersteinEDist p μ ν = 0 := by
+  have : Subsingleton E := ⟨fun x y ↦ sub_eq_zero.1 <| norm_le_zero_iff.1 <| by
+    nlinarith [hU.norm_sub_smul_sub_le hUg hg hh hhmL x y,
+      norm_nonneg ((x - h • g x) - (y - h • g y)), norm_nonneg (x - y)]⟩
+  obtain rfl : μ = ν := by
+    ext s hs
+    rcases s.eq_empty_or_nonempty with rfl | hne
+    · simp
+    · rw [hne.eq_univ, measure_univ, measure_univ]
+  exact wassersteinEDist_self p μ
+
+/-- **Convergence up to the one-step defect.** Let `U` be `m`-strongly convex with gradient `g`,
+let `g` be `L`-Lipschitz, and let `0 ≤ h` with `h * (m + L) ≤ 2` and `m ≠ 0`. For `1 ≤ p`, all
+probability measures `μ`, `ν` and every `k`, the law after `k` steps of the unadjusted Langevin
+algorithm from `μ` is within `(1 - h * m) ^ k * W_p (μ, ν)` of `ν`, up to
+`(1 - (1 - h * m) ^ k) / (h * m)` times the one-step defect `W_p (ulaKernel g h ∘ₘ ν, ν)` of `ν`.
+For `h ≠ 0` the second factor is the geometric sum `∑ i < k, (1 - h * m) ^ i`. -/
+theorem wassersteinEDist_ulaKernel_pow_le {U : E → ℝ} {m : ℝ} {L : ℝ≥0}
+    (hU : StrongConvexOn univ m U) (hUg : ∀ x, HasFDerivAt U (innerSL ℝ (g x)) x)
+    (hg : LipschitzWith L g) (hm : m ≠ 0) (hh : 0 ≤ h) (hhmL : h * (m + L) ≤ 2) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (k : ℕ) (μ ν : Measure E) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    wassersteinEDist p ((ulaKernel g h ^ k) ∘ₘ μ) ν ≤
+      ENNReal.ofReal ((1 - h * m) ^ k) * wassersteinEDist p μ ν +
+        ENNReal.ofReal ((1 - (1 - h * m) ^ k) / (h * m)) *
+          wassersteinEDist p (ulaKernel g h ∘ₘ ν) ν := by
+  rcases hh.eq_or_lt with rfl | hh'
+  · -- With step `0` the kernel is the identity and both coefficients are trivial.
+    rw [ulaKernel_zero_right, ← Kernel.one_def, one_pow, Kernel.one_def, Measure.id_comp]
+    simp
+  have := isMarkovKernel_ulaKernel hg.continuous.measurable h
+  rcases lt_or_ge (1 - h * m) 0 with hρ | hρ
+  · simp [wassersteinEDist_eq_zero_of_one_sub_mul_neg hU hUg hg hh hhmL hρ]
+  have hd : Measurable fun z : E × E ↦ edist z.1 z.2 := by fun_prop
+  have hhm : h * m ≠ 0 := mul_ne_zero hh'.ne' hm
+  have hgeom : ∑ i ∈ Finset.range k, (1 - h * m) ^ i = (1 - (1 - h * m) ^ k) / (h * m) := by
+    rw [geom_sum_eq (by simpa [sub_eq_self] using hhm)]
+    field_simp
+    ring
+  have := Kernel.wassersteinEDist_pow_comp_le_add hd hp (ulaKernel g h)
+    (fun μ ν _ _ ↦ wassersteinEDist_ulaKernel_le hU hUg hg hh hhmL p μ ν) k μ ν
+  rw [ENNReal.ofReal_pow hρ, ← hgeom, ENNReal.ofReal_sum_of_nonneg fun i _ ↦ pow_nonneg hρ i]
+  simp_rw [ENNReal.ofReal_pow hρ]
+  exact this
+
+/-- **Convergence to an invariant law.** Let `U` be `m`-strongly convex with gradient `g`, let `g`
+be `L`-Lipschitz, and let `0 ≤ h` with `h * (m + L) ≤ 2`. If the probability measure `π` is
+invariant under the unadjusted Langevin kernel, then for `1 ≤ p`, every probability measure `μ`
+and every `k`, the law after `k` steps from `μ` is within `(1 - h * m) ^ k * W_p (μ, π)` of `π`.
+This is geometric convergence to `π` when `0 < h * m` and `W_p (μ, π) < ∞`; no sign condition on
+`m` is needed for the bound itself. -/
+theorem wassersteinEDist_ulaKernel_pow_le_of_invariant {U : E → ℝ} {m : ℝ} {L : ℝ≥0}
+    (hU : StrongConvexOn univ m U) (hUg : ∀ x, HasFDerivAt U (innerSL ℝ (g x)) x)
+    (hg : LipschitzWith L g) (hh : 0 ≤ h) (hhmL : h * (m + L) ≤ 2) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) {π : Measure E} [IsProbabilityMeasure π] (hπ : (ulaKernel g h).Invariant π)
+    (k : ℕ) (μ : Measure E) [IsProbabilityMeasure μ] :
+    wassersteinEDist p ((ulaKernel g h ^ k) ∘ₘ μ) π ≤
+      ENNReal.ofReal ((1 - h * m) ^ k) * wassersteinEDist p μ π := by
+  have := isMarkovKernel_ulaKernel hg.continuous.measurable h
+  rcases lt_or_ge (1 - h * m) 0 with hρ | hρ
+  · simp [wassersteinEDist_eq_zero_of_one_sub_mul_neg hU hUg hg hh hhmL hρ]
+  have hd : Measurable fun z : E × E ↦ edist z.1 z.2 := by fun_prop
+  have := Kernel.wassersteinEDist_pow_comp_le_add hd hp (ulaKernel g h)
+    (fun μ ν _ _ ↦ wassersteinEDist_ulaKernel_le hU hUg hg hh hhmL p μ ν) k μ π
+  rwa [hπ.def, wassersteinEDist_self_of_measurable_edist hd, mul_zero, add_zero,
+    ← ENNReal.ofReal_pow hρ] at this
+
+/-- **The invariant law is controlled by the one-step defect.** Let `U` be `m`-strongly convex
+with gradient `g`, let `g` be `L`-Lipschitz, and let `0 < m`, `0 < h` and `h * (m + L) ≤ 2`. If the
+probability measure `π` is invariant under the unadjusted Langevin kernel and `ν` is a probability
+measure at finite `p`-Wasserstein distance from `π`, with `1 ≤ p`, then
+`W_p (π, ν) ≤ W_p (ulaKernel g h ∘ₘ ν, ν) / (h * m)`. The distance is finite for instance when `π`
+and `ν` both have finite `p`-th moment
+(`TauCeti.hasFiniteMoment_iff_wassersteinEDist_ne_top_of_hasFiniteMoment`). -/
+theorem wassersteinEDist_le_of_invariant_ulaKernel {U : E → ℝ} {m : ℝ} {L : ℝ≥0}
+    (hU : StrongConvexOn univ m U) (hUg : ∀ x, HasFDerivAt U (innerSL ℝ (g x)) x)
+    (hg : LipschitzWith L g) (hm : 0 < m) (hh : 0 < h) (hhmL : h * (m + L) ≤ 2) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) {π : Measure E} [IsProbabilityMeasure π] (hπ : (ulaKernel g h).Invariant π)
+    (ν : Measure E) [IsProbabilityMeasure ν] (hπν : wassersteinEDist p π ν ≠ ∞) :
+    wassersteinEDist p π ν ≤
+      ENNReal.ofReal (h * m)⁻¹ * wassersteinEDist p (ulaKernel g h ∘ₘ ν) ν := by
+  have := isMarkovKernel_ulaKernel hg.continuous.measurable h
+  rcases lt_or_ge (1 - h * m) 0 with hρ | hρ
+  · simp [wassersteinEDist_eq_zero_of_one_sub_mul_neg hU hUg hg hh.le hhmL hρ]
+  have hd : Measurable fun z : E × E ↦ edist z.1 z.2 := by fun_prop
+  have hhm : 0 < h * m := mul_pos hh hm
+  -- Here `1 - ofReal (1 - h * m) = ofReal (h * m)`, and multiplying by its inverse concludes.
+  have key := hπ.one_sub_mul_wassersteinEDist_le hd hp
+    (wassersteinEDist_ulaKernel_le hU hUg hg hh.le hhmL p π ν) hπν
+  rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ hρ, sub_sub_cancel] at key
+  calc wassersteinEDist p π ν
+      = ENNReal.ofReal (h * m)⁻¹ * (ENNReal.ofReal (h * m) * wassersteinEDist p π ν) := by
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 hhm.le), inv_mul_cancel₀ hhm.ne',
+          ENNReal.ofReal_one, one_mul]
+    _ ≤ _ := by gcongr
 
 end TauCeti

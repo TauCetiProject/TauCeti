@@ -59,6 +59,13 @@ theorem IsEulerianCircuit.nodup_arrows (h : c.IsEulerianCircuit) : c.arrows.Nodu
 theorem IsEulerianCircuit.mem_arrows (h : c.IsEulerianCircuit) (a : Σ x y, Q x y) :
     a ∈ c.arrows := h.2 a
 
+/-- A closed walk is Eulerian exactly when sending each position of its arrow list to the arrow
+there is a bijection onto the arrows of the family. -/
+theorem isEulerianCircuit_iff_bijective_get (c : ArrowWalk Q s s) :
+    c.IsEulerianCircuit ↔ Function.Bijective c.arrows.get := by
+  rw [isEulerianCircuit_def, Function.Bijective, ← List.nodup_iff_injective_get]
+  exact and_congr_right fun _ ↦ forall_congr' fun _ ↦ List.mem_iff_get
+
 /-- The length-zero walk is Eulerian exactly when the family has no arrows. -/
 @[simp]
 theorem isEulerianCircuit_nil_iff (s : V) :

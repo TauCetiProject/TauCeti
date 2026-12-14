@@ -156,7 +156,7 @@ of `N` to `B` is isotropic for the base change of `ω` to `B` exactly when `f` k
 `N.isotropicLocus ω`. -/
 theorem isotropicLocus_le_ker_iff (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A))
     (ω : LinearMap.BilinForm R M) :
-    N.isotropicLocus ω ≤ RingHom.ker f ↔
+    N.isotropicLocus ω ≤ RingHom.ker (f : A →+* B) ↔
       (map f N).toSubmodule ≤ (ω.baseChange B).orthogonal (map f N).toSubmodule := by
   rw [← isotropicLocus_eq_bot_iff, isotropicLocus_map, Ideal.map_eq_bot_iff_le_ker]
 

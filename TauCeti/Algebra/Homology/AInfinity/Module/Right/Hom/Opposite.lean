@@ -26,7 +26,10 @@ over `Bᵐᵒᵖ` (`TauCeti.UngradedAInfinityRightModuleHom.ofLeft`). Likewise a
 relations sum to `f_{n+1} + g_{n+1}` is a homotopy between the corresponding morphisms
 (`TauCeti.UngradedAInfinityRightModuleHom.Homotopy.ofLeft`). Each kind of term of the relations
 over `Bᵐᵒᵖ` is the corresponding term over `B` on the reversed tuple (`TauCeti.sum_comp_op`,
-`TauCeti.ungradedStasheffDiff_op`, `TauCeti.ungradedStasheffMul_op`).
+`TauCeti.ungradedStasheffDiff_op`, `TauCeti.ungradedStasheffMul_op`). The modules over `Bᵐᵒᵖ` may
+be any whose operations are `L` and `L'` on reversed inputs, not only those built by
+`TauCeti.UngradedAInfinityRightModule.ofLeft`, so that the constructions apply to modules whose
+definitions are not unfolded.
 
 This is the form in which the left actions of type `AA` bimodules give morphisms of type `A`
 modules: twisting a morphism of bimodules on the right by a Maurer–Cartan element gives a morphism
@@ -59,27 +62,21 @@ variable {R B M M' : Type*} [CommRing R] [Ring B] [Algebra R B] [AddCommGroup M]
   [AddCommGroup M'] [Module R M'] {dB : B →ₗ[R] B}
   {L : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => B) (M →ₗ[R] M)}
   {L' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => B) (M' →ₗ[R] M')}
-  -- The bounds are proved by terms rather than by `omega`: proofs elaborated in `variable`
-  -- binders become auxiliary declarations private to this file.
-  {hL : ∀ (n : ℕ) (b : Fin n → B) (m : M),
-    ∑ p : Fin (n + 1), L p (fun l => b ⟨l, l.isLt.trans_le (Nat.le_of_lt_succ p.isLt)⟩)
-        (L (n - p) (fun l => b ⟨p + l, Nat.add_lt_of_lt_sub' l.isLt⟩) m) +
-      ungradedStasheffDiff L dB n b m + ungradedStasheffMul L n b m = 0}
-  {hL' : ∀ (n : ℕ) (b : Fin n → B) (m : M'),
-    ∑ p : Fin (n + 1), L' p (fun l => b ⟨l, l.isLt.trans_le (Nat.le_of_lt_succ p.isLt)⟩)
-        (L' (n - p) (fun l => b ⟨p + l, Nat.add_lt_of_lt_sub' l.isLt⟩) m) +
-      ungradedStasheffDiff L' dB n b m + ungradedStasheffMul L' n b m = 0}
+  {Nm : UngradedAInfinityRightModule ((opLinearEquiv R).conj dB) M}
+  {Nm' : UngradedAInfinityRightModule ((opLinearEquiv R).conj dB) M'}
+  (hNm : ∀ n c, Nm.act n c = L n fun l => unop (c (Fin.rev l)))
+  (hNm' : ∀ n c, Nm'.act n c = L' n fun l => unop (c (Fin.rev l)))
   (F : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => B) (M →ₗ[R] M'))
 
-/-- The left-hand side of the relation of length `n` of a family `F` read over `Bᵐᵒᵖ`, between the
-modules over `Bᵐᵒᵖ` of left modules `M` and `M'`, is the left-hand side of the relation of a
-morphism of left modules for `F` on the reversed, unopposed tuple. -/
+include hNm hNm' in
+/-- The left-hand side of the relation of length `n` of a family `F` read over `Bᵐᵒᵖ`, between
+modules over `Bᵐᵒᵖ` whose operations are those of left modules `M` and `M'` on reversed inputs, is
+the left-hand side of the relation of a morphism of left modules for `F` on the reversed, unopposed
+tuple. -/
 private theorem relation_op (n : ℕ) (c : Fin n → Bᵐᵒᵖ) (m : M) :
     ∑ k : Fin (n + 1), revOpFamily F (n - k) (fun l => c ⟨k + l, by have := l.isLt; omega⟩)
-        ((UngradedAInfinityRightModule.ofLeft L hL).act k
-          (fun l => c ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
-      ∑ k : Fin (n + 1), (UngradedAInfinityRightModule.ofLeft L' hL').act (n - k)
-          (fun l => c ⟨k + l, by have := l.isLt; omega⟩)
+        (Nm.act k (fun l => c ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
+      ∑ k : Fin (n + 1), Nm'.act (n - k) (fun l => c ⟨k + l, by have := l.isLt; omega⟩)
           (revOpFamily F k (fun l => c ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
       ungradedStasheffDiff (revOpFamily F) ((opLinearEquiv R).conj dB) n c m +
       ungradedStasheffMul (revOpFamily F) n c m =
@@ -89,17 +86,19 @@ private theorem relation_op (n : ℕ) (c : Fin n → Bᵐᵒᵖ) (m : M) :
         (F (n - p) (fun l => unop (c (Fin.rev ⟨p + l, by omega⟩))) m) +
       ungradedStasheffDiff F dB n (fun l => unop (c (Fin.rev l))) m +
       ungradedStasheffMul F n (fun l => unop (c (Fin.rev l))) m := by
-  rw [sum_comp_op F _ (revOpFamily_apply F) L _ (UngradedAInfinityRightModule.ofLeft_act L hL),
-    sum_comp_op L' _ (UngradedAInfinityRightModule.ofLeft_act L' hL') F _ (revOpFamily_apply F),
+  rw [sum_comp_op F _ (revOpFamily_apply F) L _ hNm,
+    sum_comp_op L' _ hNm' F _ (revOpFamily_apply F),
     ungradedStasheffDiff_op _ _ (revOpFamily_apply F), ungradedStasheffMul_op _ _
       (revOpFamily_apply F)]
 
 /-- **A morphism of left `A∞` modules over `B` as a morphism of right `A∞` modules over `Bᵐᵒᵖ`.**
+Let `Nm` and `Nm'` be right modules over `Bᵐᵒᵖ` whose operations are those `L` and `L'` of left
+modules `M` and `M'` over `B` on reversed inputs, as for
+`TauCeti.UngradedAInfinityRightModule.ofLeft`.
 If a family `f_{n+1} : B^{⊗ n} ⊗ M → M'` satisfies the relations of a morphism of left modules from
 `M` to `M'` (the composites of `f` after the operations of `M` and of the operations of `M'` after
 `f`, the differential terms and the product terms sum to zero), then
-`f_{n+1}(m, c₁, …, cₙ) = f_{n+1}(unop cₙ, …, unop c₁, m)` is a morphism of the right modules over
-`Bᵐᵒᵖ` (`TauCeti.UngradedAInfinityRightModule.ofLeft`). -/
+`f_{n+1}(m, c₁, …, cₙ) = f_{n+1}(unop cₙ, …, unop c₁, m)` is a morphism from `Nm` to `Nm'`. -/
 noncomputable def ofLeft
     (hF : ∀ (n : ℕ) (b : Fin n → B) (m : M),
       ∑ p : Fin (n + 1), F p (fun l => b ⟨l, by omega⟩)
@@ -107,11 +106,10 @@ noncomputable def ofLeft
         ∑ p : Fin (n + 1), L' p (fun l => b ⟨l, by omega⟩)
           (F (n - p) (fun l => b ⟨p + l, by omega⟩) m) +
         ungradedStasheffDiff F dB n b m + ungradedStasheffMul F n b m = 0) :
-    UngradedAInfinityRightModuleHom (UngradedAInfinityRightModule.ofLeft L hL)
-      (UngradedAInfinityRightModule.ofLeft L' hL') where
+    UngradedAInfinityRightModuleHom Nm Nm' where
   map := revOpFamily F
   stasheff n c m := by
-    rw [relation_op]
+    rw [relation_op hNm hNm']
     exact hF n (fun l => unop (c (Fin.rev l))) m
 
 /-- The component `f_{n+1}(·, c₁, …, cₙ)` of a morphism of left modules seen over `Bᵐᵒᵖ` is the
@@ -125,17 +123,16 @@ theorem ofLeft_map
           (F (n - p) (fun l => b ⟨p + l, by omega⟩) m) +
         ungradedStasheffDiff F dB n b m + ungradedStasheffMul F n b m = 0)
     (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :
-    (ofLeft (hL := hL) (hL' := hL') F hF).map n c = F n fun l => unop (c (Fin.rev l)) :=
+    (ofLeft hNm hNm' F hF).map n c = F n fun l => unop (c (Fin.rev l)) :=
   revOpFamily_apply F n c
 
-/-- **A homotopy of morphisms of left `A∞` modules as a homotopy over `Bᵐᵒᵖ`.** Let `f` and `g` be
-morphisms of left modules from `M` to `M'`, seen over `Bᵐᵒᵖ`. If a family
-`h_{n+1} : B^{⊗ n} ⊗ M → M'` has left morphism relations summing to `f_{n+1} + g_{n+1}` instead of
-`0`, then `h_{n+1}(m, c₁, …, cₙ) = h_{n+1}(unop cₙ, …, unop c₁, m)` is a homotopy between the
-morphisms over `Bᵐᵒᵖ`. -/
-noncomputable def Homotopy.ofLeft
-    {f g : UngradedAInfinityRightModuleHom (UngradedAInfinityRightModule.ofLeft L hL)
-      (UngradedAInfinityRightModule.ofLeft L' hL')}
+/-- **A homotopy of morphisms of left `A∞` modules as a homotopy over `Bᵐᵒᵖ`.** Let `Nm` and `Nm'`
+be right modules over `Bᵐᵒᵖ` whose operations are those `L` and `L'` of left modules `M` and `M'`
+over `B` on reversed inputs, and let `f` and `g` be morphisms from `Nm` to `Nm'` whose components
+are those of families `F` and `G` on reversed inputs. If a family `h_{n+1} : B^{⊗ n} ⊗ M → M'` has
+left morphism relations summing to `f_{n+1} + g_{n+1}` instead of `0`, then
+`h_{n+1}(m, c₁, …, cₙ) = h_{n+1}(unop cₙ, …, unop c₁, m)` is a homotopy between `f` and `g`. -/
+noncomputable def Homotopy.ofLeft {f g : UngradedAInfinityRightModuleHom Nm Nm'}
     (hf : ∀ n c, f.map n c = F n fun l => unop (c (Fin.rev l)))
     (G : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => B) (M →ₗ[R] M'))
     (hg : ∀ n c, g.map n c = G n fun l => unop (c (Fin.rev l)))
@@ -149,15 +146,13 @@ noncomputable def Homotopy.ofLeft
     Homotopy f g where
   map := revOpFamily H
   stasheff n c m := by
-    rw [relation_op, hf, hg]
+    rw [relation_op hNm hNm', hf, hg]
     exact hH n (fun l => unop (c (Fin.rev l))) m
 
 /-- The component `h_{n+1}(·, c₁, …, cₙ)` of a homotopy of morphisms of left modules seen over
 `Bᵐᵒᵖ` is the component `h_{n+1}(unop cₙ, …, unop c₁, ·)` of the left homotopy. -/
 @[simp]
-theorem Homotopy.ofLeft_map
-    {f g : UngradedAInfinityRightModuleHom (UngradedAInfinityRightModule.ofLeft L hL)
-      (UngradedAInfinityRightModule.ofLeft L' hL')}
+theorem Homotopy.ofLeft_map {f g : UngradedAInfinityRightModuleHom Nm Nm'}
     (hf : ∀ n c, f.map n c = F n fun l => unop (c (Fin.rev l)))
     (G : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => B) (M →ₗ[R] M'))
     (hg : ∀ n c, g.map n c = G n fun l => unop (c (Fin.rev l)))
@@ -169,7 +164,7 @@ theorem Homotopy.ofLeft_map
           (H (n - p) (fun l => b ⟨p + l, by omega⟩) m) +
         ungradedStasheffDiff H dB n b m + ungradedStasheffMul H n b m = F n b m + G n b m)
     (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :
-    (Homotopy.ofLeft F hf G hg H hH).map n c = H n fun l => unop (c (Fin.rev l)) :=
+    (Homotopy.ofLeft hNm hNm' F hf G hg H hH).map n c = H n fun l => unop (c (Fin.rev l)) :=
   revOpFamily_apply H n c
 
 end UngradedAInfinityRightModuleHom

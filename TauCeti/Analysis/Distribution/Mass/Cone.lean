@@ -129,6 +129,19 @@ theorem mass_cone_le_of_subset_ball (x₀ : E) {r : ℝ}
     simp [eq_zero_of_dsupport_subset_empty hT]
   · exact mass_cone_le_of_subset_closedBall x₀ (hT.trans Metric.ball_subset_closedBall) (Or.inl hr)
 
+/-- The mass of a compactly supported positive-degree current whose degree is at least the
+ambient dimension is bounded by the mass of its boundary times the radius of a ball containing
+that boundary, divided by the degree. -/
+theorem mass_le_of_dsupport_comp_extDerivCLM_subset_ball
+    [FiniteDimensional ℝ E] [CompleteSpace F] (hdim : Module.finrank ℝ E ≤ k + 1)
+    {Q : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] V} (hQ : IsCompact (dsupport Q))
+    (hQΩ : dsupport Q ⊆ Ω) {p : E} {r : ℝ}
+    (hr : dsupport (Q ∘L TestFunction.extDerivCLM) ⊆ Metric.ball p r) :
+    mass Q ≤ ENNReal.ofReal (r / (k + 1)) * mass (Q ∘L TestFunction.extDerivCLM) := by
+  have h := mass_cone_le_of_subset_ball p hr
+  rw [cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport hdim p hQ hQΩ] at h
+  simpa only [Nat.cast_add, Nat.cast_one, add_assoc, one_add_one_eq_two] using h
+
 /-- **Closed-ball cone mass bound for currents of locally finite mass.** Whenever `T` has locally
 finite mass and `dsupport T ⊆ Metric.closedBall x₀ r`,
 `mass (cone x₀ T) ≤ ENNReal.ofReal (r / (k + 1)) * mass T` (including at `r = 0`). -/

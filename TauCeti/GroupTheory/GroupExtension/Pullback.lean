@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.GroupExtension.Defs
-public import Mathlib.Algebra.Group.Subgroup.Defs
+public import Mathlib.GroupTheory.GroupExtension.Basic
+public import TauCeti.GroupTheory.GroupExtension.Basic
 
 /-!
 # Pulling a group extension back along a homomorphism
@@ -29,6 +29,8 @@ into the question whether an extension of `G` splits. If `S` is central, so is i
 
 ## Main results
 
+* `GroupExtension.equivPullback`: a map of extensions inducing an isomorphism on kernels
+  identifies its source with the pullback over its base.
 * `GroupExtension.pullbackSplittingEquiv`: splittings of the pullback are the homomorphisms
   `ℓ : G →* E` with `S.rightHom ∘ ℓ = q`.
 * `GroupExtension.nonempty_splitting_pullback_iff`: the pullback splits exactly when `q` lifts.
@@ -108,6 +110,31 @@ theorem rightHom_comp_pullbackSnd :
 theorem pullbackSnd_comp_inl : (S.pullbackSnd q).comp (S.pullback q).inl = S.inl := by
   ext n
   rfl
+
+section Comparison
+
+variable {N' E' : Type*} [Group N'] [Group E'] (T : GroupExtension N' E' G)
+  (φ : E' →* E) (e : N' ≃* N) (hinl : φ.comp T.inl = S.inl.comp e.toMonoidHom)
+  (hπ : S.rightHom.comp φ = q.comp T.rightHom)
+
+/-- A morphism of group extensions inducing an isomorphism on kernels identifies the source
+extension with the pullback of the target. The comparison sends `x` to `(T.rightHom x, φ x)`.
+The kernel of the pullback is labelled by the source kernel using `e`. -/
+noncomputable def equivPullback : T.Equiv ((S.pullback q).relabelKer e) := by
+  let f := (T.rightHom.prod φ).codRestrict (S.pullbackSubgroup q)
+    fun x ↦ (S.mem_pullbackSubgroup q).2 (DFunLike.congr_fun hπ x).symm
+  refine Equiv.ofMonoidHom f (MonoidHom.ext fun n ↦ Subtype.ext ?_) ?_
+  · simp only [relabelKer_inl, MonoidHom.comp_apply, coe_pullback_inl]
+    exact Prod.ext (T.rightHom_inl n) (DFunLike.congr_fun hinl n)
+  · rw [relabelKer_rightHom]
+    exact MonoidHom.ext fun _ ↦ rfl
+
+/-- The coordinates of the comparison are the source projection and the given morphism. -/
+@[simp]
+theorem coe_equivPullback_apply (x : E') :
+    (S.equivPullback q T φ e hinl hπ x : G × E) = (T.rightHom x, φ x) := (rfl)
+
+end Comparison
 
 /-- **Splittings of the pullback are lifts of `q`.** A splitting `g ↦ (g, ℓ g)` of the pullback is
 the same as a homomorphism `ℓ : G →* E` with `S.rightHom ∘ ℓ = q`. -/

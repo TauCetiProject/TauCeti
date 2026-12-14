@@ -110,6 +110,16 @@ theorem phiMeasure_dirac (x : ℤ_[p]) : phiMeasure (dirac R x) = dirac R ((p : 
 theorem phiMeasure_apply_one (μ : D(ℤ_[p], R)) : phiMeasure μ 1 = μ 1 := by
   rw [phiMeasure_apply, one_comp]
 
+/-- `φ` multiplies the `k`-th moment of an integral measure by `p ^ k`:
+`(φ μ) (x ^ k) = p ^ k μ (x ^ k)`. -/
+theorem phiMeasure_apply_id_pow (μ : D(ℤ_[p], ℤ_[p])) (k : ℕ) :
+    phiMeasure μ (ContinuousMap.id ℤ_[p] ^ k) =
+      (p : ℤ_[p]) ^ k * μ (ContinuousMap.id ℤ_[p] ^ k) := by
+  rw [phiMeasure_apply, ← smul_eq_mul, ← map_smul]
+  congr 1
+  ext x
+  simp [mul_pow]
+
 variable [Algebra ℤ_[p] R] [ContinuousSMul ℤ_[p] R]
 
 /-- **The Amice transform of a dilation**: the pushforward along multiplication by `m` composes
@@ -129,9 +139,9 @@ theorem amiceTransform_map_mulLeft_natCast (m : ℕ) (μ : D(ℤ_[p], R)) :
         ∑ k ∈ Finset.range (n + 1), ((coeff n (G ^ k) : ℤ) : R) •
           ((mahler k : C(ℤ_[p], ℤ_[p])) • (1 : C(ℤ_[p], R))) := by
     ext x
-    simp only [comp_apply, coe_mulLeft, smul_apply', ContinuousMap.one_apply,
-      PadicInt.mahler_natCast_mul, G, Finset.sum_smul, ContinuousMap.coe_sum, Finset.sum_apply,
-      ContinuousMap.smul_apply, mul_smul, Int.cast_smul_eq_zsmul]
+    simp only [comp_apply, coe_mulLeft, smul_apply', _root_.one_apply,
+      PadicInt.mahler_natCast_mul, G, Finset.sum_smul, FunLike.coe_sum, Finset.sum_apply,
+      _root_.smul_apply, mul_smul, Int.cast_smul_eq_zsmul]
   ext n
   rw [coeff_subst' (HasSubst.of_constantCoeff_zero' hG),
     finsum_eq_sum_of_support_subset (s := Finset.range (n + 1)) _ fun k hk ↦ ?_]
@@ -245,6 +255,11 @@ theorem unitRestriction_eq_self_iff_psiMeasure_eq_zero (μ : D(ℤ_[p], R)) :
   rw [unitRestriction_eq_self_iff_restrictMultiples_eq_zero,
     psiMeasure_eq_zero_iff_restrictMultiples_eq_zero]
 
+/-- `ψ` kills the unit restriction of every measure. -/
+@[simp]
+theorem psiMeasure_unitRestriction (μ : D(ℤ_[p], R)) : psiMeasure (unitRestriction μ) = 0 :=
+  (psiMeasure_eq_zero_iff_restrictMultiples_eq_zero _).2 (restrictMultiples_unitRestriction μ)
+
 /-- Dilation by a unit preserves the kernel of measure psi. -/
 theorem psiMeasure_map_mulLeft_unit_eq_zero
     (μ : D(ℤ_[p], R)) (a : ℤ_[p]ˣ) (hμ : psiMeasure μ = 0) :
@@ -285,7 +300,7 @@ theorem norm_toCLMEquiv_psiMeasure_le (μ : D(ℤ_[p], K)) :
   rw [coe_toCLMEquiv, psiMeasure_apply, ← coe_toCLMEquiv μ]
   refine ((toCLMEquiv μ).le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
   refine (ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun x ↦ ?_
-  rw [ContinuousMap.mul_apply, norm_mul]
+  rw [_root_.mul_apply, norm_mul]
   by_cases hx : (p : ℤ_[p]) ∣ x
   · rw [pMultiplesIndicator_eq_one hx, norm_one, one_mul, comp_apply]
     exact ContinuousMap.norm_coe_le_norm f _
