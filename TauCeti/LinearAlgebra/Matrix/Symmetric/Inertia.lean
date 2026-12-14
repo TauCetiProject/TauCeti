@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Algebra.Polynomial.Coeff.SignVariations
 import TauCeti.Algebra.Polynomial.RuleOfSigns.Reflection
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Symmetric.RealClosed
 import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
@@ -63,24 +64,6 @@ open Polynomial
 variable {R n : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
   [Fintype n] [DecidableEq n]
 
-omit [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R] in
-/-- The roots of the characteristic polynomial of `P D Pᵀ`, for `P` orthogonal and `D` diagonal,
-are the diagonal entries of `D`. -/
-private theorem roots_charpoly_mul_diagonal_mul_transpose {P : Matrix n n R}
-    (hP : P ∈ orthogonalGroup n R) (d : n → R) :
-    (P * diagonal d * Pᵀ).charpoly.roots = Finset.univ.val.map d := by
-  rw [charpoly_mul_comm, ← mul_assoc, (mem_orthogonalGroup_iff' _ _).1 hP, one_mul,
-    charpoly_diagonal, Finset.prod_eq_multiset_prod,
-    show (fun i ↦ X - C (d i)) = (fun a ↦ X - C a) ∘ d from rfl, ← Multiset.map_map,
-    roots_multiset_prod_X_sub_C]
-
-omit [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R] [DecidableEq n] in
-/-- Counting the entries of `d` with a property, as a multiset count and as a set cardinality. -/
-private theorem countP_map_univ (d : n → R) (q : R → Prop) [DecidablePred q] :
-    (Finset.univ.val.map d).countP q = {i | q (d i)}.ncard := by
-  rw [Multiset.countP_map, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
-  rfl
-
 omit [IsRealClosed R] in
 /-- The three indices of `P D Pᵀ` read off its characteristic polynomial. -/
 private theorem inertia_mul_diagonal_mul_transpose {P : Matrix n n R}
@@ -93,11 +76,12 @@ private theorem inertia_mul_diagonal_mul_transpose {P : Matrix n n R}
         (P * diagonal d * Pᵀ).charpoly.natTrailingDegree := by
   classical
   set p := (P * diagonal d * Pᵀ).charpoly
-  have hroots : p.roots = Finset.univ.val.map d :=
-    roots_charpoly_mul_diagonal_mul_transpose hP d
+  have hroots : p.roots = Finset.univ.val.map d := by
+    dsimp only [p]
+    rw [charpoly_mul_comm, ← mul_assoc, (mem_orthogonalGroup_iff' _ _).1 hP,
+      one_mul, roots_charpoly_diagonal]
   have hcard : p.roots.card = p.natDegree := by
-    rw [hroots, Multiset.card_map, charpoly_natDegree_eq_dim]
-    rfl
+    simp [hroots, p, charpoly_natDegree_eq_dim]
   have hdet : IsUnit P.det := isUnit_det_of_right_inverse ((mem_orthogonalGroup_iff _ _).1 hP)
   have hQ : (P * diagonal d * Pᵀ).toQuadraticForm'.Equivalent
       (QuadraticMap.weightedSumSquares R d) := by
@@ -105,12 +89,15 @@ private theorem inertia_mul_diagonal_mul_transpose {P : Matrix n n R}
     exact ⟨isometryEquivCongr hdet _⟩
   refine ⟨?_, ?_, ?_⟩
   · rw [QuadraticForm.sigPos_of_equiv_weightedSumSquares hQ,
-      signVariations_eq_countP_pos_of_card_roots_eq_natDegree hcard, hroots, countP_map_univ]
+      signVariations_eq_countP_pos_of_card_roots_eq_natDegree hcard, hroots,
+      Multiset.countP_map, ← Finset.filter_val, ← Finset.card_def,
+      Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
   · have hcard' : (p.comp (-X)).roots.card = (p.comp (-X)).natDegree := by
       rw [roots_comp_neg_X, Multiset.card_map, natDegree_comp_neg_X, hcard]
     rw [QuadraticForm.sigNeg_of_equiv_weightedSumSquares hQ,
       signVariations_eq_countP_pos_of_card_roots_eq_natDegree hcard', roots_comp_neg_X, hroots,
-      Multiset.map_map, countP_map_univ]
+      Multiset.map_map, Multiset.countP_map, ← Finset.filter_val, ← Finset.card_def,
+      Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
     simp
   · have hrank : (P * diagonal d * Pᵀ).rank = {i | d i ≠ 0}.ncard := by
       rw [rank_mul_eq_left_of_isUnit_det _ _ (by rwa [det_transpose]),
@@ -119,7 +106,8 @@ private theorem inertia_mul_diagonal_mul_transpose {P : Matrix n n R}
     have hsum := LinearMap.finrank_range_add_finrank_ker (P * diagonal d * Pᵀ).mulVecLin
     rw [Module.finrank_fintype_fun_eq_card, finrank_range_mulVecLin, hrank] at hsum
     rw [← rootMultiplicity_eq_natTrailingDegree', ← count_roots, hroots, Multiset.count,
-      countP_map_univ]
+      Multiset.countP_map, ← Finset.filter_val, ← Finset.card_def, ← Set.ncard_coe_finset]
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and]
     have hcompl : {i | d i ≠ 0}.ncard + {i | 0 = d i}.ncard = Fintype.card n := by
       rw [← Nat.card_eq_fintype_card, ← Set.ncard_univ, ← Set.ncard_union_eq]
       · congr 1

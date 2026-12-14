@@ -9,9 +9,11 @@ public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.Algebra.QuadraticAlgebra.Matrix
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Reflection
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
 # Orthogonal diagonalization of symmetric matrices over a real closed field
@@ -47,22 +49,6 @@ namespace Matrix
 open scoped TauCeti.RealClosure
 
 variable {R n : Type*} [Field R] [IsRealClosed R] [Fintype n]
-
-omit [IsRealClosed R] in
-/-- The real part of `M *ᵥ w` for a matrix `M` over `R` acting on a vector over `R[i]`. -/
-private theorem re_map_mulVec (M : Matrix n n R) (w : n → QuadraticAlgebra R (-1) 0) (i : n) :
-    ((M.map (algebraMap R _) *ᵥ w) i).re = (M *ᵥ fun j ↦ (w j).re) i := by
-  simp only [mulVec, dotProduct, map_apply]
-  rw [← QuadraticAlgebra.reₗ_apply (-1 : R) 0, map_sum]
-  simp [← Algebra.smul_def]
-
-omit [IsRealClosed R] in
-/-- The imaginary part of `M *ᵥ w` for a matrix `M` over `R` acting on a vector over `R[i]`. -/
-private theorem im_map_mulVec (M : Matrix n n R) (w : n → QuadraticAlgebra R (-1) 0) (i : n) :
-    ((M.map (algebraMap R _) *ᵥ w) i).im = (M *ᵥ fun j ↦ (w j).im) i := by
-  simp only [mulVec, dotProduct, map_apply]
-  rw [← QuadraticAlgebra.imₗ_apply (-1 : R) 0, map_sum]
-  simp [← Algebra.smul_def]
 
 omit [IsRealClosed R] in
 /-- If a symmetric matrix over a linearly ordered field acts on a pair `(x, y) ≠ (0, 0)` as
@@ -124,13 +110,7 @@ theorem IsSymm.exists_mulVec_eq_smul [Nonempty n] {H : Matrix n n R} (hH : H.IsS
 
 variable [DecidableEq n]
 
-omit [IsRealClosed R] [DecidableEq n] in
-/-- The entries of `X * diagonal e * Xᵀ`. -/
-private theorem mul_diagonal_mul_transpose_apply {m : Type*} [Fintype m] [DecidableEq m]
-    (X : Matrix m m R) (e : m → R) (i j : m) :
-    (X * diagonal e * Xᵀ : Matrix m m R) i j = ∑ k, X i k * e k * X j k := by
-  rw [Matrix.mul_apply]
-  simp only [mul_diagonal, transpose_apply]
+attribute [local instance] starRingOfComm
 
 /-- **Deflation.** For a symmetric matrix `H` over a real closed field, some orthogonal `A` makes
 the first column of `A H Aᵀ` a multiple of the first basis vector: `A` carries a unit eigenvector
@@ -172,34 +152,22 @@ private theorem IsSymm.exists_mem_orthogonalGroup_eq_of_submatrix_succ {N : ℕ}
     ∃ B ∈ orthogonalGroup (Fin (N + 1)) R, M = B * diagonal (Fin.cons μ d') * Bᵀ := by
   have hMrow : ∀ j, M 0 j = μ * (Pi.single 0 1 : Fin (N + 1) → R) j := fun j ↦ by
     rw [← hMcol j, hM.apply]
-  let B : Matrix (Fin (N + 1)) (Fin (N + 1)) R := of fun i j ↦
-    Fin.cases (Fin.cases 1 (fun _ ↦ 0) j) (fun i ↦ Fin.cases 0 (fun j ↦ P' i j) j) i
-  have hB00 : B 0 0 = 1 := rfl
-  have hB0s : ∀ j : Fin N, B 0 j.succ = 0 := fun _ ↦ rfl
-  have hBs0 : ∀ i : Fin N, B i.succ 0 = 0 := fun _ ↦ rfl
-  have hBss : ∀ i j : Fin N, B i.succ j.succ = P' i j := fun _ _ ↦ rfl
-  clear_value B
-  refine ⟨B, ?_, ?_⟩
-  · rw [mem_orthogonalGroup_iff]
-    ext i j
-    rw [Matrix.mul_apply, Fin.sum_univ_succ]
-    refine Fin.cases ?_ (fun i ↦ ?_) i <;> refine Fin.cases ?_ (fun j ↦ ?_) j <;>
-      simp only [transpose_apply, hB00, hB0s, hBs0, hBss, mul_zero, zero_mul, mul_one,
-        Finset.sum_const_zero, add_zero, zero_add, one_apply_eq,
-        one_apply_ne (Fin.succ_ne_zero _), one_apply_ne (Fin.succ_ne_zero _).symm]
-    have := congrFun (congrFun ((mem_orthogonalGroup_iff _ _).1 hP') i) j
-    rw [Matrix.mul_apply] at this
-    simp only [transpose_apply] at this
-    rw [this, Matrix.one_apply, Matrix.one_apply]
-    simp only [Fin.succ_inj]
-  · ext i j
-    rw [mul_diagonal_mul_transpose_apply, Fin.sum_univ_succ]
-    refine Fin.cases ?_ (fun i ↦ ?_) i <;> refine Fin.cases ?_ (fun j ↦ ?_) j <;>
-      simp only [hB00, hB0s, hBs0, hBss, hMcol, hMrow, mul_zero, zero_mul, mul_one,
-        Finset.sum_const_zero, add_zero, zero_add, Fin.cons_zero, Fin.cons_succ,
-        Pi.single_eq_same, Pi.single_eq_of_ne (Fin.succ_ne_zero _), one_mul]
-    have := congrFun (congrFun hd' i) j
-    rwa [submatrix_apply, mul_diagonal_mul_transpose_apply] at this
+  let B := UnitaryGroup.prodBlockSucc R N (1, ⟨P', hP'⟩)
+  refine ⟨B, B.property, ?_⟩
+  ext i j
+  rw [Matrix.mul_apply]
+  simp only [mul_diagonal, transpose_apply]
+  rw [Fin.sum_univ_succ]
+  refine Fin.cases ?_ (fun i ↦ ?_) i <;> refine Fin.cases ?_ (fun j ↦ ?_) j <;>
+    simp only [B, UnitaryGroup.prodBlockSucc_apply_zero_zero,
+      UnitaryGroup.prodBlockSucc_apply_zero_succ, UnitaryGroup.prodBlockSucc_apply_succ_zero,
+      UnitaryGroup.prodBlockSucc_apply_succ_succ, OneMemClass.coe_one, hMcol, hMrow,
+      mul_zero, zero_mul, mul_one, Finset.sum_const_zero, add_zero, zero_add,
+      Fin.cons_zero, Fin.cons_succ, Pi.single_eq_same,
+      Pi.single_eq_of_ne (Fin.succ_ne_zero _), one_mul]
+  have := congrFun (congrFun hd' i) j
+  rw [submatrix_apply, Matrix.mul_apply] at this
+  simpa only [mul_diagonal, transpose_apply] using this
 
 /-- The orthogonal diagonalization over `Fin N`, by induction on `N`. -/
 private theorem IsSymm.exists_mem_orthogonalGroup_fin :
@@ -229,8 +197,7 @@ theorem IsSymm.exists_mem_orthogonalGroup_eq_mul_diagonal_mul_transpose {H : Mat
   let e := Fintype.equivFin n
   obtain ⟨P, hP, d, hd⟩ := IsSymm.exists_mem_orthogonalGroup_fin (hH.submatrix e.symm)
   refine ⟨P.submatrix e e, ?_, d ∘ e, ?_⟩
-  · rw [mem_orthogonalGroup_iff, transpose_submatrix, submatrix_mul_equiv,
-      (mem_orthogonalGroup_iff _ _).1 hP, submatrix_one_equiv]
+  · exact submatrix_equiv_mem_unitary.2 hP
   · rw [← submatrix_diagonal_equiv, transpose_submatrix, submatrix_mul_equiv,
       submatrix_mul_equiv, ← hd, submatrix_submatrix]
     simp
