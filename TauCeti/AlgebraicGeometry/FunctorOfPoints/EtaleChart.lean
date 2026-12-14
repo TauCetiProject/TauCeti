@@ -131,20 +131,28 @@ lemma map_injective {A : CommAlgCat.{u} k} :
     Function.Injective fun φ : c.R ⟶ A ↦ F.map φ.op.op c.pt := fun _ _ h ↦
   Quiver.Hom.op_inj (c.isOpenImmersion.injective (op (op A)) h)
 
+/-- The maps `R ⟶ A` out of the algebra of an étale chart correspond bijectively to the points of
+its locus with values in `A`, through `φ ↦ F(φ)(y)`. Stated on its own so that the equivalence of
+`TauCeti.FunctorOfPoints.EtaleChart.locusCorepresentableBy` is `Equiv.ofBijective` of a named
+proof: `rw` and `simp` do not apply `Equiv.ofBijective_apply` when the bijectivity proof is an
+anonymous constructor, a term whose type is `Function.Bijective` only after unfolding it. -/
+private lemma bijective_mk_map_pt (A : CommAlgCat.{u} k) :
+    Function.Bijective fun φ : c.R ⟶ A ↦
+      (⟨F.map φ.op.op c.pt, (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).2
+        (c.mem_locus_obj_iff.2 ⟨φ, rfl⟩)⟩ : (c.locus.whiskerLeft (opOp _)).toFunctor.obj A) :=
+  ⟨fun _ _ h ↦ c.map_injective (congrArg Subtype.val h), fun x ↦
+    have ⟨φ, hφ⟩ :=
+      c.mem_locus_obj_iff.1 ((Subfunctor.mem_whiskerLeft_obj_iff _ _ _).1 x.property)
+    ⟨φ, Subtype.ext hφ⟩⟩
+
 /-- The locus of an étale chart, on commutative `k`-algebras, is corepresented by the algebra of
 the chart: a map `φ : R ⟶ A` corresponds to the point `F(φ)(y)`. -/
 noncomputable def locusCorepresentableBy :
     (c.locus.whiskerLeft (opOp _)).toFunctor.CorepresentableBy c.R where
-  homEquiv := Equiv.ofBijective
-    (fun φ ↦ ⟨F.map φ.op.op c.pt,
-      (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).2 (c.mem_locus_obj_iff.2 ⟨φ, rfl⟩)⟩)
-    ⟨fun _ _ h ↦ c.map_injective (congrArg Subtype.val h), fun x ↦
-      have ⟨φ, hφ⟩ :=
-        c.mem_locus_obj_iff.1 ((Subfunctor.mem_whiskerLeft_obj_iff _ _ _).1 x.property)
-      ⟨φ, Subtype.ext hφ⟩⟩
-  homEquiv_comp g f := Subtype.ext <|
-    show F.map (f ≫ g).op.op c.pt = F.map g.op.op (F.map f.op.op c.pt) by
-      rw [op_comp, op_comp, Functor.map_comp_apply]
+  homEquiv := Equiv.ofBijective _ (c.bijective_mk_map_pt _)
+  homEquiv_comp g f := Subtype.ext <| by
+    simp only [Subfunctor.toFunctor_map_val, Equiv.ofBijective_apply, Functor.comp_map, opOp_map,
+      op_comp, Functor.map_comp_apply]
 
 /-- The point of the locus corresponding to `φ : R ⟶ A` is `F(φ)(y)`. Not a `simp` lemma: its
 left-hand side is not in simp normal form, since `simp` rewrites the type of the point through
