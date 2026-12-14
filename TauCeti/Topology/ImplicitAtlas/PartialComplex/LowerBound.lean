@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.PureKSheaf
 public import TauCeti.Topology.ImplicitAtlas.DeformationSpace.LocalHomology
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.HomotopyKSheaf
 public import TauCeti.Topology.Sheaves.KSheaf.StalkwiseVanishing
@@ -96,12 +97,7 @@ theorem exactAt_supportPairPresheaf_comp_invariantChainsFunctor_obj (n : ℤ)
     rw [HomologicalComplex.exactAt_iff_isZero_homology] at hL ⊢
     exact IsZero.of_mono r.i hL
   rw [localChainKPresheaf_obj]
-  by_cases hq : ∃ q : ℕ, n - q = i
-  · obtain ⟨q, rfl⟩ := hq
-    rw [HomologicalComplex.extend_exactAt_iff _ _ (j := q) (j' := n - q) rfl,
-      HomologicalComplex.exactAt_iff_isZero_homology]
-    exact h q rfl
-  · exact HomologicalComplex.extend_exactAt _ _ _ fun q hq' ↦ hq ⟨q, hq'⟩
+  exact (localChainComplex_extend_exactAt_iff _ _ _ _).2 h
 
 end SupportPairs
 
