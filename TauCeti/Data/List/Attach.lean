@@ -105,4 +105,21 @@ theorem subtype_unattach_eq_nil {q : α → Prop} (hpq : ∀ a, q a → ¬p a) (
 
 end Subtype
 
+/-- Restricting to `q j` the concatenation of lists lying in subtypes `q a` along a duplicate-free
+list `l` keeps `f j` if `j ∈ l` and is empty otherwise, provided `q a` is disjoint from `q j` for
+all other `a ∈ l`. -/
+theorem subtype_flatMap_unattach {β : Type*} [DecidableEq β] {q : β → α → Prop}
+    (f : ∀ a, List (Subtype (q a))) (j : β) [DecidablePred (q j)] {l : List β} (hl : l.Nodup)
+    (hq : ∀ a ∈ l, a ≠ j → ∀ x, q a x → ¬q j x) :
+    (l.flatMap fun a ↦ (f a).unattach).subtype (q j) = if j ∈ l then f j else [] := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [nodup_cons] at hl
+    rw [flatMap_cons, subtype_append, ih hl.2 fun b hb ↦ hq b (mem_cons_of_mem a hb)]
+    obtain rfl | hne := eq_or_ne a j
+    · simp [hl.1]
+    · rw [subtype_unattach_eq_nil (hq a mem_cons_self hne)]
+      simp [Ne.symm hne]
+
 end List

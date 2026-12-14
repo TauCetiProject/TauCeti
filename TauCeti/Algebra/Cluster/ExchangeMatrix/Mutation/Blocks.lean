@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Basic
 public import TauCeti.Data.List.Attach
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 
-import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.Components
 
 /-!
 # Mutation of matrices that are block diagonal along a map
@@ -52,9 +52,13 @@ open Matrix
 
 namespace TauCeti
 
-variable {K ι : Type*} [DecidableEq K] {b : K → ι} {B : Matrix K K ℤ}
+variable {K ι : Type*} [DecidableEq K] {b : K → ι}
 
 section Mutation
+
+section
+
+variable {R : Type*} [Ring R] [LinearOrder R] {B : Matrix K K R}
 
 /-- Mutation keeps a matrix block diagonal along `b`. -/
 theorem matrixMutation_apply_eq_zero_of_ne (hB : ∀ i j, b i ≠ b j → B i j = 0) (k : K) {i j : K}
@@ -68,15 +72,6 @@ theorem matrixMutation_apply_eq_zero_of_ne (hB : ∀ i j, b i ≠ b j → B i j 
   · rw [matrixMutation_apply_of_apply_row_eq_zero hjk (hB _ _ (hbk ▸ hij)), hB _ _ hij]
   · rw [matrixMutation_apply_of_apply_col_eq_zero hik (hB _ _ hbk), hB _ _ hij]
 
-/-- Mutation words keep a matrix block diagonal along `b`. -/
-theorem matrixMutationWord_apply_eq_zero_of_ne (hB : ∀ i j, b i ≠ b j → B i j = 0) (w : List K)
-    {i j : K} (hij : b i ≠ b j) : matrixMutationWord (Function.Embedding.refl K) B w i j = 0 := by
-  induction w generalizing B with
-  | nil => exact (matrixMutationWord_nil _ B).symm ▸ hB _ _ hij
-  | cons k w ih =>
-    rw [matrixMutationWord_cons]
-    exact ih fun _ _ ↦ matrixMutation_apply_eq_zero_of_ne hB k
-
 /-- Mutating at `k` outside the fibre `c` does not change the block on that fibre. -/
 private theorem submatrix_matrixMutation_fiber_of_ne (hB : ∀ i j, b i ≠ b j → B i j = 0)
     {c : ι} {k : K} (hk : b k ≠ c) :
@@ -87,6 +82,19 @@ private theorem submatrix_matrixMutation_fiber_of_ne (hB : ∀ i j, b i ≠ b j 
   have hik : i.val ≠ k := fun h ↦ hk (h ▸ i.property)
   exact matrixMutation_apply_of_apply_col_eq_zero hik
     (hB _ _ fun h ↦ hk (h ▸ i.property)) j.val
+
+end
+
+variable {B : Matrix K K ℤ}
+
+/-- Mutation words keep a matrix block diagonal along `b`. -/
+theorem matrixMutationWord_apply_eq_zero_of_ne (hB : ∀ i j, b i ≠ b j → B i j = 0) (w : List K)
+    {i j : K} (hij : b i ≠ b j) : matrixMutationWord (Function.Embedding.refl K) B w i j = 0 := by
+  induction w generalizing B with
+  | nil => exact (matrixMutationWord_nil _ B).symm ▸ hB _ _ hij
+  | cons k w ih =>
+    rw [matrixMutationWord_cons]
+    exact ih fun _ _ ↦ matrixMutation_apply_eq_zero_of_ne hB k
 
 /-- **Mutating a block-diagonal matrix mutates each block.** Restricting
 `matrixMutationWord B w` to the fibre `c` is mutating the block on that fibre along the letters
@@ -108,23 +116,6 @@ theorem submatrix_matrixMutationWord_fiber [DecidableEq ι] (hB : ∀ i j, b i �
         Subtype.val_injective (fun _ ↦ rfl) B ⟨k, hk⟩]
     · rw [submatrix_matrixMutation_fiber_of_ne hB hk]
 
-omit [DecidableEq K] in
-/-- Restricting to the fibre `τ j` the concatenation of words lying in distinct fibres `τ j'`
-keeps exactly the word in the fibre `τ j`. -/
-private theorem subtype_flatMap_unattach [DecidableEq ι] {J : Type*} [DecidableEq J]
-    {τ : J → ι} (hτ : Function.Injective τ) (wC : ∀ j, List {i // b i = τ j}) (j : J)
-    (l : List J) (hl : l.Nodup) :
-    (l.flatMap fun a ↦ (wC a).unattach).subtype (b · = τ j) = if j ∈ l then wC j else [] := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    rw [List.nodup_cons] at hl
-    rw [List.flatMap_cons, List.subtype_append, ih hl.2]
-    obtain rfl | hne := eq_or_ne a j
-    · simp [hl.1]
-    · rw [List.subtype_unattach_eq_nil fun x hx h ↦ hne (hτ (hx.symm.trans h))]
-      simp [Ne.symm hne]
-
 /-- **Assembling mutation words on the blocks.** If only finitely many fibres of `b` are
 nonempty, then mutation words `wC j` on the blocks of `B` on distinct fibres `τ j` are realized
 simultaneously by a single mutation word on `K`. -/
@@ -140,7 +131,8 @@ theorem exists_matrixMutationWord_forall_fiber (hB : ∀ i j, b i ≠ b j → B 
   have hfin : (τ ⁻¹' Set.range b).Finite := hb.preimage hτ.injOn
   refine ⟨hfin.toFinset.toList.flatMap fun j ↦ (wC j).unattach, fun j ↦ ?_⟩
   rw [submatrix_matrixMutationWord_fiber hB,
-    subtype_flatMap_unattach hτ wC j _ (Finset.nodup_toList _)]
+    List.subtype_flatMap_unattach wC j (Finset.nodup_toList _)
+      fun _ _ hne _ hx h ↦ hne (hτ (hx.symm.trans h))]
   split_ifs with hj
   · rfl
   · -- The fibre `τ j` is empty, so both sides are matrices on an empty index type.
@@ -151,6 +143,8 @@ end Mutation
 
 section FiniteType
 
+variable {B : Matrix K K ℤ}
+
 /-- On a finite index type, the Cartan companion of a matrix that is block diagonal along `b` is
 of finite type iff the Cartan companion of every block is. -/
 theorem isFiniteType_cartanCompanion_iff_forall_fiber [Finite K]
@@ -158,19 +152,12 @@ theorem isFiniteType_cartanCompanion_iff_forall_fiber [Finite K]
     IsFiniteType B.cartanCompanion ↔
       ∀ c, IsFiniteType (B.submatrix (Subtype.val : {i // b i = c} → K)
         Subtype.val).cartanCompanion := by
-  refine ⟨fun hft c ↦ ?_, fun hftC ↦ ?_⟩
+  refine ⟨fun hft c ↦ ?_, fun hftC ↦ isFiniteType_of_forall_fiber b (fun i j hij ↦ ?_) fun c ↦ ?_⟩
   · rw [cartanCompanion_submatrix _ Subtype.val_injective]
     exact hft.submatrix Subtype.val_injective
-  choose dC hdC_pos hpdC using fun c ↦ (hftC c).exists_symmetrizer
-  refine isFiniteType_of B.cartanCompanion_apply_self
-    (fun _ _ hij ↦ B.cartanCompanion_nonpos_of_ne hij) (d := fun i ↦ dC (b i) ⟨i, rfl⟩)
-    (fun i ↦ hdC_pos _ _) (posDef_of_forall_fiber b (fun i j hij ↦ ?_) fun c ↦ ?_)
-  · have hne : i ≠ j := fun h ↦ hij (congrArg b h)
-    simp [cartanCompanion_apply_of_ne _ hne, hB i j hij]
-  · convert hpdC c using 1
-    ext ⟨i, hi⟩ ⟨j, hj⟩
-    subst hi
-    simp [cartanCompanion_submatrix _ Subtype.val_injective]
+  · simp [cartanCompanion_apply_of_ne _ (ne_of_apply_ne b hij), hB i j hij]
+  · rw [← cartanCompanion_submatrix _ Subtype.val_injective]
+    exact hftC c
 
 /-- Some matrix in the mutation class of a matrix that is block diagonal along `b` has a
 finite-type Cartan companion iff the index type is finite and, for every block, some matrix in its
@@ -203,7 +190,7 @@ end FiniteType
 
 section Relabelling
 
-variable {K₂ ι₂ : Type*} [DecidableEq K₂] {b₂ : K₂ → ι₂} {B₂ : Matrix K₂ K₂ ℤ}
+variable {K₂ ι₂ : Type*} [DecidableEq K₂] {b₂ : K₂ → ι₂} {B : Matrix K K ℤ} {B₂ : Matrix K₂ K₂ ℤ}
 
 omit [DecidableEq K] in
 /-- **Blockwise relabelled mutation equivalence.** Let `B` and `B₂` be block diagonal along `b`
@@ -224,8 +211,9 @@ theorem exists_equiv_matrixMutationWord_eq_of_forall_fiber (hB : ∀ i j, b i �
     ((Equiv.sigmaCongr σ e).trans (Equiv.sigmaFiberEquiv b₂))
   -- `e'` sends `x` in the fibre `c` to the image of `x` under `e c`.
   have he' (x : K) {c : ι} (hx : b x = c) : e' x = (e c ⟨x, hx⟩ : K₂) := by
-    subst hx
-    rfl
+    have h : (Equiv.sigmaFiberEquiv b).symm x = ⟨c, ⟨x, hx⟩⟩ :=
+      (Equiv.sigmaFiberEquiv b).symm_apply_eq.mpr (by simp)
+    simp [e', Equiv.sigmaCongr, h]
   have hb₂e' (x : K) : b₂ (e' x) = σ (b x) := by rw [he' x rfl]; exact (e _ _).property
   refine ⟨e', w, Matrix.ext fun x y ↦ ?_⟩
   rw [submatrix_apply]
