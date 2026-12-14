@@ -10,11 +10,12 @@ public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Order.Interval.Finset.Fin
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Algebra.Order.Group.Abs
 import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Simplex grids and staircase vertices
@@ -180,10 +181,7 @@ private theorem sum_Iio_kuhnVertex_sub_mem_Icc {n : ℕ}
     (∑ k ∈ Iio i, kuhnVertex v σ t k) - (∑ k ∈ Iio i, kuhnVertex v σ s k) ∈
       Icc (0 : ℤ) 1 := by
   refine Fin.cases (by simp [← bot_eq_zero]) (fun j => ?_) i
-  have hcut : Iio j.succ = Iic j.castSucc := by
-    ext k
-    simp [Fin.lt_def, Fin.le_def, Nat.lt_succ_iff]
-  rw [hcut]
+  rw [← Fin.Iic_sub_one_eq_Iio (Fin.succ_pos j), Fin.succ_sub_one_eq_castSucc]
   exact sum_Iic_kuhnVertex_sub_mem_Icc v σ hst _
 
 /-- In any coordinate, two vertices of the same staircase chain are at distance at most one,
@@ -195,8 +193,7 @@ theorem abs_kuhnVertex_sub_le_one {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equi
     exact this t s (le_of_not_ge hst)
   have hle := mem_Icc.1 (sum_Iic_kuhnVertex_sub_mem_Icc v σ hst i)
   have hlt := mem_Icc.1 (sum_Iio_kuhnVertex_sub_mem_Icc v σ hst i)
-  have hi : i ∉ Iio i := by simp
-  rw [← insert_Iio, sum_insert hi, sum_insert hi] at hle
+  simp only [← Finset.sum_Iio_add_eq_sum_Iic] at hle
   rw [abs_le]
   omega
 
@@ -205,10 +202,9 @@ theorem kuhnVertex_apply_last {n : ℕ} (v : Fin (n + 2) → ℤ) (σ : Equiv.Pe
     (t : Fin (n + 2)) :
     kuhnVertex v σ t (Fin.last (n + 1)) =
       v (Fin.last (n + 1)) - if (σ.symm (Fin.last n)).castSucc < t then 1 else 0 := by
-  have hcut : Iic (Fin.last n).castSucc = (univ : Finset (Fin (n + 1))).map Fin.castSuccEmb := by
-    rw [← Fin.map_castSuccEmb_Iic, ← Fin.top_eq_last, Iic_top]
   have hprefix := sum_Iic_kuhnVertex_castSucc v σ t (Fin.last n)
-  simp only [hcut, sum_map, Fin.coe_castSuccEmb] at hprefix
+  simp only [Fin.sum_Iic_castSucc, ← Fin.top_eq_last, Iic_top] at hprefix
+  simp only [Fin.top_eq_last] at hprefix
   have htotal := sum_kuhnVertex v σ t
   rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc (f := v)] at htotal
   omega
