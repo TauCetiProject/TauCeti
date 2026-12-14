@@ -45,6 +45,8 @@ under `e` through `g`.
 
 * `LinearEquiv.map_ker_of_intertwine` and `LinearEquiv.map_range_of_intertwine`: transport of
   kernels and ranges across a pair of intertwining semilinear equivalences.
+* `LinearEquiv.conjRingEquiv_apply_eq_conj`: over commutative semirings, the ring isomorphism
+  `LinearEquiv.conjRingEquiv` agrees with the semilinear equivalence `LinearEquiv.conj`.
 * `LinearEquiv.conj_pow` and `LinearEquiv.ker_conj`: conjugation by a semilinear equivalence
   commutes with powers and transports kernels.
 * `LinearEquiv.eq_conjRingEquiv_apply_iff`: the conjugate `f ∘ d ∘ f⁻¹` of an endomorphism
@@ -271,6 +273,13 @@ section Conj
 variable {R S M N : Type*} [CommSemiring R] [CommSemiring S] [AddCommMonoid M] [AddCommMonoid N]
   [Module R M] [Module S N] {σ : R →+* S} {σ' : S →+* R} [RingHomInvPair σ σ']
   [RingHomInvPair σ' σ]
+
+/-- Over commutative semirings, the ring isomorphism `LinearEquiv.conjRingEquiv` of endomorphism
+rings induced by `e` is the semilinear equivalence `LinearEquiv.conj`. This transports results
+stated for ring homomorphisms, such as `IsNilpotent.map_exp`, to `e.conj`. -/
+theorem conjRingEquiv_apply_eq_conj (e : M ≃ₛₗ[σ] N) (f : Module.End R M) :
+    e.conjRingEquiv f = e.conj f :=
+  LinearMap.ext fun _ ↦ by simp only [conjRingEquiv_apply_apply, conj_apply_apply]
 
 /-- Conjugation by a semilinear equivalence commutes with powers. -/
 @[simp]

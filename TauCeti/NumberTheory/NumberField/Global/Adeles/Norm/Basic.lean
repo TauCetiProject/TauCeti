@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegralClosure
 public import TauCeti.RingTheory.Ideal.PrimesOver
+public import TauCeti.RingTheory.Norm.Units
 
 import TauCeti.NumberTheory.NumberField.Global.Places.Semilocal
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Tower
@@ -50,6 +51,8 @@ over a fixed place `v` add up to `[L : K]`. The induced maps on ideles and idele
   product of the local norms at the places above `v`.
 * `TauCeti.GlobalNumberFields.adeleNorm_algebraMap`: the adele norm of a principal adele is the
   principal adele of the global norm.
+* `TauCeti.GlobalNumberFields.unitsMap_finiteAdeleNorm_unitEmbedding`: the norm of a principal
+  finite idele is the principal finite idele of the global norm.
 * `TauCeti.GlobalNumberFields.adeleNorm_adeleExtension`: the adele norm of an adele extended from
   `K` is its `[L : K]`-th power.
 * `TauCeti.GlobalNumberFields.adeleNorm_comp`: norm maps compose in towers of number fields.
@@ -135,6 +138,15 @@ theorem finiteAdeleNorm_algebraMap (x : L) :
   -- The diagonal components `algebraMap L _ x w` and `algebraMap K _ y v` are the images of `x`
   -- and `y` in the completions, as in the semilocal norm formula.
   exact (v.algebraMap_norm_eq_prod_norm_adicCompletion (B := 𝓞 L) x).symm
+
+/-- The norm map of finite ideles sends the principal finite idele of `a` to the principal finite
+idele of the norm of `a`. -/
+@[simp]
+theorem unitsMap_finiteAdeleNorm_unitEmbedding (a : Lˣ) :
+    Units.map (finiteAdeleNorm K L) (FiniteAdeleRing.unitEmbedding (𝓞 L) L a) =
+      FiniteAdeleRing.unitEmbedding (𝓞 K) K (Algebra.normUnits K a) := by
+  ext1
+  simp [finiteAdeleNorm_algebraMap]
 
 attribute [local instance] Fintype.ofFinite in
 /-- The norm of a finite adele extended from `K` is its `[L : K]`-th power. -/

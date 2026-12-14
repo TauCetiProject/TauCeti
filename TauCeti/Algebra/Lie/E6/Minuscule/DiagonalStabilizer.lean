@@ -107,7 +107,7 @@ theorem existsUnique_torusCharacter_iff_cubicForm {A : Type*} [CommRing A] (t : 
 if and only if it is a minuscule weight-torus matrix. No assumption on the characteristic or
 reducedness of the coefficient ring is needed. -/
 theorem diagGL_mem_map_weightTorusPoints_iff {A : Type*} [CommRing A] (t : Fin 27 → Aˣ) :
-    diagGL t ∈ ((weightTorusPoints A).range).map (points A).subtype ↔
+    Matrix.GeneralLinearGroup.diagonal t ∈ ((weightTorusPoints A).range).map (points A).subtype ↔
       ∀ a b c, (cubicForm a b c : A) * t a * t b * t c = (cubicForm a b c : A) := by
   have htriad : (∀ a b c, (cubicForm a b c : A) * t a * t b * t c =
         (cubicForm a b c : A)) ↔
@@ -131,7 +131,7 @@ theorem diagGL_mem_map_weightTorusPoints_iff {A : Type*} [CommRing A] (t : Fin 2
     rw [Subgroup.coe_subtype, coe_weightTorusPoints,
       UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, weightTable_weight] at hs
     have he : ∀ a, torusCharacter s (e6MinusculeWeight a) = t a :=
-      fun a => congrFun (diagGL_injective hs) a
+      fun a => congrFun (Matrix.GeneralLinearGroup.diagonal_injective hs) a
     refine ⟨s, he, fun u hu => ?_⟩
     exact torusCharacterHom_injective span_range_e6MinusculeWeight_eq_top
       (by ext a; simp only [torusCharacterHom_apply, he, hu])

@@ -20,7 +20,8 @@ loss charged at each prime is amplified by the modulus on just a few residue cla
 
 Above `1`, a finite set in the residue classes `±1` has at most two terms per
 block of length the modulus, when the blocks are indexed by the quotient of `p + 1`.
-This bounds the sum of `log p / p` without any prime-counting estimate.
+This bounds the sum of `log p / p` without any prime-counting estimate; at the modulus
+`2 ^ (n + 2)` the bound is `log X * (1 + log X) / 2 ^ n`.
 -/
 
 public section
@@ -179,5 +180,19 @@ theorem sum_log_div_le_mul_harmonic_of_natCast_eq_one_or_neg_one {s : Finset ℕ
         (Real.log_nonneg hX)
       obtain ⟨hp, hp₂⟩ := mem_filter.mp hp
       exact ⟨hp₂, Nat.le_floor (hs p hp hp₂).1, (hs p hp hp₂).2⟩
+
+/-- The `log p / p` sum over a finite set whose elements `p ≥ 2` are at most `X` and congruent to
+`±1` modulo `2 ^ (n + 2)` is at most `log X * (1 + log X) / 2 ^ n`. -/
+theorem sum_log_div_le_of_natCast_eq_one_or_neg_one_two_pow {n : ℕ} {s : Finset ℕ} {X : ℝ}
+    (hX : 1 ≤ X) (hs : ∀ p ∈ s, 2 ≤ p → (p : ℝ) ≤ X ∧
+      ((p : ZMod (2 ^ (n + 2))) = 1 ∨ (p : ZMod (2 ^ (n + 2))) = -1)) :
+    ∑ p ∈ s, Real.log p / (p : ℝ) ≤ Real.log X * (1 + Real.log X) / (2 : ℝ) ^ n := by
+  calc
+    _ ≤ _ := sum_log_div_le_mul_harmonic_of_natCast_eq_one_or_neg_one hs
+    _ ≤ Real.log X * ((4 / (↑(2 ^ (n + 2) : ℕ) : ℝ)) * (1 + Real.log X)) := by
+      gcongr
+      · exact Real.log_nonneg hX
+      · exact harmonic_floor_le_one_add_log X hX
+    _ = _ := by push_cast; rw [pow_add]; ring
 
 end TauCeti

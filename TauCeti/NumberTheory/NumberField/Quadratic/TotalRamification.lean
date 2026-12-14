@@ -200,10 +200,10 @@ theorem map_span_eq_sq_of_mem_ramifiedPrimes :
 automorphism `σ` of `𝓞 K` fixes the unique prime `𝔭` above a ramified rational prime `p`: `σ 𝔭` is
 again a prime of `𝓞 K` lying over `p`, and a ramified prime has only one prime above it. -/
 theorem map_eq_self_of_mem_ramifiedPrimes (σ : 𝓞 K ≃+* 𝓞 K) :
-    Ideal.map σ 𝔭 = 𝔭 := by
-  have hlo : (Ideal.map σ 𝔭).LiesOver (span {(p : ℤ)}) :=
+    Ideal.map (σ : 𝓞 K →+* 𝓞 K) 𝔭 = 𝔭 := by
+  have hlo : (Ideal.map (σ : 𝓞 K →+* 𝓞 K) 𝔭).LiesOver (span {(p : ℤ)}) :=
     Ideal.LiesOver.of_eq_map_equiv (span {(p : ℤ)}) σ.toIntAlgEquiv rfl
-  have hmemset : Ideal.map σ 𝔭 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) :=
+  have hmemset : Ideal.map (σ : 𝓞 K →+* 𝓞 K) 𝔭 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) :=
     ⟨inferInstance, hlo⟩
   rwa [primesOver_eq_singleton_of_mem_ramifiedPrimes hK hmem 𝔭, Set.mem_singleton_iff] at hmemset
 
@@ -213,7 +213,7 @@ any ideal `I` of `𝓞 K` lying over a ramified rational prime `p` is fixed by e
 `σ` fixes by `map_eq_self_of_mem_ramifiedPrimes`. -/
 theorem map_eq_self_of_liesOver_of_mem_ramifiedPrimes (I : Ideal (𝓞 K))
     [I.LiesOver (span {(p : ℤ)})] (σ : 𝓞 K ≃+* 𝓞 K) :
-    Ideal.map σ I = I := by
+    Ideal.map (σ : 𝓞 K →+* 𝓞 K) I = I := by
   have hp := prime_of_mem_ramifiedPrimes hmem
   have := Fact.mk hp
   obtain ⟨𝔭, _, _⟩ := (inferInstance : Nonempty ((span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K)))

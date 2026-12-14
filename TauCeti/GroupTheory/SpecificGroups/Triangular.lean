@@ -320,6 +320,12 @@ instance : MulAction TriangularGroup ℝ where
     have : Real.exp (-h.τ) * Real.exp h.τ = 1 := by rw [← Real.exp_add]; simp
     linear_combination (-(Real.exp (-g.τ) * g.a)) * this
 
+/-- The inverse of a triangular group element acts on `ℝ` by `g⁻¹ • x = e^τ x + a`. -/
+theorem inv_smul_def (g : TriangularGroup) (x : ℝ) : g⁻¹ • x = Real.exp g.τ * x + g.a := by
+  have : Real.exp g.τ * Real.exp (-g.τ) = 1 := by rw [← Real.exp_add]; simp
+  rw [smul_def, inv_τ, inv_a, neg_neg]
+  linear_combination g.a * this
+
 end TriangularGroup
 
 open TriangularGroup

@@ -8,9 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.FractionalIdeal
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
-import Mathlib.Algebra.Field.Shrink
-import Mathlib.Algebra.Ring.Shrink
-import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
@@ -124,7 +121,7 @@ noncomputable section
 open IsDedekindDomain NumberField NumberField.InfinitePlace NumberField.IsCMField
   TauCeti.GlobalNumberFields TauCeti.NumberField.QuadraticForm
 open TauCeti (hilbertSymbol hilbertSymbol_completion_eq_unitAtRealPlace
-  hilbertSymbol_completion_neg_one_left_eq_neg_one hilbertSymbol_completion_one_left
+  hilbertSymbol_completion_neg_one_left_eq_neg_one hilbertSymbol_one_left
   hilbertSymbol_unitAtRealPlace_eq_neg_one_iff)
 open scoped ComplexConjugate AdeleGaloisAction nonZeroDivisors
 
@@ -174,7 +171,7 @@ private theorem embedding_neg_iff {a b : Kˣ} {y : IdeleGroup (𝓞 L) L}
       hilbertSymbol_completion_eq_unitAtRealPlace, eq_comm,
       hilbertSymbol_unitAtRealPlace_eq_neg_one_iff] at h
     exact iff_of_true h.1 hv
-  · rw [hilbertSymbol_completion_one_left, hilbertSymbol_completion_eq_unitAtRealPlace] at h
+  · rw [hilbertSymbol_one_left, hilbertSymbol_completion_eq_unitAtRealPlace] at h
     refine iff_of_false (fun ha ↦ ?_) hv
     have := (hilbertSymbol_unitAtRealPlace_eq_neg_one_iff v a b).mpr ⟨ha, hneg v⟩
     rw [← h] at this
@@ -214,21 +211,6 @@ private theorem sign_eq_of_unitEmbedding_mul_ideleNormMap_eq {ε : InfinitePlace
   · exact sign_neg (hneg.mpr (hT.mpr h))
   · exact sign_pos (lt_of_le_of_ne (not_lt.mp fun hn ↦ by simpa [h] using hT.mp (hneg.mp hn))
       hr0.symm)
-
-variable (L) in
-/-- A statement about `L` follows from its proof for some CM field in `Type` isomorphic to `L`.
-Such a field exists, namely the copy `Shrink L` of `L`; it is used to transport results that rely
-on the norm index theorem, which is available for fields in `Type`. -/
-private theorem of_ringEquiv_of_type {P : Prop}
-    (h : ∀ (L' : Type) [Field L'] [NumberField L'] [IsCMField L'], (L' ≃+* L) → P) : P := by
-  have : Small.{0} L := Module.Finite.small.{0} ℚ L
-  let e : Shrink.{0} L ≃+* L := Shrink.ringEquiv L
-  have : NumberField (Shrink.{0} L) := .of_ringEquiv L (Shrink.{0} L) e.symm
-  have : IsTotallyComplex (Shrink.{0} L) := ⟨fun w ↦ (isComplex_equivOfRingEquiv_iff e w).mp
-    (IsTotallyComplex.isComplex _)⟩
-  let : Algebra (Shrink.{0} L) L := e.toRingHom.toAlgebra
-  have : IsCMField (Shrink.{0} L) := of_algebra _ L
-  exact h _ e
 
 omit [NumberField L] [IsCMField L] in
 /-- Signs transported along a ring isomorphism `e : L' ≃+* L`: if `a ∈ L'ˣ` is real of sign
@@ -308,7 +290,7 @@ theorem exists_sign_eq_and_algebraMap_mul_mul_star_eq_one (ε : InfinitePlace L 
       ∃ z : (FiniteAdeleRing (𝓞 L) L)ˣ,
         algebraMap L (FiniteAdeleRing (𝓞 L) L) a * z * star (z : FiniteAdeleRing (𝓞 L) L) = 1 := by
   -- Transport the statement from a copy of `L` in `Type`.
-  refine of_ringEquiv_of_type L fun L' _ _ _ e ↦ ?_
+  refine induction_on_type L fun L' _ _ _ e ↦ ?_
   obtain ⟨a, ha, z, hz⟩ := exists_sign_eq_and_algebraMap_mul_mul_star_eq_one_zero
     (ε ∘ equivOfRingEquiv e) (((equivOfRingEquiv e).prod_comp ε).trans hε)
   let f := finiteAdeleEquiv L' L e
@@ -448,17 +430,12 @@ private theorem exists_valuation_eq_exp_neg_one {x : 𝓞 L} (hx : complexConj L
     (hxp : Prime (Algebra.norm ℤ x)) :
     ∃ (b : Kˣ) (v : HeightOneSpectrum (𝓞 K)), algebraMap K L b = x * x ∧
       v.valuation K (b : K) = WithZero.exp (-1) := by
-  have hxK : (x : L) * x ∈ K := by
-    rw [← complexConj_eq_self_iff, map_mul, hx, neg_mul_neg]
-  have hx0 : (x : L) * x ≠ 0 := mul_self_ne_zero.mpr fun h ↦
-    hxp.ne_zero (by simp [RingOfIntegers.coe_eq_zero_iff.mp h])
-  let b : K := ⟨x * x, hxK⟩
-  have hb : algebraMap K L b = x * x := by
-    rw [Subfield.algebraMap_ofSubfield, Subfield.coe_subtype]
+  obtain ⟨b, hb⟩ := exists_unit_algebraMap_eq_mul_self
+    (fun h ↦ hxp.ne_zero (by simp [RingOfIntegers.coe_eq_zero_iff.mp h])) hx
   let β : 𝓞 K := ⟨b, (isIntegral_algebraMap_iff (R := ℤ) (A := K) (B := L)).mp
     (hb ▸ (x * x).isIntegral_coe)⟩
   have hβ : algebraMap (𝓞 K) K β = b := RingOfIntegers.map_mk _ _
-  have hβ0 : β ≠ 0 := fun h ↦ hx0 (by rw [← hb, ← hβ, h, map_zero, map_zero])
+  have hβ0 : β ≠ 0 := fun h ↦ b.ne_zero (by rw [← hβ, h, map_zero])
   -- `N_{L/ℚ}(x) = N_{L⁺/ℚ}(x · conj x) = N_{L⁺/ℚ}(-b)`, so `β` has prime norm up to sign.
   have hN : Algebra.norm K (x : L) = -b := by
     apply (algebraMap K L).injective
@@ -478,8 +455,8 @@ private theorem exists_valuation_eq_exp_neg_one {x : 𝓞 L} (hx : complexConj L
     rw [Ideal.absNorm_span_singleton, hnat]
     exact Int.prime_iff_natAbs_prime.mp hxp), by
     simpa using hβ0⟩
-  refine ⟨Units.mk0 b fun h ↦ hβ0 (RingOfIntegers.ext h), v, hb, ?_⟩
-  rw [Units.val_mk0, ← hβ, HeightOneSpectrum.valuation_of_algebraMap,
+  refine ⟨b, v, hb, ?_⟩
+  rw [← hβ, HeightOneSpectrum.valuation_of_algebraMap,
     v.intValuation_singleton hβ0 rfl]
 
 end Ramified
@@ -558,13 +535,13 @@ private theorem exists_sign_eq_and_mul_mul_star_mem_integralUnits {x : 𝓞 L}
       ∃ z : (FiniteAdeleRing (𝓞 L) L)ˣ, FiniteAdeleRing.unitEmbedding (𝓞 L) L a * z * star z ∈
         FiniteAdeleRing.integralUnits (𝓞 L) L := by
   -- Transport the statement from a copy of `L` in `Type`.
-  refine of_ringEquiv_of_type L fun L' _ _ _ e ↦ ?_
+  refine induction_on_type L fun L' _ _ _ e ↦ ?_
   let : Algebra L' L := e.toRingHom.toAlgebra
   let x₀ : 𝓞 L' := RingOfIntegers.mapRingEquiv e.symm x
   have hx₀ : complexConj L' (x₀ : L') = -x₀ := e.injective (by
     have h := complexConj_algebraMap L' L (x₀ : L')
     have hx₀e : e (x₀ : L') = x := by simp [x₀, RingOfIntegers.mapRingEquiv_apply]
-    rw [RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    rw [RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       hx₀e] at h
     rw [← h, map_neg, hx₀e, hx])
   have hx₀p : Prime (Algebra.norm ℤ x₀) := by

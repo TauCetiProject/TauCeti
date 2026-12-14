@@ -48,6 +48,14 @@ and `δ` coarser than `β` (`Composition.sum_boundaries_subset_append`), and tho
 `α.nearAppend β` are the `γ.nearAppend δ` (`Composition.sum_boundaries_subset_nearAppend`). These
 are the combinatorics of the product of ribbon functions.
 
+## Reversal and block sizes
+
+Reversing a composition reverses its blocks: the `i`-th block of `Composition.reverse c` is the
+`i`-th block of `c` counted from the end (`Composition.reverse_blocksFun`).
+
+A block and the number of blocks of a composition of `n` together exceed `n` by at most one
+(`Composition.add_length_le_of_mem_blocks`).
+
 ## The composition of an exponent vector
 
 For a linearly ordered alphabet `σ`, an exponent vector `t : σ →₀ ℕ` of degree `n` has a
@@ -86,6 +94,18 @@ public section
 namespace Composition
 
 variable {n : ℕ}
+
+/-- A block `k` of a composition of `n` and the number of blocks satisfy `k + c.length ≤ n + 1`,
+since each of the other blocks is at least `1`. In particular a composition with at least two
+blocks has all its blocks smaller than `n`. -/
+theorem add_length_le_of_mem_blocks (c : Composition n) {k : ℕ} (hk : k ∈ c.blocks) :
+    k + c.length ≤ n + 1 := by
+  have hsum := List.sum_erase hk
+  have hlen : (c.blocks.erase k).length ≤ (c.blocks.erase k).sum :=
+    List.length_le_sum_of_one_le _ fun i hi ↦ c.one_le_blocks (List.mem_of_mem_erase hi)
+  rw [List.length_erase_of_mem hk, c.blocks_length] at hlen
+  rw [c.blocks_sum] at hsum
+  lia
 
 /-- Positions in a composition encounter its blocks in increasing order. -/
 theorem index_mono (c : Composition n) : Monotone c.index := by
@@ -670,6 +690,16 @@ theorem sum_boundaries_subset_append {M : Type*} [AddCommMonoid M] (α : Composi
 
 end Append
 
+@[simp]
+theorem length_reverse (c : Composition n) : c.reverse.length = c.length := by
+  simp [Composition.length]
+
+/-- The `i`-th block of `c.reverse` is the `i`-th block of `c` counted from the end. -/
+@[simp]
+theorem reverse_blocksFun (c : Composition n) (i : Fin c.reverse.length) :
+    c.reverse.blocksFun i = c.blocksFun (Fin.rev (Fin.cast c.length_reverse i)) := by
+  simp [blocksFun, Nat.sub_sub, Nat.add_comm 1]
+
 /-! ### The composition of an exponent vector -/
 
 section ofFinsupp
@@ -719,6 +749,12 @@ theorem ofFinsupp_blocks (t : σ →₀ ℕ) (h : t.degree = n) :
 theorem ofFinsupp_length (t : σ →₀ ℕ) (h : t.degree = n) :
     (ofFinsupp t h).length = t.support.card := by
   rw [← blocks_length, ofFinsupp_blocks, List.length_map, Finset.length_sort]
+
+/-- The blocks of the composition of an exponent vector `t` are, up to order, the nonzero values of
+`t`. -/
+theorem coe_ofFinsupp_blocks (t : σ →₀ ℕ) (h : t.degree = n) :
+    ((ofFinsupp t h).blocks : Multiset ℕ) = t.support.val.map t := by
+  rw [ofFinsupp_blocks, ← Multiset.map_coe, Finset.sort_eq]
 
 /-- The `i`th block of the composition of an exponent vector `t` is the value of `t` at the `i`th
 letter of its support. -/
@@ -900,7 +936,7 @@ theorem existsUnique_mem_quasiShuffles_comp_eq {σ : Type*} [LinearOrder σ] {α
     obtain ⟨γ, hγ, hmem⟩ := exists_mem_quasiShuffles
       (e.symm.strictMono.comp fun _ _ h => Subtype.mk_lt_mk.mpr (hφ h))
       (e.symm.strictMono.comp fun _ _ h => Subtype.mk_lt_mk.mpr (hψ h)) hfg
-    refine ⟨⟨γ, fun t => e (Fin.cast hγ t), _⟩, (Subtype.strictMono_coe _).comp
+    refine ⟨⟨γ, fun t => e (Fin.cast hγ t), _⟩, (Subtype.val_strictMono _).comp
       (e.strictMono.comp (Fin.cast_strictMono hγ)), hmem, ?_, ?_⟩
     · funext i
       simp only [Function.comp_apply, Fin.cast_cast, Fin.cast_eq_self, e.apply_symm_apply]

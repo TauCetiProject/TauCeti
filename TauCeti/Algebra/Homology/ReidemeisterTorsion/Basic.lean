@@ -131,8 +131,9 @@ homomorphisms between them.
   complex, has torsion `1`.
 * `HomologicalComplex.reidemeisterTorsion_eq_mul_finprod_det`: the change of the torsion under a
   change of the chain bases.
-* `HomologicalComplex.reidemeisterTorsion_reindex`: the change of the torsion under a reordering
-  of the chain bases.
+* `HomologicalComplex.reidemeisterTorsion_reindex`,
+  `HomologicalComplex.reidemeisterTorsion_eq_reindex_mul`: the change of the torsion under a
+  reordering of the chain bases, read in either direction.
 * `HomologicalComplex.reidemeisterTorsion_unitsSMul`: the change of the torsion under a rescaling
   of the chain basis vectors by units.
 * `HomologicalComplex.reidemeisterTorsion_map`: the torsion is invariant under isomorphisms of
@@ -725,6 +726,17 @@ theorem reidemeisterTorsion_reindex (σ : ∀ i, Equiv.Perm (Fin (n i))) :
     rcases Int.units_eq_one_or i.negOnePow with hi | hi <;>
     simp only [hσ, hi, one_smul, Units.val_one, Int.cast_one, Units.neg_smul,
       Units.val_neg, Int.cast_neg, zpow_neg, zpow_one, inv_neg, inv_one]
+
+/-- The torsion in the bases `c i` is the torsion in the bases reordered by permutations `σ i`,
+times the product of the signs of the `σ i`. -/
+theorem reidemeisterTorsion_eq_reindex_mul (σ : ∀ i, Equiv.Perm (Fin (n i))) :
+    C.reidemeisterTorsion c =
+      C.reidemeisterTorsion (fun i ↦ (c i).reindex (σ i)) *
+        ∏ᶠ i : ℤ, ((Equiv.Perm.sign (σ i) : ℤ) : F) := by
+  have hc : (fun i ↦ ((c i).reindex (σ i)).reindex (σ i).symm) = c :=
+    funext fun i ↦ Basis.eq_of_apply_eq fun x ↦ by simp
+  simpa only [hc, Equiv.Perm.sign_symm] using
+    reidemeisterTorsion_reindex C (fun i ↦ (c i).reindex (σ i)) fun i ↦ (σ i).symm
 
 /-- Rescaling the vectors of the bases `c i` of `C` by units `w i k` multiplies the torsion by
 `∏ᵢ (∏ₖ w i k) ^ ((-1) ^ i)`. -/
