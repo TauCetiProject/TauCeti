@@ -192,8 +192,10 @@ theorem twistedModel_deltaForm_eq_transporterLinearMap [DecidableEq ι₁] [Fint
     Pi.smul_apply, smul_eq_mul, MonoidHom.comp_apply, Subgroup.coe_subtype, Subgroup.coe_inv]
   rw [mulVec_mulVec (M := (σ g⁻¹).val ⊗ₖ (ρ₂ g⁻¹).val)]
   simp only [← mul_kronecker_mul, ← Units.val_mul, ← map_mul, ← _root_.mul_inv_rev,
-    Matrix.vecMulVec_kronecker_one_mulVec_kronecker_mulVec_single]
-  split_ifs <;> simp [mul_assoc]
+    Matrix.kronecker_mulVec_mul, vecMulVec_mulVec, mulVec_single_one, Matrix.one_mulVec]
+  by_cases hi : i.fst = y.fst
+  · simp [hi]; ac_rfl
+  · simp [hi]
 
 end Algebra
 

@@ -32,8 +32,6 @@ pairing factors as the product of the two factor pairings.
   pairings for `A` on its blocks.
 * `Matrix.one_kronecker_mulVec_apply`: entrywise evaluation of `(1 ⊗ₖ A) *ᵥ w`.
 * `Matrix.kronecker_mulVec_mul`: `A ⊗ₖ B` acts on a product vector componentwise.
-* `Matrix.vecMulVec_kronecker_one_mulVec_kronecker_mulVec_single`: evaluation of
-  `(vecMulVec (Pi.single y.1 1) β ⊗ₖ 1) *ᵥ ((A ⊗ₖ B) *ᵥ (ξ ⊗ Pi.single y.2 1))`.
 * `Matrix.sum_sum_kronecker`: the entry sum of `A ⊗ₖ B` is the product of the entry sums.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
@@ -103,17 +101,6 @@ theorem kronecker_mulVec_mul {R m n m' n' : Type*} [CommSemiring R] [Fintype n] 
   ext ⟨i, j⟩
   simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
-
-/-- Evaluation of `(vecMulVec (Pi.single y.fst 1) β ⊗ₖ 1) *ᵥ ((A ⊗ₖ B) *ᵥ (ξ ⊗ Pi.single y.snd 1))`
-at a coordinate `i`. -/
-theorem vecMulVec_kronecker_one_mulVec_kronecker_mulVec_single {R ι₁ ι₂ ι' : Type*}
-    [CommSemiring R] [Fintype ι₂] [DecidableEq ι₁] [DecidableEq ι₂] [Fintype ι']
-    (A : Matrix ι' ι' R) (B : Matrix ι₂ ι₂ R) (y : ι₁ × ι₂) (β ξ : ι' → R) (i : ι₁ × ι₂) :
-    ((vecMulVec (Pi.single y.fst 1) β ⊗ₖ (1 : Matrix ι₂ ι₂ R)) *ᵥ
-      ((A ⊗ₖ B) *ᵥ (fun p ↦ ξ p.fst * Pi.single (M := fun _ : ι₂ ↦ R) y.snd 1 p.snd))) i =
-      (if i.fst = y.fst then B i.snd y.snd else 0) * (β ⬝ᵥ (A *ᵥ ξ)) := by
-  simp only [Matrix.kronecker_mulVec_mul, vecMulVec_mulVec, mulVec_single_one, Matrix.one_mulVec]
-  split_ifs with hi <;> simp [hi, mul_comm]
 
 /-- The sum of the entries of a Kronecker product is the product of the sums of the entries of
 the two factors. -/
