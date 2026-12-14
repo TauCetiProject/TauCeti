@@ -84,7 +84,7 @@ theorem PoincareInequality.of_piLp {μ : ∀ i, Measure (E i)}
     PiLp.integral_norm_fderiv_comp_proj_sq μ i hdf.aestronglyMeasurable] at hv
 
 /-- Every marginal of a finite `PiLp 2` product inherits its logarithmic Sobolev inequality. -/
-theorem LogSobolevInequality.of_piLp [∀ i, BorelSpace (E i)] {μ : ∀ i, Measure (E i)}
+theorem LogSobolevInequality.of_piLp {μ : ∀ i, Measure (E i)}
     [∀ i, IsProbabilityMeasure (μ i)] {C : ℝ}
     (h : LogSobolevInequality ((Measure.pi μ).map (WithLp.toLp 2)) C) (i : ι) :
     LogSobolevInequality (μ i) C := by
@@ -95,7 +95,7 @@ theorem LogSobolevInequality.of_piLp [∀ i, BorelSpace (E i)] {μ : ∀ i, Meas
   have hv := h.apply (fun x ↦ f ((PiLp.proj 2 E i : PiLp 2 E →L[ℝ] E i) x))
     (hf.comp (ContinuousLinearMap.contDiff _)) (PiLp.memLp_norm_fderiv_comp_proj μ i hdf)
     (hm.integrable_comp_of_integrable hf2) (hm.integrable_comp_of_integrable hf2log)
-  rwa [hm.entropy_comp (g := fun y ↦ f y ^ 2) (hf.continuous.pow 2).aemeasurable,
+  rwa [hm.entropy_comp (g := fun y ↦ f y ^ 2) hf2.aemeasurable,
     PiLp.integral_norm_fderiv_comp_proj_sq μ i hdf.aestronglyMeasurable] at hv
 
 end Marginals
