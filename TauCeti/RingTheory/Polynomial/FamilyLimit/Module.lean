@@ -22,7 +22,9 @@ map follow those of the polynomial-family limit of rings `TauCeti.PolyFamilyLimi
 
 When `R` is commutative, the limit ring `TauCeti.PolyFamilyLimit g = lim_i R[X]/(g i)` acts on
 `lim_i N/(g i)N` coordinatewise: each `R[X]/(g i)` acts on `N/(g i)N`. This action extends that
-of `R[X]` through `TauCeti.PolyFamilyLimit.fromPoly`.
+of `R[X]` through `TauCeti.PolyFamilyLimit.fromPoly`. An `R[X]`-linear equivalence `e : R[X] ≃ N`
+identifies the limit ring with `lim_i N/(g i)N`, sending `a` to `a • of g N (e 1)`: at the index
+`i`, a residue in `R[X]/(g i)` goes to its action on the class of `e 1` in `N/(g i)N`.
 
 For an `R`-module `M`, Mathlib's polynomial module `M[q] = PolynomialModule R M` and the family of
 products of cyclotomic polynomials of orders in a set `S`, this is Habiro's completion `M[q]^S` of
@@ -40,6 +42,8 @@ the polynomial module, `TauCeti.CycloCompletionModule R S M`.
 * For a commutative ring `R`, the `TauCeti.PolyFamilyLimit g`-module structure on
   `TauCeti.PolyFamilyLimitModule g N`, built from the action of `AdjoinRoot (g i) = R[X]/(g i)` on
   `N/(g i)N`.
+* `LinearEquiv.polyFamilyLimitModuleEquiv e`: the identification of the limit ring with
+  `lim_i N/(g i)N` induced by a linear equivalence `e : R[X] ≃ N`.
 * `TauCeti.PolyFamilyLimitModule.projSemilinearMap i`: the projection to `N/(g i)N`, semilinear
   over the projection `TauCeti.PolyFamilyLimit.proj i` of the limit ring.
 
@@ -53,6 +57,11 @@ the polynomial module, `TauCeti.CycloCompletionModule R S M`.
 * `TauCeti.PolyFamilyLimitModule.proj_surjective`: every projection is surjective.
 * `TauCeti.PolyFamilyLimitModule.proj_smul`: the polynomial-family limit acts coordinatewise.
 * `TauCeti.PolyFamilyLimitModule.fromPoly_smul`: its action extends that of `R[X]`.
+* `LinearEquiv.polyFamilyLimitModuleEquiv_fromPoly`, `LinearEquiv.proj_polyFamilyLimitModuleEquiv`,
+  `LinearEquiv.proj_polyFamilyLimitModuleEquiv_symm`: the identification induced by `e` sends the
+  image of a polynomial `p` to the image of `e p`. At the index `i` it is the identification
+  `LinearEquiv.quotientSMulTopEquiv` of `R[X]/(g i)` with `N/(g i)N`, under which a residue acts on
+  the class of `e 1` in `N/(g i)N`.
 * `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular`,
   `TauCeti.PolyFamilyLimitModule.proj_eq_zero_iff_of_isSMulRegular`: if `g i` acts injectively on
   `N` and every product `g i * g j` is a member of the family, the kernel of the projection to
@@ -305,3 +314,72 @@ end Kernel
 end PolyFamilyLimitModule
 
 end TauCeti
+
+/-! ### Rank-one free modules -/
+
+namespace LinearEquiv
+
+open TauCeti TauCeti.PolyFamilyLimitModule
+
+variable {R ι : Type*} [CommRing R] {g : ι → R[X]} {N : Type*} [AddCommGroup N] [Module R[X] N]
+  (e : R[X] ≃ₗ[R[X]] N)
+
+/-- The coordinatewise identifications `e.quotientSMulTopEquiv (g i)` of `R[X]/(g i)` with
+`N/(g i)N` restrict to the compatible families. -/
+private noncomputable def polyFamilyCompatEquiv : PolyFamilyLimit g ≃ PolyFamilyLimitModule g N :=
+  (Equiv.piCongrRight fun i ↦ (e.quotientSMulTopEquiv (g i)).toEquiv).subtypeEquiv fun x ↦ by
+    simp only [mem_polyFamilyCompat, mem_polyFamilyModuleCompat, Equiv.piCongrRight_apply,
+      Pi.map_apply, LinearEquiv.coe_toEquiv]
+    exact forall₃_congr fun i j h ↦ by
+      rw [factor_quotientSMulTopEquiv e h, EmbeddingLike.apply_eq_iff_eq]
+
+/-- A linear equivalence `e : R[X] ≃ N` identifies the limit ring `lim_i R[X]/(g i)` with
+`lim_i N/(g i)N`, linearly over the limit ring: `a` goes to `a • of g N (e 1)`. At the index `i` it
+is the identification `e.quotientSMulTopEquiv (g i)` of `R[X]/(g i)` with `N/(g i)N`. -/
+noncomputable def polyFamilyLimitModuleEquiv :
+    PolyFamilyLimit g ≃ₗ[PolyFamilyLimit g] PolyFamilyLimitModule g N :=
+  LinearEquiv.ofBijective (LinearMap.toSpanSingleton _ _ (of g N (e 1))) <| by
+    have h : ⇑(LinearMap.toSpanSingleton (PolyFamilyLimit g) _ (of g N (e 1))) =
+        polyFamilyCompatEquiv e :=
+      funext fun a ↦ PolyFamilyLimitModule.ext fun i ↦ by
+        simp [polyFamilyCompatEquiv, proj_mk, quotientSMulTopEquiv_apply,
+          PolyFamilyLimit.proj_apply]
+    rw [h]
+    exact (polyFamilyCompatEquiv e).bijective
+
+/-- The identification induced by `e` sends `a` to `a` acting on the image of `e 1`. -/
+theorem polyFamilyLimitModuleEquiv_apply (a : PolyFamilyLimit g) :
+    e.polyFamilyLimitModuleEquiv a = a • of g N (e 1) := by
+  rw [polyFamilyLimitModuleEquiv, LinearEquiv.ofBijective_apply, LinearMap.toSpanSingleton_apply]
+
+/-- The coordinate at `i` of the image of `a` is the image of the coordinate of `a` under the
+identification `e.quotientSMulTopEquiv (g i)`. -/
+@[simp]
+theorem proj_polyFamilyLimitModuleEquiv (i : ι) (a : PolyFamilyLimit g) :
+    proj i (e.polyFamilyLimitModuleEquiv a) =
+      e.quotientSMulTopEquiv (g i) (PolyFamilyLimit.proj i a) := by
+  rw [polyFamilyLimitModuleEquiv_apply, proj_smul, proj_of, quotientSMulTopEquiv_apply]
+
+/-- The coordinate at `i` of the inverse image of `x` is the inverse image of the coordinate of `x`
+under the identification `e.quotientSMulTopEquiv (g i)`. -/
+@[simp]
+theorem proj_polyFamilyLimitModuleEquiv_symm (i : ι) (x : PolyFamilyLimitModule g N) :
+    PolyFamilyLimit.proj i (e.polyFamilyLimitModuleEquiv.symm x) =
+      (e.quotientSMulTopEquiv (g i)).symm (proj i x) := by
+  rw [LinearEquiv.eq_symm_apply, ← proj_polyFamilyLimitModuleEquiv, LinearEquiv.apply_symm_apply]
+
+/-- The identification sends the image of a polynomial `p` in the limit ring to the image of
+`e p`. -/
+@[simp]
+theorem polyFamilyLimitModuleEquiv_fromPoly (p : R[X]) :
+    e.polyFamilyLimitModuleEquiv (PolyFamilyLimit.fromPoly g p) = of g N (e p) :=
+  PolyFamilyLimitModule.ext fun i ↦ by simp
+
+/-- The inverse identification sends the image of `n` to the image of the polynomial
+`e.symm n`. -/
+@[simp]
+theorem polyFamilyLimitModuleEquiv_symm_of (n : N) :
+    e.polyFamilyLimitModuleEquiv.symm (of g N n) = PolyFamilyLimit.fromPoly g (e.symm n) := by
+  rw [LinearEquiv.symm_apply_eq, polyFamilyLimitModuleEquiv_fromPoly, LinearEquiv.apply_symm_apply]
+
+end LinearEquiv
