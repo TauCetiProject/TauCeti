@@ -110,6 +110,23 @@ namespace TauCeti
 
 variable {k K : Type*} [Field k] [CommRing K] [Algebra k K]
 
+/-- The sum of two P-recursive sequences is P-recursive. -/
+theorem IsPRecursive.add {a b : ℕ → K} (ha : IsPRecursive k a) (hb : IsPRecursive k b) :
+    IsPRecursive k (a + b) := by
+  rw [← PowerSeries.isDFinite_mk_iff_isPRecursive] at ha hb ⊢
+  exact ha.add hb
+
+/-- The negation of a P-recursive sequence is P-recursive. -/
+theorem IsPRecursive.neg {a : ℕ → K} (ha : IsPRecursive k a) : IsPRecursive k (-a) := by
+  rw [← PowerSeries.isDFinite_mk_iff_isPRecursive] at ha ⊢
+  exact ha.neg
+
+/-- Multiplication by a scalar in the coefficient algebra preserves P-recursiveness. -/
+theorem IsPRecursive.smul {a : ℕ → K} (ha : IsPRecursive k a) (c : K) :
+    IsPRecursive k (c • a) := by
+  rw [← PowerSeries.isDFinite_mk_iff_isPRecursive] at ha ⊢
+  exact ha.smul c
+
 /-- **Shifts**: a sequence is P-recursive exactly when its shift `n ↦ a(n + 1)` is. -/
 @[simp]
 theorem isPRecursive_shift_iff {a : ℕ → K} :
