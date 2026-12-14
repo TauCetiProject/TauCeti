@@ -43,10 +43,13 @@ This file constructs the floor Heisenberg parametrization and measure over `ℂ`
   `TauCeti.floorHeisenbergParam_mulVec_single_eStar`,
   `TauCeti.floorHeisenbergParam_mem_floorUnipotent`,
   `TauCeti.mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam`,
-  `TauCeti.continuous_floorHeisenbergParam`: basic algebraic, injectivity, membership, and
-  topological API for `TauCeti.floorHeisenbergParam`.
-* `TauCeti.floorHeisenbergMeasure_def`, `TauCeti.isInvInvariant_floorHeisenbergMeasure`:
-  unfolding and inversion invariance of `TauCeti.floorHeisenbergMeasure`.
+  `TauCeti.continuous_floorHeisenbergParam`,
+  `TauCeti.measurableEmbedding_floorHeisenbergParam`: basic algebraic, injectivity, membership,
+  topological, and measurable-embedding API for `TauCeti.floorHeisenbergParam`.
+* `TauCeti.floorHeisenbergMeasure_def`, `TauCeti.isInvInvariant_floorHeisenbergMeasure`,
+  `TauCeti.ae_floorHeisenbergMeasure_mem_floorUnipotent`,
+  `TauCeti.floorHeisenbergMeasure_compl_floorUnipotent`: unfolding, inversion invariance, and
+  support on `TauCeti.floorUnipotent` for `TauCeti.floorHeisenbergMeasure`.
 
 ## Provenance
 
@@ -199,6 +202,11 @@ theorem continuous_floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ) :
   refine (h_mat.comp continuous_neg).congr fun p ↦ ?_
   simp only [Function.comp_apply, ← floorHeisenbergParam_inv, Subgroup.coe_inv]
 
+/-- The floor Heisenberg parametrization is a measurable embedding. -/
+theorem measurableEmbedding_floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ) :
+    MeasurableEmbedding (floorHeisenbergParam hT a) :=
+  (continuous_floorHeisenbergParam hT a).measurableEmbedding (floorHeisenbergParam_injective hT a)
+
 /-- The floor Heisenberg measure on `unitaryGroupOf (splitGram ϱ T)` at floor `a : Fin ϱ`,
 defined as the pushforward of Lebesgue measure under `TauCeti.floorHeisenbergParam`. -/
 noncomputable def floorHeisenbergMeasure (hT : T.IsHermitian) (a : Fin ϱ) :
@@ -277,6 +285,26 @@ theorem mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam (hT : T.IsHermitia
     simp only [← hv_eq, ← hβ_eq]
   · rintro ⟨p, rfl⟩
     exact floorHeisenbergParam_mem_floorUnipotent hT a p
+
+/-- The floor Heisenberg measure is supported on `TauCeti.floorUnipotent ϱ T a`. -/
+theorem ae_floorHeisenbergMeasure_mem_floorUnipotent (hT : T.IsHermitian) (a : Fin ϱ) :
+    ∀ᵐ u ∂floorHeisenbergMeasure hT a, u ∈ floorUnipotent ϱ T a := by
+  have hrange : (floorUnipotent ϱ T a : Set (unitaryGroupOf (splitGram ϱ T))) =
+      Set.range (floorHeisenbergParam hT a) := by
+    ext u
+    exact (mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam hT a).trans
+      ⟨fun ⟨p, hp⟩ ↦ ⟨p, hp.symm⟩, fun ⟨p, hp⟩ ↦ ⟨p, hp.symm⟩⟩
+  have hmeas : MeasurableSet (floorUnipotent ϱ T a : Set (unitaryGroupOf (splitGram ϱ T))) :=
+    hrange ▸ (measurableEmbedding_floorHeisenbergParam hT a).measurableSet_range
+  rw [floorHeisenbergMeasure]
+  exact (ae_map_iff (continuous_floorHeisenbergParam hT a).aemeasurable hmeas).2
+    (Filter.Eventually.of_forall (floorHeisenbergParam_mem_floorUnipotent hT a))
+
+/-- The complement of `TauCeti.floorUnipotent ϱ T a` has zero floor Heisenberg measure. -/
+@[simp]
+theorem floorHeisenbergMeasure_compl_floorUnipotent (hT : T.IsHermitian) (a : Fin ϱ) :
+    floorHeisenbergMeasure hT a (floorUnipotent ϱ T a : Set _)ᶜ = 0 :=
+  ae_iff.mp (ae_floorHeisenbergMeasure_mem_floorUnipotent hT a)
 
 end FloorUnipotent
 
