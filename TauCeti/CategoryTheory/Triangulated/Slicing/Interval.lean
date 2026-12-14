@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Triangulated.Slicing.Shift
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Uniqueness
 -- Let simp normalize the preimages of concrete intervals produced by interval_shift_iff.
 public import Mathlib.Algebra.Order.Group.Pointwise.Interval
@@ -111,6 +112,26 @@ theorem interval_singleton (φ : ℝ) : s.interval {φ} = s.P φ := by
 theorem P_le_interval {φ : ℝ} (h : φ ∈ I) : s.P φ ≤ s.interval I :=
   (s.interval_singleton φ) ▸ s.interval_mono (singleton_subset_iff.mpr h)
 
+/-- Shifting a slicing by `c` translates its interval subcategories by `c`,
+written in the normal form of `Set.image_add_right`. -/
+@[simp]
+theorem interval_shift (c : ℝ) (I : Set ℝ) :
+    (s.shift c).interval I = s.interval ((· + -c) ⁻¹' I) := by
+  ext E
+  obtain ⟨F⟩ := s.nonempty_hnFiltration E
+  have hf : StrictMonoOn (· - c) (Set.range F.phase) := fun _ _ _ _ h ↦ sub_lt_sub_right h c
+  have hQ : ∀ i, (s.shift c).P (F.phase i - c) (F.factor i) := fun i ↦ by simpa using F.mem_factor i
+  rw [(s.shift c).interval_iff_forall_phase_mem (F.mapPhase (· - c) hf hQ),
+    s.interval_iff_forall_phase_mem F]
+  simp only [HNFiltration.mapPhase_phase, mem_preimage, sub_eq_add_neg]
+  exact ⟨fun h i ↦ by simpa using h (i.cast (F.mapPhase_n _ hf hQ).symm), fun h i ↦ h _⟩
+
+/-- Nested translation preimages on `s.interval` combine by adding their offsets. -/
+@[simp]
+theorem interval_preimage_add_preimage_add (a b : ℝ) (I : Set ℝ) :
+    s.interval ((· + a) ⁻¹' ((· + b) ⁻¹' I)) = s.interval ((· + (a + b)) ⁻¹' I) := by
+  simp [preimage_preimage, add_assoc]
+
 /-- Mathlib's shift of an object property is a preimage, so phases translate by `-n`. -/
 @[simp]
 theorem shift_interval (I : Set ℝ) (n : ℤ) :
@@ -135,11 +156,9 @@ theorem interval_shift_iff (I : Set ℝ) (n : ℤ) (E : C) :
 
 /-- Shifting an object by `n` translates its phase range by `n`. The translated set
 is written in the normal form of `Set.image_add_right`. -/
-@[simp high]
 theorem interval_preimage_add_neg_shift_iff (I : Set ℝ) (n : ℤ) (E : C) :
     s.interval ((· + -(n : ℝ)) ⁻¹' I) (E⟦n⟧) ↔ s.interval I E := by
-  rw [s.interval_shift_iff]
-  simp [preimage_preimage]
+  simp
 
 /-- The subcategory of objects with phases in an interval is closed under extensions. -/
 instance [hI : OrdConnected I] : (s.interval I).IsTriangulatedClosed₂ where
