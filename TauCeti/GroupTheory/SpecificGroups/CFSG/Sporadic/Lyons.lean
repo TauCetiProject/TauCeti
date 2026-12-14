@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Presentation.GroupPresentation
+public import Mathlib.Data.Fin.VecNotation
 
 /-!
 # A transcribed presentation of the Lyons group
@@ -62,6 +63,9 @@ the present source is reproducible.
 ## Main definitions and results
 
 * `TauCeti.Sporadic.Lyons.presentation`: the Havas--Sims finite presentation of `Ly`.
+* `TauCeti.Sporadic.Lyons.extraspecialWord` and `TauCeti.Sporadic.Lyons.extraspecialWord_def`:
+  the source's auxiliary words `c₁`, ..., `c₅` as an indexed family, for stating the relations
+  (14.11) to (14.28) among their values in the presented group.
 * `TauCeti.Sporadic.Lyons.presentation_transcribed` and the equations for the remaining fields:
   the characterization of the sealed row, with the source's auxiliary words as `let`-bound
   abbreviations.
@@ -127,6 +131,21 @@ private def cFour : Relator (Fin 6) :=
 /-- The source's `c₅ = (c₁, c₂)` (14.10). -/
 private def cFive : Relator (Fin 6) :=
   Relator.commInvInv cOne cTwo
+
+/-- The source's auxiliary words `c₁, …, c₅` of (14.6) to (14.10), with the indices `0, …, 4`.
+The relators (14.11) to (14.28) are relations among these five words and their conjugates by `a`
+and `b`. -/
+def extraspecialWord : Fin 5 → Relator (Fin 6) :=
+  ![cOne, cTwo, cThree, cFour, cFive]
+
+/-- The words `c₁ = c`, `c₂ = c^a`, `c₃ = c^b`, `c₄ = c^(b⁻¹)` and `c₅ = (c₁, c₂)` spelled out
+in the generators, whose indices `0`, `1`, `2` denote `a`, `b`, `c`. -/
+theorem extraspecialWord_def :
+    extraspecialWord =
+      ![Relator.gen 2, Relator.conj (.gen 2) (.gen 0), Relator.conj (.gen 2) (.gen 1),
+        Relator.conj (.gen 2) (.inv (.gen 1)),
+        Relator.commInvInv (.gen 2) (Relator.conj (.gen 2) (.gen 0))] :=
+  (rfl)
 
 /-- The source's `a₁ = a` (14.45). -/
 private def aOne : Relator (Fin 6) :=

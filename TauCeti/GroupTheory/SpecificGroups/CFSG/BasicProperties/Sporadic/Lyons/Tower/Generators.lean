@@ -12,8 +12,15 @@ public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Lyons
 
 The Havas--Sims presentation `TauCeti.Sporadic.Lyons.presentation` of the sporadic Lyons group
 has six generators `a`, `b`, `c`, `d`, `e`, `z`. This file names them by an index in `Fin 6` and
-records the first five relations of the presentation, (14.1)--(14.5) of the source, which involve
-`a` and `b` only; by the source they present the group `GL₂(5)`.
+shows that a relator of the presentation, written with generator indices in `Fin 6`, holds at
+these generators. Its first instance is relation (14.1) of the source, which bounds the order of
+`a`.
+
+The indexed generators follow those of the Suzuki tower: `TauCeti.Sporadic.Lyons.gen`,
+`TauCeti.Sporadic.Lyons.gen_def` and `TauCeti.Sporadic.Lyons.closure_range_gen` are adapted from
+`TauCeti.Sporadic.suzGen`, `TauCeti.Sporadic.suzGen_def` and
+`TauCeti.Sporadic.closure_range_suzGen` in the module
+`TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.Suzuki.Tower.Generators`.
 
 ## Main definitions
 
@@ -22,11 +29,10 @@ records the first five relations of the presentation, (14.1)--(14.5) of the sour
 ## Main results
 
 * `TauCeti.Sporadic.Lyons.closure_range_gen`: the generators generate the presented group.
-* `TauCeti.Sporadic.Lyons.gen_zero_pow_eight`, `TauCeti.Sporadic.Lyons.gen_one_pow_five`,
-  `TauCeti.Sporadic.Lyons.gen_zero_mul_gen_one_pow_four`,
-  `TauCeti.Sporadic.Lyons.commute_gen_zero_sq_gen_one` and
-  `TauCeti.Sporadic.Lyons.commutatorElement_inv_gen_zero_inv_gen_one_pow_three`: the relations
-  (14.1)--(14.5) between `a` and `b`.
+* `TauCeti.Sporadic.Lyons.eval_gen_eq_one`: a relator over `Fin 6` that is one of the transcribed
+  relators of the presentation has value one at the generators.
+* `TauCeti.Sporadic.Lyons.gen_zero_pow_eight`: relation (14.1), the eighth power of `a` is
+  trivial.
 
 ## References
 
@@ -40,8 +46,6 @@ public section
 
 namespace TauCeti.Sporadic.Lyons
 
-open scoped commutatorElement
-
 /-- The generator of index `i` of the presented group of `Ly`: the generators `a`, `b`, `c`, `d`,
 `e`, `z` of the source have the indices `0, …, 5`. -/
 def gen (i : Fin 6) : presentation.Group :=
@@ -52,44 +56,34 @@ theorem gen_def (i : Fin 6) :
     gen i = PresentedGroup.of (i.cast presentation_generatorCount.symm) := (rfl)
 
 /-- The six generators generate the presented group of `Ly`. -/
+@[simp]
 theorem closure_range_gen : Subgroup.closure (Set.range gen) = ⊤ := by
   rw [eq_top_iff, ← PresentedGroup.closure_range_of]
   refine Subgroup.closure_mono ?_
   rintro _ ⟨i, rfl⟩
-  exact ⟨i.cast presentation_generatorCount, rfl⟩
+  exact ⟨i.cast presentation_generatorCount, by simp [gen_def]⟩
 
-/-- The relations (14.1)--(14.5) of the presentation, which involve the generators `a` and `b`
-only. -/
-private theorem relations_gen_zero_gen_one :
-    gen 0 ^ 8 = 1 ∧ gen 1 ^ 5 = 1 ∧ (gen 0 * gen 1) ^ 4 = 1 ∧
-      (gen 0 ^ 2)⁻¹ * (gen 1)⁻¹ * gen 0 ^ 2 * gen 1 = 1 ∧
-      ((gen 0)⁻¹ * (gen 1)⁻¹ * gen 0 * gen 1) ^ 3 = 1 := by
-  have key := presentation.eval_of_eq_one
-  simp only [presentation_transcribed, List.mem_cons, forall_eq_or_imp, Relator.eval_pow,
-    Relator.eval_mul, Relator.eval_gen, Relator.eval_commInvInv] at key
-  obtain ⟨h1, h2, h3, h4, h5, -⟩ := key
-  exact ⟨h1, h2, h3, h4, h5⟩
+/-- A relator `r` over `Fin 6` that is one of the transcribed relators of the presentation, once
+its generator indices are read in `Fin presentation.generatorCount`, has value one at the
+generators `TauCeti.Sporadic.Lyons.gen`.
+
+For a relator written out in the generators and in the words
+`TauCeti.Sporadic.Lyons.extraspecialWord`, as the source writes it, the default argument finds it
+among the transcribed relators, so that `eval_gen_eq_one r` is the relation that `r` expresses. No
+position in the list of relators is involved. The names in the default argument are written in
+full because they are resolved where the theorem is applied. -/
+theorem eval_gen_eq_one (r : Relator (Fin 6))
+    (hr : r.map (Fin.cast presentation_generatorCount.symm) ∈ presentation.transcribed := by
+      simp [TauCeti.Sporadic.Lyons.presentation_transcribed,
+        TauCeti.Sporadic.Lyons.extraspecialWord_def, TauCeti.Relator.conj, TauCeti.Relator.div,
+        TauCeti.Relator.commInvInv, Fin.ext_iff]) :
+    r.eval gen = 1 := by
+  have hgen : PresentedGroup.of ∘ Fin.cast presentation_generatorCount.symm = gen :=
+    funext fun i ↦ (gen_def i).symm
+  simpa only [Relator.eval_map, hgen] using presentation.eval_of_eq_one _ hr
 
 /-- Relation (14.1): the eighth power of the generator `a` is trivial. -/
-theorem gen_zero_pow_eight : gen 0 ^ 8 = 1 :=
-  relations_gen_zero_gen_one.1
-
-/-- Relation (14.2): the fifth power of the generator `b` is trivial. -/
-theorem gen_one_pow_five : gen 1 ^ 5 = 1 :=
-  relations_gen_zero_gen_one.2.1
-
-/-- Relation (14.3): the fourth power of the product `a * b` is trivial. -/
-theorem gen_zero_mul_gen_one_pow_four : (gen 0 * gen 1) ^ 4 = 1 :=
-  relations_gen_zero_gen_one.2.2.1
-
-/-- Relation (14.4): the square of the generator `a` commutes with the generator `b`. -/
-theorem commute_gen_zero_sq_gen_one : Commute (gen 0 ^ 2) (gen 1) :=
-  (inv_mul_eq_one.1 (by simpa [mul_assoc] using relations_gen_zero_gen_one.2.2.2.1)).symm
-
-/-- Relation (14.5): the third power of the commutator `a⁻¹ * b⁻¹ * a * b`, the commutator of
-`a` and `b` in the convention of the source, is trivial. -/
-theorem commutatorElement_inv_gen_zero_inv_gen_one_pow_three :
-    ⁅(gen 0)⁻¹, (gen 1)⁻¹⁆ ^ 3 = 1 := by
-  simpa [commutatorElement_def] using relations_gen_zero_gen_one.2.2.2.2
+theorem gen_zero_pow_eight : gen 0 ^ 8 = 1 := by
+  simpa using eval_gen_eq_one (.pow (.gen 0) 8)
 
 end TauCeti.Sporadic.Lyons
