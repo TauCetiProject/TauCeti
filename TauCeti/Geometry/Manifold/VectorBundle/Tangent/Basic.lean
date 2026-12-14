@@ -77,7 +77,9 @@ changes and trivializations. For disjoint unions see
   is the vector field with constant coordinates `w` in the canonical trivialization at `x`.
 * `TauCeti.Manifold.inTangentCoordinates_eq_self_of_eq`: a field of linear maps read in the tangent
   coordinates of a point with the same base points is unchanged, and
-  `TauCeti.Manifold.inCoordinates_tangentSpace_self` is the same statement for a single map.
+  `TauCeti.Manifold.inCoordinates_tangentSpace_self` is the same statement for a single map;
+  `TauCeti.Manifold.inCoordinates_tangentSpace_congr` replaces the target base points by equal
+  points.
 * `TauCeti.Manifold.localFrame_trivializationAt_self`: consequently its local frame at `x` is the
   chosen basis of the model space.
 * `TauCeti.Manifold.inverse_mfderiv_extChartAt`: the inverse of the differential of an extended
@@ -366,6 +368,19 @@ theorem inCoordinates_tangentSpace_self {E' H' M' : Type*} [NormedAddCommGroup E
   simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
     symmL_trivializationAt_self]
   exact continuousLinearMapAt_trivializationAt_self y (ϕ v)
+
+/-- Reading a linear map between tangent spaces in the canonical trivializations is unchanged when
+the target base points are replaced by equal points. Every tangent space is the model space, so the
+same map can be read with either choice. -/
+theorem inCoordinates_tangentSpace_congr {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+    [TopologicalSpace M'] [ChartedSpace H' M'] [IsManifold I' 1 M'] {x₀ x : M}
+    {y₀ y y₀' y' : M'} (hy : y = y') (hy₀ : y₀ = y₀')
+    (ϕ : TangentSpace I x →L[𝕜] TangentSpace I' y) :
+    ContinuousLinearMap.inCoordinates E (TangentSpace I) E' (TangentSpace I') x₀ x y₀ y ϕ =
+      ContinuousLinearMap.inCoordinates E (TangentSpace I) E' (TangentSpace I') x₀ x y₀' y' ϕ := by
+  subst hy hy₀
+  rfl
 
 /-- At a point `x` whose base points `f x` and `g x` agree with those of `x₀`, reading `ϕ x` in the
 tangent coordinates of `x₀` changes nothing: both coordinate changes are from a chart to itself. -/
