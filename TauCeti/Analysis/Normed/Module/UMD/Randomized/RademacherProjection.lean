@@ -127,22 +127,31 @@ private theorem randomized_walshLastDifference_le
   rwa [hrandom] at h
 
 /-- An upper randomized cube bound controls the first-order Rademacher projection,
-uniformly over the dimension. The input need not have mean zero, and no lower randomized
-bound or completeness of the fibre is required. -/
+uniformly over all finite coordinate types. The input need not have mean zero, and no lower
+randomized bound or completeness of the fibre is required. -/
 theorem CubeRandomBound.eLpNorm_rademacherProjection_le
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {p : ℝ≥0∞} {C : ℝ≥0} (hC : CubeRandomBound E true p C)
-    (hp : 1 ≤ p) (hptop : p ≠ ∞) {n : ℕ} (f : (Fin n → ZMod 2) → E) :
+    (hp : 1 ≤ p) (hptop : p ≠ ∞) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (f : (ι → ZMod 2) → E) :
     eLpNorm (rademacherProjection f) p (uniformOn Set.univ) ≤
-      C * eLpNorm f p (uniformOn Set.univ) :=
-  (eLpNorm_rademacherProjection_le_rademacherELpNorm f hp hptop).trans
-    (randomized_walshLastDifference_le hC hp f)
+      C * eLpNorm f p (uniformOn Set.univ) := by
+  let e := Equiv.piCongrLeft (fun _ ↦ ZMod 2) (Fintype.equivFin ι).symm
+  have he (g : (ι → ZMod 2) → E) :
+      eLpNorm (g ∘ e) p (uniformOn Set.univ) = eLpNorm g p (uniformOn Set.univ) :=
+    eLpNorm_comp_measurePreserving .of_discrete
+      (e.measurePreserving_uniformOn_univ .of_discrete)
+  have h := (eLpNorm_rademacherProjection_le_rademacherELpNorm (f ∘ e) hp hptop).trans
+    (randomized_walshLastDifference_le hC hp (f ∘ e))
+  rw [(Fintype.equivFin ι).symm.rademacherProjection_comp_piCongrLeft, he, he] at h
+  exact h
 
 /-- The optimal upper dyadic randomized constant bounds every finite Rademacher
 projection at the same exponent. Infinite constants and zero inputs are included. -/
 theorem eLpNorm_rademacherProjection_le_betaCubeRandom_mul
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {p : ℝ≥0∞} (hp : 1 ≤ p) (hptop : p ≠ ∞) {n : ℕ} (f : (Fin n → ZMod 2) → E) :
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hptop : p ≠ ∞) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (f : (ι → ZMod 2) → E) :
     eLpNorm (rademacherProjection f) p (uniformOn Set.univ) ≤
       betaCubeRandom E true p * eLpNorm f p (uniformOn Set.univ) := by
   by_cases hf : eLpNorm f p (uniformOn Set.univ) = 0
