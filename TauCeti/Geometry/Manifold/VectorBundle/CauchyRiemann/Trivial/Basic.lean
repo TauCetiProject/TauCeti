@@ -524,7 +524,7 @@ theorem SmoothAlmostComplexStructure.dbarFunction_ofComplexManifold_clm_apply {E
     map_smul]
   -- The terms carrying the variation of `A` form `∂bar (z ↦ A z (g x))`, which vanishes; `h₃`
   -- reads its value at `v` as the zero form applied to `v`, which is `0`.
-  change _ = (0 : F') at h₃
+  rw [zero_apply] at h₃
   rw [← sub_eq_zero, ← h₃]
   simp only [smul_add]
   abel

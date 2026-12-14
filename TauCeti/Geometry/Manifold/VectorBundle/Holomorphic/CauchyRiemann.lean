@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.LocalFrame
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
@@ -52,9 +51,6 @@ Theorem C.1.10).
 
 ## Main results
 
-* `TauCeti.Manifold.frameCauchyRiemannOperator_eq_symmL_comp_dbarFunction`: on any complex vector
-  bundle over an almost complex manifold, the flat real Cauchy–Riemann operator of the frame of a
-  trivialization `e` is `e.symmL ∘ ∂bar (e σ)`.
 * `TauCeti.dbarSection_eq_symmL_comp_dbarFunction`: `∂bar σ = e.symmL ∘ ∂bar (e σ)` in every
   trivialization `e` of the atlas.
 * `TauCeti.isRealCauchyRiemannOperator_dbarSection` and
@@ -79,47 +75,6 @@ open Bundle Filter Module Set
 open scoped ContDiff Manifold Topology TauCeti.ComplexManifold
 
 noncomputable section
-
-/-! ### The flat Cauchy–Riemann operator of a frame of a complex vector bundle -/
-
-namespace TauCeti.Manifold
-
-open SmoothAlmostComplexStructure
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  {j : SmoothAlmostComplexStructure I M}
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
-  [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
-  [VectorBundle ℝ F V] [VectorBundle ℂ F V] [ContMDiffVectorBundle 1 F V I]
-  {σ : Π x : M, V x} {x : M}
-
-/-- On a complex vector bundle, the flat real Cauchy–Riemann operator of the frame of a
-trivialization `e` is the operator `∂bar` on `F`-valued functions applied to the coordinates
-`z ↦ (e ⟨z, σ z⟩).2` of the section, read back into the bundle by `e.symmL ℝ x`, at points of the
-base set where the section is differentiable. In particular it does not depend on the real basis
-of the model fibre. -/
-theorem frameCauchyRiemannOperator_eq_symmL_comp_dbarFunction {ι : Type*} [Fintype ι]
-    (b : Basis ι ℝ F) (e : Trivialization F (π F V)) [MemTrivializationAtlas e]
-    (hx : x ∈ e.baseSet) (hσ : MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (T% σ) x) :
-    frameCauchyRiemannOperator j b e σ x =
-      (e.symmL ℝ x).comp (j.dbarFunction (fun z ↦ (e ⟨z, σ z⟩).2) x) := by
-  have hg := (e.mdifferentiableAt_section_iff I σ hx).1 hσ
-  have hcoeff (k : ι) : (fun z ↦ e.localFrameCoeff I b k z (σ z)) =ᶠ[𝓝 x]
-      fun z ↦ b.coord k ((e ⟨z, σ z⟩).2) :=
-    eventually_of_mem (e.open_baseSet.mem_nhds hx) fun z hz ↦ by
-      simp only [e.localFrameCoeff_eq_coeff hz, Basis.coord_apply]
-  rw [frameCauchyRiemannOperator_apply, frameCovariantDerivative_eq_symmL_comp b hg.hasMFDerivAt
-    hcoeff, dbarFunction_eq_zeroOnePart]
-  ext v
-  simp only [zeroOnePart_apply, ContinuousLinearMap.comp_apply, map_add, e.symmL_apply_smul hx]
-  -- `mfderiv` and `mvfderiv` of a map into `F` agree: `fromTangentSpace` is the identity of `F`.
-  rfl
-
-end TauCeti.Manifold
 
 namespace TauCeti
 
@@ -146,8 +101,8 @@ local instance : ContMDiffVectorBundle 1 F V 𝓘(ℝ, E) :=
 holomorphic vector bundle, the `∂bar` of the coordinates of a section, read back into the bundle,
 agree at common points of their base sets: the coordinates differ by the holomorphic transition
 `z ↦ e.coordChangeL ℂ e' z`, whose variation has no `(0,1)`-part. -/
-theorem symmL_comp_dbarFunction_eq (e e' : Trivialization F (π F V)) [MemTrivializationAtlas e]
-    [MemTrivializationAtlas e']
+theorem _root_.Bundle.Trivialization.symmL_comp_dbarFunction_eq (e e' : Trivialization F (π F V))
+    [MemTrivializationAtlas e] [MemTrivializationAtlas e']
     (hx : x ∈ e.baseSet) (hx' : x ∈ e'.baseSet)
     (hσ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% σ) x) :
     (e'.symmL ℝ x).comp ((ofComplexManifold E M).dbarFunction (fun z ↦ (e' ⟨z, σ z⟩).2) x) =
@@ -176,7 +131,7 @@ variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
 
 variable [FiniteDimensional ℂ F]
 
-variable (F) in
+variable (E F) in
 /-- **The Cauchy–Riemann operator `∂bar` of a holomorphic vector bundle.** At each point `x` it is
 the `∂bar` of the coordinates of the section in the trivialization `trivializationAt F V x`, read
 back into the fibre `V x` (`TauCeti.dbarSection_eq_symmL_comp_dbarFunction_trivializationAt`).
@@ -186,20 +141,28 @@ def dbarSection (σ : Π x : M, V x) (x : M) : TangentSpace 𝓘(ℝ, E) x →L[
   Manifold.frameCauchyRiemannOperator (ofComplexManifold E M) (Module.finBasis ℝ F)
     (trivializationAt F V x) σ x
 
+variable (E F) in
+/-- At `x`, `∂bar` is the flat real Cauchy–Riemann operator of the frame of
+`trivializationAt F V x` for the basis `Module.finBasis ℝ F`. -/
+theorem dbarSection_def (σ : Π x : M, V x) (x : M) :
+    dbarSection E F σ x = Manifold.frameCauchyRiemannOperator (ofComplexManifold E M)
+      (Module.finBasis ℝ F) (trivializationAt F V x) σ x :=
+  (rfl)
+
 /-- At `x`, `∂bar` is the `∂bar` of the coordinates of the section in `trivializationAt F V x`,
 read back into the fibre. -/
 theorem dbarSection_eq_symmL_comp_dbarFunction_trivializationAt
     (hσ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% σ) x) :
-    dbarSection F σ x = ((trivializationAt F V x).symmL ℝ x).comp
+    dbarSection E F σ x = ((trivializationAt F V x).symmL ℝ x).comp
       ((ofComplexManifold E M).dbarFunction (fun z ↦ (trivializationAt F V x ⟨z, σ z⟩).2) x) := by
-  rw [dbarSection]
+  rw [dbarSection_def]
   exact Manifold.frameCauchyRiemannOperator_eq_symmL_comp_dbarFunction _ _
     (FiberBundle.mem_baseSet_trivializationAt' x) hσ
 
 /-- `∂bar` of a holomorphic vector bundle is a real Cauchy–Riemann operator: at each point it is
 the flat real Cauchy–Riemann operator of the frame of `trivializationAt F V x`. -/
 theorem isRealCauchyRiemannOperator_dbarSection :
-    IsRealCauchyRiemannOperator F (ofComplexManifold E M) (dbarSection (E := E) F (V := V)) where
+    IsRealCauchyRiemannOperator F (ofComplexManifold E M) (dbarSection E F (V := V)) where
   isZeroOneForm _ _ := Manifold.isZeroOneForm_frameCauchyRiemannOperator _
   add hσ hσ' := Manifold.frameCauchyRiemannOperator_add _
     (FiberBundle.mem_baseSet_trivializationAt' _) hσ hσ'
@@ -208,7 +171,7 @@ theorem isRealCauchyRiemannOperator_dbarSection :
 
 /-- `∂bar` of a holomorphic vector bundle is complex linear. -/
 theorem isComplexLinearOperator_dbarSection :
-    IsComplexLinearOperator F (dbarSection (E := E) F (V := V)) := by
+    IsComplexLinearOperator F (dbarSection E F (V := V)) := by
   refine isRealCauchyRiemannOperator_dbarSection.isComplexLinearOperator fun σ x hσ ↦ ?_
   have hx : x ∈ (trivializationAt F V x).baseSet := FiberBundle.mem_baseSet_trivializationAt' x
   -- On the base set, the coordinates of `i • σ` are `i` times those of `σ`.
@@ -236,7 +199,7 @@ theorem isComplexLinearOperator_dbarSection :
 real differentiable, `∂bar` vanishes exactly when the section is holomorphic there. -/
 theorem dbarSection_eq_zero_iff
     (hσ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% σ) x) :
-    dbarSection (E := E) F σ x = 0 ↔
+    dbarSection E F σ x = 0 ↔
       MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% σ) x := by
   have hx : x ∈ (trivializationAt F V x).baseSet := FiberBundle.mem_baseSet_trivializationAt' x
   rw [dbarSection_eq_symmL_comp_dbarFunction_trivializationAt hσ,
@@ -256,10 +219,10 @@ in `e`, read back into the fibre. -/
 theorem dbarSection_eq_symmL_comp_dbarFunction (e : Trivialization F (π F V))
     [MemTrivializationAtlas e] (hx : x ∈ e.baseSet)
     (hσ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% σ) x) :
-    dbarSection F σ x =
+    dbarSection E F σ x =
       (e.symmL ℝ x).comp ((ofComplexManifold E M).dbarFunction (fun z ↦ (e ⟨z, σ z⟩).2) x) := by
   rw [dbarSection_eq_symmL_comp_dbarFunction_trivializationAt hσ,
-    symmL_comp_dbarFunction_eq e _ hx (FiberBundle.mem_baseSet_trivializationAt' x) hσ]
+    e.symmL_comp_dbarFunction_eq _ hx (FiberBundle.mem_baseSet_trivializationAt' x) hσ]
 
 /-- **`∂bar` in any local frame.** On a holomorphic vector bundle, at a point `x` of the base set
 of any trivialization `e` of the atlas, `∂bar` is the flat real Cauchy–Riemann operator of the
@@ -267,7 +230,7 @@ frame of `e` and of any real basis of the model fibre. -/
 theorem dbarSection_eq_frameCauchyRiemannOperator {ι : Type*} [Fintype ι] (b : Basis ι ℝ F)
     (e : Trivialization F (π F V)) [MemTrivializationAtlas e] (hx : x ∈ e.baseSet)
     (hσ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% σ) x) :
-    dbarSection F σ x = Manifold.frameCauchyRiemannOperator (ofComplexManifold E M) b e σ x := by
+    dbarSection E F σ x = Manifold.frameCauchyRiemannOperator (ofComplexManifold E M) b e σ x := by
   rw [dbarSection_eq_symmL_comp_dbarFunction e hx hσ,
     Manifold.frameCauchyRiemannOperator_eq_symmL_comp_dbarFunction b e hx hσ]
 
@@ -277,7 +240,7 @@ real Cauchy–Riemann operator of one local frame
 (`TauCeti.dbarSection_eq_frameCauchyRiemannOperator`), which is smooth. -/
 theorem contMDiffCovariantDerivativeOn_dbarSection [FiniteDimensional ℂ E] {n k : ℕ∞ω}
     [hV : ContMDiffVectorBundle k F V 𝓘(ℂ, E)] (hn : n + 1 ≤ ∞) (hk : n + 1 ≤ k) :
-    ContMDiffCovariantDerivativeOn F n (dbarSection (E := E) F (V := V)) univ := by
+    ContMDiffCovariantDerivativeOn F n (dbarSection E F (V := V)) univ := by
   have : ContMDiffVectorBundle k F V 𝓘(ℝ, E) :=
     ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ hV
   have hn' : n ≤ ∞ := le_self_add.trans hn
@@ -302,7 +265,7 @@ end Bundle
 `M → F`, `∂bar` is the operator `∂bar` on functions. -/
 theorem dbarSection_trivial [FiniteDimensional ℂ F] {σ : M → F} {x : M}
     (hσ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) σ x) :
-    dbarSection (E := E) F (V := Bundle.Trivial M F) σ x =
+    dbarSection E F (V := Bundle.Trivial M F) σ x =
       (ofComplexManifold E M).dbarFunction σ x := by
   rw [dbarSection_eq_symmL_comp_dbarFunction_trivializationAt
     (Trivial.mdifferentiableAt_section_iff.2 hσ)]
