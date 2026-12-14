@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Core.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
 public import TauCeti.Topology.Covering.AssociatedBundle
 import TauCeti.Algebra.Group.Hom.Defs
+import TauCeti.Geometry.Manifold.Quotient.AutomorphyBundle.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Basic
 
 /-!
@@ -101,6 +102,7 @@ holomorphically trivial exactly when `χ = 1`
 public section
 
 open Bundle Filter Module Set Topology
+open TauCeti.AutomorphicBundles (AutomorphyFactor)
 open scoped Manifold ContDiff
 
 namespace IsQuotientCoveringMap
@@ -262,11 +264,16 @@ theorem contMDiffAt_section_associatedCore_iff {y : E}
     {σ : ∀ x, (hp.associatedCore ρ).Fiber x} :
     ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ TotalSpace.mk' F x (σ x)) (p y) ↔
       ContMDiffAt I 𝓘(𝕜, F) m (hp.associatedSectionEquiv ρ σ : E → F) y := by
-  have : MemTrivializationAtlas ((hp.associatedCore ρ).localTriv y) := ⟨⟨y, rfl⟩⟩
-  rw [Trivialization.contMDiffAt_section_iff ((hp.associatedCore ρ).localTriv y)
-      (hp.mem_associatedCore_baseSet_self ρ y),
-    ← hpd.contMDiffAt_comp_iff hm]
-  exact (hp.eventuallyEq_localTriv_associatedSectionEquiv ρ σ y).contMDiffAt_iff
+  let J : AutomorphyFactor G E (F →L[𝕜] F)ˣ := AutomorphyFactor.ofMonoidHom ρ
+  let hJ : ∀ g, Continuous fun y ↦ (J g y).val :=
+    fun g ↦ continuous_const (y := (ρ g).val)
+  have : (hp.automorphyCore J hJ).IsContMDiff IB m := hp.isContMDiff_associatedCore ρ
+  have heq : (hp.associatedSectionEquiv ρ σ : E → F) = hp.automorphySectionEquiv J hJ σ := by
+    funext z
+    exact (hp.associatedSectionEquiv_apply_coe ρ σ z).trans
+      (hp.automorphySectionEquiv_apply_coe J hJ σ z).symm
+  rw [heq]
+  exact hp.contMDiffAt_section_automorphyCore_iff J hJ hpd hm
 
 /-- If `p` is a `C^n` local diffeomorphism and `m ≤ n`, a section of the associated bundle is
 `C^m` exactly when the corresponding equivariant function is `C^m`. -/

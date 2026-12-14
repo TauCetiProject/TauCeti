@@ -9,6 +9,9 @@ public import Mathlib.Geometry.Manifold.Immersion
 public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import Mathlib.Topology.Algebra.Module.Star
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import Mathlib.Geometry.Manifold.Algebra.SMul
+import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 
 /-!
@@ -121,3 +124,66 @@ theorem contMDiff_star : ContMDiff 𝓘(𝕜, R) 𝓘(𝕜, R) k (star : Rˣ →
 end Star
 
 end Units
+
+section FiniteCoordinates
+
+open scoped Matrix Matrix.Norms.Operator
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {n : ℕ∞ω} {ι : Type*} [Fintype ι]
+
+/-- A `C^n` family of invertible endomorphisms of a finite coordinate space has `C^n` inverses.
+The adjugate formula works over any nontrivially normed field. -/
+theorem ContMDiff.units_inv_pi {u : M → ((ι → 𝕜) →L[𝕜] ι → 𝕜)ˣ}
+    (hu : ContMDiff I 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun x ↦ (u x).val) :
+    ContMDiff I 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun x ↦ (u x)⁻¹.val := by
+  classical
+  let T : ((ι → 𝕜) →L[𝕜] ι → 𝕜) →+* Matrix ι ι 𝕜 :=
+    LinearMap.toMatrixAlgEquiv'.toRingHom.comp ContinuousLinearMap.toLinearMapRingHom
+  let U (x : M) := Units.map T.toMonoidHom (u x)
+  let A (x : M) := (U x).val
+  let C := (Matrix.ofContinuousLinearEquiv 𝕜 : (ι → ι → 𝕜) ≃L[𝕜] Matrix ι ι 𝕜)
+  have he (i j : ι) : ContMDiff I 𝓘(𝕜) n fun x ↦ A x i j := by
+    have h := (ContinuousLinearMap.proj i : (ι → 𝕜) →L[𝕜] 𝕜).contMDiff.comp
+      (hu.clm_apply (contMDiff_const (c := (Pi.single j 1 : ι → 𝕜))))
+    refine h.congr fun x ↦ ?_
+    exact LinearMap.toMatrixAlgEquiv'_apply (u x).val.toLinearMap i j
+  have hA : ContMDiff I 𝓘(𝕜, ι → ι → 𝕜) n (fun x i j ↦ A x i j) :=
+    contMDiff_pi_module_iff.2 fun i ↦ contMDiff_pi_module_iff.2 (he i)
+  have hdet : ContMDiff 𝓘(𝕜, ι → ι → 𝕜) 𝓘(𝕜) n
+      (fun a : ι → ι → 𝕜 ↦ (Matrix.of a).det) := by
+    apply contMDiff_iff_contDiff.2
+    simpa only [C, Matrix.coe_ofContinuousLinearEquiv, Function.comp_def] using
+      Matrix.contDiff_det (r := n) |>.comp C.contDiff
+  have hd : ContMDiff I 𝓘(𝕜) n fun x ↦ (A x).det⁻¹ :=
+    (hdet.comp hA).inv₀ fun x ↦ (Matrix.isUnits_det_units (U x)).ne_zero
+  have hadj : ContMDiff I 𝓘(𝕜, ι → ι → 𝕜) n (fun x i j ↦ (A x).adjugate i j) := by
+    refine contMDiff_pi_module_iff.2 fun i ↦ contMDiff_pi_module_iff.2 fun j ↦ ?_
+    simp only [Matrix.adjugate_apply]
+    have hrow : ContMDiff I 𝓘(𝕜, ι → ι → 𝕜) n
+        (fun x k l ↦ (A x).updateRow j (Pi.single i 1) k l) := by
+      refine contMDiff_pi_module_iff.2 fun k ↦ contMDiff_pi_module_iff.2 fun l ↦ ?_
+      by_cases h : k = j
+      · subst k
+        simpa only [Matrix.updateRow_apply, ite_true] using
+          (contMDiff_const (c := (Pi.single i (1 : 𝕜) : ι → 𝕜) l) : ContMDiff I 𝓘(𝕜) n _)
+      · simpa only [Matrix.updateRow_apply, h, Bool.false_eq_true, ite_false] using he k l
+    exact hdet.comp hrow
+  let hmul := Matrix.isBoundedBilinearMap_mulVec (𝕜 := 𝕜) (α := 𝕜) (m := ι) (n := ι)
+  let L := hmul.toContinuousLinearMap
+  refine ((L.comp C.toContinuousLinearMap).contMDiff.comp (hd.smul hadj)).congr fun x ↦ ?_
+  -- Coercion from matrix units identifies the adjugate formula with inversion of operators.
+  have hU : ((A x)⁻¹ : Matrix ι ι 𝕜) = T (u x)⁻¹.val := by
+    rw [← Matrix.coe_units_inv (U x)]
+    exact (congrArg Units.val (map_inv (Units.map T.toMonoidHom) (u x))).symm
+  ext v : 1
+  symm
+  simp only [Function.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    L, IsBoundedBilinearMap.toContinuousLinearMap_apply, C, Matrix.coe_ofContinuousLinearEquiv]
+  change ((A x).det⁻¹ • (A x).adjugate) *ᵥ v = (u x)⁻¹.val v
+  rw [← Ring.inverse_eq_inv, ← Matrix.inv_def, hU]
+  exact LinearMap.toMatrix'_mulVec _ _
+
+end FiniteCoordinates

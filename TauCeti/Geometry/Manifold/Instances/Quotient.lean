@@ -169,7 +169,7 @@ theorem contMDiff_chartedSpaceOfRightInverse [IsManifold I n M]
 include hg in
 /-- A local inverse of a local homeomorphism with `C^n` local deck transformations is `C^n` on its
 source, for the charts the map pushes forward from a `C^n` manifold. -/
-private theorem contMDiffOn_localInverseAt [IsManifold I n M]
+private theorem contMDiffOn_localInverseAt_chartedSpaceOfRightInverse [IsManifold I n M]
     (hdeck : ∀ z w, f z = f w → ∃ φ : M → M, ContMDiffAt I I n φ z ∧ φ z = w ∧ f ∘ φ =ᶠ[𝓝 z] f)
     (x : M) :
     letI := hf.chartedSpaceOfRightInverse (H := H) hg
@@ -213,7 +213,7 @@ theorem isLocalDiffeomorph_chartedSpaceOfRightInverse [IsManifold I n M]
       open_source := L.open_target
       open_target := L.open_source
       contMDiffOn_toFun := (hf.contMDiff_chartedSpaceOfRightInverse hg hdeck).contMDiffOn
-      contMDiffOn_invFun := hf.contMDiffOn_localInverseAt hg hdeck x }
+      contMDiffOn_invFun := hf.contMDiffOn_localInverseAt_chartedSpaceOfRightInverse hg hdeck x }
   exact Φ.isLocalDiffeomorphAt I I n hf.self_mem_localInverseAt_target
 
 end IsLocalHomeomorph
