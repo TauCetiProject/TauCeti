@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
 
 /-!
