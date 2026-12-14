@@ -12,14 +12,15 @@ public import TauCeti.Data.Nat.ExactDivisor
 
 The exact divisors of `N ≠ 0` are the products `∏ p ∈ s, p ^ v_p(N)` for the subsets `s` of
 `N.primeFactors` (`TauCeti.Nat.ExactDivisor.primeFactorsEquiv`). So a product, or a sum, over the
-exact divisors of `N` is a product, or a sum, over the powerset of `N.primeFactors`.
+exact divisors of `N` is a product, or a sum, over the powerset of `N.primeFactors`. Mathlib's
+`Nat.sum_divisors_filter_squarefree` is the analogue for the squarefree divisors of `N`.
 
 ## Main statements
 
-* `TauCeti.Nat.prodPrimePow_def`: `prodPrimePow N s = ∏ p ∈ s, p ^ v_p(N)`.
 * `TauCeti.Nat.prod_divisors_filter_isExactDivisor`,
   `TauCeti.Nat.sum_divisors_filter_isExactDivisor`: for `N ≠ 0`,
-  `∏ d ∈ N.divisors with d ∥ N, f d = ∏ s ∈ N.primeFactors.powerset, f (∏ p ∈ s, p ^ v_p(N))`,
+  `∏ d ∈ N.divisors with IsExactDivisor d N, f d =
+    ∏ s ∈ N.primeFactors.powerset, f (∏ p ∈ s, p ^ v_p(N))`,
   and the same for sums.
 -/
 
@@ -31,14 +32,6 @@ namespace Nat
 
 variable {N : ℕ}
 
-/-- `prodPrimePow N s` is the product `∏ p ∈ s, p ^ v_p(N)` of the maximal prime powers of `N`
-at the members of `s`. -/
-theorem prodPrimePow_def {s : Finset ℕ} :
-    prodPrimePow N s = ∏ p ∈ s, p ^ N.factorization p := by
-  induction s using Finset.induction_on with
-  | empty => rw [prodPrimePow_empty, Finset.prod_empty]
-  | insert q s hq ih => rw [prodPrimePow_insert hq, Finset.prod_insert hq, ih]
-
 /-- **A product over the exact divisors of `N ≠ 0` is a product over the subsets of
 `N.primeFactors`**: the subset `s` gives the exact divisor `prodPrimePow N s`. -/
 @[to_additive /-- **A sum over the exact divisors of `N ≠ 0` is a sum over the subsets of
@@ -47,14 +40,17 @@ theorem prod_divisors_filter_isExactDivisor {M : Type*} [CommMonoid M] (hN : N �
     (f : ℕ → M) :
     ∏ d ∈ N.divisors with IsExactDivisor d N, f d =
       ∏ s ∈ N.primeFactors.powerset, f (prodPrimePow N s) := by
-  refine Finset.prod_nbij' (·.primeFactors) (prodPrimePow N) (fun d hd ↦ ?_) (fun s _ ↦ ?_)
-    (fun d hd ↦ ?_) (fun s hs ↦ ?_) (fun d hd ↦ ?_)
-  · exact Finset.mem_powerset.mpr (Finset.mem_filter.mp hd).2.primeFactors_subset
-  · exact Finset.mem_filter.mpr
-      ⟨Nat.mem_divisors.mpr ⟨isExactDivisor_prodPrimePow.dvd, hN⟩, isExactDivisor_prodPrimePow⟩
-  · exact (Finset.mem_filter.mp hd).2.prodPrimePow_primeFactors
-  · exact primeFactors_prodPrimePow.trans (Finset.inter_eq_left.mpr (Finset.mem_powerset.mp hs))
-  · rw [(Finset.mem_filter.mp hd).2.prodPrimePow_primeFactors]
+  let e : {d // d ∈ N.divisors.filter (IsExactDivisor · N)} ≃ ExactDivisor N :=
+    { toFun d := ⟨d.val, (Finset.mem_filter.mp d.property).2⟩
+      invFun Q := ⟨Q.val, Finset.mem_filter.mpr
+        ⟨Nat.mem_divisors.mpr ⟨Q.property.dvd, hN⟩, Q.property⟩⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  rw [← Finset.prod_coe_sort, ← Finset.prod_coe_sort N.primeFactors.powerset]
+  refine (Fintype.prod_equiv ((e.trans (ExactDivisor.primeFactorsEquiv N)).trans
+    (Equiv.subtypeEquivRight fun _ ↦ Finset.mem_powerset.symm)).symm _ _ fun s ↦ ?_).symm
+  exact congrArg f
+    (ExactDivisor.val_primeFactorsEquiv_symm ⟨s.val, Finset.mem_powerset.mp s.property⟩).symm
 
 end Nat
 

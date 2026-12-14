@@ -271,6 +271,11 @@ def prodPrimePow (N : ℕ) (s : Finset ℕ) : ℕ := ∏ p ∈ s, p ^ N.factoriz
 
 variable {s t : Finset ℕ}
 
+/-- `prodPrimePow N s` is the product `∏ p ∈ s, p ^ v_p(N)`. Each member of
+`s ∩ N.primeFactors` contributes its maximal prime power in `N`, and each other member of `s`
+contributes `1`. -/
+theorem prodPrimePow_def : prodPrimePow N s = ∏ p ∈ s, p ^ N.factorization p := (rfl)
+
 /-- The empty set cuts out the exact divisor `1`. -/
 @[simp]
 theorem prodPrimePow_empty : prodPrimePow N ∅ = 1 := Finset.prod_empty
