@@ -40,7 +40,6 @@ pairing (`TopCat.torsionLinkingPairing_symm`). With `j = n - i - 1` the sign is
 
 ## Main definitions
 
-* `TauCeti.HomologicalOrientation.torsionPoincareDualEquiv`: Poincaré duality on torsion subgroups.
 * `TauCeti.HomologicalOrientation.linkingForm`: the linking form on the torsion of integral
   homology.
 
@@ -72,27 +71,6 @@ attribute [local instance] MonoidalPreadditive.monoidalLinearInt
 variable {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M]
   {n : ℕ} (o : HomologicalOrientation M E n) (hn : finrank ℝ E = n)
-
-/-- **Poincaré duality on torsion subgroups**: for a closed oriented manifold `M` of dimension
-`n = p + q`, capping with the fundamental class `[M]` restricts to an isomorphism
-`Tors Hᵖ(M; ℤ) ≃ Tors H_q(M; ℤ)`. -/
-def torsionPoincareDualEquiv {p q : ℕ} (h : p + q = n) :
-    AddCommGroup.torsion ((TopCat.of M).integralCohomology p) ≃+
-      AddCommGroup.torsion (((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj
-        (ModuleCat.of ℤ ℤ)).obj (TopCat.of M)) :=
-  let e := AddEquiv.ofBijective _
-    (o.bijective_singularCapAddHom_fundamentalClass hn (ModuleCat.of ℤ ℤ) p q h)
-  (e.addSubgroupMap _).trans (AddEquiv.addSubgroupCongr e.map_torsion)
-
-/-- The Poincaré dual of a torsion class `α` is the cap product `[M] ⌢ α`. -/
-@[simp]
-theorem coe_torsionPoincareDualEquiv_apply {p q : ℕ} (h : p + q = n)
-    (α : AddCommGroup.torsion ((TopCat.of M).integralCohomology p)) :
-    (o.torsionPoincareDualEquiv hn h α : ((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj
-        (ModuleCat.of ℤ ℤ)).obj (TopCat.of M)) =
-      (TopCat.of M).singularCapAddHom ℤ (ρ_ _).inv (ρ_ (ModuleCat.of ℤ ℤ)).hom h
-        (o.fundamentalClass hn) α :=
-  (rfl)
 
 /-- **The linking form** of a closed oriented manifold `M` of dimension `n = i + j + 1`: the
 biadditive map `Tors Hᵢ(M; ℤ) × Tors Hⱼ(M; ℤ) → ℚ/ℤ` sending `([M] ⌢ α, [M] ⌢ β)` to the torsion
