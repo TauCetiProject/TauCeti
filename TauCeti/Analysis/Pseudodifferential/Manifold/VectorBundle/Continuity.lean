@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Distribution
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.CompactSpace
 
 /-!
 # Pseudodifferential operators are continuous on smooth sections
@@ -60,16 +59,6 @@ variable {n : ℕ}
   [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
-
-/-- On a compact manifold, a pseudodifferential operator acts on the bundle test of a smooth
-section as it acts on the section. -/
-@[simp]
-theorem BundleTest.sectionPseudodifferentialCLM_ofCompactSpace
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    BundleTest.sectionPseudodifferentialCLM P hP (BundleTest.ofCompactSpace _ V E s) =
-      BundleTest.ofCompactSpace _ W F (P s) :=
-  BundleTest.ext fun x ↦ by simp
 
 /-- **Pseudodifferential operators are continuous on smooth sections.** On a compact manifold, a
 classical pseudodifferential operator `P : Γ(E) → Γ(F)` is continuous for the `C^∞` topologies

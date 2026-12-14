@@ -136,23 +136,9 @@ theorem exists_finiteAtlasSeminorm_primitiveSelectorSection_le [Fintype ι] [Fin
     (j : ℕ) :
     ∃ r : ℕ, ∃ C : ℝ, ∀ η,
       finiteAtlasSeminorm e' U' hU' c' K' j (by simp) (primitiveSelectorSection o hkl hkl' η) ≤
-        C * finiteAtlasSeminorm e U hU c K (j + r) (by simp) η := by
-  let := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e U hU
-  let := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e' U' hU'
-  -- The seminorm `η ↦ ‖S η‖_{C^j}` is continuous, so it is bounded by finitely many `C^l` norms.
-  obtain ⟨s, C, -, hC⟩ := Seminorm.bound_of_continuous
-    (withSeminorms_finiteAtlasSeminorm_infty e U hU hK)
-    ((finiteAtlasSeminorm e' U' hU' c' K' j (by simp)).comp (primitiveSelectorSection o hkl hkl'))
-    (((withSeminorms_finiteAtlasSeminorm_infty e' U' hU' hK').continuous_seminorm j).comp
-      (continuous_primitiveSelectorSection o hkl hkl' e U hU (cover_of_extChartAt_cover hK) e' U'
-        hU' (cover_of_extChartAt_cover hK')))
-  -- These norms are at most the norm of order `j + s.sup id`, the finite-atlas norms increasing
-  -- with the order.
-  refine ⟨s.sup id, C, fun η ↦ (hC η).trans ?_⟩
-  rw [_root_.smul_apply, NNReal.smul_def, smul_eq_mul]
-  gcongr
-  refine Seminorm.le_def.1 (Finset.sup_le fun i hi ↦ ?_) η
-  exact finiteAtlasSeminorm_le_of_le e U hU c K
-    ((Finset.le_sup (f := id) hi).trans (Nat.le_add_left _ _)) (by simp)
+        C * finiteAtlasSeminorm e U hU c K (j + r) (by simp) η :=
+  exists_finiteAtlasSeminorm_le_of_continuous e U hU hK e' U' hU' c' K' _
+    (continuous_primitiveSelectorSection o hkl hkl' e U hU (cover_of_extChartAt_cover hK) e' U' hU'
+      (cover_of_extChartAt_cover hK')) j
 
 end TauCeti
