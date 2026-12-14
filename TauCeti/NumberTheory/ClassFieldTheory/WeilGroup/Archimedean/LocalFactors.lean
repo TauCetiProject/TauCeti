@@ -116,7 +116,7 @@ private theorem val_signUnit : (signUnit : RealWeilRepRing) = sign :=
   rfl
 
 private theorem signUnit_inv : signUnit⁻¹ = signUnit :=
-  rfl
+  inv_eq_of_mul_eq_one_right (Units.ext (by simp [val_signUnit]))
 
 private theorem signUnit_zpow_two : signUnit ^ (2 : ℤ) = 1 :=
   Units.ext (by simp [val_signUnit])
@@ -153,8 +153,8 @@ theorem det_sign : det sign = sign := by
 /-- `det I_w = e ^ (|w| + 1)`; for `w = 0` this is `det (1 + e) = e`. -/
 @[simp]
 theorem det_ind (w : ℤ) : det (ind w) = sign ^ (w.natAbs + 1) := by
-  rw [det_apply, exponent_ind, ← Nat.cast_succ, zpow_natCast, Units.val_pow_eq_pow_val,
-    val_signUnit]
+  rw [det_apply, exponent_ind, ← val_signUnit]
+  norm_cast
 
 /-- `det I_w = 1` for odd `w`. -/
 theorem det_ind_of_odd {w : ℤ} (hw : Odd w) : det (ind w) = 1 := by
@@ -169,7 +169,7 @@ theorem det_ind_of_even {w : ℤ} (hw : Even w) : det (ind w) = sign := by
 /-- A virtual representation and its negative have the same determinant. -/
 @[simp]
 theorem det_neg (x : RealWeilRepRing) : det (-x) = det x := by
-  rw [det_apply, det_apply, map_neg, zpow_neg, ← inv_zpow, signUnit_inv]
+  simp [det_apply, ← inv_zpow, signUnit_inv]
 
 /-- Every determinant is one of the one-dimensional classes `1` and `e`. -/
 theorem det_eq_one_or_eq_sign (x : RealWeilRepRing) : det x = 1 ∨ det x = sign := by
@@ -326,7 +326,7 @@ theorem epsilonFactor_ind (w : ℤ) : epsilonFactor (ind w) = I ^ (w.natAbs + 1)
 
 private theorem epsilonFactor_pow (x : RealWeilRepRing) (n : ℕ) :
     epsilonFactor x ^ n = (I ^ n) ^ exponent x := by
-  rw [epsilonFactor_apply, ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast]
+  simp [epsilonFactor_apply, ← zpow_natCast, ← zpow_mul, mul_comm]
 
 /-- Every ε-factor is a fourth root of unity. -/
 theorem epsilonFactor_pow_four (x : RealWeilRepRing) : epsilonFactor x ^ 4 = 1 := by
@@ -335,10 +335,7 @@ theorem epsilonFactor_pow_four (x : RealWeilRepRing) : epsilonFactor x ^ 4 = 1 :
 /-- `ε(x)` is `±1` exactly when `det x = 1`; otherwise `det x = e` and `ε(x)` is `±i`. -/
 theorem epsilonFactor_sq_eq_one_iff (x : RealWeilRepRing) :
     epsilonFactor x ^ 2 = 1 ↔ det x = 1 := by
-  rw [epsilonFactor_pow, det_apply, Units.val_eq_one, signUnit_zpow_eq_one_iff, I_sq]
-  obtain ⟨n, h | h⟩ := Int.even_or_odd' (exponent x)
-  · simp [h, zpow_mul]
-  · rw [h, zpow_add_one₀ (neg_ne_zero.2 one_ne_zero), zpow_mul]
-    simp [CharZero.neg_eq_self_iff]
+  simp [epsilonFactor_pow, det_apply, signUnit_zpow_eq_one_iff, neg_one_zpow_eq_ite,
+    CharZero.neg_eq_self_iff]
 
 end TauCeti.ClassFieldTheory.RealWeilRepRing
