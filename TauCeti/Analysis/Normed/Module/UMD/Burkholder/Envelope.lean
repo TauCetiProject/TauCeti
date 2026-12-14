@@ -342,14 +342,11 @@ theorem CubeBound.burkholderEnvelope_smul_nonpos {q : ℝ} (hq : 0 < q)
     (hC : CubeBound 𝕜 E (.ofReal q) C) (x : E) {c : 𝕜} (hc : ‖c‖ = 1) :
     burkholderEnvelope 𝕜 q C x (c • x) ≤ 0 := by
   have h := (hC.zigzagConcave_burkholderEnvelope hq).concaveOn (0 : E) 0 hc
-  have hmid := h.2 (mem_univ x) (mem_univ (-x))
-    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-    (by norm_num : (1 / 2 : ℝ) + 1 / 2 = 1)
+  have hmid := h.ge_on_segment (mem_univ x) (mem_univ (-x)) (midpoint_mem_segment x (-x))
   have heven := hC.burkholderEnvelope_smul hq (-1 : 𝕜) x (c • x)
   simp only [neg_one_smul, norm_neg, norm_one, Real.one_rpow, one_mul] at heven
-  simp only [zero_add, smul_neg, add_neg_cancel, smul_zero,
-    hC.burkholderEnvelope_zero hq, heven, smul_eq_mul] at hmid
-  linarith
+  simpa only [midpoint_self_neg, zero_add, smul_neg, smul_zero,
+    hC.burkholderEnvelope_zero hq, heven, min_self] using hmid
 
 /-- A cube bound is characterized by a normalized, homogeneous, separately phase-invariant
 zigzag-concave majorant, with no change in its constant. -/

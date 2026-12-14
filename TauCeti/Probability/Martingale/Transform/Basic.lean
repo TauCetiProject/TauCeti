@@ -258,37 +258,37 @@ end Lp
 
 section PhaseApproximation
 
-variable [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+variable [SeminormedAddGroup 𝕜] [NormedAddCommGroup E] [DistribSMul 𝕜 E]
+  [IsBoundedSMul 𝕜 E]
   {m : MeasurableSpace Ω} {μ : Measure Ω} {p : ℝ≥0∞}
 
 /-- If all path values through time `n` are within `δ` in Lᵖ, their transforms by the
-same deterministic coefficients of norm at most one are within `(1 + 2 * n) * δ`.
-No martingale or measurability assumptions are needed. -/
+same a.e. strongly measurable coefficients of a.e. norm at most one are within
+`(1 + 2 * n) * δ`. No martingale or path measurability assumptions are needed. -/
 theorem eLpNorm_scalarTransform_sub_le_of_norm_le_one {f g : ℕ → Ω → E} (hp : 1 ≤ p)
-    (n : ℕ) (c : ℕ → 𝕜) (hc : ∀ j ≤ n, ‖c j‖ ≤ 1) {δ : ℝ≥0∞}
+    (n : ℕ) (v : ℕ → Ω → 𝕜) (hv : ∀ j ≤ n, AEStronglyMeasurable (v j) μ)
+    (hc : ∀ j ≤ n, ∀ᵐ ω ∂μ, ‖v j ω‖ ≤ 1) {δ : ℝ≥0∞}
     (herr : ∀ j ≤ n, eLpNorm (f j - g j) p μ ≤ δ) :
-    eLpNorm (scalarTransform (fun j _ ↦ c j) f n -
-      scalarTransform (fun j _ ↦ c j) g n) p μ ≤ (1 + 2 * n) * δ := by
+    eLpNorm (scalarTransform v f n - scalarTransform v g n) p μ ≤ (1 + 2 * n) * δ := by
   have hnorm (j : ℕ) (hj : j ≤ n) (u : Ω → E) :
-      eLpNorm (c j • u) p μ ≤ eLpNorm u p μ := by
-    rw [Pi.smul_def]
+      eLpNorm (v j • u) p μ ≤ eLpNorm u p μ := by
+    rw [Pi.smul_def']
     simpa only [ENNReal.ofReal_one, one_mul] using
-      eLpNorm_smul_le_of_ae_norm_le (μ := μ) (φ := fun _ : Ω ↦ c j)
-        aestronglyMeasurable_const (.of_forall fun _ ↦ hc j hj) u p
-  have hinit : eLpNorm ((fun _ : Ω ↦ c 0) • f 0 - (fun _ : Ω ↦ c 0) • g 0) p μ ≤ δ := by
-    have heq : (fun _ : Ω ↦ c 0) • f 0 - (fun _ : Ω ↦ c 0) • g 0 =
-        c 0 • (f 0 - g 0) := by ext ω; simp [smul_sub]
+      eLpNorm_smul_le_of_ae_norm_le (hv j hj) (hc j hj) u p
+  have hinit : eLpNorm (v 0 • f 0 - v 0 • g 0) p μ ≤ δ := by
+    have heq : v 0 • f 0 - v 0 • g 0 = v 0 • (f 0 - g 0) := by
+      ext ω
+      simp [smul_sub]
     rw [heq]
     exact (hnorm 0 (Nat.zero_le n) _).trans (herr 0 (Nat.zero_le n))
   have hstep (j : ℕ) (hj : j ∈ Finset.range n) :
-      eLpNorm ((fun _ : Ω ↦ c (j + 1)) • (f (j + 1) - f j) -
-        (fun _ : Ω ↦ c (j + 1)) • (g (j + 1) - g j)) p μ ≤ δ + δ := by
+      eLpNorm (v (j + 1) • (f (j + 1) - f j) -
+        v (j + 1) • (g (j + 1) - g j)) p μ ≤ δ + δ := by
     have hjn := Finset.mem_range.mp hj
-    have heq : (fun _ : Ω ↦ c (j + 1)) • (f (j + 1) - f j) -
-        (fun _ : Ω ↦ c (j + 1)) • (g (j + 1) - g j) =
-        c (j + 1) • ((f (j + 1) - g (j + 1)) - (f j - g j)) := by
+    have heq : v (j + 1) • (f (j + 1) - f j) - v (j + 1) • (g (j + 1) - g j) =
+        v (j + 1) • ((f (j + 1) - g (j + 1)) - (f j - g j)) := by
       ext ω
-      simp only [Pi.sub_apply, Pi.smul_apply, Pi.smul_apply', smul_sub]
+      simp only [Pi.sub_apply, Pi.smul_apply', smul_sub]
       abel
     rw [heq]
     exact (hnorm (j + 1) (by omega) _).trans
