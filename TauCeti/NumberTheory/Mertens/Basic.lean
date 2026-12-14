@@ -94,6 +94,8 @@ bounds when any finite set of primes is removed from the product.
   `TauCeti.prod_primesBelow_one_sub_inv_le_two_mul`:
   the Euler factors `1 - p⁻¹` lie in `[1 / 2, 1]`, so the partial products `∏_{p < n} (1 - p⁻¹)`
   are positive, decrease in `n`, and at most halve when `n` grows by one.
+* `TauCeti.exists_pos_prod_primesBelow_ceil_one_sub_inv_bounds`: two-sided `1 / log y`
+  comparison for the strict partial product `∏_{p < ⌈y⌉₊} (1 - p⁻¹)` on `y ≥ 2`.
 
 ## References
 
@@ -963,5 +965,22 @@ theorem prod_primesBelow_one_sub_inv_le_two_mul (n : ℕ) :
   · rw [prod_insert (Nat.notMem_primesBelow n)]
     nlinarith [hn.one_sub_inv_mem_Icc.1]
   · linarith
+
+/-- **Two-sided `1 / log y` comparison for the strict partial Euler product.** There exist
+positive constants `c₁, c₂` such that for all `y ≥ 2`,
+`c₁ / log y ≤ ∏_{p < ⌈y⌉₊} (1 - p⁻¹) ≤ c₂ / log y`. -/
+theorem exists_pos_prod_primesBelow_ceil_one_sub_inv_bounds :
+    ∃ c₁ c₂ : ℝ, 0 < c₁ ∧ 0 < c₂ ∧ ∀ y : ℝ, 2 ≤ y →
+      c₁ / Real.log y ≤ ∏ p ∈ Nat.primesBelow ⌈y⌉₊, (1 - (p : ℝ)⁻¹) ∧
+        ∏ p ∈ Nat.primesBelow ⌈y⌉₊, (1 - (p : ℝ)⁻¹) ≤ c₂ / Real.log y := by
+  obtain ⟨c₁, c₂, hc₁, hc₂, hM⟩ := exists_pos_prod_primesLE_one_sub_inv_bounds
+  refine ⟨c₁, 2 * c₂, hc₁, by positivity, fun y hy ↦ ⟨(hM y hy).1.trans ?_, ?_⟩⟩
+  · rw [Nat.primesLE]
+    exact antitone_prod_primesBelow_one_sub_inv (Nat.ceil_le_floor_add_one y)
+  · rw [mul_div_assoc]
+    refine (prod_primesBelow_one_sub_inv_le_two_mul _).trans
+      (mul_le_mul_of_nonneg_left (le_trans ?_ (hM y hy).2) zero_le_two)
+    rw [Nat.primesLE]
+    exact antitone_prod_primesBelow_one_sub_inv (Nat.add_le_add_right (Nat.floor_le_ceil y) 1)
 
 end TauCeti

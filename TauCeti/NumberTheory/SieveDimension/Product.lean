@@ -209,23 +209,8 @@ from the two-sided Mertens estimate `∏_{p ≤ y} (1 - 1 / p) ≍ 1 / log y`. -
 theorem exists_hasProductSieveDimension_inv :
     ∃ K : ℝ, ∀ P : Set ℕ, HasProductSieveDimension P (fun p ↦ (p : ℝ)⁻¹) 1 K := by
   classical
-  obtain ⟨c₁, c₂, hc₁, hc₂, hM⟩ := exists_pos_prod_primesLE_one_sub_inv_bounds
-  have primesLE_eq (n : ℕ) : Nat.primesLE n = Nat.primesBelow (n + 1) := by
-    simp [Nat.primesBelow_eq_primesLE_sub_one]
-  -- The partial Euler product below `⌈y⌉₊` is comparable to `1 / log y`.
-  have hlo (y : ℝ) (hy : 2 ≤ y) :
-      c₁ / Real.log y ≤ ∏ p ∈ Nat.primesBelow ⌈y⌉₊, (1 - (p : ℝ)⁻¹) := by
-    refine (hM y hy).1.trans ?_
-    rw [primesLE_eq]
-    exact antitone_prod_primesBelow_one_sub_inv (Nat.ceil_le_floor_add_one y)
-  have hhi (y : ℝ) (hy : 2 ≤ y) :
-      ∏ p ∈ Nat.primesBelow ⌈y⌉₊, (1 - (p : ℝ)⁻¹) ≤ 2 * (c₂ / Real.log y) := by
-    refine (prod_primesBelow_one_sub_inv_le_two_mul _).trans (mul_le_mul_of_nonneg_left ?_
-      zero_le_two)
-    refine le_trans ?_ (hM y hy).2
-    rw [primesLE_eq]
-    exact antitone_prod_primesBelow_one_sub_inv (Nat.add_le_add_right (Nat.floor_le_ceil y) 1)
-  refine ⟨2 * c₂ / c₁, fun P ↦ HasProductSieveDimension.subset (P := Set.univ) ?_
+  obtain ⟨c₁, c₂, hc₁, hc₂, hM⟩ := exists_pos_prod_primesBelow_ceil_one_sub_inv_bounds
+  refine ⟨c₂ / c₁, fun P ↦ HasProductSieveDimension.subset (P := Set.univ) ?_
     (Set.subset_univ P) fun p _ hp _ ↦ ⟨by positivity,
       inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)⟩⟩
   intro w z hw hwz
@@ -245,12 +230,12 @@ theorem exists_hasProductSieveDimension_inv :
   rw [hsplit, ← eq_div_iff hw0.ne'] at hprod
   rw [hprod, inv_div, div_le_iff₀ hz0]
   calc ∏ p ∈ Nat.primesBelow ⌈w⌉₊, (1 - (p : ℝ)⁻¹)
-      ≤ 2 * (c₂ / Real.log w) := hhi w hw
-    _ = 2 * c₂ / c₁ * (Real.log z / Real.log w) * (c₁ / Real.log z) := by
+      ≤ c₂ / Real.log w := (hM w hw).2
+    _ = c₂ / c₁ * (Real.log z / Real.log w) * (c₁ / Real.log z) := by
       field_simp
-    _ ≤ 2 * c₂ / c₁ * (Real.log z / Real.log w) * ∏ p ∈ Nat.primesBelow ⌈z⌉₊,
+    _ ≤ c₂ / c₁ * (Real.log z / Real.log w) * ∏ p ∈ Nat.primesBelow ⌈z⌉₊,
         (1 - (p : ℝ)⁻¹) :=
-      mul_le_mul_of_nonneg_left (hlo z (hw.trans hwz)) (by positivity)
+      mul_le_mul_of_nonneg_left (hM z (hw.trans hwz)).1 (by positivity)
 
 /-! ### Examples -/
 
