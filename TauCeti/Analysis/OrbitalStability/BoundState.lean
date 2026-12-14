@@ -12,7 +12,7 @@ public import Mathlib.Order.LiminfLimsup
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Slope
+import TauCeti.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Coercive
 import TauCeti.LinearAlgebra.BilinearForm.ConstrainedPositivity
 
@@ -77,14 +77,11 @@ theorem hasDerivAt_sub_mul_comp_of_hasFDerivAt_eq_zero {𝓔 𝓠 : X → ℝ} {
     (hφ : HasDerivAt φ φ' ω) (h𝓠 : ContinuousAt (fun ν ↦ 𝓠 (φ ν)) ω) :
     HasDerivAt (fun ν ↦ 𝓔 (φ ν) - ν * 𝓠 (φ ν)) (-𝓠 (φ ω)) ω := by
   -- Split `𝓔 (φ ν) - ν 𝓠 (φ ν)` as `(𝓔 - ω 𝓠) (φ ν) - (ν - ω) 𝓠 (φ ν)`. The first term is
-  -- stationary at `ω`, and the slope of the second at `ω` is `𝓠 (φ ν)`.
+  -- stationary at `ω`, and the second is a product whose factor `ν - ω` vanishes at `ω`, so it
+  -- needs only continuity of `𝓠 ∘ φ`.
   have h₁ := hcrit.comp_hasDerivAt ω hφ
   have h₂ : HasDerivAt (fun ν ↦ (ν - ω) * 𝓠 (φ ν)) (𝓠 (φ ω)) ω := by
-    rw [hasDerivAt_iff_tendsto_slope]
-    refine (h𝓠.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with ν hν
-    rw [slope_def_field, sub_self, zero_mul, sub_zero,
-      mul_div_cancel_left₀ _ (sub_ne_zero.mpr hν)]
+    simpa using ((hasDerivAt_id ω).sub_const ω).smul_of_eq_zero h𝓠 (sub_self ω)
   convert HasDerivAt.sub h₁ h₂ using 1
   · ext ν
     simp only [Pi.sub_apply, comp_apply]
@@ -152,6 +149,7 @@ theorem apply_eq_inner_add_mul_inner_of_hasFDerivAt {𝓔 : X → ℝ} {𝓔' : 
 
 /-! ### Positivity and coercivity of the second variation -/
 
+omit [NormedAddCommGroup X] [NormedSpace ℝ X] in
 /-- **Positivity of the second variation under the charge and phase constraints.** Let `S` be a
 symmetric bilinear form on `X`, and let `χ`, `ψ`, `φ`, `φ'` satisfy:
 
@@ -164,7 +162,8 @@ Then `S p p > 0` for every nonzero `p` orthogonal in `H` to `φ` and `ψ`. For t
 hypotheses follow from Ohta's assumptions (B1) and (B2a), from `S (J φ) = 0`, which is the
 infinitesimal phase invariance, and from `𝔞'' > 0`; the identity for `S φ'` is
 `TauCeti.apply_eq_inner_add_mul_inner_of_hasFDerivAt`. -/
-theorem _root_.LinearMap.BilinForm.apply_self_pos_of_inner_eq_zero {S : LinearMap.BilinForm ℝ X}
+theorem _root_.LinearMap.BilinForm.apply_self_pos_of_inner_eq_zero [AddCommGroup X] [Module ℝ X]
+    {S : LinearMap.BilinForm ℝ X}
     (hS : S.IsSymm)
     {ι : X →ₗ[ℝ] H} {χ ψ φ φ' p : X} {μ : ℝ} (hμ : μ ≠ 0) (hχ : ∀ q, S χ q = μ * ⟪ι χ, ι q⟫)
     (hχψ : ⟪ι χ, ι ψ⟫ = 0)
