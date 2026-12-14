@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.ValuationClass
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
 
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Tactic.Simproc.Factors
 import TauCeti.RingTheory.Localization.Int
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
 
 /-!
 # Valuation classes of orders and the completion over `ℤ[1/Δ]`
@@ -26,9 +26,10 @@ so it tests both the `2`-adic and the `3`-adic valuation. `ℤ[1/12]` inverts th
 
 Over a ring in which `2` is invertible, such as `ℤ[1/2]`, the projector `e_0` onto the odd orders
 is `(3 + 2q - q²) / 4` modulo `P_2` and `(7 + 2q - q² + q³ - 2q⁴ + q⁵) / 8` modulo `P_3`. These
-representatives are idempotent, the second reduces to the first, and both are one at the odd orders
-and zero at the order two. The complementary projector `1 - e_0` has value one at `-1`, but the
-Taylor expansion at one and the restriction to the order one, both injective over `ℤ`, kill it.
+representatives are idempotent, the second reduces to the first, and both are zero modulo `Φ₂`.
+The first is one modulo `Φ₁²` and the second one modulo `Φ₁³ Φ₃`. The complementary projector
+`1 - e_0` has value one at `-1`, but the Taylor expansion at one and the restriction to the order
+one, both injective over `ℤ`, kill it.
 Over `𝔽_2`, where `3` is a unit, the projector onto the orders prime to `3` is `q⁵ + q + 1` modulo
 `P_3`: one modulo `(q + 1)⁴`, zero modulo `Φ₃`, and idempotent.
 
@@ -46,6 +47,17 @@ open Polynomial
 namespace TauCeti.Examples
 
 open CycloCompletion
+
+/-- `P_3 = Φ₁³ Φ₂ Φ₃`: the index `factorialIndex R 3` factors into the cyclotomic polynomials of its
+orders. The coordinate checks below and in the localization checks split it into two coprime
+factors. -/
+theorem coe_factorialIndex_three {R : Type*} [CommRing R] :
+    (factorialIndex R 3 : R[X]) = cyclotomic 1 R ^ 3 * (cyclotomic 2 R * cyclotomic 3 R) := by
+  rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
+    show Finset.Ioc 0 3 = {1, 2, 3} by decide,
+    Finset.prod_insert (by decide : (1 : ℕ) ∉ ({2, 3} : Finset ℕ)),
+    Finset.prod_pair (by norm_num : (2 : ℕ) ≠ 3)]
+  norm_num
 
 /-- The primes inverted in `ℤ[1/Δ]`: no prime is a unit of `ℤ[1/1]`, while `2` is a unit of
 `ℤ[1/6]` and `5` is not. -/
@@ -156,11 +168,7 @@ example :
     (cyclotomic_mem_cycloIndex (S := {n | 0 < n}) (by simp))⟩)
     (g := ⟨cyclotomic 2 R, cyclotomic_mem_cycloIndex (S := {n | 0 < n}) (by simp)⟩)
     (dvd_of_eq ?_) ?_ ?_ ?_).trans (proj_fromPoly _ _)
-  · rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
-      show Finset.Ioc 0 3 = {1, 2, 3} by decide,
-      Finset.prod_insert (by decide : (1 : ℕ) ∉ ({2, 3} : Finset ℕ)),
-      Finset.prod_pair (by norm_num : (2 : ℕ) ≠ 3)]
-    norm_num
+  · rw [coe_factorialIndex_three (R := R)]
     ring
   · exact ((isCoprime_cyclotomic_of_mem_valuationOrders h2 hc.symm h1 h2').pow_left).mul_left
       (isCoprime_cyclotomic_of_mem_valuationOrders h2 hc.symm h3 h2')
@@ -262,11 +270,7 @@ example :
     (cyclotomic_mem_cycloIndex (S := {n | 0 < n}) (by simp))⟩)
     (g := ⟨cyclotomic 3 (ZMod 2), cyclotomic_mem_cycloIndex (S := {n | 0 < n}) (by simp)⟩)
     (dvd_of_eq ?_) ?_ ?_ ?_).trans (proj_fromPoly _ _)
-  · rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
-      show Finset.Ioc 0 3 = {1, 2, 3} by decide,
-      Finset.prod_insert (by decide : (1 : ℕ) ∉ ({2, 3} : Finset ℕ)),
-      Finset.prod_pair (by norm_num : (2 : ℕ) ≠ 3)]
-    norm_num
+  · rw [coe_factorialIndex_three (R := ZMod 2)]
     ring
   · exact ((isCoprime_cyclotomic_of_mem_valuationOrders h3 hc.symm h1 h3').pow_left).mul_left
       (isCoprime_cyclotomic_of_mem_valuationOrders h3 hc.symm h2m h3')
