@@ -106,7 +106,7 @@ theorem reflect {u v : W} :
 
 /-- Coefficients in complementary degrees of an R-polynomial differ by the parity sign
 of the length difference. -/
-theorem coeff_compl {u v : W} {k : ℕ}
+theorem coeff_symm {u v : W} {k : ℕ}
     (hk : k ≤ cs.length v - cs.length u) :
     (R u v).coeff (cs.length v - cs.length u - k) =
       (-1 : ℤ) ^ (cs.length v - cs.length u) * (R u v).coeff k := by
