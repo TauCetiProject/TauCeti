@@ -71,14 +71,14 @@ private theorem exists_root_eq_of_squarefreeBasis
       (rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm f.val)))).lazardEval
         (Polynomial.C ∘ x.val)).IsRoot t) :
     ∃ i, D.root i x = t := by
-  rw [Polynomial.optionEquivRight_rename_rename_symm] at ht
+  rw [optionEquivRight_rename_rename_symm] at ht
   have hf0 : f.val ≠ 0 := by
     rintro h
     exact hf (by simp only [h, map_zero])
   obtain ⟨b, hb, hbt⟩ := (hB.exists_isRoot_lazardEval_iff hdvd x.val t).1
     ⟨f.val, f.property, hf0, ht⟩
   refine D.exists_root_eq ⟨b, hb⟩ x ?_ t
-    (by rwa [Polynomial.optionEquivRight_rename_rename_symm])
+    (by rwa [optionEquivRight_rename_rename_symm])
   exact (map_ne_zero_iff _ (rename_injective _ finSuccEquivLast.symm.injective)).2
     (EmbeddingLike.map_ne_zero_iff.2 (hB.squarefree b hb).ne_zero)
 
@@ -94,7 +94,7 @@ private theorem exists_rootMultiplicity_pos_of_squarefreeBasis
       f.val).lazardEval (Polynomial.C ∘ x.val)).rootMultiplicity (D.root i x) := by
   obtain ⟨⟨b, hb⟩, hpos⟩ := D.exists_multiplicity_pos i
   rw [← D.rootMultiplicity_root ⟨b, hb⟩ i x,
-    Polynomial.optionEquivRight_rename_rename_symm] at hpos
+    optionEquivRight_rename_rename_symm] at hpos
   obtain ⟨f, hf, hf0, hft⟩ := (hB.exists_isRoot_lazardEval_iff hdvd x.val (D.root i x)).2
     ⟨b, hb, (Polynomial.rootMultiplicity_pos'.1 hpos).2⟩
   exact ⟨⟨f, hf⟩, (Polynomial.rootMultiplicity_pos
@@ -119,12 +119,12 @@ noncomputable def ofSquarefreeBasis
   have hexp (b : Polynomial (MvPolynomial (Fin n) ℝ)) (hb : b ∈ B) (x : S) :
       (e b).lazardExponent (Polynomial.C ∘ x.val) = D.exponent ⟨b, hb⟩ := by
     rw [← D.lazardExponent_eq ⟨b, hb⟩ x,
-      Polynomial.optionEquivRight_rename_rename_symm]
+      optionEquivRight_rename_rename_symm]
   have hmul (b : Polynomial (MvPolynomial (Fin n) ℝ)) (hb : b ∈ B) (i : Fin D.count) (x : S) :
       ((e b).lazardEval (Polynomial.C ∘ x.val)).rootMultiplicity (D.root i x) =
         D.multiplicity ⟨b, hb⟩ i := by
     rw [← D.rootMultiplicity_root ⟨b, hb⟩ i x,
-      Polynomial.optionEquivRight_rename_rename_symm]
+      optionEquivRight_rename_rename_symm]
   { nonempty := D.nonempty
     count := D.count
     root := D.root
@@ -132,7 +132,7 @@ noncomputable def ofSquarefreeBasis
     strictMono_root := D.strictMono_root
     exponent f := (e f.val).lazardExponent (Polynomial.C ∘ x₀.val)
     lazardExponent_eq f x := by
-      rw [Polynomial.optionEquivRight_rename_rename_symm]
+      rw [optionEquivRight_rename_rename_symm]
       refine hB.lazardExponent_eq f.property ?_
         fun b hb ↦ (hexp b hb x).trans (hexp b hb x₀).symm
       -- Constant content valuation gives constant content exponents, including content `0`.
@@ -144,7 +144,7 @@ noncomputable def ofSquarefreeBasis
     multiplicity f i := ((e f.val).lazardEval (Polynomial.C ∘ x₀.val)).rootMultiplicity
         (D.root i x₀)
     rootMultiplicity_root f i x := by
-      rw [Polynomial.optionEquivRight_rename_rename_symm]
+      rw [optionEquivRight_rename_rename_symm]
       exact hB.rootMultiplicity_lazardEval_eq f.property fun b hb ↦
         (hmul b hb i x).trans (hmul b hb i x₀).symm
     exists_root_eq := exists_root_eq_of_squarefreeBasis D hB hdvd

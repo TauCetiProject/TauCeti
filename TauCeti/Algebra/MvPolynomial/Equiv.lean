@@ -380,7 +380,7 @@ theorem optionEquivRight_optionEquivLeft_symm_C {σ : Type*} (g : MvPolynomial �
 /-- Read a polynomial over `R[σ]` as a polynomial in the variables `τ ≃ Option σ`, the polynomial
 variable becoming the variable `e.symm none`, then rename back and move that variable into the
 coefficients: the result is the coefficient swap of the two `Option` equivalences. -/
-theorem _root_.Polynomial.optionEquivRight_rename_rename_symm {σ τ : Type*} (e : τ ≃ Option σ)
+theorem optionEquivRight_rename_rename_symm {σ τ : Type*} (e : τ ≃ Option σ)
     (f : Polynomial (MvPolynomial σ R)) :
     optionEquivRight R σ (rename e (rename e.symm ((optionEquivLeft R σ).symm f))) =
       ((optionEquivLeft R σ).symm.trans (optionEquivRight R σ)) f := by
