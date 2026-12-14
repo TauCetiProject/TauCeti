@@ -122,8 +122,9 @@ protected theorem TendstoInDistribution.congr' {l : Filter ι}
     (hXY.mono fun _ hi ↦ Measure.map_congr hi) (Measure.map_congr hZT)
 
 /-- **Convergence in distribution from bounded Lipschitz test functions**, along any filter and on
-varying spaces. If the integrals of every bounded Lipschitz function along `Y i` converge to its
-integral along `Z`, then `Y i → Z` in distribution. -/
+varying spaces. If every `Y i` and `Z` are almost everywhere measurable and the integrals of every
+bounded Lipschitz function along `Y i` converge to its integral along `Z`, then `Y i → Z` in
+distribution. -/
 theorem TendstoInDistribution.of_forall_lipschitzWith_integral_tendsto
     {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {l : Filter ι} {Y : ∀ i, Ω i → E}

@@ -18,8 +18,10 @@ Let `X i` and `Y i` be random elements of a pseudometric space `E`, defined on p
 measurable, then `Y i → Z` in distribution (van der Vaart, Theorem 2.7 (iv), p. 10). The
 distance `dist (Y i) (X i)` need not be measurable: convergence in probability is measured by the
 outer measure (`TauCeti.TendstoInProbability`). With a constant `c`, `Y i → Z` in distribution and
-`W i → c` in probability give the joint convergence `(Y i, W i) → (Z, c)` (van der Vaart,
-Theorem 2.7 (v)), and a family converging in distribution is bounded in probability.
+`W i → c` in probability, with every `W i` almost everywhere measurable, give the joint convergence
+`(Y i, W i) → (Z, c)` (van der Vaart, Theorem 2.7 (v)) whenever the open sets of `E × F` are
+measurable for the product σ-algebra (for instance when one factor is second countable), and a
+family converging in distribution is bounded in probability.
 
 Mathlib's `MeasureTheory.tendstoInDistribution_of_tendstoInMeasure_sub` and
 `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInMeasure_const` are the fixed-space,
@@ -127,11 +129,12 @@ end Slutsky
 
 /-- **Slutsky's lemma, joint form** (van der Vaart, Theorem 2.7 (v)). If `Y i → Z` in
 distribution and `W i → c` in probability for a constant `c`, with every `W i` almost everywhere
-measurable, then `(Y i, W i) → (Z, c)` in distribution, along any filter. One of the two spaces
-is second countable, so that the product σ-algebra contains the open sets of `E × F`. -/
+measurable, then `(Y i, W i) → (Z, c)` in distribution, along any filter. The open sets of
+`E × F` are assumed measurable for the product σ-algebra, which holds for instance when one of the
+two spaces is second countable. -/
 theorem TendstoInDistribution.prodMk_of_tendstoInProbability {E F : Type*}
     [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E] [PseudoMetricSpace F]
-    [MeasurableSpace F] [OpensMeasurableSpace F] [SecondCountableTopologyEither E F]
+    [MeasurableSpace F] [OpensMeasurableSpace (E × F)]
     {Y : ∀ i, Ω i → E} {W : ∀ i, Ω i → F} {Z : Ω' → E} {c : F}
     (hYZ : TendstoInDistribution Y l Z μ μ') (hW : ∀ i, AEMeasurable (W i) (μ i))
     (hWc : TendstoInProbability μ W l c) :
