@@ -254,6 +254,20 @@ theorem baseChangeHomogeneousEquiv_one_tmul_decompose_prod_dp
     AlgEquiv.toLinearMap_apply, baseChangeEquiv_tmul, one_smul, TauCeti.homogeneousProj_apply,
     map_prod, map_apply_dp, TensorProduct.mk_apply] using h
 
+/-- Scalar extension sends a homogeneous divided-power monomial to the monomial
+with scalar-extended coefficients. -/
+theorem baseChangeHomogeneousEquiv_one_tmul_prod_dp
+    {ι : Type*} [Fintype ι] (m : ι → M) (k : ι → ℕ) (hk : ∑ j, k j = d) :
+    baseChangeHomogeneousEquiv R M S d
+        (1 ⊗ₜ[R] ⟨∏ j, dp R (k j) (m j),
+          prod_dp_mem_homogeneousSubmodule_of_sum_eq m k hk⟩) =
+      ⟨∏ j, dp S (k j) ((1 : S) ⊗ₜ[R] m j),
+        prod_dp_mem_homogeneousSubmodule_of_sum_eq _ k hk⟩ := by
+  apply Subtype.ext
+  simp only [coe_baseChangeHomogeneousEquiv_apply, LinearMap.baseChange_tmul,
+    Submodule.subtype_apply, baseChangeEquiv_tmul, one_smul, map_prod, map_apply_dp,
+    TensorProduct.mk_apply]
+
 /-- The base change isomorphism of homogeneous pieces sends `1 ⊗ dp R d m` to
 `dp S d (1 ⊗ m)`. -/
 @[simp]

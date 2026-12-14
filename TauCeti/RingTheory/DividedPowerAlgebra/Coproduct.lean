@@ -127,25 +127,12 @@ theorem homogeneousCoproduct_comp_baseChangeHomogeneousEquiv (a b : ℕ) :
   apply homogeneousSubmodule_ext_prod_dp
   intro n m k hk
   classical
-  let e : Fin n →₀ ℕ := Finsupp.equivFunOnFinite.symm k
-  have he (j : Fin n) : e j = k j := congrFun (Finsupp.coe_equivFunOnFinite_symm k) j
-  have hdeg : ∑ j, e j = a + b := by simpa only [he] using hk
-  have hprod : baseChangeHomogeneousEquiv R M S (a + b)
-        ((1 : S) ⊗ₜ[R] ⟨∏ j, dp R (k j) (m j),
-          prod_dp_mem_homogeneousSubmodule_of_sum_eq m k hk⟩) =
-      ⟨∏ j, dp S (e j) ((1 : S) ⊗ₜ[R] m j),
-        prod_dp_mem_homogeneousSubmodule_of_sum_eq _ e hdeg⟩ := by
-    apply Subtype.ext
-    simp only [coe_baseChangeHomogeneousEquiv_apply, LinearMap.baseChange_tmul,
-      Submodule.subtype_apply, baseChangeEquiv_tmul, one_smul, map_prod, map_apply_dp,
-      TensorProduct.mk_apply, he]
-  have hin : (⟨∏ j, dp R (k j) (m j),
-        prod_dp_mem_homogeneousSubmodule_of_sum_eq m k hk⟩ : Γₙ (a + b)) =
-      ⟨∏ j, dp R (e j) (m j), prod_dp_mem_homogeneousSubmodule_of_sum_eq m e hdeg⟩ :=
-    Subtype.ext (by simp only [he])
+  obtain ⟨l, rfl⟩ := Finsupp.equivFunOnFinite.surjective k
+  simp only [Finsupp.equivFunOnFinite_apply] at hk ⊢
   simp only [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul, hprod]
-  rw [hin, homogeneousCoproduct_prod_dp _ _ _ _ hdeg, homogeneousCoproduct_prod_dp _ _ _ _ hdeg]
+    LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
+    baseChangeHomogeneousEquiv_one_tmul_prod_dp R M S (a + b) m l hk]
+  rw [homogeneousCoproduct_prod_dp _ _ _ _ hk, homogeneousCoproduct_prod_dp _ _ _ _ hk]
   simp only [tmul_sum, map_sum, distribBaseChange_tmul, TensorProduct.map_tmul,
     LinearEquiv.coe_toLinearMap, baseChangeHomogeneousEquiv_one_tmul_decompose_prod_dp]
 
