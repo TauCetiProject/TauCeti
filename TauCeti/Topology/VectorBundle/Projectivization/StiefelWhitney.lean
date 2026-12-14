@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.Projectivization.Map
+import TauCeti.Algebra.CharP.Two
 
 /-!
 # Stiefel–Whitney classes from the projective relation
@@ -404,12 +405,12 @@ theorem stiefelWhitneyRelation_projHom_modTwoLineClass :
   rcases Nat.eq_zero_or_pos (finrank ℝ F) with hF | hF
   · have : IsEmpty (TopCat.of (TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V))) :=
       isEmpty_totalSpace_of_finrank_eq_zero hF
-    exact (TopCat.subsingleton_singularCohomology_of_isEmpty _).elim _ _
+    exact Subsingleton.elim _ _
   obtain ⟨N, hN⟩ := Nat.exists_eq_add_one_of_ne_zero hF.ne'
   rw [stiefelWhitneyRelation_def, hN, sum_range_eq_add_sum_fin, stiefelWhitneyClass_zero,
     ← TopCat.one_singularCohomology, map_one, one_mul,
     (of_modTwoLineClass_pow_eq_sum_iff (E := E) (V := V) hN _).2 fun _ ↦ rfl,
-    TopCat.singularCohomology_add_self_eq_zero_of_two_eq_zero _ (by decide)]
+    TauCeti.add_self_eq_zero_of_charTwo (ZMod 2)]
 
 /-- **The projective relation of `E` is the only one.** If classes `dₖ ∈ Hᵏ(B; 𝔽₂)` with `d₀ = 1`
 satisfy `∑_{k ≤ n} π^* dₖ aⁿ⁻ᵏ = 0` in the mod `2` cohomology ring of `P(E)`, for `E` of rank `n`,
@@ -430,8 +431,7 @@ theorem eq_stiefelWhitneyClass_of_sum_eq_zero
   refine (of_modTwoLineClass_pow_eq_sum_iff (E := E) (V := V) hN fun i ↦ d (i + 1)).1 ?_
     ⟨j, by omega⟩
   rw [hN, sum_range_eq_add_sum_fin, h0, map_one, one_mul] at h
-  rw [eq_neg_of_add_eq_zero_right h, neg_eq_iff_add_eq_zero.2
-    (TopCat.singularCohomology_add_self_eq_zero_of_two_eq_zero _ (by decide) _)]
+  rw [eq_neg_of_add_eq_zero_right h, TauCeti.neg_eq_self_of_charTwo (ZMod 2)]
 
 end RingRelation
 

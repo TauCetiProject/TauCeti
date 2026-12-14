@@ -77,8 +77,7 @@ It satisfies `a⁰ = 1`, `a¹ = a` and `aᵈ⁺¹ = aᵈ ⌣ a`, and pullback co
 * `TopCat.singularCohomology_mul_comm_of_two_eq_zero`: the cohomology ring is commutative when
   `2 = 0` in `k`, as for coefficients in `𝔽₂`.
 * `TopCat.singularCohomologyCommRingOfTwoEqZero`: the cohomology ring as a commutative ring
-  when `2 = 0` in `k`, and `TopCat.singularCohomology_add_self_eq_zero_of_two_eq_zero`: then
-  `x + x = 0` for every class `x`.
+  when `2 = 0` in `k`.
 * `TopCat.subsingleton_singularCohomology_of_isEmpty`: the cohomology ring of the empty space is
   trivial.
 * `TopCat.of_mul_of_evenSingularCohomology`, `TopCat.one_evenSingularCohomology`: the same for the
@@ -319,16 +318,9 @@ abbrev singularCohomologyCommRingOfTwoEqZero (h2 : (2 : k) = 0) :
       (𝟙_ (ModuleCat.{w} k)) n : Type w))) with
     mul_comm := X.singularCohomology_mul_comm_of_two_eq_zero h2 }
 
-/-- **Every class of the cohomology ring is killed by `2` when `2 = 0` in `k`**, as for
-coefficients in `𝔽₂`: `x + x = 0`. -/
-theorem singularCohomology_add_self_eq_zero_of_two_eq_zero (h2 : (2 : k) = 0)
-    (x : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)) :
-    x + x = 0 := by
-  rw [← two_smul k, h2, zero_smul]
-
 /-- **The cohomology ring of the empty space is trivial**: every cohomology group of the empty
 space vanishes (`TauCeti.isZero_singularCohomology_of_isEmpty`). -/
-theorem subsingleton_singularCohomology_of_isEmpty [IsEmpty X] :
+instance subsingleton_singularCohomology_of_isEmpty [IsEmpty X] :
     Subsingleton (⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :
       Type w)) :=
   ⟨fun _ _ ↦ DirectSum.ext fun n ↦
