@@ -873,10 +873,10 @@ variable {B : ℝ}
     (hinfty : ∀ g : α → E, MemLp g ∞ μ → T g ≤ᵐ[ν] fun _ => ENNReal.ofReal B * eLpNormEssSup g μ)
 include hadd hweak hinfty
 
-/-- **Marcinkiewicz interpolation between weak type `(1, 1)` and `L^∞`, strong form.** Let `T` be
-subadditive on `L¹ + L^∞`, of weak type `(1, 1)` with finite constant `A₀`,
-`c ν {T g > c} ≤ A₀ ‖g‖₁`, and bounded on `L^∞` with constant `B ≥ 0`. Then for `1 < p < ∞` and
-every `f ∈ Lᵖ` with a.e. measurable image `T f`
+/-- **Marcinkiewicz interpolation between weak type `(1, 1)` and `L^∞`, strong form.** Let `T`
+satisfy `T (g + h) ≤ T g + T h` a.e. for every `g ∈ L¹` and `h ∈ L^∞`, be of weak type `(1, 1)` with
+finite constant `A₀`, `c ν {T g > c} ≤ A₀ ‖g‖₁` for `g ∈ L¹`, and be bounded on `L^∞` with constant
+`B ≥ 0`. Then for `1 < p < ∞` and every `f ∈ Lᵖ` with a.e. measurable image `T f`
 
 `‖T f‖_p ≤ p' A₀ ^ (1 / p) B ^ (1 / p') ‖f‖_p`,
 
@@ -898,21 +898,22 @@ theorem eLpNorm_le_of_mul_meas_lt_le_of_le_eLpNormEssSup_of_memLp
     (sub_pos.2 (inv_lt_one_of_one_lt₀ hp)) (by rw [add_sub_cancel]) hA₀
   rw [ofReal_gamma_mul_div_rpow_mul_eq hp hB] at h
   have hp' : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 hp0).ne'
-  have hnorm : eLpNorm (T f) (ENNReal.ofReal p) ν ^ p ≤
-      ENNReal.ofReal ((p / (p - 1) * B ^ (1 - p⁻¹)) ^ p) * A₀ *
-        eLpNorm f (ENNReal.ofReal p) μ ^ p := by
-    simpa only [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp' ENNReal.ofReal_ne_top
-        hTf.aestronglyMeasurable,
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp' ENNReal.ofReal_ne_top hf.aestronglyMeasurable,
-      ENNReal.toReal_ofReal hp0.le, one_div, ENNReal.rpow_inv_rpow hp0.ne', eNorm_eq_self] using h
+  -- Both integrals in `h` are `p`-th powers of `Lᵖ` norms.
+  have hT := lintegral_rpow_enorm_eq_eLpNorm_rpow hp' ENNReal.ofReal_ne_top
+    hTf.aestronglyMeasurable
+  have hF := lintegral_rpow_enorm_eq_eLpNorm_rpow hp' ENNReal.ofReal_ne_top hf.aestronglyMeasurable
+  simp only [ENNReal.toReal_ofReal hp0.le, eNorm_eq_self] at hT hF
+  rw [hT, hF] at h
   simpa only [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hp0.le),
     ← ENNReal.ofReal_rpow_of_nonneg (by positivity : 0 ≤ p / (p - 1) * B ^ (1 - p⁻¹)) hp0.le,
     ENNReal.rpow_rpow_inv hp0.ne'] using
-    ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow hp0 hnorm
+    ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow hp0 h
 
-/-- **Marcinkiewicz interpolation between weak type `(1, 1)` and `L^∞`, weak form.** Under the
-hypotheses of `TauCeti.eLpNorm_le_of_mul_meas_lt_le_of_le_eLpNormEssSup_of_memLp`, for every
-`f ∈ L^{p, ∞}` with a.e. measurable image
+/-- **Marcinkiewicz interpolation between weak type `(1, 1)` and `L^∞`, weak form.** Let `T`, `A₀`,
+`B` and `1 < p < ∞` satisfy the operator hypotheses of
+`TauCeti.eLpNorm_le_of_mul_meas_lt_le_of_le_eLpNormEssSup_of_memLp` (a.e. subadditivity on
+`L¹ × L^∞`, weak type `(1, 1)` with finite `A₀`, and the `L^∞` bound with `B ≥ 0`). Then for every
+`f` in weak `Lᵖ`, `f ∈ L^{p, ∞}`, with a.e. measurable image `T f`
 
 `‖T f‖_{p, ∞} ≤ p' A₀ ^ (1 / p) B ^ (1 / p') ‖f‖_{p, ∞}`,
 
