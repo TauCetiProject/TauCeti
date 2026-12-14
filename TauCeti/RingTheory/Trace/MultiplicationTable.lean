@@ -40,6 +40,8 @@ alone.
 * `TauCeti.weightedHermiteMatrix_mul_basis_toMatrix`: the change-of-basis law `Pᵀ H P`.
 * `TauCeti.MultiplicationTable.mulCoords_eq_repr_mul`: on a represented table the coordinate
   product is the multiplication of `A`.
+* `TauCeti.MultiplicationTable.iterate_mulCoords_unit`: iterated coordinate multiplication on
+  the unit vector gives the coordinates of the powers.
 * `TauCeti.MultiplicationTable.leftMulMatrix_eq`: the table multiplication matrix is
   `Algebra.leftMulMatrix b h`, so its trace is `Algebra.trace K A h`.
 * `TauCeti.MultiplicationTable.hermiteMatrix_eq_weightedHermiteMatrix`: the table formula
