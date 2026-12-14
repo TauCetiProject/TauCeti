@@ -16,11 +16,15 @@ import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Homogeneity
 
 Let `D` be an Ehresmann connection on a map `f : P → B` between boundaryless manifolds, and let
 `X^h` be the horizontal lift of a `C¹` vector field `X` on `B`
-(`TauCeti.IsEhresmannConnection.horizontalLiftField`). As `X^h` is `f`-related to `X`, its integral
-curves project to integral curves of `X`. If `f` is **proper**, the converse holds as far as
-existence goes: an integral curve of `X^h` stays, over each compact time interval, in the
+(`TauCeti.IsEhresmannConnection.horizontalLiftField`), assumed `C¹` as well; this holds for
+instance for a `C¹` connection on a `C²` map
+(`TauCeti.IsEhresmannConnection.contMDiff_horizontalLiftField`). As `X^h` is `f`-related to `X`,
+its integral curves project to integral curves of `X`. If `f` is **proper**, the converse holds as
+far as existence goes: an integral curve of `X^h` stays, over each compact time interval, in the
 preimage of a compact arc of an integral curve of `X`, which is compact, so by the escape lemma it
-lives as long as the integral curve of `X` below it. Hence the maximal integral curves of `X^h`
+lives as long as the integral curve of `X` below it. This argument applies to any pair of `C¹`
+fields related by a proper map (`MDifferentiable.maximalIntegralCurveInterval_eq_of_isProperMap`).
+Hence the maximal integral curves of `X^h`
 and of `X` have the same intervals of existence
 (`TauCeti.IsEhresmannConnection.maximalIntegralCurveInterval_horizontalLiftField`), the flows are
 intertwined at every time, `f ∘ φ^(X^h)_t = φ^X_t ∘ f`
@@ -45,11 +49,12 @@ in Ehresmann's fibration theorem; its local triviality is not proved here.
 ## Main results
 
 * `TauCeti.IsEhresmannConnection.maximalIntegralCurveInterval_horizontalLiftField`: over a proper
-  map, a vector field and its horizontal lift have the same maximal intervals of existence.
+  map, a `C¹` vector field and its `C¹` horizontal lift have the same maximal intervals of
+  existence.
 * `TauCeti.IsEhresmannConnection.apply_flowOf_horizontalLiftField`: the flow of the lift covers
   the flow of the field.
 * `TauCeti.IsEhresmannConnection.isCompleteVectorField_horizontalLiftField`: over a proper map,
-  horizontal lifts of complete vector fields are complete.
+  `C¹` horizontal lifts of complete `C¹` vector fields are complete.
 * `Manifold.IsSubmersion.exists_diffeomorph_semiconj`: over a connected base, a proper smooth
   submersion has diffeomorphisms of its source covering diffeomorphisms of the base which move a
   given point to any other point.
@@ -88,66 +93,39 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 
 include hD
 
-/-- **Lifted integral curves live as long as the curves below them.** Over a proper map, the
-maximal integral curve of the horizontal lift `X^h` through `x` is defined exactly on the maximal
-interval of the integral curve of `X` through `f x`. -/
+/-- **Lifted integral curves live as long as the curves below them.** Over a proper map, if `X`
+and its horizontal lift `X^h` are both `C¹`, the maximal integral curve of `X^h` through `x` is
+defined exactly on the maximal interval of the integral curve of `X` through `f x`. -/
 theorem maximalIntegralCurveInterval_horizontalLiftField (hfp : IsProperMap f)
     (hX : CMDiff 1 (T% X)) (hXh : CMDiff 1 (T% (hD.horizontalLiftField X))) (x : P) :
     maximalIntegralCurveInterval (hD.horizontalLiftField X) x =
-      maximalIntegralCurveInterval X (f x) := by
-  refine (hD.mdifferentiable.maximalIntegralCurveInterval_subset
-    (hD.mfderiv_horizontalLiftField X) x).antisymm fun t ht ↦ ?_
-  set γ := maximalIntegralCurve X (f x)
-  have h0 := zero_mem_maximalIntegralCurveInterval_of_mem ht
-  -- the lifted curve lies over `γ` wherever it is defined
-  have hproj (s : ℝ) (hs : s ∈ maximalIntegralCurveInterval (hD.horizontalLiftField X) x) :
-      f (maximalIntegralCurve (hD.horizontalLiftField X) x s) = γ s := by
-    simpa only [flowOf_apply] using hD.mdifferentiable.apply_flowOf hX
-      (hD.mfderiv_horizontalLiftField X) (mem_flowDomain.2 hs)
-  -- so up to time `t` it stays in the compact preimage of the arc `γ [0, t]`
-  have hK : IsCompact (f ⁻¹' (γ '' uIcc 0 t)) := hfp.isCompact_preimage
-    (isCompact_uIcc.image_of_continuousOn
-      ((isMIntegralCurveOn_maximalIntegralCurve hX).continuousOn.mono
-        (ordConnected_maximalIntegralCurveInterval.uIcc_subset h0 ht)))
-  have hmaps {s : ℝ} (hs : s ∈ maximalIntegralCurveInterval (hD.horizontalLiftField X) x)
-      (hst : s ∈ uIcc 0 t) : maximalIntegralCurve (hD.horizontalLiftField X) x s ∈
-        f ⁻¹' (γ '' uIcc 0 t) := by
-    rw [mem_preimage, hproj s hs]
-    exact mem_image_of_mem γ hst
-  rcases le_total 0 t with h | h
-  · exact mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico hXh hK h fun s hs ↦
-      hmaps hs.1 (Icc_subset_uIcc ⟨hs.2.1, hs.2.2.le⟩)
-  · exact mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ioc hXh hK h fun s hs ↦
-      hmaps hs.1 (Icc_subset_uIcc' ⟨hs.2.1.le, hs.2.2⟩)
+      maximalIntegralCurveInterval X (f x) :=
+  hD.mdifferentiable.maximalIntegralCurveInterval_eq_of_isProperMap hfp hXh hX
+    (hD.mfderiv_horizontalLiftField X) x
 
-/-- Over a proper map, the flow domain of the horizontal lift `X^h` is the preimage of that of
-`X`. -/
+/-- Over a proper map, if `X` and its horizontal lift `X^h` are both `C¹`, the flow domain of
+`X^h` is the preimage of that of `X`. -/
 theorem flowDomain_horizontalLiftField (hfp : IsProperMap f) (hX : CMDiff 1 (T% X))
     (hXh : CMDiff 1 (T% (hD.horizontalLiftField X))) :
-    flowDomain (hD.horizontalLiftField X) = Prod.map id f ⁻¹' flowDomain X := by
-  ext ⟨t, x⟩
-  simp only [mem_flowDomain, mem_preimage, Prod.map_apply, id_eq,
-    hD.maximalIntegralCurveInterval_horizontalLiftField hfp hX hXh]
+    flowDomain (hD.horizontalLiftField X) = Prod.map id f ⁻¹' flowDomain X :=
+  hD.mdifferentiable.flowDomain_eq_preimage_of_isProperMap hfp hXh hX
+    (hD.mfderiv_horizontalLiftField X)
 
-/-- **The flow of a horizontal lift covers the flow of the field.** Over a proper map,
-`f (φ^(X^h)_t x) = φ^X_t (f x)` at every time `t`, inside and outside the flow domains. -/
+/-- **The flow of a horizontal lift covers the flow of the field.** Over a proper map, if `X` and
+its horizontal lift `X^h` are both `C¹`, then `f (φ^(X^h)_t x) = φ^X_t (f x)` at every time `t`,
+inside and outside the flow domains. -/
 theorem apply_flowOf_horizontalLiftField (hfp : IsProperMap f) (hX : CMDiff 1 (T% X))
     (hXh : CMDiff 1 (T% (hD.horizontalLiftField X))) (t : ℝ) (x : P) :
-    f (flowOf (hD.horizontalLiftField X) t x) = flowOf X t (f x) := by
-  by_cases ht : (t, x) ∈ flowDomain (hD.horizontalLiftField X)
-  · exact hD.mdifferentiable.apply_flowOf hX (hD.mfderiv_horizontalLiftField X) ht
-  · have ht' : (t, f x) ∉ flowDomain X := by
-      rwa [hD.flowDomain_horizontalLiftField hfp hX hXh] at ht
-    rw [flowOf_of_notMem ht, flowOf_of_notMem ht']
+    f (flowOf (hD.horizontalLiftField X) t x) = flowOf X t (f x) :=
+  hD.mdifferentiable.apply_flowOf_of_isProperMap hfp hXh hX (hD.mfderiv_horizontalLiftField X) t x
 
-/-- **Horizontal lifts of complete vector fields are complete** over a proper map. -/
+/-- **Horizontal lifts of complete vector fields are complete** over a proper map, provided the
+field and its lift are `C¹`. -/
 theorem isCompleteVectorField_horizontalLiftField (hfp : IsProperMap f) (hX : CMDiff 1 (T% X))
     (hXh : CMDiff 1 (T% (hD.horizontalLiftField X))) (hXc : IsCompleteVectorField X) :
-    IsCompleteVectorField (hD.horizontalLiftField X) := by
-  rw [isCompleteVectorField_iff_maximalIntegralCurveInterval]
-  intro x
-  rw [hD.maximalIntegralCurveInterval_horizontalLiftField hfp hX hXh,
-    hXc.maximalIntegralCurveInterval_eq_univ]
+    IsCompleteVectorField (hD.horizontalLiftField X) :=
+  hD.mdifferentiable.isCompleteVectorField_of_isProperMap hfp hXh hX
+    (hD.mfderiv_horizontalLiftField X) hXc
 
 end TauCeti.IsEhresmannConnection
 
@@ -167,9 +145,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **Transport of fibres of a proper submersion.** Let `f : P → B` be a proper smooth submersion
 onto a connected base. For any two points `x` and `y` of `B`, some diffeomorphism `Φ` of `P`
-covers a diffeomorphism `ψ` of `B` with `ψ x = y`, that is `f ∘ Φ = ψ ∘ f`. Both are time-one
-maps of flows: `ψ` of a compactly supported vector field moving `x` to `y`, and `Φ` of its
-horizontal lift along an Ehresmann connection, which is complete because `f` is proper. -/
+covers a diffeomorphism `ψ` of `B` with `ψ x = y`, that is `f ∘ Φ = ψ ∘ f`. -/
 theorem exists_diffeomorph_semiconj (hf : IsSubmersion I J ∞ f) (hfp : IsProperMap f)
     (x y : B) :
     ∃ (Φ : P ≃ₘ⟮I, I⟯ P) (ψ : B ≃ₘ⟮J, J⟯ B), Semiconj f Φ ψ ∧ ψ x = y := by

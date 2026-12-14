@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import TauCeti.Geometry.Manifold.ContMDiff.ContinuousLinearEquiv
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 
 /-!
@@ -121,6 +121,24 @@ theorem horizontalLiftField_add (X Y : Π b : B, TangentSpace J b) :
   funext x
   simp [horizontalLiftField]
 
+@[simp]
+theorem horizontalLiftField_neg (X : Π b : B, TangentSpace J b) :
+    hD.horizontalLiftField (-X) = -hD.horizontalLiftField X := by
+  funext x
+  simp [horizontalLiftField]
+
+@[simp]
+theorem horizontalLiftField_sub (X Y : Π b : B, TangentSpace J b) :
+    hD.horizontalLiftField (X - Y) = hD.horizontalLiftField X - hD.horizontalLiftField Y := by
+  funext x
+  simp [horizontalLiftField]
+
+@[simp]
+theorem horizontalLiftField_const_smul (c : 𝕜) (X : Π b : B, TangentSpace J b) :
+    hD.horizontalLiftField (c • X) = c • hD.horizontalLiftField X := by
+  funext x
+  simp [horizontalLiftField]
+
 /-- The horizontal lift is linear over the functions on the base: the lift of `g • X` is the lift
 of `X` multiplied by the pullback `g ∘ f`. -/
 @[simp]
@@ -214,10 +232,7 @@ theorem contMDiffAt_horizontalLiftField {m : ℕ∞ω} {X : Π b : B, TangentSpa
   have hc : ContMDiffAt I 𝓘(𝕜, Fin (finrank 𝕜 F) → 𝕜) n
       (fun y ↦ ContinuousLinearMap.inverse (L y) (e ⟨f y, X (f y)⟩).2) x := by
     refine ContMDiffAt.clm_apply ?_ hw
-    refine ContDiffAt.comp_contMDiffAt (g := ContinuousLinearMap.inverse) ?_ hL
-    have hLx : L x = L₀ := hL₀.symm
-    rw [hLx]
-    exact contDiffAt_map_inverse L₀
+    exact contMDiffWithinAt_univ.1 (hL.contMDiffWithinAt.clm_inverse ⟨L₀, hL₀⟩)
   have hsum : CMDiffAt n (T% (fun y ↦ ∑ i,
       ContinuousLinearMap.inverse (L y) (e ⟨f y, X (f y)⟩).2 i • Y i y)) x :=
     ContMDiffAt.sum_section fun i _ ↦ (contMDiffAt_pi_module_iff.1 hc i).smul_section
