@@ -200,12 +200,14 @@ theorem floorHeisenbergParam_injective (hT : T.IsHermitian) (a : Fin ϱ) :
     simpa only [Complex.mul_im, Complex.ofReal_re, Complex.I_im, mul_one, Complex.ofReal_im,
       Complex.I_re, mul_zero, add_zero] using h
 
+/-- Two floor Heisenberg parameters yield the same unitary element if and only if they are equal. -/
 @[simp]
 theorem floorHeisenbergParam_inj (hT : T.IsHermitian) (a : Fin ϱ)
     {p q : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) × ℝ} :
     floorHeisenbergParam hT a p = floorHeisenbergParam hT a q ↔ p = q :=
   (floorHeisenbergParam_injective hT a).eq_iff
 
+/-- The floor Heisenberg parametrization `TauCeti.floorHeisenbergParam` is continuous. -/
 @[fun_prop]
 theorem continuous_floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ) :
     Continuous (floorHeisenbergParam hT a) := by
