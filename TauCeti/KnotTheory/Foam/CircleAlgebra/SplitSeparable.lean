@@ -37,8 +37,8 @@ idempotents of `R^N` are orthogonal idempotents `e i` with sum `1` and `x * e i 
 The decomposition of the circle algebras of all labels, with symmetric Lagrange idempotents, is
 in the following sources; this file treats the circle algebra `R[x]/(P)`.
 
-* Robert–Wagner, *A closed formula for the evaluation of sl_N-foams*, Definition 4.5.
-* Ehrig–Tubbenhauer–Wedrich, *Functoriality of colored link homologies*, Lemma 2.28.
+* Robert and Wagner, *A closed formula for the evaluation of sl_N-foams*, Definition 4.5.
+* Ehrig, Tubbenhauer and Wedrich, *Functoriality of colored link homologies*, Lemma 2.28.
 -/
 
 public section
