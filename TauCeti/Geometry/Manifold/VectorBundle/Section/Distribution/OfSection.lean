@@ -9,13 +9,11 @@ public import TauCeti.Geometry.Manifold.Density.Integral
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Geometry.Manifold.Density.Regularity
 import TauCeti.Geometry.Manifold.ExtChartAt
-import TauCeti.Geometry.Manifold.ExtChartAt.Image
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.MeasureTheory.Function.Jacobian
+import TauCeti.Geometry.Manifold.Measure.Atlas
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -25,8 +23,9 @@ Let `W → M` be a smooth real vector bundle with model fibre `G` over a manifol
 finite-dimensional space `E`. Its distributional sections (`TauCeti.BundleDistribution`) act on the
 tests `φ` of the dual-density bundle `W →L |Λ|` (`TauCeti.DualDensityTest`). A section `u` of `W`
 pairs with such a test to the density `x ↦ φ x (u x)`, which can be integrated over `M` without a
-measure (`TauCeti.integralDensity`). This file shows that, for locally integrable `u`, the result
-is a distributional section `TauCeti.BundleDistribution.ofSection I G u`. This is the bundle
+measure (`TauCeti.integralDensity`). When `M` is Hausdorff, σ-compact and boundaryless, this
+construction sends a locally integrable `u` to the distributional section
+`TauCeti.BundleDistribution.ofSection I G u`. This is the bundle
 analogue of Mathlib's `Distribution.ofFun`, and follows its convention: the functional is zero when
 `u` is not locally integrable, and `TauCeti.BundleDistribution.ofSection_apply` /
 `TauCeti.BundleDistribution.ofSection_eq_zero_of_not_locallyIntegrableSection` correspond to
@@ -35,32 +34,32 @@ analogue of Mathlib's `Distribution.ofFun`, and follows its convention: the func
 A section is **locally integrable** (`TauCeti.LocallyIntegrableSection`) when its local
 representatives `TauCeti.FirstJetBundle.localRep I G u α` in the preferred chart and trivialization
 at every point `α` are locally integrable where they are defined, for the Haar measure of the fixed
-basis of the model. For a `C¹` manifold without boundary, local integrability can be checked in
-any cover of `M` by open sets lying in
-the chart and trivialization domains of points `β j`
-(`TauCeti.locallyIntegrableSection_iff_of_iUnion_eq_univ`), since a change of charts is a
-diffeomorphism and a change of trivializations a continuous field of linear isomorphisms, which
-preserve local integrability (`MeasureTheory.LocallyIntegrableOn.comp_contDiffOn_diffeo`,
-`MeasureTheory.LocallyIntegrableOn.continuousOn_clm_apply`). For the same reason readings agreeing
-almost everywhere in such a cover agree almost everywhere in every preferred chart
-(`TauCeti.localRep_ae_eq_of_iUnion_eq_univ`), and the distributional section of `u` only depends
-on its readings almost everywhere (`TauCeti.BundleDistribution.ofSection_congr_ae`, the analogue of
-`Distribution.ofFun_congr_ae`).
+basis of the model. On a `C¹` manifold, even with boundary or corners, it suffices to check this on
+any open cover subordinate to preferred charts and trivializations
+(`TauCeti.locallyIntegrableSection_iff_of_iUnion_eq_univ`). On compact subsets of each overlap,
+the inverse Jacobian and the change of frame are continuous. This lets us transport integrability
+using `TauCeti.setIntegral_image_extChartAt_changeChart`, which takes derivatives within the
+range of the model.
 
-The key computation is in a restriction `c` of the preferred chart at `α` and the preferred frame
-of the dual-density bundle (`TauCeti.RoughDensity.inChartAt_pairing`): there the density paired
-with the extension of a test function `ψ` is `y ↦ ψ y (u read at y)`, with no Jacobian factor,
-because the preferred frame of the density line is the density of the inverse tangent frame of
-the same chart. Hence the paired density is integrable and its integral is the integral of `ψ`
-against the reading of `u` (`TauCeti.integralDensity_chartTestCLM`). Every test is a finite sum of
-such extensions of its chart localizations along chart cutoffs (`TauCeti.ChartCutoffs`), so the
-pairing is integrable for every test (`TauCeti.LocallyIntegrableSection.integrableDensity`), linear,
-and continuous on each fixed-compact support stage, hence continuous for the test topology. The
-local representative of `TauCeti.BundleDistribution.ofSection I G u` in such a chart and frame is
-the reading of `u` (`TauCeti.chartDistributionCLM_ofSection_apply_apply`). The decomposition of
-tests along chart cutoffs is `TauCeti.ChartCutoffs.sum_chartTestCLM_localize`, and the integrals
-in charts are Mathlib's `TestFunction.integralAgainstBilinCLM`, the map underlying
-`Distribution.ofFun`.
+Almost everywhere equality of local representatives can also be checked on an arbitrary open cover
+(`TauCeti.localRep_ae_eq_of_iUnion_eq_univ`). This works for any fibre bundle because each
+trivialization is injective on its source and nullity is local. The distributional section of
+a locally integrable section depends only on these representatives up to almost everywhere
+equality (`TauCeti.BundleDistribution.ofSection_congr_ae`).
+
+In a preferred chart the paired density is the pointwise pairing of the local representatives
+(`TauCeti.RoughDensity.inChartAt_pairing`). On a compact subset of the common chart and frame
+domain, the test gives a continuous field of covectors and the section is integrable. This proves
+integrability of the paired density on a cover of its compact support
+(`TauCeti.LocallyIntegrableSection.integrableDensity`), even on a manifold with boundary.
+
+For a test function `ψ` extended through a restriction of a preferred chart, the pairing is the
+integral of `ψ` against the local representative of `u` (`TauCeti.integralDensity_chartTestCLM`).
+Every test supported in a fixed compact set is a finite sum of such extensions along chart cutoffs
+(`TauCeti.ChartCutoffs`). This proves continuity of the pairing on each fixed-compact support stage
+and hence on the test space. The local representative of the resulting distribution is the
+distribution of the local representative of `u`
+(`TauCeti.chartDistributionCLM_ofSection_apply_apply`).
 
 ## Main declarations
 
@@ -107,17 +106,273 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [TopologicalSpace M] [ChartedSpace H M]
+
+/-! ### Almost everywhere equality on a chart cover -/
+
+section AlmostEverywhere
+
+variable [IsManifold I 1 M] [MeasurableSpace E] [BorelSpace E]
+  {G : Type*} [TopologicalSpace G] {W : M → Type*} [∀ x, TopologicalSpace (W x)]
+  [TopologicalSpace (TotalSpace G W)] [FiberBundle G W]
+
+variable (I G) in
+/-- If two sections of a fibre bundle agree almost everywhere in the charts and trivializations
+of an open cover, their local representatives agree almost everywhere in every preferred chart.
+The cover may be uncountable and the manifold may have boundary or corners. -/
+theorem localRep_ae_eq_of_iUnion_eq_univ {ι : Type*} (β : ι → M) (D : ι → Set M)
+    (hD : ∀ j, IsOpen (D j)) (hDβ : ∀ j, D j ⊆ FirstJetBundle.baseSet (H := H) G W (β j))
+    (hcover : ⋃ j, D j = univ) (μ : Measure E) [μ.IsAddHaarMeasure] {u v : (x : M) → W x}
+    (h : ∀ j, FirstJetBundle.localRep I G u (β j) =ᵐ[μ.restrict (extChartAt I (β j) '' D j)]
+      FirstJetBundle.localRep I G v (β j)) (α : M) :
+    FirstJetBundle.localRep I G u α =ᵐ[(Module.finBasis ℝ E).addHaar.restrict
+      ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)]
+      FirstJetBundle.localRep I G v α := by
+  have huv : ∀ᶠ x in Manifold.ae I M, u x = v x := by
+    refine Manifold.ae_iff.2 (isNullSet_iff_forall_exists_nhds.2 fun x _ ↦ ?_)
+    obtain ⟨j, hj⟩ := mem_iUnion.1 (hcover ▸ mem_univ x)
+    have hs : D j ⊆ (chartAt H (β j)).source :=
+      fun _ hy ↦ ((FirstJetBundle.mem_baseSet_iff G W).1 (hDβ j hy)).2
+    refine ⟨D j, (hD j).mem_nhds hj, isNullSet_of_measure_extend_image_eq_zero
+      (inter_subset_right.trans hs) (IsManifold.chart_mem_maximalAtlas (β j)) μ ?_⟩
+    have hmeas := ((hD j).isChartMeasurable (I := I)).image_extChartAt (β j)
+      (by rwa [extChartAt_source])
+    have heq := (ae_restrict_iff' hmeas).1 (h j)
+    refine measure_mono_null ?_ (MeasureTheory.ae_iff.1 heq)
+    rintro _ ⟨z, ⟨hne, hz⟩, rfl⟩ he
+    have he' : FirstJetBundle.localRep I G u (β j) (extChartAt I (β j) z) =
+        FirstJetBundle.localRep I G v (β j) (extChartAt I (β j) z) := he ⟨z, hz, rfl⟩
+    rw [FirstJetBundle.localRep_apply, FirstJetBundle.localRep_apply,
+      (extChartAt I (β j)).left_inv (by rw [extChartAt_source]; exact hs hz)] at he'
+    have hb := ((FirstJetBundle.mem_baseSet_iff G W).1 (hDβ j hz)).1
+    let e := trivializationAt G W (β j)
+    apply hne
+    apply TotalSpace.mk_injective (F := G) z
+    apply e.injOn (e.mem_source.2 hb) (e.mem_source.2 hb)
+    refine Prod.ext ?_ he'
+    exact (e.coe_fst' (x := ⟨z, u z⟩) hb).trans (e.coe_fst' (x := ⟨z, v z⟩) hb).symm
+  refine (ae_restrict_iff' ((isChartMeasurable_def _).1
+    ((trivializationAt G W α).open_baseSet.isChartMeasurable (I := I)) α)).2 ?_
+  filter_upwards [(Manifold.ae_iff_of_isAddHaarMeasure _).1 huv α] with y hy hmem
+  rw [FirstJetBundle.localRep_apply, FirstJetBundle.localRep_apply, hy hmem.1]
+
+end AlmostEverywhere
+
+/-! ### Local integrability of sections -/
+
+section LocalIntegrability
+
+variable {G : Type*} [NormedAddCommGroup G] {W : M → Type*}
+  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)] [FiberBundle G W]
+  [MeasurableSpace E] [BorelSpace E]
+
+variable (I G) in
+/-- A section is locally integrable when its readings in the preferred charts and trivializations
+are locally integrable where they are defined: Mathlib's `MeasureTheory.LocallyIntegrableOn`, read
+chart by chart. -/
+def LocallyIntegrableSection (u : (x : M) → W x) : Prop :=
+  ∀ α : M, LocallyIntegrableOn (FirstJetBundle.localRep I G u α)
+    ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)
+    (Module.finBasis ℝ E).addHaar
+
+/-- A section is locally integrable exactly when its readings in the preferred charts and
+trivializations are locally integrable where they are defined. -/
+theorem locallyIntegrableSection_def {u : (x : M) → W x} :
+    LocallyIntegrableSection I G u ↔ ∀ α : M, LocallyIntegrableOn (FirstJetBundle.localRep I G u α)
+      ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)
+      (Module.finBasis ℝ E).addHaar :=
+  Iff.rfl
+
+/-- The reading of a locally integrable section at `α` is locally integrable where it is
+defined. -/
+theorem LocallyIntegrableSection.locallyIntegrableOn {u : (x : M) → W x}
+    (hu : LocallyIntegrableSection I G u) (α : M) :
+    LocallyIntegrableOn (FirstJetBundle.localRep I G u α)
+      ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)
+      (Module.finBasis ℝ E).addHaar :=
+  locallyIntegrableSection_def.1 hu α
+
+/-- A section is locally integrable when, at every `α`, its reading agrees with a locally integrable
+function wherever the reading is defined. -/
+private theorem LocallyIntegrableSection.of_eq {u : (x : M) → W x} {f : M → E → G}
+    (hf : ∀ α, LocallyIntegrableOn (f α)
+      ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)
+      (Module.finBasis ℝ E).addHaar)
+    (h : ∀ α y, (extChartAt I α).symm y ∈ (trivializationAt G W α).baseSet →
+      f α y = FirstJetBundle.localRep I G u α y) :
+    LocallyIntegrableSection I G u :=
+  locallyIntegrableSection_def.2 fun α ↦ (hf α).congr <|
+    (ae_restrict_iff' ((isChartMeasurable_def _).1
+      ((trivializationAt G W α).open_baseSet.isChartMeasurable (I := I)) α)).2
+      (ae_of_all _ fun y hy ↦ h α y hy.2)
+
+variable (I) in
+/-- A continuous section is locally integrable: its readings are continuous where they are
+defined. -/
+theorem _root_.Continuous.locallyIntegrableSection {u : (x : M) → W x}
+    (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x)) : LocallyIntegrableSection I G u :=
+  locallyIntegrableSection_def.2 fun α ↦ (hu.continuousOn_localRep I α).locallyIntegrableOn
+    ((isChartMeasurable_def _).1
+      ((trivializationAt G W α).open_baseSet.isChartMeasurable (I := I)) α)
+
+variable (I) in
+/-- A continuous function `g : M → G` is a locally integrable section of the trivial bundle. -/
+theorem _root_.Continuous.locallyIntegrableSection_trivial {g : M → G} (hg : Continuous g) :
+    LocallyIntegrableSection I G (W := Trivial M G) g :=
+  Continuous.locallyIntegrableSection I
+    ((Trivial.homeomorphProd M G).symm.continuous.comp (continuous_id.prodMk hg))
+
+end LocalIntegrability
+
+section VectorBundle
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
+  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
+  [FiberBundle G W] [VectorBundle ℝ G W]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- The zero section is locally integrable. -/
+theorem LocallyIntegrableSection.zero : LocallyIntegrableSection I G fun x ↦ (0 : W x) :=
+  .of_eq (fun _ ↦ locallyIntegrableOn_zero) fun α _ hy ↦ by
+    rw [FirstJetBundle.localRep_apply, ((trivializationAt G W α).linear ℝ hy).map_zero]
+
+/-- Sums of locally integrable sections are locally integrable. -/
+theorem LocallyIntegrableSection.add {u v : (x : M) → W x} (hu : LocallyIntegrableSection I G u)
+    (hv : LocallyIntegrableSection I G v) : LocallyIntegrableSection I G fun x ↦ u x + v x :=
+  .of_eq (fun α ↦ (hu.locallyIntegrableOn α).add (hv.locallyIntegrableOn α)) fun α _ hy ↦ by
+    simp only [Pi.add_apply, FirstJetBundle.localRep_apply,
+      ((trivializationAt G W α).linear ℝ hy).map_add]
+
+/-- Constant multiples of locally integrable sections are locally integrable. -/
+theorem LocallyIntegrableSection.smul {u : (x : M) → W x} (hu : LocallyIntegrableSection I G u)
+    (a : ℝ) : LocallyIntegrableSection I G fun x ↦ a • u x :=
+  .of_eq (fun α ↦ (hu.locallyIntegrableOn α).smul a) fun α _ hy ↦ by
+    simp only [Pi.smul_apply, FirstJetBundle.localRep_apply,
+      ((trivializationAt G W α).linear ℝ hy).map_smul]
+
+/-- Finite sums of locally integrable sections are locally integrable. -/
+theorem LocallyIntegrableSection.sum {ι : Type*} (t : Finset ι) {u : ι → (x : M) → W x}
+    (hu : ∀ i ∈ t, LocallyIntegrableSection I G (u i)) :
+    LocallyIntegrableSection I G fun x ↦ ∑ i ∈ t, u i x := by
+  rw [← Finset.sum_fn]
+  exact Finset.sum_induction _ (LocallyIntegrableSection I G) (fun _ _ ↦ .add) .zero hu
+
+/-! ### Changes of chart -/
+
+section ChangeOfChart
+
+open FirstJetBundle (mem_extChartAt_source_of_mem_baseSet)
+
+variable [IsManifold I 1 M] {α β : M} {D : Set M}
+
+/-- On a compact chart overlap, the inverse Jacobian is continuous. Multiplying by it
+cancels the Jacobian in the chart change formula, even at the boundary. -/
+private theorem integrableOn_comp_coordChange (μ : Measure E) [μ.IsAddHaarMeasure]
+    {f : E → G} (hs : D ⊆ (extChartAt I α).source ∩ (extChartAt I β).source)
+    (hD : IsCompact D) (hf : LocallyIntegrableOn f (extChartAt I β '' D) μ) :
+    IntegrableOn (f ∘ extChartAt I β ∘ (extChartAt I α).symm) (extChartAt I α '' D) μ := by
+  let g := fun z ↦ |(tangentCoordChange I β α ((extChartAt I β).symm z)).det| • f z
+  have hα := hD.image_of_continuousOn ((continuousOn_extChartAt α).mono
+    (hs.trans inter_subset_left))
+  have hβ := hD.image_of_continuousOn ((continuousOn_extChartAt β).mono
+    (hs.trans inter_subset_right))
+  refine (setIntegral_image_extChartAt_changeChart (g := g) α β hs hα.measurableSet
+    ?_ μ).2.mpr ?_
+  · intro x hx
+    simp only [g, Function.comp_apply, (extChartAt I α).left_inv (hs hx).1,
+      (extChartAt I β).left_inv (hs hx).2, smul_smul]
+    change (|(tangentCoordChange I α β x).det| * |(tangentCoordChange I β α x).det|) •
+      f (extChartAt I β x) = _
+    rw [← abs_mul, det_tangentCoordChange_mul_det_tangentCoordChange (hs hx), abs_one, one_smul]
+  · refine (hf.integrableOn_compact_subset subset_rfl hβ).continuousOn_smul
+      (ContinuousLinearMap.continuous_det.comp_continuousOn
+        ((continuousOn_tangentCoordChange β α).comp ((continuousOn_extChartAt_symm β).mono ?_)
+          ?_)).abs hβ
+    · rintro _ ⟨x, hx, rfl⟩
+      exact (extChartAt I β).map_source (hs hx).2
+    · rintro _ ⟨x, hx, rfl⟩
+      rw [(extChartAt I β).left_inv (hs hx).2]
+      exact ⟨(hs hx).2, (hs hx).1⟩
+
+/-- Transfer integrability of the local representative across a compact chart overlap. -/
+private theorem integrableOn_localRep_of_locallyIntegrableOn (μ : Measure E)
+    [μ.IsAddHaarMeasure] {u : (x : M) → W x} (hD : IsCompact D)
+    (hDα : D ⊆ FirstJetBundle.baseSet (H := H) G W α)
+    (hDβ : D ⊆ FirstJetBundle.baseSet (H := H) G W β)
+    (hu : LocallyIntegrableOn (FirstJetBundle.localRep I G u β) (extChartAt I β '' D) μ) :
+    IntegrableOn (FirstJetBundle.localRep I G u α) (extChartAt I α '' D) μ := by
+  have hs : D ⊆ (extChartAt I α).source ∩ (extChartAt I β).source := fun _ hx ↦
+    ⟨mem_extChartAt_source_of_mem_baseSet I (hDα hx),
+      mem_extChartAt_source_of_mem_baseSet I (hDβ hx)⟩
+  have hsub : extChartAt I α '' D ⊆ (extChartAt I α).target :=
+    image_subset_iff.2 fun _ hx ↦ (extChartAt I α).map_source (hs hx).1
+  have hK := hD.image_of_continuousOn ((continuousOn_extChartAt α).mono
+    (hs.trans inter_subset_left))
+  have hc : ContinuousOn (FirstJetBundle.fiberCoordChange I G W β α) (extChartAt I α '' D) := by
+    refine ((continuousOn_coordChange ℝ (trivializationAt G W β) (trivializationAt G W α)).comp
+      ((continuousOn_extChartAt_symm α).mono hsub) ?_).congr
+      fun z _ ↦ FirstJetBundle.fiberCoordChange_apply I G W β α z
+    rintro _ ⟨x, hx, rfl⟩
+    rw [(extChartAt I α).left_inv (hs hx).1]
+    exact ⟨((FirstJetBundle.mem_baseSet_iff G W).1 (hDβ hx)).1,
+      ((FirstJetBundle.mem_baseSet_iff G W).1 (hDα hx)).1⟩
+  refine ((integrableOn_comp_coordChange μ hs hD hu).continuousOn_clm_apply hc hK).congr_fun
+    ?_ hK.measurableSet
+  rintro _ ⟨x, hx, rfl⟩
+  exact (FirstJetBundle.localRep_eventuallyEq_fiberCoordChange_nhds I G u (hDβ hx)
+    (hDα hx)).eq_of_nhds.symm
+
+variable (I G) in
+/-- On a `C¹` manifold, a section is locally integrable if and only if its representatives on
+an open cover are locally integrable for one additive Haar measure on the model. Each `D j` must
+lie in the common domain of the chart and trivialization at `β j`. -/
+theorem locallyIntegrableSection_iff_of_iUnion_eq_univ {ι : Type*} (β : ι → M) (D : ι → Set M)
+    (hD : ∀ j, IsOpen (D j)) (hDβ : ∀ j, D j ⊆ FirstJetBundle.baseSet (H := H) G W (β j))
+    (hcover : ⋃ j, D j = univ) (μ : Measure E) [μ.IsAddHaarMeasure] {u : (x : M) → W x} :
+    LocallyIntegrableSection I G u ↔
+      ∀ j, LocallyIntegrableOn (FirstJetBundle.localRep I G u (β j)) (extChartAt I (β j) '' D j)
+        μ := by
+  refine ⟨fun hu j ↦ ((hu.locallyIntegrableOn (β j)).mono_set ?_).of_isAddHaarMeasure μ,
+    fun h ↦ locallyIntegrableSection_def.2 fun α y hy ↦ ?_⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    have hxs := mem_extChartAt_source_of_mem_baseSet I (hDβ j hx)
+    refine ⟨(extChartAt I (β j)).map_source hxs, ?_⟩
+    rw [mem_preimage, (extChartAt I (β j)).left_inv hxs]
+    exact ((FirstJetBundle.mem_baseSet_iff G W).1 (hDβ j hx)).1
+  · obtain ⟨j, hj⟩ := mem_iUnion.1 (hcover ▸ mem_univ ((extChartAt I α).symm y))
+    have hx := (extChartAt I α).map_target hy.1
+    rw [extChartAt_source] at hx
+    let V := D j ∩ FirstJetBundle.baseSet (H := H) G W α
+    have hV : IsOpen V := (hD j).inter (FirstJetBundle.isOpen_baseSet (H := H) G W α)
+    have hv : (extChartAt I α).symm y ∈ V := ⟨hj,
+      (FirstJetBundle.mem_baseSet_iff G W).2 ⟨hy.2, hx⟩⟩
+    let : LocallyCompactSpace H := I.locallyCompactSpace
+    let : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+    obtain ⟨L, hL, hyl, hLV⟩ := exists_compact_subset hV hv
+    have hloc := integrableOn_localRep_of_locallyIntegrableOn (Module.finBasis ℝ E).addHaar
+      hL (hLV.trans inter_subset_right) (hLV.trans (inter_subset_left.trans (hDβ j)))
+      (((h j).of_isAddHaarMeasure _).mono_set (image_mono (hLV.trans inter_subset_left)))
+    refine ⟨_, ?_, hloc⟩
+    rw [(extChartAt I α).image_eq_target_inter_inv_preimage
+      (show L ⊆ (extChartAt I α).source from fun _ hz ↦
+        mem_extChartAt_source_of_mem_baseSet I (hLV hz).2)]
+    exact nhdsWithin_mono _ inter_subset_left <| Filter.inter_mem self_mem_nhdsWithin
+      ((continuousOn_extChartAt_symm α y hy.1) (mem_interior_iff_mem_nhds.1 hyl))
+
+end ChangeOfChart
+
+end VectorBundle
+
+/-! ### Preferred frames of dual densities -/
+
+variable [IsManifold I ∞ M]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
   [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
   [FiberBundle G W] [VectorBundle ℝ G W]
 
--- The preferred trivializations of the dual-density bundle `W →L |Λ|`, written with the section
--- variables `G`, `W`, `I`, `M`.
-local macro "𝒯" : term =>
-  `(trivializationAt ($(Lean.mkIdent `G) →L[ℝ] ℝ)
-    (fun x ↦ $(Lean.mkIdent `W) x →L[ℝ] DensityBundle $(Lean.mkIdent `I) $(Lean.mkIdent `M) x))
+local notation "𝒯" => trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x)
 
 /-- **Paired densities in preferred charts.** Read in the preferred chart at `α` and the fixed basis
 of the model, the density `x ↦ φ x (u x)` paired from a section `φ` of the dual-density bundle and
@@ -174,287 +429,85 @@ theorem coordChangeL_scalarDensity_apply {α β x : M}
     ← trivializationAt_scalarDensity_apply_one hβ, Trivialization.apply_mk_symm _ (hb β hβ)]
   simp
 
-section Measure
+/-- The density paired from a test and a section vanishes where the test does. -/
+private theorem tsupport_pairing_subset
+    (φ : DualDensityTest I M G W) (u : (x : M) → W x) :
+    _root_.tsupport (α := Density E (Module.finrank ℝ E)) (fun x ↦ φ x (u x)) ⊆
+      closure {x | φ x ≠ 0} :=
+  -- The zero map gives the zero density.
+  closure_mono fun x hx h0 ↦ (Function.mem_support.1 hx) (by rw [h0]; rfl)
 
-variable [MeasurableSpace E] [BorelSpace E]
+section Pairing
 
-variable (I G) in
-/-- A section is locally integrable when its readings in the preferred charts and trivializations
-are locally integrable where they are defined: Mathlib's `MeasureTheory.LocallyIntegrableOn`, read
-chart by chart. -/
-def LocallyIntegrableSection (u : (x : M) → W x) : Prop :=
-  ∀ α : M, LocallyIntegrableOn (FirstJetBundle.localRep I G u α)
-    ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)
-    (Module.finBasis ℝ E).addHaar
+variable [MeasurableSpace E] [BorelSpace E] {u : (x : M) → W x}
 
-omit [IsManifold I ∞ M] [NormedSpace ℝ G] [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
-  [VectorBundle ℝ G W] in
-/-- A section is locally integrable exactly when its readings in the preferred charts and
-trivializations are locally integrable where they are defined. -/
-theorem locallyIntegrableSection_def {u : (x : M) → W x} :
-    LocallyIntegrableSection I G u ↔ ∀ α : M, LocallyIntegrableOn (FirstJetBundle.localRep I G u α)
-      ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)
-      (Module.finBasis ℝ E).addHaar :=
-  Iff.rfl
+/-- Pairing a locally integrable section with a dual-density test gives an integrable density.
+This is local on the compact support of the test, even for manifolds with boundary. -/
+theorem LocallyIntegrableSection.integrableDensity (hu : LocallyIntegrableSection I G u)
+    (φ : DualDensityTest I M G W) : IntegrableDensity fun x ↦ φ x (u x) := by
+  let : LocallyCompactSpace H := I.locallyCompactSpace
+  choose U K hU hx _ hs hK ht hb hUK using fun α : M ↦
+    exists_precompact_extChartAt_neighborhood_of_isOpen (I := I) (𝒯 α).open_baseSet
+      (FiberBundle.mem_baseSet_trivializationAt _ _ α)
+  have hc := (BundleTest.isCompact_tsupport φ).of_isClosed_subset (isClosed_tsupport _)
+    (tsupport_pairing_subset φ u)
+  refine RoughDensity.integrableDensity_of_open_cover _ hc (Module.finBasis ℝ E) id U hU
+    (fun α ↦ by simpa only [id, extChartAt_source] using hs α)
+    (fun x _ ↦ mem_iUnion.2 ⟨x, hx x⟩) fun α ↦ ?_
+  have hW : K α ⊆ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet := by
+    intro y hy
+    have h := hb α hy
+    rw [mem_preimage, hom_trivializationAt_baseSet] at h
+    exact h.1
+  have hi := (hu.locallyIntegrableOn α).integrableOn_compact_subset (subset_inter (ht α) hW)
+    (hK α)
+  have hφ := (φ.contMDiff.continuous.continuousOn_localRep I α).mono
+    (subset_inter (ht α) (hb α))
+  refine IntegrableOn.mono_set ?_ (hUK α)
+  refine (hi.continuousOn_clm_apply hφ (hK α)).congr_fun ?_ (hK α).measurableSet
+  intro y hy
+  simp only [FirstJetBundle.localRep_apply]
+  exact (RoughDensity.inChartAt_pairing φ u α (ht α hy) (hW hy)).symm
 
-omit [IsManifold I ∞ M] [NormedSpace ℝ G] [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
-  [VectorBundle ℝ G W] in
-/-- The reading of a locally integrable section at `α` is locally integrable where it is
-defined. -/
-theorem LocallyIntegrableSection.locallyIntegrableOn {u : (x : M) → W x}
-    (hu : LocallyIntegrableSection I G u) (α : M) :
-    LocallyIntegrableOn (FirstJetBundle.localRep I G u α)
-      ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)
-      (Module.finBasis ℝ E).addHaar :=
-  locallyIntegrableSection_def.1 hu α
+/-- Pairing a locally integrable section with dual-density tests, as a linear functional. -/
+private def BundleDistribution.ofSectionₗ (hu : LocallyIntegrableSection I G u) :
+    DualDensityTest I M G W →ₗ[ℝ] ℝ where
+  toFun φ := integralDensity fun x ↦ φ x (u x)
+  map_add' φ ψ := by
+    have h : (fun x ↦ (φ + ψ) x (u x) : RoughDensity I M (Module.finrank ℝ E)) =
+        (fun x ↦ φ x (u x)) + fun x ↦ ψ x (u x) := by
+      funext x
+      rw [BundleTest.add_apply]
+      -- Sums of maps and of densities are both pointwise.
+      rfl
+    rw [h, integralDensity_add (hu.integrableDensity φ) (hu.integrableDensity ψ)]
+  map_smul' a φ := by
+    have h : (fun x ↦ (a • φ) x (u x) : RoughDensity I M (Module.finrank ℝ E)) =
+        a • fun x ↦ φ x (u x) := by
+      funext x
+      rw [BundleTest.smul_apply]
+      -- Multiples of maps and of densities are both pointwise.
+      rfl
+    rw [h, integralDensity_smul, smul_eq_mul, RingHom.id_apply]
 
-omit [IsManifold I ∞ M] [NormedSpace ℝ G] [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
-  [VectorBundle ℝ G W] in
-/-- A section is locally integrable when, at every `α`, its reading agrees with a locally integrable
-function wherever the reading is defined. -/
-private theorem LocallyIntegrableSection.of_eq {u : (x : M) → W x} {f : M → E → G}
-    (hf : ∀ α, LocallyIntegrableOn (f α)
-      ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)
-      (Module.finBasis ℝ E).addHaar)
-    (h : ∀ α y, (extChartAt I α).symm y ∈ (trivializationAt G W α).baseSet →
-      f α y = FirstJetBundle.localRep I G u α y) :
-    LocallyIntegrableSection I G u :=
-  locallyIntegrableSection_def.2 fun α ↦ (hf α).congr <|
-    (ae_restrict_iff' ((isChartMeasurable_def _).1
-      ((trivializationAt G W α).open_baseSet.isChartMeasurable (I := I)) α)).2
-      (ae_of_all _ fun y hy ↦ h α y hy.2)
+end Pairing
 
-omit [IsManifold I ∞ M] in
-/-- Sums of locally integrable sections are locally integrable. -/
-theorem LocallyIntegrableSection.add {u v : (x : M) → W x} (hu : LocallyIntegrableSection I G u)
-    (hv : LocallyIntegrableSection I G v) : LocallyIntegrableSection I G fun x ↦ u x + v x :=
-  .of_eq (fun α ↦ (hu.locallyIntegrableOn α).add (hv.locallyIntegrableOn α)) fun α _ hy ↦ by
-    simp only [Pi.add_apply, FirstJetBundle.localRep_apply,
-      ((trivializationAt G W α).linear ℝ hy).map_add]
+/-! ### Restrictions of a preferred chart -/
 
-omit [IsManifold I ∞ M] in
-/-- Constant multiples of locally integrable sections are locally integrable. -/
-theorem LocallyIntegrableSection.smul {u : (x : M) → W x} (hu : LocallyIntegrableSection I G u)
-    (a : ℝ) : LocallyIntegrableSection I G fun x ↦ a • u x :=
-  .of_eq (fun α ↦ (hu.locallyIntegrableOn α).smul a) fun α _ hy ↦ by
-    simp only [Pi.smul_apply, FirstJetBundle.localRep_apply,
-      ((trivializationAt G W α).linear ℝ hy).map_smul]
+section ChartRestriction
 
-omit [IsManifold I ∞ M] in
-/-- The zero section is locally integrable. -/
-theorem LocallyIntegrableSection.zero : LocallyIntegrableSection I G fun x ↦ (0 : W x) :=
-  .of_eq (fun _ ↦ locallyIntegrableOn_zero) fun α _ hy ↦ by
-    rw [FirstJetBundle.localRep_apply, ((trivializationAt G W α).linear ℝ hy).map_zero]
-
-omit [IsManifold I ∞ M] in
-/-- Finite sums of locally integrable sections are locally integrable. -/
-theorem LocallyIntegrableSection.sum {ι : Type*} (t : Finset ι) {u : ι → (x : M) → W x}
-    (hu : ∀ i ∈ t, LocallyIntegrableSection I G (u i)) :
-    LocallyIntegrableSection I G fun x ↦ ∑ i ∈ t, u i x := by
-  rw [← Finset.sum_fn]
-  exact Finset.sum_induction _ (LocallyIntegrableSection I G) (fun _ _ ↦ .add) .zero hu
-
-/-! ### Changes of chart -/
-
-section ChangeOfChart
-
-open FirstJetBundle (mem_extChartAt_source_of_mem_baseSet)
-
-omit [IsManifold I ∞ M]
-
-variable [I.Boundaryless] {α β : M} {D : Set M}
-
-omit [I.Boundaryless] [FiniteDimensional ℝ E] [NormedSpace ℝ G] [∀ x, AddCommGroup (W x)]
-  [∀ x, Module ℝ (W x)] [VectorBundle ℝ G W] [MeasurableSpace E] [BorelSpace E] in
-/-- Every point where the readings at `α` are defined is the image in the preferred chart at `α` of
-a point of one of the sets `D j ∩ baseSet α`, when the `D j` cover `M`. -/
-private theorem exists_mem_image_inter_baseSet {ι : Type*} {D : ι → Set M}
-    (hcover : ⋃ j, D j = univ) {y : E}
-    (hy : y ∈ (extChartAt I α).target ∩
-      (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet) :
-    ∃ j, y ∈ extChartAt I α '' (D j ∩ FirstJetBundle.baseSet (H := H) G W α) := by
-  obtain ⟨j, hj⟩ := mem_iUnion.1 (hcover ▸ mem_univ ((extChartAt I α).symm y))
-  have hx := (extChartAt I α).map_target hy.1
-  rw [extChartAt_source] at hx
-  exact ⟨j, _, ⟨hj, (FirstJetBundle.mem_baseSet_iff G W).2 ⟨hy.2, hx⟩⟩,
-    (extChartAt I α).right_inv hy.1⟩
-
-variable [IsManifold I 1 M]
-
-omit [FiniteDimensional ℝ E] [NormedSpace ℝ G] [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
-  [VectorBundle ℝ G W] [MeasurableSpace E] [BorelSpace E] in
-/-- On the image in the preferred chart at `α` of an open set `D` of the first-jet chart domains at
-`α` and `β`, the change of preferred charts from `α` to `β` is `C¹` with invertible derivative,
-injective, and maps into the image of `D` in the chart at `β`; the inverse chart at `α` maps into
-the base sets of both preferred trivializations. The image itself is open. -/
-private theorem image_extChartAt_props (hD : IsOpen D)
-    (hDα : D ⊆ FirstJetBundle.baseSet (H := H) G W α)
-    (hDβ : D ⊆ FirstJetBundle.baseSet (H := H) G W β) :
-    IsOpen (extChartAt I α '' D) ∧
-      ContDiffOn ℝ 1 (extChartAt I β ∘ (extChartAt I α).symm) (extChartAt I α '' D) ∧
-      (∀ y ∈ extChartAt I α '' D,
-        (fderiv ℝ (extChartAt I β ∘ (extChartAt I α).symm) y).det ≠ 0) ∧
-      MapsTo (extChartAt I β ∘ (extChartAt I α).symm) (extChartAt I α '' D)
-        (extChartAt I β '' D) ∧
-      InjOn (extChartAt I β ∘ (extChartAt I α).symm) (extChartAt I α '' D) ∧
-      MapsTo (extChartAt I α).symm (extChartAt I α '' D)
-        ((trivializationAt G W β).baseSet ∩ (trivializationAt G W α).baseSet) := by
-  have hb (γ : M) (hDγ : D ⊆ FirstJetBundle.baseSet (H := H) G W γ) {x : M} (hx : x ∈ D) :=
-    (FirstJetBundle.mem_baseSet_iff G W).1 (hDγ hx)
-  have hDs : D ⊆ (extChartAt I α).source ∩ (extChartAt I β).source := fun _ hx ↦
-    ⟨mem_extChartAt_source_of_mem_baseSet I (hDα hx),
-      mem_extChartAt_source_of_mem_baseSet I (hDβ hx)⟩
-  have hO := hD.image_extChartAt α fun _ hx ↦ (hDs hx).1
-  have hsrc : extChartAt I α '' D ⊆
-      (extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (chartAt H β).source := by
-    rintro _ ⟨x, hx, rfl⟩
-    refine ⟨(extChartAt I α).map_source (hDs hx).1, ?_⟩
-    rw [mem_preimage, (extChartAt I α).left_inv (hDs hx).1]
-    exact (hb β hDβ hx).2
-  refine ⟨hO, (contDiffOn_ext_coord_change (n := 1) β α).mono fun y hy ↦ ?_, fun y hy ↦ ?_, ?_,
-    PartialEquiv.coe_trans _ _ ▸ injOn_extChartAt_coordChange α β hDs, ?_⟩
-  · rw [PartialEquiv.trans_source, PartialEquiv.symm_source, extChartAt_source]
-    exact hsrc hy
-  · exact I.det_fderiv_extendCoordChange_ne_zero one_ne_zero
-      (IsManifold.chart_mem_maximalAtlas α) (IsManifold.chart_mem_maximalAtlas β)
-      (interior_maximal hsrc hO hy)
-  · rintro _ ⟨x, hx, rfl⟩
-    exact ⟨x, hx, by rw [Function.comp_apply, (extChartAt I α).left_inv (hDs hx).1]⟩
-  · rintro _ ⟨x, hx, rfl⟩
-    rw [(extChartAt I α).left_inv (hDs hx).1]
-    exact ⟨(hb β hDβ hx).1, (hb α hDα hx).1⟩
-
-omit [I.Boundaryless] [IsManifold I 1 M] [FiniteDimensional ℝ E] [MeasurableSpace E]
-  [BorelSpace E] in
-/-- On the image in the preferred chart at `α` of a set `D` of the first-jet chart domains at `α`
-and `β`, the reading of a section at `α` is the coordinate change of `W` applied to its reading at
-`β` after the change of charts: the pointwise form of
-`TauCeti.FirstJetBundle.localRep_eventuallyEq_fiberCoordChange_nhds`. -/
-private theorem localRep_eq_fiberCoordChange (u : (x : M) → W x)
-    (hDα : D ⊆ FirstJetBundle.baseSet (H := H) G W α)
-    (hDβ : D ⊆ FirstJetBundle.baseSet (H := H) G W β) {y : E} (hy : y ∈ extChartAt I α '' D) :
-    FirstJetBundle.localRep I G u α y = FirstJetBundle.fiberCoordChange I G W β α y
-      (FirstJetBundle.localRep I G u β ((extChartAt I β ∘ (extChartAt I α).symm) y)) := by
-  obtain ⟨x, hx, rfl⟩ := hy
-  exact (FirstJetBundle.localRep_eventuallyEq_fiberCoordChange_nhds I G u (hDβ hx)
-    (hDα hx)).eq_of_nhds
-
-/-- Local integrability of the readings of a section passes from the chart at `β` to the chart at
-`α`, on the images of an open set of both first-jet chart domains. -/
-private theorem locallyIntegrableOn_localRep_of_locallyIntegrableOn (μ : Measure E)
-    [μ.IsAddHaarMeasure] {u : (x : M) → W x} (hD : IsOpen D)
-    (hDα : D ⊆ FirstJetBundle.baseSet (H := H) G W α)
-    (hDβ : D ⊆ FirstJetBundle.baseSet (H := H) G W β)
-    (hu : LocallyIntegrableOn (FirstJetBundle.localRep I G u β) (extChartAt I β '' D) μ) :
-    LocallyIntegrableOn (FirstJetBundle.localRep I G u α) (extChartAt I α '' D) μ := by
-  obtain ⟨hO, hT, hdet, hmaps, -, hsymm⟩ := image_extChartAt_props (I := I) hD hDα hDβ
-  have hc : ContinuousOn (FirstJetBundle.fiberCoordChange I G W β α) (extChartAt I α '' D) := by
-    refine ((continuousOn_coordChange ℝ (trivializationAt G W β) (trivializationAt G W α)).comp
-      ((continuousOn_extChartAt_symm α).mono ?_) hsymm).congr
-      fun z _ ↦ FirstJetBundle.fiberCoordChange_apply I G W β α z
-    rintro _ ⟨x, hx, rfl⟩
-    exact (extChartAt I α).map_source (mem_extChartAt_source_of_mem_baseSet I (hDα hx))
-  exact ((hu.comp_contDiffOn_diffeo hO hT hdet hmaps).continuousOn_clm_apply hO.isLocallyClosed
-    hc).congr ((ae_restrict_iff' hO.measurableSet).2 (ae_of_all _ fun y hy ↦
-      (localRep_eq_fiberCoordChange u hDα hDβ hy).symm))
-
-/-- Almost everywhere equality of the readings of two sections passes from the chart at `β` to the
-chart at `α`, on the images of an open set of both first-jet chart domains. -/
-private theorem localRep_ae_eq_of_ae_eq (μ : Measure E) [μ.IsAddHaarMeasure]
-    {u v : (x : M) → W x} (hD : IsOpen D) (hDα : D ⊆ FirstJetBundle.baseSet (H := H) G W α)
-    (hDβ : D ⊆ FirstJetBundle.baseSet (H := H) G W β)
-    (h : FirstJetBundle.localRep I G u β =ᵐ[μ.restrict (extChartAt I β '' D)]
-      FirstJetBundle.localRep I G v β) :
-    FirstJetBundle.localRep I G u α =ᵐ[μ.restrict (extChartAt I α '' D)]
-      FirstJetBundle.localRep I G v α := by
-  obtain ⟨hO, hT, hdet, hmaps, hinj, -⟩ := image_extChartAt_props (I := I) hD hDα hDβ
-  filter_upwards [ae_restrict_comp_of_differentiableOn μ
-      (P := fun z ↦ FirstJetBundle.localRep I G u β z = FirstJetBundle.localRep I G v β z) hO
-      (hT.differentiableOn one_ne_zero) hinj hdet hmaps h,
-    ae_restrict_mem hO.measurableSet] with y hy hyO
-  rw [localRep_eq_fiberCoordChange u hDα hDβ hyO, localRep_eq_fiberCoordChange v hDα hDβ hyO, hy]
-
-variable (I G) in
-/-- **Local integrability in a chart cover.** Let `M` be a `C¹` manifold without boundary and let
-the open sets `D j` cover `M`, each inside the first-jet chart domain at a point `β j` (the chart
-source and the trivialization base set at `β j`). A section is locally integrable exactly when its
-readings at `β j` are locally integrable on the images of the `D j`, for any additive Haar measure
-`μ` of the model: the readings in all other preferred charts follow by the change of charts, which
-preserves local integrability (`MeasureTheory.LocallyIntegrableOn.comp_contDiffOn_diffeo`). -/
-theorem locallyIntegrableSection_iff_of_iUnion_eq_univ {ι : Type*} (β : ι → M) (D : ι → Set M)
-    (hD : ∀ j, IsOpen (D j)) (hDβ : ∀ j, D j ⊆ FirstJetBundle.baseSet (H := H) G W (β j))
-    (hcover : ⋃ j, D j = univ) (μ : Measure E) [μ.IsAddHaarMeasure] {u : (x : M) → W x} :
-    LocallyIntegrableSection I G u ↔
-      ∀ j, LocallyIntegrableOn (FirstJetBundle.localRep I G u (β j)) (extChartAt I (β j) '' D j)
-        μ := by
-  refine ⟨fun hu j ↦ ((hu.locallyIntegrableOn (β j)).mono_set ?_).of_isAddHaarMeasure μ,
-    fun h ↦ locallyIntegrableSection_def.2 fun α y hy ↦ ?_⟩
-  · rintro _ ⟨x, hx, rfl⟩
-    have hxs := mem_extChartAt_source_of_mem_baseSet I (hDβ j hx)
-    refine ⟨(extChartAt I (β j)).map_source hxs, ?_⟩
-    rw [mem_preimage, (extChartAt I (β j)).left_inv hxs]
-    exact ((FirstJetBundle.mem_baseSet_iff G W).1 (hDβ j hx)).1
-  · obtain ⟨j, hj⟩ := exists_mem_image_inter_baseSet (I := I) (G := G) (W := W) hcover hy
-    have hD' := (hD j).inter (FirstJetBundle.isOpen_baseSet (H := H) G W α)
-    have hloc := locallyIntegrableOn_localRep_of_locallyIntegrableOn (Module.finBasis ℝ E).addHaar
-      hD' inter_subset_right (inter_subset_left.trans (hDβ j))
-      (((h j).of_isAddHaarMeasure _).mono_set (image_mono inter_subset_left))
-    refine (hloc y hj).filter_mono ?_
-    rw [(hD'.image_extChartAt α fun _ hx ↦
-      mem_extChartAt_source_of_mem_baseSet I hx.2).nhdsWithin_eq hj]
-    exact nhdsWithin_le_nhds
-
-variable (I G) in
-/-- **Almost everywhere equality in a chart cover.** Let `M` be a `C¹` manifold without boundary and
-let the open sets `D j`, countably many, cover `M`, each inside the first-jet chart domain at a
-point `β j`. If the readings at `β j` of two sections agree almost everywhere on the images of the
-`D j`, for an additive Haar measure `μ` of the model, then their readings in every preferred chart
-agree almost everywhere where they are defined. -/
-theorem localRep_ae_eq_of_iUnion_eq_univ {ι : Type*} [Countable ι] (β : ι → M) (D : ι → Set M)
-    (hD : ∀ j, IsOpen (D j)) (hDβ : ∀ j, D j ⊆ FirstJetBundle.baseSet (H := H) G W (β j))
-    (hcover : ⋃ j, D j = univ) (μ : Measure E) [μ.IsAddHaarMeasure] {u v : (x : M) → W x}
-    (h : ∀ j, FirstJetBundle.localRep I G u (β j) =ᵐ[μ.restrict (extChartAt I (β j) '' D j)]
-      FirstJetBundle.localRep I G v (β j)) (α : M) :
-    FirstJetBundle.localRep I G u α =ᵐ[(Module.finBasis ℝ E).addHaar.restrict
-      ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)]
-      FirstJetBundle.localRep I G v α := by
-  have hac := Measure.absolutelyContinuous_isAddHaarMeasure (Module.finBasis ℝ E).addHaar μ
-  refine ae_restrict_of_ae_restrict_of_subset (fun y hy ↦ mem_iUnion.2
-    (exists_mem_image_inter_baseSet (I := I) (G := G) (W := W) hcover hy)) ?_
-  refine (ae_restrict_iUnion_iff _ _).2 fun j ↦ (hac.restrict _).ae_le ?_
-  exact localRep_ae_eq_of_ae_eq μ ((hD j).inter (FirstJetBundle.isOpen_baseSet (H := H) G W α))
-    inter_subset_right (inter_subset_left.trans (hDβ j))
-    (ae_restrict_of_ae_restrict_of_subset (image_mono inter_subset_left) (h j))
-
-end ChangeOfChart
-
-omit [IsManifold I ∞ M] [NormedSpace ℝ G] [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
-  [VectorBundle ℝ G W] in
-variable (I) in
-/-- A continuous section is locally integrable: its readings are continuous where they are
-defined. -/
-theorem _root_.Continuous.locallyIntegrableSection {u : (x : M) → W x}
-    (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x)) : LocallyIntegrableSection I G u :=
-  locallyIntegrableSection_def.2 fun α ↦ (hu.continuousOn_localRep I α).locallyIntegrableOn
-    ((isChartMeasurable_def _).1
-      ((trivializationAt G W α).open_baseSet.isChartMeasurable (I := I)) α)
-
-omit [IsManifold I ∞ M] [NormedSpace ℝ G] in
-variable (I) in
-/-- A continuous function `g : M → G` is a locally integrable section of the trivial bundle. -/
-theorem _root_.Continuous.locallyIntegrableSection_trivial {g : M → G} (hg : Continuous g) :
-    LocallyIntegrableSection I G (W := Trivial M G) g :=
-  Continuous.locallyIntegrableSection I
-    ((Trivial.homeomorphProd M G).symm.continuous.comp (continuous_id.prodMk hg))
-
-variable [ContMDiffVectorBundle ∞ G W I] [T2Space M]
-  {u : (x : M) → W x} {α : M}
-  (c : OpenPartialHomeomorph M E) (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source)
-  (hct : c.source ⊆ (𝒯 α).baseSet)
+variable [MeasurableSpace E] [BorelSpace E] {u : (x : M) → W x} {α : M}
+  (c : OpenPartialHomeomorph M E)
+  (hct : c.source ⊆ (trivializationAt (G →L[ℝ] ℝ)
+    (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).baseSet)
   (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
 
-omit [ContMDiffVectorBundle ∞ G W I] [MeasurableSpace E] [BorelSpace E] [T2Space M] in
-include hct in
+include hct
+
+section ChartDomain
+
+omit [MeasurableSpace E] [BorelSpace E]
+
 /-- A chart whose source lies over the base set of the preferred frame of the dual-density bundle
 at `α` has its source in the chart source and in the base set of `W` at `α`. -/
 theorem source_subset_of_subset_baseSet :
@@ -464,8 +517,8 @@ theorem source_subset_of_subset_baseSet :
   rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt] at h
   exact ⟨h.2, h.1⟩
 
-omit [ContMDiffVectorBundle ∞ G W I] [MeasurableSpace E] [BorelSpace E] [T2Space M] in
-include hct hcα in
+include hcα
+
 /-- A restriction of the preferred chart at `α` has the inverse of the preferred chart. -/
 theorem symm_eq_extChartAt_symm {y : E} (hy : y ∈ c.target) :
     c.symm y = (extChartAt I α).symm y := by
@@ -475,8 +528,6 @@ theorem symm_eq_extChartAt_symm {y : E} (hy : y ∈ c.target) :
     exact (source_subset_of_subset_baseSet c hct hx).1
   rw [← c.right_inv hy, c.left_inv hx, hcα _ hx, (extChartAt I α).left_inv hxs]
 
-omit [ContMDiffVectorBundle ∞ G W I] [MeasurableSpace E] [BorelSpace E] [T2Space M] in
-include hct hcα in
 /-- The target of a restriction of the preferred chart at `α` lies where the readings at `α` are
 defined. -/
 theorem target_subset_inter_preimage_baseSet :
@@ -489,8 +540,9 @@ theorem target_subset_inter_preimage_baseSet :
   rw [← c.right_inv hy, hcα _ hx]
   exact (extChartAt I α).map_source (by rw [extChartAt_source]; exact h.1)
 
-omit [ContMDiffVectorBundle ∞ G W I] [T2Space M] in
-include hct hcα in
+end ChartDomain
+
+include hcα in
 /-- The reading at `α` of a locally integrable section is locally integrable on the target of a
 restriction of the preferred chart at `α`. -/
 theorem LocallyIntegrableSection.locallyIntegrableOn_target
@@ -498,8 +550,53 @@ theorem LocallyIntegrableSection.locallyIntegrableOn_target
     LocallyIntegrableOn (FirstJetBundle.localRep I G u α) c.target (Module.finBasis ℝ E).addHaar :=
   (hu.locallyIntegrableOn α).mono_set (target_subset_inter_preimage_baseSet c hct hcα)
 
+end ChartRestriction
+
+variable [T2Space M] [I.Boundaryless] [SigmaCompactSpace M] in
+/-- Chart cutoffs along the preferred charts restricted to the base sets of the preferred
+trivializations of the dual-density bundle. -/
+private theorem exists_chartCutoffs :
+    ∃ A : ChartCutoffs I M ⊤ M, (∀ α, (A.chart α).source ⊆ (𝒯 α).baseSet) ∧
+      ∀ α, ∀ x ∈ (A.chart α).source, A.chart α x = extChartAt I α x := by
+  obtain ⟨A, hA⟩ := ChartCutoffs.exists_chart_eq
+    (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x))
+    (contMDiffOn_baseSetChart (n := ((⊤ : ℕ∞) : ℕ∞ω)) _)
+    (contMDiffOn_baseSetChart_symm (n := ((⊤ : ℕ∞) : ℕ∞ω)) _) (mem_baseSetChart_source _)
+  refine ⟨A, fun α ↦ hA ▸ baseSetChart_source_subset _ α, fun α x _ ↦ ?_⟩
+  rw [hA, coe_baseSetChart]
+
+/-! ### Pairing a section with a test in one chart -/
+
+variable [MeasurableSpace E] [BorelSpace E] [ContMDiffVectorBundle ∞ G W I] [T2Space M]
+  {u : (x : M) → W x}
+
+section ChartPairing
+
+variable {α : M}
+  (c : OpenPartialHomeomorph M E) (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source)
+  (hct : c.source ⊆ (trivializationAt (G →L[ℝ] ℝ)
+    (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).baseSet)
+
 omit [MeasurableSpace E] [BorelSpace E] in
-include hcα in
+/-- The density paired with a test extended through a chart has compact support in the chart
+source. -/
+private theorem isCompact_tsupport_pairing_chartTestCLM_and_subset_source
+    (ψ : 𝓓(⟨c.target, c.open_target⟩, G →L[ℝ] ℝ)) :
+    IsCompact (_root_.tsupport (α := Density E (Module.finrank ℝ E)) fun x ↦
+        ((𝒯 α).chartTestCLM c hc hct ψ) x (u x)) ∧
+      _root_.tsupport (α := Density E (Module.finrank ℝ E)) (fun x ↦
+        ((𝒯 α).chartTestCLM c hc hct ψ) x (u x)) ⊆ c.source := by
+  have hsub := tsupport_pairing_subset ((𝒯 α).chartTestCLM c hc hct ψ) u
+  refine ⟨(BundleTest.isCompact_tsupport _).of_isClosed_subset (isClosed_tsupport _) hsub,
+    hsub.trans ?_⟩
+  rw [Bundle.Trivialization.coe_chartTestCLM, ← ContMDiffSection.tsupport_def]
+  exact (𝒯 α).tsupport_chartTestSection_subset_source c hc hct ψ
+
+variable (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
+
+include hcα
+
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- In a restriction `c` of the preferred chart at `α`, the density paired from a section `u` and
 the extension of a test function `ψ` through `c` and the preferred frame is read as
 `y ↦ ψ y (u read at y)`. -/
@@ -526,32 +623,6 @@ private theorem inChartAt_chartTestCLM (ψ : 𝓓(⟨c.target, c.open_target⟩,
       rfl
     · exact RoughDensity.inChartAt_of_notMem_target _ _ _ hyt
 
-omit [ContMDiffVectorBundle ∞ G W I] [MeasurableSpace E] [BorelSpace E] [T2Space M] in
-/-- The density paired from a test and a section vanishes where the test does. -/
-private theorem tsupport_pairing_subset
-    (φ : DualDensityTest I M G W) (u : (x : M) → W x) :
-    _root_.tsupport (α := Density E (Module.finrank ℝ E)) (fun x ↦ φ x (u x)) ⊆
-      closure {x | φ x ≠ 0} :=
-  -- The zero map gives the zero density.
-  closure_mono fun x hx h0 ↦ (Function.mem_support.1 hx) (by rw [h0]; rfl)
-
-omit [MeasurableSpace E] [BorelSpace E] in
-include hct in
-/-- The density paired with a test extended through a chart has compact support in the chart
-source. -/
-private theorem isCompact_tsupport_pairing_chartTestCLM_and_subset_source
-    (ψ : 𝓓(⟨c.target, c.open_target⟩, G →L[ℝ] ℝ)) :
-    IsCompact (_root_.tsupport (α := Density E (Module.finrank ℝ E)) fun x ↦
-        ((𝒯 α).chartTestCLM c hc hct ψ) x (u x)) ∧
-      _root_.tsupport (α := Density E (Module.finrank ℝ E)) (fun x ↦
-        ((𝒯 α).chartTestCLM c hc hct ψ) x (u x)) ⊆ c.source := by
-  have hsub := tsupport_pairing_subset ((𝒯 α).chartTestCLM c hc hct ψ) u
-  refine ⟨(BundleTest.isCompact_tsupport _).of_isClosed_subset (isClosed_tsupport _) hsub,
-    hsub.trans ?_⟩
-  rw [Bundle.Trivialization.coe_chartTestCLM, ← ContMDiffSection.tsupport_def]
-  exact (𝒯 α).tsupport_chartTestSection_subset_source c hc hct ψ
-
-include hcα in
 /-- The density paired from a section with locally integrable reading and a test extended through a
 restriction of the preferred chart at `α` and the preferred frame is integrable. -/
 private theorem integrableDensity_chartTestCLM
@@ -567,7 +638,6 @@ private theorem integrableDensity_chartTestCLM
     (μ := (Module.finBasis ℝ E).addHaar)
   exact h.congr (ae_of_all _ fun y ↦ (inChartAt_chartTestCLM c hc hct hcα ψ y).symm)
 
-include hcα in
 /-- The integral of the density paired from a locally integrable section and a test extended
 through a restriction of the preferred chart at `α` and the preferred frame is the integral of the
 test against the reading of the section, provided that reading is locally integrable on the chart
@@ -588,82 +658,39 @@ theorem integralDensity_chartTestCLM
     TestFunction.integralAgainstBilinCLM_eq_integral hu]
   simp_rw [inChartAt_chartTestCLM c hc hct hcα ψ, ContinuousLinearMap.id_apply]
 
-/-! ### The functional of a section -/
+end ChartPairing
+
+/-! ### From local pairings to a global functional -/
 
 section Global
 
-variable [I.Boundaryless] [SigmaCompactSpace M]
-
-omit [ContMDiffVectorBundle ∞ G W I] [MeasurableSpace E] [BorelSpace E] in
-/-- Chart cutoffs along the preferred charts restricted to the base sets of the preferred
-trivializations of the dual-density bundle. -/
-private theorem exists_chartCutoffs :
-    ∃ A : ChartCutoffs I M ⊤ M, (∀ α, (A.chart α).source ⊆ (𝒯 α).baseSet) ∧
-      ∀ α, ∀ x ∈ (A.chart α).source, A.chart α x = extChartAt I α x := by
-  obtain ⟨A, hA⟩ := ChartCutoffs.exists_chart_eq
-    (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x))
-    (contMDiffOn_baseSetChart (n := ((⊤ : ℕ∞) : ℕ∞ω)) _)
-    (contMDiffOn_baseSetChart_symm (n := ((⊤ : ℕ∞) : ℕ∞ω)) _) (mem_baseSetChart_source _)
-  refine ⟨A, fun α ↦ hA ▸ baseSetChart_source_subset _ α, fun α x _ ↦ ?_⟩
-  rw [hA, coe_baseSetChart]
-
-omit [I.Boundaryless] [SigmaCompactSpace M] in
-/-- The density paired from a locally integrable section and a dual-density test supported in a
-compact set `K` is integrable, and its integral is the sum over the chart cutoffs meeting `K` of
-the integrals of the chart localizations of the test against the readings of the section. -/
-private theorem integrableDensity_and_integralDensity_eq_sum (hu : LocallyIntegrableSection I G u)
+/-- For a test supported in `K`, the pairing is the sum of its chart integrals over the
+cutoffs meeting `K`. -/
+private theorem integralDensity_eq_sum (hu : LocallyIntegrableSection I G u)
     (A : ChartCutoffs I M ⊤ M) (hA : ∀ α, (A.chart α).source ⊆ (𝒯 α).baseSet)
     (hAα : ∀ α, ∀ x ∈ (A.chart α).source, A.chart α x = extChartAt I α x)
     (φ : DualDensityTest I M G W) {K : Set M} (hK : IsCompact K)
     (hφ : closure {x | φ x ≠ 0} ⊆ K) :
-    IntegrableDensity (fun x ↦ φ x (u x)) ∧
-      integralDensity (fun x ↦ φ x (u x)) = ∑ α ∈ A.meeting K hK,
-        TestFunction.integralAgainstBilinCLM (ContinuousLinearMap.id ℝ (G →L[ℝ] ℝ))
-          (Module.finBasis ℝ E).addHaar (FirstJetBundle.localRep I G u α)
-          (A.localize (fun α ↦ 𝒯 α) hA α φ) := by
+    integralDensity (fun x ↦ φ x (u x)) = ∑ α ∈ A.meeting K hK,
+      TestFunction.integralAgainstBilinCLM (ContinuousLinearMap.id ℝ (G →L[ℝ] ℝ))
+        (Module.finBasis ℝ E).addHaar (FirstJetBundle.localRep I G u α)
+        (A.localize (fun α ↦ 𝒯 α) hA α φ) := by
   have hd : (fun x ↦ φ x (u x) : RoughDensity I M (Module.finrank ℝ E)) =
       ∑ α ∈ A.meeting K hK, fun x ↦ ((𝒯 α).chartTestCLM (A.chart α) (A.contMDiffOn_chart α)
         (hA α) (A.localize (fun α ↦ 𝒯 α) hA α φ)) x (u x) := by
     conv_lhs => rw [← A.sum_chartTestCLM_localize (fun α ↦ 𝒯 α) hA hK hφ]
     funext x
     rw [BundleTest.sum_apply, sum_apply, Finset.sum_apply]
-  have hi (α : M) (_ : α ∈ A.meeting K hK) := integrableDensity_chartTestCLM (A.chart α)
-    (A.contMDiffOn_chart α) (hA α) (hAα α)
-    (hu.locallyIntegrableOn_target (A.chart α) (hA α) (hAα α))
-    (A.localize (fun α ↦ 𝒯 α) hA α φ)
-  rw [hd]
-  refine ⟨IntegrableDensity.sum (Module.finBasis ℝ E) _ _ hi, ?_⟩
-  rw [integralDensity_sum _ _ hi]
+  have hi (α : M) (_ : α ∈ A.meeting K hK) := hu.integrableDensity
+    ((𝒯 α).chartTestCLM (A.chart α) (A.contMDiffOn_chart α) (hA α)
+      (A.localize (fun α ↦ 𝒯 α) hA α φ))
+  rw [hd, integralDensity_sum _ _ hi]
   exact Finset.sum_congr rfl fun α _ ↦ integralDensity_chartTestCLM _ _ _ (hAα α)
     (hu.locallyIntegrableOn_target (A.chart α) (hA α) (hAα α)) _
 
-/-- The density paired from a locally integrable section and a dual-density test is integrable. -/
-theorem LocallyIntegrableSection.integrableDensity (hu : LocallyIntegrableSection I G u)
-    (φ : DualDensityTest I M G W) : IntegrableDensity fun x ↦ φ x (u x) := by
-  obtain ⟨A, hA, hAα⟩ := exists_chartCutoffs (I := I) (G := G) (W := W)
-  exact (integrableDensity_and_integralDensity_eq_sum hu A hA hAα φ
-    (BundleTest.isCompact_tsupport φ) subset_rfl).1
+variable [I.Boundaryless] [SigmaCompactSpace M]
 
-/-- Pairing a locally integrable section with dual-density tests, as a linear functional. -/
-private def ofSectionₗ (hu : LocallyIntegrableSection I G u) :
-    DualDensityTest I M G W →ₗ[ℝ] ℝ where
-  toFun φ := integralDensity fun x ↦ φ x (u x)
-  map_add' φ ψ := by
-    have h : (fun x ↦ (φ + ψ) x (u x) : RoughDensity I M (Module.finrank ℝ E)) =
-        (fun x ↦ φ x (u x)) + fun x ↦ ψ x (u x) := by
-      funext x
-      rw [BundleTest.add_apply]
-      -- Sums of maps and of densities are both pointwise.
-      rfl
-    rw [h, integralDensity_add (hu.integrableDensity φ) (hu.integrableDensity ψ)]
-  map_smul' a φ := by
-    have h : (fun x ↦ (a • φ) x (u x) : RoughDensity I M (Module.finrank ℝ E)) =
-        a • fun x ↦ φ x (u x) := by
-      funext x
-      rw [BundleTest.smul_apply]
-      -- Multiples of maps and of densities are both pointwise.
-      rfl
-    rw [h, integralDensity_smul, smul_eq_mul, RingHom.id_apply]
+namespace BundleDistribution
 
 /-- Pairing a locally integrable section with dual-density tests is continuous: on the tests
 supported in a fixed compact set it is a finite sum of chart localizations integrated against the
@@ -680,17 +707,13 @@ private theorem continuous_ofSectionₗ (hu : LocallyIntegrableSection I G u) :
           (Module.finBasis ℝ E).addHaar (FirstJetBundle.localRep I G u α)
           (A.localize (fun α ↦ 𝒯 α) hA α
             (BundleTest.ofCompactlySupported _ _ _ (ContMDiffSection.ofSupportedIn K σ))) :=
-    funext fun σ ↦ (integrableDensity_and_integralDensity_eq_sum hu A hA hAα _ K.isCompact
-      (BundleTest.tsupport_ofSupportedIn_subset K σ)).2
+    funext fun σ ↦ integralDensity_eq_sum hu A hA hAα _ K.isCompact
+      (BundleTest.tsupport_ofSupportedIn_subset K σ)
   rw [heq]
   exact continuous_finsetSum _ fun α _ ↦
     ((TestFunction.integralAgainstBilinCLM _ _ _).comp
       (A.localize (fun α ↦ 𝒯 α) hA α)).continuous.comp
       (BundleTest.continuous_ofSupportedIn K)
-
-/-- Pairing a locally integrable section with dual-density tests, as a distributional section. -/
-private def ofSectionCLM (hu : LocallyIntegrableSection I G u) : BundleDistribution I M G W :=
-  { ofSectionₗ hu with cont := continuous_ofSectionₗ hu }
 
 variable (I G) in
 open scoped Classical in
@@ -698,59 +721,132 @@ open scoped Classical in
 `φ ↦ ∫ φ (u)` on the dual-density tests, integrating the density `x ↦ φ x (u x)`. This is the
 bundle analogue of Mathlib's `Distribution.ofFun`, and follows its convention of being zero when
 the input is not locally integrable. -/
-def BundleDistribution.ofSection (u : (x : M) → W x) : BundleDistribution I M G W :=
-  if hu : LocallyIntegrableSection I G u then ofSectionCLM hu else 0
-
-/-- For a locally integrable section, `BundleDistribution.ofSection` is the pairing. -/
-private theorem ofSection_eq_ofSectionCLM (hu : LocallyIntegrableSection I G u) :
-    BundleDistribution.ofSection I G u = ofSectionCLM hu :=
-  dite_eq_left hu
+def ofSection (u : (x : M) → W x) : BundleDistribution I M G W :=
+  if hu : LocallyIntegrableSection I G u then
+    { ofSectionₗ hu with cont := continuous_ofSectionₗ hu }
+  else 0
 
 /-- A locally integrable section acts on a dual-density test by integrating the paired
 density. -/
-theorem BundleDistribution.ofSection_apply (hu : LocallyIntegrableSection I G u)
+theorem ofSection_apply (hu : LocallyIntegrableSection I G u)
     (φ : DualDensityTest I M G W) :
-    BundleDistribution.ofSection I G u φ = integralDensity fun x ↦ φ x (u x) := by
-  rw [ofSection_eq_ofSectionCLM hu]
-  -- `ofSectionCLM hu` applies the linear functional `ofSectionₗ hu`.
+    ofSection I G u φ = integralDensity fun x ↦ φ x (u x) := by
+  erw [ofSection, dite_eq_left hu]
   rfl
 
 /-- The distributional section of a section that is not locally integrable is zero. -/
-theorem BundleDistribution.ofSection_eq_zero_of_not_locallyIntegrableSection
-    (hu : ¬LocallyIntegrableSection I G u) : BundleDistribution.ofSection I G u = 0 :=
+theorem ofSection_eq_zero_of_not_locallyIntegrableSection
+    (hu : ¬LocallyIntegrableSection I G u) : ofSection I G u = 0 :=
   dite_eq_right hu
 
 /-- The distributional section of a section only depends on its readings almost everywhere where
 they are defined: the analogue of Mathlib's `Distribution.ofFun_congr_ae`. -/
-theorem BundleDistribution.ofSection_congr_ae {v : (x : M) → W x}
+theorem ofSection_congr_ae {v : (x : M) → W x}
     (h : ∀ α, FirstJetBundle.localRep I G u α =ᵐ[(Module.finBasis ℝ E).addHaar.restrict
       ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)]
       FirstJetBundle.localRep I G v α) :
-    BundleDistribution.ofSection I G u = BundleDistribution.ofSection I G v := by
+    ofSection I G u = ofSection I G v := by
   by_cases hu : LocallyIntegrableSection I G u
   · have hv : LocallyIntegrableSection I G v :=
       locallyIntegrableSection_def.2 fun α ↦ (hu.locallyIntegrableOn α).congr (h α)
     obtain ⟨A, hA, hAα⟩ := exists_chartCutoffs (I := I) (G := G) (W := W)
     ext φ
-    rw [BundleDistribution.ofSection_apply hu, BundleDistribution.ofSection_apply hv,
-      (integrableDensity_and_integralDensity_eq_sum hu A hA hAα φ
-        (BundleTest.isCompact_tsupport φ) subset_rfl).2,
-      (integrableDensity_and_integralDensity_eq_sum hv A hA hAα φ
-        (BundleTest.isCompact_tsupport φ) subset_rfl).2]
+    rw [ofSection_apply hu, ofSection_apply hv,
+      integralDensity_eq_sum hu A hA hAα φ
+        (BundleTest.isCompact_tsupport φ) subset_rfl,
+      integralDensity_eq_sum hv A hA hAα φ
+        (BundleTest.isCompact_tsupport φ) subset_rfl]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
     rw [TestFunction.integralAgainstBilinCLM_congr_ae _ (ae_restrict_of_ae_restrict_of_subset
       (target_subset_inter_preimage_baseSet (A.chart α) (hA α) (hAα α)) (h α))]
-  · rw [BundleDistribution.ofSection_eq_zero_of_not_locallyIntegrableSection hu,
-      BundleDistribution.ofSection_eq_zero_of_not_locallyIntegrableSection fun hv ↦ hu
+  · rw [ofSection_eq_zero_of_not_locallyIntegrableSection hu,
+      ofSection_eq_zero_of_not_locallyIntegrableSection fun hv ↦ hu
         (locallyIntegrableSection_def.2 fun α ↦ (hv.locallyIntegrableOn α).congr (h α).symm)]
 
-variable [FiniteDimensional ℝ G] in
+/-! ### Linear operations on sections -/
+
+/-- The distributional section of the zero section is zero. -/
+@[simp]
+theorem ofSection_zero :
+    ofSection I G (fun x ↦ (0 : W x)) = 0 := by
+  ext φ
+  rw [ofSection_apply LocallyIntegrableSection.zero, zero_apply]
+  simp only [map_zero]
+  exact integralDensity_zero
+
+/-- The distributional section of a sum of locally integrable sections is the sum of their
+distributional sections. -/
+theorem ofSection_add {u v : (x : M) → W x}
+    (hu : LocallyIntegrableSection I G u) (hv : LocallyIntegrableSection I G v) :
+    ofSection I G (fun x ↦ u x + v x) =
+      ofSection I G u + ofSection I G v := by
+  ext φ
+  rw [add_apply, ofSection_apply (hu.add hv),
+    ofSection_apply hu, ofSection_apply hv,
+    ← integralDensity_add (hu.integrableDensity φ) (hv.integrableDensity φ)]
+  congr 1
+  funext x
+  exact map_add (φ x) (u x) (v x)
+
+/-- The distributional section of a sum of bundle tests is the sum of their distributional
+sections. -/
+@[simp]
+theorem ofSection_coe_add (u v : BundleTest I G W) :
+    ofSection I G (⇑u + ⇑v) =
+      ofSection I G ⇑u + ofSection I G ⇑v :=
+  ofSection_add (u.contMDiff.continuous.locallyIntegrableSection I)
+    (v.contMDiff.continuous.locallyIntegrableSection I)
+
+/-- The distributional section of a constant multiple of a section is the multiple of its
+distributional section. -/
+@[simp]
+theorem ofSection_smul (u : (x : M) → W x) (a : ℝ) :
+    ofSection I G (a • u) = a • ofSection I G u := by
+  rw [Pi.smul_def]
+  by_cases hu : LocallyIntegrableSection I G u
+  · ext φ
+    rw [smul_apply, ofSection_apply (hu.smul a),
+      ofSection_apply hu, smul_eq_mul, ← integralDensity_smul]
+    congr 1
+    funext x
+    exact map_smul (φ x) a (u x)
+  · rcases eq_or_ne a 0 with rfl | ha
+    · simp only [zero_smul]
+      exact ofSection_zero
+    · rw [ofSection_eq_zero_of_not_locallyIntegrableSection hu, smul_zero]
+      refine ofSection_eq_zero_of_not_locallyIntegrableSection fun h ↦ hu ?_
+      simpa [smul_smul, inv_mul_cancel₀ ha] using h.smul a⁻¹
+
+/-- The distributional section of a finite sum of locally integrable sections is the sum of their
+distributional sections. -/
+theorem ofSection_sum {ι : Type*} (t : Finset ι) {u : ι → (x : M) → W x}
+    (hu : ∀ i ∈ t, LocallyIntegrableSection I G (u i)) :
+    ofSection I G (fun x ↦ ∑ i ∈ t, u i x) =
+      ∑ i ∈ t, ofSection I G (u i) := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert a t ha ih =>
+    have hu' (i : ι) (hi : i ∈ t) := hu i (Finset.mem_insert_of_mem hi)
+    simp_rw [Finset.sum_insert ha]
+    rw [ofSection_add (hu a (Finset.mem_insert_self a t))
+      (LocallyIntegrableSection.sum t hu'), ih hu']
+
+end BundleDistribution
+
+end Global
+
+/-! ### Local representative of the distribution -/
+
+variable {α : M}
+  (c : OpenPartialHomeomorph M E) (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source)
+  (hct : c.source ⊆ (trivializationAt (G →L[ℝ] ℝ)
+    (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).baseSet)
+  (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
+  [I.Boundaryless] [SigmaCompactSpace M] [FiniteDimensional ℝ G] in
 include hcα in
-/-- **The local representative of the distributional section of `u`.** In a restriction `c` of the
-preferred chart at `α` and the preferred frame of the dual-density bundle, the distributional
-section of a locally integrable section `u` pairs a test function `φ` and a covector `v` of the
-model fibre as the integral of `φ` against `v` applied to the reading of `u` in the preferred chart
-and trivialization at `α`, for the Haar measure of the fixed basis of the model. -/
+/-- In a restriction of the preferred chart, the distribution of a locally integrable section
+acts by integrating the test against the corresponding component of the local representative. -/
 theorem chartDistributionCLM_ofSection_apply_apply (hu : LocallyIntegrableSection I G u)
     (φ : 𝓓(⟨c.target, c.open_target⟩, ℝ)) (v : G →L[ℝ] ℝ) :
     (𝒯 α).chartDistributionCLM c hc hct (BundleDistribution.ofSection I G u) φ v =
@@ -760,76 +856,5 @@ theorem chartDistributionCLM_ofSection_apply_apply (hu : LocallyIntegrableSectio
     integralDensity_chartTestCLM c hc hct hcα hloc,
     TestFunction.integralAgainstBilinCLM_eq_integral hloc]
   simp
-
-/-- The distributional section of a sum of locally integrable sections is the sum of their
-distributional sections. -/
-theorem BundleDistribution.ofSection_add {u v : (x : M) → W x}
-    (hu : LocallyIntegrableSection I G u) (hv : LocallyIntegrableSection I G v) :
-    BundleDistribution.ofSection I G (fun x ↦ u x + v x) =
-      BundleDistribution.ofSection I G u + BundleDistribution.ofSection I G v := by
-  ext φ
-  rw [add_apply, BundleDistribution.ofSection_apply (hu.add hv),
-    BundleDistribution.ofSection_apply hu, BundleDistribution.ofSection_apply hv,
-    ← integralDensity_add (hu.integrableDensity φ) (hv.integrableDensity φ)]
-  congr 1
-  funext x
-  exact map_add (φ x) (u x) (v x)
-
-/-- The distributional section of a sum of bundle tests is the sum of their distributional
-sections. -/
-@[simp]
-theorem BundleDistribution.ofSection_coe_add (u v : BundleTest I G W) :
-    BundleDistribution.ofSection I G (⇑u + ⇑v) =
-      BundleDistribution.ofSection I G ⇑u + BundleDistribution.ofSection I G ⇑v :=
-  BundleDistribution.ofSection_add (u.contMDiff.continuous.locallyIntegrableSection I)
-    (v.contMDiff.continuous.locallyIntegrableSection I)
-
-/-- The distributional section of the zero section is zero. -/
-@[simp]
-theorem BundleDistribution.ofSection_zero :
-    BundleDistribution.ofSection I G (fun x ↦ (0 : W x)) = 0 := by
-  ext φ
-  rw [BundleDistribution.ofSection_apply LocallyIntegrableSection.zero, zero_apply]
-  simp only [map_zero]
-  exact integralDensity_zero
-
-/-- The distributional section of a constant multiple of a section is the multiple of its
-distributional section. -/
-@[simp]
-theorem BundleDistribution.ofSection_smul (u : (x : M) → W x) (a : ℝ) :
-    BundleDistribution.ofSection I G (a • u) = a • BundleDistribution.ofSection I G u := by
-  rw [Pi.smul_def]
-  by_cases hu : LocallyIntegrableSection I G u
-  · ext φ
-    rw [smul_apply, BundleDistribution.ofSection_apply (hu.smul a),
-      BundleDistribution.ofSection_apply hu, smul_eq_mul, ← integralDensity_smul]
-    congr 1
-    funext x
-    exact map_smul (φ x) a (u x)
-  · rcases eq_or_ne a 0 with rfl | ha
-    · simp only [zero_smul]
-      exact BundleDistribution.ofSection_zero
-    · rw [BundleDistribution.ofSection_eq_zero_of_not_locallyIntegrableSection hu, smul_zero]
-      refine BundleDistribution.ofSection_eq_zero_of_not_locallyIntegrableSection fun h ↦ hu ?_
-      simpa [smul_smul, inv_mul_cancel₀ ha] using h.smul a⁻¹
-
-/-- The distributional section of a finite sum of locally integrable sections is the sum of their
-distributional sections. -/
-theorem BundleDistribution.ofSection_sum {ι : Type*} (t : Finset ι) {u : ι → (x : M) → W x}
-    (hu : ∀ i ∈ t, LocallyIntegrableSection I G (u i)) :
-    BundleDistribution.ofSection I G (fun x ↦ ∑ i ∈ t, u i x) =
-      ∑ i ∈ t, BundleDistribution.ofSection I G (u i) := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simp
-  | insert a t ha ih =>
-    have hu' (i : ι) (hi : i ∈ t) := hu i (Finset.mem_insert_of_mem hi)
-    simp_rw [Finset.sum_insert ha]
-    rw [BundleDistribution.ofSection_add (hu a (Finset.mem_insert_self a t))
-      (LocallyIntegrableSection.sum t hu'), ih hu']
-
-end Global
-
-end Measure
 
 end TauCeti
