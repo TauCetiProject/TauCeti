@@ -27,7 +27,6 @@ of a graph and by the traces of the powers of its Hashimoto matrix.
   backtrack.
 * `SimpleGraph.Walk.IsNonBacktrackingCycle`: a closed walk none of whose darts is followed by its
   reverse, the last dart being followed by the first.
-* `SimpleGraph.Walk.reduce`: right-to-left contraction of consecutive backtracking steps of a walk.
 
 ## Main results
 
@@ -45,10 +44,6 @@ of a graph and by the traces of the powers of its Hashimoto matrix.
 * `SimpleGraph.Walk.isNonBacktrackingCycle_iff_chain`: equivalently, its darts form a chain as a
   cycle (`Cycle.Chain`).
 * `SimpleGraph.Walk.IsCycle.isNonBacktrackingCycle`: every simple cycle is non-backtracking.
-* `SimpleGraph.Walk.isChain_ne_edges_reduce`: the backtracking reduction of a walk has no
-  consecutive equal edges.
-* `SimpleGraph.Walk.reduce_eq_self_of_isChain`: a walk without consecutive equal edges is unchanged
-  by `SimpleGraph.Walk.reduce`.
 
 ## References
 
@@ -213,107 +208,6 @@ theorem IsCycle.isNonBacktrackingCycle {u : V} {p : G.Walk u u} (h : p.IsCycle) 
     p.IsNonBacktrackingCycle := by
   refine p.isNonBacktrackingCycle_iff.mpr ⟨h.isTrail.isChain_ne_symm_darts, fun hp he => ?_⟩
   exact h.snd_ne_penultimate (by simpa using congrArg (fun d => d.toProd.2) he)
-
-/-- Contract consecutive backtracking steps of a walk from the right: prepending `h : G.Adj u w`
-to `p` cancels the leading step `h' : G.Adj w x` of `p.reduce` when `u = x`, and prepends `h`
-otherwise. -/
-def reduce [DecidableEq V] {u v : V} : G.Walk u v → G.Walk u v
-  | nil => nil
-  | cons h p =>
-    match reduce p with
-    | nil => cons h nil
-    | cons (v := x) h' q =>
-      if hux : u = x then q.copy hux.symm rfl else cons h (cons h' q)
-
-/-- Reducing the empty walk yields the empty walk. -/
-@[simp]
-theorem reduce_nil [DecidableEq V] {u : V} : (nil : G.Walk u u).reduce = nil := (rfl)
-
-/-- Unfold `SimpleGraph.Walk.reduce` on `cons h p` in terms of `p.reduce`. -/
-theorem reduce_cons [DecidableEq V] {u w v : V} (h : G.Adj u w) (p : G.Walk w v) :
-    (cons h p).reduce =
-      match p.reduce with
-      | nil => cons h nil
-      | cons (v := x) h' q =>
-        if hux : u = x then q.copy hux.symm rfl else cons h (cons h' q) := (rfl)
-
-/-- The backtracking reduction of any walk has no two consecutive equal edges. -/
-theorem isChain_ne_edges_reduce [DecidableEq V] {u v : V} (p : G.Walk u v) :
-    p.reduce.edges.IsChain (· ≠ ·) := by
-  induction p with
-  | nil => simp
-  | @cons u w v h p ih =>
-    rw [reduce_cons]
-    rcases hp : p.reduce with _ | @⟨_, x, _, h', q⟩
-    · simp
-    · rw [hp] at ih
-      dsimp only
-      split_ifs with hux
-      · simpa using ih.tail
-      · rw [edges_cons, edges_cons, List.isChain_cons_cons]
-        refine ⟨fun heq => hux ?_, by simpa only [edges_cons] using ih⟩
-        rcases Sym2.eq_iff.1 heq with ⟨huw, _⟩ | ⟨hux', _⟩
-        · exact (h.ne huw).elim
-        · exact hux'
-
-/-- Every vertex visited by `p.reduce` was visited by `p`. -/
-theorem support_reduce_subset [DecidableEq V] {u v : V} (p : G.Walk u v) :
-    p.reduce.support ⊆ p.support := by
-  induction p with
-  | nil => simp
-  | cons h p ih =>
-    rw [reduce_cons]
-    rcases hp : p.reduce with _ | @⟨_, x, _, h', q⟩
-    · intro z hz
-      simp only [support_cons, support_nil, List.mem_cons] at hz ⊢
-      rcases hz with rfl | rfl | hz
-      · exact Or.inl rfl
-      · exact Or.inr p.end_mem_support
-      · cases hz
-    · rw [hp] at ih
-      dsimp only
-      split_ifs with hux
-      · intro z hz
-        rw [support_copy] at hz
-        exact List.mem_cons_of_mem _ (ih (List.mem_cons_of_mem _ hz))
-      · intro z hz
-        rw [support_cons, List.mem_cons] at hz ⊢
-        exact hz.imp_right fun hzr => ih hzr
-
-/-- Reducing backtracking never increases the length of a walk. -/
-theorem length_reduce_le [DecidableEq V] {u v : V} (p : G.Walk u v) :
-    p.reduce.length ≤ p.length := by
-  induction p with
-  | nil => simp
-  | cons h p ih =>
-    rw [reduce_cons]
-    rcases hp : p.reduce with _ | @⟨_, x, _, h', q⟩
-    · simp
-    · rw [hp] at ih
-      dsimp only
-      split_ifs with hux <;> simp only [length_copy, length_cons] at ih ⊢ <;> omega
-
-/-- A walk without consecutive equal edges is unchanged by `SimpleGraph.Walk.reduce`. -/
-theorem reduce_eq_self_of_isChain [DecidableEq V] {u v : V} {p : G.Walk u v}
-    (hp : p.edges.IsChain (· ≠ ·)) : p.reduce = p := by
-  induction p with
-  | nil => rfl
-  | @cons u w v h p ih =>
-    cases p with
-    | nil => rfl
-    | @cons _ x _ h' q =>
-      rw [edges_cons, edges_cons, List.isChain_cons_cons] at hp
-      have ihq : (cons h' q).reduce = cons h' q := ih (by simpa only [edges_cons] using hp.2)
-      rw [reduce_cons, ihq]
-      dsimp only
-      have hux : u ≠ x := fun hux => hp.1 (by subst hux; exact Sym2.eq_swap)
-      simp [hux]
-
-/-- `SimpleGraph.Walk.reduce` is idempotent. -/
-@[simp]
-theorem reduce_reduce [DecidableEq V] {u v : V} (p : G.Walk u v) :
-    p.reduce.reduce = p.reduce :=
-  reduce_eq_self_of_isChain p.isChain_ne_edges_reduce
 
 end Walk
 
