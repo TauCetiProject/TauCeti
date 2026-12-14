@@ -163,12 +163,11 @@ theorem measurable_iff_measurable_grade_and_forall_measurable_inner_of_dense
     (hd : Dense (Submodule.span ℂ (Set.range d) : Set H)) {φ : X → unitaryAntiunitary H} :
     Measurable φ ↔ Measurable (fun x ↦ grade H (φ x)) ∧
       ∀ i j, Measurable fun x ↦ ⟪d i, (φ x : H ≃ₗᵢ[ℝ] H) (d j)⟫_ℂ := by
-  refine ⟨fun hφ ↦ ⟨measurable_grade.comp hφ, fun i j ↦ (measurable_inner_apply _ _).comp hφ⟩,
-    fun h ↦ ?_⟩
-  rw [measurable_iff_comap_le, measurableSpace_eq_comap_grade_sup_iSup_comap_inner_of_dense hd]
-  simp_rw [comap_sup, comap_iSup, sup_le_iff, iSup_le_iff, comap_comp, Function.comp_def,
-    ← measurable_iff_comap_le]
-  exact h
+  rw [measurable_iff_measurable_comp_and_forall_measurable_comp_of_eq_comap_sup_iSup_comap
+    (g := grade H) (f := fun (p : ι × ι) g ↦ ⟪d p.1, (g : H ≃ₗᵢ[ℝ] H) (d p.2)⟫_ℂ)
+    ((measurableSpace_eq_comap_grade_sup_iSup_comap_inner_of_dense hd).trans
+      (by simp only [iSup_prod])),
+    Prod.forall]
 
 end unitaryAntiunitary
 
@@ -295,13 +294,12 @@ theorem measurable_iff_measurable_grade_and_forall_measurable_coeffProd_of_dense
     {φ : X → ProjectiveUnitaryAntiunitary H} :
     Measurable φ ↔ Measurable (fun x ↦ grade H (φ x)) ∧
       ∀ i j k l, Measurable fun x ↦ coeffProd (d i) (d j) (d k) (d l) (φ x) := by
-  refine ⟨fun hφ ↦ ⟨measurable_grade.comp hφ,
-    fun i j k l ↦ (measurable_coeffProd _ _ _ _).comp hφ⟩, fun h ↦ ?_⟩
-  refine measurable_iff_comap_le.2 <|
-    (comap_mono (measurableSpace_eq_comap_grade_sup_iSup_comap_coeffProd_of_dense hd).le).trans ?_
-  simp_rw [comap_sup, comap_iSup, sup_le_iff, iSup_le_iff, comap_comp, Function.comp_def,
-    ← measurable_iff_comap_le]
-  exact h
+  rw [measurable_iff_measurable_comp_and_forall_measurable_comp_of_eq_comap_sup_iSup_comap
+    (g := grade H)
+    (f := fun (q : ι × ι × ι × ι) ↦ coeffProd (d q.1) (d q.2.1) (d q.2.2.1) (d q.2.2.2))
+    ((measurableSpace_eq_comap_grade_sup_iSup_comap_coeffProd_of_dense hd).trans
+      (by simp only [iSup_prod]))]
+  simp only [Prod.forall]
 
 end ProjectiveUnitaryAntiunitary
 
@@ -374,11 +372,10 @@ theorem measurable_iff_forall_measurable_coeffProd_of_dense
     {X ι : Type*} [MeasurableSpace X] [Countable ι] {d : ι → H}
     (hd : Dense (Submodule.span ℂ (Set.range d) : Set H)) {φ : X → ProjectiveUnitary H} :
     Measurable φ ↔ ∀ i j k l, Measurable fun x ↦ coeffProd (d i) (d j) (d k) (d l) (φ x) := by
-  refine ⟨fun hφ i j k l ↦ (measurable_coeffProd _ _ _ _).comp hφ, fun h ↦ ?_⟩
-  refine measurable_iff_comap_le.2 <|
-    (comap_mono (measurableSpace_eq_iSup_comap_coeffProd_of_dense hd).le).trans ?_
-  simp_rw [comap_iSup, iSup_le_iff, comap_comp, Function.comp_def, ← measurable_iff_comap_le]
-  exact h
+  rw [measurable_iff_forall_measurable_comp_of_eq_iSup_comap
+    (f := fun (q : ι × ι × ι × ι) ↦ coeffProd (d q.1) (d q.2.1) (d q.2.2.1) (d q.2.2.2))
+    ((measurableSpace_eq_iSup_comap_coeffProd_of_dense hd).trans (by simp only [iSup_prod]))]
+  simp only [Prod.forall]
 
 end ProjectiveUnitary
 
