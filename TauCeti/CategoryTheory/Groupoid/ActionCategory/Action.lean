@@ -44,6 +44,8 @@ Its action domain, the pairs of an arrow and a point over its source, is `M × X
 
 ## Main results
 
+* `CategoryTheory.ActionCategory.range_isotropy_label`: the labels of the isotropy arrows at `x`
+  are the elements of the stabilizer of `x`.
 * `TauCeti.GroupoidAction.isCancelSMul_isotropy`: the isotropy group at `y` acts freely on the
   fibre `f⁻¹(y)` when the points of the fibre have trivial stabilizers.
 
@@ -177,6 +179,19 @@ theorem hom_hom_arrow_isotropyMulEquivStabilizer_symm_apply (x : X) (g : stabili
 theorem left_arrow_isotropyMulEquivStabilizer_symm_apply (x : X) (g : stabilizer G x) :
     ((isotropyMulEquivStabilizer G x).symm g).arrow.left = objEquiv G X x :=
   ((isotropyMulEquivStabilizer G x).symm g).left_eq
+
+variable (G) in
+/-- **The labels of the isotropy arrows are the stabilizer.** The labels of the arrows of
+`G ⋉ X` from `x` to itself are exactly the elements of `G` fixing `x`. -/
+theorem range_isotropy_label (x : X) :
+    Set.range (fun g : TauCeti.Isotropy (ActionCategory G X) (objEquiv G X x) ↦ g.arrow.hom.hom) =
+      stabilizer G x := by
+  ext g
+  refine ⟨?_, fun hg ↦ ⟨(isotropyMulEquivStabilizer G x).symm ⟨g, hg⟩,
+    hom_hom_arrow_isotropyMulEquivStabilizer_symm_apply x ⟨g, hg⟩⟩⟩
+  rintro ⟨k, rfl⟩
+  simpa only [SetLike.mem_coe, coe_isotropyMulEquivStabilizer_apply] using
+    (isotropyMulEquivStabilizer G x k).property
 
 end CategoryTheory.ActionCategory
 

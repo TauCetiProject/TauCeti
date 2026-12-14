@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Convex.AffineOn
 public import TauCeti.GroupTheory.Amenable.Basic
 public import TauCeti.Topology.Algebra.Group.UCB.Orbit
 
+import TauCeti.GroupTheory.Amenable.FixedPoint
+
 /-!
 # Barycenters of orbits and Day's fixed point theorem
 
@@ -38,13 +40,18 @@ continuous affine function `y ↦ φ (h • y)` gives `φ (h • x) = φ x`. Whe
 functionals separate the points of `E` (`SeparatingDual ℝ E`), as they do in every Hausdorff locally
 convex space, `x` is therefore fixed by `G`. This is the forward implication of Day's fixed point
 theorem: an amenable topological group acting jointly continuously by affine maps on a nonempty
-compact convex subset of a Hausdorff locally convex space has a fixed point.
+compact convex subset of a Hausdorff locally convex space has a fixed point. Together with the
+reverse implication `TauCeti.Amenable.of_forall_exists_smul_eq`, which applies the fixed point
+property to the action of `G` on its own means, it gives Day's theorem as an equivalence.
 
 ## Main results
 
 * `TauCeti.Mean.exists_forall_apply_compOrbitAlgHom_eq`: barycenters of orbits exist.
 * `TauCeti.exists_forall_smul_eq_of_amenable`: the forward implication of Day's fixed point
   theorem.
+* `TauCeti.amenable_iff_forall_exists_smul_eq`: Day's fixed point theorem, a topological group is
+  amenable exactly when its jointly continuous affine actions on nonempty compact convex subsets of
+  Hausdorff locally convex real spaces have fixed points.
 
 ## References
 
@@ -141,5 +148,26 @@ theorem exists_forall_smul_eq_of_amenable [Amenable G] [SeparatingDual ℝ E] (h
   calc φ ((h • x : K) : E) = ah x := by simp [ah, a]
     _ = a x := by rw [← hx ah hah, htr, hm.apply_leftTranslation, hx a ha]
     _ = φ x := by simp [a]
+
+universe u
+
+/-- **Day's fixed point theorem.** A topological group `G` is amenable exactly when every action
+of `G` by affine maps on a nonempty compact convex subset `K` of a Hausdorff locally convex real
+space `E`, with jointly continuous action map `G × K → K`, has a fixed point. The spaces `E` range
+over the universe of `G`; the forward implication `TauCeti.exists_forall_smul_eq_of_amenable`
+holds for spaces in every universe. -/
+theorem amenable_iff_forall_exists_smul_eq (G : Type u) [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] :
+    Amenable G ↔
+      ∀ (E : Type u) [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+        [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] [T2Space E]
+        (K : Set E) (hKc : Convex ℝ K), IsCompact K → K.Nonempty →
+        ∀ [MulAction G K] [ContinuousSMul G K],
+          (∀ (g : G) (x y : K) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
+            ((g • (⟨a • (x : E) + b • (y : E), hKc x.property y.property ha hb hab⟩ : K) : K) :
+              E) = a • ((g • x : K) : E) + b • ((g • y : K) : E)) →
+          ∃ x : K, ∀ g : G, g • x = x :=
+  ⟨fun _ _ _ _ _ _ _ _ _ _ hKc hK hne _ _ haff =>
+    exists_forall_smul_eq_of_amenable hK hKc hne haff, Amenable.of_forall_exists_smul_eq⟩
 
 end TauCeti

@@ -100,7 +100,7 @@ theorem MDifferentiableWithinAt.smul_totalSpace {a : M → 𝕜'} {g : M → Tot
     (hg : MDifferentiableWithinAt J (I.prod 𝓘(𝕜, F)) g s x) :
     MDifferentiableWithinAt J (I.prod 𝓘(𝕜, F))
       (fun y => (⟨(g y).proj, a y • (g y).snd⟩ : TotalSpace F V)) s x := by
-  rw [mdifferentiableWithinAt_totalSpace] at hg ⊢
+  rw [mdifferentiableWithinAt_totalSpace_iff] at hg ⊢
   obtain ⟨hb, hv⟩ := hg
   refine ⟨hb, ?_⟩
   let e := trivializationAt F V (g x).proj

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congruence.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Reductive
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 
 /-!
 # Reductivity of `SO_l^J`
@@ -75,7 +75,7 @@ theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra (k : Type u
     simpa only [map_ofNat] using (map_ne_zero (algebraMap k K)).2 (NeZero.ne (2 : k))⟩
   let _ : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne _)
   obtain ⟨i, hi⟩ := IsAlgClosed.exists_pow_nat_eq (-1 : K) two_pos
-  exact reductiveCommHopfAlgProperty.of_baseChange_algebraicClosure <|
+  exact reductiveCommHopfAlgProperty.of_baseChange (K := K) <|
     (reductiveCommHopfAlgProperty K).prop_of_iso
       ((finiteTypeCoordinateHopfAlgebraIsoSpecialOrthogonal l (by rw [← hi, sq])).symm ≪≫
         (finiteTypeCoordinateHopfAlgebraBaseChangeIso k l K).symm)

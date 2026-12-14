@@ -137,11 +137,11 @@ private theorem sum_sum_smul_fderiv_fderiv_comp_shearAlong (hγν : ∀ x (t : �
   simp only [fderiv_fderiv_comp_shearAlong_apply hu hγ, hS, smul_eq_mul, mul_add,
     Finset.sum_add_distrib, Finset.sum_mul, mul_assoc]
   congr 1
-  have h := Matrix.sum_sum_transpose_mul_mul_apply_mul A (shearRows γ ν y)
+  have h := Matrix.sum_sum_transpose_mul_mul_smul_apply A (shearRows γ ν y)
     ((fderiv ℝ (fderiv ℝ u) (shearAlong γ ν y)).bilinearComp S S).toLinearMap₁₂
     fun k => EuclideanSpace.single k 1
   simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
-    ContinuousLinearMap.bilinearComp_apply, hrow, Matrix.mul_assoc] at h
+    ContinuousLinearMap.bilinearComp_apply, hrow, Matrix.mul_assoc, smul_eq_mul] at h
   exact h
 
 /-- The vector `W ξ`, for the matrix `W = shearRows γ ν y` with rows `eᵢ - Dγ(y) eᵢ ν`, is
