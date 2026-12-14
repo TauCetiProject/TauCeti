@@ -181,18 +181,11 @@ section TightTrans
 
 variable {D : Type*} [Category* D] [PseudoDoubleCategory D]
 
-/-- Any two pseudo double functors into `CodiscreteTightDouble α` have a tight transformation
-between them, with the unique tight arrows and cells as components. -/
+/-- Any two pseudo double functors into `CodiscreteTightDouble α` have exactly one tight
+transformation between them, with the unique tight arrows and cells as components. -/
 instance uniqueTightTrans (F G : PseudoDoubleFunctor D (CodiscreteTightDouble.{u} α)) :
-    Unique (F ⟶ G) where
-  default :=
-    { app _ := default
-      naturality _ _ _ := Subsingleton.elim _ _
-      appLoose _ := PUnit.unit
-      naturality_cell _ := rfl
-      mapUnit_compat _ := rfl
-      mapComp_compat _ _ := rfl }
-  uniq _ := LaxTightTrans.ext (fun _ ↦ Subsingleton.elim _ _) (fun _ ↦ Subsingleton.elim _ _)
+    Unique (F ⟶ G) :=
+  PseudoDoubleFunctor.uniqueHomOfUnique D F G
 
 /-- Any two pseudo double functors into `CodiscreteTightDouble α` are isomorphic, by the unique
 tight transformations between them. -/
