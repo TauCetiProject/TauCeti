@@ -15,6 +15,7 @@ public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
@@ -41,6 +42,8 @@ Product formulas for factorials:
   in an ordered commutative ring with a floor function; products of distances from a point of
   `[0, n]` to the integer nodes `0, …, n`, such as those in Lagrange basis polynomials of equally
   spaced points, are at most `n!`.
+* `Nat.factorial_div_two_pow_le_factorial_div_two_pow`: `m!/2ᵐ ≤ k!/2ᵏ` for `1 ≤ m ≤ k` in an
+  ordered field.
 * `Finset.factorial_card_le_prod_id`: a finite set of positive natural numbers has product at
   least the factorial of its cardinality, the product `1 · 2 ⋯ n` being the least.
 -/
@@ -221,6 +224,19 @@ theorem prod_erase_abs_sub_natCast_le_factorial [CommRing R] [LinearOrder R]
     _ ≤ n ! := by exact_mod_cast hfac
 
 end IntegerNodes
+
+/-- `m!/2ᵐ ≤ k!/2ᵏ` for `1 ≤ m ≤ k` in an ordered field: passing from `m` to `k` multiplies the
+factorial by `(m + 1) ⋯ k ≥ 2 ^ (k - m)`. -/
+theorem factorial_div_two_pow_le_factorial_div_two_pow {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {m k : ℕ} (hm : 1 ≤ m) (hmk : m ≤ k) :
+    (m ! : K) / 2 ^ m ≤ k ! / 2 ^ k := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hmk
+  have hfac : m ! * 2 ^ j ≤ (m + j)! :=
+    (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) _)).trans
+      Nat.factorial_mul_pow_le_factorial
+  rw [div_le_div_iff₀ (by positivity) (by positivity), pow_add, ← mul_assoc, mul_right_comm]
+  gcongr
+  exact_mod_cast hfac
 
 end Nat
 

@@ -203,20 +203,8 @@ theorem irreducible_of_abs_eval_lt {f : ℤ[X]} (hn : 0 < f.natDegree) {s : Fins
     · exact ⟨b, (Dvd.intro_left a hab.symm).trans (primPart_dvd f), right_ne_zero_of_mul hab0,
         by omega, by omega⟩
   obtain ⟨d, hd, hle⟩ := exists_factorial_div_two_pow_le_abs_eval_of_dvd hcf hc0 (hs ▸ hkn) hs0
-  -- `m!/2ᵐ ≤ k!/2ᵏ` for `1 ≤ m ≤ k`, since `m! 2^(k - m) ≤ m! (m + 1)^(k - m) ≤ k!`
-  set m := (f.natDegree + 1) / 2
-  have hmono : (m.factorial : ℚ) / 2 ^ m ≤ c.natDegree.factorial / 2 ^ c.natDegree := by
-    have htwo : 2 ≤ m + 1 := by omega
-    have hfac : m.factorial * 2 ^ (c.natDegree - m) ≤ c.natDegree.factorial := by
-      refine le_trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left htwo _)) ?_
-      simpa [Nat.add_sub_cancel' hk] using Nat.factorial_mul_pow_le_factorial (m := m)
-        (n := c.natDegree - m)
-    rw [div_le_div_iff₀ (by positivity) (by positivity), ← Nat.add_sub_cancel' hk, pow_add]
-    calc (m.factorial : ℚ) * (2 ^ m * 2 ^ (c.natDegree - m))
-        = (m.factorial * 2 ^ (c.natDegree - m) : ℕ) * 2 ^ m := by push_cast; ring
-      _ ≤ (m + (c.natDegree - m)).factorial * 2 ^ m := by
-        rw [Nat.add_sub_cancel' hk]
-        exact mul_le_mul_of_nonneg_right (by exact_mod_cast hfac) (by positivity)
+  have hmono := Nat.factorial_div_two_pow_le_factorial_div_two_pow (K := ℚ)
+    (by omega : 1 ≤ (f.natDegree + 1) / 2) hk
   exact absurd (hmono.trans hle) (not_le.2 (hsm d hd))
 
 end TauCeti
