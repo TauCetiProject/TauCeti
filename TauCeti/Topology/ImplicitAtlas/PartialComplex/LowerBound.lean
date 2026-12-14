@@ -80,7 +80,8 @@ include hΓ in
 orders of the isotropy groups are units of `k`, the invariant chains
 `C_(n - •)(Y, Y ∖ Z_K; o_(E_B)^∨)^(Γ_B)` are exact in cochain degree `i` as soon as the local
 homology `H_q(Y, Y ∖ Z_K; o_(E_B)^∨)` vanishes for the chain degree `q = n - i`: they are a retract
-of all relative chains along `Z_K`. In degrees `i > n` they vanish. -/
+of all relative chains along `Z_K`. In degrees `i > n` the hypothesis is vacuous, so the complex
+is exact there. -/
 theorem exactAt_supportPairPresheaf_comp_invariantChainsFunctor_obj (n : ℤ)
     (K : (Compacts (TopCat.of X))ᵒᵖ) {i : ℤ}
     (h : ∀ q : ℕ, n - q = i →

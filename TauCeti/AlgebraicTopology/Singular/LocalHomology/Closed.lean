@@ -12,10 +12,13 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 # Local homology along closed sets above the dimension
 
 Let `M` be a weakly locally compact Hausdorff space in which local homology along compact sets
-vanishes above degree `n`: `Hₖ(M, M ∖ K; N) = 0` for every compact `K ⊆ M` and every `k > n`. By
-Hatcher's Lemma 3.27(b) this holds for topological `n`-manifolds, with or without boundary or
-corners. This file proves that local homology along a *closed* set `Z ⊆ M`, which need not be
-compact, vanishes in degrees `k > n + 1` (`TauCeti.isZero_localHomology_of_isClosed`).
+vanishes above degree `n`: `Hₖ(M, M ∖ K; N) = 0` for every compact `K ⊆ M` and every `k > n`. For
+topological `n`-manifolds without boundary this is Hatcher's Lemma 3.27(b); for manifolds with
+boundary or corners it is Tau Ceti's quadrant version
+(`TauCeti.isZero_localHomology_of_homeomorph_quadrant` along compact subsets of a quadrant chart,
+and `TauCeti.isZero_localHomology_of_isCompact_quadrant` for spaces charted on the quadrant). This
+file proves that local homology along a *closed* set `Z ⊆ M`, which need not be compact, vanishes
+in degrees `k > n + 1` (`TauCeti.isZero_localHomology_of_isClosed`).
 
 In the exact sequence `Hₖ(M) ⟶ Hₖ(M, M ∖ Z) ⟶ Hₖ₋₁(M ∖ Z)` of the pair, both outer groups vanish:
 the singular homology of a weakly locally compact Hausdorff space vanishes above the degree from
