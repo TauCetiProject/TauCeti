@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Class
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Pullback
-import TauCeti.AlgebraicGeometry.Modules.Localization
 
 /-!
 # Relatively globally generated line bundles
@@ -35,7 +34,7 @@ open cover of the base, so it is local on the base. If `L` is generated near a p
 basic open `D(r)` of an affine open `V` of `S`, then a section of `L` over `f⁻¹ D(r)` that does
 not vanish at `x` extends, after multiplication by a power of `f^* r`, to a section over the
 quasi-compact quasi-separated open `f⁻¹ V`, still not vanishing at `x`
-(`InvertibleSheaf.exists_mem_nonvanishingLocus_of_basicOpen`).
+(`AlgebraicGeometry.Scheme.Modules.exists_mem_nonvanishingLocus_of_basicOpen`).
 
 ## Main definitions
 
@@ -67,36 +66,6 @@ public section
 open CategoryTheory AlgebraicGeometry TopologicalSpace
 
 universe u
-
-namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
-
-variable {X : Scheme.{u}}
-
-/-- **Extending a generating section from a basic open.** Let `U` be a quasi-compact
-quasi-separated open of `X` and `g` a function on `U`. If a section of a line bundle `L` over the
-basic open `X_g ⊆ U` does not vanish at `x`, then some section of `L` over `U` does not vanish at
-`x` either: a power of `g` times the given section extends to `U`. -/
-theorem exists_mem_nonvanishingLocus_of_basicOpen (L : InvertibleSheaf X) {U : X.Opens}
-    (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X)) (g : Γ(X, U))
-    (t : Γ(L.obj, X.basicOpen g)) {x : X} (hx : x ∈ L.obj.nonvanishingLocus t) :
-    ∃ s : Γ(L.obj, U), x ∈ L.obj.nonvanishingLocus s := by
-  obtain ⟨⟨s, ⟨_, k, rfl⟩⟩, hs⟩ :=
-    (L.obj.isLocalizedModule_basicOpenRestrict_of_qcqs hU hU' g).surj t
-  refine ⟨s, ?_⟩
-  -- The restriction of `s` to `X_g` is `g ^ k • t`, which does not vanish at `x ∈ X_g`.
-  have hxg : x ∈ X.basicOpen g := Scheme.Modules.nonvanishingLocus_le t hx
-  have h := congrArg L.obj.nonvanishingLocus hs
-  simp only [Submonoid.smul_def, Scheme.Modules.basicOpen_smul_def,
-    Scheme.Modules.nonvanishingLocus_smul, X.basicOpen_res, Scheme.Modules.basicOpenRestrict_apply,
-    Scheme.Modules.nonvanishingLocus_map] at h
-  have hxk : x ∈ X.basicOpen (g ^ k) := by
-    rcases k.eq_zero_or_pos with rfl | hk
-    · simpa using (X.basicOpen_le g) hxg
-    · rwa [X.basicOpen_pow g hk]
-  have hmem : x ∈ X.basicOpen g ⊓ L.obj.nonvanishingLocus s := h ▸ ⟨⟨hxg, hxk⟩, hx⟩
-  exact hmem.2
-
-end TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
@@ -250,7 +219,8 @@ theorem isRelativelyGloballyGenerated_iff_of_iSup_eq_top_of_isAffineOpen {f : X 
     obtain ⟨t, ht⟩ := hrx x hr
     have he : f ⁻¹ᵁ (S.affineBasicOpen r.val : S.Opens) = X.basicOpen (f.app U r.val) := by
       rw [Scheme.affineBasicOpen_coe, Scheme.preimage_basicOpen]
-    refine L.exists_mem_nonvanishingLocus_of_basicOpen (f.isCompact_preimage U.property.isCompact)
+    refine L.obj.exists_mem_nonvanishingLocus_of_basicOpen
+      (f.isCompact_preimage U.property.isCompact)
       (f.isQuasiSeparated_preimage U.property.isQuasiSeparated) (f.app U r.val)
       (L.obj.presheaf.map (eqToHom he.symm).op t) ?_
     rw [Scheme.Modules.nonvanishingLocus_map]

@@ -89,6 +89,9 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
   section over a quasi-compact open is quasi-compact;
 * `AlgebraicGeometry.Scheme.Modules.exists_mem_nonvanishingLocus_of_isAffineOpen`: every point of
   an affine open `U` lies in `X_s` for some section `s` over `U`;
+* `AlgebraicGeometry.Scheme.Modules.exists_basicOpen_inf_nonvanishingLocus_eq`: on a
+  quasi-compact quasi-separated open `U`, a power of `g` times a section `t` over `X_g ⊆ U`
+  extends to a section `s` over `U` with `X_g ∩ X_s = X_t`;
 * `AlgebraicGeometry.Scheme.Modules.exists_finset_iSup_nonvanishingLocus_eq_top`: on a
   quasi-compact scheme, finitely many nonvanishing loci from a pointwise cover already cover it;
 * `AlgebraicGeometry.Scheme.Modules.mem_nonvanishingLocus_sub`: subtracting a section vanishing
@@ -507,6 +510,38 @@ theorem exists_mem_nonvanishingLocus_of_isAffineOpen {U : X.Opens} (hU : IsAffin
   refine ⟨⟨hxf, ?_⟩, hxf, hxV⟩
   rw [SetLike.mem_coe, X.mem_basicOpen _ _ hx, map_pow]
   exact ((X.mem_basicOpen _ _ hx).mp hxf).pow n
+
+variable (M) in
+/-- **Extending a section from a basic open.** Let `U` be a quasi-compact quasi-separated open of
+`X` and `g` a function on `U`. For every section `t` of an invertible sheaf over the basic open
+`X_g ⊆ U`, a power of `g` times `t` extends to a section `s` over `U`, and then `X_g ∩ X_s = X_t`.
+-/
+theorem exists_basicOpen_inf_nonvanishingLocus_eq {U : X.Opens} (hU : IsCompact (U : Set X))
+    (hU' : IsQuasiSeparated (U : Set X)) (g : Γ(X, U)) (t : Γ(M, X.basicOpen g)) :
+    ∃ s : Γ(M, U), X.basicOpen g ⊓ M.nonvanishingLocus s = M.nonvanishingLocus t := by
+  have : M.IsQuasicoherent :=
+    TauCeti.AlgebraicGeometry.InvertibleSheaf.isQuasicoherent_obj ⟨M, ‹_›⟩
+  obtain ⟨⟨s, ⟨_, k, rfl⟩⟩, hs⟩ := (M.isLocalizedModule_basicOpenRestrict_of_qcqs hU hU' g).surj t
+  refine ⟨s, ?_⟩
+  -- The restriction of `s` to `X_g` is `g ^ k • t`, and `X_t ⊆ X_g ⊆ X_{g ^ k}`.
+  have h := congrArg M.nonvanishingLocus hs
+  simp only [Submonoid.smul_def, basicOpen_smul_def, nonvanishingLocus_smul, X.basicOpen_res,
+    basicOpenRestrict_apply, nonvanishingLocus_map] at h
+  rw [← h, inf_eq_right.mpr (le_inf (nonvanishingLocus_le t) ?_)]
+  rcases k.eq_zero_or_pos with rfl | hk
+  · simpa using (nonvanishingLocus_le t).trans (X.basicOpen_le g)
+  · rw [X.basicOpen_pow g hk]
+    exact nonvanishingLocus_le t
+
+variable (M) in
+/-- **Extending a generating section from a basic open.** Let `U` be a quasi-compact
+quasi-separated open of `X` and `g` a function on `U`. If a section of an invertible sheaf over the
+basic open `X_g ⊆ U` does not vanish at `x`, then some section over `U` does not vanish at `x`
+either. -/
+theorem exists_mem_nonvanishingLocus_of_basicOpen {U : X.Opens} (hU : IsCompact (U : Set X))
+    (hU' : IsQuasiSeparated (U : Set X)) (g : Γ(X, U)) (t : Γ(M, X.basicOpen g)) {x : X}
+    (hx : x ∈ M.nonvanishingLocus t) : ∃ s : Γ(M, U), x ∈ M.nonvanishingLocus s :=
+  (M.exists_basicOpen_inf_nonvanishingLocus_eq hU hU' g t).imp fun _ hs ↦ (hs ▸ hx).2
 
 variable (M) in
 /-- **Finitely many nonvanishing loci cover a quasi-compact scheme.** If every point `x` of a
