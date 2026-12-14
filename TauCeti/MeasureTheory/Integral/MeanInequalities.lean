@@ -87,6 +87,8 @@ expected products without any independence assumption.
 * `MeasureTheory.sq_lintegral_le`: lower-integral Cauchy–Schwarz inequality; if `f` and `g` are
   a.e. measurable and `h x ^ 2 ≤ f x * g x` almost everywhere with respect to `μ`, then
   `(∫⁻ x, h x ∂μ) ^ 2 ≤ (∫⁻ x, f x ∂μ) * (∫⁻ x, g x ∂μ)`.
+* `MeasureTheory.eNorm_integral_sq_le_of_support_subset`: Cauchy–Schwarz on the support; if `g`
+  vanishes off `S`, then `‖∫ g dμ‖² ≤ μ S · ∫_S ‖g‖² dμ`.
 
 ## References
 
@@ -98,6 +100,12 @@ expected products without any independence assumption.
   `grh/src/Lib/General/Measure/IdempotentKernel.lean`
   (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Measure/IdempotentKernel.lean)
   of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), weakened to an a.e. bound.
+* `MeasureTheory.eNorm_integral_sq_le_of_support_subset` is adapted from grh-lean
+  (https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), folder `grh`, file
+  `src/Lib/DiscreteSeries/Bruhat/FourierKernels.lean` (`New.Floors.enorm_integral_sq_le`), for
+  functions with values in any real normed space, with the support condition as
+  `Function.support g ⊆ S`.
 -/
 
 public section
@@ -557,5 +565,22 @@ theorem sq_lintegral_le {Z : Type*} [MeasurableSpace Z] {μ : Measure Z} {f g h 
         lintegral_mono_ae (h_sq.mono fun _ hx ↦ ENNReal.sq_le_mul_iff.mp hx)
     _ ≤ (∫⁻ x, f x ∂μ) ^ (2 : ℝ)⁻¹ * (∫⁻ x, g x ∂μ) ^ (2 : ℝ)⁻¹ :=
         ENNReal.lintegral_mul_norm_pow_le hf hg (by positivity) (by positivity) (by norm_num)
+
+/-- **Cauchy–Schwarz on the support.** If `g` vanishes off `S`, then the square of the norm of its
+integral is at most `μ S` times the integral of `‖g‖²` over `S`. -/
+theorem eNorm_integral_sq_le_of_support_subset {Z E : Type*} [MeasurableSpace Z] {μ : Measure Z}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {g : Z → E} {S : Set Z}
+    (hS : Function.support g ⊆ S) :
+    ‖∫ x, g x ∂μ‖ₑ ^ 2 ≤ μ S * ∫⁻ x in S, ‖g x‖ₑ ^ 2 ∂μ := by
+  by_cases hg : AEStronglyMeasurable g μ
+  swap
+  · simp [integral_undef fun h ↦ hg h.aestronglyMeasurable]
+  have h_supp : Function.support (fun x ↦ ‖g x‖ₑ) ⊆ S :=
+    fun x hx ↦ hS (eNorm_ne_zero.mp hx)
+  have h_cs : (∫⁻ x in S, ‖g x‖ₑ ∂μ) ^ 2 ≤ (∫⁻ _ in S, 1 ∂μ) * ∫⁻ x in S, ‖g x‖ₑ ^ 2 ∂μ :=
+    sq_lintegral_le aemeasurable_const (hg.eNorm.pow_const 2).restrict
+      (Filter.Eventually.of_forall fun x ↦ (one_mul (‖g x‖ₑ ^ 2)).ge)
+  grw [eNorm_integral_le_lintegral_eNorm, ← setLIntegral_eq_of_support_subset h_supp, h_cs,
+    setLIntegral_one]
 
 end MeasureTheory
