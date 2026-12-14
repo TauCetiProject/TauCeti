@@ -23,11 +23,13 @@ ring has to be inverted; `algebraMap_demazureLusztig` recovers the displayed for
 containing the polynomial ring.
 
 Together with multiplication by the variables, these operators on adjacent pairs of variables
-form the polynomial representation of the affine Hecke algebra of `GL_n` in its Bernstein
-presentation. This file proves the relations they satisfy, for every commutative ring `R` and
-every `t : R`:
+satisfy the relations of the Bernstein presentation of the affine Hecke algebra of `GL_n`, so the
+polynomial ring is stable under them inside the representation of that algebra on Laurent
+polynomials. This file proves these relations, for every commutative ring `R` and every `t : R`:
 
-* `demazureLusztig_demazureLusztig`: the quadratic relation `T² = (t - 1) T + t`;
+* `demazureLusztig_demazureLusztig`: the quadratic relation `T² = (t - 1) T + t`, and
+  `inv_smul_demazureLusztig_mul_self`: its rescaling `q⁻¹ • T` at `t = q ^ 2`, which satisfies
+  the type-A Hecke quadratic relation;
 * `demazureLusztig_mul`: the Bernstein relation
   `T (p f) = (s p) (T f) + (1 - t) X j (∂ p) f` for every polynomial `p`, which specializes to
   every monomial `X^λ`;
@@ -129,6 +131,7 @@ theorem demazureLusztig_X_of_ne (h : i ≠ j) {l : σ} (hi : l ≠ i) (hj : l �
   simp [demazureLusztig_apply, demazure_X_of_ne h hi hj]
 
 /-- At `t = 1` the Demazure–Lusztig operator is the transposition of the two variables. -/
+@[simp]
 theorem demazureLusztig_one (h : i ≠ j) :
     demazureLusztig R 1 h = (rename (R := R) (Equiv.swap i j)).toLinearMap := by
   refine LinearMap.ext fun f ↦ ?_
@@ -186,6 +189,19 @@ theorem demazureLusztig_mul_self (h : i ≠ j) :
       (t - 1) • demazureLusztig R t h + t • 1 := by
   refine LinearMap.ext fun f ↦ ?_
   simp [demazureLusztig_demazureLusztig, smul_eq_C_mul]
+
+/-- **The Hecke normalization.** For a unit `q`, the rescaled Demazure–Lusztig operator
+`q⁻¹ • T` with parameter `q ^ 2` satisfies the type-A Hecke quadratic relation
+`(q⁻¹ • T) * (q⁻¹ • T) = (q - q⁻¹) • (q⁻¹ • T) + 1`. -/
+theorem inv_smul_demazureLusztig_mul_self (q : Rˣ) (h : i ≠ j) :
+    ((↑q⁻¹ : R) • demazureLusztig R ((q : R) ^ 2) h) *
+        ((↑q⁻¹ : R) • demazureLusztig R ((q : R) ^ 2) h) =
+      ((q : R) - ↑q⁻¹) • ((↑q⁻¹ : R) • demazureLusztig R ((q : R) ^ 2) h) + 1 := by
+  have hq : (↑q⁻¹ : R) * q = 1 := q.inv_mul
+  rw [smul_mul_smul_comm, demazureLusztig_mul_self]
+  match_scalars
+  · linear_combination ((↑q⁻¹ : R) * q) * hq
+  · linear_combination ((↑q⁻¹ : R) * q + 1) * hq
 
 /-- The cross relation `T X i T = t X j` of the Demazure–Lusztig operator. -/
 theorem demazureLusztig_X_left_mul_demazureLusztig (h : i ≠ j) (f : MvPolynomial σ R) :

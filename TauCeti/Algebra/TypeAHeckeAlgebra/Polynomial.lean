@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Finite
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Lusztig
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # The polynomial representation of the type-A Hecke algebra
@@ -49,20 +48,14 @@ the strands `i` and `i + 1`. -/
 def polynomialRepresentation :
     TypeAHeckeAlgebra R q n →ₐ[R] Module.End R (MvPolynomial (Fin n) R) :=
   lift (fun r ↦ (↑q⁻¹ : R) • demazureLusztig R ((q : R) ^ 2) (strand_ne_strandSucc r))
-    (fun r ↦ by
-      have hq : (q : R) * ↑q⁻¹ = 1 := q.mul_inv
-      have hs : (↑q⁻¹ : R) * ↑q⁻¹ * ((q : R) ^ 2 - 1) = ((q : R) - ↑q⁻¹) * ↑q⁻¹ := by
-        linear_combination (↑q * ↑q⁻¹ : R) * hq
-      have ho : (↑q⁻¹ : R) * ↑q⁻¹ * (q : R) ^ 2 = 1 := by
-        linear_combination ((q : R) * ↑q⁻¹ + 1) * hq
-      rw [smul_mul_smul_comm, demazureLusztig_mul_self, smul_add, smul_smul, smul_smul, hs, ho,
-        one_smul, smul_smul])
+    (fun r ↦ inv_smul_demazureLusztig_mul_self q (strand_ne_strandSucc r))
     (fun {r s} h ↦ by
-      have he := strand_eq_strandSucc_of_succ h
-      simp only [smul_mul_smul_comm]
-      congr 1
-      simpa only [he] using demazureLusztig_braid (R := R) ((q : R) ^ 2)
-        (strand_ne_strandSucc r) (he ▸ strand_ne_strandSucc s) (strand_ne_strandSucc_of_succ h))
+      have hrs : r ≠ s := by
+        rintro rfl
+        omega
+      simp only [smul_mul_smul_comm, strand_eq_strandSucc_of_succ h]
+      rw [demazureLusztig_braid (R := R) ((q : R) ^ 2) (strand_ne_strandSucc r)
+        (strandSucc_ne_strandSucc hrs) (strand_ne_strandSucc_of_succ h)])
     (fun {r s} h ↦ by
       have hd := nodup_strand_strandSucc_strand_strandSucc (Or.inl h)
       simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, not_or] at hd
@@ -94,6 +87,6 @@ theorem polynomialRepresentation_T_mul_of_rename_eq (r : Fin (n - 1))
 /-- At `q = 1` the generator `T i` acts by exchanging the variables `X i` and `X (i + 1)`. -/
 theorem polynomialRepresentation_one_T (r : Fin (n - 1)) :
     polynomialRepresentation R 1 n (T 1 r) = (rename (R := R) (transposition r)).toLinearMap := by
-  simp [demazureLusztig_one, transposition_eq_swap]
+  simp [transposition_eq_swap]
 
 end TauCeti.TypeAHeckeAlgebra
