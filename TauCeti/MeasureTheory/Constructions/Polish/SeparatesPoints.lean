@@ -22,6 +22,8 @@ it is a measurable embedding, so the coordinate maps `f i` generate the full σ-
 * `TauCeti.measurableSpace_eq_iSup_comap_of_separatesPoints`: a countable point-separating family of
   measurable maps from a standard Borel space into countably separated spaces generates its
   σ-algebra.
+* `TauCeti.measurableSpace_eq_comap_sup_iSup_comap_of_separatesPoints`: the same with one extra
+  separating map into a possibly different countably separated space.
 
 ## References
 
@@ -50,5 +52,27 @@ theorem measurableSpace_eq_iSup_comap_of_separatesPoints {α ι : Type*} [m : Me
     (Measurable.of_eval hf).measurableEmbedding fun x y h => hsep (congrFun h)
   rw [← hemb.comap_eq, MeasurableSpace.pi, comap_iSup]
   simp only [comap_comp, Function.comp_def]
+
+/-- `TauCeti.measurableSpace_eq_iSup_comap_of_separatesPoints` with one extra coordinate: if a
+measurable map `g` and a countable family `f` of measurable maps into countably separated spaces
+together separate the points of a standard Borel space, they generate its σ-algebra. -/
+theorem measurableSpace_eq_comap_sup_iSup_comap_of_separatesPoints {α κ γ δ : Type*}
+    [m : MeasurableSpace α] [StandardBorelSpace α] [Countable κ] [MeasurableSpace γ]
+    [CountablySeparated γ] [MeasurableSpace δ] [CountablySeparated δ] {g : α → γ}
+    {f : κ → α → δ} (hg : Measurable g) (hf : ∀ k, Measurable (f k))
+    (hsep : ∀ ⦃x y : α⦄, g x = g y → (∀ k, f k x = f k y) → x = y) :
+    m = MeasurableSpace.comap g inferInstance ⊔ ⨆ k, MeasurableSpace.comap (f k) inferInstance := by
+  refine le_antisymm ?_ (sup_le hg.comap_le (iSup_le fun k ↦ (hf k).comap_le))
+  -- Compose `g` and the `f k` with measurable injections into the Cantor space `ℕ → Bool`, and
+  -- adjoin the composite of `g` as the coordinate indexed by `none`.
+  obtain ⟨eγ, heγ, heγi⟩ := measurable_injection_nat_bool_of_countablySeparated γ
+  obtain ⟨eδ, heδ, heδi⟩ := measurable_injection_nat_bool_of_countablySeparated δ
+  rw [measurableSpace_eq_iSup_comap_of_separatesPoints (β := fun _ : Option κ ↦ ℕ → Bool)
+    (f := fun o ↦ o.elim (eγ ∘ g) fun k ↦ eδ ∘ f k) (fun o ↦ o.rec (heγ.comp hg)
+      fun k ↦ heδ.comp (hf k))
+    fun x y h ↦ hsep (heγi (h none)) fun k ↦ heδi (h (some k)), iSup_option]
+  -- The Cantor-space σ-algebras pull back to sub-σ-algebras of those of `γ` and `δ`.
+  simp only [Option.elim, ← comap_comp]
+  exact sup_le_sup (comap_mono heγ.comap_le) (iSup_mono fun k ↦ comap_mono heδ.comap_le)
 
 end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.StrongUnitary.Borel
 public import TauCeti.Analysis.InnerProductSpace.StrongUnitary.UnitaryAntiunitary
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 import TauCeti.MeasureTheory.Constructions.Polish.SeparatesPoints
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Coefficient description of the Borel structures of `UA(H)`, `PU(H)` and `PUA(H)`
@@ -72,43 +73,10 @@ public section
 
 noncomputable section
 
-universe u
-
 open MeasurableSpace Topology TopologicalSpace
 open scoped InnerProductSpace ComplexConjugate
 
 namespace TauCeti
-
-/-! ### Auxiliary lemmas -/
-
-/-- A normed complex space containing a countable family with dense complex span is separable. -/
-private theorem separableSpace_of_dense_span {H ι : Type*} [NormedAddCommGroup H]
-    [NormedSpace ℂ H] [Countable ι] {d : ι → H}
-    (hd : Dense (Submodule.span ℂ (Set.range d) : Set H)) : SeparableSpace H :=
-  isSeparable_univ_iff.1 <| (Set.countable_range d).isSeparable.span.closure.mono hd.closure_eq.ge
-
-/-- `TauCeti.measurableSpace_eq_iSup_comap_of_separatesPoints` with one extra coordinate: if a
-measurable map `g` and a countable family `f` of measurable maps into countably separated spaces
-together separate the points of a standard Borel space, they generate its σ-algebra. -/
-private theorem measurableSpace_eq_comap_sup_iSup_comap_of_separatesPoints {α κ : Type*}
-    {γ δ : Type u} [m : MeasurableSpace α] [StandardBorelSpace α] [Countable κ]
-    [MeasurableSpace γ] [CountablySeparated γ] [MeasurableSpace δ] [CountablySeparated δ]
-    {g : α → γ} {f : κ → α → δ} (hg : Measurable g) (hf : ∀ k, Measurable (f k))
-    (hsep : ∀ ⦃x y : α⦄, g x = g y → (∀ k, f k x = f k y) → x = y) :
-    m = MeasurableSpace.comap g inferInstance ⊔ ⨆ k, MeasurableSpace.comap (f k) inferInstance := by
-  -- Adjoin `g` to the family `f` as the coordinate indexed by `none`.
-  let β (o : Option κ) : Type u := o.elim γ fun _ ↦ δ
-  let F : ∀ o, α → β o := fun o ↦ o.rec g f
-  let _ (o : Option κ) : MeasurableSpace (β o) := match o with
-    | none => (inferInstance : MeasurableSpace γ)
-    | some _ => (inferInstance : MeasurableSpace δ)
-  have _ (o : Option κ) : CountablySeparated (β o) := match o with
-    | none => (inferInstance : CountablySeparated γ)
-    | some _ => (inferInstance : CountablySeparated δ)
-  rw [measurableSpace_eq_iSup_comap_of_separatesPoints (f := F) (fun o ↦ o.rec hg hf)
-    fun x y h ↦ hsep (h none) fun k ↦ h (some k), iSup_option]
-  -- The coordinates and σ-algebras at `none` and `some k` reduce to those of `g` and `f k`.
-  rfl
 
 /-! ### The unitary–antiunitary group -/
 
@@ -180,7 +148,7 @@ theorem measurableSpace_eq_comap_grade_sup_iSup_comap_inner_of_dense
       MeasurableSpace.comap (grade H) inferInstance ⊔ ⨆ (i : ι) (j : ι),
         MeasurableSpace.comap (fun g : unitaryAntiunitary H ↦ ⟪d i, (g : H ≃ₗᵢ[ℝ] H) (d j)⟫_ℂ)
           inferInstance := by
-  have := separableSpace_of_dense_span hd
+  have := SeparableSpace.of_dense_span hd
   have := measurableSpace_eq_comap_sup_iSup_comap_of_separatesPoints (κ := ι × ι)
     (f := fun p (g : unitaryAntiunitary H) ↦ ⟪d p.1, (g : H ≃ₗᵢ[ℝ] H) (d p.2)⟫_ℂ) measurable_grade
     (fun _ ↦ measurable_inner_apply _ _)
@@ -279,20 +247,21 @@ theorem eq_of_grade_eq_of_forall_coeffProd_eq {ι : Type*} {d : ι → H}
   · -- All coefficients of `g`, hence of `g'`, vanish.
     congr 1
     refine eq_of_grade_eq_of_forall_inner_eq hd hgr fun i j ↦ ?_
-    rw [ha, hb, h0, eq_comm, ← norm_eq_zero, ← hnorm, h0, norm_zero]
+    simpa [ha, hb, h0, eq_comm (a := (0 : ℂ))] using (hnorm i j).symm
   · -- A nonzero coefficient `a k l` fixes the phase relating `g` and `g'`.
     simp only [not_forall] at h0
     obtain ⟨k, l, hkl⟩ := h0
     let w : Circle := ⟨conj (b k l) / conj (a k l), mem_sphere_zero_iff_norm.2 <| by
-      rw [norm_div, RCLike.norm_conj, RCLike.norm_conj, hnorm, div_self]
-      exact hnorm k l ▸ norm_ne_zero_iff.2 hkl⟩
+      simpa [div_eq_one_iff_eq, hkl] using (hnorm k l).symm⟩
     have hw : (w : ℂ) = conj (b k l) / conj (a k l) := rfl
     have hgw : g = scalar H w * g' := by
       refine eq_of_grade_eq_of_forall_inner_eq hd (by simp [hgr]) fun i j ↦ ?_
       simp only [Subgroup.coe_mul, LinearIsometryEquiv.coe_mul, Function.comp_apply,
         scalar_apply, inner_smul_right]
-      rw [ha, hb, hw, div_mul_eq_mul_div, eq_div_iff ((map_ne_zero _).2 hkl),
-        mul_comm (conj (b k l)), h i j k l]
+      have hkl' : conj (a k l) ≠ 0 := (map_ne_zero _).2 hkl
+      rw [ha, hb, hw]
+      field_simp
+      linear_combination h i j k l
     rw [hgw, QuotientGroup.mk_mul,
       (QuotientGroup.eq_one_iff _).2 (MonoidHom.mem_range.2 ⟨w, rfl⟩), one_mul]
 
@@ -310,7 +279,7 @@ theorem measurableSpace_eq_comap_grade_sup_iSup_comap_coeffProd_of_dense
     (inferInstance : MeasurableSpace (ProjectiveUnitaryAntiunitary H)) =
       MeasurableSpace.comap (grade H) inferInstance ⊔ ⨆ (i : ι) (j : ι) (k : ι) (l : ι),
         MeasurableSpace.comap (coeffProd (d i) (d j) (d k) (d l)) inferInstance := by
-  have := separableSpace_of_dense_span hd
+  have := SeparableSpace.of_dense_span hd
   have := measurableSpace_eq_comap_sup_iSup_comap_of_separatesPoints (κ := ι × ι × ι × ι)
     (f := fun q ↦ coeffProd (d q.1) (d q.2.1) (d q.2.2.1) (d q.2.2.2)) measurable_grade
     (fun _ ↦ measurable_coeffProd _ _ _ _)
@@ -390,7 +359,7 @@ theorem measurableSpace_eq_iSup_comap_coeffProd_of_dense {ι : Type*} [Countable
     (hd : Dense (Submodule.span ℂ (Set.range d) : Set H)) :
     (inferInstance : MeasurableSpace (ProjectiveUnitary H)) = ⨆ (i : ι) (j : ι) (k : ι) (l : ι),
       MeasurableSpace.comap (coeffProd (d i) (d j) (d k) (d l)) inferInstance := by
-  have := separableSpace_of_dense_span hd
+  have := SeparableSpace.of_dense_span hd
   have := measurableSpace_eq_iSup_comap_of_separatesPoints (α := ProjectiveUnitary H)
     (ι := ι × ι × ι × ι) (β := fun _ ↦ ℂ)
     (f := fun q ↦ coeffProd (d q.1) (d q.2.1) (d q.2.2.1) (d q.2.2.2))
