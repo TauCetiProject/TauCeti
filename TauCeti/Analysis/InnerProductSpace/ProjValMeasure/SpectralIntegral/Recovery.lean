@@ -15,9 +15,10 @@ projection-valued measure exactly when they agree PVM-almost everywhere. The sam
 characterizes equality of their entire coordinate spectral integrals, including maximal domains
 and actions.
 
-The identity-coordinate special cases verify that a measurable reindexing preserves the original
-real PVM and its coordinate operator. No injectivity, separability or boundedness premise is
-imposed on the coordinate maps or Hilbert space.
+The identity-coordinate special cases characterize precisely when a measurable reindexing
+preserves the original real PVM and its coordinate operator: exactly when it agrees with the
+identity PVM-almost everywhere. No injectivity, separability or boundedness premise is imposed on
+the coordinate maps or Hilbert space.
 
 ## References
 
