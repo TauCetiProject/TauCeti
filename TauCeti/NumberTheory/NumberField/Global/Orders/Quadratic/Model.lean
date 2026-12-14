@@ -20,6 +20,8 @@ integers of the model `ℚ(√d) = QuadraticAlgebra ℚ d 0`: `ω_D = ω = √d`
 O_f = ℤ + ℤ · f ω_D = ℤ[f ω_D],
 ```
 
+specialising the statement for any ring of integers `ℤ + ℤ θ`
+(`TauCeti.GlobalNumberFields.NumberFieldOrder.mem_intAddMulOrder_iff_exists_of_forall_exists`),
 and gives the corresponding coordinate test for membership in `O_f`, extending the integrality
 tests `QuadraticAlgebra.isIntegral_iff_of_mod_four_ne_one` and
 `QuadraticAlgebra.isIntegral_iff_of_mod_four_eq_one` (the case `f = 1`):
@@ -70,20 +72,9 @@ include hsf hd4 in
 theorem mem_intAddMulOrder_iff_exists_of_mod_four_ne_one {x : QuadraticAlgebra ℚ (d : ℚ) 0} :
     x ∈ (intAddMulOrder (QuadraticAlgebra ℚ (d : ℚ) 0) f).toSubalgebra ↔
       ∃ a b : ℤ, x = a + b * (f * (ω : QuadraticAlgebra ℚ (d : ℚ) 0)) := by
-  rw [mem_intAddMulOrder]
-  constructor
-  · rintro ⟨a, y, rfl⟩
-    -- Write the algebraic integer `y` as `m + n √d` with `m, n ∈ ℤ`.
-    set z := ringOfIntegersEquiv hsf hd4 y
-    have hy : (y : QuadraticAlgebra ℚ (d : ℚ) 0) = ⟨z.re, z.im⟩ := by
-      rw [← ringOfIntegersEquiv_symm_apply_coe hsf hd4, AlgEquiv.symm_apply_apply]
-    refine ⟨a + f * z.re, z.im, ?_⟩
-    rw [hy]
-    ext <;> simp [mul_comm]
-  · rintro ⟨a, b, rfl⟩
-    refine ⟨a, (ringOfIntegersEquiv hsf hd4).symm ⟨0, b⟩, ?_⟩
-    rw [ringOfIntegersEquiv_symm_apply_coe]
-    ext <;> simp [mul_comm]
+  rw [mem_intAddMulOrder_iff_exists_of_forall_exists
+    (exists_eq_intCast_add_mul_ringOfIntegersEquiv_symm_omega hsf hd4),
+    ringOfIntegersEquiv_symm_omega_coe]
 
 include hsf hd4 in
 /-- **The membership test for the order of conductor `f` in `ℚ(√d)`, `d ≢ 1 (mod 4)`.** An element
@@ -104,21 +95,18 @@ include hsf hd4 in
 theorem toSubmodule_intAddMulOrder_eq_span_of_mod_four_ne_one :
     Subalgebra.toSubmodule (intAddMulOrder (QuadraticAlgebra ℚ (d : ℚ) 0) f).toSubalgebra =
       Submodule.span ℤ {1, (f : QuadraticAlgebra ℚ (d : ℚ) 0) * ω} := by
-  ext x
-  rw [Subalgebra.mem_toSubmodule, mem_intAddMulOrder_iff_exists_of_mod_four_ne_one hsf hd4,
-    Submodule.mem_span_pair]
-  simp only [zsmul_eq_mul, mul_one, eq_comm]
+  rw [toSubmodule_intAddMulOrder_eq_span_of_forall_exists
+    (exists_eq_intCast_add_mul_ringOfIntegersEquiv_symm_omega hsf hd4),
+    ringOfIntegersEquiv_symm_omega_coe]
 
 include hsf hd4 in
 /-- **`O_f = ℤ[f √d]`** for `d ≢ 1 (mod 4)`. -/
 theorem intAddMulOrder_eq_adjoin_of_mod_four_ne_one :
     (intAddMulOrder (QuadraticAlgebra ℚ (d : ℚ) 0) f).toSubalgebra =
       Algebra.adjoin ℤ {(f : QuadraticAlgebra ℚ (d : ℚ) 0) * ω} := by
-  refine le_antisymm (fun x hx ↦ ?_) (Algebra.adjoin_le (Set.singleton_subset_iff.mpr
-    ((mem_intAddMulOrder_iff_exists_of_mod_four_ne_one hsf hd4).mpr ⟨0, 1, by simp⟩)))
-  obtain ⟨a, b, rfl⟩ := (mem_intAddMulOrder_iff_exists_of_mod_four_ne_one hsf hd4).mp hx
-  exact add_mem (intCast_mem _ a)
-    (mul_mem (intCast_mem _ b) (Algebra.self_mem_adjoin_singleton _ _))
+  rw [intAddMulOrder_eq_adjoin_of_forall_exists
+    (exists_eq_intCast_add_mul_ringOfIntegersEquiv_symm_omega hsf hd4),
+    ringOfIntegersEquiv_symm_omega_coe]
 
 end ModFourNeOne
 
@@ -128,32 +116,15 @@ section ModFourEqOne
 
 variable (hsf : Squarefree d) (hd4 : d % 4 = 1)
 
-/-- The coordinates of `(1 + √d)/2` in `ℚ(√d)`. -/
-private theorem one_add_omega_div_two :
-    ((1 + ω) / 2 : QuadraticAlgebra ℚ (d : ℚ) 0) = ⟨1 / 2, 1 / 2⟩ := by
-  rw [div_eq_iff two_ne_zero]
-  ext <;> simp
-
 include hsf hd4 in
 /-- **The order of conductor `f` in `ℚ(√d)`, `d ≡ 1 (mod 4)`.** Its elements are the
 `a + b f (1 + √d)/2` with `a, b ∈ ℤ`. -/
 theorem mem_intAddMulOrder_iff_exists_of_mod_four_eq_one {x : QuadraticAlgebra ℚ (d : ℚ) 0} :
     x ∈ (intAddMulOrder (QuadraticAlgebra ℚ (d : ℚ) 0) f).toSubalgebra ↔
       ∃ a b : ℤ, x = a + b * (f * ((1 + ω) / 2 : QuadraticAlgebra ℚ (d : ℚ) 0)) := by
-  rw [mem_intAddMulOrder, one_add_omega_div_two]
-  constructor
-  · rintro ⟨a, y, rfl⟩
-    -- Write the algebraic integer `y` as `m + n (1 + √d)/2` with `m, n ∈ ℤ`.
-    set z := ringOfIntegersEquivHalf hsf hd4 y
-    have hy : (y : QuadraticAlgebra ℚ (d : ℚ) 0) = ⟨z.re + z.im / 2, z.im / 2⟩ := by
-      rw [← ringOfIntegersEquivHalf_symm_apply_coe hsf hd4, AlgEquiv.symm_apply_apply]
-    refine ⟨a + f * z.re, z.im, ?_⟩
-    rw [hy]
-    ext <;> simp <;> ring
-  · rintro ⟨a, b, rfl⟩
-    refine ⟨a, (ringOfIntegersEquivHalf hsf hd4).symm ⟨0, b⟩, ?_⟩
-    rw [ringOfIntegersEquivHalf_symm_apply_coe]
-    ext <;> simp <;> ring
+  rw [mem_intAddMulOrder_iff_exists_of_forall_exists
+    (exists_eq_intCast_add_mul_ringOfIntegersEquivHalf_symm_omega hsf hd4),
+    ringOfIntegersEquivHalf_symm_omega_coe_eq_one_add_omega_div_two]
 
 include hsf hd4 in
 /-- **The membership test for the order of conductor `f` in `ℚ(√d)`, `d ≡ 1 (mod 4)`.** An element
@@ -162,7 +133,7 @@ integer multiple of `f`. -/
 theorem mem_intAddMulOrder_iff_of_mod_four_eq_one (x : QuadraticAlgebra ℚ (d : ℚ) 0) :
     x ∈ (intAddMulOrder (QuadraticAlgebra ℚ (d : ℚ) 0) f).toSubalgebra ↔
       (∃ m : ℤ, x.re - x.im = m) ∧ ∃ n : ℤ, 2 * x.im = f * n := by
-  rw [mem_intAddMulOrder_iff_exists_of_mod_four_eq_one hsf hd4, one_add_omega_div_two]
+  rw [mem_intAddMulOrder_iff_exists_of_mod_four_eq_one hsf hd4, one_add_omega_div_two_eq]
   constructor
   · rintro ⟨a, b, rfl⟩
     exact ⟨⟨a, by simp⟩, ⟨b, by simp; ring⟩⟩
@@ -179,21 +150,18 @@ include hsf hd4 in
 theorem toSubmodule_intAddMulOrder_eq_span_of_mod_four_eq_one :
     Subalgebra.toSubmodule (intAddMulOrder (QuadraticAlgebra ℚ (d : ℚ) 0) f).toSubalgebra =
       Submodule.span ℤ {1, (f : QuadraticAlgebra ℚ (d : ℚ) 0) * ((1 + ω) / 2)} := by
-  ext x
-  rw [Subalgebra.mem_toSubmodule, mem_intAddMulOrder_iff_exists_of_mod_four_eq_one hsf hd4,
-    Submodule.mem_span_pair]
-  simp only [zsmul_eq_mul, mul_one, eq_comm]
+  rw [toSubmodule_intAddMulOrder_eq_span_of_forall_exists
+    (exists_eq_intCast_add_mul_ringOfIntegersEquivHalf_symm_omega hsf hd4),
+    ringOfIntegersEquivHalf_symm_omega_coe_eq_one_add_omega_div_two]
 
 include hsf hd4 in
 /-- **`O_f = ℤ[f (1 + √d)/2]`** for `d ≡ 1 (mod 4)`. -/
 theorem intAddMulOrder_eq_adjoin_of_mod_four_eq_one :
     (intAddMulOrder (QuadraticAlgebra ℚ (d : ℚ) 0) f).toSubalgebra =
       Algebra.adjoin ℤ {(f : QuadraticAlgebra ℚ (d : ℚ) 0) * ((1 + ω) / 2)} := by
-  refine le_antisymm (fun x hx ↦ ?_) (Algebra.adjoin_le (Set.singleton_subset_iff.mpr
-    ((mem_intAddMulOrder_iff_exists_of_mod_four_eq_one hsf hd4).mpr ⟨0, 1, by simp⟩)))
-  obtain ⟨a, b, rfl⟩ := (mem_intAddMulOrder_iff_exists_of_mod_four_eq_one hsf hd4).mp hx
-  exact add_mem (intCast_mem _ a)
-    (mul_mem (intCast_mem _ b) (Algebra.self_mem_adjoin_singleton _ _))
+  rw [intAddMulOrder_eq_adjoin_of_forall_exists
+    (exists_eq_intCast_add_mul_ringOfIntegersEquivHalf_symm_omega hsf hd4),
+    ringOfIntegersEquivHalf_symm_omega_coe_eq_one_add_omega_div_two]
 
 include hsf hd4 in
 /-- **`ℤ[√d]` is the order of conductor `2`** when `d ≡ 1 (mod 4)`: `ℤ + 2 𝓞 K = ℤ[√d]`. -/
