@@ -26,6 +26,7 @@ namespace Fin
 
 /-- At a natural number `y` with `n ≤ y`, outside the range of `Fin.val`, the extension of
 `f : Fin n → α` along `Fin.val` takes the value `g y` of the fallback function. -/
+@[simp]
 theorem extend_val_apply_of_le {α : Sort*} {n : ℕ} (f : Fin n → α) (g : ℕ → α) {y : ℕ}
     (h : n ≤ y) : Function.extend Fin.val f g y = g y :=
   Function.extend_apply' _ _ _ fun ⟨a, ha⟩ ↦ by
