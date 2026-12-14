@@ -672,19 +672,10 @@ theorem IsLocalRetraction.comp_eq_cut {H : Type*} [Group H]
   have hS' : conjPlace ⁻¹' S' = S' :=
     Function.Involutive.preimage_union_preimage conjPlace_conjPlace S
   refine MonoidHom.ext fun g ↦ ?_
-  have h1 : cut E ι S' hS' (a (r g) * (cut E ι S' hS' g)⁻¹) =
-      a (r g) * (cut E ι S' hS' g)⁻¹ :=
-    (cut_eq_self_iff hS').mpr ((supportedOn E ι S').mul_mem
-      (h.map_mem_supportedOn (r g)) ((supportedOn E ι S').inv_mem (cut_mem_supportedOn hS' g)))
-  have h2 : a (r g) * (cut E ι S' hS' g)⁻¹ ∈ (cut E ι S' hS').ker := by
-    rw [ker_cut, ← h.ker_eq, MonoidHom.mem_ker, map_mul, map_inv, h.leftInverse]
-    have hcompl : r (cut E ι S'ᶜ (by rw [Set.preimage_compl, hS']) g) = 1 :=
-      MonoidHom.mem_ker.mp (h.ker_eq.ge (cut_mem_supportedOn _ g))
-    have hrg : r g = r (cut E ι S' hS' g) := by
-      conv_lhs => rw [← cut_mul_cut_compl hS' g]
-      rw [map_mul, hcompl, mul_one]
-    rw [hrg, mul_inv_cancel]
-  exact mul_inv_eq_one.mp (h1.symm.trans (MonoidHom.mem_ker.mp h2))
+  have hker := r.eq_iff.mp (h.leftInverse (r g))
+  rw [h.ker_eq, ← ker_cut hS'] at hker
+  have hcut := (cut E ι S' hS').eq_iff.mpr hker
+  rwa [(cut_eq_self_iff hS').mpr (h.map_mem_supportedOn (r g))] at hcut
 
 /-- A section/retraction pair `(a, r)` with `r ∘ a = id` whose composite `a ∘ r` equals the
 canonical cut along `S ∪ conjPlace ⁻¹' S` is a local retraction at `S`. -/

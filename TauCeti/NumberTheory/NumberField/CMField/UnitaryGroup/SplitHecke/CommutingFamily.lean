@@ -17,14 +17,15 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Realizat
 For a CM field `E`, let `G_f = finiteAdelicUnitaryGroup E (Fin n)`. Given a local retraction
 `(a, r)` at `S` (`TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction`), a representation `ρ` of
 `G_f`, subgroups `L ≤ G_f` and `L₀ ≤ H` with `L₀ ≤ L.comap a`, `L ≤ L₀.comap r`, and `L`
-integral at `{u x, (u x).conjPlace}`, a family of `L₀`-bi-invariant functions `F_j : H → A` with
-finite coset support whose Hecke operators commute on the `L₀`-fixed vectors of `ρ ∘ a`, and
-split places `u_x` outside `S ∪ conjPlace ⁻¹' S` with `K_{u_x} ≤ L`:
+integral at `{u x, (u x).conjPlace}`, a family of `L₀`-bi-invariant functions `F_j : H → A` whose
+Hecke operators commute on the `L₀`-fixed vectors of `ρ ∘ a`, and split places `u_x` outside
+`S ∪ conjPlace ⁻¹' S` with `K_{u_x} ≤ L`:
 
 * The local operators `heckeOperator (ρ.comp a) L₀ (F j)` and the spherical split Hecke operators
   `ρ.splitHeckeOperator (u x) (hu x) i` preserve the `L`-fixed vectors and commute pairwise there
   (`Representation.isCommutingLocalSplitHeckeFamily_of_isLocalRetraction`).
-* When in addition `L = L₀.comap r ⊓ (B ⊓ C)` with `a(H) ≤ B ⊓ C`, there is a relation `Rel k t φ`
+* When in addition `L = L₀.comap r ⊓ (B ⊓ C)` with `a(H) ≤ B ⊓ C` and each `F_j` has finite coset
+  support, there is a relation `Rel k t φ`
   recording operators `t` on the `L`-fixed vectors realized by `(F k ∘ r) * (φ * 1_C)`, containing
   the base restricted local operators with `φ = 1_B`, closed under left composition with the
   restricted local operators `T_{F i}` (moving `k` to `j` whenever `T_{F i} ∘ T_{F k} = T_{F j}`
@@ -51,9 +52,10 @@ split places `u_x` outside `S ∪ conjPlace ⁻¹' S` with `K_{u_x} ≤ L`:
 
 * `Representation.localSplitHeckeFamily_inl` and `Representation.localSplitHeckeFamily_inr`:
   evaluation of `localSplitHeckeFamily` on local and split indices.
-* `Representation.coe_restrictLocalSplitHeckeFamily_inl` and
-  `Representation.coe_restrictLocalSplitHeckeFamily_inr`: evaluation of
-  `restrictLocalSplitHeckeFamily` on local and split indices.
+* `Representation.coe_restrictLocalSplitHeckeFamily`,
+  `Representation.restrictLocalSplitHeckeFamily_inl`, and
+  `Representation.restrictLocalSplitHeckeFamily_inr`: evaluation and endomorphism-level
+  identification of `restrictLocalSplitHeckeFamily`.
 * `Representation.isCommutingLocalSplitHeckeFamily_of_isLocalRetraction`: local and spherical
   split Hecke operators preserve `L`-fixed vectors and commute there.
 * `Representation.exists_isLocalSplitHeckeRelation`: existence of a relation `Rel` satisfying
@@ -136,34 +138,6 @@ theorem coe_restrictLocalSplitHeckeFamily
       localSplitHeckeFamily ρ a L₀ F hu idx v := by
   rw [restrictLocalSplitHeckeFamily, LinearMap.coe_restrict_apply]
 
-/-- Evaluation of `restrictLocalSplitHeckeFamily` at a local index `.inl j`. -/
-theorem coe_restrictLocalSplitHeckeFamily_inl
-    (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
-    (a : H →* finiteAdelicUnitaryGroup E (Fin n))
-    (L : Subgroup (finiteAdelicUnitaryGroup E (Fin n))) (L₀ : Subgroup H) (F : J → H → A)
-    {u : X → HeightOneSpectrum (𝓞 E)} (hu : ∀ x : X, (u x).conjPlace ≠ u x)
-    (hmaps : ∀ idx : J ⊕ X × ℕ,
-      Set.MapsTo (localSplitHeckeFamily ρ a L₀ F hu idx)
-        (weightSpace (ρ.comp L.subtype) 1) (weightSpace (ρ.comp L.subtype) 1))
-    (j : J) (v : weightSpace (ρ.comp L.subtype) 1) :
-    (restrictLocalSplitHeckeFamily ρ a L L₀ F hu hmaps (.inl j) v : W) =
-      heckeOperator (ρ.comp a) L₀ (F j) v := by
-  rw [coe_restrictLocalSplitHeckeFamily, localSplitHeckeFamily_inl]
-
-/-- Evaluation of `restrictLocalSplitHeckeFamily` at a split spherical index `.inr (x, i)`. -/
-theorem coe_restrictLocalSplitHeckeFamily_inr
-    (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
-    (a : H →* finiteAdelicUnitaryGroup E (Fin n))
-    (L : Subgroup (finiteAdelicUnitaryGroup E (Fin n))) (L₀ : Subgroup H) (F : J → H → A)
-    {u : X → HeightOneSpectrum (𝓞 E)} (hu : ∀ x : X, (u x).conjPlace ≠ u x)
-    (hmaps : ∀ idx : J ⊕ X × ℕ,
-      Set.MapsTo (localSplitHeckeFamily ρ a L₀ F hu idx)
-        (weightSpace (ρ.comp L.subtype) 1) (weightSpace (ρ.comp L.subtype) 1))
-    (x : X) (i : ℕ) (v : weightSpace (ρ.comp L.subtype) 1) :
-    (restrictLocalSplitHeckeFamily ρ a L L₀ F hu hmaps (.inr (x, i)) v : W) =
-      ρ.splitHeckeOperator (u x) (hu x) i v := by
-  rw [coe_restrictLocalSplitHeckeFamily, localSplitHeckeFamily_inr]
-
 /-- Endomorphism-level identification of `restrictLocalSplitHeckeFamily` at a local index `.inl j`.
 -/
 theorem restrictLocalSplitHeckeFamily_inl
@@ -178,7 +152,9 @@ theorem restrictLocalSplitHeckeFamily_inl
     restrictLocalSplitHeckeFamily ρ a L L₀ F hu hmaps (.inl j) =
       (heckeOperator (ρ.comp a) L₀ (F j)).restrict
         (fun _ hv ↦ localSplitHeckeFamily_inl ρ a L₀ F hu j ▸ hmaps (.inl j) hv) :=
-  LinearMap.ext fun v ↦ Subtype.ext (coe_restrictLocalSplitHeckeFamily_inl ρ a L L₀ F hu hmaps j v)
+  LinearMap.ext fun v ↦ Subtype.ext (by
+    simp only [coe_restrictLocalSplitHeckeFamily, localSplitHeckeFamily_inl,
+      LinearMap.coe_restrict_apply])
 
 /-- Endomorphism-level identification of `restrictLocalSplitHeckeFamily` at a split spherical index
 `.inr (x, i)`. -/
@@ -194,8 +170,9 @@ theorem restrictLocalSplitHeckeFamily_inr
     restrictLocalSplitHeckeFamily ρ a L L₀ F hu hmaps (.inr (x, i)) =
       (ρ.splitHeckeOperator (u x) (hu x) i).restrict
         (fun _ hv ↦ localSplitHeckeFamily_inr ρ a L₀ F hu x i ▸ hmaps (.inr (x, i)) hv) :=
-  LinearMap.ext fun v ↦
-    Subtype.ext (coe_restrictLocalSplitHeckeFamily_inr ρ a L L₀ F hu hmaps x i v)
+  LinearMap.ext fun v ↦ Subtype.ext (by
+    simp only [coe_restrictLocalSplitHeckeFamily, localSplitHeckeFamily_inr,
+      LinearMap.coe_restrict_apply])
 
 /-- Stability and pairwise commutation of `localSplitHeckeFamily` on the `L`-fixed vectors of
 `ρ`. -/
@@ -261,10 +238,10 @@ structure IsLocalSplitHeckeRelation
 
 /-- **Commuting local and spherical Hecke family.** Given a local retraction `(a, r)` at `S`,
 subgroups `L ≤ G_f` and `L₀ ≤ H` with `L₀ ≤ L.comap a`, `L ≤ L₀.comap r`, and `L` integral at
-`{u x, (u x).conjPlace}`, `L₀`-bi-invariant functions `F j` with finite coset support whose local
-Hecke operators commute on `L₀`-fixed vectors, and split places `u x` outside
-`S ∪ conjPlace ⁻¹' S` with `K_{u x} ≤ L`, the local and spherical split Hecke operators preserve
-the `L`-fixed vectors and commute pairwise there. -/
+`{u x, (u x).conjPlace}`, `L₀`-bi-invariant functions `F j` whose local Hecke operators commute
+on `L₀`-fixed vectors, and split places `u x` outside `S ∪ conjPlace ⁻¹' S` with `K_{u x} ≤ L`,
+the local and spherical split Hecke operators preserve the `L`-fixed vectors and commute pairwise
+there. -/
 theorem isCommutingLocalSplitHeckeFamily_of_isLocalRetraction
     {ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W}
     {S : Set (HeightOneSpectrum (𝓞 E))}
@@ -277,7 +254,6 @@ theorem isCommutingLocalSplitHeckeFamily_of_isLocalRetraction
     (hK : ∀ x : X, L ≤ integralOn E (Fin n) {u x, (u x).conjPlace})
     (hF_right : ∀ j h, ∀ k ∈ L₀, F j (h * k) = F j h)
     (hF_left : ∀ j, ∀ k ∈ L₀, ∀ h, F j (k * h) = F j h)
-    (hF_fin : ∀ j : J, (support fun q : H ⧸ L₀ ↦ F j q.out).Finite)
     (h_comm : ∀ i j : J, ∀ v ∈ weightSpace ((ρ.comp a).comp L₀.subtype) 1,
       heckeOperator (ρ.comp a) L₀ (F i) (heckeOperator (ρ.comp a) L₀ (F j) v) =
         heckeOperator (ρ.comp a) L₀ (F j) (heckeOperator (ρ.comp a) L₀ (F i) v))
@@ -299,7 +275,7 @@ theorem isCommutingLocalSplitHeckeFamily_of_isLocalRetraction
     rintro (j | ⟨x, i⟩) v hv
     · rw [localSplitHeckeFamily_inl]
       exact heckeOperator_comp_apply_mem_weightSpace_of_retraction h_retract.leftInverse hL₀ hL_le
-        (hF_right j) (hF_left j) (hF_fin j) (fun h _ k hk ↦ h_comm_triv h k hk) hv
+        (hF_right j) (hF_left j) (fun h _ k hk ↦ h_comm_triv h k hk) hv
     · rw [localSplitHeckeFamily_inr]
       exact splitHeckeOperator_apply_mem_weightSpace (hu x)
         (weightSpace_le_splitSphericalVectors_of_sphericalSubgroup_le (hu x) (h_sph x) hv)
@@ -307,7 +283,7 @@ theorem isCommutingLocalSplitHeckeFamily_of_isLocalRetraction
   refine ⟨h_mapsTo, fun idx₁ idx₂ ↦ ?_⟩
   rcases idx₁ with i | ⟨x, m⟩ <;> rcases idx₂ with j | ⟨y, m'⟩
   · refine LinearMap.ext fun v ↦ Subtype.ext ?_
-    simp only [mul_apply_eq_comp, coe_restrictLocalSplitHeckeFamily_inl]
+    simp only [mul_apply_eq_comp, coe_restrictLocalSplitHeckeFamily, localSplitHeckeFamily_inl]
     exact h_comm i j v (h_fixed v.property)
   · rw [restrictLocalSplitHeckeFamily_inl, restrictLocalSplitHeckeFamily_inr]
     exact (LinearMap.restrict_commute
@@ -331,9 +307,10 @@ theorem isCommutingLocalSplitHeckeFamily_of_isLocalRetraction
 
 /-- **Existence of the Hecke function realization relation.** Under the hypotheses of
 `isCommutingLocalSplitHeckeFamily_of_isLocalRetraction`, with `L₀ ≤ L.comap a` and
-`L ≤ L₀.comap r` replaced by `L = L₀.comap r ⊓ (B ⊓ C)` and `a(H) ≤ B ⊓ C`, there is a
-commuting family witness `hfam` and a relation `Rel` satisfying `IsLocalSplitHeckeRelation` for
-the restricted `localSplitHeckeFamily` on the `L`-fixed vectors of `ρ`. -/
+`L ≤ L₀.comap r` replaced by `L = L₀.comap r ⊓ (B ⊓ C)` and `a(H) ≤ B ⊓ C` and assuming each
+`F j` has finite coset support, there is a commuting family witness `hfam` and a relation `Rel`
+satisfying `IsLocalSplitHeckeRelation` for the restricted `localSplitHeckeFamily` on the
+`L`-fixed vectors of `ρ`. -/
 theorem exists_isLocalSplitHeckeRelation
     {ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W}
     {S : Set (HeightOneSpectrum (𝓞 E))}
@@ -363,7 +340,7 @@ theorem exists_isLocalSplitHeckeRelation
   have hL_le : L ≤ L₀.comap r := hL.le.trans inf_le_left
   have h_fixed := weightSpace_le_weightSpace_comp_of_le_comap ρ hL₀
   have hfam := isCommutingLocalSplitHeckeFamily_of_isLocalRetraction hu h_retract hL₀ hL_le hK
-    hF_right hF_left hF_fin h_comm h_off h_sph
+    hF_right hF_left h_comm h_off h_sph
   let family := restrictLocalSplitHeckeFamily ρ a L L₀ F hu hfam.mapsTo_family
   let Rel (k : J) (t : Module.End A (weightSpace (ρ.comp L.subtype) 1))
       (φ : finiteAdelicUnitaryGroup E (Fin n) → A) : Prop :=
@@ -380,8 +357,8 @@ theorem exists_isLocalSplitHeckeRelation
   · rintro k t φ ⟨s, rfl, hs⟩; exact hs k
   · rintro k t φ ⟨s, rfl, hs⟩ i j hprod
     refine ⟨s, LinearMap.ext fun v ↦ Subtype.ext ?_, hs⟩
-    simp only [mul_apply_eq_comp, family,
-      coe_restrictLocalSplitHeckeFamily_inl]
+    simp only [mul_apply_eq_comp, family, coe_restrictLocalSplitHeckeFamily,
+      localSplitHeckeFamily_inl]
     exact hprod (s v) (h_fixed (s v).property)
   · rintro k t φ ⟨s, rfl, hs⟩ x m hC
     refine ⟨family (.inr (x, m)) * s, (hfam.commute_restrict _ _).left_comm s, fun i ↦ ?_⟩

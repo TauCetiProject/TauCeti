@@ -158,25 +158,31 @@ theorem IsHeckeOperatorOf.heckeOperator_mul_of_leftInvariant {H : Type*} [Group 
     hT.heckeOperator_mul hF_fin h_mem
 
 /-- Under a group retraction `r ∘ a = id` with `L₀ ≤ L.comap a` and `L ≤ L₀.comap r`, if an
-`L₀`-bi-invariant `F : H → A` has finite coset support and `a h` centralizes `r.ker ⊓ L` for every
-`h` with `F h ≠ 0`, then `Representation.heckeOperator (ρ.comp a) L₀ F` preserves `W^L`. -/
+`L₀`-bi-invariant `F : H → A` satisfies that `a h` centralizes `r.ker ⊓ L` for every `h` with
+`F h ≠ 0`, then `Representation.heckeOperator (ρ.comp a) L₀ F` preserves `W^L`. -/
 theorem heckeOperator_comp_apply_mem_weightSpace_of_retraction {H : Type*} [Group H]
     {ρ : Representation A G W} {a : H →* G} {r : G →* H} (hr : ∀ h, r (a h) = h)
     {L : Subgroup G} {L₀ : Subgroup H} (hL₀ : L₀ ≤ L.comap a) (hL : L ≤ L₀.comap r)
     {F : H → A} (hF_right : ∀ h, ∀ k ∈ L₀, F (h * k) = F h)
     (hF_left : ∀ k ∈ L₀, ∀ h, F (k * h) = F h)
-    (hF_fin : (support fun q : H ⧸ L₀ ↦ F q.out).Finite)
     (hcomm : ∀ h : H, F h ≠ 0 → ∀ k ∈ r.ker ⊓ L, Commute (a h) k)
     {v : W} (hv : v ∈ weightSpace (ρ.comp L.subtype) 1) :
     heckeOperator (ρ.comp a) L₀ F v ∈ weightSpace (ρ.comp L.subtype) 1 := by
   rw [weightSpace_eq_inf_of_retraction ρ hr hL₀ hL] at hv ⊢
-  refine ⟨heckeOperator_apply_mem_weightSpace (χ' := 1) hF_right hF_fin
-    (fun k h ↦ by simpa using hF_left k k.property h) hv.left, ?_⟩
-  rw [heckeOperator_eq_sum hF_fin, LinearMap.sum_apply]
-  refine Submodule.sum_mem _ fun q hq ↦ Submodule.smul_mem _ _ ?_
-  have hFq : F q.out ≠ 0 := Function.mem_support.mp (hF_fin.mem_toFinset.mp hq)
-  exact map_mem_weightSpace_of_commute hv.right fun k ↦
-    (hcomm q.out hFq k k.property).symm.map ρ
+  refine ⟨mem_weightSpace.mpr fun k ↦ ?_, ?_⟩
+  · rw [MonoidHom.comp_apply, Subgroup.coe_subtype,
+      ← heckeOperator_apply_comp_inv_mul hF_right hv.left]
+    simp [hF_left k⁻¹ (L₀.inv_mem k.property)]
+  · rw [heckeOperator_def]
+    by_cases hfin : (support fun q : H ⧸ L₀ ↦ F q.out • (ρ.comp a) q.out).Finite
+    · rw [finsum_eq_sum _ hfin, LinearMap.sum_apply]
+      refine Submodule.sum_mem _ fun q hq ↦ Submodule.smul_mem _ _ ?_
+      have hFq : F q.out ≠ 0 :=
+        left_ne_zero_of_smul (Function.mem_support.mp (hfin.mem_toFinset.mp hq))
+      exact map_mem_weightSpace_of_commute hv.right fun k ↦
+        (hcomm q.out hFq k k.property).symm.map ρ
+    · rw [finsum_of_infinite_support hfin, LinearMap.zero_apply]
+      exact zero_mem _
 
 /-- Under a group retraction `r ∘ a = id` with `L = L₀.comap r ⊓ M` and `∀ h, a h ∈ M`, for any
 right `L₀`-invariant `F : H → A` with finite coset support, applying the left-translation Hecke
