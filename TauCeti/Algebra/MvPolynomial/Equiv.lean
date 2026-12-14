@@ -58,6 +58,13 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
 * `MvPolynomial.pow_sub_mul_coeff_optionEquivLeft_of_aeval_elim_eq`: if this substitution carries
   `f` to `e ^ d * f'` with `e` left regular, then the coefficient of `X none ^ q` in `f'` is
   `e ^ (-(d - q))` times the image of that of `f`, for `q ≤ d`.
+* `MvPolynomial.map_eval_optionEquivLeft`: specializing the coefficients of `optionEquivLeft R σ f`
+  at `z` agrees with evaluating `f` into `R[X]` via `none ↦ X`, `some t ↦ C (z t)`.
+* `MvPolynomial.coeff_optionEquivLeft_pderiv_some`,
+  `MvPolynomial.coeff_optionEquivLeft_pderiv_some_eq_zero_of_monic`,
+  `MvPolynomial.monic_optionEquivLeft_add_sum_pderiv`: `optionEquivLeft` commutes coefficientwise
+  with `pderiv (some t)`, and adding any linear combination of `some`-variable partial derivatives
+  preserves monicity in `X none`.
 * `MvPolynomial.finSuccEquiv'_map`, `MvPolynomial.finSuccEquiv_map`: singling out a variable
   commutes with mapping the coefficients along a ring homomorphism.
 * `MvPolynomial.polynomial_eval_map_finSuccEquiv'`, `MvPolynomial.polynomial_eval_map_finSuccEquiv`:
@@ -467,6 +474,40 @@ theorem coeff_optionEquivLeft_pderiv_some {σ : Type*} (t : σ)
     · simp [h]
   | add p q ihp ihq =>
     simp [map_add, ihp, ihq]
+
+/-- If `optionEquivLeft R σ f` is monic, then differentiating in any `some t` kills every
+coefficient at degree at least `(optionEquivLeft R σ f).natDegree`. -/
+theorem coeff_optionEquivLeft_pderiv_some_eq_zero_of_monic {σ : Type*}
+    {f : MvPolynomial (Option σ) R} (hmon : (optionEquivLeft R σ f).Monic) (t : σ)
+    {m : ℕ} (hm : (optionEquivLeft R σ f).natDegree ≤ m) :
+    (optionEquivLeft R σ (pderiv (some t) f)).coeff m = 0 := by
+  rw [coeff_optionEquivLeft_pderiv_some]
+  rcases eq_or_lt_of_le hm with rfl | hlt
+  · rw [hmon.coeff_natDegree, pderiv_one]
+  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt hlt, map_zero]
+
+/-- Adding any scalar linear combination of partial derivatives in the `some` variables preserves
+monicity under `optionEquivLeft`. -/
+theorem monic_optionEquivLeft_add_sum_pderiv {σ ι : Type*} {f : MvPolynomial (Option σ) R}
+    (hmon : (optionEquivLeft R σ f).Monic) (s : Finset ι) (c : ι → R) (j : ι → σ) :
+    (optionEquivLeft R σ (f + ∑ i ∈ s, C (c i) * pderiv (some (j i)) f)).Monic := by
+  set P := optionEquivLeft R σ f
+  have hmap : optionEquivLeft R σ (f + ∑ i ∈ s, C (c i) * pderiv (some (j i)) f) =
+      P + ∑ i ∈ s, Polynomial.C (C (c i)) * optionEquivLeft R σ (pderiv (some (j i)) f) := by
+    simp [P]
+  have hsum_zero {m : ℕ} (hm : P.natDegree ≤ m) :
+      (∑ i ∈ s, Polynomial.C (C (c i)) * optionEquivLeft R σ (pderiv (some (j i)) f)).coeff m =
+        0 := by
+    rw [Polynomial.finsetSum_coeff]
+    exact Finset.sum_eq_zero fun i _ ↦ by
+      rw [Polynomial.coeff_C_mul, coeff_optionEquivLeft_pderiv_some_eq_zero_of_monic hmon _ hm,
+        mul_zero]
+  rw [hmap]
+  refine Polynomial.monic_of_natDegree_le_of_coeff_eq_one P.natDegree ?_ ?_
+  · refine Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun m hm ↦ ?_
+    rw [Polynomial.coeff_add, Polynomial.coeff_eq_zero_of_natDegree_lt hm, hsum_zero hm.le,
+      add_zero]
+  · rw [Polynomial.coeff_add, hmon.coeff_natDegree, hsum_zero le_rfl, add_zero]
 
 section Last
 

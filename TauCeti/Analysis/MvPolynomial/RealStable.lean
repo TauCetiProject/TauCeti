@@ -12,17 +12,15 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
-import Mathlib.Algebra.MvPolynomial.Degrees
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Analysis.Matrix.Hermitian
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.Complex.Polynomial.LowerHalfPlane
 import TauCeti.Analysis.Polynomial.RootLocation
-import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
-import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.RankOne
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
 
 /-!
@@ -258,217 +256,6 @@ section ExpectedCharpoly
 
 open Finset
 
-private noncomputable def rankOneDetMatrix (D : Matrix n n ℝ) (c : ι → n → ℝ) :
-    Matrix n n (MvPolynomial (Option ι) ℝ) :=
-  (X none : MvPolynomial (Option ι) ℝ) • 1 + D.map C +
-    ∑ t, (X (some t) : MvPolynomial (Option ι) ℝ) • (vecMulVec (c t) (c t)).map C
-
-omit [Fintype n] in
-@[simp]
-private theorem rankOneDetMatrix_apply (D : Matrix n n ℝ) (c : ι → n → ℝ) (i j : n) :
-    rankOneDetMatrix D c i j =
-      ((X none : MvPolynomial (Option ι) ℝ) • (1 : Matrix n n (MvPolynomial (Option ι) ℝ))) i j +
-      C (D i j) +
-      ∑ t, (X (some t) : MvPolynomial (Option ι) ℝ) * C (vecMulVec (c t) (c t) i j) := by
-  simp [rankOneDetMatrix, Matrix.sum_apply]
-
-private theorem monic_optionEquivLeft_add_pderiv {τ : Type*} {f : MvPolynomial (Option τ) ℝ}
-    (hmon : (optionEquivLeft ℝ τ f).Monic) (j k : τ) (α β : ℝ) :
-    (optionEquivLeft ℝ τ
-      (f + C α * pderiv (some j) f + C β * pderiv (some k) f)).Monic := by
-  set P := optionEquivLeft ℝ τ f
-  set Qj := optionEquivLeft ℝ τ (pderiv (some j) f)
-  set Qk := optionEquivLeft ℝ τ (pderiv (some k) f)
-  have hzero (t : τ) {m : ℕ} (hm : P.natDegree ≤ m) :
-      (optionEquivLeft ℝ τ (pderiv (some t) f)).coeff m = 0 := by
-    rw [coeff_optionEquivLeft_pderiv_some]
-    rcases eq_or_lt_of_le hm with rfl | hlt
-    · rw [hmon.coeff_natDegree, pderiv_one]
-    · rw [Polynomial.coeff_eq_zero_of_natDegree_lt hlt, map_zero]
-  have hdeg : (P + Polynomial.C (C α) * Qj + Polynomial.C (C β) * Qk).natDegree ≤ P.natDegree := by
-    refine Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun m hm ↦ ?_
-    simp only [Polynomial.coeff_add, Polynomial.coeff_C_mul,
-      Polynomial.coeff_eq_zero_of_natDegree_lt hm, Qj, Qk, hzero j hm.le, hzero k hm.le,
-      mul_zero, add_zero]
-  have hcoeff : (P + Polynomial.C (C α) * Qj + Polynomial.C (C β) * Qk).coeff P.natDegree = 1 := by
-    simp only [Polynomial.coeff_add, Polynomial.coeff_C_mul, hmon.coeff_natDegree, Qj, Qk,
-      hzero j le_rfl, hzero k le_rfl, mul_zero, add_zero]
-  have hdeg_eq : (P + Polynomial.C (C α) * Qj + Polynomial.C (C β) * Qk).natDegree = P.natDegree :=
-    le_antisymm hdeg (Polynomial.le_natDegree_of_ne_zero (by rw [hcoeff]; exact one_ne_zero))
-  have hmap : optionEquivLeft ℝ τ (f + C α * pderiv (some j) f + C β * pderiv (some k) f) =
-      P + Polynomial.C (C α) * Qj + Polynomial.C (C β) * Qk := by
-    simp [P, Qj, Qk]
-  rw [hmap, Polynomial.Monic, Polynomial.leadingCoeff, hdeg_eq, hcoeff]
-
-private theorem degreeOf_add_pderiv_le {σ : Type*} {f : MvPolynomial σ ℝ} {i : σ}
-    (hf : f.degreeOf i ≤ 1) (j k : σ) (α β : ℝ) :
-    (f + C α * pderiv j f + C β * pderiv k f).degreeOf i ≤ 1 := by
-  refine (degreeOf_add_le i _ _).trans (max_le ((degreeOf_add_le i _ _).trans (max_le hf ?_)) ?_)
-  · exact (degreeOf_C_mul_le _ _ _).trans ((degreeOf_pderiv_le' i j f).trans hf)
-  · exact (degreeOf_C_mul_le _ _ _).trans ((degreeOf_pderiv_le' i k f).trans hf)
-
-private theorem monomial_aeval_add_pderiv_of_le_one {σ S : Type*} [CommRing S] [Algebra ℝ S]
-    [DecidableEq σ] (m : σ →₀ ℕ) (r : ℝ) {u v : σ} (huv : u ≠ v)
-    (hmu : m u ≤ 1) (hmv : m v ≤ 1) {α β : ℝ} (hαβ : α + β = 1)
-    {z : σ → S} (hzu : z u = 0) (hzv : z v = 0) :
-    aeval z (monomial m r + C α * pderiv u (monomial m r) + C β * pderiv v (monomial m r)) =
-      algebraMap ℝ S α * aeval (Function.update z u 1) (monomial m r) +
-        algebraMap ℝ S β * aeval (Function.update z v 1) (monomial m r) := by
-  have hprod_zero (w : σ) (z' : σ → S) (hmw : m w = 1) (hzw : z' w = 0) :
-      (m.prod fun s k ↦ z' s ^ k) = 0 :=
-    Finset.prod_eq_zero (i := w) (by rw [Finsupp.mem_support_iff]; omega) (by simp [hmw, hzw])
-  have hprod_eq (w : σ) (hmw : m w = 0) :
-      (m.prod fun s k ↦ (Function.update z w 1 s) ^ k) = m.prod fun s k ↦ z s ^ k :=
-    Finset.prod_congr rfl fun s hs ↦ by
-      have hsw : s ≠ w := fun h ↦ (Finsupp.mem_support_iff.1 hs) (h ▸ hmw)
-      simp [hsw]
-  have hprod_sub (w : σ) (hmw : m w = 1) :
-      ((m - Finsupp.single w (1 : ℕ)).prod fun s k ↦ z s ^ k) =
-        m.prod fun s k ↦ (Function.update z w 1 s) ^ k := by
-    rw [Finsupp.prod_of_support_subset (m - Finsupp.single w (1 : ℕ)) (s := m.support)
-      (fun s hs ↦ by
-        rw [Finsupp.mem_support_iff] at hs ⊢
-        intro h0
-        exact hs (by simp [Finsupp.tsub_apply, h0]))
-      (fun s k ↦ z s ^ k) (fun _ _ ↦ pow_zero _)]
-    refine Finset.prod_congr rfl fun s _ ↦ ?_
-    by_cases hsw : s = w
-    · subst hsw; simp [hmw]
-    · simp [Finsupp.tsub_apply, hsw]
-  simp only [map_add, map_mul, aeval_C, pderiv_monomial, aeval_monomial]
-  rcases (by omega : m u = 0 ∨ m u = 1) with hmu0 | hmu1 <;>
-    rcases (by omega : m v = 0 ∨ m v = 1) with hmv0 | hmv1
-  · rw [hmu0, hmv0, hprod_eq u hmu0, hprod_eq v hmv0]
-    have h1 : algebraMap ℝ S α + algebraMap ℝ S β = 1 := by rw [← map_add, hαβ, map_one]
-    simp only [Nat.cast_zero, map_zero, mul_zero, zero_mul, add_zero]
-    calc algebraMap ℝ S r * m.prod (fun s k ↦ z s ^ k)
-        = (algebraMap ℝ S α + algebraMap ℝ S β) *
-            (algebraMap ℝ S r * m.prod (fun s k ↦ z s ^ k)) := by rw [h1, one_mul]
-      _ = _ := by ring
-  · rw [hmu0, hmv1, hprod_zero v z hmv1 hzv,
-      hprod_zero v (Function.update z u 1) hmv1 (by simp [huv.symm, hzv]),
-      hprod_sub v hmv1]
-    simp [mul_comm, mul_left_comm]
-  · rw [hmu1, hmv0, hprod_zero u z hmu1 hzu,
-      hprod_zero u (Function.update z v 1) hmu1 (by simp [huv, hzu]),
-      hprod_sub u hmu1]
-    simp [mul_comm, mul_left_comm]
-  · have h0_du : ((m - Finsupp.single u (1 : ℕ)).prod fun s k ↦ z s ^ k) = 0 := by
-      have hv1 : (m - Finsupp.single u (1 : ℕ)) v = 1 := by
-        simp [Finsupp.tsub_apply, huv.symm, hmv1]
-      exact Finset.prod_eq_zero (i := v) (by rw [Finsupp.mem_support_iff]; omega)
-        (by simp [hv1, hzv])
-    have h0_dv : ((m - Finsupp.single v (1 : ℕ)).prod fun s k ↦ z s ^ k) = 0 := by
-      have hu1 : (m - Finsupp.single v (1 : ℕ)) u = 1 := by
-        simp [Finsupp.tsub_apply, huv, hmu1]
-      exact Finset.prod_eq_zero (i := u) (by rw [Finsupp.mem_support_iff]; omega)
-        (by simp [hu1, hzu])
-    rw [hprod_zero u z hmu1 hzu, h0_du, h0_dv,
-      hprod_zero v (Function.update z u 1) hmv1 (by simp [huv.symm, hzv]),
-      hprod_zero u (Function.update z v 1) hmu1 (by simp [huv, hzu])]
-    simp
-
-private theorem aeval_add_pderiv_of_degreeOf_le_one {σ S : Type*} [CommRing S] [Algebra ℝ S]
-    [DecidableEq σ] {f : MvPolynomial σ ℝ} {u v : σ} (huv : u ≠ v)
-    (hu : f.degreeOf u ≤ 1) (hv : f.degreeOf v ≤ 1) {α β : ℝ} (hαβ : α + β = 1)
-    {z : σ → S} (hzu : z u = 0) (hzv : z v = 0) :
-    aeval z (f + C α * pderiv u f + C β * pderiv v f) =
-      algebraMap ℝ S α * aeval (Function.update z u 1) f +
-        algebraMap ℝ S β * aeval (Function.update z v 1) f := by
-  classical
-  conv_lhs => rw [f.as_sum]
-  conv_rhs => rw [f.as_sum]
-  simp only [map_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun m hm ↦ ?_
-  simpa only [map_add, map_mul] using
-    monomial_aeval_add_pderiv_of_le_one m (f.coeff m) huv
-      (degreeOf_le_iff.1 hu m hm) (degreeOf_le_iff.1 hv m hm) hαβ hzu hzv
-
-private theorem degreeOf_det_rankOne_le_one (D : Matrix n n ℝ) (c : ι → n → ℝ) (t₀ : ι) :
-    (rankOneDetMatrix D c).det.degreeOf (some t₀) ≤ 1 := by
-  classical
-  let A : Matrix n n (MvPolynomial (Option ι) ℝ) :=
-    (X none : MvPolynomial (Option ι) ℝ) • 1 + D.map C +
-      ∑ t ∈ Finset.univ.erase t₀, (X (some t) : MvPolynomial (Option ι) ℝ) •
-        (vecMulVec (c t) (c t)).map C
-  let u : n → MvPolynomial (Option ι) ℝ := fun i ↦ C (c t₀ i)
-  have hsplit : rankOneDetMatrix D c =
-      A + (X (some t₀) : MvPolynomial (Option ι) ℝ) • vecMulVec u u := by
-    rw [rankOneDetMatrix, ← Finset.add_sum_erase _ _ (Finset.mem_univ t₀)]
-    have hvu : (vecMulVec (c t₀) (c t₀)).map (C : ℝ → MvPolynomial (Option ι) ℝ) =
-        vecMulVec u u := by ext i j; simp [vecMulVec_apply, u]
-    rw [hvu]; simp only [A]; abel
-  have hA : ∀ i j, (A i j).degreeOf (some t₀) = 0 := fun i j ↦ by
-    have hsum : (∑ t ∈ Finset.univ.erase t₀,
-        ((X (some t) : MvPolynomial (Option ι) ℝ) • (vecMulVec (c t) (c t)).map C) i j).degreeOf
-        (some t₀) = 0 := by
-      refine Nat.eq_zero_of_le_zero ((degreeOf_sum_le _ _ _).trans (Finset.sup_le fun t ht ↦ ?_))
-      have hne : t₀ ≠ t := (Finset.mem_erase.1 ht).1.symm
-      rw [Matrix.smul_apply, Matrix.map_apply, smul_eq_mul]
-      exact (degreeOf_mul_le _ _ _).trans (by simp [degreeOf_X, hne, degreeOf_C])
-    have h1 : (((X none : MvPolynomial (Option ι) ℝ) •
-        (1 : Matrix n n (MvPolynomial (Option ι) ℝ))) i j).degreeOf (some t₀) = 0 := by
-      by_cases hij : i = j <;> simp [hij, degreeOf_X]
-    have hAij : A i j =
-        ((X none : MvPolynomial (Option ι) ℝ) • (1 : Matrix n n (MvPolynomial (Option ι) ℝ))) i j +
-        C (D i j) + ∑ t ∈ Finset.univ.erase t₀,
-          ((X (some t) : MvPolynomial (Option ι) ℝ) • (vecMulVec (c t) (c t)).map C) i j := by
-      simp [A, Matrix.sum_apply]
-    rw [hAij]
-    exact Nat.eq_zero_of_le_zero ((degreeOf_add_le _ _ _).trans
-      (max_le ((degreeOf_add_le _ _ _).trans (max_le (by omega) (by simp [degreeOf_C])))
-        (by omega)))
-  have hAu : ∀ i j, ((A + vecMulVec u u) i j).degreeOf (some t₀) = 0 := fun i j ↦ by
-    rw [Matrix.add_apply, Matrix.vecMulVec_apply]
-    exact Nat.eq_zero_of_le_zero ((degreeOf_add_le _ _ _).trans
-      (max_le (by rw [hA]) (by simp only [u, ← map_mul, degreeOf_C, le_rfl])))
-  rw [hsplit, det_add_smul_vecMulVec]
-  have h0A : A.det.degreeOf (some t₀) = 0 :=
-    Nat.eq_zero_of_le_zero ((degreeOf_det_le_sum A (some t₀) 0 fun k l ↦ (hA k l).le).trans
-      (by simp))
-  have h0Au : (A + vecMulVec u u).det.degreeOf (some t₀) = 0 :=
-    Nat.eq_zero_of_le_zero ((degreeOf_det_le_sum _ (some t₀) 0 fun k l ↦ (hAu k l).le).trans
-      (by simp))
-  have hdiff : ((A + vecMulVec u u).det - A.det).degreeOf (some t₀) = 0 := by
-    have hneg : (-1 : MvPolynomial (Option ι) ℝ) = C (-1) := by simp
-    rw [sub_eq_add_neg, neg_eq_neg_one_mul, hneg]
-    exact Nat.eq_zero_of_le_zero ((degreeOf_add_le _ _ _).trans
-      (max_le (by omega) ((degreeOf_C_mul_le _ _ _).trans (by omega))))
-  exact (degreeOf_add_le _ _ _).trans (max_le (by omega) ((degreeOf_mul_le _ _ _).trans
-    (by simp [hdiff])))
-
-private theorem monic_optionEquivLeft_det_rankOne (D : Matrix n n ℝ) (c : ι → n → ℝ) :
-    (optionEquivLeft ℝ ι (rankOneDetMatrix D c).det).Monic := by
-  let M : Matrix n n (MvPolynomial ι ℝ) :=
-    -(D.map C + ∑ t, (X t : MvPolynomial ι ℝ) • (vecMulVec (c t) (c t)).map C)
-  have hEq : optionEquivLeft ℝ ι (rankOneDetMatrix D c).det = M.charpoly := by
-    rw [Matrix.charpoly, Matrix.charmatrix, ← AlgEquiv.coe_toAlgHom, AlgHom.map_det]
-    congr 1
-    ext i j
-    simp only [AlgHom.mapMatrix_apply, Matrix.map_apply, rankOneDetMatrix_apply,
-      Matrix.add_apply, Matrix.smul_apply, Matrix.sum_apply, Matrix.sub_apply,
-      Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.one_apply, M, Matrix.neg_apply,
-      map_add, map_sum, map_mul, map_neg, smul_eq_mul, AlgEquiv.coe_toAlgHom,
-      optionEquivLeft_X_none, optionEquivLeft_X_some, optionEquivLeft_C]
-    split_ifs <;> simp [sub_eq_add_neg, add_assoc]
-  rw [hEq]
-  exact M.charpoly_monic
-
-private theorem map_eval_optionEquivLeft_det_rankOne (D : Matrix n n ℝ) (c : ι → n → ℝ)
-    (z : ι → ℝ) :
-    (optionEquivLeft ℝ ι (rankOneDetMatrix D c).det).map (eval z) =
-      (-(D + ∑ t, z t • vecMulVec (c t) (c t))).charpoly := by
-  rw [map_eval_optionEquivLeft, AlgHom.map_det, Matrix.charpoly, Matrix.charmatrix]
-  congr 1
-  ext i j
-  simp only [AlgHom.mapMatrix_apply, Matrix.map_apply, rankOneDetMatrix_apply,
-    Matrix.add_apply, Matrix.smul_apply, Matrix.sum_apply, Matrix.sub_apply,
-    Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.one_apply, Matrix.neg_apply,
-    map_add, map_sum, map_mul, map_neg, smul_eq_mul, aeval_X, aeval_C,
-    Option.elim_none, Option.elim_some, Algebra.algebraMap_eq_smul_one,
-    Polynomial.smul_eq_C_mul, mul_one]
-  split_ifs <;> simp [sub_eq_add_neg, add_assoc]
-
 private def assignOn {κ : Type*} [DecidableEq κ] (s S : Finset κ) (z : κ ⊕ κ → ℝ) :
     κ ⊕ κ → ℝ
   | Sum.inl i => if i ∈ s then (if i ∈ S then 1 else 0) else z (Sum.inl i)
@@ -485,29 +272,19 @@ private theorem sum_powerset_insert_eval {κ : Type*} [DecidableEq κ]
         (optionEquivLeft ℝ (κ ⊕ κ) Q).map (eval (assignOn s S (Function.update z (Sum.inr k) 1)))) =
     ∑ S ∈ (insert k s).powerset, Polynomial.C ((∏ i ∈ S, p i) * ∏ i ∈ insert k s \ S, (1 - p i)) *
       (optionEquivLeft ℝ (κ ⊕ κ) Q).map (eval (assignOn (insert k s) S z)) := by
-  rw [powerset_insert,
-    sum_union (by
-      rw [disjoint_left]; intro T hT hT'
-      obtain ⟨U, _, rfl⟩ := mem_image.1 hT'
-      exact hk (mem_powerset.1 hT (mem_insert_self k U))),
-    sum_image (fun U hU V hV hUV ↦ by
-      have hkU : k ∉ U := fun h ↦ hk (mem_powerset.1 hU h)
-      have hkV : k ∉ V := fun h ↦ hk (mem_powerset.1 hV h)
-      simpa [hkU, hkV] using congrArg (fun X ↦ X.erase k) hUV),
-    add_comm, Finset.mul_sum, Finset.mul_sum]
+  rw [Finset.sum_powerset_insert hk, add_comm, Finset.mul_sum, Finset.mul_sum]
   refine congrArg₂ (· + ·) (sum_congr rfl fun S hS ↦ ?_) (sum_congr rfl fun S hS ↦ ?_)
   · have hkS : k ∉ S := fun h ↦ hk (mem_powerset.1 hS h)
-    have hsd : insert k s \ S = insert k (s \ S) := by
-      ext x; simp only [mem_sdiff, mem_insert]; grind
-    rw [hsd, prod_insert (by simp [hk]), ← mul_assoc, ← Polynomial.C_mul]
+    rw [Finset.insert_sdiff_of_notMem s hkS, prod_insert (by simp [hk]), ← mul_assoc,
+      ← Polynomial.C_mul]
     refine congrArg₂ (· * ·) (congrArg Polynomial.C (by ring))
       (congrArg (fun w ↦ (optionEquivLeft ℝ (κ ⊕ κ) Q).map (eval w)) ?_)
     ext t; cases t with
     | inl i => by_cases hik : i = k <;> simp [assignOn, hik, hk, hkS, hzk.1]
     | inr i => by_cases hik : i = k <;> simp [assignOn, hik, hk, hkS]
   · have hkS : k ∉ S := fun h ↦ hk (mem_powerset.1 hS h)
-    have hsd : insert k s \ insert k S = s \ S := by ext x; simp only [mem_sdiff, mem_insert]; grind
-    rw [prod_insert hkS, hsd, ← mul_assoc, ← Polynomial.C_mul]
+    rw [prod_insert hkS, Finset.insert_sdiff_insert, Finset.sdiff_insert_of_notMem hk, ← mul_assoc,
+      ← Polynomial.C_mul]
     refine congrArg₂ (· * ·) (congrArg Polynomial.C (by ring))
       (congrArg (fun w ↦ (optionEquivLeft ℝ (κ ⊕ κ) Q).map (eval w)) ?_)
     ext t; cases t with
@@ -534,12 +311,17 @@ private theorem exists_realStable_eval_powerset {κ : Type*} [DecidableEq κ]
     ext t; cases t <;> simp [assignOn]
   | @insert k s hk ih =>
     obtain ⟨P, hP_stab, hP_deg, hP_mon, hP_eval⟩ := ih
+    let c : Bool → ℝ := fun b ↦ cond b (p k) (1 - p k)
+    let j : Bool → κ ⊕ κ := fun b ↦ cond b (Sum.inl k) (Sum.inr k)
     let P' := P + C (p k) * pderiv (some (Sum.inl k)) P +
       C (1 - p k) * pderiv (some (Sum.inr k)) P
+    have hP'_eq : P' = P + ∑ b : Bool, C (c b) * pderiv (some (j b)) P := by
+      simp [P', c, j, add_assoc]
     refine ⟨P',
       hP_stab.add_pderiv (some (Sum.inl k)) (some (Sum.inr k)) (hp k).1 (sub_nonneg.2 (hp k).2),
-      fun t ↦ degreeOf_add_pderiv_le (hP_deg t) _ _ _ _,
-      monic_optionEquivLeft_add_pderiv hP_mon (Sum.inl k) (Sum.inr k) (p k) (1 - p k),
+      fun t ↦ hP'_eq ▸ (degreeOf_add_sum_C_mul_pderiv_le (some t) Finset.univ c
+        (fun b ↦ some (j b)) P).trans (hP_deg t),
+      hP'_eq ▸ monic_optionEquivLeft_add_sum_pderiv hP_mon Finset.univ c j,
       fun z hz ↦ ?_⟩
     have hzk := hz k (mem_insert_self k s)
     have hupd (u : κ ⊕ κ) :
@@ -547,9 +329,7 @@ private theorem exists_realStable_eval_powerset {κ : Type*} [DecidableEq κ]
           o.elim Polynomial.X (fun t ↦ Polynomial.C (Function.update z u 1 t))) =
         Function.update (fun o : Option (κ ⊕ κ) ↦
           o.elim Polynomial.X (fun t ↦ Polynomial.C (z t))) (some u) 1 := by
-      ext o; cases o with
-      | none => simp
-      | some t => by_cases ht : t = u <;> simp [ht]
+      ext (_ | t) <;> simp [Function.update_apply, apply_ite Polynomial.C]
     have hsplit : (optionEquivLeft ℝ (κ ⊕ κ) P').map (eval z) =
         Polynomial.C (p k) *
           (optionEquivLeft ℝ (κ ⊕ κ) P).map (eval (Function.update z (Sum.inl k) 1)) +
@@ -557,7 +337,7 @@ private theorem exists_realStable_eval_powerset {κ : Type*} [DecidableEq κ]
           (optionEquivLeft ℝ (κ ⊕ κ) P).map (eval (Function.update z (Sum.inr k) 1)) := by
       rw [map_eval_optionEquivLeft, map_eval_optionEquivLeft, map_eval_optionEquivLeft,
         hupd (Sum.inl k), hupd (Sum.inr k)]
-      exact aeval_add_pderiv_of_degreeOf_le_one (by simp) (hP_deg (Sum.inl k))
+      exact aeval_add_pderiv_of_degreeOf_le_one (hP_deg (Sum.inl k))
         (hP_deg (Sum.inr k)) (add_sub_cancel _ _) (by simp [hzk.1]) (by simp [hzk.2])
     have hz_upd (u : κ ⊕ κ) (hu : u = Sum.inl k ∨ u = Sum.inr k) :
         ∀ i ∈ s, Function.update z u 1 (Sum.inl i) = 0 ∧ Function.update z u 1 (Sum.inr i) = 0 := by
@@ -577,16 +357,18 @@ theorem IsSymm.splits_sum_prod_charpoly [DecidableEq ι] {D : Matrix n n ℝ} (h
       (-(D + ∑ i ∈ S, vecMulVec (a i) (a i) +
         ∑ i ∈ Sᶜ, vecMulVec (b i) (b i))).charpoly).Splits := by
   let c : ι ⊕ ι → n → ℝ := Sum.elim a b
-  let Q : MvPolynomial (Option (ι ⊕ ι)) ℝ := (rankOneDetMatrix D c).det
+  let Q : MvPolynomial (Option (ι ⊕ ι)) ℝ := (rankOnePencil D c c).det
   obtain ⟨P, hP_stab, _, hP_mon, hP_eval⟩ :=
-    exists_realStable_eval_powerset Q (hD.isRealStable_det c)
-      (degreeOf_det_rankOne_le_one D c) (monic_optionEquivLeft_det_rankOne D c) p hp Finset.univ
+    exists_realStable_eval_powerset Q
+      (by simpa only [Q, rankOnePencil_eq] using hD.isRealStable_det c)
+      (degreeOf_det_rankOnePencil_le_one D c c) (monic_optionEquivLeft_det_rankOnePencil D c c)
+      p hp Finset.univ
   have hsplits := hP_stab.splits_map_eval hP_mon 0
   rw [hP_eval 0 (fun _ _ ↦ ⟨rfl, rfl⟩)] at hsplits
   convert hsplits using 1
   rw [powerset_univ]
   refine sum_congr rfl fun S _ ↦ ?_
-  rw [sdiff_eq_inter_compl, univ_inter, map_eval_optionEquivLeft_det_rankOne]
+  rw [sdiff_eq_inter_compl, univ_inter, map_eval_optionEquivLeft_det_rankOnePencil]
   congr 3
   rw [Fintype.sum_sum_type, add_assoc]
   congr 1
