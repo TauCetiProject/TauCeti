@@ -203,8 +203,7 @@ theorem eLorentzNorm_transform_le {f : ℤ → Ω → E} (hf : MartingaleOnCover
   set L : ℝ≥0 := 2 ^ q⁻¹ * K with hLdef
   have hL (j : ℤ) (x : E) : ∀ᵐ ω ∂μ, ‖v' j ω x‖ₑ ≤ L * ‖x‖ₑ := by
     have hLp : (2 : ℝ≥0∞) ^ (ENNReal.ofReal q)⁻¹.toReal * K = L := by
-      rw [ENNReal.toReal_inv, ENNReal.toReal_ofReal hq0.le, hLdef, ENNReal.coe_mul,
-        ENNReal.coe_rpow_of_nonneg _ (inv_nonneg.2 hq0.le), ENNReal.coe_ofNat]
+      simp [hLdef, ENNReal.toReal_ofReal hq0.le, ENNReal.coe_rpow_of_nonneg _ (inv_nonneg.2 hq0.le)]
     exact hLp ▸ hv'w j x _ K (ENNReal.ofReal_pos.2 hq0).ne' ENNReal.ofReal_ne_top
       fun d hd hd1 hdi hd0 ↦ eLorentzNorm_apply_smul_le hq hK hd hd1 hdi hd0 x
   -- Shift the window to the filtration `k ↦ ℱ (a + k)` indexed by `ℕ`, on which `f` stopped at `b`
@@ -231,8 +230,7 @@ theorem eLorentzNorm_transform_le {f : ℤ → Ω → E} (hf : MartingaleOnCover
   have hL2 : L ≤ 2 * K := by
     rw [hLdef]
     gcongr
-    rw [← NNReal.coe_le_coe, NNReal.coe_rpow, NNReal.coe_ofNat]
-    exact Real.rpow_le_self_of_one_le one_le_two (inv_le_one_of_one_le₀ hq)
+    simpa using NNReal.rpow_le_rpow_of_exponent_le one_le_two (inv_le_one_of_one_le₀ hq)
   calc eLorentzNorm (fun ω ↦ z ω (f a ω) + ∑ j ∈ Ioc a b, v j ω (f j ω - f (j - 1) ω)) 1 ∞ μ
       = eLorentzNorm (fun ω ↦ z ω (f a ω) + ∑ j ∈ Ioc a b, v' j ω (f j ω - f (j - 1) ω)) 1 ∞ μ :=
         (eLorentzNorm_congr_ae (transform_ae_eq hv'v hf a b)).symm

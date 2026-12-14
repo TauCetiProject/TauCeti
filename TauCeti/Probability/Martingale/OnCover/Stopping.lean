@@ -237,12 +237,7 @@ theorem martingale_min_add_natCast [CompleteSpace E] {ℱ : Filtration ℤ m}
     have hsp : MeasureTheory.stoppedProcess f (fun _ ↦ (b : WithTop ℤ)) =
         fun i ↦ f (min i b) := by
       funext i ω
-      rcases le_total i b with h | h
-      · rw [stoppedProcess_eq_of_le (τ := fun _ ↦ (b : WithTop ℤ)) (ω := ω)
-          (WithTop.coe_le_coe.2 h), min_eq_left h]
-      · rw [stoppedProcess_eq_of_ge (τ := fun _ ↦ (b : WithTop ℤ)) (ω := ω)
-          (WithTop.coe_le_coe.2 h), min_eq_right h]
-        simp
+      simp [MeasureTheory.stoppedProcess, ← WithTop.coe_inf]
     exact hsp ▸ hf.stoppedProcess (isStoppingTime_const ℱ b)
   have hint (k : ℕ) : Integrable (f (min (a + k) b)) μ :=
     memLp_one_iff_integrable.1 <| hf.memLp_of_le (i := min (a + k) b)
