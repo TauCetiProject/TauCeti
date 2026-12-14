@@ -57,17 +57,17 @@ theorem prod_dvd_of_dvd_cancel_of_forall_dvd [DecidableEq ι] {s : Finset ι} {f
   | empty => simp
   | @insert a s ha ih =>
     obtain ⟨n', rfl⟩ := hdvd a (Finset.mem_insert_self a s)
+    have hprod (i : ι) (hi : i ∈ s) :
+        ∏ j ∈ (insert a s).erase i, f j = f a * ∏ j ∈ s.erase i, f j := by
+      rw [Finset.erase_insert_of_ne (ne_of_mem_of_not_mem hi ha).symm,
+        Finset.prod_insert (fun h ↦ ha (Finset.mem_of_mem_erase h))]
     rw [Finset.prod_insert ha]
     refine mul_dvd_mul_left (f a) (ih (fun i hi y hy ↦ ?_) fun i hi ↦ ?_)
     · refine hcancel i (Finset.mem_insert_of_mem hi) y ?_
-      have haer : a ∉ s.erase i := fun h ↦ ha (Finset.mem_of_mem_erase h)
-      rw [Finset.erase_insert_of_ne (ne_of_mem_of_not_mem hi ha).symm,
-        Finset.prod_insert haer, mul_assoc]
+      rw [hprod i hi, mul_assoc]
       exact dvd_mul_of_dvd_right hy (f a)
     · refine hcancel i (Finset.mem_insert_of_mem hi) n' ?_
-      have haer : a ∉ s.erase i := fun h ↦ ha (Finset.mem_of_mem_erase h)
-      rw [Finset.erase_insert_of_ne (ne_of_mem_of_not_mem hi ha).symm,
-        Finset.prod_insert haer, mul_assoc, mul_left_comm (f a)]
+      rw [hprod i hi, mul_assoc, mul_left_comm (f a)]
       exact dvd_mul_of_dvd_right (hdvd i (Finset.mem_insert_of_mem hi)) _
 
 end Finset

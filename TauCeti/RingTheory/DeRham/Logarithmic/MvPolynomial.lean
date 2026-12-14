@@ -41,9 +41,9 @@ noncomputable def mvPolynomialLogFormsBasis {A T ι : Type*} [CommRing A] [CommR
     Module.Basis (Set.powersetCard ι n) (MvPolynomial ι A)
       (logForms A (MvPolynomial ι A) T (∏ i ∈ s, MvPolynomial.X i) n) :=
   logFormsBasis T (KaehlerDifferential.mvPolynomialBasis A ι) MvPolynomial.X s
-    (fun i ↦ by rw [KaehlerDifferential.mvPolynomialBasis_apply])
+    (fun i ↦ (KaehlerDifferential.mvPolynomialBasis_apply A _ i).symm)
     (fun i _ ↦ (MvPolynomial.isRegular_X (n := i)).mem_nonZeroDivisors)
-    (fun i _ p hp ↦ (MvPolynomial.X_dvd_prod_X_mul_iff (Finset.notMem_erase i s)).mp hp) n
+    (fun i _ _ ↦ (MvPolynomial.X_dvd_prod_X_mul_iff (Finset.notMem_erase i s)).mp) n
 
 /-- Multiplication by the monomial defining the divisor clears the poles of each polynomial
 logarithmic basis vector. The remaining factors are those in the divisor outside its index set. -/
@@ -90,16 +90,18 @@ theorem invSelf_X_notMem_logForms_zero {A T : Type*} [CommRing A] [Nontrivial A]
       logForms A (MvPolynomial Unit A) T (∏ i : Unit, MvPolynomial.X i) 0 := by
     simpa only [Finset.univ_unique, Finset.prod_singleton] using hmem
   obtain ⟨ω₀, hω₀⟩ := (mem_logForms_zero_iff (KaehlerDifferential.mvPolynomialBasis A Unit)
-    MvPolynomial.X Finset.univ (fun i ↦ by rw [KaehlerDifferential.mvPolynomialBasis_apply])
-    (fun i _ ↦ (MvPolynomial.isRegular_X (n := i)).mem_nonZeroDivisors) (fun i _ p hp ↦
-      (MvPolynomial.X_dvd_prod_X_mul_iff (Finset.notMem_erase i Finset.univ)).mp hp) _).mp hmem'
+    MvPolynomial.X Finset.univ (fun i ↦ (KaehlerDifferential.mvPolynomialBasis_apply A _ i).symm)
+    (fun i _ ↦ (MvPolynomial.isRegular_X (n := i)).mem_nonZeroDivisors)
+    (fun i _ _ ↦ (MvPolynomial.X_dvd_prod_X_mul_iff (Finset.notMem_erase i Finset.univ)).mp) _).mp
+    hmem'
   have heq := congr_arg (exteriorPower.zeroEquiv T Ω[T⁄A]) hω₀
   rw [zeroEquiv_pullback, IsScalarTower.coe_toAlgHom', map_smul, exteriorPower.zeroEquiv_ιMulti,
     smul_eq_mul, mul_one] at heq
   have h0 : exteriorPower.zeroEquiv (MvPolynomial Unit A) Ω[(MvPolynomial Unit A)⁄A] ω₀ *
       MvPolynomial.X () = 1 := by
-    refine @IsLocalization.injective _ _ (Submonoid.powers (MvPolynomial.X ())) _ _ _ hloc
-      (Submonoid.powers_le.mpr (MvPolynomial.isRegular_X (n := ())).mem_nonZeroDivisors) _ _ ?_
+    apply IsLocalization.injective
+      (M := Submonoid.powers (MvPolynomial.X () : MvPolynomial Unit A)) T
+      (Submonoid.powers_le.mpr (MvPolynomial.isRegular_X (n := ())).mem_nonZeroDivisors)
     rw [map_mul, map_one, heq, mul_comm, IsLocalization.Away.mul_invSelf]
   exact MvPolynomial.not_isUnit_X () (IsUnit.of_mul_eq_one_right _ h0)
 

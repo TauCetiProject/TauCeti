@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Set.PowersetCard
 public import TauCeti.RingTheory.DeRham.Pullback
 public import TauCeti.RingTheory.Kaehler.FormallyEtale
 import TauCeti.LinearAlgebra.Basis.Semilinear
@@ -63,19 +64,15 @@ theorem repr_wedgeLeft_pullback {n : ℕ} (ω : Forms A R n) (k : ι)
           (pullback (IsScalarTower.toAlgHom A R T) n ω)) J =
       if hk : k ∈ J.val then
         ((TauCeti.ExteriorAlgebra.basisEraseSign k J.val : ℤ) : T) *
-          algebraMap R T ((b.exteriorPower n).repr ω (Set.powersetCard.ofCard (s := J.val.erase k)
-            (by simp [Finset.card_erase_of_mem hk, Set.powersetCard.card_eq])))
+          algebraMap R T ((b.exteriorPower n).repr ω (Set.powersetCard.eraseOfMem J hk))
       else 0 := by
   rw [← Module.Basis.exteriorAlgebra_repr_coe (kaehlerBasisOfFormallyEtale A R T b) _ J,
     TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply,
     (kaehlerBasisOfFormallyEtale A R T b).exteriorAlgebra_repr_ι_mul]
   split_ifs with hk
-  · let I₀ : Set.powersetCard ι n := Set.powersetCard.ofCard (s := J.val.erase k)
-      (by simp [Finset.card_erase_of_mem hk, Set.powersetCard.card_eq])
-    have hval : J.val.erase k = I₀.val := rfl
-    conv_lhs =>
-      rw [hval, Module.Basis.exteriorAlgebra_repr_coe, repr_pullback_exteriorPower b,
-        Units.smul_def, zsmul_eq_mul]
+  · conv_lhs =>
+      rw [← Set.powersetCard.val_eraseOfMem J hk, Module.Basis.exteriorAlgebra_repr_coe,
+        repr_pullback_exteriorPower b, Units.smul_def, zsmul_eq_mul]
   · rfl
 
 end TauCeti.DeRham
