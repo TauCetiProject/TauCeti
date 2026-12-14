@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.MeasureTheory.Integral.ConnectedComponent
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # The canonical compactly supported primitive of a compactly supported exact one-form
@@ -191,8 +192,9 @@ private theorem eq_of_hasCompactSupport_of_mextDeriv_eq {f g : M → ℝ}
       ∫ y in connectedComponent x, f y ∂μ = ∫ y in connectedComponent x, g y ∂μ) :
     f = g := by
   have := I.locallyPathConnectedSpace_of_chartedSpace M
-  have hlc : IsLocallyConstant (f - g) := (hf.sub hg).isLocallyConstant_of_mfderiv_eq_zero
-    fun x ↦ mfderiv_sub_eq_zero_of_mextDeriv_ofFunction_eq (hf x) (hg x) (congrFun hfg x)
+  have hd (y : M) : mfderiv I 𝓘(ℝ, ℝ) (f - g) y = 0 :=
+    mfderiv_sub_eq_zero_of_mextDeriv_ofFunction_eq (hf y) (hg y) (congrFun hfg y)
+  have hlc : IsLocallyConstant (f - g) := (hf.sub hg).isLocallyConstant_of_mfderiv_eq_zero hd
   funext x
   refine sub_eq_zero.mp ?_
   by_cases hx : IsCompact (connectedComponent x)
@@ -201,13 +203,9 @@ private theorem eq_of_hasCompactSupport_of_mextDeriv_eq {f g : M → ℝ}
     rw [Pi.sub_def, integral_sub
       (hf.continuous.integrable_of_hasCompactSupport hfc).integrableOn
       (hg.continuous.integrable_of_hasCompactSupport hgc).integrableOn, hint x hx, sub_self]
-  · -- On a noncompact component the constant `f - g` lies in the compact support of `f - g`.
-    by_contra hne
-    refine hx ((hfc.sub hgc).isCompact.of_isClosed_subset isClosed_connectedComponent
-      fun y hy ↦ subset_tsupport _ ?_)
-    rw [Function.mem_support, hlc.apply_eq_of_isPreconnected isPreconnected_connectedComponent hy
-      mem_connectedComponent]
-    exact hne
+  · exact (hf.sub hg).mdifferentiableOn.eqOn_zero_of_hasCompactSupport isOpen_connectedComponent
+      isPreconnected_connectedComponent (fun y _ ↦ hd y) (hfc.sub hgc)
+      (by rwa [isClosed_connectedComponent.closure_eq]) mem_connectedComponent
 
 end Normalize
 
@@ -482,9 +480,8 @@ theorem compactlySupportedPrimitive_eq_comp_of_measurePreserving (Φ : M ≃ₘ�
     ⇑(compactlySupportedPrimitive I μ β) = compactlySupportedPrimitive J ν α ∘ Φ := by
   have hS := (compactlySupportedPrimitive J ν α).contMDiff.mdifferentiable (n := ∞) (by simp)
   have hΦd : MDifferentiable I J Φ := Φ.contMDiff.mdifferentiable (by simp)
-  have hC (x : M) : Φ '' connectedComponent x = connectedComponent (Φ x) := by
-    simpa [connectedComponentIn_univ, image_univ_of_surjective Φ.surjective] using
-      Φ.toHomeomorph.image_connectedComponentIn (mem_univ x)
+  have hC (x : M) : Φ '' connectedComponent x = connectedComponent (Φ x) :=
+    Φ.toHomeomorph.image_connectedComponent x
   refine ((eq_compactlySupportedPrimitive_iff (hS.comp hΦd)).mpr
     ⟨(hasCompactSupport_compactlySupportedPrimitive α).comp_homeomorph Φ.toHomeomorph, ?_,
       fun x hx ↦ ?_⟩).symm
