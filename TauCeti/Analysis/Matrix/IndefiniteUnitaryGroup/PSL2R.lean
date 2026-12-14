@@ -70,6 +70,7 @@ open scoped MatrixGroups
 namespace TauCeti.Matrix
 
 /-- The homomorphism `M ↦ C⁻¹ M C` from `SL(2, ℝ)` to `U(1, 1)` is continuous. -/
+@[fun_prop, continuity]
 theorem continuous_cayleyHom : Continuous cayleyHom := by
   have h : Continuous fun M : SL(2, ℝ) =>
       ((cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) := by
