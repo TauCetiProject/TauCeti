@@ -341,7 +341,7 @@ theorem isDeterminedByAdjSpectrum_top : (⊤ : SimpleGraph V).IsDeterminedByAdjS
 /-- **The regular complete bipartite graph `K_{m,m}` is determined by its adjacency
 spectrum.** -/
 theorem isDeterminedByAdjSpectrum_completeBipartiteGraph {α β : Type*} [Fintype α] [Fintype β]
-    [DecidableEq α] [DecidableEq β] [DecidableRel (completeBipartiteGraph α β).Adj]
+    [DecidableEq α] [DecidableEq β]
     (hαβ : Fintype.card α = Fintype.card β) :
     (completeBipartiteGraph α β).IsDeterminedByAdjSpectrum := by
   have hreg := isRegularOfDegree_completeBipartiteGraph hαβ
@@ -355,7 +355,8 @@ complete graph on `n` vertices. -/
 theorem isDeterminedByAdjSpectrum_cycleGraph (n : ℕ) :
     (cycleGraph n).IsDeterminedByAdjSpectrum := by
   obtain hn | hn := lt_or_ge n 3
-  · have e : cycleGraph n ≃g (⊤ : SimpleGraph (Fin n)) := by rw [cycleGraph_eq_top_iff.2 hn.le]
+  · have e : cycleGraph n ≃g (⊤ : SimpleGraph (Fin n)) :=
+      cycleGraph_eq_top_iff.2 hn.le ▸ Iso.refl
     exact e.isDeterminedByAdjSpectrum_iff.2 isDeterminedByAdjSpectrum_top
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
   have hreg : (cycleGraph (m + 3)).IsRegularOfDegree 2 := fun _ ↦ cycleGraph_degree_three_le

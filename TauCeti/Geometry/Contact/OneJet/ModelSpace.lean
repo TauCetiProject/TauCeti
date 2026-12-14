@@ -185,9 +185,11 @@ theorem mfderiv_oneJetModelSpaceDiffeomorph_apply (x : CotangentBundle 𝓘(ℝ,
   have hpR := (toDual ℝ V).symm.toContinuousLinearEquiv.mvfderiv_comp_apply
     (fun x : CotangentBundle 𝓘(ℝ, V) V × ℝ ↦ (modelSpaceDiffeomorph V x.1).2) x v
   rw [Function.comp_def] at hpR
-  rw [← mvfderiv_apply_eq_mfderiv_apply, hfun]
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply, hfun]
   simp only [hq.mvfderiv_prodMk_apply (hp.prodMk_space hz), hp.mvfderiv_prodMk_apply hz, hpR,
-    hd.mvfderiv_fst_apply, hd.mvfderiv_snd_apply, mvfderiv_apply_eq_mfderiv_apply]
+    hd.mvfderiv_fst_apply, hd.mvfderiv_snd_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
   rw [mfderiv_modelSpaceDiffeomorph_fst_apply, mfderiv_snd_apply,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv]
 
