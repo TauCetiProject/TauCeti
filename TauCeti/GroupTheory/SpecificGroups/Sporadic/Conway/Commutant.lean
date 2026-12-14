@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.MinimalVectors
 import TauCeti.LinearAlgebra.BilinearForm.SkewAdjoint
+import TauCeti.LinearAlgebra.Matrix.Trace.LinearMap
 
 /-!
 # The stabilizer of a minimal vector in `Co₀`: commutant and symmetric square
@@ -633,6 +634,7 @@ noncomputable def tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) :
 
 /-- An endomorphism lies in `TauCeti.Sporadic.Co0.tracelessSelfAdjointSubmodule v` exactly when
 it is self-adjoint for the form of the Leech lattice, has trace zero and annihilates `v`. -/
+@[simp]
 theorem mem_tracelessSelfAdjointSubmodule_iff {v : Fin 24 → ℚ} :
     A ∈ tracelessSelfAdjointSubmodule v ↔
       leechLattice.form.IsSelfAdjoint A ∧ LinearMap.trace ℚ (Fin 24 → ℚ) A = 0 ∧ A v = 0 := by
@@ -671,13 +673,6 @@ private theorem apply_single_comm (hA : leechLattice.form.IsSelfAdjoint A) (i j 
   have h := hA (Pi.single j 1) (Pi.single i 1)
   rw [leechLattice_form_single, leechLattice.isSymm.eq, leechLattice_form_single] at h
   linarith
-
-/-- The trace of an endomorphism is the sum of the diagonal entries of its matrix. -/
-private theorem trace_eq_sum_apply_single (A : Module.End ℚ (Fin 24 → ℚ)) :
-    LinearMap.trace ℚ (Fin 24 → ℚ) A = ∑ i, A (Pi.single i 1) i := by
-  rw [LinearMap.trace_eq_matrix_trace ℚ (Pi.basisFun ℚ (Fin 24)), LinearMap.toMatrix_eq_toMatrix',
-    Matrix.trace]
-  exact Finset.sum_congr rfl fun i _ ↦ LinearMap.toMatrix'_apply A i i
 
 /-! ### Conjugation by the monomial part of the stabilizer -/
 
@@ -786,7 +781,8 @@ private theorem apply_single_smul_swapUnit_mem {W : Submodule ℚ (Module.End �
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hp
       have hi2 : 2 ≤ i := by simpa using hi
       exact hW _ (generator_apply_zero_one i hi2).1 (generator_apply_zero_one i hi2).2
-  have hrow (a : Fin 12) (k : Fin 24) : ((row a).toAdd : Fin 24 → ZMod 2) k = generator a k := rfl
+  have hrow (a : Fin 12) (k : Fin 24) : ((row a).toAdd : Fin 24 → ZMod 2) k = generator a k := by
+    simp only [row, toAdd_ofAdd, Matrix.row_apply]
   have hB' : B = A (Pi.single 3 1) 2 • swapUnit := by
     refine LinearMap.pi_ext' fun j ↦ LinearMap.ext_ring (funext fun i ↦ ?_)
     simp only [LinearMap.comp_apply, LinearMap.coe_single, hBe, List.forall_mem_map,
@@ -958,7 +954,7 @@ private theorem apply_single_self_eq_zero
       simp only [hi0, hi1, ite_false]
       linarith
   have h00 : A (Pi.single 0 1) 0 = 0 := by
-    rw [trace_eq_sum_apply_single, Finset.sum_congr rfl fun i _ ↦ hd i] at htr
+    rw [LinearMap.trace_eq_sum_apply_single, Finset.sum_congr rfl fun i _ ↦ hd i] at htr
     simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.sum_ite_eq', Finset.mem_univ,
       ite_true, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat] at htr
     linarith
@@ -1049,35 +1045,13 @@ private theorem swapUnit_mem_tracelessSelfAdjointSubmodule :
       smul_dotProduct, dotProduct_smul, single_dotProduct, dotProduct_single, smul_eq_mul,
       one_mul, mul_one]
     ring
-  · rw [trace_eq_sum_apply_single]
+  · rw [LinearMap.trace_eq_sum_apply_single]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     by_cases h2 : i = 2 <;> by_cases h3 : i = 3 <;> simp_all
   · simp
   · simpa using congrFun (LinearMap.congr_fun h (Pi.single 2 1)) 3
 
 /-! ### Irreducibility -/
-
-/-- Conjugation by a product of isometries is the composite of the conjugations. -/
-private theorem conj_mul (g h : Co0) (A : Module.End ℚ (Fin 24 → ℚ)) :
-    ((g * h : Co0) : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A =
-      (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj
-        ((h : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A) :=
-  LinearMap.ext fun x ↦ by
-    simp only [conj_apply, ← Isometry.inv_apply, _root_.mul_inv_rev, Isometry.mul_apply]
-
-/-- Conjugation by the inverse of an isometry undoes conjugation by the isometry. -/
-private theorem conj_inv_conj (g : Co0) (A : Module.End ℚ (Fin 24 → ℚ)) :
-    ((g⁻¹ : Co0) : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj
-      ((g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A) = A := by
-  rw [← conj_mul, inv_mul_cancel]
-  exact LinearMap.ext fun x ↦ by rw [conj_apply, ← Isometry.inv_apply, inv_one,
-    Isometry.one_apply, Isometry.one_apply]
-
-/-- Conjugation by an isometry undoes conjugation by its inverse. -/
-private theorem conj_conj_inv (g : Co0) (A : Module.End ℚ (Fin 24 → ℚ)) :
-    (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj
-      (((g⁻¹ : Co0) : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A) = A := by
-  simpa only [inv_inv] using conj_inv_conj g⁻¹ A
 
 /-- For a minimal vector `v` of the Leech lattice, a nonzero traceless self-adjoint
 endomorphism annihilating `v` that lies in every nonzero space of such endomorphisms stable
@@ -1103,15 +1077,18 @@ private theorem exists_ne_zero_forall_mem {v : leechLattice}
       Module.End ℚ (Fin 24 → ℚ) →ₗ[ℚ] Module.End ℚ (Fin 24 → ℚ))) (fun g hg B hB ↦ ?_)
     (fun B hB ↦ ?_) ?_
   · have hB' := hW (h * g * h⁻¹) (hh ▸ mul_mul_inv_apply_apply hg h) _ hB
-    rw [LinearEquiv.coe_toLinearMap, conj_mul, conj_mul, conj_inv_conj] at hB'
+    rw [LinearEquiv.coe_toLinearMap, Isometry.mul_def, Isometry.mul_def, Isometry.inv_def,
+      Isometry.toLinearEquiv_trans, Isometry.toLinearEquiv_trans, Isometry.toLinearEquiv_symm,
+      ← LinearEquiv.conj_trans, ← LinearEquiv.conj_trans, LinearEquiv.trans_apply,
+      LinearEquiv.trans_apply, LinearEquiv.conj_symm_conj] at hB'
     exact hB'
   · have hB' := hWT hB
     rwa [← hh, LinearEquiv.coe_toLinearMap, conj_mem_tracelessSelfAdjointSubmodule_iff] at hB'
   · obtain ⟨C, hC, hC0⟩ := (Submodule.ne_bot_iff W).mp hne
     refine (Submodule.ne_bot_iff _).mpr
-      ⟨((h⁻¹ : Co0) : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj C, ?_,
+      ⟨(h : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).symm.conj C, ?_,
         (LinearEquiv.map_ne_zero_iff _).mpr hC0⟩
-    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, conj_conj_inv]
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.conj_conj_symm]
     exact hC
 
 /-- The trace form `(A, B) ↦ tr(A B)` on the endomorphisms of the ambient space of the Leech
@@ -1146,7 +1123,8 @@ private theorem stableUnderStabilizer_orthogonal_inf {v : Fin 24 → ℚ}
   · -- Conjugation preserves the trace form, and `g⁻¹ D g` lies in `W`.
     have h := hC.1 _ (hW g⁻¹ (inv_apply_eq_self hg) D hD)
     rw [traceForm_apply, ← LinearMap.trace_conj' _ (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)),
-      Module.End.mul_eq_comp, LinearEquiv.conj_comp, conj_conj_inv] at h
+      Module.End.mul_eq_comp, LinearEquiv.conj_comp, Isometry.inv_def,
+      Isometry.toLinearEquiv_symm, LinearEquiv.conj_conj_symm] at h
     exact h
   · have h := (conj_mem_tracelessSelfAdjointSubmodule_iff g).mpr hC.2
     rwa [hg] at h
