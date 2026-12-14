@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Cubical.Coefficients
+public import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Coefficients
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.TwistingChainSystem
 
 /-!
@@ -17,8 +17,8 @@ operations out of which twisting chain systems are built, and so carries a twist
 with coefficients in `R` to one with coefficients in `R'`.
 
 * It is multiplicative for the cross product, `φ (a × b) = φ a × φ b`
-  (`TauCeti.NormalizedCubicalChain.mapRingHom_crossProduct`), since the coefficient of the cross
-  product of two cubes is the product of their coefficients.
+  (`TauCeti.NormalizedCubicalChain.mapRingHom_crossProduct`, in
+  `TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Coefficients`).
 * On the direct sum `⨁ n, C^□_n(X; R)` it is the `φ`-semilinear map
   `TauCeti.cubicalChainSumMapRingHom`, which preserves the grading, commutes with the differential,
   with push-forwards along maps of spaces and with the pairings `f_* (a × b)`.
@@ -26,7 +26,8 @@ with coefficients in `R` to one with coefficients in `R'`.
   twisting chain system `S.mapRingHom φ` over `R'` with chains `φ (s x y)`
   (`TauCeti.TwistingChainSystem.mapRingHom`).
 * On `0`-chains, the formal combinations of points, it applies `φ` to the coefficient of each point
-  (`TauCeti.NormalizedCubicalChain.zeroEquiv_mapRingHom`).
+  (`TauCeti.NormalizedCubicalChain.zeroEquiv_mapRingHom`, in
+  `TauCeti.AlgebraicTopology.Singular.Cubical.Coefficients`).
 
 With `φ` the map `ℤ →+* R` this turns the twisting chain systems with integral coefficients of
 Morse theory, whose `0`-chains are the signed counts of the rigid trajectories, into chain systems
@@ -40,10 +41,6 @@ over every commutative ring with the same signed counts. Over `𝔽₂` it forge
 
 ## Main results
 
-* `TauCeti.NormalizedCubicalChain.mapRingHom_crossProduct`: change of coefficients commutes with
-  the cross product.
-* `TauCeti.NormalizedCubicalChain.zeroEquiv_mapRingHom`: on `0`-chains it applies `φ` to the
-  coefficients.
 * `TauCeti.cubicalChainDifferential_cubicalChainSumMapRingHom`,
   `TauCeti.cubicalChainSumMapRingHom_cubicalChainSumPairing`,
   `TauCeti.cubicalChainSumMapRingHom_twistingChainSum`: it commutes with the differential, the
@@ -64,60 +61,6 @@ namespace TauCeti
 open NormalizedCubicalChain
 
 variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
-
-/-! ### Cross products and `0`-chains -/
-
-section Chains
-
-variable {R R' : Type*}
-
-/-- **Change of coefficients commutes with the cross product of cubical chains**: the coefficient
-of the cross product of two cubes is the product of their coefficients, and `φ` is
-multiplicative. -/
-theorem CubicalChain.mapRingHom_crossProduct [CommSemiring R] [CommSemiring R'] (φ : R →+* R')
-    {p q : ℕ} (a : CubicalChain X R p)
-    (b : CubicalChain Y R q) :
-    CubicalChain.mapRingHom (X × Y) φ (p + q) (CubicalChain.crossProduct X Y R p q a b) =
-      CubicalChain.crossProduct X Y R' p q (CubicalChain.mapRingHom X φ p a)
-        (CubicalChain.mapRingHom Y φ q b) := by
-  induction a using Finsupp.induction_linear with
-  | zero => simp
-  | add a a' ha ha' => simp [ha, ha']
-  | single c r =>
-    induction b using Finsupp.induction_linear with
-    | zero => simp
-    | add b b' hb hb' => simp [hb, hb']
-    | single d s => simp
-
-namespace NormalizedCubicalChain
-
-/-- **Change of coefficients commutes with the cross product of normalized cubical chains.** -/
-theorem mapRingHom_crossProduct [CommRing R] [CommRing R'] (φ : R →+* R') {p q : ℕ}
-    (a : NormalizedCubicalChain X R p)
-    (b : NormalizedCubicalChain Y R q) :
-    mapRingHom (X × Y) φ (p + q) (crossProduct X Y R p q a b) =
-      crossProduct X Y R' p q (mapRingHom X φ p a) (mapRingHom Y φ q b) := by
-  induction a using Submodule.Quotient.induction_on with
-  | H a =>
-    induction b using Submodule.Quotient.induction_on with
-    | H b =>
-      rw [crossProduct_mk, mapRingHom_mk, mapRingHom_mk, mapRingHom_mk, crossProduct_mk,
-        CubicalChain.mapRingHom_crossProduct]
-
-/-- **Change of coefficients on `0`-chains**: read as formal combinations of points, the `0`-chain
-`φ a` has at each point the image under `φ` of the coefficient of `a`. -/
-theorem zeroEquiv_mapRingHom [Ring R] [Ring R'] (φ : R →+* R') (a : NormalizedCubicalChain X R 0) :
-    zeroEquiv X R' (mapRingHom X φ 0 a) = Finsupp.mapRange φ (map_zero φ) (zeroEquiv X R a) := by
-  obtain ⟨g, rfl⟩ := (zeroEquiv X R).symm.surjective a
-  rw [LinearEquiv.apply_symm_apply]
-  induction g using Finsupp.induction_linear with
-  | zero => simp
-  | add g g' hg hg' => rw [map_add, map_add, map_add, hg, hg', Finsupp.mapRange_add (map_add φ)]
-  | single x r => simp [zeroEquiv_symm_single]
-
-end NormalizedCubicalChain
-
-end Chains
 
 variable {R R' R'' : Type*} [CommRing R] [CommRing R'] [CommRing R'']
 
