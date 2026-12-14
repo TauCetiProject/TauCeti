@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Equation
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Integral
 import TauCeti.Analysis.SpecialFunctions.MacdonaldIntegral
+import TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.Series
 
 /-!
 # Schläfli's integral for `K_ν` and Bessel's integral for `J_n`
@@ -28,8 +29,8 @@ order, so they agree for every `ν` (identity theorem); and since Schläfli's in
 holomorphic on the right half-plane, `K_ν(z) = ∫₀^∞ e^{−z cosh t} cosh(νt) dt` for `|ph z| < π/2`
 (DLMF 10.32.9).
 
-Folding Bessel's integral `∫₀^{2π} e^{i(nθ − z sin θ)} dθ = 2π J_n(z)`
-(`Complex.integral_exp_mul_sub_mul_sin_mul_I`) about `θ = π` gives its cosine form
+At integer order the Anger function equals the Bessel function (`Complex.angerJ_intCast`).
+Evenness of cosine turns its defining integral into Bessel's integral
 `J_n(z) = π⁻¹ ∫₀^π cos(z sin θ − nθ) dθ` (DLMF 10.9.2).
 
 ## Main results
@@ -48,8 +49,8 @@ Folding Bessel's integral `∫₀^{2π} e^{i(nθ − z sin θ)} dθ = 2π J_n(z)
 
 Adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), files
 `DLMF/Bessel/KIntegralRep.lean` (`besselK_eq_integral_cosh`) and `DLMF/Bessel/BesselIntegral.lean`
-(`besselJ_int_eq_integral_cos`), here derived from Tau Ceti's Macdonald integrals and the identity
-theorem.
+(`besselJ_int_eq_integral_cos`), here derived from Tau Ceti's Macdonald integrals, the identity
+theorem and the Anger function.
 -/
 
 public section
@@ -121,30 +122,10 @@ theorem besselK_eq_integral (ν : ℂ) {z : ℂ} (hz : |arg z| < π / 2) (hz₀ 
 `n` and every complex `z`. -/
 theorem besselJ_int_eq_integral (n : ℤ) (z : ℂ) :
     besselJ n z = (π : ℂ)⁻¹ * ∫ θ in (0 : ℝ)..π, cos (z * Real.sin θ - n * θ) := by
-  set f : ℝ → ℂ := fun θ ↦ cexp ((n * θ - z * Real.sin θ) * I) with hf_def
-  have hf : Continuous f := by fun_prop
-  have hf₂ : Continuous fun θ : ℝ ↦ f (2 * π - θ) := hf.comp (by fun_prop)
-  -- the half `[π, 2π]` is the reflection `θ ↦ 2π − θ` of `[0, π]`
-  have h₂ : ∫ θ in π..2 * π, f θ = ∫ θ in (0 : ℝ)..π, f (2 * π - θ) := by
-    rw [intervalIntegral.integral_comp_sub_left f (2 * π), sub_zero,
-      show 2 * π - π = π by ring]
-  have hg (θ : ℝ) : f θ + f (2 * π - θ) = 2 * cos (z * Real.sin θ - n * θ) := by
-    have h : ((n : ℂ) * ((2 * π - θ : ℝ) : ℂ) - z * Real.sin (2 * π - θ)) * I =
-        (z * Real.sin θ - n * θ) * I + n * (2 * π * I) := by
-      rw [Real.sin_two_pi_sub]
-      push_cast
-      ring
-    rw [two_cos, hf_def]
-    dsimp only
-    rw [h, exp_add, exp_int_mul_two_pi_mul_I, mul_one, add_comm]
-    congr 2
-    ring
-  have h := integral_exp_mul_sub_mul_sin_mul_I n z
-  rw [← intervalIntegral.integral_add_adjacent_intervals (b := π) (hf.intervalIntegrable _ _)
-      (hf.intervalIntegrable _ _), h₂, ← intervalIntegral.integral_add (hf.intervalIntegrable _ _)
-      (hf₂.intervalIntegrable _ _)] at h
-  simp only [hg, intervalIntegral.integral_const_mul] at h
-  have hπ : (π : ℂ)⁻¹ * π = 1 := inv_mul_cancel₀ (ofReal_ne_zero.mpr Real.pi_ne_zero)
-  linear_combination (-(π : ℂ)⁻¹ / 2) * h - besselJ n z * hπ
+  rw [← angerJ_intCast n z, angerJ_def]
+  refine congrArg ((π : ℂ)⁻¹ * ·) (intervalIntegral.integral_congr ?_)
+  intro θ _
+  dsimp only
+  rw [← cos_neg, neg_sub]
 
 end Complex
