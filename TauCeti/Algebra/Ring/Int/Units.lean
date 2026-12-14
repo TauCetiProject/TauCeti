@@ -59,6 +59,9 @@ arbitrary universe must lie in that universe.
   `MonoidHom.exists_mul_mem_ker_and_comp_of_apply_ne` are adapted from
   `exists_mul_mem_ker_symmetrise_inf_ker` in `src/Lib/GaloisRep/Main/QuadraticStep.lean` of
   `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `Int.units_mul_sign_add_eq_of_pos` and `Int.units_mul_sign_add_eq_zero_of_abs_lt` are adapted
+  from the summand lemmas of `IsMatching.fockRelWeight_eq` in the closed Tau Ceti pull request
+  [#56122](https://github.com/TauCetiProject/TauCeti/pull/56122) by tauceti-ai-for-science.
 -/
 
 public section
