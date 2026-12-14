@@ -74,10 +74,7 @@ private theorem weightMatrix_graph_edgeCond_apply (x y : V) :
   by_cases h : N.graph.Adj x y
   · rw [weightMatrix_apply_of_adj h, edgeCond_mk]
     simp [hxy]
-  · -- A pair of distinct nonadjacent vertices has conductance `0`.
-    have hc : N.cond x y = 0 :=
-      (N.nonneg x y).antisymm' (not_lt.1 fun hc => h (N.graph_adj.2 ⟨hxy, hc⟩))
-    simp [hxy, hc]
+  · simp [hxy, N.cond_eq_zero_of_not_adj hxy h]
 
 variable [Fintype V]
 
@@ -119,12 +116,8 @@ private theorem det_submatrix_groundedLaplacian {a z : V} (h : a ≠ z) :
       ∑ F ∈ N.graph.rootedForests {a, z}, ∏ e ∈ F, N.edgeCond e := by
   -- The vertices off `{a, z}` are the vertices other than `a` among those other than `z`.
   let e : {x // x ∉ ({a, z} : Finset V)} ≃ {x // x ≠ (⟨a, h⟩ : {x // x ≠ z})} :=
-    { toFun x := ⟨⟨x.val, fun hx => x.property (by simp [hx])⟩,
-        fun hx => x.property (mem_insert.2 (Or.inl (congrArg Subtype.val hx)))⟩
-      invFun x := ⟨x.val.val, by
-        simpa [not_or] using ⟨fun hx => x.property (Subtype.ext hx), x.val.property⟩⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
+    ((Equiv.subtypeSubtypeEquivSubtypeExists (· ≠ z) (· ≠ ⟨a, h⟩)).trans
+      (Equiv.subtypeEquivRight fun x => by simp [Subtype.ext_iff, not_or, and_comm])).symm
   rw [← det_submatrix_laplacian, ← det_submatrix_equiv_self e]
   congr 1
   ext x y
@@ -162,8 +155,6 @@ theorem sum_prod_edgeCond_mem_div (a z : V) :
     exact N.graph.mem_edgeSet.1 (mem_edgeFinset.1 (hT.1.1 hT.2))
   rcases eq_or_ne a z with rfl | haz
   · simp [hT]
-  have hc : N.cond a z = 0 :=
-    (N.nonneg a z).antisymm' (not_lt.1 fun hc => h (N.graph_adj.2 ⟨haz, hc⟩))
-  simp [hT, hc]
+  simp [hT, N.cond_eq_zero_of_not_adj haz h]
 
 end TauCeti.ElectricalNetwork
