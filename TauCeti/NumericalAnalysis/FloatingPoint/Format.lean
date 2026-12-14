@@ -616,18 +616,16 @@ theorem sub_eq_intCast_mul_quantum {x y : ℝ} (hy : y ∈ F.numbers) {N : ℤ}
 /-- A number `x` of the format satisfies `|x| ≤ (β ^ p - 1) * quantum x`. -/
 theorem abs_le_radix_pow_sub_one_mul_quantum {x : ℝ} (hx : x ∈ F.numbers) :
     |x| ≤ ((F.radix : ℝ) ^ F.precision - 1) * F.quantum x := by
-  have hlt := F.abs_lt_radix_pow_mul_quantum x
-  have hM := F.integralSignificand_mul_quantum hx
-  set q := F.quantum x with hq
-  have hq0 : 0 < q := F.quantum_pos x
-  rw [← hM, abs_mul, abs_of_pos hq0] at hlt ⊢
-  have hM' : |F.integralSignificand x| < (F.radix : ℤ) ^ F.precision := by
-    rw [← Int.cast_lt (R := ℝ), Int.cast_abs]
-    exact_mod_cast lt_of_mul_lt_mul_right hlt hq0.le
-  have hM'' : (|F.integralSignificand x| : ℝ) ≤ (F.radix : ℝ) ^ F.precision - 1 := by
-    rw [← Int.cast_abs]
-    exact_mod_cast Int.le_sub_one_of_lt hM'
-  exact mul_le_mul_of_nonneg_right hM'' hq0.le
+  by_cases h0 : x = 0
+  · rw [h0, abs_zero]
+    exact mul_nonneg (sub_nonneg.2 (one_le_pow₀ F.one_le_radix)) (F.quantum_pos 0).le
+  have hM := (F.valid_iff.1 (F.valid_integralSignificand hx h0)).1
+  set q := F.quantum x
+  have hq : 0 < q := F.quantum_pos x
+  rw [← F.integralSignificand_mul_quantum hx, abs_mul, abs_of_pos hq]
+  refine mul_le_mul_of_nonneg_right ?_ hq.le
+  rw [← Int.cast_abs]
+  exact_mod_cast Int.le_sub_one_of_lt hM
 
 /-- For nonzero `x ∈ F.numbers`, `F.exponent x` is the least exponent of a valid
 representation of `x`. -/

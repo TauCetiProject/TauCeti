@@ -54,23 +54,14 @@ theorem eq_of_eq_intCast_mul_quantum (h : F.IsRoundToNearest rnd) {x : ℝ} {K :
     rnd x = x := by
   obtain h0 | h0 := eq_or_ne (rnd x) 0
   · -- `rnd x = 0` forces `x = 0`: otherwise `|x| ≥ quantum 0 ≥ α`, and `± α` is closer to `x`
+    have hhalf := h.abs_le_spacing_div_two_of_eq_zero h0
     rw [h0] at hx ⊢
     by_contra hx0
     have hK : K ≠ 0 := by rintro rfl; simp [hx] at hx0
     have hxq : F.quantum 0 ≤ |x| := by
       rw [hx, abs_mul, abs_of_pos (F.quantum_pos 0)]
       exact le_mul_of_one_le_left (F.quantum_pos 0).le (by exact_mod_cast Int.one_le_abs hK)
-    have hα := F.spacing_le_quantum 0
-    have hαp := F.spacing_pos
-    rcases le_total 0 x with hx' | hx'
-    · rw [abs_of_nonneg hx'] at hxq
-      have h1 := h.abs_sub_le x F.spacing_mem_numbers
-      rw [h0, zero_sub, abs_neg, abs_of_nonneg hx', abs_of_nonpos (by linarith)] at h1
-      linarith
-    · rw [abs_of_nonpos hx'] at hxq
-      have h1 := h.abs_sub_le x (F.neg_mem_numbers_iff.2 F.spacing_mem_numbers)
-      rw [h0, zero_sub, abs_neg, abs_of_nonpos hx', abs_of_nonneg (by linarith)] at h1
-      linarith
+    linarith [F.spacing_le_quantum 0, F.spacing_pos]
   have he := F.exponent_le_emax (h.mem_numbers x) h0
   by_cases hxP : |x| < (F.radix : ℝ) ^ F.precision * F.quantum (rnd x)
   · exact h.eq_of_mem (mem_numbers_of_eq_intCast_mul_quantum he hx hxP)
@@ -84,16 +75,9 @@ theorem eq_of_eq_intCast_mul_quantum (h : F.IsRoundToNearest rnd) {x : ℝ} {K :
   have hd : |x| - |rnd x| ≤ |rnd x - x| := by
     rw [abs_sub_comm]
     exact abs_sub_abs_le_abs_sub x (rnd x)
-  rw [not_lt] at hxP
-  rcases le_total 0 x with hx0 | hx0
-  · have h1 := h.abs_sub_le x hPmem
-    rw [abs_of_nonneg hx0] at hxP hd
-    rw [abs_of_nonpos (by linarith : P - x ≤ 0)] at h1
-    linarith
-  · have h1 := h.abs_sub_le x (F.neg_mem_numbers_iff.2 hPmem)
-    rw [abs_of_nonpos hx0] at hxP hd
-    rw [abs_of_nonneg (by linarith : 0 ≤ -P - x)] at h1
-    linarith
+  have h1 := h.abs_sub_le_abs_sub_abs x hPmem
+  rw [abs_of_nonpos (sub_nonpos.2 (not_lt.mp hxP))] at h1
+  linarith
 
 /-- The error of rounding to nearest from below: for `|x| ≤ Ω` with `rnd x ≤ x`, the error is
 at most half the quantum of `rnd x`. -/
@@ -102,13 +86,8 @@ private theorem sub_le_quantum_div_two_of_le (h : F.IsRoundToNearest rnd) {x : �
   by_contra! hlt
   have hq := F.quantum_pos (rnd x)
   obtain hs0 | hs0 := eq_or_ne (rnd x) 0
-  · -- the least positive number `α ≤ quantum 0` would be strictly closer to `x` than `0`
-    have hd := h.abs_sub_le x F.spacing_mem_numbers
-    have hα : F.spacing ≤ F.quantum (rnd x) := F.spacing_le_quantum (rnd x)
-    rw [hs0] at hlt hα
-    rw [hs0, zero_sub, abs_neg, abs_of_pos (by linarith [F.quantum_pos 0])] at hd
-    linarith [abs_sub_lt_iff.2 (⟨by linarith, by linarith [F.spacing_pos]⟩ :
-      F.spacing - x < x ∧ x - F.spacing < x)]
+  · linarith [h.abs_le_spacing_div_two_of_eq_zero hs0, le_abs_self x,
+      F.spacing_le_quantum (rnd x)]
   have hsmem := h.mem_numbers x
   have hmax := F.exponent_le_emax hsmem hs0
   have hsM := F.integralSignificand_mul_quantum hsmem

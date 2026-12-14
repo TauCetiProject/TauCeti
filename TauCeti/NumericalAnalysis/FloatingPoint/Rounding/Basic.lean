@@ -258,6 +258,23 @@ theorem abs_sub_le (h : F.IsRoundToNearest rnd) (x : ℝ) {t : ℝ} (ht : t ∈ 
     |rnd x - x| ≤ |t - x| :=
   (h x).2 t ht
 
+/-- Comparing with both signs of a number bounds the rounding error by its distance
+from the magnitude of the input. -/
+theorem abs_sub_le_abs_sub_abs (h : F.IsRoundToNearest rnd) (x : ℝ) {t : ℝ}
+    (ht : t ∈ F.numbers) : |rnd x - x| ≤ |t - (|x|)| := by
+  rcases le_total 0 x with hx | hx
+  · rw [abs_of_nonneg hx]
+    exact h.abs_sub_le x ht
+  · rw [abs_of_nonpos hx, abs_sub_comm t, ← neg_sub_neg t, neg_neg]
+    exact h.abs_sub_le x (F.neg_mem_numbers_iff.2 ht)
+
+/-- An input rounded to zero has magnitude at most half the subnormal spacing. -/
+theorem abs_le_spacing_div_two_of_eq_zero (h : F.IsRoundToNearest rnd) {x : ℝ}
+    (h0 : rnd x = 0) : |x| ≤ F.spacing / 2 := by
+  have hd := h.abs_sub_le_abs_sub_abs x F.spacing_mem_numbers
+  rw [h0, zero_sub, abs_neg, le_abs] at hd
+  rcases hd with hd | hd <;> linarith [F.spacing_pos]
+
 /-- A round-to-nearest function fixes every number of the format. -/
 theorem eq_of_mem (h : F.IsRoundToNearest rnd) {x : ℝ} (hx : x ∈ F.numbers) : rnd x = x := by
   have h0 : |rnd x - x| ≤ 0 := by simpa only [sub_self, abs_zero] using h.abs_sub_le x hx

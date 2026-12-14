@@ -160,13 +160,9 @@ private theorem sub_mem_numbers_of_exponent_le_exponent (h : F.IsRoundToNearest 
   refine mem_numbers_of_eq_intCast_mul_quantum hsE (F.sub_eq_intCast_mul_quantum hsmem hNa) ?_
   have h0 := h.eq_of_mem F.zero_mem_numbers
   rw [abs_lt] at hA hB hS ⊢
-  rcases le_total 0 (a + b) with hx0 | hx0
-  · have := h0 ▸ h.monotone hx0
-    rw [abs_of_nonneg hx0] at hP
-    constructor <;> linarith
-  · have := h0 ▸ h.monotone hx0
-    rw [abs_of_nonpos hx0] at hP
-    constructor <;> linarith
+  rcases le_total 0 (a + b) with hx0 | hx0 <;>
+    have := h0 ▸ h.monotone hx0 <;>
+    rcases le_abs.mp hP.2 with hsum | hsum <;> constructor <;> linarith
 
 /-- Fast2Sum, the case `exponent a < exponent (rnd (a + b))`: then `|a + b|` is at most the
 number `V = (β ^ p - 1) β quantum a`, so `a + b` does not overflow and `rnd (a + b)` lies in the
