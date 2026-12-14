@@ -89,8 +89,6 @@ the ball of radius `p^N`. On a function with values killed by `t`, `u(b)` multip
 * `AddChar.kirillovTwist_apply_eq_self_iff_smul_eq_zero`: if `ε(y) = 1` and `y` is a unit,
   `ε(y) e^{t y}` fixes exactly the vectors killed by `t`;
   `AddChar.eq_zero_of_kirillovTwist_apply_eq_self`: if `ε(y) - 1` is a unit, it fixes only `0`.
-* `Module.End.eq_zero_of_apply_eq_zero_of_forall_smul_eq_zero`: if `t` acts locally nilpotently,
-  a `K`-linear endomorphism acting by a unit scalar on the vectors killed by `t` is injective.
 * `AddChar.eq_zero_of_sum_kirillovTwist_pow_apply_eq_zero`: if `∑ᵢ ε(yᵢ)` is a unit, every power
   of `∑ᵢ ε(yᵢ) e^{t yᵢ}` is injective; `AddChar.sum_kirillovTwist_pow_apply_eq_zero`: if
   `∑ᵢ ε(yᵢ) = 0`, then `(∑ᵢ ε(yᵢ) e^{t yᵢ})^k` kills the vectors killed by `t^k`.
@@ -536,24 +534,6 @@ theorem coe_compactKirillovMap_apply (φ : (σ.compactKirillovSubrep h).toSubmod
 end Action
 
 end Representation
-
-/-! ### Injectivity on a module with a locally nilpotent element -/
-
-/-- **Injectivity from the kernel of a locally nilpotent element.** Let `t ∈ K` act locally
-nilpotently on `X`. A `K`-linear endomorphism of `X` acting on the vectors killed by `t` by a unit
-scalar `c` kills no nonzero vector. -/
-theorem Module.End.eq_zero_of_apply_eq_zero_of_forall_smul_eq_zero {K X : Type*}
-    [CommSemiring K] [AddCommMonoid X] [Module K X] {t : K} (ht : ∀ v : X, ∃ n, t ^ n • v = 0)
-    (f : Module.End K X) {c : K} (hc : IsUnit c) (hf : ∀ w : X, t • w = 0 → f w = c • w) {v : X}
-    (hv : f v = 0) : v = 0 := by
-  obtain ⟨k, hk⟩ := ht v
-  induction k generalizing v with
-  | zero => rwa [pow_zero, one_smul] at hk
-  | succ k ih =>
-    -- `t v` is again in the kernel and is killed by `t ^ k`, so `t v = 0`, and then `f` acts on
-    -- `v` by the unit `c`.
-    have htv : t • v = 0 := ih (by rw [map_smul, hv, smul_zero]) (by rwa [smul_smul, ← pow_succ])
-    exact hc.smul_left_cancel.1 ((hf v htv).symm.trans (hv.trans (smul_zero _).symm))
 
 /-! ### The coefficient action `ε(y) e^{t y}` -/
 

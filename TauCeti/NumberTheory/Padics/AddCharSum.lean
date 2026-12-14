@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.NumberTheory.Padics.PadicIntegers
-import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.NumberTheory.Padics.RingHoms
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.NumberTheory.Padics.PadicNumbers
 
 /-!
@@ -61,8 +61,8 @@ theorem isUnit_sub_one_of_one_lt_norm (hε : ∀ c : ℤ_[p], ε c = 1)
   -- A natural number `b` close enough to `q` has `b z - p⁻¹ = (b - q) z ∈ ℤ_p`.
   obtain ⟨b, hb⟩ := PadicInt.denseRange_natCast.exists_dist_lt (Padic.lift _ hq)
     (inv_pos.2 (one_pos.trans hz))
-  rw [dist_comm, dist_eq_norm, PadicInt.norm_def, PadicInt.coe_sub, PadicInt.coe_natCast,
-    PadicInt.coe_lift] at hb
+  replace hb : ‖(b : ℚ_[p]) - ((p : ℚ_[p]) * z)⁻¹‖ < ‖z‖⁻¹ := by
+    simpa [dist_eq_norm, norm_sub_rev, PadicInt.norm_def] using hb
   have hbz : ‖(b : ℚ_[p]) * z - (p : ℚ_[p])⁻¹‖ ≤ 1 := by
     have h : (b : ℚ_[p]) * z - (p : ℚ_[p])⁻¹ = ((b : ℚ_[p]) - ((p : ℚ_[p]) * z)⁻¹) * z := by
       field_simp
@@ -92,7 +92,7 @@ theorem isUnit_sum_range_of_lt_norm (hε : ∀ c : ℤ_[p], ε c = 1)
     IsUnit (∑ i ∈ range (p ^ n), ε ((i : ℚ_[p]) * x)) := by
   have hp : (0 : ℝ) < p := Nat.cast_pos.2 (Fact.out : p.Prime).pos
   refine isUnit_of_mul_isUnit_left (y := ε x - 1) ?_
-  simp_rw [← nsmul_eq_mul, map_nsmul_eq_pow, geom_sum_mul, ← map_nsmul_eq_pow, nsmul_eq_mul]
+  rw [ε.sum_range_nat_mul_mul_sub_one]
   refine ε.isUnit_sub_one_of_one_lt_norm hε hεp ?_
   simpa [Padic.norm_p_pow, lt_inv_mul_iff₀ (pow_pos hp n)] using hx
 
@@ -103,8 +103,7 @@ theorem sum_range_nat_mul_eq_zero_of_one_lt_norm (hε : ∀ c : ℤ_[p], ε c = 
     (hxn : ‖x‖ ≤ (p : ℝ) ^ n) : ∑ i ∈ range (p ^ n), ε ((i : ℚ_[p]) * x) = 0 := by
   have hy : ‖(p : ℚ_[p]) ^ (n : ℤ) * x‖ ≤ 1 := Padic.norm_p_zpow_mul_le_one_iff.2 (by simpa)
   rw [zpow_natCast] at hy
-  have h := geom_sum_mul (ε x) (p ^ n)
-  simp_rw [← map_nsmul_eq_pow, nsmul_eq_mul] at h
+  have h := ε.sum_range_nat_mul_mul_sub_one x (p ^ n)
   rw [Nat.cast_pow, show ε ((p : ℚ_[p]) ^ n * x) = 1 from hε (Padic.lift _ hy), sub_self] at h
   exact ((ε.isUnit_sub_one_of_one_lt_norm hε hεp hx₁).mul_left_eq_zero).1 h
 
