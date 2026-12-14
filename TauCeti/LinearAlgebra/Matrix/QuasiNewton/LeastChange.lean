@@ -60,8 +60,8 @@ DFP correction `dfpUpdate B s y - B` is orthogonal to `Z` in the trace pairing w
 theorem trace_mul_dfpUpdate_sub_mul_mul_eq_zero (B : Matrix ι ι 𝕜) {s y : ι → 𝕜}
     {M Z : Matrix ι ι 𝕜} (hMy : M *ᵥ y = s) (hyM : y ᵥ* M = s) (hZs : Z *ᵥ s = 0)
     (hsZ : s ᵥ* Z = 0) : (M * (dfpUpdate B s y - B) * M * Z).trace = 0 := by
-  set ρ := (y ⬝ᵥ s)⁻¹
-  set Q : Matrix ι ι 𝕜 := 1 - ρ • vecMulVec s y
+  set ρ := (y ⬝ᵥ s)⁻¹ with hρ
+  set Q : Matrix ι ι 𝕜 := 1 - ρ • vecMulVec s y with hQ
   -- With `P = M - ρ s sᵀ`, `M Qᵀ = Q M = P`, so `M D M = P B P + ρ s sᵀ`.
   set P : Matrix ι ι 𝕜 := M - ρ • vecMulVec s s
   have hMQ : M * Qᵀ = P := by
@@ -72,10 +72,9 @@ theorem trace_mul_dfpUpdate_sub_mul_mul_eq_zero (B : Matrix ι ι 𝕜) {s y : �
     rw [mul_vecMulVec, vecMulVec_mul, hMy, hyM]
   have hMDM : M * dfpUpdate B s y * M = P * B * P + ρ • vecMulVec s s := by
     calc M * dfpUpdate B s y * M = M * Qᵀ * B * (Q * M) + ρ • (M * vecMulVec y y * M) := by
-          rw [dfpUpdate_eq_transpose_mul_mul_add]
+          rw [dfpUpdate_eq_transpose_mul_mul_add, ← hρ, ← hQ]
           simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
             Matrix.mul_assoc]
-          rfl
       _ = P * B * P + ρ • vecMulVec s s := by rw [hMQ, hQM, hMyyM]
   -- `Z` absorbs the correction `ρ s sᵀ` on both sides: `P Z = M Z` and `Z P = Z M`.
   have hPZ : P * Z = M * Z := by
