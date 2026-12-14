@@ -34,10 +34,8 @@ that this homomorphism is an isomorphism; that comparison is not made here.
 The facet classes are formed with singular chain coefficients and cochain values `ULift ℤ`, and
 multiplied along the multiplication of `ULift ℤ`, while the cohomology ring is formed with the unit
 coefficients `ℤ` of `ModuleCat ℤ`. The homomorphism reads each facet class in unit coefficients
-by changing its cochain values along `ULift ℤ ≅ ℤ` (`TopCat.singularCohomologyValueMap`) and then
-through `TopCat.integralCohomologyEquiv`, which carry the cup products to one another
-(`TopCat.singularCohomologyValueMap_integralCoeffIso_hom_singularCup`,
-`TopCat.integralCohomologyEquiv_integralCup`). So the monomial `D_{j₁} ⋯ D_{j_r}` of the facet
+through `TopCat.uliftIntegralCohomologyEquiv`, which carries the cup products to one another
+(`TopCat.uliftIntegralCohomologyEquiv_singularCup`). So the monomial `D_{j₁} ⋯ D_{j_r}` of the facet
 ring goes to the facet monomial `D_{j₁} ⌣ ⋯ ⌣ D_{j_r}` (`TauCeti.Toric.IsDelzant.facetMonomial`)
 read in unit coefficients, in degree `2r` (`TauCeti.Toric.IsDelzant.facetRingAlgHom_mk_prod`).
 
@@ -79,7 +77,7 @@ variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace �
 include hΔ hi
 
 -- The cohomology ring `TopCat.evenSingularCohomologyGCommRing` is formed with the `ℤ`-linear
--- structure of a category of modules, as is the codomain of `TopCat.integralCohomologyEquiv`.
+-- structure of a category of modules, as is the codomain of `TopCat.uliftIntegralCohomologyEquiv`.
 attribute [local instance 1100] ModuleCat.instLinear
 
 /-- The generators of the facet ring, sent to the facet classes `D_j ∈ H²(M_Δ; ℤ)` read in unit
@@ -87,26 +85,22 @@ coefficients, in the summand of degree `2` of the even cohomology ring. -/
 private def facetRingGenerator (j : ι) :
     ⨁ k : ℕ, ((TopCat.of (DelzantQuotient i u c)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
       (𝟙_ (ModuleCat.{0} ℤ)) (2 * k) : Type) :=
-  DirectSum.of _ 1 ((TopCat.of (DelzantQuotient i u c)).integralCohomologyEquiv 2
-    (@TopCat.singularCohomologyValueMap _ _ _ _ _ _ _ (TopCat.of (DelzantQuotient i u c)) ℤ _
-      Linear.preadditiveIntLinear integralCoeffIso.hom 2 (hΔ.facetClass hi j)))
+  DirectSum.of _ 1
+    ((TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv 2 (hΔ.facetClass hi j))
 
 /-- The product of the generators along a list of facets is the facet monomial of the list, read
 in unit coefficients, in degree `2r` for a list of length `r`. -/
 private theorem prod_map_facetRingGenerator (l : List ι) :
     (l.map (hΔ.facetRingGenerator hi)).prod =
-      DirectSum.of _ l.length ((TopCat.of (DelzantQuotient i u c)).integralCohomologyEquiv
-        (2 * l.length) (@TopCat.singularCohomologyValueMap _ _ _ _ _ _ _
-          (TopCat.of (DelzantQuotient i u c)) ℤ _ Linear.preadditiveIntLinear integralCoeffIso.hom
-          (2 * l.length) (hΔ.facetMonomial hi l))) := by
+      DirectSum.of _ l.length ((TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv
+        (2 * l.length) (hΔ.facetMonomial hi l)) := by
   set X := TopCat.of (DelzantQuotient i u c)
   induction l with
   | nil =>
     -- The facet monomial of the empty list is the unit class.
     rw [List.map_nil, List.prod_nil, TopCat.one_evenSingularCohomology, facetMonomial_nil]
-    exact congrArg (DirectSum.of _ 0) ((congrArg (X.integralCohomologyEquiv 0)
-      X.singularCohomologyValueMap_integralCoeffIso_hom_homologyπ_constSingularCocycle).trans
-        X.integralCohomologyEquiv_integralCohomologyOne).symm
+    exact congrArg (DirectSum.of _ 0)
+      X.uliftIntegralCohomologyEquiv_homologyπ_constSingularCocycle.symm
   | cons j l ih =>
     rw [List.map_cons, List.prod_cons, ih, facetRingGenerator,
       TopCat.of_mul_of_evenSingularCohomology, facetMonomial_cons]
@@ -121,23 +115,21 @@ private theorem prod_map_facetRingGenerator (l : List ι) :
         DirectSum.of _ m
           (X.singularCup ℤ (λ_ _).inv (λ_ _).hom 2 (2 * l.length) (2 * m) h a b) := by
       rintro _ _ _ rfl _
+      -- The degrees `2 * 1` and `2` of the first factor agree by reducing the `Nat`
+      -- multiplication, and the two proofs of the degree equation by proof irrelevance.
       rfl
     refine (key _ _ (l.length + 1) (add_comm 1 l.length) (by ring)).trans ?_
     -- Reading in unit coefficients carries the cup product along the multiplication of `ULift ℤ`
     -- to the cup product along the left unitor.
     exact congrArg (DirectSum.of _ (l.length + 1))
-      ((congrArg (X.integralCohomologyEquiv _)
-        (X.singularCohomologyValueMap_integralCoeffIso_hom_singularCup _ _ _ _ _ _)).trans
-          (X.integralCohomologyEquiv_integralCup _ _ _ _ _ _)).symm
+      (X.uliftIntegralCohomologyEquiv_singularCup _ _ _ _ _ _).symm
 
 /-- Evaluated at the facet classes, the monomial `D_{j₁} ⋯ D_{j_r}` is the facet monomial of the
 list `[j₁, …, j_r]`, read in unit coefficients. -/
 private theorem aeval_facetRingGenerator_prod_map_X (l : List ι) :
     aeval (hΔ.facetRingGenerator hi) (l.map (X : ι → MvPolynomial ι ℤ)).prod =
-      DirectSum.of _ l.length ((TopCat.of (DelzantQuotient i u c)).integralCohomologyEquiv
-        (2 * l.length) (@TopCat.singularCohomologyValueMap _ _ _ _ _ _ _
-          (TopCat.of (DelzantQuotient i u c)) ℤ _ Linear.preadditiveIntLinear integralCoeffIso.hom
-          (2 * l.length) (hΔ.facetMonomial hi l))) := by
+      DirectSum.of _ l.length ((TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv
+        (2 * l.length) (hΔ.facetMonomial hi l)) := by
   rw [map_list_prod]
   simp only [List.map_map, Function.comp_def, aeval_X]
   exact hΔ.prod_map_facetRingGenerator hi l
@@ -151,14 +143,12 @@ private theorem facetIdeal_le_ker_aeval_facetRingGenerator :
   · -- The monomial of a nonface goes to its facet monomial, which vanishes.
     rw [RingHom.mem_ker, ← Finset.prod_map_toList, aeval_facetRingGenerator_prod_map_X,
       hΔ.facetMonomial_eq_zero_of_isNonface hi hs
-        fun j hj ↦ Finset.mem_toList.2 hj, map_zero, map_zero, map_zero]
+        fun j hj ↦ Finset.mem_toList.2 hj, map_zero, map_zero]
   · -- The linear relation of `m` goes to `∑_j m(u_j) D_j = 0`.
     have h := congrArg (fun x ↦ DirectSum.of (fun k : ℕ ↦
       ((TopCat.of (DelzantQuotient i u c)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
         (𝟙_ (ModuleCat.{0} ℤ)) (2 * k) : Type)) 1
-      ((TopCat.of (DelzantQuotient i u c)).integralCohomologyEquiv 2
-        (@TopCat.singularCohomologyValueMap _ _ _ _ _ _ _ (TopCat.of (DelzantQuotient i u c)) ℤ _
-          Linear.preadditiveIntLinear integralCoeffIso.hom 2 x)))
+      ((TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv 2 x))
       (hΔ.sum_zsmul_facetClass_eq_zero hi m)
     simp only [map_sum, map_zero] at h
     rw [RingHom.mem_ker, linearRelation_def, map_sum, ← h]
@@ -190,9 +180,8 @@ class `D_j ∈ H²(M_Δ; ℤ)`, read in unit coefficients, in the summand of deg
 @[simp]
 theorem facetRingAlgHom_mk_X (j : ι) :
     hΔ.facetRingAlgHom hi (Ideal.Quotient.mk _ (X j)) =
-      DirectSum.of _ 1 ((TopCat.of (DelzantQuotient i u c)).integralCohomologyEquiv 2
-        (@TopCat.singularCohomologyValueMap _ _ _ _ _ _ _ (TopCat.of (DelzantQuotient i u c)) ℤ _
-          Linear.preadditiveIntLinear integralCoeffIso.hom 2 (hΔ.facetClass hi j))) := by
+      DirectSum.of _ 1
+    ((TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv 2 (hΔ.facetClass hi j)) := by
   rw [facetRingAlgHom_mk, aeval_X, facetRingGenerator]
 
 /-- **Monomials go to facet monomials.** The homomorphism
@@ -202,10 +191,8 @@ to the cup product `D_{j₁} ⌣ ⋯ ⌣ D_{j_r}` of the facet classes
 `2r`. -/
 theorem facetRingAlgHom_mk_prod (l : List ι) :
     hΔ.facetRingAlgHom hi (Ideal.Quotient.mk _ (l.map X).prod) =
-      DirectSum.of _ l.length ((TopCat.of (DelzantQuotient i u c)).integralCohomologyEquiv
-        (2 * l.length) (@TopCat.singularCohomologyValueMap _ _ _ _ _ _ _
-          (TopCat.of (DelzantQuotient i u c)) ℤ _ Linear.preadditiveIntLinear integralCoeffIso.hom
-          (2 * l.length) (hΔ.facetMonomial hi l))) := by
+      DirectSum.of _ l.length ((TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv
+        (2 * l.length) (hΔ.facetMonomial hi l)) := by
   rw [facetRingAlgHom_mk, aeval_facetRingGenerator_prod_map_X]
 
 end TauCeti.Toric.IsDelzant
