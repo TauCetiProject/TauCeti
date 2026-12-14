@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Tactic.Bound
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
 
 /-!
@@ -76,7 +77,8 @@ theorem one_sub_pow_le_qPochhammer (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (hq₀ : 
 
 /-- **Weierstrass product inequality** for q-Pochhammer products: for `x ≤ 1` and
 `0 ≤ q ≤ 1`, `1 - (x; q)_n ≤ ∑_{i < n} x q ^ i`. For `x ≤ 0` every factor `1 - x q ^ i` is at
-least `1`, and the inequality follows by induction on `n`. -/
+least `1`, and the inequality is `Finset.one_add_sum_le_prod` for the nonnegative terms
+`-(x q ^ i)`. -/
 theorem one_sub_qPochhammer_le_sum (hx₁ : x ≤ 1) (hq₀ : 0 ≤ q) (hq₁ : q ≤ 1) (n : ℕ) :
     1 - qPochhammer x q n ≤ ∑ i ∈ range n, x * q ^ i := by
   rcases le_total 0 x with hx₀ | hx₀
@@ -85,16 +87,11 @@ theorem one_sub_qPochhammer_le_sum (hx₁ : x ≤ 1) (hq₀ : 0 ≤ q) (hq₁ : 
       (by simpa using fun i _ ↦ by bound)
     simpa [Multiset.map_map, Function.comp_def, qPochhammer_def, prod_eq_multiset_prod,
       sum_eq_multiset_sum] using h
-  · suffices 1 ≤ qPochhammer x q n ∧ 1 - qPochhammer x q n ≤ ∑ i ∈ range n, x * q ^ i from
-      this.2
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      have ha : x * q ^ n ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hx₀ (pow_nonneg hq₀ n)
-      rw [qPochhammer_succ, sum_range_succ]
-      constructor
-      · nlinarith [ih.1]
-      · nlinarith [ih.1, ih.2]
+  · have h := Finset.one_add_sum_le_prod (range n) (fun i ↦ -(x * q ^ i))
+      fun i _ ↦ neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg hx₀ (pow_nonneg hq₀ i))
+    simp only [sum_neg_distrib, ← sub_eq_add_neg] at h
+    rw [← qPochhammer_def] at h
+    linarith
 
 end OrderedRing
 
