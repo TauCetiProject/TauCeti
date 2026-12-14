@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted
-import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
+import TauCeti.Algebra.Algebra.NatCast
 
 /-!
 # The mixed law on named data at adapted points
@@ -34,16 +34,15 @@ named by `Ψ` to the datum named by `Ψ_x`:
 
 ## Main results
 
-* `TauCeti.WeilData.setIntegral_selfDualAddChar_mul_ite_add_mem_integralBox`: the partial
-  Fourier transform `∫ ψ₀(e_S z* b) 1_{B_S}(b + c) db = ψ₀(−e_S z* c) 1_{B_{conj S}}(z)` of a
-  translated box.
 * `TauCeti.WeilData.finiteDatum_projectPlaces_eq_mul`: the phase `β_f(x + (x + e_U a), e_U c)`
   as a product of two characters, for `U = S ∪ conj S`.
 * `TauCeti.IsotropicSplitting.IsAdapted.schrodingerAct_indicator_finFrameVector_apply`: the
   value of a Schrödinger translate `ρ(F_f(a, w, c)) 1_{B_S}` at a finite frame vector.
+* `IsAdapted.selfDualAddChar_mul_schrodingerAct_indicator_finFrameVector`, in
+  `TauCeti.IsotropicSplitting`: the integrand of `Ψ_x` for such a translate.
 * `TauCeti.IsotropicSplitting.IsAdapted.sliceDatum_schrodingerAct_indicator`: `Ψ_x` for a
   Schrödinger translate of the box.
-* `TauCeti.IsotropicSplitting.IsAdapted.integrableOn_sliceDatum`,
+* `TauCeti.IsotropicSplitting.IsAdapted.integrableOn_selfDualAddChar_mul_comp_finFrameVector`,
   `TauCeti.IsotropicSplitting.sliceDatum_add`, `TauCeti.IsotropicSplitting.sliceDatum_smul`: the
   integral defining `Ψ_x` converges, and `Ψ ↦ Ψ_x` is linear on Schwartz–Bruhat functions.
 * `TauCeti.IsotropicSplitting.IsAdapted.isSchwartzBruhatAbove_sliceDatum`: `Ψ_x` is
@@ -55,10 +54,10 @@ named by `Ψ` to the datum named by `Ψ_x`:
 
 ## References
 
-Ported from `New.Space.Splitting.sliceDatum`, `New.fourier_boxIndicator`, and
+Ported from `New.Space.Splitting.sliceDatum` and
 `New.Space.Splitting.IsAdapted.omega_schrodingerOp_of_isMixedLaw` with its private steps
 `IsAdapted.sliceDatum_schrodingerAct_boxIndicator` and `sliceDatum_sum_smul`, in
-`src/Lib/Weil/MixedModel/ZeroTerm.lean` and `src/Lib/Weil/MixedModel/NamedData.lean` of
+`src/Lib/Weil/MixedModel/ZeroTerm.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). The source names data by arbitrary functions;
 here `Ψ_x` is shown to be Schwartz–Bruhat above `S`, as naming requires.
@@ -78,59 +77,6 @@ namespace WeilData
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {p : Type*} [Fintype p]
   {Φ : CMType E} (W : WeilData Φ) (S : Set (HeightOneSpectrum (𝓞 E)))
 
-open scoped Classical in
-/-- **The partial Fourier transform of a translated box.** For `z, c ∈ 𝔸_f^p`,
-`∫ ψ₀(e_S z* b) 1_{B_S}(b + c) db = ψ₀(−e_S z* c) 1_{B_{conj S}}(z)`, the integral running over
-the `b` integral at every place outside `S`, for the Haar measure giving `Ô^p` mass one. -/
-theorem setIntegral_selfDualAddChar_mul_ite_add_mem_integralBox (z c : p → 𝔸ᶠ[E]) :
-    ∫ b in (integralBox (K := E) (ι := p) Sᶜ : Set (p → 𝔸ᶠ[E])),
-        (W.selfDualAddChar (indicatorOne S * (star z ⬝ᵥ b)) : ℂ) *
-          (if b + c ∈ integralBox (K := E) S then 1 else 0) ∂finiteVectorMeasure (𝓞 E) E p =
-      W.selfDualAddChar (-(indicatorOne S * (star z ⬝ᵥ c))) *
-        (if z ∈ integralBox (K := E) (conjPlace ⁻¹' S) then 1 else 0) := by
-  set e : 𝔸ᶠ[E] := indicatorOne S
-  have he : e * e = e := isIdempotentElem_indicatorOne S
-  -- Translating `b` by `-e_S c` moves the box to `B_S` and splits off the phase `ψ₀(-e_S z* c)`.
-  have h_shift : -projectPlaces S c ∈ integralBox (K := E) (ι := p) Sᶜ :=
-    neg_mem (projectPlaces_mem_integralBox_compl S c)
-  have h_off : c - projectPlaces S c ∈ integralBox (K := E) (ι := p) S :=
-    mem_integralBox_of_projectPlaces_eq_zero (by
-      rw [projectPlaces_sub, projectPlaces_projectPlaces, sub_self])
-  rw [← setIntegral_add_left_eq_self_of_mem _ h_shift]
-  have h_term (b : p → 𝔸ᶠ[E]) :
-      (W.selfDualAddChar (e * (star z ⬝ᵥ (-projectPlaces S c + b))) : ℂ) *
-          (if -projectPlaces S c + b + c ∈ integralBox (K := E) S then 1 else 0) =
-        W.selfDualAddChar (-(e * (star z ⬝ᵥ c))) *
-          (integralBox (K := E) (ι := p) S : Set (p → 𝔸ᶠ[E])).indicator
-            (fun b ↦ (W.selfDualAddChar (e * (star z ⬝ᵥ b)) : ℂ)) b := by
-    have h_mem : -projectPlaces S c + b + c ∈ integralBox (K := E) S ↔
-        b ∈ integralBox (K := E) S := by
-      rw [neg_add_eq_sub, sub_add_eq_add_sub, add_sub_assoc, add_mem_cancel_right h_off]
-    have h_phase : e * (star z ⬝ᵥ (-projectPlaces S c + b)) =
-        -(e * (star z ⬝ᵥ c)) + e * (star z ⬝ᵥ b) := by
-      rw [dotProduct_add, dotProduct_neg, projectPlaces_eq_smul, dotProduct_smul, smul_eq_mul]
-      linear_combination (-(star z ⬝ᵥ c)) * he
-    rw [h_phase, AddChar.map_add_eq_mul, Circle.coe_mul, Set.indicator_apply]
-    simp only [h_mem, SetLike.mem_coe]
-    split_ifs <;> ring
-  simp_rw [h_term]
-  rw [integral_const_mul, setIntegral_indicator (integralBox S).isOpen.measurableSet,
-    Set.inter_comm, coe_integralBox_inter_coe_integralBox_compl]
-  -- On `Ô^p` the phase is `ψ₀(z'* e_{S ∪ conj S} b)` with `z'` the part of `z` above `conj S`.
-  have h_conj : conjPlace ⁻¹' (conjPlace ⁻¹' S) = S := by
-    ext v
-    simp [conjPlace_conjPlace]
-  have h_char (b : p → 𝔸ᶠ[E]) : e * (star z ⬝ᵥ b) =
-      star (projectPlaces (conjPlace ⁻¹' S) z) ⬝ᵥ projectPlaces (S ∪ conjPlace ⁻¹' S) b := by
-    rw [star_dotProduct_projectPlaces, projectPlaces_projectPlaces_of_subset
-      Set.subset_union_right, projectPlaces_eq_smul, star_smul, smul_dotProduct, smul_eq_mul,
-      star_indicatorOne, h_conj]
-  simp_rw [h_char]
-  rw [W.setIntegral_selfDualAddChar_star_dotProduct_projectPlaces,
-    projectPlaces_mem_integralBox_iff_mem_integralBox_inter,
-    Set.inter_eq_left.2 Set.subset_union_right]
-
-
 /-- **The phase of a translated box.** For `S` disjoint from its conjugate and `U = S ∪ conj S`,
 `β_f(x + (x + e_U a), e_U c) = ψ₀(e_S(c* x + ½(a* c + c* a))) ψ₀(−e_S (x + a)* c)`, where
 `β_f(u, v) = ψ₀(½ v* u)`. -/
@@ -146,8 +92,7 @@ theorem finiteDatum_projectPlaces_eq_mul [DecidableEq p]
   set h : 𝔸ᶠ[E] := algebraMap E 𝔸ᶠ[E] 2⁻¹
   have he : e * e = e := isIdempotentElem_indicatorOne S
   have hē : star e * star e = star e := by rw [← star_mul, he]
-  have h2 : 2 * h = 1 := by
-    rw [← map_ofNat (algebraMap E 𝔸ᶠ[E]) 2, ← map_mul, mul_inv_cancel₀ two_ne_zero, map_one]
+  have h2 : 2 * h = 1 := ofNat_mul_algebraMap_inv two_ne_zero
   have h_star : star h = h := by
     rw [← algebraMap_star_comm, star_inv₀, star_ofNat]
   set z := e * (star x ⬝ᵥ c) + h * e * (star a ⬝ᵥ c)
@@ -175,12 +120,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   (D : IsotropicSplitting V.gram V₀.gram p)
   (g : adelicUnitaryGroup E s) (t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E])
   {Φ : CMType E} (W : WeilData Φ) (S : Set (HeightOneSpectrum (𝓞 E)))
-
-/-- A sum of finite frame vectors is the finite frame vector of the sums of the parts. -/
-theorem finFrameVector_add (a a' : p → 𝔸ᶠ[E]) (w w' : n₀ → 𝔸ᶠ[E]) (b b' : p → 𝔸ᶠ[E]) :
-    D.finFrameVector g t a w b + D.finFrameVector g t a' w' b' =
-      D.finFrameVector g t (a + a') (w + w') (b + b') := by
-  simp only [finFrameVector_def, ← mulVec_add, Sum.elim_add_add]
 
 /-- The **slice of a named datum**: for a function `Ψ` on `𝔸_fⁿ` and `x ∈ 𝔸_f^p`, the function
 `Ψ_x(y) = ∫ ψ₀(e_S x* b) Ψ(F_f(x, y, b)) db` on `𝔸_f^{n₀}`, the integral running over the
@@ -216,10 +155,9 @@ theorem IsAdapted.schrodingerAct_indicator_finFrameVector_apply (hg : D.IsAdapte
           (if b + c ∈ integralBox (K := E) S then 1 else 0)) *
         W.schrodingerAct (indicatorOne S) w
           ((integralBox (K := E) (ι := n₀) S : Set (n₀ → 𝔸ᶠ[E])).indicator fun _ ↦ 1) v := by
-  have h2 : (2 : 𝔸ᶠ[E]) * algebraMap E 𝔸ᶠ[E] 2⁻¹ = 1 := by
-    rw [← map_ofNat (algebraMap E 𝔸ᶠ[E]) 2, ← map_mul, mul_inv_cancel₀ two_ne_zero, map_one]
+  have h2 : (2 : 𝔸ᶠ[E]) * algebraMap E 𝔸ᶠ[E] 2⁻¹ = 1 := ofNat_mul_algebraMap_inv two_ne_zero
   rw [schrodingerAct_apply, schrodingerAct_apply, add_comm (D.finFrameVector g t x v b),
-    finFrameVector_add, dotProduct_add, dotProduct_smul, star_finFrameVector_dotProduct,
+    ← finFrameVector_add, dotProduct_add, dotProduct_smul, star_finFrameVector_dotProduct,
     star_finFrameVector_dotProduct, Set.indicator_apply, Set.indicator_apply]
   simp only [SetLike.mem_coe, hg.finFrameVector_mem_integralBox_iff, add_comm a x, add_comm w v,
     add_comm c b]
@@ -234,6 +172,42 @@ theorem IsAdapted.schrodingerAct_indicator_finFrameVector_apply (hg : D.IsAdapte
     linear_combination (indicatorOne S * (star a ⬝ᵥ b + star c ⬝ᵥ x)) * h2
   rw [h_phase, AddChar.map_add_eq_mul, Circle.coe_mul]
   split_ifs <;> simp_all
+
+open scoped Classical in
+variable {D g t} in
+/-- **The integrand of `Ψ_x` for a translated box.** For `g` adapted to `t`, the translate
+`Ψ = ρ(F_f(a, w, c)) 1_{B_S}` of the box indicator has
+`ψ₀(e_S x* b) Ψ(F_f(x, v, b)) = ψ₀(e_S(c* x + ½(a* c + c* a))) 1_{B_S}(x + a) (ρ(w) 1_{B_S})(v) ·
+ψ₀(e_S (x + a)* b) 1_{B_S}(b + c)`. -/
+theorem IsAdapted.selfDualAddChar_mul_schrodingerAct_indicator_finFrameVector
+    (hg : D.IsAdapted g t) (x a : p → 𝔸ᶠ[E]) (v w : n₀ → 𝔸ᶠ[E]) (b c : p → 𝔸ᶠ[E]) :
+    (W.selfDualAddChar (indicatorOne S * (star x ⬝ᵥ b)) : ℂ) *
+        W.schrodingerAct (indicatorOne S) (D.finFrameVector g t a w c)
+          ((integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator fun _ ↦ 1)
+          (D.finFrameVector g t x v b) =
+      W.selfDualAddChar (indicatorOne S * (star c ⬝ᵥ x +
+          algebraMap E 𝔸ᶠ[E] 2⁻¹ * (star a ⬝ᵥ c + star c ⬝ᵥ a))) *
+        (if x + a ∈ integralBox (K := E) S then 1 else 0) *
+        W.schrodingerAct (indicatorOne S) w
+          ((integralBox (K := E) (ι := n₀) S : Set (n₀ → 𝔸ᶠ[E])).indicator fun _ ↦ 1) v *
+        ((W.selfDualAddChar (indicatorOne S * (star (x + a) ⬝ᵥ b)) : ℂ) *
+          (if b + c ∈ integralBox (K := E) S then 1 else 0)) := by
+  rw [hg.schrodingerAct_indicator_finFrameVector_apply W S x a v w b c]
+  -- `ψ₀(e_S x* b) ψ₀(e_S(a* b + c* x + ½(a* c + c* a)))` regroups as the constant phase times
+  -- `ψ₀(e_S (x + a)* b)`.
+  have h_mul : (W.selfDualAddChar (indicatorOne S * (star x ⬝ᵥ b)) : ℂ) *
+        W.selfDualAddChar (indicatorOne S * (star a ⬝ᵥ b + star c ⬝ᵥ x +
+          algebraMap E 𝔸ᶠ[E] 2⁻¹ * (star a ⬝ᵥ c + star c ⬝ᵥ a))) =
+      W.selfDualAddChar (indicatorOne S * (star c ⬝ᵥ x +
+          algebraMap E 𝔸ᶠ[E] 2⁻¹ * (star a ⬝ᵥ c + star c ⬝ᵥ a))) *
+        W.selfDualAddChar (indicatorOne S * (star (x + a) ⬝ᵥ b)) := by
+    rw [← Circle.coe_mul, ← Circle.coe_mul, ← AddChar.map_add_eq_mul,
+      ← AddChar.map_add_eq_mul, star_add, add_dotProduct]
+    ring_nf
+  linear_combination ((if x + a ∈ integralBox (K := E) S then 1 else 0) *
+    (if b + c ∈ integralBox (K := E) S then 1 else 0) *
+      W.schrodingerAct (indicatorOne S) w
+        ((integralBox (K := E) (ι := n₀) S : Set (n₀ → 𝔸ᶠ[E])).indicator fun _ ↦ 1) v) * h_mul
 
 /-- The zero function has `0_x = 0`. -/
 @[simp]
@@ -255,6 +229,7 @@ theorem sliceDatum_add {Ψ Ψ' : (n → 𝔸ᶠ[E]) → ℂ} {x : p → 𝔸ᶠ[
   exact integral_add (hΨ y) (hΨ' y)
 
 /-- `Ψ ↦ Ψ_x` is homogeneous. -/
+@[simp]
 theorem sliceDatum_smul (r : ℂ) (Ψ : (n → 𝔸ᶠ[E]) → ℂ) (x : p → 𝔸ᶠ[E]) :
     D.sliceDatum g t W S (r • Ψ) x = r • D.sliceDatum g t W S Ψ x := by
   funext y
@@ -292,20 +267,7 @@ theorem IsAdapted.sliceDatum_schrodingerAct_indicator (hg : D.IsAdapted g t)
             (if b + c ∈ integralBox (K := E) S then 1 else 0) ∂finiteVectorMeasure (𝓞 E) E p := by
     rw [sliceDatum_apply, ← integral_const_mul]
     refine setIntegral_congr_fun (integralBox Sᶜ).isOpen.measurableSet fun b _ ↦ ?_
-    rw [hg.schrodingerAct_indicator_finFrameVector_apply W S x a v w b c]
-    have h_mul : (W.selfDualAddChar (indicatorOne S * (star x ⬝ᵥ b)) : ℂ) *
-          W.selfDualAddChar (indicatorOne S * (star a ⬝ᵥ b + star c ⬝ᵥ x +
-            algebraMap E 𝔸ᶠ[E] 2⁻¹ * (star a ⬝ᵥ c + star c ⬝ᵥ a))) =
-        W.selfDualAddChar (indicatorOne S * (star c ⬝ᵥ x +
-            algebraMap E 𝔸ᶠ[E] 2⁻¹ * (star a ⬝ᵥ c + star c ⬝ᵥ a))) *
-          W.selfDualAddChar (indicatorOne S * (star (x + a) ⬝ᵥ b)) := by
-      rw [← Circle.coe_mul, ← Circle.coe_mul, ← AddChar.map_add_eq_mul,
-        ← AddChar.map_add_eq_mul, star_add, add_dotProduct]
-      ring_nf
-    linear_combination ((if x + a ∈ integralBox (K := E) S then 1 else 0) *
-      (if b + c ∈ integralBox (K := E) S then 1 else 0) *
-        W.schrodingerAct (indicatorOne S) w
-          ((integralBox (K := E) (ι := n₀) S : Set (n₀ → 𝔸ᶠ[E])).indicator fun _ ↦ 1) v) * h_mul
+    exact hg.selfDualAddChar_mul_schrodingerAct_indicator_finFrameVector W S x a v w b c
   rw [h_int, W.setIntegral_selfDualAddChar_mul_ite_add_mem_integralBox, Pi.smul_apply,
     smul_eq_mul]
   -- The two integrality conditions combine to integrality above `S ∪ conj S`.
@@ -321,7 +283,7 @@ variable {D g t} in
 /-- **Integrability of the integrand of `Ψ_x`.** For `g` adapted to `t`, `S` disjoint from its
 conjugate and `Ψ` Schwartz–Bruhat above `S`, the function `b ↦ ψ₀(e_S x* b) Ψ(F_f(x, y, b))` is
 integrable on the vectors integral outside `S`. -/
-theorem IsAdapted.integrableOn_sliceDatum (hg : D.IsAdapted g t)
+theorem IsAdapted.integrableOn_selfDualAddChar_mul_comp_finFrameVector (hg : D.IsAdapted g t)
     (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
     {Ψ : (n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ) (x : p → 𝔸ᶠ[E]) (y : n₀ → 𝔸ᶠ[E]) :
     IntegrableOn (fun b ↦ (W.selfDualAddChar (indicatorOne S * (star x ⬝ᵥ b)) : ℂ) *
@@ -355,20 +317,9 @@ theorem IsAdapted.integrableOn_sliceDatum (hg : D.IsAdapted g t)
             ((integralBox (K := E) (ι := n₀) S : Set (n₀ → 𝔸ᶠ[E])).indicator fun _ ↦ 1) y)
     refine IntegrableOn.congr_fun h_int (fun b _ ↦ ?_) (integralBox Sᶜ).isOpen.measurableSet
     rw [schrodingerCombination_single, OpenAddSubgroup.coe_toAddSubgroup, Pi.smul_apply,
-      smul_eq_mul, hg.schrodingerAct_indicator_finFrameVector_apply W S x a y w b c]
-    have h_mul : (W.selfDualAddChar (indicatorOne S * (star x ⬝ᵥ b)) : ℂ) *
-          W.selfDualAddChar (indicatorOne S * (star a ⬝ᵥ b + star c ⬝ᵥ x +
-            algebraMap E 𝔸ᶠ[E] 2⁻¹ * (star a ⬝ᵥ c + star c ⬝ᵥ a))) =
-        W.selfDualAddChar (indicatorOne S * (star c ⬝ᵥ x +
-            algebraMap E 𝔸ᶠ[E] 2⁻¹ * (star a ⬝ᵥ c + star c ⬝ᵥ a))) *
-          W.selfDualAddChar (indicatorOne S * (star (x + a) ⬝ᵥ b)) := by
-      rw [← Circle.coe_mul, ← Circle.coe_mul, ← AddChar.map_add_eq_mul,
-        ← AddChar.map_add_eq_mul, star_add, add_dotProduct]
-      ring_nf
-    linear_combination (-r * (if x + a ∈ integralBox (K := E) S then 1 else 0) *
-      (if b + c ∈ integralBox (K := E) S then 1 else 0) *
-        W.schrodingerAct (indicatorOne S) w
-          ((integralBox (K := E) (ι := n₀) S : Set (n₀ → 𝔸ᶠ[E])).indicator fun _ ↦ 1) y) * h_mul
+      smul_eq_mul, mul_left_comm _ r,
+      hg.selfDualAddChar_mul_schrodingerAct_indicator_finFrameVector W S x a y w b c]
+    ring
 
 variable {D g t} in
 /-- **`Ψ_x` is Schwartz–Bruhat.** For `g` adapted to `t`, `S` disjoint from its conjugate and `Ψ`
@@ -385,9 +336,9 @@ theorem IsAdapted.isSchwartzBruhatAbove_sliceDatum (hg : D.IsAdapted g t)
     rw [map_zero, sliceDatum_zero]
     exact zero_mem _
   | add d d' hd hd' =>
-    rw [map_add, D.sliceDatum_add g t W S
-      (hg.integrableOn_sliceDatum W S hc (W.isSchwartzBruhatAbove_schrodingerCombination S d) x)
-      (hg.integrableOn_sliceDatum W S hc (W.isSchwartzBruhatAbove_schrodingerCombination S d') x)]
+    have h_int (d) := hg.integrableOn_selfDualAddChar_mul_comp_finFrameVector W S hc
+      (W.isSchwartzBruhatAbove_schrodingerCombination S d) x
+    rw [map_add, D.sliceDatum_add g t W S (h_int d) (h_int d')]
     exact add_mem (hd (W.isSchwartzBruhatAbove_schrodingerCombination S d))
       (hd' (W.isSchwartzBruhatAbove_schrodingerCombination S d'))
   | single z r =>
@@ -437,9 +388,7 @@ theorem IsAdapted.apply_dataWeilRep_dataHeisenbergRep_projOn (hg : D.IsAdapted g
   -- The integrality conditions agree, and off them both sides vanish.
   have h_cond : x + projectPlaces U a ∈ integralBox (K := E) U ↔
       x + a ∈ integralBox (K := E) U := by
-    have h_off : a - projectPlaces U a ∈ integralBox (K := E) (ι := p) U :=
-      mem_integralBox_of_projectPlaces_eq_zero (by
-        rw [projectPlaces_sub, projectPlaces_projectPlaces, sub_self])
+    have h_off := sub_projectPlaces_mem_integralBox (K := E) U a
     rw [← add_mem_cancel_right h_off, add_assoc, add_sub_cancel]
   have h_pt : W.finVec (x + projectPlaces U a) - W.finVec (projectPlaces U
       (x + projectPlaces U a)) = W.finVec (x - projectPlaces U x) := by
@@ -487,8 +436,9 @@ theorem IsAdapted.apply_dataWeilRep_schrodingerOp (hg : D.IsAdapted g t) (hT : D
     simp only [map_add, _root_.add_apply]
     rw [hd hd₀, hd' hd₀', ← _root_.add_apply, ← map_add]
     congr 2
-    exact Subtype.ext (D.sliceDatum_add g t W S (hg.integrableOn_sliceDatum W S hc hd₀ x)
-      (hg.integrableOn_sliceDatum W S hc hd₀' x)).symm
+    exact Subtype.ext (D.sliceDatum_add g t W S
+      (hg.integrableOn_selfDualAddChar_mul_comp_finFrameVector W S hc hd₀ x)
+      (hg.integrableOn_selfDualAddChar_mul_comp_finFrameVector W S hc hd₀' x)).symm
   | single z r =>
     obtain ⟨a, w, c, rfl⟩ := D.exists_eq_finFrameVector g t z
     -- On the right, `Ψ_x` is a multiple of the translate `ρ(w) 1_{B_S}`, which names
