@@ -69,7 +69,7 @@ theorem dotProduct_mulVec_eq_sum (hT : T.IsHermitian) (x y : Fin n → ℝ) :
       (WithLp.toLp 2 y) j
   calc x ⬝ᵥ (T *ᵥ y) =
         ⟪WithLp.toLp 2 x, T.toEuclideanLin (WithLp.toLp 2 y)⟫_ℝ := by
-        simp only [Matrix.toLpLin_apply, WithLp.ofLp_toLp,
+        simp only [Matrix.toLpLin_apply,
           EuclideanSpace.inner_toLp_toLp, star_trivial, dotProduct_comm]
     _ = ∑ j, hT.eigenvalues j *
           (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
