@@ -32,6 +32,10 @@ the image of `Φ_n ≠ 0`.
 When every order of `S` is a unit of `R`, both coprimality hypotheses hold
 (`TauCeti.isCoprime_cyclotomic_of_ne_of_isUnit_of_isUnit`).
 
+Over a nontrivial ring, the universal values at a finite set of orders `T ⊆ S` never determine the
+elements of `R[q]^S` when `S` contains a positive order, without any coprimality hypothesis: the
+nonzero polynomial `∏_{m ∈ T} Φ_m` has universal values `0`.
+
 ## Main results
 
 * `TauCeti.CycloCompletion.universalValues_surjective`: the universal values at `T ⊆ S` are
@@ -43,6 +47,8 @@ When every order of `S` is a unit of `R`, both coprimality hypotheses hold
 * `TauCeti.CycloCompletion.universalValues_not_injective`: over a nontrivial ring, the universal
   values are not injective when `S` contains a positive order whose cyclotomic polynomial is coprime
   to those of the other orders of `S`.
+* `TauCeti.CycloCompletion.universalValues_not_injective_of_finite`: over a nontrivial ring, the
+  universal values at a finite set of orders are not injective when `S` contains a positive order.
 
 ## References
 
@@ -124,5 +130,17 @@ theorem universalValues_not_injective [Nontrivial R] (hTS : T ⊆ S) {n : ℕ} (
     fun m hm k hk ↦ (Set.mem_singleton_iff.1 hm) ▸ hcop k hk.1 hk.2
   refine cyclotomic_mul_restrictProjector_ne_zero hn hn0 h (hinj ?_)
   rw [universalValues_cyclotomic_mul_restrictProjector_eq_zero hTS hn h, map_zero]
+
+/-- Over a nonzero ring, finitely many orders never determine an element: if `S` contains a
+positive order and `T ⊆ S` is finite, the universal values at `T` are not injective on `R[q]^S`. -/
+theorem universalValues_not_injective_of_finite [Nontrivial R] (hTS : T ⊆ S) (hT : T.Finite)
+    {n : ℕ} (hn : n ∈ S) (hn0 : 0 < n) : ¬Function.Injective (universalValues R hTS) := by
+  -- The nonzero polynomial `∏_{m ∈ T} Φ_m` has universal values `0` at `T`.
+  intro h
+  refine (monic_prod_of_monic hT.toFinset _ fun m _ ↦ cyclotomic.monic m R).ne_zero
+    (fromPoly_injective hn hn0 (h (funext fun m ↦ ?_)))
+  rw [map_zero, map_zero, Pi.zero_apply, universalValues_apply, proj_fromPoly,
+    AdjoinRoot.mk_eq_zero]
+  exact Finset.dvd_prod_of_mem _ (hT.mem_toFinset.2 m.property)
 
 end TauCeti.CycloCompletion
