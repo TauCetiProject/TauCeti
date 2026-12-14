@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.FreeAlgebra
+public import Mathlib.Data.Fintype.Perm
+public import Mathlib.LinearAlgebra.FreeAlgebra
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-public import TauCeti.RingTheory.PolynomialIdentity.StandardPolynomial
+public import Mathlib.LinearAlgebra.Multilinear.Basic
+import TauCeti.LinearAlgebra.FreeAlgebra
 
 /-!
 # Multilinear polynomials
@@ -33,8 +37,10 @@ in the letters `x_0, ..., x_{d-1}`, the sum over all permutations `σ` of `Fin d
   `TauCeti.multilinearPolynomial_smul`).
 * `TauCeti.multilinearPolynomial_fin_zero`: for `d = 0` the multilinear polynomial is the
   constant `α(1)`.
-* `TauCeti.standardPolynomial_eq_multilinearPolynomial`: over a commutative ring, the standard
-  polynomial `S_k` is the multilinear polynomial with `α(σ) = sign(σ)`, read in `R`.
+* `TauCeti.basisFreeMonoid_repr_multilinearPolynomial`: the coefficient of the word
+  `x_{σ 0} ... x_{σ (d-1)}` in `multilinearPolynomial α` is `α(σ)`, so the multilinear polynomial
+  is injective in `α` (`TauCeti.multilinearPolynomial_injective`,
+  `TauCeti.multilinearPolynomial_eq_zero_iff`).
 
 ## References
 
@@ -94,6 +100,31 @@ theorem multilinearPolynomial_fin_zero (α : Perm (Fin 0) → R) :
   rw [multilinearPolynomial_def, Fintype.sum_subsingleton _ 1, List.ofFn_zero, List.prod_nil,
     Algebra.algebraMap_eq_smul_one]
 
+/-- The coefficient of the word `x_{σ 0} ... x_{σ (d-1)}` in the multilinear polynomial with
+coefficient family `α` is `α σ`. -/
+theorem basisFreeMonoid_repr_multilinearPolynomial (α : Perm (Fin d) → R) (σ : Perm (Fin d)) :
+    (basisFreeMonoid R (Fin d)).repr (multilinearPolynomial α) (FreeMonoid.ofList (List.ofFn σ)) =
+      α σ := by
+  have hw (τ : Perm (Fin d)) : (List.ofFn fun i => ι R (τ i)).prod =
+      basisFreeMonoid R (Fin d) (FreeMonoid.ofList (List.ofFn τ)) := by
+    rw [basisFreeMonoid_apply, FreeMonoid.toList_ofList, List.map_ofFn, Function.comp_def]
+  classical
+  simp only [multilinearPolynomial_def, hw, map_sum, map_smul, Module.Basis.repr_self]
+  simp [Finsupp.single_apply]
+
+/-- The multilinear polynomial determines its coefficient family. -/
+theorem multilinearPolynomial_injective :
+    Function.Injective (multilinearPolynomial : (Perm (Fin d) → R) → FreeAlgebra R (Fin d)) :=
+  fun α β h => funext fun σ => by
+    rw [← basisFreeMonoid_repr_multilinearPolynomial α σ, h,
+      basisFreeMonoid_repr_multilinearPolynomial]
+
+/-- The multilinear polynomial vanishes exactly when its coefficient family vanishes. -/
+@[simp]
+theorem multilinearPolynomial_eq_zero_iff {α : Perm (Fin d) → R} :
+    multilinearPolynomial α = 0 ↔ α = 0 :=
+  multilinearPolynomial_injective.eq_iff' multilinearPolynomial_zero
+
 variable {A : Type*} [Semiring A] [Algebra R A]
 
 /-- The evaluation of the multilinear polynomial with coefficient family `α` at `x` is the sum
@@ -113,14 +144,5 @@ theorem lift_multilinearPolynomial_eq_sum_domDomCongr (α : Perm (Fin d) → R) 
   simp [lift_multilinearPolynomial]
 
 end CommSemiring
-
-variable (R : Type*) [CommRing R]
-
-/-- The standard polynomial `S_k` is the multilinear polynomial whose coefficient at `σ` is the
-sign of `σ`, read in `R`. -/
-theorem standardPolynomial_eq_multilinearPolynomial (k : ℕ) :
-    standardPolynomial R k =
-      multilinearPolynomial fun σ : Perm (Fin k) => ((Perm.sign σ : ℤ) : R) := by
-  simp only [standardPolynomial_def, multilinearPolynomial_def, Int.cast_smul_eq_zsmul]
 
 end TauCeti
