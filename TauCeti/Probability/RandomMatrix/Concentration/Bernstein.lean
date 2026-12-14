@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomMatrix.Concentration.LaplaceTransform
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Order
+import TauCeti.Analysis.CStarAlgebra.OrderUnit
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Exponential.Order
 import TauCeti.Analysis.Matrix.Exponential.Trace
@@ -61,10 +62,10 @@ As in the master tail bound, `λ_max(Y) ≥ t` is written as the existence of an
   Bernstein inequality for the largest eigenvalue.
 * `ProbabilityTheory.iIndepFun.measureReal_le_norm_sum_le_bernstein`: the Hermitian matrix
   Bernstein inequality for the operator norm.
-* `ProbabilityTheory.iIndepFun.measureReal_le_norm_sum_le_bernstein_rectangular`: the
-  rectangular matrix Bernstein inequality.
 * `MeasureTheory.Measure.matrix_bernstein`: the same for finitely many everywhere bounded
   measurable matrices, with entrywise expectations.
+* `ProbabilityTheory.iIndepFun.measureReal_le_norm_sum_le_bernstein_rectangular`: the
+  rectangular matrix Bernstein inequality.
 
 ## References
 
@@ -280,9 +281,7 @@ theorem measureReal_le_norm_sum_le_bernstein (hind : iIndepFun X μ)
     isSelfAdjoint_sum s fun i _ ↦ IsSelfAdjoint.of_nonneg
       (MeasureTheory.integral_mul_self_nonneg (hX i))
   have hσ : ∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ ≤
-      ‖∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ‖ • (1 : Matrix n n ℂ) := by
-    rw [← Algebra.algebraMap_eq_smul_one]
-    exact hV.le_algebraMap_norm_self
+      ‖∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ‖ • (1 : Matrix n n ℂ) := hV.le_norm_smul_one
   -- The same hypotheses hold for `-Xᵢ`.
   have hneg : iIndepFun (fun i ω ↦ -X i ω) μ := hind.comp (fun _ A ↦ -A) fun _ ↦ measurable_neg
   have hσ' : ∑ i ∈ s, ∫ ω, -X i ω * -X i ω ∂μ ≤
@@ -312,6 +311,19 @@ theorem measureReal_le_norm_sum_le_bernstein (hind : iIndepFun X μ)
 
 omit [IsProbabilityMeasure μ] in
 open scoped Matrix in
+/-- The Gram product `Mᴴ M` of an almost surely bounded random rectangular matrix is integrable. -/
+private theorem integrable_conjTranspose_mul_self [IsFiniteMeasure μ] {k l : Type*} [Fintype k]
+    [Fintype l] [DecidableEq l] {M : Ω → Matrix k l ℂ} (hM : AEMeasurable M μ) {L : ℝ}
+    (hML : ∀ᵐ ω ∂μ, ‖M ω‖ ≤ L) : Integrable (fun ω ↦ (M ω)ᴴ * M ω) μ :=
+  Integrable.of_bound (C := L * L)
+    ((continuous_id.matrix_conjTranspose.matrix_mul continuous_id).comp_aestronglyMeasurable
+      hM.aestronglyMeasurable)
+    (hML.mono fun ω hω ↦ by
+      rw [Matrix.l2_opNorm_conjTranspose_mul_self]
+      exact mul_self_le_mul_self (norm_nonneg _) hω)
+
+omit [IsProbabilityMeasure μ] in
+open scoped Matrix in
 /-- The second moments of the Hermitian dilations `[[0, Zᵢᴴ], [Zᵢ, 0]]` of bounded random
 rectangular matrices are block diagonal with the Gram moments `E Zᵢᴴ Zᵢ` and `E Zᵢ Zᵢᴴ`, so their
 sum is at most `max ‖∑ᵢ E Zᵢ Zᵢᴴ‖ ‖∑ᵢ E Zᵢᴴ Zᵢ‖` times the identity. -/
@@ -323,19 +335,13 @@ private theorem sum_integral_fromBlocks_zero_conjTranspose_mul_self_le [IsFinite
       max ‖∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᴴ ∂μ‖ ‖∑ i ∈ s, ∫ ω, (Z i ω)ᴴ * Z i ω ∂μ‖ •
         (1 : Matrix (n ⊕ m) (n ⊕ m) ℂ) := by
   have hZ₁ (i : ι) : Integrable (fun ω ↦ (Z i ω)ᴴ * Z i ω) μ :=
-    Integrable.of_bound (C := L * L)
-      ((continuous_id.matrix_conjTranspose.matrix_mul continuous_id).comp_aestronglyMeasurable
-        (hZm i).aestronglyMeasurable)
-      ((hZL i).mono fun ω hω ↦ by
-        rw [Matrix.l2_opNorm_conjTranspose_mul_self]
-        exact mul_self_le_mul_self (norm_nonneg _) hω)
-  have hZ₂ (i : ι) : Integrable (fun ω ↦ Z i ω * (Z i ω)ᴴ) μ :=
-    Integrable.of_bound (C := L * L)
-      ((continuous_id.matrix_mul continuous_id.matrix_conjTranspose).comp_aestronglyMeasurable
-        (hZm i).aestronglyMeasurable)
-      ((hZL i).mono fun ω hω ↦ by
-        rw [Matrix.l2_opNorm_mul_conjTranspose_self]
-        exact mul_self_le_mul_self (norm_nonneg _) hω)
+    integrable_conjTranspose_mul_self (hZm i) (hZL i)
+  -- `Z Zᴴ` is the Gram product of `Zᴴ`, which has the same norm.
+  have hZ₂ (i : ι) : Integrable (fun ω ↦ Z i ω * (Z i ω)ᴴ) μ := by
+    simpa only [Matrix.conjTranspose_conjTranspose] using
+      integrable_conjTranspose_mul_self (M := fun ω ↦ (Z i ω)ᴴ)
+        (continuous_id.matrix_conjTranspose.measurable.comp_aemeasurable (hZm i))
+        ((hZL i).mono fun ω hω ↦ by simpa only [Matrix.l2_opNorm_conjTranspose] using hω)
   have hV : ∑ i ∈ s, ∫ ω, Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 *
       Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 ∂μ = Matrix.fromBlocks
         (∑ i ∈ s, ∫ ω, (Z i ω)ᴴ * Z i ω ∂μ) 0 0 (∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᴴ ∂μ) := by
@@ -350,13 +356,12 @@ private theorem sum_integral_fromBlocks_zero_conjTranspose_mul_self_le [IsFinite
     (integral_mul_self_nonneg (μ := μ) (ae_of_all _ fun ω ↦
       Matrix.isHermitian_fromBlocks_zero_conjTranspose (Z i ω)))
   rw [hV, ← Matrix.isHermitian_iff_isSelfAdjoint, Matrix.isHermitian_fromBlocks_iff] at hH
+  obtain ⟨h₁₁, -, -, h₂₂⟩ := hH
   rw [hV, ← Matrix.fromBlocks_one, Matrix.fromBlocks_smul, smul_zero, smul_zero,
     Matrix.fromBlocks_le_fromBlocks_iff]
-  exact ⟨(Algebra.algebraMap_eq_smul_one (R := ℝ) (A := Matrix n n ℂ) _ ▸
-      hH.1.isSelfAdjoint.le_algebraMap_norm_self).trans
+  exact ⟨h₁₁.isSelfAdjoint.le_norm_smul_one.trans
       (smul_le_smul_of_nonneg_right (le_max_right _ _) zero_le_one),
-    (Algebra.algebraMap_eq_smul_one (R := ℝ) (A := Matrix m m ℂ) _ ▸
-      hH.2.2.2.isSelfAdjoint.le_algebraMap_norm_self).trans
+    h₂₂.isSelfAdjoint.le_norm_smul_one.trans
       (smul_le_smul_of_nonneg_right (le_max_left _ _) zero_le_one)⟩
 
 omit [IsProbabilityMeasure μ] in

@@ -21,6 +21,8 @@ the Bochner integral of an integrable matrix-valued function is computed entry b
 ## Main results
 
 * `MeasureTheory.integral_matrix_apply`: `(∫ ω, F ω ∂μ) i j = ∫ ω, F ω i j ∂μ`.
+* `MeasureTheory.integrable_matrix_iff`: a matrix-valued function is integrable exactly when its
+  entries are.
 * `MeasureTheory.integral_fromBlocks`: the integral of a block matrix-valued function is the block
   matrix of the integrals of its blocks.
 * `MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_self`: integrability of a
@@ -53,6 +55,22 @@ theorem integral_matrix_apply {F : Ω → Matrix m n 𝕜}
     (∫ ω, F ω ∂μ) i j = ∫ ω, F ω i j ∂μ :=
   ((LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℝ 𝕜 i j)).integral_comp_comm hF).symm
 
+/-- A matrix-valued function is integrable for the Euclidean operator norm exactly when all its
+entries are integrable. -/
+theorem integrable_matrix_iff {F : Ω → Matrix m n 𝕜} :
+    Integrable F μ ↔ ∀ i j, Integrable (fun ω ↦ F ω i j) μ := by
+  classical
+  refine ⟨fun hF i j ↦
+    (LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℝ 𝕜 i j)).integrable_comp hF,
+    fun h ↦ ?_⟩
+  -- A matrix is the sum of its entries times the matrix units.
+  have hF : F = fun ω ↦ ∑ i, ∑ j, F ω i j • Matrix.single i j (1 : 𝕜) := by
+    ext1 ω
+    simpa only [Matrix.smul_single, smul_eq_mul, mul_one] using Matrix.matrix_eq_sum_single (F ω)
+  rw [hF]
+  exact integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
+    (h i j).smul_const _
+
 /-- The Bochner integral of a block matrix-valued function with integrable blocks is the block
 matrix of their integrals. -/
 theorem integral_fromBlocks {l o : Type*} [Fintype l] [Fintype o] [DecidableEq l]
@@ -60,34 +78,16 @@ theorem integral_fromBlocks {l o : Type*} [Fintype l] [Fintype o] [DecidableEq l
     (hA : Integrable A μ) (hB : Integrable B μ) (hC : Integrable C μ) (hD : Integrable D μ) :
     ∫ ω, Matrix.fromBlocks (A ω) (B ω) (C ω) (D ω) ∂μ =
       Matrix.fromBlocks (∫ ω, A ω ∂μ) (∫ ω, B ω ∂μ) (∫ ω, C ω ∂μ) (∫ ω, D ω ∂μ) := by
-  -- Each block enters through a continuous linear embedding into the block matrices.
-  let L₁ : Matrix m n 𝕜 →L[ℝ] Matrix (m ⊕ o) (n ⊕ l) 𝕜 := LinearMap.toContinuousLinearMap
-    { toFun := fun M ↦ Matrix.fromBlocks M 0 0 0
-      map_add' := fun M N ↦ by simp [Matrix.fromBlocks_add]
-      map_smul' := fun c M ↦ by simp [Matrix.fromBlocks_smul] }
-  let L₂ : Matrix m l 𝕜 →L[ℝ] Matrix (m ⊕ o) (n ⊕ l) 𝕜 := LinearMap.toContinuousLinearMap
-    { toFun := fun M ↦ Matrix.fromBlocks 0 M 0 0
-      map_add' := fun M N ↦ by simp [Matrix.fromBlocks_add]
-      map_smul' := fun c M ↦ by simp [Matrix.fromBlocks_smul] }
-  let L₃ : Matrix o n 𝕜 →L[ℝ] Matrix (m ⊕ o) (n ⊕ l) 𝕜 := LinearMap.toContinuousLinearMap
-    { toFun := fun M ↦ Matrix.fromBlocks 0 0 M 0
-      map_add' := fun M N ↦ by simp [Matrix.fromBlocks_add]
-      map_smul' := fun c M ↦ by simp [Matrix.fromBlocks_smul] }
-  let L₄ : Matrix o l 𝕜 →L[ℝ] Matrix (m ⊕ o) (n ⊕ l) 𝕜 := LinearMap.toContinuousLinearMap
-    { toFun := fun M ↦ Matrix.fromBlocks 0 0 0 M
-      map_add' := fun M N ↦ by simp [Matrix.fromBlocks_add]
-      map_smul' := fun c M ↦ by simp [Matrix.fromBlocks_smul] }
-  have h (P : Matrix m n 𝕜) (Q : Matrix m l 𝕜) (R : Matrix o n 𝕜) (S : Matrix o l 𝕜) :
-      Matrix.fromBlocks P Q R S = L₁ P + L₂ Q + L₃ R + L₄ S := by
-    simp [L₁, L₂, L₃, L₄, Matrix.fromBlocks_add]
-  have h₁₂ : Integrable (fun ω ↦ L₁ (A ω) + L₂ (B ω)) μ :=
-    (L₁.integrable_comp hA).add (L₂.integrable_comp hB)
-  have h₁₂₃ : Integrable (fun ω ↦ L₁ (A ω) + L₂ (B ω) + L₃ (C ω)) μ :=
-    h₁₂.add (L₃.integrable_comp hC)
-  simp only [h]
-  rw [integral_add h₁₂₃ (L₄.integrable_comp hD), integral_add h₁₂ (L₃.integrable_comp hC),
-    integral_add (L₁.integrable_comp hA) (L₂.integrable_comp hB), L₁.integral_comp_comm hA,
-    L₂.integral_comp_comm hB, L₃.integral_comp_comm hC, L₄.integral_comp_comm hD]
+  have hF : Integrable (fun ω ↦ Matrix.fromBlocks (A ω) (B ω) (C ω) (D ω)) μ :=
+    integrable_matrix_iff.2 fun
+      | .inl i, .inl j => integrable_matrix_iff.1 hA i j
+      | .inl i, .inr j => integrable_matrix_iff.1 hB i j
+      | .inr i, .inl j => integrable_matrix_iff.1 hC i j
+      | .inr i, .inr j => integrable_matrix_iff.1 hD i j
+  ext (i | i) (j | j) <;>
+    simp only [integral_matrix_apply hF, integral_matrix_apply hA, integral_matrix_apply hB,
+      integral_matrix_apply hC, integral_matrix_apply hD, Matrix.fromBlocks_apply₁₁,
+      Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂]
 
 variable {X : Ω → Matrix n n 𝕜}
 
