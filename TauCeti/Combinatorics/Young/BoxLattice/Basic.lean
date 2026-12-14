@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Order.SuccPred.Nat
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Young's lattice in an `m × n` box
@@ -117,30 +118,15 @@ theorem isRemovable_iff {l : YoungBox m n} {r : Fin m} :
 instance (l : YoungBox m n) (r : Fin m) : Decidable (l.IsRemovable r) :=
   decidable_of_iff' _ isRemovable_iff
 
-/-- Changing one value of an antitone function to a value between its neighbours keeps it
-antitone. -/
-private theorem antitone_update {ι α : Type*} [PartialOrder ι] [DecidableEq ι] [Preorder α]
-    {f : ι → α} (hf : Antitone f) {r : ι} {v : α} (hlt : ∀ s < r, v ≤ f s)
-    (hgt : ∀ t, r < t → f t ≤ v) : Antitone (update f r v) := by
-  intro s t hst
-  by_cases hs : s = r <;> by_cases ht : t = r
-  · subst hs ht
-    exact le_rfl
-  · subst hs
-    simpa [update_of_ne ht] using hgt t (lt_of_le_of_ne hst (Ne.symm ht))
-  · subst ht
-    simpa [update_of_ne hs] using hlt s (lt_of_le_of_ne hst hs)
-  · simpa only [update_of_ne hs, update_of_ne ht] using hf hst
-
 /-- Add a box to the addable row `r` of `l`: the part `l r` becomes `l r + 1`. -/
 def addCell (l : YoungBox m n) (r : Fin m) (h : l.IsAddable r) : YoungBox m n :=
-  ⟨update l.val r ⟨l.val r + 1, Nat.succ_lt_succ h.1⟩, antitone_update l.property
+  ⟨update l.val r ⟨l.val r + 1, Nat.succ_lt_succ h.1⟩, l.property.update
     (fun s hs ↦ Fin.le_def.2 (h.2 s hs)) fun _ ht ↦ Fin.le_def.2
       (Nat.le_succ_of_le (Fin.le_def.1 (l.property ht.le)))⟩
 
 /-- Remove a box from the removable row `r` of `l`: the part `l r` becomes `l r - 1`. -/
 def removeCell (l : YoungBox m n) (r : Fin m) (h : l.IsRemovable r) : YoungBox m n :=
-  ⟨update l.val r ⟨l.val r - 1, by omega⟩, antitone_update l.property
+  ⟨update l.val r ⟨l.val r - 1, by omega⟩, l.property.update
     (fun s hs ↦ Fin.le_def.2 ((Nat.sub_le _ 1).trans (Fin.le_def.1 (l.property hs.le))))
     fun t ht ↦ Fin.le_def.2 (Nat.le_sub_one_of_lt (h.2 t ht))⟩
 
