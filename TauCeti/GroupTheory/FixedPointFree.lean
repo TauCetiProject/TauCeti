@@ -10,7 +10,6 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.GroupTheory.Exponent
-import Mathlib.Order.Minimal
 import TauCeti.GroupTheory.Subgroup.Centralizer
 
 /-!
@@ -161,34 +160,6 @@ theorem eq_bot_of_disjoint_centralizer_of_mem_normalizer {M : Subgroup G} [Finit
   exact (subgroupOf_eq_bot.mp h).eq_bot_of_le le_normalizer
 
 omit [N.Normal] in
-/-- Among the subsets `s` of a subgroup `E` whose centralizer `C = N ⊓ C(s)` in a nontrivial finite
-subgroup `N` is nontrivial, one for which `C` has as few elements as possible: an element of `E`
-that does not centralize `C` centralizes no nontrivial element of `C`. -/
-private theorem exists_subset_forall_disjoint_inf_centralizer (E : Subgroup G) (hN : N ≠ ⊥) :
-    ∃ s : Set G, s ⊆ E ∧ ¬Disjoint N (centralizer s) ∧ ∀ c ∈ E,
-      c ∉ centralizer ((N ⊓ centralizer s : Subgroup G) : Set G) →
-        Disjoint (N ⊓ centralizer s) (centralizer {c}) := by
-  obtain ⟨s, hs⟩ := exists_minimalFor_of_wellFoundedLT
-    (fun s : Set G ↦ s ⊆ E ∧ ¬Disjoint N (centralizer s))
-    (fun s ↦ Nat.card ↥(N ⊓ centralizer s)) ⟨∅, Set.empty_subset _, by
-      rwa [centralizer_eq_top_iff_subset.mpr (Set.empty_subset _), disjoint_top]⟩
-  refine ⟨s, hs.prop.1, hs.prop.2, fun c hc hcC ↦ ?_⟩
-  have : Finite ↥(N ⊓ centralizer s) :=
-    Finite.of_injective _ (inclusion_injective (inf_le_left : N ⊓ centralizer s ≤ N))
-  -- Otherwise the centralizer of `insert c s` in `N` is nontrivial, hence all of `C`.
-  by_contra hdis
-  have hdis' : ¬Disjoint N (centralizer (insert c s)) := fun h ↦
-    hdis (disjoint_def.mpr fun hn hnc ↦ disjoint_def.mp h hn.1 (mem_centralizer_iff.mpr
-      (Set.forall_mem_insert.mpr ⟨mem_centralizer_iff.mp hnc c rfl,
-        mem_centralizer_iff.mp hn.2⟩)))
-  have heq := eq_of_le_of_card_ge
-    (inf_le_inf_left N (centralizer_le (Set.subset_insert c s)))
-    (hs.le ⟨Set.insert_subset hc hs.prop.1, hdis'⟩)
-  refine hcC (mem_centralizer_iff.mpr fun y hy ↦ ?_)
-  have hy' : y ∈ N ⊓ centralizer (insert c s) := heq ▸ hy
-  exact (mem_centralizer_iff.mp hy'.2 c (Set.mem_insert c s)).symm
-
-omit [N.Normal] in
 /-- **A group of exponent two acting on a finite subgroup.** Let `E` be a subgroup of a group
 such that every element of `E` squares to `1`, and let `N` be a nontrivial finite subgroup
 normalized by `E`. Then some subgroup `F` of `E`, equal to `E` or of index two in it, centralizes
@@ -202,7 +173,7 @@ theorem exists_le_and_not_disjoint_centralizer_and_relIndex_dvd_two {E : Subgrou
       (fun c ↦ orderOf_dvd_of_pow_eq_one (Subtype.ext (hE c c.property))) ⟨a, ha⟩ ⟨b, hb⟩).eq
   -- Among the nontrivial centralizers `N ⊓ C(s)` in `N` of subsets `s` of `E`, let `C` be one
   -- with as few elements as possible, and let `F` consist of the elements of `E` centralizing `C`.
-  obtain ⟨s, hsE, hsN, step⟩ := exists_subset_forall_disjoint_inf_centralizer E hN
+  obtain ⟨s, hsE, hsN, step⟩ := exists_subset_forall_disjoint_inf_centralizer (E : Set G) hN
   have : Finite ↥(N ⊓ centralizer s) :=
     Finite.of_injective _ (inclusion_injective (inf_le_left : N ⊓ centralizer s ≤ N))
   -- Every element of `E` normalizes `N` and centralizes `s`, so it normalizes `C`.
