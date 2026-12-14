@@ -51,7 +51,7 @@ Hecke operators commute on the `L`-fixed vectors of `ρ`, and split places `u_x`
 
 * `Representation.localSplitHeckeFamily_inl` and `Representation.localSplitHeckeFamily_inr`:
   evaluation of `localSplitHeckeFamily` on local and split indices.
-* `Representation.coe_restrictLocalSplitHeckeFamily`,
+* `Representation.coe_restrictLocalSplitHeckeFamily_apply`,
   `Representation.restrictLocalSplitHeckeFamily_inl`,
   `Representation.restrictLocalSplitHeckeFamily_inr`, and
   `Representation.restrictLocalSplitHeckeFamily_inr_eq_splitHeckeOperatorRestrict`: evaluation and
@@ -125,7 +125,7 @@ noncomputable def restrictLocalSplitHeckeFamily
 
 /-- Evaluation of `restrictLocalSplitHeckeFamily` at any index `idx`. -/
 @[simp]
-theorem coe_restrictLocalSplitHeckeFamily
+theorem coe_restrictLocalSplitHeckeFamily_apply
     (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
     (a : H →* finiteAdelicUnitaryGroup E (Fin n))
     (L : Subgroup (finiteAdelicUnitaryGroup E (Fin n))) (L₀ : Subgroup H) (F : J → H → A)
@@ -153,7 +153,7 @@ theorem restrictLocalSplitHeckeFamily_inl
       (heckeOperator (ρ.comp a) L₀ (F j)).restrict
         (fun _ hv ↦ localSplitHeckeFamily_inl ρ a L₀ F hu j ▸ hmaps (.inl j) hv) :=
   LinearMap.ext fun v ↦ Subtype.ext (by
-    simp only [coe_restrictLocalSplitHeckeFamily, localSplitHeckeFamily_inl,
+    simp only [coe_restrictLocalSplitHeckeFamily_apply, localSplitHeckeFamily_inl,
       LinearMap.coe_restrict_apply])
 
 /-- Endomorphism-level identification of `restrictLocalSplitHeckeFamily` at a split spherical index
@@ -171,7 +171,7 @@ theorem restrictLocalSplitHeckeFamily_inr
       (ρ.splitHeckeOperator (u x) (hu x) i).restrict
         (fun _ hv ↦ localSplitHeckeFamily_inr ρ a L₀ F hu x i ▸ hmaps (.inr (x, i)) hv) :=
   LinearMap.ext fun v ↦ Subtype.ext (by
-    simp only [coe_restrictLocalSplitHeckeFamily, localSplitHeckeFamily_inr,
+    simp only [coe_restrictLocalSplitHeckeFamily_apply, localSplitHeckeFamily_inr,
       LinearMap.coe_restrict_apply])
 
 /-- On a level `L` containing `K_{u x}` and integral at `{u x, (u x).conjPlace}`, the restricted
@@ -305,7 +305,8 @@ theorem isCommutingLocalSplitHeckeFamily_of_isLocalRetraction
   refine ⟨h_mapsTo, fun idx₁ idx₂ ↦ ?_⟩
   rcases idx₁ with i | ⟨x, m⟩ <;> rcases idx₂ with j | ⟨y, m'⟩
   · refine LinearMap.ext fun v ↦ Subtype.ext ?_
-    simp only [mul_apply_eq_comp, coe_restrictLocalSplitHeckeFamily, localSplitHeckeFamily_inl]
+    simp only [mul_apply_eq_comp, coe_restrictLocalSplitHeckeFamily_apply,
+      localSplitHeckeFamily_inl]
     exact h_comm i j v v.property
   · exact (h_mixed i y m').symm
   · exact h_mixed j x m
@@ -366,7 +367,7 @@ theorem exists_isLocalSplitHeckeRelation
   · rintro k t φ ⟨s, rfl, hs⟩; exact hs k
   · rintro k t φ ⟨s, rfl, hs⟩ i j hprod
     refine ⟨s, LinearMap.ext fun v ↦ Subtype.ext ?_, hs⟩
-    simp only [mul_apply_eq_comp, family, coe_restrictLocalSplitHeckeFamily,
+    simp only [mul_apply_eq_comp, family, coe_restrictLocalSplitHeckeFamily_apply,
       localSplitHeckeFamily_inl]
     exact hprod (s v) (s v).property
   · rintro k t φ ⟨s, rfl, hs⟩ x m hC
