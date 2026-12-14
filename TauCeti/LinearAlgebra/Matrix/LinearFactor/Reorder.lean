@@ -8,8 +8,8 @@ module
 public import Mathlib.GroupTheory.Perm.Basic
 public import TauCeti.LinearAlgebra.Matrix.LinearFactor.Swap
 public import TauCeti.RingTheory.MvPolynomial.RationalMap
-import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 import TauCeti.GroupTheory.Perm.Fin
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 
 /-!
 # Multi-factor reordering of linear matrix polynomials
@@ -19,11 +19,11 @@ If two tuples `A` and `B` have the same ordered product of monic linear factors 
 (`TauCeti.eq_of_linearFactorProd_eq`). In particular, the product determines the factors when
 their ordered characteristic polynomials are prescribed and pairwise coprime
 (`TauCeti.eq_of_linearFactorProd_eq_of_charpoly_eq`).
-Over a field `K`, composing `Matrix.factorSwap` along any word `l : List (Fin m)` of adjacent
-transpositions gives the polynomial presentation `TauCeti.swapWordPresentation m n K l` and action
-`TauCeti.swapWord l`; choosing a word for `σ` gives `Equiv.Perm.permRefactorPresentation σ n K` and
-`Equiv.Perm.permRefactor σ`. The chosen word determines `permRefactorPresentation`'s Zariski-open
-domain, which contains diagonal tuples with pairwise disjoint spectra, and
+Over a field `K`, `TauCeti.swapWord l` applies successive adjacent swaps along a word
+`l : List (Fin m)` on the domain of `TauCeti.swapWordPresentation m n K l`. Outside that domain
+it returns the zero tuple. Choosing a word for `σ` gives `Equiv.Perm.permRefactorPresentation σ n K`
+and `Equiv.Perm.permRefactor σ`. The chosen word determines the Zariski-open domain of
+`permRefactorPresentation`, which contains diagonal tuples with pairwise disjoint spectra, and
 `permRefactor_eq_swapWord` identifies `σ.permRefactor X` with `swapWord l X` for any word `l`
 representing `σ` when `X` lies in both presentation domains and its characteristic polynomials
 are pairwise coprime. The uniqueness, composition, and inversion laws require pairwise coprime
@@ -129,19 +129,13 @@ def tuplePointEquiv {d : ℕ} {n R : Type*} :
 
 private noncomputable def univMat {m : ℕ} {n K : Type*} [Field K] (j : Fin (m + 1)) :
     Matrix n n (MvPolynomial (Fin (m + 1) × n × n) K) :=
-  (Matrix.mvPolynomialX n n K).map (MvPolynomial.rename fun p ↦ (j, p))
+  (Matrix.mvPolynomialX n n K).map (MvPolynomial.rename (Prod.mk j))
 
 private theorem eval_univMat {m : ℕ} {n K : Type*} [Field K]
     (X : Fin (m + 1) → Matrix n n K) (j : Fin (m + 1)) :
     (univMat j).map (MvPolynomial.eval (tuplePointEquiv X)) = X j := by
-  rw [univMat, Matrix.map_map]
-  have hcomp :
-      MvPolynomial.eval (tuplePointEquiv X) ∘ MvPolynomial.rename (fun p : n × n ↦ (j, p)) =
-        MvPolynomial.eval₂ (RingHom.id K) (fun p : n × n ↦ X j p.1 p.2) := by
-    funext p
-    rw [Function.comp_apply, MvPolynomial.eval_rename_prod_mk, MvPolynomial.eval₂_id]
-    simp only [tuplePointEquiv_apply]
-  rw [hcomp, Matrix.mvPolynomialX_map_eval₂]
+  rw [univMat, show tuplePointEquiv X = _ from funext (tuplePointEquiv_apply X)]
+  exact Matrix.mvPolynomialX_map_rename_eval X j
 
 end Coordinates
 section AdjacentSwap
@@ -164,6 +158,7 @@ noncomputable def adjacentSwap {m : ℕ} (k : Fin m) (X : Fin (m + 1) → Matrix
   simp [adjacentSwap, Function.update_of_ne Fin.castSucc_lt_succ.ne.symm]
 
 /-- Entries of `adjacentSwap k X` away from `k.castSucc` and `k.succ` are unchanged. -/
+@[simp]
 theorem adjacentSwap_of_ne {m : ℕ} (k : Fin m) (X : Fin (m + 1) → Matrix n n K)
     {i : Fin (m + 1)} (hi1 : i ≠ k.castSucc) (hi2 : i ≠ k.succ) :
     adjacentSwap k X i = X i := by simp [adjacentSwap, hi1, hi2]
@@ -471,7 +466,7 @@ private theorem swapWord_reverse_aux {m : ℕ} (l : List (Fin m)) {X : Fin (m + 
       ⟨hsingle, by rwa [hsingle_eval]⟩
     exact ⟨hdom, by rw [swapWord_append_of_mem_dom _ _ hdom, hsingle_eval, hcancel]⟩
 
-/-- The result of a swap word lies in the domain of the reversed word. -/
+/-- For an input in a swap word's domain, the result lies in the domain of the reversed word. -/
 theorem mem_dom_swapWordPresentation_reverse {m : ℕ} (l : List (Fin m))
     {X : Fin (m + 1) → Matrix n n K}
     (hx : tuplePointEquiv X ∈ (swapWordPresentation m n K l).dom) :
@@ -596,6 +591,28 @@ theorem swapWord_fromBlocks {p : Type*} [Fintype p] [DecidableEq p]
     exact ⟨hdom, by rw [swapWord_append l k hdom, hev,
       adjacentSwap_fromBlocks k _ _ hcan, swapWord_append l k h1, swapWord_append l k h2]⟩
 
+/-- If a block-diagonal tuple lies in the domain of a swap word, each block tuple lies
+in the domain and the word acts blockwise. -/
+theorem swapWord_fromBlocks_of_mem_dom {p : Type*} [Fintype p] [DecidableEq p] {m : ℕ}
+    (l : List (Fin m)) {X₁ : Fin (m + 1) → Matrix n n K} {X₂ : Fin (m + 1) → Matrix p p K}
+    (hx : tuplePointEquiv (fun i ↦ fromBlocks (X₁ i) 0 0 (X₂ i)) ∈
+      (swapWordPresentation m (n ⊕ p) K l).dom) :
+    (tuplePointEquiv X₁ ∈ (swapWordPresentation m n K l).dom ∧
+      tuplePointEquiv X₂ ∈ (swapWordPresentation m p K l).dom) ∧
+    swapWord l (fun i ↦ fromBlocks (X₁ i) 0 0 (X₂ i)) =
+      fun i ↦ fromBlocks (swapWord l X₁ i) 0 0 (swapWord l X₂ i) := by
+  induction l using List.reverseRecOn with
+  | nil => simp
+  | append_singleton l k ih =>
+    obtain ⟨hl, hcan⟩ := (mem_dom_swapWordPresentation_append l k).1 hx
+    obtain ⟨⟨hl₁, hl₂⟩, hev⟩ := ih hl
+    rw [hev] at hcan
+    obtain ⟨hc₁, hc₂⟩ := (canSwap_fromBlocks_iff hcan.sylvesterDet_ne_zero).1 hcan
+    have h₁ := (mem_dom_swapWordPresentation_append l k).2 ⟨hl₁, hc₁⟩
+    have h₂ := (mem_dom_swapWordPresentation_append l k).2 ⟨hl₂, hc₂⟩
+    exact ⟨⟨h₁, h₂⟩, by rw [swapWord_append l k hx, hev,
+      adjacentSwap_fromBlocks k _ _ hcan, swapWord_append l k h₁, swapWord_append l k h₂]⟩
+
 /-- Diagonal tuples with pairwise disjoint spectra lie in the domain of every swap word, which
 acts on such a tuple by permuting its factors. -/
 theorem swapWord_diagonal {m : ℕ} (l : List (Fin m))
@@ -697,6 +714,12 @@ theorem permRefactor_def {d : ℕ} (σ : Equiv.Perm (Fin d)) (X : Fin d → Matr
 @[simp] theorem permRefactor_one {d : ℕ} (X : Fin d → Matrix n n K) :
     (1 : Perm (Fin d)).permRefactor X = X := by
   simp [permRefactor_def]
+
+/-- On the selected pair's swap domain, an adjacent transposition refactors by a single swap. -/
+theorem permRefactor_swap {m : ℕ} (k : Fin m) {X : Fin (m + 1) → Matrix n n K}
+    (h : CanSwap (X k.castSucc) (X k.succ)) :
+    (Equiv.swap k.castSucc k.succ).permRefactor X = adjacentSwap k X := by
+  rw [permRefactor_def, permRefactorPresentation_swap, eval_adjacentSwapPresentation k h]
 
 private theorem permRefactor_succ {m : ℕ} (σ : Perm (Fin (m + 1)))
     (X : Fin (m + 1) → Matrix n n K) : σ.permRefactor X = swapWord σ.permRefactorWord X := (rfl)
@@ -855,6 +878,20 @@ theorem permRefactor_fromBlocks {p : Type*} [Fintype p] [DecidableEq p] {d : ℕ
     rw [permRefactorPresentation_succ, permRefactor_succ, permRefactor_succ, permRefactor_succ]
     rw [permRefactorPresentation_succ] at h1 h2
     exact swapWord_fromBlocks _ hcop h1 h2
+
+/-- If a block-diagonal tuple lies in the permutation presentation's domain, both block tuples
+lie in the corresponding domains. -/
+theorem mem_dom_permRefactorPresentation_fromBlocks {p : Type*} [Fintype p] [DecidableEq p] {d : ℕ}
+    (σ : Equiv.Perm (Fin d)) {X₁ : Fin d → Matrix n n K} {X₂ : Fin d → Matrix p p K}
+    (hx : tuplePointEquiv (fun i ↦ fromBlocks (X₁ i) 0 0 (X₂ i)) ∈
+      (σ.permRefactorPresentation (n ⊕ p) K).dom) :
+    tuplePointEquiv X₁ ∈ (σ.permRefactorPresentation n K).dom ∧
+      tuplePointEquiv X₂ ∈ (σ.permRefactorPresentation p K).dom := by
+  cases d with
+  | zero => simp [permRefactorPresentation]
+  | succ m =>
+    simp only [permRefactorPresentation_succ] at hx ⊢
+    exact (swapWord_fromBlocks_of_mem_dom σ.permRefactorWord hx).1
 
 end PermRefactor
 

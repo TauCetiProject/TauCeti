@@ -79,6 +79,15 @@ namespace Matrix
 
 open MvPolynomial Finset
 
+/-- Evaluating the generic matrix with variables renamed into block `j` at the entries
+of a matrix family `A` gives the matrix `A j`. -/
+theorem mvPolynomialX_map_rename_eval {ι m n R : Type*} [CommSemiring R]
+    (A : ι → Matrix m n R) (j : ι) :
+    ((mvPolynomialX m n R).map (rename (Prod.mk j))).map
+        (MvPolynomial.eval fun p : ι × m × n ↦ A p.1 p.2.1 p.2.2) = A j := by
+  ext i k
+  simp only [map_apply, mvPolynomialX_apply, rename_X, eval_X]
+
 section Degree
 
 variable {R σ n : Type*} [CommRing R] [Fintype n] [DecidableEq n]

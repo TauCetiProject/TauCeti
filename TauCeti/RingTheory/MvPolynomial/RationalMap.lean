@@ -17,7 +17,7 @@ A polynomial presentation `TauCeti.RationalMapPresentation σ τ R` of an affine
 Zariski-open locus where `denom ≠ 0`, whose complement is Zariski-closed
 (`RationalMapPresentation.isClosed_compl_dom`). A zero denominator gives an empty domain.
 Composition uses homogenized substitution via
-`MvPolynomial.homogenizeEquiv` and scales by `f.denom` so that
+`MvPolynomial.homogenizeEquiv` and scales by `f.denom`. Over a field,
 `(g.comp f).dom = {x ∈ f.dom | f.eval x ∈ g.dom}`.
 
 ## Main definitions
@@ -93,7 +93,7 @@ noncomputable def id (σ R : Type*) [CommSemiring R] : RationalMapPresentation �
   ext t; simp [id]
 
 /-- Composition of rational map presentations by homogenized substitution into `g` with
-denominator `f.denom`, scaled by `f.denom` so that
+denominator `f.denom`, scaled by `f.denom`. Over a field,
 `x ∈ (g.comp f).dom ↔ x ∈ f.dom ∧ f.eval x ∈ g.dom`. -/
 noncomputable def comp {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
     (g : RationalMapPresentation τ υ R) (f : RationalMapPresentation σ τ R) :
@@ -117,12 +117,14 @@ noncomputable def comp {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
 @[simp] theorem mem_dom_comp_iff {σ τ υ K : Type*} [Field K] [Fintype υ]
     (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) (x : σ → K) :
     x ∈ (g.comp f).dom ↔ x ∈ f.dom ∧ f.eval x ∈ g.dom := by
-  dsimp [comp]; rw [mem_dom_iff, map_mul, mul_ne_zero_iff]
+  rw [mem_dom_iff, mem_dom_iff f x, mem_dom_iff g (f.eval x)]
+  dsimp only [comp]
+  rw [map_mul, mul_ne_zero_iff]
   refine and_congr_right fun hx ↦ ?_
   have hfun : (fun t ↦ MvPolynomial.eval x (f.num t) / MvPolynomial.eval x f.denom) = f.eval x :=
     funext fun t ↦ (f.eval_apply x t).symm
   rw [eval_aeval_homogenizeEquiv _ _ _ hx, mul_ne_zero_iff,
-    and_iff_right (pow_ne_zero _ hx), hfun, mem_dom_iff]
+    and_iff_right (pow_ne_zero _ hx), hfun]
 
 /-- On the domain of `g.comp f`, evaluating the composite equals `g.eval (f.eval x)`. -/
 theorem eval_comp {σ τ υ K : Type*} [Field K] [Fintype υ]
@@ -137,6 +139,37 @@ theorem eval_comp {σ τ υ K : Type*} [Field K] [Fintype υ]
   have hpow := pow_ne_zero
     (max g.denom.totalDegree (Finset.univ.sup fun v ↦ (g.num v).totalDegree)) hxf
   field_simp [hxf, hpow, hxg]
+
+/-- Composing on the left with the identity preserves the domain. -/
+@[simp] theorem dom_id_comp {σ τ K : Type*} [Field K] [Fintype τ]
+    (f : RationalMapPresentation σ τ K) : ((id τ K).comp f).dom = f.dom := by
+  ext x
+  simp
+
+/-- Composing on the left with the identity preserves evaluation on the original domain. -/
+theorem eval_id_comp {σ τ K : Type*} [Field K] [Fintype τ]
+    (f : RationalMapPresentation σ τ K) {x : σ → K} (hx : x ∈ f.dom) :
+    ((id τ K).comp f).eval x = f.eval x := by
+  rw [eval_comp _ f (by simpa using hx), eval_id]
+
+/-- Regrouping a composition of three presentations preserves the domain. -/
+theorem dom_comp_assoc {σ τ υ ω K : Type*} [Field K] [Fintype υ] [Fintype ω]
+    (h : RationalMapPresentation υ ω K) (g : RationalMapPresentation τ υ K)
+    (f : RationalMapPresentation σ τ K) : (h.comp (g.comp f)).dom = ((h.comp g).comp f).dom := by
+  ext x
+  simp only [mem_dom_comp_iff, ← and_assoc]
+  refine and_congr_right fun hfg ↦ ?_
+  rw [eval_comp g f ((mem_dom_comp_iff g f x).2 hfg)]
+
+/-- Regrouping a composition of three presentations preserves evaluation on the common domain. -/
+theorem eval_comp_assoc {σ τ υ ω K : Type*} [Field K] [Fintype υ] [Fintype ω]
+    (h : RationalMapPresentation υ ω K) (g : RationalMapPresentation τ υ K)
+    (f : RationalMapPresentation σ τ K) {x : σ → K} (hx : x ∈ (h.comp (g.comp f)).dom) :
+    (h.comp (g.comp f)).eval x = ((h.comp g).comp f).eval x := by
+  have hx' := dom_comp_assoc h g f ▸ hx
+  obtain ⟨hgf, _⟩ := (mem_dom_comp_iff h (g.comp f) x).1 hx
+  obtain ⟨_, hhg⟩ := (mem_dom_comp_iff (h.comp g) f x).1 hx'
+  rw [eval_comp h _ hx, eval_comp g f hgf, eval_comp _ f hx', eval_comp h g hhg]
 
 end RationalMapPresentation
 

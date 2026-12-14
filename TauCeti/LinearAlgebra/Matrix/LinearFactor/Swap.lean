@@ -90,10 +90,10 @@ def sylvesterAdj (Y X : Matrix n n R) : Matrix n n R :=
 theorem mul_sylvesterAdj_sub_sylvesterAdj_mul (Y X : Matrix n n R) :
     Y * sylvesterAdj Y X - sylvesterAdj Y X * X = sylvesterDet Y X • 1 := by
   apply transpose_injective; rw [← vec_inj, ← sylvesterOpMatrix_mulVec]
-  have h1 : vec (1 : Matrix n n R) = Function.uncurry (1 : Matrix n n R) := by
-    ext ⟨i, j⟩; simp [Function.uncurry, Matrix.one_apply, eq_comm]
-  rw [transpose_smul, transpose_one, vec_smul, h1, sylvesterDet]
-  exact mulVec_cramer (sylvesterOpMatrix Y X) (Function.uncurry (1 : Matrix n n R))
+  rw [transpose_smul, vec_smul]
+  simpa only [vec_eq_uncurry, transpose_apply, sylvesterAdj, of_apply,
+    Function.uncurry_curry, sylvesterDet] using
+    mulVec_cramer (sylvesterOpMatrix Y X) (Function.uncurry (1 : Matrix n n R))
 
 /-- The Sylvester determinant is a unit exactly when the Sylvester operator is invertible. -/
 theorem isUnit_sylvesterDet_iff_isUnit_mulLeft_sub_mulRight (Y X : Matrix n n R) :
@@ -101,9 +101,7 @@ theorem isUnit_sylvesterDet_iff_isUnit_mulLeft_sub_mulRight (Y X : Matrix n n R)
   let e : Matrix n n R ≃ₗ[R] (n × n → R) := (LinearEquiv.curry R R n n).symm
   have he (A : Matrix n n R) : e A = vec Aᵀ := calc
     e A = Function.uncurry A := congrFun (LinearEquiv.coe_curry_symm R R n n) A
-    _ = vec Aᵀ := by
-      funext ⟨i, j⟩
-      simp only [Function.uncurry, vec, transpose_apply]
+    _ = vec Aᵀ := by simp only [vec_eq_uncurry, transpose_apply]
   have hcomp : toLinAlgEquiv' (sylvesterOpMatrix Y X) ∘ₗ e.toLinearMap =
       e.toLinearMap ∘ₗ (LinearMap.mulLeft R Y - LinearMap.mulRight R X) := by
     refine LinearMap.ext fun A ↦ ?_
@@ -392,9 +390,8 @@ theorem canSwap_fromBlocks_iff {X₁ Y₁ : Matrix n n K} {X₂ Y₂ : Matrix m 
     (h : sylvesterDet (fromBlocks Y₁ 0 0 Y₂) (fromBlocks X₁ 0 0 X₂) ≠ 0) :
     CanSwap (fromBlocks X₁ 0 0 X₂) (fromBlocks Y₁ 0 0 Y₂) ↔ CanSwap X₁ Y₁ ∧ CanSwap X₂ Y₂ := by
   obtain ⟨h₁, h₂⟩ := sylvesterDet_ne_zero_of_fromBlocks h
-  rw [canSwap_iff_det_sylvesterSol_ne_zero, sylvesterSol_fromBlocks h, det_fromBlocks_zero₂₁,
-    mul_ne_zero_iff, and_iff_right h, canSwap_iff_det_sylvesterSol_ne_zero, and_iff_right h₁,
-    canSwap_iff_det_sylvesterSol_ne_zero, and_iff_right h₂]
+  simp only [canSwap_iff_det_sylvesterSol_ne_zero, sylvesterSol_fromBlocks h,
+    det_fromBlocks_zero₂₁, mul_ne_zero_iff, and_iff_right h, and_iff_right h₁, and_iff_right h₂]
 
 /-- On the combined swap domain, `factorSwap` acts blockwise on block-diagonal matrices. -/
 theorem factorSwap_fromBlocks {X₁ Y₁ : Matrix n n K} {X₂ Y₂ : Matrix m m K}
