@@ -135,6 +135,7 @@ theorem interval_shift_iff (I : Set ℝ) (n : ℤ) (E : C) :
 
 /-- Shifting an object by `n` translates its phase range by `n`. The translated set
 is written in the normal form of `Set.image_add_right`. -/
+@[simp high]
 theorem interval_preimage_add_neg_shift_iff (I : Set ℝ) (n : ℤ) (E : C) :
     s.interval ((· + -(n : ℝ)) ⁻¹' I) (E⟦n⟧) ↔ s.interval I E := by
   rw [s.interval_shift_iff]
