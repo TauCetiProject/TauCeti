@@ -330,7 +330,8 @@ private lemma slice {κ : Z → Measure E} (hκ : Measurable κ) (hmass : ∫⁻
       ∀ ⦃φ : ℝ × E → ℝ⦄, ContDiff ℝ 1 φ → HasCompactSupport φ →
         ∫ x, fderiv ℝ φ (t, x) (1, w x) ∂ρ.bind κ =
           ∫ z, ∫ x, fderiv ℝ φ (t, x) (1, U z x) ∂κ z ∂ρ := by
-  obtain ⟨η, _, hηκ⟩ := ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq hκ hmass
+  obtain ⟨η, _, hηκ⟩ := ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq hκ
+    (ae_lt_top ((Measure.measurable_coe .univ).comp hκ) hmass.ne)
   have hbind : ρ.bind η = ρ.bind κ := Measure.bind_congr_right hηκ
   obtain ⟨h₁, h₂, h₃⟩ := slice_of_kernel η
     ((lintegral_congr_ae (hηκ.mono fun z hz ↦ by simp only [hz])).trans_lt hmass) hU
@@ -579,7 +580,8 @@ private lemma lintegral_eNorm_sub_sq_slice {κ : Z → Measure E} (hκ : Measura
     {v : E → E} (hv : Measurable v) :
     ∫⁻ z, ∫⁻ x, ‖v x - U z x‖ₑ ^ 2 ∂κ z ∂ρ =
       ∫⁻ x, ‖v x - w x‖ₑ ^ 2 ∂ρ.bind κ + ∫⁻ z, ∫⁻ x, ‖w x - U z x‖ₑ ^ 2 ∂κ z ∂ρ := by
-  obtain ⟨η, _, hηκ⟩ := ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq hκ hmass
+  obtain ⟨η, _, hηκ⟩ := ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq hκ
+    (ae_lt_top ((Measure.measurable_coe .univ).comp hκ) hmass.ne)
   have hbind : ρ.bind η = ρ.bind κ := Measure.bind_congr_right hηκ
   have hL (F : Z → E → ℝ≥0∞) : ∫⁻ z, ∫⁻ x, F z x ∂η z ∂ρ = ∫⁻ z, ∫⁻ x, F z x ∂κ z ∂ρ :=
     lintegral_congr_ae (hηκ.mono fun z hz ↦ by simp only [hz])

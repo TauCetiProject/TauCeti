@@ -15,7 +15,7 @@ have no uniform bound. Normalizing by one plus the total mass gives a bounded ke
 original kernel is recovered by a finite measurable density. `Kernel.normalize` also applies
 to arbitrary kernels, sending infinite-mass slices to zero, so it can be used with families
 that are only almost everywhere finite. A measurable family of measures whose total masses are
-integrable agrees almost everywhere with a kernel of finite measures
+almost everywhere finite agrees almost everywhere with a kernel of finite measures
 (`TauCeti.ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq`). This allows the parametric
 integration API to apply to random finite measures without artificial deterministic bounds.
 -/
@@ -76,10 +76,11 @@ open _root_.ProbabilityTheory
 
 variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
 
-/-- A measurable family `κ` of measures whose total masses are integrable agrees `μ`-almost
-everywhere with a kernel of finite measures: replace `κ a` by `0` where it is infinite. -/
+/-- A measurable family `κ` of measures whose total masses are `μ`-almost everywhere finite agrees
+`μ`-almost everywhere with a kernel of finite measures: replace `κ a` by `0` where it is
+infinite. -/
 theorem exists_isFiniteMeasure_ae_eq {κ : α → Measure β} (hκ : Measurable κ)
-    (hmass : ∫⁻ a, κ a Set.univ ∂μ < ∞) :
+    (hfin : ∀ᵐ a ∂μ, κ a Set.univ < ∞) :
     ∃ η : Kernel α β, (∀ a, IsFiniteMeasure (η a)) ∧ ∀ᵐ a ∂μ, η a = κ a := by
   have hκu : Measurable fun a ↦ κ a Set.univ := (Measure.measurable_coe .univ).comp hκ
   have hS : MeasurableSet {a | κ a Set.univ < ∞} := measurableSet_lt hκu measurable_const
@@ -90,7 +91,7 @@ theorem exists_isFiniteMeasure_ae_eq {κ : α → Measure β} (hκ : Measurable 
   · rw [hη]
     split_ifs with ha
     exacts [⟨ha⟩, inferInstance]
-  · filter_upwards [ae_lt_top hκu hmass.ne] with a ha
+  · filter_upwards [hfin] with a ha
     simp [hη, ha]
 
 end TauCeti.ProbabilityTheory.Kernel
