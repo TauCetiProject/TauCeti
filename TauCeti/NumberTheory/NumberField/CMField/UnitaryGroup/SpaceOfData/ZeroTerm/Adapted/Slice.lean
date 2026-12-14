@@ -28,7 +28,9 @@ Superposing translates of the vacuum gives the slices of `ω(g) f` for every `f`
   adapted to `t` and `θ ≠ 0` there is `c ≠ 0` with `(ω(g) vac)[x] = c |vac(t* x)|² vac₀`.
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_ne_zero_slice_dataWeilRep_eq_integral`: for `g`
   adapted to `t` and `θ ≠ 0` there is `c ≠ 0` with
-  `(ω(g) f)[x] = c ∫ ⟨ϱ(y) vac, f⟩ β_1(x + (x + a_y), b_y) |vac(t*(x + a_y))|² ϱ(w_y) vac₀ dμ(y)`.
+  `(ω(g) f)[x] = c ∫ ⟨ϱ(y) vac, f⟩ β_1(x + (x + a_y), b_y) |vac(t*(x + a_y))|² ϱ(w_y) vac₀ dλ(y)`,
+  where `a_y`, `w_y`, `b_y` are the coordinates of `g y` in the splitting and `λ` is the measure
+  `W.vacuumMeasure n` of the adelic vacuum on `𝔸^n`.
 
 ## References
 
@@ -102,8 +104,9 @@ include hθ h₄ h₇ hθ₀ in
 /-- **The slices of a moved vector.** Let `g` be adapted to `t`, `θ ≠ 0`, and write
 `g y = x⁻¹(l a_y + ι x₀ w_y + k b_y)` in the coordinates `lCoordVec`, `ιCoordVec` and
 `kCoordVec` of the splitting. There is `c ≠ 0` with
-`(ω(g) f)[x] = c ∫ ⟨ϱ(y) vac, f⟩ β_1(x + (x + a_y), b_y) |vac(t*(x + a_y))|² ϱ(w_y) vac₀ dμ(y)`
-for all `x` and `f`. Here `E` contains primitive fourth and seventh roots of unity, `θ` is
+`(ω(g) f)[x] = c ∫ ⟨ϱ(y) vac, f⟩ β_1(x + (x + a_y), b_y) |vac(t*(x + a_y))|² ϱ(w_y) vac₀ dλ(y)`
+for all `x` and `f`, where `λ` is the measure `W.vacuumMeasure n` of the adelic vacuum on `𝔸^n`.
+Here `E` contains primitive fourth and seventh roots of unity, `θ` is
 invariant under the rational vectors of `V`, `θ₀` is a theta functional of `V₀` for a
 right-invariant probability measure on the core quotient, and the slices are taken against a
 right-invariant probability measure `μ` on `𝔸^p / E^p`. -/
