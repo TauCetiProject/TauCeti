@@ -118,8 +118,8 @@ theorem signVariations_le_one_of_coeff_pos_imp_nonneg {P : R[X]}
       have := List.range'_append_1 (s := 0) (m := K) (n := P.natDegree + 1 - K)
       rw [List.range_eq_range', List.range_eq_range']
       simpa [Nat.add_sub_cancel' hK] using this.symm
-    rw [signVariations, coeffList_of_ne_zero hP, hsplit, List.reverse_append, List.map_append,
-      List.signVariations_append]
+    simp only [signVariations, coeffList_of_ne_zero hP, hsplit, List.reverse_append,
+      List.map_append, List.signVariations_append]
     have h1 : (List.map P.coeff (List.range' K (P.natDegree + 1 - K)).reverse).signVariations =
         0 := by
       refine List.signVariations_eq_zero_of_forall_nonneg fun x hx => ?_

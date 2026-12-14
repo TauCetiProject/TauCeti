@@ -68,8 +68,9 @@ theorem map_X_sq_sub_C_mul_X_add_C_eq_mul_star (z : QuadraticAlgebra R (-1) 0) :
     rw [← algebraMap_norm_eq_mul_star, norm_def]
     congr 1
     ring
-  rw [Polynomial.map_add, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow, map_X,
-    map_C, map_C, h1, h2, Polynomial.C_add, Polynomial.C_mul]
+  simp only [Polynomial.map_add, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow,
+    map_X, map_C, h1, h2]
+  simp only [Polynomial.C_add, Polynomial.C_mul]
   ring
 
 end CommRing

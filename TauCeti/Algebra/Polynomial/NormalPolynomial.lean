@@ -148,6 +148,11 @@ omit [LinearOrder R] in
 private theorem cz_natCast (p : R[X]) (n : ℕ) : cz p n = p.coeff n := by
   simp [cz]
 
+omit [LinearOrder R] in
+private theorem cz_natCast_add_one (p : R[X]) (k : ℕ) :
+    cz p ((k : ℤ) + 1) = p.coeff (k + 1) := by
+  exact_mod_cast cz_natCast p (k + 1)
+
 private theorem cz_nonneg {p : R[X]} (hp : MulLe p) (n : ℤ) : 0 ≤ cz p n := by
   unfold cz
   split
@@ -163,9 +168,7 @@ private theorem MulLe.cz_step [IsStrictOrderedRing R] {p : R[X]} (hp : MulLe p) 
     exact mul_nonneg (cz_nonneg hp _) (cz_nonneg hp _)
   · lift i to ℕ using hi
     lift j to ℕ using (Int.natCast_nonneg i).trans hij
-    have e (k : ℕ) : cz p ((k : ℤ) + 1) = p.coeff (k + 1) := by
-      exact_mod_cast cz_natCast p (k + 1)
-    rw [e, e, cz_natCast, cz_natCast]
+    simp only [cz_natCast_add_one, cz_natCast]
     exact hp.2 i j (by exact_mod_cast hij)
 
 /-- Under `MulLe`, `a_α a_δ ≤ a_β a_γ` whenever `α ≤ β, γ` and `α + δ = β + γ`. -/
@@ -231,13 +234,11 @@ private theorem MulLe.mul [IsStrictOrderedRing R] {p q : R[X]} (hp : MulLe p) (h
     MulLe (p * q) := by
   refine ⟨coeff_mul_nonneg hp.1 hq.1, fun i j hij => ?_⟩
   set S := Finset.Icc (0 : ℤ) (j + 1)
-  have e (k : ℕ) : cz (p * q) ((k : ℤ) + 1) = (p * q).coeff (k + 1) := by
-    exact_mod_cast cz_natCast (p * q) (k + 1)
   have c1 := cz_mul p q ((i : ℤ) + 1) 0 (S := S) (by intro u; simp only [S, Finset.mem_Icc]; omega)
   have c2 := cz_mul p q (j : ℤ) 1 (S := S) (by intro u; simp only [S, Finset.mem_Icc]; omega)
   have c3 := cz_mul p q (i : ℤ) 1 (S := S) (by intro u; simp only [S, Finset.mem_Icc]; omega)
   have c4 := cz_mul p q ((j : ℤ) + 1) 0 (S := S) (by intro u; simp only [S, Finset.mem_Icc]; omega)
-  rw [e] at c1 c4
+  rw [cz_natCast_add_one] at c1 c4
   rw [cz_natCast] at c2 c3
   have key := Finset.sum_mul_sum_sub_sum_mul_sum_nonneg S (fun u => cz p ((i : ℤ) + 1 - u))
     (fun w => cz p ((j : ℤ) + 1 - w)) (fun u => cz q u) (fun u => cz q (u - 1))

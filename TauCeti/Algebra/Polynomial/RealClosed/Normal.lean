@@ -145,8 +145,10 @@ theorem isNormal_of_forall_mem_sector {T : R[X]} (hT : T.Monic)
     (h : ∀ z ∈ (T.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots, z ∈ sector) :
     IsNormal T :=
   monic_induction_on_roots hT h isNormal_one (fun _ _ => IsNormal.mul)
-    (fun _ hr => isNormal_X_sub_C (by simpa [mem_sector] using hr.1))
-    (fun z (hz : z ∈ sector) _ => isNormal_X_sq_sub_C_mul_X_add_C hz.1 hz.2)
+    (fun _ hr => isNormal_X_sub_C (by simpa using (mem_sector.mp hr).1))
+    (fun _ hz _ => by
+      obtain ⟨hre, him⟩ := mem_sector.mp hz
+      exact isNormal_X_sq_sub_C_mul_X_add_C hre him)
 
 /-- **No sign variation** (Basu–Pollack–Roy, Proposition 2.39, p. 47). If all roots in `R[i]`
 of a polynomial `T` over a real closed field have nonpositive real part, then `T` has no sign
@@ -167,7 +169,7 @@ no sign variation. -/
 theorem signVariations_eq_zero_of_forall_mem_sector {T : R[X]}
     (h : ∀ z ∈ (T.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots, z ∈ sector) :
     T.signVariations = 0 :=
-  signVariations_eq_zero_of_forall_re_nonpos fun z hz => (h z hz).1
+  signVariations_eq_zero_of_forall_re_nonpos fun z hz => (mem_sector.mp (h z hz)).1
 
 open scoped Classical in
 /-- **One sign variation** (Basu–Pollack–Roy, Propositions 2.40 and 2.44, pp. 48–49). If all
@@ -205,15 +207,16 @@ theorem signVariations_eq_countP_not_mem_sector {T : R[X]}
   have hyx : ι y.re = y := QuadraticAlgebra.algebraMap_re_of_im_eq_zero him
   have hr : 0 < y.re := by
     by_contra hr
-    exact hyB ⟨not_lt.1 hr, by rw [him, zero_pow two_ne_zero]; positivity⟩
+    exact hyB (mem_sector.mpr ⟨not_lt.1 hr, by rw [him, zero_pow two_ne_zero]; positivity⟩)
   have hroot : T.IsRoot y.re :=
     QuadraticAlgebra.isRoot_re_of_isRoot_map ((mem_roots hTmap).1 hy) him
   set A := T /ₘ (X - C y.re)
   have hTA : (X - C y.re) * A = T := mul_divByMonic_eq_iff_isRoot.2 hroot
   have hA : A ≠ 0 := by rintro hA; rw [hA, mul_zero] at hTA; exact hT hTA.symm
   have hrootsT : (T.map ι).roots = y ::ₘ (A.map ι).roots := by
-    rw [← hTA, Polynomial.map_mul, roots_mul (by rw [← Polynomial.map_mul, hTA]; exact hTmap),
-      Polynomial.map_sub, map_X, map_C, roots_X_sub_C, hyx, Multiset.singleton_add]
+    rw [← hTA, Polynomial.map_mul, roots_mul (by
+      simpa only [← Polynomial.map_mul, hTA] using hTmap)]
+    simp only [Polynomial.map_sub, map_X, map_C, roots_X_sub_C, hyx, Multiset.singleton_add]
   have hAB : ∀ z ∈ (A.map ι).roots, z ∈ sector := fun z hz => by_contra fun hzB => by
     rw [hrootsT, Multiset.countP_cons_of_pos (p := fun x => x ∉ sector) _ hyB] at h1
     have : 0 < (A.map ι).roots.countP (· ∉ sector) := Multiset.countP_pos.2 ⟨z, hz, hzB⟩
