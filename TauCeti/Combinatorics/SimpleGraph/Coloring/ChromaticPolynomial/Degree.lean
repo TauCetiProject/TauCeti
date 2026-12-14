@@ -14,8 +14,9 @@ import Mathlib.Algebra.Polynomial.Monic
 
 On a finite vertex type, the chromatic polynomial `P_G` is monic of degree `Nat.card V`. In
 Whitney's sum `P_G = ∑_{A ⊆ E(G)} (-1)^|A| X^c(A)`, the term of `A = ∅` is `X ^ Nat.card V`, and
-every nonempty set `A` of edges gives fewer than `Nat.card V` components. The degree statement
-also holds on an infinite vertex type, where `Nat.card V = 0` and `P_G` is a constant.
+every nonempty set `A` of edges gives fewer than `Nat.card V` components. The `natDegree`
+statement also holds on an infinite vertex type, where `Nat.card V = 0` and `P_G` is a constant.
+This constant is `0` when `G` has an edge, and `natDegree 0 = 0`.
 
 ## Main statements
 
@@ -25,7 +26,7 @@ also holds on an infinite vertex type, where `Nat.card V = 0` and `P_G` is a con
   `numComponents A = 0`, because `Nat.card` of an infinite type is `0`.
 * `SimpleGraph.chromaticPolynomial_monic`: on a finite vertex type, the chromatic polynomial is
   monic.
-* `SimpleGraph.natDegree_chromaticPolynomial`: the chromatic polynomial has degree
+* `SimpleGraph.natDegree_chromaticPolynomial`: the chromatic polynomial has `natDegree` equal to
   `Nat.card V`.
 
 ## References
@@ -100,8 +101,8 @@ theorem numComponents_eq_zero [Infinite V] {A : Set (Sym2 V)} (hA : A.Finite) :
         (Sym2.mem_mk_left _ _)) v.property
   rw [numComponents_def, Nat.card_eq_zero_of_infinite]
 
-/-- The chromatic polynomial has degree `Nat.card V`. On an infinite vertex type both sides
-are `0`. -/
+/-- The chromatic polynomial has `natDegree` equal to `Nat.card V`. On an infinite vertex type
+both sides are `0`, also when the polynomial is `0`. -/
 theorem natDegree_chromaticPolynomial (G : SimpleGraph V) [Fintype G.edgeSet] :
     G.chromaticPolynomial.natDegree = Nat.card V := by
   cases finite_or_infinite V
