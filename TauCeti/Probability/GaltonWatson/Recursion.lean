@@ -247,9 +247,8 @@ theorem _root_.ProbabilityTheory.iIndepFun.hasLaw_gwRecursion
     (by rintro (p | n) -; exacts [(hL p.1 p.2).aemeasurable, (hY n).aemeasurable]) 0
   have hLL' (n i : ℕ) : L n i =ᵐ[μ] Z (.inl (n, i)) := hZ (.inl (n, i)) trivial
   have hYY' (n : ℕ) : Y n =ᵐ[μ] Z (.inr n) := hZ (.inr n) trivial
-  have hel : Sum.elim (fun p : ℕ × ℕ => Z (.inl p)) (fun n => Z (.inr n)) = Z := by
-    funext s
-    rcases s with p | n <;> rfl
+  have hel : Sum.elim (fun p : ℕ × ℕ => Z (.inl p)) (fun n => Z (.inr n)) = Z :=
+    Sum.elim_comp_inl_inr Z
   refine (hasLaw_gwRecursion_of_measurable (L := fun n i => Z (.inl (n, i)))
     (Y := fun n => Z (.inr n)) (fun n i => hZm _) (fun n => hZm _) (hel ▸ hindep')
     (fun n i => (hL n i).congr (hLL' n i).symm) (fun n => (hY n).congr (hYY' n).symm) a).congr ?_
