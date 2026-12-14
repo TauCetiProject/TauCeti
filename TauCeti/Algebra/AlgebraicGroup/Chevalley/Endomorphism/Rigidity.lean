@@ -192,12 +192,8 @@ units of a standard endomorphism at opposite roots are inverse to each other: if
         (hF.rootPerm ((t.simplyConnectedRootDatum ht).reflectionPerm α α)) := by
       rw [hF.rootPerm_reflectionPerm_self]
       exact (RootPairing.Base.IsPos.neg_iff_not (t.simplyConnectedBase ht) _).mpr h
-    have hnn : (t.simplyConnectedRootDatum ht).reflectionPerm
-        ((t.simplyConnectedRootDatum ht).reflectionPerm α α)
-        ((t.simplyConnectedRootDatum ht).reflectionPerm α α) = α :=
-      @neg_neg _ (t.simplyConnectedRootDatum ht).indexNeg α
     have := hF.rootUnit_eq_inv_of_isPos h'
-    rwa [hnn] at this
+    rwa [RootPairing.reflectionPerm_reflectionPerm_self] at this
 
 /-- Over divisible units, the values of a torus point at the images of the simple roots under the
 root permutation of a standard endomorphism can be prescribed. These images have linearly
