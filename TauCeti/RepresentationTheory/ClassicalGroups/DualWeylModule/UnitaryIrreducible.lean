@@ -300,22 +300,29 @@ theorem span_range_prodMvPolynomialMulLeft_unitary {Φ : Type*} [Finite Φ] [Dec
       (posDef_prodGramMatrix μ fun _ hx ↦ star_mul_self_pos_iff.mpr hx).isUnit
   have hmem (x : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) ℂ) (hx : x ∈ W) : ∃ v, φ v = x := by
     obtain ⟨v, hv⟩ := hsurj (B.equivFun ⟨x, hx⟩); exact ⟨v, by simp [φ, hv]⟩
+  have hbasis (z : ∀ τ, Matrix (Fin (N τ)) (Fin (N τ)) ℂ)
+      (w : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
+      prodMvPolynomialMulLeft z (B.equivFun.symm w).val =
+        (B.equivFun.symm (w ᵥ* prodSchurMatrix μ z)).val := by
+    simp only [Module.Basis.equivFun_symm_apply, B, Submodule.coe_sum, Submodule.coe_smul,
+      coe_multiStandardBasis, map_sum, map_smul, prodMvPolynomialMulLeft_prod_rename_bideterminant,
+      Finset.smul_sum, smul_smul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun V _ ↦ ?_
+    simp only [← Finset.sum_smul, vecMul, dotProduct]
   have hcomm (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) (v : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
       prodMvPolynomialMulLeft (fun τ ↦ (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)ᵀ) (φ v) =
         φ (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) *ᵥ
           v) := by
     simp only [φ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mulVecLin_apply,
-      Submodule.coe_subtype, Module.Basis.equivFun_symm_apply, B, coe_multiStandardBasis, map_sum,
-      map_smul, prodMvPolynomialMulLeft_prod_rename_bideterminant, Finset.smul_sum, smul_smul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun V _ ↦ ?_
-    rw [← Finset.sum_smul, mulVec_mulVec, prodGramMatrix_mul_kroneckerPi_schurMatrix,
-      ← mulVec_mulVec, mulVec_transpose]
-    congr 1; simp only [vecMul, dotProduct, prodSchurMatrix_def]
-  obtain ⟨v, rfl⟩ := hmem f hf
+      Submodule.coe_subtype]
+    rw [hbasis, mulVec_mulVec, prodGramMatrix_mul_kroneckerPi_schurMatrix, ← mulVec_mulVec,
+      mulVec_transpose, prodSchurMatrix_def]
   refine le_antisymm (Submodule.span_le.mpr ?_) fun g hg ↦ ?_
-  · rintro _ ⟨u, rfl⟩; dsimp only; rw [hcomm]; exact (B.equivFun.symm _).property
-  · obtain ⟨w, rfl⟩ := hmem g hg
+  · rintro _ ⟨u, rfl⟩
+    exact prodMvPolynomialMulLeft_mem_multiDualWeylModule _ hf
+  · obtain ⟨v, rfl⟩ := hmem f hf
+    obtain ⟨w, rfl⟩ := hmem g hg
     have hw : w ∈ Submodule.span ℂ (Set.range fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
         kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) *ᵥ v) := by
       have htop := span_range_kroneckerPi_schurRep_mulVec_eq_top (N := N) (μ := μ) 0

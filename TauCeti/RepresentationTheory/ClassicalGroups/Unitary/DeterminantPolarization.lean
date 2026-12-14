@@ -73,13 +73,11 @@ private theorem exists_prod_det_mul_eq_sum_unitary_fin.{u} {Φ : Type*} [Fintype
     Submonoid.prod_mem _ fun τ _ ↦ Submonoid.prod_mem _ fun j _ ↦ by
       have hminor : ((η₀ τ j).map C * Xmat τ).det =
           rename (Sigma.mk τ) (mvPolynomialMinor ℂ (r τ) (Fintype.equivFin (p τ))) := by
-        rw [det_map_C_mul_of_eq_rename_mvPolynomialMulLeft (m := fun τ ↦ Fin (N τ))
-            (n := fun τ ↦ Fin (Fintype.card (p τ))),
-          mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det, mvPolynomialMinor_eq_det_submatrix]
-        congr 2
         rw [← Matrix.submatrix_map, Matrix.map_one C (map_zero C) (map_one C),
-          one_submatrix_id_mul, Matrix.submatrix_submatrix]
-        simp only [Function.id_comp, Function.comp_id]
+          one_submatrix_id_mul, mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det]
+        congr 1
+        ext i l
+        simp [Xmat, mvPolynomialX_apply]
       exact hminor ▸ MvPolynomial.rename_mem_nonZeroDivisors sigma_mk_injective
         (mvPolynomialMinor_mem_nonZeroDivisors (r τ).injective (Fintype.equivFin (p τ)).injective)
   have hμ : ∀ τ, (YoungDiagram.rect (Fintype.card (p τ)) (Fintype.card (Ω τ))).colLen 0 ≤
@@ -138,8 +136,7 @@ theorem exists_prod_det_mul_eq_sum_unitary.{u} {Φ : Type*} [Fintype Φ]
         (Y τ).submatrix (eN τ).symm id).det =
       ∏ τ, ∏ j, (((A τ j).map (algebraMap ℂ S)) * Y τ).det := by
     refine Finset.prod_congr rfl fun τ _ ↦ Finset.prod_congr rfl fun j _ ↦ ?_
-    rw [← submatrix_map, ← submatrix_mul _ _ id (eN τ).symm id (eN τ).symm.bijective,
-      submatrix_id_id]
+    rw [← submatrix_map, submatrix_mul_equiv, submatrix_id_id]
   refine (hLHS ▸ hres).trans (Finsupp.sum_congr fun u _ ↦ ?_)
   congr 1; refine Finset.prod_congr rfl fun τ _ ↦ ?_; congr 2
   have hmat : (1 : Matrix (Fin (Fintype.card (n τ))) (Fin (Fintype.card (n τ))) ℂ).submatrix
@@ -147,8 +144,7 @@ theorem exists_prod_det_mul_eq_sum_unitary.{u} {Φ : Type*} [Fintype Φ]
       (((reindexU u τ : Matrix (n τ) (n τ) ℂ).submatrix id (r τ))ᵀ).submatrix id (eN τ).symm := by
     rw [one_submatrix_id_mul]
     simp [reindexU, Matrix.transpose_submatrix, Matrix.submatrix_submatrix, Equiv.self_comp_symm]
-  rw [hmat, ← submatrix_map, ← submatrix_mul _ _ id (eN τ).symm id (eN τ).symm.bijective,
-    submatrix_id_id]
+  rw [hmat, ← submatrix_map, submatrix_mul_equiv, submatrix_id_id]
 
 end
 

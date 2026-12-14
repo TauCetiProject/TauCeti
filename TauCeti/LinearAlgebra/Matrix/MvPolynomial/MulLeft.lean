@@ -191,7 +191,8 @@ theorem det_map_C_mul_of_eq_rename_mvPolynomialMulLeft {R Φ : Type*} [CommRing 
     (ξ.map C * Matrix.of fun (i : m τ) (l : k) ↦
       (X ⟨τ, i, c l⟩ : MvPolynomial (Σ τ, m τ × n τ) R)).det =
       rename (Sigma.mk τ) (mvPolynomialMulLeft ξ (mvPolynomialMinor R id c)) := by
-  rw [mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det, AlgHom.map_det_map_C_mul]
+  rw [mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det, AlgHom.map_det_map_C_mul,
+    MvPolynomial.algebraMap_eq]
   congr 2
   ext i l
   simp [mvPolynomialX_apply]
