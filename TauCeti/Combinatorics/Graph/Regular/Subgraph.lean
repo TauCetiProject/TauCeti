@@ -10,10 +10,8 @@ public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Sym.Sym2
 
 import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.MvPolynomial.BooleanCube
-import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Data.Nat.Choose.Lucas
 import TauCeti.Data.Nat.Pow
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
