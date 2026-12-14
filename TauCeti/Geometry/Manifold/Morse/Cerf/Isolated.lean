@@ -30,8 +30,9 @@ finitely many degenerate critical points in `K`
 which `f t` has one there.
 
 Together with the density of the families with only birth–death degeneracies on a compact set
-(`TauCeti.dense_setOf_hasManifoldBirthDeathCriticalPointsOn`), this is the statement of Cerf's
-theorem that a generic one-parameter family has only isolated birth–death degeneracies.
+(`TauCeti.dense_setOf_hasManifoldBirthDeathCriticalPointsOn`), this shows that for `n ≥ 4` the
+`C^n` families whose degeneracies on a compact set are isolated birth–death points are dense: the
+density and isolation halves of Cerf's theorem. Openness of this set is not proved here.
 
 The isolation is read off its Euclidean counterpart,
 `TauCeti.HasBirthDeathCriticalPointsOn.eventually_isNondegenerateCriticalPoint`, in the preferred

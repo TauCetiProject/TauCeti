@@ -333,8 +333,7 @@ theorem exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_neg
   · -- At `t`, the only critical point in the ball is `x`, the point of the curve at `σ = 0`.
     obtain ⟨hσ, hcσ, -⟩ := hcurve t y (by simpa using hr) hy hy0
     have h0 : ℓ y - ℓ x ∈ ({0} : Set ℝ) := hfold₀.self_of_nhds.2.1 rfl ▸ ⟨hσ, by simp [hcσ]⟩
-    rw [mem_singleton_iff] at h0
-    rw [h0, hc0] at hcσ
+    rw [mem_singleton_iff.1 h0, hc0] at hcσ
     exact (congrArg Prod.snd hcσ).symm
   · rintro rfl
     exact ⟨mem_ball_self hr, hc⟩
@@ -344,8 +343,7 @@ theorem exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_neg
     obtain ⟨hσ, hcσ, -⟩ := hcurve s y (by
       rw [← mem_ball, Real.ball_eq_Ioo]
       exact Ioo_subset_Ioo_right (by linarith) hs) hy hy0
-    have := h₀.1 hs.2 _ hσ
-    simp [hcσ] at this
+    simpa [hcσ] using h₀.1 hs.2 _ hσ
   · -- After `t`, there are exactly two, both nondegenerate, one on each side of `0` on the curve.
     filter_upwards [eventually_setOf_fderiv_eq_zero_eq_pair
       (hδ₁.2.le.trans ((min_le_left _ _).trans (min_le_left _ _))) hr hcritI hcurve
@@ -354,10 +352,8 @@ theorem exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_neg
       (hfold₀.mono fun _ h ↦ h.2.2) (hfold₁.mono fun _ h ↦ h.2.2)]
       with s ⟨σ₁, hσ₁, σ₂, hσ₂, hs₁, hs₂, hset, hnd⟩
     have hδε₂ : δ₁ ≤ ε₂ := hδ₁.2.le.trans (min_le_right _ _)
-    have hi₁ := hL σ₁ ⟨by linarith [hσ₁.1], hσ₁.2⟩
-    have hi₂ := hR σ₂ ⟨hσ₂.1, by linarith [hσ₂.2]⟩
-    rw [hs₁] at hi₁
-    rw [hs₂] at hi₂
+    have hi₁ := hs₁ ▸ hL σ₁ ⟨by linarith [hσ₁.1], hσ₁.2⟩
+    have hi₂ := hs₂ ▸ hR σ₂ ⟨hσ₂.1, by linarith [hσ₂.2]⟩
     exact exists_eq_pair_morseIndex hset hnd hi₁ hi₂
 
 /-- **A pair of critical points of adjacent indices dies at a birth–death point.** Let `f t` be a
