@@ -27,7 +27,7 @@ This file establishes the boundary cases, vanishing, and two-block parahoric inv
 * At `r = 0`, it coincides with the full minuscule double coset operator `[K₀ η_j K₀]`
   (`HeckeRing.GLn.partialMinusculeOperator_zero_left`).
 * At `j = 0`, it fixes every `K₀`-invariant vector
-  (`HeckeRing.GLn.partialMinusculeOperator_zero_right`).
+  (`HeckeRing.GLn.partialMinusculeOperator_zero_right_apply`).
 * When `R` is a discrete valuation ring and `π` is the image of its uniformizer `ϖ`, it vanishes
   for `0 < n ≤ r` and `0 < j` (`HeckeRing.GLn.partialMinusculeOperator_eq_zero_of_le`), and it maps
   every `K₀`-invariant vector into the invariants of the two-block parahoric subgroup preserving
@@ -42,7 +42,8 @@ This file establishes the boundary cases, vanishing, and two-block parahoric inv
 ## Main results
 
 * `HeckeRing.GLn.partialMinusculeOperator_zero_left`: `T_{0, j} = [K₀ η_j K₀]`.
-* `HeckeRing.GLn.partialMinusculeOperator_zero_right`: `T_{r, 0} v = v` on `K₀`-invariant vectors.
+* `HeckeRing.GLn.partialMinusculeOperator_zero_right_apply`: `T_{r, 0} v = v` on `K₀`-invariant
+  vectors.
 * `HeckeRing.GLn.partialMinusculeOperator_eq_zero_of_le`: when `R` is a discrete valuation ring and
   `π` is the image of its uniformizer `ϖ`, `T_{r, j} = 0` for `0 < n ≤ r` and `0 < j`.
 * `HeckeRing.GLn.partialMinusculeOperator_apply_mem_weightSpace_parahoric`: when `R` is a discrete
@@ -99,7 +100,7 @@ theorem partialMinusculeOperator_zero_left (ρ : Representation A (GL (Fin n) K)
     Representation.doubleCosetOperator_def]
 
 /-- At `j = 0`, `partialMinusculeOperator` fixes every `GL_n(R)`-invariant vector. -/
-theorem partialMinusculeOperator_zero_right (ρ : Representation A (GL (Fin n) K) W) (π : Kˣ)
+theorem partialMinusculeOperator_zero_right_apply (ρ : Representation A (GL (Fin n) K) W) (π : Kˣ)
     (r : ℕ) {v : W}
     (hv : v ∈ Representation.weightSpace (ρ.comp (integralGL R K (Fin n)).subtype) 1) :
     partialMinusculeOperator R ρ π r 0 v = v := by

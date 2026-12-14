@@ -22,7 +22,7 @@ representation `ρ` of `GL_n(K)` and any `K₀`-invariant vector `v`, the Hecke 
 
 ## Main results
 
-* `HeckeRing.GLn.heckeOperator_comp_inverseTranspose_indicator`: inverse-transpose duality for
+* `Representation.heckeOperator_comp_inverseTranspose_indicator`: inverse-transpose duality for
   right-`GL_n(R)`-invariant indicator Hecke operators on `GL_n(R)`-invariant vectors.
 
 ## References
@@ -41,9 +41,9 @@ and representations over any commutative semiring `A`.
 
 public section
 
-open Matrix TauCeti
+open Matrix TauCeti HeckeRing.GLn
 
-namespace HeckeRing.GLn
+namespace Representation
 
 variable {R K A W : Type*} [CommRing R] [Field K] [Algebra R K]
   [CommSemiring A] [AddCommMonoid W] [Module A W] {n : ℕ}
@@ -80,4 +80,4 @@ theorem heckeOperator_comp_inverseTranspose_indicator
     (fun g k hk ↦ by simp [Set.indicator_apply, hS'_right g k hk]) hv c
   rwa [hcomap, hfun] at h
 
-end HeckeRing.GLn
+end Representation

@@ -24,7 +24,7 @@ preserves `K₀` and inverts diagonal matrices, so `g ↦ η_n · θ(g)` swaps `
 `TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule`).
 
 Combining this set-level bijection with the general indicator duality
-`HeckeRing.GLn.heckeOperator_comp_inverseTranspose_indicator` shows that on any representation `ρ`
+`Representation.heckeOperator_comp_inverseTranspose_indicator` shows that on any representation `ρ`
 of `GL_n(K)` and `K₀`-invariant vector `v`, the minuscule double coset operator `[K₀ η_j K₀]` for
 `ρ ∘ θ` equals `ρ(η_n⁻¹)` applied to `[K₀ η_{n - j} K₀]` for `ρ`.
 
@@ -91,7 +91,7 @@ theorem doubleCosetOperator_comp_inverseTranspose_minusculeDiag
       ρ (minusculeDiag π n n)⁻¹
         (ρ.doubleCosetOperator (integralGL R K (Fin n)) (minusculeDiag π n (n - j)) v) := by
   rw [Representation.doubleCosetOperator_def, Representation.doubleCosetOperator_def]
-  exact heckeOperator_comp_inverseTranspose_indicator ρ
+  exact ρ.heckeOperator_comp_inverseTranspose_indicator
     (fun _ _ hk ↦ DoubleCoset.mul_mem_doubleCoset_iff_right hk) (minusculeDiag π n n)⁻¹
     (fun g ↦ by
       rw [inv_inv]

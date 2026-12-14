@@ -21,7 +21,7 @@ used in the staged Satake formula.
 
 Combining the set-level duality
 `HeckeRing.GLn.diagGL_mul_inverseTranspose_mem_partialMinusculeCosets_iff`
-with the general indicator duality `HeckeRing.GLn.heckeOperator_comp_inverseTranspose_indicator`,
+with the general indicator duality `Representation.heckeOperator_comp_inverseTranspose_indicator`,
 this file proves that for `r + i + j = n`, `θ(g) = (g⁻¹)ᵀ`, and any `K₀`-invariant vector `v`,
 `T_{r, j}(ρ ∘ θ) v = ρ(diag(1, …, 1, π⁻¹, …, π⁻¹)) (T_{r, i}(ρ) v)`,
 where `diag(1, …, 1, π⁻¹, …, π⁻¹)` has `r` entries equal to `1` followed by `n - r` entries equal
@@ -81,7 +81,7 @@ theorem partialMinusculeOperator_comp_inverseTranspose (hϖ : Irreducible ϖ)
     ext a
     by_cases ha : (a : ℕ) < r <;> simp [ha]
   rw [partialMinusculeOperator_def, partialMinusculeOperator_def]
-  exact heckeOperator_comp_inverseTranspose_indicator ρ
+  exact ρ.heckeOperator_comp_inverseTranspose_indicator
     (fun _ _ hk ↦ mul_mem_partialMinusculeCosets_iff_right hk) c
     (fun g ↦ by
       rw [hc_inv]
