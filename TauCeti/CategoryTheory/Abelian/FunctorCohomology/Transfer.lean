@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
-public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Pullback
 
@@ -230,9 +229,10 @@ theorem precomp_free_injective_of_transfer [HasExt.{t} (C ⥤ AddCommGrpCat.{w})
       (map_nsmul ((Ext.mk₀ (transferDescent f p)).precomp F (zero_add n)) (Fintype.card J) x).symm
   exact Function.Injective.of_comp (hcomp ▸ hl.comp hcard)
 
-/-- Module-valued specialization of `precomp_free_injective_of_transfer`: if `Extⁿ(ℤ[V], F)` is a
-module over a ring `R` in which `(Fintype.card J : R)` is a unit, then pullback along `ℤ[p']` is
-injective on `Extⁿ(-, F)`. -/
+/-- Module-valued specialization of `precomp_free_injective_of_transfer`: if precomposition with
+`transferDescent f p` is injective on `Extⁿ(-, F)` and `Extⁿ(ℤ[V], F)` is a module over a ring `R`
+in which `(Fintype.card J : R)` is a unit, then pullback along `ℤ[p']` is injective on
+`Extⁿ(-, F)`. -/
 theorem precomp_free_injective_of_transfer_isUnit_card [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     {F : C ⥤ AddCommGrpCat.{w}} {V V' V'' : C ⥤ Type w} {J : Type*} [Fintype J]
     (f : J → (V' ⟶ V'')) (p : V' ⟶ V) {p' : V'' ⟶ V} (hf : ∀ i : J, f i ≫ p' = p)

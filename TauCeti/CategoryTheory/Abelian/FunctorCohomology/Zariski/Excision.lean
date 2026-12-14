@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Subfunctor.Pullback
 import Mathlib.Algebra.Category.Grp.Abelian
 import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
+import TauCeti.Algebra.Category.Grp.Preadditive
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Dense
 
 /-!
@@ -186,15 +187,6 @@ theorem mem_zariskiLocallyZeroSubgroup_of_isZariskiLocallyTop {W : C ⥤ Type w'
   exact hzero d (f₀.down ≫ g)
     (by rw [Functor.map_comp, ConcreteCategory.comp_apply]; exact h d g hg)
 
-/-- If a composite `α ≫ β` of natural transformations into `AddCommGrpCat` is zero, then
-`β.app c (α.app c x) = 0`. -/
-private theorem app_apply_eq_zero_of_comp_eq_zero {L M N : C ⥤ AddCommGrpCat.{w}}
-    {α : L ⟶ M} {β : M ⟶ N} (h : α ≫ β = 0) (c : C) (x : L.obj c) :
-    β.app c (α.app c x) = 0 := by
-  have h' := ConcreteCategory.congr_hom (NatTrans.congr_app h c) x
-  simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.app_zero,
-    AddCommGrpCat.zero_apply] using h'
-
 /-- If `π : Y ⋙ AddCommGrpCat.free ⟶ N` is an epimorphism and a Zariski-locally everything
 subfunctor `S : Subfunctor Y` consists of generators whose images under `π` lie in the range of `α`,
 then `cokernel α` is Zariski-locally zero. -/
@@ -215,7 +207,7 @@ theorem isZariskiLocallyZero_cokernel_of_epi_free {Y : C ⥤ Type w}
       Functor.comp_map, AddCommGrpCat.free_map_apply]
     obtain ⟨z, hz⟩ := hmem d (Y.map g y) hg
     rw [← hz]
-    exact app_apply_eq_zero_of_comp_eq_zero (cokernel.condition α) d z
+    exact NatTrans.app_apply_eq_zero_of_comp_eq_zero (cokernel.condition α) d z
 
 /-- Given `u : E ⟶ Y` and `π : (E ⋙ AddCommGrpCat.free).obj c ⟶ M.obj c` whose differences on
 `u`-fibers lie in `zariskiLocallyZeroSubgroup ι M c`, there exists a homomorphism
@@ -347,7 +339,7 @@ theorem isZariskiLocallyZero_kernel_of_factor (ι : C ⥤ CommRingCat.{w'})
     have hqzero : QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c)
         ((kernel.ι α).app c k) = 0 := by
       rw [← AddCommGrpCat.ofHom_apply, ← hfac, ConcreteCategory.comp_apply,
-        app_apply_eq_zero_of_comp_eq_zero (kernel.condition α) c k, map_zero]
+        NatTrans.app_apply_eq_zero_of_comp_eq_zero (kernel.condition α) c k, map_zero]
     rw [mem_zariskiLocallyZeroSubgroup_iff, ← (kernel.ι α).annihilatorSubfunctor_app_of_mono k]
     exact (mem_zariskiLocallyZeroSubgroup_iff ι _ _ _).mp
       ((QuotientAddGroup.eq_zero_iff _).mp hqzero)
