@@ -69,7 +69,7 @@ of the pairs of bits that differ, it is `x ^^^ t ^^^ t <<< d`. -/
 theorem deltaSwap_eq (m d x : ℕ) :
     deltaSwap m d x = x ^^^ ((x >>> d ^^^ x) &&& m) ^^^ ((x >>> d ^^^ x) &&& m) <<< d := by
   rw [deltaSwap, force_eq]
-  rfl
+  simp only [land_eq, xor_eq, shiftLeft_eq', shiftRight_eq']
 
 /-- The bits of a delta swap: bit `i` of `x` is flipped when `i` is in the mask and differs from
 bit `i + d`, and when `i - d` is in the mask and bit `i - d` differs from bit `i`. -/

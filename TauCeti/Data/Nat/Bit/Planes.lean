@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.GetD
+public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.Data.Nat.ModEq
 public import TauCeti.Data.Nat.Bit.Field
 
@@ -29,7 +30,8 @@ permutation preserves gives bit masks that it preserves.
 
 ## Main definitions
 
-* `Nat.bitPlanesValue`: the number held at a position by a list of bit planes.
+* `Nat.bitPlanesValue`: the number held at a position by a list of bit planes, an abbreviation
+  for `Nat.ofDigits 2` of the bits of the planes at that position.
 * `Nat.addBitPlanes`: the bit planes with a bit mask added.
 * `Nat.sumBitPlanes`: the sum of a list of bit masks in `k` bit planes.
 * `Nat.bitPlanesCell`: the positions of a bit mask at which every plane has the same bit as at a
@@ -53,52 +55,28 @@ public section
 
 namespace Nat
 
-/-- **The number held at the position `i` by the bit planes `ps`**: its binary digit `j` is the
-bit `i` of the entry `j` of `ps`. -/
-def bitPlanesValue : List ℕ → ℕ → ℕ
-  | [], _ => 0
-  | p :: ps, i => (p.testBit i).toNat + 2 * bitPlanesValue ps i
-
-@[simp]
-theorem bitPlanesValue_nil (i : ℕ) : bitPlanesValue [] i = 0 := by
-  rw [bitPlanesValue]
-
-@[simp]
-theorem bitPlanesValue_cons (p : ℕ) (ps : List ℕ) (i : ℕ) :
-    bitPlanesValue (p :: ps) i = (p.testBit i).toNat + 2 * bitPlanesValue ps i := by
-  rw [bitPlanesValue]
-
-/-- The number held by `k` bit planes is less than `2 ^ k`. -/
-theorem bitPlanesValue_lt (ps : List ℕ) (i : ℕ) : bitPlanesValue ps i < 2 ^ ps.length := by
-  induction ps with
-  | nil => simp
-  | cons p ps ih =>
-    have := Bool.toNat_le (p.testBit i)
-    rw [bitPlanesValue_cons, List.length_cons, pow_succ]
-    omega
+/-- **The number held at the position `i` by the bit planes `ps`**: the number with the binary
+digits `(p.testBit i).toNat` for `p` in `ps`, the first entry of `ps` giving the lowest digit. Its
+binary digit `j` is the bit `i` of the entry `j` of `ps` (`Nat.testBit_bitPlanesValue`). -/
+abbrev bitPlanesValue (ps : List ℕ) (i : ℕ) : ℕ :=
+  ofDigits 2 (ps.map fun p ↦ (p.testBit i).toNat)
 
 /-- The binary digit `j` of the number held at the position `i` is the bit `i` of plane `j`. -/
 theorem testBit_bitPlanesValue (ps : List ℕ) (i j : ℕ) :
     (bitPlanesValue ps i).testBit j = (ps.getD j 0).testBit i := by
   induction ps generalizing j with
-  | nil => simp
+  | nil => simp [bitPlanesValue]
   | cons p ps ih =>
     have hp := Bool.toNat_le (p.testBit i)
     cases j with
     | zero =>
-      rw [bitPlanesValue_cons, testBit_zero, List.getD_cons_zero]
+      rw [bitPlanesValue, List.map_cons, ofDigits_cons, testBit_zero, List.getD_cons_zero]
       cases p.testBit i <;> simp
     | succ j =>
-      rw [bitPlanesValue_cons, testBit_succ, List.getD_cons_succ, ← ih]
+      rw [bitPlanesValue, List.map_cons, ofDigits_cons, testBit_succ, List.getD_cons_succ, ← ih,
+        bitPlanesValue]
       congr 1
       omega
-
-/-- The bit planes holding the zero function. -/
-@[simp]
-theorem bitPlanesValue_replicate_zero (k i : ℕ) : bitPlanesValue (List.replicate k 0) i = 0 := by
-  induction k with
-  | zero => simp
-  | succ k ih => simp [List.replicate_succ, ih]
 
 /-! ### Adding a bit mask -/
 
@@ -136,8 +114,8 @@ theorem addBitPlanes_nil (c : ℕ) : addBitPlanes [] c = [] :=
 @[simp]
 theorem addBitPlanes_cons (p : ℕ) (ps : List ℕ) (c : ℕ) :
     addBitPlanes (p :: ps) c = (p ^^^ c) :: addBitPlanes ps (p &&& c) := by
-  rw [addBitPlanes, List.foldr_cons, force_eq, force_eq, foldr_addBitPlanes]
-  rfl
+  rw [addBitPlanes, List.foldr_cons, force_eq, force_eq, foldr_addBitPlanes, xor_eq, land_eq,
+    List.reverse_singleton, List.singleton_append]
 
 @[simp]
 theorem length_addBitPlanes (ps : List ℕ) (c : ℕ) : (addBitPlanes ps c).length = ps.length := by
@@ -151,14 +129,14 @@ theorem bitPlanesValue_addBitPlanes (ps : List ℕ) (c i : ℕ) :
     bitPlanesValue (addBitPlanes ps c) i ≡ bitPlanesValue ps i + (c.testBit i).toNat
       [MOD 2 ^ ps.length] := by
   induction ps generalizing c with
-  | nil => simp [Nat.modEq_one]
+  | nil => simp [bitPlanesValue, Nat.modEq_one]
   | cons p ps ih =>
     have h := (ih (p &&& c)).mul_left' 2
     rw [← pow_succ'] at h
-    rw [addBitPlanes_cons, bitPlanesValue_cons, bitPlanesValue_cons, List.length_cons]
-    have e : (p.testBit i).toNat + 2 * bitPlanesValue ps i + (c.testBit i).toNat =
-        ((p ^^^ c).testBit i).toNat +
-          2 * (bitPlanesValue ps i + ((p &&& c).testBit i).toNat) := by
+    rw [addBitPlanes_cons, bitPlanesValue, bitPlanesValue, List.map_cons, ofDigits_cons,
+      List.map_cons, ofDigits_cons, List.length_cons]
+    have e (v : ℕ) : (p.testBit i).toNat + 2 * v + (c.testBit i).toNat =
+        ((p ^^^ c).testBit i).toNat + 2 * (v + ((p &&& c).testBit i).toNat) := by
       rw [testBit_xor, testBit_and]
       cases p.testBit i <;> cases c.testBit i <;> simp <;> omega
     rw [e]
@@ -236,10 +214,15 @@ theorem bitPlanesValue_sumBitPlanes (k : ℕ) (xs : List ℕ) (i : ℕ) :
         omega
       rw [e]
       exact (ih _ (by simpa using hps)).trans (h.add_right _)
+  have h0 : bitPlanesValue (List.replicate k 0) i = 0 := by
+    rw [bitPlanesValue, List.map_replicate, zero_testBit, Bool.toNat_false,
+      ofDigits_replicate_zero]
   have h := key _ (List.length_replicate (n := k) (a := 0))
-  rw [bitPlanesValue_replicate_zero, zero_add, ← sumBitPlanes_eq_foldl] at h
-  have hlt := bitPlanesValue_lt (sumBitPlanes k xs) i
-  rw [length_sumBitPlanes] at hlt
+  rw [h0, zero_add, ← sumBitPlanes_eq_foldl] at h
+  have hlt : bitPlanesValue (sumBitPlanes k xs) i <
+      2 ^ ((sumBitPlanes k xs).map fun p ↦ (p.testBit i).toNat).length :=
+    ofDigits_lt_base_pow_length one_lt_two (by simp [Bool.toNat_lt])
+  rw [List.length_map, length_sumBitPlanes] at hlt
   rw [← h, Nat.mod_eq_of_lt hlt]
 
 /-- **The bits of the planes of a sum.** Bit `i` of plane `j` of the sum of the bit masks `xs` in
@@ -281,8 +264,7 @@ theorem bitPlanesCell_nil (K z : ℕ) : bitPlanesCell [] K z = K := by
 theorem bitPlanesCell_cons (p : ℕ) (ps : List ℕ) (K z : ℕ) :
     bitPlanesCell (p :: ps) K z =
       bitPlanesCell ps (bif p.testBit z then K &&& p else K ^^^ (K &&& p)) z := by
-  rw [bitPlanesCell, force_eq]
-  rfl
+  rw [bitPlanesCell, force_eq, land_eq, xor_eq]
 
 /-- A position `i` lies in `Nat.bitPlanesCell ps K z` exactly when it lies in `K` and every plane
 of `ps` has the same bit at `i` as at `z`. -/

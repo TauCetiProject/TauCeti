@@ -1029,7 +1029,7 @@ private theorem testBit_apply_of_mem_countPlanes {g : Equiv.Perm (Fin 4060)} (hg
       (((List.range 4060).filter fun y ↦ A.testBit y).map row).countP (fun r ↦ r.testBit w) =
         (List.finRange 4060).countP fun y ↦ adj y w && A.testBit y := by
     rw [List.countP_map, List.countP_filter, ← List.map_coe_finRange_eq_range, List.countP_map]
-    rfl
+    simp only [adj, Function.comp_def]
   refine Nat.testBit_eq_of_mem_sumBitPlanes hp ?_
   rw [key, key, ← g.map_finRange_perm.countP_eq fun y ↦ adj y (g z) && A.testBit y,
     List.countP_map]
@@ -1099,8 +1099,8 @@ theorem card_Ru : Nat.card Ru = 145926144000 := by
       ≤ ∏ i ∈ Finset.range 4, Ru.cellSize i :=
         Finset.prod_le_prod fun i _ ↦ Ru.ncard_orbit_le i
     _ = ([4060, 1755, 1024, 20] : List ℕ).prod := by
-        rw [← Ru.certificate.2.1, Finset.prod_eq_multiset_prod]
-        rfl
+        rw [← Ru.certificate.2.1, Finset.prod_eq_multiset_prod, Finset.range_val,
+          ← Multiset.coe_range, Multiset.map_coe, Multiset.prod_coe]
     _ = 145926144000 := by decide
 
 end TauCeti.Sporadic
