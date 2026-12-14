@@ -231,8 +231,8 @@ theorem eq_levi_iff (e : IsometryEquiv (hyperbolic R σ ε ι) H)
     have h₀ : (g₀ : ((ι → R) × (ι → R)) ≃ₗ[R] ((ι → R) × (ι → R))) = hyperbolicLevi σ a :=
       eq_hyperbolicLevi_of_apply_snd _ g₀.property a (fun x ↦ by simpa [g₀] using hfirst x)
         (fun y ↦ by simp [g₀, hsecond])
-    apply e.isometryGroupCongr.symm.injective
-    exact Subtype.ext (h₀.trans (coe_isometryGroupCongr_symm_levi e a).symm)
+    exact e.eq_iff_coe_isometryGroupCongr_symm_eq.2
+      (h₀.trans (coe_isometryGroupCongr_symm_levi e a).symm)
 
 end IsometryEquiv
 

@@ -341,6 +341,9 @@ theorem coe_isometryGroupCongr_symm_radical (e : IsometryEquiv (hyperbolic R σ 
       hyperbolicRadical (ofAdd ((toAdd β : hyperbolicRadicalParams σ ε ι) : Matrix ι ι R)) := by
   simp only [radical, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom, Function.comp_apply,
     MulEquiv.symm_apply_apply]
+  -- The value of `codRestrict` coerces back to the restricted map, and `toMultiplicative` of the
+  -- subtype map is `ofAdd ∘ (↑) ∘ toAdd`; both hold by definition, and no simp lemma applies to
+  -- the coerced `codRestrict` value here.
   rfl
 
 /-- The defining conjugation formula for a radical element in a splitting. -/
@@ -365,8 +368,7 @@ theorem radical_apply_image (e : IsometryEquiv (hyperbolic R σ ε ι) H)
 theorem radical_injective (e : IsometryEquiv (hyperbolic R σ ε ι) H) :
     Function.Injective e.radical := by
   intro β β' h
-  have h₀ := congrArg (fun g ↦ ((e.isometryGroupCongr.symm g :
-    (hyperbolic R σ ε ι).form.isometryGroup) : ((ι → R) × (ι → R)) ≃ₗ[R] ((ι → R) × (ι → R)))) h
+  have h₀ := e.eq_iff_coe_isometryGroupCongr_symm_eq.1 h
   simp only [coe_isometryGroupCongr_symm_radical] at h₀
   exact toAdd.injective (Subtype.ext (toAdd.symm.injective (hyperbolicRadical_injective h₀)))
 
@@ -386,7 +388,7 @@ theorem exists_eq_radical_iff (e : IsometryEquiv (hyperbolic R σ ε ι) H)
       (g₀ : ((ι → R) × (ι → R)) ≃ₗ[R] ((ι → R) × (ι → R)))).2
         ⟨g₀.property, fun x ↦ by simp [g₀, hfirst],
           fun y ↦ by simpa [g₀] using hsecond y⟩
-    refine ⟨ofAdd ⟨β, hβ⟩, e.isometryGroupCongr.symm.injective (Subtype.ext ?_)⟩
+    refine ⟨ofAdd ⟨β, hβ⟩, e.eq_iff_coe_isometryGroupCongr_symm_eq.2 ?_⟩
     rw [coe_isometryGroupCongr_symm_radical]
     exact h₀
 
@@ -400,8 +402,7 @@ theorem levi_mul_radical_mul_inv (e : IsometryEquiv (hyperbolic R σ ε ι) H) (
       e.radical (ofAdd ⟨(((a⁻¹ : GL ι R) : Matrix ι ι R).map σ)ᵀ * β *
           ((a⁻¹ : GL ι R) : Matrix ι ι R),
         transpose_map_mul_mul_mem_hyperbolicRadicalParams _ β.property⟩) := by
-  apply e.isometryGroupCongr.symm.injective
-  apply Subtype.ext
+  rw [e.eq_iff_coe_isometryGroupCongr_symm_eq]
   simp only [map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_inv,
     coe_isometryGroupCongr_symm_levi, coe_isometryGroupCongr_symm_radical, toAdd_ofAdd]
   exact hyperbolicLevi_mul_hyperbolicRadical_mul_inv a β
@@ -421,7 +422,7 @@ theorem exists_eq_radical_mul_levi_iff (e : IsometryEquiv (hyperbolic R σ ε ι
     obtain ⟨β, hβ, a, h₀⟩ := (exists_eq_hyperbolicRadical_mul_hyperbolicLevi_iff
       (g₀ : ((ι → R) × (ι → R)) ≃ₗ[R] ((ι → R) × (ι → R)))).2
         ⟨g₀.property, fun x ↦ by simpa [g₀] using h x⟩
-    refine ⟨ofAdd ⟨β, hβ⟩, a, e.isometryGroupCongr.symm.injective (Subtype.ext ?_)⟩
+    refine ⟨ofAdd ⟨β, hβ⟩, a, e.eq_iff_coe_isometryGroupCongr_symm_eq.2 ?_⟩
     rw [map_mul, Subgroup.coe_mul, coe_isometryGroupCongr_symm_radical,
       coe_isometryGroupCongr_symm_levi]
     exact h₀
@@ -432,8 +433,7 @@ theorem radical_mul_levi_inj (e : IsometryEquiv (hyperbolic R σ ε ι) H)
     {β β' : Multiplicative (hyperbolicRadicalParams σ ε ι)} {a a' : GL ι R} :
     e.radical β * e.levi a = e.radical β' * e.levi a' ↔ β = β' ∧ a = a' := by
   refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
-  have h₀ := congrArg (fun g ↦ ((e.isometryGroupCongr.symm g :
-    (hyperbolic R σ ε ι).form.isometryGroup) : ((ι → R) × (ι → R)) ≃ₗ[R] ((ι → R) × (ι → R)))) h
+  have h₀ := e.eq_iff_coe_isometryGroupCongr_symm_eq.1 h
   simp only [map_mul, Subgroup.coe_mul, coe_isometryGroupCongr_symm_levi,
     coe_isometryGroupCongr_symm_radical] at h₀
   obtain ⟨hβ, ha⟩ := hyperbolicRadical_mul_hyperbolicLevi_inj.1 h₀
