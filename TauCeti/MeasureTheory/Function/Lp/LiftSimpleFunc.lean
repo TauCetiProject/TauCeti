@@ -25,7 +25,8 @@ required elements `w` are obtained by interpolating simple functions explicitly.
 
 * `ContinuousLinearMap.liftOfSimpleFunc`: the factorisation `Ψ : Lᵖ(μ; E) → W`. It lifts `Φ`
   (`ContinuousLinearMap.apply_liftOfSimpleFunc`), has norm at most one
-  (`ContinuousLinearMap.norm_liftOfSimpleFunc_le`), and is injective when `Φ` is
+  (`ContinuousLinearMap.norm_liftOfSimpleFunc_le`), preserves norms when the chosen elements do
+  (`ContinuousLinearMap.norm_liftOfSimpleFunc`), and is injective when `Φ` is
   (`ContinuousLinearMap.liftOfSimpleFunc_injective`).
 -/
 
@@ -94,6 +95,17 @@ theorem norm_liftOfSimpleFunc_le (f : Lp E p μ) : ‖Φ.liftOfSimpleFunc ι hι
   rw [liftOfSimpleFunc]
   simpa using LinearMap.norm_extendOfNorm_apply_le (Lp.simpleFunc.denseRange hp) 1
     (norm_simpleFuncLift_le Φ ι hι h) f
+
+/-- `liftOfSimpleFunc` preserves norms when, for every simple function `g`, some `w ∈ W` with
+`ι w = Φ g` has norm at least `‖g‖_p`. -/
+theorem norm_liftOfSimpleFunc [T2Space V]
+    (h' : ∀ g : Lp.simpleFunc E p μ, ∃ w : W, ι w = Φ g ∧ ‖(g : Lp E p μ)‖ ≤ ‖w‖)
+    (f : Lp E p μ) : ‖Φ.liftOfSimpleFunc ι hι h f‖ = ‖f‖ := by
+  refine (norm_liftOfSimpleFunc_le h hp f).antisymm ?_
+  refine (Lp.simpleFunc.denseRange hp).induction_on f (isClosed_le continuous_norm
+    (continuous_norm.comp (Φ.liftOfSimpleFunc ι hι h).continuous)) fun g ↦ ?_
+  obtain ⟨w, hw, hgw⟩ := h' g
+  rwa [← hι ((apply_liftOfSimpleFunc h hp _).trans hw.symm)] at hgw
 
 /-- `liftOfSimpleFunc` has operator norm at most one. -/
 theorem opNorm_liftOfSimpleFunc_le : ‖Φ.liftOfSimpleFunc ι hι h‖ ≤ 1 :=
