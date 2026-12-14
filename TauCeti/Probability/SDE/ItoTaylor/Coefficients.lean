@@ -43,8 +43,6 @@ the function is not differentiable; the operators are meant for smooth coefficie
 * `TauCeti.itoCoefficient_id_singleton_zero`, `TauCeti.itoCoefficient_id_singleton_succ`,
   `TauCeti.itoCoefficient_id_pair_succ`: for `f(t, x) = x`, `f₍₀₎ = a`, `f₍ⱼ₎ = bⱼ` and
   `f₍ⱼ₁,ⱼ₂₎ = bⱼ₁ ∂ₓ bⱼ₂`.
-* `TauCeti.itoCoefficient_id_zero_succ`, `TauCeti.itoCoefficient_id_succ_zero`: for
-  `f(t, x) = x`, `f₍₀,ⱼ₎ = L⁰ bⱼ` and `f₍ⱼ,₀₎ = Lʲ a`.
 * `TauCeti.generatorOp_sq`: `L⁰ x² = 2 a x + ∑ⱼ bⱼ²`.
 * `TauCeti.IsHierarchicalSet.nil_mem`: a hierarchical set contains the empty multi-index.
 * `TauCeti.mem_remainderSet`: `β ∈ B(A)` iff `β` is nonempty, `β ∉ A` and the tail of `β`
@@ -157,14 +155,14 @@ theorem itoCoefficient_id_pair_succ (j₁ j₂ : Fin m) :
   ext t x
   exact diffusionOp_apply _ _ t x
 
-/-- For `f(t, x) = x`, the coefficient function of the multi-index `(0, j)` is `L⁰ bⱼ`: the
+/- For `f(t, x) = x`, the coefficient function of the multi-index `(0, j)` is `L⁰ bⱼ`: the
 generator is applied last. -/
-theorem itoCoefficient_id_zero_succ (j : Fin m) :
+example (j : Fin m) :
     itoCoefficient a b (fun _ x => x) [0, j.succ] = generatorOp a b (b j) := by
   rw [itoCoefficient_cons, itoCoefficient_id_singleton_succ, itoOperator_zero]
 
-/-- For `f(t, x) = x`, the coefficient function of the multi-index `(j, 0)` is `Lʲ a`. -/
-theorem itoCoefficient_id_succ_zero (j : Fin m) :
+/- For `f(t, x) = x`, the coefficient function of the multi-index `(j, 0)` is `Lʲ a`. -/
+example (j : Fin m) :
     itoCoefficient a b (fun _ x => x) [j.succ, 0] = diffusionOp (b j) a := by
   rw [itoCoefficient_cons, itoCoefficient_id_singleton_zero, itoOperator_succ]
 
@@ -210,6 +208,7 @@ def remainderSet (A : Finset (List ι)) : Finset (List ι) :=
 
 /-- A multi-index lies in the remainder set of `A` if and only if it is nonempty, lies outside
 `A`, and its tail lies in `A`. -/
+@[simp]
 theorem mem_remainderSet {A : Finset (List ι)} {β : List ι} :
     β ∈ remainderSet A ↔ β ≠ [] ∧ β ∉ A ∧ β.tail ∈ A := by
   cases β with
@@ -220,7 +219,7 @@ theorem mem_remainderSet {A : Finset (List ι)} {β : List ι} :
 outside `A` and `α` lies in `A`. -/
 theorem cons_mem_remainderSet {A : Finset (List ι)} {k : ι} {α : List ι} :
     k :: α ∈ remainderSet A ↔ k :: α ∉ A ∧ α ∈ A := by
-  simp [mem_remainderSet]
+  simp
 
 /-- A set of multi-indices and its remainder set are disjoint. -/
 theorem disjoint_remainderSet (A : Finset (List ι)) : Disjoint A (remainderSet A) :=
@@ -240,6 +239,7 @@ def milsteinSet (m : ℕ) : Finset (List (Fin (m + 1))) :=
 
 /-- The members of the Milstein set: the empty multi-index, the multi-indices of length one, and
 the pairs of noise components. -/
+@[simp]
 theorem mem_milsteinSet {m : ℕ} {α : List (Fin (m + 1))} :
     α ∈ milsteinSet m ↔
       α = [] ∨ (∃ k, α = [k]) ∨ ∃ j₁ j₂ : Fin m, α = [j₁.succ, j₂.succ] := by
