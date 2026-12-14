@@ -30,6 +30,9 @@ Bessel group** `R(𝔸) ⊆ G(s)`: the `g` whose rational coordinates `x g x⁻�
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.ext_gradedCoords`: an element of `G(s)` is determined by its
+  graded coordinates; `coe_infiniteGradedCoords_rationalEmbedding`,
+  `coe_finiteGradedCoords_rationalEmbedding`: those of `x⁻¹ γ x` are the images of `γ`.
 * `TauCeti.FramedHermitianSpace.continuous_infiniteGradedCoords`, `continuous_finiteGradedCoords`:
   the coordinates are continuous; `isClosed_besselGroup`: `R(𝔸)` is closed in `G(s)`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_mem_besselGroup_iff`,
@@ -94,6 +97,29 @@ theorem coe_finiteGradedCoords (g : adelicUnitaryGroup E s) :
       ((V.frame.2 * (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 * V.frame.2⁻¹ :
         GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).submatrix Y.indexEquiv.symm Y.indexEquiv.symm := by
   simp [finiteGradedCoords]
+
+/-- An element of `G(s)` is determined by its graded coordinates. -/
+theorem ext_gradedCoords {a b : adelicUnitaryGroup E s}
+    (h₁ : V.infiniteGradedCoords Y a = V.infiniteGradedCoords Y b)
+    (h₂ : V.finiteGradedCoords Y a = V.finiteGradedCoords Y b) : a = b := by
+  have h₁' := Units.ext_iff.1 (Subtype.ext_iff.1 h₁)
+  have h₂' := Units.ext_iff.1 (Subtype.ext_iff.1 h₂)
+  simp only [coe_infiniteGradedCoords, coe_finiteGradedCoords, ← reindex_apply] at h₁' h₂'
+  exact Subtype.ext (Prod.ext (mul_left_cancel (mul_right_cancel (Units.ext
+    ((reindex _ _).injective h₁')))) (mul_left_cancel (mul_right_cancel (Units.ext
+      ((reindex _ _).injective h₂')))))
+
+/-- The infinite graded coordinates of `x⁻¹ γ x` are those of `γ` mapped to the adeles. -/
+theorem coe_infiniteGradedCoords_rationalEmbedding (γ : unitaryGroupOf V.gram) :
+    (V.infiniteGradedCoords Y (V.rationalEmbedding γ)).val.val =
+      (Y.unitaryGroupEquiv γ).val.val.map (algebraMap E (InfiniteAdeleRing E)) := by
+  ext; simp [Grading.coe_unitaryGroupEquiv, mul_assoc]
+
+/-- The finite graded coordinates of `x⁻¹ γ x` are those of `γ` mapped to the adeles. -/
+theorem coe_finiteGradedCoords_rationalEmbedding (γ : unitaryGroupOf V.gram) :
+    (V.finiteGradedCoords Y (V.rationalEmbedding γ)).val.val =
+      (Y.unitaryGroupEquiv γ).val.val.map (algebraMap E 𝔸ᶠ[E]) := by
+  ext; simp [Grading.coe_unitaryGroupEquiv, mul_assoc]
 
 /-- The infinite graded coordinates are continuous. -/
 theorem continuous_infiniteGradedCoords : Continuous (V.infiniteGradedCoords Y) := by
