@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Basic.Complex.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Decomposition
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
+import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 
 /-!
 # Hodge–Tate jumps of a Galois representation at a place of `Ω`
@@ -37,11 +39,13 @@ when there is no local datum, that is when `A` does not lie above `ℓ`.
 
 * `TauCeti.GaloisRep.PadicPlaceEmbedding ℓ A`: an embedding of `Ω` in `ℚ_ℓᵃˡᵍ` inducing `A`.
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.toGal K L`: the map `j : D_A →* Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`.
-* `TauCeti.GaloisRep.decompRep ρ A`: the restriction of `ρ` to `D_A`.
+* `TauCeti.GaloisRep.decompRep K ρ A`: the restriction of `ρ` to `D_A`.
 * `TauCeti.GaloisRep.JumpsRelAt`, `TauCeti.GaloisRep.HasJumpsAt`, `TauCeti.GaloisRep.OccursIn`.
 
 ## Main results
 
+* `TauCeti.GaloisRep.PadicPlaceEmbedding.nonempty_of_liesOver`: every place of the algebraic
+  closure of a number field above `ℓ` has a local datum.
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.toGal_apply_apply`: `j(g)(e x) = e(g x)`.
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.isOpenEmbedding_toGal`: for a number field, `j` is an
   open embedding.
@@ -49,18 +53,21 @@ when there is no local datum, that is when `A` does not lie above `ℓ`.
   character.
 * `TauCeti.GaloisRep.hasJumpsAt_iff`: `HasJumpsAt` is `PadicComplex.HasHodgeTateJumps` at each `g`.
 * `TauCeti.GaloisRep.HasJumpsAt.occursIn`: exact jumps imply that every member occurs.
+* `TauCeti.GaloisRep.hasJumpsAt_trivial`: for a number field, the trivial representation on a
+  space of dimension `n` has the jump `0` with multiplicity `n` at every place.
 
 ## Provenance
 
 The definitions follow `New.GaloisRep.PadicPlaceEmbedding`, `New.GaloisRep.decompRep`,
 `New.GaloisRep.JumpsRelAt`, `New.GaloisRep.HasJumpsAt`, `New.GaloisRep.OccursIn` and
-`New.GaloisRep.PadicPlaceEmbedding.cyclotomicGp_eq_cyclotomicChar` of grh-lean at commit
-72fead102f663d5c7a407964a13dc0cf9d977207 (`grh/src/Lib/GaloisRep/Main/LocalConditions.lean`),
-Apache 2.0, Copyright 2026 Anthropic, PBC. Here the map `j` is not data but Tau Ceti's
-`TauCeti.PadicAlgCl.decompositionSubgroupEquiv`, the isomorphism `ι` is an argument rather than an
-instance, `ρ` is any representation rather than a matrix-valued homomorphism, and the jumps are
-taken at the coefficient embedding `g : ℚ_ℓᵃˡᵍ → ℂ_ℓ` itself rather than at every ring map agreeing
-with it.
+`New.GaloisRep.PadicPlaceEmbedding.cyclotomicGp_eq_cyclotomicChar`
+(`grh/src/Lib/GaloisRep/Main/LocalConditions.lean`, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`) of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). Here the map
+`j` is not data but Tau Ceti's `TauCeti.PadicAlgCl.decompositionSubgroupEquiv`, the isomorphism `ι`
+is an argument rather than an instance, `ρ` is any representation rather than a matrix-valued
+homomorphism, and the jumps are taken at the coefficient embedding `g : ℚ_ℓᵃˡᵍ → ℂ_ℓ` itself rather
+than at every ring map agreeing with it.
 -/
 
 public section
@@ -73,11 +80,22 @@ variable (ℓ : ℕ) [Fact ℓ.Prime] {Ω : Type*} [Field Ω]
 
 /-- A *local datum* at a place `A` of `Ω`: an embedding `e : Ω →+* ℚ_ℓᵃˡᵍ` under which the
 valuation ring of `ℚ_ℓᵃˡᵍ` pulls back to `A`. It exists only if `A` lies above `ℓ`. -/
+@[ext]
 structure PadicPlaceEmbedding (A : ValuationSubring Ω) where
   /-- The embedding of `Ω` in `ℚ_ℓᵃˡᵍ`. -/
   e : Ω →+* PadicAlgCl ℓ
   /-- The embedding induces the place `A`. -/
   comap_eq : (integerValuationSubring ℓ).comap e = A
+
+/-- **Local data exist above `ℓ`.** Every place `A` of `AlgebraicClosure K` above a finite place
+`v` of a number field `K` lying over `ℓ` has a local datum. -/
+theorem PadicPlaceEmbedding.nonempty_of_liesOver {K : Type*} [Field K] [NumberField K]
+    {v : IsDedekindDomain.HeightOneSpectrum (NumberField.RingOfIntegers K)}
+    {A : ValuationSubring (AlgebraicClosure K)}
+    (hv : (ℓ : NumberField.RingOfIntegers K) ∈ v.asIdeal) (h : A.LiesOver v) :
+    Nonempty (PadicPlaceEmbedding ℓ A) :=
+  let ⟨e, he⟩ := ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq ℓ hv h
+  ⟨⟨e, he⟩⟩
 
 variable {ℓ} (K : Type*) [Field K] [Algebra K Ω] {A : ValuationSubring Ω}
 
@@ -89,6 +107,13 @@ noncomputable def complexEmbedding (L : PadicPlaceEmbedding ℓ A) (ι : ℂ ≃
     (g : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) : K →+* ℂ :=
   (ι.symm : PadicAlgCl ℓ →+* ℂ).comp <|
     (g.symm : PadicAlgCl ℓ →+* PadicAlgCl ℓ).comp (L.e.comp (algebraMap K Ω))
+
+/-- The complex embedding of a local datum sends `x` to `ι⁻¹ (g⁻¹ (e x))`. -/
+@[simp]
+theorem complexEmbedding_apply (L : PadicPlaceEmbedding ℓ A) (ι : ℂ ≃+* PadicAlgCl ℓ)
+    (g : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) (x : K) :
+    L.complexEmbedding K ι g x = ι.symm (g.symm (L.e (algebraMap K Ω x))) :=
+  (rfl)
 
 end PadicPlaceEmbedding
 
@@ -190,5 +215,16 @@ jumps holds. -/
 theorem jumpsRelAt_of_isEmpty [IsEmpty (PadicPlaceEmbedding ℓ A)] {R : ℕ → ℕ → Prop} :
     JumpsRelAt K ρ A ι R J :=
   fun L ↦ isEmptyElim L
+
+/-- **The trivial representation has the jump `0`.** For a number field `K`, the trivial
+representation of `Gal(Ω/K)` on a finite-dimensional space `V` over `ℚ_ℓᵃˡᵍ` has, at every place
+`A`, the jumps `J σ = {0, …, 0}`, with `0` of multiplicity the dimension of `V`, for every `σ`. -/
+theorem hasJumpsAt_trivial [NumberField K] [Module.Free (PadicAlgCl ℓ) V]
+    [Module.Finite (PadicAlgCl ℓ) V] :
+    HasJumpsAt K (Representation.trivial (PadicAlgCl ℓ) (Ω ≃ₐ[K] Ω) V) A ι
+      fun _ ↦ Multiset.replicate (Module.finrank (PadicAlgCl ℓ) V) 0 :=
+  hasJumpsAt_iff.2 fun L g ↦ PadicComplex.hasHodgeTateJumps_trivial
+    ((L.isOpenEmbedding_toGal K).isOpen_range.mem_nhds ⟨1, map_one _⟩)
+    fun r ↦ (PadicComplex.mem_range_coe_iff_eventually_smul_eq.1 ⟨g r, rfl⟩).comap _
 
 end TauCeti.GaloisRep
