@@ -112,13 +112,9 @@ open _root_.UnitAddTorus
 
 variable {d : Type*} [Fintype d]
 
-attribute [local instance 2000] instMeasureSpaceUnitAddCircle
+open scoped TauCeti.UnitAddTorus.Haar
 
 local notation "L²(" α ")" => Lp ℂ 2 (volume : Measure α)
-
-local instance instIsProbabilityMeasureVolumeUnitAddCircleSquareFunction :
-    IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
 
 /-! ### Integer cubes cover the torus evenly -/
 
