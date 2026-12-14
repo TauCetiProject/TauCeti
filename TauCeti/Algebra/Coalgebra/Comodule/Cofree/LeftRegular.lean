@@ -149,18 +149,6 @@ section Antipode
 
 variable [CommSemiring R] {M : Type x} [AddCommMonoid M] [Module R M]
 
-/-- A square `φ ∘ σ = (σ ⊗ id) ∘ ψ` of maps out of `H` lifts through `M ⊗ -` and reassociation:
-the coaction built from `φ`, after `id ⊗ σ`, is `(id ⊗ σ) ⊗ id` after the coaction built
-from `ψ`. -/
-private theorem assoc_symm_lTensor_lTensor_of_apply_eq {H : Type v} [AddCommMonoid H] [Module R H]
-    {σ : H →ₗ[R] H} {φ ψ : H →ₗ[R] H ⊗[R] H} (h : ∀ f, φ (σ f) = σ.rTensor H (ψ f))
-    (t : M ⊗[R] H) :
-    (TensorProduct.assoc R M H H).symm (φ.lTensor M (σ.lTensor M t)) =
-      (σ.lTensor M).rTensor H ((TensorProduct.assoc R M H H).symm (ψ.lTensor M t)) := by
-  rw [← LinearMap.lTensor_comp_apply, show φ ∘ₗ σ = σ.rTensor H ∘ₗ ψ from LinearMap.ext h,
-    LinearMap.lTensor_comp_apply]
-  exact (LinearMap.congr_fun (LinearMap.rTensor_lTensor_comp_assoc_symm H σ) _).symm
-
 /-- The antipode on the second factor turns the left translation coaction into the cofree
 coaction. -/
 theorem cofreeCoact_lTensor_antipode [Semiring H] [HopfAlgebra R H]
@@ -169,7 +157,8 @@ theorem cofreeCoact_lTensor_antipode [Semiring H] [HopfAlgebra R H]
       ((HopfAlgebra.antipode R (A := H)).lTensor M).rTensor H (leftCofreeCoact R H M t) := by
   rw [cofreeCoact_def, leftCofreeCoact_def, LinearMap.comp_apply, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap]
-  exact assoc_symm_lTensor_lTensor_of_apply_eq comul_antipode_eq_rTensor_leftRegularCoact t
+  exact LinearMap.assoc_symm_lTensor_lTensor_of_apply_eq
+    comul_antipode_eq_rTensor_leftRegularCoact t
 
 /-- For commutative `H`, the antipode on the second factor turns the cofree coaction into the
 left translation coaction: inversion of the argument turns right translation into left
@@ -180,7 +169,8 @@ theorem leftCofreeCoact_lTensor_antipode [CommSemiring H] [HopfAlgebra R H]
       ((HopfAlgebra.antipode R (A := H)).lTensor M).rTensor H (cofreeCoact R H M t) := by
   rw [leftCofreeCoact_def, cofreeCoact_def, LinearMap.comp_apply, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap]
-  exact assoc_symm_lTensor_lTensor_of_apply_eq leftRegularCoact_antipode t
+  exact LinearMap.assoc_symm_lTensor_lTensor_of_apply_eq
+    leftRegularCoact_antipode t
 
 end Antipode
 

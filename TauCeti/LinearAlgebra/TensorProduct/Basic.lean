@@ -31,6 +31,8 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
 
 * `LinearMap.assoc_rTensor_lTensor_comp`: reassociation commutes with tensoring a composite map.
 * `LinearMap.lTensor_rTensor_comm`: tensoring maps on the two factors commutes elementwise.
+* `LinearMap.assoc_symm_lTensor_lTensor_of_apply_eq`: a square `φ ∘ σ = (σ ⊗ 𝟙) ∘ ψ` lifts
+  through `M ⊗ -` and reassociation.
 * `LinearMap.rTensor_map_comp_tensorTensorTensorComm` and
   `LinearMap.lTensor_map_comp_tensorTensorTensorComm`: the tensor shuffle commutes with maps
   on either pair of factors.
@@ -146,6 +148,16 @@ theorem assoc_rTensor_lTensor_comp (f : N →ₗ[R] P) (g : Q →ₗ[R] S)
         (TensorProduct.assoc R T N Q (ρ.rTensor Q t)) := by
   simp only [lTensor_def, rTensor_map, comp_id]
   rw [← map_rTensor, ← TensorProduct.map_map_assoc]
+
+/-- A square `φ ∘ σ = (σ ⊗ 𝟙) ∘ ψ` of maps `ψ : N → N ⊗ Q` and `φ : P → P ⊗ Q` lifts through
+`M ⊗ -` and reassociation: `(M ⊗ P) ⊗ Q ← M ⊗ (P ⊗ Q)` applied after `𝟙 ⊗ φ` and `𝟙 ⊗ σ` is
+`(𝟙 ⊗ σ) ⊗ 𝟙` applied after the reassociated `𝟙 ⊗ ψ`. -/
+theorem assoc_symm_lTensor_lTensor_of_apply_eq {σ : N →ₗ[R] P} {φ : P →ₗ[R] P ⊗[R] Q}
+    {ψ : N →ₗ[R] N ⊗[R] Q} (h : ∀ x, φ (σ x) = σ.rTensor Q (ψ x)) (t : M ⊗[R] N) :
+    (TensorProduct.assoc R M P Q).symm (φ.lTensor M (σ.lTensor M t)) =
+      (σ.lTensor M).rTensor Q ((TensorProduct.assoc R M N Q).symm (ψ.lTensor M t)) := by
+  rw [← lTensor_comp_apply, show φ ∘ₗ σ = σ.rTensor Q ∘ₗ ψ from ext h, lTensor_comp_apply]
+  exact (LinearMap.congr_fun (rTensor_lTensor_comp_assoc_symm N σ) _).symm
 
 /-- Tensoring maps on the two factors commutes, elementwise: `(𝟙 ⊗ g) ∘ (f ⊗ 𝟙)` and
 `(f ⊗ 𝟙) ∘ (𝟙 ⊗ g)` agree on every element. -/
