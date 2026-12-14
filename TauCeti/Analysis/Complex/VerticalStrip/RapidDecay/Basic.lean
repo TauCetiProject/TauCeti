@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Data.Matrix.Mul
-import Mathlib.Analysis.Matrix.Normed
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -283,6 +283,23 @@ theorem hasRapidVerticalDecay_mul_cexp_sum_pow {Φ : (ι → ℂ) → ℂ} {C : 
       linarith
     _ ≤ _ := Real.exp_le_exp.mpr (mul_one_add_pow_sub_pow_succ_le hB ht n)
 
+section linftyOp
+
+attribute [local instance] Matrix.linftyOpNormedAddCommGroup
+
+/-- The complexification `z ↦ A *ᵥ z` of a real matrix `A` sends the vertical strip of width `M`
+into the vertical strip of width `‖A‖ M`, for the `L∞` operator norm of `A`: the real part of
+`A *ᵥ z` is `A` applied to the real part of `z`. -/
+theorem norm_re_map_ofReal_mulVec_le {κ : Type*} [Fintype κ] (A : Matrix κ ι ℝ) {z : ι → ℂ}
+    {M : ℝ} (hz : ‖fun i ↦ (z i).re‖ ≤ M) : ‖fun k ↦ (A.map (↑) *ᵥ z) k |>.re‖ ≤ ‖A‖ * M := by
+  have hre : (fun k ↦ (A.map (↑) *ᵥ z) k |>.re) = A *ᵥ fun i ↦ (z i).re := by
+    ext k
+    simp [Matrix.mulVec, dotProduct, Complex.re_sum]
+  rw [hre]
+  exact (Matrix.linfty_opNorm_mulVec A _).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg A))
+
+end linftyOp
+
 /-- **Pullback along a real change of coordinates.** Let `A` be a real matrix whose linear map
 `(ι → ℝ) → (κ → ℝ)` is injective. If `ν` decays rapidly on vertical strips of `κ → ℂ`, so does
 `ν` composed with the complexification `z ↦ A *ᵥ z` of that map. -/
@@ -302,10 +319,7 @@ theorem HasRapidVerticalDecay.comp_mulVec {κ : Type*} [Fintype κ] {ν : (κ �
     simpa only [← funext Complex.ofRealHom_eq_coe] using
       Matrix.map_mulVec_map_mulVec_of_mul_eq_one Complex.ofRealHom hBA z
   -- `B` bounds `‖z‖` by a multiple of `‖A *ᵥ z‖`, and `A` sends vertical strips into vertical
-  -- strips: the real part of `A *ᵥ z` is `A` applied to the real part of `z`.
-  have hre (z : ι → ℂ) : (fun k ↦ (A.map (↑) *ᵥ z) k |>.re) = A *ᵥ fun i ↦ (z i).re := by
-    ext k
-    simp [Matrix.mulVec, dotProduct, Complex.re_sum]
+  -- strips (`TauCeti.norm_re_map_ofReal_mulVec_le`).
   intro M r
   obtain ⟨C, hC⟩ := hν (‖A‖ * M) r
   refine ⟨(1 + ‖B.map ((↑) : ℝ → ℂ)‖) ^ r * max C 0, fun z hz' ↦ ?_⟩
@@ -313,16 +327,15 @@ theorem HasRapidVerticalDecay.comp_mulVec {κ : Type*} [Fintype κ] {ν : (κ �
     have h := Matrix.linfty_opNorm_mulVec (B.map ((↑) : ℝ → ℂ)) (A.map (↑) *ᵥ z)
     rw [hz] at h
     nlinarith [norm_nonneg (B.map ((↑) : ℝ → ℂ)), norm_nonneg (A.map (↑) *ᵥ z)]
-  have hstrip : ‖fun k ↦ (A.map (↑) *ᵥ z) k |>.re‖ ≤ ‖A‖ * M := by
-    rw [hre]
-    exact (Matrix.linfty_opNorm_mulVec A _).trans (mul_le_mul_of_nonneg_left hz' (norm_nonneg A))
   calc
     (1 + ‖z‖) ^ r * ‖ν (A.map (↑) *ᵥ z)‖ ≤
         ((1 + ‖B.map ((↑) : ℝ → ℂ)‖) * (1 + ‖A.map (↑) *ᵥ z‖)) ^ r * ‖ν (A.map (↑) *ᵥ z)‖ := by
       gcongr
     _ = (1 + ‖B.map ((↑) : ℝ → ℂ)‖) ^ r *
         ((1 + ‖A.map (↑) *ᵥ z‖) ^ r * ‖ν (A.map (↑) *ᵥ z)‖) := by rw [mul_pow, mul_assoc]
-    _ ≤ _ := by gcongr; exact (hC _ hstrip).trans (le_max_left C 0)
+    _ ≤ _ := by
+      gcongr
+      exact (hC _ (norm_re_map_ofReal_mulVec_le A hz')).trans (le_max_left C 0)
 
 /-- **Invariance under an invertible real change of coordinates.** For an invertible real
 matrix `A`, a function `ν` decays rapidly on vertical strips if and only if `ν` composed with the

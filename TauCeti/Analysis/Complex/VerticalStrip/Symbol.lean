@@ -36,8 +36,8 @@ is rapid, so the rapid symbols are an ideal of the moderate ones. A rapid symbol
 entire function decaying rapidly on vertical strips in the sense of
 `TauCeti.HasRapidVerticalDecay`, so the interpolants of
 `TauCeti.Analysis.Complex.VerticalStrip.RapidDecay.Interpolation` are rapid symbols. Both spaces
-are stable under translation, and moderate symbols pull back along the complexification of a
-real-linear map, given by a real matrix.
+are stable under translation. Moderate symbols pull back along the complexification of a
+real-linear map, given by a real matrix, and rapid symbols along that of an injective one.
 
 ## Main definitions
 
@@ -50,7 +50,8 @@ real-linear map, given by a real matrix.
   bounded on each vertical strip by a multiple of `(1 + ‖z‖) ^ k`, for some `k : ℕ`.
 * `MvPolynomial.eVerticalStripSeminorm_eval_le`, `MvPolynomial.eval_mem_moderateSymbols`:
   polynomials are moderate symbols.
-* `TauCeti.comp_mulVec_mem_moderateSymbols`: moderate symbols pull back along real matrices.
+* `TauCeti.comp_mulVec_mem_moderateSymbols`, `TauCeti.comp_mulVec_mem_rapidSymbols`: moderate
+  symbols pull back along real matrices, and rapid symbols along injective ones.
 * `TauCeti.mem_rapidSymbols_iff_hasRapidVerticalDecay`: rapid symbols are the entire functions
   decaying rapidly on vertical strips.
 * `TauCeti.rapidSymbols_le_moderateSymbols`, `TauCeti.mul_mem_rapidSymbols`: rapid symbols are
@@ -116,22 +117,14 @@ theorem mem_moderateSymbols_iff_exists_norm_le :
     μ ∈ moderateSymbols ι ↔ Differentiable ℂ μ ∧ ∀ M : ℝ, ∃ C : ℝ, ∃ k : ℕ, ∀ z : ι → ℂ,
       ‖fun i ↦ (z i).re‖ ≤ M → ‖μ z‖ ≤ C * (1 + ‖z‖) ^ k := by
   refine and_congr_right fun _ ↦ forall_congr' fun M ↦ ⟨fun ⟨r, hr⟩ ↦ ?_, fun ⟨C, k, hC⟩ ↦ ?_⟩
-  · -- A finite seminorm with exponent `r` gives the degree `⌈-r⌉₊`.
-    refine ⟨(eVerticalStripSeminorm M r μ).toReal, ⌈-r⌉₊, fun z hz ↦ ?_⟩
-    have hw : 0 < 1 + ‖z‖ := by positivity
-    have h := norm_mul_rpow_le_toReal_eVerticalStripSeminorm hr hz
-    calc ‖μ z‖ = ‖μ z‖ * (1 + ‖z‖) ^ r * (1 + ‖z‖) ^ (-r) := by
-          rw [mul_assoc, ← Real.rpow_add hw, add_neg_cancel, Real.rpow_zero, mul_one]
-      _ ≤ (eVerticalStripSeminorm M r μ).toReal * (1 + ‖z‖) ^ (⌈-r⌉₊ : ℝ) := by
-          gcongr
-          · exact le_add_of_nonneg_right (norm_nonneg z)
-          · exact Nat.le_ceil _
-      _ = _ := by rw [Real.rpow_natCast]
+  · -- A finite seminorm with exponent `r` gives the degree `⌈-r⌉₊`, as `-⌈-r⌉₊ ≤ r`.
+    refine ⟨(eVerticalStripSeminorm M r μ).toReal, ⌈-r⌉₊,
+      (eVerticalStripSeminorm_neg_natCast_le_ofReal_iff ENNReal.toReal_nonneg).1 ?_⟩
+    rw [ENNReal.ofReal_toReal hr]
+    exact eVerticalStripSeminorm_mono le_rfl (neg_le.2 (Nat.le_ceil _))
   · refine ⟨-k, ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-      (eVerticalStripSeminorm_le_iff.2 fun z hz ↦ ENNReal.ofReal_le_ofReal (q := C) ?_)⟩
-    have hw : 0 < 1 + ‖z‖ := by positivity
-    rw [Real.rpow_neg hw.le, Real.rpow_natCast, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
-    exact hC z hz
+      ((eVerticalStripSeminorm_neg_natCast_le_ofReal_iff (le_max_right C 0)).2 fun z hz ↦
+        (hC z hz).trans (by gcongr; exact le_max_left C 0))⟩
 
 /-- A moderate symbol has a polynomial bound with nonnegative constant on each vertical strip. -/
 theorem exists_norm_le_of_mem_moderateSymbols (hμ : μ ∈ moderateSymbols ι) (M : ℝ) :
@@ -159,20 +152,13 @@ theorem comp_mulVec_mem_moderateSymbols {κ : Type*} [Fintype κ] {μ : (κ → 
   let := Matrix.linftyOpNormedAddCommGroup (m := κ) (n := ι) (α := ℝ)
   let := Matrix.linftyOpNormedAddCommGroup (m := κ) (n := ι) (α := ℂ)
   set A' : Matrix κ ι ℂ := A.map (↑)
-  -- The real part of `A *ᵥ z` is `A` applied to the real part of `z`.
-  have hre (z : ι → ℂ) : (fun k ↦ (A' *ᵥ z) k |>.re) = A *ᵥ fun i ↦ (z i).re := by
-    ext k
-    simp [A', Matrix.mulVec, dotProduct, Complex.re_sum]
   refine mem_moderateSymbols_iff_exists_norm_le.2
     ⟨hμ.1.comp (Matrix.mulVecLin A').toContinuousLinearMap.differentiable, fun M ↦ ?_⟩
   obtain ⟨C, hC0, k, hC⟩ := exists_norm_le_of_mem_moderateSymbols hμ (‖A‖ * M)
   refine ⟨C * (1 + ‖A'‖) ^ k, k, fun z hz ↦ ?_⟩
-  have hstrip : ‖fun k ↦ (A' *ᵥ z) k |>.re‖ ≤ ‖A‖ * M := by
-    rw [hre]
-    exact (Matrix.linfty_opNorm_mulVec A _).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg A))
   have hw : 1 + ‖A' *ᵥ z‖ ≤ (1 + ‖A'‖) * (1 + ‖z‖) := by
     nlinarith [Matrix.linfty_opNorm_mulVec A' z, norm_nonneg A', norm_nonneg z]
-  calc ‖μ (A' *ᵥ z)‖ ≤ C * (1 + ‖A' *ᵥ z‖) ^ k := hC _ hstrip
+  calc ‖μ (A' *ᵥ z)‖ ≤ C * (1 + ‖A' *ᵥ z‖) ^ k := hC _ (norm_re_map_ofReal_mulVec_le A hz)
     _ ≤ C * ((1 + ‖A'‖) * (1 + ‖z‖)) ^ k := by gcongr
     _ = C * (1 + ‖A'‖) ^ k * (1 + ‖z‖) ^ k := by rw [mul_pow, mul_assoc]
 
@@ -188,10 +174,8 @@ variable {ι : Type*} [Fintype ι]
 every strip: `‖p z‖ ≤ ‖p‖₁ (1 + ‖z‖) ^ deg p` everywhere. -/
 theorem eVerticalStripSeminorm_eval_le (p : MvPolynomial ι ℂ) (M : ℝ) :
     eVerticalStripSeminorm M (-p.totalDegree) (fun z ↦ eval z p) ≤ ENNReal.ofReal p.l1Norm :=
-  (eVerticalStripSeminorm_le_ofReal_iff p.l1Norm_nonneg).2 fun z _ ↦ by
-    have hw : 0 < 1 + ‖z‖ := by positivity
-    rw [Real.rpow_neg hw.le, Real.rpow_natCast, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
-    exact p.norm_eval_le_l1Norm_mul_one_add_norm_pow z
+  (eVerticalStripSeminorm_neg_natCast_le_ofReal_iff p.l1Norm_nonneg).2 fun z _ ↦
+    p.norm_eval_le_l1Norm_mul_one_add_norm_pow z
 
 /-- Every polynomial is a moderate symbol. -/
 theorem eval_mem_moderateSymbols (p : MvPolynomial ι ℂ) :
@@ -270,6 +254,16 @@ theorem comp_add_mem_rapidSymbols (hμ : μ ∈ rapidSymbols ι) (a : ι → ℂ
   ⟨hμ.1.comp (differentiable_id.add_const a), fun M r ↦ ne_top_of_le_ne_top
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hμ.2 _ r))
     (eVerticalStripSeminorm_comp_add_le M r μ a)⟩
+
+/-- **Pullback along an injective real-linear map.** Let `A` be a real matrix whose linear map
+`(ι → ℝ) → (κ → ℝ)` is injective. If `μ` is a rapid symbol on `κ → ℂ`, then `μ` composed with the
+complexification `z ↦ A *ᵥ z` of that map is a rapid symbol on `ι → ℂ`. -/
+theorem comp_mulVec_mem_rapidSymbols {κ : Type*} [Fintype κ] {μ : (κ → ℂ) → ℂ}
+    (hμ : μ ∈ rapidSymbols κ) {A : Matrix κ ι ℝ} (hA : Function.Injective A.mulVec) :
+    (fun z ↦ μ (A.map (↑) *ᵥ z)) ∈ rapidSymbols ι := by
+  rw [mem_rapidSymbols_iff_hasRapidVerticalDecay] at hμ ⊢
+  refine ⟨hμ.1.comp ?_, hμ.2.comp_mulVec hA⟩
+  exact (Matrix.mulVecLin (A.map ((↑) : ℝ → ℂ))).toContinuousLinearMap.differentiable
 
 /-- The Gaussian `exp (∑ i, z i ^ 2)` is a rapid symbol. -/
 theorem cexp_sum_sq_mem_rapidSymbols : (fun z : ι → ℂ ↦ cexp (∑ i, z i ^ 2)) ∈ rapidSymbols ι :=
