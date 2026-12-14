@@ -210,6 +210,7 @@ theorem actCLM_tensor (α : A.LinearAction G) (β : D.LinearAction G) (g : G) (x
   ContinuousLinearMap.ext fun v ↦ actCLM_apply _ g x v
 
 /-- The diagonal action on a tensor product applies the Kronecker product of the two actions. -/
+@[simp]
 theorem tensor_act (α : A.LinearAction G) (β : D.LinearAction G) (g : G) (x : X)
     (v : (FiniteRankAtlas.tensor A D).Fiber x) :
     (α.tensor β).act g x v = (α.actCLM g x).kronecker (β.actCLM g x) v := (rfl)
@@ -289,12 +290,26 @@ underlying bundles. -/
 theorem tensorObj_toFiniteRankAtlas (A D : EquivariantFiniteRankAtlas 𝕜 G X) :
     (A ⊗ D).toFiniteRankAtlas = A.toFiniteRankAtlas ⊗ D.toFiniteRankAtlas := (rfl)
 
+/-- The action on a tensor product of `G`-vector bundles is the diagonal action. -/
+-- Not `@[simp]`: after this rewrite the implicit atlas is still `(A ⊗ D).toFiniteRankAtlas`, so
+-- neither `actCLM_tensor` nor `tensor_act` matches at reducible transparency, and simp would block
+-- `actCLM_tensorObj` and `act_tensorObj`.
+theorem tensorObj_action (A D : EquivariantFiniteRankAtlas 𝕜 G X) :
+    (A ⊗ D).action = A.action.tensor D.action := (rfl)
+
 /-- On every fibre, the action on a tensor product of `G`-vector bundles is the Kronecker product
 of the two actions. -/
 @[simp]
 theorem actCLM_tensorObj (A D : EquivariantFiniteRankAtlas 𝕜 G X) (g : G) (x : X) :
     (A ⊗ D).action.actCLM g x = (A.action.actCLM g x).kronecker (D.action.actCLM g x) :=
   actCLM_tensor _ _ g x
+
+/-- The action on a tensor product of `G`-vector bundles applies the Kronecker product of the two
+actions. -/
+@[simp]
+theorem act_tensorObj (A D : EquivariantFiniteRankAtlas 𝕜 G X) (g : G) (x : X)
+    (v : (A ⊗ D).Fiber x) :
+    (A ⊗ D).action.act g x v = (A.action.actCLM g x).kronecker (D.action.actCLM g x) v := (rfl)
 
 /-- The underlying bundle of the tensor unit is the trivial line bundle. -/
 @[simp]
