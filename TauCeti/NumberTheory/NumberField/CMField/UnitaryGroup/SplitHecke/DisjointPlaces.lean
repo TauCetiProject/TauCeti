@@ -14,6 +14,9 @@ The split-place operator uses two adelic components, one at the place and one at
 conjugate. Operators attached to disjoint pairs commute, even on the ambient representation
 rather than just the spherical vectors. They also preserve the weight spaces of subgroups
 supported away from their pair, so taking such a level does not obstruct the commutation.
+Moreover, `T_{w, i}` commutes with any local Hecke operator `heckeOperator (ρ.comp a) L₀ f`
+whose function's support maps under `a` into elements supported off `{w, conj w}`
+(`Representation.commute_splitHeckeOperator_heckeOperator_of_mem_supportedOn`).
 
 The double-coset convention is that of Shimura, *Introduction to the arithmetic theory of
 automorphic functions*, §3.2, as implemented by `Representation.splitHeckeOperator`.
@@ -58,5 +61,18 @@ theorem commute_splitHeckeOperator_of_disjoint (hv : v.conjPlace ≠ v)
   exact (splitHeckeOperator_apply_comm hw
     (supportedOn_mono (Set.subset_compl_iff_disjoint_left.mpr h)
       (ofSplitPlace_mem_supportedOn hv g)) i y).symm
+
+/-- A split-place Hecke operator at `w` commutes with any local Hecke operator along `a` whose
+function's support maps into elements supported off `{w, w.conjPlace}`. -/
+theorem commute_splitHeckeOperator_heckeOperator_of_mem_supportedOn
+    {H : Type*} [Group H] {a : H →* finiteAdelicUnitaryGroup E (Fin n)}
+    {L₀ : Subgroup H} {f : H → A}
+    (ha : ∀ h : H, f h ≠ 0 →
+      a h ∈ supportedOn E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
+    (i : ℕ) :
+    Commute (ρ.splitHeckeOperator w hw i) (heckeOperator (ρ.comp a) L₀ f) := by
+  obtain ⟨_, π, _, _, hT⟩ := ρ.exists_splitHeckeOperator_eq hw
+  rw [hT i, doubleCosetOperator_def]
+  exact commute_heckeOperator_comp fun g _ h hh ↦ (commute_ofSplitPlace hw (ha h hh) g).symm
 
 end Representation

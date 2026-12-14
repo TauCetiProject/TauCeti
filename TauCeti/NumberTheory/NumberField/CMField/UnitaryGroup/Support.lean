@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
-import TauCeti.Data.Set.Image
+public import TauCeti.Data.Set.Image
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Idempotent
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 import TauCeti.Topology.Compactness.Compact
@@ -38,6 +38,9 @@ its integral subgroup `K₀` and to its elements supported at a single place and
 By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contains the elements of
 `K₀` trivial on some finite set `S` of places. It also contains the elements of `K₀` supported on
 `{w, conj w}` when `w, conj w ∉ S`. Thus vectors fixed by the level are fixed by these subgroups.
+A **local retraction** (`TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction`) is a
+section/retraction pair `(a, r)` between a group `H` and `G_f` whose composite `a ∘ r` matches
+the canonical cut along `S ∪ conj S`.
 
 ## Main definitions
 
@@ -49,6 +52,9 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
 * `TauCeti.adelicUnitaryGroup.cut E s S hS`: the same on the adelic group `G(s)`, replacing the
   archimedean components by `1` too (`TauCeti.adelicUnitaryGroup.cut_apply`,
   `TauCeti.adelicUnitaryGroup.infinitePart_cut`, `TauCeti.adelicUnitaryGroup.finitePart_cut`).
+* `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction a r S`: predicate bundling a section
+  `a : H →* G_f` supported on `S ∪ conj S` and a left inverse `r : G_f →* H` with kernel
+  `supportedOn (S ∪ conj S)ᶜ`.
 
 ## Main results
 
@@ -62,6 +68,10 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
   `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous.
 * `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair`: the kernel of
   `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)`.
+* `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction.comp_eq_cut`,
+  `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction.range_eq_supportedOn`: for a local
+  retraction `(a, r)` at `S`, `a ∘ r` is the canonical cut along `S ∪ conj S` and `a` has image
+  `supportedOn (S ∪ conj S)`.
 * `TauCeti.adelicUnitaryGroup.apply_ofFinite_mul_eq`: a function on `G(s)` right invariant under
   the finite points supported on `S` is left invariant under them, since `G(s)` normalizes them.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
@@ -632,6 +642,64 @@ theorem eventually_inf_supportedOn_le {H : Subgroup (finiteAdelicUnitaryGroup E 
   filter_upwards [hgood, hconj.eventually hgood]
     with w hw hw'
   exact (hS w).2 ⟨hw, hw'⟩
+
+/-! ### Local retractions -/
+
+/-- A group homomorphism `a : H →* G_f` with left inverse `r : G_f →* H` is a **local retraction
+at `S`** if `a` lands in `supportedOn E ι (S ∪ conjPlace ⁻¹' S)`, `r ∘ a = id`, and `r.ker`
+consists of the elements trivial on `S ∪ conjPlace ⁻¹' S`. -/
+structure IsLocalRetraction {H : Type*} [Group H]
+    (a : H →* finiteAdelicUnitaryGroup E ι) (r : finiteAdelicUnitaryGroup E ι →* H)
+    (S : Set (HeightOneSpectrum (𝓞 E))) : Prop where
+  /-- The section `a` lands in elements supported on `S ∪ conjPlace ⁻¹' S`. -/
+  map_mem_supportedOn : ∀ h : H, a h ∈ supportedOn E ι (S ∪ conjPlace ⁻¹' S)
+  /-- `r` is a left inverse to `a`. -/
+  leftInverse : ∀ h : H, r (a h) = h
+  /-- The kernel of `r` is the subgroup of elements supported off `S ∪ conjPlace ⁻¹' S`. -/
+  ker_eq : r.ker = supportedOn E ι (S ∪ conjPlace ⁻¹' S)ᶜ
+
+/-- Pointwise triviality characterization for a local retraction: `r g = 1` iff `g` is supported
+off `S ∪ conjPlace ⁻¹' S`. -/
+theorem IsLocalRetraction.map_eq_one_iff {H : Type*} [Group H]
+    {a : H →* finiteAdelicUnitaryGroup E ι} {r : finiteAdelicUnitaryGroup E ι →* H}
+    {S : Set (HeightOneSpectrum (𝓞 E))} (h : IsLocalRetraction a r S)
+    {g : finiteAdelicUnitaryGroup E ι} :
+    r g = 1 ↔ g ∈ supportedOn E ι (S ∪ conjPlace ⁻¹' S)ᶜ := by
+  rw [← MonoidHom.mem_ker, h.ker_eq]
+
+/-- For a local retraction `(a, r)` at `S`, the composite `a.comp r` is the canonical cut along
+`S ∪ conjPlace ⁻¹' S`. -/
+theorem IsLocalRetraction.comp_eq_cut {H : Type*} [Group H]
+    {a : H →* finiteAdelicUnitaryGroup E ι} {r : finiteAdelicUnitaryGroup E ι →* H}
+    {S : Set (HeightOneSpectrum (𝓞 E))} (h : IsLocalRetraction a r S) :
+    a.comp r = cut E ι (S ∪ conjPlace ⁻¹' S)
+      (Function.Involutive.preimage_union_preimage conjPlace_conjPlace S) := by
+  set S' := S ∪ conjPlace ⁻¹' S
+  have hS' : conjPlace ⁻¹' S' = S' :=
+    Function.Involutive.preimage_union_preimage conjPlace_conjPlace S
+  refine MonoidHom.ext fun g ↦ ?_
+  have h1 : cut E ι S' hS' (a (r g) * (cut E ι S' hS' g)⁻¹) =
+      a (r g) * (cut E ι S' hS' g)⁻¹ :=
+    (cut_eq_self_iff hS').mpr ((supportedOn E ι S').mul_mem
+      (h.map_mem_supportedOn (r g)) ((supportedOn E ι S').inv_mem (cut_mem_supportedOn hS' g)))
+  have h2 : a (r g) * (cut E ι S' hS' g)⁻¹ ∈ (cut E ι S' hS').ker := by
+    rw [ker_cut, ← h.ker_eq, MonoidHom.mem_ker, map_mul, map_inv, h.leftInverse]
+    have hcompl : r (cut E ι S'ᶜ (by rw [Set.preimage_compl, hS']) g) = 1 :=
+      h.ker_eq.ge (cut_mem_supportedOn _ g)
+    have hrg : r g = r (cut E ι S' hS' g) := by
+      conv_lhs => rw [← cut_mul_cut_compl hS' g]
+      rw [map_mul, hcompl, mul_one]
+    rw [hrg, mul_inv_cancel]
+  exact mul_inv_eq_one.mp (h1.symm.trans h2)
+
+/-- The image of the section `a` of a local retraction at `S` is
+`supportedOn E ι (S ∪ conjPlace ⁻¹' S)`. -/
+theorem IsLocalRetraction.range_eq_supportedOn {H : Type*} [Group H]
+    {a : H →* finiteAdelicUnitaryGroup E ι} {r : finiteAdelicUnitaryGroup E ι →* H}
+    {S : Set (HeightOneSpectrum (𝓞 E))} (h : IsLocalRetraction a r S) :
+    a.range = supportedOn E ι (S ∪ conjPlace ⁻¹' S) := by
+  refine le_antisymm (by rintro _ ⟨x, rfl⟩; exact h.map_mem_supportedOn x) fun g hg ↦ ⟨r g, ?_⟩
+  rw [← MonoidHom.comp_apply a r g, h.comp_eq_cut, (cut_eq_self_iff _).mpr hg]
 
 end TauCeti.finiteAdelicUnitaryGroup
 

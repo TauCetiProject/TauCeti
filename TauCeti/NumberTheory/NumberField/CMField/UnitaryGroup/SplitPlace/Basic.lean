@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Data.Set.Image
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -67,6 +68,8 @@ Hecke eigenforms on unitary groups are read at split places.
 * `TauCeti.integralAdelicUnitaryGroup.ofSplitPlace_injective`: the integral embedding is injective.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace`: elements trivial at `w` and `conj w`
   commute with the image of `ι_w`.
+* `TauCeti.finiteAdelicUnitaryGroup.isLocalRetraction_ofSplitPlace`: `(ι_w, proj_w)` is a local
+  retraction at `{w}`.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace_of_ne`: embeddings at distinct,
   non-conjugate split places commute.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_pair_eq_ofSplitPlace`: cutting `g ∈ G_f` along
@@ -467,5 +470,22 @@ theorem exists_mem_supportedOn_integralProj_eq {σ : Type*}
       hf_w i, hstar_proj fun j ↦ hconj j i, inv_one, mul_one]
 
 end integralAdelicUnitaryGroup
+
+namespace finiteAdelicUnitaryGroup
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+  {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- At a split place `w`, the split-place embedding `ofSplitPlace E ι w hw` and projection
+`proj E ι w` form a local retraction at `{w}`. -/
+theorem isLocalRetraction_ofSplitPlace (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
+    IsLocalRetraction (ofSplitPlace E ι w hw) (proj E ι w) {w} := by
+  refine ⟨fun g ↦ ?_, leftInverse_proj_ofSplitPlace hw, ?_⟩
+  · rw [Function.Involutive.singleton_union_preimage conjPlace_conjPlace w]
+    exact ofSplitPlace_mem_supportedOn hw g
+  · rw [Function.Involutive.singleton_union_preimage conjPlace_conjPlace w]
+    exact ker_proj_eq_supportedOn_compl_pair w
+
+end finiteAdelicUnitaryGroup
 
 end TauCeti
