@@ -55,6 +55,8 @@ tending to infinity, which gives such a kernel bound. Both hold under the growth
 * `TauCeti.Probability.betaGasWeight_le_exp_mul_prod`: the pointwise bound of the weight by an
   off-diagonal energy lower bound.
 * `TauCeti.Probability.setLIntegral_betaGasWeight_le`: its integrated form.
+* `TauCeti.Probability.integrable_betaGasWeight_of_tendsto_logarithmicConfinement`: the weight is
+  integrable for every number of particles.
 * `TauCeti.Probability.limsup_betaGasWeight_le_of_le_offDiagLogarithmicEnergy`: an off-diagonal
   energy lower bound `c - d / N` on a measurable set of measures gives the rate `-(β / 2) c`.
 * `TauCeti.Probability.exists_isOpen_limsup_betaGasWeight_le`: the local upper bound at a
@@ -142,6 +144,35 @@ theorem setLIntegral_betaGasWeight_le (hβ : 0 ≤ β)
     _ = _ := by
         rw [integral_const_mul,
           integral_fintype_prod_volume_eq_pow (fun y ↦ exp (-(β / 2) * V y)), Fintype.card_fin]
+
+/-- **Integrability of the weight.** For a lower semicontinuous potential `V` whose confinement
+term tends to infinity, with `exp (-(β / 2) V)` integrable, the beta-gas weight of every number of
+particles is integrable: the confinement term is bounded below by some `b`, so the off-diagonal
+energy of `n` particles is at least `2 (n - 1) b / n`. -/
+theorem integrable_betaGasWeight_of_tendsto_logarithmicConfinement (hV : LowerSemicontinuous V)
+    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop)
+    (hint : Integrable fun y ↦ exp (-(β / 2) * V y)) (n : ℕ) :
+    Integrable (betaGasWeight n β V) := by
+  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
+  have hβ := pos_of_integrable_of_le_logarithmicEnergyKernel
+    (coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)) hint
+  -- The confinement bound gives a uniform lower bound for the off-diagonal energy.
+  have he (x : Fin n → ℝ) : ((2 * ((n : ℝ) - 1) / (n : ℝ) ^ 2 * (n * b) : ℝ) : EReal) ≤
+      offDiagLogarithmicEnergy V x := by
+    refine le_trans ?_ (coe_mul_sum_logarithmicConfinement_le_offDiag V x)
+    rw [Fintype.card_fin, EReal.coe_le_coe_iff]
+    refine mul_le_mul_of_nonneg_left ?_ ?_
+    · simpa using Finset.card_nsmul_le_sum Finset.univ _ b fun i _ ↦ hb (mem_range_self (x i))
+    · rcases n with _ | n
+      · simp
+      · push_cast
+        rw [add_sub_cancel_right]
+        positivity
+  have hle := setLIntegral_betaGasWeight_le hβ.le hint MeasurableSet.univ fun x _ ↦ he x
+  rw [Measure.restrict_univ] at hle
+  refine ⟨(measurable_betaGasWeight n β hV.measurable).aestronglyMeasurable, ?_⟩
+  rw [hasFiniteIntegral_iff_ofReal (.of_forall (betaGasWeight_nonneg n β V))]
+  exact hle.trans_lt ENNReal.ofReal_lt_top
 
 /-- **Energy lower bounds give rates.** If every configuration of `N = n + 1` particles whose
 empirical measure lies in a measurable set `U` has off-diagonal energy at least `c - d / N`, then

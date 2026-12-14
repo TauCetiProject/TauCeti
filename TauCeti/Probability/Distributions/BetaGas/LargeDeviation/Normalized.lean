@@ -77,7 +77,7 @@ variable {V : ℝ → ℝ} {β : ℝ}
 
 /-- Dividing the law of the empirical measure by a positive partition function subtracts the
 scaled free energy from the scaled logarithm of every mass. -/
-private theorem coe_mul_log_map_betaGasMeasure (e : ℝ≥0) {n : ℕ}
+theorem coe_mul_log_map_betaGasMeasure (e : ℝ≥0) {n : ℕ}
     (hpos : 0 < betaGasPartitionFunction (n + 1) β V) (A : Set (ProbabilityMeasure ℝ)) :
     ((e : ℝ) : EReal) * ENNReal.log ((betaGasMeasure (n + 1) β V).map empiricalMeasureOfFintype A) =
       -(((e : ℝ) : EReal) * ENNReal.log (ENNReal.ofReal (betaGasPartitionFunction (n + 1) β V))) +
