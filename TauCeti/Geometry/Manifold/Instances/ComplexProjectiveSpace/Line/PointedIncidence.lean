@@ -56,9 +56,15 @@ the line class gives a point of it: the plane of its line, with the images of it
   transverse with sign `+1` (`TauCeti.range_mfderiv_markedLineEval_sup_eq_top`,
   `TauCeti.map_orientationAt_complexManifoldOrientation_markedLineEvalNormalEquiv`).
 
-The smooth structure of the whole incidence correspondence, a bundle of products of projective
-lines over the Grassmannian, its orientation and the identification of the isomorphism classes of
-stable maps with its points are not treated here.
+The incidence correspondence is a compactification of the space of three-pointed lines, but a
+different one from the moduli space of three-pointed stable maps of degree one. Sending a stable
+map to its plane and the images of its marks is onto, but not one-to-one over the points whose
+three points coincide: the stable maps whose three marks lie on one contracted component at `x`
+form a family parametrized by the moduli space of stable four-pointed genus-zero curves, a
+projective line, all sent to the point `(W, (x, x, x))`. The stable map space is the blow-up of
+the incidence correspondence along the locus of these points. The smooth structure of the whole
+incidence correspondence, a bundle of products of projective lines over the Grassmannian, and its
+orientation are not treated here.
 
 ## Main definitions
 
@@ -210,9 +216,9 @@ include e hu hv h in
 a map from the normalization of a nodal curve whose components are Riemann spheres, through
 biholomorphisms `e i`, to `CPⁿ⁺¹`, holomorphic on every component, of the class `v_*[S²]` of a
 sphere `v` of Fubini–Study area `1`, with preconnected Serre graph and the same value at the two
-points of every node, and with marks labelled by `L`. If on a component `i₀` the map `u ∘ e i₀` is
-the line `[x] ↦ [A x]`, as it is on its one nonconstant component, then the plane `range A`
-together with the images of the marks is a point of the pointed line incidence correspondence. -/
+points of every node, and with marks labelled by `L`. Then on some component `i₀` the map
+`u ∘ e i₀` is the line `[x] ↦ [A x]` of an injective `A`, and the plane `range A` together with the
+images of the marks is a point of the pointed line incidence correspondence. -/
 theorem exists_mem_pointedLineIncidence_of_normalizationClass_eq
     (hΓ : (serreGraph d).Preconnected) (hnode : ∀ f, u (fstPoint d f) = u (sndPoint d f))
     {L : Type*} (m : Marking d L) :
