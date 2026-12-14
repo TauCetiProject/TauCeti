@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
 import Mathlib.Analysis.Normed.Group.Completeness
 import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Integral
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -1422,13 +1423,9 @@ theorem enorm_ofInter_le_rpow_mul_rpow (v : C.inter) :
 (`TauCeti.CompatibleCouple.MeanSpace.enorm_ofInter_le_rpow_mul_rpow`). -/
 theorem norm_ofInter_le_rpow_mul_rpow (v : C.inter) :
     ‖ofInter θ p₀ p₁ v‖ ≤
-      Real.exp θ * (‖C.interFst v‖ ^ (1 - θ) * ‖C.interSnd v‖ ^ θ) := by
-  have h := enorm_ofInter_le_rpow_mul_rpow (θ := θ) (p₀ := p₀) (p₁ := p₁) v
-  rw [← _root_.ofReal_norm, ← _root_.ofReal_norm, ← _root_.ofReal_norm,
-    ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (sub_nonneg.2 hθ.out.2.le),
-    ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hθ.out.1.le,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (Real.exp_pos θ).le] at h
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h
+      Real.exp θ * (‖C.interFst v‖ ^ (1 - θ) * ‖C.interSnd v‖ ^ θ) :=
+  (enorm_le_ofReal_mul_rpow_mul_rpow_iff (Real.exp_pos θ).le (Ioo_subset_Icc_self hθ.out)).1
+    (enorm_ofInter_le_rpow_mul_rpow v)
 
 /-- **Density of the intersection** in the second mean space, when at least one exponent is
 finite (`TauCeti.CompatibleCouple.exists_secondMean_sub_fstToSum_interFst_lt`). -/

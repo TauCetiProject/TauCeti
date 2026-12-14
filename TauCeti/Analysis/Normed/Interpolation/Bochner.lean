@@ -68,8 +68,10 @@ Finally, an element of the intersection of the Bochner couple has a strongly mea
 representative with values in `X₀ ∩ X₁`. Composing it with a continuous linear map on `X₀ ∩ X₁` that
 satisfies an interpolation inequality `‖J x‖ ≤ c ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` gives a function
 in `Lᵖ` for the interpolated exponent `1 / p = (1 - θ) / p₀ + θ / p₁`
-(`TauCeti.CompatibleCouple.exists_interFst_ae_eq_and_memLp_comp`), by Hölder's inequality
-(`TauCeti.CompatibleCouple.eLpNorm_comp_inter_le_mul_rpow_mul_rpow`).
+(`TauCeti.CompatibleCouple.exists_interFst_ae_eq_and_memLp_comp`), by Hölder's inequality.
+A Bochner function with values in a space `S` mapped injectively into `X₀ + X₁` is such an element
+of the intersection exactly when it agrees almost everywhere with the representative, mapped into
+`S` (`TauCeti.CompatibleCouple.ofLp_compLp_eq_sumSpaceEmbed_fstToSum_iff`).
 
 ## References
 
@@ -335,29 +337,30 @@ section InterValued
 
 variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {p : ℝ≥0∞} {θ : ℝ}
 
-omit [ContinuousAdd V] [T1Space V] [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] in
-/-- **Hölder's inequality for an interpolation inequality on the intersection.** Let `J` be a
-continuous linear map on `X₀ ∩ X₁` with `‖J x‖ ≤ c ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ`, where
-`0 ≤ θ ≤ 1`, and let `1 / p = (1 - θ) / p₀ + θ / p₁`. For an a.e. strongly measurable function `v`
-with values in `X₀ ∩ X₁`, the `Lᵖ` seminorm of `s ↦ J (v s)` is at most
-`c ‖v‖_{L^{p₀}(X₀)} ^ (1 - θ) ‖v‖_{L^{p₁}(X₁)} ^ θ`. -/
-theorem eLpNorm_comp_inter_le_mul_rpow_mul_rpow (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (J : C.inter →L[𝕜] Y)
-    {c : ℝ≥0} (hJ : ∀ x, ‖J x‖ₑ ≤ c * ‖C.interFst x‖ₑ ^ (1 - θ) * ‖C.interSnd x‖ₑ ^ θ)
-    {v : α → C.inter} (hv : AEStronglyMeasurable v μ) :
-    eLpNorm (fun s ↦ J (v s)) p μ ≤
-      c * eLpNorm (fun s ↦ C.interFst (v s)) p₀ μ ^ (1 - θ) *
-        eLpNorm (fun s ↦ C.interSnd (v s)) p₁ μ ^ θ :=
-  eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le hθ hp
-    (J.continuous.comp_aestronglyMeasurable hv) (C.interFst.continuous.comp_aestronglyMeasurable hv)
-    (C.interSnd.continuous.comp_aestronglyMeasurable hv) (ae_of_all _ fun s ↦ hJ (v s))
+/-- Let `T : S → X₀ + X₁` be a continuous linear injection and `J : X₀ ∩ X₁ → S` a continuous linear
+map lying over the inclusion of the intersection, as for an interpolation space `S` of the couple.
+A Bochner function `f ∈ Lᵖ(μ; S)`, with values taken in `X₀ + X₁` through `T`, is the element `u`
+of the intersection of the Bochner couple exactly when `f = J ∘ v` almost everywhere, for a
+pointwise representative `v` of the first component of `u`. -/
+theorem ofLp_compLp_eq_sumSpaceEmbed_fstToSum_iff {S : Type*} [NormedAddCommGroup S]
+    [NormedSpace 𝕜 S] (T : S →L[𝕜] C.SumSpace) (hT : Function.Injective T) (J : C.inter →L[𝕜] S)
+    (hTJ : ∀ x, T (J x) = C.fstToSum (C.interFst x)) [Fact (1 ≤ p)] (f : Lp S p μ)
+    (u : (C.bochnerCouple p₀ p₁ μ).inter) {v : α → C.inter}
+    (hv : ((C.bochnerCouple p₀ p₁ μ).interFst u : α → X₀) =ᵐ[μ] fun s ↦ C.interFst (v s)) :
+    L1AddLinfty.ofLp (T.compLp f) = (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed
+        ((C.bochnerCouple p₀ p₁ μ).fstToSum ((C.bochnerCouple p₀ p₁ μ).interFst u)) ↔
+      (f : α → S) =ᵐ[μ] fun s ↦ J (v s) := by
+  rw [sumSpaceEmbed_fstToSum, bochnerCouple_embed₀_apply, L1AddLinfty.ofLp_eq_ofLp_iff]
+  refine Filter.eventually_congr ?_
+  filter_upwards [T.coeFn_compLp f,
+    C.fstToSum.coeFn_compLp ((C.bochnerCouple p₀ p₁ μ).interFst u), hv] with s h₁ h₂ h₃
+  rw [h₁, h₂, h₃, ← hTJ, hT.eq_iff]
 
 /-- Every element `u` of the intersection of the Bochner couple has a strongly measurable
 representative `v` with values in `X₀ ∩ X₁`. If a continuous linear map `J` on `X₀ ∩ X₁` satisfies
 `‖J x‖ ≤ c ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` for some `0 ≤ θ ≤ 1`, then `s ↦ J (v s)` lies in `Lᵖ`
 for `1 / p = (1 - θ) / p₀ + θ / p₁`, with `Lᵖ` seminorm at most
-`c ‖u‖_{L^{p₀}(X₀)} ^ (1 - θ) ‖u‖_{L^{p₁}(X₁)} ^ θ`
-(`TauCeti.CompatibleCouple.eLpNorm_comp_inter_le_mul_rpow_mul_rpow`). -/
+`c ‖u‖_{L^{p₀}(X₀)} ^ (1 - θ) ‖u‖_{L^{p₁}(X₁)} ^ θ`, by Hölder's inequality. -/
 theorem exists_interFst_ae_eq_and_memLp_comp [T2Space V] (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (J : C.inter →L[𝕜] Y)
     {c : ℝ≥0} (hJ : ∀ x, ‖J x‖ₑ ≤ c * ‖C.interFst x‖ₑ ^ (1 - θ) * ‖C.interSnd x‖ₑ ^ θ)
@@ -377,8 +380,12 @@ theorem exists_interFst_ae_eq_and_memLp_comp [T2Space V] (hθ : θ ∈ Set.Icc (
     hvu.mono fun _ hs ↦ hs.1
   have h₁ : (fun s ↦ C.interSnd (v s)) =ᵐ[μ] ((C.bochnerCouple p₀ p₁ μ).interSnd u).val :=
     hvu.mono fun _ hs ↦ hs.2
-  have hle := C.eLpNorm_comp_inter_le_mul_rpow_mul_rpow hθ hp J hJ
-    (hv.aestronglyMeasurable (μ := μ))
+  -- Hölder's inequality for the pointwise interpolation inequality
+  have hvm : AEStronglyMeasurable v μ := hv.aestronglyMeasurable
+  have hle := eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le hθ hp
+    (J.continuous.comp_aestronglyMeasurable hvm)
+    (C.interFst.continuous.comp_aestronglyMeasurable hvm)
+    (C.interSnd.continuous.comp_aestronglyMeasurable hvm) (ae_of_all μ fun s ↦ hJ (v s))
   rw [eLpNorm_congr_ae h₀, eLpNorm_congr_ae h₁] at hle
   refine ⟨v, h₀.symm, (memLp_iff_eLpNorm_of_ne_zero
     (zero_lt_one.trans_le (one_le_of_inv_eq Fact.out Fact.out hθ hp)).ne').2 (hle.trans_lt ?_),

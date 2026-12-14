@@ -500,13 +500,9 @@ theorem lpToBochnerMeanSpace_eq_ofInter_iff (f : Lp (C.MeanSpace θ p₀ p₁) p
       (f : α → C.MeanSpace θ p₀ p₁) =ᵐ[μ] fun s ↦ MeanSpace.ofInter θ p₀ p₁ (v s) := by
   rw [← MeanSpace.toSumₗ_injective.eq_iff,
     ← (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed_injective.eq_iff,
-    sumSpaceEmbed_toSumₗ_lpToBochnerMeanSpace, MeanSpace.toSumₗ_ofInter,
-    sumSpaceEmbed_fstToSum, bochnerCouple_embed₀_apply, L1AddLinfty.ofLp_eq_ofLp_iff]
-  refine Filter.eventually_congr ?_
-  filter_upwards [MeanSpace.toSum.coeFn_compLp f,
-    C.fstToSum.coeFn_compLp ((C.bochnerCouple p₀ p₁ μ).interFst u), hv] with s h₁ h₂ h₃
-  rw [h₁, h₂, h₃, MeanSpace.toSum_apply, ← MeanSpace.toSumₗ_ofInter (θ := θ) (p₀ := p₀)
-    (p₁ := p₁), MeanSpace.toSumₗ_injective.eq_iff]
+    sumSpaceEmbed_toSumₗ_lpToBochnerMeanSpace, MeanSpace.toSumₗ_ofInter]
+  exact C.ofLp_compLp_eq_sumSpaceEmbed_fstToSum_iff _ MeanSpace.toSum_injective _
+    (fun x ↦ (MeanSpace.toSum_apply _).trans (MeanSpace.toSumₗ_ofInter x)) f u hv
 
 /-- Every element `u` of the intersection of the Bochner couple is the image of a function in
 `Lᵖ(μ; S(X₀, X₁))`: a strongly measurable representative `v` of `u` with values in `X₀ ∩ X₁` gives

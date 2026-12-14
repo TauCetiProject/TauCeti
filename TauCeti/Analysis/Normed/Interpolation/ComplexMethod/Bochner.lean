@@ -12,7 +12,9 @@ import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Density
 public import TauCeti.Analysis.Normed.Interpolation.PiLp
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.LiftSimpleFunc
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 
@@ -356,13 +358,9 @@ theorem lpToBochnerComplexMethod_eq_ofInter_iff (f : Lp (C.ComplexMethodSpace θ
       (f : α → C.ComplexMethodSpace θ) =ᵐ[μ] fun s ↦ ComplexMethodSpace.ofInter θ (v s) := by
   rw [← ComplexMethodSpace.toSum_injective.eq_iff,
     ← (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed_injective.eq_iff,
-    sumSpaceEmbed_toSum_lpToBochnerComplexMethod, ComplexMethodSpace.toSum_ofInter hθ,
-    sumSpaceEmbed_fstToSum, bochnerCouple_embed₀_apply, L1AddLinfty.ofLp_eq_ofLp_iff]
-  refine Filter.eventually_congr ?_
-  filter_upwards [ComplexMethodSpace.toSum.coeFn_compLp f,
-    C.fstToSum.coeFn_compLp ((C.bochnerCouple p₀ p₁ μ).interFst u), hv] with s h₁ h₂ h₃
-  rw [h₁, h₂, h₃, ← ComplexMethodSpace.toSum_ofInter hθ,
-    ComplexMethodSpace.toSum_injective.eq_iff]
+    sumSpaceEmbed_toSum_lpToBochnerComplexMethod, ComplexMethodSpace.toSum_ofInter hθ]
+  exact C.ofLp_compLp_eq_sumSpaceEmbed_fstToSum_iff _ ComplexMethodSpace.toSum_injective _
+    (ComplexMethodSpace.toSum_ofInter hθ) f u hv
 
 /-- Every element `u` of the intersection of the Bochner couple is the image of a function in
 `Lᵖ([X₀, X₁]_θ)` under the inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ`, of norm at
@@ -375,20 +373,11 @@ theorem exists_lpToBochnerComplexMethod_eq_ofInter [T2Space V]
         ‖(C.bochnerCouple p₀ p₁ μ).interSnd u‖ ^ θ := by
   obtain ⟨v, hvu, hmem, hle⟩ := C.exists_interFst_ae_eq_and_memLp_comp hθ hp
     (ComplexMethodSpace.ofInter θ) (c := 1) (fun x ↦ by
-      rw [ENNReal.coe_one, one_mul, ← ofReal_norm, ← ofReal_norm, ← ofReal_norm,
-        ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (sub_nonneg.2 hθ.2),
-        ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hθ.1, ← ENNReal.ofReal_mul (by positivity)]
-      exact ENNReal.ofReal_le_ofReal (ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow hθ x)) u
-  rw [ENNReal.coe_one, one_mul] at hle
-  have hne : eLpNorm ((C.bochnerCouple p₀ p₁ μ).interFst u) p₀ μ ^ (1 - θ) *
-      eLpNorm ((C.bochnerCouple p₀ p₁ μ).interSnd u).val p₁ μ ^ θ ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hθ.2) (Lp.eLpNorm_ne_top _))
-      (ENNReal.rpow_ne_top_of_nonneg hθ.1 (Lp.eLpNorm_ne_top _))
-  refine ⟨hmem.toLp _, (C.lpToBochnerComplexMethod_eq_ofInter_iff hθ hp hp_top _ u
-    hvu).2 hmem.coeFn_toLp, ?_⟩
-  rw [Lp.norm_toLp, ← Submodule.norm_coe, Lp.norm_def, Lp.norm_def, ENNReal.toReal_rpow,
-    ENNReal.toReal_rpow, ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono hne hle
+      simpa using (enorm_le_ofReal_mul_rpow_mul_rpow_iff zero_le_one hθ).2
+        (by simpa using ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow hθ x)) u
+  rw [ENNReal.coe_one, one_mul, ← eLpNorm_congr_ae hmem.coeFn_toLp] at hle
+  exact ⟨hmem.toLp _, (C.lpToBochnerComplexMethod_eq_ofInter_iff hθ hp hp_top _ u
+    hvu).2 hmem.coeFn_toLp, Lp.norm_le_norm_rpow_mul_norm_rpow_of_eLpNorm_le hθ hle⟩
 
 /-- The inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` has dense range: its range contains
 the image of the intersection of the Bochner couple. -/
