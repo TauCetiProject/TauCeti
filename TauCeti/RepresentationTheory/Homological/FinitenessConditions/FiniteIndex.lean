@@ -52,28 +52,6 @@ universe u
 
 variable {R G : Type u} [CommRing R] [Group G] {n : ℕ∞}
 
-section Restriction
-
-variable (H : Subgroup G) [H.FiniteIndex]
-
-variable (R) in
-/-- The instances used to restrict scalars from `R[G]` to `R[H]` along
-`mapDomainRingHom R H.subtype`: the scalar towers this restriction defines, and freeness and
-finiteness of `R[G]` over `R[H]`, from the coset basis `TauCeti.MonoidAlgebra.basisCosets`. -/
-private theorem restrictSubgroup_free :
-    letI : Module R[H] R[G] := (mapDomainRingHom R H.subtype).toModule
-    letI := Module.compHom (Representation.trivial R G R).asModule (mapDomainRingHom R H.subtype)
-    IsScalarTower R[H] R[G] R[G] ∧
-      IsScalarTower R[H] R[G] (Representation.trivial R G R).asModule ∧
-      Module.Finite R[H] R[G] ∧ Module.Free R[H] R[G] := by
-  let _ : Module R[H] R[G] := (mapDomainRingHom R H.subtype).toModule
-  let _ := Module.compHom (Representation.trivial R G R).asModule (mapDomainRingHom R H.subtype)
-  let b := TauCeti.MonoidAlgebra.basisCosets R H.subtype H.subtype_injective
-  have : Finite (G ⧸ H.subtype.range) := by rw [Subgroup.range_subtype]; infer_instance
-  exact ⟨⟨fun x y z ↦ mul_assoc _ y z⟩, ⟨fun x y z ↦ mul_smul _ y z⟩, .of_basis b, .of_basis b⟩
-
-end Restriction
-
 variable (R) in
 /-- **Type `FP_n` and subgroups of finite index.** For a subgroup `H` of finite index in `G`, `H`
 is of type `FP_n` over `R` exactly when `G` is (Brown, *Cohomology of Groups*, VIII.5). -/
@@ -81,7 +59,9 @@ theorem isOfTypeFPn_subgroup_iff (H : Subgroup G) [H.FiniteIndex] :
     IsOfTypeFPn R H n ↔ IsOfTypeFPn R G n := by
   let _ : Module R[H] R[G] := (mapDomainRingHom R H.subtype).toModule
   let _ := Module.compHom (Representation.trivial R G R).asModule (mapDomainRingHom R H.subtype)
-  obtain ⟨_, _, _, _⟩ := restrictSubgroup_free R H
+  obtain ⟨_, _, _⟩ := H.restrictSubgroup_finite_free (R := R)
+  have : IsScalarTower R[H] R[G] (Representation.trivial R G R).asModule :=
+    ⟨fun _ y z ↦ mul_smul _ y z⟩
   -- `R[G]` is finite free, hence `⊤`-pseudocoherent, over `R[H]`.
   have hG : Huber.IsPseudoCoherentOver R[H] R[G] n := .mono .of_projective le_top
   rw [isOfTypeFPn_iff, isOfTypeFPn_iff, ← Huber.isPseudoCoherentOver_restrictScalars_iff hG]
@@ -95,7 +75,9 @@ theorem IsOfTypeFP.subgroup (h : IsOfTypeFP R G) (H : Subgroup G) [H.FiniteIndex
     IsOfTypeFP R H := by
   let _ : Module R[H] R[G] := (mapDomainRingHom R H.subtype).toModule
   let _ := Module.compHom (Representation.trivial R G R).asModule (mapDomainRingHom R H.subtype)
-  obtain ⟨_, _, _, _⟩ := restrictSubgroup_free R H
+  obtain ⟨_, _, _⟩ := H.restrictSubgroup_finite_free (R := R)
+  have : IsScalarTower R[H] R[G] (Representation.trivial R G R).asModule :=
+    ⟨fun _ y z ↦ mul_smul _ y z⟩
   obtain ⟨m, hm⟩ := (isOfTypeFP_iff R G).mp h
   exact (isOfTypeFP_iff R H).mpr
     ⟨m, hm.trans.of_equiv (Representation.trivialAsModuleCompHomEquiv R R H.subtype).symm⟩
@@ -107,7 +89,9 @@ theorem IsOfTypeFL.subgroup (h : IsOfTypeFL R G) (H : Subgroup G) [H.FiniteIndex
     IsOfTypeFL R H := by
   let _ : Module R[H] R[G] := (mapDomainRingHom R H.subtype).toModule
   let _ := Module.compHom (Representation.trivial R G R).asModule (mapDomainRingHom R H.subtype)
-  obtain ⟨_, _, _, _⟩ := restrictSubgroup_free R H
+  obtain ⟨_, _, _⟩ := H.restrictSubgroup_finite_free (R := R)
+  have : IsScalarTower R[H] R[G] (Representation.trivial R G R).asModule :=
+    ⟨fun _ y z ↦ mul_smul _ y z⟩
   exact (isOfTypeFL_iff R H).mpr <| ((isOfTypeFL_iff R G).mp h).trans.of_equiv
     (Representation.trivialAsModuleCompHomEquiv R R H.subtype).symm
 
