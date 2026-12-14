@@ -28,8 +28,6 @@ Let `ψ₀` be a character of `𝔸_f` for which `Ô` is self-dual, such as the 
 * `TauCeti.ReadsAt O A π`: `π` reads the components at `A`.
 * `TauCeti.ReadsAt.lift`: the additive section `σ` with `σ (π x) = e_A x`.
 * `TauCeti.ReadsAt.addChar`: the character `ψ_F = ψ₀ ∘ σ` of `F`.
-* `IsDedekindDomain.FiniteAdeleRing.extendByZero`: extension by zero from the finite adeles away
-  from a finite set `S`, the section of `restrictAway` used by `TauCeti.readsAt_restrictAway`.
 
 ## Main results
 
@@ -150,32 +148,6 @@ variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
 theorem awayEquiv_symm_zero_restrictAway (x : FiniteAdeleRing R K) :
     (awayEquiv R K hS).symm (0, restrictAway K S x) = indicatorOne Sᶜ * x :=
   ext K fun v ↦ by by_cases hv : v ∈ S <;> simp [hv]
-
-/-- Extension by zero `𝔸_f^S → 𝔸_f`, `y ↦ (awayEquiv R K hS).symm (0, y)`, as an additive map. -/
-noncomputable def extendByZero : Away R K S →+ FiniteAdeleRing R K :=
-  AddMonoidHom.mk' (fun y ↦ (awayEquiv R K hS).symm (0, y)) fun y z ↦ by
-    rw [← map_add, Prod.mk_add_mk, add_zero]
-
-/-- `extendByZero hS` is the map `y ↦ (awayEquiv R K hS).symm (0, y)`. -/
-theorem coe_extendByZero :
-    ⇑(extendByZero (K := K) hS) = fun y ↦ (awayEquiv R K hS).symm (0, y) := by
-  rw [extendByZero, AddMonoidHom.mk'_apply]
-
-/-- The defining formula `extendByZero hS y = (awayEquiv R K hS).symm (0, y)`. -/
-@[simp]
-theorem extendByZero_apply (y : Away R K S) :
-    extendByZero hS y = (awayEquiv R K hS).symm (0, y) := by
-  rw [coe_extendByZero]
-
-/-- Extension by zero is continuous. -/
-@[fun_prop]
-theorem continuous_extendByZero : Continuous (extendByZero (K := K) hS) := by
-  rw [coe_extendByZero]
-  fun_prop
-
-/-- Extension by zero is a section of `restrictAway`. -/
-theorem restrictAway_extendByZero (y : Away R K S) : restrictAway K S (extendByZero hS y) = y := by
-  rw [extendByZero_apply, ← awayEquiv_apply_snd R K hS, ContinuousAlgEquiv.apply_symm_apply]
 
 /-- Extending by zero the restriction away from `S` multiplies by `e_{Sᶜ}`. -/
 theorem extendByZero_restrictAway (x : FiniteAdeleRing R K) :
