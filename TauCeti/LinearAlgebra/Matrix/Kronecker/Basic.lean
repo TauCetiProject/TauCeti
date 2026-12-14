@@ -22,9 +22,10 @@ A Kronecker product `Matrix.single i j 1 ⊗ₖ X` is the block matrix carrying 
 `single (a t) (b t) 1 ⊗ₖ X t` over a chain in which each block starts where the next one ends is
 the single block of the product of the `X t`. Over a commutative semiring, `A ⊗ₖ B` acts
 factorwise on pure coordinate tensors `p ↦ a p.fst * b p.snd`, and the corresponding bilinear
-pairing factors as the product of the two factor pairings. For `Fin`-indexed matrices whose index
-pairs are flattened by `finProdFinEquiv`, `⊗ₖ` is associative, unital and symmetric up to the
-corresponding reindexings of `Fin`.
+pairing factors as the product of the two factor pairings. The matrices `A ⊗ₖ 1` and `1 ⊗ₖ B`
+commute over a commutative semiring. For `Fin`-indexed matrices whose index pairs are flattened by
+`finProdFinEquiv`, `⊗ₖ` is associative, unital and symmetric up to the corresponding reindexings
+of `Fin`.
 
 ## Main results
 
@@ -44,6 +45,8 @@ corresponding reindexings of `Fin`.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
 * `Matrix.mul_dotProduct_kronecker_mulVec_mul`: the dot product of `A ⊗ₖ B` on pure coordinate
   tensors `p ↦ a p.fst * b p.snd` factors.
+* `Matrix.commute_kronecker_one_one_kronecker`: over a commutative semiring, `A ⊗ₖ 1` and `1 ⊗ₖ B`
+  commute.
 * `TauCeti.diagonal_pairSigns`: the diagonal matrix of the product signs `(r, c) ↦ ε r * ε' c` is
   the Kronecker product of the diagonal matrices of `ε` and `ε'`.
 
@@ -214,6 +217,19 @@ theorem reindex_finProdFinEquiv_kronecker_comm {α : Type*} [CommMagma α] {m n 
   obtain ⟨⟨b', a'⟩, rfl⟩ := finProdFinEquiv.surjective j
   simp only [reindex_apply, submatrix_apply, TauCeti.finMulCommEquiv_symm,
     TauCeti.finMulCommEquiv_finProdFinEquiv, Equiv.symm_apply_apply, kroneckerMap_apply, mul_comm]
+
+end Matrix
+
+namespace Matrix
+
+/-- For general square matrices `A` and `B`, the Kronecker summands `A ⊗ I` and `I ⊗ B`
+commute. The commutativity of `R` cannot be dropped: over `R = Matrix (Fin 2) (Fin 2) ℝ` with
+`V = W = Fin 1`, `A = !![!![0, 1; 0, 0]]` and `B = !![!![0, 0; 1, 0]]`, the two products have
+single entries `!![1, 0; 0, 0]` and `!![0, 0; 0, 1]` respectively. -/
+theorem commute_kronecker_one_one_kronecker {V W R : Type*} [DecidableEq V] [DecidableEq W]
+    [Fintype V] [Fintype W] [CommSemiring R] (A : Matrix V V R) (B : Matrix W W R) :
+    Commute (A ⊗ₖ (1 : Matrix W W R)) ((1 : Matrix V V R) ⊗ₖ B) := by
+  simp only [Commute, SemiconjBy, ← mul_kronecker_mul, mul_one, one_mul]
 
 end Matrix
 
