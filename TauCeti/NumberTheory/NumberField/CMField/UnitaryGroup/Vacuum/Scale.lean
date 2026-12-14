@@ -69,14 +69,17 @@ prime `p`.
 
 ## Provenance
 
-Adapted from `New.Parameters.IsVacuumScale` and `New.Parameters.intVacuum` in
+Adapted from `New.Parameters.IsVacuumScale`, `New.Parameters.intVacuum`,
+`New.Parameters.intVacuum_finVec_eq_prod`, `New.Parameters.norm_intVacuum_le_one`,
+`New.Parameters.norm_ringEquiv_intVacuum_le`, and `New.Parameters.exists_intVacuum_ne_zero` in
 `grh/src/New/Derivatives/Vacuum/IntegralVacuum.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-Apache 2.0, Copyright 2026 Anthropic, PBC). There the theta functional of the standard line is
-fixed, integrality is stated through `p`-adic embeddings and conjugates are taken over the reflex
-field; here the theta functional and the signature are parameters, integrality is `IsIntegral ℤ`
-and conjugates are taken under all automorphisms of `ℂ`. The existence of a vacuum scale with `C`
-independent of the level is not proved here.
+Apache 2.0, Copyright 2026 Anthropic, PBC), where the last four declarations are the sources of the
+rank-`n` product, integrality, conjugate-bound, and nonvanishing results here. There the theta
+functional of the standard line is fixed, integrality is stated through `p`-adic embeddings and
+conjugates are taken over the reflex field; here the theta functional and the signature are
+parameters, integrality is `IsIntegral ℤ` and conjugates are taken under all automorphisms of `ℂ`.
+The existence of a vacuum scale with `C` independent of the level is not proved here.
 -/
 
 public section

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
-import TauCeti.Analysis.HeisenbergModel.ThetaFunctional.OrthogonalSum
 
 /-!
 # Factorization of theta functionals on the standard space
@@ -14,7 +13,7 @@ import TauCeti.Analysis.HeisenbergModel.ThetaFunctional.OrthogonalSum
 Let `W` be Weil data for a CM type of a CM field `E`, and let `FramedHermitianSpace.standard E n`
 be the standard hermitian space of rank `#n` with signs `1 : n → ℤˣ` and trivial adelic frame.
 Its rational vectors `Λ = E^n` split coordinatewise along any bijection `e : n₁ ⊕ n₂ ≃ n`, so
-`TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_tmul` shows that any theta
+`TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd` shows that any theta
 functional `θ` of `FramedHermitianSpace.standard E n` factors over `W.boxProd` with a
 unit-modulus constant (`TauCeti.WeilData.exists_norm_eq_one_apply_boxProd_standard`).
 
@@ -59,6 +58,12 @@ namespace TauCeti.WeilData
 
 open ReproducingModel
 
+/-- The constant signature `1 : n → ℤˣ` pulls back along any splitting `e : n₁ ⊕ n₂ ≃ n` to
+`Sum.elim 1 1`. -/
+theorem one_comp_eq_sumElim_one {n n₁ n₂ : Type*} (e : n₁ ⊕ n₂ ≃ n) :
+    (1 : n → ℤˣ) ∘ e = Sum.elim (1 : n₁ → ℤˣ) (1 : n₂ → ℤˣ) := by
+  rw [Sum.elim_one_one]; rfl
+
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n : Type*} [Fintype n] [DecidableEq n]
 
@@ -84,25 +89,22 @@ theorem exists_norm_eq_one_apply_boxProd_standard
     {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ}
     (hθ : IsThetaFunctional (FramedHermitianSpace.standard E n).rationalVectors ν θ) :
     ∃ u : ℂ, ‖u‖ = 1 ∧ ∀ f₁ f₂,
-      θ (W.boxProd (e := e) (s := 1) (s₁ := 1) (s₂ := 1) (by ext x; cases x <;> rfl) f₁ f₂) =
+      θ (W.boxProd (e := e) (s := 1) (s₁ := 1) (s₂ := 1) (one_comp_eq_sumElim_one e) f₁ f₂) =
         u * θ₁ f₁ * θ₂ f₂ := by
-  have hs : (1 : n → ℤˣ) ∘ e = Sum.elim (1 : n₁ → ℤˣ) (1 : n₂ → ℤˣ) := by
-    ext x; cases x <;> rfl
   let ψ : (n₁ → E) × (n₂ → E) ≃ (n → E) :=
     (Equiv.sumArrowEquivProdArrow n₁ n₂ E).symm.trans (Equiv.arrowCongr e (Equiv.refl E))
   have hψ (p : (n₁ → E) × (n₂ → E)) :
       (FramedHermitianSpace.standard E n).rationalVectors (ψ p) =
-        (W.splitOrthogonalSum hs).equiv
+        adelicSplitEquiv E e
           ((FramedHermitianSpace.standard E n₁).rationalVectors p.1,
             (FramedHermitianSpace.standard E n₂).rationalVectors p.2) := by
-    rw [splitOrthogonalSum_equiv, adelicSplitEquiv_apply]
+    rcases p with ⟨p₁, p₂⟩
+    rw [adelicSplitEquiv_apply]
     ext i <;>
-      · simp only [FramedHermitianSpace.rationalVectors_standard, Equiv.arrowCongr_apply,
-          Function.comp_apply, ψ, Equiv.trans_apply]
-        cases e.symm i <;> rfl
-  simpa only [boxProd_eq] using hθ.exists_norm_eq_one_apply_tmul (W.splitOrthogonalSum hs) ψ hψ
-    (W.isSelfDualLattice_rationalVectors (FramedHermitianSpace.standard E n₁))
-    (W.isSelfDualLattice_rationalVectors (FramedHermitianSpace.standard E n₂)) hθ₁ hθ₂
+      · obtain ⟨j, rfl⟩ := e.surjective i
+        cases j <;> simp [ψ, FramedHermitianSpace.rationalVectors_standard,
+          Equiv.sumArrowEquivProdArrow_symm_apply_inl, Equiv.sumArrowEquivProdArrow_symm_apply_inr]
+  exact hθ.exists_norm_eq_one_apply_boxProd (one_comp_eq_sumElim_one e) ψ hψ hθ₁ hθ₂
 
 /-- **Theta functionals of the standard space factor on vacuum translates over any splitting**
 `e : n₁ ⊕ n₂ ≃ n`, with a unit-modulus constant. -/
@@ -130,7 +132,7 @@ theorem exists_norm_eq_one_apply_dataHeisenbergRep_dataVacuum_standard_split
           θ₂ (W.dataHeisenbergRep 1 ((adelicSplitEquiv E e).symm y).2 (W.dataVacuum 1)) := by
   obtain ⟨u, hu, hbox⟩ := W.exists_norm_eq_one_apply_boxProd_standard e hθ₁ hθ₂ hθ
   refine ⟨u, hu, fun y ↦ ?_⟩
-  rw [← W.boxProd_dataVacuum (e := e) (s₁ := 1) (s₂ := 1) (hs := by ext x; cases x <;> rfl),
+  rw [← W.boxProd_dataVacuum (e := e) (s₁ := 1) (s₂ := 1) (hs := one_comp_eq_sumElim_one e),
     W.dataHeisenbergRep_boxProd, hbox]
 
 /-- Every theta functional `θ` of the standard space `FramedHermitianSpace.standard E n` agrees
@@ -188,10 +190,18 @@ theorem exists_norm_eq_one_apply_dataHeisenbergRep_dataVacuum_standard
       W.exists_norm_eq_one_apply_dataHeisenbergRep_dataVacuum_standard_split e hθ₁ hθ' hθ
     obtain ⟨u₂, hu₂, hprod'⟩ := ih hθ' hcard'
     refine ⟨u₁ * u₂, by rw [norm_mul, hu₁, hu₂, one_mul], fun y ↦ ?_⟩
+    have he_inl (a : k) : e (Sum.inl a) = i₀ := by
+      simp only [e, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inl, ek, Equiv.coe_fn_mk]
+      exact Equiv.sumCompl_apply_inl (p := (· = i₀)) ⟨i₀, rfl⟩
+    have he_inr (j : n') : e (Sum.inr j) = j.val := by
+      simp only [e, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inr, Equiv.refl_apply]
+      exact Equiv.sumCompl_apply_inr (p := (· = i₀)) j
     have h1 : ((adelicSplitEquiv E e).symm y).1 = (fun _ ↦ y.1 i₀, fun _ ↦ y.2 i₀) := by
-      rw [adelicSplitEquiv_symm_apply]; rfl
+      rw [adelicSplitEquiv_symm_apply]
+      ext <;> simp [he_inl]
     have h2 : ((adelicSplitEquiv E e).symm y).2 = (fun j ↦ y.1 j.val, fun j ↦ y.2 j.val) := by
-      rw [adelicSplitEquiv_symm_apply]; rfl
+      rw [adelicSplitEquiv_symm_apply]
+      ext <;> simp [he_inr]
     rw [hsplit y, h1, h2, hprod', Fintype.prod_eq_mul_prod_subtype_ne _ i₀]
     ring
 
