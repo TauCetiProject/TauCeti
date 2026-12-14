@@ -466,15 +466,22 @@ private theorem exists_mem_Icc_ne_top_of_ae_ofReal_rpow_mul_lt_top {a b c : ℝ}
   simp only [hft, ENNReal.mul_top (ENNReal.ofReal_pos.2
     (Real.rpow_pos_of_pos (ha.trans_le ht_mem.1) _)).ne', lt_self_iff_false] at ht
 
+/-- A function `ψ` is almost everywhere measurable for `dt / t` when the `Lᵖ(dt / t)` seminorm of
+`t ↦ t ^ c ψ(t)` is finite. -/
+private theorem aemeasurable_of_eLpNorm_ofReal_rpow_mul_ne_top {c : ℝ} {ψ : ℝ → ℝ≥0∞}
+    {p : ℝ≥0∞} (h : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ c) * ψ r) p multHaar ≠ ⊤) :
+    AEMeasurable ψ multHaar :=
+  (aestronglyMeasurable_volume_Ioi_iff_multHaar.1
+    ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul c).2
+      (aestronglyMeasurable_of_eLpNorm_ne_top h))).aemeasurable
+
 /-- The prefix integrals `a(s) = ∫₀ˢ ψ(r) dr / r` are finite when `‖r ^ (-θ) ψ‖_{L^p(dr / r)}` is,
 for `θ > 0` and `1 ≤ p ≤ ∞`. -/
 theorem setLIntegral_Ioc_multHaar_ne_top {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
     (hθ : 0 < θ) {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hA : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) p multHaar ≠ ⊤) (s : ℝ) :
     ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ ⊤ := by
-  have hψ := (aestronglyMeasurable_volume_Ioi_iff_multHaar.1
-    ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul (-θ)).2
-      (aestronglyMeasurable_of_eLpNorm_ne_top hA))).aemeasurable
+  have hψ := aemeasurable_of_eLpNorm_ofReal_rpow_mul_ne_top hA
   -- By the prefix Hardy inequality `r ↦ r ^ (-θ) a(r)` is finite almost everywhere, so `a` is
   -- finite at some `t ∈ [m, m + 1]`, `m = max s 1`; as `a` is monotone, `a s ≤ a t < ⊤`.
   obtain ⟨t, ht_mem, ht⟩ := exists_mem_Icc_ne_top_of_ae_ofReal_rpow_mul_lt_top
@@ -491,9 +498,7 @@ theorem setLIntegral_Ici_multHaar_ne_top {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
     (hθ : 0 < θ) {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hB : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ θ) * ψ r) p multHaar ≠ ⊤) {s : ℝ} (hs : 0 < s) :
     ∫⁻ r in Ici s, ψ r ∂multHaar ≠ ⊤ := by
-  have hψ := (aestronglyMeasurable_volume_Ioi_iff_multHaar.1
-    ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul θ).2
-      (aestronglyMeasurable_of_eLpNorm_ne_top hB))).aemeasurable
+  have hψ := aemeasurable_of_eLpNorm_ofReal_rpow_mul_ne_top hB
   -- By the tail Hardy inequality `r ↦ r ^ θ b(r)` is finite almost everywhere, so `b` is finite
   -- at some `t ∈ [s / 2, s]`; as `b` is antitone, `b s ≤ b t < ⊤`.
   obtain ⟨t, ht_mem, ht⟩ := exists_mem_Icc_ne_top_of_ae_ofReal_rpow_mul_lt_top

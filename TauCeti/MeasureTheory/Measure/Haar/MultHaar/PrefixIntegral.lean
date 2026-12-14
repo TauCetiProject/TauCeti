@@ -129,18 +129,16 @@ theorem rpow_le_mul_setLIntegral_of_le_two_mul {ψ : ℝ → ℝ≥0∞}
   have ha_mono : Monotone a := monotone_setLIntegral_Ioc ψ 0
   set E : Set ℝ := {r | 0 < r ∧ a r < ENNReal.ofReal t * b r}
   obtain ⟨S, hS0, hSfin, hS⟩ := hs
-  have hE_bdd : BddAbove E := by
-    refine ⟨S, fun r hr ↦ le_of_not_gt fun hSr ↦ ?_⟩
-    exact hr.2.not_ge ((mul_le_mul_right (hb hSr.le) _).trans
-      (hS.trans (ha_mono hSr.le)))
+  have hE_le : ∀ r ∈ E, r ≤ S := fun r hr ↦ le_of_not_gt fun hSr ↦
+    hr.2.not_ge ((mul_le_mul_right (hb hSr.le) _).trans (hS.trans (ha_mono hSr.le)))
+  have hE_bdd : BddAbove E := ⟨S, hE_le⟩
   set s' := sSup E with hs'def
   have hs'0 : 0 ≤ s' := Real.sSup_nonneg fun r hr ↦ hr.1.le
   -- Above `s'` the hypothesis applies, and `a` is right-continuous at `s'`.
   have hs'S : s' ≤ S := by
     rcases E.eq_empty_or_nonempty with hE | hE
     · simpa only [hs'def, hE, Real.sSup_empty] using hS0.le
-    · exact csSup_le hE (fun r hr ↦ le_of_not_gt fun hSr ↦ hr.2.not_ge
-        ((mul_le_mul_right (hb hSr.le) _).trans (hS.trans (ha_mono hSr.le))))
+    · exact csSup_le hE hE_le
   have hfin : a s' ≠ ⊤ := ne_top_of_le_ne_top hSfin (ha_mono hs'S)
   have hKs : k ≤ 2 * a s' := by
     rcases lt_or_ge s' S with hlt | hle

@@ -226,8 +226,9 @@ private theorem lintegral_rpow_sub_one_mul_mul_rpow_le_of_ne_top {h φ w : β �
     · simpa only [f, Matrix.cons_val_succ', Matrix.cons_val_zero'] using hw.pow_const q.toReal
   have he : ∑ i, e i = 1 := by
     rw [ENNReal.toReal_inv] at hQP
-    simp [e, Fin.sum_univ_three, ← hQP]
-    ring
+    simp only [e, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
+    linear_combination hQP
   have he0 : ∀ i ∈ Finset.univ, 0 ≤ e i := by
     intro i _
     have : 0 ≤ Q - 1 := by linarith

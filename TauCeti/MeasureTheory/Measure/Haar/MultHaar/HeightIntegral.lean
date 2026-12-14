@@ -35,6 +35,41 @@ open scoped ENNReal
 
 namespace TauCeti
 
+/-- A scalar weighted-power comparison. If `Q = P - γ` and the powers of `r` cancel,
+`α Q + β γ = 0`, moving the weights onto `y`, `z` and `c` bounds
+`c ^ γ / γ * y ^ (-γ) * y ^ (P - 1) * z`. The inequality includes `y = 0` and `y = ∞`. -/
+private theorem ofReal_mul_rpow_neg_mul_le {r α β γ P Q c : ℝ} (hr : 0 < r) (hγ : 0 < γ)
+    (hQP : Q = P - γ) (hcancel : α * Q + β * γ = 0) (hc : 0 ≤ c) (y z : ℝ≥0∞) :
+    ENNReal.ofReal (c ^ γ / γ) * y ^ (-γ) * (y ^ (P - 1) * z) ≤
+      ENNReal.ofReal γ⁻¹ * ((ENNReal.ofReal (r ^ α) * y) ^ (Q - 1) * (ENNReal.ofReal (r ^ α) * z) *
+        (ENNReal.ofReal (r ^ β) * ENNReal.ofReal c) ^ γ) := by
+  have hr0 : ENNReal.ofReal r ≠ 0 := (ENNReal.ofReal_pos.2 hr).ne'
+  have hra0 : ENNReal.ofReal (r ^ α) ≠ 0 := (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos hr _)).ne'
+  have hexp : -γ + (P - 1) = Q - 1 := by rw [hQP]; ring
+  have hrpow : ENNReal.ofReal r ^ (α * (Q - 1)) * ENNReal.ofReal r ^ α *
+      ENNReal.ofReal r ^ (β * γ) = 1 := by
+    rw [← ENNReal.rpow_add _ _ hr0 ENNReal.ofReal_ne_top,
+      ← ENNReal.rpow_add _ _ hr0 ENNReal.ofReal_ne_top]
+    have he : α * (Q - 1) + α + β * γ = 0 := by linear_combination hcancel
+    simp only [he, ENNReal.rpow_zero]
+  have hy : y ^ (-γ) * y ^ (P - 1) ≤ y ^ (Q - 1) :=
+    hexp ▸ ENNReal.le_rpow_add y (-γ) (P - 1)
+  have hsplit : (ENNReal.ofReal (r ^ α) * y) ^ (Q - 1) =
+      ENNReal.ofReal (r ^ α) ^ (Q - 1) * y ^ (Q - 1) := by
+    simpa only [mul_comm] using
+      ENNReal.mul_rpow_of_ne_zero_of_ne_top y hra0 ENNReal.ofReal_ne_top (Q - 1)
+  rw [hsplit]
+  simp only [ENNReal.mul_rpow_of_nonneg _ _ hγ.le, ← ENNReal.ofReal_rpow_of_pos hr,
+    ← ENNReal.rpow_mul, div_eq_mul_inv, ENNReal.ofReal_mul (Real.rpow_nonneg hc _),
+    ← ENNReal.ofReal_rpow_of_nonneg hc hγ.le]
+  calc _ = ENNReal.ofReal γ⁻¹ * ENNReal.ofReal c ^ γ * (y ^ (-γ) * y ^ (P - 1)) * z := by ring
+    _ ≤ ENNReal.ofReal γ⁻¹ * ENNReal.ofReal c ^ γ * y ^ (Q - 1) * z :=
+      mul_le_mul' (mul_le_mul_right hy _) le_rfl
+    _ = ENNReal.ofReal γ⁻¹ * ENNReal.ofReal c ^ γ * y ^ (Q - 1) * z *
+        (ENNReal.ofReal r ^ (α * (Q - 1)) * ENNReal.ofReal r ^ α * ENNReal.ofReal r ^ (β * γ)) := by
+      rw [hrpow, mul_one]
+    _ = _ := by ring
+
 /-- **Exchanging the integrals.** For `θ > 0`, `P > 1`, `Q = (1 - θ) P` and a measurable
 `b`, with `a(r) = ∫₀ʳ ψ(v) dv / v`, the integral against
 `t ^ (-θ P) dt / t` of the integrals of `a ^ (P - 1) ψ` over the sets `{r > 0 | a(r) < t b(r)}`
@@ -98,7 +133,7 @@ theorem lintegral_rpow_mul_setLIntegral_le {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
     exact (lintegral_mono (indicator_le_indicator_of_subset hset fun _ ↦ zero_le)).trans_eq
       (lintegral_indicator_le_ofReal_mul_rpow_neg_multHaar hc0 hθP (a r))
   rw [hbc] at hint ⊢
-  exact (mul_le_mul_left hint _).trans (ENNReal.ofReal_mul_rpow_neg_mul_le hr hθP
+  exact (mul_le_mul_left hint _).trans (ofReal_mul_rpow_neg_mul_le hr hθP
     (by rw [hQP]; ring) (by rw [hQP]; ring) hc _ _)
 
 end TauCeti
