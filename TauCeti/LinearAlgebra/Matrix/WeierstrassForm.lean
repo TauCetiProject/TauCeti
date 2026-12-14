@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.WongSequence
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.LinearAlgebra.End.Fitting.Matrix
 
 /-!
@@ -162,7 +163,7 @@ variable [CommRing K] {B A : Matrix (Fin n) (Fin n) K} (W : WeierstrassForm B A)
 /-- The transpose of a Weierstrass form: from `P B Q = diag (1, N)` and `P A Q = diag (C, 1)`,
 `Qᵀ Bᵀ Pᵀ = diag (1, Nᵀ)` and `Qᵀ Aᵀ Pᵀ = diag (Cᵀ, 1)`, a Weierstrass form of the transposed
 pencil `λ Bᵀ + Aᵀ`. -/
-def transpose : WeierstrassForm Bᵀ Aᵀ where
+@[expose] def transpose : WeierstrassForm Bᵀ Aᵀ where
   r := W.r
   q := W.q
   e := W.e
@@ -172,15 +173,30 @@ def transpose : WeierstrassForm Bᵀ Aᵀ where
   N := W.Nᵀ
   isUnit_det_P := by rw [det_transpose]; exact W.isUnit_det_Q
   isUnit_det_Q := by rw [det_transpose]; exact W.isUnit_det_P
-  isNilpotent_N := by
-    obtain ⟨k, hk⟩ := W.isNilpotent_N
-    exact ⟨k, by rw [← transpose_pow, hk, transpose_zero]⟩
+  isNilpotent_N := by exact Matrix.isNilpotent_transpose_iff.mpr W.isNilpotent_N
   eq_B := by
-    rw [← transpose_mul, ← transpose_mul, ← Matrix.mul_assoc, W.eq_B, transpose_reindex,
-      fromBlocks_transpose, transpose_one, transpose_zero, transpose_zero]
+    simpa [Matrix.mul_assoc, transpose_reindex, fromBlocks_transpose] using
+      congrArg Matrix.transpose W.eq_B
   eq_A := by
-    rw [← transpose_mul, ← transpose_mul, ← Matrix.mul_assoc, W.eq_A, transpose_reindex,
-      fromBlocks_transpose, transpose_one, transpose_zero, transpose_zero]
+    simpa [Matrix.mul_assoc, transpose_reindex, fromBlocks_transpose] using
+      congrArg Matrix.transpose W.eq_A
+
+@[simp] theorem transpose_r : W.transpose.r = W.r := rfl
+
+@[simp] theorem transpose_q : W.transpose.q = W.q := rfl
+
+@[simp] theorem transpose_e : W.transpose.e = W.e := rfl
+
+@[simp] theorem transpose_P : W.transpose.P = W.Qᵀ := rfl
+
+@[simp] theorem transpose_Q : W.transpose.Q = W.Pᵀ := rfl
+
+@[simp] theorem transpose_C : W.transpose.C = W.Cᵀ := rfl
+
+@[simp] theorem transpose_N : W.transpose.N = W.Nᵀ := rfl
+
+/-- Transposing a Weierstrass form twice recovers the original form. -/
+@[simp] theorem transpose_transpose : W.transpose.transpose = W := rfl
 
 /-! ### The pencil in the coordinates of a Weierstrass form
 
