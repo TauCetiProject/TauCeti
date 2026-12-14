@@ -37,13 +37,14 @@ This file constructs the floor Heisenberg parametrization and measure over `ℂ`
 
 ## Main results
 
-* `TauCeti.continuous_extendAboveFloor`: continuity of `TauCeti.extendAboveFloor`.
 * `TauCeti.floorHeisenbergParam_def`, `TauCeti.floorHeisenbergParam_zero`,
-  `TauCeti.floorHeisenbergParam_inv`, `TauCeti.floorHeisenbergParam_mulVec_single_eStar`,
+  `TauCeti.floorHeisenbergParam_mul`, `TauCeti.floorHeisenbergParam_inv`,
+  `TauCeti.floorHeisenbergParam_injective`, `TauCeti.floorHeisenbergParam_inj`,
+  `TauCeti.floorHeisenbergParam_mulVec_single_eStar`,
   `TauCeti.floorHeisenbergParam_mem_floorUnipotent`,
   `TauCeti.mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam`,
-  `TauCeti.continuous_floorHeisenbergParam`: basic algebraic, membership, and topological API for
-  `TauCeti.floorHeisenbergParam`.
+  `TauCeti.continuous_floorHeisenbergParam`: basic algebraic, injectivity, membership, and
+  topological API for `TauCeti.floorHeisenbergParam`.
 * `TauCeti.floorHeisenbergMeasure_def`, `TauCeti.isInvInvariant_floorHeisenbergMeasure`:
   unfolding and inversion invariance of `TauCeti.floorHeisenbergMeasure`.
 
@@ -68,16 +69,6 @@ open Matrix MeasureTheory Measure
 
 namespace TauCeti
 
-@[fun_prop]
-theorem continuous_extendAboveFloor {ϱ : ℕ} {μ R : Type*} [Zero R] [TopologicalSpace R]
-    (a : Fin ϱ) :
-    Continuous (extendAboveFloor (ϱ := ϱ) (μ := μ) (R := R) a) := by
-  refine continuous_pi fun i ↦ ?_
-  by_cases hi : a + 1 ≤ splitFloor i
-  · simpa only [extendAboveFloor_apply_of_le a _ hi] using
-      (continuous_apply (⟨i, hi⟩ : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i}))
-  · simpa only [extendAboveFloor_apply_of_lt a _ (not_le.mp hi)] using continuous_const
-
 /-! ### Floor Heisenberg parametrization and measure over `ℂ` -/
 
 section FloorHeisenberg
@@ -90,7 +81,8 @@ noncomputable def floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ)
     (p : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) × ℝ) :
     unitaryGroupOf (splitGram ϱ T) :=
   floorHeisenbergElement hT (by norm_num : (2 : ℂ)⁻¹ + star (2 : ℂ)⁻¹ = 1) a
-    (v := extendAboveFloor a p.1) (extendAboveFloor_apply_of_lt a p.1 (by simp))
+    (v := Function.extend Subtype.val p.1 0)
+    (by rw [Function.extend_val_apply' (by simp), Pi.zero_apply])
     (β := (p.2 : ℂ) * Complex.I) (by simp)
 
 /-- Unfolding lemma for `TauCeti.floorHeisenbergParam`. -/
@@ -98,26 +90,47 @@ theorem floorHeisenbergParam_def (hT : T.IsHermitian) (a : Fin ϱ)
     (p : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) × ℝ) :
     floorHeisenbergParam hT a p =
       floorHeisenbergElement hT (by norm_num : (2 : ℂ)⁻¹ + star (2 : ℂ)⁻¹ = 1) a
-        (v := extendAboveFloor a p.1) (extendAboveFloor_apply_of_lt a p.1 (by simp))
+        (v := Function.extend Subtype.val p.1 0)
+        (by rw [Function.extend_val_apply' (by simp), Pi.zero_apply])
         (β := (p.2 : ℂ) * Complex.I) (by simp) := (rfl)
 
 /-- The floor Heisenberg element at `(0, 0)` is the identity `1`. -/
 @[simp]
 theorem floorHeisenbergParam_zero (hT : T.IsHermitian) (a : Fin ϱ) :
     floorHeisenbergParam hT a 0 = 1 := by
-  simp [floorHeisenbergParam]
+  simp [floorHeisenbergParam, Function.extend_zero]
 
 /-- Action of `TauCeti.floorHeisenbergParam` on the dual basis vector `e*_a`. -/
 theorem floorHeisenbergParam_mulVec_single_eStar (hT : T.IsHermitian) (a : Fin ϱ)
     (p : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) × ℝ) :
     ((floorHeisenbergParam hT a p : GL (SplitIndex ϱ μ) ℂ) :
         Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) ℂ) *ᵥ Pi.single (.inr (.inr a)) 1 =
-      Pi.single (.inr (.inr a)) 1 + extendAboveFloor a p.1 +
+      Pi.single (.inr (.inr a)) 1 + Function.extend Subtype.val p.1 0 +
         ((p.2 : ℂ) * Complex.I -
-          (2 : ℂ)⁻¹ * (star (extendAboveFloor a p.1) ⬝ᵥ
-            splitGram ϱ T *ᵥ extendAboveFloor a p.1)) • Pi.single (.inl a) 1 := by
+          (2 : ℂ)⁻¹ * (star (Function.extend Subtype.val p.1 0) ⬝ᵥ
+            splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0)) • Pi.single (.inl a) 1 := by
   rw [floorHeisenbergParam, floorHeisenbergElement_mulVec_single_eStar,
-    extendAboveFloor_apply_of_lt a p.1 (by simp), star_zero, sub_zero]
+    Function.extend_val_apply' (by simp), Pi.zero_apply, star_zero, sub_zero]
+
+/-- Group law for `TauCeti.floorHeisenbergParam`: multiplying `(v, r)` and `(w, s)` gives
+`(v + w, r + s + Im(h(w, v)))`. -/
+theorem floorHeisenbergParam_mul (hT : T.IsHermitian) (a : Fin ϱ)
+    (p q : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) × ℝ) :
+    floorHeisenbergParam hT a p * floorHeisenbergParam hT a q =
+      floorHeisenbergParam hT a
+        (p.1 + q.1,
+          p.2 + q.2 +
+            (star (Function.extend Subtype.val q.1 0) ⬝ᵥ
+              splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0).im) := by
+  rw [floorHeisenbergParam, floorHeisenbergParam, floorHeisenbergElement_mul_floorHeisenbergElement]
+  have hext : Function.extend Subtype.val p.1 0 + Function.extend Subtype.val q.1 0 =
+      Function.extend Subtype.val (p.1 + q.1) 0 := by
+    rw [← Function.extend_add, zero_add]
+  have him (z : ℂ) : (2 : ℂ)⁻¹ * z - star ((2 : ℂ)⁻¹ * z) = (z.im : ℂ) * Complex.I := by
+    apply Complex.ext <;> simp; ring
+  ext i j
+  simp only [floorHeisenbergParam, floorHeisenbergElement_apply, hext, him, Complex.ofReal_add,
+    add_mul]
 
 /-- Inversion of a floor Heisenberg element negates both parameters `(v, r)`. -/
 @[simp]
@@ -125,19 +138,56 @@ theorem floorHeisenbergParam_inv (hT : T.IsHermitian) (a : Fin ϱ)
     (p : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) × ℝ) :
     (floorHeisenbergParam hT a p)⁻¹ = floorHeisenbergParam hT a (-p) := by
   rw [floorHeisenbergParam, floorHeisenbergElement_inv]
-  have hreal : star (star (extendAboveFloor a p.1) ⬝ᵥ
-      splitGram ϱ T *ᵥ extendAboveFloor a p.1) =
-      star (extendAboveFloor a p.1) ⬝ᵥ splitGram ϱ T *ᵥ extendAboveFloor a p.1 :=
+  have hreal : star (star (Function.extend Subtype.val p.1 0) ⬝ᵥ
+      splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0) =
+      star (Function.extend Subtype.val p.1 0) ⬝ᵥ
+        splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0 :=
     (isHermitian_splitGram hT).star_dotProduct_mulVec_comm _ _
   have hstar_half : star (2 : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by norm_num
+  have hneg : Function.extend Subtype.val (-p.1) (0 : SplitIndex ϱ μ → ℂ) =
+      -Function.extend Subtype.val p.1 0 := by
+    rw [← Function.extend_neg, neg_zero]
   ext i j
-  simp only [floorHeisenbergParam, floorHeisenbergElement_apply, Prod.fst_neg, Prod.snd_neg,
-    extendAboveFloor_neg, Complex.ofReal_neg, neg_mul, star_mul', hstar_half, hreal, sub_self,
-    add_zero]
+  simp only [floorHeisenbergParam, floorHeisenbergElement_apply, Prod.fst_neg, Prod.snd_neg, hneg,
+    Complex.ofReal_neg, neg_mul, star_mul', hstar_half, hreal, sub_self, add_zero]
+
+/-- The floor Heisenberg parametrization `TauCeti.floorHeisenbergParam` is injective. -/
+theorem floorHeisenbergParam_injective (hT : T.IsHermitian) (a : Fin ϱ) :
+    Function.Injective (floorHeisenbergParam hT a) := by
+  intro p q hpq
+  rw [floorHeisenbergParam, floorHeisenbergParam, floorHeisenbergElement_inj hT _ a _ _
+    (by rw [Function.extend_val_apply' (by simp), Pi.zero_apply])
+    (by rw [Function.extend_val_apply' (by simp), Pi.zero_apply])] at hpq
+  rcases hpq with ⟨hv, hβ⟩
+  refine Prod.ext ?_ ?_
+  · ext ⟨i, hi⟩
+    have h := congrFun hv i
+    simpa only [Function.extend_val_apply (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) hi]
+      using h
+  · have h := congrArg Complex.im hβ
+    simpa only [Complex.mul_im, Complex.ofReal_re, Complex.I_im, mul_one, Complex.ofReal_im,
+      Complex.I_re, mul_zero, add_zero] using h
+
+@[simp]
+theorem floorHeisenbergParam_inj (hT : T.IsHermitian) (a : Fin ϱ)
+    {p q : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) × ℝ} :
+    floorHeisenbergParam hT a p = floorHeisenbergParam hT a q ↔ p = q :=
+  (floorHeisenbergParam_injective hT a).eq_iff
 
 @[fun_prop]
 theorem continuous_floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ) :
     Continuous (floorHeisenbergParam hT a) := by
+  have h_ext : Continuous
+      (fun v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ ↦
+        Function.extend Subtype.val v 0) := by
+    refine continuous_pi fun i ↦ ?_
+    by_cases hi : a + 1 ≤ splitFloor i
+    · simpa only [Function.extend_val_apply
+          (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) hi] using
+        (continuous_apply (⟨i, hi⟩ : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i}))
+    · simpa only [Function.extend_val_apply'
+          (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) hi, Pi.zero_apply] using
+        continuous_const
   have h_mat : Continuous fun p : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) × ℝ ↦
       ((floorHeisenbergParam hT a p : GL (SplitIndex ϱ μ) ℂ) :
         Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) ℂ) := by
@@ -187,10 +237,13 @@ theorem floorHeisenbergParam_mem_floorUnipotent (hT : T.IsHermitian) (a : Fin ϱ
     floorHeisenbergParam hT a p ∈ floorUnipotent ϱ T a := by
   refine floorHeisenbergElement_mem_floorUnipotent hT
     (by norm_num : (2 : ℂ)⁻¹ + star (2 : ℂ)⁻¹ = 1) a
-    (v := extendAboveFloor a p.1) (extendAboveFloor_apply_of_lt a p.1 (by simp)) ?_ (by simp)
+    (v := Function.extend Subtype.val p.1 0)
+    (by rw [Function.extend_val_apply' (by simp), Pi.zero_apply]) ?_ (by simp)
   intro i hi
-  exact extendAboveFloor_apply_of_lt a p.1
+  have hlt : ¬ a + 1 ≤ splitFloor i := not_le.mpr
     ((splitFloor_lt_iff_besselFloor_lt (Nat.succ_le_of_lt a.isLt) i).mpr (Nat.lt_succ_of_lt hi))
+  rw [Function.extend_val_apply' (p := fun i : BesselIndex ϱ κ ↦ a + 1 ≤ splitFloor i) hlt,
+    Pi.zero_apply]
 
 /-- Over `ℂ`, the floor unipotent group `TauCeti.floorUnipotent ϱ T a` is precisely the image
 of `TauCeti.floorHeisenbergParam hT a`. -/
@@ -206,11 +259,13 @@ theorem mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam (hT : T.IsHermitia
       have h := congrArg Complex.re hβ
       simp only [Complex.star_def, Complex.conj_re, Complex.neg_re] at h
       linarith
-    have hv_eq : v = extendAboveFloor a (fun i ↦ v i.val) := by
+    have hv_eq : v = Function.extend Subtype.val
+        (fun i : {i : BesselIndex ϱ κ // a + 1 ≤ splitFloor i} ↦ v i.val) 0 := by
       ext i
       by_cases hi : a + 1 ≤ splitFloor i
-      · simp [hi]
-      · rw [extendAboveFloor_apply_of_lt a _ (not_le.mp hi)]
+      · rw [Function.extend_val_apply (p := fun i : BesselIndex ϱ κ ↦ a + 1 ≤ splitFloor i) hi]
+      · rw [Function.extend_val_apply' (p := fun i : BesselIndex ϱ κ ↦ a + 1 ≤ splitFloor i) hi,
+          Pi.zero_apply]
         have hbf : besselFloor i ≤ a := Nat.lt_succ_iff.mp <|
           (splitFloor_lt_iff_besselFloor_lt (Nat.succ_le_of_lt a.isLt) i).mp (not_le.mp hi)
         exact hv i hbf
