@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Analytic.DilationEquation.ConstantReduction.Basic
 public import TauCeti.Analysis.Analytic.TaylorSeries
 import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Analytic.ConvergenceRadius
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
@@ -158,6 +157,14 @@ def constantReductionFamilyCoeff (q : 𝕜) (F : 𝕜 × S → A) (n : ℕ) (s :
   constantReductionCoeff (fun k ↦ Ring.inverse (constantReductionOperator q (F (0, s)) k))
     (fun j ↦ PowerSeries.coeff j (taylorSeries (fun z ↦ F (z, s)) 0)) n
 
+/-- The gauge coefficient at a parameter is the recurrence applied to the inverse operators
+and Taylor coefficients of that slice. -/
+theorem constantReductionFamilyCoeff_def (q : 𝕜) (F : 𝕜 × S → A) (n : ℕ) (s : S) :
+    constantReductionFamilyCoeff q F n s =
+      constantReductionCoeff (fun k ↦ Ring.inverse (constantReductionOperator q (F (0, s)) k))
+        (fun j ↦ PowerSeries.coeff j (taylorSeries (fun z ↦ F (z, s)) 0)) n := by
+  rw [constantReductionFamilyCoeff]
+
 /-- The degree-zero coefficient of the parametric constant-reduction gauge is `1`. -/
 @[simp]
 theorem constantReductionFamilyCoeff_zero (q : 𝕜) (F : 𝕜 × S → A) (s : S) :
@@ -186,7 +193,7 @@ agree. -/
 theorem constantReductionFamilyCoeff_congr (q : 𝕜) {F G : 𝕜 × S → A} {s : S}
     (h : (fun z ↦ F (z, s)) =ᶠ[𝓝 0] fun z ↦ G (z, s)) (n : ℕ) :
     constantReductionFamilyCoeff q F n s = constantReductionFamilyCoeff q G n s := by
-  simp only [constantReductionFamilyCoeff, h.self_of_nhds, taylorSeries_congr h]
+  simp only [constantReductionFamilyCoeff_def, h.self_of_nhds, taylorSeries_congr h]
 
 /-- The canonical normalized constant-reduction gauge family attached to `F : 𝕜 × S → A` and
 dilation `q : 𝕜`, evaluated via `FormalMultilinearSeries.sum` of its coefficient series. -/
@@ -213,8 +220,8 @@ theorem constantReductionFamily_zero (q : 𝕜) (F : 𝕜 × S → A) (s : S) :
 @[simp]
 theorem constantReductionFamily_comp (q : 𝕜) (F : 𝕜 × S → A) (g : S' → S) (p : 𝕜 × S') :
     constantReductionFamily q (fun x ↦ F (x.1, g x.2)) p =
-      constantReductionFamily q F (p.1, g p.2) :=
-  (rfl)
+      constantReductionFamily q F (p.1, g p.2) := by
+  simp only [constantReductionFamily_eq_tsum, constantReductionFamilyCoeff_comp]
 
 /-- At a fixed parameter `s`, `constantReductionFamily` depends only on the germ of `F(·, s)`
 at `0`. -/
@@ -236,11 +243,11 @@ theorem _root_.AnalyticAt.hasFPowerSeriesAt_constantReductionFamily [CompleteSpa
   obtain ⟨K, hK⟩ := bddAbove_norm_inverse_constantReductionOperator hq hC
   have hbound n : ‖Ring.inverse (constantReductionOperator q (F (0, s)) n)‖ ≤ K :=
     hK (mem_range_self n)
-  have hpos := radius_pos_constantReductionCoeff p hp.radius_pos _ hbound
+  have hpos := p.radius_pos_constantReductionCoeff hp.radius_pos _ hbound
   have hcoeff : (fun n ↦ PowerSeries.coeff n (taylorSeries (fun z ↦ F (z, s)) 0)) = p.coeff :=
     funext hp.coeff_taylorSeries
   have hr : 0 < (mkPiRingSeries 𝕜 (fun n ↦ constantReductionFamilyCoeff q F n s)).radius := by
-    simpa only [constantReductionFamilyCoeff, hcoeff] using hpos
+    simpa only [constantReductionFamilyCoeff_def, hcoeff] using hpos
   exact ((mkPiRingSeries 𝕜 _).hasFPowerSeriesOnBall hr).hasFPowerSeriesAt
 
 private theorem exists_pos_norm_constantReductionFamilyCoeff_mul_pow_le
@@ -383,45 +390,6 @@ private theorem differentiableOn_constantReductionFamilyCoeff
       exact hcoeff.mul (ih (n - j) (Nat.lt_succ_of_le (Nat.sub_le n j)))
     exact (hinv.clm_apply hsum).congr fun s _ ↦ constantReductionFamilyCoeff_succ q F n s
 
-private theorem differentiableOn_constantReductionFamily_of_bound
-    {F : ℂ × E → A} {U : Set E} {q : ℂ} {t : ℝ} (hU : IsOpen U) (ht : 0 < t)
-    (hdiff : ∀ n : ℕ, DifferentiableOn ℂ (constantReductionFamilyCoeff q F n) U)
-    (hbound : ∀ s ∈ U, ∀ n : ℕ, ‖constantReductionFamilyCoeff q F n s‖ * t ^ n ≤ ‖(1 : A)‖) :
-    DifferentiableOn ℂ (constantReductionFamily q F) (ball (0 : ℂ) t ×ˢ U) := by
-  intro ⟨z₀, s₀⟩ ⟨hz₀, hs₀⟩
-  let r₁ : ℝ := (‖z₀‖ + t) / 2
-  have hz₀_lt : ‖z₀‖ < r₁ := by dsimp [r₁]; linarith [mem_ball_zero_iff.mp hz₀]
-  have hr₁_lt : r₁ < t := by dsimp [r₁]; linarith [mem_ball_zero_iff.mp hz₀]
-  have : 0 ≤ r₁ := (norm_nonneg z₀).trans hz₀_lt.le
-  have hsumm : Summable (fun n : ℕ ↦ ‖(1 : A)‖ * (r₁ / t) ^ n) :=
-    (summable_geometric_of_lt_one (by positivity) ((div_lt_one ht).mpr hr₁_lt)).mul_left _
-  let S_part : ℕ → ℂ × E → A :=
-    fun N p ↦ ∑ n ∈ range N, p.1 ^ n • constantReductionFamilyCoeff q F n p.2
-  have htend : TendstoUniformlyOn S_part (constantReductionFamily q F) atTop
-      (ball (0 : ℂ) r₁ ×ˢ U) := by
-    have hseries : constantReductionFamily q F =
-        fun p ↦ ∑' n : ℕ, p.1 ^ n • constantReductionFamilyCoeff q F n p.2 :=
-      funext (constantReductionFamily_eq_tsum q F)
-    rw [hseries]
-    refine tendstoUniformlyOn_tsum_nat hsumm fun n ⟨z, s⟩ ⟨hz, hs⟩ ↦ ?_
-    have hr₁_eq : r₁ ^ n = t ^ n * (r₁ / t) ^ n := by
-      rw [← mul_pow, mul_div_cancel₀ _ ht.ne']
-    rw [norm_smul, norm_pow]
-    calc
-      ‖z‖ ^ n * ‖constantReductionFamilyCoeff q F n s‖
-        ≤ r₁ ^ n * ‖constantReductionFamilyCoeff q F n s‖ := by
-            gcongr; exact (mem_ball_zero_iff.mp hz).le
-      _ = (‖constantReductionFamilyCoeff q F n s‖ * t ^ n) * (r₁ / t) ^ n := by
-            rw [hr₁_eq]; ring
-      _ ≤ ‖(1 : A)‖ * (r₁ / t) ^ n := by gcongr; exact hbound s hs n
-  have hpart : ∀ N : ℕ, DifferentiableOn ℂ (S_part N) (ball (0 : ℂ) r₁ ×ˢ U) := fun N ↦
-    DifferentiableOn.fun_sum fun n _ ↦ ((differentiable_fst.pow n).differentiableOn).smul
-      ((hdiff n).comp (differentiable_snd (𝕜 := ℂ) (E := ℂ) (F := E)).differentiableOn
-        (s := ball (0 : ℂ) r₁ ×ˢ U) fun _ hp ↦ hp.2)
-  have hd := htend.differentiableOn (Eventually.of_forall hpart) (isOpen_ball.prod hU)
-  exact (hd.differentiableAt ((isOpen_ball.prod hU).mem_nhds
-    ⟨mem_ball_zero_iff.mpr hz₀_lt, hs₀⟩)).differentiableWithinAt
-
 private theorem hasFPowerSeriesOnBall_constantReductionFamily_slice
     {F : ℂ × S → A} {q : ℂ} {t : ℝ} (ht : 0 < t) {s : S}
     (hbound : ∀ n : ℕ, ‖constantReductionFamilyCoeff q F n s‖ * t ^ n ≤ ‖(1 : A)‖) :
@@ -495,9 +463,10 @@ private theorem exists_differentiableOn_constantReductionFamily_of_analyticOnNhd
     (fun s hs ↦ (hF_slice s hs).norm_coeff_taylorSeries_le_of_forall_mem_ball_norm_le hR
       (fun z hz ↦ hFb z hz s hs))
     (fun s hs k ↦ (hK s hs k).2)
-  have hHdiff := differentiableOn_constantReductionFamily_of_bound hV ht
-    (differentiableOn_constantReductionFamilyCoeff hR hV hFaV fun s hs k ↦ (hK s hs k).1)
-    hbound
+  have hHdiff : DifferentiableOn ℂ (constantReductionFamily q F) (ball 0 t ×ˢ V) :=
+    (hV.differentiableOn_tsum_pow_smul_of_bound ht
+      (differentiableOn_constantReductionFamilyCoeff hR hV hFaV fun s hs k ↦ (hK s hs k).1)
+      hbound).congr fun p _ ↦ constantReductionFamily_eq_tsum q F p
   have hcont : ContinuousAt (constantReductionFamily q F) (0, s₀) :=
     (hHdiff.differentiableAt ((isOpen_ball.prod hV).mem_nhds ⟨mem_ball_self ht, hsV⟩)).continuousAt
   obtain ⟨r₀, hr₀, hr₀_sub⟩ := Metric.eventually_nhds_iff_ball.mp

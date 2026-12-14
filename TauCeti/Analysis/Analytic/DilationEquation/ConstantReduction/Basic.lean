@@ -37,8 +37,8 @@ The coefficient comparison uses `HasFPowerSeriesAt.coeff_mul` for the Cauchy pro
   constant-reduction coefficient operator and its linear dependence on `C`.
 * `TauCeti.constantReductionCoeff` gives the normalized coefficient recurrence,
   `TauCeti.norm_constantReductionCoeff_mul_pow_le_of_sum_le` bounds its growth from weighted input
-  partial sums, and `TauCeti.le_radius_constantReductionCoeff` bounds its convergence radius from
-  below.
+  partial sums. `FormalMultilinearSeries.le_radius_constantReductionCoeff` bounds its radius
+  from below.
 * `HasFPowerSeriesAt.eventually_comp_mul_mul_eq_mul_iff` and
   `HasFPowerSeriesAt.eventually_comp_mul_mul_eq_mul_of_constantReductionCoeff` characterize
   and verify the horizontal equation from its power series coefficients.
@@ -68,12 +68,18 @@ variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NormedRing A] [NormedA
 def constantReductionOperatorCLMOfScalar (a : 𝕜) : A →L[𝕜] A →L[𝕜] A :=
   a • (ContinuousLinearMap.mul 𝕜 A).flip - ContinuousLinearMap.mul 𝕜 A
 
+/-- Evaluation of the coefficient operator with scalar multiplier `a`. -/
+@[simp]
+theorem constantReductionOperatorCLMOfScalar_apply (a : 𝕜) (C X : A) :
+    constantReductionOperatorCLMOfScalar a C X = a • (X * C) - C * X := by
+  simp [constantReductionOperatorCLMOfScalar, ContinuousLinearMap.mul_apply']
+
 /-- At scalar zero the coefficient operator is negative left multiplication. -/
 @[simp]
 theorem constantReductionOperatorCLMOfScalar_zero :
     constantReductionOperatorCLMOfScalar (A := A) (0 : 𝕜) = -ContinuousLinearMap.mul 𝕜 A := by
   ext C X
-  simp [constantReductionOperatorCLMOfScalar]
+  simp
 
 /-- The coefficient operator depends continuously on the scalar in the operator norm. -/
 theorem continuous_constantReductionOperatorCLMOfScalar :
@@ -107,8 +113,8 @@ theorem constantReductionOperatorCLM_apply (q : 𝕜) (n : ℕ) (C : A) :
 @[simp]
 theorem constantReductionOperator_apply (q : 𝕜) (C X : A) (n : ℕ) :
     constantReductionOperator q C n X = q ^ (n + 1) • (X * C) - C * X := by
-  simp [constantReductionOperator, constantReductionOperatorCLM_eq,
-    constantReductionOperatorCLMOfScalar, ContinuousLinearMap.mul_apply']
+  rw [constantReductionOperator, constantReductionOperatorCLM_eq,
+    constantReductionOperatorCLMOfScalar_apply]
 
 /-- For a contracting dilation the coefficient operators, viewed as maps in the constant term,
 converge in operator norm to negative left multiplication. -/
@@ -251,7 +257,8 @@ theorem norm_constantReductionCoeff_mul_pow_le_of_sum_le (B : ℕ → A →L[�
 /-- A bound `S` on the weighted sum of positive-degree input coefficients at radius `s`,
 together with an operator norm bound `K`, gives the gauge radius lower bound
 `(1 + K * S)⁻¹ * s`. The same bounds give a common radius for a family of inputs. -/
-theorem le_radius_constantReductionCoeff (p : FormalMultilinearSeries 𝕜 𝕜 A)
+theorem _root_.FormalMultilinearSeries.le_radius_constantReductionCoeff
+    (p : FormalMultilinearSeries 𝕜 𝕜 A)
     (B : ℕ → A →L[𝕜] A) {K : ℝ} (hB : ∀ n, ‖B n‖ ≤ K)
     {s : ℝ≥0} (hs : (s : ℝ≥0∞) < p.radius) {S : ℝ}
     (hS : (∑' j : ℕ, ‖p.coeff (j + 1)‖ * (s : ℝ) ^ (j + 1)) ≤ S) :
@@ -269,7 +276,8 @@ theorem le_radius_constantReductionCoeff (p : FormalMultilinearSeries 𝕜 𝕜 
 
 /-- The constant-reduction coefficient recurrence preserves positivity of the convergence radius
 when the operators used in the recurrence are uniformly bounded. -/
-theorem radius_pos_constantReductionCoeff (p : FormalMultilinearSeries 𝕜 𝕜 A)
+theorem _root_.FormalMultilinearSeries.radius_pos_constantReductionCoeff
+    (p : FormalMultilinearSeries 𝕜 𝕜 A)
     (hp : 0 < p.radius) (B : ℕ → A →L[𝕜] A) {K : ℝ} (hB : ∀ n, ‖B n‖ ≤ K) :
     0 < (mkPiRingSeries 𝕜 (constantReductionCoeff B p.coeff)).radius := by
   obtain ⟨s, hs, hsp⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hp
@@ -279,7 +287,7 @@ theorem radius_pos_constantReductionCoeff (p : FormalMultilinearSeries 𝕜 𝕜
   have hs₀ : 0 < (s : ℝ) := by exact_mod_cast hs
   have hr : 0 < ENNReal.ofReal ((1 + K * S)⁻¹ * s) :=
     ENNReal.ofReal_pos.mpr (mul_pos (inv_pos.mpr (by linarith [mul_nonneg hK hS])) hs₀)
-  exact hr.trans_le (le_radius_constantReductionCoeff p B hB hsp (le_refl S))
+  exact hr.trans_le (p.le_radius_constantReductionCoeff B hB hsp (le_refl S))
 
 variable {F H G : 𝕜 → A} {p u : FormalMultilinearSeries 𝕜 𝕜 A}
 
@@ -393,7 +401,7 @@ theorem _root_.AnalyticAt.exists_comp_mul_mul_eq_mul [CompleteSpace A]
   have hB (n : ℕ) : ‖B n‖ ≤ K := hK ⟨n, rfl⟩
   let c := constantReductionCoeff B p.coeff
   let u := mkPiRingSeries 𝕜 c
-  have hrad := radius_pos_constantReductionCoeff p hp.radius_pos B hB
+  have hrad := p.radius_pos_constantReductionCoeff hp.radius_pos B hB
   have hu := (u.hasFPowerSeriesOnBall hrad).hasFPowerSeriesAt
   have hc₀ : u.coeff 0 = 1 :=
     (coeff_mkPiRingSeries c 0).trans (constantReductionCoeff_zero B p.coeff)
