@@ -32,9 +32,9 @@ a polyhedron becomes a set of vertices of a subdivision.
 
 ## Main results
 
-* `AbstractSimplicialComplex.exists_homeomorph_apply_eq_of_support_eq`: points of the same open
-  simplex are exchanged by a support-preserving self-homeomorphism of the realization, fixing
-  every point whose support does not contain theirs.
+* `AbstractSimplicialComplex.exists_homeomorph_apply_eq_of_support_eq`: a point of an open
+  simplex is carried to any other point of it by a support-preserving self-homeomorphism of the
+  realization, fixing every point whose support does not contain theirs.
 
 ## References
 
@@ -173,18 +173,27 @@ private theorem minRatio_radialShift (hp : p.support.Nonempty) (hp0 : ∀ i, 0 �
 private theorem radialShift_radialShift (hp : p.support.Nonempty) (hp0 : ∀ i, 0 ≤ p i)
     (hq0 : ∀ i, 0 ≤ q i) (hpq : q.support = p.support) :
     radialShift q p (radialShift p q x hp) (hpq ▸ hp) = x := by
-  rw [radialShift.eq_1 q p, minRatio_radialShift hp hp0 hq0 hpq, radialShift.eq_1 p q,
-    add_assoc, ← smul_add, sub_add_sub_cancel, sub_self, smul_zero, add_zero]
+  rw [radialShift.eq_1 q p, minRatio_radialShift hp hp0 hq0 hpq, radialShift.eq_1 p q]
+  module
 
 /-- The shift preserves the total mass when `p` and `q` have the same mass. -/
 private theorem sum_radialShift (hp : p.support.Nonempty)
     (hsum : q.sum (fun _ r => r) = p.sum (fun _ r => r)) :
     (radialShift p q x hp).sum (fun _ r => r) = x.sum (fun _ r => r) := by
-  let S := Finsupp.linearCombination ℝ (fun _ : ι => (1 : ℝ))
-  have hS (y : ι →₀ ℝ) : S y = y.sum (fun _ r => r) := by
-    simp [S, Finsupp.linearCombination_apply]
-  rw [← hS, ← hS, radialShift, map_add, map_smul, map_sub, hS q, hS p, hsum, sub_self,
-    smul_zero, add_zero]
+  simp [radialShift, Finsupp.sum_add_index', Finsupp.sum_sub_index, Finsupp.sum_smul_index',
+    ← Finsupp.mul_sum, hsum]
+
+/-- The shift maps every closed coordinate simplex containing `x` into itself. -/
+private theorem radialShift_mem_standardSimplex (hp : p.support.Nonempty) (hp0 : ∀ i, 0 ≤ p i)
+    (hq0 : ∀ i, 0 ≤ q i) (hpq : q.support = p.support)
+    (hsum : q.sum (fun _ r => r) = p.sum (fun _ r => r)) {σ : Finset ι}
+    (hx : x ∈ convexHull ℝ (σ.image (fun v => Finsupp.single v (1 : ℝ)) : Set (ι →₀ ℝ))) :
+    radialShift p q x hp ∈
+      convexHull ℝ (σ.image (fun v => Finsupp.single v (1 : ℝ)) : Set (ι →₀ ℝ)) := by
+  rw [Finset.coe_image, mem_standardSimplex_iff] at hx ⊢
+  refine ⟨radialShift_nonneg hp hp0 hq0 hpq hx.1, (sum_radialShift hp hsum).trans hx.2.1, ?_⟩
+  rw [support_radialShift hp hp0 hq0 hpq hx.1]
+  exact hx.2.2
 
 end Shift
 
@@ -192,33 +201,25 @@ end Shift
 
 variable {K : AbstractSimplicialComplex ι}
 
-private theorem support_nonempty (x : Realization K) : x.val.support.Nonempty :=
-  K.isRelLowerSet_faces.prop_of_mem (support_mem K x)
-
 /-- The radial shift of a point of the realization, between two points of the same open
 simplex. -/
 private def realizationShift (p q : Realization K) (hpq : q.val.support = p.val.support)
     (x : Realization K) : Realization K :=
-  ⟨radialShift p.val q.val x.val (support_nonempty p), by
-    have hp0 := Realization.nonneg K p
-    have hq0 := Realization.nonneg K q
-    have hx0 := Realization.nonneg K x
-    refine TauCeti.mem_standardGeometricComplex_space_iff.mpr
-      ⟨radialShift_nonneg _ hp0 hq0 hpq hx0, ?_, ?_⟩
-    · rw [sum_radialShift _ (by rw [Realization.sum_eq_one,
-        Realization.sum_eq_one]), Realization.sum_eq_one]
-    · rw [support_radialShift _ hp0 hq0 hpq hx0]
-      exact support_mem K x⟩
+  ⟨radialShift p.val q.val x.val (support_nonempty K p), by
+    obtain ⟨σ, hσ, hx⟩ := mem_realization_iff.mp x.property
+    exact mem_realization_iff.mpr ⟨σ, hσ, radialShift_mem_standardSimplex _
+      (Realization.nonneg K p) (Realization.nonneg K q) hpq
+      ((Realization.sum_eq_one K q).trans (Realization.sum_eq_one K p).symm) hx⟩⟩
 
 private theorem realizationShift_val (p q : Realization K) (hpq : q.val.support = p.val.support)
     (x : Realization K) :
-    (realizationShift p q hpq x).val = radialShift p.val q.val x.val (support_nonempty p) :=
+    (realizationShift p q hpq x).val = radialShift p.val q.val x.val (support_nonempty K p) :=
   rfl
 
 private theorem realizationShift_realizationShift (p q : Realization K)
     (hpq : q.val.support = p.val.support) (x : Realization K) :
     realizationShift q p hpq.symm (realizationShift p q hpq x) = x :=
-  Subtype.ext (radialShift_radialShift (support_nonempty p) (Realization.nonneg K p)
+  Subtype.ext (radialShift_radialShift (support_nonempty K p) (Realization.nonneg K p)
     (Realization.nonneg K q) hpq)
 
 /-- The radial shift is continuous for the weak topology: on each closed simplex it is given by
@@ -226,29 +227,19 @@ continuous formulas in the barycentric coordinates and stays in that closed simp
 private theorem continuous_realizationShift (p q : Realization K)
     (hpq : q.val.support = p.val.support) : Continuous (realizationShift p q hpq) := by
   refine continuous_iff_faceInclusion.mpr fun τ => ?_
-  have hp0 := Realization.nonneg K p
-  have hq0 := Realization.nonneg K q
-  -- The shift preserves supports, so it maps each closed simplex into itself.
+  -- The shift maps each closed simplex into itself.
   have hmem (z : StandardSimplex τ.val) :
-      radialShift p.val q.val z.val (support_nonempty p) ∈ convexHull ℝ
-        (τ.val.image (fun v => Finsupp.single v (1 : ℝ)) : Set (ι →₀ ℝ)) := by
-    have hz := (mem_standardSimplex_iff (σ := τ.val)).mp (by
-      simpa only [Finset.coe_image] using z.property)
-    have hmem' : radialShift p.val q.val z.val (support_nonempty p) ∈ convexHull ℝ
-        ((fun v => Finsupp.single v (1 : ℝ)) '' (τ.val : Set ι)) := by
-      refine mem_standardSimplex_iff.mpr ⟨radialShift_nonneg _ hp0 hq0 hpq hz.1, ?_, ?_⟩
-      · rw [sum_radialShift _ (by rw [Realization.sum_eq_one,
-          Realization.sum_eq_one]), hz.2.1]
-      · rw [support_radialShift _ hp0 hq0 hpq hz.1]
-        exact hz.2.2
-    simpa only [Finset.coe_image] using hmem'
+      radialShift p.val q.val z.val (support_nonempty K p) ∈ convexHull ℝ
+        (τ.val.image (fun v => Finsupp.single v (1 : ℝ)) : Set (ι →₀ ℝ)) :=
+    radialShift_mem_standardSimplex _ (Realization.nonneg K p) (Realization.nonneg K q) hpq
+      ((Realization.sum_eq_one K q).trans (Realization.sum_eq_one K p).symm) z.property
   let g : StandardSimplex τ.val → StandardSimplex τ.val := fun z => ⟨_, hmem z⟩
   have hg : Continuous g := by
     refine continuous_induced_rng.mpr (continuous_pi fun j => ?_)
     have hcoord (i : ι) : Continuous fun z : StandardSimplex τ.val => z.val i :=
       (continuous_apply i).comp continuous_induced_dom
     have hμ : Continuous fun z : StandardSimplex τ.val =>
-        minRatio p.val z.val (support_nonempty p) :=
+        minRatio p.val z.val (support_nonempty K p) :=
       Continuous.finset_inf'_apply _ fun i _ => (hcoord i).div_const _
     simp only [Function.comp_apply, g, radialShift_apply]
     exact (hcoord j).add (hμ.mul continuous_const)
@@ -259,9 +250,10 @@ private theorem continuous_realizationShift (p q : Realization K)
   rw [heq]
   exact (continuous_faceInclusion K τ).comp hg
 
-/-- **Homogeneity of open simplices.** Two points `p` and `q` of the realization with the same
-support are exchanged by a self-homeomorphism of the realization which preserves the support of
-every point and is the identity at every point whose support does not contain that of `p`.
+/-- **Homogeneity of open simplices.** For two points `p` and `q` of the realization with the
+same support, `p` is carried to `q` by a self-homeomorphism of the realization which preserves the
+support of every point and is the identity at every point whose support does not contain that of
+`p`.
 In barycentric coordinates it is `x ↦ x + (min_{i ∈ supp p} x i / p i) • (q - p)`. -/
 theorem exists_homeomorph_apply_eq_of_support_eq (p q : Realization K)
     (hpq : q.val.support = p.val.support) :

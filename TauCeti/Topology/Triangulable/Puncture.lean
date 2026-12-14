@@ -62,12 +62,11 @@ theorem exists_triangulation_vertex_image {S : Set X} (hS : S.Finite)
   obtain ⟨κ, hκ, L, f, hS', -, -⟩ :=
     K.exists_homeomorph_subset_range_vertex (hS.preimage e.injective.injOn)
   refine ⟨κ, L, f.trans e, (f.trans e ∘ L.vertex) ⁻¹' S, hκ, ?_⟩
-  rw [image_image, ← Function.comp_def, image_preimage_eq_of_subset]
-  intro x hx
-  obtain ⟨j, hj⟩ := hS' (by simpa using hx : e.symm x ∈ e ⁻¹' S)
-  refine ⟨j, ?_⟩
-  simp only [Function.comp_apply, Homeomorph.trans_apply] at hj ⊢
-  rw [hj, Homeomorph.apply_symm_apply]
+  have hrange : range ((f.trans e) ∘ L.vertex) = e '' range (f ∘ L.vertex) := by
+    ext; simp
+  have hsub : S ⊆ range ((f.trans e) ∘ L.vertex) :=
+    hrange ▸ (image_preimage_eq S e.surjective).ge.trans (image_mono hS')
+  rw [image_image, ← Function.comp_def, image_preimage_eq_of_subset hsub]
 
 /-- Deleting finitely many points from a compact triangulable space leaves a space of finite CW
 type. The removed points need not be vertices of the supplied triangulation. -/

@@ -52,16 +52,11 @@ theorem exists_subset_range_vertex (s : PLStructure M n) {S : Set M} (hS : S.Fin
       range (s.e ∘ s.K.vertex) ⊆ range (t.e ∘ t.K.vertex) := by
   obtain ⟨κ, hκ, L, f, hS', hK, hL⟩ :=
     s.K.exists_homeomorph_subset_range_vertex (hS.preimage s.e.injective.injOn)
-  refine ⟨⟨κ, L, hL n s.isCombinatorialManifold, f.trans s.e⟩, ?_, ?_⟩
-  · intro x hx
-    obtain ⟨j, hj⟩ := hS' (by simpa using hx : s.e.symm x ∈ s.e ⁻¹' S)
-    refine ⟨j, ?_⟩
-    simp only [Function.comp_apply, Homeomorph.trans_apply] at hj ⊢
-    rw [hj, Homeomorph.apply_symm_apply]
-  · rintro _ ⟨i, rfl⟩
-    obtain ⟨j, hj⟩ := hK ⟨i, rfl⟩
-    refine ⟨j, ?_⟩
-    simp only [Function.comp_apply, Homeomorph.trans_apply] at hj ⊢
-    rw [hj]
+  have hrange : range ((f.trans s.e) ∘ L.vertex) = s.e '' range (f ∘ L.vertex) := by
+    ext; simp
+  refine ⟨⟨κ, L, hL n s.isCombinatorialManifold, f.trans s.e⟩, ?_, ?_⟩ <;> rw [hrange]
+  · exact (image_preimage_eq S s.e.surjective).ge.trans (image_mono hS')
+  · rw [range_comp]
+    exact image_mono hK
 
 end TauCeti.PLStructure

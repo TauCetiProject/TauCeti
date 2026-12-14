@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Homeomorph
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Link
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Map
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplexHomogeneous
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Homogeneous
 
 /-!
 # Making finitely many points of a polyhedron vertices
@@ -117,7 +117,7 @@ private theorem exists_homeomorph_starOption (K : AbstractSimplicialComplex ι) 
   have hmapL : L.toPreAbstractSimplicialComplex.map (Function.Embedding.refl (Option ι)) =
       stellarSubdivision P (σ.image some) none := by
     rw [Function.Embedding.coe_refl, PreAbstractSimplicialComplex.map_id]
-    rfl
+    exact toPreAbstractSimplicialComplex_starOption K σ hσK hσ
   let r₂ : Realization L ≃ₜ {y : Realization A // y.val.support ∈
       stellarSubdivision P (σ.image some) none} :=
     L.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph
@@ -198,14 +198,15 @@ theorem exists_homeomorph_subset_range_vertex [Finite ι] (K : AbstractSimplicia
   | @insert a S _ _ ih =>
     obtain ⟨κ, _, L, e, hS, hK, hmfd⟩ := ih
     obtain ⟨κ', _, L', e', ha, hL, hmfd'⟩ := exists_homeomorph_mem_range_vertex L (e.symm a)
+    have hrange : range ((e'.trans e) ∘ L'.vertex) = e '' range (e' ∘ L'.vertex) := by
+      ext; simp
     -- Every vertex of `L` is the image of a vertex of `L'`.
     have hsub : range (e ∘ L.vertex) ⊆ range ((e'.trans e) ∘ L'.vertex) := by
-      rintro _ ⟨i, rfl⟩
-      obtain ⟨j, hj⟩ := hL ⟨i, rfl⟩
-      exact ⟨j, by simp only [Function.comp_apply, Homeomorph.trans_apply] at hj ⊢; rw [hj]⟩
+      rw [hrange, range_comp]
+      exact image_mono hL
     refine ⟨κ', inferInstance, L', e'.trans e, insert_subset ?_ (hS.trans hsub), hK.trans hsub,
       fun n hn => hmfd' n (hmfd n hn)⟩
-    obtain ⟨j, hj⟩ := ha
-    exact ⟨j, by simp only [Function.comp_apply, Homeomorph.trans_apply] at hj ⊢; simp [hj]⟩
+    rw [hrange]
+    exact ⟨e.symm a, ha, e.apply_symm_apply a⟩
 
 end AbstractSimplicialComplex
