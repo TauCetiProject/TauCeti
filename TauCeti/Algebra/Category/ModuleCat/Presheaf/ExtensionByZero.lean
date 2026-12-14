@@ -138,10 +138,12 @@ private def extendSummand {F : PresheafOfModules.{v} S} {M : PresheafOfModules.{
 private lemma extendSummand_hom_apply {F : PresheafOfModules.{v} S} {M : PresheafOfModules.{v} R}
     (β : F ⟶ (PresheafOfModules.pushforward.{v} φ).obj M) {V : Cᵒᵖ}
     (h : V.unop ⟶ U) (x : summand φ F h) :
-    (extendSummand φ β h).hom x = (β.app (overObj U h)).hom x :=
-  ModuleCat.restrictScalarsEquivalenceOfRingEquiv_counitIso_hom_app_apply
-    ((asIso φ).symm.app (overObj U h)).ringCatIsoToRingEquiv (M.obj V)
-    ((β.app (overObj U h)).hom x)
+    (extendSummand φ β h).hom x = (β.app (overObj U h)).hom x := by
+  unfold extendSummand
+  refine (ModuleCat.comp_apply _ _ x).trans ?_
+  refine (ModuleCat.restrictScalarsEquivalenceOfRingEquiv_counitIso_hom_app_apply
+    ((asIso φ).symm.app (overObj U h)).ringCatIsoToRingEquiv (M.obj V) _).trans ?_
+  exact ModuleCat.restrictScalars.map_apply ((inv φ).app (overObj U h)).hom (β.app (overObj U h)) x
 
 /-- The functor giving the summand indexed by `h` at `V`. -/
 private def summandFunctor (V : Cᵒᵖ) (h : V.unop ⟶ U) :
@@ -281,7 +283,7 @@ private def restrictHom {F : PresheafOfModules.{v} S} {M : PresheafOfModules.{v}
   app := restrictApp φ α
   naturality {X Y} f := by
     refine ConcreteCategory.hom_ext _ _ fun (x : F.obj X) ↦ ?_
-    -- Restriction of scalars leaves the underlying function unchanged.
+    refine (ModuleCat.restrictScalars.map_apply (S.map f).hom (restrictApp φ α Y) _).trans ?_
     change (restrictApp φ α Y).hom ((F.map f).hom x) =
       (((PresheafOfModules.pushforward φ).obj M).map f).hom ((restrictApp φ α X).hom x)
     refine (restrictApp_hom_apply φ α Y ((F.map f).hom x)).trans ?_
@@ -308,6 +310,8 @@ private def extendHom {F : PresheafOfModules.{v} S} {M : PresheafOfModules.{v} R
       Category.assoc, ← Functor.map_comp, Limits.Sigma.ι_comp_desc]
     refine ModuleCat.hom_ext (LinearMap.ext fun (x : summand φ F h) ↦ ?_)
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, summandMap_hom_apply]
+    refine (ModuleCat.restrictScalars.map_apply (R.map f).hom
+      (extendSummand φ β (f.unop ≫ h)) _).trans ?_
     refine (extendSummand_hom_apply φ β (f.unop ≫ h)
       ((F.map (overHom U f h rfl)).hom x)).trans ?_
     refine (PresheafOfModules.naturality_apply β (overHom U f h rfl) x).trans ?_
@@ -334,6 +338,7 @@ private def homEquiv (F : PresheafOfModules.{v} S) (M : PresheafOfModules.{v} R)
     simp only [restrictHom_app, restrictApp, extendHom_app, extendApp, Limits.Sigma.ι_comp_desc]
     refine ModuleCat.hom_ext (LinearMap.ext fun (x : F.obj X) ↦ ?_)
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, restrictObjMap_hom_apply]
+    refine (ModuleCat.restrictScalars.map_apply (φ.app X).hom _ _).trans ?_
     exact extendSummand_hom_apply φ β (V := op X.unop.left) X.unop.hom x
 
 @[simp]
@@ -350,9 +355,13 @@ private def adjunction : functor.{v} φ ⊣ PresheafOfModules.pushforward.{v} φ
         PresheafOfModules.hom_ext fun V ↦ Limits.Sigma.hom_ext _ _ fun h ↦ by
           simp only [comp_app, homEquiv_symm_apply_app, functor_map_app, extendApp, mapApp,
             Limits.Sigma.ι_comp_desc, Limits.Sigma.ι_map_assoc, functor_obj_obj]
+          rw [restrictScalars_map_app]
           refine ModuleCat.hom_ext (LinearMap.ext fun (x : summand φ F h) ↦ ?_)
-          exact (extendSummand_hom_apply φ (α ≫ β) h x).trans
-            (extendSummand_hom_apply φ β h ((α.app (overObj U h)).hom x)).symm
+          refine (extendSummand_hom_apply φ (α ≫ β) h x).trans ?_
+          refine Eq.trans ?_ (extendSummand_hom_apply φ β h _).symm
+          exact congrArg (β.app (overObj U h)).hom
+            (ModuleCat.restrictScalars.map_apply ((inv φ).app (overObj U h)).hom
+              (α.app (overObj U h)) x).symm
       homEquiv_naturality_right {F M M'} α β := PresheafOfModules.hom_ext fun X ↦ by
         refine ModuleCat.hom_ext (LinearMap.ext fun (x : F.obj X) ↦ ?_)
         refine (restrictApp_hom_apply φ (α ≫ β) X x).trans ?_
