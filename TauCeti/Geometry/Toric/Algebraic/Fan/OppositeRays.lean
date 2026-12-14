@@ -93,24 +93,20 @@ theorem rayCone_ne_bot {v : N} (hiv : i v ≠ 0) : rayCone i v ≠ ⊥ := by
   have hmem : i v ∈ (⊥ : PointedCone ℝ V) := h ▸ mem_rayCone_self i v
   exact hiv (by simpa using hmem)
 
-/-- The positive and negative ray cones of a vector with `i v ≠ 0` meet only at `0`. -/
-theorem rayCone_inf_rayCone_neg {v : N} (hiv : i v ≠ 0) :
+/-- The cones spanned by opposite vectors meet only at the origin. -/
+theorem rayCone_inf_rayCone_neg (i : N →+ V) (v : N) :
     rayCone i v ⊓ rayCone i (-v) = ⊥ := by
   refine le_antisymm (fun x hx ↦ ?_) bot_le
-  obtain ⟨a, ha, rfl⟩ := (mem_rayCone_iff i v x).mp hx.1
-  obtain ⟨b, hb, hbx⟩ := (mem_rayCone_iff i (-v) (a • i v)).mp hx.2
-  have ha0 : a = 0 := by
-    have hsum : (a + b) • i v = 0 := by
-      simp only [add_smul, map_neg, smul_neg] at hbx ⊢
-      rw [← hbx, neg_add_cancel]
-    have : a + b = 0 := (smul_eq_zero.mp hsum).resolve_right hiv
-    linarith
-  simp [ha0]
+  obtain ⟨r, hr, h⟩ := (mem_rayCone_iff i (-v) x).mp hx.2
+  have hneg : -x ∈ rayCone i v := (mem_rayCone_iff i v (-x)).mpr
+    ⟨r, hr, by simpa only [map_neg, smul_neg, neg_neg] using congrArg Neg.neg h⟩
+  by_contra hx₀
+  exact salient_rayCone i v x hx.1 (by simpa using hx₀) hneg
 
 /-- When `i v ≠ 0`, the negative and positive ray cones are distinct. -/
 theorem rayCone_neg_ne_rayCone {v : N} (hiv : i v ≠ 0) :
     rayCone i (-v) ≠ rayCone i v := fun h ↦
-  rayCone_ne_bot hiv (by rw [← rayCone_inf_rayCone_neg hiv, h, inf_idem])
+  rayCone_ne_bot hiv (by rw [← rayCone_inf_rayCone_neg i v, h, inf_idem])
 
 /-- The cone spanned by a primitive lattice vector is regular. -/
 theorem isRegularCone_rayCone (hi : IsIntegralLattice i) {v : N} (hv : IsPrimitive v) :
@@ -150,17 +146,16 @@ def oppositeRays (hi : IsIntegralLattice i) {v : N} (hv : IsPrimitive v) : Fan i
     · rcases hτσ.eq_bot_or_eq_of_hull_singleton (i v) with h | h <;> simp [rayCone, h]
     · rcases hτσ.eq_bot_or_eq_of_hull_singleton (i (-v)) with h | h <;> simp [rayCone, h]
   inf_isFaceOf_left σ τ hσ hτ := by
-    have hiv : i v ≠ 0 := hv.map_ne_zero hi.injective
     rcases hσ with rfl | rfl | rfl <;> rcases hτ with rfl | rfl | rfl
     · simp [PointedCone.IsFaceOf.refl]
     · simp [PointedCone.IsFaceOf.refl]
     · simp [PointedCone.IsFaceOf.refl]
     · simpa [bot_inf_eq] using (isRegularCone_rayCone hi hv).salient.bot_isFaceOf
     · simp [PointedCone.IsFaceOf.refl]
-    · rw [rayCone_inf_rayCone_neg hiv]
+    · rw [rayCone_inf_rayCone_neg]
       exact (isRegularCone_rayCone hi hv).salient.bot_isFaceOf
     · simpa [bot_inf_eq] using (isRegularCone_rayCone hi hv.neg).salient.bot_isFaceOf
-    · rw [inf_comm, rayCone_inf_rayCone_neg hiv]
+    · rw [inf_comm, rayCone_inf_rayCone_neg]
       exact (isRegularCone_rayCone hi hv.neg).salient.bot_isFaceOf
     · simp [PointedCone.IsFaceOf.refl]
 
@@ -218,7 +213,7 @@ theorem eq_rayCone_of_rayCone_le (hi : IsIntegralLattice i) {v : N} (hv : IsPrim
   · exact (rayCone_ne_bot (hv.map_ne_zero hi.injective) (le_antisymm h bot_le)).elim
   · rfl
   · exact (rayCone_ne_bot (hv.map_ne_zero hi.injective)
-      (by rw [← rayCone_inf_rayCone_neg (hv.map_ne_zero hi.injective), inf_eq_left.mpr h])).elim
+      (by rw [← rayCone_inf_rayCone_neg i v, inf_eq_left.mpr h])).elim
 
 /-- Any character `m` with `m v = 0` belongs to the dual semigroup of every cone in
 `oppositeRays hi hv`. -/

@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
+import Mathlib.Algebra.MonoidAlgebra.Support
 import Mathlib.Algebra.Ring.Regular
 import TauCeti.RingTheory.Ideal.Extended
 
@@ -172,45 +173,44 @@ theorem isSMulRegular_one_add_single {M : Type*} [Monoid M] [Nontrivial R]
   (IsRegular.of_ne_zero' (one_add_single_ne_zero hg r)).left.isSMulRegular
 
 /-- In the monoid algebra of a monoid with unique products over a ring `R`, `1 + single g r` is
-left-regular whenever `g ≠ 1` and `r` is left-regular in `R`. -/
+left-regular whenever `g ≠ 1`. -/
 @[to_additive (dont_translate := R)
   _root_.TauCeti.AddMonoidAlgebra.isSMulRegular_one_add_single_of_uniqueSums
 /-- In the additive monoid algebra of an additive monoid with unique sums over a ring `R`,
-`1 + single g r` is left-regular whenever `g ≠ 0` and `r` is left-regular in `R`. -/]
+`1 + single g r` is left-regular whenever `g ≠ 0`. -/]
 theorem MonoidAlgebra.isSMulRegular_one_add_single_of_uniqueProds {M : Type*} [Monoid M]
-    [UniqueProds M] {g : M} (hg : g ≠ 1) {r : R} (hr : IsLeftRegular r) :
+    [UniqueProds M] {g : M} (hg : g ≠ 1) {r : R} :
     IsSMulRegular (MonoidAlgebra R M) (1 + MonoidAlgebra.single g r) := by
   intro f g' hfg
   rw [← sub_eq_zero]
-  nontriviality R
   set d : MonoidAlgebra R M := f - g'
-  let p : MonoidAlgebra R M := 1 + MonoidAlgebra.single g r
-  have hd0 : p * d = 0 := by
-    simpa [p, d, mul_sub, sub_eq_zero] using hfg
+  have hd0 : (1 + MonoidAlgebra.single g r) * d = 0 := by
+    simpa [d, mul_sub, sub_eq_zero] using hfg
+  rw [add_mul, one_mul] at hd0
   by_contra hd
   classical
-  have coeff_p (a : M) : p.coeff a = if 1 = a then 1 else if g = a then r else 0 := by
-    by_cases h : 1 = a
-    · subst a
-      simp [p, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, hg]
-    · simp [p, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.single_apply, h]
-  have hp : p.coeff.support.Nonempty :=
-    ⟨1, by simp [Finsupp.mem_support_iff, coeff_p]⟩
-  obtain ⟨a, ha, b, hb, hu⟩ := UniqueProds.uniqueMul_of_nonempty hp
-    (Finsupp.support_nonempty_iff.mpr (mt MonoidAlgebra.coeff_eq_zero.mp hd))
-  have hcoeff : p.coeff a * d.coeff b = 0 := by
-    rw [← MonoidAlgebra.coeff_mul_mul_of_uniqueMul hu, hd0]
-    simp
-  apply Finsupp.mem_support_iff.mp hb
-  by_cases ha1 : 1 = a
-  · subst a
-    simpa [coeff_p] using hcoeff
-  · have hag : g = a := by
-      by_contra hne
-      exact Finsupp.mem_support_iff.mp ha (by simp [coeff_p, ha1, hne])
+  have := UniqueProds.toIsCancelMul (G := M)
+  let s := d.coeff.support
+  -- The kernel equation puts the support inside its translate, which has the same size.
+  have hs : s = s.image (g * ·) := by
+    refine Finset.eq_of_subset_of_card_le ?_
+      (Finset.card_image_of_injective s (mul_right_injective g)).le
+    have hneg : MonoidAlgebra.single g r * d = -d := eq_neg_of_add_eq_zero_right hd0
+    simpa only [hneg, MonoidAlgebra.coeff_neg, Finsupp.support_neg] using
+      MonoidAlgebra.support_coeff_single_mul_subset d r g
+  -- Every product of an element of {1, g} and an element of s now has two representations.
+  have hsne : s.Nonempty := Finsupp.support_nonempty_iff.mpr
+    (mt MonoidAlgebra.coeff_eq_zero.mp hd)
+  have h1 : (1 : M) ∈ ({1, g} : Finset M) := Finset.mem_insert_self _ _
+  have hgmem : g ∈ ({1, g} : Finset M) := Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
+  obtain ⟨a, ha, b, hb, hu⟩ := UniqueProds.uniqueMul_of_nonempty ⟨1, h1⟩ hsne
+  rcases Finset.mem_insert.mp ha with rfl | ha
+  · obtain ⟨c, hc, hcb⟩ := Finset.mem_image.mp (hs ▸ hb)
+    exact hg (hu hgmem hc (by simpa only [one_mul] using hcb)).1
+  · have ha' := Finset.mem_singleton.mp ha
     subst a
-    apply hr
-    simpa [coeff_p, hg.symm] using hcoeff
+    have hgb : g * b ∈ s := hs.symm ▸ Finset.mem_image_of_mem (g * ·) hb
+    exact hg ((hu h1 hgb (one_mul _)).1.symm)
 
 variable (R) in
 /-- **Torsion gives zero divisors.** If the monoid algebra `MonoidAlgebra R M` over a nontrivial

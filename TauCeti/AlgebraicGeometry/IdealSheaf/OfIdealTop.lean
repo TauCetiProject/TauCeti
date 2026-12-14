@@ -209,6 +209,19 @@ global-section isomorphism `R ≅ Γ(Spec R, ⊤)`. -/
 noncomputable abbrev ofIdealSpec {R : CommRingCat.{u}} (I : Ideal R) : (Spec R).IdealSheafData :=
   ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom)
 
+/-- Containment of ideal sheaves on a spectrum is containment of their defining ideals. -/
+@[simp]
+theorem ofIdealSpec_le_iff {R : CommRingCat.{u}} (I J : Ideal R) :
+    ofIdealSpec I ≤ ofIdealSpec J ↔ I ≤ J := by
+  rw [ofIdealSpec, ofIdealSpec, ← equivOfIsAffine_symm_apply, ← equivOfIsAffine_symm_apply,
+    map_le_map_iff, Ideal.map_le_iff_le_comap,
+    Ideal.comap_map_of_bijective _ (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso R).inv)]
+
+/-- An ideal sheaf on a spectrum determines its defining ideal. -/
+theorem ofIdealSpec_injective {R : CommRingCat.{u}} :
+    Function.Injective (ofIdealSpec (R := R)) :=
+  fun _ _ h ↦ le_antisymm ((ofIdealSpec_le_iff _ _).mp h.le) ((ofIdealSpec_le_iff _ _).mp h.ge)
+
 /-- The ideal sheaf on `Spec R` associated to the unit ideal is `⊤`. -/
 @[simp]
 theorem ofIdealSpec_top {R : CommRingCat.{u}} : ofIdealSpec (⊤ : Ideal R) = ⊤ := by

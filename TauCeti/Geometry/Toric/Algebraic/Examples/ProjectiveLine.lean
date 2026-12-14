@@ -80,8 +80,7 @@ theorem isRegularCone_negativeRayCone :
 theorem affineRayCone_inf_negativeRayCone :
     affineRayCone ⊓ negativeRayCone = ⊥ := by
   rw [← rayCone_finOne_one, ← rayCone_finOne_neg_one,
-    rayCone_inf_rayCone_neg (isPrimitive_finOne_one.map_ne_zero
-      (isIntegralLattice_intCast 1).injective)]
+    rayCone_inf_rayCone_neg]
 
 /-- The complete fan with the positive and negative standard rays and their common zero face. -/
 def projectiveLineFan : Fan ((Int.castAddHom ℝ).compLeft (Fin 1)) :=

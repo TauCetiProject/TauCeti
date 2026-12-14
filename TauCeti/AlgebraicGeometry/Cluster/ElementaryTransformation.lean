@@ -178,7 +178,7 @@ theorem isSMulRegular_binomial (m : N →+ ℤ) (hmv : m v = 0) (hm : m ≠ 0) (
     IsSMulRegular (affineChartRing R hi σ.val) (binomial R hi hv m hmv c σ) := by
   rw [binomial_def]
   exact TauCeti.AddMonoidAlgebra.isSMulRegular_one_add_single_of_uniqueSums
-    (fun h ↦ hm (congrArg Subtype.val h)) c.isUnit.isRegular.left
+    (fun h ↦ hm (congrArg Subtype.val h))
 
 /-- For `m ≠ 0`, `binomialIdeal` cuts out an effective Cartier divisor on `X_{Φ,R}`. In
 particular, when `R` is a field and `m` is primitive in `v^⊥` (so `m ≠ 0`), `H = V(1 + c z^m)` is
@@ -353,11 +353,21 @@ noncomputable def centerIdealPos (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) :
     ((oppositeRays hi hv).finiteFanScheme R).IdealSheafData :=
   boundaryIdealPos R hi hv ⊔ binomialIdeal R hi hv m hmv c
 
+/-- The positive center is defined by the sum of the boundary and binomial ideal sheaves. -/
+theorem centerIdealPos_def (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) :
+    centerIdealPos R hi hv m hmv c = boundaryIdealPos R hi hv ⊔ binomialIdeal R hi hv m hmv c :=
+  (rfl)
+
 /-- The ideal sheaf of the opposite blowup center `Z' = D_{-v} ∩ H` on `X_{Φ,R}` (of codimension
 two when `R` is a field and `m` is primitive in `v^⊥`). -/
 noncomputable def centerIdealNeg (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) :
     ((oppositeRays hi hv).finiteFanScheme R).IdealSheafData :=
   boundaryIdealNeg R hi hv ⊔ binomialIdeal R hi hv m hmv c
+
+/-- The negative center is defined by the sum of the boundary and binomial ideal sheaves. -/
+theorem centerIdealNeg_def (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) :
+    centerIdealNeg R hi hv m hmv c = boundaryIdealNeg R hi hv ⊔ binomialIdeal R hi hv m hmv c :=
+  (rfl)
 
 /-- Pulling back `centerIdealPos` for `-v` along
 `finiteFanSchemeOppositeRaysNegIso.inv` gives `centerIdealNeg`. -/
@@ -570,8 +580,8 @@ private theorem exists_chartH_or_chartX_of_blowupToBase_pos (m : N →+ ℤ) (hm
     rw [sup_comm]
     exact sup_basicOpen_monomialDegreeOne_span_pair _ _
   rcases TopologicalSpace.Opens.mem_sup.mp (hcov.ge (Set.mem_univ w)) with ⟨q, hq⟩ | ⟨q, hq⟩
-  · exact Or.inl ⟨q, congrArg (posChartProjToBlowup R hi hv m hmv c e he).base hq⟩
-  · exact Or.inr ⟨q, congrArg (posChartProjToBlowup R hi hv m hmv c e he).base hq⟩
+  · exact Or.inl ⟨q, by rw [chartH, Scheme.Hom.comp_apply, hq]⟩
+  · exact Or.inr ⟨q, by rw [chartX, Scheme.Hom.comp_apply, hq]⟩
 
 /-- The affine open cover of `X = (centerIdealPos ...).blowup` by `chartH`, `chartX`, and
 `chartNeg`. -/

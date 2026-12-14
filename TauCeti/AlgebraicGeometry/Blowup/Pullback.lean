@@ -320,51 +320,26 @@ section SpecChart
 variable {R : CommRingCat.{u}}
   (f : Spec R ⟶ X) [IsOpenImmersion f]
 
-private def specChartRingHom : Γ(X, f.opensRange) ⟶ R :=
-  Spec.preimage (f.isoOpensRange ≪≫ (isAffineOpen_opensRange f).isoSpec).hom
-
-private theorem specChartRingHom_fromSpec :
-    Spec.map (specChartRingHom f) ≫ (isAffineOpen_opensRange f).fromSpec = f := by
-  rw [specChartRingHom, Spec.map_preimage, Iso.trans_hom,
-    Category.assoc, IsAffineOpen.fromSpec, Iso.hom_inv_id_assoc, Scheme.Hom.isoOpensRange_hom_ι]
-
-private instance : IsIso (specChartRingHom f) := by
-  have : IsIso (Scheme.Spec.map (specChartRingHom f).op) := by
-    rw [Scheme.Spec_map, Quiver.Hom.unop_op, specChartRingHom, Spec.map_preimage]
-    infer_instance
-  have : IsIso (specChartRingHom f).op := isIso_of_reflects_iso _ Scheme.Spec
-  exact isIso_of_op _
-
-private theorem ideal_map_specChartRingHom {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
-    (I.ideal ⟨f.opensRange, isAffineOpen_opensRange f⟩).map (specChartRingHom f).hom = J := by
-  have h := I.comap_SpecMap_fromSpec_eq_ofIdealTop (isAffineOpen_opensRange f) (specChartRingHom f)
-  rw [specChartRingHom_fromSpec, hJ] at h
-  simp only [ofIdealSpec, ← equivOfIsAffine_symm_apply] at h
-  have he := equivOfIsAffine.symm.injective h
-  simpa only [Ideal.comap_map_of_bijective _
-      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso R).inv)] using
-    (congrArg (Ideal.comap (Scheme.ΓSpecIso R).inv.hom) he).symm
-
 private def blowupChartSpecIso {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
     Proj (reesAlgebra.grade J) ≅
       Proj (reesAlgebra.grade (I.ideal ⟨f.opensRange, isAffineOpen_opensRange f⟩)) := by
   let J₀ := I.ideal ⟨f.opensRange, isAffineOpen_opensRange f⟩
-  letI : Algebra Γ(X, f.opensRange) R := (specChartRingHom f).hom.toAlgebra
+  letI : Algebra Γ(X, f.opensRange) R := f.specChartRingHom.hom.toAlgebra
   haveI : Module.Flat Γ(X, f.opensRange) R :=
-    RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso (specChartRingHom f))
+    RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso f.specChartRingHom)
   haveI : IsIso (Spec.map (CommRingCat.ofHom (algebraMap Γ(X, f.opensRange) R))) := by
     rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
     infer_instance
   exact eqToIso (congrArg (fun K : Ideal R ↦ Proj (reesAlgebra.grade K))
-    (ideal_map_specChartRingHom I f hJ).symm) ≪≫
+    (I.ideal_map_specChartRingHom f hJ).symm) ≪≫
       asIso (affineBlowupBaseChangeHom J₀ R) ≪≫ asIso (pullback.fst _ _)
 
 private theorem blowupChartSpecIso_hom_toSpecCoeff {J : Ideal R}
     (hJ : I.comap f = ofIdealSpec J) :
     (blowupChartSpecIso I f hJ).hom ≫
         Proj.toSpecCoeff (reesAlgebra.grade (I.ideal ⟨f.opensRange, isAffineOpen_opensRange f⟩)) =
-      Proj.toSpecCoeff (reesAlgebra.grade J) ≫ Spec.map (specChartRingHom f) := by
-  have hmap := ideal_map_specChartRingHom I f hJ
+      Proj.toSpecCoeff (reesAlgebra.grade J) ≫ Spec.map f.specChartRingHom := by
+  have hmap := I.ideal_map_specChartRingHom f hJ
   unfold blowupChartSpecIso
   simp only [Iso.trans_hom, asIso_hom, eqToIso.hom, Category.assoc,
     pullback.condition, affineBlowupBaseChangeHom_snd_assoc]
@@ -374,7 +349,7 @@ private theorem blowupChartSpecIso_hom_toSpecCoeff {J : Ideal R}
     subst L
     simp
   rw [← Category.assoc]
-  exact congrArg (· ≫ Spec.map (specChartRingHom f)) (h hmap.symm)
+  exact congrArg (· ≫ Spec.map f.specChartRingHom) (h hmap.symm)
 
 /-- The blowup chart over an affine open immersion `f : Spec R ⟶ X`, expressed in the
 chosen coordinates `R`. The pullback of the centre is defined by the ideal `J` of `R`. -/
@@ -392,7 +367,8 @@ instance {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
 theorem blowupChartSpec_blowupToBase {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
     I.blowupChartSpec f hJ ≫ I.blowupToBase = Proj.toSpecCoeff (reesAlgebra.grade J) ≫ f := by
   rw [blowupChartSpec, Category.assoc, blowupChart_blowupToBase,
-    ← Category.assoc, blowupChartSpecIso_hom_toSpecCoeff, Category.assoc, specChartRingHom_fromSpec]
+    ← Category.assoc, blowupChartSpecIso_hom_toSpecCoeff, Category.assoc,
+    f.specChartRingHom_fromSpec]
 
 /-- The image of the chart over `f` is the preimage of the image of `f`. -/
 theorem opensRange_blowupChartSpec {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
