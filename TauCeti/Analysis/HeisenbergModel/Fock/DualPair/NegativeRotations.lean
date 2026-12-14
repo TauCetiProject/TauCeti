@@ -34,7 +34,7 @@ The rotation argument is from `New.Exchange.eval_eq_zero_of_rotation_fixed` and
 public section
 
 open Matrix Complex
-open scoped ComplexConjugate MatrixGroups
+open scoped ComplexConjugate MatrixGroups Kronecker
 
 namespace TauCeti.Fock
 
@@ -67,39 +67,26 @@ private theorem det_negBlock_pairHom_left (g : unitaryGroup ε)
     (hg : ∀ i j, ε j ≠ -1 → g.val.val i j = (1 : Matrix R R ℂ) i j) :
     (negBlock (pairSigns ε ε') (pairHom ε ε' (g, 1)).val.val).det =
       g.val.val.det ^ Fintype.card {j // ε' j = 1} := by
-  classical
-  -- Group the negative coordinates of the matrix Fock space by their column index.
-  let e : (Σ c : C, {i : R // ε i * ε' c = -1}) ≃ {p : R × C // pairSigns ε ε' p = -1} :=
-    ((Equiv.subtypeProdEquivSigmaSubtype (fun c i ↦ ε i * ε' c = -1)).symm).trans
-      ((Equiv.prodComm C R).subtypeEquiv fun ⟨c, i⟩ ↦ by simp [pairSigns_apply])
-  let B (c : C) := g.val.val.toBlock (fun i ↦ ε i * ε' c = -1) (fun i ↦ ε i * ε' c = -1)
-  have hblock : (negBlock (pairSigns ε ε') (pairHom ε ε' (g, 1)).val.val).submatrix e e =
-      blockDiagonal' B := by
-    ext ⟨i, r⟩ ⟨j, s⟩
-    by_cases h : i = j
-    · subst j
-      simp [B, e, Equiv.subtypeProdEquivSigmaSubtype]
-    · rw [blockDiagonal'_apply_ne _ _ _ h]
-      simp [e, Equiv.subtypeProdEquivSigmaSubtype, h]
-  have hpos : g.val.val.toBlock (fun i ↦ ε i ≠ -1) (fun i ↦ ε i ≠ -1) = 1 := by
+  have hpos : g.val.val.toSquareBlock ε 1 = 1 := by
     ext i j
-    simpa only [toBlock_apply, Matrix.one_apply, Subtype.ext_iff] using hg i j j.property
-  have hdet_neg : (g.val.val.toBlock (fun i ↦ ε i = -1) (fun i ↦ ε i = -1)).det =
-      g.val.val.det := by
+    simpa only [toSquareBlock_def, toBlock_apply, Matrix.one_apply, Subtype.ext_iff] using
+      hg i j (by rw [j.property]; decide)
+  have hdet_neg : (g.val.val.toSquareBlock ε (-1)).det = g.val.val.det := by
+    rw [toSquareBlock_def]
     simpa only [toBlock_def, Function.Embedding.coe_subtype] using
       (g.val.val.det_eq_det_submatrix_of_col_eq_one
         (Function.Embedding.subtype fun i ↦ ε i = -1)
         (fun k hk i ↦ hg i k fun h ↦ hk ⟨⟨k, h⟩, rfl⟩)).symm
-  have hdet (c : C) : (B c).det = if ε' c = 1 then g.val.val.det else 1 := by
-    rcases Int.units_eq_one_or (ε' c) with hc | hc
-    · rw [ite_eq_left hc]
-      exact (det_toBlock_congr (M := g.val.val) rfl (fun i ↦ by simp [hc])).trans hdet_neg
-    · rw [ite_eq_right (by simp [hc])]
-      have hb (i : R) : ε i * ε' c = -1 ↔ ε i ≠ -1 := by
-        rcases Int.units_eq_one_or (ε i) with hi | hi <;> simp [hi, hc]
-      rw [det_toBlock_congr (M := g.val.val) rfl hb, hpos, det_one]
-  rw [← det_submatrix_equiv_self e, hblock, det_blockDiagonal']
-  simp only [hdet, ← Finset.prod_filter, Finset.prod_const, Fintype.card_subtype]
+  -- `pairHom (g, 1)` is `g ⊗ₖ 1`, and the blocks of `1` have determinant one.
+  have h_val : (pairHom ε ε' (g, 1)).val.val = g.val.val ⊗ₖ (1 : Matrix C C ℂ) := by
+    simp only [pairHom_val, inv_one, Subgroup.coe_one, Units.val_one, transpose_one]
+  rw [h_val, det_negBlock_kronecker_of_signBlocks ε ε' _ _
+    fun i j hij ↦ one_apply_ne fun h ↦ hij (congrArg ε' h), Finset.prod_eq_single (1 : ℤˣ)]
+  · simp [hdet_neg]
+  · intro σ _ hσ
+    obtain rfl := (Int.units_eq_one_or σ).resolve_left hσ
+    simp [hpos]
+  · simp
 
 private theorem gaussian_pairHom_left_of_mem_unitarySubgroup (g : unitaryGroup ε)
     (hg : g.val ∈ unitarySubgroup (GL R ℂ)) (y : R × C → ℂ) :
