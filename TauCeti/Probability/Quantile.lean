@@ -108,8 +108,9 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   lie in every interval carrying the full mass of the measure;
 * `MeasureTheory.Measure.quantile_le_upperQuantile` and
   `MeasureTheory.Measure.upperQuantile_le_quantile` — the two quantile functions interleave, and
-  `MeasureTheory.Measure.upperQuantile_eq_quantile_of_continuousWithinAt` — they agree where the
-  lower quantile is right continuous;
+  `MeasureTheory.Measure.upperQuantile_eq_quantile_of_continuousWithinAt` and
+  `MeasureTheory.Measure.upperQuantile_eq_quantile_of_continuousWithinAt_Iio` — they agree where
+  the lower quantile is right continuous or the upper quantile is left continuous;
 * `MeasureTheory.Measure.mem_Icc_quantile_upperQuantile_iff` — a point lies between the lower and
   upper quantiles exactly when the corresponding closed rays carry the prescribed masses;
 * `MeasureTheory.Measure.continuousWithinAt_Iio_quantile` and
@@ -645,6 +646,42 @@ theorem upperQuantile_eq_quantile_of_continuousWithinAt (μ : Measure ℝ)
         exact (quantile_of_one_lt μ (h1.trans_lt hs)).symm
       exact tendsto_nhds_unique h0 h
 
+/-- Where the upper quantile is left continuous, it agrees with the lower quantile. -/
+theorem upperQuantile_eq_quantile_of_continuousWithinAt_Iio (μ : Measure ℝ)
+    (h : ContinuousWithinAt μ.upperQuantile (Iio t) t) : μ.upperQuantile t = μ.quantile t := by
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · rw [upperQuantile_of_neg μ ht, quantile_of_nonpos μ ht.le]
+  · rw [quantile_of_nonpos μ le_rfl]
+    refine tendsto_nhds_unique h.tendsto ?_
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with s hs
+    exact (upperQuantile_of_neg μ hs).symm
+  · rcases lt_or_ge t 1 with h1 | h1
+    · refine le_antisymm ?_ (quantile_le_upperQuantile μ ht h1)
+      refine le_of_tendsto h.tendsto ?_
+      filter_upwards [Ioo_mem_nhdsLT ht] with s hs
+      exact upperQuantile_le_quantile μ hs.1 hs.2 h1
+    · rcases h1.eq_or_lt with rfl | h1
+      · rw [upperQuantile_of_one_le μ le_rfl]
+        have hupper : Tendsto μ.upperQuantile (𝓝[<] 1) (𝓝 0) := by
+          simpa only [upperQuantile_of_one_le μ le_rfl] using h.tendsto
+        by_cases hne : {x : ℝ | (1 : ℝ) ≤ cdf μ x}.Nonempty
+        · apply le_antisymm
+          · rw [quantile_def]
+            refine le_csInf hne fun b hb ↦ ?_
+            refine le_of_tendsto hupper ?_
+            filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with s hs
+            exact upperQuantile_le_of_lt_cdf μ hs.1 (hs.2.trans_le hb)
+          · refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_
+            rw [quantile_le_iff_of_nonempty μ zero_lt_one hne]
+            refine le_of_tendsto
+              (tendsto_id.mono_left (nhdsWithin_le_nhds (s := Iio (1 : ℝ)))) ?_
+            filter_upwards [Ioo_mem_nhdsLT zero_lt_one,
+              hupper.eventually (Iio_mem_nhds hc)] with s hs hsc
+            exact (lt_cdf_of_upperQuantile_lt μ hs.2 hsc).le
+        · rw [quantile_def, not_nonempty_iff_eq_empty.mp hne, Real.sInf_empty]
+      · rw [upperQuantile_of_one_le μ h1.le, quantile_of_one_lt μ h1]
+
 /-- The upper quantile function is monotone on the levels where it is an honest generalized
 inverse. -/
 theorem monotoneOn_upperQuantile (μ : Measure ℝ) : MonotoneOn μ.upperQuantile (Ioo 0 1) := by
@@ -684,15 +721,6 @@ theorem tendsto_quantile_of_continuousWithinAt {ι : Type*} {l : Filter ι}
   exact tendsto_of_quantile_sandwich μ ν hD hcdf hu heq
     fun i ↦ ⟨le_rfl, (μ i).quantile_le_upperQuantile hu.1 hu.2⟩
 
-private theorem ae_continuousWithinAt_of_monotoneOn {f : ℝ → ℝ}
-    (hf : MonotoneOn f (Ioo 0 1)) (ρ : Measure ℝ) [NullSingletonClass ρ] :
-    ∀ᵐ u ∂(ρ.restrict (Ioo (0 : ℝ) 1)), ContinuousWithinAt f (Ioo 0 1) u := by
-  filter_upwards [ae_restrict_mem measurableSet_Ioo,
-    hf.countable_not_continuousWithinAt.ae_notMem
-      (ρ.restrict (Ioo (0 : ℝ) 1))] with u hu hg
-  by_contra hc
-  exact hg ⟨hu, hc⟩
-
 /-- Pointwise CDF convergence on a dense set gives almost-everywhere quantile convergence along
 an arbitrary filter at the levels in the open unit interval. The level measure has null
 singletons. -/
@@ -702,7 +730,7 @@ theorem ae_tendsto_quantile_of_tendsto_cdf {ι : Type*} {l : Filter ι}
     ∀ᵐ u ∂(ρ.restrict (Ioo (0 : ℝ) 1)),
       Tendsto (fun i ↦ (μ i).quantile u) l (𝓝 (ν.quantile u)) := by
   filter_upwards [ae_restrict_mem measurableSet_Ioo,
-    ae_continuousWithinAt_of_monotoneOn (Measure.monotoneOn_quantile ν) ρ] with u hu hcont
+    (Measure.monotoneOn_quantile ν).ae_continuousWithinAt measurableSet_Ioo ρ] with u hu hcont
   exact tendsto_quantile_of_continuousWithinAt μ ν hD hcdf hu hcont
 
 /-- Pointwise CDF convergence on a dense set gives upper-quantile convergence along an arbitrary
@@ -713,14 +741,8 @@ theorem tendsto_upperQuantile_of_continuousWithinAt {ι : Type*} {l : Filter ι}
     {u : ℝ} (hu : u ∈ Ioo (0 : ℝ) 1)
     (hcont : ContinuousWithinAt ν.upperQuantile (Ioo 0 1) u) :
     Tendsto (fun i ↦ (μ i).upperQuantile u) l (𝓝 (ν.upperQuantile u)) := by
-  have heq : ν.upperQuantile u = ν.quantile u := by
-    refine le_antisymm ?_ (ν.quantile_le_upperQuantile hu.1 hu.2)
-    have hleft : Tendsto ν.upperQuantile (𝓝[<] u) (𝓝 (ν.upperQuantile u)) :=
-      (hcont.continuousAt (isOpen_Ioo.mem_nhds hu)).tendsto.mono_left nhdsWithin_le_nhds
-    refine le_of_tendsto hleft ?_
-    filter_upwards [self_mem_nhdsWithin,
-      (eventually_gt_nhds hu.1).filter_mono (nhdsWithin_le_nhds (s := Iio u))] with s hsu hs
-    exact ν.upperQuantile_le_quantile hs hsu hu.2
+  have heq := ν.upperQuantile_eq_quantile_of_continuousWithinAt_Iio
+    (hcont.continuousAt (isOpen_Ioo.mem_nhds hu)).continuousWithinAt
   rw [heq]
   exact tendsto_of_quantile_sandwich μ ν hD hcdf hu heq
     fun i ↦ ⟨(μ i).quantile_le_upperQuantile hu.1 hu.2, le_rfl⟩
@@ -734,7 +756,7 @@ theorem ae_tendsto_upperQuantile_of_tendsto_cdf {ι : Type*} {l : Filter ι}
     ∀ᵐ u ∂(ρ.restrict (Ioo (0 : ℝ) 1)),
       Tendsto (fun i ↦ (μ i).upperQuantile u) l (𝓝 (ν.upperQuantile u)) := by
   filter_upwards [ae_restrict_mem measurableSet_Ioo,
-    ae_continuousWithinAt_of_monotoneOn (Measure.monotoneOn_upperQuantile ν) ρ] with u hu hcont
+    (Measure.monotoneOn_upperQuantile ν).ae_continuousWithinAt measurableSet_Ioo ρ] with u hu hcont
   exact tendsto_upperQuantile_of_continuousWithinAt μ ν hD hcdf hu hcont
 
 /-- The cumulative distribution function at the upper quantile reaches the level. -/

@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
+import Mathlib.Topology.Order.Monotone
+
 /-!
 # Measurability and almost-everywhere rigidity of partially monotone functions
 
@@ -21,11 +23,28 @@ monotone on an open interval and agrees almost everywhere there with a continuou
 with it everywhere on the interval
 (`MonotoneOn.eqOn_of_ae_eq`, `AntitoneOn.eqOn_of_ae_eq`): a monotone function has no removable
 discontinuities.
+
+For linearly ordered spaces with the order topology and second-countable codomain,
+`MonotoneOn.ae_continuousWithinAt` gives almost-everywhere continuity within a measurable set for
+a function monotone on that set, with respect to any measure with null singletons.
 -/
 
 public section
 
-open Set
+open MeasureTheory Set
+
+/-- A monotone function on a measurable set is continuous within that set almost everywhere with
+respect to any measure with null singletons, provided the domain and codomain are linearly ordered
+spaces with the order topology and the codomain is second countable. -/
+theorem MonotoneOn.ae_continuousWithinAt {α β : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [MeasurableSpace α] [LinearOrder β] [TopologicalSpace β] [OrderTopology β]
+    [SecondCountableTopology β] {s : Set α} {f : α → β} (hf : MonotoneOn f s)
+    (hs : MeasurableSet s) (ρ : Measure α) [NullSingletonClass ρ] :
+    ∀ᵐ u ∂(ρ.restrict s), ContinuousWithinAt f s u := by
+  filter_upwards [ae_restrict_mem hs,
+    hf.countable_not_continuousWithinAt.ae_notMem (ρ.restrict s)] with u hu hg
+  by_contra hc
+  exact hg ⟨hu, hc⟩
 
 variable {α β : Type*} [TopologicalSpace α] [MeasurableSpace α] [BorelSpace α] [LinearOrder α]
   [OrderTopology α] [SecondCountableTopology α] [TopologicalSpace β] [MeasurableSpace β]

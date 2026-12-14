@@ -104,8 +104,7 @@ theorem exists_jointLaw_tendsto_ae_of_tendsto
     apply Measurable.of_eval
     intro n
     exact hg.measurable_invFun.comp (Measure.measurable_quantile _)
-  let γ : ProbabilityMeasure (S × (ℕ → S)) :=
-    ⟨μ.map Φ, (Measure.isProbabilityMeasure_map_iff hΦ.aemeasurable).mpr inferInstance⟩
+  let γ := μ.toProbabilityMeasure.map Φ
   have hUlaw (n : ℕ) : μ.map (U n) = Measure.map g (P n : Measure S) := by
     simpa only [U, μ, ProbabilityMeasure.toMeasure_map] using
       (Measure.map_quantile_volume_Ioo ((P n).map g : Measure ℝ))
@@ -116,7 +115,7 @@ theorem exists_jointLaw_tendsto_ae_of_tendsto
       (𝓝 (hg.invFun (V u))) := by
     simpa only [U, V, μ] using ae_tendsto_invFun_quantile g hg hreflect P Q hD hcdf
   have hγ : (γ : Measure (S × (ℕ → S))) = μ.map Φ := by
-    simp only [γ, ProbabilityMeasure.coe_mk]
+    simp only [γ, ProbabilityMeasure.toMeasure_map, Measure.coe_toProbabilityMeasure]
   refine ⟨γ, ?_, ?_, ?_⟩
   · rw [hγ, Measure.map_map measurable_fst hΦ]
     exact MeasurableEmbedding.map_invFun_of_map_eq hg μ Q
