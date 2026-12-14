@@ -85,9 +85,9 @@ private theorem splitGen_mul_comm (i j : ι) :
       Int.negOnePow_def]
     exact gradedTensor_tmul_one_mul_one_tmul_comm (hmem S ⟨i, hi⟩) (hmem Sᶜ ⟨j, hj⟩)
   · rw [GradedTensorProduct.includeLeft_apply, GradedTensorProduct.includeRight_apply,
-      GradedTensorProduct.tmul_one_mul_one_tmul, Int.negOnePow_def]
-    simpa only [one_mul, mul_one] using GradedTensorProduct.tmul_coe_mul_coe_tmul 𝒮 𝒯 1
-      ⟨_, hmem Sᶜ ⟨i, hi⟩⟩ ⟨_, hmem S ⟨j, hj⟩⟩ 1
+      gradedTensor_tmul_one_mul_one_tmul_comm (hmem S ⟨j, hj⟩) (hmem Sᶜ ⟨i, hi⟩),
+      _root_.mul_comm (deg j : ℤ) (deg i), ← Int.negOnePow_def, smul_smul, Int.units_mul_self,
+      one_smul]
   · rw [← map_mul, hcomm, AlgHom.map_smul_of_tower, map_mul]
 
 omit [GradedAlgebra 𝒜] [LinearOrder ι] in
