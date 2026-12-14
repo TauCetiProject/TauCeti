@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Calculus.BumpFunction.Basic
@@ -13,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -49,6 +51,9 @@ infinity, since its integral is one over a ball of vanishing measure.
 * `ContDiffBump.integrable_normed'`, `ContDiffBump.hasCompactSupport_normed'`: integrability
   and, in finite dimension, compact support for arbitrary measures.
 * `ContDiffBump.integrable_normed_smul`: bump-weighted continuous functions are integrable.
+* `ContDiffBump.integrable_normed_mul_id`, `ContDiffBump.integral_normed_mul_id`,
+  `ContDiffBump.integral_normed_mul_sub`: a centered real bump has zero first moment,
+  so its average of `t ↦ x - t` equals `x`.
 * `ContDiffBump.integral_closedBall_normed_smul`: bump-weighted integrals over the closed ball of
   radius `f.rOut` are integrals over the whole space.
 * `ContDiffBump.integral_closedBall_normed_smul_const`: over that closed ball, the normalized bump
@@ -85,6 +90,24 @@ open Filter MeasureTheory Metric Module Set
 open scoped ContDiff Topology
 
 namespace ContDiffBump
+
+/-- The first-moment integrand of a normalized bump on the real line is integrable. -/
+theorem integrable_normed_mul_id (φ : ContDiffBump (0 : ℝ)) :
+    Integrable (fun t : ℝ ↦ φ.normed volume t * t) :=
+  (φ.continuous_normed.mul continuous_id).integrable_of_hasCompactSupport
+    φ.hasCompactSupport_normed.mul_right
+
+/-- The first moment of a normalized bump centered at zero is zero. -/
+theorem integral_normed_mul_id (φ : ContDiffBump (0 : ℝ)) :
+    ∫ t : ℝ, φ.normed volume t * t = 0 := by
+  exact integral_eq_zero_of_odd (Eventually.of_forall fun t ↦ by simp [φ.normed_neg])
+
+/-- Averaging the function `t ↦ x - t` against a normalized bump centered at zero yields `x`. -/
+theorem integral_normed_mul_sub (φ : ContDiffBump (0 : ℝ)) (x : ℝ) :
+    ∫ t : ℝ, φ.normed volume t * (x - t) = x := by
+  simp_rw [mul_sub]
+  rw [integral_sub (φ.integrable_normed.mul_const _) φ.integrable_normed_mul_id,
+    integral_mul_const, φ.integral_normed, φ.integral_normed_mul_id, one_mul, sub_zero]
 
 section
 
