@@ -54,8 +54,6 @@ a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
 * `NumberField.IsCMField.algebraMap_norm_eq_mul_complexConj`: the norm from `K` to `K⁺` is
   `x * complexConj K x`, and `NumberField.IsCMField.complexEmbedding_algebraMap_norm`: under a
   complex embedding it is `φ x * star (φ x)`.
-* `NumberField.IsCMField.map_complexConj`: field homomorphisms of CM fields commute with complex
-  conjugation.
 * `TauCeti.NumberField.IsCMField.exists_ne_zero_complexConj_eq_neg`: a CM field has some
   `d ≠ 0` with `conj d = -d`.
 * `TauCeti.NumberField.IsCMField.exists_unit_algebraMap_eq_mul_self`: the square of a nonzero
@@ -135,17 +133,6 @@ theorem complexEmbedding_algebraMap_norm (φ : K →+* ℂ) (x : K) :
       φ x * star (φ x) := by
   rw [algebraMap_norm_eq_mul_complexConj, map_mul, complexEmbedding_complexConj,
     Complex.star_def]
-
-/-- **Field homomorphisms of CM fields commute with complex conjugation.** For a homomorphism
-`σ : K →+* K'` of CM fields, `σ (conj x) = conj (σ x)`: under a complex embedding `φ` of `K'`,
-both sides become the complex conjugate of `φ (σ x)`, as `φ ∘ σ` is a complex embedding of `K`. -/
-theorem map_complexConj {K' : Type*} [Field K'] [CharZero K'] [IsCMField K']
-    [Algebra.IsIntegral ℚ K'] (σ : K →+* K') (x : K) :
-    σ (complexConj K x) = complexConj K' (σ x) := by
-  let φ : K' →+* ℂ := (IsAlgClosed.lift (R := ℚ) (S := K') (M := ℂ)).toRingHom
-  refine φ.injective ?_
-  rw [complexEmbedding_complexConj]
-  exact complexEmbedding_complexConj K (φ.comp σ) x
 
 end NumberField.IsCMField
 

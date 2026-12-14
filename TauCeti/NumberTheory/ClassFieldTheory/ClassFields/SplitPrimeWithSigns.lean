@@ -10,10 +10,12 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 import TauCeti.NumberTheory.Chebotarev.Density.NormCongruence
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Splitting
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.NumberTheory.NumberField.CMField.Unramified
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 import TauCeti.NumberTheory.NumberField.SignApproximation
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.CMField
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
@@ -210,6 +212,72 @@ theorem exists_split_prime_with_signs_of_isPrimitiveRoot {m : ℕ} (hm : 2 < m) 
     rw [← ht, ← hunder]
     exact Ideal.map_under_eq_mul_map_ringOfIntegersComplexConj P hP0 hne
 
+/-- The conclusion of `exists_split_prime_with_signs` transports along a ring isomorphism
+`e : F ≃+* K` of CM fields: `e` restricts to the maximal real subfields, where it carries signs and
+principal primes, and it commutes with complex conjugation. -/
+private theorem exists_split_prime_with_signs_of_ringEquiv {F K : Type*} [Field F] [NumberField F]
+    [IsCMField F] [Field K] [NumberField K] [IsCMField K] (q : ℕ) (e : F ≃+* K)
+    (hF : ∀ ε : (maximalRealSubfield F →+* ℝ) → ℤˣ, ∃ t : 𝓞 (maximalRealSubfield F),
+      t ≠ 0 ∧ (∀ τ : maximalRealSubfield F →+* ℝ,
+        0 < ((ε τ : ℤ) : ℝ) * τ (t : maximalRealSubfield F)) ∧
+      (Ideal.span ({t} : Set (𝓞 (maximalRealSubfield F)))).IsPrime ∧
+      (q : 𝓞 (maximalRealSubfield F)) ∉ Ideal.span {t} ∧
+      ∃ P : Ideal (𝓞 F), P ≠ ⊥ ∧ P.IsPrime ∧
+        P ≠ P.map (IsCMField.ringOfIntegersComplexConj F).toRingHom ∧
+        (Ideal.span ({t} : Set (𝓞 (maximalRealSubfield F)))).map
+            (algebraMap (𝓞 (maximalRealSubfield F)) (𝓞 F)) =
+          P * P.map (IsCMField.ringOfIntegersComplexConj F).toRingHom)
+    (ε : (maximalRealSubfield K →+* ℝ) → ℤˣ) :
+    ∃ t : 𝓞 (maximalRealSubfield K),
+      t ≠ 0 ∧ (∀ τ : maximalRealSubfield K →+* ℝ,
+        0 < ((ε τ : ℤ) : ℝ) * τ (t : maximalRealSubfield K)) ∧
+      (Ideal.span ({t} : Set (𝓞 (maximalRealSubfield K)))).IsPrime ∧
+      (q : 𝓞 (maximalRealSubfield K)) ∉ Ideal.span {t} ∧
+      ∃ P : Ideal (𝓞 K), P ≠ ⊥ ∧ P.IsPrime ∧
+        P ≠ P.map (IsCMField.ringOfIntegersComplexConj K).toRingHom ∧
+        (Ideal.span ({t} : Set (𝓞 (maximalRealSubfield K)))).map
+            (algebraMap (𝓞 (maximalRealSubfield K)) (𝓞 K)) =
+          P * P.map (IsCMField.ringOfIntegersComplexConj K).toRingHom := by
+  let e₀ : maximalRealSubfield F ≃+* maximalRealSubfield K :=
+    e.restrict _ _ fun x ↦ by
+      rw [← map_maximalRealSubfield e, Subfield.mem_map]
+      exact ⟨fun hx ↦ ⟨x, hx, rfl⟩, fun ⟨y, hy, hyx⟩ ↦ e.injective hyx ▸ hy⟩
+  let eO := RingOfIntegers.mapRingEquiv e
+  let eO₀ := RingOfIntegers.subfieldMapRingEquiv e (map_maximalRealSubfield e)
+  obtain ⟨t, ht0, hsign, hprime, hq, P, hP0, hP, hne, hsplit⟩ :=
+    hF fun τ ↦ ε (τ.comp e₀.symm.toRingHom)
+  have hconj : (ringOfIntegersComplexConj K).toRingHom.comp (eO : 𝓞 F →+* 𝓞 K) =
+      (eO : 𝓞 F →+* 𝓞 K).comp (ringOfIntegersComplexConj F).toRingHom :=
+    RingHom.ext fun x ↦ RingOfIntegers.ext <| by
+      simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+        AlgEquiv.coe_toRingEquiv, coe_ringOfIntegersComplexConj, eO,
+        RingOfIntegers.mapRingEquiv_apply]
+      exact (map_complexConj (e : F →+* K) (x : F)).symm
+  have halg : (algebraMap (𝓞 (maximalRealSubfield K)) (𝓞 K)).comp (eO₀ : _ →+* _) =
+      (eO : 𝓞 F →+* 𝓞 K).comp (algebraMap (𝓞 (maximalRealSubfield F)) (𝓞 F)) :=
+    RingHom.ext (RingOfIntegers.algebraMap_subfieldMapRingEquiv e _)
+  have hspan : Ideal.span {eO₀ t} = (Ideal.span {t}).map (eO₀ : _ →+* _) := by
+    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe]
+  have hmapconj : (P.map (eO : 𝓞 F →+* 𝓞 K)).map (ringOfIntegersComplexConj K).toRingHom =
+      (P.map (ringOfIntegersComplexConj F).toRingHom).map (eO : 𝓞 F →+* 𝓞 K) := by
+    rw [Ideal.map_map, Ideal.map_map, hconj]
+  refine ⟨eO₀ t, eO₀.map_ne_zero_iff.mpr ht0, fun τ ↦ ?_, hspan ▸ Ideal.map_isPrime_of_equiv _,
+    fun h ↦ hq ?_, P.map (eO : 𝓞 F →+* 𝓞 K),
+    (Ideal.map_eq_bot_iff_of_injective eO.injective).not.mpr hP0, Ideal.map_isPrime_of_equiv _,
+    ?_, ?_⟩
+  · have h := hsign (τ.comp e₀.toRingHom)
+    simp only [RingEquiv.toRingHom_eq_coe, RingHom.comp_assoc, RingEquiv.comp_symm,
+      RingHomCompTriple.comp_eq, RingHom.coe_comp, RingHom.coe_coe, Function.comp_apply] at h
+    have ht : (eO₀ t : maximalRealSubfield K) = e₀ t := Subtype.ext <|
+      (RingOfIntegers.subfieldMapRingEquiv_apply e _ t).trans (e.restrict_apply_coe _ _ _ _).symm
+    rwa [ht]
+  · rwa [hspan, Ideal.map_comap_of_equiv, Ideal.mem_comap, map_natCast] at h
+  · rw [hmapconj]
+    refine fun h ↦ hne ?_
+    have h' := congrArg (Ideal.map (eO.symm : 𝓞 K →+* 𝓞 F)) h
+    rwa [Ideal.map_of_equiv, Ideal.map_of_equiv] at h'
+  · rw [hspan, Ideal.map_map, halg, ← Ideal.map_map, hsplit, Ideal.map_mul, hmapconj]
+
 /-- **Split primes with prescribed signs in an odd prime-power cyclotomic field.** Let `K` be the
 `p ^ n`-th cyclotomic field, `p` an odd prime and `n ≥ 1`. Every choice of signs `ε τ` at the real
 embeddings `τ` of its maximal real subfield `K⁺` is realized by a nonzero `t ∈ 𝓞 K⁺`,
@@ -231,52 +299,25 @@ theorem exists_split_prime_with_signs (p n : ℕ) (hp : p.Prime) (hodd : p ≠ 2
             (algebraMap (𝓞 (maximalRealSubfield K)) (𝓞 K)) =
           P * P.map (IsCMField.ringOfIntegersComplexConj K).toRingHom := by
   have : Fact p.Prime := ⟨hp⟩
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hn
-  rw [zero_add] at *
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
   have hm : 2 < p ^ (k + 1) :=
     lt_of_lt_of_le (lt_of_le_of_ne hp.two_le (Ne.symm hodd)) (Nat.le_self_pow (by omega) p)
   -- The class fields need a field in `Type`, so work in `F = ℚ(ζ_{p ^ (k + 1)})`, which is one,
-  -- and transport the result along an isomorphism `e : F ≃+* K`.
+  -- and transport the result along an isomorphism `F ≃+* K`.
   let F := CyclotomicField (p ^ (k + 1)) ℚ
   have : NeZero (p ^ (k + 1)) := ⟨by omega⟩
   have : IsCyclotomicExtension {p ^ (k + 1)} ℚ F := CyclotomicField.isCyclotomicExtension _ _
   have : IsCMField F := IsCyclotomicExtension.Rat.isCMField F ⟨_, Set.mem_singleton _, hm⟩
-  let e : F ≃+* K := (IsCyclotomicExtension.algEquiv {p ^ (k + 1)} ℚ F K).toRingEquiv
-  let e₀ : maximalRealSubfield F ≃+* maximalRealSubfield K :=
-    (e.subringMap (s := (maximalRealSubfield F).toSubring)).trans
-      (RingEquiv.subfieldCongr (map_maximalRealSubfield e))
-  let eO := RingOfIntegers.mapRingEquiv e
-  let eO₀ := RingOfIntegers.mapRingEquiv e₀
+  refine exists_split_prime_with_signs_of_ringEquiv p
+    (IsCyclotomicExtension.algEquiv {p ^ (k + 1)} ℚ F K).toRingEquiv (fun ε ↦ ?_) ε
   have hζ := IsCyclotomicExtension.zeta_spec (p ^ (k + 1)) ℚ F
+  simp only [RingEquiv.toRingHom_eq_coe, AlgEquiv.toRingEquiv_toRingHom, Ideal.map_coe]
   -- `F` is ramified over its maximal real subfield at the prime `(ζ - 1)` above `p`.
-  obtain ⟨t, ht0, hsign, hprime, hm', P, hP0, hP, hne, hsplit⟩ :=
-    exists_split_prime_with_signs_of_isPrimitiveRoot hm hζ
-      ⟨⟨_, IsCyclotomicExtension.Rat.isPrime_span_zeta_sub_one p k hζ,
-        IsCyclotomicExtension.Rat.span_zeta_sub_one_ne_bot p k hζ⟩,
-        not_isUnramifiedAt_span_zeta_sub_one hζ⟩ (fun τ ↦ ε (τ.comp e₀.symm.toRingHom))
-  have hconj : (ringOfIntegersComplexConj K).toRingHom.comp (eO : 𝓞 F →+* 𝓞 K) =
-      (eO : 𝓞 F →+* 𝓞 K).comp (ringOfIntegersComplexConj F).toRingHom :=
-    RingHom.ext fun x ↦ RingOfIntegers.ext (map_complexConj e.toRingHom (x : F)).symm
-  -- `e₀` is the restriction of `e`, so it matches the inclusions of the real subfields.
-  have halg : (algebraMap (𝓞 (maximalRealSubfield K)) (𝓞 K)).comp (eO₀ : _ →+* _) =
-      (eO : 𝓞 F →+* 𝓞 K).comp (algebraMap (𝓞 (maximalRealSubfield F)) (𝓞 F)) := rfl
-  have hspan : Ideal.span {eO₀ t} = (Ideal.span {t}).map (eO₀ : _ →+* _) := by
-    rw [Ideal.map_span, Set.image_singleton]; rfl
-  have hmapconj : (P.map (eO : 𝓞 F →+* 𝓞 K)).map (ringOfIntegersComplexConj K).toRingHom =
-      (P.map (ringOfIntegersComplexConj F).toRingHom).map (eO : 𝓞 F →+* 𝓞 K) := by
-    rw [Ideal.map_map, Ideal.map_map, hconj]
-  refine ⟨eO₀ t, eO₀.map_ne_zero_iff.mpr ht0, fun τ ↦ ?_, hspan ▸ Ideal.map_isPrime_of_equiv _,
-    fun h ↦ hm' ?_, P.map (eO : 𝓞 F →+* 𝓞 K),
-    (Ideal.map_eq_bot_iff_of_injective eO.injective).not.mpr hP0, Ideal.map_isPrime_of_equiv _,
-    ?_, ?_⟩
-  · simpa [eO₀, RingHom.comp_assoc] using hsign (τ.comp e₀.toRingHom)
-  · rw [hspan, Ideal.map_comap_of_equiv, Ideal.mem_comap, map_natCast] at h
-    simpa only [Nat.cast_pow] using Ideal.pow_mem_of_mem _ h _ (Nat.succ_pos k)
-  · rw [hmapconj]
-    refine fun h ↦ hne ?_
-    have h' := congrArg (Ideal.map (eO.symm : 𝓞 K →+* 𝓞 F)) h
-    rwa [Ideal.map_of_equiv, Ideal.map_of_equiv] at h'
-  · rw [hspan, Ideal.map_map, halg, ← Ideal.map_map, hsplit, Ideal.map_mul, hmapconj]
-    rfl
+  obtain ⟨t, ht0, hsign, hprime, hm', hP⟩ := exists_split_prime_with_signs_of_isPrimitiveRoot hm hζ
+    ⟨⟨_, IsCyclotomicExtension.Rat.isPrime_span_zeta_sub_one p k hζ,
+      IsCyclotomicExtension.Rat.span_zeta_sub_one_ne_bot p k hζ⟩,
+      not_isUnramifiedAt_span_zeta_sub_one hζ⟩ ε
+  refine ⟨t, ht0, hsign, hprime, fun h ↦ hm' ?_, hP⟩
+  simpa only [Nat.cast_pow] using Ideal.pow_mem_of_mem _ h _ (Nat.succ_pos k)
 
 end TauCeti.NumberField.IsCMField
