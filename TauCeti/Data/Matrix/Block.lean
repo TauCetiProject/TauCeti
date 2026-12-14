@@ -116,6 +116,9 @@ them.
   by its two blocks.
 * `Matrix.toCols₁_toRows₂`, `Matrix.toRows₂_toCols₁` and their six companions: a block of rows
   followed by a block of columns, in either order, is one of the four blocks.
+* `Matrix.toBlocks₁₁_transpose`, `Matrix.toBlocks₁₂_transpose`, `Matrix.toBlocks₂₁_transpose`,
+  `Matrix.toBlocks₂₂_transpose`: the blocks of a transpose are the transposed blocks, with the
+  off-diagonal blocks swapped.
 * `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁` and `IsStarProjection.fromBlocks_zero₁₂_zero₂₁`:
   the direct sum of idempotent matrices is idempotent, and that of star projections is a star
   projection. Conversely, by `Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff` and
@@ -779,6 +782,27 @@ public theorem toRows₁_toCols₂ : M.toCols₂.toRows₁ = M.toBlocks₁₂ :=
 public theorem toRows₂_toCols₂ : M.toCols₂.toRows₂ = M.toBlocks₂₂ := rfl
 
 end RowsCols
+
+section ToBlocksTranspose
+
+variable (M : Matrix (m ⊕ n) (l ⊕ p) α)
+
+/-! The blocks of a transpose are the transposes of the blocks, with the off-diagonal blocks
+swapped. -/
+
+@[simp]
+public theorem toBlocks₁₁_transpose : Mᵀ.toBlocks₁₁ = M.toBlocks₁₁ᵀ := rfl
+
+@[simp]
+public theorem toBlocks₁₂_transpose : Mᵀ.toBlocks₁₂ = M.toBlocks₂₁ᵀ := rfl
+
+@[simp]
+public theorem toBlocks₂₁_transpose : Mᵀ.toBlocks₂₁ = M.toBlocks₁₂ᵀ := rfl
+
+@[simp]
+public theorem toBlocks₂₂_transpose : Mᵀ.toBlocks₂₂ = M.toBlocks₂₂ᵀ := rfl
+
+end ToBlocksTranspose
 
 section FromBlocksOne
 

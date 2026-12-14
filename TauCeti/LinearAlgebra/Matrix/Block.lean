@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.LinearAlgebra.Matrix.IsDiag
+import TauCeti.Data.Matrix.Block
 import TauCeti.Data.Matrix.Mul
 
 /-!
@@ -412,11 +413,6 @@ public theorem toBlocks₂₁_inv_eq_zero {n : Type*} [Fintype m] [DecidableEq m
   refine inv_apply_eq_zero_of_notMem_of_mem M (s := Set.range Sum.inl) ?_ (by simp) (by simp)
   rintro (a | a) (b | b) ha hb <;> simp at ha hb
   exact congrFun₂ hM a b
-
-/-- The lower-left block of a transpose is the transpose of the upper-right block. -/
-public theorem toBlocks₂₁_transpose {n : Type*} (M : Matrix (m ⊕ n) (m ⊕ n) R) :
-    Mᵀ.toBlocks₂₁ = M.toBlocks₁₂ᵀ :=
-  rfl
 
 /-- Mathlib's nonsingular inverse of a two-block square matrix with zero upper-right block has zero
 upper-right block. No invertibility is assumed: a singular `M` has `M⁻¹ = 0`. -/
