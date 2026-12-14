@@ -54,20 +54,6 @@ open NumberField Module TauCeti.BinaryQuadraticForm TauCeti.GlobalNumberFields
 
 namespace TauCeti.GlobalNumberFields
 
-/-- The image of the unit fractional ideal of an order `O` under a ring homomorphism `σ` is the
-image `σ(O)` of the order. -/
-theorem NumberFieldOrder.image_one_fractionalIdeal_eq_map {K : Type*} [Field K] [NumberField K]
-    (O : NumberFieldOrder K) {A : Type*} [Ring A] (σ : K →+* A) :
-    σ '' ((1 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K) : Set K) =
-      O.toSubalgebra.map σ.toIntAlgHom := by
-  ext z
-  simp only [SetLike.mem_coe, Subalgebra.mem_map, Set.mem_image, FractionalIdeal.mem_one_iff]
-  constructor
-  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
-    exact ⟨x, x.property, rfl⟩
-  · rintro ⟨x, hx, rfl⟩
-    exact ⟨x, ⟨⟨x, hx⟩, rfl⟩, rfl⟩
-
 namespace IdealClassMonoid
 
 variable {K : Type*} [Field K] [NumberField K] [IsTotallyComplex K]
