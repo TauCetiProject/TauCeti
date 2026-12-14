@@ -159,24 +159,19 @@ private theorem finite_supersingularJInvariants_and_ncard_le_of_isSepClosed {p :
     [Fact p.Prime] [CharP K p] [IsSepClosed K] :
     (supersingularJInvariants K p).Finite ∧
       (supersingularJInvariants K p).ncard ≤ max 1 ((p - 1) / 2) := by
-  classical
   by_cases hp : p = 2
   · subst p
     rw [supersingularJInvariants_eq_singleton_of_char_two]
     simp
   -- the roots of the Hasse polynomial, at most its degree `(p - 1) / 2` of them
   have hroots : {l | (legendreHassePolynomial K ((p - 1) / 2)).eval l = 0} =
-      ↑(legendreHassePolynomial K ((p - 1) / 2)).roots.toFinset := by
+      (legendreHassePolynomial K ((p - 1) / 2)).rootSet K := by
     ext l
-    simp [(monic_legendreHassePolynomial _).ne_zero]
+    simp [(monic_legendreHassePolynomial _).mem_rootSet]
   rw [supersingularJInvariants_eq_image_legendreHassePolynomial K hp, hroots]
-  refine ⟨Set.toFinite _, (Set.ncard_image_le (Finset.finite_toSet _)).trans ?_⟩
-  rw [Set.ncard_coe_finset]
-  calc _ ≤ Multiset.card (legendreHassePolynomial K ((p - 1) / 2)).roots :=
-        Multiset.toFinset_card_le _
-    _ ≤ (legendreHassePolynomial K ((p - 1) / 2)).natDegree := card_roots' _
-    _ = (p - 1) / 2 := natDegree_legendreHassePolynomial _
-    _ ≤ max 1 ((p - 1) / 2) := le_max_right _ _
+  exact ⟨(rootSet_finite _ K).image _, (Set.ncard_image_le (rootSet_finite _ K)).trans <|
+    (ncard_rootSet_le _ K).trans <| (natDegree_legendreHassePolynomial _).trans_le
+      (le_max_right _ _)⟩
 
 /-- **Finiteness of the supersingular j-invariants.** Over any field of prime characteristic, an
 elliptic curve can be supersingular for only finitely many j-invariants. -/
