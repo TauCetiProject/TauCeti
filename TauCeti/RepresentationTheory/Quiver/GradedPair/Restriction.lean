@@ -44,9 +44,17 @@ theorem exists_mem_centralizer_extension (P : GradedPair S d)
       L (P.operator.rangeRestrict v) = P.operator.rangeRestrict (L v)) :
     ∃ T ∈ P.centralizer, ∀ v : LinearMap.range P.operator, T v = (L v : S.Carrier) := by
   let G : InternalGrading ℂ S.Carrier ℤ := ⟨S.grade, S.isInternal_grade⟩
+  obtain ⟨p, hp⟩ := IsSemisimpleModule.extension_property P.operator.range.subtype
+    P.operator.range.injective_subtype .id
+  obtain ⟨s, hs⟩ := IsSemisimpleModule.lifting_property P.operator.rangeRestrict
+    P.operator.surjective_rangeRestrict .id
   obtain ⟨T, ht, hc, he⟩ := LinearMap.IsHomogeneous.exists_intertwiner_extension
-    (G := G) (H := G) (q := -d.step) P.isHomogeneous P.isHomogeneous L
-    (fun a v hv ↦ by simpa only [sub_eq_add_neg] using hgrade a v hv) hcomm
+    (G := G) (H := G) (q := -d.step) P.isHomogeneous P.isHomogeneous p hp s hs L
+    (LinearMap.isHomogeneous_def.2 fun a v hv ↦ by
+      rw [G.mem_submodule_piece] at hv ⊢
+      simpa only [sub_eq_add_neg] using hgrade a v hv)
+    (LinearMap.ext fun v ↦ by
+      simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using hcomm v)
   exact ⟨T, mem_centralizer_iff.2 ⟨ht, hc⟩, he⟩
 
 /-- Restriction onto the opposite centralizer of any coordinate model of the image is
@@ -57,10 +65,6 @@ theorem SubmoduleModel.restrictCentralizer_surjective {P : GradedPair S d} (M : 
   let F := M.equiv.conj (L : Module.End ℂ M.space.Carrier)
   have hF (v : M.space.Carrier) : F (M.equiv v) = M.equiv (L.val v) := by
     simp [F]
-  have hop (v : M.space.Carrier) :
-      P.operator.rangeRestrict (M.equiv v) = M.equiv (M.pair.operator v) := by
-    apply Subtype.ext
-    simp
   have hgrade (a : ℤ) (v : LinearMap.range P.operator) (hv : (v : S.Carrier) ∈ S.grade a) :
       (F v : S.Carrier) ∈ S.grade (a - d.step) := by
     obtain ⟨w, rfl⟩ := M.equiv.surjective v
@@ -70,7 +74,7 @@ theorem SubmoduleModel.restrictCentralizer_surjective {P : GradedPair S d} (M : 
   have hcomm (v : LinearMap.range P.operator) :
       F (P.operator.rangeRestrict v) = P.operator.rangeRestrict (F v) := by
     obtain ⟨w, rfl⟩ := M.equiv.surjective v
-    simp only [hop, hF, apply_operator_of_mem_centralizer L.property]
+    simp only [← ImageModel.equiv_operator, hF, apply_operator_of_mem_centralizer L.property]
   obtain ⟨T, hT, he⟩ := P.exists_mem_centralizer_extension F hgrade hcomm
   refine ⟨⟨T, hT⟩, (M.restrictCentralizer_eq_iff _ _).2 fun v ↦ ?_⟩
   simpa only [hF, M.coe_equiv_apply] using (he (M.equiv v)).symm
@@ -116,15 +120,6 @@ theorem embed_restrictCentralizerIterated_apply (k : ℕ) (L : P.centralizer)
     rw [restrictCentralizerIterated_succ, iteratedImage_succ_embed]
     exact (congrArg M.embed (M.pair.imageModel.embed_restrictCentralizer_apply
       (P.restrictCentralizerIterated k L) v)).trans (ih (M.pair.imageModel.embed v))
-
-/-- The iterated restriction is uniquely characterized by its action through the embedding
-of the power image. -/
-theorem restrictCentralizerIterated_eq_iff (k : ℕ) (L : P.centralizer)
-    (F : (P.iteratedImage k).pair.centralizer) :
-    P.restrictCentralizerIterated k L = F ↔
-      ∀ v, (P.iteratedImage k).embed (F.val v) = L.val ((P.iteratedImage k).embed v) := by
-  simp only [← P.embed_restrictCentralizerIterated_apply k L,
-    (P.iteratedImage k).embed_injective.eq_iff, ← LinearMap.ext_iff, Subtype.val_inj, eq_comm]
 
 /-- Every commuting opposite operator on the `k`-th iterated image is the restriction of
 one on the ambient space. -/

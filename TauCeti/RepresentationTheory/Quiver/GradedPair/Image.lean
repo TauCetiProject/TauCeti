@@ -345,6 +345,14 @@ namespace ImageModel
 
 variable {P : GradedPair S d}
 
+/-- The equivalence onto the image intertwines the model operator with the restriction
+of the ambient operator to its range. -/
+@[simp]
+theorem equiv_operator (M : P.ImageModel) (v : M.space.Carrier) :
+    M.equiv (M.pair.operator v) = P.operator.rangeRestrict (M.equiv v) := by
+  apply Subtype.ext
+  simp
+
 /-- An image model is zero-dimensional exactly when the operator is zero. In particular the
 image of a zero pair, such as a singleton or the empty pair, is zero. -/
 theorem n_eq_zero_iff (M : P.ImageModel) : M.space.n = 0 ↔ P.operator = 0 := by

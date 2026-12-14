@@ -5,24 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.SimpleModule.Basic
-public import TauCeti.Algebra.Module.GradedModule.HomogeneousPart
+public import TauCeti.Algebra.Module.GradedModule.Quotient
+import TauCeti.Algebra.Module.GradedModule.HomogeneousPart
 
 /-!
 # Extending homogeneous intertwiners from images
 
-Let `f` and `g` be endomorphisms of the same degree on internally graded semisimple modules.
-A homogeneous intertwiner between their images extends to an intertwiner of the same degree
-between the ambient modules. In particular, a commuting operator on the image of a raising
-or lowering operator extends without changing its degree.
+Let `f` and `g` be endomorphisms of the same degree on internally graded modules. Suppose
+the inclusion of the image of `f` admits a retraction and the map from the target module
+onto the image of `g` admits a section. A homogeneous intertwiner between the images then
+extends to an intertwiner of the same degree between the ambient modules.
 
-The two splittings come from Mathlib's `IsSemisimpleModule.extension_property` and
-`IsSemisimpleModule.lifting_property`. They can be chosen without regard to the grading
-because taking `TauCeti.InternalGrading.homogeneousPart` preserves both required equations.
+The splittings need not respect the grading because taking
+`TauCeti.InternalGrading.homogeneousPart` preserves both required equations. For semisimple
+modules, Mathlib's `IsSemisimpleModule.extension_property` and
+`IsSemisimpleModule.lifting_property` supply these splittings.
 
-The opposite-degree case for complex graded vector spaces is Lemma 3.2 of H. Atobe,
-S. Kondo and S. Yasuda, *Local newforms for the general linear groups over a non-archimedean
-local field*, Forum of Mathematics, Pi 10 (2022), e24.
+For a single operator `f = g` of degree +1 or −1 on a finite-dimensional graded complex
+vector space, the commuting case with an intertwiner of opposite degree is Lemma 3.2 of
+H. Atobe, S. Kondo and S. Yasuda, *Local newforms for the general linear groups over a
+non-archimedean local field*, Forum of Mathematics, Pi 10 (2022), e24.
 -/
 
 public section
@@ -32,50 +34,49 @@ namespace LinearMap.IsHomogeneous
 open TauCeti (InternalGrading)
 
 variable {R V W : Type*} [Ring R] [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
-  [IsSemisimpleModule R V] [IsSemisimpleModule R W]
   {G : InternalGrading R V ℤ} {H : InternalGrading R W ℤ}
   {f : Module.End R V} {g : Module.End R W} {r q : ℤ}
 
-/-- An intertwiner of degree `q` between the images of homogeneous operators of the same
-degree extends to an intertwiner of degree `q` on the ambient modules. -/
+/-- Given a retraction onto the source image and a section of the target operator onto
+its image, any degree-`q` intertwiner between the images of two operators of the same degree
+extends to a degree-`q` intertwiner on the ambient modules. -/
 theorem exists_intertwiner_extension (hf : IsHomogeneous f G.piece G.piece r)
-    (hg : IsHomogeneous g H.piece H.piece r) (L : f.range →ₗ[R] g.range)
-    (hL : ∀ (a : ℤ) (v : f.range), (v : V) ∈ G.piece a → (L v : W) ∈ H.piece (a + q))
-    (hcomm : ∀ v : f.range, L (f.rangeRestrict v) = g.rangeRestrict (L v)) :
+    (hg : IsHomogeneous g H.piece H.piece r)
+    (p : V →ₗ[R] f.range) (hp : p ∘ₗ f.range.subtype = LinearMap.id)
+    (s : g.range →ₗ[R] W) (hs : g.rangeRestrict ∘ₗ s = LinearMap.id)
+    (L : f.range →ₗ[R] g.range)
+    (hL : IsHomogeneous L (G.submodule f.range hf.isHomogeneous_range).piece
+      (H.submodule g.range hg.isHomogeneous_range).piece q)
+    (hcomm : L ∘ₗ f.rangeRestrict ∘ₗ f.range.subtype = g.rangeRestrict ∘ₗ g.range.subtype ∘ₗ L) :
     ∃ T : V →ₗ[R] W, IsHomogeneous T G.piece H.piece q ∧ T ∘ₗ f = g ∘ₗ T ∧
       ∀ v : f.range, T v = L v := by
-  obtain ⟨A, hA⟩ := IsSemisimpleModule.extension_property f.range.subtype
-    f.range.injective_subtype (g.range.subtype ∘ₗ L)
-  have ha (v : f.range) : A v = L v := LinearMap.congr_fun hA v
-  obtain ⟨s, hs⟩ := IsSemisimpleModule.lifting_property g.rangeRestrict
-    g.surjective_rangeRestrict .id
-  have hsec (w : g.range) : g.rangeRestrict (s w) = w := LinearMap.congr_fun hs w
-  -- Correct the defect of the arbitrary extension A. The correction vanishes on range f.
-  let B := A + s ∘ₗ (L ∘ₗ f.rangeRestrict - g.rangeRestrict ∘ₗ A)
-  have hb (v : f.range) : B v = L v := by
-    simp only [B, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sub_apply, ha, hcomm,
-      sub_self, map_zero, add_zero]
+  let A := g.range.subtype ∘ₗ L ∘ₗ p
+  have ha : A ∘ₗ f.range.subtype = g.range.subtype ∘ₗ L := by
+    simp only [A, comp_assoc, hp, comp_id]
+  -- The correction of the intertwining defect vanishes on the source image.
+  let B := s ∘ₗ (L ∘ₗ f.rangeRestrict - g.rangeRestrict ∘ₗ A) + A
+  have hb : B ∘ₗ f.range.subtype = g.range.subtype ∘ₗ L := by
+    simp only [B, add_comp, comp_assoc, sub_comp, ha, hcomm, sub_self, comp_zero, zero_add]
   let C := g.range.subtype ∘ₗ L ∘ₗ f.rangeRestrict
-  have hbf : B ∘ₗ f = C := LinearMap.ext fun x ↦ hb (f.rangeRestrict x)
+  have hbf : B ∘ₗ f = C := by
+    rw [← f.subtype_comp_rangeRestrict, ← comp_assoc, hb, comp_assoc]
   have hgb : g ∘ₗ B = C := by
-    refine LinearMap.ext fun x ↦ ?_
-    have h : g.rangeRestrict (B x) = L (f.rangeRestrict x) := by
-      simp only [B, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sub_apply,
-        map_add, hsec]
-      abel
-    exact congrArg Subtype.val h
+    have h : g.rangeRestrict ∘ₗ B = L ∘ₗ f.rangeRestrict := by
+      rw [comp_add, ← comp_assoc, hs, id_comp, sub_add_cancel]
+    rw [← g.subtype_comp_rangeRestrict, comp_assoc, h]
   -- Both composites already have the required degree, so projection leaves them intact.
   have hc : IsHomogeneous C G.piece H.piece (r + q) := by
-    refine isHomogeneous_def.2 fun a x hx ↦ ?_
-    rw [← add_assoc]
-    exact hL _ (f.rangeRestrict x) (hf.map_mem hx)
+    simpa only [add_zero] using (H.isHomogeneous_subtype g.range hg.isHomogeneous_range).comp
+      (hL.comp (G.isHomogeneous_rangeRestrict hf))
   have hcomp : G.homogeneousPart H B q ∘ₗ f = C := by
     rw [← G.homogeneousPart_comp G H B q hf, hbf, G.homogeneousPart_eq_self H C _ hc]
   refine ⟨_, G.isHomogeneous_homogeneousPart H B q, ?_, ?_⟩
   · rw [hcomp, G.comp_homogeneousPart H H B q hg, hgb, add_comm q r,
       G.homogeneousPart_eq_self H C _ hc]
-  · intro v
-    obtain ⟨x, rfl⟩ := f.surjective_rangeRestrict v
-    exact LinearMap.congr_fun hcomp x
+  · have he : G.homogeneousPart H B q ∘ₗ f.range.subtype = g.range.subtype ∘ₗ L := by
+      apply (LinearMap.cancel_right f.surjective_rangeRestrict).mp
+      rw [comp_assoc, subtype_comp_rangeRestrict, hcomp, comp_assoc]
+    intro v
+    simpa only [comp_apply, Submodule.subtype_apply] using LinearMap.congr_fun he v
 
 end LinearMap.IsHomogeneous

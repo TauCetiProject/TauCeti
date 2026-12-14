@@ -7,9 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.GenericLocus
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.Restriction
-import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Algebra.CharZero.Infinite
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Simultaneous generic restrictions on iterated images
@@ -38,9 +36,9 @@ namespace TauCeti.GradedPair
 
 variable {S : GradedCoordSpace} {d : StepDirection} (P : GradedPair S d)
 
-/-- Any nonempty open conditions on opposite operators, one per iterated image including
-the ambient space at power zero, hold simultaneously on a dense open set of restrictions
-from the ambient centralizer. All topologies here are polynomial Zariski topologies. -/
+/-- Prescribe a nonempty open condition on each iterated image, including the ambient space
+at power zero. The operators whose restrictions satisfy all these conditions form a dense
+open subset of the ambient centralizer. All topologies here are polynomial Zariski topologies. -/
 theorem isOpen_and_dense_setOf_forall_restrictCentralizerIterated_mem
     (U : ∀ k, Set (P.iteratedImage k).pair.centralizer)
     (ho : ∀ k, IsOpen[modulePolynomialTopology ℂ (P.iteratedImage k).pair.centralizer] (U k))
@@ -72,9 +70,8 @@ theorem isOpen_and_dense_setOf_forall_restrictCentralizerIterated_mem
     have : Subsingleton (P.iteratedImage k).space.Carrier :=
       Module.finrank_zero_iff.mp (by simpa using hz : Module.finrank ℂ _ = 0)
     exact Or.inl (by simp [V, (hne k).eq_univ])
-  have heq : {L | ∀ k, P.restrictCentralizerIterated k L ∈ U k} = ⋂₀ range V := by
-    ext L
-    simp [V]
+  have heq : {L | ∀ k, P.restrictCentralizerIterated k L ∈ U k} = ⋂₀ range V :=
+    (Set.ofPred_forall (fun k L ↦ L ∈ V k)).trans (Set.sInter_range V).symm
   rw [heq]
   exact ⟨hfin.isOpen_sInter hopen, hfin.dense_sInter hopen hdense⟩
 
