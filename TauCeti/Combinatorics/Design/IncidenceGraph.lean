@@ -35,6 +35,8 @@ has spectrum `k¹ (-k)¹ (√(k - ℓ))^(v - 1) (-√(k - ℓ))^(v - 1)`.
 * `TauCeti.Design.supportGraph_incMatrix`: the incidence graph is the support graph of the
   incidence matrix over any nontrivial coefficients.
 * `TauCeti.Design.isBipartite_incidenceGraph`: the incidence graph is bipartite.
+* `TauCeti.Design.incidenceGraphFlipIso`: the incidence graph of the dual relation `flip inc` is
+  isomorphic to that of `inc`.
 * `TauCeti.Design.adjMatrix_incidenceGraph`: its adjacency matrix is `[[0, N], [Nᵀ, 0]]`.
 * `TauCeti.Design.IsSymmetricDesign.charpoly_adjMatrix_incidenceGraph`: the characteristic
   polynomial `(X² - k²) (X² - (k - ℓ))^(v - 1)` of the incidence graph of a symmetric design,
@@ -98,6 +100,21 @@ theorem incidenceGraph_not_adj_inl_inl (p q : P) : ¬(incidenceGraph inc).Adj (.
 @[simp]
 theorem incidenceGraph_not_adj_inr_inr (l m : L) : ¬(incidenceGraph inc).Adj (.inr l) (.inr m) :=
   id
+
+variable (inc) in
+/-- The incidence graph of the dual relation `flip inc` is isomorphic to the incidence graph of
+`inc`, by exchanging the two sides. -/
+def incidenceGraphFlipIso : incidenceGraph (flip inc) ≃g incidenceGraph inc where
+  toEquiv := Equiv.sumComm L P
+  map_rel_iff' := by rintro (l | p) (m | q) <;> exact Iff.rfl
+
+/-- The isomorphism `incidenceGraphFlipIso` sends a block of the dual to the block. -/
+@[simp]
+theorem incidenceGraphFlipIso_inl (l : L) : incidenceGraphFlipIso inc (.inl l) = .inr l := (rfl)
+
+/-- The isomorphism `incidenceGraphFlipIso` sends a point of the dual to the point. -/
+@[simp]
+theorem incidenceGraphFlipIso_inr (p : P) : incidenceGraphFlipIso inc (.inr p) = .inl p := (rfl)
 
 variable (inc) in
 /-- The incidence graph is the support graph of the incidence matrix, over any coefficients in
