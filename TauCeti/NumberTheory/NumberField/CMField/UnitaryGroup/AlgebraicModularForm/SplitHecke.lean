@@ -170,10 +170,8 @@ theorem splitHeckeOperator_apply_rep_eq_finsum {ϖ : w.adicCompletionIntegers E}
         (c x) =
       ∑ᶠ b, V.coefficientRep ρ (V.splitEdgeRationalPart J c hc hw x t b)
         (φ.val (c (V.splitEdgeOrigin J c hw x t b))) := by
-  have hlevel := ((V.mem_algebraicModularFormsOfLevel_iff ρ).mp hφ).2
-  have hsph : φ ∈ (coind V.finiteRationalEmbedding (V.coefficientRep ρ)).splitSphericalVectors
-      w hw := (mem_splitSphericalVectors_iff hw).mpr fun g hg ↦ Subtype.ext <| funext fun y ↦ by
-    simpa using hlevel ⟨g, hJ hg⟩ y
+  have hsph := weightSpace_le_splitSphericalVectors_of_sphericalSubgroup_le hw hJ
+    (Submodule.mem_inf.mp (V.algebraicModularFormsOfLevel_def ρ ▸ hφ)).2
   obtain ⟨e, -⟩ := ht.exists_equiv (Subgroup.isCosetSystem_out_mul _ _ _)
   have : Fintype β := @Fintype.ofFinite _ (Finite.of_equiv _ e.symm)
   rw [splitHeckeOperator_apply_eq_finsum_of_isCosetSystem hw hϖ hπ ht hsph,

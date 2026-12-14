@@ -266,27 +266,35 @@ variable (J : Subgroup (finiteAdelicUnitaryGroup E ι))
     (J : Set (finiteAdelicUnitaryGroup E ι)) → finiteAdelicUnitaryGroup E ι}
   (hc : ∀ q, DoubleCoset.mk V.finiteRationalPoints J (c q) = q)
 
+include hc in
+/-- A point is `γ_f · c(y) · η` for some rational `γ` and `η ∈ J`, where `y` is the class of the
+point: `Subgroup.exists_eq_mul_doubleCosetRep_mul`, with the left factor lifted to the rational
+points through `finiteRationalPoints_def`. -/
+private theorem exists_eq_finiteRationalEmbedding_mul_rep_mul (g : finiteAdelicUnitaryGroup E ι) :
+    ∃ p : unitaryGroupOf V.gram × J,
+      g = V.finiteRationalEmbedding p.1 * c (DoubleCoset.mk V.finiteRationalPoints J g) * p.2 := by
+  obtain ⟨⟨⟨_, hγ⟩, k⟩, hg⟩ := V.finiteRationalPoints.exists_eq_mul_doubleCosetRep_mul hc g
+  rw [finiteRationalPoints_def] at hγ
+  obtain ⟨γ, rfl⟩ := hγ
+  exact ⟨(γ, k), hg⟩
+
 /-- A chosen **rational part** `γ` of a point `g = γ_f · c(y) · η`, where `y` is the class of `g`,
 `c(y)` its representative and `η ∈ J`. The factorisation is not unique, so only
 `finiteRationalEmbedding_classRationalPart_mul_rep_mul` should be relied on. -/
 def classRationalPart (g : finiteAdelicUnitaryGroup E ι) : unitaryGroupOf V.gram :=
-  ((V.finiteRationalPoints_def ▸
-    @MonoidHom.exists_eq_mul_doubleCosetRep_mul _ _ _ _ V.finiteRationalEmbedding J) hc g).choose.1
+  (V.exists_eq_finiteRationalEmbedding_mul_rep_mul J hc g).choose.1
 
 /-- A chosen **level part** `η ∈ J` of a point `g = γ_f · c(y) · η`, where `y` is the class of
 `g` and `c(y)` its representative, matching `classRationalPart`. The factorisation is not unique,
 so only `finiteRationalEmbedding_classRationalPart_mul_rep_mul` should be relied on. -/
 def classLevelPart (g : finiteAdelicUnitaryGroup E ι) : J :=
-  ((V.finiteRationalPoints_def ▸
-    @MonoidHom.exists_eq_mul_doubleCosetRep_mul _ _ _ _ V.finiteRationalEmbedding J) hc g).choose.2
+  (V.exists_eq_finiteRationalEmbedding_mul_rep_mul J hc g).choose.2
 
 /-- A point is its rational part, times the representative of its class, times its level part. -/
 theorem finiteRationalEmbedding_classRationalPart_mul_rep_mul (g : finiteAdelicUnitaryGroup E ι) :
     V.finiteRationalEmbedding (V.classRationalPart J hc g) *
         c (DoubleCoset.mk V.finiteRationalPoints J g) * V.classLevelPart J hc g = g :=
-  ((V.finiteRationalPoints_def ▸
-    @MonoidHom.exists_eq_mul_doubleCosetRep_mul _ _ _ _ V.finiteRationalEmbedding J) hc
-      g).choose_spec.symm
+  (V.exists_eq_finiteRationalEmbedding_mul_rep_mul J hc g).choose_spec.symm
 
 /-- **A form at a point** is its value at the representative of the class of the point, acted on
 by the rational part: `φ(g) = ρ(γ_∞) φ(c(y))` for `g = γ_f · c(y) · η` and `φ` of level `(J, 1)`,
