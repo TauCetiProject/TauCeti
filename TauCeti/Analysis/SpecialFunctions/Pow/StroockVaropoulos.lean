@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # The two-point Stroock–Varopoulos inequality
@@ -21,8 +22,9 @@ differentiated along a Markov semigroup with the energy of `g ^ (q / 2)`. It is 
 theorem that passes from a logarithmic Sobolev inequality to hypercontractivity.
 
 The proof writes `b ^ (q / 2) - a ^ (q / 2)` as the integral of `(q / 2) s ^ (q / 2 - 1)` over
-`[a, b]` and applies the Cauchy–Schwarz inequality, in the form that the integral of
-`((q / 2) (b - a) s ^ (q / 2 - 1) - (b ^ (q / 2) - a ^ (q / 2)))²` is nonnegative.
+`[a, b]` and applies the Cauchy–Schwarz inequality
+`TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq` to `s ↦ s ^ (q / 2 - 1)`, whose
+square `s ^ (q - 2)` integrates to `(b ^ (q - 1) - a ^ (q - 1)) / (q - 1)`.
 
 ## Main declarations
 
@@ -38,7 +40,7 @@ The proof writes `b ^ (q / 2) - a ^ (q / 2)` as the integral of `(q / 2) s ^ (q 
 
 public section
 
-open intervalIntegral
+open MeasureTheory intervalIntegral
 
 namespace Real
 
@@ -48,51 +50,31 @@ private theorem mul_sq_rpow_div_two_sub_rpow_div_two_le_of_lt {a b q : ℝ} (ha 
     4 * (q - 1) / q ^ 2 * (b ^ (q / 2) - a ^ (q / 2)) ^ 2 ≤
       (b ^ (q - 1) - a ^ (q - 1)) * (b - a) := by
   set D := b ^ (q / 2) - a ^ (q / 2)
-  set c := q / 2 * (b - a)
+  set B := b ^ (q - 1) - a ^ (q - 1)
   have hr : -1 < q / 2 - 1 := by linarith
   have hr' : -1 < q - 2 := by linarith
-  -- The integrals of the two powers that appear.
-  have hI₁ : ∫ s in a..b, s ^ (q / 2 - 1) = D / (q / 2) := by
-    rw [integral_rpow (Or.inl hr), sub_add_cancel]
-  have hI₂ : ∫ s in a..b, s ^ (q - 2) = (b ^ (q - 1) - a ^ (q - 1)) / (q - 1) := by
-    rw [integral_rpow (Or.inl hr'), show q - 2 + 1 = q - 1 by ring]
-  -- On `[a, b]` the square `(c s ^ (q / 2 - 1) - D)²` expands into powers of `s`.
-  have hexp : Set.EqOn (fun s : ℝ => (c * s ^ (q / 2 - 1) - D) ^ 2)
-      (fun s => c ^ 2 * s ^ (q - 2) - 2 * c * D * s ^ (q / 2 - 1) + D ^ 2) (Set.uIcc a b) := by
+  -- On `(a, b]` the square of `s ^ (q / 2 - 1)` is `s ^ (q - 2)`.
+  have hsq : Set.EqOn (fun s : ℝ => s ^ (q - 2)) (fun s => (s ^ (q / 2 - 1)) ^ 2)
+      (Set.Ioc a b) := by
     intro s hs
-    have hs₀ : 0 ≤ s := ha.trans (Set.uIcc_of_le hab.le ▸ hs).1
-    have hsq : s ^ (q - 2) = (s ^ (q / 2 - 1)) ^ 2 := by
-      rw [← rpow_mul_natCast hs₀]
-      congr 1
-      push_cast
-      ring
-    simp only [hsq]
+    dsimp only
+    rw [← rpow_mul_natCast (ha.trans hs.1.le)]
+    congr 1
+    push_cast
     ring
-  have hint : ∫ s in a..b, (c * s ^ (q / 2 - 1) - D) ^ 2 =
-      c ^ 2 * ((b ^ (q - 1) - a ^ (q - 1)) / (q - 1)) - 2 * c * D * (D / (q / 2)) +
-        D ^ 2 * (b - a) := by
-    have h₁ := (intervalIntegrable_rpow' (a := a) (b := b) hr').const_mul (c ^ 2)
-    have h₂ := (intervalIntegrable_rpow' (a := a) (b := b) hr).const_mul (2 * c * D)
-    rw [integral_congr hexp, integral_add (h₁.sub h₂) intervalIntegrable_const, integral_sub h₁ h₂]
-    simp only [integral_const_mul, integral_const, smul_eq_mul, hI₁, hI₂]
-    ring
-  have hnonneg : 0 ≤ ∫ s in a..b, (c * s ^ (q / 2 - 1) - D) ^ 2 :=
-    integral_nonneg hab.le fun s _ => sq_nonneg _
-  have hq₁ : 0 < 4 * (q - 1) := by linarith
-  have hba : 0 < b - a := sub_pos.2 hab
-  -- The integral equals `(b - a) (q² / (4 (q - 1)) · B (b - a) - D²)`, with
-  -- `B = b ^ (q - 1) - a ^ (q - 1)`, so the bracket is nonnegative.
-  have h : c ^ 2 * ((b ^ (q - 1) - a ^ (q - 1)) / (q - 1)) - 2 * c * D * (D / (q / 2)) +
-      D ^ 2 * (b - a) = (b - a) * (q ^ 2 * ((b ^ (q - 1) - a ^ (q - 1)) * (b - a)) /
-        (4 * (q - 1)) - D ^ 2) := by
-    simp only [c]
-    field_simp
-    ring
-  rw [hint, h] at hnonneg
-  have key := (mul_nonneg_iff_of_pos_left hba).1 hnonneg
-  rw [sub_nonneg, le_div_iff₀ hq₁] at key
-  rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-  linarith
+  -- Cauchy–Schwarz for `s ↦ s ^ (q / 2 - 1)` on `(a, b]`: `(D / (q / 2))² ≤ (b - a) B / (q - 1)`.
+  have hcs := TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq (μ := volume)
+    (fun s : ℝ => s ^ (q / 2 - 1)) (Set.Ioc a b) measure_Ioc_lt_top.ne
+    (((intervalIntegrable_iff_integrableOn_Ioc_of_le hab.le).1
+      (intervalIntegrable_rpow' hr')).congr_fun hsq measurableSet_Ioc)
+  rw [← setIntegral_congr_fun measurableSet_Ioc hsq, ← integral_of_le hab.le,
+    ← integral_of_le hab.le, integral_rpow (Or.inl hr), integral_rpow (Or.inl hr'),
+    Real.volume_real_Ioc_of_le hab.le, sub_add_cancel, show q - 2 + 1 = q - 1 by ring] at hcs
+  calc 4 * (q - 1) / q ^ 2 * D ^ 2 = (q - 1) * (D / (q / 2)) ^ 2 := by
+        field_simp
+        ring
+    _ ≤ (q - 1) * ((b - a) * (B / (q - 1))) := by gcongr
+    _ = B * (b - a) := by field_simp
 
 /-- **The two-point Stroock–Varopoulos inequality.** For `0 ≤ a, b` and `1 ≤ q`,
 `4 (q - 1) / q² · (b ^ (q / 2) - a ^ (q / 2))² ≤ (b ^ (q - 1) - a ^ (q - 1)) (b - a)`. -/
