@@ -60,7 +60,7 @@ public section
 open MeasureTheory Set in
 /-- Some member of a nonempty finite disjoint family has measure at most the total mass
 divided by the size of the family. -/
-theorem TauCeti.exists_measureReal_le_div_card_of_pairwise_disjoint
+theorem MeasureTheory.Measure.exists_measureReal_le_div_card_of_pairwise_disjoint
     {X ι : Type*} [MeasurableSpace X] [Fintype ι] [Nonempty ι]
     (μ : Measure X) [IsFiniteMeasure μ] {D : ι → Set X} (hD : ∀ i, MeasurableSet (D i))
     (hdis : Pairwise (fun i j ↦ Disjoint (D i) (D j))) :
@@ -77,7 +77,6 @@ theorem TauCeti.exists_measureReal_le_div_card_of_pairwise_disjoint
     rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, mul_div_cancel₀ _ hcard]
     exact hsum
   exact ⟨i, hi⟩
-
 
 open MeasureTheory Set
 open scoped Pointwise ENNReal

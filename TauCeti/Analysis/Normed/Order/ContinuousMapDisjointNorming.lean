@@ -92,7 +92,7 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
     (disjoint_compl_left_iff_subset.2 hZO)
   have hρg : ρ g < 3 / 16 := by
     rw [hνrep]
-    refine lt_of_le_of_lt (integral_le_measureReal_of_le_one (continuousMap_integrable g)
+    refine lt_of_le_of_lt ((continuousMap_integrable g).integral_le_measureReal_of_le_one
       (fun x ↦ (hg01 x).2) hOopen.measurableSet
       fun x hx => le_of_eq (hg0 hx)) hOreal
   -- a block in which the average of `ψ g` is small
@@ -269,7 +269,7 @@ private theorem extraction_step (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (hone : �
     have hc : (1 / 4 : ℝ) ≤ min (v i x) (v j x) := le_min hxi hxj
     linarith
   let : Nonempty (Fin L) := ⟨⟨0, hL⟩⟩
-  obtain ⟨t, ht⟩ := exists_measureReal_le_div_card_of_pairwise_disjoint νρ
+  obtain ⟨t, ht⟩ := νρ.exists_measureReal_le_div_card_of_pairwise_disjoint
     (fun t ↦ (isClosed_le continuous_const (v t).continuous).measurableSet) hDdis
   rw [hν1, Fintype.card_fin] at ht
   obtain ⟨h, D, hDc, hh01, hhψ, hhZ, hhD, hdis, hD⟩ :=
