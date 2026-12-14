@@ -32,9 +32,10 @@ The condition on the critical cone is accordingly stronger than the one on that 
 The proof goes through the set `T` of feasible points at which every constraint `g i` with
 `μ i ≠ 0` vanishes. It is the feasible set of the program whose inequality constraints are the
 `g i` with `μ i = 0` and whose equality constraints are the `g i` with `μ i ≠ 0` and the `h j`.
-That program satisfies LICQ at `x` too, since its constraint family is a reindexing of the
-original one; so by `TauCeti.NonlinearProgramming.posTangentConeAt_feasibleSet_eq_linearizedCone`
-every critical direction is tangent to `T` at `x`. On `T` the Lagrangian equals `f`, so it has a
+That program satisfies LICQ at `x` too (`TauCeti.NonlinearProgramming.LICQ.subtype_sumElim`),
+since its constraint family is a reindexing of the original one; so by
+`TauCeti.NonlinearProgramming.posTangentConeAt_feasibleSet_eq_linearizedCone` every critical
+direction is tangent to `T` at `x`. On `T` the Lagrangian equals `f`, so it has a
 local minimum on `T` at `x`, and it is stationary at `x`. The second-order necessary condition on
 a set, `IsLocalMinOn.fderiv_fderiv_self_nonneg_of_mem_posTangentConeAt`, concludes.
 
@@ -78,18 +79,8 @@ private theorem IsKKTMultiplier.mem_posTangentConeAt_of_mem_criticalCone
   have hact (i : ι) (hi : μ i ≠ 0) : g i x = 0 :=
     (_root_.mul_eq_zero.1 (hkkt.mul_eq_zero i)).resolve_left hi
   obtain ⟨hxg, hxh⟩ := mem_feasibleSet.1 hx
-  -- The constraint family of LICQ for the new program is a reindexing of the original one.
-  have hl' : LICQ (fun i : {i // μ i = 0} ↦ g i) (Sum.elim (fun i : {i // μ i ≠ 0} ↦ g i) h) x := by
-    let e : {i : {i // μ i = 0} // g i x = 0} ⊕ ({i // μ i ≠ 0} ⊕ κ) → {i // g i x = 0} ⊕ κ :=
-      Sum.elim (fun i ↦ .inl ⟨i.val.val, i.property⟩)
-        (Sum.elim (fun i ↦ .inl ⟨i.val, hact i.val i.property⟩) .inr)
-    have he : e.Injective := by
-      rintro (⟨⟨i, hi⟩, _⟩ | ⟨i, hi⟩ | j) (⟨⟨i', hi'⟩, _⟩ | ⟨i', hi'⟩ | j') hee <;>
-        simp [e] at hee <;> grind
-    rw [licq_iff]
-    convert (licq_iff.1 hl).comp e he using 1
-    ext (⟨⟨i, _⟩, _⟩ | ⟨i, _⟩ | j) <;> simp [e]
-  have hm := hl'.mfcq
+  -- The new program satisfies LICQ, its constraint family being a reindexing of the original.
+  have hm := (hl.subtype_sumElim (fun i ↦ μ i = 0) fun i hi ↦ hact i hi).mfcq
   have hxT : x ∈ feasibleSet (fun i : {i // μ i = 0} ↦ g i)
       (Sum.elim (fun i : {i // μ i ≠ 0} ↦ g i) h) :=
     mem_feasibleSet.2 ⟨fun i ↦ hxg i, Sum.forall.2 ⟨fun i ↦ hact i i.property, hxh⟩⟩
