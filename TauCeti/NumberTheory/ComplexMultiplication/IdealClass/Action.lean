@@ -76,24 +76,6 @@ variable {K : Type*} [Field K] [NumberField K] {O : NumberFieldOrder K} {σ : K 
 
 /-! ### Products of ideal lattices with CM lattices -/
 
-/-- **The product of an ideal lattice with a CM lattice is a period lattice.** If `σ(O)` maps the
-lattice `Λ` of `L` into itself and `σ(I)` is the lattice of `A` for a fractional ideal `I` of `O`,
-then `σ(I) Λ` is the lattice of a period pair. -/
-theorem exists_periodPair_lattice_eq_mul
-    {I : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K} {A L : PeriodPair}
-    (hA : (A.lattice : Set ℂ) = σ '' I)
-    (hL : O.toSubalgebra.map σ.toIntAlgHom ≤ L.lattice.leftOrder) :
-    ∃ L' : PeriodPair, L'.lattice = A.lattice * L.lattice := by
-  have hσ := not_isReal_of_coe_lattice_eq hA
-  -- Up to the factor `c`, `Λ` is the lattice `σ(J)` of a fractional ideal `J`.
-  obtain ⟨J, c, hJ⟩ := exists_lattice_smul_eq_image hσ hL
-  obtain ⟨P, hP⟩ := exists_periodPair_lattice_eq (finrank_eq_two_of_coe_lattice_eq hA) hσ
-    (mul_ne_zero (ne_zero_of_coe_lattice_eq hA) (ne_zero_of_coe_lattice_eq hJ))
-  refine ⟨c⁻¹ • P, ?_⟩
-  rw [← inv_smul_smul c L, PeriodPair.lattice_smul, PeriodPair.lattice_smul (c • L),
-    Submodule.mul_map_mulLeft,
-    SetLike.coe_injective (hP.trans (coe_lattice_mul_eq_image_mul hA hJ).symm)]
-
 /-- **The ideal-class action on lattices.** Let `Λ` be the lattice of `L`, whose homothety class
 corresponds to `d ∈ Pic(O)`, and let `𝔞` be an invertible ideal of `O` with lattice `σ(𝔞)`. Then
 the homothety class of `σ(𝔞) Λ` corresponds to `[𝔞] d`. -/
@@ -134,61 +116,6 @@ theorem weierstrassCurve_j_eq_picJInvariant_mkPic_mul (hK : Module.finrank ℚ K
     rw [j_picEquivHomothetyClass, PeriodPairHomothetyClass.j_mk, hL]
   rw [← j_picEquivHomothetyClass, coe_picEquivHomothetyClass_mkPic_mul hK hσ hA hd hL',
     PeriodPairHomothetyClass.j_mk]
-
-/-! ### The isogeny of an integral ideal -/
-
-/-- If `σ(O)` maps `Λ` into itself, then so does `σ(𝔫)` for an ideal `𝔫` of `O`: the lattice
-`σ(𝔫) Λ` lies in `Λ`. -/
-theorem lattice_mul_le_lattice {𝔫 : Ideal O.toSubalgebra} {A L : PeriodPair}
-    (hA : (A.lattice : Set ℂ) = σ '' (𝔫 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K))
-    (hL : O.toSubalgebra.map σ.toIntAlgHom ≤ L.lattice.leftOrder) :
-    A.lattice * L.lattice ≤ L.lattice := by
-  refine Submodule.mul_le.mpr fun a ha z hz ↦ ?_
-  rw [← SetLike.mem_coe, hA] at ha
-  obtain ⟨y, hy, rfl⟩ := ha
-  obtain ⟨x, -, rfl⟩ := (mem_coeIdeal _).mp hy
-  exact Submodule.mem_leftOrder_iff.mp (hL ⟨x, x.property, rfl⟩) z hz
-
-/-- **The isogeny of an integral ideal has degree its norm.** Let `Λ` be a lattice with
-multiplier ring `σ(O)` and `𝔫` an ideal of `O` with lattice `σ(𝔫)`. The identity of `ℂ` induces a
-map `ℂ / σ(𝔫) Λ → ℂ / Λ` of the complex points of the Weierstrass curves (see
-`TauCeti.GlobalNumberFields.NumberFieldOrder.lattice_mul_le_lattice` for its existence), whose
-kernel has `#(O / 𝔫)` points. -/
-theorem natCard_ker_scalarPointHom_one_of_lattice_eq_mul
-    {𝔫 : Ideal O.toSubalgebra} {A L L' : PeriodPair}
-    (hA : (A.lattice : Set ℂ) = σ '' (𝔫 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K))
-    (hL : L.lattice.leftOrder = O.toSubalgebra.map σ.toIntAlgHom)
-    (hL' : L'.lattice = A.lattice * L.lattice) (h : ∀ z ∈ L'.lattice, 1 * z ∈ L.lattice) :
-    Nat.card (PeriodPair.scalarPointHom 1 h).ker = Nat.card (O.toSubalgebra ⧸ 𝔫) := by
-  have hK := finrank_eq_two_of_coe_lattice_eq hA
-  have hσ := not_isReal_of_coe_lattice_eq hA
-  -- Up to the factor `c`, `Λ` is the lattice `σ(J)` of an invertible ideal `J`.
-  obtain ⟨J, hJp, c, hJ⟩ := exists_isProper_lattice_smul_eq hσ hL
-  have hJu : IsUnit J := (O.isProperFractionalIdeal_iff_isUnit_of_finrank_eq_two hK J).mp hJp
-  obtain ⟨P, hP⟩ := exists_periodPair_lattice_eq hK hσ
-    (mul_ne_zero (ne_zero_of_coe_lattice_eq hA) hJu.ne_zero)
-  -- Then `c σ(𝔫) Λ = σ(𝔫 J)`, and the map is the ideal isogeny of `𝔫 J ⊆ J`, rescaled by `c`.
-  have hcL' : (c • L').lattice = P.lattice := SetLike.coe_injective <| by
-    rw [hP, ← coe_lattice_mul_eq_image_mul hA hJ, PeriodPair.lattice_smul, hL',
-      PeriodPair.lattice_smul, Submodule.mul_map_mulLeft]
-  have h₁ : ∀ z ∈ P.lattice, 1 * z ∈ (c • L).lattice := fun z hz ↦ by
-    rw [← hcL', PeriodPair.mem_lattice_smul_iff] at hz
-    obtain ⟨w, hw, rfl⟩ := hz
-    rw [one_mul, PeriodPair.mul_mem_lattice_smul_iff]
-    simpa using h w hw
-  have he : idealIsogeny hP hJ rfl = PeriodPair.scalarPointHom 1 h₁ :=
-    PeriodPair.pointHom_ext _ fun z ↦ by simp
-  -- The scalar `1` is read as the unit `1 : ℂˣ` in `PeriodPair.natCard_ker_scalarPointHom`.
-  calc Nat.card (PeriodPair.scalarPointHom 1 h).ker
-      = L'.lattice.toAddSubgroup.relIndex L.lattice.toAddSubgroup :=
-        (PeriodPair.natCard_ker_scalarPointHom 1 h).trans (by rw [one_smul])
-    _ = P.lattice.toAddSubgroup.relIndex (c • L).lattice.toAddSubgroup := by
-        rw [← hcL', PeriodPair.relIndex_lattice_smul_lattice_smul]
-    _ = Nat.card (PeriodPair.scalarPointHom 1 h₁).ker :=
-        ((PeriodPair.natCard_ker_scalarPointHom 1 h₁).trans (by rw [one_smul])).symm
-    _ = Nat.card (O.toSubalgebra ⧸ 𝔫) := by
-        rw [← he]
-        exact natCard_ker_idealIsogeny hP hJ rfl hJu
 
 /-! ### The action of the Picard group -/
 
@@ -232,6 +159,7 @@ instance instIsPretransitivePicHomothetyClass :
   rw [picEquivHomothetyClass_symm_smul, inv_mul_cancel_right]
 
 /-- **The ideal-class action is free**: every stabilizer is trivial. -/
+@[simp]
 theorem stabilizer_pic_eq_bot
     (x : {x : PeriodPairHomothetyClass // x.leftOrder = O.toSubalgebra.map σ.toIntAlgHom}) :
     MulAction.stabilizer (Pic O) x = ⊥ := by

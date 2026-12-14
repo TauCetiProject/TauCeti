@@ -164,6 +164,18 @@ theorem coe_lattice_mul_eq_image_mul {σ : K →+* ℂ}
     coeToSubmodule_mul]
   simp
 
+/-- If `σ(O)` maps `Λ` into itself, then so does `σ(𝔫)` for an ideal `𝔫` of `O`: the lattice
+`σ(𝔫) Λ` lies in `Λ`. -/
+theorem lattice_mul_le_lattice {σ : K →+* ℂ} {𝔫 : Ideal O.toSubalgebra} {A L : PeriodPair}
+    (hA : (A.lattice : Set ℂ) = σ '' (𝔫 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K))
+    (hL : O.toSubalgebra.map σ.toIntAlgHom ≤ L.lattice.leftOrder) :
+    A.lattice * L.lattice ≤ L.lattice := by
+  refine Submodule.mul_le.mpr fun a ha z hz ↦ ?_
+  rw [← SetLike.mem_coe, hA] at ha
+  obtain ⟨y, hy, rfl⟩ := ha
+  obtain ⟨x, -, rfl⟩ := (mem_coeIdeal _).mp hy
+  exact Submodule.mem_leftOrder_iff.mp (hL ⟨x, x.property, rfl⟩) z hz
+
 /-- **The endomorphism-order comparison.** If the lattice of `L` is `σ(I)`, its multiplier ring
 `{α ∈ ℂ | α σ(I) ⊆ σ(I)}` is the image under `σ` of the multiplier ring of `I`. -/
 theorem toSubring_leftOrder_lattice_eq_map {σ : K →+* ℂ} {L : PeriodPair}

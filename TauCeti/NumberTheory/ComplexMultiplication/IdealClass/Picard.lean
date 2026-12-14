@@ -72,6 +72,7 @@ variable {K : Type*} [Field K] [NumberField K] {O : NumberFieldOrder K}
 
 /-- The homothety class of lattices attached to a Picard class has the elliptic invariant of
 that class. -/
+@[simp↓]
 theorem j_picEquivHomothetyClass (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ}
     (hσ : ¬ ComplexEmbedding.IsReal σ) (c : Pic O) :
     (picEquivHomothetyClass hK hσ c : PeriodPairHomothetyClass).j =
