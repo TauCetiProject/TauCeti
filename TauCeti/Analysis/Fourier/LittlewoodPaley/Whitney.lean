@@ -92,7 +92,7 @@ theorem mem_range_position_iff (m : ι → ℤ) :
     · intro h
       have h' := h i
       have h'' := ha i
-      rcases h' with h' | h' <;> rw [h'] at h'' <;> norm_num at h'' <;> omega
+      rcases h' with h' | h' <;> rw [h'] at h'' <;> omega
     · funext j
       have := ha j
       dsimp [position]
@@ -152,7 +152,7 @@ theorem shell_eq_diff (k : ℤ) :
   simp [centralCube]
 
 /-- A point of a shell lies in the outer cube and has a coordinate outside the inner one. -/
-@[simp] theorem mem_shell_iff {k : ℤ} {x : ι → ℝ} :
+@[simp] theorem mem_shell {k : ℤ} {x : ι → ℝ} :
     x ∈ shell k ↔
       (∀ i, -(2 : ℝ) ^ (k + 1) ≤ x i ∧ x i < (2 : ℝ) ^ (k + 1)) ∧
         ∃ i, x i < -(2 : ℝ) ^ k ∨ (2 : ℝ) ^ k ≤ x i := by
@@ -190,7 +190,7 @@ theorem dyadicCube_subset_shell (k : ℤ) (s : Shape ι) :
     dyadicCube k s.position ⊆ shell k := by
   intro x hx
   have hxpi := dyadicCube_eq_pi k s.position ▸ hx
-  rw [mem_shell_iff, zpow_add_one₀ (by norm_num : (2 : ℝ) ≠ 0)]
+  rw [mem_shell, zpow_add_one₀ (by norm_num : (2 : ℝ) ≠ 0)]
   have hr : 0 < (2 : ℝ) ^ k := by positivity
   constructor
   · intro i
@@ -207,7 +207,7 @@ theorem iUnion_dyadicCube (k : ℤ) :
     ⋃ s : Shape ι, dyadicCube k s.position = shell k := by
   apply Subset.antisymm (iUnion_subset fun s ↦ dyadicCube_subset_shell k s)
   intro x hx
-  have hx' := mem_shell_iff.mp hx
+  have hx' := mem_shell.mp hx
   have hr : 0 < (2 : ℝ) ^ k := by positivity
   let m := dyadicIndex k x
   have hm (i : ι) : -2 ≤ m i ∧ m i ≤ 1 := by
@@ -227,20 +227,18 @@ theorem iUnion_dyadicCube (k : ℤ) :
       omega
   obtain ⟨i, hi⟩ := hx'.2
   have hmouter : m i = -2 ∨ m i = 1 := by
+    have hb := hm i
+    simp only [m, dyadicIndex_apply] at hb ⊢
     rcases hi with hi | hi
     · have hf : ⌊x i / (2 : ℝ) ^ k⌋ < (-1 : ℤ) := by
         apply Int.floor_lt.mpr
         rw [div_lt_iff₀ hr]
         simpa only [Int.cast_neg, Int.cast_one, neg_one_mul] using hi
-      have hb := hm i
-      simp only [m, dyadicIndex_apply] at hb ⊢
       omega
     · have hf : (1 : ℤ) ≤ ⌊x i / (2 : ℝ) ^ k⌋ := by
         apply Int.le_floor.mpr
         rw [le_div_iff₀ hr]
         simpa using hi
-      have hb := hm i
-      simp only [m, dyadicIndex_apply] at hb ⊢
       omega
   obtain ⟨s, hs⟩ := (Shape.mem_range_position_iff m).mpr ⟨hm, i, hmouter⟩
   exact mem_iUnion.mpr ⟨s, hs ▸ mem_dyadicCube_dyadicIndex k x⟩
@@ -311,7 +309,7 @@ theorem iUnion_shell [Finite ι] : ⋃ k : ℤ, shell (ι := ι) k = {0}ᶜ := b
 omit [Fintype ι] in
 /-- The dyadic Whitney cubes cover exactly the complement of the origin. Together with
 `pairwise_disjoint_dyadicCube`, this gives a genuine partition of punctured frequency space. -/
-theorem iUnion_all_dyadicCube [Finite ι] :
+theorem iUnion_iUnion_dyadicCube [Finite ι] :
     ⋃ k : ℤ, ⋃ s : Shape ι, dyadicCube k s.position = {0}ᶜ := by
   simp only [iUnion_dyadicCube, iUnion_shell]
 
@@ -320,7 +318,7 @@ omit [Fintype ι] in
 theorem existsUnique_mem_dyadicCube [Finite ι] {x : ι → ℝ} (hx : x ≠ 0) :
     ∃! q : ℤ × Shape ι, x ∈ dyadicCube q.1 q.2.position := by
   have hmem : x ∈ ⋃ k : ℤ, ⋃ s : Shape ι, dyadicCube k s.position := by
-    rw [iUnion_all_dyadicCube]
+    rw [iUnion_iUnion_dyadicCube]
     exact hx
   obtain ⟨k, hk⟩ := mem_iUnion.mp hmem
   obtain ⟨s, hs⟩ := mem_iUnion.mp hk
@@ -361,13 +359,19 @@ theorem infDist_zero_dyadicCube (k : ℤ) (s : Shape ι) :
       have hc : s.position i = -2 ∨ s.position i = -1 ∨
           s.position i = 0 ∨ s.position i = 1 := by omega
       rcases hc with h | h | h | h
-      · simp [y, h, Real.dist_eq, abs_le]
+      · simp only [Int.reduceNeg, h, ↓reduceIte, Int.cast_neg, Int.cast_ofNat, Real.dist_eq,
+          abs_le, neg_le_sub_iff_le_add, le_neg_add_iff_add_le, tsub_le_iff_right, y]
         constructor <;> linarith
-      · simp [y, h, Real.dist_eq]
+      · simp only [Int.reduceNeg, h, neg_inj, OfNat.one_ne_ofNat, ↓reduceIte, reduceCtorEq,
+          Int.cast_neg, Int.cast_one, Real.dist_eq, zero_sub, abs_neg, abs_mul, abs_zpow,
+          Nat.abs_ofNat, ge_iff_le, y]
         linarith
-      · simp [y, h, Real.dist_eq]
+      · simp only [Int.reduceNeg, h, zero_eq_neg, OfNat.ofNat_ne_zero, ↓reduceIte, zero_ne_one,
+          Int.cast_zero, zero_add, Real.dist_eq, zero_sub, abs_neg, abs_mul, abs_inv,
+          Nat.abs_ofNat, abs_zpow, ge_iff_le, y]
         linarith
-      · simp [y, h, Real.dist_eq, abs_le]
+      · simp only [Int.reduceNeg, h, reduceCtorEq, ↓reduceIte, Int.cast_one, Real.dist_eq,
+          abs_le, neg_le_sub_iff_le_add, tsub_le_iff_right, y]
         constructor <;> linarith
     have hynorm : ‖y‖ ≤ (2 : ℝ) ^ k := by
       apply (pi_norm_le_iff_of_nonneg hr.le).mpr
