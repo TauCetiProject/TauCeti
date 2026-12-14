@@ -26,12 +26,6 @@ operator `v ⊗ v′ ↦ Σ_y ϱ_f(P_y) v ⊗ ϱ_f(R_y) v′` on the tensor prod
 (`TauCeti.WeilData.doubleLiftGluing`), the sum running over all `y`. In the application `i₀` and
 `k₀` are the last basis vectors and `P` holds one place of each conjugate pair above `N`.
 
-## Main definitions
-
-* `TauCeti.residueOverN`: the finite adele `y / N` supported on `P`.
-* `TauCeti.WeilData.poleColumn`, `TauCeti.WeilData.poleRow`: the matrices `P_y` and `R_y`.
-* `TauCeti.WeilData.doubleLiftGluing`: the gluing operator of a double lift.
-
 ## Main results
 
 * `TauCeti.residueOverN_apply_of_mem`: at a place `w` of `P`, `y / N` is `y_w / N`.
@@ -143,19 +137,6 @@ theorem poleColumn_apply [DecidableEq a] (i₀ : a) (y : b → P → ZMod N) (p 
 theorem poleRow_apply [DecidableEq c] (k₀ : c) (y : b → P → ZMod N) (p : c × b) :
     poleRow P N k₀ y p = if p.1 = k₀ then -star (residueOverN P N (y p.2)) else 0 :=
   (rfl)
-
-omit [IsCMField E] in
-/-- `P_0 = 0`. -/
-@[simp]
-theorem poleColumn_zero [DecidableEq a] (i₀ : a) : poleColumn (b := b) P N i₀ 0 = 0 := by
-  ext p : 1
-  simp [poleColumn_apply]
-
-/-- `R_0 = 0`. -/
-@[simp]
-theorem poleRow_zero [DecidableEq c] (k₀ : c) : poleRow (b := b) P N k₀ 0 = 0 := by
-  ext p : 1
-  simp [poleRow_apply]
 
 omit [IsCMField E] in
 /-- The entries of `P_y` vanish at every place outside `P`. -/
