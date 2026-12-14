@@ -70,4 +70,25 @@ theorem failuresBeforeSuccess_of_card_lt (s : Finset ℕ) {r : ℕ} (hr : s.card
     exact (not_le_of_gt hr) (hk.trans (card_le_card inter_subset_left))
   rw [failuresBeforeSuccess_def, hempty, Nat.sInf_empty]
 
+/-- Adding successful positions can only reduce the waiting count for a success that
+was already attainable. -/
+theorem failuresBeforeSuccess_anti {s t : Finset ℕ} (hst : s ⊆ t) {r : ℕ} (hr : r ≤ s.card) :
+    t.failuresBeforeSuccess r ≤ s.failuresBeforeSuccess r := by
+  rw [failuresBeforeSuccess_le_iff _ (hr.trans (card_le_card hst))]
+  exact ((failuresBeforeSuccess_le_iff s hr).mp le_rfl).trans
+    (card_le_card fun _ h ↦ mem_inter.mpr ⟨hst (mem_inter.mp h).1, (mem_inter.mp h).2⟩)
+
+/-- Exactly zero failures precede an attainable success when the initial segment through
+that success contains no failures. -/
+theorem failuresBeforeSuccess_eq_zero_iff (s : Finset ℕ) {r : ℕ} (hr : r ≤ s.card) :
+    s.failuresBeforeSuccess r = 0 ↔ range r ⊆ s := by
+  rw [← Nat.le_zero, failuresBeforeSuccess_le_iff _ hr, zero_add]
+  constructor
+  · intro h
+    have he : s ∩ range r = range r :=
+      eq_of_subset_of_card_le inter_subset_right (by simpa using h)
+    exact inter_eq_right.mp he
+  · intro h
+    rw [inter_eq_right.mpr h, card_range]
+
 end Finset
