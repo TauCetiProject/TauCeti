@@ -116,7 +116,7 @@ private theorem exists_ringEquiv_stalkIdeal_blowupTransform {p : X} (hp : IsClos
 /-- Over a closed point `p` of the support at which the ideal has order `r`, the points of the
 support of the transform over `p` have smaller colength, and the other points have the colength,
 regularity and dimension of their images. -/
-private theorem blowupTransform_step [IsLocallyNoetherian X] {I : X.IdealSheafData}
+private theorem blowupTransform_step {I : X.IdealSheafData}
     (hI : IsRegularSurfaceCosupported I) {p : X} (hp : p ∈ I.support) {r : ℕ} (hr0 : r ≠ 0)
     (hr : I.stalkIdeal p ≤ maximalIdeal (X.presheaf.stalk p) ^ r)
     (hr' : ¬ I.stalkIdeal p ≤ maximalIdeal (X.presheaf.stalk p) ^ (r + 1))
@@ -187,7 +187,7 @@ private theorem isRegularSurfaceCosupported_blowupTransform [IsLocallyNoetherian
 /-- **The induction measure drops.** Blowing up a point of the support at which the colength
 attains its maximum `N` lowers the number of points of colength `N`, without creating points of
 larger colength. -/
-private theorem ncard_lt_of_blowupTransform [IsLocallyNoetherian X] {I : X.IdealSheafData}
+private theorem ncard_lt_of_blowupTransform {I : X.IdealSheafData}
     (hI : IsRegularSurfaceCosupported I) {N : ℕ} (hN : ∀ x ∈ I.support, colength I x ≤ N)
     {p : X} (hp : p ∈ I.support) (hpN : colength I p = N) {r : ℕ} (hr0 : r ≠ 0)
     (hr : I.stalkIdeal p ≤ maximalIdeal (X.presheaf.stalk p) ^ r)
@@ -237,7 +237,7 @@ private def IsPrincipalizable (I : X.IdealSheafData) : Prop :=
 
 /-- **One quadratic transformation.** If the transform of `I` at a point of its support, of order
 the order of `I` there, can be principalized, then so can `I`. -/
-private theorem isPrincipalizable_of_blowupTransform [IsLocallyNoetherian X]
+private theorem isPrincipalizable_of_blowupTransform
     {I : X.IdealSheafData} (hI : IsRegularSurfaceCosupported I) {p : X} (hp : p ∈ I.support)
     {r : ℕ} (hr : I.stalkIdeal p ≤ maximalIdeal (X.presheaf.stalk p) ^ r)
     (h : IsPrincipalizable

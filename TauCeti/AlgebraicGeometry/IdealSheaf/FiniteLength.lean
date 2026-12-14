@@ -65,15 +65,30 @@ theorem isClosed_singleton_of_isLocallyArtinian [IsLocallyArtinian I.subscheme]
   simpa only [Set.image_singleton] using
     I.subschemeι.isClosedEmbedding.isClosedMap _ (isClosed_singleton (x := z))
 
-/-- On a locally Noetherian scheme, finite colength at every point of the support makes these
-points closed. -/
-theorem isClosed_singleton_of_length_stalkIdeal_lt_top [IsLocallyNoetherian X]
+/-- Finite colength at every point of the support makes these points closed. -/
+theorem isClosed_singleton_of_length_stalkIdeal_lt_top
     (h : ∀ x ∈ I.support,
       Module.length (X.presheaf.stalk x) (X.presheaf.stalk x ⧸ I.stalkIdeal x) < ⊤)
     {x : X} (hx : x ∈ I.support) : IsClosed ({x} : Set X) := by
-  have := LocallyOfFiniteType.isLocallyNoetherian I.subschemeι
-  have := I.isLocallyArtinian_subscheme_of_length_stalkIdeal_lt_top h
-  exact I.isClosed_singleton_of_isLocallyArtinian hx
+  have hdim (z : I.subscheme) : Order.coheight z ≤ (0 : ℕ) := by
+    have hz : I.subschemeι z ∈ I.support := by
+      rw [← SetLike.mem_coe, ← I.range_subschemeι]
+      exact Set.mem_range_self z
+    have hlen : Module.length (I.subscheme.presheaf.stalk z)
+        (I.subscheme.presheaf.stalk z) < ⊤ := by
+      rw [I.subschemeι.length_stalk_of_isClosedImmersion, I.ker_subschemeι]
+      exact h _ hz
+    have := (isFiniteLength_iff_isNoetherian_isArtinian.mp
+      (Module.length_ne_top_iff.mp hlen.ne)).2
+    have hzero := Ring.krullDimLE_iff.mp (inferInstance : Ring.KrullDimLE 0
+      (I.subscheme.presheaf.stalk z))
+    rw [ringKrullDim_stalk_eq_coheight] at hzero
+    exact_mod_cast hzero
+  obtain ⟨z, rfl⟩ : x ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
+  have hclosed := TauCeti.isClosed_singleton_of_forall_coheight_le_of_coheight_eq
+    hdim (le_antisymm (hdim z) zero_le)
+  simpa only [Set.image_singleton] using
+    I.subschemeι.isClosedEmbedding.isClosedMap _ hclosed
 
 /-- **The order at a point of finite colength.** At a point of the support where the ideal sheaf
 has finite colength and the Noetherian local ring has positive dimension, the order of the ideal
