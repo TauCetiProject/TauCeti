@@ -287,9 +287,8 @@ theorem TranslationEigenbasis.exists_twistedCoordinate_isBoundedAtImInfty {d : �
       ∀ τ : ℍ, Y ≤ τ.im → ‖F τ‖ ≤ C * Real.exp (A * τ.im))
     (j : Fin d) :
     ∃ n : ℤ, IsBoundedAtImInfty (E.twistedCoordinate F j n) := by
-  obtain ⟨A, C, Y, hA, hC, hbound⟩ := hbound
+  obtain ⟨A, C, Y, _, hC, hbound⟩ := hbound
   obtain ⟨n, hn⟩ := exists_int_le (-E.shift j - A / (2 * Real.pi))
-  have hpi : 0 < 2 * Real.pi := by positivity
   have hr : E.shift j + (n : ℝ) ≤ -A / (2 * Real.pi) := by
     calc
       E.shift j + (n : ℝ) = (n : ℝ) + E.shift j := by ring
@@ -454,7 +453,7 @@ theorem TranslationEigenbasis.exists_opNorm_modularBlockWord_inv_le {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ) :
     ∃ B : ℝ, 1 ≤ B ∧ ∀ ns : List ℤ,
       ‖(ρ (modularBlockWord ns)⁻¹).toContinuousLinearMap‖ ≤ B ^ ns.length := by
-  obtain ⟨C, hC, hT⟩ := E.exists_opNorm_map_zpow_le
+  obtain ⟨C, _, hT⟩ := E.exists_opNorm_map_zpow_le
   let B := max 1 (C * ‖(ρ S⁻¹).toContinuousLinearMap‖)
   have hB : 1 ≤ B := le_max_left _ _
   have hB0 : 0 ≤ B := zero_le_one.trans hB
@@ -548,7 +547,7 @@ theorem abs_centeredReduceStep_lt (A : FixedDetMatrix (Fin 2) ℤ 1)
   have hhalf := two_mul_abs_centeredReduceStep_le A h
   have hpos : 0 < |A.val 1 0| := abs_pos.mpr h
   have hnew : 0 ≤ |(centeredReduceStep A).val 1 0| := abs_nonneg _
-  linarith
+  linarith [hnew]
 
 /-- Natural-number form of the centered-step halving estimate. -/
 theorem two_mul_natAbs_centeredReduceStep_le (A : FixedDetMatrix (Fin 2) ℤ 1)
@@ -790,7 +789,7 @@ theorem TranslationEigenbasis.shift_add_canonicalOffset_nonneg {d : ℕ}
   have hceil : -E.shift j ≤ (⌈-E.shift j⌉ : ℤ) := Int.le_ceil _
   rw [canonicalOffset, Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast]
   have hj : 0 ≤ ((j : ℕ) : ℝ) := by positivity
-  linarith
+  linarith [hj]
 
 /-- The canonical frequency for coordinate `j` lies at or above `2j`. -/
 theorem TranslationEigenbasis.two_mul_le_canonicalFrequency {d : ℕ}
@@ -886,8 +885,9 @@ theorem TranslationEigenbasis.det_canonicalCuspBase_add_two_pow_ne_zero {d : ℕ
 noncomputable def TranslationEigenbasis.canonicalCuspSample {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (_E : TranslationEigenbasis ρ) (j : Fin d) : ℍ :=
   ⟨(((j : ℕ) + 2 : ℝ) : ℂ) * Complex.I, by
-    simp
-    positivity⟩
+    have hj : 0 < ((j : ℕ) + 2 : ℝ) := by positivity
+    simpa only [mul_im, ofReal_re, Complex.I_im, mul_one, ofReal_im, Complex.I_re, zero_mul,
+      add_zero] using hj⟩
 
 /-- A primitive integral bottom row.  This is the concrete index set for the left cosets of the
 translation subgroup that occur in the Poincare series. -/
@@ -906,8 +906,8 @@ def primitiveBottomRowNegOne : PrimitiveBottomRow :=
 
 /-- The only primitive rows with vanishing lower-left entry are the two horizontal rows. -/
 theorem PrimitiveBottomRow.eq_one_or_negOne_of_apply_zero (cd : PrimitiveBottomRow)
-    (hc : cd.1 0 = 0) : cd = primitiveBottomRowOne ∨ cd = primitiveBottomRowNegOne := by
-  have hd : IsUnit (cd.1 1) := by
+    (hc : cd.val 0 = 0) : cd = primitiveBottomRowOne ∨ cd = primitiveBottomRowNegOne := by
+  have hd : IsUnit (cd.val 1) := by
     apply isCoprime_zero_left.mp
     rw [← hc]
     exact cd.property
@@ -922,24 +922,24 @@ theorem PrimitiveBottomRow.eq_one_or_negOne_of_apply_zero (cd : PrimitiveBottomR
     fin_cases i <;> simp [primitiveBottomRowNegOne, hc, hd]
 
 /-- A primitive bottom row is nonzero. -/
-theorem PrimitiveBottomRow.ne_zero (cd : PrimitiveBottomRow) : cd.1 ≠ 0 := by
+theorem PrimitiveBottomRow.ne_zero (cd : PrimitiveBottomRow) : cd.val ≠ 0 := by
   intro h
-  have h0 : cd.1 0 = 0 := by simpa using congrFun h (0 : Fin 2)
-  have h1 : cd.1 1 = 0 := by simpa using congrFun h (1 : Fin 2)
+  have h0 : cd.val 0 = 0 := by simpa using congrFun h (0 : Fin 2)
+  have h1 : cd.val 1 = 0 := by simpa using congrFun h (1 : Fin 2)
   have hc := cd.property
   rw [h0, h1] at hc
   exact not_isCoprime_zero_zero hc
 
 /-- The norm of a primitive bottom row is positive. -/
-theorem PrimitiveBottomRow.norm_pos (cd : PrimitiveBottomRow) : 0 < ‖cd.1‖ :=
+theorem PrimitiveBottomRow.norm_pos (cd : PrimitiveBottomRow) : 0 < ‖cd.val‖ :=
   norm_pos_iff.mpr cd.ne_zero
 
 /-- Absorbing integral polynomial growth into an integral denominator weight gives the expected
 real decay exponent. -/
 theorem PrimitiveBottomRow.zpow_mul_pow_eq_rpow_sub (cd : PrimitiveBottomRow)
     (k : ℤ) (m : ℕ) :
-    ‖cd.1‖ ^ (-k) * ‖cd.1‖ ^ m =
-      ‖cd.1‖ ^ (-((k : ℝ) - (m : ℝ))) := by
+    ‖cd.val‖ ^ (-k) * ‖cd.val‖ ^ m =
+      ‖cd.val‖ ^ (-((k : ℝ) - (m : ℝ))) := by
   rw [← Real.rpow_intCast, ← Real.rpow_natCast]
   rw [← Real.rpow_add cd.norm_pos]
   congr 1
@@ -955,21 +955,21 @@ which is the form needed when it is absorbed into a sufficiently large integral 
 def HasPolynomialCompletionGrowth {d : ℕ}
     (ρ : FullModularGroupRepresentation d) (m : ℕ) (C : ℝ) : Prop :=
   0 ≤ C ∧ ∀ cd : PrimitiveBottomRow,
-    ‖(ρ cd.completion⁻¹).toContinuousLinearMap‖ ≤ C * ‖cd.1‖ ^ m
+    ‖(ρ cd.completion⁻¹).toContinuousLinearMap‖ ≤ C * ‖cd.val‖ ^ m
 
 @[simp]
 theorem PrimitiveBottomRow.completion_apply_one_zero (cd : PrimitiveBottomRow) :
-    cd.completion 1 0 = cd.1 0 :=
-  (Classical.choose_spec (cd.property.exists_SL2_row 1)).1
+    cd.completion 1 0 = cd.val 0 :=
+  (Classical.choose_spec (cd.property.exists_SL2_row 1)).left
 
 @[simp]
 theorem PrimitiveBottomRow.completion_apply_one_one (cd : PrimitiveBottomRow) :
-    cd.completion 1 1 = cd.1 1 :=
-  (Classical.choose_spec (cd.property.exists_SL2_row 1)).2
+    cd.completion 1 1 = cd.val 1 :=
+  (Classical.choose_spec (cd.property.exists_SL2_row 1)).right
 
 @[simp]
 theorem PrimitiveBottomRow.completion_inv_apply_one_zero (cd : PrimitiveBottomRow) :
-    cd.completion⁻¹ 1 0 = -cd.1 0 := by
+    cd.completion⁻¹ 1 0 = -cd.val 0 := by
   change Matrix.adjugate (cd.completion : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = _
   rw [Matrix.adjugate_fin_two]
   simp
@@ -982,33 +982,33 @@ theorem TranslationEigenbasis.exists_polynomialCompletionGrowth {d : ℕ}
   obtain ⟨m, C, hC, hbound⟩ := E.exists_opNorm_polynomial_lowerLeft_le
   refine ⟨m, C * 2 ^ m, mul_nonneg hC (pow_nonneg (by norm_num) _), ?_⟩
   intro cd
-  have hcoord : ((Int.natAbs (cd.1 0) : ℕ) : ℝ) ≤ ‖cd.1‖ := by
-    have h := norm_le_pi_norm cd.1 (0 : Fin 2)
+  have hcoord : ((Int.natAbs (cd.val 0) : ℕ) : ℝ) ≤ ‖cd.val‖ := by
+    have h := norm_le_pi_norm cd.val (0 : Fin 2)
     rw [Int.norm_eq_abs] at h
     calc
-      ((Int.natAbs (cd.1 0) : ℕ) : ℝ) = ((|cd.1 0| : ℤ) : ℝ) := Nat.cast_natAbs _
-      _ = |((cd.1 0 : ℤ) : ℝ)| := Int.cast_abs
-      _ ≤ ‖cd.1‖ := h
-  have hnorm_one : (1 : ℝ) ≤ ‖cd.1‖ := by
-    obtain ⟨i, hi⟩ : ∃ i, cd.1 i ≠ 0 := by
+      ((Int.natAbs (cd.val 0) : ℕ) : ℝ) = ((|cd.val 0| : ℤ) : ℝ) := Nat.cast_natAbs _
+      _ = |((cd.val 0 : ℤ) : ℝ)| := Int.cast_abs
+      _ ≤ ‖cd.val‖ := h
+  have hnorm_one : (1 : ℝ) ≤ ‖cd.val‖ := by
+    obtain ⟨i, hi⟩ : ∃ i, cd.val i ≠ 0 := by
       by_contra h
       apply cd.ne_zero
       funext i
       by_contra hi
       exact h ⟨i, hi⟩
-    have hnat : 1 ≤ Int.natAbs (cd.1 i) := (Int.natAbs_pos.mpr hi)
-    have hcoord_i : ((Int.natAbs (cd.1 i) : ℕ) : ℝ) ≤ ‖cd.1‖ := by
-      have h := norm_le_pi_norm cd.1 i
+    have hnat : 1 ≤ Int.natAbs (cd.val i) := (Int.natAbs_pos.mpr hi)
+    have hcoord_i : ((Int.natAbs (cd.val i) : ℕ) : ℝ) ≤ ‖cd.val‖ := by
+      have h := norm_le_pi_norm cd.val i
       rw [Int.norm_eq_abs] at h
       calc
-        ((Int.natAbs (cd.1 i) : ℕ) : ℝ) = ((|cd.1 i| : ℤ) : ℝ) := Nat.cast_natAbs _
-        _ = |((cd.1 i : ℤ) : ℝ)| := Int.cast_abs
-        _ ≤ ‖cd.1‖ := h
-    have hnatR : (1 : ℝ) ≤ ((Int.natAbs (cd.1 i) : ℕ) : ℝ) := by exact_mod_cast hnat
+        ((Int.natAbs (cd.val i) : ℕ) : ℝ) = ((|cd.val i| : ℤ) : ℝ) := Nat.cast_natAbs _
+        _ = |((cd.val i : ℤ) : ℝ)| := Int.cast_abs
+        _ ≤ ‖cd.val‖ := h
+    have hnatR : (1 : ℝ) ≤ ((Int.natAbs (cd.val i) : ℕ) : ℝ) := by exact_mod_cast hnat
     exact hnatR.trans hcoord_i
   have hbase :
       ((max 1 (2 * Int.natAbs (cd.completion⁻¹ 1 0)) : ℕ) : ℝ) ≤
-        2 * ‖cd.1‖ := by
+        2 * ‖cd.val‖ := by
     rw [cd.completion_inv_apply_one_zero, Int.natAbs_neg, Nat.cast_max,
       Nat.cast_one, Nat.cast_mul, Nat.cast_ofNat]
     exact max_le (by linarith) (mul_le_mul_of_nonneg_left hcoord (by norm_num))
@@ -1016,52 +1016,52 @@ theorem TranslationEigenbasis.exists_polynomialCompletionGrowth {d : ℕ}
     ‖(ρ cd.completion⁻¹).toContinuousLinearMap‖ ≤
         C * ((max 1 (2 * Int.natAbs (cd.completion⁻¹ 1 0)) : ℕ) : ℝ) ^ m :=
       hbound cd.completion⁻¹
-    _ ≤ C * (2 * ‖cd.1‖) ^ m := by gcongr
-    _ = (C * 2 ^ m) * ‖cd.1‖ ^ m := by rw [mul_pow]; ring
+    _ ≤ C * (2 * ‖cd.val‖) ^ m := by gcongr
+    _ = (C * 2 ^ m) * ‖cd.val‖ ^ m := by rw [mul_pow]; ring
 
 /-- The automorphy denominator of the chosen completion only depends on its primitive bottom
 row. -/
 theorem PrimitiveBottomRow.denom_completion (cd : PrimitiveBottomRow) (τ : ℍ) :
-    denom cd.completion τ = (cd.1 0 : ℂ) * (τ : ℂ) + cd.1 1 := by
+    denom cd.completion τ = (cd.val 0 : ℂ) * (τ : ℂ) + cd.val 1 := by
   simp [denom]
 
 /-- At every canonical sampling point above height one, every nonhorizontal primitive row has
 automorphy denominator of norm strictly greater than one. -/
 theorem PrimitiveBottomRow.one_lt_norm_denom_completion_canonicalCuspSample {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
-    (cd : PrimitiveBottomRow) (hc : cd.1 0 ≠ 0) (j : Fin d) :
+    (cd : PrimitiveBottomRow) (hc : cd.val 0 ≠ 0) (j : Fin d) :
     1 < ‖denom cd.completion (E.canonicalCuspSample j)‖ := by
   rw [← Complex.one_lt_normSq_iff, cd.denom_completion]
-  have hcabsZ : (1 : ℤ) ≤ |cd.1 0| := Int.one_le_abs hc
-  have hcabsR : (1 : ℝ) ≤ |((cd.1 0 : ℤ) : ℝ)| := by exact_mod_cast hcabsZ
+  have hcabsZ : (1 : ℤ) ≤ |cd.val 0| := Int.one_le_abs hc
+  have hcabsR : (1 : ℝ) ≤ |((cd.val 0 : ℤ) : ℝ)| := by exact_mod_cast hcabsZ
   have hj : (2 : ℝ) ≤ ((j : ℕ) + 2 : ℕ) := by exact_mod_cast (Nat.le_add_left 2 j)
   have hy : (0 : ℝ) ≤ ((j : ℕ) + 2 : ℕ) := by positivity
   have hprod : (2 : ℝ) ≤
-      |((cd.1 0 : ℤ) : ℝ)| * (((j : ℕ) + 2 : ℕ) : ℝ) := by
+      |((cd.val 0 : ℤ) : ℝ)| * (((j : ℕ) + 2 : ℕ) : ℝ) := by
     calc
       (2 : ℝ) = 1 * 2 := by ring
-      _ ≤ |((cd.1 0 : ℤ) : ℝ)| * (((j : ℕ) + 2 : ℕ) : ℝ) :=
+      _ ≤ |((cd.val 0 : ℤ) : ℝ)| * (((j : ℕ) + 2 : ℕ) : ℝ) :=
         mul_le_mul hcabsR hj (by norm_num) (abs_nonneg _)
-  have him : (((cd.1 0 : ℂ) * (E.canonicalCuspSample j : ℂ) + cd.1 1)).im =
-      ((cd.1 0 : ℤ) : ℝ) * (((j : ℕ) + 2 : ℕ) : ℝ) := by
+  have him : (((cd.val 0 : ℂ) * (E.canonicalCuspSample j : ℂ) + cd.val 1)).im =
+      ((cd.val 0 : ℤ) : ℝ) * (((j : ℕ) + 2 : ℕ) : ℝ) := by
     simp [TranslationEigenbasis.canonicalCuspSample]
   rw [Complex.normSq_apply, him]
   have himsq : (4 : ℝ) ≤
-      (((cd.1 0 : ℤ) : ℝ) * (((j : ℕ) + 2 : ℕ) : ℝ)) ^ 2 := by
+      (((cd.val 0 : ℤ) : ℝ) * (((j : ℕ) + 2 : ℕ) : ℝ)) ^ 2 := by
     have habs :
-        |((cd.1 0 : ℤ) : ℝ) * (((j : ℕ) + 2 : ℕ) : ℝ)| =
-          |((cd.1 0 : ℤ) : ℝ)| * (((j : ℕ) + 2 : ℕ) : ℝ) := by
+        |((cd.val 0 : ℤ) : ℝ) * (((j : ℕ) + 2 : ℕ) : ℝ)| =
+          |((cd.val 0 : ℤ) : ℝ)| * (((j : ℕ) + 2 : ℕ) : ℝ) := by
       rw [abs_mul, abs_of_nonneg hy]
-    nlinarith [sq_abs (((cd.1 0 : ℤ) : ℝ) * (((j : ℕ) + 2 : ℕ) : ℝ))]
+    nlinarith [sq_abs (((cd.val 0 : ℤ) : ℝ) * (((j : ℕ) + 2 : ℕ) : ℝ))]
   nlinarith [sq_nonneg
-    (((cd.1 0 : ℂ) * (E.canonicalCuspSample j : ℂ) + cd.1 1).re)]
+    (((cd.val 0 : ℂ) * (E.canonicalCuspSample j : ℂ) + cd.val 1).re)]
 
 /-- Every primitive-row denominator has norm at least one at a canonical sample. -/
 theorem PrimitiveBottomRow.one_le_norm_denom_completion_canonicalCuspSample {d : ℕ}
     {ρ : FullModularGroupRepresentation d} (E : TranslationEigenbasis ρ)
     (cd : PrimitiveBottomRow) (j : Fin d) :
     1 ≤ ‖denom cd.completion (E.canonicalCuspSample j)‖ := by
-  by_cases hc : cd.1 0 = 0
+  by_cases hc : cd.val 0 = 0
   · rcases cd.eq_one_or_negOne_of_apply_zero hc with rfl | rfl <;>
       simp [PrimitiveBottomRow.denom_completion, primitiveBottomRowOne,
         primitiveBottomRowNegOne]
@@ -1070,28 +1070,28 @@ theorem PrimitiveBottomRow.one_le_norm_denom_completion_canonicalCuspSample {d :
 /-- Right multiplication by a modular-group element permutes primitive bottom rows. -/
 noncomputable def PrimitiveBottomRow.rightMul (γ : SL(2, ℤ)) :
     PrimitiveBottomRow ≃ PrimitiveBottomRow where
-  toFun cd := ⟨cd.1 ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ), cd.property.vecMulSL γ⟩
-  invFun cd := ⟨cd.1 ᵥ* (γ⁻¹ : SL(2, ℤ)).1, cd.property.vecMulSL γ⁻¹⟩
+  toFun cd := ⟨cd.val ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ), cd.property.vecMulSL γ⟩
+  invFun cd := ⟨cd.val ᵥ* (γ⁻¹ : SL(2, ℤ)).val, cd.property.vecMulSL γ⁻¹⟩
   left_inv cd := by
     apply Subtype.ext
-    change (cd.1 ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) ᵥ*
-      (γ⁻¹ : SL(2, ℤ)).1 = cd.1
+    change (cd.val ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) ᵥ*
+      (γ⁻¹ : SL(2, ℤ)).val = cd.val
     rw [Matrix.vecMul_vecMul]
-    have hmat : (γ : Matrix (Fin 2) (Fin 2) ℤ) * (γ⁻¹ : SL(2, ℤ)).1 = 1 := by
+    have hmat : (γ : Matrix (Fin 2) (Fin 2) ℤ) * (γ⁻¹ : SL(2, ℤ)).val = 1 := by
       exact congrArg (fun g : SL(2, ℤ) ↦ (g : Matrix (Fin 2) (Fin 2) ℤ))
         (mul_inv_cancel γ)
     rw [hmat]
-    exact Matrix.vecMul_one cd.1
+    exact Matrix.vecMul_one cd.val
   right_inv cd := by
     apply Subtype.ext
-    change (cd.1 ᵥ* (γ⁻¹ : SL(2, ℤ)).1) ᵥ*
-      (γ : Matrix (Fin 2) (Fin 2) ℤ) = cd.1
+    change (cd.val ᵥ* (γ⁻¹ : SL(2, ℤ)).val) ᵥ*
+      (γ : Matrix (Fin 2) (Fin 2) ℤ) = cd.val
     rw [Matrix.vecMul_vecMul]
-    have hmat : (γ⁻¹ : SL(2, ℤ)).1 * (γ : Matrix (Fin 2) (Fin 2) ℤ) = 1 := by
+    have hmat : (γ⁻¹ : SL(2, ℤ)).val * (γ : Matrix (Fin 2) (Fin 2) ℤ) = 1 := by
       exact congrArg (fun g : SL(2, ℤ) ↦ (g : Matrix (Fin 2) (Fin 2) ℤ))
         (inv_mul_cancel γ)
     rw [hmat]
-    exact Matrix.vecMul_one cd.1
+    exact Matrix.vecMul_one cd.val
 
 /-- Two determinant-one completions of the same primitive bottom row differ by a unique kind of
 translation on the left.  Existence is all that the Poincare reindexing argument needs. -/
