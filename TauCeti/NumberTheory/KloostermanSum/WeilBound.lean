@@ -30,9 +30,9 @@ characteristic and for `a, b ≠ 0` this file proves more: the two reciprocal ro
 In odd characteristic the proof is Stepanov's elementary method. By
 `TauCeti.abs_natCard_pow_sub_eq_mul_add_div_sub_le`, the curve `y ^ q - y = a z + b / z` has
 `#E - 1 + O(√#E)` points with `z ≠ 0` over every finite extension `E` of `F`, with an implied
-constant depending only on `q`. Character orthogonality writes the error term as minus the sum of
-the lifted Kloosterman sums of the characters `ψ_t(x) = ψ(t x)`, `t ∈ Fˣ`. If `E` has degree `n`
-over `F`, the lifting relation turns this into the sum of the `n`-th powers of the reciprocal
+constant depending only on `q`. Character orthogonality writes the error term as the sum of the
+lifted Kloosterman sums of the characters `ψ_t(x) = ψ(t x)`, `t ∈ Fˣ`. If `E` has degree `n` over
+`F`, the lifting relation turns this into minus the sum of the `n`-th powers of the reciprocal
 roots of the `L`-polynomials of the sums `K(1, ψ_t; a, b)`. Since the bound holds for every `n`,
 the power-sum lemma bounds every reciprocal root by `√q`, and the product `ω₁ ω₂ = q` forces
 equality. In characteristic two the bound is `TauCeti.norm_kloostermanSum_one_le_of_char_two`.
