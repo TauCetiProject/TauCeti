@@ -35,8 +35,9 @@ universe u v w
 variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
   [LE I] (i : I)
 
-/-- The standard quotient is supported on the lower set of its label. -/
-@[simp]
+/-- The standard quotient is supported on the lower set of its label.
+Simplify before set membership reduces the goal to the general trace-quotient test. -/
+@[simp↓]
 theorem supportedOn_standardQuotient :
     D.supportedOn {j | j ≤ i} (standardQuotient D.P i) :=
   (D.supportedOn_iff _ _).2 fun j hj ↦ hom_standardQuotient_eq_zero D.P i j hj

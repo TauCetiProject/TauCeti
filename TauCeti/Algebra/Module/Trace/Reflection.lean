@@ -121,8 +121,9 @@ noncomputable def traceQuotientAdjunction :
         intro M N N' f g
         simp only [traceQuotientReflectorHomEquiv_apply, Functor.map_comp, Category.assoc] }
 
-/-- The reflection Hom equivalence precomposes the included morphism with the projection. -/
-@[simp]
+/-- The reflection Hom equivalence precomposes the included morphism with the projection.
+Simplify before the inclusion rewrites the target of the Hom equivalence. -/
+@[simp↓]
 theorem traceQuotientAdjunction_homEquiv_apply (M : ModuleCat.{v} R)
     (N : (ofObj P).rightOrthogonal.FullSubcategory) (f : (traceQuotientReflector P).obj M ⟶ N) :
     (traceQuotientAdjunction P).homEquiv M N f = traceQuotientπ P M ≫
