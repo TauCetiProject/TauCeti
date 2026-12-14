@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.RootsOfUnity.NthRoots
 
@@ -31,9 +33,6 @@ The resultant and the discriminant are Mathlib's `Polynomial.resultant` and `Pol
 * `Polynomial.resultant_X_pow_sub_C_X_pow_sub_C`: the resultant of two binomials.
 * `Polynomial.discr_X_pow_add_C_mul_X_pow_add_C`: Swan's formula.
 * `Polynomial.discr_X_pow_add_C_mul_X_add_C`: the case `k = 1` of Swan's formula.
-* `Polynomial.monic_X_pow_add_C_mul_X_pow_add_C`,
-  `Polynomial.natDegree_X_pow_add_C_mul_X_pow_add_C`: for `k < n`, the trinomial
-  `Xⁿ + a Xᵏ + b` is monic of degree `n`.
 
 ## Implementation notes
 
@@ -65,28 +64,6 @@ public section
 open Finset Polynomial
 
 namespace Polynomial
-
-section Semiring
-
-variable {R : Type*} [Semiring R]
-
-/-- For `k < n`, the trinomial `Xⁿ + a Xᵏ + b` is monic. -/
-theorem monic_X_pow_add_C_mul_X_pow_add_C {n k : ℕ} (hkn : k < n) (a b : R) :
-    (X ^ n + C a * X ^ k + C b).Monic := by
-  nontriviality R
-  rw [add_assoc]
-  refine monic_X_pow_add (lt_of_le_of_lt (b := (k : WithBot ℕ)) (by compute_degree!) ?_)
-  exact_mod_cast hkn
-
-/-- For `k < n`, the trinomial `Xⁿ + a Xᵏ + b` over a nontrivial semiring has degree `n`. -/
-theorem natDegree_X_pow_add_C_mul_X_pow_add_C [Nontrivial R] {n k : ℕ} (hkn : k < n)
-    (a b : R) : (X ^ n + C a * X ^ k + C b).natDegree = n := by
-  have hlt : (C a * X ^ k + C b).degree < (X ^ n : R[X]).degree :=
-    lt_of_le_of_lt (b := (k : WithBot ℕ)) (by compute_degree!)
-      (by rw [degree_X_pow]; exact_mod_cast hkn)
-  rw [add_assoc, natDegree_add_eq_left_of_degree_lt hlt, natDegree_X_pow]
-
-end Semiring
 
 /-! ### The universal ring `ℤ[a, b]` -/
 
@@ -134,7 +111,7 @@ private theorem neg_one_pow_div_gcd_mul_neg_one_pow_gcd {R : Type*} [CommRing R]
   have hpar := (even_add_gcd_add_mul r s).neg_one_pow (α := R)
   rw [pow_add] at hpar
   have hsq : ((-1 : R) ^ ((r + 1) * s)) ^ 2 = 1 := by
-    rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+    rw [sq, TauCeti.neg_one_pow_mul_neg_one_pow]
   rw [mul_pow, ← pow_mul, Nat.div_mul_cancel (Nat.gcd_dvd_left r s), ← pow_add]
   linear_combination (-1 : R) ^ ((r + 1) * s) * hpar - (-1 : R) ^ (r + r.gcd s) * hsq
 
@@ -148,9 +125,7 @@ theorem resultant_X_pow_sub_C_X_pow_sub_C {R : Type*} [CommRing R] (a b : R) (r 
   rcases Nat.eq_zero_or_pos r with rfl | hr
   · rcases Nat.eq_zero_or_pos s with rfl | hs
     · simp
-    · rw [resultant_zero_left_deg, Nat.gcd_zero_left, Nat.div_self hs, Nat.zero_div, pow_one,
-        pow_zero, zero_add, one_mul, ← mul_pow, neg_one_mul, neg_sub]
-      simp
+    · simp [resultant_zero_left_deg, Nat.div_self hs, ← mul_pow]
   have hA : resultant (X ^ r - C (MvPolynomial.X 0))
       (X ^ s - C (MvPolynomial.X 1) : (MvPolynomial (Fin 2) ℤ)[X]) r s =
       (-1) ^ ((r + 1) * s) * (MvPolynomial.X 0 ^ (s / r.gcd s) -
@@ -230,7 +205,7 @@ private theorem mul_prod_roots_eval_derivative {K : Type*} [Field K] [IsAlgClose
       simp only [hf_def, coeff_add, coeff_X_pow, coeff_C_mul, coeff_C_zero,
         ite_eq_right (by omega : ¬0 = n), ite_eq_right (by omega : ¬0 = k), mul_zero, zero_add]
     rw [hdeg, hcoeff] at this
-    rw [this, ← mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
+    rw [this, ← mul_assoc, TauCeti.neg_one_pow_mul_neg_one_pow, one_mul]
   have h3 (α : K) (hα : α ∈ f.roots) :
       α * eval α (derivative f) = -(c * eval α (X ^ k - C γ)) := by
     have hr := ((mem_roots hmon.ne_zero).1 hα).eq_zero
@@ -303,7 +278,8 @@ private theorem swan_identity {K : Type*} [Field K] [CharZero K] {n k : ℕ} (hk
       rw [hj, mul_pow, mul_pow, pow_add]; ring
     rw [h1, hcs, hcγ, hc_def, hj]
     ring
-  have hsq : ((-1 : K) ^ n₁) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+  have hsq : ((-1 : K) ^ n₁) ^ 2 = 1 := by
+    rw [sq, TauCeti.neg_one_pow_mul_neg_one_pow]
   have e1 : c ^ n = (c ^ n₁) ^ d := by rw [hn, mul_comm, pow_mul]
   have e2 : (-1 : K) ^ (k * n) = ((-1) ^ (k₁ * d * n₁)) ^ d := by
     rw [← pow_mul, hk, hn]; ring_nf
@@ -371,7 +347,7 @@ private theorem discr_X_pow_add_C_mul_X_pow_add_C_univ {n k : ℕ} (hk : 0 < k) 
           (k : UnivField) ^ (k / n.gcd k) * a ^ (n / n.gcd k)) ^ n.gcd k) := by
     rw [hT, h5, mul_comm n k, halg, ← mul_assoc, ← pow_succ', Nat.sub_add_cancel hk]
   have hS : ((-1 : UnivField) ^ (n * (n - 1) / 2)) ^ 2 = 1 := by
-    rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+    rw [sq, TauCeti.neg_one_pow_mul_neg_one_pow]
   linear_combination (-1 : UnivField) ^ (n * (n - 1) / 2) * mul_left_cancel₀ hb hP -
     (-1 : UnivField) ^ (n * (n - 1) / 2) * h1 - f.discr * hS
 

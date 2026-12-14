@@ -31,6 +31,8 @@ lowering it by the degree of `e`.
 `Polynomial.natDegree_multiset_prod_X_sub_C_le` bounds the degree of a product of `card s` monic
 linear factors by `card s` over any commutative ring, without the nontriviality that Mathlib's
 `Polynomial.natDegree_multiset_prod_X_sub_C_eq_card` needs.
+The monicity and degree lemmas for `X ^ n + C a * X ^ k + C b` with `k < n` are adapted from
+B. Braams, `lean-POLY`, `POLY/Resultant/Trinomial.lean` (<https://github.com/bjbraams/lean-POLY>).
 `Polynomial.natDegree_X_pow_add_C_mul_X_add_C` reads off the degree of the trinomial
 `X ^ n + C a * X + C b` for `2 ≤ n`, and `Polynomial.natDegree_comp_C_mul_X_add_C` shows
 that an affine substitution `X ↦ a X + b` with `a ≠ 0` keeps the degree, while
@@ -177,12 +179,28 @@ theorem _root_.Polynomial.prod_one_sub_C_mul_X_ne_zero {ι S : Type*} [CommRing 
     (s : Finset ι) (a : ι → S) : ∏ i ∈ s, (1 - C (a i) * X) ≠ 0 := fun h ↦ by
   simpa [h] using coeff_zero_prod_one_sub_C_mul_X s a
 
+/-- For `k < n`, the trinomial `Xⁿ + a Xᵏ + b` over a nontrivial semiring has degree `n`. -/
+theorem _root_.Polynomial.natDegree_X_pow_add_C_mul_X_pow_add_C [Nontrivial R] {n k : ℕ}
+    (hkn : k < n) (a b : R) : (X ^ n + C a * X ^ k + C b).natDegree = n := by
+  have hlt : (C a * X ^ k + C b).degree < (X ^ n : R[X]).degree :=
+    lt_of_le_of_lt (b := (k : WithBot ℕ))
+      (degree_add_le_of_degree_le (degree_C_mul_X_pow_le k a)
+        (degree_C_le.trans (by exact_mod_cast Nat.zero_le k)))
+      (by rw [degree_X_pow]; exact_mod_cast hkn)
+  rw [add_assoc, natDegree_add_eq_left_of_degree_lt hlt, natDegree_X_pow]
+
+/-- For `k < n`, the trinomial `Xⁿ + a Xᵏ + b` is monic. -/
+theorem _root_.Polynomial.monic_X_pow_add_C_mul_X_pow_add_C {n k : ℕ} (hkn : k < n)
+    (a b : R) : (X ^ n + C a * X ^ k + C b).Monic := by
+  nontriviality R
+  rw [Monic, leadingCoeff, natDegree_X_pow_add_C_mul_X_pow_add_C hkn]
+  have hn : 0 < n := (Nat.zero_le k).trans_lt hkn
+  simp [coeff_C_mul, coeff_X_pow, coeff_C, hkn.ne', hn.ne']
+
 /-- For `2 ≤ n`, the trinomial `X ^ n + C a * X + C b` has degree `n`. -/
 theorem _root_.Polynomial.natDegree_X_pow_add_C_mul_X_add_C [Nontrivial R] (a b : R) {n : ℕ}
     (hn : 2 ≤ n) : (X ^ n + C a * X + C b).natDegree = n := by
-  rw [add_assoc, natDegree_add_eq_left_of_degree_lt, natDegree_X_pow]
-  rw [degree_X_pow]
-  exact degree_linear_le.trans_lt (by exact_mod_cast (by omega : 1 < n))
+  simpa only [pow_one] using natDegree_X_pow_add_C_mul_X_pow_add_C (k := 1) hn a b
 
 /-- An affine substitution `X ↦ a X + b` with `a ≠ 0` keeps the degree. -/
 @[simp]

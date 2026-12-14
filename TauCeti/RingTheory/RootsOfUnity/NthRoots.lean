@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Products over the `l`-th roots of an element
@@ -27,9 +28,9 @@ the resultant of two binomials and Swan's discriminant of a trinomial.
 * `IsPrimitiveRoot.prod_nthRoots_pow_add`: the product of `β ^ n + s` over the `k`-th roots `β`
   of `γ`.
 
-The second statement is adapted from B. Braams, `lean-POLY`, file `POLY/Resultant/Trinomial.lean`
+Both statements are adapted from B. Braams, `lean-POLY`, file `POLY/Resultant/Trinomial.lean`
 (`POLY.Polynomial.prod_nthRoots_add`, `POLY.Polynomial.prod_nthRoots_pow_add`),
-<https://github.com/bjbraams/lean-POLY>, where it is stated over an algebraically closed field of
+<https://github.com/bjbraams/lean-POLY>, where both are stated over an algebraically closed field of
 characteristic zero.
 
 ## References
@@ -64,7 +65,7 @@ theorem prod_nthRoots_add {l : ℕ} {ζ α x : R} (hζ : IsPrimitiveRoot ζ l) (
     ring
   rw [hneg, Multiset.prod_map_neg, Multiset.card_map, hcard] at he
   simp only [eval_sub, eval_pow, eval_X, eval_C] at he
-  rw [← he, ← mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
+  rw [← he, ← mul_assoc, TauCeti.neg_one_pow_mul_neg_one_pow, one_mul]
 
 /-- If `ζ` is a primitive `k`-th root of unity, `0 < k` and `α ^ k = γ`, then with
 `d = gcd(k, n)`, the product of `β ^ n + s` over the `k`-th roots `β` of `γ` is
