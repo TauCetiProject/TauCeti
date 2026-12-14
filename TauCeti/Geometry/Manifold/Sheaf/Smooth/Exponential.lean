@@ -341,16 +341,17 @@ theorem ofLocallyConstant_hom_comp_smoothSheafAddCommGroupHom {f : N → M}
     (ofLocallyConstant IM M p).hom ≫ (hf.smoothSheafAddCommGroupHom IN IM 𝓘(ℝ) ℝ).hom =
       (TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ ≫
         (TopCat.Presheaf.pushforward AddCommGrpCat (TopCat.ofHom ⟨f, hf.continuous⟩)).map
-          (ofLocallyConstant IN N p).hom :=
-  NatTrans.ext <| funext fun U ↦ AddCommGrpCat.ext fun (n : LocallyConstant U.unop ℤ) ↦
-    ContMDiffMap.ext fun x ↦
-      ((hf.smoothSheafAddCommGroupHom_hom_app_apply _ x).trans
-        (ofLocallyConstant_app_apply _ _)).trans <|
-          (congrArg (fun g : LocallyConstant ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj
-              U.unop) ℤ ↦ g x • p)
-            ((TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap_app_apply U
-              n)).symm.trans
-            (ofLocallyConstant_app_apply (p := p) _ x).symm
+          (ofLocallyConstant IN N p).hom := by
+  refine NatTrans.ext <| funext fun U ↦ AddCommGrpCat.ext fun (n : LocallyConstant U.unop ℤ) ↦
+    ContMDiffMap.ext fun x ↦ ?_
+  -- `rw` cannot match the pointwise lemmas inside the composite components, whose types only
+  -- agree up to unfolding, so both sides are evaluated by chaining the lemmas themselves.
+  refine (((hf.smoothSheafAddCommGroupHom_hom_app_apply _ x).trans
+    (ofLocallyConstant_app_apply _ _)).trans ?_).trans
+      (ofLocallyConstant_app_apply (p := p) _ x).symm
+  congr 1
+  exact (LocallyConstant.congr_fun
+    ((TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap_app_apply U n) x).symm
 
 end Pullback
 
