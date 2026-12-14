@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 
 /-!
 # The Picard scheme
@@ -135,8 +136,7 @@ written multiplicatively. -/
 def picardSchemeMulRepresentableBy [HasPicardScheme f] :
     (((relativePicardFppfSheaf f).obj ⋙ AddCommGrpCat.toCommGrp) ⋙
       forget CommGrpCat).RepresentableBy (picardScheme f) :=
-  (picardSchemeRepresentableBy f).ofIso
-    (NatIso.ofComponents (fun _ ↦ Equiv.toIso Multiplicative.ofAdd) fun _ ↦ rfl)
+  (picardSchemeRepresentableBy f).toMultiplicative
 
 /-- The commutative group object structure on `picardScheme f` transported from the relative
 Picard fppf sheaf written multiplicatively. -/
@@ -158,7 +158,7 @@ theorem picardSchemeMulRepresentableBy_homEquiv' [HasPicardScheme f] {T : Over S
     (φ : T ⟶ picardScheme f) :
     (picardSchemeMulRepresentableBy f).homEquiv' φ =
       Multiplicative.ofAdd ((picardSchemeRepresentableBy f).homEquiv φ) :=
-  (rfl)
+  (picardSchemeRepresentableBy f).toMultiplicative_homEquiv' φ
 
 /-- The unit section of the Picard scheme is the morphism representing the unit of the sheaf,
 as defined by Mathlib's `MonObj.ofRepresentableBy`. -/
