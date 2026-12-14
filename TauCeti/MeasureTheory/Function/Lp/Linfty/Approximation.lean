@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 import TauCeti.MeasureTheory.Function.Lp.Linfty.DisjointIndicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.CountablyValued
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
@@ -17,10 +18,10 @@ import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 Finitely-valued simple functions are in general not norm dense in Banach-valued `L∞`. A class
 `f ∈ L∞` lies in their closure exactly when, for every `ε > 0`, almost all values of `f` lie within
-`ε` of a fixed finite set (`MeasureTheory.Lp.mem_closure_simpleFunc_top_iff`). So simple functions
-are dense when closed balls of `E` are compact (`MeasureTheory.Lp.simpleFunc.dense_top`). They are
-not dense when `E` is infinite-dimensional over a complete nontrivially normed field `𝕜` and `μ`
-has infinitely many pairwise disjoint measurable sets of nonzero measure
+`ε` of a fixed finite set (`MeasureTheory.Lp.mem_closure_simpleFunc_top_iff`). Simple functions
+are dense when closed balls of `E` are compact (`MeasureTheory.SimpleFunc.denseRange_toLpTop`).
+They are not dense when `E` is infinite-dimensional over a complete nontrivially normed field `𝕜`
+and `μ` has infinitely many pairwise disjoint measurable sets of nonzero measure
 (`MeasureTheory.Lp.simpleFunc.not_dense_top`): by Riesz's lemma a bounded sequence `(eₙ)` with
 `‖eₘ - eₙ‖ ≥ 1` for `m ≠ n` exists, and the class of `∑ₙ 𝟙_{Aₙ} eₙ`
 (`TauCeti.linftyDisjointIndicatorₗᵢ`) is not in the closure. Over `ℝ` or `ℂ`, for such a
@@ -217,18 +218,6 @@ theorem mem_closure_simpleFunc_top_iff {f : Lp E ∞ μ} :
     rw [dist_comm]
     exact hφx.trans ((dist_comm _ _).trans_lt hxc).le
 
-/-- **Simple functions are dense in `L∞` with proper values.** If the closed balls of `E` are
-compact, for instance if `E` is a finite-dimensional real or complex normed space, then
-finitely-valued simple functions are norm dense in `L∞(μ; E)`, for every measure `μ`. -/
-theorem simpleFunc.dense_top [ProperSpace E] : Dense (Lp.simpleFunc E ∞ μ : Set (Lp E ∞ μ)) := by
-  refine fun f ↦ mem_closure_simpleFunc_top_iff.2 fun ε hε ↦ ?_
-  obtain ⟨t, -, ht, hcover⟩ :=
-    finite_cover_balls_of_compact (isCompact_closedBall (0 : E) ‖f‖) hε
-  refine ⟨ht.toFinset, ?_⟩
-  filter_upwards [Lp.ae_norm_le_norm_top f] with x hx
-  obtain ⟨c, hc, hxc⟩ := mem_iUnion₂.1 (hcover (mem_closedBall_zero_iff.2 hx))
-  exact ⟨c, ht.mem_toFinset.2 hc, hxc⟩
-
 section NotDense
 
 variable [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
@@ -275,7 +264,9 @@ theorem simpleFunc.dense_top_iff [LocallyCompactSpace 𝕜] {A : ℕ → Set α}
   have : ProperSpace 𝕜 := .of_locallyCompactSpace 𝕜
   refine ⟨fun h ↦ of_not_not fun hE ↦ not_dense_top hE hA hAd hμA h, fun _ ↦ ?_⟩
   have : ProperSpace E := FiniteDimensional.proper 𝕜 E
-  exact dense_top
+  refine (SimpleFunc.denseRange_toLpTop (μ := μ) (𝕜 := 𝕜)).mono (range_subset_iff.2 fun s ↦ ?_)
+  rw [Lp.ext ((SimpleFunc.coeFn_toLpTop s).trans (s.memLp_top μ).coeFn_toLp.symm)]
+  exact (SimpleFunc.toLp s (s.memLp_top μ)).property
 
 end NotDense
 

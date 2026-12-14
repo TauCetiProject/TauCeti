@@ -17,7 +17,7 @@ import TauCeti.Topology.Algebra.InfiniteSum.Basic
 A finitely-valued simple function cannot approximate uniformly a bounded function whose
 essential range is not totally bounded, so simple functions are in general not norm dense in
 Banach-valued `L∞` (they are when closed balls of the values are compact,
-`MeasureTheory.Lp.simpleFunc.dense_top`). Countably many values suffice. Let `f` be almost
+`MeasureTheory.SimpleFunc.denseRange_toLpTop`). Countably many values suffice. Let `f` be almost
 everywhere finitely strongly measurable, with values almost everywhere in a nonempty set `K`, and
 let `ε > 0`. Then there are pairwise disjoint measurable sets `Aₙ` of finite measure and values
 `cₙ ∈ K` such that
