@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Constructions.Polish.Units
 public import TauCeti.Topology.MetricSpace.Polish.Matrix
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Topology.Algebra.Module.ExtendByZero
 
 /-!
 # Floor Heisenberg measures and inversion invariance over `ℂ`
@@ -88,6 +89,12 @@ private lemma extend_floor_apply_eStar (a : Fin ϱ)
   rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
     Pi.zero_apply]
 
+private lemma extend_floor_apply_e (a : Fin ϱ)
+    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) :
+    Function.extend Subtype.val v 0 (.inl a) = 0 := by
+  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
+    Pi.zero_apply]
+
 variable [Fintype μ] [DecidableEq μ] {T : Matrix μ μ ℂ}
 
 /-- Parametrization `(v, r) ↦ ν_a(v, r i)` of the floor Heisenberg group on floor `a : Fin ϱ`
@@ -124,8 +131,7 @@ theorem floorHeisenbergParam_mulVec_single_eStar (hT : T.IsHermitian) (a : Fin �
           (2 : ℂ)⁻¹ * (star (Function.extend Subtype.val p.1 0) ⬝ᵥ
             splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0)) • Pi.single (.inl a) 1 := by
   rw [floorHeisenbergParam, floorHeisenbergElement_mulVec_single_eStar,
-    Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
-    Pi.zero_apply, star_zero, sub_zero]
+    extend_floor_apply_e a p.1, star_zero, sub_zero]
 
 /-- Group law for `TauCeti.floorHeisenbergParam`: multiplying `(v, r)` and `(w, s)` gives
 `(v + w, r + s + Im(h(w, v)))`. -/
@@ -170,10 +176,7 @@ theorem floorHeisenbergParam_injective (hT : T.IsHermitian) (a : Fin ϱ) :
     Function.Injective (floorHeisenbergParam hT a) := by
   intro p q hpq
   rw [floorHeisenbergParam, floorHeisenbergParam, floorHeisenbergElement_inj hT _ a _ _
-    (by rw [Function.extend_val_apply'
-      (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp), Pi.zero_apply])
-    (by rw [Function.extend_val_apply'
-      (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp), Pi.zero_apply])] at hpq
+    (extend_floor_apply_e a p.1) (extend_floor_apply_e a q.1)] at hpq
   rcases hpq with ⟨hv, hβ⟩
   refine Prod.ext (Function.extend_injective Subtype.val_injective (0 : SplitIndex ϱ μ → ℂ) hv) ?_
   have h := congrArg Complex.im hβ
@@ -193,9 +196,8 @@ theorem continuous_floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ) :
     Continuous (floorHeisenbergParam hT a) := by
   have h_ext : Continuous (fun v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ ↦
       Function.extend Subtype.val v 0) :=
-    (Function.ExtendByZero.linearMap ℂ ℂ
-      (Subtype.val : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → _))
-      |>.continuous_of_finiteDimensional
+    Function.ExtendByZero.continuous_linearMap ℂ
+      (Subtype.val : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → _)
   have h_mat : Continuous fun p : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) × ℝ ↦
       ((floorHeisenbergParam hT a p : GL (SplitIndex ϱ μ) ℂ) :
         Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) ℂ) := by
