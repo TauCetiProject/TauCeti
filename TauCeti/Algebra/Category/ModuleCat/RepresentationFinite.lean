@@ -123,7 +123,7 @@ variable {A : Type u} [Ring A]
 
 /-- Finite generation and indecomposability transfer along a linear equivalence, also between
 modules in different universes. -/
-theorem finite_and_indecomposable_of_linearEquiv {M : ModuleCat.{v} A}
+theorem _root_.LinearEquiv.finite_and_indecomposable {M : ModuleCat.{v} A}
     {N : ModuleCat.{v'} A} (e : M ≃ₗ[A] N) (h : Module.Finite A M ∧ Indecomposable M) :
     Module.Finite A N ∧ Indecomposable N :=
   have := h.1
@@ -140,7 +140,7 @@ private abbrev uliftFiniteIndecomposable :
   ObjectProperty.lift _
     ((ObjectProperty.ι fun M : ModuleCat.{v} A ↦ Module.Finite A M ∧ Indecomposable M) ⋙
       ModuleCat.uliftFunctor.{v'} A)
-    fun M ↦ finite_and_indecomposable_of_linearEquiv ULift.moduleEquiv.symm M.property
+    fun M ↦ ULift.moduleEquiv.symm.finite_and_indecomposable M.property
 
 /-- The lift to the universe `max v v'` is an equivalence on finitely generated indecomposable
 modules, when `A` is small in `v`. -/
@@ -152,7 +152,7 @@ private instance [Small.{v} A] : (uliftFiniteIndecomposable.{v, v'} A).IsEquival
     have : Small.{v} N := Module.Finite.small A N
     -- A finitely generated module is small, so it is the lift of a module in the universe `v`.
     let e : N ≃ₗ[A] Shrink.{v} N := (Shrink.linearEquiv A N).symm
-    exact ⟨⟨ModuleCat.of A (Shrink.{v} N), finite_and_indecomposable_of_linearEquiv e hN⟩,
+    exact ⟨⟨ModuleCat.of A (Shrink.{v} N), e.finite_and_indecomposable hN⟩,
       ⟨(ULift.moduleEquiv.trans e.symm).toModuleIso⟩⟩
 
 variable (A) in
@@ -171,7 +171,7 @@ private theorem skeletonFiniteIndecomposableEquivMax_toSkeleton [Small.{v} A]
       fun M : ModuleCat.{v} A ↦ Module.Finite A M ∧ Indecomposable M) :
     skeletonFiniteIndecomposableEquivMax.{v, v', u} A (toSkeleton M) =
       toSkeleton ⟨ModuleCat.of A (ULift.{v'} M.obj),
-        finite_and_indecomposable_of_linearEquiv ULift.moduleEquiv.symm M.property⟩ := by
+        ULift.moduleEquiv.symm.finite_and_indecomposable M.property⟩ := by
   rw [skeletonFiniteIndecomposableEquivMax, Functor.objEquiv, Equiv.ofBijective_apply,
     Functor.mapSkeleton_obj_toSkeleton]
   -- `ObjectProperty.lift` and `ModuleCat.uliftFunctor` act on objects by definition.

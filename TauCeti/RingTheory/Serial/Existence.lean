@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Uniserial.Radical
 import TauCeti.Algebra.Module.ProjectiveCover.Semiperfect
 import TauCeti.LinearAlgebra.Dual.Opposite.Factorization
 import TauCeti.LinearAlgebra.Dual.Opposite.Indecomposable
+import TauCeti.LinearAlgebra.Pi.Section
 import TauCeti.RingTheory.KrullSchmidt.Projection
 import TauCeti.RingTheory.Uniserial.ProjectiveCover
 import Mathlib.Data.Finset.Max
@@ -98,8 +99,7 @@ private theorem exists_section_preserving {n : ℕ} [Nonempty (Fin n)]
     rw [range_comp, Submodule.range_subtype]
   by_cases hz : range q = ⊥
   · refine ⟨i, LinearMap.single R P i, ?_, ?_⟩
-    · ext x
-      simp
+    · exact LinearMap.proj_comp_single_same R P i
     · rw [← hq, hz, Submodule.map_bot]
       exact bot_le
   have := Submodule.nontrivial_iff_ne_bot.mpr hz
@@ -175,7 +175,8 @@ theorem IsNakayama.exists_projective_radical_quotient (hR : IsNakayama R)
     exact Module.length_le_of_surjective U.mkQ U.mkQ_surjective
   · -- The underlying module of `ModuleCat.of R P` is definitionally `P`.
     change Nonempty (M ≅ ModuleCat.of R (P ⧸ radicalPower R P n))
-    rw [show radicalPower R P n = U from radicalPower_length_quotient R P U hlen]
+    have hU : radicalPower R P n = U := radicalPower_length_quotient R P U hlen
+    rw [hU]
     exact ⟨e.toModuleIso⟩
 
 end TauCeti

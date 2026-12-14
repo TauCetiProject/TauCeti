@@ -52,10 +52,25 @@ abbrev RadicalQuotientIndex := Σ i, Fin (Module.length R (D.P i)).toNat
 noncomputable abbrev radicalQuotient (x : D.RadicalQuotientIndex) : ModuleCat.{u} R :=
   ModuleCat.of R (D.P x.1 ⧸ radicalPower R (D.P x.1) (x.2.val + 1))
 
+/-- The labelled projectives over a left serial ring are uniserial. -/
+theorem submodule_le_total_P (hR : IsLeftSerial R) (i : I) :
+    Std.Total (α := Submodule R (D.P i)) (· ≤ ·) :=
+  hR.total (D.cover i).isIndecomposableModule
+
+/-- A positive radical power lies in the proper radical of the projective cover.
+Thus every indexed quotient is nonzero, independently of seriality. -/
+theorem nontrivial_radicalQuotient (x : D.RadicalQuotientIndex) :
+    Nontrivial (D.radicalQuotient x) := by
+  have := (D.cover x.1).isIndecomposableModule.nontrivial
+  have h := radicalPower_antitone R (D.P x.1) (Nat.succ_pos x.2.val)
+  rw [radicalPower_one] at h
+  exact Submodule.Quotient.nontrivial_iff.mpr
+    (ne_top_of_le_ne_top isSuperfluous_jacobson.ne_top h)
+
 /-- The length of each indexed quotient equals its radical exponent. -/
 theorem length_radicalQuotient (hR : IsLeftSerial R) (x : D.RadicalQuotientIndex) :
     Module.length R (D.radicalQuotient x) = ↑(x.2.val + 1) := by
-  have := hR.total (D.cover x.1).isIndecomposableModule
+  have := D.submodule_le_total_P hR x.1
   have hfin : Module.length R (D.P x.1) ≠ ⊤ := by
     intro h
     simpa [h] using x.2.isLt
@@ -71,29 +86,25 @@ theorem radicalQuotient_spec (hR : IsLeftSerial R)
     (x : D.RadicalQuotientIndex) :
     Std.Total (α := Submodule R (D.radicalQuotient x)) (· ≤ ·) ∧
     Module.Finite R (D.radicalQuotient x) ∧ Indecomposable (D.radicalQuotient x) := by
-  have := hR.total (D.cover x.1).isIndecomposableModule
-  have : Nontrivial (D.radicalQuotient x) := (Module.length_pos_iff (R := R)).mp (by
-    rw [D.length_radicalQuotient hR x]
-    exact ENat.natCast_lt_natCast.mpr (Nat.succ_pos _))
+  have := D.submodule_le_total_P hR x.1
+  have := D.nontrivial_radicalQuotient x
   exact ⟨inferInstance, inferInstance, (indecomposable_iff_isIndecomposableModule _).mpr
     (isIndecomposableModule_of_total R (D.radicalQuotient x))⟩
 
 /-- The top and length of a module isomorphic to an indexed quotient. The composite
 from the projective onto the top detects the label. -/
-theorem top_and_length_of_iso_radicalQuotient (hR : IsLeftSerial R)
+theorem nonempty_iso_quotient_jacobson_and_length_eq_of_iso_radicalQuotient (hR : IsLeftSerial R)
     {M : ModuleCat.{u} R} {x : D.RadicalQuotientIndex} (e : M ≅ D.radicalQuotient x) :
     Nonempty (ModuleCat.of R (M ⧸ Module.jacobson R M) ≅ D.L x.1) ∧
       Module.length R M = ↑(x.2.val + 1) := by
-  have := hR.total (D.cover x.1).isIndecomposableModule
+  have := D.submodule_le_total_P hR x.1
   let U := radicalPower R (D.P x.1) (x.2.val + 1)
   let p : D.P x.1 →ₗ[R] M := e.inv.hom ∘ₗ U.mkQ
   have hp : Function.Surjective p := e.symm.toLinearEquiv.surjective.comp U.mkQ_surjective
   have := p.submodule_le_total_of_surjective hp
   have := Module.Finite.of_surjective p hp
-  have hl := e.toLinearEquiv.length_eq.trans (D.length_radicalQuotient hR x)
-  have : Nontrivial M := (Module.length_pos_iff (R := R)).mp (by
-    rw [hl]
-    exact ENat.natCast_lt_natCast.mpr (Nat.succ_pos _))
+  have := D.nontrivial_radicalQuotient x
+  have : Nontrivial M := e.toLinearEquiv.toEquiv.nontrivial
   have := isSimpleModule_quotient_jacobson_of_total R M
   let J := Module.jacobson R M
   have := IsSimpleModule.nontrivial R (M ⧸ J)
@@ -101,14 +112,14 @@ theorem top_and_length_of_iso_radicalQuotient (hR : IsLeftSerial R)
   obtain ⟨a⟩ := (D.nonempty_iso_simple_iff_exists_ne_zero x.1 (ModuleCat.of R (M ⧸ J))).mpr
     ⟨ModuleCat.ofHom (J.mkQ ∘ₗ p), fun h ↦
       LinearMap.ne_zero_of_surjective hq (congrArg ModuleCat.Hom.hom h)⟩
-  exact ⟨⟨a.symm⟩, hl⟩
+  exact ⟨⟨a.symm⟩, e.toLinearEquiv.length_eq.trans (D.length_radicalQuotient hR x)⟩
 
 /-- Knowing the top and length recovers the index of a radical quotient. -/
 private theorem index_eq_iff (hR : IsLeftSerial R) {M : ModuleCat.{u} R}
     {x : D.RadicalQuotientIndex} (e : M ≅ D.radicalQuotient x) (y : D.RadicalQuotientIndex) :
     x = y ↔ Nonempty (ModuleCat.of R (M ⧸ Module.jacobson R M) ≅ D.L y.1) ∧
       Module.length R M = ↑(y.2.val + 1) := by
-  obtain ⟨⟨a⟩, hl⟩ := D.top_and_length_of_iso_radicalQuotient hR e
+  obtain ⟨⟨a⟩, hl⟩ := D.nonempty_iso_quotient_jacobson_and_length_eq_of_iso_radicalQuotient hR e
   refine ⟨by rintro rfl; exact ⟨⟨a⟩, hl⟩, ?_⟩
   rintro ⟨⟨b⟩, hb⟩
   have hi := D.distinct _ _ ⟨a.symm ≪≫ b⟩
@@ -132,7 +143,7 @@ theorem existsUnique_iso_radicalQuotient_iff (hR : IsNakayama R) (M : ModuleCat.
       Module.Finite R M ∧ Indecomposable M := by
   constructor
   · rintro ⟨x, ⟨e⟩, -⟩
-    exact finite_and_indecomposable_of_linearEquiv e.symm.toLinearEquiv
+    exact e.symm.toLinearEquiv.finite_and_indecomposable
       (D.radicalQuotient_spec hR.isLeftSerial x).2
   rintro ⟨_, hM⟩
   obtain ⟨P, n, hf, hp, hi, hn, hle, ⟨e⟩⟩ := hR.exists_projective_radical_quotient M hM

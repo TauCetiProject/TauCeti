@@ -28,8 +28,8 @@ theorem isIndecomposableModule_opDual_iff {R M : Type*} [Ring R] [AddCommGroup M
     IsIndecomposableModule Rᵐᵒᵖ (Module.Dual R M) ↔ IsIndecomposableModule R M := by
   let d : (Module.End R M)ᵐᵒᵖ →+* Module.End Rᵐᵒᵖ (Module.Dual R M) :=
     { toFun f := f.unop.lcomp Rᵐᵒᵖ R
-      map_one' := LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ rfl
-      map_mul' _ _ := LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ rfl
+      map_one' := by ext φ x; simp
+      map_mul' _ _ := by ext φ x; simp
       map_zero' := by ext φ x; simp
       map_add' _ _ := by ext φ x; simp }
   let e := RingEquiv.ofBijective d
