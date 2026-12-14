@@ -362,22 +362,19 @@ theorem symmetricAlgebra_apply_of_mem_ker {g : G} (hg : g ∈ ρ.ker)
   exact LinearMap.congr_fun (MonoidHom.mem_ker.mp hg') p
 
 /-- The action of `G` on the symmetric algebra `Sym(M)` by algebra automorphisms extending `ρ`:
-the element `g` acts by the automorphism `SymmetricAlgebra.mapEquiv` induced by `ρ g`, with
-inverse the one induced by `ρ g⁻¹`. -/
+the bundled action `symmetricAlgebraMulSemiringAction`, packaged by Mathlib's
+`MulSemiringAction.toAlgAut`. The element `g` acts by the algebra map induced by `ρ g`. -/
 noncomputable def symmetricAlgebraAut :
-    G →* (SymmetricAlgebra R M ≃ₐ[R] SymmetricAlgebra R M) where
-  toFun g := SymmetricAlgebra.mapEquiv R
-    (LinearMap.GeneralLinearGroup.generalLinearEquiv R M (ρ.asGroupHom g))
-  map_one' := AlgEquiv.coe_toAlgHom_injective <| SymmetricAlgebra.algHom_ext <|
-    LinearMap.ext fun m ↦ by simp
-  map_mul' g h := AlgEquiv.coe_toAlgHom_injective <| SymmetricAlgebra.algHom_ext <|
-    LinearMap.ext fun m ↦ by simp
+    G →* (SymmetricAlgebra R M ≃ₐ[R] SymmetricAlgebra R M) :=
+  letI := ρ.symmetricAlgebraMulSemiringAction
+  haveI := ρ.smulCommClass_symmetricAlgebraMulSemiringAction
+  MulSemiringAction.toAlgAut G R (SymmetricAlgebra R M)
 
 /-- The automorphism of `Sym(M)` attached to `g` is the algebra map induced by `ρ g`. -/
 @[simp]
 theorem symmetricAlgebraAut_apply (g : G) (p : SymmetricAlgebra R M) :
     ρ.symmetricAlgebraAut g p = SymmetricAlgebra.map R (ρ g) p :=
-  SymmetricAlgebra.mapEquiv_apply R _ p
+  (rfl)
 
 /-- As a linear map, the automorphism of `Sym(M)` attached to `g` is the action of `g` in the
 induced representation `Representation.symmetricAlgebra`. -/
