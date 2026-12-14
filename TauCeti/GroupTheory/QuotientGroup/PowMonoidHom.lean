@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.QuotientGroup.Basic
+import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
 # Power classes of a commutative group under equivalences
@@ -29,6 +31,11 @@ groups, not only groups of units. For units of commutative monoids, Mathlib's `U
   composites.
 * `QuotientGroup.pow_eq_one_quotient_range_powMonoidHom`: every `n`-th power class is killed by
   `n`.
+* `QuotientGroup.mk_eq_mk_zpowers_iff`: two elements represent the same class modulo a normal
+  cyclic subgroup `Subgroup.zpowers q` iff they differ by an integer power of `q`.
+* `QuotientGroup.finite_ker_powMonoidHom_quotient_zpowers` and
+  `QuotientGroup.finite_preimage_powMonoidHom_quotient_zpowers`: when `{u : G | u ^ n = 1}` is
+  finite, every fibre of `x ↦ x ^ n` on `G ⧸ Subgroup.zpowers q` is finite.
 
 ## Provenance
 
@@ -89,6 +96,73 @@ theorem pow_eq_one_quotient_range_powMonoidHom (n : ℕ)
     x ^ n = 1 := by
   induction x using QuotientGroup.induction_on with
   | H g => rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]; exact ⟨g, rfl⟩
+
+/-- Two elements represent the same class modulo a normal cyclic subgroup `Subgroup.zpowers q`
+if and only if they differ by an integer power of `q`. -/
+theorem mk_eq_mk_zpowers_iff {G : Type*} [Group G] {q x y : G} [(Subgroup.zpowers q).Normal] :
+    QuotientGroup.mk (s := Subgroup.zpowers q) x = QuotientGroup.mk y ↔
+      ∃ k : ℤ, x = q ^ k * y := by
+  rw [QuotientGroup.eq_iff_div_mem, Subgroup.mem_zpowers_iff]
+  exact exists_congr fun k ↦
+    ⟨fun h ↦ by rw [h, div_mul_cancel], fun h ↦ by rw [h, mul_div_cancel_right]⟩
+
+/-- If `{u : G | u ^ n = 1}` is finite, then `{x : G ⧸ Subgroup.zpowers q | x ^ n = 1}`
+is finite. -/
+theorem finite_ker_powMonoidHom_quotient_zpowers (q : G) {n : ℕ}
+    (hfin : {u : G | u ^ n = 1}.Finite) :
+    {x : G ⧸ Subgroup.zpowers q | x ^ n = 1}.Finite := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · have : Finite G := Set.finite_univ_iff.mp (by simpa using hfin)
+    have : Finite (G ⧸ Subgroup.zpowers q) := Finite.of_surjective _ QuotientGroup.mk_surjective
+    exact Set.toFinite _
+  · let K := Subgroup.zpowers q
+    let H := (Subgroup.zpowers (q ^ (n : ℤ))).subgroupOf K
+    have hidx : H.index ≠ 0 := by
+      have hrel : H.index = (n : ℤ).gcd (orderOf q) := Subgroup.relIndex_zpowers_zpow q (n : ℤ)
+      rw [hrel]
+      intro hgcd
+      simp [hn] at hgcd
+    have hfinQuot : Finite (K ⧸ H) := Subgroup.index_ne_zero_iff_finite.mp hidx
+    have hker : ((powMonoidHom (α := G) n).ker : Set G) = {u : G | u ^ n = 1} := by
+      ext u
+      simp [MonoidHom.mem_ker]
+    have : Finite (powMonoidHom (α := G) n).ker := (hker ▸ hfin).to_subtype
+    have hunion : (⋃ c : K ⧸ H, {v : G | v ^ n = (c.out : G)}).Finite :=
+      Set.finite_iUnion fun c ↦ by
+        simpa only [powMonoidHom_apply] using
+          Set.finite_coe_iff.mp ((powMonoidHom (α := G) n).finite_fiber (c.out : G))
+    refine (hunion.image (QuotientGroup.mk (s := K))).subset ?_
+    intro x hx
+    obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective x
+    have huK : u ^ n ∈ K := by
+      rwa [Set.mem_ofPred_eq, ← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff] at hx
+    let c : K ⧸ H := QuotientGroup.mk ⟨u ^ n, huK⟩
+    have hdiv : (⟨u ^ n, huK⟩ / c.out : K) ∈ H :=
+      QuotientGroup.eq_iff_div_mem.mp (Quotient.out_eq c).symm
+    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (Subgroup.mem_subgroupOf.mp hdiv)
+    refine ⟨u * q ^ (-k), Set.mem_iUnion.mpr ⟨c, ?_⟩, ?_⟩
+    · rw [Set.mem_ofPred_eq]
+      calc
+        (u * q ^ (-k)) ^ n = u ^ n * (q ^ (n : ℤ)) ^ (-k) := by
+          rw [mul_pow, ← zpow_natCast (q ^ (-k)), ← zpow_mul, mul_comm (-k), zpow_mul]
+        _ = u ^ n * (u ^ n / (c.out : G))⁻¹ := by rw [zpow_neg, hk, Subgroup.coe_div]
+        _ = (c.out : G) := by rw [inv_div, mul_div_cancel]
+    · rw [QuotientGroup.mk_mul, QuotientGroup.mk_zpow,
+        (QuotientGroup.eq_one_iff (x := q)).mpr (Subgroup.mem_zpowers q), one_zpow, mul_one]
+
+/-- If `{u : G | u ^ n = 1}` is finite, then every fibre of `x ↦ x ^ n` on
+`G ⧸ Subgroup.zpowers q` is finite. -/
+theorem finite_preimage_powMonoidHom_quotient_zpowers (q : G) {n : ℕ}
+    (hfin : {u : G | u ^ n = 1}.Finite) (w : G ⧸ Subgroup.zpowers q) :
+    {x : G ⧸ Subgroup.zpowers q | x ^ n = w}.Finite := by
+  have hker : ((powMonoidHom (α := G ⧸ Subgroup.zpowers q) n).ker : Set _) =
+      {x : G ⧸ Subgroup.zpowers q | x ^ n = 1} := by
+    ext x
+    simp [MonoidHom.mem_ker]
+  have : Finite (powMonoidHom (α := G ⧸ Subgroup.zpowers q) n).ker :=
+    (hker ▸ finite_ker_powMonoidHom_quotient_zpowers q hfin).to_subtype
+  simpa only [powMonoidHom_apply] using
+    Set.finite_coe_iff.mp ((powMonoidHom (α := G ⧸ Subgroup.zpowers q) n).finite_fiber w)
 
 end QuotientGroup
 
