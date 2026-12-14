@@ -54,6 +54,8 @@ products of the frame with its image under `γ`.
 * `Matrix.frameGram_one`: the frame Gram matrix of `1` has the single entry `T z z`.
 * `Matrix.frameColumns_gram`, `Matrix.frameColumns_gram_self`: the frame Gram matrices as
   pairings of selected columns of the identity and their translates.
+* `TauCeti.besselFrame_selfGram`: for the split form of `middleGram N`, the Gram matrix of the
+  standard frame has the single entry `-N`.
 * `TauCeti.mem_frameFixingSubgroup_iff_mul_frameColumns`,
   `TauCeti.frameGram_mul_of_mem_frameFixingSubgroup`: the frame stabilizer fixes the frame
   columns and preserves the frame Gram matrix under left and right multiplication.
@@ -678,6 +680,47 @@ theorem conjTranspose_mul_splitGram_mul_of_besselFrame_orthogonal
 end Matrix
 
 namespace TauCeti
+
+section FrameSelfGram
+
+variable {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+  (Equiv.refl _) (besselFrame (ϱ := ϱ) (κ := κ))
+
+/-- The self-Gram `Eᴴ J E` of the standard frame `E` for the split form `J` of `middleGram N`:
+its last diagonal entry is `-N` and all others are zero. -/
+theorem besselFrame_selfGram {N : R} :
+    Eᴴ * splitGram ϱ (middleGram N) * E = single (Fin.last ϱ) (Fin.last ϱ) (-N) := by
+  simpa only [middleGram_inr_inr] using frameColumns_gram_self (ϱ := ϱ) (middleGram (κ := κ) N)
+
+end FrameSelfGram
+
+section InclusionMatrix
+
+variable {K : Type*} {ϱ : ℕ} {κ : Type*} [DecidableEq κ]
+
+/-- The standard inclusion of `X₀ = K^κ`: its column at `i` is the basis vector `x_i`. -/
+def besselInclusionMatrix [Zero K] [One K] : Matrix (BesselIndex ϱ κ) κ K :=
+  (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix (Equiv.refl _)
+    fun i ↦ Sum.inr (Sum.inl (Sum.inl i))
+
+/-- The column of the inclusion matrix at `i` is the coordinate vector at `x_i`. -/
+@[simp] theorem besselInclusionMatrix_apply [Zero K] [One K] (a : BesselIndex ϱ κ) (i : κ) :
+    besselInclusionMatrix (K := K) a i = if a = Sum.inr (Sum.inl (Sum.inl i)) then 1 else 0 := by
+  simp [besselInclusionMatrix, Matrix.one_apply]
+
+/-- The inclusion places a vector of `K^κ` in the `x` coordinates and zeros elsewhere: it is the
+zero extension along `i ↦ x_i` (`Matrix.mulVec_extend_zero`). -/
+@[simp] theorem besselInclusionMatrix_mulVec [NonAssocSemiring K] [Fintype κ] (a : κ → K) :
+    besselInclusionMatrix *ᵥ a =
+      (Sum.elim 0 (Sum.elim (Sum.elim a 0) 0) : BesselIndex ϱ κ → K) := by
+  have hc : Function.Injective fun i : κ ↦ (Sum.inr (Sum.inl (Sum.inl i)) : BesselIndex ϱ κ) :=
+    fun _ _ h ↦ by simpa using h
+  rw [besselInclusionMatrix, Equiv.coe_refl, ← mulVec_extend_zero hc, one_mulVec]
+  ext (i | (i | ⟨⟩) | i) <;> simp [hc.extend_apply, Function.extend_apply']
+
+end InclusionMatrix
 
 /-- The self-pairing of a vector orthogonal to the standard Bessel frame is the ordinary
 star dot product of its positive middle coordinates. No nonvanishing or self-adjointness
