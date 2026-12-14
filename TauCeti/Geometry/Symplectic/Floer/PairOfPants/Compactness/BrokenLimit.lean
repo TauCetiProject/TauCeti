@@ -456,15 +456,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
       (fun q ↦ (hJq q).1) (fun q ↦ (hJq q).2.1) (fun q ↦ (hJq q).2.2) he he_inj hde hnd'
   refine ⟨δ, hδ, δ', ℓ, κ, hpos, fun p u E x hpC hu hfl hint hE hx hux ↦ ?_⟩
   -- The energy densities are nonnegative, so `E ≥ 0` bounds the energy measures of `S`.
-  have hS := isOpen_thricePuncturedSphereReal.measurableSet
-  have h0 (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
-    floerEnergyDensity_nonneg hω (hJt (p k) (hpC k) z hz _) (hfl k z hz)
-  have hE0 : 0 ≤ E := (setIntegral_nonneg hS (h0 0)).trans (hE 0)
-  have hEl (k : ℕ) : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ ENNReal.ofReal E := by
-    rw [← ofReal_integral_eq_lintegral_ofReal (hint k) (ae_restrict_of_forall_mem hS (h0 k))]
-    exact ENNReal.ofReal_le_ofReal (hE k)
+  obtain ⟨-, hE0, hEl⟩ := floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le hω
+    (fun k ↦ hJt _ (hpC k)) hfl hint hE
   obtain ⟨φ, hφ, hch⟩ := hlev (K := fun k ↦ K (p k)) (J := fun k ↦ J (p k))
     (fun k ↦ hKH (p k) (hpC k)) (fun k ↦ hJe (p k) (hpC k)) hu hfl hE0 hEl hx hux
   -- Along `φ`, a further subsequence `ψ` converges on `S` off the bubbling points.
