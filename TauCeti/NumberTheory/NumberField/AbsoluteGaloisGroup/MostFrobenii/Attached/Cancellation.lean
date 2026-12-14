@@ -226,23 +226,17 @@ theorem exists_subrepresentation_isAttached_of_mul_prod {ι₀ ι₁ : Type*}
   obtain ⟨-, -, hρ₀_approx⟩ := isAttached_iff_supNorm_le.mp hρ₀
   refine ⟨σ, by omega, isAttached_iff_supNorm_le.mpr ⟨?_, IsOpenMap.id, fun η hη ↦ ?_⟩⟩
   · simpa only [ρ₀.toRepresentation_subrepresentation_toSubmodule σ] using hσ_ss
-  · have htr : ∀ g, LinearMap.trace K σ.toSubmodule
-        ((ρ₀.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).toRepresentation g) =
-          LinearMap.trace K M (ρ₀.toRepresentation g) -
-            ∑ l : ι₀, ((Units.coeHom K).comp (ψ₀ l)) g := fun g ↦ by
-      simpa only [Representation.character, ρ₀.toRepresentation_subrepresentation_toSubmodule σ,
-        MonoidHom.comp_apply, Units.coeHom_apply] using hσ_char g
-    filter_upwards [hρ₀_approx η hη, hc₀] with y hy hcy x hx
+  · filter_upwards [hρ₀_approx η hη, hc₀] with y hy hcy x hx
     subst hx
     have hprod : ∏ l : ι₀, (X - C (c₀ l y.place)) = ∏ l : ι₀, (X - C (ψ₀ l y.frob : K)) :=
       Finset.prod_congr rfl fun l _ ↦ by rw [hcy l]
     refine Polynomial.supNorm_le_iff.mpr fun i ↦ by
-      simpa only [ContinuousRep.coe_toRepresentation] using
-        Representation.norm_coeff_charpoly_sub_le_of_trace_eq_sub_sum ρ₀.toRepresentation
-          (ρ₀.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).toRepresentation htr
-          (fun j ↦ by
-            simpa only [ContinuousRep.coe_toRepresentation, MonoidHom.comp_apply,
-              Units.coeHom_apply, ← hprod] using Polynomial.supNorm_le_iff.mp (hy y.frob rfl) j) i
+      simpa only [← ContinuousRep.coe_toRepresentation,
+        ρ₀.toRepresentation_subrepresentation_toSubmodule σ] using
+        Representation.norm_coeff_charpoly_sub_le_of_character_eq_sub_sum
+          ρ₀.toRepresentation σ.toRepresentation hσ_char (fun j ↦ by
+            simpa only [ContinuousRep.coe_toRepresentation, ← hprod] using
+              Polynomial.supNorm_le_iff.mp (hy y.frob rfl) j) i
 
 end Normed
 
