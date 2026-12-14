@@ -26,8 +26,10 @@ When the candidates arrive in a uniformly random order (`TauCeti.IsRelativeRanks
 `(r - 1) / n * ∑_{k = r}^{n} 1 / (k - 1)` otherwise. The forced stop at the last candidate does not
 change this probability: when it happens, the last candidate is not relatively best, and so not
 the best of all. The increments `p (r + 1) - p r = (∑_{k = r + 1}^{n} 1 / (k - 1) - 1) / n` of
-`p = TauCeti.thresholdWinProb n` locate the best threshold: they are positive exactly while the
-tail sum exceeds `1`.
+`p = TauCeti.thresholdWinProb n` hold for `1 ≤ r ≤ n`. For `r < n` they compare the winning
+probabilities of the thresholds `r` and `r + 1`, and so locate the best threshold: they are positive
+exactly while the tail sum exceeds `1`. Outside `1 ≤ r ≤ n`, `p r` is only a formula, not a winning
+probability; in particular `p (n + 1) = 0`.
 
 ## Main definitions
 
@@ -64,9 +66,10 @@ is none. It passes over the candidates `0, …, r - 2`. -/
 noncomputable def thresholdRule (n r : ℕ) (R : ℕ → Ω → ℕ) : Ω → WithTop ℕ :=
   fun ω ↦ (Function.hittingBtwn (R · ω) {0} (r - 1) (n - 1) : ℕ)
 
-/-- The probability that the threshold rule with threshold `r` selects the best of `n`
-candidates: `1 / n` for `r = 1`, and `(r - 1) / n * ∑_{k = r}^{n} 1 / (k - 1)` otherwise
-(`TauCeti.integral_stoppedValue_thresholdRule`). -/
+/-- The formula `1 / n` for `r = 1`, and `(r - 1) / n * ∑_{k = r}^{n} 1 / (k - 1)` otherwise. For
+`1 ≤ r ≤ n` it is the probability that the threshold rule with threshold `r` selects the best of `n`
+candidates (`TauCeti.integral_stoppedValue_thresholdRule`); outside this range it has no such
+meaning. -/
 noncomputable def thresholdWinProb (n r : ℕ) : ℝ :=
   if r = 1 then 1 / n else ((r : ℝ) - 1) / n * ∑ k ∈ Finset.Icc r n, 1 / ((k : ℝ) - 1)
 
@@ -140,8 +143,7 @@ theorem thresholdWinProb_of_ne_one (hr : r ≠ 1) :
     thresholdWinProb n r = ((r : ℝ) - 1) / n * ∑ k ∈ Finset.Icc r n, 1 / ((k : ℝ) - 1) :=
   ite_eq_right hr
 
-/-- For `r ≥ 2`, the winning probability of the threshold rule with threshold `r` is
-`(r - 1) / n * ∑_{k = r - 1}^{n - 1} 1 / k`. -/
+/-- For `r ≥ 2`, `TauCeti.thresholdWinProb n r` is `(r - 1) / n * ∑_{k = r - 1}^{n - 1} 1 / k`. -/
 theorem thresholdWinProb_eq_sum_Ico (hr : 2 ≤ r) :
     thresholdWinProb n r = ((r : ℝ) - 1) / n * ∑ k ∈ Finset.Ico (r - 1) n, (k : ℝ)⁻¹ := by
   obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ r by omega)
@@ -150,8 +152,10 @@ theorem thresholdWinProb_eq_sum_Ico (hr : 2 ≤ r) :
   push_cast
   simp
 
-/-- **The increments of the winning probability.** For `1 ≤ r ≤ n`, raising the threshold from
-`r` to `r + 1` changes the winning probability by `(∑_{k = r + 1}^{n} 1 / (k - 1) - 1) / n`. -/
+/-- **The increments of the winning probability.** For `1 ≤ r ≤ n`,
+`thresholdWinProb n (r + 1) - thresholdWinProb n r = (∑_{k = r + 1}^{n} 1 / (k - 1) - 1) / n`.
+For `r < n` this is the change in the winning probability when the threshold is raised from `r` to
+`r + 1`; at `r = n`, `thresholdWinProb n (n + 1) = 0` is not a winning probability. -/
 theorem thresholdWinProb_add_one_sub (hr : 1 ≤ r) (hrn : r ≤ n) :
     thresholdWinProb n (r + 1) - thresholdWinProb n r =
       (∑ k ∈ Finset.Icc (r + 1) n, 1 / ((k : ℝ) - 1) - 1) / n := by
