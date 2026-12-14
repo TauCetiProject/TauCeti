@@ -72,8 +72,9 @@ classical `φ_{L/K}` is instead defined through a Galois closure.
 * `TauCeti.LocalFieldsRamification.herbrand_of_coe_le_zero` and
   `TauCeti.LocalFieldsRamification.inverseHerbrand_of_coe_le_zero`: `φ` and `ψ` are the identity
   on `[-1, 0]`.
-* `TauCeti.LocalFieldsRamification.coe_herbrand_pos_iff`: `φ` is positive exactly at positive
-  arguments.
+* `TauCeti.LocalFieldsRamification.coe_herbrand_pos_iff` and
+  `TauCeti.LocalFieldsRamification.coe_inverseHerbrand_pos_iff`: `φ` and `ψ` are positive exactly
+  at positive arguments.
 * `TauCeti.LocalFieldsRamification.herbrand_inverseHerbrand` and
   `TauCeti.LocalFieldsRamification.inverseHerbrand_herbrand`: `φ ∘ ψ = id` and `ψ ∘ φ = id`.
 * `TauCeti.LocalFieldsRamification.coe_herbrand_sub_coe_herbrand_of_forall_eq`: `φ` is affine
@@ -228,6 +229,7 @@ theorem herbrand_of_coe_le_zero {u : RamificationIndexDomain} (hu : (u : ℝ) �
     TauCeti.IsLocalRing.herbrandFun_eq_self_of_mem_Icc _ _ ⟨u.property, hu⟩
 
 /-- The Herbrand function is positive exactly at positive arguments. -/
+@[simp]
 theorem coe_herbrand_pos_iff {u : RamificationIndexDomain} :
     0 < (herbrand K L u : ℝ) ↔ 0 < (u : ℝ) := by
   rw [coe_herbrand_eq_herbrandFun]
@@ -264,6 +266,13 @@ theorem herbrand_eq_self_of_forall_eq {u : RamificationIndexDomain}
 theorem inverseHerbrand_of_coe_le_zero {v : RamificationIndexDomain} (hv : (v : ℝ) ≤ 0) :
     inverseHerbrand K L v = v :=
   (herbrandOrderIso K L).symm_apply_eq.2 (herbrand_of_coe_le_zero K L hv).symm
+
+/-- The inverse Herbrand function is positive exactly at positive arguments. -/
+@[simp]
+theorem coe_inverseHerbrand_pos_iff {v : RamificationIndexDomain} :
+    0 < (inverseHerbrand K L v : ℝ) ↔ 0 < (v : ℝ) := by
+  rw [coe_inverseHerbrand_eq_inverseHerbrandFun]
+  exact TauCeti.IsLocalRing.inverseHerbrandFun_pos_iff _ _
 
 variable {K L} in
 /-- If the inverse Herbrand function sends `u` to `-1`, then `u = -1`. -/

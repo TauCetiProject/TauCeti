@@ -17,7 +17,7 @@ import TauCeti.Data.Finset.Range
 /-!
 # Multisets compared through their counts
 
-In a linear order, the number of elements of a multiset at most `a` splits into the multiplicity
+In a partial order, the number of elements of a multiset at most `a` splits into the multiplicity
 of `a` and the number of elements below `a` (`Multiset.countP_le_eq_count_add_countP_lt`), and
 dually above `a` (`Multiset.countP_ge_eq_count_add_countP_gt`). A multiset is determined by the
 numbers of its elements at least `a`, for `a` ranging over its elements
@@ -50,17 +50,21 @@ namespace Multiset
 
 /-- The number of elements at most `a` is the multiplicity of `a` plus the number of elements
 smaller than `a`. -/
-theorem countP_le_eq_count_add_countP_lt {α : Type*} [LinearOrder α] (s : Multiset α) (a : α) :
+theorem countP_le_eq_count_add_countP_lt {α : Type*} [PartialOrder α] [DecidableEq α]
+    [DecidableLE α] [DecidableLT α] (s : Multiset α) (a : α) :
     s.countP (· ≤ a) = s.count a + s.countP (· < a) := by
   induction s using Multiset.induction_on with
   | empty => simp
   | cons b s ih =>
-    simp only [countP_cons, count_cons, ih]
-    split_ifs <;> grind
+    rcases eq_or_ne b a with rfl | hba
+    · simp [ih, add_right_comm]
+    · have hle : b ≤ a ↔ b < a := ⟨fun h ↦ h.lt_of_ne hba, le_of_lt⟩
+      simp only [countP_cons, count_cons_of_ne hba.symm, ih, hle, add_assoc]
 
 /-- The number of elements at least `a` is the multiplicity of `a` plus the number of elements
 larger than `a`. -/
-theorem countP_ge_eq_count_add_countP_gt {α : Type*} [LinearOrder α] (s : Multiset α) (a : α) :
+theorem countP_ge_eq_count_add_countP_gt {α : Type*} [PartialOrder α] [DecidableEq α]
+    [DecidableLE α] [DecidableLT α] (s : Multiset α) (a : α) :
     s.countP (a ≤ ·) = s.count a + s.countP (a < ·) :=
   countP_le_eq_count_add_countP_lt (α := αᵒᵈ) s a
 
