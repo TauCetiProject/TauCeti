@@ -94,6 +94,8 @@ many.
   local Krull dimension of `Spec R` at `p` is at most the supremum of `dim (R ⧸ q)` over the
   minimal primes `q ≤ p`.
 * `Ideal.height_add_ringKrullDim_quotient_le`: `ht p + dim (R ⧸ p) ≤ dim R` for an ideal `p`.
+* `Ideal.ringKrullDim_quotient_span_pair_add_two_le_of_isRelPrime`: in a unique factorization
+  domain, two relatively prime elements cut out a quotient of codimension at least two.
 * `Ideal.finite_setOf_le_and_mem`: in a noetherian ring, if `R ⧸ q` is a domain of
   dimension at most one, only finitely many primes contain `q` and a given `f ∉ q`.
 -/
@@ -524,6 +526,20 @@ theorem height_add_ringKrullDim_quotient_le (p : Ideal R) :
         have : Nonempty (PrimeSpectrum R) := ⟨P⟩
         rw [ringKrullDim, Order.krullDim_eq_iSup_height_add_coheight_of_nonempty]
         exact_mod_cast le_iSup (fun a : PrimeSpectrum R ↦ Order.height a + Order.coheight a) P
+
+/-- **Two relatively prime elements cut out codimension two.** In a unique factorization domain
+`R`, relatively prime `x` and `y` satisfy `dim (R ⧸ (x, y)) + 2 ≤ dim R`. When `(x, y)` is the unit
+ideal the quotient is the zero ring, of dimension `⊥`. -/
+theorem ringKrullDim_quotient_span_pair_add_two_le_of_isRelPrime [IsDomain R]
+    [UniqueFactorizationMonoid R] {x y : R} (h : IsRelPrime x y) :
+    ringKrullDim (R ⧸ span {x, y}) + 2 ≤ ringKrullDim R :=
+  calc ringKrullDim (R ⧸ span {x, y}) + 2
+      ≤ ringKrullDim (R ⧸ span {x, y}) + (span {x, y}).height := by
+        gcongr
+        exact WithBot.coe_le_coe.mpr (two_le_height_span_pair_of_isRelPrime h)
+    _ ≤ ringKrullDim R := by
+        rw [add_comm]
+        exact height_add_ringKrullDim_quotient_le _
 
 /-- In a noetherian ring `R`, if `R ⧸ q` is a domain of dimension at most one, only finitely many
 primes contain both `q` and a given element `f ∉ q`: the quotient `R ⧸ (q + (f))` of `R ⧸ q` by a

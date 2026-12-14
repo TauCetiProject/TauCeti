@@ -45,6 +45,9 @@ so `#Y(𝔽_p) ≤ (∏ⱼ deg Qⱼ) · p ^ e`.
 
 * `TauCeti.GeometricSieve.exists_ncard_zmod_points_le_of_ringKrullDim_map_le`: the bound when the
   generic fibre has dimension at most `d`.
+* `TauCeti.GeometricSieve.exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_map_add_le`: the
+  bound `#Y(𝔽_p) · p ^ k = O(p ^ n)` when the generic fibre has dimension `D` with `D + k ≤ n`,
+  including the empty generic fibre.
 * `TauCeti.GeometricSieve.exists_ncard_zmod_points_le`: the bound when `Y` has dimension at most
   `d + 1`, that is, codimension at least `n - d` in `𝔸ⁿ_ℤ`.
 
@@ -166,6 +169,46 @@ theorem exists_ncard_zmod_points_le_of_ringKrullDim_map_le [Finite ι]
   have h := ha _ (hnG j)
   rw [map_mul, aeval_C, algebraMap_int_eq, eq_intCast] at h
   exact (mul_eq_zero.mp h).resolve_left (hM₁ p ((le_max_right _ _).trans_lt hpM) j)
+
+/-- **Points modulo large primes, weighted by the codimension of the generic fibre.** Let `I` be
+an ideal of `ℤ[ι]` whose generic fibre `ℚ[ι] ⧸ I ℚ[ι]` has Krull dimension `D` with `D + k ≤ n`.
+Then there are constants `K` and `M₀` such that `#Y(𝔽_p) · p ^ k ≤ K · p ^ n` for every prime
+`p > M₀`, where `Y = Spec (ℤ[ι] ⧸ I)`. Unlike
+`TauCeti.GeometricSieve.exists_ncard_zmod_points_le_of_ringKrullDim_map_le`, this covers an empty
+generic fibre, `D = ⊥`, for which `Y(𝔽_p)` is empty for all large `p`. -/
+theorem exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_map_add_le [Finite ι]
+    (I : Ideal (MvPolynomial ι ℤ)) {k n : ℕ}
+    (hd : ringKrullDim (MvPolynomial ι ℚ ⧸ I.map (map (Int.castRingHom ℚ))) + k ≤ n) :
+    ∃ K M₀ : ℕ, ∀ p : ℕ, p.Prime → M₀ < p →
+      {a : ι → ZMod p | ∀ f ∈ I, aeval a f = 0}.ncard * p ^ k ≤ K * p ^ n := by
+  generalize hD : ringKrullDim (MvPolynomial ι ℚ ⧸ I.map (map (Int.castRingHom ℚ))) = D at hd
+  induction D using WithBot.recBotCoe with
+  | bot =>
+    -- The generic fibre is empty, so `I` contains a nonzero integer `c`, which is a unit modulo
+    -- every large prime.
+    rw [ringKrullDim_eq_bot_iff_subsingleton, Ideal.Quotient.subsingleton_iff] at hD
+    obtain ⟨c, hc, hcI⟩ := exists_C_mul_mem_of_map_mem I (g := 1) (by
+      rw [map_one, algebraMap_int_eq, hD]
+      exact Submodule.mem_top)
+    obtain ⟨M₀, hM₀⟩ := ZMod.exists_forall_intCast_ne_zero (c := fun _ : Unit ↦ c)
+      fun _ ↦ nonZeroDivisors.ne_zero hc
+    refine ⟨0, M₀, fun p hp hpM ↦ ?_⟩
+    have := Fact.mk hp
+    have hempty : {a : ι → ZMod p | ∀ f ∈ I, aeval a f = 0} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun a ha ↦ hM₀ p hpM () (by simpa using ha _ hcI)
+    simp [hempty]
+  | coe D =>
+    have hD' : D ≠ ⊤ := by
+      -- `⊤ + k ≤ n` fails, as `n` is finite.
+      rintro rfl
+      norm_cast at hd
+    lift D to ℕ using hD'
+    obtain ⟨K, M₀, hK⟩ := exists_ncard_zmod_points_le_of_ringKrullDim_map_le I hD.le
+    have hDk : D + k ≤ n := by exact_mod_cast hd
+    refine ⟨K, M₀, fun p hp hpM ↦ ?_⟩
+    calc _ ≤ K * p ^ D * p ^ k := Nat.mul_le_mul_right _ (hK p hp hpM)
+      _ = K * p ^ (D + k) := by rw [pow_add, mul_assoc]
+      _ ≤ K * p ^ n := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hp.pos hDk)
 
 /-- **Uniform bound for points of a subscheme modulo `p`.** Let `Y = Spec (ℤ[ι] ⧸ I)` have Krull
 dimension at most `d + 1`; for `ι` of cardinality `n` this says that `Y` has codimension at least
