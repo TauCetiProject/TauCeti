@@ -61,13 +61,12 @@ theorem dicksonCoeff_def (n i : ℕ) : dicksonCoeff n i = n * (n - i).choose i /
 /-- `dicksonCoeff 0 i = 0`: the sum of `dickson_one_eq_sum` is `0` at `n = 0`. -/
 @[simp]
 theorem dicksonCoeff_zero_left (i : ℕ) : dicksonCoeff 0 i = 0 := by
-  rw [dicksonCoeff_def, zero_mul, Nat.zero_div]
+  simp [dicksonCoeff_def]
 
 /-- The leading coefficient: `dicksonCoeff n 0 = 1` for `n ≠ 0`. -/
 @[simp]
 theorem dicksonCoeff_zero_right {n : ℕ} (hn : n ≠ 0) : dicksonCoeff n 0 = 1 := by
-  rw [dicksonCoeff_def, Nat.sub_zero, Nat.choose_zero_right, mul_one,
-    Nat.div_self (Nat.pos_of_ne_zero hn)]
+  simp [dicksonCoeff_def, Nat.div_self (Nat.pos_of_ne_zero hn)]
 
 /-- `dicksonCoeff n i` vanishes for `n < 2 * i`, where `C(n - i, i) = 0`. -/
 @[simp]
@@ -130,13 +129,12 @@ private noncomputable def dicksonTerm (a : R) (n i : ℕ) : R[X] :=
 
 /-- The term `dicksonTerm a n i` vanishes for `n < 2 * i`. -/
 private theorem dicksonTerm_eq_zero (a : R) {n i : ℕ} (h : n < 2 * i) : dicksonTerm a n i = 0 := by
-  rw [dicksonTerm, dicksonCoeff_eq_zero_of_lt h, Nat.cast_zero, zero_mul, map_zero, zero_mul]
+  simp [dicksonTerm, dicksonCoeff_eq_zero_of_lt h]
 
 /-- The leading term: `dicksonTerm a n 0 = X ^ n` for `n ≠ 0`. -/
 private theorem dicksonTerm_zero_right (a : R) {n : ℕ} (hn : n ≠ 0) :
     dicksonTerm a n 0 = X ^ n := by
-  rw [dicksonTerm, dicksonCoeff_zero_right hn, Nat.cast_one, pow_zero, mul_one, map_one, one_mul,
-    Nat.mul_zero, Nat.sub_zero]
+  simp [dicksonTerm, hn]
 
 /-- The recurrence of the terms, from `dicksonCoeff_add_two_add_one`. -/
 private theorem dicksonTerm_add_two (a : R) {n i : ℕ} (h : n + i ≠ 0) :
@@ -146,8 +144,8 @@ private theorem dicksonTerm_add_two (a : R) {n i : ℕ} (h : n + i ≠ 0) :
       C ((dicksonCoeff (n + 1) (i + 1) : R) * (-a) ^ (i + 1)) * X ^ (n - 2 * i) := by
     rcases lt_or_ge n (2 * i + 1) with hn | hn
     · -- the coefficient `dicksonCoeff (n + 1) (i + 1)` is `0`
-      rw [dicksonTerm_eq_zero a (by omega), dicksonCoeff_eq_zero_of_lt (by omega), mul_zero,
-        Nat.cast_zero, zero_mul, map_zero, zero_mul]
+      simp [dicksonTerm_eq_zero a (by omega : n + 1 < 2 * (i + 1)),
+        dicksonCoeff_eq_zero_of_lt (by omega : n + 1 < 2 * (i + 1))]
     · have e : n + 1 - 2 * (i + 1) + 1 = n - 2 * i := by omega
       rw [dicksonTerm, mul_left_comm, ← pow_succ', e]
   have e : n + 2 - 2 * (i + 1) = n - 2 * i := by omega
