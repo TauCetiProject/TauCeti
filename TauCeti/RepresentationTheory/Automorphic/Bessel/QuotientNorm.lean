@@ -28,7 +28,7 @@ modulus of the period, such as the volume of a ball in `H`, is then bounded by `
   `d ‖W‖₂²`.
 * `TauCeti.norm_integral_mul_inner_eq_mul_integral_cutoffMeasure_of_reproduce`: the modulus of
   the period equals `|d| ‖W‖₂²`.
-* `TauCeti.ofReal_norm_integral_mul_inner_eq_mul_lintegral_cutoffMeasure_of_reproduce`: the same
+* `TauCeti.enorm_integral_mul_inner_eq_mul_lintegral_cutoffMeasure_of_reproduce`: the same
   identity in `ℝ≥0∞`, with the lower Lebesgue integral of `‖W‖ₑ ^ 2`.
 
 ## Provenance
@@ -116,8 +116,8 @@ theorem norm_integral_mul_inner_eq_mul_integral_cutoffMeasure_of_reproduce [Comp
 
 /-- **The modulus of the period, in `ℝ≥0∞`.** In the situation of
 `TauCeti.norm_integral_mul_inner_eq_mul_integral_cutoffMeasure_of_reproduce`, the modulus of the
-period is `|d|` times the lower Lebesgue integral of `‖W‖ₑ ^ 2` on the orbit space. -/
-theorem ofReal_norm_integral_mul_inner_eq_mul_lintegral_cutoffMeasure_of_reproduce
+period is `‖d‖ₑ` times the lower Lebesgue integral of `‖W‖ₑ ^ 2` on the orbit space. -/
+theorem enorm_integral_mul_inner_eq_mul_lintegral_cutoffMeasure_of_reproduce
     [CompleteSpace V] (ρ : H → V ≃ₗᵢ[ℂ] V) (v : V) (x : G) {c : G → ℂ} {W : G → V} (d : ℝ)
     (hc : ∀ a, c a⁻¹ = conj (c a))
     (hW : ∀ y, W y = ∫ h, c (x⁻¹ * (h • y)) • (ρ h).symm v ∂ν)
@@ -125,11 +125,12 @@ theorem ofReal_norm_integral_mul_inner_eq_mul_lintegral_cutoffMeasure_of_reprodu
     (hint : Integrable (fun y ↦ c (y⁻¹ * x) • W y) μ)
     (hrep : (d : ℂ) • (∫ y, c (y⁻¹ * x) • W y ∂μ) = W x)
     (hf : Integrable (fun h ↦ c (x⁻¹ * (h • x)) • (ρ h).symm v) ν) :
-    ENNReal.ofReal ‖∫ h, c (x⁻¹ * (h • x)) * ⟪v, (ρ h).symm v⟫_ℂ ∂ν‖ =
-      ENNReal.ofReal |d| * ∫⁻ y, ‖W y‖ₑ ^ 2 ∂ν.cutoffMeasure μ := by
+    ‖∫ h, c (x⁻¹ * (h • x)) * ⟪v, (ρ h).symm v⟫_ℂ ∂ν‖ₑ =
+      ‖d‖ₑ * ∫⁻ y, ‖W y‖ₑ ^ 2 ∂ν.cutoffMeasure μ := by
   have hi := (integrable_norm_sq_and_mul_integral_cutoffMeasure_eq_inner_of_reproduce
     ρ v x d hc hW hcov hint hrep).1
-  rw [norm_integral_mul_inner_eq_mul_integral_cutoffMeasure_of_reproduce ρ v x d hc hW hcov hint
+  rw [← ofReal_norm, Real.eNorm_eq_ofReal_abs,
+    norm_integral_mul_inner_eq_mul_integral_cutoffMeasure_of_reproduce ρ v x d hc hW hcov hint
       hrep hf, ENNReal.ofReal_mul (abs_nonneg d),
     ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun y ↦ sq_nonneg _)]
   simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
