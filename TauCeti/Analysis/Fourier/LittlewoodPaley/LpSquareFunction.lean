@@ -67,6 +67,9 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
   [CompleteSpace H] (φ : ContDiffBump (0 : E)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+private theorem ne_zero_of_fact_one_le (q : ℝ≥0∞) [Fact (1 ≤ q)] : q ≠ 0 :=
+  (zero_lt_one.trans_le Fact.out).ne'
+
 /-- On a Schwartz function, the blocks in `Lᵖ` agree almost everywhere, simultaneously for all `j`,
 with the `L²` Fourier multipliers. -/
 private theorem ae_littlewoodPaleyBlockLp_toLp_eq (g : 𝓢(E, H)) :
@@ -75,7 +78,8 @@ private theorem ae_littlewoodPaleyBlockLp_toLp_eq (g : 𝓢(E, H)) :
         (g.toLp 2) x :=
   ae_all_iff.2 fun j ↦ littlewoodPaleyBlockLp_ae_eq_fourierMultiplierCLM φ j
     (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).coeFn_toLp
-    ((g.coeFn_toLp p volume).trans (g.coeFn_toLp 2 volume).symm)
+    ((g.coeFn_toLp (ne_zero_of_fact_one_le p) volume).trans
+      (g.coeFn_toLp two_ne_zero volume).symm)
 
 /-- The square function inequality for finitely many blocks of a Schwartz function. -/
 private theorem exists_eLpNorm_sum_toLp_le (hp : 1 < p) (hp_top : p ≠ ∞) :
@@ -87,7 +91,7 @@ private theorem exists_eLpNorm_sum_toLp_le (hp : 1 < p) (hp_top : p ≠ ∞) :
   refine ⟨C, fun s g ↦ ?_⟩
   have hM := hC (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).toLp _)
     (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).coeFn_toLp) (g.toLp 2)
-  rw [eLpNorm_congr_ae (g.coeFn_toLp 2 volume)] at hM
+  rw [eLpNorm_congr_ae (g.coeFn_toLp two_ne_zero volume)] at hM
   refine le_trans (eLpNorm_mono_eNorm_ae ((Finset.aemeasurable_fun_sum _ fun j _ ↦
     (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _).aestronglyMeasurable ?_) hM
   filter_upwards [ae_littlewoodPaleyBlockLp_toLp_eq (p := p) φ g] with x hx
@@ -124,7 +128,8 @@ theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le (hp : 1 < p)
     refine DenseRange.induction_on (SchwartzMap.denseRange_toLpCLM (F := H) hp_top) f
       (isClosed_le (continuous_eNorm.comp (Lp.lpPi 2 (Finset.range n) B).continuous)
         ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp continuous_eNorm)) fun g ↦ ?_
-    rw [SchwartzMap.toLpCLM_apply, ← hT, Lp.eNorm_def, eLpNorm_congr_ae (g.coeFn_toLp p volume)]
+    rw [SchwartzMap.toLpCLM_apply, ← hT, Lp.eNorm_def,
+      eLpNorm_congr_ae (g.coeFn_toLp (ne_zero_of_fact_one_le p) volume)]
     exact hC _ g
   -- The full square function is the increasing limit of the truncated ones.
   rw [TauCeti.eLpNorm_tsum_enorm_sq_rpow_eq_iSup fun j ↦ Lp.aestronglyMeasurable _]
@@ -173,7 +178,8 @@ private theorem exists_eLpNorm_le_add_mul_eNorm_sub (hp : 1 < p) (hp_top : p ≠
   have hg : ‖G‖ₑ ≤ C₂ * eLpNorm (S G) p volume := by
     have h := hC₂ (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).toLp _)
       (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).coeFn_toLp) (g.toLp 2)
-    rw [eLpNorm_congr_ae ((g.coeFn_toLp 2 volume).trans (g.coeFn_toLp p volume).symm),
+    rw [eLpNorm_congr_ae ((g.coeFn_toLp two_ne_zero volume).trans
+        (g.coeFn_toLp (ne_zero_of_fact_one_le p) volume).symm),
       ← Lp.eNorm_def] at h
     refine h.trans_eq ?_
     congr 1

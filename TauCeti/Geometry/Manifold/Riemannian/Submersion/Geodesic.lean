@@ -315,8 +315,7 @@ theorem isGeodesicCurve_comp_of_mem_orthogonal_ker
     {γ : ℝ → M} {t₀ : ℝ} (hγ : IsGeodesicCurve I γ)
     (hhor : curveVelocity I γ t₀ ∈ (mfderiv I J f (γ t₀)).kerᗮ) :
     IsGeodesicCurve J (f ∘ γ) :=
-  (h.isGeodesicCurve_iff_comp
-    (contMDiffOn_univ.mp (isGeodesicCurveOn_univ.mpr hγ).contMDiffOn) fun r ↦
+  (h.isGeodesicCurve_iff_comp hγ.contMDiff fun r ↦
       h.mem_orthogonal_ker_curveVelocity_of_isGeodesicCurve hγ hhor r).mp hγ
 
 /-- If a geodesic `γ` on `[a, b]` has horizontal velocity at some `t₀ ∈ [a, b]`, its projection

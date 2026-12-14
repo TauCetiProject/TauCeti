@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Error
+public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton
@@ -35,7 +36,10 @@ inputs must be uniform in `R`:
   which this file proves;
 * **uniformly bounded right inverses** of the linearized operator
   `D_{w_R} : W^{1,p}(ℂ) → Lᵖ(ℂ, ρ ds dt)` (`TauCeti.SymplecticForm.floerConformalW1pOperator`),
-  which is a hypothesis here.
+  which is a hypothesis of the conditional theorems below. They exist when the linearized
+  operators along `u` and `v` have bounded right inverses on `W^{1,p}`
+  (`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd`, in the namespace
+  `TauCeti.Floer.PSSPlane`, in `TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Linearization`).
 
 The main result,
 `TauCeti.Floer.PSSPlane.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`, is the
@@ -57,6 +61,13 @@ point, by the bound of the continuous representative of `ξ` by its `W^{1,p}` no
 (`TauCeti.Floer.PSSPlane.exists_eventually_exists_floerOperator_eq_zero_preglueEnd`). This is the
 plane counterpart of the pair-of-pants theorem
 `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueEnd`.
+
+**Regular pieces.** When the plane `u` and the cylinder `v` are regular, that is, their linearized
+operators on `W^{1,p}` have bounded right inverses, the uniformly bounded right inverses along `w_R`
+follow, and with them the classical glued planes, with no hypothesis on the pre-glued planes
+(`TauCeti.Floer.PSSPlane.exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular`).
+Here the data on the plane are the perturbation of the plane for `H` everywhere, and the family
+`J_e` of the end is as regular as `J`, since it is `J` far out on the end.
 
 **The derivative in the end lift.** The derivative in the cylindrical metric and the derivative in
 the end lift control each other on the end `s ≥ 0`: the end lift is conformal of scale `λ` with
@@ -85,6 +96,9 @@ of `R` by the convergence of `u ∘ φ` and `v` to `x`
 * `TauCeti.Floer.PSSPlane.exists_eventually_exists_floerOperator_eq_zero_preglueEnd`: under the
   same hypotheses and for `C^ℓ` data, for every large `R` a classical `C^ℓ` Floer plane lies within
   `C' e^{-κ R}` of the pre-glued plane at every point.
+* `TauCeti.Floer.PSSPlane.exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular`:
+  the same conclusion when the plane and the cylinder are regular, without the hypothesis on the
+  right inverses along the pre-glued planes.
 
 ## References
 
@@ -281,19 +295,19 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add (ω : 
     _ = 2 * C₁ * CF * exp (-(κ * R)) := by ring
 
 /-- Where the structures `J` on the plane are, beyond the height `r` of the end lift, the family
-`J_e(t)` of the end, the continuity of `J` gives that of `J_e`. -/
-private theorem continuous_uncurry_endStructure_of_eq
+`J_e(t)` of the end, `J_e` is as regular as `J`. -/
+private theorem contDiff_uncurry_endStructure_of_eq {n : WithTop ℕ∞}
     (hJeq : ∀ ζ : ℝ × ℝ, r < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
-    (hJ : Continuous (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)) :
-    Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) := by
+    (hJ : ContDiff ℝ n (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)) :
+    ContDiff ℝ n (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) := by
   have h : (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) =
       (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) ∘
         fun q : ℝ × V ↦ (realChart positive.cylindricalEndLift (r + 1, q.1), q.2) := by
     ext1 ⟨t, y⟩
     simp [hJeq (r + 1, t) (lt_add_one r)]
   rw [h]
-  exact hJ.comp (((contDiff_realChart positive.contDiff_cylindricalEndLift
-    (n := 0)).continuous.comp (continuous_const.prodMk continuous_fst)).prodMk continuous_snd)
+  exact hJ.comp (((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
+    (contDiff_const.prodMk contDiff_fst)).prodMk contDiff_snd)
 
 /-- **Gluing a Floer cylinder to the end of a PSS plane gives classical Floer planes.** Under the
 hypotheses of
@@ -385,7 +399,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
           (hG q.1 q.2))
   obtain ⟨C', hC'⟩ := exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add ω hH
     (hHs.of_le (WithTop.coe_le_coe.2 h2)) hJeq hK
-    (continuous_uncurry_endStructure_of_eq hJeq hJℓ.continuous) hx hxp (hu.of_le hℓ') huF
+    (contDiff_uncurry_endStructure_of_eq hJeq hJℓ).continuous hx hxp (hu.of_le hℓ') huF
     (hv.of_le hℓ') hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJℓ.continuous hGc hJ'c hG'c hJC hJ
     hJ'K hJ'L hG hG'K hG'L (fun z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry
       (hKsℓ.of_le (WithTop.coe_le_coe.2 h2)) z y)
@@ -402,5 +416,106 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
       hpt hℓ hJℓ' hKsℓ' hKtℓ' (contDiff_preglueEnd hxℓ hxp hu hv hvp hR1).contDiffOn hξn hξ
   exact ⟨w, contDiffOn_univ.1 hwℓ, fun z ↦ hwF z (mem_univ z),
     fun z ↦ (hwn z).trans_eq (mul_assoc _ _ _).symm⟩
+
+
+/-- **Gluing a Floer cylinder to the end of a regular PSS plane.** Let `H` be a period-one
+Hamiltonian of class `C^(ℓ+1)`, `1 ≤ ℓ ≤ ∞`, and let `J` be a family of almost complex structures
+on the positive PSS plane, of class `C^ℓ` jointly in the domain point and the target point, equal
+beyond a height `R₁ ≥ 2` of the end lift `φ(s, t) = exp (2π (s + i t))` to a family `J_e(t)` of the
+end. Let `u` be a `C^ℓ` solution of the Floer equation on the plane for `J` and the perturbation of
+the plane for `H`, with `u ∘ φ` converging in `C¹` at the exponential rate `κ > 0` to a one-periodic
+orbit `x` of `H`, and let `v` be a `C^ℓ` Floer cylinder for `(J_e, H)`, of period one in `t`,
+converging to `x` at the same rate as `s → -∞`. Let the derivatives of `u` in the cylindrical metric
+`ρ |dw|²` and of `v` be bounded, the coefficients of the linearized operators along `u` and `v`
+essentially bounded, `2 < p < ∞`, and let the data satisfy the bounds of the Newton iteration
+`TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add`.
+
+Suppose, instead of uniformly bounded right inverses along the pre-glued planes, that `u` and `v`
+are regular: the linearized operators `D_u : W^{1,p}(ℂ) → Lᵖ(ℂ, ρ ds dt)` of the cylindrical metric
+and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` have bounded right inverses. Then for every large `R` there is a
+map `w` of class `C^ℓ` on the plane which solves the Floer equation at every point and lies within
+`C' e^{-κ R}` of the pre-glued plane `w_R = preglueEnd x u v R` at every point. The right inverses
+along `w_R` are those of
+`TauCeti.Floer.PSSPlane.exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd`.
+This is the plane counterpart of the pair-of-pants theorem
+`TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular`. -/
+theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular
+    (ω : SymplecticForm V) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) (hH : Periodic H 1)
+    (hHs : ContDiff ℝ (ℓ + 1) (uncurry H)) {R₁ : ℝ} (hR₁ : 2 ≤ R₁)
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiff ℝ ℓ u)
+    (huF : ∀ z, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) u z = 0)
+    (hv : ContDiff ℝ ℓ v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ realChart positive.cylindricalEndLift) (s, t) - x t‖ ≤ C * exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ realChart positive.cylindricalEndLift) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (H t) (x t))‖ ≤ C * exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (H t) (x t))‖ ≤ C * exp (κ * s))
+    {B : ℝ} (huB : ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B) {Bv : ℝ}
+    (hvBv : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv)
+    (hM : MemLp (ω.floerConformalJetCoeff cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) u) ∞
+        (volume.restrict (univ : Set (ℝ × ℝ))))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJℓ : ContDiff ℝ ℓ (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap))
+    {CJ : ℝ} {K L M N : ℝ≥0}
+    (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
+    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) z)
+        (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
+    {Qu : Lp V p (areaMeasure univ cylindricalWeight) →L[ℝ] W1p V univ cylindricalWeight p}
+    (hQu : (ω.floerConformalW1pOperator univ cylindricalWeight p
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) u).comp
+        Qu = ContinuousLinearMap.id ℝ _)
+    {Qv : Lp V p StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQv : (ω.floerSobolevOperator p (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v).comp Qv = ContinuousLinearMap.id ℝ _) :
+    ∃ C', ∀ᶠ R in atTop, ∃ w : ℝ × ℝ → V, ContDiff ℝ ℓ w ∧
+      (∀ z, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) w z =
+          0) ∧
+      ∀ z, ‖w z - preglueEnd x u v R z‖ ≤ C' * exp (-(κ * R)) := by
+  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
+  have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ℓ + 1 := by
+    have : (2 : ℕ∞) ≤ ℓ + 1 := by
+      calc (2 : ℕ∞) = 1 + 1 := by norm_num
+        _ ≤ ℓ + 1 := by gcongr
+    exact_mod_cast this
+  have hJeq' (ζ : ℝ × ℝ) (hζ : R₁ < ζ.1) := hJeq ζ hζ.le
+  -- The regular pieces give uniformly bounded right inverses along the pre-glued plane; the end
+  -- family `J_e` is as regular as `J`, since it is `J` beyond the height `R₁`.
+  obtain ⟨C₁, hQ⟩ := exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd ω
+    hH (hHs.of_le h2) ((contDiff_uncurry_endStructure_of_eq hJeq' hJℓ).of_le hℓ')
+    (hJℓ.of_le hℓ') hR₁ hJeq hx hxp (hu.of_le hℓ')
+    (fun ζ _ ↦ (ω.floerOperator_eq_zero_iff J _ _ u _).1 (huF _)) (hv.of_le hℓ') hvp hvF hvBv hκ
+    hux hdux hvx hdvx hM hp.le hpt hQu hQv
+  exact exists_eventually_exists_floerOperator_eq_zero_preglueEnd ω hℓ hH hHs hJeq'
+    (fun _ _ ↦ ⟨rfl, rfl⟩) hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJℓ
+    (contDiff_uncurry_perturbation (p := positive) hH hHs 1)
+    (contDiff_uncurry_perturbation (p := positive) hH hHs Complex.I) hJC
+    hJ hJ'K hJ'L hG hG'K hG'L hQ
 
 end TauCeti.Floer.PSSPlane

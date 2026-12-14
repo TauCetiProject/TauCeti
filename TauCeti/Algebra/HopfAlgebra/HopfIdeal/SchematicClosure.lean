@@ -89,8 +89,8 @@ private theorem map_comul_eq_zero_of_mem_closureIdeal {b : B}
       (Ideal.Quotient.mkₐ O (closureIdeal K I.toIdeal)) (Coalgebra.comul (R := O) b) = 0 := by
   have hQ : Algebra.TensorProduct.map (Ideal.Quotient.mkₐ K I.toIdeal)
       (Ideal.Quotient.mkₐ K I.toIdeal) (Coalgebra.comul (R := K) ((1 : K) ⊗ₜ[O] b)) = 0 := by
-    rw [← RingHom.mem_ker, Ideal.ker_tensorProduct_map_quotient_quotient]
-    exact I.comul_mem (mem_closureIdeal.mp hb)
+    have h := I.comul_mem (mem_closureIdeal.mp hb)
+    rwa [← Ideal.ker_tensorProduct_map_quotient_quotient, RingHom.mem_ker, RingHom.coe_coe] at h
   rw [Coalgebra.baseChange_comul_tmul K 1 b,
     ← closureGenericFiber_congr_distribBaseChange (nonZeroDivisors O), LinearEquiv.map_eq_zero_iff,
     LinearEquiv.map_eq_zero_iff] at hQ

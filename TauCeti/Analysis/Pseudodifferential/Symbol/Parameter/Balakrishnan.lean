@@ -828,7 +828,7 @@ variable {n : ℕ} {Λ : TopologicalSpace.Opens ℂ} {σ : ℝ}
 resolvent symbol `((s + ‖ξ‖²) - z)⁻¹` of `s - Δ` is the Fourier multiplier `(s + ‖ξ‖²) ^ (-σ)`, the
 symbol of `(s - Δ) ^ (-σ)`. -/
 theorem coefficient_balakrishnanIntegral_inverse_shiftedLaplacian {V : Type*}
-    [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V] {s : ℝ} (hs : 0 < s)
+    [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V] {s : ℝ} (hs : 0 < s)
     (h : (shiftedLaplacian V s : ParameterSymbol n Λ V V 2).IsElliptic)
     (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) (hσ : σ < 1) (hm : -2 - 2 * σ + 2 < 0)
     (x ξ : CoordinateSpace n) :

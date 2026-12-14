@@ -18,6 +18,7 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 -- `Matrix.SpecialLinearGroup.mapGL_neg_one` proves `OnePoint.mapGL_neg_one_smul`.
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 
 /-!
 # Möbius transformations of the projective line
@@ -639,12 +640,8 @@ open Matrix.ProjectiveSpecialLinearGroup OnePoint
 through `Matrix.SpecialLinearGroup.mapGL`. -/
 theorem sl2zToPSL2R_smul_eq_mapGL_smul (g : SL(2, ℤ)) (c : OnePoint ℝ) :
     sl2zToPSL2R g • c = Matrix.SpecialLinearGroup.mapGL ℝ g • c := by
-  have h : Matrix.SpecialLinearGroup.mapGL ℝ
-      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) g) =
-        Matrix.SpecialLinearGroup.mapGL ℝ g := by
-    ext i j
-    simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-  rw [sl2zToPSL2R_apply, ← mapGL_smul, h]
+  rw [sl2zToPSL2R_apply, ← mapGL_smul, ← algebraMap_int_eq,
+    Matrix.SpecialLinearGroup.mapGL_map_algebraMap]
 
 /-- The class in `PSL(2, ℤ)` of an element of `SL(2, ℤ)` acts on `OnePoint ℝ`, through
 `psl2zToPSL2R`, as the matrix does through `Matrix.SpecialLinearGroup.mapGL`. -/
