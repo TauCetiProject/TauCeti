@@ -24,10 +24,10 @@ This is the separation estimate used to preserve injectivity under small Lipschi
 secant approximations; compare Munkres, *Elementary Differential Topology*, Chapter II, §9.
 It rests on the uniform first-order approximation of such a map by its derivative at nearby
 points, `IsCompact.exists_pos_forall_norm_image_sub_sub_le`.
-The derivative estimates may be taken on a larger compact convex set. In particular,
-a map that is C¹ near a compact set, injective on the set, and has
+Without convexity, a map that is C¹ near a compact set, injective on the set, and has
 injective derivatives there is antilipschitz on it
-(`IsCompact.exists_antilipschitzWith_of_contDiffOn_injOn`).
+(`IsCompact.exists_antilipschitzWith_of_contDiffOn_injOn`): short chords lie in small convex
+balls, where the chord bound below applies.
 
 Locally, no compactness is needed: if the derivatives of `f` within a convex set `s` stay within
 `C` of a fixed linear map `φ`, and `φ` stretches a chord `y - x` of `s` by at least `c`, then `f`
@@ -79,28 +79,53 @@ theorem exists_pos_forall_norm_image_sub_sub_le (hs : IsCompact s) (hconv : Conv
   exact Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le' hderiv hnear
     (hconv.inter (convex_closedBall x _)) ⟨hx, by simp⟩ ⟨hy, by simp [dist_eq_norm]⟩
 
-/-- An injective map on a compact set whose continuous derivative on a compact convex
-superset is uniformly bounded below on chord directions is antilipschitz on the smaller set.
-The derivative need only exist within the superset, and need not be injective on the whole
-ambient space. -/
-theorem exists_antilipschitzWith_of_hasFDerivWithinAt (hs : IsCompact s)
-    {t : Set V} (ht : IsCompact t) (hconv : Convex ℝ t) (hst : s ⊆ t)
+/-- An injective map on a compact convex set whose continuous derivative is uniformly bounded
+below on chord directions is antilipschitz on that set. The derivative
+need only exist within the set, and need not be injective on the whole ambient space. -/
+theorem exists_antilipschitzWith_of_hasFDerivWithinAt (hs : IsCompact s) (hconv : Convex ℝ s)
     {F : V → E} {F' : V → V →L[ℝ] E}
-    (hF : ∀ x ∈ t, HasFDerivWithinAt F (F' x) t x) (hF' : ContinuousOn F' t)
+    (hF : ∀ x ∈ s, HasFDerivWithinAt F (F' x) s x) (hF' : ContinuousOn F' s)
     (hinj : InjOn F s) {c : ℝ} (hc : 0 < c)
     (hbound : ∀ x ∈ s, ∀ y ∈ s, ∀ z ∈ s, c * ‖y - z‖ ≤ ‖F' x (y - z)‖) :
     ∃ K > 0, AntilipschitzWith K (s.domRestrict F) := by
-  obtain ⟨δ, hδ, hest⟩ := ht.exists_pos_forall_norm_image_sub_sub_le hconv hF hF' (half_pos hc)
-  refine hs.exists_antilipschitzWith_of_locally
-    (fun x hx => ((hF x (hst hx)).mono hst).continuousWithinAt) hinj
+  obtain ⟨δ, hδ, hest⟩ := hs.exists_pos_forall_norm_image_sub_sub_le hconv hF hF' (half_pos hc)
+  refine hs.exists_antilipschitzWith_of_locally (fun x hx => (hF x hx).continuousWithinAt) hinj
     (half_pos hc) hδ fun x hx y hy hxy => ?_
   rw [dist_comm, dist_eq_norm] at hxy
-  have hest := hest x (hst hx) y (hst hy) hxy
+  have hest := hest x hx y hy hxy
   have hlower := hbound x hx y hy x hx
   have htriangle := norm_sub_norm_le (F' x (y - x)) (F y - F x)
   rw [norm_sub_rev (F' x (y - x))] at htriangle
   simp only [dist_eq_norm, norm_sub_rev x y, norm_sub_rev (F x) (F y)]
   nlinarith
+
+end IsCompact
+
+namespace Convex
+
+variable {𝕜 E G : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- **A lower bound on chords from a nearly constant derivative.** If `f` has derivatives `f' x`
+within a convex set `s` with `‖f' x - φ‖ ≤ C` on `s`, and `c ‖y - x‖ ≤ ‖φ (y - x)‖` for
+`x, y ∈ s`, then `(c - C) ‖y - x‖ ≤ ‖f y - f x‖`. -/
+theorem mul_norm_sub_le_norm_image_sub_of_norm_hasFDerivWithin_sub_le {f : E → G}
+    {f' : E → E →L[𝕜] G} {φ : E →L[𝕜] G} {s : Set E} {c C : ℝ} {x y : E}
+    (hf : ∀ x ∈ s, HasFDerivWithinAt f (f' x) s x) (bound : ∀ x ∈ s, ‖f' x - φ‖ ≤ C)
+    (hs : Convex ℝ s) (xs : x ∈ s) (ys : y ∈ s) (hφ : c * ‖y - x‖ ≤ ‖φ (y - x)‖) :
+    (c - C) * ‖y - x‖ ≤ ‖f y - f x‖ := by
+  have hmv := hs.norm_image_sub_le_of_norm_hasFDerivWithin_le' hf bound xs ys
+  have := norm_sub_norm_le (φ (y - x)) (f y - f x)
+  rw [norm_sub_rev (φ (y - x))] at this
+  linarith
+
+end Convex
+
+namespace IsCompact
+
+variable {V E : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set V}
 
 /-- A map that is C¹ on a neighborhood of a compact set, injective on the set, and has
 injective derivatives there is antilipschitz on that set. The domain is any finite-dimensional
@@ -129,38 +154,14 @@ theorem exists_antilipschitzWith_of_contDiffOn_injOn [FiniteDimensional ℝ V]
         rw [← dist_eq_norm]
         exact (hclose z (hBs hz) x (self_subset_cthickening s hx)
           ((mem_closedBall.mp hz).trans_lt (hxy'.trans_le (min_le_right _ _)))).le
-      have hest := (convex_closedBall x ‖y - x‖).norm_image_sub_le_of_norm_hasFDerivWithin_le'
-        (fun z hz ↦ (hd z (hrU (hBs hz))).hasFDerivWithinAt) hnear
-        (by simp [B] : x ∈ B) (by simp [B, dist_eq_norm] : y ∈ B)
-      have hlower := hbound x hx (y - x)
-      have htriangle := norm_sub_norm_le (fderiv ℝ f x (y - x)) (f y - f x)
-      rw [norm_sub_rev (fderiv ℝ f x (y - x))] at htriangle
+      have hest := Convex.mul_norm_sub_le_norm_image_sub_of_norm_hasFDerivWithin_sub_le
+        (fun z hz ↦ (hd z (hrU (hBs hz))).hasFDerivWithinAt) hnear (convex_closedBall x _)
+        (by simp [B] : x ∈ B) (by simp [B, dist_eq_norm] : y ∈ B) (hbound x hx (y - x))
       simp only [dist_eq_norm, norm_sub_rev x y, norm_sub_rev (f x) (f y)]
-      nlinarith
+      linarith
   exact ⟨L, hL⟩
 
 end IsCompact
-
-namespace Convex
-
-variable {𝕜 E G : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-
-/-- **A lower bound on chords from a nearly constant derivative.** If `f` has derivatives `f' x`
-within a convex set `s` with `‖f' x - φ‖ ≤ C` on `s`, and `c ‖y - x‖ ≤ ‖φ (y - x)‖` for
-`x, y ∈ s`, then `(c - C) ‖y - x‖ ≤ ‖f y - f x‖`. -/
-theorem mul_norm_sub_le_norm_image_sub_of_norm_hasFDerivWithin_sub_le {f : E → G}
-    {f' : E → E →L[𝕜] G} {φ : E →L[𝕜] G} {s : Set E} {c C : ℝ} {x y : E}
-    (hf : ∀ x ∈ s, HasFDerivWithinAt f (f' x) s x) (bound : ∀ x ∈ s, ‖f' x - φ‖ ≤ C)
-    (hs : Convex ℝ s) (xs : x ∈ s) (ys : y ∈ s) (hφ : c * ‖y - x‖ ≤ ‖φ (y - x)‖) :
-    (c - C) * ‖y - x‖ ≤ ‖f y - f x‖ := by
-  have hmv := hs.norm_image_sub_le_of_norm_hasFDerivWithin_le' hf bound xs ys
-  have := norm_sub_norm_le (φ (y - x)) (f y - f x)
-  rw [norm_sub_rev (φ (y - x))] at this
-  linarith
-
-end Convex
 
 section Pointwise
 

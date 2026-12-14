@@ -38,9 +38,10 @@ uses only Lipschitz control in the forward direction and inverse-Lipschitz contr
   image, from a finite-dimensional real normed space to one of at least the same dimension.
 * `LipschitzOnWith.euclideanHausdorffMeasure_image_le` — a `K`-Lipschitz map increases `μHE[d]`
   by at most the factor `K ^ d`.
-* `LipschitzOnWith.locallyIntegrable_indicator_image_of_antilipschitz` — a measurable
-  bi-Lipschitz image of a finite-dimensional real inner product space has locally integrable
-  indicator for normalized Hausdorff measure in the source dimension.
+* `LipschitzOnWith.locallyIntegrable_indicator_image_of_antilipschitz` — for `f` bi-Lipschitz
+  on a subset `s` of a finite-dimensional real inner product space, the indicator of a
+  measurable image `f '' s` is locally integrable for normalized Hausdorff measure in the
+  source dimension.
 * `LipschitzOnWith.euclideanHausdorffMeasure_image_inter_cone_div_le` — for a map `K`-Lipschitz
   on a set in a `k`-dimensional inner product space, the `μHE[k]` measure of the image of the
   parameters in a thin cone `{v | |ψ v| ≤ t ‖v‖}` within the ball of radius `c r`, divided by the
