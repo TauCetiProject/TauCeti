@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capping.CapClass
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.ExponentialDecay.Manifold
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 
 /-!
 # The energy of the capping family with nondegenerate ends at cap classes
@@ -54,7 +53,8 @@ class at `u(c_q)`. Then
   `integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf_of_tendsto`), the energy of
   `u` over every region of `S` is at most
   `A_{H_q'}(γ', κ') - A_{H_∞}(γ, κ) + a(A) + B_q + B₀ + B₁ + B_∞`
-  (`setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_zero_le_of_cylindrical`),
+  (`setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_zero_le_action_sub_`
+  `of_cylindrical`),
   and this combination of actions and area is at least `-(B_q + B₀ + B₁ + B_∞)`
   (`neg_add_sum_le_action_sub_action_plumbedPerturbation_single_inf_zero_of_cylindrical`).
 
@@ -352,7 +352,8 @@ by `ω`, and let `|H_r| ≤ B_r`. Then the energy of `u` over every region `Ω �
 capped action of the input `1` minus that of the output, plus the area of the class of `u`
 relative to `κ₁`, `κ` and the constant cap class at `u(c_0)`, plus `B₀ + ∑_r B_r`, whatever
 the neck length `L > 4`. -/
-theorem setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_zero_le_of_cylindrical
+theorem
+setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_zero_le_action_sub_of_cylindrical
     (hω : ω.IsNondegenerate) (hH : ∀ r, Periodic (H r) 1)
     (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)))
     (hB : ∀ r t x, |H r t x| ≤ B r) (hL : 4 < L)
@@ -481,7 +482,8 @@ theorem setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_zero_le_of
 
 /-- **The action bound of the capping family at `0` with nondegenerate ends.** Under the
 hypotheses of
-`setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_zero_le_of_cylindrical`, the
+`setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_zero_le_action_sub_`
+`of_cylindrical`, the
 capped action of the input `1` minus that of the output, plus the area of the class of `u`
 relative to `κ₁`, `κ` and the constant cap class at `u(c_0)`, is at least
 `-(B₀ + ∑_r B_r)`, whatever the neck length `L > 4`. This is the lower bound on the area
@@ -579,12 +581,13 @@ theorem neg_add_sum_le_action_sub_action_plumbedPerturbation_single_inf_zero_of_
               (u (Complex.equivRealProdCLM Puncture.zero.endCenter))).homotopyClass))
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) := by
-  have e := setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_zero_le_of_cylindrical
-    hω hH hHs hB hL hu hu₀ hJ hfloer hA hγ₁ hγ hs₀ hQ₁ huQ₁ hJ₁ hJt₁ φ₁ hQφ₁ hφ₁
-      hHF₁ hF₁ hFper₁ hJJ'₁ hW₁ hJ'₁ hJ'per₁ hQW₁ hℓ₁ hnd₁
-      hQₒ huQₒ hJₒ hJtₒ φₒ hQφₒ hφₒ
-      hHFₒ hFₒ hFperₒ hJJ'ₒ hWₒ hJ'ₒ hJ'perₒ hQWₒ hℓₒ hndₒ
-      ha₀ ha₁ ha hc₁ h₀₁ h₀ h₁ h κ₁ κ (empty_subset _)
+  have e :=
+    setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_zero_le_action_sub_of_cylindrical
+      hω hH hHs hB hL hu hu₀ hJ hfloer hA hγ₁ hγ hs₀ hQ₁ huQ₁ hJ₁ hJt₁ φ₁ hQφ₁ hφ₁
+        hHF₁ hF₁ hFper₁ hJJ'₁ hW₁ hJ'₁ hJ'per₁ hQW₁ hℓ₁ hnd₁
+        hQₒ huQₒ hJₒ hJtₒ φₒ hQφₒ hφₒ
+        hHFₒ hFₒ hFperₒ hJJ'ₒ hWₒ hJ'ₒ hJ'perₒ hQWₒ hℓₒ hndₒ
+        ha₀ ha₁ ha hc₁ h₀₁ h₀ h₁ h κ₁ κ (empty_subset _)
   rw [Measure.restrict_empty, integral_zero_measure] at e
   linarith
 
@@ -729,7 +732,8 @@ by `ω`, and let `|H_r| ≤ B_r`. Then the energy of `u` over every region `Ω �
 capped action of the input `0` minus that of the output, plus the area of the class of `u`
 relative to `κ₀`, `κ` and the constant cap class at `u(c_1)`, plus `B₁ + ∑_r B_r`, whatever
 the neck length `L > 4`. -/
-theorem setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_one_le_of_cylindrical
+theorem
+setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_one_le_action_sub_of_cylindrical
     (hω : ω.IsNondegenerate) (hH : ∀ r, Periodic (H r) 1)
     (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)))
     (hB : ∀ r t x, |H r t x| ≤ B r) (hL : 4 < L)
@@ -860,7 +864,8 @@ theorem setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_one_le_of_
 
 /-- **The action bound of the capping family at `1` with nondegenerate ends.** Under the
 hypotheses of
-`setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_one_le_of_cylindrical`, the
+`setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_one_le_action_sub_`
+`of_cylindrical`, the
 capped action of the input `0` minus that of the output, plus the area of the class of `u`
 relative to `κ₀`, `κ` and the constant cap class at `u(c_1)`, is at least
 `-(B₁ + ∑_r B_r)`, whatever the neck length `L > 4`. This is the lower bound on the area
@@ -958,12 +963,13 @@ theorem neg_add_sum_le_action_sub_action_plumbedPerturbation_single_inf_one_of_c
             (SphericalCapClass.mk a c (isSmoothBasedCap_refl (I := I)
               (u (Complex.equivRealProdCLM Puncture.one.endCenter))).homotopyClass))
           -ᵥ κ) := by
-  have e := setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_one_le_of_cylindrical
-    hω hH hHs hB hL hu hu₁ hJ hfloer hA hγ₀ hγ hs₀ hQ₀ huQ₀ hJ₀ hJt₀ φ₀ hQφ₀ hφ₀
-      hHF₀ hF₀ hFper₀ hJJ'₀ hW₀ hJ'₀ hJ'per₀ hQW₀ hℓ₀ hnd₀
-      hQₒ huQₒ hJₒ hJtₒ φₒ hQφₒ hφₒ
-      hHFₒ hFₒ hFperₒ hJJ'ₒ hWₒ hJ'ₒ hJ'perₒ hQWₒ hℓₒ hndₒ
-      ha₁ ha₀ ha hc₀ h₀₁ h₀ h₁ h κ₀ κ (empty_subset _)
+  have e :=
+    setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_one_le_action_sub_of_cylindrical
+      hω hH hHs hB hL hu hu₁ hJ hfloer hA hγ₀ hγ hs₀ hQ₀ huQ₀ hJ₀ hJt₀ φ₀ hQφ₀ hφ₀
+        hHF₀ hF₀ hFper₀ hJJ'₀ hW₀ hJ'₀ hJ'per₀ hQW₀ hℓ₀ hnd₀
+        hQₒ huQₒ hJₒ hJtₒ φₒ hQφₒ hφₒ
+        hHFₒ hFₒ hFperₒ hJJ'ₒ hWₒ hJ'ₒ hJ'perₒ hQWₒ hℓₒ hndₒ
+        ha₁ ha₀ ha hc₀ h₀₁ h₀ h₁ h κ₀ κ (empty_subset _)
   rw [Measure.restrict_empty, integral_zero_measure] at e
   linarith
 
