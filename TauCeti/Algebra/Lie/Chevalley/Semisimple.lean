@@ -197,42 +197,70 @@ theorem lie_eq_chevalleyConstants_structConst_zsmul {i j k : ι}
 
 /-! ### Comparison with the Chevalley Lie lattice -/
 
-/-- **The `ℤ`-Lie homomorphism from `ChevalleyLieAlgebra` into `hx.chevalleyLieLattice`** induced by
-a compatible cocharacter map `γ : Y →ₗ[ℤ] H`. -/
-noncomputable def toChevalleyLieLattice (γ : Y →ₗ[ℤ] H)
-    (hγ_mem : ∀ y, (γ y : L) ∈ hx.chevalleyLieLattice)
+/-- The integral Cartan and root maps into the ambient splitting Lie algebra. The toral
+images may lie outside the integral coroot lattice. -/
+noncomputable def toAmbientLieHom (γ : Y →ₗ[ℤ] H)
     (hγ_pair : ∀ y i, (e i : Weight K H L) (γ y) = (P.toLinearMap (P.root i) y : K)) :
-    ChevalleyLieAlgebra (hx.chevalleyConstants P e he) →ₗ⁅ℤ⁆ hx.chevalleyLieLattice :=
-  let γL : Y →ₗ[ℤ] hx.chevalleyLieLattice :=
-    { toFun y := ⟨(γ y : L), hγ_mem y⟩, map_add' _ _ := Subtype.ext (by simp)
-      map_smul' _ _ := Subtype.ext (by simp) }
-  ChevalleyLieAlgebra.liftLieHom (hx.chevalleyConstants P e he) γL
-    (fun i ↦ ⟨x (e i), hx.rootVector_mem_chevalleyLieLattice (e i)⟩)
-    (fun y z ↦ Subtype.ext <| LieSubalgebra.lie_eq_zero_of_mem (γ y).property (γ z).property)
-    (fun y i ↦ Subtype.ext <| by
-      simp only [LieSubalgebra.coe_bracket, SetLike.val_smul, γL, LinearMap.coe_mk, AddHom.coe_mk]
-      rw [← LieSubalgebra.coe_bracket_of_module, lie_eq_smul_of_mem_rootSpace
-        (hx.toIsSl2System.mem_rootSpace (e i)) (γ y), hγ_pair, Int.cast_smul_eq_zsmul])
-    (fun {i j} h0 ↦ Subtype.ext <| by
-      simp only [LieSubalgebra.coe_bracket, γL, LinearMap.coe_mk, AddHom.coe_mk]
+    ChevalleyLieAlgebra (hx.chevalleyConstants P e he) →ₗ⁅ℤ⁆ L :=
+  ChevalleyLieAlgebra.liftLieHom (hx.chevalleyConstants P e he)
+    ((H.incl.toLinearMap.restrictScalars ℤ).comp γ) (fun i ↦ x (e i))
+    (fun y z ↦ LieSubalgebra.lie_eq_zero_of_mem (γ y).property (γ z).property)
+    (fun y i ↦ by
+      simp only [LinearMap.comp_apply, LinearMap.coe_restrictScalars, LieHom.coe_toLinearMap,
+        LieSubalgebra.coe_incl]
+      rw [← LieSubalgebra.coe_bracket_of_module,
+        lie_eq_smul_of_mem_rootSpace (hx.toIsSl2System.mem_rootSpace (e i)) (γ y),
+        hγ_pair, Int.cast_smul_eq_zsmul])
+    (fun {i j} h0 ↦ by
+      simp only [LinearMap.comp_apply, LinearMap.coe_restrictScalars, LieHom.coe_toLinearMap,
+        LieSubalgebra.coe_incl]
       rw [weight_eq_neg_of_root_add_eq_zero e he h0, hx.toIsSl2System.lie_neg (e i)
         (H.isNonZero_coe_root _), map_coroot_eq_rootSystem_coroot e he γ hγ_pair i,
         rootSystem_coroot_apply])
-    (fun {_ _ _} hk ↦ Subtype.ext <| hx.lie_eq_chevalleyConstants_structConst_zsmul P e he hk)
-    (fun {i j} hnot h0 ↦ Subtype.ext <| hx.toIsSl2System.lie_eq_zero_of_rootSpace_add_eq_bot
+    (fun {_ _ _} hk ↦ hx.lie_eq_chevalleyConstants_structConst_zsmul P e he hk)
+    (fun {i j} hnot h0 ↦ hx.toIsSl2System.lie_eq_zero_of_rootSpace_add_eq_bot
       (e i) (e j) (rootSpace_add_eq_bot_of_notMem e he hnot h0))
+
+/-- The ambient map sends a Cartan generator to the supplied toral vector. -/
+@[simp] theorem toAmbientLieHom_cartan (γ : Y →ₗ[ℤ] H) (hγ_pair) (y : Y) :
+    hx.toAmbientLieHom P e he γ hγ_pair (ChevalleyLieAlgebra.cartan _ y) = γ y := by
+  simp [toAmbientLieHom]
+
+/-- The ambient map sends a root generator to the corresponding normalized root vector. -/
+@[simp] theorem toAmbientLieHom_root (γ : Y →ₗ[ℤ] H) (hγ_pair) (i : ι) :
+    hx.toAmbientLieHom P e he γ hγ_pair (ChevalleyLieAlgebra.root _ i) = x (e i) := by
+  simp [toAmbientLieHom]
+
+/-- The map into the Chevalley Lie lattice when the toral images belong to that lattice. -/
+noncomputable def toChevalleyLieLattice (γ : Y →ₗ[ℤ] H)
+    (hγ_mem : ∀ y, (γ y : L) ∈ hx.chevalleyLieLattice)
+    (hγ_pair : ∀ y i, (e i : Weight K H L) (γ y) = (P.toLinearMap (P.root i) y : K)) :
+    ChevalleyLieAlgebra (hx.chevalleyConstants P e he) →ₗ⁅ℤ⁆ hx.chevalleyLieLattice := by
+  let f := hx.toAmbientLieHom P e he γ hγ_pair
+  have hf (z) : f z ∈ hx.chevalleyLieLattice := by
+    let g := hx.chevalleyLieLattice.toSubmodule.mkQ.comp f.toLinearMap
+    have hg : g = 0 := ChevalleyLieAlgebra.linearMap_ext
+      (fun y ↦ by simpa [g, f, Submodule.Quotient.mk_eq_zero] using hγ_mem y)
+      (fun i ↦ by simp [g, f, Submodule.Quotient.mk_eq_zero])
+    have hz := LinearMap.congr_fun hg z
+    simpa [g, Submodule.Quotient.mk_eq_zero] using hz
+  exact
+    { f.toLinearMap.codRestrict hx.chevalleyLieLattice.toSubmodule hf with
+      map_lie' := fun {_ _} ↦ Subtype.ext (f.map_lie _ _) }
 
 @[simp] theorem coe_toChevalleyLieLattice_cartan (γ : Y →ₗ[ℤ] H)
     (hγ_mem : ∀ y, (γ y : L) ∈ hx.chevalleyLieLattice)
     (hγ_pair : ∀ y i, (e i : Weight K H L) (γ y) = (P.toLinearMap (P.root i) y : K)) (y : Y) :
     (hx.toChevalleyLieLattice P e he γ hγ_mem hγ_pair (ChevalleyLieAlgebra.cartan _ y) : L) =
-      (γ y : L) := by simp [toChevalleyLieLattice]
+      (γ y : L) :=
+  hx.toAmbientLieHom_cartan P e he γ hγ_pair y
 
 @[simp] theorem coe_toChevalleyLieLattice_root (γ : Y →ₗ[ℤ] H)
     (hγ_mem : ∀ y, (γ y : L) ∈ hx.chevalleyLieLattice)
     (hγ_pair : ∀ y i, (e i : Weight K H L) (γ y) = (P.toLinearMap (P.root i) y : K)) (i : ι) :
     (hx.toChevalleyLieLattice P e he γ hγ_mem hγ_pair (ChevalleyLieAlgebra.root _ i) : L) =
-      x (e i) := by simp [toChevalleyLieLattice]
+      x (e i) :=
+  hx.toAmbientLieHom_root P e he γ hγ_pair i
 
 variable (b : (rootSystem H).Base) {J : Type*} (bY : Basis J ℤ Y) (s : J ≃ b.support)
 
