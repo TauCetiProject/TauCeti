@@ -342,8 +342,12 @@ section Residue
 
 open IsDedekindDomain WittRing
 
+-- The two closed-form residues below are `simp high`, so that they fire before the general
+-- `TauCeti.WittRing.residueParity_oneFoldPfisterClass`, whose valuation form simp cannot evaluate.
+
 /-- **`v` has residue one**: the residue parity of `v = ⟨⟨2⟩⟩ = ⟨1, -2⟩` at the prime `𝔭` of
 `ℤ_2` is `1`, since `2` is a uniformizer. -/
+@[simp high]
 theorem residueParity_oneFoldPfisterClass_two_padicTwo (𝔭 : HeightOneSpectrum ℤ_[2]) :
     residueParity 𝔭 (oneFoldPfisterClass (Units.mk0 (2 : ℚ_[2]) two_ne_zero)) = 1 := by
   have hv : 𝔭.asIdeal = Ideal.span {(2 : ℤ_[2])} := by
@@ -355,6 +359,7 @@ theorem residueParity_oneFoldPfisterClass_two_padicTwo (𝔭 : HeightOneSpectrum
 
 /-- **`c` has residue zero**: the residue parity of `c = ⟨⟨-3⟩⟩ = ⟨1, 3⟩` at the prime `𝔭` of
 `ℤ_2` is `0`, since `-3` is a unit of `ℤ_2`. -/
+@[simp high]
 theorem residueParity_oneFoldPfisterClass_neg_three_padicTwo (𝔭 : HeightOneSpectrum ℤ_[2]) :
     residueParity 𝔭 (oneFoldPfisterClass (Units.mk0 (-3 : ℚ_[2]) (by norm_num))) = 0 := by
   have hunit : IsUnit (-3 : ℤ_[2]) := by
