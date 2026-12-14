@@ -97,14 +97,6 @@ theorem eqOn_inChartAt_ofSubsingletonLIE_comp (α : SmoothForm I M ℝ 1)
   simp only [Function.comp_apply, hf]
   rfl
 
-/-- A covector lies in the source of the preferred chart of the cotangent bundle at `z₀` as soon
-as its base point lies in the source of the extended chart of `M` at the base point of `z₀`. -/
-private theorem mk'_mem_extChartAt_source (z₀ : CotangentBundle I M) {x : M}
-    (hx : x ∈ (extChartAt I z₀.proj).source) (ξ : TangentSpace I x →L[ℝ] ℝ) :
-    TotalSpace.mk' (E →L[ℝ] ℝ) x ξ ∈ (extChartAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z₀).source := by
-  simp only [extChartAt_source] at hx
-  simpa [FiberBundle.chartedSpace_chartAt, hom_trivializationAt_apply] using hx
-
 end Chart
 
 section WeakWhitney
@@ -135,7 +127,7 @@ private theorem iteratedFDerivWithin_inChartAt_eq (α : SmoothForm I M ℝ 1)
       (extChartAt I z₀.proj).symm) (extChartAt I z₀.proj).target z :=
     f.contDiffWithinAt_extChartAt hz (by
       rw [hf]
-      exact mk'_mem_extChartAt_source z₀ ((extChartAt I z₀.proj).map_target hz) _)
+      exact CotangentBundle.mk'_mem_extChartAt_source z₀ ((extChartAt I z₀.proj).map_target hz) _)
   refine ⟨hR, ?_⟩
   rw [iteratedFDerivWithin_congr (eqOn_inChartAt_ofSubsingletonLIE_comp α hf z₀) hz]
   exact fiberCoordCLM.iteratedFDerivWithin_comp_left hR (uniqueDiffOn_extChartAt_target _) hz
@@ -182,27 +174,17 @@ theorem tendstoUniformlyOn_iteratedFDerivWithin_inChartAt {P : Type*} [Topologic
   have hR := ContMDiffMap.tendstoUniformlyOn_iteratedFDerivWithin_extChartAt (f₀ := f p₀)
     (y := z₀) hC hCc (fun w hw ↦ by
       rw [hfα]
-      exact mk'_mem_extChartAt_source z₀ ((extChartAt I c).map_target (hCc hw)) _)
+      exact CotangentBundle.mk'_mem_extChartAt_source z₀ ((extChartAt I c).map_target (hCc hw)) _)
     (m := l) ENat.LEInfty.out
-  set Φ : (E × (E →L[ℝ] ℝ)) →L[ℝ] E [⋀^Fin 1]→L[ℝ] ℝ := fiberCoordCLM
-  have hsub (a b : ContinuousMultilinearMap ℝ (fun _ : Fin l ↦ E) (E × (E →L[ℝ] ℝ))) :
-      Φ.compContinuousMultilinearMap a - Φ.compContinuousMultilinearMap b =
-        Φ.compContinuousMultilinearMap (a - b) := by
-    ext v
-    simp
-  rw [Metric.tendstoUniformlyOn_iff] at hR ⊢
-  intro ε hε
-  filter_upwards [hf.continuousAt.eventually (hR (ε / (‖Φ‖ + 1)) (by positivity))]
-    with p hp z hz
-  rw [hD p₀ (hCc hz), hD p (hCc hz), dist_eq_norm, hsub]
-  calc ‖Φ.compContinuousMultilinearMap _‖ ≤ ‖Φ‖ * ‖_‖ := Φ.norm_compContinuousMultilinearMap_le _
-    _ ≤ ‖Φ‖ * (ε / (‖Φ‖ + 1)) := by
-      gcongr
-      rw [← dist_eq_norm]
-      exact (hp z hz).le
-    _ = ε * (‖Φ‖ / (‖Φ‖ + 1)) := by ring
-    _ < ε * 1 := by gcongr; exact (div_lt_one (by positivity)).2 (lt_add_one _)
-    _ = ε := mul_one ε
+  -- Post-composing with the continuous linear map `fiberCoordCLM` preserves uniform convergence.
+  have hT : UniformContinuous fun a : E [×l]→L[ℝ] (E × (E →L[ℝ] ℝ)) ↦
+      (fiberCoordCLM (E := E)).compContinuousMultilinearMap a :=
+    AddMonoidHomClass.uniformContinuous_of_bound (ContinuousLinearMap.compContinuousMultilinearMapL
+      ℝ (fun _ : Fin l ↦ E) (E × (E →L[ℝ] ℝ)) (E [⋀^Fin 1]→L[ℝ] ℝ) fiberCoordCLM)
+      ‖fiberCoordCLM (E := E)‖ (fiberCoordCLM (E := E)).norm_compContinuousMultilinearMap_le
+  refine (TendstoUniformlyOn.congr ?_ (Eventually.of_forall fun p z hz ↦
+    (hD p (hCc hz)).symm)).congr_right fun z hz ↦ (hD p₀ (hCc hz)).symm
+  exact fun u hu ↦ hf.continuousAt (hT.comp_tendstoUniformlyOn hR u hu)
 
 end WeakWhitney
 

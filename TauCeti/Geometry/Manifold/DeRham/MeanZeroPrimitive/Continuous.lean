@@ -80,9 +80,7 @@ private theorem eventually_norm_iteratedFDerivWithin_inChartAt_sub_le {P : Type*
     (SmoothForm.contDiffOn_inChartAt (β : SmoothForm I M ℝ 1) c z z.property).of_le
       ENat.LEInfty.out
   -- The coordinate derivative of the difference is the difference of the coordinate derivatives.
-  rw [show (((α p - α p₀ : exactForms I M 1) : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) =
-      ((α p : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) -
-        ((α p₀ : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) from rfl, RoughForm.inChartAt_sub,
+  rw [Submodule.coe_sub, Submodule.coe_sub, RoughForm.inChartAt_sub,
     iteratedFDerivWithin_sub_apply (hcd (α p)) (hcd (α p₀))
       (uniqueDiffOn_extChartAt_target _) z.property, ← dist_eq_norm, dist_comm]
   exact (hp z ⟨z, hz, rfl⟩).le
@@ -113,12 +111,14 @@ theorem continuous_meanZeroPrimitive_of_continuous_manifoldWeakWhitney {P : Type
   have hk : ((m + 1 : ℕ) : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := ENat.LEInfty.out
   obtain ⟨C', hC'0, hC'⟩ :=
     ContMDiffMap.exists_chartCkSeminorm_le_finiteAtlasSeminorm (F := ℝ) hK x L (m + 1) hk
-  set δ : ℝ≥0 := ⟨ε / (C' * (C + 1)), by positivity⟩
-  have hδ : (0 : ℝ) < δ := show (0 : ℝ) < ε / (C' * (C + 1)) by positivity
+  have hδ' : 0 < ε / (C' * (C + 1)) := by positivity
+  set δ : ℝ≥0 := (ε / (C' * (C + 1))).toNNReal
+  have hδ_eq : (δ : ℝ) = ε / (C' * (C + 1)) := Real.coe_toNNReal _ hδ'.le
+  have hδ : (0 : ℝ) < δ := hδ_eq ▸ hδ'
   -- With `δ (C' (C + 1)) = ε`, the bound `C' C δ` stays below `ε`.
   have hδε : C' * (C * δ) < ε := by
-    have h : (δ : ℝ) * (C' * (C + 1)) = ε :=
-      show ε / (C' * (C + 1)) * (C' * (C + 1)) = ε from div_mul_cancel₀ ε (by positivity)
+    have h : (δ : ℝ) * (C' * (C + 1)) = ε := by
+      rw [hδ_eq, div_mul_cancel₀ ε (by positivity)]
     nlinarith [mul_pos hC'0 hδ]
   filter_upwards [eventually_all.2 fun i ↦
     (eventually_all_finset (Finset.range (m + 1))).2 fun l _ ↦
