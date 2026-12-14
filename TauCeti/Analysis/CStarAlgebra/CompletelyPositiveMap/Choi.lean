@@ -67,6 +67,7 @@ namespace TauCeti
 
 omit [Fintype n] [Fintype m] in
 /-- Two linear maps of `M_n(ℂ)` into `M_m(ℂ)` with the same Choi matrix are equal. -/
+@[simp]
 theorem choiMatrix_ofMatrix_inj [Finite n] {φ ψ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ} :
     choiMatrix (ofMatrix.symm ∘ φ ∘ ofMatrix) = choiMatrix (ofMatrix.symm ∘ ψ ∘ ofMatrix) ↔
       φ = ψ := by
