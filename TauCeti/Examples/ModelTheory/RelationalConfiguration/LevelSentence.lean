@@ -42,10 +42,10 @@ theorem setOf_bfEquivSetoid_one_emptyCode :
   simp only [Set.mem_ofPred_eq, bfEquivSetoid_apply, BFEquiv.one, sameAtomicType_iff] at h
   obtain ⟨-, -, hback⟩ := h
   refine (ext fun a => ?_).symm
-  obtain ⟨R, v, rfl⟩ := exists_eq_atom a
+  obtain ⟨R, v, rfl⟩ := Atom.exists_eq_atom_of_unary a
   obtain ⟨u, -, hu⟩ := hback v
   have hR := hu R id
-  rw [show (Fin.elim0 : Fin 0 → ℕ) = ![] from rfl, Matrix.Fin.snoc_vecEmpty] at hR
+  rw [Subsingleton.elim (Fin.elim0 : Fin 0 → ℕ) ![], Matrix.Fin.snoc_vecEmpty] at hR
   simpa [toStructure_relMap] using hR.symm
 
 /-- **Level classes need not be sentence cuts.** With uncountably many relation symbols, the
