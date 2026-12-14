@@ -55,17 +55,6 @@ namespace TauCeti.Examples
 
 open CycloCompletion
 
-/-- `P_3 = Φ₁³ Φ₂ Φ₃`: the index `factorialIndex R 3` factors into the cyclotomic polynomials of its
-orders. The coordinate checks below and in the localization checks split it into two coprime
-factors. -/
-theorem coe_factorialIndex_three {R : Type*} [CommRing R] :
-    (factorialIndex R 3 : R[X]) = cyclotomic 1 R ^ 3 * (cyclotomic 2 R * cyclotomic 3 R) := by
-  rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
-    show Finset.Ioc 0 3 = {1, 2, 3} by decide,
-    Finset.prod_insert (by decide : (1 : ℕ) ∉ ({2, 3} : Finset ℕ)),
-    Finset.prod_pair (by norm_num : (2 : ℕ) ≠ 3)]
-  norm_num
-
 /-- The primes inverted in `ℤ[1/Δ]`: no prime is a unit of `ℤ[1/1]`, while `2` is a unit of
 `ℤ[1/6]` and `5` is not. -/
 example : (∀ p : ℕ, p.Prime → ¬IsUnit (p : Localization.Away (1 : ℤ))) ∧
@@ -168,33 +157,24 @@ private theorem dvd_cyclotomic_two₃ : cyclotomic 2 R ∣
 
 /-- Over a ring in which `2` is invertible, such as `ℤ[1/2]`, the projector `e_0` onto the odd
 orders is `(3 + 2q - q²) / 4` modulo `P_2 = (1 - q)(1 - q²)`. -/
-private theorem proj_factorialIndex_two_oddProjector :
-    proj (factorialIndex R 2) (oddProjector R) =
+theorem proj_factorialIndex_two_oddProjector :
+    proj (factorialIndex R 2) ((valuationOrdersEquiv (R := R) (Δ := 2)
+        (by simpa using isUnit_of_invertible (2 : R))).symm (Pi.single 0 1)) =
       AdjoinRoot.mk _ (C (⅟2 : R) ^ 2 * (3 + 2 * X - X ^ 2)) := by
   have h2 : IsUnit ((2 : ℕ) : R) := by simpa using isUnit_of_invertible (2 : R)
   have hc : (fun p : (2 : ℕ).primeFactors ↦ (2 : ℕ).factorization p) ≠ 0 := fun h ↦ by
     simpa [Nat.prime_two.factorization_self] using congrFun h ⟨2, by simp [Nat.prime_two]⟩
+  have h1 : (1 : ℕ) ∈ valuationOrders 2 0 := by simp
   have h2' := mem_valuationOrders_factorization (Δ := 2) two_pos
-  refine (proj_eq_proj_of_isCoprime (f := ⟨cyclotomic 1 R ^ 2, cyclotomic_pow_mem_cycloIndex
-    (S := {n | 0 < n}) (by simp) 2⟩) (g := ⟨cyclotomic 2 R, cyclotomic_mem_cycloIndex
-    (S := {n | 0 < n}) (by simp)⟩) (dvd_of_eq ?_) ?_ ?_ ?_).trans (proj_fromPoly _ _)
-  · rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
-      show Finset.Ioc 0 2 = {1, 2} by decide, Finset.prod_pair (by norm_num : (1 : ℕ) ≠ 2)]
-    norm_num
-  · exact (isCoprime_cyclotomic_of_mem_valuationOrders h2 hc.symm (by simp) h2').pow_left
-  · rw [proj_fromPoly, ← proj_mk_restrict (valuationOrders_subset 0)
-      (cyclotomic_pow_mem_cycloIndex (by simp : (1 : ℕ) ∈ valuationOrders 2 0) 2),
-      restrict_valuationOrdersEquiv_symm, Pi.single_eq_same, map_one, eq_comm,
-      ← map_one (AdjoinRoot.mk _), AdjoinRoot.mk_eq_mk]
-    exact dvd_cyclotomic_one_sq
-  · rw [proj_fromPoly, ← proj_mk_restrict (valuationOrders_subset _)
-      (cyclotomic_mem_cycloIndex h2'), restrict_valuationOrdersEquiv_symm, Pi.single_eq_of_ne hc,
-      map_zero, eq_comm, AdjoinRoot.mk_eq_zero]
-    exact dvd_cyclotomic_two₂
+  exact CycloCompletion.proj_valuationOrdersEquiv_symm_single h2 hc.symm
+    (cyclotomic_pow_mem_cycloIndex h1 2) (cyclotomic_mem_cycloIndex h2')
+    (isCoprime_cyclotomic_of_mem_valuationOrders h2 hc.symm h1 h2').pow_left
+    (dvd_of_eq coe_factorialIndex_two) dvd_cyclotomic_one_sq dvd_cyclotomic_two₂
 
 /-- Modulo `P_3`, the odd-order projector `e_0` is `(7 + 2q - q² + q³ - 2q⁴ + q⁵) / 8`. -/
-private theorem proj_factorialIndex_three_oddProjector :
-    proj (factorialIndex R 3) (oddProjector R) =
+theorem proj_factorialIndex_three_oddProjector :
+    proj (factorialIndex R 3) ((valuationOrdersEquiv (R := R) (Δ := 2)
+        (by simpa using isUnit_of_invertible (2 : R))).symm (Pi.single 0 1)) =
       AdjoinRoot.mk _ (C (⅟2 : R) ^ 3 * (7 + 2 * X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + X ^ 5)) := by
   have h2 : IsUnit ((2 : ℕ) : R) := by simpa using isUnit_of_invertible (2 : R)
   have hc : (fun p : (2 : ℕ).primeFactors ↦ (2 : ℕ).factorization p) ≠ 0 := fun h ↦ by
@@ -203,39 +183,13 @@ private theorem proj_factorialIndex_three_oddProjector :
   have h3 : (3 : ℕ) ∈ valuationOrders 2 0 :=
     (mem_valuationOrders_zero two_ne_zero).2 ⟨by norm_num, by decide⟩
   have h2' := mem_valuationOrders_factorization (Δ := 2) two_pos
-  refine (proj_eq_proj_of_isCoprime (f := ⟨cyclotomic 1 R ^ 3 * cyclotomic 3 R, mul_mem
-    (cyclotomic_pow_mem_cycloIndex (S := {n | 0 < n}) (by simp) 3)
-    (cyclotomic_mem_cycloIndex (S := {n | 0 < n}) (by simp))⟩)
-    (g := ⟨cyclotomic 2 R, cyclotomic_mem_cycloIndex (S := {n | 0 < n}) (by simp)⟩)
-    (dvd_of_eq ?_) ?_ ?_ ?_).trans (proj_fromPoly _ _)
-  · rw [coe_factorialIndex_three (R := R)]
-    ring
-  · exact ((isCoprime_cyclotomic_of_mem_valuationOrders h2 hc.symm h1 h2').pow_left).mul_left
-      (isCoprime_cyclotomic_of_mem_valuationOrders h2 hc.symm h3 h2')
-  · rw [proj_fromPoly, ← proj_mk_restrict (valuationOrders_subset 0)
-      (mul_mem (cyclotomic_pow_mem_cycloIndex h1 3) (cyclotomic_mem_cycloIndex h3)),
-      restrict_valuationOrdersEquiv_symm, Pi.single_eq_same, map_one,
-      eq_comm, ← map_one (AdjoinRoot.mk _), AdjoinRoot.mk_eq_mk]
-    exact dvd_cyclotomic_one_cube
-  · rw [proj_fromPoly, ← proj_mk_restrict (valuationOrders_subset _)
-      (cyclotomic_mem_cycloIndex h2'), restrict_valuationOrdersEquiv_symm, Pi.single_eq_of_ne hc,
-      map_zero, eq_comm, AdjoinRoot.mk_eq_zero]
-    exact dvd_cyclotomic_two₃
-
-/-- Over a ring in which `2` is invertible, such as `ℤ[1/2]`, the projector `e_0` onto the odd
-orders is `(3 + 2q - q²) / 4` modulo `P_2 = (1 - q)(1 - q²)`. -/
-example :
-    proj (factorialIndex R 2) ((valuationOrdersEquiv (R := R) (Δ := 2)
-        (by simpa using isUnit_of_invertible (2 : R))).symm (Pi.single 0 1)) =
-      AdjoinRoot.mk _ (C (⅟2 : R) ^ 2 * (3 + 2 * X - X ^ 2)) :=
-  proj_factorialIndex_two_oddProjector
-
-/-- Modulo `P_3`, the odd-order projector `e_0` is `(7 + 2q - q² + q³ - 2q⁴ + q⁵) / 8`. -/
-example :
-    proj (factorialIndex R 3) ((valuationOrdersEquiv (R := R) (Δ := 2)
-        (by simpa using isUnit_of_invertible (2 : R))).symm (Pi.single 0 1)) =
-      AdjoinRoot.mk _ (C (⅟2 : R) ^ 3 * (7 + 2 * X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + X ^ 5)) :=
-  proj_factorialIndex_three_oddProjector
+  exact CycloCompletion.proj_valuationOrdersEquiv_symm_single h2 hc.symm
+    (mul_mem (cyclotomic_pow_mem_cycloIndex h1 3) (cyclotomic_mem_cycloIndex h3))
+    (cyclotomic_mem_cycloIndex h2')
+    (((isCoprime_cyclotomic_of_mem_valuationOrders h2 hc.symm h1 h2').pow_left).mul_left
+      (isCoprime_cyclotomic_of_mem_valuationOrders h2 hc.symm h3 h2'))
+    (dvd_of_eq (by rw [coe_factorialIndex_three]; ring)) dvd_cyclotomic_one_cube
+    dvd_cyclotomic_two₃
 
 /-- The representative of `e_0` modulo `P_3` reduces to its representative modulo `P_2`: the
 residue of `e_0` modulo `P_3` has the residue modulo `P_2` of the representative. -/
@@ -313,7 +267,7 @@ private theorem dvd_cyclotomic_three_zmod_two :
 
 /-- Over `𝔽_2`, where `3` is a unit, the projector onto the orders prime to `3` is `q⁵ + q + 1`
 modulo `P_3`. -/
-private theorem proj_factorialIndex_three_zmod_two :
+theorem proj_factorialIndex_three_zmod_two :
     proj (factorialIndex (ZMod 2) 3)
         ((valuationOrdersEquiv (R := ZMod 2) (Δ := 3) (isUnit_iff_ne_zero.2 (by decide))).symm
           (Pi.single 0 1)) = AdjoinRoot.mk _ (X ^ 5 + X + 1) := by
@@ -324,32 +278,13 @@ private theorem proj_factorialIndex_three_zmod_two :
   have h2m : (2 : ℕ) ∈ valuationOrders 3 0 :=
     (mem_valuationOrders_zero three_ne_zero).2 ⟨by norm_num, by decide⟩
   have h3' := mem_valuationOrders_factorization (Δ := 3) (n := 3) (by norm_num)
-  refine (proj_eq_proj_of_isCoprime (f := ⟨cyclotomic 1 (ZMod 2) ^ 3 * cyclotomic 2 (ZMod 2),
-    mul_mem (cyclotomic_pow_mem_cycloIndex (S := {n | 0 < n}) (by simp) 3)
-    (cyclotomic_mem_cycloIndex (S := {n | 0 < n}) (by simp))⟩)
-    (g := ⟨cyclotomic 3 (ZMod 2), cyclotomic_mem_cycloIndex (S := {n | 0 < n}) (by simp)⟩)
-    (dvd_of_eq ?_) ?_ ?_ ?_).trans (proj_fromPoly _ _)
-  · rw [coe_factorialIndex_three (R := ZMod 2)]
-    ring
-  · exact ((isCoprime_cyclotomic_of_mem_valuationOrders h3 hc.symm h1 h3').pow_left).mul_left
-      (isCoprime_cyclotomic_of_mem_valuationOrders h3 hc.symm h2m h3')
-  · rw [proj_fromPoly, ← proj_mk_restrict (valuationOrders_subset 0)
-      (mul_mem (cyclotomic_pow_mem_cycloIndex h1 3) (cyclotomic_mem_cycloIndex h2m)),
-      restrict_valuationOrdersEquiv_symm, Pi.single_eq_same, map_one,
-      eq_comm, ← map_one (AdjoinRoot.mk _), AdjoinRoot.mk_eq_mk]
-    exact dvd_cyclotomic_one_cube_zmod_two
-  · rw [proj_fromPoly, ← proj_mk_restrict (valuationOrders_subset _)
-      (cyclotomic_mem_cycloIndex h3'), restrict_valuationOrdersEquiv_symm, Pi.single_eq_of_ne hc,
-      map_zero, eq_comm, AdjoinRoot.mk_eq_zero]
-    exact dvd_cyclotomic_three_zmod_two
-
-/-- Over `𝔽_2`, where `3` is a unit, the projector onto the orders prime to `3` is `q⁵ + q + 1`
-modulo `P_3`. -/
-example :
-    proj (factorialIndex (ZMod 2) 3)
-        ((valuationOrdersEquiv (R := ZMod 2) (Δ := 3) (isUnit_iff_ne_zero.2 (by decide))).symm
-          (Pi.single 0 1)) = AdjoinRoot.mk _ (X ^ 5 + X + 1) :=
-  proj_factorialIndex_three_zmod_two
+  exact CycloCompletion.proj_valuationOrdersEquiv_symm_single h3 hc.symm
+    (mul_mem (cyclotomic_pow_mem_cycloIndex h1 3) (cyclotomic_mem_cycloIndex h2m))
+    (cyclotomic_mem_cycloIndex h3')
+    (((isCoprime_cyclotomic_of_mem_valuationOrders h3 hc.symm h1 h3').pow_left).mul_left
+      (isCoprime_cyclotomic_of_mem_valuationOrders h3 hc.symm h2m h3'))
+    (dvd_of_eq (by rw [coe_factorialIndex_three]; ring)) dvd_cyclotomic_one_cube_zmod_two
+    dvd_cyclotomic_three_zmod_two
 
 /-- Over `𝔽_2`, `q⁵ + q + 1` is one modulo `(q + 1)⁴` and zero modulo `Φ₃`, and its square agrees
 with it modulo `P_3`, which is `(q + 1)⁴ Φ₃` over `𝔽_2`: the residue of the idempotent modulo
