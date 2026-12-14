@@ -21,14 +21,11 @@ This file collects elementary properties and product estimates for Mathlib's coe
 * Coefficientwise characterization (`Polynomial.supNorm_le_iff`) and identification with
   `Polynomial.gaussNorm v 1` for any function `v` agreeing with the norm
   (`Polynomial.supNorm_eq_gaussNorm`).
-* Invariance under norm-preserving coefficient maps (`Polynomial.supNorm_map`), polynomial
-  reversal (`Polynomial.supNorm_reverse`), negation (`Polynomial.supNorm_neg`), and subtraction
-  swap (`Polynomial.supNorm_sub_comm`), and scaling under constant multiplication when the
+* Invariance under norm-preserving coefficient maps (`Polynomial.supNorm_map`) and polynomial
+  reversal (`Polynomial.supNorm_reverse`), and scaling under constant multiplication when the
   coefficient norm is multiplicative (`Polynomial.supNorm_mul_C`).
-* Lower bounds and degree rigidity: `1 ≤ q.supNorm` for monic polynomials
-  (`Polynomial.Monic.one_le_supNorm`), `1 ≤ p.supNorm` for nonzero integer polynomials
-  (`Polynomial.one_le_supNorm_of_ne_zero_int`), and equal degrees for monic polynomials at
-  sup-norm distance less than `1` (`Polynomial.Monic.natDegree_eq_of_supNorm_sub_lt_one`).
+* Lower bounds: `1 ≤ q.supNorm` for monic polynomials (`Polynomial.Monic.one_le_supNorm`) and
+  for nonzero integer polynomials (`Polynomial.one_le_supNorm_of_ne_zero_int`).
 * Product bounds: each coefficient of a finite product is bounded by its binomial weight in the
   sum of the degrees times the product of the coefficient sup norms
   (`Polynomial.norm_coeff_prod_le_choose_mul_prod_supNorm`), yielding the middle-binomial bound
@@ -82,15 +79,6 @@ theorem supNorm_reverse (p : R[X]) : p.reverse.supNorm = p.supNorm :=
     (supNorm_le_iff.2 fun i ↦ by
       simpa only [coeff_reverse, revAt_invol] using p.reverse.le_supNorm (revAt p.natDegree i))
 
-/-- Negating a polynomial preserves its coefficient sup norm. -/
-@[simp]
-theorem supNorm_neg (p : R[X]) : (-p).supNorm = p.supNorm := by
-  simp only [supNorm_eq_iSup, coeff_neg, norm_neg]
-
-/-- The coefficient sup norm of a difference is symmetric in the two polynomials. -/
-theorem supNorm_sub_comm (p q : R[X]) : (p - q).supNorm = (q - p).supNorm := by
-  rw [← neg_sub, supNorm_neg]
-
 /-- Multiplication by a constant scales the coefficient sup norm when the
 coefficient norm is multiplicative. -/
 @[simp]
@@ -110,19 +98,6 @@ end Basic
 theorem Monic.one_le_supNorm {R : Type*} [SeminormedRing R] [NormOneClass R] {q : R[X]}
     (hq : q.Monic) : 1 ≤ q.supNorm := by
   simpa [hq.coeff_natDegree] using q.le_supNorm q.natDegree
-
-/-- Two monic polynomials over a seminormed ring with `‖1‖ = 1` whose difference has coefficient
-sup norm strictly less than `1` have the same degree. -/
-theorem Monic.natDegree_eq_of_supNorm_sub_lt_one {R : Type*} [SeminormedRing R] [NormOneClass R]
-    {p q : R[X]} (hp : p.Monic) (hq : q.Monic) (h : (p - q).supNorm < 1) :
-    p.natDegree = q.natDegree := by
-  by_contra hne
-  wlog hlt : p.natDegree < q.natDegree generalizing p q
-  · exact this hq hp (supNorm_sub_comm p q ▸ h) (Ne.symm hne) (by omega)
-  have h1 : (1 : ℝ) ≤ (p - q).supNorm := by
-    simpa [coeff_eq_zero_of_natDegree_lt hlt, hq.coeff_natDegree] using
-      (p - q).le_supNorm q.natDegree
-  exact h.not_ge h1
 
 /-- A nonzero integer polynomial has coefficient sup norm at least `1`. -/
 theorem one_le_supNorm_of_ne_zero_int {p : ℤ[X]} (hp : p ≠ 0) : 1 ≤ p.supNorm := by
