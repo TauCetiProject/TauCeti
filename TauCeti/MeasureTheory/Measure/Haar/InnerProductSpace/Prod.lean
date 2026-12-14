@@ -26,6 +26,9 @@ over the two factors, in either order
 `MeasureTheory.Integrable.integral_eq_integral_integral_toLp_symm`). A tensor product
 `(x, y) ↦ g x • f y` of almost everywhere strongly measurable functions is almost everywhere
 strongly measurable on `WithLp 2 (U × V)` (`MeasureTheory.AEStronglyMeasurable.withLp_prod_smul`).
+
+Finally, the identification `EuclideanSpace.finAddEquivProd` of `ℝⁿ⁺ᵐ` with `ℝⁿ × ℝᵐ` preserves
+volume (`EuclideanSpace.volume_preserving_finAddEquivProd`).
 -/
 
 public section

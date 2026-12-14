@@ -129,9 +129,7 @@ variable [ChartedSpace (EuclideanSpace ℝ (Fin n)) M] [ChartedSpace (EuclideanS
 /-- **Products of smooth positive densities.** Let `μ` and `ν` be measures with smooth positive
 densities, finite on compact sets, on second countable Hausdorff manifolds `M` and `N` without
 boundary, modelled on `ℝⁿ` and `ℝᵐ`. Then the product measure `μ ⊗ ν` has a smooth positive
-density on `M × N`, charted on `ℝⁿ⁺ᵐ` by `TauCeti.prodEuclideanChartedSpace`. The proof exhibits,
-in the preferred chart at `(x, y)`, the product of the chart densities of `μ` at `x` and `ν` at
-`y`. -/
+density on `M × N`, charted on `ℝⁿ⁺ᵐ` by `TauCeti.prodEuclideanChartedSpace`. -/
 theorem HasSmoothPositiveDensity.prod (hμ : HasSmoothPositiveDensity (EuclideanSpace ℝ (Fin n)) μ)
     (hν : HasSmoothPositiveDensity (EuclideanSpace ℝ (Fin m)) ν) :
     letI := prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := m) (M := M) (N := N)
