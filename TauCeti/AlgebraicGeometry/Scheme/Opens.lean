@@ -799,13 +799,21 @@ theorem Scheme.Hom.resLE_appTop_topIso_inv {U : Y.Opens} {V : X.Opens} (e : V �
 
 /-- The structure-sheaf map of a morphism of schemes `f : X ⟶ Y`, as a morphism from the
 structure sheaf of `Y` to the direct image of the structure sheaf of `X`. -/
-@[expose] def Scheme.Hom.sheafMap : Y.sheaf ⟶ (TopCat.Sheaf.pushforward _ f.base).obj X.sheaf :=
+def Scheme.Hom.sheafMap : Y.sheaf ⟶ (TopCat.Sheaf.pushforward _ f.base).obj X.sheaf :=
   ⟨f.c⟩
 
 /-- On an open `U`, the structure-sheaf map of `f` is the pullback of sections `f.app U`. -/
 @[simp]
 theorem Scheme.Hom.sheafMap_app (U : Y.Opens) : f.sheafMap.hom.app (Opposite.op U) = f.app U :=
-  rfl
+  (rfl)
+
+/-- On an open `U` of `Z`, the direct image along `g : Y ⟶ Z` of the structure-sheaf map of `f` is
+the pullback of sections `f.app (g ⁻¹ᵁ U)`. -/
+theorem Scheme.Hom.pushforward_map_sheafMap_app {Z : Scheme.{u}} (g : Y ⟶ Z) (U : Z.Opens) :
+    ((TopCat.Sheaf.pushforward _ g.base).map f.sheafMap).hom.app (Opposite.op U) =
+      f.app (g ⁻¹ᵁ U) := by
+  rw [TopCat.Sheaf.pushforward_map, TopCat.Presheaf.pushforward_map_app']
+  exact f.sheafMap_app (g ⁻¹ᵁ U)
 
 end AlgebraicGeometry
 
@@ -870,8 +878,8 @@ theorem CommSq.sheafMap_comp_map_sheafMap (h : CommSq i j f g) :
       g.sheafMap ≫ h.rightSheafMap := by
   refine Sheaf.hom_ext (NatTrans.ext (funext fun U ↦ ?_))
   induction U with | op U => ?_
-  rw [TopCat.Sheaf.comp_app, TopCat.Sheaf.comp_app, rightSheafMap_app]
-  -- The remaining components are the section maps `f.app U` and `i.app (f ⁻¹ᵁ U)`.
+  simp only [TopCat.Sheaf.comp_app, Scheme.Hom.sheafMap_app,
+    Scheme.Hom.pushforward_map_sheafMap_app, rightSheafMap_app]
   exact h.app_comp_app_eq_app_comp_appLE U
 
 /-- The section square of a commutative square of schemes over an open `U` of `Z`, written with
@@ -901,10 +909,12 @@ theorem CommSq.isPullback_app_of_isBasis (h : CommSq i j f g) {ι : Type*} {B : 
       (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le) := by
   -- The section squares are the components of one square of sheaves on `Z`.
   have hsq := TopCat.Sheaf.isPullback_of_isBasis h.sheafMap_comp_map_sheafMap hB fun k ↦ by
-    rw [rightSheafMap_app]
+    simp only [Scheme.Hom.sheafMap_app, Scheme.Hom.pushforward_map_sheafMap_app, rightSheafMap_app]
     exact hsec k
-  rw [← h.rightSheafMap_app]
-  -- Forgetting that the maps are maps of sheaves leaves their components.
+  rw [← f.sheafMap_app U, ← g.sheafMap_app U, ← i.pushforward_map_sheafMap_app f U,
+    ← h.rightSheafMap_app]
+  -- `TopCat.Sheaf.forget` sends a morphism of sheaves `α` to `α.hom`, so its image of the square
+  -- has these components.
   exact (hsq.map (TopCat.Sheaf.forget CommRingCat _)).app (Opposite.op U)
 
 end CategoryTheory
