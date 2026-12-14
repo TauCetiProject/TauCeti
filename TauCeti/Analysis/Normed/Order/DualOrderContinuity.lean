@@ -12,6 +12,7 @@ import TauCeti.Topology.Order.Squeeze
 import Mathlib.Topology.Order.MonotoneConvergence
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.Normed.Operator.NNNorm
+import Mathlib.Analysis.Normed.Operator.Bilinear
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 

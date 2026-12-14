@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Order.Lattice
-public import Mathlib.Analysis.Normed.Module.Dual
-import TauCeti.Algebra.Order.Group.Abs
+public import Mathlib.Analysis.Normed.Operator.NNNorm
+import TauCeti.Algebra.Order.Group.Lattice
 
 /-!
 # Norm inequalities in normed lattices

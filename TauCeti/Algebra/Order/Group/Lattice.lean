@@ -30,3 +30,10 @@ theorem TauCeti.add_inf_le_inf_add_inf_of_nonneg {E : Type*}
       _ ≤ c + b := le_add_of_nonneg_right hb
   · calc (a + b) ⊓ c ≤ c := inf_le_right
       _ ≤ c + c := le_add_of_nonneg_left hc
+
+/-- The absolute value of a monotone additive map is bounded by its value at the absolute value. -/
+theorem TauCeti.abs_apply_le_apply_abs {E A F : Type*}
+    [AddCommGroup E] [Lattice E] [AddCommGroup A] [Lattice A]
+    [FunLike F E A] [AddMonoidHomClass F E A] (f : F) (hf : Monotone f) (x : E) :
+    |f x| ≤ f |x| :=
+  sup_le (hf (le_abs_self x)) (by simpa only [map_neg] using hf (neg_le_abs x))
