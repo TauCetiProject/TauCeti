@@ -68,6 +68,8 @@ The bidisc `Complex.appellBidisc` comes from `TauCeti.Analysis.SpecialFunctions.
   `Complex.hornG2Coeff_swap`, `Complex.hornG3Coeff_swap`.
 * `Complex.hornG2Coeff_recurrence_left`, `Complex.hornG3Coeff_recurrence_left`: the coefficient
   recurrences in the first index, from `Γ(z + 1) = z Γ(z)`.
+* `Complex.hornG2Coeff_recurrence_right`, `Complex.hornG3Coeff_recurrence_right`: the corresponding
+  recurrences in the second index, by symmetry.
 * `Complex.analyticOnNhd_hornG2`, `Complex.analyticOnNhd_hornG3`: analyticity.
 -/
 
@@ -117,9 +119,11 @@ theorem pochZ_add_one_of_forall_ne {a : ℂ} (ha : ∀ n : ℕ, a ≠ n + 1) (k 
   by_cases h : a + k = 0
   · rw [h, zero_mul]
     obtain ⟨j, rfl | rfl⟩ := Int.eq_nat_or_neg k
-    · rw [show a = -(j : ℂ) by push_cast at h; linear_combination h, pochZ_neg_natCast_left]
+    · have ha₀ : a = -(j : ℂ) := by push_cast at h; linear_combination h
+      rw [ha₀, pochZ_neg_natCast_left]
     · rcases j with _ | j
-      · rw [show a = -((0 : ℕ) : ℂ) by simpa using h, pochZ_neg_natCast_left]
+      · have ha₀ : a = -((0 : ℕ) : ℂ) := by simpa using h
+        rw [ha₀, pochZ_neg_natCast_left]
       · exact absurd (by push_cast at h; linear_combination h) (ha j)
   · exact pochZ_add_one a k h
 
@@ -412,14 +416,24 @@ theorem hornG2Coeff_recurrence_left (a a' : ℂ) {b b' : ℂ} (hb : ∀ n : ℕ,
       (a + m) * (b' + m - n) * hornG2Coeff a a' b b' (m, n) := by
   have h₁ := pochZ_add_one_of_forall_ne hb ((n : ℤ) - (m + 1))
   have h₂ := pochZ_add_one_of_forall_ne hb' ((m : ℤ) - n)
-  rw [show (n : ℤ) - (m + 1) + 1 = n - m by ring] at h₁
-  rw [show (m : ℤ) - n + 1 = (m + 1 : ℕ) - n by push_cast; ring] at h₂
+  have hsub : (n : ℤ) - (m + 1) + 1 = n - m := by omega
+  rw [hsub] at h₁
+  have hadd : (m : ℤ) - n + 1 = (m + 1 : ℕ) - n := by omega
+  rw [hadd] at h₂
   have hm : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
   have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
   simp only [hornG2Coeff_def, h₁, h₂, ascPochhammer_succ_eval, Nat.factorial_succ]
   push_cast
   field_simp
   ring
+
+/-- The second-index recurrence for the coefficients of `G₂`, by symmetry. -/
+theorem hornG2Coeff_recurrence_right (a a' : ℂ) {b b' : ℂ} (hb : ∀ n : ℕ, b ≠ n + 1)
+    (hb' : ∀ n : ℕ, b' ≠ n + 1) (m n : ℕ) :
+    (n + 1 : ℂ) * (b' + m - n - 1) * hornG2Coeff a a' b b' (m, n + 1) =
+      (a' + n) * (b + n - m) * hornG2Coeff a a' b b' (m, n) := by
+  rw [hornG2Coeff_swap a a' b b' m (n + 1), hornG2Coeff_swap a a' b b' m n]
+  exact hornG2Coeff_recurrence_left a' a hb' hb n m
 
 /-! ### Horn's `G₃` -/
 
@@ -513,13 +527,23 @@ theorem hornG3Coeff_recurrence_left {a a' : ℂ} (ha : ∀ n : ℕ, a ≠ n + 1)
   have h₁ := pochZ_add_one_of_forall_ne ha (2 * (n : ℤ) - (m + 1))
   have h₂ := pochZ_add_one_of_forall_ne ha' (2 * (m : ℤ) - n)
   have h₃ := pochZ_add_one_of_forall_ne ha' (2 * (m : ℤ) - n + 1)
-  rw [show 2 * (n : ℤ) - (m + 1) + 1 = 2 * n - m by ring] at h₁
-  rw [show 2 * (m : ℤ) - n + 1 + 1 = 2 * (m + 1 : ℕ) - n by push_cast; ring, h₂] at h₃
+  have hsub : 2 * (n : ℤ) - (m + 1) + 1 = 2 * n - m := by omega
+  rw [hsub] at h₁
+  have hadd : 2 * (m : ℤ) - n + 1 + 1 = 2 * (m + 1 : ℕ) - n := by omega
+  rw [hadd, h₂] at h₃
   have hm : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
   have hn : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
   simp only [hornG3Coeff_def, h₁, h₃, Nat.factorial_succ]
   push_cast
   field_simp
   ring
+
+/-- The second-index recurrence for the coefficients of `G₃`, by symmetry. -/
+theorem hornG3Coeff_recurrence_right {a a' : ℂ} (ha : ∀ n : ℕ, a ≠ n + 1)
+    (ha' : ∀ n : ℕ, a' ≠ n + 1) (m n : ℕ) :
+    (n + 1 : ℂ) * (a' + 2 * m - n - 1) * hornG3Coeff a a' (m, n + 1) =
+      (a + 2 * n - m) * (a + 2 * n - m + 1) * hornG3Coeff a a' (m, n) := by
+  rw [hornG3Coeff_swap a a' m (n + 1), hornG3Coeff_swap a a' m n]
+  exact hornG3Coeff_recurrence_left ha' ha n m
 
 end Complex

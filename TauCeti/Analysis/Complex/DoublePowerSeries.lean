@@ -260,28 +260,21 @@ theorem summable_norm_of_eq_affine_mul (hD : IsOpen D)
     (he : ∀ p : ℕ × ℕ, e p = (α + β * p.1 + γ * p.2) * c p) :
     ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖e p * q.1 ^ p.1 * q.2 ^ p.2‖ := by
   intro q hq
-  refine ((((hc q hq).mul_left ‖α‖).add
-    ((summable_norm_natCast_fst_mul hD hc q hq).mul_left ‖β‖)).add
-    ((summable_norm_natCast_snd_mul hD hc q hq).mul_left ‖γ‖)).of_nonneg_of_le
-    (fun _ => norm_nonneg _) fun p => ?_
-  calc ‖e p * q.1 ^ p.1 * q.2 ^ p.2‖
-      = ‖α * (c p * q.1 ^ p.1 * q.2 ^ p.2) + β * ((p.1 : ℂ) * c p * q.1 ^ p.1 * q.2 ^ p.2) +
-          γ * ((p.2 : ℂ) * c p * q.1 ^ p.1 * q.2 ^ p.2)‖ := by
-        rw [he]
-        congr 1
-        ring
-    _ ≤ _ := by
-        refine norm_add₃_le.trans_eq ?_
-        rw [norm_mul α, norm_mul β, norm_mul γ]
+  have hs := (hc q hq).of_norm.mul_left α
+  have hs₁ := (summable_norm_natCast_fst_mul hD hc q hq).of_norm.mul_left β
+  have hs₂ := (summable_norm_natCast_snd_mul hD hc q hq).of_norm.mul_left γ
+  refine ((hs.add hs₁).add hs₂).norm.congr fun p => ?_
+  rw [he]
+  congr 1
+  ring
 
 /-- Multiplication by `x` raises the first index of a double power series: if `e₀,ₙ = 0` and
 `e_{m+1,n} = d_{m,n}`, then `∑ e_{m,n} xᵐ yⁿ = x ∑ d_{m,n} xᵐ yⁿ`. -/
 theorem tsum_mul_pow_mul_pow_eq_mul_fst (h0 : ∀ n, e (0, n) = 0)
     (h : ∀ m n, e (m + 1, n) = d (m, n)) (x y : ℂ) :
     ∑' p : ℕ × ℕ, e p * x ^ p.1 * y ^ p.2 = x * ∑' p : ℕ × ℕ, d p * x ^ p.1 * y ^ p.2 := by
-  have hg : Function.Injective fun p : ℕ × ℕ => (p.1 + 1, p.2) := fun p p' hp => by
-    simp only [Prod.mk.injEq, Nat.add_right_cancel_iff] at hp
-    exact Prod.ext hp.1 hp.2
+  have hg : Function.Injective fun p : ℕ × ℕ => (p.1 + 1, p.2) :=
+    Nat.succ_injective.prodMap Function.injective_id
   rw [← tsum_mul_left, ← hg.tsum_eq]
   · exact tsum_congr fun p => by rw [h, pow_succ]; ring
   · rintro ⟨_ | m, n⟩ hp

@@ -37,8 +37,9 @@ trivially.
 
 The proofs apply the termwise Euler operators of
 `TauCeti.Analysis.Complex.DoublePowerSeries` to the coefficient recurrences
-`Complex.hornG2Coeff_recurrence_left` and `Complex.hornG3Coeff_recurrence_left`. They are adapted
-from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
+`Complex.hornG2Coeff_recurrence_left` and `Complex.hornG3Coeff_recurrence_left` and their
+second-index counterparts. They are adapted from
+B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
 `DLMF/GeneralizedHypergeometric/Appell/HornDifferentialEquations.lean`.
 
 ## Main results
@@ -90,9 +91,8 @@ private theorem hornG2_pde {a a' b b' x y : ℂ} (hb : ∀ n : ℕ, b ≠ n + 1)
     linear_combination hornG2Coeff_recurrence_left a a' hb hb' m n
   · refine (mul_deriv_snd_eq_mul_of_succ_snd hD hc₂ hc₁ h₂ h₁ (α := a') (β := 0) (γ := 1)
       (fun m n => ?_) h).trans (by simp only [θy]; ring)
-    rw [hornG2Coeff_swap a a' b b' m (n + 1), hornG2Coeff_swap a a' b b' m n]
     push_cast
-    linear_combination hornG2Coeff_recurrence_left a' a hb' hb n m
+    linear_combination hornG2Coeff_recurrence_right a a' hb hb' m n
 
 /-- The first equation of the system of Horn's `G₂`,
 `ϑₓ(β + ϑᵧ − ϑₓ) G₂ = x (α + ϑₓ)(β′ + ϑₓ − ϑᵧ) G₂`, on the bidisc `max(‖x‖, ‖y‖) < 1`, for `β`
@@ -161,9 +161,8 @@ private theorem hornG3_pde {a a' x y : ℂ} (ha : ∀ n : ℕ, a ≠ n + 1)
       (summable_norm_of_eq_affine_mul hD hc (fun _ => rfl))
       (summable_norm_of_eq_affine_mul hD hc (fun _ => rfl)) hM₁ hM₂ (α := a) (β := -1) (γ := 2)
       (fun m n => ?_) h).trans (by simp only [θx, θy]; ring)
-    rw [hornG3Coeff_swap a a' m (n + 1), hornG3Coeff_swap a a' m n]
     push_cast
-    linear_combination hornG3Coeff_recurrence_left ha' ha n m
+    linear_combination hornG3Coeff_recurrence_right ha ha' m n
 
 /-- The first equation of the system of Horn's `G₃`,
 `ϑₓ(α + 2ϑᵧ − ϑₓ) G₃ = x (α′ + 2ϑₓ − ϑᵧ)(α′ + 2ϑₓ − ϑᵧ + 1) G₃`, on `‖x‖ + ‖y‖ < 1/4`, for `α`
