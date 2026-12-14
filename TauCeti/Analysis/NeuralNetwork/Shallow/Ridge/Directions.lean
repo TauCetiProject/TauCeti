@@ -8,12 +8,11 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Polarization
-import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Form
 
 /-!
 # Ridge functions with prescribed directions
@@ -21,18 +20,20 @@ import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Form
 For a set `Ω` of directions in a real inner product space `E`, `TauCeti.ridgeSpan Ω` is the linear
 span of the ridge functions `x ↦ h ⟪a, x⟫` with `a ∈ Ω` and `h : ℝ → ℝ` continuous. It is monotone
 in `Ω`, additive under unions, contains the constants exactly when `Ω` is nonempty, and depends only
-on the set `L(Ω)` of real multiples of points of `Ω`.
+on the set `L(Ω) = (Set.univ : Set ℝ) • Ω` of real multiples of points of `Ω`.
 
 When `E` carries an orthonormal basis `u` indexed by a finite type `ι`, a polynomial on `E` is a
-polynomial `q : MvPolynomial ι ℝ` in the coordinates `⟪u i, x⟫`.
+polynomial `q : MvPolynomial ι ℝ` in the coordinates `⟪u i, x⟫` (`OrthonormalBasis.evalInner`).
 `TauCeti.NoHomogeneousVanishingOn u Ω` says that no nonzero homogeneous polynomial vanishes on
-`Ω`. This condition does not depend on `u`, is monotone in `Ω`, depends only on `L(Ω)`, is
-equivalent to no nonzero polynomial vanishing on `L(Ω)`, and holds for a union exactly when it
-holds for one of the two sets.
+`Ω`. This condition does not depend on `u`, is monotone in `Ω`, holds for `Ω = E`, depends only
+on `L(Ω)`, is equivalent to no nonzero polynomial vanishing on `L(Ω)`, and holds for a union
+exactly when it holds for one of the two sets.
 
-The first two theorems of the theory follow by duality between homogeneous polynomials and powers
-of linear forms (`TauCeti.MvPolynomial.sum_smul_X_pow_mem_span_iff`) and by the positive definite
-form `TauCeti.polynomialForm`, for which powers of linear forms are reproducing kernels.
+The first two theorems of the theory are the coordinate-free forms of the duality between
+homogeneous polynomials and powers of linear forms
+(`TauCeti.MvPolynomial.sum_smul_X_pow_mem_span_iff`,
+`TauCeti.MvPolynomial.forall_totalDegree_le_mem_span_aeval_iff`): evaluation in the coordinates
+of `u` is injective, and sends `∑ i, ⟪u i, a⟫ • X i` to `x ↦ ⟪a, x⟫`.
 
 ## Main definitions
 
@@ -42,10 +43,10 @@ form `TauCeti.polynomialForm`, for which powers of linear forms are reproducing 
 ## Main results
 
 * `TauCeti.ridgeSpan_mono`, `TauCeti.ridgeSpan_union`, `TauCeti.const_mem_ridgeSpan_iff`,
-  `TauCeti.ridgeSpan_smulCone`: the API of `ridgeSpan`.
+  `TauCeti.ridgeSpan_univ_smul`: the API of `ridgeSpan`.
 * `TauCeti.noHomogeneousVanishingOn_iff_of_orthonormalBasis`,
   `TauCeti.NoHomogeneousVanishingOn.mono`, `TauCeti.NoHomogeneousVanishingOn.nonempty`,
-  `TauCeti.noHomogeneousVanishingOn_smulCone`,
+  `TauCeti.noHomogeneousVanishingOn_univ`, `TauCeti.noHomogeneousVanishingOn_univ_smul`,
   `TauCeti.noHomogeneousVanishingOn_iff_forall_eq_zero`, `TauCeti.noHomogeneousVanishingOn_union`:
   the API of `NoHomogeneousVanishingOn`.
 * `TauCeti.pow_inner_mem_span_pow_inner_iff`: `x ↦ ⟪c, x⟫ ^ m` lies in the span of the
@@ -65,7 +66,7 @@ form `TauCeti.polynomialForm`, for which powers of linear forms are reproducing 
 public section
 
 open MvPolynomial Set
-open scoped RealInnerProductSpace Polynomial
+open scoped RealInnerProductSpace Polynomial Pointwise
 
 namespace TauCeti
 
@@ -132,55 +133,14 @@ theorem ridgeSpan_le_of_forall_exists_smul {Ω Ω' : Set E}
   simpa only [SetLike.mem_coe, real_inner_smul_left, Function.comp_apply] using
     comp_inner_mem_ridgeSpan ha (hg.comp (by fun_prop : Continuous fun s : ℝ ↦ t * s))
 
-/-- `ridgeSpan Ω` depends only on the set `L(Ω)` of real multiples of points of `Ω`. -/
-theorem ridgeSpan_smulCone (Ω : Set E) :
-    ridgeSpan {b | ∃ a ∈ Ω, ∃ t : ℝ, b = t • a} = ridgeSpan Ω :=
-  le_antisymm (ridgeSpan_le_of_forall_exists_smul fun _ hb ↦ hb)
-    (ridgeSpan_mono fun a ha ↦ ⟨a, ha, 1, (one_smul ℝ a).symm⟩)
-
-/-! ### Polynomials in orthonormal coordinates -/
-
-section Coordinates
-
-variable {ι κ : Type*} [Fintype ι] [Fintype κ]
-
-/-- A polynomial in the coordinates `⟪u i, x⟫` of an orthonormal basis that vanishes at every
-point of `E` is zero. -/
-theorem eq_zero_of_forall_eval_inner_eq_zero (u : OrthonormalBasis ι ℝ E)
-    {q : MvPolynomial ι ℝ} (h : ∀ x : E, eval (fun i => ⟪u i, x⟫) q = 0) : q = 0 := by
-  refine MvPolynomial.funext fun w ↦ ?_
-  have hw : (fun i => ⟪u i, u.repr.symm (WithLp.toLp 2 w)⟫) = w := by
-    ext i
-    simp [← u.repr_apply_apply]
-  simpa [hw] using h (u.repr.symm (WithLp.toLp 2 w))
-
-/-- In the coordinates of an orthonormal basis `u`, the linear form `∑ i, ⟪u i, a⟫ • X i` is
-`x ↦ ⟪a, x⟫`. -/
-theorem eval_inner_sum_smul_X (u : OrthonormalBasis ι ℝ E) (a x : E) :
-    eval (fun i => ⟪u i, x⟫) (∑ i, ⟪u i, a⟫ • X i : MvPolynomial ι ℝ) = ⟪a, x⟫ := by
-  simp only [map_sum, smul_eval, eval_X]
-  rw [← u.sum_inner_mul_inner a x]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_comm]
-
-/-- Evaluation in the coordinates of an orthonormal basis is injective on polynomials, so a
-polynomial function lies in the span of the polynomial functions of a set `S` of polynomials if and
-only if the polynomial lies in the span of `S`. -/
-theorem eval_inner_mem_span_image_iff (u : OrthonormalBasis ι ℝ E) (S : Set (MvPolynomial ι ℝ))
-    (p : MvPolynomial ι ℝ) :
-    (fun x => eval (fun i => ⟪u i, x⟫) p) ∈
-        Submodule.span ℝ ((fun q x => eval (fun i => ⟪u i, x⟫) q) '' S) ↔
-      p ∈ Submodule.span ℝ S := by
-  let L : MvPolynomial ι ℝ →ₗ[ℝ] E → ℝ :=
-    { toFun := fun q x => eval (fun i => ⟪u i, x⟫) q
-      map_add' := fun _ _ ↦ funext fun _ ↦ map_add _ _ _
-      map_smul' := fun _ _ ↦ funext fun _ ↦ by simp }
-  have hL : Function.Injective L := (injective_iff_map_eq_zero L).mpr fun q hq ↦
-    eq_zero_of_forall_eval_inner_eq_zero u fun x ↦ congrFun hq x
-  change L p ∈ Submodule.span ℝ (L '' S) ↔ _
-  rw [Submodule.span_image]
-  exact ⟨fun ⟨q, hq, hqp⟩ ↦ hL hqp ▸ hq, Submodule.mem_map_of_mem⟩
-
-end Coordinates
+/-- `ridgeSpan Ω` depends only on the set `L(Ω) = (Set.univ : Set ℝ) • Ω` of real multiples of
+points of `Ω`. -/
+theorem ridgeSpan_univ_smul (Ω : Set E) : ridgeSpan ((univ : Set ℝ) • Ω) = ridgeSpan Ω :=
+  le_antisymm
+    (ridgeSpan_le_of_forall_exists_smul fun _ hb ↦
+      let ⟨t, _, a, ha, hb⟩ := mem_smul.mp hb
+      ⟨a, ha, t, hb.symm⟩)
+    (ridgeSpan_mono fun a ha ↦ by simpa using smul_mem_smul (mem_univ (1 : ℝ)) ha)
 
 /-! ### No homogeneous polynomial vanishes on a set -/
 
@@ -224,7 +184,7 @@ theorem of_orthonormalBasis (h : NoHomogeneousVanishingOn u Ω) (v : Orthonormal
   intro m q hq hv
   set g : κ → MvPolynomial ι ℝ := fun j ↦ ∑ i, ⟪u i, v j⟫ • X i
   have hg (x : E) : (fun j ↦ eval (fun i => ⟪u i, x⟫) (g j)) = fun j => ⟪v j, x⟫ :=
-    funext fun j ↦ eval_inner_sum_smul_X u (v j) x
+    funext fun j ↦ u.eval_inner_sum_smul_X (v j) x
   have heval (x : E) : eval (fun i => ⟪u i, x⟫) (aeval g q) = eval (fun j => ⟪v j, x⟫) q := by
     rw [← hg x, ← coe_aeval_eq_eval, ← coe_aeval_eq_eval]
     exact comp_aeval_apply g (aeval fun i => ⟪u i, x⟫) q
@@ -233,7 +193,7 @@ theorem of_orthonormalBasis (h : NoHomogeneousVanishingOn u Ω) (v : Orthonormal
       (sum_smul_X_pow_mem_homogeneousSubmodule (fun i ↦ ⟪u i, v j⟫) 1)
   have hq' : aeval g q = 0 :=
     h m _ (by simpa using hq.aeval g hg1) fun a ha ↦ by rw [heval]; exact hv a ha
-  exact eq_zero_of_forall_eval_inner_eq_zero v fun x ↦ by rw [← heval, hq', map_zero]
+  exact v.eq_zero_of_forall_eval_inner_eq_zero fun x ↦ by rw [← heval, hq', map_zero]
 
 end NoHomogeneousVanishingOn
 
@@ -245,39 +205,42 @@ theorem noHomogeneousVanishingOn_iff_of_orthonormalBasis (u : OrthonormalBasis �
 
 variable {u : OrthonormalBasis ι ℝ E}
 
-/-- `NoHomogeneousVanishingOn` depends only on the set `L(Ω)` of real multiples of points of `Ω`,
-since `q (t • a) = t ^ m * q a` for `q` homogeneous of degree `m`. -/
-theorem noHomogeneousVanishingOn_smulCone {Ω : Set E} :
-    NoHomogeneousVanishingOn u {b | ∃ a ∈ Ω, ∃ t : ℝ, b = t • a} ↔
-      NoHomogeneousVanishingOn u Ω := by
-  refine ⟨fun h m q hq hv ↦ h m q hq ?_, fun h ↦ h.mono fun a ha ↦ ⟨a, ha, 1, (one_smul ℝ a).symm⟩⟩
-  rintro _ ⟨a, ha, t, rfl⟩
-  have hsmul : (fun i => ⟪u i, t • a⟫) = t • fun i => ⟪u i, a⟫ := by
-    ext i
-    simp [real_inner_smul_right]
-  rw [hsmul, hq.eval_smul, hv a ha, mul_zero]
+/-- No nonzero polynomial vanishes on all of `E`. -/
+@[simp]
+theorem noHomogeneousVanishingOn_univ : NoHomogeneousVanishingOn u univ :=
+  fun _ _ _ hv ↦ u.eq_zero_of_forall_eval_inner_eq_zero fun x ↦ hv x (mem_univ x)
+
+/-- The coordinates of `t • a` are `t` times those of `a`. -/
+private theorem inner_smul_coords (u : OrthonormalBasis ι ℝ E) (t : ℝ) (a : E) :
+    (fun i => ⟪u i, t • a⟫) = t • fun i => ⟪u i, a⟫ := by
+  ext i
+  simp [real_inner_smul_right]
+
+/-- `NoHomogeneousVanishingOn` depends only on the set `L(Ω) = (Set.univ : Set ℝ) • Ω` of real
+multiples of points of `Ω`, since `q (t • a) = t ^ m * q a` for `q` homogeneous of degree `m`. -/
+theorem noHomogeneousVanishingOn_univ_smul {Ω : Set E} :
+    NoHomogeneousVanishingOn u ((univ : Set ℝ) • Ω) ↔ NoHomogeneousVanishingOn u Ω := by
+  refine ⟨fun h m q hq hv ↦ h m q hq ?_,
+    fun h ↦ h.mono fun a ha ↦ by simpa using smul_mem_smul (mem_univ (1 : ℝ)) ha⟩
+  rintro _ ⟨t, -, a, ha, rfl⟩
+  rw [inner_smul_coords, hq.eval_smul, hv a ha, mul_zero]
 
 /-- `NoHomogeneousVanishingOn u Ω` holds if and only if no nonzero polynomial, homogeneous or not,
 vanishes on the set `L(Ω)` of real multiples of points of `Ω`: a polynomial vanishes on `L(Ω)` if
 and only if each of its homogeneous components does. -/
 theorem noHomogeneousVanishingOn_iff_forall_eq_zero {Ω : Set E} :
     NoHomogeneousVanishingOn u Ω ↔ ∀ q : MvPolynomial ι ℝ,
-      (∀ b ∈ {b | ∃ a ∈ Ω, ∃ t : ℝ, b = t • a}, eval (fun i => ⟪u i, b⟫) q = 0) → q = 0 := by
-  have hsmul (t : ℝ) (a : E) : (fun i => ⟪u i, t • a⟫) = t • fun i => ⟪u i, a⟫ := by
-    ext i
-    simp [real_inner_smul_right]
-  refine ⟨fun h q hq ↦ ?_, fun h m q hq hv ↦ h q ?_⟩
+      (∀ b ∈ (univ : Set ℝ) • Ω, eval (fun i => ⟪u i, b⟫) q = 0) → q = 0 := by
+  refine ⟨fun h q hq ↦ ?_, fun h ↦ noHomogeneousVanishingOn_univ_smul.mp fun _ q _ hv ↦ h q hv⟩
   · rw [← sum_homogeneousComponent q]
     refine Finset.sum_eq_zero fun j _ ↦ h j _ (homogeneousComponent_isHomogeneous j q) fun a ha ↦ ?_
     -- the restriction of `q` to the line through `a` vanishes, and its coefficients are the
     -- values of the homogeneous components of `q` at `a`
     have hline : aeval (fun i ↦ Polynomial.C ⟪u i, a⟫ * Polynomial.X) q = 0 :=
       Polynomial.funext fun t ↦ by
-        rw [eval_aeval_C_mul_X, ← hsmul, Polynomial.eval_zero]
-        exact hq _ ⟨a, ha, t, rfl⟩
+        rw [eval_aeval_C_mul_X, ← inner_smul_coords, Polynomial.eval_zero]
+        exact hq _ (smul_mem_smul (mem_univ t) ha)
     rw [← coeff_aeval_C_mul_X, hline, Polynomial.coeff_zero]
-  · rintro _ ⟨a, ha, t, rfl⟩
-    rw [hsmul, hq.eval_smul, hv a ha, mul_zero]
 
 /-- `NoHomogeneousVanishingOn` holds for a union if and only if it holds for one of the two sets:
 the product of nonzero homogeneous polynomials vanishing on each part is a nonzero homogeneous
@@ -311,73 +274,17 @@ theorem pow_inner_mem_span_pow_inner_iff (u : OrthonormalBasis ι ℝ E) (Ω : S
       ∀ q : MvPolynomial ι ℝ, q.IsHomogeneous m →
         (∀ a ∈ Ω, MvPolynomial.eval (fun i => ⟪u i, a⟫) q = 0) →
           MvPolynomial.eval (fun i => ⟪u i, c⟫) q = 0 := by
-  have hℓ (a : E) : (fun x => eval (fun i => ⟪u i, x⟫)
-      ((∑ i, (fun i => ⟪u i, a⟫) i • X i : MvPolynomial ι ℝ) ^ m)) = fun x => ⟪a, x⟫ ^ m :=
-    funext fun x ↦ by rw [map_pow, eval_inner_sum_smul_X]
-  have himage : (fun a x => ⟪a, x⟫ ^ m) '' Ω = (fun q x => eval (fun i => ⟪u i, x⟫) q) ''
+  have hℓ (a : E) : u.evalInner ((∑ i, (fun i => ⟪u i, a⟫) i • X i : MvPolynomial ι ℝ) ^ m) =
+      fun x => ⟪a, x⟫ ^ m :=
+    funext fun x ↦ by rw [OrthonormalBasis.evalInner_apply, map_pow, u.eval_inner_sum_smul_X]
+  have himage : (fun a x => ⟪a, x⟫ ^ m) '' Ω = u.evalInner ''
       ((fun w : ι → ℝ ↦ (∑ i, w i • X i : MvPolynomial ι ℝ) ^ m) ''
         ((fun a i => ⟪u i, a⟫) '' Ω)) := by
     simp only [image_image]
     exact image_congr fun a _ ↦ (hℓ a).symm
-  rw [himage, ← hℓ c, eval_inner_mem_span_image_iff, MvPolynomial.sum_smul_X_pow_mem_span_iff]
+  rw [himage, ← hℓ c, Submodule.apply_mem_span_image_iff_mem_span u.injective_evalInner,
+    MvPolynomial.sum_smul_X_pow_mem_span_iff]
   simp only [forall_mem_image]
-
-/-- **Ridge polynomials** in coordinates (Pinkus, *Ridge Functions*, Proposition 5.19): for at
-least one variable, the polynomials `r (∑ i, w i • X i)` with `w ∈ S` and `r` of degree at most
-`m` span the polynomials of total degree at most `m` if and only if no nonzero homogeneous
-polynomial of degree `m` vanishes on `S`. -/
-theorem MvPolynomial.forall_totalDegree_le_mem_span_aeval_iff [Nonempty ι] (S : Set (ι → ℝ))
-    (m : ℕ) :
-    (∀ p : MvPolynomial ι ℝ, p.totalDegree ≤ m → p ∈ Submodule.span ℝ
-        {g | ∃ w ∈ S, ∃ r : ℝ[X], r.natDegree ≤ m ∧
-          g = Polynomial.aeval (∑ i, w i • X i : MvPolynomial ι ℝ) r}) ↔
-      ∀ q : MvPolynomial ι ℝ, q.IsHomogeneous m → (∀ w ∈ S, eval w q = 0) → q = 0 := by
-  classical
-  constructor
-  · intro hT q hq hS
-    by_contra hq0
-    -- the invariant form against `q` kills every ridge polynomial with direction in `S`
-    have hpow (w : ι → ℝ) (hw : w ∈ S) (j : ℕ) :
-        polynomialForm m q ((∑ i, w i • X i : MvPolynomial ι ℝ) ^ j) = 0 := by
-      rw [← polynomialForm_homogeneousComponent_right,
-        homogeneousComponent_of_mem (sum_smul_X_pow_mem_homogeneousSubmodule w j)]
-      split_ifs with hj
-      · subst hj
-        have := (isSymm_polynomialForm (σ := ι) (𝕜 := ℝ) m).eq
-          ((∑ i, w i • X i : MvPolynomial ι ℝ) ^ m) q
-        simp_all [polynomialForm_sum_smul_X_pow, homogeneousComponent_eq_self hq]
-      · exact map_zero _
-    have hle : Submodule.span ℝ {g | ∃ w ∈ S, ∃ r : ℝ[X], r.natDegree ≤ m ∧
-        g = Polynomial.aeval (∑ i, w i • X i : MvPolynomial ι ℝ) r} ≤
-          LinearMap.ker (polynomialForm m q) := by
-      refine Submodule.span_le.mpr ?_
-      rintro _ ⟨w, hw, r, -, rfl⟩
-      rw [SetLike.mem_coe, LinearMap.mem_ker, Polynomial.aeval_eq_sum_range, map_sum]
-      exact Finset.sum_eq_zero fun j _ ↦ by rw [map_smul, hpow w hw j, smul_zero]
-    exact (polynomialForm_self_pos hq hq0).ne' (hle (hT q hq.totalDegree_le))
-  · intro hS p hp
-    obtain ⟨i₀⟩ := ‹Nonempty ι›
-    rw [← sum_homogeneousComponent_of_totalDegree_le hp]
-    refine Submodule.sum_mem _ fun j hj ↦ ?_
-    have hjm : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-    -- no nonzero homogeneous polynomial of degree `j ≤ m` vanishes on `S`
-    have hSj (q : MvPolynomial ι ℝ) (hq : q.IsHomogeneous j) (hq0 : ∀ w ∈ S, eval w q = 0) :
-        q = 0 := by
-      have hmul := hS (q * X i₀ ^ (m - j)) (by
-        simpa [Nat.add_sub_cancel' hjm] using hq.mul (isHomogeneous_X_pow i₀ (m - j)))
-        fun w hw ↦ by simp [hq0 w hw]
-      exact (mul_eq_zero.mp hmul).resolve_right (pow_ne_zero _ (X_ne_zero i₀))
-    have hmem : homogeneousComponent j p ∈ Submodule.span ℝ
-        ((fun x : ι → ℝ ↦ (∑ i, x i • X i : MvPolynomial ι ℝ) ^ j) '' univ) := by
-      rw [MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule univ
-        (fun q hq ↦ MvPolynomial.funext fun x ↦ by simpa using hq x trivial)]
-      exact homogeneousComponent_mem j p
-    refine Submodule.span_le.mpr ?_ hmem
-    rintro _ ⟨c, -, rfl⟩
-    refine Submodule.span_le.mpr ?_ ((MvPolynomial.sum_smul_X_pow_mem_span_iff S j c).mpr
-      fun q hq hq0 ↦ by rw [hSj q hq hq0, map_zero])
-    rintro _ ⟨w, hw, rfl⟩
-    exact Submodule.subset_span ⟨w, hw, Polynomial.X ^ j, by simpa using hjm, by simp⟩
 
 /-- **Ridge polynomials** (Pinkus, *Ridge Functions*, Proposition 5.19): on a nonzero `E`, every
 polynomial of total degree at most `m` lies in the span of the functions `x ↦ r ⟪a, x⟫` with
@@ -395,9 +302,9 @@ theorem polynomial_mem_span_ridgePolynomial_iff [Nontrivial E] (u : OrthonormalB
   have hr (a x : E) (r : ℝ[X]) : eval (fun i => ⟪u i, x⟫)
       (Polynomial.aeval (∑ i, ⟪u i, a⟫ • X i : MvPolynomial ι ℝ) r) = r.eval ⟪a, x⟫ := by
     rw [Polynomial.aeval_eq_sum_range, map_sum, Polynomial.eval_eq_sum_range]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [smul_eval, map_pow, eval_inner_sum_smul_X]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [smul_eval, map_pow, u.eval_inner_sum_smul_X]
   have hset : {g | ∃ a ∈ Ω, ∃ r : ℝ[X], r.natDegree ≤ m ∧ g = fun x => r.eval ⟪a, x⟫} =
-      (fun q x => eval (fun i => ⟪u i, x⟫) q) '' {g | ∃ w ∈ (fun a i => ⟪u i, a⟫) '' Ω,
+      u.evalInner '' {g | ∃ w ∈ (fun a i => ⟪u i, a⟫) '' Ω,
         ∃ r : ℝ[X], r.natDegree ≤ m ∧
           g = Polynomial.aeval (∑ i, w i • X i : MvPolynomial ι ℝ) r} := by
     ext g
@@ -406,7 +313,9 @@ theorem polynomial_mem_span_ridgePolynomial_iff [Nontrivial E] (u : OrthonormalB
       exact ⟨_, ⟨_, ⟨a, ha, rfl⟩, r, hrm, rfl⟩, funext fun x ↦ hr a x r⟩
     · rintro ⟨_, ⟨_, ⟨a, ha, rfl⟩, r, hrm, rfl⟩, rfl⟩
       exact ⟨a, ha, r, hrm, funext fun x ↦ hr a x r⟩
-  simp_rw [hset, eval_inner_mem_span_image_iff]
+  have hp (p : MvPolynomial ι ℝ) : (fun x => eval (fun i => ⟪u i, x⟫) p) = u.evalInner p :=
+    funext fun x ↦ (u.evalInner_apply p x).symm
+  simp_rw [hset, hp, Submodule.apply_mem_span_image_iff_mem_span u.injective_evalInner]
   rw [MvPolynomial.forall_totalDegree_le_mem_span_aeval_iff]
   simp only [forall_mem_image]
 
