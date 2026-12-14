@@ -47,21 +47,6 @@ theorem mapsTo_splitHeckeOperator_weightSpace_of_le_supportedOn
   rw [commute_iff_eq]
   exact LinearMap.ext (splitHeckeOperator_apply_comm hw (hJ g.property) j)
 
-/-- Split-place Hecke operators at disjoint conjugate pairs commute on the ambient representation,
-without any spherical-vector hypothesis. -/
-theorem commute_splitHeckeOperator_of_disjoint (hv : v.conjPlace ≠ v)
-    (h : Disjoint ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) {v, v.conjPlace})
-    (i j : ℕ) : Commute (ρ.splitHeckeOperator w hw i) (ρ.splitHeckeOperator v hv j) := by
-  rw [commute_iff_eq]
-  apply LinearMap.ext
-  intro x
-  simp only [mul_apply_eq_comp]
-  apply map_splitHeckeOperator_apply hv
-  intro g y
-  exact (splitHeckeOperator_apply_comm hw
-    (supportedOn_mono (Set.subset_compl_iff_disjoint_left.mpr h)
-      (ofSplitPlace_mem_supportedOn hv g)) i y).symm
-
 /-- A split-place Hecke operator at `w` commutes with any local Hecke operator along `a` whose
 function's support maps into elements supported off `{w, w.conjPlace}`. -/
 theorem commute_splitHeckeOperator_heckeOperator_of_mem_supportedOn
@@ -74,5 +59,16 @@ theorem commute_splitHeckeOperator_heckeOperator_of_mem_supportedOn
   obtain ⟨_, π, _, _, hT⟩ := ρ.exists_splitHeckeOperator_eq hw
   rw [hT i, doubleCosetOperator_def]
   exact commute_heckeOperator_comp fun g _ h hh ↦ (commute_ofSplitPlace hw (ha h hh) g).symm
+
+/-- Split-place Hecke operators at disjoint conjugate pairs commute on the ambient representation,
+without any spherical-vector hypothesis. -/
+theorem commute_splitHeckeOperator_of_disjoint (hv : v.conjPlace ≠ v)
+    (h : Disjoint ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) {v, v.conjPlace})
+    (i j : ℕ) : Commute (ρ.splitHeckeOperator w hw i) (ρ.splitHeckeOperator v hv j) := by
+  obtain ⟨_, π, _, _, hT⟩ := ρ.exists_splitHeckeOperator_eq hv
+  rw [hT j, doubleCosetOperator_def]
+  exact commute_splitHeckeOperator_heckeOperator_of_mem_supportedOn ρ hw (fun g _ ↦
+    supportedOn_mono (Set.subset_compl_iff_disjoint_left.mpr h)
+      (ofSplitPlace_mem_supportedOn hv g)) i
 
 end Representation

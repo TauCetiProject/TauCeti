@@ -232,17 +232,23 @@ theorem ofSplitPlace_mem_supportedOn {w : HeightOneSpectrum (𝓞 E)} (hw : w.co
   obtain ⟨huw, huwc⟩ : u ≠ w ∧ u ≠ w.conjPlace := by simpa [not_or] using hu
   exact proj_ofSplitPlace_of_ne hw huw huwc g
 
+/-- At a split place `w`, `(ofSplitPlace E ι w hw, proj E ι w)` is a local retraction at `{w}`:
+`ofSplitPlace` lands in elements supported on `{w, w.conjPlace}`, `proj` is a left inverse, and
+`ker (proj E ι w)` consists of elements trivial on `{w, w.conjPlace}`. -/
+theorem isLocalRetraction_ofSplitPlace (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
+    IsLocalRetraction (ofSplitPlace E ι w hw) (proj E ι w) {w} := by
+  refine ⟨fun g ↦ ?_, fun g ↦ proj_ofSplitPlace_self hw g, ?_⟩
+  · rw [Function.Involutive.singleton_union_preimage conjPlace_conjPlace w]
+    exact ofSplitPlace_mem_supportedOn hw g
+  · rw [Function.Involutive.singleton_union_preimage conjPlace_conjPlace w]
+    exact ker_proj_eq_supportedOn_compl_pair w
+
 /-- **The image of `ι_w`** is `supportedOn E ι {w, w.conjPlace}`: the subgroup of elements of `G_f`
 whose component at every place other than `w` and `conj w` is `1`. -/
 theorem range_ofSplitPlace_eq_supportedOn :
     (ofSplitPlace E ι w hw).range = supportedOn E ι {w, w.conjPlace} := by
-  refine le_antisymm ?_ fun x hx ↦ ⟨proj E ι w x, ?_⟩
-  · rintro _ ⟨g, rfl⟩
-    exact ofSplitPlace_mem_supportedOn hw g
-  refine ext_proj_of_mem_supportedOn_iUnion_pair (w := fun _ : Unit ↦ w) ?_ ?_
-    fun _ ↦ proj_ofSplitPlace_self hw _
-  all_goals rw [Set.iUnion_const]
-  exacts [ofSplitPlace_mem_supportedOn hw _, hx]
+  rw [← Function.Involutive.singleton_union_preimage conjPlace_conjPlace w]
+  exact (isLocalRetraction_ofSplitPlace w hw).range_eq_supportedOn
 
 /-- **`ι_w(g)` lies in `K₀` exactly when `g ∈ GL_n(𝒪_w)`.** -/
 theorem ofSplitPlace_mem_integralAdelicUnitaryGroup_iff {g : GL ι (w.adicCompletion E)} :
@@ -299,12 +305,8 @@ theorem cut_pair_eq_ofSplitPlace {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPl
     (g : finiteAdelicUnitaryGroup E ι) :
     cut E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) (preimage_conjPlace_pair w) g =
       ofSplitPlace E ι w hw (proj E ι w g) := by
-  refine ext_proj_of_mem_supportedOn_iUnion_pair (w := fun _ : Unit ↦ w) ?_ ?_ fun _ ↦ ?_
-  · rw [Set.iUnion_const]
-    exact cut_mem_supportedOn _ g
-  · rw [Set.iUnion_const]
-    exact ofSplitPlace_mem_supportedOn hw _
-  · rw [proj_cut_of_mem _ g (Set.mem_insert w _), proj_ofSplitPlace_self]
+  simp only [← Function.Involutive.singleton_union_preimage conjPlace_conjPlace w]
+  exact (DFunLike.congr_fun (isLocalRetraction_ofSplitPlace w hw).comp_eq_cut g).symm
 
 /-- Every element `g ∈ G_f` factors at a split place `w` as the product of its split-place
 component `ofSplitPlace E ι w hw (proj E ι w g)` and its cut off `{w, w.conjPlace}`. -/
@@ -470,22 +472,5 @@ theorem exists_mem_supportedOn_integralProj_eq {σ : Type*}
       hf_w i, hstar_proj fun j ↦ hconj j i, inv_one, mul_one]
 
 end integralAdelicUnitaryGroup
-
-namespace finiteAdelicUnitaryGroup
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-  {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- At a split place `w`, the split-place embedding `ofSplitPlace E ι w hw` and projection
-`proj E ι w` form a local retraction at `{w}`. -/
-theorem isLocalRetraction_ofSplitPlace (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
-    IsLocalRetraction (ofSplitPlace E ι w hw) (proj E ι w) {w} := by
-  refine ⟨fun g ↦ ?_, leftInverse_proj_ofSplitPlace hw, ?_⟩
-  · rw [Function.Involutive.singleton_union_preimage conjPlace_conjPlace w]
-    exact ofSplitPlace_mem_supportedOn hw g
-  · rw [Function.Involutive.singleton_union_preimage conjPlace_conjPlace w]
-    exact ker_proj_eq_supportedOn_compl_pair w
-
-end finiteAdelicUnitaryGroup
 
 end TauCeti

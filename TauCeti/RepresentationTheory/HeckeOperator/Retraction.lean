@@ -46,6 +46,8 @@ and projects to `f` under `g ↦ Finsupp.mapDomain QuotientGroup.mk a.coeff g`.
   operator of a right `L₀`-invariant `F` along `a` to `1_L` gives `(F ∘ r) * 1_M`.
 * `Representation.isHeckeOperatorOf_heckeOperator_comp_of_retraction`: the restriction of
   `Representation.heckeOperator (ρ.comp a) L₀ F` to `W^L` is realized by `(F ∘ r) * 1_M`.
+* `Representation.mul_indicator_one_comp_inv_mul_eq`: `(F ∘ r) * 1_C` is left-invariant under
+  elements of `r.ker ⊓ C`.
 
 ## Provenance
 
@@ -174,15 +176,24 @@ theorem heckeOperator_comp_apply_mem_weightSpace_of_retraction {H : Type*} [Grou
       ← heckeOperator_apply_comp_inv_mul hF_right hv.left]
     simp [hF_left k⁻¹ (L₀.inv_mem k.property)]
   · rw [heckeOperator_def]
-    by_cases hfin : (support fun q : H ⧸ L₀ ↦ F q.out • (ρ.comp a) q.out).Finite
-    · rw [finsum_eq_sum _ hfin, LinearMap.sum_apply]
-      refine Submodule.sum_mem _ fun q hq ↦ Submodule.smul_mem _ _ ?_
-      have hFq : F q.out ≠ 0 :=
-        left_ne_zero_of_smul (Function.mem_support.mp (hfin.mem_toFinset.mp hq))
-      exact map_mem_weightSpace_of_commute hv.right fun k ↦
-        (hcomm q.out hFq k k.property).symm.map ρ
-    · rw [finsum_of_infinite_support hfin, LinearMap.zero_apply]
-      exact zero_mem _
+    refine finsum_induction (p := fun T : Module.End A W ↦
+        T v ∈ weightSpace (ρ.comp (r.ker ⊓ L).subtype) 1) (by simp)
+      (fun f g hf hg ↦ by simpa only [LinearMap.add_apply] using add_mem hf hg) fun q ↦ ?_
+    by_cases hFq : F q.out = 0
+    · simp [hFq]
+    · simpa only [LinearMap.smul_apply, MonoidHom.comp_apply] using Submodule.smul_mem _ _
+        (map_mem_weightSpace_of_commute hv.right fun k ↦
+          (hcomm q.out hFq k k.property).symm.map ρ)
+
+/-- A function of the form `(F ∘ r) * 1_C` is left-invariant under every `g ∈ r.ker ⊓ C`. -/
+theorem mul_indicator_one_comp_inv_mul_eq {H : Type*} [Group H]
+    {r : G →* H} {C : Subgroup G} (F : H → A) {g : G} (hg : g ∈ r.ker ⊓ C) (y : G) :
+    (((F ∘ r) * (C : Set G).indicator 1 : G → A)) (g⁻¹ * y) =
+      (((F ∘ r) * (C : Set G).indicator 1 : G → A)) y := by
+  classical
+  simp only [Pi.mul_apply, Function.comp_apply, map_mul, map_inv, MonoidHom.mem_ker.mp hg.left,
+    inv_one, one_mul, Set.indicator_apply, SetLike.mem_coe,
+    C.mul_mem_cancel_left (C.inv_mem hg.right), Pi.one_apply]
 
 /-- Under a group retraction `r ∘ a = id` with `L = L₀.comap r ⊓ M` and `∀ h, a h ∈ M`, for any
 right `L₀`-invariant `F : H → A` with finite coset support, applying the left-translation Hecke
