@@ -285,13 +285,6 @@ theorem adaptiveRun_completion_of_le_proposal {δa : ℝ} (hθ : 0 < θ) (hθ1 :
 
 /-! ### The clipped I-controller -/
 
-/-- If `0 ≤ h ≤ (c / C) ^ (1 / r)` with `C > 0`, `c ≥ 0` and `r ≠ 0`, then `C * h ^ r ≤ c`. -/
-private theorem mul_pow_le_of_le_rpow {C c h : ℝ} {r : ℕ} (hC : 0 < C) (hc : 0 ≤ c) (hr : r ≠ 0)
-    (hh : 0 ≤ h) (hhδ : h ≤ (c / C) ^ (r : ℝ)⁻¹) : C * h ^ r ≤ c := by
-  have := (Real.le_rpow_inv_iff_of_pos hh (by positivity)
-    (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hr))).mp hhδ
-  rwa [Real.rpow_natCast, le_div_iff₀' hC] at this
-
 /-- Finite completion of the adaptive run with the clipped I-controller
 `TauCeti.indicatorProposal w σ gmin gmax r`, which proposes `h * G (w t u h)` after an accepted
 step `h`, for `σ > 0`, `0 < gmin ≤ gmax` and `gmax ≥ 1`. Suppose `0 < θ < 1`, the initial time is
@@ -317,11 +310,12 @@ theorem indicatorRun_completion {σ gmin gmax Cw : ℝ} {r : ℕ} (hθ : 0 < θ)
       (min (θ * (1 / Cw) ^ (r : ℝ)⁻¹) (gmin * (σ ^ r / Cw) ^ (r : ℝ)⁻¹))⌉₊ ≤ n) :
     (adaptiveRun Φ w (indicatorProposal w σ gmin gmax r) θ T Hmax s₀ n).time = T :=
   adaptiveRun_completion hθ hθ1 hgmin (by positivity) (by positivity) h₀ hp₀ hH₀
-    (fun n h hh hhH hhT hhδ ↦ (hwC n h hh hhH hhT).trans
-      (mul_pow_le_of_le_rpow hCw zero_le_one hr hh.le hhδ))
+    (fun n h hh hhH hhT hhδ ↦ (hwC n h hh hhH hhT).trans <| (le_div_iff₀' hCw).mp <|
+      (pow_le_pow_left₀ hh.le hhδ r).trans_eq (Real.rpow_inv_natCast_pow (by positivity) hr))
     (fun _ h hh _ _ _ ↦ mul_le_indicatorProposal w σ r _ _ hh.le hg)
     (fun n h hh hhδ hhH hhT _ ↦ le_indicatorProposal gmin hh.le hσ hgmax hr (hw₀ n h hh hhH hhT)
-      ((hwC n h hh hhH hhT).trans (mul_pow_le_of_le_rpow hCw (by positivity) hr hh.le hhδ)))
+      ((hwC n h hh hhH hhT).trans <| (le_div_iff₀' hCw).mp <|
+        (pow_le_pow_left₀ hh.le hhδ r).trans_eq (Real.rpow_inv_natCast_pow (by positivity) hr)))
     hn
 
 /-- Finite completion of the adaptive run with the clipped I-controller
