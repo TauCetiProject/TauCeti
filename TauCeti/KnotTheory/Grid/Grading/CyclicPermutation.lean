@@ -165,18 +165,30 @@ theorem maslovOℤ_relabelColumns_finRotate (x : GridState n) :
   rw [maslovO_eq_intCast, maslovO_eq_intCast] at h
   exact_mod_cast h
 
+/-- The integer `X`-Maslov grading is invariant under a cyclic permutation of the rows. -/
+theorem maslovXℤ_relabelRows_finRotate (x : GridState n) :
+    (G.relabelRows (finRotate n)).maslovXℤ (x.relabelRows (finRotate n)) = G.maslovXℤ x := by
+  have h := G.maslovX_relabelRows_finRotate x
+  rw [maslovX_eq_intCast, maslovX_eq_intCast] at h
+  exact_mod_cast h
+
+/-- The integer `X`-Maslov grading is invariant under a cyclic permutation of the columns. -/
+theorem maslovXℤ_relabelColumns_finRotate (x : GridState n) :
+    (G.relabelColumns (finRotate n)).maslovXℤ (x.relabelColumns (finRotate n)) =
+      G.maslovXℤ x := by
+  have h := G.maslovX_relabelColumns_finRotate x
+  rw [maslovX_eq_intCast, maslovX_eq_intCast] at h
+  exact_mod_cast h
+
 /-- The collapsed Alexander grading is invariant under a cyclic permutation of the rows. -/
 @[simp]
 theorem collapsedAlexander_relabelRows_finRotate (x : GridState n) :
     (G.relabelRows (finRotate n)).collapsedAlexander (x.relabelRows (finRotate n)) =
       G.collapsedAlexander x := by
-  have hX := G.maslovX_relabelRows_finRotate x
-  rw [maslovX_eq_intCast, maslovX_eq_intCast] at hX
-  have hX' : (G.relabelRows (finRotate n)).maslovXℤ (x.relabelRows (finRotate n)) =
-      G.maslovXℤ x := by exact_mod_cast hX
-  have h := (G.relabelRows (finRotate n)).two_mul_collapsedAlexander (x.relabelRows (finRotate n))
-  rw [maslovOℤ_relabelRows_finRotate, hX', componentCount_relabelRows] at h
-  have h' := G.two_mul_collapsedAlexander x
+  have h :=
+    (G.relabelRows (finRotate n)).two_mul_collapsedAlexander (x.relabelRows (finRotate n))
+  rw [maslovOℤ_relabelRows_finRotate, maslovXℤ_relabelRows_finRotate, componentCount_relabelRows,
+    ← two_mul_collapsedAlexander] at h
   omega
 
 /-- The collapsed Alexander grading is invariant under a cyclic permutation of the columns. -/
@@ -184,14 +196,10 @@ theorem collapsedAlexander_relabelRows_finRotate (x : GridState n) :
 theorem collapsedAlexander_relabelColumns_finRotate (x : GridState n) :
     (G.relabelColumns (finRotate n)).collapsedAlexander (x.relabelColumns (finRotate n)) =
       G.collapsedAlexander x := by
-  have hX := G.maslovX_relabelColumns_finRotate x
-  rw [maslovX_eq_intCast, maslovX_eq_intCast] at hX
-  have hX' : (G.relabelColumns (finRotate n)).maslovXℤ (x.relabelColumns (finRotate n)) =
-      G.maslovXℤ x := by exact_mod_cast hX
   have h :=
     (G.relabelColumns (finRotate n)).two_mul_collapsedAlexander (x.relabelColumns (finRotate n))
-  rw [maslovOℤ_relabelColumns_finRotate, hX', componentCount_relabelColumns] at h
-  have h' := G.two_mul_collapsedAlexander x
+  rw [maslovOℤ_relabelColumns_finRotate, maslovXℤ_relabelColumns_finRotate,
+    componentCount_relabelColumns, ← two_mul_collapsedAlexander] at h
   omega
 
 /-- The (`O`-Maslov, collapsed Alexander) bidegree is invariant under a cyclic permutation of the

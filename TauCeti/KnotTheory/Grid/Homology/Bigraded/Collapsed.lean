@@ -120,12 +120,9 @@ theorem monomial_smul_mem_collapsedBigradedUnblockedHomologyGrading_piece (d : F
       (G.collapsedBigradedUnblockedHomologyGrading R).piece
         (g - (2 * (d.degree : ℤ), (d.degree : ℤ))) := by
   rw [collapsedBigradedUnblockedHomologyGrading, InternalGrading.mem_map_piece_iff] at hy ⊢
-  -- Transport the monomial action along the polynomial-linear identification of the homology.
-  suffices h : (G.unblockedHomologyIso R).hom ((monomial d a) • y) ∈
-      ((G.collapsedBigradedChainMinusGrading R).homology
-        (G.isHomogeneous_unblockedDifferential_collapsedBigradedChainMinusGrading R)
-        (G.unblockedDifferential_comp_self_eq_zero R)).piece
-          (g - (2 * (d.degree : ℤ), (d.degree : ℤ))) by exact h
+  -- Drop the `restrictScalars` wrapper so that the transport is the polynomial-linear
+  -- identification of the homology, along which the monomial action commutes.
+  simp only [LinearEquiv.restrictScalars_symm_apply] at hy ⊢
   rw [map_smul, sub_eq_add_neg]
   refine (G.collapsedBigradedChainMinusGrading R).smul_mem_homology_piece
     (G.isHomogeneous_unblockedDifferential_collapsedBigradedChainMinusGrading R)
