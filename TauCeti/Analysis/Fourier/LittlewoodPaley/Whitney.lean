@@ -210,35 +210,25 @@ theorem iUnion_dyadicCube (k : ℤ) :
   have hx' := mem_shell.mp hx
   have hr : 0 < (2 : ℝ) ^ k := by positivity
   let m := dyadicIndex k x
+  have hxi (i : ι) :=
+    (dyadicCube_eq_pi k m ▸ mem_dyadicCube_dyadicIndex k x) i (mem_univ i)
   have hm (i : ι) : -2 ≤ m i ∧ m i ≤ 1 := by
-    dsimp only [m]
-    rw [dyadicIndex_apply]
     have hi := hx'.1 i
     rw [zpow_add_one₀ (by norm_num : (2 : ℝ) ≠ 0)] at hi
-    constructor
-    · apply Int.le_floor.mpr
-      rw [le_div_iff₀ hr]
-      simp only [Int.cast_neg, Int.cast_ofNat]
-      nlinarith [hi.1]
-    · have hlt : x i / (2 : ℝ) ^ k < 2 := by
-        rw [div_lt_iff₀ hr]
-        nlinarith [hi.2]
-      have hf : ⌊x i / (2 : ℝ) ^ k⌋ < (2 : ℤ) := Int.floor_lt.mpr hlt
-      omega
+    have hlo : (-3 : ℝ) < m i := by nlinarith [(hxi i).2]
+    have hhi : (m i : ℝ) < 2 := by nlinarith [(hxi i).1]
+    have hlo' : (-3 : ℤ) < m i := by exact_mod_cast hlo
+    have hhi' : m i < (2 : ℤ) := by exact_mod_cast hhi
+    omega
   obtain ⟨i, hi⟩ := hx'.2
   have hmouter : m i = -2 ∨ m i = 1 := by
     have hb := hm i
-    simp only [m, dyadicIndex_apply] at hb ⊢
     rcases hi with hi | hi
-    · have hf : ⌊x i / (2 : ℝ) ^ k⌋ < (-1 : ℤ) := by
-        apply Int.floor_lt.mpr
-        rw [div_lt_iff₀ hr]
-        simpa only [Int.cast_neg, Int.cast_one, neg_one_mul] using hi
+    · have hlt : (m i : ℝ) < -1 := by nlinarith [(hxi i).1]
+      have hf : m i < (-1 : ℤ) := by exact_mod_cast hlt
       omega
-    · have hf : (1 : ℤ) ≤ ⌊x i / (2 : ℝ) ^ k⌋ := by
-        apply Int.le_floor.mpr
-        rw [le_div_iff₀ hr]
-        simpa using hi
+    · have hpos : (0 : ℝ) < m i := by nlinarith [(hxi i).2]
+      have hf : (0 : ℤ) < m i := by exact_mod_cast hpos
       omega
   obtain ⟨s, hs⟩ := (Shape.mem_range_position_iff m).mpr ⟨hm, i, hmouter⟩
   exact mem_iUnion.mpr ⟨s, hs ▸ mem_dyadicCube_dyadicIndex k x⟩
@@ -359,19 +349,21 @@ theorem infDist_zero_dyadicCube (k : ℤ) (s : Shape ι) :
       have hc : s.position i = -2 ∨ s.position i = -1 ∨
           s.position i = 0 ∨ s.position i = 1 := by omega
       rcases hc with h | h | h | h
-      · simp only [Int.reduceNeg, h, ↓reduceIte, Int.cast_neg, Int.cast_ofNat, Real.dist_eq,
-          abs_le, neg_le_sub_iff_le_add, le_neg_add_iff_add_le, tsub_le_iff_right, y]
+      · have hyi : y i = -(2 : ℝ) ^ k := by simp [y, h]
+        rw [hyi, h, Real.dist_eq, abs_le]
+        push_cast
         constructor <;> linarith
-      · simp only [Int.reduceNeg, h, neg_inj, OfNat.one_ne_ofNat, ↓reduceIte, reduceCtorEq,
-          Int.cast_neg, Int.cast_one, Real.dist_eq, zero_sub, abs_neg, abs_mul, abs_zpow,
-          Nat.abs_ofNat, ge_iff_le, y]
-        linarith
-      · simp only [Int.reduceNeg, h, zero_eq_neg, OfNat.ofNat_ne_zero, ↓reduceIte, zero_ne_one,
-          Int.cast_zero, zero_add, Real.dist_eq, zero_sub, abs_neg, abs_mul, abs_inv,
-          Nat.abs_ofNat, abs_zpow, ge_iff_le, y]
-        linarith
-      · simp only [Int.reduceNeg, h, reduceCtorEq, ↓reduceIte, Int.cast_one, Real.dist_eq,
-          abs_le, neg_le_sub_iff_le_add, tsub_le_iff_right, y]
+      · have hyi : y i = 0 := by simp [y, h]
+        rw [hyi, h, Real.dist_eq, abs_le]
+        push_cast
+        constructor <;> linarith
+      · have hyi : y i = 0 := by simp [y, h]
+        rw [hyi, h, Real.dist_eq, abs_le]
+        push_cast
+        constructor <;> linarith
+      · have hyi : y i = (2 : ℝ) ^ k := by simp [y, h]
+        rw [hyi, h, Real.dist_eq, abs_le]
+        push_cast
         constructor <;> linarith
     have hynorm : ‖y‖ ≤ (2 : ℝ) ^ k := by
       apply (pi_norm_le_iff_of_nonneg hr.le).mpr
