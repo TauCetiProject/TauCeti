@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+import TauCeti.Data.Fin.Sum
 
 /-!
 # Measures solved in a block of coordinates
@@ -16,8 +17,9 @@ Let `A` carry a measure `dx = volume`. For a set `R ⊆ A`, the *box* of `R` in 
 measure `ρ` on `A^κ` is *solved in the block `blk`* with bound `M` on the box of `R`
 (`TauCeti.IsSolvedIn`) if, after joining the coordinates `w` outside the block with those of the
 block, it is `dw ⊗ ζ`, where `ζ` is an s-finite kernel from `w` to measures on `A^B` with
-`ζ_w(box of R) ≤ M` for all `w`. Solved measures are the inputs of the kernel bounds between
-measures on quadrics; only the measure `dx` of `A` enters their definition.
+`ζ_w(box of R) ≤ M` for all `w`. Solved measures are the inputs of the kernel bounds
+`TauCeti.HermitianPlace.FourierSqNormLe` between measures on quadrics at a place; only the
+measure `dx` of `A` enters their definition, so it is stated for any measure space `A`.
 
 ## Main definitions and results
 
@@ -26,16 +28,18 @@ measures on quadrics; only the measure `dx` of `A` enters their definition.
 * `TauCeti.IsSolvedIn.mono`: the bound may be enlarged.
 * `TauCeti.IsSolvedIn.injective`: the block of a solved measure is injective.
 * `TauCeti.IsSolvedIn.sFinite`: a solved measure is s-finite.
+* `TauCeti.exists_equiv_comp_inr_eq`: an injective map to a finite type is the right leg of a
+  bijection from a sum, the splitting of coordinates that a solved measure uses.
 * `TauCeti.isSolvedIn_volume`: Haar measure of `A^κ` is solved in every injective block, with any
   bound `M ≥ vol(R)^|B|`.
 
 ## Provenance
 
-Adapted from `New.Floors.Place.IsSolvedIn` and `New.Floors.Place.isSolvedIn_volume` (file
-`src/Lib/DiscreteSeries/Bruhat/QuadricBlocks.lean`) of the folder `grh` of grh-lean
-(`lsernau/grh-lean`, commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026
-Anthropic, PBC). The definition is stated for any measure space `A`, not only for a place, and
-the box is Mathlib's `Set.pi`.
+* Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), folder
+  `grh`, file `src/Lib/DiscreteSeries/Bruhat/QuadricBlocks.lean` (`New.Floors.Place.IsSolvedIn`,
+  `New.Floors.Place.isSolvedIn_volume`, `New.Floors.exists_equiv_comp_inr_eq`). Generalized
+  from a place to any measure space `A`; the box is Mathlib's `Set.pi`.
 -/
 
 public section
@@ -81,14 +85,18 @@ theorem IsSolvedIn.sFinite (h : IsSolvedIn blk ρ R M) : SFinite ρ := by
   rw [← hρ.map_eq]
   infer_instance
 
-/-- An injective map to a finite type `κ` is the restriction of a bijection onto `κ` from the
-disjoint union of its source with the complement of its range. -/
-private theorem exists_equiv_comp_inr_eq [Finite κ] (hblk : Function.Injective blk) :
-    ∃ (η : Type u) (_ : Fintype η) (e : η ⊕ B ≃ κ), e ∘ Sum.inr = blk := by
-  classical
-  exact ⟨{k // k ∉ range blk}, .ofFinite _, (Equiv.sumComm _ B).trans
-    (((Equiv.ofInjective blk hblk).sumCongr (.refl _)).trans (.sumCompl (· ∈ range blk))),
-    funext fun _ ↦ rfl⟩
+/-- An injective map `j : α → κ` to a finite type `κ` is the right leg of a bijection: there are
+a finite type `η` in the universe of `κ` and an equivalence `e : η ⊕ α ≃ κ` with
+`e ∘ Sum.inr = j`. This is the splitting of the coordinates of `κ` into those outside and those
+inside a block that `TauCeti.IsSolvedIn` asks for. It is
+`Function.Embedding.exists_equiv_sum_fin` with the summands swapped and `Fin l` lifted to the
+universe of `κ`. -/
+theorem exists_equiv_comp_inr_eq {α : Type*} [Finite κ] {j : α → κ}
+    (hj : Function.Injective j) :
+    ∃ (η : Type u) (_ : Fintype η) (e : η ⊕ α ≃ κ), e ∘ Sum.inr = j := by
+  obtain ⟨l, e, he⟩ := Function.Embedding.exists_equiv_sum_fin ⟨j, hj⟩
+  exact ⟨ULift (Fin l), inferInstance,
+    ((Equiv.ulift.sumCongr (.refl α)).trans (.sumComm _ _)).trans e, funext fun a ↦ he a⟩
 
 /-- Haar measure of `A^κ` is solved in every injective block `blk : B → κ`, with any bound
 `M ≥ vol(R)^|B|` on the box of `R`: it is `dw ⊗ dy` for the constant kernel `dy`. -/
