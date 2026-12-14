@@ -141,11 +141,14 @@ theorem isMonomialIdeal_span (S : Set (Quiver.TotalPath Q)) :
     ofPath_mem_span_of_mem_pathsContaining
       (mem_pathsContaining_of_mem_span hx (Finsupp.mem_support_iff.mpr hp))
 
+-- After `TwoSidedIdeal.mem_asIdeal`, simplify before `TwoSidedIdeal.mem_ofRingCon`
+-- expands the span into the generating ring congruence.
 /-- A path is killed by a collection of monomial relations exactly when one of them occurs
 as a contiguous subpath. -/
+@[simp high]
 theorem ofPath_mem_span_iff [Nontrivial k] {p : Quiver.TotalPath Q} :
-    (ofPath p : pathAlgebra k Q) ∈ (TwoSidedIdeal.span (ofPath '' S)).asIdeal ↔
-      p ∈ pathsContaining S := by
+    (ofPath p : pathAlgebra k Q) ∈ TwoSidedIdeal.span (ofPath '' S) ↔ p ∈ pathsContaining S := by
+  rw [← TwoSidedIdeal.mem_asIdeal]
   refine ⟨fun hp => mem_pathsContaining_of_mem_span hp ?_, ofPath_mem_span_of_mem_pathsContaining⟩
   rw [Finset.mem_coe, Finsupp.mem_support_iff, ofPath_eq_single, pathAlgebraBasis_repr_single,
     Finsupp.single_eq_same]

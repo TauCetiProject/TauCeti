@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Sigma.Basic
 public import TauCeti.RepresentationTheory.Quiver.OneLoop.Basic
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Basic
 
@@ -22,12 +23,6 @@ public section
 namespace TauCeti.PathAlgebra
 
 open TauCeti.Quiver (OneLoop)
-
--- Both the incoming and the outgoing arrows form a singleton, so any subset of either
--- arrow family automatically satisfies a uniqueness condition.
-private instance (f : OneLoop → Type*) [∀ i, Subsingleton (f i)] :
-    Subsingleton (Σ i : OneLoop, f i) :=
-  Sigma.fst_injective.subsingleton
 
 /-- Truncating the one-loop quiver at any length at least two gives a string presentation. -/
 theorem isStringPresentation_oneLoop_arrowIdeal_pow (k : Type*) [CommSemiring k]
