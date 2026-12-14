@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupAction.BisetProduct
 public import TauCeti.RepresentationTheory.OfMulAction.Biset.Tensor
+import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
 # The tensor product of two permutation modules is the permutation module of the balanced product
@@ -166,8 +167,11 @@ action of `H` gives a representation of `Mᵐᵒᵖ` on `k[X] ⊗_{k[H]} k[Y]`, 
 def coinvariantsTprodRight :
     Representation k Mᵐᵒᵖ ((ofMulAction k H Y).bisetTprod X).Coinvariants where
   toFun m := Coinvariants.map _ _ ⟨(ofMulAction k Mᵐᵒᵖ Y m).lTensor _, fun h ↦ by
-    ext x y
-    simp [smul_comm h m y]⟩
+    -- The action of `m` on `k[Y]` commutes with the left action of `H`, so it is an intertwining
+    -- map, and so is the tensor product of the identity of `k[X]` with it.
+    rw [bisetTprod_def]
+    exact (IntertwiningMap.lTensor _ (σ := ofMulAction k H Y) (τ := ofMulAction k H Y)
+      ⟨ofMulAction k Mᵐᵒᵖ Y m, fun h ↦ (commute_ofMulAction h m).eq.symm⟩).isIntertwining' h⟩
   map_one' := by ext; simp
   map_mul' _ _ := by ext; simp
 

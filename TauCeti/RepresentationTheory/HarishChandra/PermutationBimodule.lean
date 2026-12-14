@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Induction.Basic
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.OfMulAction.Biset.Tensor
 import TauCeti.RepresentationTheory.Induction.Transitivity
+import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 
 /-!
 # Harish-Chandra induction as tensoring with a permutation bimodule
@@ -30,7 +31,8 @@ naturally in the representation `M` of `L` and for every commutative coefficient
 `[g] ⊗ m ↦ ⟦g⁻¹ ⊗ m⟧`,
 
 where the inverse appears because Mathlib's induced representation `Representation.IndV` is the
-quotient of `k[G] ⊗ M` by left translation by `P` on `k[G]`.
+quotient of `k[G] ⊗ M` by the diagonal action of `P`, `p • (g ⊗ m) = pg ⊗ ρ (π p) m`, on which `G`
+acts by right translation by the inverse, `h • ⟦g ⊗ m⟧ = ⟦gh⁻¹ ⊗ m⟧`.
 
 The right action of `L` on `G ⧸ U` is an instance argument, so that the statement applies to
 whichever realisation of the action is at hand; it is pinned down by the hypothesis that `π p` moves
@@ -68,56 +70,43 @@ namespace Representation
 variable {k G L V : Type*} [CommRing k] [Group G] [Group L] [AddCommGroup V] [Module k V]
   {P : Subgroup G} {π : P →* L} {U : Subgroup G} (ρ : Representation k L V)
 
-/-- The linear map `V → Ind_P^G (Inf V)`, `v ↦ ⟦g⁻¹ ⊗ v⟧`, attached to a coset `[g]` of `U`. It
-does not depend on the representative because `U` lies in the kernel of `π`. -/
-private def cosetIndMk (hU : U ≤ π.ker.map P.subtype) (q : G ⧸ U) :
-    V →ₗ[k] IndV P.subtype (ρ.comp π) :=
-  Quotient.liftOn' q (fun g ↦ IndV.mk P.subtype (ρ.comp π) g⁻¹) fun g g' hg ↦ by
-    obtain ⟨p, hp, hpg⟩ := hU (QuotientGroup.leftRel_apply.mp hg)
-    ext v
-    have hg' : g'⁻¹ = P.subtype p⁻¹ * g⁻¹ := by
-      rw [map_inv, hpg, mul_inv_rev, inv_inv, mul_inv_cancel_right]
-    rw [hg', ← TauCeti.indV_mk_apply_inv, inv_inv, MonoidHom.comp_apply, MonoidHom.mem_ker.mp hp,
-      map_one, one_apply_eq_self]
-
-private theorem cosetIndMk_mk (hU : U ≤ π.ker.map P.subtype) (g : G) :
-    cosetIndMk ρ hU (g : G ⧸ U) = IndV.mk P.subtype (ρ.comp π) g⁻¹ :=
-  rfl
+/-- The linear map `V → Ind_P^G (Inf V)`, `v ↦ ⟦1 ⊗ v⟧`, is fixed by `U` for the action of `G` on
+linear maps into the induced representation, because `U` lies in the kernel of `π`. -/
+private theorem le_stabilizer_linHom_indV_mk_one (hU : U ≤ π.ker.map P.subtype) :
+    U ≤ (linHom (trivial k G V) (ind P.subtype (ρ.comp π))).stabilizer
+      (IndV.mk P.subtype (ρ.comp π) 1) := fun u hu ↦ by
+  obtain ⟨p, hp, rfl⟩ := hU hu
+  rw [mem_stabilizer]
+  ext v
+  simpa [MonoidHom.mem_ker.mp hp] using ind_apply_map_mk_one (φ := P.subtype) (ρ.comp π) p v
 
 variable [MulAction Lᵐᵒᵖ (G ⧸ U)] [SMulCommClass G Lᵐᵒᵖ (G ⧸ U)]
 
-/-- If `π p` moves the base coset `[1]` of `G ⧸ U` to `[p]`, then it acts on every coset as right
-multiplication by `p`, because the right action commutes with the left action of `G`. -/
-private theorem op_map_smul_mk (h : ∀ p : P, op (π p) • ((1 : G) : G ⧸ U) = ((p : G) : G ⧸ U))
-    (p : P) (g : G) : op (π p) • (g : G ⧸ U) = ((g * p : G) : G ⧸ U) :=
-  calc op (π p) • (g : G ⧸ U) = op (π p) • g • ((1 : G) : G ⧸ U) := by
-        rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
-    _ = ((g * p : G) : G ⧸ U) := by
-        rw [← smul_comm g, h, MulAction.Quotient.smul_mk, smul_eq_mul]
-
-/-- The map `k[G ⧸ U] ⊗_{k[L]} V → Ind_P^G (Inf V)`, `[g] ⊗ v ↦ ⟦g⁻¹ ⊗ v⟧`. -/
+/-- The map `k[G ⧸ U] ⊗_{k[L]} V → Ind_P^G (Inf V)`, `[g] ⊗ v ↦ ⟦g⁻¹ ⊗ v⟧`: on `k[G ⧸ U]` it is
+the equivariant extension `Representation.cosetLift` of `v ↦ ⟦1 ⊗ v⟧`. -/
 private def bisetTensorToInd (hπ : Function.Surjective π) (hU : U ≤ π.ker.map P.subtype)
     (h : ∀ p : P, op (π p) • ((1 : G) : G ⧸ U) = ((p : G) : G ⧸ U)) :
     (ρ.bisetTprod (G ⧸ U)).Coinvariants →ₗ[k] IndV P.subtype (ρ.comp π) :=
   Coinvariants.lift _
-    (TensorProduct.lift (Finsupp.linearCombination k (cosetIndMk ρ hU) ∘ₗ
-      (coeffLinearEquiv k).toLinearMap)) fun l ↦ by
+    (TensorProduct.lift ((linHom (trivial k G V) (ind P.subtype (ρ.comp π))).cosetLift U _
+      (le_stabilizer_linHom_indV_mk_one ρ hU)).toLinearMap) fun l ↦ by
     obtain ⟨p, rfl⟩ := hπ l
     ext x v
     induction x using QuotientGroup.induction_on with
     | H g =>
       have hsmul : (op (π p))⁻¹ • (g : G ⧸ U) = ((g * (p : G)⁻¹ : G) : G ⧸ U) := by
-        rw [← MulOpposite.op_inv, ← map_inv, op_map_smul_mk h, InvMemClass.coe_inv]
+        rw [← MulOpposite.op_inv, ← map_inv,
+          TauCeti.smul_mk_eq_mk_mul_of_smul_mk_one (h p⁻¹), InvMemClass.coe_inv]
       have key := TauCeti.indV_mk_apply_inv P.subtype (ρ.comp π) p⁻¹ ((p : G) * g⁻¹) v
       rw [inv_inv, map_inv, Subgroup.subtype_apply, inv_mul_cancel_left] at key
-      simpa [ofMulAction_single, hsmul, cosetIndMk_mk] using key
+      simpa [ofMulAction_single, hsmul] using key
 
 private theorem bisetTensorToInd_mk_single_tmul (hπ : Function.Surjective π)
     (hU : U ≤ π.ker.map P.subtype)
     (h : ∀ p : P, op (π p) • ((1 : G) : G ⧸ U) = ((p : G) : G ⧸ U)) (g : G) (r : k) (v : V) :
     bisetTensorToInd ρ hπ hU h (Coinvariants.mk _ (single (g : G ⧸ U) r ⊗ₜ v)) =
       IndV.mk P.subtype (ρ.comp π) g⁻¹ (r • v) := by
-  simp [bisetTensorToInd, cosetIndMk_mk]
+  simp [bisetTensorToInd]
 
 /-- The map `Ind_P^G (Inf V) → k[G ⧸ U] ⊗_{k[L]} V`, `⟦g ⊗ v⟧ ↦ [g⁻¹] ⊗ v`, given by the universal
 property of induction. -/
@@ -146,19 +135,16 @@ where `U` lies in the kernel of `π` (it is then equal to it). For a representat
 def bisetTensorEquivInd (hπ : Function.Surjective π) (hU : U ≤ π.ker.map P.subtype)
     (h : ∀ p : P, op (π p) • ((1 : G) : G ⧸ U) = ((p : G) : G ⧸ U)) :
     (ρ.bisetTensor G (G ⧸ U)).Equiv (ind P.subtype (ρ.comp π)) :=
-  .mk
-    (LinearEquiv.ofLinearMap (bisetTensorToInd ρ hπ hU h) (indToBisetTensor ρ h)
-      (IndV.hom_ext _ _ fun g ↦ LinearMap.ext fun v ↦ by
-        simp [indToBisetTensor_mk, bisetTensorToInd_mk_single_tmul])
+  -- The inverse is given by the universal property of induction, which supplies its equivariance.
+  (Equiv.mk
+    (LinearEquiv.ofLinearMap (indToBisetTensor ρ h) (bisetTensorToInd ρ hπ hU h)
       (by
         ext x v
         induction x using QuotientGroup.induction_on with
-        | H g => simp [indToBisetTensor_mk, bisetTensorToInd_mk_single_tmul]))
-    fun g ↦ by
-      ext x v
-      induction x using QuotientGroup.induction_on with
-      | H x =>
-        simp [bisetTensorToInd_mk_single_tmul, ofMulAction_single, MulAction.Quotient.smul_mk]
+        | H g => simp [indToBisetTensor_mk, bisetTensorToInd_mk_single_tmul])
+      (IndV.hom_ext _ _ fun g ↦ LinearMap.ext fun v ↦ by
+        simp [indToBisetTensor_mk, bisetTensorToInd_mk_single_tmul]))
+    (IndV.lift_comp_ind P.subtype _ _)).symm
 
 variable {ρ} (hπ : Function.Surjective π) (hU : U ≤ π.ker.map P.subtype)
   (h : ∀ p : P, op (π p) • ((1 : G) : G ⧸ U) = ((p : G) : G ⧸ U))

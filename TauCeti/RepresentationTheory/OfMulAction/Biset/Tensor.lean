@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.RepresentationTheory.Tensor.Coinvariants
+import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
 # Tensoring a representation with the permutation bimodule of a biset
@@ -54,12 +54,10 @@ universe w u v v' x
 
 namespace Representation
 
-variable {k L V W : Type*} [CommRing k] [Group L] [AddCommGroup V] [Module k V]
-  [AddCommGroup W] [Module k W]
+section Semiring
 
-section Tprod
-
-variable (X : Type*) [MulAction Lᵐᵒᵖ X]
+variable {k L V : Type*} [CommSemiring k] [Group L] [AddCommMonoid V] [Module k V]
+  (X : Type*) [MulAction Lᵐᵒᵖ X]
 
 /-- The representation of `L` on `k[X] ⊗[k] V`, for a right `L`-set `X` and a representation `ρ`
 of `L` on `V`, in which `l` sends `[x] ⊗ v` to `[x · l⁻¹] ⊗ ρ l v`. Its coinvariants are the tensor
@@ -67,18 +65,35 @@ product `k[X] ⊗_{k[L]} V` of the right `k[L]`-module `k[X]` and the left `k[L]
 def bisetTprod (ρ : Representation k L V) : Representation k L (k[X] ⊗[k] V) :=
   tprod ((ofMulAction k Lᵐᵒᵖ X).comp (MulEquiv.inv' L).toMonoidHom) ρ
 
-variable {X} (ρ : Representation k L V)
+variable (ρ : Representation k L V)
+
+/-- `Representation.bisetTprod` is the tensor product of the permutation representation of `Lᵐᵒᵖ`
+on `k[X]`, turned into a representation of `L` by inversion, with `ρ`. -/
+theorem bisetTprod_def :
+    ρ.bisetTprod X = tprod ((ofMulAction k Lᵐᵒᵖ X).comp (MulEquiv.inv' L).toMonoidHom) ρ :=
+  (rfl)
+
+variable {X}
 
 /-- The action of `l` under `Representation.bisetTprod` is right translation by `l⁻¹` on `k[X]`
 tensored with the action of `l` on `V`. -/
 theorem bisetTprod_apply (l : L) :
     ρ.bisetTprod X l = TensorProduct.map (ofMulAction k Lᵐᵒᵖ X (op l)⁻¹) (ρ l) := by
-  simp [bisetTprod]
+  simp [bisetTprod_def]
 
 @[simp]
 theorem bisetTprod_apply_tmul (l : L) (a : k[X]) (v : V) :
     ρ.bisetTprod X l (a ⊗ₜ v) = ofMulAction k Lᵐᵒᵖ X (op l)⁻¹ a ⊗ₜ ρ l v := by
   rw [bisetTprod_apply, TensorProduct.map_tmul]
+
+end Semiring
+
+variable {k L V W : Type*} [CommRing k] [Group L] [AddCommGroup V] [Module k V]
+  [AddCommGroup W] [Module k W]
+
+section Tprod
+
+variable {X : Type*} [MulAction Lᵐᵒᵖ X] (ρ : Representation k L V)
 
 /-- The coinvariant kernel of `Representation.bisetTprod` is spanned by the balancing relations
 `(a · l) ⊗ v - a ⊗ ρ l v` of the tensor product over `k[L]`: the coinvariants are
@@ -86,7 +101,7 @@ theorem bisetTprod_apply_tmul (l : L) (a : k[X]) (v : V) :
 theorem coinvariantsKer_bisetTprod_eq_span :
     Coinvariants.ker (ρ.bisetTprod X) = Submodule.span k {z | ∃ (a : k[X]) (v : V) (l : L),
       z = ofMulAction k Lᵐᵒᵖ X (op l) a ⊗ₜ v - a ⊗ₜ ρ l v} := by
-  rw [bisetTprod, coinvariantsKer_tprod_eq_span]
+  rw [bisetTprod_def, coinvariantsKer_tprod_eq_span]
   simp
 
 /-- **The balancing relation** in `k[X] ⊗_{k[L]} V`: `(a · l) ⊗ v = a ⊗ ρ l v`. -/
@@ -112,9 +127,15 @@ variable (G : Type*) [Monoid G] (X : Type*) [MulAction Lᵐᵒᵖ X] [MulAction 
 /-- For a `(G, L)`-biset `X` and a representation `ρ` of `L` on `V`, the representation of `G` on
 `k[X] ⊗_{k[L]} V` through the first factor: `g • (a ⊗ v) = (g • a) ⊗ v`. -/
 def bisetTensor (ρ : Representation k L V) : Representation k G (ρ.bisetTprod X).Coinvariants where
-  toFun g := Coinvariants.map _ _ ⟨(ofMulAction k G X g).rTensor _, fun l ↦ by
-    ext x v
-    simp [smul_comm g (op l)⁻¹ x]⟩
+  toFun g := Coinvariants.map _ _ ⟨(ofMulAction k G X g).rTensor V, fun l ↦ by
+    -- The action of `g` on `k[X]` commutes with the right action of `L`, so it is an intertwining
+    -- map, and so is its tensor product with the identity of `ρ`.
+    rw [bisetTprod_def]
+    exact (IntertwiningMap.rTensor ρ
+      (σ := (ofMulAction k Lᵐᵒᵖ X).comp (MulEquiv.inv' L).toMonoidHom)
+      (τ := (ofMulAction k Lᵐᵒᵖ X).comp (MulEquiv.inv' L).toMonoidHom)
+      ⟨ofMulAction k G X g, fun l ↦
+        (TauCeti.commute_ofMulAction g (MulEquiv.inv' L l)).eq⟩).isIntertwining' l⟩
   map_one' := by ext; simp
   map_mul' _ _ := by ext; simp
 
@@ -133,8 +154,8 @@ def IntertwiningMap.bisetTensor (f : IntertwiningMap ρ σ) :
     IntertwiningMap (ρ.bisetTensor G X) (σ.bisetTensor G X) where
   toLinearMap := Coinvariants.map (ρ.bisetTprod X) (σ.bisetTprod X)
     ⟨f.toLinearMap.lTensor _, fun l ↦ by
-      ext x v
-      simp [f.isIntertwining]⟩
+      rw [bisetTprod_def, bisetTprod_def]
+      exact (f.lTensor _).isIntertwining' l⟩
   isIntertwining' g := by
     ext x v
     simp
@@ -186,7 +207,7 @@ def bisetTensorFunctor : Rep.{w} k L ⥤ Rep.{max w u x} k G where
 variable {k G X}
 
 @[simp]
-theorem bisetTensorFunctor_obj (M : Rep.{w} k L) :
+theorem _root_.Rep.bisetTensorFunctor_obj (M : Rep.{w} k L) :
     (bisetTensorFunctor k G X).obj M = Rep.of (M.ρ.bisetTensor G X) :=
   (rfl)
 
