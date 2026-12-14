@@ -238,13 +238,13 @@ private theorem hasWeakLineDerivOn_sum_smul_inner_gradient
   have hR : -∫ x, (φ : EuclideanSpace ℝ ι → ℝ) x • -(f x + ∑ i, ∑ j, G i j x) ∂mu =
       (∫ x in Omega, f x * φ x ∂mu) +
         ∑ i, ∑ j, ∫ x, (φ : EuclideanSpace ℝ ι → ℝ) x • G i j x ∂mu := by
-    simp only [smul_neg, integral_neg, neg_neg, smul_add, Finset.smul_sum]
-    rw [integral_add (φ.integrable_smul hfloc)
-      (integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hIG i j),
-      integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hIG i j,
-      setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by simp [φ.zero_on_compl hx]]
-    exact congrArg₂ (· + ·) (by simp only [smul_eq_mul, mul_comm])
-      (Finset.sum_congr rfl fun i _ => integral_finsetSum _ fun j _ => hIG i j)
+    simp only [smul_neg, integral_neg, neg_neg, smul_add]
+    rw [integral_add (φ.integrable_smul hfloc) (φ.integrable_smul hGloc),
+      ← setIntegral_smul_eq_integral_smul φ]
+    refine congrArg₂ (· + ·) (by simp only [smul_eq_mul, mul_comm]) ?_
+    simp only [Finset.smul_sum]
+    rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hIG i j]
+    exact Finset.sum_congr rfl fun i _ => integral_finsetSum _ fun j _ => hIG i j
   rw [hR, ← heq]
   simp only [b, P] at htan ⊢
   simp only [htan, Finset.sum_neg_distrib]

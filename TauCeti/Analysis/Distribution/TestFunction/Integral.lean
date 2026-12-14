@@ -196,7 +196,7 @@ theorem norm_integral_le_measureReal_mul_norm (φ : 𝓓^{n}(Ω, F)) {K : Set E}
     (hK : ν (((↑) : Ω → E) ⁻¹' K) < ⊤) (hφ : Function.support φ ⊆ K) :
     ‖∫ x, φ x ∂ν‖ ≤ ν.real (((↑) : Ω → E) ⁻¹' K) * ‖φ.toBoundedContinuousFunction‖ := by
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ((↑) : Ω → E) ⁻¹' K)
-    (f := fun x : Ω => φ x) fun x hx => Function.notMem_support.1 fun h => hx (hφ h),
+    (f := fun x : Ω => φ x) fun x hx => Function.support_subset_iff'.mp hφ x hx,
     mul_comm]
   exact norm_setIntegral_le_of_norm_le_const hK fun x _ =>
     φ.toBoundedContinuousFunction.norm_coe_le_norm x
@@ -282,8 +282,7 @@ theorem enorm_integral_inner_le_withDensity {U : Set E} {φ : 𝓓^{n}(Ω, G)}
     ‖∫ x : Ω, ⟪φ x, v x⟫_𝕜 ∂m‖ₑ ≤ m.withDensity (fun x => ‖v x‖ₑ) ((↑) ⁻¹' U) := by
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ((↑) : Ω → E) ⁻¹' U)
     (f := fun x : Ω ↦ ⟪φ x, v x⟫_𝕜) fun x hx ↦ by
-      have hzero : φ x = 0 := Function.notMem_support.1 fun h ↦ hx (hφU h)
-      rw [hzero, inner_zero_left]]
+      rw [Function.support_subset_iff'.mp hφU x hx, inner_zero_left]]
   refine (eNorm_integral_le_lintegral_eNorm _).trans
     ((lintegral_mono fun x ↦ ?_).trans (withDensity_apply_le _ _))
   rw [← ofReal_norm, ← ofReal_norm]
