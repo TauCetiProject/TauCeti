@@ -27,7 +27,6 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
 import TauCeti.RingTheory.Ideal.Maps
@@ -111,48 +110,9 @@ variable {X S : Scheme.{u}} {f : X ⟶ S} (s : S ⟶ X)
 
 section LocalCoordinates
 
-private lemma apply_section_apply (hs : s ≫ f = 𝟙 S) (y : S) : f (s y) = y := by
-  rw [← Scheme.Hom.comp_apply, hs]
-  rfl
-
-private lemma appLE_comp_appLE_eq_id_of_comp_eq_id (hs : s ≫ f = 𝟙 S)
-    {W : S.Opens} {V : X.Opens} (e : V ≤ f ⁻¹ᵁ W) (hsV : W ≤ s ⁻¹ᵁ V) :
-    f.appLE W V e ≫ s.appLE V W hsV = 𝟙 _ := by
-  rw [Scheme.Hom.appLE_comp_appLE]
-  exact appLE_eq_id_of_eq_id hs _ _
-
 private abbrev HasStandardSmoothChart (f : X ⟶ S) (d : ℕ) (x : X) : Prop :=
   ∃ (W : S.Opens) (_ : IsAffineOpen W) (V : X.Opens) (_ : IsAffineOpen V) (_ : x ∈ V)
     (e : V ≤ f ⁻¹ᵁ W), (f.appLE W V e).hom.IsStandardSmoothOfRelativeDimension d
-
-private lemma exists_shrunk_section_charts {d : ℕ} (hs : s ≫ f = 𝟙 S)
-    {y : S} (hchart : HasStandardSmoothChart f d (s y)) :
-    ∃ (W : S.affineOpens) (V : X.affineOpens) (_ : y ∈ W.val) (e : V.val ≤ f ⁻¹ᵁ W.val)
-      (_ : s ⁻¹ᵁ V.val = W.val), (f.appLE W V e).hom.IsStandardSmoothOfRelativeDimension d := by
-  obtain ⟨W₂, hW₂, V₂, hV₂, hxV₂, e₂, h₂⟩ := hchart
-  obtain ⟨c, hcle, hyc⟩ := hW₂.exists_basicOpen_le (V := s ⁻¹ᵁ V₂) ⟨y, hxV₂⟩
-    (by simpa only [Scheme.Hom.mem_preimage, apply_section_apply s hs] using e₂ hxV₂)
-  let W : S.affineOpens := ⟨S.basicOpen c, hW₂.basicOpen c⟩
-  let V : X.affineOpens := ⟨X.basicOpen (f.appLE W₂ V₂ e₂ c), hV₂.basicOpen _⟩
-  have hV_eq : V.val = V₂ ⊓ f ⁻¹ᵁ W.val := Scheme.basicOpen_appLE f V₂ W₂ e₂ c
-  have := hV₂.isLocalization_basicOpen (f.appLE W₂ V₂ e₂ c)
-  have := hW₂.isLocalization_basicOpen c
-  refine ⟨W, V, hyc, hV_eq ▸ inf_le_right, ?_, ?_⟩
-  · apply SetLike.ext
-    intro z
-    rw [Scheme.Hom.mem_preimage, hV_eq, Opens.mem_inf, Scheme.Hom.mem_preimage,
-      apply_section_apply s hs]
-    exact ⟨And.right, fun hz ↦ ⟨hcle hz, hz⟩⟩
-  · rw [hW₂.appLE_eq_away_map f hV₂]
-    exact (RingHom.isStandardSmoothOfRelativeDimension_localizationPreserves d).away _ _ _ _ h₂
-
-private lemma preimage_basicOpen_eq_of_appLE_eq_one {W : S.Opens} {V : X.Opens}
-    (hsV : s ⁻¹ᵁ V = W) {r : Γ(X, V)} (hr : s.appLE V W hsV.ge r = 1) :
-    s ⁻¹ᵁ X.basicOpen r = W := by
-  have he := Scheme.basicOpen_appLE s W V hsV.ge r
-  rw [hr, S.basicOpen_of_isUnit isUnit_one] at he
-  exact le_antisymm ((s.preimage_mono (X.basicOpen_le r)).trans_eq hsV)
-    (he.le.trans inf_le_right)
 
 private lemma exists_affineOpen_etale_mvPolynomial_ker_eq {d : ℕ} (hs : s ≫ f = 𝟙 S)
     [IsClosedImmersion s] {y : S} (hchart : HasStandardSmoothChart f d (s y)) :
@@ -163,7 +123,7 @@ private lemma exists_affineOpen_etale_mvPolynomial_ker_eq {d : ℕ} (hs : s ≫ 
         φ.toRingHom.Etale ∧
         s.ker.ideal V = (MvPolynomial.idealOfVars (Fin d) Γ(S, W)).map φ.toRingHom ∧
         s.ker.ideal V = RingHom.ker (s.appLE V W hsV.ge).hom := by
-  obtain ⟨W, V, hyW, e, hsV, h⟩ := exists_shrunk_section_charts s hs hchart
+  obtain ⟨W, V, hyW, e, hsV, h⟩ := s.exists_isStandardSmoothOfRelativeDimension_of_section hs hchart
   have hσ := appLE_comp_appLE_eq_id_of_comp_eq_id s hs e hsV.ge
   let := (f.appLE W V e).hom.toAlgebra
   have : Algebra.IsStandardSmoothOfRelativeDimension d Γ(S, W) Γ(X, V) := h
@@ -296,24 +256,6 @@ section ExceptionalDivisor
 
 open RingTheory.Sequence
 
-private lemma isPullback_projSymmetricAlgebra_of_ringEquiv {R₀ R₁ : Type u}
-    [CommRing R₀] [CommRing R₁] {n d : ℕ} (hn : n = d) (e : R₀ ≃+* R₁) :
-    ∃ j : Proj (SymmetricAlgebra.homogeneousSubmodule R₁ (Fin d → R₁)) ⟶
-        Proj (SymmetricAlgebra.homogeneousSubmodule R₀ (Fin n → R₀)),
-      IsPullback j (SymmetricAlgebra.projToSpec R₁ (Fin d → R₁))
-        (SymmetricAlgebra.projToSpec R₀ (Fin n → R₀))
-        (Spec.map (CommRingCat.ofHom e.toRingHom)) := by
-  let := e.toRingHom.toAlgebra
-  let flin : R₁ ⊗[R₀] (Fin n → R₀) ≃ₗ[R₁] (Fin d → R₁) :=
-    (TensorProduct.piRight R₀ R₁ R₁ (fun _ ↦ R₀)).trans <|
-      (LinearEquiv.piCongrRight fun _ ↦ TensorProduct.AlgebraTensorModule.rid R₀ _ _).trans
-        (LinearEquiv.piCongrLeft R₁ (fun _ ↦ R₁) (finCongr hn))
-  let iso := Proj.symmetricAlgebraMapIso R₁ flin
-  have hbc := AlgebraicGeometry.Proj.isPullback_symmetricAlgebra_baseChange R₀ R₁ (Fin n → R₀)
-  refine ⟨iso.hom ≫ (Proj.symmetricAlgebraScalarTensorIso R₀ R₁ (Fin n → R₀)).hom ≫
-    Proj.baseChangeProjection (SymmetricAlgebra.homogeneousSubmodule R₀ (Fin n → R₀)) R₁,
-    hbc.of_iso iso.symm (.refl _) (.refl _) (.refl _) (by simp) (by simp [iso]) (by simp) rfl⟩
-
 private theorem exists_isPullback_exceptional_projSymmetricAlgebra_of_chart {d : ℕ}
     (hs : s ≫ f = 𝟙 S) [IsClosedImmersion s] {y : S}
     (hchart : HasStandardSmoothChart f d (s y)) :
@@ -343,8 +285,8 @@ private theorem exists_isPullback_exceptional_projSymmetricAlgebra_of_chart {d :
       (RingHom.quotientKerEquivOfRightInverse fun a ↦ congr($hcomp a))
   have hquot_comp : CommRingCat.ofHom (Ideal.Quotient.mk (s.ker.ideal V)) ≫
       CommRingCat.ofHom e_quot.toRingHom = s.appLE V W hsV.ge := by ext; simp [e_quot]
-  obtain ⟨k, hk⟩ := isPullback_projSymmetricAlgebra_of_ringEquiv
-    (n := xs.length) (d := d) (by simp [xs]) e_quot
+  obtain ⟨k, hk⟩ := Proj.exists_isPullback_symmetricAlgebra_pi_baseChange
+    (Fin xs.length) (Fin d) (finCongr (by simp [xs])) e_quot.toRingHom
   have hpasted := hk.paste_horiz <| by
     simpa only [Proj.toSpecCoeff_homogeneousSubmodule] using
       (isPullback_affineBlowupExceptionalIsoProjSymmetricAlgebra hxs hIxs).paste_horiz
@@ -502,7 +444,7 @@ theorem isIso_blowupBaseChangeHom_ker_of_comp_eq_id {T : Scheme.{u}}
       exists_affineOpen_etale_mvPolynomial_ker_eq s hs (d := d) hchart
     have hpW : pullback.snd f g p ∈ g ⁻¹ᵁ W.val := by
       rwa [Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, ← pullback.condition,
-        Scheme.Hom.comp_apply, ← hy, apply_section_apply s hs]
+        Scheme.Hom.comp_apply, ← hy, apply_apply_eq_self_of_comp_eq_id s hs]
     obtain ⟨_, ⟨W', hW', rfl⟩, hpW', hW'W⟩ :=
       T.isBasis_affineOpens.exists_subset_of_mem_open hpW (g ⁻¹ᵁ W.val).isOpen
     let U' : (pullback f g).Opens := pullback.fst f g ⁻¹ᵁ V.val ⊓ pullback.snd f g ⁻¹ᵁ W'

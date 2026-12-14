@@ -9,6 +9,9 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BaseChange
 
+import Mathlib.LinearAlgebra.TensorProduct.Pi
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
+
 /-!
 # Projective spectra of scalar-extended symmetric algebras
 
@@ -26,6 +29,8 @@ gives `Proj.symmetricAlgebraBaseChangeIso`, identifying the scheme fiber product
 Stated with the structure morphisms `TauCeti.SymmetricAlgebra.projToSpec`, this says that
 `Proj(Sym(S ⊗[R] M))` is the base change of `Proj(Sym M)` along `Spec S ⟶ Spec R`
 (`Proj.isPullback_symmetricAlgebra_baseChange`).
+For finite free coordinate modules presented as `ι → R`, the result also admits a
+reindexed coordinate presentation (`Proj.exists_isPullback_symmetricAlgebra_pi_baseChange`).
 The construction combines `Proj.mapIso` with the graded symmetric-algebra base-change maps.
 The comparison commutes with `Proj.toSpecZero`, and the degree-zero comparison preserves
 the scalar copy of `S` in both presentations.
@@ -42,7 +47,7 @@ open scoped TensorProduct
 
 namespace AlgebraicGeometry.Proj
 
-universe u
+universe u v
 
 variable (R S M : Type u) [CommRing R] [CommRing S] [Algebra R S]
   [AddCommMonoid M] [Module R M]
@@ -161,5 +166,24 @@ theorem isPullback_symmetricAlgebra_baseChange :
     (by simp) (by simp)
   rw [Category.assoc, ← symmetricAlgebraBaseChangeIso_hom_fst_assoc,
     ← symmetricAlgebraBaseChangeIso_hom_snd_assoc, pullback.condition]
+
+/-- Projective space with finitely many homogeneous coordinates commutes with arbitrary
+coefficient change. An equivalence of the index types allows the coordinates to be reindexed. -/
+theorem exists_isPullback_symmetricAlgebra_pi_baseChange {R₀ R₁ : Type (max u v)}
+    [CommRing R₀] [CommRing R₁] (ι κ : Type v) [Finite ι] (e : ι ≃ κ) (f : R₀ →+* R₁) :
+    ∃ j : Proj (homogeneousSubmodule R₁ (κ → R₁)) ⟶ Proj (homogeneousSubmodule R₀ (ι → R₀)),
+      IsPullback j (projToSpec R₁ (κ → R₁)) (projToSpec R₀ (ι → R₀))
+        (Spec.map (CommRingCat.ofHom f)) := by
+  classical
+  let := f.toAlgebra
+  let := Fintype.ofFinite ι
+  let flin : R₁ ⊗[R₀] (ι → R₀) ≃ₗ[R₁] (κ → R₁) :=
+    (TensorProduct.piScalarRight R₀ R₁ R₁ ι).trans
+      (LinearEquiv.piCongrLeft R₁ (fun _ ↦ R₁) e)
+  let iso := symmetricAlgebraMapIso R₁ flin
+  have hbc := isPullback_symmetricAlgebra_baseChange R₀ R₁ (ι → R₀)
+  refine ⟨iso.hom ≫ (symmetricAlgebraScalarTensorIso R₀ R₁ (ι → R₀)).hom ≫
+    baseChangeProjection (homogeneousSubmodule R₀ (ι → R₀)) R₁,
+    hbc.of_iso iso.symm (.refl _) (.refl _) (.refl _) (by simp) (by simp [iso]) (by simp) rfl⟩
 
 end AlgebraicGeometry.Proj

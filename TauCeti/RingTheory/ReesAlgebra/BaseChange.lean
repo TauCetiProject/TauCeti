@@ -11,10 +11,10 @@ public import Mathlib.RingTheory.RingHom.Etale
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Maps
 public import TauCeti.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.ReesAlgebra.Grading
-public import TauCeti.RingTheory.TensorProduct.AlgEquiv
 public import TauCeti.RingTheory.TensorProduct.Maps
 
 import Mathlib.Algebra.Category.Ring.Constructions
+import Mathlib.RingTheory.IsTensorProduct
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 
 /-!
@@ -342,34 +342,6 @@ section NonFlat
 
 open scoped TensorProduct
 
-private noncomputable def baseChangeTensorEquiv {A A' R S : Type*} [CommRing A] [CommRing A']
-    [CommRing R] [CommRing S] [Algebra A A'] [Algebra A R] [Algebra A S] [Algebra A' S]
-    [Algebra R S] [IsScalarTower A R S] [IsScalarTower A A' S]
-    (hbc : IsBaseChange A' (IsScalarTower.toAlgHom A R S).toLinearMap)
-    (M : Type*) [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower A R M] :
-    S ⊗[R] M ≃ₗ[A] A' ⊗[A] M :=
-  let eR := hbc.algEquiv.ofCommRight fun _ ↦ by simp [IsBaseChange.algEquiv_tmul]
-  (TensorProduct.congr eR.symm.toLinearEquiv (.refl R M)).restrictScalars A ≪≫ₗ
-    (TensorProduct.comm R (R ⊗[A] A') M).restrictScalars A ≪≫ₗ
-    (TensorProduct.AlgebraTensorModule.cancelBaseChange A R R M A').restrictScalars A ≪≫ₗ
-    TensorProduct.comm A M A'
-
-private theorem baseChangeTensorEquiv_tmul {A A' R S : Type*} [CommRing A] [CommRing A']
-    [CommRing R] [CommRing S] [Algebra A A'] [Algebra A R] [Algebra A S] [Algebra A' S]
-    [Algebra R S] [IsScalarTower A R S] [IsScalarTower A A' S]
-    (hbc : IsBaseChange A' (IsScalarTower.toAlgHom A R S).toLinearMap)
-    (M : Type*) [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower A R M]
-    (a' : A') (r : R) (m : M) :
-    baseChangeTensorEquiv hbc M (hbc.algEquiv (a' ⊗ₜ r) ⊗ₜ m) = a' ⊗ₜ (r • m) := by
-  let eR := hbc.algEquiv.ofCommRight fun _ ↦ by simp [IsBaseChange.algEquiv_tmul]
-  have he : eR.symm (hbc.algEquiv (a' ⊗ₜ r)) = r ⊗ₜ[A] a' := by
-    rw [AlgEquiv.symm_apply_eq]; simp [eR]
-  simp only [baseChangeTensorEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
-    TensorProduct.congr_tmul, AlgEquiv.toLinearEquiv_apply, LinearEquiv.refl_apply,
-    TensorProduct.comm_tmul]
-  dsimp only [eR] at he
-  rw [he, TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, TensorProduct.comm_tmul]
-
 /-- **Non-flat base change criterion from an `A`-linear retraction.** If `S` is the base change of
 `R` along `A → A'` and the inclusion `R[It] ⊆ R[X]` admits an `A`-linear retraction, then
 `baseChangeHom I S` is injective. -/
@@ -382,48 +354,30 @@ theorem baseChangeHom_injective_of_retraction
     (hρ : ∀ f : reesAlgebra I, ρ (f : R[X]) = f) :
     Function.Injective (baseChangeHom I S) := by
   refine baseChangeHom_injective_of_lTensor_injective I S ?_
-  let eI := baseChangeTensorEquiv hbc (reesAlgebra I)
-  let eP := baseChangeTensorEquiv hbc R[X]
+  have : Algebra.IsPushout A A' R S := ⟨hbc⟩
+  let eI := Algebra.IsPushout.cancelBaseChange A A' R S (reesAlgebra I)
+  let eP := Algebra.IsPushout.cancelBaseChange A A' R S R[X]
   refine Function.LeftInverse.injective
-      (g := eI.symm.toLinearMap ∘ₗ ρ.lTensor A' ∘ₗ eP.toLinearMap) fun z ↦ ?_
-  induction z using TensorProduct.inductionOn with
-  | add _ _ hx hy => rw [map_add, map_add]; exact congrArg₂ (· + ·) hx hy
-  | tmul s f =>
-    obtain ⟨u, rfl⟩ := hbc.algEquiv.surjective s
-    induction u using TensorProduct.inductionOn with
-    | add _ _ hu hv => rw [map_add, TensorProduct.add_tmul, map_add, map_add, hu, hv]
-    | tmul a' r =>
-      -- Evaluate the composite on pure tensors using the two base-change equivalences.
-      change eI.symm ((ρ.lTensor A') (eP (hbc.algEquiv (a' ⊗ₜ r) ⊗ₜ (f : R[X])))) = _
-      rw [baseChangeTensorEquiv_tmul, LinearMap.lTensor_tmul,
-        ← Subalgebra.coe_smul, hρ,
-        ← baseChangeTensorEquiv_tmul hbc (reesAlgebra I) a' r f, eI.symm_apply_apply]
-
-private theorem coeff_truncPow_sum {A σ : Type*} [CommRing A] (n : ℕ) (p : MvPolynomial σ A)
-    (d : σ →₀ ℕ) :
-    (∑ e ∈ p.support with n ≤ e.degree, MvPolynomial.monomial e (p.coeff e)).coeff d =
-      if n ≤ d.degree then p.coeff d else 0 := by
-  classical
-  rw [MvPolynomial.coeff_sum]
-  simp only [MvPolynomial.coeff_monomial, Finset.sum_ite_eq', Finset.mem_filter]
-  split_ifs with h1 h2 h2 <;> first | rfl | exact absurd h1.2 h2 |
-    exact (MvPolynomial.notMem_support_iff.mp fun hs ↦ h1 ⟨hs, h2⟩).symm
+    (g := fun w ↦ eI.symm ((ρ.lTensor A') (eP w))) fun z ↦ ?_
+  obtain ⟨x, rfl⟩ := eI.symm.surjective z
+  induction x using TensorProduct.inductionOn with
+  | add _ _ hx hy => simp only [map_add, hx, hy]
+  | tmul a' f =>
+    simp only [eI, Algebra.IsPushout.cancelBaseChange_symm_tmul, LinearMap.lTensor_tmul]
+    rw [← Algebra.IsPushout.cancelBaseChange_symm_tmul A A' R S R[X], eP.apply_symm_apply]
+    simp only [LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, Subalgebra.val_apply, hρ,
+      Algebra.IsPushout.cancelBaseChange_symm_tmul]
 
 private noncomputable def idealOfVarsTruncPow (A σ : Type*) [CommRing A] (n : ℕ) :
-    MvPolynomial σ A →ₗ[A] MvPolynomial σ A where
-  toFun p := ∑ e ∈ p.support with n ≤ e.degree, MvPolynomial.monomial e (p.coeff e)
-  map_add' p q := by
-    apply MvPolynomial.ext
-    intro d
-    rw [coeff_truncPow_sum]
-    simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_truncPow_sum]
-    split_ifs <;> simp only [add_zero]
-  map_smul' a p := by
-    apply MvPolynomial.ext
-    intro d
-    rw [coeff_truncPow_sum]
-    simp only [RingHom.id_apply, AddMonoidAlgebra.coeff_smul_apply, coeff_truncPow_sum]
-    split_ifs <;> simp only [smul_zero]
+    MvPolynomial σ A →ₗ[A] MvPolynomial σ A :=
+  (AddMonoidAlgebra.coeffLinearEquiv A).symm.toLinearMap ∘ₗ Submodule.subtype _ ∘ₗ
+    Finsupp.restrictDom A A {d : σ →₀ ℕ | n ≤ d.degree} ∘ₗ
+    (AddMonoidAlgebra.coeffLinearEquiv A).toLinearMap
+
+private theorem coeff_idealOfVarsTruncPow {A σ : Type*} [CommRing A] (n : ℕ)
+    (p : MvPolynomial σ A) (d : σ →₀ ℕ) :
+    (idealOfVarsTruncPow A σ n p).coeff d = if n ≤ d.degree then p.coeff d else 0 := by
+  simp [idealOfVarsTruncPow, MvPolynomial, Finsupp.filter_apply]
 
 private lemma coeff_rawReesSum {A σ : Type*} [CommRing A] (f : (MvPolynomial σ A)[X]) (n : ℕ) :
     (f.sum fun m c ↦ Polynomial.monomial m (idealOfVarsTruncPow A σ m c)).coeff n =
@@ -439,7 +393,7 @@ private noncomputable def idealOfVarsReesRetraction (A σ : Type*) [CommRing A] 
   toFun f := ⟨f.sum fun m c ↦ Polynomial.monomial m (idealOfVarsTruncPow A σ m c), by
     rw [mem_reesAlgebra_iff]; intro n; rw [coeff_rawReesSum, MvPolynomial.mem_pow_idealOfVars_iff']
     intro d hd
-    simp only [idealOfVarsTruncPow, LinearMap.coe_mk, AddHom.coe_mk, coeff_truncPow_sum,
+    simp only [coeff_idealOfVarsTruncPow,
       ite_eq_right (Nat.not_le.mpr hd)]⟩
   map_add' f g := Subtype.ext <| AddMonoidAlgebra.coeff_injective <| Finsupp.ext fun n ↦ by
     -- Coerce the sum of retracted polynomials to the ambient polynomial ring.
@@ -475,7 +429,7 @@ theorem baseChangeHom_injective_mvPolynomial_idealOfVars
   rw [idealOfVarsReesRetraction_coe_coeff]
   apply MvPolynomial.ext
   intro d
-  simp only [idealOfVarsTruncPow, LinearMap.coe_mk, AddHom.coe_mk, coeff_truncPow_sum]
+  simp only [coeff_idealOfVarsTruncPow]
   split_ifs with hd
   · rfl
   · exact (hmem d (Nat.lt_of_not_ge hd)).symm
