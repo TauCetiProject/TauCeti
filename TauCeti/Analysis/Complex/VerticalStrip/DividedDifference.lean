@@ -40,9 +40,10 @@ radius `M + 2 / ‖ℓ‖` into the ball of radius `M'`. One can always take
 `M' = M₁ + ‖a‖ ((∑ i, |ℓ i|) M₁ + |Re c|)` with `M₁ = M + 2 / ‖ℓ‖`
 (`TauCeti.norm_sub_sum_mul_sub_smul_le`). When the linear part is an isometry for the sup norm,
 `M' = M₁ + ‖a‖ |Re c|` already works; for `z ↦ 2 c - z` in one variable (`ℓ = 1`, `a = 2`) this is
-`M₁ + 2 |Re c|`. The divided difference therefore costs a bounded widening of the strip and a
-constant, but no polynomial weight. This is the rank-one case of the strip estimates for
-difference operators on spectral symbols.
+`M₁ + 2 |Re c|`. The divided difference therefore costs a widening of the strip to a width `M'`
+depending affinely on `M` (exceeding `M` by a constant independent of `M` when the linear part is
+a sup-norm isometry) and a constant factor, but no shift of the exponent. This is the rank-one
+case of the strip estimates for difference operators on spectral symbols.
 
 ## Main results
 
