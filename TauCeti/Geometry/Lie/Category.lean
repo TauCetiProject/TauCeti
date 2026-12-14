@@ -42,7 +42,7 @@ to every simply connected object.
 * `TauCeti.LieGroupCat.toContinuousMonoidHom_hom_injective`,
   `TauCeti.LieGroupCat.toContinuousMonoidHom_hom_inj`: a morphism is determined by its underlying
   continuous homomorphism `(f.hom : G →ₜ* K)`, through Mathlib's coercion
-  `ContinuousMonoidHom.toContinuousMonoidHom`.
+  `ContinuousMonoidHom.ofClass`.
 * `TauCeti.LieGroupCat.lieAlgebra`: the finite-dimensional Lie algebra of a bundled group.
 * `TauCeti.LieGroupCat.isoMk`: construct an isomorphism from inverse smooth homomorphisms,
   with `isoMk_hom_hom` and `isoMk_inv_hom`.

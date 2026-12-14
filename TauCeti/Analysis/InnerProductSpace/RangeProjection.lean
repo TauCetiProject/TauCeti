@@ -156,11 +156,11 @@ theorem contDiffAt_gramLeftInverse
   have ha : ContDiff ℝ n (adjoint : (F →L[𝕜] V) → V →L[𝕜] F) := contDiff_id.clm_adjoint
   have hgram : ContDiff ℝ n (fun B : F →L[𝕜] V ↦ adjoint B ∘L B) := by
     simpa using
-      (((compL 𝕜 F V F).bilinearRestrictScalars ℝ).contDiff.comp ha).clm_apply contDiff_id
+      (((compL 𝕜 F V F).bilinearRestrictScalars ℝ ℝ).contDiff.comp ha).clm_apply contDiff_id
   have hi := (contDiffAt_ringInverse 𝕜 (n := n) hA.unit).restrict_scalars ℝ
   rw [hA.unit_spec] at hi
   unfold gramLeftInverse
-  exact (((compL 𝕜 V F F).bilinearRestrictScalars ℝ).contDiff.contDiffAt.comp A
+  exact (((compL 𝕜 V F F).bilinearRestrictScalars ℝ ℝ).contDiff.contDiffAt.comp A
     (hi.comp (f := fun B : F →L[𝕜] V ↦ adjoint B ∘L B) A hgram.contDiffAt)).clm_apply
       ha.contDiffAt
 
@@ -290,7 +290,7 @@ theorem contDiffAt_gramProjection [NormedSpace ℝ F] [NormedSpace ℝ V] [Norme
   have hLι : ContDiffAt ℝ n (fun κ : F →L[𝕜] E ↦ gramLeftInverse (ι ∘L κ) ∘L ι) κ₀ :=
     ((((compL 𝕜 E V F).flip ι).restrictScalars ℝ).contDiff.contDiffAt.comp κ₀ hL)
   unfold gramProjection
-  exact (((compL 𝕜 E F E).bilinearRestrictScalars ℝ).contDiff.contDiffAt.comp κ₀
+  exact (((compL 𝕜 E F E).bilinearRestrictScalars ℝ ℝ).contDiff.contDiffAt.comp κ₀
     contDiffAt_id).clm_apply hLι
 
 end GramProjection

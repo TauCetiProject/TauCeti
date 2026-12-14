@@ -57,13 +57,13 @@ variable {X 𝕜 E E' : Type*} [TopologicalSpace X] [MeasurableSpace X] [R1Space
   (μ : Measure X) [μ.InnerRegularCompactLTTop] {p : ℝ≥0∞}
 
 /-- A uniformly bounded, strongly continuous operator field acts pointwise on `Lᵖ`,
-for `0 < p < ∞`. Strong continuity requires continuity after evaluation at each vector. -/
+for `p < ∞`. Strong continuity requires continuity after evaluation at each vector. -/
 theorem memLp_apply_of_continuous_apply (F : X → E →L[𝕜] E')
     (hF : ∀ v, Continuous fun x ↦ F x v)
-    {C : ℝ} (hC : ∀ x, ‖F x‖ ≤ C) (hp₀ : p ≠ 0) (hp : p ≠ ∞) (f : Lp E p μ) :
+    {C : ℝ} (hC : ∀ x, ‖F x‖ ≤ C) (hp : p ≠ ∞) (f : Lp E p μ) :
     MemLp (fun x ↦ F x (f x)) p μ :=
   (Lp.memLp f).of_le_mul (c := C)
-    (((Lp.memLp f).aefinStronglyMeasurable hp₀ hp).aestronglyMeasurable_apply_continuous hF
+    (((Lp.memLp f).aefinStronglyMeasurable hp).aestronglyMeasurable_apply_continuous hF
       (.of_forall fun x ↦ (F x).continuous.continuousAt) (.of_forall fun x ↦ map_zero (F x)))
     (.of_forall fun x ↦ (F x).le_of_opNorm_le (hC x) _)
 
@@ -84,7 +84,7 @@ def strongOperatorMultiplication (hp : p ≠ ∞) (F : X → E →L[𝕜] E')
     (hB : ∃ C : ℝ, ∀ x, ‖F x‖ ≤ C) : Lp E p μ →L[𝕜] Lp E' p μ :=
   let mem (f : Lp E p μ) : MemLp (fun x ↦ F x (f x)) p μ := by
     obtain ⟨C, hC⟩ := hB
-    exact memLp_apply_of_continuous_apply μ F hF hC (zero_lt_one.trans_le Fact.out).ne' hp f
+    exact memLp_apply_of_continuous_apply μ F hF hC hp f
   LinearMap.mkContinuousOfExistsBound
     { toFun f := (mem f).toLp _
       map_add' f g := by
@@ -108,7 +108,7 @@ theorem strongOperatorMultiplication_ae [Fact (1 ≤ p)] (hp : p ≠ ∞) (F : X
     strongOperatorMultiplication μ hp F hF hB f =ᵐ[μ] fun x ↦ F x (f x) := by
   obtain ⟨C, hC⟩ := hB
   exact
-    (memLp_apply_of_continuous_apply μ F hF hC (zero_lt_one.trans_le Fact.out).ne' hp f).coeFn_toLp
+    (memLp_apply_of_continuous_apply μ F hF hC hp f).coeFn_toLp
 
 /-- The operator norm of multiplication is bounded by any nonnegative uniform bound on
 the field. -/
@@ -117,7 +117,7 @@ theorem norm_strongOperatorMultiplication_le [Fact (1 ≤ p)] (hp : p ≠ ∞) (
     {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ x, ‖F x‖ ≤ C) :
     ‖strongOperatorMultiplication μ hp F hF hB‖ ≤ C :=
   ContinuousLinearMap.opNorm_le_bound _ hC₀ fun f ↦ norm_toLp_strongOperatorMultiplication_le μ F
-    (memLp_apply_of_continuous_apply μ F hF hC (zero_lt_one.trans_le Fact.out).ne' hp f) hC
+    (memLp_apply_of_continuous_apply μ F hF hC hp f) hC
 
 section Algebra
 

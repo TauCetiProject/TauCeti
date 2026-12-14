@@ -872,9 +872,7 @@ theorem hamiltonianAction_le_sum_add_sum_add_of_plumbedPerturbation (ω : Symple
           (Complex.equivRealProdCLM (r.cylindricalEndLift (↑(L / 2) + ↑t * Complex.I))))) +
         (∑ r, Ba r + ∑ r, Bb r) := by
   have hψ : Continuous (q.plumbingMap L) := by
-    have h : q.plumbingMap L = fun w => q.endCenter + q.plumbingFactor L * w :=
-      funext (plumbingMap_apply q L)
-    rw [h]
+    rw [plumbingMap_eq_endCenter_add_mul]
     fun_prop
   have hDm : MeasurableSet (Complex.equivRealProdCLM.symm ⁻¹'
       (truncation (L / 2) ∪ q.plumbingMap L '' truncation (L / 2))) :=

@@ -108,6 +108,29 @@ theorem baseChangeMonObj_mul_left_snd :
       pullback.map, pullback.lift_snd, pullback.lift_snd_assoc, Over.mk_hom,
       Over.isoMk_inv_left, pullbackSymmetry_inv_comp_fst]
 
+/-- The point of `G` underlying a product of points of `S' ×_S G` is the product of the
+underlying points. -/
+@[simp]
+theorem baseChangePointToBase_mul {T : Over S'} (x y : T ⟶ Over.mk (pullback.fst g G.hom)) :
+    baseChangePointToBase G.hom g (x * y) =
+      HMul.hMul (α := (Over.map g).obj T ⟶ G) (β := (Over.map g).obj T ⟶ G)
+        (baseChangePointToBase G.hom g x) (baseChangePointToBase G.hom g y) := by
+  ext
+  simp only [baseChangePointToBase_left, Hom.mul_def, Over.comp_left, Category.assoc,
+    baseChangeMonObj_mul_left_snd, Over.lift_left]
+  rw [← Category.assoc]
+  congr 1
+  apply pullback.hom_ext <;> simp
+
+/-- The point of `G` underlying the unit point of `S' ×_S G` is the unit point. -/
+@[simp]
+theorem baseChangePointToBase_one {T : Over S'} :
+    baseChangePointToBase G.hom g (1 : T ⟶ Over.mk (pullback.fst g G.hom)) =
+      (1 : (Over.map g).obj T ⟶ G) := by
+  ext
+  simp only [baseChangePointToBase_left, Hom.one_def, Over.comp_left, Category.assoc,
+    baseChangeMonObj_one_left_snd, Over.toUnit_left, Over.map_obj_hom]
+
 variable {S'' : Scheme.{u}}
 
 /-- The morphism `S'' ×_S G ⟶ S' ×_S G` induced by `b : S'' ⟶ S'` carries the unit of

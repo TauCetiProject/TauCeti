@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 
 /-!
 # Forms of a type on adelic unitary groups
@@ -32,6 +34,9 @@ that depend on a kernel `e` on the archimedean group `G_∞(s)`.
 
 * `TauCeti.adelicUnitaryGroup.infiniteConv_comp_mul_ofFinite`: right convolution over the real
   points commutes with right translation by `G_f`.
+* `TauCeti.adelicUnitaryGroup.continuous_infiniteConv`,
+  `TauCeti.adelicUnitaryGroup.norm_infiniteConv_le`: for integrable `k` and bounded continuous `F`,
+  `R(k)F` is continuous and bounded by `‖k‖₁ ‖F‖`.
 
 ## Attribution
 
@@ -41,6 +46,12 @@ Ported from leanprover-community/riemann-hypothesis at bc0e48a9c6,
 (https://github.com/lsernau/grh-lean, Apache 2.0). Here forms of type `e` are a
 subrepresentation of the bounded automorphic functions
 `TauCeti.FramedHermitianSpace.boundedAutomorphicRepresentation`, and the measure is a parameter.
+
+`TauCeti.adelicUnitaryGroup.norm_infiniteConv_le` and
+`TauCeti.adelicUnitaryGroup.continuous_infiniteConv` are adapted from TauCetiProject/TauCeti#48700,
+the case of bounded continuous functions of `New.continuous_realConv` in
+`src/Lib/Adelic/AutomorphicForms/RealConvolution.lean` of grh-lean at `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -110,6 +121,28 @@ theorem infiniteConv_add (hk : Integrable k μ) (F F' : adelicUnitaryGroup E s �
     (integrable_mul_comp_mul_ofInfinite hk F' g)
 
 omit [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)] in
+/-- **Right convolution over the real points is bounded**: `|R(k)F(g)| ≤ ‖k‖₁ ‖F‖` for integrable
+`k` and bounded continuous `F`. -/
+theorem norm_infiniteConv_le (hk : Integrable k μ) (F : adelicUnitaryGroup E s →ᵇ ℂ)
+    (g : adelicUnitaryGroup E s) :
+    ‖infiniteConv μ k F g‖ ≤ (∫ z, ‖k z‖ ∂μ) * ‖F‖ := by
+  rw [infiniteConv_apply, ← integral_mul_const]
+  exact norm_integral_le_of_norm_le (hk.norm.mul_const _)
+    (Filter.Eventually.of_forall fun _ ↦ norm_mul_le_of_le le_rfl (F.norm_coe_le_norm _))
+
+/-- **Right convolution over the real points is continuous** for integrable `k` and bounded
+continuous `F`, by dominated convergence. -/
+theorem continuous_infiniteConv (hk : Integrable k μ) (F : adelicUnitaryGroup E s →ᵇ ℂ) :
+    Continuous (infiniteConv μ k F) :=
+  (continuous_of_dominated (bound := fun z ↦ ‖k z‖ * ‖F‖)
+    (fun g ↦ (integrable_mul_comp_mul_ofInfinite hk F g).aestronglyMeasurable)
+    (fun _ ↦ Filter.Eventually.of_forall fun _ ↦ norm_mul_le_of_le le_rfl (F.norm_coe_le_norm _))
+    (hk.norm.mul_const _)
+    (Filter.Eventually.of_forall fun z ↦ continuous_const.mul
+      (F.continuous.comp (continuous_mul_const (ofInfinite E s z))))).congr
+    fun g ↦ (infiniteConv_apply F g).symm
+
+omit [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)] in
 /-- Right convolution over the real points is homogeneous. -/
 theorem infiniteConv_smul (c : ℂ) (F : adelicUnitaryGroup E s → ℂ) :
     infiniteConv μ k (c • F) = c • infiniteConv μ k F := by
@@ -165,6 +198,42 @@ theorem mem_formsOfType_iff (F : V.BoundedAutomorphicFunction) :
 /-- When `e` is not integrable, every bounded automorphic function is a form of type `e`. -/
 theorem formsOfType_eq_top (he : ¬Integrable e μ) : V.formsOfType μ e = ⊤ :=
   eq_top_iff.2 fun F _ ↦ (mem_formsOfType_iff F).2 fun h ↦ absurd h he
+
+section Conj
+
+variable {e' : infiniteAdelicUnitaryGroup E s → ℂ}
+
+/-- The complex conjugate of a form of type `e` is a form of type `e' = conj e`. -/
+theorem star_mem_formsOfType (h : e' = star e) {F : V.BoundedAutomorphicFunction}
+    (hF : F ∈ V.formsOfType μ e) :
+    (⟨star F.val, star_mem_boundedAutomorphicFunctions F⟩ : V.BoundedAutomorphicFunction) ∈
+      V.formsOfType μ e' := by
+  subst h
+  refine (mem_formsOfType_iff _).mpr fun he g ↦ ?_
+  have he' : Integrable e μ := by
+    simpa using Complex.conjCLE.toContinuousLinearMap.integrable_comp he
+  have hFg := (mem_formsOfType_iff F).mp hF he' g
+  simp only [adelicUnitaryGroup.infiniteConv_apply] at hFg ⊢
+  simp only [Pi.star_apply, star_apply, Complex.star_def]
+  rw [← hFg, ← integral_conj]
+  simp
+
+/-- **Conjugate forms.** Complex conjugation `F ↦ conj F`, a conjugate linear map from forms of
+type `e` to forms of type `e' = conj e`. -/
+def conjForm (h : e' = star e) :
+    (V.formsOfType μ e).toSubmodule →ₗ⋆[ℂ] (V.formsOfType μ e').toSubmodule where
+  toFun F := ⟨⟨star F.val.val, star_mem_boundedAutomorphicFunctions F.val⟩,
+    star_mem_formsOfType h F.property⟩
+  map_add' F F' := Subtype.ext <| BoundedAutomorphicFunction.ext fun g ↦ by simp
+  map_smul' c F := Subtype.ext <| BoundedAutomorphicFunction.ext fun g ↦ by simp
+
+/-- The function of `conjForm h F` is the complex conjugate of the function of `F`. -/
+@[simp]
+theorem coe_conjForm (h : e' = star e) (F : (V.formsOfType μ e).toSubmodule) :
+    ((conjForm h F).val : adelicUnitaryGroup E s → ℂ) = fun g ↦ conj (F.val g) :=
+  (rfl)
+
+end Conj
 
 variable (V μ e)
 
