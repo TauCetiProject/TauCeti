@@ -35,6 +35,10 @@ relative index of the corresponding groups of integer vectors in `ι → ℤ`.
 
 ## Main statements
 
+* `Submodule.sub_mem_edgeLattice`, `Submodule.edgeLattice_le_iff`: membership in the edge lattice
+  and the subgroups that contain it.
+* `Submodule.edgeLattice_mono`, `Submodule.directionLattice_mono`: both lattices are monotone
+  in `s`.
 * `Submodule.edgeLattice_le_directionLattice`: the edge lattice lies in the direction lattice.
 * `Submodule.latticeIndex_eq_one_of_subsingleton`: a set with at most one point has index `1`.
 * `Submodule.latticeIndex_eq_relIndex_of_injective`: for an injective additive map `f : N →+ E`
@@ -65,6 +69,26 @@ def edgeLattice : AddSubgroup E :=
 theorem edgeLattice_def :
     L.edgeLattice s = AddSubgroup.closure (((s : Set E) -ᵥ (s : Set E)) ∩ L) := (rfl)
 
+/-- A vector of `L` that is the difference of two points of `s` lies in the edge lattice of
+`s`. -/
+theorem sub_mem_edgeLattice {p q : E} (hp : p ∈ s) (hq : q ∈ s) (h : p - q ∈ L) :
+    p - q ∈ L.edgeLattice s :=
+  AddSubgroup.subset_closure ⟨Set.vsub_mem_vsub hp hq, h⟩
+
+/-- The edge lattice of `s` lies in a subgroup `H` exactly when each vector of `L` that is the
+difference of two points of `s` lies in `H`. -/
+theorem edgeLattice_le_iff {H : AddSubgroup E} :
+    L.edgeLattice s ≤ H ↔ ∀ p ∈ s, ∀ q ∈ s, p - q ∈ L → p - q ∈ H := by
+  rw [edgeLattice_def, AddSubgroup.closure_le]
+  constructor
+  · exact fun h p hp q hq hL ↦ h ⟨Set.vsub_mem_vsub hp hq, hL⟩
+  · rintro h _ ⟨⟨p, hp, q, hq, rfl⟩, hL⟩
+    exact h p hp q hq hL
+
+/-- The edge lattice is monotone in the set of points. -/
+theorem edgeLattice_mono {t : Finset E} (h : t ⊆ s) : L.edgeLattice t ≤ L.edgeLattice s :=
+  (L.edgeLattice_le_iff t).2 fun _ hp _ hq hL ↦ L.sub_mem_edgeLattice s (h hp) (h hq) hL
+
 variable [Module ℝ E]
 
 /-- The direction lattice of a finite set `s`: the vectors of `L` that lie in the direction
@@ -87,15 +111,19 @@ theorem directionLattice_def :
 theorem mem_directionLattice {v : E} :
     v ∈ L.directionLattice s ↔ v ∈ L ∧ v ∈ vectorSpan ℝ (s : Set E) := Iff.rfl
 
+/-- The direction lattice is monotone in the set of points. -/
+theorem directionLattice_mono {t : Finset E} (h : t ⊆ s) :
+    L.directionLattice t ≤ L.directionLattice s :=
+  fun _ hv ↦ ⟨hv.1, vectorSpan_mono ℝ (Finset.coe_subset.2 h) hv.2⟩
+
 /-- The index of `s` is the relative index of its edge lattice in its direction lattice. -/
 theorem latticeIndex_def :
     L.latticeIndex s = (L.edgeLattice s).relIndex (L.directionLattice s) := (rfl)
 
 /-- The edge lattice of `s` lies in its direction lattice. -/
-theorem edgeLattice_le_directionLattice : L.edgeLattice s ≤ L.directionLattice s := by
-  rw [edgeLattice_def, AddSubgroup.closure_le]
-  rintro v ⟨hv, hL⟩
-  exact (L.mem_directionLattice s).2 ⟨hL, vsub_set_subset_vectorSpan ℝ _ hv⟩
+theorem edgeLattice_le_directionLattice : L.edgeLattice s ≤ L.directionLattice s :=
+  (L.edgeLattice_le_iff s).2 fun _ hp _ hq hL ↦
+    (L.mem_directionLattice s).2 ⟨hL, vsub_mem_vectorSpan ℝ hp hq⟩
 
 /-- The direction lattice of a set with at most one point is trivial. -/
 theorem directionLattice_eq_bot_of_subsingleton (hs : (s : Set E).Subsingleton) :
