@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence
 import TauCeti.Analysis.Sobolev.Strip.ExpWeight
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Reading
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -110,7 +111,8 @@ private theorem le_mul_add_of_neck {J a P Q ε C κ B R T s : ℝ} (hκ : 0 ≤ 
           (exp_pos (-(κ / 2 * (2 * R - s)))).le]
 
 /-- The bound of `norm_jet_sub_preglue_sub_le` beyond the height `2R + T`, from the bounds
-`C e^{-κ (s - 2R)}` of `W` and of the translate of `v`. -/
+`C e^{-κ (s - 2R)}` of `W` and of the translate of `v`. With `R = 0` it also bounds the jets on the
+ends that do not break (`tendsto_eLpNorm_indicator_jet_sub`). -/
 private theorem le_mul_add_of_far {J a b ε C κ B R T s : ℝ} (hκ : 0 ≤ κ) (hC : 0 ≤ C)
     (hε : 0 ≤ ε) (hB : 0 ≤ B) (hT : 0 ≤ T) (hs : 2 * R + T ≤ s) (h : J ≤ a + b)
     (ha : a ≤ C * exp (-(κ * (s - 2 * R)))) (hb : b ≤ C * exp (-(κ * (s - 2 * R)))) :
@@ -335,30 +337,28 @@ private theorem tendsto_eLpNorm_indicator_jet_sub {ι : Type*} {l : Filter ι} {
   simp only [sup_le_iff] at hT
   filter_upwards [hWU T ε hε, hWy] with k hkU hky z hz
   simp only [add_zero, sub_zero]
-  have hw0 : 0 ≤ exp (-(κ / 2 * |z.1|)) := (exp_pos _).le
   by_cases hzT : T₀ < z.1
   · rw [indicator_of_mem (show z ∈ {ζ : ℝ × ℝ | T₀ < ζ.1} from hzT)]
     have habs : |z.1| = z.1 := abs_of_nonneg (hT₀.trans hzT.le)
-    suffices ‖jet (W k - U) z‖ ≤ δ / 2 * exp (-(κ / 2 * |z.1|)) by nlinarith
+    -- Both bumps sit at `z.1`: the bounds of the glued end apply with `R = 0`.
+    suffices h : ‖jet (W k - U) z‖ ≤ (ε * exp (κ / 2 * T) + 2 * C' * exp (-(κ / 2 * T))) *
+        (exp (-(κ / 2 * |z.1|)) + exp (-(κ / 2 * |z.1|))) from
+      h.trans (mul_le_mul_of_nonneg_right (by linarith) (by positivity))
     rcases lt_or_ge z.1 T with hz₁ | hz₁
     · -- On the window, `W_k` is `ε`-close to `U`.
-      have h := norm_jet_sub_le (hW k z hzT) (hU z hzT)
-      have hε' := hkU z ⟨⟨hzT.le, hz₁.le⟩, hz.2⟩
-      have h1 := mul_le_mul_of_nonneg_left (one_le_exp_mul_exp_neg_of_le hκ.le (T := T) (a := |z.1|)
-        (habs.trans_le hz₁.le)) hε.le
-      nlinarith
+      exact le_mul_add_of_le_of_abs_le hκ.le hε.le (by positivity)
+        ((norm_jet_sub_le (hW k z hzT) (hU z hzT)).trans (hkU z ⟨⟨hzT.le, hz₁.le⟩, hz.2⟩))
+        (.inl (habs.trans_le hz₁.le))
     · -- Beyond the window, `W_k` and `U` are both close to the orbit `y`.
       obtain ⟨s, t⟩ := z
-      simp only at hz₁ habs hzT ⊢
-      have h := norm_jet_sub_le_add (hW k (s, t) hzT) (hU (s, t) hzT) (y t)
-        ((snd ℝ ℝ ℝ).smulRight (deriv y t))
-      have h₁ := (hky s (by linarith) t hz.2).trans (hC _)
-      have h₂ := (hs₁ s (by linarith) t hz.2).trans (hC _)
-      have hd := mul_le_mul_of_nonneg_left (exp_neg_mul_le_of_le hκ.le (T := T) (a := |s|)
-        (habs.symm ▸ hz₁)) (le_max_right C 0)
-      rw [habs] at hd ⊢
-      have hδ' := mul_le_mul_of_nonneg_right hTδ (exp_pos (-(κ / 2 * s))).le
-      nlinarith
+      simp only at hz₁ hzT ⊢
+      have h := le_mul_add_of_far (R := 0) (B := 0) (ε := ε) (s := s) hκ.le (le_max_right C 0)
+        hε.le le_rfl (hT₀.trans hT.2) (by linarith)
+        (norm_jet_sub_le_add (hW k (s, t) hzT) (hU (s, t) hzT) (y t)
+          ((snd ℝ ℝ ℝ).smulRight (deriv y t)))
+        (by rw [mul_zero, sub_zero]; exact (hky s (by linarith) t hz.2).trans (hC _))
+        (by rw [mul_zero, sub_zero]; exact (hs₁ s (by linarith) t hz.2).trans (hC _))
+      rwa [add_zero, mul_zero, sub_zero] at h
   · rw [indicator_of_notMem (show z ∉ {ζ : ℝ × ℝ | T₀ < ζ.1} from hzT), norm_zero]
     positivity
 
@@ -367,52 +367,6 @@ end Strip
 /-! ### Convergence in the charts and on the core -/
 
 section Core
-
-/-- If `w_k → u` in `C¹` locally uniformly on `S`, then read in the positive end chart of an end,
-`w_k ∘ φ'_r → u ∘ φ'_r` in `C¹` uniformly on every window `[T₀, T] × [0, 1]`, `T₀ > 0`. -/
-private theorem eventually_forall_norm_comp_positiveEndChart_sub_le (r : Puncture) {ι : Type*}
-    {l : Filter ι} {w : ι → ℝ × ℝ → V} {u : ℝ × ℝ → V}
-    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
-    (hw : ∀ k, ContDiffOn ℝ 1 (w k) thricePuncturedSphereReal)
-    (hwu : TendstoLocallyUniformlyOn w u l thricePuncturedSphereReal)
-    (hdwu : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l
-      thricePuncturedSphereReal)
-    {T₀ : ℝ} (hT₀ : 0 < T₀) (T : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ k in l, ∀ ζ ∈ Icc T₀ T ×ˢ Icc (0 : ℝ) 1,
-      ‖(w k ∘ positiveEndChart r) ζ - (u ∘ positiveEndChart r) ζ‖ +
-        ‖fderiv ℝ (w k ∘ positiveEndChart r) ζ - fderiv ℝ (u ∘ positiveEndChart r) ζ‖ ≤ ε := by
-  set K := Icc T₀ T ×ˢ Icc (0 : ℝ) 1
-  have hK : IsCompact K := isCompact_Icc.prod isCompact_Icc
-  have hφK : IsCompact (positiveEndChart r '' K) :=
-    hK.image (contDiff_positiveEndChart r 0).continuous
-  have hφS : positiveEndChart r '' K ⊆ thricePuncturedSphereReal := by
-    rintro _ ⟨ζ, hζ, rfl⟩
-    exact positiveEndChart_mem_thricePuncturedSphereReal (hT₀.trans_le hζ.1.1)
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
-    ((contDiff_positiveEndChart r 1).continuous_fderiv one_ne_zero).continuousOn
-  set M' := max M 0
-  have hη : 0 < ε / 2 / (M' + 1) := by positivity
-  filter_upwards [hwu.eventually_forall_dist_lt hφK hφS (half_pos hε),
-    hdwu.eventually_forall_dist_lt hφK hφS hη] with k h₁ h₂ ζ hζ
-  have hφζ := hφS (mem_image_of_mem _ hζ)
-  have hdφ : DifferentiableAt ℝ (positiveEndChart r) ζ :=
-    (contDiff_positiveEndChart r 1).differentiable one_ne_zero ζ
-  have hd {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f thricePuncturedSphereReal) :
-      DifferentiableAt ℝ f (positiveEndChart r ζ) :=
-    (hf.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hφζ)).differentiableAt one_ne_zero
-  have hA := h₁ _ (mem_image_of_mem _ hζ)
-  have hB := h₂ _ (mem_image_of_mem _ hζ)
-  rw [dist_eq_norm] at hA hB
-  have hMζ : ‖fderiv ℝ (positiveEndChart r) ζ‖ ≤ M' := (hM ζ hζ).trans (le_max_left _ _)
-  rw [Function.comp_apply, Function.comp_apply, fderiv_comp ζ (hd (hw k)) hdφ,
-    fderiv_comp ζ (hd hu) hdφ, ← ContinuousLinearMap.sub_comp]
-  have hc := (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left hMζ (norm_nonneg
-    (fderiv ℝ (w k) (positiveEndChart r ζ) - fderiv ℝ u (positiveEndChart r ζ))))
-  have hM0 : 0 ≤ M' := le_max_right _ _
-  have h3 : ε / 2 / (M' + 1) * M' ≤ ε / 2 := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ (by linarith)]
-    nlinarith
-  nlinarith [mul_le_mul_of_nonneg_right hB.le hM0]
 
 /-- **On the compact core, the orthonormal jets of `w_k - w_{R_k}` tend to zero.** If `w_k → u`
 in `C¹` locally uniformly on `S` and `R_k → ∞`, then on the truncation `S_{T₀}` the pre-glued
@@ -544,7 +498,7 @@ private theorem tendsto_eLpNorm_indicator_jet_comp_positiveEndChart (r : Punctur
         (contDiff_positiveEndChart r 1).contDiffOn
         fun ζ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal (one_pos.trans hζ))
   have hWU (T : ℝ) (ε : ℝ) (hε : 0 < ε) :=
-    eventually_forall_norm_comp_positiveEndChart_sub_le r hu hw hwu hdwu one_pos T hε
+    eventually_forall_norm_comp_positiveEndChart_sub_add_norm_sub_le r hu hw hwu hdwu one_pos T hε
   by_cases hrq : r = q
   · subst hrq
     -- On the glued end the differences are `w_k` minus the translated pre-glued cylinders.
@@ -576,45 +530,6 @@ private theorem tendsto_eLpNorm_indicator_jet_comp_positiveEndChart (r : Punctur
       (fun ζ hζ ↦ hdφ hu ζ hζ) (fun k ζ hζ ↦ hdφ (hw k) ζ hζ)
       (hfφ.congr (he.mono fun k hk ↦ by rw [hk])) hWU (huy r hrq)
       (hwy r hrq)).congr' (he.mono fun k hk ↦ by simp only [hk])
-
-/-- **The core and the ends cover the pair of pants**: for a function `F` on `S`, the `Lᵖ(S)` norm
-of `F` is at most the sum of its `Lᵖ(S)` norms on the truncation `S_T` and beyond the height `T`
-on each of the three ends, for `1 ≤ p`. -/
-private theorem eLpNorm_le_indicator_truncation_add_sum {E : Type*} [NormedAddCommGroup E]
-    {F : ℝ × ℝ → E} {p : ℝ≥0∞} [Fact (1 ≤ p)] (T : ℝ)
-    (hF : AEStronglyMeasurable F (areaMeasure thricePuncturedSphereReal cylindricalWeight)) :
-    eLpNorm F p (areaMeasure thricePuncturedSphereReal cylindricalWeight) ≤
-      eLpNorm ((Complex.equivRealProdCLM.symm ⁻¹' truncation T).indicator F) p
-          (areaMeasure thricePuncturedSphereReal cylindricalWeight) +
-        ∑ r, eLpNorm ({z | T < (positiveEndCoord r z).1}.indicator F) p
-          (areaMeasure thricePuncturedSphereReal cylindricalWeight) := by
-  set K := Complex.equivRealProdCLM.symm ⁻¹' truncation T
-  set D : Puncture → Set (ℝ × ℝ) := fun r ↦ {z | T < (positiveEndCoord r z).1}
-  have hKm : MeasurableSet K := (isCompact_preimage_truncation T).isClosed.measurableSet
-  have hDm (r : Puncture) : MeasurableSet (D r) :=
-    measurableSet_lt measurable_const (measurable_positiveEndCoord r).fst
-  -- Every point of `S` lies in `S_T` or beyond the height `T` on some end.
-  have hcover : ∀ᵐ z ∂areaMeasure thricePuncturedSphereReal cylindricalWeight,
-      ‖F z‖ ≤ ‖K.indicator F z‖ + ∑ r, ‖(D r).indicator F z‖ := by
-    filter_upwards [ConformalSobolev.ae_areaMeasure_mem
-      isOpen_thricePuncturedSphereReal.measurableSet] with z hz
-    by_cases hzK : z ∈ K
-    · rw [indicator_of_mem hzK]
-      exact le_add_of_nonneg_right (Finset.sum_nonneg fun r _ ↦ norm_nonneg _)
-    · obtain ⟨r, hr⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzK
-      have hle := Finset.single_le_sum (f := fun r ↦ ‖(D r).indicator F z‖)
-        (fun r _ ↦ norm_nonneg _) (Finset.mem_univ r)
-      rw [indicator_of_mem (show z ∈ D r from hr)] at hle
-      exact hle.trans (le_add_of_nonneg_left (norm_nonneg _))
-  refine (eLpNorm_mono_ae_real hF hcover).trans ?_
-  have hsplit : (fun z ↦ ‖K.indicator F z‖ + ∑ r, ‖(D r).indicator F z‖) =
-      (fun z ↦ ‖K.indicator F z‖) + ∑ r, fun z ↦ ‖(D r).indicator F z‖ := by
-    funext z
-    simp only [Pi.add_apply, Finset.sum_apply]
-  rw [hsplit]
-  exact (eLpNorm_add_le Fact.out).trans (add_le_add (eLpNorm_norm _ (hF.indicator hKm)).le
-    ((eLpNorm_sum_le Fact.out).trans (Finset.sum_le_sum fun r _ ↦
-      (eLpNorm_norm _ (hF.indicator (hDm r))).le)))
 
 /-- **Near a broken pair of pants, the orthonormal jets of `w_k - w_{R_k}` tend to zero in
 `Lᵖ(S, ρ ds dt)`.** Let `u` be a map `C¹` on the pair of pants `S = ℂ ∖ {0, 1}`, converging
