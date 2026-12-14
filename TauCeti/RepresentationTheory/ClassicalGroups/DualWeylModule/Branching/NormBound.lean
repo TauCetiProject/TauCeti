@@ -198,6 +198,6 @@ theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_branchVector {γ κ ν μ
   have hm_eq := (posSemidef_gramMatrix.isHermitian.star_dotProduct_mulVec_eq_mul_of_mul_eq_smul_one
     posSemidef_gramMatrix.isHermitian hGC hTC v).trans (by rw [hv, mul_one])
   exact posSemidef_gramMatrix.re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one
-    posSemidef_gramMatrix.isHermitian hGC hTC (max_le (sq_nonneg _) (hm_eq ▸ hCv_le)) ξ
+    hGC hTC (max_le (sq_nonneg _) (hm_eq ▸ hCv_le)) ξ
 
 end TauCeti.DualWeylModule
