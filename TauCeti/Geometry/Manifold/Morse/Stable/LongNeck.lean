@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
+import TauCeti.Data.Set.Card
 
 /-!
 # Limits of long orbit segments of an adapted pseudo-gradient
@@ -116,8 +117,8 @@ theorem reflTransGen_of_tendsto_flow {hX : IsAdaptedPseudoGradient f X}
       have hza' : z₀ ∈ hX.flow.unstableSet a := hσ ▸ (Flow.apply_mem_unstableSet_iff _ σ).2 hwa
       exact tendsto_nhds_unique (Flow.mem_unstableSet.1 hza') (Flow.mem_unstableSet.1 hz₀)
     -- So the segments from the exit points converge to a chain from `c`, below `a`.
-    have hlt := hf.ncard_criticalPoints_lt_lt (mem_criticalPoints_iff_mfderiv_eq_zero.2 hc)
-      (hwIoo.1.trans hwIoo.2)
+    have hlt := Set.ncard_sep_lt_lt_ncard_sep_lt (mem_criticalPoints_iff_mfderiv_eq_zero.2 hc)
+      (hwIoo.1.trans hwIoo.2) (hf.finite_criticalPoints.subset (sep_subset _ _))
     exact .head (flowsTo_iff.2 ⟨w, hwa, hwc⟩) (ih _ (hm ▸ hlt) hwc hw hd hzk rfl)
 
 /-- **The Morse index does not increase along long orbit segments.** Under the Morse–Smale

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 import Mathlib.Geometry.Manifold.Metrizable
+import TauCeti.Data.Set.Card
 import TauCeti.Dynamics.Flow.Breaking
 import TauCeti.Dynamics.Flow.ConnectingOrbit
 import TauCeti.Dynamics.Flow.Lyapunov
@@ -51,8 +52,6 @@ ambient space.
 
 ## Main results
 
-* `TauCeti.IsMorse.ncard_criticalPoints_lt_lt`: fewer critical points of a Morse function have
-  value below a critical point `c` than below any value above `f c`.
 * `IsAdaptedPseudoGradient.exists_tendsto_mem_unstableSet_of_tendsto_mem_stableSet` and its time
   reversal: a sequence converging into a stable (respectively unstable) manifold from outside it
   has orbit points, at times tending to `+∞` (respectively `-∞`), converging to the unstable
@@ -110,20 +109,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [T2Space M]
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {x : M}
 
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- **Fewer critical points lie below a lower critical point.** For a Morse function `f` on a
-compact manifold, if `c` is a critical point with `f c < f a`, then fewer critical points have
-value below `f c` than below `f a`. This count is the measure that decreases in the inductions
-over the critical points at which trajectories break. -/
-theorem IsMorse.ncard_criticalPoints_lt_lt (hf : IsMorse 𝓘(ℝ, E) f) {a c : M}
-    (hc : c ∈ criticalPoints 𝓘(ℝ, E) f) (hca : f c < f a) :
-    {c' ∈ criticalPoints 𝓘(ℝ, E) f | f c' < f c}.ncard <
-      {c' ∈ criticalPoints 𝓘(ℝ, E) f | f c' < f a}.ncard := by
-  refine ncard_lt_ncard ((ssubset_iff_of_subset fun c' hc' ↦ ?_).2 ?_)
-    (hf.finite_criticalPoints.subset (sep_subset _ _))
-  · exact ⟨hc'.1, hc'.2.trans hca⟩
-  · exact ⟨c, ⟨hc, hca⟩, fun hc' ↦ lt_irrefl _ hc'.2⟩
-
 namespace IsAdaptedPseudoGradient
 
 variable (hX : IsAdaptedPseudoGradient f X)
@@ -156,9 +141,10 @@ theorem exists_tendsto_mem_unstableSet_of_tendsto_mem_stableSet (hf : IsMorse �
 
 /-- **Long orbit segments break at their initial critical point.** Let `u n` converge to a point
 `y` of the stable manifold `W^s(x)`, and let times `T n` tend to `+∞`. For every neighbourhood `U`
-of `x`, either the endpoints `flow (T n) (u n)` frequently lie in `U`, or the segments leave `U`
-before their ends: along indices `n k → ∞` and times `t k → +∞` with `t k ≤ T (n k)`, the points
-`flow (t k) (u (n k))` converge to a point of the unstable manifold `W^u(x)` other than `x`. -/
+of `x`, either the endpoints `flow (T n) (u n)` frequently lie in `U`, or the segments leave some
+neighbourhood of `x` contained in `U` before their ends: along indices `n k → ∞` and times
+`t k → +∞` with `t k ≤ T (n k)`, the points `flow (t k) (u (n k))` converge to a point of the
+unstable manifold `W^u(x)` other than `x`. -/
 theorem frequently_mem_or_exists_tendsto_mem_unstableSet (hf : IsMorse 𝓘(ℝ, E) f) {y : M}
     (hy : y ∈ hX.flow.stableSet x) {u : ℕ → M} (hu : Tendsto u atTop (𝓝 y)) {T : ℕ → ℝ}
     (hT : Tendsto T atTop atTop) {U : Set M} (hU : U ∈ 𝓝 x) :
@@ -294,11 +280,10 @@ theorem reflTransGen_of_mem_closure_unstableSet {hX : IsAdaptedPseudoGradient f 
     have hab := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hba ⟨hzb, hz.2⟩
     have hab : f a < f b := hab.1.trans hab.2
     have hlt : {c ∈ criticalPoints 𝓘(ℝ, E) f | f b < f c}.ncard <
-        {c ∈ criticalPoints 𝓘(ℝ, E) f | f a < f c}.ncard := by
-      refine ncard_lt_ncard ((ssubset_iff_of_subset fun c hc ↦ ?_).2 ?_)
+        {c ∈ criticalPoints 𝓘(ℝ, E) f | f a < f c}.ncard :=
+      Set.ncard_sep_lt_lt_ncard_sep_lt (f := OrderDual.toDual ∘ f)
+        (mem_criticalPoints_iff_mfderiv_eq_zero.2 hb) hab
         (hf.finite_criticalPoints.subset (sep_subset _ _))
-      · exact ⟨hc.1, hab.trans hc.2⟩
-      · exact ⟨b, ⟨mem_criticalPoints_iff_mfderiv_eq_zero.2 hb, hab⟩, fun hb' ↦ lt_irrefl _ hb'.2⟩
     exact (ih _ (hn ▸ hlt) hz.1 hzb rfl).tail (flowsTo_iff.2 ⟨z, hzb, hz.2⟩)
 
 omit hX in
@@ -323,7 +308,8 @@ theorem reflTransGen_of_mem_closure_stableSet {hX : IsAdaptedPseudoGradient f X}
       hzb (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hz.2, hba ▸ hza⟩)
     have hab := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hba ⟨hz.2, hza⟩
     have hab : f a < f b := hab.1.trans hab.2
-    have hlt := hf.ncard_criticalPoints_lt_lt (mem_criticalPoints_iff_mfderiv_eq_zero.2 ha) hab
+    have hlt := Set.ncard_sep_lt_lt_ncard_sep_lt (mem_criticalPoints_iff_mfderiv_eq_zero.2 ha) hab
+      (hf.finite_criticalPoints.subset (sep_subset _ _))
     exact .head (flowsTo_iff.2 ⟨z, hz.2, hza⟩) (ih _ (hn ▸ hlt) hz.1 hza rfl)
 
 omit hX in
