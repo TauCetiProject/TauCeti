@@ -22,7 +22,8 @@ variables. Restricting to the integrability domain avoids the zero value assigne
 integral outside that domain. These shape properties control solutions of exponential-moment
 equations.
 
-We also prove continuity on closed intervals of exponential integrability and identify the
+We also prove continuity on closed intervals of exponential integrability, so that a negative
+exponential moment makes the cumulant-generating function tend to `0` at `0⁻`, and identify the
 right derivative at zero with the mean. The latter requires only a positive exponential moment,
 so it applies when zero is a boundary point of the integrability domain.
 -/
@@ -89,6 +90,18 @@ theorem continuousOn_mgf_Icc {a b : ℝ}
   · exact ha.add hb
   · filter_upwards with ω using (by fun_prop :
       ContinuousWithinAt (fun u : ℝ ↦ exp (u * X ω)) (Icc a b) t)
+
+/-- Under a probability measure, a single negative exponential moment makes the
+cumulant-generating function tend to `cgf X μ 0 = 0` from the left, even when `0` is a boundary
+point of the integrability domain. -/
+theorem tendsto_cgf_nhdsLT_zero [IsProbabilityMeasure μ] {a : ℝ} (ha : a < 0)
+    (hX : Integrable (fun ω ↦ exp (a * X ω)) μ) :
+    Tendsto (cgf X μ) (𝓝[<] 0) (𝓝 0) := by
+  have hm : ContinuousWithinAt (mgf X μ) (Iio 0) 0 :=
+    (continuousOn_mgf_Icc hX (by simp) 0 ⟨ha.le, le_rfl⟩).mono_of_mem_nhdsWithin
+      (mem_of_superset (Ioo_mem_nhdsLT ha) Ioo_subset_Icc_self)
+  have hcgf : cgf X μ = fun t ↦ log (mgf X μ t) := funext fun t ↦ by rw [cgf]
+  simpa [hcgf] using hm.tendsto.log (by simp)
 
 /-- If the random variable is integrable and has an exponential moment at a positive rate,
 the right derivative of its moment-generating function at zero is its mean. This does not
