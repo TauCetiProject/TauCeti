@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.ContractedProduct
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Restrict
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
 
 /-!
 # Extension of structure group and restriction of torsors
@@ -313,12 +313,12 @@ variable [u.IsCocontinuous K J]
 /-- Restriction along a continuous and cocontinuous functor commutes with extension of structure
 group: the comparison `mapRestrictComparison` for the restrictions `Torsor.restrict`.
 
-The identifications `𝟙 _` are type-correct, and their compatibility with the actions holds by
-`rfl`, because `Torsor.restrict` is by definition the pushforward of the underlying sheaf with the
-restricted action. Use `toMap_mapRestrictCanonicalIso_hom` rather than unfolding it. -/
+Its effect on the universal map is given by `toMap_mapRestrictCanonicalIso_hom`. -/
 noncomputable def mapRestrictCanonicalIso :
     (P.restrict K u).map ((u.sheafPushforwardContinuous GrpCat.{w} K J).map φ) ≅
       (P.map φ).restrict K u :=
+  -- The underlying sheaves and actions in `Torsor.restrict` are the pushforwards by definition.
+  -- The identifications are therefore identities and are equivariant by `rfl`.
   P.mapRestrictComparison u φ (P.restrict K u) (𝟙 _) (fun _ _ _ ↦ rfl)
     ((P.map φ).restrict K u) (𝟙 _) (fun _ _ _ ↦ rfl)
 
