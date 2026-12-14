@@ -41,6 +41,9 @@ is how the local probabilities `√n · P(Sₙ = k)` are shown to tend to `0` un
   `|u| ≤ T √n`, given a bound `‖χ‖ ≤ η < 1` on `δ ≤ |v| ≤ T`.
 * `TauCeti.Probability.integral_norm_pow_le_sqrt_add`: if instead `‖χ(v)‖² ≤ 1 - M v²` for
   `|v| < δ`, then `∫_{-T}^{T} ‖χ‖ⁿ ≤ √(2π / (n M)) + 2 T ηⁿ`.
+* `TauCeti.Probability.tendsto_sqrt_mul_pow_of_lt_one`: `√n ηⁿ → 0` for `0 ≤ η < 1`.
+* `TauCeti.Probability.inv_two_pi_mul_sqrt_mul_sqrt_eq`: for `M = 2 / (π ε²)`, the Gaussian part
+  `(2π)⁻¹ √n √(2π / (n M))` of these bounds is `ε / 2`.
 * `TauCeti.Probability.integrable_pow_comp_div_sqrt`: `χ(t / √n)ⁿ` is integrable for `n ≥ ν`
   when `‖χ‖ ≤ 1` and `‖χ‖^ν` is integrable.
 * `TauCeti.Probability.integrable_of_tendsto_pow_comp_div_sqrt`: the pointwise limit `g` of
@@ -166,6 +169,16 @@ private theorem norm_indicator_Ioc_pow_sub_le (hδT : δ < T)
     rw [Set.indicator_of_notMem hT, Set.indicator_of_notMem hS, Set.indicator_of_notMem hT,
       add_zero]
 
+/-- For `0 ≤ η < 1`, `√n ηⁿ → 0`, since `√n ηⁿ ≤ n ηⁿ`. -/
+theorem tendsto_sqrt_mul_pow_of_lt_one (hη₀ : 0 ≤ η) (hη : η < 1) :
+    Tendsto (fun n : ℕ ↦ √(n : ℝ) * η ^ n) atTop (𝓝 0) := by
+  refine squeeze_zero (fun n ↦ by positivity) (fun n ↦ ?_)
+    (tendsto_self_mul_const_pow_of_lt_one hη₀ hη)
+  gcongr
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  · exact Real.sqrt_le_self_iff.2 (.inr (by exact_mod_cast hn))
+
 /-- **Dominated convergence on a lattice window.** Let `χ` be measurable with
 `χ(u / √n)ⁿ → g(u)` pointwise, for an integrable `g`, with `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`,
 and `‖χ(v)‖ ≤ η < 1` for `δ ≤ |v| ≤ T`, where `0 < δ < T` and `c > 0`. Then
@@ -180,13 +193,7 @@ theorem tendsto_integral_norm_indicator_Ioc_pow_sub (hχ : Measurable χ)
   have hη₀ : 0 ≤ η :=
     (norm_nonneg _).trans (hfar δ (abs_of_pos hδ).ge ((abs_of_pos hδ).trans_le hδT.le))
   -- The constant `ηⁿ` on the window `|u| ≤ T √n`, of length `2T √n`, has integral `→ 0`.
-  have hsqrt : Tendsto (fun n : ℕ ↦ √(n : ℝ) * η ^ n) atTop (𝓝 0) := by
-    refine squeeze_zero (fun n ↦ by positivity) (fun n ↦ ?_)
-      (tendsto_self_mul_const_pow_of_lt_one hη₀ hη)
-    gcongr
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp
-    · exact Real.sqrt_le_self_iff.2 (.inr (by exact_mod_cast hn))
+  have hsqrt := tendsto_sqrt_mul_pow_of_lt_one hη₀ hη
   have hlim₀ : Tendsto (fun n : ℕ ↦ (∫ u, ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator
       (fun u ↦ χ (u / √n) ^ n) u - g u‖) + 2 * T * (√n * η ^ n)) atTop (𝓝 0) := by
     simpa using (tendsto_integral_norm_indicator_Icc_pow_sub hχ hg hlim hδ hc
@@ -249,6 +256,17 @@ theorem integral_norm_pow_le_sqrt_add {M : ℝ} (hχ : Measurable χ) (hM : 0 < 
           show 2 * Real.pi / (n * M) = Real.pi / (n * M / 2) by field_simp, ← integral_gaussian]
         exact setIntegral_le_integral (integrable_exp_neg_mul_sq hb)
           (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)
+
+/-- The Gaussian part of the bound with an infinite second moment: for `M = 2 / (π ε²)`,
+`(2π)⁻¹ √n √(2π / (n M)) = ε / 2`. -/
+theorem inv_two_pi_mul_sqrt_mul_sqrt_eq {ε : ℝ} (hε : 0 < ε) {n : ℕ} (hn : n ≠ 0) :
+    (2 * Real.pi)⁻¹ * (√(n : ℝ) * √(2 * Real.pi / (n * (2 / (Real.pi * ε ^ 2))))) = ε / 2 := by
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  rw [← Real.sqrt_mul (Nat.cast_nonneg _),
+    show (n : ℝ) * (2 * Real.pi / (n * (2 / (Real.pi * ε ^ 2)))) = (Real.pi * ε) ^ 2 by
+      field_simp,
+    Real.sqrt_sq (by positivity)]
+  field_simp
 
 /-! ### Estimates on the whole line -/
 
@@ -318,10 +336,9 @@ private theorem tendsto_integral_norm_pow_sub_of_pos {ν : ℕ} (hχ : Measurabl
   · exact this (η := max η (1 / 2)) (max_lt hη (by norm_num))
       (fun v hv ↦ (hfar v hv).trans (le_max_left _ _)) (by positivity)
   set C := ∫ v, ‖χ v‖ ^ ν
-  have hC : 0 ≤ C := integral_nonneg fun _ ↦ by positivity
-  -- `√n η^(n - ν) C ≤ (η^ν)⁻¹ n ηⁿ C → 0`.
-  have htail : Tendsto (fun n : ℕ ↦ (η ^ ν)⁻¹ * (n * η ^ n) * C) atTop (𝓝 0) := by
-    simpa using ((tendsto_self_mul_const_pow_of_lt_one hη₀.le hη).const_mul (η ^ ν)⁻¹).mul_const C
+  -- `√n η^(n - ν) C = (η^ν)⁻¹ √n ηⁿ C → 0`.
+  have htail : Tendsto (fun n : ℕ ↦ (η ^ ν)⁻¹ * (√(n : ℝ) * η ^ n) * C) atTop (𝓝 0) := by
+    simpa using ((tendsto_sqrt_mul_pow_of_lt_one hη₀.le hη).const_mul (η ^ ν)⁻¹).mul_const C
   have hmain := (tendsto_integral_norm_indicator_Icc_pow_sub hχ hg hlim hδ hc
     hsmall).add htail
   rw [zero_add] at hmain
@@ -344,11 +361,7 @@ private theorem tendsto_integral_norm_pow_sub_of_pos {ν : ℕ} (hχ : Measurabl
           Measure.integral_comp_div (fun v ↦ ‖χ v‖ ^ ν), abs_of_pos hsn, smul_eq_mul,
           pow_sub₀ _ hη₀.ne' hνn]
         ring
-    _ ≤ _ := by
-        have hs : √(n : ℝ) ≤ n := Real.sqrt_le_self_iff.2 (.inr hn1)
-        have := mul_le_mul_of_nonneg_left hs
-          (mul_nonneg (mul_nonneg (inv_nonneg.2 (pow_nonneg hη₀.le ν)) (pow_nonneg hη₀.le n)) hC)
-        linarith
+    _ = _ := by ring
 
 /-- **Dominated convergence on the whole line.** Let `χ` be measurable with
 `χ(u / √n)ⁿ → g(u)` pointwise, `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`, where `c > 0`, and

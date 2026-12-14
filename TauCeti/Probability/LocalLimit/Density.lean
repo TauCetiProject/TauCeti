@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Bochner.CharFun.Inversion
 import Mathlib.Probability.CentralLimitTheorem
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Cramer
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Law
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
@@ -102,7 +102,7 @@ private theorem norm_charFun_map_sub_const {X : Ω → ℝ} (hX : AEMeasurable X
   have h : (P.map fun ω ↦ X ω - m) = (P.map X).map (· + -m) := by
     rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
     congr 1 with ω
-  rw [h, charFun_map_add_const, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
+  rw [h, Measure.norm_charFun_map_add_const]
 
 /-- The characteristic function `χ` of `X - m` is continuous with `‖χ‖ ≤ 1`, and `‖χ‖^ν` is
 integrable when `‖φ‖^ν` is, for the characteristic function `φ` of `X`. -/
@@ -190,42 +190,6 @@ private theorem charFunDensity_map_le {X : ℕ → Ω → ℝ} (hindep : iIndepF
   rw [Measure.integral_comp_div (fun v ↦ ‖charFun (P.map fun ω ↦ X 0 ω - m) v‖ ^ n),
     abs_of_pos hsn, smul_eq_mul]
 
-/-! ### Estimates for the Fourier integrals -/
-
-/-- The Gaussian part of the bound with an infinite second moment: for `M = 2 / (π ε²)`,
-`(2π)⁻¹ √n √(2π / (n M)) = ε / 2`. -/
-private theorem inv_two_pi_mul_sqrt_mul_sqrt_eq {ε : ℝ} (hε : 0 < ε) {n : ℕ} (hn : n ≠ 0) :
-    (2 * π)⁻¹ * (√(n : ℝ) * √(2 * π / (n * (2 / (π * ε ^ 2))))) = ε / 2 := by
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  rw [← Real.sqrt_mul (Nat.cast_nonneg _),
-    show (n : ℝ) * (2 * π / (n * (2 / (π * ε ^ 2)))) = (π * ε) ^ 2 by field_simp,
-    Real.sqrt_sq (by positivity)]
-  field_simp
-
-/-- The distance between the inversion density of a finite measure with integrable characteristic
-function and the normal density is at most `(2π)⁻¹` times the `L¹` distance between their
-characteristic functions. -/
-private theorem abs_charFunDensity_sub_gaussianPDFReal_le {μ : Measure ℝ}
-    (hμ : Integrable (charFun μ)) {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
-    |μ.charFunDensity x - gaussianPDFReal 0 v x| ≤
-      (2 * π)⁻¹ * ∫ t, ‖charFun μ t - charFun (gaussianReal 0 v) t‖ := by
-  have hG := (Measure.integrable_cexp_mul_charFun_iff (μ := gaussianReal 0 v) x).2
-    (integrable_charFun_gaussianReal 0 hv)
-  have hM := (Measure.integrable_cexp_mul_charFun_iff (μ := μ) x).2 hμ
-  have h2π : (2 * π : ℂ)⁻¹ = (((2 * π)⁻¹ : ℝ) : ℂ) := by push_cast; ring
-  have hre : gaussianPDFReal 0 v x =
-      (2 * π)⁻¹ * (∫ t : ℝ, cexp (-(t * x * I)) * charFun (gaussianReal 0 v) t).re := by
-    have h := congrArg Complex.re (gaussianPDFReal_eq_integral_cexp_mul_charFun 0 v x)
-    rwa [Complex.ofReal_re, h2π, Complex.re_ofReal_mul] at h
-  rw [Measure.charFunDensity_def, hre, ← mul_sub, ← Complex.sub_re, ← integral_sub hM hG,
-    abs_mul, abs_of_pos (by positivity)]
-  gcongr
-  refine (Complex.abs_re_le_norm _).trans ((norm_integral_le_integral_norm _).trans_eq
-    (integral_congr_ae (.of_forall fun t ↦ ?_)))
-  simp only
-  rw [← mul_sub, norm_mul]
-  simp [Complex.norm_exp]
-
 /-! ### The local limit theorem -/
 
 /-- **Gnedenko's local limit theorem for densities with a finite variance.** Let `X 0, X 1, ...` be
@@ -312,26 +276,18 @@ theorem localLimit_density_of_not_memLp (X : ℕ → Ω → ℝ)
   obtain ⟨η, hη₀, hη, hfar⟩ := exists_forall_norm_charFun_sub_le hindep hident hν m hδ
   rw [← hχdef] at hfar
   set C := ∫ v, ‖χ v‖ ^ ν
-  have hK : 0 ≤ 2 * δ + (η ^ ν)⁻¹ * C :=
-    add_nonneg (by positivity) (mul_nonneg (inv_nonneg.2 (pow_nonneg hη₀.le ν))
-      (integral_nonneg fun _ ↦ by positivity))
-  have htail : Tendsto (fun n : ℕ ↦ (2 * π)⁻¹ * (n * η ^ n) * (2 * δ + (η ^ ν)⁻¹ * C)) atTop
-      (𝓝 0) := by
-    simpa using ((tendsto_self_mul_const_pow_of_lt_one hη₀.le hη).const_mul
+  have htail : Tendsto (fun n : ℕ ↦ (2 * π)⁻¹ * (√(n : ℝ) * η ^ n) * (2 * δ + (η ^ ν)⁻¹ * C))
+      atTop (𝓝 0) := by
+    simpa using ((tendsto_sqrt_mul_pow_of_lt_one hη₀.le hη).const_mul
       (2 * π)⁻¹).mul_const (2 * δ + (η ^ ν)⁻¹ * C)
   filter_upwards [eventually_ge_atTop (max ν 1),
     htail.eventually (ge_mem_nhds (half_pos hε))] with n hn htn x
   have hνn : ν ≤ n := (le_max_left _ _).trans hn
   have hn0 : n ≠ 0 := Nat.one_le_iff_ne_zero.1 ((le_max_right _ _).trans hn)
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (le_max_right _ _).trans hn
-  have hs : √(n : ℝ) ≤ n := Real.sqrt_le_self_iff.2 (.inr hn1)
   have hint := integral_norm_pow_le_sqrt_add_pow_sub_mul hχc.measurable (by positivity) hδ.le
     hnear' hfar hνχ hνn
   have hle := charFunDensity_map_le hindep hident m hn0 x
   rw [← hχdef] at hle
-  have hmono := mul_le_mul_of_nonneg_left hs
-    (mul_nonneg (mul_nonneg (by positivity) (pow_nonneg hη₀.le n)) hK :
-      0 ≤ (2 * π)⁻¹ * η ^ n * (2 * δ + (η ^ ν)⁻¹ * C))
   calc Measure.charFunDensity
         (P.map fun ω ↦ (√(n : ℝ))⁻¹ * (∑ i ∈ Finset.range n, X i ω - n * m)) x
       ≤ (2 * π)⁻¹ * (√n * ∫ v, ‖χ v‖ ^ n) := hle

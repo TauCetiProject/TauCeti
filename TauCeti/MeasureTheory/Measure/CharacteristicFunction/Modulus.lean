@@ -47,6 +47,8 @@ summands with an infinite second moment. The **doubling inequality**
 `1 - ‖charFun μ (2 * t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2)` holds for every probability measure
 `μ` on `ℝ`
 (`MeasureTheory.Measure.one_sub_norm_charFun_two_mul_sq_le`).
+A translation does not change the modulus of the characteristic function
+(`MeasureTheory.Measure.norm_charFun_map_add_const`).
 
 ## References
 
@@ -73,6 +75,12 @@ theorem norm_charFun_sq_eq_integral_cos_inner {E : Type*} [SeminormedAddCommGrou
     ‖charFun μ t‖ ^ 2 = ∫ w, Real.cos ⟪w, t⟫ ∂((μ.prod μ).map fun p ↦ p.1 - p.2) := by
   rw [integral_cos_inner_eq_re_charFun, charFun_map_sub_prod, mul_conj, ← normSq_eq_norm_sq,
     ofReal_re]
+
+/-- A translation does not change the modulus of the characteristic function. -/
+theorem _root_.MeasureTheory.Measure.norm_charFun_map_add_const {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E) (c t : E) : ‖charFun (μ.map (· + c)) t‖ = ‖charFun μ t‖ := by
+  rw [charFun_map_add_const, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
 
 variable {μ : Measure ℝ}
 

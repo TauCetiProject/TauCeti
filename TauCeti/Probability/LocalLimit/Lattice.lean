@@ -229,19 +229,11 @@ theorem localLimit_lattice_of_not_memLp [IsProbabilityMeasure P] (X : ℕ → Ω
   -- Away from `0`, the span condition bounds `‖φ‖` by `η₀ < 1`.
   obtain ⟨η, hη, hfar⟩ := hspan.exists_lt_one_forall_norm_charFun_le_of_le_abs hδ
   set η₀ := max η 0
-  filter_upwards [eventually_ne_atTop 0, (tendsto_order.1 (tendsto_self_mul_const_pow_of_lt_one
+  filter_upwards [eventually_ne_atTop 0, (tendsto_order.1 (tendsto_sqrt_mul_pow_of_lt_one
     (le_max_right η 0) (max_lt hη one_pos))).2 (ε / 2) (by positivity)] with n hn hηn k
   -- `√n · P(Sₙ = k) ≤ (2π)⁻¹ √n ∫_{-π}^{π} ‖φ‖ⁿ ≤ (2π)⁻¹ √(2π / M) + √n η₀ⁿ = ε / 2 + √n η₀ⁿ`.
   have hint := integral_norm_pow_le_sqrt_add continuous_charFun.measurable (by positivity)
     pi_pos.le (le_max_right η 0) hnear (fun t h₁ h₂ ↦ (hfar t h₁ h₂).trans (le_max_left _ _)) hn
-  have hgauss : √(n : ℝ) * √(2 * π / (n * M)) = π * ε := by
-    rw [← Real.sqrt_mul (Nat.cast_nonneg _), ← Real.sqrt_sq (by positivity : 0 ≤ π * ε)]
-    congr 1
-    simp only [M]
-    field_simp
-  have hsqrt : √(n : ℝ) * η₀ ^ n ≤ n * η₀ ^ n := by
-    gcongr
-    exact Real.sqrt_le_self_iff.2 (.inr (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn))
   calc √(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k}
       ≤ √(n : ℝ) * ((2 * π)⁻¹ * (√(2 * π / (n * M)) + 2 * π * η₀ ^ n)) := by
         gcongr
@@ -250,8 +242,7 @@ theorem localLimit_lattice_of_not_memLp [IsProbabilityMeasure P] (X : ℕ → Ω
     _ = (2 * π)⁻¹ * (√(n : ℝ) * √(2 * π / (n * M))) + √(n : ℝ) * η₀ ^ n := by
         field_simp
     _ ≤ ε := by
-        rw [hgauss]
-        have : (2 * π)⁻¹ * (π * ε) = ε / 2 := by field_simp
+        rw [inv_two_pi_mul_sqrt_mul_sqrt_eq hε hn]
         linarith
 
 /-- **Gnedenko's local limit theorem for integer laws.** Let `X 0, X 1, …` be independent,

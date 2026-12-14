@@ -25,7 +25,7 @@ characteristic function has modulus one at some nonzero frequency, and a nonlatt
 `‖charFun P t‖ < 1` for all `t ≠ 0`. By continuity and compactness, the characteristic function of
 a nonlattice law is then bounded away from modulus one on `δ ≤ |t| ≤ T` for every `δ > 0`. When the
 characteristic function moreover tends to `0` at infinity, for example by the Riemann-Lebesgue
-lemma, the law is not a lattice law, and the bound holds on `δ ≤ |t|` (Cramér's condition).
+lemma, the law is not a lattice law.
 
 ## Main definitions
 
@@ -44,9 +44,6 @@ lemma, the law is not a lattice law, and the bound holds on `δ ≤ |t|` (Cramé
   is `MeasureTheory.Measure.exists_lt_one_forall_norm_charFun_le_of_not_isLatticeLaw`.
 * `MeasureTheory.Measure.not_isLatticeLaw_of_tendsto_cocompact`: a finite nonzero measure whose
   characteristic function tends to `0` at infinity is not a lattice law.
-* `MeasureTheory.Measure.exists_lt_one_forall_norm_charFun_le_of_tendsto_cocompact`: Cramér's
-  condition `‖charFun P t‖ ≤ η < 1` on `δ ≤ |t|` for a probability law whose characteristic
-  function tends to `0` at infinity.
 * `MeasureTheory.Measure.variance_pos_of_not_isLatticeLaw`: a square-integrable random variable
   whose law is not a lattice law has positive variance.
 
@@ -172,27 +169,6 @@ theorem not_isLatticeLaw_of_tendsto_cocompact {μ : Measure ℝ} [IsFiniteMeasur
   have hlim := (hQ.comp (ht.mono_right atTop_le_cocompact)).norm
   rw [norm_zero] at hlim
   exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds (hlim.congr h1))
-
-/-- **Cramér's condition.** If the characteristic function of a probability law on `ℝ` tends
-to `0` at infinity, then for every `δ > 0` it is bounded by some `η < 1` on `δ ≤ |t|`. -/
-theorem exists_lt_one_forall_norm_charFun_le_of_tendsto_cocompact
-    (hdecay : Tendsto (charFun P) (cocompact ℝ) (𝓝 0)) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ η < 1, ∀ t : ℝ, δ ≤ |t| → ‖charFun P t‖ ≤ η := by
-  -- Outside a compact set `K` the modulus is at most `1 / 2`; on the rest it is bounded by
-  -- compactness.
-  obtain ⟨K, hK, hKc⟩ := (hasBasis_cocompact.tendsto_iff Metric.nhds_basis_closedBall).1
-    hdecay (1 / 2) (by norm_num)
-  have hK' : IsCompact (K ∩ {t : ℝ | δ ≤ |t|}) :=
-    hK.inter_right (isClosed_le continuous_const continuous_abs)
-  obtain ⟨c, hc, hle⟩ := exists_lt_one_forall_norm_charFun_le_of_not_isLatticeLaw
-    (not_isLatticeLaw_of_tendsto_cocompact hdecay) hK'
-    fun h ↦ by simp only [mem_inter_iff, mem_ofPred_eq, abs_zero] at h; linarith [h.2]
-  refine ⟨max c (1 / 2), max_lt hc (by norm_num), fun t ht ↦ ?_⟩
-  by_cases htK : t ∈ K
-  · exact (hle t ⟨htK, ht⟩).trans (le_max_left _ _)
-  · have := hKc t htK
-    rw [Metric.mem_closedBall, dist_zero_right] at this
-    exact this.trans (le_max_right _ _)
 
 open ProbabilityTheory in
 /-- A square-integrable real random variable whose law is not a lattice law has positive
