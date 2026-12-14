@@ -5,6 +5,7 @@ Authors: Bastiaan J Braams
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Sturm.Sequence
 public import Mathlib.RingTheory.Polynomial.Content
 import TauCeti.Algebra.Polynomial.FieldDivision
 
@@ -49,6 +50,9 @@ indices up to `ℓ + 1`. Here `gcd` is the normalized (monic, or `0`) gcd of `F[
   `2 ≤ i ≤ ℓ + 1`, and, if `deg g ≤ deg f`, `deg tᵢ = deg f - deg rᵢ₋₁` for `1 ≤ i ≤ ℓ + 1`.
 * `Polynomial.IsXgcdLength.sum_natDegree_div_add_one`: if `deg g ≤ deg f`, then
   `∑_{1 ≤ i ≤ ℓ} (deg qᵢ + 1) = deg f - deg r_ℓ + ℓ ≤ deg f + deg g + 1`.
+* `Polynomial.IsXgcdLength.sturmSeq_eq`: Mathlib's signed remainder sequence
+  `Polynomial.sturmSeq f g = [f, g, -(f % g), …]` is `r₀, …, r_ℓ` with the signs
+  `+, +, -, -, +, +, …`, so results on the Sturm sequence transfer to the Euclidean remainders.
 
 ## References
 
@@ -469,5 +473,39 @@ theorem IsXgcdLength.sum_natDegree_div_add_one {f g : F[X]} {ℓ : ℕ} (h : IsX
     rw [Finset.sum_Icc_succ_top (by omega), ih (by omega), Nat.add_sub_cancel,
       natDegree_div _ (h.1 (L + 1) hL)]
     omega
+
+/-! ### Mathlib's signed remainder sequence -/
+
+/-- The tail of Mathlib's signed remainder sequence from the signed remainders `±rᵢ, ±rᵢ₊₁` on,
+for `i ≤ ℓ`. -/
+private theorem IsXgcdLength.sturmSeq_eq_map_range' [DecidableEq F] {f g : F[X]} {ℓ : ℕ}
+    (h : IsXgcdLength f g ℓ) (n i : ℕ) (hi : i + n = ℓ) :
+    sturmSeq ((-1) ^ (i / 2) * xgcdRemainder f g i)
+        ((-1) ^ ((i + 1) / 2) * xgcdRemainder f g (i + 1)) =
+      (List.range' i (n + 1)).map fun k => (-1) ^ (k / 2) * xgcdRemainder f g k := by
+  have hne (k : ℕ) (hk : k ≤ ℓ) : (-1) ^ (k / 2) * xgcdRemainder f g k ≠ 0 :=
+    mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)) (h.1 k hk)
+  induction n generalizing i with
+  | zero =>
+    obtain rfl : i = ℓ := hi
+    rw [h.2, mul_zero]
+    simp [hne i le_rfl]
+  | succ n ih =>
+    rw [sturmSeq_cons (hne i (by omega)), List.range'_succ, List.map_cons, ← ih (i + 1) (by omega)]
+    congr 2
+    -- `-(±rᵢ) % (±rᵢ₊₁) = ∓(rᵢ % rᵢ₊₁)`, and the sign of index `i + 2` is minus that of `i`.
+    have hC (k : ℕ) : (-1 : F[X]) ^ (k / 2) = C ((-1) ^ (k / 2)) := by simp
+    rw [hC, hC, mod_C_mul (pow_ne_zero _ (by norm_num)),
+      ← neg_mul, ← map_neg, C_mul_mod, ← xgcdRemainder_add_two, map_neg, neg_mul,
+      show (i + 1 + 1) / 2 = i / 2 + 1 by omega, pow_succ]
+    simp
+
+/-- **Signed remainders.** At a length `ℓ`, Mathlib's signed remainder sequence
+`sturmSeq f g = [f, g, -(f % g), …]` is the Euclidean remainder sequence `r₀, …, r_ℓ` with the
+signs `+, +, -, -, +, +, …`, that is, the list of the `(-1) ^ ⌊i / 2⌋ rᵢ` for `i ≤ ℓ`. -/
+theorem IsXgcdLength.sturmSeq_eq [DecidableEq F] {f g : F[X]} {ℓ : ℕ}
+    (h : IsXgcdLength f g ℓ) :
+    sturmSeq f g = (List.range (ℓ + 1)).map fun i => (-1) ^ (i / 2) * xgcdRemainder f g i := by
+  simpa [List.range_eq_range'] using h.sturmSeq_eq_map_range' ℓ 0 (zero_add ℓ)
 
 end Polynomial

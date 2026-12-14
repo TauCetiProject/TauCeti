@@ -17,7 +17,9 @@ relation has degree at least `deg p - deg (gcd p q)`: this is the degree bound b
 nonvanishing of the principal subresultant coefficient at the degree of the gcd.
 
 The file also records the degree of a Euclidean quotient: `natDegree (p / q) = deg p - deg q` for
-`q ≠ 0` (`Polynomial.natDegree_div`).
+`q ≠ 0` (`Polynomial.natDegree_div`), and how the remainder `p % q` changes when `p` or `q` is
+multiplied by a constant (`Polynomial.C_mul_mod`, `Polynomial.mod_C_mul`): it scales with `p` and
+does not see a nonzero scalar on `q`.
 -/
 
 public section
@@ -54,5 +56,17 @@ theorem natDegree_div (p : K[X]) {q : K[X]} (hq : q ≠ 0) :
   rw [div_def, natDegree_C_mul (inv_ne_zero (leadingCoeff_ne_zero.mpr hq)),
     natDegree_divByMonic _ (monic_mul_leadingCoeff_inv hq),
     natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hq))]
+
+omit [DecidableEq K] in
+/-- The Euclidean remainder is linear in the dividend: `(a p) % q = a (p % q)`. -/
+theorem C_mul_mod (a : K) (p q : K[X]) : C a * p % q = C a * (p % q) := by
+  rw [mod_def, mod_def, ← smul_eq_C_mul, ← smul_eq_C_mul, smul_modByMonic]
+
+omit [DecidableEq K] in
+/-- Multiplying the divisor by a nonzero constant does not change the Euclidean remainder:
+`p % (a q) = p % q` for `a ≠ 0`. -/
+theorem mod_C_mul {a : K} (ha : a ≠ 0) (p q : K[X]) : p % (C a * q) = p % q := by
+  rw [EuclideanDomain.mod_eq_sub_mul_div, EuclideanDomain.mod_eq_sub_mul_div p q, div_C_mul,
+    mul_mul_mul_comm, ← C_mul, mul_inv_cancel₀ ha, C_1, one_mul]
 
 end Polynomial
