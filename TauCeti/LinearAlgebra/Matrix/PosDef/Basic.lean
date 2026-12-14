@@ -277,30 +277,14 @@ theorem _root_.Matrix.posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [Partial
 its blocks is.** If `M i j = 0` whenever `b i ≠ b j`, and the square block of `M` on every fibre
 `{i // b i = c}` is positive definite, then so is `M`. -/
 theorem _root_.Matrix.posDef_of_forall_fiber {R m ι : Type*} [Ring R] [PartialOrder R]
-    [StarRing R] [IsOrderedAddMonoid R] [Finite m] {M : _root_.Matrix m m R} (b : m → ι)
+    [StarRing R] [IsOrderedAddMonoid R] {M : _root_.Matrix m m R} (b : m → ι)
     (hM : ∀ i j, b i ≠ b j → M i j = 0)
     (hpd : ∀ c, (M.submatrix (Subtype.val : {i // b i = c} → m) Subtype.val).PosDef) :
     M.PosDef := by
   classical
-  have := Fintype.ofFinite m
-  refine _root_.Matrix.PosDef.of_dotProduct_mulVec_pos ?_ fun x hx ↦ ?_
-  · ext i j
-    rw [_root_.Matrix.conjTranspose_apply]
-    by_cases hij : b i = b j
-    · exact (hpd (b j)).isHermitian.apply ⟨i, hij⟩ ⟨j, rfl⟩
-    · rw [hM j i (Ne.symm hij), hM i j hij, star_zero]
-  -- Sum over the fibres of `b` corestricted to its (finite) range.
-  let b' := Set.rangeFactorization b
-  have hpd' (c : Set.range b) :
-      (M.submatrix (Subtype.val : {i // b' i = c} → m) Subtype.val).PosDef :=
-    (_root_.Matrix.posDef_submatrix_equiv (M := M.submatrix (Subtype.val : {i // b i = c} → m)
-      Subtype.val) (Equiv.subtypeEquivRight fun _ ↦ Subtype.ext_iff)).mpr (hpd c)
-  rw [_root_.Matrix.star_dotProduct_mulVec_eq_sum_fiber b'
-    (fun i j h ↦ hM i j fun e ↦ h (Subtype.ext e)) x]
-  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hx
-  exact Finset.sum_pos' (fun c _ ↦ (hpd' c).posSemidef.dotProduct_mulVec_nonneg _)
-    ⟨b' i₀, Finset.mem_univ _, (hpd' _).dotProduct_mulVec_pos
-      (Function.ne_iff.mpr ⟨⟨i₀, rfl⟩, hi₀⟩)⟩
+  rw [← _root_.Matrix.reindex_blockDiagonal'_toSquareBlock M hM, _root_.Matrix.reindex_apply]
+  exact (_root_.Matrix.posDef_submatrix_equiv (Equiv.sigmaFiberEquiv b).symm).mpr
+    (_root_.Matrix.posDef_blockDiagonal'_iff.mpr hpd)
 
 /-- **`1 + A Aᴴ` is positive definite** for every matrix `A` over a star-ordered ring with a
 proper star, such as `ℝ` or `ℂ`: it is the identity plus the positive semidefinite `A Aᴴ`. -/
