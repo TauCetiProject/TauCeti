@@ -80,10 +80,8 @@ def symFinTwoBasis (m : ℕ) : Basis (Fin (m + 1)) R (Sym[R]^m (Fin 2 → R)) :=
 @[simp]
 theorem symFinTwoBasis_apply (m : ℕ) (j : Fin (m + 1)) :
     symFinTwoBasis R m j = symFinTwoMonomial R m j := by
-  rw [symFinTwoBasis, Basis.reindex_apply, symFinTwoMonomial_eq_symmetricPower,
-    Equiv.symm_trans_apply, Fin.revPerm_symm, Fin.revPerm_apply]
-  refine congrArg _ <| congrArg (symFinTwoEquiv m).symm (Fin.ext ?_)
-  rw [Fin.val_rev, Fin.val_mk, Nat.add_sub_add_right]
+  have hrev : j.rev = ⟨m - j, by omega⟩ := Fin.ext (by simp only [Fin.val_rev]; omega)
+  simp [symFinTwoBasis, hrev, symFinTwoMonomial_eq_symmetricPower]
 
 /-- The monomial `e₀ ^ (m - j) e₁ ^ j` is nonzero over a nontrivial semiring: it is a basis
 vector. -/

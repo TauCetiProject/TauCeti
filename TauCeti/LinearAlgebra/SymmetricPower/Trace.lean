@@ -104,16 +104,11 @@ private theorem trace_map_toLin'_eq_lucasU_of_discr_ne_zero {K : Type*} [Field K
     LinearMap.trace K (Sym[K]^n (Fin 2 → K)) (map (ι := Fin n) (Matrix.toLin' A)) =
       lucasU A.trace A.det (n + 1) := by
   -- the two roots `α` and `β` of the characteristic polynomial `(X - α) (X - β)`
-  obtain ⟨α, β, hchar, hαβ⟩ :=
+  obtain ⟨α, β, hchar, hαβ, htr⟩ :=
     A.mulVecLin.exists_map_charpoly_eq_mul_of_finrank_eq_two K (by simp)
   rw [Algebra.algebraMap_self, Polynomial.map_id, Matrix.charpoly_mulVecLin] at hchar
   rw [Algebra.algebraMap_self, RingHom.id_apply, Matrix.det_mulVecLin, eq_comm] at hαβ
-  have htr : A.trace = α + β := by
-    rw [Matrix.trace_eq_neg_charpoly_coeff, hchar, Fintype.card_fin, Nat.add_one_sub_one,
-      ← zero_add 1, Polynomial.coeff_mul_X_sub_C]
-    simp only [zero_add, Polynomial.coeff_sub, Polynomial.coeff_X_zero, Polynomial.coeff_C_zero,
-      Polynomial.coeff_X_one, Polynomial.coeff_C_succ]
-    ring
+  rw [Algebra.algebraMap_self, RingHom.id_apply, Matrix.trace_mulVecLin_eq] at htr
   have hne : α ≠ β := fun h ↦ hA (by rw [htr, ← hαβ, h]; ring)
   -- an eigenvector for each root
   have heig (μ : K) (hμ : A.charpoly.IsRoot μ) :

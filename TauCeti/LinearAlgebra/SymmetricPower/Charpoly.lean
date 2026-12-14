@@ -7,9 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
-import Mathlib.LinearAlgebra.Dimension.RankNullity
-import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.LinearAlgebra.Charpoly.Triangular
+import TauCeti.LinearAlgebra.Eigenspace.Triangularization
 import TauCeti.LinearAlgebra.SymmetricPower.Algebra
 import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
 import TauCeti.LinearAlgebra.SymmetricPower.FinTwo
@@ -23,11 +23,11 @@ Let `f` be an endomorphism of a free module of rank two whose characteristic pol
 (`LinearMap.map_charpoly_symmetricPower_map`). This holds whether or not `f` is diagonalizable,
 so it applies to unipotent elements in characteristic `p`, where `Sym^n f` is not semisimple.
 
-Over `K`, an eigenvector for `α` completes to a basis `e₀, e₁` in which `f` is upper triangular,
-`f e₀ = α e₀` and `f e₁ = c e₀ + β e₁`. Then `Sym^n f` is upper triangular in the monomial basis
-`e₀^{n-j} e₁^j`: by the binomial theorem in the symmetric algebra,
-`f(e₀)^{n-j} f(e₁)^j = α^{n-j} β^j e₀^{n-j} e₁^j` plus monomials with a larger power of `e₀`.
-The matrix of `Sym^n f` is moved between `R` and `K`, and between the two bases, by
+Over `K`, Schur triangularization (`LinearMap.exists_basis_apply_sub_smul_mem_flag`) gives a basis
+`e₀, e₁` in which `f` is upper triangular, `f e₀ = α e₀` and `f e₁ = c e₀ + β e₁`. Then `Sym^n f`
+is upper triangular in the monomial basis `e₀^{n-j} e₁^j`: by the binomial theorem in the
+symmetric algebra, `f(e₀)^{n-j} f(e₁)^j = α^{n-j} β^j e₀^{n-j} e₁^j` plus monomials with a larger
+power of `e₀`. The matrix of `Sym^n f` is moved between `R` and `K`, and between the two bases, by
 `RingHom.map_toMatrix_symmetricPower_map`.
 
 ## Main results
@@ -126,27 +126,17 @@ theorem LinearMap.map_charpoly_symmetricPower_map {R K M : Type*} [CommRing R] [
       (algebraMap R K).map_toMatrix_symmetricPower_map b (Pi.basisFun K (Fin 2)) f
         A.mulVecLin (by simp [A, LinearMap.toMatrix_eq_toMatrix']),
       LinearMap.charpoly_toMatrix]
-  -- an eigenvector `v` for `α`, completed to a basis `c` in which `A` becomes the triangular `B`
-  have hα : Module.End.HasEigenvalue A.mulVecLin α :=
-    (Module.End.hasEigenvalue_iff_isRoot_charpoly _ _).2
-      (by simp [Matrix.charpoly_mulVecLin, hA])
-  obtain ⟨v, hv⟩ := hα.exists_hasEigenvector
-  obtain ⟨w, hvw⟩ := exists_linearIndependent_pair_of_one_lt_finrank (R := K) (by simp) hv.2
-  let c : Basis (Fin 2) K (Fin 2 → K) := basisOfLinearIndependentOfCardEqFinrank hvw (by simp)
+  -- Schur triangularization: a basis `c` in which `A` becomes the triangular `B`, diagonal `α, β`
+  obtain ⟨c, hc⟩ := A.mulVecLin.exists_basis_apply_sub_smul_mem_flag (n := 2) (by simp)
+    (α := ![α, β]) (by
+      rw [Matrix.charpoly_mulVecLin, hA, roots_mul (mul_ne_zero (X_sub_C_ne_zero _)
+        (X_sub_C_ne_zero _)), roots_X_sub_C, roots_X_sub_C]
+      simp [← Multiset.coe_singleton])
   let B : Matrix (Fin 2) (Fin 2) K := LinearMap.toMatrix c c A.mulVecLin
-  have hBcol : c.repr (A.mulVecLin (c 0)) = Finsupp.single 0 α := by
-    have hc0 : c 0 = v := by simp [c]
-    rw [hc0, hv.apply_eq_smul, map_smul, ← hc0, c.repr_self, Finsupp.smul_single, smul_eq_mul,
-      mul_one]
-  have hB10 : B 1 0 = 0 := by simp only [B, LinearMap.toMatrix_apply, hBcol]; simp
-  have hB00 : B 0 0 = α := by simp only [B, LinearMap.toMatrix_apply, hBcol]; simp
-  have hB11 : B 1 1 = β := by
-    have htri : B.charpoly = (X - C α) * (X - C (B 1 1)) := by
-      rw [Matrix.charpoly_of_isUpperTriangular B ?_, Fin.prod_univ_two, hB00]
-      intro i j hij
-      fin_cases i <;> fin_cases j <;> simp_all
-    rw [LinearMap.charpoly_toMatrix, Matrix.charpoly_mulVecLin, hA] at htri
-    exact C_injective (sub_right_injective (mul_left_cancel₀ (X_sub_C_ne_zero α) htri).symm)
+  have hB10 : B 1 0 = 0 :=
+    c.linearMap_toMatrix_isUpperTriangular_of_sub_smul_mem_flag hc Fin.zero_lt_one
+  have hB00 : B 0 0 = α := c.linearMap_toMatrix_apply_self_of_sub_smul_mem_flag hc 0
+  have hB11 : B 1 1 = β := c.linearMap_toMatrix_apply_self_of_sub_smul_mem_flag hc 1
   have hchange : (SymmetricPower.map (ι := Fin n) A.mulVecLin).charpoly =
       (SymmetricPower.map (ι := Fin n) B.mulVecLin).charpoly := by
     have hmat := (RingHom.id K).map_toMatrix_symmetricPower_map c (Pi.basisFun K (Fin 2))

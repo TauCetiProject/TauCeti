@@ -127,7 +127,7 @@ theorem charpoly_symmetricPower_add_sub_one_apply (hV : finrank k V = 2) {r : �
         ((ρ.coeffTwist (frobeniusEquiv k p)).tprod (ρ.symmetricPower (r - 1)) g).charpoly := by
   let Ω := AlgebraicClosure k
   have : ExpChar Ω p := expChar_of_injective_algebraMap (algebraMap k Ω).injective p
-  obtain ⟨α, β, hαβ, hdet⟩ := (ρ g).exists_map_charpoly_eq_mul_of_finrank_eq_two Ω hV
+  obtain ⟨α, β, hαβ, hdet, -⟩ := (ρ g).exists_map_charpoly_eq_mul_of_finrank_eq_two Ω hV
   have hsym (n : ℕ) : ((ρ.symmetricPower n) g).charpoly.map (algebraMap k Ω) =
       ∏ j ∈ Finset.range (n + 1), (X - C (α ^ (n - j) * β ^ j)) := by
     rw [symmetricPower_apply]
