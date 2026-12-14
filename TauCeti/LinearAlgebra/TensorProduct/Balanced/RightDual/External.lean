@@ -154,13 +154,8 @@ def externalEquiv : D ≃ₗ[k] BimoduleRightDual C X :=
   LinearEquiv.ofBijective (external k A B M N) (external_bijective k A B M N)
 
 /-- The forward map of the external comparison is the external product of functionals. -/
-theorem externalEquiv_apply (z : D) :
+@[simp] theorem externalEquiv_apply (z : D) :
     externalEquiv k A B M N z = external k A B M N z := (rfl)
-
-/-- The external comparison tensors the values of elementary functionals on elementary inputs. -/
-@[simp] theorem externalEquiv_tmul (f : F) (g : G) (m : M) (n : N) :
-    externalEquiv k A B M N (f ⊗ₜ[k] g) (m ⊗ₜ[k] n) = f m ⊗ₜ[k] g n := by
-  rw [externalEquiv_apply, external_tmul]
 
 end FiniteProjective
 

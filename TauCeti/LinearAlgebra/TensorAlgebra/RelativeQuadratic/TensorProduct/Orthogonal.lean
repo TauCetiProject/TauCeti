@@ -100,17 +100,14 @@ theorem tensorMap_dualSquareMap_mixed (z : Ud) (q : k) (x : M) :
       values ((Fd z).1.2 - q • (Fd z).2.1) x := by
   induction x using TensorProduct.inductionOn with
   | add x y hx hy =>
-    have h : (((0, -(q • (x + y))), (x + y, 0)) : Blocks) =
-        ((0, -(q • x)), (x, 0)) + ((0, -(q • y)), (y, 0)) := by
-      simp [smul_add, add_comm]
-    rw [h, map_add, map_add, hx, hy, map_add]
+    simpa only [← map_add, Prod.mk_add_mk, add_zero, smul_add, neg_add] using
+      congrArg₂ (· + ·) hx hy
   | tmul v w =>
     have h : (((0, -(q • (v ⊗ₜ[k] w))), (v ⊗ₜ[k] w, 0)) : Blocks) =
         ((0, 0), (v ⊗ₜ[k] w, 0)) - q • ((0, v ⊗ₜ[k] w), (0, 0)) := by simp
-    rw [h, map_sub, map_smul, fourBlocks_symm_right_left, fourBlocks_symm_left_right,
-      map_sub, LinearMap.map_smul_of_tower, tensorMap_dualSquareMap_right_left,
-      tensorMap_dualSquareMap_left_right, map_sub, map_smul, LinearMap.sub_apply,
-      LinearMap.smul_apply]
+    rw [h]
+    simp only [map_sub, map_smul, fourBlocks_symm_right_left, fourBlocks_symm_left_right]
+    simp [tensorMap_dualSquareMap_right_left, tensorMap_dualSquareMap_left_right]
 
 variable (R : Relations k A V) (P : Relations k B W) (q : k)
 
@@ -139,9 +136,8 @@ theorem mixed_mem_orthogonal_productRelations (f : Vd) (g : Wd) :
     ds (tm (rd g) (ld f) + q • tm (ld f) (rd g)) ∈ orthogonal (productRelations R P q) := by
   rw [mem_orthogonal_iff]
   intro z hz
-  rw [tensorBimoduleMap_apply, map_add, map_smul, map_add, map_smul, LinearMap.add_apply,
-    LinearMap.smul_apply, tensorMap_right_left_dual, tensorMap_left_right_dual,
-    mixed_components_of_mem R P q hz, map_neg, LinearMap.map_smul_of_tower, neg_add_cancel]
+  simp [-dualSquareMap_tmul, tensorBimoduleMap_apply, tensorMap_right_left_dual,
+    tensorMap_left_right_dual, mixed_components_of_mem R P q hz]
 
 /-- A dual tensor maps into the right orthogonal exactly when the two pure restrictions
 and the external functional of the mixed difference all vanish. -/
@@ -169,8 +165,9 @@ theorem mem_orthogonal_productRelations_iff_external (z : Ud) :
     intro t ht
     rw [tensorBimoduleMap_apply]
     obtain ⟨hl', hr', hm'⟩ := (mem_productRelations_iff R P q).1 ht
-    rw [← sum_fourBlocks_symm_of_mixed_eq q hm', map_add, map_add, hl _ hl', hr _ hr',
-      tensorMap_dualSquareMap_mixed, hm, LinearMap.zero_apply, add_zero, add_zero]
+    rw [← sum_fourBlocks_symm_of_mixed_eq q hm']
+    simp only [map_add, hl _ hl', hr _ hr', tensorMap_dualSquareMap_mixed, hm,
+      LinearMap.zero_apply, add_zero]
 
 /-- When the external pairing is injective, the mixed condition is precisely the
 crossing with parameter `-q`. For finite projective right modules the injectivity

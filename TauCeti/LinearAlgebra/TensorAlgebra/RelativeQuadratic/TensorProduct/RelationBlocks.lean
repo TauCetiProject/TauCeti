@@ -153,8 +153,11 @@ theorem mem_productRelations_iff {z : U} :
     | smul c x _ hx =>
       rw [fourBlocks_enveloping_smul]
       refine ⟨Submodule.smul_mem _ c hx.1, Submodule.smul_mem _ c hx.2.1, ?_⟩
-      simp only [Prod.smul_fst, Prod.smul_snd, hx.2.2, smul_neg, neg_inj]
-      exact (TensorProduct.Algebra.moduleAux c).map_smul q _
+      have comm (t : V ⊗[k] W) : c • q • t = q • c • t := by
+        induction c using TensorProduct.inductionOn with
+        | tmul a b => simp only [TensorProduct.Algebra.smul_def, smul_comm b q, smul_comm a q]
+        | add a b ha hb => simp only [add_smul, smul_add, ha, hb]
+      simp only [Prod.smul_fst, Prod.smul_snd, hx.2.2, smul_neg, comm]
   · rintro ⟨h₁, h₂, h₃⟩
     rw [← sum_fourBlocks_symm_of_mixed_eq q h₃]
     exact (Q).add_mem ((Q).add_mem (pure_left R P q h₁)

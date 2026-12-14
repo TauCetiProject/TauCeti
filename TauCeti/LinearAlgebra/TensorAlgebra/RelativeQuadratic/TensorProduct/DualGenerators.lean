@@ -133,6 +133,11 @@ def generatorDualEquiv : Gd ≃ₗ[k] BimoduleRightDual C G := by
 @[simp] theorem generatorDualEquiv_apply (z : Gd) :
     generatorDualEquiv k A B V W z = e z := (rfl)
 
+/-- The underlying linear map of the generator equivalence is the generator pairing. -/
+@[simp] theorem generatorDualEquiv_toLinearMap :
+    (generatorDualEquiv k A B V W).toLinearMap = e :=
+  LinearMap.ext (generatorDualEquiv_apply k A B V W)
+
 end FiniteProjective
 
 variable [Module A V] [IsScalarTower k A V] [SMulCommClass A Aᵐᵒᵖ V]
@@ -196,8 +201,8 @@ def dualSquareEquiv : BalancedTensorProduct k C Gd Gd ≃ₗ[k]
 /-- The square equivalence extends the balanced square map on arbitrary tensors. -/
 @[simp] theorem dualSquareEquiv_apply (z : BalancedTensorProduct k C Gd Gd) :
     dualSquareEquiv k A B V W z = dualSquareMap k A B V W z := by
-  rw [dualSquareEquiv, BalancedTensorProduct.congr_apply]
-  rfl
+  simp only [dualSquareEquiv, BalancedTensorProduct.congr_apply, generatorDualEquiv_toLinearMap,
+    dualSquareMap]
 
 end Square
 
