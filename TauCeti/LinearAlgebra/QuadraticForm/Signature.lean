@@ -20,6 +20,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Definiteness and the signature of a quadratic form
@@ -750,8 +751,10 @@ theorem card_le_sigPos_toQuadraticMap_of_iIsOrtho {ι : Type*} [Fintype ι]
   have hc : c ≠ 0 := by
     rintro rfl
     exact hx0 (by simp)
-  rw [QuadraticMap.restrict_apply, LinearMap.BilinMap.toQuadraticMap_apply,
-    B.apply_sum_sum fun j _ k _ hjk ↦ by simp [iIsOrtho_def.mp hv j k hjk]]
+  have hcv : B.iIsOrtho fun j ↦ c j • v j := by
+    unfold iIsOrtho at hv ⊢
+    exact hv.smul c
+  rw [QuadraticMap.restrict_apply, LinearMap.BilinMap.toQuadraticMap_apply, hcv.apply_sum_sum]
   refine ((QuadraticMap.posDef_weightedSumSquares_iff _).2 hpos c hc).trans_eq ?_
   rw [QuadraticMap.weightedSumSquares_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_

@@ -52,8 +52,9 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
   pairwise orthogonal decomposition are self-adjoint for the form.
 * `LinearMap.BilinForm.Nondegenerate.restrict_of_orthogonal`: a nondegenerate form restricts to a
   nondegenerate form on each summand of a pairwise orthogonal decomposition.
-* `LinearMap.BilinForm.apply_sum_sum`: the self-pairing of the sum of a finite family of pairwise
-  orthogonal vectors is the sum of their self-pairings.
+* `LinearMap.BilinForm.apply_sum_sum`: the self-pairing of a sum over a finset is the sum of
+  the self-pairings when the vectors are pairwise orthogonal on that finset.
+  `LinearMap.BilinForm.iIsOrtho.apply_sum_sum` gives the full sum for an orthogonal family.
 * `LinearMap.BilinForm.iIsOrtho.isSymm`: a form with an orthogonal basis is symmetric.
 * `LinearMap.BilinForm.iIsOrtho.apply_eq_zero_of_mem_span_image_fiber`: the spans of the members
   of an orthogonal family in distinct fibers of a map are orthogonal.
@@ -284,6 +285,11 @@ theorem apply_sum_sum (B : LinearMap.BilinForm K V) {ι : Type*} {s : Finset ι}
   simp only [map_sum, LinearMap.sum_apply]
   exact Finset.sum_congr rfl fun i hi ↦
     Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ hv j hj i hi hji
+
+/-- The self-pairing of the sum of a finite orthogonal family is the sum of the self-pairings. -/
+theorem iIsOrtho.apply_sum_sum {B : LinearMap.BilinForm K V} {ι : Type*} [Fintype ι]
+    {v : ι → V} (hv : B.iIsOrtho v) : B (∑ i, v i) (∑ i, v i) = ∑ i, B (v i) (v i) :=
+  B.apply_sum_sum fun i _ j _ hij ↦ iIsOrtho_def.mp hv i j hij
 
 /-- A form admitting an orthogonal basis is symmetric. -/
 theorem iIsOrtho.isSymm {B : LinearMap.BilinForm K V} {ι : Type*} {b : Module.Basis ι K V}

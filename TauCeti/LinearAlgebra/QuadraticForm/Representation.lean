@@ -497,9 +497,12 @@ theorem exists_apply_ne_zero_and_polar_eq_one_of_four_lt_rank {Q : QuadraticForm
       have heq := S.orthogonalBilin_flip_orthogonalBilin Q.polarBilin
       rw [LinearMap.separatingLeft_iff_ker_eq_bot.mp hQ.1, sup_bot_eq] at heq
       intro a ha
-      rw [← heq]
+      rw [← heq, Submodule.mem_orthogonalBilin]
       intro b hb
-      exact DFunLike.congr_fun (DFunLike.congr_fun h ⟨a, ha⟩) ⟨b, hb⟩
+      rw [LinearMap.flip_apply]
+      rw [polarBilin_restrict] at h
+      simpa only [LinearMap.domRestrict₁₂_apply, LinearMap.zero_apply] using
+        DFunLike.congr_fun (DFunLike.congr_fun h ⟨a, ha⟩) ⟨b, hb⟩
     -- The four equations have a nonzero solution, but P meets T trivially.
     let F : V →ₗ[K] Fin 4 → K := LinearMap.pi ![Q.polarBilin u, Q.polarBilin x, Q.polarBilin y, φ]
     obtain ⟨a, -, ha, ha₀⟩ := Submodule.exists_mem_ker_ne_zero_of_rank_lt (V := ⊤) (f := F)
