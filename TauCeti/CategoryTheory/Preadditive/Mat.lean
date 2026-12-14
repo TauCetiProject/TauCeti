@@ -177,6 +177,18 @@ theorem single_add (i : M.ι) (j : N.ι) (f g : M.X i ⟶ N.X j) :
   (eq_single_iff.2 ⟨by simp, fun i' hi j' => by simp [single_apply_of_row_ne hi],
     fun i' j' hj => by simp [single_apply_of_col_ne _ hj]⟩).symm
 
+/-- Matrix units commute with negation of their entry. -/
+@[simp]
+theorem single_neg (i : M.ι) (j : N.ι) (f : M.X i ⟶ N.X j) :
+    single i j (-f) = -single i j f :=
+  eq_neg_of_add_eq_zero_left (by rw [← single_add, neg_add_cancel, single_zero])
+
+/-- Matrix units commute with subtraction of their entries. -/
+@[simp]
+theorem single_sub (i : M.ι) (j : N.ι) (f g : M.X i ⟶ N.X j) :
+    single i j (f - g) = single i j f - single i j g := by
+  rw [sub_eq_add_neg, single_add, single_neg, ← sub_eq_add_neg]
+
 /-- Matrix units compose like the entries they carry. -/
 @[simp]
 theorem single_comp_single (i : M.ι) (j : N.ι) (k : P.ι) (f : M.X i ⟶ N.X j)

@@ -154,7 +154,7 @@ def columnRep (Z : C) {M N : Mat_ C} (f : M ⟶ N) :
   AdjointableMap.ext fun _ => AdjointableMap.adjoint_mk_apply ..
 
 /-- The action on columns is functorial: a composite acts by the composite of the actions. -/
-theorem columnRep_comp (Z : C) {M N P : Mat_ C} (f : M ⟶ N) (g : N ⟶ P) :
+@[simp] theorem columnRep_comp (Z : C) {M N P : Mat_ C} (f : M ⟶ N) (g : N ⟶ P) :
     columnRep Z (f ≫ g) = (columnRep Z g).comp (columnRep Z f) := by
   ext v k
   simp only [AdjointableMap.comp_apply, columnRep_apply, comp_apply, Preadditive.comp_sum,
