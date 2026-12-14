@@ -33,6 +33,9 @@ semisimple character cancellation and ultrametric monic factor cancellation.
   `mostFrobeniiAt F g`, `-(P y).nextCoeff` converges to `tr (ρ g) - ∑ l, ψ l g` for any
   continuous representation `ρ` approximated along `mostFrobenii F` by
   `P y * ∏ l, (X - C (ψ l y.frob : K))`.
+* `TauCeti.ContinuousRep.norm_coeff_subrepresentation_charpoly_sub_le`: over a characteristic-zero
+  ultrametric normed field, a coefficientwise bound on `(ρ g).charpoly - Q * ∏ l, (X - C (ψ l g))`
+  passes to `(σ g).charpoly - Q` for any subrepresentation `σ` with character `χ_ρ - ∑ l, ψ l`.
 * `TauCeti.ContinuousRep.exists_subrepresentation_mostFrobenii_approx_of_mul_prod`: given
   approximations of `ρ₀` and `ρ₁` along `mostFrobenii F` by `P y * ∏ l, (X - C (ψᵢ l y.frob))`
   for disjoint families of continuous characters `ψ₀, ψ₁`, `ρ₀` has a semisimple `n`-dimensional
@@ -113,9 +116,7 @@ theorem finrank_eq_add_card_of_mostFrobenii_approx {F K M ι : Type*}
   have hsup : ((ρ y.frob).charpoly - P y * ∏ l : ι, (X - C (ψ l y.frob : K))).supNorm < 1 :=
     (Polynomial.supNorm_le_iff.mpr hy).trans_lt (by norm_num)
   have hdeg_eq := (ρ y.frob).charpoly_monic.natDegree_eq_of_supNorm_sub_lt_one (hmon.mul hR) hsup
-  rw [LinearMap.charpoly_natDegree, hmon.natDegree_mul hR, hdeg,
-    Polynomial.natDegree_finsetProd_X_sub_C_eq_card, Finset.card_univ] at hdeg_eq
-  exact hdeg_eq
+  simpa [LinearMap.charpoly_natDegree, hmon.natDegree_mul hR, hdeg] using hdeg_eq
 
 /-- If a finite-dimensional continuous representation `ρ` of `Gal(F^alg/F)` over a normed field `K`
 has Frobenius characteristic polynomials approximated along `mostFrobenii F` by
@@ -146,6 +147,32 @@ theorem tendsto_neg_nextCoeff_of_mostFrobenii_approx {F K M ι : Type*} [Field F
         (hρ η hη).mono fun _ hy ↦ mem_closedBall_zero_iff.mpr (hy _)).mono_left
         (mostFrobeniiAt_le_mostFrobenii g) hU)
       fun _ hy _ hzy ↦ by subst hzy; exact hy)
+
+/-- If `σ` is a subrepresentation of `ρ` whose character equals `χ_ρ - ∑ l, ψ l` over a
+characteristic-zero ultrametric normed field `K`, then any coefficientwise bound on
+`(ρ g).charpoly - Q * ∏ l, (X - C (ψ l g))` passes to `(σ g).charpoly - Q`. -/
+theorem norm_coeff_subrepresentation_charpoly_sub_le {G K M ι : Type*} [Monoid G]
+    [TopologicalSpace G] [NormedField K] [CharZero K] [IsUltrametricDist K]
+    [AddCommGroup M] [Module K M] [FiniteDimensional K M] [TopologicalSpace M] [Fintype ι]
+    (ρ : ContinuousRep G K M) (σ : Subrepresentation ρ.toRepresentation)
+    {ψ : ι → G →* Kˣ}
+    (hσ_char : ∀ g, σ.toRepresentation.character g =
+      ρ.toRepresentation.character g - ∑ l : ι, (ψ l g : K))
+    {g : G} {Q : K[X]} {η : ℝ}
+    (hbound : ∀ i : ℕ, ‖((ρ g).charpoly - Q * ∏ l : ι, (X - C (ψ l g : K))).coeff i‖ ≤ η)
+    (i : ℕ) :
+    ‖((ρ.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule g).charpoly - Q).coeff i‖ ≤
+      η := by
+  have hcp := Representation.charpoly_eq_mul_prod_of_trace_eq_sub_sum (ρ := ρ.toRepresentation)
+    (σ := (ρ.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).toRepresentation)
+    (ψ := fun l ↦ (Units.coeHom K).comp (ψ l)) (fun x ↦ by
+      rw [ρ.toRepresentation_subrepresentation_toSubmodule σ]
+      simpa [Representation.character] using hσ_char x) g
+  simp only [ContinuousRep.coe_toRepresentation, MonoidHom.comp_apply, Units.coeHom_apply] at hcp
+  refine Polynomial.Monic.norm_coeff_le_of_mul (q := ∏ l : ι, (X - C (ψ l g : K)))
+    (Polynomial.monic_prod_X_sub_C _ _) (fun j ↦ ?_) i
+  rw [sub_mul, ← hcp]
+  exact hbound j
 
 /-- If continuous representations `ρ₀` and `ρ₁` of `Gal(F^alg/F)` over a characteristic-zero
 ultrametric normed field `K` (with `ρ₀` semisimple) have Frobenius characteristic polynomials
@@ -182,15 +209,7 @@ theorem exists_subrepresentation_mostFrobenii_approx_of_mul_prod {F K M₀ M₁ 
   have hlim₁ := tendsto_neg_nextCoeff_of_mostFrobenii_approx ρ₁ hψ₁ hP_monic hρ₁
   obtain ⟨σ, hσ_ss, hσ_dim, hσ_char⟩ := Representation.exists_subrepresentation_character_eq_sub_sum
     hne fun g ↦ tendsto_nhds_unique (hlim₀ g) (hlim₁ g)
-  refine ⟨σ, hσ_ss, by omega, hσ_char, fun η hη ↦ (hρ₀ η hη).mono fun y hy i ↦ ?_⟩
-  have hcp := Representation.charpoly_eq_mul_prod_of_trace_eq_sub_sum (ρ := ρ₀.toRepresentation)
-    (σ := (ρ₀.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).toRepresentation)
-    (ψ := fun l ↦ (Units.coeHom K).comp (ψ₀ l)) (fun g ↦ by
-      rw [ρ₀.toRepresentation_subrepresentation_toSubmodule σ]
-      simpa [Representation.character] using hσ_char g) y.frob
-  simp only [ContinuousRep.coe_toRepresentation, MonoidHom.comp_apply, Units.coeHom_apply] at hcp
-  refine Polynomial.Monic.norm_coeff_le_of_mul (q := ∏ l : ι₀, (X - C (ψ₀ l y.frob : K)))
-    (Polynomial.monic_prod_X_sub_C _ _) (fun j ↦ ?_) i
-  rw [sub_mul, ← hcp]; exact hy j
+  exact ⟨σ, hσ_ss, by omega, hσ_char, fun η hη ↦ (hρ₀ η hη).mono fun _ hy i ↦
+    ρ₀.norm_coeff_subrepresentation_charpoly_sub_le σ hσ_char hy i⟩
 end ContinuousRep
 end TauCeti
