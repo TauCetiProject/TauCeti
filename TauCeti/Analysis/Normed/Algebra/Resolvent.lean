@@ -82,4 +82,39 @@ theorem hasSum_resolvent_of_norm_pow_le {a : A} {M : ℝ} (ha : ∀ n : ℕ, ‖
   convert hsum.hasSum.const_smul z⁻¹ using 2 with n
   rw [smul_pow, smul_smul, pow_succ']
 
+/-- Near the spectrum the resolvent is large: if `z1 - a` is invertible and `w` is a spectral
+point, then `1 ≤ ‖(z1 - a)⁻¹‖ |z - w| ‖1‖`, since otherwise `w1 - a` would be a unit by
+`Units.ofNearby`. -/
+theorem one_le_norm_resolvent_mul_norm_sub {a : A} {z w : 𝕜} (hz : z ∈ resolventSet 𝕜 a)
+    (hw : w ∈ spectrum 𝕜 a) : 1 ≤ ‖resolvent a z‖ * (‖z - w‖ * ‖(1 : A)‖) := by
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · simp [spectrum.of_subsingleton] at hw
+  by_contra! hlt
+  obtain ⟨u, hu⟩ := hz
+  have hRu : resolvent a z = ↑u⁻¹ := by rw [resolvent, ← hu, Ring.inverse_unit]
+  have hpos : 0 < ‖resolvent a z‖ := hRu ▸ Units.norm_pos u⁻¹
+  refine hw ⟨u.ofNearby (algebraMap 𝕜 A w - a) ?_, rfl⟩
+  rw [hu, sub_sub_sub_cancel_right, ← map_sub, norm_algebraMap, norm_sub_rev, ← hRu]
+  calc ‖z - w‖ * ‖(1 : A)‖
+      = ‖resolvent a z‖⁻¹ * (‖resolvent a z‖ * (‖z - w‖ * ‖(1 : A)‖)) := by field_simp
+    _ < ‖resolvent a z‖⁻¹ * 1 := by gcongr
+    _ = ‖resolvent a z‖⁻¹ := mul_one _
+
+/-- Beyond a nonzero spectral point `w₀` of maximal modulus the resolvent is large: for every
+`t > 1` the point `t w₀` lies in the resolvent set, at distance `(t - 1) |w₀|` from `w₀`, so
+`1 ≤ ‖(t w₀ 1 - b)⁻¹‖ (t - 1) |w₀| ‖1‖`. -/
+theorem one_le_norm_resolvent_mul_of_isMaxOn {B : Type*} [NormedRing B] [NormedAlgebra ℂ B]
+    [CompleteSpace B] {b : B} {w₀ : ℂ} (hw₀ : w₀ ∈ spectrum ℂ b)
+    (hmax : IsMaxOn (‖·‖) (spectrum ℂ b) w₀) (hw₀0 : w₀ ≠ 0) {t : ℝ} (ht : 1 < t) :
+    1 ≤ ‖resolvent b (t • w₀)‖ * ((t - 1) * ‖w₀‖ * ‖(1 : B)‖) := by
+  have hz : ‖w₀‖ < ‖t • w₀‖ := by
+    rw [norm_smul_of_nonneg (by linarith)]
+    nlinarith [norm_pos_iff.2 hw₀0]
+  have hdist : ‖t • w₀ - w₀‖ = (t - 1) * ‖w₀‖ := by
+    rw [show t • w₀ - w₀ = (t - 1) • w₀ by rw [sub_smul, one_smul],
+      norm_smul_of_nonneg (by linarith)]
+  have hzres : t • w₀ ∈ resolventSet ℂ b :=
+    notMem_iff.1 fun h ↦ (isMaxOn_iff.1 hmax _ h).not_gt hz
+  simpa only [hdist, mul_assoc] using one_le_norm_resolvent_mul_norm_sub hzres hw₀
+
 end spectrum
