@@ -365,12 +365,14 @@ theorem latticeCoboundary_comp_latticeCochainAugmentation {w : PlumbingCube V �
     have hu0 : (C.upperFace v v.property).dimension = 0 := by omega
     have hlm := hm _ hl0
     have hum := hm _ hu0
+    -- Both faces carry the power `U ^ (w C - m)`.
+    have hexp : (w C - w (C.lowerFace v v.property)).toNat +
+          (w (C.lowerFace v v.property) - m).toNat =
+        (w C - w (C.upperFace v v.property)).toNat + (w (C.upperFace v v.property) - m).toNat := by
+      omega
     rw [latticeCochainAugmentation_apply_of_dimension_eq_zero w m t hl0,
       latticeCochainAugmentation_apply_of_dimension_eq_zero w m t hu0, smul_smul, smul_smul,
-      ← pow_add, ← pow_add, show (w C - w (C.lowerFace v v.property)).toNat +
-          (w (C.lowerFace v v.property) - m).toNat =
-        (w C - w (C.upperFace v v.property)).toNat + (w (C.upperFace v v.property) - m).toNat by
-        omega, sub_self, smul_zero]
+      ← pow_add, ← pow_add, hexp, sub_self, smul_zero]
   · rw [latticeCochainAugmentation_apply_of_dimension_ne_zero w m t (by omega),
       latticeCochainAugmentation_apply_of_dimension_ne_zero w m t (by omega), smul_zero, smul_zero,
       sub_zero, smul_zero]

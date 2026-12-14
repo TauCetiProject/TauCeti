@@ -280,19 +280,21 @@ theorem neg_one_pow_smul_mem_piece {n : ℤ} {x : TowerPlus R} (hx : x ∈ piece
 
 /-! ### Comparison with the principal parts -/
 
+-- A Laurent polynomial is a polynomial exactly when its product with `T 1` lies in `U · R[U]`.
+private theorem T_one_mul_mem_towerPlusSubmodule_iff {g : R[T;T⁻¹]} :
+    T 1 * g ∈ towerPlusSubmodule R ↔ g ∈ LinearMap.range (Algebra.linearMap R[X] R[T;T⁻¹]) := by
+  simp only [mem_towerPlusSubmodule_iff, LinearMap.mem_range, coe_algebraLinearMap_eq_toLaurent,
+    exists_toLaurent_eq_iff, T_mul, coeff_mul_T]
+  exact ⟨fun h n hn => by simpa using h (n + 1) (by omega), fun h n hn => h _ (by omega)⟩
+
 -- Multiplication by `T (-1)` carries `U · R[U]` onto the polynomials.
 private theorem map_mulLeftLinearEquiv_towerPlusSubmodule :
     (towerPlusSubmodule R).map
         ((genericUnit R)⁻¹.mulLeftLinearEquiv R[X] R[T;T⁻¹]).toLinearMap =
       LinearMap.range (Algebra.linearMap R[X] R[T;T⁻¹]) := by
   ext g
-  rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, LinearMap.mem_range,
-    coe_algebraLinearMap_eq_toLaurent, mem_towerPlusSubmodule_iff, exists_toLaurent_eq_iff,
-    LinearEquiv.coe_toLinearMap, Units.symm_mulLeftLinearEquiv, inv_inv,
-    Units.mulLeftLinearEquiv_apply, genericUnit_val]
-  simp only [T_mul, coeff_mul_T]
-  exact ⟨fun h n hn => by simpa using h (n + 1) (by omega),
-    fun h n hn => h _ (by omega)⟩
+  rw [Submodule.mem_map_equiv, Units.symm_mulLeftLinearEquiv_apply, inv_inv, genericUnit_val]
+  exact T_one_mul_mem_towerPlusSubmodule_iff
 
 /-- **The tower is the principal-part module shifted by one.** Multiplying representatives by
 `T (-1)` identifies the tower `R[T;T⁻¹] ⧸ U · R[U]` with the principal parts `R[T;T⁻¹] ⧸ R[X]`,
@@ -307,8 +309,9 @@ noncomputable def principalPartsEquiv :
 theorem principalPartsEquiv_mk (f : R[T;T⁻¹]) :
     principalPartsEquiv (Submodule.Quotient.mk f : TowerPlus R) =
       Submodule.Quotient.mk (T (-1) * f) := by
-  rw [principalPartsEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    LinearEquiv.coe_toLinearMap, Units.mulLeftLinearEquiv_apply, genericUnit_inv]
+  -- By definition, the equivalence multiplies representatives by `(genericUnit R)⁻¹`.
+  rw [← genericUnit_inv]
+  rfl
 
 /-- The inverse of the identification with the principal parts multiplies representatives by
 `T 1`. -/
