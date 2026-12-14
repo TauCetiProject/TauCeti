@@ -90,8 +90,8 @@ theorem HasTrivialFibrationSpan.exists_isTerminalVertex_of_sliceModelπ
     ∃ e : E _⦋0⦌, p.app _ e = s ∧ E.IsTerminalVertex e := by
   obtain ⟨e, he, he'⟩ := h.symm.exists_isTerminalVertex (isTerminalVertex_sliceModelVertex s)
   refine ⟨e, he.trans ?_, he'⟩
-  rw [← yonedaEquiv_const (sliceModelVertex s), ← yonedaEquiv_comp,
-    const_sliceModelVertex_sliceModelπ, yonedaEquiv_const]
+  simpa only [yonedaEquiv_comp, yonedaEquiv_const] using
+    congrArg yonedaEquiv (const_sliceModelVertex_sliceModelπ (y := s) (Z := Δ[0]))
 
 /-- Over any base, an initial vertex of the total space of a left fibration
 gives a comparison with the coslice at its image. Both maps from the coslice of
@@ -116,7 +116,7 @@ theorem HasTrivialFibrationSpan.exists_isInitialVertex_of_cosliceModelπ
     ∃ e : E _⦋0⦌, p.app _ e = s ∧ E.IsInitialVertex e := by
   obtain ⟨e, he, he'⟩ := h.symm.exists_isInitialVertex (isInitialVertex_cosliceModelVertex s)
   refine ⟨e, he.trans ?_, he'⟩
-  rw [← yonedaEquiv_const (cosliceModelVertex s), ← yonedaEquiv_comp,
-    const_cosliceModelVertex_cosliceModelπ, yonedaEquiv_const]
+  simpa only [yonedaEquiv_comp, yonedaEquiv_const] using
+    congrArg yonedaEquiv (const_cosliceModelVertex_cosliceModelπ (x := s) (Z := Δ[0]))
 
 end SSet

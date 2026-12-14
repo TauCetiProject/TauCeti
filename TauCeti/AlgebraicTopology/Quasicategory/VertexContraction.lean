@@ -26,27 +26,13 @@ in the slice and initial in the coslice.
 
 public section
 
-open CategoryTheory Limits MorphismProperty MonoidalCategory CartesianMonoidalCategory
-  Simplicial Opposite
+open CategoryTheory MonoidalCategory CartesianMonoidalCategory Simplicial
 
 universe u
 
 namespace SSet
 
-variable {E S : SSet.{u}}
-
-/-- The edge over the first vertex of the simplex boundary is degenerate. -/
-lemma boundary.edgeZero_eq_yonedaEquiv_const (n : ℕ) :
-    boundary.edgeZero.{u} n = yonedaEquiv (const (boundary.vertex n 0)) := by
-  apply Subtype.ext
-  rw [boundary.edgeZero_val]
-  -- The inclusion of the boundary acts by projection from the subtype.
-  change _ = ∂Δ[n + 1].ι.app _ (yonedaEquiv (const (boundary.vertex n 0)))
-  rw [← yonedaEquiv_comp, const_comp]
-  -- Projecting the chosen vertex lets us use its value in the standard simplex.
-  change _ = yonedaEquiv (const (boundary.vertex n 0).val)
-  rw [boundary.vertex_val]
-  exact stdSimplex.ext _ _ fun _ ↦ rfl
+variable {S : SSet.{u}}
 
 /-- A contraction from a vertex to the identity that fixes the vertex exhibits
 it as initial in a quasicategory. -/
@@ -72,20 +58,6 @@ theorem isInitialVertex_of_contraction [S.Quasicategory] (s : S _⦋0⦌)
         ← yonedaEquiv_comp, hs])
   exact ⟨ι₁ ≫ L, by rw [← ι₁_comp_assoc, hL, ι₁_comp_assoc, h₁, Category.comp_id]⟩
 
-/-- Taking opposites sends a constant map to the corresponding constant map. -/
-lemma opFunctor_map_const (s : S _⦋0⦌) :
-    opFunctor.map (const s : E ⟶ S) = (const (S.opObjEquiv.symm s) : E.op ⟶ S.op) := by
-  -- Reversal fixes the unique simplex operator to the zero-simplex.
-  ext n x
-  rfl
-
-/-- Reversing the interval carries the vertical cylinder at a vertex to its opposite. -/
-lemma lift_const_id_comp_opIso_inv (s : S _⦋0⦌) :
-    lift (const (S.opObjEquiv.symm s)) (𝟙 Δ[1]) ≫ S.op ◁ (stdSimplex.opIso ⦋1⦌).inv =
-      (stdSimplex.opIso ⦋1⦌).inv ≫ opFunctor.map (lift (const s) (𝟙 Δ[1])) := by
-  -- Opposite and the cylinder product are computed pointwise on simplices.
-  ext n x <;> rfl
-
 /-- Dually, a contraction to a vertex that fixes the vertex exhibits it as terminal. -/
 theorem isTerminalVertex_of_contraction [S.Quasicategory] (s : S _⦋0⦌)
     (H : S ⊗ Δ[1] ⟶ S) (h₀ : ι₀ ≫ H = 𝟙 _) (h₁ : ι₁ ≫ H = const s)
@@ -96,10 +68,12 @@ theorem isTerminalVertex_of_contraction [S.Quasicategory] (s : S _⦋0⦌)
   refine isInitialVertex_of_contraction _ contraction.op.h ?_ ?_ ?_
   · rw [contraction.op.h₀, opFunctor_map_const]
   · rw [contraction.op.h₁, opFunctor.map_id]
-  · -- The cylinder of an opposite is pointwise the opposite of the cylinder.
-    rw [Homotopy.op_h]
-    refine (Category.assoc _ _ _).symm.trans ?_
-    refine (congrArg (· ≫ opFunctor.map H) (lift_const_id_comp_opIso_inv s)).trans ?_
+  · rw [Homotopy.op_h]
+    refine (lift_const_id_comp_opIso_inv_assoc s (opFunctor.map H)).trans ?_
+    -- Products are pointwise, so the intermediate object `S.op ⊗ Δ[1].op` is
+    -- definitionally `opFunctor.obj (S ⊗ Δ[1])`. Use the latter for functoriality.
+    change ((stdSimplex.opIso ⦋1⦌).inv ≫ opFunctor.map (lift (const s) (𝟙 Δ[1]))) ≫
+      opFunctor.map H = _
     rw [Category.assoc, ← Functor.map_comp, hs, opFunctor_map_const, comp_const]
 
 /-- The identity of a vertex is terminal in its slice. -/
