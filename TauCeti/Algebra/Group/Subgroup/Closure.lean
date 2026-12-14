@@ -245,5 +245,5 @@ theorem MonoidHom.range_le_iff_of_closure_eq_top {G H : Type*} [Group G] [Group 
     (hs : Subgroup.closure s = ⊤) (f : G →* H) (K : Subgroup H) :
     f.range ≤ K ↔ ∀ x ∈ s, f x ∈ K := by
   rw [MonoidHom.range_eq_map, ← hs, MonoidHom.map_closure, Subgroup.closure_le,
-    Set.image_subset_iff]
-  rfl
+    Set.image_subset_iff, Set.subset_def]
+  simp only [Set.mem_preimage, SetLike.mem_coe]
