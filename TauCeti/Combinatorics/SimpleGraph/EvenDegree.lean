@@ -45,16 +45,12 @@ theorem Walk.IsTrail.even_degree_fromEdgeSet {u : V} {c : G.Walk u u} (hc : c.Is
     [Fintype ((fromEdgeSet c.edgeSet).neighborSet v)] :
     Even ((fromEdgeSet c.edgeSet).degree v) := by
   classical
-  -- The edges at `v` of the graph are the edges of `c` that contain `v`, each one time.
-  have hinc : (fromEdgeSet c.edgeSet).incidenceSet v = ↑(c.edges.filter (v ∈ ·)).toFinset := by
-    ext e
-    simp [incidenceSet, and_comm]
-  have hcard : (fromEdgeSet c.edgeSet).degree v = c.edges.countP (v ∈ ·) := by
-    rw [← ncard_incidenceSet, hinc, Set.ncard_coe_finset]
-    simpa [List.countP_eq_length_filter] using
-      List.toFinset_card_of_nodup (hc.edges_nodup.filter (v ∈ ·))
-  rw [hcard, hc.even_countP_edges_iff]
-  exact fun h ↦ (h rfl).elim
+  -- `c` is an Eulerian trail of the graph formed by its own edges.
+  have hE : ∀ e ∈ c.edges, e ∈ (fromEdgeSet c.edgeSet).edgeSet := fun e he ↦ by
+    rwa [edgeSet_fromEdgeSet_of_subset c.edgeSet_subset_edgeSet]
+  have hEul : (c.transfer _ hE).IsEulerian := (hc.transfer hE).isEulerian_iff.mpr <| by
+    rw [Walk.edgeSet_transfer, edgeSet_fromEdgeSet_of_subset c.edgeSet_subset_edgeSet]
+  exact hEul.even_degree_iff.mpr fun h ↦ (h rfl).elim
 
 /-- Deleting the edges of a closed trail keeps the parity of every degree. -/
 theorem Walk.IsTrail.even_degree_deleteEdges_iff {u : V} {c : G.Walk u u} (hc : c.IsTrail)
@@ -130,9 +126,9 @@ theorem forall_even_degree_iff_exists_cycle_partition [Fintype V] (G : SimpleGra
           d.IsCycle ∧ d.edgeSet = D) ∧
         C.PairwiseDisjoint id ∧ ⋃₀ C = (G.deleteEdges c.edgeSet).edgeSet := by
     have hlt : (G.deleteEdges c.edgeSet).edgeSet.ncard < n := by
-      obtain ⟨e, he⟩ := List.exists_mem_of_ne_nil c.edges (Walk.edges_eq_nil.not.mpr hc.not_nil)
       rw [← hn, edgeSet_deleteEdges]
-      exact Set.ncard_lt_ncard (c.edgeSet_subset_edgeSet.sdiff_ssubset_of_nonempty ⟨e, he⟩)
+      exact Set.ncard_lt_ncard (c.edgeSet_subset_edgeSet.sdiff_ssubset_of_nonempty
+        (Set.ne_empty_iff_nonempty.mp (Walk.edgeSet_eq_empty.not.mpr hc.not_nil)))
     rw [← ih _ hlt _ rfl]
     exact forall_congr' fun v ↦ (hc.isTrail.even_degree_deleteEdges_iff v).symm
   constructor
