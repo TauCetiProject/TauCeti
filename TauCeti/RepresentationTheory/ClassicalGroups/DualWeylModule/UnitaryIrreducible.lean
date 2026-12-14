@@ -56,9 +56,11 @@ is irreducible whenever `(μ τ).colLen 0 ≤ N τ` for all `τ`
   `TauCeti.DualWeylModule.exists_eq_smul_one_of_commute_kroneckerPi_schurMatrix`, and
   `TauCeti.DualWeylModule.exists_eq_smul_one_of_commute_schurMatrix`: Schur's lemma for
   multi-place and single-place `schurRep` and `schurMatrix` on unitary groups.
-* `TauCeti.DualWeylModule.span_range_kroneckerPi_schurRep_mulVec_eq_top` and
+* `TauCeti.DualWeylModule.span_range_kroneckerPi_schurRep_mulVec_eq_top`,
+  `TauCeti.DualWeylModule.span_range_kroneckerPi_schurMatrix_mulVec_eq_top`, and
   `TauCeti.DualWeylModule.span_range_kroneckerPi_schurRep_conj_mulVec_eq_top`: spanning of
-  translates of any nonzero vector under `∏_τ U(N_τ)` and its entrywise complex conjugate.
+  translates of any nonzero vector under `∏_τ U(N_τ)` (for `schurRep`, untwisted `schurMatrix`,
+  and entrywise complex conjugation).
 * `TauCeti.DualWeylModule.span_range_prodMvPolynomialMulLeft_unitary` and
   `TauCeti.DualWeylModule.span_range_mvPolynomialMulLeft_unitary`: polynomial-module form of unitary
   irreducibility for multi-place and single-place dual Weyl modules.
@@ -251,6 +253,19 @@ theorem span_range_kroneckerPi_schurRep_mulVec_eq_top {N : Φ → ℕ} {μ : Φ 
   · have := BoundedSSYT.isEmpty_pi_of_not_forall_colLen_le hμ
     exact absurd (Subsingleton.elim _ _) hv
 
+/-- **Multi-place unitary irreducibility for the untwisted Schur matrices:** for any nonzero vector
+`v`, the translates `kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ)) *ᵥ v` as `u` ranges over
+`∏_τ U(N_τ)` span the entire coordinate space. -/
+theorem span_range_kroneckerPi_schurMatrix_mulVec_eq_top {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+    {v : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ} (hv : v ≠ 0) :
+    Submodule.span ℂ (Set.range fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
+      kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) *ᵥ v) =
+      ⊤ := by
+  classical
+  simpa only [Pi.zero_apply, coe_schurRep_apply, zpow_zero, Units.val_one, one_smul,
+    Unitary.val_toUnits_apply] using
+    span_range_kroneckerPi_schurRep_mulVec_eq_top (N := N) (μ := μ) 0 hv
+
 /-- **Multi-place unitary irreducibility for the conjugated action `u ↦ ρ_{μ, e}(ū)`:** for any
 `e : Φ → ℤ` and any nonzero vector `v`, the translates of `v` under `∏_τ U(N_τ)` acting via
 entrywise complex conjugation span the entire coordinate space. -/
@@ -292,6 +307,9 @@ theorem span_range_prodMvPolynomialMulLeft_unitary {Φ : Type*} [Finite Φ] [Dec
   have := Fintype.ofFinite Φ
   let W := multiDualWeylModule (n := n) ℂ N (fun τ s ↦ (μ τ).rowLen s)
   let B := multiStandardBasis ℂ N hμ
+  -- Twisting the basis coordinate map by `prodGramMatrix` turns the right action
+  -- `w ↦ w ᵥ* prodSchurMatrix μ uᵀ` into the left Schur action
+  -- `v ↦ kroneckerPi (schurMatrix μ u) *ᵥ v` via `prodGramMatrix_mul_kroneckerPi_schurMatrix`.
   let φ : ((∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) →ₗ[ℂ]
       MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) ℂ :=
     W.subtype ∘ₗ B.equivFun.symm.toLinearMap ∘ₗ (prodGramMatrix ℂ N μ).mulVecLin
@@ -300,35 +318,22 @@ theorem span_range_prodMvPolynomialMulLeft_unitary {Φ : Type*} [Finite Φ] [Dec
       (posDef_prodGramMatrix μ fun _ hx ↦ star_mul_self_pos_iff.mpr hx).isUnit
   have hmem (x : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) ℂ) (hx : x ∈ W) : ∃ v, φ v = x := by
     obtain ⟨v, hv⟩ := hsurj (B.equivFun ⟨x, hx⟩); exact ⟨v, by simp [φ, hv]⟩
-  have hbasis (z : ∀ τ, Matrix (Fin (N τ)) (Fin (N τ)) ℂ)
-      (w : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
-      prodMvPolynomialMulLeft z (B.equivFun.symm w).val =
-        (B.equivFun.symm (w ᵥ* prodSchurMatrix μ z)).val := by
-    simp only [Module.Basis.equivFun_symm_apply, B, Submodule.coe_sum, Submodule.coe_smul,
-      coe_multiStandardBasis, map_sum, map_smul, prodMvPolynomialMulLeft_prod_rename_bideterminant,
-      Finset.smul_sum, smul_smul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun V _ ↦ ?_
-    simp only [← Finset.sum_smul, vecMul, dotProduct]
   have hcomm (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) (v : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
       prodMvPolynomialMulLeft (fun τ ↦ (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)ᵀ) (φ v) =
         φ (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) *ᵥ
           v) := by
     simp only [φ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mulVecLin_apply,
-      Submodule.coe_subtype]
-    rw [hbasis, mulVec_mulVec, prodGramMatrix_mul_kroneckerPi_schurMatrix, ← mulVec_mulVec,
-      mulVec_transpose, prodSchurMatrix_def]
+      Submodule.coe_subtype, B]
+    rw [prodMvPolynomialMulLeft_multiStandardBasis_equivFun_symm, mulVec_mulVec,
+      prodGramMatrix_mul_kroneckerPi_schurMatrix, ← mulVec_mulVec, mulVec_transpose,
+      prodSchurMatrix_def]
   refine le_antisymm (Submodule.span_le.mpr ?_) fun g hg ↦ ?_
   · rintro _ ⟨u, rfl⟩
     exact prodMvPolynomialMulLeft_mem_multiDualWeylModule _ hf
   · obtain ⟨v, rfl⟩ := hmem f hf
     obtain ⟨w, rfl⟩ := hmem g hg
-    have hw : w ∈ Submodule.span ℂ (Set.range fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
-        kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) *ᵥ v) := by
-      have htop := span_range_kroneckerPi_schurRep_mulVec_eq_top (N := N) (μ := μ) 0
-        (v := v) (fun h ↦ hf_ne (by simp [h]))
-      simpa only [Pi.zero_apply, coe_schurRep_apply, zpow_zero, Units.val_one, one_smul,
-        Unitary.val_toUnits_apply] using htop.symm.le (Submodule.mem_top : w ∈ ⊤)
+    have hw := (span_range_kroneckerPi_schurMatrix_mulVec_eq_top (N := N) (μ := μ) (v := v)
+      (fun h ↦ hf_ne (by rw [h, map_zero]))).symm.le (Submodule.mem_top : w ∈ ⊤)
     refine Submodule.span_mono ?_ (Submodule.apply_mem_span_image_of_mem_span φ hw)
     rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩; exact ⟨u, hcomm u v⟩
 

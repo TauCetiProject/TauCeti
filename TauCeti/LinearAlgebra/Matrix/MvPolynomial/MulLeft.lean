@@ -192,10 +192,8 @@ theorem det_map_C_mul_of_eq_rename_mvPolynomialMulLeft {R Φ : Type*} [CommRing 
       (X ⟨τ, i, c l⟩ : MvPolynomial (Σ τ, m τ × n τ) R)).det =
       rename (Sigma.mk τ) (mvPolynomialMulLeft ξ (mvPolynomialMinor R id c)) := by
   rw [mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det, AlgHom.map_det_map_C_mul,
-    MvPolynomial.algebraMap_eq]
-  congr 2
-  ext i l
-  simp [mvPolynomialX_apply]
+    MvPolynomial.algebraMap_eq, map_rename_sigma_submatrix_mvPolynomialX]
+  simp only [id_eq]
 
 /-- **Substitution in a minor, by the Cauchy–Binet formula.** Substituting `g * X` for a rectangular
 matrix `g : Matrix m' m R` sends the minor of the generic `m' × n` matrix on the rows `row` and the

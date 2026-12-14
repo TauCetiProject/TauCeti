@@ -74,10 +74,10 @@ private theorem exists_prod_det_mul_eq_sum_unitary_fin.{u} {Φ : Type*} [Fintype
       have hminor : ((η₀ τ j).map C * Xmat τ).det =
           rename (Sigma.mk τ) (mvPolynomialMinor ℂ (r τ) (Fintype.equivFin (p τ))) := by
         rw [← Matrix.submatrix_map, Matrix.map_one C (map_zero C) (map_one C),
-          one_submatrix_id_mul, mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det]
-        congr 1
-        ext i l
-        simp [Xmat, mvPolynomialX_apply]
+          one_submatrix_id_mul, mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det,
+          AlgHom.mapMatrix_apply, map_rename_sigma_submatrix_mvPolynomialX
+            (m := fun τ ↦ Fin (N τ)) (n := fun τ ↦ Fin (Fintype.card (p τ)))]
+        exact congrArg Matrix.det (Matrix.ext fun i l ↦ by simp [Xmat])
       exact hminor ▸ MvPolynomial.rename_mem_nonZeroDivisors sigma_mk_injective
         (mvPolynomialMinor_mem_nonZeroDivisors (r τ).injective (Fintype.equivFin (p τ)).injective)
   have hμ : ∀ τ, (YoungDiagram.rect (Fintype.card (p τ)) (Fintype.card (Ω τ))).colLen 0 ≤
