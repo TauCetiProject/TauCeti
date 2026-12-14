@@ -10,7 +10,7 @@ import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
-import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.SinMoment
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Sin.Moment
 
 /-!
 # Fourier series of the absolute value of sine
@@ -77,7 +77,10 @@ theorem Int.fourierCoeff_abs_sin (k : ℤ) :
     field_simp
   rw [hfun]
   push_cast [-ofReal_sin]
-  rw [← show ν ^ 2 = 4 * (k : ℂ) ^ 2 by dsimp [ν]; ring]
+  have hν : ν ^ 2 = 4 * (k : ℂ) ^ 2 := by
+    dsimp [ν]
+    ring
+  rw [← hν]
   rw [eq_div_iff (mul_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) hne)]
   calc
     _ = (1 - ν ^ 2) * ∫ x in (0 : ℝ)..π, (Real.sin x : ℂ) * cexp (c * x) := by field_simp

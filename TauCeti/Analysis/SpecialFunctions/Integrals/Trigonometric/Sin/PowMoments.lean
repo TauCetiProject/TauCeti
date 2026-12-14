@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Complex.IntegerCompl
-import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.SinMoment
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Sin.Moment
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 
