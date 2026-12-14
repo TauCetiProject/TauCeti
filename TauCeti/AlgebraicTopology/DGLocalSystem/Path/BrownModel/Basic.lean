@@ -367,9 +367,10 @@ Then `M` and `M'` are homologous compatibly with the sub-models, as in
 composites to the identities carry the generators `Sum.inl x` to vectors carried by the range of
 `Sum.inl`, and the homotopy `k` joining the comparison of `M` to the comparison of `M'` composed
 with `ν` sends them to chains on the paths ending in `Z`. So for every DG right module the
-coefficient maps and coefficient homotopies making up the homotopy equivalence of the twisted
-complexes (`TauCeti.RowFiniteHomologous.homotopyEquiv`) carry the coefficient vectors carried by
-the range of `Sum.inl` to vectors carried by the range of `Sum.inl`
+coefficient vectors carried by the range of `Sum.inl` form a subcomplex of each twisted complex
+(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_mem_supported`), and the coefficient
+maps and coefficient homotopies making up the homotopy equivalence of the twisted complexes
+(`TauCeti.RowFiniteHomologous.homotopyEquiv`) carry these subcomplexes to each other
 (`TauCeti.RowFiniteContinuationCocycle.coefficientMap_mem_supported`,
 `TauCeti.RowFiniteParametrizedCocycle.coefficientHomotopy_mem_supported`). -/
 theorem exists_rowFiniteHomologous_homotopy_inl {P₀ P₁ Q₀ Q₁ : Type*} {indP : P₀ ⊕ P₁ → ℤ}
