@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.RepresentationTheory.PeriodRing.Filter.Bilinear
 
 import TauCeti.Algebra.Polynomial.Eval.Degree
@@ -14,9 +13,9 @@ import TauCeti.RepresentationTheory.Character.Twist
 /-!
 # Filter-based character twists of period-admissible representations
 
-Extending `TauCeti.RepresentationTheory.PeriodRing.CharacterTwist` to period invariants along an
-arbitrary filter `l : Filter G` (in particular the neighbourhood filter `𝓝 1` for potentially
-crystalline representations), without requiring bijectivity of `periodComparisonFilter`:
+For period invariants along an arbitrary filter `l : Filter G` (covering both global
+admissibility `l = ⊤` and potential admissibility `l = 𝓝 1`), without requiring bijectivity of
+`periodComparisonFilter`:
 
 * `Representation.periodComparisonFilter_surjective_of_smul_twist`: twisting an `R`-linear
   representation `ρ` by a scalar character `ρ_μ` preserves admissibility along `l`.
