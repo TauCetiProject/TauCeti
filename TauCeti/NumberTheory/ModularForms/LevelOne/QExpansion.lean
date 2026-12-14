@@ -58,6 +58,10 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
   is `(E₄³ - E₆²) / 1728`, computed on power series.
 * `TauCeti.ModularForm.discriminant_qExpansion_coeff_two`,
   `TauCeti.ModularForm.discriminant_qExpansion_coeff_three`: `τ(2) = -24` and `τ(3) = 252`.
+* `TauCeti.discriminant_laurentQExpansion_orderTop`,
+  `TauCeti.discriminant_laurentQExpansion_coeff_width`,
+  `TauCeti.discriminant_laurentQExpansion_leadingCoeff`: at every positive integral period `w`,
+  the Laurent expansion of `Δ` has order `w` and leading coefficient one.
 * `TauCeti.ModularForm.exists_discriminant_qExpansion_coeff_eq_intCast`: every `q`-coefficient
   of `Δ` is an integer.
 * `TauCeti.ModularForm.qExpansion_natCast_discriminant`: at period `N`, the expansion of `Δ` is
@@ -187,6 +191,76 @@ theorem E_twelve_qExpansion_coeff (m : ℕ) :
   norm_num
 
 end TauCeti.ModularForm
+
+namespace TauCeti
+
+open Function UpperHalfPlane Filter Topology
+open ModularForm CongruenceSubgroup
+open scoped Manifold MatrixGroups ModularForm
+
+private lemma discriminant_laurentQExpansion_pnat (w : ℕ+) :
+    UpperHalfPlane.laurentQExpansion (w : ℝ) discriminant =
+      LaurentSeries.expand ℂ w
+        (UpperHalfPlane.laurentQExpansion (1 : ℝ) discriminant) := by
+  have hperiodic : Periodic (discriminant ∘ ofComplex) (1 : ℝ) :=
+    SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
+      one_mem_strictPeriods_SL
+  have hmeromorphic : MeromorphicAt (cuspFunction (1 : ℝ) discriminant) 0 :=
+    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
+      one_mem_strictPeriods_SL).meromorphicAt
+  simpa using UpperHalfPlane.laurentQExpansion_pnat_mul hperiodic hmeromorphic w
+
+/-- At positive integral width `w`, the discriminant has exact Laurent order `w`. -/
+theorem discriminant_laurentQExpansion_orderTop (w : ℕ) (hw : 0 < w) :
+    (UpperHalfPlane.laurentQExpansion (w : ℝ) discriminant).orderTop =
+      ((w : ℤ) : WithTop ℤ) := by
+  let wp : ℕ+ := ⟨w, hw⟩
+  have hΔan : AnalyticAt ℂ (cuspFunction (1 : ℝ) discriminant) 0 :=
+    ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
+      one_mem_strictPeriods_SL
+  -- `wp` packages `hw`; its real coercion is definitionally the original width.
+  change (UpperHalfPlane.laurentQExpansion (wp : ℝ) discriminant).orderTop =
+    (((wp : ℕ) : ℤ) : WithTop ℤ)
+  rw [discriminant_laurentQExpansion_pnat wp,
+    LaurentSeries.orderTop_expand, UpperHalfPlane.laurentQExpansion_of_analyticAt hΔan,
+    PowerSeries.orderTop_coe, ModularForm.discriminant_qExpansion_order]
+  simp
+
+/-- At positive integral width `w`, the coefficient of `q_w ^ w` in `Δ` is one. -/
+theorem discriminant_laurentQExpansion_coeff_width (w : ℕ) (hw : 0 < w) :
+    (UpperHalfPlane.laurentQExpansion (w : ℝ) discriminant).coeff (w : ℤ) = 1 := by
+  let wp : ℕ+ := ⟨w, hw⟩
+  have hΔan : AnalyticAt ℂ (cuspFunction (1 : ℝ) discriminant) 0 :=
+    ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
+      one_mem_strictPeriods_SL
+  -- `expand` indexes coefficients by `wp * k`; here the original index is `wp * 1`.
+  have hwidth : (w : ℝ) = (wp : ℝ) := rfl
+  have hindex : (w : ℤ) = (wp : ℤ) * (1 : ℤ) := by simp [wp]
+  rw [hwidth, discriminant_laurentQExpansion_pnat wp, hindex,
+    LaurentSeries.coeff_expand_mul,
+    UpperHalfPlane.laurentQExpansion_of_analyticAt hΔan]
+  have hone : (1 : ℤ) = ((1 : ℕ) : ℤ) := by norm_num
+  rw [hone, HahnSeries.ofPowerSeries_apply_coeff]
+  exact ModularForm.discriminant_qExpansion_coeff_one
+
+/-- At positive integral width, the discriminant's Laurent leading coefficient is one. -/
+theorem discriminant_laurentQExpansion_leadingCoeff (w : ℕ) (hw : 0 < w) :
+    (UpperHalfPlane.laurentQExpansion (w : ℝ) discriminant).leadingCoeff = 1 := by
+  let D := UpperHalfPlane.laurentQExpansion (w : ℝ) discriminant
+  have hcoeff : D.coeff (w : ℤ) = 1 :=
+    discriminant_laurentQExpansion_coeff_width w hw
+  have hDne : D ≠ 0 := by
+    intro hD
+    rw [hD] at hcoeff
+    simp at hcoeff
+  have horder : D.order = (w : ℤ) := by
+    apply WithTop.coe_injective
+    rw [HahnSeries.order_eq_orderTop_of_ne_zero hDne]
+    exact discriminant_laurentQExpansion_orderTop w hw
+  rw [HahnSeries.leadingCoeff_eq, horder]
+  exact hcoeff
+
+end TauCeti
 
 namespace ModularForm
 

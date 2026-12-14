@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.MeasureTheory.Measure.Trim
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import Mathlib.MeasureTheory.Measure.Prod
 
 /-!
@@ -21,6 +22,10 @@ Adjoining a past-measurable parameter preserves this property. Consequently meas
 substitutions depending on the past preserve conditional laws, and nonnegative or Bochner
 tests of the resulting pairs have equal integrals. These are the conditional-law identities
 used to compare tangent martingale increments.
+
+Equality of joint laws with a common parameter also permits revealing that parameter in the
+conditioning σ-algebra. A conditionally symmetric vector has zero integral on every
+conditioning event and zero conditional expectation.
 
 ## References
 
@@ -248,3 +253,88 @@ theorem integral_comp_prodMk_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace 
 end CondIdentDistrib
 
 end TauCeti
+
+namespace ProbabilityTheory.IdentDistrib
+
+variable {Ω α β : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
+  {μ : Measure Ω} {f g : Ω → α} {v : Ω → β}
+
+/-- Equality of the joint laws with the same parameter implies equality of conditional laws
+given that parameter. No finiteness or regular conditional distribution is required. -/
+theorem condIdentDistrib_comap
+    (h : IdentDistrib (fun ω ↦ (f ω, v ω)) (fun ω ↦ (g ω, v ω)) μ μ) :
+    TauCeti.CondIdentDistrib (MeasurableSpace.comap v inferInstance) f g μ := by
+  rintro s ⟨t, ht, rfl⟩
+  have hf := h.aemeasurable_fst.fst
+  have hg := h.aemeasurable_snd.fst
+  have hv := h.aemeasurable_fst.snd
+  refine ⟨hf.restrict, hg.restrict, ?_⟩
+  ext a ha
+  simpa only [Measure.map_apply_of_aemeasurable hf.restrict ha,
+    Measure.map_apply_of_aemeasurable hg.restrict ha,
+    Measure.restrict_apply₀' (hv.nullMeasurable ht), mk_preimage_prod] using
+    h.measure_mem_eq (ha.prod ht)
+
+end ProbabilityTheory.IdentDistrib
+
+namespace TauCeti.CondIdentDistrib
+
+variable {Ω α β : Type*} {m mΩ : MeasurableSpace Ω}
+  [MeasurableSpace α] [MeasurableSpace β] {μ : Measure Ω}
+  {f g : Ω → α} {v : Ω → β}
+
+/-- If two variables have the same joint conditional law with a common parameter, revealing
+that parameter preserves equality of their conditional laws. -/
+theorem sup_comap
+    (h : CondIdentDistrib m (fun ω ↦ (f ω, v ω)) (fun ω ↦ (g ω, v ω)) μ)
+    (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] :
+    CondIdentDistrib (m ⊔ MeasurableSpace.comap v inferInstance) f g μ := by
+  -- The identity parameter carries the past σ-algebra, while the source carries `mΩ`.
+  let : MeasurableSpace ((α × β) × Ω) :=
+    @Prod.instMeasurableSpace (α × β) Ω _ m
+  let : MeasurableSpace (β × Ω) := @Prod.instMeasurableSpace β Ω _ m
+  have hjoint := (@CondIdentDistrib.prodMk Ω (α × β) Ω m mΩ _ m μ _ _ h hm _
+    id (@measurable_id Ω m)).identDistrib
+  have h := @ProbabilityTheory.IdentDistrib.condIdentDistrib_comap Ω α (β × Ω) mΩ _
+    (@Prod.instMeasurableSpace β Ω _ m) μ f g (fun ω ↦ (v ω, ω))
+    (hjoint.comp (measurable_fst.fst.prodMk (measurable_fst.snd.prodMk measurable_snd)))
+  have hid : MeasurableSpace.comap (fun ω : Ω ↦ ω) m = m := MeasurableSpace.comap_id
+  simpa only [Prod.instMeasurableSpace, MeasurableSpace.comap_prodMk,
+    hid, sup_comm] using h
+
+end TauCeti.CondIdentDistrib
+
+namespace TauCeti.CondIdentDistrib
+
+variable {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  {f : Ω → E}
+
+/-- A conditionally symmetric vector has zero integral on every conditioning event.
+This also respects the convention that a nonintegrable function has integral zero. -/
+theorem setIntegral_eq_zero_of_neg (h : CondIdentDistrib m f (-f) μ)
+    {s : Set Ω} (hs : MeasurableSet[m] s) : ∫ ω in s, f ω ∂μ = 0 := by
+  have heq := (h s hs).integral_eq
+  simp only [Pi.neg_apply, integral_neg] at heq
+  have hz : (2 : ℝ) • (∫ ω in s, f ω ∂μ) = 0 := by
+    rw [two_smul, ← eq_neg_iff_add_eq_zero]
+    exact heq
+  exact (smul_eq_zero.mp hz).resolve_left two_ne_zero
+
+/-- A conditionally symmetric vector has zero conditional expectation. No integrability
+assumption is needed, since Mathlib assigns conditional expectation zero otherwise. -/
+theorem condExp_eq_zero_of_neg [CompleteSpace E] (h : CondIdentDistrib m f (-f) μ) :
+    μ[f | m] =ᵐ[μ] 0 := by
+  by_cases hm : m ≤ mΩ
+  · by_cases hsf : SigmaFinite (μ.trim hm)
+    · let := hsf
+      by_cases hf : Integrable f μ
+      · refine (ae_eq_condExp_of_forall_setIntegral_eq hm hf
+          (fun _ _ _ ↦ integrable_zero _ _ _) (fun s hs _ ↦ ?_)
+          aestronglyMeasurable_zero).symm
+        simp only [Pi.zero_apply, integral_zero, h.setIntegral_eq_zero_of_neg hs]
+      · simp only [condExp_of_not_integrable hf, Filter.EventuallyEq.rfl]
+    · simp only [condExp_of_not_sigmaFinite hm hsf, Filter.EventuallyEq.rfl]
+  · simp only [condExp_of_not_le hm, Filter.EventuallyEq.rfl]
+
+end TauCeti.CondIdentDistrib

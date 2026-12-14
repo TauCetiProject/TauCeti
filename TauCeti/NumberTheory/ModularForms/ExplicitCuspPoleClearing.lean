@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 public import TauCeti.NumberTheory.ModularForms.WeakForm
 public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 
@@ -28,68 +29,14 @@ open scoped Manifold MatrixGroups ModularForm
 namespace TauCeti
 
 private lemma discriminant_periodic_one :
-    Periodic (discriminant ∘ ofComplex) (1 : ℝ) := by
-  have hΔ : IsWeakForm (Gamma 1) 12 discriminant :=
-    isWeakForm_discriminant.mono le_top
-  simpa using hΔ.periodic_level
+    Periodic (discriminant ∘ ofComplex) (1 : ℝ) :=
+  SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
+    one_mem_strictPeriods_SL
 
 private lemma discriminant_meromorphicAt_cuspFunction_one :
-    MeromorphicAt (cuspFunction (1 : ℝ) discriminant) 0 := by
-  have hΔ : IsWeakForm (Gamma 1) 12 discriminant :=
-    isWeakForm_discriminant.mono le_top
-  convert hΔ.meromorphicAt_cuspFunction_level using 1
-  norm_num
-
-private lemma discriminant_laurentQExpansion_pnat (w : ℕ+) :
-    UpperHalfPlane.laurentQExpansion (w : ℝ) discriminant =
-      LaurentSeries.expand ℂ w
-        (UpperHalfPlane.laurentQExpansion (1 : ℝ) discriminant) := by
-  simpa using UpperHalfPlane.laurentQExpansion_pnat_mul discriminant_periodic_one
-    discriminant_meromorphicAt_cuspFunction_one w
-
-/-- At positive integral width `w`, the discriminant has exact Laurent order `w`. -/
-theorem discriminant_laurentQExpansion_orderTop (w : ℕ) (hw : 0 < w) :
-    (UpperHalfPlane.laurentQExpansion (w : ℝ) discriminant).orderTop =
-      ((w : ℤ) : WithTop ℤ) := by
-  let wp : ℕ+ := ⟨w, hw⟩
-  have hΔan : AnalyticAt ℂ (cuspFunction (1 : ℝ) discriminant) 0 :=
-    ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL
-  rw [show (w : ℝ) = (wp : ℝ) by rfl, discriminant_laurentQExpansion_pnat wp,
-    LaurentSeries.orderTop_expand, UpperHalfPlane.laurentQExpansion_of_analyticAt hΔan,
-    PowerSeries.orderTop_coe, ModularForm.discriminant_qExpansion_order]
-  simp [wp]
-
-/-- At positive integral width `w`, the coefficient of `q_w ^ w` in `Δ` is one. -/
-theorem discriminant_laurentQExpansion_coeff_width (w : ℕ) (hw : 0 < w) :
-    (UpperHalfPlane.laurentQExpansion (w : ℝ) discriminant).coeff (w : ℤ) = 1 := by
-  let wp : ℕ+ := ⟨w, hw⟩
-  have hΔan : AnalyticAt ℂ (cuspFunction (1 : ℝ) discriminant) 0 :=
-    ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL
-  rw [show (w : ℝ) = (wp : ℝ) by rfl, discriminant_laurentQExpansion_pnat wp,
-    show (w : ℤ) = (wp : ℤ) * (1 : ℤ) by simp [wp], LaurentSeries.coeff_expand_mul,
-    UpperHalfPlane.laurentQExpansion_of_analyticAt hΔan]
-  rw [show (1 : ℤ) = ((1 : ℕ) : ℤ) by norm_num,
-    HahnSeries.ofPowerSeries_apply_coeff]
-  exact ModularForm.discriminant_qExpansion_coeff_one
-
-/-- At positive integral width, the discriminant's Laurent leading coefficient is one. -/
-theorem discriminant_laurentQExpansion_leadingCoeff (w : ℕ) (hw : 0 < w) :
-    (UpperHalfPlane.laurentQExpansion (w : ℝ) discriminant).leadingCoeff = 1 := by
-  let D := UpperHalfPlane.laurentQExpansion (w : ℝ) discriminant
-  have hcoeff : D.coeff (w : ℤ) = 1 :=
-    discriminant_laurentQExpansion_coeff_width w hw
-  have hDne : D ≠ 0 := by
-    intro hD
-    rw [hD] at hcoeff
-    simp at hcoeff
-  have horder : D.order = (w : ℤ) := by
-    apply WithTop.coe_injective
-    rw [HahnSeries.order_eq_orderTop_of_ne_zero hDne]
-    exact discriminant_laurentQExpansion_orderTop w hw
-  rw [HahnSeries.leadingCoeff_eq, horder]
-  exact hcoeff
+    MeromorphicAt (cuspFunction (1 : ℝ) discriminant) 0 :=
+  (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
+    one_mem_strictPeriods_SL).meromorphicAt
 
 /-- An explicit pole bound `p ≤ m * w` makes `f * Δ ^ m` holomorphic at a cusp of width `w`. -/
 theorem orderTop_laurentQExpansion_mul_discriminant_pow_nonneg
@@ -183,7 +130,6 @@ theorem IsWeakForm.exists_modularForm_coe_eq_mul_discriminant_pow_of_cuspPoleBou
     (hf : IsWeakForm Γ k f) (m : ℕ) (w p : SL(2, ℤ) → ℕ)
     (hw : ∀ g, 0 < w g)
     (hperiodic : ∀ g, Periodic (((f ∣[k] g) : ℍ → ℂ) ∘ ofComplex) (w g : ℝ))
-    (hmeromorphic : ∀ g, MeromorphicAt (cuspFunction (w g : ℝ) (f ∣[k] g)) 0)
     (hpole : ∀ g, ((-(p g : ℤ) : ℤ) : WithTop ℤ) ≤
       (UpperHalfPlane.laurentQExpansion (w g : ℝ) (f ∣[k] g)).orderTop)
     (hclear : ∀ g, p g ≤ m * w g) :
@@ -192,6 +138,14 @@ theorem IsWeakForm.exists_modularForm_coe_eq_mul_discriminant_pow_of_cuspPoleBou
   have hprod : IsWeakForm Γ (k + 12 * m) (f * discriminant ^ m) := by
     convert hf.mul (hΔm.mono (le_top : Γ ≤ ⊤)) using 1
     ring
+  have hmeromorphic : ∀ g, MeromorphicAt
+      (cuspFunction (w g : ℝ) (f ∣[k] g)) 0 := by
+    intro g
+    obtain ⟨C, hC⟩ := hf.exists_isBigO_exp g
+    refine UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp
+      (by exact_mod_cast hw g) (hperiodic g) (.of_forall fun τ ↦ ?_) hC
+    rw [SL_slash]
+    exact hf.mdifferentiable.slash k _ τ
   exact exists_modularForm_coe_eq_iff.mpr ⟨hprod,
     forall_isBoundedAtImInfty_slash_mul_discriminant_pow_of_cuspPoleBounds
       m w p hw hperiodic hmeromorphic hpole hclear⟩
@@ -203,14 +157,13 @@ theorem IsWeakForm.exists_modularForm_and_eq_div_discriminant_pow_of_cuspPoleBou
     (hf : IsWeakForm Γ k f) (m : ℕ) (w p : SL(2, ℤ) → ℕ)
     (hw : ∀ g, 0 < w g)
     (hperiodic : ∀ g, Periodic (((f ∣[k] g) : ℍ → ℂ) ∘ ofComplex) (w g : ℝ))
-    (hmeromorphic : ∀ g, MeromorphicAt (cuspFunction (w g : ℝ) (f ∣[k] g)) 0)
     (hpole : ∀ g, ((-(p g : ℤ) : ℤ) : WithTop ℤ) ≤
       (UpperHalfPlane.laurentQExpansion (w g : ℝ) (f ∣[k] g)).orderTop)
     (hclear : ∀ g, p g ≤ m * w g) :
     ∃ F : ModularForm Γ (k + 12 * m),
       ⇑F = f * discriminant ^ m ∧ ∀ τ, f τ = F τ / discriminant τ ^ m := by
   obtain ⟨F, hF⟩ := hf.exists_modularForm_coe_eq_mul_discriminant_pow_of_cuspPoleBounds
-    m w p hw hperiodic hmeromorphic hpole hclear
+    m w p hw hperiodic hpole hclear
   refine ⟨F, hF, fun τ ↦ ?_⟩
   rw [hF]
   exact (mul_div_cancel_right₀ (f τ) (pow_ne_zero m (discriminant_ne_zero τ))).symm
