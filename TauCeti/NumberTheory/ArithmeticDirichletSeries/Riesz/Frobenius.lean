@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Lipschitz
 
 /-!
 # Character expansion of Frobenius-restricted Riesz sums
@@ -19,6 +20,8 @@ selecting a single element. In the prime-power application this set is the entir
 of inertia. The coefficients on the character side are then the means of the character over
 these cosets, including at ramified primes. A positive cap depending on the group element becomes
 a change of scale in each Riesz sum.
+
+The change of scale is `TauCeti.mul_rieszSum_div_eq_sum_max_of_floor_le`.
 
 The prime-power application is the character expansion in Levent Alpöge's `Deduction.ch_balance`,
 in `Development/AutomorphicArithmetic/DedekindLFunctions/LandauTheorems/ChBalance.lean`.
@@ -94,14 +97,7 @@ theorem sum_mul_expect_max_eq_sum_mul_rieszSum_expect [DecidableEq G]
       simp [ite_mul, Finset.sum_ite_eq]
     _ = _ := by
       rw [sum_comm]
-      refine sum_congr rfl fun g hg ↦ ?_
-      rw [rieszSum_eq_sum_max_of_floor_le _ (hN g hg), mul_sum]
-      refine sum_congr rfl fun n _ ↦ ?_
-      have hscale : w g * (a / w g / (n : ℝ) - 1) = a / (n : ℝ) - w g := by
-        rw [mul_sub, ← mul_div_assoc, mul_div_cancel₀ _ (hw g hg).ne', mul_one]
-      have hmax := mul_max_of_nonneg (a / w g / (n : ℝ) - 1) 0 (hw g hg).le
-      rw [hscale, mul_zero] at hmax
-      rw [← hmax, Complex.ofReal_mul]
-      ring
+      exact sum_congr rfl fun g hg ↦
+        (mul_rieszSum_div_eq_sum_max_of_floor_le _ (hw g hg) (hN g hg)).symm
 
 end TauCeti

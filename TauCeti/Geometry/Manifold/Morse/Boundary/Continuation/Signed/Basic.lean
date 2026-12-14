@@ -67,7 +67,9 @@ followed by the bijection of critical points `Φ⁻¹ q ↦ q`
   an additive map (`TauCeti.IsAdaptedPseudoGradient.mapRange_signedContinuationMap`), and reversing
   the orientations at the critical points of sets `S₀` and `S₁` conjugates it by the involutions
   `Finsupp.signReversal`
-  (`TauCeti.IsAdaptedPseudoGradient.signedContinuationMap_reverse`).
+  (`TauCeti.IsAdaptedPseudoGradient.signedContinuationMap_reverse`). Since it preserves the index,
+  it commutes with every change of signs depending only on the index, such as the Koszul signs
+  `(-1) ^ ind p` (`TauCeti.IsAdaptedPseudoGradient.signEquiv_comp_signedContinuationMap`).
 
 The map is defined for every diffeomorphism `Φ`. For all sufficiently negative `a` and sufficiently
 positive `b`, the transition diffeomorphisms of a continuation give the same mod-two map, namely
@@ -262,6 +264,24 @@ theorem signedContinuationMap_reverse (S₀ : Set (criticalPoints 𝓘(ℝ, E) f
         (Finsupp.signReversal R S₀).toLinearMap :=
   haveI := hf₁.finite_criticalPoints.to_subtype
   Finsupp.intMatrixMap_eq_signReversal_comp _ S₀ S₁ (signedContinuationCoeff_reverse 𝔬₀ 𝔬₁ S₀ S₁)
+
+/-- **The integral continuation map commutes with signs depending on the index.** For signs
+`ε n ∈ ℤˣ` indexed by the Morse index, multiplying each critical point `p` by `ε (ind p)` commutes
+with the integral continuation map, which preserves the index. With `ε n = (-1) ^ n`, these are the
+Koszul signs of the integral Morse boundary of a product. -/
+theorem signEquiv_comp_signedContinuationMap (ε : ℕ → ℤˣ) :
+    (Finsupp.signEquiv (A := R) R
+        fun q : criticalPoints 𝓘(ℝ, E) f₁ ↦ ε (manifoldMorseIndex 𝓘(ℝ, E) f₁ q)).toLinearMap ∘ₗ
+        hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R =
+      hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R ∘ₗ
+        (Finsupp.signEquiv (A := R) R
+          fun p : criticalPoints 𝓘(ℝ, E) f₀ ↦ ε (manifoldMorseIndex 𝓘(ℝ, E) f₀ p)).toLinearMap := by
+  refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.signEquiv_apply,
+    Finsupp.signEquiv_single, signedContinuationMap_single_apply]
+  by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q
+  · rw [hpq, smul_mul_assoc]
+  · simp [signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₁ hpq]
 
 variable {hX₀ hX₁ 𝔬₀ 𝔬₁ Φ}
 
