@@ -22,8 +22,10 @@ subgroups of the points `G(A) = D.points A`:
   reduction modulo `I` is central in `G(A ⧸ I)`.
 
 These are the subgroups in which the structure of `E(A)` inside `G(A)` over a general commutative
-ring is described: Jacobson-radical descent compares `G(A, I)` with `E(A, I)`, and subgroups
-normalized by `E(A)` are classified by sandwiches `E(A, I) ≤ H ≤ C(A, I)`.
+ring is described: Jacobson-radical descent compares `G(A, I)` with `E(A, I)`, and, for
+irreducible data of rank at least `2` (with the usual extra conditions in types `B₂` and `G₂`),
+subgroups normalized by `E(A)` are classified by sandwiches `E(A, I) ≤ H ≤ C(A, I)`. That
+classification is not proved in this file.
 
 The basic calculus proved here holds over every commutative ring and for every Chevalley datum.
 `E(A, I)` lies in `E(A) ⊓ G(A, I)`, is monotone in `I`, and is `E(A)` at `I = ⊤` and trivial at
