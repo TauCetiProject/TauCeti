@@ -155,7 +155,10 @@ private theorem compensator_mono (f : ℤ → Ω → E) {i n : ℤ} (hin : i ≤
     compensator f ℱ μ i ω ≤ compensator f ℱ μ n ω := by
   set c : ℤ → ℝ≥0∞ := fun j ↦ μ⁻[fun ω ↦ ‖jump f j ω‖ₑ | ℱ (j - 1)] ω
   have hc : compensator f ℱ μ i ω = ∑' k : ℕ, c (n - ↑(k + (n - i).toNat)) :=
-    tsum_congr fun k ↦ by rw [show n - ((k + (n - i).toNat : ℕ) : ℤ) = i - k by push_cast; omega]
+    tsum_congr fun k ↦ by
+      -- Reindex: the `k`-th term from time `i` is the `(k + (n - i))`-th term from time `n`.
+      have hk : n - ((k + (n - i).toNat : ℕ) : ℤ) = i - k := by push_cast; omega
+      rw [hk]
   rw [hc]
   exact tsum_comp_le_tsum_of_injective (add_left_injective (n - i).toNat) fun k : ℕ ↦ c (n - k)
 
@@ -167,7 +170,9 @@ private theorem eLpNorm_compensator_le [SigmaFiniteFiltration μ ℱ] (hf : Stro
   have hre (F : ℤ → ℝ≥0∞) : ∑' j, (if j < n then F j else 0) = ∑' k : ℕ, F (n - k - 1) := by
     have hinj : Function.Injective fun k : ℕ ↦ n - k - 1 := fun a b h ↦ by simpa using h
     refine (hinj.tsum_eq fun j hj ↦ ?_).symm.trans
-      (tsum_congr fun k ↦ by simp [show n - (k : ℤ) - 1 < n by omega])
+      (tsum_congr fun k ↦ by
+        have hk : n - (k : ℤ) - 1 < n := by omega
+        simp [hk])
     have hjn : j < n := by
       by_contra h
       exact hj (by simp [h])
