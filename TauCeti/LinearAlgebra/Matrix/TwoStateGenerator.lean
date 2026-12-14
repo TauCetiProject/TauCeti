@@ -13,10 +13,10 @@ import Mathlib.Tactic.FinCases
 /-!
 # The generator of the two-state chain
 
-`TauCeti.twoStateGenerator a b` is the matrix `!![-a, a; b, -b]` on `Fin 2`: the rate matrix of
-the continuous-time chain that jumps from state `0` to state `1` at rate `a` and from `1` to `0`
-at rate `b`. Rows index the starting state. The rates are arbitrary elements of the entry ring;
-no sign condition is built in.
+`TauCeti.twoStateGenerator a b` is the matrix `!![-a, a; b, -b]` on `Fin 2`. For nonnegative
+real rates `a` and `b`, it is the rate matrix of the continuous-time chain that jumps from state
+`0` to state `1` at rate `a` and from `1` to `0` at rate `b`. Rows index the starting state. The
+rates are arbitrary elements of the entry ring; no sign condition is built in.
 
 The square of the matrix is `-(a + b)` times itself
 (`TauCeti.twoStateGenerator_mul_self`). It is the birth-death generator on `Fin (1 + 1)` with
@@ -47,8 +47,8 @@ namespace TauCeti
 
 variable {R : Type*}
 
-/-- The generator of the chain on `Fin 2` that jumps from `0` to `1` at rate `a` and from `1` to
-`0` at rate `b`: the matrix `!![-a, a; b, -b]`. -/
+/-- The matrix `!![-a, a; b, -b]` on `Fin 2`. For nonnegative real rates `a` and `b`, it is the
+generator of the chain that jumps from `0` to `1` at rate `a` and from `1` to `0` at rate `b`. -/
 def twoStateGenerator [Neg R] (a b : R) : Matrix (Fin 2) (Fin 2) R :=
   !![-a, a; b, -b]
 

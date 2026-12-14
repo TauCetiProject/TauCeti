@@ -26,8 +26,9 @@ of `Q` vanishes and `exp (t • Q) = 1 + t • Q` (`TauCeti.exp_smul_twoStateGen
 When `a + b ≠ 0`, the entry `(0, 0)` of `exp (t • Q)` is
 `b / (a + b) + (a / (a + b)) e^(-(a + b) t)`, and the other three entries have the analogous
 closed forms (`TauCeti.exp_smul_twoStateGenerator_apply_zero_zero` and the three lemmas that
-follow it). For nonnegative rates these entries are the transition probabilities of the
-two-state chain of the reference below. The rates in this file are arbitrary reals.
+follow it). For nonnegative rates and `t ≥ 0` these entries are the transition probabilities of
+the two-state chain of the reference below. The rates in this file are arbitrary reals, and the
+algebraic formulas hold for every real `t`.
 
 ## Main statements
 
