@@ -7,13 +7,11 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.DoubleCoset
-public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.RepresentationTheory.Coset
-import TauCeti.Topology.Algebra.Group.DoubleCoset
 
 /-!
 # Hecke operators of a representation
@@ -42,9 +40,7 @@ back along homomorphisms with commuting images on supports commute
 of one representation to those of another (`Representation.heckeOperator_apply_map`), with
 `σ`-semilinear intertwiners carrying `ρ(f)` to `ρ'(σ ∘ f)`
 (`Representation.heckeOperator_apply_map_semilinear`).
-For `K` compact and open, the indicator of a double coset `K g K` lives on finitely many cosets
-(`QuotientGroup.finite_support_indicator_doubleCoset`), and its operator, the double coset
-operator `[K g K]`, preserves `W^K`
+For any subgroup `K` and `g ∈ G`, the double coset operator `[K g K]` preserves `W^K`
 (`Representation.doubleCosetOperator_apply_mem_weightSpace`). On `W^K`, `[K g K]` is the sum of
 the translates `ρ(q g)` over representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`
 (`Representation.doubleCosetOperator_apply_eq_finsum`), or over any coset system
@@ -267,7 +263,7 @@ many cosets, with `χ'(k) f(k g) = f(g)` for `k ∈ K'`. Then `ρ(f)` maps `K`-i
 the level space `W^{K',χ'}`. In particular the operator of a `K`-bi-invariant function preserves
 `W^K`. -/
 theorem heckeOperator_apply_mem_weightSpace {K' : Subgroup G} {χ' : K' →* A}
-    (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g) (hf_fin : (support fun q : G ⧸ K ↦ f q.out).Finite)
+    (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
     (hf_left : ∀ (k : K') g, χ' k * f (k * g) = f g)
     (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
     ρ.heckeOperator K f v ∈ weightSpace (ρ.comp K'.subtype) χ' := by
@@ -275,9 +271,19 @@ theorem heckeOperator_apply_mem_weightSpace {K' : Subgroup G} {χ' : K' →* A}
   refine mem_weightSpace.2 fun k ↦ ?_
   have h_translate (g : G) : f ((k : G)⁻¹ * g) = χ' k * f g := by
     simpa using (hf_left k ((k : G)⁻¹ * g)).symm
+  have h_supp : (support fun q : G ⧸ K ↦ χ' k • (f q.out • ρ q.out)) =
+      support fun q : G ⧸ K ↦ f q.out • ρ q.out := by
+    ext q
+    simp only [Function.mem_support, not_iff_not]
+    refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+    have := congrArg (χ' k⁻¹ • ·) h
+    simpa [smul_smul, ← mul_assoc, ← map_mul] using this
   have h_scale : ρ.heckeOperator K (fun g ↦ f ((k : G)⁻¹ * g)) = χ' k • ρ.heckeOperator K f := by
     simp only [heckeOperator_def, h_translate, mul_smul]
-    exact (smul_finsum' _ (hf_fin.subset fun q hq ↦ left_ne_zero_of_smul hq)).symm
+    by_cases hfin : (support fun q : G ⧸ K ↦ f q.out • ρ q.out).Finite
+    · exact (smul_finsum' _ hfin).symm
+    · rw [finsum_of_infinite_support hfin, smul_zero,
+        finsum_of_infinite_support (h_supp ▸ hfin)]
   rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← heckeOperator_apply_comp_inv_mul hf hv,
     h_scale, LinearMap.smul_apply]
 
@@ -366,9 +372,8 @@ theorem doubleCosetOperator_apply_eq_finsum_of_isCosetSystem {g : G} {ι : Type*
   refine finsum_congr fun q ↦ ρ.apply_eq_apply_of_quotientGroup_mk_eq ?_ (he q).symm
   exact fun k ↦ (mem_weightSpace_comp_subgroup_subtype_one_iff.mp hv) k k.property
 
-/-- For a compact open subgroup `K`, the double coset operator `[K g K]` preserves `W^K`. -/
-theorem doubleCosetOperator_apply_mem_weightSpace [TopologicalSpace G] [IsTopologicalGroup G]
-    (hK_open : IsOpen (K : Set G)) (hK : IsCompact (K : Set G)) (g : G)
+/-- The double coset operator `[K g K]` preserves `W^K`. -/
+theorem doubleCosetOperator_apply_mem_weightSpace (g : G)
     (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
     ρ.doubleCosetOperator K g v ∈ weightSpace (ρ.comp K.subtype) 1 := by
   -- the indicator of `K g K` is invariant on both sides under `K`
@@ -379,7 +384,6 @@ theorem doubleCosetOperator_apply_mem_weightSpace [TopologicalSpace G] [IsTopolo
         (DoubleCoset.doubleCoset g K K).indicator 1 x := by
     rw [MonoidHom.one_apply, one_mul]
     exact DoubleCoset.indicator_doubleCoset_mul_left g x k.property
-  exact heckeOperator_apply_mem_weightSpace h_right
-    (QuotientGroup.finite_support_indicator_doubleCoset hK_open hK g) h_left hv
+  exact heckeOperator_apply_mem_weightSpace h_right h_left hv
 
 end Representation

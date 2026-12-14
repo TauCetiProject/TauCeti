@@ -355,9 +355,7 @@ variable {ρ}
 theorem splitHeckeOperator_apply_mem_splitSphericalVectors (hv : v ∈ ρ.splitSphericalVectors w hw)
     (j : ℕ) : ρ.splitHeckeOperator w hw j v ∈ ρ.splitSphericalVectors w hw := by
   rw [mem_splitSphericalVectors_iff_mem_weightSpace] at hv ⊢
-  exact doubleCosetOperator_apply_mem_weightSpace
-    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-    (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _ hv
+  exact doubleCosetOperator_apply_mem_weightSpace _ hv
 
 /-- On spherical vectors, `T_{w,j}` is the sum of translates over any system of left coset
 representatives for `GL_n(𝒪_w) η_j GL_n(𝒪_w)`, where `η_j = diag(π 1_j, 1_{n-j})` and `π` is

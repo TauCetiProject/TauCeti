@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
 public import TauCeti.RepresentationTheory.HeckeOperator.Retraction
+import TauCeti.Algebra.Group.Subgroup.Indicator
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Commute
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Realization
 
@@ -209,7 +210,7 @@ structure IsCommutingLocalSplitHeckeFamily
 determined by `hmaps`, `Rel` contains the base restricted local operators (with `φ = 1_B`), every
 related triple `(k, t, φ)` realizes `t` on `L`-fixed vectors by `(F k ∘ r) * (φ * 1_C)`, `Rel` is
 closed under left composition with the restricted local operator `T_{F i}` (moving `k` to `j` when
-`T_{F i} ∘ T_{F k} = T_{F j}` on `L₀`-fixed vectors), and `Rel` is closed under left composition
+`T_{F i} ∘ T_{F k} = T_{F j}` on `L`-fixed vectors), and `Rel` is closed under left composition
 with the restricted split operator `T_{u x, m}` when `supportedOn {u x, (u x).conjPlace} ≤ C`. -/
 structure IsLocalSplitHeckeRelation
     (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
@@ -378,7 +379,7 @@ theorem exists_isLocalSplitHeckeRelation
         (((F i ∘ r) * (C : Set (finiteAdelicUnitaryGroup E (Fin n))).indicator 1) * φ) := by
       have hsi := hs i; rwa [mul_comm φ, ← mul_assoc] at hsi
     have hstep := hT.splitHeckeOperator_mul (hu x) hϖ hπ m (fun h _ y ↦
-      mul_indicator_one_comp_inv_mul_eq (F i)
+      Subgroup.mul_indicator_one_comp_inv_mul_eq (F i)
         ⟨h_retract.ker_eq.ge (supportedOn_mono h_sub (ofSplitPlace_mem_supportedOn (hu x) h)),
           hC (ofSplitPlace_mem_supportedOn (hu x) h)⟩ y)
       (fun _ hv ↦ localSplitHeckeFamily_inr ρ a L₀ F hu x m ▸ hfam.mapsTo_family (.inr (x, m)) hv)
