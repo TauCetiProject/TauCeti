@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Bochner
 public import TauCeti.Analysis.Normed.Module.UMD.Burkholder.Envelope
+import TauCeti.Analysis.Normed.Module.UMD.FiniteRepresentability
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.Martingale.Burkholder.Simple
 import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
 
@@ -125,19 +127,13 @@ private theorem sum_range_haarFun_indicator (s : Finset ℕ) (hs : 0 ∉ s)
       if k + 1 ∈ s then haarFun (k + 1) x • v (k + 1) else 0) =
       ∑ k ∈ s, haarFun k x • v k := by
   classical
-  have hsub : s ⊆ Finset.Ico 1 (s.sup id + 1) := by
-    simpa [Nat.Ico_succ_left_eq_erase_Ico, Finset.subset_erase] using
-      And.intro (Finset.subset_range_sup_succ s) hs
-  have h := Finset.sum_subset hsub (f := fun k ↦
-    if k ∈ s then haarFun k x • v k else 0) (by intro k _ hk; simp [hk])
-  calc
-    _ = ∑ k ∈ Finset.Ico 1 (s.sup id + 1),
-        if k ∈ s then haarFun k x • v k else 0 := by
-      rw [Finset.sum_Ico_eq_sum_range]
-      simp only [Nat.add_sub_cancel, Nat.add_comm 1]
-    _ = ∑ k ∈ s, if k ∈ s then haarFun k x • v k else 0 := h.symm
-    _ = _ := Finset.sum_congr rfl fun k hk ↦ ite_eq_left hk
+  have h := Finset.sum_ite_mem (Finset.range (s.sup id + 1)) s
+    (fun k ↦ haarFun k x • v k)
+  rw [Finset.inter_eq_right.mpr (Finset.subset_range_sup_succ s),
+    Finset.sum_range_succ'] at h
+  simpa only [hs, ↓reduceIte, add_zero] using h
 
+omit [CompleteSpace E] in
 /-- A UMD cube bound controls all finite cancellative Haar multipliers with coefficients
 in the scalar unit disk, with no change in constant. In particular arbitrary components
 may be suppressed, and different intervals in one generation may have different phases. -/
@@ -158,12 +154,17 @@ theorem _root_.TauCeti.UMD.CubeBound.eLpNorm_sum_haarFun_smul_le
   have hphase (c : ℕ → 𝕜) (hc : ∀ k, ‖c k‖ = 1) :
       eLpNorm (∑ k ∈ s, c k • (fun x : I ↦ haarFun k x • v k)) p volume ≤
         C * eLpNorm (fun x : I ↦ ∑ k ∈ s, haarFun k x • v k) p volume := by
-    have h := eLpNorm_sum_range_haarFun_phase_le hC (zero_lt_one.trans_le hp1).ne' hp
-      (fun k ↦ if k ∈ s then v k else 0) (s.sup id) c hc
+    let j := (UniformSpace.Completion.toComplₗᵢ : E →ₗᵢ[𝕜] UniformSpace.Completion E)
+    have h := eLpNorm_sum_range_haarFun_phase_le (UMD.cubeBound_completion_iff.mpr hC)
+      (zero_lt_one.trans_le hp1).ne' hp
+      (fun k ↦ if k ∈ s then j (v k) else 0) (s.sup id) c hc
     simp_rw [smul_ite, smul_zero] at h
-    simp_rw [sum_range_haarFun_indicator s hs (fun k ↦ c k • v k),
-      sum_range_haarFun_indicator s hs v] at h
-    simpa only [heq] using h
+    simp_rw [sum_range_haarFun_indicator s hs (fun k ↦ c k • j (v k)),
+      sum_range_haarFun_indicator s hs (fun k ↦ j (v k))] at h
+    simp only [j, UniformSpace.Completion.coe_toComplₗᵢ,
+      ← UniformSpace.Completion.coe_smul] at h
+    simpa only [heq, ← UniformSpace.Completion.coe_toComplₗᵢ (𝕜 := 𝕜),
+      ← map_sum, LinearIsometry.eLpNorm_comp] using h
   have h := eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp1
     (s := s) (fun k _ ↦ hm k) hphase (t := 1) ha
   simpa only [ENNReal.coe_one, one_mul, heq] using h
@@ -189,10 +190,8 @@ theorem _root_.TauCeti.UMD.CubeBound.eLpNorm_sum_haarFun_smul_smul_haarCoeff_le
       haarFun k x • (if k ∈ s then a k else 0) • haarCoeff f k) =
         fun x ↦ ∑ k ∈ s, haarFun k x • a k • haarCoeff f k := by
     ext x
-    have heq := Finset.sum_subset hsub
-      (f := fun k ↦ haarFun k x • (if k ∈ s then a k else 0) • haarCoeff f k)
-      (by intro k _ hk; simp [hk])
-    exact heq.symm.trans (Finset.sum_congr rfl fun k hk ↦ by simp [hk])
+    simp only [ite_smul, zero_smul, smul_ite, smul_zero, Finset.sum_ite_mem,
+      Finset.inter_eq_right.mpr hsub]
   have hfull : (fun x : I ↦ ∑ k ∈ t, haarFun k x • haarCoeff f k) =
       fun x ↦ ∑ k ∈ Finset.range (s.sup id + 1), haarFun k x • haarCoeff f k := by
     ext x
