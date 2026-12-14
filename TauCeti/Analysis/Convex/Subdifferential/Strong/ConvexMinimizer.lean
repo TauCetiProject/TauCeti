@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
+import TauCeti.Analysis.Convex.EffectiveDomain
 import TauCeti.Analysis.Convex.Function.LowerBound
 import TauCeti.Analysis.Convex.Function.Minimizer
 import TauCeti.Analysis.Convex.Function.Uniform
 import TauCeti.Topology.Order.IsLUB
+import TauCeti.Topology.Semicontinuity.Sequences
 
 /-!
 # Minimizers of strongly convex extended-real functions
@@ -39,8 +41,8 @@ and `⊤` are minimized everywhere.
 ## Main results
 
 * `TauCeti.strongConvexOn_toReal`: the real representative is strongly convex on the domain.
-* `TauCeti.add_inner_add_le_of_mem_subdifferential`: the paraboloid supporting a subgradient.
-* `TauCeti.le_inner_sub_of_mem_subdifferential`: strong monotonicity of the subdifferential.
+* `TauCeti.strongConvex_add_inner_add_le_of_mem_subdifferential`: the supporting paraboloid.
+* `TauCeti.strongConvex_le_inner_sub_of_mem_subdifferential`: strong monotonicity.
 * `TauCeti.strongConvex_add_le_of_forall_le`: quadratic growth at a minimizer.
 * `TauCeti.strongConvex_exists_forall_le`: existence of a minimizer on a Hilbert space.
 * `TauCeti.strongConvex_minimizer_spec`: existence and uniqueness of the minimizer, quadratic
@@ -61,36 +63,23 @@ namespace TauCeti
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H → EReal} {μ : ℝ}
 
-omit [InnerProductSpace ℝ H] in
-/-- Membership in the epigraph of `f - μ/2 ‖·‖²` in terms of the real representative of `f`. -/
-private theorem sub_le_coe_iff (hbot : ∀ x, f x ≠ ⊥) (x : H) (r : ℝ) :
-    f x - ((μ / 2 * ‖x‖ ^ 2 : ℝ) : EReal) ≤ r ↔
-      f x ≠ ⊤ ∧ (f x).toReal - μ / 2 * ‖x‖ ^ 2 ≤ r := by
-  induction hfx : f x with
-  | bot => exact absurd hfx (hbot x)
-  | top =>
-    rw [EReal.top_sub_coe]
-    simp
-  | coe v =>
-    rw [← EReal.coe_sub, EReal.coe_le_coe_iff, EReal.toReal_coe]
-    simp
-
 /-- If `f` never takes the value `⊥` and `f - μ/2 ‖·‖²` has a convex real epigraph, then the real
 representative `x ↦ (f x).toReal` is `μ`-strongly convex on the effective domain of `f`. -/
 theorem strongConvexOn_toReal (hbot : ∀ x, f x ≠ ⊥)
     (hconv : Convex ℝ {p : H × ℝ | f p.1 - ((μ / 2 * ‖p.1‖ ^ 2 : ℝ) : EReal) ≤ p.2}) :
     StrongConvexOn {x | f x ≠ ⊤} μ fun x ↦ (f x).toReal := by
   rw [strongConvexOn_iff_convex]
-  -- The epigraph point above `x` at the height of the real representative.
-  have hmem {x : H} (hx : f x ≠ ⊤) :
-      (x, (f x).toReal - μ / 2 * ‖x‖ ^ 2) ∈
-        {p : H × ℝ | f p.1 - ((μ / 2 * ‖p.1‖ ^ 2 : ℝ) : EReal) ≤ p.2} :=
-    (sub_le_coe_iff hbot x _).2 ⟨hx, le_rfl⟩
-  have key {x y : H} (hx : f x ≠ ⊤) (hy : f y ≠ ⊤) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
-      (hab : a + b = 1) := (sub_le_coe_iff hbot _ _).1 (hconv (hmem hx) (hmem hy) ha hb hab)
-  refine ⟨fun x hx y hy a b ha hb hab ↦ ?_, fun x hx y hy a b ha hb hab ↦ ?_⟩
-  · simpa using (key hx hy ha hb hab).1
-  · simpa using (key hx hy ha hb hab).2
+  have hc := convexOn_toReal (f := fun x ↦ f x - ((μ / 2 * ‖x‖ ^ 2 : ℝ) : EReal)) hconv
+    (fun x ↦ by
+      rw [sub_eq_add_neg, ← EReal.coe_neg]
+      exact EReal.add_ne_bot_iff.mpr ⟨hbot x, EReal.coe_ne_bot _⟩)
+  have hdom : {x | f x - ((μ / 2 * ‖x‖ ^ 2 : ℝ) : EReal) ≠ ⊤} = {x | f x ≠ ⊤} := by
+    ext x
+    simp only [mem_ofPred_eq, sub_eq_add_neg, ← EReal.coe_neg, ne_eq, EReal.add_coe_eq_top_iff]
+  rw [hdom] at hc
+  refine hc.congr fun x hx ↦ ?_
+  simp only [EReal.toReal_sub hx (hbot x) (EReal.coe_ne_top _) (EReal.coe_ne_bot _),
+    EReal.toReal_coe]
 
 section StrongConvex
 
@@ -122,7 +111,7 @@ private theorem toReal_add_inner_add_le {x y x' : H}
 `f - μ/2 ‖·‖²` has a convex real epigraph and `y ∈ ∂f(x)`, then
 `f x + ⟪x' - x, y⟫ + μ/2 ‖x' - x‖² ≤ f x'` for every `x'`. The subgradient already forces `f` to
 avoid `⊥`. -/
-theorem add_inner_add_le_of_mem_subdifferential {x y : H}
+theorem strongConvex_add_inner_add_le_of_mem_subdifferential {x y : H}
     (hy : y ∈ subdifferential (innerₗ H) f x) (x' : H) :
     f x + ((⟪x' - x, y⟫ + μ / 2 * ‖x' - x‖ ^ 2 : ℝ) : EReal) ≤ f x' := by
   rcases eq_or_ne (f x') ⊤ with hx' | hx'
@@ -135,7 +124,7 @@ theorem add_inner_add_le_of_mem_subdifferential {x y : H}
 
 /-- **Strong monotonicity of the subdifferential**: if `f - μ/2 ‖·‖²` has a convex real epigraph,
 then `μ ‖x₁ - x₂‖² ≤ ⟪x₁ - x₂, y₁ - y₂⟫` for `y₁ ∈ ∂f(x₁)` and `y₂ ∈ ∂f(x₂)`. -/
-theorem le_inner_sub_of_mem_subdifferential {x₁ x₂ y₁ y₂ : H}
+theorem strongConvex_le_inner_sub_of_mem_subdifferential {x₁ x₂ y₁ y₂ : H}
     (hy₁ : y₁ ∈ subdifferential (innerₗ H) f x₁) (hy₂ : y₂ ∈ subdifferential (innerₗ H) f x₂) :
     μ * ‖x₁ - x₂‖ ^ 2 ≤ ⟪x₁ - x₂, y₁ - y₂⟫ := by
   have h₁ := toReal_add_inner_add_le hconv hy₁ (ne_top_of_mem_subdifferential _ hy₂)
@@ -198,14 +187,10 @@ theorem strongConvex_exists_forall_le [CompleteSpace H] (hlsc : LowerSemicontinu
   obtain ⟨z, hz⟩ := cauchySeq_tendsto_of_complete (hs.cauchySeq_of_tendsto_comp hmod hlower hu
     hulim)
   -- The limit lies at the bottom: `f z ≤ sInf (F '' s)`.
-  have hfz : f z ≤ ((sInf (F '' s) : ℝ) : EReal) := by
-    by_contra! h
-    obtain ⟨r, hr₁, hr₂⟩ := EReal.exists_between_coe_real h
-    have h₁ : ∀ᶠ n in atTop, (r : EReal) < f (u n) := hz.eventually (hlsc z r hr₂)
-    have h₂ := hulim.eventually (gt_mem_nhds (EReal.coe_lt_coe_iff.1 hr₁))
-    obtain ⟨n, hn₁, hn₂⟩ := (h₁.and h₂).exists
-    rw [← EReal.coe_toReal (hu n) (hbot _)] at hn₁
-    exact (EReal.coe_lt_coe_iff.1 hn₁).not_gt hn₂
+  have hflim : Tendsto (fun n ↦ f (u n)) atTop (𝓝 ((sInf (F '' s) : ℝ) : EReal)) := by
+    refine ((continuous_coe_real_ereal.tendsto _).comp hulim).congr' ?_
+    exact Eventually.of_forall fun n ↦ EReal.coe_toReal (hu n) (hbot _)
+  have hfz := hlsc.seqLowerSemicontinuous.le_of_tendsto hz hflim
   refine ⟨z, fun x ↦ hfz.trans ?_⟩
   rcases eq_or_ne (f x) ⊤ with hx | hx
   · rw [hx]
@@ -234,7 +219,7 @@ theorem strongConvex_minimizer_spec [CompleteSpace H] (hbot : ∀ x, f x ≠ ⊥
   have hgrowth (z : H) (hz : ∀ x, f z ≤ f x) (x : H) :
       f z + ((μ / 2 * ‖x - z‖ ^ 2 : ℝ) : EReal) ≤ f x :=
     strongConvex_add_le_of_forall_le hconv hz x
-  refine ⟨?_, hgrowth, fun x₁ x₂ y₁ y₂ ↦ le_inner_sub_of_mem_subdifferential hconv⟩
+  refine ⟨?_, hgrowth, fun x₁ x₂ y₁ y₂ ↦ strongConvex_le_inner_sub_of_mem_subdifferential hconv⟩
   obtain ⟨z, hz⟩ := strongConvex_exists_forall_le hconv hlsc hμ
   refine ⟨z, hz, fun w hw ↦ ?_⟩
   -- Two minimizers have the same value, so the growth bound forces them to coincide.
