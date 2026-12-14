@@ -68,8 +68,8 @@ algebra, which needs the diagram basis developed separately.
 * `TauCeti.TemperleyLieb.e`: the generators.
 * `TauCeti.TemperleyLieb.lift`: the universal property.
 * `TauCeti.TemperleyLieb.strandIncl`: the inclusion adding a straight last strand.
-* `TauCeti.TemperleyLieb.strandShift` adds a straight first strand following the construction
-  of `strandIncl` and its extension `strandInclAll` to zero strands.
+* `TauCeti.TemperleyLieb.strandShift` adds a straight first strand. On zero strands it
+  agrees with `strandInclAll`, the extension of `strandIncl` to the whole tower.
 * `TauCeti.TemperleyLieb.aug`: the augmentation killing every generator.
 * `TauCeti.TemperleyLieb.algEquivOfLeOne`: the algebra on at most one strand is the
   base ring.
@@ -498,11 +498,33 @@ Reflection interchanges the two inclusions, allowing the same trace-radical calc
 to apply at either end.
 -/
 
+/-- Reflection in a vertical axis reverses the order of the strands. -/
+def reflect (n : ℕ) : TemperleyLieb R δ n ≃ₐ[R] TemperleyLieb R δ n :=
+  let f : TemperleyLieb R δ n →ₐ[R] TemperleyLieb R δ n :=
+    lift (fun i ↦ e δ i.rev) (fun _ ↦ e_mul_self _)
+      (fun h ↦ e_mul_e_mul_e (by simp only [Fin.val_rev]; omega))
+      (fun h ↦ (commute_e (by simp only [Fin.val_rev]; omega)).eq)
+  have h : f.comp f = AlgHom.id _ _ := hom_ext fun i ↦ by simp [f]
+  AlgEquiv.ofAlgHom f f h h
+
+/-- Reflection reverses the generator indices. -/
+@[simp]
+theorem reflect_e (i : Fin (n - 1)) : reflect n (e δ i) = e δ i.rev := by
+  simp [reflect]
+
+/-- Reflection is its own inverse. -/
+@[simp]
+theorem reflect_symm (n : ℕ) : (reflect (R := R) (δ := δ) n).symm = reflect n := (rfl)
+
+/-- Reflecting the strands twice restores their order. -/
+@[simp]
+theorem reflect_reflect (x : TemperleyLieb R δ n) : reflect n (reflect n x) = x := by
+  simpa only [reflect_symm] using (reflect n).symm_apply_apply x
+
 /-- Add a straight strand at the left of an element on `n` strands. -/
 def strandShift : ∀ n : ℕ, TemperleyLieb R δ n →ₐ[R] TemperleyLieb R δ (n + 1)
   | 0 => strandInclAll 0
-  | n + 1 => lift (fun i : Fin n ↦ e δ i.succ) (fun _ ↦ e_mul_self _)
-      (fun h ↦ e_mul_e_mul_e (by simpa using h)) (fun h ↦ (commute_e (by simpa using h)).eq)
+  | n + 1 => (reflect (n + 2)).toAlgHom.comp (strandIncl.comp (reflect (n + 1)).toAlgHom)
 
 /-- On zero strands the two ways of adjoining a strand agree. -/
 @[simp]
@@ -512,7 +534,7 @@ theorem strandShift_zero : strandShift (R := R) (δ := δ) 0 = strandInclAll 0 :
 @[simp]
 theorem strandShift_e (i : Fin n) :
     strandShift (n + 1) (e δ i) = e δ i.succ := by
-  rw [strandShift, lift_e]
+  simp [strandShift, Fin.rev_castSucc]
 
 /-- Adjoining straight strands on opposite sides commutes. -/
 @[simp]
@@ -531,32 +553,11 @@ theorem strandShift_strandInclAll (n : ℕ) (x : TemperleyLieb R δ n) :
   | zero => simp
   | succ n => simp
 
-/-- Reflection in a vertical axis reverses the order of the strands. -/
-def reflect (n : ℕ) : TemperleyLieb R δ n →ₐ[R] TemperleyLieb R δ n :=
-  lift (fun i ↦ e δ i.rev) (fun _ ↦ e_mul_self _)
-    (fun h ↦ e_mul_e_mul_e (by simp only [Fin.val_rev]; omega))
-    (fun h ↦ (commute_e (by simp only [Fin.val_rev]; omega)).eq)
-
-/-- Reflection reverses the generator indices. -/
-@[simp]
-theorem reflect_e (i : Fin (n - 1)) : reflect n (e δ i) = e δ i.rev := by
-  rw [reflect, lift_e]
-
-/-- Reflecting the strands twice restores their order. -/
-@[simp]
-theorem reflect_reflect (x : TemperleyLieb R δ n) : reflect n (reflect n x) = x := by
-  have h : (reflect (R := R) (δ := δ) n).comp (reflect n) = AlgHom.id _ _ :=
-    hom_ext fun i ↦ by simp
-  simpa only [AlgHom.comp_apply, AlgHom.id_apply] using DFunLike.congr_fun h x
-
 /-- Reflection turns a straight last strand into a straight first strand. -/
 @[simp]
 theorem reflect_strandIncl (x : TemperleyLieb R δ (n + 1)) :
     reflect (n + 2) (strandIncl x) = strandShift (n + 1) (reflect (n + 1) x) := by
-  have h : (reflect (R := R) (δ := δ) (n + 2)).comp strandIncl =
-      (strandShift (n + 1)).comp (reflect (n + 1)) :=
-    hom_ext fun i ↦ by simp [Fin.rev_castSucc]
-  simpa only [AlgHom.comp_apply] using DFunLike.congr_fun h x
+  simp [strandShift]
 
 section Kauffman
 
@@ -724,6 +725,16 @@ theorem mapRingHom_strandInclAll (φ : R →+* S) (hδ : φ δ = δ') (n : ℕ)
   | zero => rw [eq_algebraMap_aug_of_le_one (Nat.zero_le 1) x]; simp
   | succ n => simp
 
+/-- Changing coefficients along a ring homomorphism commutes with adding a first strand. -/
+@[simp]
+theorem mapRingHom_strandShift (φ : R →+* S) (hδ : φ δ = δ') (n : ℕ)
+    (x : TemperleyLieb R δ n) :
+    mapRingHom (n + 1) φ hδ (strandShift n x) = strandShift n (mapRingHom n φ hδ x) := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    induction x using TemperleyLieb.induction <;> simp_all
+
 /-- On at most one strand, where both algebras are identified with their base rings, the
 coefficient change along `φ` is `φ`. -/
 theorem algEquivOfLeOne_mapRingHom (φ : R →+* S) (hδ : φ δ = δ') (hn : n ≤ 1)
@@ -768,6 +779,13 @@ theorem map_e (hδ : algebraMap R S δ = δ') (i : Fin (n - 1)) :
 theorem map_strandIncl (hδ : algebraMap R S δ = δ') (x : TemperleyLieb R δ (n + 1)) :
     map (n + 2) hδ (strandIncl x) = strandIncl (map (n + 1) hδ x) :=
   mapRingHom_strandIncl _ hδ x
+
+-- Simplify before strandShift_zero expands the inner map into the scalar inclusion.
+/-- The coefficient-change map commutes with adding a first strand at every level. -/
+@[simp↓]
+theorem map_strandShift (hδ : algebraMap R S δ = δ') (n : ℕ) (x : TemperleyLieb R δ n) :
+    map (n + 1) hδ (strandShift n x) = strandShift n (map n hδ x) :=
+  mapRingHom_strandShift _ hδ n x
 
 end Map
 

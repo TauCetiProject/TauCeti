@@ -86,13 +86,20 @@ variable {R B : Type*} [CommSemiring R] [Ring A] [StarRing A] [Algebra R A]
   [Ring B] [StarRing B] [Algebra R B]
   (I : Ideal A) [I.IsTwoSided] [I.IsStar] (J : Ideal B) [J.IsTwoSided] [J.IsStar]
 
+/-- A ring homomorphism preserving adjoints induces an adjoint-preserving map on quotients
+by star-stable ideals. -/
+theorem quotientMap_star (f : A →+* B) (hIJ : I ≤ J.comap f)
+    (hf : ∀ a, f (star a) = star (f a)) (x : A ⧸ I) :
+    quotientMap J f hIJ (star x) = star (quotientMap J f hIJ x) := by
+  obtain ⟨a, rfl⟩ := Quotient.mk_surjective x
+  simp only [Quotient.star_mk, quotientMap_mk, hf]
+
 /-- An algebra map preserving adjoints descends to an adjoint-preserving map on quotients
 by star-stable ideals. -/
 theorem quotientMapₐ_star (f : A →ₐ[R] B) (hIJ : I ≤ J.comap f)
     (hf : ∀ a, f (star a) = star (f a)) (x : A ⧸ I) :
-    quotientMapₐ J f hIJ (star x) = star (quotientMapₐ J f hIJ x) := by
-  obtain ⟨a, rfl⟩ := Quotient.mk_surjective x
-  simp only [Quotient.star_mk, quotient_map_mkₐ, Quotient.mkₐ_eq_mk, hf]
+    quotientMapₐ J f hIJ (star x) = star (quotientMapₐ J f hIJ x) :=
+  quotientMap_star I J f.toRingHom hIJ hf x
 
 /-- The star-algebra equivalence `(A ⧸ I) ≃⋆ₐ[R] B ⧸ J` induced by `f : A ≃⋆ₐ[R] B` when
 `J = I.map f`. -/

@@ -28,6 +28,8 @@ is precisely the kernel of the Hermitian form, so for self-adjoint `δ`,
 `IsMarkovTrace.quotientStrandIncl` preserves the adjoint (`IsMarkovTrace.quotientStrandIncl_star`)
 and bundles as the `⋆`-algebra homomorphism `IsMarkovTrace.quotientStrandStarAlgHom` at every
 level `n ≥ 0`, without positivity or invertibility assumptions on `δ`.
+Likewise, the first-strand shift preserves adjoints (`IsMarkovTrace.quotientShift_star`)
+and defines a unital star homomorphism `IsMarkovTrace.quotientShiftStarAlgHom`.
 Positivity and the identification of that kernel with the zero-length vectors are separate
 questions.
 
@@ -135,6 +137,27 @@ theorem quotientStrandStarAlgHom_toAlgHom (n : ℕ) :
 @[simp]
 theorem quotientStrandStarAlgHom_apply (n : ℕ) (x : htr.Quotient n) :
     htr.quotientStrandStarAlgHom n x = htr.quotientStrandIncl n x := (rfl)
+
+/-- The quotient shift preserves adjoints at self-adjoint loop parameters. -/
+@[simp]
+theorem quotientShift_star (n : ℕ) (x : htr.Quotient n) :
+    htr.quotientShift n (star x) = star (htr.quotientShift n x) := by
+  rw [quotientShift_def]
+  exact Ideal.quotientMapₐ_star _ _ _ _ (strandShift_star n) x
+
+/-- The first-strand shift bundled as a unital star homomorphism. -/
+def quotientShiftStarAlgHom (n : ℕ) : htr.Quotient n →⋆ₐ[R] htr.Quotient (n + 1) :=
+  { htr.quotientShift n with map_star' := htr.quotientShift_star n }
+
+/-- Forgetting the adjoint recovers the algebraic shift. -/
+@[simp]
+theorem quotientShiftStarAlgHom_toAlgHom (n : ℕ) :
+    (htr.quotientShiftStarAlgHom n).toAlgHom = htr.quotientShift n := (rfl)
+
+/-- The bundled star map acts by the algebraic shift. -/
+@[simp]
+theorem quotientShiftStarAlgHom_apply (n : ℕ) (x : htr.Quotient n) :
+    htr.quotientShiftStarAlgHom n x = htr.quotientShift n x := (rfl)
 
 end IsMarkovTrace
 

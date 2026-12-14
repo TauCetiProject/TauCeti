@@ -37,6 +37,10 @@ construction for the Jones projection `p = δ⁻¹ • e`. At a self-adjoint loo
 expectations commute with the analytic adjoint. No positivity is assumed; at the admissible loop
 parameters these are the expectations of the positive Jones quotients.
 
+The first-strand shift commutes with the quotient expectation
+(`quotientExpectation_quotientShift`). For `δ ≠ 0` this compatibility makes the shifted
+and ordinary rows form commuting squares for the normalized trace.
+
 ## Main definitions
 
 * `TauCeti.TemperleyLieb.IsMarkovTrace.quotientExpectation`: the conditional expectation from the
@@ -112,17 +116,46 @@ theorem quotientTrace_quotientExpectation (n : ℕ) (a : htr.Quotient (n + 1)) :
       δ⁻¹ * (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1)) a := by
   simp [quotientExpectation]
 
+/-- A map pulling a trace back to the normalized quotient trace has nondegenerate
+trace pairing on its range. -/
+theorem smul_quotientTrace_nondegenerate_range (hδ : δ ≠ 0) {n : ℕ}
+    {B : Type*} [Ring B] [Algebra K B] (f : htr.Quotient n →ₐ[K] B) {σ : B →ₗ[K] K}
+    (hf : ∀ a, σ (f a) = ((δ ^ n)⁻¹ • (tr n).quotientTrace (htr.map_mul_comm n)) a) :
+    ∀ x ∈ f.range, (∀ y ∈ f.range, σ (x * y) = 0) → x = 0 := by
+  refine (tr n).quotientTrace_nondegenerate_range (htr.map_mul_comm n) f fun a ha ↦ ?_
+  rw [hf, LinearMap.smul_apply, smul_eq_mul] at ha
+  exact (mul_eq_zero.mp ha).resolve_left (inv_ne_zero (pow_ne_zero n hδ))
+
 /-- For nonzero loop parameter the normalized quotient trace has nondegenerate pairing
 on the ordinary copy of the previous stage. -/
 theorem smul_quotientTrace_nondegenerate_range_quotientStrandIncl (hδ : δ ≠ 0) (n : ℕ) :
     ∀ x ∈ (htr.quotientStrandIncl n).range, (∀ y ∈ (htr.quotientStrandIncl n).range,
       ((δ ^ (n + 1))⁻¹ • (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1))) (x * y) = 0) →
       x = 0 :=
-  (tr n).quotientTrace_nondegenerate_range (htr.map_mul_comm n) (htr.quotientStrandIncl n)
-    fun a ha ↦ by simpa [hδ] using ha
+  htr.smul_quotientTrace_nondegenerate_range hδ (htr.quotientStrandIncl n)
+    (htr.smul_quotientTrace_quotientStrandIncl hδ n)
+
+/-- The normalized trace pairing is nondegenerate on the shifted row. -/
+theorem smul_quotientTrace_nondegenerate_range_quotientShift (hδ : δ ≠ 0) (n : ℕ) :
+    ∀ x ∈ (htr.quotientShift n).range, (∀ y ∈ (htr.quotientShift n).range,
+      ((δ ^ (n + 1))⁻¹ • (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1))) (x * y) = 0) →
+      x = 0 :=
+  htr.smul_quotientTrace_nondegenerate_range hδ (htr.quotientShift n)
+    (htr.smul_quotientTrace_quotientShift hδ n)
+
+/-- The normalized trace pairing is nondegenerate on the common shifted corner. -/
+theorem smul_quotientTrace_nondegenerate_range_quotientStrandIncl_comp_quotientShift
+    (hδ : δ ≠ 0) (n : ℕ) :
+    ∀ x ∈ ((htr.quotientStrandIncl (n + 1)).comp (htr.quotientShift n)).range,
+      (∀ y ∈ ((htr.quotientStrandIncl (n + 1)).comp (htr.quotientShift n)).range,
+        ((δ ^ (n + 2))⁻¹ • (tr (n + 2)).quotientTrace (htr.map_mul_comm (n + 2))) (x * y) = 0) →
+      x = 0 := by
+  refine htr.smul_quotientTrace_nondegenerate_range hδ _ fun a ↦ ?_
+  rw [AlgHom.comp_apply, htr.smul_quotientTrace_quotientStrandIncl hδ,
+    htr.smul_quotientTrace_quotientShift hδ]
 
 /-- Expectation onto the ordinary copy of the previous stage for the normalized trace
-closes the last strand and reincludes the result. -/
+is the quotient expectation followed by reinclusion. -/
 @[simp]
 theorem traceExpectation_range_quotientStrandIncl_of_ne_zero (hδ : δ ≠ 0) (n : ℕ)
     (x : htr.Quotient (n + 1)) :
@@ -242,6 +275,33 @@ theorem eq_quotientExpectation (hδ : δ ≠ 0) (n : ℕ)
   refine htr.quotient_linearMap_ext (fun a ↦ ?_) (fun a b ↦ ?_)
   · rw [h₁, htr.quotientExpectation_mk_strandIncl hδ]
   · rw [h₂, quotientExpectation_mk_strandIncl_mul_e_last_mul]
+
+/-- Adding a first strand commutes with the quotient expectation, which for `δ ≠ 0`
+is last-strand closure scaled by `δ⁻¹`. For `δ = 0` both sides vanish. -/
+@[simp]
+theorem quotientExpectation_quotientShift (n : ℕ) (x : htr.Quotient (n + 1)) :
+    htr.quotientExpectation (n + 1) (htr.quotientShift (n + 1) x) =
+      htr.quotientShift n (htr.quotientExpectation n x) := by
+  by_cases hδ : δ = 0
+  · have hz (m : ℕ) (y : htr.Quotient (m + 1)) : htr.quotientExpectation m y = 0 :=
+      htr.quotientExpectation_eq_iff.mpr fun z ↦ by simp [hδ]
+    rw [hz, hz, map_zero]
+  cases n with
+  | zero =>
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [eq_algebraMap_aug_of_le_one le_rfl a, Ideal.Quotient.mk_algebraMap,
+      Algebra.algebraMap_eq_smul_one]
+    simp [htr.quotientExpectation_one hδ]
+  | succ n =>
+    -- Use the same normal form characterization as in eq_quotientExpectation.
+    suffices htr.quotientExpectation (n + 2) ∘ₗ (htr.quotientShift (n + 2)).toLinearMap =
+        (htr.quotientShift (n + 1)).toLinearMap ∘ₗ htr.quotientExpectation (n + 1) by
+      simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply] using LinearMap.congr_fun this x
+    refine htr.quotient_linearMap_ext (fun a ↦ ?_) (fun a b ↦ ?_)
+    · simp [htr.quotientExpectation_mk_strandIncl hδ]
+    · simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, quotientShift_mk,
+        map_mul (strandShift _), strandShift_strandIncl, strandShift_e, Fin.succ_last,
+        quotientExpectation_mk_strandIncl_mul_e_last_mul, map_smul]
 
 include htr in
 /-- Pairing the sandwich `e * ι x * e` on `n + 3` strands with `ι (ι z)` closes it to

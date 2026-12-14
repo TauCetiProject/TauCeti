@@ -21,6 +21,9 @@ unique trace-compatible completely positive conditional expectations (`quotientE
 `quotientPathAlgebraEquiv_quotientExpectation`, `discreteQuotientEquiv_quotientExpectation`, and
 `genericQuotientEquiv_quotientExpectation`).
 
+The first-strand shift `quotientShift` preserves the normalized quotient trace and
+the GNS norm. It takes each Jones projection to the next one.
+
 ## References
 
 * V. F. R. Jones, *Index for subfactors*, Invent. Math. 72 (1983), 1–25 (tower of positive
@@ -79,6 +82,13 @@ theorem jonesProjection_def (n : ℕ) :
     htr.jonesProjection n =
       (δ : ℂ)⁻¹ • Ideal.Quotient.mk (htr.traceRadical (n + 2)) (e (δ : ℂ) (Fin.last n)) :=
   (rfl)
+omit [Fact (IsSelfAdjoint (δ : ℂ))] in
+/-- The first-strand shift takes the last Jones projection to the next one. -/
+@[simp]
+theorem quotientShift_jonesProjection (n : ℕ) :
+    htr.quotientShift (n + 2) (htr.jonesProjection n) = htr.jonesProjection (n + 1) := by
+  simp [jonesProjection_def, Fin.succ_last]
+
 /-- Every Jones projection is self-adjoint. -/
 theorem isSelfAdjoint_jonesProjection (n : ℕ) :
     IsSelfAdjoint (htr.jonesProjection n) := by
@@ -257,8 +267,8 @@ omit [Fact (IsSelfAdjoint (δ : ℂ))] in
     htr.quotientStarPositiveFunctional_quotientStrandIncl_mul_jonesProjection,
     normalizedQuotientTrace_apply, pow_succ]; ring
 omit [Fact (IsSelfAdjoint (δ : ℂ))] in
-/-- The trace expectation onto the preceding positive Jones quotient closes the last
-strand and reincludes the result. -/
+/-- The trace expectation onto the preceding positive Jones quotient applies
+`quotientExpectation` (last-strand closure scaled by `δ⁻¹`) and reincludes the result. -/
 @[simp] theorem traceExpectation_range_quotientStrandIncl (hδ : δ ∈ jonesLoopParameters)
     (n : ℕ) (x : htr.Quotient (n + 1)) :
     (htr.quotientStrandIncl n).range.traceExpectation
@@ -302,6 +312,20 @@ theorem isometry_quotientStrandIncl (n : ℕ) : Isometry (htr.quotientStrandIncl
 @[simp] theorem norm_quotientStrandIncl (n : ℕ) (x : htr.Quotient n) :
     ‖htr.quotientStrandIncl n x‖ = ‖x‖ := by
   simpa [dist_zero_right] using (htr.isometry_quotientStrandIncl n).dist_eq x 0
+/-- The quotient shift is isometric for the C⋆-norms. -/
+theorem isometry_quotientShift (n : ℕ) : Isometry (htr.quotientShift n) := by
+  have hi : Function.Injective (htr.quotientShiftStarAlgHom n) := by
+    rw [← StarAlgHom.coe_toAlgHom, quotientShiftStarAlgHom_toAlgHom]
+    exact htr.quotientShift_injective n
+      (fun _ ↦ (isUnit_of_mem_jonesLoopParameters hδ.out).mul_right_injective)
+  simpa only [← StarAlgHom.coe_toAlgHom, quotientShiftStarAlgHom_toAlgHom] using
+    NonUnitalStarAlgHom.isometry (htr.quotientShiftStarAlgHom n) hi
+
+/-- Shifting a quotient element preserves its norm. -/
+@[simp]
+theorem norm_quotientShift (n : ℕ) (x : htr.Quotient n) : ‖htr.quotientShift n x‖ = ‖x‖ := by
+  simpa [dist_zero_right] using (htr.isometry_quotientShift n).dist_eq x 0
+
 /-- `quotientExpectation` preserves positivity in the C⋆-algebra spectral order. -/
 theorem quotientExpectation_nonneg {n : ℕ} {y : htr.Quotient (n + 1)} (hy : 0 ≤ y) :
     0 ≤ htr.quotientExpectation n y := by

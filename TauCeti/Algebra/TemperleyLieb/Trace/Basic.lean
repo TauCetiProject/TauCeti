@@ -31,7 +31,8 @@ Existence over commutative rings is proved in `TauCeti.Algebra.TemperleyLieb.Mar
 
 Over any commutative semiring, `IsMarkovTrace.map_strandShift` and its bounded version
 give the same trace scaling for a straight first strand at every loop parameter, including
-zero. The bounded result follows the normal form argument of `IsMarkovTraceUpTo.unique`.
+zero. At depth `N` this holds for `n + 1 ≤ N`, the left Markov rule holds for `n + 2 ≤ N`,
+and reflection preserves the trace at every level up to `N`.
 
 ## Main definitions
 
@@ -169,6 +170,51 @@ theorem map_strandShift (htr : IsMarkovTraceUpTo R δ N tr) {n : ℕ} (hn : n + 
           smul_eq_mul]
         rw [← map_mul, ih (by omega)]
 
+/-- The trace of a shifted element times the first generator equals the original trace. -/
+@[simp]
+theorem map_strandShift_mul_e_zero (htr : IsMarkovTraceUpTo R δ N tr) {n : ℕ}
+    (hn : n + 2 ≤ N) (x : TemperleyLieb R δ (n + 1)) :
+    tr (n + 2) hn (strandShift (n + 1) x * e δ (0 : Fin (n + 1))) =
+      tr (n + 1) (Nat.le_of_succ_le hn) x := by
+  induction n with
+  | zero =>
+    have h : strandShift (R := R) (δ := δ) 1 = strandIncl := hom_ext fun i ↦ Fin.elim0 i
+    simpa only [h, Fin.last_zero] using htr.map_strandIncl_mul_e_last 0 hn x
+  | succ n ih =>
+    suffices tr (n + 3) hn ∘ₗ LinearMap.mulRight R (e δ (0 : Fin (n + 2))) ∘ₗ
+        (strandShift (n + 2)).toLinearMap = tr (n + 2) (Nat.le_of_succ_le hn) by
+      simpa only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply]
+        using LinearMap.congr_fun this x
+    refine LinearMap.ext_on (span_strandIncl_union_strandIncl_mul_e_last_mul_eq_top n) ?_
+    have h₀ : e (n := n + 3) δ (0 : Fin (n + 2)) =
+        strandIncl (e δ (0 : Fin (n + 1))) := by simp
+    rintro _ (⟨a, rfl⟩ | ⟨⟨a, b⟩, rfl⟩)
+    · simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply,
+        strandShift_strandIncl, h₀, ← map_mul, htr.map_strandIncl, ih]
+    · simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply,
+        map_mul, strandShift_strandIncl, strandShift_e, Fin.succ_last, h₀]
+      calc
+        _ = tr (n + 3) hn (strandIncl (strandShift (n + 1) a) * e δ (Fin.last (n + 1)) *
+            strandIncl (strandShift (n + 1) b * e δ (0 : Fin (n + 1)))) := by
+          simp only [map_mul, mul_assoc]
+        _ = tr (n + 2) (Nat.le_of_succ_le hn)
+            (strandShift (n + 1) (a * b) * e δ (0 : Fin (n + 1))) := by
+          rw [htr.map_strandIncl_mul_e_last_mul, map_mul (strandShift _), mul_assoc]
+        _ = _ := by rw [ih, htr.map_strandIncl_mul_e_last_mul]
+
+/-- Reversing the order of the strands preserves a bounded Markov trace. -/
+@[simp]
+theorem map_reflect (htr : IsMarkovTraceUpTo R δ N tr) {n : ℕ} (hn : n ≤ N)
+    (x : TemperleyLieb R δ n) : tr n hn (reflect n x) = tr n hn x := by
+  have h : IsMarkovTraceUpTo R δ N (fun m hm ↦ tr m hm ∘ₗ (reflect m).toLinearMap) := by
+    constructor
+    · intro m hm; simp [htr.map_one]
+    · intro m hm a b; simp [htr.map_mul_comm m hm (reflect m a)]
+    · intro m hm a; simp [htr.map_strandShift]
+    · intro m hm a; simp [htr.map_strandShift_mul_e_zero]
+  simpa only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply] using
+    LinearMap.congr_fun (congrFun₂ (h.unique htr) n hn) x
+
 end IsMarkovTraceUpTo
 
 namespace IsMarkovTrace
@@ -263,43 +309,18 @@ theorem unique {tr' : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R} (htr : IsMa
     (htr' : IsMarkovTrace R δ tr') : tr = tr' :=
   funext fun n ↦ htr.eq_of_isMarkovTraceUpTo (htr'.isMarkovTraceUpTo n) le_rfl
 
-/-- The left Markov property. Capping the new first strand cancels the shift. -/
+/-- The trace of a shifted element times the first generator equals the original trace. -/
 @[simp]
 theorem map_strandShift_mul_e_zero (htr : IsMarkovTrace R δ tr) (n : ℕ)
     (x : TemperleyLieb R δ (n + 1)) :
-    tr (n + 2) (strandShift (n + 1) x * e δ (0 : Fin (n + 1))) = tr (n + 1) x := by
-  induction n with
-  | zero =>
-    have h : strandShift (R := R) (δ := δ) 1 = strandIncl := hom_ext fun i ↦ Fin.elim0 i
-    simpa only [h, Fin.last_zero] using htr.map_strandIncl_mul_e_last 0 x
-  | succ n ih =>
-    suffices tr (n + 3) ∘ₗ LinearMap.mulRight R (e δ (0 : Fin (n + 2))) ∘ₗ
-        (strandShift (n + 2)).toLinearMap = tr (n + 2) by
-      simpa only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply]
-        using LinearMap.congr_fun this x
-    refine LinearMap.ext_on (span_strandIncl_union_strandIncl_mul_e_last_mul_eq_top n) ?_
-    have h₀ : e (n := n + 3) δ (0 : Fin (n + 2)) =
-        strandIncl (e δ (0 : Fin (n + 1))) := by simp
-    rintro _ (⟨a, rfl⟩ | ⟨⟨a, b⟩, rfl⟩)
-    · simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply,
-        strandShift_strandIncl, h₀, ← map_mul, htr.map_strandIncl, ih]
-    · simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, AlgHom.toLinearMap_apply,
-        map_mul, strandShift_strandIncl, strandShift_e, Fin.succ_last, h₀]
-      rw [mul_assoc, ← map_mul, htr.map_strandIncl_mul_e_last_mul, ← mul_assoc, ← map_mul,
-        ih, htr.map_strandIncl_mul_e_last_mul]
+    tr (n + 2) (strandShift (n + 1) x * e δ (0 : Fin (n + 1))) = tr (n + 1) x :=
+  (htr.isMarkovTraceUpTo (n + 2)).map_strandShift_mul_e_zero le_rfl x
 
 /-- Reversing the order of the strands preserves the Markov trace. -/
 @[simp]
 theorem map_reflect (htr : IsMarkovTrace R δ tr) (n : ℕ) (x : TemperleyLieb R δ n) :
-    tr n (reflect n x) = tr n x := by
-  have h : IsMarkovTrace R δ (fun m ↦ tr m ∘ₗ (reflect m).toLinearMap) := by
-    constructor
-    · intro m; simp [htr.map_one]
-    · intro m a b; simp [htr.map_mul_comm m (reflect m a)]
-    · intro m a; simp [htr.map_strandShift]
-    · intro m a; simp [htr.map_strandShift_mul_e_zero]
-  simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply] using
-    LinearMap.congr_fun (congrFun (h.unique htr) n) x
+    tr n (reflect n x) = tr n x :=
+  (htr.isMarkovTraceUpTo n).map_reflect le_rfl x
 
 /-- At loop parameter `0`, every Markov trace vanishes on one or more strands: closing any diagram
 on at least one strand creates at least one loop. -/
