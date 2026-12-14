@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Pseudocharacter.Basic
 import Mathlib.Algebra.MvPolynomial.Rename
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Algebra.MvPolynomial.Rename
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -214,17 +215,6 @@ private theorem eq_mapDomain_crossEmb_iff {n : ℕ} (l : Fin (n + 1) ⊕ Fin n �
     Sum.elim_inl, Sum.elim_inr, Fin.lastCases_last, Fin.lastCases_castSucc]
   tauto
 
-/-- A family of natural numbers summing to `1` is `1` at one index and `0` elsewhere. -/
-private theorem exists_eq_ite_of_sum_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] {f : ι → ℕ}
-    (h : ∑ i, f i = 1) : ∃ k, ∀ i, f i = if i = k then 1 else 0 := by
-  obtain ⟨k, hk⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h.symm ▸ one_ne_zero)
-  have hrest := Finset.add_sum_erase _ f hk.1
-  refine ⟨k, fun i ↦ ?_⟩
-  split_ifs with hik
-  · subst hik
-    omega
-  · exact Finset.sum_eq_zero_iff.mp (by omega) i (Finset.mem_erase.mpr ⟨hik, Finset.mem_univ i⟩)
-
 /-- The exponents `l` whose image under `Xᵤ ↦ Xᵤ`, `Yᵢ ↦ X_last Xᵢ` is the product of all
 variables: the monomial `∏ᵤ Xᵤ`, and the monomials `Yₖ ∏_{i ≠ k} Xᵢ`. -/
 private theorem crossExp_eq_one_iff {n : ℕ} (l : Fin (n + 1) ⊕ Fin n →₀ ℕ) :
@@ -246,7 +236,7 @@ private theorem crossExp_eq_one_iff {n : ℕ} (l : Fin (n + 1) ⊕ Fin n →₀ 
       induction u using Fin.lastCases with
       | last => exact h1
       | cast i => simpa [hr i] using hcs i
-    · obtain ⟨k, hk'⟩ := exists_eq_ite_of_sum_eq_one (f := fun i ↦ l (Sum.inr i)) (by omega)
+    · obtain ⟨k, hk'⟩ := Fintype.exists_eq_ite_of_sum_eq_one (f := fun i ↦ l (Sum.inr i)) (by omega)
       rw [Finset.sum_congr rfl fun i _ ↦ hk' i, Finset.sum_ite_eq'] at hlast
       refine Or.inr ⟨k, (eq_mapDomain_crossEmb_iff l k).mpr
         ⟨by simpa using hlast, fun i ↦ ?_, hk'⟩⟩
