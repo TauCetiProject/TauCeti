@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 
@@ -165,6 +166,25 @@ theorem rademacherELpNorm_eq_eLpNorm_prod [SFinite μ]
   exact (eLpNorm_prod_eq_eLpNorm_eLpNorm
     (aestronglyMeasurable_sum_units_smul_prod d μ hd)).symm
 
+/-- Randomization can be computed by taking the sign-cube seminorm first, for any
+spatial measure and every extended exponent. -/
+theorem rademacherELpNorm_eq_eLpNorm_eLpNorm
+    (hd : ∀ i, AEStronglyMeasurable (d i) μ) :
+    rademacherELpNorm d p μ =
+      eLpNorm (fun ω ↦ eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • d i ω) p
+        (uniformOn Set.univ)) p μ := by
+  classical
+  have hs (ε : ι → ℤˣ) : AEStronglyMeasurable (fun ω ↦ ∑ i, ε i • d i ω) μ :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hd i).const_smul _
+  have h := eLpNorm_eLpNorm_sum_indicator (μ := uniformOn (Set.univ : Set (ι → ℤˣ)))
+    (fun ε ↦ measurableSet_singleton ε) (fun _ _ h ↦ Set.disjoint_singleton.mpr h)
+    (fun ε ↦ (hs ε).eNorm) p
+  simp only [Set.indicator, Set.mem_singleton_iff, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true] at h
+  simp_rw [eLpNorm_eNorm _ (hs _)] at h
+  simpa only [rademacherELpNorm_def,
+    eLpNorm_eNorm _ StronglyMeasurable.of_discrete.aestronglyMeasurable] using h.symm
+
 /-- Flipping the coefficients of a signed sum preserves the Lᵖ seminorm of any observable
 of that sum on the uniform sign cube. No topology on the summands or measurability of the
 observable is needed, since the sign cube is finite and discrete. -/
@@ -188,16 +208,14 @@ theorem rademacherELpNorm_units_smul (δ : ι → ℤˣ) :
 
 /-- Changing each summand's sign separately at almost every spatial point preserves the
 randomized seminorm. The sign choices need not be independent of the spatial variable. -/
-theorem rademacherELpNorm_eq_of_ae_eq_or_eq_neg [SFinite μ] {d' : ι → Ω → E}
+theorem rademacherELpNorm_eq_of_ae_eq_or_eq_neg {d' : ι → Ω → E}
     (hd : ∀ i, AEStronglyMeasurable (d i) μ)
     (hd' : ∀ i, AEStronglyMeasurable (d' i) μ)
     (h : ∀ᵐ ω ∂μ, ∀ i, d' i ω = d i ω ∨ d' i ω = -d i ω) :
     rademacherELpNorm d' p μ = rademacherELpNorm d p μ := by
   classical
-  rw [rademacherELpNorm_eq_eLpNorm_prod _ _ _ hd',
-    rademacherELpNorm_eq_eLpNorm_prod _ _ _ hd,
-    eLpNorm_prod_eq_eLpNorm_eLpNorm_left (aestronglyMeasurable_sum_units_smul_prod d' μ hd'),
-    eLpNorm_prod_eq_eLpNorm_eLpNorm_left (aestronglyMeasurable_sum_units_smul_prod d μ hd)]
+  rw [rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _ hd',
+    rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _ hd]
   apply eLpNorm_congr_ae
   filter_upwards [h] with ω hω
   let δ : ι → ℤˣ := fun i ↦ if d' i ω = d i ω then 1 else -1

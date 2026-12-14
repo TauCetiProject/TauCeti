@@ -68,7 +68,8 @@ private theorem child_sub_eq_or_eq_neg {n : ℕ} (hn : 0 < n) (x : I) :
 
 /-- Randomized finite Petermichl shifts have exactly the randomized seminorm of the
 corresponding Haar sums, at every extended exponent. -/
-theorem rademacherELpNorm_child_sub_haarFun_smul (c : Fin N → E) (p : ℝ≥0∞) :
+theorem rademacherELpNorm_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul
+    (c : Fin N → E) (p : ℝ≥0∞) :
     rademacherELpNorm
       (fun i x ↦ (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i)
       p volume =
@@ -88,65 +89,57 @@ private theorem shift_lpDifferences (c : Fin N → E) (p : ℝ≥0∞) :
     LpDifferences volume (dyadicFiltration.comp (τ := fun n : ℕ ↦ 2 * (n + 1))
       ((monotone_id.add_const 1).const_mul (by norm_num : (0 : ℕ) ≤ 2))) p
       (fun i x ↦ (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i) := by
-  rw [lpDifferences_iff]
-  intro i
-  have hl := (memLp_haarFun 1 (2 * (i.val + 1))).integrable le_rfl
-  have hr := (memLp_haarFun 1 (2 * (i.val + 1) + 1)).integrable le_rfl
-  refine ⟨?_, (ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) (c i)).comp_memLp'
-    ((memLp_haarFun p (2 * (i.val + 1))).sub
-      (memLp_haarFun p (2 * (i.val + 1) + 1))), fun A hA _ ↦ ?_⟩
-  · have hl := (measurable_haarFun_dyadicFiltration (2 * (i.val + 1))).mono
-      (dyadicFiltration.mono (by omega : 2 * (i.val + 1) + 1 ≤ 2 * (i.val + 1 + 1))) le_rfl
-    have hr := measurable_haarFun_dyadicFiltration (2 * (i.val + 1) + 1)
-    exact (hl.sub hr).stronglyMeasurable
-      |>.mono (Filtration.comp_apply dyadicFiltration
-        ((monotone_id.add_const 1).const_mul (by norm_num : (0 : ℕ) ≤ 2)) (i.val + 1)).ge
-      |>.aestronglyMeasurable.smul_const (c i)
-  · refine ⟨(hl.sub hr).smul_const (c i) |>.integrableOn, ?_⟩
-    have hA' := (Filtration.comp_apply dyadicFiltration
-      ((monotone_id.add_const 1).const_mul (by norm_num : (0 : ℕ) ≤ 2)) i.val).le A hA
-    rw [integral_smul_const, integral_sub hl.integrableOn hr.integrableOn,
-      setIntegral_haarFun_eq_zero (n := 2 * (i.val + 1)) (k := 2 * (i.val + 1))
-        (by omega) le_rfl hA',
-      setIntegral_haarFun_eq_zero (n := 2 * (i.val + 1) + 1) (k := 2 * (i.val + 1))
-        (by omega) (by omega) hA', sub_self, zero_smul]
+  have h := lpDifferences_sum_Ico_haarFun_smul
+    ((monotone_id.add_const 1).const_mul (by norm_num : (0 : ℕ) ≤ 2)) (by decide)
+    (fun i k ↦ if k = 2 * (i.val + 1) then c i else -c i) p
+  have he (i : Fin N) (x : I) :
+      (∑ k ∈ Finset.Ico (2 * (i.val + 1)) (2 * (i.val + 1 + 1)),
+        haarFun k x • (if k = 2 * (i.val + 1) then c i else -c i)) =
+      (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i := by
+    have htop : 2 * (i.val + 1 + 1) = 2 * (i.val + 1) + 1 + 1 := by omega
+    rw [htop,
+      Finset.sum_Ico_succ_top (by omega), Nat.Ico_succ_singleton, Finset.sum_singleton]
+    simp [sub_eq_add_neg, add_smul]
+  simpa only [id_eq, he] using h
 
 /-- The upper randomized martingale bound controls the randomization of every finite
 Petermichl shift by the norm of the original Haar sum, with unchanged constant. -/
-theorem rademacherELpNorm_child_sub_haarFun_smul_le {B : ℝ≥0}
+theorem rademacherELpNorm_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul_le {B : ℝ≥0}
     (hB : UMD.RandomBound E true p B) (hp : 1 ≤ p) (hp_top : p ≠ ∞) (c : Fin N → E) :
     rademacherELpNorm
       (fun i x ↦ (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i)
       p volume ≤ B * eLpNorm (fun x ↦ ∑ i, haarFun (i.val + 1) x • c i) p volume := by
-  rw [rademacherELpNorm_child_sub_haarFun_smul]
+  rw [rademacherELpNorm_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul]
   exact hB.le_of_lpDifferences (lpDifferences_haarFun_smul c p) hp hp_top
 
 /-- The lower randomized martingale bound controls the norm of the Petermichl shift by
 the randomized seminorm of the original Haar sum, with unchanged constant. -/
-theorem eLpNorm_sum_child_sub_haarFun_smul_le_rademacherELpNorm {A : ℝ≥0}
+theorem eLpNorm_sum_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul_le_rademacherELpNorm {A : ℝ≥0}
     (hA : UMD.RandomBound E false p A) (hp : 1 ≤ p) (hp_top : p ≠ ∞) (c : Fin N → E) :
     eLpNorm (fun x ↦ ∑ i,
       (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i) p volume ≤
       A * rademacherELpNorm (fun i x ↦ haarFun (i.val + 1) x • c i) p volume := by
   have h := hA.le_of_lpDifferences (shift_lpDifferences c p) hp hp_top
-  simpa only [Bool.false_eq_true, ↓reduceIte, rademacherELpNorm_child_sub_haarFun_smul] using h
+  simpa only [Bool.false_eq_true, ↓reduceIte,
+    rademacherELpNorm_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul] using h
 
 /-- The finite Petermichl Haar shift is bounded by the product of the lower and upper
 randomized martingale bounds. Both constants use real signs. -/
-theorem eLpNorm_sum_child_sub_haarFun_smul_le {A B : ℝ≥0}
+theorem eLpNorm_sum_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul_le {A B : ℝ≥0}
     (hA : UMD.RandomBound E false p A) (hB : UMD.RandomBound E true p B)
     (hp : 1 ≤ p) (hp_top : p ≠ ∞) (c : Fin N → E) :
     eLpNorm (fun x ↦ ∑ i,
       (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i) p volume ≤
       (A * B : ℝ≥0) * eLpNorm (fun x ↦ ∑ i, haarFun (i.val + 1) x • c i) p volume := by
-  have hl := eLpNorm_sum_child_sub_haarFun_smul_le_rademacherELpNorm hA hp hp_top c
+  have hl := eLpNorm_sum_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul_le_rademacherELpNorm
+    hA hp hp_top c
   have hu := hB.le_of_lpDifferences (lpDifferences_haarFun_smul c p) hp hp_top
   exact hl.trans (by simpa only [↓reduceIte, ENNReal.coe_mul, mul_assoc]
     using mul_le_mul' (le_refl (A : ℝ≥0∞)) hu)
 
 /-- On mean-zero Bochner inputs, every ordered finite Petermichl shift of the Haar
 coefficients is bounded by the input seminorm times the two randomized constants. -/
-theorem eLpNorm_sum_child_sub_haarFun_smul_haarCoeff_le {A B : ℝ≥0}
+theorem eLpNorm_sum_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul_haarCoeff_le {A B : ℝ≥0}
     (hA : UMD.RandomBound E false p A) (hB : UMD.RandomBound E true p B)
     (hp : 1 ≤ p) (hp_top : p ≠ ∞) {f : I → E} (hf : MemLp f p)
     (hmean : ∫ x, f x = 0) (N : ℕ) :
@@ -158,7 +151,8 @@ theorem eLpNorm_sum_child_sub_haarFun_smul_haarCoeff_le {A B : ℝ≥0}
     rw [Fin.sum_univ_eq_sum_range (fun i ↦ haarFun (i + 1) x • haarCoeff f (i + 1)),
       Finset.sum_range_succ']
     simp [hmean]
-  refine (eLpNorm_sum_child_sub_haarFun_smul_le hA hB hp hp_top _).trans ?_
+  refine (eLpNorm_sum_haarFun_two_mul_sub_haarFun_two_mul_add_one_smul_le
+    hA hB hp hp_top _).trans ?_
   simp_rw [he]
   exact mul_le_mul' le_rfl (eLpNorm_sum_range_haarFun_smul_haarCoeff_le hp hf _)
 
