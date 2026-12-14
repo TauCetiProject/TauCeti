@@ -55,8 +55,10 @@ are not sums of squares (`TauCeti.motzkin`, `TauCeti.choiLamS`, `TauCeti.robinso
   variables that is not a sum of squares are those outside his positive cases `n ≤ 2`, `d ≤ 1` and
   `(n, d) = (3, 2)`.
 * `(x² + y²) (x⁴ − x²y² + y⁴) = x⁶ + y⁶` is a Pólya certificate for the even positive definite form
-  `x⁴ − x²y² + y⁴`. No `(x² + y²)^N (x² − 2y²)` is a sum of squares, and the even nonnegative
-  Motzkin form `f(x², y², z²)` gives no Pólya certificate, because `f` vanishes on the simplex.
+  `x⁴ − x²y² + y⁴`. No `(x² + y²)^N (x² − 2y²)` is a sum of squares. The even nonnegative Motzkin
+  form `f(x², y², z²)` does not satisfy the hypothesis of Pólya's theorem: `f` vanishes at the point
+  `(1/3, 1/3, 1/3)` of the simplex, so no `(u + v + w)^N f` has all its coefficients of degree
+  `N + 3` positive.
 
 ## References
 
@@ -196,11 +198,7 @@ example : (X 0 ^ 2 - 2 * X 0 * X 1 + 2 * X 1 ^ 2 - 2 * X 1 + 1 : MvPolynomial (F
     ∑ i : Fin 3, ∑ j : Fin 3,
       monomial (![0, single 0 1, single 1 1] i + ![0, single 0 1, single 1 1] j)
         (!![1, 0, -1; 0, 1, -1; -1, -1, 2] i j) := by
-  have h (i j : Fin 2) (r : ℝ) : monomial (single i 1 + single j 1) r = C r * X i * X j := by
-    simp [X, C_mul_monomial, monomial_mul_monomial]
-  have h' (i : Fin 2) (r : ℝ) : monomial (single i 1) r = C r * X i := by
-    simp [X, C_mul_monomial]
-  simp [Fin.sum_univ_three, h, h', map_ofNat C 2]
+  simp [Fin.sum_univ_three, monomial_add_single, ← C_mul_X_pow_eq_monomial, map_ofNat C 2]
   ring
 
 /-- The Gram matrix `[[1, 0, −1], [0, 1, −1], [−1, −1, 2]]` has the eigenvalues `0`, `1` and `3`:
@@ -417,11 +415,14 @@ example (N : ℕ) :
   set f : MvPolynomial (Fin 3) ℝ := X 0 ^ 2 * X 1 + X 0 * X 1 ^ 2 - 3 * X 0 * X 1 * X 2 + X 2 ^ 3
   refine ⟨by simp [f, motzkinForm_def, map_ofNat (expand 2) 3]; ring, fun hpos ↦ ?_⟩
   have hf : f.IsHomogeneous 3 := by
-    have h (a b c : ℕ) : (X 0 ^ a * X 1 ^ b * X 2 ^ c : MvPolynomial (Fin 3) ℝ).IsHomogeneous
-        (a + b + c) :=
-      ((isHomogeneous_X_pow _ _).mul (isHomogeneous_X_pow _ _)).mul (isHomogeneous_X_pow _ _)
-    convert (((h 2 1 0).add (h 1 2 0)).sub ((h 1 1 1).C_mul 3)).add (h 0 0 3) using 1
-    simp only [f, pow_zero, mul_one, one_mul, map_ofNat]
+    have h : (X 0 ^ 2 * X 1 + X 0 * X 1 ^ 2 - C 3 * (X 0 * X 1 * X 2) + X 2 ^ 3 :
+        MvPolynomial (Fin 3) ℝ).IsHomogeneous 3 :=
+      ((((isHomogeneous_X_pow 0 2).mul (isHomogeneous_X ℝ 1)).add
+        ((isHomogeneous_X ℝ 0).mul (isHomogeneous_X_pow 1 2))).sub
+        ((((isHomogeneous_X ℝ 0).mul (isHomogeneous_X ℝ 1)).mul (isHomogeneous_X ℝ 2)).C_mul 3)).add
+        (isHomogeneous_X_pow 2 3)
+    convert h using 2
+    simp only [map_ofNat]
     ring
   set g := (∑ i, X i : MvPolynomial (Fin 3) ℝ) ^ N * f
   have hg : g.IsHomogeneous (N + 3) := by
