@@ -90,33 +90,14 @@ singular cohomology group `H¹(E / L; M)` is the group of homomorphisms `L → M
 its Kronecker pairing with the first homology `H₁(E / L; ℤ) = L`. -/
 def orbitRelQuotientFirstCohomologyEquiv :
     (TopCat.of (AddAction.orbitRel.Quotient L E)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M 1
-      ≃+ (L →+ M) where
-  toFun α := (((TopCat.of (AddAction.orbitRel.Quotient L E)).singularKronecker ℤ 1 α).hom ∘ₗ
-    (firstHomologyEquiv L).symm.toLinearMap).toAddMonoidHom
-  invFun χ := ((TopCat.of (AddAction.orbitRel.Quotient L E)).singularKroneckerEquivOne M).symm
-    (ModuleCat.ofHom (intLinearMapAddEquivAddMonoidHom.symm χ ∘ₗ
-      (firstHomologyEquiv L).toLinearMap))
-  left_inv α := ((TopCat.of (AddAction.orbitRel.Quotient L E)).singularKroneckerEquivOne
-      M).injective <| by
-    refine (LinearEquiv.apply_symm_apply _ _).trans ?_
-    rw [TopCat.singularKroneckerEquivOne_apply]
-    ext c
-    exact (intLinearMapAddEquivAddMonoidHom_symm_apply_apply _ _).trans
-      (congrArg ((TopCat.of (AddAction.orbitRel.Quotient L E)).singularKronecker ℤ 1 α).hom
-        ((firstHomologyEquiv L).symm_apply_apply c))
-  right_inv χ := by
-    ext l
-    have h := congr(ModuleCat.Hom.hom $(LinearEquiv.apply_symm_apply
-      ((TopCat.of (AddAction.orbitRel.Quotient L E)).singularKroneckerEquivOne M)
-      (ModuleCat.ofHom (intLinearMapAddEquivAddMonoidHom.symm χ ∘ₗ
-        (firstHomologyEquiv L).toLinearMap)))
-      ((firstHomologyEquiv L).symm l))
-    rw [TopCat.singularKroneckerEquivOne_apply] at h
-    exact h.trans ((intLinearMapAddEquivAddMonoidHom_symm_apply_apply χ _).trans
-      (congrArg χ ((firstHomologyEquiv L).apply_symm_apply l)))
-  map_add' α β := by
-    ext l
-    simp
+      ≃+ (L →+ M) :=
+  -- `LinearEquiv.toAddEquiv` would synthesize `AddCommGroup.toIntModule` on the `Hom` group, not
+  -- the `ModuleCat.Hom.instModule` of its type; the structure instance takes the fields directly
+  AddEquiv.trans
+    { (TopCat.of (AddAction.orbitRel.Quotient L E)).singularKroneckerEquivOne M with } <|
+    ModuleCat.homAddEquiv.trans <|
+      ((firstHomologyEquiv L).arrowCongrAddEquiv (LinearEquiv.refl ℤ M)).trans
+        intLinearMapAddEquivAddMonoidHom
 
 /-- The homomorphism of a class `α ∈ H¹(E / L; M)` takes `l ∈ L` to the Kronecker pairing of `α`
 with the homology class corresponding to `l`. -/
@@ -125,8 +106,14 @@ theorem orbitRelQuotientFirstCohomologyEquiv_apply
       ℤ M 1) (l : L) :
     L.orbitRelQuotientFirstCohomologyEquiv M α l =
       (TopCat.of (AddAction.orbitRel.Quotient L E)).singularKronecker ℤ 1 α
-        (L.orbitRelQuotientFirstHomologyEquiv.symm l) :=
-  (rfl)
+        (L.orbitRelQuotientFirstHomologyEquiv.symm l) := by
+  simp only [orbitRelQuotientFirstCohomologyEquiv, AddEquiv.trans_apply, AddEquiv.coe_mk,
+    Equiv.coe_fn_mk, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
+    TopCat.singularKroneckerEquivOne_apply, ModuleCat.homAddEquiv_apply,
+    LinearEquiv.arrowCongrAddEquiv_apply, LinearEquiv.refl_toLinearMap, LinearMap.id_comp,
+    intLinearMapAddEquivAddMonoidHom_apply_apply, LinearMap.coe_comp, Function.comp_apply]
+  -- `firstHomologyEquiv` is `orbitRelQuotientFirstHomologyEquiv` on a restated source
+  rfl
 
 /-- The Kronecker pairing of the class of a homomorphism `χ : L → M` with a homology class `c` is
 `χ` evaluated at the element of `L` corresponding to `c`. -/
