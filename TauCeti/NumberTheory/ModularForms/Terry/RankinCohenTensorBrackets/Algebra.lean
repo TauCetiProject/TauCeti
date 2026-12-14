@@ -7,6 +7,13 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.RankinCohenTensorBrackets.Core
 
+/-!
+# Algebraic properties of Rankin–Cohen tensor brackets
+
+This file proves covariance, growth endpoints, bilinearity, symmetry, and compatibility with
+rectangular linear maps for the all-order bracket defined from ordinary normalized derivatives.
+-/
+
 @[expose] public noncomputable section
 
 open Asymptotics Complex Filter Function Matrix.SpecialLinearGroup ModularForm UpperHalfPlane
@@ -76,7 +83,7 @@ theorem rawAnomalyCoefficient_eq_common_mul_kernel (k l n i j r : ℕ)
   have hscomp : n - i - j - (r - i) = n - r - j := by omega
   have hsign : (-1 : ℂ) ^ r = (-1 : ℂ) ^ i * (-1 : ℂ) ^ (r - i) := by
     calc
-      (-1 : ℂ) ^ r = (-1 : ℂ) ^ (i + (r - i)) := by congr 1 <;> omega
+      (-1 : ℂ) ^ r = (-1 : ℂ) ^ (i + (r - i)) := by congr 1; omega
       _ = (-1 : ℂ) ^ i * (-1 : ℂ) ^ (r - i) := pow_add _ _ _
   rw [rawAnomalyCoefficient, coefficient,
     jetAnomalyCoefficient_eq_factorial_div k hk hir,
@@ -159,7 +166,7 @@ theorem totalAnomalyCoefficient_eq_zero_of_lt_left (k l n j : ℕ) {i : ℕ} (hn
 theorem totalAnomalyCoefficient_eq_zero_of_lt_right (k l n i : ℕ) {j : ℕ} (hnj : n < j) :
     totalAnomalyCoefficient k l n i j = 0 := by
   apply Finset.sum_eq_zero
-  intro r hr
+  intro r _hr
   apply rawAnomalyCoefficient_eq_zero_of_lt_right
   omega
 
@@ -227,16 +234,16 @@ theorem sum_expansions_eq_sum_totalAnomalyCoefficient (k l n : ℕ) (γ : SL(2, 
             coefficient k l n r * jetSlashExpansionTerm k r i γ F τ *
               jetSlashExpansionTerm l (n - r) j γ G τ := by
       apply Finset.sum_congr rfl
-      intro i hi
+      intro i _hi
       rw [Finset.sum_comm]
     _ = ∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1),
           ∑ r ∈ Finset.range (n + 1),
             rawAnomalyCoefficient k l n i j r * slashAnomaly γ τ ^ (n - i - j) *
               jet i F τ * jet j G τ := by
       apply Finset.sum_congr rfl
-      intro i hi
+      intro i _hi
       apply Finset.sum_congr rfl
-      intro j hj
+      intro j _hj
       apply Finset.sum_congr rfl
       intro r hr
       exact coefficient_mul_jetSlashExpansionTerm_mul k l n i j r
@@ -245,9 +252,9 @@ theorem sum_expansions_eq_sum_totalAnomalyCoefficient (k l n : ℕ) (γ : SL(2, 
         totalAnomalyCoefficient k l n i j * slashAnomaly γ τ ^ (n - i - j) *
           jet i F τ * jet j G τ := by
       apply Finset.sum_congr rfl
-      intro i hi
+      intro i _hi
       apply Finset.sum_congr rfl
-      intro j hj
+      intro j _hj
       rw [totalAnomalyCoefficient, Finset.sum_mul, Finset.sum_mul, Finset.sum_mul]
 
 /-- The order-`n` Rankin–Cohen bracket, valued in the native tensor product `V ⊗[ℂ] W`. -/
@@ -335,7 +342,7 @@ theorem tensorProductBasis_coord_bracket
   rw [bracket, scalarBracket_apply]
   simp only [map_sum, map_smul]
   apply Finset.sum_congr rfl
-  intro r hr
+  intro r _hr
   change coefficient k l n r •
       ((b.tensorProduct c).repr (jet r F τ ⊗ₜ[ℂ] jet (n - r) G τ) (i, j)) =
     coefficient k l n r * jet r (fun z ↦ b.coord i (F z)) τ *
@@ -350,7 +357,7 @@ theorem tensorProductBasis_coord_bracket
   change jet r (fun z ↦ b.coord i (F z)) τ = b.coord i (jet r F τ) at hL
   change jet (n - r) (fun z ↦ c.coord j (G z)) τ = c.coord j (jet (n - r) G τ) at hM
   rw [hL, hM]
-  simp [L, M]
+  simp
   ring
 
 /-- Function-level form of `scalarBracket_apply`. -/
@@ -440,7 +447,7 @@ theorem scalarBracket_isZeroAtImInfty (k l n : ℕ) {F G : ℍ → ℂ}
     | zero => simpa only [jet_zero] using h
     | succ r => exact isZeroAtImInfty_jet_succ hG hBG r
   rw [scalarBracket_eq_sum]
-  exact Submodule.sum_mem (Filter.zeroAtFilterSubmodule ℂ atImInfty) fun r hr ↦ by
+  exact Submodule.sum_mem (Filter.zeroAtFilterSubmodule ℂ atImInfty) fun r _hr ↦ by
     rcases hzero with hzeroF | hzeroG
     · exact ((hZF r hzeroF).mul_boundedAtFilter
         (isBoundedAtImInfty_jet hG hBG (n - r))).smul (coefficient k l n r)
@@ -523,7 +530,7 @@ theorem slash_scalarBracket_eq_expansions_slash (k l n : ℕ) (hk : 0 < k) (hl :
           jetSlashExpansion l (n - r) γ (slash (l : ℤ) γ G)) := by
   rw [slash_scalarBracket_eq_sum]
   apply Finset.sum_congr rfl
-  intro r hr
+  intro r _hr
   rw [slash_jet_eq_jetSlashExpansion_slash k r hk γ hF,
     slash_jet_eq_jetSlashExpansion_slash l (n - r) hl γ hG]
 
@@ -554,13 +561,13 @@ theorem sum_totalAnomalyCoefficient_eq_scalarBracket_apply (k l n : ℕ)
         totalAnomalyCoefficient k l n i (n - i) *
           slashAnomaly γ τ ^ (n - i - (n - i)) * jet i F τ * jet (n - i) G τ := by
       apply Finset.sum_eq_single (n - i)
-      · intro j hj hji
+      · intro j _hj hji
         by_cases hjlt : j < n - i
         · rw [totalAnomalyCoefficient_eq_zero_of_lt_add k l n i j hk hl (by omega)]
           simp
         · rw [totalAnomalyCoefficient_eq_zero_of_lt_sum k l n i j (by omega)]
           simp
-      · simp [hin]
+      · simp
     _ = coefficient k l n i * jet i F τ * jet (n - i) G τ := by
       rw [totalAnomalyCoefficient_diagonal k l n i hin]
       simp
@@ -754,7 +761,7 @@ theorem bracket_smul_left_of_jet_smul [NormedAddCommGroup V] [NormedSpace ℂ V]
   funext τ
   simp only [bracket, Pi.smul_apply, Finset.smul_sum]
   apply Finset.sum_congr rfl
-  intro r hr
+  intro r _hr
   rw [congrFun (hjet r) τ]
   simp [TensorProduct.smul_tmul', smul_smul, mul_comm]
 
@@ -767,7 +774,7 @@ theorem bracket_smul_right_of_jet_smul [NormedAddCommGroup V] [NormedSpace ℂ V
   funext τ
   simp only [bracket, Pi.smul_apply, Finset.smul_sum]
   apply Finset.sum_congr rfl
-  intro r hr
+  intro r _hr
   rw [congrFun (hjet (n - r)) τ]
   simp [TensorProduct.tmul_smul, smul_smul, mul_comm]
 
@@ -820,7 +827,7 @@ theorem map_bracket_of_map_jet [NormedAddCommGroup V] [NormedSpace ℂ V]
   funext τ
   simp only [bracket, map_sum, map_smul, TensorProduct.map_tmul]
   apply Finset.sum_congr rfl
-  intro r hr
+  intro r _hr
   rw [congrFun (hA r) τ, congrFun (hB (n - r)) τ]
 
 /-- Actual rectangular compatibility for continuous linear maps on holomorphic Banach-valued

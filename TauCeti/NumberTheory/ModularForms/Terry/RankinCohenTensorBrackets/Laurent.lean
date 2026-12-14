@@ -7,14 +7,21 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.RankinCohenTensorBrackets.Growth
 
+/-!
+# Laurent expansions of Rankin–Cohen tensor brackets
+
+This file proves the actual normally convergent paired expansion, carried coefficient formula, and
+explicit lower cutoff for the all-order bracket.
+-/
+
 @[expose] public noncomputable section
 
 open Asymptotics Complex Filter Function Matrix.SpecialLinearGroup ModularForm UpperHalfPlane
 open scoped Manifold MatrixGroups ModularForm TensorProduct Topology
 
-namespace TauCeti.RankinCohen
+namespace HasSum
 
-variable {V W V' W' T : Type*}
+variable {V W T : Type*}
 
 /-! ## Infinite sums under continuous bilinear maps -/
 
@@ -22,7 +29,7 @@ variable {V W V' W' T : Type*}
 series.  Tensor coordinates below are an instance of this general result; formulating the analytic
 lemma this way avoids imposing a second, non-definitional module structure on the native algebraic
 tensor product. -/
-theorem HasSum.map₂_of_summable
+theorem map₂_of_summable
     [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
     [NormedAddCommGroup T] [NormedSpace ℂ T]
@@ -43,6 +50,12 @@ theorem HasSum.map₂_of_summable
   have hsum : B x y = ∑' z : ι × κ, B (f z.1) (g z.2) := houter.unique hfiber
   rw [← hsum] at hall
   exact hall
+
+end HasSum
+
+namespace TauCeti.RankinCohen
+
+variable {V W V' W' T : Type*}
 
 /-! ## Shifted Laurent coefficients at an arbitrary strict width -/
 
@@ -291,7 +304,7 @@ theorem shiftedLaurentPairedSummand_eq_zero_of_not_mem
     shiftedLaurentPairedSummand a b k l n A B B₂ p m = 0 := by
   rw [shiftedLaurentPairedSummand]
   apply Finset.sum_eq_zero
-  intro r hr
+  intro r _hr
   by_cases hmF : nF ≤ m
   · have hm' : ¬(nF ≤ m ∧ m ≤ p - shiftCarry a b - nG) := by
       simpa only [Finset.mem_Icc] using hm
@@ -327,7 +340,7 @@ theorem shiftedLaurentSummand_eq_zero_of_not_mem
     shiftedLaurentSummand a b k l n A B p m = 0 := by
   rw [shiftedLaurentSummand]
   apply Finset.sum_eq_zero
-  intro r hr
+  intro r _hr
   by_cases hmF : nF ≤ m
   · have hm' : ¬(nF ≤ m ∧ m ≤ p - shiftCarry a b - nG) := by
       simpa only [Finset.mem_Icc] using hm
@@ -405,7 +418,7 @@ theorem exists_compactMajorant_shiftedLaurentPairedDoubleTerm
                 shiftedLaurentTerm b B z.2 τ)‖ := norm_sum_le _ _
       _ ≤ ∑ r ∈ Finset.range (n + 1), ‖coefficient k l n r‖ * Mr r z := by
         apply Finset.sum_le_sum
-        intro r hr
+        intro r _hr
         rw [norm_smul]
         exact mul_le_mul_of_nonneg_left (hMr_bound r z τ hτ) (norm_nonneg _)
       _ = M z := rfl
@@ -473,7 +486,7 @@ theorem shiftedLaurentPairedDoubleTerm_reindex
   simp only [shiftedLaurentPairedDoubleTerm, shiftedLaurentTerm,
     shiftedLaurentPairedSummand, continuousBilinearToLinear, Finset.smul_sum]
   apply Finset.sum_congr rfl
-  intro r hr
+  intro r _hr
   simp only [ContinuousLinearMap.map_smul, smul_smul, ← hexp]
   ring_nf
   simp
@@ -497,7 +510,7 @@ theorem hasSum_shiftedLaurentPairedDoubleTerm
         B₂ (shiftedFrequency h a z.1 ^ r • shiftedLaurentTerm a A z.1 τ)
           (shiftedFrequency h b z.2 ^ (n - r) • shiftedLaurentTerm b B z.2 τ))
       (coefficient k l n r • B₂ (jet r F τ) (jet (n - r) G τ)) := by
-    intro r hr
+    intro r _hr
     exact (HasSum.map₂_of_summable B₂ (HF.hasSum_jet r τ) (HG.hasSum_jet (n - r) τ)
       (HF.summable_map₂_jetTerm HG B₂ r (n - r) τ)).const_smul _
   simpa [shiftedLaurentPairedDoubleTerm, bracket, continuousBilinearToLinear] using
@@ -591,7 +604,7 @@ theorem exists_compactMajorant_shiftedLaurentPairedOutputTerm
       simp [shiftedLaurentPairedOutputTerm, shiftedLaurentTerm,
         shiftedLaurentPairedCoefficient, Finset.smul_sum]]
     apply Finset.sum_congr rfl
-    intro m hm
+    intro m _hm
     exact (shiftedLaurentPairedDoubleTerm_reindex
       a b k l n A B B₂ p m τ HF.width_pos).symm
   rw [hout]
@@ -601,10 +614,10 @@ theorem exists_compactMajorant_shiftedLaurentPairedOutputTerm
           (m, p - shiftCarry a b - m) τ‖ := norm_sum_le _ _
     _ ≤ ∑ m ∈ Finset.Icc nF (p - shiftCarry a b - nG), M (p, m) := by
       apply Finset.sum_le_sum
-      intro m hm
+      intro m _hm
       exact hM_bound p m τ hτ
     _ ≤ ∑' m : ℤ, M (p, m) :=
-      (hM_fiber p).sum_le_tsum _ fun m hm ↦ hM_nonneg (p, m)
+      (hM_fiber p).sum_le_tsum _ fun m _hm ↦ hM_nonneg (p, m)
     _ = N p := rfl
 
 /-- The convolution has the explicit unnormalised lower cutoff `n₀,F+n₀,G`; after

@@ -7,6 +7,12 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.RankinCohenTensorBrackets.Algebra
 
+/-!
+# Growth of Rankin–Cohen tensor brackets
+
+This file establishes the all-cusp growth, boundedness, and cuspidality endpoints for the bracket.
+-/
+
 @[expose] public noncomputable section
 
 open Asymptotics Complex Filter Function Matrix.SpecialLinearGroup ModularForm UpperHalfPlane

@@ -269,7 +269,7 @@ private theorem norm_normalizedDeriv_le [NormedAddCommGroup V] [NormedSpace ℂ 
     Complex.norm_deriv_le_of_forall_mem_sphere_norm_le h2
       (hF.diffContOnCl_ball fun w hw ↦ h2.trans_le (him w hw)) hbd
   have hnorm : ‖(2 * (Real.pi : ℂ) * I)⁻¹‖ = (2 * Real.pi)⁻¹ := by
-    simp [norm_inv, norm_mul, abs_of_pos Real.pi_pos]
+    simp [norm_inv, abs_of_pos Real.pi_pos]
   calc
     ‖normalizedDeriv F z‖ = (2 * Real.pi)⁻¹ * ‖deriv (F ∘ ofComplex) (z : ℂ)‖ := by
       rw [normalizedDeriv, fderiv_apply_one_eq_deriv, norm_smul, hnorm]
@@ -288,7 +288,7 @@ theorem isZeroAtImInfty_normalizedDeriv [NormedAddCommGroup V] [NormedSpace ℂ 
   intro ε hε
   refine ⟨max (2 * A) (M / (Real.pi * ε)), fun z hz ↦ ?_⟩
   obtain ⟨hzA, hzε⟩ := max_le_iff.mp hz
-  have hM : 0 ≤ M := (norm_nonneg _).trans (hMA z (by linarith [z.im_pos]))
+  have _hM : 0 ≤ M := (norm_nonneg _).trans (hMA z (by linarith [z.im_pos]))
   refine (norm_normalizedDeriv_le hF fun w hw ↦ hMA w (by linarith)).trans ?_
   rw [div_le_iff₀ (by positivity)]
   nlinarith [(div_le_iff₀ (show (0 : ℝ) < Real.pi * ε by positivity)).mp hzε]
@@ -487,7 +487,7 @@ theorem sum_anomalyKernel (s : ℕ) :
 /-- In particular no strictly positive anomaly degree survives. -/
 theorem sum_anomalyKernel_of_pos {s : ℕ} (hs : 0 < s) :
     ∑ q ∈ Finset.range (s + 1), anomalyKernel s q = 0 := by
-  rw [sum_anomalyKernel, if_neg hs.ne']
+  simp [sum_anomalyKernel, hs.ne']
 
 /-- A binomial coefficient in `ℂ`, in the factorial form used to factor the raw jet anomaly
 coefficient. -/
@@ -622,7 +622,7 @@ theorem vectorJetSlashExpansion_comp_continuousLinearMap
   funext τ
   simp only [vectorJetSlashExpansion, map_sum, map_smul]
   apply Finset.sum_congr rfl
-  intro i hi
+  intro i _hi
   rw [congrFun (jet_comp_continuousLinearMap L hF i) τ]
 
 @[simp]
@@ -645,7 +645,7 @@ theorem jetSlashExpansion_eq_sum_range_of_le (k : ℕ) {r n : ℕ} (hrn : r ≤ 
   symm
   rw [add_eq_left]
   apply Finset.sum_eq_zero
-  intro q hq
+  intro q _hq
   funext τ
   simp only [jetSlashExpansionTerm, Pi.smul_apply, smul_eq_mul]
   rw [jetAnomalyCoefficient_eq_zero_of_lt k (by omega)]
@@ -719,7 +719,7 @@ private theorem jetSlashExpansionTerm_succ_zero (k r : ℕ) (γ : SL(2, ℤ)) (F
   rw [jetSlashExpansionTerm, jetAnomalyCoefficient_succ_zero k r]
   simp only [Pi.smul_apply, smul_eq_mul, Nat.sub_zero]
   rw [jetSlashExpansionLow]
-  simp only [Pi.mul_apply, Pi.pow_apply, Nat.sub_zero, Nat.zero_add, jet_zero]
+  simp only [Pi.mul_apply, Pi.pow_apply, Nat.sub_zero, jet_zero]
   rw [pow_succ']
   ring
 
@@ -764,7 +764,7 @@ theorem jetSlashExpansion_succ (k r : ℕ) (hk : 0 < k) (γ : SL(2, ℤ))
     ∑ i ∈ Finset.range (r + 1), jetSlashExpansionTerm k r i γ F by rfl]
   rw [normalizedDerivOfComplex_finset_sum (Finset.range (r + 1))
     (fun i ↦ jetSlashExpansionTerm k r i γ F)
-    (fun i hi ↦ jetSlashExpansionTerm_mdifferentiable k r i γ hF)]
+    (fun i _hi ↦ jetSlashExpansionTerm_mdifferentiable k r i γ hF)]
   funext τ
   simp only [Finset.sum_apply, Pi.add_apply]
   rw [Finset.mul_sum, ← Finset.sum_add_distrib]
