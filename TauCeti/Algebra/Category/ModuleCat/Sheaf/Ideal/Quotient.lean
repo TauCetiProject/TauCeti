@@ -21,17 +21,21 @@ a sheaf in general; its sheafification is the quotient sheaf `R ⧸ N`
 
 The projection is the cokernel of `N` among sheaves of commutative rings:
 
-* its ideal kernel is exactly `N` (`SheafOfModules.Submodule.idealKernel_toQuotient`), so a section
-  of `R` maps to zero in `R ⧸ N` exactly when it is a section of `N`;
-* it is locally surjective (`SheafOfModules.Submodule.isLocallySurjective_toQuotient`);
+* when the rings live in the universe of the site and the forgetful functor of commutative rings
+  preserves sheafification (for instance on a topological space), its ideal kernel is exactly `N`
+  (`SheafOfModules.Submodule.idealKernel_toQuotient`), so a section of `R` maps to zero in
+  `R ⧸ N` exactly when it is a section of `N`;
+* under the same hypotheses, it is locally surjective
+  (`SheafOfModules.Submodule.isLocallySurjective_toQuotient`);
 * a morphism `φ : R ⟶ S` to a sheaf of commutative rings whose ideal kernel contains `N` factors
   uniquely through it (`SheafOfModules.Submodule.quotientLift`, `toQuotient_quotientLift`,
   `quotient_hom_ext`).
 
-On a topological space the quotient sheaf is the structure sheaf of the closed subspace cut out by
-`N` (`AlgebraicGeometry.LocallyRingedSpace.quotient`); for an ideal of definition `𝒥` of a formal
-scheme `X`, it is the structure sheaf `O_X ⧸ 𝒥` of the quotient `X_𝒥` on the underlying space
-of `X`.
+When `R` is the structure sheaf of a locally ringed space and `N` is proper over every nonempty
+open set, the quotient sheaf is the structure sheaf of the closed subspace cut out by `N`
+(`AlgebraicGeometry.LocallyRingedSpace.quotient`); for an ideal of definition `𝒥` of a formal
+scheme `X`, which is always proper over every nonempty open set, it is the structure sheaf
+`O_X ⧸ 𝒥` of the quotient `X_𝒥` on the underlying space of `X`.
 
 ## References
 
