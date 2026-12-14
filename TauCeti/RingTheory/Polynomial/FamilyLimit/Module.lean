@@ -5,9 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+public import Mathlib.Topology.Algebra.LinearTopology
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.RingTheory.AdjoinRoot.Module
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
+-- Proof-only: summability in a complete nonarchimedean group.
+import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
+import TauCeti.Topology.Discrete
 
 /-!
 # Inverse limits of module quotients along a family of polynomials
@@ -32,6 +40,16 @@ For an `R`-module `M`, Mathlib's polynomial module `M[q] = PolynomialModule R M`
 products of cyclotomic polynomials of orders in a set `S`, this is Habiro's completion `M[q]^S` of
 the polynomial module, `TauCeti.CycloCompletionModule R S M`.
 
+The limit carries the inverse-limit topology, induced from the product of the discrete quotients
+`N/(g i)N`. For it the limit is a complete Hausdorff topological additive group, the projections are
+locally constant, and the action of the limit ring is continuous. The finite intersections of the
+kernels of the projections form a basis of neighborhoods of `0`. As these kernels are submodules
+over `R[X]` and over the limit ring, the topology is linear over both, and the limit is a
+nonarchimedean group. So a family in the limit is summable exactly when, for every index `i`, all
+but finitely many of its members vanish modulo `g i`. When the family is directed for
+divisibility, the kernels of the single projections already form such a basis, and the image of
+`N` is dense.
+
 ## Main definitions
 
 * `TauCeti.polyFamilyModuleCompat g N`: the submodule of compatible families in `∏ i, N/(g i)N`.
@@ -41,6 +59,8 @@ the polynomial module, `TauCeti.CycloCompletionModule R S M`.
   family of linear maps into the quotients.
 * `TauCeti.PolyFamilyLimitModule.of g N`: the map `N → lim_i N/(g i)N` sending an element to its
   family of residues.
+* `TauCeti.PolyFamilyLimitModule.instTopologicalSpace g N`: the inverse-limit topology, induced from
+  the product of the discrete quotients `N/(g i)N`.
 * For a commutative ring `R`, the `TauCeti.PolyFamilyLimit g`-module structure on
   `TauCeti.PolyFamilyLimitModule g N`, built from the action of `AdjoinRoot (g i) = R[X]/(g i)` on
   `N/(g i)N`.
@@ -57,6 +77,19 @@ the polynomial module, `TauCeti.CycloCompletionModule R S M`.
   `TauCeti.PolyFamilyLimitModule.liftCompatLinearMap_unique`: the universal property of the
   inverse limit.
 * `TauCeti.PolyFamilyLimitModule.proj_surjective`: every projection is surjective.
+* `TauCeti.isClosed_polyFamilyModuleCompat`: the compatible families are closed in the product of
+  the discrete quotients, so the limit is complete.
+* `TauCeti.PolyFamilyLimitModule.isLocallyConstant_proj`,
+  `TauCeti.PolyFamilyLimitModule.continuous_iff`: the projections are locally constant, and a map
+  into the limit is continuous exactly when its coordinates are locally constant.
+* `TauCeti.PolyFamilyLimitModule.hasBasis_nhds_zero_iInf_ker`: the finite intersections of the
+  kernels of the projections form a basis of neighborhoods of `0`.
+* `TauCeti.PolyFamilyLimitModule.summable_iff_forall_eventually_proj_eq_zero`: a family is summable
+  exactly when, for every index `i`, all but finitely many of its members vanish modulo `g i`.
+* `TauCeti.PolyFamilyLimitModule.hasBasis_nhds`, `TauCeti.PolyFamilyLimitModule.hasBasis_nhds_zero`:
+  for a directed family, the elements that agree with `x` at one index form a basis of
+  neighborhoods of `x`.
+* `TauCeti.PolyFamilyLimitModule.denseRange_of`: for a directed family, the image of `N` is dense.
 * `TauCeti.PolyFamilyLimitModule.proj_smul`: the polynomial-family limit acts coordinatewise.
 * `TauCeti.PolyFamilyLimitModule.fromPoly_smul`: its action extends that of `R[X]`.
 * `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular`,
@@ -75,7 +108,8 @@ the polynomial module, `TauCeti.CycloCompletionModule R S M`.
 
 public section
 
-open Polynomial
+open Filter Polynomial
+open scoped Topology
 
 namespace TauCeti
 
@@ -102,6 +136,25 @@ theorem mem_polyFamilyModuleCompat {x : ∀ i, N ⧸ (Ideal.span {g i} • ⊤ :
     x ∈ polyFamilyModuleCompat g N ↔ ∀ (i j : ι) (h : g i ∣ g j),
       Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd h ⊤) (x j) = x i :=
   Iff.rfl
+
+/-- The compatible families form a closed subset of the product of the discrete quotients
+`N/(g i)N`. -/
+theorem isClosed_polyFamilyModuleCompat :
+    @IsClosed (∀ i, N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N))
+      (@Pi.topologicalSpace ι (fun i ↦ N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) fun _ ↦ ⊥)
+      (polyFamilyModuleCompat g N : Set (∀ i, N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N))) := by
+  let _ : ∀ i, TopologicalSpace (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) := fun _ ↦ ⊥
+  have : ∀ i, DiscreteTopology (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) :=
+    fun _ ↦ discreteTopology_bot _
+  have hset :
+      (polyFamilyModuleCompat g N : Set (∀ i, N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N))) =
+        ⋂ (i : ι) (j : ι) (h : g i ∣ g j), {x | Submodule.factor
+          (Submodule.ideal_span_singleton_smul_le_of_dvd h ⊤) (x j) = x i} := by
+    ext x
+    simp [mem_polyFamilyModuleCompat]
+  rw [hset]
+  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
+    isClosed_eq (continuous_of_discreteTopology.comp (continuous_apply j)) (continuous_apply i)
 
 /-- The polynomial-family limit `lim_i N/(g i)N` of an `R[X]`-module `N`: the module of families
 of residues compatible with the reductions along divisibility in the family `g`. -/
@@ -201,6 +254,160 @@ theorem proj_surjective (i : ι) : Function.Surjective (proj (g := g) (N := N) i
   obtain ⟨n, rfl⟩ := Submodule.Quotient.mk_surjective _ y
   exact ⟨of g N n, proj_of i n⟩
 
+/-! ### The inverse-limit topology -/
+
+variable (g N) in
+/-- The inverse-limit topology on `PolyFamilyLimitModule g N`, induced from the product of the
+discrete quotients `N/(g i)N`. -/
+instance instTopologicalSpace : TopologicalSpace (PolyFamilyLimitModule g N) :=
+  TopologicalSpace.induced Subtype.val
+    (@Pi.topologicalSpace ι (fun i ↦ N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) fun _ ↦ ⊥)
+
+variable (g N) in
+/-- The topology on `PolyFamilyLimitModule g N` is the initial topology of the projections into
+the discrete quotients. -/
+theorem topologicalSpace_eq_iInf_induced :
+    instTopologicalSpace g N = ⨅ i, TopologicalSpace.induced (proj (g := g) (N := N) i) ⊥ := by
+  let _ : ∀ i, TopologicalSpace (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) := fun _ ↦ ⊥
+  rw [instTopologicalSpace, Pi.topologicalSpace, induced_iInf]
+  refine iInf_congr fun i ↦ ?_
+  rw [induced_compose]
+  exact congrArg (TopologicalSpace.induced · ⊥) (funext fun x ↦ (proj_apply i x).symm)
+
+/-- The neighborhoods of `x` are generated by the sets of elements with the same coordinate as `x`
+at one index. -/
+theorem nhds_eq_iInf (x : PolyFamilyLimitModule g N) :
+    𝓝 x = ⨅ i, 𝓟 {y | proj i y = proj i x} := by
+  rw [topologicalSpace_eq_iInf_induced, nhds_iInf]
+  exact iInf_congr fun i ↦ nhds_induced_bot _ x
+
+/-- Every projection is locally constant. -/
+theorem isLocallyConstant_proj (i : ι) : IsLocallyConstant (proj (g := g) (N := N) i) := by
+  let _ : TopologicalSpace (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) := ⊥
+  have : DiscreteTopology (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) := discreteTopology_bot _
+  rw [IsLocallyConstant.iff_continuous, continuous_iff_le_induced,
+    topologicalSpace_eq_iInf_induced]
+  exact iInf_le _ i
+
+/-- Every projection is continuous, for any topology on the quotient. -/
+@[fun_prop, continuity]
+theorem continuous_proj (i : ι)
+    [TopologicalSpace (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N))] :
+    Continuous (proj (g := g) (N := N) i) :=
+  (isLocallyConstant_proj i).continuous
+
+/-- A map into `PolyFamilyLimitModule g N` is continuous if and only if all its coordinates are
+locally constant. -/
+theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → PolyFamilyLimitModule g N} :
+    Continuous f ↔ ∀ i, IsLocallyConstant (proj i ∘ f) := by
+  rw [topologicalSpace_eq_iInf_induced, continuous_iInf_rng]
+  refine forall_congr' fun i ↦ ?_
+  let _ : TopologicalSpace (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) := ⊥
+  have : DiscreteTopology (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) := discreteTopology_bot _
+  rw [continuous_induced_rng, IsLocallyConstant.iff_continuous]
+
+/-- The kernel of every projection is open. -/
+theorem isOpen_ker_proj (i : ι) :
+    IsOpen (LinearMap.ker (proj (g := g) (N := N) i) : Set (PolyFamilyLimitModule g N)) :=
+  (isLocallyConstant_proj i).isOpen_fiber 0
+
+/-- The kernel of every projection is closed. -/
+theorem isClosed_ker_proj (i : ι) :
+    IsClosed (LinearMap.ker (proj (g := g) (N := N) i) : Set (PolyFamilyLimitModule g N)) :=
+  (isLocallyConstant_proj i).isClosed_fiber 0
+
+/-- `PolyFamilyLimitModule g N` is a topological additive group: it is a submodule of the product of
+the discrete quotients `N/(g i)N`, with the induced topology. -/
+instance : IsTopologicalAddGroup (PolyFamilyLimitModule g N) := by
+  let _ : ∀ i, TopologicalSpace (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) := fun _ ↦ ⊥
+  have : ∀ i, DiscreteTopology (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) :=
+    fun _ ↦ discreteTopology_bot _
+  exact inferInstance
+
+/-- `PolyFamilyLimitModule g N` is Hausdorff: its topology is induced by the inclusion into the
+product of the discrete quotients `N/(g i)N`. -/
+instance : T2Space (PolyFamilyLimitModule g N) := by
+  let _ : ∀ i, TopologicalSpace (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) := fun _ ↦ ⊥
+  have : ∀ i, DiscreteTopology (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) :=
+    fun _ ↦ discreteTopology_bot _
+  exact inferInstance
+
+/-- The canonical additive-group uniform structure on `PolyFamilyLimitModule g N` compatible with
+its inverse-limit topology. -/
+noncomputable instance : UniformSpace (PolyFamilyLimitModule g N) :=
+  IsTopologicalAddGroup.rightUniformSpace (PolyFamilyLimitModule g N)
+
+instance : IsUniformAddGroup (PolyFamilyLimitModule g N) :=
+  isUniformAddGroup_of_addCommGroup
+
+/-- `PolyFamilyLimitModule g N` is complete for its group uniformity: it is a closed additive
+subgroup of the product of the discrete, hence complete, quotients `N/(g i)N`. -/
+instance : CompleteSpace (PolyFamilyLimitModule g N) := by
+  let _ : ∀ i, UniformSpace (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N)) := fun _ ↦ ⊥
+  have hind : Topology.IsInducing (polyFamilyModuleCompat g N).subtype :=
+    Topology.IsInducing.subtypeVal
+  have hrange : Set.range (polyFamilyModuleCompat g N).subtype = polyFamilyModuleCompat g N :=
+    Subtype.range_val
+  exact (AddMonoidHom.isUniformInducing_of_isInducing hind).completeSpace
+    (hrange ▸ (isClosed_polyFamilyModuleCompat g N).isComplete)
+
+/-- The finite intersections of the kernels of the projections form a neighborhood basis of `0`. -/
+theorem hasBasis_nhds_zero_iInf_ker :
+    (𝓝 (0 : PolyFamilyLimitModule g N)).HasBasis (fun t : Set ι ↦ t.Finite)
+      fun t ↦ ((⨅ i ∈ t, LinearMap.ker (proj (g := g) (N := N) i) :
+        Submodule R[X] (PolyFamilyLimitModule g N)) : Set (PolyFamilyLimitModule g N)) := by
+  convert hasBasis_iInf_principal_finite fun i ↦ {y : PolyFamilyLimitModule g N | proj i y = 0}
+    using 1
+  · simp only [nhds_eq_iInf, map_zero]
+  · ext t y
+    simp
+
+/-- The topology of `PolyFamilyLimitModule g N` is linear over `R[X]`. -/
+instance : IsLinearTopology R[X] (PolyFamilyLimitModule g N) :=
+  IsLinearTopology.mk_of_hasBasis R[X] hasBasis_nhds_zero_iInf_ker
+
+/-- `PolyFamilyLimitModule g N` is a nonarchimedean additive group. -/
+instance : NonarchimedeanAddGroup (PolyFamilyLimitModule g N) :=
+  IsLinearTopology.nonarchimedeanAddGroup R[X]
+
+/-- **Summability in the limit.** A family in `lim_i N/(g i)N` is summable exactly when, for every
+index `i`, all but finitely many of its members vanish modulo `g i`. -/
+theorem summable_iff_forall_eventually_proj_eq_zero {α : Type*}
+    {x : α → PolyFamilyLimitModule g N} :
+    Summable x ↔ ∀ i, ∀ᶠ a in cofinite, proj i (x a) = 0 := by
+  refine (NonarchimedeanAddGroup.summable_iff_tendsto_cofinite_zero x).trans ?_
+  rw [nhds_eq_iInf, tendsto_iInf]
+  simp only [tendsto_principal, Set.mem_ofPred_eq, map_zero]
+
+/-- For a directed family, the elements with the same coordinate as `x` at one index form a
+neighborhood basis of `x`. -/
+theorem hasBasis_nhds [Nonempty ι] (hg : Directed (· ∣ ·) g) (x : PolyFamilyLimitModule g N) :
+    (𝓝 x).HasBasis (fun _ : ι ↦ True) fun i ↦ {y | proj i y = proj i x} := by
+  rw [nhds_eq_iInf]
+  refine hasBasis_iInf_principal fun i j ↦ ?_
+  obtain ⟨k, hik, hjk⟩ := hg i j
+  refine ⟨k, fun y hy ↦ ?_, fun y hy ↦ ?_⟩
+  · rw [Set.mem_ofPred_eq, ← factor_proj hik, hy, factor_proj hik]
+  · rw [Set.mem_ofPred_eq, ← factor_proj hjk, hy, factor_proj hjk]
+
+/-- For a directed family, the kernels of the projections form a neighborhood basis of `0`. -/
+theorem hasBasis_nhds_zero [Nonempty ι] (hg : Directed (· ∣ ·) g) :
+    (𝓝 (0 : PolyFamilyLimitModule g N)).HasBasis (fun _ : ι ↦ True)
+      fun i ↦ (LinearMap.ker (proj (g := g) (N := N) i) : Set (PolyFamilyLimitModule g N)) := by
+  convert hasBasis_nhds hg (0 : PolyFamilyLimitModule g N) using 2 with i
+  ext y
+  simp
+
+/-- For a directed family, the image of `N` is dense in `lim_i N/(g i)N`: an element agrees at any
+index with the image of a representative of its coordinate there. -/
+theorem denseRange_of (hg : Directed (· ∣ ·) g) : DenseRange (of g N) := by
+  intro x
+  cases isEmpty_or_nonempty ι
+  · exact subset_closure ⟨0, ext isEmptyElim⟩
+  refine (mem_closure_iff_nhds_basis (hasBasis_nhds hg x)).2 fun i _ ↦ ?_
+  obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
+  exact ⟨of g N n, ⟨n, rfl⟩, by rw [Set.mem_ofPred_eq, proj_of, hn]⟩
+
 end PolyFamilyLimitModule
 
 end Ring
@@ -253,6 +460,21 @@ theorem projSemilinearMap_apply (i : ι) (x : PolyFamilyLimitModule g N) :
 theorem fromPoly_smul (p : R[X]) (x : PolyFamilyLimitModule g N) :
     PolyFamilyLimit.fromPoly g p • x = p • x :=
   ext fun i ↦ by simp only [proj_smul, PolyFamilyLimit.proj_fromPoly, AdjoinRoot.mk_smul, map_smul]
+
+/-- The action of the polynomial-family limit is continuous: each coordinate of `a • x` depends only
+on the coordinates of `a` and of `x` at the same index. -/
+instance : ContinuousSMul (PolyFamilyLimit g) (PolyFamilyLimitModule g N) where
+  continuous_smul := continuous_iff.2 fun i ↦ by
+    simp only [Function.comp_def, proj_smul]
+    exact ((PolyFamilyLimit.isLocallyConstant_proj i).comp_continuous continuous_fst).comp₂
+      ((isLocallyConstant_proj i).comp_continuous continuous_snd) (· • ·)
+
+/-- The topology of `PolyFamilyLimitModule g N` is linear over the polynomial-family limit, as the
+kernels of the projections are submodules over it. -/
+instance : IsLinearTopology (PolyFamilyLimit g) (PolyFamilyLimitModule g N) :=
+  IsLinearTopology.mk_of_hasBasis (PolyFamilyLimit g)
+    (s := fun t : Set ι ↦ ⨅ i ∈ t, LinearMap.ker (projSemilinearMap (g := g) (N := N) i))
+    (hasBasis_nhds_zero_iInf_ker.congr (fun _ ↦ Iff.rfl) fun _ _ ↦ by ext; simp)
 
 /-! ### Kernels of the projections -/
 
