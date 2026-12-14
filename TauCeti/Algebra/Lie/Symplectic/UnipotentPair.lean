@@ -143,4 +143,42 @@ theorem IsAlt.eq_top_of_unipotent_pair [FiniteDimensional K V] [NeZero (2 : K)]
   change q.val.2.val = b.toLinearEquiv.lieConj (f X).val at hq₂
   rw [← hq₁, ← hh, ← hq, hq₂, hh]
 
+/-- Two surjective Lie maps into the same Lie algebra are jointly surjective if a
+symplectic realization of their image is stable under an unbalanced unipotent pair.
+The source need not be finite-dimensional. -/
+theorem IsAlt.surjective_prod_of_unipotent_pair [FiniteDimensional K V] [NeZero (2 : K)]
+    {T U : Type*} [LieRing T] [LieAlgebra K T] [LieRing U] [LieAlgebra K U]
+    (hB : B.IsAlt) (hnd : B.Nondegenerate)
+    (hinner : ∀ f : skewAdjointLieSubalgebra B ≃ₗ⁅K⁆ skewAdjointLieSubalgebra B,
+      ∃ h : B.IsometryEquiv B, ∀ X, (f X).val = h.toLinearEquiv.lieConj X.val)
+    (e : U ≃ₗ⁅K⁆ skewAdjointLieSubalgebra B) (f g : T →ₗ⁅K⁆ U)
+    (hf : Function.Surjective f) (hg : Function.Surjective g)
+    {a b : B.IsometryEquiv B}
+    (ha : (GeneralLinearGroup.ofLinearEquiv a.toLinearEquiv).IsUnipotent)
+    (hb : (GeneralLinearGroup.ofLinearEquiv b.toLinearEquiv).IsUnipotent)
+    (hne : finrank K a.toLinearEquiv.toLinearMap.fixedSubmodule ≠
+      finrank K b.toLinearEquiv.toLinearMap.fixedSubmodule)
+    (hstable : ∀ t : T, ∃ s : T,
+      (e (f s)).val = a.toLinearEquiv.lieConj (e (f t)).val ∧
+      (e (g s)).val = b.toLinearEquiv.lieConj (e (g t)).val) :
+    Function.Surjective (f.prod g) := by
+  let F := (e.toLieHom.comp f).prod (e.toLieHom.comp g)
+  have hp₁ : Function.Surjective fun p : F.range ↦ p.val.1 := by
+    intro y
+    obtain ⟨x, hx⟩ := (e.surjective.comp hf) y
+    exact ⟨⟨F x, x, rfl⟩, hx⟩
+  have hp₂ : Function.Surjective fun p : F.range ↦ p.val.2 := by
+    intro y
+    obtain ⟨x, hx⟩ := (e.surjective.comp hg) y
+    exact ⟨⟨F x, x, rfl⟩, hx⟩
+  have hF : Function.Surjective F := by
+    refine F.range_eq_top.mp (hB.eq_top_of_unipotent_pair hnd hinner F.range hp₁ hp₂
+      ha hb hne ?_)
+    rintro ⟨_, t, rfl⟩
+    obtain ⟨s, hs⟩ := hstable t
+    exact ⟨⟨F s, s, rfl⟩, hs⟩
+  rintro ⟨x, y⟩
+  obtain ⟨t, ht⟩ := hF (e x, e y)
+  exact ⟨t, Prod.ext (e.injective (congrArg Prod.fst ht)) (e.injective (congrArg Prod.snd ht))⟩
+
 end LinearMap.BilinForm
