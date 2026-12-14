@@ -37,6 +37,9 @@ uniformly most powerful between two parameters of a one-parameter exponential fa
 ## References
 
 * M. J. Schervish, *Theory of Statistics*, Springer (1995), Lemma 4.81 and Theorem 4.82.
+
+The construction follows the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>), file
+`CKSD/Inference/IntervalTestConstruction.lean`.
 -/
 
 public section

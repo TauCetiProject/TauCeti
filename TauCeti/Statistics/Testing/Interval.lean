@@ -46,6 +46,9 @@ the roles of the three exponentials are exchanged: the complementary test maximi
 
 * M. J. Schervish, *Theory of Statistics*, Springer (1995), Lemma 4.81 and Theorem 4.82.
 * E. L. Lehmann and J. P. Romano, *Testing Statistical Hypotheses*, Section 3.7.
+
+The construction follows the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>), file
+`CKSD/Inference/IntervalTestConstruction.lean`.
 -/
 
 public section

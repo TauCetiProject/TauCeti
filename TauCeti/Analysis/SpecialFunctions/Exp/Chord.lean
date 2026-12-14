@@ -26,7 +26,9 @@ By convexity, the real exponential lies below its chord over an interval.
   `exp (a t)` and `exp (c t)` lies below `exp (b t)` on `[c₁, c₂]` and above it outside `(c₁, c₂)`.
 
 `Real.exists_chord_exp_mul` is adapted from the lean-CKSD project
-(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Inference/InvariantTesting.lean`.
+(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Inference/InvariantTesting.lean`, and
+`Real.exists_chord_mul_exp_add_mul_exp` follows `CKSD.exists_mul_exp_add_mul_exp_le_one_iff` in
+`CKSD/Inference/IntervalTestConstruction.lean`.
 -/
 
 public section
