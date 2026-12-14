@@ -60,13 +60,8 @@ lemma map_height_div_functionFieldMap (k : Type u) [Field k] [Y.Over (Spec (.of 
   have : g.IsOver (Spec (.of k)) := ⟨rfl⟩
   have : LocallyOfFiniteType (X ↘ Spec (.of k)) :=
     inferInstanceAs (LocallyOfFiniteType (g ≫ Y ↘ Spec (.of k)))
-  -- A finite morphism has finite residue extensions, so it preserves the height of the generic
-  -- point, which is the dimension.
   have hdim : topologicalKrullDim X = topologicalKrullDim Y := by
-    rw [← (genericPoint_spec X).height_eq_topologicalKrullDim,
-      ← (genericPoint_spec Y).height_eq_topologicalKrullDim, ← g.genericPoint_eq_of_isDominant,
-      TauCeti.AlgebraicGeometry.height_apply_eq_height_of_residueDegree_ne_zero k g
-        ((g.residueDegree_ne_zero_iff _).mpr (g.quasiFiniteAt _).finite_residueField)]
+    exact g.topologicalKrullDim_eq_of_isClosedMap_of_surjective g.isClosedMap
   -- The norm of a function pulled back from `K(Y)` is its power to the degree `[K(X) : K(Y)]`.
   have hnorm : Units.map (Algebra.norm Y.functionField)
       (Units.map g.functionFieldMap.hom.toMonoidHom r) = r ^ g.toRationalMap.topologicalDegree := by
