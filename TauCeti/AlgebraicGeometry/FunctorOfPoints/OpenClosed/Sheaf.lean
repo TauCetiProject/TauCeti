@@ -98,21 +98,22 @@ theorem isOpenSubfunctor_sheafify_iSup {ι : Type*} {U : ι → Subfunctor F}
   -- Restricting `x` along `φ` and then along a localization is restricting along the composite.
   have hcomp (C : CommAlgCat.{u} R) (ψ : B ⟶ C) (i : ι) :
       F.map ψ.op.op (F.map φ.op.op x) ∈ (U i).obj (op (op C)) ↔
-        Ideal.map (φ ≫ ψ).hom (I i) = ⊤ := by
+        Ideal.map ((φ ≫ ψ).hom : A →+* C) (I i) = ⊤ := by
     rw [← hI, ← Functor.map_comp_apply, ← op_comp, ← op_comp]
   have hmem {C : CommAlgCat.{u} R} (ψ : B ⟶ C) :
       (⨆ i, U i).sieveOfSection (F.map φ.op.op x) ψ.op ↔
         ∃ i, F.map ψ.op.op (F.map φ.op.op x) ∈ (U i).obj (op (op C)) :=
     Subfunctor.mem_sieveOfSection_iSup_iff _ _
   have hloc {C : CommAlgCat.{u} R} (ψ : B ⟶ C) (J : Ideal A) :
-      Ideal.map (φ ≫ ψ).hom J = Ideal.map ψ.hom (Ideal.map φ.hom J) := by
+      Ideal.map ((φ ≫ ψ).hom : A →+* C) J =
+        Ideal.map (ψ.hom : B →+* C) (Ideal.map (φ.hom : A →+* B) J) := by
     rw [CommAlgCat.hom_comp, ← Ideal.map_mapₐ]
   constructor
   · rintro ⟨n, g, hg, hk⟩
     refine Ideal.eq_top_of_map_algebraMap_away_eq_top (S := fun k ↦ Localization.Away (g k)) hg
       fun k ↦ ?_
     obtain ⟨i, hi⟩ := (hmem _).1 (hk k)
-    rw [← principalLocalizationMap_hom_toRingHom, Ideal.map_coe, ← hloc]
+    rw [← principalLocalizationMap_hom_toRingHom, ← hloc]
     exact top_le_iff.1 (((hcomp _ _ i).1 hi).ge.trans (Ideal.map_mono (le_iSup I i)))
   · -- Finitely many elements of the `Iᵢ.map φ` generate the unit ideal of `B`.
     intro h
@@ -124,7 +125,7 @@ theorem isOpenSubfunctor_sheafify_iSup {ι : Type*} {U : ι → Subfunctor F}
     refine (hmem _).2 ⟨i, (hcomp _ _ i).2 ?_⟩
     rw [hloc]
     refine Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hi) ?_
-    rw [principalLocalizationMap_hom_apply]
+    rw [RingHom.coe_coe, principalLocalizationMap_hom_apply]
     exact IsLocalization.Away.algebraMap_isUnit (g k)
 
 end TauCeti.FunctorOfPoints

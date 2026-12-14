@@ -67,6 +67,8 @@ The coordinates are chosen to split the Heisenberg datum and the adelic vacuum:
 * `TauCeti.WeilData.infiniteAdeleAddChar_realCoord`,
   `TauCeti.WeilData.adelicHeisenbergDatum_coordEquiv`,
   `TauCeti.WeilData.adelicHeisenbergDatum_realVec`: the Heisenberg datum in coordinates.
+* `TauCeti.WeilData.norm_realCoord_symm_le`: componentwise bounds of `x ∈ E_∞^n` bound its real
+  coordinates.
 * `TauCeti.WeilData.semichar_eq_finiteAdeleAddChar`: `semi(z) = ψ_f(−¼ (α z)* (α z))`.
 * `TauCeti.WeilData.vacuum_adelicVectorEquiv_coordEquiv`: the adelic vacuum in coordinates.
 * `TauCeti.WeilData.measurePreserving_coordEquiv`: the coordinates carry the product measure to
@@ -165,6 +167,19 @@ theorem norm_realCoord_apply (y : InfinitePlace E × n → ℂ) (i : n) (w : Inf
     ‖W.realCoord y i w‖ = W.realScale w * ‖y (w, i)‖ := by
   rw [← Φ.norm_completionEmbedding, completionEmbedding_realCoord_apply, norm_mul,
     Complex.norm_real, Real.norm_of_nonneg (W.realScale_pos w).le]
+
+/-- If every component of `x ∈ E_∞^n` has norm at most `B ≥ 0`, then the real coordinates
+`κ⁻¹ x` have norm at most `(∑_w κ_w⁻¹) B`. -/
+theorem norm_realCoord_symm_le [Fintype n] {x : n → InfiniteAdeleRing E} {B : ℝ} (hB : 0 ≤ B)
+    (hx : ∀ i w, ‖x i w‖ ≤ B) :
+    ‖W.realCoord.symm x‖ ≤ (∑ w : InfinitePlace E, (W.realScale w)⁻¹) * B := by
+  have h_scale (w : InfinitePlace E) : 0 ≤ (W.realScale w)⁻¹ := (inv_pos.2 (W.realScale_pos w)).le
+  refine (pi_norm_le_iff_of_nonneg (mul_nonneg (Finset.sum_nonneg fun w _ ↦ h_scale w)
+    hB)).2 fun ⟨w, i⟩ ↦ ?_
+  rw [realCoord_symm_apply, norm_mul, norm_inv, Complex.norm_real,
+    Real.norm_of_nonneg (W.realScale_pos w).le, Φ.norm_completionEmbedding]
+  exact (mul_le_mul_of_nonneg_left (hx i w) (h_scale w)).trans (mul_le_mul_of_nonneg_right
+    (Finset.single_le_sum (fun w _ ↦ h_scale w) (Finset.mem_univ w)) hB)
 
 /-- The **finite coordinates** `𝔸_f^n ≃ 𝔸_f^n`, `z ↦ α z`. -/
 def finCoord : (n → 𝔸ᶠ[E]) ≃ₜ+ (n → 𝔸ᶠ[E]) :=

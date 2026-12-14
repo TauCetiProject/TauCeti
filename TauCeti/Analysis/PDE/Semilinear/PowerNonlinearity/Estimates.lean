@@ -123,8 +123,11 @@ theorem eLpNorm_powerNonlinearity (μ : ℝ) (hp : 0 < p)
 theorem memLp_powerNonlinearity (μ : ℝ) (hp : 0 < p) {s : ℝ≥0∞}
     (hf : MemLp f (s * ENNReal.ofReal p) ν) :
     MemLp (fun x ↦ powerNonlinearity μ p (f x)) s ν := by
-  rw [memLp_iff]
-  rw [eLpNorm_powerNonlinearity μ hp hf.aestronglyMeasurable]
+  rcases eq_or_ne s 0 with rfl | hs
+  · have hN := (continuous_powerNonlinearity μ hp).comp_aestronglyMeasurable hf.aestronglyMeasurable
+    rw [zero_mul] at hf
+    exact (inhmgELpNorm_zero_mono_eNorm_ae hN (.of_forall fun x hx ↦ by simp_all)).trans_lt hf
+  rw [memLp_iff_eLpNorm_of_ne_zero hs, eLpNorm_powerNonlinearity μ hp hf.aestronglyMeasurable]
   exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top
     (ENNReal.rpow_lt_top_of_nonneg hp.le hf.eLpNorm_lt_top.ne)
 

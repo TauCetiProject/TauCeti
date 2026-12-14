@@ -45,9 +45,9 @@ at almost every finite place; `TauCeti.GlobalNumberFields.ideleFiniteCoord_idele
 `TauCeti.GlobalNumberFields.ideleInfiniteCoord_ideleOfUnits` recover those units.
 
 The embeddings of the units of the completions, at the infinite and at the finite places, into
-the idele group and the idele class group are continuous, and so are `toFiniteIdele` and
-`ofFiniteIdele`. The bundled map `NumberField.IdeleClassGroup.ofFiniteIdele` sends a finite
-idele to its class after adjoining the trivial infinite component.
+the idele group and the idele class group are continuous, and so are `toFiniteIdele`,
+`ofFiniteIdele` and `ofInfiniteIdele`. The bundled map `NumberField.IdeleClassGroup.ofFiniteIdele`
+sends a finite idele to its class after adjoining the trivial infinite component.
 
 Finally, `NumberField.IdeleGroup.localUnitsEquiv` identifies the idele group, with its units
 topology, with the product of the unit groups `K_wˣ` at the infinite places and the restricted
@@ -214,6 +214,12 @@ on the finite component. -/
 @[continuity, fun_prop]
 theorem continuous_ofFiniteIdele : Continuous (ofFiniteIdele R K) :=
   (continuous_const.prodMk continuous_id).units_map _
+
+/-- The idele with a given infinite component and trivial finite components depends continuously
+on the infinite component. -/
+@[continuity, fun_prop]
+theorem continuous_ofInfiniteIdele : Continuous (ofInfiniteIdele R K) :=
+  (continuous_id.prodMk continuous_const).units_map _
 
 end NumberField.IdeleGroup
 

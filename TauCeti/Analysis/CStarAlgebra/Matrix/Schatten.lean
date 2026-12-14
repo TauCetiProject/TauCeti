@@ -67,6 +67,7 @@ public section
 noncomputable section
 
 open scoped BigOperators ComplexOrder NNReal ENNReal InnerProductSpace
+open scoped WithCStarModule
 
 namespace TauCeti
 

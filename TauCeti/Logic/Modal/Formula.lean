@@ -16,12 +16,16 @@ expand into this syntax, so their subformulas include the intermediate formulas 
 * `TauCeti.Modal.Formula.size` counts constructor occurrences, including repeated variables.
 * `TauCeti.Modal.Formula.subformulas` collects distinct subformulas for use in filtrations.
 * `TauCeti.Modal.Formula.subformulas_subset_of_mem` gives closure under taking subformulas.
+* `TauCeti.Modal.IsSubformulaClosed` expresses closure of a set under immediate subformulas.
+* `TauCeti.Modal.Formula.isSubformulaClosed_subformulas` proves this for a single formula's
+  subformulas.
 * `TauCeti.Modal.Formula.card_subformulas_le` bounds their number by the size of the formula.
 
 ## References
 
 * Richard Zach, *Boxes and Diamonds*, Fall 2025, Definitions 1.1–1.3, pp. 4–5, with the
-  reduced set of primitives of the modal logic roadmap.
+  reduced set of primitives of the modal logic roadmap. See Definition 5.1, p. 78, for
+  closure under subformulas.
 * The finite-set construction and closure lemmas follow the propositional API in
   `TauCeti.Logic.Propositional.Formula`. Here necessity is primitive and variables count
   towards the size.
@@ -151,5 +155,23 @@ theorem card_subformulas_le (φ : Formula α) : φ.subformulas.card ≤ φ.size 
       (Nat.add_le_add_right ((Finset.card_union_le _ _).trans (Nat.add_le_add ihφ ihψ)) 1)
 
 end Formula
+
+open Formula
+
+variable {α : Type*}
+
+/-- A set of formulas closed under taking immediate subformulas. -/
+structure IsSubformulaClosed (Φ : Set (Formula α)) : Prop where
+  /-- Both arguments of an implication belong to the set. -/
+  mem_and_mem_of_imp_mem : ∀ {φ ψ}, imp φ ψ ∈ Φ → φ ∈ Φ ∧ ψ ∈ Φ
+  /-- The argument of a necessity belongs to the set. -/
+  mem_of_box_mem : ∀ {φ}, box φ ∈ Φ → φ ∈ Φ
+
+/-- The subformulas of a single formula form a subformula-closed set. -/
+theorem Formula.isSubformulaClosed_subformulas [DecidableEq α] (φ : Formula α) :
+    IsSubformulaClosed (φ.subformulas : Set (Formula α)) where
+  mem_and_mem_of_imp_mem h :=
+    ⟨mem_subformulas_of_imp_mem_left h, mem_subformulas_of_imp_mem_right h⟩
+  mem_of_box_mem h := mem_subformulas_of_box_mem h
 
 end TauCeti.Modal
