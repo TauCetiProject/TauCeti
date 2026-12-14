@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Basic
+public import Mathlib.Data.Fin.Tuple.Basic
 
 /-!
 # Reading families of tuples through casts of the index
@@ -20,6 +21,7 @@ rewritten directly.
 * `Fin.apply_cast_eq_apply_cast`: reading `x` at equal indices through casts gives the same value.
 * `Fin.heq_apply`: a length-dependent family respects equal lengths and numerical indices.
 * `Fin.castLE_eq_castAdd`: `Fin.castLE` on an element below `q` agrees with `Fin.castAdd`.
+* `Fin.append_comp_cast_apply`: the entries of an appended tuple read through a cast of the index.
 -/
 
 public section
@@ -47,5 +49,21 @@ theorem heq_apply {k : ℕ} {β : ℕ → Sort*} (F : ∀ {n : ℕ}, Fin (n + k)
     {m n : ℕ} (h : m = n) (i : Fin (m + k)) (j : Fin (n + k)) (hij : i.val = j.val) :
     F i ≍ F j := by
   subst h; cases Fin.ext hij; rfl
+
+/-- The entries of `Fin.append a b`, read through a cast `Fin N → Fin (m + k)` of the index: the
+first `m` are those of `a` and the remaining ones those of `b`. -/
+theorem append_comp_cast_apply {α : Sort*} {m k N : ℕ} (a : Fin m → α) (b : Fin k → α)
+    (h : N = m + k) (i : Fin N) :
+    (Fin.append a b ∘ Fin.cast h) i =
+      if hi : (i : ℕ) < m then a ⟨i, hi⟩ else b ⟨i - m, by omega⟩ := by
+  subst h
+  simp only [Function.comp_apply, Fin.cast_eq_self]
+  split_ifs with hi
+  · exact Fin.append_left a b ⟨i, hi⟩
+  · rw [← Fin.append_right a b ⟨i - m, by omega⟩]
+    congr 1
+    ext
+    simp only [Fin.natAdd_mk]
+    omega
 
 end Fin
