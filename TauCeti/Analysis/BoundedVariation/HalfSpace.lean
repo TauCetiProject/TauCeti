@@ -21,6 +21,12 @@ the direction `h` is a nonnegative measure, and `u` is nondecreasing along `h`:
 `u x ≤ u (x + h)` for almost every `x` of an open set `V` whose segments `x + [0, 1] h` lie in `Ω`
 (`TauCeti.ae_le_comp_add_of_ae_inner_polarDensity_nonneg`).
 
+If the outer normal of a set of locally finite perimeter is orthogonal to a direction,
+its indicator is nondecreasing along that direction and its opposite. Translation invariance
+of Haar measure combines these two inequalities to give almost-everywhere invariance
+under translation in the given direction
+(`TauCeti.ae_mem_add_iff_of_inner_outerNormal_eq_zero`).
+
 Let `s` be a null-measurable set with `∫_s div φ ≥ 0` for every test vector field `φ` with
 `⟪φ, ν⟫ ≥ 0` pointwise, the distributional form of `Dχ_s = -ν m` for a positive measure `m`.
 Testing with `φ (-h)` for nonnegative scalar `φ` shows that `χ_s` is nondecreasing along every `h`
@@ -41,6 +47,8 @@ constant vector `ν` at `|Dχ_s|`-almost every point is a half-space up to a nul
 
 * `TauCeti.ae_le_comp_add_of_ae_inner_polarDensity_nonneg`: monotonicity along a direction in
   which the derivative measure is nonnegative.
+* `TauCeti.ae_mem_add_iff_of_inner_outerNormal_eq_zero`: almost-everywhere invariance under
+  translation in a direction perpendicular to the perimeter measure's outer normal.
 * `TauCeti.ae_eq_setOf_inner_lt_of_forall_integral_divergenceCLM_mul_indicator_nonneg`: a set
   whose distributional normal is the constant `ν` is a half-space up to a null set.
 * `TauCeti.ae_eq_setOf_inner_lt_of_ae_outerNormal_eq`: a set of locally finite perimeter with a
@@ -60,7 +68,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory TopologicalSpace Set TestFunction
-open scoped ENNReal RealInnerProductSpace Distributions
+open scoped Distributions ENNReal InnerProductSpace RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω V : Opens E}
@@ -80,6 +88,42 @@ theorem ae_le_comp_add_of_ae_inner_polarDensity_nonneg (hu : LocallyIntegrableOn
   refine ae_le_comp_add_of_forall_integral_lineDeriv_mul_nonpos hu hVΩ fun φ hφ => ?_
   rw [integral_lineDeriv_mul_eq_neg_integral_mul_inner_polarDensity hu hfin, neg_nonpos]
   exact integral_nonneg_of_ae (hσ.mono fun y hy => mul_nonneg (hφ y) hy)
+
+omit [μ.IsAddHaarMeasure] in
+/-- A set of locally finite perimeter is invariant almost everywhere under a translation
+whose direction is orthogonal to its outer normal almost everywhere for perimeter measure. -/
+theorem ae_mem_add_iff_of_inner_outerNormal_eq_zero [IsLocallyFiniteMeasure μ]
+    [μ.IsAddLeftInvariant] {A : Set E} (hA : NullMeasurableSet A μ)
+    (hfin : ∀ K, IsCompact K → ∃ U : Opens E, K ⊆ (U : Set E) ∧ perimeter μ U A ≠ ∞)
+    {v : E} (hv : ∀ᵐ y : (⊤ : Opens E) ∂variationMeasure μ ⊤ (A.indicator 1),
+      ⟪v, outerNormal μ ⊤ A y⟫_ℝ = 0) :
+    ∀ᵐ x ∂μ, x + v ∈ A ↔ x ∈ A := by
+  by_cases hμ : μ = 0
+  · simp [hμ]
+  let : NeZero μ := ⟨hμ⟩
+  let : μ.IsAddHaarMeasure :=
+    { toIsFiniteMeasureOnCompacts := inferInstance
+      toIsAddLeftInvariant := inferInstance
+      toIsOpenPosMeasure := inferInstance }
+  let u := A.indicator (1 : E → ℝ)
+  have hui : LocallyIntegrableOn u (⊤ : Opens E) μ :=
+    ((locallyIntegrable_const (1 : ℝ)).indicator₀ hA).locallyIntegrableOn _
+  have hvar (K : Set E) (hK : IsCompact K) :
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞ := by
+    simpa only [perimeter_def, u] using hfin K hK
+  have hpolar : ∀ᵐ y : (⊤ : Opens E) ∂variationMeasure μ ⊤ u,
+      ⟪v, polarDensity μ ⊤ u y⟫_ℝ = 0 := by
+    filter_upwards [hv, ae_outerNormal_eq (μ := μ) (Ω := (⊤ : Opens E)) (s := A)] with y hy hn
+    rwa [hn, inner_neg_right, neg_eq_zero] at hy
+  have h₁ := ae_le_comp_add_of_ae_inner_polarDensity_nonneg (V := ⊤) (h := v)
+    hui (fun K hK _ ↦ hvar K hK) (fun _ _ _ _ ↦ by simp) (hpolar.mono fun _ hy ↦ hy.ge)
+  have h₂ := ae_le_comp_add_of_ae_inner_polarDensity_nonneg (V := ⊤) (h := -v)
+    hui (fun K hK _ ↦ hvar K hK) (fun _ _ _ _ ↦ by simp)
+    (hpolar.mono fun y hy ↦ by rw [inner_neg_left, hy, neg_zero])
+  rw [Opens.coe_top, Measure.restrict_univ] at h₁ h₂
+  filter_upwards [h₁, (measurePreserving_add_right μ v).quasiMeasurePreserving.ae h₂] with x hx hy
+  have he : u (x + v) = u x := le_antisymm (by simpa only [add_neg_cancel_right] using hy) hx
+  by_cases hxA : x ∈ A <;> by_cases hyA : x + v ∈ A <;> simp [u, hxA, hyA] at he ⊢
 
 /-- A null-measurable set `s` with `∫_s div φ ≥ 0` for every test vector field `φ` with
 `⟪φ, ν⟫ ≥ 0` pointwise is almost stable under the translation by every `h` with `⟪h, ν⟫ ≤ 0`:

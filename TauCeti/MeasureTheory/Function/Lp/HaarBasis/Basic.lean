@@ -189,6 +189,20 @@ theorem integral_haarFun_mul_of_ne {m n : ℕ} (hmn : m ≠ n) :
   · exact key h
   · simpa only [mul_comm (haarFun m _)] using key h
 
+/-- The square integral of a cancellative unnormalized Haar function is its support's measure. -/
+theorem integral_haarFun_mul_self {n : ℕ} (hn : 0 < n) :
+    ∫ x, haarFun n x * haarFun n x = volume.real (dyadicCell n) := by
+  have hfun : (fun x ↦ haarFun n x * haarFun n x) = (dyadicCell n).indicator 1 := by
+    ext x
+    by_cases hx : x ∈ dyadicCell n
+    · obtain hx | hx := (dyadicCell_eq_union hn ▸ hx)
+      · simp [haarFun_eq_one hn hx, Set.indicator_of_mem
+          (mem_dyadicCell_of_mem_two_mul_add (e := 0) hn two_pos hx)]
+      · simp [haarFun_eq_neg_one hn hx, Set.indicator_of_mem
+          (mem_dyadicCell_of_mem_two_mul_add hn one_lt_two hx)]
+    · simp [haarFun_eq_zero hn hx, hx]
+  rw [hfun, integral_indicator_one (measurableSet_dyadicCell n)]
+
 /-- **The Haar functions are martingale differences.** For `0 < n`, the Haar function `hₙ` has
 conditional expectation zero given the dyadic filtration at step `n`: it is supported in the atom
 numbered `n` of that σ-algebra, with integral zero there. -/
@@ -206,6 +220,15 @@ theorem condExp_haarFun {n : ℕ} (hn : 0 < n) :
       fun x hx => haarFun_eq_zero hn hx, integral_haarFun hn]
   · exact (setIntegral_eq_zero_of_forall_eq_zero fun x (hx : dyadicAtom n x = j) =>
       haarFun_eq_zero hn fun hc => hj (hx.symm.trans ((dyadicAtom_eq_iff hmem).2 hc))).symm
+
+/-- A cancellative Haar function has zero integral on every event measurable before its
+cell is split, including events at any earlier filtration level. -/
+theorem setIntegral_haarFun_eq_zero {n k : ℕ} (hn : 0 < n) (hkn : k ≤ n)
+    {A : Set I} (hA : MeasurableSet[dyadicFiltration k] A) :
+    ∫ x in A, haarFun n x = 0 := by
+  rw [← setIntegral_condExp (dyadicFiltration.le n)
+    ((memLp_haarFun 1 n).integrable le_rfl) (dyadicFiltration.mono hkn A hA)]
+  exact (integral_congr_ae (ae_restrict_of_ae (condExp_haarFun hn))).trans (integral_zero _ _)
 
 /-- Viewed as a `𝕜`-valued function, `hₙ` (`0 < n`) has conditional expectation zero given
 `dyadicFiltration n`. -/

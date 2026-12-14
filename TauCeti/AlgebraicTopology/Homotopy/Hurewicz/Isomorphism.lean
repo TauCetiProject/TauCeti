@@ -72,10 +72,6 @@ private theorem chainTo_chainOf (g : NormalizedCubicalChain X R n) :
     chainTo (chainOf g) = g :=
   (chainEquiv R).apply_symm_apply g
 
-private theorem chainOf_chainTo (g : (K R X).X n) :
-    chainOf (chainTo g) = g :=
-  (chainEquiv R).symm_apply_apply g
-
 private def basedClassHomOfRingEquiv (x : X) (n : ℕ) (e : R ≃+* ℤ) :
     NormalizedCubicalChain X R (n + 2) →+ Additive (HomotopyGroup (Fin (n + 2)) X x) :=
   (NormalizedCubicalChain.basedClassHom x n).toAddMonoidHom.comp
