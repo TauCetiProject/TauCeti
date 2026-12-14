@@ -120,11 +120,11 @@ theorem relIndex_map_nsmul_idealLattice (N : ℕ) :
   have h_real : ((W.idealLattice n).toAddSubgroup.map (nsmulAddMonoidHom N)).map W.realImage =
       (W.realLattice n).toAddSubgroup.map (nsmulAddMonoidHom N) := by
     ext x; simp [h_lattice, -nsmul_eq_mul, map_nsmul]
+  have : Module.Finite ℤ (W.realLattice n).toAddSubgroup.toIntSubmodule :=
+    inferInstanceAs (Module.Finite ℤ (W.realLattice n))
   rw [← AddSubgroup.relIndex_map_map_of_injective _ _ W.realImage_injective, h_real, ← h_lattice,
-    AddSubgroup.relIndex, AddSubgroup.addSubgroupOf_map_nsmulAddMonoidHom_eq_range]
-  -- `(W.realLattice n).toAddSubgroup` and `W.realLattice n` have the same underlying subtype.
-  change (nsmulAddMonoidHom (α := W.realLattice n) N).range.index = _
-  rw [AddSubgroup.index_range_nsmul, h_rank]
+    AddSubgroup.relIndex_map_nsmul]
+  exact congrArg (N ^ ·) h_rank
 
 private theorem zero_smul_idealLattice_toAddSubgroup :
     ((0 : E) • W.idealLattice n).toAddSubgroup = ⊥ := by
