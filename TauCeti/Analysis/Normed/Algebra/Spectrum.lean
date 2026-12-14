@@ -33,6 +33,8 @@ zero-character characterizations for `NonUnitalAlgHom.toStrongDual`.
 * `TauCeti.spectralRadius_eq_zero_iff` and
   `TauCeti.spectralRadius_eq_zero_iff_spectrum_subset_singleton_zero`: spectral radius vanishes
   iff the (quasi)spectrum lies in `{0}`.
+* `TauCeti.spectralRadius_lt_iff_of_isCompact`: a positive strict upper bound on the norms of
+  all points of a compact spectrum is a strict upper bound on the spectral radius, and conversely.
 * `NonUnitalAlgHom.spectralRadius_apply_le`: nonunital algebra homomorphisms do not increase
   spectral radii.
 * `spectrum.eventually_disjoint_of_isClosed`: upper hemicontinuity for closed sets avoiding the
@@ -71,6 +73,18 @@ theorem spectralRadius_eq_zero_iff_spectrum_subset_singleton_zero [Ring A] [Alge
     spectralRadius 𝕜 a = 0 ↔ spectrum 𝕜 a ⊆ {0} := by
   rw [spectralRadius_eq_zero_iff, quasispectrum_eq_spectrum_union_zero, Set.union_subset_iff,
     and_iff_left subset_rfl]
+
+open scoped ENNReal in
+/-- For a compact spectrum and a positive bound `r`, the spectral radius is less than `r`
+exactly when every spectral value has norm less than `r`. The spectrum may be empty. -/
+theorem spectralRadius_lt_iff_of_isCompact [Ring A] [Algebra 𝕜 A] {a : A} {r : ℝ≥0∞}
+    (hr : 0 < r) (hs : IsCompact (spectrum 𝕜 a)) :
+    spectralRadius 𝕜 a < r ↔ ∀ z ∈ spectrum 𝕜 a, ‖z‖ₑ < r := by
+  -- Adjoining zero gives a nonempty compact set without changing the bound.
+  rw [spectralRadius_def, quasispectrum_eq_spectrum_union_zero, ← sSup_image,
+    (hs.union isCompact_singleton).sSup_lt_iff_of_continuous (by simp)
+      continuous_eNorm.continuousOn]
+  simp [hr]
 
 end TauCeti
 

@@ -204,7 +204,7 @@ noncomputable def lift (Y : Matrix ι κ S) (hY : A.frobeniusMul q Y = Y) :
     A.FrobeniusFixedTupleAlgebra q κ →ₐ[R] S :=
   Ideal.Quotient.liftₐ _ (aeval fun x ↦ Y x.1 x.2) fun f hf ↦ by
     refine RingHom.mem_ker.mp ((Ideal.span_le (I := RingHom.ker
-      (aeval (R := R) fun x : ι × κ ↦ Y x.1 x.2))).mpr ?_ hf)
+      (aeval (R := R) fun x : ι × κ ↦ Y x.1 x.2 : MvPolynomial (ι × κ) R →+* S))).mpr ?_ hf)
     rintro _ ⟨x, rfl⟩
     have h := congrFun₂ hY x.1 x.2
     rw [frobeniusMul_def, Matrix.mul_apply] at h
@@ -568,8 +568,9 @@ theorem faithfullyFlat (ha : a ≠ 0) (hA : IsUnit A.det) :
   refine .of_comap_surjective fun P ↦ ?_
   obtain ⟨f⟩ := nonempty_algHom_of_isAlgClosed p a ha hA
     (AlgebraicClosure P.asIdeal.ResidueField)
-  exact ⟨⟨RingHom.ker f, RingHom.ker_isPrime f⟩,
-    PrimeSpectrum.ext f.comap_ker_eq_of_residueField⟩
+  have := RingHom.ker_isPrime
+    (f : A.FrobeniusFixedBasisAlgebra (p ^ a) →+* AlgebraicClosure P.asIdeal.ResidueField)
+  exact ⟨⟨_, this⟩, PrimeSpectrum.ext f.comap_ker_eq_of_residueField⟩
 
 end CharP
 
