@@ -126,11 +126,13 @@ theorem length_transpositionRound (n r : ℕ) :
     -- The comparators of the round are the `(i, i + 1)` with `i < m` of the parity of `r`; the
     -- last wire starts none.
     have h : (transpositionRound (m + 1) r).length = m.count (· ≡ r [MOD 2]) := by
+      rw [Nat.count_eq_card_filter_range, ← List.toFinset_range, List.nodup_range.card_eq_countP]
       simp [transpositionRound_def, List.length_filterMap_eq_countP, List.finRange_succ_last,
-        Nat.count, ← List.map_coe_finRange_eq_range, Function.comp_def, apply_dite Option.isSome,
-        Nat.ModEq]
-      -- The two sides differ only in the `Decidable` instance of the parity test.
-      rfl
+        ← List.map_coe_finRange_eq_range, List.countP_map, Function.comp_def,
+        apply_dite Option.isSome, Nat.ModEq]
+      -- The two sides differ only in the `Decidable` instance of the parity test, and `congr`
+      -- identifies the two instances since `Decidable` is a subsingleton.
+      congr
     rw [h, Nat.count_modEq_card _ two_pos]
     split_ifs <;> omega
 
