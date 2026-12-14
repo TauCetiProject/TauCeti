@@ -6,19 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Basic
+public import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
+public import Mathlib.Algebra.Category.ModuleCat.Products
 public import Mathlib.Algebra.Group.Subgroup.Ker
+public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Filtered.Basic
-public import Mathlib.CategoryTheory.Limits.IsLimit
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.Data.Set.Finite.Lattice
 
 /-!
-# Images of the legs of a colimit of groups
+# Colimits of groups
 
 The images of the legs `c.ι.app j` of a colimit cocone `c` in `GrpCat` generate its apex: a
 subgroup containing all of them receives a cocone, so by the universal property its inclusion has
 a right inverse. Over a filtered index category, the images form a directed family of subgroups,
 so every finite subset of the apex already lies in the image of a single leg. This is how
 properties defined by finitely many elements at a time pass to filtered colimits of groups.
+
+For abelian groups, the direct sum with the inclusions `DirectSum.of` is a coproduct.
+We transport Mathlib's `ModuleCat.coproductCoconeIsColimit` along the equivalence from
+integer modules to abelian groups. Componentwise maps act by `DirectSum.map`.
 
 ## Main declarations
 
@@ -30,6 +37,7 @@ properties defined by finitely many elements at a time pass to filtered colimits
   cocone form a directed family of subgroups.
 * `TauCeti.GrpCat.exists_subset_range_of_isColimit`: over a filtered index category, every finite
   subset of the apex of a colimit cocone lies in the image of a single leg.
+* `AddCommGrpCat.directSumCofanIsColimit`: the direct sum is a coproduct of abelian groups.
 -/
 
 public section
@@ -98,3 +106,36 @@ theorem exists_subset_range_of_isColimit [IsFiltered J] {c : Cocone F} (hc : IsC
 end GrpCat
 
 end TauCeti
+
+open CategoryTheory CategoryTheory.Limits DirectSum
+
+namespace AddCommGrpCat
+
+universe v w
+
+variable {ι : Type v} [DecidableEq ι] (A : ι → AddCommGrpCat.{max v w})
+
+/-- The cofan of canonical inclusions of abelian groups into their direct sum. -/
+abbrev directSumCofan : Cofan A :=
+  Cofan.mk (of (⨁ i, A i)) fun i ↦ ofHom (DirectSum.of (fun j ↦ A j) i)
+
+/-- The direct sum is a coproduct in the category of abelian groups. -/
+noncomputable def directSumCofanIsColimit : IsColimit (directSumCofan A) := by
+  let M := fun i ↦ ModuleCat.of ℤ (A i)
+  refine IsColimit.ofIsoColimit (isColimitCofanMkObjOfIsColimit
+    (forget₂ (ModuleCat ℤ) AddCommGrpCat) M _ (ModuleCat.coproductCoconeIsColimit M))
+      (Cofan.ext (Iso.refl _) fun i ↦ ?_)
+  rw [Iso.refl_hom, Category.comp_id, cofan_mk_inj, ModuleCat.forget₂_map]
+  exact hom_ext (AddMonoidHom.ext (DirectSum.lof_eq_of ℤ ι (fun j ↦ A j) i))
+
+/-- The coproduct map of a family of additive morphisms acts componentwise on direct sums. -/
+@[simp]
+lemma directSumCofanIsColimit_map {A B : ι → AddCommGrpCat.{max v w}} (φ : ∀ i, A i ⟶ B i) :
+    (directSumCofanIsColimit A).map (directSumCofan B) (Discrete.natTrans fun i ↦ φ i.as) =
+      ofHom (DirectSum.map fun i ↦ (φ i).hom) := by
+  refine (directSumCofanIsColimit A).hom_ext fun ⟨i⟩ ↦ ?_
+  rw [IsColimit.ι_map]
+  refine hom_ext (AddMonoidHom.ext fun x ↦ ?_)
+  simp [directSumCofan, DirectSum.map_of]
+
+end AddCommGrpCat

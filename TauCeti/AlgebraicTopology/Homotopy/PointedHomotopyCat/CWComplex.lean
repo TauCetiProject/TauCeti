@@ -219,6 +219,18 @@ def wedgeIsColimit : IsColimit (Cofan.mk (wedge X) (wedgeι X)) :=
     ((isColimitMapCoconeCofanMkEquiv _ _ _).symm
       (PointedHomotopyCat.wedgeSumCofanIsColimit fun i ↦ (X i).obj.as))
 
+variable {X} {Y : ι → PointedCWHomotopyCat.{u}}
+
+/-- The map of wedges induced by a family of pointed homotopy classes. -/
+def wedgeMap (f : ∀ i, X i ⟶ Y i) : wedge X ⟶ wedge Y :=
+  Cofan.IsColimit.desc (wedgeIsColimit X) fun i ↦ f i ≫ wedgeι Y i
+
+/-- On each summand the map of wedges acts by the corresponding member of the family. -/
+@[reassoc (attr := simp)]
+lemma wedgeι_wedgeMap (f : ∀ i, X i ⟶ Y i) (i : ι) :
+    wedgeι X i ≫ wedgeMap f = f i ≫ wedgeι Y i :=
+  Cofan.IsColimit.fac (wedgeIsColimit X) (fun j ↦ f j ≫ wedgeι Y j) i
+
 instance : HasCoproducts.{u} PointedCWHomotopyCat.{u} :=
   hasCoproducts_of_colimit_cofans _ fun X ↦ wedgeIsColimit X
 
