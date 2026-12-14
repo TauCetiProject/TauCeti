@@ -40,7 +40,7 @@ ideal `m` of `A` has finite residue field, so it contains a prime number `p`.
 * By Krull's principal ideal theorem `ht m ≤ dim (A ⧸ (p)) + 1`. The ring `A ⧸ (p)` is a
   finitely generated `ZMod p`-algebra, so its dimension is at most its transcendence degree over
   `ZMod p`, and reduction modulo `p` does not increase transcendence degree
-  (`Algebra.trdeg_quotient_span_natCast_le`); so `ht m ≤ t + 1`.
+  (`TauCeti.trdeg_quotient_span_natCast_le`); so `ht m ≤ t + 1`.
 
 ## Main results
 

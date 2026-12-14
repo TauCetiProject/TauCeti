@@ -34,7 +34,7 @@ bounds the dimension of the fibre of `Spec A → Spec ℤ` over `p`.
 
 * `AlgebraicIndependent.of_comp_quotientMk_span_natCast`: a family whose reduction modulo `p` is
   algebraically independent over `ZMod p` is algebraically independent over `ℤ`.
-* `Algebra.trdeg_quotient_span_natCast_le`: `trdeg (ZMod p) (A ⧸ (p)) ≤ trdeg ℤ A`.
+* `TauCeti.trdeg_quotient_span_natCast_le`: `trdeg (ZMod p) (A ⧸ (p)) ≤ trdeg ℤ A`.
 -/
 
 public section
@@ -81,9 +81,11 @@ theorem AlgebraicIndependent.of_comp_quotientMk_span_natCast {ι : Type*} {x : �
   rw [Int.natAbs_pow, Int.natAbs_natCast]
   exact Nat.lt_pow_self hp
 
+namespace TauCeti
+
 /-- Reduction modulo a natural number `p > 1` that is a non-zero-divisor of `A` does not increase
 transcendence degree: `trdeg (ZMod p) (A ⧸ (p)) ≤ trdeg ℤ A`. -/
-theorem Algebra.trdeg_quotient_span_natCast_le (hp : 1 < p) (hpA : (p : A) ∈ nonZeroDivisors A) :
+theorem trdeg_quotient_span_natCast_le (hp : 1 < p) (hpA : (p : A) ∈ nonZeroDivisors A) :
     Algebra.trdeg (ZMod p) (A ⧸ Ideal.span {(p : A)}) ≤ Algebra.trdeg ℤ A := by
   refine ciSup_le' fun s ↦ ?_
   -- Lift the independent set `s` to `A` along the quotient map.
@@ -93,3 +95,5 @@ theorem Algebra.trdeg_quotient_span_natCast_le (hp : 1 < p) (hpA : (p : A) ∈ n
   have hs : AlgebraicIndependent (ZMod p) fun a : s.val ↦ a.val := s.property
   exact (AlgebraicIndependent.of_comp_quotientMk_span_natCast hp hpA
     (hy ▸ hs)).cardinalMk_le_trdeg
+
+end TauCeti
