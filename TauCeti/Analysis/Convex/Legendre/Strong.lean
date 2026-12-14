@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Legendre.Basic
 public import TauCeti.Analysis.Convex.Superlinear
-public import TauCeti.Analysis.Convex.Subdifferential.Strong
+public import TauCeti.Analysis.Convex.Subdifferential.Strong.Basic
 import TauCeti.Analysis.Convex.Cocoercive
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.InnerProductSpace.Young
