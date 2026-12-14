@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Order.Interval.Finset.Basic
 public import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.Order.Sum.Order
+public import TauCeti.Combinatorics.Enumerative.Descent
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Order.SuccPred.Nat
 import TauCeti.Data.Fintype.Sort
@@ -51,7 +54,6 @@ Two further facts:
 ## Main definitions
 
 * `TauCeti.IsPPartition γ f`: `f` is a `(P, γ)`-partition.
-* `TauCeti.descentSet u`: the positions `i` of a word `u : Fin n → L` with `u (i + 1) < u i`.
 
 ## Main results
 
@@ -60,7 +62,8 @@ Two further facts:
   monotone (`TauCeti.isPPartition_iff_strictMono_toLex`).
 * `TauCeti.existsUnique_isPPartition_comp`: the fundamental theorem of P-partitions.
 * `TauCeti.setOf_isPPartition_eq_iUnion`, `TauCeti.pairwise_disjoint_setOf_isPPartition_comp`:
-  the decomposition of the set of `(P, γ)`-partitions over the linear extensions.
+  the decomposition of the set of `(P, γ)`-partitions over the linear extensions, and
+  `TauCeti.sum_filter_isPPartition_eq_sum_comp`, the resulting splitting of finite sums.
 * `TauCeti.isPPartition_iff_covBy`, `TauCeti.isPPartition_congr_label`: only covering pairs
   matter.
 * `TauCeti.isPPartition_fin_iff`: the P-partitions of a labelled chain `Fin (n + 1)`.
@@ -175,25 +178,6 @@ theorem isPPartition_congr_label [LocallyFiniteOrder P] {L' : Type*} [LinearOrde
   simp only [isPPartition_iff_covBy]
   exact forall₂_congr fun s t => forall_congr' fun hst => and_congr_right' (imp_congr_left (h hst))
 
-/-- The **descent set** of a word `u : Fin n → L`: the positions `i`, counted from `0`, at which
-the next letter is smaller, `u (i + 1) < u i`. -/
-def descentSet {n : ℕ} (u : Fin n → L) : Finset ℕ :=
-  {i ∈ Finset.range n | ∃ h : i + 1 < n, u ⟨i + 1, h⟩ < u ⟨i, by omega⟩}
-
-/-- A position `i` is a descent of `u` exactly when `i + 1 < n` and `u (i + 1) < u i`. -/
-theorem mem_descentSet {n : ℕ} {u : Fin n → L} {i : ℕ} :
-    i ∈ descentSet u ↔ ∃ h : i + 1 < n, u ⟨i + 1, h⟩ < u ⟨i, by omega⟩ := by
-  rw [descentSet, Finset.mem_filter, Finset.mem_range, and_iff_right_iff_imp]
-  exact fun ⟨h, _⟩ => by omega
-
-/-- A position `i` of a word `u` is a descent exactly when `u j < u i` for the next position
-`j = i + 1`. -/
-theorem mem_descentSet_iff_lt {n : ℕ} {u : Fin n → L} {i j : Fin n} (hij : (j : ℕ) = i + 1) :
-    (i : ℕ) ∈ descentSet u ↔ u j < u i := by
-  have hj : (⟨i + 1, hij ▸ j.isLt⟩ : Fin n) = j := Fin.ext hij.symm
-  rw [mem_descentSet]
-  exact ⟨fun ⟨_, h⟩ => by rwa [hj, Fin.eta] at h, fun h => ⟨hij ▸ j.isLt, by rwa [hj, Fin.eta]⟩⟩
-
 /-- **P-partitions of a labelled chain through its descent set**: on the chain `Fin n`, `f` is a
 `(Fin n, u)`-partition exactly when it is monotone and increases strictly from `i` to `i + 1` at
 every descent `i` of the word `u`. -/
@@ -301,6 +285,29 @@ theorem pairwise_disjoint_setOf_isPPartition_comp (hγ : Injective γ) :
       {f : P → σ | IsPPartition (γ ∘ w.val) (f ∘ w.val)}) :=
   fun w _ hne => Set.disjoint_left.mpr fun _ hw hw' =>
     hne ((existsUnique_isPPartition_comp hγ (IsPPartition.of_comp w.property hw)).unique hw hw')
+
+open Classical in
+/-- **Splitting a sum over P-partitions by linear extension**: for an injective labelling and
+values in a linear order, a sum over the `(P, γ)`-partitions in a finite set `s` of functions is
+the sum, over the linear extensions `w` of `P`, of the sums over the functions `f ∈ s` with
+`f ∘ w` a `(Fin n, γ ∘ w)`-partition. -/
+theorem sum_filter_isPPartition_eq_sum_comp {M : Type*} [AddCommMonoid M] (hγ : Injective γ)
+    (s : Finset (P → σ)) (g : (P → σ) → M) :
+    ∑ f ∈ s with IsPPartition γ f, g f =
+      ∑ w : {w : Fin (Fintype.card P) ≃ P // StrictMono w.symm},
+        ∑ f ∈ s with IsPPartition (γ ∘ w.val) (f ∘ w.val), g f := by
+  have hdisj : ((Finset.univ : Finset {w : Fin (Fintype.card P) ≃ P // StrictMono w.symm}) :
+      Set _).PairwiseDisjoint fun w : {w : Fin (Fintype.card P) ≃ P // StrictMono w.symm} =>
+        {f ∈ s | IsPPartition (γ ∘ w.val) (f ∘ w.val)} :=
+    fun w _ w' _ hne => Finset.disjoint_left.mpr fun f hf hf' =>
+      Set.disjoint_left.mp (pairwise_disjoint_setOf_isPPartition_comp (σ := σ) hγ hne)
+        (Set.mem_ofPred.mpr (Finset.mem_filter.mp hf).2)
+        (Set.mem_ofPred.mpr (Finset.mem_filter.mp hf').2)
+  rw [← Finset.sum_biUnion hdisj]
+  refine Finset.sum_congr (Finset.ext fun f => ?_) fun _ _ => rfl
+  have := Set.ext_iff.mp (setOf_isPPartition_eq_iUnion (σ := σ) hγ) f
+  simp only [Set.mem_ofPred_eq, Set.mem_iUnion] at this
+  simp [this]
 
 end Fundamental
 

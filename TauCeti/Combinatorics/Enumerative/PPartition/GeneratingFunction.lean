@@ -27,7 +27,7 @@ alphabets `Fin d` (`TauCeti.coeff_aeval_pow_pPartitionEnumerator`).
 
 the sum over the linear extensions `w` of `P`. Here the comajor index of a word `u` of length `n`
 is `comaj(u) = ∑_i (n - 1 - i)` over its descents `i`, the positions with `u (i + 1) < u i`
-(`TauCeti.descentSet`), counted from `0`.
+(`TauCeti.descentSet`), counted from `0` (`TauCeti.comaj`).
 
 By the fundamental theorem of P-partitions the generating function of `P` is the sum of those of
 the chains `Fin n` labelled by the words `γ ∘ w`. The partitions of such a chain are the weakly
@@ -102,23 +102,9 @@ theorem pPartitionGenFun_eq_sum_pPartitionGenFun_comp [LinearOrder L] {γ : P �
   classical
   ext m
   simp only [coeff_pPartitionGenFun, map_sum]
-  -- the partitions of size `m` are the disjoint union, over the linear extensions `w`, of the
-  -- functions of size `m` that are partitions of the chain of `w`
-  have hunion : {f ∈ piAntidiag (univ : Finset P) m | IsPPartition γ f} = univ.biUnion
-      fun w : {w : Fin (Fintype.card P) ≃ P // StrictMono w.symm} =>
-        {f ∈ piAntidiag (univ : Finset P) m | IsPPartition (γ ∘ w.val) (f ∘ w.val)} := by
-    ext f
-    have := Set.ext_iff.mp (setOf_isPPartition_eq_iUnion (σ := ℕ) hγ) f
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion] at this
-    simp [this]
-  have hdisj : ((univ : Finset {w : Fin (Fintype.card P) ≃ P // StrictMono w.symm}) :
-      Set _).PairwiseDisjoint fun w : {w : Fin (Fintype.card P) ≃ P // StrictMono w.symm} =>
-        {f ∈ piAntidiag (univ : Finset P) m | IsPPartition (γ ∘ w.val) (f ∘ w.val)} :=
-    fun w _ w' _ hne => disjoint_left.mpr fun f hf hf' =>
-      Set.disjoint_left.mp (pairwise_disjoint_setOf_isPPartition_comp (σ := ℕ) hγ hne)
-        (Set.mem_ofPred.mpr (mem_filter.mp hf).2) (Set.mem_ofPred.mpr (mem_filter.mp hf').2)
-  rw [hunion, card_biUnion hdisj, Nat.cast_sum]
+  rw [card_eq_sum_ones, sum_filter_isPPartition_eq_sum_comp hγ, Nat.cast_sum]
   refine sum_congr rfl fun w _ => congrArg _ ?_
+  rw [← card_eq_sum_ones]
   -- composing with `w` matches the functions on `P` with the functions on `Fin n`, preserving
   -- the size
   refine card_nbij' (· ∘ w.val) (· ∘ w.val.symm) (fun f hf => ?_) (fun g hg => ?_)
@@ -270,11 +256,14 @@ open Classical in
 coefficient of `q^m` is the number of monotone `f : Fin n → ℕ` of size `m` with `f i < f (i + 1)`
 for each `i ∈ D` satisfies
 
-`(∑_f q^|f|) · ∏_(k=1)^n (1 - q^k) = q^(∑_(i ∈ D) (n - 1 - i))`. -/
+`(∑_f q^|f|) · ∏_(k=1)^n (1 - q^k) = q^(comaj(D))`,
+
+where `comaj(D) = ∑_(i ∈ D) (n - 1 - i)` is the comajor index (`TauCeti.comaj`). -/
 theorem mk_card_monotone_mul_prod_one_sub_X_pow :
     mk (fun m => (#{f ∈ piAntidiag (univ : Finset (Fin n)) m | Monotone f ∧
         ∀ i j : Fin n, (i : ℕ) ∈ D → (j : ℕ) = i + 1 → f i < f j} : R)) *
-      ∏ i ∈ range n, (1 - X ^ (i + 1)) = X ^ ∑ i ∈ D, (n - 1 - i) := by
+      ∏ i ∈ range n, (1 - X ^ (i + 1)) = X ^ comaj D n := by
+  rw [comaj_def]
   have hprod : ∏ i ∈ range n, (1 - X ^ (i + 1) : R⟦X⟧) =
       ∏ j : Fin n, (1 - X ^ (n - (j : ℕ))) := by
     rw [Fin.prod_univ_eq_prod_range (fun j => (1 - X ^ (n - j) : R⟦X⟧)), ← prod_range_reflect]
@@ -314,10 +303,9 @@ variable {R : Type*} [CommRing R] {L : Type*} [LinearOrder L]
 
 /-- **The generating function of a labelled chain**: the `(Fin n, u)`-partitions `f : Fin n → ℕ`
 satisfy `(∑_f q^|f|) · ∏_(k=1)^n (1 - q^k) = q^(comaj(u))`, where the comajor index `comaj(u)` is
-`∑ (n - 1 - i)` over the descents `i` of `u`. -/
+`∑ (n - 1 - i)` over the descents `i` of `u` (`TauCeti.comaj`, `TauCeti.descentSet`). -/
 theorem pPartitionGenFun_fin_mul_prod_one_sub_X_pow {n : ℕ} (u : Fin n → L) :
-    pPartitionGenFun R u * ∏ i ∈ range n, (1 - X ^ (i + 1)) =
-      X ^ ∑ i ∈ descentSet u, (n - 1 - i) := by
+    pPartitionGenFun R u * ∏ i ∈ range n, (1 - X ^ (i + 1)) = X ^ comaj (descentSet u) n := by
   classical
   rw [← mk_card_monotone_mul_prod_one_sub_X_pow (descentSet u) R]
   congr 1
@@ -332,12 +320,12 @@ an injective labelling `γ` and `n = |P|`, the `(P, γ)`-partitions `f : P → �
 `(∑_f q^|f|) · ∏_(k=1)^n (1 - q^k) = ∑_w q^(comaj(γ ∘ w))`,
 
 the sum over the linear extensions `w : Fin n ≃ P` of `P`, where the comajor index of the word
-`γ ∘ w` is `∑ (n - 1 - i)` over its descents `i`. -/
+`γ ∘ w` is `∑ (n - 1 - i)` over its descents `i` (`TauCeti.comaj`). -/
 theorem pPartitionGenFun_mul_prod_one_sub_X_pow {P : Type*} [PartialOrder P] [Fintype P]
     {γ : P → L} (hγ : Function.Injective γ) :
     pPartitionGenFun R γ * ∏ i ∈ range (Fintype.card P), (1 - X ^ (i + 1)) =
       ∑ w : {w : Fin (Fintype.card P) ≃ P // StrictMono w.symm},
-        X ^ ∑ i ∈ descentSet (γ ∘ w.val), (Fintype.card P - 1 - i) := by
+        X ^ comaj (descentSet (γ ∘ w.val)) (Fintype.card P) := by
   rw [pPartitionGenFun_eq_sum_pPartitionGenFun_comp hγ, sum_mul]
   exact sum_congr rfl fun w _ => pPartitionGenFun_fin_mul_prod_one_sub_X_pow _
 

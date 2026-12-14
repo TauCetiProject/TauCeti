@@ -248,17 +248,8 @@ theorem pPartitionEnumerator_eq_sum_pPartitionEnumerator_comp {γ : P → L} (h�
         Equiv.coe_refl, comp_def, id_eq, Equiv.symm_apply_apply]
     · simp only [Equiv.arrowCongr_apply, Equiv.coe_refl, comp_apply, id_eq]
       exact (Equiv.prod_comp w.symm fun i => X (g i)).symm
-  have hunion : Finset.univ.filter (IsPPartition γ) = Finset.univ.biUnion
-      fun w : {w : Fin (Fintype.card P) ≃ P // StrictMono w.symm} =>
-        Finset.univ.filter fun f : P → σ => IsPPartition (γ ∘ w.val) (f ∘ w.val) := by
-    refine Finset.coe_injective ?_
-    simpa only [Finset.coe_filter, Finset.mem_univ, true_and, Finset.coe_biUnion,
-      Finset.coe_univ, Set.mem_univ, Set.iUnion_true] using setOf_isPPartition_eq_iUnion hγ
-  rw [pPartitionEnumerator_def, hunion, Finset.sum_biUnion]
-  · exact Finset.sum_congr rfl fun w _ => (hterm w.val).symm
-  · exact fun w _ w' _ hne => Finset.disjoint_coe.mp (by
-      simpa only [Finset.coe_filter, Finset.mem_univ, true_and] using
-        pairwise_disjoint_setOf_isPPartition_comp (σ := σ) hγ hne)
+  rw [pPartitionEnumerator_def, sum_filter_isPPartition_eq_sum_comp hγ]
+  exact Finset.sum_congr rfl fun w _ => (hterm w.val).symm
 
 end LinearOrder
 
