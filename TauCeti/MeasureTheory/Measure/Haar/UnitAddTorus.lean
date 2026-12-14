@@ -29,6 +29,9 @@ those results can be read for `volume`.
 * `TauCeti.UnitAddCircle.map_coe_restrict_Ioc` and `TauCeti.UnitAddTorus.map_coe_restrict_pi_Ioc`:
   an interval of length `n` covers the circle evenly, and a cube of side `n` the torus: Lebesgue
   measure on it, pushed forward, is `n`, or `nᵈ`, times the Haar probability measure.
+* `TauCeti.UnitAddTorus.map_coe_smul_restrict_pi_Ioc_le`: Lebesgue measure restricted to
+  `(-A, A]ᵈ`, pushed forward by dilation by `R ≥ 1` followed by torus projection, is at most
+  `(4A)ᵈ` times Haar probability.
 * `TauCeti.UnitAddCircle.volume_eq_haarAddCircle`: the volume on the unit circle is the Haar
   probability measure.
 * `TauCeti.UnitAddCircle.measurePreserving_coe_Icc` and
@@ -185,19 +188,21 @@ theorem map_coe_smul_restrict_pi_Ioc_le (A : ℕ) {R : ℝ} (hR : 1 ≤ R) :
   have hecoe : (e : (d → ℝ) → (d → ℝ)) = fun x ↦ R • x := by
     ext x i
     simpa only [Pi.smul_apply, smul_eq_mul] using he x i
+  have hdilate : ((volume : Measure (d → ℝ)).restrict (e ⁻¹' S)).map e =
+      ENNReal.ofReal (R⁻¹ ^ Fintype.card d) • volume.restrict S := by
+    rw [← hem.restrict_map, hecoe, Measure.map_addHaar_smul volume (by linarith : R ≠ 0)]
+    simp [abs_of_pos (by linarith : 0 < R), inv_pow]
+  have hcube : ((volume : Measure (d → ℝ)).restrict S).map q =
+      ((2 * A * n : ℕ) : ℝ≥0∞) ^ Fintype.card d • (volume : Measure (UnitAddTorus d)) := by
+    simpa only [q, S, ← volume_eq_pi_haarAddCircle, ← Measure.coe_nnreal_smul,
+      ENNReal.coe_pow, ENNReal.coe_natCast] using
+      map_coe_restrict_pi_Ioc (fun _ : d ↦ -(A : ℝ) * n) (2 * A * n)
+  -- Dilation contributes R⁻ᵈ; the covering cube contributes (2An)ᵈ.
   have hmap : ((volume : Measure (d → ℝ)).restrict (e ⁻¹' S)).map (q ∘ e) =
       ENNReal.ofReal (R⁻¹ ^ Fintype.card d) •
         ((2 * A * n : ℕ) : ℝ≥0∞) ^ Fintype.card d • (volume : Measure (UnitAddTorus d)) := by
-    rw [← Measure.map_map hq e.continuous.measurable,
-      ← hem.restrict_map, hecoe,
-      Measure.map_addHaar_smul volume (by linarith : R ≠ 0)]
-    simp only [Module.finrank_pi, Measure.restrict_smul]
-    rw [abs_of_pos (by positivity), inv_pow]
-    rw [Measure.map_smul _ hq.aemeasurable]
-    dsimp only [q, S]
-    rw [map_coe_restrict_pi_Ioc]
-    rw [← volume_eq_pi_haarAddCircle]
-    simp [← Measure.coe_nnreal_smul]
+    rw [← Measure.map_map hq e.continuous.measurable, hdilate,
+      Measure.map_smul _ hq.aemeasurable, hcube]
   have hcoef := dilation_cube_coefficient_le (d := d) A hR
   refine (Measure.map_mono (Measure.restrict_mono hsub le_rfl)
     (hq.comp e.continuous.measurable)).trans ?_
