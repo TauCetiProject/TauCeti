@@ -401,15 +401,9 @@ theorem isFredholm_and_index_jetOperator_endRotation_comp {p : ℝ≥0∞} [Fact
       ((jetOperator p μ fun ζ ↦ (endRotation (L ζ) ζ.2).comp (N ζ)).comp ι).index =
         ((jetOperator p μ N).comp ι).index := by
   have h₁ : ∀ᵐ ζ ∂μ, (endRotation (L ζ) ζ.2).comp (endRotation (-L ζ) ζ.2) =
-      ContinuousLinearMap.id ℝ V :=
-    .of_forall fun ζ ↦ by
-      simp only [endRotation_def]
-      exact (L ζ).rotation_comp_rotation_neg (Real.cos_sq_add_sin_sq _)
+      ContinuousLinearMap.id ℝ V := .of_forall fun ζ ↦ endRotation_comp_endRotation_neg _ _
   have h₂ : ∀ᵐ ζ ∂μ, (endRotation (-L ζ) ζ.2).comp (endRotation (L ζ) ζ.2) =
-      ContinuousLinearMap.id ℝ V :=
-    .of_forall fun ζ ↦ by
-      simp only [endRotation_def]
-      exact (L ζ).rotation_neg_comp_rotation (Real.cos_sq_add_sin_sq _)
+      ContinuousLinearMap.id ℝ V := .of_forall fun ζ ↦ endRotation_neg_comp_endRotation _ _
   exact ⟨isFredholm_jetOperator_comp_comp hR hR' hN h₁ h₂ h,
     index_jetOperator_comp_comp hR hR' hN h₁ h₂ ι⟩
 

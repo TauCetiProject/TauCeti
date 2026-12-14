@@ -94,7 +94,8 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 (`TauCeti.Floer.PSSPlane.endLiftScale_inv_smul_fderiv_realChart_positive`), so this is
 `r⁻¹ (a + b J)` for `(a, b) = dφ (1, 0)`: the rotation by which the linearized operator of the
 plane, read along `φ`, differs from the linearized operator of the end datum. It is invertible,
-with inverse the rotation of `-J` (`TauCeti.AlmostComplexStructure.rotation_comp_rotation_neg`). -/
+with inverse the rotation of `-J` (`TauCeti.Floer.PSSPlane.endRotation_comp_endRotation_neg`,
+`TauCeti.Floer.PSSPlane.endRotation_neg_comp_endRotation`). -/
 def endRotation (J : AlmostComplexStructure V) (t : ℝ) : V →L[ℝ] V :=
   J.rotation (Real.cos (2 * π * t), Real.sin (2 * π * t))
 
@@ -106,6 +107,20 @@ theorem endRotation_def (J : AlmostComplexStructure V) (t : ℝ) :
 theorem endRotation_apply (J : AlmostComplexStructure V) (t : ℝ) (v : V) :
     endRotation J t v = Real.cos (2 * π * t) • v + Real.sin (2 * π * t) • J v := by
   simp [endRotation_def]
+
+/-- The rotation `cos (2π t) + sin (2π t) J` of the end lift has the right inverse
+`cos (2π t) - sin (2π t) J`, the rotation of `-J` at `t`. -/
+@[simp]
+theorem endRotation_comp_endRotation_neg (J : AlmostComplexStructure V) (t : ℝ) :
+    (endRotation J t).comp (endRotation (-J) t) = ContinuousLinearMap.id ℝ V :=
+  J.rotation_comp_rotation_neg (Real.cos_sq_add_sin_sq _)
+
+/-- The rotation `cos (2π t) + sin (2π t) J` of the end lift has the left inverse
+`cos (2π t) - sin (2π t) J`, the rotation of `-J` at `t`. -/
+@[simp]
+theorem endRotation_neg_comp_endRotation (J : AlmostComplexStructure V) (t : ℝ) :
+    (endRotation (-J) t).comp (endRotation J t) = ContinuousLinearMap.id ℝ V :=
+  J.rotation_neg_comp_rotation (Real.cos_sq_add_sin_sq _)
 
 /-- **The rotation part of the end lift.** For `(a, b) = dφ (1, 0)` and the conformal scale `r` of
 the end lift `φ` at `ζ = (s, t)`, the map `r⁻¹ (a + b J)` is the rotation of `J` at `t`. -/
