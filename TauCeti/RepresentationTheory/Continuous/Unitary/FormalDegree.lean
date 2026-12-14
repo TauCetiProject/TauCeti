@@ -36,7 +36,7 @@ on a noncompact locally compact group, no such representation, for instance a un
 `ℝ`, has a formal degree (`ContRepresentation.not_hasFormalDegree_of_noncompactSpace`). For a
 compact group and normalized Haar measure, every finite-dimensional irreducible unitary
 representation has formal degree its dimension
-(`TauCeti/RepresentationTheory/Compact/FormalDegree.lean`).
+(`TauCeti/RepresentationTheory/Compact/FormalDegree/Basic.lean`).
 
 ## Main definitions
 

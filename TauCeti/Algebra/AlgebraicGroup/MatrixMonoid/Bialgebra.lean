@@ -272,6 +272,20 @@ theorem coordinateBialgebra_counit_X (i j : ι) :
       if i = j then 1 else 0 := by
   rw [coordinateBialgebra_counit_apply, counit_X]
 
+/-- Two algebra maps out of the matrix-coordinate bialgebra agree once they agree on the
+matrix-entry coordinates. -/
+@[ext]
+theorem coordinateBialgebra_algHom_ext {A : Type*} [Semiring A] [Algebra R A]
+    {f g : coordinateBialgebra R ι →ₐ[R] A}
+    (h : ∀ i j, f (coordinateBialgebraAlgEquiv R ι (MvPolynomial.X (i, j))) =
+      g (coordinateBialgebraAlgEquiv R ι (MvPolynomial.X (i, j)))) : f = g := by
+  have h' : f.comp (coordinateBialgebraAlgEquiv R ι).toAlgHom =
+      g.comp (coordinateBialgebraAlgEquiv R ι).toAlgHom :=
+    MvPolynomial.algHom_ext fun ij ↦ h ij.1 ij.2
+  ext c
+  obtain ⟨x, rfl⟩ := (coordinateBialgebraAlgEquiv R ι).surjective c
+  exact congr($h' x)
+
 /-- The determinant of the generic matrix is group-like in the matrix-coordinate bialgebra. -/
 theorem isGroupLikeElem_determinant :
     IsGroupLikeElem (A := coordinateBialgebra R ι) R

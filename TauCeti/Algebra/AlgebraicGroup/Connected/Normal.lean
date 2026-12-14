@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
 import Mathlib.RingTheory.FiniteStability
@@ -221,7 +222,7 @@ theorem isNormal_identityComponentHopfIdeal :
   have hker_eq : RingHom.ker F.toRingHom =
       Ideal.rightTensorIdeal (R := k) (A := H) I := by
     -- Unfold `F` and its ring-hom coercion to match the tensor-product quotient kernel API.
-    change RingHom.ker (Algebra.TensorProduct.map (AlgHom.id k H) q) = _
+    change RingHom.ker (Algebra.TensorProduct.map (AlgHom.id k H) q : H ⊗[k] H →+* H ⊗[k] Q) = _
     rw [Ideal.ker_tensorProduct_map_id_quotient]
   rw [hker_eq] at hmem
   exact hmem

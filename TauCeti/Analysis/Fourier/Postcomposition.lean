@@ -41,7 +41,9 @@ Schwartz functions and tempered distributions, these statements allow symbols th
 * `MeasureTheory.Lp.fourier_conj_compLp`: `𝓕 (L ∘ f) = L ∘ 𝓕⁻ f` for a conjugate-linear map `L`.
 * `MeasureTheory.Lp.fourierMultiplierCLM_conj_compLp`: a conjugate-linear map conjugates and
   reflects the symbol of a multiplier, and `MeasureTheory.Lp.star_fourierMultiplierCLM_apply` is
-  the case of a conjugate-linear isometric involution `star`.
+  the case of a conjugate-linear isometric involution `star`;
+  `MeasureTheory.Lp.ae_eq_conj_neg_of_ae_eq` gives the symmetry `m ξ = conj (m (-ξ))` of an `L^∞`
+  symbol from that of a function representing it.
 -/
 
 public section
@@ -147,6 +149,15 @@ theorem fourierMultiplierCLM_conj_compLp {m m' : Lp ℂ ∞ (volume : Measure E)
     hneg (coeFn_lpSMul (r := 2) m' (𝓕 f)), hneg hm] with ξ h₁ h₂ h₃ h₄ h₅ h₆ h₇
   rw [h₁, Pi.smul_apply', h₂, h₃, h₄, h₅, fourier_fourierMultiplierCLM, h₆, Pi.smul_apply', h₇,
     map_smulₛₗ, Complex.conj_conj, neg_neg]
+
+/-- A symbol that is almost everywhere a function `g` with `g ξ = conj (g (-ξ))` satisfies the same
+relation almost everywhere. -/
+theorem ae_eq_conj_neg_of_ae_eq {m : Lp ℂ ∞ (volume : Measure E)} {g : E → ℂ}
+    (hm : m =ᵐ[volume] g) (hg : ∀ ξ, g ξ = conj (g (-ξ))) : ∀ᵐ ξ, m ξ = conj (m (-ξ)) := by
+  have hneg : ∀ᵐ ξ : E, m (-ξ) = g (-ξ) :=
+    (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving.ae hm
+  filter_upwards [hm, hneg] with ξ h₁ h₂
+  rw [h₁, h₂, hg]
 
 /-- A conjugate-linear isometric involution `star` of the values, such as complex conjugation on
 `ℂ`, conjugates and reflects the symbol of a Fourier multiplier on `L²`:

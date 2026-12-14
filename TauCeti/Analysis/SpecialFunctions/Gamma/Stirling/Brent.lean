@@ -45,9 +45,7 @@ theorem norm_stirlingSeriesRemainder_succ_le_of_re_nonneg {n : ℕ} (hn : 1 ≤ 
   have hn' : (1 : ℝ) ≤ n := Nat.one_le_cast.mpr hn
   have hhalf : (1 / 2 : ℝ) < n := by linarith
   have hr : 0 < ‖z‖ := norm_pos_iff.mpr hz₀
-  have hslit : z ∈ slitPlane :=
-    (mem_slitPlane_union_zero_iff.mpr (Or.inl hz)).resolve_right
-      (fun h => hz₀ (mem_singleton_iff.mp h))
+  have hslit := mem_slitPlane_of_re_nonneg_of_ne_zero hz hz₀
   let K (u : ℝ) : ℝ := (1 + u ^ 2 / ‖z‖ ^ 2) ^ (-(n : ℝ))
   let C : ℝ := |(bernoulli (2 * n) : ℝ)| / ((2 * n : ℝ) * (‖z‖ ^ 2) ^ n)
   have hK : Integrable K := integrable_one_add_sq_div_rpow (sq_pos_of_pos hr) hhalf

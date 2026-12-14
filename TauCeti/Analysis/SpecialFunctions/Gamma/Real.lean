@@ -220,6 +220,15 @@ theorem deriv_digamma_apply_add_nat {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ
   simp only [id, div_eq_mul_inv, neg_one_mul, Finset.sum_neg_distrib] at h
   linarith
 
+/-- The one-step trigamma recurrence `ψ′(x) = 1/x² + ψ′(x + 1)` at every regular real point. -/
+theorem deriv_digamma_eq_one_div_sq_add_deriv_digamma_add_one {x : ℝ}
+    (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
+    deriv digamma x = 1 / x ^ 2 + deriv digamma (x + 1) := by
+  have h := deriv_digamma_apply_add_nat hx 1
+  simp only [Nat.cast_one, Finset.sum_range_one, Nat.cast_zero, add_zero] at h
+  rw [one_div]
+  linarith
+
 /-- The derivative of real digamma (trigamma) is positive at every regular real point. -/
 theorem deriv_digamma_pos {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) : 0 < deriv digamma x := by
   -- Shift by `n ≥ 1` into the positive axis; the recurrence sum then contains `(x ^ 2)⁻¹ > 0`.
