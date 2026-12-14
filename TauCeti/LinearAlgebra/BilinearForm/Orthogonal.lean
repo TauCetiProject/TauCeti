@@ -16,6 +16,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
+import TauCeti.LinearAlgebra.Dual.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
@@ -519,16 +520,15 @@ theorem map_dualAnnihilator_toPerfPair_symm (B : LinearMap.BilinForm K V) [B.IsP
       (LinearMap.IsRefl.orthogonalBilin_flip hB S)
 
 -- Pairing against S controls both directions of perfect restriction.
-private theorem ker_and_domRestrict_dualRestrict_comp_flip (B : LinearMap.BilinForm K V)
-    (S : Submodule K V) :
-    let F := S.dualRestrict.comp (LinearMap.flip B)
-    LinearMap.ker F = B.orthogonal S ∧ LinearMap.flip (B.restrict S) = F.domRestrict S := by
-  intro F
-  constructor
-  · rw [LinearMap.ker_comp, Submodule.dualRestrict_ker_eq_dualAnnihilator]
-    simpa only [orthogonal] using Submodule.comap_dualAnnihilator_eq_orthogonalBilin B S
-  · ext x y
-    simp [F]
+private theorem ker_dualRestrict_comp_flip (B : LinearMap.BilinForm K V) (S : Submodule K V) :
+    LinearMap.ker (S.dualRestrict.comp (LinearMap.flip B)) = B.orthogonal S := by
+  rw [LinearMap.ker_comp, Submodule.dualRestrict_ker_eq_dualAnnihilator]
+  simpa only [orthogonal] using Submodule.comap_dualAnnihilator_eq_orthogonalBilin B S
+
+private theorem flip_restrict_eq_domRestrict (B : LinearMap.BilinForm K V) (S : Submodule K V) :
+    LinearMap.flip (B.restrict S) = (S.dualRestrict.comp (LinearMap.flip B)).domRestrict S := by
+  ext x y
+  simp
 
 end LinearMap.BilinForm
 
@@ -564,11 +564,9 @@ theorem isCompl_orthogonal_of_flip_restrict_bijective
     (B : LinearMap.BilinForm R M) (S : Submodule R M)
     (h : Function.Bijective (LinearMap.flip (B.restrict S))) :
     IsCompl S (B.orthogonal S) := by
-  let F := S.dualRestrict.comp (LinearMap.flip B)
-  obtain ⟨hker, hrestrict⟩ := ker_and_domRestrict_dualRestrict_comp_flip B S
-  rw [hrestrict] at h
-  let e : S ≃ₗ[R] Module.Dual R S := LinearEquiv.ofBijective (F.domRestrict S) h
-  rw [← hker, ← LinearEquiv.ker_comp e.symm F]
+  rw [flip_restrict_eq_domRestrict] at h
+  let e := LinearEquiv.ofBijective _ h
+  rw [← ker_dualRestrict_comp_flip, ← LinearEquiv.ker_comp e.symm]
   apply LinearMap.isCompl_of_proj
   intro y
   apply e.injective
@@ -600,14 +598,11 @@ theorem isPerfPair_restrict_of_isCompl_orthogonal
   refine LinearMap.IsPerfPair.flip <|
     LinearMap.IsPerfPair.of_bijective (LinearMap.flip (B.restrict S)) ⟨?_, ?_⟩
   · exact (restrict_separatingRight_iff_disjoint_orthogonal.mpr hS.disjoint).flip_injective
-  · let F := S.dualRestrict.comp (LinearMap.flip B)
-    have hdual : Function.Surjective S.dualRestrict := by
-      simpa only [Function.Surjective, Submodule.dualRestrict_def, LinearMap.dualMap_apply'] using
-        LinearMap.surjective_comp_subtype_of_isComplemented (M := R) ⟨_, hS⟩
-    have hF : Function.Surjective F :=
-      hdual.comp (LinearMap.IsPerfPair.bijective_right B).surjective
-    obtain ⟨hker, hrestrict⟩ := ker_and_domRestrict_dualRestrict_comp_flip B S
-    rw [hrestrict, LinearMap.surjective_domRestrict_iff hF, hker]
+  · have hF : Function.Surjective (S.dualRestrict.comp (LinearMap.flip B)) :=
+      (Submodule.dualRestrict_surjective_of_isComplemented (S := S) ⟨_, hS⟩).comp
+        (LinearMap.IsPerfPair.bijective_right B).surjective
+    rw [flip_restrict_eq_domRestrict, LinearMap.surjective_domRestrict_iff hF,
+      ker_dualRestrict_comp_flip]
     exact hS.codisjoint
 
 /-- Adjoining an orthogonal summand to an internal orthogonal decomposition of its complement
@@ -800,6 +795,11 @@ include hB hfe
 /-- If `B f e = 1` for an alternating form, then `B e f = -1`. -/
 theorem IsAlt.apply_eq_neg_one_of_apply_eq_one : B e f = -1 := by rw [← hB.neg_eq, hfe]
 
+/-- Reversing a normalized pair of an alternating form gives a unit pairing. -/
+theorem IsAlt.isUnit_apply_of_apply_eq_one : IsUnit (B e f) := by
+  rw [hB.apply_eq_neg_one_of_apply_eq_one hfe]
+  exact isUnit_neg_one
+
 /-- Pairing `e` of a hyperbolic pair `e, f` with `a • e + b • f` gives `-b`. -/
 theorem IsAlt.apply_smul_add_smul_fst (a b : R) : B e (a • e + b • f) = -b := by
   simp [hB.apply_eq_neg_one_of_apply_eq_one hfe, hB.self_eq_zero]
@@ -810,9 +810,8 @@ theorem IsAlt.apply_smul_add_smul_snd (a b : R) : B f (a • e + b • f) = a :=
 
 /-- Two vectors pairing to `1` under an alternating form are linearly independent. -/
 theorem IsAlt.linearIndependent_pair_of_apply_eq_one : LinearIndependent R ![e, f] :=
-  hB.linearIndependent_pair_of_mem_nonZeroDivisors <| by
-    rw [hB.apply_eq_neg_one_of_apply_eq_one hfe]
-    exact isUnit_neg_one.mem_nonZeroDivisors
+  hB.linearIndependent_pair_of_mem_nonZeroDivisors
+    (hB.isUnit_apply_of_apply_eq_one hfe).mem_nonZeroDivisors
 
 /-- The projection `u ↦ u - B f u • e + B e u • f` lands in the orthogonal complement of the span
 of the hyperbolic pair `e, f`. -/
@@ -823,10 +822,8 @@ theorem IsAlt.sub_smul_add_smul_mem_orthogonal_span_pair (u : M) :
 /-- The span of a hyperbolic pair `e, f` and its orthogonal complement are complementary: the
 span carries a nondegenerate form, so no nondegeneracy of the ambient form is needed. -/
 theorem IsAlt.isCompl_span_pair_orthogonal :
-    IsCompl (span R {e, f}) (B.orthogonal (span R {e, f})) := by
-  apply hB.isCompl_span_pair_orthogonal_of_isUnit
-  rw [hB.apply_eq_neg_one_of_apply_eq_one hfe]
-  exact isUnit_neg_one
+    IsCompl (span R {e, f}) (B.orthogonal (span R {e, f})) :=
+  hB.isCompl_span_pair_orthogonal_of_isUnit (hB.isUnit_apply_of_apply_eq_one hfe)
 
 end HyperbolicPair
 
