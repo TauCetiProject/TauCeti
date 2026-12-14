@@ -11,10 +11,11 @@ public import TauCeti.Analysis.InnerProductSpace.Minty
 /-!
 # Resolvents of monotone sets
 
-For `Γ ⊆ E × E` in a real inner product space and `γ : ℝ`, the resolvent `J_{γΓ} z` is the point
-`x` with `(x, γ⁻¹ • (z - x)) ∈ Γ`, that is, `z ∈ x + γ Γ x`, when there is exactly one such `x`.
-Elsewhere it is `z`. Resolvents are the building blocks of the proximal-point, forward–backward
-and Douglas–Rachford iterations, and for subdifferentials they are proximal maps.
+For `Γ ⊆ E × E` in a real inner product space and `γ : ℝ`, the resolvent `J_{γΓ} z` is the
+point `x` with `(x, γ⁻¹ • (z - x)) ∈ Γ` when there is exactly one such `x`; for `γ ≠ 0` this
+relation says `z ∈ x + γ Γ x`. Elsewhere it is `z`. Resolvents are the building blocks of the
+proximal-point, forward–backward and Douglas–Rachford iterations, and for subdifferentials they
+are proximal maps.
 
 For monotone `Γ` and `γ > 0` the defining point is unique whenever it exists
 (`TauCeti.IsMonotoneSet.resolvent_eq`), and the resolvent is firmly nonexpansive on the set of
@@ -66,9 +67,10 @@ theorem resolvent_eq_self (h : ¬∃! x, (x, γ⁻¹ • (z - x)) ∈ Γ) : reso
 theorem IsMonotoneSet.eq_of_mem (hΓ : IsMonotoneSet (innerₗ E) Γ) (hγ : 0 < γ)
     (hx : (x, γ⁻¹ • (z - x)) ∈ Γ) (hy : (y, γ⁻¹ • (z - y)) ∈ Γ) : x = y := by
   have h := hΓ.nonneg hx hy
-  rw [innerₗ_apply_apply, ← smul_sub, sub_sub_sub_cancel_left, ← neg_sub x y, inner_smul_right,
-    inner_neg_right, mul_neg, neg_nonneg, mul_nonpos_iff_pos_imp_nonpos] at h
-  exact sub_eq_zero.1 (real_inner_self_nonpos.1 (h.1 (inv_pos.2 hγ)))
+  simp only [innerₗ_apply_apply, ← smul_sub, sub_sub_sub_cancel_left, ← neg_sub x y,
+    inner_smul_right, inner_neg_right, real_inner_self_eq_norm_sq] at h
+  have h' := (mul_nonneg_iff_of_pos_left (inv_pos.2 hγ)).1 h
+  exact sub_eq_zero.1 (norm_le_zero_iff.1 (by nlinarith [norm_nonneg (x - y)]))
 
 /-- For monotone `Γ` and `γ > 0`, the resolvent at `z` is any `x` with
 `(x, γ⁻¹ • (z - x)) ∈ Γ`. -/

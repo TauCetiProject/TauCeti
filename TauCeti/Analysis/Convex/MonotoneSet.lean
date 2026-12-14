@@ -26,7 +26,8 @@ This file develops the pairing-independent part of the theory:
   substitutions `(x, y) ↦ (x + a, t • y + b)` with `0 < t`, which shift and rescale an operator.
 * `TauCeti.fitzpatrick`: the Fitzpatrick function `(x, u) ↦ ⨆ (y, v) ∈ Γ, B x v + B y u - B y v`.
   It has convex real epigraph (`TauCeti.convex_epigraph_fitzpatrick`), is at most the pairing on a
-  monotone set (`TauCeti.IsMonotoneSet.fitzpatrick_le`), and is at least the pairing everywhere
+  monotone set (`TauCeti.IsMonotoneSet.fitzpatrick_le`), with equality on the set itself
+  (`TauCeti.IsMonotoneSet.fitzpatrick_eq`), and is at least the pairing everywhere
   when the set is maximal monotone (`TauCeti.le_fitzpatrick_of_maximal`). These two inequalities
   reduce Minty's theorem to Fenchel–Rockafellar duality.
 
@@ -155,6 +156,12 @@ theorem IsMonotoneSet.fitzpatrick_le (h : IsMonotoneSet B Γ) {p : E × F} (hp :
   have := h p hp q hq
   simp only [map_sub, LinearMap.sub_apply] at this
   linarith
+
+/-- On a monotone set, the Fitzpatrick function equals the pairing (Bauschke–Combettes,
+Proposition 20.56(i)). -/
+theorem IsMonotoneSet.fitzpatrick_eq (h : IsMonotoneSet B Γ) {p : E × F} (hp : p ∈ Γ) :
+    fitzpatrick B Γ p = B p.1 p.2 :=
+  (h.fitzpatrick_le hp).antisymm <| by simpa using le_fitzpatrick_of_mem (B := B) (p := p) hp
 
 /-- For a maximal monotone set the Fitzpatrick function is at least the pairing everywhere. -/
 theorem le_fitzpatrick_of_maximal (h : Maximal (IsMonotoneSet B) Γ) (p : E × F) :

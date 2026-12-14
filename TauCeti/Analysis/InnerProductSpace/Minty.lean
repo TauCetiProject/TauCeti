@@ -59,11 +59,10 @@ theorem maximal_isMonotoneSet_of_forall_exists (hΓ : IsMonotoneSet (innerₗ E)
   refine maximal_isMonotoneSet_iff_forall_mem.2 ⟨hΓ, fun p hp ↦ ?_⟩
   obtain ⟨x, hx⟩ := h (p.1 + p.2)
   have hle := hp _ hx
-  rw [innerₗ_apply_apply, show p.2 - (p.1 + p.2 - x) = -(p.1 - x) by abel, inner_neg_right,
-    neg_nonneg, real_inner_self_nonpos, sub_eq_zero] at hle
-  have hpx : p.1 = x := hle
+  simp only [innerₗ_apply_apply, show p.2 - (p.1 + p.2 - x) = -(p.1 - x) by abel,
+    inner_neg_right, neg_nonneg, real_inner_self_nonpos, sub_eq_zero] at hle
   convert hx using 1
-  ext <;> simp [hpx]
+  ext <;> simp [hle]
 
 /-- Fenchel–Rockafellar duality for the Fitzpatrick function `f` of a maximal monotone `Γ` and
 `g (y, v) = (‖y‖² + ‖v‖²) / 2`: since `f + g ≥ 0`, some continuous linear functional `φ` on
@@ -125,9 +124,8 @@ private theorem exists_forall_mem_le_inner_add_inner_add_inner
     ContinuousLinearMap.comp_id] at hF hG
   have hF' := (EReal.sub_le_sub le_rfl (hΓ.prop.fitzpatrick_le hq)).trans hF
   have h1 := h0.trans (EReal.sub_le_sub (EReal.neg_le_neg_iff.2 hF') hG)
-  rw [← EReal.coe_sub, ← EReal.coe_sub, ← EReal.coe_neg, ← EReal.coe_sub, EReal.coe_nonneg,
-    hφab, hφab, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at h1
-  simp only [innerₗ_apply_apply] at h1
+  norm_cast at h1
+  simp only [hφab, innerₗ_apply_apply, real_inner_self_eq_norm_sq] at h1
   linarith
 
 /-- For a maximal monotone `Γ` there is `x` with `(x, -x) ∈ Γ`: the case `z = 0` of Minty's
