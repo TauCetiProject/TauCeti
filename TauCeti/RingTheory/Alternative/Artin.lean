@@ -313,12 +313,6 @@ private lemma subring_subset_of_finite_assoc {R : Type*} [NonAssocRing R] [Finit
   -- existing `NonAssocRing A` instance definitionally, so `Units.val_mul`, `Units.mk0`, and the
   -- `^` coercion in `hpowC` agree with `A`'s subring multiplication.
   let : Ring A := { (inferInstance : NonAssocRing A) with mul_assoc := hassocA }
-  have : Nontrivial A := ⟨⟨1, 0, fun h => one_ne_zero (congrArg Subtype.val h)⟩⟩
-  have : NoZeroDivisors A := ⟨fun {x y} h => by
-    have h' : (x : R) * (y : R) = 0 := congrArg Subtype.val h
-    rcases eq_zero_or_eq_zero_of_mul_eq_zero h' with hx | hy
-    · exact Or.inl (Subtype.ext hx)
-    · exact Or.inr (Subtype.ext hy)⟩
   have : IsDomain A := NoZeroDivisors.to_isDomain A
   have hfield : IsField A := Finite.isDomain_to_isField A
   let : Field A := hfield.toField
