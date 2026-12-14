@@ -44,6 +44,7 @@ theorem homogeneousSubmodule_eq_span (n : ℕ) :
       Submodule.span R (basis q '' {p : ℕ × ℕ | p.1 + p.2 = n}) := by
   unfold homogeneousSubmodule
   congr 1
+  -- Coercing the antidiagonal subtype gives exactly the fiber of total degree `n`.
   change Set.range ((basis q) ∘ (Subtype.val : Finset.antidiagonal n → ℕ × ℕ)) = _
   rw [Set.range_comp, Subtype.range_coe_subtype]
   simp only [Finset.mem_antidiagonal]
@@ -86,6 +87,7 @@ theorem mul_mem_homogeneousSubmodule {n m : ℕ} {a b : QuantumPlane q}
       homogeneousSubmodule q (n + m) := by
     rw [homogeneousSubmodule, homogeneousSubmodule, Submodule.span_mul_span, Submodule.span_le]
     rintro _ ⟨_, ⟨⟨⟨j, k⟩, hjk⟩, rfl⟩, _, ⟨⟨⟨s, t⟩, hst⟩, rfl⟩, rfl⟩
+    -- A generator of the span product is the product of these two basis vectors.
     change basis q (j, k) * basis q (s, t) ∈ homogeneousSubmodule q (n + m)
     rw [basis_mul_basis]
     apply Submodule.smul_mem
