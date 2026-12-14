@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Realization
 public import TauCeti.Analysis.PDE.Vortex.Sobolev.Vacuum
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Operator.Basic
 
@@ -189,11 +190,8 @@ theorem exists_forall_norm_inverse_sobolevFrequencyNormalModel_le_of_ae_eq_vacuu
 `ℂ`, in operator norm. -/
 theorem contDiff_inverse_sobolevFrequencyNormalModel_of_ae_eq_vacuumField
     (ha : a =ᵐ[μ⊤] Vortex.vacuumField) {n : WithTop ℕ∞} :
-    ContDiff ℝ n fun ξ ↦ (sobolevFrequencyNormalModel a ξ).inverse := by
-  refine contDiff_iff_contDiffAt.2 fun ξ ↦ ?_
-  obtain ⟨e, he⟩ := isInvertible_sobolevFrequencyNormalModel_of_ae_eq_vacuumField ha ξ
-  have hT : ContDiff ℝ n (sobolevFrequencyNormalModel a) :=
-    contDiff_sobolevFrequencyNormalModel.comp (contDiff_const.prodMk contDiff_id)
-  exact (he ▸ contDiffAt_map_inverse e).comp ξ hT.contDiffAt
+    ContDiff ℝ n fun ξ ↦ (sobolevFrequencyNormalModel a ξ).inverse :=
+  (contDiff_sobolevFrequencyNormalModel.comp (contDiff_const.prodMk contDiff_id)).clm_inverse
+    (isInvertible_sobolevFrequencyNormalModel_of_ae_eq_vacuumField ha)
 
 end TauCeti.SeibergWitten
