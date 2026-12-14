@@ -35,6 +35,9 @@ universe.
 * `CategoryTheory.Equivalence.mapInd e`: the functor `Ind C ⥤ Ind C'` induced by `e : C ≌ C'`.
 * `CategoryTheory.Equivalence.mapIndCompInclusionIso e`: the underlying presheaf of
   `e.mapInd.obj X`.
+* `CategoryTheory.Equivalence.yonedaCompCongrLeftULiftIso e` and
+  `CategoryTheory.Equivalence.isIndObject_congrLeft_ulift e`: precomposing with `e.inverse` and
+  lifting the values to `Type (max v w)` preserves representable presheaves and ind-objects.
 * `CategoryTheory.Equivalence.yonedaCompMapIndIso e`: compatibility with representable ind-objects.
 * `CategoryTheory.Equivalence.fullyFaithfulMapInd e`: `e.mapInd` is fully faithful.
 
@@ -63,9 +66,12 @@ private abbrev presheafMap : (Cᵒᵖ ⥤ Type v) ⥤ (C'ᵒᵖ ⥤ Type (max v 
 private def presheafMapFullyFaithful : (presheafMap e).FullyFaithful :=
   e.op.congrLeft.fullyFaithfulFunctor.comp (fullyFaithfulULiftFunctor.whiskeringRight _)
 
-/-- Lifting a presheaf along `e` sends the presheaf represented by `X` to the presheaf represented
-by `e.functor.obj X`, by the adjunction `e.inverse ⊣ e.functor`. -/
-private def yonedaCompPresheafMapIso : yoneda ⋙ presheafMap e ≅ e.functor ⋙ yoneda :=
+/-- Precomposing with `e.inverse` and lifting the values to `Type (max v w)` sends the presheaf
+represented by `X` to the presheaf represented by `e.functor.obj X`, naturally in `X`, by the
+adjunction `e.inverse ⊣ e.functor`. -/
+def yonedaCompCongrLeftULiftIso :
+    yoneda ⋙ e.op.congrLeft.functor ⋙ (Functor.whiskeringRight _ _ _).obj uliftFunctor.{w} ≅
+      e.functor ⋙ yoneda :=
   NatIso.ofComponents
     (fun X ↦ NatIso.ofComponents
       (fun Y ↦ (Equiv.ulift.trans (e.symm.toAdjunction.homEquiv Y.unop X)).toIso)
@@ -76,13 +82,17 @@ private def yonedaCompPresheafMapIso : yoneda ⋙ presheafMap e ≅ e.functor �
       ext Y ⟨g⟩
       exact e.symm.toAdjunction.homEquiv_naturality_right g f)
 
-private theorem isIndObject_presheafMap_obj {P : Cᵒᵖ ⥤ Type v} (hP : IsIndObject P) :
-    IsIndObject ((presheafMap e).obj P) := by
+/-- An ind-object of `C` stays an ind-object of `C'` after precomposing with `e.inverse` and
+lifting the values to `Type (max v w)`: a presentation over a filtered category `I : Type v`
+becomes a presentation over `AsSmall I`. -/
+theorem isIndObject_congrLeft_ulift {P : Cᵒᵖ ⥤ Type v} (hP : IsIndObject P) :
+    IsIndObject ((e.op.congrLeft.functor ⋙
+      (Functor.whiskeringRight _ _ _).obj uliftFunctor.{w}).obj P) := by
   let Q := hP.presentation
   have hc : IsColimit ((presheafMap e).mapCocone Q.cocone) :=
     isColimitOfPreserves _ Q.coconeIsColimit
   let iso : (Q.F ⋙ yoneda) ⋙ presheafMap e ≅ (Q.F ⋙ e.functor) ⋙ yoneda :=
-    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft Q.F (yonedaCompPresheafMapIso e) ≪≫
+    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft Q.F (yonedaCompCongrLeftULiftIso e) ≪≫
       (Functor.associator _ _ _).symm
   have hc' := ((IsColimit.precomposeInvEquiv iso _).symm hc).whiskerEquivalence
     (AsSmall.equiv : Q.I ≌ AsSmall.{max v w} Q.I).symm
@@ -94,7 +104,7 @@ precomposed with `e.inverse` and lifted to `Type (max v w)`
 (`CategoryTheory.Equivalence.mapIndCompInclusionIso`). -/
 def mapInd : Ind C ⥤ Ind C' :=
   ObjectProperty.lift _ (Ind.inclusion C ⋙ presheafMap e)
-      (fun X ↦ isIndObject_presheafMap_obj e (Ind.isIndObject_inclusion_obj X)) ⋙
+      (fun X ↦ isIndObject_congrLeft_ulift e (Ind.isIndObject_inclusion_obj X)) ⋙
     (Ind.equivalence C').inverse
 
 /-- The underlying presheaf of `e.mapInd.obj X` is the presheaf of `X` precomposed with
@@ -125,7 +135,7 @@ def yonedaCompMapIndIso : Ind.yoneda ⋙ e.mapInd ≅ e.functor ⋙ Ind.yoneda :
     (Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft Ind.yoneda (mapIndCompInclusionIso e) ≪≫
       (Functor.associator _ _ _).symm ≪≫
       Functor.isoWhiskerRight Ind.yonedaCompInclusion (presheafMap e) ≪≫
-      yonedaCompPresheafMapIso e ≪≫
+      yonedaCompCongrLeftULiftIso e ≪≫
       Functor.isoWhiskerLeft e.functor Ind.yonedaCompInclusion.symm ≪≫
       (Functor.associator _ _ _).symm)
 

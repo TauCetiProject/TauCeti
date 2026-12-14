@@ -29,9 +29,10 @@ cofiltered diagram `F : I ⥤ C` goes to the pro-object presented by the diagram
 (`CategoryTheory.Equivalence.limCompMapProIso_hom_app_π`).
 
 For the identity-on-objects equivalence `ULiftHom.{w} C ≌ ULiftHom.{max w w'} C`, this is the
-fully faithful embedding of pro-objects of `C` indexed in `Type (max v w)` among those indexed in
-`Type (max v w w')`. For instance, pro-simplicial sets of universe `u` indexed by categories in
-`Type (u + 1)` embed fully faithfully among those indexed in any larger universe.
+fully faithful embedding `TauCeti.Pro.uliftIndex` of pro-objects of `C` indexed in
+`Type (max v w)` among those indexed in `Type (max v w w')`. For instance, pro-simplicial sets of
+universe `u` indexed by categories in `Type (u + 1)` embed fully faithfully among those indexed in
+any larger universe.
 
 ## Main definitions
 
@@ -39,6 +40,9 @@ fully faithful embedding of pro-objects of `C` indexed in `Type (max v w)` among
 * `CategoryTheory.Equivalence.fullyFaithfulMapPro e`: `e.mapPro` is fully faithful.
 * `CategoryTheory.Equivalence.constCompMapProIso e`: `Pro.const ⋙ e.mapPro ≅ e.functor ⋙ Pro.const`.
 * `CategoryTheory.Equivalence.limCompMapProIso e`: the levelwise description of `e.mapPro`.
+* `TauCeti.Pro.uliftIndex C`: the functor `Pro (ULiftHom.{w} C) ⥤ Pro (ULiftHom.{max w w'} C)`,
+  with `TauCeti.Pro.uliftIndex.fullyFaithful`, `TauCeti.Pro.constCompUliftIndexIso` and
+  `TauCeti.Pro.limCompUliftIndexIso`.
 
 ## References
 
@@ -52,7 +56,7 @@ noncomputable section
 
 open CategoryTheory CategoryTheory.Limits Opposite TauCeti
 
-universe w v u u'
+universe w w' v u u'
 
 namespace CategoryTheory.Equivalence
 
@@ -83,75 +87,31 @@ def constCompMapProIso : Pro.const ⋙ e.mapPro ≅ e.functor ⋙ Pro.const :=
 
 variable {I : Type v} [SmallCategory I] [IsCofiltered I]
 
-/-- The images under `e.mapPro` of the stage projections of `Pro.mk F`, as stage maps of a cone
-over the diagram `AsSmall.down ⋙ F ⋙ e.functor`. -/
-private def mapProMkCone (F : I ⥤ C) :
-    Cone ((AsSmall.down ⋙ F ⋙ e.functor : AsSmall.{max v w} I ⥤ C') ⋙ Pro.const) where
-  pt := e.mapPro.obj (Pro.mk F)
-  π :=
-    { app i := e.mapPro.map (Pro.π F (AsSmall.down.obj i)) ≫
-        (constCompMapProIso e).hom.app (F.obj (AsSmall.down.obj i))
-      naturality i j f := by
-        have h := (constCompMapProIso e).hom.naturality (F.map (AsSmall.down.map f))
-        dsimp only [Functor.comp_obj, Functor.comp_map] at h
-        dsimp only [Functor.const_obj_obj, Functor.comp_obj, Functor.const_obj_map,
-          Functor.comp_map]
-        rw [Category.id_comp, Category.assoc, ← h, ← Functor.map_comp_assoc, Pro.π_naturality] }
-
-private theorem mapProMkCone_π_app (F : I ⥤ C) (i : AsSmall.{max v w} I) :
-    (mapProMkCone e F).π.app i = e.mapPro.map (Pro.π F (AsSmall.down.obj i)) ≫
-      (constCompMapProIso e).hom.app (F.obj (AsSmall.down.obj i)) := (rfl)
-
-/-- A cone over `AsSmall.down ⋙ F ⋙ e.functor`, read as a cone over the image under `e.mapPro`
-of the presentation diagram of `Pro.mk F`. -/
-private def mapProMkLiftCone (F : I ⥤ C)
-    (s : Cone ((AsSmall.down ⋙ F ⋙ e.functor : AsSmall.{max v w} I ⥤ C') ⋙ Pro.const)) :
-    Cone ((F ⋙ Pro.const) ⋙ e.mapPro) where
-  pt := s.pt
-  π :=
-    { app i := s.π.app (AsSmall.up.obj i) ≫ (constCompMapProIso e).inv.app (F.obj i)
-      naturality i j f := by
-        have hw : s.π.app (AsSmall.up.obj i) ≫ Pro.const.map (e.functor.map (F.map f)) =
-            s.π.app (AsSmall.up.obj j) := s.w (AsSmall.up.map f)
-        have hc : Pro.const.map (e.functor.map (F.map f)) ≫
-              (constCompMapProIso e).inv.app (F.obj j) =
-            (constCompMapProIso e).inv.app (F.obj i) ≫ e.mapPro.map (Pro.const.map (F.map f)) :=
-          (constCompMapProIso e).inv.naturality (F.map f)
-        -- The legs of `s` have types only definitionally equal to those of the stage maps, so
-        -- the steps are stated as terms rather than rewrites.
-        calc _ = s.π.app (AsSmall.up.obj j) ≫ (constCompMapProIso e).inv.app (F.obj j) :=
-              Category.id_comp _
-          _ = (s.π.app (AsSmall.up.obj i) ≫ Pro.const.map (e.functor.map (F.map f))) ≫
-                (constCompMapProIso e).inv.app (F.obj j) := congrArg (· ≫ _) hw.symm
-          _ = s.π.app (AsSmall.up.obj i) ≫ (Pro.const.map (e.functor.map (F.map f)) ≫
-                (constCompMapProIso e).inv.app (F.obj j)) := Category.assoc _ _ _
-          _ = s.π.app (AsSmall.up.obj i) ≫ ((constCompMapProIso e).inv.app (F.obj i) ≫
-                e.mapPro.map (Pro.const.map (F.map f))) := congrArg (_ ≫ ·) hc
-          _ = _ := (Category.assoc _ _ _).symm }
-
-private def mapProMkConeIsLimit (F : I ⥤ C) : IsLimit (mapProMkCone e F) :=
-  let h := isLimitOfPreserves e.mapPro (Pro.mkConeIsLimit F)
-  { lift s := h.lift (mapProMkLiftCone e F s)
-    fac s i := (Category.assoc _ _ _).symm.trans
-      ((Iso.eq_comp_inv ((constCompMapProIso e).app (F.obj (AsSmall.down.obj i)))).mp
-        (h.fac (mapProMkLiftCone e F s) (AsSmall.down.obj i)))
-    uniq s _ hm := h.hom_ext fun i ↦
-      ((Iso.eq_comp_inv ((constCompMapProIso e).app (F.obj i))).mpr
-        ((Category.assoc _ _ _).trans (hm (AsSmall.up.obj i)))).trans
-          (h.fac (mapProMkLiftCone e F s) i).symm }
+/-- The image under `e.mapPro` of the limit cone `Pro.mkCone F`, transported to the diagram
+`AsSmall.down ⋙ F ⋙ e.functor` by `constCompMapProIso` and reindexing along `AsSmall.equiv`, is a
+limit cone. -/
+private def mapProMkConeIsLimit (F : I ⥤ C) :
+    IsLimit (((Cone.postcompose (Functor.associator _ _ _ ≪≫
+        Functor.isoWhiskerLeft F e.constCompMapProIso ≪≫ (Functor.associator _ _ _).symm).hom).obj
+          (e.mapPro.mapCone (Pro.mkCone F))).whisker
+      (AsSmall.equiv : I ≌ AsSmall.{max v w} I).symm.functor) :=
+  ((IsLimit.postcomposeHomEquiv _ _).symm
+    (isLimitOfPreserves e.mapPro (Pro.mkConeIsLimit F))).whiskerEquivalence _
 
 /-- The comparison of `e.mapPro.obj (Pro.mk F)` with the pro-object presented by
 `AsSmall.down ⋙ F ⋙ e.functor`. -/
 private def mapProMkIso (F : I ⥤ C) :
     e.mapPro.obj (Pro.mk F) ≅ Pro.mk (AsSmall.down ⋙ F ⋙ e.functor : AsSmall.{max v w} I ⥤ C') :=
-  (mapProMkConeIsLimit e F).conePointUniqueUpToIso (Pro.mkConeIsLimit _)
+  (mapProMkConeIsLimit e F).conePointUniqueUpToIso
+    (Pro.mkConeIsLimit (AsSmall.down ⋙ F ⋙ e.functor))
 
 @[reassoc]
 private theorem mapProMkIso_hom_π (F : I ⥤ C) (i : AsSmall.{max v w} I) :
     (mapProMkIso e F).hom ≫ Pro.π (AsSmall.down ⋙ F ⋙ e.functor) i =
       e.mapPro.map (Pro.π F (AsSmall.down.obj i)) ≫
         (constCompMapProIso e).hom.app (F.obj (AsSmall.down.obj i)) :=
-  IsLimit.conePointUniqueUpToIso_hom_comp _ _ _
+  -- After `simp`, the sides differ only by unfolding `AsSmall.equiv.inverse` to `AsSmall.down`.
+  (IsLimit.conePointUniqueUpToIso_hom_comp _ _ i).trans (by simp; rfl)
 
 /-- The functor `e.mapPro` is computed levelwise: it sends the pro-object presented by a small
 cofiltered diagram `F : I ⥤ C` to the pro-object presented by `AsSmall.down ⋙ F ⋙ e.functor`,
@@ -162,14 +122,13 @@ def limCompMapProIso :
         (Functor.whiskeringLeft (AsSmall.{max v w} I) I C').obj AsSmall.down ⋙ Pro.lim :=
   NatIso.ofComponents (mapProMkIso e) fun {F G} α ↦ by
     refine Pro.hom_ext fun i ↦ ?_
-    have hc := (constCompMapProIso e).hom.naturality (α.app (AsSmall.down.obj i))
+    have hc := e.constCompMapProIso.hom.naturality (α.app (AsSmall.down.obj i))
     dsimp only [Functor.comp_obj, Functor.comp_map] at hc
-    dsimp only [Functor.comp_obj, Functor.whiskeringLeft_obj_obj, Functor.whiskeringRight_obj_obj,
-      Functor.comp_map, Functor.whiskeringLeft_obj_map, Functor.whiskeringRight_obj_map]
-    rw [Category.assoc, mapProMkIso_hom_π, ← Functor.map_comp_assoc, Pro.lim_map_π,
-      Functor.map_comp_assoc, hc, Category.assoc, Pro.lim_map_π, mapProMkIso_hom_π_assoc]
-    -- The two sides differ by unfolding the whiskered transformation at `i`.
-    rfl
+    simp only [Functor.comp_obj, Functor.comp_map, Functor.whiskeringLeft_obj_obj,
+      Functor.whiskeringRight_obj_obj, Functor.whiskeringLeft_obj_map,
+      Functor.whiskeringRight_obj_map, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+      Category.assoc, mapProMkIso_hom_π, mapProMkIso_hom_π_assoc, ← hc,
+      ← Functor.map_comp_assoc, Pro.lim_map_π]
 
 /-- The levelwise comparison `limCompMapProIso` is compatible with the stage projections: the
 image under `e.mapPro` of the projection of `Pro.mk F` to its stage `i` is, after composing with
@@ -225,3 +184,53 @@ theorem mapPro_map_limCompMapProIso_hom_app_π {J : Type v} [SmallCategory J] [I
   exact (Functor.map_comp_assoc _ _ _ _).trans (congrArg (_ ≫ ·) hn)
 
 end CategoryTheory.Equivalence
+
+namespace TauCeti.Pro
+
+variable (C : Type u) [Category.{v} C]
+
+/-- The functor `Pro (ULiftHom.{w} C) ⥤ Pro (ULiftHom.{max w w'} C)` enlarging the universe of the
+index categories of pro-objects of `C` from `Type (max v w)` to `Type (max v w w')`. It is the
+functor `CategoryTheory.Equivalence.mapPro` of the identity-on-objects equivalence
+`ULiftHom.{w} C ≌ ULiftHom.{max w w'} C`. -/
+abbrev uliftIndex : Pro (ULiftHom.{w} C) ⥤ Pro (ULiftHom.{max w w'} C) :=
+  (ULiftHom.equiv.symm.trans ULiftHom.equiv : ULiftHom.{w} C ≌ ULiftHom.{max w w'} C).mapPro
+
+/-- The functor `Pro.uliftIndex` is fully faithful. -/
+protected def uliftIndex.fullyFaithful : (uliftIndex.{w, w'} C).FullyFaithful :=
+  Equivalence.fullyFaithfulMapPro _
+
+/-- The functor `Pro.uliftIndex` sends the constant pro-object on `X` to the constant pro-object on
+the same object of `C`, naturally in `X`. -/
+def constCompUliftIndexIso :
+    Pro.const ⋙ uliftIndex.{w, w'} C ≅ (ULiftHom.down ⋙ ULiftHom.up) ⋙ Pro.const :=
+  Equivalence.constCompMapProIso _
+
+variable {C} {I : Type (max v w)} [SmallCategory I] [IsCofiltered I]
+
+/-- The functor `Pro.uliftIndex` sends the pro-object presented by a small cofiltered diagram
+`F : I ⥤ ULiftHom.{w} C` to the pro-object presented by the same diagram, reindexed along
+`AsSmall.down` and with morphisms lifted to `ULiftHom.{max w w'} C`, naturally in `F`. -/
+def limCompUliftIndexIso :
+    (Pro.lim : (I ⥤ ULiftHom.{w} C) ⥤ _) ⋙ uliftIndex.{w, w'} C ≅
+      (Functor.whiskeringRight I _ _).obj (ULiftHom.down ⋙ ULiftHom.up) ⋙
+        (Functor.whiskeringLeft (AsSmall.{max v w w'} I) I _).obj AsSmall.down ⋙ Pro.lim :=
+  Equivalence.limCompMapProIso _
+
+/-- The comparison `limCompUliftIndexIso` is compatible with the stage projections: the image
+under `Pro.uliftIndex` of the projection of `Pro.mk F` to its stage `i` is, after composing with
+`constCompUliftIndexIso`, the projection of the reindexed pro-object to the stage of `AsSmall I`
+over `i`. -/
+@[reassoc (attr := simp)]
+theorem limCompUliftIndexIso_hom_app_π (F : I ⥤ ULiftHom.{w} C) (i : AsSmall.{max v w w'} I) :
+    (limCompUliftIndexIso.hom.app F :
+        (uliftIndex.{w, w'} C).obj (Pro.mk F) ⟶
+          Pro.mk (AsSmall.down ⋙ F ⋙
+            (ULiftHom.down ⋙ ULiftHom.up : ULiftHom.{w} C ⥤ ULiftHom.{max w w'} C))) ≫
+        Pro.π (AsSmall.down ⋙ F ⋙
+          (ULiftHom.down ⋙ ULiftHom.up : ULiftHom.{w} C ⥤ ULiftHom.{max w w'} C)) i =
+      (uliftIndex.{w, w'} C).map (Pro.π F (AsSmall.down.obj i)) ≫
+        (constCompUliftIndexIso C).hom.app (F.obj (AsSmall.down.obj i)) :=
+  Equivalence.limCompMapProIso_hom_app_π _ F i
+
+end TauCeti.Pro
