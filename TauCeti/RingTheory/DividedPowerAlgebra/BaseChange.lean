@@ -225,6 +225,19 @@ theorem coe_baseChangeHomogeneousEquiv_apply
       baseChangeEquiv R M S ((homogeneousSubmodule (R := R) (M := M) d).subtype.baseChange S z) :=
   (rfl)
 
+/-- Taking a homogeneous component commutes with the extension of scalars. -/
+theorem baseChangeHomogeneousEquiv_comp_baseChange_homogeneousProj :
+    (baseChangeHomogeneousEquiv R M S d).toLinearMap ∘ₗ
+        (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d).baseChange S =
+      TauCeti.homogeneousProj (homogeneousSubmodule (R := S) (M := S ⊗[R] M)) d ∘ₗ
+        (baseChangeEquiv R M S).toLinearMap := by
+  apply LinearMap.ext
+  intro z
+  apply Subtype.ext
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearMap_apply,
+    coe_baseChangeHomogeneousEquiv_apply, TauCeti.homogeneousProj_apply]
+  rw [coe_decompose_baseChangeEquiv, LinearMap.baseChange_comp, LinearMap.comp_apply]
+
 /-- The base change isomorphism of homogeneous pieces sends `1 ⊗ dp R d m` to
 `dp S d (1 ⊗ m)`. -/
 @[simp]
