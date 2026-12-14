@@ -204,6 +204,20 @@ private theorem mvfderiv_ne_zero_of_eval₂_eq {form : SmoothTwoForm I M}
     rw [hchart₁ w, hu]
     exact LinearMap.map_zero₂ ω₁.toBilinForm _)
 
+/-- If a linear isomorphism `e : T_x M ≃ V` carries a bilinear form `B` on `V` to `form` at `x`,
+`B (e v) (e w) = form(v, w)`, then `form` is nondegenerate at `x` exactly when `B` is. -/
+private theorem nondegenerate_bilinFormAt_iff_of_eval₂_eq {V : Type*} [AddCommGroup V]
+    [Module ℝ V] {form : SmoothTwoForm I M} {x : M} {B : LinearMap.BilinForm ℝ V}
+    (e : TangentSpace I x ≃ₗ[ℝ] V) (h : ∀ v w, B (e v) (e w) = form.eval₂ x v w) :
+    (form.bilinFormAt x).Nondegenerate ↔ B.Nondegenerate := by
+  have hB : LinearMap.BilinForm.congr e (form.bilinFormAt x) = B := by
+    ext a b
+    obtain ⟨v, rfl⟩ := e.surjective a
+    obtain ⟨w, rfl⟩ := e.surjective b
+    rw [LinearMap.BilinForm.congr_apply, e.symm_apply_apply, e.symm_apply_apply,
+      SmoothForm.bilinFormAt_apply, h]
+  rw [← LinearMap.BilinForm.nondegenerate_congr_iff e, hB]
+
 end Helpers
 
 section Transport
@@ -387,20 +401,14 @@ theorem exists_darbouxChart_mvfderiv_eq_of_isInteriorPoint {W : Type*} [NormedAd
       ∀ x ∈ chart.source, ∀ v w : TangentSpace I x,
         form.eval₂ x v w = form₀ (mvfderiv I chart x v) (mvfderiv I chart x w) := by
   -- `form` is nondegenerate at `x₀`, since `L` carries the nondegenerate form `form₀` to it.
-  have hnd : (form.bilinFormAt x₀).Nondegenerate := by
-    refine (LinearMap.IsRefl.nondegenerate_iff_separatingLeft
-      (SmoothForm.isAlt_bilinFormAt form x₀).isRefl).2 fun v hv ↦ L.injective ?_
-    rw [map_zero]
-    refine form₀.nondegenerate.1 _ fun u ↦ ?_
-    obtain ⟨w, rfl⟩ := L.surjective u
-    exact (hL v w).trans (by rw [← SmoothForm.bilinFormAt_apply, hv w])
+  have hnd : (form.bilinFormAt x₀).Nondegenerate :=
+    (nondegenerate_bilinFormAt_iff_of_eval₂_eq L.toLinearEquiv hL).2 form₀.nondegenerate
   obtain ⟨chart₁, ω₁, hx₀₁, h0₁, hchart₁⟩ :=
     exists_darbouxChart_of_nondegenerate_of_isInteriorPoint hcl hnd hx₀
-  -- The differential `D` of `chart₁` at `x₀` is an isomorphism onto `E`, the tangent space of the
-  -- model at `chart₁ x₀`, and `e = L ∘ D⁻¹` carries `ω₁` to `form₀`.
-  obtain ⟨D, hD⟩ := chart₁.isInvertible_mfderiv (by simp) hx₀₁
-  have hDv (v : TangentSpace I x₀) : mvfderiv I chart₁ x₀ v = D v := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← hD, ContinuousLinearEquiv.coe_coe]
+  -- The differential `D` of `chart₁` at `x₀` is an isomorphism onto `E`, and `e = L ∘ D⁻¹` carries
+  -- `ω₁` to `form₀`.
+  obtain ⟨D, hD⟩ := chart₁.isInvertible_mvfderiv (by simp) hx₀₁
+  have hDv (v : TangentSpace I x₀) : mvfderiv I chart₁ x₀ v = D v := (DFunLike.congr_fun hD v).symm
   let e : E ≃L[ℝ] W := D.symm.trans L
   have he' (v : TangentSpace I x₀) : e (D v) = L v := congrArg L (D.symm_apply_apply v)
   have he : SymplecticForm.IsSymplectomorphism ω₁ form₀ e.toLinearEquiv :=
@@ -749,43 +757,30 @@ theorem exists_partialDiffeomorph_mfderiv_eq_of_isInteriorPoint {θ : SmoothTwoF
   -- The model `F` is finite-dimensional, being isomorphic to `E` through `A`.
   have : FiniteDimensional ℝ F := A.toLinearEquiv.finiteDimensional
   -- `σ` is nondegenerate at `y`, since `A` carries it to the nondegenerate `θ`.
-  have hndσ : (σ.bilinFormAt y).Nondegenerate := by
-    refine (LinearMap.IsRefl.nondegenerate_iff_separatingLeft
-      (SmoothForm.isAlt_bilinFormAt σ y).isRefl).2 fun u hu ↦ ?_
-    obtain ⟨v, rfl⟩ := A.surjective u
-    rw [(LinearMap.IsRefl.nondegenerate_iff_separatingLeft
-      (SmoothForm.isAlt_bilinFormAt θ x).isRefl).1 hnd v fun w ↦ ?_, map_zero]
-    rw [SmoothForm.bilinFormAt_apply, ← hA, ← SmoothForm.bilinFormAt_apply, hu]
+  have hndσ : (σ.bilinFormAt y).Nondegenerate :=
+    (nondegenerate_bilinFormAt_iff_of_eval₂_eq A.toLinearEquiv fun v w ↦
+      (SmoothForm.bilinFormAt_apply σ y _ _).trans (hA v w)).1 hnd
   -- A Darboux chart `κN` at `y`, with constant form `ω₀` and differential `D` at `y`.
   obtain ⟨κN, ω₀, hyN, h0N, hκN⟩ :=
     exists_darbouxChart_of_nondegenerate_of_isInteriorPoint hσ hndσ hy
-  obtain ⟨D, hD⟩ := κN.isInvertible_mfderiv (by simp) hyN
-  have hDv (u : TangentSpace K y) : mvfderiv K κN y u = D u := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← hD, ContinuousLinearEquiv.coe_coe]
+  obtain ⟨D, hD⟩ := κN.isInvertible_mvfderiv (by simp) hyN
+  have hDv (u : TangentSpace K y) : mvfderiv K κN y u = D u := (DFunLike.congr_fun hD u).symm
   -- A Darboux chart `κM` at `x` into `F` with differential `D ∘ A`, pulling back the same `ω₀`.
-  -- `D` takes values in the tangent space of the model `F` at `κN y`, which is `F` itself.
-  obtain ⟨D', hD'⟩ : ∃ D' : TangentSpace K y ≃L[ℝ] F, ∀ u, D' u = D u := ⟨D, fun _ ↦ rfl⟩
   obtain ⟨κM, hxM, h0M, hdM, hκM⟩ := exists_darbouxChart_mvfderiv_eq_of_isInteriorPoint hθ hx ω₀
-    (A.trans D') fun v w ↦ by
-      have h := hκN y hyN (A v) (A w)
-      rw [hDv, hDv, ← hD', ← hD'] at h
-      exact h.symm.trans (hA v w)
+    (A.trans D) fun v w ↦ by
+      rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply, ← hDv, ← hDv]
+      exact (hκN y hyN (A v) (A w)).symm.trans (hA v w)
   have h0 : κM x = κN y := h0M.trans h0N.symm
   let Φ := κM.trans κN.symm
   have hxΦ : x ∈ Φ.source := by
     rw [PartialDiffeomorph.trans_source]
     exact ⟨hxM, by rw [Set.mem_preimage, h0]; exact κN.map_source hyN⟩
-  -- Near a point of the source of `Φ = κN⁻¹ ∘ κM`, `κN ∘ Φ = κM`, so `dκN ∘ dΦ = dκM` there.
+  -- On the source of `Φ = κN⁻¹ ∘ κM`, the chain rule gives `dκN ∘ dΦ = dκN ∘ dκN⁻¹ ∘ dκM = dκM`.
   have hκ (z : M) (hz : z ∈ Φ.source) (u : TangentSpace I z) :
       mvfderiv K κN (Φ z) (mfderiv I K Φ z u) = mvfderiv I κM z u := by
-    have hev : κN ∘ Φ =ᶠ[𝓝 z] κM := by
-      filter_upwards [Φ.open_source.mem_nhds hz] with w hw
-      exact κN.right_inv hw.2
     rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply,
-      ← mfderiv_comp_apply z (κN.mdifferentiableAt (by simp) (Φ.map_source hz).1)
-        (Φ.mdifferentiableAt (by simp) hz), hev.mfderiv_eq]
-    -- The cast `tangentSpaceCast` inserted by `mfderiv_eq` acts as the identity by definition.
-    rfl
+      PartialDiffeomorph.mfderiv_trans _ _ (by simp) hz]
+    exact κN.mfderiv_apply_mfderiv_symm_apply (by simp) hz.2 _
   have hΦx : Φ x = y := by
     rw [PartialDiffeomorph.coe_trans, Function.comp_apply, h0]
     exact κN.left_inv hyN
@@ -797,8 +792,7 @@ theorem exists_partialDiffeomorph_mfderiv_eq_of_isInteriorPoint {θ : SmoothTwoF
       rintro p rfl a h
       exact (κN.bijective_mvfderiv (by simp) hyN).1 h
     refine key _ hΦx _ ?_
-    rw [hκ x hxΦ, hdM, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply, hD',
-      hDv]
+    rw [hκ x hxΦ, hdM, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply, hDv]
   · have hmem : Φ z ∈ κN.source := (Φ.map_source hz).1
     rw [hκN (Φ z) hmem, hκ z hz, hκ z hz]
     exact (hκM z hz.1 v w).symm

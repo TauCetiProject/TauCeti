@@ -75,6 +75,8 @@ at `f x`.
   differential at `x`, the comparison `Φ₂⁻¹ ∘ Φ₁` has the identity as differential there.
 * `PartialDiffeomorph.bijective_mvfderiv`: for a partial diffeomorphism into a normed space, the
   differential read in that space is bijective at a point of the source.
+* `PartialDiffeomorph.isInvertible_mvfderiv`: for a partial diffeomorphism into a normed space, the
+  differential read in that space is a linear equivalence at a point of the source.
 * `PartialDiffeomorph.hasDerivAt_comp_symm_of_mfderiv_eq_zero`: at a critical point of a map into a
   normed space, read through a partial diffeomorphism into a normed space, the derivative along a
   curve `t ↦ φ⁻¹ (L t)` vanishes.
@@ -385,6 +387,16 @@ theorem bijective_mvfderiv (Φ : PartialDiffeomorph I 𝓘(𝕜, F) M F n) (hn :
   refine ⟨TauCeti.injective_mvfderiv_iff.2 h.injective, fun w ↦ ?_⟩
   obtain ⟨v, hv⟩ := h.surjective w
   exact ⟨v, (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans hv⟩
+
+/-- The differential of a partial diffeomorphism into a normed space, read in that space, is a
+linear equivalence at a point of the source. -/
+theorem isInvertible_mvfderiv (Φ : PartialDiffeomorph I 𝓘(𝕜, F) M F n) (hn : n ≠ 0) {x : M}
+    (hx : x ∈ Φ.source) : (mvfderiv I Φ x).IsInvertible := by
+  obtain ⟨D, hD⟩ := Φ.isInvertible_mfderiv hn hx
+  -- `D` takes values in the tangent space of the model `F` at `Φ x`, which is `F` itself.
+  refine ⟨D, ContinuousLinearMap.ext fun v ↦ ?_⟩
+  rw [mvfderiv_apply_eq_mfderiv_apply, ← hD]
+  rfl
 
 /-- At a critical point `φ⁻¹ (L t₀)` of a map `g` into a normed space, read through a partial
 diffeomorphism `φ` into a normed space, the derivative of `g` along the curve `t ↦ φ⁻¹ (L t)`
