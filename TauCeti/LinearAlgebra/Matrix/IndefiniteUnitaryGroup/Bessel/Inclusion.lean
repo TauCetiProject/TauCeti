@@ -32,7 +32,7 @@ the split basis.
   form (`TauCeti.coe_splitInclusion_mem_unitaryGroup`). Over `ℝ` or `ℂ` it follows that left
   multiplication by `ι(h)` preserves the `ℓ²` operator norm; that consequence is
   `TauCeti.norm_splitInclusion_mul`, in the module
-  `TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BesselInclusion`.
+  `TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion`.
 * When `N` is not a zero divisor, the group `H = H_{ϱ+1}` of elements fixing `e_a`, `e*_a` and
   `z` is exactly `ι(U(κ))` (`TauCeti.range_splitInclusion`).
 * `ι(U(κ))` normalises the unipotent Bessel group `U`
