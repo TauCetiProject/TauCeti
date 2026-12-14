@@ -5,27 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Analysis.Analytic.DilationEquation.ConstantReduction.Basic
 public import TauCeti.Analysis.Analytic.TaylorSeries
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.FDeriv.Pow
-import Mathlib.Analysis.Normed.Group.FunctionSeries
-import Mathlib.Analysis.Normed.Operator.Banach
-import Mathlib.Analysis.Normed.Ring.Units
-import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
-import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Analysis.Analytic.ConvergenceRadius
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
 import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Analysis.Normed.Operator.CompactFamily
 import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.Analysis.SpecificLimits.HalfPowSucc
-import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.ExtChartAt
-import TauCeti.Geometry.Manifold.ExtChartAt.Image
-import TauCeti.Geometry.Manifold.ExtChartAt.Prod
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -39,12 +29,12 @@ invertible and nonresonant — meaning every positive-degree coefficient operato
 nonresonance hold on an open neighbourhood of `s₀`, and the normalized local gauge
 `H(z, s) = ∑' n, z ^ n • cₙ(s)` with `H(0, s) = 1` and `H(q z, s) F(0, s) = F(z, s) H(z, s)` is
 jointly holomorphic (and `C^ω`) on a common product `ball 0 r ×ˢ U`, invertible there with jointly
-holomorphic inverse, and natural under holomorphic pullback in `s`.
+holomorphic inverse.
 
-The proof works in charts over a finite-dimensional complex normed space, where Cauchy estimates
-for the Taylor coefficients of `F(·, s)` combine with the uniform operator-norm bound on the
-inverses of `constantReductionOperator q (F (0, s)) n` near `s₀` to yield a common positive radius
-of convergence and uniform domination on compact concentric subdiscs.
+Cauchy estimates for the Taylor coefficients of `F(·, s)` combine with the uniform operator-norm
+bound on the inverses of `constantReductionOperator q (F (0, s)) n` near `s₀`. They give a common
+radius of convergence and uniform domination on compact concentric subdiscs. The manifold extension
+and holomorphic pullback are developed in the `ConstantReduction.Manifold` module.
 
 ## Main results
 
@@ -52,16 +42,14 @@ of convergence and uniform domination on compact concentric subdiscs.
   `C(s)` is invertible and every `constantReductionOperator q (C s) n` is a unit.
 * `TauCeti.constantReductionFamily`: the canonical normalized gauge family `H(z, s)` defined by
   the coefficient recurrence `constantReductionFamilyCoeff`.
-* `TauCeti.eqOn_of_differentiableOn_comp_mul_mul_eq_mul`: fiberwise uniqueness of
+  `AnalyticAt.hasFPowerSeriesAt_constantReductionFamily` gives its power series at each
+  analytic slice with invertible constant term and contracting dilation.
+* `TauCeti.eqOn_of_comp_mul_mul_eq_mul`: fiberwise uniqueness of
   holomorphic solutions with matching initial values on a common disc.
+  `Filter.Eventually.eventuallyEq_of_comp_mul_mul_eq_mul` gives the corresponding germ equality.
 * `AnalyticAt.exists_differentiableOn_constantReductionFamily` and
   `AnalyticAt.exists_analyticOnNhd_constantReductionFamily`: joint holomorphy and analyticity over a
   complex normed parameter space.
-* `Filter.Eventually.exists_mdifferentiableOn_constantReductionFamily`: joint holomorphy
-  (`MDifferentiableOn` and `ContMDiffOn _ _ ω`) and unitness over a finite-dimensional complex
-  manifold.
-* `Filter.Eventually.eventually_mdifferentiableAt_and_eventuallyEq_comp_of_comp_mul_mul_eq_mul`:
-  naturality of gauges with matching initial values under holomorphic pullback in the parameter.
 
 ## References
 
@@ -73,7 +61,7 @@ of convergence and uniform domination on compact concentric subdiscs.
 public noncomputable section
 
 open Filter Finset Function Metric Set Topology
-open scoped ContDiff ENNReal Manifold NNReal
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -93,25 +81,22 @@ theorem tendstoUniformlyOn_constantReductionOperator {q : 𝕜} (hq : ‖q‖ < 
     TendstoUniformlyOn (fun n s ↦ constantReductionOperator q (C s) n)
       (fun s ↦ -ContinuousLinearMap.mul 𝕜 A (C s)) atTop K := by
   obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp hC
-  let M' : ℝ := max M 0
-  have hM' (s : S) (hs : s ∈ K) : ‖C s‖ ≤ M' := (hM (C s) ⟨s, hs, rfl⟩).trans (le_max_left _ _)
-  have hpow : Tendsto (fun n : ℕ ↦ ‖q‖ ^ (n + 1) * M') atTop (𝓝 0) := by
-    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg q) hq).comp
-      (tendsto_add_atTop_nat 1)).mul_const M'
+  have hlim : Tendsto
+      (fun n ↦ ‖-ContinuousLinearMap.mul 𝕜 A - constantReductionOperatorCLM q n‖ * max M 0)
+      atTop (𝓝 0) := by
+    have hnorm := (tendsto_iff_norm_sub_tendsto_zero (E := A →L[𝕜] A →L[𝕜] A)).mp
+      (tendsto_constantReductionOperatorCLM (A := A) hq)
+    simpa only [zero_mul, norm_sub_rev _ (-ContinuousLinearMap.mul 𝕜 A)] using
+      hnorm.mul_const (max M 0)
   refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-  filter_upwards [hpow.eventually (gt_mem_nhds hε)] with n hn s hs
-  have hdiff : -ContinuousLinearMap.mul 𝕜 A (C s) - constantReductionOperator q (C s) n =
-      -(q ^ (n + 1) • (ContinuousLinearMap.mul 𝕜 A).flip (C s)) := by
-    ext X
-    simp [constantReductionOperator_apply, ContinuousLinearMap.mul_apply', sub_eq_add_neg,
-      add_left_comm, add_comm]
-  rw [dist_eq_norm, hdiff, norm_neg, norm_smul, norm_pow]
+  filter_upwards [hlim.eventually (gt_mem_nhds hε)] with n hn s hs
+  rw [dist_eq_norm, ← constantReductionOperatorCLM_apply, ← neg_apply,
+    ← sub_apply]
   calc
-    ‖q‖ ^ (n + 1) * ‖(ContinuousLinearMap.mul 𝕜 A).flip (C s)‖
-      ≤ ‖q‖ ^ (n + 1) * ‖C s‖ :=
-        mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_mul_flip_apply_le (C s))
-          (by positivity)
-    _ ≤ ‖q‖ ^ (n + 1) * M' := by gcongr; exact hM' s hs
+    _ ≤ ‖-ContinuousLinearMap.mul 𝕜 A - constantReductionOperatorCLM q n‖ * ‖C s‖ :=
+      ContinuousLinearMap.le_opNorm _ _
+    _ ≤ ‖-ContinuousLinearMap.mul 𝕜 A - constantReductionOperatorCLM q n‖ * max M 0 :=
+      mul_le_mul_of_nonneg_left ((hM (C s) ⟨s, hs, rfl⟩).trans (le_max_left _ _)) (norm_nonneg _)
     _ < ε := hn
 
 /-- Near a parameter `s₀` where `C s₀` is a unit and every `constantReductionOperator q (C s₀) n`
@@ -127,21 +112,18 @@ theorem exists_nhds_isUnit_norm_inverse_constantReductionOperator_le [CompleteSp
   have hpow : Tendsto (fun n : ℕ ↦ q ^ (n + 1)) atTop (𝓝 0) :=
     (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq).comp (tendsto_add_atTop_nat 1)
   have hT : IsCompact T := hpow.isCompact_insert_range
-  let L : 𝕜 × S → A →L[𝕜] A := fun p ↦
-    p.1 • (ContinuousLinearMap.mul 𝕜 A).flip (C p.2) - ContinuousLinearMap.mul 𝕜 A (C p.2)
+  let L : 𝕜 × S → A →L[𝕜] A := fun p ↦ constantReductionOperatorCLMOfScalar p.1 (C p.2)
   have hL (t : 𝕜) : ContinuousAt L (t, s₀) :=
-    (continuousAt_fst.smul ((ContinuousLinearMap.mul 𝕜 A).flip.continuous.continuousAt.comp
-      (hC_cont.comp continuousAt_snd))).sub
-      ((ContinuousLinearMap.mul 𝕜 A).continuous.continuousAt.comp
-        (hC_cont.comp continuousAt_snd))
+    (continuous_constantReductionOperatorCLMOfScalar.continuousAt.comp
+      continuousAt_fst).clm_apply (hC_cont.comp continuousAt_snd)
   have hL_pow (n : ℕ) (s : S) : L (q ^ (n + 1), s) = constantReductionOperator q (C s) n := by
-    ext X
-    simp [L, constantReductionOperator_apply, ContinuousLinearMap.mul_apply']
+    simp only [L, ← constantReductionOperatorCLM_eq, constantReductionOperatorCLM_apply]
   have hL_inv : ∀ t ∈ T, (L (t, s₀)).IsInvertible := by
     intro t ht
     apply ContinuousLinearMap.isInvertible_iff_isUnit.mpr
     rcases Set.mem_insert_iff.mp ht with rfl | ⟨n, rfl⟩
-    · simpa only [L, zero_smul, zero_sub, AlgHom.coe_Lmul] using (hC.map (AlgHom.Lmul 𝕜 A)).neg
+    · simpa only [L, constantReductionOperatorCLMOfScalar_zero,
+        neg_apply, AlgHom.coe_Lmul] using (hC.map (AlgHom.Lmul 𝕜 A)).neg
     · exact hL_pow n s₀ ▸ hres n
   obtain ⟨U, hU, K, -, hbound⟩ :=
     hT.exists_mem_nhds_isInvertible_norm_inverse_le L s₀ (fun t _ ↦ hL t) hL_inv
@@ -243,7 +225,25 @@ theorem constantReductionFamily_congr (q : 𝕜) {F G : 𝕜 × S → A} {s : S}
   congr 2 with n
   exact constantReductionFamilyCoeff_congr q h n
 
-private theorem norm_constantReductionFamilyCoeff_mul_pow_le
+/-- At an analytic slice with invertible constant term and contracting dilation, the gauge slice
+has the power series given by its coefficient recurrence. -/
+theorem _root_.AnalyticAt.hasFPowerSeriesAt_constantReductionFamily [CompleteSpace A]
+    {F : 𝕜 × S → A} {s : S} {q : 𝕜} (hF : AnalyticAt 𝕜 (fun z ↦ F (z, s)) 0)
+    (hC : IsUnit (F (0, s))) (hq : ‖q‖ < 1) :
+    HasFPowerSeriesAt (fun z ↦ constantReductionFamily q F (z, s))
+      (mkPiRingSeries 𝕜 (fun n ↦ constantReductionFamilyCoeff q F n s)) 0 := by
+  obtain ⟨p, hp⟩ := hF
+  obtain ⟨K, hK⟩ := bddAbove_norm_inverse_constantReductionOperator hq hC
+  have hbound n : ‖Ring.inverse (constantReductionOperator q (F (0, s)) n)‖ ≤ K :=
+    hK (mem_range_self n)
+  have hpos := radius_pos_constantReductionCoeff p hp.radius_pos _ hbound
+  have hcoeff : (fun n ↦ PowerSeries.coeff n (taylorSeries (fun z ↦ F (z, s)) 0)) = p.coeff :=
+    funext hp.coeff_taylorSeries
+  have hr : 0 < (mkPiRingSeries 𝕜 (fun n ↦ constantReductionFamilyCoeff q F n s)).radius := by
+    simpa only [constantReductionFamilyCoeff, hcoeff] using hpos
+  exact ((mkPiRingSeries 𝕜 _).hasFPowerSeriesOnBall hr).hasFPowerSeriesAt
+
+private theorem exists_pos_norm_constantReductionFamilyCoeff_mul_pow_le
     {F : 𝕜 × S → A} {U : Set S} {q : 𝕜} {R M K : ℝ}
     (hR : 0 < R) (hM : 0 ≤ M) (hK : 0 ≤ K)
     (ha : ∀ s ∈ U, ∀ j : ℕ, ‖PowerSeries.coeff j (taylorSeries (fun z ↦ F (z, s)) 0)‖ ≤ M / R ^ j)
@@ -264,10 +264,11 @@ private theorem norm_constantReductionFamilyCoeff_mul_pow_le
     _ = M * ∑ j ∈ range (m + 1), (1 / 2 : ℝ) ^ (j + 1) := by
           rw [mul_sum]
           refine sum_congr rfl fun j _ ↦ ?_
-          have hRne : R ≠ 0 := hR.ne'
-          rw [div_pow, div_pow]
-          field_simp [hRne]
-          ring
+          have hhalf : (R / 2) / R = 1 / 2 := by rw [div_right_comm, div_self hR.ne']
+          calc
+            _ = M * ((R / 2) ^ (j + 1) / R ^ (j + 1)) := by
+              rw [div_mul_eq_mul_div, mul_div_assoc]
+            _ = _ := by rw [← div_pow, hhalf]
     _ ≤ M * 1 := mul_le_mul_of_nonneg_left (sum_half_pow_succ_le_one (m + 1)) hM
     _ = M := mul_one M
 
@@ -284,7 +285,7 @@ are holomorphic in `z` on `ball 0 r`, agree at `z = 0`, and satisfy
 `H(q z, s) F(0, s) = F(z, s) H(z, s)` near `0` coincide throughout `ball 0 r ×ˢ U` when each
 slice `F(·, s)` is analytic at `0` and the constant-reduction operators at `F(0, s)` are injective
 in every positive degree. -/
-theorem eqOn_of_differentiableOn_comp_mul_mul_eq_mul [CompleteSpace A]
+theorem eqOn_of_comp_mul_mul_eq_mul [CompleteSpace A]
     {F H G : ℂ × S → A} {r : ℝ} {U : Set S} {q : ℂ}
     (hF : ∀ s ∈ U, AnalyticAt ℂ (fun z ↦ F (z, s)) 0)
     (hH : ∀ s ∈ U, DifferentiableOn ℂ (fun z ↦ H (z, s)) (ball 0 r))
@@ -305,6 +306,36 @@ theorem eqOn_of_differentiableOn_comp_mul_mul_eq_mul [CompleteSpace A]
       (hres s hs) (h₀ s hs) (hHeq s hs) (hGeq s hs)
   exact hHa.eqOn_of_preconnected_of_eventuallyEq hGa (convex_ball (0 : ℂ) r).isPreconnected
     h0mem hev hz
+
+/-- Two gauges agree near `(0, s₀)` if their slices are holomorphic on a product neighbourhood,
+their initial values agree and all positive-degree coefficient operators are injective near
+`s₀`, and both gauges satisfy the constant-reduction equation near `(0, s₀)`. -/
+theorem _root_.Filter.Eventually.eventuallyEq_of_comp_mul_mul_eq_mul
+    [TopologicalSpace S] [CompleteSpace A]
+    {F H G : ℂ × S → A} {s₀ : S} {q : ℂ}
+    (hF : ∀ᶠ s in 𝓝 s₀, AnalyticAt ℂ (fun z ↦ F (z, s)) 0)
+    (hH : ∀ᶠ p in 𝓝 ((0 : ℂ), s₀), DifferentiableAt ℂ (fun z ↦ H (z, p.2)) p.1)
+    (hG : ∀ᶠ p in 𝓝 ((0 : ℂ), s₀), DifferentiableAt ℂ (fun z ↦ G (z, p.2)) p.1)
+    (hres : ∀ᶠ s in 𝓝 s₀, ∀ m : ℕ, 0 < m →
+      Injective (fun X : A ↦ q ^ m • (X * F (0, s)) - F (0, s) * X))
+    (h₀ : ∀ᶠ s in 𝓝 s₀, H (0, s) = G (0, s))
+    (hHeq : ∀ᶠ p in 𝓝 ((0 : ℂ), s₀), H (q * p.1, p.2) * F (0, p.2) = F p * H p)
+    (hGeq : ∀ᶠ p in 𝓝 ((0 : ℂ), s₀), G (q * p.1, p.2) * F (0, p.2) = F p * G p) :
+    H =ᶠ[𝓝 ((0 : ℂ), s₀)] G := by
+  have hp := hH.and (hG.and (hHeq.and hGeq))
+  rw [nhds_prod_eq] at hp
+  obtain ⟨r, hr, U, hU, hprop⟩ := Metric.eventually_nhds_prod_iff.mp hp
+  obtain ⟨V, hV, hVopen, hs₀⟩ := _root_.mem_nhds_iff.mp (hU.and (hF.and (hres.and h₀)))
+  have hs {z : ℂ} {s : S} (hz : z ∈ ball 0 r) (hs : s ∈ V) :=
+    hprop (Metric.mem_ball.mp hz) (hV hs).1
+  refine eventually_nhds_iff.mpr ⟨ball (0 : ℂ) r ×ˢ V, ?_, isOpen_ball.prod hVopen,
+    mem_ball_self hr, hs₀⟩
+  exact eqOn_of_comp_mul_mul_eq_mul (fun _ hs ↦ (hV hs).2.1)
+    (fun _ hs' _ hz ↦ (hs hz hs').1.differentiableWithinAt)
+    (fun _ hs' _ hz ↦ (hs hz hs').2.1.differentiableWithinAt)
+    (fun _ hs ↦ (hV hs).2.2.1) (fun _ hs ↦ (hV hs).2.2.2)
+    (fun _ hs' ↦ Filter.Eventually.mono (ball_mem_nhds 0 hr) fun _ hz ↦ (hs hz hs').2.2.1)
+    (fun _ hs' ↦ Filter.Eventually.mono (ball_mem_nhds 0 hr) fun _ hz ↦ (hs hz hs').2.2.2)
 
 end FiberwiseUniqueness
 
@@ -374,7 +405,7 @@ private theorem differentiableOn_constantReductionFamily_of_bound
     rw [hseries]
     refine tendstoUniformlyOn_tsum_nat hsumm fun n ⟨z, s⟩ ⟨hz, hs⟩ ↦ ?_
     have hr₁_eq : r₁ ^ n = t ^ n * (r₁ / t) ^ n := by
-      dsimp only [r₁]; rw [div_pow, div_pow, mul_div_cancel₀ _ (pow_ne_zero n ht.ne'), ← div_pow]
+      rw [← mul_pow, mul_div_cancel₀ _ ht.ne']
     rw [norm_smul, norm_pow]
     calc
       ‖z‖ ^ n * ‖constantReductionFamilyCoeff q F n s‖
@@ -399,9 +430,7 @@ private theorem hasFPowerSeriesOnBall_constantReductionFamily_slice
       (ENNReal.ofReal t) := by
   let u := mkPiRingSeries ℂ (fun n ↦ constantReductionFamilyCoeff q F n s)
   have hrad : ENNReal.ofReal t ≤ u.radius := by
-    rw [ENNReal.ofReal_eq_coe_nnreal ht.le]
-    refine FormalMultilinearSeries.le_radius_of_bound u ‖(1 : A)‖ fun n ↦ ?_
-    rw [norm_mkPiRingSeries]; exact hbound n
+    exact le_radius_mkPiRingSeries_of_bound _ ht.le hbound
   have hpos : (0 : ℝ≥0∞) < ENNReal.ofReal t := ENNReal.ofReal_pos.mpr ht
   exact (u.hasFPowerSeriesOnBall (lt_of_lt_of_le hpos hrad)).mono hpos hrad
 
@@ -416,8 +445,7 @@ private theorem constantReductionFamily_mul_eq_on_ball
         F (z, s) * constantReductionFamily q F (z, s) := by
   have huOn := hasFPowerSeriesOnBall_constantReductionFamily_slice ht hbound
   have hHa : AnalyticOnNhd ℂ (fun z ↦ constantReductionFamily q F (z, s)) (ball 0 t) :=
-    fun z hz ↦ huOn.analyticOnNhd z (by simpa [Metric.mem_eball, edist_zero_right,
-      ← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff ht] using mem_ball_zero_iff.mp hz)
+    fun z hz ↦ huOn.analyticOnNhd z (by simpa only [Metric.eball_ofReal] using hz)
   have heq : (fun z ↦ constantReductionFamily q F (q * z, s) * F (0, s)) =ᶠ[𝓝 0]
       fun z ↦ F (z, s) * constantReductionFamily q F (z, s) := by
     obtain ⟨p, hp⟩ := hFz 0 (mem_ball_self hR)
@@ -462,7 +490,7 @@ private theorem exists_differentiableOn_constantReductionFamily_of_analyticOnNhd
   have hF_slice (s : E) (hs : s ∈ V) :
       DifferentiableOn ℂ (fun z ↦ F (z, s)) (ball 0 R) := fun z hz ↦
     (hFaV (z, s) ⟨hz, hs⟩).curry_left.differentiableAt.differentiableWithinAt
-  obtain ⟨t, ht, hbound⟩ := norm_constantReductionFamilyCoeff_mul_pow_le hR
+  obtain ⟨t, ht, hbound⟩ := exists_pos_norm_constantReductionFamilyCoeff_mul_pow_le hR
     (by positivity : 0 ≤ ‖F (0, s₀)‖ + 1) hK₀
     (fun s hs ↦ (hF_slice s hs).norm_coeff_taylorSeries_le_of_forall_mem_ball_norm_le hR
       (fun z hz ↦ hFb z hz s hs))
@@ -554,225 +582,4 @@ theorem _root_.AnalyticAt.exists_analyticOnNhd_constantReductionFamily [FiniteDi
 
 end NormedSpace
 
-/-! ### Complex manifolds and naturality under holomorphic pullback -/
-
-section Manifold
-
-variable {E A : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
-  [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
-  {H_M : Type*} [TopologicalSpace H_M] {I : ModelWithCorners ℂ E H_M} [I.Boundaryless]
-  {S : Type*} [TopologicalSpace S] [ChartedSpace H_M S] [IsManifold I 1 S]
-
-private theorem exists_differentiableOn_constantReductionFamily_in_chart
-    {F : ℂ × S → A} {s₀ : S} {q : ℂ}
-    (hF : ∀ᶠ p in 𝓝 ((0 : ℂ), s₀), MDifferentiableAt (𝓘(ℂ).prod I) 𝓘(ℂ, A) F p)
-    (hC : IsUnit (F (0, s₀))) (hq : ‖q‖ < 1)
-    (hres : ∀ m : ℕ, 0 < m → Bijective (fun X : A ↦ q ^ m • (X * F (0, s₀)) - F (0, s₀) * X)) :
-    ∃ r > 0, ∃ V : Set E, IsOpen V ∧ extChartAt I s₀ s₀ ∈ V ∧
-      DifferentiableOn ℂ (constantReductionFamily q
-        (fun p : ℂ × E ↦ F (p.1, (extChartAt I s₀).symm p.2))) (ball (0 : ℂ) r ×ˢ V) ∧
-      DifferentiableOn ℂ (Ring.inverse ∘ constantReductionFamily q
-        (fun p : ℂ × E ↦ F (p.1, (extChartAt I s₀).symm p.2))) (ball (0 : ℂ) r ×ˢ V) ∧
-      (∀ z ∈ ball (0 : ℂ) r, ∀ x ∈ V,
-        constantReductionFamily q (fun p : ℂ × E ↦ F (p.1, (extChartAt I s₀).symm p.2))
-            (q * z, x) * F (0, (extChartAt I s₀).symm x) =
-          F (z, (extChartAt I s₀).symm x) *
-            constantReductionFamily q (fun p : ℂ × E ↦ F (p.1, (extChartAt I s₀).symm p.2))
-              (z, x)) ∧
-      (∀ z ∈ ball (0 : ℂ) r, ∀ x ∈ V,
-        IsUnit (constantReductionFamily q
-          (fun p : ℂ × E ↦ F (p.1, (extChartAt I s₀).symm p.2)) (z, x))) := by
-  let e := extChartAt I s₀
-  have hnhds := hF.and ((continuous_snd.tendsto ((0 : ℂ), s₀)).eventually
-    (extChartAt_source_mem_nhds (I := I) s₀))
-  rw [nhds_prod_eq] at hnhds
-  obtain ⟨R, hR, pa, hpa, hprop⟩ := Metric.eventually_nhds_prod_iff.mp hnhds
-  obtain ⟨W, hW_sub, hW_open, hsW⟩ := _root_.mem_nhds_iff.mp hpa
-  have hW_src : W ⊆ e.source := fun s hs ↦
-    (hprop (Metric.mem_ball.mp (mem_ball_self hR)) (hW_sub hs)).2
-  have hsub : ball (0 : ℂ) R ×ˢ W ⊆ (extChartAt (𝓘(ℂ).prod I) ((0 : ℂ), s₀)).source :=
-    fun _ hp ↦ by simpa [extChartAt_prod, e] using hW_src hp.2
-  have himgW : extChartAt (𝓘(ℂ).prod I) ((0 : ℂ), s₀) '' (ball (0 : ℂ) R ×ˢ W) =
-      ball (0 : ℂ) R ×ˢ (e '' W) := by
-    rw [extChartAt_prod_image_prod, extChartAt_model_space_eq_id]
-    simp [e]
-  have hdiff_chart : DifferentiableOn ℂ (fun p : ℂ × E ↦ F (p.1, e.symm p.2))
-      (ball (0 : ℂ) R ×ˢ (e '' W)) := by
-    rw [← himgW]
-    have hdiff := (mdifferentiableOn_iff_of_subset_source' (y := (0 : A)) hsub
-      (fun _ _ ↦ by simp)).mp
-        (fun p hp ↦ (hprop (Metric.mem_ball.mp hp.1) (hW_sub hp.2)).1.mdifferentiableWithinAt)
-    simpa only [Function.comp_def, extChartAt_prod_symm_apply, extChartAt_model_space_eq_id,
-      PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq] using hdiff
-  have heW_open : IsOpen (e '' W) := hW_open.image_extChartAt s₀ hW_src
-  have hF_an : AnalyticAt ℂ (fun p : ℂ × E ↦ F (p.1, e.symm p.2)) (0, e s₀) :=
-    (hdiff_chart.analyticOnNhd_of_finiteDimensional (isOpen_ball.prod heW_open))
-      (0, e s₀) ⟨mem_ball_self hR, mem_image_of_mem e hsW⟩
-  exact hF_an.exists_differentiableOn_constantReductionFamily
-    (by simpa [e.left_inv (mem_extChartAt_source s₀)] using hC) hq
-    (by simpa [e.left_inv (mem_extChartAt_source s₀)] using hres)
-
-/-- **Analytic parameter dependence of local constant reduction (complex manifold parameter
-space).**
-If `F : ℂ × S → A` is holomorphic near `(0, s₀)` on `ℂ × S` where `S` is a complex manifold,
-`F(0, s₀)` is a unit, `‖q‖ < 1`, and the positive-degree constant-reduction operators at `F(0, s₀)`
-are bijective, then on a common product `ball 0 r ×ˢ U`, `constantReductionFamily q F` is jointly
-holomorphic (`MDifferentiableOn` and `ContMDiffOn _ _ ω`), invertible with jointly holomorphic
-inverse, equal to `1` at `z = 0`, and solves `H(q z, s) * F(0, s) = F(z, s) * H(z, s)`. -/
-theorem _root_.Filter.Eventually.exists_mdifferentiableOn_constantReductionFamily
-    {F : ℂ × S → A} {s₀ : S} {q : ℂ}
-    (hF : ∀ᶠ p in 𝓝 ((0 : ℂ), s₀), MDifferentiableAt (𝓘(ℂ).prod I) 𝓘(ℂ, A) F p)
-    (hC : IsUnit (F (0, s₀))) (hq : ‖q‖ < 1)
-    (hres : ∀ m : ℕ, 0 < m → Bijective (fun X : A ↦ q ^ m • (X * F (0, s₀)) - F (0, s₀) * X)) :
-    ∃ r > 0, ∃ U : Set S, IsOpen U ∧ s₀ ∈ U ∧
-      MDifferentiableOn (𝓘(ℂ).prod I) 𝓘(ℂ, A)
-        (constantReductionFamily q F) (ball (0 : ℂ) r ×ˢ U) ∧
-      ContMDiffOn (𝓘(ℂ).prod I) 𝓘(ℂ, A) ω
-        (constantReductionFamily q F) (ball (0 : ℂ) r ×ˢ U) ∧
-      MDifferentiableOn (𝓘(ℂ).prod I) 𝓘(ℂ, A)
-        (Ring.inverse ∘ constantReductionFamily q F) (ball (0 : ℂ) r ×ˢ U) ∧
-      ContMDiffOn (𝓘(ℂ).prod I) 𝓘(ℂ, A) ω
-        (Ring.inverse ∘ constantReductionFamily q F) (ball (0 : ℂ) r ×ˢ U) ∧
-      (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U,
-        constantReductionFamily q F (q * z, s) * F (0, s) =
-          F (z, s) * constantReductionFamily q F (z, s)) ∧
-      (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U, IsUnit (constantReductionFamily q F (z, s))) := by
-  let e := extChartAt I s₀
-  obtain ⟨r, hr, V, hV_open, hxV, hH_chart, hHinv_chart, heq_chart, hunit_chart⟩ :=
-    exists_differentiableOn_constantReductionFamily_in_chart hF hC hq hres
-  let U := e.source ∩ e ⁻¹' V
-  have hU_open : IsOpen U := isOpen_extChartAt_preimage' s₀ hV_open
-  have hU_sub : ball (0 : ℂ) r ×ˢ U ⊆ (extChartAt (𝓘(ℂ).prod I) ((0 : ℂ), s₀)).source :=
-    fun _ hp ↦ by simpa [extChartAt_prod, e] using hp.2.1
-  have himgU : extChartAt (𝓘(ℂ).prod I) ((0 : ℂ), s₀) '' (ball (0 : ℂ) r ×ˢ U) =
-      ball (0 : ℂ) r ×ˢ (e.target ∩ V) := by
-    rw [extChartAt_prod_image_prod, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-      Set.image_id]
-    dsimp only [U]
-    rw [e.image_source_inter_eq', e.target_inter_inv_preimage_preimage]
-  have transfer {g : A → A}
-      (hg : DifferentiableOn ℂ (g ∘ constantReductionFamily q
-        (fun p : ℂ × E ↦ F (p.1, e.symm p.2))) (ball 0 r ×ˢ V)) :
-      MDifferentiableOn (𝓘(ℂ).prod I) 𝓘(ℂ, A)
-        (g ∘ constantReductionFamily q F) (ball 0 r ×ˢ U) := by
-    rw [mdifferentiableOn_iff_of_subset_source' (y := (0 : A)) hU_sub (fun _ _ ↦ by simp),
-      himgU]
-    refine (hg.mono (Set.prod_mono Subset.rfl inter_subset_right)).congr fun p _ ↦ ?_
-    simp only [Function.comp_apply, extChartAt_prod_symm_apply, extChartAt_model_space_eq_id,
-      PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq, constantReductionFamily_comp, e]
-  have hH_mdiff : MDifferentiableOn (𝓘(ℂ).prod I) 𝓘(ℂ, A)
-      (constantReductionFamily q F) (ball (0 : ℂ) r ×ˢ U) :=
-    transfer (g := id) hH_chart
-  have hHinv_mdiff : MDifferentiableOn (𝓘(ℂ).prod I) 𝓘(ℂ, A)
-      (Ring.inverse ∘ constantReductionFamily q F) (ball (0 : ℂ) r ×ˢ U) :=
-    transfer hHinv_chart
-  have hopen : IsOpen (ball (0 : ℂ) r ×ˢ U) := isOpen_ball.prod hU_open
-  have hfamily (z : ℂ) (s : S) (hs : s ∈ U) :
-      constantReductionFamily q (fun p : ℂ × E ↦ F (p.1, (extChartAt I s₀).symm p.2))
-          (z, extChartAt I s₀ s) =
-        constantReductionFamily q F (z, s) := by
-    rw [constantReductionFamily_comp, (extChartAt I s₀).left_inv hs.1]
-  refine ⟨r, hr, U, hU_open, ⟨mem_extChartAt_source s₀, hxV⟩,
-    hH_mdiff, hH_mdiff.contMDiffOn hopen, hHinv_mdiff, hHinv_mdiff.contMDiffOn hopen,
-    fun z hz s hs ↦ ?_, fun z hz s hs ↦ ?_⟩
-  · simpa only [e, hfamily _ s hs, (extChartAt I s₀).left_inv hs.1] using heq_chart z hz (e s) hs.2
-  · simpa only [e, hfamily _ s hs] using hunit_chart z hz (e s) hs.2
-
-omit [FiniteDimensional ℂ E] [I.Boundaryless] [IsManifold I 1 S] [TopologicalSpace S] in
-private theorem eventuallyEq_comp_of_nhds_comp_mul_mul_eq_mul
-    {E' H_M' S' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
-    [TopologicalSpace H_M'] {I' : ModelWithCorners ℂ E' H_M'}
-    [TopologicalSpace S'] [ChartedSpace H_M' S']
-    {φ : S' → S} {s'₀ : S'} {q : ℂ} {F H : ℂ × S → A} {H' : ℂ × S' → A}
-    (hS_ev : ∀ᶠ s' in 𝓝 s'₀,
-      (∀ n : ℕ, IsUnit (constantReductionOperator q (F (0, φ s')) n)) ∧
-        H' (0, s') = H (0, φ s'))
-    (hP_ev : ∀ᶠ p in 𝓝 ((0 : ℂ), s'₀),
-      MDifferentiableAt (𝓘(ℂ).prod I') 𝓘(ℂ, A) (fun p ↦ F (p.1, φ p.2)) p ∧
-      MDifferentiableAt (𝓘(ℂ).prod I') 𝓘(ℂ, A) H' p ∧
-      MDifferentiableAt (𝓘(ℂ).prod I') 𝓘(ℂ, A) (fun p ↦ H (p.1, φ p.2)) p ∧
-      H' (q * p.1, p.2) * F (0, φ p.2) = F (p.1, φ p.2) * H' p ∧
-      H (q * p.1, φ p.2) * F (0, φ p.2) = F (p.1, φ p.2) * H (p.1, φ p.2)) :
-    H' =ᶠ[𝓝 ((0 : ℂ), s'₀)] fun p ↦ H (p.1, φ p.2) := by
-  rw [nhds_prod_eq] at hP_ev
-  obtain ⟨r, hr, pa, hpa, hprop⟩ := Metric.eventually_nhds_prod_iff.mp hP_ev
-  obtain ⟨V₀, hV₀_sub, hV₀_open, hs'V₀⟩ := _root_.mem_nhds_iff.mp (inter_mem hpa hS_ev)
-  have hF_diff (s' : S') (hs' : s' ∈ V₀) :
-      DifferentiableOn ℂ (fun z ↦ F (z, φ s')) (ball 0 r) := by
-    intro z hz
-    obtain ⟨hFm, -⟩ := hprop (Metric.mem_ball.mp hz) (hV₀_sub hs').1
-    exact (mdifferentiableAt_iff_differentiableAt.mp
-      (hFm.curry_left (f := fun z s' ↦ F (z, φ s')))).differentiableWithinAt
-  have hEq : EqOn H' (fun p ↦ H (p.1, φ p.2)) (ball (0 : ℂ) r ×ˢ V₀) := by
-    refine eqOn_of_differentiableOn_comp_mul_mul_eq_mul (F := fun p ↦ F (p.1, φ p.2)) (q := q)
-      (fun s' hs' ↦ (hF_diff s' hs').analyticOnNhd isOpen_ball 0 (mem_ball_self hr))
-      (fun s' hs' z hz ↦ ?_) (fun s' hs' z hz ↦ ?_)
-      (fun s' hs' m hm ↦ ?_) (fun _ hs' ↦ (hV₀_sub hs').2.2)
-      (fun s' hs' ↦ Filter.Eventually.mono (ball_mem_nhds 0 hr) fun z hz ↦ ?_)
-      (fun s' hs' ↦ Filter.Eventually.mono (ball_mem_nhds 0 hr) fun z hz ↦ ?_)
-    · obtain ⟨_, hH'm, -⟩ := hprop (Metric.mem_ball.mp hz) (hV₀_sub hs').1
-      exact (mdifferentiableAt_iff_differentiableAt.mp
-        (hH'm.curry_left (f := Function.curry H'))).differentiableWithinAt
-    · obtain ⟨_, _, hHm, -⟩ := hprop (Metric.mem_ball.mp hz) (hV₀_sub hs').1
-      exact (mdifferentiableAt_iff_differentiableAt.mp
-        (hHm.curry_left (f := fun z s' ↦ H (z, φ s')))).differentiableWithinAt
-    · exact (forall_isUnit_constantReductionOperator_iff_bijective.mp
-        (hV₀_sub hs').2.1 m hm).injective
-    · obtain ⟨_, _, _, hH'z, _⟩ := hprop (Metric.mem_ball.mp hz) (hV₀_sub hs').1
-      exact hH'z
-    · obtain ⟨_, _, _, _, hHz⟩ := hprop (Metric.mem_ball.mp hz) (hV₀_sub hs').1
-      exact hHz
-  exact eventually_nhds_iff.mpr
-    ⟨ball (0 : ℂ) r ×ˢ V₀, hEq, isOpen_ball.prod hV₀_open, mem_ball_self hr, hs'V₀⟩
-
-omit [FiniteDimensional ℂ E] [I.Boundaryless] [IsManifold I 1 S] in
-/-- **Naturality under holomorphic pullback.** If `φ : S' → S` is holomorphic near `s'₀`, `F` is
-holomorphic near `(0, φ s'₀)` with invertible nonresonant constant term `F(0, φ s'₀)`, and `H`,
-`H'` are local holomorphic constant-reduction gauges for `F` near `(0, φ s'₀)` and its pullback
-near `(0, s'₀)` with matching initial values `H' (0, s') = H (0, φ s')` near `s'₀`, then
-`(z, s') ↦ H (z, φ s')` is holomorphic near `(0, s'₀)` and agrees there with `H'`. -/
-theorem
-  _root_.Filter.Eventually.eventually_mdifferentiableAt_and_eventuallyEq_comp_of_comp_mul_mul_eq_mul
-    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
-    {H_M' : Type*} [TopologicalSpace H_M'] {I' : ModelWithCorners ℂ E' H_M'}
-    {S' : Type*} [TopologicalSpace S'] [ChartedSpace H_M' S']
-    {φ : S' → S} {s'₀ : S'} {q : ℂ}
-    (hφ : ∀ᶠ s' in 𝓝 s'₀, MDifferentiableAt I' I φ s')
-    {F H : ℂ × S → A} {H' : ℂ × S' → A}
-    (hF : ∀ᶠ p in 𝓝 ((0 : ℂ), φ s'₀), MDifferentiableAt (𝓘(ℂ).prod I) 𝓘(ℂ, A) F p)
-    (hC : IsUnit (F (0, φ s'₀))) (hq : ‖q‖ < 1)
-    (hres : ∀ m : ℕ, 0 < m →
-      Bijective (fun X : A ↦ q ^ m • (X * F (0, φ s'₀)) - F (0, φ s'₀) * X))
-    (hH : ∀ᶠ p in 𝓝 ((0 : ℂ), φ s'₀), MDifferentiableAt (𝓘(ℂ).prod I) 𝓘(ℂ, A) H p)
-    (hHeq : ∀ᶠ p in 𝓝 ((0 : ℂ), φ s'₀), H (q * p.1, p.2) * F (0, p.2) = F p * H p)
-    (hH' : ∀ᶠ p in 𝓝 ((0 : ℂ), s'₀), MDifferentiableAt (𝓘(ℂ).prod I') 𝓘(ℂ, A) H' p)
-    (hH₀ : ∀ᶠ s' in 𝓝 s'₀, H' (0, s') = H (0, φ s'))
-    (hH'eq : ∀ᶠ p in 𝓝 ((0 : ℂ), s'₀),
-      H' (q * p.1, p.2) * F (0, φ p.2) = F (p.1, φ p.2) * H' p) :
-    (∀ᶠ p in 𝓝 ((0 : ℂ), s'₀),
-        MDifferentiableAt (𝓘(ℂ).prod I') 𝓘(ℂ, A) (fun p ↦ H (p.1, φ p.2)) p) ∧
-      H' =ᶠ[𝓝 ((0 : ℂ), s'₀)] fun p ↦ H (p.1, φ p.2) := by
-  have hφ_cont : ContinuousAt φ s'₀ := hφ.self_of_nhds.continuousAt
-  have hsnd := continuous_snd.tendsto ((0 : ℂ), s'₀)
-  have hmap : Tendsto (fun p : ℂ × S' ↦ (p.1, φ p.2)) (𝓝 (0, s'₀)) (𝓝 (0, φ s'₀)) :=
-    continuousAt_fst.prodMk (hφ_cont.comp continuousAt_snd)
-  have hcomp_of {G : ℂ × S → A}
-      (hG : ∀ᶠ p in 𝓝 ((0 : ℂ), φ s'₀), MDifferentiableAt (𝓘(ℂ).prod I) 𝓘(ℂ, A) G p) :=
-    ((hmap.eventually hG).and (hsnd.eventually hφ)).mono fun p ⟨hpG, hpφ⟩ ↦
-      hpG.comp p ((mdifferentiableAt_fst (I := 𝓘(ℂ))).prodMk (hpφ.comp p mdifferentiableAt_snd))
-  have hcomp_diff := hcomp_of hH
-  have hres₀ := forall_isUnit_constantReductionOperator_iff_bijective.mpr hres
-  have hF0_cont : ContinuousAt (fun s' ↦ F (0, φ s')) s'₀ :=
-    (hF.self_of_nhds.continuousAt.comp (continuousAt_const.prodMk continuousAt_id)).comp hφ_cont
-  obtain ⟨U₁, hU₁, _, hres_loc⟩ :=
-    exists_nhds_isUnit_norm_inverse_constantReductionOperator_le hq hF0_cont hC hres₀
-  have hres_ev : ∀ᶠ s' in 𝓝 s'₀, ∀ n : ℕ,
-      IsUnit (constantReductionOperator q (F (0, φ s')) n) :=
-    Filter.Eventually.mono hU₁ fun s' hs' n ↦ ((hres_loc s' hs').2 n).1
-  exact ⟨hcomp_diff, eventuallyEq_comp_of_nhds_comp_mul_mul_eq_mul (hres_ev.and hH₀)
-    ((hcomp_of hF).and (hH'.and (hcomp_diff.and (hH'eq.and (hmap.eventually hHeq)))))⟩
-
-end Manifold
-
 end TauCeti
-

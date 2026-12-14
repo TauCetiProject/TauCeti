@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Constructions
+import Mathlib.Analysis.Analytic.ChangeOrigin
 import Mathlib.Analysis.Analytic.Polynomial
 public import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
@@ -83,6 +84,7 @@ The Taylor-algebra, divided-coefficient, formal-derivative, and left-rescaling l
 public noncomputable section
 
 open Filter Finset Function Topology
+open scoped ENNReal
 
 variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A]
   {f g : 𝕜 → A} {a : 𝕜}
@@ -374,17 +376,38 @@ theorem AnalyticAt.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv [Compl
   have hfac : (n.factorial : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   rw [← h, ← Nat.cast_smul_eq_nsmul 𝕜, inv_smul_smul₀ hfac]
 
-/-- If `f : E × 𝕜 → A` is jointly analytic at `p`, with `CharZero 𝕜` and `A` complete, then the
+/-- If `f : E × 𝕜 → A` is jointly analytic at `p` and `A` is complete, then the
 `n`-th Taylor coefficient of the slice `y ↦ f (x, y)` at `p.2` is analytic in `x` at `p.1`. -/
 theorem AnalyticAt.curry_left_coeff_taylorSeries_snd
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [CompleteSpace A] [CharZero 𝕜] {f : E × 𝕜 → A} {p : E × 𝕜}
+    [CompleteSpace A] {f : E × 𝕜 → A} {p : E × 𝕜}
     (hf : AnalyticAt 𝕜 f p) (n : ℕ) :
     AnalyticAt 𝕜 (fun x : E ↦ PowerSeries.coeff n (TauCeti.taylorSeries (fun y ↦ f (x, y)) p.2))
-      p.1 :=
-  ((hf.curry_left_iteratedDeriv_snd n).const_smul (c := (n.factorial : 𝕜)⁻¹)).congr <|
-    hf.eventually_analyticAt_curry_right.mono fun _ hx ↦
-      (hx.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv n).symm
+      p.1 := by
+  obtain ⟨P, r, hP⟩ := hf
+  let shift (x : E) : E × 𝕜 := (x - p.1, 0)
+  let incl : 𝕜 →L[𝕜] E × 𝕜 := ContinuousLinearMap.inr 𝕜 E 𝕜
+  have hshift : AnalyticAt 𝕜 shift p.1 :=
+    (analyticAt_id.sub analyticAt_const).prod analyticAt_const
+  have hrec : AnalyticAt 𝕜 (fun x ↦ P.changeOrigin (shift x) n) p.1 := by
+    apply (P.analyticAt_changeOrigin (hP.r_pos.trans_le hP.r_le) n).comp_of_eq hshift
+    simp [shift]
+  let eval := ContinuousMultilinearMap.apply 𝕜 (fun _ : Fin n ↦ E × 𝕜) A (fun _ ↦ (0, 1))
+  refine ((eval.analyticAt _).comp hrec).congr ?_
+  have hnear : ∀ᶠ x in 𝓝 p.1, (‖shift x‖₊ : ℝ≥0∞) < r := by
+    have hc : ContinuousAt (fun x ↦ (‖shift x‖₊ : ℝ≥0∞)) p.1 :=
+      ENNReal.continuous_coe.continuousAt.comp hshift.continuousAt.nnNorm
+    exact hc.eventually (gt_mem_nhds (by simpa [shift] using hP.r_pos))
+  filter_upwards [hnear] with x hx
+  have hs : HasFPowerSeriesAt f (P.changeOrigin (shift x)) (x, p.2) := by
+    simpa [shift, Prod.add_def, add_sub_cancel] using (hP.changeOrigin hx).hasFPowerSeriesAt
+  have htrans : HasFPowerSeriesAt (fun y ↦ f (y - (-(x, (0 : 𝕜))))) (P.changeOrigin (shift x))
+      (incl p.2) := by
+    simpa [incl, Prod.add_def] using hs.comp_sub (-(x, (0 : 𝕜)))
+  simpa only [Function.comp_def, eval, incl, FormalMultilinearSeries.coeff, Pi.one_def,
+    FormalMultilinearSeries.compContinuousLinearMap_apply, ContinuousMultilinearMap.apply_apply,
+    ContinuousLinearMap.inr_apply, sub_neg_eq_add, Prod.mk_add_mk, zero_add, add_zero] using
+    ((htrans.compContinuousLinearMap).coeff_taylorSeries n).symm
 
 /-- For an analytic function `f : 𝕜 → L` into a complete characteristic-zero normed field `L` over
 `𝕜`, the `n`-th coefficient of `TauCeti.taylorSeries f a` is `iteratedDeriv n f a / n!`. -/

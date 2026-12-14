@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Normed.Algebra.Basic
+public import Mathlib.Analysis.Normed.Operator.Mul
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.Normed.Ring.Units
+import TauCeti.Analysis.Analytic.ConvergenceRadius
 import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Normed.Operator.Mul
 
@@ -62,10 +64,33 @@ namespace TauCeti
 
 variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A]
 
+/-- The operator `X ↦ a • (X * C) - C * X`, viewed as a continuous linear map in `C`. -/
+def constantReductionOperatorCLMOfScalar (a : 𝕜) : A →L[𝕜] A →L[𝕜] A :=
+  a • (ContinuousLinearMap.mul 𝕜 A).flip - ContinuousLinearMap.mul 𝕜 A
+
+/-- At scalar zero the coefficient operator is negative left multiplication. -/
+@[simp]
+theorem constantReductionOperatorCLMOfScalar_zero :
+    constantReductionOperatorCLMOfScalar (A := A) (0 : 𝕜) = -ContinuousLinearMap.mul 𝕜 A := by
+  ext C X
+  simp [constantReductionOperatorCLMOfScalar]
+
+/-- The coefficient operator depends continuously on the scalar in the operator norm. -/
+theorem continuous_constantReductionOperatorCLMOfScalar :
+    Continuous (constantReductionOperatorCLMOfScalar (A := A) (𝕜 := 𝕜)) := by
+  unfold constantReductionOperatorCLMOfScalar
+  fun_prop
+
 /-- The degree-`n + 1` constant-reduction coefficient operator as a continuous linear map in the
 constant term `C`. -/
 def constantReductionOperatorCLM (q : 𝕜) (n : ℕ) : A →L[𝕜] A →L[𝕜] A :=
-  q ^ (n + 1) • (ContinuousLinearMap.mul 𝕜 A).flip - ContinuousLinearMap.mul 𝕜 A
+  constantReductionOperatorCLMOfScalar (q ^ (n + 1))
+
+/-- The degree-`n + 1` operator specializes the linear map at scalar `q ^ (n + 1)`. -/
+theorem constantReductionOperatorCLM_eq (q : 𝕜) (n : ℕ) :
+    constantReductionOperatorCLM (A := A) q n =
+      constantReductionOperatorCLMOfScalar (q ^ (n + 1)) := by
+  rw [constantReductionOperatorCLM]
 
 /-- The coefficient operator in degree `n + 1` of the constant-reduction equation. -/
 def constantReductionOperator (q : 𝕜) (C : A) (n : ℕ) : A →L[𝕜] A :=
@@ -82,7 +107,19 @@ theorem constantReductionOperatorCLM_apply (q : 𝕜) (n : ℕ) (C : A) :
 @[simp]
 theorem constantReductionOperator_apply (q : 𝕜) (C X : A) (n : ℕ) :
     constantReductionOperator q C n X = q ^ (n + 1) • (X * C) - C * X := by
-  simp [constantReductionOperator, constantReductionOperatorCLM, ContinuousLinearMap.mul_apply']
+  simp [constantReductionOperator, constantReductionOperatorCLM_eq,
+    constantReductionOperatorCLMOfScalar, ContinuousLinearMap.mul_apply']
+
+/-- For a contracting dilation the coefficient operators, viewed as maps in the constant term,
+converge in operator norm to negative left multiplication. -/
+theorem tendsto_constantReductionOperatorCLM {q : 𝕜} (hq : ‖q‖ < 1) :
+    Tendsto (constantReductionOperatorCLM (A := A) q) atTop
+      (𝓝 (-ContinuousLinearMap.mul 𝕜 A)) := by
+  have hpow : Tendsto (fun n : ℕ ↦ q ^ (n + 1)) atTop (𝓝 0) :=
+    (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq).comp (tendsto_add_atTop_nat 1)
+  rw [← constantReductionOperatorCLMOfScalar_zero,
+    funext (constantReductionOperatorCLM_eq (A := A) q)]
+  exact (continuous_constantReductionOperatorCLMOfScalar.tendsto 0).comp hpow
 
 /-- The coefficient operators are units exactly when the coefficient maps are bijective in
 every positive degree. -/
@@ -107,13 +144,11 @@ theorem bddAbove_norm_inverse_constantReductionOperator [CompleteSpace A] {q : �
   let L : A →L[𝕜] A := -ContinuousLinearMap.mul 𝕜 A C
   have hL : IsUnit L := by
     simpa only [L, AlgHom.coe_Lmul] using (hC.map (AlgHom.Lmul 𝕜 A)).neg
-  have hpow : Tendsto (fun n : ℕ ↦ q ^ (n + 1)) atTop (𝓝 0) :=
-    (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq).comp (tendsto_add_atTop_nat 1)
   have hlim : Tendsto (constantReductionOperator q C) atTop (𝓝 L) := by
-    unfold constantReductionOperator constantReductionOperatorCLM
-    simpa [L] using
-      (hpow.smul_const ((ContinuousLinearMap.mul 𝕜 A).flip C)).sub_const
-        (ContinuousLinearMap.mul 𝕜 A C)
+    let ev := ContinuousLinearMap.apply 𝕜 (A →L[𝕜] A) C
+    simpa only [ev, Function.comp_def, ContinuousLinearMap.apply_apply, L, neg_apply,
+      constantReductionOperatorCLM_apply] using
+      (ev.continuous.tendsto _).comp (tendsto_constantReductionOperatorCLM (A := A) hq)
   have hlim' : Tendsto (constantReductionOperator q C) atTop (𝓝 (hL.unit : A →L[𝕜] A)) := by
     rwa [IsUnit.unit_spec]
   exact ((NormedRing.inverse_continuousAt hL.unit).tendsto.comp hlim').norm.bddAbove_range
@@ -228,13 +263,13 @@ theorem le_radius_constantReductionCoeff (p : FormalMultilinearSeries 𝕜 𝕜 
       (summable_nat_add_iff 1).2 (p.summable_norm_mul_pow hs)
   have hS₀ : 0 ≤ S := (tsum_nonneg fun _ ↦ by positivity).trans hS
   have hr : 0 ≤ (1 + K * S)⁻¹ * (s : ℝ) := by positivity
-  rw [ENNReal.ofReal_eq_coe_nnreal hr]
-  refine FormalMultilinearSeries.le_radius_of_bound _ ‖(1 : A)‖ fun n ↦ ?_
-  rw [norm_mkPiRingSeries]
-  exact norm_constantReductionCoeff_mul_pow_le_of_sum_le B hB p.coeff s.coe_nonneg
-    (fun m ↦ (hsum.sum_le_tsum _ (fun _ _ ↦ by positivity)).trans hS) n
+  exact le_radius_mkPiRingSeries_of_bound _ hr
+    (norm_constantReductionCoeff_mul_pow_le_of_sum_le B hB p.coeff s.coe_nonneg
+      (fun m ↦ (hsum.sum_le_tsum _ (fun _ _ ↦ by positivity)).trans hS))
 
-private theorem radius_pos_constantReductionCoeff (p : FormalMultilinearSeries 𝕜 𝕜 A)
+/-- The constant-reduction coefficient recurrence preserves positivity of the convergence radius
+when the operators used in the recurrence are uniformly bounded. -/
+theorem radius_pos_constantReductionCoeff (p : FormalMultilinearSeries 𝕜 𝕜 A)
     (hp : 0 < p.radius) (B : ℕ → A →L[𝕜] A) {K : ℝ} (hB : ∀ n, ‖B n‖ ≤ K) :
     0 < (mkPiRingSeries 𝕜 (constantReductionCoeff B p.coeff)).radius := by
   obtain ⟨s, hs, hsp⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hp
