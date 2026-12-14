@@ -80,8 +80,7 @@ theorem exists_mdifferentiable_lp_apply_eq (hh : ∀ k, MDifferentiable 𝓘(ℂ
 
 /-- **Holomorphic maps into `ℓ²(ℕ)`.** A family of global holomorphic functions `h k : M → ℂ`,
 locally dominated by summable families of constants and reindexed along an injection
-`ι : κ → ℕ`, is the family of coordinates `ι k` of a holomorphic map `M → ℓ²(ℕ, ℂ)`, whose other
-coordinates vanish. -/
+`ι : κ → ℕ`, is the family of coordinates `ι k` of a holomorphic map `M → ℓ²(ℕ, ℂ)`. -/
 theorem exists_mdifferentiable_lp_nat_apply_eq (hh : ∀ k, MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ) (h k))
     (hdom : ∀ x, ∃ U ∈ 𝓝 x, ∃ u : κ → ℝ, Summable u ∧ ∀ k, ∀ y ∈ U, ‖h k y‖ ≤ u k)
     {ι : κ → ℕ} (hι : Function.Injective ι) :
