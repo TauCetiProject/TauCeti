@@ -59,7 +59,8 @@ and so does `t ↦ t ^ (-1 / p) • x` for every nonzero vector `x` of a normed 
   the ratio of its values on each set.
 * `TauCeti.eLorentzNorm_le_of_exponent_le`, `TauCeti.MemLorentz.mono_exponent`: secondary-exponent
   embeddings `L^{p, q₀} ⊆ L^{p, q₁}`.
-* `MeasureTheory.MemLp.memLorentz_top`: the embedding `Lᵖ ⊆ L^{p, ∞}`.
+* `MeasureTheory.MemLp.memLorentz_top`, `TauCeti.eLorentzNorm_top_le_eLpNorm`: the embedding
+  `Lᵖ ⊆ L^{p, ∞}` and its norm bound `‖f‖_{p, ∞} ≤ ‖f‖_p`.
 * `TauCeti.rpow_mul_decreasingRearrangement_le_eLpNorm`,
   `MeasureTheory.MemLp.decreasingRearrangement_lt_top`,
   `MeasureTheory.MemLp.tendsto_decreasingRearrangement_atTop_nhds_zero`: size of the decreasing
@@ -573,6 +574,16 @@ theorem _root_.MeasureTheory.MemLp.memLorentz_top {ε' : Type*} [TopologicalSpac
     [ContinuousENorm ε'] {f : α → ε'} (hf : MemLp f p μ) (hp0 : p ≠ 0) (hptop : p ≠ ∞) :
     MemLorentz f p ∞ μ :=
   ((memLorentz_self hp0).2 hf).mono_exponent hp0 hptop hp0 le_top
+
+/-- **The weak `Lᵖ` gauge is at most the `Lᵖ` seminorm**: `‖f‖_{p, ∞} ≤ ‖f‖_p` for `p ≠ 0`, with
+equality at `p = ∞`. -/
+theorem eLorentzNorm_top_le_eLpNorm {ε' : Type*} [TopologicalSpace ε'] [ContinuousENorm ε']
+    (f : α → ε') (hp0 : p ≠ 0) : eLorentzNorm f p ∞ μ ≤ eLpNorm f p μ := by
+  rcases eq_or_ne p ∞ with rfl | hptop
+  · exact (eLorentzNorm_self f ∞ μ).le
+  refine (eLorentzNorm_le_of_exponent_le (f := f) (μ := μ) hp0 hptop hp0 le_top).trans_eq ?_
+  rw [eLorentzNorm_self, div_self (ENNReal.toReal_pos hp0 hptop).ne', Real.one_rpow,
+    ENNReal.ofReal_one, one_mul]
 
 end Defs
 

@@ -104,45 +104,6 @@ private theorem transform_ae_eq {z : Ω → E →L[ℝ] Y} {v v' : ℤ → Ω �
 
 variable [SigmaFiniteFiltration μ ℱ]
 
-/-- The weak `(q, q)` bound on finite tests, applied to the single difference `d • x` revealed at
-time `j` (`TauCeti.martingaleOnCover_ite`), bounds the transform of `d • x` by `v j`. These
-are the tests that control the normalized coefficients of
-`TauCeti.exists_normalized_coefficients`. -/
-private theorem eLorentzNorm_apply_smul_le {z : Ω → E →L[ℝ] Y} {v : ℤ → Ω → E →L[ℝ] Y}
-    {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0}
-    (hK : ∀ ⦃a' b' : ℤ⦄, a' ≤ b' → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
-      (∀ j ≤ a', g j = g a') → (∀ j, b' ≤ j → g j = g b') → MemLp (g b') (ENNReal.ofReal q) μ →
-      eLorentzNorm (fun ω ↦ z ω (g a' ω) + ∑ j ∈ Ioc a' b', v j ω (g j ω - g (j - 1) ω))
-        (ENNReal.ofReal q) ∞ μ ≤ K * eLpNorm (g b') (ENNReal.ofReal q) μ)
-    {j : ℤ} {d : Ω → ℝ} (hd : StronglyMeasurable[ℱ j] d) (hd1 : ∀ ω, |d ω| ≤ 1)
-    (hdi : Integrable d μ) (hd0 : μ[d | ℱ (j - 1)] =ᵐ[μ] 0) (x : E) :
-    eLorentzNorm (fun ω ↦ v j ω (d ω • x)) (ENNReal.ofReal q) ∞ μ ≤
-      K * eLpNorm (fun ω ↦ d ω • x) (ENNReal.ofReal q) μ := by
-  have hdx : Integrable (fun ω ↦ d ω • x) μ := hdi.smul_const x
-  have hmem : MemLp (fun ω ↦ d ω • x) (ENNReal.ofReal q) μ :=
-    (MeasureTheory.memLp_one_iff_integrable.2 hdx).of_le_of_le
-      (memLp_top_of_bound hdx.aestronglyMeasurable ‖x‖ (.of_forall fun ω ↦ by
-        rw [norm_smul]
-        exact mul_le_of_le_one_left (norm_nonneg x) (by simpa using hd1 ω)))
-      one_ne_zero (ENNReal.one_le_ofReal.2 hq) le_top
-  have hj1 : ¬ j ≤ j - 1 := by omega
-  have hlt (i : ℤ) (hi : i ≤ j - 1) : ¬ j ≤ i := by omega
-  have hc : μ[fun ω ↦ d ω • x | ℱ (j - 1)] =ᵐ[μ] 0 := by
-    have h := (ContinuousLinearMap.toSpanSingleton ℝ x).comp_condExp_comm (m := ℱ (j - 1)) hdi
-    have hfun : ⇑(ContinuousLinearMap.toSpanSingleton ℝ x) ∘ d = fun ω ↦ d ω • x := by
-      funext ω
-      simp
-    rw [hfun] at h
-    filter_upwards [h, hd0] with ω hω h0
-    simpa [h0] using hω.symm
-  have h := hK (sub_le_self j zero_le_one) (martingaleOnCover_ite (hd.smul_const x) hdx hc)
-    (fun i hi ↦ by simp [hlt i hi, hj1]) (fun i hi ↦ by simp [hi]) (by simpa using hmem)
-  have hIoc : Ioc (j - 1) j = {j} := by
-    ext i
-    simp only [mem_Ioc, mem_singleton]
-    omega
-  simpa [hIoc, hj1] using h
-
 /-- The weak `(q, q)` bound on finite tests gives the weak `(q, q)` bound for the transform by
 `v'` of every martingale `g` for the shifted filtration `k ↦ ℱ (a + k)` with tail-measurable
 initial value, when `v'` agrees with `v` on martingale differences. The extension of `g` to a
@@ -215,11 +176,22 @@ theorem eLorentzNorm_transform_le {f : ℤ → Ω → E} (hf : MartingaleOnCover
   -- `L = 2 ^ (1 / q) K`.
   obtain ⟨v', hv'm, -, -, hv'v, -, hv'w⟩ := exists_normalized_coefficients (μ := μ) v hv
   set L : ℝ≥0 := 2 ^ q⁻¹ * K with hLdef
+  -- The bound by the terminal value is also a bound by the running maximum.
+  have hK' : ∀ ⦃a' b' : ℤ⦄, a' ≤ b' → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
+      (∀ j ≤ a', g j = g a') → (∀ j, b' ≤ j → g j = g b') → MemLp (g b') (ENNReal.ofReal q) μ →
+      eLorentzNorm (martingaleTransform z v a' g b') (ENNReal.ofReal q) ∞ μ ≤
+        K * eLpNorm (runningMax g b') (ENNReal.ofReal q) μ := fun a' b' hab' g hg hga hgb hgq ↦ by
+    rw [funext (martingaleTransform_apply z v a' g b')]
+    refine (hK hab' hg hga hgb hgq).trans (mul_le_mul_right ?_ _)
+    exact eLpNorm_mono_eNorm hgq.aestronglyMeasurable fun ω ↦ by
+      simpa using eNorm_le_runningMax (f := g) (ω := ω) le_rfl
   have hL (j : ℤ) (x : E) : ∀ᵐ ω ∂μ, ‖v' j ω x‖ₑ ≤ L * ‖x‖ₑ := by
     have hLp : (2 : ℝ≥0∞) ^ (ENNReal.ofReal q)⁻¹.toReal * K = L := by
       simp [hLdef, ENNReal.toReal_ofReal hq0.le, ENNReal.coe_rpow_of_nonneg _ (inv_nonneg.2 hq0.le)]
     exact hLp ▸ hv'w j x _ K (ENNReal.ofReal_pos.2 hq0).ne' ENNReal.ofReal_ne_top
-      fun d hd hd1 hdi hd0 ↦ eLorentzNorm_apply_smul_le hq hK hd hd1 hdi hd0 x
+      fun d hd hd1 hdi hd0 ↦ le_mul_eLpNorm_smul_of_transform_le
+        (N := (eLorentzNorm · (ENNReal.ofReal q) ∞ μ)) (ENNReal.one_le_ofReal.2 hq) hK' hd hd1 hdi
+        hd0 x
   -- Replace `f` by a version `g` whose value `g a` is tail-measurable.
   obtain ⟨g, hg, hfg, hga⟩ := exists_ae_eq_stronglyMeasurable_iInf hf hfa
   -- Shift the window to the filtration `k ↦ ℱ (a + k)` indexed by `ℕ`, on which `g` stopped at `b`
