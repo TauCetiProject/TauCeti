@@ -69,11 +69,11 @@ private theorem add_mul_sqrt_inv_le {d p q : ℕ} (hd : 2 ≤ d) (hp : p ≤ 1) 
     nlinarith [mul_nonneg (sub_nonneg.2 hp') (sub_nonneg.2 hd')]
   have : 2 * √((d : ℝ) - 1) - (p * √((d : ℝ) - 1) + q * (√((d : ℝ) - 1))⁻¹) =
       (2 * (d - 1) - p * (d - 1) - q) / √((d : ℝ) - 1) := by
-    field_simp
-    rw [hs2]
-    ring
+    have hinv : √((d : ℝ) - 1) * (√((d : ℝ) - 1))⁻¹ = 1 := mul_inv_cancel₀ hs.ne'
+    rw [eq_div_iff hs.ne']
+    linear_combination (2 - (p : ℝ)) * hs2 - (q : ℝ) * hinv
   rw [this]
-  positivity
+  exact div_nonneg key hs.le
 
 /-- In a forest whose degrees are at most `d`, with `d ≥ 2`, weight each vertex by
 `(√(d - 1))⁻¹ ^ h`, where `h` is its distance to the root of its component. The adjacency matrix
