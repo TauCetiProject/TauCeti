@@ -29,7 +29,9 @@ polynomial over `A` of degree `n`, and this file records two arithmetic constrai
 * The dimension of the eigenspace of `μ` is at most the multiplicity of `μ` as a root of the
   characteristic polynomial. So for `M` over a perfect field `F`, an eigenvalue whose eigenspace
   has dimension more than `n / 2` lies in `F`
-  (`TauCeti.mem_range_algebraMap_of_natDegree_lt_two_mul_rootMultiplicity`).
+  (`Matrix.mem_range_algebraMap_of_card_lt_two_mul_finrank_eigenspace`, which applies the
+  polynomial root-multiplicity bound
+  `TauCeti.mem_range_algebraMap_of_natDegree_lt_two_mul_rootMultiplicity`).
 
 Together they are the arithmetic input of integrality theorems for graph spectra, such as
 Neumann's theorem on equiangular lines.

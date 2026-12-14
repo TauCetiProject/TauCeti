@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Equiangular
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import Mathlib.Algebra.GCDMonoid.Nat
-import Mathlib.RingTheory.Localization.Rat
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IntegralEigenvalue
