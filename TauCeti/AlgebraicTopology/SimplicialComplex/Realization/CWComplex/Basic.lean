@@ -17,7 +17,9 @@ The weak geometric realization of an abstract simplicial complex is a classical 
 Its `n`-cells are the nonempty faces with `n + 1` vertices, and the characteristic map of a
 cell is the ball parametrization of its closed simplex.  The boundary sphere lands in the
 proper subfaces, while the open ball consists of the points whose barycentric support is the
-whole face.
+whole face. It contains the barycentre of the cell (`RealizationCell.barycenter`), and the
+coordinates of a point of the closed simplex sum to one over the vertices of the cell
+(`RealizationCell.sum_apply_vertexEmbedding_eq_one`).
 
 A linear order on the vertex type chooses one enumeration of each face.  This avoids duplicate
 cells and fixes the orientations of the characteristic maps.  The resulting open and closed
@@ -47,6 +49,30 @@ variable {ι : Type*} [LinearOrder ι]
 namespace RealizationCell
 
 variable {K : AbstractSimplicialComplex ι} {n : ℕ}
+
+/-- The barycentre of a cell, as a point of the realization. -/
+def barycenter (c : RealizationCell K n) : Realization K :=
+  ⟨faceBarycenter K c.val, mem_realization_iff.2 ⟨_, c.val.property, faceBarycenter_mem K c.val⟩⟩
+
+omit [LinearOrder ι] in
+/-- The barycentre of a cell lies in its open simplex. -/
+@[simp]
+theorem support_barycenter (c : RealizationCell K n) : c.barycenter.val.support = c.val.val :=
+  support_faceBarycenter K c.val
+
+/-- Every barycentric coordinate of the barycentre of an `n`-cell at one of its vertices is
+`1 / (n + 1)`. -/
+@[simp]
+theorem barycenter_apply_vertexEmbedding (c : RealizationCell K n) (i : Fin (n + 1)) :
+    c.barycenter.val (c.vertexEmbedding i) = ((n : ℝ) + 1)⁻¹ := by
+  simp [barycenter, c.property]
+
+/-- The coordinates of a point supported on the vertices of `c`, summed over those vertices, give
+`1`. -/
+theorem sum_apply_vertexEmbedding_eq_one (c : RealizationCell K n) {y : Realization K}
+    (hy : y.val.support ⊆ c.val.val) : ∑ j, y.val (c.vertexEmbedding j) = 1 := by
+  rw [← Realization.sum_eq_one_of_support_subset K y hy, ← c.image_vertexEmbedding,
+    Finset.sum_image fun _ _ _ _ h ↦ c.vertexEmbedding.injective h]
 
 /-- The characteristic map of a simplicial cell, using its increasing vertex enumeration. -/
 def characteristicMap (c : RealizationCell K n) : PartialEquiv (Fin n → ℝ) (Realization K) :=

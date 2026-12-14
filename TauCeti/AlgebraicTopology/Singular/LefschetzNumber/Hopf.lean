@@ -208,26 +208,6 @@ private def coordMatrix (h : Realization L ≃ₜ Realization K) (d : Realizatio
     Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ :=
   Matrix.of fun i j ↦ (h (vertex L (d.vertexEmbedding i)) : ι →₀ ℝ) (c.vertexEmbedding j)
 
-/-- The barycentre of a cell, as a point of the realization. -/
-private def cellBarycenter (d : RealizationCell L q) : Realization L :=
-  ⟨faceBarycenter L d.val, mem_realization_iff.2 ⟨_, d.val.property, faceBarycenter_mem L d.val⟩⟩
-
-omit [LinearOrder β] in
-private theorem support_cellBarycenter (d : RealizationCell L q) :
-    (cellBarycenter d).val.support = d.val.val :=
-  support_faceBarycenter L d.val
-
-private theorem cellBarycenter_apply (d : RealizationCell L q) (i : Fin (q + 1)) :
-    (cellBarycenter d).val (d.vertexEmbedding i) = ((q : ℝ) + 1)⁻¹ := by
-  simp [cellBarycenter, d.property]
-
-/-- The coordinates of a point supported on the vertices of `c`, summed over those vertices, give
-`1`. -/
-private theorem sum_apply_vertexEmbedding {y : Realization K} (hy : y.val.support ⊆ c.val.val) :
-    ∑ j, y.val (c.vertexEmbedding j) = 1 := by
-  rw [← Realization.sum_eq_one_of_support_subset K y hy, ← c.image_vertexEmbedding,
-    Finset.sum_image fun _ _ _ _ h ↦ c.vertexEmbedding.injective h]
-
 variable {c} {d : RealizationCell L q}
   (hd : ∀ i, (h (vertex L (d.vertexEmbedding i))).val.support ⊆ c.val.val)
 
@@ -263,7 +243,7 @@ omit hh in
 include hd in
 /-- The rows of `coordMatrix c h d` sum to `1`. -/
 private theorem sum_coordMatrix (i : Fin (q + 1)) : ∑ j, coordMatrix c h d i j = 1 :=
-  sum_apply_vertexEmbedding c (hd i)
+  c.sum_apply_vertexEmbedding_eq_one (hd i)
 
 include hd in
 /-- **The coordinate matrix is invertible**: `h` is injective on the closed simplex of `d`. -/
@@ -303,7 +283,7 @@ variable {ι β : Type*} [LinearOrder ι] [LinearOrder β] {K : AbstractSimplici
 `d`. -/
 private def chartBarycenter (h : Realization L ≃ₜ Realization K) (c : RealizationCell K q)
     (d : RealizationCell L q) : Fin q → ℝ :=
-  fun i ↦ (h (cellBarycenter d)).val (c.vertexEmbedding i.succ)
+  fun i ↦ (h d.barycenter).val (c.vertexEmbedding i.succ)
 
 /-- If `a` maps the vertices of `d` to those of `c`, by `a (d i) = c (π i)`, then on the closed
 simplex of `d` the coordinate of `|a|` at `c j` is the coordinate at `d (π⁻¹ j)`. -/
@@ -332,10 +312,10 @@ include hh hd
 private theorem openSimplexChart_symm_chartBarycenter :
     chartBarycenter h c d ∈ (openSimplexChart hσ).target ∧
       ((openSimplexChart hσ).symm (chartBarycenter h c d) : Realization K) =
-        h (cellBarycenter d) := by
-  have hsupp := support_apply_eq hh hd (support_cellBarycenter d)
+        h d.barycenter := by
+  have hsupp := support_apply_eq hh hd d.support_barycenter
   let y : {x : Realization K | x.val.support.card ≤ q + 1} :=
-    ⟨h (cellBarycenter d), by simp only [Set.mem_ofPred_eq, hsupp, c.property, le_rfl]⟩
+    ⟨h d.barycenter, by simp only [Set.mem_ofPred_eq, hsupp, c.property, le_rfl]⟩
   have hy : y ∈ (openSimplexChart hσ).source := by
     rw [mem_openSimplexChart_source_iff_support_eq, c.map_vertexEmbedding]
     exact hsupp
@@ -351,13 +331,13 @@ private theorem eq_of_chartBarycenter_eq {d' : RealizationCell L q}
     (heq : chartBarycenter h c d = chartBarycenter h c d') : d = d' := by
   have hsub (e : RealizationCell L q)
       (he : ∀ i, (h (vertex L (e.vertexEmbedding i))).val.support ⊆ c.val.val) :
-      (h (cellBarycenter e)).val.support ⊆ Finset.univ.map c.vertexEmbedding := by
+      (h e.barycenter).val.support ⊆ Finset.univ.map c.vertexEmbedding := by
     rw [c.map_vertexEmbedding]
-    exact support_apply_subset hh he (support_cellBarycenter e).subset
+    exact support_apply_subset hh he e.support_barycenter.subset
   have hbar := h.injective (Realization.eq_of_forall_apply_succ_eq (hsub d hd) (hsub d' hd')
     fun i ↦ congrFun heq i)
   refine RealizationCell.ext ?_
-  rw [← support_cellBarycenter d, ← support_cellBarycenter d', hbar]
+  rw [← d.support_barycenter, ← d'.support_barycenter, hbar]
 
 end ChartReading
 
@@ -400,7 +380,7 @@ private theorem chartBarycenter_mem_and_apply {d : RealizationCell L q}
       ((openSimplexChart hσ).symm (chartBarycenter h c d)))).val (c.vertexEmbedding j) =
       ((q : ℝ) + 1)⁻¹ := by
     rw [hze, h.symm_apply_apply, realizationMap_apply_vertexEmbedding a hπ
-      (support_cellBarycenter d).subset, cellBarycenter_apply]
+      d.support_barycenter.subset, RealizationCell.barycenter_apply_vertexEmbedding]
   have hz : chartBarycenter h c d ∈ W := by
     rw [← SetLike.mem_coe, hW]
     exact ⟨hzt, fun j ↦ by rw [happ]; positivity⟩
@@ -465,14 +445,14 @@ private theorem exists_eq_chartBarycenter (z : W) (hz : G z = fun _ ↦ ((q : �
           rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap, himg,
             c.map_vertexEmbedding]), Finset.sum_congr rfl fun k _ ↦ hsucc k, one_sub_sum_inv_succ]
     | succ k => exact hsucc k
-  have hxd : x = cellBarycenter d := by
+  have hxd : x = d.barycenter := by
     refine Subtype.ext (Finsupp.ext fun v ↦ ?_)
     by_cases hv : v ∈ d.val.val
     · obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 (d.image_vertexEmbedding ▸ hv)
-      rw [cellBarycenter_apply, ← hax (π i), realizationMap_apply_vertexEmbedding a hπ
+      rw [d.barycenter_apply_vertexEmbedding, ← hax (π i), realizationMap_apply_vertexEmbedding a hπ
         (Finset.Subset.refl _), Equiv.symm_apply_apply]
     · rw [Finsupp.notMem_support_iff.1 hv, Finsupp.notMem_support_iff.1
-        (by rwa [support_cellBarycenter])]
+        (by rwa [RealizationCell.support_barycenter])]
   refine ⟨d, ⟨hd, π, hπ⟩, funext fun i ↦ ?_⟩
   rw [chartBarycenter, ← hxd, h.apply_symm_apply, ← openSimplexChart_symm_apply_succ hσ hzt]
 
@@ -512,13 +492,13 @@ private theorem eventually_chartMap_eq {d : RealizationCell L q}
   have hX : Continuous X := h.symm.continuous.comp (continuous_subtypeVal.comp
     ((openSimplexChart hσ).continuousOn_symm.comp_continuous continuous_subtypeVal
       fun z ↦ (hW.subset z.property).1))
-  have hX₀ : X ⟨_, hz⟩ = cellBarycenter d := by
-    rw [← h.symm_apply_apply (cellBarycenter d),
+  have hX₀ : X ⟨_, hz⟩ = d.barycenter := by
+    rw [← h.symm_apply_apply d.barycenter,
       ← (openSimplexChart_symm_chartBarycenter hh hσ hd).2]
   have hev : ∀ᶠ z in 𝓝 (⟨_, hz⟩ : W), ∀ i, 0 < (X z).val (d.vertexEmbedding i) :=
     Filter.eventually_all.2 fun i ↦ continuousAt_const.eventually_lt
       ((continuous_apply _).comp ((continuous_realization_coe L).comp hX)).continuousAt
-      (by simp only [hX₀, cellBarycenter_apply]; positivity)
+      (by simp only [hX₀, RealizationCell.barycenter_apply_vertexEmbedding]; positivity)
   filter_upwards [hev] with z hzpos
   have hzt := (hW.subset z.property).1
   have hsupp := support_symm_eq_of_pos hh hσ hzt hzpos
