@@ -181,7 +181,8 @@ private theorem ae_exists_tendsto_of_hasRNPWith_of_isFiniteMeasure {μ : Measure
     ∀ᵐ ω ∂μ, ∃ c, Tendsto (fun n => f n ω) atTop (𝓝 c) := by
   -- Stopped at the first time `τ k` at which its norm exceeds `k`, the martingale has integrable
   -- maximal function, so it converges almost everywhere.
-  set τ := fun k : ℕ => hittingAfter (fun n ω => ‖f n ω‖ₑ) (Set.Ioi (k : ℝ≥0∞)) 0
+  set τ := fun (k : ℕ) (ω : Ω) =>
+    Function.hittingAfter (fun n => ‖f n ω‖ₑ) (Set.Ioi (k : ℝ≥0∞)) 0
   have hstop (k : ℕ) :
       ∀ᵐ ω ∂μ, ∃ c, Tendsto (fun n => stoppedProcess f (τ k) n ω) atTop (𝓝 c) := by
     have hτ : IsStoppingTime F (τ k) :=
@@ -206,7 +207,7 @@ private theorem ae_exists_tendsto_of_hasRNPWith_of_isFiniteMeasure {μ : Measure
   obtain ⟨B, hB⟩ := hc.bddAbove_range
   obtain ⟨k, hk⟩ := exists_nat_gt B
   have htop : τ k ω = ⊤ := by
-    refine hittingAfter_eq_top_iff.2 fun j _ hj => not_lt.2 ?_ (Set.mem_Ioi.1 hj)
+    refine Function.hittingAfter_eq_top_iff.2 fun j _ hj => not_lt.2 ?_ (Set.mem_Ioi.1 hj)
     rw [← ofReal_norm, ← ENNReal.ofReal_natCast]
     exact ENNReal.ofReal_le_ofReal ((hB ⟨j, rfl⟩).trans hk.le)
   obtain ⟨c', hc'⟩ := hst k
@@ -341,7 +342,8 @@ theorem exists_tendsto_eLpNorm_of_hasRNPWith_of_uniformIntegrable
       Tendsto (fun n => eLpNorm (f n - g) p μ) atTop (𝓝 0) := by
   obtain ⟨g, hgm, hgC, hae⟩ := hf.exists_ae_tendsto_of_hasRNPWith_of_eLpNorm_le hE hp
     (le_iSup (fun n => eLpNorm (f n) p μ)) hui.iSup_eLpNorm_lt.ne
-  have hgp : MemLp g p μ := memLp_iff.2 (hgC.trans_lt hui.iSup_eLpNorm_lt)
+  have hgp : MemLp g p μ :=
+    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2 (hgC.trans_lt hui.iSup_eLpNorm_lt)
   -- Vitali's convergence theorem upgrades almost everywhere convergence to convergence in `Lᵖ`.
   have hL := tendsto_Lp_of_tendsto_ae hp hp_top
     (fun n => ((hf.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable) hgp hui.unifIntegrable
@@ -372,12 +374,14 @@ theorem exists_tendsto_eLpNorm_of_hasRNPWith
       simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top).2 hp
     have h := hf.eLpNorm_iSup_eNorm_le hp1
     rw [ENNReal.ofReal_toReal hp_top] at h
-    exact memLp_iff.2 (h.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-      ((iSup_le hC).trans_lt (lt_top_iff_ne_top.2 hC_top))))
+    exact (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)).2
+      (h.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+        ((iSup_le hC).trans_lt (lt_top_iff_ne_top.2 hC_top))))
   have hD : MemLp (fun ω => (M ω).toReal) p μ :=
-    memLp_iff.2 ((eLpNorm_mono_eNorm hMm.ennreal_toReal.aestronglyMeasurable fun ω => by
-      simpa [Real.eNorm_eq_ofReal ENNReal.toReal_nonneg] using
-        ENNReal.ofReal_toReal_le).trans_lt (memLp_iff.1 hM))
+    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)).2
+      ((eLpNorm_mono_eNorm hMm.ennreal_toReal.aestronglyMeasurable fun ω => by
+        simpa [Real.eNorm_eq_ofReal ENNReal.toReal_nonneg] using
+          ENNReal.ofReal_toReal_le).trans_lt hM.eLpNorm_lt_top)
   have hle (n : ℕ) : ∀ᵐ ω ∂μ, ‖f n ω‖ₑ ≤ ‖(M ω).toReal‖ₑ := by
     filter_upwards [hM.ae_enorm_lt_top (zero_lt_one.trans hp).ne'] with ω hω
     rw [eNorm_eq_self] at hω
@@ -501,7 +505,8 @@ theorem hasRNP_iff_forall_uniformIntegrable_tendsto_eLpNorm :
       h.hasRNPWith_trim_dyadicFiltration le_rfl (le_iSup (fun n => eLpNorm (f n) 1 volume))
       hui.iSup_eLpNorm_lt.ne
     exact ⟨g, tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hmeas
-      (memLp_iff.2 (hgC.trans_lt hui.iSup_eLpNorm_lt)) hui.unifIntegrable hg⟩
+      ((memLp_iff_eLpNorm_of_pos zero_lt_one).2 (hgC.trans_lt hui.iSup_eLpNorm_lt))
+      hui.unifIntegrable hg⟩
   · -- A uniformly bounded family is dominated by a constant, hence uniformly integrable.
     refine (memLp_const (μ := volume) (p := 1) C).uniformIntegrable_of_eNorm_le le_rfl
       ENNReal.one_ne_top (fun n => (hf.integrable n).aestronglyMeasurable)

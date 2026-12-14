@@ -29,9 +29,8 @@ theorem solenoidalLp_real_eq_bot {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ �
   obtain ⟨c, hc⟩ := (mem_solenoidalLp_iff.mp hu).exists_ae_eq_const
   have hmem := (Lp.memLp u).ae_eq hc
   have hzero : c = 0 := by
-    have hp0 : p ≠ 0 := ne_of_gt (zero_lt_one.trans_le (Fact.out : 1 ≤ p))
     simpa only [Real.volume_univ, lt_self_iff_false, or_false] using
-      (memLp_const_iff hp0 hp).mp hmem
+      (memLp_const_iff hp).mp hmem
   exact Lp.ext (hc.trans (hzero ▸ (Lp.coeFn_zero ℝ p volume).symm))
 
 end TauCeti
