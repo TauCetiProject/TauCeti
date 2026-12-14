@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Localization.Basic
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 public import TauCeti.RingTheory.Invariant.Localization
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 public import TauCeti.RingTheory.MvPolynomial.LocalizationAwayProdX
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
@@ -71,13 +72,6 @@ variable {σ : Type*} [Fintype σ] (R : Type*) [CommSemiring R] (S : Type*) [Com
   [Algebra (MvPolynomial σ R) S] [Algebra R S] [IsScalarTower R (MvPolynomial σ R) S]
   [IsLocalization.Away (∏ i, X i : MvPolynomial σ R) S]
 
-/-- Renaming by a permutation maps the powers of the product of all the variables onto
-themselves. -/
-private theorem map_renameEquiv_powers_prod_X (e : Equiv.Perm σ) :
-    (Submonoid.powers (∏ i, X i : MvPolynomial σ R)).map (renameEquiv R e) =
-      Submonoid.powers (∏ i, X i) := by
-  rw [Submonoid.map_powers, renameEquiv_apply, isSymmetric_prod_X σ R e]
-
 /-- A permutation of the variables, extended to the Laurent polynomial ring `S`: the
 localization of `R[X_σ]` away from the product of all the variables. -/
 def laurentRenameEquiv (e : Equiv.Perm σ) : S ≃ₐ[R] S :=
@@ -122,8 +116,8 @@ theorem laurentRenameEquiv_mul (e e' : Equiv.Perm σ) :
 theorem laurentRenameEquiv_symm (e : Equiv.Perm σ) :
     (laurentRenameEquiv R S e).symm = laurentRenameEquiv R S e⁻¹ := by
   ext x
-  rw [AlgEquiv.symm_apply_eq, ← AlgEquiv.trans_apply, ← laurentRenameEquiv_mul, mul_inv_cancel,
-    laurentRenameEquiv_one, AlgEquiv.coe_refl, id_eq]
+  rw [AlgEquiv.symm_apply_eq, ← AlgEquiv.trans_apply, ← laurentRenameEquiv_mul]
+  simp
 
 /-- Extended permutations fix the product of all the variables. -/
 theorem laurentRenameEquiv_algebraMap_prod_X (e : Equiv.Perm σ) :
@@ -215,7 +209,7 @@ instance isLocalization_symmetricLaurentSubalgebra :
     (fun e : Equiv.Perm σ ↦ (rename e).toRingHom)
     (fun e ↦ (laurentRenameEquiv R S e).toRingHom) (fun e p ↦ laurentRenameEquiv_algebraMap e p)
     Subtype.val_injective (fun p ↦ ⟨?_, fun hp ↦ ⟨⟨p, hp⟩, rfl⟩⟩) Subtype.val_injective
-    (fun x ↦ ⟨?_, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩) fun _ ↦ rfl
+    (fun x ↦ ⟨?_, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩) fun p ↦ coe_algebraMap_symmetricLaurentSubalgebra p
   · rintro ⟨q, rfl⟩
     exact q.property
   · rintro ⟨y, rfl⟩
@@ -230,17 +224,6 @@ section Ring
 variable {σ : Type*} [Fintype σ] {R : Type*} [CommRing R] (S : Type*) [CommSemiring S]
   [Algebra (MvPolynomial σ R) S] [Algebra R S] [IsScalarTower R (MvPolynomial σ R) S]
   [IsLocalization.Away (∏ i, X i : MvPolynomial σ R) S] {n : ℕ}
-
-/-- Under the fundamental theorem of symmetric polynomials, the last variable of
-`R[X_0, …, X_n]` corresponds to the top elementary symmetric polynomial. -/
-private theorem map_esymmAlgEquiv_powers_X_last (hn : Fintype.card σ = n + 1) :
-    (Submonoid.powers (X (Fin.last n) : MvPolynomial (Fin (n + 1)) R)).map
-        (esymmAlgEquiv σ R hn) =
-      Submonoid.powers (symmetricEsymm σ R (Fintype.card σ)) := by
-  rw [Submonoid.map_powers, esymmAlgEquiv_apply, esymmAlgHom, aeval_X, hn]
-  congr 1
-  ext1
-  simp
 
 /-- **Symmetric Laurent polynomials in `N = n + 1` variables are `R[e_1, …, e_n, e_N^{±1}]`.**
 The localization of the polynomial ring `R[X_0, …, X_n]` away from its last variable is
