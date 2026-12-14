@@ -108,11 +108,8 @@ theorem card_antidiagonalTuple_le (s k : ℕ) : #(antidiagonalTuple s k) ≤ (k 
       intro j
       rw [← he]
       exact single_le_sum (f := e) (fun _ _ ↦ Nat.zero_le _) (mem_univ j.succ)
-    · rw [mem_coe, mem_antidiagonalTuple, Fin.sum_univ_succ] at he he'
-      have htail : ∑ j : Fin s, e j.succ = ∑ j : Fin s, e' j.succ :=
-        congrArg (fun f : Fin s → ℕ ↦ ∑ j, f j) hee'
-      rw [← Fin.cons_self_tail e, ← Fin.cons_self_tail e', hee']
-      congr 1
-      omega
+    · refine congrArg Subtype.val <| (antidiagonalTupleEquivDegreeLE s k).injective
+        (a₁ := ⟨e, he⟩) (a₂ := ⟨e', he'⟩) <| Subtype.ext <| Finsupp.ext fun j ↦ ?_
+      simpa [Fin.tail_def] using congrFun hee' j
 
 end Finset.Nat
