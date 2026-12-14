@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Basic
 public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Analysis.Convolution.Young
-import TauCeti.Analysis.Normed.Operator.Continuity
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Young
