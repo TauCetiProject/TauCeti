@@ -25,7 +25,9 @@ acting by `Matrix.mulVec`. Writing `P` for the orthogonal projection onto `Q`:
 * A family of errors `E k` is **correctable** by `Q` when there is a recovery channel, given by
   finitely many Kraus operators `R r` with `∑ r, (R r)ᴴ * R r = 1`, such that every `R r (E k ψ)`
   is a scalar multiple `l r k • ψ` of `ψ`, with a scalar independent of `ψ ∈ Q`. Then the channel
-  `ρ ↦ ∑ r, R r ρ (R r)ᴴ` returns every state of the code corrupted by `E k` to itself.
+  `ρ ↦ ∑ r, R r ρ (R r)ᴴ` sends the state `ψ ψᴴ` of the code, corrupted by `E k`, to the scalar
+  multiple `(∑ r, |l r k|²) ψ ψᴴ` of itself, so it recovers `ψ ψᴴ` after normalization whenever
+  `E k ψ ≠ 0`.
 
 The Knill–Laflamme theorem (`Submodule.isCorrectable_iff`) characterizes correctability by
 inner products alone: the family `E` is correctable if and only if there are scalars `c k l` with
@@ -74,6 +76,11 @@ namespace Submodule
 
 variable {ι κ : Type*} [Fintype ι] (Q : Submodule ℂ (ι → ℂ))
 
+/-- Moving a matrix across the inner product `⟨x, y⟩ = star x ⬝ᵥ y` replaces it by its adjoint. -/
+private theorem star_mulVec_dotProduct (M : Matrix ι ι ℂ) (x y : ι → ℂ) :
+    star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y) := by
+  rw [star_mulVec, ← dotProduct_mulVec]
+
 /-- The code `Q` **detects** the error `E` when there is a scalar `c` with
 `⟨ψ, E φ⟩ = c ⟨ψ, φ⟩` for all `ψ, φ ∈ Q`; for the orthogonal projection `P` onto `Q` this says
 `P E P = c P`. -/
@@ -95,15 +102,21 @@ def detectableOperators : Submodule ℂ (Matrix ι ι ℂ) where
 
 variable {Q}
 
+theorem isDetectable_iff {E : Matrix ι ι ℂ} :
+    Q.IsDetectable E ↔ ∃ c : ℂ, ∀ ψ ∈ Q, ∀ φ ∈ Q, star ψ ⬝ᵥ (E *ᵥ φ) = c * (star ψ ⬝ᵥ φ) :=
+  Iff.rfl
+
 @[simp]
 theorem mem_detectableOperators {E : Matrix ι ι ℂ} :
     E ∈ Q.detectableOperators ↔ Q.IsDetectable E :=
   Iff.rfl
 
+@[simp]
 theorem isDetectable_zero : Q.IsDetectable 0 :=
   Q.detectableOperators.zero_mem
 
 /-- Every code detects the identity. -/
+@[simp]
 theorem isDetectable_one [DecidableEq ι] : Q.IsDetectable 1 :=
   ⟨1, fun ψ _ φ _ ↦ by simp⟩
 
@@ -120,8 +133,8 @@ theorem IsDetectable.conjTranspose {E : Matrix ι ι ℂ} (hE : Q.IsDetectable E
     Q.IsDetectable Eᴴ := by
   obtain ⟨c, hc⟩ := hE
   refine ⟨star c, fun ψ hψ φ hφ ↦ ?_⟩
-  rw [star_dotProduct, star_mulVec, conjTranspose_conjTranspose, ← dotProduct_mulVec,
-    hc φ hφ ψ hψ, star_mul', ← star_dotProduct]
+  rw [star_dotProduct, star_mulVec_dotProduct, conjTranspose_conjTranspose, hc φ hφ ψ hψ,
+    star_mul', ← star_dotProduct]
 
 @[simp]
 theorem isDetectable_conjTranspose {E : Matrix ι ι ℂ} : Q.IsDetectable Eᴴ ↔ Q.IsDetectable E :=
@@ -243,6 +256,13 @@ theorem IsCorrectable.of_kraus {E : κ → Matrix ι ι ℂ} {ρ : Type*} [Finty
   rw [← hR]
   exact e.symm.sum_comp fun r ↦ (R r)ᴴ * R r
 
+/-- A correctable family comes with the Kraus operators `R r` of a recovery channel and the
+scalars `l r k` with `R r (E k ψ) = l r k • ψ` for `ψ ∈ Q`. -/
+theorem IsCorrectable.exists_kraus {E : κ → Matrix ι ι ℂ} (hE : Q.IsCorrectable E) :
+    ∃ (m : ℕ) (R : Fin m → Matrix ι ι ℂ) (l : Fin m → κ → ℂ),
+      ∑ r, (R r)ᴴ * R r = 1 ∧ ∀ r k, ∀ ψ ∈ Q, R r *ᵥ (E k *ᵥ ψ) = l r k • ψ :=
+  hE
+
 /-- A subfamily of a correctable family is correctable. -/
 theorem IsCorrectable.comp {κ' : Type*} {E : κ → Matrix ι ι ℂ} (hE : Q.IsCorrectable E)
     (f : κ' → κ) : Q.IsCorrectable (E ∘ f) := by
@@ -257,10 +277,9 @@ theorem IsCorrectable.isDetectable_conjTranspose_mul {E : κ → Matrix ι ι �
   refine ⟨∑ r, star (c r k) * c r l, fun ψ hψ φ hφ ↦ ?_⟩
   calc star ψ ⬝ᵥ ((E k)ᴴ * E l) *ᵥ φ
       = star (E k *ᵥ ψ) ⬝ᵥ ((∑ r, (R r)ᴴ * R r) *ᵥ (E l *ᵥ φ)) := by
-        rw [hR, one_mulVec, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
+        rw [hR, one_mulVec, star_mulVec_dotProduct, mulVec_mulVec]
     _ = ∑ r, star (R r *ᵥ (E k *ᵥ ψ)) ⬝ᵥ (R r *ᵥ (E l *ᵥ φ)) := by
-        simp only [sum_mulVec, dotProduct_sum, ← mulVec_mulVec, star_mulVec,
-          dotProduct_mulVec]
+        simp only [sum_mulVec, dotProduct_sum, ← mulVec_mulVec, star_mulVec_dotProduct]
     _ = (∑ r, star (c r k) * c r l) * (star ψ ⬝ᵥ φ) := by
         simp only [h _ _ _ hψ, h _ _ _ hφ, star_smul, smul_dotProduct, dotProduct_smul,
           smul_eq_mul, Finset.sum_mul]
@@ -338,7 +357,7 @@ private theorem isCorrectable_of_isDetectable_of_ne_bot (hQ : Q ≠ ⊥) {E : κ
       (hφ : φ ∈ Q) :
       star ψ ⬝ᵥ ((Fᴴ * G) *ᵥ φ) = (star (F *ᵥ q a) ⬝ᵥ (G *ᵥ q a)) * (star ψ ⬝ᵥ φ) := by
     rw [(isDetectable_conjTranspose_mul_of_mem_span hD hF hG).dotProduct_mulVec_eq (hq a)
-      hψ₀1 hψ hφ, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
+      hψ₀1 hψ hφ, star_mulVec_dotProduct, mulVec_mulVec]
   -- evaluation at `ψ₀ = q a`
   let L : Matrix ι ι ℂ →ₗ[ℂ] ι → ℂ :=
     { toFun M := M *ᵥ q a
@@ -358,10 +377,11 @@ private theorem isCorrectable_of_isDetectable_of_ne_bot (hQ : Q ≠ ⊥) {E : κ
   have hH0 : H *ᵥ q a = 0 := by
     simp only [H, sub_mulVec, sum_mulVec, smul_mulVec, hFu, sub_eq_zero]
     simpa [hL] using (hue _ (mem_map_of_mem (f := L) (hEV k))).symm
-  have hHψ := hB hHV hHV hψ hψ
-  rw [hH0, star_zero, zero_dotProduct, zero_mul, ← mulVec_mulVec, dotProduct_mulVec,
-    ← star_mulVec, dotProduct_star_self_eq_zero] at hHψ
-  simpa [H, sub_mulVec, sum_mulVec, smul_mulVec, sub_eq_zero] using hHψ
+  -- `‖H ψ‖² = ⟨H ψ₀, H ψ₀⟩ ⟨ψ, ψ⟩ = 0`, so `H ψ = 0`
+  have hHψ : star (H *ᵥ ψ) ⬝ᵥ (H *ᵥ ψ) = 0 := by
+    simp [star_mulVec_dotProduct, mulVec_mulVec, hB hHV hHV hψ hψ, hH0]
+  simpa [H, sub_mulVec, sum_mulVec, smul_mulVec, sub_eq_zero] using
+    dotProduct_star_self_eq_zero.mp hHψ
 
 end Converse
 
@@ -381,7 +401,7 @@ there are scalars `c k l` with `⟨E k ψ, E l φ⟩ = c k l ⟨ψ, φ⟩` for a
 theorem isCorrectable_iff {E : κ → Matrix ι ι ℂ} :
     Q.IsCorrectable E ↔ ∃ c : κ → κ → ℂ, ∀ k l, ∀ ψ ∈ Q, ∀ φ ∈ Q,
       star (E k *ᵥ ψ) ⬝ᵥ (E l *ᵥ φ) = c k l * (star ψ ⬝ᵥ φ) := by
-  simp only [isCorrectable_iff_isDetectable, IsDetectable, star_mulVec, ← dotProduct_mulVec,
+  simp only [isCorrectable_iff_isDetectable, isDetectable_iff, star_mulVec_dotProduct,
     mulVec_mulVec, Classical.skolem]
 
 /-- A family of errors is correctable exactly when its linear span is. -/
