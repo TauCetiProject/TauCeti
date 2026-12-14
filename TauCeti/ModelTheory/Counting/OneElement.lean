@@ -22,7 +22,8 @@ This is the basic example of a sentence whose countable models are invisible on 
 counting only models on `ℕ` finds none, while the one-element models alone can form a perfect set.
 It also shows what the countability of the language buys in the counting theorems. With countably
 infinitely many relation symbols the sentence has `𝔠` countable models, the bound of
-`TauCeti.countableModelCount_le_continuum`. With uncountably many it has more than `𝔠`.
+`TauCeti.countableModelCount_le_continuum`. With at least `𝔠` many, for instance unary
+predicates indexed by the reals, it has more than `𝔠`.
 
 ## Main results
 
