@@ -53,6 +53,9 @@ structure.
 * `SSet.Shrinking.rlp_monomorphisms`: a shrinkable left fibration is a trivial fibration.
 * `SSet.RightFibration.rlp_monomorphisms_of_homotopy`: the dual test with the homotopy
   running from the identity to the section composed with the projection.
+* `SSet.RightFibration.rlp_monomorphisms_of_rightAnodyneExtensions_section` and
+  `SSet.LeftFibration.rlp_monomorphisms_of_leftAnodyneExtensions_section`: a right or left
+  fibration with an anodyne section of the same variance is a trivial fibration.
 * `SSet.Homotopy.exists_lift_horn₂₀`: filling a horn `Λ[2, 0]` of homotopies relative to a Kan
   fibration.
 * `SSet.Shrinking.ofHomotopy`: a section of a Kan fibration which is a homotopy inverse extends to
@@ -64,6 +67,9 @@ structure.
 
 ## References
 
+* D.-C. Cisinski, *Higher Categories and Homotopical Algebra*, Corollary 4.1.9 and
+  Proposition 2.5.3, for the section criteria.
+* J. Lurie, *Kerodon*, Proposition 4.2.5.4, for the pullback-hom lifting argument.
 * A. Dold, *Partitions of unity in the theory of fibrations*, Ann. of Math. 78 (1963).
 * P. G. Goerss and J. F. Jardine, *Simplicial homotopy theory*, Progress in Mathematics 174,
   Birkhäuser, 1999, Chapter I.
@@ -169,7 +175,24 @@ lemma exists_homotopy_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SS
   · rw [h₁, Category.assoc, Category.assoc, sq.fac_left]
     simp [φ, A₁, hsq.inr_desc]
 
-open MonoidalClosed in
+section PullbackHom
+
+open MonoidalClosed
+
+-- The pullback projections use the bifunctor `internalHom`, whereas currying gives
+-- maps into `(ihom B).obj X`. State both projection identities with that source.
+-- By definition `internalHom.map i.op` acts by `pre i` and `internalHom.obj (op B)`
+-- acts by `ihom B`.
+private lemma comp_pullbackObjObjπ_fst {A B Z : SSet.{u}} {i : A ⟶ B} {p : X ⟶ Y}
+    (P : internalHom.PullbackObjObj i p) (k : Z ⟶ (ihom B).obj X) :
+    (k ≫ P.π) ≫ P.fst = k ≫ (pre i).app X :=
+  (Category.assoc k P.π P.fst).trans (congrArg (k ≫ ·) P.π_fst)
+
+private lemma comp_pullbackObjObjπ_snd {A B Z : SSet.{u}} {i : A ⟶ B} {p : X ⟶ Y}
+    (P : internalHom.PullbackObjObj i p) (k : Z ⟶ (ihom B).obj X) :
+    (k ≫ P.π) ≫ P.snd = k ≫ (ihom B).map p :=
+  (Category.assoc k P.π P.snd).trans (congrArg (k ≫ ·) P.π_snd)
+
 /-- If the pullback-hom is a trivial fibration, two maps agreeing on the source
 of `i` and over `Y` are homotopic over `Y`. -/
 theorem exists_homotopy_of_rlp_pullbackObjObjπ {A B : SSet.{u}} {i : A ⟶ B} {p : X ⟶ Y}
@@ -180,14 +203,12 @@ theorem exists_homotopy_of_rlp_pullbackObjObjπ {A B : SSet.{u}} {i : A ⟶ B} {
   let b := curry (fst B Δ[0] ≫ g)
   have he : a ≫ P.π = b ≫ P.π := by
     refine P.hom_ext ?_ ?_
-    · erw [Category.assoc a, Category.assoc b, P.π_fst]
-      -- Express the action of the internal hom on its first argument by precomposition.
-      change a ≫ (pre i).app X = b ≫ (pre i).app X
-      simp only [a, b, curry_pre_app, whiskerRight_fst_assoc, hi]
-    · erw [Category.assoc a, Category.assoc b, P.π_snd]
-      -- In the second argument the action is postcomposition.
-      change a ≫ (ihom B).map p = b ≫ (ihom B).map p
-      simp only [a, b, ← curry_natural_right, Category.assoc, hp]
+    · rw [comp_pullbackObjObjπ_fst, comp_pullbackObjObjπ_fst]
+      simp only [a, b, curry_pre_app, whiskerRight_fst_assoc]
+      exact congrArg (fun h : A ⟶ X ↦ curry (fst A Δ[0] ≫ h)) hi
+    · rw [comp_pullbackObjObjπ_snd, comp_pullbackObjObjπ_snd]
+      simp only [a, b, ← curry_natural_right, Category.assoc]
+      exact congrArg (fun h : B ⟶ Y ↦ curry (fst B Δ[0] ≫ h)) hp
   -- Keep the codomain of the curried maps explicit for the homotopy uncurrying lemmas.
   obtain ⟨H, hH⟩ := exists_homotopy_of_rlp_monomorphisms
     (X := (ihom B).obj X) (p := P.π) hP a b he
@@ -196,15 +217,16 @@ theorem exists_homotopy_of_rlp_pullbackObjObjπ {A B : SSet.{u}} {i : A ⟶ B} {
   · simp only [K.h₀, a, uncurry_curry, lift_fst_assoc, Category.id_comp]
   · simp only [K.h₁, b, uncurry_curry, lift_fst_assoc, Category.id_comp]
   · have e : H.h ≫ (ihom B).map p = fst _ _ ≫ a ≫ (ihom B).map p := by
-      have hsnd : P.π ≫ P.snd = (ihom B).map p := P.π_snd
       have eq := congrArg (· ≫ P.snd) hH
-      erw [Category.assoc, hsnd, Category.assoc, Category.assoc, hsnd] at eq
+      rw [comp_pullbackObjObjπ_snd, Category.assoc (fst _ _), comp_pullbackObjObjπ_snd] at eq
       exact eq
     have hu : uncurry H.h ≫ p = uncurry (fst _ _ ≫ a) ≫ p := by
       rw [← uncurry_natural_right, e, ← Category.assoc, uncurry_natural_right]
     simp only [K, Homotopy.mk'_h, Homotopy.precomp_h, Homotopy.uncurry_h, Category.assoc, hu]
     rw [uncurry_natural_left]
     simp [a]
+
+end PullbackHom
 
 /-- A *shrinking* of a morphism `p : X ⟶ Y` of simplicial sets: a section `s` of `p` together
 with a homotopy from `p ≫ s` to `𝟙 X` over `Y`. A morphism admitting a shrinking is shrinkable
@@ -355,6 +377,28 @@ theorem RightFibration.rlp_monomorphisms_of_homotopy {p : X ⟶ Y} [RightFibrati
   exact ⟨⟨{ l := ι₀ ≫ L
             fac_left := by rw [← ι₀_comp_assoc, hL]; simp
             fac_right := by simp [hLp] }⟩⟩
+
+/-- A right fibration admitting a right anodyne section is a trivial fibration.
+Compare Cisinski, Corollary 4.1.9 (cancellation) and Proposition 2.5.3 (triviality). -/
+theorem RightFibration.rlp_monomorphisms_of_rightAnodyneExtensions_section
+    (p : X ⟶ Y) [RightFibration p] (i : Y ⟶ X) (hi : rightAnodyneExtensions i)
+    (h : i ≫ p = 𝟙 Y) : (monomorphisms SSet.{u}).rlp p := by
+  let P := Functor.PullbackObjObj.ofHasPullback MonoidalClosed.internalHom i p
+  obtain ⟨H, hH⟩ := exists_homotopy_of_rlp_pullbackObjObjπ P
+    (hi.rlp_monomorphisms_pullbackObjObjπ P) (𝟙 X) (p ≫ i)
+    (by rw [← Category.assoc, h, Category.id_comp, Category.comp_id]) (by simp [h])
+  exact rlp_monomorphisms_of_homotopy i h H (by simpa using hH)
+
+/-- A left fibration admitting a left anodyne section is a trivial fibration.
+Dual of the consequence of Cisinski, Corollary 4.1.9 and Proposition 2.5.3. -/
+theorem LeftFibration.rlp_monomorphisms_of_leftAnodyneExtensions_section
+    (p : X ⟶ Y) [LeftFibration p] (i : Y ⟶ X) (hi : leftAnodyneExtensions i)
+    (h : i ≫ p = 𝟙 Y) : (monomorphisms SSet.{u}).rlp p := by
+  let P := Functor.PullbackObjObj.ofHasPullback MonoidalClosed.internalHom i p
+  obtain ⟨H, hH⟩ := exists_homotopy_of_rlp_pullbackObjObjπ P
+    (hi.rlp_monomorphisms_pullbackObjObjπ P) (p ≫ i) (𝟙 X)
+    (by rw [← Category.assoc, h, Category.id_comp, Category.comp_id]) (by simp [h])
+  exact (Shrinking.mk i h H (by simpa [h] using hH)).rlp_monomorphisms
 
 /-- A morphism of simplicial sets has the right lifting property with respect to all monomorphisms
 (it is a trivial fibration for the Kan–Quillen model structure) if and only if it is a Kan

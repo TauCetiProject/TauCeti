@@ -48,28 +48,6 @@ namespace SSet
 
 variable {X Y S : SSet.{u}}
 
-/-- A right fibration admitting a right anodyne section is a trivial fibration.
-Compare Cisinski, Corollary 4.1.9 (cancellation) and Proposition 2.5.3 (triviality). -/
-theorem RightFibration.rlp_monomorphisms_of_rightAnodyneExtensions_section
-    (p : X ⟶ Y) [RightFibration p] (i : Y ⟶ X) (hi : rightAnodyneExtensions i)
-    (h : i ≫ p = 𝟙 Y) : (monomorphisms SSet.{u}).rlp p := by
-  let P := Functor.PullbackObjObj.ofHasPullback internalHom i p
-  obtain ⟨H, hH⟩ := exists_homotopy_of_rlp_pullbackObjObjπ P
-    (hi.rlp_monomorphisms_pullbackObjObjπ P) (𝟙 X) (p ≫ i)
-    (by rw [← Category.assoc, h, Category.id_comp, Category.comp_id]) (by simp [h])
-  exact rlp_monomorphisms_of_homotopy i h H (by simpa using hH)
-
-/-- A left fibration admitting a left anodyne section is a trivial fibration.
-Dual of the consequence of Cisinski, Corollary 4.1.9 and Proposition 2.5.3. -/
-theorem LeftFibration.rlp_monomorphisms_of_leftAnodyneExtensions_section
-    (p : X ⟶ Y) [LeftFibration p] (i : Y ⟶ X) (hi : leftAnodyneExtensions i)
-    (h : i ≫ p = 𝟙 Y) : (monomorphisms SSet.{u}).rlp p := by
-  let P := Functor.PullbackObjObj.ofHasPullback internalHom i p
-  obtain ⟨H, hH⟩ := exists_homotopy_of_rlp_pullbackObjObjπ P
-    (hi.rlp_monomorphisms_pullbackObjObjπ P) (p ≫ i) (𝟙 X)
-    (by rw [← Category.assoc, h, Category.id_comp, Category.comp_id]) (by simp [h])
-  exact (Shrinking.mk i h H (by simpa [h] using hH)).rlp_monomorphisms
-
 variable {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y}
 
 /-- A common replacement with first leg trivial, section in `W` and second leg in `F`. -/
@@ -135,6 +113,15 @@ noncomputable def Homotopy.fiberMap {g : X ⟶ Y} (H : Homotopy f g)
       (by rw [Category.assoc, hH, whiskerRight_fst_assoc, fiber.ι_comp, comp_const]))
     (by rw [← cancel_mono (fiber q s).ι]; simp)
     (by rw [← cancel_mono (fiber q s).ι]; simp)
+
+/-- Including the restricted homotopy into the total space recovers the original homotopy
+on the cylinder over the fibre. -/
+@[reassoc (attr := simp)]
+lemma Homotopy.fiberMap_h_ι {g : X ⟶ Y} (H : Homotopy f g)
+    (hf : f ≫ q = p) (hg : g ≫ q = p) (hH : H.h ≫ q = fst X Δ[1] ≫ p)
+    (s : S _⦋0⦌) :
+    (H.fiberMap hf hg hH s).h ≫ (fiber q s).ι = (fiber p s).ι ▷ Δ[1] ≫ H.h := by
+  rw [Homotopy.fiberMap, Homotopy.mk'_h, fiber.lift_ι]
 
 /-- A simplicial homotopy equivalence over `S` induces a weak homotopy equivalence
 on each fibre, even without any fibrancy assumptions. -/
@@ -261,7 +248,7 @@ theorem RightFibration.exists_trivial_graph_factorization [RightFibration p] [Ri
 /-- The fibrewise Whitehead theorem for maps between right fibrations, over an
 arbitrary simplicial set. No lifting property is required of `f`.
 See Lurie, HTT, Lemma 2.2.3.6 (a)–(b), and Cisinski, Theorem 4.1.16. -/
-theorem RightFibration.isWeakHomotopyEquivalence_fiber_map_iff [RightFibration p]
+theorem RightFibration.forall_isWeakHomotopyEquivalence_fiber_map_iff [RightFibration p]
     [RightFibration q] (hf : f ≫ q = p) :
     (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) ↔
       IsHomotopyEquivalenceOver p q f :=
@@ -294,7 +281,7 @@ theorem LeftFibration.exists_trivial_graph_factorization [LeftFibration p] [Left
 /-- The fibrewise Whitehead theorem for maps between left fibrations, over an
 arbitrary simplicial set. No lifting property is required of `f`.
 Dual to Lurie, HTT, Lemma 2.2.3.6 (a)–(b), and Cisinski, Theorem 4.1.16. -/
-theorem LeftFibration.isWeakHomotopyEquivalence_fiber_map_iff [LeftFibration p]
+theorem LeftFibration.forall_isWeakHomotopyEquivalence_fiber_map_iff [LeftFibration p]
     [LeftFibration q] (hf : f ≫ q = p) :
     (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) ↔
       IsHomotopyEquivalenceOver p q f :=
