@@ -55,7 +55,7 @@ example :
 /-- Over `ℚ`, the Taylor expansion at `1` identifies `ℚ[q]^{1}` with `ℚ⟦X⟧`, so `2 - q`, whose
 expansion `1 - X` is a unit, is a unit of `ℚ[q]^{1}`. -/
 example : IsUnit (fromPoly ℚ {1} (2 - X)) := by
-  rw [isUnit_iff_isUnit_evalRoot_of_bijective (taylorAt_singleton_bijective_rat (K := ℚ)
+  rw [isUnit_iff_isUnit_evalRoot_of_bijective (taylorAt_singleton_bijective_rat (B := ℚ)
     (ζ := 1) (by simp) (eq_top_iff.2 fun x _ ↦ Subalgebra.algebraMap_mem _ x)),
     evalRoot_fromPoly]
   norm_num

@@ -233,8 +233,8 @@ theorem aeval_hasseDeriv_eq_zero_of_pow_dvd {R B : Type*} [CommSemiring R] [Comm
 `ζ` and `g′(ζ)` is a non-zero-divisor. Then `g ^ m` divides `p` if and only if the Hasse
 derivatives of `p` of order less than `m` vanish at `ζ`. For instance `g` can be the minimal
 polynomial of a separable element over a field. -/
-theorem pow_dvd_iff_forall_aeval_hasseDeriv_eq_zero {R B : Type*} [CommRing R] [CommRing B]
-    [Algebra R B] {ζ : B} {g : R[X]} (hg : aeval ζ g = 0)
+theorem pow_dvd_iff_forall_aeval_hasseDeriv_eq_zero {R B : Type*} [CommSemiring R]
+    [CommSemiring B] [Algebra R B] {ζ : B} {g : R[X]} (hg : aeval ζ g = 0)
     (hdvd : ∀ p : R[X], aeval ζ p = 0 → g ∣ p) (hd : aeval ζ (derivative g) ∈ B⁰) {m : ℕ}
     {p : R[X]} : g ^ m ∣ p ↔ ∀ k < m, aeval ζ (hasseDeriv k p) = 0 := by
   refine ⟨fun h k hk ↦ aeval_hasseDeriv_eq_zero_of_pow_dvd hg h hk, fun h ↦ ?_⟩

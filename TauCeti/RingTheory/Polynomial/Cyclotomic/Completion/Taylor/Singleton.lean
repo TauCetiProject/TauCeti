@@ -30,8 +30,8 @@ polynomials are coprime, so the restriction from `R[q]^S` to `R[q]^{n}`, `n ∈ 
 Hence the Taylor expansion of `R[q]^S` at a root `ζ` of `Φ_n` generating `B` is surjective, but if
 `R` is nonzero and `S` contains another positive order, it is not injective. Over `ℚ` itself,
 `Φ_n` is irreducible, so it divides every polynomial vanishing at a root `ζ` in a nonzero
-`ℚ`-algebra `K`. Hence, if `ζ` generates `K`, for instance if `ζ` is a primitive `n`-th root of
-unity in `K = ℚ(ζ_n)`, the expansion at `ζ` is an isomorphism `ℚ[q]^{n} ≃ K⟦X⟧`, `X = q - ζ`.
+`ℚ`-algebra `B`. Hence, if `ζ` generates `B`, for instance if `ζ` is a primitive `n`-th root of
+unity in `B = ℚ(ζ_n)`, the expansion at `ζ` is an isomorphism `ℚ[q]^{n} ≃ B⟦X⟧`, `X = q - ζ`.
 
 ## Main results
 
@@ -47,7 +47,7 @@ unity in `K = ℚ(ζ_n)`, the expansion at `ζ` is an isomorphism `ℚ[q]^{n} �
   over a `ℚ`-algebra, the Taylor expansion of `R[q]^S` at a root of `Φ_n` generating `B` is
   surjective, and it is not injective if `R` is nonzero and `S` contains another positive order.
 * `TauCeti.CycloCompletion.taylorAt_singleton_bijective_rat`: the Taylor expansion of `ℚ[q]^{n}`
-  at a root `ζ` of `Φ_n` generating a nonzero `ℚ`-algebra `K` is a bijection onto `K⟦X⟧`.
+  at a root `ζ` of `Φ_n` generating a nonzero `ℚ`-algebra `B` is a bijection onto `B⟦X⟧`.
 
 ## References
 
@@ -142,19 +142,15 @@ theorem taylorAt_singleton_surjective (hd : IsUnit (aeval ζ (derivative (cyclot
   intro g
   rcases n.eq_zero_or_pos with rfl | hpos
   · -- `Φ_0 = 1` has a root only in the zero ring.
-    have h10 : (1 : B) = 0 := by simpa using hζ
-    have : Subsingleton B := subsingleton_of_zero_eq_one h10.symm
+    have : Subsingleton B := subsingleton_of_zero_eq_one (by simpa using hζ.symm)
     exact ⟨0, PowerSeries.ext fun _ ↦ Subsingleton.elim _ _⟩
   -- The expansion of `Φ_n` is `X * u`, and `v` inverts the constant coefficient of the unit `u`.
   obtain ⟨u, hu⟩ := (associated_X_taylorAt_fromPoly_cyclotomic_iff (Set.mem_singleton n) hζ).2 hd
+  obtain ⟨v, hv⟩ := (u.isUnit.map PowerSeries.constantCoeff).exists_right_inv
   set T := taylorAt (Set.mem_singleton n) ζ hζ
-  set v := PowerSeries.constantCoeff (↑u⁻¹ : B⟦X⟧)
-  have huv (N : ℕ) : PowerSeries.constantCoeff (↑u : B⟦X⟧) ^ N * v ^ N = 1 := by
-    rw [← mul_pow, ← map_mul, Units.mul_inv, map_one, one_pow]
   -- Every element of `B` is the value at `ζ` of a polynomial.
-  have hsurj : Function.Surjective (aeval ζ : R[X] →ₐ[R] B) := by
-    rw [← AlgHom.range_eq_top, ← Algebra.adjoin_singleton_eq_range_aeval, hgen]
-  choose h hh using hsurj
+  choose h hh using (AlgHom.range_eq_top (aeval (R := R) ζ)).1
+    (by rw [← Algebra.adjoin_singleton_eq_range_aeval, hgen])
   let p : ℕ → R[X] := fun N ↦ Nat.rec 0 (fun N q ↦ q +
     h (-PowerSeries.coeff N (T (fromPoly R {n} q) - g) * v ^ N) * cyclotomic n R ^ N) N
   have hp (N : ℕ) : PowerSeries.X ^ N ∣ T (fromPoly R {n} (p N)) - g := by
@@ -171,25 +167,21 @@ theorem taylorAt_singleton_surjective (hd : IsUnit (aeval ζ (derivative (cyclot
         change T (fromPoly R {n} (p N + h (-a * v ^ N) * cyclotomic n R ^ N)) - g = _
         rw [map_add, map_add, map_mul, map_mul, map_pow, map_pow, ← hu]
         linear_combination hr
+      have huv : (PowerSeries.constantCoeff (u : B⟦X⟧) * v) ^ N = 1 := by rw [hv, one_pow]
       rw [hstep, pow_succ]
       refine mul_dvd_mul_left _ (PowerSeries.X_dvd_iff.2 ?_)
       rw [map_add, map_mul, map_pow, hra, constantCoeff_taylorAt, evalRoot_fromPoly, hh]
-      linear_combination (-a) * huv N
+      linear_combination (-a) * huv
   -- The chain of indices of `{n}` divides the powers of `Φ_n`, so the `p N` are compatible.
   have hchain (N : ℕ) : cycloChain R {n} N ∣ p (N + 1) - p N := by
     classical
-    have hsub : p (N + 1) - p N =
-        h (-PowerSeries.coeff N (T (fromPoly R {n} (p N)) - g) * v ^ N) * cyclotomic n R ^ N :=
-      add_sub_cancel_left _ _
-    rw [hsub, cycloChain_def]
-    refine (Finset.prod_dvd_prod_of_subset _ {n} _ fun m hm ↦ ?_).trans ?_
-    · exact Finset.mem_singleton.2 (Set.mem_singleton_iff.1 (Finset.mem_filter.1 hm).2)
-    · rw [Finset.prod_singleton]
-      exact dvd_mul_left _ _
+    refine Dvd.dvd.trans ?_ (Dvd.intro_left _ (add_sub_cancel_left (p N) _).symm)
+    rw [cycloChain_def, ← Finset.prod_singleton (fun m ↦ cyclotomic m R ^ N) n]
+    exact Finset.prod_dvd_prod_of_subset _ _ _ fun m hm ↦
+      Finset.mem_singleton.2 (Finset.mem_filter.1 hm).2
   obtain ⟨x, hx⟩ := exists_proj_cycloChainIndex_eq_mk hchain
   refine ⟨x, PowerSeries.ext fun k ↦ ?_⟩
-  have hf : cyclotomic n R ^ (k + 1) ∣
-      ((cycloChainIndex R {n} (k + n) : cycloIndex R {n}) : R[X]) := by
+  have hf : cyclotomic n R ^ (k + 1) ∣ (cycloChainIndex R {n} (k + n) : R[X]) := by
     rw [coe_cycloChainIndex]
     exact cyclotomic_pow_dvd_cycloChain (Set.mem_singleton n) hpos (by omega) (by omega)
   rw [coeff_taylorAt_of_proj_eq_mk _ ζ hζ hf (hx (k + n)), ← sub_eq_zero,
@@ -244,12 +236,12 @@ theorem taylorAt_not_injective [Nontrivial R] {S : Set ℕ} (hn : n ∈ S) {m : 
 end Rat
 
 /-- **The completion of `ℚ[q]` at a single order is a power series ring.** If `ζ` is a root of
-`Φ_n` generating a nonzero `ℚ`-algebra `K`, for instance a primitive `n`-th root of unity in
-`K = ℚ(ζ_n)`, the Taylor expansion at `ζ` is a bijection `ℚ[q]^{n} → K⟦X⟧`, `X = q - ζ`. As `Φ_n`
+`Φ_n` generating a nonzero `ℚ`-algebra `B`, for instance a primitive `n`-th root of unity in
+`B = ℚ(ζ_n)`, the Taylor expansion at `ζ` is a bijection `ℚ[q]^{n} → B⟦X⟧`, `X = q - ζ`. As `Φ_n`
 is irreducible over `ℚ`, it divides every polynomial vanishing at `ζ`, and as it is separable,
 `Φ_n′(ζ)` is a unit. -/
-theorem taylorAt_singleton_bijective_rat {K : Type*} [CommRing K] [Nontrivial K] [Algebra ℚ K]
-    {ζ : K} (hζ : aeval ζ (cyclotomic n ℚ) = 0) (hgen : Algebra.adjoin ℚ {ζ} = ⊤) :
+theorem taylorAt_singleton_bijective_rat [Nontrivial B] [Algebra ℚ B]
+    (hζ : aeval ζ (cyclotomic n ℚ) = 0) (hgen : Algebra.adjoin ℚ {ζ} = ⊤) :
     Function.Bijective (taylorAt (Set.mem_singleton n) ζ hζ) := by
   have hpos : 0 < n := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hζ
   have : NeZero (n : ℚ) := ⟨Nat.cast_ne_zero.2 hpos.ne'⟩
