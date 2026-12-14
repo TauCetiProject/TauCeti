@@ -30,13 +30,13 @@ not involve `χ`: in Taubes's equation `F_A⁺ = q(Ψ) + F_{A₀}⁺ - i r ω / 
 read on real forms as in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.VectorEquation`, it is
 `η - (r / 4) ω`.
 
-The divergence `∑ᵢ (∇'_{eᵢ} R')(·, eᵢ)` of the curvature of `∇'` is a hypothesis of the
-differentiated Weitzenböck inequalities behind Taubes's gradient bound
+Bounds on divergences `∑ᵢ (∇_{eᵢ} R)(·, eᵢ)` of curvatures, there of the projected connections,
+are hypotheses of the differentiated Weitzenböck inequalities behind Taubes's gradient bound
 (`TauCeti.SeibergWitten.innerCovariantDerivative_self_add_mul_innerCovariantDerivative_self_le`).
-The covariant derivative of the curvature is not controlled by the equations, but its divergence
-is. In dimension four the divergence of the twisted curvature is that of `∇` plus the contraction
-`∑ᵢ (∇ᵀ_{eᵢ} (dθ + ⋆dθ))(·, eᵢ)` times `J`
-(`CovariantDerivative.IsMetricCompatible.`
+This file computes that divergence for the twisted connection `∇'`. The covariant derivative of
+the curvature is not controlled by the equations, but its divergence is. In dimension four the
+divergence of the twisted curvature is that of `∇` plus the contraction
+`∑ᵢ (∇ᵀ_{eᵢ} (dθ + ⋆dθ))(·, eᵢ)` times `J` (`CovariantDerivative.IsMetricCompatible.`
 `sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_smul`). Since `dθ + ⋆dθ` is
 alternating, this contraction is minus its divergence `∑ᵢ (∇ᵀ_{eᵢ} (dθ + ⋆dθ))(eᵢ, ·)`, and at a
 solution of the Dirac equation the divergence of `σ_χ` is the current `2 ⟪∇' χ, J χ⟫`
@@ -47,12 +47,13 @@ involves only the first derivative of `χ`. So, at a point `x` with an orthonorm
 `∑ᵢ (∇_{eᵢ} R)(a, eᵢ) s + (∑ᵢ (∇ᵀ_{eᵢ} ζ)(a, eᵢ) - (r / 2) ⟪∇'_a χ, J χ⟫) J s`
 
 (`TauCeti.SeibergWitten.sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_smul`), and
-the divergence of the twisted curvature is bounded by that of `∇`, the divergence of `ζ` and
-`(|r| / 2) ‖J‖ ‖∇'_a χ‖ ‖χ‖`
+the divergence of the twisted curvature is bounded by that of `∇`, the contraction
+`∑ᵢ (∇ᵀ_{eᵢ} ζ)(a, eᵢ)` and `(|r| / 2) ‖J‖ ‖∇'_a χ‖ ‖χ‖`
 (`TauCeti.SeibergWitten.norm_sum_derivCurvatureTensor_addOneForm_smulRightOneForm_le`). Where
-`|χ|` is bounded, as under Taubes's normalization `|χ|² ≤ 1 + O(1 / r)`, and the divergences of
-`∇R` and of `ζ` are `O(r)`, this is a bound of the shape `O(r (|∇' χ| + 1))`, the shape in which the
-gradient bound takes the divergence of the curvature as a hypothesis.
+`|χ|` is bounded, as under Taubes's normalization `|χ|² ≤ 1 + O(1 / r)`, and the divergence of `R`
+and the contraction of `∇ᵀ ζ` are `O(r)`, this is a bound of the shape `O(r (|∇' χ| + 1))` on the
+divergence of the curvature of `∇'`. The field `ζ` is not assumed alternating, so its contraction
+in the second slot need not be minus its divergence.
 
 ## Main results
 
@@ -185,7 +186,8 @@ theorem sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_smul
 equations.** Under the hypotheses of
 `TauCeti.SeibergWitten.sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_smul`, the
 divergence of the curvature of the twisted spin connection `∇'` is bounded by that of `∇`, the
-divergence of `ζ` and the first derivative of `χ`: `‖∑ᵢ (∇'_{bᵢ} R')(a, bᵢ) s‖` is at most
+contraction `∑ᵢ (∇ᵀ_{bᵢ} ζ)(a, bᵢ)` and the first derivative of `χ`:
+`‖∑ᵢ (∇'_{bᵢ} R')(a, bᵢ) s‖` is at most
 
 `‖∑ᵢ (∇_{bᵢ} R)(a, bᵢ) s‖ + (|∑ᵢ (∇ᵀ_{bᵢ} ζ)(a, bᵢ)| + (|r| / 2) ‖J‖ ‖∇'_a χ‖ ‖χ‖) ‖J s‖`. -/
 theorem norm_sum_derivCurvatureTensor_addOneForm_smulRightOneForm_le
