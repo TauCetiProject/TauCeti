@@ -36,7 +36,8 @@ on the Jacobian of `y ^ p = f(x)` (Schaefer, Section 3) send principal ideals to
 Together they say that the monic generator `g` of the relative norm of a principal ideal `(r)`
 satisfies `g(T) = (c r(T, 0)) ^ n` in `L` for some `c ∈ K`. Neither hypothesis on `n` can be
 dropped: for `n = 2` and `f = x`, the norm of `y` is `-x`, whose leading coefficient `-1` need not
-be a square, and for `n = 3` and `f = x ^ 3` the function `y - x` is a nonzero element of norm `0`.
+be a square, and over `ℚ`, for `n = 3` and `f = x ^ 3 + 2x`, the norm of `y - x` is
+`f - x ^ 3 = 2x`, whose leading coefficient `2` is not a cube.
 
 ## Main definitions
 

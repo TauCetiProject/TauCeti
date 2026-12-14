@@ -45,32 +45,6 @@ namespace AdjoinRoot
 
 variable {R : Type*} [CommRing R] [Nontrivial R] (n : ℕ) [NeZero n] (a : R)
 
-/-- The product of two basis vectors `y ^ k` and `y ^ j` of `R[X]/(X ^ n - C a)` has the single
-coordinate `1` at `k + j` if `k + j < n`, and `a` at `k + j - n` otherwise; in both cases the
-coordinate at `i` is nonzero only if `i - j = k` in `Fin n`. -/
-private theorem basisXPowSubC_repr_mul_apply (i j k : Fin n) :
-    (basisXPowSubC n a).repr (basisXPowSubC n a k * basisXPowSubC n a j) i =
-      (if j ≤ i then 1 else a) * if k = i - j then 1 else 0 := by
-  have hk : k = i - j ↔ (i : ℕ) = k + j ∨ (i : ℕ) + n = k + j := by
-    rw [Fin.ext_iff]
-    rcases le_or_gt j i with h | h
-    · rw [Fin.coe_sub_iff_le.mpr h]
-      omega
-    · rw [Fin.coe_sub_iff_lt.mpr h]
-      omega
-  rw [basisXPowSubC_apply, basisXPowSubC_apply, ← pow_add]
-  rcases lt_or_ge ((k : ℕ) + j) n with h | h
-  · rw [basisXPowSubC_repr_root_pow _ _ ⟨k + j, h⟩, Finsupp.single_apply]
-    simp only [hk, Fin.ext_iff, Fin.le_def]
-    split_ifs <;> first | (exfalso; omega) | simp
-  · -- `y ^ (k + j) = a y ^ (k + j - n)`
-    have hlt : (k : ℕ) + j - n < n := by omega
-    rw [show (k : ℕ) + j = n + ((⟨k + j - n, hlt⟩ : Fin n) : ℕ) by simp; omega, pow_add,
-      AdjoinRoot.root_X_pow_sub_C_pow, ← algebraMap_eq,
-      basisXPowSubC_repr_algebraMap_mul_root_pow, Finsupp.single_apply]
-    simp only [hk, Fin.ext_iff, Fin.le_def]
-    split_ifs <;> first | (exfalso; omega) | simp
-
 /-- **The matrix of multiplication in `R[X]/(X ^ n - C a)`.** In the basis `1, y, …, y ^ (n - 1)`,
 multiplication by `x` has the `a`-twisted circulant matrix: its entry at `(i, j)` is the coordinate
 of `x` at `i - j` (in `Fin n`), multiplied by `a` when `i < j`. -/
