@@ -296,6 +296,7 @@ theorem mem_extChartPartialDiffeomorph_source (x : M) :
   exact (ModelWithCorners.isInteriorPoint_iff (I := I)).symm
 
 /-- On a boundaryless manifold every point lies in the source of its restricted extended chart. -/
+@[simp high]
 theorem mem_extChartPartialDiffeomorph_source_self [BoundarylessManifold I M] (x : M) :
     x ∈ (extChartPartialDiffeomorph I n x).source :=
   (mem_extChartPartialDiffeomorph_source I n x).2 BoundarylessManifold.isInteriorPoint
