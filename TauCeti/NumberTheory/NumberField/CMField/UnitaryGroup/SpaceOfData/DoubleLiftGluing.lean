@@ -89,6 +89,7 @@ theorem residueOverN_apply_of_notMem (y : P → ZMod N) {v : HeightOneSpectrum (
     indicatorOne_apply_of_notMem (by simpa), zero_mul]
 
 /-- At a place `w` of `P`, `y / N` is `y_w / N`. -/
+@[simp]
 theorem residueOverN_apply_of_mem (y : P → ZMod N) (w : P) :
     residueOverN P N y w =
       algebraMap E ((w : HeightOneSpectrum (𝓞 E)).adicCompletion E) (((y w).val : E) / N) := by
@@ -180,6 +181,7 @@ theorem doubleLiftGluing_def (s : b × a → ℤˣ) (s' : c × b → ℤˣ) (i�
 
 open scoped Classical in
 /-- The gluing of a pure tensor: `Glue(v ⊗ v′) = Σ_y ϱ_f(P_y) v ⊗ ϱ_f(R_y) v′`. -/
+@[simp]
 theorem doubleLiftGluing_tmul (s : b × a → ℤˣ) (s' : c × b → ℤˣ) (i₀ : a) (k₀ : c)
     (v : W.spaceOfData s) (v' : W.spaceOfData s') :
     W.doubleLiftGluing P N s s' i₀ k₀ (v ⊗ₜ v') =
