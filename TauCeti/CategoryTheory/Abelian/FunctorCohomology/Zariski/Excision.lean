@@ -245,6 +245,23 @@ theorem exists_freeDesc_mod_zariskiLocallyZero {E Y : C ⥤ Type w}
   · rw [AddCommGrpCat.freeDesc_apply]
     exact Function.extend_apply' g z y hy
 
+/-- If at every object `c` the quotient map `M(c) ⟶ M(c) ⧸ zariskiLocallyZeroSubgroup ι M c`
+factors through `α.app c : M(c) ⟶ N(c)`, then `kernel α` is Zariski-locally zero. -/
+theorem isZariskiLocallyZero_kernel_of_factor {M N : C ⥤ AddCommGrpCat.{w}} (α : M ⟶ N)
+    (h : ∀ c, ∃ ψ : N.obj c ⟶ AddCommGrpCat.of (M.obj c ⧸ zariskiLocallyZeroSubgroup ι M c),
+      α.app c ≫ ψ =
+        AddCommGrpCat.ofHom (QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c))) :
+    IsZariskiLocallyZero ι (kernel α) :=
+  (isZariskiLocallyZero_iff ι _).mpr fun c k ↦ by
+    obtain ⟨ψ, hfac⟩ := h c
+    have hqzero : QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c)
+        ((kernel.ι α).app c k) = 0 := by
+      rw [← AddCommGrpCat.ofHom_apply, ← hfac, ConcreteCategory.comp_apply,
+        NatTrans.app_apply_eq_zero_of_comp_eq_zero (kernel.condition α) c k, map_zero]
+    rw [mem_zariskiLocallyZeroSubgroup_iff, ← (kernel.ι α).annihilatorSubfunctor_app_of_mono k]
+    exact (mem_zariskiLocallyZeroSubgroup_iff ι _ _ _).mp
+      ((QuotientAddGroup.eq_zero_iff _).mp hqzero)
+
 end ZariskiLocallyZero
 
 section Excision
@@ -332,24 +349,6 @@ private theorem exists_factor_relFreeMap_mod_zariskiLocallyZero (ι : C ⥤ Comm
     PreservesCokernel.π_iso_hom ev (Functor.whiskerRight U.ι AddCommGrpCat.free),
     cokernel.π_desc]
   exact hfac
-
-/-- If at every object `c` the quotient map `M(c) ⟶ M(c) ⧸ zariskiLocallyZeroSubgroup ι M c`
-factors through `α.app c : M(c) ⟶ N(c)`, then `kernel α` is Zariski-locally zero. -/
-theorem isZariskiLocallyZero_kernel_of_factor (ι : C ⥤ CommRingCat.{w'})
-    {M N : C ⥤ AddCommGrpCat.{w}} (α : M ⟶ N)
-    (h : ∀ c, ∃ ψ : N.obj c ⟶ AddCommGrpCat.of (M.obj c ⧸ zariskiLocallyZeroSubgroup ι M c),
-      α.app c ≫ ψ =
-        AddCommGrpCat.ofHom (QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c))) :
-    IsZariskiLocallyZero ι (kernel α) :=
-  (isZariskiLocallyZero_iff ι _).mpr fun c k ↦ by
-    obtain ⟨ψ, hfac⟩ := h c
-    have hqzero : QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c)
-        ((kernel.ι α).app c k) = 0 := by
-      rw [← AddCommGrpCat.ofHom_apply, ← hfac, ConcreteCategory.comp_apply,
-        NatTrans.app_apply_eq_zero_of_comp_eq_zero (kernel.condition α) c k, map_zero]
-    rw [mem_zariskiLocallyZeroSubgroup_iff, ← (kernel.ι α).annihilatorSubfunctor_app_of_mono k]
-    exact (mem_zariskiLocallyZeroSubgroup_iff ι _ _ _).mp
-      ((QuotientAddGroup.eq_zero_iff _).mp hqzero)
 
 /-- If `Subfunctor.sameClassLocus u U` is Zariski-locally everything, then the kernel of
 `Subfunctor.relFreeMap u U` is Zariski-locally zero. -/
