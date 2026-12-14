@@ -55,7 +55,7 @@ the linear gluing estimate and index additivity for a cylinder glued into an end
   standard output end moved by `(c, 0)` (`TauCeti.ConformalBandChart.translate`). The linear gluing
   estimate and the index additivity for a cylinder glued into an end with a band chart apply to it,
   with the transfer along it cut off below the height `1` of the recentred end
-  (`TauCeti.Floer.recentredFarEndTransfer`). The index additivity also needs that the chart leaves
+  (`TauCeti.Floer.recenteredFarEndTransfer`). The index additivity also needs that the chart leaves
   every compact set and that its conformal scale times the square root of the weight is at least
   `1` far out; both follow from the standard output end, where `‖φ'_∞(s, t)‖ = 2 e^{2πs}` and that
   product is at least `2π`, since the weight and its translate by `(c, 0)` have a ratio tending to
@@ -465,7 +465,7 @@ theorem memLp_transferCoeff_translate_endCutoff {c : ℝ} (hc₀ : 0 ≤ c) (hc�
 recentred output end of the far-end transfer `TauCeti.Floer.farEndTransfer` of an end of the pair of
 pants: sections of the cylinder are moved by it into the recentred output end when a Floer cylinder
 is glued there. -/
-noncomputable def recentredFarEndTransfer {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) :
+noncomputable def recenteredFarEndTransfer {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) :
     CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight :=
   ((positiveEndBandChart inf).translate (c, 0)).transferH1
     (fun _ hξ hξp _ hz ↦ contDiffAt_comp_positiveEndBandChart_translate_bandCoord hξ hξp hz)
@@ -476,9 +476,9 @@ noncomputable def recentredFarEndTransfer {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c
 /-- As an `L²` jet, the far-end transfer along the recentred output end is the transfer along the
 output end chart moved by `(c, 0)` with the end cutoff at the height `2` moved by `(c, 0)`. -/
 @[simp]
-theorem coe_recentredFarEndTransfer {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+theorem coe_recenteredFarEndTransfer {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
     (x : CylinderSobolev.H1 V) :
-    (recentredFarEndTransfer hc₀ hc₁ x :
+    (recenteredFarEndTransfer hc₀ hc₁ x :
         Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) =
       ((positiveEndBandChart inf).translate (c, 0)).transfer cylindricalWeight
         (fun z ↦ endCutoff inf 2 (z - (c, 0))) (x : Lp (V × V × V) 2 StripSobolev.stripMeasure) :=
@@ -1093,7 +1093,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
   set Φc := (positiveEndBandChart inf).translate (c, 0)
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv hvB
   obtain ⟨δ, hδ, R₀, Cg, hglue⟩ := Φc.exists_forall_ge_exists_rightInverse_jetOperator_endGluing
-    (Tr := recentredFarEndTransfer hc₀ hc₁) (coe_recentredFarEndTransfer hc₀ hc₁)
+    (Tr := recenteredFarEndTransfer hc₀ hc₁) (coe_recenteredFarEndTransfer hc₀ hc₁)
     (memLp_transferCoeff_translate_endCutoff hc₀ hc₁) hτ
     (fun _ hζ ↦ transferCoeff_translate_endCutoff_of_three_le hζ) hM hN hMGc hNG (Q₁ := Qu)
     (by rwa [floerConformalSobolevOperator_def] at hQu)
@@ -1191,11 +1191,11 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
   have hφ : ContDiff ℝ 2 Φc.chart :=
     (positiveEndBandChart inf).contDiff_translate_chart (contDiff_positiveEndBandChart_chart inf) _
   obtain ⟨δ, hδ, R₀, hglue⟩ := Φc.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
-    (Tr := recentredFarEndTransfer hc₀ hc₁) (a := max 3 a) measurable_cylindricalWeight hφ
+    (Tr := recenteredFarEndTransfer hc₀ hc₁) (a := max 3 a) measurable_cylindricalWeight hφ
     (fun _ _ hK ↦ by
       simpa only [Φc, ConformalBandChart.translate_chart, positiveEndBandChart_chart] using
         exists_forall_le_fst_positiveEndChart_inf_add_notMem (c, 0) hK)
-    (coe_recentredFarEndTransfer hc₀ hc₁) (memLp_transferCoeff_translate_endCutoff hc₀ hc₁) hτ
+    (coe_recenteredFarEndTransfer hc₀ hc₁) (memLp_transferCoeff_translate_endCutoff hc₀ hc₁) hτ
     (fun _ hζ ↦ transferCoeff_translate_endCutoff_of_three_le (le_of_max_le_left hζ))
     (fun ζ hζ ↦ hρ ζ (le_of_max_le_right hζ)) hM
     hN hMGc hNG hDu hDv' B
