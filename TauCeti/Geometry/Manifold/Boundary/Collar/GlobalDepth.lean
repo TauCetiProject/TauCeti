@@ -14,14 +14,15 @@ public import TauCeti.Geometry.Manifold.Boundary.DefiningFunction.Basic
 Let `c : ∂M × [0, 1) → M` be a smooth collar (`TauCeti.SmoothCollar`), with depth
 `TauCeti.SmoothCollar.depth` on its image, sending `c (y, t)` to `t`.
 
-The depth is only defined on the image of the collar. Cutting it off gives a global smooth
+The depth is only defined on the image of the collar. Cutting it off gives a global
 function `TauCeti.SmoothCollar.globalDepth : M → ℝ`, the global depth: it equals the depth on the
 part of the collar of depth at most `1 / 4`, it is the constant `1 / 2` outside the part of the
 collar of depth less than `1 / 2`, and in between it is `TauCeti.SmoothCollar.depthProfile`
 applied to the depth, a smooth function of the depth that is positive away from depth `0`.
 Regularity of the cut-off needs the part of the collar of depth at most `1 / 2` to be closed,
-which holds when the boundary is compact and `M` is Hausdorff. The global depth vanishes
-exactly on the boundary and is a global boundary defining function
+which holds when the boundary is compact and `M` is Hausdorff; the global depth of a `C^k` collar
+is then `C^k` for `k ≤ ∞`. The global depth vanishes exactly on the boundary, and for a smooth
+collar it is a global boundary defining function
 (`TauCeti.SmoothCollar.isBoundaryDefiningFunctionOn_globalDepth`).
 
 Neat embeddings of a compact collared manifold use the global depth as their last coordinate.
@@ -30,15 +31,16 @@ Neat embeddings of a compact collared manifold use the global depth as their las
 
 * `TauCeti.SmoothCollar.depthProfile`: the cut-off profile `[0, ∞) → [0, 1 / 2]`, the identity
   on `[0, 1 / 4]` and constant `1 / 2` on `[1 / 2, ∞)`.
-* `TauCeti.SmoothCollar.globalDepth`: the global depth, a smooth function on `M`.
+* `TauCeti.SmoothCollar.globalDepth`: the global depth, a function on `M`.
 
 ## Main results
 
 * `TauCeti.SmoothCollar.globalDepth_apply_of_le`: the global depth of `c (y, t)` is `t` for
   `t ≤ 1 / 4`.
-* `TauCeti.SmoothCollar.contMDiff_globalDepth`: the global depth of a `C^k` collar is `C^k`.
-* `TauCeti.SmoothCollar.isBoundaryDefiningFunctionOn_globalDepth`: the global depth is a global
-  boundary defining function.
+* `TauCeti.SmoothCollar.contMDiff_globalDepth`: for `k ≤ ∞`, the global depth of a `C^k` collar
+  is `C^k` when the boundary is compact and `M` is Hausdorff.
+* `TauCeti.SmoothCollar.isBoundaryDefiningFunctionOn_globalDepth`: the global depth of a smooth
+  collar is a global boundary defining function.
 
 ## References
 
@@ -186,21 +188,8 @@ section Smooth
 
 variable [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)]
 
-/-- The part of the collar of depth at most `t < 1` is closed, since the boundary is compact. -/
-theorem isClosed_image_depth_le {t : ℝ} (ht : t < 1) :
-    IsClosed (c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ t}) := by
-  have h := c.isCollar.isCompact_image_le ht
-  -- The collar `c.isCollar` reads the depth in `Ico 0 1`; translate the depth condition.
-  have heq : {p : ↥B × normalIioOpens 1 | (p.2 : EuclideanHalfSpace 1).val 0 ≤ t} =
-      Prod.map id (homeomorphNormalIioOpens 1).symm '' {p | (p.2 : ℝ) ≤ t} := by
-    ext p
-    refine ⟨fun hp ↦ ⟨(p.1, homeomorphNormalIioOpens 1 p.2), by simpa using hp, by simp⟩, ?_⟩
-    rintro ⟨q, hq, rfl⟩
-    simpa using And.intro hq (q.2.property.1.trans hq)
-  rw [heq, ← image_comp]
-  exact h.isClosed
-
-/-- **The global depth of a `C^k` collar is `C^k`.** -/
+/-- **The global depth of a `C^k` collar is `C^k`**, for `k ≤ ∞`, when the boundary is compact
+and `M` is Hausdorff. -/
 theorem contMDiff_globalDepth (hk : k ≤ ∞) : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k c.globalDepth := by
   intro x
   by_cases hx : x ∈ c.opensRange

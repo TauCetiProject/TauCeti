@@ -66,6 +66,8 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
   inclusion.
 * `TauCeti.SmoothCollar.contMDiff_depth`, `TauCeti.SmoothCollar.contMDiff_retraction`: the depth
   and the retraction are `C^k`.
+* `TauCeti.SmoothCollar.isClosed_image_depth_le`: the part of a collar of depth at most `t < 1` is
+  closed when the boundary is compact and `M` is Hausdorff.
 * `TauCeti.SmoothCollar.symm_apply_collar`: the inverse of a diffeomorphism carrying one collar to
   another carries the second back to the first.
 
@@ -317,6 +319,22 @@ include c in
 /-- The boundary inclusion of a manifold with a smooth collar is topologically collared. -/
 theorem isCollared : IsCollared (Subtype.val : ↥((𝓡∂ (n + 1)).boundary M) → M) :=
   c.isCollar.isCollared
+
+/-- The part of the collar of depth at most `t < 1` is closed, since the boundary is compact. -/
+theorem isClosed_image_depth_le [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)] {t : ℝ}
+    (ht : t < 1) :
+    IsClosed (c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ t}) := by
+  have h := c.isCollar.isCompact_image_le ht
+  -- The collar `c.isCollar` reads the depth in `Ico 0 1`; translate the depth condition.
+  have heq : {p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 |
+      (p.2 : EuclideanHalfSpace 1).val 0 ≤ t} =
+        Prod.map id (homeomorphNormalIioOpens 1).symm '' {p | (p.2 : ℝ) ≤ t} := by
+    ext p
+    refine ⟨fun hp ↦ ⟨(p.1, homeomorphNormalIioOpens 1 p.2), by simpa using hp, by simp⟩, ?_⟩
+    rintro ⟨q, hq, rfl⟩
+    simpa using And.intro hq (q.2.property.1.trans hq)
+  rw [heq, ← image_comp]
+  exact h.isClosed
 
 /-- **Reparametrizing the depth of a collar.** Precomposing a smooth collar with `id × ψ` for an
 injective `C^k` local diffeomorphism `ψ` of `[0, 1)` fixing `0` gives a smooth collar. -/
