@@ -140,8 +140,8 @@ theorem mem_translatedFiberSubsetOpen_iff_forall_rationalPoint
   have heval (c : 𝟙_ (Over (Spec (.of k))) ⟶ C) :
       (i ≫ (TauCeti.leftTranslation a).hom).left (c.left pt) =
         (mulRight (c ≫ i)).hom.left (a.left pt) := by
-    rw [← Over.Hom.point_comp_apply, ← Category.assoc,
-      TauCeti.comp_leftTranslation_hom_eq_comp_mulRight, Over.Hom.point_comp_apply]
+    rw [← Over.Hom.point_comp_apply, ← Category.assoc, Over.Hom.point_comp_apply]
+    exact Over.Hom.leftTranslation_apply_point a (c ≫ i)
   rw [← a.point_lift_const_right_apply q, ← Scheme.Hom.mem_preimage,
     mem_preimage_translatedFiberSubsetOpen_iff_mem_fiberSubsetOpen,
     p.mem_fiberSubsetOpen_iff_forall_rationalPoint]

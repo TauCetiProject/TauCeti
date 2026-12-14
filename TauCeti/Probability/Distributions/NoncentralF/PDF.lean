@@ -352,7 +352,7 @@ theorem rnDeriv_noncentralFMeasure (m n : ℝ) (l : ℝ≥0) :
 theorem pdf_eq_noncentralFPDF_of_hasLaw_noncentralFMeasure {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℝ} (hX : HasLaw X (noncentralFMeasure m n l) P) :
     pdf X P volume =ᵐ[volume] noncentralFPDF m n l := by
-  apply pdf_eq_of_hasLaw_withDensity (measurable_noncentralFPDF m n l).aemeasurable
+  refine HasLaw.pdf_eq ?_ (measurable_noncentralFPDF m n l).aemeasurable
   rwa [← noncentralFMeasure_eq_withDensity]
 
 end TauCeti.Probability

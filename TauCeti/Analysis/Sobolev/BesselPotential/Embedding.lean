@@ -193,7 +193,7 @@ theorem MemSobolev.eLpNorm_one_add_norm_sq_rpow_smul_eq_enorm_toBesselPotentialS
 theorem MemSobolev.memLp_one_add_norm_sq_rpow_smul {s : ℝ} {f : 𝓢'(E, F)}
     (hf : MemSobolev s 2 f) {v : Lp F 1 (volume : Measure E)} (hv : 𝓕 f = v) :
     MemLp (fun ξ => (1 + ‖ξ‖ ^ 2) ^ (s / 2) • v ξ) 2 :=
-  memLp_iff.2
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
     (hf.eLpNorm_one_add_norm_sq_rpow_smul_eq_enorm_toBesselPotentialSpace hv ▸ eNorm_lt_top)
 
 /-- **The `L¹` norm on the Fourier side.** If the Fourier transform of `f ∈ H^s` is an `L¹`
@@ -216,7 +216,7 @@ theorem exists_forall_ae_norm_le_mul_norm_toBesselPotentialSpace {s : ℝ}
     ∃ C, 0 ≤ C ∧ ∀ {u : Lp F 2 (volume : Measure E)} (hu : MemSobolev s 2 (u : 𝓢'(E, F))),
       ∀ᵐ x ∂volume, ‖u x‖ ≤ C * ‖hu.toBesselPotentialSpace‖ := by
   set K := eLpNorm (fun ξ : E => (1 + ‖ξ‖ ^ 2) ^ (-s / 2)) 2 volume
-  have hK : K ≠ ∞ := (TauCeti.memLp_rpow_neg_one_add_norm_sq volume hs).ne
+  have hK : K ≠ ∞ := (TauCeti.memLp_rpow_neg_one_add_norm_sq volume hs).eLpNorm_lt_top.ne
   refine ⟨K.toReal, ENNReal.toReal_nonneg, fun {u} hu => ?_⟩
   obtain ⟨v, hv⟩ := hu.fourier_memL1 hs
   have hi := L1.integrable_coeFn v
@@ -324,7 +324,7 @@ private theorem MemSobolev.integrable_norm_pow_mul_norm_and_integral_le {s : ℝ
         (eLpNorm (fun ξ : E => (1 + ‖ξ‖ ^ 2) ^ (-(s - j) / 2)) 2 volume).toReal *
           ‖hf.toBesselPotentialSpace‖ := by
   set K := eLpNorm (fun ξ : E => (1 + ‖ξ‖ ^ 2) ^ (-(s - j) / 2)) 2 volume
-  have hK : K ≠ ∞ := (TauCeti.memLp_rpow_neg_one_add_norm_sq volume hs).ne
+  have hK : K ≠ ∞ := (TauCeti.memLp_rpow_neg_one_add_norm_sq volume hs).eLpNorm_lt_top.ne
   -- The weighted function `w = (1 + ‖ξ‖ ^ 2) ^ (j / 2) v` dominates `‖ξ‖ ^ j ‖v ξ‖`.
   set w : E → F := fun ξ => (1 + ‖ξ‖ ^ 2) ^ ((j : ℝ) / 2) • v ξ
   have hwc : Continuous fun ξ : E => (1 + ‖ξ‖ ^ 2) ^ ((j : ℝ) / 2) :=
@@ -345,7 +345,8 @@ private theorem MemSobolev.integrable_norm_pow_mul_norm_and_integral_le {s : ℝ
     rwa [heq, hf.eLpNorm_one_add_norm_sq_rpow_smul_eq_enorm_toBesselPotentialSpace hv] at h
   have hlt : eLpNorm w 1 volume < ∞ :=
     hw.trans_lt (ENNReal.mul_lt_top hK.lt_top eNorm_lt_top)
-  have hwi : Integrable w := memLp_one_iff_integrable.1 hlt
+  have hwi : Integrable w :=
+    memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 hlt)
   have hle (ξ : E) : ‖ξ‖ ^ j * ‖v ξ‖ ≤ ‖w ξ‖ := by
     rw [norm_smul, Real.norm_of_nonneg (by positivity)]
     gcongr
