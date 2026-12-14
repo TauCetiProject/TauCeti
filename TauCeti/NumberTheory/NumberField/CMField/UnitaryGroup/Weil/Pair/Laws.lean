@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilR
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.RealPair
 public import TauCeti.NumberTheory.NumberField.CMType.IdeleWeight
 import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 
 /-!
 # Real points and levels of the Weil representation of a pair
