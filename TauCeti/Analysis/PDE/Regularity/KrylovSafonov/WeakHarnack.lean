@@ -597,10 +597,11 @@ private theorem exists_eLpNorm_ball_le_of_forall_eLpNorm_ball_le [Nonempty ι] {
         ((eLpNorm_mono_measure _ (Measure.restrict_mono (ball_subset_ball hρ) le_rfl)).trans
           (H w hw x (ball_subset_ball (hρ.trans hρ') hx)))⟩)
   have hcR : closedBall c R ⊆ ball c (2 * R) := closedBall_subset_ball (by linarith)
-  have hcl := closure_ball c hR.ne'
-  have hyle := ContinuousOn.le_of_ae_le_closure isOpen_ball continuousOn_const
-    (by rw [hcl]; exact continuousOn_const.mul ((hcont.mono hcR).add continuousOn_const)) hae y
-    (by rwa [hcl])
+  have hg : ContinuousOn (fun x ↦ C * (ū x + T)) (closure (ball c R)) :=
+    closure_ball c hR.ne' ▸ continuousOn_const.mul ((hcont.mono hcR).add continuousOn_const)
+  have hyle := le_on_closure (ContinuousOn.le_of_ae_le isOpen_ball
+    (continuousOn_const.mono subset_closure) (hg.mono subset_closure) hae) continuousOn_const hg
+    (by rwa [closure_ball c hR.ne'])
   rw [Measure.eLpNorm_ball_eq_ofReal_rpow_mul_setAverage_rpow volume hp hR
     ((hcont.mono (ball_subset_closedBall.trans hcR)).aestronglyMeasurable measurableSet_ball)
     (ae_restrict_of_forall_mem measurableSet_ball
