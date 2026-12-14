@@ -104,8 +104,7 @@ theorem lintegral_lintegral_enorm_sq_le_eLpNorm_fourierRestrictionMeasure (hh : 
     ∫⁻ ξ, (∫⁻ τ, ‖F (τ, ξ)‖ₑ) ^ 2 ∂(m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2)) ≤
       (∫⁻ σ, ENNReal.ofReal ((1 + σ ^ 2) ^ (-b))) *
         eLpNorm F 2 (fourierRestrictionMeasure m h w b) ^ 2 := by
-  have hF' := hF.mono_ac
-    (volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure hh hw b)
+  have hF' := aestronglyMeasurable_volume_prod_withDensity_of_fourierRestrictionMeasure hh hw hF
   rw [fourierRestrictionMeasure_eq_fourierRestrictionMeasure_withDensity hh hw] at hF ⊢
   set ν := m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2)
   have hmeas : AEMeasurable (fun p => ENNReal.ofReal (fourierRestrictionWeight h 1 b p) *
@@ -132,8 +131,8 @@ frequency `ξ` with respect to `w² m`. -/
 theorem ae_integrable_of_memLp_fourierRestrictionMeasure (hh : Measurable h) (hw : Measurable w)
     (hb : 1 / 2 < b) {F : ℝ × Ξ → E} (hF : MemLp F 2 (fourierRestrictionMeasure m h w b)) :
     ∀ᵐ ξ ∂(m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2)), Integrable fun τ => F (τ, ξ) := by
-  have hF' := hF.aestronglyMeasurable.mono_ac
-    (volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure hh hw b)
+  have hF' := aestronglyMeasurable_volume_prod_withDensity_of_fourierRestrictionMeasure hh hw
+    hF.aestronglyMeasurable
   have hfin := lintegral_lintegral_enorm_sq_lt_top_of_memLp_fourierRestrictionMeasure hh hw hb hF
   filter_upwards [ae_lt_top' (hF'.eNorm.lintegral_prod_left'.pow_const 2) hfin.ne,
     hF'.prod_swap.prodMk_left] with ξ hξ hm
@@ -164,13 +163,13 @@ theorem eLpNorm_fourierInv_le_eLpNorm_fourierRestrictionMeasure (hh : Measurable
         (m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2)) ≤
       (∫⁻ σ, ENNReal.ofReal ((1 + σ ^ 2) ^ (-b))) ^ (1 / 2 : ℝ) *
         eLpNorm F 2 (fourierRestrictionMeasure m h w b) := by
-  have hF' := hF.mono_ac
-    (volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure hh hw b)
   have hu := eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero
-    (hF'.fourierInv_prod_left_apply t)
+    ((aestronglyMeasurable_volume_prod_withDensity_of_fourierRestrictionMeasure hh hw
+      hF).fourierInv_prod_left_apply t)
   simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_two] at hu
-  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, hu, mul_pow, ← ENNReal.rpow_natCast,
-    ← ENNReal.rpow_mul, show (1 / 2 : ℝ) * (2 : ℕ) = 1 by norm_num, ENNReal.rpow_one]
+  -- Square both sides: `((∫⁻ ⟨σ⟩^{-2b}) ^ (1/2)) ^ 2 = ∫⁻ ⟨σ⟩^{-2b}`.
+  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, hu, mul_pow, one_div,
+    ← Nat.cast_ofNat (R := ℝ), ENNReal.rpow_inv_natCast_pow two_ne_zero]
   refine (lintegral_mono fun ξ => ?_).trans
     (lintegral_lintegral_enorm_sq_le_eLpNorm_fourierRestrictionMeasure hh hw b hF)
   gcongr
@@ -222,13 +221,16 @@ private theorem norm_toLp_fourierInv_le (hh : Measurable h) (hw : Measurable w) 
     (F : FourierRestrictionSpace E m h w b) (t : ℝ) :
     ‖(memLp_fourierInv_of_memLp_fourierRestrictionMeasure hh hw hb (Lp.memLp F) t).toLp _‖ ≤
       √(∫ σ, (1 + σ ^ 2) ^ (-b)) * ‖F‖ := by
-  rw [Lp.norm_toLp, Lp.norm_def, ← ENNReal.toReal_ofReal (Real.sqrt_nonneg _),
-    ← ENNReal.toReal_mul]
-  refine ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top F))
-    ((eLpNorm_fourierInv_le_eLpNorm_fourierRestrictionMeasure hh hw b (Lp.aestronglyMeasurable F)
-      t).trans_eq ?_)
-  rw [lintegral_ofReal_one_add_sq_rpow hb, ENNReal.ofReal_rpow_of_nonneg
-    (integral_nonneg fun _ => by positivity) (by norm_num), Real.sqrt_eq_rpow]
+  -- For `b > 1/2` the constant of the `eLpNorm` bound is `C_b`.
+  have hC : (∫⁻ σ, ENNReal.ofReal ((1 + σ ^ 2) ^ (-b))) ^ (1 / 2 : ℝ) =
+      ENNReal.ofReal √(∫ σ, (1 + σ ^ 2) ^ (-b)) := by
+    rw [lintegral_ofReal_one_add_sq_rpow hb, Real.sqrt_eq_rpow,
+      ENNReal.ofReal_rpow_of_nonneg (integral_nonneg fun _ => by positivity) (by norm_num)]
+  rw [Lp.norm_toLp, Lp.norm_def]
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
+  rw [ENNReal.ofReal_mul (Real.sqrt_nonneg _), ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top F), ← hC]
+  exact eLpNorm_fourierInv_le_eLpNorm_fourierRestrictionMeasure hh hw b
+    (Lp.aestronglyMeasurable F) t
 
 /-- **The value at time `t`** of an element of `X^{w,b}_h`, for `b > 1/2`: the bounded operator
 `F ↦ u(t)` to `L²(w² m)`, where `u(t)(ξ) = ∫ e^{2πitτ} F(τ, ξ) dτ` is the inverse Fourier transform
@@ -282,9 +284,8 @@ private theorem tendsto_eLpNorm_fourierInv_sub (hh : Measurable h) (hw : Measura
     Tendsto (fun s => eLpNorm (fun ξ => 𝓕⁻ (fun τ => F (τ, ξ)) s - g ξ) 2
       (m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2))) l (𝓝 0) := by
   set ν := m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2)
-  have hu (s : ℝ) := ((Lp.aestronglyMeasurable F).mono_ac
-    (volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure hh hw
-      b)).fourierInv_prod_left_apply s
+  have hu (s : ℝ) := (aestronglyMeasurable_volume_prod_withDensity_of_fourierRestrictionMeasure
+    hh hw (Lp.aestronglyMeasurable F)).fourierInv_prod_left_apply s
   -- The bound `(2 ∫ ‖F(τ, ξ)‖ dτ)²` of the squared distances has finite integral.
   have hfin : ∫⁻ ξ, (2 * ∫⁻ τ, ‖F (τ, ξ)‖ₑ) ^ 2 ∂ν ≠ ∞ := by
     simp_rw [mul_pow]

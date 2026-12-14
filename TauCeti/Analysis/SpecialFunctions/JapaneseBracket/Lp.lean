@@ -176,7 +176,8 @@ theorem eLpNorm_one_le_eLpNorm_rpow_neg_one_add_norm_sq_mul_eLpNorm_one_add_norm
   exact eLpNorm_smul_le_mul_eLpNorm_of_pos one_pos
 
 /-- **The `L¹` norm on the line is bounded by a shifted weighted `L²` norm**, as lower integrals.
-For every centre `c`, every exponent `b` and every function `g : ℝ → E`,
+For every centre `c`, every exponent `b` and every almost everywhere strongly measurable
+function `g : ℝ → E`,
 `(∫⁻ ‖g‖ₑ)² ≤ (∫⁻ σ, (1 + σ ^ 2) ^ (-b)) * ∫⁻ τ, (1 + (τ - c) ^ 2) ^ b ‖g τ‖ₑ ²`, by the
 Cauchy–Schwarz inequality `MeasureTheory.sq_lintegral_le` for `(1 + (τ - c) ^ 2) ^ (-b)` and
 `(1 + (τ - c) ^ 2) ^ b ‖g‖ₑ ²`, whose product is `‖g‖ₑ ²`, and translation invariance. The first

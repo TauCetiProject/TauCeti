@@ -269,6 +269,16 @@ theorem volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure {
   exact absolutelyContinuous_fourierRestrictionMeasure hh measurable_one
     (.of_forall fun _ => one_ne_zero) b
 
+/-- A function that is almost everywhere strongly measurable for the Fourier restriction measure is
+almost everywhere strongly measurable for `dτ ⊗ w² m`
+(`TauCeti.volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure`). -/
+theorem aestronglyMeasurable_volume_prod_withDensity_of_fourierRestrictionMeasure
+    {m : Measure Ξ} [SFinite m] {h w : Ξ → ℝ} {b : ℝ} {E : Type*} [TopologicalSpace E]
+    (hh : Measurable h) (hw : Measurable w) {F : ℝ × Ξ → E}
+    (hF : AEStronglyMeasurable F (fourierRestrictionMeasure m h w b)) :
+    AEStronglyMeasurable F (volume.prod (m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2))) :=
+  hF.mono_ac (volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure hh hw b)
+
 /-! ### The norm -/
 
 /-- The `L²` norm for the Fourier restriction measure: its square is
