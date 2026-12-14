@@ -276,7 +276,8 @@ section PolynomialModule
 open MvPolynomial
 open scoped ComplexOrder
 
-/-- **Unitary irreducibility of multi-place dual Weyl modules.** For every nonzero polynomial
+/-- **Unitary irreducibility of multi-place dual Weyl modules.** Assuming `(μ τ).colLen 0 ≤ n τ`
+at every place `τ`, for every nonzero polynomial
 `f ∈ multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)`, the `ℂ`-span of the translates
 `prodMvPolynomialMulLeft (fun τ ↦ (u τ)ᵀ) f` as `u` ranges over `∏ τ, U(N τ)` equals
 `multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)`. -/
@@ -324,9 +325,9 @@ theorem span_range_prodMvPolynomialMulLeft_unitary {Φ : Type*} [Finite Φ] [Dec
     refine Submodule.span_mono ?_ (Submodule.apply_mem_span_image_of_mem_span φ hw)
     rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩; exact ⟨u, hcomm u v⟩
 
-/-- **Unitary irreducibility of single-place dual Weyl modules.** For every nonzero polynomial
-`f ∈ dualWeylModule ℂ N (fun s ↦ μ.rowLen s)`, the `ℂ`-span of the translates
-`mvPolynomialMulLeft (u : Matrix _ _ ℂ)ᵀ f` as `u` ranges over `U(N)` equals
+/-- **Unitary irreducibility of single-place dual Weyl modules.** Assuming `μ.colLen 0 ≤ n`, for
+every nonzero polynomial `f ∈ dualWeylModule ℂ N (fun s ↦ μ.rowLen s)`, the `ℂ`-span of the
+translates `mvPolynomialMulLeft (u : Matrix _ _ ℂ)ᵀ f` as `u` ranges over `U(N)` equals
 `dualWeylModule ℂ N (fun s ↦ μ.rowLen s)`. -/
 theorem span_range_mvPolynomialMulLeft_unitary {N n : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
     {f : MvPolynomial (Fin N × Fin n) ℂ}
