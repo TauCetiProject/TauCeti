@@ -741,12 +741,8 @@ theorem tendsto_prod_indicator {X ι : Type*} [Fintype ι] (u : ι → X → ℝ
       (𝓝 ({x | ∀ k, τ k < u k x}.indicator 1 x)) := by
   have h : ∏ k, {x | τ k < u k x}.indicator (1 : X → ℝ) x =
       {x | ∀ k, τ k < u k x}.indicator 1 x := by
-    by_cases hx : ∀ k, τ k < u k x
-    · simp [hx]
-    · push Not at hx
-      obtain ⟨k, hk⟩ := hx
-      rw [Set.indicator_of_notMem (fun h ↦ (h k).not_ge hk)]
-      exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [hk.not_gt])
+    rw [prod_indicator_const_apply Finset.univ (fun k ↦ {x | τ k < u k x}) 1 x]
+    simp [Set.ofPred_forall]
   rw [← h]
   exact tendsto_finsetProd _ fun k _ ↦ tendsto_indicator (u k) (τ k) x
 
