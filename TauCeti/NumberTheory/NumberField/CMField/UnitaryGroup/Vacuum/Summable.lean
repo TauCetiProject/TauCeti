@@ -15,7 +15,7 @@ Let `E` be a CM field, `L = Ôⁱ` the standard lattice, `G_f` the finite adelic
 `K_A ⊆ G_f` the level at a set `A` of finite places, with coset representatives `r(q)`
 (`TauCeti.finiteAdelicUnitaryGroup.cosetRep`). For `2n < M` (`n = Nat.card ι`), the moduli
 `[L : L ∩ r(q)⁻¹L]^{-M/2}` of the vacuum coefficients are summable over `G_f/K_A` for every `A`,
-finite or not. For `A` of step weight at most `1/3` this is
+finite or not. For `A` of step weight at most `1/3` it follows from the bound `3/2` of
 `TauCeti.finiteAdelicUnitaryGroup.tsum_ofReal_vacuumCoeffNorm_cosetRep_le`. A pair of conjugate
 places has step weight at most `1/3`, and so has the complement of a large finite set; a general
 `A` is cut into finitely many such pieces, put back together by the multiplicativity of the
