@@ -700,6 +700,21 @@ theorem gaugeRow_comp_gaugeDirectionLinearMap {t : ℝ} (ht : 0 < t) {ψ : (x : 
       (gaugeLaplacianEquiv I M ht hψ hψ₀).toLinearMap :=
   LinearMap.ext fun f ↦ ContMDiffMap.ext fun x ↦ by simp
 
+omit [I.Boundaryless] [T2Space M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+  [PreconnectedSpace M] in
+/-- The gauge action corestricted into a space `V` of smooth variations containing the gauge
+directions, followed by the inclusion of `V` back into the smooth variations, is the gauge
+action. -/
+private theorem inclusion_comp_codRestrict_gaugeDirectionLinearMap {ψ : (x : M) → W x}
+    (hψ : ContMDiff I 𝓘(ℝ) ∞ fun x ↦ ‖ψ x‖ ^ 2)
+    {V : Submodule ℝ (((x : M) → TangentSpace I x) × ((x : M) → W x))}
+    (hV : V ≤ smoothVariations I ψ)
+    (hd₀ : ∀ f, (smoothVariations I ψ).subtype (gaugeDirectionLinearMap I ψ hψ f) ∈ V) :
+    Submodule.inclusion hV ∘ₗ
+        ((smoothVariations I ψ).subtype ∘ₗ gaugeDirectionLinearMap I ψ hψ).codRestrict V hd₀ =
+      gaugeDirectionLinearMap I ψ hψ :=
+  LinearMap.ext fun f ↦ Subtype.ext (by simp)
+
 /-- **The gauge rows at positive couplings are gauge rows.** On a closed connected manifold, for
 `t > 0` and a spinor field `ψ` that does not vanish identically with `|ψ|²` smooth, let `V` be a
 space of smooth variations containing the gauge directions (for instance all of them,
@@ -719,11 +734,8 @@ theorem bijective_gaugeRow_comp_gaugeDirectionLinearMap {t : ℝ} (ht : 0 < t)
     (hd₀ : ∀ f, (smoothVariations I ψ).subtype (gaugeDirectionLinearMap I ψ hψ f) ∈ V) :
     Function.Bijective ((gaugeRow I t ψ ∘ₗ Submodule.inclusion hV) ∘ₗ
       ((smoothVariations I ψ).subtype ∘ₗ gaugeDirectionLinearMap I ψ hψ).codRestrict V hd₀) := by
-  have hcomp : Submodule.inclusion hV ∘ₗ
-      ((smoothVariations I ψ).subtype ∘ₗ gaugeDirectionLinearMap I ψ hψ).codRestrict V hd₀ =
-      gaugeDirectionLinearMap I ψ hψ :=
-    LinearMap.ext fun f ↦ Subtype.ext (by simp)
-  rw [LinearMap.comp_assoc, hcomp, gaugeRow_comp_gaugeDirectionLinearMap ht hψ hψ₀]
+  rw [LinearMap.comp_assoc, inclusion_comp_codRestrict_gaugeDirectionLinearMap,
+    gaugeRow_comp_gaugeDirectionLinearMap ht hψ hψ₀]
   exact (gaugeLaplacianEquiv I M ht hψ hψ₀).bijective
 
 /-- **Changing the slice of the gauge-fixed operator.** Let `s, t > 0`, let `ψ` not vanish
@@ -757,11 +769,12 @@ theorem coe_gaugeFixedKerEquiv_trans_symm_gaugeRow {s t : ℝ} (hs : 0 < s) (ht 
   have he : LinearEquiv.ofBijective _
       (bijective_gaugeRow_comp_gaugeDirectionLinearMap ht hψ hψ₀ hV hd₀) =
       gaugeLaplacianEquiv I M ht hψ hψ₀ :=
-    LinearEquiv.ext fun f ↦
-      LinearMap.congr_fun (gaugeRow_comp_gaugeDirectionLinearMap ht hψ hψ₀) f
-  rw [LinearMap.coe_gaugeFixedKerEquiv_trans_symm_apply, he, hrow, Submodule.coe_sub,
-    LinearMap.codRestrict_apply, LinearMap.comp_apply, Submodule.subtype_apply,
-    coe_gaugeDirectionLinearMap]
+    LinearEquiv.ext fun f ↦ by
+      rw [LinearEquiv.ofBijective_apply, LinearMap.comp_assoc,
+        inclusion_comp_codRestrict_gaugeDirectionLinearMap,
+        gaugeRow_comp_gaugeDirectionLinearMap ht hψ hψ₀, LinearEquiv.coe_toLinearMap]
+  rw [LinearMap.coe_gaugeFixedKerEquiv_trans_symm_apply, he, hrow]
+  simp [gaugeDirection_smul]
 
 end Slices
 
