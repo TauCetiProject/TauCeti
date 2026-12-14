@@ -25,6 +25,9 @@ are ranked from left to right. It is the inverse of Mathlib's stable sort `Tuple
   `(i x, x) < (i y, y)` in the lexicographic order.
 * `Tuple.standardize_eq_iff`: a permutation `w` is the standardization of `i` exactly when
   `w x < w y` implies `(i x, x) < (i y, y)`.
+* `Tuple.standardize_eq_one_iff`: the standardization of `i` is the identity exactly when `i` is
+  monotone.
+* `Tuple.monotone_comp_standardize_inv`: the word `i ∘ (standardize i)⁻¹` is monotone.
 * `Tuple.standardize_comp_of_strictMono`: the standardization depends only on the order of the
   letters.
 * `Tuple.standardize_mul_standardize`: the product of the standardizations of `i` and `j` is the
@@ -70,6 +73,16 @@ theorem standardize_eq_iff {i : Fin n → α} {w : Equiv.Perm (Fin n)} :
   intro r s hrs
   -- `graphEquiv₁ i x` is the pair `toLex (i x, x)` of the graph of `i`.
   exact Subtype.coe_lt_coe.1 (h (w⁻¹ r) (w⁻¹ s) (by simpa using hrs))
+
+/-- The standardization of `i` is the identity exactly when `i` is monotone. -/
+theorem standardize_eq_one_iff {i : Fin n → α} : standardize i = 1 ↔ Monotone i := by
+  rw [standardize_def, inv_eq_one]
+  exact sort_eq_refl_iff_monotone
+
+/-- The word `i` read in the order of the inverse of its standardization is monotone. -/
+theorem monotone_comp_standardize_inv (i : Fin n → α) : Monotone (i ∘ ⇑(standardize i)⁻¹) := by
+  rw [standardize_def, inv_inv]
+  exact monotone_sort i
 
 /-- The standardization of a word depends only on the order of its letters. -/
 theorem standardize_comp_of_strictMono {f : α → β} (hf : StrictMono f) (i : Fin n → α) :

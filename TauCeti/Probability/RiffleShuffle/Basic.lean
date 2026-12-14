@@ -91,7 +91,7 @@ theorem riffleShuffle_one_left (n : ℕ) [MeasurableSpace (Equiv.Perm (Fin n))] 
     riffleShuffle 1 n = Measure.dirac 1 := by
   classical
   have h1 : standardize (default : Fin n → Fin 1) = 1 :=
-    standardize_eq_iff.2 fun _ _ hxy ↦ Prod.Lex.toLex_lt_toLex.2 (.inr ⟨Subsingleton.elim _ _, hxy⟩)
+    standardize_eq_one_iff.2 fun _ _ _ ↦ (Subsingleton.elim _ _).le
   rw [riffleShuffle_eq_map_uniformOn, ← h1, ← Measure.map_dirac' .of_discrete]
   congr 1
   ext s hs
