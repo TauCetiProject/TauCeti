@@ -32,26 +32,28 @@ This supplies the order-interval step for the weak compactness criteria in the t
 
 public section
 
-open Set Metric MeasureTheory NormedSpace
+open Set Metric MeasureTheory NormedSpace TauCeti
 
-namespace TauCeti
+namespace PositiveContinuousLinearMap
 
 /-- The interval of real continuous functionals between `-μ` and `μ`, expressed by domination
 on the modulus of each test function, is relatively compact in the weak topology. -/
-theorem isCompact_closure_weak_continuousMapDual_orderInterval
+theorem isCompact_closure_toWeakSpace_image_setOf_abs_le
     {K : Type*} [TopologicalSpace K] [CompactSpace K] [T2Space K]
     (μ : C(K, ℝ) →P[ℝ] ℝ) :
     IsCompact (closure (toWeakSpace ℝ (StrongDual ℝ C(K, ℝ)) ''
       {ν : StrongDual ℝ C(K, ℝ) | ∀ f, |ν f| ≤ μ |f|})) := by
   let : MeasurableSpace K := borel K
   let : BorelSpace K := ⟨rfl⟩
-  obtain ⟨m, hm, hrep⟩ := μ.toLinearMap.exists_regular_integral_eq fun _ hf => μ.map_nonneg hf
+  obtain ⟨m, hm, hrep⟩ := μ.toContinuousLinearMap.toLinearMap.exists_regular_integral_eq
+    fun _ hf ↦ μ.map_nonneg hf
+  -- The underlying linear map in the Riesz representation evaluates as the positive map.
+  have hrep' (f : C(K, ℝ)) : (∫ x, f x ∂m) = μ f := hrep f
   let : m.Regular := hm
   let : IsFiniteMeasure m := ⟨hm.lt_top_of_isCompact isCompact_univ⟩
   let T : C(K, ℝ) →L[ℝ] Lp ℝ 2 m := ContinuousMap.toLp (E := ℝ) 2 m ℝ
   have hinner (f g : C(K, ℝ)) : inner ℝ (T f) (T g) = μ (f * g) := by
-    change inner ℝ (T f) (T g) = μ.toLinearMap (f * g)
-    rw [← hrep, ContinuousMap.inner_toLp]
+    rw [← hrep', ContinuousMap.inner_toLp]
     congr 1
     funext x
     simp [mul_comm]
@@ -87,7 +89,6 @@ theorem isCompact_closure_weak_continuousMapDual_orderInterval
   · refine ⟨ν, ⟨c⁻¹ • g, ?_, ?_⟩, rfl⟩
     · rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hc)]
       exact (mul_le_mul_of_nonneg_left hg (inv_nonneg.2 hc)).trans_eq (inv_mul_cancel₀ hc0)
-    · change c • S (c⁻¹ • g) = ν
-      rw [map_smul, smul_smul, mul_inv_cancel₀ hc0, one_smul, hgν]
+    · rw [smul_apply, map_smul, smul_smul, mul_inv_cancel₀ hc0, one_smul, hgν]
 
-end TauCeti
+end PositiveContinuousLinearMap
