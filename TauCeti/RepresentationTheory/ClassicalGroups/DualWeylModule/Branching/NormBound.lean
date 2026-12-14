@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.BlockSucc
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Branching.Vector
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.AdjointBound
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.HighestCoefficient
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Gram
@@ -81,11 +82,6 @@ theorem exists_gramMatrix_mul_eq_conjTranspose_mul_and_mul_eq_smul_one {μ₀ ν
   let C := (gramMatrix ℂ (N + 1) ν)⁻¹ * (Tᴴ * gramMatrix ℂ N μ₀)
   have hGC : gramMatrix ℂ (N + 1) ν * C = Tᴴ * gramMatrix ℂ N μ₀ :=
     mul_nonsing_inv_cancel_left _ _ hG_det
-  have hGS (k : ℕ) (μ : YoungDiagram) (w : Matrix (Fin k) (Fin k) ℂ) :
-      (schurMatrix μ w)ᴴ * gramMatrix ℂ k μ = gramMatrix ℂ k μ * schurMatrix μ wᴴ := by
-    simpa only [schurMatrix_one, Matrix.mul_one] using
-      conjTranspose_schurMatrix_mul_gramMatrix_mul_schurMatrix (R := ℂ) (μ := μ) w
-        (1 : Matrix (Fin k) (Fin k) ℂ)
   have hcomm (u : unitaryGroup (Fin N) ℂ) :
       T * C * schurMatrix μ₀ (u : Matrix (Fin N) (Fin N) ℂ) =
         schurMatrix μ₀ (u : Matrix (Fin N) (Fin N) ℂ) * (T * C) := by
@@ -97,14 +93,15 @@ theorem exists_gramMatrix_mul_eq_conjTranspose_mul_and_mul_eq_smul_one {μ₀ ν
       gramMatrix ℂ (N + 1) ν * (schurMatrix ν (blockSucc U) * C)
         = (T * schurMatrix ν (blockSucc Uᴴ))ᴴ * gramMatrix ℂ N μ₀ := by
           rw [← Matrix.mul_assoc, ← conjTranspose_conjTranspose (blockSucc U),
-            ← hGS (N + 1) ν (blockSucc U)ᴴ, conjTranspose_blockSucc, Matrix.mul_assoc, hGC,
-            ← Matrix.mul_assoc, conjTranspose_mul]
+            ← conjTranspose_schurMatrix_mul_gramMatrix (R := ℂ) (μ := ν) (blockSucc U)ᴴ,
+            conjTranspose_blockSucc, Matrix.mul_assoc, hGC, ← Matrix.mul_assoc, conjTranspose_mul]
       _ = U.det ^ d • (Tᴴ * (gramMatrix ℂ N μ₀ * schurMatrix μ₀ U)) := by
           have hTuI := congrArg (·ᴴ) (hT u⁻¹)
           rw [huI] at hTuI
           rw [hTuI, conjTranspose_smul, conjTranspose_mul, Matrix.smul_mul, Matrix.mul_assoc,
-            hGS N μ₀ Uᴴ, conjTranspose_conjTranspose, det_conjTranspose,
-            ← starRingEnd_apply, map_zpow₀, starRingEnd_apply, star_star]
+            conjTranspose_schurMatrix_mul_gramMatrix (R := ℂ) (μ := μ₀) Uᴴ,
+            conjTranspose_conjTranspose, det_conjTranspose, ← starRingEnd_apply, map_zpow₀,
+            starRingEnd_apply, star_star]
       _ = gramMatrix ℂ (N + 1) ν * (U.det ^ d • (C * schurMatrix μ₀ U)) := by
           rw [← Matrix.mul_assoc, ← hGC, Matrix.mul_smul, Matrix.mul_assoc]
     have hadj : schurMatrix ν (blockSucc U) * C = U.det ^ d • (C * schurMatrix μ₀ U) :=
@@ -163,8 +160,9 @@ theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_branchVector {γ κ ν μ
     simp_rw [MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.map_C, map_bideterminant,
       map_branchVector, ← MvPolynomial.smul_eq_C_mul, starRingEnd_apply] at hmap
     have hP : (σ.permMatrix ℂ)ᵀ = (1 : Matrix _ _ ℂ).submatrix σ.symm id := by
-      rw [Matrix.transpose_permMatrix, Equiv.Perm.permMatrix,
-        ← Matrix.mul_one (σ⁻¹.toPEquiv.toMatrix), PEquiv.toMatrix_toPEquiv_mul]; rfl
+      ext i j
+      simp [Matrix.transpose_apply, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
+        Matrix.submatrix_apply, Matrix.one_apply, Equiv.eq_symm_apply, eq_comm]
     rw [gramPoly_apply, hCv_conj]; simp only [Pi.star_apply]
     rw [hmap, branchVector_def, map_smul, gramPoly_evalVector hγ, hP,
       evalVector_one_eq_single_highestWeight, gramPoly_single_highestWeight, smul_mul_assoc]
@@ -179,8 +177,8 @@ theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_branchVector {γ κ ν μ
     simp only [star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, h1, h2,
       mul_one, Complex.one_re, Complex.star_def, Complex.conj_conj, Complex.conj_mul',
       ← Complex.ofReal_pow, Complex.ofReal_re]
-  have hpos {k : ℕ} {μ : YoungDiagram} : (gramMatrix ℂ k μ).PosSemidef := by
-    rw [gramMatrix_def, ← conjTranspose_tensorEmbedding]; exact posSemidef_conjTranspose_mul_self _
+  have hpos {k : ℕ} {μ : YoungDiagram} : (gramMatrix ℂ k μ).PosSemidef :=
+    (posDef_gramMatrix fun _ hx ↦ star_mul_self_pos_iff.mpr hx).posSemidef
   have hm_eq := (hpos.isHermitian.star_dotProduct_mulVec_eq_mul_of_mul_eq_smul_one
     hpos.isHermitian hGC hTC v).trans (by rw [hv, mul_one])
   exact hpos.re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one hpos.isHermitian hGC hTC

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
+import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -78,16 +79,8 @@ theorem PosSemidef.re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one
   have hr : 0 ≤ r := hG₂.re_dotProduct_nonneg ξ
   rcases le_or_gt t 0 with ht | ht
   · exact ht.trans (mul_nonneg ((le_max_left 0 _).trans hM) hr)
-  · have ht_eq : star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ) = (t : 𝕜) := by
-      have him : RCLike.im (star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ)) = 0 :=
-        RCLike.conj_eq_iff_im.mp (by
-          rw [starRingEnd_apply]
-          calc star (star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ))
-              = star (G₁ *ᵥ (T *ᵥ ξ)) ⬝ᵥ (T *ᵥ ξ) := by
-                rw [star_dotProduct, star_star, dotProduct_comm]
-            _ = star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ) := by
-                rw [star_mulVec, hG₁.eq, ← dotProduct_mulVec])
-      exact RCLike.ext (by simp [t]) (by simp only [RCLike.ofReal_im, him])
+  · have ht_eq : star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ) = (t : 𝕜) :=
+      RCLike.ext (by simp [t]) (by simp only [RCLike.ofReal_im, hG₁.im_star_dotProduct_mulVec_self])
     let V : Matrix n (Fin 2) 𝕜 := Matrix.of fun i j ↦ ![ξ, C *ᵥ (T *ᵥ ξ)] j i
     have hK : (Vᴴ * G₂ * V).PosSemidef := hG₂.conjTranspose_mul_mul_same V
     have hK_apply (a b : Fin 2) :
