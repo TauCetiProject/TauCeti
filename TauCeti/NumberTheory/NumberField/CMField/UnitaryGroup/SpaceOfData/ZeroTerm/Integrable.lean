@@ -6,24 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
+import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
-# Slices are continuous and integrable
+# Slices are integrable
 
 Let `D` be an isotropic splitting of a framed hermitian space `V` over `V₀` along `p` and let
 `T_ξ : 𝒮(V) → 𝒮(V₀)`, `ξ ∈ 𝔸^p`, be a family of bounded maps with the mixed law of `D`, for
-instance the slices `f ↦ f[ξ]`. Then `ξ ↦ T_ξ f` is continuous, since `T_ξ f = T_0(ϱ(x⁻¹ l ξ) f)`.
-When `E` contains primitive fourth and seventh roots of unity it is integrable for every Haar
-measure `ν` on `𝔸^p`: the integral of `‖T_ξ f‖` over `𝔸^p` is at most the integral over a
-compact set of representatives of `𝔸^p / E^p` of the sums of `‖T_ξ f‖` over the translates by
-`E^p`, which Wiener's bound controls. The form `∫ ⟨T_ξ f, T_ξ f'⟩ dν(ξ)` is then invariant under
+instance the slices `f ↦ f[ξ]`. Then `ξ ↦ T_ξ f` is continuous
+(`TauCeti.IsotropicSplitting.IsMixedLaw.continuous_apply`), and when `E` contains primitive
+fourth and seventh roots of unity it is integrable for every Haar measure `ν` on `𝔸^p`: the
+integral of `‖T_ξ f‖` over `𝔸^p` is at most the integral over a compact set of representatives
+of `𝔸^p / E^p` of the sums of `‖T_ξ f‖` over the translates by `E^p`, which Wiener's bound
+controls. The form `∫ ⟨T_ξ f, T_ξ f'⟩ dν(ξ)` is then invariant under
 the Heisenberg operators of `V`, so it is a multiple of `⟨f, f'⟩`.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.IsMixedLaw.apply_add`: `T_{ξ+a} f = T_ξ(ϱ(x⁻¹ l a) f)`.
-* `TauCeti.IsotropicSplitting.IsMixedLaw.continuous_apply`: `ξ ↦ T_ξ f` is continuous.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.integrable_apply`: `ξ ↦ T_ξ f` is integrable for every
   Haar measure on `𝔸^p`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.integrable_innerSL_apply`: `ξ ↦ ⟨T_ξ f, T_ξ f'⟩` is
@@ -62,28 +62,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
   (ν : Measure ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])))
 
-variable {W} in
-/-- A family with the mixed law moves along `l`: `T_{ξ+a} f = T_ξ(ϱ(x⁻¹ l a) f)`. -/
-theorem IsMixedLaw.apply_add (hT : D.IsMixedLaw W T) (ξ a : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]))
-    (f : W.spaceOfData s) : T (ξ + a) f = T ξ (W.dataHeisenbergRep s (D.lVec a) f) := by
-  simpa using ((isMixedLaw_iff D W).1 hT ξ a 0 0 f).symm
-
-variable {W} in
-/-- For a family with the mixed law, `ξ ↦ T_ξ f` is continuous. -/
-theorem IsMixedLaw.continuous_apply (hT : D.IsMixedLaw W T) (f : W.spaceOfData s) :
-    Continuous fun ξ ↦ T ξ f := by
-  simp only [← hT.apply_zero_dataHeisenbergRep_lVec _ f]
-  exact (T 0).continuous.comp ((W.dataHeisenbergRep s).continuous_apply_apply
-    (map_continuous D.lVec) continuous_const)
-
-variable {W} in
-/-- For a family with the mixed law, `‖T_ξ f‖ ≤ ‖T_0‖ ‖f‖`. -/
-theorem IsMixedLaw.norm_apply_le (hT : D.IsMixedLaw W T)
-    (ξ : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
-    ‖T ξ f‖ ≤ ‖T 0‖ * ‖f‖ := by
-  rw [← hT.apply_zero_dataHeisenbergRep_lVec]
-  exact ((T 0).le_opNorm _).trans_eq (by rw [HeisenbergDatum.Representation.norm_apply])
-
 variable [ν.IsAddHaarMeasure]
 
 include h₄ h₇ in
@@ -97,38 +75,17 @@ theorem IsMixedLaw.lintegral_enorm_lt_top (hT : D.IsMixedLaw W T) (f : W.spaceOf
   obtain ⟨K, hK, hKΓ⟩ :=
     (QuotientAddGroup.compactSpace_iff_exists_isCompact_add_eq_univ (Γ := Γ.range)).1
       inferInstance
-  have h_cont := hT.continuous_apply f
-  have h_meas (γ : p → E) :
-      Measurable fun ξ ↦ K.indicator (fun _ ↦ (1 : ℝ≥0∞)) (ξ - Γ γ) * ‖T ξ f‖ₑ :=
-    ((measurable_const.indicator hK.measurableSet).comp (measurable_id.sub_const _)).mul
-      h_cont.eNorm.measurable
-  -- The translates of `K` by `E^p` cover `𝔸^p`.
-  have h_cover (ξ : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
-      1 ≤ ∑' γ : p → E, K.indicator (fun _ ↦ (1 : ℝ≥0∞)) (ξ - Γ γ) := by
-    obtain ⟨k, hk, y, hy, rfl⟩ := hKΓ.ge (Set.mem_univ ξ)
-    obtain ⟨γ, rfl⟩ := AddMonoidHom.mem_range.1 hy
-    refine le_trans (le_of_eq ?_)
-      (le_tsum (fun γ' ↦ K.indicator (fun _ ↦ (1 : ℝ≥0∞)) (k + Γ γ - Γ γ')) γ)
-    rw [add_sub_cancel_right, Set.indicator_of_mem hk]
+  have h_cover (ξ : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) : ∃ γ, ξ - Γ γ ∈ K := by
+    obtain ⟨k, hk, _, ⟨γ, rfl⟩, rfl⟩ := hKΓ.ge (Set.mem_univ ξ)
+    exact ⟨γ, by rwa [add_sub_cancel_right]⟩
   calc ∫⁻ ξ, ‖T ξ f‖ₑ ∂ν
-    _ ≤ ∫⁻ ξ, ∑' γ : p → E, K.indicator (fun _ ↦ (1 : ℝ≥0∞)) (ξ - Γ γ) * ‖T ξ f‖ₑ ∂ν := by
-      refine lintegral_mono fun ξ ↦ ?_
-      rw [ENNReal.tsum_mul_right]
-      exact le_mul_of_one_le_left (by positivity) (h_cover ξ)
-    _ = ∫⁻ ξ, ∑' γ : p → E, K.indicator (fun _ ↦ (1 : ℝ≥0∞)) ξ * ‖T (ξ + Γ γ) f‖ₑ ∂ν := by
-      rw [lintegral_tsum fun γ ↦ (h_meas γ).aemeasurable,
-        lintegral_tsum (f := fun γ ξ ↦ K.indicator (fun _ ↦ (1 : ℝ≥0∞)) ξ * ‖T (ξ + Γ γ) f‖ₑ)
-          fun γ ↦ ((measurable_const.indicator hK.measurableSet).mul
-            (h_cont.comp (continuous_id.add continuous_const)).eNorm.measurable).aemeasurable]
-      refine tsum_congr fun γ ↦ ?_
-      rw [← lintegral_add_right_eq_self _ (Γ γ)]
-      simp only [add_sub_cancel_right]
-    _ = ∫⁻ ξ in K, ∑' γ : p → E, ‖T (Γ γ) (W.dataHeisenbergRep s (D.lVec ξ) f)‖ₑ ∂ν := by
-      rw [← lintegral_indicator hK.measurableSet]
-      refine lintegral_congr fun ξ ↦ ?_
-      by_cases hξ : ξ ∈ K <;> simp [hξ, add_comm ξ, hT.apply_add]
+    _ ≤ ∫⁻ ξ in K, ∑' γ : p → E, ‖T (ξ + Γ γ) f‖ₑ ∂ν :=
+      lintegral_le_setLIntegral_tsum_add ν h_cover
+        (hT.continuous_apply f).eNorm.measurable
     _ ≤ ∫⁻ _ in K, M * ‖f‖ₑ ∂ν := by
-      refine lintegral_mono fun ξ ↦ (hM _).trans_eq ?_
+      refine lintegral_mono fun ξ ↦ ?_
+      simp only [add_comm ξ, hT.apply_add]
+      refine (hM _).trans_eq ?_
       rw [← ofReal_norm, ← ofReal_norm, HeisenbergDatum.Representation.norm_apply]
     _ < ∞ := by
       rw [setLIntegral_const]
