@@ -62,9 +62,8 @@ in the cut space, so they are orthogonal to the cycle space.
 * `SimpleGraph.rank_orientedIncMatrix`: over a field, `B` has rank `n - c`.
 * `SimpleGraph.mem_range_transpose_orientedIncMatrix_iff`: over a field, the range of `Bᵀ` (the
   cut space) consists of the vectors orthogonal to the kernel of `B` (the cycle space).
-* `Set.transpose_orientedIncMatrix_mulVec_indicator_mem_range`,
-  `Set.transpose_orientedIncMatrix_mulVec_indicator_dotProduct_eq_zero`: the cut vector `Bᵀ 𝟙_S`
-  lies in the range of `Bᵀ` and is orthogonal to the kernel of `B`.
+* `Set.transpose_orientedIncMatrix_mulVec_indicator_mem_range`: the cut vector `Bᵀ 𝟙_S` lies in
+  the range of `Bᵀ`.
 
 ## References
 
@@ -335,17 +334,7 @@ theorem mem_range_transpose_orientedIncMatrix_iff [Fintype V] [Fintype O.carrier
 theorem _root_.Set.transpose_orientedIncMatrix_mulVec_indicator_mem_range [Fintype V]
     {R : Type*} [CommRing R] (S : Set V) :
     (G.orientedIncMatrix O R)ᵀ *ᵥ S.indicator 1 ∈
-      LinearMap.range (G.orientedIncMatrix O R)ᵀ.mulVecLin := by
-  rw [← mulVecLin_apply]
-  exact LinearMap.mem_range_self _ _
-
-/-- The cut vector `Bᵀ 𝟙_S` of a vertex set `S` is orthogonal to each vector of the cycle space,
-the kernel of `B`. -/
-theorem _root_.Set.transpose_orientedIncMatrix_mulVec_indicator_dotProduct_eq_zero [Fintype V]
-    [Fintype O.carrier] {R : Type*} [CommRing R] (S : Set V) {g : O.carrier → R}
-    (hg : g ∈ LinearMap.ker (G.orientedIncMatrix O R).mulVecLin) :
-    (G.orientedIncMatrix O R)ᵀ *ᵥ S.indicator 1 ⬝ᵥ g = 0 := by
-  rw [LinearMap.mem_ker, mulVecLin_apply] at hg
-  rw [dotProduct_comm, dotProduct_transpose_mulVec, hg, dotProduct_zero]
+      LinearMap.range (G.orientedIncMatrix O R)ᵀ.mulVecLin :=
+  LinearMap.mem_range_self _ _
 
 end SimpleGraph
