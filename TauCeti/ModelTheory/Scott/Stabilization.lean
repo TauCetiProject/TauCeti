@@ -245,12 +245,11 @@ theorem selfStabilizationOrdinal_lt_omega_one [Countable M] :
 
 /-- A relational structure in which every permutation preserves all relations stabilizes
 internally at zero. -/
-theorem selfStabilizationOrdinal_eq_zero_of_forall_perm
+theorem selfStabilizesCompletely_zero_of_forall_perm
     (hperm : ∀ (σ : Equiv.Perm M) {l : ℕ} (R : L.Relations l) (v : Fin l → M),
       Language.Structure.RelMap R (σ ∘ v) ↔ Language.Structure.RelMap R v) :
-    selfStabilizationOrdinal (L := L) M = 0 := by
-  apply le_antisymm _ bot_le
-  rw [selfStabilizationOrdinal_le_iff, selfStabilizesCompletely_def]
+    SelfStabilizesCompletely (L := L) M (0 : Ordinal.{o}) := by
+  rw [selfStabilizesCompletely_def]
   intro n a b
   refine ⟨fun h => ?_, fun h => h.mono le_self_add⟩
   obtain ⟨σ, -, hσ⟩ := exists_perm_apply_eq_of_eq_iff (fun _ : M => ())
@@ -262,6 +261,15 @@ theorem selfStabilizationOrdinal_eq_zero_of_forall_perm
   have he : e ∘ a = b := funext hσ
   rw [← he]
   exact e.bfEquiv _ a
+
+/-- The least internal stabilization ordinal of a relational structure in which every permutation
+preserves all relations is zero. -/
+theorem selfStabilizationOrdinal_eq_zero_of_forall_perm
+    (hperm : ∀ (σ : Equiv.Perm M) {l : ℕ} (R : L.Relations l) (v : Fin l → M),
+      Language.Structure.RelMap R (σ ∘ v) ↔ Language.Structure.RelMap R v) :
+    selfStabilizationOrdinal (L := L) M = 0 :=
+  le_antisymm (selfStabilizationOrdinal_le M (selfStabilizesCompletely_zero_of_forall_perm M hperm))
+    bot_le
 
 end TauCeti
 

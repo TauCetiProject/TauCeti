@@ -7,7 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Scott.Height
 public import Mathlib.SetTheory.Cardinal.Finite
-import TauCeti.GroupTheory.Perm.Basic
+import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.ModelTheory.BackAndForth.PureSet
 
 /-!
@@ -54,22 +54,8 @@ variable (M : Type w) [Language.empty.Structure M]
 
 /-- Every pure set stabilizes internally at zero, regardless of its cardinality. -/
 theorem selfStabilizesCompletely_empty :
-    SelfStabilizesCompletely (L := Language.empty) M (0 : Ordinal.{o}) := by
-  rw [selfStabilizesCompletely_def]
-  intro n a b
-  refine ⟨fun hab => ?_, fun hab => hab.mono le_self_add⟩
-  have hat := BFEquiv.zero.mp hab
-  obtain ⟨e, -, heab⟩ :=
-    exists_perm_apply_eq_of_eq_iff (fun _ : M => ()) (fun i j => hat.eq_iff i j) fun _ => rfl
-  have hext (x : M) : SameAtomicType (L := Language.empty) (snoc a x) (snoc b (e x)) := by
-    have hmap : e ∘ snoc a x = snoc b (e x) := by
-      simpa only [(funext heab : e ∘ a = b)] using (Fin.comp_snoc e a x)
-    rw [← hmap]
-    apply (sameAtomicType_iff _ _).mpr
-    exact ⟨fun i j => e.injective.eq_iff.symm, fun r => isEmptyElim r⟩
-  apply (BFEquiv.add_one 0 a b).mpr
-  refine ⟨hab, fun x => ⟨e x, BFEquiv.zero.mpr (hext x)⟩, fun y => ?_⟩
-  exact ⟨e.symm y, BFEquiv.zero.mpr (by simpa using hext (e.symm y))⟩
+    SelfStabilizesCompletely (L := Language.empty) M (0 : Ordinal.{o}) :=
+  selfStabilizesCompletely_zero_of_forall_perm M fun _ _ R _ => isEmptyElim R
 
 /-- The least internal stabilization ordinal of a pure set is zero. -/
 @[simp]

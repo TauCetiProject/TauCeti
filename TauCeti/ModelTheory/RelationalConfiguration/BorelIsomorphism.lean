@@ -36,8 +36,11 @@ is Borel.
   of tuples. The Scott height quantifies over all countable structures, and Borelness of its
   strata is not claimed here.
 
-The countability of the language matters for the first two results, as no countable set of
-coordinates decides isomorphism once there are uncountably many relation symbols.
+The countability of the language matters for all three results: no countable set of coordinates
+decides isomorphism once there are uncountably many relation symbols, and even the zero stratum
+of internal stabilization fails to be product-measurable once uncountably many symbols share an
+arity of at least two
+(`TauCeti.RelationalConfiguration.not_measurableSet_setOf_selfStabilizationOrdinal_le_zero`).
 
 ## Main results
 
