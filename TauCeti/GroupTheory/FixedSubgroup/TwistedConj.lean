@@ -52,14 +52,10 @@ theorem mem_stabilizer_fixedSubgroupPowEnd_twistedConjAction_iff_inv (y δ : G�
   simpa only [Subgroup.inv_mem_iff, Subgroup.coe_inv, map_inv, inv_inv] using
     F.mem_stabilizer_fixedSubgroupPowEnd_twistedConjAction_iff d y⁻¹ δ
 
-/-- Twisted conjugacy classes of the `F^d`-fixed subgroup, under the action twisted by `F`. -/
-abbrev FixedSubgroupPowTwistedConjClasses :=
-  (F.fixedSubgroupPowEnd d).TwistedConjClasses
-
 /-- The twisted classes of `a` and `b` coincide exactly when some `y` in the `F^d`-fixed subgroup
 satisfies `y⁻¹ * a * F y = b` in the ambient group. -/
-theorem fixedSubgroupPowTwistedConjClasses_mk_eq_mk_iff {a b : Gₙ} :
-    (⟦a⟧ : F.FixedSubgroupPowTwistedConjClasses d) = ⟦b⟧ ↔
+theorem fixedSubgroupPowEnd_twistedConjClasses_mk_eq_mk_iff {a b : Gₙ} :
+    (⟦a⟧ : (F.fixedSubgroupPowEnd d).TwistedConjClasses) = ⟦b⟧ ↔
       ∃ y : Gₙ, (y : G)⁻¹ * a * F y = b := by
   let : MulAction Gₙ Gₙ := (F.fixedSubgroupPowEnd d).twistedConjAction
   rw [TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq (G := Gₙ)]

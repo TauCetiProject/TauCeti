@@ -77,8 +77,8 @@ when the original points are twisted conjugate in `G^(F^d)`. -/
 theorem isConj_shintaniNormRep_iff {a b : Gₙ} {x z : G}
     (hx : x⁻¹ * F x = a) (hz : z⁻¹ * F z = b) :
     IsConj (F.shintaniNormRep d a x hx) (F.shintaniNormRep d b z hz) ↔
-      (⟦a⟧ : F.FixedSubgroupPowTwistedConjClasses d) = ⟦b⟧ := by
-  rw [isConj_iff, fixedSubgroupPowTwistedConjClasses_mk_eq_mk_iff]
+      (⟦a⟧ : (F.fixedSubgroupPowEnd d).TwistedConjClasses) = ⟦b⟧ := by
+  rw [isConj_iff, fixedSubgroupPowEnd_twistedConjClasses_mk_eq_mk_iff]
   constructor
   · rintro ⟨c, hc⟩
     have h := congrArg Subtype.val hc
@@ -189,7 +189,7 @@ include hF hFd in
 and points in `G^F` admit right Lang lifts for `F^d`, the `F`-twisted conjugacy classes in
 `G^(F^d)` correspond bijectively to ordinary conjugacy classes in `G^F`. -/
 noncomputable def shintaniNormClassEquiv :
-    F.FixedSubgroupPowTwistedConjClasses d ≃ ConjClasses G₁ := by
+    (F.fixedSubgroupPowEnd d).TwistedConjClasses ≃ ConjClasses G₁ := by
   let : MulAction Gₙ Gₙ := (F.fixedSubgroupPowEnd d).twistedConjAction
   refine Equiv.ofBijective (TauCeti.MulAction.orbitRelQuotientLift (G := Gₙ)
     (shintaniClassOf F d hF) fun _ _ ↦ ConjClasses.mk_eq_mk_iff_isConj.mpr <|

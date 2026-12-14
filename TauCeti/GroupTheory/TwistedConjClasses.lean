@@ -141,8 +141,8 @@ def lift (f : G → α) (hf : ∀ x g, f (x * g * (σ x)⁻¹) = f g) : σ.Twist
 /-- The descent of `f` sends the class of `g` to `f g`. -/
 @[simp]
 theorem lift_mk (f : G → α) (hf : ∀ x g, f (x * g * (σ x)⁻¹) = f g) (g : G) :
-    lift f hf (mk σ g) = f g :=
-  @TauCeti.MulAction.orbitRelQuotientLift_mk G G _ σ.twistedConjAction α f _ g
+    lift f hf (mk σ g) = f g := by
+  simp only [← quotientMk_eq_mk, lift, TauCeti.MulAction.orbitRelQuotientLift_mk]
 
 end Lift
 
@@ -160,8 +160,11 @@ def map (κ : G →* G') (hκ : κ.comp σ = τ.comp κ) : σ.TwistedConjClasses
 /-- The induced map sends the class of `g` to the class of `κ g`. -/
 @[simp]
 theorem map_mk (κ : G →* G') (hκ : κ.comp σ = τ.comp κ) (g : G) :
-    map κ hκ (mk σ g) = mk τ (κ g) :=
-  @MulActionHom.orbitRelQuotientMap_mk G G _ σ.twistedConjAction G' G' _ τ.twistedConjAction κ _ g
+    map κ hκ (mk σ g) = mk τ (κ g) := by
+  simp only [← quotientMk_eq_mk, map, MulActionHom.orbitRelQuotientMap_mk]
+  -- The equivariant map in `map` is the structure constructor applied to `κ`, and Mathlib has no
+  -- lemma evaluating the coercion of `MulActionHom.mk`: its value at `g` is `κ g` by `rfl`.
+  rfl
 
 /-- The identity homomorphism induces the identity on twisted conjugacy classes. -/
 @[simp]
@@ -204,17 +207,16 @@ def mulRightEquiv (b : G) :
 
 /-- The twisting bijection sends the class of `g` to the class of `g * b`. -/
 @[simp]
-theorem mulRightEquiv_mk (b g : G) : mulRightEquiv σ b (mk _ g) = mk σ (g * b) :=
-  (@TauCeti.MulAction.orbitRelQuotientCongr_mk G G _
-    ((MulAut.conj b : G →* G).comp σ).twistedConjAction G G _ σ.twistedConjAction _ _ _ g).trans
-    (congrArg (mk σ) (congrFun (Equiv.coe_mulRight b) g))
+theorem mulRightEquiv_mk (b g : G) : mulRightEquiv σ b (mk _ g) = mk σ (g * b) := by
+  simp only [← quotientMk_eq_mk, mulRightEquiv, TauCeti.MulAction.orbitRelQuotientCongr_mk,
+    Equiv.coe_mulRight]
 
 /-- The inverse of the twisting bijection sends the class of `g` to the class of `g * b⁻¹`. -/
 @[simp]
-theorem mulRightEquiv_symm_mk (b g : G) : (mulRightEquiv σ b).symm (mk σ g) = mk _ (g * b⁻¹) :=
-  (@TauCeti.MulAction.orbitRelQuotientCongr_symm_mk G G _
-    ((MulAut.conj b : G →* G).comp σ).twistedConjAction G G _ σ.twistedConjAction _ _ _ g).trans
-    (congrArg (mk _) (congrFun (Equiv.mulRight_symm_apply b) g))
+theorem mulRightEquiv_symm_mk (b g : G) :
+    (mulRightEquiv σ b).symm (mk σ g) = mk _ (g * b⁻¹) := by
+  simp only [← quotientMk_eq_mk, mulRightEquiv, TauCeti.MulAction.orbitRelQuotientCongr_symm_mk,
+    Equiv.mulRight_symm_apply]
 
 /-- The element `a * b` is `σ`-conjugate to `b` exactly when `a` is a value of the Lang map of
 the twisted endomorphism `x ↦ b * σ x * b⁻¹`. -/
