@@ -136,8 +136,8 @@ lemma rightZigzag_eq {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε :
   bicategory
 
 /-- The adjointified counit of isomorphisms `η : 𝟙 a ≅ f ≫ g` and `ε : g ≫ f ≅ 𝟙 b` is `ε`
-precomposed with `g` whiskered by the inverse of the right zigzag of `ε⁻¹` and `η⁻¹`, with all
-coherence maps explicit. -/
+precomposed with `g` whiskered by the right zigzag of `ε⁻¹` and `η⁻¹` (the inverse of the left
+zigzag of `η` and `ε`), with all coherence maps explicit. -/
 lemma adjointifyCounit_hom {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ≅ f ≫ g) (ε : g ≫ f ≅ 𝟙 b) :
     (adjointifyCounit η ε).hom =
       g ◁ ((ρ_ f).inv ≫ f ◁ ε.inv ≫ (α_ f g f).inv ≫ η.inv ▷ f ≫ (λ_ f).hom) ≫ ε.hom := by

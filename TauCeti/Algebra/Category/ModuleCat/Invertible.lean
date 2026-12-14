@@ -35,8 +35,7 @@ line-bundle classes on `Spec R` and `CommRing.Pic R`.
 An object of `ModuleCat.{u} R` is invertible for the tensor product, in the sense of
 `CategoryTheory.MonoidalCategory.IsInvertible`, exactly when its underlying module is invertible
 (`ModuleCat.isInvertible_iff`). For instance `ℤ/2` is not invertible over `ℤ`
-(`ModuleCat.not_isInvertible_zmod_two`): it has no nonzero linear form, so the contraction
-`(ℤ/2)ᵛ ⊗ ℤ/2 → ℤ` is not surjective.
+(`ModuleCat.not_isInvertible_zmod_two`): invertible modules are faithful, but `2` kills `ℤ/2`.
 
 ## Main declarations
 
@@ -92,18 +91,14 @@ theorem isInvertible_iff {R : Type u} [CommRing R] (M : ModuleCat.{u} R) :
   exact (TensorProduct.comm R M (Module.Dual R M) ≪≫ₗ
     Module.Invertible.linearEquiv R M).toModuleIso
 
-/-- The `ℤ`-module `ℤ/2` is not invertible: every linear form on it vanishes, so the contraction
-`(ℤ/2)ᵛ ⊗ ℤ/2 → ℤ` is zero. -/
+/-- The `ℤ`-module `ℤ/2` is not invertible: an invertible module is faithful, but `2` acts on
+`ℤ/2` as `0`. -/
 theorem not_isInvertible_zmod_two : ¬ IsInvertible (ModuleCat.of ℤ (ZMod 2)) := by
   rw [isInvertible_iff]
-  intro h
-  have hf (f : Module.Dual ℤ (ZMod 2)) (x : ZMod 2) : f x = 0 := by
-    have : (2 : ℤ) • f x = 0 := by
-      rw [← map_zsmul, show (2 : ℤ) • x = 0 by fin_cases x <;> decide, map_zero]
-    simpa using this
-  have h0 : contractLeft ℤ (ZMod 2) = 0 := TensorProduct.ext' fun f x ↦ by simp [hf]
-  obtain ⟨t, ht⟩ := h.bijective.2 1
-  simp [h0] at ht
+  intro _
+  have := FaithfulSMul.eq_of_smul_eq_smul (M := ℤ) (α := ZMod 2) (m₁ := 2) (m₂ := 0)
+    fun x ↦ by fin_cases x <;> decide
+  norm_num at this
 
 end ModuleCat
 

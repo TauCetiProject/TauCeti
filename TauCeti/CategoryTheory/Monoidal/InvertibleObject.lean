@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.Basic
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Closed
 public import TauCeti.CategoryTheory.Monoidal.Skeleton
 
 /-!
@@ -61,7 +62,7 @@ equivalences of Mathlib's bicategories, applied to the one-object bicategory of 
 `e₂` into the evaluation of an exact pairing of `X` with `Y` whose coevaluation is `e₁⁻¹`
 (`CategoryTheory.exactPairingOfIso`). In particular, in a closed monoidal category, Tau Ceti's
 `TauCeti.ihomUnitIso` applied to the pairing `exactPairingOfIso e₂ e₁` identifies the internal hom
-`(X ⟶[C] 𝟙_ C)` with the inverse `Y`.
+`(X ⟶[C] 𝟙_ C)` with the inverse `Y` (`CategoryTheory.ihomUnitIsoOfIso`).
 
 In a braided monoidal category, the endomorphisms of `X ⊗ X` of an invertible object `X` are the
 scalars `𝟙_ C ⟶ 𝟙_ C` acting on it, so the self-braiding `β_ X X` is the action of a unique scalar
@@ -79,6 +80,8 @@ scalar squares to the identity. In a derived category of modules with the Koszul
   `R`-linear equivalence.
 * `CategoryTheory.MonoidalCategory.IsInvertible`: invertible objects.
 * `CategoryTheory.exactPairingOfIso`: the exact pairing of an object with its tensor inverse.
+* `CategoryTheory.ihomUnitIsoOfIso`: in a closed monoidal category, `(X ⟶[C] 𝟙_ C) ≅ Y` for a
+  tensor inverse `Y` of `X`.
 * `CategoryTheory.MonoidalCategory.selfBraidingScalar`: the scalar by which the self-braiding of
   an invertible object acts.
 
@@ -368,9 +371,9 @@ variable {C : Type*} [Category* C] [MonoidalCategory C] {X Y : C}
 
 /-- **An object with a tensor inverse is dualizable.** Isomorphisms `e₁ : X ⊗ Y ≅ 𝟙_ C` and
 `e₂ : Y ⊗ X ≅ 𝟙_ C` give an exact pairing of `X` with `Y` whose coevaluation is `e₁⁻¹`. Its
-evaluation is `e₂` corrected by the inverse of the zigzag of `e₂⁻¹` and `e₁`, so that the zigzag
-identities hold; this is Mathlib's `CategoryTheory.Bicategory.adjointifyCounit` in the one-object
-bicategory of `C`.
+evaluation is `e₂` corrected by the zigzag of `e₂⁻¹` and `e₁` (the inverse of the zigzag of `e₁⁻¹`
+and `e₂`), so that the zigzag identities hold; this is Mathlib's
+`CategoryTheory.Bicategory.adjointifyCounit` in the one-object bicategory of `C`.
 
 Not an instance: `Y` and both isomorphisms are choices. -/
 @[instance_reducible]
@@ -403,12 +406,29 @@ theorem exactPairingOfIso_coevaluation (e₁ : X ⊗ Y ≅ 𝟙_ C) (e₂ : Y �
   (rfl)
 
 /-- The evaluation of the exact pairing of an object with its tensor inverse is `e₂`, corrected
-by the inverse of the zigzag of `e₂⁻¹` and `e₁`. -/
+by the zigzag of `e₂⁻¹` and `e₁` (the inverse of the zigzag of `e₁⁻¹` and `e₂`). -/
 @[simp]
 theorem exactPairingOfIso_evaluation (e₁ : X ⊗ Y ≅ 𝟙_ C) (e₂ : Y ⊗ X ≅ 𝟙_ C) :
     @ExactPairing.evaluation C _ _ X Y (exactPairingOfIso e₁ e₂) =
       Y ◁ ((ρ_ X).inv ≫ X ◁ e₂.inv ≫ (α_ X Y X).inv ≫ e₁.hom ▷ X ≫ (λ_ X).hom) ≫ e₂.hom :=
   (rfl)
+
+/-- In a closed monoidal category, the internal hom from an object with a tensor inverse into the
+unit is the inverse: Tau Ceti's `TauCeti.ihomUnitIso` for the exact pairing
+`exactPairingOfIso e₂ e₁` of `Y` with `X`. -/
+noncomputable def ihomUnitIsoOfIso (e₁ : X ⊗ Y ≅ 𝟙_ C) (e₂ : Y ⊗ X ≅ 𝟙_ C) [Closed X] :
+    (X ⟶[C] 𝟙_ C) ≅ Y :=
+  letI := exactPairingOfIso e₂ e₁
+  TauCeti.ihomUnitIso Y X
+
+/-- The comparison `Y ⟶ (X ⟶[C] 𝟙_ C)` is the transpose of the evaluation of the exact pairing
+`exactPairingOfIso e₂ e₁`. -/
+theorem ihomUnitIsoOfIso_inv (e₁ : X ⊗ Y ≅ 𝟙_ C) (e₂ : Y ⊗ X ≅ 𝟙_ C) [Closed X] :
+    (ihomUnitIsoOfIso e₁ e₂).inv =
+      MonoidalClosed.curry
+        (X ◁ ((ρ_ Y).inv ≫ Y ◁ e₁.inv ≫ (α_ Y X Y).inv ≫ e₂.hom ▷ Y ≫ (λ_ Y).hom) ≫ e₁.hom) :=
+  letI := exactPairingOfIso e₂ e₁
+  TauCeti.ihomUnitIso_inv Y X
 
 /-- An invertible object has a right dual: an exact pairing with some object. -/
 theorem MonoidalCategory.IsInvertible.nonempty_hasRightDual (X : C) [IsInvertible X] :
