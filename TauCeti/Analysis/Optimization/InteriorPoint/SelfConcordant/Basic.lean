@@ -52,7 +52,8 @@ On the real line the condition need only be checked in the direction `1`: a conv
 ## Main results
 
 * `TauCeti.SelfConcordantOn.fderiv_fderiv_self_nonneg`: the second derivative of a
-  self-concordant function is nonnegative in every direction.
+  self-concordant function is nonnegative in every direction;
+  `TauCeti.SelfConcordantOn.iteratedFDeriv_two_self_nonneg` is the `iteratedFDeriv` form.
 * `TauCeti.SelfConcordantOn.mono`: self-concordance restricts to open convex subsets.
 * `TauCeti.selfConcordantOn_iff_abs_deriv_deriv_deriv_le`: on the real line, self-concordance is
   `|f'''| ≤ 2 f'' ^ (3 / 2)`.
@@ -116,7 +117,9 @@ theorem fderiv_fderiv_self_nonneg (hf : SelfConcordantOn f U) {x : E} (hx : x �
     ((hf.contDiffOn.contDiffAt (hf.isOpen.mem_nhds hx)).eventually_differentiableAt (by norm_num)) v
 
 /-- The second iterated derivative of a self-concordant function is nonnegative on the diagonal
-`(v, v)`, for every direction `v`. -/
+`(v, v)`, for every direction `v`. This is `fderiv_fderiv_self_nonneg` in the `iteratedFDeriv`
+form of the field `abs_third_le`; use it to bound that field, and use `fderiv_fderiv_self_nonneg`
+for nested `fderiv` terms. -/
 theorem iteratedFDeriv_two_self_nonneg (hf : SelfConcordantOn f U) {x : E} (hx : x ∈ U) (v : E) :
     0 ≤ iteratedFDeriv ℝ 2 f x (fun _ ↦ v) := by
   rw [iteratedFDeriv_two_apply]
