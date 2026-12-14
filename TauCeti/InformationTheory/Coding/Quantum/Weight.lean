@@ -27,9 +27,8 @@ the Hamming weights of `a` and `b`: on one qubit, `X(1) Z(1)` has weight `1`.
 * `TauCeti.pauliWeight_eq_hammingNorm`: the weight is the Hamming weight of `i ↦ (a i, b i)`.
 * `TauCeti.pauliWeight_eq_zero_iff`, `TauCeti.pauliWeight_le_card`: the weight is zero exactly for
   the identity, and is at most the number of qubits.
-* `TauCeti.pauliWeight_add_le`, `TauCeti.exists_pauliOp_mul_pauliOp_eq_smul_and_pauliWeight_le_add`:
-  the weight of `X(a + a') Z(b + b')`, which is the product of `X(a) Z(b)` and `X(a') Z(b')` up
-  to a sign, is at most the sum of their weights.
+* `TauCeti.pauliWeight_add_le`: the weight of `X(a + a') Z(b + b')`, which is the product of
+  `X(a) Z(b)` and `X(a') Z(b')` up to a sign, is at most the sum of their weights.
 * `TauCeti.exists_pauliOp_eq_smul_mul_of_pauliWeight_le_add`: a Pauli operator of weight at most
   `t₁ + t₂` is, up to a sign, the product of one of weight at most `t₁` and one of weight at most
   `t₂`.
@@ -86,15 +85,6 @@ theorem pauliWeight_add_le (a b a' b' : ι → ZMod 2) :
     pauliWeight (a + a') (b + b') ≤ pauliWeight a b + pauliWeight a' b' := by
   simpa only [pauliWeight_eq_hammingNorm, Pi.add_def, Prod.mk_add_mk] using
     hammingNorm_add_le (fun i ↦ (a i, b i)) fun i ↦ (a' i, b' i)
-
-/-- The product of `X(a) Z(b)` and `X(a') Z(b')` is, up to a sign, a Pauli operator whose weight
-is at most the sum of the weights of the two factors. -/
-theorem exists_pauliOp_mul_pauliOp_eq_smul_and_pauliWeight_le_add [DecidableEq ι]
-    (a b a' b' : ι → ZMod 2) :
-    ∃ a'' b'' : ι → ZMod 2,
-      pauliOp a b * pauliOp a' b' = (-1 : ℂ) ^ (b ⬝ᵥ a').val • pauliOp a'' b'' ∧
-      pauliWeight a'' b'' ≤ pauliWeight a b + pauliWeight a' b' :=
-  ⟨a + a', b + b', pauliOp_mul_pauliOp a b a' b', pauliWeight_add_le a b a' b'⟩
 
 /-- If the weight of `X(a) Z(b)` is at most `t₁ + t₂`, then `a = a₁ + a₂` and `b = b₁ + b₂` with
 `X(a₁) Z(b₁)` of weight at most `t₁` and `X(a₂) Z(b₂)` of weight at most `t₂`. -/
