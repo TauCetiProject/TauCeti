@@ -351,8 +351,8 @@ private theorem exists_map_eq_upper_of_a_eq_zero {x : Octonion K} (ha : x.a = 0)
   have huw : u ⬝ᵥ x.w = 0 := by
     rw [smul_dotProduct, dotProduct_comm, dot_cross_self, smul_zero]
   have hux : u ⨯₃ x.v = -x.w := by
-    rw [LinearMap.map_smul₂, cross_cross_eq_smul_sub_smul, dotProduct_comm x.w, hvw, zero_smul,
-      sub_zero, single_one_dotProduct, smul_smul, neg_mul, inv_mul_cancel₀ hi, neg_one_smul]
+    -- `(eᵢ ⨯₃ x.w) ⨯₃ x.v = (x.v ⬝ᵥ x.w) • eᵢ - x.v i • x.w`, whose first term vanishes.
+    simp [u, cross_cross_eq_smul_sub_smul, dotProduct_comm x.w, hvw, smul_smul, inv_mul_cancel₀ hi]
   refine ⟨upperAut u, ?_⟩
   ext <;> simp [ha, hb, huw, hux]
 
@@ -361,25 +361,13 @@ private theorem exists_map_eq_upper_of_a_eq_zero {x : Octonion K} (ha : x.a = 0)
 private theorem exists_map_upper_eq_upper {v : Fin 3 → K} (hv : v ≠ 0) :
     ∃ g : automorphismGroup K (Octonion K),
       (g : Octonion K ≃ₗ[K] Octonion K) ⟨0, 0, v, 0⟩ = ⟨0, 0, Pi.single 0 1, 0⟩ := by
-  obtain ⟨g, hg⟩ := exists_smul_eq_of_ne_zero hv
-    (Pi.single_ne_zero_iff.2 one_ne_zero : (Pi.single 0 1 : Fin 3 → K) ≠ 0)
-  rw [Units.smul_def, Matrix.smul_eq_mulVec] at hg
-  -- Correct the determinant of `g` on the second coordinate, which `e₀` does not see.
-  have hd : (g : Matrix (Fin 3) (Fin 3) K).det ≠ 0 := by
-    rw [← GeneralLinearGroup.val_det_apply]
-    exact Units.ne_zero _
-  let A : SpecialLinearGroup (Fin 3) K :=
-    ⟨diagonal ![1, (g : Matrix (Fin 3) (Fin 3) K).det⁻¹, 1] * g, by
-      rw [det_mul, det_diagonal, Fin.prod_univ_three]
-      simp [hd]⟩
-  refine ⟨specialLinearAut A, ?_⟩
-  refine Octonion.ext ?_ ?_ ?_ ?_
+  obtain ⟨A, hA⟩ := exists_specialLinearGroup_smul_eq_of_ne_zero (n := Fin 3) (by simp) hv
+    (Pi.single_ne_zero_iff.2 one_ne_zero)
+  refine ⟨specialLinearAut A, Octonion.ext ?_ ?_ ?_ ?_⟩
   · rw [specialLinearAut_apply_a]
   · rw [specialLinearAut_apply_b]
-  · rw [specialLinearAut_apply_v]
-    simp [A, ← mulVec_mulVec, hg]
-  · rw [specialLinearAut_apply_w]
-    simp
+  · rw [specialLinearAut_apply_v, ← smul_eq_mulVec, ← SpecialLinearGroup.smul_def, hA]
+  · rw [specialLinearAut_apply_w, mulVec_zero]
 
 /-- An octonion `x ≠ 0` with vanishing diagonal and `x.v ⬝ᵥ x.w = 0` is moved to
 `⟨0, 0, e₀, 0⟩`. When `x.v = 0`, the pinned involution first moves `x = ⟨0, 0, 0, x.w⟩` to an upper
@@ -530,14 +518,20 @@ private theorem exists_map_eq_span_upper_lower_of_upper_mem {P : Submodule K (Oc
     exact ⟨⟨u, hu, hgu⟩, ⟨_, hwP, hgw⟩⟩
   · rw [finrank_span_upper_lower, LinearEquiv.finrank_map_eq, h2]
 
+/-- Mapping a submodule along a product of automorphisms maps it along each factor in turn. -/
+private theorem map_coe_mul (h g : automorphismGroup K (Octonion K))
+    (W : Submodule K (Octonion K)) :
+    W.map ((h * g : automorphismGroup K (Octonion K)) : Octonion K →ₗ[K] Octonion K) =
+      (W.map (g : Octonion K →ₗ[K] Octonion K)).map (h : Octonion K →ₗ[K] Octonion K) := by
+  rw [Subgroup.coe_mul, LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp,
+    Submodule.map_comp]
+
 /-- Two submodules moved onto the same submodule `S` are conjugate. -/
 private theorem map_inv_mul_eq {W W' S : Submodule K (Octonion K)}
     {g g' : automorphismGroup K (Octonion K)} (h : W.map (g : Octonion K →ₗ[K] Octonion K) = S)
     (h' : W'.map (g' : Octonion K →ₗ[K] Octonion K) = S) :
     W.map ((g'⁻¹ * g : automorphismGroup K (Octonion K)) : Octonion K →ₗ[K] Octonion K) = W' := by
-  rw [Subgroup.coe_mul, LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp,
-    Submodule.map_comp, h, ← h', ← Submodule.map_comp, ← Module.End.mul_eq_comp,
-    ← LinearEquiv.coe_toLinearMap_mul, ← Subgroup.coe_mul, inv_mul_cancel]
+  rw [map_coe_mul, h, ← h', ← map_coe_mul, inv_mul_cancel]
   exact Submodule.map_id W'
 
 /-- A null line is moved onto the line through `⟨0, 0, e₀, 0⟩`. -/
@@ -567,11 +561,9 @@ private theorem IsNullSubspace.exists_map_eq_span_upper_and_map_eq_span_upper_lo
   obtain ⟨h, hhu, hh⟩ := exists_map_eq_span_upper_lower_of_upper_mem
     (hP.map_of_mem_automorphismGroup g.property) (by rw [LinearEquiv.finrank_map_eq, h2]) hu
   refine ⟨h * g, ?_, ?_⟩
-  · rw [Subgroup.coe_mul, LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp,
-      Submodule.map_comp, hg, Submodule.map_span, Set.image_singleton,
-      LinearEquiv.coe_toLinearMap, hhu]
-  · rw [Subgroup.coe_mul, LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp,
-      Submodule.map_comp, hh]
+  · rw [map_coe_mul, hg, Submodule.map_span, Set.image_singleton, LinearEquiv.coe_toLinearMap,
+      hhu]
+  · rw [map_coe_mul, hh]
 
 /-- A null plane is moved onto the span of `⟨0, 0, e₀, 0⟩` and `⟨0, 0, 0, e₁⟩`. -/
 private theorem IsNullSubspace.exists_map_eq_span_upper_lower {P : Submodule K (Octonion K)}
