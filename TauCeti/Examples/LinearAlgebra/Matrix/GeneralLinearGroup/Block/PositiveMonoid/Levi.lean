@@ -109,7 +109,7 @@ theorem coe_siegelElement_eq :
       blockCocharacter threeBlocks ϖ ![1, 0, 0] := by
   rw [blockCocharacter_def]
   exact (blockCocharacter_def ϖ siegelExponent).trans
-    (congrArg diagGL (funext fun i ↦ by fin_cases i <;> rfl))
+    (congrArg GeneralLinearGroup.diagonal (funext fun i ↦ by fin_cases i <;> rfl))
 
 omit [IsFractionRing O L] in
 theorem siegelElement_mem_threeBlocks :

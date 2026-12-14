@@ -101,7 +101,7 @@ protected theorem map_pow_le_pow {B : Type*} [Semiring B] [Algebra R B]
     {M : Submodule R A} {N : Submodule R B} (f : A →ₐ[R] B) (hf : M.map f.toLinearMap ≤ N)
     (n : ℕ) : (M ^ n).map f.toLinearMap ≤ N ^ n := by
   rw [Submodule.map_pow]
-  exact pow_le_pow_left' hf n
+  exact pow_le_pow_left hf n
 
 /-- Elementwise form of `Submodule.map_pow_le_pow`: if an algebra homomorphism maps `M` into `N`,
 it maps every element of `M ^ n` into `N ^ n`. -/

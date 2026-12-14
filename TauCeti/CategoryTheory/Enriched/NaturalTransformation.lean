@@ -200,6 +200,25 @@ theorem comp_eHomWhiskerLeft_inv_eq_comp_eHomWhiskerRight_inv
     _ = gMap ≫ eHomWhiskerLeft V GX (inv aY) := by
       rw [IsIso.inv_hom_id, eHomWhiskerRight_id, Category.comp_id]
 
+omit [BraidedCategory V] in
+/-- The inverse whole-hom square for the ordinary category obtained by forgetting enrichment.
+This names the definitional identification of its hom objects with the original enriched hom
+objects, so callers do not have to rely on elaborator-only unification through
+`ForgetEnrichment`. -/
+theorem comp_eHomWhiskerLeft_inv_eq_comp_eHomWhiskerRight_inv_forgetEnrichment
+    {E : Type u₂} [EnrichedCategory V E]
+    {FX GX FY GY : E} {M : V}
+    (fMap : M ⟶ FX ⟶[V] FY) (gMap : M ⟶ GX ⟶[V] GY)
+    (aX : ForgetEnrichment.of V FX ⟶ ForgetEnrichment.of V GX)
+    (aY : ForgetEnrichment.of V FY ⟶ ForgetEnrichment.of V GY)
+    [IsIso aX] [IsIso aY]
+    (h : fMap ≫ eHomWhiskerLeft V (ForgetEnrichment.of V FX) aY =
+      gMap ≫ eHomWhiskerRight V aX (ForgetEnrichment.of V GY)) :
+    gMap ≫ eHomWhiskerLeft V (ForgetEnrichment.of V GX) (inv aY) =
+      fMap ≫ eHomWhiskerRight V (inv aX) (ForgetEnrichment.of V FY) := by
+  exact comp_eHomWhiskerLeft_inv_eq_comp_eHomWhiskerRight_inv (V := V)
+    fMap gMap aX aY h
+
 namespace UnitGradedNatTrans
 
 /-- Composition of graded natural transformations at the monoidal unit. -/

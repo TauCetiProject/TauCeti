@@ -168,12 +168,6 @@ private theorem continuous_apply_endChart_mk_zero_family {Λ : Type*} [Topologic
     ((contDiff_endChart q 0).continuous.comp (by fun_prop))
     fun _ ↦ endChart_mem_thricePuncturedSphereReal (by simp [Puncture.endSign_eq_one hq])
 
-/-- The loop of `u` along the circle of an end at height `0` is continuous. -/
-private theorem continuous_apply_endChart_mk_zero (hu : ContinuousOn u thricePuncturedSphereReal)
-    {q : Puncture} (hq : q ≠ .inf) : Continuous fun t : ℝ ↦ u (endChart q (0, t)) :=
-  (continuous_apply_endChart_mk_zero_family (v := fun _ ↦ u) (continuousOn_unit_family hu)
-    hq).comp (Continuous.prodMk_right ())
-
 /-- The **loop of an input end at height `0`**: for an input end `q` of the pair of pants and a
 map `u` continuous on the pair of pants, the loop `t ↦ u(φ_q(0, t))` of `u` along the circle of
 radius `1/2` about the puncture `q`, based at the image of `1/2`, where the two input circles
@@ -181,7 +175,8 @@ touch. -/
 def pairOfPantsInputLoop (hu : ContinuousOn u thricePuncturedSphereReal) {q : Puncture}
     (hq : q ≠ .inf) : Path (u (1 / 2, 0)) (u (1 / 2, 0)) where
   toFun t := u (endChart q (0, t))
-  continuous_toFun := (continuous_apply_endChart_mk_zero hu hq).comp continuous_subtypeVal
+  continuous_toFun :=
+    (continuous_apply_endChart_of_nonneg hu hq le_rfl).comp continuous_subtypeVal
   source' := by simp [endChart_mk_zero_zero hq]
   target' := by simpa [endChart_mk_zero_zero hq] using congrArg u (endChart_add_one q 0 0)
 
@@ -233,7 +228,7 @@ private theorem tendsto_inputEndMap_atTop (hu : ContinuousOn u thricePuncturedSp
     {q : Puncture} (hq : q ≠ .inf) (t : I) :
     Tendsto (inputEndMap u q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (pairOfPantsInputLoop hu hq t)) :=
   (tendsto_inputEndMap_atTop_family (l := (⊤ : Filter Unit)) (v := fun _ ↦ u)
-    (((continuous_apply_endChart_mk_zero hu hq).tendsto (t : ℝ)).comp tendsto_snd)).comp
+    (((continuous_apply_endChart_of_nonneg hu hq le_rfl).tendsto (t : ℝ)).comp tendsto_snd)).comp
       ((tendsto_top (f := fun _ : ℝ × ℝ ↦ ())).prodMk tendsto_id)
 
 /-- The loops of the half-cylinders of an input end of a family of maps `v z` converge, as

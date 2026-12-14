@@ -16,7 +16,8 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 # Multiplicativity of the `U_t` operators at pro-`p` Iwahori level
 
 Let `K` be a valued field with valuation subring `A` and let `I₁ ⊆ GL_m(K)` be the image of the
-pro-`p` Iwahori subgroup `TauCeti.iwahoriOne m A`. A diagonal matrix `diagGL t` (`t : m → Kˣ`) is
+pro-`p` Iwahori subgroup `TauCeti.iwahoriOne m A`. A diagonal matrix `GeneralLinearGroup.diagonal t`
+(`t : m → Kˣ`) is
 *dominant* if its diagonal entries have weakly increasing multiplicative valuations along the index
 order: `i ≤ j → A.valuation (t i) ≤ A.valuation (t j)`. These form the submonoid
 `A.valuation.dominantDiagSubmonoid m ⊆ GL_m(K)`.
@@ -73,7 +74,8 @@ variable {R K Γ₀ V : Type*} [CommRing R] [Field K] [LinearOrderedCommGroupWit
 
 /-- For a smooth `R`-linear representation `ρ` of `GL_m(K)` such that the pro-`p` Iwahori
 subgroup `I₁` is compact with pro-order invertible in `R`, this is the monoid homomorphism from
-dominant diagonal matrices (those `diagGL t` with weakly increasing multiplicative valuations
+dominant diagonal matrices (those `GeneralLinearGroup.diagonal t` with weakly increasing
+multiplicative valuations
 `i ≤ j → A.valuation (t i) ≤ A.valuation (t j)`) to `R`-linear endomorphisms of `V^{I₁}`, sending
 `t` to `U_t`. -/
 noncomputable def iwahoriUOperatorHom (ρ : Representation R (GL m K) V) [IsSmooth ρ]
@@ -162,9 +164,10 @@ theorem uOperator_diagGL_uOperator_diagGL_apply (ρ : Representation R (GL m K) 
     {v : V} (hv : v ∈ invariants (ρ.comp
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
-    ρ.uOperator _ hI (TauCeti.diagGL t) (ρ.uOperator _ hI (TauCeti.diagGL t') v) =
-      ρ.uOperator _ hI (TauCeti.diagGL (t * t')) v := by
-  rw [map_mul TauCeti.diagGL]
+    ρ.uOperator _ hI (GeneralLinearGroup.diagonal t) (ρ.uOperator _ hI
+        (GeneralLinearGroup.diagonal t') v) =
+      ρ.uOperator _ hI (GeneralLinearGroup.diagonal (t * t')) v := by
+  rw [map_mul GeneralLinearGroup.diagonal]
   exact ρ.uOperator_uOperator_apply _ hI (fun c hc ↦ by
     obtain ⟨a, b, hcab, ha, hb⟩ :=
       (Valued.v (R := K)).valuationSubring.exists_map_iwahoriOne_split hc
@@ -190,13 +193,13 @@ theorem doubleCosetOperator_diagGL_apply_eq_prod_relIndex_smul_uOperator
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
     ρ.doubleCosetOperator ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-        (GeneralLinearGroup.map (algebraMap _ K))) (TauCeti.diagGL t) v =
+        (GeneralLinearGroup.map (algebraMap _ K))) (GeneralLinearGroup.diagonal t) v =
       (∏ p : {p : m × m // p.1 < p.2},
         ((Valued.v (R := K)).valuationSubring.valuation.leAddSubgroup
           ((Valued.v (R := K)).valuationSubring.valuation
             ((t p.val.1 : K) / t p.val.2))).relIndex
           (Valued.v (R := K)).valuationSubring.toSubring.toAddSubgroup) •
-        ρ.uOperator _ hI (TauCeti.diagGL t) v := by
+        ρ.uOperator _ hI (GeneralLinearGroup.diagonal t) v := by
   rw [ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator _ hI
       (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hv,
     TauCeti.relIndex_toConjAct_diagGL_smul_map_iwahoriOne _ ht]
@@ -225,23 +228,25 @@ theorem doubleCosetOperator_diagGL_ite_apply (P : m → Prop) [DecidablePred P]
     (hP : ∀ ⦃a b : m⦄, a ≤ b → P b → P a) :
     ρ.doubleCosetOperator ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)))
-        (TauCeti.diagGL fun i : m ↦ if P i then ϖ else 1) v =
+        (GeneralLinearGroup.diagonal fun i : m ↦ if P i then ϖ else 1) v =
       (Nat.card (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring) ^
         (Fintype.card {i : m // P i} * Fintype.card {i : m // ¬P i})) •
-        ρ.uOperator _ hI (TauCeti.diagGL fun i : m ↦ if P i then ϖ else 1) v := by
+        ρ.uOperator _ hI (GeneralLinearGroup.diagonal fun i : m ↦ if P i then ϖ else 1) v := by
   rw [ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator _ hI
       (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hv,
     ValuationSubring.relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne _ hϖ_lt hϖ_max P hP]
 
-/-- On `I₁`-invariants (`[OrderBot m]`), the double-coset operator of `diagGL (Pi.mulSingle ⊥ ϖ)`
-(`ϖ` a uniformizer of `𝒪`) equals `q ^ (Fintype.card m - 1) • U_{diagGL (Pi.mulSingle ⊥ ϖ)}`. -/
+/-- On `I₁`-invariants (`[OrderBot m]`), the double-coset operator of
+`GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)`
+(`ϖ` a uniformizer of `𝒪`) equals
+`q ^ (Fintype.card m - 1) • U_{GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)}`. -/
 theorem doubleCosetOperator_diagGL_mulSingle_bot_apply [OrderBot m] :
     ρ.doubleCosetOperator ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)))
-        (TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ)) v =
+        (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ)) v =
       (Nat.card (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring) ^
         (Fintype.card m - 1)) •
-        ρ.uOperator _ hI (TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ)) v := by
+        ρ.uOperator _ hI (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ)) v := by
   rw [ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator _ hI
       (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hv,
     ValuationSubring.relIndex_toConjAct_diagGL_mulSingle_bot_smul_map_iwahoriOne _ hϖ_lt hϖ_max]

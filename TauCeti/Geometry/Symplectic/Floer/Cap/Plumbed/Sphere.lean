@@ -98,7 +98,9 @@ here.
 * `TauCeti.Floer.plumbedReceivingMap_eq_of_le`, `TauCeti.Floer.plumbedInsertedMap_eq_of_le`,
   `TauCeti.Floer.plumbedReceivingMap_endChart_of_le`,
   `TauCeti.Floer.plumbedInsertedMap_endChart_of_le`: the two halves are `u` and `u ∘ ψ` off the
-  clamp annuli, and beyond the middle circle they take the values of `u` on it.
+  clamp annuli, and beyond the middle circle they take the values of `u` on it. In particular the
+  receiving half is `u` at the points of the pair of pants of height at most `0` on the end `q`
+  (`TauCeti.Floer.plumbedReceivingMap_eq_of_fst_positiveEndCoord_nonpos`).
 * `SphericalCapClass.vsub_glue₃_plumbedSphereHomLeft_eq_productClass_add_productClass`,
   `SphericalCapClass.vsub_glue₃_plumbedSphereHomRight_eq_productClass_add_productClass`:
   the class of the map is the sum of the classes of its two halves.
@@ -170,6 +172,23 @@ theorem plumbedReceivingMap_eq_of_le {z : ℝ × ℝ}
     ContinuousLinearEquiv.apply_symm_apply]
 
 omit [TopologicalSpace X] in
+/-- **The receiving half is `u` off the end `q`**: it agrees with `u` at every point lying at height
+at most `0` on the end `q`, such as the points of the core, of the output end and of the other
+input end of the pair of pants. -/
+theorem plumbedReceivingMap_eq_of_fst_positiveEndCoord_nonpos (hq : q ≠ inf) (hL : 2 ≤ L)
+    {z : ℝ × ℝ} (h : (positiveEndCoord q z).1 ≤ 0) : plumbedReceivingMap q L u z = u z := by
+  by_cases hc : Complex.equivRealProdCLM.symm z = q.endCenter
+  · -- The radial clamp fixes its center.
+    rw [plumbedReceivingMap_apply, TauCeti.Complex.realChart_apply, hc, radialClamp_self, ← hc,
+      ContinuousLinearEquiv.apply_symm_apply]
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at h
+  have h₁ := (re_endCoord_le_iff hq hc).1 h
+  have h₂ := endRadius_le_half hq (x := L / 2 - 1) (by linarith)
+  refine plumbedReceivingMap_eq_of_le ?_
+  simp only [mul_zero, neg_zero, Real.exp_zero] at h₁
+  linarith
+
+omit [TopologicalSpace X] in
 /-- **The receiving half beyond the middle circle**: at the height `s ≥ L/2` of the end `q` it
 takes the value of `u` at the height `L/2`, at the same angle. -/
 theorem plumbedReceivingMap_endChart_of_le {s : ℝ} (hs : L / 2 ≤ s) (t : ℝ) :
@@ -234,6 +253,15 @@ private theorem endChart_mem_plumbedSphere (hq : q ≠ inf) (hL : 0 < L) (t : �
     (mem_thricePuncturedSphereReal_iff.1 (endChart_mem_thricePuncturedSphereReal
       (by rw [endSign_eq_one hq, one_mul]; linarith)))
     (by rw [re_endCoord_endChart, endSign_eq_one hq, one_mul])
+
+/-- A map continuous on the pair of pants is continuous on the plumbed four-punctured sphere
+`ℂ ∖ {0, 1, ψ(1)}`, so it has the two halves, the neck loop and the seamed pairs of pants of this
+file. -/
+theorem continuousOn_plumbedSphere_of_thricePuncturedSphereReal (q : Puncture) (L : ℝ)
+    (hu : ContinuousOn u thricePuncturedSphereReal) :
+    ContinuousOn u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} :=
+  hu.mono fun _ hz ↦ mem_thricePuncturedSphereReal_iff.2 hz.1
 
 variable (hu : ContinuousOn u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
   Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})

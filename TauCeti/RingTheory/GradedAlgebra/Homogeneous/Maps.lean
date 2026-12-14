@@ -255,9 +255,9 @@ theorem irrelevant_le_map_baseChangeMap :
     | add y z hy hz => simpa only [map_add, Submodule.coe_add] using add_mem hy hz
     | tmul s a =>
       rw [HomogeneousIdeal.toIdeal_map]
-      have ha := Ideal.mem_map_of_mem (baseChangeMap S 𝒜)
+      have ha := Ideal.mem_map_of_mem (baseChangeMap S 𝒜 : A →+* S ⊗[R] A)
         (mem_irrelevant_of_mem 𝒜 hn a.property)
-      simpa only [Submodule.coe_toBaseChange_tmul, baseChangeMap_apply,
+      simpa only [Submodule.coe_toBaseChange_tmul, RingHom.coe_coe, baseChangeMap_apply,
         Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one] using
         Ideal.mul_mem_left _ (s ⊗ₜ[R] (1 : A)) ha
   -- `irrelevant_le` presents membership in the additive submonoid; the tensor induction
