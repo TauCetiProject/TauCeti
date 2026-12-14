@@ -428,6 +428,7 @@ theorem binomialSmoothingSeries_one (hr : IsUnit (algebraMap R A 1)) :
 
 /-- At the exponent `-1`, where `q_(-1) = -(1 + X)⁻¹`, the binomial smoothing series is the
 constant `-1`. -/
+@[simp]
 theorem binomialSmoothingSeries_neg_one (hr : IsUnit (algebraMap R A (-1))) :
     binomialSmoothingSeries (-1 : R) hr = -1 := by
   rw [eq_comm, eq_binomialSmoothingSeries_iff]
@@ -439,6 +440,7 @@ theorem binomialSmoothingSeries_neg_one (hr : IsUnit (algebraMap R A (-1))) :
   linear_combination (-X - 1) * hq - hB
 
 /-- At a natural exponent, the binomial smoothing series is the smoothing series. -/
+@[simp]
 theorem binomialSmoothingSeries_natCast (a : ℕ) (ha : IsUnit (algebraMap R A a)) :
     binomialSmoothingSeries (a : R) ha = smoothingSeries a (by simpa using ha) := by
   rw [eq_smoothingSeries_iff, ← binomialCyclotomicSeries_natCast (R := R),
@@ -489,16 +491,15 @@ It determines the coefficients of `F_a` one at a time, dividing only by the unit
 theorem natCast_mul_coeff_smoothingSeries (a : ℕ) (ha : IsUnit (a : R)) (n : ℕ) :
     (a : R) * coeff n (smoothingSeries a ha) = (a.choose (n + 2) : R) -
       ∑ i ∈ range n, (a.choose (n - i + 1) : R) * coeff i (smoothingSeries a ha) := by
-  rw [← binomialSmoothingSeries_natCast (R := ℤ) a (by simpa using ha)]
-  simpa [Ring.choose_natCast] using
-    algebraMap_mul_coeff_binomialSmoothingSeries (R := ℤ) (a : ℤ) (by simpa using ha) n
+  have h := algebraMap_mul_coeff_binomialSmoothingSeries (R := ℤ) (a : ℤ) (by simpa using ha) n
+  simpa [Ring.choose_natCast] using h
 
 /-- The constant coefficient of the smoothing series satisfies `2 F_a[0] = a - 1`, with no
 division by `2`. -/
 theorem two_mul_constantCoeff_smoothingSeries (a : ℕ) (ha : IsUnit (a : R)) :
     2 * constantCoeff (smoothingSeries a ha) = a - 1 := by
-  rw [← binomialSmoothingSeries_natCast (R := ℤ) a (by simpa using ha)]
-  simpa using two_mul_constantCoeff_binomialSmoothingSeries (R := ℤ) (a : ℤ) (by simpa using ha)
+  have h := two_mul_constantCoeff_binomialSmoothingSeries (R := ℤ) (a : ℤ) (by simpa using ha)
+  simpa using h
 
 /-- When `2` is a unit, the constant coefficient of the smoothing series is `(a - 1) / 2`. -/
 theorem constantCoeff_smoothingSeries_of_isUnit_two (a : ℕ) (ha : IsUnit (a : R))

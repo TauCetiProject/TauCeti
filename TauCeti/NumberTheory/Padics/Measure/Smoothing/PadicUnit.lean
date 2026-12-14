@@ -43,17 +43,17 @@ common Bernoulli factor.
 
 ## Main definitions
 
-* `TauCeti.padicSmoothedMeasure u`: the smoothed Bernoulli measure of `u ∈ ℤ_pˣ`.
+* `Units.padicSmoothedMeasure u`: the smoothed Bernoulli measure of `u ∈ ℤ_pˣ`.
 
 ## Main results
 
-* `TauCeti.eq_padicSmoothedMeasure_iff`: `μ_u` is the unique integral measure whose Amice
+* `Units.eq_padicSmoothedMeasure_iff`: `μ_u` is the unique integral measure whose Amice
   transform `A` satisfies `T q_u A = q_u - u`.
-* `TauCeti.X_mul_cyclotomicSeries_mul_amiceTransform_padicSmoothedMeasure`: agreement with
+* `Units.X_mul_cyclotomicSeries_mul_amiceTransform_padicSmoothedMeasure`: agreement with
   the natural-parameter smoothing equation.
-* `TauCeti.two_mul_padicSmoothedMeasure_apply_one`: the mass `(u - 1) / 2`.
-* `TauCeti.ordinaryMoment_padicSmoothedMeasure`: the moments.
-* `TauCeti.padicSmoothedMeasure_mul`: the cocycle `μ_(u v) = μ_u + u σ_u μ_v`.
+* `Units.two_mul_padicSmoothedMeasure_apply_one`: the mass `(u - 1) / 2`.
+* `Units.ordinaryMoment_padicSmoothedMeasure`: the moments.
+* `Units.padicSmoothedMeasure_mul`: the cocycle `μ_(u v) = μ_u + u σ_u μ_v`.
 
 ## References
 
@@ -68,15 +68,15 @@ open scoped AbstractMeasure
 
 variable {p : ℕ} [Fact p.Prime]
 
-namespace TauCeti
+namespace Units
 
-open AbstractMeasure
+open AbstractMeasure TauCeti
 
 /-- The **smoothed Bernoulli measure of a `p`-adic unit** `u`: the integral measure `μ_u` on `ℤ_p`
 whose Amice transform is the binomial smoothing series `F_u`, the solution of `T q_u F_u = q_u - u`
-for `q_u = ((1 + T) ^ u - 1) / T` (`TauCeti.eq_padicSmoothedMeasure_iff`). At a natural
+for `q_u = ((1 + T) ^ u - 1) / T` (`Units.eq_padicSmoothedMeasure_iff`). At a natural
 unit `a` it is the smoothed Bernoulli measure `μ_a` with Amice transform `F_a`
-(`TauCeti.X_mul_cyclotomicSeries_mul_amiceTransform_padicSmoothedMeasure`). -/
+(`Units.X_mul_cyclotomicSeries_mul_amiceTransform_padicSmoothedMeasure`). -/
 def padicSmoothedMeasure (u : ℤ_[p]ˣ) : D(ℤ_[p], ℤ_[p]) :=
   invTransform (binomialSmoothingSeries (u : ℤ_[p]) (by simp))
 
@@ -130,27 +130,29 @@ theorem padicSmoothedMeasure_one : padicSmoothedMeasure (1 : ℤ_[p]ˣ) = 0 := b
 
 /-- At the unit `-1` the smoothed Bernoulli measure is `-δ_0`: its Amice transform is the constant
 `F_(-1) = -1`. -/
+@[simp]
 theorem padicSmoothedMeasure_neg_one : padicSmoothedMeasure (-1 : ℤ_[p]ˣ) = -dirac ℤ_[p] 0 := by
   refine injective_amiceTransform ?_
   rw [amiceTransform_padicSmoothedMeasure, map_neg, amiceTransform_dirac, binomialSeries_zero]
-  simpa using binomialSmoothingSeries_neg_one (R := ℤ_[p]) (A := ℤ_[p]) (by simp)
+  simp
 
 /-- **The cocycle of the smoothed Bernoulli measures**: `μ_(u v) = μ_u + u σ_u μ_v`, where `σ_u`
 is the pushforward by multiplication by `u`. -/
 theorem padicSmoothedMeasure_mul (u v : ℤ_[p]ˣ) :
     padicSmoothedMeasure (u * v) = padicSmoothedMeasure u +
-      (u : ℤ_[p]) • map (ContinuousMap.mulLeft (u : ℤ_[p])) (padicSmoothedMeasure v) := by
+      (u : ℤ_[p]) •
+        AbstractMeasure.map (ContinuousMap.mulLeft (u : ℤ_[p])) (padicSmoothedMeasure v) := by
   refine injective_amiceTransform ?_
   simp only [map_add, map_smul, amiceTransform_map_mulLeft, amiceTransform_padicSmoothedMeasure,
     Units.val_mul]
   rw [binomialSmoothingSeries_mul (by simp) (by simp), Algebra.algebraMap_self, RingHom.id_apply,
     smul_eq_C_mul]
 
-end TauCeti
+end Units
 
 section Examples
 
-open TauCeti
+open Units
 
 /-- At `p = 3` the units `2` and `4` give first moments `μ_2(x) = -1/4`, `μ_4(x) = -5/4` and
 `μ_8(x) = -21/4`. These match the cocycle `μ_8 = μ_2 + 2 σ_2 μ_4` at the test `x`, where `σ_2`
