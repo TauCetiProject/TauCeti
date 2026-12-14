@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.DualLine
-public import TauCeti.LinearAlgebra.Orientation.Basic
 
 /-!
 # Orientation lines along linear equivalences
