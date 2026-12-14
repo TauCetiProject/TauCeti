@@ -23,8 +23,8 @@ divides it by the idele norm of the idele `(det a_∞, det a_f)`, as for adelic 
   matrix `(a_∞, a_f)` is the idele `(det a_∞, det a_f)`, over any Dedekind domain.
 * `TauCeti.adelicVectorEquiv_symm_mulVec`: an adelic matrix `g` acts on the pairs by its
   components `(g_∞, g_f)`, over any Dedekind domain.
-* `MeasureTheory.Measure.map_prodMap_mulVec_addHaar`: `ν ∘ (a_∞, a_f)⁻¹ = |det a|⁻¹ ν`.
-* `MeasureTheory.Measure.integral_comp_prodMap_mulVec`:
+* `MeasureTheory.Measure.map_prodMap_mulVec_addHaar_adeleRing`: `ν ∘ (a_∞, a_f)⁻¹ = |det a|⁻¹ ν`.
+* `MeasureTheory.Measure.integral_comp_prodMap_mulVec_adeleRing`:
   `∫ f(a_∞ x_∞, a_f x_f) dν(x) = |det a|⁻¹ ∫ f dν` for every `f`.
 
 ## References
@@ -87,11 +87,12 @@ theorem adelicVectorEquiv_symm_mulVec (g : GL ι (InfiniteAdeleRing K × FiniteA
     funext (adelicVectorEquiv_symm_apply_fst v)
   have h₂ : ((adelicVectorEquiv R K ι).symm v).2 = Prod.snd ∘ v :=
     funext (adelicVectorEquiv_symm_apply_snd v)
+  -- Each component is `RingHom.map_mulVec` for the projection of `AdeleRing R K` onto it.
   refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_)
-  · rw [adelicVectorEquiv_symm_apply_fst, Prod.map_fst, h₁, Units.coe_map, MonoidHom.coe_ofClass,
-      RingHom.mapMatrix_apply, ← RingHom.coe_fst, ← RingHom.map_mulVec]
-  · rw [adelicVectorEquiv_symm_apply_snd, Prod.map_snd, h₂, Units.coe_map, MonoidHom.coe_ofClass,
-      RingHom.mapMatrix_apply, ← RingHom.coe_snd, ← RingHom.map_mulVec]
+  · simpa [h₁] using RingHom.map_mulVec (RingHom.fst (InfiniteAdeleRing K) (FiniteAdeleRing R K))
+      (g : Matrix ι ι (InfiniteAdeleRing K × FiniteAdeleRing R K)) v i
+  · simpa [h₂] using RingHom.map_mulVec (RingHom.snd (InfiniteAdeleRing K) (FiniteAdeleRing R K))
+      (g : Matrix ι ι (InfiniteAdeleRing K × FiniteAdeleRing R K)) v i
 
 end TauCeti
 
@@ -101,7 +102,7 @@ variable {K ι : Type*} [Field K] [NumberField K] [Fintype ι] [DecidableEq ι]
 
 /-- Pushing an additive Haar measure on `K_∞^ι × 𝔸_f^ι` forward by the componentwise action of
 `(a_∞, a_f) ∈ GL_ι(K_∞) × GL_ι(𝔸_f)` divides it by the idele norm of `(det a_∞, det a_f)`. -/
-theorem map_prodMap_mulVec_addHaar (ν : Measure ((ι → K∞) × (ι → 𝔸ᶠ[K])))
+theorem map_prodMap_mulVec_addHaar_adeleRing (ν : Measure ((ι → K∞) × (ι → 𝔸ᶠ[K])))
     [ν.IsAddHaarMeasure] (a : GL ι K∞ × GL ι 𝔸ᶠ[K]) :
     ν.map (Prod.map ((a.1 : Matrix ι ι K∞) *ᵥ ·) ((a.2 : Matrix ι ι 𝔸ᶠ[K]) *ᵥ ·)) =
       (TauCeti.GlobalNumberFields.ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K
@@ -132,7 +133,7 @@ theorem map_prodMap_mulVec_addHaar (ν : Measure ((ι → K∞) × (ι → 𝔸�
 /-- **Change of variables** on `K_∞^ι × 𝔸_f^ι`: for an additive Haar measure `ν`, any `f` and
 `(a_∞, a_f) ∈ GL_ι(K_∞) × GL_ι(𝔸_f)`, `∫ f(a_∞ x_∞, a_f x_f) dν(x) = |(det a_∞, det a_f)|⁻¹ ∫ f dν`.
 -/
-theorem integral_comp_prodMap_mulVec {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+theorem integral_comp_prodMap_mulVec_adeleRing {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (ν : Measure ((ι → K∞) × (ι → 𝔸ᶠ[K]))) [ν.IsAddHaarMeasure] (a : GL ι K∞ × GL ι 𝔸ᶠ[K])
     (f : (ι → K∞) × (ι → 𝔸ᶠ[K]) → F) :
     ∫ ξ, f (Prod.map ((a.1 : Matrix ι ι K∞) *ᵥ ·) ((a.2 : Matrix ι ι 𝔸ᶠ[K]) *ᵥ ·) ξ) ∂ν =
@@ -147,7 +148,7 @@ theorem integral_comp_prodMap_mulVec {F : Type*} [NormedAddCommGroup F] [NormedS
       simp only [Homeomorph.coe_prodCongr, Prod.map_fst, Prod.map_snd, Homeomorph.smul_apply,
         Units.smul_def, Matrix.smul_eq_mulVec]
   have h := φ.measurableEmbedding.integral_map (μ := ν) f
-  rw [hφ, map_prodMap_mulVec_addHaar ν a, integral_smul_nnreal_measure, NNReal.smul_def,
+  rw [hφ, map_prodMap_mulVec_addHaar_adeleRing ν a, integral_smul_nnreal_measure, NNReal.smul_def,
     NNReal.coe_inv] at h
   exact h.symm
 
