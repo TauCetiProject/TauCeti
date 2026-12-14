@@ -62,7 +62,7 @@ neighbourhood `U` of `0` such that for `s` near `t`
 The zeros of `f s` in `U` converge to `0` as `s` tends to `t`, so the born orbit `{x₀, σ x₀}` lies
 in any prescribed neighbourhood of `0` for `s` near `t`. This is what lets the theorem be read in
 other coordinates, as for the period doubling of fixed points in
-`TauCeti.Dynamics.PeriodicPts.PeriodDoublingBifurcation`.
+`TauCeti.Dynamics.PeriodicPts.PeriodDoubling.Bifurcation`.
 
 **Orientations in Banach spaces.** In infinite dimensions the sign of a nondegenerate zero `x`
 of `f s` is read off an orientation of the Fredholm determinant line of `D(f s)_x`. Let `o` be a
@@ -556,6 +556,21 @@ private theorem eventually_forall_apply_mem_of_pitchfork {X : ℝ → ℝ → E}
   exact hεV ((ball_prod_same t (0 : ℝ) ε).subset (mk_mem_prod hsε (Metric.mem_ball.2
     ((Real.dist_0_eq_abs a).trans_lt (haδ'.trans (lt_of_lt_of_le hδ'.2 (min_le_right _ _)))))))
 
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- **The zeros of `f s` shrink.** If the zeros of `f s` in `U` are the points `X s a` with
+`a ∈ (-δ, δ)` and `φ (f s (X s a)) = 0` for `s` near `t`, and these points eventually lie in `V`
+(`eventually_forall_apply_mem_of_pitchfork`), then so do the zeros of `f s` in `U`. -/
+private theorem eventually_setOf_subset_of_forall_apply_mem {X : ℝ → ℝ → E}
+    {φ : StrongDual ℝ F} {δ η : ℝ} (hη : 0 < η) {U V : Set E}
+    (hUZ : ∀ s, dist s t < η →
+      {x ∈ U | f s x = 0} = X s '' {a ∈ Ioo (-δ) δ | φ (f s (X s a)) = 0})
+    (hV : ∀ᶠ s in 𝓝 t, ∀ a ∈ Ioo (-δ) δ, φ (f s (X s a)) = 0 → X s a ∈ V) :
+    ∀ᶠ s in 𝓝 t, {x ∈ U | f s x = 0} ⊆ V := by
+  filter_upwards [hV, Metric.ball_mem_nhds t hη] with s hsV hs
+  rw [hUZ s hs]
+  rintro _ ⟨a, ⟨ha, ha0⟩, rfl⟩
+  exact hsV a ha ha0
+
 /-- **Assembling the pitchfork.** If the scalar family `a ↦ φ (f s (X s a))` has the zeros and
 derivative signs of the one-dimensional pitchfork with coefficient `β`, and the zeros of `f s`
 near `0` are the points `X s a` with `φ (f s (X s a)) = 0`, then the zeros of `f s` near `0` are
@@ -563,7 +578,7 @@ near `0` are the points `X s a` with `φ (f s (X s a)) = 0`, then the zeros of `
 with the derivative signs of the scalar family at the corresponding points. A property `Q` that
 holds near `(t, 0)` holds at the parameters of these zeros. When `X` is continuous at `(t, 0)`
 with `X t 0 = 0`, the zeros of `f s` in `U` converge to `0` as `s` tends to `t`
-(`eventually_forall_apply_mem_of_pitchfork`). -/
+(`eventually_forall_apply_mem_of_pitchfork`, `eventually_setOf_subset_of_forall_apply_mem`). -/
 private theorem exists_mem_nhds_of_reduction {X : ℝ → ℝ → E} {φ : StrongDual ℝ F}
     {ℓ : StrongDual ℝ E} {σ : E →L[ℝ] E} {β : ℝ} (hβ : β ≠ 0) {Q : ℝ × ℝ → Prop}
     (hXc : ContinuousAt (uncurry X) (t, 0)) (hX0 : X t 0 = 0)
@@ -595,17 +610,13 @@ private theorem exists_mem_nhds_of_reduction {X : ℝ → ℝ → E} {φ : Stron
         (Metric.mem_ball.2 ((Real.dist_0_eq_abs a).trans_lt (ha.trans_le (min_le_right _ _))))))
   obtain ⟨δ, hδP, hδ⟩ := (hP.and (Ioo_mem_nhdsGT (lt_min hη₁ hη₂))).exists
   obtain ⟨U, hU, hUZ⟩ := hZ δ ⟨hδ.1, lt_of_lt_of_le hδ.2 (min_le_left _ _)⟩
-  refine ⟨U, hU, fun V hV ↦ ?_, ?_⟩
-  · -- Only the zero sets of the one-dimensional pitchfork are needed.
-    filter_upwards [eventually_forall_apply_mem_of_pitchfork hXc hX0 hδ.1
+  -- Only the zero sets of the one-dimensional pitchfork are needed for the convergence.
+  refine ⟨U, hU, fun V hV ↦ eventually_setOf_subset_of_forall_apply_mem hη₁ hUZ
+    (eventually_forall_apply_mem_of_pitchfork hXc hX0 hδ.1
       (hP.mono fun _ h ↦ h.mono fun _ hs ↦ ⟨hs.1, fun hlt ↦
         let ⟨a₀, ha₀, hset, _⟩ := (hs.2.2 hlt).2; ⟨a₀, ha₀, hset⟩⟩)
       (hδP.mono fun _ hs ↦ ⟨hs.1, fun hlt ↦
-        let ⟨a₀, ha₀, hset, _⟩ := (hs.2.2 hlt).2; ⟨a₀, ha₀, hset⟩⟩) hV,
-      Metric.ball_mem_nhds t (lt_min hη₁ hη₂)] with s hsV hs
-    rw [hUZ s (lt_of_lt_of_le (Metric.mem_ball.1 hs) (min_le_left _ _))]
-    rintro _ ⟨a, ⟨ha, ha0⟩, rfl⟩
-    exact hsV a ha ha0
+        let ⟨a₀, ha₀, hset, _⟩ := (hs.2.2 hlt).2; ⟨a₀, ha₀, hset⟩⟩) hV), ?_⟩
   filter_upwards [hδP, Metric.ball_mem_nhds t (lt_min hη₁ hη₂), hXs] with s hQ hs hXs
   have hs' : dist s t < η := Metric.mem_ball.1 hs
   have hη0 : |(0 : ℝ)| < η := by rw [abs_zero]; exact lt_min hη₁ hη₂
