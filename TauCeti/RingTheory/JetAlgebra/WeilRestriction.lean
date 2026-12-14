@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.JetAlgebra.Basic
 public import TauCeti.RingTheory.WeilRestriction.Basic
-import TauCeti.Algebra.Polynomial.Div
 
 /-!
 # The jet algebra is a Weil restriction
@@ -83,37 +82,6 @@ private theorem tensorEquiv_map {T T' : Type*} [CommRing T] [Algebra R T] [CommR
       AdjoinRoot.mapAlgHom h (X ^ (m + 1)) (X ^ (m + 1)) (by simp) (tensorEquiv R m T x) := by
   simp only [tensorEquiv, AlgEquiv.trans_apply, Algebra.TensorProduct.comm_comp_map_apply]
   exact congr($(AdjoinRoot.tensorXPowAlgEquiv_comp_map (k := R) (N := m + 1) h) _)
-
-private theorem tensorEquiv_tmul_mk {T : Type*} [CommRing T] [Algebra R T] (t : T) (p : R[X]) :
-    tensorEquiv R m T (t ⊗ₜ AdjoinRoot.mk _ p) =
-      AdjoinRoot.mk (X ^ (m + 1) : T[X]) (C t * p.map (algebraMap R T)) := by
-  have hp : (AdjoinRoot.mk (X ^ (m + 1) : R[X]) p ⊗ₜ[R] (1 : T)) =
-      aeval (AdjoinRoot.root (X ^ (m + 1) : R[X]) ⊗ₜ[R] (1 : T)) p := by
-    rw [← AdjoinRoot.aeval_eq, ← Algebra.TensorProduct.includeLeft_apply (S := R),
-      ← Polynomial.aeval_algHom_apply, Algebra.TensorProduct.includeLeft_apply]
-  rw [tensorEquiv, AlgEquiv.trans_apply, Algebra.TensorProduct.comm_tmul,
-    ← mul_one (AdjoinRoot.mk _ p), ← one_mul t, ← Algebra.TensorProduct.tmul_mul_tmul, map_mul,
-    one_mul, hp, ← Polynomial.aeval_algHom_apply]
-  simp [AdjoinRoot.aeval_eq_of_algebra, map_mul, mul_comm]
-
-/-- The coefficient of `uᵏ` of the image of `x : T ⊗[R] R[u]/(u^{m+1})` in `T[u]/(u^{m+1})` is the
-contraction of `x` against the coefficient functional of `uᵏ` on `R[u]/(u^{m+1})`. -/
-private theorem coeff_modByMonicHom_tensorEquiv {T : Type*} [CommRing T] [Algebra R T]
-    (x : T ⊗[R] AdjoinRoot (X ^ (m + 1) : R[X])) (k : ℕ) :
-    (AdjoinRoot.modByMonicHom (monic_X_pow (m + 1)) (tensorEquiv R m T x)).coeff k =
-      LinearMap.tensorComponent
-        ((lcoeff R k).comp (AdjoinRoot.modByMonicHom (monic_X_pow (m + 1)))) x := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, coeff_add, hx, hy]
-  | tmul t b =>
-    induction b using AdjoinRoot.induction_on with
-    | ih p =>
-      rw [tensorEquiv_tmul_mk, LinearMap.tensorComponent_tmul, LinearMap.comp_apply,
-        AdjoinRoot.modByMonicHom_mk, AdjoinRoot.modByMonicHom_mk, lcoeff_apply]
-      rcases lt_or_ge k (m + 1) with hk | hk
-      · rw [coeff_modByMonic_X_pow _ hk, coeff_modByMonic_X_pow _ hk, coeff_C_mul, coeff_map,
-          Algebra.smul_def, mul_comm]
-      · rw [coeff_modByMonic_X_pow_of_le _ hk, coeff_modByMonic_X_pow_of_le _ hk, zero_smul]
 
 variable (R A m)
 
@@ -190,11 +158,10 @@ theorem weilRestrictionAlgEquiv_jetCoord (a : A) (k : ℕ) :
   -- the jet classified by `weilRestrictionAlgEquiv` is the universal point at `1 ⊗ a`, read in
   -- `W[u]/(u^{m+1})`; its coefficients are the universal coefficients
   have h := homEquiv_comp_weilRestrictionAlgEquiv (m := m) (AlgHom.id R _) a
-  rw [AlgHom.id_comp, ← tensorEquiv_comm] at h
+  rw [AlgHom.id_comp] at h
   rw [← AlgEquiv.toAlgHom_apply,
     ← (homEquiv R A m _).symm_apply_apply (weilRestrictionAlgEquiv R A m).toAlgHom,
-    homEquiv_symm_apply_jetCoord, h, coeff_modByMonicHom_tensorEquiv,
-    ← AlgEquiv.toLinearEquiv_apply, Algebra.TensorProduct.comm_toLinearEquiv,
+    homEquiv_symm_apply_jetCoord, h, AdjoinRoot.coeff_modByMonicHom_tensorXPowAlgEquiv,
     ← map_universalCoefficient (AlgHom.id R _), AlgHom.id_apply]
 
 /-- The inverse of `TauCeti.JetAlgebra.weilRestrictionAlgEquiv` sends the coefficient of `uᵏ` of
