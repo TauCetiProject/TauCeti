@@ -280,7 +280,8 @@ theorem floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq (hω : ω.
     (hF : ω.floerOperator J Ks Kt u z = 0) :
     mvfderiv I φ (u z) (ω.floerLinearization cov J Ks Kt u ξ z) =
       ω₀.floerLinearization J' Ks' Kt' (φ ∘ u) Ξ z := by
-  obtain ⟨v, rfl, hv, hcv, hder⟩ := φ.exists_family_curveVelocity_eq hu hsrc hΞ hξ
+  obtain ⟨v, rfl, hv, hcv, hder⟩ :=
+    φ.exists_family_curveVelocity_eq (by simp) (by simp) hu hsrc hΞ hξ
   rw [← ω.floerLinearization_congr_of_eventuallyEq cov J Ks Kt (v 0) hcv,
     ← ω₀.floerLinearization_congr_of_eventuallyEq J' Ks' Kt' (φ ∘ v 0) hder]
   exact hω.floerLinearization_comp_of_partialDiffeomorph cov htor φ hform hv hsrc hJchart hKs hKt

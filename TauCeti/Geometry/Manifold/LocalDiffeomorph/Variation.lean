@@ -17,9 +17,10 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 /-!
 # Fields along a map as variation fields through a partial diffeomorphism
 
-Let `φ` be a smooth partial diffeomorphism from a manifold `M` onto an open subset of a normed
-space `V`, let `u` be a map of the plane into `M`, `C²` at `z` with `u z` in the source of `φ`, and
-let `ξ` be a vector field along `u` whose reading `Ξ = dφ ξ` in `φ` near `z` is `C²` at `z`. Then
+Let `φ` be a `C^m` partial diffeomorphism, `m ≠ 0`, from a manifold `M` onto an open subset of a
+normed space `V`, let `u` be a map of a normed space `W` into `M`, `C^n` at `z` for some `n ≤ m`
+with `u z` in the source of `φ`, and let `ξ` be a vector field along `u` whose reading `Ξ = dφ ξ`
+in `φ` near `z` is `C^n` at `z`. Then
 `ξ` is the variation field at `a = 0` of the family `a ↦ φ⁻¹ (φ ∘ u + a Ξ)`: pushing the
 coordinate map along the straight lines in the direction `Ξ` realizes the field. This reduces
 statements about arbitrary vector fields along `u` to statements about variation fields of jointly
@@ -27,9 +28,9 @@ smooth families.
 
 ## Main results
 
-* `PartialDiffeomorph.exists_family_curveVelocity_eq`: a vector field along a map of the plane
-  whose reading `Ξ` in a partial diffeomorphism `φ` is `C²` is the variation field of a jointly
-  `C²` family, equal to `φ⁻¹ (φ ∘ u + a Ξ)` near the base point.
+* `PartialDiffeomorph.exists_family_curveVelocity_eq`: a vector field along a `C^n` map whose
+  reading `Ξ` in a `C^m` partial diffeomorphism `φ` is `C^n`, with `n ≤ m` and `m ≠ 0`, is the
+  variation field of a jointly `C^n` family, equal to `φ⁻¹ (φ ∘ u + a Ξ)` near the base point.
 -/
 
 public section
@@ -43,28 +44,30 @@ namespace PartialDiffeomorph
 
 open Function TauCeti.Manifold
 
-variable {E H M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+variable {E H M V W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [NormedAddCommGroup V]
-  [NormedSpace ℝ V]
+  [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
 
-/-- A vector field `ξ` along a `C²` map `u`, read in a partial diffeomorphism `φ` near `z` as a
-`C²` map `Ξ`, is the variation field at `a = 0` of a jointly `C²` family `u_a` with `u_0 = u`,
-equal to `φ⁻¹ (φ ∘ u + a Ξ)` near `z`, whose reading in `φ` has variation field `Ξ` near `z`. -/
-theorem exists_family_curveVelocity_eq (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞))
-    {u : ℝ × ℝ → M} {z : ℝ × ℝ} (hu : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 u z) (hsrc : u z ∈ φ.source)
-    {ξ : ∀ w, TangentSpace I (u w)} {Ξ : ℝ × ℝ → V} (hΞ : ContDiffAt ℝ 2 Ξ z)
+/-- A vector field `ξ` along a `C^n` map `u`, read in a `C^m` partial diffeomorphism `φ`
+(`m ≠ 0`, `n ≤ m`) near `z` as a `C^n` map `Ξ`, is the variation field at `a = 0` of a jointly
+`C^n` family `u_a` with `u_0 = u`, equal to `φ⁻¹ (φ ∘ u + a Ξ)` near `z`, whose reading in `φ` has
+variation field `Ξ` near `z`. -/
+theorem exists_family_curveVelocity_eq {m n : WithTop ℕ∞}
+    (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V m) (hm : m ≠ 0) (hnm : n ≤ m)
+    {u : W → M} {z : W} (hu : ContMDiffAt 𝓘(ℝ, W) I n u z) (hsrc : u z ∈ φ.source)
+    {ξ : ∀ w, TangentSpace I (u w)} {Ξ : W → V} (hΞ : ContDiffAt ℝ n Ξ z)
     (hξ : ∀ᶠ w in 𝓝 z, mvfderiv I φ (u w) (ξ w) = Ξ w) :
-    ∃ v : ℝ → ℝ × ℝ → M, v 0 = u ∧ ContMDiffAt 𝓘(ℝ, ℝ × (ℝ × ℝ)) I 2 (uncurry v) (0, z) ∧
+    ∃ v : ℝ → W → M, v 0 = u ∧ ContMDiffAt 𝓘(ℝ, ℝ × W) I n (uncurry v) (0, z) ∧
       (∀ᶠ w in 𝓝 z, curveVelocity I (fun a ↦ v a w) 0 = ξ w) ∧
       ∀ᶠ w in 𝓝 z, deriv (fun a ↦ φ (v a w)) 0 = Ξ w := by
   classical
   have hsrcn : ∀ᶠ w in 𝓝 z, u w ∈ φ.source :=
     hu.continuousAt.preimage_mem_nhds (φ.open_source.mem_nhds hsrc)
   -- The straight line through `φ (u w)` in the direction `Ξ w`, and its velocity.
-  have hline (w : ℝ × ℝ) : HasDerivAt (fun a : ℝ ↦ φ (u w) + a • Ξ w) (Ξ w) 0 := by
+  have hline (w : W) : HasDerivAt (fun a : ℝ ↦ φ (u w) + a • Ξ w) (Ξ w) 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (Ξ w)).const_add (φ (u w))
   -- Near `z`, the curve `a ↦ u_a w` is `φ⁻¹` of that line.
-  have hfun (w : ℝ × ℝ) (hw : u w ∈ φ.source) :
+  have hfun (w : W) (hw : u w ∈ φ.source) :
       (fun a : ℝ ↦ if u w ∈ φ.source then φ.symm (φ (u w) + a • Ξ w) else u w) =
         φ.symm ∘ fun a : ℝ ↦ φ (u w) + a • Ξ w :=
     funext fun _ ↦ by simp [hw]
@@ -74,12 +77,12 @@ theorem exists_family_curveVelocity_eq (φ : PartialDiffeomorph I 𝓘(ℝ, V) M
     split_ifs with h
     · simpa using φ.left_inv h
     · rfl
-  · have hφ : ContMDiffAt I 𝓘(ℝ, V) 2 φ (u z) :=
-      ((φ.contMDiffOn (u z) hsrc).contMDiffAt (φ.open_source.mem_nhds hsrc)).of_le (by simp)
-    have hφs : ContMDiffAt 𝓘(ℝ, V) I 2 φ.symm (φ (u z)) :=
+  · have hφ : ContMDiffAt I 𝓘(ℝ, V) n φ (u z) :=
+      ((φ.contMDiffOn (u z) hsrc).contMDiffAt (φ.open_source.mem_nhds hsrc)).of_le hnm
+    have hφs : ContMDiffAt 𝓘(ℝ, V) I n φ.symm (φ (u z)) :=
       ((φ.symm.contMDiffOn (φ (u z)) (φ.map_source hsrc)).contMDiffAt
-        (φ.symm.open_source.mem_nhds (φ.map_source hsrc))).of_le (by simp)
-    have hL : ContDiffAt ℝ 2 (fun p : ℝ × (ℝ × ℝ) ↦ φ (u p.2) + p.1 • Ξ p.2) (0, z) :=
+        (φ.symm.open_source.mem_nhds (φ.map_source hsrc))).of_le hnm
+    have hL : ContDiffAt ℝ n (fun p : ℝ × W ↦ φ (u p.2) + p.1 • Ξ p.2) (0, z) :=
       ((contMDiffAt_iff_contDiffAt.1 (hφ.comp z hu)).comp (0, z) contDiffAt_snd).add
         (contDiffAt_fst.smul (hΞ.comp (0, z) contDiffAt_snd))
     refine (hφs.comp_of_eq (contMDiffAt_iff_contDiffAt.2 hL) (by simp)).congr_of_eventuallyEq ?_
@@ -93,10 +96,10 @@ theorem exists_family_curveVelocity_eq (φ : PartialDiffeomorph I 𝓘(ℝ, V) M
     have key : ∀ γ : ℝ → M, γ = φ.symm ∘ (fun a : ℝ ↦ φ (u w) + a • Ξ w) →
         (curveVelocity I γ 0 : E) = ξ w := by
       rintro γ rfl
-      rw [(φ.symm.mdifferentiableAt (by simp) hmem).curveVelocity_comp_mfderiv (hline w)]
+      rw [(φ.symm.mdifferentiableAt hm hmem).curveVelocity_comp_mfderiv (hline w)]
       have h0 : φ (u w) + (0 : ℝ) • Ξ w = φ (u w) := by simp
       rw [h0, ← hξw, mvfderiv_apply_eq_mfderiv_apply]
-      exact φ.mfderiv_symm_apply_mfderiv_apply (by simp) hw (ξ w)
+      exact φ.mfderiv_symm_apply_mfderiv_apply hm hw (ξ w)
     exact key _ (hfun w hw)
   · filter_upwards [hsrcn] with w hw
     have htgt : ∀ᶠ a in 𝓝 (0 : ℝ), φ (u w) + a • Ξ w ∈ φ.target :=
