@@ -1176,7 +1176,7 @@ lemma unionJoinBoundaryHornLastIso_inv_ι (n m : ℕ) :
 /-- The isomorphism with the last horn preserves the last edge of the second factor. -/
 @[simp]
 lemma yonedaEquiv_inr_comp_unionJoinBoundaryHornLastIso_hom (n m : ℕ) :
-    yonedaEquiv (yonedaEquiv.symm (stdSimplex.edge (m + 1) (Fin.last m).castSucc
+    dsimp% yonedaEquiv (yonedaEquiv.symm (stdSimplex.edge (m + 1) (Fin.last m).castSucc
         (Fin.last _) (Fin.le_last _)) ≫ join.inr _ _ ≫
         Subcomplex.unionJoin.ι₁ ∂Δ[n] Λ[m + 1, Fin.last (m + 1)] ≫
         (unionJoinBoundaryHornLastIso.{u} n m).hom) =

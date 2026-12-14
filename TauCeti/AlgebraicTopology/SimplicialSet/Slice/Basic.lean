@@ -542,10 +542,10 @@ include h hf hg
 /-- A relative slice square at a given diagram has a lift exactly when the corresponding
 pushout-join square has one. -/
 theorem hasLift_restrictionMap_iff_of_isPushout {σ : K ⟶ X} {a b t d}
-    (sq : CommSq a j (restrictionMap i p σ) b) (w : CommSq t u p d)
+    (sq : CommSq a j (restrictionMap i p σ) b) (sq' : CommSq t u p d)
     (ha : (homEquiv a).val = f ≫ t)
     (hb : (homEquiv (b ≫ pullback.fst _ _)).val = g ≫ t)
-    (hd : (homEquiv (b ≫ pullback.snd _ _)).val = d) : sq.HasLift ↔ w.HasLift := by
+    (hd : (homEquiv (b ≫ pullback.snd _ _)).val = d) : sq.HasLift ↔ sq'.HasLift := by
   constructor
   · intro hl
     have hl₁ := congrArg (fun F ↦ (homEquiv F).val) sq.fac_left
@@ -557,18 +557,19 @@ theorem hasLift_restrictionMap_iff_of_isPushout {σ : K ⟶ X} {a b t d}
     exact ⟨⟨⟨(homEquiv sq.lift).val, h.hom_ext (by rw [reassoc_of% hf, hl₁])
       (by rw [reassoc_of% hg, hl₂]), hl₃⟩⟩⟩
   · intro hl
-    have hl₁ : join.map j (𝟙 K) ≫ w.lift = (homEquiv a).val := by
-      rw [← hf, Category.assoc, w.fac_left, ha]
-    have hl₂ : join.map (𝟙 B) i ≫ w.lift = (homEquiv (b ≫ pullback.fst _ _)).val := by
-      rw [← hg, Category.assoc, w.fac_left, hb]
-    have hσ : join.inr B K ≫ w.lift = σ := by
-      simpa only [join.inr_map_assoc, Category.id_comp] using
-        (congrArg (join.inr A _ ≫ ·) hl₁).trans (homEquiv a).property
-    exact ⟨⟨⟨homEquiv.symm ⟨_, hσ⟩, hom_ext (by simp [hl₁]), pullback.hom_ext
-      (hom_ext (by rw [Category.assoc, homEquiv_comp_restrictionMap_fst_coe,
-        Equiv.apply_symm_apply, hl₂]))
-      (hom_ext (by rw [Category.assoc, homEquiv_comp_restrictionMap_snd_coe,
-        Equiv.apply_symm_apply, w.fac_right, hd]))⟩⟩⟩
+    subst d
+    have hl₁ : join.map j (𝟙 K) ≫ sq'.lift = (homEquiv a).val := by
+      rw [← hf, Category.assoc, sq'.fac_left, ha]
+    have hl₂ : join.map (𝟙 B) i ≫ sq'.lift = (homEquiv (b ≫ pullback.fst _ _)).val := by
+      rw [← hg, Category.assoc, sq'.fac_left, hb]
+    simp only [homEquiv_comp_coe] at hl₂
+    refine ⟨⟨⟨homEquiv.symm ⟨sq'.lift, ?_⟩, hom_ext (by rw [homEquiv_comp_coe,
+        Equiv.apply_symm_apply, hl₁]), pullback.hom_ext
+      (hom_ext (by simp only [Category.assoc, homEquiv_comp_restrictionMap_fst_coe]; simp [hl₂]))
+      (hom_ext (by simp only [Category.assoc, homEquiv_comp_restrictionMap_snd_coe]; simp))⟩⟩⟩
+    calc join.inr B K ≫ sq'.lift = join.inr A K ≫ join.map j (𝟙 K) ≫ sq'.lift := by
+          rw [join.inr_map_assoc, Category.id_comp]
+      _ = σ := by rw [hl₁, (homEquiv a).property]
 
 /-- Transpose a relative slice square to the pushout-join, preserving the diagram on `K`. -/
 theorem hasLift_restrictionMap_of_isPushout {σ : K ⟶ X} {a b}
@@ -594,36 +595,29 @@ theorem hasLift_restrictionMap_of_isPushout {σ : K ⟶ X} {a b}
 
 end
 
-/-- **Lifting problems for relative slices are extension problems along a pushout-join.** Let
-`j : A ⟶ B`, `i : L ⟶ K` and `p : X ⟶ S`, and let `u : P ⟶ B ⋆ K` be the map induced on a pushout
-`P` of `A ⋆ K ← A ⋆ L → B ⋆ L`. Then `j` lifts against every relative slice map
-`X_{/σ} ⟶ X_{/i ≫ σ} ×_{S_{/i ≫ σ ≫ p}} S_{/σ ≫ p}` exactly when `u` lifts against `p`: through
-the universal property of the slice, a lifting problem, ranging over all diagrams `σ`, is a pair
-of maps `A ⋆ K ⟶ X` and `B ⋆ L ⟶ X` agreeing on `A ⋆ L`, together with a map `B ⋆ K ⟶ S`
-restricting to their composites with `p`, and a solution is a map `B ⋆ K ⟶ X` over `S` extending
-both. For a fixed `σ`, the map `A ⋆ K ⟶ X` must restrict to `σ` on `K`. -/
+/-- Lifting against all relative slice maps is equivalent to lifting against the
+corresponding pushout-join. In the forward implication the top arrow of the pushout
+square determines the diagram on `K`. -/
 theorem forall_hasLiftingProperty_restrictionMap_iff_of_isPushout (j : A ⟶ B) (i : L ⟶ K)
     (p : X ⟶ S) {f : join A K ⟶ P} {g : join B L ⟶ P}
     (h : IsPushout (join.map (𝟙 A) i) (join.map j (𝟙 L)) f g) {u : P ⟶ join B K}
     (hf : f ≫ u = join.map j (𝟙 K)) (hg : g ≫ u = join.map (𝟙 B) i) :
     (∀ σ : K ⟶ X, HasLiftingProperty j (restrictionMap i p σ)) ↔ HasLiftingProperty u p := by
-  refine ⟨fun H ↦ ⟨fun {t b} sq ↦ ?_⟩, fun H σ ↦ ⟨fun {a b} sq ↦ ?_⟩⟩
-  · -- The restrictions of `t` to `A ⋆ K` and `B ⋆ L`, and the map `b`, form a lifting problem
-    -- for the relative slice map at the restriction `σ : K ⟶ X` of `t`.
-    let σ : K ⟶ X := join.inr A K ≫ f ≫ t
-    have hβ : join.inr B L ≫ g ≫ t = i ≫ σ :=
+  refine ⟨fun H ↦ ⟨fun {t d} w ↦ ?_⟩, fun H σ ↦ ⟨fun {a b} sq ↦ ?_⟩⟩
+  · let σ := join.inr A K ≫ f ≫ t
+    have hgσ : join.inr B L ≫ g ≫ t = i ≫ σ :=
       calc join.inr B L ≫ g ≫ t = join.inr A L ≫ join.map j (𝟙 L) ≫ g ≫ t := by
             rw [join.inr_map_assoc, Category.id_comp]
         _ = i ≫ σ := by rw [← h.w_assoc, join.inr_map_assoc]
-    have hγ : join.inr B K ≫ b = σ ≫ p := by
-      rw [Category.assoc, Category.assoc, sq.w, reassoc_of% hf, join.inr_map_assoc,
+    have hd : join.inr B K ≫ d = σ ≫ p := by
+      rw [Category.assoc, Category.assoc, w.w, reassoc_of% hf, join.inr_map_assoc,
         Category.id_comp]
     have sq' : CommSq (homEquiv.symm ⟨f ≫ t, rfl⟩) j (restrictionMap i p σ)
-        (pullback.lift (homEquiv.symm ⟨g ≫ t, hβ⟩) (homEquiv.symm ⟨b, hγ⟩)
-          (hom_ext (by simp [sq.w, reassoc_of% hg]))) :=
+        (pullback.lift (homEquiv.symm ⟨g ≫ t, hgσ⟩) (homEquiv.symm ⟨d, hd⟩)
+          (hom_ext (by simp [w.w, reassoc_of% hg]))) :=
       ⟨pullback.hom_ext (hom_ext (by simp [h.w_assoc]))
-        (hom_ext (by simp [sq.w, reassoc_of% hf]))⟩
-    exact (hasLift_restrictionMap_iff_of_isPushout h hf hg sq' sq
+        (hom_ext (by simp [w.w, reassoc_of% hf]))⟩
+    exact (hasLift_restrictionMap_iff_of_isPushout h hf hg sq' w
       (by simp) (by simp) (by simp)).mp (by have := H σ; infer_instance)
   · exact hasLift_restrictionMap_of_isPushout h hf hg sq fun _ _ ↦ inferInstance
 
