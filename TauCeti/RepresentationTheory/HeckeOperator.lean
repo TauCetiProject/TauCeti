@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.RepresentationTheory.WeightSpace
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.RepresentationTheory.Coset
@@ -258,10 +259,9 @@ theorem commute_heckeOperator_comp {H₁ H₂ : Type*} [Group H₁] [Group H₂]
   · rw [heckeOperator_def (ρ.comp a), finsum_of_infinite_support h₁]
     exact Commute.zero_left _
 
-/-- **The Hecke operator and level spaces.** Let `f` be right `K`-invariant, supported on finitely
-many cosets, with `χ'(k) f(k g) = f(g)` for `k ∈ K'`. Then `ρ(f)` maps `K`-invariant vectors into
-the level space `W^{K',χ'}`. In particular the operator of a `K`-bi-invariant function preserves
-`W^K`. -/
+/-- **The Hecke operator and level spaces.** Let `f` be right `K`-invariant with
+`χ'(k) f(k g) = f(g)` for `k ∈ K'`. Then `ρ(f)` maps `K`-invariant vectors into the level space
+`W^{K',χ'}`. In particular the operator of a `K`-bi-invariant function preserves `W^K`. -/
 theorem heckeOperator_apply_mem_weightSpace {K' : Subgroup G} {χ' : K' →* A}
     (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
     (hf_left : ∀ (k : K') g, χ' k * f (k * g) = f g)
@@ -271,19 +271,9 @@ theorem heckeOperator_apply_mem_weightSpace {K' : Subgroup G} {χ' : K' →* A}
   refine mem_weightSpace.2 fun k ↦ ?_
   have h_translate (g : G) : f ((k : G)⁻¹ * g) = χ' k * f g := by
     simpa using (hf_left k ((k : G)⁻¹ * g)).symm
-  have h_supp : (support fun q : G ⧸ K ↦ χ' k • (f q.out • ρ q.out)) =
-      support fun q : G ⧸ K ↦ f q.out • ρ q.out := by
-    ext q
-    simp only [Function.mem_support, not_iff_not]
-    refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-    have := congrArg (χ' k⁻¹ • ·) h
-    simpa [smul_smul, ← mul_assoc, ← map_mul] using this
   have h_scale : ρ.heckeOperator K (fun g ↦ f ((k : G)⁻¹ * g)) = χ' k • ρ.heckeOperator K f := by
     simp only [heckeOperator_def, h_translate, mul_smul]
-    by_cases hfin : (support fun q : G ⧸ K ↦ f q.out • ρ q.out).Finite
-    · exact (smul_finsum' _ hfin).symm
-    · rw [finsum_of_infinite_support hfin, smul_zero,
-        finsum_of_infinite_support (h_supp ▸ hfin)]
+    exact (((Group.isUnit k).map χ').smul_finsum (fun q : G ⧸ K ↦ f q.out • ρ q.out)).symm
   rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← heckeOperator_apply_comp_inv_mul hf hv,
     h_scale, LinearMap.smul_apply]
 

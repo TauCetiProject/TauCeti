@@ -35,7 +35,7 @@ lemma Irreducible.isLocalizationAway_fractionRing {R K : Type*} [CommRing R] [Is
 fraction ring is a unit. -/
 theorem IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
     (R K : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-    [CommRing K] [Algebra R K] [IsFractionRing R K] :
+    [CommSemiring K] [Algebra R K] [IsFractionRing R K] :
     ∃ (ϖ : R) (π : Kˣ), Irreducible ϖ ∧ algebraMap R K ϖ = π := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
   have hπ := IsLocalization.map_units K ⟨ϖ, mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero⟩
