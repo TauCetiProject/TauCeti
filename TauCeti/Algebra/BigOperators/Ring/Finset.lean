@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Identities for finite sums and products in commutative rings
@@ -223,6 +224,29 @@ theorem prod_ne_one_iff_eq_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg 
     ∏ i ∈ s, f i ≠ 1 ↔ ∏ i ∈ s, f i = -1 := by
   have := prod_eq_one_or_neg_one s hf
   grind
+
+/-- The parity sign of a sum of natural numbers over the complement `sᶜ` of a finset equals the
+parity sign of the total sum times the parity sign of the sum over `s`. -/
+theorem neg_one_pow_sum_compl {ι M : Type*} [Fintype ι] [DecidableEq ι]
+    [Monoid M] [HasDistribNeg M] (s : Finset ι) (f : ι → ℕ) :
+    (-1 : M) ^ (∑ x ∈ sᶜ, f x) = (-1 : M) ^ (∑ x, f x) * (-1 : M) ^ (∑ x ∈ s, f x) := by
+  rw [← sum_compl_add_sum s f, add_comm, TauCeti.neg_one_pow_add_mul_neg_one_pow]
+
+/-- The parity sign of the sum of `f` over the complements `sᶜ` and `tᶜ` of two finsets of the
+same finite type equals the parity sign of the sum over `s` and `t`. -/
+theorem neg_one_pow_sum_compl_add_sum_compl {ι M : Type*} [Fintype ι] [DecidableEq ι]
+    [Monoid M] [HasDistribNeg M] (s t : Finset ι) (f : ι → ℕ) :
+    (-1 : M) ^ (∑ x ∈ sᶜ, f x + ∑ y ∈ tᶜ, f y) =
+      (-1 : M) ^ (∑ x ∈ s, f x + ∑ y ∈ t, f y) := by
+  rw [pow_add, neg_one_pow_sum_compl s f, neg_one_pow_sum_compl t f]
+  simp only [← pow_add]
+  -- Regroup the two copies of `∑ x, f x` into `2 * ∑ x, f x` on the right to match
+  -- `TauCeti.neg_one_pow_add_two_mul`.
+  have hexp :
+      (∑ x, f x) + (∑ x ∈ s, f x) + ((∑ x, f x) + (∑ y ∈ t, f y)) =
+        (∑ x ∈ s, f x + ∑ y ∈ t, f y) + 2 * (∑ x, f x) := by
+    omega
+  rw [hexp, TauCeti.neg_one_pow_add_two_mul]
 
 /-- Over an additively torsion-free commutative ring, if
 `(∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r` for every `x : ι → R` and `r ≠ 0`, then

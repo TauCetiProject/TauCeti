@@ -463,7 +463,7 @@ theorem integrableOn_rpow_mul_cexp_Ici (a : ℝ) {z : ℂ} (hz : z.re < 0)
   simp only [norm_mul, Complex.norm_real, Complex.norm_exp, Real.norm_eq_abs]
   rw [abs_of_nonneg (Real.rpow_nonneg (hy.le.trans ht) a)]
   simp
-  ring
+  ring_nf
 
 private theorem integrableOn_rpow_mul_natPow_mul_cexp_Ici (a : ℝ) (m : ℕ)
     {z : ℂ} (hz : z.re < 0) {y : ℝ} (hy : 0 < y) :

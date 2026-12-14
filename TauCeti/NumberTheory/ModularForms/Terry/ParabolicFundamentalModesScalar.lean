@@ -53,7 +53,7 @@ theorem integrableOn_scalarKernel {k : ℝ} {β : ℂ} (hβ : β.re < 0)
   simp only [scalarKernel, RCLike.real_smul_eq_coe_mul]
   congr 1
   push_cast
-  ring
+  ring_nf
 /-- At zero exponent and weight one, the normalized second scalar mode is the logarithm. -/
 theorem scalarJAtOne_one_zero {y : ℝ} (hy : 0 < y) :
     scalarJAtOne 1 0 y = Real.log y := by

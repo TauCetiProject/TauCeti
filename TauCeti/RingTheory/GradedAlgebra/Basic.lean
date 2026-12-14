@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+public import Mathlib.Algebra.GradedMulAction
+public import Mathlib.Algebra.Module.BigOperators
 
 /-!
 # Basic results on graded algebras
@@ -41,6 +43,13 @@ sees, against an element of degree `l`, only the component of degree `i` with `i
 * `TauCeti.GradedAlgebra.mem_of_mul_mul_eq_self`: if `a` has degree `i`, `a * b` and `b * a` have
   degree `0` and `b * a * b = b`, then `b` is homogeneous of every degree `j` with `i + j = 0`;
   `TauCeti.GradedAlgebra.mem_of_mul_eq_algebraMap` is the case of an inverse up to a scalar.
+* `TauCeti.GradedAlgebra.mem_iff_forall_mul_mem_of_sum_mul_eq`: if `e = ∑ₐ gₐ tₐ` with `gₐ` of
+  degree `sₐ` and `tₐ` of degree `-sₐ`, then `x = x * e` has degree `p` if and only if every
+  `x * gₐ` has degree `p + sₐ`. This detects degrees through a decomposition `Ae ≅ ⊕ₐ Af`
+  given by homogeneous elements.
+* `TauCeti.GradedAlgebra.mem_iff_forall_smul_mem_of_sum_mul_eq`: the same criterion for a graded
+  module, `x = e • x` having degree `p` if and only if every `tₐ • x` has degree `-sₐ + p`. This
+  detects degrees through the decomposition `eM ≅ ⊕ₐ fM` of the piece cut out by `e`.
 * `TauCeti.GradedAlgebra.proj_mem`: the degree-`i` projection lands in the degree-`i` component.
 * `TauCeti.GradedAlgebra.proj_of_mem_same` and `TauCeti.GradedAlgebra.proj_of_mem_ne`: the
   degree-`j` projection fixes elements of degree `j` and kills elements of any other degree.
@@ -49,6 +58,8 @@ sees, against an element of degree `l`, only the component of degree `i` with `i
   where `i + l = d`.
 * `TauCeti.GradedAlgebra.isScalarTower_gradeZero`: the scalars act on a graded algebra through its
   degree-zero part.
+* `SetLike.GradeZero.isIdempotentElem_coe`: an element of the degree-zero part is idempotent there
+  exactly when it is idempotent in the ambient ring.
 -/
 
 public section
@@ -201,6 +212,44 @@ theorem mem_of_mul_eq_algebraMap {R : Type*} [CommSemiring R] [Algebra R A]
 
 end Inverse
 
+section Splitting
+
+variable {A σ ι κ : Type*} [AddGroup ι] [Semiring A] [SetLike σ A] [AddSubmonoidClass σ A]
+  (𝒜 : ι → σ) [SetLike.GradedMul 𝒜] [Fintype κ]
+
+/-- **Degrees are detected by a homogeneous splitting.** Let `e = ∑ₐ gₐ tₐ` with `gₐ`
+homogeneous of degree `sₐ` and `tₐ` of degree `-sₐ`. Then an element `x` with `x * e = x` has
+degree `p` exactly when every `x * gₐ` has degree `p + sₐ`. -/
+theorem mem_iff_forall_mul_mem_of_sum_mul_eq {g t : κ → A} {s : κ → ι} {e x : A}
+    (hg : ∀ a, g a ∈ 𝒜 (s a)) (ht : ∀ a, t a ∈ 𝒜 (-s a)) (hgt : ∑ a, g a * t a = e)
+    (hx : x * e = x) {p : ι} : x ∈ 𝒜 p ↔ ∀ a, x * g a ∈ 𝒜 (p + s a) := by
+  refine ⟨fun h a ↦ SetLike.mul_mem_graded h (hg a), fun h ↦ ?_⟩
+  rw [← hx, ← hgt, Finset.mul_sum]
+  refine sum_mem fun a _ ↦ ?_
+  simpa only [← mul_assoc, add_neg_cancel_right] using SetLike.mul_mem_graded (h a) (ht a)
+
+end Splitting
+
+section SplittingSMul
+
+variable {A M σ τ ι κ : Type*} [AddGroup ι] [Semiring A] [AddCommMonoid M] [Module A M]
+  [SetLike σ A] [SetLike τ M] [AddSubmonoidClass τ M] (𝒜 : ι → σ) (ℳ : ι → τ)
+  [SetLike.GradedSMul 𝒜 ℳ] [Fintype κ]
+
+/-- **Degrees in a graded module are detected by a homogeneous splitting.** Let `e = ∑ₐ gₐ tₐ`
+with `gₐ` homogeneous of degree `sₐ` and `tₐ` of degree `-sₐ`. Then an element `x` of a graded
+module with `e • x = x` has degree `p` exactly when every `tₐ • x` has degree `-sₐ + p`. -/
+theorem mem_iff_forall_smul_mem_of_sum_mul_eq {g t : κ → A} {s : κ → ι} {e : A} {x : M}
+    (hg : ∀ a, g a ∈ 𝒜 (s a)) (ht : ∀ a, t a ∈ 𝒜 (-s a)) (hgt : ∑ a, g a * t a = e)
+    (hx : e • x = x) {p : ι} : x ∈ ℳ p ↔ ∀ a, t a • x ∈ ℳ (-s a + p) := by
+  refine ⟨fun h a ↦ SetLike.GradedSMul.smul_mem (ht a) h, fun h ↦ ?_⟩
+  rw [← hx, ← hgt, Finset.sum_smul]
+  refine sum_mem fun a _ ↦ ?_
+  simpa only [mul_smul, vadd_eq_add, add_neg_cancel_left] using
+    SetLike.GradedSMul.smul_mem (hg a) (h a)
+
+end SplittingSMul
+
 section Proj
 
 variable {R A ι : Type*} [DecidableEq ι] [AddMonoid ι] [CommSemiring R] [Semiring A]
@@ -263,3 +312,16 @@ instance isScalarTower_gradeZero : IsScalarTower R (𝒜 0) A :=
 end GradeZero
 
 end TauCeti.GradedAlgebra
+
+namespace SetLike.GradeZero
+
+variable {ι R σ : Type*} [Semiring R] [AddMonoid ι] [SetLike σ R] [AddSubmonoidClass σ R]
+  {A : ι → σ} [SetLike.GradedMonoid A]
+
+/-- An element of the degree-zero part is idempotent in the ambient semiring exactly when it is
+idempotent in the degree-zero part. -/
+@[simp, norm_cast]
+theorem isIdempotentElem_coe {x : A 0} : IsIdempotentElem (x : R) ↔ IsIdempotentElem x := by
+  rw [IsIdempotentElem, IsIdempotentElem, Subtype.ext_iff, coe_mul]
+
+end SetLike.GradeZero
