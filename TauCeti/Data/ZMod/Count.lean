@@ -19,6 +19,7 @@ import Mathlib.Data.Nat.Squarefree
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.LocalRing
+import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
@@ -74,8 +75,6 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
   `p ^ (k - 1)` residues are not units, namely those reducing to zero modulo `p`.
 * `ZMod.card_filter_castHom_eq`: for `m ∣ n`, each fibre of the reduction `ZMod n → ZMod m` has
   `n / m` elements.
-* `ZMod.mul_eq_zero_of_castHom_eq_zero`: two residues modulo `p ^ 2` that vanish modulo `p` have
-  product zero.
 * `ZMod.card_filter_mul_eq_of_isUnit`: a unit modulo `n` has as many factorisations `a c` as there
   are units modulo `n`.
 * `ZMod.card_filter_mul_eq_zero_prime_sq`: zero has `3p² - 2p` factorisations `a c` modulo `p ^ 2`.
@@ -268,19 +267,6 @@ theorem card_filter_castHom_eq [NeZero m] [NeZero n] (hmn : m ∣ n) (y : ZMod m
   simp only [castHom_apply, cast_eq_val]
   exact Nat.eq_div_of_mul_eq_right (NeZero.ne m) h
 
-/-- Two residues modulo `p ^ 2` that both reduce to zero modulo `p` have product zero. -/
-theorem mul_eq_zero_of_castHom_eq_zero {p : ℕ} [NeZero p] {x y : ZMod (p ^ 2)}
-    (hx : castHom (dvd_pow_self p two_ne_zero) (ZMod p) x = 0)
-    (hy : castHom (dvd_pow_self p two_ne_zero) (ZMod p) y = 0) : x * y = 0 := by
-  have hdvd (z : ZMod (p ^ 2)) (hz : castHom (dvd_pow_self p two_ne_zero) (ZMod p) z = 0) :
-      p ∣ z.val := by
-    rwa [← natCast_eq_zero_iff, ← map_natCast (castHom (dvd_pow_self p two_ne_zero) (ZMod p)),
-      natCast_zmod_val]
-  obtain ⟨k, hk⟩ := hdvd x hx
-  obtain ⟨l, hl⟩ := hdvd y hy
-  rw [← natCast_zmod_val x, ← natCast_zmod_val y, hk, hl, ← Nat.cast_mul,
-    show p * k * (p * l) = p ^ 2 * (k * l) by ring, Nat.cast_mul, natCast_self, zero_mul]
-
 /-- **Factorisations of a unit.** A unit `u` modulo `n` is a product `a c` in as many ways as there
 are units modulo `n`: the factor `a` is any unit, and it determines `c = a⁻¹ u`. -/
 theorem card_filter_mul_eq_of_isUnit [NeZero n] {u : ZMod n} (hu : IsUnit u) :
@@ -310,7 +296,7 @@ theorem card_filter_mul_eq_zero_prime_sq (p : ℕ) [Fact p.Prime] :
         · exact Or.inr (Or.inr ⟨((hunit _).2 h2).mul_left_eq_zero.1 h, (hunit _).2 h2⟩)
       · exact Or.inr (Or.inl ⟨(hunit _).2 h1, ((hunit _).2 h1).mul_right_eq_zero.1 h⟩)
     · rintro (⟨h1, h2⟩ | ⟨-, h⟩ | ⟨h, -⟩)
-      · exact mul_eq_zero_of_castHom_eq_zero h1 h2
+      · exact mul_eq_zero_of_castHom_eq_zero p (sq p).symm dvd_rfl h1 h2
       · simp [h]
       · simp [h]
   -- the multiples of `p`, the units and zero

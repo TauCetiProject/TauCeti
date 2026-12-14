@@ -32,6 +32,8 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
 * `Int.sq_emod_eight`: every integer square has remainder `0`, `1`, or `4` modulo `8`.
 * `Int.sq_mul_emod_four_eq_zero_or_one`: multiplying a residue `0` or `1` modulo `4`
   by a square preserves this property.
+* `Int.exists_dvd_and_sq_dvd_iff`: some `r` has `p ∣ 2r + b` and `p² ∣ r² + b r + n` iff
+  `b² - 4n = p² e` with `e % 4 = 0` or `e % 4 = 1`.
 * `TauCeti.natCast_mul_sub_div`: reflecting `x ↦ T - x` reflects the quotient of `b x` by `T`:
   `⌊b (T - x) / T⌋ = b - 1 - ⌊b x / T⌋` for `x ≤ T` with `T ∤ b x`.
 * `TauCeti.mem_of_le_of_modEq`: a set of integers stable under adding `h` contains every integer
@@ -91,6 +93,30 @@ theorem sq_mul_emod_four_eq_zero_or_one {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
   · simp [hd]
   · simp only [hd, mul_one]
     omega
+
+/-- **Roots modulo `p²` and the discriminant.** An integer `r` with `p ∣ 2r + b` and
+`p² ∣ r² + b r + n` exists exactly when `b² - 4n` is `p² e` with `e` congruent to `0` or `1`
+modulo `4`. -/
+theorem exists_dvd_and_sq_dvd_iff (p b n : ℤ) :
+    (∃ r : ℤ, p ∣ 2 * r + b ∧ p ^ 2 ∣ r ^ 2 + b * r + n) ↔
+      ∃ e : ℤ, b ^ 2 - 4 * n = p ^ 2 * e ∧ (e % 4 = 0 ∨ e % 4 = 1) := by
+  constructor
+  · rintro ⟨r, ⟨s, hs⟩, ⟨m, hm⟩⟩
+    refine ⟨s ^ 2 - 4 * m, by linear_combination (2 * r + b + p * s) * hs - 4 * hm, ?_⟩
+    have h := Int.sq_emod_four s
+    omega
+  · rintro ⟨e, he, he'⟩
+    -- `p e - b` is even, as `b² - 4n = p² e`, so `r = (p e - b) / 2` has `2r + b = p e`
+    obtain ⟨r, hr⟩ : Even (p * e - b) := by
+      have h : Even (b ^ 2 - 4 * n) ↔ Even (p ^ 2 * e) := by rw [he]
+      simp [parity_simps] at h ⊢
+      tauto
+    -- `4 ∣ e² - e`, as `e` is `0` or `1` modulo `4`
+    obtain ⟨t, ht⟩ : (4 : ℤ) ∣ e ^ 2 - e := by
+      obtain ⟨q, rfl | rfl⟩ : ∃ q, e = 4 * q ∨ e = 4 * q + 1 := ⟨e / 4, by omega⟩
+      exacts [⟨q * (4 * q - 1), by ring⟩, ⟨q * (4 * q + 1), by ring⟩]
+    refine ⟨r, ⟨e, by linear_combination -hr⟩, t, mul_left_cancel₀ (four_ne_zero (α := ℤ)) ?_⟩
+    linear_combination (-(2 * r + b + p * e)) * hr + p ^ 2 * ht - he
 
 /-- Every integer is `k + n * q` for some natural number `k < n` and integer `q`, when
 `n > 0`. -/
