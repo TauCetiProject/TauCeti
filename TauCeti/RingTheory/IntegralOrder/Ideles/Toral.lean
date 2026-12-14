@@ -125,15 +125,7 @@ variable [Algebra F E] [IsScalarTower A F E]
 theorem isOrder_toralOrder (hO : IsOrder F O)
     (hι : Function.Injective ι) (g : FiniteIdeles F O) :
     IsOrder F (toralOrder F O ι g) := by
-  have : (lattice F O g).IsFullLattice F := by
-    by_cases hA : IsField A
-    · refine { toIsLattice := IsLattice.of_fg F ?_, span_eq_top := span_lattice hO.span_eq_top g }
-      -- Over a field the original order already contains every element of B.
-      refine (isOrder_iff_isFullLattice.1 hO).fg.of_le fun x _ ↦ ?_
-      obtain ⟨a, ha, hx⟩ := IsLattice.exists_ne_zero_smul_mem F O.toSubmodule hO.span_eq_top x
-      obtain ⟨b, hb⟩ := hA.mul_inv_cancel ha
-      simpa [smul_smul, mul_comm b a, hb] using O.toSubmodule.smul_mem b hx
-    exact isFullLattice_lattice hA hO g
+  have := isFullLattice_lattice hO g
   rw [toralOrder_eq_comap_leftOrder hO.span_eq_top, ← Subalgebra.toralOrder_one]
   exact (lattice F O g).leftOrder_isOrder.toralOrder hι 1
 
