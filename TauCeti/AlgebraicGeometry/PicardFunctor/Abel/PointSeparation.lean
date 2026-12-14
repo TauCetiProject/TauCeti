@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi.Basic
 public import TauCeti.AlgebraicGeometry.RationalPoint.PointSeparation
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
