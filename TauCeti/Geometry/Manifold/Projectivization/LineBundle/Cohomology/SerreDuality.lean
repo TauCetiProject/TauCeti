@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Cohomology.Sum
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # The residue pairing for split bundles on the projective line
@@ -46,6 +47,13 @@ private def splitCoordinates : splitH k ≃ₗ[ℂ] ∀ i, divisorCechCohomology
   exact ((twistSumCechIso 1 k 1 ≪≫ ModuleCat.biproductIsoPi _).toLinearEquiv).trans
     (LinearEquiv.piCongrRight fun i ↦ (sphereLineIso (k i)).symm.toLinearEquiv)
 
+open scoped Classical in
+private theorem splitCoordinates_apply (x : splitH k) :
+    splitCoordinates k x = LinearEquiv.piCongrRight
+      (fun i ↦ (sphereLineIso (k i)).symm.toLinearEquiv)
+      ((twistSumCechIso 1 k 1 ≪≫ ModuleCat.biproductIsoPi _).hom x) :=
+  rfl
+
 /-- Serre duality for a finite split bundle on the projective line, expressed through
 differentials on the sphere with the prescribed order at infinity in each summand. -/
 def twistSumSerreDualityEquiv :
@@ -56,14 +64,27 @@ def twistSumSerreDualityEquiv :
   exact (LinearEquiv.piCongrRight fun i ↦ serreDualityEquiv (atInfinity (k i))).trans
     ((LinearMap.lsum ℂ _ ℂ).trans (splitCoordinates k).dualMap)
 
+open scoped Classical in
+private theorem twistSumSerreDualityEquiv_apply (ω) (x : splitH k) :
+    twistSumSerreDualityEquiv k ω x =
+      LinearMap.lsum ℂ _ ℂ (fun j ↦ serreDualityEquiv (atInfinity (k j)) (ω j))
+        (splitCoordinates k x) :=
+  rfl
+
 /-- On a class included from one summand by the Mittag-Leffler connecting map, the pairing
-reads precisely the residue pairing with the differential of that summand. -/
+reads precisely the residue pairing with the differential of that summand. The inclusion of the
+summand is the one of the biproduct `twistSumCechBicone`, written as the map induced by
+`twistSumSectionSingle`. -/
+@[simp]
 theorem twistSumSerreDualityEquiv_mittagLefflerConnecting [de : DecidableEq ι] (ω) (i : ι)
     (μ : PrincipalParts (k i • WeilDivisor.ofPoint (∞ : OnePoint ℂ))) :
-    twistSumSerreDualityEquiv k ω ((twistSumCechBicone 1 k 1).ι i
-      (TopCat.Hom.cechCohomologyPullback projectiveLineToSphere 1 (twistCoreDivisorHom (k i))
-        (mittagLefflerConnecting _ μ))) =
+    twistSumSerreDualityEquiv k ω
+      ((Topology.cechCohomology (TopCat.of (ℙ ℂ (Fin (1 + 1) → ℂ))) (ModuleCat.{0} ℂ) 1).map
+        (twistSumSectionSingle k i).hom
+        (TopCat.Hom.cechCohomologyPullback projectiveLineToSphere 1 (twistCoreDivisorHom (k i))
+          (mittagLefflerConnecting _ μ))) =
       PrincipalParts.residuePairing _ μ (ω i) := by
+  rw [← twistSumCechBicone_ι 1 k 1 i]
   have hd : de = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
   subst de
   classical
@@ -82,16 +103,17 @@ theorem twistSumSerreDualityEquiv_mittagLefflerConnecting [de : DecidableEq ι] 
       _ = b.hom v := congrArg b.hom (e.toLinearEquiv.apply_symm_apply v)
       _ = _ := congr($(hπ) ξ')
   have hcoord : splitCoordinates k ((twistSumCechBicone 1 k 1).ι i ξ') = Pi.single i ξ := by
-    ext j
-    change (sphereLineIso (k j)).inv ((e ≪≫ b).hom ((twistSumCechBicone 1 k 1).ι i ξ') j) = _
-    rw [hincl]
-    by_cases h : i = j
-    · subst j
-      simp [ξ', ξ]
-    · simp [Pi.single_eq_of_ne  (Ne.symm h)]
-  change LinearMap.lsum ℂ _ ℂ (fun j ↦ serreDualityEquiv _ (ω j))
-    (splitCoordinates k ((twistSumCechBicone 1 k 1).ι i ξ')) = _
-  rw [hcoord, LinearMap.lsum_piSingle]
+    refine (splitCoordinates_apply k _).trans ?_
+    rw [hincl, LinearEquiv.piCongrRight_single]
+    simp [ξ', ξ]
+  -- `ξ'` is the image of `ξ` under the pullback map, as `sphereLineIso` is `asIso` of it.
+  rw [show TopCat.Hom.cechCohomologyPullback projectiveLineToSphere 1
+    (twistCoreDivisorHom (k i)) (mittagLefflerConnecting _ μ) = ξ' from rfl]
+  refine (twistSumSerreDualityEquiv_apply k ω _).trans ?_
+  -- `erw`: the class lives in `(twistSumCechBicone 1 k 1).pt`, which is `splitH k` only up to
+  -- unfolding the reducible abbreviations, so the syntactic `rw` does not see through it.
+  erw [hcoord]
+  rw [LinearMap.lsum_piSingle]
   simp [ξ, D]
 
 end Projectivization
