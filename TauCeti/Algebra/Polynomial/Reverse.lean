@@ -85,7 +85,9 @@ with degree at most `d` and degree-`d` coefficient `P.eval 0`
 `Polynomial.coeff_reflect_comp_X_sub_C`).
 
 Over a field, rescaling the reversal by `c ≠ 0` moves each nonzero root `α` to `c / α`, keeping
-its multiplicity (`Polynomial.rootMultiplicity_scaleRoots_reverse`).
+its multiplicity (`Polynomial.rootMultiplicity_scaleRoots_reverse`); when `p.coeff 0 ≠ 0` this
+holds at every point, including `0`
+(`Polynomial.rootMultiplicity_scaleRoots_reverse_of_coeff_zero_ne_zero`).
 
 Over a field, reversal and reflection at a bound on the degree preserve splitting
 (`Polynomial.Splits.reverse`, `Polynomial.Splits.reflect`).
@@ -447,6 +449,20 @@ theorem rootMultiplicity_scaleRoots_reverse [Field R] (p : R[X]) {c a : R} (hc :
   rw [← rootMultiplicity_reverse p (div_ne_zero hc ha), inv_div,
     ← rootMultiplicity_scaleRoots p.reverse (a := a / c) (isRegular_iff_ne_zero.2 hc).left,
     mul_div_cancel₀ _ hc]
+
+/-- Over a field, if `p.coeff 0 ≠ 0` and `c ≠ 0`, then at every point `a` the multiplicity in
+`p.reverse.scaleRoots c` is that of `p` at `c / a`. At `a = 0` both multiplicities vanish, since
+`c / 0 = 0`. -/
+theorem rootMultiplicity_scaleRoots_reverse_of_coeff_zero_ne_zero [Field R] (p : R[X]) {c : R}
+    (hc : c ≠ 0) (h0 : p.coeff 0 ≠ 0) (a : R) :
+    (p.reverse.scaleRoots c).rootMultiplicity a = p.rootMultiplicity (c / a) := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · have hp : p ≠ 0 := fun h ↦ h0 (by rw [h, coeff_zero])
+    -- the values at `0` are `p.leadingCoeff * c ^ p.natDegree` and `p.coeff 0`
+    rw [div_zero, rootMultiplicity_eq_zero, rootMultiplicity_eq_zero]
+    · simpa [IsRoot, ← coeff_zero_eq_eval_zero] using h0
+    · simpa [IsRoot, ← coeff_zero_eq_eval_zero, coeff_scaleRoots, hp] using pow_ne_zero _ hc
+  · exact p.rootMultiplicity_scaleRoots_reverse hc ha
 
 /-- Specializing a formal reversal preserves the multiplicities of invertible roots of the
 specialized polynomial, even when specialization lowers the degree or gives zero. -/
