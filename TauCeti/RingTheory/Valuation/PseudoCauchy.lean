@@ -29,8 +29,9 @@ detect completeness, pseudo-Cauchy sequences detect maximality.
   a pseudo-Cauchy family are eventually constant, or eventually strictly decreasing.
 * `Valuation.IsPseudoLimit.exists_valuation_eval_sub_eval_eq`: if `x` is a pseudolimit of `a` in a
   valued field and `f` is a nonconstant polynomial, then eventually
-  `v (f (a i) - f x) = v (f⁽ᵏ⁾(x) / k!) * v (a i - x) ^ k` for a fixed `k ≥ 1`, with `f⁽ᵏ⁾ / k!`
-  the `k`-th Hasse derivative.
+  `v (f (a i) - f x) = v ((hasseDeriv k f).eval x) * v (a i - x) ^ k` for a fixed `k ≥ 1`, provided
+  the index order has no largest element. Here `hasseDeriv k f` is the `k`-th Hasse derivative,
+  which is `f⁽ᵏ⁾ / k!` in characteristic `0`.
 * `Valuation.IsPseudoLimit.polynomial_eval`: consequently `f x` is a pseudolimit of `f (a i)`.
 * `Valuation.isPseudoLimit_geom_sum`: for `0 < v t < 1`, the partial sums of `∑ tⁿ` have the
   pseudolimit `(1 - t)⁻¹`.
@@ -64,48 +65,58 @@ def IsPseudoLimit (a : ι → R) (x : R) : Prop :=
 
 variable {v} {a : ι → R} {x : R}
 
+/-- Unfolding lemma for `Valuation.IsPseudoCauchy`. -/
+theorem isPseudoCauchy_def :
+    v.IsPseudoCauchy a ↔ ∃ i₀, ∀ i j k, i₀ ≤ i → i < j → j < k → v (a k - a j) < v (a j - a i) :=
+  .rfl
+
+/-- Unfolding lemma for `Valuation.IsPseudoLimit`. -/
+theorem isPseudoLimit_def :
+    v.IsPseudoLimit a x ↔ ∃ i₀, ∀ i j, i₀ ≤ i → i < j → v (x - a j) < v (x - a i) :=
+  .rfl
+
 /-- `0` is a pseudolimit of `a` exactly when the values `v (a i)` are eventually strictly
 decreasing. -/
 theorem isPseudoLimit_zero_iff :
     v.IsPseudoLimit a 0 ↔ ∃ i₀, ∀ i j, i₀ ≤ i → i < j → v (a j) < v (a i) := by
-  simp [IsPseudoLimit]
+  simp [isPseudoLimit_def]
 
 /-- Translating a family and a candidate pseudolimit by the same element does not change whether
 it is a pseudolimit: `x` is a pseudolimit of `a` exactly when `0` is one of `a i - x`. -/
 @[simp]
 theorem isPseudoLimit_sub_const_zero_iff :
     v.IsPseudoLimit (fun i ↦ a i - x) 0 ↔ v.IsPseudoLimit a x := by
-  simp [IsPseudoLimit]
+  simp [isPseudoLimit_def]
 
 /-- Pulling a valuation back along a ring homomorphism: a family is pseudo-Cauchy for the
 pulled-back valuation exactly when its image is pseudo-Cauchy. -/
 @[simp]
 theorem isPseudoCauchy_comap_iff {S : Type*} [Ring S] (f : S →+* R) {b : ι → S} :
     (v.comap f).IsPseudoCauchy b ↔ v.IsPseudoCauchy (fun i ↦ f (b i)) := by
-  simp [IsPseudoCauchy]
+  simp [isPseudoCauchy_def]
 
 /-- Pulling a valuation back along a ring homomorphism: `y` is a pseudolimit of `b` for the
 pulled-back valuation exactly when `f y` is a pseudolimit of the image of `b`. -/
 @[simp]
 theorem isPseudoLimit_comap_iff {S : Type*} [Ring S] (f : S →+* R) {b : ι → S} {y : S} :
     (v.comap f).IsPseudoLimit b y ↔ v.IsPseudoLimit (fun i ↦ f (b i)) (f y) := by
-  simp [IsPseudoLimit]
+  simp [isPseudoLimit_def]
 
 /-- Equivalent valuations have the same pseudo-Cauchy families. -/
 theorem IsEquiv.isPseudoCauchy_iff {Γ'₀ : Type*} [LinearOrderedCommMonoidWithZero Γ'₀]
     {v' : Valuation R Γ'₀} (h : v.IsEquiv v') : v.IsPseudoCauchy a ↔ v'.IsPseudoCauchy a := by
-  simp only [IsPseudoCauchy, h.lt_iff_lt]
+  simp only [isPseudoCauchy_def, h.lt_iff_lt]
 
 /-- Equivalent valuations have the same pseudolimits. -/
 theorem IsEquiv.isPseudoLimit_iff {Γ'₀ : Type*} [LinearOrderedCommMonoidWithZero Γ'₀]
     {v' : Valuation R Γ'₀} (h : v.IsEquiv v') : v.IsPseudoLimit a x ↔ v'.IsPseudoLimit a x := by
-  simp only [IsPseudoLimit, h.lt_iff_lt]
+  simp only [isPseudoLimit_def, h.lt_iff_lt]
 
 /-- For a pseudolimit `x` of `a`, eventually the distance from `a i` to any later term `a j` is the
 distance `v (x - a i)` from `a i` to `x`. -/
 theorem IsPseudoLimit.exists_valuation_sub_eq (hx : v.IsPseudoLimit a x) :
     ∃ i₀, ∀ i j, i₀ ≤ i → i < j → v (a j - a i) = v (x - a i) := by
-  obtain ⟨i₀, h⟩ := hx
+  obtain ⟨i₀, h⟩ := isPseudoLimit_def.mp hx
   refine ⟨i₀, fun i j hi hij ↦ ?_⟩
   rw [show a j - a i = (x - a i) - (x - a j) by abel]
   exact v.map_sub_eq_of_lt_left (h i j hi hij)
@@ -113,8 +124,8 @@ theorem IsPseudoLimit.exists_valuation_sub_eq (hx : v.IsPseudoLimit a x) :
 /-- A family with a pseudolimit is pseudo-Cauchy. -/
 theorem IsPseudoLimit.isPseudoCauchy (hx : v.IsPseudoLimit a x) : v.IsPseudoCauchy a := by
   obtain ⟨i₁, he⟩ := hx.exists_valuation_sub_eq
-  obtain ⟨i₀, h⟩ := hx
-  refine ⟨max i₀ i₁, fun i j k hi hij hjk ↦ ?_⟩
+  obtain ⟨i₀, h⟩ := isPseudoLimit_def.mp hx
+  refine isPseudoCauchy_def.mpr ⟨max i₀ i₁, fun i j k hi hij hjk ↦ ?_⟩
   rw [max_le_iff] at hi
   have hj : max i₀ i₁ ≤ j := max_le (hi.1.trans hij.le) (hi.2.trans hij.le)
   rw [max_le_iff] at hj
@@ -125,7 +136,7 @@ theorem IsPseudoLimit.isPseudoCauchy (hx : v.IsPseudoLimit a x) : v.IsPseudoCauc
 `a j` does not depend on `j`. -/
 theorem IsPseudoCauchy.exists_valuation_sub_eq (ha : v.IsPseudoCauchy a) :
     ∃ i₀, ∀ i j k, i₀ ≤ i → i < j → i < k → v (a j - a i) = v (a k - a i) := by
-  obtain ⟨i₀, h⟩ := ha
+  obtain ⟨i₀, h⟩ := isPseudoCauchy_def.mp ha
   -- For `i < j < k`, the step from `a j` to `a k` is smaller than the step from `a i` to `a j`.
   have key : ∀ i j k, i₀ ≤ i → i < j → j < k → v (a k - a i) = v (a j - a i) := by
     intro i j k hi hij hjk
@@ -143,10 +154,11 @@ eventually below `v (x - a i)`. -/
 theorem IsPseudoLimit.isPseudoLimit_iff [NoMaxOrder ι] (hx : v.IsPseudoLimit a x) (y : R) :
     v.IsPseudoLimit a y ↔ ∃ i₀, ∀ i, i₀ ≤ i → v (x - y) < v (x - a i) := by
   obtain ⟨i₁, he⟩ := hx.exists_valuation_sub_eq
-  obtain ⟨i₀, h⟩ := hx
+  obtain ⟨i₀, h⟩ := isPseudoLimit_def.mp hx
   constructor
-  · rintro ⟨i₂, hy⟩
-    obtain ⟨i₃, hey⟩ := (show v.IsPseudoLimit a y from ⟨i₂, hy⟩).exists_valuation_sub_eq
+  · intro hy
+    obtain ⟨i₃, hey⟩ := hy.exists_valuation_sub_eq
+    obtain ⟨i₂, hy⟩ := isPseudoLimit_def.mp hy
     refine ⟨max (max i₀ i₁) (max i₂ i₃), fun i hi ↦ ?_⟩
     simp only [max_le_iff] at hi
     obtain ⟨j, hij⟩ := exists_gt i
@@ -160,7 +172,7 @@ theorem IsPseudoLimit.isPseudoLimit_iff [NoMaxOrder ι] (hx : v.IsPseudoLimit a 
       intro i hi
       rw [show y - a i = (y - x) + (x - a i) by abel]
       exact v.map_add_eq_of_lt_right (v.map_sub_swap x y ▸ hxy i hi)
-    refine ⟨max i₀ i₂, fun i j hi hij ↦ ?_⟩
+    refine isPseudoLimit_def.mpr ⟨max i₀ i₂, fun i j hi hij ↦ ?_⟩
     rw [max_le_iff] at hi
     rw [hyx i hi.2, hyx j (hi.2.trans hij.le)]
     exact h i j hi.1 hij
@@ -171,7 +183,7 @@ above it. -/
 theorem IsPseudoLimit.exists_forall_lt_or_forall_gt [NoMaxOrder ι] (hx : v.IsPseudoLimit a x)
     (g : Γ₀) :
     ∃ i₀, (∀ i, i₀ ≤ i → v (x - a i) < g) ∨ ∀ i, i₀ ≤ i → g < v (x - a i) := by
-  obtain ⟨i₀, h⟩ := hx
+  obtain ⟨i₀, h⟩ := isPseudoLimit_def.mp hx
   by_cases hc : ∃ i, i₀ ≤ i ∧ v (x - a i) < g
   · obtain ⟨i, hi, hig⟩ := hc
     refine ⟨i, Or.inl fun j hj ↦ ?_⟩
@@ -188,7 +200,7 @@ eventually constant, or eventually strictly decreasing, that is, `0` is a pseudo
 theorem IsPseudoCauchy.exists_valuation_eq_or_isPseudoLimit_zero (ha : v.IsPseudoCauchy a) :
     (∃ i₀, ∀ i, i₀ ≤ i → v (a i) = v (a i₀)) ∨ v.IsPseudoLimit a 0 := by
   obtain ⟨i₁, he⟩ := ha.exists_valuation_sub_eq
-  obtain ⟨i₀, h⟩ := ha
+  obtain ⟨i₀, h⟩ := isPseudoCauchy_def.mp ha
   set i₂ := max i₀ i₁
   -- Some term `a i` is farther from `0` than from the later terms: the values are constant.
   by_cases hc : ∃ i j, i₂ ≤ i ∧ i < j ∧ v (a j - a i) < v (a i)
@@ -224,8 +236,7 @@ pseudolimit `(1 - t)⁻¹`. For the `p`-adic valuation on `ℚ` and `t = p` this
 sequence of partial sums of `∑ pⁿ`. -/
 theorem isPseudoLimit_geom_sum {t : K} (ht₀ : t ≠ 0) (ht : v t < 1) :
     v.IsPseudoLimit (fun n : ℕ ↦ ∑ m ∈ range n, t ^ m) (1 - t)⁻¹ := by
-  have h1 : v (1 - t) = 1 := by
-    rw [v.map_sub_eq_of_lt_left (by rwa [v.map_one]), v.map_one]
+  have h1 : v (1 - t) = 1 := v.map_one_sub_of_lt ht
   have h1t : (1 - t) ≠ 0 := fun h ↦ by simp [h] at h1
   -- The distance from the `n`-th partial sum to `(1 - t)⁻¹` is `v t ^ n`.
   have hd : ∀ n, v ((1 - t)⁻¹ - ∑ m ∈ range n, t ^ m) = v t ^ n := by
@@ -234,9 +245,9 @@ theorem isPseudoLimit_geom_sum {t : K} (ht₀ : t ≠ 0) (ht : v t < 1) :
       rw [← mul_neg_geom_sum, mul_comm (1 - t), mul_assoc, mul_inv_cancel₀ h1t, mul_one]
     rw [hs, show (1 - t)⁻¹ - (1 - t ^ n) * (1 - t)⁻¹ = t ^ n * (1 - t)⁻¹ by ring, map_mul,
       map_inv₀, h1, inv_one, mul_one, map_pow]
-  refine ⟨0, fun i j _ hij ↦ ?_⟩
+  refine isPseudoLimit_def.mpr ⟨0, fun i j _ hij ↦ ?_⟩
   rw [hd, hd]
-  exact pow_lt_pow_right_of_lt_one₀ (pos_iff_ne_zero.mpr ((map_ne_zero v).mpr ht₀)) ht hij
+  exact pow_lt_pow_right_of_lt_one₀ (v.pos_iff.2 ht₀) ht hij
 
 variable {a : ι → K} {x : K}
 
@@ -249,7 +260,7 @@ private theorem exists_forall_valuation_monomial_lt_or_gt [NoMaxOrder ι] {y : �
   obtain ⟨i₀, h⟩ := isPseudoLimit_zero_iff.mp hy
   -- The ratio `d / c * y i ^ (n - m)` of the two terms has eventually decreasing values.
   set z : ι → K := fun i ↦ d / c * y i ^ (n - m)
-  have hcd : 0 < v (d / c) := pos_iff_ne_zero.mpr ((map_ne_zero v).mpr (div_ne_zero hd hc))
+  have hcd : 0 < v (d / c) := v.pos_iff.2 (div_ne_zero hd hc)
   have hz : v.IsPseudoLimit z 0 := by
     refine isPseudoLimit_zero_iff.mpr ⟨i₀, fun i j hi hij ↦ ?_⟩
     simp only [z, map_mul, map_pow]
@@ -260,7 +271,7 @@ private theorem exists_forall_valuation_monomial_lt_or_gt [NoMaxOrder ι] {y : �
     intro i hi
     obtain ⟨j, hij⟩ := exists_gt i
     rw [map_mul, map_pow]
-    exact mul_pos (pos_iff_ne_zero.mpr ((map_ne_zero v).mpr hc))
+    exact mul_pos (v.pos_iff.2 hc)
       (pow_pos (zero_le.trans_lt (h i j hi hij)) m)
   have hdz : ∀ i, v (d * y i ^ n) = v (z i) * v (c * y i ^ m) := by
     intro i
@@ -284,7 +295,7 @@ theorem IsPseudoLimit.exists_valuation_eval_eq [NoMaxOrder ι] {y : ι → K}
     (hy : v.IsPseudoLimit y 0) {g : K[X]} (hg : g ≠ 0) :
     ∃ k ∈ g.support, ∃ i₀, ∀ i, i₀ ≤ i → v (g.eval (y i)) = v (g.coeff k) * v (y i) ^ k := by
   classical
-  obtain ⟨i₀, -⟩ := id hy
+  obtain ⟨i₀, -⟩ := isPseudoLimit_def.mp hy
   have : Nonempty ι := ⟨i₀⟩
   set s := g.support
   set T : ℕ → ι → Γ₀ := fun m i ↦ v (g.coeff m * y i ^ m)
@@ -320,8 +331,9 @@ theorem IsPseudoLimit.exists_valuation_eval_eq [NoMaxOrder ι] {y : ι → K}
 
 /-- The dominant term of a polynomial along a pseudo-convergent family. Let `x` be a pseudolimit
 of `a`, indexed by a linear order without a largest element, and let `f` be a nonconstant
-polynomial. Then for some `k ≥ 1` whose Hasse derivative `f⁽ᵏ⁾ / k!` does not vanish at `x`,
-eventually `v (f (a i) - f x) = v (f⁽ᵏ⁾(x) / k!) * v (a i - x) ^ k`. -/
+polynomial. Then for some `k ≥ 1` whose Hasse derivative `hasseDeriv k f` does not vanish at `x`,
+eventually `v (f (a i) - f x) = v ((hasseDeriv k f).eval x) * v (a i - x) ^ k`. In
+characteristic `0`, `hasseDeriv k f` is `f⁽ᵏ⁾ / k!`. -/
 theorem IsPseudoLimit.exists_valuation_eval_sub_eval_eq [NoMaxOrder ι]
     (hx : v.IsPseudoLimit a x) {f : K[X]} (hf : 0 < f.natDegree) :
     ∃ k, 0 < k ∧ (hasseDeriv k f).eval x ≠ 0 ∧ ∃ i₀, ∀ i, i₀ ≤ i →
@@ -353,12 +365,12 @@ theorem IsPseudoLimit.exists_valuation_eval_sub_eval_eq [NoMaxOrder ι]
 theorem IsPseudoLimit.polynomial_eval [NoMaxOrder ι] (hx : v.IsPseudoLimit a x) {f : K[X]}
     (hf : 0 < f.natDegree) : v.IsPseudoLimit (fun i ↦ f.eval (a i)) (f.eval x) := by
   obtain ⟨k, hk, hc, i₀, h⟩ := hx.exists_valuation_eval_sub_eval_eq hf
-  obtain ⟨i₁, hx⟩ := hx
-  refine ⟨max i₀ i₁, fun i j hi hij ↦ ?_⟩
+  obtain ⟨i₁, hx⟩ := isPseudoLimit_def.mp hx
+  refine isPseudoLimit_def.mpr ⟨max i₀ i₁, fun i j hi hij ↦ ?_⟩
   rw [max_le_iff] at hi
   rw [v.map_sub_swap, v.map_sub_swap (f.eval x), h i hi.1, h j (hi.1.trans hij.le),
     v.map_sub_swap (a i), v.map_sub_swap (a j)]
   exact mul_lt_mul_of_pos_left (pow_lt_pow_left₀ (hx i j hi.2 hij) zero_le hk.ne')
-    (pos_iff_ne_zero.mpr ((map_ne_zero v).mpr hc))
+    (v.pos_iff.2 hc)
 
 end Valuation
