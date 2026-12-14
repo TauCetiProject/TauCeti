@@ -462,10 +462,10 @@ theorem differentialFormsRepresentation_autMulEquivOfIso (p : ℕ)
     differentialFormsRepresentation R Y p (Aut.autMulEquivOfIso e g) =
       (differentialFormsPullbackEquiv R e p).symm.conj
         (differentialFormsRepresentation R X p g) := by
-  rw [LinearEquiv.conj_apply, LinearEquiv.symm_symm, toLinearMap_differentialFormsPullbackEquiv,
-    toLinearMap_differentialFormsPullbackEquiv_symm, differentialFormsRepresentation_apply,
-    differentialFormsRepresentation_apply, ← differentialFormsPullback_comp,
-    ← differentialFormsPullback_comp]
+  simp only [LinearEquiv.conj_apply, LinearEquiv.symm_symm,
+    toLinearMap_differentialFormsPullbackEquiv, toLinearMap_differentialFormsPullbackEquiv_symm,
+    differentialFormsRepresentation_apply]
+  rw [← differentialFormsPullback_comp, ← differentialFormsPullback_comp]
   exact differentialFormsPullback_congr R (by simp) p
 
 /-- Conjugation by an isomorphism `e : X ≅ Y` over `Spec R` carries the automorphisms of `X` acting
