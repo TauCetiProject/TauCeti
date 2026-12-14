@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -79,23 +79,6 @@ namespace Complex
 
 /-! ### Coefficients -/
 
-/-- For `k ≤ n`, the `k`-th coefficient of the regularized hypergeometric series with the lower
-`Γ`-factors taken at `x + n`: `(𝐀)ₖ (𝐁 + k)ₙ₋ₖ/(k! Γ(𝐁 + n))`, by
-`1/Γ(x + k) = (x + k)ₙ₋ₖ/Γ(x + n)`, which holds for all `x` with Mathlib's junk value `Γ = 0` at
-the poles. -/
-theorem regularizedHGFunCoeff_eq_mul_inv_prod_Gamma_add (A B : Multiset ℂ) {k n : ℕ}
-    (hkn : k ≤ n) :
-    regularizedHGFunCoeff A B k = (A.map (ascPochhammer ℂ k).eval).prod *
-      (B.map fun x : ℂ => (ascPochhammer ℂ (n - k)).eval (x + k)).prod * (k ! : ℂ)⁻¹ *
-        ((B.map fun x : ℂ => Gamma (x + n)).prod)⁻¹ := by
-  have h (x : ℂ) : (Gamma (x + k))⁻¹ =
-      (ascPochhammer ℂ (n - k)).eval (x + k) * (Gamma (x + n))⁻¹ := by
-    rw [inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (x + k) (n - k), Nat.cast_sub hkn,
-      add_add_sub_cancel]
-  rw [regularizedHGFunCoeff, div_eq_mul_inv, mul_inv, ← Multiset.prod_map_inv]
-  simp only [h, Multiset.prod_map_mul, Multiset.prod_map_inv]
-  ring
-
 /-- The `k`-th term of the quadratic coefficient sum, for `k ≤ n`: with `d = a − b + 1`,
 `e = a − c + 1` and `G = (Γ(d + n) Γ(e + n))⁻¹`, it is
 `(a)ₙ/n! · (−1)ᵏ C(n, k) (a + n)ₖ (a − b − c + 1)ₖ (d + k)ₙ₋ₖ (e + k)ₙ₋ₖ · G`. -/
@@ -114,9 +97,7 @@ private theorem regularizedHGFunCoeff_mul_quadratic_term (a b c : ℂ) {k n : �
   have hsplit := TauCeti.ascPochhammer_add_eval a (2 * k) (n - k)
   rw [show 2 * k + (n - k) = n + k by omega, TauCeti.ascPochhammer_add_eval,
     Nat.cast_mul, Nat.cast_ofNat] at hsplit
-  have hch : (k ! : ℂ)⁻¹ * ((n - k)! : ℂ)⁻¹ = n.choose k * (n ! : ℂ)⁻¹ := by
-    rw [Nat.cast_choose ℂ hkn]
-    field_simp
+  have hch := Nat.inv_factorial_mul_choose (K := ℂ) n k (n - k) (Nat.add_sub_cancel' hkn)
   rw [regularizedHGFunCoeff_eq_mul_inv_prod_Gamma_add _ _ hkn, neg_pow,
     div_eq_mul_inv _ ((n - k)! : ℂ)]
   simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
@@ -127,7 +108,7 @@ private theorem regularizedHGFunCoeff_mul_quadratic_term (a b c : ℂ) {k n : �
   linear_combination (-(V * (k ! : ℂ)⁻¹ * ((n - k)! : ℂ)⁻¹ *
       (ascPochhammer ℂ (n - k)).eval (a + 2 * k))) * hdup +
     (-(V * (k ! : ℂ)⁻¹ * ((n - k)! : ℂ)⁻¹)) * hsplit +
-    (V * (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ k).eval (a + n)) * hch
+    (-(V * (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ k).eval (a + n))) * hch
 
 /-- The coefficient identity behind the quadratic transformation: for every `n`,
 `∑_{k ≤ n} 𝐅ₖ(a/2, (a + 1)/2, a − b − c + 1; d, e) (−4)ᵏ (a + 2k)ₙ₋ₖ/(n − k)!
@@ -177,9 +158,7 @@ private theorem regularizedHGFunCoeff_mul_cubic_term (a b : ℂ) {k n : ℕ} (hk
   have hdup := TauCeti.ascPochhammer_eval_two_mul ((a + n) / 2) k
   rw [show 2 * ((a + n) / 2) = a + n by ring,
     show (a + n) / 2 + 1 / 2 = (a + n + 1) / 2 by ring] at hdup
-  have hch : (k ! : ℂ)⁻¹ * ((n - k)! : ℂ)⁻¹ = n.choose k * (n ! : ℂ)⁻¹ := by
-    rw [Nat.cast_choose ℂ hkn]
-    field_simp
+  have hch := Nat.inv_factorial_mul_choose (K := ℂ) n k (n - k) (Nat.add_sub_cancel' hkn)
   have h4 : (4 : ℂ) ^ k * ((4 : ℂ) ^ k)⁻¹ = 1 := mul_inv_cancel₀ (pow_ne_zero _ (by norm_num))
   rw [regularizedHGFunCoeff_eq_mul_inv_prod_Gamma_add _ _ hkn,
     show (-27 / 4 : ℂ) = -1 * 27 * 4⁻¹ by norm_num, mul_pow, mul_pow, inv_pow,
@@ -194,7 +173,7 @@ private theorem regularizedHGFunCoeff_mul_cubic_term (a b : ℂ) {k n : ℕ} (hk
       (ascPochhammer ℂ (n - k)).eval (a + 3 * k)) * htrip -
     (W * (k ! : ℂ)⁻¹ * ((4 : ℂ) ^ k)⁻¹ * ((n - k)! : ℂ)⁻¹) * hsplit +
     (W * (k ! : ℂ)⁻¹ * ((4 : ℂ) ^ k)⁻¹ * ((n - k)! : ℂ)⁻¹ * An) * hdup +
-    (W * (k ! : ℂ)⁻¹ * ((n - k)! : ℂ)⁻¹ * An * UV) * h4 + (W * An * UV) * hch
+    (W * (k ! : ℂ)⁻¹ * ((n - k)! : ℂ)⁻¹ * An * UV) * h4 + (-(W * An * UV)) * hch
 
 /-- The coefficient identity behind the cubic transformation: for every `n`,
 `∑_{k ≤ n} 𝐅ₖ(a/3, a/3 + 1/3, a/3 + 2/3; b, e) (−27/4)ᵏ (a + 3k)ₙ₋ₖ/(n − k)!
@@ -333,75 +312,16 @@ theorem hasSum_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric {A B : 
   refine sum_congr rfl fun k hk => ?_
   simp only [F, Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (mem_range.1 hk))]
 
-/-! ### The maps into the cut plane -/
-
-/-- For `‖z‖ < 1`, `1 + 4z/(1 − z)² = ((1 + z)/(1 − z))²` lies in the slit plane, since
-`(1 + z)/(1 − z)` lies in the right half-plane: the map `z ↦ −4z/(1 − z)²` sends the unit disk into
-the cut plane `ℂ \ [1, ∞)`. -/
-theorem one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane {z : ℂ} (hz : ‖z‖ < 1) :
-    1 - -4 * z / (1 - z) ^ 2 ∈ slitPlane := by
-  have hsz : 1 - z ≠ 0 := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one hz)
-  have hu : 0 < ((1 + z) / (1 - z)).re := by
-    have h2 : z.re * z.re + z.im * z.im < 1 := by
-      rw [← normSq_apply, normSq_eq_norm_sq]
-      nlinarith [norm_nonneg z]
-    rw [div_re, ← add_div]
-    refine div_pos ?_ (normSq_pos.2 hsz)
-    simp only [add_re, one_re, sub_re, add_im, one_im, sub_im]
-    nlinarith
-  have h : 1 - -4 * z / (1 - z) ^ 2 = (1 + z) / (1 - z) * ((1 + z) / (1 - z)) := by
-    field_simp
-    ring
-  rw [h]
-  exact TauCeti.mul_mem_slitPlane_of_re_pos hu hu
-
-/-- For `‖z‖ < 1/2`, `1 + 27z/(4(1 − z)³) = p²(p + 3)/4` with `p = (1 + 2z)/(1 − z)` lies in the
-slit plane, since `‖p − 2‖ < 2`: the map `z ↦ −27z/(4(1 − z)³)` sends the disk `‖z‖ < 1/2` into
-the cut plane `ℂ \ [1, ∞)`. -/
-theorem one_sub_neg_twenty_seven_mul_div_mem_slitPlane {z : ℂ} (hz : ‖z‖ < 1 / 2) :
-    1 - -27 * z / (4 * (1 - z) ^ 3) ∈ slitPlane := by
-  have hsz : 1 - z ≠ 0 := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one (by linarith))
-  set p := (1 + 2 * z) / (1 - z)
-  have h : 1 - -27 * z / (4 * (1 - z) ^ 3) = p ^ 2 * (p + 3) / ((4 : ℝ) : ℂ) := by
-    simp only [p, ofReal_ofNat]
-    field_simp
-    ring
-  -- `‖p − 2‖ < 2`, since `‖4z − 1‖² − 4‖1 − z‖² = 12‖z‖² − 3 < 0`
-  have hp : (p.re - 2) * (p.re - 2) + p.im * p.im < 4 := by
-    have hp2 : p - 2 = (4 * z - 1) / (1 - z) := by
-      simp only [p]
-      field_simp
-      ring
-    have hz2 : z.re * z.re + z.im * z.im < 1 / 4 := by
-      rw [← normSq_apply, normSq_eq_norm_sq]
-      nlinarith [norm_nonneg z]
-    have hn : normSq (4 * z - 1) < 4 * normSq (1 - z) := by
-      simp only [normSq_apply, sub_re, sub_im, mul_re, mul_im, one_re, one_im]
-      norm_num
-      nlinarith
-    have h4 : normSq (p - 2) < 4 := by
-      rw [hp2, normSq_div, div_lt_iff₀ (normSq_pos.2 hsz)]
-      exact hn
-    simpa [normSq_apply] using h4
-  have hx : 0 < p.re := by nlinarith [mul_self_nonneg p.im]
-  have hre : (p ^ 2 * (p + 3)).re =
-      p.re * p.re * p.re + 3 * p.re * p.re - 3 * p.re * p.im * p.im - 3 * p.im * p.im := by
-    simp only [pow_two, mul_re, mul_im, add_re, add_im, re_ofNat, im_ofNat]
-    ring
-  have him : (p ^ 2 * (p + 3)).im = p.im * (3 * p.re * p.re - p.im * p.im + 6 * p.re) := by
-    simp only [pow_two, mul_re, mul_im, add_re, add_im, re_ofNat, im_ofNat]
-    ring
-  rw [h]
-  refine TauCeti.div_ofReal_mem_slitPlane ?_ (by norm_num)
-  rw [mem_slitPlane_iff, hre, him]
-  by_cases hy : p.im = 0
-  · left
-    rw [hy]
-    simp only [mul_zero, sub_zero]
-    positivity
-  · right
-    refine mul_ne_zero hy fun h3 => ?_
-    nlinarith
+/-- If `f` is analytic at `w`, and `1 − w` and `1 − f w` lie in the slit plane, then
+`u ↦ (1 − u)^{−a} 𝐅(𝐀; 𝐁; f u)` is analytic at `w`, when `𝐀` has at most one more element
+than `𝐁`. -/
+private theorem analyticAt_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric_comp
+    {A B : Multiset ℂ} (hAB : A.card ≤ B.card + 1) (a : ℂ) {f : ℂ → ℂ} {w : ℂ}
+    (hf : AnalyticAt ℂ f w) (hw : 1 - w ∈ slitPlane) (hfw : 1 - f w ∈ slitPlane) :
+    AnalyticAt ℂ (fun u => (1 - u) ^ (-a) * regularizedGeneralizedHypergeometric A B (f u)) w :=
+  ((analyticAt_const.sub analyticAt_id).cpow analyticAt_const hw).mul
+    (((isPrincipalContinuation_regularizedGeneralizedHypergeometric hAB).differentiableOn.analyticAt
+      (isOpen_setOf_one_sub_mem_slitPlane.mem_nhds hfw)).comp_of_eq hf rfl)
 
 /-! ### The transformations -/
 
@@ -416,8 +336,6 @@ theorem regularizedGeneralizedHypergeometric_quadratic (a b c : ℂ) {z : ℂ} (
         {a - b + 1, a - c + 1} (-4 * z / (1 - z) ^ 2) := by
   have hF := isPrincipalContinuation_regularizedGeneralizedHypergeometric
     (a := {a, b, c}) (b := {a - b + 1, a - c + 1}) (by simp)
-  have hG := isPrincipalContinuation_regularizedGeneralizedHypergeometric
-    (a := {a / 2, (a + 1) / 2, a - b - c + 1}) (b := {a - b + 1, a - c + 1}) (by simp)
   refine AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq (𝕜 := ℂ) (z₀ := 0)
     (f := regularizedGeneralizedHypergeometric {a, b, c} {a - b + 1, a - c + 1})
     (g := fun w => (1 - w) ^ (-a) * regularizedGeneralizedHypergeometric
@@ -426,20 +344,17 @@ theorem regularizedGeneralizedHypergeometric_quadratic (a b c : ℂ) {z : ℂ} (
     (Metric.mem_ball_self one_pos) ?_ (mem_ball_zero_iff.2 hz)
   · exact hF.differentiableOn.analyticAt (isOpen_setOf_one_sub_mem_slitPlane.mem_nhds
       (one_sub_mem_slitPlane_of_norm_lt_one (mem_ball_zero_iff.1 hw)))
-  · have hw' := one_sub_mem_slitPlane_of_norm_lt_one (mem_ball_zero_iff.1 hw)
+  · have hw1 := mem_ball_zero_iff.1 hw
+    have hw' := one_sub_mem_slitPlane_of_norm_lt_one hw1
     have h0 := pow_ne_zero 2 (slitPlane_ne_zero hw')
-    have ht : AnalyticAt ℂ (fun u : ℂ => -4 * u / (1 - u) ^ 2) w := by
-      fun_prop (disch := exact h0)
-    exact ((analyticAt_const.sub analyticAt_id).cpow analyticAt_const hw').mul
-      ((hG.differentiableOn.analyticAt (isOpen_setOf_one_sub_mem_slitPlane.mem_nhds
-        (one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane (mem_ball_zero_iff.1 hw)))).comp_of_eq
-        ht rfl)
+    exact analyticAt_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric_comp (by simp) a
+      (by fun_prop (disch := exact h0)) hw' (one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane hw1)
   · -- near `0` both sides are power series with the same coefficients
     filter_upwards [Metric.ball_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1 / 7)] with w hw
     have hw' : ‖w‖ < 1 / 7 := mem_ball_zero_iff.1 hw
     have hE := hasSum_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric
       (A := {a / 2, (a + 1) / 2, a - b - c + 1}) (B := {a - b + 1, a - c + 1}) (by simp) a (-4) 2
-      (z := w) (by norm_num; linarith)
+      (z := w) (by rw [norm_neg, RCLike.norm_ofNat, Nat.cast_ofNat]; linarith)
     simp only [Nat.cast_ofNat, sum_regularizedHGFunCoeff_mul_quadratic] at hE
     rw [hF.eqOn_ball (mem_ball_zero_iff.2 (by linarith))]
     exact (hasSum_regularizedHGFun_of_card_le_add_one (by simp) (by linarith)).unique hE
@@ -468,8 +383,6 @@ theorem regularizedGeneralizedHypergeometric_cubic (a b : ℂ) {z : ℂ} (hz : �
         {b, a - b + 3 / 2} (-27 * z / (4 * (1 - z) ^ 3)) := by
   have hF := isPrincipalContinuation_regularizedGeneralizedHypergeometric
     (a := {a, 2 * b - a - 1, 2 - 2 * b + a}) (b := {b, a - b + 3 / 2}) (by simp)
-  have hG := isPrincipalContinuation_regularizedGeneralizedHypergeometric
-    (a := {a / 3, a / 3 + 1 / 3, a / 3 + 2 / 3}) (b := {b, a - b + 3 / 2}) (by simp)
   have hq {w : ℂ} (hw : ‖w‖ < 1 / 2) : ‖w / 4‖ < 1 := by
     rw [norm_div, RCLike.norm_ofNat]
     linarith
@@ -483,22 +396,20 @@ theorem regularizedGeneralizedHypergeometric_cubic (a b : ℂ) {z : ℂ} (hz : �
   · exact (hF.differentiableOn.analyticAt (isOpen_setOf_one_sub_mem_slitPlane.mem_nhds
       (one_sub_mem_slitPlane_of_norm_lt_one (hq (mem_ball_zero_iff.1 hw))))).comp_of_eq
       (f := fun u : ℂ => u / 4) (by fun_prop) rfl
-  · have hw1 : ‖w‖ < 1 := (mem_ball_zero_iff.1 hw).trans (by norm_num)
-    have hw' := one_sub_mem_slitPlane_of_norm_lt_one hw1
+  · have hw' := one_sub_mem_slitPlane_of_norm_lt_one
+      ((mem_ball_zero_iff.1 hw).trans (by norm_num : (1 / 2 : ℝ) < 1))
     have h0 : 4 * (1 - w) ^ 3 ≠ 0 :=
       mul_ne_zero (by norm_num) (pow_ne_zero 3 (slitPlane_ne_zero hw'))
-    have ht : AnalyticAt ℂ (fun u : ℂ => -27 * u / (4 * (1 - u) ^ 3)) w := by
-      fun_prop (disch := exact h0)
-    exact ((analyticAt_const.sub analyticAt_id).cpow analyticAt_const hw').mul
-      ((hG.differentiableOn.analyticAt (isOpen_setOf_one_sub_mem_slitPlane.mem_nhds
-        (one_sub_neg_twenty_seven_mul_div_mem_slitPlane (mem_ball_zero_iff.1 hw)))).comp_of_eq
-        ht rfl)
+    exact analyticAt_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric_comp (by simp) a
+      (by fun_prop (disch := exact h0)) hw'
+      (one_sub_neg_twenty_seven_mul_div_mem_slitPlane (mem_ball_zero_iff.1 hw))
   · -- near `0` both sides are power series with the same coefficients
     filter_upwards [Metric.ball_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1 / 11)] with w hw
     have hw' : ‖w‖ < 1 / 11 := mem_ball_zero_iff.1 hw
     have hE := hasSum_one_sub_cpow_neg_mul_regularizedGeneralizedHypergeometric
       (A := {a / 3, a / 3 + 1 / 3, a / 3 + 2 / 3}) (B := {b, a - b + 3 / 2}) (by simp) a
-      (-27 / 4) 3 (z := w) (by norm_num [norm_div]; linarith)
+      (-27 / 4) 3 (z := w)
+      (by rw [norm_div, norm_neg, RCLike.norm_ofNat, RCLike.norm_ofNat, Nat.cast_ofNat]; linarith)
     simp only [Nat.cast_ofNat, sum_regularizedHGFunCoeff_mul_cubic] at hE
     rw [show (-27 / 4 : ℂ) * w / (1 - w) ^ 3 = -27 * w / (4 * (1 - w) ^ 3) by
       rw [div_mul_eq_div_div]; ring] at hE
