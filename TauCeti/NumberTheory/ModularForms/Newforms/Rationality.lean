@@ -10,7 +10,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.NumberTheory.ModularForms.Newforms.Eigensequence
-import TauCeti.NumberTheory.ModularForms.Newforms.GaloisConjugate
+import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Conjugate
 import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 import TauCeti.NumberTheory.ModularForms.SturmBound
 import TauCeti.NumberTheory.ModularForms.TrivialNebentypus
@@ -74,22 +74,18 @@ theorem eq_of_forall_prime_qExpansion_coeff_eq {f g : Newform N k} (hf : f.χ = 
     rw [dirichletLift_def, dirichletLift_def, hf, hg]
   have hg' := g.isHeckeEigensequence_qExpansion_coeff
   rw [← hlift] at hg'
-  have hcoeff (n : ℕ) (hn : n ≤ B) :
-      (qExpansion 1 f.toCuspForm).coeff n = (qExpansion 1 g.toCuspForm).coeff n := by
-    rcases eq_or_ne n 0 with rfl | hn0
-    · simp
-    exact f.isHeckeEigensequence_qExpansion_coeff.apply_eq_of_forall_prime_le hg'
-      (fun p hp hpB ↦ h p hp (by omega)) hn0 hn
+  have hcoeff (n : ℕ) (hn0 : 0 < n) (hn : n ≤ B) :
+      (qExpansion 1 f.toCuspForm).coeff n = (qExpansion 1 g.toCuspForm).coeff n :=
+    f.isHeckeEigensequence_qExpansion_coeff.apply_eq_of_forall_prime_le hg'
+      (fun p hp hpB ↦ h p hp (by omega)) hn0.ne' hn
   -- as `Γ₀(N)`-cusp forms, `f` and `g` are equal by the Sturm bound
   let F := cuspFormCharSpaceOneEquiv N k ⟨f.toCuspForm, hf ▸ f.mem_charSpace⟩
   let G := cuspFormCharSpaceOneEquiv N k ⟨g.toCuspForm, hg ▸ g.mem_charSpace⟩
-  have hF : ⇑(CuspForm.toModularFormₗ F) = ⇑f.toCuspForm := coe_cuspFormCharSpaceOneEquiv_apply _
-  have hG : ⇑(CuspForm.toModularFormₗ G) = ⇑g.toCuspForm := coe_cuspFormCharSpaceOneEquiv_apply _
-  have hFG : CuspForm.toModularFormₗ F = CuspForm.toModularFormₗ G := by
-    refine ModularForm.eq_of_sturm_bound _ _ fun i hi ↦ ?_
-    rw [Subgroup.card_quotient_mapGL_eq_index] at hi
+  have hF : ⇑F = ⇑f.toCuspForm := coe_cuspFormCharSpaceOneEquiv_apply _
+  have hG : ⇑G = ⇑g.toCuspForm := coe_cuspFormCharSpaceOneEquiv_apply _
+  have hFG : F = G := CuspForm.eq_of_sturm_bound_SL2Z fun i hi0 hi ↦ by
     rw [strictWidthInfty_Gamma0, hF, hG]
-    exact hcoeff i hi
+    exact hcoeff i hi0 hi
   have hfg := congrArg DFunLike.coe hFG
   rw [hF, hG] at hfg
   exact Newform.ext (CuspForm.ext (congrFun hfg))

@@ -128,8 +128,8 @@ theorem map_prod_map_demazureOperator_apply_eq_sum_div (φ : AddMonoidAlgebra �
     simp [hid]
   | cons i ω ih =>
     -- `sᵢ` as a ring endomorphism of `ℤ[M]`.
-    set s := ((mapDomainRingEquiv ℤ (P.reflection i).toAddEquiv :
-      AddMonoidAlgebra ℤ M →+* AddMonoidAlgebra ℤ M))
+    set s : AddMonoidAlgebra ℤ M →+* AddMonoidAlgebra ℤ M :=
+      (mapDomainRingEquiv ℤ (P.reflection i).toAddEquiv).toRingHom
     -- The hypotheses on `ω` for `φ` and for `φ ∘ sᵢ` are those on `i :: ω` with `ε₁ = 0, 1`.
     have h₀ (ε : Fin ω.length → Bool) (k : Fin ω.length) :
         1 - φ (single (-P.subwordRoot ω ε k) 1) ≠ 0 := by

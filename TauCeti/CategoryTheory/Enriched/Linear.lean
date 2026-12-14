@@ -238,11 +238,11 @@ theorem moduleCatEnriched_map (X Y : C) :
     (moduleCatEnriched R F).map X Y = ModuleCat.ofHom (F.mapLinearMap R) := (rfl)
 
 /-- The enriched hom map evaluates as the ordinary functor map. -/
-@[simp]
 theorem moduleCatEnriched_map_hom_apply {X Y : C} (f : X ⟶ Y) :
     letI := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R C
     letI := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R D
     ((moduleCatEnriched R F).map X Y).hom f = F.map f := by
-  rfl
+  change (F.mapLinearMap R) f = F.map f
+  exact F.mapLinearMap_apply R f
 
 end CategoryTheory.Functor
