@@ -40,7 +40,9 @@ essentially bounded, the linearization of the Floer coefficients is the realizat
 (`TauCeti.SymplecticForm.quasilinearLinearization_eq_floerStripSobolevOperator`), so `D_{u₀}` is
 the strict derivative of the Floer section at `x₀`
 (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_floerStripSobolevOperator`); at the
-reference map, `x₀ = 0`, it is `D_w`
+reference map, `x₀ = 0`, the linearization is `D_w`
+(`TauCeti.SymplecticForm.quasilinearLinearization_zero_eq_floerStripSobolevOperator`), which is
+therefore the strict derivative there
 (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_zero_floerStripSobolevOperator`). This is
 how surjectivity and Fredholm properties of `D_w`, such as the surjectivity of the universal
 operator obtained by adding Hamiltonian variations
@@ -57,6 +59,9 @@ and Sard–Smale theorems require.
 
 * `TauCeti.SymplecticForm.floerStripSobolevOperator_jetLp_ae_eq`: on the jet of a test section the
   realization is the linearized Floer operator.
+* `TauCeti.SymplecticForm.quasilinearLinearization_eq_floerStripSobolevOperator`,
+  `TauCeti.SymplecticForm.quasilinearLinearization_zero_eq_floerStripSobolevOperator`: the
+  linearization of the Floer coefficients is the realization.
 * `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_floerStripSobolevOperator`,
   `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_zero_floerStripSobolevOperator`: the
   realization is the strict derivative of the Floer section of the strip.
@@ -167,6 +172,29 @@ theorem quasilinearLinearization_eq_floerStripSobolevOperator (hp : 2 < p) (hpt 
   exact quasilinearLinearization_eq_jetOperator_floerJetCoeff
     (fst_ae_eq_continuousValueIccExtend hp hpt) hJc hJ'c hG'c hw hwB hJC hJ'K hG'K x₀ hJ hG hKs hKt
     hx₀ hx₀B
+
+/-- **The linearization of the Floer coefficients on the strip at the reference map is `D_w`.**
+Let `2 < p < ∞`, let `∂t w` be bounded, let `J` be bounded and continuous, and let `J'`, `G'` be
+bounded, continuous functions which at the points `(z, w z)` are the derivatives in `y` of `J` and
+of the zeroth-order term `G = -X_{K_s} - J X_{K_t}`, the Hamiltonian vector fields being
+differentiable there. Then the linearization `TauCeti.quasilinearLinearization` of the Floer
+coefficients at `0` is the Sobolev realization `D_w` of the linearized Floer operator along `w`
+on `W^{1,p}_F` of the strip. -/
+theorem quasilinearLinearization_zero_eq_floerStripSobolevOperator (hp : 2 < p) (hpt : p ≠ ∞)
+    (hJc : Continuous (Function.uncurry J)) (hJ'c : Continuous (Function.uncurry J'))
+    (hG'c : Continuous (Function.uncurry G')) (hw : AEStronglyMeasurable w stripMeasure)
+    {B C : ℝ} {K L : ℝ≥0} (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hJ : ∀ z, HasFDerivAt (J z) (J' z (w z)) (w z))
+    (hG : ∀ z, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z (w z)) (w z))
+    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
+    (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
+    quasilinearLinearization (continuousValueIccExtend F₀ F₁ p) J J' G' w
+        (fun z ↦ fderiv ℝ w z (0, 1)) 0 =
+      ω.floerStripSobolevOperator p F₀ F₁ J Ks Kt w := by
+  rw [floerStripSobolevOperator_def]
+  exact quasilinearLinearization_zero_eq_jetOperator_floerJetCoeff
+    (fst_ae_eq_continuousValueIccExtend hp hpt) hJc hJ'c hG'c hw hwB hJC hJ'K hG'K hJ hG hKs hKt
 
 /-- **The derivative of the Floer section of the strip is the linearized Floer operator.** Under
 the hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection`, with differentiable
