@@ -65,11 +65,19 @@ theorem mem_range_encodeNat_iff {bits : List Bool} :
     · refine ⟨(Num.pos (decodePosNum bits) : ℕ), ?_⟩
       simpa only [encodeNat, Num.of_to_nat, encodeNum] using encodePosNum_decodePosNum_of_getLast? h
 
+/-- Decoding and re-encoding fixes exactly the canonical strings, including the empty
+encoding of zero. -/
+theorem encodeNat_decodeNat_iff {bits : List Bool} :
+    encodeNat (decodeNat bits) = bits ↔ bits = [] ∨ bits.getLast? = some true := by
+  rw [← mem_range_encodeNat_iff]
+  refine ⟨fun h ↦ ⟨_, h⟩, ?_⟩
+  rintro ⟨v, rfl⟩
+  rw [decode_encodeNat]
+
 /-- A canonical numeral rounds back to its digits when the most significant bit is one. -/
 theorem encodeNat_decodeNat_of_getLast? {bits : List Bool} (h : bits.getLast? = some true) :
-    encodeNat (decodeNat bits) = bits := by
-  obtain ⟨v, rfl⟩ := mem_range_encodeNat_iff.mpr (Or.inr h)
-  rw [decode_encodeNat]
+    encodeNat (decodeNat bits) = bits :=
+  encodeNat_decodeNat_iff.mpr (.inr h)
 
 /-- Reading the most significant bit of a canonical numeral, with one as the default for zero. -/
 @[simp]
