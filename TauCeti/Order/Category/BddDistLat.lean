@@ -69,14 +69,7 @@ private noncomputable def descHom (s : Cocone F) : BoundedLatticeHom c.pt s.pt w
 
 /-- A cocone over a filtered diagram of bounded distributive lattices is a colimit cocone as soon
 as its underlying cocone of types is a colimit cocone. -/
-noncomputable def isColimitOfIsColimitForget : IsColimit c where
-  desc s := ofHom (descHom hc s)
-  fac s j := by
-    ext a
-    exact descFun_ι_app hc s a
-  uniq s m hm := by
-    ext x
-    obtain ⟨j, a, rfl⟩ := Types.jointly_surjective_of_isColimit hc x
-    exact (ConcreteCategory.congr_hom (hm j) a).trans (descFun_ι_app hc s a).symm
+noncomputable def isColimitOfIsColimitForget : IsColimit c :=
+  IsColimit.ofFaithful (forget BddDistLat) hc (fun s ↦ ofHom (descHom hc s)) (fun _ ↦ rfl)
 
 end BddDistLat
