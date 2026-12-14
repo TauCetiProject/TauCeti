@@ -16,7 +16,9 @@ studying families of nilpotent operators. It also includes the zero-dimensional 
 the zeroth power is already zero.
 
 Nilpotence also pulls back along an injective map intertwining two endomorphisms
-(`Module.End.isNilpotent_of_comp_eq_comp`).
+(`Module.End.isNilpotent_of_comp_eq_comp`), and a nilpotent endomorphism whose kernels stop
+growing at the `ℓ`-th power is already killed by that power
+(`Module.End.pow_eq_zero_of_ker_pow_succ_le`).
 -/
 
 public section
@@ -51,5 +53,23 @@ theorem isNilpotent_of_comp_eq_comp {f : End R M} {g : End R N} {j : M →ₗ[R]
   obtain ⟨m, hm⟩ := hg
   refine ⟨m, LinearMap.ext fun x ↦ hj ?_⟩
   simpa [hm] using (LinearMap.congr_fun (commute_pow_left_of_commute h.symm m) x).symm
+
+/-- **The kernels of the powers of a nilpotent endomorphism grow until they exhaust the module.**
+If `f` is nilpotent and `ker (f ^ (ℓ + 1)) ≤ ker (f ^ ℓ)`, then `f ^ ℓ = 0`. -/
+theorem pow_eq_zero_of_ker_pow_succ_le {f : End R M} (hf : IsNilpotent f) {ℓ : ℕ}
+    (h : LinearMap.ker (f ^ (ℓ + 1)) ≤ LinearMap.ker (f ^ ℓ)) : f ^ ℓ = 0 := by
+  obtain ⟨k, hk⟩ := hf
+  -- `ker (f ^ (ℓ + j)) ≤ ker (f ^ ℓ)` for every `j`, by applying `h` to `f ^ j x`.
+  have hle (j : ℕ) : LinearMap.ker (f ^ (ℓ + j)) ≤ LinearMap.ker (f ^ ℓ) := by
+    induction j with
+    | zero => exact le_rfl
+    | succ j ih =>
+      intro x hx
+      have := @h ((f ^ j) x) (by
+        rwa [LinearMap.mem_ker, ← mul_apply_eq_comp, ← pow_add, add_right_comm, add_assoc])
+      rw [LinearMap.mem_ker, ← mul_apply_eq_comp, ← pow_add] at this
+      exact ih this
+  ext x
+  exact hle k (by simp [pow_add, hk])
 
 end Module.End

@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.Matrix.WeierstrassForm
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 
 /-!
 # The differentiation index of a linear differential-algebraic equation
@@ -140,14 +141,14 @@ section Mul
 variable [Fintype m] [NonUnitalNonAssocSemiring K] (B A : Matrix m m K) {ℓ : ℕ}
 
 /-- The first block of `M_ℓ v` is `B v₀`. -/
-theorem inflatedMatrix_mulVec_zero (v : Fin (ℓ + 1) × m → K) (a : m) :
+theorem inflatedMatrix_mulVec_apply_zero (v : Fin (ℓ + 1) × m → K) (a : m) :
     (inflatedMatrix B A ℓ *ᵥ v) (0, a) = (B *ᵥ fun b ↦ v (0, b)) a := by
   simp only [mulVec, dotProduct, inflatedMatrix_apply, Fintype.sum_prod_type]
   rw [Fintype.sum_eq_single 0 fun j hj ↦ by simp [Ne.symm hj]]
   simp
 
 /-- The block `i + 1` of `M_ℓ v` is `B vᵢ₊₁ + A vᵢ`. -/
-theorem inflatedMatrix_mulVec_succ (v : Fin (ℓ + 1) × m → K) (i : Fin ℓ) (a : m) :
+theorem inflatedMatrix_mulVec_apply_succ (v : Fin (ℓ + 1) × m → K) (i : Fin ℓ) (a : m) :
     (inflatedMatrix B A ℓ *ᵥ v) (i.succ, a) =
       (B *ᵥ fun b ↦ v (i.succ, b)) a + (A *ᵥ fun b ↦ v (i.castSucc, b)) a := by
   simp only [mulVec, dotProduct, inflatedMatrix_apply, Fintype.sum_prod_type]
@@ -158,7 +159,7 @@ theorem inflatedMatrix_mulVec_succ (v : Fin (ℓ + 1) × m → K) (i : Fin ℓ) 
     simp [Ne.symm hj.1, this]
 
 /-- The last block of `z M_ℓ` is `z_ℓ B`. -/
-theorem vecMul_inflatedMatrix_last (z : Fin (ℓ + 1) × m → K) (b : m) :
+theorem vecMul_inflatedMatrix_apply_last (z : Fin (ℓ + 1) × m → K) (b : m) :
     (z ᵥ* inflatedMatrix B A ℓ) (Fin.last ℓ, b) = ((fun a ↦ z (Fin.last ℓ, a)) ᵥ* B) b := by
   simp only [vecMul, dotProduct, inflatedMatrix_apply, Fintype.sum_prod_type]
   rw [Fintype.sum_eq_single (Fin.last ℓ) fun j hj ↦ ?_]
@@ -167,7 +168,7 @@ theorem vecMul_inflatedMatrix_last (z : Fin (ℓ + 1) × m → K) (b : m) :
     simp [hj, this]
 
 /-- The block `i` of `z M_ℓ`, for `i < ℓ`, is `zᵢ B + zᵢ₊₁ A`. -/
-theorem vecMul_inflatedMatrix_castSucc (z : Fin (ℓ + 1) × m → K) (i : Fin ℓ) (b : m) :
+theorem vecMul_inflatedMatrix_apply_castSucc (z : Fin (ℓ + 1) × m → K) (i : Fin ℓ) (b : m) :
     (z ᵥ* inflatedMatrix B A ℓ) (i.castSucc, b) =
       ((fun a ↦ z (i.castSucc, a)) ᵥ* B) b + ((fun a ↦ z (i.succ, a)) ᵥ* A) b := by
   simp only [vecMul, dotProduct, inflatedMatrix_apply, Fintype.sum_prod_type]
@@ -183,7 +184,8 @@ theorem inflatedMatrix_mulVec_eq_zero_iff (v : Fin (ℓ + 1) × m → K) :
       ∀ i : Fin ℓ, ((B *ᵥ fun b ↦ v (i.succ, b)) + A *ᵥ fun b ↦ v (i.castSucc, b)) = 0 := by
   simp only [funext_iff, Prod.forall,
     Fin.forall_fin_succ (P := fun i ↦ ∀ a, (inflatedMatrix B A ℓ *ᵥ v) (i, a) = 0),
-    inflatedMatrix_mulVec_zero, inflatedMatrix_mulVec_succ, Pi.add_apply, Pi.zero_apply]
+    inflatedMatrix_mulVec_apply_zero, inflatedMatrix_mulVec_apply_succ, Pi.add_apply,
+    Pi.zero_apply]
 
 /-- `z M_ℓ = 0` exactly when `zᵢ B + zᵢ₊₁ A = 0` for `i < ℓ` and `z_ℓ B = 0`. -/
 theorem vecMul_inflatedMatrix_eq_zero_iff (z : Fin (ℓ + 1) × m → K) :
@@ -192,7 +194,8 @@ theorem vecMul_inflatedMatrix_eq_zero_iff (z : Fin (ℓ + 1) × m → K) :
         (fun a ↦ z (Fin.last ℓ, a)) ᵥ* B = 0 := by
   simp only [funext_iff, Prod.forall,
     Fin.forall_fin_succ' (P := fun i ↦ ∀ a, (z ᵥ* inflatedMatrix B A ℓ) (i, a) = 0),
-    vecMul_inflatedMatrix_castSucc, vecMul_inflatedMatrix_last, Pi.add_apply, Pi.zero_apply]
+    vecMul_inflatedMatrix_apply_castSucc, vecMul_inflatedMatrix_apply_last, Pi.add_apply,
+    Pi.zero_apply]
 
 end Mul
 
@@ -211,6 +214,17 @@ section Field
 
 variable [Field K] [Fintype m] [DecidableEq m] {ℓ : ℕ}
 
+variable (K m ℓ) in
+omit [Fintype m] [DecidableEq m] in
+/-- The inclusion of `m → K` as the first block of `Fin (ℓ + 1) × m → K`. -/
+private def firstBlockIncl : (m → K) →ₗ[K] Fin (ℓ + 1) × m → K :=
+  LinearMap.pi fun x ↦ if x.1 = 0 then LinearMap.proj x.2 else 0
+
+omit [Fintype m] [DecidableEq m] in
+private theorem firstBlockIncl_apply (c : m → K) (x : Fin (ℓ + 1) × m) :
+    firstBlockIncl K m ℓ c x = if x.1 = 0 then c x.2 else 0 := by
+  by_cases hx : x.1 = 0 <;> simp [firstBlockIncl, hx]
+
 omit [Fintype m] [DecidableEq m] in
 /-- Given `L` and `u` with `L u = 1`, where `u` maps into vectors on `Fin (ℓ + 1) × m` and `L`
 maps them back to the first block, there is an injective `Φ` whose first block is `L` and which
@@ -223,9 +237,8 @@ private theorem exists_injective_of_leftInverse [Finite m]
     ∃ Φ : (Fin (ℓ + 1) × m → K) →ₗ[K] Fin (ℓ + 1) × m → K, Function.Injective Φ ∧
       (∀ x a, Φ x (0, a) = L x a) ∧ ∀ c, Φ (u c) = fun x ↦ if x.1 = 0 then c x.2 else 0 := by
   let π : (Fin (ℓ + 1) × m → K) →ₗ[K] m → K := LinearMap.funLeft K K fun a ↦ (0, a)
-  let s : (m → K) →ₗ[K] Fin (ℓ + 1) × m → K :=
-    LinearMap.pi fun x ↦ if x.1 = 0 then LinearMap.proj x.2 else 0
-  have hπs (c : m → K) : π (s c) = c := by ext a; simp [π, s]
+  let s := firstBlockIncl K m ℓ
+  have hπs (c : m → K) : π (s c) = c := by ext a; simp [π, s, firstBlockIncl_apply]
   have hfin : finrank K (LinearMap.ker L) = finrank K (LinearMap.ker π) := by
     have h₁ := L.finrank_range_add_finrank_ker
     have h₂ := π.finrank_range_add_finrank_ker
@@ -249,7 +262,7 @@ private theorem exists_injective_of_leftInverse [Finite m]
     simpa [hp, hLx] using congrArg Subtype.val hpx
   · have : p (u c) = 0 := Subtype.ext (by rw [hp, hLu, sub_self, ZeroMemClass.coe_zero])
     ext x
-    by_cases hx : x.1 = 0 <;> simp [Φ, hLu, this, s, hx]
+    simp [Φ, hLu, this, s, firstBlockIncl_apply]
 
 /-- If `M v = 0` forces the first block of `v` to vanish, then `M` is 1-full: the projection onto
 the first block factors as `L M`, and the matrix of the map `Φ` of
@@ -270,13 +283,8 @@ private theorem isOneFull_of_forall_mulVec_eq_zero
   let L : (Fin (ℓ + 1) × m → K) →ₗ[K] m → K := LinearMap.pi φ
   have hLM (v : Fin (ℓ + 1) × m → K) (a : m) : L (M *ᵥ v) a = v (0, a) :=
     LinearMap.congr_fun (hφ a) v
-  let s : (m → K) →ₗ[K] Fin (ℓ + 1) × m → K :=
-    LinearMap.pi fun x ↦ if x.1 = 0 then LinearMap.proj x.2 else 0
-  have hs (c : m → K) : s c = fun x ↦ if x.1 = 0 then c x.2 else 0 := by
-    ext x
-    by_cases hx : x.1 = 0 <;> simp [s, hx]
-  obtain ⟨Φ, hinj, hΦL, hΦu⟩ := exists_injective_of_leftInverse L (M.mulVecLin ∘ₗ s)
-    fun c ↦ funext fun a ↦ by simp [hLM, hs]
+  obtain ⟨Φ, hinj, hΦL, hΦu⟩ := exists_injective_of_leftInverse L
+    (M.mulVecLin ∘ₗ firstBlockIncl K m ℓ) fun c ↦ funext fun a ↦ by simp [hLM, firstBlockIncl_apply]
   refine ⟨LinearMap.toMatrix' Φ, ?_, ?_⟩
   · rw [← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit]
     rwa [show (LinearMap.toMatrix' Φ).mulVec = Φ from funext (LinearMap.toMatrix'_mulVec Φ)]
@@ -286,9 +294,10 @@ private theorem isOneFull_of_forall_mulVec_eq_zero
     rintro ⟨i, a⟩ ⟨j, b⟩ (rfl | rfl)
     · rw [hentry, hΦL, hLM]
       simp [Pi.single_apply, eq_comm]
-    · have hsb : Pi.single ((0 : Fin (ℓ + 1)), b) (1 : K) = s (Pi.single b 1) := by
-        rw [hs]
+    · have hsb :
+          Pi.single ((0 : Fin (ℓ + 1)), b) (1 : K) = firstBlockIncl K m ℓ (Pi.single b 1) := by
         ext ⟨k, c⟩
+        rw [firstBlockIncl_apply]
         by_cases hk : k = 0 <;> simp [hk, Pi.single_apply, Prod.ext_iff]
       have := hΦu (Pi.single b 1)
       rw [LinearMap.comp_apply, mulVecLin_apply] at this
@@ -319,11 +328,11 @@ variable {K : Type*} [Field K] {n : ℕ} {B A : Matrix (Fin n) (Fin n) K} (W : W
 /-- `-Q (y ⊕ w) = Q (-y ⊕ -w)`. -/
 private theorem neg_Q_mulVec (y : Fin W.r → K) (w : Fin W.q → K) :
     -(W.Q *ᵥ (Sum.elim y w ∘ W.e.symm)) = W.Q *ᵥ (Sum.elim (-y) (-w) ∘ W.e.symm) := by
-  rw [← mulVec_neg]
-  congr 1
-  funext i
-  simp only [Pi.neg_apply, Function.comp_apply]
-  rcases W.e.symm i with j | j <;> rfl
+  rw [← mulVec_neg, Sum.elim_neg_neg, Pi.neg_comp]
+
+/-- `Q (0 ⊕ 0) = 0`. -/
+private theorem Q_mulVec_elim_zero : W.Q *ᵥ (Sum.elim (0 : Fin W.r → K) 0 ∘ W.e.symm) = 0 := by
+  simp [Sum.elim_zero_zero]
 
 /-- The kernel of `M_ℓ` in the coordinates of a Weierstrass form: for `vᵢ = Q (yᵢ ⊕ wᵢ)`,
 `M_ℓ v = 0` exactly when `y₀ = 0`, `N w₀ = 0`, `yᵢ₊₁ = -C yᵢ` and `N wᵢ₊₁ = -wᵢ`. -/
@@ -332,28 +341,11 @@ private theorem inflatedMatrix_mulVec_eq_zero_iff_coord (y : Fin (ℓ + 1) → F
     inflatedMatrix B A ℓ *ᵥ (fun x ↦ (W.Q *ᵥ (Sum.elim (y x.1) (w x.1) ∘ W.e.symm)) x.2) = 0 ↔
       (y 0 = 0 ∧ W.N *ᵥ w 0 = 0) ∧
         ∀ i : Fin ℓ, y i.succ = W.C *ᵥ -y i.castSucc ∧ W.N *ᵥ w i.succ = -w i.castSucc := by
-  have h0 : A *ᵥ W.Q *ᵥ (Sum.elim (0 : Fin W.r → K) 0 ∘ W.e.symm) = 0 := by
-    simp [Sum.elim_zero_zero]
   rw [inflatedMatrix_mulVec_eq_zero_iff]
   dsimp only
   refine and_congr ?_ (forall_congr' fun i ↦ ?_)
-  · rw [← h0, W.B_mulVec_eq_A_mulVec_iff, mulVec_zero]
+  · rw [← mulVec_zero A, ← W.Q_mulVec_elim_zero, W.B_mulVec_eq_A_mulVec_iff, mulVec_zero]
   · rw [add_eq_zero_iff_eq_neg, ← mulVec_neg, W.neg_Q_mulVec, W.B_mulVec_eq_A_mulVec_iff]
-
-/-- If `N` is nilpotent and `N^(ℓ+1) w = 0` implies `N^ℓ w = 0`, then `N^ℓ = 0`: the kernels of
-the powers of a nilpotent matrix grow strictly until they exhaust the space. -/
-private theorem pow_eq_zero_of_forall {q : ℕ} {N : Matrix (Fin q) (Fin q) K} (hN : IsNilpotent N)
-    (h : ∀ w, N ^ (ℓ + 1) *ᵥ w = 0 → N ^ ℓ *ᵥ w = 0) : N ^ ℓ = 0 := by
-  obtain ⟨k, hk⟩ := hN
-  have hker : LinearMap.ker (N.mulVecLin ^ ℓ) = LinearMap.ker (N.mulVecLin ^ ℓ.succ) := by
-    refine le_antisymm (fun w hw ↦ ?_) fun w hw ↦ ?_ <;>
-      simp only [LinearMap.mem_ker, ← mulVecLin_pow, mulVecLin_apply] at hw ⊢
-    · rw [pow_succ', ← mulVec_mulVec, hw, mulVec_zero]
-    · exact h w hw
-  have := Module.End.ker_pow_constant hker k
-  rw [← mulVecLin_pow, ← mulVecLin_pow, pow_add, hk, mul_zero, mulVecLin_zero,
-    LinearMap.ker_zero, LinearMap.ker_eq_top] at this
-  rwa [← mulVecLin_zero, mulVecLin_inj] at this
 
 /-- **1-fullness of the inflated matrix**: for a pencil with a Weierstrass form, `M_ℓ` is 1-full
 if and only if the nilpotent block satisfies `N ^ ℓ = 0`. -/
@@ -361,7 +353,10 @@ theorem isOneFull_inflatedMatrix_iff : IsOneFull (inflatedMatrix B A ℓ) ↔ W.
   rw [isOneFull_iff]
   constructor
   · intro h
-    refine pow_eq_zero_of_forall W.isNilpotent_N fun w hw ↦ ?_
+    rw [← mulVecLin_inj, mulVecLin_pow, mulVecLin_zero]
+    refine Module.End.pow_eq_zero_of_ker_pow_succ_le
+      (W.N.isNilpotent_mulVecLin_iff.mpr W.isNilpotent_N) fun w hw ↦ ?_
+    simp only [LinearMap.mem_ker, ← mulVecLin_pow, mulVecLin_apply] at hw ⊢
     -- The chain `vᵢ = Q (0 ⊕ (-1)^i N^(ℓ-i) w)` lies in the kernel of `M_ℓ`, so `v₀ = 0`.
     have hv := h _ ((W.inflatedMatrix_mulVec_eq_zero_iff_coord (fun _ ↦ 0)
       fun i ↦ (-1 : K) ^ (i : ℕ) • (W.N ^ (ℓ - i) *ᵥ w)).mpr ⟨⟨rfl, ?_⟩, fun i ↦ ⟨by simp, ?_⟩⟩)
@@ -369,10 +364,9 @@ theorem isOneFull_inflatedMatrix_iff : IsOneFull (inflatedMatrix B A ℓ) ↔ W.
         simpa using hv a
       rwa [← W.submatrix_Q_mulVec, ← mulVec_zero (W.Q.submatrix id (W.e ∘ Sum.inr)),
         W.mulVec_submatrix_Q_injective.eq_iff] at h0
-    · rw [Fin.val_zero, pow_zero, one_smul, Nat.sub_zero, mulVec_mulVec, ← pow_succ', hw]
-    · have hi : ℓ - i.castSucc = ℓ - i.succ + 1 := by simp; omega
-      rw [hi, mulVec_smul, mulVec_mulVec, ← pow_succ', Fin.val_succ, Fin.val_castSucc, pow_succ,
-        mul_neg_one, neg_smul]
+    · simpa [mulVec_mulVec, ← pow_succ'] using hw
+    · have hi : ℓ - (i : ℕ) = ℓ - (i + 1) + 1 := by omega
+      simp [hi, pow_succ', ← mulVec_mulVec, mulVec_neg, mulVec_smul]
   · intro hN v hv a
     choose y w hyw using fun i ↦ W.exists_eq_Q_mulVec fun b ↦ v (i, b)
     have hv' : v = fun x ↦ (W.Q *ᵥ (Sum.elim (y x.1) (w x.1) ∘ W.e.symm)) x.2 :=
@@ -386,8 +380,7 @@ theorem isOneFull_inflatedMatrix_iff : IsOneFull (inflatedMatrix B A ℓ) ↔ W.
       | succ k ih =>
         have := (hsucc ⟨k, by omega⟩).2
         simp only [Fin.succ_mk, Fin.castSucc_mk] at this
-        rw [pow_succ, ← mulVec_mulVec, this, mulVec_neg, ih (by omega), pow_succ, mul_neg_one,
-          neg_smul]
+        simp [pow_succ, ← mulVec_mulVec, this, mulVec_neg, ih (by omega)]
     have hw0 : w 0 = 0 := by
       have := hw ℓ le_rfl
       rw [hN, zero_mulVec, eq_comm, smul_eq_zero] at this
@@ -404,15 +397,11 @@ private theorem eq_zero_of_mulVec_chain (u : Fin (ℓ + 1) → Fin n → K) (h0 
     (hs : ∀ i : Fin ℓ, B *ᵥ u i.castSucc + A *ᵥ u i.succ = 0) (hl : B *ᵥ u (Fin.last ℓ) = 0) :
     u = 0 := by
   choose α γ hαγ using fun i ↦ W.exists_eq_Q_mulVec (u i)
-  have hA0 : A *ᵥ W.Q *ᵥ (Sum.elim (0 : Fin W.r → K) 0 ∘ W.e.symm) = 0 := by
-    simp [Sum.elim_zero_zero]
-  have hB0 : B *ᵥ W.Q *ᵥ (Sum.elim (0 : Fin W.r → K) 0 ∘ W.e.symm) = 0 := by
-    simp [Sum.elim_zero_zero]
   have hγ0 : γ 0 = 0 := by
-    rw [hαγ, ← hB0, eq_comm, W.B_mulVec_eq_A_mulVec_iff] at h0
+    rw [hαγ, ← mulVec_zero B, ← W.Q_mulVec_elim_zero, eq_comm, W.B_mulVec_eq_A_mulVec_iff] at h0
     simpa [eq_comm] using h0.2
   have hαl : α (Fin.last ℓ) = 0 := by
-    rw [hαγ, ← hA0, W.B_mulVec_eq_A_mulVec_iff] at hl
+    rw [hαγ, ← mulVec_zero A, ← W.Q_mulVec_elim_zero, W.B_mulVec_eq_A_mulVec_iff] at hl
     simpa using hl.1
   have hstep (i : Fin ℓ) :
       α i.castSucc = W.C *ᵥ -α i.succ ∧ W.N *ᵥ γ i.castSucc = -γ i.succ := by
