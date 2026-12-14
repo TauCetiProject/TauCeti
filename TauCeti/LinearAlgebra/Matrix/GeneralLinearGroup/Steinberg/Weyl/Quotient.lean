@@ -96,10 +96,10 @@ variable {ι R}
 theorem weylNormalClosure_le_iff {N : Subgroup (IndexedSteinbergGroup ι R)} [N.Normal] :
     weylNormalClosure ι R ≤ N ↔ ∀ ⦃i j : ι⦄ (hij : i ≠ j) (u : Rˣ) (a : R),
       w hij u * x hij.symm a * (w hij u)⁻¹ * (x hij (-((u : R) * a * u)))⁻¹ ∈ N := by
-  refine ⟨fun h i j hij u a ↦ h (Subgroup.subset_normalClosure ⟨i, j, hij, u, a, rfl⟩),
-    fun h ↦ Subgroup.normalClosure_le_normal ?_⟩
-  rintro _ ⟨i, j, hij, u, a, rfl⟩
-  exact h hij u a
+  rw [weylNormalClosure, ← Subgroup.normalClosure_subset_iff]
+  exact ⟨fun h i j hij u a ↦ h ⟨i, j, hij, u, a, rfl⟩, by
+    rintro h _ ⟨i, j, hij, u, a, rfl⟩
+    exact h hij u a⟩
 
 /-- **With a third index the Weyl relators are trivial**, by
 `TauCeti.IndexedSteinbergGroup.w_mul_x_mul_inv_ji`. -/
@@ -166,27 +166,21 @@ theorem mk_w_mul_x_mul_inv_ji {i j : ι} (hij : i ≠ j) (u : Rˣ) (a : R) :
   simp only [← QuotientGroup.mk_mul, ← QuotientGroup.mk_inv, QuotientGroup.eq_one_iff]
   exact Subgroup.subset_normalClosure ⟨i, j, hij, u, a, rfl⟩
 
-/-- The Weyl quotient of a trivial Steinberg group is trivial, as for at most one index or the
-zero ring. -/
-instance [Subsingleton (IndexedSteinbergGroup ι R)] : Subsingleton (WeylSteinbergGroup ι R) :=
-  (QuotientGroup.mk'_surjective _).subsingleton
-
-/-- With a third index the quotient map `St_ι(R) →* S_ι(R)` is bijective. -/
-theorem mk'_bijective (hι : 3 ≤ ENat.card ι) :
-    Function.Bijective (QuotientGroup.mk' (weylNormalClosure ι R)) :=
-  ⟨(MonoidHom.ker_eq_bot_iff _).1 (by
-    rw [QuotientGroup.ker_mk', IndexedSteinbergGroup.weylNormalClosure_eq_bot hι]),
-    QuotientGroup.mk'_surjective _⟩
-
 /-- **With a third index the Weyl quotient is the Steinberg group**: the quotient map
-`St_ι(R) →* S_ι(R)` is an isomorphism. -/
+`St_ι(R) →* S_ι(R)` is an isomorphism, the quotient by the trivial subgroup. -/
 def mkEquiv (hι : 3 ≤ ENat.card ι) : IndexedSteinbergGroup ι R ≃* WeylSteinbergGroup ι R :=
-  MulEquiv.ofBijective _ (mk'_bijective hι)
+  ((QuotientGroup.quotientMulEquivOfEq (IndexedSteinbergGroup.weylNormalClosure_eq_bot hι)).trans
+    QuotientGroup.quotientBot).symm
 
 @[simp]
 theorem mkEquiv_apply (hι : 3 ≤ ENat.card ι) (z : IndexedSteinbergGroup ι R) :
     mkEquiv hι z = (z : WeylSteinbergGroup ι R) := by
-  rw [mkEquiv, MulEquiv.ofBijective_apply, QuotientGroup.mk'_apply]
+  simp [mkEquiv, MulEquiv.symm_apply_eq, QuotientGroup.quotientMulEquivOfEq_mk]
+
+/-- With a third index the quotient map `St_ι(R) →* S_ι(R)` is bijective. -/
+theorem mk'_bijective (hι : 3 ≤ ENat.card ι) :
+    Function.Bijective (QuotientGroup.mk' (weylNormalClosure ι R)) :=
+  (mkEquiv hι).bijective
 
 /-- Two homomorphisms out of the Weyl quotient agree once they agree on every root `x_{ij}(a)`. -/
 theorem hom_ext {G : Type*} [Group G] {φ ψ : WeylSteinbergGroup ι R →* G}
@@ -231,12 +225,18 @@ theorem mapIndex_mk (e : ι ↪ κ) (z : IndexedSteinbergGroup ι R) :
   QuotientGroup.map_mk _ _ _ _ z
 
 @[simp]
-theorem mapIndex_refl : mapIndex (R := R) (Function.Embedding.refl ι) = MonoidHom.id _ :=
-  hom_ext fun i j hij a ↦ by simp
+theorem mapIndex_refl : mapIndex (R := R) (Function.Embedding.refl ι) = MonoidHom.id _ := by
+  unfold mapIndex
+  simp only [IndexedSteinbergGroup.mapIndex_refl]
+  exact QuotientGroup.map_id _
 
 theorem mapIndex_trans (e₁ : ι ↪ κ) (e₂ : κ ↪ μ) :
-    mapIndex (R := R) (e₁.trans e₂) = (mapIndex e₂).comp (mapIndex e₁) :=
-  hom_ext fun i j hij a ↦ by simp
+    mapIndex (R := R) (e₁.trans e₂) = (mapIndex e₂).comp (mapIndex e₁) := by
+  unfold mapIndex
+  simp only [IndexedSteinbergGroup.mapIndex_trans]
+  exact (QuotientGroup.map_comp_map (weylNormalClosure ι R) (weylNormalClosure κ R)
+    (weylNormalClosure μ R) _ _ (IndexedSteinbergGroup.weylNormalClosure_le_comap_mapIndex e₁)
+    (IndexedSteinbergGroup.weylNormalClosure_le_comap_mapIndex e₂)).symm
 
 end MapIndex
 
@@ -256,19 +256,12 @@ theorem toGL_mk (z : IndexedSteinbergGroup ι R) :
     toGL (z : WeylSteinbergGroup ι R) = IndexedSteinbergGroup.toGL z :=
   QuotientGroup.lift_mk _ _ z
 
-theorem toGL_mk_x {i j : ι} (hij : i ≠ j) (a : R) :
-    toGL (x hij a : WeylSteinbergGroup ι R) = transvectionUnit hij a := by
-  rw [toGL_mk, IndexedSteinbergGroup.toGL_x]
-
 /-- The image of `S_ι(R)` in `GL ι R` is the elementary subgroup `E_ι(R)`. -/
 theorem range_toGL : (toGL (ι := ι) (R := R)).range = elementarySubgroup ι R := by
-  rw [← IndexedSteinbergGroup.range_toGL]
-  ext g
-  constructor
-  · rintro ⟨y, rfl⟩
-    induction y using QuotientGroup.induction_on with | H z => exact ⟨z, (toGL_mk z).symm⟩
-  · rintro ⟨z, rfl⟩
-    exact ⟨z, toGL_mk z⟩
+  have h : (toGL (ι := ι) (R := R)).comp (QuotientGroup.mk' _) = IndexedSteinbergGroup.toGL :=
+    QuotientGroup.lift_comp_mk' _ _ _
+  rw [← IndexedSteinbergGroup.range_toGL, ← h, MonoidHom.range_comp, QuotientGroup.range_mk',
+    Subgroup.map_top]
 
 /-- Along an embedding of finite index types, `toGL` intertwines `mapIndex e` with extension of
 matrices by the identity. -/
@@ -338,7 +331,8 @@ theorem sum_abs_vecMul_toGL [Fintype ι] [DecidableEq ι] {g : WeylSteinbergGrou
   obtain ⟨g, hg, rfl⟩ := hg
   obtain ⟨σ, d, hσ⟩ := IndexedSteinbergGroup.exists_toGL_eq_permutationGL_mul_diagGL hg
   have hd (k : ι) : |((d k : ℤˣ) : ℤ)| = 1 := Int.isUnit_iff_abs_eq.1 (d k).isUnit
-  rw [QuotientGroup.mk'_apply, toGL_mk, hσ, Units.val_mul, permutationGL_coe, diagGL_coe,
+  rw [QuotientGroup.mk'_apply, toGL_mk, hσ, Units.val_mul, permutationGL_coe,
+    Matrix.GeneralLinearGroup.coe_diagonal_apply,
     ← Matrix.vecMul_vecMul, Matrix.vecMul_permMatrix]
   simp only [Matrix.vecMul_diagonal, Function.comp_apply, abs_mul, hd, mul_one]
   exact Equiv.sum_comp _ fun k ↦ |v k|

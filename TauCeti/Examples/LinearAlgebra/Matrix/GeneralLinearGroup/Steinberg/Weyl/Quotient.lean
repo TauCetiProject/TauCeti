@@ -27,7 +27,8 @@ open TauCeti TauCeti.IndexedSteinbergGroup Matrix
 example : ![2, -1] ᵥ* (WeylSteinbergGroup.toGL
     (x (zero_ne_one : (0 : Fin 2) ≠ 1) (1 : ℤ) : WeylSteinbergGroup (Fin 2) ℤ) :
       Matrix (Fin 2) (Fin 2) ℤ) = ![2, 1] := by
-  rw [WeylSteinbergGroup.toGL_mk_x, coe_transvectionUnit_eq_one_add_single]
+  rw [WeylSteinbergGroup.toGL_mk, IndexedSteinbergGroup.toGL_x,
+    coe_transvectionUnit_eq_one_add_single]
   ext k
   fin_cases k <;> simp [vecMul, dotProduct, Fin.sum_univ_two, single_apply]
 
@@ -35,7 +36,8 @@ example : ![2, -1] ᵥ* (WeylSteinbergGroup.toGL
 example : ![2, -1] ᵥ* (WeylSteinbergGroup.toGL
     (x (one_ne_zero : (1 : Fin 2) ≠ 0) (1 : ℤ) : WeylSteinbergGroup (Fin 2) ℤ) :
       Matrix (Fin 2) (Fin 2) ℤ) = ![1, -1] := by
-  rw [WeylSteinbergGroup.toGL_mk_x, coe_transvectionUnit_eq_one_add_single]
+  rw [WeylSteinbergGroup.toGL_mk, IndexedSteinbergGroup.toGL_x,
+    coe_transvectionUnit_eq_one_add_single]
   ext k
   fin_cases k <;> simp [vecMul, dotProduct, Fin.sum_univ_two, single_apply]
 
@@ -43,8 +45,8 @@ example : ![2, -1] ᵥ* (WeylSteinbergGroup.toGL
 example : ![2, -1] ᵥ* (WeylSteinbergGroup.toGL
     (w (zero_ne_one : (0 : Fin 2) ≠ 1) (1 : ℤˣ) : WeylSteinbergGroup (Fin 2) ℤ) :
       Matrix (Fin 2) (Fin 2) ℤ) = ![1, 2] := by
-  rw [WeylSteinbergGroup.toGL_mk, toGL_w, Units.val_mul, permutationGL_coe, diagGL_coe,
-    ← vecMul_vecMul, vecMul_permMatrix]
+  rw [WeylSteinbergGroup.toGL_mk, toGL_w, Units.val_mul, permutationGL_coe,
+    GeneralLinearGroup.coe_diagonal_apply, ← vecMul_vecMul, vecMul_permMatrix]
   ext k
   fin_cases k <;> simp [vecMul_diagonal, Pi.mulSingle_apply]
 
@@ -75,18 +77,16 @@ example : w (zero_ne_one : (0 : Fin 2) ≠ 1) (1 : ℤˣ) * x (one_ne_zero : (1 
       (w (zero_ne_one : (0 : Fin 2) ≠ 1) (1 : ℤˣ))⁻¹ ≠
     x (zero_ne_one : (0 : Fin 2) ≠ 1) (-1 : ℤ) := by
   let f : IndexedSteinbergGroup (Fin 2) ℤ →* Multiplicative ℤ :=
-    lift (fun i _ _ a ↦ if i = 0 then Multiplicative.ofAdd a else 1)
-      (fun i _ _ a b ↦ by split_ifs <;> simp [ofAdd_add])
-      (fun _ _ _ _ _ _ _ _ _ _ ↦ Commute.all _ _)
-      (fun i j k hij hjk hik _ _ ↦ by fin_cases i <;> fin_cases j <;> fin_cases k <;> simp_all)
+    Monoid.Coprod.fst.comp (finTwoEquivCoprod (R := ℤ)).toMonoidHom
   intro h
   have := congrArg f h
-  simp [f, w_def, lift_x] at this
+  simp [f, w_def] at this
 
 /-- `S₀` and `S₁` are trivial. -/
 example : Subsingleton (WeylSteinbergGroup (Fin 0) ℤ) ∧
     Subsingleton (WeylSteinbergGroup (Fin 1) ℤ) :=
-  ⟨inferInstance, inferInstance⟩
+  ⟨Quotient.instSubsingletonQuotient (QuotientGroup.leftRel _),
+    Quotient.instSubsingletonQuotient (QuotientGroup.leftRel _)⟩
 
 /-- `S₃` is `St₃(ℤ)`: with three indices the quotient map is bijective. -/
 example : Function.Bijective (QuotientGroup.mk' (weylNormalClosure (Fin 3) ℤ)) :=
