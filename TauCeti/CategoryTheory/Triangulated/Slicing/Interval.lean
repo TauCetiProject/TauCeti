@@ -92,11 +92,15 @@ theorem phiMinus_mem_and_phiPlus_mem (hE : ¬ IsZero E) (h : s.interval I E) :
   rw [s.phiMinus_eq_phase F, s.phiPlus_eq_phase F]
   exact ⟨hF _, hF _⟩
 
+/-- Every object lies in `P([φ⁻(E), φ⁺(E)])`, a zero object included. -/
+theorem interval_Icc_phiMinus_phiPlus (E : C) : s.interval (Icc (s.phiMinus E) (s.phiPlus E)) E :=
+  s.interval_iff.mpr ⟨s.hnFiltration E, s.phase_mem_Icc _⟩
+
 /-- For an interval, the two extreme phases suffice to test membership. -/
 theorem interval_iff_of_ordConnected [hI : OrdConnected I] (hE : ¬ IsZero E) :
     s.interval I E ↔ s.phiMinus E ∈ I ∧ s.phiPlus E ∈ I :=
-  ⟨s.phiMinus_mem_and_phiPlus_mem hE, fun h ↦ s.interval_iff.mpr
-    ⟨s.hnFiltration E, fun i ↦ hI.out h.1 h.2 (s.phase_mem_Icc _ i)⟩⟩
+  ⟨s.phiMinus_mem_and_phiPlus_mem hE, fun h ↦
+    s.interval_mono (hI.out h.1 h.2) _ (s.interval_Icc_phiMinus_phiPlus E)⟩
 
 /-- A nonzero object lies in `P([a, b])` exactly when `a ≤ φ⁻(E)` and `φ⁺(E) ≤ b`. -/
 theorem interval_Icc_iff (hE : ¬ IsZero E) {a b : ℝ} :
@@ -105,9 +109,6 @@ theorem interval_Icc_iff (hE : ¬ IsZero E) {a b : ℝ} :
   rw [s.interval_iff_of_ordConnected hE, mem_Icc, mem_Icc]
   exact ⟨fun h' ↦ ⟨h'.1.1, h'.2.2⟩, fun h' ↦ ⟨⟨h'.1, h.trans h'.2⟩, h'.1.trans h, h'.2⟩⟩
 
-/-- Every object lies in `P([φ⁻(E), φ⁺(E)])`, a zero object included. -/
-theorem interval_Icc_phiMinus_phiPlus (E : C) : s.interval (Icc (s.phiMinus E) (s.phiPlus E)) E :=
-  s.interval_iff.mpr ⟨s.hnFiltration E, s.phase_mem_Icc _⟩
 
 @[simp]
 theorem interval_singleton (φ : ℝ) : s.interval {φ} = s.P φ := by
@@ -174,9 +175,8 @@ instance [hI : OrdConnected I] : (s.interval I).IsTriangulatedClosed₂ where
     have hi := max_rec' (· ∈ I) b d
     by_cases hE : IsZero T.obj₂
     · exact (s.interval I).prop_of_isZero hE
-    refine s.interval_iff.mpr ⟨s.hnFiltration _, fun i ↦ hI.out lo hi ?_⟩
-    exact Icc_subset_Icc (s.min_le_phiMinus T hT hE) (s.phiPlus_le_max T hT hE)
-      (s.phase_mem_Icc _ i)
+    exact s.interval_mono ((Icc_subset_Icc (s.min_le_phiMinus T hT hE)
+      (s.phiPlus_le_max T hT hE)).trans (hI.out lo hi)) _ (s.interval_Icc_phiMinus_phiPlus _)
 
 instance (φ : ℝ) : (s.P φ).IsTriangulatedClosed₂ := by
   rw [← s.interval_singleton]
