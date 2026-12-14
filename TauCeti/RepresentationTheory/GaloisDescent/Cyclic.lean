@@ -39,6 +39,8 @@ theorem span_fixed_eq_top_of_iterate_eq_id {E W : Type*} [Field E] [AddCommMonoi
   have hL : L ^ orderOf σ = 1 := by
     ext w
     rw [pow_apply_eq_iterate]
+    unfold L
+    rw [AddMonoidHom.coe_toIntLinearMap, LinearMap.toAddMonoidHom_coe]
     exact hT w
   have hn := (orderOf_pos_iff.mpr hσ).ne'
   let u := Units.ofPowEqOne L (orderOf σ) hL hn

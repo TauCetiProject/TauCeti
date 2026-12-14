@@ -276,14 +276,16 @@ theorem semilinearCentralizer_liftBaseChange_injective
   let q : F →+* K := (algebraMap F E).codRestrict K hσ
   let : Algebra F K := q.toAlgebra
   have : IsScalarTower F K E := IsScalarTower.of_algebraMap_eq' rfl
-  have hK (a : K) : σ ((algebraMap K E) a) = (algebraMap K E) a := a.property
+  have hK (a : K) : σ ((algebraMap K E) a) = (algebraMap K E) a := by
+    -- The algebra map is the subfield inclusion, and the action of σ is evaluation.
+    exact (FixedBy.subfield_mem_iff E σ (a : E)).mp a.property
   have : IsScalarTower F K (Module.End E V) := IsScalarTower.of_algebraMap_smul fun a f ↦
     algebraMap_smul E a f
   let D := semilinearCentralizer K _ hK φ
   rw [← semilinearCentralizer_restrictScalars (hσ := hσ) K hK]
   have hq : Function.Surjective q := by
     intro a
-    obtain ⟨x, hx⟩ := hfix a a.property
+    obtain ⟨x, hx⟩ := hfix _ (hK a)
     exact ⟨x, Subtype.ext hx⟩
   apply (LinearMap.injective_liftBaseChange_restrictScalars_iff
     (F := F) (E := E) D.toSubmodule.subtype hq).mpr
