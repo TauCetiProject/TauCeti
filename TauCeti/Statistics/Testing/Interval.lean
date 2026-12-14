@@ -61,11 +61,6 @@ namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {ν : Measure X} {T : X → ℝ}
 
-/-- At a natural parameter `η` of a real statistic the weight `exp (η T)` is integrable. -/
-private lemma integrable_exp_mul_of_mem {η : ℝ} (hη : η ∈ naturalParameterSpace ν T) :
-    Integrable (fun x ↦ exp (η * T x)) ν := by
-  rwa [naturalParameterSpace_eq_integrableExpSet] at hη
-
 omit [MeasurableSpace X] in
 /-- If `F ≤ G` on `[c₁, c₂]` and `G ≤ F` outside `(c₁, c₂)`, an interval test is `1` where
 `F < G` and `0` where `G < F`. -/
@@ -113,14 +108,15 @@ private lemma integral_le_of_threshold_alternative [NeZero ν] {η₁ η₂ η :
   by_cases hη : η ∈ naturalParameterSpace ν T
   swap
   · simp only [exponentialFamilyMeasure_of_notMem hη, integral_zero_measure, le_refl]
-  have e₁ := integrable_exp_mul_of_mem hη₁
-  have e₂ := integrable_exp_mul_of_mem hη₂
+  have e₁ := integrable_exp_mul_of_mem_naturalParameterSpace hη₁
+  have e₂ := integrable_exp_mul_of_mem_naturalParameterSpace hη₂
   simp only [integral_exponentialFamilyMeasure_eq_div_mgf] at h₁ h₂ ⊢
   rw [div_le_div_iff_of_pos_right (mgf_pos_iff.2 e₁)] at h₁
   rw [div_le_div_iff_of_pos_right (mgf_pos_iff.2 e₂)] at h₂
   refine div_le_div_of_nonneg_right ?_ mgf_nonneg
   refine integral_le_of_generalized_neyman_pearson ν (fun x ↦ exp (η * T x))
-    ![fun x ↦ exp (η₁ * T x), fun x ↦ exp (η₂ * T x)] ![k₁, k₂] (integrable_exp_mul_of_mem hη)
+    ![fun x ↦ exp (η₁ * T x), fun x ↦ exp (η₂ * T x)] ![k₁, k₂]
+    (integrable_exp_mul_of_mem_naturalParameterSpace hη)
     (fun i ↦ by fin_cases i; exacts [e₁, e₂]) φ ψ
     (fun i ↦ by fin_cases i; exacts [hφ.integrable_mul e₁, hφ.integrable_mul e₂]) hψ
     (ae_of_all _ fun x ↦ by
@@ -143,9 +139,9 @@ private lemma integral_le_of_threshold_null [NeZero ν] {η₁ η₂ η α : ℝ
   swap
   · rw [exponentialFamilyMeasure_of_notMem hη, integral_zero_measure]
     exact hα.1
-  have e₁ := integrable_exp_mul_of_mem hη₁
-  have e₂ := integrable_exp_mul_of_mem hη₂
-  have e := integrable_exp_mul_of_mem hη
+  have e₁ := integrable_exp_mul_of_mem_naturalParameterSpace hη₁
+  have e₂ := integrable_exp_mul_of_mem_naturalParameterSpace hη₂
+  have e := integrable_exp_mul_of_mem_naturalParameterSpace hη
   have hZ : 0 < mgf T ν η := mgf_pos_iff.2 e
   simp only [integral_exponentialFamilyMeasure_eq_div_mgf] at h₁ h₂ ⊢
   rw [div_eq_iff (mgf_pos_iff.2 e₁).ne'] at h₁
@@ -193,7 +189,7 @@ private lemma integrable_exp_sub_mul_exponentialFamilyMeasure {η₁ η₂ : ℝ
     (hη₁ : η₁ ∈ naturalParameterSpace ν T) (hη₂ : η₂ ∈ naturalParameterSpace ν T) :
     Integrable (fun x ↦ exp ((η₂ - η₁) * T x)) (exponentialFamilyMeasure ν T η₁) := by
   rw [integrable_exponentialFamilyMeasure_iff hη₁]
-  refine (integrable_exp_mul_of_mem hη₂).congr (ae_of_all _ fun x ↦ ?_)
+  refine (integrable_exp_mul_of_mem_naturalParameterSpace hη₂).congr (ae_of_all _ fun x ↦ ?_)
   simp only [smul_eq_mul, ← exp_add, Real.inner_apply]
   ring_nf
 

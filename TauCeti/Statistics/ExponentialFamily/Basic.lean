@@ -186,6 +186,11 @@ theorem naturalParameterSpace_eq_integrableExpSet (T : X → ℝ) :
   ext t
   simp [mem_naturalParameterSpace, integrableExpSet, mul_comm]
 
+/-- At a natural parameter `η` of a real statistic `T` the weight `exp (η T)` is integrable. -/
+theorem integrable_exp_mul_of_mem_naturalParameterSpace {T : X → ℝ} {η : ℝ}
+    (hη : η ∈ naturalParameterSpace ν T) : Integrable (fun x ↦ exp (η * T x)) ν := by
+  rwa [naturalParameterSpace_eq_integrableExpSet] at hη
+
 /-- For a real statistic the log partition function is Mathlib's cumulant-generating function. -/
 theorem logPartition_eq_cgf (T : X → ℝ) : logPartition ν T = cgf T ν := by
   funext t

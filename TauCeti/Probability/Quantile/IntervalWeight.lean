@@ -251,18 +251,6 @@ private lemma one_sub_mul_setIntegral_lt (hμ : ∀ c, ¬ ∀ᵐ t ∂μ, t = c)
     simpa only [Pi.zero_apply, sub_eq_zero] using hu
   exact not_ae_comp_quantile_eq_of_split μ hμ hh h₀ h₁
 
-/-- Splitting the levels `(0, 1)` at `β ∈ [0, 1]`. -/
-private lemma setIntegral_Ioo_zero_one_eq_add {g : ℝ → ℝ} (hg : IntegrableOn g (Ioo 0 1)) {β : ℝ}
-    (hβ : β ∈ Icc (0 : ℝ) 1) :
-    ∫ u in Ioo 0 1, g u = (∫ u in Ioo 0 β, g u) + ∫ u in Ioo β 1, g u := by
-  have hgI : IntegrableOn g (Icc 0 1) := by rwa [integrableOn_Icc_iff_integrableOn_Ioo]
-  have hint {x y : ℝ} (hxy : x ≤ y) : ∫ u in Ioo x y, g u = ∫ u in x..y, g u := by
-    rw [intervalIntegral.integral_of_le hxy, integral_Ioc_eq_integral_Ioo]
-  rw [hint zero_le_one, hint hβ.1, hint hβ.2]
-  exact (intervalIntegral.integral_add_adjacent_intervals
-    (hgI.mono_set (uIcc_subset_Icc (left_mem_Icc.2 zero_le_one) hβ)).intervalIntegrable
-    (hgI.mono_set (uIcc_subset_Icc hβ (right_mem_Icc.2 zero_le_one))).intervalIntegrable).symm
-
 /-- **A window of levels with the overall average.** Let `μ` be a probability measure on `ℝ`
 that is not a point mass, `h` a strictly increasing `μ`-integrable function and `0 < α < 1`. Some
 window `(a, a + α)` strictly inside `(0, 1)` carries the fraction `α` of the integral of `h`:
@@ -276,8 +264,10 @@ theorem exists_setIntegral_Ioo_add_quantile_eq_mul (hμ : ∀ c, ¬ ∀ᵐ t ∂
   -- The lowest window has a smaller average than `(0, 1)`, the highest a larger one.
   have hlow := one_sub_mul_setIntegral_lt μ hμ hh hg hα₀ hα₁
   have hhigh := one_sub_mul_setIntegral_lt μ hμ hh hg (sub_pos.2 hα₁) (sub_lt_self 1 hα₀)
-  have hs₁ := setIntegral_Ioo_zero_one_eq_add hg ⟨hα₀.le, hα₁.le⟩
-  have hs₂ := setIntegral_Ioo_zero_one_eq_add hg ⟨(sub_pos.2 hα₁).le, sub_le_self 1 hα₀.le⟩
+  have hs₁ :=
+    (TauCeti.intervalIntegral.setIntegral_Ioo_add_adjacent_intervals hα₀.le hα₁.le hg).symm
+  have hs₂ := (TauCeti.intervalIntegral.setIntegral_Ioo_add_adjacent_intervals (sub_pos.2 hα₁).le
+    (sub_le_self 1 hα₀.le) hg).symm
   obtain ⟨a, ha, hFa⟩ := intermediate_value_Ioo (by linarith : (0 : ℝ) ≤ 1 - α)
     (TauCeti.intervalIntegral.continuousOn_setIntegral_Ioo_add hg α)
     (show (α * ∫ u in Ioo 0 1, h (μ.quantile u)) ∈ Ioo _ _ from

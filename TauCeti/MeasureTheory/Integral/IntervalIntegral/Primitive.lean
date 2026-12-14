@@ -41,6 +41,9 @@ used to identify weak derivatives on an interval with ordinary primitives.
   continuous on the closed interval `[a, b]`.
 * `TauCeti.intervalIntegral.continuousOn_setIntegral_Ioo_add`: for `g` integrable on `(s, t)`,
   the window integral `a ↦ ∫ u in Ioo a (a + α), g u` is continuous on `[s, t - α]`.
+* `TauCeti.intervalIntegral.setIntegral_Ioo_add_adjacent_intervals`: for a measure without atoms,
+  a set integral over `(a, c)` splits at any `b ∈ [a, c]` into the integrals over `(a, b)` and
+  `(b, c)`.
 * `TauCeti.intervalIntegral.tendsto_integral_excise`: excising a symmetric interval around an
   interior point `c ∈ uIoo a b` from an interval-integrable function recovers the full interval
   integral as `ε → 0`.
@@ -166,6 +169,18 @@ theorem continuousOn_setIntegral_Ioo_add {g : ℝ → E} {s t : ℝ} (hg : Integ
     (hii (left_mem_Icc.2 hst) ⟨by linarith [ha.1], by linarith [ha.2]⟩)
     (hii (left_mem_Icc.2 hst) ⟨ha.1, by linarith [ha.2]⟩),
     _root_.intervalIntegral.integral_of_le (by linarith), integral_Ioc_eq_integral_Ioo]
+
+/-- Splitting a set integral over `(a, c)` at a point `b ∈ [a, c]`, for a measure without atoms:
+the analogue of `intervalIntegral.integral_add_adjacent_intervals` for open intervals. -/
+theorem setIntegral_Ioo_add_adjacent_intervals {μ : Measure ℝ} [NullSingletonClass μ] {c : ℝ}
+    (hab : a ≤ b) (hbc : b ≤ c) (hf : IntegrableOn f (Ioo a c) μ) :
+    (∫ x in Ioo a b, f x ∂μ) + ∫ x in Ioo b c, f x ∂μ = ∫ x in Ioo a c, f x ∂μ := by
+  have hint {x y : ℝ} (hxy : x ≤ y) : ∫ u in Ioo x y, f u ∂μ = ∫ u in x..y, f u ∂μ := by
+    rw [_root_.intervalIntegral.integral_of_le hxy, integral_Ioc_eq_integral_Ioo]
+  rw [hint hab, hint hbc, hint (hab.trans hbc)]
+  exact _root_.intervalIntegral.integral_add_adjacent_intervals
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab).2 (hf.mono_set (Ioo_subset_Ioo_right hbc)))
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hbc).2 (hf.mono_set (Ioo_subset_Ioo_left hab)))
 
 /-- Symmetric excision around an interior point `c ∈ uIoo a b` of an interval-integrable function
 recovers the full interval integral as `ε → 0`. -/
