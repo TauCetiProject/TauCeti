@@ -42,7 +42,9 @@ on every real normed space whose open sets are measurable, for every measure and
   (`TauCeti.Wkp.iteratedGradient_fst_sobolevGraphComplexEquivWkpProd`,
   `TauCeti.Wkp.iteratedGradient_snd_sobolevGraphComplexEquivWkpProd`,
   `TauCeti.SobolevGraphStage.highest_sobolevGraphComplexEquivWkpProd_symm`), and the equivalence
-  commutes with lowering the order (`TauCeti.Wkp.toOrderL_sobolevGraphComplexEquivWkpProd`).
+  commutes with lowering the order (`TauCeti.Wkp.toOrderL_sobolevGraphComplexEquivWkpProd`, with
+  componentwise forms `TauCeti.Wkp.toOrderL_fst_sobolevGraphComplexEquivWkpProd` and
+  `TauCeti.Wkp.toOrderL_snd_sobolevGraphComplexEquivWkpProd`).
 * Complex scalars: for the complex structure `TauCeti.sobolevGraphNormedSpace` of the complex
   graph, the equivalence sends `c • u` to `(re c • w₁ - im c • w₂, im c • w₁ + re c • w₂)`, where
   `(w₁, w₂)` is the image of `u` (`TauCeti.sobolevGraphComplexEquivWkpProd_smul`).
@@ -243,16 +245,42 @@ theorem sobolevGraphComplexEquivWkpProd_smul (c : ℂ) (u : (sobolevGraph μ Ω 
       Lp.imCLM_compLp_smul, Wkp.value_sub, Wkp.value_add, Wkp.value_smul, RCLike.re_to_complex,
       RCLike.im_to_complex, add_comm]
 
-/-- The complex graph equivalence commutes with truncation to any lower order. -/
+-- Besides the image under the equivalence, the two simp lemmas below do not index the type
+-- arguments of the coercion of `TauCeti.Wkp.toOrderL h`: they contain `Wkp μ Ω p k`, which the
+-- simp index unfolds at positive orders, so an indexed coercion would not match there either.
+/-- Truncating the first component of the image under `TauCeti.sobolevGraphComplexEquivWkpProd` to
+a lower order gives the first component of the image of the truncated element of the graph. -/
 @[simp]
+theorem Wkp.toOrderL_fst_sobolevGraphComplexEquivWkpProd {j : ℕ} (h : j ≤ k)
+    (u : (sobolevGraph μ Ω p ℂ k).Carrier) :
+    DFunLike.coe (F := no_index _) (α := no_index _) (Wkp.toOrderL h)
+        (no_index (sobolevGraphComplexEquivWkpProd μ Ω p k u).1) =
+      (sobolevGraphComplexEquivWkpProd μ Ω p j (sobolevGraphToOrderL h u)).1 :=
+  Wkp.ext j (by
+    simp only [Wkp.value_toOrderL, Wkp.value_fst_sobolevGraphComplexEquivWkpProd,
+      sobolevGraph_value_toOrderL])
+
+/-- Truncating the second component of the image under `TauCeti.sobolevGraphComplexEquivWkpProd`
+to a lower order gives the second component of the image of the truncated element of the graph. -/
+@[simp]
+theorem Wkp.toOrderL_snd_sobolevGraphComplexEquivWkpProd {j : ℕ} (h : j ≤ k)
+    (u : (sobolevGraph μ Ω p ℂ k).Carrier) :
+    DFunLike.coe (F := no_index _) (α := no_index _) (Wkp.toOrderL h)
+        (no_index (sobolevGraphComplexEquivWkpProd μ Ω p k u).2) =
+      (sobolevGraphComplexEquivWkpProd μ Ω p j (sobolevGraphToOrderL h u)).2 :=
+  Wkp.ext j (by
+    simp only [Wkp.value_toOrderL, Wkp.value_snd_sobolevGraphComplexEquivWkpProd,
+      sobolevGraph_value_toOrderL])
+
+/-- The complex graph equivalence commutes with truncation to any lower order. The componentwise
+forms `TauCeti.Wkp.toOrderL_fst_sobolevGraphComplexEquivWkpProd` and
+`TauCeti.Wkp.toOrderL_snd_sobolevGraphComplexEquivWkpProd` are the simp lemmas. -/
 theorem Wkp.toOrderL_sobolevGraphComplexEquivWkpProd {j : ℕ} (h : j ≤ k)
     (u : (sobolevGraph μ Ω p ℂ k).Carrier) :
     Prod.map (Wkp.toOrderL h) (Wkp.toOrderL h) (sobolevGraphComplexEquivWkpProd μ Ω p k u) =
-      sobolevGraphComplexEquivWkpProd μ Ω p j (sobolevGraphToOrderL h u) := by
-  refine Prod.ext (Wkp.ext j ?_) (Wkp.ext j ?_) <;>
-    simp only [Prod.map_fst, Prod.map_snd, Wkp.value_toOrderL,
-      Wkp.value_fst_sobolevGraphComplexEquivWkpProd,
-      Wkp.value_snd_sobolevGraphComplexEquivWkpProd, sobolevGraph_value_toOrderL]
+      sobolevGraphComplexEquivWkpProd μ Ω p j (sobolevGraphToOrderL h u) :=
+  Prod.ext (Wkp.toOrderL_fst_sobolevGraphComplexEquivWkpProd h u)
+    (Wkp.toOrderL_snd_sobolevGraphComplexEquivWkpProd h u)
 
 /-- If the value of `w` in `W^{n+1,p}(Ω)` is the image under `L : X →L[ℝ] ℝ` of the value of `u`
 in the `X`-valued graph, then the highest recorded iterated gradient of `w` is the highest field of
