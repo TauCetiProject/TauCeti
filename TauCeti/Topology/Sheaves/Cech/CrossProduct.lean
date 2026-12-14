@@ -176,6 +176,7 @@ theorem cechCohomologyCross_apply {p q n : ℕ} (h : p + q = n) (a : constCechCo
 
 /-- **Naturality of the cross product.** For continuous maps `f₁ : Z₁ ⟶ X₁` and `f₂ : Z₂ ⟶ X₂`,
 `(f₁ × f₂)^* (a × b) = f₁^* a × f₂^* b`. -/
+@[simp]
 theorem constCechPullback_prodMap_cechCohomologyCross (f₁ : Z₁ ⟶ X₁) (f₂ : Z₂ ⟶ X₂) {p q n : ℕ}
     (h : p + q = n) (a : constCechCohomology X₁ R p) (b : constCechCohomology X₂ R q) :
     ((TopCat.ofHom (f₁.hom.prodMap f₂.hom)).constCechPullback R n).hom
@@ -190,6 +191,7 @@ theorem constCechPullback_prodMap_cechCohomologyCross (f₁ : Z₁ ⟶ X₁) (f�
 
 /-- **The cup product is the diagonal pullback of the cross product.** For classes `a` and `b` on
 one space `X` and the diagonal `Δ : X ⟶ X × X`, `Δ^* (a × b) = a ⌣ b`. -/
+@[simp]
 theorem constCechPullback_diag_cechCohomologyCross {X : TopCat.{u}} {p q n : ℕ} (h : p + q = n)
     (a : constCechCohomology X R p) (b : constCechCohomology X R q) :
     ((TopCat.ofHom ((ContinuousMap.id X).prodMk (ContinuousMap.id X))).constCechPullback R n).hom
