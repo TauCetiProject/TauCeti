@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.StrongUnitary.Borel
 public import TauCeti.Analysis.InnerProductSpace.StrongUnitary.UnitaryAntiunitary
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
+import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.MeasureTheory.Constructions.Polish.SeparatesPoints
 import TauCeti.Topology.Algebra.Module.Span
 
@@ -116,13 +117,8 @@ theorem eq_of_grade_eq_of_forall_inner_eq {ι : Type*} {d : ι → H}
     (h : ∀ i j, ⟪d i, (g : H ≃ₗᵢ[ℝ] H) (d j)⟫_ℂ = ⟪d i, (g' : H ≃ₗᵢ[ℝ] H) (d j)⟫_ℂ) :
     g = g' := by
   -- `g` and `g'` agree on each `d j`, since both sides have the same inner products with `span d`.
-  have happly (j : ι) : (g : H ≃ₗᵢ[ℝ] H) (d j) = (g' : H ≃ₗᵢ[ℝ] H) (d j) := by
-    refine hd.eq_of_inner_right ℂ fun v hv ↦ ?_
-    induction hv using Submodule.span_induction with
-    | mem v hv => obtain ⟨i, rfl⟩ := hv; exact h i j
-    | zero => simp
-    | add a b _ _ ha hb => simp [inner_add_left, ha, hb]
-    | smul c a _ ha => simp [inner_smul_left, ha]
+  have happly (j : ι) : (g : H ≃ₗᵢ[ℝ] H) (d j) = (g' : H ≃ₗᵢ[ℝ] H) (d j) :=
+    hd.eq_of_inner_right_of_span <| Set.forall_mem_range.2 fun i ↦ h i j
   -- So `g'⁻¹ * g` is a complex-linear isometry fixing `d`, hence the identity.
   obtain ⟨U, hU⟩ : g'⁻¹ * g ∈ (ofLinearIsometryEquiv H).range := by
     rw [range_ofLinearIsometryEquiv, MonoidHom.mem_ker, map_mul, map_inv, hgr, inv_mul_cancel]
