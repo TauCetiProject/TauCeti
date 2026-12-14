@@ -105,11 +105,8 @@ theorem symplecticForm_span_one :
     isMaximalTotallyReal_ofComplexModule_span_one.symplecticForm innerₗ_self_pos =
       stdComplexSymplecticForm := by
   refine SymplecticForm.toBilinForm_injective (LinearMap.ext₂ fun v w ↦ ?_)
-  -- Evaluating a symplectic form is evaluating its underlying bilinear form.
-  change isMaximalTotallyReal_ofComplexModule_span_one.symplecticForm innerₗ_self_pos v w =
-    stdComplexSymplecticForm v w
-  rw [IsMaximalTotallyReal.symplecticForm_apply, normalPrimitive_span_one_apply,
-    normalPrimitive_span_one_apply, stdComplexSymplecticForm_apply]
+  simp only [IsMaximalTotallyReal.symplecticForm_apply, normalPrimitive_span_one_apply,
+    stdComplexSymplecticForm_apply]
   ring
 
 /-- The exterior derivative of the normal primitive `-y dx` of the real axis is `dx ∧ dy`. -/
