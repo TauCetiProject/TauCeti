@@ -47,9 +47,6 @@ a scalar `b`, so `ψ - ϖ ^ j b` has image in `ϖ ^ (j + 1) M`
   most `n`.
 * `Representation.lt_reducibilityDepth_of_not_le`: a `G`-stable submodule not inside `ϖ R` and
   missing `ϖ ^ d R` shows that the depth exceeds `d`.
-* `Representation.algebraMap_intertwiningMap_surjective_of_isTorsionBy`: Schur's lemma modulo
-  `ϖ` lifts to a module killed by a power of `ϖ` whose `G`-stable submodules not inside `ϖ M` are
-  all of `M`.
 * `Representation.reducibilityDepth_eq_zero_of_isAbsolutelyIrreducible_baseChange`: over a local
   ring with principal maximal ideal `(ϖ)`, a representation on a finite module whose reduction is
   absolutely irreducible has reducibility depth zero.
@@ -95,8 +92,8 @@ theorem IsReducibilityDepthBound.mono {r s : ℕ} (h : ρ.IsReducibilityDepthBou
   exists_pow_smul_eq_algebraMap m f := by
     obtain ⟨a, ha⟩ := h.exists_pow_smul_eq_algebraMap m f
     refine ⟨ϖ ^ (s - r) * a, ?_⟩
-    rw [← Nat.sub_add_cancel hrs, pow_add, mul_smul, ha, Nat.add_sub_cancel,
-      IntertwiningMap.algebraMap_apply, IntertwiningMap.algebraMap_apply, mul_smul]
+    rw [← Nat.sub_add_cancel hrs, pow_add, mul_smul, ha]
+    simp [mul_smul]
 
 /-- The **reducibility depth** of a representation `ρ` with respect to `ϖ`
 (Liu–Tian–Xiao–Zhang–Zhu, Definition 2.3.2): the least `r` such that every subrepresentation not
@@ -115,6 +112,11 @@ theorem reducibilityDepth_eq_zero_iff :
     ρ.reducibilityDepth ϖ = 0 ↔ ρ.IsReducibilityDepthBound ϖ 0 :=
   TauCeti.leastENatBound_eq_zero_iff
 
+/-- The reducibility depth is infinite exactly when no `r` is a reducibility depth bound. -/
+theorem reducibilityDepth_eq_top_iff :
+    ρ.reducibilityDepth ϖ = ⊤ ↔ ∀ r : ℕ, ¬ρ.IsReducibilityDepthBound ϖ r :=
+  TauCeti.leastENatBound_eq_top_iff
+
 /-- If `ϖ ^ n` kills `R`, then `n` is a reducibility depth bound: `ϖ ^ n R = 0`, and `ϖ ^ n` kills
 every endomorphism of a quotient of `R`. -/
 theorem isReducibilityDepthBound_of_isTorsionBy {n : ℕ}
@@ -122,14 +124,12 @@ theorem isReducibilityDepthBound_of_isTorsionBy {n : ℕ}
   pow_smul_top_le W _ := by
     rintro _ hx
     obtain ⟨y, -, rfl⟩ := Submodule.mem_smul_pointwise_iff_exists _ _ _ |>.mp hx
-    rw [hn]
+    rw [hn (x := y)]
     exact W.toSubmodule.zero_mem
   exists_pow_smul_eq_algebraMap m f := by
     refine ⟨0, IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_)⟩
     obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _ (f x)
-    rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_apply,
-      IntertwiningMap.smul_apply, map_zero, IntertwiningMap.coe_zero, Pi.zero_apply, ← hy,
-      ← Submodule.Quotient.mk_smul, hn, Submodule.Quotient.mk_zero]
+    simp [← hy, ← Submodule.Quotient.mk_smul, hn (x := y)]
 
 /-- If `ϖ ^ n` kills `R`, the reducibility depth is at most `n`; in particular it is finite. -/
 theorem reducibilityDepth_le_of_isTorsionBy {n : ℕ} (hn : Module.IsTorsionBy O R (ϖ ^ n)) :
@@ -142,125 +142,6 @@ theorem lt_reducibilityDepth_of_not_le {d : ℕ} (W : Subrepresentation ρ)
     (hW : ¬W.toSubmodule ≤ ϖ • ⊤) (hd : ¬ϖ ^ d • ⊤ ≤ W.toSubmodule) :
     (d : ℕ∞) < ρ.reducibilityDepth ϖ :=
   not_le.mp fun h ↦ hd ((reducibilityDepth_le_iff.mp h).pow_smul_top_le W hW)
-
-/-! ### Lifting Schur's lemma -/
-
-section Lifting
-
-/-- **Division by `ϖ ^ j` modulo `ϖ`.** Suppose that multiplication by `ϖ ^ j` is injective from
-`R / ϖ R` to `R / ϖ ^ (j + 1) R`. Then an intertwining endomorphism `ψ` with image in `ϖ ^ j R` is
-`ϖ ^ j` times an intertwining endomorphism `θ` of `R / ϖ R`, modulo `ϖ ^ (j + 1) R`. -/
-private theorem exists_mulPow_intertwiningMap_eq {j : ℕ}
-    (hinj : Function.Injective (QuotSMulTop.mulPow R ϖ j)) (ψ : IntertwiningMap ρ ρ)
-    (hψ : ∀ x, ψ x ∈ ϖ ^ j • (⊤ : Submodule O R)) :
-    ∃ θ : IntertwiningMap (ρ.quotSMulTop ϖ) (ρ.quotSMulTop ϖ), ∀ x,
-      QuotSMulTop.mulPow R ϖ j (θ (Submodule.Quotient.mk x)) = Submodule.Quotient.mk (ψ x) := by
-  let μ := QuotSMulTop.mulPow R ϖ j
-  -- `ν` is the reduction of `ψ`, from `R / ϖ R` to `R / ϖ ^ (j + 1) R`.
-  have hν : ϖ • (⊤ : Submodule O R) ≤
-      (ϖ ^ (j + 1) • ⊤ : Submodule O R).comap ψ.toLinearMap := by
-    rintro _ hx
-    obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
-    obtain ⟨z, -, hz⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (hψ y)
-    rw [Submodule.mem_comap, map_smul, IntertwiningMap.toLinearMap_apply, ← hz, smul_smul,
-      ← pow_succ']
-    exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
-  let ν := Submodule.mapQ _ _ _ hν
-  have hrange : LinearMap.range ν ≤ LinearMap.range μ := by
-    rintro _ ⟨v, rfl⟩
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ v
-    obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (hψ x)
-    exact ⟨Submodule.Quotient.mk y, by simp [μ, ν, hy]⟩
-  let e := LinearEquiv.ofInjective μ hinj
-  let θ : QuotSMulTop ϖ R →ₗ[O] QuotSMulTop ϖ R :=
-    e.symm.toLinearMap ∘ₗ ν.codRestrict (LinearMap.range μ) fun v ↦ hrange ⟨v, rfl⟩
-  have hθ (v : QuotSMulTop ϖ R) : μ (θ v) = ν v := by
-    simp [θ, e]
-  -- `θ` is intertwining, because `μ` is injective and `μ ∘ θ = ν` reduces `ψ`.
-  have hθg (g : G) (v : QuotSMulTop ϖ R) :
-      θ (ρ.quotSMulTop ϖ g v) = ρ.quotSMulTop ϖ g (θ v) := by
-    apply hinj
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ v
-    obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _ (θ (Submodule.Quotient.mk x))
-    have h1 := hθ (Submodule.Quotient.mk x)
-    rw [← hy] at h1 ⊢
-    rw [hθ, quotSMulTop_apply_mk, quotSMulTop_apply_mk]
-    simp only [μ, ν, QuotSMulTop.mulPow_mk, Submodule.mapQ_apply,
-      IntertwiningMap.toLinearMap_apply] at h1 ⊢
-    rw [Submodule.Quotient.eq] at h1 ⊢
-    rw [ψ.isIntertwining, ← map_smul, ← map_sub]
-    exact smul_top_le_comap_smul_top ρ _ g (by simpa using neg_mem h1)
-  exact ⟨⟨θ, fun g ↦ LinearMap.ext (hθg g)⟩, fun x ↦ hθ (Submodule.Quotient.mk x)⟩
-
-/-- **One step of the lifting argument.** Suppose that every subrepresentation not contained in
-`ϖ R` is all of `R` and that every intertwining endomorphism of `R / ϖ R` is a scalar. If an
-intertwining endomorphism `ψ` has image in `ϖ ^ j R`, then `ψ - ϖ ^ j b` has image in
-`ϖ ^ (j + 1) R` for some scalar `b`. -/
-private theorem exists_sub_pow_mul_smul_mem
-    (hW : ∀ W : Subrepresentation ρ, ¬W.toSubmodule ≤ ϖ • ⊤ → W = ⊤)
-    (hS : Function.Surjective (algebraMap O (IntertwiningMap (ρ.quotSMulTop ϖ)
-      (ρ.quotSMulTop ϖ))))
-    (ψ : IntertwiningMap ρ ρ) {j : ℕ} (hψ : ∀ x, ψ x ∈ ϖ ^ j • (⊤ : Submodule O R)) :
-    ∃ b : O, ∀ x, ψ x - (ϖ ^ j * b) • x ∈ ϖ ^ (j + 1) • (⊤ : Submodule O R) := by
-  -- `L` is the preimage of `ϖ ^ (j + 1) R` under multiplication by `ϖ ^ j`; it contains `ϖ R`.
-  let L : Subrepresentation ρ :=
-    { toSubmodule := (ϖ ^ (j + 1) • ⊤ : Submodule O R).comap ((ϖ ^ j) • LinearMap.id)
-      apply_mem_toSubmodule := fun g x hx ↦ by
-        simp only [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.id_apply] at hx ⊢
-        rw [← map_smul]
-        exact smul_top_le_comap_smul_top ρ _ g hx }
-  by_cases hL : L.toSubmodule ≤ ϖ • ⊤
-  swap
-  · -- `L` is everything, so `ϖ ^ j R = ϖ ^ (j + 1) R` contains the image of `ψ`.
-    have hL' := congrArg Subrepresentation.toSubmodule (hW L hL)
-    refine ⟨0, fun x ↦ ?_⟩
-    obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (hψ x)
-    have : y ∈ L.toSubmodule := hL' ▸ Submodule.mem_top
-    simpa [L, hy] using this
-  -- Otherwise `L = ϖ R`, multiplication by `ϖ ^ j` is injective on `R / ϖ R`, and `ψ / ϖ ^ j`
-  -- is a scalar `b` modulo `ϖ`.
-  have hinj : Function.Injective (QuotSMulTop.mulPow R ϖ j) := by
-    rw [← LinearMap.ker_eq_bot, eq_bot_iff]
-    intro v hv
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ v
-    rw [LinearMap.mem_ker, QuotSMulTop.mulPow_mk, Submodule.Quotient.mk_eq_zero] at hv
-    rw [Submodule.mem_bot, Submodule.Quotient.mk_eq_zero]
-    exact hL (by simpa [L] using hv)
-  obtain ⟨θ, hθ⟩ := exists_mulPow_intertwiningMap_eq hinj ψ hψ
-  obtain ⟨b, rfl⟩ := hS θ
-  refine ⟨b, fun x ↦ ?_⟩
-  have h2 := hθ x
-  rw [IntertwiningMap.algebraMap_apply, IntertwiningMap.smul_apply, IntertwiningMap.coe_one,
-    id_eq, ← Submodule.Quotient.mk_smul, QuotSMulTop.mulPow_mk, Submodule.Quotient.eq] at h2
-  rw [mul_smul]
-  simpa using neg_mem h2
-
-/-- **Lifting Schur's lemma.** Let `ϖ ^ n` kill `R`. Suppose that every subrepresentation of `R`
-not contained in `ϖ R` is all of `R`, and that every intertwining endomorphism of the reduction
-`R / ϖ R` is a scalar. Then every intertwining endomorphism of `R` is a scalar: subtracting
-scalars one power of `ϖ` at a time pushes its image into `ϖ ^ n R = 0`. -/
-theorem algebraMap_intertwiningMap_surjective_of_isTorsionBy {n : ℕ}
-    (hn : Module.IsTorsionBy O R (ϖ ^ n))
-    (hW : ∀ W : Subrepresentation ρ, ¬W.toSubmodule ≤ ϖ • ⊤ → W = ⊤)
-    (hS : Function.Surjective (algebraMap O (IntertwiningMap (ρ.quotSMulTop ϖ)
-      (ρ.quotSMulTop ϖ)))) :
-    Function.Surjective (algebraMap O (IntertwiningMap ρ ρ)) := by
-  intro f
-  have key (j : ℕ) : ∃ a : O, ∀ x, f x - a • x ∈ ϖ ^ j • (⊤ : Submodule O R) := by
-    induction j with
-    | zero => exact ⟨0, fun x ↦ by simp⟩
-    | succ j ih =>
-      obtain ⟨a, ha⟩ := ih
-      obtain ⟨b, hb⟩ := exists_sub_pow_mul_smul_mem hW hS (f - algebraMap O _ a) (j := j)
-        (by simpa using ha)
-      exact ⟨a + ϖ ^ j * b, fun x ↦ by simpa [add_smul, sub_sub] using hb x⟩
-  obtain ⟨a, ha⟩ := key n
-  refine ⟨a, IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_)⟩
-  obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (ha x)
-  rw [hn] at hy
-  simpa using (sub_eq_zero.mp hy.symm).symm
-
-end Lifting
 
 /-! ### Vanishing of the reducibility depth -/
 
@@ -277,9 +158,11 @@ theorem reducibilityDepth_eq_zero_of_isAbsolutelyIrreducible_baseChange [IsLocal
   have hres {k : ℕ} (hk : k ≠ 0) : algebraMap O (ResidueField O) (ϖ ^ k) = 0 := by
     rw [map_pow, ResidueField.algebraMap_eq,
       (residue_eq_zero_iff ϖ).mpr (hϖ ▸ Ideal.mem_span_singleton_self ϖ), zero_pow hk]
+  have hsmul (M : Type _) [AddCommGroup M] [Module O M] :
+      maximalIdeal O • (⊤ : Submodule O M) = ϖ • ⊤ := by
+    rw [hϖ, Submodule.ideal_span_singleton_smul]
   refine reducibilityDepth_eq_zero_iff.mpr ⟨fun W hW ↦ ?_, fun m f ↦ ?_⟩
-  · rw [Subrepresentation.eq_top_of_isIrreducible_baseChange h.isIrreducible W
-    (by rwa [hϖ, Submodule.ideal_span_singleton_smul])]
+  · rw [Subrepresentation.eq_top_of_isIrreducible_baseChange h.isIrreducible W (hsmul R ▸ hW)]
     exact le_top
   rw [pow_zero, one_smul]
   rcases Nat.eq_zero_or_pos m with rfl | hm
@@ -295,23 +178,18 @@ theorem reducibilityDepth_eq_zero_of_isAbsolutelyIrreducible_baseChange [IsLocal
       (by simpa using hres one_ne_zero)).isAbsolutelyIrreducible_iff.mp hσ
   refine (algebraMap_intertwiningMap_surjective_of_isTorsionBy (ϖ := ϖ) (n := m) ?_ ?_ ?_
     f).imp fun a ha ↦ ha.symm
-  · intro x
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-    exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
+  · exact Module.isTorsionBy_quotient_element_smul R (ϖ ^ m)
   · exact fun W hW ↦
       Subrepresentation.eq_top_of_isIrreducible_baseChange hσ.isIrreducible W
-        (by rwa [hϖ, Submodule.ideal_span_singleton_smul])
+        (hsmul (QuotSMulTop (ϖ ^ m) R) ▸ hW)
   · intro θ
     obtain ⟨a, ha⟩ :=
       IntertwiningMap.exists_sub_smul_mem_of_isAbsolutelyIrreducible_baseChange hσ' θ
     refine ⟨a, IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_)⟩
-    have hv := ha v
-    rw [hϖ, Submodule.ideal_span_singleton_smul] at hv
-    obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hv
-    obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    rw [← Submodule.Quotient.mk_smul, (Submodule.Quotient.mk_eq_zero _).mpr
-      (Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top), eq_comm, sub_eq_zero] at hy
+    obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp
+      (hsmul (QuotSMulTop ϖ (QuotSMulTop (ϖ ^ m) R)) ▸ ha v)
+    rw [Module.isTorsionBy_quotient_element_smul (QuotSMulTop (ϖ ^ m) R) ϖ (x := y), eq_comm,
+      sub_eq_zero] at hy
     simpa using hy.symm
 
 end Representation
