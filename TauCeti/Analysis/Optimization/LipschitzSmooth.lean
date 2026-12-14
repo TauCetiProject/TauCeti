@@ -19,6 +19,9 @@ import TauCeti.Analysis.Calculus.MeanValue
 A function `f` is `K`-smooth (`TauCeti.LipschitzSmoothWith 𝕜 K f`) when it is differentiable and
 its first-order Taylor remainder satisfies
 `‖f y - f x - fderiv 𝕜 f x (y - x)‖ ≤ K / 2 * dist x y ^ 2` for all `x` and `y`.
+The definition, with its name and field names, is adapted from Christoph Spiegel's
+[Mathlib PR #39574](https://github.com/leanprover-community/mathlib4/pull/39574),
+copyright (c) 2026 Christoph Spiegel, licensed under Apache 2.0.
 
 For a real function on a real Hilbert space, this gives the quadratic upper and lower bounds in
 terms of the gradient, the sufficient decrease of a gradient step, and the bound
@@ -59,7 +62,7 @@ open scoped NNReal InnerProductSpace Gradient
 namespace TauCeti
 
 /-- `f` is `K`-smooth: it is differentiable, and its first-order Taylor remainder at `x` is at
-most `K / 2 * dist x y ^ 2` at every `y`. -/
+most `K / 2 * dist x y ^ 2` at every `y`. The name and the field names follow Mathlib PR #39574. -/
 structure LipschitzSmoothWith (𝕜 : Type*) [NontriviallyNormedField 𝕜] {F G : Type*}
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
     (K : ℝ≥0) (f : F → G) : Prop where
