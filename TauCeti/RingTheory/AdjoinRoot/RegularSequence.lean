@@ -60,8 +60,9 @@ theorem isWeaklyRegular_adjoinRoot_quot_of_cons_cons {R : Type*} [CommRing R]
           (Polynomial (R ⧸ Ideal.span {a, b})) (Ideal.Quotient.mk (Ideal.span {a, b}) r)) =
         Ideal.Quotient.mk (Ideal.span {AdjoinRoot.of p₀ a}) (AdjoinRoot.of p₀ r) := by
     rw [AlgEquiv.coe_toRingEquiv, ← Ideal.Quotient.algebraMap_eq,
-      ← IsScalarTower.algebraMap_apply R, AlgEquiv.commutes e1 r]
-    rfl
+      ← IsScalarTower.algebraMap_apply R, AlgEquiv.commutes e1 r,
+      IsScalarTower.algebraMap_apply R (AdjoinRoot p₀) _ r, Ideal.Quotient.algebraMap_eq,
+      AdjoinRoot.algebraMap_eq]
   have := RingHomInvPair.of_ringEquiv e1.toRingEquiv
   have := RingHomInvPair.of_ringEquiv_symm e1.toRingEquiv
   convert (e1.toRingEquiv.toSemilinearEquiv.isWeaklyRegular_congr' _).mp hflat

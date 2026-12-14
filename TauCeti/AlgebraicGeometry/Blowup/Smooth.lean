@@ -35,8 +35,9 @@ dimension `c - 1`.
   smooth locally regular center of codimension `c` and relative dimension `m` with `m + c = n`
   is smooth of relative dimension `n`.
 
-The proof generalizes the former argument in `Blowup/Point/Smooth.lean`, adapted from
-[QPainleve (Apache-2.0)][QPainleve].
+## References
+
+* Adapted from [QPainleve (Apache-2.0)][QPainleve].
 
 [QPainleve]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Blowup/Smooth.lean
 -/

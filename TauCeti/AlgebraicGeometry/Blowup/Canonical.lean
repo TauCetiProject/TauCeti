@@ -19,6 +19,13 @@ When a locally Noetherian scheme and the blowup of a locally regular centre of c
 are smooth of the same relative dimension over the base ring, the canonical bundle of the blowup
 is the pullback of the original canonical bundle twisted by `(c - 1) E`, where `E` is the
 exceptional divisor. The twist follows from the ramification ideal formula.
+
+## References
+
+* R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Exercise II.8.5.
+* [P. Hacking, *583C Lecture notes*, Proposition 7.2][Hacking].
+
+[Hacking]: https://paulhacking.github.io/surfaces.pdf#page=35
 -/
 
 public section

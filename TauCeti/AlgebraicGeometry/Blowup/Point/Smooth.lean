@@ -17,8 +17,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 # Smoothness of point blowups
 
 Blowing up a smooth scheme over a field at a separable closed point yields another smooth scheme of
-the same relative dimension. The kernel of `fromSpecResidueField` is locally regular of codimension
-`n`, and the closed subscheme it cuts out is isomorphic to the separable residue-field point.
+the same relative dimension. This is the closed-point specialization of
+`AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_blowupToBase_comp`.
 
 Adapted from [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
 `QPainleve/AlgebraicGeometry/Blowup/Smooth.lean` at commit

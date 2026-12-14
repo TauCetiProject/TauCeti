@@ -8,8 +8,6 @@ module
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import TauCeti.RingTheory.MvPolynomial.Quotient.LinearRelations
 
-import TauCeti.RingTheory.AdjoinRoot.RegularSequence
-
 /-!
 # The affine blowup algebra of a regular sequence
 
@@ -19,12 +17,11 @@ away from `a`, the affine blowup algebra `R[I/a]` of `I = (a, g₀, …, g_{m-1}
 the fractions `gᵢ/a` (`TauCeti.affineBlowup_ofList_cons_eq_adjoin`). This file shows that the
 equations `a Xᵢ - gᵢ` generate all relations among them, giving the presentation
 `R[X₀, …, X_{m-1}] ⧸ (a Xᵢ - gᵢ) ≃ₐ[R] R[I/a]` (`TauCeti.mvPolynomialQuotEquivAffineBlowup`).
+The regular-pair results in `TauCeti/RingTheory/Ideal/AffineBlowup/RegularPair.lean` are the
+`m = 1` specialization of this file.
 
 ## Main results
 
-* `TauCeti.affineBlowup_ofList_cons_eq_adjoin`: `R[(a, g)/a]` is generated over `R` by `gᵢ/a`.
-* `RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_mvPolynomial_quot_C_mul_X_sub_C`: `a` is a
-  nonzerodivisor on `R[X₀, …, X_{m-1}] ⧸ (a Xᵢ - gᵢ)`.
 * `RingTheory.Sequence.IsWeaklyRegular.ker_aeval_divBy_mvPolynomial`: the kernel of `Xᵢ ↦ gᵢ/a`
   from `R[X₀, …, X_{m-1}]` to `R[1/a]` is `(a Xᵢ - gᵢ)`.
 * `TauCeti.mvPolynomialQuotEquivAffineBlowup`:
@@ -32,10 +29,6 @@ equations `a Xᵢ - gᵢ` generate all relations among them, giving the presenta
 
 ## References
 
-* The quotient and localization arguments generalize `Ideal.affineBlowupQuotEquivPolynomial`
-  and `Ideal.adjoinRootEquivAffineBlowup` from `RingTheory.Ideal.AffineBlowup.RegularPair`.
-* The denominator-clearing lemma generalizes
-  `AdjoinRoot.exists_of_pow_mul_eq_of_C_mul_X_sub_C`.
 * The Stacks Project, Lemma 15.32.2 / Tag 0BIQ (`H₁`-regular sequences).
 * K. Česnavičius, P. Scholze, *Purity for flat cohomology*, (2.3.6.1).
 -/
@@ -43,56 +36,6 @@ equations `a Xᵢ - gᵢ` generate all relations among them, giving the presenta
 public section
 
 open MvPolynomial TauCeti.Localization RingTheory.Sequence
-
-namespace RingTheory.Sequence.IsWeaklyRegular
-
-/-- **`a` is regular on `R[X₀, …, X_{m-1}] ⧸ (a Xᵢ - gᵢ)`.** If `a, g₀, …, g_{m-1}` is a weakly
-regular sequence on `R`, then multiplication by `a` is injective on the quotient
-`R[X₀, …, X_{m-1}] ⧸ (a Xᵢ - gᵢ)`. -/
-theorem isSMulRegular_mvPolynomial_quot_C_mul_X_sub_C
-    {m : ℕ} {R : Type*} [CommRing R] {a : R} {g : Fin m → R}
-    (h : IsWeaklyRegular R (a :: List.ofFn g)) :
-    IsSMulRegular (MvPolynomial (Fin m) R ⧸
-      Ideal.span (Set.range fun i : Fin m ↦ C a * X i - C (g i))) a := by
-  induction m generalizing R with
-  | zero =>
-    have ha : IsSMulRegular R a := ((isWeaklyRegular_cons_iff R a (List.ofFn g)).1 h).1
-    have hbot : Ideal.span (Set.range fun i : Fin 0 ↦ C a * X i - C (g i)) = ⊥ := by
-      simp [Set.range_eq_empty]
-    let e := (Ideal.quotientEquivAlgOfEq R hbot).trans
-      ((AlgEquiv.quotientBot R (MvPolynomial (Fin 0) R)).trans (MvPolynomial.isEmptyAlgEquiv R _))
-    exact (e.toLinearEquiv.isSMulRegular_congr a).mpr ha
-  | succ m ih =>
-    let p₀ := Polynomial.C a * Polynomial.X - Polynomial.C (g 0)
-    have h' : IsWeaklyRegular R (a :: g 0 :: List.ofFn (g ∘ Fin.succ)) := by
-      simpa only [List.ofFn_succ, Function.comp_def] using h
-    have ha₁ : IsSMulRegular (AdjoinRoot p₀) (AdjoinRoot.of p₀ a) := by
-      have h01 := ((isWeaklyRegular_append_iff R [a, g 0] (List.ofFn (g ∘ Fin.succ))).1
-        h').1.isSMulRegular_adjoinRoot_C_mul_X_sub_C
-      rw [← AdjoinRoot.algebraMap_eq]
-      exact (isSMulRegular_algebraMap_iff _).mpr h01
-    have hq₁ : IsWeaklyRegular (AdjoinRoot p₀ ⧸ Ideal.span {AdjoinRoot.of p₀ a})
-        ((List.ofFn (fun i ↦ AdjoinRoot.of p₀ (g i.succ))).map
-          (Ideal.Quotient.mk (Ideal.span {AdjoinRoot.of p₀ a}))) := by
-      simpa only [List.map_ofFn, Function.comp_def] using
-        isWeaklyRegular_adjoinRoot_quot_of_cons_cons h'
-    have hR₁ : IsWeaklyRegular (AdjoinRoot p₀)
-        (AdjoinRoot.of p₀ a :: List.ofFn fun i ↦ AdjoinRoot.of p₀ (g i.succ)) :=
-      (TauCeti.isWeaklyRegular_cons_iff_isWeaklyRegular_quotient _ _).2 ⟨ha₁, hq₁⟩
-    have ih' : IsSMulRegular (MvPolynomial (Fin m) (AdjoinRoot p₀) ⧸
-        Ideal.span (Set.range fun i : Fin m ↦
-          C (AdjoinRoot.of p₀ a) * X i - C (AdjoinRoot.of p₀ (g i.succ)))) a := by
-      let B := MvPolynomial (Fin m) (AdjoinRoot p₀) ⧸
-        Ideal.span (Set.range fun i : Fin m ↦
-          C (AdjoinRoot.of p₀ a) * X i - C (AdjoinRoot.of p₀ (g i.succ)))
-      have ht := IsScalarTower.algebraMap_apply R (AdjoinRoot p₀) B a
-      rw [AdjoinRoot.algebraMap_eq] at ht
-      exact (isSMulRegular_algebraMap_iff B).mp
-        (ht.symm ▸ (isSMulRegular_algebraMap_iff B).mpr (ih hR₁))
-    let e := MvPolynomial.quotLinearRelationsSuccEquiv a g
-    exact (e.symm.toLinearEquiv.isSMulRegular_congr a).mp ih'
-
-end RingTheory.Sequence.IsWeaklyRegular
 
 namespace TauCeti
 
@@ -116,7 +59,7 @@ private theorem toLocalizationMv_mk (f : MvPolynomial (Fin m) R) :
     toLocalizationMv (a := a) (g := g) S (Ideal.Quotient.mk _ f) =
       aeval (fun i ↦ (divBy (g i) a : S)) f := by
   rw [toLocalizationMv, Ideal.Quotient.liftₐ_apply]
-  rfl
+  exact Ideal.Quotient.lift_mk _ _ _
 
 private theorem injective_toLocalizationMv (hag : IsWeaklyRegular R (a :: List.ofFn g)) :
     Function.Injective (toLocalizationMv (a := a) (g := g) S) := by

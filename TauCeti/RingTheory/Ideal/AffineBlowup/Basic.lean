@@ -165,8 +165,8 @@ theorem _root_.TauCeti.affineBlowup_ofList_cons_eq_adjoin
     congr 1
     ext x
     simp [List.mem_ofFn]
-  rw [hof, affineBlowup_sup_span_singleton, affineBlowup_eq_adjoin_of_span_eq hg, ← Set.range_comp]
-  rfl
+  simp only [hof, affineBlowup_sup_span_singleton, affineBlowup_eq_adjoin_of_span_eq hg,
+    ← Set.range_comp, Function.comp_def]
 
 /-- Every `y ∈ Iᵏ` is `aᵏ` times an element of `A[I/a]`. -/
 private theorem exists_mem_affineBlowup_of_mem_pow {k : ℕ} {y : A} (hy : y ∈ I ^ k) :

@@ -125,16 +125,9 @@ theorem preimage_compl_support_blowupToBase_eq_top (hI : I.IsLocallyRegular 0) :
     exact hz (I.blowupToBase.mem_preimage.mpr h)
   obtain ⟨U, hzU, rs, hlen, -, hIU⟩ := (isLocallyRegular_iff.mp hI) (I.blowupToBase z) hzS
   obtain rfl : rs = [] := List.length_eq_zero_iff.mp hlen
-  have hU : IsAffineOpen U.val := U.property
-  have hz' : z ∈ (I.blowupChart hU).opensRange := by
-    rw [I.opensRange_blowupChart]
-    exact I.blowupToBase.mem_preimage.mpr hzU
-  obtain ⟨q, rfl⟩ := hz'
   have hspan : Ideal.span (Set.range (Fin.elim0 : Fin 0 → Γ(X, U))) = I.ideal U := by
     simpa [Ideal.ofList] using hIU.symm
-  have hq := (iSup_opensRange_affineBlowupι hspan).symm ▸
-    (Opens.mem_top q : q ∈ (⊤ : (Proj (reesAlgebra.grade (I.ideal U))).Opens))
-  obtain ⟨i, -⟩ := Opens.mem_iSup.mp hq
+  obtain ⟨i, -⟩ := I.exists_mem_range_affineBlowupι_blowupChart U.property hspan hzU
   exact i.elim0
 
 end AlgebraicGeometry.Scheme.IdealSheafData

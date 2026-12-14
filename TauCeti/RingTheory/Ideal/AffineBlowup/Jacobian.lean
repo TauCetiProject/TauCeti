@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Kaehler.Polynomial
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.FittingIdeal.Determinant
 import TauCeti.RingTheory.FittingIdeal.Matrix
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Jacobian ideal of an affine blowup chart
@@ -74,9 +75,7 @@ theorem fittingIdeal_kaehlerDifferential_affineBlowup_eq_map_pow
     -- The matrix in the quotient presentation is the derivative matrix M.
     change (span _).map (Quotient.mk (span (Set.range f))) = _
     rw [hspan, map_span, Set.image_singleton]
-  have ha : a ∈ ofList (a :: List.ofFn g) := by
-    rw [ofList_cons]
-    exact mem_sup_left (subset_span rfl)
+  have ha : a ∈ ofList (a :: List.ofFn g) := mem_ofList_cons_self a _
   dsimp only
   rw [TauCeti.fittingIdeal_kaehlerDifferential_eq_map_algEquiv e 0, hFitting,
     map_algebraMap_affineBlowup (S := S) ha, span_singleton_pow, map_span, Set.image_singleton]

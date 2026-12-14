@@ -8,12 +8,12 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Regular
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
+public import TauCeti.RingTheory.Regular.RegularSequence
 
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.Data.List.OfFn
 import TauCeti.RingTheory.Ideal.AffineBlowup.Jacobian
-import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # The ramification ideal of a blowup
@@ -61,16 +61,12 @@ theorem comap_ramificationIdealSheaf_affineBlowupι_blowupChart {U : X.Opens}
     (hU : IsAffineOpen U) {m : ℕ} {a : Γ(X, U)} {g : Fin m → Γ(X, U)}
     (hI : Ideal.ofList (a :: List.ofFn g) = I.ideal ⟨U, hU⟩)
     (h : IsWeaklyRegular Γ(X, U) (a :: List.ofFn g)) :
-    haveI ha : a ∈ I.ideal ⟨U, hU⟩ := by
-      rw [← hI, Ideal.ofList_cons]
-      exact Ideal.mem_sup_left (Ideal.subset_span rfl)
+    haveI ha : a ∈ I.ideal ⟨U, hU⟩ := hI ▸ Ideal.mem_ofList_cons_self a _
     (ramificationIdealSheaf R I.blowupToBase).comap
         (affineBlowupι (Localization.Away a) ha ≫ I.blowupChart hU) =
       ((I.comap I.blowupToBase) ^ m).comap
         (affineBlowupι (Localization.Away a) ha ≫ I.blowupChart hU) := by
-  have ha : a ∈ I.ideal ⟨U, hU⟩ := by
-    rw [← hI, Ideal.ofList_cons]
-    exact Ideal.mem_sup_left (Ideal.subset_span rfl)
+  have ha : a ∈ I.ideal ⟨U, hU⟩ := hI ▸ Ideal.mem_ofList_cons_self a _
   let S := Localization.Away a
   let j := affineBlowupι S ha ≫ I.blowupChart hU
   have : IsOpenImmersion j := IsOpenImmersion.comp _ _
@@ -119,18 +115,9 @@ private lemma ramificationIdealSheaf_blowupToBase_succ_chart [IsLocallyNoetheria
   obtain ⟨U, hfyU, s, hof, hreg⟩ := hI.exists_ofList_eq_ideal hfy
   have hU : IsAffineOpen U.val := U.property
   have hs : Ideal.span (Set.range s) = I.ideal U := by rwa [← Ideal.ofList_ofFn]
-  have hmem (i : Fin (m + 1)) : s i ∈ I.ideal U := hs ▸ Ideal.subset_span ⟨i, rfl⟩
-  let j (i : Fin (m + 1)) :=
-    affineBlowupι (Localization.Away (s i)) (hmem i) ≫ I.blowupChart hU
-  have hyU : y ∈ (I.blowupChart hU).opensRange := by
-    rw [opensRange_blowupChart]
-    exact I.blowupToBase.mem_preimage.mpr hfyU
-  obtain ⟨z, rfl⟩ := hyU
-  have hz := (iSup_opensRange_affineBlowupι hs).symm ▸
-    (Opens.mem_top z : z ∈ (⊤ : (Proj (reesAlgebra.grade (I.ideal U))).Opens))
-  obtain ⟨i, q, rfl⟩ := Opens.mem_iSup.mp hz
+  obtain ⟨i, hy⟩ := I.exists_mem_range_affineBlowupι_blowupChart hU hs hfyU
   have hperm := List.ofFn_perm_cons_succAbove s i
-  exact ⟨_, j i, IsOpenImmersion.comp _ _, ⟨q, rfl⟩,
+  exact ⟨_, _, IsOpenImmersion.comp _ _, hy,
     I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart R hU
       (hperm.symm.ideal_ofList_eq.trans hof) (hreg i)⟩
 

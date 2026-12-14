@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 
 /-!
 # Quotients by relations of the form `a Xᵢ - gᵢ`
@@ -15,6 +16,16 @@ Adjoining the root of the first relation to the coefficients eliminates one vari
 The same relations also let a power of `a` clear all variables from a polynomial class.
 The denominator-clearing argument generalizes
 `AdjoinRoot.exists_of_pow_mul_eq_of_C_mul_X_sub_C` from `RingTheory.AdjoinRoot.Basic`.
+
+## Main results
+
+* `MvPolynomial.quotLinearRelationsSuccEquiv`: eliminates the first relation `a X₀ - g₀` by
+  adjoining its root to the coefficient ring.
+* `MvPolynomial.exists_pow_mul_eq_algebraMap_quot_linearRelations`: multiplying any class in
+  `R[X₀, …, X_{m-1}] ⧸ (a Xᵢ - gᵢ)` by a sufficient power of `a` gives a constant.
+* `RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_mvPolynomial_quot_C_mul_X_sub_C`: if
+  `a, g₀, …, g_{m-1}` is a weakly regular sequence on `R`, then `a` is a nonzerodivisor on
+  `R[X₀, …, X_{m-1}] ⧸ (a Xᵢ - gᵢ)`.
 -/
 
 public section
@@ -46,7 +57,11 @@ private theorem ker_succQuotMap (a b : R) (m : ℕ) :
   let p₀ := Polynomial.C a * Polynomial.X - Polynomial.C b
   let e := (renameEquiv R (_root_.finSuccEquiv m)).trans (optionEquivRight R (Fin m))
   have hcomp : (succQuotMap a b m : _ →+* MvPolynomial (Fin m) (AdjoinRoot p₀)) =
-      (MvPolynomial.map (σ := Fin m) (AdjoinRoot.mk p₀)).comp e.toRingHom := rfl
+      (MvPolynomial.map (σ := Fin m) (AdjoinRoot.mk p₀)).comp e.toRingHom :=
+    RingHom.ext fun p ↦ by
+      simp only [succQuotMap, RingHom.coe_coe, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom,
+        Function.comp_apply, mapAlgHom_apply, AdjoinRoot.mkₐ_toRingHom, RingHom.comp_apply,
+        RingEquiv.toRingHom_eq_coe, AlgEquiv.coe_toRingEquiv, e, p₀]
   rw [hcomp, ← RingHom.comap_ker, MvPolynomial.ker_map, AdjoinRoot.ker_mk, map_span,
     Set.image_singleton,
     RingEquiv.toRingHom_eq_coe, ← RingEquiv.symm_symm e.toRingEquiv, comap_symm,
@@ -62,7 +77,7 @@ private theorem succQuotMap_apply_C_mul_X_sub_C_zero (a b : R) (m : ℕ) :
     succQuotMap a b m (C a * X 0 - C b) = 0 := by
   have h : C a * X 0 - C b ∈ RingHom.ker (succQuotMap a b m).toRingHom :=
     ker_succQuotMap a b m ▸ Ideal.subset_span rfl
-  exact h
+  exact RingHom.mem_ker.mp h
 
 private theorem succQuotMap_apply_C_mul_X_sub_C_succ (a b c : R) {m : ℕ} (j : Fin m) :
     succQuotMap a b m (C a * X j.succ - C c) =
@@ -87,9 +102,8 @@ private theorem map_succQuotMap_span (a : R) {m : ℕ} (g : Fin (m + 1) → R) :
   · rintro _ ⟨i, rfl⟩
     refine Fin.cases ?_ (fun j ↦
       subset_span ⟨j, (succQuotMap_apply_C_mul_X_sub_C_succ a (g 0) _ j).symm⟩) i
-    change succQuotMap a (g 0) m (C a * X 0 - C (g 0)) ∈ J₁
-    rw [succQuotMap_apply_C_mul_X_sub_C_zero]
-    exact J₁.zero_mem
+    simp only [Function.comp_apply, RingHom.coe_coe, succQuotMap_apply_C_mul_X_sub_C_zero]
+    exact Ideal.zero_mem J₁
   · rintro _ ⟨j, rfl⟩
     exact subset_span ⟨j.succ, succQuotMap_apply_C_mul_X_sub_C_succ a (g 0) (g j.succ) j⟩
 
@@ -123,7 +137,11 @@ private theorem quotLinearRelationsSuccEquiv_mk (a : R) {m : ℕ} (g : Fin (m + 
     (p : MvPolynomial (Fin (m + 1)) R) :
     quotLinearRelationsSuccEquiv a g (Ideal.Quotient.mk _ p) =
       Ideal.Quotient.mk _ (succQuotMap a (g 0) m p) := by
-  rfl
+  rw [quotLinearRelationsSuccEquiv, AlgEquiv.trans_apply,
+    DoubleQuot.coe_quotQuotEquivQuotOfLEₐ_symm,
+    DoubleQuot.quotQuotEquivQuotOfLE_symm_mk, DoubleQuot.quotQuotMk, RingHom.comp_apply]
+  exact (quotientEquivAlg_mk _ _ _ _).trans
+    (congrArg (Ideal.Quotient.mk _) (quotientKerAlgEquivOfSurjective_mk _ p))
 
 /-- After eliminating the first variable relation, the first variable is the adjoined root. -/
 @[simp]
@@ -154,7 +172,9 @@ theorem exists_pow_mul_eq_algebraMap_quot_linearRelations (a : R) {m : ℕ} (g :
     exact hf ▸ h f
   intro f
   induction f using MvPolynomial.induction_on with
-  | C r => exact ⟨0, r, by simp; rfl⟩
+  | C r => exact ⟨0, r, by
+      simp [IsScalarTower.algebraMap_apply R (MvPolynomial (Fin m) R),
+        Ideal.Quotient.algebraMap_eq, MvPolynomial.algebraMap_eq]⟩
   | add p q hp hq =>
     obtain ⟨m, r, hr⟩ := hp
     obtain ⟨n, s, hs⟩ := hq
@@ -182,3 +202,55 @@ theorem exists_pow_mul_eq_algebraMap_quot_linearRelations (a : R) {m : ℕ} (g :
         algebraMap R (MvPolynomial (Fin m) R ⧸ J) r * hxi
 
 end MvPolynomial
+
+namespace RingTheory.Sequence.IsWeaklyRegular
+
+open MvPolynomial RingTheory.Sequence
+
+/-- **`a` is regular on `R[X₀, …, X_{m-1}] ⧸ (a Xᵢ - gᵢ)`.** If `a, g₀, …, g_{m-1}` is a weakly
+regular sequence on `R`, then multiplication by `a` is injective on the quotient
+`R[X₀, …, X_{m-1}] ⧸ (a Xᵢ - gᵢ)`. -/
+theorem isSMulRegular_mvPolynomial_quot_C_mul_X_sub_C
+    {m : ℕ} {R : Type*} [CommRing R] {a : R} {g : Fin m → R}
+    (h : IsWeaklyRegular R (a :: List.ofFn g)) :
+    IsSMulRegular (MvPolynomial (Fin m) R ⧸
+      Ideal.span (Set.range fun i : Fin m ↦ C a * X i - C (g i))) a := by
+  induction m generalizing R with
+  | zero =>
+    have ha : IsSMulRegular R a := ((isWeaklyRegular_cons_iff R a (List.ofFn g)).1 h).1
+    have hbot : Ideal.span (Set.range fun i : Fin 0 ↦ C a * X i - C (g i)) = ⊥ := by
+      simp [Set.range_eq_empty]
+    let e := (Ideal.quotientEquivAlgOfEq R hbot).trans
+      ((AlgEquiv.quotientBot R (MvPolynomial (Fin 0) R)).trans (MvPolynomial.isEmptyAlgEquiv R _))
+    exact (e.toLinearEquiv.isSMulRegular_congr a).mpr ha
+  | succ m ih =>
+    let p₀ := Polynomial.C a * Polynomial.X - Polynomial.C (g 0)
+    have h' : IsWeaklyRegular R (a :: g 0 :: List.ofFn (g ∘ Fin.succ)) := by
+      simpa only [List.ofFn_succ, Function.comp_def] using h
+    have ha₁ : IsSMulRegular (AdjoinRoot p₀) (AdjoinRoot.of p₀ a) := by
+      have h01 := ((isWeaklyRegular_append_iff R [a, g 0] (List.ofFn (g ∘ Fin.succ))).1
+        h').1.isSMulRegular_adjoinRoot_C_mul_X_sub_C
+      rw [← AdjoinRoot.algebraMap_eq]
+      exact (isSMulRegular_algebraMap_iff _).mpr h01
+    have hq₁ : IsWeaklyRegular (AdjoinRoot p₀ ⧸ Ideal.span {AdjoinRoot.of p₀ a})
+        ((List.ofFn (fun i ↦ AdjoinRoot.of p₀ (g i.succ))).map
+          (Ideal.Quotient.mk (Ideal.span {AdjoinRoot.of p₀ a}))) := by
+      simpa only [List.map_ofFn, Function.comp_def] using
+        isWeaklyRegular_adjoinRoot_quot_of_cons_cons h'
+    have hR₁ : IsWeaklyRegular (AdjoinRoot p₀)
+        (AdjoinRoot.of p₀ a :: List.ofFn fun i ↦ AdjoinRoot.of p₀ (g i.succ)) :=
+      (TauCeti.isWeaklyRegular_cons_iff_isWeaklyRegular_quotient _ _).2 ⟨ha₁, hq₁⟩
+    have ih' : IsSMulRegular (MvPolynomial (Fin m) (AdjoinRoot p₀) ⧸
+        Ideal.span (Set.range fun i : Fin m ↦
+          C (AdjoinRoot.of p₀ a) * X i - C (AdjoinRoot.of p₀ (g i.succ)))) a := by
+      let B := MvPolynomial (Fin m) (AdjoinRoot p₀) ⧸
+        Ideal.span (Set.range fun i : Fin m ↦
+          C (AdjoinRoot.of p₀ a) * X i - C (AdjoinRoot.of p₀ (g i.succ)))
+      have ht := IsScalarTower.algebraMap_apply R (AdjoinRoot p₀) B a
+      rw [AdjoinRoot.algebraMap_eq] at ht
+      exact (isSMulRegular_algebraMap_iff B).mp
+        (ht.symm ▸ (isSMulRegular_algebraMap_iff B).mpr (ih hR₁))
+    let e := MvPolynomial.quotLinearRelationsSuccEquiv a g
+    exact (e.symm.toLinearEquiv.isSMulRegular_congr a).mp ih'
+
+end RingTheory.Sequence.IsWeaklyRegular

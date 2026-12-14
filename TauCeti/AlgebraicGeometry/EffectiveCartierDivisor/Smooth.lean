@@ -24,13 +24,26 @@ import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!
-# Smoothness along an effective Cartier divisor over a field
+# Smoothness along an effective Cartier divisor
 
 A smooth effective Cartier divisor of relative dimension `n` and a smooth complement of relative
-dimension `n + 1` give a smooth ambient scheme of relative dimension `n + 1` over a field.
-Over an algebraic closure, regularity lifts from the divisor, and the dimension increases
-by one at each closed point of the divisor. Faithfully flat descent then gives smoothness
-of the same relative dimension over the original field.
+dimension `n + 1` give a smooth ambient scheme of relative dimension `n + 1`, first over a field
+and more generally over a locally Noetherian base for a relative effective Cartier divisor. Over an
+algebraically closed field, regularity lifts from the divisor and the dimension increases by one at
+each closed point of the divisor; faithfully flat descent then gives the general field case. Over a
+locally Noetherian base, the local criterion for flatness along the divisor combined with smooth
+fibres yields smoothness of relative dimension `n + 1`.
+
+## Main results
+
+Inside `AlgebraicGeometry.Scheme.IdealSheafData`:
+* `IsEffectiveCartier.smoothOfRelativeDimension_succ` (field case) and
+  `IsRelativeEffectiveCartier.smoothOfRelativeDimension_succ` (locally Noetherian base):
+  smoothness from a smooth divisor and smooth complement.
+
+Inside `TauCeti.AlgebraicGeometry.EffectiveCartierDivisor`:
+* `isEffectiveCartier_idealSheafOfMultiplicities_of_smooth`: prescribed codimension-one
+  multiplicities on a smooth scheme over a field give an effective Cartier divisor.
 
 The argument extends the regularity and dimension calculation in
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
@@ -131,11 +144,11 @@ private theorem flat_stalkMap_subschemeι_of_relativeCartier {X S : Scheme.{u}}
     [IsLocallyNoetherian S] (f : X ⟶ S) [LocallyOfFiniteType f] {I : X.IdealSheafData}
     (hI : I.IsRelativeEffectiveCartier f) (z : I.subscheme) :
     (f.stalkMap (I.subschemeι z)).hom.Flat := by
-  let x := I.subschemeι z
+  set x := I.subschemeι z
   let R := S.presheaf.stalk (f x)
   let A := X.presheaf.stalk x
   let B := I.subscheme.presheaf.stalk z
-  let φ : R →+* A := (f.stalkMap x).hom
+  set φ := (f.stalkMap x).hom
   let ψ : A →+* B := (I.subschemeι.stalkMap z).hom
   let : Algebra R A := φ.toAlgebra
   let : Algebra R B := (ψ.comp φ).toAlgebra
@@ -157,7 +170,6 @@ private theorem flat_stalkMap_subschemeι_of_relativeCartier {X S : Scheme.{u}}
   have : Module.Flat R (A ⧸ Ideal.span {a}) := .of_linearEquiv eR.toLinearEquiv
   have : Module.Flat R (QuotSMulTop a A) :=
     .of_linearEquiv ((QuotSMulTop.equivQuotSpanSingleton a).restrictScalars R)
-  change φ.Flat
   rw [← RingHom.algebraMap_toAlgebra φ, RingHom.flat_algebraMap_iff]
   apply Module.Flat.of_flat_quotSMulTop_of_isSMulRegular _ ha
   rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
