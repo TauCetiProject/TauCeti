@@ -32,9 +32,9 @@ lift `U(2) → Spinᶜ(4)`. This file proves that the two are equivalent when
 
 that is, when `J` sends `τ` to `R` and turns the plane field `ξ` by a right angle in its
 orientation (`TauCeti.OrthonormalFrameBundle.stabilizedPullbackSndPlaneFieldSpinCStructureEquiv`).
-For `X = (ℝ / ℤ)_s × Y` with `J ∂ₛ = R` this is the statement that the canonical `Spinᶜ` structure
-of `J` is pulled back from `Y`, through the stabilization: the equality of determinant lines alone
-does not identify the two structures.
+For `X = (ℝ / ℤ)_s × Y` with `J ∂ₛ = R` and `J` turning `ξ = R^⊥` positively, this is the statement
+that the canonical `Spinᶜ` structure of `J` is pulled back from `Y`, through the stabilization: the
+equality of determinant lines alone does not identify the two structures.
 
 The comparison is the abstract one,
 `TauCeti.OrthonormalFrameBundle.stabilizedPullbackPlaneFieldSpinCStructureEquiv`, for bundles with
@@ -112,6 +112,20 @@ variable
       J p (Manifold.tangentSpaceProdInr p (φ (EuclideanSpace.single 1 1))) =
         Manifold.tangentSpaceProdInr p (φ (EuclideanSpace.single 2 1)))
 
+omit [IsManifold I₁ 1 M] [IsContinuousRiemannianBundle E₁ (fun x : M ↦ TangentSpace I₁ x)]
+  [IsContinuousRiemannianBundle E (fun y : Y ↦ TangentSpace I y)] in
+include hJι in
+/-- The hypothesis `hJι` that `J` turns the plane field `R^⊥` positively, read on the pulled-back
+bundle `pr₂^* T Y` with the pulled-back orientation: `J (0, f₁) = (0, f₂)` for every orthonormal
+frame `(R, f₁, f₂)` of `pr₂^* T Y` that is positively oriented for the pullback of `s`. -/
+theorem apply_tangentSpaceProdInr_single_one_of_pullback (p : M × Y)
+    (φ : ℝ³ ≃ₗᵢ[ℝ] (⇑(ContinuousMap.snd : C(M × Y, Y)) *ᵖ (TangentSpace I)) p)
+    (h0 : φ (EuclideanSpace.single 0 1) = R (ContinuousMap.snd p))
+    (hs : Orientation.map (Fin 3) φ.toLinearEquiv o = s.pullback ContinuousMap.snd p) :
+    J p (Manifold.tangentSpaceProdInr p (φ (EuclideanSpace.single 1 1))) =
+      Manifold.tangentSpaceProdInr p (φ (EuclideanSpace.single 2 1)) :=
+  hJι p φ h0 (by rwa [VectorBundleOrientation.pullback_apply] at hs)
+
 /-- **The canonical `Spinᶜ` structure of a product with a three-manifold is pulled back from the
 three-manifold.** Let `M` be a Riemannian manifold of dimension one with a continuous unit vector
 field `τ`, let `Y` be an oriented Riemannian manifold of dimension three with a continuous unit
@@ -120,12 +134,13 @@ the product metric, such that `J (τ, 0) = (0, R)` and `J (0, f₁) = (0, f₂)`
 oriented orthonormal frame `(R, f₁, f₂)` of `T Y`. Then the stabilization by the line `ℝ (τ, 0)`
 of the pullback along `pr₂ : M × Y → Y` of the `Spinᶜ` structure of the oriented plane field
 `R^⊥` of `Y` is equivalent to the canonical `Spinᶜ` structure of `J`, for the model complex
-structure `J₀` with `J₀ e₀ = e₁` and `J₀ e₂ = e₃`. For `M = (ℝ / ℤ)_s` and `τ = ∂ₛ` this is the
-canonical `Spinᶜ` structure of an almost complex structure on `(ℝ / ℤ)_s × Y` with `J ∂ₛ = R`. -/
+structure `J₀` with `J₀ e₀ = e₁` and `J₀ e₂ = e₃`. For `M = (ℝ / ℤ)_s` and `τ = ∂ₛ`, this says that
+the canonical `Spinᶜ` structure of any such `J` on `(ℝ / ℤ)_s × Y`, with `J ∂ₛ = R` and turning
+`R^⊥` positively, is the stabilized pullback of the `Spinᶜ` structure of `R^⊥` from `Y`. -/
 def stabilizedPullbackSndPlaneFieldSpinCStructureEquiv :
     (SpinCStructure.stabilize (E := ⇑(ContinuousMap.snd : C(M × Y, Y)) *ᵖ (TangentSpace I))
         (E' := TangentSpace (I₁.prod I))
-        (fun p ↦ ((Manifold.tangentSpaceProdInl p).norm_map (τ p.1)).trans (hτ₁ p.1))
+        (Manifold.norm_tangentSpaceProdInl_eq_one hτ₁)
         (fun p v ↦ Manifold.inner_tangentSpaceProdInl_tangentSpaceProdInr p (τ p.1) v)
         hF' (Manifold.continuous_mk_tangentSpaceProdInl hτ)
         Manifold.continuous_mk_tangentSpaceProdInr
@@ -138,10 +153,10 @@ def stabilizedPullbackSndPlaneFieldSpinCStructureEquiv :
   (stabilizedPullbackPlaneFieldSpinCStructureEquiv s o hR hR₁ hF ContinuousMap.snd
     (Pullback.continuous_section_comp hR ContinuousMap.snd.continuous) (fun p ↦ hR₁ p.2)
     (fun _ ↦ rfl) hJ hJ₂ hJ₀ hF' h₀ h₂ (Manifold.continuous_mk_tangentSpaceProdInl hτ)
-    (fun p ↦ ((Manifold.tangentSpaceProdInl p).norm_map (τ p.1)).trans (hτ₁ p.1))
+    (Manifold.norm_tangentSpaceProdInl_eq_one hτ₁)
     Manifold.continuous_mk_tangentSpaceProdInr
     (fun p v ↦ Manifold.inner_tangentSpaceProdInl_tangentSpaceProdInr p (τ p.1) v) hJT
-    (fun p φ h0 hs ↦ hJι p φ h0 (by rwa [VectorBundleOrientation.pullback_apply] at hs)) :)
+    (apply_tangentSpaceProdInr_single_one_of_pullback s o hJι) :)
 
 /-- The equivalence `stabilizedPullbackSndPlaneFieldSpinCStructureEquiv` sends the point
 `[[p, 1], 1]`, for an adapted frame `p = (R, f₁, f₂)` of `pr₂^* T Y` read as an adapted frame of
@@ -160,17 +175,15 @@ theorem stabilizedPullbackSndPlaneFieldSpinCStructureEquiv_toEquiv_inl (y : M ×
           (b := y) (realCliffordSpinCFirstInclusion 3)
           (continuous_realCliffordSpinCFirstInclusion 3)
           (planeFieldSpinCStructureInl s o hR hR₁ hF
-            ((planeFieldFrameLiftPullbackEquiv s o hR hR₁ hF ContinuousMap.snd
-              (Pullback.continuous_section_comp hR ContinuousMap.snd.continuous)
-              (fun p ↦ hR₁ p.2) (fun _ ↦ rfl)).toEquiv y p))) =
+            ((planeFieldFrameLiftPullbackEquiv s o hR hR₁ hF ContinuousMap.snd _ _
+              (fun _ ↦ rfl)).toEquiv y p))) =
       canonicalSpinCStructureInl (E := TangentSpace (I₁.prod I)) hJ hJ₂ hJ₀ hF' _ h₀ h₂
         (stabilizedPlaneFieldUnitaryFrame (s.pullback ContinuousMap.snd) o
           (Pullback.continuous_section_comp hR ContinuousMap.snd.continuous) (fun p ↦ hR₁ p.2) hF
           hJ hJ₂ hJ₀ hF' h₀ h₂
-          (fun p ↦ ((Manifold.tangentSpaceProdInl p).norm_map (τ p.1)).trans (hτ₁ p.1))
+          (Manifold.norm_tangentSpaceProdInl_eq_one hτ₁)
           (fun p v ↦ Manifold.inner_tangentSpaceProdInl_tangentSpaceProdInr p (τ p.1) v) hJT
-          (fun p φ h0 hs ↦ hJι p φ h0 (by rwa [VectorBundleOrientation.pullback_apply] at hs))
-          p) :=
+          (apply_tangentSpaceProdInr_single_one_of_pullback s o hJι) p) :=
   stabilizedPullbackPlaneFieldSpinCStructureEquiv_toEquiv_inl ..
 
 end OrthonormalFrameBundle

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Continuous
 
 /-!
 # The factor inclusions of the tangent spaces of a Riemannian product
@@ -16,9 +16,9 @@ Let `M` and `N` be Riemannian manifolds and give `M × N` the product metric
 factor is a tangent vector of the product, `v ↦ (v, 0)` and `w ↦ (0, w)`. This file records these
 inclusions as linear isometries (`TauCeti.Manifold.tangentSpaceProdInl`,
 `TauCeti.Manifold.tangentSpaceProdInr`), whose ranges are orthogonal
-(`TauCeti.Manifold.inner_tangentSpaceProdInl_tangentSpaceProdInr`), and shows that vector fields
-assembled from vector fields along the two factors are continuous on the total space of the tangent
-bundle of `M × N` (`TauCeti.Manifold.continuous_mk_tangentSpaceProdEquiv_symm`).
+(`TauCeti.Manifold.inner_tangentSpaceProdInl_tangentSpaceProdInr`), and shows that both are
+continuous on total spaces (`TauCeti.Manifold.continuous_mk_tangentSpaceProdInl`,
+`TauCeti.Manifold.continuous_mk_tangentSpaceProdInr`).
 
 On a product `(ℝ / ℤ)_s × Y` with a three-manifold `Y`, the first inclusion carries the unit
 vector field `∂ₛ` of the circle and the second identifies the tangent spaces of `Y` with the
@@ -35,8 +35,9 @@ pulled back from `Y` (`TauCeti.Geometry.Manifold.VectorBundle.SpinC.Product`).
 
 * `TauCeti.Manifold.inner_tangentSpaceProdInl_tangentSpaceProdInr`: the two inclusions have
   orthogonal ranges.
-* `TauCeti.Manifold.continuous_mk_tangentSpaceProdEquiv_symm`: a pair of continuous vector fields
-  along the two factors gives a continuous vector field along `M × N`.
+* `TauCeti.Manifold.continuous_mk_tangentSpaceProdInl`,
+  `TauCeti.Manifold.continuous_mk_tangentSpaceProdInr`: the two inclusions are continuous on total
+  spaces, the second on the total space of `pr₂^* T N`.
 -/
 
 public section
@@ -55,19 +56,6 @@ variable
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
-
-/-- **Vector fields along the two factors give a vector field along the product.** If
-`z ↦ (x z, a z)` and `z ↦ (y z, b z)` are continuous maps into the tangent bundles of `M` and `N`,
-then `z ↦ ((x z, y z), (a z, b z))` is continuous into the tangent bundle of `M × N`. -/
-theorem continuous_mk_tangentSpaceProdEquiv_symm [IsManifold I 1 M] [IsManifold J 1 N]
-    {Z : Type*} [TopologicalSpace Z] {f : Z → M × N} {a : ∀ z, TangentSpace I (f z).1}
-    {b : ∀ z, TangentSpace J (f z).2}
-    (ha : Continuous fun z ↦ (⟨(f z).1, a z⟩ : TangentBundle I M))
-    (hb : Continuous fun z ↦ (⟨(f z).2, b z⟩ : TangentBundle J N)) :
-    Continuous fun z ↦ (⟨f z, (tangentSpaceProdEquiv (f z)).symm (a z, b z)⟩ :
-      TangentBundle (I.prod J) (M × N)) := by
-  simp_rw [mk_tangentSpaceProdEquiv_symm]
-  exact (contMDiff_equivTangentBundleProd_symm (n := 0)).continuous.comp (ha.prodMk hb)
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
@@ -107,9 +95,14 @@ order. -/
 theorem inner_tangentSpaceProdInr_tangentSpaceProdInl (p : M × N) (w : TangentSpace J p.2)
     (v : TangentSpace I p.1) :
     inner ℝ (tangentSpaceProdInr p w) (tangentSpaceProdInl p v) = 0 := by
-  rw [inner_tangentSpace_prod]
-  simp only [tangentSpaceProdInl_apply, tangentSpaceProdInr_apply,
-    ContinuousLinearEquiv.apply_symm_apply, inner_zero_left, inner_zero_right, add_zero]
+  rw [real_inner_comm]
+  exact inner_tangentSpaceProdInl_tangentSpaceProdInr p v w
+
+/-- A unit vector field `τ` along the first factor gives the unit vector field `(τ, 0)` along the
+product. -/
+theorem norm_tangentSpaceProdInl_eq_one {τ : ∀ x, TangentSpace I x} (hτ₁ : ∀ x, ‖τ x‖ = 1)
+    (p : M × N) : ‖tangentSpaceProdInl (J := J) p (τ p.1)‖ = 1 :=
+  ((tangentSpaceProdInl p).norm_map (τ p.1)).trans (hτ₁ p.1)
 
 variable [IsManifold I 1 M] [IsManifold J 1 N]
 
@@ -119,8 +112,9 @@ continuous into the tangent bundle of `M × N`. -/
 theorem continuous_mk_tangentSpaceProdInl {τ : ∀ x, TangentSpace I x}
     (hτ : Continuous fun x ↦ (⟨x, τ x⟩ : TangentBundle I M)) :
     Continuous fun p : M × N ↦
-      (⟨p, tangentSpaceProdInl p (τ p.1)⟩ : TangentBundle (I.prod J) (M × N)) :=
-  continuous_mk_tangentSpaceProdEquiv_symm (f := id) (hτ.comp continuous_fst)
+      (⟨p, tangentSpaceProdInl p (τ p.1)⟩ : TangentBundle (I.prod J) (M × N)) := by
+  simp only [tangentSpaceProdInl_apply]
+  exact continuous_mk_tangentSpaceProdEquiv_symm (f := id) (hτ.comp continuous_fst)
     ((Trivialization.continuous_zeroSection ℝ (E := TangentSpace J)).comp continuous_snd)
 
 /-- **The tangent bundle of the second factor, pulled back to `M × N`, includes continuously into
@@ -129,6 +123,11 @@ the tangent bundle of `M × N`**: `(p, w) ↦ (p, (0, w))` is continuous on the 
 theorem continuous_mk_tangentSpaceProdInr :
     Continuous fun v : TotalSpace F (⇑(ContinuousMap.snd : C(M × N, N)) *ᵖ (TangentSpace J)) ↦
       (⟨v.proj, tangentSpaceProdInr v.proj v.snd⟩ : TangentBundle (I.prod J) (M × N)) :=
+  -- The point `tangentSpaceProdInr v.proj v.snd` is
+  -- `(tangentSpaceProdEquiv v.proj).symm (0, v.snd)` by `tangentSpaceProdInr_apply`, which holds
+  -- by `rfl`. It cannot be rewritten with `simp`: the fibre of `pr₂^* T N` at `v.proj` is `T N` at
+  -- `v.proj.2` only after unfolding the pullback, so the rewritten expression is not type-correct
+  -- at reducible transparency.
   continuous_mk_tangentSpaceProdEquiv_symm (f := TotalSpace.proj)
     ((Trivialization.continuous_zeroSection ℝ (E := TangentSpace I)).comp
       (continuous_fst.comp (Pullback.continuous_proj F _ _)))
