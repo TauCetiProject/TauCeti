@@ -63,6 +63,24 @@ namespace TauCeti
 
 variable {P : Finset ℕ} {κ : ℕ → ℝ}
 
+/-- The Euler factor `(1 - κ / p)⁻¹` is nonnegative for `κ ≤ p`. -/
+private theorem inv_one_sub_div_nonneg {p κ : ℝ} (hκp : κ ≤ p) (hp : 0 < p) :
+    0 ≤ (1 - κ / p)⁻¹ :=
+  inv_nonneg.2 (sub_nonneg.2 ((div_le_one hp).2 hκp))
+
+/-- The density `κ / (p - κ)` at a prime is nonnegative for `0 ≤ κ < p`. -/
+private theorem div_sub_nonneg {p κ : ℝ} (hκ : 0 ≤ κ) (hκp : κ < p) : 0 ≤ κ / (p - κ) :=
+  div_nonneg hκ (sub_pos.2 hκp).le
+
+/-- A sum over the divisors `d` of `∏ P` of a term depending on `d` and its prime factors is the
+sum over the subsets `T` of `P` of the same term at `∏ T` and `T`. -/
+private theorem sum_divisors_prod_eq_sum_powerset_primeFactors {M : Type*} [AddCommMonoid M]
+    (hP : ∀ p ∈ P, p.Prime) (g : ℕ → Finset ℕ → M) :
+    ∑ d ∈ (∏ p ∈ P, p).divisors, g d d.primeFactors = ∑ T ∈ P.powerset, g (∏ p ∈ T, p) T := by
+  rw [Nat.sum_divisors_prod_eq_sum_powerset hP]
+  exact sum_congr rfl fun T hT ↦ by
+    rw [Nat.primeFactors_prod fun p hp ↦ hP p (mem_powerset.1 hT hp)]
+
 /-- The local factor of the density sum: `1 + κ / (p - κ) = (1 - κ / p)⁻¹` for `κ < p`. -/
 private theorem one_add_div_sub_eq_inv_one_sub_div {p κ : ℝ} (hκp : κ < p) (hp : 0 < p) :
     1 + κ / (p - κ) = (1 - κ / p)⁻¹ := by
@@ -79,10 +97,8 @@ private theorem one_add_div_sub_mul_le_inv_one_sub_div_mul_exp {p κ X : ℝ} (h
     field_simp
     ring
   rw [heq]
-  refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 ?_)
-  · linarith [add_one_le_exp (κ / p * (X - 1))]
-  · rw [sub_nonneg, div_le_one hp]
-    exact hκp.le
+  refine mul_le_mul_of_nonneg_left ?_ (inv_one_sub_div_nonneg hκp.le hp)
+  linarith [add_one_le_exp (κ / p * (X - 1))]
 
 /-- Without truncation, the density sum of a finite set `P` of primes is its Euler product:
 `∑_{d ∣ ∏ P} ∏_{p ∣ d} κ(p) / (p - κ(p)) = ∏_{p ∈ P} (1 - κ(p) / p)⁻¹` when `κ(p) < p` on `P`. -/
@@ -90,8 +106,8 @@ theorem sum_divisors_prod_div_sub_eq_prod_inv (hP : ∀ p ∈ P, p.Prime)
     (hκp : ∀ p ∈ P, κ p < p) :
     ∑ d ∈ (∏ p ∈ P, p).divisors, ∏ p ∈ d.primeFactors, κ p / (p - κ p) =
       ∏ p ∈ P, (1 - κ p / p)⁻¹ := by
-  rw [Nat.sum_divisors_prod_eq_sum_powerset hP, sum_congr rfl fun T hT ↦ by
-    rw [Nat.primeFactors_prod fun p hp ↦ hP p (mem_powerset.1 hT hp)], ← prod_one_add]
+  rw [sum_divisors_prod_eq_sum_powerset_primeFactors hP fun _ T ↦ ∏ p ∈ T, κ p / (p - κ p),
+    ← prod_one_add]
   exact prod_congr rfl fun p hp ↦ one_add_div_sub_eq_inv_one_sub_div (hκp p hp)
     (by exact_mod_cast (hP p hp).pos)
 
@@ -111,7 +127,7 @@ private theorem prod_one_add_div_sub_mul_exp_le (hP : ∀ p ∈ P, p.Prime) (hκ
       ∏ p ∈ P, ((1 - κ p / p)⁻¹ * exp (κ p / p * (exp (σ * log p) - 1))) := by
     refine prod_le_prod₀ (fun p hp ↦ ?_) fun p hp ↦
       one_add_div_sub_mul_le_inv_one_sub_div_mul_exp (hκ0 p hp) (hκp p hp)
-    have : 0 ≤ κ p / (p - κ p) := div_nonneg (hκ0 p hp) (sub_pos.2 (hκp p hp)).le
+    have := div_sub_nonneg (hκ0 p hp) (hκp p hp)
     positivity
   -- The exponents sum to at most `B (z ^ σ - 1)`, by the chord bound for `exp`.
   have hexp : ∑ p ∈ P, κ p / p * (exp (σ * log p) - 1) ≤ B * (exp (σ * log z) - 1) := by
@@ -136,9 +152,8 @@ private theorem prod_one_add_div_sub_mul_exp_le (hP : ∀ p ∈ P, p.Prime) (hκ
     _ = exp (∑ p ∈ P, κ p / p * (exp (σ * log p) - 1)) * ∏ p ∈ P, (1 - κ p / p)⁻¹ := by
         rw [prod_mul_distrib, exp_sum, mul_comm]
     _ ≤ exp (B * (exp (σ * log z) - 1)) * ∏ p ∈ P, (1 - κ p / p)⁻¹ := by
-        refine mul_le_mul_of_nonneg_right (exp_le_exp.2 hexp) (prod_nonneg fun p hp ↦ ?_)
-        rw [inv_nonneg, sub_nonneg, div_le_one (by exact_mod_cast (hP p hp).pos)]
-        exact (hκp p hp).le
+        exact mul_le_mul_of_nonneg_right (exp_le_exp.2 hexp) (prod_nonneg fun p hp ↦
+          inv_one_sub_div_nonneg (hκp p hp).le (by exact_mod_cast (hP p hp).pos))
 
 /-- The upper tail of the density sum: the divisors `d > z ^ (s / 2)` of `∏ P` carry at most
 `exp (-((s / 2) log (s / (2B)) - s / 2 + B))` times the full Euler product. -/
@@ -163,15 +178,15 @@ private theorem sum_divisors_filter_lt_prod_div_sub_le (hP : ∀ p ∈ P, p.Prim
   have hpowerset : ∑ d ∈ (∏ p ∈ P, p).divisors with z ^ (s / 2) < ((d : ℕ) : ℝ),
       ∏ p ∈ d.primeFactors, κ p / (p - κ p) =
         ∑ T ∈ P.powerset with z ^ (s / 2) < ((∏ p ∈ T, p : ℕ) : ℝ), ∏ p ∈ T, κ p / (p - κ p) := by
-    rw [sum_filter, sum_filter, Nat.sum_divisors_prod_eq_sum_powerset hP]
-    exact sum_congr rfl fun T hT ↦ by
-      rw [Nat.primeFactors_prod fun p hp ↦ hP p (mem_powerset.1 hT hp)]
+    rw [sum_filter, sum_filter]
+    exact sum_divisors_prod_eq_sum_powerset_primeFactors hP fun d T ↦
+      if z ^ (s / 2) < (d : ℝ) then ∏ p ∈ T, κ p / (p - κ p) else 0
   rw [hpowerset]
   calc ∑ T ∈ P.powerset with z ^ (s / 2) < ((∏ p ∈ T, p : ℕ) : ℝ), ∏ p ∈ T, κ p / (p - κ p)
       ≤ exp (-(σ * log (z ^ (s / 2)))) *
           ∏ p ∈ P, (1 + κ p / (p - κ p) * exp (σ * log p)) :=
         sum_powerset_filter_lt_prod_le_exp_mul_prod P
-          (fun p hp ↦ div_nonneg (hκ0 p hp) (sub_pos.2 (hκp p hp)).le)
+          (fun p hp ↦ div_sub_nonneg (hκ0 p hp) (hκp p hp))
           (rpow_nonneg (zero_lt_one.trans hz).le _) hσ
     _ ≤ exp (-(σ * log (z ^ (s / 2)))) *
           (exp (B * (exp (σ * log z) - 1)) * ∏ p ∈ P, (1 - κ p / p)⁻¹) :=
@@ -200,15 +215,14 @@ theorem one_sub_exp_mul_prod_inv_le_sum_divisors_prod (hP : ∀ p ∈ P, p.Prime
       ∑ d ∈ (∏ p ∈ P, p).divisors with ((d : ℕ) : ℝ) ≤ z ^ (s / 2),
         ∏ p ∈ d.primeFactors, κ p / (p - κ p) := by
   have hlogz : 0 < log z := log_pos hz
-  have hG : 0 ≤ ∏ p ∈ P, (1 - κ p / p)⁻¹ := prod_nonneg fun p hp ↦ by
-    rw [inv_nonneg, sub_nonneg, div_le_one (by exact_mod_cast (hP p hp).pos)]
-    exact (hκp p hp).le
+  have hG : 0 ≤ ∏ p ∈ P, (1 - κ p / p)⁻¹ := prod_nonneg fun p hp ↦
+    inv_one_sub_div_nonneg (hκp p hp).le (by exact_mod_cast (hP p hp).pos)
   have hterm : ∀ d ∈ (∏ p ∈ P, p).divisors, 0 ≤ ∏ p ∈ d.primeFactors, κ p / (p - κ p) :=
     fun d hd ↦ prod_nonneg fun p hpd ↦ by
       have hpP : p ∈ P := by
         rw [← Nat.primeFactors_prod hP]
         exact Nat.primeFactors_mono (Nat.dvd_of_mem_divisors hd) (Nat.mem_divisors.1 hd).2 hpd
-      exact div_nonneg (hκ0 p hpP) (sub_pos.2 (hκp p hpP)).le
+      exact div_sub_nonneg (hκ0 p hpP) (hκp p hpP)
   have hRHS : 0 ≤ ∑ d ∈ (∏ p ∈ P, p).divisors with ((d : ℕ) : ℝ) ≤ z ^ (s / 2),
       ∏ p ∈ d.primeFactors, κ p / (p - κ p) :=
     sum_nonneg fun d hd ↦ hterm d (mem_filter.1 hd).1
