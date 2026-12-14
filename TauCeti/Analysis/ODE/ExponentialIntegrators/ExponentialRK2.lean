@@ -134,10 +134,6 @@ theorem IsEvolutionFamily.oneStepDefect_expRK2Increment (hU : IsEvolutionFamily 
 
 /-! ### The trivial family -/
 
-/-- The integral of `r - t` over the step `[t, t + h]` is `h ^ 2 / 2`. -/
-private theorem integral_sub_left_endpoint (t h : ℝ) : ∫ r in t..t + h, (r - t) = h ^ 2 / 2 := by
-  simpa using integral_mul_sub_add 1 0 t (t + h)
-
 /-- For the family `U t s = 1` and the weight `b = 1`, the step of the second-order exponential
 Runge–Kutta method is Heun's step `u + (h / 2) • (F t u + F (t + h) (u + h • F t u))`. -/
 @[simp]
@@ -145,8 +141,8 @@ theorem expRK2Step_one [CompleteSpace E] (F : ℝ → E → E) (t : ℝ) (u : E)
     expRK2Step (fun _ _ ↦ (1 : E →L[ℝ] E)) (fun _ ↦ 1) F t u h =
       u + (h / 2) • (F t u + F (t + h) (u + h • F t u)) := by
   have hint : ∫ r in t..t + h, (r - t) / h = h / 2 := by
-    rw [intervalIntegral.integral_div, integral_sub_left_endpoint, div_right_comm, sq,
-      mul_self_div_self]
+    rw [intervalIntegral.integral_div, integral_sub_left_endpoint, add_sub_cancel_left,
+      div_right_comm, sq, mul_self_div_self]
   simp only [expRK2Step_def, expEulerStep_one, one_apply_eq_self, one_smul]
   rw [intervalIntegral.integral_smul_const, hint]
   module
@@ -186,8 +182,8 @@ is interval integrable on every step `[t, t + h]` inside `[a, c]`. -/
 private theorem intervalIntegrable_smul_apply_div_smul (hU : IsEvolutionFamily U)
     (hb : IntervalIntegrable b volume a c) (hat : a ≤ t) (hh : 0 ≤ h) (hc : t + h ≤ c) (w : E) :
     IntervalIntegrable (fun r ↦ b r • U (t + h) r (((r - t) / h) • w)) volume t (t + h) := by
-  simpa only [map_smul, smul_smul] using intervalIntegrable_smul_apply_frozen
-    (b := fun r ↦ b r * ((r - t) / h)) hU (hb.mul_continuousOn (by fun_prop)) hat hh hc w
+  simpa only [map_smul, smul_smul] using hU.intervalIntegrable_smul_apply_frozen
+    (b := fun r ↦ b r * ((r - t) / h)) (hb.mul_continuousOn (by fun_prop)) hat hh hc w
 
 /-- **The error of one step.** Along a mild solution `x` on `[a, c]` with an integrable weight,
 the error of the second-order exponential Runge–Kutta step from an arbitrary state `u` at time `t`
@@ -222,18 +218,6 @@ theorem oneStepDefect_expRK2Increment_eq_integral (hU : IsEvolutionFamily U)
         ((r - t) / h) • (F (t + h) (expEulerStep U b F t (x t) h) - F t (x t))) := by
   rw [hU.oneStepDefect_expRK2Increment, hx.sub_expRK2Step_eq hU hb hat hh hc, sub_self,
     map_zero, zero_add]
-
-/-- The integral of the quadratic `(r - t) (t + h - r)` vanishing at both ends of the step
-`[t, t + h]` is `h ^ 3 / 6`. -/
-private theorem integral_sub_mul_sub (t h : ℝ) :
-    ∫ r in t..t + h, (r - t) * (t + h - r) = h ^ 3 / 6 := by
-  have hpoly : ∀ r, (r - t) * (t + h - r) = h * (r - t) - (r - t) ^ 2 := fun r ↦ by ring
-  simp_rw [hpoly]
-  rw [integral_sub ((by fun_prop : Continuous fun r : ℝ ↦ h * (r - t)).intervalIntegrable _ _)
-      ((by fun_prop : Continuous fun r : ℝ ↦ (r - t) ^ 2).intervalIntegrable _ _),
-    intervalIntegral.integral_const_mul, integral_sub_left_endpoint,
-    integral_comp_sub_right (fun r ↦ r ^ 2), add_sub_cancel_left, sub_self, integral_pow]
-  ring
 
 /-- The integrand of the defect of the second-order exponential Runge–Kutta method, split into
 the linear interpolation error of `g r = F r (x r)` and the error of a predictor `v` of
@@ -296,7 +280,7 @@ theorem norm_oneStepDefect_expRK2Increment_le {M ω B : ℝ} {L M₂ M₃ : ℝ�
         ((by fun_prop : Continuous fun r : ℝ ↦
           L * ‖x (t + h) - v‖ / h * (r - t)).intervalIntegrable _ _),
       intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-      integral_sub_mul_sub, integral_sub_left_endpoint]
+      integral_sub_mul_sub, integral_sub_left_endpoint, add_sub_cancel_left]
     field_simp
     ring
   rw [hx.oneStepDefect_expRK2Increment_eq_integral hU hb hat hh hc]
