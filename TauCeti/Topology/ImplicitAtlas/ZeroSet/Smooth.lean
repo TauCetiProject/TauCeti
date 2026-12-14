@@ -274,20 +274,6 @@ theorem contMDiffAt_regLocus_iff {E' H' : Type*} [NormedAddCommGroup E'] [Normed
 
 end Smooth
 
-/-! ### Coordinates on `V × E_J` -/
-
-section Coordinates
-
-variable {I J : Finset A}
-
-private theorem mem_thickeningDomain_forgetL (h : I ⊆ J) {w : V × ((α : J) → E α)}
-    (hw : w ∈ D.thickeningDomain U J) : forgetL h w ∈ D.thickeningDomain U I := by
-  rw [forgetL_apply]
-  exact mem_thickeningDomain.2 ⟨(mem_thickeningDomain.1 hw).1,
-    fun α ↦ (mem_thickeningDomain.1 hw).2 ⟨α.val, h α.property⟩⟩
-
-end Coordinates
-
 /-! ### The footprint maps in local normal form -/
 
 section LocalNormalForm
@@ -346,6 +332,16 @@ variable (hU : IsOpen U) (hs : ContDiffOn ℝ ∞ s U)
   (hsrc : Θ.source ⊆ D.regularDomain U s J ∩ forgetL h ⁻¹' D.regularDomain U s I)
 
 omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] [∀ α, FiniteDimensional ℝ (E α)] in
+include hΘ in
+/-- The straightened coordinates of the point `Θ⁻¹ t`. -/
+private theorem straighten_symm {t : (F × ((α : ↥(J \ I)) → E α)) × G} (ht : t ∈ Θ.target) :
+    (D.thickenedSection s J (Θ.symm t), sdiffL I J (Θ.symm t)) = t.1 ∧
+      π (Θ.symm t) = t.2 := by
+  have hΘt := hΘ (Θ.symm t)
+  rw [Θ.right_inv ht] at hΘt
+  exact ⟨(congrArg Prod.fst hΘt).symm, (congrArg Prod.snd hΘt).symm⟩
+
+omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] [∀ α, FiniteDimensional ℝ (E α)] in
 include hΘ hsrc in
 /-- A point of the target of the straightening with vanishing `F`-coordinate comes from a point
 of `X_J^reg`. -/
@@ -354,9 +350,9 @@ private theorem symm_mem_thickening {t : (F × ((α : ↥(J \ I)) → E α)) × 
     Θ.symm t ∈ D.thickening U s J ∧
       Surjective (fderiv ℝ (D.thickenedSection s J) (Θ.symm t)) := by
   have hw := mem_regularDomain.1 (hsrc (Θ.map_target ht)).1
-  have hΘw := hΘ (Θ.symm t)
-  rw [Θ.right_inv ht] at hΘw
-  exact ⟨mem_thickening.2 ⟨hw.1, (congrArg (fun z ↦ z.1.1) hΘw).symm.trans ht0⟩, hw.2⟩
+  have h₁ : D.thickenedSection s J (Θ.symm t) = 0 := by
+    simpa [ht0] using congrArg Prod.fst (straighten_symm hΘ ht).1
+  exact ⟨mem_thickening.2 ⟨hw.1, h₁⟩, hw.2⟩
 
 omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] [∀ α, FiniteDimensional ℝ (E α)] in
 include hΘ hsrc in
@@ -368,15 +364,12 @@ private theorem forgetL_symm_mem_thickening {t : (F × ((α : ↥(J \ I)) → E 
       Surjective (fderiv ℝ (D.thickenedSection s I) (forgetL h (Θ.symm t))) := by
   obtain ⟨hJ, hI⟩ := hsrc (Θ.map_target ht)
   rw [mem_preimage, mem_regularDomain] at hI
-  have hΘw := hΘ (Θ.symm t)
-  rw [Θ.right_inv ht] at hΘw
-  have h₁ : D.thickenedSection s J (Θ.symm t) = 0 :=
-    (congrArg (fun z ↦ z.1.1) hΘw).symm.trans (by simp [ht0])
-  have h₂ : sdiffL I J (Θ.symm t) = 0 :=
-    (congrArg (fun z ↦ z.1.2) hΘw).symm.trans (by simp [ht0])
-  refine ⟨mem_thickening.2 ⟨mem_thickeningDomain_forgetL h (mem_regularDomain.1 hJ).1, ?_⟩, hI.2⟩
-  rw [← thickenedSection_extendL D s h, extendL_forgetL h h₂]
-  exact h₁
+  have hst := (straighten_symm hΘ ht).1
+  rw [ht0, Prod.mk_eq_zero] at hst
+  obtain ⟨h₁, h₂⟩ := hst
+  refine ⟨mem_thickening.2 ⟨forgetL_mem_thickeningDomain h (mem_regularDomain.1 hJ).1, ?_⟩, hI.2⟩
+  rw [← extendL_forgetL h h₂] at h₁
+  simpa [h] using h₁
 
 open scoped Classical in
 include hΘ hsrc in
@@ -432,22 +425,12 @@ private theorem straighten_of_mem_thickening {q : V × ((α : J) → E α)}
   rw [hΘ, (mem_thickening.1 hq).2]
 
 omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] [∀ α, FiniteDimensional ℝ (E α)] in
-include hΘ in
-/-- The straightened coordinates of the point `Θ⁻¹ t`. -/
-private theorem straighten_symm {t : (F × ((α : ↥(J \ I)) → E α)) × G} (ht : t ∈ Θ.target) :
-    (D.thickenedSection s J (Θ.symm t), sdiffL I J (Θ.symm t)) = t.1 ∧
-      π (Θ.symm t) = t.2 := by
-  have hΘt := hΘ (Θ.symm t)
-  rw [Θ.right_inv ht] at hΘt
-  exact ⟨(congrArg Prod.fst hΘt).symm, (congrArg Prod.snd hΘt).symm⟩
-
-omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] [∀ α, FiniteDimensional ℝ (E α)] in
 include h hΘ in
 /-- The extension by zero of a point of `X_I` has straightened coordinates `((0, 0), k)`. -/
 private theorem straighten_extendL (z : D.thickening U s I) :
     Θ (extendL J z.val) = ((0, 0), π (extendL J z.val)) := by
-  have h₁ : D.thickenedSection s J (extendL J z.val) = 0 :=
-    (thickenedSection_extendL D s h z.val).trans (mem_thickening.1 z.property).2
+  have h₁ : D.thickenedSection s J (extendL J z.val) = 0 := by
+    simpa [h] using (mem_thickening.1 z.property).2
   rw [hΘ, h₁, sdiffL_extendL]
 
 /-- The extra obstruction of the zero-set atlas is the coordinate projection `e ↦ e_(J \ I)`. -/
@@ -715,7 +698,7 @@ theorem isSmoothEnhancement_zeroSetAtlas (hU : IsOpen U) (hs : ContDiffOn ℝ �
     have hdom := (mem_thickening.1 x.val.property).1
     have hq₀ : x.val.val ∈ D.regularDomain U s J ∩ forgetL h ⁻¹' D.regularDomain U s I :=
       ⟨mem_regularDomain.2 ⟨hdom, mem_regLocus.1 hreg⟩, mem_regularDomain.2
-        ⟨mem_thickeningDomain_forgetL h hdom, by rw [forgetL_apply]; exact hxI⟩⟩
+        ⟨forgetL_mem_thickeningDomain h hdom, by rw [forgetL_apply]; exact hxI⟩⟩
     let xD : kuranishiZeroSet (D.kuranishi U s) I J :=
       ⟨x.val, mem_kuranishiZeroSet.2 fun α hα ↦ by
         simpa using mem_kuranishiZeroSet.1 x.property α hα⟩

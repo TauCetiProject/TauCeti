@@ -206,13 +206,16 @@ theorem isOpen_regularDomain [FiniteDimensional ℝ F] (hU : IsOpen U) (hs : Con
   exact (hcd.continuousOn_fderiv_of_isOpen (isOpen_thickeningDomain hU I)
     le_rfl).isOpen_inter_preimage (isOpen_thickeningDomain hU I) isOpen_setOf_surjective
 
+/-- The regular locus `X_I^reg` is the trace of the domain of regularity on the thickening. -/
+theorem regLocus_eq_preimage_regularDomain (I : Finset A) :
+    D.regLocus U s I = Subtype.val ⁻¹' D.regularDomain U s I :=
+  Set.ext fun x ↦ by simp [mem_regLocus, (mem_thickening.1 x.property).1]
+
 /-- The regular locus is open: it is the trace of the open domain of regularity on the thickening.
 -/
 theorem isOpen_regLocus [FiniteDimensional ℝ F] (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
     (I : Finset A) : IsOpen (D.regLocus U s I) := by
-  have : D.regLocus U s I = Subtype.val ⁻¹' D.regularDomain U s I :=
-    Set.ext fun x ↦ ⟨fun hx ↦ ⟨x.property.1, hx⟩, And.right⟩
-  rw [this]
+  rw [regLocus_eq_preimage_regularDomain]
   exact (isOpen_regularDomain hU hs I).preimage continuous_subtypeVal
 
 /-- **The derivative of the thickened section along the zero obstruction.** At a point `(b, 0)`
@@ -264,6 +267,7 @@ theorem mem_regLocus_empty_iff (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
 
 variable (D s) in
 /-- Extending the obstruction coordinates by zero does not change the thickened section. -/
+@[simp]
 theorem thickenedSection_extendByZero₂ [DecidableEq A] {I J : Finset A} (h : I ⊆ J)
     (b : V) (e : (α : I) → E α) :
     D.thickenedSection s J (b, Finset.extendByZero₂ J e) = D.thickenedSection s I (b, e) := by
@@ -306,6 +310,14 @@ def forgetL (h : I ⊆ J) : (V × ((α : J) → E α)) →L[ℝ] V × ((α : I) 
 theorem forgetL_apply (h : I ⊆ J) (p : V × ((α : J) → E α)) :
     forgetL h p = (p.1, Finset.restrict₂ (π := E) h p.2) :=
   Prod.ext rfl (Finset.restrict₂L_apply ℝ h _)
+
+/-- Forgetting the coordinates `e_(J \ I)` maps the domain of the thickening at `J` into the one
+at `I`. -/
+theorem forgetL_mem_thickeningDomain (h : I ⊆ J) {w : V × ((α : J) → E α)}
+    (hw : w ∈ D.thickeningDomain U J) : forgetL h w ∈ D.thickeningDomain U I := by
+  rw [forgetL_apply]
+  exact mem_thickeningDomain.2 ⟨(mem_thickeningDomain.1 hw).1,
+    fun α ↦ (mem_thickeningDomain.1 hw).2 ⟨α.val, h α.property⟩⟩
 
 variable [DecidableEq A]
 
@@ -354,13 +366,6 @@ theorem sdiffL_extendL (p : V × ((α : I) → E α)) : sdiffL I J (extendL J p)
   sdiffL_eq_zero_iff.2 fun α hα ↦ by
     rw [extendL_apply]
     exact Finset.extendByZero₂_of_notMem _ α hα
-
-variable (D s) in
-/-- Extending by zero does not change the thickened section. -/
-theorem thickenedSection_extendL (h : I ⊆ J) (p : V × ((α : I) → E α)) :
-    D.thickenedSection s J (extendL J p) = D.thickenedSection s I p := by
-  rw [extendL_apply]
-  exact thickenedSection_extendByZero₂ D s h p.1 p.2
 
 end Coordinates
 
@@ -474,7 +479,7 @@ private theorem fderiv_footprintMap_eq_comp [DecidableEq A] (hU : IsOpen U)
     fderiv ℝ (D.thickenedSection s I) (D.footprintMap U s h x).val =
       (fderiv ℝ (D.thickenedSection s J) x.val.val).comp (extendL J) := by
   have hcomp : D.thickenedSection s J ∘ extendL J = D.thickenedSection s I :=
-    funext (thickenedSection_extendL D s h)
+    funext fun p ↦ by simp [h]
   have hpx : extendL J (D.footprintMap U s h x).val = x.val.val := by
     rw [coe_footprintMap, ← forgetL_apply]
     exact extendL_forgetL h (sdiffL_eq_zero_iff.2 fun α hα ↦
