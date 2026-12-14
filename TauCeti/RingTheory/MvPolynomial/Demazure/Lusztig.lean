@@ -66,6 +66,18 @@ theorem demazureLusztig_def (t : R) (h : i ≠ j) :
     demazureLusztig t h =
       t • LinearMap.id - LinearMap.mulLeft R (C t * X i - X j) ∘ₗ demazure R h := (rfl)
 
+/-- The Demazure–Lusztig operator for the adjacent variables numbered `i` and `i + 1` in
+`Fin n`. For zero or one variable, the indexing type is empty. -/
+noncomputable def adjDemazureLusztig (t : R) (n : ℕ) (i : Fin (n - 1)) :
+    Module.End R (MvPolynomial (Fin n) R) :=
+  demazureLusztig t (i := ⟨i, by omega⟩) (j := ⟨i + 1, by omega⟩) (by simp [Fin.ext_iff])
+
+/-- The adjacent operator is the Demazure–Lusztig operator for its two consecutive indices. -/
+theorem adjDemazureLusztig_def (t : R) (n : ℕ) (i : Fin (n - 1)) :
+    adjDemazureLusztig t n i =
+      demazureLusztig t (i := (⟨i, by omega⟩ : Fin n)) (j := ⟨i + 1, by omega⟩)
+        (by simp [Fin.ext_iff]) := (rfl)
+
 /-- The Demazure–Lusztig operator evaluated through the divided difference. -/
 theorem demazureLusztig_apply (t : R) (h : i ≠ j) (f : MvPolynomial σ R) :
     demazureLusztig t h f = C t * f - (C t * X i - X j) * demazure R h f := by
@@ -152,6 +164,7 @@ theorem demazure_demazureLusztig (t : R) (h : i ≠ j) (f : MvPolynomial σ R) :
   ring
 
 /-- The quadratic relation `T (T f) = (t - 1) T f + t f`. -/
+@[simp]
 theorem demazureLusztig_demazureLusztig (t : R) (h : i ≠ j) (f : MvPolynomial σ R) :
     demazureLusztig t h (demazureLusztig t h f) =
       C (t - 1) * demazureLusztig t h f + C t * f := by
@@ -160,6 +173,7 @@ theorem demazureLusztig_demazureLusztig (t : R) (h : i ≠ j) (f : MvPolynomial 
   ring
 
 /-- The quadratic Hecke relation `T² = (t - 1) T + t` with eigenvalues `t` and `-1`. -/
+@[simp]
 theorem demazureLusztig_sq (t : R) (h : i ≠ j) :
     demazureLusztig t h ^ 2 = (t - 1) • demazureLusztig t h + t • 1 := by
   refine LinearMap.ext fun f ↦ ?_
@@ -180,13 +194,20 @@ theorem demazureLusztig_X_left_mul_demazureLusztig (t : R) (h : i ≠ j)
   rw [demazureLusztig_X_left_mul, demazureLusztig_demazureLusztig]
   ring
 
+/-- Multiplication by a polynomial fixed by the swap commutes with the Demazure–Lusztig
+operator. -/
+theorem demazureLusztig_mul_of_rename_eq (t : R) (h : i ≠ j) {g : MvPolynomial σ R}
+    (hg : rename (Equiv.swap i j) g = g) (f : MvPolynomial σ R) :
+    demazureLusztig t h (g * f) = g * demazureLusztig t h f := by
+  rw [demazureLusztig_apply, demazureLusztig_apply, demazure_mul_of_rename_eq h hg]
+  ring
+
 /-- Multiplication by a variable outside the pair commutes with the Demazure–Lusztig
 operator. -/
 theorem demazureLusztig_X_mul_of_ne (t : R) (h : i ≠ j) (hi : l ≠ i) (hj : l ≠ j)
     (f : MvPolynomial σ R) :
-    demazureLusztig t h (X l * f) = X l * demazureLusztig t h f := by
-  rw [demazureLusztig_apply, demazureLusztig_apply, demazure_X_mul_of_ne h hi hj]
-  ring
+    demazureLusztig t h (X l * f) = X l * demazureLusztig t h f :=
+  demazureLusztig_mul_of_rename_eq t h (by rw [rename_X, Equiv.swap_apply_of_ne_of_ne hi hj]) f
 
 /-- Demazure–Lusztig operators for disjoint pairs of variables commute. -/
 theorem demazureLusztig_comm (t : R) (h : i ≠ j) (hkl : k ≠ l)
