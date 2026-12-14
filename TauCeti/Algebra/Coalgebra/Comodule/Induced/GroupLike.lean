@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -163,10 +164,10 @@ theorem mem_leftWeightSubcomodule_iff_map_comul {χ : GroupLike R D} {f : C →�
     c ∈ χ.leftWeightSubcomodule f.toCoalgHom ↔
       Algebra.TensorProduct.map (f : C →ₐ[R] D) (AlgHom.id R C) (Coalgebra.comul c) =
         (χ : D) ⊗ₜ[R] c := by
-  rw [mem_leftWeightSubcomodule,
-    ← AlgHom.rTensor_toLinearMap_apply C (f : C →ₐ[R] D) (Coalgebra.comul c)]
   -- The coalgebra map and the algebra map of `f` have the same underlying linear map.
-  rfl
+  rw [mem_leftWeightSubcomodule, BialgHom.toCoalgHom_toLinearMap,
+    ← BialgHom.toAlgHom_toLinearMap, ← AlgHom.toLinearMap_eq_coe,
+    AlgHom.rTensor_toLinearMap_apply]
 
 /-- **Weights add under multiplication.** The product of functions of left weights `χ` and `ψ`
 has left weight `χ * ψ`. -/
@@ -195,8 +196,8 @@ its restriction `f g` along `f`: it satisfies `g(b x) = g(b) g(x)`. -/
 theorem val_mem_leftWeightSubcomodule_mapGroupLike (g : GroupLike R C) (f : C →ₐc[R] D) :
     (g : C) ∈ (f.mapGroupLike g).leftWeightSubcomodule f.toCoalgHom := by
   rw [mem_leftWeightSubcomodule, g.isGroupLikeElem_val.comul_eq_tmul_self,
-    LinearMap.rTensor_tmul, BialgHom.val_mapGroupLike]
-  rfl
+    LinearMap.rTensor_tmul, BialgHom.val_mapGroupLike, BialgHom.toCoalgHom_toLinearMap,
+    LinearMap.coe_ofClass]
 
 end Bialgebra
 

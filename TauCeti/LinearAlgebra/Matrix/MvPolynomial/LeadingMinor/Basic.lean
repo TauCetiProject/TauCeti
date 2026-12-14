@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Subst
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
+import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 
@@ -78,8 +80,8 @@ multiplies a leading minor by the diagonal entries of `A` and `B` on that segmen
   through the weight `(-c, c)`) are the two halves of this statement.
 * `TauCeti.aeval_leadingMinorProd_mul_mul`: the same weight property for the values of `Δ_λ`
   at matrices with entries in a commutative `R`-algebra.
-* `TauCeti.exists_leadingMinorWeight_add_eq`: every antitone integer vector is such a weight,
-  shifted by a constant.
+* `TauCeti.DominantWeight.natCast_leadingMinorWeight_detShiftShape_add_detShift`: every dominant
+  weight of `GLₙ` is such a weight, shifted by a constant.
 * `TauCeti.isHomogeneous_leadingMinorProd`: `Δ_λ` is homogeneous of degree `∑ⱼ cⱼ`.
 * `TauCeti.monic_rename_toLex_leadingMinorProd` and
   `TauCeti.degree_rename_toLex_leadingMinorProd`: for the row-major lexicographic order, `Δ_λ` is
@@ -267,20 +269,18 @@ theorem leadingMinorWeight_injective :
     Function.Injective (leadingMinorWeight : (ι → ℕ) → ι → ℕ) :=
   Function.LeftInverse.injective leadingMinorExponent_leadingMinorWeight
 
-/-- Every weakly decreasing integer vector is the weight of a product of leading principal
-minors, shifted by a constant: the constant is the smallest entry of the vector. -/
-theorem exists_leadingMinorWeight_add_eq {d : ι → ℤ} (hd : Antitone d) :
-    ∃ (m : ι → ℕ) (e : ℤ), ∀ i, (leadingMinorWeight m i : ℤ) + e = d i := by
-  cases isEmpty_or_nonempty ι with
-  | inl h => exact ⟨0, 0, fun i ↦ isEmptyElim i⟩
-  | inr h =>
-    obtain ⟨i₀, hi₀⟩ : ∃ i₀ : ι, ∀ i, i ≤ i₀ := Finite.exists_max id
-    have hc : Antitone fun i ↦ (d i - d i₀).toNat := fun i j hij ↦
-      Int.toNat_le_toNat (sub_le_sub_right (hd hij) _)
-    refine ⟨leadingMinorExponent fun i ↦ (d i - d i₀).toNat, d i₀, fun i ↦ ?_⟩
-    rw [leadingMinorWeight_leadingMinorExponent hc]
-    exact (congrArg (· + d i₀) (Int.toNat_of_nonneg (sub_nonneg.mpr (hd (hi₀ i))))).trans
-      (sub_add_cancel _ _)
+/-- **Dominant weights are weights of leading minors, twisted by the determinant.** A dominant
+weight `l` of `GLₙ` is the weight of the product of leading principal minors whose exponents come
+from the rows of its polynomial part `TauCeti.DominantWeight.detShiftShape`, shifted by its last
+entry `TauCeti.DominantWeight.detShift`. -/
+theorem DominantWeight.natCast_leadingMinorWeight_detShiftShape_add_detShift {n : ℕ}
+    (l : DominantWeight n) (i : Fin n) :
+    (leadingMinorWeight (leadingMinorExponent fun j : Fin n ↦ l.detShiftShape.rowLen j) i : ℤ) +
+      l.detShift = l.val i := by
+  have hc : Antitone fun j : Fin n ↦ l.detShiftShape.rowLen j := fun i j hij ↦
+    l.detShiftShape.rowLen_anti i j (Fin.le_def.mp hij)
+  rw [leadingMinorWeight_leadingMinorExponent hc]
+  exact l.natCast_rowLen_detShiftShape_add_detShift i
 
 /-- The zero partition has zero exponents. -/
 @[simp]
@@ -351,9 +351,9 @@ theorem aeval_leadingMinorProd_mul_mul {S : Type*} [CommRing S] [Algebra R S]
   -- Evaluate the substitution identity over `S` at `Z`; `Δ_λ` has integer coefficients.
   have h := congr(aeval (fun ij : ι × ι ↦ Z ij.1 ij.2)
     $(mvPolynomialSubst_leadingMinorProd hL hU m))
-  rw [aeval_mvPolynomialSubst, map_smul, smul_eq_mul, ← map_leadingMinorProd (algebraMap R S)] at h
-  simpa only [aeval_def, eval₂_map, Algebra.algebraMap_self, RingHom.id_comp, RingHom.coe_id,
-    Matrix.map_id] using h
+  rwa [aeval_mvPolynomialSubst, map_smul, smul_eq_mul, ← map_leadingMinorProd (algebraMap R S),
+    aeval_map_algebraMap, aeval_map_algebraMap, Algebra.algebraMap_self, RingHom.coe_id,
+    Matrix.map_id, Matrix.map_id] at h
 
 /-- **The highest weight vectors `Δ_λ`.** For `g₁` lower triangular and `g₂` upper triangular,
 `(g₁, g₂) • Δ_λ = ∏ⱼ ((g₁⁻¹) j j * g₂ j j) ^ cⱼ • Δ_λ`. -/

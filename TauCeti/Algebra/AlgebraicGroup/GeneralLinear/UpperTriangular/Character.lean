@@ -62,9 +62,9 @@ variable (R : Type u) [CommRing R] (n : ℕ)
 /-- Restricted to the upper-triangular subgroup of `GLₙ`, the generic matrix is upper
 triangular. -/
 theorem isUpperTriangular_map_coordinateMap_genericMatrix :
-    ((genericMatrix R n).map (coordinateMap R n).hom).IsUpperTriangular := fun i j hij ↦ by
-  rw [Matrix.map_apply, genericMatrix_apply]
-  exact weightParabolicCoordinateMap_X R (weights n) ((weights_lt_weights_iff n i j).mpr hij)
+    ((genericMatrix R n).map (coordinateMap R n).hom).IsUpperTriangular := fun i j hij ↦
+  blockTriangular_map_weightParabolicCoordinateMap_genericMatrix R (weights n)
+    (OrderDual.toDual_lt_toDual.mpr ((weights_lt_weights_iff n i j).mpr hij))
 
 /-- The `i`-th diagonal character of the upper-triangular subgroup of `GLₙ`: the image of the
 generic diagonal entry `xᵢᵢ` in the coordinate Hopf algebra of the subgroup, where it is
@@ -109,38 +109,36 @@ theorem weightGroupLike_def (d : Fin n → ℤ) :
 
 /-- The character of the zero vector is trivial. -/
 @[simp]
-theorem weightGroupLike_zero : weightGroupLike R n 0 = 1 := by
-  simp [weightGroupLike_def]
+theorem weightGroupLike_zero : weightGroupLike R n 0 = 1 :=
+  weightParabolicWeightGroupLike_zero R (weights_injective n)
 
 /-- The character of a sum of integer vectors is the product of their characters. -/
 theorem weightGroupLike_add (d e : Fin n → ℤ) :
-    weightGroupLike R n (d + e) = weightGroupLike R n d * weightGroupLike R n e := by
-  simp [weightGroupLike_def, zpow_add, Finset.prod_mul_distrib]
+    weightGroupLike R n (d + e) = weightGroupLike R n d * weightGroupLike R n e :=
+  weightParabolicWeightGroupLike_add R (weights_injective n) d e
 
 /-- The character of the opposite of an integer vector is the inverse of its character. -/
 theorem weightGroupLike_neg (d : Fin n → ℤ) :
-    weightGroupLike R n (-d) = (weightGroupLike R n d)⁻¹ := by
-  simp [weightGroupLike_def, Finset.prod_inv_distrib]
+    weightGroupLike R n (-d) = (weightGroupLike R n d)⁻¹ :=
+  weightParabolicWeightGroupLike_neg R (weights_injective n) d
 
 /-- The character of an integer multiple of an integer vector is the power of its character. -/
 theorem weightGroupLike_zsmul (m : ℤ) (d : Fin n → ℤ) :
-    weightGroupLike R n (m • d) = weightGroupLike R n d ^ m := by
-  simp [weightGroupLike_def, zpow_mul', Finset.prod_zpow]
+    weightGroupLike R n (m • d) = weightGroupLike R n d ^ m :=
+  weightParabolicWeightGroupLike_zsmul R (weights_injective n) m d
 
 /-- The character of the vector with the single nonzero entry `k`, at the index `i`, is the
 power `χᵢ ^ k` of the `i`-th diagonal character. -/
 theorem weightGroupLike_single (i : Fin n) (k : ℤ) :
-    weightGroupLike R n (Pi.single i k) = diagonalGroupLike R n i ^ k := by
-  rw [weightGroupLike_def, Finset.prod_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
-  simp
+    weightGroupLike R n (Pi.single i k) = diagonalGroupLike R n i ^ k :=
+  weightParabolicWeightGroupLike_single R (weights_injective n) i k
 
 /-- The character of a vector `e` of natural numbers is the image of the monomial
 `∏ᵢ xᵢᵢ ^ eᵢ` in the diagonal entries of the generic matrix. -/
 theorem val_weightGroupLike_natCast (e : Fin n → ℕ) :
     (weightGroupLike R n (fun i ↦ (e i : ℤ)) : coordinateHopfAlgebra R n) =
-      ∏ i, (coordinateMap R n).hom (genericMatrix R n i i) ^ e i := by
-  rw [weightGroupLike_def, ← GroupLike.valMonoidHom_apply, map_prod]
-  exact Finset.prod_congr rfl fun i _ ↦ by simp
+      ∏ i, (coordinateMap R n).hom (genericMatrix R n i i) ^ e i :=
+  val_weightParabolicWeightGroupLike_natCast R (weights_injective n) e
 
 /-- **The characters `b ↦ ∏ᵢ bᵢᵢ ^ dᵢ` on points.** The value of the character of an integer
 vector `d` at a point of the upper-triangular subgroup of `GLₙ` is the product of the powers
@@ -150,17 +148,9 @@ theorem characterValue_weightGroupLike {A : Type w} [CommRing A] [Algebra R A] (
     (h : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n) (CommAlgCat.of R A)) :
     (weightGroupLike R n d).characterValue A h =
       ∏ i, UpperTriangularGroup.diag (pointsMulEquiv R n (A := A) h) i ^ d i := by
-  rw [weightGroupLike_def]
-  have hprod (s : Finset (Fin n)) :
-      (∏ i ∈ s, diagonalGroupLike R n i ^ d i).characterValue A h =
-        ∏ i ∈ s, UpperTriangularGroup.diag (pointsMulEquiv R n (A := A) h) i ^ d i := by
-    classical
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.prod_insert ha, Finset.prod_insert ha, GroupLike.characterValue_mul,
-        GroupLike.characterValue_zpow, ih, characterValue_diagonalGroupLike]
-  exact hprod Finset.univ
+  rw [weightGroupLike_def, GroupLike.characterValue_prod]
+  exact Finset.prod_congr rfl fun i _ ↦ by
+    rw [GroupLike.characterValue_zpow, characterValue_diagonalGroupLike]
 
 /-- For a vector `e` of natural numbers, the value of its character at a point of the
 upper-triangular subgroup of `GLₙ` is the monomial `∏ᵢ bᵢᵢ ^ eᵢ` in the diagonal entries of the

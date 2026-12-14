@@ -131,10 +131,10 @@ theorem coordinateRingMap_mem_rightWeightSubcomodule {e : Fin n → ℕ}
     ((coordinateMap R n).hom : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R]
       coordinateHopfAlgebra R n) p
   rw [AlgHom.coe_id, Matrix.map_id] at hcomp
-  have hY : MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ Y ij.1 ij.2) =
-      (Algebra.TensorProduct.includeLeft (R := R) (S := R)).comp
-        ((coordinateHopfAlgebraAlgEquiv R n).toAlgHom.comp (coordinateRingMap R n)) :=
-    MvPolynomial.algHom_ext fun ij ↦ by simp [Y]
+  have hY : MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ Y ij.1 ij.2) p =
+      Algebra.TensorProduct.includeLeft (R := R) (S := R)
+        (coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n p)) :=
+    aeval_map_genericMatrix R n _ p
   rw [GroupLike.mem_rightWeightSubcomodule_iff_map_comul]
   refine hcomp.trans (?_ : MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ (Y * B) ij.1 ij.2) p = _)
   have hdiag : ∏ i, B i i ^ e i = Algebra.TensorProduct.includeRight (R := R)

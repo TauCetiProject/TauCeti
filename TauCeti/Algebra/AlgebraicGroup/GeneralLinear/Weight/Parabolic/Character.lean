@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
@@ -29,12 +30,14 @@ the character of the constant vector `1`.
 
 ## Main declarations
 
-* `TauCeti.GeneralLinear.blockTriangular_map_weightParabolicCoordinateMap_genericMatrix`:
-  restricted to the weight parabolic of any ranking `w`, the generic matrix is block triangular.
 * `TauCeti.GeneralLinear.weightParabolicDiagonalGroupLike`: the `i`-th diagonal entry, as a
   group-like element of the coordinate Hopf algebra of `B_w`.
 * `TauCeti.GeneralLinear.weightParabolicWeightGroupLike`: the character `b ↦ ∏ᵢ bᵢᵢ ^ dᵢ` of an
   integer vector `d`.
+* `TauCeti.GeneralLinear.val_characterValue_weightParabolicDiagonalGroupLike` and
+  `TauCeti.GeneralLinear.characterValue_weightParabolicWeightGroupLike`: the values of these
+  characters at a point of `B_w` are the diagonal entries of its matrix and the products of their
+  integer powers.
 * `TauCeti.GeneralLinear.mapGroupLike_weightParabolicCoordinateMap_determinantGroupLike`: the
   determinant restricts to the character of the constant vector `1`.
 * `TauCeti.GeneralLinear.weightParabolicWeightGroupLike_add_const`: shifting `d` by a constant
@@ -52,25 +55,9 @@ open scoped TensorProduct
 
 namespace TauCeti.GeneralLinear
 
-universe u
+universe u v
 
 variable (R : Type u) [CommRing R] {n : ℕ} {α : Type*} [LinearOrder α] {w : Fin n → α}
-
-variable (w) in
-/-- Restricted to the weight parabolic of a ranking `w`, the generic matrix is block triangular
-for the opposite ranking: its entry `(i, j)` vanishes whenever `w i < w j`. -/
-theorem blockTriangular_map_weightParabolicCoordinateMap_genericMatrix :
-    ((genericMatrix R n).map (weightParabolicCoordinateMap R w).hom).BlockTriangular
-      (OrderDual.toDual ∘ w) := fun i j hij ↦ by
-  rw [Matrix.map_apply, genericMatrix_apply]
-  exact weightParabolicCoordinateMap_X R w (OrderDual.toDual_lt_toDual.mp hij)
-
-/-- Restricted to the weight parabolic of a strictly increasing ranking `w`, the generic matrix
-is lower triangular. -/
-theorem isLowerTriangular_map_weightParabolicCoordinateMap_genericMatrix (hw : StrictMono w) :
-    ((genericMatrix R n).map (weightParabolicCoordinateMap R w).hom).IsLowerTriangular :=
-  fun _ _ hij ↦ blockTriangular_map_weightParabolicCoordinateMap_genericMatrix R w
-    (OrderDual.toDual_lt_toDual.mpr (hw (OrderDual.toDual_lt_toDual.mp hij)))
 
 /-- The `i`-th diagonal character of the Borel subgroup `B_w` of `GLₙ` attached to an injective
 ranking `w`: the image of the generic diagonal entry `xᵢᵢ` in the coordinate Hopf algebra of
@@ -96,6 +83,21 @@ theorem val_weightParabolicDiagonalGroupLike (hw : Function.Injective w) (i : Fi
     (weightParabolicDiagonalGroupLike R hw i : weightParabolicCoordinateHopfAlgebra R w) =
       (weightParabolicCoordinateMap R w).hom (genericMatrix R n i i) :=
   (rfl)
+
+/-- **The diagonal characters on points.** The value of the `i`-th diagonal character at a point
+of the Borel subgroup `B_w`, with coefficients in a commutative `R`-algebra, is the `i`-th
+diagonal entry of the matrix of the point. -/
+theorem val_characterValue_weightParabolicDiagonalGroupLike {A : Type v} [CommRing A]
+    [Algebra R A] (hw : Function.Injective w) (i : Fin n)
+    (h : HopfAlgebra.points (R := R) (H := weightParabolicCoordinateHopfAlgebra R w)
+      (CommAlgCat.of R A)) :
+    ((weightParabolicDiagonalGroupLike R hw i).characterValue A h : A) =
+      (pointsMulEquiv n (CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra R n)
+        (weightParabolicDefiningHopfIdeal R w) (CommAlgCat.of R A) h) :
+          Matrix (Fin n) (Fin n) A) i i := by
+  rw [pointsMulEquiv_apply, pointToGeneralLinear_apply,
+    CommHopfAlgCat.quotientPointsHom_apply_apply]
+  simp [weightParabolicCoordinateMap_def]
 
 /-- The character `b ↦ ∏ᵢ bᵢᵢ ^ dᵢ` of the Borel subgroup `B_w` of `GLₙ` attached to an injective
 ranking `w` and an integer vector `d`: the product of the powers `χᵢ ^ dᵢ` of the diagonal
@@ -151,6 +153,21 @@ theorem val_weightParabolicWeightGroupLike_natCast (hw : Function.Injective w) (
   rw [weightParabolicWeightGroupLike_def, ← GroupLike.valMonoidHom_apply, map_prod]
   exact Finset.prod_congr rfl fun i _ ↦ by simp
 
+/-- **The characters `b ↦ ∏ᵢ bᵢᵢ ^ dᵢ` on points.** The value of the character of an integer
+vector `d` at a point `b` of the Borel subgroup `B_w`, with coefficients in a commutative
+`R`-algebra, is the product of the integer powers `χᵢ(b) ^ dᵢ` of the values of the diagonal
+characters. The underlying elements of these units are the diagonal entries of the matrix of
+`b`, by `TauCeti.GeneralLinear.val_characterValue_weightParabolicDiagonalGroupLike`. -/
+@[simp]
+theorem characterValue_weightParabolicWeightGroupLike {A : Type v} [CommRing A] [Algebra R A]
+    (hw : Function.Injective w) (d : Fin n → ℤ)
+    (h : HopfAlgebra.points (R := R) (H := weightParabolicCoordinateHopfAlgebra R w)
+      (CommAlgCat.of R A)) :
+    (weightParabolicWeightGroupLike R hw d).characterValue A h =
+      ∏ i, (weightParabolicDiagonalGroupLike R hw i).characterValue A h ^ d i := by
+  rw [weightParabolicWeightGroupLike_def, GroupLike.characterValue_prod]
+  exact Finset.prod_congr rfl fun i _ ↦ GroupLike.characterValue_zpow _ _ _
+
 /-- **The determinant restricts to the product of the diagonal characters**: on the Borel
 subgroup `B_w` of `GLₙ` attached to an injective ranking `w`, the determinant is the character
 `b ↦ ∏ᵢ bᵢᵢ` of the constant vector `1`. -/
@@ -159,14 +176,8 @@ theorem mapGroupLike_weightParabolicCoordinateMap_determinantGroupLike
     (weightParabolicCoordinateMap R w).hom.mapGroupLike (determinantGroupLike R n) =
       weightParabolicWeightGroupLike R hw 1 := by
   refine GroupLike.val_injective ?_
-  have hdet : ((weightParabolicCoordinateMap R w).hom : coordinateHopfAlgebra R n →ₐ[R]
-      weightParabolicCoordinateHopfAlgebra R w) (genericMatrix R n).det =
-      ((genericMatrix R n).map (weightParabolicCoordinateMap R w).hom).det := by
-    rw [AlgHom.map_det]
-    rfl
-  rw [BialgHom.val_mapGroupLike, ← det_genericMatrix]
-  refine hdet.trans ?_
-  rw [(blockTriangular_map_weightParabolicCoordinateMap_genericMatrix R w).det_eq_prod_diag
+  rw [val_mapGroupLike_determinantGroupLike,
+    (blockTriangular_map_weightParabolicCoordinateMap_genericMatrix R w).det_eq_prod_diag
       (OrderDual.toDual.injective.comp hw),
     weightParabolicWeightGroupLike_def, ← GroupLike.valMonoidHom_apply, map_prod]
   exact Finset.prod_congr rfl fun i _ ↦ by simp

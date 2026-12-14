@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.UpperUnitriangular.FunctorOfPoints
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.ClosedImmersion
@@ -29,6 +30,8 @@ scheme interface, scheme-valued points are stated in the same universe as the ba
   `O(GL_n) ⟶ O(U_n)`.
 * `TauCeti.UpperUnitriangular.isUpperUnitriangular_map_coordinateMap_genericMatrix`: the image
   of the generic matrix of `GL_n` under the coordinate morphism is upper unitriangular.
+* `TauCeti.UpperUnitriangular.mapGroupLike_coordinateMap_determinantGroupLike`: the determinant
+  of `GL_n` restricts to the trivial character of `U_n`.
 * `TauCeti.UpperUnitriangular.groupScheme`: the finite-type affine upper-unitriangular group
   scheme on a finite linearly ordered index type.
 * `TauCeti.UpperUnitriangular.inclusion`: the closed immersion `U_n ⟶ GL_n`.
@@ -191,6 +194,15 @@ theorem isUpperUnitriangular_map_coordinateMap_genericMatrix :
     simp
   rw [h]
   exact (isUpperUnitriangular_genericMatrix R (Fin n)).map _
+
+/-- The determinant of `GLₙ` restricts to the trivial character of the upper-unitriangular
+subgroup. -/
+@[simp]
+theorem mapGroupLike_coordinateMap_determinantGroupLike :
+    (coordinateMap R n).hom.mapGroupLike (GeneralLinear.determinantGroupLike R n) = 1 :=
+  GroupLike.val_injective <| by
+    rw [GeneralLinear.val_mapGroupLike_determinantGroupLike,
+      (isUpperUnitriangular_map_coordinateMap_genericMatrix R n).det_eq_one, GroupLike.val_one]
 
 /-- Precomposition by `coordinateMap` sends the point of an upper-unitriangular matrix to the
 general-linear point of the same matrix. Unlike `mapPointsFunctor_coordinateMap_app`, this holds
