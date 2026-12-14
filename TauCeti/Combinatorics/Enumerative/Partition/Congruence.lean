@@ -39,9 +39,8 @@ theorem dvd_card_partition_mul_add_of_cartier_eq_zero {p r : ℕ} [Fact p.Prime]
     (hE : cartier (ZMod p) p r (pentagonalSeries (ZMod p) ^ (p - 1)) = 0) (n : ℕ) :
     p ∣ Fintype.card (p * n + r).Partition := by
   set P := Nat.Partition.partCountGenFun (1 : ZMod p)
-  have hinv : P * pentagonalSeries (ZMod p) = 1 := by
-    rw [← formalQPochhammerTail_one]
-    exact Nat.Partition.partCountGenFun_mul_formalQPochhammerTail 1
+  have hinv : P * pentagonalSeries (ZMod p) = 1 :=
+    Nat.Partition.partCountGenFun_one_mul_pentagonalSeries (ZMod p)
   -- `Π = Π^{k+1} E^k` for every `k`, in particular for `k = p - 1`.
   have hP : P ^ (p - 1 + 1) * pentagonalSeries (ZMod p) ^ (p - 1) = P := by
     rw [pow_succ', mul_assoc, ← mul_pow, hinv, one_pow, mul_one]

@@ -29,7 +29,6 @@ gives the identity for `E`.
 
 * `Nat.Partition.X_mul_derivative_partCountGenFun_one`: `X Π' = Π · ∑ σ(k) Xᵏ` over every
   commutative semiring.
-* `Nat.Partition.partCountGenFun_one_mul_pentagonalSeries`: `Π E = 1`.
 * `PowerSeries.X_mul_derivative_pentagonalSeries`: `X E' = -E · ∑ σ(k) Xᵏ`.
 * `PowerSeries.natCast_mul_coeff_pentagonalSeries`: `k e_k = -∑_{j=1}^{k} σ(j) e_{k-j}`.
 
@@ -57,12 +56,6 @@ theorem X_mul_derivative_partCountGenFun_one (R : Type*) [CommSemiring R] :
   rw [hP]
   simpa only [filter_true, ← ArithmeticFunction.sigma_one_apply] using
     X_mul_derivative_powerSeriesMk_card_restricted R fun _ => True
-
-/-- The partition series and the Euler product are inverse: `Π E = 1`. -/
-theorem partCountGenFun_one_mul_pentagonalSeries (R : Type*) [CommRing R] :
-    partCountGenFun (1 : R) * pentagonalSeries R = 1 := by
-  rw [← TauCeti.formalQPochhammerTail_one]
-  exact partCountGenFun_mul_formalQPochhammerTail 1
 
 end Nat.Partition
 
