@@ -62,14 +62,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   {h : E → E} {ρ : ℝ → ℝ} {c : ℝ≥0}
 
 omit [CompleteSpace E] in
-/-- The differential of a slice is `z ↦ 1 + ρ τ • D(h - id) z`. -/
-private theorem fderiv_displacementIsotopy (hh : Differentiable ℝ h) (τ : ℝ) :
-    fderiv ℝ (displacementIsotopy h ρ τ) = (fun _ ↦ 1) + ρ τ • fderiv ℝ fun z ↦ h z - z := by
-  funext z
-  rw [(hasFDerivAt_displacementIsotopy (hh z).hasFDerivAt).fderiv, Pi.add_apply, Pi.smul_apply,
-    fderiv_fun_sub (hh z) differentiableAt_fun_id, fderiv_fun_id, ContinuousLinearMap.one_def]
-
-omit [CompleteSpace E] in
 /-- The derivatives of a slice `h_τ` of orders `1` to `n` are bounded by `max 2 M` when those of
 `h - id` of orders `2` to `n` are bounded by `M`. -/
 private theorem norm_iteratedFDeriv_displacementIsotopy_le {n : ℕ}

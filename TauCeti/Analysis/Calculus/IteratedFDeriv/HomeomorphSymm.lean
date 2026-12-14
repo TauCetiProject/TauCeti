@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.RingInverse
 
 /-!
@@ -29,8 +29,6 @@ those of `De` by those of `e`, so the chain-rule bounds for composites
 
 ## Main results
 
-* `TauCeti.fderiv_homeomorph_symm_eq_ringInverse`: the differential of `e⁻¹` is
-  `Ring.inverse ∘ De ∘ e⁻¹` when the differential of `e` is invertible everywhere.
 * `TauCeti.exists_norm_iteratedFDeriv_homeomorph_symm_le`: uniform bounds on the derivatives of
   the inverse of a homeomorphism with uniformly invertible differential and bounded derivatives.
 -/
@@ -43,20 +41,6 @@ namespace TauCeti
 
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [CompleteSpace E]
-
-omit [CompleteSpace E] in
-/-- **The differential of an inverse as a ring inverse**: if `e` has the invertible differential
-`L x` at every `x`, the differential of `e⁻¹` at `y` is the ring inverse of that of `e` at
-`e⁻¹ y`. -/
-theorem fderiv_homeomorph_symm_eq_ringInverse {e : E ≃ₜ E} {L : E → E ≃L[𝕜] E}
-    (hL : ∀ x, HasFDerivAt e (L x : E →L[𝕜] E) x) :
-    fderiv 𝕜 e.symm = Ring.inverse ∘ fderiv 𝕜 e ∘ e.symm := by
-  funext y
-  have hy : HasFDerivAt e.symm ((L (e.symm y)).symm : E →L[𝕜] E) y :=
-    .of_local_left_inverse e.symm.continuous.continuousAt (hL (e.symm y))
-      (Filter.Eventually.of_forall e.apply_symm_apply)
-  rw [hy.fderiv, Function.comp_apply, Function.comp_apply, (hL _).fderiv,
-    ContinuousLinearMap.ringInverse_equiv, ContinuousLinearMap.inverse_equiv]
 
 /-- The bounds on the derivatives of the inverse of orders `1` to `j`, by induction on `j`. -/
 private theorem exists_norm_iteratedFDeriv_homeomorph_symm_le_aux (n : ℕ) (b M : ℝ) (j : ℕ) :

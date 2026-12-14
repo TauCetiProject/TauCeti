@@ -138,6 +138,14 @@ theorem hasFDerivAt_displacementIsotopy {h' : E →L[ℝ] E} (hh : HasFDerivAt h
       (ContinuousLinearMap.id ℝ E + ρ τ • (h' - ContinuousLinearMap.id ℝ E)) z :=
   (hasFDerivAt_id z).add ((hh.sub (hasFDerivAt_id z)).const_smul (ρ τ))
 
+/-- The differential of a slice of the displacement isotopy of a differentiable map is
+`z ↦ 1 + ρ τ • D(h - id) z`. -/
+theorem fderiv_displacementIsotopy (hh : Differentiable ℝ h) (τ : ℝ) :
+    fderiv ℝ (displacementIsotopy h ρ τ) = (fun _ ↦ 1) + ρ τ • fderiv ℝ fun z ↦ h z - z := by
+  funext z
+  rw [(hasFDerivAt_displacementIsotopy (hh z).hasFDerivAt).fderiv, Pi.add_apply, Pi.smul_apply,
+    fderiv_fun_sub (hh z) differentiableAt_fun_id, fderiv_fun_id, ContinuousLinearMap.one_def]
+
 /-- Each slice of the displacement isotopy is `C^n` when `h` is. -/
 theorem contDiff_displacementIsotopy_slice {n : WithTop ℕ∞} (hh : ContDiff ℝ n h) (τ : ℝ) :
     ContDiff ℝ n (displacementIsotopy h ρ τ) :=
