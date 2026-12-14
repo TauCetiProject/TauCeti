@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Diffeomorph.Annihilator
-public import TauCeti.Geometry.Manifold.Distribution.Coorientation.Pullback
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Annihilator.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -375,8 +375,9 @@ theorem annihilatorInclusion_annihilatorOpensDiffeomorph
     letI := (hD.comap_mfderiv_subtypeVal U).annihilatorFiberBundle hr
     letI := hD.annihilatorFiberBundle hr
     annihilatorInclusion I D (Fin r → 𝕜) (hD.annihilatorOpensDiffeomorph hr U z) =
-      openInclusion U (annihilatorInclusion I _ (Fin r → 𝕜) z) :=
-  annihilatorInclusion_mk_annihilatorOpensEquiv D z
+      openInclusion U (annihilatorInclusion I _ (Fin r → 𝕜) z) := by
+  rw [coe_annihilatorOpensDiffeomorph_apply]
+  exact annihilatorInclusion_mk_annihilatorOpensEquiv D z
 
 /-- The diffeomorphism `(D|_U)⁰ ≃ D⁰|_U` sends the zero covector over `x ∈ U` to the zero covector
 over `x`. -/
@@ -386,9 +387,8 @@ theorem annihilatorOpensDiffeomorph_zeroSection (x : U) :
     letI := hD.annihilatorFiberBundle hr
     (hD.annihilatorOpensDiffeomorph hr U (zeroSection (Fin r → 𝕜) _ x) :
         TotalSpace (Fin r → 𝕜) fun x : M ↦ annihilatorSpace I D x) =
-      zeroSection (Fin r → 𝕜) (fun x : M ↦ annihilatorSpace I D x) x :=
-  totalSpace_annihilatorSpace_ext rfl fun v ↦
-    DFunLike.congr_fun (congrArg Subtype.val (map_zero (annihilatorOpensEquiv D x))) v
+      zeroSection (Fin r → 𝕜) (fun x : M ↦ annihilatorSpace I D x) x := by
+  simp only [coe_annihilatorOpensDiffeomorph_apply, zeroSection, LinearEquiv.map_zero]
 
 /-- The diffeomorphism `(D|_U)⁰ ≃ D⁰|_U` sends a covector to zero exactly when it is zero. -/
 @[simp]
@@ -398,8 +398,9 @@ theorem annihilatorOpensDiffeomorph_snd_eq_zero_iff
     letI := (hD.comap_mfderiv_subtypeVal U).annihilatorFiberBundle hr
     letI := hD.annihilatorFiberBundle hr
     (hD.annihilatorOpensDiffeomorph hr U z :
-        TotalSpace (Fin r → 𝕜) fun x : M ↦ annihilatorSpace I D x).snd = 0 ↔ z.snd = 0 :=
-  (annihilatorOpensEquiv D z.proj).map_eq_zero_iff
+        TotalSpace (Fin r → 𝕜) fun x : M ↦ annihilatorSpace I D x).snd = 0 ↔ z.snd = 0 := by
+  rw [coe_annihilatorOpensDiffeomorph_apply]
+  exact (annihilatorOpensEquiv D z.proj).map_eq_zero_iff
 
 /-! ### Naturality under diffeomorphisms -/
 
@@ -434,14 +435,9 @@ theorem coe_annihilatorOpensDiffeomorph_annihilatorLift (Φ : M ≃ₘ⟮I, J⟯
         (hD'.comap_mfderiv_subtypeVal U') hr hr' z) :
         TotalSpace (Fin r → 𝕜) fun y : N ↦ annihilatorSpace J D' y) =
       Φ.annihilatorLift hΦD hD hD' hr hr' (hD.annihilatorOpensDiffeomorph hr U z) := by
-  have hΨD := mem_comap_mfderiv_subtypeVal_iff_of_comp_eq D hΦD hΨ
-  have hΨlift := congrFun (Ψ.coe_annihilatorLift hΨD (hD.comap_mfderiv_subtypeVal U)
-    (hD'.comap_mfderiv_subtypeVal U') hr hr') z
-  have hΦlift := congrFun (Φ.coe_annihilatorLift hΦD hD hD' hr hr')
-    (hD.annihilatorOpensDiffeomorph hr U z)
-  exact ((congrArg (fun w ↦ (hD'.annihilatorOpensDiffeomorph hr' U' w :
-      TotalSpace (Fin r → 𝕜) fun y : N ↦ annihilatorSpace J D' y)) hΨlift).trans
-    (Φ.annihilatorMap_mk_annihilatorOpensEquiv (Fin r → 𝕜) hΦD Ψ hΨ z).symm).trans hΦlift.symm
+  rw [Ψ.coe_annihilatorLift, Φ.coe_annihilatorLift, coe_annihilatorOpensDiffeomorph_apply,
+    coe_annihilatorOpensDiffeomorph_apply]
+  exact (Φ.annihilatorMap_mk_annihilatorOpensEquiv (Fin r → 𝕜) hΦD Ψ hΨ z).symm
 
 end Naturality
 
