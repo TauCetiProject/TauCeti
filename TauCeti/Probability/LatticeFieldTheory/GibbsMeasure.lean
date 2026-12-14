@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.LatticeFieldTheory.Admissible
 
 import TauCeti.Algebra.BigOperators.Sym
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -277,21 +278,12 @@ theorem partitionFunction_of_isEmpty [IsEmpty V] (J : Sym2 V → ℝ) (ρ : Meas
     partitionFunction J ρ = 1 := by
   simp [partitionFunction_def]
 
-omit [DecidableEq V] [DecidableEq W] in
-/-- Relabelling the sites along a bijection `e : W ≃ V` preserves the product measure. -/
-private theorem measurePreserving_comp_equiv [SigmaFinite ρ] (e : W ≃ V) :
-    MeasurePreserving (fun φ : V → ℝ ↦ φ ∘ e) (Measure.pi fun _ : V ↦ ρ)
-      (Measure.pi fun _ : W ↦ ρ) := by
-  have hcoe : ⇑(MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) e).symm = fun φ ↦ φ ∘ e := by
-    funext φ w
-    simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_symm_apply]
-  exact hcoe ▸ (measurePreserving_piCongrLeft (fun _ : V ↦ ρ) e).symm
-
 /-- Relabelling the sites along a bijection `e : W ≃ V` does not change the partition function. -/
-theorem partitionFunction_comp_equiv [SigmaFinite ρ] (e : W ≃ V) (J : Sym2 V → ℝ) :
+theorem partitionFunction_comp_equiv (e : W ≃ V) (J : Sym2 V → ℝ) :
     partitionFunction (J ∘ Sym2.map e) ρ = partitionFunction J ρ := by
-  rw [partitionFunction_def, partitionFunction_def,
-    ← (measurePreserving_comp_equiv e).lintegral_comp (by fun_prop)]
+  have hmp : MeasurePreserving (· ∘ e) (Measure.pi fun _ : V ↦ ρ) (Measure.pi fun _ : W ↦ ρ) :=
+    measurePreserving_pi_comp_equiv _ e
+  rw [partitionFunction_def, partitionFunction_def, ← hmp.lintegral_comp (by fun_prop)]
   simp_rw [hamiltonian_comp_equiv]
 
 /-! ### The Gibbs measure -/
@@ -400,9 +392,11 @@ theorem gibbsMeasure_of_isEmpty [IsEmpty V] (J : Sym2 V → ℝ) (ρ : Measure �
 
 /-- **Relabelling.** For a bijection `e : W ≃ V`, the image of the Gibbs measure on `V` under
 `φ ↦ φ ∘ e` is the Gibbs measure on `W` of the coupling `J ∘ Sym2.map e`. -/
-theorem gibbsMeasure_map_comp_equiv [SigmaFinite ρ] (e : W ≃ V) (J : Sym2 V → ℝ) :
+theorem gibbsMeasure_map_comp_equiv (e : W ≃ V) (J : Sym2 V → ℝ) :
     (gibbsMeasure J ρ).map (fun φ ↦ φ ∘ e) = gibbsMeasure (J ∘ Sym2.map e) ρ := by
-  rw [gibbsMeasure_def, gibbsMeasure_def, ← (measurePreserving_comp_equiv e).map_eq,
+  have hmp : MeasurePreserving (· ∘ e) (Measure.pi fun _ : V ↦ ρ) (Measure.pi fun _ : W ↦ ρ) :=
+    measurePreserving_pi_comp_equiv _ e
+  rw [gibbsMeasure_def, gibbsMeasure_def, ← hmp.map_eq,
     ← Measure.map_tilted _ (by fun_prop) (by fun_prop)]
   congr 2
   funext φ

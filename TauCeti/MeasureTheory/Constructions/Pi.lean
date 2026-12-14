@@ -133,6 +133,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 
 * `TauCeti.measurePreserving_pi_comp_embedding` — restricting a product assignment along an
   embedding is measure preserving;
+* `TauCeti.measurePreserving_pi_comp_equiv` — relabelling a product assignment along a bijection
+  is measure preserving;
 * `MeasureTheory.Measure.measurePreserving_finCons` — prepending a coordinate with `Fin.cons` is
   measure preserving;
 * `MeasureTheory.Measure.measurePreserving_finCons_prod` — prepending first coordinates to both
@@ -320,6 +322,23 @@ theorem measurePreserving_pi_comp_embedding {ι κ : Type*} [Fintype ι] [Fintyp
           simp [hrE]
       _ ≤ OuterMeasure.pi (fun j ↦ (μ j).toOuterMeasure) (r ⁻¹' A) := h _
       _ = Measure.pi μ (r ⁻¹' A) := by rw [Measure.pi, toMeasure_apply _ _ (hr hA)]
+
+/-- **Relabelling coordinates.** Relabelling a finite product assignment along a bijection
+`e : ι ≃ κ` of index types is measure preserving: `x ↦ fun i ↦ x (e i)` pushes the product measure
+`Measure.pi μ` forward to the product of the relabelled factors `μ (e i)`. The factors are
+arbitrary. -/
+theorem measurePreserving_pi_comp_equiv {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {α : κ → Type*} [∀ j, MeasurableSpace (α j)] (μ : ∀ j, Measure (α j)) (e : ι ≃ κ) :
+    MeasurePreserving (fun x : ∀ j, α j => fun i => x (e i))
+      (Measure.pi μ) (Measure.pi fun i => μ (e i)) := by
+  classical
+  -- Every coordinate lies in the range of `e`, so no factor is discarded.
+  have : IsEmpty {j // j ∉ range e.toEmbedding} := ⟨fun j ↦ j.property (by simp)⟩
+  have (j : {j // j ∉ range e.toEmbedding}) : SigmaFinite (μ j) := isEmptyElim j
+  have : IsProbabilityMeasure (Measure.pi fun j : {j // j ∉ range e.toEmbedding} ↦ μ j) := by
+    rw [Measure.pi_of_empty]
+    infer_instance
+  exact measurePreserving_pi_comp_embedding μ e.toEmbedding
 
 /-- **Prepending a coordinate.** `Fin.cons` carries the product of a measure `μ` on `α 0` with the
 product measure `Measure.pi ν` on `∀ i : Fin n, α i.succ` to the product measure
