@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.QueueingNetwork.Jackson.Basic
 public import TauCeti.LinearAlgebra.Matrix.Communication
 public import TauCeti.Data.Fin.Tuple.NatAntidiagonal
+public import TauCeti.Combinatorics.WeightedDigraph.OutLaplacian
 import TauCeti.Logic.Function.Update
 
 /-!
@@ -25,8 +26,9 @@ open migration process `TauCeti.Probability.jacksonRate` with no entries and no 
 
 * `TauCeti.Probability.closedRate lam φ n m`: the rate from `n` to `m`.
 * `TauCeti.Probability.ClosedState J N`: the states with `J` stations and `N` customers.
-* `TauCeti.Probability.closedGenerator lam φ N`: the generator on `ClosedState J N`, with the
-  rates off the diagonal and minus the row sums of the rates on it.
+* `TauCeti.Probability.closedGenerator lam φ N`: the generator on `ClosedState J N`, the
+  negative of the out-degree Laplacian `TauCeti.outLaplacian` of the rates: the rates off the
+  diagonal and minus the row sums of the rates on it.
 * `TauCeti.Probability.closedWeight α φ n`: the product weight
   `∏_j α j ^ n j / ∏_{r = 1}^{n j} φ j r`.
 * `TauCeti.Probability.normalizingConstant α φ N`: the sum `G(N)` of the product weights over
@@ -157,30 +159,30 @@ private theorem closedRate_eq_zero_of_notMem_of_mem (lam : Fin J → Fin J → �
   exact hn (Nat.update_update_sub_one_add_one_mem_antidiagonalTuple hm hkj.symm hk)
 
 /-- The **generator of a closed migration process** with `N` customers, on its finite state
-space: the rates off the diagonal, and minus the row sums of the rates on it. -/
+space: the negative of the out-degree Laplacian of the rates, so the rates off the diagonal, and
+minus the row sums of the rates on it. -/
 noncomputable def closedGenerator (lam : Fin J → Fin J → ℝ) (φ : Fin J → ℕ → ℝ) (N : ℕ) :
     Matrix (ClosedState J N) (ClosedState J N) ℝ :=
-  fun n m ↦ closedRate lam φ n m - if n = m then ∑ m' : ClosedState J N, closedRate lam φ n m'
-    else 0
+  -outLaplacian fun n m : ClosedState J N ↦ closedRate lam φ n m
 
 /-- The defining formula of `closedGenerator`. -/
-theorem closedGenerator_apply (lam : Fin J → Fin J → ℝ) (φ : Fin J → ℕ → ℝ) (N : ℕ)
-    (n m : ClosedState J N) :
-    closedGenerator lam φ N n m = closedRate lam φ n m -
-      if n = m then ∑ m' : ClosedState J N, closedRate lam φ n m' else 0 := (rfl)
+theorem closedGenerator_def (lam : Fin J → Fin J → ℝ) (φ : Fin J → ℕ → ℝ) (N : ℕ) :
+    closedGenerator lam φ N = -outLaplacian fun n m : ClosedState J N ↦ closedRate lam φ n m :=
+  (rfl)
 
 /-- Off the diagonal, the generator is the rate. -/
 @[simp]
 theorem closedGenerator_apply_of_ne (lam : Fin J → Fin J → ℝ) (φ : Fin J → ℕ → ℝ) {N : ℕ}
     {n m : ClosedState J N} (h : n ≠ m) : closedGenerator lam φ N n m = closedRate lam φ n m := by
-  rw [closedGenerator_apply, ite_eq_right h, sub_zero]
+  rw [closedGenerator_def, Matrix.neg_apply, outLaplacian_apply_of_ne _ h, neg_neg]
 
 /-- On the diagonal, the generator is minus the total rate of leaving the state. -/
 @[simp]
 theorem closedGenerator_apply_self (lam : Fin J → Fin J → ℝ) (φ : Fin J → ℕ → ℝ) {N : ℕ}
     (n : ClosedState J N) :
     closedGenerator lam φ N n n = -∑ m : ClosedState J N, closedRate lam φ n m := by
-  rw [closedGenerator_apply, ite_eq_left rfl, closedRate_self, zero_sub]
+  rw [closedGenerator_def, Matrix.neg_apply, outLaplacian_apply_self,
+    sum_erase (f := fun m : ClosedState J N ↦ closedRate lam φ n m) _ (closedRate_self lam φ n)]
 
 /-- For a Metzler routing matrix and nonnegative service rates, the generator of a closed
 migration process is a **Q-matrix**. -/
@@ -190,7 +192,8 @@ theorem isQMatrix_closedGenerator {lam : Fin J → Fin J → ℝ} (hlam : IsMetz
   refine ⟨isMetzler_iff.2 fun n m h ↦ ?_, fun n ↦ ?_⟩
   · rw [closedGenerator_apply_of_ne lam φ h]
     exact closedRate_nonneg hlam hφ n m
-  · simp [closedGenerator_apply, sum_sub_distrib]
+  · simp only [closedGenerator_def, Matrix.neg_apply, sum_neg_distrib, sum_outLaplacian_apply,
+      neg_zero]
 
 /-- If station `c` leads to station `b` for the routing matrix and the state `x` has a customer
 at `c`, then `x` leads, for the generator, to the state `y` with `y + e_c = x + e_b`: one customer
