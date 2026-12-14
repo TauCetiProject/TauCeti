@@ -184,6 +184,26 @@ lemma nonempty [IsWeakHomotopyEquivalence f] [Y.Nonempty] : X.Nonempty := by
 
 end IsWeakHomotopyEquivalence
 
+/-- The fibre map is a weak homotopy equivalence exactly when the pullback of the
+map over the base along the corresponding vertex is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_fiber_map_iff_overPullbackMap
+    {S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y} (hf : f ≫ q = p) (s : S _⦋0⦌) :
+    IsWeakHomotopyEquivalence (fiber.map f hf s) ↔
+      IsWeakHomotopyEquivalence ((Over.pullback (const s : Δ[0] ⟶ S)).map
+        (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
+  constructor
+  · intro h
+    have hc := IsWeakHomotopyEquivalence.comp (fiber.map f hf s)
+      (fiber.isPullback q s).isoPullback.hom
+    rw [fiber.map_isoPullback_hom] at hc
+    exact IsWeakHomotopyEquivalence.of_precomp (fiber.isPullback p s).isoPullback.hom _
+  · intro h
+    have : IsWeakHomotopyEquivalence
+        (fiber.map f hf s ≫ (fiber.isPullback q s).isoPullback.hom) := by
+      rw [fiber.map_isoPullback_hom]
+      infer_instance
+    exact IsWeakHomotopyEquivalence.of_postcomp _ (fiber.isPullback q s).isoPullback.hom
+
 /-- A section of a weak homotopy equivalence can be cancelled when testing whether a
 composite with an arbitrary target map is a weak homotopy equivalence. -/
 lemma isWeakHomotopyEquivalence_section_comp_iff {A B D : SSet.{u}} {s : A ⟶ B}

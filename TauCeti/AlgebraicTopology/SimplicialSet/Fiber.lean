@@ -274,6 +274,15 @@ lemma fiber.isPullback (q : X ⟶ Y) (y : Y _⦋0⦌) :
     (fun s m hm _ ↦ (cancel_mono (fiber q y).ι).1 (by
       simpa only [fiber.lift_ι] using hm)))
 
+/-- The pullback description of fibres is natural in maps over the base. -/
+@[reassoc]
+lemma fiber.map_isoPullback_hom {S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y}
+    (hf : f ≫ q = p) (s : S _⦋0⦌) :
+    fiber.map f hf s ≫ (fiber.isPullback q s).isoPullback.hom =
+      (fiber.isPullback p s).isoPullback.hom ≫ ((Over.pullback (const s : Δ[0] ⟶ S)).map
+        (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
+  apply pullback.hom_ext <;> simp
+
 /-- Restricting a map over `Y` to the fibres over a vertex is a base change. -/
 lemma fiber.isPullback_map {X' : SSet.{u}} {q : X ⟶ Y} {q' : X' ⟶ Y}
     (g : X ⟶ X') (hg : g ≫ q' = q) (y : Y _⦋0⦌) :

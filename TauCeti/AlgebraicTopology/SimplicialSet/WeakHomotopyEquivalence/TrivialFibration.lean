@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomotopyEquivalence
 public import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
-public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 import Mathlib.CategoryTheory.MorphismProperty.RetractArgument
 
 /-!
@@ -41,7 +40,7 @@ complexes with the maps which are weak homotopy equivalences.
 * `SSet.rlp_monomorphisms_iff_exists_homotopy_inverse`: the corresponding characterization.
 * `SSet.isWeakHomotopyEquivalence_of_rlp_monomorphisms`: a trivial fibration is a weak homotopy
   equivalence.
-* `SSet.isWeakHomotopyEquivalence_pullback_map_of_rlp_monomorphisms` compares maps
+* `SSet.isWeakHomotopyEquivalence_overPullbackMap_of_rlp_monomorphisms` compares maps
   over a base after arbitrary base change by cancelling trivial fibrations.
 * `SSet.rlp_monomorphisms_iff_isWeakHomotopyEquivalence`: a Kan fibration with target a Kan
   complex is a trivial fibration exactly when it is a weak homotopy equivalence.
@@ -140,7 +139,7 @@ theorem anodyneExtensions_iff_isWeakHomotopyEquivalence {A B : SSet.{u}} (i : A 
 /-- Suppose a map `f` over `S` lifts to a map `g` between trivial fibrations over its source
 and target. If `g` commutes with trivial fibrations to a common object over `S`, then `f`
 is a weak homotopy equivalence after any base change along `u`. -/
-theorem isWeakHomotopyEquivalence_pullback_map_of_rlp_monomorphisms
+theorem isWeakHomotopyEquivalence_overPullbackMap_of_rlp_monomorphisms
     {S K : SSet.{u}} {A B T U V : Over S} (f : U ⟶ V)
     (a : A ⟶ U) (b : B ⟶ V) (g : A ⟶ B) (k : B ⟶ T) (hg : g ≫ b = a ≫ f)
     (ha : (monomorphisms SSet.{u}).rlp a.left)
@@ -164,22 +163,5 @@ theorem isWeakHomotopyEquivalence_pullback_map_of_rlp_monomorphisms
     rw [← F.map_comp, ← hg, F.map_comp]
     infer_instance
   exact IsWeakHomotopyEquivalence.of_precomp (F.map a) (F.map f)
-
-/-- Transport a weak homotopy equivalence after base change along a vertex to the
-induced map between the corresponding fibre subcomplexes. -/
-theorem isWeakHomotopyEquivalence_fiber_map_of_pullback
-    {S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y} (hf : f ≫ q = p) (s : S _⦋0⦌)
-    (h : IsWeakHomotopyEquivalence ((Over.pullback (const s : Δ[0] ⟶ S)).map
-      (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left) :
-    IsWeakHomotopyEquivalence (fiber.map f hf s) := by
-  have comm : fiber.map f hf s ≫ (fiber.isPullback q s).isoPullback.hom =
-      (fiber.isPullback p s).isoPullback.hom ≫ ((Over.pullback (const s : Δ[0] ⟶ S)).map
-        (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
-    apply pullback.hom_ext <;> simp
-  have : IsWeakHomotopyEquivalence
-      (fiber.map f hf s ≫ (fiber.isPullback q s).isoPullback.hom) := by
-    rw [comm]
-    infer_instance
-  exact IsWeakHomotopyEquivalence.of_postcomp _ (fiber.isPullback q s).isoPullback.hom
 
 end SSet
