@@ -90,6 +90,7 @@ theorem mem_lp_iff (f : Lp E p μ) :
 
 /-- The class of an `Lᵖ` function lies in the target submodule exactly when the function takes
 values in the submodule almost everywhere. -/
+@[simp high]
 theorem toLp_mem_lp_iff {f : α → E} (hf : MemLp f p μ) :
     hf.toLp f ∈ S.lp p μ ↔ ∀ᵐ x ∂μ, f x ∈ S := by
   rw [mem_lp_iff]

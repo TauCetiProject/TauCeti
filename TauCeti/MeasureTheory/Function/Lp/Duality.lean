@@ -1067,11 +1067,10 @@ theorem AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le [Sigma
 be a linear subspace of `X⋆` that norms `X`, and let `q` and `q'` be Hölder conjugate. If an
 almost everywhere finitely strongly measurable `h` satisfies `‖∫ g x (h x) dμ‖ ≤ C ‖g‖_{q'}` for
 every integrable simple function `g` with values in `Y`, then `‖h‖_q ≤ C`, on an arbitrary
-measure space. The function `h` is not assumed to lie in `L^q`.
+measure space. The function `h` is not assumed to lie in `L^q`. This step was previously
+targeted by the closed Tau Ceti PR [#55120](https://github.com/TauCetiProject/TauCeti/pull/55120)
+by MatyMal, whose statement it follows.
 
-Such an `h` vanishes off a measurable set `t` on which `μ` is σ-finite, and a test function on
-`t` extends by zero to a test function on the whole space, so the σ-finite case
-`AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le` applies to `μ.restrict t`.
 Finite strong measurability cannot be weakened to strong measurability: if `μ` gives infinite
 measure to a measurable set with no measurable subset of finite positive measure, every integrable
 function vanishes almost everywhere on it, so the indicator of that set times a nonzero vector
@@ -1082,6 +1081,8 @@ theorem AEFinStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le
     (hC : ∀ g : SimpleFunc α (StrongDual 𝕜 X), (∀ x, g x ∈ Y) → Integrable g μ →
       ‖∫ x, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm g q' μ) :
     eLpNorm h q μ ≤ C := by
+  -- `h` vanishes off a measurable set `t` on which `μ` is σ-finite, so the σ-finite case
+  -- applies to `μ.restrict t`.
   obtain ⟨t, ht, hvan, hσ⟩ := hh.exists_set_sigmaFinite
   rw [← eLpNorm_restrict_eq_of_ae_compl_eq_zero ((ae_restrict_iff' ht.compl).1 hvan)]
   refine hh.aestronglyMeasurable.restrict.eLpNorm_le_of_forall_enorm_integral_apply_le hY
