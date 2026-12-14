@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.Etale.JacobianOpen
 
 /-!
@@ -258,7 +259,7 @@ theorem exists_refinement_isRoot (B : Neighbourhood R Ω)
   have hq_jac : IsUnit (MvPolynomial.aeval (fun _ : Unit ↦ a) (TauCeti.jacobian q)) := by
     have hpartial : MvPolynomial.pderiv () (q ()) =
         Polynomial.aeval (MvPolynomial.X ()) p.derivative := by
-      simp only [q, Derivation.map_aeval, MvPolynomial.pderiv_X_self, smul_eq_mul, mul_one]
+      simpa only [Function.iterate_one, q] using MvPolynomial.iterate_pderiv_aeval_X_self () 1 p
     rw [TauCeti.aeval_jacobian, Matrix.det_unique, Matrix.of_apply, hpartial, heval]
     exact hderiv
   let A := TauCeti.JacobianOpenAlgebra q

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.StrictHenselization.ResidueField
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # The strict henselization at a point of an affine scheme
@@ -76,12 +77,8 @@ theorem toTarget_surjective_of_residueField (p : Ideal R) [p.IsPrime]
   have hderiv : IsUnit (g.derivative.eval₂ B.point.toRingHom a) := by
     -- Separability of a means its minimal polynomial f is separable.
     have hcop := (Polynomial.separable_def f).mp (Algebra.IsSeparable.isSeparable K a)
-    -- Evaluating the Bézout identity at the root gives a unit in any target ring.
-    have h := hcop.map (aeval a).toRingHom
-    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, f, minpoly.aeval,
-      isCoprime_zero_left] at h
     rw [← eval_map, ← derivative_map, hmap, derivative_map, eval_map_algebraMap]
-    exact h
+    exact Polynomial.isUnit_aeval_of_isCoprime (minpoly.aeval K a) hcop
   obtain ⟨C, _, y, _, hy⟩ := B.exists_refinement_isRoot g a hroot hderiv
   exact ⟨stage R Ω C y, by rw [toTarget_stage_apply, hy]⟩
 
