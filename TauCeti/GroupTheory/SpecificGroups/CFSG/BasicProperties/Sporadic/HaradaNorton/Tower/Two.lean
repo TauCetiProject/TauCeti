@@ -484,12 +484,12 @@ private theorem prod_relWords : ∀ w ∈ relWords, (w.map (hnLetter ∘ letters
 /-- The letters of the enumeration are the letters whose generators are `a`, `b`. -/
 private theorem range_letters : Set.range letters = hnLetterGen ⁻¹' {0, 1} := by
   ext j
-  fin_cases j <;> simp [letters, hnLetterGen]
+  fin_cases j <;> simp [letters]
 
 /-- The word generating the subgroup denotes the element `a² b`. -/
 private theorem prod_subgroupWords : ∀ w ∈ subgroupWords,
     (w.map (hnLetter ∘ letters)).prod ∈ Subgroup.zpowers (hnGen 0 ^ 2 * hnGen 1) := by
-  simp [subgroupWords, letters, hnLetter, pow_two, mul_assoc]
+  simp [subgroupWords, letters, pow_two, mul_assoc]
 
 /-- **The cyclic subgroup `⟨a² b⟩` has nonzero relative index in `⟨a, b⟩`** in the presented group
 of `HN`: finitely many of its cosets meet `⟨a, b⟩`. -/

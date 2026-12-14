@@ -73,10 +73,36 @@ theorem closure_range_hnGen : Subgroup.closure (Set.range hnGen) = ⊤ := by
 /-- The nine letters in which the relators of the presented group of `HN` are written: the
 letters `0, …, 4` are the generators `a`, `b`, `c`, `d`, `t`, and the letters `5, …, 8` are the
 inverses of `a`, `b`, `c`, `t`. -/
-@[expose]
 def hnLetter : Fin 9 → hnPresentation.Group :=
   ![hnGen 0, hnGen 1, hnGen 2, hnGen 3, hnGen 4,
     (hnGen 0)⁻¹, (hnGen 1)⁻¹, (hnGen 2)⁻¹, (hnGen 4)⁻¹]
+
+/-- The letter `0` is the generator `a`. -/
+@[simp] theorem hnLetter_zero : hnLetter 0 = hnGen 0 := (rfl)
+
+/-- The letter `1` is the generator `b`. -/
+@[simp] theorem hnLetter_one : hnLetter 1 = hnGen 1 := (rfl)
+
+/-- The letter `2` is the generator `c`. -/
+@[simp] theorem hnLetter_two : hnLetter 2 = hnGen 2 := (rfl)
+
+/-- The letter `3` is the generator `d`. -/
+@[simp] theorem hnLetter_three : hnLetter 3 = hnGen 3 := (rfl)
+
+/-- The letter `4` is the generator `t`. -/
+@[simp] theorem hnLetter_four : hnLetter 4 = hnGen 4 := (rfl)
+
+/-- The letter `5` is the inverse of the generator `a`. -/
+@[simp] theorem hnLetter_five : hnLetter 5 = (hnGen 0)⁻¹ := (rfl)
+
+/-- The letter `6` is the inverse of the generator `b`. -/
+@[simp] theorem hnLetter_six : hnLetter 6 = (hnGen 1)⁻¹ := (rfl)
+
+/-- The letter `7` is the inverse of the generator `c`. -/
+@[simp] theorem hnLetter_seven : hnLetter 7 = (hnGen 2)⁻¹ := (rfl)
+
+/-- The letter `8` is the inverse of the generator `t`. -/
+@[simp] theorem hnLetter_eight : hnLetter 8 = (hnGen 4)⁻¹ := (rfl)
 
 /-- The relators of `TauCeti.Sporadic.hnPresentation` as words in the nine letters
 `TauCeti.Sporadic.hnLetter`. The first eight words are the products of a generator and its
@@ -106,36 +132,62 @@ theorem prod_map_hnLetter_eq_one : ∀ w ∈ hnRelatorWords, (w.map hnLetter).pr
   -- The generator `d` is an involution, so its inverse in the relator `[b, d]` is `d` itself.
   rw [inv_eq_of_mul_eq_one_right h11] at h13
   simp only [hnRelatorWords, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-    forall_eq, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, hnLetter,
-    Matrix.cons_val, hnGen_def]
+    forall_eq, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, hnLetter_zero,
+    hnLetter_one, hnLetter_two, hnLetter_three, hnLetter_four, hnLetter_five, hnLetter_six,
+    hnLetter_seven, hnLetter_eight, hnGen_def]
   exact ⟨mul_inv_cancel _, inv_mul_cancel _, mul_inv_cancel _, inv_mul_cancel _,
     mul_inv_cancel _, inv_mul_cancel _, mul_inv_cancel _, inv_mul_cancel _, h1, h2, h3, h4, h5,
     h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩
 
 /-- The fourth power of the generator `a` is trivial. -/
 theorem hnGen_zero_pow_four : hnGen 0 ^ 4 = 1 := by
-  simpa [hnLetter, pow_succ, mul_assoc] using prod_map_hnLetter_eq_one [0, 0, 0, 0] (by decide)
+  simpa [pow_succ, mul_assoc] using prod_map_hnLetter_eq_one [0, 0, 0, 0] (by decide)
 
 /-- The seventh power of the generator `b` is trivial. -/
 theorem hnGen_one_pow_seven : hnGen 1 ^ 7 = 1 := by
-  simpa [hnLetter, pow_succ, mul_assoc] using
-    prod_map_hnLetter_eq_one [1, 1, 1, 1, 1, 1, 1] (by decide)
+  simpa [pow_succ, mul_assoc] using prod_map_hnLetter_eq_one [1, 1, 1, 1, 1, 1, 1] (by decide)
 
 /-- The square of the generator `a` commutes with the generator `b`. -/
-theorem commute_hnGen_zero_sq_hnGen_one : Commute (hnGen 0 ^ 2) (hnGen 1) :=
-  (inv_mul_eq_one.1 (by
-    simpa [hnLetter, pow_succ, mul_assoc] using
-      prod_map_hnLetter_eq_one [5, 5, 6, 0, 0, 1] (by decide))).symm
+theorem commute_hnGen_zero_sq_hnGen_one : Commute (hnGen 0 ^ 2) (hnGen 1) := by
+  have h : hnGen 1 * hnGen 0 ^ 2 = hnGen 0 ^ 2 * hnGen 1 := inv_mul_eq_one.1 (by
+    simpa [pow_succ, mul_assoc] using prod_map_hnLetter_eq_one [5, 5, 6, 0, 0, 1] (by decide))
+  exact (commute_iff_eq _ _).2 h.symm
 
 /-- The generator that a letter denotes or inverts: the letters `0, …, 4` and `5, …, 8` have
 the generators `a`, `b`, `c`, `d`, `t` and `a`, `b`, `c`, `t`. -/
-@[expose]
 def hnLetterGen : Fin 9 → Fin 5 := ![0, 1, 2, 3, 4, 0, 1, 2, 4]
+
+/-- The letter `0` denotes the generator `a`. -/
+@[simp] theorem hnLetterGen_zero : hnLetterGen 0 = 0 := (rfl)
+
+/-- The letter `1` denotes the generator `b`. -/
+@[simp] theorem hnLetterGen_one : hnLetterGen 1 = 1 := (rfl)
+
+/-- The letter `2` denotes the generator `c`. -/
+@[simp] theorem hnLetterGen_two : hnLetterGen 2 = 2 := (rfl)
+
+/-- The letter `3` denotes the generator `d`. -/
+@[simp] theorem hnLetterGen_three : hnLetterGen 3 = 3 := (rfl)
+
+/-- The letter `4` denotes the generator `t`. -/
+@[simp] theorem hnLetterGen_four : hnLetterGen 4 = 4 := (rfl)
+
+/-- The letter `5` inverts the generator `a`. -/
+@[simp] theorem hnLetterGen_five : hnLetterGen 5 = 0 := (rfl)
+
+/-- The letter `6` inverts the generator `b`. -/
+@[simp] theorem hnLetterGen_six : hnLetterGen 6 = 1 := (rfl)
+
+/-- The letter `7` inverts the generator `c`. -/
+@[simp] theorem hnLetterGen_seven : hnLetterGen 7 = 2 := (rfl)
+
+/-- The letter `8` inverts the generator `t`. -/
+@[simp] theorem hnLetterGen_eight : hnLetterGen 8 = 4 := (rfl)
 
 /-- Each letter is its generator or the inverse of its generator. -/
 theorem hnLetter_eq_or_eq_inv (j : Fin 9) :
     hnLetter j = hnGen (hnLetterGen j) ∨ hnLetter j = (hnGen (hnLetterGen j))⁻¹ := by
-  fin_cases j <;> simp [hnLetter, hnLetterGen]
+  fin_cases j <;> simp
 
 /-- The letters whose generators lie in a set `s` generate the same subgroup of the presented
 group of `HN` as the generators in `s`. -/
@@ -149,7 +201,7 @@ theorem closure_hnLetter_image_preimage (s : Set (Fin 5)) :
   · rintro _ ⟨i, hi, rfl⟩
     -- The generator of index `i` is the letter of the same index.
     have h : hnLetterGen (i.castLE (by omega)) = i ∧ hnLetter (i.castLE (by omega)) = hnGen i := by
-      fin_cases i <;> simp [hnLetter, hnLetterGen]
+      fin_cases i <;> simp
     exact ⟨i.castLE (by omega), by rwa [Set.mem_preimage, h.1], h.2⟩
 
 end TauCeti.Sporadic

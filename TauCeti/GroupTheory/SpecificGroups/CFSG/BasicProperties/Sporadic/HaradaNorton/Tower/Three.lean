@@ -182,12 +182,12 @@ private theorem prod_relWords : ∀ w ∈ relWords, ((w.map letters).map hnLette
 /-- The letters of the enumeration are the letters whose generators are `a`, `b`, `c`. -/
 private theorem range_letters : Set.range letters = hnLetterGen ⁻¹' {0, 1, 2} := by
   ext j
-  fin_cases j <;> simp [letters, hnLetterGen]
+  fin_cases j <;> simp [letters]
 
 /-- The letters generating the subgroup are letters whose generators are `a`, `b`. -/
 private theorem letters_mem :
     ∀ w ∈ subgroupWords, ∀ t ∈ w, letters t ∈ hnLetterGen ⁻¹' {0, 1} := by
-  simp [subgroupWords, letters, hnLetterGen]
+  simp [subgroupWords, letters]
 
 /-- **The subgroup `⟨a, b⟩` has nonzero relative index in `⟨a, b, c⟩`** in the presented group of
 `HN`: finitely many of its cosets meet `⟨a, b, c⟩`. -/
