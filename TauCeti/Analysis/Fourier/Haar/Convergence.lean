@@ -14,7 +14,8 @@ import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
 
 The cancellative Haar coefficient at index `n + 1` is placed on the difference of its two
 children. On a Banach space with finite upper and lower real-sign randomized martingale
-bounds, this series converges unconditionally in Bochner `Lᵖ`. Its sum on a mean-zero input
+bounds, this series converges unconditionally in Bochner `Lᵖ` for finite `p ≥ 1`.
+Its sum on a mean-zero input
 has norm at most the product of those bounds times the input norm. No reflexivity assumption
 or almost-everywhere convergence is used in this construction.
 
@@ -49,6 +50,15 @@ theorem petermichlTermLp_ae_eq (n : ℕ) (z : E) :
       fun x ↦ (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • z :=
   MemLp.coeFn_toLp _
 
+/-- A finite sum of Petermichl terms is represented by the corresponding sum of child Haar
+differences multiplied by their vector coefficients. -/
+theorem sum_petermichlTermLp_ae_eq (s : Finset ℕ) (z : ℕ → E) :
+    (∑ n ∈ s, petermichlTermLp p n (z n)) =ᵐ[volume]
+      fun x ↦ ∑ n ∈ s, (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • z n := by
+  filter_upwards [Lp.coeFn_fun_finsetSum s (fun n ↦ petermichlTermLp p n (z n)),
+    ae_all_iff.mpr (fun n ↦ petermichlTermLp_ae_eq (p := p) n (z n))] with x hx h
+  exact hx.trans (Finset.sum_congr rfl fun n _ ↦ h n)
+
 /-- A zero coefficient gives a zero Petermichl term. -/
 @[simp]
 theorem petermichlTermLp_zero (n : ℕ) : petermichlTermLp p n (0 : E) = 0 := by
@@ -57,6 +67,38 @@ theorem petermichlTermLp_zero (n : ℕ) : petermichlTermLp p n (0 : E) = 0 := by
     with x hx hz
   rw [hx, hz]
   simp
+
+/-- Petermichl terms preserve addition of vector coefficients. -/
+@[simp]
+theorem petermichlTermLp_add (n : ℕ) (z w : E) :
+    petermichlTermLp p n (z + w) = petermichlTermLp p n z + petermichlTermLp p n w := by
+  apply Lp.ext
+  filter_upwards [petermichlTermLp_ae_eq (p := p) n (z + w),
+    petermichlTermLp_ae_eq (p := p) n z, petermichlTermLp_ae_eq (p := p) n w,
+    Lp.coeFn_add (petermichlTermLp p n z) (petermichlTermLp p n w)] with x hzw hz hw hadd
+  rw [hadd, Pi.add_apply, hzw, hz, hw, smul_add]
+
+/-- Petermichl terms preserve real scalar multiplication of vector coefficients. -/
+@[simp]
+theorem petermichlTermLp_smul (n : ℕ) (c : ℝ) (z : E) :
+    petermichlTermLp p n (c • z) = c • petermichlTermLp p n z := by
+  apply Lp.ext
+  filter_upwards [petermichlTermLp_ae_eq (p := p) n (c • z),
+    petermichlTermLp_ae_eq (p := p) n z, Lp.coeFn_smul c (petermichlTermLp p n z)]
+    with x hcz hz hsmul
+  rw [hsmul, Pi.smul_apply, hcz, hz, smul_comm]
+
+/-- Negating a vector coefficient negates its Petermichl term. -/
+@[simp]
+theorem petermichlTermLp_neg (n : ℕ) (z : E) :
+    petermichlTermLp p n (-z) = -petermichlTermLp p n z := by
+  simpa using petermichlTermLp_smul (p := p) n (-1) z
+
+/-- Petermichl terms preserve subtraction of vector coefficients. -/
+@[simp]
+theorem petermichlTermLp_sub (n : ℕ) (z w : E) :
+    petermichlTermLp p n (z - w) = petermichlTermLp p n z - petermichlTermLp p n w := by
+  simp [sub_eq_add_neg]
 
 variable [CompleteSpace E] [Fact (1 ≤ p)] {A B : ℝ≥0}
 
@@ -78,14 +120,7 @@ private theorem norm_sum_petermichlTermLp_le
     simp only [smul_ite, smul_zero, Finset.sum_ite_mem, Finset.inter_eq_right.mpr hs]
   simp_rw [hsum (fun n x ↦ haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x),
     hsum (fun n x ↦ haarFun (n + 1) x)] at hb
-  have hout : (∑ n ∈ s, petermichlTermLp p n (haarCoeff f (n + 1))) =ᵐ[volume]
-      fun x ↦ ∑ n ∈ s,
-        (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) •
-          haarCoeff f (n + 1) := by
-    filter_upwards [Lp.coeFn_fun_finsetSum s
-      (fun n ↦ petermichlTermLp p n (haarCoeff f (n + 1))), ae_all_iff.mpr
-      (fun n ↦ petermichlTermLp_ae_eq (p := p) n (haarCoeff f (n + 1)))] with x hx h
-    exact hx.trans (Finset.sum_congr rfl fun n _ ↦ h n)
+  have hout := sum_petermichlTermLp_ae_eq (p := p) s (fun n ↦ haarCoeff f (n + 1))
   have hin : (∑ n ∈ s, haarProjection ℝ E p (n + 1) f) =ᵐ[volume]
       fun x ↦ ∑ n ∈ s, haarFun (n + 1) x • haarCoeff f (n + 1) := by
     filter_upwards [Lp.coeFn_fun_finsetSum s
@@ -97,7 +132,8 @@ private theorem norm_sum_petermichlTermLp_le
     ENNReal.toReal_mono (by finiteness) hb
 
 /-- Finite upper and lower randomized martingale bounds imply unconditional convergence
-of the Petermichl shift of every Bochner `Lᵖ` input on the unit interval. The mean is ignored. -/
+of the Petermichl shift of every Bochner `Lᵖ` input on the unit interval for finite `p ≥ 1`.
+The mean is ignored. -/
 theorem summable_petermichlTermLp_haarCoeff
     (hA : UMD.RandomBound E false p A) (hB : UMD.RandomBound E true p B)
     (hp : p ≠ ∞) (f : Lp E p (volume : Measure I)) :
@@ -130,13 +166,8 @@ theorem norm_tsum_petermichlTermLp_haarCoeff_le
   have hsum (x : I) := Fin.sum_univ_eq_sum_range (fun n : ℕ ↦
     (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • haarCoeff f (n + 1)) N
   simp_rw [hsum] at hb
-  have he : (∑ n ∈ Finset.range N, petermichlTermLp p n (haarCoeff f (n + 1))) =ᵐ[volume]
-      fun x ↦ ∑ n ∈ Finset.range N,
-        (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • haarCoeff f (n + 1) := by
-    filter_upwards [Lp.coeFn_fun_finsetSum (Finset.range N)
-      (fun n ↦ petermichlTermLp p n (haarCoeff f (n + 1))), ae_all_iff.mpr
-      (fun n ↦ petermichlTermLp_ae_eq (p := p) n (haarCoeff f (n + 1)))] with x hx h
-    exact hx.trans (Finset.sum_congr rfl fun n _ ↦ h n)
+  have he := sum_petermichlTermLp_ae_eq (p := p) (Finset.range N)
+    (fun n ↦ haarCoeff f (n + 1))
   rw [← eLpNorm_congr_ae he] at hb
   simpa only [Lp.norm_def, ENNReal.toReal_mul, ENNReal.coe_toReal] using
     ENNReal.toReal_mono (by finiteness) hb
