@@ -55,13 +55,9 @@ theorem realPlaneDx_wedge_realPlaneDy_compContinuousLinearMap (q q' : ℝ × ℝ
     (A : (ℝ × ℝ) →L[ℝ] ℝ × ℝ) :
     ((realPlaneDx q').wedge (realPlaneDy q')).compContinuousLinearMap A =
       LinearMap.det (A : (ℝ × ℝ) →ₗ[ℝ] ℝ × ℝ) • (realPlaneDx q).wedge (realPlaneDy q) := by
-  ext v
-  -- Both sides are top-degree forms, so it suffices to compare their values on the standard basis.
-  rw [ContinuousAlternatingMap.apply_eq_det_mul _ (Module.Basis.finTwoProd ℝ),
-    ContinuousAlternatingMap.compContinuousLinearMap_apply_basis,
-    realPlaneDx_wedge_realPlaneDy_finTwoProd, _root_.smul_apply,
-    ContinuousAlternatingMap.apply_eq_det_mul _ (Module.Basis.finTwoProd ℝ) v,
-    realPlaneDx_wedge_realPlaneDy_finTwoProd, smul_eq_mul, mul_one, mul_one, mul_comm]
+  -- The constant forms `dx` and `dy` do not depend on the base point.
+  rw [realPlaneDx_eq_const, realPlaneDy_eq_const]
+  exact ContinuousAlternatingMap.compContinuousLinearMap_eq_det_smul (Module.Basis.finTwoProd ℝ) _ A
 
 /-- The coordinate one-form `x dy` on `ℝ × ℝ`. -/
 def realPlaneXDy (p : ℝ × ℝ) : (ℝ × ℝ) [⋀^Fin 1]→L[ℝ] ℝ :=
