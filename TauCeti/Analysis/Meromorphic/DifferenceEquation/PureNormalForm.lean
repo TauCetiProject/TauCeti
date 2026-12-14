@@ -36,7 +36,7 @@ modules, construct parameter-change isomorphisms `E(r, a, c₁) ≅ E(r, a, c₂
 public noncomputable section
 
 open CategoryTheory Limits MonoidalCategory TensorProduct ChangeOfRings TauCeti.FrobeniusModuleCat
-open scoped Matrix ChangeOfRings
+open scoped Matrix ChangeOfRings Fin.CommRing
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
@@ -108,7 +108,6 @@ def pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
 
 /-- Underlying `K`-linear identification
 `(pureNormalForm q r p hp a c).carrier ≃ₗ[K] Ramified 𝕜 r`. -/
-@[expose]
 def pureNormalFormCarrierEquiv (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q) (a : ℤ)
     (c : 𝕜ˣ) :
     (pureNormalForm q r p hp a c).carrier ≃ₗ[K] Ramified 𝕜 r :=
@@ -149,7 +148,6 @@ section CompleteBase
 variable [CompleteSpace 𝕜]
 
 /-- The standard `K`-basis `1, u, ..., u^(r-1)` of `pureNormalForm q r p hp a c`. -/
-@[expose]
 def pureNormalFormBasis (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ) :
     Module.Basis (Fin r) K (pureNormalForm q r p hp a c).carrier :=
   (Ramified.basis 𝕜 r).map (pureNormalFormCarrierEquiv q r p hp a c).symm
@@ -177,65 +175,54 @@ theorem finrank_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r
     Module.finrank K (pureNormalForm q r p hp a c).carrier = (r : ℕ) := by
   rw [Module.finrank_eq_card_basis (pureNormalFormBasis q r p hp a c), Fintype.card_fin]
 
-/-- The permutation of `Fin r` given by adding `a mod r`. -/
-@[expose]
-def shiftModPerm (r : ℕ+) (a : ℤ) : Equiv.Perm (Fin r) :=
-  haveI : NeZero (r : ℕ) := ⟨r.ne_zero⟩
-  Equiv.addLeft ⟨(a % (r : ℤ)).toNat, by
-    have hr : (0 : ℤ) < (r : ℕ) := Int.natCast_pos.mpr r.pos
-    have _ := Int.emod_lt_of_pos a hr
-    omega⟩
-
-/-- The integer value of `shiftModPerm r a j` is `(a + j) % r`. -/
-theorem val_shiftModPerm (r : ℕ+) (a : ℤ) (j : Fin r) :
-    ((shiftModPerm r a j : ℕ) : ℤ) = (a + (j : ℤ)) % (r : ℤ) := by
-  have hr : (0 : ℤ) < (r : ℕ) := Int.natCast_pos.mpr r.pos
-  rw [shiftModPerm, Equiv.coe_addLeft, Fin.val_add, Int.natCast_emod, Nat.cast_add,
-    Int.toNat_of_nonneg (Int.emod_nonneg a hr.ne'), Int.emod_add_emod]
-
 /-- Action of the Frobenius operator of `E(r, a, c)` on `pureNormalFormBasis`. -/
 theorem frobenius_pureNormalFormBasis (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
     (a : ℤ) (c : 𝕜ˣ) (j : Fin r) :
     (pureNormalForm q r p hp a c).frobenius (pureNormalFormBasis q r p hp a c j) =
       (((c⁻¹ * p ^ (j : ℕ) : 𝕜ˣ) : 𝕜) • coordinate (0 : 𝕜) ^ ((a + (j : ℤ)) / (r : ℤ))) •
-        pureNormalFormBasis q r p hp a c (shiftModPerm r a j) := by
+        pureNormalFormBasis q r p hp a c (Equiv.addLeft (a : Fin r) j) := by
   apply (pureNormalFormCarrierEquiv q r p hp a c).injective
   rw [pureNormalFormCarrierEquiv_frobenius, map_smul,
     pureNormalFormCarrierEquiv_pureNormalFormBasis,
     pureNormalFormCarrierEquiv_pureNormalFormBasis, ramifiedRankOne_frobenius]
   have hu : Ramified.parameter 𝕜 r ^ (a + (j : ℤ)) =
       algebraMap K (Ramified 𝕜 r) (coordinate (0 : 𝕜) ^ ((a + (j : ℤ)) / (r : ℤ))) *
-        Ramified.parameter 𝕜 r ^ (shiftModPerm r a j : ℕ) := by
-    conv_lhs => rw [show a + (j : ℤ) = ((r : ℕ) : ℤ) * ((a + (j : ℤ)) / (r : ℤ)) +
-      ((shiftModPerm r a j : ℕ) : ℤ) from
-      by rw [val_shiftModPerm]; exact (Int.mul_ediv_add_emod _ _).symm]
+        Ramified.parameter 𝕜 r ^ (Equiv.addLeft (a : Fin r) j : ℕ) := by
+    have hrem : ((Equiv.addLeft (a : Fin r) j : ℕ) : ℤ) = (a + (j : ℤ)) % (r : ℤ) := by
+      rw [Equiv.coe_addLeft, Fin.val_add, Int.natCast_emod, Nat.cast_add, Fin.val_intCast,
+        Int.toNat_of_nonneg (Int.emod_nonneg a (Int.natCast_ne_zero.mpr r.ne_zero)),
+        Int.emod_add_emod]
+    have hdiv : a + (j : ℤ) = (r : ℤ) * ((a + (j : ℤ)) / (r : ℤ)) +
+        ((Equiv.addLeft (a : Fin r) j : ℕ) : ℤ) := by
+      rw [hrem, Int.mul_ediv_add_emod]
+    conv_lhs => rw [hdiv]
     rw [zpow_add₀ (Ramified.parameter_ne_zero 𝕜 r), zpow_mul, zpow_natCast,
       Ramified.parameter_pow, ← map_zpow₀, zpow_natCast]
-  rw [map_pow, Ramified.rescale_parameter, mul_pow, ← map_pow, ← map_pow,
-    show algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K (c⁻¹ : 𝕜ˣ)) * Ramified.parameter 𝕜 r ^ a *
-        (algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K ((p : 𝕜) ^ (j : ℕ))) *
-          Ramified.parameter 𝕜 r ^ (j : ℕ)) =
-      algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K (c⁻¹ * p ^ (j : ℕ) : 𝕜ˣ)) *
-        Ramified.parameter 𝕜 r ^ (a + (j : ℤ)) by
-      rw [zpow_add₀ (Ramified.parameter_ne_zero 𝕜 r), zpow_natCast, Units.val_mul,
-        Units.val_pow_eq_pow_val, map_mul, map_mul]
-      ring,
-    hu, Algebra.smul_def, Algebra.smul_def, map_mul]
-  ring
+  rw [← zpow_natCast (Ramified.parameter 𝕜 r) (j : ℕ), Ramified.rescale_parameter_zpow]
+  simp only [Units.val_mul, Units.val_pow_eq_pow_val, Algebra.smul_def, map_mul, map_pow,
+    zpow_natCast]
+  rw [← zpow_natCast (Ramified.parameter 𝕜 r) (j : ℕ)]
+  calc
+    _ = algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K (c⁻¹ : 𝕜ˣ)) *
+        (algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K (p : 𝕜))) ^ (j : ℕ) *
+        (Ramified.parameter 𝕜 r ^ a * Ramified.parameter 𝕜 r ^ (j : ℤ)) := by ring
+    _ = _ := by
+      rw [← zpow_add₀ (Ramified.parameter_ne_zero 𝕜 r), hu]
+      ring
 
 private theorem det_inv_systemMatrix_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
     (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ) :
     ((((((pureNormalForm q r p hp a c).systemMatrix
         (pureNormalFormBasis q r p hp a c))⁻¹ : GL (Fin r) K) :
           Matrix (Fin r) (Fin r) K).det)) =
-      Equiv.Perm.sign (shiftModPerm r a) • ∏ j : Fin r,
+      Equiv.Perm.sign (Equiv.addLeft (a : Fin r)) • ∏ j : Fin r,
         (((c⁻¹ * p ^ (j : ℕ) : 𝕜ˣ) : 𝕜) • coordinate 0 ^ ((a + (j : ℤ)) / (r : ℤ))) := by
   let M := pureNormalForm q r p hp a c
   let b := pureNormalFormBasis q r p hp a c
   let w : Fin r → K := fun j ↦
     ((c⁻¹ * p ^ (j : ℕ) : 𝕜ˣ) : 𝕜) • coordinate 0 ^ ((a + (j : ℤ)) / (r : ℤ))
   have hinv : ∀ i j, (((M.systemMatrix b)⁻¹ : GL (Fin r) K) : Matrix (Fin r) (Fin r) K) i j =
-      if i = shiftModPerm r a j then w j else 0 := fun i j ↦ by
+      if i = Equiv.addLeft (a : Fin r) j then w j else 0 := fun i j ↦ by
     have hc := congrArg (b.coord i)
       ((M.frobenius_basis b j).symm.trans (frobenius_pureNormalFormBasis q r p hp a c j))
     rw [map_sum] at hc
@@ -245,16 +232,16 @@ private theorem det_inv_systemMatrix_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p :
       eq_comm] at hc
     exact hc
   rw [Matrix.det_apply]
-  refine (Finset.sum_eq_single (shiftModPerm r a) (fun τ _ hτ ↦ ?_)
+  refine (Finset.sum_eq_single (Equiv.addLeft (a : Fin r)) (fun τ _ hτ ↦ ?_)
     (fun h ↦ absurd (Finset.mem_univ _) h)).trans ?_
-  · obtain ⟨j, hj⟩ : ∃ j, τ j ≠ shiftModPerm r a j := by
+  · obtain ⟨j, hj⟩ : ∃ j, τ j ≠ Equiv.addLeft (a : Fin r) j := by
       by_contra hall
       push Not at hall
       exact hτ (Equiv.ext hall)
     rw [Finset.prod_eq_zero (Finset.mem_univ j)
       (by rw [hinv]; exact ite_eq_right_iff.mpr fun h ↦ absurd h hj), smul_zero]
-  · exact congrArg (Equiv.Perm.sign (shiftModPerm r a) • ·) <| Finset.prod_congr rfl fun j _ ↦
-      by rw [hinv]; exact ite_eq_left_iff.mpr fun h ↦ absurd rfl h
+  · apply congrArg (Equiv.Perm.sign (Equiv.addLeft (a : Fin r)) • ·)
+    exact Finset.prod_congr rfl fun j _ ↦ by rw [hinv, ite_eq_left rfl]
 
 /-- The determinant of the system matrix (the matrix `A` of `Y(qz) = A Y(z)` in
 `pureNormalFormBasis`) of `E(r, a, c)` has meromorphic order `-a`. -/
@@ -268,8 +255,8 @@ theorem order_det_systemMatrix_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜�
   have hord_inv : order ((A⁻¹ : GL (Fin r) K) : Matrix (Fin r) (Fin r) K).det = a := by
     rw [det_inv_systemMatrix_pureNormalForm q r p hp a c]
     obtain ⟨s, hs, hseq⟩ : ∃ s : 𝕜, s ≠ 0 ∧
-        Equiv.Perm.sign (shiftModPerm r a) • ∏ j : Fin r, w j = s • ∏ j : Fin r, w j := by
-      rcases Int.units_eq_one_or (Equiv.Perm.sign (shiftModPerm r a)) with h | h
+        Equiv.Perm.sign (Equiv.addLeft (a : Fin r)) • ∏ j : Fin r, w j = s • ∏ j : Fin r, w j := by
+      rcases Int.units_eq_one_or (Equiv.Perm.sign (Equiv.addLeft (a : Fin r))) with h | h
       · exact ⟨1, one_ne_zero, by simp [h]⟩
       · exact ⟨-1, neg_ne_zero.mpr one_ne_zero, by simp [h]⟩
     rw [hseq, order_smul_of_ne_zero hs, order_prod]
@@ -291,97 +278,12 @@ theorem order_det_systemMatrix_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜�
     exact congrArg ((↑) : ℤ → WithTop ℤ) <| eq_neg_of_add_eq_zero_left <|
       WithTop.coe_inj.mp (by simpa [WithTop.coe_add] using hadd)
 
-private def ramifiedDualPairing (r : ℕ+) :
-    Ramified 𝕜 r →ₗ[K] Module.Dual K (Ramified 𝕜 r) where
-  toFun x := ((Ramified.basis 𝕜 r).coord 0).comp (LinearMap.mulLeft K x)
-  map_add' _ _ := by ext y; simp [add_mul]
-  map_smul' _ _ := by ext y; simp
-
-private theorem fin_add_shift_eq_zero_or_eq_iff (r : ℕ+) (i t : Fin r) :
-    let j : ℕ := if (i : ℕ) = 0 then 0 else (r : ℕ) - i
-    ((t : ℕ) + j = 0 ∨ (t : ℕ) + j = r) ↔ t = i := by
-  intro j
-  have ht := t.isLt
-  have hi := i.isLt
-  constructor
-  · rintro (h0 | hr)
-    · apply Fin.ext
-      dsimp only [j] at h0
-      split_ifs at h0 with hi0 <;> omega
-    · apply Fin.ext
-      dsimp only [j] at hr
-      split_ifs at hr with hi0 <;> omega
-  · rintro rfl
-    by_cases ht0 : (t : ℕ) = 0
-    · left
-      simp only [j, ht0, ↓reduceIte]
-    · right
-      simp only [j, ht0, ↓reduceIte]
-      omega
-
-private theorem ramifiedDualPairing_injective (r : ℕ+) :
-    Function.Injective (ramifiedDualPairing (𝕜 := 𝕜) r) :=
-  (injective_iff_map_eq_zero _).mpr fun x hx ↦ (Ramified.basis 𝕜 r).ext_elem fun i ↦ by
-    let b := Ramified.basis 𝕜 r
-    let j : Fin r := ⟨if (i : ℕ) = 0 then 0 else r - i, by split_ifs <;> omega⟩
-    have h0 : b.coord 0 (x * b j) = 0 := LinearMap.congr_fun hx (b j)
-    rw [← b.sum_repr x] at h0
-    dsimp only [b] at h0
-    simp only [Finset.sum_mul, smul_mul_assoc, map_sum, map_smul, smul_eq_mul,
-      Ramified.basis_coord_zero_mul_basis] at h0
-    have huniq : ∀ t : Fin r, (if (t : ℕ) + (j : ℕ) = 0 then (1 : K)
-        else if (t : ℕ) + (j : ℕ) = r then coordinate 0 else 0) ≠ 0 ↔ t = i := by
-      intro t
-      have hiff := fin_add_shift_eq_zero_or_eq_iff r i t
-      constructor
-      · intro hne
-        by_cases h0 : (t : ℕ) + (j : ℕ) = 0
-        · exact hiff.mp (Or.inl h0)
-        · by_cases hr : (t : ℕ) + (j : ℕ) = r
-          · exact hiff.mp (Or.inr hr)
-          · simp only [h0, hr, ↓reduceIte, ne_eq, not_true_eq_false] at hne
-      · rintro rfl
-        rcases hiff.mpr rfl with h0 | hr
-        · have hj0 : (t : ℕ) + (j : ℕ) = 0 := h0
-          rw [show (if (t : ℕ) + (j : ℕ) = 0 then (1 : K)
-              else if (t : ℕ) + (j : ℕ) = r then coordinate 0 else 0) = 1 from by simp [hj0]]
-          exact one_ne_zero
-        · have hjr : (t : ℕ) + (j : ℕ) = r := hr
-          rw [show (if (t : ℕ) + (j : ℕ) = 0 then (1 : K)
-              else if (t : ℕ) + (j : ℕ) = r then coordinate 0 else 0) = coordinate 0 from by
-            have : (t : ℕ) + (j : ℕ) ≠ 0 := by
-              have := r.pos
-              dsimp only [j] at hjr ⊢
-              omega
-            simp [hjr]]
-          exact coordinate_ne_zero 0
-    rw [Finset.sum_eq_single i (fun t _ ht ↦ by
-      rw [show (if (t : ℕ) + (j : ℕ) = 0 then (1 : K)
-          else if (t : ℕ) + (j : ℕ) = r then coordinate 0 else 0) = 0 from
-        by_contra fun hc ↦ ht ((huniq t).mp hc), mul_zero])
-      (fun hi ↦ absurd (Finset.mem_univ i) hi)] at h0
-    exact (mul_eq_zero.mp h0).elim (fun hx0 ↦ by simpa [b] using hx0)
-      fun hnz ↦ absurd hnz ((huniq i).mpr rfl)
-
-private def ramifiedDualEquiv (r : ℕ+) :
-    Ramified 𝕜 r ≃ₗ[K] Module.Dual K (Ramified 𝕜 r) :=
-  haveI : Module.Finite K (Ramified 𝕜 r) := Module.Finite.of_basis (Ramified.basis 𝕜 r)
-  have hinj := ramifiedDualPairing_injective (𝕜 := 𝕜) r
-  LinearEquiv.ofBijective (ramifiedDualPairing r) ⟨hinj,
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank Subspace.dual_finrank_eq.symm).mp
-      hinj⟩
-
-@[simp]
-private theorem ramifiedDualEquiv_apply (r : ℕ+) (x y : Ramified 𝕜 r) :
-    ramifiedDualEquiv r x y = (Ramified.basis 𝕜 r).coord 0 (x * y) :=
-  rfl
-
 private def pureNormalFormDualEquiv (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
     (a : ℤ) (c : 𝕜ˣ) :
     (pureNormalForm q r p hp (-a) c⁻¹).carrier ≃ₗ[K]
       Module.Dual K (pureNormalForm q r p hp a c).carrier :=
   (pureNormalFormCarrierEquiv q r p hp (-a) c⁻¹).trans
-    ((ramifiedDualEquiv (𝕜 := 𝕜) r).trans
+    ((Ramified.dualEquiv 𝕜 r).trans
       (pureNormalFormCarrierEquiv q r p hp a c).dualMap)
 
 private theorem pureNormalFormDualEquiv_apply (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
@@ -391,8 +293,9 @@ private theorem pureNormalFormDualEquiv_apply (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜�
     pureNormalFormDualEquiv q r p hp a c m y =
       (Ramified.basis 𝕜 r).coord 0
         (pureNormalFormCarrierEquiv q r p hp (-a) c⁻¹ m *
-          pureNormalFormCarrierEquiv q r p hp a c y) :=
-  rfl
+          pureNormalFormCarrierEquiv q r p hp a c y) := by
+  simp only [pureNormalFormDualEquiv, LinearEquiv.trans_apply, LinearEquiv.dualMap_apply,
+    Ramified.dualEquiv_apply]
 
 private def pureNormalFormDualCarrierIso (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
     (a : ℤ) (c : 𝕜ˣ) :
@@ -535,38 +438,29 @@ private theorem extendScalarsPureNormalFormOne_leftInv (q : 𝕜ˣ) (r : ℕ+) (
     have htm : (1 : Ramified 𝕜 r) ⊗ₜ[K, f] v =
         f (e1 v) • ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] e1.symm 1) := by
       have hv : v = e1 v • e1.symm 1 := e1.injective (by simp)
-      have h1 : (1 : Ramified 𝕜 r) ⊗ₜ[K, f] v =
-          (1 : Ramified 𝕜 r) ⊗ₜ[K, f] (e1 v • e1.symm 1) :=
-        congrArg ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] ·) hv
-      have h2 : (1 : Ramified 𝕜 r) ⊗ₜ[K, f] (e1 v • e1.symm 1) =
-          (e1 v • (1 : Ramified 𝕜 r)) ⊗ₜ[K, f] e1.symm 1 :=
-        (TensorProduct.smul_tmul _ _ _).symm
-      have h3 : (e1 v • (1 : Ramified 𝕜 r)) ⊗ₜ[K, f] e1.symm 1 =
-          f (e1 v) • ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] e1.symm 1) := by
-        rw [Algebra.smul_def, mul_one]
-        exact (ModuleCat.ExtendScalars.smul_one_tmul f (f (e1 v)) (e1.symm 1)).symm
-      exact h1.trans (h2.trans h3)
-    have hkey : s' ⊗ₜ[K, f] v = (s' * f (e1 v)) • ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] e1.symm 1) :=
-      (ModuleCat.ExtendScalars.smul_one_tmul f s' v).symm.trans
-        ((congrArg (s' • ·) htm).trans (smul_smul s' (f (e1 v)) _))
-    have hstep1 : gLin (ψ.hom.f (s' ⊗ₜ[K, f] v)) =
-        gLin (ψ.hom.f ((s' * f (e1 v)) • ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] e1.symm 1))) :=
-      congrArg (fun u ↦ gLin (ψ.hom.f u)) hkey
-    have hstep2 : gLin (ψ.hom.f ((s' * f (e1 v)) • ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] e1.symm 1))) =
-        (s' * f (e1 v)) • gLin (ψ.hom.f ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] e1.symm 1)) :=
-      (congrArg gLin (map_smul ψ.hom.f.hom (s' * f (e1 v)) _)).trans
-        (map_smul gLin (s' * f (e1 v)) _)
-    have hstep3 : (s' * f (e1 v)) • gLin (ψ.hom.f ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] e1.symm 1)) =
-        (s' * f (e1 v)) • ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] e1.symm 1) := by
-      rw [h1, LinearMap.toSpanSingleton_apply, one_smul]
-    exact hstep1.trans (hstep2.trans (hstep3.trans hkey.symm))
+      calc
+        (1 : Ramified 𝕜 r) ⊗ₜ[K, f] v = (1 : Ramified 𝕜 r) ⊗ₜ[K, f] (e1 v • e1.symm 1) :=
+          congrArg ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] ·) hv
+        _ = (e1 v • (1 : Ramified 𝕜 r)) ⊗ₜ[K, f] e1.symm 1 :=
+          (TensorProduct.smul_tmul _ _ _).symm
+        _ = _ := by
+          rw [Algebra.smul_def, mul_one]
+          exact (ModuleCat.ExtendScalars.smul_one_tmul f (f (e1 v)) (e1.symm 1)).symm
+    have hkey : s' ⊗ₜ[K, f] v = (s' * f (e1 v)) • ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] e1.symm 1) := by
+      calc
+        s' ⊗ₜ[K, f] v = s' • ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] v) :=
+          (ModuleCat.ExtendScalars.smul_one_tmul f s' v).symm
+        _ = _ := (congrArg (s' • ·) htm).trans (smul_smul s' (f (e1 v)) _)
+    -- Use the ordinary scalar-extension carrier to rewrite both occurrences of the tensor.
+    change gLin (ψ.hom.f (s' ⊗ₜ[K, f] v)) = s' ⊗ₜ[K, f] v
+    erw [hkey, map_smul, map_smul, h1, LinearMap.toSpanSingleton_apply, one_smul]
   | add x y hx hy => exact (AddMonoidHom.eqLocusM (gLin.comp ψ.hom.f.hom).toAddMonoidHom
       (AddMonoidHom.id _)).add_mem hx hy
 
 private theorem extendScalarsPureNormalFormOne_adj_apply_one_tmul (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
     (hp : p ^ (r : ℕ) = q) (b : ℤ) (d : 𝕜ˣ)
     (v : (pureNormalForm q 1 q (by simp) b d).carrier) :
-    (((extendScalarsRestrictScalarsAdj (algebraMap K (Ramified 𝕜 r))
+    (((extendRestrictScalarsAdj (algebraMap K (Ramified 𝕜 r))
         (Ramified.algebraMap_comp_rescale 𝕜 r p hp)).homEquiv _ _).symm
       (extendScalarsPureNormalFormOneHom q r p hp b d)).hom.f
         ((1 : Ramified 𝕜 r) ⊗ₜ[K, algebraMap K (Ramified 𝕜 r)] v) =
@@ -575,7 +469,7 @@ private theorem extendScalarsPureNormalFormOne_adj_apply_one_tmul (q : 𝕜ˣ) (
   let h := Ramified.algebraMap_comp_rescale 𝕜 r p hp
   let e1 := pureNormalFormOneCarrierEquiv q b d
   let e2 := pureNormalFormCarrierEquiv q r p hp ((r : ℤ) * b) d
-  have h1 := extendScalarsRestrictScalarsAdj_homEquiv_symm_apply_one_tmul f h
+  have h1 := extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul f h
     (pureNormalForm q 1 q (by simp) b d) (ramifiedRankOne r p ((r : ℤ) * b) d)
     (extendScalarsPureNormalFormOneHom q r p hp b d) v
   have h2 := (pureNormalFormCarrierEquiv_apply_eq q r p hp ((r : ℤ) * b) d
@@ -585,23 +479,22 @@ private theorem extendScalarsPureNormalFormOne_adj_apply_one_tmul (q : 𝕜ˣ) (
     exact e2.apply_symm_apply _
   exact h1.trans (h2.trans h3)
 
-private def extendScalarsPureNormalFormOne (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
-    (b : ℤ) (d : 𝕜ˣ) :
-    (extendScalars (algebraMap K (Ramified 𝕜 r))
-        (Ramified.algebraMap_comp_rescale 𝕜 r p hp)).obj (pureNormalForm q 1 q (by simp) b d) ≅
-      ramifiedRankOne r p ((r : ℤ) * b) d := by
-  let f := algebraMap K (Ramified 𝕜 r)
-  let h := Ramified.algebraMap_comp_rescale 𝕜 r p hp
-  let h1q : q ^ ((1 : ℕ+) : ℕ) = q := by simp
+private theorem isIso_extendScalarsPureNormalFormOne (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
+    (hp : p ^ (r : ℕ) = q) (b : ℤ) (d : 𝕜ˣ) :
+    let f := algebraMap K (Ramified 𝕜 r)
+    let h := Ramified.algebraMap_comp_rescale 𝕜 r p hp
+    let ψ := ((extendRestrictScalarsAdj f h).homEquiv _ _).symm
+      (extendScalarsPureNormalFormOneHom q r p hp b d)
+    IsIso ψ := by
+  intro f h ψ
   let e1 := pureNormalFormOneCarrierEquiv q b d
-  let ψ := ((extendScalarsRestrictScalarsAdj f h).homEquiv
-    (pureNormalForm q 1 q h1q b d) (ramifiedRankOne r p ((r : ℤ) * b) d)).symm
-    (extendScalarsPureNormalFormOneHom q r p hp b d)
   have h1 : ψ.hom.f ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] e1.symm 1) = (1 : Ramified 𝕜 r) := by
-    have hm := extendScalarsPureNormalFormOne_adj_apply_one_tmul q r p hp b d (e1.symm 1)
-    simpa [ψ, e1] using hm
+    calc
+      _ = f (e1 (e1.symm 1)) :=
+        extendScalarsPureNormalFormOne_adj_apply_one_tmul q r p hp b d (e1.symm 1)
+      _ = 1 := by rw [LinearEquiv.apply_symm_apply, map_one]
   let gLin : (ramifiedRankOne r p ((r : ℤ) * b) d).carrier →ₗ[Ramified 𝕜 r]
-      ((extendScalars f h).obj (pureNormalForm q 1 q h1q b d)).carrier :=
+      ((extendScalars f h).obj (pureNormalForm q 1 q (by simp) b d)).carrier :=
     LinearMap.toSpanSingleton (Ramified 𝕜 r) _ ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] e1.symm 1)
   have hleft := extendScalarsPureNormalFormOne_leftInv q r p hp b d ψ h1
   have : IsIso ψ.hom.f := (ConcreteCategory.isIso_iff_bijective ψ.hom.f).mpr
@@ -610,8 +503,19 @@ private def extendScalarsPureNormalFormOne (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) 
       ⟨gLin s, (congrArg ψ.hom.f (LinearMap.toSpanSingleton_apply (Ramified 𝕜 r) _ _ s)).trans <|
         (map_smul ψ.hom.f.hom s _).trans <| (congrArg (s • ·) h1).trans (mul_one s)⟩⟩
   have : IsIso ((FrobeniusModuleCat.forget _).map ψ) := inferInstanceAs (IsIso ψ.hom.f)
-  have : IsIso ψ := isIso_of_reflects_iso ψ (FrobeniusModuleCat.forget _)
-  exact asIso ψ
+  exact isIso_of_reflects_iso ψ (FrobeniusModuleCat.forget _)
+
+private def extendScalarsPureNormalFormOne (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
+    (b : ℤ) (d : 𝕜ˣ) :
+    (extendScalars (algebraMap K (Ramified 𝕜 r))
+        (Ramified.algebraMap_comp_rescale 𝕜 r p hp)).obj (pureNormalForm q 1 q (by simp) b d) ≅
+      ramifiedRankOne r p ((r : ℤ) * b) d :=
+  let f := algebraMap K (Ramified 𝕜 r)
+  let h := Ramified.algebraMap_comp_rescale 𝕜 r p hp
+  let ψ := ((extendRestrictScalarsAdj f h).homEquiv _ _).symm
+    (extendScalarsPureNormalFormOneHom q r p hp b d)
+  haveI : IsIso ψ := isIso_extendScalarsPureNormalFormOne q r p hp b d
+  asIso ψ
 
 private theorem extendScalarsPureNormalFormOne_hom_apply_one_tmul (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
     (hp : p ^ (r : ℕ) = q) (b : ℤ) (d : 𝕜ˣ)
@@ -620,7 +524,7 @@ private theorem extendScalarsPureNormalFormOne_hom_apply_one_tmul (q : 𝕜ˣ) (
         ((1 : Ramified 𝕜 r) ⊗ₜ[K, algebraMap K (Ramified 𝕜 r)] v) =
       algebraMap K (Ramified 𝕜 r)
         (Ramified.ringEquivGerm 𝕜 1 (pureNormalFormCarrierEquiv q 1 q (by simp) b d v)) := by
-  dsimp [extendScalarsPureNormalFormOne]
+  rw [extendScalarsPureNormalFormOne, asIso_hom]
   exact extendScalarsPureNormalFormOne_adj_apply_one_tmul q r p hp b d v
 
 private def pureNormalFormTensorRankOneIsoE3 (r : ℕ+) (p : 𝕜ˣ) (a b : ℤ) (c d : 𝕜ˣ) :
@@ -701,35 +605,13 @@ private theorem pureNormalFormTensorRankOneIso_eval_t (q : 𝕜ˣ) (r : ℕ+) (p
       pureNormalFormCarrierEquiv q r p hp a c m *
         f (Ramified.ringEquivGerm 𝕜 1 (pureNormalFormCarrierEquiv q 1 q (by simp) b d n)) := by
   intro f h M1 N1 t
-  have hwhisk : (whiskerLeft M1 (extendScalarsPureNormalFormOne q r p hp b d).hom).hom.f t =
-      TensorProduct.tmul (Ramified 𝕜 r) (M := M1.carrier)
-        (N := (ramifiedRankOne r p ((r : ℤ) * b) d).carrier)
-        ((restrictScalarsCompForgetIso f h).hom.app M1 m)
-        (f (Ramified.ringEquivGerm 𝕜 1 (pureNormalFormCarrierEquiv q 1 q (by simp) b d n))) :=
-    (ConcreteCategory.congr_hom
-      (whiskerLeft_hom_f M1 (extendScalarsPureNormalFormOne q r p hp b d).hom) t).trans
-      ((ModuleCat.MonoidalCategory.whiskerLeft_apply M1.carrier
-        (extendScalarsPureNormalFormOne q r p hp b d).hom.hom.f
-        ((restrictScalarsCompForgetIso f h).hom.app M1 m) ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] n)).trans
-        (congrArg _ (extendScalarsPureNormalFormOne_hom_apply_one_tmul q r p hp b d n)))
-  have hcomp := ConcreteCategory.congr_hom (comp_hom_f
-    (whiskerLeft M1 (extendScalarsPureNormalFormOne q r p hp b d).hom)
-    (pureNormalFormTensorRankOneIsoE3 r p a b c d).hom) t
-  have hca : (((whiskerLeft M1 (extendScalarsPureNormalFormOne q r p hp b d).hom).hom.f ≫
-      (pureNormalFormTensorRankOneIsoE3 r p a b c d).hom.hom.f) t) =
-      (pureNormalFormTensorRankOneIsoE3 r p a b c d).hom.hom.f
-        ((whiskerLeft M1 (extendScalarsPureNormalFormOne q r p hp b d).hom).hom.f t) :=
-    rfl
-  have hleft : (pureNormalFormTensorRankOneIsoE3 r p a b c d).hom.hom.f
-      (TensorProduct.tmul (Ramified 𝕜 r) (M := M1.carrier)
-        (N := (ramifiedRankOne r p ((r : ℤ) * b) d).carrier)
-        ((restrictScalarsCompForgetIso f h).hom.app M1 m)
-        (f (Ramified.ringEquivGerm 𝕜 1 (pureNormalFormCarrierEquiv q 1 q (by simp) b d n)))) =
-      pureNormalFormCarrierEquiv q r p hp a c m *
-        f (Ramified.ringEquivGerm 𝕜 1 (pureNormalFormCarrierEquiv q 1 q (by simp) b d n)) :=
-    (pureNormalFormTensorRankOneIsoE3_hom_apply_tmul r p a b c d _ _).trans
-      (congrArg (· * _) (pureNormalFormCarrierEquiv_apply_eq q r p hp a c m).symm)
-  exact hcomp.trans (hca.trans ((congrArg _ hwhisk).trans hleft))
+  -- Whiskering acts on the ordinary module tensor product after unfolding the carriers.
+  erw [comp_hom_f, ModuleCat.comp_apply, whiskerLeft_hom_f]
+  dsimp only [t]
+  erw [ModuleCat.MonoidalCategory.whiskerLeft_apply,
+    extendScalarsPureNormalFormOne_hom_apply_one_tmul,
+    pureNormalFormTensorRankOneIsoE3_hom_apply_tmul,
+    ← pureNormalFormCarrierEquiv_apply_eq q r p hp a c m]
 
 /-- Under `pureNormalFormCarrierEquiv`, `pureNormalFormTensorRankOneIso` maps a pure tensor
 `m ⊗ₜ n` to the product of `m` with the base-field embedding of `n` in `Ramified 𝕜 r`. -/
@@ -822,13 +704,15 @@ private theorem pureNormalFormIsoOfEqMul_frobenius (q : 𝕜ˣ) (r : ℕ+) (p : 
   have hk_comm : Ramified.kummer 𝕜 r η⁻¹ (Ramified.rescale 𝕜 r p (c1 m)) =
       Ramified.rescale 𝕜 r p (Ramified.kummer 𝕜 r η⁻¹ (c1 m)) := (RingEquiv.congr_fun
     (Ramified.commute_rescale_kummer (𝕜 := 𝕜) (d := r) p η⁻¹).eq (c1 m)).symm
-  rw [map_mul, map_mul, map_mul, map_zpow₀, map_zpow₀, Ramified.kummer_parameter,
-    AlgEquiv.commutes (Ramified.kummer 𝕜 r η⁻¹), Ramified.rescale_parameter, mul_zpow, mul_zpow,
-    ← map_zpow₀, ← map_zpow₀, hk_comm, show (c₂⁻¹ : 𝕜ˣ) = c₁⁻¹ * (p⁻¹ : 𝕜ˣ) ^ k * ((η⁻¹ : 𝕜ˣ) ^ a)
-      by rw [hc]; simp only [mul_inv, inv_zpow]]
-  simp only [Subgroup.coe_inv, Units.val_mul, Units.val_zpow_eq_zpow_val,
-    Units.val_inv_eq_inv_val, map_mul, map_zpow₀, map_inv₀, inv_zpow]
+  have hc' : (c₂⁻¹ : 𝕜ˣ) = c₁⁻¹ * (p⁻¹ : 𝕜ˣ) ^ k * ((η⁻¹ : 𝕜ˣ) ^ a) := by
+    rw [hc]
+    simp only [mul_inv, inv_zpow]
+  rw [hc', map_mul (Ramified.rescale 𝕜 r p), Ramified.rescale_parameter_zpow]
+  simp only [map_mul, map_zpow₀, Ramified.kummer_parameter,
+    AlgEquiv.commutes (Ramified.kummer 𝕜 r η⁻¹), mul_zpow, Subgroup.coe_inv,
+    Units.val_mul, Units.val_zpow_eq_zpow_val, Units.val_inv_eq_inv_val, map_inv₀, inv_zpow]
   field_simp [ramifiedConst_ne_zero r p]
+  exact hk_comm
 
 /-- Rescaling `c` by a power `p^k` and an `r`-th root of unity `(η : 𝕜ˣ) ^ a` yields an
 isomorphism `E(r, a, c₁) ≅ E(r, a, c₂)`. -/
@@ -861,7 +745,7 @@ def extendScalarsPureNormalFormProj (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p
     (extendScalars (algebraMap K (Ramified 𝕜 r))
         (Ramified.algebraMap_comp_rescale 𝕜 r p hp)).obj (pureNormalForm q r p hp a c) ⟶
       ramifiedRankOne r p a (c * (η : 𝕜ˣ) ^ a) :=
-  ((extendScalarsRestrictScalarsAdj (algebraMap K (Ramified 𝕜 r))
+  ((extendRestrictScalarsAdj (algebraMap K (Ramified 𝕜 r))
     (Ramified.algebraMap_comp_rescale 𝕜 r p hp)).homEquiv _ _).symm
     (pureNormalFormIsoOfEqMul q r p hp a η 0 (by simp)).hom
 
@@ -872,7 +756,7 @@ theorem extendScalarsPureNormalFormProj_one_tmul (q : 𝕜ˣ) (r : ℕ+) (p : �
     (extendScalarsPureNormalFormProj q r p hp a c η).hom.f
         ((1 : Ramified 𝕜 r) ⊗ₜ[K, algebraMap K (Ramified 𝕜 r)] m) =
       Ramified.kummer 𝕜 r η⁻¹ (pureNormalFormCarrierEquiv q r p hp a c m) :=
-  (extendScalarsRestrictScalarsAdj_homEquiv_symm_apply_one_tmul (algebraMap K (Ramified 𝕜 r))
+  (extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul (algebraMap K (Ramified 𝕜 r))
     (Ramified.algebraMap_comp_rescale 𝕜 r p hp) (pureNormalForm q r p hp a c) _
     (pureNormalFormIsoOfEqMul q r p hp a η 0 (by simp)).hom m).trans <|
     (pureNormalFormCarrierEquiv_apply_eq q r p hp a (c * (η : 𝕜ˣ) ^ a) _).symm.trans <|
@@ -920,53 +804,20 @@ private theorem extendScalarsPureNormalFormCarrierEquiv_one_tmul (q : 𝕜ˣ) (r
     Equiv.symm_trans_apply, Equiv.inv_symm, Equiv.inv_apply,
     Ramified.algHomEquivRootsOfUnity_symm_apply, AlgEquiv.toAlgHom_apply]
 
-section Splitting
-
-universe u
-
-local instance preservesFiniteLimits_extendScalars_coe {S : Type u} [CommRing S] (e : S ≃+* S) :
-    PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} (e : S →+* S)) := by
-  rw [← RingEquiv.toRingHom_eq_coe]
-  infer_instance
-
-local instance preservesBiproduct_forget_of_ringEquiv {S : Type u} [CommRing S] (e : S ≃+* S)
-    {J : Type*} [Finite J] (F : J → FrobeniusModuleCat (e : S →+* S)) :
-    PreservesBiproduct F (FrobeniusModuleCat.forget (e : S →+* S)) :=
-  preservesBiproduct_of_preservesProduct _
-
 private theorem extendScalarsPureNormalFormIso_fac_proj (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
     (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ) [CompleteSpace 𝕜]
     [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] (η : rootsOfUnity (r : ℕ) 𝕜) :
     (FrobeniusModuleCat.forget _).map (extendScalarsPureNormalFormProj q r p hp a c η) =
       (extendScalarsPureNormalFormCarrierEquiv q r p hp a c).toModuleIso.hom ≫
         ModuleCat.ofHom (LinearMap.proj η) := by
-  let f := algebraMap K (Ramified 𝕜 r)
-  let eAllL := extendScalarsPureNormalFormCarrierEquiv q r p hp a c
-  let lhsL := ((FrobeniusModuleCat.forget _).map
-    (extendScalarsPureNormalFormProj q r p hp a c η)).hom
-  let rhsL := (eAllL.toModuleIso.hom ≫ ModuleCat.ofHom (LinearMap.proj η)).hom
-  refine ModuleCat.hom_ext (LinearMap.ext fun t ↦ ?_)
-  induction t using TensorProduct.inductionOn with
-  | tmul s m =>
-    let s' : Ramified 𝕜 r := s
-    have hs := ModuleCat.ExtendScalars.smul_one_tmul f s' m
-    have h1 : lhsL (s' ⊗ₜ[K, f] m) = s' • lhsL ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] m) :=
-      (congrArg lhsL hs.symm).trans (map_smul lhsL s' _)
-    have h2 : s' • lhsL ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] m) =
-        s' • rhsL ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] m) := by
-      refine congrArg (s' • ·) ?_
-      rw [show lhsL ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] m) =
-          (extendScalarsPureNormalFormProj q r p hp a c η).hom.f
-            ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] m) from rfl,
-        extendScalarsPureNormalFormProj_one_tmul,
-        ← extendScalarsPureNormalFormCarrierEquiv_one_tmul q r p hp a c m η]
-      exact (ModuleCat.comp_apply eAllL.toModuleIso.hom (ModuleCat.ofHom (LinearMap.proj η))
-        ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] m)).symm
-    have h3 : s' • rhsL ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] m) = rhsL (s' ⊗ₜ[K, f] m) :=
-      (map_smul rhsL s' _).symm.trans (congrArg rhsL hs)
-    exact h1.trans (h2.trans h3)
-  | add x y hx hy => exact (AddMonoidHom.eqLocusM
-      lhsL.toAddMonoidHom rhsL.toAddMonoidHom).add_mem hx hy
+  refine ModuleCat.ExtendScalars.hom_ext fun m ↦ ?_
+  -- The carrier of scalar extension uses the same tensor product as ordinary scalar extension.
+  change ((FrobeniusModuleCat.forget _).map
+      (extendScalarsPureNormalFormProj q r p hp a c η))
+      ((1 : Ramified 𝕜 r) ⊗ₜ[K, algebraMap K (Ramified 𝕜 r)] m) = _
+  erw [FrobeniusModuleCat.forget_map, extendScalarsPureNormalFormProj_one_tmul,
+    ModuleCat.comp_apply]
+  exact (extendScalarsPureNormalFormCarrierEquiv_one_tmul q r p hp a c m η).symm
 
 private theorem extendScalarsPureNormalFormIso_fac (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
     (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ) [CompleteSpace 𝕜]
@@ -1002,16 +853,10 @@ private theorem extendScalarsPureNormalFormIso_fac (q : 𝕜ˣ) (r : ℕ+) (p : 
   rw [hpi]
   exact extendScalarsPureNormalFormIso_fac_proj q r p hp a c η
 
-/-- Over a field with enough `r`-th roots of unity, the ramified base change of `E(r, a, c)`
-splits into the direct sum of the rank-one modules `ramifiedRankOne r p a (c * (η : 𝕜ˣ) ^ a)`. -/
-def extendScalarsPureNormalFormIso (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q) (a : ℤ)
-    (c : 𝕜ˣ) [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] :
-    letI := Fintype.ofFinite (rootsOfUnity (r : ℕ) 𝕜)
-    (extendScalars (algebraMap K (Ramified 𝕜 r))
-        (Ramified.algebraMap_comp_rescale 𝕜 r p hp)).obj (pureNormalForm q r p hp a c) ≅
-      ⨁ fun η : rootsOfUnity (r : ℕ) 𝕜 ↦ ramifiedRankOne r p a (c * (η : 𝕜ˣ) ^ a) := by
-  classical
-  letI := Fintype.ofFinite (rootsOfUnity (r : ℕ) 𝕜)
+private theorem isIso_extendScalarsPureNormalFormLift (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
+    (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ) [CompleteSpace 𝕜]
+    [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] :
+    IsIso (biproduct.lift (extendScalarsPureNormalFormProj q r p hp a c)) := by
   let L : rootsOfUnity (r : ℕ) 𝕜 → FrobeniusModuleCat _ :=
     fun η ↦ ramifiedRankOne r p a (c * (η : 𝕜ˣ) ^ a)
   let cmp := Functor.mapBiproduct (FrobeniusModuleCat.forget _) L
@@ -1027,20 +872,26 @@ def extendScalarsPureNormalFormIso (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p 
   have : IsIso ((FrobeniusModuleCat.forget _).map ψ) := by
     rw [(Iso.eq_comp_inv cmp).mpr (extendScalarsPureNormalFormIso_fac q r p hp a c)]
     exact (eAll ≪≫ cmp.symm).isIso_hom
-  have : IsIso ψ := isIso_of_reflects_iso ψ (FrobeniusModuleCat.forget _)
-  exact asIso ψ
+  exact isIso_of_reflects_iso ψ (FrobeniusModuleCat.forget _)
 
-end Splitting
+/-- Over a field with enough `r`-th roots of unity, the ramified base change of `E(r, a, c)`
+splits into the direct sum of the rank-one modules `ramifiedRankOne r p a (c * (η : 𝕜ˣ) ^ a)`. -/
+def extendScalarsPureNormalFormIso (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q) (a : ℤ)
+    (c : 𝕜ˣ) [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] :
+    (extendScalars (algebraMap K (Ramified 𝕜 r))
+        (Ramified.algebraMap_comp_rescale 𝕜 r p hp)).obj (pureNormalForm q r p hp a c) ≅
+      ⨁ fun η : rootsOfUnity (r : ℕ) 𝕜 ↦ ramifiedRankOne r p a (c * (η : 𝕜ˣ) ^ a) :=
+  haveI := isIso_extendScalarsPureNormalFormLift q r p hp a c
+  asIso (biproduct.lift (extendScalarsPureNormalFormProj q r p hp a c))
 
 /-- Projection compatibility of `extendScalarsPureNormalFormIso` onto the `η`-th direct summand. -/
 @[simp]
 theorem extendScalarsPureNormalFormIso_hom_π (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
     (a : ℤ) (c : 𝕜ˣ) [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)]
     (η : rootsOfUnity (r : ℕ) 𝕜) :
-    letI := Fintype.ofFinite (rootsOfUnity (r : ℕ) 𝕜)
     (extendScalarsPureNormalFormIso q r p hp a c).hom ≫ biproduct.π _ η =
       extendScalarsPureNormalFormProj q r p hp a c η := by
-  dsimp [extendScalarsPureNormalFormIso]
+  rw [extendScalarsPureNormalFormIso, asIso_hom]
   exact biproduct.lift_π _ η
 
 end PureNormalForm

@@ -338,6 +338,54 @@ theorem basis_coord_zero_mul_basis (i j : Fin d) :
           ← basis_apply 𝕜 d ⟨(i : ℕ) + (j : ℕ) - d, by omega⟩, map_smul,
           hj0 _ fun h ↦ by simp only [Fin.ext_iff, Fin.val_zero] at h; omega, smul_zero]
 
+private def dualPairing :
+    Ramified 𝕜 d →ₗ[meromorphicGerms 𝕜 0] Module.Dual (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) where
+  toFun x := ((basis 𝕜 d).coord 0).comp (LinearMap.mulLeft (meromorphicGerms 𝕜 0) x)
+  map_add' _ _ := by ext y; simp [add_mul]
+  map_smul' _ _ := by ext y; simp
+
+private theorem dualPairing_injective : Function.Injective (dualPairing 𝕜 d) :=
+  (injective_iff_map_eq_zero _).mpr fun x hx ↦ (basis 𝕜 d).ext_elem fun i ↦ by
+    let j := -i
+    let coeff (t : Fin d) := (basis 𝕜 d).coord 0 (basis 𝕜 d t * basis 𝕜 d j)
+    -- Multiplying by the complementary power picks out exactly the coefficient of `u ^ i`.
+    have hindex (t : Fin d) : ((t : ℕ) + (j : ℕ) = 0 ∨ (t : ℕ) + (j : ℕ) = d) ↔ t = i := by
+      by_cases hi : i = 0
+      · simp only [j, hi, neg_zero, Fin.val_zero, add_zero, Fin.ext_iff]
+        omega
+      · simp only [j, Fin.val_neg, hi, ite_false, Fin.ext_iff]
+        omega
+    have hcoeff (t : Fin d) : coeff t ≠ 0 ↔ t = i := by
+      dsimp only [coeff]
+      rw [← hindex, basis_coord_zero_mul_basis]
+      split_ifs <;> simp_all [coordinate_ne_zero]
+    have hsum : ∑ t : Fin d, (basis 𝕜 d).repr x t * coeff t = 0 := by
+      have h := LinearMap.congr_fun hx (basis 𝕜 d j)
+      -- Evaluating the pairing at the complementary basis vector uses its defining product.
+      change (basis 𝕜 d).coord 0 (x * basis 𝕜 d j) = 0 at h
+      conv at h => lhs; arg 2; rw [← (basis 𝕜 d).sum_repr x]
+      simpa only [Finset.sum_mul, smul_mul_assoc, map_sum, map_smul, smul_eq_mul, coeff] using h
+    rw [Finset.sum_eq_single i (fun t _ ht ↦ by
+      have hc : coeff t = 0 := not_ne_iff.mp (mt (hcoeff t).mp ht)
+      rw [hc, mul_zero]) (by simp)] at hsum
+    simpa only [map_zero, Finsupp.zero_apply] using
+      (mul_eq_zero.mp hsum).resolve_right ((hcoeff i).mpr rfl)
+
+/-- The ramified field is self-dual via the pairing that takes the zeroth basis coordinate
+of a product. -/
+def dualEquiv :
+    Ramified 𝕜 d ≃ₗ[meromorphicGerms 𝕜 0] Module.Dual (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) :=
+  LinearEquiv.ofBijective (dualPairing 𝕜 d) ⟨dualPairing_injective 𝕜 d,
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank Subspace.dual_finrank_eq.symm).mp
+      (dualPairing_injective 𝕜 d)⟩
+
+/-- The self-duality of the ramified field evaluates by taking the zeroth coordinate of a
+product. -/
+@[simp]
+theorem dualEquiv_apply (x y : Ramified 𝕜 d) :
+    dualEquiv 𝕜 d x y = (basis 𝕜 d).coord 0 (x * y) :=
+  (rfl)
+
 end Complete
 
 /-- The shift on the ramified field induced by `u ↦ p * u` for a unit `p`. -/
@@ -368,6 +416,13 @@ theorem rescale_parameter (p : 𝕜ˣ) :
         parameter 𝕜 d := by
   apply (ringEquivGerm 𝕜 d).injective
   simp
+
+/-- The ramified shift by `p` multiplies the `a`-th power of the coordinate by `p ^ a`. -/
+theorem rescale_parameter_zpow (p : 𝕜ˣ) (a : ℤ) :
+    rescale 𝕜 d p (parameter 𝕜 d ^ a) =
+      algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) (algebraMap 𝕜 _ ((p : 𝕜) ^ a)) *
+        parameter 𝕜 d ^ a := by
+  simp only [map_zpow₀, rescale_parameter, mul_zpow]
 
 /-- The ramified shift by `p` extends the base shift by `p ^ d`. -/
 @[simp]
@@ -405,8 +460,8 @@ theorem basis_coord_rescale [CompleteSpace 𝕜] (p : 𝕜ˣ) (w : Ramified 𝕜
     rw [show rescale 𝕜 d p (b.repr w k • b k) =
         (meromorphicGerms.rescale (p ^ (d : ℕ)) (b.repr w k) *
           algebraMap 𝕜 (meromorphicGerms 𝕜 0) ((p : 𝕜) ^ (k : ℕ))) • b k by
-      rw [Algebra.smul_def, map_mul, rescale_algebraMap, basis_apply, map_pow (rescale 𝕜 d p),
-        rescale_parameter, mul_pow, ← map_pow, ← map_pow, Algebra.smul_def, map_mul]
+      rw [basis_apply 𝕜 d k]
+      simp only [Algebra.smul_def, map_mul, rescale_algebraMap, map_pow, rescale_parameter, mul_pow]
       ring, map_smul]
     by_cases hk : k = j
     · subst hk

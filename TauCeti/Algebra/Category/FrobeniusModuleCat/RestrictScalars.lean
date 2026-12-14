@@ -22,7 +22,7 @@ restriction of scalars on difference modules. The operator stays the same on ele
 and the equivariance of the ring map gives semilinearity for the restricted action.
 Restriction is exact and preserves finite projectivity when the target ring is finite
 projective over the source. Over fields, the restricted dimension is given by the tower law.
-Extension of scalars is left adjoint to restriction (`extendScalarsRestrictScalarsAdj`), and
+Extension of scalars is left adjoint to restriction (`extendRestrictScalarsAdj`), and
 restriction satisfies the projection formula
 `restrictScalars N ⊗ M ≅ restrictScalars (N ⊗ extendScalars M)` (`restrictScalarsTensorIso`).
 
@@ -176,13 +176,6 @@ instance : (restrictScalars f h).Faithful :=
 
 /-- Restriction of scalars preserves finite limits, in particular kernels. -/
 instance : PreservesFiniteLimits (restrictScalars f h) := by
-  -- The equivalence instance for ordinary scalar extension is indexed by `RingEquiv.toRingHom`.
-  have : PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} (σ : R →+* R)) := by
-    rw [← RingEquiv.toRingHom_eq_coe]
-    infer_instance
-  have : PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} (τ : S →+* S)) := by
-    rw [← RingEquiv.toRingHom_eq_coe]
-    infer_instance
   have := preservesFiniteLimits_of_natIso (restrictScalarsCompForgetIso f h).symm
   exact preservesFiniteLimits_of_reflects_of_preserves _ (forget (σ : R →+* R))
 
@@ -218,63 +211,48 @@ section Adjunction
 
 open MonoidalCategory
 
-private theorem extendScalarsRestrictScalarsAdj_toFun_frobenius
+private theorem extendRestrictScalarsAdj_toFun_frobenius
     (M : FrobeniusModuleCat (σ : R →+* R)) (N : FrobeniusModuleCat (τ : S →+* S))
     (φ : (extendScalars f h).obj M ⟶ N) (m : M.carrier) :
     (ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ.hom.f
         (M.frobenius m) =
       ((restrictScalars f h).obj N).frobenius
         ((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ.hom.f m) := by
-  have h1 : (ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ.hom.f
-      (M.frobenius m) = φ.hom.f ((1 : S) ⊗ₜ[R, f] M.frobenius m) :=
-    ModuleCat.extendRestrictScalarsAdj_homEquiv_apply φ.hom.f (M.frobenius m)
-  have h2 : φ.hom.f ((1 : S) ⊗ₜ[R, f] M.frobenius m) =
-      N.frobenius (φ.hom.f ((1 : S) ⊗ₜ[R, f] m)) := by
-    have hmap := map_frobenius φ ((1 : S) ⊗ₜ[R, f] m)
-    rwa [extendScalars_frobenius_tmul, map_one] at hmap
-  have h3 : N.frobenius (φ.hom.f ((1 : S) ⊗ₜ[R, f] m)) = N.frobenius
-      ((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ.hom.f m) :=
-    congrArg N.frobenius
-      (ModuleCat.extendRestrictScalarsAdj_homEquiv_apply φ.hom.f m).symm
-  have h4 : N.frobenius
-      ((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ.hom.f m) =
-      ((restrictScalars f h).obj N).frobenius
-        ((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ.hom.f m) :=
-    (frobenius_restrictScalars_obj_apply f h N _).symm
-  exact h1.trans (h2.trans (h3.trans h4))
+  have hmap := map_frobenius φ ((1 : S) ⊗ₜ[R, f] m)
+  rw [extendScalars_frobenius_tmul, map_one] at hmap
+  -- The restricted and extended carriers agree with the ordinary carriers after unfolding.
+  erw [frobenius_restrictScalars_obj_apply, ModuleCat.extendRestrictScalarsAdj_homEquiv_apply,
+    ModuleCat.extendRestrictScalarsAdj_homEquiv_apply]
+  exact hmap
 
-private theorem extendScalarsRestrictScalarsAdj_invFun_frobenius
+private theorem extendRestrictScalarsAdj_invFun_frobenius
     (M : FrobeniusModuleCat (σ : R →+* R)) (N : FrobeniusModuleCat (τ : S →+* S))
     (ψ : M ⟶ (restrictScalars f h).obj N) (m : ((extendScalars f h).obj M).carrier) :
     ((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier).symm ψ.hom.f
         (((extendScalars f h).obj M).frobenius m) =
       N.frobenius
         (((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier).symm ψ.hom.f m) := by
-  let φ₀ := ((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier).symm ψ.hom.f
-  have hφ (x : M.carrier) : φ₀ ((1 : S) ⊗ₜ[R, f] x) = ψ.hom.f x := by
-    have heq : (ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ₀ = ψ.hom.f :=
-      ((ModuleCat.extendRestrictScalarsAdj f).homEquiv _ _).apply_symm_apply _
-    exact (ModuleCat.extendRestrictScalarsAdj_homEquiv_apply φ₀ x).symm.trans
-      (ConcreteCategory.congr_hom heq x)
-  refine map_extendScalars_frobenius f h _ (fun k ↦ ?_) m
-  have h1 : φ₀ ((1 : S) ⊗ₜ[R, f] M.frobenius k) = ψ.hom.f (M.frobenius k) := hφ (M.frobenius k)
-  have h2 : ψ.hom.f (M.frobenius k) = N.frobenius (ψ.hom.f k) :=
-    (map_frobenius ψ k).trans (frobenius_restrictScalars_obj_apply f h N (ψ.hom.f k))
-  have h3 : N.frobenius (ψ.hom.f k) = N.frobenius (φ₀ ((1 : S) ⊗ₜ[R, f] k)) :=
-    congrArg N.frobenius (hφ k).symm
-  exact h1.trans (h2.trans h3)
+  let e := (ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier
+  let g : M.carrier ⟶ (ModuleCat.restrictScalars f).obj N.carrier := ψ.hom.f
+  have he (x : M.carrier) : e.symm g ((1 : S) ⊗ₜ[R, f] x) = g x := by
+    exact (ModuleCat.extendRestrictScalarsAdj_homEquiv_apply (e.symm g) x).symm.trans
+      (ConcreteCategory.congr_hom (e.apply_symm_apply g) x)
+  refine map_extendScalars_frobenius f h (e.symm g) (fun k ↦ ?_) m
+  -- The ordinary restriction in `g` has the same underlying module as Frobenius restriction.
+  erw [he, he]
+  exact (map_frobenius ψ k).trans (frobenius_restrictScalars_obj_apply f h N (ψ.hom.f k))
 
 include h in
 /-- Extension of scalars is left adjoint to restriction of scalars on difference modules. -/
-def extendScalarsRestrictScalarsAdj : extendScalars f h ⊣ restrictScalars f h :=
+def extendRestrictScalarsAdj : extendScalars f h ⊣ restrictScalars f h :=
   Adjunction.mkOfHomEquiv
     { homEquiv := fun M N ↦
         { toFun := fun φ ↦ homMkOfFrobenius
             ((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ.hom.f)
-            (extendScalarsRestrictScalarsAdj_toFun_frobenius f h M N φ)
+            (extendRestrictScalarsAdj_toFun_frobenius f h M N φ)
           invFun := fun ψ ↦ homMkOfFrobenius
             (((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier).symm ψ.hom.f)
-            (extendScalarsRestrictScalarsAdj_invFun_frobenius f h M N ψ)
+            (extendRestrictScalarsAdj_invFun_frobenius f h M N ψ)
           left_inv := fun _ ↦ hom_ext <| (homMkOfFrobenius_hom_f _ _).trans <|
             (congrArg ((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier).symm
               (homMkOfFrobenius_hom_f _ _)).trans <|
@@ -298,41 +276,37 @@ def extendScalarsRestrictScalarsAdj : extendScalars f h ⊣ restrictScalars f h 
               ((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ.hom.f) _).symm
             (restrictScalars_map_hom_f f h g).symm }
 
-private theorem extendScalarsRestrictScalarsAdj_homEquiv_hom_f
+private theorem extendRestrictScalarsAdj_homEquiv_hom_f
     (M : FrobeniusModuleCat (σ : R →+* R)) (N : FrobeniusModuleCat (τ : S →+* S))
     (φ : (extendScalars f h).obj M ⟶ N) :
-    ((extendScalarsRestrictScalarsAdj f h).homEquiv M N φ).hom.f =
+    ((extendRestrictScalarsAdj f h).homEquiv M N φ).hom.f =
       (ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ.hom.f := by
-  rw [extendScalarsRestrictScalarsAdj, Adjunction.mkOfHomEquiv_homEquiv]
+  rw [extendRestrictScalarsAdj, Adjunction.mkOfHomEquiv_homEquiv]
   exact homMkOfFrobenius_hom_f (M := M) (N := (restrictScalars f h).obj N)
     ((ModuleCat.extendRestrictScalarsAdj f).homEquiv M.carrier N.carrier φ.hom.f) _
 
 /-- The adjunction equivalence evaluates a map out of an extended module at `1 ⊗ m`. -/
-theorem extendScalarsRestrictScalarsAdj_homEquiv_apply
+theorem extendRestrictScalarsAdj_homEquiv_apply
     (M : FrobeniusModuleCat (σ : R →+* R)) (N : FrobeniusModuleCat (τ : S →+* S))
     (φ : (extendScalars f h).obj M ⟶ N) (m : M.carrier) :
     ((restrictScalarsCompForgetIso f h).hom.app N :
         ((forget (σ : R →+* R)).obj ((restrictScalars f h).obj N)).carrier → N.carrier)
-        (((extendScalarsRestrictScalarsAdj f h).homEquiv M N φ).hom.f m) =
+        (((extendRestrictScalarsAdj f h).homEquiv M N φ).hom.f m) =
       φ.hom.f ((1 : S) ⊗ₜ[R, f] m) := by
-  have h1 := restrictScalarsCompForgetIso_hom_app_apply f h N
-    (((extendScalarsRestrictScalarsAdj f h).homEquiv M N φ).hom.f m)
-  have h2 := ConcreteCategory.congr_hom (extendScalarsRestrictScalarsAdj_homEquiv_hom_f f h M N φ) m
-  have h3 := ModuleCat.extendRestrictScalarsAdj_homEquiv_apply (M := M.carrier) (N := N.carrier)
-    φ.hom.f m
-  exact h1.trans (h2.trans h3)
+  rw [restrictScalarsCompForgetIso_hom_app_apply, extendRestrictScalarsAdj_homEquiv_hom_f]
+  exact ModuleCat.extendRestrictScalarsAdj_homEquiv_apply φ.hom.f m
 
 /-- The inverse adjunction equivalence sends `1 ⊗ m` to the value of the original map at `m`. -/
 @[simp]
-theorem extendScalarsRestrictScalarsAdj_homEquiv_symm_apply_one_tmul
+theorem extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul
     (M : FrobeniusModuleCat (σ : R →+* R)) (N : FrobeniusModuleCat (τ : S →+* S))
     (ψ : M ⟶ (restrictScalars f h).obj N) (m : M.carrier) :
-    (((extendScalarsRestrictScalarsAdj f h).homEquiv M N).symm ψ).hom.f ((1 : S) ⊗ₜ[R, f] m) =
+    (((extendRestrictScalarsAdj f h).homEquiv M N).symm ψ).hom.f ((1 : S) ⊗ₜ[R, f] m) =
       ((restrictScalarsCompForgetIso f h).hom.app N :
         ((forget (σ : R →+* R)).obj ((restrictScalars f h).obj N)).carrier → N.carrier)
         (ψ.hom.f m) := by
-  have h1 := extendScalarsRestrictScalarsAdj_homEquiv_apply f h M N
-    (((extendScalarsRestrictScalarsAdj f h).homEquiv M N).symm ψ) m
+  have h1 := extendRestrictScalarsAdj_homEquiv_apply f h M N
+    (((extendRestrictScalarsAdj f h).homEquiv M N).symm ψ) m
   rw [Equiv.apply_symm_apply] at h1
   exact h1.symm
 
@@ -391,18 +365,10 @@ theorem restrictScalarsTensorIso_hom_apply_tmul (N : FrobeniusModuleCat (τ : S 
       ((restrictScalarsCompForgetIso f h).inv.app (N ⊗ (extendScalars f h).obj M))
         (TensorProduct.tmul S (M := N.carrier) (N := ((extendScalars f h).obj M).carrier)
           ((restrictScalarsCompForgetIso f h).hom.app N n) ((1 : S) ⊗ₜ[R, f] m)) := by
-  have h1' : (restrictScalarsTensorIso f h N M).hom.hom.f =
-      ((ModuleCat.extendScalarsCompTensorLeftIso f N.carrier).symm.app M.carrier).hom :=
-    isoMk_hom_hom_f _ _
-  have h1 := ConcreteCategory.congr_hom h1' (n ⊗ₜ[R] m)
-  have h2 := ModuleCat.extendScalarsCompTensorLeftIso_inv_app_tmul f N.carrier M.carrier n m
-  have h3 := congrArg (fun x ↦ TensorProduct.tmul S (M := N.carrier)
-      (N := ((extendScalars f h).obj M).carrier) x ((1 : S) ⊗ₜ[R, f] m))
-    (restrictScalarsCompForgetIso_hom_app_apply f h N n).symm
-  have h4 := (restrictScalarsCompForgetIso_inv_app_apply f h (N ⊗ (extendScalars f h).obj M)
-    (TensorProduct.tmul S (M := N.carrier) (N := ((extendScalars f h).obj M).carrier)
-      ((restrictScalarsCompForgetIso f h).hom.app N n) ((1 : S) ⊗ₜ[R, f] m))).symm
-  exact h1.trans (h2.trans (h3.trans h4))
+  -- The tensor carriers of the Frobenius and ordinary module isomorphisms are defeq.
+  erw [restrictScalarsCompForgetIso_hom_app_apply f h N n,
+    restrictScalarsCompForgetIso_inv_app_apply f h, restrictScalarsTensorIso, isoMk_hom_hom_f]
+  exact ModuleCat.extendScalarsCompTensorLeftIso_inv_app_tmul f N.carrier M.carrier n m
 
 /-- The inverse projection formula map sends `n ⊗ (s ⊗ m)` to `(s • n) ⊗ m`. -/
 @[simp]
@@ -417,20 +383,10 @@ theorem restrictScalarsTensorIso_inv_apply_tmul (N : FrobeniusModuleCat (τ : S 
           n (s ⊗ₜ[R, f] m))) =
       ((restrictScalarsCompForgetIso f h).inv.app N (s • n)) ⊗ₜ[R] m := by
   dsimp only
-  have h1 := congrArg (restrictScalarsTensorIso f h N M).inv.hom.f
-    (restrictScalarsCompForgetIso_inv_app_apply f h (N ⊗ (extendScalars f h).obj M)
-      (TensorProduct.tmul S (M := N.carrier) (N := ((extendScalars f h).obj M).carrier)
-        n (s ⊗ₜ[R, f] m)))
-  have h2' : (restrictScalarsTensorIso f h N M).inv.hom.f =
-      ((ModuleCat.extendScalarsCompTensorLeftIso f N.carrier).symm.app M.carrier).inv :=
-    isoMk_inv_hom_f _ _
-  have h2 := ConcreteCategory.congr_hom h2'
-    (TensorProduct.tmul S (M := N.carrier) (N := ((extendScalars f h).obj M).carrier)
-      n (s ⊗ₜ[R, f] m))
-  have h3 := ModuleCat.extendScalarsCompTensorLeftIso_hom_app_tmul f N.carrier M.carrier n s m
-  have h4 := congrArg (· ⊗ₜ[R] m)
-    (restrictScalarsCompForgetIso_inv_app_apply f h N (s • n)).symm
-  exact h1.trans (h2.trans (h3.trans h4))
+  -- The tensor carriers of the Frobenius and ordinary module isomorphisms are defeq.
+  erw [restrictScalarsCompForgetIso_inv_app_apply, restrictScalarsCompForgetIso_inv_app_apply,
+    restrictScalarsTensorIso, isoMk_inv_hom_f]
+  exact ModuleCat.extendScalarsCompTensorLeftIso_hom_app_tmul f N.carrier M.carrier n s m
 
 end Adjunction
 
