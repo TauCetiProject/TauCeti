@@ -25,7 +25,10 @@ representing a unit is equivalent to isotropy after adjoining the one-dimensiona
 unit as its negative coefficient. A nondegenerate form has trivial radical by Mathlib's
 `radical_eq_bot` theorem. A form over a field with trivial radical pairs every nonzero isotropic
 vector with an isotropic partner of polar pairing one, so an isotropic form with trivial radical
-contains such a pair. If the orthogonal sum of a form with trivial radical and an anisotropic form
+contains such a pair, and then every vector outside the kernel of the polar form, isotropic or
+not, has an isotropic partner of polar pairing one
+(`QuadraticMap.exists_isotropic_polar_eq_one_of_polarBilin_ne_zero`). If the orthogonal sum of a
+form with trivial radical and an anisotropic form
 on a nonzero space is isotropic, the two summands therefore share a nonzero opposite value; for two
 nondegenerate summands, the first with some unit value and the second on a nonzero space, isotropy
 of the sum is equivalent to such a shared opposite unit value. These results provide the basic
@@ -458,6 +461,30 @@ theorem exists_isotropic_pair_of_radical_eq_bot
   obtain ⟨x, hx, hxQ⟩ := (not_anisotropic_iff_exists Q).mp hiso
   obtain ⟨y, hyQ, hxy⟩ := exists_isotropic_polar_eq_one_of_radical_eq_bot hQ hx hxQ
   exact ⟨x, y, hx, hxQ, hyQ, hxy⟩
+
+/-- For an isotropic quadratic form with trivial radical, every vector `x` outside the kernel of
+the polar form, isotropic or not, has an isotropic partner `y` with `polar Q x y = 1`. -/
+theorem exists_isotropic_polar_eq_one_of_polarBilin_ne_zero
+    {Q : QuadraticForm K V} (hQ : Q.radical = ⊥) (hiso : ¬Q.Anisotropic) {x : V}
+    (hx : Q.polarBilin x ≠ 0) : ∃ y : V, Q y = 0 ∧ polar Q x y = 1 := by
+  -- It suffices to find an isotropic vector not orthogonal to `x`, and then to rescale it.
+  suffices h : ∃ s, Q s = 0 ∧ polar Q x s ≠ 0 by
+    obtain ⟨s, hs, hxs⟩ := h
+    exact ⟨(polar Q x s)⁻¹ • s, by simp [QuadraticMap.map_smul, hs],
+      by simp [polar_smul_right, hxs]⟩
+  by_contra h
+  push Not at h
+  obtain ⟨e, f, -, he, hf, hef⟩ := exists_isotropic_pair_of_radical_eq_bot hQ hiso
+  refine hx (LinearMap.ext fun y => ?_)
+  -- Split off the component `z` of `y` orthogonal to the hyperbolic pair `e`, `f`; the vector
+  -- `z + e - Q z • f` is isotropic, so `x` is orthogonal to it, to `e` and to `f`, hence to `y`.
+  have hz : Q ((y - polar Q f y • e - polar Q e y • f) + e -
+      Q (y - polar Q f y • e - polar Q e y • f) • f) = 0 := by
+    simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, he, hf,
+      polar_add_left, polar_smul_left, polar_smul_right, polar_self,
+      polar_comm Q f e, polar_comm Q y e, polar_comm Q y f, hef]
+  have hxz := h _ hz
+  simpa [polar_add_right, polar_sub_right, polar_smul_right, h e he, h f hf] using hxz
 
 /-- A quadratic form with trivial radical and a nonzero isotropic vector represents every scalar. -/
 theorem represents_of_radical_eq_bot_of_not_anisotropic

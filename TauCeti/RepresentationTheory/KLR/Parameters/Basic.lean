@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
+public import TauCeti.RepresentationTheory.KLR.CrossingDegree
 public import Mathlib.Algebra.MvPolynomial.Rename
 
 /-!
@@ -47,13 +47,35 @@ theorem edgeDegree_def (A : SymmetrizableDatum I) (i j : I) :
 theorem natCast_edgeDegree (A : SymmetrizableDatum I) {i j : I} (h : i ≠ j) :
     (edgeDegree A i j : ℤ) = -A.cartan i j := by
   rw [edgeDegree_def]
-  exact Int.toNat_of_nonneg (neg_nonneg.mpr (A.offDiag_nonpos i j h))
+  exact Int.toNat_of_nonneg (neg_nonneg.mpr (A.isGeneralizedCartan.offDiag_nonpos i j h))
+
+/-- For distinct colours, the crossing degree is the symmetrizer times the edge degree. -/
+theorem crossingDegree_eq_symmetrizer_mul_edgeDegree (A : SymmetrizableDatum I) {i j : I}
+    (h : i ≠ j) : A.crossingDegree i j = (A.symmetrizer i * edgeDegree A i j : ℕ) := by
+  rw [A.crossingDegree_eq_neg_symmetrizer_mul_cartan, Nat.cast_mul, natCast_edgeDegree A h]
+  ring
 
 @[simp]
 theorem edgeDegree_eq_zero_iff (A : SymmetrizableDatum I) {i j : I} (h : i ≠ j) :
     edgeDegree A i j = 0 ↔ A.cartan i j = 0 := by
   have := natCast_edgeDegree A h
   omega
+
+/-- Distinct colours with a nonzero Cartan entry have positive edge degree. -/
+theorem edgeDegree_pos (A : SymmetrizableDatum I) {i j : I} (h : i ≠ j)
+    (hz : A.cartan i j ≠ 0) : 0 < edgeDegree A i j :=
+  Nat.pos_of_ne_zero ((edgeDegree_eq_zero_iff A h).not.mpr hz)
+
+/-- The quadratic degree of a connected pair of colours is the braid degree plus one dot
+degree of the first colour. -/
+theorem two_mul_symmetrizer_mul_edgeDegree (A : SymmetrizableDatum I) {i j : I}
+    (he : 0 < edgeDegree A i j) :
+    2 * (A.symmetrizer i * edgeDegree A i j) =
+      2 * (A.symmetrizer i * (edgeDegree A i j - 1)) + 2 * A.symmetrizer i := by
+  have : edgeDegree A i j - 1 + 1 = edgeDegree A i j := by omega
+  calc
+    _ = 2 * (A.symmetrizer i * (edgeDegree A i j - 1 + 1)) := by rw [this]
+    _ = _ := by ring
 
 /-- For a simply laced datum, the leading exponent of two connected colours is one. -/
 theorem edgeDegree_eq_one (A : SymmetrizableDatum I) (hA : A.cartan.IsSimplyLaced) {i j : I}
@@ -136,8 +158,9 @@ theorem rename_swap_Q (i j : I) : rename (Equiv.swap (0 : Fin 2) 1) (P.Q i j) = 
     simp
   by_cases hz : A.cartan i j = 0
   · simp [Q_of_cartan_eq_zero P h hz,
-      Q_of_cartan_eq_zero P (Ne.symm h) ((A.zero_comm i j).mp hz), P.t_symm i j h hz]
-  have hz' : A.cartan j i ≠ 0 := fun hj => hz ((A.zero_comm i j).mpr hj)
+      Q_of_cartan_eq_zero P (Ne.symm h) ((A.isGeneralizedCartan.zero_comm i j).mp hz),
+      P.t_symm i j h hz]
+  have hz' : A.cartan j i ≠ 0 := fun hj => hz ((A.isGeneralizedCartan.zero_comm i j).mpr hj)
   rw [Q_of_cartan_ne_zero P h hz, Q_of_cartan_ne_zero P (Ne.symm h) hz']
   simp only [map_add, map_mul, map_pow, rename_C, rename_X, map_sum,
     Equiv.swap_apply_left, Equiv.swap_apply_right]
@@ -164,8 +187,7 @@ theorem coeff_Q_leading {i j : I} (h : i ≠ j) :
   classical
   by_cases hz : A.cartan i j = 0
   · simp [Q_of_cartan_eq_zero P h hz, (edgeDegree_eq_zero_iff A h).mpr hz]
-  have hm : 0 < edgeDegree A i j :=
-    Nat.pos_of_ne_zero (fun he => hz ((edgeDegree_eq_zero_iff A h).mp he))
+  have hm : 0 < edgeDegree A i j := edgeDegree_pos A h hz
   have hleft (p : Fin (edgeDegree A i j)) (q : Fin (edgeDegree A j i)) :
       Finsupp.single (0 : Fin 2) (edgeDegree A i j) ≠
         Finsupp.single 0 (p : ℕ) + Finsupp.single 1 (q : ℕ) := by

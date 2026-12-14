@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.Polynomial.BestApproximation
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.Compact
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
 # Lebesgue functions, Lebesgue constants and Lebesgue's inequality
@@ -29,6 +30,13 @@ of `[a, b]` satisfies `‖f - p‖ ≤ (1 + Λ) Eₙ(f)`, where `Eₙ(f) = TauCe
 is the error of best uniform approximation by polynomials of degree at most `n`. So
 interpolation is within the factor `1 + Λ` of best approximation.
 
+The bound `‖I g‖ ≤ Λ ‖g‖` is sharp: some `g` with `‖g‖ ≤ 1` has an interpolant of norm exactly
+`Λ`, so `Λ` is the norm of the interpolation operator
+(`TauCeti.norm_interpolate_le_and_exists_eq`). Such a `g` takes at each node the sign of its
+Lagrange basis polynomial at a point where the Lebesgue function attains `Λ`. Labels need not be
+distinct: if two labels of `s` name the same point, both their basis polynomials vanish
+(`Lagrange.basis_eq_zero_iff`), so the sign chosen there does not matter.
+
 ## Main declarations
 
 * `TauCeti.lebesgueFunction`: the Lebesgue function `x ↦ ∑ᵢ |ℓᵢ(x)|` of the nodes.
@@ -39,11 +47,16 @@ interpolation is within the factor `1 + Λ` of best approximation.
 * `TauCeti.norm_interpolate_toContinuousMapOn_le`: `‖I g‖ ≤ Λ ‖g‖` for interpolation `I` at nodes
   of `[a, b]`.
 * `TauCeti.norm_sub_interpolate_le`: Lebesgue's inequality `‖f - p‖ ≤ (1 + Λ) Eₙ(f)`.
+* `TauCeti.norm_interpolate_le_and_exists_eq`: `Λ` is the norm of the interpolation operator on
+  `C(Set.Icc a b, ℝ)`.
 
 ## References
 
 * Qiyu Sun, *Elementary Approximation Theory*, lecture notes (2011), §3.7: eqs. (3.7.2) and
   (3.7.3) for the Lebesgue function and constant, Theorem 3.7.1 for Lebesgue's inequality.
+* L. N. Trefethen and J. A. C. Weideman, *Two results on polynomial interpolation in equally
+  spaced points*, J. Approx. Theory 65 (1991), 247–260: the Lebesgue constant as the norm of the
+  interpolation operator.
 -/
 
 public section
@@ -158,6 +171,13 @@ theorem lebesgueConstant_singleton (i : ι) (v : ι → ℝ) (hab : a ≤ b) :
     lebesgueConstant a b {i} v = 1 := by
   simp [lebesgueConstant_def, (nonempty_Icc.mpr hab).image_const]
 
+/-- Without nodes, the Lebesgue constant vanishes. -/
+@[simp]
+theorem lebesgueConstant_empty (v : ι → ℝ) : lebesgueConstant a b ∅ v = 0 := by
+  rcases (Icc a b).eq_empty_or_nonempty with h | h
+  · simp [lebesgueConstant_def, h]
+  · simp [lebesgueConstant_def, h.image_const]
+
 /-! ### Lebesgue's inequality -/
 
 /-- Interpolation at nodes of `[a, b]` has norm at most the Lebesgue constant as an operator on
@@ -216,5 +236,87 @@ theorem norm_sub_interpolate_le {n : ℕ} (hn : n < s.card) {v : ι → Icc a b}
   rw [← hqE]
   exact norm_sub_interpolate_le_mul_norm_sub hv f
     (degree_le_natDegree.trans_lt (by exact_mod_cast hq.trans_lt hn))
+
+/-! ### The Lebesgue constant is the norm of interpolation -/
+
+/-- The sign data at the node points: `-1` at a point carrying a label `i` with `ℓᵢ(x) < 0`,
+and `1` elsewhere. -/
+private def signAt (s : Finset ι) (v : ι → ℝ) (x y : ℝ) : ℝ :=
+  open scoped Classical in
+  if ∃ i ∈ s, v i = y ∧ (Lagrange.basis s v i).eval x < 0 then -1 else 1
+
+private theorem abs_signAt (s : Finset ι) (v : ι → ℝ) (x y : ℝ) : |signAt s v x y| = 1 := by
+  unfold signAt
+  split_ifs <;> simp
+
+/-- At a node, the sign data turn `ℓᵢ(x)` into `|ℓᵢ(x)|`: if the sign is `-1` while
+`ℓᵢ(x) ≥ 0`, another label names the same point, so `ℓᵢ = 0`. -/
+private theorem signAt_mul_eval_basis (s : Finset ι) (v : ι → ℝ) (x : ℝ) {i : ι} (hi : i ∈ s) :
+    signAt s v x (v i) * (Lagrange.basis s v i).eval x = |(Lagrange.basis s v i).eval x| := by
+  unfold signAt
+  split_ifs with h
+  · obtain ⟨j, hj, hji, hneg⟩ := h
+    rcases lt_or_ge ((Lagrange.basis s v i).eval x) 0 with hlt | hge
+    · rw [abs_of_neg hlt, neg_one_mul]
+    · have hji' : j ≠ i := by rintro rfl; exact (hneg.trans_le hge).false
+      simp [Lagrange.basis_eq_zero_iff.2 ⟨j, hj, hji', hji⟩]
+  · push Not at h
+    rw [one_mul, abs_of_nonneg (h i hi rfl)]
+
+/-- A continuous function on `[a, b]` with values in `[-1, 1]` taking the sign data at the node
+points: the interpolant of the signs at the distinct node points, clamped to `[-1, 1]`. -/
+private def signFunction (s : Finset ι) (v : ι → Icc a b) (x : ℝ) : C(Icc a b, ℝ) :=
+  let q := Lagrange.interpolate (s.image fun i ↦ (v i : ℝ)) id
+    (signAt s (fun i ↦ (v i : ℝ)) x)
+  ⟨fun y ↦ max (-1) (min 1 (q.eval (y : ℝ))), by fun_prop⟩
+
+private theorem norm_signFunction_le (s : Finset ι) (v : ι → Icc a b) (x : ℝ) :
+    ‖signFunction s v x‖ ≤ 1 := by
+  refine (ContinuousMap.norm_le _ zero_le_one).2 fun y ↦ ?_
+  rw [Real.norm_eq_abs, abs_le]
+  simp only [signFunction, ContinuousMap.coe_mk]
+  exact ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
+
+private theorem signFunction_apply_node (s : Finset ι) (v : ι → Icc a b) (x : ℝ)
+    {i : ι} (hi : i ∈ s) :
+    signFunction s v x (v i) = signAt s (fun i ↦ (v i : ℝ)) x (v i) := by
+  have hnode := Lagrange.eval_interpolate_at_node (v := id) (signAt s (fun i ↦ (v i : ℝ)) x)
+    (injOn_id _) (Finset.mem_image_of_mem (fun i ↦ (v i : ℝ)) hi)
+  simp only [signFunction, ContinuousMap.coe_mk, id] at hnode ⊢
+  rw [hnode]
+  rcases abs_eq (zero_le_one' ℝ) |>.1 (abs_signAt s (fun i ↦ (v i : ℝ)) x (v i)) with h | h <;>
+    rw [h] <;> norm_num
+
+/-- The Lebesgue constant is the norm of the interpolation operator on `C(Set.Icc a b, ℝ)`:
+interpolation at nodes of `[a, b]` multiplies sup norms by at most `Λ`, and some `f` with
+`‖f‖ ≤ 1` has an interpolant of norm exactly `Λ`. -/
+theorem norm_interpolate_le_and_exists_eq (s : Finset ι) (v : ι → Icc a b) :
+    (∀ f : C(Icc a b, ℝ),
+      ‖(Lagrange.interpolate s (fun i ↦ (v i : ℝ)) (fun i ↦ f (v i))).toContinuousMapOn
+          (Icc a b)‖ ≤ lebesgueConstant a b s (fun i ↦ (v i : ℝ)) * ‖f‖) ∧
+    ∃ f : C(Icc a b, ℝ), ‖f‖ ≤ 1 ∧
+      ‖(Lagrange.interpolate s (fun i ↦ (v i : ℝ)) (fun i ↦ f (v i))).toContinuousMapOn
+          (Icc a b)‖ = lebesgueConstant a b s (fun i ↦ (v i : ℝ)) := by
+  refine ⟨fun f ↦ norm_interpolate_toContinuousMapOn_le f, ?_⟩
+  rcases s.eq_empty_or_nonempty with rfl | ⟨i₀, -⟩
+  · exact ⟨0, by simp, by rw [lebesgueConstant_empty, norm_eq_zero]; ext; simp⟩
+  -- A node lies in `[a, b]`, so the Lebesgue function attains `Λ` at some `x ∈ [a, b]`.
+  obtain ⟨x, hx, hΛ⟩ := exists_lebesgueFunction_eq_lebesgueConstant (s := s)
+    (v := fun i ↦ (v i : ℝ)) (nonempty_Icc.1 ⟨_, (v i₀).property⟩)
+  set f := signFunction s v x
+  refine ⟨f, norm_signFunction_le s v x, le_antisymm ?_ ?_⟩
+  · exact (norm_interpolate_toContinuousMapOn_le f).trans
+      (mul_le_of_le_one_right lebesgueConstant_nonneg (norm_signFunction_le s v x))
+  -- At `x` the interpolant of the signs is `∑ᵢ |ℓᵢ(x)| = Λ`.
+  have heval : (Lagrange.interpolate s (fun i ↦ (v i : ℝ)) (fun i ↦ f (v i))).eval x =
+      lebesgueConstant a b s (fun i ↦ (v i : ℝ)) := by
+    rw [← hΛ, Lagrange.interpolate_apply, eval_finsetSum, lebesgueFunction_def]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [eval_C_mul, signFunction_apply_node s v x hi, signAt_mul_eval_basis _ _ _ hi]
+  have hle := ContinuousMap.norm_coe_le_norm
+    ((Lagrange.interpolate s (fun i ↦ (v i : ℝ)) (fun i ↦ f (v i))).toContinuousMapOn
+      (Icc a b)) ⟨x, hx⟩
+  rwa [toContinuousMapOn_apply, toContinuousMap_apply, Real.norm_eq_abs, heval,
+    abs_of_nonneg lebesgueConstant_nonneg] at hle
 
 end TauCeti

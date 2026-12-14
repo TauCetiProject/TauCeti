@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Measure.Support
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Quantile
 public import TauCeti.MeasureTheory.Group.Convolution.Translation
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
@@ -400,14 +400,14 @@ theorem hasPDF_affine [HasPDF X P] (hb : b ≠ 0) :
     (measurable_affineDensity (measurable_pdf X P) a b).aemeasurable
   have hLaw : HasLaw (fun ω ↦ a + b * X ω) (volume.withDensity g) P :=
     hasLaw_affine (a := a) (b := b) (X := X) (P := P) hb
-  exact hasPDF_of_hasLaw_withDensity hg hLaw
+  exact hLaw.hasPDF hg
 
 /-- The canonical density of a nonconstant affine transform is
 `|b|⁻¹ pdf X P ((y - a) / b)`. -/
 theorem pdf_affine [HasPDF X P] (hb : b ≠ 0) :
     pdf (fun ω ↦ a + b * X ω) P =ᵐ[volume] affineDensity a b (pdf X P) := by
-  exact pdf_eq_of_hasLaw_withDensity
-    (measurable_affineDensity (measurable_pdf X P) a b).aemeasurable (hasLaw_affine hb)
+  exact (hasLaw_affine hb).pdf_eq
+    (measurable_affineDensity (measurable_pdf X P) a b).aemeasurable
 
 /-! ### Cumulative distribution functions -/
 
