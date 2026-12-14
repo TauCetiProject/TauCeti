@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.LevelSubgroup
+import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 
 /-!
 # The degree of the determinant-`p` double coset at tame level
@@ -38,30 +40,12 @@ left cosets rather than the `p + 1` branches of the local correspondence at `p`.
 
 public section
 
-open Matrix Matrix.SpecialLinearGroup ModularGroup
+open Matrix Matrix.SpecialLinearGroup
 open scoped MatrixGroups Pointwise
 
 namespace CongruenceSubgroup
 
 variable {N p : ℕ}
-
-/-- The subgroup of `SL(2, ℤ)` whose upper right entry vanishes modulo `p`, the transpose of
-`Γ₀(p)`, realised as the preimage of `Γ₀(p)` under conjugation by `S`. -/
-private def upperGamma0 (p : ℕ) : Subgroup SL(2, ℤ) :=
-  (Gamma0 p).comap (MulAut.conj S).toMonoidHom
-
-private theorem mem_upperGamma0_iff_dvd {γ : SL(2, ℤ)} :
-    γ ∈ upperGamma0 p ↔ (p : ℤ) ∣ γ 0 1 := by
-  rw [upperGamma0, Subgroup.mem_comap, mem_Gamma0_iff_dvd]
-  simp [coe_S, coe_mul, coe_inv, adjugate_fin_two, Matrix.mul_apply, Fin.sum_univ_two,
-    Matrix.vecMul, dotProduct]
-
-private theorem index_upperGamma0 (hp : p.Prime) : (upperGamma0 p).index = p + 1 := by
-  rw [upperGamma0, Subgroup.index_comap_of_surjective _ (MulAut.conj S).surjective,
-    Gamma0_prime_index p hp]
-
-private theorem Gamma_le_upperGamma0 : Gamma p ≤ upperGamma0 p := fun γ hγ ↦
-  Gamma_le_Gamma0 p ((Gamma_normal p).conj_mem γ hγ S)
 
 /-- Conjugation by the rational matrix `diag(p, 1)`: the conjugate `g⁻¹ γ g` has entries
 `a, b / p, p c, d`. -/
@@ -102,25 +86,19 @@ private theorem exists_mapGL_eq_diag_conj_iff (hp : (p : ℚ) ≠ 0) (γ : SL(2,
   · rintro ⟨δ, hδ⟩
     exact ⟨δ 0 1, (apply_eq_of_mapGL_eq_diag_conj hp hδ).2.1⟩
   · rintro ⟨b, hb⟩
-    have hdet : !![γ 0 0, b; p * γ 1 0, γ 1 1].det = 1 := by
-      have h1 := γ.det_coe
-      rw [det_fin_two, hb] at h1
-      rw [det_fin_two_of]
-      linear_combination h1
-    refine ⟨.mk _ hdet, Units.ext <| Matrix.ext fun i j ↦ ?_⟩
+    refine ⟨TauCeti.conjInvScale p γ b hb, Units.ext <| Matrix.ext fun i j ↦ ?_⟩
     simp only [diag_inv_mul_mul_apply, mapGL_coe_matrix]
     have hbQ : (γ 0 1 : ℚ) = p * b := by exact_mod_cast hb
     fin_cases i <;> fin_cases j <;> simp [hbQ, hp]
 
 /-- If `g⁻¹ γ g = δ` for `g = diag(p, 1)` over `ℚ`, then the same holds modulo `N` for the
 reductions, with `g` read in `GL(2, ℤ/N)`. -/
-private theorem toGL_map_eq_diag_conj (hp : (p : ℚ) ≠ 0) (hpN : p.Coprime N) {γ δ : SL(2, ℤ)}
+private theorem mapGL_zmod_eq_diag_conj (hp : (p : ℚ) ≠ 0) (hpN : p.Coprime N) {γ δ : SL(2, ℤ)}
     (h : mapGL ℚ δ = (GeneralLinearGroup.diagonal ![Units.mk0 (p : ℚ) hp, 1])⁻¹ *
       mapGL ℚ γ * GeneralLinearGroup.diagonal ![Units.mk0 (p : ℚ) hp, 1]) :
-    toGL (map (Int.castRingHom (ZMod N)) δ) =
-      (GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1])⁻¹ *
-        toGL (map (Int.castRingHom (ZMod N)) γ) *
-          GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1] := by
+    mapGL (ZMod N) δ =
+      (GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1])⁻¹ * mapGL (ZMod N) γ *
+        GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1] := by
   have hpu : (p : ZMod N) * ((ZMod.unitOfCoprime p hpN)⁻¹ : (ZMod N)ˣ) = 1 := by
     rw [← ZMod.coe_unitOfCoprime p hpN]
     exact Units.mul_inv _
@@ -129,18 +107,6 @@ private theorem toGL_map_eq_diag_conj (hp : (p : ℚ) ≠ 0) (hpN : p.Coprime N)
   rw [TauCeti.diagGL_inv_mul_mul_apply]
   fin_cases i <;> fin_cases j <;>
     simp [h00, h11, h10, h01, ← mul_assoc, mul_comm _ (p : ZMod N), hpu]
-
-/-- Since `Γ(N) ≤ Γ`, membership in `Γ` is detected by the reduction modulo `N`. -/
-private theorem mem_of_toGL_map_mem_map {Γ : Subgroup SL(2, ℤ)} (hΓ : Gamma N ≤ Γ)
-    {δ : SL(2, ℤ)}
-    (hδ : toGL (map (Int.castRingHom (ZMod N)) δ) ∈
-      Γ.map (toGL.comp (map (Int.castRingHom (ZMod N))))) : δ ∈ Γ := by
-  obtain ⟨η, hη, hηδ⟩ := Subgroup.mem_map.mp hδ
-  have hred : map (Int.castRingHom (ZMod N)) η = map (Int.castRingHom (ZMod N)) δ :=
-    toGL_injective hηδ
-  have hmem : η⁻¹ * δ ∈ Gamma N := by
-    rw [Gamma_mem', map_mul, map_inv, hred, inv_mul_cancel]
-  simpa using Γ.mul_mem hη (hΓ hmem)
 
 /-- The pullback to `SL(2, ℤ)` of `Γ_ℚ ∩ g Γ_ℚ g⁻¹`, for `g = diag(p, 1)`, is cut out inside `Γ`
 by the transpose of `Γ₀(p)` and the pullback of `H ∩ g H g⁻¹` from `GL(2, ℤ/N)`. -/
@@ -151,21 +117,20 @@ private theorem mem_comap_conj_diag_iff (hp : p.Prime) (hpN : p.Coprime N)
         Γ.map (mapGL ℚ)).comap (mapGL ℚ) ↔
       γ ∈ upperGamma0 p ∧
         γ ∈ (ConjAct.toConjAct (GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1]) •
-          Γ.map (toGL.comp (map (Int.castRingHom (ZMod N))))).comap
-            (toGL.comp (map (Int.castRingHom (ZMod N)))) := by
+          Γ.map (mapGL (ZMod N))).comap (mapGL (ZMod N)) := by
   have hp0 : (p : ℚ) ≠ 0 := by exact_mod_cast hp.ne_zero
   simp only [Subgroup.mem_comap, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def,
-    ConjAct.ofConjAct_inv, ConjAct.ofConjAct_toConjAct, inv_inv, MonoidHom.coe_comp,
-    Function.comp_apply, mem_upperGamma0_iff_dvd]
+    ConjAct.ofConjAct_inv, ConjAct.ofConjAct_toConjAct, inv_inv, mem_upperGamma0_iff_dvd]
   constructor
   · rintro ⟨δ, hδΓ, hδ⟩
     refine ⟨(exists_mapGL_eq_diag_conj_iff hp0 γ).mp ⟨δ, hδ⟩, ?_⟩
-    rw [← toGL_map_eq_diag_conj hp0 hpN hδ]
+    rw [← mapGL_zmod_eq_diag_conj hp0 hpN hδ]
     exact ⟨δ, hδΓ, rfl⟩
   · rintro ⟨hdvd, hN⟩
     obtain ⟨δ, hδ⟩ := (exists_mapGL_eq_diag_conj_iff hp0 γ).mpr hdvd
-    rw [← toGL_map_eq_diag_conj hp0 hpN hδ] at hN
-    exact ⟨δ, mem_of_toGL_map_mem_map hΓ hN, hδ⟩
+    rw [← mapGL_zmod_eq_diag_conj hp0 hpN hδ] at hN
+    -- `Γ(N) ≤ Γ` is the kernel of the reduction, so `Γ` is saturated for it
+    exact ⟨δ, (Subgroup.comap_map_eq_self ((TauCeti.ker_mapGL_zmod N).le.trans hΓ)).le hN, hδ⟩
 
 /-- **The degree of the determinant-`p` double coset at tame level.** Let `p` be prime, `N` prime
 to `p`, and `Γ(N) ≤ Γ ≤ SL(2, ℤ)`. Let `Γ_ℚ` be the image of `Γ` in `GL(2, ℚ)`, `H` the image of
@@ -181,26 +146,29 @@ theorem relIndex_conj_diag_eq_tameIndex_mul (hp : p.Prime) (hpN : p.Coprime N)
         (ConjAct.toConjAct (GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1]) •
             (Γ.map (map (Int.castRingHom (ZMod N)))).map toGL).relIndex
           ((Γ.map (map (Int.castRingHom (ZMod N)))).map toGL) := by
-  set ψ : SL(2, ℤ) →* GL (Fin 2) (ZMod N) := toGL.comp (map (Int.castRingHom (ZMod N)))
+  have hψ : (toGL.comp (map (Int.castRingHom (ZMod N))) : SL(2, ℤ) →* GL (Fin 2) (ZMod N)) =
+      mapGL (ZMod N) := by
+    rw [mapGL, algebraMap_int_eq (ZMod N)]
   set L := (ConjAct.toConjAct (GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1]) •
-    Γ.map ψ).comap ψ
-  have hLN : Gamma N ≤ L ⊓ Γ := fun γ hγ ↦ by
-    refine Subgroup.mem_inf.mpr ⟨?_, hΓ hγ⟩
-    simp only [L, Subgroup.mem_comap, Subgroup.mem_pointwise_smul_iff_inv_smul_mem,
-      ConjAct.smul_def]
-    have : ψ γ = 1 := by
-      simp only [ψ, MonoidHom.coe_comp, Function.comp_apply, Gamma_mem'.mp hγ, map_one]
-    rw [this, mul_one, mul_inv_cancel]
-    exact Subgroup.one_mem _
+    Γ.map (mapGL (ZMod N))).comap (mapGL (R := ℤ) (ZMod N))
+  -- `Γ(N)` is the kernel of the reduction modulo `N`, so it lies in every pullback `L`
+  have hLN : Gamma N ≤ L ⊓ Γ :=
+    le_inf ((TauCeti.ker_mapGL_zmod N).ge.trans (Subgroup.ker_le_comap _ _)) hΓ
   have hkey : (ConjAct.toConjAct (GeneralLinearGroup.diagonal
       ![Units.mk0 (p : ℚ) (by exact_mod_cast hp.ne_zero), 1]) • Γ.map (mapGL ℚ)).comap
         (mapGL ℚ) ⊓ Γ = (upperGamma0 p ⊓ L) ⊓ Γ := by
     ext γ
     simp only [Subgroup.mem_inf]
     rw [mem_comap_conj_diag_iff hp hpN hΓ]
-  rw [Subgroup.map_map, ← Subgroup.relIndex_comap, ← Subgroup.relIndex_comap,
-    ← Subgroup.inf_relIndex_right, hkey, Subgroup.inf_relIndex_right,
-    ← Subgroup.relIndex_inf_mul_relIndex,
-    relIndex_eq_index_of_Gamma_le hpN Gamma_le_upperGamma0 hLN, index_upperGamma0 hp]
+  -- Step 1: pull both relative indices back to relative indices in `Γ`, along `mapGL ℚ` on the
+  -- left and along the reduction `mapGL (ZMod N)` on the right.
+  rw [Subgroup.map_map, hψ, ← Subgroup.relIndex_comap, ← Subgroup.relIndex_comap]
+  -- Step 2: the pullback of `Γ_ℚ ∩ g Γ_ℚ g⁻¹` meets `Γ` in `Γ⁰(p) ⊓ L ⊓ Γ` (`hkey`); intersect
+  -- with `Γ` to apply it, then drop the intersection again.
+  rw [← Subgroup.inf_relIndex_right, hkey, Subgroup.inf_relIndex_right]
+  -- Step 3: by the tower law `[Γ : Γ⁰(p) ⊓ L] = [L ⊓ Γ : Γ⁰(p) ⊓ (L ⊓ Γ)] · [Γ : L]`, and the first
+  -- factor is `[SL(2, ℤ) : Γ⁰(p)] = p + 1` because `Γ(p) ≤ Γ⁰(p)` and `Γ(N) ≤ L ⊓ Γ`.
+  rw [← Subgroup.relIndex_inf_mul_relIndex,
+    relIndex_eq_index_of_Gamma_le hpN (Gamma_le_upperGamma0 p) hLN, upperGamma0_prime_index hp]
 
 end CongruenceSubgroup

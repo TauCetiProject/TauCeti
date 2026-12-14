@@ -40,6 +40,10 @@ The count by primitive determinant-N representatives uses Xiangmiao Yin’s form
 * `CongruenceSubgroup.Gamma0_four_index`: `[SL₂(ℤ) : Γ₀(4)] = 6`.
 * `CongruenceSubgroup.Gamma0_index_dvd_of_dvd`: `M ∣ N` implies
   `[SL₂(ℤ) : Γ₀(M)] ∣ [SL₂(ℤ) : Γ₀(N)]`.
+* `CongruenceSubgroup.upperGamma0`: the transpose `Γ⁰(N)` of `Γ₀(N)`, cut out by `N ∣ b`
+  (`CongruenceSubgroup.mem_upperGamma0_iff_dvd`), with the same index as `Γ₀(N)`
+  (`CongruenceSubgroup.upperGamma0_index`), so `p + 1` for prime `p`
+  (`CongruenceSubgroup.upperGamma0_prime_index`).
 * `CongruenceSubgroup.relIndex_eq_index_of_Gamma_le`: for coprime `M` and `N`, a subgroup
   containing `Γ(M)` has the same index in any subgroup containing `Γ(N)` as in `SL₂(ℤ)`.
 * `CongruenceSubgroup.Gamma0_relIndex_Gamma0_of_coprime`: for coprime `a` and `b`,
@@ -255,6 +259,33 @@ theorem Gamma0_four_index : (Gamma0 4).index = 6 := by
 `[SL₂(ℤ) : Γ₀(M)]` divides `[SL₂(ℤ) : Γ₀(N)]`. -/
 theorem Gamma0_index_dvd_of_dvd {M N : ℕ} (h : M ∣ N) : (Gamma0 M).index ∣ (Gamma0 N).index :=
   Subgroup.index_dvd_of_le (Gamma0_le_Gamma0_of_dvd h)
+
+/-! ### The transpose `Γ⁰(N)` of `Γ₀(N)` -/
+
+/-- `Γ⁰(N)`, the subgroup of `SL₂(ℤ)` whose upper right entry vanishes modulo `N`. It is the
+transpose of `Γ₀(N)`, realised as the preimage of `Γ₀(N)` under conjugation by `S`. -/
+def upperGamma0 (N : ℕ) : Subgroup SL(2, ℤ) :=
+  (Gamma0 N).comap (MulAut.conj ModularGroup.S).toMonoidHom
+
+/-- A matrix lies in `Γ⁰(N)` exactly when `N` divides its upper right entry. -/
+@[simp]
+theorem mem_upperGamma0_iff_dvd {N : ℕ} {γ : SL(2, ℤ)} :
+    γ ∈ upperGamma0 N ↔ (N : ℤ) ∣ γ 0 1 := by
+  rw [upperGamma0, Subgroup.mem_comap, mem_Gamma0_iff_dvd]
+  simp [ModularGroup.coe_S, coe_mul, coe_inv, adjugate_fin_two, Matrix.mul_apply,
+    Fin.sum_univ_two, Matrix.vecMul, dotProduct]
+
+/-- `Γ(N) ≤ Γ⁰(N)`. -/
+theorem Gamma_le_upperGamma0 (N : ℕ) : Gamma N ≤ upperGamma0 N := fun γ hγ ↦
+  Gamma_le_Gamma0 N ((Gamma_normal N).conj_mem γ hγ ModularGroup.S)
+
+/-- `Γ⁰(N)` and `Γ₀(N)` have the same index in `SL₂(ℤ)`. -/
+theorem upperGamma0_index (N : ℕ) : (upperGamma0 N).index = (Gamma0 N).index :=
+  Subgroup.index_comap_of_surjective _ (MulAut.conj ModularGroup.S).surjective
+
+/-- `[SL₂(ℤ) : Γ⁰(p)] = p + 1` for prime `p`. -/
+theorem upperGamma0_prime_index {p : ℕ} (hp : p.Prime) : (upperGamma0 p).index = p + 1 := by
+  rw [upperGamma0_index, Gamma0_prime_index p hp]
 
 /-! ### The index of `Γ₀(N)` at every level -/
 
