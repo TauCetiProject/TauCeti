@@ -89,8 +89,7 @@ theorem isOrientationPreservingAt_restrict_of_comp_eq_representative
     {U : Opens (PositivePeriod × ℝ)} {V : Opens CircleFamily} {f : U → V}
     (hf : Subtype.val ∘ f = representative ∘ Subtype.val) (y : U) :
     IsOrientationPreservingAt
-      ((periodOrientation.prod (Manifold.Orientation.model (I := 𝓘(ℝ))
-        (Module.Basis.singleton (Fin 1) ℝ).orientation (by simp))).restrict U)
+      ((periodOrientation.prod Manifold.Orientation.real).restrict U)
       (CircleFamily.orientation.restrict V) f y :=
   (isOrientationPreservingAt_restrict_iff_of_comp_eq hf _ _ y).mpr
     (isOrientationPreservingAt_representative y)

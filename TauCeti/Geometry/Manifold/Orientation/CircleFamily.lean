@@ -36,9 +36,9 @@ This orientation is compatible with the positive orientations of the individual 
   to the product of the standard orientation of `ℝ_{>0}` and the positive orientation of
   `AddCircle 1`.
 * **The oriented atlas.** The charts of the family are those of `ℝ_{>0} × AddCircle 1` after `N`,
-  so its coordinate changes preserve orientation, and every chart carries the orientation of the
-  family to the orientation of `ℝ × ℝ` of the standard frame. Hence the orientation of the family
-  is the orientation of its oriented atlas.
+  so its coordinate changes preserve orientation, and the chart at each point carries the
+  orientation of the family there to the orientation of `ℝ × ℝ` of the standard frame. Hence the
+  orientation of the family is the orientation of its oriented atlas.
 
 The restrictions of these laws to open subsets of the family are in
 `TauCeti.Geometry.Manifold.Orientation.CircleFamily.Opens`.
@@ -131,18 +131,15 @@ theorem orientation_eq_orientationAt_orientation_iff_of_mfderiv_representative
 /-- The **standard orientation of the half-line of periods** `ℝ_{>0}`: the restriction of the
 orientation of `ℝ` in which `1` is positive. -/
 def periodOrientation : Manifold.Orientation 𝓘(ℝ) PositivePeriod (Fin 1) :=
-  (Manifold.Orientation.model (I := 𝓘(ℝ)) (Module.Basis.singleton (Fin 1) ℝ).orientation
-    (by simp)).restrict _
+  Manifold.Orientation.real.restrict _
 
 /-- At every period, whose tangent line is read as `ℝ`, the standard orientation of `ℝ_{>0}` is the
 orientation of `ℝ` in which `1` is positive. -/
 @[simp]
 theorem orientationAt_periodOrientation (p : PositivePeriod) :
     periodOrientation.orientationAt p = (Module.Basis.singleton (Fin 1) ℝ).orientation := by
-  have h := Manifold.Orientation.map_orientationAt_restrict
-    (Manifold.Orientation.model (I := 𝓘(ℝ)) (Module.Basis.singleton (Fin 1) ℝ).orientation
-      (by simp)) _ p
-  rw [Manifold.Orientation.orientationAt_model] at h
+  have h := Manifold.Orientation.map_orientationAt_restrict Manifold.Orientation.real _ p
+  rw [Manifold.Orientation.orientationAt_real] at h
   -- The tangent lines of `ℝ_{>0}` and of `ℝ` are identified by the identity of `ℝ`.
   have hrefl :
       (Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p).toLinearEquiv = LinearEquiv.refl ℝ ℝ :=
@@ -163,12 +160,11 @@ theorem orientationAt_periodOrientation_prod_orientation (z : PositivePeriod × 
 
 /-- At every point of the real cover `ℝ_{>0} × ℝ`, the product of the standard orientations of the
 two factors is the orientation of the standard frame `((1, 0), (0, 1))`. -/
-theorem orientationAt_periodOrientation_prod_model (y : PositivePeriod × ℝ) :
-    (periodOrientation.prod (Manifold.Orientation.model (I := 𝓘(ℝ))
-        (Module.Basis.singleton (Fin 1) ℝ).orientation (by simp))).orientationAt y =
+theorem orientationAt_periodOrientation_prod_real (y : PositivePeriod × ℝ) :
+    (periodOrientation.prod Manifold.Orientation.real).orientationAt y =
       (Module.Basis.finTwoProd ℝ).orientation := by
   rw [Manifold.Orientation.orientationAt_prod, orientationAt_periodOrientation,
-    Manifold.Orientation.orientationAt_model]
+    Manifold.Orientation.orientationAt_real]
   exact _root_.Orientation.prod_singleton_orientation
 
 /-- **The normalization preserves orientation.** The normalization
@@ -201,9 +197,8 @@ orientation, from the product of the standard orientations of `ℝ_{>0}` and `�
 of the family. -/
 theorem isOrientationPreservingAt_representative (y : PositivePeriod × ℝ) :
     Manifold.Orientation.IsOrientationPreservingAt
-      (periodOrientation.prod (Manifold.Orientation.model (I := 𝓘(ℝ))
-        (Module.Basis.singleton (Fin 1) ℝ).orientation (by simp)))
-      CircleFamily.orientation representative y := by
+      (periodOrientation.prod Manifold.Orientation.real) CircleFamily.orientation representative
+      y := by
   -- Push the standard frame of `ℝ × ℝ` forward along the derivative of the covering map.
   set e := (isLocalDiffeomorph_representative ∞).mfderivToContinuousLinearEquiv (by simp) y
   let b : Module.Basis (Fin 2) ℝ (TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) y) := Module.Basis.finTwoProd ℝ
@@ -214,7 +209,7 @@ theorem isOrientationPreservingAt_representative (y : PositivePeriod × ℝ) :
     -- Both sides apply the equivalence `e`, once through its coercion to a linear map.
     rfl
   refine (Manifold.Orientation.isOrientationPreservingAt_iff_of_basis b _ hbb').mpr
-    ⟨fun _ ↦ ?_, fun _ ↦ (orientationAt_periodOrientation_prod_model y).symm⟩
+    ⟨fun _ ↦ ?_, fun _ ↦ (orientationAt_periodOrientation_prod_real y).symm⟩
   -- On the images of `(1, 0)` and `(0, 1)` the total form is `1 * 1 - 0 * 0 > 0`.
   refine (orientation_eq_orientationAt_orientation_iff_of_mfderiv_representative _
     (hbb' 0).symm (hbb' 1).symm).mpr ?_
@@ -232,8 +227,8 @@ instance instHasGroupoidOrientationPreservingGroupoid :
     HasGroupoid CircleFamily (orientationPreservingGroupoid (𝓘(ℝ).prod 𝓘(ℝ))) :=
   normalizationHomeomorph.pullback_hasGroupoid _
 
-/-- Every chart of the family preserves orientation, from the orientation of the family to the
-orientation of `ℝ × ℝ` in which the standard frame `((1, 0), (0, 1))` is positive. -/
+/-- The preferred chart at `z` preserves orientation at `z`, from the orientation of the family to
+the orientation of `ℝ × ℝ` in which the standard frame `((1, 0), (0, 1))` is positive. -/
 theorem isOrientationPreservingAt_chartAt (z : CircleFamily) :
     Manifold.Orientation.IsOrientationPreservingAt CircleFamily.orientation
       (Manifold.Orientation.model (I := 𝓘(ℝ).prod 𝓘(ℝ)) (Module.Basis.finTwoProd ℝ).orientation
@@ -241,28 +236,18 @@ theorem isOrientationPreservingAt_chartAt (z : CircleFamily) :
       (chartAt (ModelProd ℝ ℝ) z) z := by
   set w := normalization ∞ z
   -- The chart at `z` is the chart of `ℝ_{>0} × AddCircle 1` at `w = N z` after `N`.
-  have hN (q : CircleFamily) : normalizationHomeomorph q = normalization ∞ q :=
-    Prod.ext (by simp) (by simp)
   have hchart : ⇑(chartAt (ModelProd ℝ ℝ) z) = chartAt (ModelProd ℝ ℝ) w ∘ normalization ∞ := by
     funext q
     rw [Homeomorph.pullbackChartedSpace_chartAt, Homeomorph.transOpenPartialHomeomorph_apply]
-    simp only [Function.comp_apply, hN, w]
-  -- The derivative of a chart at its own centre is the identity of the model.
-  have hD (v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) w) :
-      mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (chartAt (ModelProd ℝ ℝ) w) w v = v := by
-    rw [mfderiv_chartAt_eq_tangentCoordChange (mem_chart_source _ w)]
-    exact tangentCoordChange_self (I := 𝓘(ℝ).prod 𝓘(ℝ)) (z := w) (v := (v : ℝ × ℝ))
-      (mem_extChartAt_source w)
-  -- So the chart at `w` carries the product orientation, the standard one, to the model.
+    simp only [Function.comp_apply, coe_normalizationHomeomorph ∞, w]
+  -- The chart at `w` carries the product orientation, the standard one, to the model.
   have hw : Manifold.Orientation.IsOrientationPreservingAt
       (periodOrientation.prod (AddCircle.orientation 1))
       (Manifold.Orientation.model (I := 𝓘(ℝ).prod 𝓘(ℝ)) (Module.Basis.finTwoProd ℝ).orientation
         (by simp))
-      (chartAt (ModelProd ℝ ℝ) w) w := by
-    refine (Manifold.Orientation.isOrientationPreservingAt_iff_of_coe_eq _ _ _ w
-      (ContinuousLinearEquiv.refl ℝ (ℝ × ℝ)) (ContinuousLinearMap.ext fun v ↦ (hD v).symm)).2 ?_
-    rw [orientationAt_periodOrientation_prod_orientation, Manifold.Orientation.orientationAt_model]
-    exact Equiv.ext_iff.mp (_root_.Orientation.map_refl (R := ℝ) (M := ℝ × ℝ) (Fin 2)) _
+      (chartAt (ModelProd ℝ ℝ) w) w :=
+    isOrientationPreservingAt_chartAt_self_iff.2
+      (orientationAt_periodOrientation_prod_orientation w)
   rw [hchart]
   exact hw.comp (isOrientationPreservingAt_normalization ∞ z)
 
