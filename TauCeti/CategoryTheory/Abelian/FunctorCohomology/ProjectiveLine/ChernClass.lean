@@ -27,12 +27,14 @@ coordinate-unit, and standard-chart vanishing corollaries directly from their `E
 
 * `TauCeti.projLineEtaClass`: the first Chern class `η = o · k` of `𝒪(1)` in
   `Ext²(ℤ[g ⋙ projLine], (g ⋙ CommRingCat.additiveUnits).tateFunctor)`, with
-  `TauCeti.projLineEtaClass_def`.
+  `TauCeti.projLineEtaClass_def` and `TauCeti.projLineEtaClass_congr_divisibleBy`.
 
 ## Main results
 
-* `TauCeti.mapExactFunctor_projLineEtaClass_whiskeringLeft`: compatibility of `η` with restriction
-  along `φ : C' ⥤ C`.
+* `TauCeti.mapExactFunctor_projLineEtaClass_whiskeringLeft` and
+  `TauCeti.mapExactFunctor_projLineEtaClass_whiskeringLeft_of_divisibleBy`: compatibility of `η`
+  with restriction along `φ : C' ⥤ C` (both for the inherited `DivisibleBy` instances and for any
+  independently supplied target instances).
 * `TauCeti.mk₀_comp_projLineEtaClass_eq_zero_of_o1Class_eq_zero`: pullback vanishing of `η` from
   pullback vanishing of `o`.
 * `TauCeti.mk₀_comp_projLineEtaClass_eq_zero_of_coboundary`,
@@ -83,7 +85,16 @@ theorem projLineEtaClass_def (g : C ⥤ CommRingCat.{w})
         (Functor.tateExtClass.{t} (g ⋙ CommRingCat.additiveUnits)) rfl := by
   rfl
 
-/-- Restricting `projLineEtaClass g` along `φ : C' ⥤ C` yields `projLineEtaClass (φ ⋙ g)`. -/
+/-- `TauCeti.projLineEtaClass` is independent of the choice of `DivisibleBy` instances. -/
+theorem projLineEtaClass_congr_divisibleBy (g : C ⥤ CommRingCat.{w})
+    (h₁ h₂ : ∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ)
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
+    @projLineEtaClass.{t} _ _ g h₁ _ = @projLineEtaClass.{t} _ _ g h₂ _ := by
+  rw [projLineEtaClass_def, projLineEtaClass_def,
+    Functor.tateExtClass_congr_divisibleBy (g ⋙ CommRingCat.additiveUnits) h₁ h₂]
+
+/-- Restricting `projLineEtaClass g` along `φ : C' ⥤ C` yields `projLineEtaClass (φ ⋙ g)`
+with the inherited `DivisibleBy` instances. -/
 @[simp]
 theorem mapExactFunctor_projLineEtaClass_whiskeringLeft (φ : C' ⥤ C) (g : C ⥤ CommRingCat.{w})
     [hdiv : ∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
@@ -94,9 +105,22 @@ theorem mapExactFunctor_projLineEtaClass_whiskeringLeft (φ : C' ⥤ C) (g : C �
   rw [projLineEtaClass_def, projLineEtaClass_def, Ext.mapExactFunctor_comp,
     mapExactFunctor_projLineO1Class_whiskeringLeft,
     Functor.mapExactFunctor_tateExtClass_whiskeringLeft]
-  -- Both sides carry the same `DivisibleBy` proof `fun c ↦ hdiv (φ.obj c)` on
+  -- Both sides carry the same `DivisibleBy` instance `fun c ↦ hdiv (φ.obj c)` on
   -- `(φ ⋙ g ⋙ CommRingCat.additiveUnits).obj c = CommRingCat.additiveUnits.obj (g.obj (φ.obj c))`.
   rfl
+
+/-- Restricting `projLineEtaClass g` along `φ : C' ⥤ C` yields `projLineEtaClass (φ ⋙ g)` for
+any choice of `DivisibleBy` instances on `(φ ⋙ g) ⋙ CommRingCat.additiveUnits`. -/
+theorem mapExactFunctor_projLineEtaClass_whiskeringLeft_of_divisibleBy (φ : C' ⥤ C)
+    (g : C ⥤ CommRingCat.{w})
+    [hdiv : ∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
+    [hdiv' : ∀ c, DivisibleBy (CommRingCat.additiveUnits.obj ((φ ⋙ g).obj c)) ℕ]
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})] :
+    (projLineEtaClass.{t} g).mapExactFunctor
+        ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) =
+      projLineEtaClass.{t'} (φ ⋙ g) := by
+  rw [mapExactFunctor_projLineEtaClass_whiskeringLeft,
+    projLineEtaClass_congr_divisibleBy (φ ⋙ g) (fun c ↦ hdiv (φ.obj c)) hdiv']
 
 /-- If `α : N ⟶ g ⋙ projLine ⋙ AddCommGrpCat.free` pulls `projLineO1Class g` back to zero, then
 it pulls `projLineEtaClass g` back to zero. -/
