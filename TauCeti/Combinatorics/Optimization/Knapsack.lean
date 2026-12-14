@@ -25,6 +25,7 @@ such that the items up to and including item `k` weigh more than `W`.
 
 ## Main statements
 
+* `TauCeti.sum_value_le_of_sum_weight_le_of_pos`: an exchange bound allowing equal weights.
 * `TauCeti.sum_value_le_of_sum_weight_lt`: an exchange bound for two finite sets `A` and `P`.
   If each item of `A \ P` has at most the value per unit of weight of each item of `P \ A`, and
   `A` weighs strictly less than `P`, then `A` is worth at most as much as `P`.
@@ -54,6 +55,22 @@ section PartialOrder
 
 variable [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] [MulPosReflectLE R]
 
+/-- Exchange with a weak weight bound, allowing equal total weights provided the incoming
+items have strictly positive total weight and nonnegative total value. No individual item
+weight or value needs a sign. -/
+theorem sum_value_le_of_sum_weight_le_of_pos [DecidableEq ι] {v w : ι → R} {A P : Finset ι}
+    (hv : 0 ≤ ∑ i ∈ P \ A, v i) (hpos : 0 < ∑ i ∈ P \ A, w i)
+    (hvw : ∀ i ∈ P \ A, ∀ j ∈ A \ P, v j * w i ≤ v i * w j)
+    (hA : ∑ i ∈ A, w i ≤ ∑ i ∈ P, w i) :
+    ∑ i ∈ A, v i ≤ ∑ i ∈ P, v i := by
+  rw [← sum_inter_add_sum_sdiff A P, ← sum_inter_add_sum_sdiff P A, inter_comm P A] at hA ⊢
+  have hXY : ∑ j ∈ A \ P, w j ≤ ∑ i ∈ P \ A, w i := le_of_add_le_add_left hA
+  have key : (∑ j ∈ A \ P, v j) * ∑ i ∈ P \ A, w i ≤ (∑ i ∈ P \ A, v i) * ∑ j ∈ A \ P, w j := by
+    rw [sum_mul_sum, sum_mul_sum, sum_comm]
+    exact sum_le_sum fun i hi => sum_le_sum fun j hj => hvw i hi j hj
+  exact add_le_add le_rfl (le_of_mul_le_mul_right
+    (key.trans (mul_le_mul_of_nonneg_left hXY hv)) hpos)
+
 /-- An exchange bound: if each item of `A \ P` has at most the value per unit of weight of each
 item of `P \ A` (written without division), the items of `P \ A` have nonnegative values, the
 items of `A \ P` have nonnegative weights, and `A` weighs strictly less than `P`, then `A` is
@@ -63,15 +80,9 @@ theorem sum_value_le_of_sum_weight_lt [DecidableEq ι] {v w : ι → R} {A P : F
     (hvw : ∀ i ∈ P \ A, ∀ j ∈ A \ P, v j * w i ≤ v i * w j)
     (hA : ∑ i ∈ A, w i < ∑ i ∈ P, w i) :
     ∑ i ∈ A, v i ≤ ∑ i ∈ P, v i := by
-  rw [← sum_inter_add_sum_sdiff A P, ← sum_inter_add_sum_sdiff P A, inter_comm P A] at hA ⊢
-  have hXY : ∑ j ∈ A \ P, w j < ∑ i ∈ P \ A, w i := lt_of_add_lt_add_left hA
-  have hY : 0 ≤ ∑ i ∈ P \ A, v i := sum_nonneg hv
-  have key : (∑ j ∈ A \ P, v j) * ∑ i ∈ P \ A, w i ≤ (∑ i ∈ P \ A, v i) * ∑ j ∈ A \ P, w j := by
-    rw [sum_mul_sum, sum_mul_sum, sum_comm]
-    exact sum_le_sum fun i hi => sum_le_sum fun j hj => hvw i hi j hj
-  have hpos : 0 < ∑ i ∈ P \ A, w i := (sum_nonneg hw).trans_lt hXY
-  exact add_le_add le_rfl (le_of_mul_le_mul_right
-    (key.trans (mul_le_mul_of_nonneg_left hXY.le hY)) hpos)
+  refine sum_value_le_of_sum_weight_le_of_pos (sum_nonneg hv) ?_ hvw hA.le
+  rw [← sum_inter_add_sum_sdiff A P, ← sum_inter_add_sum_sdiff P A, inter_comm P A] at hA
+  exact (sum_nonneg hw).trans_lt (lt_of_add_lt_add_left hA)
 
 /-- Prefix dominance: for nonnegative values and weights listed in order of nonincreasing value
 per unit of weight, written without division, a set of items that weighs strictly less than the
