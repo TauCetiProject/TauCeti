@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.Analysis.Calculus.FDeriv.Comp
@@ -26,8 +25,6 @@ what the two deformations share.
   differential at every point of the strip. They are closed under composition
   (`TauCeti.IsStripImmersion.comp`), and a continuous one fixing both boundary lines maps the
   strip onto itself (`TauCeti.IsStripImmersion.bijOn`).
-* `TauCeti.stripProfile`: the cut-off profile of the straightenings, a smooth bump on
-  `ℝ` equal to `1` on `[-1, 1]` and to `0` outside `(-2, 2)`.
 -/
 
 public section
@@ -65,33 +62,5 @@ theorem IsStripImmersion.bijOn {f : ℝ × ℝ → ℝ × ℝ} (hf : IsStripImme
     (hfc : Continuous f) (h₀ : ∀ x : ℝ, f (x, 0) = (x, 0)) (h₁ : ∀ x : ℝ, f (x, 1) = (x, 1)) :
     BijOn f (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) :=
   bijOn_univ_prod_Icc_of_add_int_of_injOn hfc hf.add_int h₀ h₁ hf.mapsTo hf.injOn
-
-/-! ### The cut-off profile of the straightenings -/
-
-/-- The cut-off profile of the collar and segment straightenings: a smooth bump on `ℝ`, equal to
-`1` on `[-1, 1]` and to `0` outside `(-2, 2)`. -/
-def stripProfile : ContDiffBump (0 : ℝ) :=
-  ⟨1, 2, one_pos, one_lt_two⟩
-
-theorem stripProfile_mem_Icc (u : ℝ) :
-    stripProfile u ∈ Icc (0 : ℝ) 1 :=
-  ⟨stripProfile.nonneg, stripProfile.le_one⟩
-
-theorem stripProfile_eq_one {u : ℝ} (hu : |u| ≤ 1) :
-    stripProfile u = 1 :=
-  stripProfile.one_of_mem_closedBall (by
-    rwa [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs])
-
-theorem stripProfile_eq_zero {u : ℝ} (hu : 2 ≤ |u|) :
-    stripProfile u = 0 :=
-  stripProfile.zero_of_le_dist (by rwa [dist_zero_right, Real.norm_eq_abs])
-
-theorem stripProfile_div_eq_one {ε y : ℝ} (hε : 0 < ε) (hy : |y| ≤ ε) :
-    stripProfile (y / ε) = 1 :=
-  stripProfile_eq_one (by rwa [abs_div, abs_of_pos hε, div_le_one hε])
-
-theorem stripProfile_div_eq_zero {ε y : ℝ} (hε : 0 < ε) (hy : 2 * ε ≤ |y|) :
-    stripProfile (y / ε) = 0 :=
-  stripProfile_eq_zero (by rwa [abs_div, abs_of_pos hε, le_div_iff₀ hε])
 
 end TauCeti

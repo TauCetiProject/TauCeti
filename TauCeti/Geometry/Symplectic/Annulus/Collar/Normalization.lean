@@ -8,12 +8,12 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.Splice
 import TauCeti.Geometry.Symplectic.Annulus.Collar.JetRemoval
 import TauCeti.Geometry.Symplectic.Annulus.Collar.Straightening
 import TauCeti.Geometry.Symplectic.Annulus.StripNormalization
@@ -272,10 +272,10 @@ private theorem exists_pos_forall_isStripMap_stripCollarStraightening {g : ℝ �
     (hedge : ∀ x : ℝ, HasFDerivAt g (ContinuousLinearMap.id ℝ (ℝ × ℝ)) (x, 0)) {η : ℝ}
     (hη : 0 < η) (hη1 : η ≤ 1 / 2) :
     ∃ ε > 0, 2 * ε ≤ η ∧
-      ∀ s ∈ Icc (0 : ℝ) 1, IsStripMap (stripCollarStraightening g stripProfile ε s) := by
+      ∀ s ∈ Icc (0 : ℝ) 1, IsStripMap (stripCollarStraightening g spliceCutoff ε s) := by
   obtain ⟨ε₀, hε₀, H⟩ := exists_pos_forall_injOn_stripCollarStraightening hg hgs.add_int
-    hgs.mk_zero (fun x ↦ (hedge x).fderiv) hgs.injOn stripProfile.contDiff
-    stripProfile.hasCompactSupport stripProfile_mem_Icc
+    hgs.mk_zero (fun x ↦ (hedge x).fderiv) hgs.injOn contDiff_spliceCutoff
+    hasCompactSupport_spliceCutoff spliceCutoff_mem_Icc
   have hε : 0 < min ε₀ (η / 2) := by positivity
   have hεη : 2 * min ε₀ (η / 2) ≤ η := by linarith [min_le_right ε₀ (η / 2)]
   refine ⟨min ε₀ (η / 2), hε, hεη, fun s hs ↦ ?_⟩
@@ -284,9 +284,9 @@ private theorem exists_pos_forall_isStripMap_stripCollarStraightening {g : ℝ �
     { add_int := stripCollarStraightening_add_int hgs.add_int
       mk_zero x := stripCollarStraightening_mk_zero (hgs.mk_zero x)
       mk_one x := by
-        rw [stripCollarStraightening_of_eq_zero (stripProfile_div_eq_zero hε (by
+        rw [stripCollarStraightening_of_eq_zero (spliceCutoff_div_eq_zero hε (by
           rw [abs_one]; linarith)), hgs.mk_one]
-      mapsTo := mapsTo_stripCollarStraightening hgs.mapsTo stripProfile_mem_Icc hs
+      mapsTo := mapsTo_stripCollarStraightening hgs.mapsTo spliceCutoff_mem_Icc hs
       injOn := hinj
       isInvertible p hp := hinv p hp (hgs.isInvertible p hp) }
 
@@ -296,11 +296,11 @@ at time `s₂`. -/
 private def stripCollarsStraightening (ε₁ ε₂ : ℝ) (X : ℝ × ℝ → ℝ × ℝ) (s₁ s₂ : ℝ) :
     ℝ × ℝ → ℝ × ℝ :=
   stripFlip ∘ stripCollarStraightening
-    (stripFlip ∘ stripCollarStraightening X stripProfile ε₁ s₁ ∘ stripFlip) stripProfile ε₂ s₂ ∘
+    (stripFlip ∘ stripCollarStraightening X spliceCutoff ε₁ s₁ ∘ stripFlip) spliceCutoff ε₂ s₂ ∘
     stripFlip
 
 private theorem stripCollarsStraightening_right_zero (ε₁ ε₂ : ℝ) (X : ℝ × ℝ → ℝ × ℝ) (s : ℝ) :
-    stripCollarsStraightening ε₁ ε₂ X s 0 = stripCollarStraightening X stripProfile ε₁ s := by
+    stripCollarsStraightening ε₁ ε₂ X s 0 = stripCollarStraightening X spliceCutoff ε₁ s := by
   ext1 p
   simp [stripCollarsStraightening, stripFlip_stripFlip]
 
@@ -313,10 +313,10 @@ private theorem stripCollarsStraightening_apply_of_mem {ε₁ ε₂ : ℝ} (hε�
     (hε₂ : 0 < ε₂) (X : ℝ × ℝ → ℝ × ℝ) (s₁ s₂ : ℝ) {p : ℝ × ℝ} (hp₁ : 2 * ε₁ ≤ p.2)
     (hp₂ : 2 * ε₂ ≤ 1 - p.2) : stripCollarsStraightening ε₁ ε₂ X s₁ s₂ p = X p := by
   simp only [stripCollarsStraightening, comp_apply]
-  rw [stripCollarStraightening_of_eq_zero (p := stripFlip p) (stripProfile_div_eq_zero hε₂
+  rw [stripCollarStraightening_of_eq_zero (p := stripFlip p) (spliceCutoff_div_eq_zero hε₂
     (by rw [stripFlip_snd]; exact hp₂.trans (le_abs_self _)))]
   simp only [comp_apply, stripFlip_stripFlip]
-  exact stripCollarStraightening_of_eq_zero (stripProfile_div_eq_zero hε₁
+  exact stripCollarStraightening_of_eq_zero (spliceCutoff_div_eq_zero hε₁
     (hp₁.trans (le_abs_self _)))
 
 /-- Near the line `y = 0`, the two straightenings at time `1` are the identity. -/
@@ -324,10 +324,10 @@ private theorem stripCollarsStraightening_one_one_of_le {ε₁ ε₂ : ℝ} (hε
     (hε₂ : 0 < ε₂) (X : ℝ × ℝ → ℝ × ℝ) {p : ℝ × ℝ} (hp₀ : 0 ≤ p.2) (hp₁ : p.2 ≤ ε₁)
     (hp₂ : 2 * ε₂ ≤ 1 - p.2) : stripCollarsStraightening ε₁ ε₂ X 1 1 p = p := by
   simp only [stripCollarsStraightening, comp_apply]
-  rw [stripCollarStraightening_of_eq_zero (p := stripFlip p) (stripProfile_div_eq_zero hε₂
+  rw [stripCollarStraightening_of_eq_zero (p := stripFlip p) (spliceCutoff_div_eq_zero hε₂
     (by rw [stripFlip_snd]; exact hp₂.trans (le_abs_self _)))]
   simp only [comp_apply, stripFlip_stripFlip]
-  exact stripCollarStraightening_one_of_eq_one (stripProfile_div_eq_one hε₁
+  exact stripCollarStraightening_one_of_eq_one (spliceCutoff_div_eq_one hε₁
     (by rwa [abs_of_nonneg hp₀]))
 
 /-- Near the line `y = 1`, the two straightenings at time `1` are the identity. -/
@@ -335,7 +335,7 @@ private theorem stripCollarsStraightening_one_one_of_ge {ε₁ ε₂ : ℝ} (hε
     (X : ℝ × ℝ → ℝ × ℝ) {p : ℝ × ℝ} (hp₁ : p.2 ≤ 1) (hp₂ : 1 - ε₂ ≤ p.2) :
     stripCollarsStraightening ε₁ ε₂ X 1 1 p = p := by
   simp only [stripCollarsStraightening, comp_apply]
-  rw [stripCollarStraightening_one_of_eq_one (p := stripFlip p) (stripProfile_div_eq_one hε₂
+  rw [stripCollarStraightening_one_of_eq_one (p := stripFlip p) (spliceCutoff_div_eq_one hε₂
     (by rw [stripFlip_snd, abs_of_nonneg (by linarith)]; linarith)), stripFlip_stripFlip]
 
 /-- The two straightenings of a jointly `C^n` family, at times given by `C^n` functions, form a
@@ -346,14 +346,14 @@ private theorem contDiff_stripCollarsStraightening {n : ℕ∞} {ε₁ ε₂ : �
     ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦
       stripCollarsStraightening ε₁ ε₂ (F q.1) (σ₁ q.1) (σ₂ q.1) q.2 :=
   contDiff_stripFlip_comp_comp (F := fun t ↦ stripCollarStraightening
-      (stripFlip ∘ stripCollarStraightening (F t) stripProfile ε₁ (σ₁ t) ∘ stripFlip)
-      stripProfile ε₂ (σ₂ t))
+      (stripFlip ∘ stripCollarStraightening (F t) spliceCutoff ε₁ (σ₁ t) ∘ stripFlip)
+      spliceCutoff ε₂ (σ₂ t))
     (contDiff_stripCollarStraightening
-      (F := fun t ↦ stripFlip ∘ stripCollarStraightening (F t) stripProfile ε₁ (σ₁ t) ∘ stripFlip)
+      (F := fun t ↦ stripFlip ∘ stripCollarStraightening (F t) spliceCutoff ε₁ (σ₁ t) ∘ stripFlip)
       (contDiff_stripFlip_comp_comp
-      (F := fun t ↦ stripCollarStraightening (F t) stripProfile ε₁ (σ₁ t))
-      (contDiff_stripCollarStraightening hF stripProfile.contDiff hσ₁ ε₁))
-      stripProfile.contDiff hσ₂ ε₂)
+      (F := fun t ↦ stripCollarStraightening (F t) spliceCutoff ε₁ (σ₁ t))
+      (contDiff_stripCollarStraightening hF contDiff_spliceCutoff hσ₁ ε₁))
+      contDiff_spliceCutoff hσ₂ ε₂)
 
 /-- Straightening near both lines a map tangent to the identity along both: for suitable widths,
 the straightenings near `y = 0` at times `s ∈ [0, 1]`, and then near `y = 1` at times
@@ -370,9 +370,9 @@ private theorem exists_isStripMap_stripCollarsStraightening {n : ℕ∞} (hn : 1
   obtain ⟨ε₁, hε₁, h2ε₁, H₁⟩ :=
     exists_pos_forall_isStripMap_stripCollarStraightening (hg.of_le hn1) hgs h₀ hη hη1
   -- The straightened map `g₁` agrees with `g` near `y = 1`, so it is tangent to the identity there.
-  set g₁ := stripCollarStraightening g stripProfile ε₁ 1
+  set g₁ := stripCollarStraightening g spliceCutoff ε₁ 1
   have hg₁c : ContDiff ℝ n g₁ :=
-    contDiff_stripCollarStraightening_apply hg stripProfile.contDiff ε₁ 1
+    contDiff_stripCollarStraightening_apply hg contDiff_spliceCutoff ε₁ 1
   have hg₁ (x : ℝ) : HasFDerivAt g₁ (ContinuousLinearMap.id ℝ (ℝ × ℝ)) (x, 1) := by
     refine (h₁ x).congr_of_eventuallyEq ?_
     have hx : (1 / 2 : ℝ) < ((x, 1) : ℝ × ℝ).2 := by norm_num
@@ -381,7 +381,7 @@ private theorem exists_isStripMap_stripCollarsStraightening {n : ℕ∞} (hn : 1
     have hp'' : 2 * ε₁ ≤ |p.2| := by
       rw [abs_of_pos (by linarith [hp'])]
       linarith [hp']
-    exact stripCollarStraightening_of_eq_zero (stripProfile_div_eq_zero hε₁ hp'')
+    exact stripCollarStraightening_of_eq_zero (spliceCutoff_div_eq_zero hε₁ hp'')
   have hg₁d : Differentiable ℝ g₁ := hg₁c.differentiable (by positivity)
   have hg₂ (x : ℝ) : HasFDerivAt (stripFlip ∘ g₁ ∘ stripFlip)
       (ContinuousLinearMap.id ℝ (ℝ × ℝ)) (x, 0) :=
@@ -394,7 +394,7 @@ private theorem exists_isStripMap_stripCollarsStraightening {n : ℕ∞} (hn : 1
   · rw [stripCollarsStraightening_right_zero]
     exact H₁ s hs
   · exact (H₂ s hs).stripFlip_comp_comp ((contDiff_stripCollarStraightening_apply hg₂c
-      stripProfile.contDiff ε₂ s).differentiable (by positivity))
+      contDiff_spliceCutoff ε₂ s).differentiable (by positivity))
 
 /-! ### The deformation -/
 
