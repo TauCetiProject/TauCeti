@@ -108,7 +108,7 @@ namespace MartingaleOnCover
 omit [NormedSpace ℝ E] [CompleteSpace E] in
 /-- The transform on `(k, b]` of `f` started at time `k` on `A` and stopped at time `b` is `1_A`
 times the transform of `f` on `(k, b]`. -/
-private theorem sum_indicator_sub_min (v : ℤ → Ω → E →L[𝕜] Y) (f : ℤ → Ω → E) (k b : ℤ)
+theorem sum_indicator_sub_min (v : ℤ → Ω → E →L[𝕜] Y) (f : ℤ → Ω → E) (k b : ℤ)
     (A : Set Ω) :
     (fun ω ↦ ∑ j ∈ Ioc k b, v j ω (A.indicator (f (min j b) - f (min j k)) ω -
         A.indicator (f (min (j - 1) b) - f (min (j - 1) k)) ω)) =

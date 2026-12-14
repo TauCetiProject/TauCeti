@@ -237,6 +237,27 @@ theorem adelicHeisenbergDatum_finVec_finVec (s : n → ℤˣ) (x y : n → 𝔸�
   rw [adelicOrthogonalSum_equiv, HeisenbergDatum.zero_apply, one_mul] at h
   rwa [W.finVec_eq_coordEquiv, W.finVec_eq_coordEquiv]
 
+/-- The datum `β_s(2y, finVec z)` only sees the finite part of `y`:
+`β_s(y + y, finVec z) = ψ₀(z* α⁻¹ y_f)`. -/
+theorem adelicHeisenbergDatum_add_self_finVec (s : n → ℤˣ)
+    (y : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) (z : n → 𝔸ᶠ[E]) :
+    adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s (y + y) (W.finVec z) =
+      W.selfDualAddChar (star z ⬝ᵥ (W.α⁻¹ • y.2)) := by
+  -- Split `y` into its infinite part, which pairs trivially with `finVec z`, and `finVec(α⁻¹ y_f)`.
+  set x := W.α⁻¹ • y.2
+  have hy : y = (y.1, 0) + W.finVec x := by
+    ext1
+    · simp [finVec_apply]
+    · simp [finVec_apply, x]
+  have h_two : algebraMap E 𝔸ᶠ[E] 2⁻¹ * (star z ⬝ᵥ (x + x)) = star z ⬝ᵥ x := by
+    rw [dotProduct_add, ← two_mul, ← mul_assoc, ← map_ofNat (algebraMap E 𝔸ᶠ[E]) 2,
+      ← map_mul, inv_mul_cancel₀ two_ne_zero, map_one, one_mul]
+  have h_real : adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s
+      ((y.1, 0) + (y.1, 0)) (W.finVec z) = 1 := by
+    simp [finVec_apply]
+  rw [hy, add_add_add_comm, ← finVec_add, HeisenbergDatum.map_add_left, h_real, one_mul,
+    adelicHeisenbergDatum_finVec_finVec, finiteDatum_apply, h_two]
+
 /-- The adelic Heisenberg datum is trivial between a real vector and a finite vector. -/
 theorem adelicHeisenbergDatum_realVec_finVec (s : n → ℤˣ) (y : InfinitePlace E × n → ℂ)
     (z : n → 𝔸ᶠ[E]) :
@@ -278,6 +299,13 @@ finite vector. -/
 theorem finHeisenbergOp_apply (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
     W.finHeisenbergOp s z f = (W.semichar z : ℂ) • W.dataHeisenbergRep s (W.finVec z) f := by
   simp [finHeisenbergOp]
+
+/-- The finite Heisenberg operator of the zero vector is the identity. -/
+@[simp]
+theorem finHeisenbergOp_zero (s : n → ℤˣ) :
+    W.finHeisenbergOp s (0 : n → 𝔸ᶠ[E]) = ContinuousLinearMap.id ℂ _ := by
+  ext f
+  simp [semichar_zero]
 
 /-- The Heisenberg operator of a finite vector is the inverse semicharacter times the finite
 Heisenberg operator: `ϱ(finVec z) f = semi(z)⁻¹ · ϱ_f(z) f`. -/
