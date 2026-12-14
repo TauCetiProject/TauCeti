@@ -216,6 +216,7 @@ variable {n₁ q : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype q] [Decidab
   {V₁ : FramedHermitianSpace E s₁}
 
 /-- The core of a composite splitting: `x⁻¹ (ι ι') x₁ w = x⁻¹ ι x₀ (x₀⁻¹ ι' x₁ w)`. -/
+@[simp]
 theorem coreVec_comp (D' : IsotropicSplitting V₀.gram V₁.gram q)
     (w : (n₁ → InfiniteAdeleRing E) × (n₁ → 𝔸ᶠ[E])) :
     (D.comp D').coreVec w = D.coreVec (D'.coreVec w) := by

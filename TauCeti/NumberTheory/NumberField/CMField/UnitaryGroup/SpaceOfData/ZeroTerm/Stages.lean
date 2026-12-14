@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm
-import TauCeti.MeasureTheory.Measure.Haar.CompactImage
-import TauCeti.Topology.Algebra.Group.Quotient.Map
+import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
 
@@ -27,9 +26,8 @@ of the quotients.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.integral_out_adelicSplitEquiv`,
-  `TauCeti.IsotropicSplitting.integral_out_adelicMulVec`: means of periodic functions over
-  `𝔸^{p ⊕ q} / E^{p ⊕ q}` in stages, and over `𝔸^p / E^p` through a rational matrix.
+* `TauCeti.integral_out_adelicSplitEquiv`, `TauCeti.integral_out_adelicMulVec`: means of periodic
+  functions over `𝔸^{p ⊕ q} / E^{p ⊕ q}` in stages, and over `𝔸^p / E^p` through a rational matrix.
 * `TauCeti.IsotropicSplitting.zeroTerm_comp`: zero terms can be taken in stages.
 * `TauCeti.IsotropicSplitting.zeroTerm_eq_of_ι_eq`: the zero term depends only on `ι` and the
   span of `k`.
@@ -50,12 +48,8 @@ open scoped NumberField.AdeleRing
 
 namespace TauCeti
 
-namespace IsotropicSplitting
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n₁ p q : Type*} [Fintype n]
-  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype n₁] [DecidableEq n₁] [Fintype p]
-  [DecidableEq p] [Fintype q] [DecidableEq q] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {s₁ : n₁ → ℤˣ}
-  {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀} {V₁ : FramedHermitianSpace E s₁}
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {p q : Type*} [Fintype p]
+  [DecidableEq p] [Fintype q] [DecidableEq q]
 
 /-! ### Means over the rational quotients -/
 
@@ -174,6 +168,12 @@ theorem integral_out_adelicMulVec {C : Matrix p q E} {C' : Matrix q p E} (hC : C
 
 end Means
 
+namespace IsotropicSplitting
+
+variable {n n₀ n₁ : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype n₁]
+  [DecidableEq n₁] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {s₁ : n₁ → ℤˣ} {V : FramedHermitianSpace E s}
+  {V₀ : FramedHermitianSpace E s₀} {V₁ : FramedHermitianSpace E s₁}
+
 /-! ### Zero terms in stages and along another frame -/
 
 section ZeroTerm
@@ -260,10 +260,7 @@ theorem zeroTerm_eq_of_ι_eq (D : IsotropicSplitting V.gram V₀.gram p)
     (hk : D.kᴴ * V.gram * D'.k = 0) :
     D'.zeroTerm W μ' θ θ₀ = D.zeroTerm W μ θ θ₀ := by
   -- `k' = k C` and `k = k' C'` with `C C' = 1`.
-  have hk' : D'.kᴴ * V.gram * D.k = 0 := by
-    have h := congrArg conjTranspose hk
-    rwa [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, D.isHermitian.eq,
-      conjTranspose_zero, ← Matrix.mul_assoc] at h
+  have hk' : D'.kᴴ * V.gram * D.k = 0 := D.isHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero hk
   have hC : (D.kCoord * D'.k) * (D'.kCoord * D.k) = 1 := by
     rw [Matrix.mul_assoc, D'.k_mul_kCoord_mul_eq_of_ι_eq hι.symm hk', kCoord_def, D.gram_lk]
   refine D.eq_zeroTerm W μ hθ₀ ((hasZeroTermValues_iff _ _ _).2 fun f y ↦ ?_)
