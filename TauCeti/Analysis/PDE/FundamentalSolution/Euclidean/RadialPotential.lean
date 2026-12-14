@@ -98,6 +98,13 @@ theorem integrable_max_rpow_mul_radial (hn : 3 ≤ n) {g : ℝ → ℝ}
   rw [norm_mul, Real.norm_of_nonneg hc, Real.norm_of_nonneg (max_norm_rpow_pos hx _ y).le]
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hx' (le_max_left _ _) hexp) hc
 
+/-- At `x = 0` the two integrands of Newton's theorem for radial densities agree. -/
+private theorem newtonianKernel_zero_sub_mul_radial (g : ℝ → ℝ) (y : EuclideanSpace ℝ (Fin n)) :
+    newtonianKernel n (0 - y) * g ‖y‖ =
+      ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
+        max ‖(0 : EuclideanSpace ℝ (Fin n))‖ ‖y‖ ^ (2 - (n : ℝ)) * g ‖y‖ := by
+  rw [zero_sub, newtonianKernel_def, norm_neg, norm_zero, max_eq_right (norm_nonneg y)]
+
 /-- If the truncated integrand `y ↦ (n (n - 2) ωₙ)⁻¹ max(‖x‖, ‖y‖)^(2 - n) g ‖y‖` is
 integrable, then the Newtonian potential integrand `y ↦ Gₙ(x - y) g ‖y‖` is integrable: in polar
 coordinates the sphere integrals of their absolute values agree. At `x = 0` the two integrands
@@ -109,9 +116,7 @@ theorem integrable_newtonianKernel_sub_mul_radial (hn : 3 ≤ n) {g : ℝ → �
         max ‖x‖ ‖y‖ ^ (2 - (n : ℝ)) * g ‖y‖) :
     Integrable fun y : EuclideanSpace ℝ (Fin n) ↦ newtonianKernel n (x - y) * g ‖y‖ := by
   rcases eq_or_ne x 0 with rfl | hx
-  · refine hH.congr (ae_of_all _ fun y ↦ ?_)
-    dsimp only
-    rw [zero_sub, newtonianKernel_def, norm_neg, norm_zero, max_eq_right (norm_nonneg y)]
+  · exact hH.congr (ae_of_all _ fun y ↦ (newtonianKernel_zero_sub_mul_radial g y).symm)
   have hc := inv_mul_measureReal_ball_pos n hn
   have hw : ∀ y : EuclideanSpace ℝ (Fin n),
       ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
@@ -139,15 +144,6 @@ theorem integrable_newtonianKernel_sub_mul_radial (hn : 3 ≤ n) {g : ℝ → �
       abs_of_nonneg hc.le, abs_of_nonneg (Real.rpow_nonneg (le_max_of_le_left (norm_nonneg x)) _)]
     exact (integral_toSphere_newtonianKernel_sub_smul_mul (by omega) x (fun t ↦ |g t|)
       r.property.le).symm
-
-/-- At `x = 0` the two integrands of Newton's theorem for radial densities agree. -/
-private theorem integral_newtonianKernel_mul_radial_zero (g : ℝ → ℝ) :
-    ∫ y, newtonianKernel n (0 - y) * g ‖y‖ =
-      ∫ y : EuclideanSpace ℝ (Fin n),
-        ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
-          max ‖(0 : EuclideanSpace ℝ (Fin n))‖ ‖y‖ ^ (2 - (n : ℝ)) * g ‖y‖ := by
-  congr 1 with y
-  rw [zero_sub, newtonianKernel_def, norm_neg, norm_zero, max_eq_right (norm_nonneg y)]
 
 /-- **Newton's theorem for radial densities, weighted form.** For `n ≥ 3`, if the truncated
 integrand `y ↦ (n (n - 2) ωₙ)⁻¹ max(‖x‖, ‖y‖)^(2 - n) g ‖y‖` is integrable, then the Newtonian
@@ -188,7 +184,8 @@ theorem integral_newtonianKernel_mul_radial (hn : 3 ≤ n) {g : ℝ → ℝ}
         ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
           max ‖x‖ ‖y‖ ^ (2 - (n : ℝ)) * g ‖y‖ := by
   rcases eq_or_ne x 0 with rfl | hx
-  · exact integral_newtonianKernel_mul_radial_zero g
+  · congr 1 with y
+    exact newtonianKernel_zero_sub_mul_radial g y
   exact integral_newtonianKernel_mul_radial_of_integrable hn
     (integrable_max_rpow_mul_radial hn hg hx)
 
