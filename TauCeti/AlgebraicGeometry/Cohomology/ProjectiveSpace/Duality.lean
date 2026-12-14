@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TopDual
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.MulSection
 import all TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
 import all TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.LaurentCech
+import all TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TopDual
 
 /-!
 # Duality for the top cohomology of the twisting sheaves on projective space
@@ -24,11 +25,14 @@ section `r / 1` of `𝒪(j)` gives, for all `m`, `j` and `q`, an `R`-bilinear ma
 
 Ordering the coordinates by `e : κ ≃ Fin (n + 2)` singles out a basis of the top cohomology
 `H^{n+1}(𝒪(m))`, indexed by the Laurent monomials `xᵉ` of degree `m` all of whose exponents are
-negative (`Module.Basis.cohomologyTopBasis`). Multiplication by a monomial `xᵈ` shifts this basis:
-the coefficient of `xᵖ` in `xᵈ · x` is the coefficient of `x^{p - d}` in `x`
+negative (`Module.Basis.cohomologyTopBasis`, in
+`TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology`). Multiplication by a
+monomial `xᵈ` shifts this basis: the coefficient of `xᵖ` in `xᵈ · x` is the coefficient of
+`x^{p - d}` in `x`
 (`Module.Basis.cohomologyTopBasis_repr_cohomologyMul`). In degree `-n - 2` the only such
 Laurent monomial is `x₀⁻¹ ⋯ x_{n+1}⁻¹`, and its coefficient is an isomorphism
-`H^{n+1}(𝒪(-n - 2)) ≃ₗ[R] R`, the trace (`Module.Basis.cohomologyTopTrace`).
+`H^{n+1}(𝒪(-n - 2)) ≃ₗ[R] R`, the trace (`Module.Basis.cohomologyTopTrace`, in
+`TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TopDual`).
 
 In the top degree `q = n + 1` and for `m + j = -n - 2` the pairing `(r, x) ↦ tr(r · x)` is
 perfect: it identifies `H^{n+1}(𝒪(m))` with the dual `A_j^∨` of the forms
@@ -47,9 +51,6 @@ the Laurent polynomials over the charts, multiplication by `xᵈ` adds `d` to th
 
 * `TauCeti.SymmetricAlgebra.cohomologyMul`: the `R`-bilinear multiplication
   `A_j × Hᵠ(𝒪(m)) → Hᵠ(𝒪(m + j))` on `Proj (Sym M)`.
-* `Module.Basis.cohomologyTopBasis`: the basis of `H^{n+1}(𝒪(m))` given by the Laurent
-  monomials with all exponents negative.
-* `Module.Basis.cohomologyTopTrace`: the trace `H^{n+1}(𝒪(-n - 2)) ≃ₗ[R] R`.
 * `Module.Basis.cohomologyTopLinearEquivDual`: for `j = -m - n - 2`, the isomorphism
   `H^{n+1}(𝒪(m)) ≃ₗ[R] A_j^∨` sending `x` to `r ↦ tr(r · x)`.
 * `Module.Basis.cohomologyTopLinearEquivLinearMap`: for `j = -m - n - 2`, the isomorphism
@@ -120,25 +121,6 @@ private lemma mem_negativeExponents_of_addExponent {m : ℤ} {j : ℕ} {d : κ �
   · have := hneg i
     simp only [addExponent] at this
     omega
-
-/-- The only Laurent monomial of degree `-card κ` with all exponents negative is
-`∏ᵢ xᵢ⁻¹`. -/
-private lemma eq_neg_one_of_mem_negativeExponents {m : ℤ} (hm : m = -Fintype.card κ)
-    {e : κ → ℤ} (he : e ∈ negativeExponents κ m) (i : κ) : e i = -1 := by
-  obtain ⟨hsum, hneg⟩ := mem_negativeExponents.1 he
-  have h : ∑ i, (e i + 1) = 0 := by
-    rw [Finset.sum_add_distrib, hsum, hm]
-    simp
-  have := (Finset.sum_eq_zero_iff_of_nonpos fun i _ ↦ by have := hneg i; omega).1 h i
-    (Finset.mem_univ i)
-  omega
-
-/-- There is at most one Laurent monomial of degree `-card κ` with all exponents negative. -/
-private lemma subsingleton_negativeExponents {m : ℤ} (hm : m = -Fintype.card κ) :
-    Subsingleton (negativeExponents κ m) :=
-  ⟨fun e e' ↦ Subtype.ext (funext fun i ↦
-    (eq_neg_one_of_mem_negativeExponents hm e.property i).trans
-      (eq_neg_one_of_mem_negativeExponents hm e'.property i).symm)⟩
 
 end Shift
 
@@ -422,39 +404,14 @@ end TauCeti.SymmetricAlgebra
 namespace Module.Basis
 
 open _root_.AlgebraicGeometry
-open TauCeti.SymmetricAlgebra (cohomologyMul negativeExponents negativeExponentsCongr
-  negativeExponentsEquivSym)
+open TauCeti.SymmetricAlgebra (cohomologyMul negativeExponents negativeExponentsEquivSym)
 
 variable {R M : Type u} [CommRing R] [AddCommMonoid M] [Module R M] {κ : Type*} [Fintype κ]
   (b : Module.Basis κ R M) {n : ℕ} (e : κ ≃ Fin (n + 2))
 
 local notation "𝒜" => TauCeti.SymmetricAlgebra.homogeneousSubmodule R M
 
-/-! ### The Laurent monomial basis of the top cohomology -/
-
-/-- **The basis of Laurent monomials of the top cohomology of projective space.** Let `M` be a free
-`R`-module with a basis `x₀, …, x_{n+1}` indexed by `κ` and ordered by `e : κ ≃ Fin (n + 2)`, so
-that `Proj (Sym M)` is projective space of dimension `n + 1` over `R`. The top cohomology
-`H^{n+1}(𝒪(m))` is free on the Laurent monomials `xᵉ` of degree `m` all of whose exponents are
-negative: the basis vector indexed by `xᵉ` is the class of the alternating Čech cocycle of the
-standard cover by the charts `D₊(xᵢ)` taking the value `xᵉ` on the intersection of all the charts
-listed in the order `e`. Multiplication by a monomial shifts the exponents
-(`Module.Basis.cohomologyTopBasis_repr_cohomologyMul`). -/
-def cohomologyTopBasis (m : ℤ) :
-    Module.Basis (negativeExponents κ m) R (Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1)) :=
-  -- reindexing by `ULift (Fin (n + 2))` puts the index type in the universe of the ring
-  (Module.Basis.ofRepr (TauCeti.SymmetricAlgebra.cohomologyTopLinearEquivAux
-    (b.reindex (e.trans Equiv.ulift.symm)) m Equiv.ulift)).reindex
-      (negativeExponentsCongr (e.trans Equiv.ulift.symm) m).symm
-
-/-- The coordinates in the Laurent monomial basis are those of the Čech computation after
-reindexing the coordinates by `ULift (Fin (n + 2))`. -/
-private lemma cohomologyTopBasis_repr_apply (m : ℤ)
-    (x : Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1)) (p : negativeExponents κ m) :
-    (b.cohomologyTopBasis e m).repr x p =
-      TauCeti.SymmetricAlgebra.cohomologyTopLinearEquivAux (b.reindex (e.trans Equiv.ulift.symm))
-        m Equiv.ulift x (negativeExponentsCongr (e.trans Equiv.ulift.symm) m p) := by
-  rw [cohomologyTopBasis, repr_reindex_apply, Equiv.symm_symm]
+/-! ### Multiplication in the Laurent monomial basis of the top cohomology -/
 
 /-- **Multiplication by a monomial shifts the Laurent monomial basis of the top cohomology.** On
 projective space of dimension `n + 1`, the coefficient of the Laurent monomial `xᵖ` in the product
@@ -479,36 +436,7 @@ theorem cohomologyTopBasis_repr_cohomologyMul {m : ℤ} {j : ℕ} {d : κ →₀
   exact TauCeti.SymmetricAlgebra.cohomologyTopLinearEquivAux_cohomologyMul _ m hd' Equiv.ulift x
     fun i ↦ by simp [hpq, ε]
 
-/-! ### The trace and the duality with the forms -/
-
-/-- The Laurent monomial `x₀⁻¹ ⋯ x_{n+1}⁻¹`, the only one of degree `-card κ` with all exponents
-negative. -/
-private def negOneExponent {m : ℤ} (hm : m = -Fintype.card κ) : negativeExponents κ m :=
-  ⟨fun _ ↦ -1, TauCeti.SymmetricAlgebra.mem_negativeExponents.2 ⟨by simp [hm], fun _ ↦ by omega⟩⟩
-
-/-- **The trace on the top cohomology of projective space.** On projective space of dimension
-`n + 1` with coordinates ordered by `e`, the top cohomology `H^{n+1}(𝒪(m))` of the twist
-`m = -(n + 2)` is free of rank one on the Laurent monomial `x₀⁻¹ ⋯ x_{n+1}⁻¹`, and the trace is
-the coordinate in this basis. -/
-def cohomologyTopTrace {m : ℤ} (hm : m = -Fintype.card κ) :
-    Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1) ≃ₗ[R] R :=
-  have := TauCeti.SymmetricAlgebra.subsingleton_negativeExponents (κ := κ) hm
-  (b.cohomologyTopBasis e m).repr ≪≫ₗ Finsupp.uniqueLinearEquiv R R (negOneExponent hm)
-
-/-- The trace is the coefficient of the unique Laurent monomial of degree `-(n + 2)` with all
-exponents negative. -/
-theorem cohomologyTopTrace_apply {m : ℤ} (hm : m = -Fintype.card κ)
-    (x : Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1)) (p : negativeExponents κ m) :
-    b.cohomologyTopTrace e hm x = (b.cohomologyTopBasis e m).repr x p := by
-  have := TauCeti.SymmetricAlgebra.subsingleton_negativeExponents (κ := κ) hm
-  rw [cohomologyTopTrace, LinearEquiv.trans_apply, Finsupp.uniqueLinearEquiv_apply,
-    Subsingleton.elim (negOneExponent hm) p]
-
-/-- The trace takes the value `1` on the Laurent monomial `x₀⁻¹ ⋯ x_{n+1}⁻¹`. -/
-@[simp]
-theorem cohomologyTopTrace_cohomologyTopBasis {m : ℤ} (hm : m = -Fintype.card κ)
-    (p : negativeExponents κ m) : b.cohomologyTopTrace e hm (b.cohomologyTopBasis e m p) = 1 := by
-  rw [cohomologyTopTrace_apply b e hm _ p, repr_self, Finsupp.single_eq_same]
+/-! ### The duality with the forms -/
 
 /-- The trace of the product of the Laurent monomial `xᵖ` of degree `m` with the monomial of
 degree `j = -m - (n + 2)` indexed by `s` is `1` if `s` is `x^{-1 - p}`, and `0` otherwise. -/
