@@ -115,7 +115,8 @@ private theorem fiberComparison_hom (σ : Q →ₗ[k] M)
 
 /-- A homogeneous section of the fibre map of a bounded-below projective graded module over a
 nonnegatively graded algebra extends to a bijection `A ⊗[k] Q → M`. The augmentation `ε`
-removes precisely the positive-degree scalar part, and the fibre map `q` has kernel `A₊ M`. -/
+removes precisely the positive-degree scalar part, and the fibre map `q` has kernel `A₊ M`.
+That `A` vanishes in negative degrees follows from the hypothesis on `ε`. -/
 theorem bijective_liftBaseChange_of_fiber [Module.Projective A M]
     (ε : A →ₐ[k] k) (q : M →ₗ[k] Q) (σ : Q →ₗ[k] M)
     (hσ : LinearMap.IsHomogeneous σ H.piece G.piece 0)
@@ -123,11 +124,20 @@ theorem bijective_liftBaseChange_of_fiber [Module.Projective A M]
     (hqker : LinearMap.ker q =
       (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M))
     (hε : ∀ a, a - algebraMap k A (ε a) ∈ ⨆ (i : ℤ) (_ : 0 < i), 𝒜 i)
-    (h𝒜 : ∀ p < 0, 𝒜 p = ⊥) (bM : ℤ) (hM : ∀ p < bM, G.piece p = ⊥) :
+    (bM : ℤ) (hM : ∀ p < bM, G.piece p = ⊥) :
     Function.Bijective (σ.liftBaseChange A) := by
   have hqs (x : Q) : q (σ x) = x := LinearMap.congr_fun hqσ x
-  have hqa := q.map_smul_of_positive_smul_top_le_ker 𝒜 ε
+  have hqa := q.map_smul_of_smul_top_le_ker (positivePart 𝒜) ε
     (by simpa only [positivePart_def] using hqker.ge) (by simpa only [positivePart_def] using hε)
+  -- Since `a - ε a` lies in the positive part, `A` vanishes in negative degrees.
+  have h𝒜 : ∀ p < 0, 𝒜 p = ⊥ := by
+    intro p hp
+    refine (Submodule.eq_bot_iff _).mpr fun a ha => ?_
+    have h := mem_positivePart_iff.mp (by simpa only [positivePart_def] using hε a) p hp.le
+    rwa [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub,
+      DirectSum.decompose_of_mem_same 𝒜 ha,
+      DirectSum.decompose_of_mem_ne 𝒜 (SetLike.algebraMap_mem_graded 𝒜 (ε a)) hp.ne',
+      sub_zero] at h
   let f := fiberComparison 𝒜 G H σ hσ
   have hQ : ∀ p < bM, H.piece p = ⊥ := by
     intro p hp
@@ -175,7 +185,7 @@ theorem exists_tensorProduct_equiv_of_fiber
     (hqker : LinearMap.ker q =
       (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M))
     (hε : ∀ a, a - algebraMap k A (ε a) ∈ ⨆ (i : ℤ) (_ : 0 < i), 𝒜 i)
-    (h𝒜 : ∀ p < 0, 𝒜 p = ⊥) (bM : ℤ) (hM : ∀ p < bM, G.piece p = ⊥) :
+    (bM : ℤ) (hM : ∀ p < bM, G.piece p = ⊥) :
     ∃ e : A ⊗[k] Q ≃ₗ[A] M,
       LinearMap.IsHomogeneous e.toLinearMap
         (extendScalarsObj (algebraMap_mem_of_mem_trivialGrading 𝒜)
@@ -187,7 +197,7 @@ theorem exists_tensorProduct_equiv_of_fiber
   obtain ⟨σ, hqσ, hσ⟩ := hq.exists_rightInverse hsurj
   rw [neg_zero] at hσ
   let e := LinearEquiv.ofBijective (σ.liftBaseChange A)
-    (bijective_liftBaseChange_of_fiber 𝒜 G H ε q σ hσ hqσ hqker hε h𝒜 bM hM)
+    (bijective_liftBaseChange_of_fiber 𝒜 G H ε q σ hσ hqσ hqker hε bM hM)
   refine ⟨e, ?_, fun x => ?_⟩
   · have h := (fiberComparison 𝒜 G H σ hσ).isHomogeneous
     rwa [fiberComparison_hom] at h
