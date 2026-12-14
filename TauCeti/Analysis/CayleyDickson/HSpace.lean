@@ -95,6 +95,16 @@ not associativity or inversions. -/
 noncomputable instance instHSpace : HSpace unitSphere :=
   IsTopologicalGroup.toHSpace unitSphere
 
+@[simp]
+theorem hspace_e : (HSpace.e : unitSphere) = 1 := by
+  simp [HSpace.e]
+
+@[simp]
+theorem hspace_hmul (p : unitSphere × unitSphere) :
+    HSpace.hmul p = p.1 * p.2 := by
+  change (⟨Function.uncurry (· * ·), _⟩ : C(_, _)) p = _
+  rfl
+
 end unitSphere
 
 end DivisionOctonionReal
