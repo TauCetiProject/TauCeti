@@ -13,8 +13,8 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.B
 /-!
 # Translations of the integral vacuum along a chain of spaces
 
-Let `E` be a CM field with finite adeles `𝔸_f`, let `X : ℕ → Type*` be a chain of finite index
-types (the bases of the spaces `X_0, X_1, …` of a chain of theta lifts), and let `W` be Weil data.
+Let `E` be a CM field with finite adeles `𝔸_f`, let `X : ℕ → Type*` be a chain of index types
+(the bases of the spaces `X_0, X_1, …` of a chain of theta lifts), and let `W` be Weil data.
 A *translation* is a family `x = (x_j)_{j ≥ 0}` of finite adelic matrices `x_j` of shape
 `X_{j+1} × X_j`, that is, of finite adelic vectors on `Hom(X_j, X_{j+1})`
 (`TauCeti.WeilData.ChainTranslation`). For a scale `c` and signatures `s_j` of
@@ -22,20 +22,24 @@ A *translation* is a family `x = (x_j)_{j ≥ 0}` of finite adelic matrices `x_j
 `v_j(x) = ϱ_f(x_j) vac°` (`TauCeti.WeilData.chainTranslate`), a vacuum combination of size `1`
 (`TauCeti.WeilData.IsVacuumCombination.finHeisenbergOp_integralVacuum` after
 `TauCeti.WeilData.chainTranslate_def`), and the translate by `0` is `vac°`
-(`TauCeti.WeilData.chainTranslate_zero`).
+(`TauCeti.WeilData.chainTranslate_zero`). Only `chainTranslate` and its lemmas need finiteness,
+as `Fintype` and `DecidableEq` for the single position `X_{j+1} × X_j`.
 
 A translation is *admissible for* a set of finite places `S` and a finite adele `a` if every
 `a • x_j` is integral at every place outside `S`
 (`TauCeti.WeilData.ChainTranslation.IsAdmissible`), stated with the projection onto the places
-outside `S` and the integral vectors `IsDedekindDomain.FiniteAdeleRing.piIntegralAdeles`; for a
-chain of finite index types it is membership in the integral box
+outside `S` and the integral vectors `IsDedekindDomain.FiniteAdeleRing.piIntegralAdeles`
+(`TauCeti.WeilData.ChainTranslation.isAdmissible_iff_projectPlaces`); when every
+`X_{j+1} × X_j` is finite it is membership in the integral box
 `IsDedekindDomain.FiniteAdeleRing.integralBox Sᶜ`. It is *supported on* `S` if the projection of
 every `x_j` onto the places outside `S` is `0`
 (`TauCeti.WeilData.ChainTranslation.IsSupportedOn`), stated with the projection
 `IsDedekindDomain.FiniteAdeleRing.projectPlaces`.
 In the application, `a` is the image in `𝔸_f` of a fixed integer of `E`, and `S` is the set of
-places dividing a level `q`. The translates `v_j(x)` are the vectors fed into the glued tensor of a
-chain, and admissibility and support select the translations used in that construction. For a
+places dividing a level. The glued tensor of a chain is a sum of the translates `v_j(x)` against a
+finitely supported coefficient function on translations. A chain datum for a tame character `ϑ`
+then asks every translation with nonzero coefficient to be admissible for `q_ϑ` and supported at
+`M q_ϑ`. For a
 scalar `a` coming from `𝓞 E`, admissibility in each position is the `δ`-integrality
 `IsDedekindDomain.FiniteAdeleRing.integralAfter` used by the standard data
 (`TauCeti.WeilData.ChainTranslation.isAdmissible_algebraMap_iff`).
@@ -49,7 +53,8 @@ scalar `a` coming from `𝓞 E`, admissibility in each position is the `δ`-inte
 
 ## Main results
 
-* `TauCeti.WeilData.ChainTranslation.isAdmissible_iff`: for a chain of finite index types,
+* `TauCeti.WeilData.ChainTranslation.isAdmissible_iff_projectPlaces`: admissibility, unfolded.
+* `TauCeti.WeilData.ChainTranslation.isAdmissible_iff`: when every `X_{j+1} × X_j` is finite,
   admissibility is membership in the integral box.
 * `TauCeti.WeilData.ChainTranslation.isSupportedOn_iff`: support, unfolded, and
   `TauCeti.WeilData.ChainTranslation.isAdmissible_iff_forall`,
@@ -87,7 +92,7 @@ variable {E : Type*} [Field E] [NumberField E]
 namespace WeilData
 
 variable (E) in
-/-- The **translations** of a chain `X_0, X_1, …` of finite index types: families
+/-- The **translations** of a chain `X_0, X_1, …` of index types: families
 `x = (x_j)_{j ≥ 0}` of finite adelic matrices of shape `X_{j+1} × X_j`, read as finite adelic
 vectors on `Hom(X_j, X_{j+1})`. -/
 abbrev ChainTranslation (X : ℕ → Type*) : Type _ :=
@@ -137,30 +142,32 @@ theorem isSupportedOn_empty_iff : IsSupportedOn ∅ x ↔ x = 0 := by
 /-- A translation `x` is **admissible** for a finite adele `a` and a set `S` of finite places if
 the projection of every `a • x_j` onto the places outside `S` is integral, that is, every entry of
 every `a * x_j` is integral at every finite place outside `S`
-(`TauCeti.WeilData.ChainTranslation.isAdmissible_iff_forall`). For a chain of finite index types
-this is membership of every `a • x_j` in the integral box `integralBox Sᶜ`
+(`TauCeti.WeilData.ChainTranslation.isAdmissible_iff_forall`). When every `X_{j+1} × X_j` is
+finite this is membership of every `a • x_j` in the integral box `integralBox Sᶜ`
 (`TauCeti.WeilData.ChainTranslation.isAdmissible_iff`). -/
 def IsAdmissible (a : 𝔸ᶠ[E]) (S : Set (HeightOneSpectrum (𝓞 E))) (x : ChainTranslation E X) :
     Prop :=
   ∀ j, projectPlaces Sᶜ (a • x j) ∈ piIntegralAdeles (𝓞 E) E (X (j + 1) × X j)
 
-/-- For a chain of finite index types, admissibility is membership of every scaled matrix
-`a • x_j` in the integral box over the places outside `S`. -/
-theorem isAdmissible_iff [∀ j, Finite (X j)] :
+/-- Admissibility is integrality of the projection of every `a • x_j` onto the places outside
+`S`. -/
+theorem isAdmissible_iff_projectPlaces :
+    IsAdmissible a S x ↔
+      ∀ j, projectPlaces Sᶜ (a • x j) ∈ piIntegralAdeles (𝓞 E) E (X (j + 1) × X j) :=
+  Iff.rfl
+
+/-- When every matrix index type `X_{j+1} × X_j` is finite, admissibility is membership of every
+scaled matrix `a • x_j` in the integral box over the places outside `S`. -/
+theorem isAdmissible_iff [∀ j, Finite (X (j + 1) × X j)] :
     IsAdmissible a S x ↔ ∀ j, a • x j ∈ integralBox (R := 𝓞 E) (K := E) Sᶜ :=
-  forall_congr' fun _ ↦ by rw [mem_piIntegralAdeles, mem_integralBox_iff]
+  forall_congr' fun j ↦ (mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles Sᶜ (a • x j)).symm
 
 /-- Admissibility in coordinates: every entry of every `a * x_j` is integral at every finite place
 outside `S`. -/
 theorem isAdmissible_iff_forall :
     IsAdmissible a S x ↔ ∀ j k, ∀ v ∉ S, (a * x j k) v ∈ v.adicCompletionIntegers E := by
-  classical
-  simp only [IsAdmissible, mem_piIntegralAdeles, mem_integralAdeles, projectPlaces_apply,
-    Pi.smul_apply, smul_eq_mul, Set.mem_compl_iff]
-  refine forall₂_congr fun j k ↦ ⟨fun h v hv ↦ by simpa [hv] using h v, fun h v ↦ ?_⟩
-  by_cases hv : v ∈ S
-  · simp [hv]
-  · simpa [hv] using h v hv
+  simp only [IsAdmissible, mem_piIntegralAdeles, projectPlaces_eq_smul, Pi.smul_apply,
+    smul_eq_mul, indicatorOne_mul_mem_integralAdeles_iff, Set.mem_compl_iff]
 
 /-- For a scalar `δ` of `𝓞 E`, admissibility for `δ` and `S` is membership of every `x_j` in
 `integralAfter`, the vectors `δ`-integral outside `S` used by the standard data. -/
@@ -191,10 +198,8 @@ theorem isAdmissible_zero : IsAdmissible a S (0 : ChainTranslation E X) :=
 
 /-- Every translation is admissible for the zero adele and every set of places. -/
 @[simp]
-theorem isAdmissible_zero_left : IsAdmissible 0 S x :=
-  isAdmissible_iff_forall.2 fun j k v _ ↦ by
-    rw [zero_mul, FiniteAdeleRing.zero_apply]
-    exact zero_mem _
+theorem isAdmissible_zero_left : IsAdmissible 0 S x := by
+  simp only [IsAdmissible, zero_smul, projectPlaces_zero, zero_mem, implies_true]
 
 /-- Every translation is admissible for the set of all finite places. -/
 @[simp]
