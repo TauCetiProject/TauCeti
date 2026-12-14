@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
-public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.LinearAlgebra.Unimodular
 
 /-!
@@ -29,21 +28,6 @@ This is the lattice argument used for liftable curves in B. Lawrence and A. Venk
 public section
 
 open Module
-
-/-- A finite coordinate vector over a Bézout domain is unimodular exactly when its
-coordinates have normalized greatest common divisor one. -/
-theorem TauCeti.Module.isUnimodular_pi_iff_gcd_eq_one {R ι : Type*} [CommRing R] [IsBezout R]
-    [NormalizedGCDMonoid R] [Fintype ι] {v : ι → R} :
-    IsUnimodular R v ↔ Finset.univ.gcd v = 1 := by
-  rw [TauCeti.Module.isUnimodular_pi_iff]
-  constructor
-  · rintro ⟨c, hc⟩
-    refine dvd_antisymm_of_normalize_eq Finset.normalize_gcd normalize_one ?_ (one_dvd _)
-    rw [← hc]
-    exact Finset.dvd_sum fun i hi ↦ (Finset.gcd_dvd hi).mul_right _
-  · intro h
-    obtain ⟨c, hc⟩ := Finset.univ.gcd_eq_sum_mul v
-    exact ⟨c, hc.symm.trans h⟩
 
 namespace Module.Basis
 
@@ -106,9 +90,10 @@ theorem range_subset_vectorSpan_of_signed_isUnimodular (b : Basis ι R M) (f : M
 
 end Module.Basis
 
-/-- Signed representatives of unimodular coordinate vectors affinely span after any
-change of coefficients. In particular, signed primitive integral vectors span affinely
-over the rationals. -/
+/-- For any finite set of at least two coordinates, signed representatives
+of unimodular vectors affinely span after any change of coefficients. In particular,
+signed primitive integral vectors span affinely over the rationals in rank at least two.
+In rank one, the singleton `{1}` represents both primitive integers up to sign. -/
 theorem RingHom.vectorSpan_eq_top_of_signed_isUnimodular {R K ι : Type*}
     [Ring R] [Ring K] [_root_.Finite ι] [Nontrivial ι] (σ : R →+* K) {s : Set (ι → K)}
     (hs : ∀ x : ι → R, IsUnimodular R x → σ ∘ x ∈ s ∨ -(σ ∘ x) ∈ s) :
