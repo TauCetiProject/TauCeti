@@ -41,6 +41,11 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
 
 * `TauCeti.adelicUnitaryGroup.coe_onHom_fst`, `TauCeti.adelicUnitaryGroup.coe_onHom_snd`: the
   components of `onHom (g, h)` are `h_∞ ⊗ (g_∞⁻¹)ᵀ` and `h_f ⊗ (g_f⁻¹)ᵀ`.
+* `TauCeti.FramedHermitianSpace.coe_inv_frame_fst_hom`,
+  `TauCeti.FramedHermitianSpace.coe_inv_frame_snd_hom`: the inverse frame of `Hom(S, T)` is
+  `x_T⁻¹ ⊗ x_Sᵀ`.
+* `TauCeti.FramedHermitianSpace.smul_onHom_hom`: moving `Hom(S, T)` by `x ↦ h x g⁻¹` gives
+  `Hom(S · g, T · h)`.
 * `TauCeti.adelicUnitaryGroup.continuous_onHom`: the action is continuous.
 * `TauCeti.adelicUnitaryGroup.det_onHom`: the determinant of `x ↦ h x g⁻¹` is
   `(det h)^{|n|} (det g)^{-|n′|}`.
@@ -62,6 +67,8 @@ ported from `New.G.continuous_onHom` and `New.G.det_onHom` in
 `src/Lib/Weil/DualPair/WeilAction.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean).
+`TauCeti.FramedHermitianSpace.smul_onHom_hom` is the frame form of `New.coordMatrix_rankOneMaps` in
+`src/Lib/Weil/DualPair/KernelDecay.lean` of the same repository and commit.
 -/
 
 public section
@@ -132,6 +139,23 @@ theorem coe_frame_snd_hom :
     ((S.hom T).frame.2 : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) =
       (T.frame.2 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ ((S.frame.2⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᵀ := by
   rw [hom, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
+
+/-- The inverse of the infinite component of the frame of `Hom(S, T)` is
+`x_{T,∞}⁻¹ ⊗ x_{S,∞}ᵀ`. -/
+theorem coe_inv_frame_fst_hom :
+    (((S.hom T).frame.1⁻¹ : GL (n' × n) (InfiniteAdeleRing E)) :
+        Matrix (n' × n) (n' × n) (InfiniteAdeleRing E)) =
+      ((T.frame.1⁻¹ : GL n' (InfiniteAdeleRing E)) : Matrix n' n' (InfiniteAdeleRing E)) ⊗ₖ
+        (S.frame.1 : Matrix n n (InfiniteAdeleRing E))ᵀ := by
+  rw [hom, ← map_inv, Prod.inv_mk, ← map_inv, GeneralLinearGroup.coe_kroneckerHom,
+    GeneralLinearGroup.coe_inverseTranspose, inv_inv]
+
+/-- The inverse of the finite component of the frame of `Hom(S, T)` is `x_{T,f}⁻¹ ⊗ x_{S,f}ᵀ`. -/
+theorem coe_inv_frame_snd_hom :
+    (((S.hom T).frame.2⁻¹ : GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) =
+      ((T.frame.2⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ (S.frame.2 : Matrix n n 𝔸ᶠ[E])ᵀ := by
+  rw [hom, ← map_inv, Prod.inv_mk, ← map_inv, GeneralLinearGroup.coe_kroneckerHom,
+    GeneralLinearGroup.coe_inverseTranspose, inv_inv]
 
 end FramedHermitianSpace
 
@@ -268,5 +292,24 @@ theorem mul_mul_inv_apply_eq_sum_onHom_snd (p : adelicUnitaryGroup E s × adelic
   rw [coe_onHom_snd, mul_mul_apply_eq_sum_kronecker_transpose]
 
 end adelicUnitaryGroup
+
+namespace FramedHermitianSpace
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+  {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+  {s : n → ℤˣ} {s' : n' → ℤˣ} (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E s')
+
+/-- **Moving the space of maps.** Moving `Hom(S, T)` by `x ↦ h x g⁻¹` gives the space of maps
+between the moved spaces: `Hom(S, T) · (h ⊗ (g⁻¹)ᵀ) = Hom(S · g, T · h)`. -/
+theorem smul_onHom_hom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    MulOpposite.op (adelicUnitaryGroup.onHom E s s' p) • S.hom T =
+      (MulOpposite.op p.1 • S).hom (MulOpposite.op p.2 • T) := by
+  -- Both frames are values of the homomorphism `(a, b) ↦ a ⊗ (b⁻¹)ᵀ`, at `(x_T h, x_S g)`.
+  refine FramedHermitianSpace.ext (by simp only [hom, gram_smul]) ?_
+  rw [frame_smul, MulOpposite.unop_op, adelicUnitaryGroup.coe_onHom]
+  simp only [hom, frame_smul, MulOpposite.unop_op, Prod.mk_mul_mk, Prod.fst_mul, Prod.snd_mul,
+    ← map_mul, Prod.mk_mul_mk]
+
+end FramedHermitianSpace
 
 end TauCeti
