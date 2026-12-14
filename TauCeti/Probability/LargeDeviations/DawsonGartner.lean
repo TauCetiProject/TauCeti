@@ -9,6 +9,7 @@ public import TauCeti.Probability.LargeDeviations.Contraction
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Data.EReal.Operations
 import TauCeti.Probability.LargeDeviations.RateFunction
+import TauCeti.Topology.Constructions.Pi
 
 /-!
 # The Dawson–Gärtner theorem for sequence spaces
@@ -38,7 +39,7 @@ point of `F` of rate at most `m`.
 
 * `TauCeti.Probability.isGoodRateFunction_iSup_restrict`: the rate `x ↦ ⨆ k, I k (x 0, …)` of
   good rate functions `I k` on the finite products is good.
-* `TauCeti.Probability.largeDeviationPrinciple_pi`: the Dawson–Gärtner theorem.
+* `TauCeti.Probability.hasLDP_pi`: the Dawson–Gärtner theorem.
 
 ## References
 
@@ -124,18 +125,6 @@ private theorem continuous_restrictFinLE {k l : ℕ} (h : k ≤ l) :
     Continuous (restrictFinLE (S := S) h) :=
   continuous_pi fun i ↦ continuous_apply (Fin.castLE h i)
 
-/-- An open set of sequences contains, around each of its points, the cylinder over an open set
-of the first `k` coordinates for some `k`. -/
-private theorem exists_isOpen_restrictFin_preimage_subset {G : Set (∀ i, S i)} (hG : IsOpen G)
-    {x : ∀ i, S i} (hx : x ∈ G) :
-    ∃ k, ∃ V : Set (∀ i : Fin k, S i), IsOpen V ∧ restrictFin k x ∈ V ∧
-      restrictFin k ⁻¹' V ⊆ G := by
-  obtain ⟨s, u, hu, hsub⟩ := isOpen_pi_iff.1 hG x hx
-  refine ⟨s.sup id + 1, (({i | (i : ℕ) ∈ s} : Set (Fin (s.sup id + 1))).pi fun i ↦ u i),
-    isOpen_set_pi (Set.toFinite _) fun i hi ↦ (hu _ hi).1, fun i hi ↦ (hu _ hi).2,
-    fun y hy ↦ hsub fun i hi ↦ ?_⟩
-  exact hy ⟨i, Nat.lt_succ_of_le (s.le_sup (f := id) hi)⟩ hi
-
 /-- **The projective limit of good rate functions is good**: if every `I k` is a good rate
 function on the product of the first `k` coordinate spaces, then so is
 `x ↦ ⨆ k, I k (x 0, …, x (k - 1))` on the sequence space. -/
@@ -203,7 +192,7 @@ private theorem biInf_le_iSup_biInf_closure [∀ i, T1Space (S i)]
   -- The limit point lies in `F`, since `F` is closed.
   have hxF : x ∈ F := by
     by_contra hxF
-    obtain ⟨k, V, hV, hxV, hVF⟩ := exists_isOpen_restrictFin_preimage_subset hF.isOpen_compl hxF
+    obtain ⟨k, V, hV, hxV, hVF⟩ := hF.isOpen_compl.exists_isOpen_restrictFin_preimage_subset hxF
     obtain ⟨_, hyV, y, hy, rfl⟩ := mem_closure_iff.1 (mem_iInter.1 hx k).2 V hV hxV
     exact hVF hyV hy
   exact (biInf_le _ hxF).trans (mem_iInter.1 hx 0).1
@@ -230,7 +219,7 @@ private theorem lower_bound_iSup_restrict
     -((⨅ x ∈ G, ⨆ k, I k (restrictFin k x) : ℝ≥0∞) : EReal) ≤
       liminf (fun n ↦ ((ε n : ℝ) : EReal) * ENNReal.log (μ n G)) l := by
   refine TauCeti.EReal.neg_coe_ennreal_biInf_le_iff.2 fun x hx ↦ ?_
-  obtain ⟨k, V, hV, hxV, hVG⟩ := exists_isOpen_restrictFin_preimage_subset hG hx
+  obtain ⟨k, V, hV, hxV, hVG⟩ := hG.exists_isOpen_restrictFin_preimage_subset hx
   calc -((⨆ k, I k (restrictFin k x) : ℝ≥0∞) : EReal)
       ≤ -((⨅ y ∈ V, I k y : ℝ≥0∞) : EReal) :=
         EReal.neg_le_neg_iff.2 <| EReal.coe_ennreal_le_coe_ennreal_iff.2 <|
@@ -267,7 +256,7 @@ private theorem upper_bound_iSup_restrict [l.NeBot] (hI : ∀ k, IsGoodRateFunct
 countable Borel spaces. If for every `k` the laws of the first `k` coordinates satisfy a large
 deviation principle with a good rate function `I k`, then `x ↦ ⨆ k, I k (x 0, …, x (k - 1))` is
 a good rate function, and `μ` satisfies a large deviation principle with it. -/
-theorem largeDeviationPrinciple_pi (hI : ∀ k, IsGoodRateFunction (I k))
+theorem hasLDP_pi (hI : ∀ k, IsGoodRateFunction (I k))
     (h : ∀ k, HasLDP l ε (fun n ↦ (μ n).map fun (x : ∀ i, S i) (i : Fin k) ↦ x i) (I k)) :
     IsGoodRateFunction (fun (x : ∀ i, S i) ↦ ⨆ k, I k (fun i ↦ x i)) ∧
       HasLDP l ε μ (fun (x : ∀ i, S i) ↦ ⨆ k, I k (fun i ↦ x i)) := by
