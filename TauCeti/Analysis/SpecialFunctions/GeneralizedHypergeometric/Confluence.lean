@@ -17,7 +17,7 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 Letting an upper or a lower parameter of `F(𝐚; 𝐛; z)` tend to infinity, with the argument
 rescaled, removes that parameter (DLMF 16.8.10 and 16.8.11):
 
-* for `p ≤ q`, `F(α, 𝐚; 𝐛; z / α) → F(𝐚; 𝐛; z)` as `|α| → ∞` in every direction, for every `z`;
+* for `p ≤ q`, `F(α, 𝐚; 𝐛; z / α) → F(𝐚; 𝐛; z)` as `|α| → ∞` locally uniformly in `z`;
 * for `p ≤ q + 1`, `F(𝐚; β, 𝐛; β z) → F(𝐚; 𝐛; z)` as `|β| → ∞` in a closed sector
   `|arg β| ≤ π - δ` with `0 < δ`, for every `z` when `p ≤ q`, and for `p = q + 1` when `‖z‖ < 1`
   and moreover `‖z‖ < sin δ` if `δ < π / 2`.
@@ -32,7 +32,10 @@ norm at most `sin (min δ (π / 2))⁻ⁿ` on the sector
 
 ## Main results
 
-* `Complex.tendsto_regularizedGeneralizedHypergeometric_confluence_top`,
+* `Complex.tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_top` and
+  `Complex.tendstoLocallyUniformly_generalizedHypergeometric_confluence_top`: locally uniform
+  upper confluence, with pointwise forms
+  `Complex.tendsto_regularizedGeneralizedHypergeometric_confluence_top`,
   `Complex.tendsto_generalizedHypergeometric_confluence_top`: the confluence 16.8.10.
 * `Complex.tendsto_Gamma_mul_regularizedGeneralizedHypergeometric_confluence_bottom`,
   `Complex.tendsto_generalizedHypergeometric_confluence_bottom`: the confluence 16.8.11.
@@ -93,57 +96,99 @@ private theorem summable_norm_regularizedHGFunCoeff_mul_div_sin {a b : Multiset 
     exact hzδ hδ2
   · simpa [min_eq_right hδ2] using hz1
 
-/-- **Confluence of an upper parameter** (DLMF 16.8.10), regularized form. For `p ≤ q` and every
-`z`, `𝐅(α, 𝐚; 𝐛; z / α) → 𝐅(𝐚; 𝐛; z)` as `|α| → ∞`, for all parameters. -/
-theorem tendsto_regularizedGeneralizedHypergeometric_confluence_top {a b : Multiset ℂ}
-    (h : a.card ≤ b.card) (z : ℂ) :
-    Tendsto (fun α : ℂ => regularizedGeneralizedHypergeometric (α ::ₘ a) b (z / α))
-      (cobounded ℂ) (𝓝 (regularizedGeneralizedHypergeometric a b z)) := by
-  set R : ℝ := ‖z‖ + 1
+/-- Bound the upper confluence terms throughout the disk of radius `r` by the terms
+at the positive real argument `r / R` with upper parameter `R`. -/
+private theorem norm_regularizedHGFunCoeff_cons_left_mul_div_pow_le (a b : Multiset ℂ)
+    {α w : ℂ} {r R : ℝ} (hR : 0 < R) (hα : R ≤ ‖α‖) (hw : ‖w‖ ≤ r) (n : ℕ) :
+    ‖regularizedHGFunCoeff (α ::ₘ a) b n * (w / α) ^ n‖ ≤
+      ‖regularizedHGFunCoeff ((R : ℂ) ::ₘ a) b n * ((r : ℂ) / R) ^ n‖ := by
+  have hα0 := norm_pos_iff.1 (hR.trans_le hα)
+  have hRc := ofReal_ne_zero.2 hR.ne'
+  rw [regularizedHGFunCoeff_cons_left_mul_div_pow a b hα0,
+    regularizedHGFunCoeff_cons_left_mul_div_pow a b hRc, norm_mul, norm_mul _ (_ * _)]
+  apply mul_le_mul _ _ (norm_nonneg _) (norm_nonneg _)
+  · rw [norm_prod, norm_prod]
+    gcongr with j
+    have hjR : ‖(1 : ℂ) + j / R‖ = 1 + j / R := by
+      simpa only [ofReal_add, ofReal_one, ofReal_div, ofReal_natCast] using
+        (norm_real (1 + (j : ℝ) / R)).trans (Real.norm_of_nonneg (by positivity))
+    rw [hjR]
+    calc ‖(1 : ℂ) + j / α‖ ≤ 1 + j / ‖α‖ := by
+          simpa only [norm_one, norm_div, norm_natCast] using norm_add_le (1 : ℂ) (j / α)
+      _ ≤ 1 + j / R := by gcongr
+  · rw [norm_mul, norm_mul, norm_pow, norm_pow, norm_real,
+      Real.norm_of_nonneg ((norm_nonneg w).trans hw)]
+    gcongr
+
+/-- Upper confluence (DLMF 16.8.10) for the regularized function is locally uniform in
+`z` as `|α| → ∞`, for all parameters with `p ≤ q`. -/
+theorem tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_top
+    {a b : Multiset ℂ} (h : a.card ≤ b.card) :
+    TendstoLocallyUniformly
+      (fun α z : ℂ => regularizedGeneralizedHypergeometric (α ::ₘ a) b (z / α))
+      (regularizedGeneralizedHypergeometric a b) (cobounded ℂ) := by
+  refine tendstoLocallyUniformly_iff_forall_tendsto.mpr fun z => ?_
+  have hc : Continuous (regularizedGeneralizedHypergeometric a b) := by
+    rw [funext (regularizedGeneralizedHypergeometric_of_card_ne (a := a) (b := b) (by omega))]
+    exact (differentiable_regularizedHGFun_of_card_le h).continuous
+  refine (((hc.tendsto z).comp tendsto_snd).prodMk_nhds ?_).mono_right (nhds_le_uniformity _)
+  set r := ‖z‖ + 1
+  set R := r + 1
   have hR : 0 < R := by positivity
-  have hfar : ∀ᶠ α : ℂ in cobounded ℂ, R ≤ ‖α‖ :=
-    tendsto_norm_cobounded_atTop.eventually_ge_atTop R
+  have hnear : ∀ᶠ x in cobounded ℂ ×ˢ 𝓝 z, R ≤ ‖x.1‖ ∧ ‖x.2‖ < r :=
+    (tendsto_norm_cobounded_atTop.comp tendsto_fst |>.eventually_ge_atTop R).and
+      (tendsto_snd.norm.eventually (gt_mem_nhds (by dsimp [r]; linarith)))
   have hcard (x : ℂ) : (x ::ₘ a).card ≤ b.card + 1 := by simp [h]
-  have hlt {α : ℂ} (hα : R ≤ ‖α‖) : ‖z / α‖ < 1 := by
-    rw [norm_div, div_lt_one (hR.trans_le hα)]
-    linarith
-  have hα0 {α : ℂ} (hα : R ≤ ‖α‖) : α ≠ 0 := norm_pos_iff.1 (hR.trans_le hα)
-  have hRc : (R : ℂ) ≠ 0 := ofReal_ne_zero.2 hR.ne'
-  have hzR : ‖z / (R : ℂ)‖ < 1 := hlt (by rw [norm_real, Real.norm_of_nonneg hR.le])
   rw [← (hasSum_regularizedGeneralizedHypergeometric (by omega) (by omega)).tsum_eq]
   refine (tendsto_tsum_of_dominated_convergence
-    (f := fun α n => regularizedHGFunCoeff (α ::ₘ a) b n * (z / α) ^ n)
-    (bound := fun n => ‖regularizedHGFunCoeff ((R : ℂ) ::ₘ a) b n * (z / R) ^ n‖) ?_ ?_ ?_).congr'
-    ?_
+    (f := fun x : ℂ × ℂ => fun n => regularizedHGFunCoeff (x.1 ::ₘ a) b n * (x.2 / x.1) ^ n)
+    (bound := fun n => ‖regularizedHGFunCoeff ((R : ℂ) ::ₘ a) b n * ((r : ℂ) / R) ^ n‖)
+    ?_ ?_ ?_).congr' ?_
   · rcases (hcard (R : ℂ)).lt_or_eq with h' | h'
     · exact summable_norm_regularizedHGFun (Nat.lt_succ_iff.mp h') _
-    · exact summable_norm_regularizedHGFun_of_card_eq_add_one h' hzR
+    · apply summable_norm_regularizedHGFun_of_card_eq_add_one h'
+      rw [norm_div, norm_real, norm_real, Real.norm_of_nonneg hR.le,
+        Real.norm_of_nonneg (show 0 ≤ r by positivity), div_lt_one hR]
+      exact lt_add_one r
   · intro n
     have hprod : Tendsto (fun α : ℂ => ∏ j ∈ range n, (1 + (j : ℂ) / α)) (cobounded ℂ)
         (𝓝 1) := by
       simpa only [div_eq_mul_inv, mul_zero, add_zero, prod_const_one] using
         tendsto_finsetProd (range n) fun j _ =>
           (tendsto_inv₀_cobounded.const_mul (j : ℂ)).const_add 1
-    have hlim := hprod.mul_const (regularizedHGFunCoeff a b n * z ^ n)
+    have hlim := (hprod.comp (tendsto_fst (g := 𝓝 z))).mul
+      ((tendsto_snd.pow n).const_mul (regularizedHGFunCoeff a b n))
     rw [one_mul] at hlim
     refine hlim.congr' ?_
-    filter_upwards [hfar] with α hα
-    exact (regularizedHGFunCoeff_cons_left_mul_div_pow a b (hα0 hα) z n).symm
-  · filter_upwards [hfar] with α hα n
-    rw [regularizedHGFunCoeff_cons_left_mul_div_pow a b (hα0 hα),
-      regularizedHGFunCoeff_cons_left_mul_div_pow a b hRc, norm_mul, norm_mul _ (_ * _)]
-    gcongr
-    rw [norm_prod, norm_prod]
-    gcongr with j
-    have hjR : ‖(1 : ℂ) + j / R‖ = 1 + j / R := by
-      rw [show (1 : ℂ) + j / R = ((1 + j / R : ℝ) : ℂ) by push_cast; rfl]
-      exact (norm_real _).trans (Real.norm_of_nonneg (by positivity))
-    rw [hjR]
-    calc ‖(1 : ℂ) + j / α‖ ≤ 1 + j / ‖α‖ := by
-          simpa only [norm_one, norm_div, norm_natCast] using norm_add_le (1 : ℂ) (j / α)
-      _ ≤ 1 + j / R := by gcongr
-  · filter_upwards [hfar] with α hα
-    exact (hasSum_regularizedGeneralizedHypergeometric (hcard α) fun _ => hlt hα).tsum_eq
+    filter_upwards [hnear] with x hx
+    exact (regularizedHGFunCoeff_cons_left_mul_div_pow a b
+      (norm_pos_iff.1 (hR.trans_le hx.1)) x.2 n).symm
+  · filter_upwards [hnear] with x hx n
+    exact norm_regularizedHGFunCoeff_cons_left_mul_div_pow_le a b hR hx.1 hx.2.le n
+  · filter_upwards [hnear] with x hx
+    refine (hasSum_regularizedGeneralizedHypergeometric (hcard x.1) fun _ => ?_).tsum_eq
+    rw [norm_div, div_lt_one (hR.trans_le hx.1)]
+    exact hx.2.trans_le ((lt_add_one r).le.trans hx.1)
+
+/-- Upper confluence (DLMF 16.8.10) is locally uniform in `z` for `p ≤ q`. -/
+theorem tendstoLocallyUniformly_generalizedHypergeometric_confluence_top
+    {a b : Multiset ℂ} (h : a.card ≤ b.card) :
+    TendstoLocallyUniformly (fun α z : ℂ => generalizedHypergeometric (α ::ₘ a) b (z / α))
+      (generalizedHypergeometric a b) (cobounded ℂ) := by
+  rw [funext (generalizedHypergeometric_def a b)]
+  simp only [generalizedHypergeometric_def]
+  exact (uniformContinuous_const_smul (X := ℂ) (b.map Gamma).prod).comp_tendstoLocallyUniformly
+    (tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_top h)
+
+/-- **Confluence of an upper parameter** (DLMF 16.8.10), regularized form. For `p ≤ q` and every
+`z`, `𝐅(α, 𝐚; 𝐛; z / α) → 𝐅(𝐚; 𝐛; z)` as `|α| → ∞`, for all parameters. -/
+theorem tendsto_regularizedGeneralizedHypergeometric_confluence_top {a b : Multiset ℂ}
+    (h : a.card ≤ b.card) (z : ℂ) :
+    Tendsto (fun α : ℂ => regularizedGeneralizedHypergeometric (α ::ₘ a) b (z / α))
+      (cobounded ℂ) (𝓝 (regularizedGeneralizedHypergeometric a b z)) := by
+  exact (tendstoLocallyUniformlyOn_univ.mpr
+    (tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_top h)).tendsto_at
+      (Set.mem_univ z)
 
 /-- **Confluence of an upper parameter** (DLMF 16.8.10). For `p ≤ q` and every `z`,
 `F(α, 𝐚; 𝐛; z / α) → F(𝐚; 𝐛; z)` as `|α| → ∞`. When a lower parameter is a pole of `Γ`, both sides
@@ -152,8 +197,9 @@ theorem tendsto_generalizedHypergeometric_confluence_top {a b : Multiset ℂ}
     (h : a.card ≤ b.card) (z : ℂ) :
     Tendsto (fun α : ℂ => generalizedHypergeometric (α ::ₘ a) b (z / α)) (cobounded ℂ)
       (𝓝 (generalizedHypergeometric a b z)) := by
-  simp only [generalizedHypergeometric_def]
-  exact (tendsto_regularizedGeneralizedHypergeometric_confluence_top h z).const_mul _
+  exact (tendstoLocallyUniformlyOn_univ.mpr
+    (tendstoLocallyUniformly_generalizedHypergeometric_confluence_top h)).tendsto_at
+      (Set.mem_univ z)
 
 /-- **Confluence of a lower parameter** (DLMF 16.8.11), regularized form. For `p ≤ q + 1` and
 `0 < δ`, `Γ(β) 𝐅(𝐚; β, 𝐛; β z) → 𝐅(𝐚; 𝐛; z)` as `|β| → ∞` in the sector `|arg β| ≤ π - δ`, for all
