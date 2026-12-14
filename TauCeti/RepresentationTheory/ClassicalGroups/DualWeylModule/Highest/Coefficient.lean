@@ -31,10 +31,9 @@ over every commutative star ring `R`. Over a field `K`, for `g ∈ GL (Fin N) K`
   over any commutative ring `R` and any matrix `g`, the diagonal Gram matrix coefficient of
   `schurMatrix μ g` at `evalVector μ hμ (p.permMatrix R)` is the product of principal minors of `g`
   on `{a | j < μ.rowLen (p a)}`.
-* `TauCeti.DualWeylModule.evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self`,
-  `TauCeti.DualWeylModule.star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self`, and
-  `TauCeti.DualWeylModule.star_evalVector_one_dotProduct_gramMatrix_mulVec_self`: the evaluation
-  vector of a permutation matrix (in particular the identity matrix) has Gram norm `1`.
+* `TauCeti.DualWeylModule.evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self` and
+  `TauCeti.DualWeylModule.star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self`: the
+  evaluation vector of a permutation matrix has Gram norm `1`.
 * `TauCeti.DualWeylModule.evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurMatrix`: over any
   field `K` and invertible `g`, the `schurMatrix` diagonal coefficient equals
   `g.principalMinorProd (fun a ↦ (μ.rowLen (p a) : ℤ))`.
@@ -128,15 +127,6 @@ theorem star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self {R : Type*}
     rw [hperm] at h
     simpa only [Pi.star_apply, Function.comp_apply, starRingEnd_apply] using h.symm
   rw [hstar, evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self]
-
-/-- The Hermitian Gram self-pairing of the identity evaluation vector `evalVector μ hμ 1` is `1`
-over every commutative star ring `R`. -/
-theorem star_evalVector_one_dotProduct_gramMatrix_mulVec_self {R : Type*} [CommRing R]
-    [StarRing R] :
-    star (evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R)) ⬝ᵥ
-        (gramMatrix R N μ *ᵥ evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R)) = 1 := by
-  simpa only [Matrix.permMatrix_one] using
-    star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self (R := R) hμ 1
 
 /-- **Highest coefficient for `schurMatrix`:** over any field `K`, for an invertible matrix
 `g : Matrix (Fin N) (Fin N) K` and permutation `p`, the diagonal Gram matrix coefficient of
