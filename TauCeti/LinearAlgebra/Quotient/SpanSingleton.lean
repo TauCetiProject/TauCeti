@@ -91,7 +91,7 @@ def quotSpanSingletonLinearMapEquivKer (δ : A) :
     simp [← map_smul, ← Quotient.mk_smul, (Quotient.mk_eq_zero _).2 (mem_span_singleton_self δ)]⟩
   invFun v := (span A {δ}).liftQ (LinearMap.toSpanSingleton A V v.val) (by
     rw [span_singleton_le_iff_mem, LinearMap.mem_ker, LinearMap.toSpanSingleton_apply]
-    exact v.property)
+    simpa only [LinearMap.mem_ker, DistribSMul.toLinearMap_apply] using v.property)
   left_inv f := by
     refine LinearMap.ext fun x ↦ ?_
     obtain ⟨a, rfl⟩ := mkQ_surjective _ x
@@ -107,7 +107,8 @@ theorem quotSpanSingletonLinearMapEquivKer_apply (δ : A) (f : (A ⧸ span A {δ
 @[simp]
 theorem quotSpanSingletonLinearMapEquivKer_symm_apply_mk (δ : A)
     (v : LinearMap.ker (DistribSMul.toLinearMap K V δ)) (a : A) :
-    (quotSpanSingletonLinearMapEquivKer K V δ).symm v (Quotient.mk a) = a • v.val := (rfl)
+    (quotSpanSingletonLinearMapEquivKer K V δ).symm v (Quotient.mk a) = a • v.val := by
+  simp [quotSpanSingletonLinearMapEquivKer]
 
 end Evaluation
 
