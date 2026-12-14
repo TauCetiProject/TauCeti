@@ -114,7 +114,8 @@ theorem typeABoxMap_lTensor_smul {K : ℕ} (hK : ∀ n, K ≤ n → Mm.act n = 0
   simp [he, UngradedAInfinityRightModule.lTensor_act_smul, hn]
 
 /-- **The homotopy between composites is `B`-linear**, for a bounded module and a homomorphism
-`G`: it is a component of the map induced into the mapping cone of `G`. -/
+`G`: the composite-homotopy operator `K` of `T_F` and `T_G` commutes with the left action of `B`,
+`K (b • φ) = b • K φ`. -/
 theorem typeABoxCompHomotopy_lTensor_smul [DecidableEq Y''] {K : ℕ} (hK : ∀ n, K ≤ n → Mm.act n = 0)
     (N : TypeDDStructure dA dB ιA ιB Y) {N' : TypeDDStructure dA dB ιA ιB Y'}
     {N'' : TypeDDStructure dA dB ιA ιB Y''} (F : Matrix Y Y' (A ⊗[R] B))
@@ -132,10 +133,12 @@ variable {X : Type*} (N : TypeDDStructure dA dB ιA ιB Y) (N' : TypeDDStructure
 
 /-- **The morphism `M ⊠ F` of type `D` structures over `B`** induced by a morphism `F` of type
 `DD` structures from `N` to `N'`: the matrix (`TauCeti.TypeDStructure.boxRowMatrix`) of the map
-`T_F` of row vectors of `B ⊗ M` (`TauCeti.TypeDStructure.typeABoxMap`). Its entry at
-`(e_x ⊗ y, e_{x'} ⊗ y')` is the coefficient of `e_{x'}` in the sum, over the paths
+`T_F` of row vectors of `B ⊗ M` (`TauCeti.TypeDStructure.typeABoxMap`). When the operations
+along these paths vanish from some arity on (for instance when `M` is bounded), its entry at
+`(e_x ⊗ y, e_{x'} ⊗ y')` is the coefficient of `e_{x'}` in the finite sum, over the paths
 `y = y₀ → ⋯ → yᵢ` along `δ` and `y'₀ → ⋯ → y'ⱼ = y'` along `δ'`, of
-`m_{i+j+2}(ι_t ⊗ e_x, δ, …, δ, F yᵢ y'₀, δ', …, δ')`. For a bounded module it is a morphism from
+`m_{i+j+2}(ι_t ⊗ e_x, δ, …, δ, F yᵢ y'₀, δ', …, δ')`; otherwise `T_F`, and so `M ⊠ F`, is `0` by
+convention. For a bounded module it is a morphism from
 `M ⊠ N` to `M ⊠ N'` (`TauCeti.TypeDStructure.typeABoxTypeDMap_mem_morphisms`), whose action on
 induced modules is `T_F` (`TauCeti.TypeDStructure.toBoxRow_continuationMap_typeABoxTypeDMap`). -/
 noncomputable def typeABoxTypeDMap (F : Matrix Y Y' (A ⊗[R] B)) :
