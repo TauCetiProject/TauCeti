@@ -45,9 +45,9 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
 * `Δ(g⁻¹) = det g · Δ(g)` and `Δ(gᵀ) = Δ(g)`;
 * `Δ(σ g) = σ Δ(g)` for a ring homomorphism `σ : 𝔸_f(E) → 𝔸_f(L)` carrying `Ô_E` into `Ô_L`,
   such as conjugation;
-* `Δ` is multiplicative on block-diagonal matrices, and on products `a b` where `a` is `1`
-  along `1 - e` and `b` is `1` along `e`, for an idempotent `e` of `𝔸_f`: for instance `a`
-  supported at a set `S` of finite places and `b` supported off `S`.
+* `Δ` is invariant under reindexing, and multiplicative on block-diagonal matrices and on
+  products `a b` where `a` is `1` along `1 - e` and `b` is `1` along `e`, for an idempotent `e` of
+  `𝔸_f`: for instance `a` supported at a set `S` of finite places and `b` supported off `S`.
 
 ## Main declarations
 
@@ -62,7 +62,8 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
   `u`), `Matrix.GeneralLinearGroup.IsSaturating.lift_glMultiplier` (`Δ_χ(g) = χ(det u)`),
   `glMultiplier_map_mul_mul_map`, `glMultiplier_eq_one_of_mem`,
   `glMultiplier_map_mul_diagGL_mul_map`, `glMultiplier_inv`, `glMultiplier_transpose`,
-  `glMultiplier_map`, `glMultiplier_fromBlocksGL` and `glMultiplier_cutGL_mul_cutGL_one_sub`.
+  `glMultiplier_map`, `glMultiplier_reindexGL`, `glMultiplier_fromBlocksGL` and
+  `glMultiplier_cutGL_mul_cutGL_one_sub`.
 
 ## References
 
@@ -292,6 +293,13 @@ theorem glMultiplier_fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] (g₁ 
   congr 1
   ext
   simp [val_det_apply, det_fromBlocks_zero₂₁]
+
+/-- **Invariance under reindexing.** -/
+@[simp]
+theorem glMultiplier_reindexGL {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
+    (g : GL n 𝔸ᶠ[E]) : glMultiplier (e.reindexGL 𝔸ᶠ[E] g) = glMultiplier g := by
+  obtain ⟨u, hu⟩ := exists_isSaturating g
+  rw [(hu.reindexGL e).glMultiplier_eq, hu.glMultiplier_eq, Equiv.det_reindexGL]
 
 /-- **Multiplicativity along complementary idempotents.** For an idempotent `e` of `𝔸_f`, the
 multiplier of `a b`, where `a` is `g₁` along `e` and `1` along `1 - e` and `b` is `1` along `e` and

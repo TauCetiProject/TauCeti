@@ -32,8 +32,6 @@ public noncomputable section
 open Finset Matrix
 open scoped BigOperators
 
-namespace TauCeti
-
 /-- Leibniz's rule for a finite product, with each differentiated factor displayed separately. -/
 public theorem Derivation.leibniz_finset_prod [CommRing R] [DecidableEq ι]
     (D : Derivation ℤ R R)
@@ -62,7 +60,7 @@ public theorem Derivation.det [CommRing R] [Fintype ι] [DecidableEq ι]
     (D : Derivation ℤ R R) (M : Matrix ι ι R) :
     D M.det = ∑ j, (M.updateCol j fun i ↦ D (M i j)).det := by
   rw [Matrix.det_apply', map_sum]
-  simp_rw [D.leibniz, TauCeti.Derivation.leibniz_finset_prod D]
+  simp_rw [D.leibniz, Derivation.leibniz_finset_prod D]
   simp only [Derivation.map_intCast, smul_eq_mul, mul_zero, add_zero, mul_sum]
   simp_rw [Matrix.det_apply']
   rw [sum_comm]
@@ -88,11 +86,13 @@ first-order system acting on the row coordinates of a solution matrix. -/
 public theorem Derivation.det_updateRow [CommRing R] [Fintype ι] [DecidableEq ι]
     (D : Derivation ℤ R R) (M : Matrix ι ι R) :
     D M.det = ∑ i, (M.updateRow i fun j ↦ D (M i j)).det := by
-  rw [← Matrix.det_transpose M, TauCeti.Derivation.det]
+  rw [← Matrix.det_transpose M, Derivation.det]
   apply sum_congr rfl
   intro i _
   rw [Matrix.updateCol_transpose, Matrix.det_transpose]
   simp only [Matrix.transpose_apply]
+
+namespace TauCeti
 
 /-- The first variation of a determinant can equivalently be expanded by replacing every row or
 every column. -/

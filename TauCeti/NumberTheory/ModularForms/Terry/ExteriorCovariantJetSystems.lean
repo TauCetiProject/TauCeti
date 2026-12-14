@@ -70,7 +70,7 @@ public theorem derivation_solutionMinorFunction [CommRing R]
     D (of fun i j ↦ v (I.orderEmb i) j).det =
         ∑ q, ((of fun i j ↦ v (I.orderEmb i) j).updateCol q
           (fun i ↦ D (v (I.orderEmb i) q))).det :=
-      TauCeti.Derivation.det D _
+      Derivation.det D _
     _ = _ := by
       apply sum_congr rfl
       intro q _
@@ -92,7 +92,7 @@ public theorem derivation_solutionMinorFunction_rows [CommRing R]
     D (of fun i q ↦ v (I.orderEmb i) q).det =
         ∑ p : Fin r, ((of fun i q ↦ v (I.orderEmb i) q).updateRow p
           (fun q ↦ D (v (I.orderEmb p) q))).det :=
-      TauCeti.Derivation.det_updateRow D _
+      Derivation.det_updateRow D _
     _ = _ := by
       apply sum_congr rfl
       intro p _
@@ -316,7 +316,7 @@ public theorem derivation_solutionMinorRing_exteriorSystem [CommRing S]
   have hrows :
       D M.det = ∑ p : Fin (n + 1), ∑ l : Fin s, A (I.orderEmb p) l *
         (M.updateRow p fun q => v l q).det := by
-    rw [TauCeti.Derivation.det_updateRow]
+    rw [Derivation.det_updateRow]
     apply sum_congr rfl
     intro p _
     have hrow : (fun q => D (M p q)) = fun q => ∑ l, A (I.orderEmb p) l * v l q := by
