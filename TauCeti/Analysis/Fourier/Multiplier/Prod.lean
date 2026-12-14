@@ -47,7 +47,7 @@ variable {E D X Y : Type*}
 
 omit [CompleteSpace X] [CompleteSpace Y] in
 /-- Ignoring a Euclidean frequency variable preserves and reflects the Fourier symbol
-condition, including fixed-vector strong measurability. -/
+condition, including almost-everywhere strong measurability on each fixed vector. -/
 @[simp]
 theorem isFourierSymbol_prod_fst_iff :
     IsFourierSymbol volume (fun ξ : WithLp 2 (E × D) ↦ m ξ.fst) ↔
@@ -62,33 +62,8 @@ theorem isFourierSymbol_prod_fst_iff :
     · exact ((hmeas x).comp_measurePreserving
         (volume_preserving_toLp E D)).of_comp_fst (NeZero.ne _)
   · intro hm
-    obtain ⟨⟨B, hB⟩, hmeas⟩ := isFourierSymbol_iff.mp hm
-    refine isFourierSymbol_iff.mpr ⟨⟨B, ?_⟩, fun x ↦ ?_⟩
-    · exact (volume_preserving_ofLp E D).quasiMeasurePreserving.ae
-        (Measure.quasiMeasurePreserving_fst.ae hB)
-    · exact (hmeas x).comp_fst.comp_measurePreserving (volume_preserving_ofLp E D)
-
-private theorem fourierInv_prod_fst_apply {a : WithLp 2 (E × D) → X}
-    (ha : Integrable a) (hb : Integrable (fun ξ ↦ m ξ.fst (a ξ))) (x : E) (y : D) :
-    𝓕⁻ (fun ξ : WithLp 2 (E × D) ↦ m ξ.fst (a ξ)) (toLp 2 (x, y)) =
-      𝓕⁻ (fun ξ ↦ m ξ (𝓕⁻ (fun η ↦ a (toLp 2 (ξ, η))) y)) x := by
-  let A : E × D → X := fun z ↦ a (toLp 2 z)
-  let B : E × D → Y := fun z ↦ m z.1 (A z)
-  have hA : Integrable A := by
-    simpa only [A, Measure.volume_eq_prod] using ha.comp_toLp_prod
-  have hB : Integrable B := by
-    simpa only [B, A, toLp_fst, Measure.volume_eq_prod] using hb.comp_toLp_prod
-  -- Fubini gives integrable sections almost everywhere; on these sections the symbol
-  -- commutes with the integral.
-  have h := Real.fourier_comp_addEquiv_symm_apply_snd hB (-x) (-y)
-  have heq : (fun ξ ↦ 𝓕 (fun η ↦ B (ξ, η)) (-y)) =ᵐ[volume]
-      fun ξ ↦ m ξ (𝓕 (fun η ↦ A (ξ, η)) (-y)) := by
-    filter_upwards [hA.prod_right_ae] with ξ hξ
-    exact (m ξ).fourier_comp hξ (-y)
-  rw [Real.fourier_congr_ae heq] at h
-  simpa only [Real.fourierInv_eq_fourier_neg, B, A, Function.comp_def,
-    WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply, toLp_ofLp,
-    ← toLp_neg, Prod.neg_mk, ofLp_fst] using h
+    exact hm.comp_quasiMeasurePreserving
+      (volume_preserving_ofLp E D).quasiMeasurePreserving.fst
 
 /-- A Fourier multiplier bound is preserved on adjoining an unused Euclidean frequency
 variable. No operator-norm measurability of the symbol is required. -/
@@ -126,7 +101,7 @@ theorem FourierMultiplierBound.prod_fst (h : FourierMultiplierBound p m C) (hp :
   have hai : Integrable (fun ξ ↦ 𝓕⁻ (fun η ↦ A (ξ, η)) y) := by
     simpa only [Real.fourierInv_eq_fourier_neg] using Real.integrable_fourier_snd hA (-y)
   simp only [Function.comp_def, hinput] at hy ⊢
-  simpa only [fourierInv_prod_fst_apply ha hb, A, eNorm_eq_self] using
+  simpa only [Real.fourierInv_prod_fst_apply ha hb, A, eNorm_eq_self] using
     (h.memLp_and_eLpNorm_le hai hy).2
 
 private theorem prod_fst_tensor_bound
@@ -143,7 +118,8 @@ private theorem prod_fst_tensor_bound
   have hinput : MemLp (𝓕⁻ (fun z : WithLp 2 (E × D) ↦ φ z.snd • a z.fst)) p volume := by
     rw [funext (Real.fourierInv_prod_smul_right a (φ : D → ℂ))]
     exact (memLp_iff_eLpNorm_of_ne_zero hp).2 (by
-      rw [eLpNorm_withLp_prod_smul_right ha.continuous_fourierInv.aestronglyMeasurable
+      rw [AEStronglyMeasurable.eLpNorm_withLp_prod_smul_right
+        ha.continuous_fourierInv.aestronglyMeasurable
         φ.integrable.continuous_fourierInv.aestronglyMeasurable]
       exact ENNReal.mul_lt_top hap.eLpNorm_lt_top (by
         simpa only [← SchwartzMap.fourierInv_coe] using
@@ -152,10 +128,11 @@ private theorem prod_fst_tensor_bound
   simp only [map_smul] at hle
   rw [funext (Real.fourierInv_prod_smul_right (fun ξ ↦ m ξ (a ξ)) (φ : D → ℂ)),
     funext (Real.fourierInv_prod_smul_right a (φ : D → ℂ))] at hle
-  rw [eLpNorm_withLp_prod_smul_right
+  rw [AEStronglyMeasurable.eLpNorm_withLp_prod_smul_right
       (hm.integrable_apply ha).continuous_fourierInv.aestronglyMeasurable
       φ.integrable.continuous_fourierInv.aestronglyMeasurable,
-    eLpNorm_withLp_prod_smul_right ha.continuous_fourierInv.aestronglyMeasurable
+    AEStronglyMeasurable.eLpNorm_withLp_prod_smul_right
+      ha.continuous_fourierInv.aestronglyMeasurable
       φ.integrable.continuous_fourierInv.aestronglyMeasurable, ← mul_assoc] at hle
   -- The nonzero finite scalar window factor cancels even if the output seminorm is infinite.
   exact (ENNReal.mul_le_mul_iff_left hφ0 (by simpa only [← SchwartzMap.fourierInv_coe] using

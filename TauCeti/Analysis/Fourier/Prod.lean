@@ -301,6 +301,34 @@ theorem fourier_comp_addEquiv_symm_apply_snd {C : E × D → F} (hC : Integrable
       𝓕 (fun x ↦ 𝓕 (fun y ↦ C (x, y)) η) ξ :=
   (fourier_comp_addEquiv_symm_apply_both hC ξ η).2
 
+/-- For an integrable function and its image under a continuous linear map depending only on
+the first frequency, inverse Fourier transformation can be performed in the second variable
+before applying the map and transforming in the first variable. -/
+theorem fourierInv_prod_fst_apply {X Y : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+    [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+    {m : E → X →L[ℂ] Y} {a : WithLp 2 (E × D) → X}
+    (ha : Integrable a) (hb : Integrable (fun ξ ↦ m ξ.fst (a ξ))) (x : E) (y : D) :
+    𝓕⁻ (fun ξ : WithLp 2 (E × D) ↦ m ξ.fst (a ξ)) (toLp 2 (x, y)) =
+      𝓕⁻ (fun ξ ↦ m ξ (𝓕⁻ (fun η ↦ a (toLp 2 (ξ, η))) y)) x := by
+  let A : E × D → X := fun z ↦ a (toLp 2 z)
+  let B : E × D → Y := fun z ↦ m z.1 (A z)
+  have hA : Integrable A := by
+    simpa only [A, Measure.volume_eq_prod] using ha.comp_toLp_prod
+  have hB : Integrable B := by
+    simpa only [B, A, toLp_fst, Measure.volume_eq_prod] using hb.comp_toLp_prod
+  -- Fubini gives integrable sections almost everywhere; on these sections the symbol
+  -- commutes with the integral.
+  have h := Real.fourier_comp_addEquiv_symm_apply_snd hB (-x) (-y)
+  have heq : (fun ξ ↦ 𝓕 (fun η ↦ B (ξ, η)) (-y)) =ᵐ[volume]
+      fun ξ ↦ m ξ (𝓕 (fun η ↦ A (ξ, η)) (-y)) := by
+    filter_upwards [hA.prod_right_ae] with ξ hξ
+    exact (m ξ).fourier_comp hξ (-y)
+  rw [Real.fourier_congr_ae heq] at h
+  simpa only [Real.fourierInv_eq_fourier_neg, B, A, Function.comp_def,
+    WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply, toLp_ofLp,
+    ← toLp_neg, Prod.neg_mk, ofLp_fst] using h
+
 /-- The partial Fourier transform `(x, η) ↦ 𝓕 (f (x, ·)) η` in the second variable of an almost
 everywhere strongly measurable function `f` on `α × D` is almost everywhere strongly measurable for
 the product of any measure `μ` on `α` with the volume of `D`. -/

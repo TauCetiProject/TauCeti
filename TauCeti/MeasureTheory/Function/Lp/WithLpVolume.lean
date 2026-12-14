@@ -42,19 +42,13 @@ theorem TauCeti.eLpNorm_withLp_prod_smul [ContinuousENorm 𝕜] [ContinuousENorm
 variable {f : U → ε} {g : V → 𝕜}
 
 /-- The tensor seminorm formula with the scalar factor in the second variable. -/
-theorem TauCeti.eLpNorm_withLp_prod_smul_right [ContinuousENorm 𝕜] [ContinuousENorm ε]
+theorem MeasureTheory.AEStronglyMeasurable.eLpNorm_withLp_prod_smul_right
+    [ContinuousENorm 𝕜] [ContinuousENorm ε]
     [ENormSMulClass 𝕜 ε] (hf : AEStronglyMeasurable f volume)
     (hg : AEStronglyMeasurable g volume) (r : ℝ≥0∞) :
     eLpNorm (fun z : WithLp 2 (U × V) ↦ g z.snd • f z.fst) r volume =
       eLpNorm f r volume * eLpNorm g r volume := by
-  have hm : AEStronglyMeasurable (fun z : U × V ↦ g z.2 • f z.1)
-      (volume.prod volume) := hg.comp_snd.smul hf.comp_fst
-  have hm' : AEStronglyMeasurable
-      (fun z : WithLp 2 (U × V) ↦ g z.snd • f z.fst) volume := by
-    simpa only [Function.comp_def, ofLp_fst, ofLp_snd] using
-      hm.comp_measurePreserving (volume_preserving_ofLp U V)
-  rw [← eLpNorm_comp_measurePreserving hm' (volume_preserving_toLp U V),
-    Measure.volume_eq_prod]
-  have hs := eLpNorm_comp_measurePreserving (p := r) hm Measure.measurePreserving_swap
-  simpa only [Function.comp_def, toLp_fst, toLp_snd, Prod.fst_swap, Prod.snd_swap,
-    eLpNorm_prod_smul hg hf, mul_comm] using hs.symm
+  have h := eLpNorm_comp_measurePreserving (p := r) (hg.withLp_prod_smul hf)
+    (LinearIsometryEquiv.withLpProdComm 2 ℝ U V).measurePreserving
+  simpa only [Function.comp_def, LinearIsometryEquiv.withLpProdComm_apply, toLp_fst, toLp_snd,
+    TauCeti.eLpNorm_withLp_prod_smul hg hf, mul_comm] using h
