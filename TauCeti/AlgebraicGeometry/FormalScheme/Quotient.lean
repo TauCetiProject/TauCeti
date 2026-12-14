@@ -81,19 +81,11 @@ theorem mem_idealSheaf_sections_iff (hJ : IsAdic J) {U : Opens (Spf A)}
     s ∈ (idealSheaf (IsAdicRing.ideal_spec A).2.1 hJ).sections (op U) ↔
       (fromSpecQuotient hJ).c.app (op U) s = 0 := by
   -- the sheaf map of `fromSpecQuotient` is the projection `toQuotientSheaf` onto `Spec (A ⧸ J)`
-  have key (φ : (Spec.locallyRingedSpaceObj (CommRingCat.of (A ⧸ J))).toPresheafedSpace ⟶
-      (Spf A).toPresheafedSpace)
-      (hφ : φ = { base := quotientInclusion hJ
-                  c := (toQuotientSheaf (IsAdicRing.ideal_spec A).2.1 hJ).hom }) :
-      φ.c.app (op U) s = 0 ↔
-        (toQuotientSheaf (IsAdicRing.ideal_spec A).2.1 hJ).hom.app (op U) s = 0 := by
-    subst hφ
-    rfl
-  refine ((SheafOfModules.Submodule.mem_sections
-    (R := structureSheaf (IsAdicRing.ideal_spec A).2.1)).trans ?_).trans
-      (key _ (fromSpecQuotient_toHom hJ)).symm
-  exact (SetLike.ext_iff.mp (idealSheaf_sections (IsAdicRing.ideal_spec A).2.1 hJ U) s).trans
-    RingHom.mem_ker
+  rw [fromSpecQuotient_toHom]
+  exact (SheafOfModules.Submodule.mem_sections
+    (R := structureSheaf (IsAdicRing.ideal_spec A).2.1)).trans
+      ((SetLike.ext_iff.mp (idealSheaf_sections (IsAdicRing.ideal_spec A).2.1 hJ U) s).trans
+        RingHom.mem_ker)
 
 /-- **The thickening of `Spf A` along `J`.** The canonical morphism `Spec (A ⧸ J) ⟶ Spf A`
 identifies `Spec (A ⧸ J)` with the quotient of `Spf A` by the ideal sheaf `J^Δ` of an ideal of
