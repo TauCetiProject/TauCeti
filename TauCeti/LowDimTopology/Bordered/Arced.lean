@@ -434,54 +434,28 @@ the `β`-circles of the first diagram. -/
 noncomputable def glueAlongLeft (x : (glueAlong H₁ H₂).Generator) : H₁.Generator where
   point := glueLeftPoint x.point (glueBeta_point x)
   beta_point := beta_glueLeftPoint x.point (glueBeta_point x)
-  alpha_comp_point_injective i j hij := by
-    have h : (glueAlong H₁ H₂).alpha (x.point (Fin.castAdd g₂ i)) =
-        (glueAlong H₁ H₂).alpha (x.point (Fin.castAdd g₂ j)) := by
-      rw [← inl_glueLeftPoint _ (glueBeta_point x), ← inl_glueLeftPoint _ (glueBeta_point x),
-        glueAlong_alpha_inl, glueAlong_alpha_inl]
-      exact congrArg glueAlongCurveLeft hij
-    exact Fin.castAdd_injective _ _ (x.alpha_comp_point_injective h)
-  exists_alpha_point_eq_inr c := by
-    obtain ⟨j, hj⟩ := x.exists_alpha_point_eq_inr (.inl (.inl c))
-    have hβ := x.beta_point j
-    rcases hq : x.point j with p | p
-    · rw [hq, glueAlong_beta_apply, glueBeta_inl] at hβ
-      rw [hq, glueAlong_alpha_inl] at hj
-      refine ⟨H₁.beta p, ?_⟩
-      have hp : glueLeftPoint x.point (glueBeta_point x) (H₁.beta p) = p := by
-        apply Sum.inl_injective
-        rw [inl_glueLeftPoint, hβ, hq]
-      rw [hp]
-      exact glueAlongCurveLeft_injective (hj.trans (glueAlongCurveLeft_inr c).symm)
-    · rw [hq, glueAlong_alpha_inr] at hj
-      rcases hp : H₂.alpha p with (b | b) | d <;> simp [hp] at hj
+  alpha_comp_point_injective :=
+    alpha_comp_glueLeftPoint_injective (φ := glueAlongCurveLeft) (glueAlong_alpha_inl H₁ H₂) _ _
+      x.alpha_comp_point_injective
+  exists_alpha_point_eq_inr _ :=
+    exists_alpha_glueLeftPoint_eq_inr (φ := glueAlongCurveLeft) (glueAlong_alpha_inl H₁ H₂)
+      glueAlongCurveLeft_injective _ _
+      (fun p ↦ by rcases hp : H₂.alpha p with (b | b) | d <;> simp [hp])
+      (x.exists_alpha_point_eq_inr _)
 
 /-- The generator of the second diagram cut out of a generator of the glued diagram: its points on
 the `β`-circles of the second diagram. -/
 noncomputable def glueAlongRight (x : (glueAlong H₁ H₂).Generator) : H₂.Generator where
   point := glueRightPoint x.point (glueBeta_point x)
   beta_point := beta_glueRightPoint x.point (glueBeta_point x)
-  alpha_comp_point_injective i j hij := by
-    have h : (glueAlong H₁ H₂).alpha (x.point (Fin.natAdd g₁ i)) =
-        (glueAlong H₁ H₂).alpha (x.point (Fin.natAdd g₁ j)) := by
-      rw [← inr_glueRightPoint _ (glueBeta_point x), ← inr_glueRightPoint _ (glueBeta_point x),
-        glueAlong_alpha_inr, glueAlong_alpha_inr]
-      exact congrArg glueAlongCurveRight hij
-    exact Fin.natAdd_injective _ _ (x.alpha_comp_point_injective h)
-  exists_alpha_point_eq_inr c := by
-    obtain ⟨j, hj⟩ := x.exists_alpha_point_eq_inr (.inl (.inr c))
-    have hβ := x.beta_point j
-    rcases hq : x.point j with p | p
-    · rw [hq, glueAlong_alpha_inl] at hj
-      rcases hp : H₁.alpha p with (b | b) | d <;> simp [hp] at hj
-    · rw [hq, glueAlong_beta_apply, glueBeta_inr] at hβ
-      rw [hq, glueAlong_alpha_inr] at hj
-      refine ⟨H₂.beta p, ?_⟩
-      have hp : glueRightPoint x.point (glueBeta_point x) (H₂.beta p) = p := by
-        apply Sum.inr_injective
-        rw [inr_glueRightPoint, hβ, hq]
-      rw [hp]
-      exact glueAlongCurveRight_injective (hj.trans (glueAlongCurveRight_inr c).symm)
+  alpha_comp_point_injective :=
+    alpha_comp_glueRightPoint_injective (φ := glueAlongCurveRight) (glueAlong_alpha_inr H₁ H₂) _ _
+      x.alpha_comp_point_injective
+  exists_alpha_point_eq_inr _ :=
+    exists_alpha_glueRightPoint_eq_inr (φ := glueAlongCurveRight) (glueAlong_alpha_inr H₁ H₂)
+      glueAlongCurveRight_injective _ _
+      (fun p ↦ by rcases hp : H₁.alpha p with (b | b) | d <;> simp [hp])
+      (x.exists_alpha_point_eq_inr _)
 
 @[simp]
 theorem glueAlongLeft_point (x : (glueAlong H₁ H₂).Generator) :
@@ -642,6 +616,16 @@ theorem coe_glueAlongGeneratorEquivIdem [Nontrivial R] {M : α → Arc}
     (hM : Function.Surjective M) (x : (glueAlong H₁ H₂).Generator) :
     (glueAlongGeneratorEquivIdem R hM x : H₁.Generator × H₂.Generator) =
       (glueAlongLeft x, glueAlongRight x) :=
+  (rfl)
+
+@[simp]
+theorem glueAlongGeneratorEquivIdem_symm_apply [Nontrivial R] {M : α → Arc}
+    (hM : Function.Surjective M)
+    (x : {x : H₁.Generator × H₂.Generator //
+      H₁.rightTypeAIdem R M x.1 * H₂.leftTypeDIdem R M x.2 ≠ 0}) :
+    (glueAlongGeneratorEquivIdem R hM).symm x =
+      glueAlongGenerator x.val.1 x.val.2
+        ((rightTypeAIdem_mul_leftTypeDIdem_ne_zero_iff R hM _ _).1 x.property) :=
   (rfl)
 
 end Idempotents

@@ -434,6 +434,84 @@ theorem beta_glueRightPoint (q : Fin (g₁ + g₂) → Point₁ ⊕ Point₂)
   rw [← inr_glueRightPoint q hq, glueBeta_inr] at h
   exact Fin.natAdd_injective _ _ h
 
+/-- A point `p` of the first diagram in a family `q` of intersection points of the glued diagram
+with one point on each `β`-circle is the point of `q` on the `β`-circle of `p`. -/
+theorem glueLeftPoint_beta (q : Fin (g₁ + g₂) → Point₁ ⊕ Point₂)
+    (hq : ∀ j, glueBeta H₁ H₂ (q j) = j) {j : Fin (g₁ + g₂)} {p : Point₁} (hp : q j = .inl p) :
+    glueLeftPoint q hq (H₁.beta p) = p := by
+  have h := hq j
+  rw [hp, glueBeta_inl] at h
+  apply Sum.inl_injective (β := Point₂)
+  rw [inl_glueLeftPoint, h, hp]
+
+/-- A point `p` of the second diagram in a family `q` of intersection points of the glued diagram
+with one point on each `β`-circle is the point of `q` on the `β`-circle of `p`. -/
+theorem glueRightPoint_beta (q : Fin (g₁ + g₂) → Point₁ ⊕ Point₂)
+    (hq : ∀ j, glueBeta H₁ H₂ (q j) = j) {j : Fin (g₁ + g₂)} {p : Point₂} (hp : q j = .inr p) :
+    glueRightPoint q hq (H₂.beta p) = p := by
+  have h := hq j
+  rw [hp, glueBeta_inr] at h
+  apply Sum.inr_injective (α := Point₁)
+  rw [inr_glueRightPoint, h, hp]
+
+/-- The points of the first diagram in a family `q` of intersection points of the glued diagram
+lie on distinct `α`-curves when the points of `q` lie on distinct `α`-curves `F` of the glued
+diagram, provided `F` reads the `α`-curves of the first diagram through a map `φ`. -/
+theorem alpha_comp_glueLeftPoint_injective {Y : Type*} {F : Point₁ ⊕ Point₂ → Y}
+    {φ : Arc₁ ⊕ AlphaCircle₁ → Y} (hF : ∀ p, F (.inl p) = φ (H₁.alpha p))
+    (q : Fin (g₁ + g₂) → Point₁ ⊕ Point₂) (hq : ∀ j, glueBeta H₁ H₂ (q j) = j)
+    (h : Function.Injective (F ∘ q)) : Function.Injective (H₁.alpha ∘ glueLeftPoint q hq) := by
+  intro i j hij
+  refine Fin.castAdd_injective _ _ (h ?_)
+  rw [Function.comp_apply, Function.comp_apply, ← inl_glueLeftPoint q hq,
+    ← inl_glueLeftPoint q hq, hF, hF]
+  exact congrArg φ hij
+
+/-- The points of the second diagram in a family `q` of intersection points of the glued diagram
+lie on distinct `α`-curves when the points of `q` lie on distinct `α`-curves `F` of the glued
+diagram, provided `F` reads the `α`-curves of the second diagram through a map `φ`. -/
+theorem alpha_comp_glueRightPoint_injective {Y : Type*} {F : Point₁ ⊕ Point₂ → Y}
+    {φ : Arc₂ ⊕ AlphaCircle₂ → Y} (hF : ∀ p, F (.inr p) = φ (H₂.alpha p))
+    (q : Fin (g₁ + g₂) → Point₁ ⊕ Point₂) (hq : ∀ j, glueBeta H₁ H₂ (q j) = j)
+    (h : Function.Injective (F ∘ q)) : Function.Injective (H₂.alpha ∘ glueRightPoint q hq) := by
+  intro i j hij
+  refine Fin.natAdd_injective _ _ (h ?_)
+  rw [Function.comp_apply, Function.comp_apply, ← inr_glueRightPoint q hq,
+    ← inr_glueRightPoint q hq, hF, hF]
+  exact congrArg φ hij
+
+/-- The points of the first diagram in a family `q` of intersection points of the glued diagram
+meet the `α`-circle `c` of the first diagram when a point of `q` lies on the `α`-curve
+`φ (.inr c)` of the glued diagram and no point of the second diagram does, provided the
+`α`-curves `F` of the glued diagram read those of the first diagram through an injective map
+`φ`. -/
+theorem exists_alpha_glueLeftPoint_eq_inr {Y : Type*} {F : Point₁ ⊕ Point₂ → Y}
+    {φ : Arc₁ ⊕ AlphaCircle₁ → Y} (hF : ∀ p, F (.inl p) = φ (H₁.alpha p))
+    (hφ : Function.Injective φ) (q : Fin (g₁ + g₂) → Point₁ ⊕ Point₂)
+    (hq : ∀ j, glueBeta H₁ H₂ (q j) = j) {c : AlphaCircle₁}
+    (hF₂ : ∀ p, F (.inr p) ≠ φ (.inr c)) (h : ∃ j, F (q j) = φ (.inr c)) :
+    ∃ j, H₁.alpha (glueLeftPoint q hq j) = .inr c := by
+  obtain ⟨j, hj⟩ := h
+  rcases hqj : q j with p | p <;> rw [hqj] at hj
+  · exact ⟨H₁.beta p, hφ (by rw [glueLeftPoint_beta q hq hqj, ← hF, hj])⟩
+  · exact (hF₂ p hj).elim
+
+/-- The points of the second diagram in a family `q` of intersection points of the glued diagram
+meet the `α`-circle `c` of the second diagram when a point of `q` lies on the `α`-curve
+`φ (.inr c)` of the glued diagram and no point of the first diagram does, provided the
+`α`-curves `F` of the glued diagram read those of the second diagram through an injective map
+`φ`. -/
+theorem exists_alpha_glueRightPoint_eq_inr {Y : Type*} {F : Point₁ ⊕ Point₂ → Y}
+    {φ : Arc₂ ⊕ AlphaCircle₂ → Y} (hF : ∀ p, F (.inr p) = φ (H₂.alpha p))
+    (hφ : Function.Injective φ) (q : Fin (g₁ + g₂) → Point₁ ⊕ Point₂)
+    (hq : ∀ j, glueBeta H₁ H₂ (q j) = j) {c : AlphaCircle₂}
+    (hF₁ : ∀ p, F (.inl p) ≠ φ (.inr c)) (h : ∃ j, F (q j) = φ (.inr c)) :
+    ∃ j, H₂.alpha (glueRightPoint q hq j) = .inr c := by
+  obtain ⟨j, hj⟩ := h
+  rcases hqj : q j with p | p <;> rw [hqj] at hj
+  · exact (hF₁ p hj).elim
+  · exact ⟨H₂.beta p, hφ (by rw [glueRightPoint_beta q hq hqj, ← hF, hj])⟩
+
 end GluePoint
 
 variable (H₁ : BorderedHeegaardIntersectionSystem g₁ Arc AlphaCircle₁ Point₁)
@@ -551,54 +629,28 @@ the `β`-circles of the first diagram. -/
 noncomputable def glueLeft (x : (glue H₁ H₂ e).Generator) : H₁.Generator where
   point := glueLeftPoint _ (glueBeta_betaPoint e x)
   beta_point := beta_glueLeftPoint _ (glueBeta_betaPoint e x)
-  alpha_comp_point_injective i j hij := by
-    have h : (glue H₁ H₂ e).alpha ((glue H₁ H₂ e).betaPoint x (Fin.castAdd g₂ i)) =
-        (glue H₁ H₂ e).alpha ((glue H₁ H₂ e).betaPoint x (Fin.castAdd g₂ j)) := by
-      rw [← inl_glueLeftPoint _ (glueBeta_betaPoint e x),
-        ← inl_glueLeftPoint _ (glueBeta_betaPoint e x),
-        glue_alpha_inl, glue_alpha_inl]
-      exact congrArg (e ∘ glueCurveLeft) hij
-    exact Fin.castAdd_injective _ _ (((glue H₁ H₂ e).alpha_comp_betaPoint_bijective x).1 h)
-  exists_alpha_point_eq_inr c := by
-    obtain ⟨j, hj⟩ := ((glue H₁ H₂ e).alpha_comp_betaPoint_bijective x).2 (e (.inl (.inl c)))
-    have hβ := (glue H₁ H₂ e).beta_betaPoint x j
-    rcases hq : (glue H₁ H₂ e).betaPoint x j with p | p <;>
-      simp only [Function.comp_apply, hq, glue_alpha_inl, glue_alpha_inr, glue_beta_apply,
-        glueBeta_inl, glueBeta_inr, EmbeddingLike.apply_eq_iff_eq] at hj hβ
-    · refine ⟨H₁.beta p, ?_⟩
-      have hp : glueLeftPoint _ (glueBeta_betaPoint e x) (H₁.beta p) = p := by
-        apply Sum.inl_injective
-        rw [inl_glueLeftPoint, hβ, hq]
-      rw [hp]
-      exact glueCurveLeft_injective (hj.trans (glueCurveLeft_inr c).symm)
-    · rcases hp : H₂.alpha p with b | d <;> simp [hp] at hj
+  alpha_comp_point_injective :=
+    alpha_comp_glueLeftPoint_injective (φ := e ∘ glueCurveLeft) (glue_alpha_inl H₁ H₂ e) _ _
+      ((glue H₁ H₂ e).alpha_comp_betaPoint_bijective x).1
+  exists_alpha_point_eq_inr _ :=
+    exists_alpha_glueLeftPoint_eq_inr (φ := e ∘ glueCurveLeft) (glue_alpha_inl H₁ H₂ e)
+      (e.injective.comp glueCurveLeft_injective) _ _
+      (fun p ↦ by rcases hp : H₂.alpha p with b | d <;> simp [hp])
+      (((glue H₁ H₂ e).alpha_comp_betaPoint_bijective x).2 _)
 
 /-- The generator of the second diagram cut out of a generator of the glued diagram: its points on
 the `β`-circles of the second diagram. -/
 noncomputable def glueRight (x : (glue H₁ H₂ e).Generator) : H₂.Generator where
   point := glueRightPoint _ (glueBeta_betaPoint e x)
   beta_point := beta_glueRightPoint _ (glueBeta_betaPoint e x)
-  alpha_comp_point_injective i j hij := by
-    have h : (glue H₁ H₂ e).alpha ((glue H₁ H₂ e).betaPoint x (Fin.natAdd g₁ i)) =
-        (glue H₁ H₂ e).alpha ((glue H₁ H₂ e).betaPoint x (Fin.natAdd g₁ j)) := by
-      rw [← inr_glueRightPoint _ (glueBeta_betaPoint e x),
-        ← inr_glueRightPoint _ (glueBeta_betaPoint e x),
-        glue_alpha_inr, glue_alpha_inr]
-      exact congrArg (e ∘ glueCurveRight) hij
-    exact Fin.natAdd_injective _ _ (((glue H₁ H₂ e).alpha_comp_betaPoint_bijective x).1 h)
-  exists_alpha_point_eq_inr c := by
-    obtain ⟨j, hj⟩ := ((glue H₁ H₂ e).alpha_comp_betaPoint_bijective x).2 (e (.inl (.inr c)))
-    have hβ := (glue H₁ H₂ e).beta_betaPoint x j
-    rcases hq : (glue H₁ H₂ e).betaPoint x j with p | p <;>
-      simp only [Function.comp_apply, hq, glue_alpha_inl, glue_alpha_inr, glue_beta_apply,
-        glueBeta_inl, glueBeta_inr, EmbeddingLike.apply_eq_iff_eq] at hj hβ
-    · rcases hp : H₁.alpha p with b | d <;> simp [hp] at hj
-    · refine ⟨H₂.beta p, ?_⟩
-      have hp : glueRightPoint _ (glueBeta_betaPoint e x) (H₂.beta p) = p := by
-        apply Sum.inr_injective
-        rw [inr_glueRightPoint, hβ, hq]
-      rw [hp]
-      exact glueCurveRight_injective (hj.trans (glueCurveRight_inr c).symm)
+  alpha_comp_point_injective :=
+    alpha_comp_glueRightPoint_injective (φ := e ∘ glueCurveRight) (glue_alpha_inr H₁ H₂ e) _ _
+      ((glue H₁ H₂ e).alpha_comp_betaPoint_bijective x).1
+  exists_alpha_point_eq_inr _ :=
+    exists_alpha_glueRightPoint_eq_inr (φ := e ∘ glueCurveRight) (glue_alpha_inr H₁ H₂ e)
+      (e.injective.comp glueCurveRight_injective) _ _
+      (fun p ↦ by rcases hp : H₁.alpha p with b | d <;> simp [hp])
+      (((glue H₁ H₂ e).alpha_comp_betaPoint_bijective x).2 _)
 
 @[simp]
 theorem glueLeft_point (x : (glue H₁ H₂ e).Generator) :
