@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LocalRing.Basic
+public import TauCeti.RingTheory.Derivation.PCurvature.Basic
 public import TauCeti.RingTheory.Derivation.PPow
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.Tactic.LinearCombination
@@ -30,6 +31,13 @@ multiplications by the derivatives `D^[k] a` (`Derivation.add_mulLeft_pow_char`)
 by `a ^ p + D^[p - 1] a - b` (`Derivation.rankOne_pCurvature_eq`), and it vanishes when the
 connection has a horizontal unit (`Derivation.pow_add_iterate_eq_of_unit`).
 
+For a connection `∇` on the `A`-module `A`, `∇_D` is the operator `D + a` with `a = ∇_D 1`
+(`TauCeti.ModuleConnection.evalDerivation_eq_add_mulLeft`), so its `p`-curvature `ψ(D)` is
+multiplication by `a ^ p + D^[p - 1] a - ∇_{D^[p]} 1`
+(`TauCeti.ModuleConnection.pCurvature_eq_mulLeft`). Since `ψ(D)` is `A`-linear, it vanishes as soon
+as it kills a non-zero-divisor, for instance a horizontal unit `u` as for `d - du/u`
+(`TauCeti.ModuleConnection.pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero`).
+
 In one variable the converse holds without any smoothness hypothesis. If `A` is a local ring,
 `D^[p] = 0` and `D x = 1` for some `x : A`, then `D + a` kills a unit of `A` if and only if
 `a ^ p + D^[p - 1] a = 0` (`Derivation.exists_unit_horizontal_iff`). This applies to `κ(x)`, to
@@ -45,6 +53,10 @@ operator `d/dx + 1` kills no unit, since `1 ^ p + 0 = 1`.
 * `Derivation.exists_unit_horizontal_iff`: over a local ring with a coordinate `x`, `D x = 1`,
   and `D^[p] = 0`, the operator `D + a` has a horizontal unit if and only if
   `a ^ p + D^[p - 1] a = 0`.
+* `TauCeti.ModuleConnection.pCurvature_eq_mulLeft`: the `p`-curvature of a connection on `A`
+  is multiplication by `a ^ p + D^[p - 1] a - ∇_{D^[p]} 1`, with `a = ∇_D 1`.
+* `TauCeti.ModuleConnection.pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero`: a
+  connection on `A` with a horizontal non-zero-divisor has vanishing `p`-curvature.
 
 ## Implementation notes
 
@@ -303,3 +315,37 @@ theorem exists_unit_horizontal_iff (p : ℕ) [Fact p.Prime] [CharP A p] [IsLocal
 end Projector
 
 end Derivation
+
+/-! ### The `p`-curvature of a connection on `A` -/
+
+namespace TauCeti.ModuleConnection
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  (c : ModuleConnection (KaehlerDifferential.D R A) A)
+
+/-- **The `p`-curvature of a connection on `A`.** With `a = ∇_D 1` and `b = ∇_{D^[p]} 1`, the
+`p`-curvature along `D` is multiplication by `a ^ p + D^[p - 1] a - b`. -/
+theorem pCurvature_eq_mulLeft (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivation R A A) :
+    c.pCurvature p D = LinearMap.mulLeft A
+      ((c.evalDerivation D 1) ^ p + D^[p - 1] (c.evalDerivation D 1) -
+        c.evalDerivation (D.pPow p) 1) := by
+  have h := Derivation.rankOne_pCurvature_eq (R := R) p D (c.evalDerivation D 1)
+    (c.evalDerivation (D.pPow p) 1)
+  rw [← evalDerivation_eq_add_mulLeft, ← evalDerivation_eq_add_mulLeft] at h
+  apply LinearMap.restrictScalars_injective R
+  rw [pCurvature_restrictScalars, h]
+  ext
+  simp
+
+/-- A connection on `A` with a horizontal non-zero-divisor `u`, for instance a horizontal unit as
+for `d - du/u`, has vanishing `p`-curvature. -/
+theorem pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero (p : ℕ) [ExpChar A p] {u : A}
+    (hu : u ∈ nonZeroDivisors A) (hc : c u = 0) (D : Derivation R A A) :
+    c.pCurvature p D = 0 := by
+  ext
+  have h := c.pCurvature_apply_eq_zero_of_apply_eq_zero p D hc
+  rw [← mul_one u, ← smul_eq_mul, map_smul, smul_eq_mul,
+    mul_left_mem_nonZeroDivisors_eq_zero_iff hu] at h
+  simpa using h
+
+end TauCeti.ModuleConnection
