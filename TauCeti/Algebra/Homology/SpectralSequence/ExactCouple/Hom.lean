@@ -206,11 +206,9 @@ lemma derivedDMap_comp_derivedJ (f : X ⟶ Y) {b' : κ} (hb : b' + a = b) ⦃x y
     (h : x + b' = y) :
     derivedDMap f x ≫ Y.derivedJ hb h = X.derivedJ hb h ≫ derivedEMap f y := by
   have hxy : x - a + b = y := by rw [← h, ← hb]; abel
-  rw [← cancel_epi (X.toDerivedD (sub_add_cancel x a)), toDerivedD_comp_derivedDMap_assoc,
-    Y.toDerivedD_comp_derivedJ hb _ h hxy, X.toDerivedD_comp_derivedJ_assoc hb _ h hxy,
-    homologyπ_derivedEMap, ShortComplex.liftCycles_comp_cyclesMap_assoc,
+  rw [← cancel_epi (X.toDerivedD (sub_add_cancel x a))]
+  simp [Y.toDerivedD_comp_derivedJ hb _ h hxy, X.toDerivedD_comp_derivedJ_assoc hb _ h hxy,
     ShortComplex.comp_liftCycles_assoc]
-  simp
 
 @[reassoc (attr := simp)]
 lemma derivedEMap_comp_derivedK (f : X ⟶ Y) ⦃x y : κ⦄ (h : x + c = y) :
@@ -338,16 +336,16 @@ def eComplexMap (f : X ⟶ Y) (v : κ) (hv : c + b = v) : X.eComplex v hv ⟶ Y.
     rw [X.eComplex_d v hv h h', Y.eComplex_d v hv h h']
     exact f.comm_d h'
 
-/-- The isomorphism `TauCeti.ExactCouple.eComplexHomologyIso` is natural. -/
-@[reassoc (attr := simp)]
-lemma homologyMap_eComplexMap_comp_eComplexHomologyIso_hom (f : X ⟶ Y) (v : κ) (hv : c + b = v)
-    (y : κ) :
-    HomologicalComplex.homologyMap (eComplexMap f v hv) y ≫ (Y.eComplexHomologyIso v hv y).hom =
-      (X.eComplexHomologyIso v hv y).hom ≫ derivedEMap f y := by
-  rw [← cancel_epi ((X.eComplex v hv).homologyπ y), HomologicalComplex.homologyπ_naturality_assoc,
-    homologyπ_comp_eComplexHomologyIso_hom, homologyπ_comp_eComplexHomologyIso_hom_assoc,
-    homologyπ_derivedEMap, ← assoc, ← assoc]
-  congr 1
+/-- The map from the cycles of `TauCeti.ExactCouple.eComplex` to the cycles of
+`TauCeti.ExactCouple.shortComplex` commutes with the maps induced by a morphism of exact couples. -/
+@[reassoc]
+lemma cyclesMap_eComplexMap_comp_liftCycles (f : X ⟶ Y) (v : κ) (hv : c + b = v) (y : κ) :
+    HomologicalComplex.cyclesMap (eComplexMap f v hv) y ≫
+        (Y.shortComplex y).liftCycles ((Y.eComplex v hv).iCycles y)
+          (Y.eComplex_iCycles_comp_shortComplex_g v hv y) =
+      (X.shortComplex y).liftCycles ((X.eComplex v hv).iCycles y)
+          (X.eComplex_iCycles_comp_shortComplex_g v hv y) ≫
+        ShortComplex.cyclesMap (shortComplexMap f y) := by
   rw [← cancel_mono (Y.shortComplex y).iCycles]
   simp only [assoc, ShortComplex.cyclesMap_i, shortComplexMap_τ₂]
   -- The cycles of `eComplex` and of `shortComplex` live over objects that agree only up to
@@ -355,6 +353,17 @@ lemma homologyMap_eComplexMap_comp_eComplexHomologyIso_hom (f : X ⟶ Y) (v : κ
   -- definitional equality instead.
   exact (congrArg (_ ≫ ·) ((Y.shortComplex y).liftCycles_i _ _)).trans
     ((HomologicalComplex.cyclesMap_i _ _).trans ((X.shortComplex y).liftCycles_i_assoc _ _ _).symm)
+
+/-- The isomorphism `TauCeti.ExactCouple.eComplexHomologyIso` is natural. -/
+@[reassoc (attr := simp)]
+lemma homologyMap_eComplexMap_comp_eComplexHomologyIso_hom (f : X ⟶ Y) (v : κ) (hv : c + b = v)
+    (y : κ) :
+    HomologicalComplex.homologyMap (eComplexMap f v hv) y ≫ (Y.eComplexHomologyIso v hv y).hom =
+      (X.eComplexHomologyIso v hv y).hom ≫ derivedEMap f y := by
+  rw [← cancel_epi ((X.eComplex v hv).homologyπ y)]
+  simp only [HomologicalComplex.homologyπ_naturality_assoc, homologyπ_comp_eComplexHomologyIso_hom,
+    homologyπ_comp_eComplexHomologyIso_hom_assoc, homologyπ_derivedEMap,
+    cyclesMap_eComplexMap_comp_liftCycles_assoc]
 
 /-- The commutation of the morphisms of pages of `TauCeti.ExactCouple.spectralSequenceMap` with
 the isomorphisms from the homology of a page to the next page. -/
@@ -367,13 +376,6 @@ private lemma homologyMap_eComplexMap_comp_eComplexHomologyIso_hom_comp_eqToHom 
         eqToHom (X.iterate_E_eq_derivedE h y).symm) ≫ (iterateMap f m).homE y := by
   rw [homologyMap_eComplexMap_comp_eComplexHomologyIso_hom_assoc, assoc,
     eqToHom_comp_iterateMap_homE f h y]
-
-/-- The degree of the differential of the `(r - 1)`-th derived couple, written as in the page `r`
-of `TauCeti.ExactCouple.spectralSequence`. -/
-private lemma add_sub_toNat_smul_eq (r : ℤ) (hr : 1 ≤ r) :
-    c + (b - (r - 1).toNat • a) = c + b - (r - 1) • a := by
-  rw [← natCast_zsmul, Int.toNat_of_nonneg (by omega)]
-  abel
 
 /-- The morphism of spectral sequences induced by a morphism of exact couples: on the page `r`, it
 is the morphism of complexes induced by the morphism of `(r - 1)`-th derived couples. -/
