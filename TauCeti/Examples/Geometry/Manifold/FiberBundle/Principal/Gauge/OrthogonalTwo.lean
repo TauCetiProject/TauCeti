@@ -42,8 +42,7 @@ the reflections act on the one-dimensional `𝔬(2)` by `-1`, that is, `Ad_g = d
 
 **The centre local system.** Since `𝔬(2)` is abelian, the bundle `𝔷_P = P ×_Ad 𝔬(2)` is the whole
 adjoint bundle, and by the previous paragraph it is the line bundle `P ×_det 𝔬(2)` associated with
-the determinant character, the real line local system of the orientation character of `P`: its
-sections are the maps `ξ : P → 𝔬(2)` with `ξ(x · g) = det g • ξ(x)`
+the determinant character: its sections are the maps `ξ : P → 𝔬(2)` with `ξ(x · g) = det g • ξ(x)`
 (`TauCeti.Examples.OrthogonalTwo.isAdTensorialForm_iff_apply_op_smul_eq_det_smul`).
 
 **The two cases.** The component stabilizer `S` contains `SO(2)`, which has index two, so it is
@@ -102,18 +101,15 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 /-! ### The adjoint action of `O(2)` -/
 
 /-- **`O(2)` acts on its Lie algebra by the determinant**: `Ad_g = det g` on the one-dimensional
-Lie algebra `𝔬(2)`. The rotations form the kernel `C(SO(2)) = SO(2)` of the adjoint action, which
-has index two
-(`Matrix.GeneralLinearGroup.index_centralizer_connectedComponent_one_unitarySubgroup_fin_two`),
-and the centre of `O(2)` is finite, so the reflections act by `-1`
-(`TauCeti.Lie.adjointContinuousLinearMap_eq_neg_id_of_index_eq_two`). -/
+Lie algebra `𝔬(2)`, so the rotations act trivially and the reflections act by `-1`. -/
 theorem adjointContinuousLinearMap_eq_det_smul (g : unitarySubgroup (GL (Fin 2) ℝ)) :
     adjointContinuousLinearMap (I := 𝓘(ℝ, Model)) g =
       ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det •
         ContinuousLinearMap.id ℝ
           (GroupLieAlgebra 𝓘(ℝ, Model) (unitarySubgroup (GL (Fin 2) ℝ))) := by
-  rcases TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup
-      (GeneralLinearGroup.mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property) with hg | hg
+  -- The rotations form the kernel `C(SO(2)) = SO(2)` of the adjoint action, which has index two,
+  -- and the centre of `O(2)` is finite, so the reflections act by `-1`.
+  rcases GeneralLinearGroup.det_eq_one_or_neg_one_of_mem_unitarySubgroup g.property with hg | hg
   · rw [hg, one_smul]
     exact (adjointContinuousLinearMap_eq_id_iff_mem_centralizer_connectedComponent_one g).2
       (GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff.2 hg)
@@ -221,8 +217,7 @@ omit [PrincipalBundle (unitarySubgroup (GL (Fin 2) ℝ)) P] [PreconnectedSpace B
 `ξ : P → 𝔬(2)` is a section of the adjoint bundle, a tensorial zero-form of type `Ad`, exactly
 when `ξ(x · g) = det g • ξ(x)` for all `g ∈ O(2)`, that is, when it is a section of the line
 bundle `P ×_det 𝔬(2)` associated with the determinant character. Here `𝔷_P` is all of the adjoint
-bundle, since `𝔬(2)` is abelian, and it is the real line local system of the orientation
-character of `P`. -/
+bundle, since `𝔬(2)` is abelian. -/
 theorem isAdTensorialForm_iff_apply_op_smul_eq_det_smul
     {ξ : SmoothForm (IB.prod 𝓘(ℝ, Model))
       (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P) Model 0} :
@@ -233,8 +228,7 @@ theorem isAdTensorialForm_iff_apply_op_smul_eq_det_smul
   have hinv (g : unitarySubgroup (GL (Fin 2) ℝ)) :
       (((g⁻¹ : unitarySubgroup (GL (Fin 2) ℝ)) : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det =
         ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det := by
-    rcases TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup
-        (GeneralLinearGroup.mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property) with
+    rcases GeneralLinearGroup.det_eq_one_or_neg_one_of_mem_unitarySubgroup g.property with
         hg | hg <;>
       simp [hg]
   have hAd (g : unitarySubgroup (GL (Fin 2) ℝ))
