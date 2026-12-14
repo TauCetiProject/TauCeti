@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 public import TauCeti.Analysis.Fourier.Torus.SchwartzMultiplier
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
+public import TauCeti.MeasureTheory.Function.LpSeminorm.PiLp
 public import TauCeti.MeasureTheory.Function.LpSeminorm.ProductLimit
 import TauCeti.Topology.Algebra.Support.Pi
 import TauCeti.Analysis.Fourier.Kronecker
@@ -477,15 +478,6 @@ theorem memLp_window_smul_periodic
   have h' := h.comp_continuousLinearEquiv e
   simp only [one_smul, e.symm_apply_apply] at h'
   simpa only [he] using h'
-
-private theorem lpNorm_comp_toLp {Y : Type*} [NormedAddCommGroup Y]
-    (u : EuclideanSpace ℝ d → Y) (p : ℝ≥0∞) :
-    lpNorm (u ∘ WithLp.toLp 2) p volume = lpNorm u p volume := by
-  rw [← toReal_eLpNorm, ← toReal_eLpNorm]
-  apply congrArg ENNReal.toReal
-  simpa only [MeasurableEquiv.coe_toLp, (PiLp.volume_preserving_toLp d).map_eq] using
-    ((MeasurableEquiv.toLp 2 (d → ℝ)).measurableEmbedding.eLpNorm_map_measure
-      (g := u) (μ := volume) (p := p)).symm
 
 /-- A bounded measurable compactly supported window times a rapidly oscillating periodic `Lᵖ`
 function has norm tending to the product of the two norms. The periodic input may be merely
