@@ -39,9 +39,9 @@ branch of the Gauss function.
 
 * `Complex.ordinaryHypergeometric_four_mul_mul_one_sub`,
   `Complex.ordinaryHypergeometric_self_one_sub`: DLMF 15.8.18 and 15.8.20 on the real interval;
-* `Complex.ordinaryHypergeometric_add_add_one_div_two_half`: DLMF 15.4.28 (Gauss's second
+* `Complex.ordinaryHypergeometric_add_add_one_div_two_one_half`: DLMF 15.4.28 (Gauss's second
   theorem);
-* `Complex.ordinaryHypergeometric_self_one_sub_half`: DLMF 15.4.30 (Bailey's theorem).
+* `Complex.ordinaryHypergeometric_self_one_sub_one_half`: DLMF 15.4.30 (Bailey's theorem).
 
 ## References
 
@@ -155,21 +155,21 @@ private theorem tendsto_four_mul_mul_one_sub_nhdsWithin_ball_one :
     exact mem_ball_zero_iff.2 (norm_four_mul_mul_one_sub_lt_one_of_mem_quadraticInterval hx)
 
 /-- As `x → 1/2⁻` along the reals, `(x : ℂ)` tends to `1/2`. -/
-private theorem tendsto_ofReal_nhdsLT_half :
+private theorem tendsto_ofReal_nhdsLT_one_half :
     Tendsto (fun x : ℝ => (x : ℂ)) (𝓝[<] (1 / 2)) (𝓝 (1 / 2)) := by
   have h := (continuous_ofReal.tendsto (1 / 2 : ℝ)).mono_left
     (nhdsWithin_le_nhds (s := Iio (1 / 2 : ℝ)))
   rwa [show ((1 / 2 : ℝ) : ℂ) = 1 / 2 by push_cast; ring] at h
 
 /-- As `x → 1/2⁻` along the reals, `F(a, b; c; x)` tends to `F(a, b; c; 1/2)`. -/
-private theorem tendsto_ordinaryHypergeometric_nhdsLT_half (a b c : ℂ) :
+private theorem tendsto_ordinaryHypergeometric_nhdsLT_one_half (a b c : ℂ) :
     Tendsto (fun x : ℝ => ₂F₁ a b c (x : ℂ)) (𝓝[<] (1 / 2)) (𝓝 (₂F₁ a b c (1 / 2))) :=
   (TauCeti.analyticOnNhd_ordinaryHypergeometric ℂ a b c (1 / 2)
-    (by simp; norm_num)).continuousAt.tendsto.comp tendsto_ofReal_nhdsLT_half
+    (by simp; norm_num)).continuousAt.tendsto.comp tendsto_ofReal_nhdsLT_one_half
 
 /-- **Gauss's second summation theorem** (DLMF 15.4.28): for `(a + b + 1)/2 ∉ {0, −1, −2, …}`,
 `F(a, b; (a + b + 1)/2; 1/2) = √π Γ((a + b + 1)/2) / (Γ((a + 1)/2) Γ((b + 1)/2))`. -/
-theorem ordinaryHypergeometric_add_add_one_div_two_half {a b : ℂ}
+theorem ordinaryHypergeometric_add_add_one_div_two_one_half {a b : ℂ}
     (hc : ∀ k : ℕ, (a + b + 1) / 2 ≠ -k) :
     ₂F₁ a b ((a + b + 1) / 2) (1 / 2) =
       √π * Gamma ((a + b + 1) / 2) / (Gamma ((a + 1) / 2) * Gamma ((b + 1) / 2)) := by
@@ -185,7 +185,7 @@ theorem ordinaryHypergeometric_add_add_one_div_two_half {a b : ℂ}
     have h := ordinaryHypergeometric_four_mul_mul_one_sub hc' hx.1 hx.2
     rwa [show a / 2 + b / 2 + 1 / 2 = (a + b + 1) / 2 by ring, show 2 * (a / 2) = a by ring,
       show 2 * (b / 2) = b by ring] at h
-  rw [tendsto_nhds_unique (tendsto_ordinaryHypergeometric_nhdsLT_half _ _ _) (hR.congr' heq),
+  rw [tendsto_nhds_unique (tendsto_ordinaryHypergeometric_nhdsLT_one_half _ _ _) (hR.congr' heq),
     show (a + b + 1) / 2 - a / 2 - b / 2 = 1 / 2 by ring,
     show (a + b + 1) / 2 - a / 2 = (b + 1) / 2 by ring,
     show (a + b + 1) / 2 - b / 2 = (a + 1) / 2 by ring, Gamma_one_half_eq_sqrt]
@@ -193,14 +193,14 @@ theorem ordinaryHypergeometric_add_add_one_div_two_half {a b : ℂ}
 
 /-- **Bailey's summation theorem** (DLMF 15.4.30): for `c ∉ {0, −1, −2, …}`,
 `F(a, 1 − a; c; 1/2) = 2^{1−c} √π Γ(c) / (Γ((a + c)/2) Γ((c − a + 1)/2))`. -/
-theorem ordinaryHypergeometric_self_one_sub_half {a c : ℂ} (hc : ∀ k : ℕ, c ≠ -k) :
+theorem ordinaryHypergeometric_self_one_sub_one_half {a c : ℂ} (hc : ∀ k : ℕ, c ≠ -k) :
     ₂F₁ a (1 - a) c (1 / 2) =
       2 ^ (1 - c) * √π * Gamma c / (Gamma ((a + c) / 2) * Gamma ((c - a + 1) / 2)) := by
   have hc' : ∀ k : ℕ, (k : ℂ) ≠ -c := fun k hk => hc k (by linear_combination hk)
   have hp : Tendsto (fun x : ℝ => (1 - (x : ℂ)) ^ (c - 1)) (𝓝[<] (1 / 2))
       (𝓝 ((1 - 1 / 2) ^ (c - 1))) :=
     ((continuous_const.sub continuous_id).continuousAt.tendsto.comp
-      tendsto_ofReal_nhdsLT_half).cpow tendsto_const_nhds (by norm_num [slitPlane])
+      tendsto_ofReal_nhdsLT_one_half).cpow tendsto_const_nhds (by norm_num [slitPlane])
   have hR := hp.mul ((tendsto_ordinaryHypergeometric_nhdsWithin_ball_one
     (a := c / 2 - a / 2) (b := c / 2 + a / 2 - 1 / 2) hc
     (by rw [show c - (c / 2 - a / 2) - (c / 2 + a / 2 - 1 / 2) = 1 / 2 by ring]; norm_num)).comp
@@ -215,7 +215,8 @@ theorem ordinaryHypergeometric_self_one_sub_half {a c : ℂ} (hc : ∀ k : ℕ, 
       rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num, arg_ofReal_of_nonneg (by norm_num)]
       exact Real.pi_pos.ne
     rw [show (1 : ℂ) - 1 / 2 = 2⁻¹ by norm_num, inv_cpow _ _ harg, ← cpow_neg, neg_sub]
-  rw [tendsto_nhds_unique (tendsto_ordinaryHypergeometric_nhdsLT_half _ _ _) (hR.congr' heq), h2,
+  rw [tendsto_nhds_unique (tendsto_ordinaryHypergeometric_nhdsLT_one_half _ _ _) (hR.congr' heq),
+    h2,
     show c - (c / 2 - a / 2) - (c / 2 + a / 2 - 1 / 2) = 1 / 2 by ring,
     show c - (c / 2 - a / 2) = (a + c) / 2 by ring,
     show c - (c / 2 + a / 2 - 1 / 2) = (c - a + 1) / 2 by ring, Gamma_one_half_eq_sqrt]
