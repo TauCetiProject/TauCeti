@@ -123,10 +123,9 @@ private theorem one_tmul_mem_range_ofInfinitePart (P : ArakelovPicardGroup K) :
     (isOfFinAddOrder_of_finite (ArakelovPicardGroup.toClassGroup K P))
   rw [← map_nsmul] at hP
   obtain ⟨l, hl⟩ := (ArakelovPicardGroup.exact_ofInfinitePart_toClassGroup (n • P)).mp hP
-  refine ⟨(n : ℚ)⁻¹ • l, ?_⟩
   have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  rw [map_smul, ofInfinitePart_apply, hl, TensorProduct.tmul_smul, ← Nat.cast_smul_eq_nsmul ℚ,
-    inv_smul_smul₀ hn']
+  refine (Submodule.smul_mem_iff _ hn').mp ⟨l, ?_⟩
+  simp [hl, Nat.cast_smul_eq_nsmul, TensorProduct.tmul_smul]
 
 /-- **Every hermitian `ℚ`-line is the class of a divisor supported at the infinite places.**
 Rationalization kills the ideal class group, which is finite. -/
@@ -151,8 +150,8 @@ theorem ker_ofInfinitePart :
     obtain ⟨n, hn, hl⟩ := hl
     rw [← map_nsmul, ArakelovPicardGroup.ofInfinitePart_eq_zero_iff] at hl
     have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-    rw [← inv_smul_smul₀ hn' l, Nat.cast_smul_eq_nsmul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span hl)
+    exact (Submodule.smul_mem_iff _ hn').mp
+      (by simpa [Nat.cast_smul_eq_nsmul] using Submodule.subset_span hl)
   · rw [SetLike.mem_coe, LinearMap.mem_ker, ofInfinitePart_apply,
       ArakelovPicardGroup.ofInfinitePart_eq_zero_iff.mpr hl, TensorProduct.tmul_zero]
 
