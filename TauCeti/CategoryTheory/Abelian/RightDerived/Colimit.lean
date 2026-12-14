@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.RightDerived
 public import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
+public import TauCeti.CategoryTheory.Abelian.RightDerived
 
 /-!
 # Right derived functors commute with exact colimits of functors
@@ -49,17 +49,6 @@ open Category Limits
 
 variable {C : Type u} [Category.{v} C] {D : Type*} [Category* D]
   [Abelian C] [HasInjectiveResolutions C] [Abelian D] {J : Type*} [Category* J]
-
-/-- On an object with a chosen injective resolution `P`, the transformation of right derived
-functors induced by `α : F ⟶ G` is the map induced by `α` on the cohomology of `F (P)` and
-`G (P)`. -/
-@[reassoc]
-lemma InjectiveResolution.isoRightDerivedObj_inv_comp_rightDerived_app {F G : C ⥤ D}
-    [F.Additive] [G.Additive] (α : F ⟶ G) {X : C} (P : InjectiveResolution X) (n : ℕ) :
-    (P.isoRightDerivedObj F n).inv ≫ (NatTrans.rightDerived α n).app X =
-      HomologicalComplex.homologyMap ((NatTrans.mapHomologicalComplex α _).app P.cocomplex) n ≫
-        (P.isoRightDerivedObj G n).inv := by
-  rw [P.rightDerived_app_eq, Iso.inv_hom_id_assoc, HomologicalComplex.homologyFunctor_map]
 
 /-- The diagram of right derived functors `j ↦ Rⁿ(F j)` of a diagram `F` of additive functors,
 with the transition maps induced by those of `F`. -/
