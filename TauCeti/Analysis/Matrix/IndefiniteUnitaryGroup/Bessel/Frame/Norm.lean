@@ -70,20 +70,17 @@ theorem norm_gramSchmidt_gradedBesselFrameVector_mem_Icc {s : ℕ}
     simp [gradedBesselFrameVector_apply, e]
   have hA_norm : ‖(A : EuclideanSpace 𝕜 (X ⊕ Fin s) →L[𝕜] EuclideanSpace 𝕜 (X ⊕ Fin s))‖ = ‖Z‖ := by
     dsimp only [A]
-    rw [Matrix.GeneralLinearGroup.ofEuclideanCLE_symm_apply, Matrix.coe_toEuclideanCLE,
-      Matrix.l2_opNorm_toEuclideanCLM,
+    rw [Matrix.GeneralLinearGroup.norm_ofEuclideanCLE_symm,
       norm_val_inv_of_mem_unitaryGroupOf gradedGram_one_mem_unitary z.property]
   have hAsymm_norm :
       ‖(A.symm : EuclideanSpace 𝕜 (X ⊕ Fin s) →L[𝕜] EuclideanSpace 𝕜 (X ⊕ Fin s))‖ = ‖Z‖ := by
     have hsymm : A.symm = Matrix.GeneralLinearGroup.ofEuclideanCLE.symm (z : GL (X ⊕ Fin s) 𝕜) := by
-      refine ContinuousLinearEquiv.ext (funext fun x ↦ ?_)
-      dsimp only [A]
-      rw [Matrix.GeneralLinearGroup.ofEuclideanCLE_symm_apply,
-        Matrix.GeneralLinearGroup.ofEuclideanCLE_symm_apply, Matrix.toEuclideanCLE_symm_apply,
-        Matrix.toEuclideanCLE_apply, Matrix.coe_units_inv,
-        Matrix.nonsing_inv_nonsing_inv _ (z : GL (X ⊕ Fin s) 𝕜).det_ne_zero.isUnit]
-    rw [hsymm, Matrix.GeneralLinearGroup.ofEuclideanCLE_symm_apply, Matrix.coe_toEuclideanCLE,
-      Matrix.l2_opNorm_toEuclideanCLM]
+      -- On the automorphism group `E ≃L[𝕜] E`, group inverse is definitionally `symm`.
+      calc A.symm = A⁻¹ := rfl
+        _ = Matrix.GeneralLinearGroup.ofEuclideanCLE.symm (z : GL (X ⊕ Fin s) 𝕜) := by
+            dsimp only [A]
+            rw [← map_inv, inv_inv]
+    rw [hsymm, Matrix.GeneralLinearGroup.norm_ofEuclideanCLE_symm]
   have hmem := hv.norm_gramSchmidt_comp_mem_Icc A i
   rw [hcomp, hA_norm, hAsymm_norm] at hmem
   rw [← gramSchmidt_gradedBesselFrameVector_mul_left y h]

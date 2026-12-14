@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 
 /-!
 # Operator-norm bounds on the graded unitary group
