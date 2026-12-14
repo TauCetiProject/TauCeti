@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.Dynamics.Transitive
+public import Mathlib.Topology.Irreducible
 public import Mathlib.GroupTheory.GroupAction.IterateAct
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Algebra.Order.Group.Nat
@@ -27,6 +28,8 @@ iterates.
 
 * `TauCeti.IsTopologicallyMixing.isTopologicallyTransitive` — a topologically mixing map is
   topologically transitive.
+* `TauCeti.isTopologicallyMixing_id_iff_preirreducibleSpace` and
+  `TauCeti.isTopologicallyTransitive_id_iff_preirreducibleSpace` characterize the identity.
 * `TauCeti.not_isTopologicallyTransitive_id` and `TauCeti.not_isTopologicallyMixing_id` — the
   identity of a Hausdorff space with two points is neither topologically transitive nor
   topologically mixing.
@@ -67,6 +70,26 @@ theorem IsTopologicallyMixing.isTopologicallyTransitive {T : X → X}
 
 section Identity
 
+/-- The identity is transitive exactly when any two nonempty open sets intersect. -/
+theorem isTopologicallyTransitive_id_iff_preirreducibleSpace :
+    IsTopologicallyTransitive (IterateMulAct (id : X → X)) X ↔ PreirreducibleSpace X := by
+  constructor
+  · intro h
+    refine PreirreducibleSpace.of_forall_nonempty_inter fun U V hU hV hu hv ↦ ?_
+    obtain ⟨⟨n⟩, hn⟩ := h.exists_smul_inter hU hu hV hv
+    simpa only [← image_smul, IterateMulAct.mk_smul, Function.iterate_id, image_id] using hn
+  · intro h
+    refine ⟨fun hU hu hV hv ↦ ⟨IterateMulAct.mk 0, ?_⟩⟩
+    simpa only [← image_smul, IterateMulAct.mk_smul, Function.iterate_id, image_id] using
+      nonempty_preirreducible_inter hU hV hu hv
+
+/-- For the identity, mixing and transitivity agree on every topological space. -/
+theorem isTopologicallyMixing_id_iff_preirreducibleSpace :
+    IsTopologicallyMixing (id : X → X) ↔ PreirreducibleSpace X := by
+  refine ⟨fun h ↦ isTopologicallyTransitive_id_iff_preirreducibleSpace.mp
+    h.isTopologicallyTransitive, fun h U V hU hu hV hv ↦ Eventually.of_forall fun n ↦ ?_⟩
+  simpa only [Function.iterate_id, image_id] using nonempty_preirreducible_inter hU hV hu hv
+
 /-- The identity of a Hausdorff space with two distinct points is not topologically transitive:
 disjoint nonempty open sets never meet under its iterates. -/
 theorem not_isTopologicallyTransitive_id [T2Space X] [Nontrivial X] :
@@ -74,10 +97,8 @@ theorem not_isTopologicallyTransitive_id [T2Space X] [Nontrivial X] :
   intro h
   obtain ⟨x, y, hxy⟩ := exists_pair_ne X
   obtain ⟨U, V, hU, hV, hxU, hyV, hUV⟩ := t2_separation hxy
-  obtain ⟨⟨n⟩, hn⟩ := h.exists_smul_inter hU ⟨x, hxU⟩ hV ⟨y, hyV⟩
-  rw [← image_smul] at hn
-  simp only [IterateMulAct.mk_smul, Function.iterate_id, image_id] at hn
-  exact hUV.inter_eq ▸ hn |>.ne_empty rfl
+  have := isTopologicallyTransitive_id_iff_preirreducibleSpace.mp h
+  exact (nonempty_preirreducible_inter hU hV ⟨x, hxU⟩ ⟨y, hyV⟩).ne_empty hUV.inter_eq
 
 /-- The identity of a Hausdorff space with two distinct points is not topologically mixing. -/
 theorem not_isTopologicallyMixing_id [T2Space X] [Nontrivial X] :
