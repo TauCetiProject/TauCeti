@@ -17,7 +17,6 @@ import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.Topology.Instances.AddCircle.Annulus
-import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
