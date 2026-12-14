@@ -149,7 +149,7 @@ end RescaledData
 
 section Energy
 
-omit [FiniteDimensional ℝ E] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **One rescaled Floer solution.** Let `u` be a smooth Floer solution on `B_ρ(z₀)` with
 integrable energy density of integral at most `A`, for data whose Hamiltonian vector fields read in
 the charts are `C²` on `U ⊇ closedBall z₀ ρ` and whose structures are tamed by `ω` there. For a

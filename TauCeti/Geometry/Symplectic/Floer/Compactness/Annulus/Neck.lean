@@ -273,7 +273,7 @@ private theorem IsNondegenerate.exists_pos_forall_exists_pos_forall_norm_sub_lt_
   exact (hε' n).not_gt (hn _ ⟨(hw₁ n).1, by linarith [(hw₁ n).2]⟩ _
     ⟨(hw₂ n).1, by linarith [(hw₂ n).2]⟩)
 
-omit [FiniteDimensional ℝ E] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- On an annulus `s₁ ≤ |w - w₀| ≤ s₂` in its domain, the Floer energy density of a `C³` solution
 for structures tamed by `ω` is integrable, and the energy of every smaller annulus
 `r₁ ≤ |w - w₀| ≤ r₂` is nonnegative and at most that of the larger one. -/

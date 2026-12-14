@@ -324,7 +324,7 @@ private theorem IsNondegenerate.exists_pos_forall_sq_mul_lt_and_dist_lt_circle
     hcirc (mem_singleton 0) hΩ hΩD hu hfl hAΩ (hE.trans_le (min_le_right _ _))
       (hb.trans_le (min_le_right _ _))⟩⟩
 
-omit [FiniteDimensional ℝ E] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- On a part `r₁ ≤ |w - w₀| ≤ r₂` of an annulus `a / 4 ≤ |w - w₀| ≤ 2b` in the domain of a
 solution of the Floer equation, the energy density is integrable, and the energy of the part is at
 most that of the annulus. -/

@@ -95,8 +95,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
   [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
 
-variable [I.Boundaryless]
-
 omit [FiniteDimensional ℝ E] in
 /-- The energy density of a `C¹` pseudoholomorphic map is continuous. -/
 private theorem continuousOn_floerEnergyDensity_zero {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M}
@@ -117,7 +115,7 @@ theorem integrableOn_floerEnergyDensity_annulus {U : Set (ℝ × ℝ)} {u : ℝ 
   ((continuousOn_floerEnergyDensity_zero hU hu).comp equivRealProdCLM.continuous.continuousOn
     hAU).integrableOn_compact (isCompact_setOf_le_norm_sub_le w₀ r₁ r₂)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+omit [FiniteDimensional ℝ E] in
 /-- The energy density of a pseudoholomorphic map, read in the complex coordinate, is nonnegative
 on every closed annulus whose points lie in its domain. -/
 theorem IsNondegenerate.ae_nonneg_floerEnergyDensity_annulus (hω : ω.IsNondegenerate)
@@ -152,6 +150,8 @@ theorem IsNondegenerate.setIntegral_annulus_le_setIntegral_annulus (hω : ω.IsN
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (equivRealProdCLM w) :=
   setIntegral_mono_set (integrableOn_floerEnergyDensity_annulus hU hu hAU)
     (hω.ae_nonneg_floerEnergyDensity_annulus hJ₀ hhol hAU) (Eventually.of_forall h)
+
+variable [I.Boundaryless]
 
 /-- A `C¹` pseudoholomorphic map is `C³`, by elliptic regularity. -/
 private theorem contMDiffOn_three_of_isComplexLinearMap (J₀ : SmoothAlmostComplexStructure I M)
