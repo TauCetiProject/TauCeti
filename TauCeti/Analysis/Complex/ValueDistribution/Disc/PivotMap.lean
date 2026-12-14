@@ -79,6 +79,12 @@ variable {N : ℕ} {x : ℂ}
 theorem pivotMap_apply_zero (N : ℕ) : pivotMap N 0 = 0 := by
   rcases eq_or_ne N 0 with rfl | hN <;> simp [pivotMap_def, *]
 
+/-- At an `N`-th root of unity the totalized pivot takes the junk value `0`; the root is a simple
+pole of the analytic pivot (`TauCeti.meromorphicOrderAt_pivotMap_of_pow_eq_one`). -/
+@[simp]
+theorem pivotMap_of_pow_eq_one (hx : x ^ N = 1) : pivotMap N x = 0 := by
+  simp [pivotMap_def, hx]
+
 /-- Off the `N`-th roots of unity the pivot is `1 + u_N(x)`, where `u_N(x) = 1 / (x ^ N - 1)`. -/
 theorem pivotMap_eq_one_add (hx : x ^ N ≠ 1) : pivotMap N x = 1 + 1 / (x ^ N - 1) := by
   have hx' : x ^ N - 1 ≠ 0 := sub_ne_zero.2 hx
@@ -91,17 +97,18 @@ theorem pivotMap_eq_one_add (hx : x ^ N ≠ 1) : pivotMap N x = 1 + 1 / (x ^ N -
 theorem pivotMap_eq_div_mul_sum (hx : x ^ N ≠ 1) :
     pivotMap N x = x / N * ∑ ζ ∈ nthRootsFinset N (1 : ℂ), 1 / (x - ζ) := by
   rcases eq_or_ne N 0 with rfl | hN
-  · simp [pivotMap_def]
+  · simp
   have hx' : x ^ N - 1 ≠ 0 := sub_ne_zero.2 hx
   have heval : (X ^ N - C 1 : ℂ[X]).eval x ≠ 0 := by simpa using hx'
   have hsum := (IsAlgClosed.splits (X ^ N - C (1 : ℂ))).eval_derivative_div_eval_of_ne_zero heval
-  have hnodup : (X ^ N - C (1 : ℂ)).roots.Nodup :=
-    (Complex.isPrimitiveRoot_exp N hN).nthRoots_one_nodup
+  -- `nthRoots N 1` is by definition the multiset of roots of `X ^ N - C 1`.
+  have hroots_eq : (X ^ N - C 1 : ℂ[X]).roots = nthRoots N (1 : ℂ) := rfl
+  have hnodup : (nthRoots N (1 : ℂ)).Nodup := (Complex.isPrimitiveRoot_exp N hN).nthRoots_one_nodup
   have hroots : ((X ^ N - C 1 : ℂ[X]).roots.map fun ζ ↦ 1 / (x - ζ)).sum =
       ∑ ζ ∈ nthRootsFinset N (1 : ℂ), 1 / (x - ζ) := by
     classical
-    simp only [nthRootsFinset_def, Finset.sum_eq_multiset_sum, Multiset.toFinset_val, hnodup.dedup,
-      nthRoots]
+    rw [hroots_eq]
+    simp only [nthRootsFinset_def, Finset.sum_eq_multiset_sum, Multiset.toFinset_val, hnodup.dedup]
   rw [← hroots, ← hsum, pivotMap_def]
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hN
   simp only [map_one, derivative_sub, derivative_X_pow, derivative_one, sub_zero, eval_mul,
@@ -115,7 +122,7 @@ theorem pivotMap_eq_div_mul_logDeriv {f : ℂ → ℂ} {z : ℂ} (hf : deriv f z
     pivotMap N (f z) = f z / (N * deriv f z) * logDeriv (fun w ↦ 1 - f w ^ N) z := by
   have hd : DifferentiableAt ℂ f z := differentiableAt_of_deriv_ne_zero hf
   rcases eq_or_ne N 0 with rfl | hN
-  · simp [pivotMap_def]
+  · simp
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hN
   rw [logDeriv_apply, deriv_const_sub, deriv_fun_pow hd, pivotMap_def]
   rcases eq_or_ne (f z ^ (n + 1)) 1 with h1 | h1
@@ -194,9 +201,9 @@ variable {r : ℝ}
 theorem abs_discCharacteristic_pow_sub_discCharacteristic_one_div_pow_sub_one_le
     (hf : MeromorphicOn f (closedBall 0 r)) (h0 : 0 < meromorphicOrderAt f 0) (hr : 0 < r)
     (N : ℕ) :
-    |discCharacteristic (f ^ N) r - discCharacteristic (fun z ↦ 1 / (f z ^ N - 1)) r| ≤
+    |discCharacteristic (fun z ↦ f z ^ N) r - discCharacteristic (fun z ↦ 1 / (f z ^ N - 1)) r| ≤
       Real.log 2 := by
-  have h := (hf.pow N).abs_discCharacteristic_sub_discCharacteristic_inv_sub_sub_log_le 1 hr
+  have h := (hf.fun_pow N).abs_discCharacteristic_sub_discCharacteristic_inv_sub_sub_log_le 1 hr
   have hc : Real.log ‖meromorphicTrailingCoeffAt (fun z ↦ f z ^ N - 1) 0‖ = 0 := by
     rcases eq_or_ne N 0 with rfl | hN
     · simp
@@ -230,7 +237,7 @@ theorem abs_discCharacteristic_one_div_pow_sub_one_sub_discCharacteristic_pivotM
           (hg.meromorphicOrderAt_eq_top_of_isPreconnected hball h0mem hz htop)] with w hw
         exact Or.inl hw
       filter_upwards [hg0] with z hz
-      simp [u, pivotMap_def, hz]
+      simp [u, pivotMap_of_pow_eq_one (sub_eq_zero.1 hz), hz]
     rw [hf.pivotMap.discCharacteristic_congr_codiscreteWithin hr hu hzero]
     simpa using Real.log_nonneg one_le_two
   have hgtop : ∀ z ∈ closedBall (0 : ℂ) r, meromorphicOrderAt (fun z ↦ f z ^ N - 1) z ≠ ⊤ :=
@@ -250,8 +257,8 @@ theorem abs_discCharacteristic_one_div_pow_sub_one_sub_discCharacteristic_pivotM
 theorem abs_discCharacteristic_pow_sub_discCharacteristic_pivotMap_le
     (hf : MeromorphicOn f (closedBall 0 r)) (h0 : 0 < meromorphicOrderAt f 0) (hr : 0 < r)
     (N : ℕ) :
-    |discCharacteristic (f ^ N) r - discCharacteristic (fun z ↦ TauCeti.pivotMap N (f z)) r| ≤
-      Real.log 4 := by
+    |discCharacteristic (fun z ↦ f z ^ N) r -
+        discCharacteristic (fun z ↦ TauCeti.pivotMap N (f z)) r| ≤ Real.log 4 := by
   have h₁ := hf.abs_discCharacteristic_pow_sub_discCharacteristic_one_div_pow_sub_one_le h0 hr N
   have h₂ := hf.abs_discCharacteristic_one_div_pow_sub_one_sub_discCharacteristic_pivotMap_le hr N
   have h4 : Real.log 4 = Real.log 2 + Real.log 2 := by
@@ -268,7 +275,7 @@ theorem mul_discCharacteristic_sub_log_four_le_discCharacteristic_pivotMap
     N * discCharacteristic f r - Real.log 4 ≤
       discCharacteristic (fun z ↦ TauCeti.pivotMap N (f z)) r := by
   have h := hf.abs_discCharacteristic_pow_sub_discCharacteristic_pivotMap_le h0 hr N
-  rw [hf.discCharacteristic_pow N] at h
+  rw [hf.discCharacteristic_fun_pow N] at h
   linarith [le_abs_self (N * discCharacteristic f r -
     discCharacteristic (fun z ↦ TauCeti.pivotMap N (f z)) r)]
 
