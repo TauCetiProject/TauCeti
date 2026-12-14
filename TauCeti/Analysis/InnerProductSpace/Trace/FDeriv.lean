@@ -31,10 +31,7 @@ which lets a divergence theorem for vector fields be applied to `σ a`.
 
 The divergence is covariant under a rigid motion `T x = O x + c` with `O` a linear isometric
 equivalence: the operator field `y ↦ O σ(O⁻¹ (y - c)) O⁻¹` has divergence `O (Div σ)(x)` at `T x`,
-with no regularity assumption on `σ` (`LinearIsometryEquiv.traceL_fderiv_rigidMotion`). Likewise
-a vector field `u` transported to `y ↦ O u(O⁻¹ (y - c))` has derivative `O Du(x) O⁻¹` at `T x`
-(`LinearIsometryEquiv.fderiv_rigidMotion`) and the same divergence `div u (x)`
-(`LinearIsometryEquiv.trace_fderiv_rigidMotion`).
+with no regularity assumption on `σ` (`LinearIsometryEquiv.traceL_fderiv_rigidMotion`).
 -/
 
 public section
@@ -89,38 +86,3 @@ theorem LinearIsometryEquiv.traceL_fderiv_rigidMotion {F : Type*} [NormedAddComm
     ContinuousLinearMap.traceL_apply_eq_sum _ (b.map O.symm), map_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   simp
-
-section RigidMotion
-
-variable {F G : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [NormedAddCommGroup G]
-  [InnerProductSpace ℝ G]
-
-/-- **Covariance of the derivative under a rigid motion.** For a linear isometric equivalence `O`,
-the transported field `y ↦ O u(O⁻¹ (y - c))` has derivative `O Du(x) O⁻¹` at `O x + c`. No
-regularity of `u` is needed. -/
-theorem LinearIsometryEquiv.fderiv_rigidMotion [CompleteSpace F] [CompleteSpace G]
-    (O : F ≃ₗᵢ[ℝ] G) (u : F → F) (c : G) (x : F) :
-    fderiv ℝ (fun y => O (u (O.symm (y - c)))) (O x + c) = O.conjStarAlgEquiv (fderiv ℝ u x) := by
-  have h := O.toContinuousLinearEquiv.fderiv_comp_comp_symm_sub O.toContinuousLinearEquiv u c x
-  simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    ← LinearIsometryEquiv.toContinuousLinearEquiv_symm] at h
-  rw [h, LinearIsometryEquiv.conjStarAlgEquiv_apply]
-
-/-- **Invariance of the divergence under a rigid motion.** For a linear isometric equivalence `O`,
-the transported field `y ↦ O u(O⁻¹ (y - c))` has divergence `div u (x)` at `O x + c`. No
-regularity of `u` is needed. -/
-theorem LinearIsometryEquiv.trace_fderiv_rigidMotion (O : F ≃ₗᵢ[ℝ] G) (u : F → F) (c : G)
-    (x : F) :
-    LinearMap.trace ℝ G (fderiv ℝ (fun y => O (u (O.symm (y - c)))) (O x + c)) =
-      LinearMap.trace ℝ F (fderiv ℝ u x) := by
-  have h := O.toContinuousLinearEquiv.fderiv_comp_comp_symm_sub O.toContinuousLinearEquiv u c x
-  simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    ← LinearIsometryEquiv.toContinuousLinearEquiv_symm] at h
-  have hconj : (fderiv ℝ (fun y => O (u (O.symm (y - c)))) (O x + c) : G →ₗ[ℝ] G) =
-      O.toLinearEquiv.conj (fderiv ℝ u x) := by
-    rw [h]
-    ext v
-    simp [LinearEquiv.conj_apply]
-  rw [hconj, LinearMap.trace_conj']
-
-end RigidMotion
