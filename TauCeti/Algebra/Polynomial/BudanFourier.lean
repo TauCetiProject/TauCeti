@@ -40,11 +40,16 @@ which preserves the Fourier sequence, its variations and the roots of `f`.
 
 * `Polynomial.budan_fourier`: the Budan–Fourier theorem over a real closed field.
 * `Polynomial.budan_fourier_atTop`, `Polynomial.budan_fourier_atBot`: its half-line forms.
+* `Polynomial.even_natDegree_sub_card_roots`: parity of the number of roots on the whole line.
+* `Polynomial.countP_roots_Ioc_eq_sub_signVariationsAt_of_sub_le_one`: exact root counts when
+  the loss of variations is at most one.
 * `Polynomial.countP_roots_Ioc_add_signVariationsAt_le`: the Budan–Fourier inequality over an
   ordered field, with the half-line forms `Polynomial.countP_roots_Ioi_le_signVariationsAt` and
   `Polynomial.countP_roots_Iic_add_signVariationsAt_le`.
 * `Polynomial.signVariationsAt_fourierSequence_eq_of_card_roots_eq_natDegree`: equality for a
-  polynomial with `deg f` roots.
+  polynomial with `deg f` roots, with half-line forms
+  `Polynomial.countP_roots_Ioi_eq_signVariationsAt_of_card_roots_eq_natDegree` and
+  `Polynomial.countP_roots_Iic_add_signVariationsAt_eq_of_card_roots_eq_natDegree`.
 
 ## References
 
@@ -136,6 +141,26 @@ theorem budan_fourier_atBot (f : R[X]) (b : R) :
   simp only [signVariationsRight_fourierSequence, sub_self, sum_const_zero, zero_add, hk] at h
   exact ⟨k, by omega⟩
 
+/-- Over a real closed field, the degree of a polynomial minus its number of roots, counted
+with multiplicity, is even. -/
+theorem even_natDegree_sub_card_roots (f : R[X]) : Even (f.natDegree - f.roots.card) := by
+  obtain ⟨k, hk⟩ := budan_fourier_atBot f 0
+  obtain ⟨l, hl⟩ := budan_fourier_atTop f 0
+  rw [signVariationsAtBot_fourierSequence] at hk
+  have hsplit := Multiset.card_eq_countP_add_countP (p := (· ≤ (0 : R))) f.roots
+  simp only [not_le] at hsplit
+  exact ⟨k + l, by omega⟩
+
+/-- Over a real closed field, a loss of at most one sign variation on `(a, b]` is exactly the
+number of roots in that interval, counted with multiplicity. -/
+theorem countP_roots_Ioc_eq_sub_signVariationsAt_of_sub_le_one (f : R[X]) {a b : R}
+    (hab : a ≤ b)
+    (h : signVariationsAt (fourierSequence f) a - signVariationsAt (fourierSequence f) b ≤ 1) :
+    f.roots.countP (fun x => a < x ∧ x ≤ b) =
+      signVariationsAt (fourierSequence f) a - signVariationsAt (fourierSequence f) b := by
+  obtain ⟨k, hk⟩ := budan_fourier f hab
+  omega
+
 end RealClosed
 
 section OrderedField
@@ -204,6 +229,29 @@ theorem signVariationsAt_fourierSequence_eq_of_card_roots_eq_natDegree (f : K[X]
     simp only [Multiset.countP_filter, not_le,
       and_iff_right_of_imp (fun h : _ ≤ a => h.trans hab), and_comm]
   omega
+
+/-- For a polynomial with `deg f` roots in an ordered field, the number of roots in `(a, +∞)`,
+counted with multiplicity, is exactly the number of variations of its Fourier sequence at `a`. -/
+theorem countP_roots_Ioi_eq_signVariationsAt_of_card_roots_eq_natDegree (f : K[X])
+    (hf : f.roots.card = f.natDegree) (a : K) :
+    f.roots.countP (a < ·) = signVariationsAt (fourierSequence f) a := by
+  have h₁ := countP_roots_Iic_add_signVariationsAt_le f a
+  have h₂ := countP_roots_Ioi_le_signVariationsAt f a
+  rw [signVariationsAtBot_fourierSequence] at h₁
+  have hsplit := Multiset.card_eq_countP_add_countP (p := (· ≤ a)) f.roots
+  simp only [not_le] at hsplit
+  omega
+
+/-- For a polynomial with `deg f` roots in an ordered field, the number of roots in `(-∞, b]`,
+counted with multiplicity, is exactly the loss of variations from `-∞` to `b`. -/
+theorem countP_roots_Iic_add_signVariationsAt_eq_of_card_roots_eq_natDegree (f : K[X])
+    (hf : f.roots.card = f.natDegree) (b : K) :
+    f.roots.countP (· ≤ b) + signVariationsAt (fourierSequence f) b =
+      signVariationsAtBot (fourierSequence f) := by
+  rw [← countP_roots_Ioi_eq_signVariationsAt_of_card_roots_eq_natDegree f hf b,
+    signVariationsAtBot_fourierSequence, ← hf]
+  simpa only [not_le] using
+    (Multiset.card_eq_countP_add_countP (p := (· ≤ b)) f.roots).symm
 
 end OrderedField
 
