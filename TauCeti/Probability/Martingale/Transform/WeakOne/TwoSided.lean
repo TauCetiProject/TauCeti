@@ -79,14 +79,11 @@ private theorem transform_shift_eq (z : Ω → E →L[ℝ] Y) (v : ℤ → Ω �
     {F : ℤ → Ω → E} {F' : ℕ → Ω → E} (hF : ∀ k ≤ n, F' k = F (a + k)) (ω : Ω) :
     z ω (F' 0 ω) + ∑ k ∈ range n, v (a + ((k + 1 : ℕ) : ℤ)) ω (F' (k + 1) ω - F' k ω) =
       z ω (F a ω) + ∑ j ∈ Ioc a (a + n), v j ω (F j ω - F (j - 1) ω) := by
-  -- Reindex `(a, a + n]` as the translate of `(0, n]`.
-  have hIoc := map_add_left_Ioc (0 : ℤ) n a
-  rw [add_zero] at hIoc
-  rw [← hIoc, sum_map, sum_Ioc_zero_natCast_eq_sum_range, hF 0 n.zero_le, Nat.cast_zero, add_zero]
+  rw [sum_Ioc_add_eq_sum_range, hF 0 n.zero_le, Nat.cast_zero, add_zero]
   refine congrArg _ (sum_congr rfl fun k hk ↦ ?_)
   have hk := mem_range.1 hk
-  rw [hF (k + 1) hk, hF k hk.le, addLeftEmbedding_apply, ← add_assoc, add_sub_cancel_right,
-    Nat.cast_succ, add_assoc]
+  rw [hF (k + 1) hk, hF k hk.le]
+  simp [← add_assoc]
 
 omit [CompleteSpace E] in
 /-- Coefficient fields that agree almost everywhere on the differences of a martingale on a cover
