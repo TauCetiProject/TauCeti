@@ -48,6 +48,9 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   the common neighbours in the graph;
 * `SimpleGraph.map_sup` — pushing forward along any map commutes with joins;
 * `SimpleGraph.induce_compl` — inducing on a set of vertices commutes with complements;
+* `SimpleGraph.comap_compl`: pulling back along an injective map commutes with complements;
+* `SimpleGraph.compl_comap_compl_adj`: adjacency in `(Gᶜ.comap f)ᶜ`, the graph that replaces
+  each vertex of `G` by a clique on its fibre;
 * `SimpleGraph.restrictFin_adj` — two labels are joined in a window exactly when they are joined
   in the graph;
 * `SimpleGraph.comap_restrictFin_castLE` — a window of a longer window is the shorter window;
@@ -58,6 +61,8 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   many edges reflects adjacency;
 * `SimpleGraph.Embedding.isoInduceRange_apply` — evaluating `isoInduceRange` at a vertex gives the
   corresponding range subtype vertex;
+* `SimpleGraph.Embedding.isoInduceImage` — the graph induced on a subset is isomorphic to the
+  graph induced on its image under an embedding;
 * `SimpleGraph.Iso.card_filter_dart_fst_apply` — automorphisms preserve the number of darts at a
   vertex with an automorphism-invariant property;
 * `SimpleGraph.Iso.nonempty_iso_of_iso_induce_compl_singleton` — two graphs are isomorphic once
@@ -95,11 +100,26 @@ theorem map_sup (f : V → W) (G H : SimpleGraph V) : (G ⊔ H).map f = G.map f 
   ext
   grind
 
+/-- Pulling a graph back along an injective map commutes with taking complements. -/
+@[simp]
+theorem comap_compl (G : SimpleGraph W) {f : V → W} (hf : f.Injective) :
+    Gᶜ.comap f = (G.comap f)ᶜ := by
+  ext
+  simp [hf.ne_iff]
+
 /-- Inducing on a set of vertices commutes with taking complements. -/
 @[simp]
-theorem induce_compl (G : SimpleGraph V) (s : Set V) : Gᶜ.induce s = (G.induce s)ᶜ := by
-  ext
-  simp [Subtype.ext_iff]
+theorem induce_compl (G : SimpleGraph V) (s : Set V) : Gᶜ.induce s = (G.induce s)ᶜ :=
+  comap_compl G Subtype.val_injective
+
+/-- Two vertices of `(Gᶜ.comap f)ᶜ` are adjacent exactly when they are distinct and their images
+are equal or adjacent in `G`: this graph replaces each vertex of `G` by a clique on its fibre.
+This lemma has a higher priority than `SimpleGraph.compl_adj`, so that `simp` reaches this
+form. -/
+@[simp high]
+theorem compl_comap_compl_adj (G : SimpleGraph W) {f : V → W} {a b : V} :
+    (Gᶜ.comap f)ᶜ.Adj a b ↔ a ≠ b ∧ (f a = f b ∨ G.Adj (f a) (f b)) := by
+  simp only [compl_adj, comap_adj, not_and_not_right, imp_iff_not_or, not_not]
 
 /-- The window of a graph on `ℕ` spanned by the first `n` labels. -/
 def restrictFin (G : SimpleGraph ℕ) (n : ℕ) : SimpleGraph (Fin n) :=
@@ -223,6 +243,40 @@ vertex `⟨f v, ⟨v, rfl⟩⟩`. -/
 theorem isoInduceRange_apply {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H) (v : V) :
     f.isoInduceRange v = ⟨f v, ⟨v, rfl⟩⟩ :=
   Equiv.ofInjective_apply f f.injective v
+
+/-- The inclusion of an induced graph sends each vertex to its underlying vertex. -/
+theorem coe_induce {G : SimpleGraph V} {s : Set V} :
+    ⇑(Embedding.induce (G := G) s) = Subtype.val :=
+  (rfl)
+
+/-- The range of the inclusion of an induced graph is its defining set. -/
+@[simp]
+theorem range_induce {G : SimpleGraph V} {s : Set V} :
+    Set.range (Embedding.induce (G := G) s) = s := by
+  rw [coe_induce, Subtype.range_coe]
+
+/-- A graph embedding identifies the graph induced on a set with the graph induced on its image.
+The target vertex type is the subtype of the set image `f '' s`. -/
+noncomputable def isoInduceImage {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
+    (s : Set V) : G.induce s ≃g H.induce (f '' s) where
+  toEquiv := Equiv.Set.image f s f.injective
+  map_rel_iff' := by
+    intro u v
+    simpa only [induce_adj, Equiv.Set.image_apply] using
+      (f.map_adj_iff (v := (u : V)) (w := (v : V)))
+
+/-- On underlying vertices, the induced image isomorphism applies the original embedding. -/
+@[simp]
+theorem isoInduceImage_apply_val {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
+    {s : Set V} (v : s) : (f.isoInduceImage s v).val = f v := by
+  unfold isoInduceImage
+  exact congrArg Subtype.val (Equiv.Set.image_apply f s f.injective v)
+
+/-- Applying the embedding to the inverse image of a vertex recovers that vertex. -/
+@[simp]
+theorem apply_isoInduceImage_symm {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
+    {s : Set V} (w : f '' s) : f ((f.isoInduceImage s).symm w).val = w.val := by
+  rw [← isoInduceImage_apply_val, RelIso.apply_symm_apply]
 
 end Embedding
 

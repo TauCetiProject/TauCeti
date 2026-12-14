@@ -117,6 +117,12 @@ theorem pow_eq_one_of_isRoot_charpoly [Module.Free R M] [Module.Finite R M] {f :
     (hf : f ^ n = 1) {μ : R} (hμ : f.charpoly.IsRoot μ) : μ ^ n = 1 :=
   pow_eq_one_of_hasEigenvalue hf ((f.hasEigenvalue_iff_isRoot_charpoly μ).2 hμ)
 
+/-- Every characteristic root of a finite-order endomorphism is a root of unity. -/
+theorem isOfFinOrder_of_isRoot_charpoly [Module.Free R M] [Module.Finite R M] {f : End R M}
+    (hf : IsOfFinOrder f) {μ : R} (hμ : f.charpoly.IsRoot μ) : IsOfFinOrder μ := by
+  obtain ⟨n, hn, h⟩ := hf.exists_pow_eq_one
+  exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, pow_eq_one_of_isRoot_charpoly h hμ⟩
+
 end CommRing
 
 variable {k : Type u} {V : Type w} [Field k] [AddCommGroup V] [Module k V] [FiniteDimensional k V]

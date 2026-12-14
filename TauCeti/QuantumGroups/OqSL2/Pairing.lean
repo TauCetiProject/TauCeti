@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.OqSL2.Hopf
+public import TauCeti.QuantumGroups.OqSL2.Star
 public import TauCeti.QuantumGroups.UqSl2.FundamentalRep
 public import TauCeti.QuantumGroups.UqSl2.Hopf
 import TauCeti.Algebra.Coalgebra.Convolution.Scalar
@@ -36,6 +36,10 @@ It is a Hopf pairing:
 * `⟨x y, f⟩ = ∑ ⟨x, f₍₁₎⟩ ⟨y, f₍₂₎⟩` and `⟨1, f⟩ = ε(f)`;
 * `⟨S x, f⟩ = ⟨x, S f⟩`.
 
+For a real parameter and a unitary basis normalization, it also respects the compact star
+structures: `⟨x*, f⟩ = conj ⟨x, S(f)*⟩`, or equivalently
+`⟨x, f*⟩ = conj ⟨S(x)*, f⟩`.
+
 It is the only bilinear form satisfying the first pair of equations with these values on the
 fundamental matrix (`TauCeti.UqSl2.eq_hopfPairing`).
 
@@ -51,6 +55,10 @@ fundamental matrix (`TauCeti.UqSl2.eq_hopfPairing`).
   `TauCeti.UqSl2.hopfPairing_mul_left`, `TauCeti.UqSl2.hopfPairing_one_left`: the four Hopf
   pairing equations.
 * `TauCeti.UqSl2.hopfPairing_antipode`: compatibility with the antipodes.
+* `TauCeti.UqSl2.hopfPairing_star_left`, `TauCeti.UqSl2.hopfPairing_star_right`: compatibility
+  with the compact involutions, including the orthonormal normalization for positive real `q`
+  in `TauCeti.UqSl2.hopfPairing_star_left_normalized` and
+  `TauCeti.UqSl2.hopfPairing_star_right_normalized`.
 * `TauCeti.UqSl2.eq_hopfPairing`: uniqueness of the pairing.
 
 ## Implementation notes
@@ -329,6 +337,72 @@ theorem hopfPairing_antipode (x : UqSl2 q) (f : OqSL2 q) :
     | tmul y z => simp [hf, hg, mul_comm]
     | add s t hs ht => simp only [map_add, hs, ht]
   | add f g hf hg => simp only [map_add, hf, hg]
+
+/-! ### Compatibility with the compact star structures -/
+
+/-- For a unitary normalization of the fundamental representation, the Hopf pairing
+intertwines the compact involutions by `⟨x*, f⟩ = conj ⟨x, S(f)*⟩`. -/
+theorem hopfPairing_star_left [Fact (IsSelfAdjoint q)]
+    (hβ : star (β : ℂ) = q⁻¹ * (β : ℂ)⁻¹) (x : UqSl2 q) (f : OqSL2 q) :
+    hopfPairing hq β (star x) f =
+      star (hopfPairing hq β x (star (HopfAlgebra.antipode ℂ f))) := by
+  induction f using OqSL2.induction generalizing x with
+  | algebraMap r =>
+    simp [Algebra.algebraMap_eq_smul_one, StarCoalgebra.counit_star]
+  | generator g =>
+    have hρ := fundamentalRep_star hq β hβ x
+    cases g <;>
+      simpa [OqSL2.antipode_a, OqSL2.antipode_b, OqSL2.antipode_c, OqSL2.antipode_d,
+        Matrix.star_eq_conjTranspose, Matrix.conjTranspose_apply,
+        (Fact.out : IsSelfAdjoint q).star_eq, smul_smul, Fact.out (p := q ≠ 0)] using
+        congrFun (congrFun hρ _) _
+  | mul f g hf hg =>
+    rw [_root_.HopfAlgebra.antipode_mul_antidistrib, star_mul,
+      hopfPairing_mul_right, hopfPairing_mul_right, StarCoalgebra.comul_star]
+    generalize Coalgebra.comul (R := ℂ) x = t
+    induction t using TensorProduct.inductionOn with
+    | tmul y z => simp [hf, hg]
+    | add s t hs ht => simp only [star_add, map_add, hs, ht]
+  | add f g hf hg => simp only [map_add, star_add, hf, hg]
+
+/-- The star identity with the involution on the coordinate algebra:
+`⟨x, f*⟩ = conj ⟨S(x)*, f⟩`. -/
+theorem hopfPairing_star_right [Fact (IsSelfAdjoint q)]
+    (hβ : star (β : ℂ) = q⁻¹ * (β : ℂ)⁻¹) (x : UqSl2 q) (f : OqSL2 q) :
+    hopfPairing hq β x (star f) =
+      star (hopfPairing hq β (star (HopfAlgebra.antipode ℂ x)) f) := by
+  rw [hopfPairing_star_left hq β hβ, star_star, hopfPairing_antipode,
+    ← HopfAlgebra.antipode_star_antipode_star (R := ℂ) (star f), star_star]
+
+/-- For positive real `q` and the orthonormal normalization `β = q^(-1/2)`,
+the Hopf pairing respects the compact involutions. -/
+theorem hopfPairing_star_left_normalized {q : ℝ} (hq : 0 < q) (hd : q - q⁻¹ ≠ 0)
+    (x : UqSl2 (q : ℂ)) (f : OqSL2 (q : ℂ)) :
+    letI : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
+    hopfPairing (q := (q : ℂ)) (by exact_mod_cast hd)
+        (Units.mk0 (Real.sqrt q : ℂ)⁻¹
+          (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'))) (star x) f =
+      star (hopfPairing (q := (q : ℂ)) (by exact_mod_cast hd)
+        (Units.mk0 (Real.sqrt q : ℂ)⁻¹
+          (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'))) x
+        (star (HopfAlgebra.antipode ℂ f))) := by
+  let : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
+  exact hopfPairing_star_left _ _ (Complex.star_mk0_inv_sqrt hq) x f
+
+/-- For positive real `q` and the orthonormal normalization `β = q^(-1/2)`,
+the star identity with the involution on the coordinate algebra. -/
+theorem hopfPairing_star_right_normalized {q : ℝ} (hq : 0 < q) (hd : q - q⁻¹ ≠ 0)
+    (x : UqSl2 (q : ℂ)) (f : OqSL2 (q : ℂ)) :
+    letI : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
+    hopfPairing (q := (q : ℂ)) (by exact_mod_cast hd)
+        (Units.mk0 (Real.sqrt q : ℂ)⁻¹
+          (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'))) x (star f) =
+      star (hopfPairing (q := (q : ℂ)) (by exact_mod_cast hd)
+        (Units.mk0 (Real.sqrt q : ℂ)⁻¹
+          (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne')))
+        (star (HopfAlgebra.antipode ℂ x)) f) := by
+  let : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
+  exact hopfPairing_star_right _ _ (Complex.star_mk0_inv_sqrt hq) x f
 
 /-! ### Uniqueness -/
 

@@ -33,7 +33,9 @@ projection embedding above needs no such hypothesis. Without extending outside t
 `Set.InjOn.graphValue` names the partial function even when `Y` is empty;
 `Set.InjOn.measurable_graphValue` proves it measurable. The measurable equivalence
 `MeasurableSet.graphDomainEquiv` identifies `G` with `Prod.fst '' G` by first projection, with
-inverse `x ↦ (x, graphValue x)`.
+inverse `x ↦ (x, graphValue x)`. Applied to `(t, x) ↦ (t, φ t x)` for a measurable family of
+bijections `φ t`, the projection embedding shows that the fibrewise inverse `(t, y) ↦ (φ t)⁻¹ y`
+is measurable (`TauCeti.measurable_uncurry_invFun`).
 
 The analytic form is Souslin's theorem. If the graph of `f` is analytic, the preimage
 `f ⁻¹' t = (Function.graph f).preimage t` of a Borel set is analytic, and so is the preimage of
@@ -53,6 +55,8 @@ its complement; a set that is analytic with analytic complement is Borel.
   measurable graph if and only if its domain is measurable and it is measurable on its domain.
 * `TauCeti.measurableSet_graph_iff_measurable`: a map between standard Borel spaces is
   measurable if and only if its graph is measurable.
+* `TauCeti.measurable_uncurry_invFun`: the fibrewise inverse `(t, y) ↦ (φ t)⁻¹ y` of a
+  measurable family of bijections between standard Borel spaces is measurable.
 * `MeasureTheory.AnalyticSet.measurable_of_graph`, `TauCeti.analyticSet_graph_iff_measurable`:
   a map between Polish spaces is measurable if and only if its graph is analytic.
 
@@ -164,6 +168,24 @@ theorem measurableSet_graph_iff_measurable {f : X → Y} :
     (h.measurable_iff_measurable_fst (fun _ _ _ _ ↦ by grind) fun x ↦ by simp).2
       measurable_id
   exact measurable_snd.comp this
+
+/-- **Measurability of fibrewise inverses.** Let `φ t : X → Y` be a bijection between standard
+Borel spaces for every `t` in a standard Borel space `T`, with `(t, x) ↦ φ t x` measurable. Then
+`(t, y) ↦ (φ t)⁻¹ y` is measurable: by Lusin–Souslin the measurable injection
+`(t, x) ↦ (t, φ t x)` is a measurable embedding, and `(t, y) ↦ (t, (φ t)⁻¹ y)` is its inverse. -/
+theorem measurable_uncurry_invFun {T : Type*} [MeasurableSpace T] [StandardBorelSpace T]
+    [Nonempty X] {φ : T → X → Y} (hφ : Measurable (uncurry φ)) (hbij : ∀ t, Bijective (φ t)) :
+    Measurable (uncurry fun t ↦ invFun (φ t)) := by
+  have hF : MeasurableEmbedding fun p : T × X ↦ (p.1, φ p.1 p.2) :=
+    (measurable_fst.prodMk hφ).measurableEmbedding fun ⟨t, x⟩ ⟨s, y⟩ h ↦ by
+      obtain ⟨rfl, h⟩ := Prod.mk.inj h
+      exact congrArg _ ((hbij t).1 h)
+  have hG : Measurable fun p : T × Y ↦ (p.1, invFun (φ p.1) p.2) := by
+    refine hF.measurable_comp_iff.1 ?_
+    have h : (fun p : T × X ↦ (p.1, φ p.1 p.2)) ∘ (fun p : T × Y ↦ (p.1, invFun (φ p.1) p.2)) =
+        id := funext fun p ↦ Prod.ext rfl (rightInverse_invFun (hbij p.1).2 p.2)
+    exact h ▸ measurable_id
+  exact measurable_snd.comp hG
 
 end TauCeti
 

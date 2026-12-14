@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Algebra.GroupWithZero.Units.Basic
 import Mathlib.Data.Nat.Cast.Basic
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Zify
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Lah numbers
@@ -38,9 +41,12 @@ two expansions in Pochhammer polynomials are in `TauCeti.RingTheory.Polynomial.P
 * `Nat.lah_succ_succ_mul_factorial`: the closed form `L(n + 1, k + 1) (k + 1)! = C(n, k) (n + 1)!`.
 * `Nat.cast_lah_eq_choose_mul_factorial_div`: in a division semiring where `k!` is not zero,
   `L(n, k) = C(n - 1, k - 1) n! / k!` for `n ≠ 0` and `k ≠ 0`.
+* `Nat.lah_eq_sum_stirlingFirst_mul_stirlingSecond`: the unsigned Lah triangle is the product
+  of the unsigned first-kind and second-kind Stirling triangles.
 
 ## References
 
+* Ch. A. Charalambides, *Enumerative Combinatorics*, Remark 8.6, pp. 304–305.
 * [NIST Digital Library of Mathematical Functions, 5.2.9](https://dlmf.nist.gov/5.2.E9)
 -/
 
@@ -159,5 +165,31 @@ theorem cast_lah_eq_choose_mul_factorial_div {K : Type*} [DivisionSemiring K] {n
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.pos_of_ne_zero hk)
   rw [eq_div_iff hkf, Nat.add_sub_cancel, Nat.add_sub_cancel]
   exact_mod_cast congrArg (Nat.cast : ℕ → K) (lah_succ_succ_mul_factorial n k)
+
+open Finset in
+/-- The unsigned Lah numbers are the convolution of the two kinds of Stirling numbers.
+This expresses the change from rising to falling factorials via ordinary powers. -/
+theorem lah_eq_sum_stirlingFirst_mul_stirlingSecond (n k : ℕ) :
+    lah n k = ∑ j ∈ range (n + 1), stirlingFirst n j * stirlingSecond j k := by
+  induction n generalizing k with
+  | zero => cases k <;> simp
+  | succ n ih =>
+    cases k with
+    | zero =>
+      rw [sum_range_succ']
+      simp
+    | succ k =>
+      -- Regroup the two contributions from the first-kind recurrence at the same index.
+      rw [lah_succ_succ, sum_range_succ_eq_sum_range_add (n := n + 1)
+        (g := fun j ↦ n * stirlingFirst n j * stirlingSecond j (k + 1))
+        (h := fun j ↦ stirlingFirst n j * stirlingSecond (j + 1) (k + 1))]
+      · simp only [stirlingFirst_eq_zero_of_lt n.lt_succ_self, mul_zero, zero_mul, add_zero,
+          ih, mul_sum, ← sum_add_distrib]
+        refine sum_congr rfl fun j _ ↦ ?_
+        rw [stirlingSecond_succ_succ]
+        ring
+      · simp
+      · intro j _
+        rw [stirlingFirst_succ_succ, add_mul]
 
 end Nat

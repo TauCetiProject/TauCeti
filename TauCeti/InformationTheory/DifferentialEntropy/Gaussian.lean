@@ -7,7 +7,7 @@ module
 
 public import TauCeti.InformationTheory.DifferentialEntropy.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Density
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.MeasureTheory.Function.L2Space
