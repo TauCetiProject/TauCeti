@@ -248,7 +248,7 @@ theorem kernel_apply_of_measurableSet_exterior (Λ : Finset I) {B : Set X}
 
 /-- **The single-site equations of a specification.** For `i ∈ Λ`, consistency gives
 `γ_Λ ({x} | ω) = γ_{{i}} (σ_i = x_i | x) γ_Λ (σ = x off i | ω)`. -/
-theorem kernel_apply_singleton_eq_mul [Countable I] [DiscreteMeasurableSpace S]
+theorem kernel_apply_singleton_eq_mul [Countable I] [MeasurableSingletonClass S]
     {X : Subshift Γ I S} (γ : Specification X) {Λ : Finset I} {i : I}
     (hi : i ∈ Λ) (ω x : X) :
     γ.kernel Λ ω {x} = γ.kernel {i} x {σ | σ.val i = x.val i} *

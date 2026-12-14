@@ -47,8 +47,8 @@ general single-site uniqueness results of `TauCeti.Probability.Gibbs.Specificati
 
 * `TauCeti.eq_of_isPositiveHomogeneousMarkov`: a positive homogeneous Markov specification is
   determined by its determining function (Georgii, Comment (3.2)).
-* `TauCeti.transitionOfDetermining_pos`, `TauCeti.sum_transitionOfDetermining`: positivity and
-  stochasticity of the matrix of (3.7).
+* `TauCeti.transitionOfDetermining_pos`, `TauCeti.sum_transitionOfDetermining_apply_eq_one`:
+  positivity and stochasticity of the matrix of (3.7).
 * `TauCeti.transitionOfDetermining_eq_of_ne_zero`, `TauCeti.transitionOfDetermining_eq`: the
   identity expressing `P` by (3.7) using its function (3.11) and `q`, `r` taken from `P`.
 
@@ -148,7 +148,7 @@ theorem transitionOfDetermining_pos {K : Type*} [Field K] [LinearOrder K] [IsStr
 
 /-- For an eigenpair `Q r = q r` of `Q(x, y) = g(a, x, y) / g(a, a, y)` with `q ≠ 0` and `r`
 without zero entries, the transition matrix of (3.7) is stochastic: each row sums to `1`. -/
-theorem sum_transitionOfDetermining [Fintype E] {g : E → E → E → K} {a : E} {q : K}
+theorem sum_transitionOfDetermining_apply_eq_one [Fintype E] {g : E → E → E → K} {a : E} {q : K}
     (hq : q ≠ 0) {r : E → K} (hr : ∀ x, r x ≠ 0)
     (hQ : (Matrix.of fun x y ↦ g a x y / g a a y) *ᵥ r = q • r) (x : E) :
     ∑ y, transitionOfDetermining g a q r x y = 1 := by

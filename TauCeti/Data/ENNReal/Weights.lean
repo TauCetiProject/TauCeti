@@ -35,6 +35,10 @@ summing to one.  `TauCeti.exists_nat_weights_of_sum_eq_one` rounds every weight 
 `x₀` down to a multiple of `1 / M` and lets `x₀` absorb the slack; the rounded weights are then
 dominated away from `x₀` and lose less than `1 / M` each.
 
+On a finite configuration space `ι → S`, the single-site equations determine a weight vector
+uniquely when the shared single-site factors are nonzero. This gives uniqueness of a Gibbs
+specification with prescribed positive single-site kernels.
+
 ## Main results
 
 * `ENNReal.toReal_sub_add_toReal_sub` -- the excesses in both directions add up to the distance;
@@ -44,6 +48,8 @@ dominated away from `x₀` and lose less than `1 / M` each.
 * `TauCeti.le_of_sum_eq_of_forall_ne_le` -- an atom dominating everywhere else can only gain;
 * `TauCeti.add_sum_tsub_eq_of_forall_ne_le` -- it gains exactly the total excess;
 * `TauCeti.exists_nat_weights_of_sum_eq_one` -- rounding a weight vector to a common denominator.
+* `Function.eq_of_forall_eq_mul_of_update_eq` -- uniqueness of normalized weights satisfying
+  the single-site equations.
 -/
 
 public section
