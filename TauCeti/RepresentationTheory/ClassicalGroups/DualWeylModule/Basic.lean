@@ -591,6 +591,13 @@ theorem bideterminant_eq_prod_univ (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
     bideterminant R μ hμ T = ∏ j : Fin (μ.rowLen 0), columnMinor R μ hμ T j :=
   (Fin.prod_univ_eq_prod_range _ _).symm
 
+/-- The bideterminant of an empty Young diagram (`μ.colLen 0 = 0`) is `1`. -/
+theorem bideterminant_eq_one_of_colLen_eq_zero (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (h0 : μ.colLen 0 = 0) :
+    bideterminant R μ hμ T = 1 := by
+  rw [bideterminant, YoungDiagram.rowLen_eq_zero_iff.mpr h0.le, Finset.range_zero,
+    Finset.prod_empty]
+
 /-- **Bideterminants are dual Weyl vectors.** The bideterminant of a filling of a Young diagram
 `μ` lies in the dual Weyl module whose column degrees are the row lengths of `μ`. -/
 theorem bideterminant_mem_dualWeylModule (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
