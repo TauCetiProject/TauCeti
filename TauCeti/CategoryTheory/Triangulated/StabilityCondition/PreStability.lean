@@ -36,6 +36,9 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
 
 * `TauCeti.PreStabilityCondition.Z_ne_zero_of_mem`: the central charge of a nonzero object of a
   slice is nonzero.
+* `TauCeti.PreStabilityCondition.Z_eq_sum_factor`: `Z(v[E]) = Σᵢ Z(v[Aᵢ])` over the factors of any
+  Harder–Narasimhan filtration of `E`; `TauCeti.PreStabilityCondition.Z_shift`: a shift by `n`
+  multiplies the central charge by `(-1) ^ n`.
 * `TauCeti.PreStabilityCondition.mass_eq_sum_factor`: the mass is the sum of the norms of the
   central charges of the factors of any Harder–Narasimhan filtration of `E`, and
   `TauCeti.PreStabilityCondition.mass_eq_sum_factor_of_iso` of any object isomorphic to `E`.
@@ -94,6 +97,17 @@ theorem Z_ne_zero_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) (hE' : ¬ IsZero E)
   rw [h]
   exact mul_ne_zero (Complex.ofReal_ne_zero.2 hm.ne') (Complex.exp_ne_zero _)
 
+/-- The central charge of `E` is the sum of the central charges of the factors of any
+Harder–Narasimhan filtration of `E`, for any family of slices: `Z(v[E]) = Σᵢ Z(v[Aᵢ])`. -/
+theorem Z_eq_sum_factor {P : ℝ → ObjectProperty C} (F : HNFiltration P E) :
+    σ.Z (v (TriangulatedK0.of E)) = ∑ i, σ.Z (v (TriangulatedK0.of (F.factor i))) := by
+  simpa using congrArg (σ.Z.comp v) F.of_eq_sum_factor
+
+/-- The shift by `n` multiplies the central charge by the sign `(-1) ^ n`. -/
+theorem Z_shift (E : C) (n : ℤ) :
+    σ.Z (v (TriangulatedK0.of (E⟦n⟧))) = (n.negOnePow : ℤ) • σ.Z (v (TriangulatedK0.of E)) := by
+  rw [TriangulatedK0.of_shift, ← AddMonoidHom.comp_apply σ.Z v, map_zsmul, AddMonoidHom.comp_apply]
+
 /-- The mass of an object `E` for a pre-stability condition `σ`: the sum of the norms
 `|Z(v[Aᵢ])|` of the central charges of the Harder–Narasimhan factors `Aᵢ` of `E`
 (Bridgeland, the paragraph after Lemma 5.2). It is `0` for a zero object, which has no factor. -/
@@ -107,7 +121,7 @@ lemma mass_def (E : C) :
   (rfl)
 
 /-- The mass of `E` is the sum of the norms of the central charges of the factors of any
-Harder–Narasimhan filtration of an object isomorphic to `E`. -/
+Harder–Narasimhan filtration, for the slicing of `σ`, of an object isomorphic to `E`. -/
 theorem mass_eq_sum_factor_of_iso {X : C} (F : HNFiltration σ.slicing.P X) (e : X ≅ E) :
     σ.mass E = ∑ i, ‖σ.Z (v (TriangulatedK0.of (F.factor i)))‖ := by
   have hn := σ.slicing.n_eq_n F (σ.slicing.hnFiltration E) e
@@ -118,7 +132,7 @@ theorem mass_eq_sum_factor_of_iso {X : C} (F : HNFiltration σ.slicing.P X) (e :
   rw [TriangulatedK0.of_congr e', Slicing.hnFactor_def]
 
 /-- The mass of `E` is the sum of the norms of the central charges of the factors of any
-Harder–Narasimhan filtration of `E`. -/
+Harder–Narasimhan filtration of `E` for the slicing of `σ`. -/
 theorem mass_eq_sum_factor (F : HNFiltration σ.slicing.P E) :
     σ.mass E = ∑ i, ‖σ.Z (v (TriangulatedK0.of (F.factor i)))‖ :=
   σ.mass_eq_sum_factor_of_iso F (Iso.refl E)
@@ -130,8 +144,9 @@ theorem mass_congr (e : E ≅ E') : σ.mass E = σ.mass E' :=
 
 /-- The mass is nonnegative. -/
 @[simp]
-theorem mass_nonneg (E : C) : 0 ≤ σ.mass E :=
-  Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+theorem mass_nonneg (E : C) : 0 ≤ σ.mass E := by
+  rw [mass_def]
+  exact Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
 
 /-- A zero object has mass `0`. -/
 @[simp]
@@ -144,11 +159,12 @@ theorem mass_eq_zero_of_isZero (hE : IsZero E) : σ.mass E = 0 := by
 theorem mass_zero : σ.mass (0 : C) = 0 :=
   σ.mass_eq_zero_of_isZero (isZero_zero C)
 
-/-- A nonzero object has positive mass, and a zero object has mass `0`. -/
+/-- The mass is positive exactly on the nonzero objects. -/
 @[simp]
 theorem mass_pos_iff : 0 < σ.mass E ↔ ¬ IsZero E := by
   refine ⟨fun h hE ↦ h.ne' (σ.mass_eq_zero_of_isZero hE), fun hE ↦ ?_⟩
-  have : NeZero (σ.slicing.hnFiltration E).n := ⟨((σ.slicing.hnFiltration E).n_pos hE).ne'⟩
+  have := NeZero.of_pos ((σ.slicing.hnFiltration E).n_pos hE)
+  rw [mass_def]
   exact Finset.sum_pos (fun i _ ↦ norm_pos_iff.2 (σ.Z_ne_zero_of_mem (σ.slicing.mem_hnFactor i)
     (σ.slicing.not_isZero_hnFactor i))) Finset.univ_nonempty
 
@@ -160,9 +176,7 @@ theorem mass_eq_zero_iff : σ.mass E = 0 ↔ IsZero E := by
 /-- **The mass bounds the central charge** (Bridgeland, the paragraph after Lemma 5.2):
 `|Z(v[E])| ≤ σ.mass E`. -/
 theorem norm_Z_le_mass (E : C) : ‖σ.Z (v (TriangulatedK0.of E))‖ ≤ σ.mass E := by
-  let F := σ.slicing.hnFiltration E
-  rw [σ.mass_eq_sum_factor F, ← AddMonoidHom.comp_apply, F.of_eq_sum_factor, map_sum]
-  simp only [AddMonoidHom.comp_apply]
+  rw [σ.Z_eq_sum_factor (σ.slicing.hnFiltration E), σ.mass_eq_sum_factor (σ.slicing.hnFiltration E)]
   exact norm_sum_le _ _
 
 /-- The mass of an object of a slice `σ.slicing.P φ` is the norm of its central charge. -/
@@ -173,6 +187,8 @@ theorem mass_eq_norm_Z_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) :
   · rw [σ.mass_eq_sum_factor (HNFiltration.single hE hE'),
       Fintype.sum_equiv (finCongr (HNFiltration.single_n hE hE')) _
         (fun _ ↦ ‖σ.Z (v (TriangulatedK0.of E))‖) fun i ↦ by
+          -- `single` has `n := 1`, so `i : Fin (single hE hE').n` is an index of `Fin 1`, where
+          -- `single_factor` is stated
           rw [HNFiltration.single_factor hE hE' i],
       Fin.sum_univ_one]
 
@@ -183,10 +199,7 @@ theorem mass_shift (E : C) (n : ℤ) : σ.mass (E⟦n⟧) = σ.mass E := by
   rw [mass_def, mass_def]
   refine Fintype.sum_equiv (finCongr hn) _ _ fun i ↦ ?_
   obtain ⟨e⟩ := σ.slicing.nonempty_iso_hnFactor_shift n (i := finCongr hn i) (j := i) (by simp)
-  rw [TriangulatedK0.of_congr e, TriangulatedK0.of_shift]
-  -- the shift multiplies the class by the sign `(-1) ^ n`, a unit of `ℤ`, which keeps the norm
-  rw [← AddMonoidHom.comp_apply σ.Z v, map_zsmul, ← Units.smul_def, norm_units_zsmul,
-    AddMonoidHom.comp_apply]
+  rw [TriangulatedK0.of_congr e, σ.Z_shift, ← Units.smul_def, norm_units_zsmul]
 
 end PreStabilityCondition
 

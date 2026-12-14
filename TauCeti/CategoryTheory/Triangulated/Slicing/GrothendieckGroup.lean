@@ -39,7 +39,7 @@ map out of `K₀`, such as the class map `K₀ → Λ` of a pre-stability condit
 ## References
 
 * Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
-  Definition 3.3 and the paragraph after Lemma 5.2.
+  Definition 3.3, the paragraph after Lemma 5.2, and the proof of Proposition 8.1.
 -/
 
 public section
@@ -83,7 +83,7 @@ variable (s : Slicing C)
 
 /-- The classes in triangulated `K₀` of the semistable objects of a slicing, the nonzero objects
 of its slices, generate `K₀` as an additive monoid: every element of `K₀` is a finite sum of such
-classes. -/
+classes (Bridgeland, the proof of Proposition 8.1). -/
 theorem mclosure_semistable_eq_top :
     AddSubmonoid.closure {x : TriangulatedK0.{w} C |
       ∃ (φ : ℝ) (A : C), s.P φ A ∧ ¬ IsZero A ∧ TriangulatedK0.of A = x} = ⊤ := by
