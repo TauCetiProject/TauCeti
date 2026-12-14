@@ -67,14 +67,12 @@ theorem eLpNorm_integral_prod_left_le' [IsFiniteMeasure ν] (hp : 1 ≤ p) (f : 
 theorem MemLp.integral_prod_left [IsFiniteMeasure ν] (hp : 1 ≤ p)
     {f : α × β → E} (hf : MemLp f p (μ.prod ν)) :
     MemLp (fun x ↦ ∫ y, f (x, y) ∂ν) p μ := by
-  have hexp : 0 ≤ 1 - p.toReal⁻¹ := by
-    rcases eq_or_ne p ∞ with rfl | hp_top
-    · simp
-    · exact sub_nonneg.2 (inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hp_top hp))
-  exact (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr <|
-    (eLpNorm_integral_prod_left_le' hp f).trans_lt <|
-    ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg hexp (measure_ne_top ν Set.univ))
-      hf.eLpNorm_lt_top
+  have hfbind := hf
+  rw [Measure.prod_eq_of_sfinite] at hfbind
+  have havg := Measure.memLp_integral_bind (c := (ν Set.univ).toNNReal) hp
+    Measurable.map_prodMk_left.aemeasurable (.of_forall fun x ↦ by
+      rw [Measure.map_prodMk_univ, ENNReal.coe_toNNReal (measure_ne_top ν Set.univ)]) hfbind
+  exact (memLp_congr_ae (ae_integral_map_prodMk hf.aestronglyMeasurable)).1 havg
 
 variable [IsProbabilityMeasure ν]
 
