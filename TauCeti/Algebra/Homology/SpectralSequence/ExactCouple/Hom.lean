@@ -117,7 +117,6 @@ instance (f : X ⟶ Y) [IsIso f] (x : κ) : IsIso (f.homE x) :=
 
 /-- An isomorphism of exact couples, from isomorphisms of the components commuting with `i`, `j`
 and `k`. -/
-@[expose, simps]
 def isoMk (eD : ∀ x, X.D x ≅ Y.D x) (eE : ∀ x, X.E x ≅ Y.E x)
     (comm_i : ∀ ⦃x y : κ⦄ (h : x + a = y), (eD x).hom ≫ Y.i h = X.i h ≫ (eD y).hom := by
       cat_disch)
@@ -134,6 +133,31 @@ def isoMk (eD : ∀ x, X.D x ≅ Y.D x) (eE : ∀ x, X.E x ≅ Y.E x)
       comm_j x y h := by rw [Iso.inv_comp_eq, reassoc_of% comm_j, Iso.hom_inv_id, comp_id]
       comm_k x y h := by rw [Iso.inv_comp_eq, reassoc_of% comm_k, Iso.hom_inv_id, comp_id] }
 
+section isoMk
+
+variable (eD : ∀ x, X.D x ≅ Y.D x) (eE : ∀ x, X.E x ≅ Y.E x)
+  (comm_i : ∀ ⦃x y : κ⦄ (h : x + a = y), (eD x).hom ≫ Y.i h = X.i h ≫ (eD y).hom)
+  (comm_j : ∀ ⦃x y : κ⦄ (h : x + b = y), (eD x).hom ≫ Y.j h = X.j h ≫ (eE y).hom)
+  (comm_k : ∀ ⦃x y : κ⦄ (h : x + c = y), (eE x).hom ≫ Y.k h = X.k h ≫ (eD y).hom)
+
+@[simp]
+lemma isoMk_hom_homD (x : κ) : (isoMk eD eE comm_i comm_j comm_k).hom.homD x = (eD x).hom :=
+  (rfl)
+
+@[simp]
+lemma isoMk_hom_homE (x : κ) : (isoMk eD eE comm_i comm_j comm_k).hom.homE x = (eE x).hom :=
+  (rfl)
+
+@[simp]
+lemma isoMk_inv_homD (x : κ) : (isoMk eD eE comm_i comm_j comm_k).inv.homD x = (eD x).inv :=
+  (rfl)
+
+@[simp]
+lemma isoMk_inv_homE (x : κ) : (isoMk eD eE comm_i comm_j comm_k).inv.homE x = (eE x).inv :=
+  (rfl)
+
+end isoMk
+
 /-- A morphism of exact couples is an isomorphism when all its components are. -/
 lemma isIso_of_isIso (f : X ⟶ Y) [∀ x, IsIso (f.homD x)] [∀ x, IsIso (f.homE x)] : IsIso f :=
   (isoMk (fun x ↦ asIso (f.homD x)) (fun x ↦ asIso (f.homE x)) f.comm_i f.comm_j
@@ -144,13 +168,22 @@ lemma isIso_iff (f : X ⟶ Y) : IsIso f ↔ (∀ x, IsIso (f.homD x)) ∧ ∀ x,
   refine ⟨fun _ ↦ ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ ↦ isIso_of_isIso f⟩
 
 /-- The morphism `X.ofDegreeEq hb ⟶ Y.ofDegreeEq hb` with the same components as `f`. -/
-@[expose, simps]
 def ofDegreeEqMap (f : X ⟶ Y) {b' : κ} (hb : b = b') : X.ofDegreeEq hb ⟶ Y.ofDegreeEq hb where
   homD := f.homD
   homE := f.homE
   comm_i _ _ h := f.comm_i h
   comm_j _ _ _ := f.comm_j _
   comm_k _ _ h := f.comm_k h
+
+@[simp]
+lemma ofDegreeEqMap_homD (f : X ⟶ Y) {b' : κ} (hb : b = b') (x : κ) :
+    (ofDegreeEqMap f hb).homD x = f.homD x :=
+  (rfl)
+
+@[simp]
+lemma ofDegreeEqMap_homE (f : X ⟶ Y) {b' : κ} (hb : b = b') (x : κ) :
+    (ofDegreeEqMap f hb).homE x = f.homE x :=
+  (rfl)
 
 end HasZeroMorphisms
 
@@ -179,11 +212,22 @@ lemma toDerivedD_comp_derivedDMap (f : X ⟶ Y) ⦃x y : κ⦄ (h : x + a = y) :
 
 /-- The morphism `X.shortComplex y ⟶ Y.shortComplex y` of short complexes of differentials
 `d = j ∘ k` induced by a morphism of exact couples. -/
-@[expose, simps]
 def shortComplexMap (f : X ⟶ Y) (y : κ) : X.shortComplex y ⟶ Y.shortComplex y where
   τ₁ := f.homE _
   τ₂ := f.homE y
   τ₃ := f.homE _
+
+@[simp]
+lemma shortComplexMap_τ₁ (f : X ⟶ Y) (y : κ) : (shortComplexMap f y).τ₁ = f.homE (y - (c + b)) :=
+  (rfl)
+
+@[simp]
+lemma shortComplexMap_τ₂ (f : X ⟶ Y) (y : κ) : (shortComplexMap f y).τ₂ = f.homE y :=
+  (rfl)
+
+@[simp]
+lemma shortComplexMap_τ₃ (f : X ⟶ Y) (y : κ) : (shortComplexMap f y).τ₃ = f.homE (y + (c + b)) :=
+  (rfl)
 
 /-- The morphism `X.derivedE y ⟶ Y.derivedE y` of homologies of `d` induced by a morphism of
 exact couples. -/
@@ -218,13 +262,22 @@ lemma derivedEMap_comp_derivedK (f : X ⟶ Y) ⦃x y : κ⦄ (h : x + c = y) :
 
 /-- The morphism of derived couples induced by a morphism of exact couples: the restriction of
 `f.homD` to the images of `i`, and the map induced by `f.homE` on the homology of `d`. -/
-@[expose, simps]
 def derivedMap (f : X ⟶ Y) (b' : κ) (hb : b' + a = b) : X.derived b' hb ⟶ Y.derived b' hb where
   homD := derivedDMap f
   homE := derivedEMap f
   comm_i _ _ h := derivedDMap_comp_derivedI f h
   comm_j _ _ h := derivedDMap_comp_derivedJ f hb h
   comm_k _ _ h := derivedEMap_comp_derivedK f h
+
+@[simp]
+lemma derivedMap_homD (f : X ⟶ Y) (b' : κ) (hb : b' + a = b) (y : κ) :
+    (derivedMap f b' hb).homD y = derivedDMap f y :=
+  (rfl)
+
+@[simp]
+lemma derivedMap_homE (f : X ⟶ Y) (b' : κ) (hb : b' + a = b) (y : κ) :
+    (derivedMap f b' hb).homE y = derivedEMap f y :=
+  (rfl)
 
 @[simp]
 lemma derivedDMap_id (y : κ) : derivedDMap (𝟙 X) y = 𝟙 _ := by
@@ -328,13 +381,17 @@ def iterateFunctor (n : ℕ) : ExactCouple C a b c ⥤ ExactCouple C a (b - n �
 
 /-- The morphism of complexes `X.eComplex v hv ⟶ Y.eComplex v hv` of differentials `d` induced by
 a morphism of exact couples. -/
-@[expose, simps]
 def eComplexMap (f : X ⟶ Y) (v : κ) (hv : c + b = v) : X.eComplex v hv ⟶ Y.eComplex v hv where
   f := f.homE
   comm' x y h := by
     have h' : x + c + b = y := by rw [add_assoc, hv]; exact h
     rw [X.eComplex_d v hv h h', Y.eComplex_d v hv h h']
     exact f.comm_d h'
+
+@[simp]
+lemma eComplexMap_f (f : X ⟶ Y) (v : κ) (hv : c + b = v) (x : κ) :
+    (eComplexMap f v hv).f x = f.homE x :=
+  (rfl)
 
 /-- The map from the cycles of `TauCeti.ExactCouple.eComplex` to the cycles of
 `TauCeti.ExactCouple.shortComplex` commutes with the maps induced by a morphism of exact couples. -/
