@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Parallelizable
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Codisc
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Legendre.Metric
-import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
-import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
 
 /-!
 # One-forms of length one, and their graphs in shells of covectors
@@ -26,7 +24,7 @@ bundle projection restricted to the graph is the identity of `M`
 An odd-dimensional sphere `S²ᵏ⁺¹` carries such a vector field: an orthogonal complex structure `J`
 of the ambient space `ℝ²ᵏ⁺²` turns every point `x` of the sphere by a right angle, so `x ↦ J x` is a
 tangent field of length one (`ContinuousLinearMap.sphereSkewField`,
-`TauCeti.CotangentBundle.exists_contMDiff_sphere_ne_zero`). So the round odd spheres have smooth
+`TauCeti.exists_contMDiff_sphere_ne_zero`). So the round odd spheres have smooth
 one-forms of length one (`TauCeti.CotangentBundle.exists_contMDiff_sphere_norm_eq_one`).
 
 Theorem A of Barraud, Damian, Humilière and Oancea asks for a domain of `T*Q` containing the
@@ -42,8 +40,6 @@ shells is treated in `TauCeti.Geometry.Symplectic.Cotangent.Bundle.Shell`.
   nowhere gives a smooth one-form of length one.
 * `TauCeti.CotangentBundle.exists_graph_mem_shell`: on such a manifold every shell
   `{a < ‖p‖ < b}`, `a < 1 < b`, of the cotangent bundle contains the graph of a smooth one-form.
-* `TauCeti.CotangentBundle.exists_contMDiff_sphere_ne_zero`: the round odd-dimensional spheres
-  carry smooth tangent vector fields that vanish nowhere.
 * `TauCeti.CotangentBundle.exists_contMDiff_sphere_norm_eq_one`: the round odd-dimensional spheres
   carry smooth one-forms of length one.
 * `TauCeti.CotangentBundle.exists_sphere_graph_mem_shell`: every shell `{a < ‖p‖ < b}`,
@@ -126,32 +122,6 @@ section Sphere
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   [Fact (finrank ℝ E = n + 1)]
 
-/-- **The round odd-dimensional spheres carry vector fields that vanish nowhere.** On the unit
-sphere `S²ᵏ⁺¹` of a real inner product space of even dimension, the field `x ↦ J x`, for an
-orthogonal complex structure `J` of the ambient space, is a smooth tangent field with no zero. -/
-theorem exists_contMDiff_sphere_ne_zero (hn : Odd n) :
-    ∃ v : (x : sphere (0 : E) 1) → TangentSpace (𝓡 n) x,
-      ContMDiff (𝓡 n) (𝓡 n).tangent ∞
-        (fun x ↦ (⟨x, v x⟩ : TangentBundle (𝓡 n) (sphere (0 : E) 1))) ∧ ∀ x, v x ≠ 0 := by
-  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  have hE : Even (finrank ℝ E) := by
-    rw [(Fact.out : finrank ℝ E = n + 1)]
-    exact hn.add_one
-  obtain ⟨J, hJ⟩ := AlmostComplexStructure.exists_forall_norm_apply_eq hE
-  -- A norm-preserving `J` preserves inner products, hence is skew-symmetric since `J² = -1`.
-  have hJi (v w : E) : ⟪J v, J w⟫_ℝ = ⟪v, w⟫_ℝ :=
-    (LinearIsometry.mk J.toLinearMap hJ).inner_map_map v w
-  let L : E →L[ℝ] E := LinearMap.toContinuousLinearMap J.toLinearMap
-  have hLJ (v : E) : L v = J v := by
-    rw [LinearMap.coe_toContinuousLinearMap']
-  have hL (v w : E) : ⟪L v, w⟫_ℝ = -⟪v, L w⟫_ℝ := by
-    rw [hLJ, hLJ, AlmostComplexStructure.inner_apply_left_eq_neg_swap hJi, real_inner_comm]
-  -- The field `x ↦ J x` has the length `‖J x‖ = ‖x‖ = 1` of the ambient vector.
-  refine ⟨_, L.contMDiff_sphereSkewField hL, fun x hx ↦ ?_⟩
-  have h := L.norm_sphereSkewField (n := n) hL x
-  rw [hx, norm_zero, hLJ, hJ, norm_eq_of_mem_sphere] at h
-  exact zero_ne_one h
-
 /-- **The round odd-dimensional spheres carry one-forms of length one.** On the unit sphere
 `S²ᵏ⁺¹` of a real inner product space of even dimension, with its round metric, some smooth
 one-form has length one at every point. -/
@@ -161,7 +131,7 @@ theorem exists_contMDiff_sphere_norm_eq_one (hn : Odd n) :
         (fun x ↦ TotalSpace.mk' (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) x (σ x)) ∧
         ∀ x, ‖σ x‖ = 1 :=
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  have ⟨_, hv, hv₀⟩ := exists_contMDiff_sphere_ne_zero (E := E) hn
+  have ⟨_, hv, hv₀⟩ := exists_contMDiff_sphere_ne_zero (E := E) ∞ hn
   exists_contMDiff_norm_eq_one hv hv₀
 
 /-- **Shells of covectors over an odd sphere contain the graph of a one-form.** In the cotangent
@@ -178,7 +148,7 @@ theorem exists_sphere_graph_mem_shell (hn : Odd n) {a b : ℝ} (ha : a < 1) (hb 
         ContinuousMap.id _ ∧
       ∀ x, a < ‖(φ x).snd‖ ∧ ‖(φ x).snd‖ < b :=
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  have ⟨_, hv, hv₀⟩ := exists_contMDiff_sphere_ne_zero (E := E) hn
+  have ⟨_, hv, hv₀⟩ := exists_contMDiff_sphere_ne_zero (E := E) ∞ hn
   exists_graph_mem_shell hv hv₀ ha hb
 
 end Sphere
