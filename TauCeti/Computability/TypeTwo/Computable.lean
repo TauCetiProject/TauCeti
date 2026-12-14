@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.Computability.TypeTwo.Basic
-import TauCeti.Computability.SingleOracle.Evaln
+import TauCeti.Computability.SingleOracle.FiniteUse
 import TauCeti.Computability.SingleOracle.Substitution.Basic
 
 /-!
@@ -32,8 +32,6 @@ address `2 z + 1`, which reads the input inside the join.
 
 ## Main statements
 
-* `TauCeti.TypeTwo.exists_cylinder_mem_eval`: finite use, a halting run on a total oracle keeps
-  its output on a cylinder around that oracle.
 * `TauCeti.TypeTwo.exists_forall_computesIn_id`: one program computes the identity relative to
   every advice.
 * `TauCeti.TypeTwo.Type2Computable.type2ComputableIn`: relativization, a Type-2 computable map is
@@ -45,8 +43,6 @@ address `2 z + 1`, which reads the input inside the join.
 
 * Y. N. Moschovakis, *Descriptive Set Theory*, second edition, Mathematical Surveys and
   Monographs 155, American Mathematical Society, 2009, Exercise 3D.21.
-* R. I. Soare, *Recursively Enumerable Sets and Degrees*, Springer, 1987, the use principle
-  III.1.9.
 * C. Freer, `computable-analysis`, commit `8e75bb7`,
   <https://github.com/cameronfreer/computable-analysis/tree/8e75bb7b52>,
   `ComputableAnalysis/TypeTwo/Continuity.lean`: related work with its own oracle programs,
@@ -92,22 +88,6 @@ theorem type2Computable_iff {F : (ℕ → ℕ) → ℕ → ℕ} :
       ∃ e : Code, ∀ (x : ℕ → ℕ) n, Code.eval (x : ℕ →. ℕ) e n = Part.some (F x n) :=
   Iff.rfl
 
-/-- **Finite use.** A halting run on a total oracle `O` keeps its output on every oracle that
-agrees with `O` on a long enough prefix. -/
-theorem exists_cylinder_mem_eval {O : ℕ → ℕ} {e : Code} {n y : ℕ}
-    (h : y ∈ Code.eval (O : ℕ →. ℕ) e n) :
-    ∃ m, ∀ O' ∈ PiNat.cylinder O m, y ∈ Code.eval (O' : ℕ →. ℕ) e n := by
-  obtain ⟨k, d, hd, rfl⟩ :=
-    Code.exists_evaln_eq_some_of_mem_eval (σ := fun z => some (O z))
-      (fun z y hy => by simp [Part.mem_some_iff.1 hy]) h
-  refine ⟨d.use, fun O' hO' => ?_⟩
-  have hd' : Code.evaln (fun z => some (O' z)) k e n = some d :=
-    Code.evaln_eq_some_of_eqOn hd fun z hz => by
-      simp [(PiNat.mem_cylinder_iff.1 hO' z (Set.mem_Iio.1 hz)).symm]
-  exact Code.evaln_sound hd' fun z _ w hw => by
-    simp only [Option.some.injEq] at hw
-    simp [PFun.coe_val, hw]
-
 /-- One program computes the identity relative to every advice: on the input `n` it reads the
 join at the odd address `2 n + 1`, which holds the input entry `x n`. -/
 theorem exists_forall_computesIn_id : ∃ e : Code, ∀ p, ComputesIn p e fun x => x := by
@@ -136,7 +116,7 @@ theorem Type2ComputableIn.continuous {p : ℕ → ℕ} {F : (ℕ → ℕ) → �
   obtain ⟨e, he⟩ := type2ComputableIn_iff.1 hF
   rw [computesIn_iff] at he
   refine continuous_iff_forall_exists_cylinder.2 fun x n => ?_
-  obtain ⟨m, hm⟩ := exists_cylinder_mem_eval (O := join p x) (e := e) (n := n)
+  obtain ⟨m, hm⟩ := Code.exists_cylinder_mem_eval (O := join p x) (e := e) (n := n)
     (by rw [he x n]; exact Part.mem_some _)
   refine ⟨m, fun y hy => ?_⟩
   have := hm (join p y) (PiNat.cylinder_anti _ (by omega) (join_mem_cylinder hy))
