@@ -45,8 +45,9 @@ apply to any model of the Galois groups.
   representation with Jordan–Hölder characters `χ₁, χ₂` and `ω` the mod `p` cyclotomic
   character: the pair `{χ₁, χ₂}` is not of the form `{χ, χ ω}`
   (`MonoidHom.localExclusion_iff_not_exists`). For `ω = 1` it is the distinctness `χ₁ ≠ χ₂` of
-  the two characters (`MonoidHom.localExclusion_one_iff`), the condition (dist) of Skinner–Urban
-  and the scalar exclusion of a reducible local representation.
+  the two characters (`MonoidHom.localExclusion_one_iff`), the condition (dist) of Skinner–Urban;
+  distinct Jordan–Hölder characters imply that the local representation is not scalar, though a
+  non-split extension of a character by itself is not scalar either.
 
 Irreducibility of `ρ₀` is Mathlib's `Representation.IsIrreducible`, and ramification of a global
 Galois representation at a finite place is the negation of
@@ -185,10 +186,14 @@ theorem fwAuxiliaryCondition_prod_ofLinearCharacter_iff {k : Type*} [Field k]
     ((ofLinearCharacter χ₁).prod (ofLinearCharacter χ₂)).FWAuxiliaryCondition D I ↔
       Xor (I ≤ χ₁.ker) (I ≤ χ₂.ker) ∧ ¬ D ≤ χ₁.ker ∧ ¬ D ≤ χ₂.ker := by
   classical
-  rw [fwAuxiliaryCondition_iff, prod_comp, prod_comp, invariants_prod, invariants_prod,
-    Submodule.prod_eq_bot_iff, invariants_ofLinearCharacter_comp_subtype_eq_bot_iff,
-    invariants_ofLinearCharacter_comp_subtype_eq_bot_iff, (Submodule.prodEquiv _ _).finrank_eq,
-    Module.finrank_prod, finrank_invariants_ofLinearCharacter_comp_subtype,
+  -- The dimension of the `I`-invariants of the sum is the sum of the dimensions; this is a
+  -- rewrite inside the type argument of `finrank`, which `simp` does not reach.
+  have hI : finrank k (invariants (((ofLinearCharacter χ₁).prod (ofLinearCharacter χ₂)).comp
+      I.subtype)) = finrank k (invariants ((ofLinearCharacter χ₁).comp I.subtype)) +
+        finrank k (invariants ((ofLinearCharacter χ₂).comp I.subtype)) := by
+    rw [prod_comp, invariants_prod, (Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod]
+  simp only [fwAuxiliaryCondition_iff, hI, prod_comp, invariants_prod, Submodule.prod_eq_bot_iff,
+    invariants_ofLinearCharacter_comp_subtype_eq_bot_iff,
     finrank_invariants_ofLinearCharacter_comp_subtype]
   by_cases h₁ : I ≤ χ₁.ker <;> by_cases h₂ : I ≤ χ₂.ker <;> simp [h₁, h₂, Xor]
 
@@ -216,7 +221,11 @@ namespace MonoidHom
 
 section LocalExclusion
 
-variable {D M : Type*} [MulOneClass D] [CommMonoid M]
+variable {D M : Type*} [MulOneClass D]
+
+section CommMonoid
+
+variable [CommMonoid M]
 
 /-- The **local exclusion** condition on two characters `χ₁, χ₂` of a group `D`,
 relative to a character `ω` (in the application, the Jordan–Hölder characters of the residual
@@ -251,11 +260,16 @@ theorem localExclusion_one_iff {χ₁ χ₂ : D →* M} : χ₁.LocalExclusion �
 theorem not_localExclusion_mul (χ ω : D →* M) : ¬ χ.LocalExclusion (χ * ω) ω :=
   fun h ↦ h.1 rfl
 
+end CommMonoid
+
 /-- The pair `{1, ω²}` satisfies local exclusion relative to `ω` exactly when `ω` has order
 neither one nor three; for instance for the tautological character of `𝔽₇ˣ`, of order six. -/
-theorem localExclusion_one_pow_two_iff {D M : Type*} [Group D] [CommGroup M] (ω : D →* M) :
+theorem localExclusion_one_pow_two_iff [CommGroup M] (ω : D →* M) :
     (1 : D →* M).LocalExclusion (ω ^ 2) ω ↔ ω ≠ 1 ∧ ω ^ 3 ≠ 1 := by
-  rw [localExclusion_iff, one_mul, pow_two, Ne, mul_eq_left, ← pow_two, ← pow_succ, ne_comm]
+  -- `ω² = ω` exactly when `ω = 1`, and `ω² ω = ω³`.
+  have h₁ : ω ^ 2 = ω ↔ ω = 1 := by rw [pow_two, mul_eq_left]
+  have h₂ : ω ^ 2 * ω = ω ^ 3 := (pow_succ ω 2).symm
+  simp only [localExclusion_iff, one_mul, ne_eq, h₁, h₂, eq_comm (a := (1 : D →* M))]
 
 end LocalExclusion
 
