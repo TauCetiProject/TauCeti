@@ -37,14 +37,17 @@ and hence a smooth underlying representation (`TauCeti.ContinuousRep.isOpen_stab
 continuous (`ContinuousConstSMul Gᵐᵒᵖ G`), smoothness conversely promotes an algebraic
 representation on a discrete module to a `ContinuousRep` (`TauCeti.ContinuousRep.ofIsSmooth`).
 
+Equivariance under an open subgroup `H ≤ Γ` also implies continuity
+(`TauCeti.ContinuousRep.continuous_uncurry_of_apply_mul`,
+`TauCeti.ContinuousRep.continuous_of_apply_mul`), which is how
+`TauCeti.ContinuousRep.ofEqOnOpenSubgroup` promotes an algebraic representation on a module
+carrying its `A`-module topology to a `ContinuousRep` once it agrees with a `ContinuousRep` on `H`.
+
 ## Main definitions
 
 * `TauCeti.ContinuousRep.ofOrbitOfSpanEqTop`, `TauCeti.ContinuousRep.ofOrbit`,
   `TauCeti.ContinuousRep.ofMatrixCoeff`, `TauCeti.ContinuousRep.ofToMatrix`: constructors for
   `ContinuousRep` on modules carrying their module topology.
-* `TauCeti.ContinuousRep.continuous_uncurry_of_apply_mul`,
-  `TauCeti.ContinuousRep.continuous_of_apply_mul`: continuity of functions equivariant under an
-  open subgroup.
 * `TauCeti.ContinuousRep.ofEqOnOpenSubgroup`: promotes an algebraic representation on a module
   carrying its `A`-module topology to a `ContinuousRep` when its restriction to an open subgroup
   agrees with a `ContinuousRep`.
@@ -60,6 +63,9 @@ representation on a discrete module to a `ContinuousRep` (`TauCeti.ContinuousRep
   continuous when `M` carries its module topology.
 * `TauCeti.ContinuousRep.isSmooth_toRepresentation_of_discrete`: on a discrete carrier, the
   underlying algebraic representation of a `ContinuousRep` of a group is smooth.
+* `TauCeti.ContinuousRep.continuous_uncurry_of_apply_mul`,
+  `TauCeti.ContinuousRep.continuous_of_apply_mul`: continuity of functions equivariant under an
+  open subgroup.
 
 ## References
 
