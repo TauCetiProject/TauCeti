@@ -5,17 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Constructions
-public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Group.Units.ContinuousInv
 
 /-!
 # Continuity of the inverse transpose of invertible matrices
 
 Let `R` be a commutative semiring with a topology, and give `GL n R` the topology of the units of
-`M_n(R)`. The inverse transpose `g ↦ (g⁻¹)ᵀ` of `GL n R` is continuous. A map into units is
-continuous when it and its pointwise inverse are, and the inverse of `(g⁻¹)ᵀ` is `gᵀ`; both are
-transposes of the matrices of a unit or of its inverse, which depend continuously on the unit.
+`M_n(R)`. The inverse transpose `g ↦ (g⁻¹)ᵀ` of `GL n R` is continuous. It is a homomorphism out
+of a group with continuous inversion (`Units.instContinuousInv`), so by
+`MonoidHom.continuous_iff_continuous_val` it suffices that the matrix `(g⁻¹)ᵀ` depends continuously
+on `g`, which holds because the matrix of `g⁻¹` does.
 
 ## Main results
 
@@ -32,11 +33,8 @@ variable {R n : Type*} [CommSemiring R] [TopologicalSpace R] [Fintype n] [Decida
 /-- The inverse transpose `g ↦ (g⁻¹)ᵀ` of invertible matrices is continuous. -/
 @[continuity, fun_prop]
 theorem continuous_inverseTranspose : Continuous (inverseTranspose : GL n R ≃* GL n R) := by
-  -- The inverse of `(g⁻¹)ᵀ` is `gᵀ`.
-  refine Units.continuous_iff.2 ⟨?_, ?_⟩
-  · simp only [Function.comp_def, coe_inverseTranspose]
-    exact Units.continuous_coe_inv.matrix_transpose
-  · simp only [← map_inv, coe_inverseTranspose, inv_inv]
-    exact Units.continuous_val.matrix_transpose
+  refine (MonoidHom.continuous_iff_continuous_val inverseTranspose.toMonoidHom).2 ?_
+  simp only [MulEquiv.coe_toMonoidHom, coe_inverseTranspose]
+  exact Units.continuous_coe_inv.matrix_transpose
 
 end Matrix.GeneralLinearGroup

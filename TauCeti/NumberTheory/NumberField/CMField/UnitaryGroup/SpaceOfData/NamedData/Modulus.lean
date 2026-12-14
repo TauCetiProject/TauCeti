@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ConjFreeModulus
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.PointMass
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Residue
 
 /-!
 # Data modulo an ideal
@@ -32,6 +32,8 @@ linear.
 * `TauCeti.WeilData.modDatum_add_left`, `TauCeti.WeilData.modDatum_smul_left`,
   `TauCeti.WeilData.modDatum_add_right`, `TauCeti.WeilData.modDatum_smul_right`: the datum modulo
   `𝔪` is complex bilinear in `(Ψ, v)`.
+* `TauCeti.WeilData.modDatum_zero_left`, `TauCeti.WeilData.modDatum_zero_right`: the datum
+  modulo `𝔪` vanishes when `Ψ` or `v` does.
 
 ## Attribution
 
@@ -114,5 +116,19 @@ theorem modDatum_smul_right (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ complete
     (c : ℂ) (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
     W.modDatum h𝔪 Ψ (c • v) = c • W.modDatum h𝔪 Ψ v := by
   rw [modDatum_def, modDatum_def, map_smul, smul_apply]
+
+/-- The datum modulo `𝔪` of the zero function of residues is zero. -/
+@[simp]
+theorem modDatum_zero_left (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
+    W.modDatum h𝔪 (0 : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) v =
+      0 := by
+  simpa using W.modDatum_smul_left h𝔪 0 0 v
+
+/-- The datum modulo `𝔪` of the zero Fock vector is zero. -/
+@[simp]
+theorem modDatum_zero_right
+    (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) :
+    W.modDatum (ε := ε) h𝔪 Ψ 0 = 0 := by
+  simpa using W.modDatum_smul_right (ε := ε) h𝔪 Ψ 0 0
 
 end TauCeti.WeilData

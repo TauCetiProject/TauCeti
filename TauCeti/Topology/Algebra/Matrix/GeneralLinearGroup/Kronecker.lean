@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Group.Units.ContinuousInv
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -15,9 +16,10 @@ import TauCeti.Topology.Instances.Matrix
 
 Let `R` be a commutative semiring with a topology in which multiplication is continuous, and give
 `GL n R` the topology of the units of `M_n(R)`. The Kronecker product
-`GL m R × GL n R → GL (m × n) R` is continuous. A map into units is continuous when it and its
-pointwise inverse are, and the inverse of `A ⊗ B` is `A⁻¹ ⊗ B⁻¹`, continuous in the matrices of
-the units and of their inverses.
+`GL m R × GL n R → GL (m × n) R` is continuous. It is a homomorphism out of a group with
+continuous inversion (`Units.instContinuousInv`), so by `MonoidHom.continuous_iff_continuous_val`
+it suffices that the matrix `A ⊗ B` depends continuously on `(A, B)`, which holds because
+multiplication on `R` is continuous.
 
 ## Main results
 
@@ -38,13 +40,9 @@ variable {R m n : Type*} [CommSemiring R] [TopologicalSpace R] [Fintype m] [Fint
 @[continuity, fun_prop]
 theorem continuous_kroneckerHom [ContinuousMul R] :
     Continuous (kroneckerHom : GL m R × GL n R →* GL (m × n) R) := by
-  -- The inverse of `A ⊗ B` is `A⁻¹ ⊗ B⁻¹`.
-  refine Units.continuous_iff.2 ⟨?_, ?_⟩
-  · simp only [Function.comp_def, coe_kroneckerHom]
-    exact (Units.continuous_val.comp continuous_fst).matrix_kronecker
-      (Units.continuous_val.comp continuous_snd)
-  · simp only [← map_inv, Prod.fst_inv, Prod.snd_inv, coe_kroneckerHom]
-    exact (Units.continuous_coe_inv.comp continuous_fst).matrix_kronecker
-      (Units.continuous_coe_inv.comp continuous_snd)
+  refine (MonoidHom.continuous_iff_continuous_val kroneckerHom).2 ?_
+  simp only [coe_kroneckerHom]
+  exact (Units.continuous_val.comp continuous_fst).matrix_kronecker
+    (Units.continuous_val.comp continuous_snd)
 
 end Matrix.GeneralLinearGroup
