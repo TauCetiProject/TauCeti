@@ -28,7 +28,8 @@ subgroup, `Subgroup.measurePreserving_quotient_mk_cutoffMeasure`). Write
 `(F ⋆ x) y = ∫ a, x a⁻¹ • F (y * a) ∂μ`. For bounded strongly measurable `ν`-integrable `F` with
 `F (h • y) = c h • F y`, `‖c h‖ = 1` and `F ⋆ ψ = F`, the right translates of `F` have inner
 products `ψ (a⁻¹ * b) / ψ 1 * ∫ ‖F‖² ∂ν` in `L²(ν)`, and Schur's bound
-(`TauCeti.IsIdempotentKernel.eNorm_integral_smul_sq_le`) for them bounds `(F ⋆ x) ⋆ ž` in `L²(ν)`.
+(`TauCeti.IsIdempotentKernel.eNorm_integral_smul_sq_le`) for them bounds
+`(F ⋆ x) ⋆ z (·⁻¹)` in `L²(ν)`.
 
 ## Main results
 
@@ -216,7 +217,7 @@ theorem integral_cutoffMeasure_inner_mul_right_eq (hψ : IsIdempotentKernel ψ �
 
 omit [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop] in
 /-- For `w a` in `L²(ν)` representing `F (· * a)` with `⟪w a, w b⟫ = ψ (a⁻¹ * b) / ψ 1 * q`, the
-function `Φ = (F ⋆ x) ⋆ ž` is in `L²(ν)` and `⟪Φ, Φ⟫ = ⟪Φ, ∫ b, z b • (w ⋆ x) b⟫`. -/
+function `Φ = (F ⋆ x) ⋆ z (·⁻¹)` is in `L²(ν)` and `⟪Φ, Φ⟫ = ⟪Φ, ∫ b, z b • (w ⋆ x) b⟫`. -/
 private theorem exists_memLp_inner_eq (hψ : IsIdempotentKernel ψ μ) {C : ℝ}
     (hFb : ∀ y, ‖F y‖ ≤ C) (hx : Integrable x μ) (hxψ : ∀ y, ∫ a, x a⁻¹ * ψ (y * a) ∂μ = x y)
     {z : G → ℂ} (hz : Integrable z μ) {w : G → Lp E 2 (ρ.cutoffMeasure μ)}
@@ -224,7 +225,7 @@ private theorem exists_memLp_inner_eq (hψ : IsIdempotentKernel ψ μ) {C : ℝ}
     (hw : ∀ a b, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / ψ 1 * q) :
     ∃ hΦ : MemLp (fun y => ∫ b, z b • ∫ a, x a⁻¹ • F (y * b * a) ∂μ ∂μ) 2 (ρ.cutoffMeasure μ),
       ⟪hΦ.toLp _, hΦ.toLp _⟫_ℂ = ⟪hΦ.toLp _, ∫ b, z b • ∫ a, x a⁻¹ • w (b * a) ∂μ ∂μ⟫_ℂ := by
-  -- `Ψ = F ⋆ x` and `Φ = Ψ ⋆ ž` are bounded, strongly measurable and `ν`-integrable, and two
+  -- `Ψ = F ⋆ x` and `Φ = Ψ ⋆ z (·⁻¹)` are bounded, strongly measurable and `ν`-integrable, and two
   -- applications of the Fubini lemma compute `⟪Φ, Φ⟫`.
   set Ψ : G → E := fun y => ∫ a, x a⁻¹ • F (y * a) ∂μ
   have hΨm : StronglyMeasurable Ψ := StronglyMeasurable.integral_prod_right'
@@ -267,8 +268,8 @@ private theorem exists_memLp_inner_eq (hψ : IsIdempotentKernel ψ μ) {C : ℝ}
 
 /-- **Schur's bound in `L²(H \ G)`.** For `ν`, `ψ` and `F` as in
 `TauCeti.IsIdempotentKernel.integral_cutoffMeasure_inner_mul_right_eq`, `x` integrable with
-`ψ ⋆ x = x` and `z` integrable, `((F ⋆ x) ⋆ ž) y = ∫ b, z b • ∫ a, x a⁻¹ • F (y * b * a)` has
-`∫⁻ ‖((F ⋆ x) ⋆ ž) y‖ₑ² ∂ν ≤ ∫ ‖x‖² / ‖ψ 1‖ * (‖ψ 1‖⁻¹ * ∫⁻ ‖F‖ₑ² ∂ν) * ∫⁻ ‖z‖ₑ² ∂μ`. -/
+`ψ ⋆ x = x` and `z` integrable, `((F ⋆ x) ⋆ z (·⁻¹)) y = ∫ b, z b • ∫ a, x a⁻¹ • F (y * b * a)` has
+`∫⁻ ‖((F ⋆ x) ⋆ z (·⁻¹)) y‖ₑ² ∂ν ≤ ∫ ‖x‖² / ‖ψ 1‖ * (‖ψ 1‖⁻¹ * ∫⁻ ‖F‖ₑ² ∂ν) * ∫⁻ ‖z‖ₑ² ∂μ`. -/
 theorem lintegral_cutoffMeasure_eNorm_sq_le (hψ : IsIdempotentKernel ψ μ) {C : ℝ}
     (hFb : ∀ y, ‖F y‖ ≤ C) (hFψ : ∀ y, ∫ a, ψ a⁻¹ • F (y * a) ∂μ = F y) (hx : Integrable x μ)
     (hxψ : ∀ y, ∫ a, x a⁻¹ * ψ (y * a) ∂μ = x y) {z : G → ℂ} (hz : Integrable z μ) :
