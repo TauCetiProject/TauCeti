@@ -131,18 +131,26 @@ theorem isStronglyLumpable_iff [Countable T] [MeasurableSingletonClass T]
     rw [Measure.map_apply hf (measurableSet_singleton t)] at h1 h2
     rw [h1, hfx, ← h2]
   · intro hblock
-    let κ' : Kernel T T := Kernel.ofFunOfCountable fun t ↦
-      if h : ∃ x, f x = t then (κ h.choose).map f else Measure.dirac t
+    have hfac : Function.FactorsThrough (fun x ↦ (κ x).map f) f := fun x x' hfx ↦ by
+      refine Measure.ext_of_singleton fun t ↦ ?_
+      rw [Measure.map_apply hf (measurableSet_singleton t),
+        Measure.map_apply hf (measurableSet_singleton t)]
+      exact hblock x x' hfx t
+    let κ' : Kernel T T :=
+      Kernel.ofFunOfCountable (Function.extend f (fun x ↦ (κ x).map f) Measure.dirac)
     have hκ'_apply (t : T) :
-        κ' t = if h : ∃ x, f x = t then (κ h.choose).map f else Measure.dirac t := by
+        κ' t = Function.extend f (fun x ↦ (κ x).map f) Measure.dirac t := by
       simp [κ', Kernel.ofFunOfCountable]
     have : IsMarkovKernel κ' := ⟨fun t ↦ by
       rw [hκ'_apply]
-      split_ifs <;> infer_instance⟩
+      by_cases h : ∃ x, f x = t
+      · obtain ⟨x, rfl⟩ := h
+        rw [hfac.extend_apply]
+        infer_instance
+      · rw [Function.extend_apply' _ _ _ h]
+        infer_instance⟩
     have hlump : κ.IsLumping f κ' := fun x t ↦ by
-      have hex : ∃ y, f y = f x := ⟨x, rfl⟩
-      rw [hκ'_apply, dite_eq_left hex, Measure.map_apply hf (measurableSet_singleton t)]
-      exact hblock x hex.choose hex.choose_spec.symm t
+      rw [hκ'_apply, hfac.extend_apply, Measure.map_apply hf (measurableSet_singleton t)]
     exact ⟨κ', inferInstance, fun ν _ ↦ hlump.map_markovChainLaw hf ν⟩
 
 end Basic
