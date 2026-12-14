@@ -284,9 +284,8 @@ section MapOfLE
 
 variable {G : Type*} [Group G] [TopologicalSpace G] {U V : Subgroup G} [U.Normal] [V.Normal]
 
-/-- The quotient homomorphism `G ⧸ V →* G ⧸ U` for normal subgroups `V ≤ U` of a topological
-group is continuous: it is the map of quotients induced by the identity of `G` (`mapOfLE_eq_map`),
-so this is `QuotientGroup.continuous_map`. -/
+/-- The quotient homomorphism `G ⧸ V →* G ⧸ U` for normal subgroups `V ≤ U` is continuous for
+the quotient topologies. No continuity of the group operations is needed. -/
 theorem continuous_mapOfLE (hVU : V ≤ U) : Continuous (mapOfLE hVU) := by
   rw [mapOfLE_eq_map]
   exact _root_.QuotientGroup.continuous_map V U (.id G) continuous_id _
