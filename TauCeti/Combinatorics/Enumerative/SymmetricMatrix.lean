@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.TwoLineArray
 public import TauCeti.RingTheory.MvPowerSeries.Inverse
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # The generating function of symmetric matrices of natural numbers
@@ -72,6 +73,14 @@ private theorem symmPos_self (i : σ) : symmPos i i = .inl i := by
 private theorem symmPos_of_lt {i j : σ} (h : i < j) : symmPos i j = .inr ⟨(i, j), h⟩ := by
   simp [symmPos, h.ne, min_eq_left h.le, max_eq_right h.le]
 
+/-- The entry at `(i, j)` of the symmetric matrix with free parameters `m` is `m (symmPos i j)`. -/
+private theorem coe_isSymmDiagUpperEquiv_symm_apply (m : σ ⊕ {p : σ × σ // p.1 < p.2} → ℕ)
+    (i j : σ) : ((Matrix.isSymmDiagUpperEquiv ℕ σ).symm m).val i j = m (symmPos i j) := by
+  rcases lt_trichotomy i j with h | rfl | h
+  · rw [Matrix.coe_isSymmDiagUpperEquiv_symm_apply_of_lt m h, symmPos_of_lt h]
+  · rw [Matrix.coe_isSymmDiagUpperEquiv_symm_apply_self, symmPos_self]
+  · rw [Matrix.coe_isSymmDiagUpperEquiv_symm_apply_of_gt m h, symmPos_comm, symmPos_of_lt h]
+
 variable [Fintype σ]
 
 /-- The weight of a parameter at `j` counts the entries of column `j` it fills. -/
@@ -111,27 +120,6 @@ private theorem sum_smul_symmWeight_apply (m : σ ⊕ {p : σ × σ // p.1 < p.2
   rw [sum_comm]
   simp
 
-/-- Symmetric matrices of natural numbers are determined by their entries on and above the
-diagonal. -/
-private def symmEquiv : (σ ⊕ {p : σ × σ // p.1 < p.2} → ℕ) ≃ {A : Matrix σ σ ℕ // A.IsSymm} where
-  toFun m := ⟨Matrix.of fun i j => m (symmPos i j),
-    Matrix.IsSymm.ext fun i j => by rw [Matrix.of_apply, Matrix.of_apply, symmPos_comm]⟩
-  invFun A := fun
-    | .inl i => A.val i i
-    | .inr p => A.val p.val.1 p.val.2
-  left_inv m := by
-    ext (i | ⟨⟨i, j⟩, h⟩)
-    · simp [symmPos_self]
-    · simp [symmPos_of_lt h]
-  right_inv A := by
-    ext i j
-    simp only [Matrix.of_apply]
-    rcases lt_trichotomy i j with h | rfl | h
-    · simp [symmPos_of_lt h]
-    · simp [symmPos_self]
-    · rw [symmPos_comm, symmPos_of_lt h]
-      exact (A.property.apply j i).symm
-
 /-- **The generating function of symmetric matrices of natural numbers**: a power series `g` in
 the variables `xᵢ`, `i ∈ σ`, is the inverse of `∏ᵢ (1 - xᵢ) ∏_(i<j) (1 - xᵢ xⱼ)` exactly when its
 coefficient at `t` is the number of symmetric `σ × σ` matrices of natural numbers whose `j`-th
@@ -147,11 +135,12 @@ theorem mul_prod_one_sub_X_mul_prod_one_sub_X_mul_X_eq_one_iff_natCard_isSymm
     simp [symmWeight, X_def, monomial_mul_monomial]
   rw [hprod, mul_prod_one_sub_monomial_eq_one_iff (fun k => by cases k <;> simp [symmWeight])]
   refine forall_congr' fun t => ?_
-  rw [Nat.card_congr ((symmEquiv.subtypeEquiv (q := fun A => ∀ j, ∑ i, A.val i j = t j)
+  rw [Nat.card_congr (((Matrix.isSymmDiagUpperEquiv ℕ σ).symm.subtypeEquiv
+    (q := fun A => ∀ j, ∑ i, A.val i j = t j)
     fun m => ?_).trans (Equiv.subtypeSubtypeEquivSubtypeInter (fun A : Matrix σ σ ℕ => A.IsSymm)
       fun A => ∀ j, ∑ i, A i j = t j))]
   refine Finsupp.ext_iff.trans (forall_congr' fun j => ?_)
-  simp only [sum_smul_symmWeight_apply, symmEquiv, Equiv.coe_fn_mk, Matrix.of_apply]
+  simp only [sum_smul_symmWeight_apply, coe_isSymmDiagUpperEquiv_symm_apply]
 
 /-- **The generating function of symmetric two-line arrays**: a power series `g` in the variables
 `xᵢ`, `i ∈ σ`, is the inverse of `∏ᵢ (1 - xᵢ) ∏_(i<j) (1 - xᵢ xⱼ)` exactly when its coefficient at
