@@ -49,9 +49,7 @@ lemma cosmologicalConstantBits_pos {N : ℕ} (hN : 1 ≤ N) {ℓ : ℝ} (hℓ : 
   have hpi : 0 < π := pi_pos
   have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega)
   have hlog : 0 < log 2 := log_pos one_lt_two
-  have hℓ2 : (0 : ℝ) < ℓ ^ 2 := by
-    rw [pow_two]
-    exact mul_self_pos.mpr hℓ
+  have hℓ2 : (0 : ℝ) < ℓ ^ 2 := sq_pos_of_ne_zero hℓ
   unfold cosmologicalConstantBits
   exact div_pos (mul_pos zero_lt_three hpi)
     (mul_pos hℓ2 (mul_pos hNpos hlog))
@@ -61,22 +59,9 @@ Holds for all `N`, `ℓ` (both sides vanish together at the junk values). -/
 lemma horizonArea_cosmologicalConstantBits (N : ℕ) (ℓ : ℝ) :
     12 * π / cosmologicalConstantBits N ℓ
       = (N : ℝ) * (4 * ℓ ^ 2 * log 2) := by
-  unfold cosmologicalConstantBits
-  by_cases h : ℓ ^ 2 * ((N : ℝ) * log 2) = 0
-  · have hΛ : 3 * π / (ℓ ^ 2 * ((N : ℝ) * log 2)) = 0 := by
-      rw [h, div_zero]
-    rw [hΛ, div_zero]
-    rcases mul_eq_zero.mp h with hℓ | hN
-    · rw [pow_two] at hℓ
-      rcases mul_eq_zero.mp hℓ with rfl | rfl <;> simp
-    · rcases mul_eq_zero.mp hN with hN0 | hlog0
-      · have hN00 : N = 0 := Nat.cast_eq_zero.mp hN0
-        subst hN00
-        simp
-      · exfalso
-        exact (ne_of_gt (log_pos one_lt_two)) hlog0
-  · have h3pi : (3 : ℝ) * π ≠ 0 := mul_ne_zero three_ne_zero pi_ne_zero
-    field_simp [h, h3pi]
-    ring
+  rw [cosmologicalConstantBits, div_div_eq_mul_div]
+  have h3pi : (3 : ℝ) * π ≠ 0 := mul_ne_zero three_ne_zero pi_ne_zero
+  field_simp [h3pi]
+  ring
 
 end TauCeti.TightBinding
