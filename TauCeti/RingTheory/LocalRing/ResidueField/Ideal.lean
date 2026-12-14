@@ -73,7 +73,7 @@ theorem Ideal.ResidueField.map_bijective_of_comap {P : Ideal R} [P.IsPrime] [Alg
       rw [← hτ, Ideal.comap_comap]
       simpa [RingHom.ext_iff] using congrArg P.comap τ.comp_algebraMap) :
     Function.Bijective (Ideal.ResidueField.map P 𝔮 (algebraMap R S) h𝔮.symm) := by
-  have hker : RingHom.ker ((Algebra.ofId R P.ResidueField).comp τ) = 𝔮 := by
+  have hker : RingHom.ker ((Algebra.ofId R P.ResidueField).comp τ : S →+* P.ResidueField) = 𝔮 := by
     ext s
     simp [← hτ, RingHom.mem_ker]
   subst hker
@@ -173,7 +173,7 @@ theorem exists_algHom_residueField_ker_eq [_root_.IsLocalRing R] [Algebra R S] {
     [𝔮.IsPrime] (h𝔮 : 𝔮.comap (algebraMap R S) = maximalIdeal R)
     (hκ : Function.Surjective
       (Ideal.ResidueField.map (maximalIdeal R) 𝔮 (algebraMap R S) h𝔮.symm)) :
-    ∃ ψ : S →ₐ[R] ResidueField R, RingHom.ker ψ = 𝔮 := by
+    ∃ ψ : S →ₐ[R] ResidueField R, RingHom.ker (ψ : S →+* ResidueField R) = 𝔮 := by
   let f := Ideal.ResidueField.mapₐ (maximalIdeal R) 𝔮 (Algebra.ofId R S) h𝔮.symm
   let e : (maximalIdeal R).ResidueField ≃ₐ[R] 𝔮.ResidueField :=
     AlgEquiv.ofBijective f ⟨f.toRingHom.injective, hκ⟩
@@ -188,14 +188,14 @@ end TauCeti.IsLocalRing
 `κ(𝔪_R) → κ(𝔮)` on residue fields is bijective. -/
 theorem AlgHom.residueFieldMap_bijective_of_ker_eq [IsLocalRing R] [Algebra R S]
     (ψ : S →ₐ[R] IsLocalRing.ResidueField R) {𝔮 : Ideal S} [𝔮.IsPrime]
-    (hker : RingHom.ker ψ = 𝔮)
+    (hker : RingHom.ker (ψ : S →+* IsLocalRing.ResidueField R) = 𝔮)
     (h𝔮 : 𝔮.comap (algebraMap R S) = IsLocalRing.maximalIdeal R :=
       hker ▸ ψ.comap_ker_residueField) :
     Function.Bijective
       (Ideal.ResidueField.map (IsLocalRing.maximalIdeal R) 𝔮 (algebraMap R S) h𝔮.symm) := by
   let ψ' : S →ₐ[R] (IsLocalRing.maximalIdeal R).ResidueField :=
     (TauCeti.IsLocalRing.maximalIdealResidueFieldAlgEquiv R).symm.toAlgHom.comp ψ
-  have hker' : RingHom.ker ψ' = 𝔮 := by
+  have hker' : RingHom.ker (ψ' : S →+* (IsLocalRing.maximalIdeal R).ResidueField) = 𝔮 := by
     rw [← hker]
     ext s
     simp [ψ', RingHom.mem_ker]

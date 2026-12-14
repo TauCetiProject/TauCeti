@@ -43,6 +43,7 @@ Borel measurable structure on the scalar field.
 * `TauCeti.hasCompactSupport_of_eq_zero_of_notMem_coordinate_Icc`: a function on real Euclidean
   space vanishing wherever some coordinate leaves its interval, so outside a coordinate box, has
   compact support.
+* `EuclideanSpace.equiv_apply`: `EuclideanSpace.equiv` reads a vector as its coordinates.
 * `EuclideanSpace.dotProduct_ofLp_self`: the coordinate dot product of a real Euclidean vector
   with itself is its squared norm.
 * `EuclideanSpace.measurableSet_setOf_forall_pos`: the real positive orthant is measurable.
@@ -162,6 +163,13 @@ theorem OrthonormalBasis.singleton_repr_symm {ι 𝕜 : Type*} [Unique ι] [RCLi
   rwa [(OrthonormalBasis.singleton ι 𝕜).repr.apply_symm_apply, eq_comm] at h
 
 namespace EuclideanSpace
+
+/-- `EuclideanSpace.equiv` reads a Euclidean vector as its vector of coordinates. It is a rewrite
+rule, not a simp lemma, so that the proofs which unfold the abbreviation with
+`PiLp.coe_continuousLinearEquiv` keep their simp normal form. -/
+theorem equiv_apply {𝕜 ι : Type*} [RCLike 𝕜] (x : EuclideanSpace 𝕜 ι) :
+    EuclideanSpace.equiv ι 𝕜 x = WithLp.ofLp x :=
+  rfl
 
 /-- The dot product of the coordinates of a real Euclidean vector with themselves is its squared
 norm. -/

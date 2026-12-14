@@ -432,9 +432,10 @@ theorem eq_sqrt_ideleNorm_smul_adeleSelfDualHaar_iff_fourierIntegral_fourierInte
           (LinearMap.mul 𝔸[K] 𝔸[K]) f) x = f (-x) := by
   refine ⟨fun h f hf x ↦ h ▸ fourierIntegral_fourierIntegral_mulShift_sqrt_ideleNorm_smul a hf x,
     fun h ↦ ?_⟩
-  obtain ⟨f, hf, hf0⟩ := exists_mem_adeleSchwartzBruhat_ne_zero K
+  obtain ⟨f, hf, -, hf0, -⟩ := exists_mem_adeleSchwartzBruhat_nonneg_ne_zero_support_subset
+    (Filter.univ_mem (f := nhds (0 : 𝔸[K])))
   exact eq_sqrt_ideleNorm_smul_adeleSelfDualHaar_of_fourierIntegral_fourierIntegral μ a hf
-    (fun h0 ↦ hf0 (congrFun h0 0)) (h f hf)
+    (fun h0 ↦ hf0 (Complex.ofReal_eq_zero.mp (congrFun h0 0))) (h _ hf)
 
 /-- **The self-dual measure is characterized by Fourier inversion**: an additive Haar measure `μ`
 on `𝔸_K` is the self-dual measure exactly when `𝓕_μ (𝓕_μ f) (x) = f (-x)` for every

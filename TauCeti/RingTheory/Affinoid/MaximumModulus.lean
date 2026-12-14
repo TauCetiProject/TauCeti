@@ -78,7 +78,7 @@ theorem exists_pointNorm_eq_norm (f : T) : ∃ x : MaximalSpectrum T, pointNorm 
   let ψ : T →ₐ[K] L :=
     { restrictedEval₂ (algebraMap K L) x (fun r ↦ (norm_algebraMap' L r).le) hx with
       commutes' := restrictedEval₂_algebraMap _ _ _ _ }
-  refine ⟨⟨RingHom.ker ψ, ψ.ker_isMaximal_of_isAlgebraic⟩, ?_⟩
+  refine ⟨⟨RingHom.ker (ψ : T →+* L), ψ.ker_isMaximal_of_isAlgebraic⟩, ?_⟩
   rw [pointNorm_eq_spectralNorm (ψ := ψ) le_rfl, ← NormedAlgebra.norm_eq_spectralNorm K]
   exact hfx
 
