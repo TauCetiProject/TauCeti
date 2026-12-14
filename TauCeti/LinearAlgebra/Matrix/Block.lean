@@ -413,15 +413,18 @@ public theorem toBlocks₂₁_inv_eq_zero {n : Type*} [Fintype m] [DecidableEq m
   rintro (a | a) (b | b) ha hb <;> simp at ha hb
   exact congrFun₂ hM a b
 
+/-- The lower-left block of a transpose is the transpose of the upper-right block. -/
+public theorem toBlocks₂₁_transpose {n : Type*} (M : Matrix (m ⊕ n) (m ⊕ n) R) :
+    Mᵀ.toBlocks₂₁ = M.toBlocks₁₂ᵀ :=
+  rfl
+
 /-- Mathlib's nonsingular inverse of a two-block square matrix with zero upper-right block has zero
 upper-right block. No invertibility is assumed: a singular `M` has `M⁻¹ = 0`. -/
 public theorem toBlocks₁₂_inv_eq_zero {n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
     [DecidableEq n] [CommRing R] {M : Matrix (m ⊕ n) (m ⊕ n) R} (hM : M.toBlocks₁₂ = 0) :
     M⁻¹.toBlocks₁₂ = 0 := by
-  apply transpose_eq_zero.mp
-  change (M⁻¹)ᵀ.toBlocks₂₁ = 0
-  rw [transpose_nonsing_inv]
-  exact toBlocks₂₁_inv_eq_zero (M := Mᵀ) (transpose_eq_zero.mpr hM)
+  rw [← transpose_eq_zero, ← toBlocks₂₁_transpose, transpose_nonsing_inv]
+  exact toBlocks₂₁_inv_eq_zero (M := Mᵀ) (by rw [toBlocks₂₁_transpose, hM, transpose_zero])
 
 /-- **The quadratic form of a block diagonal matrix.** If `M i j = 0` whenever `b i ≠ b j`, then
 `star x ⬝ᵥ (M *ᵥ x)` is the sum, over the fibres `{i // b i = c}` of `b`, of the quadratic forms
