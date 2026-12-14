@@ -30,7 +30,8 @@ map out of `K₀`, such as the class map `K₀ → Λ` of a pre-stability condit
 * `TauCeti.HNFiltration.of_obj_eq_partialSum`: the class of the step `Eᵢ` is the sum of the classes
   of the factors `Aⱼ` with `j < i`.
 * `TauCeti.HNFiltration.of_eq_sum_factor`: the class of `E` is the sum of the classes of the
-  factors.
+  factors, and `TauCeti.HNFiltration.map_map_of_eq_sum_factor` its image `Z(v[E]) = Σᵢ Z(v[Aᵢ])`
+  under additive maps `v : K₀ →+ Λ` and `Z : Λ →+ M`, for any `Λ` with a zero.
 * `TauCeti.Slicing.mclosure_semistable_eq_top`: the classes of the semistable objects of a slicing
   generate `K₀` as an additive monoid.
 * `TauCeti.Slicing.mclosure_image_semistable_eq_mrange`: for an additive map `v` out of `K₀`, the
@@ -75,6 +76,14 @@ the classes of the factors of the filtration. -/
 theorem of_eq_sum_factor (F : HNFiltration P E) :
     (TriangulatedK0.of E : TriangulatedK0.{w} C) = ∑ i, TriangulatedK0.of (F.factor i) := by
   rw [← TriangulatedK0.of_congr F.isoTop, of_obj_eq_partialSum, Fin.partialSum_last]
+
+/-- For additive maps `v : K₀ →+ Λ` and `Z : Λ →+ M`, such as the class map and the central charge
+of a pre-stability condition, `Z(v[E])` is the sum of the `Z(v[Aᵢ])` over the factors `Aᵢ` of a
+Harder–Narasimhan filtration of `E`. Only `M` needs to be a commutative monoid. -/
+theorem map_map_of_eq_sum_factor {Λ M : Type*} [AddZeroClass Λ] [AddCommMonoid M] (Z : Λ →+ M)
+    (v : TriangulatedK0.{w} C →+ Λ) (F : HNFiltration P E) :
+    Z (v (TriangulatedK0.of E)) = ∑ i, Z (v (TriangulatedK0.of (F.factor i))) := by
+  simpa using congrArg (Z.comp v) F.of_eq_sum_factor
 
 end HNFiltration
 
