@@ -80,7 +80,7 @@ noncomputable def oppositeDualityComparison (P : Type*) [AddCommMonoid P] [Modul
     intro ψ
     simp [LinearMap.smul_comp]
 
-@[simp]
+-- Keep this expansion opt-in so simp can use linearity in ψ and the pointwise bidual formula.
 theorem oppositeDualityComparison_apply (f : Module.Dual R (J.FormDual P))
     (ψ : Module.Dual R P) :
     J.oppositeDualityComparison h P f ψ = J.dual h (f ∘ₗ J.formDualRankOne ψ) := by
@@ -91,7 +91,7 @@ theorem oppositeDualityComparison_naturality (u : P →ₗ[R] Q) :
     J.oppositeDualityComparison h Q ∘ₗ (J.formDualMap u).lcomp Rᵐᵒᵖ R =
       (J.dual h).formDualMap (u.lcomp Rᵐᵒᵖ R) ∘ₗ J.oppositeDualityComparison h P := by
   refine LinearMap.ext fun f ↦ FormDual.ext fun ψ ↦ ?_
-  simp [LinearMap.lcomp_apply', LinearMap.comp_assoc]
+  simp [oppositeDualityComparison_apply, LinearMap.lcomp_apply', LinearMap.comp_assoc]
 
 variable [Module.Finite R P] [Module.Projective R P]
 
@@ -166,8 +166,7 @@ theorem oppositeDualityComparison_formDual :
   simp only [LinearMap.comp_apply, formDualMap_apply, formDualEval_apply]
   rw [oppositeDualityComparison_apply, apply_inj]
   ext m
-  simp [oppositeDualityComparison_apply_apply, LinearMap.lcomp_apply',
-    -oppositeDualityComparison_apply]
+  simp [oppositeDualityComparison_apply_apply, LinearMap.lcomp_apply']
 
 /-! ### Transport of forms -/
 
@@ -184,10 +183,10 @@ noncomputable def transportForm :
   toFun B := (J.dual h).formDualMap (B.lcomp Rᵐᵒᵖ R) ∘ₗ J.oppositeDualityComparison h P
   map_zero' := by
     refine LinearMap.ext fun f ↦ FormDual.ext fun g ↦ ?_
-    simp [LinearMap.lcomp_apply', -oppositeDualityComparison_apply]
+    simp [LinearMap.lcomp_apply']
   map_add' _ _ := by
     refine LinearMap.ext fun f ↦ FormDual.ext fun g ↦ ?_
-    simp [LinearMap.lcomp_apply', LinearMap.comp_add, -oppositeDualityComparison_apply]
+    simp [LinearMap.lcomp_apply', LinearMap.comp_add]
 
 theorem transportForm_def (B : P →ₗ[R] J.FormDual Q) :
     J.transportForm h B =
@@ -219,9 +218,11 @@ end Forms
 theorem transportForm_bijective_of_bijective {B : P →ₗ[R] J.FormDual Q}
     (hB : Function.Bijective B) :
     Function.Bijective (J.transportForm h B) := by
-  -- On the ordinary dual, congrLeft for the inverse equivalence acts by B.lcomp.
-  have hb : Function.Bijective (B.lcomp Rᵐᵒᵖ R) :=
-    ((LinearEquiv.ofBijective B hB).symm.congrLeft R Rᵐᵒᵖ).bijective
+  let e := (LinearEquiv.ofBijective B hB).symm.congrLeft R Rᵐᵒᵖ
+  have he : ⇑(B.lcomp Rᵐᵒᵖ R) = ⇑e := by
+    ext
+    simp [e]
+  have hb : Function.Bijective (B.lcomp Rᵐᵒᵖ R) := he.symm ▸ e.bijective
   rw [transportForm_def, LinearMap.coe_comp]
   exact ((J.dual h).formDualMap_bijective_of_bijective hb).comp
     (J.oppositeDualityComparison_bijective h)
@@ -237,8 +238,9 @@ theorem transportForm_formTranspose [Module.Finite R Q] [Module.Projective R Q]
   have hn := DFunLike.congr_fun
     (LinearMap.congr_fun (J.oppositeDualityComparison_naturality h B) f) g
   rw [J.oppositeDualityComparison_formDual h] at hn
-  simpa [LinearMap.lcomp_apply', formTranspose_def, LinearMap.comp_assoc,
-    -oppositeDualityComparison_apply] using congrArg (J.dual h) hn
+  simpa only [LinearMap.comp_apply, formDualMap_apply, formDualEval_apply, LinearMap.lcomp_apply',
+    transportForm_apply, formTranspose_def, LinearMap.comp_assoc, apply_apply] using
+    congrArg (J.dual h) hn
 
 variable [Module.Finite R Q] [Module.Projective R Q] (hJ : J.IsInvertible)
 
@@ -258,14 +260,15 @@ noncomputable def transportFormEquiv :
   have h₁ := opDual_lcomp_bijective R (J.FormDual Q) (Q := P)
   have h₂ := K.formDualMap_bijective (P := Module.Dual R (J.FormDual Q))
     (K.formDualEval_bijective (P := Module.Dual R P) hK.bijective_secondAction)
-  -- Precomposition with the comparison is congrLeft for its inverse.
-  have hpre : Function.Bijective (fun f : K.FormDual (Module.Dual R P) →ₗ[Rᵐᵒᵖ]
-      K.FormDual (Module.Dual R (J.FormDual Q)) ↦ f ∘ₗ J.oppositeDualityComparison
-        hJ.bijective_secondAction P) :=
-    ((J.oppositeDualityEquiv hJ.bijective_secondAction).symm.congrLeft _ ℕ).bijective
+  let e := (J.oppositeDualityEquiv (P := P) hJ.bijective_secondAction).symm.congrLeft
+    (K.FormDual (Module.Dual R (J.FormDual Q))) ℕ
+  have he (B : P →ₗ[R] J.FormDual Q) :
+      J.transportForm hJ.bijective_secondAction B = e (K.formDualMap (B.lcomp Rᵐᵒᵖ R)) := by
+    ext
+    simp [transportForm_def, e, K]
   refine AddEquiv.ofBijective (J.transportForm hJ.bijective_secondAction) ?_
-  rw [funext (J.transportForm_def hJ.bijective_secondAction (P := P) (Q := Q))]
-  exact hpre.comp (h₂.comp h₁)
+  rw [funext he]
+  exact e.bijective.comp (h₂.comp h₁)
 
 @[simp]
 theorem transportFormEquiv_apply (B : P →ₗ[R] J.FormDual Q) :
@@ -297,7 +300,7 @@ theorem transportFormEquiv_symm_apply
               (J.oppositeDualityEquiv hJ.bijective_secondAction).symm.toLinearMap) g) = g ∘ₗ B := by
     rw [LinearEquiv.symm_apply_eq]
     refine FormDual.ext fun F ↦ ?_
-    simp
+    simp [oppositeDualityComparison_apply]
   apply (opDualEvalEquiv R (J.FormDual Q)).eq_symm_apply.mpr
   ext g
   simp [ht]

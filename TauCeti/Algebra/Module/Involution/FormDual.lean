@@ -247,7 +247,8 @@ theorem secondAction_apply_formDualEvalEquiv_symm (h : Function.Bijective J.seco
     J.secondAction (φ ((J.formDualEvalEquiv h).symm F)) =
       (ofLinearMap J).symm F ∘ₗ J.formDualRankOne φ := by
   ext m
-  simpa [-formDualEval_formDualEvalEquiv_symm] using
+  simpa only [formDualEval_apply, formDualRankOne_apply, apply_smul, apply_apply,
+    LinearMap.comp_apply, ofLinearMap_symm_apply] using
     DFunLike.congr_fun (J.formDualEval_formDualEvalEquiv_symm h F)
       (J.formDualRankOne φ m)
 
@@ -292,10 +293,11 @@ theorem formDualMap_bijective (he : Function.Bijective (J.formDualEval Q)) :
 /-- Dualizing an isomorphism gives an isomorphism, for any coefficient. -/
 theorem formDualMap_bijective_of_bijective {u : P →ₗ[R] Q} (hu : Function.Bijective u) :
     Function.Bijective (J.formDualMap u) := by
-  -- With the canonical ℕ-action, congrLeft gives precomposition on ordinary linear maps.
-  have hpre : Function.Bijective (fun f : Q →ₗ[R] M ↦ f ∘ₗ u) :=
-    ((LinearEquiv.ofBijective u hu).symm.congrLeft M ℕ).bijective
-  -- formDualMap wraps this precomposition between the two conversions of functionals.
-  exact (ofLinearMap J).bijective.comp (hpre.comp (ofLinearMap J).symm.bijective)
+  let e := (LinearEquiv.ofBijective u hu).symm.congrLeft M ℕ
+  have he : ⇑(J.formDualMap u) = ofLinearMap J ∘ e ∘ (ofLinearMap J).symm := by
+    ext
+    simp [e]
+  rw [he]
+  exact (ofLinearMap J).bijective.comp (e.bijective.comp (ofLinearMap J).symm.bijective)
 
 end TauCeti.ModuleWithInvolution
