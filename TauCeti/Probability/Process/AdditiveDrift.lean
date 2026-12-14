@@ -38,8 +38,16 @@ namespace MeasureTheory.IsStoppingTime
 variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   {ℱ : Filtration ℕ m} {τ : Ω → ℕ∞} {A : Set Ω}
 
-/-- On an event known at time `t`, the mean decrease of the stopped process equals the
-integral of the one-step drift over the part of the event where the process is still running. -/
+private theorem stoppedProcess_sub_succ {E : Type*} [AddGroup E] (X : ℕ → Ω → E)
+    (τ : Ω → WithTop ℕ) (t : ℕ) :
+    stoppedProcess X τ t - stoppedProcess X τ (t + 1) =
+      {ω | WithTop.some t < τ ω}.indicator (X t - X (t + 1)) := by
+  rw [← neg_sub, ← Order.succ_eq_add_one t, stoppedProcess_succ_sub_stoppedProcess X τ t,
+    ← Set.indicator_neg', neg_sub]
+
+/-- The integral of the stopped process's decrease over an event known at time `t` equals
+the integral of the one-step drift over the part of that event where the process is still
+running. -/
 theorem setIntegral_stoppedProcess_sub_succ {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {X : ℕ → Ω → E} (hτ : IsStoppingTime ℱ τ)
     {t : ℕ} [SigmaFinite (μ.trim (ℱ.le t))]
@@ -47,18 +55,25 @@ theorem setIntegral_stoppedProcess_sub_succ {E : Type*} [NormedAddCommGroup E]
     (hA : MeasurableSet[ℱ t] A) :
     ∫ ω in A, (stoppedProcess X τ t - stoppedProcess X τ (t + 1)) ω ∂μ =
       ∫ ω in A ∩ {ω | (t : ℕ∞) < τ ω}, (X t ω - μ[X (t + 1) | ℱ t] ω) ∂μ := by
-  have hinc := stoppedProcess_succ_sub_stoppedProcess X τ t
-  rw [Order.succ_eq_add_one] at hinc
-  rw [← neg_sub, integral_neg', hinc, setIntegral_indicator (ℱ.le t _ (hτ.measurableSet_gt t)),
-    integral_sub' hs.integrableOn ht.integrableOn, neg_sub]
+  rw [stoppedProcess_sub_succ X τ t, setIntegral_indicator (ℱ.le t _ (hτ.measurableSet_gt t)),
+    integral_sub' ht.integrableOn hs.integrableOn]
   rw [integral_sub ht.integrableOn integrable_condExp.integrableOn]
   exact congrArg (_ - ·) (setIntegral_condExp (ℱ.le t) hs (hA.inter (hτ.measurableSet_gt t))).symm
 
 variable [IsFiniteMeasure μ] {X : ℕ → Ω → ℝ} {δ : ℝ}
 
+private theorem setIntegral_le_of_le_before (hτ : IsStoppingTime ℱ τ) {t : ℕ} {c : ℝ}
+    {f : Ω → ℝ} (hA : MeasurableSet A) (hf : IntegrableOn f (A ∩ {ω | (t : ℕ∞) < τ ω}) μ)
+    (hle : ∀ᵐ ω ∂μ, (t : ℕ∞) < τ ω → f ω ≤ c) :
+    ∫ ω in A ∩ {ω | (t : ℕ∞) < τ ω}, f ω ∂μ ≤ (μ.restrict A).real {ω | (t : ℕ∞) < τ ω} * c := by
+  rw [measureReal_restrict_apply' hA, Set.inter_comm _ A, ← smul_eq_mul, ← setIntegral_const]
+  refine setIntegral_mono_on_ae hf (integrable_const c).integrableOn
+    (hA.inter (ℱ.le t _ (hτ.measurableSet_gt t))) ?_
+  filter_upwards [hle] with ω hω hmem using hω hmem.2
+
 /-- **Additive drift upper bound.** If the potential is nonnegative up to and including
-`τ` and has drift at least `δ > 0` before `τ`, its initial integral
-over any event known at time zero bounds `δ` times the mean stopping time on that event. -/
+`τ` and has drift at least `δ > 0` before `τ`, the integral of `τ` over any event known
+at time zero is at most the integral of `X 0` over the same event divided by `δ`. -/
 theorem additiveDrift_upper (hτ : IsStoppingTime ℱ τ) (hint : ∀ t, Integrable (X t) μ)
     (hδ : 0 < δ) (hnonneg : ∀ t : ℕ, ∀ᵐ ω ∂μ, (t : ℕ∞) ≤ τ ω → 0 ≤ X t ω)
     (hdrift : ∀ t : ℕ, ∀ᵐ ω ∂μ, (t : ℕ∞) < τ ω → μ[X (t + 1) | ℱ t] ω ≤ X t ω - δ)
@@ -70,31 +85,30 @@ theorem additiveDrift_upper (hτ : IsStoppingTime ℱ τ) (hint : ∀ t, Integra
     apply integral_nonneg_of_ae
     filter_upwards [ae_restrict_of_ae (ae_all_iff.mpr hnonneg)] with ω hω
     exact stoppedProcess_mem (s := Set.Ici 0) hω n
-  have hzero : stoppedProcess X τ 0 = X 0 := stoppedProcess_bot X τ
   have hstep (t : ℕ) :
       (μ.restrict A).real {ω | (t : ℕ∞) < τ ω} * δ ≤
         (∫ ω in A, stoppedProcess X τ t ω ∂μ) - ∫ ω in A, stoppedProcess X τ (t + 1) ω ∂μ := by
-    rw [measureReal_restrict_apply' hmeas, Set.inter_comm, ← smul_eq_mul, ← setIntegral_const,
-      ← integral_sub' (hY t).integrableOn (hY (t + 1)).integrableOn,
-      hτ.setIntegral_stoppedProcess_sub_succ (hint t) (hint _) (ℱ.mono (Nat.zero_le t) _ hA)]
-    refine setIntegral_mono_on_ae (integrable_const δ).integrableOn
-      ((hint t).sub integrable_condExp).integrableOn
-      (hmeas.inter (ℱ.le t _ (hτ.measurableSet_gt t))) ?_
-    filter_upwards [hdrift t] with ω hω hmem using le_sub_comm.mp (hω hmem.2)
+    rw [← integral_sub' (hY t).integrableOn (hY (t + 1)).integrableOn,
+      hτ.setIntegral_stoppedProcess_sub_succ (hint t) (hint _) (ℱ.mono (Nat.zero_le t) _ hA),
+      ← neg_le_neg_iff, ← integral_neg, ← mul_neg]
+    refine hτ.setIntegral_le_of_le_before hmeas
+      ((hint t).sub integrable_condExp).neg.integrableOn ?_
+    filter_upwards [hdrift t] with ω hω ht using neg_le_neg (le_sub_comm.mp (hω ht))
   rw [lintegral_enat_eq_tsum _ (f := τ) (fun t ↦ ℱ.le t _ (hτ.measurableSet_gt t)),
     ENNReal.tsum_eq_iSup_nat]
   refine iSup_le fun n ↦ ?_
-  have hinit := hpos 0
-  rw [hzero] at hinit
+  have hinit := hpos ⊥
+  rw [stoppedProcess_bot X τ, Nat.bot_eq_zero] at hinit
   rw [ENNReal.le_ofReal_iff_toReal_le (ENNReal.sum_ne_top.mpr fun _ _ ↦ measure_ne_top _ _)
     (div_nonneg hinit hδ.le), ENNReal.toReal_sum (fun _ _ ↦ measure_ne_top _ _),
     le_div_iff₀ hδ, Finset.sum_mul]
   refine (Finset.sum_le_sum fun t _ ↦ hstep t).trans ?_
-  rw [Finset.sum_range_sub' (fun t ↦ ∫ ω in A, stoppedProcess X τ t ω ∂μ), hzero]
+  rw [Finset.sum_range_sub' (fun t ↦ ∫ ω in A, stoppedProcess X τ t ω ∂μ),
+    ← Nat.bot_eq_zero, stoppedProcess_bot X τ, Nat.bot_eq_zero]
   exact sub_le_self _ (hpos n)
 
-/-- If the conditional expected step length is at most `c` before stopping, the expected
-length of the stopped step on an event known at time `t` is at most `c` times the mass
+/-- If the conditional expected step length is at most `c` before stopping, the integral of
+the stopped step length over an event known at time `t` is at most `c` times the mass
 of the paths still running there. -/
 theorem setIntegral_norm_stoppedProcess_sub_succ_le {E : Type*} [NormedAddCommGroup E]
     {Y : ℕ → Ω → E} (hτ : IsStoppingTime ℱ τ) {t : ℕ} {c : ℝ}
@@ -104,22 +118,17 @@ theorem setIntegral_norm_stoppedProcess_sub_succ_le {E : Type*} [NormedAddCommGr
     (hA : MeasurableSet[ℱ t] A) :
     ∫ ω in A, ‖(stoppedProcess Y τ t - stoppedProcess Y τ (t + 1)) ω‖ ∂μ ≤
       (μ.restrict A).real {ω | (t : ℕ∞) < τ ω} * c := by
-  have hinc := stoppedProcess_succ_sub_stoppedProcess Y τ t
-  rw [Order.succ_eq_add_one] at hinc
   have hm := hA.inter (hτ.measurableSet_gt t)
-  rw [← neg_sub, hinc, measureReal_restrict_apply' (ℱ.le t _ hA), Set.inter_comm,
-    ← smul_eq_mul, ← setIntegral_const]
-  simp only [Pi.neg_apply, norm_neg, norm_indicator_eq_indicator_norm, Pi.sub_apply]
+  rw [stoppedProcess_sub_succ Y τ t]
+  simp only [norm_indicator_eq_indicator_norm, Pi.sub_apply, norm_sub_rev (Y t _)]
   rw [setIntegral_indicator (ℱ.le t _ (hτ.measurableSet_gt t)),
     ← setIntegral_condExp (ℱ.le t) hint hm]
-  refine setIntegral_mono_on_ae integrable_condExp.integrableOn
-    (integrable_const c).integrableOn (ℱ.le t _ hm) ?_
-  filter_upwards [hstep] with ω hω hmem using hω hmem.2
+  exact hτ.setIntegral_le_of_le_before (ℱ.le t _ hA) integrable_condExp.integrableOn hstep
 
 /-- **Additive drift lower bound.** Suppose the potential is nonpositive when stopping
-at any finite time. If before stopping its drift is at most `δ > 0`
-and its conditional expected absolute step is bounded, then its initial integral divided by
-`δ` gives a lower bound on the mean stopping time on every event known at time zero. -/
+at any finite time. If before stopping its drift is at most `δ > 0` and its conditional
+expected absolute step is bounded, the integral of `τ` over any event known at time zero
+is at least the integral of `X 0` over the same event divided by `δ`. -/
 theorem additiveDrift_lower (hτ : IsStoppingTime ℱ τ) (hint : ∀ t, Integrable (X t) μ)
     {c : ℝ} (hδ : 0 < δ) (hstop : ∀ᵐ ω ∂μ, ∀ t : ℕ, τ ω = t → X t ω ≤ 0)
     (hdrift : ∀ t : ℕ, ∀ᵐ ω ∂μ, (t : ℕ∞) < τ ω → X t ω - δ ≤ μ[X (t + 1) | ℱ t] ω)
@@ -160,9 +169,8 @@ theorem additiveDrift_lower (hτ : IsStoppingTime ℱ τ) (hint : ∀ t, Integra
         stoppedProcess_eq_of_ge (i := t + 1) hs', sub_self]
     refine ⟨summable_of_ne_finset_zero hz, ?_⟩
     rw [tsum_eq_sum hz]
-    have hzero : stoppedProcess X τ 0 = X 0 := stoppedProcess_bot X τ
     simp only [D, Pi.sub_apply, Finset.sum_range_sub' (fun t ↦ stoppedProcess X τ t ω),
-      stoppedProcess_eq_of_le hn.le, hzero]
+      stoppedProcess_eq_of_le hn.le, ← Nat.bot_eq_zero, stoppedProcess_bot X τ]
     exact le_sub_iff_add_le.mpr (add_le_of_nonpos_right (hstopω n hn.symm))
   have hi := TauCeti.integrable_of_hasSum_of_summable_integral_norm hD hnorm
     (hpath.mono fun _ h ↦ h.1.hasSum)
@@ -171,10 +179,8 @@ theorem additiveDrift_lower (hτ : IsStoppingTime ℱ τ) (hint : ∀ t, Integra
   intro t
   unfold D
   rw [hτ.setIntegral_stoppedProcess_sub_succ (hint t) (hint _) (ℱ.mono (Nat.zero_le t) _ hA)]
-  rw [← measureReal_def, measureReal_restrict_apply' (ℱ.le 0 _ hA), Set.inter_comm _ A,
-    ← smul_eq_mul, ← setIntegral_const]
-  refine setIntegral_mono_on_ae ((hint t).sub integrable_condExp).integrableOn
-    (integrable_const δ).integrableOn ((ℱ.le 0 _ hA).inter (ℱ.le t _ (hτ.measurableSet_gt t))) ?_
-  filter_upwards [hdrift t] with ω hω hmem using sub_le_comm.mp (hω hmem.2)
+  refine hτ.setIntegral_le_of_le_before (ℱ.le 0 _ hA)
+    ((hint t).sub integrable_condExp).integrableOn ?_
+  filter_upwards [hdrift t] with ω hω ht using sub_le_comm.mp (hω ht)
 
 end MeasureTheory.IsStoppingTime
