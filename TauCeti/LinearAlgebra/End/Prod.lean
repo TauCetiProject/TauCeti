@@ -13,6 +13,7 @@ import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.RingTheory.Nilpotent.Pi
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
@@ -39,6 +40,8 @@ bijective, it also identifies the two summands of the Fitting decomposition of a
 * `Module.End.IsSemisimple.prodMap`: a product of semisimple endomorphisms is semisimple.
 * `Module.End.eigenspace_prodMap`: the `μ`-eigenspace of `f.prodMap g` is the product of the
   `μ`-eigenspaces of `f` and `g`.
+* `Module.End.maxGenEigenspace_prodMap`: the same product formula for maximal generalized
+  eigenspaces.
 * `Module.End.commute_prodMap_iff_of_isCoprime`: if `f` and `g` have coprime minimal polynomials,
   the endomorphisms commuting with `f × g` are the products `a × b` with `a` commuting with `f`
   and `b` commuting with `g`.
@@ -208,6 +211,18 @@ theorem _root_.Module.End.eigenspace_prodMap (f : Module.End K V) (g : Module.En
   rw [Module.End.eigenspace_def, Module.End.eigenspace_def, Module.End.eigenspace_def,
     ← LinearMap.ker_prodMap]
   congr 1
+
+/-- The maximal generalized eigenspace of a componentwise product of endomorphisms is the
+product of the corresponding maximal generalized eigenspaces of its factors. -/
+theorem _root_.Module.End.maxGenEigenspace_prodMap
+    (f : Module.End K V) (g : Module.End K W) (μ : K) :
+    Module.End.maxGenEigenspace (f.prodMap g) μ =
+      (f.maxGenEigenspace μ).prod (g.maxGenEigenspace μ) := by
+  simp_rw [← Module.End.iSup_genEigenspace_eq, ← iSup_prod_submodule,
+    Module.End.genEigenspace_nat]
+  have hshift : f.prodMap g - μ • 1 = (f - μ • 1).prodMap (g - μ • 1) := by
+    ext <;> simp
+  simp_rw [hshift, Module.End.prodMap_pow, LinearMap.ker_prodMap]
 
 /-- The componentwise product of two semisimple endomorphisms is semisimple. -/
 theorem _root_.Module.End.IsSemisimple.prodMap {f : Module.End K V} {g : Module.End K W}

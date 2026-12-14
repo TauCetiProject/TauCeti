@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.JordanChevalley.Matrix
 public import TauCeti.RingTheory.Nilpotent.Log
 import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Exponential.Block
 
@@ -26,7 +27,7 @@ in `GL ι M`.
 When `σ : M →ₐ[K] M` satisfies `σ (e c) = c • e c` on eigenvalues of `C.semisimplePart` and
 `σ ℓ = ℓ + 1` (when `C.unipotentPart ≠ 1`), we obtain
 `σ (constantFundamental e ℓ C) = C * constantFundamental e ℓ C`, along with compatibility under
-conjugacy and block-diagonal direct sums and `σ`-invariance of ratios of fundamental solutions.
+conjugacy and block-diagonal direct sums.
 
 ## References
 
@@ -53,8 +54,8 @@ private theorem semisimpleEval_extend_mul_eq_one (e₁ e₂ : Kˣ → Mˣ) (C : 
         (toLin C.semisimplePart : Module.End K (ι → K)) *
       semisimpleEval (Function.extend Units.val (fun c ↦ (e₂ c : M)) 1)
         (toLin C.semisimplePart : Module.End K (ι → K)) = 1 := by
-  have hS := iSup_eigenspace_toLin_semisimplePart C
-  rw [semisimpleEval_mul hS, ← semisimpleEval_one hS]
+  rw [semisimpleEval_mul, ← semisimpleEval_one (Module.End.iSup_maxGenEigenspace_eq_top
+    (toLin C.semisimplePart : Module.End K (ι → K)))]
   refine congrArg (semisimpleEval · _) (funext fun α ↦ ?_)
   by_cases hα : α = 0
   · subst hα
@@ -87,8 +88,8 @@ private theorem commute_semisimpleFundamental_of_commute (e : Kˣ → Mˣ) (C : 
     {A : Matrix ι ι K} (hA : Commute A (C.semisimplePart : Matrix ι ι K)) :
     Commute (A.map (algebraMap K M)) (semisimpleFundamental e C : Matrix ι ι M) := by
   rw [coe_semisimpleFundamental]
-  exact map_mul_semisimpleEval_eq_of_mul_eq (iSup_eigenspace_toLin_semisimplePart C)
-    (iSup_eigenspace_toLin_semisimplePart C) _
+  exact map_mul_semisimpleEval_eq_of_mul_eq (Module.End.iSup_maxGenEigenspace_eq_top _)
+    (Module.End.iSup_maxGenEigenspace_eq_top _) _
     (by simp only [coe_toLin, Matrix.toMatrix'_mulVecLin, hA.eq])
 
 /-- On a `c`-eigenvector of `C.semisimplePart`, `semisimpleFundamental e C` acts by `e c`. -/
@@ -134,7 +135,7 @@ theorem _root_.AlgHom.map_semisimpleFundamental (σ : M →ₐ[K] M) {e : Kˣ �
   apply Units.ext
   rw [Units.val_mul, val_map_apply, val_map_apply, coe_semisimpleFundamental]
   simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, σ.map_semisimpleEval]
-  refine eq_of_mulVec_eigenspace hS fun α v hv ↦ ?_
+  refine eq_of_mulVec_of_iSup_eq_top hS fun α v hv ↦ ?_
   rw [semisimpleEval_mulVec_of_mem_eigenspace hS _ hv, ← Matrix.mulVec_mulVec,
     semisimpleEval_mulVec_of_mem_eigenspace hS _ hv, Matrix.mulVec_smul,
     ← funext ((algebraMap K M).map_mulVec _ v)]
@@ -169,8 +170,8 @@ theorem semisimpleFundamental_conj (e : Kˣ → Mˣ) (P C : GL ι K) :
       simp [semisimplePart_conj, Matrix.mul_assoc]
     rw [Units.val_mul, Units.val_mul, val_map_apply, coe_semisimpleFundamental,
       coe_semisimpleFundamental]
-    exact (map_mul_semisimpleEval_eq_of_mul_eq (iSup_eigenspace_toLin_semisimplePart C)
-      (iSup_eigenspace_toLin_semisimplePart (P * C * P⁻¹)) _
+    exact (map_mul_semisimpleEval_eq_of_mul_eq (Module.End.iSup_maxGenEigenspace_eq_top _)
+      (Module.End.iSup_maxGenEigenspace_eq_top _) _
       (by simp only [coe_toLin, Matrix.toMatrix'_mulVecLin, hH])).symm
 
 /-- The semisimple factor of a block-diagonal system is block diagonal. -/
@@ -182,7 +183,7 @@ theorem semisimpleFundamental_fromBlocksGL [Fintype κ] [DecidableEq κ]
   rw [coe_fromBlocksGL, coe_semisimpleFundamental, coe_semisimpleFundamental,
     coe_semisimpleFundamental]
   exact semisimpleEval_fromBlocks _
-    (iSup_eigenspace_toLin_semisimplePart C) (iSup_eigenspace_toLin_semisimplePart D)
+    (Module.End.iSup_maxGenEigenspace_eq_top _) (Module.End.iSup_maxGenEigenspace_eq_top _)
     (by simp only [semisimplePart_fromBlocksGL, coe_toLin, Matrix.toMatrix'_mulVecLin,
       coe_fromBlocksGL])
 
@@ -232,12 +233,14 @@ parameter. -/
 theorem _root_.AlgHom.map_unipotentFundamental_eq_unipotentFundamental {M' : Type*}
     [CommRing M'] [Algebra K M'] [Algebra ℚ M'] (σ : M →ₐ[K] M') (ℓ : M) (C : GL ι K) :
     Matrix.GeneralLinearGroup.map σ.toRingHom (unipotentFundamental ℓ C) =
-      unipotentFundamental (σ ℓ) C := Units.ext <| by
-  rw [val_map_apply, coe_unipotentFundamental, coe_unipotentFundamental,
-    ← RingHom.mapMatrix_apply σ.toRingHom,
-    IsNilpotent.map_exp (isNilpotent_smul_map_unipotentLog ℓ C),
+      unipotentFundamental (σ ℓ) C := by
+  have hmap := map_expSMulHom M
+    ((isNilpotent_unipotentLog C).map (RingHom.mapMatrix (algebraMap K M)))
+    σ.toRingHom.mapMatrix σ.toRingHom
+    (fun r A ↦ Matrix.map_smul' _ r A (map_mul σ)) (Multiplicative.ofAdd ℓ)
+  simpa only [unipotentFundamental, Matrix.GeneralLinearGroup.map, toAdd_ofAdd,
     RingHom.mapMatrix_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    Matrix.map_smul' _ _ _ (map_mul σ), Matrix.map_map_algebraMap σ]
+    Matrix.map_map_algebraMap σ] using hmap
 
 /-- Difference equation for `unipotentFundamental`: `σ (E_{C_u}) = C_u E_{C_u}`. -/
 theorem _root_.AlgHom.map_unipotentFundamental (σ : M →ₐ[K] M) {ℓ : M} {C : GL ι K}
@@ -250,11 +253,12 @@ theorem _root_.AlgHom.map_unipotentFundamental (σ : M →ₐ[K] M) {ℓ : M} {C
   rw [σ.map_unipotentFundamental_eq_unipotentFundamental, hℓ hC]
   conv_lhs =>
     rw [unipotentFundamental, add_comm, ofAdd_add, map_mul, expSMulHom_ofAdd_one]
-  refine congrArg (· * unipotentFundamental ℓ C) <| Units.ext ?_
-  rw [coe_nilpotentExpUnit, val_map_apply, ← RingHom.mapMatrix_apply (algebraMap K M),
-    ← IsNilpotent.map_exp (isNilpotent_unipotentLog C) (RingHom.mapMatrix (algebraMap K M)),
-    RingHom.mapMatrix_apply, RingHom.mapMatrix_apply,
-    IsNilpotent.exp_log C.isNilpotent_unipotentPart_sub_one]
+  refine congrArg (· * unipotentFundamental ℓ C) ?_
+  have hmap := map_expSMulHom K (isNilpotent_unipotentLog C)
+    (algebraMap K M).mapMatrix (algebraMap K M)
+    (fun r A ↦ Matrix.map_smul' _ r A (map_mul (algebraMap K M))) (Multiplicative.ofAdd 1)
+  simpa only [Matrix.GeneralLinearGroup.map, toAdd_ofAdd, map_one, expSMulHom_ofAdd_one,
+    Units.nilpotentExpUnit_log C.unipotentPart C.isNilpotent_unipotentPart_sub_one] using hmap.symm
 
 /-- Conjugating a constant system conjugates the unipotent factor of its fundamental solution. -/
 theorem unipotentFundamental_conj (ℓ : M) (P C : GL ι K) :

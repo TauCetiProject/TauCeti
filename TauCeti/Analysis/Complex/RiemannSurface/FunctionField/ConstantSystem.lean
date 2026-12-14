@@ -57,12 +57,6 @@ theorem multThetaMeromorphic_ne_zero (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
     simpa only [multThetaMeromorphic_apply, Units.val_one, coe_zero] using
       congrFun (congrArg DFunLike.coe h0) (1 : ℂˣ)
 
-private theorem eventually_multTheta_ne_zero (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (x : ℂˣ) :
-    ∀ᶠ y : ℂˣ in 𝓝[≠] x, multTheta (q : ℂ) (y : ℂ) ≠ 0 := by
-  filter_upwards [(multThetaMeromorphic q hq).eventually_finitePart_ne_zero
-    (multThetaMeromorphic_ne_zero q hq) x] with y hy
-  rwa [finitePart_of_eq_coe (multThetaMeromorphic_apply q hq y)] at hy
-
 /-- The `q`-character `e_c(z) = Θ_q(z) / Θ_q(c z)` as a unit of `MeromorphicFunction ℂˣ`. -/
 def qCharMeromorphic (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (c : ℂˣ) : (MeromorphicFunction ℂˣ)ˣ :=
   Units.mk0 (multThetaMeromorphic q hq / rescale c (multThetaMeromorphic q hq)) <|
@@ -98,9 +92,13 @@ theorem rescale_qCharMeromorphic (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (c : ℂ
       algebraMap ℂ (MeromorphicFunction ℂˣ) c *
         (qCharMeromorphic q hq c : MeromorphicFunction ℂˣ) := by
   refine eq_of_forall_apply_eq
-    (p := fun z : ℂˣ ↦ multTheta (q : ℂ) ((c : ℂ) * (z : ℂ)) ≠ 0) (fun x ↦ by
-      simpa [Units.val_mul] using Filter.Tendsto.eventually Filter.map_mul_left_nhdsNE.le
-        (eventually_multTheta_ne_zero q hq (c * x))) fun z hcz ↦ ?_
+    (p := fun z : ℂˣ ↦ multTheta (q : ℂ) ((c : ℂ) * (z : ℂ)) ≠ 0) ?_ fun z hcz ↦ ?_
+  · intro x
+    have h := (multThetaMeromorphic q hq).eventually_finitePart_ne_zero
+      (multThetaMeromorphic_ne_zero q hq) (c * x)
+    filter_upwards [Filter.Tendsto.eventually Filter.map_mul_left_nhdsNE.le h] with z hz
+    simpa only [finitePart_of_eq_coe (multThetaMeromorphic_apply q hq (c * z)), Units.val_mul]
+      using hz
   have hqcz : multTheta (q : ℂ) ((c : ℂ) * ((q * z : ℂˣ) : ℂ)) ≠ 0 := by
     rw [Units.val_mul, mul_left_comm,
       multTheta_mul_left q.ne_zero (mul_ne_zero c.ne_zero z.ne_zero)]
@@ -126,7 +124,10 @@ theorem qLogMeromorphic_apply_of_ne_zero (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) 
 theorem rescale_qLogMeromorphic (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
     rescale q (qLogMeromorphic q hq) = qLogMeromorphic q hq + 1 :=
   eq_of_forall_apply_eq (p := fun z : ℂˣ ↦ multTheta (q : ℂ) (z : ℂ) ≠ 0)
-    (eventually_multTheta_ne_zero q hq) fun z hθ ↦ by
+    (fun x ↦ by
+      filter_upwards [(multThetaMeromorphic q hq).eventually_finitePart_ne_zero
+        (multThetaMeromorphic_ne_zero q hq) x] with z hz
+      simpa only [finitePart_of_eq_coe (multThetaMeromorphic_apply q hq z)] using hz) fun z hθ ↦ by
     have hθq : multTheta (q : ℂ) ((q * z : ℂˣ) : ℂ) ≠ 0 := by
       rw [Units.val_mul, multTheta_mul_left q.ne_zero z.ne_zero]
       exact mul_ne_zero (inv_ne_zero z.ne_zero) hθ
@@ -202,9 +203,9 @@ theorem map_rescale_eq_mul_iff_existsUnique_eq_qFundamentalSolution_mul
   refine ⟨fun hY ↦ ?_, fun ⟨U, hU, _⟩ ↦ ?_⟩
   · have hinv : Matrix.GeneralLinearGroup.map (rescale q).toRingHom
         ((qFundamentalSolution q Fact.out C)⁻¹ * Y) =
-        (qFundamentalSolution q Fact.out C)⁻¹ * Y :=
-      (rescale q).toAlgHom.map_inv_mul_eq_self_of_map_eq_mul
-        (map_rescale_qFundamentalSolution q Fact.out C) hY
+        (qFundamentalSolution q Fact.out C)⁻¹ * Y := by
+      rw [map_mul, map_inv, map_rescale_qFundamentalSolution q Fact.out C, hY,
+        mul_inv_rev, mul_assoc, inv_mul_cancel_left]
     obtain ⟨U, hU⟩ := Matrix.GeneralLinearGroup.mem_range_map_iff
         (f := (comapQuotientZPowers q).toRingHom)
         (g := (qFundamentalSolution q Fact.out C)⁻¹ * Y).mpr fun i j ↦ by

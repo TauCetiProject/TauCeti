@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.LinearMap.EqOn
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
@@ -56,6 +57,8 @@ integral over `A`.
   at `μ` is zero-dimensional.
 * `Matrix.finrank_genEigenspace_toLin'_conj`: the generalized eigenspaces of `P X P⁻¹` and of `X`
   have the same dimension.
+* `Matrix.eq_of_mulVec_of_iSup_eq_top`: matrices over a scalar extension are determined by
+  their action on the images of a spanning family of submodules.
 * `LinearMap.finrank_eigenspace_toLin'_toMatrix`: the eigenspaces of an endomorphism and of its
   matrix in a basis have the same dimension.
 * `Matrix.aeval_charpoly_eq_zero_of_hasEigenvalue_map`: an eigenvalue of `M.map (algebraMap A K)`
@@ -74,6 +77,24 @@ open Polynomial
 open scoped Matrix
 
 namespace Matrix
+
+/-- Two matrices over a `K`-algebra that agree on the images of a spanning family of submodules
+of `n → K` are equal. -/
+theorem eq_of_mulVec_of_iSup_eq_top {K M n ι κ : Type*} [CommSemiring K] [CommSemiring M]
+    [Fintype n] [Algebra K M] {V : ι → Submodule K (n → K)} (hV : ⨆ i, V i = ⊤)
+    {A B : Matrix κ n M}
+    (h : ∀ i, ∀ v ∈ V i, A *ᵥ (algebraMap K M ∘ v) = B *ᵥ (algebraMap K M ∘ v)) :
+    A = B := by
+  classical
+  have hlin : (A.mulVecLin.restrictScalars K).comp (Pi.algebraMap n K M) =
+      (B.mulVecLin.restrictScalars K).comp (Pi.algebraMap n K M) :=
+    LinearMap.ext_of_iSup_eq_top hV h
+  refine ext_of_mulVec_single fun j ↦ ?_
+  have hsingle : Pi.algebraMap n K M (Pi.single j (1 : K)) = Pi.single j (1 : M) := by
+    simpa only [Pi.algebraMap, LinearMap.coe_mk, AddHom.coe_mk, Function.comp_def, map_one] using
+      (Pi.single_op (fun _ ↦ algebraMap K M) (fun _ ↦ map_zero (algebraMap K M)) j (1 : K)).symm
+  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, mulVecLin_apply,
+    hsingle] using LinearMap.congr_fun hlin (Pi.single j 1)
 
 variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
 

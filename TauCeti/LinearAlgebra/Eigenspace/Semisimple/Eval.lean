@@ -8,21 +8,21 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.Prod
-import TauCeti.LinearAlgebra.LinearMap.EqOn
 import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 
 /-!
-# Spectral evaluation for diagonalizable endomorphisms
+# Spectral evaluation on generalized eigenspaces
 
 Given a scalar function `f : K → M` into a commutative `K`-algebra `M` and an endomorphism
 `S : Module.End K (ι → K)`, when the generalized eigenspaces of `S` span `ι → K`,
 `TauCeti.semisimpleEval f S` is the matrix acting by `f α` on each generalized `α`-eigenspace
-of `S` (and `0` otherwise). When the ordinary eigenspaces span, this matrix is uniquely
-characterized by its action on eigenvectors and respects multiplication, intertwiners, and
-block-diagonal direct sums. This applies when `S` is semisimple and its minimal polynomial splits
-over `K` (`Module.End.IsSemisimple.iSup_eigenspace_eq_top_of_splits`).
+of `S` (and `0` otherwise). The construction respects multiplication for all endomorphisms.
+It respects intertwiners and block-diagonal direct sums under the generalized spanning hypothesis.
+When the ordinary eigenspaces span, the matrix is uniquely characterized by its action on
+ordinary eigenvectors.
 `AlgHom.map_semisimpleEval` gives scalar extension for arbitrary endomorphisms.
 -/
 
@@ -100,46 +100,32 @@ theorem semisimpleEval_mulVec_of_mem_eigenspace {S : Module.End K (ι → K)}
       iSup_mono fun _ ↦ Module.End.eigenspace_le_maxGenEigenspace)
     f (Module.End.eigenspace_le_maxGenEigenspace hv)
 
-omit [DecidableEq ι] in
-/-- Two matrices over `M` that agree on the base-changed eigenvectors of an endomorphism `S` with
-spanning eigenspaces are equal. -/
-theorem eq_of_mulVec_eigenspace {κ' : Type*} {S : Module.End K (ι → K)}
-    (hS : ⨆ α : K, S.eigenspace α = ⊤) {A B : Matrix κ' ι M}
-    (h : ∀ α (v : ι → K), v ∈ S.eigenspace α →
-      A *ᵥ (algebraMap K M ∘ v) = B *ᵥ (algebraMap K M ∘ v)) :
-    A = B := by
-  classical
-  have hlin : (A.mulVecLin.restrictScalars K).comp (Pi.algebraMap ι K M) =
-      (B.mulVecLin.restrictScalars K).comp (Pi.algebraMap ι K M) :=
-    LinearMap.ext_of_iSup_eq_top hS h
-  refine Matrix.ext_of_mulVec_single fun j ↦ ?_
-  have hsingle : Pi.algebraMap ι K M (Pi.single j (1 : K)) = Pi.single j (1 : M) := by
-    simpa only [Pi.algebraMap, LinearMap.coe_mk, AddHom.coe_mk, Function.comp_def, map_one] using
-      (Pi.single_op (fun _ ↦ algebraMap K M) (fun _ ↦ map_zero (algebraMap K M)) j (1 : K)).symm
-  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, Matrix.mulVecLin_apply,
-    hsingle] using LinearMap.congr_fun hlin (Pi.single j 1)
-
 /-- Characterization of `semisimpleEval f S` by its action on eigenvectors of `S`. -/
 theorem eq_semisimpleEval_iff {S : Module.End K (ι → K)}
     (hS : ⨆ α : K, S.eigenspace α = ⊤) (f : K → M) {A : Matrix ι ι M} :
     A = semisimpleEval f S ↔ ∀ α (v : ι → K), v ∈ S.eigenspace α →
       A *ᵥ (algebraMap K M ∘ v) = f α • (algebraMap K M ∘ v) :=
   ⟨fun h _ _ hv ↦ h ▸ semisimpleEval_mulVec_of_mem_eigenspace hS f hv, fun h ↦
-    eq_of_mulVec_eigenspace hS fun α v hv ↦
+    eq_of_mulVec_of_iSup_eq_top hS fun α v hv ↦
       (h α v hv).trans (semisimpleEval_mulVec_of_mem_eigenspace hS f hv).symm⟩
 
-/-- Evaluating the constant function `1` gives the identity matrix when the eigenspaces span. -/
-theorem semisimpleEval_one {S : Module.End K (ι → K)} (hS : ⨆ α : K, S.eigenspace α = ⊤) :
+/-- Evaluating the constant function `1` gives the identity matrix when the generalized
+eigenspaces span. -/
+theorem semisimpleEval_one {S : Module.End K (ι → K)}
+    (hS : ⨆ α : K, S.maxGenEigenspace α = ⊤) :
     semisimpleEval (fun _ ↦ (1 : M)) S = 1 :=
-  ((eq_semisimpleEval_iff hS _).mpr fun _ _ _ ↦ by simp).symm
+  eq_of_mulVec_of_iSup_eq_top hS fun _ _ hv ↦ by
+    rw [semisimpleEval_mulVec_of_mem_maxGenEigenspace hS _ hv, one_smul, one_mulVec]
 
-/-- Spectral evaluation is multiplicative in the scalar function when the eigenspaces span. -/
-theorem semisimpleEval_mul {S : Module.End K (ι → K)} (hS : ⨆ α : K, S.eigenspace α = ⊤)
-    (f g : K → M) :
-    semisimpleEval f S * semisimpleEval g S = semisimpleEval (fun α ↦ f α * g α) S :=
-  (eq_semisimpleEval_iff hS _).mpr fun _ _ hv ↦ by
-    rw [← Matrix.mulVec_mulVec, semisimpleEval_mulVec_of_mem_eigenspace hS g hv,
-      Matrix.mulVec_smul, semisimpleEval_mulVec_of_mem_eigenspace hS f hv, smul_smul, mul_comm]
+/-- Spectral evaluation is multiplicative in the scalar function. -/
+theorem semisimpleEval_mul {S : Module.End K (ι → K)} (f g : K → M) :
+    semisimpleEval f S * semisimpleEval g S = semisimpleEval (fun α ↦ f α * g α) S := by
+  by_cases hS : ⨆ α : K, S.maxGenEigenspace α = ⊤
+  · refine eq_of_mulVec_of_iSup_eq_top hS fun _ _ hv ↦ ?_
+    rw [← Matrix.mulVec_mulVec, semisimpleEval_mulVec_of_mem_maxGenEigenspace hS g hv,
+      Matrix.mulVec_smul, semisimpleEval_mulVec_of_mem_maxGenEigenspace hS f hv,
+      semisimpleEval_mulVec_of_mem_maxGenEigenspace hS _ hv, smul_smul, mul_comm]
+  · simp only [semisimpleEval_eq_zero hS, mul_zero]
 
 /-- Spectral evaluation commutes with `K`-algebra homomorphisms. -/
 theorem _root_.AlgHom.map_semisimpleEval {M' : Type*} [CommRing M'] [Algebra K M'] (σ : M →ₐ[K] M')
@@ -149,27 +135,30 @@ theorem _root_.AlgHom.map_semisimpleEval {M' : Type*} [CommRing M'] [Algebra K M
   simp only [Matrix.map_apply, semisimpleEval, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
     map_sum, map_mul, AlgHom.commutes, Function.comp_apply]
 
-/-- A matrix intertwining two endomorphisms with spanning eigenspaces intertwines their spectral
-evaluations. -/
+/-- A matrix intertwining two endomorphisms with spanning generalized eigenspaces intertwines
+their spectral evaluations. -/
 theorem map_mul_semisimpleEval_eq_of_mul_eq [Fintype κ] [DecidableEq κ]
     {S₁ : Module.End K (ι → K)} {S₂ : Module.End K (κ → K)}
-    (hS₁ : ⨆ α : K, S₁.eigenspace α = ⊤) (hS₂ : ⨆ α : K, S₂.eigenspace α = ⊤) (f : K → M)
+    (hS₁ : ⨆ α : K, S₁.maxGenEigenspace α = ⊤) (hS₂ : ⨆ α : K, S₂.maxGenEigenspace α = ⊤)
+    (f : K → M)
     {H : Matrix κ ι K} (hH : H * LinearMap.toMatrix' S₁ = LinearMap.toMatrix' S₂ * H) :
     H.map (algebraMap K M) * semisimpleEval f S₁ =
       semisimpleEval f S₂ * H.map (algebraMap K M) :=
-  eq_of_mulVec_eigenspace hS₁ fun α v hv ↦ by
-    have hv₂ : H *ᵥ v ∈ S₂.eigenspace α := by
-      rw [Module.End.mem_eigenspace_iff, ← LinearMap.toMatrix'_mulVec, Matrix.mulVec_mulVec, ← hH,
-        ← Matrix.mulVec_mulVec, LinearMap.toMatrix'_mulVec, Module.End.mem_eigenspace_iff.mp hv,
-        Matrix.mulVec_smul]
-    rw [← Matrix.mulVec_mulVec, semisimpleEval_mulVec_of_mem_eigenspace hS₁ f hv,
+  eq_of_mulVec_of_iSup_eq_top hS₁ fun α v hv ↦ by
+    have hcomp : S₂.comp H.mulVecLin = H.mulVecLin.comp S₁ := by
+      simpa only [Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix'] using
+        congrArg Matrix.mulVecLin hH.symm
+    have hv₂ : H *ᵥ v ∈ S₂.maxGenEigenspace α :=
+      Module.End.mapsTo_genEigenspace_of_comp H.mulVecLin hcomp α ⊤ hv
+    rw [← Matrix.mulVec_mulVec, semisimpleEval_mulVec_of_mem_maxGenEigenspace hS₁ f hv,
       Matrix.mulVec_smul, ← Matrix.mulVec_mulVec, ← funext ((algebraMap K M).map_mulVec H v),
-      ← Function.comp_def, semisimpleEval_mulVec_of_mem_eigenspace hS₂ f hv₂]
+      ← Function.comp_def, semisimpleEval_mulVec_of_mem_maxGenEigenspace hS₂ f hv₂]
 
-/-- Spectral evaluation of a block-diagonal endomorphism is block diagonal. -/
+/-- Spectral evaluation of a block-diagonal endomorphism is block diagonal when the generalized
+eigenspaces of each block span. -/
 theorem semisimpleEval_fromBlocks [Fintype κ] [DecidableEq κ] (f : K → M)
     {S₁ : Module.End K (ι → K)} {S₂ : Module.End K (κ → K)} {S : Module.End K (ι ⊕ κ → K)}
-    (hS₁ : ⨆ α : K, S₁.eigenspace α = ⊤) (hS₂ : ⨆ α : K, S₂.eigenspace α = ⊤)
+    (hS₁ : ⨆ α : K, S₁.maxGenEigenspace α = ⊤) (hS₂ : ⨆ α : K, S₂.maxGenEigenspace α = ⊤)
     (hmat : LinearMap.toMatrix' S =
       fromBlocks (LinearMap.toMatrix' S₁) 0 0 (LinearMap.toMatrix' S₂)) :
     semisimpleEval f S = fromBlocks (semisimpleEval f S₁) 0 0 (semisimpleEval f S₂) := by
@@ -183,20 +172,24 @@ theorem semisimpleEval_fromBlocks [Fintype κ] [DecidableEq κ] (f : K → M)
       rw [← hmat, LinearMap.toMatrix'_mulVec]
     ext i <;> simp [e, hSu, fromBlocks_mulVec, LinearMap.toMatrix'_mulVec, he₁, he₂]
   have heig (α : K) :
-      S.eigenspace α = ((S₁.eigenspace α).prod (S₂.eigenspace α)).comap e.toLinearMap := by
-    rw [eigenspace_eq_comap_of_intertwine hinter α, Module.End.eigenspace_prodMap]
-  have hS : ⨆ α : K, S.eigenspace α = ⊤ := by
+      S.maxGenEigenspace α =
+        ((S₁.maxGenEigenspace α).prod (S₂.maxGenEigenspace α)).comap e.toLinearMap := by
+    rw [← Module.End.maxGenEigenspace_prodMap]
+    exact genEigenspace_eq_comap_of_intertwine e.injective hinter α ⊤
+  have hS : ⨆ α : K, S.maxGenEigenspace α = ⊤ := by
     simp_rw [heig, Submodule.comap_equiv_eq_map_symm]
     rw [← Submodule.map_iSup, TauCeti.iSup_prod_submodule, hS₁, hS₂, Submodule.prod_top,
       Submodule.map_top, LinearMap.range_eq_top.mpr e.symm.surjective]
-  refine ((eq_semisimpleEval_iff hS f).mpr fun α u hu ↦ ?_).symm
-  have hu' : e u ∈ (S₁.eigenspace α).prod (S₂.eigenspace α) := by simpa [heig] using hu
-  rw [fromBlocks_mulVec, zero_mulVec, zero_mulVec, add_zero, zero_add]
+  refine eq_of_mulVec_of_iSup_eq_top hS fun α u hu ↦ ?_
+  have hu' : e u ∈ (S₁.maxGenEigenspace α).prod (S₂.maxGenEigenspace α) := by
+    simpa only [heig, Submodule.mem_comap, LinearEquiv.coe_toLinearMap] using hu
+  rw [semisimpleEval_mulVec_of_mem_maxGenEigenspace hS f hu, fromBlocks_mulVec,
+    zero_mulVec, zero_mulVec, add_zero, zero_add]
   ext (i | k)
   · simpa [Function.comp_def, he₁] using
-      congrFun (semisimpleEval_mulVec_of_mem_eigenspace hS₁ f hu'.1) i
+      (congrFun (semisimpleEval_mulVec_of_mem_maxGenEigenspace hS₁ f hu'.1) i).symm
   · simpa [Function.comp_def, he₂] using
-      congrFun (semisimpleEval_mulVec_of_mem_eigenspace hS₂ f hu'.2) k
+      (congrFun (semisimpleEval_mulVec_of_mem_maxGenEigenspace hS₂ f hu'.2) k).symm
 
 end SpectralEval
 
