@@ -148,31 +148,15 @@ theorem singularCohomologyIsoGroupCohomology_inv_naturality {H : Type u} [Group 
         TopCat.singularCohomologyMap (TopCat.ofHom f) n =
       groupCohomology.map φ (A := Rep.trivial k H M) (B := Rep.trivial k G M)
           (𝟙 (Rep.trivial k G M)) n ≫ (hX.singularCohomologyIsoGroupCohomology Ψ k M n).inv := by
+  -- Both `cY ∘ f` and `Bφ ∘ cX` are pointed maps `X → BH` inducing `φ ∘ Ψ`, so pulling back along
+  -- `cY` and then `f` is pulling back along `Bφ` and then `cX`, and the naturality of the
+  -- comparison for Milnor's model moves `Bφ` across it.
+  have hhomotopic :=
+    (hX.homotopicRel_classifyingSpaceMap_comp_classifyingSpaceHomotopyEquiv Ψ hY Ψ' hf hφ).homotopic
   set cX := (hX.classifyingSpaceHomotopyEquiv Ψ).toFun
   set cY := (hY.classifyingSpaceHomotopyEquiv Ψ').toFun
   have hcX := hX.classifyingSpaceHomotopyEquiv_toFun_basepoint Ψ
   have hcY := hY.classifyingSpaceHomotopyEquiv_toFun_basepoint Ψ'
-  -- Both `cY ∘ f` and `Bφ ∘ cX` are pointed maps `X → BH` inducing `φ ∘ Ψ`, so pulling back along
-  -- `cY` and then `f` is pulling back along `Bφ` and then `cX`, and the naturality of the
-  -- comparison for Milnor's model moves `Bφ` across it.
-  have hcomp : (cY.comp f) x = classifyingSpaceBasepoint H := by
-    rw [ContinuousMap.comp_apply, hf, hcY]
-  have hhomotopic : (φ.classifyingSpaceMap.comp cX).Homotopic (cY.comp f) := by
-    have : PathConnectedSpace X := hX.pathConnectedSpace
-    refine (homotopicRel_of_classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_eq
-      (by rw [ContinuousMap.comp_apply, hcX, φ.classifyingSpaceMap_basepoint]) hcomp
-      fun a ↦ ?_).homotopic
-    rw [← mapOfEq_comp _ _ hcX φ.classifyingSpaceMap_basepoint, ← mapOfEq_comp _ _ hf hcY,
-      MonoidHom.classifyingSpaceFundamentalGroupMulEquiv_mapOfEq,
-      classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_classifyingSpaceHomotopyEquiv,
-      classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_classifyingSpaceHomotopyEquiv, hφ]
-  have hBφ : (classifyingSpaceSingularCohomologyIsoGroupCohomology k H M n).inv ≫
-      TopCat.singularCohomologyMap (TopCat.ofHom φ.classifyingSpaceMap) n =
-        groupCohomology.map φ (A := Rep.trivial k H M) (B := Rep.trivial k G M)
-          (𝟙 (Rep.trivial k G M)) n ≫
-          (classifyingSpaceSingularCohomologyIsoGroupCohomology k G M n).inv := by
-    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv,
-      φ.classifyingSpaceSingularCohomologyIsoGroupCohomology_hom_naturality]
   have hpull : TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k)
       (M := ModuleCat.of k M) (TopCat.ofHom cY) n ≫
         TopCat.singularCohomologyMap (TopCat.ofHom f) n =
@@ -185,7 +169,8 @@ theorem singularCohomologyIsoGroupCohomology_inv_naturality {H : Type u} [Group 
       (classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_classifyingSpaceHomotopyEquiv hY Ψ'),
     hX.singularCohomologyIsoGroupCohomology_inv_eq Ψ k M n hcX
       (classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_classifyingSpaceHomotopyEquiv hX Ψ),
-    Category.assoc, hpull, reassoc_of% hBφ]
+    Category.assoc, hpull,
+    φ.classifyingSpaceSingularCohomologyIsoGroupCohomology_inv_naturality_assoc]
 
 /-- **Naturality of the comparison.** Let `X` and `Y` be aspherical Hausdorff CW complexes with
 fundamental groups identified with `G` and `H` by `Ψ` and `Ψ'`, `f : X → Y` a pointed map and
@@ -240,10 +225,8 @@ theorem singularCohomologyIsoGroupCohomology_hom_naturality_coefficients (f : M 
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv,
     hX.singularCohomologyIsoGroupCohomology_inv_eq Ψ k M n hc hcΨ,
     hX.singularCohomologyIsoGroupCohomology_inv_eq Ψ k N n hc hcΨ, Category.assoc,
-    TopCat.singularCohomologyValueMap_naturality, ← Category.assoc, ← Category.assoc]
-  refine congrArg (· ≫ _) ?_
-  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
-  exact classifyingSpaceSingularCohomologyIsoGroupCohomology_hom_naturality k G f n
+    TopCat.singularCohomologyValueMap_naturality,
+    classifyingSpaceSingularCohomologyIsoGroupCohomology_inv_naturality_assoc]
 
 /-- **The comparison respects the coefficient long exact sequences**: for a short exact sequence
 `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` of `k`-modules, it carries the Bockstein homomorphism
@@ -266,10 +249,7 @@ theorem singularCohomologyBockstein_comp_singularCohomologyIsoGroupCohomology_ho
     hX.singularCohomologyIsoGroupCohomology_inv_eq Ψ k S.X₁ m hc hcΨ,
     hX.singularCohomologyIsoGroupCohomology_inv_eq Ψ k S.X₃ n hc hcΨ, Category.assoc,
     ← TopCat.singularCohomologyBockstein_naturality (ModuleCat.of k k) k hS (TopCat.ofHom c) n m h,
-    ← Category.assoc, ← Category.assoc]
-  refine congrArg (· ≫ _) ?_
-  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
-  exact singularCohomologyBockstein_comp_classifyingSpaceSingularCohomologyIsoGroupCohomology_hom
-    k G hS n m h
+    classifyingSpaceSingularCohomologyIsoGroupCohomology_inv_comp_singularCohomologyBockstein_assoc
+      k G hS n m h]
 
 end TauCeti.IsAspherical
