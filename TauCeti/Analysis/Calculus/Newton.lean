@@ -52,7 +52,8 @@ theorem fderiv_apply_newtonDir {f : E → F} {x : E} (hinv : (fderiv ℝ f x).Is
     fderiv ℝ f x (newtonDir f x) = f x := by
   rw [newtonDir_def, hinv.self_apply_inverse]
 
-theorem newtonDir_of_not_isInvertible {f : E → F} {x : E}
+/-- The Newton direction is `0` where the derivative is not invertible. -/
+theorem newtonDir_eq_zero_of_not_isInvertible {f : E → F} {x : E}
     (hinv : ¬ (fderiv ℝ f x).IsInvertible) : newtonDir f x = 0 := by
   simp [newtonDir_def, hinv]
 
@@ -69,26 +70,24 @@ noncomputable def newtonSeq (f : E → F) (x₀ : E) (n : ℕ) : E :=
 theorem newtonSeq_def (f : E → F) (x₀ : E) (n : ℕ) : newtonSeq f x₀ n = (newtonMap f)^[n] x₀ :=
   newtonSeq.eq_def f x₀ n
 
-/-- The Newton map fixes `x` exactly when the inverse-derivative correction is zero. -/
+/-- The Newton map fixes `x` exactly when the Newton direction is zero. -/
 @[simp] theorem newtonMap_eq_self_iff {f : E → F} {x : E} :
-    newtonMap f x = x ↔ (fderiv ℝ f x).inverse (f x) = 0 := by
-  rw [newtonMap_def, sub_eq_self]
+    newtonMap f x = x ↔ newtonDir f x = 0 := by
+  rw [← sub_newtonDir, sub_eq_self]
 
 /-- At a point with invertible derivative, the Newton map fixes `x` exactly when `f x = 0`. -/
 theorem newtonMap_eq_self_iff_of_isInvertible {f : E → F} {x : E}
     (h : (fderiv ℝ f x).IsInvertible) : newtonMap f x = x ↔ f x = 0 := by
-  rw [newtonMap_eq_self_iff, h.inverse_apply_eq, map_zero]
+  rw [newtonMap_eq_self_iff, newtonDir_eq_zero_iff h]
 
 /-- The Newton map fixes `x` when `fderiv ℝ f x` is not invertible. -/
 theorem newtonMap_eq_self_of_not_isInvertible {f : E → F} {x : E}
-    (h : ¬ (fderiv ℝ f x).IsInvertible) : newtonMap f x = x := by
-  have hinv : (fderiv ℝ f x).inverse = (0 : F →L[ℝ] E) :=
-    ContinuousLinearMap.inverse_of_not_isInvertible h
-  simp only [newtonMap_eq_self_iff, hinv, zero_apply]
+    (h : ¬ (fderiv ℝ f x).IsInvertible) : newtonMap f x = x :=
+  newtonMap_eq_self_iff.2 (newtonDir_eq_zero_of_not_isInvertible h)
 
 /-- The Newton map fixes any zero `x` of `f`, whether or not its derivative is invertible. -/
 theorem newtonMap_eq_self_of_eq_zero {f : E → F} {x : E} (h : f x = 0) : newtonMap f x = x := by
-  simp only [newtonMap_eq_self_iff, h, map_zero]
+  simp only [newtonMap_eq_self_iff, newtonDir_def, h, map_zero]
 
 /-- The Newton sequence starts at `x₀`. -/
 @[simp] theorem newtonSeq_zero (f : E → F) (x₀ : E) : newtonSeq f x₀ 0 = x₀ := by
