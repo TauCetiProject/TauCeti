@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Geometry.Hodge.Mixed.Strictness
 
 /-!
-# Exactness of the weight-graded pieces
+# Exactness on weight steps and graded pieces
 
 For morphisms of mixed Hodge structures, an exact pair of rational maps stays exact on every
 weight step and every rational weight-graded piece. Strictness of the first map gives exactness
@@ -19,6 +19,14 @@ by a vector of lower weight so that it lies in the kernel.
 ## References
 
 Deligne, *Théorie de Hodge II*, §2.3.5; Peters–Steenbrink, *Mixed Hodge Structures*, §3.1.
+
+The statements are inspired by
+[Mixed Hodge Structures Lean](https://github.com/lrkwerwulin/mixed-hodge-structures-lean)
+at commit `26eb8821d2fee2b017f89bc845d03c33a8473474`.
+In `src/CodexAIGCGradedExactness.lean`, `gradedMap_exact` and
+`MixedHodgeMorphism.gradedLinear_exact` motivate the passage from steps to graded pieces.
+In `src/CodexAIGCHodgeAdditivity.lean`, `MixedHodgeMorphism.gradedLinear_injective` and
+`MixedHodgeMorphism.gradedLinear_surjective` motivate the two endpoint results.
 -/
 
 public section
@@ -49,8 +57,7 @@ theorem gradedMap_injective (f : Hom source target) (hf : Function.Injective f.t
       rw [← f.range_inf_WQ_eq_map_WQ]
       exact ⟨⟨x, rfl⟩, hx⟩
     obtain ⟨y, hy, he⟩ := hmem
-    change (x : Vℚ) ∈ source.WQ (k - 1)
-    rwa [← hf he]
+    exact (show (x : Vℚ) ∈ source.WQ (k - 1) by rwa [← hf he])
 
 /-- A surjective morphism induces a surjection on each rational weight-graded piece. -/
 theorem gradedMap_surjective (f : Hom source target) (hf : Function.Surjective f.toRatLinearMap)
@@ -65,6 +72,14 @@ theorem gradedMap_surjective (f : Hom source target) (hf : Function.Surjective f
     refine ⟨Submodule.Quotient.mk ⟨x, hx⟩, ?_⟩
     rw [gradedMap_mk]
     exact congrArg Submodule.Quotient.mk (Subtype.ext he)
+
+/-- Express the graded map as a quotient of the restriction to a weight step. -/
+private theorem gradedMap_eq_mapQ (f : Hom source target) (k : ℤ) :
+    f.gradedMap k = ((source.WQ (k - 1)).submoduleOf (source.WQ k)).mapQ
+      ((target.WQ (k - 1)).submoduleOf (target.WQ k))
+      (f.toRatLinearMap.restrict (f.map_mem_WQ k)) (fun x hx ↦ f.map_mem_WQ (k - 1) x hx) := by
+  ext x
+  exact f.gradedMap_mk k x
 
 variable {V''ℤ : Type u''} {V''ℚ : Type v''} {V''ℂ : Type w''}
 variable [AddCommGroup V''ℤ] [AddCommGroup V''ℚ] [Module ℚ V''ℚ]
@@ -93,34 +108,13 @@ theorem exact_restrict_WQ (f : Hom source target) (g : Hom target third)
 theorem exact_gradedMap (f : Hom source target) (g : Hom target third)
     (h : Function.Exact f.toRatLinearMap g.toRatLinearMap) (k : ℤ) :
     Function.Exact (f.gradedMap k) (g.gradedMap k) := by
-  intro y
-  induction y using Submodule.Quotient.induction_on with
-  | _ y =>
-    constructor
-    · rw [gradedMap_mk, Submodule.Quotient.mk_eq_zero]
-      intro hy
-      have hmem : g.toRatLinearMap y ∈ (target.WQ (k - 1)).map g.toRatLinearMap := by
-        rw [← g.range_inf_WQ_eq_map_WQ]
-        exact ⟨⟨y, rfl⟩, hy⟩
-      obtain ⟨z, hz, he⟩ := hmem
-      let z' : target.WQ k := ⟨z, target.WQ_monotone (by omega : k - 1 ≤ k) hz⟩
-      obtain ⟨x, hx⟩ := (f.exact_restrict_WQ g h k (y - z')).mp (by
-        apply Subtype.ext
-        change g.toRatLinearMap ((y : V'ℚ) - z) = 0
-        rw [map_sub, he, sub_self])
-      refine ⟨Submodule.Quotient.mk x, ?_⟩
-      rw [gradedMap_mk]
-      change Submodule.Quotient.mk (f.toRatLinearMap.restrict (f.map_mem_WQ k) x) =
-        (Submodule.Quotient.mk y : weightGradedRat target.WQ k)
-      rw [hx, Submodule.Quotient.mk_sub, (Submodule.Quotient.mk_eq_zero _).mpr
-        (show z' ∈ (target.WQ (k - 1)).submoduleOf (target.WQ k) from hz), sub_zero]
-    · rintro ⟨x, hx⟩
-      rw [← hx]
-      induction x using Submodule.Quotient.induction_on with
-      | _ x =>
-        rw [gradedMap_mk, gradedMap_mk, Submodule.Quotient.mk_eq_zero]
-        change g.toRatLinearMap (f.toRatLinearMap x) ∈ third.WQ (k - 1)
-        rw [h.apply_apply_eq_zero]
-        exact Submodule.zero_mem _
+  rw [gradedMap_eq_mapQ, gradedMap_eq_mapQ]
+  apply ((f.exact_restrict_WQ g h k).exact_mapQ_iff _ _).mpr
+  rintro _ ⟨⟨y, rfl⟩, hy⟩
+  have hmem : g.toRatLinearMap y ∈ (target.WQ (k - 1)).map g.toRatLinearMap := by
+    rw [← g.range_inf_WQ_eq_map_WQ]
+    exact ⟨⟨y, rfl⟩, hy⟩
+  obtain ⟨z, hz, he⟩ := hmem
+  exact ⟨⟨z, target.WQ_monotone (by omega : k - 1 ≤ k) hz⟩, hz, Subtype.ext he⟩
 
 end TauCeti.Hodge.MixedHodgeStructure.Hom
