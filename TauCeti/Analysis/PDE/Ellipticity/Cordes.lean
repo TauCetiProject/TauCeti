@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Matrix.Hadamard
-import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-!
 # Cordes' condition on a real square matrix
@@ -79,8 +81,11 @@ theorem frobSq_nonneg (a : Matrix (Fin d) (Fin d) ℝ) : 0 ≤ frobSq a := by
 /-- The squared Frobenius norm vanishes only at the zero matrix. -/
 @[simp]
 theorem frobSq_eq_zero_iff {a : Matrix (Fin d) (Fin d) ℝ} : frobSq a = 0 ↔ a = 0 := by
-  rw [frobSq_eq_trace_mul_transpose, ← conjTranspose_eq_transpose_of_trivial,
-    trace_mul_conjTranspose_self_eq_zero_iff]
+  simp only [frobSq_def, Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
+      Finset.sum_nonneg fun j _ ↦ sq_nonneg (a i j),
+    Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg (_ : ℝ), Finset.mem_univ,
+    forall_const, sq_eq_zero_iff]
+  exact ⟨fun h ↦ ext h, by rintro rfl i j; rfl⟩
 
 /-- The squared Frobenius norm is positive exactly at a nonzero matrix. -/
 theorem frobSq_pos {a : Matrix (Fin d) (Fin d) ℝ} : 0 < frobSq a ↔ a ≠ 0 :=
@@ -100,9 +105,8 @@ theorem frobSq_one : frobSq (1 : Matrix (Fin d) (Fin d) ℝ) = d := by
 /-- `|a - I|² = |a|² - 2 tr a + d`. -/
 theorem frobSq_sub_one (a : Matrix (Fin d) (Fin d) ℝ) :
     frobSq (a - 1) = frobSq a - 2 * a.trace + d := by
-  rw [frobSq_eq_trace_mul_transpose, frobSq_eq_trace_mul_transpose, transpose_sub, transpose_one,
-    sub_mul, mul_sub, mul_sub, mul_one, one_mul, mul_one, trace_sub, trace_sub, trace_sub,
-    trace_transpose, trace_one, Fintype.card_fin]
+  simp only [frobSq_eq_trace_mul_transpose, transpose_sub, transpose_one, sub_mul, mul_sub,
+    mul_one, one_mul, trace_sub, trace_transpose, trace_one, Fintype.card_fin]
   ring
 
 /-- With `γ = tr a / |a|²`, `|γ a - I|² = d - (tr a)² / |a|²`. -/
@@ -162,9 +166,9 @@ theorem isCordes_one_add_proj_iff (hd : 3 ≤ d) {b : ℝ} (hb : -1 < b) {v : Fi
       linarith [min_le_right 1 ((d + b) ^ 2 / (d + 2 * b + b ^ 2) - (d - 1))]
 
 example {c : ℝ} (hc : c ≠ 0) (hd : d ≠ 0) : IsCordes (c • (1 : Matrix (Fin d) (Fin d) ℝ)) 1 := by
-  refine isCordes_iff.2 ⟨smul_ne_zero hc ?_, one_pos, le_rfl, ?_⟩
-  · have : NeZero d := ⟨hd⟩
-    exact one_ne_zero
+  refine isCordes_iff.2 ⟨frobSq_pos.1 ?_, one_pos, le_rfl, ?_⟩
+  · rw [frobSq_smul, frobSq_one]
+    exact mul_pos (sq_pos_iff.2 hc) (by exact_mod_cast Nat.pos_of_ne_zero hd)
   · rw [frobSq_smul, frobSq_one, trace_smul, trace_one, Fintype.card_fin, smul_eq_mul]
     exact le_of_eq (by ring)
 
