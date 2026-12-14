@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Fintype.Fin
 public import TauCeti.Data.Finsupp.MapDomain
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Data.Sym.Basic
 
 /-!
@@ -89,6 +90,16 @@ theorem exists_apply_eq_iff (i : Seq ν) (c : I) :
 /-- Every strand has a colour in the finite support of the content. -/
 theorem apply_mem_support (i : Seq ν) (r : Fin ν.degree) : i r ∈ ν.support :=
   (i.exists_apply_eq_iff _).mp ⟨r, rfl⟩
+
+/-- A product of functions of strand colours depends only on the content. -/
+@[to_additive /-- A sum of functions of strand colours depends only on the content. -/]
+theorem prod_comp {M : Type*} [CommMonoid M]
+    (i : Seq ν) (f : I → M) :
+    ∏ r, f (i r) = ν.prod (fun c m => f c ^ m) := by
+  classical
+  rw [Finsupp.prod, ← prod_pow_card_filter_eq_prod_comp (s := Finset.univ) (t := ν.support)
+    (g := fun r => i r) (fun r _ => i.apply_mem_support r) f]
+  exact Finset.prod_congr rfl fun j _ => congrArg (f j ^ ·) (i.card_filter_apply_eq j)
 
 instance [DecidableEq I] : DecidableEq (Seq ν) := inferInstanceAs (DecidableEq (Subtype _))
 

@@ -419,11 +419,9 @@ def map (f : R →+* S) (P : FSymbols R N) : FSymbols S N where
   triangle a c d j l := by
     simp [P.triangle, apply_ite f]
 
-@[simp]
 theorem map_F (f : R →+* S) (P : FSymbols R N) (a b c d : ι) :
     (P.map f).F a b c d = (P.F a b c d).map f := (rfl)
 
-@[simp]
 theorem map_Finv (f : R →+* S) (P : FSymbols R N) (a b c d : ι) :
     (P.map f).Finv a b c d = (P.Finv a b c d).map f := (rfl)
 

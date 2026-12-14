@@ -579,10 +579,11 @@ theorem memLp_indicator_smul_add_smul_toEuclideanCLM
     {v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hv : MemLp v p (volume.restrict V)) :
     MemLp (V.indicator fun y => ζ y • G y + v y • toEuclideanCLM (𝕜 := ℝ) (a y) (∇ ζ y)) p
       volume :=
-  memLp_iff.2 <| (eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le ha hbd hV hζc hζ1 hgζ hgradL
-    hG.aestronglyMeasurable hv.aestronglyMeasurable).trans_lt
-      (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,
-        ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv.eLpNorm_lt_top⟩)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 <|
+    (eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le ha hbd hV hζc hζ1 hgζ hgradL
+      hG.aestronglyMeasurable hv.aestronglyMeasurable).trans_lt
+        (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,
+          ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv.eLpNorm_lt_top⟩)
 
 /-- On a measurable set `V`, the scalar forcing `⟪G, ∇ζ⟫ - ⟪∇ζ, a g⟫` cut off to `V` lies in `L^q`
 when `G` and `g` lie in `L^q(V)`, for a function `ζ` with `‖∇ζ‖ ≤ L` and a coefficient field `a`
@@ -598,10 +599,11 @@ theorem memLp_indicator_inner_sub_matrixBilinearForm
     (hG : MemLp G q (volume.restrict V)) (hg : MemLp g q (volume.restrict V)) :
     MemLp (V.indicator fun y => ⟪G y, ∇ ζ y⟫_ℝ - matrixBilinearForm (a y) (∇ ζ y) (g y)) q
       volume :=
-  memLp_iff.2 <| (eLpNorm_indicator_inner_sub_matrixBilinearForm_le ha hbd hV hgζ hgradL
-    hG.aestronglyMeasurable hg.aestronglyMeasurable).trans_lt
-      (ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top hG.eLpNorm_lt_top,
-        ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg.eLpNorm_lt_top⟩)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').2 <|
+    (eLpNorm_indicator_inner_sub_matrixBilinearForm_le ha hbd hV hgζ hgradL
+      hG.aestronglyMeasurable hg.aestronglyMeasurable).trans_lt
+        (ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top hG.eLpNorm_lt_top,
+          ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg.eLpNorm_lt_top⟩)
 
 /-- Moving the scalar part of a weak equation on `V` into the divergence datum: if `-div H` is the
 scalar `1_V k` against a test function `φ`, on any open set, then
@@ -1167,13 +1169,15 @@ theorem exists_eLpNorm_gradient_ball_le_eLpNorm_value_of_setAverage_le {p : ℝ�
   swap
   · exact le_mul_add_ofReal_inv_mul_of_eq_top (by positivity) hR (by
       rwa [not_and_or, not_ne_iff, not_ne_iff] at hfin)
+  have hp0 : p ≠ 0 := (zero_lt_two.trans hp).ne'
   have hG : MemLp G p (volume.restrict (ball x₀ (2 * R))) :=
-    memLp_iff.2 (lt_top_iff_ne_top.2 hfin.2)
+    (memLp_iff_eLpNorm_of_ne_zero hp0).2 (lt_top_iff_ne_top.2 hfin.2)
   have : IsFiniteMeasure (volume.restrict (ball x₀ (2 * R))) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   have hloc := h₁ ham hbd hosc hR hRr (hsub.trans hball) u G hu
-    (memLp_iff.2 ((eLpNorm_mono_measure _ (Measure.restrict_mono hsub le_rfl)).trans_lt
-      (lt_top_iff_ne_top.2 hfin.1))) hgrad (hG.mono_measure (Measure.restrict_mono hsub le_rfl))
+    ((memLp_iff_eLpNorm_of_ne_zero hp0).2
+      ((eLpNorm_mono_measure _ (Measure.restrict_mono hsub le_rfl)).trans_lt
+        (lt_top_iff_ne_top.2 hfin.1))) hgrad (hG.mono_measure (Measure.restrict_mono hsub le_rfl))
   have hL2 := h₂ hell (ham.mono_measure Measure.restrict_le_self) (hG.mono_exponent hp.le) hu
     (show R < 2 * R by linarith) hball
   rw [show 2 * R - R = R by ring] at hL2
@@ -1227,7 +1231,9 @@ theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le {p : ℝ≥0�
   -- A forcing outside `Lᵖ` makes the right side infinite.
   rcases eq_or_ne (eLpNorm G p volume) ⊤ with hGtop | hGfin
   · exact le_mul_add_ofReal_inv_mul_of_eq_top (by positivity) hr₀ (Or.inr hGtop)
-  have hG : AEStronglyMeasurable G volume := (memLp_iff.2 hGfin.lt_top).aestronglyMeasurable
+  have hG : AEStronglyMeasurable G volume :=
+    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp1).ne').2
+      hGfin.lt_top).aestronglyMeasurable
   set R := r₀ / 4 with hR_def
   have hR : 0 < R := by positivity
   have hval : AEStronglyMeasurable (W1p.value u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) volume := by

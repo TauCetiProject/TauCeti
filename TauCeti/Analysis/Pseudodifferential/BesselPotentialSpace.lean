@@ -554,7 +554,8 @@ private theorem HasCompactSpatialSupport.norm_toBesselPotentialSpaceCLM_quantize
     toLp_toBesselPotentialSpaceCLM, toLp_toBesselPotentialSpaceCLM, norm_toLp, norm_toLp, key,
     ← ENNReal.coe_toReal C, ← ENNReal.toReal_mul]
   rw [← hw]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (w.memLp p).eLpNorm_ne_top)
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
+    (w.memLp p (zero_lt_one.trans_le Fact.out).ne').eLpNorm_ne_top)
     (hC w)
 
 /-- On Schwartz functions, `Op(a) : H^{s,p} → H^{s - m,p}` is bounded. -/

@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.Data.Multiset.Replicate
+import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.Data.Nat.Pow
 
 /-!
 # Named partitions
@@ -27,15 +30,38 @@ sums to at least `n` (`Nat.Partition.le_sum_pow_parts`). Two partitions, even of
 have the same parts exactly when their positive-part counts agree
 (`Nat.Partition.parts_eq_iff_count_succ`); zero never occurs as a part, so filtering the parts by
 positivity keeps them all (`Nat.Partition.filter_pos_parts`), a partition has no parts only when
-partitioning zero (`Nat.Partition.parts_eq_zero_iff`), and it has at most one part only when it is
-the coarsest partition (`Nat.Partition.card_parts_le_one_iff`). Finally,
-`Nat.Partition.sum_sort_parts` and `Nat.Partition.sort_parts_injective` say that the decreasingly
-sorted parts of a partition of `n` sum to `n` and determine the partition, and
-`Nat.Partition.map_add_map_sub_parts` says that lowering every part by `c` and raising it back
-recovers the parts when every part is at least `c`. Lowering every part by `c` thus identifies the
-partitions of `n + c k` into `k` parts larger than `l + c` with the partitions of `n` into `k` parts
-larger than `l`, also when a shift-invariant condition is imposed on the parts
+partitioning zero (`Nat.Partition.parts_eq_zero_iff`), it has at most one part only when it is the
+coarsest partition (`Nat.Partition.card_parts_le_one_iff`), and every part equals one only when it
+is the finest partition (`Nat.Partition.eq_ones_iff`). Finally, `Nat.Partition.sum_sort_parts` and
+`Nat.Partition.sort_parts_injective` say that the decreasingly sorted parts of a partition of `n`
+sum to `n` and determine the partition, and `Nat.Partition.map_add_map_sub_parts` says that
+lowering every part by `c` and raising it back recovers the parts when every part is at least `c`.
+Lowering every part by `c` thus identifies the partitions of `n + c k` into `k` parts larger than
+`l + c` with the partitions of `n` into `k` parts larger than `l`, also when a shift-invariant
+condition is imposed on the parts
 (`Nat.Partition.card_filter_forall_add_lt_eq_card_filter_forall_lt`).
+
+For `k ≠ 1`, the sum of the `k`-th powers of the parts equals `n` exactly for `(1ⁿ)`
+(`Nat.Partition.sum_pow_parts_eq_self_iff`). Away from this partition, the sum is at least
+`n + 2ᵏ - 2` for `k > 0` (`Nat.Partition.add_two_pow_le_sum_pow_parts_add_two`). For `k ≠ 1`,
+the equation `∑ᵢ μᵢᵏ + 2 = n + 2ᵏ` characterizes `(2, 1ⁿ⁻²)`, even at `k = 0` when the sum
+counts parts (`Nat.Partition.sum_pow_parts_add_two_eq_iff`). At `k = 2`, the excess over `n`
+counts ordered pairs of distinct cells in the same row
+(`Nat.Partition.sum_sq_parts_eq_add_two_mul_sum_choose_two`).
+
+Counting parts with multiplicity, `Nat.Partition.sum_mul_count_parts` says that `d` times the
+multiplicity of `d`, summed over `d ∈ [1, n]`, is `n`, and for a partition whose parts satisfy a
+predicate `S` the sum may be restricted to the `d` with `S d`
+(`Nat.Partition.sum_mul_count_parts_of_mem_restricted`). For `0 < a` and `j a ≤ n`, removing `j`
+copies of `a` is an equivalence `Nat.Partition.partitionWithReplicatePartEquiv` from the
+partitions of `n` with at least `j` parts equal to `a` onto the partitions of `n - j a`,
+generalizing Mathlib's `Nat.Partition.partitionWithPartEquiv` from `j = 1`. Write `p_S(m)` for
+the number of partitions of `m` with parts in `S`. For a permitted part `d > 0` (that is, `S d`),
+the partitions of `n` with parts in `S` and at least `j` parts equal to `d` are counted by
+`p_S(n - j d)` if `j d ≤ n`, and there are none otherwise
+(`Nat.Partition.card_restricted_le_count`). Summing over `j`, for a permitted part `d` (`S d`), the
+number of parts equal to `d`, summed over the partitions of `n` with parts in `S`, is
+`∑_{1 ≤ j ≤ n / d} p_S(n - j d)` (`Nat.Partition.sum_count_parts_restricted`).
 -/
 
 public section
@@ -109,6 +135,13 @@ end TauCeti
 
 namespace Nat.Partition
 
+/-- A partition is into distinct odd parts exactly when its parts are odd and pairwise
+distinct. -/
+theorem mem_oddDistincts {n : ℕ} {μ : n.Partition} :
+    μ ∈ oddDistincts n ↔ (∀ i ∈ μ.parts, Odd i) ∧ μ.parts.Nodup := by
+  simp only [oddDistincts, odds, distincts, restricted, Finset.mem_inter, Finset.mem_filter,
+    Finset.mem_univ, true_and, Nat.not_even_iff_odd]
+
 /-- A partition has no parts if and only if it is a partition of zero. -/
 @[simp]
 theorem parts_eq_zero_iff {n : ℕ} (p : n.Partition) : p.parts = 0 ↔ n = 0 :=
@@ -161,11 +194,116 @@ theorem card_parts_le_one_iff {n : ℕ} (p : n.Partition) :
   have hsum : a = n := by rw [← p.parts_sum, ha, Multiset.sum_singleton]
   rw [ha, indiscrete_parts hn, hsum]
 
+/-- A partition of `n` is the finest partition `(1ⁿ)` if and only if every part equals `1`. -/
+theorem eq_ones_iff {n : ℕ} (p : n.Partition) :
+    p = TauCeti.Nat.Partition.ones n ↔ ∀ x ∈ p.parts, x = 1 := by
+  refine ⟨fun h x hx => ?_, fun h => Nat.Partition.ext ?_⟩
+  · rw [h, TauCeti.Nat.Partition.ones_parts] at hx
+    exact Multiset.eq_of_mem_replicate hx
+  · simpa only [p.parts_sum, Nat.div_one, TauCeti.Nat.Partition.ones_parts] using
+      Multiset.eq_replicate_sum_div_of_forall_eq h (Multiset.count_eq_zero.mp p.count_parts_zero)
+
 /-- For every positive exponent `k`, the sum of the `k`-th powers of the parts of a partition of
 `n` is at least `n`. -/
 theorem le_sum_pow_parts {n k : ℕ} (μ : n.Partition) (hk : k ≠ 0) :
     n ≤ (μ.parts.map (· ^ k)).sum :=
   μ.parts_sum.ge.trans <| Multiset.sum_le_sum_map _ fun x _ => Nat.le_self_pow hk x
+
+section PowerSums
+
+variable {n : ℕ} (μ : n.Partition)
+
+/-- The sum of the squares of the parts of a partition of `n` equals `n` plus twice the sum of
+`x.choose 2` over its parts `x`. -/
+theorem sum_sq_parts_eq_add_two_mul_sum_choose_two :
+    (μ.parts.map (· ^ 2)).sum = n + 2 * (μ.parts.map (·.choose 2)).sum := by
+  simp_rw [Nat.sq_eq_add_two_mul_choose_two]
+  rw [Multiset.sum_map_add, Multiset.map_id', parts_sum, Multiset.sum_map_mul_left]
+
+/-- For every exponent `k ≠ 1`, the sum of the `k`-th powers of the parts of a partition of `n`
+equals `n` if and only if it is the finest partition `(1ⁿ)`. -/
+theorem sum_pow_parts_eq_self_iff {k : ℕ} (hk : k ≠ 1) :
+    (μ.parts.map (· ^ k)).sum = n ↔ μ = TauCeti.Nat.Partition.ones n := by
+  refine ⟨fun h => (eq_ones_iff μ).mpr fun x hx => ?_, fun h => by
+    simp [h, TauCeti.Nat.Partition.ones_parts]⟩
+  by_contra hx1
+  have hx2 : 1 < x := by have := μ.parts_pos hx; omega
+  have heq : (μ.parts.map (· ^ k)).sum = (μ.parts.map id).sum := by
+    rw [Multiset.map_id, parts_sum, h]
+  rcases eq_or_ne k 0 with rfl | hk0
+  · have hlt := Multiset.sum_lt_sum (s := μ.parts) (f := (· ^ 0)) (g := id)
+      (fun y hy => μ.parts_pos hy) ⟨x, hx, by simpa using hx2⟩
+    exact hlt.ne heq
+  · have hxpow : x < x ^ k := by simpa using Nat.pow_lt_pow_right hx2 (by omega : 1 < k)
+    have hlt := Multiset.sum_lt_sum (s := μ.parts) (f := id) (g := (· ^ k))
+      (fun y _ => Nat.le_self_pow hk0 y) ⟨x, hx, hxpow⟩
+    exact hlt.ne heq.symm
+
+private theorem exists_cons_of_ne_ones (h : μ ≠ TauCeti.Nat.Partition.ones n) :
+    ∃ (x : ℕ) (s : Multiset ℕ), 2 ≤ x ∧ μ.parts = x ::ₘ s ∧ x + s.sum = n := by
+  rw [Ne, eq_ones_iff] at h
+  push Not at h
+  obtain ⟨x, hx, hne⟩ := h
+  obtain ⟨s, hs⟩ := Multiset.exists_cons_of_mem hx
+  refine ⟨x, s, by have := μ.parts_pos hx; omega, hs, ?_⟩
+  simpa only [hs, Multiset.sum_cons] using μ.parts_sum
+
+/-- Away from the finest partition `(1ⁿ)`, for every positive exponent `k`, the sum of the `k`-th
+powers of the parts of a partition of `n` satisfies `n + 2 ^ k ≤ ∑ᵢ μᵢᵏ + 2`. -/
+theorem add_two_pow_le_sum_pow_parts_add_two {k : ℕ} (hk : k ≠ 0)
+    (h : μ ≠ TauCeti.Nat.Partition.ones n) :
+    n + 2 ^ k ≤ (μ.parts.map (· ^ k)).sum + 2 := by
+  obtain ⟨x, s, hx, hs, hsum⟩ := exists_cons_of_ne_ones μ h
+  have hle : s.sum ≤ (s.map (· ^ k)).sum :=
+    Multiset.sum_le_sum_map _ fun y _ => Nat.le_self_pow hk y
+  have hxpow : 2 ^ k + x ≤ x ^ k + 2 := by
+    rcases hx.eq_or_lt with rfl | hx
+    · exact le_rfl
+    rcases eq_or_ne k 1 with rfl | hk1
+    · simp [add_comm]
+    exact (Nat.pow_add_lt_pow_add hx hx.le (by omega : 1 < k)).le
+  simp only [hs, Multiset.map_cons, Multiset.sum_cons]
+  omega
+
+/-- For every exponent `k ≠ 1`, the sum of the `k`-th powers of the parts of a partition of `n`
+satisfies `∑ᵢ μᵢᵏ + 2 = n + 2 ^ k` if and only if its parts are `(2, 1ⁿ⁻²)`. Both sides are false
+for `n < 2`. -/
+theorem sum_pow_parts_add_two_eq_iff {k : ℕ} (hk : k ≠ 1) :
+    (μ.parts.map (· ^ k)).sum + 2 = n + 2 ^ k ↔
+      μ.parts = 2 ::ₘ Multiset.replicate (n - 2) 1 := by
+  constructor
+  · intro h
+    have hne : μ ≠ TauCeti.Nat.Partition.ones n := by
+      intro hones
+      rw [(sum_pow_parts_eq_self_iff μ hk).mpr hones, Nat.add_left_cancel_iff] at h
+      exact hk (Nat.pow_right_injective (le_refl 2) (by simpa using h.symm))
+    obtain ⟨x, s, hx2, hs, hsum⟩ := exists_cons_of_ne_ones μ hne
+    let ν : s.sum.Partition := ⟨s, fun hy => μ.parts_pos (by simp [hs, hy]), rfl⟩
+    have hmap : x ^ k + (s.map (· ^ k)).sum + 2 = n + 2 ^ k := by simpa [hs] using h
+    have hx_eq : x = 2 := by
+      rcases eq_or_ne k 0 with rfl | hk0
+      · have hcard : s.card ≤ s.sum := ν.card_parts_le
+        simp only [pow_zero, Multiset.map_const', Multiset.sum_replicate, smul_eq_mul,
+          mul_one] at hmap
+        omega
+      · by_contra hxne
+        have hle : s.sum ≤ (s.map (· ^ k)).sum := ν.le_sum_pow_parts hk0
+        have := Nat.pow_add_lt_pow_add (hx2.lt_of_ne (Ne.symm hxne)) hx2 (by omega : 1 < k)
+        omega
+    have hspow : (s.map (· ^ k)).sum = s.sum := by subst hx_eq; omega
+    have hν : ν = TauCeti.Nat.Partition.ones s.sum := (sum_pow_parts_eq_self_iff ν hk).mp hspow
+    have hsparts : s = Multiset.replicate s.sum 1 := by
+      simpa [ν, TauCeti.Nat.Partition.ones_parts] using congrArg Partition.parts hν
+    have hssum : s.sum = n - 2 := by omega
+    rw [hs, hx_eq, hsparts, hssum]
+  · intro h
+    have hsum := congrArg Multiset.sum h
+    simp only [parts_sum, Multiset.sum_cons, Multiset.sum_replicate, smul_eq_mul, mul_one] at hsum
+    simp only [h, Multiset.map_cons, Multiset.map_replicate, one_pow, Multiset.sum_cons,
+      Multiset.sum_replicate, smul_eq_mul, mul_one]
+    omega
+
+end PowerSums
 
 /-- The decreasingly sorted parts of a partition of `n` sum to `n`. -/
 @[simp]
@@ -242,5 +380,131 @@ theorem card_filter_forall_add_lt_eq_card_filter_forall_lt (k l c n : ℕ) (P : 
     intro ν _
     ext1
     simp [Multiset.map_map]
+
+
+section Multiplicity
+
+open Finset
+
+/-- **The parts of a partition, counted with multiplicity, sum to `n`**: summing `d` times the
+multiplicity of `d` over `d ∈ [1, n]` gives `n`. -/
+theorem sum_mul_count_parts {n : ℕ} (μ : n.Partition) :
+    ∑ d ∈ Icc 1 n, d * μ.parts.count d = n := by
+  conv_rhs => rw [← μ.parts_sum]
+  rw [Finset.sum_multiset_count_of_subset μ.parts (Icc 1 n)]
+  · simp only [smul_eq_mul, mul_comm]
+  · intro i hi
+    rw [Multiset.mem_toFinset] at hi
+    exact mem_Icc.2 ⟨μ.parts_pos hi, μ.le_of_mem_parts hi⟩
+
+/-- For a partition with parts in `S`, the sum in `Nat.Partition.sum_mul_count_parts` may be
+restricted to the permitted values `d ∈ [1, n]`: the parts, counted with multiplicity, still sum
+to `n`. -/
+theorem sum_mul_count_parts_of_mem_restricted {n : ℕ} {S : ℕ → Prop} [DecidablePred S]
+    {μ : n.Partition} (hμ : μ ∈ restricted n S) :
+    ∑ d ∈ Icc 1 n with S d, d * μ.parts.count d = n := by
+  rw [sum_filter_of_ne fun d _ h => ?_, sum_mul_count_parts]
+  simp only [restricted, mem_filter, mem_univ, true_and] at hμ
+  exact hμ d (Multiset.count_ne_zero.1 (right_ne_zero_of_mul h))
+
+/-- The parts of a partition of `n` with at least `j` parts equal to `a` contain `j` copies of `a`,
+so `j a ≤ n`. -/
+theorem mul_le_of_le_count {n a j : ℕ} {μ : n.Partition} (h : j ≤ μ.parts.count a) :
+    j * a ≤ n := by
+  obtain ⟨t, ht⟩ := Multiset.le_iff_exists_add.1 (Multiset.le_count_iff_replicate_le.1 h)
+  have := congrArg Multiset.sum ht
+  rw [μ.parts_sum, Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul] at this
+  lia
+
+/-- **Removing copies of a part.** For `0 < a` and `j a ≤ n`, the partitions of `n` with at least
+`j` parts equal to `a` are equivalent to the partitions of `n - j a`: the forward map removes `j`
+copies of `a`, and the inverse adds them back. For `j = 1` this is
+`Nat.Partition.partitionWithPartEquiv`. -/
+def partitionWithReplicatePartEquiv {n a j : ℕ} (ha : 0 < a) (h : j * a ≤ n) :
+    {μ : n.Partition // j ≤ μ.parts.count a} ≃ (n - j * a).Partition where
+  toFun μ :=
+    { parts := μ.val.parts - Multiset.replicate j a
+      parts_pos := fun hi => μ.val.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hi)
+      parts_sum := by
+        have hle := Multiset.le_count_iff_replicate_le.1 μ.property
+        have := congrArg Multiset.sum (Multiset.sub_add_cancel hle)
+        rw [Multiset.sum_add, μ.val.parts_sum, Multiset.sum_replicate, smul_eq_mul] at this
+        lia }
+  invFun ν :=
+    ⟨{ parts := Multiset.replicate j a + ν.parts
+       parts_pos := by grind [Multiset.eq_of_mem_replicate, ν.parts_pos]
+       parts_sum := by
+         rw [Multiset.sum_add, ν.parts_sum, Multiset.sum_replicate, smul_eq_mul]
+         lia },
+      by simp⟩
+  left_inv μ := Subtype.ext <| Nat.Partition.ext <|
+    add_tsub_cancel_of_le (Multiset.le_count_iff_replicate_le.1 μ.property)
+  right_inv ν := Nat.Partition.ext <| add_tsub_cancel_left _ _
+
+/-- The forward map of `Nat.Partition.partitionWithReplicatePartEquiv` removes `j` copies of `a`
+from the parts. -/
+@[simp]
+theorem partitionWithReplicatePartEquiv_apply_parts {n a j : ℕ} (ha : 0 < a) (h : j * a ≤ n)
+    (μ : {μ : n.Partition // j ≤ μ.parts.count a}) :
+    (partitionWithReplicatePartEquiv ha h μ).parts = μ.val.parts - Multiset.replicate j a := by
+  dsimp [partitionWithReplicatePartEquiv]
+
+/-- The inverse of `Nat.Partition.partitionWithReplicatePartEquiv` adds `j` copies of `a` to the
+parts. -/
+@[simp]
+theorem partitionWithReplicatePartEquiv_symm_apply_parts {n a j : ℕ} (ha : 0 < a)
+    (h : j * a ≤ n) (ν : (n - j * a).Partition) :
+    ((partitionWithReplicatePartEquiv ha h).symm ν).val.parts =
+      Multiset.replicate j a + ν.parts := by
+  dsimp [partitionWithReplicatePartEquiv]
+
+/-- **Removing copies of a permitted part.** For `d > 0` with `S d`, the partitions of `n` with
+parts in `S` and at least `j` parts equal to `d` are counted by `p_S(n - j d)` if `j d ≤ n`, and
+there are none otherwise. -/
+theorem card_restricted_le_count {n d : ℕ} (j : ℕ) (S : ℕ → Prop) [DecidablePred S]
+    (hd : 0 < d) (hSd : S d) :
+    #{μ ∈ restricted n S | j ≤ μ.parts.count d} =
+      if j * d ≤ n then #(restricted (n - j * d) S) else 0 := by
+  split_ifs with h
+  · set e := partitionWithReplicatePartEquiv hd h
+    refine card_bij' (fun μ hμ => e ⟨μ, (mem_filter.1 hμ).2⟩) (fun ν _ => (e.symm ν).val)
+      ?_ ?_ ?_ ?_
+    · intro μ hμ
+      simp only [restricted, mem_filter, mem_univ, true_and] at hμ ⊢
+      intro i hi
+      exact hμ.1 i (Multiset.mem_of_le (Multiset.sub_le_self _ _) hi)
+    · intro ν hν
+      simp only [restricted, mem_filter, mem_univ, true_and] at hν ⊢
+      refine ⟨?_, (e.symm ν).property⟩
+      rw [partitionWithReplicatePartEquiv_symm_apply_parts]
+      grind [Multiset.eq_of_mem_replicate]
+    · intro μ hμ
+      simp
+    · intro ν hν
+      simp
+  · exact Finset.card_eq_zero.2 (filter_eq_empty_iff.2 fun μ _ hμ => h (mul_le_of_le_count hμ))
+
+/-- **Total multiplicity of a permitted part.** For `d` with `S d`, the number of parts equal
+to `d`, summed over the partitions of `n` with parts in `S`, is `∑_{1 ≤ j ≤ n / d} p_S(n - j d)`. -/
+theorem sum_count_parts_restricted {n d : ℕ} (S : ℕ → Prop) [DecidablePred S] (hSd : S d) :
+    ∑ μ ∈ restricted n S, μ.parts.count d =
+      ∑ j ∈ Icc 1 (n / d), #(restricted (n - j * d) S) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp [count_parts_zero]
+  -- The multiplicity of `d` in `μ` is the number of `j ∈ [1, n / d]` with `j ≤ count d μ`.
+  have hcount (μ : n.Partition) :
+      μ.parts.count d = #{j ∈ Icc 1 (n / d) | j ≤ μ.parts.count d} := by
+    have hle : μ.parts.count d ≤ n / d :=
+      (Nat.le_div_iff_mul_le hd).2 (mul_le_of_le_count le_rfl)
+    rw [show {j ∈ Icc 1 (n / d) | j ≤ μ.parts.count d} = Icc 1 (μ.parts.count d) by
+      ext j; simp only [mem_filter, mem_Icc]; lia, Nat.card_Icc, Nat.add_sub_cancel]
+  rw [sum_congr rfl fun μ _ => hcount μ]
+  simp_rw [card_filter]
+  rw [sum_comm]
+  refine sum_congr rfl fun j hj => ?_
+  rw [← card_filter, card_restricted_le_count j S hd hSd,
+    ite_eq_left ((Nat.le_div_iff_mul_le hd).1 (mem_Icc.1 hj).2)]
+
+end Multiplicity
 
 end Nat.Partition

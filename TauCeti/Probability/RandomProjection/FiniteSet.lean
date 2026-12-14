@@ -12,7 +12,7 @@ public import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Probability.HasLawExists
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Probability.RandomProjection.Gaussian
 
 /-!

@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Statistics.Samples.EmpiricalMean
 import Mathlib.Logic.Equiv.Bool
@@ -42,6 +43,7 @@ data are pairs in `X × Bool`, and real scores are read against a Boolean label 
 ## Main definitions
 
 * `TauCeti.labelSign b`: the sign `±1` of a Boolean label.
+* `TauCeti.labelUnit`: the same sign as a unit of `ℤ`, an equivalence `Bool ≃ ℤˣ`.
 * `TauCeti.classificationError P h`: the real-valued outer mass `P.real {z | h z.1 ≠ z.2}` of the
   error set of `h`; the misclassification probability when `P` is a probability law and `h` is
   measurable.
@@ -54,6 +56,9 @@ data are pairs in `X × Bool`, and real scores are read against a Boolean label 
   `TauCeti.sum_labelSign_apply`: each coordinate sign averages to `0` over all sign vectors;
   `TauCeti.measurable_labelSign`; `TauCeti.labelSign_mul_pos_iff`: a positive margin means the
   score has the sign of the label.
+* `TauCeti.coe_labelUnit`, `TauCeti.labelUnit_smul`, `TauCeti.expect_comp_labelUnit`: the unit
+  sign is the real sign, acts as it on real vector spaces, and transports averages over the sign
+  cube `ι → ℤˣ` to averages over sign vectors `ι → Bool`.
 * `TauCeti.measurable_zeroOneLoss`, `TauCeti.integrable_zeroOneLoss`: the `0`–`1` loss of a
   measurable classifier is measurable, and integrable under a finite measure.
 * `TauCeti.classificationError_eq_integral`: the error mass of a measurable classifier as the
@@ -87,7 +92,7 @@ public section
 noncomputable section
 
 open MeasureTheory Finset
-open scoped symmDiff
+open scoped symmDiff BigOperators
 
 namespace TauCeti
 
@@ -160,6 +165,47 @@ theorem sum_labelSign_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι) 
       simp [Equiv.boolNot]
   rw [Finset.sum_neg_distrib] at h
   linarith
+
+/-- The sign of a Boolean label as a unit of `ℤ`: the equivalence `true ↦ 1`, `false ↦ -1`
+between labels and signs. It transports averages over sign vectors `σ : ι → Bool` to averages
+over the sign cube `ι → ℤˣ`. -/
+def labelUnit : Bool ≃ ℤˣ where
+  toFun b := if b then 1 else -1
+  invFun u := decide (u = 1)
+  left_inv := by decide
+  right_inv := by decide
+
+/-- The label `true` has the unit sign `1`. -/
+@[simp]
+theorem labelUnit_true : labelUnit true = 1 :=
+  (rfl)
+
+/-- The label `false` has the unit sign `-1`. -/
+@[simp]
+theorem labelUnit_false : labelUnit false = -1 :=
+  (rfl)
+
+/-- A unit of `ℤ` is the sign of the label `true` exactly when it is `1`. -/
+@[simp]
+theorem labelUnit_symm_apply (u : ℤˣ) : labelUnit.symm u = decide (u = 1) :=
+  (rfl)
+
+/-- The real number underlying the unit sign of a label is its sign `labelSign`. -/
+@[simp]
+theorem coe_labelUnit (b : Bool) : (((labelUnit b : ℤˣ) : ℤ) : ℝ) = labelSign b := by
+  cases b <;> simp
+
+/-- The unit sign of a label acts on a real vector space as the real sign `labelSign`. -/
+theorem labelUnit_smul {M : Type*} [AddCommGroup M] [Module ℝ M] (b : Bool) (x : M) :
+    labelUnit b • x = labelSign b • x := by
+  cases b <;> simp
+
+/-- An average over the sign cube `ι → ℤˣ` is the average over the sign vectors `σ : ι → Bool`
+of the same quantity at the unit signs of `σ`. -/
+theorem expect_comp_labelUnit {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoid M]
+    [Module ℚ≥0 M] (F : (ι → ℤˣ) → M) :
+    𝔼 σ : ι → Bool, F (fun i ↦ labelUnit (σ i)) = 𝔼 ε : ι → ℤˣ, F ε :=
+  Fintype.expect_equiv (Equiv.piCongrRight fun _ ↦ labelUnit) _ _ fun _ ↦ rfl
 
 /-! ### Error mass and misclassification probability -/
 

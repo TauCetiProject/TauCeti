@@ -162,7 +162,7 @@ theorem inhomogeneousCochain1_d_eq_zero_iff (f : G → ZMod 2) (hf : Continuous 
     simp only at e
     rw [homogeneousCochains.d_one_apply, inhomogeneousCochain1_apply, inhomogeneousCochain1_apply,
       inhomogeneousCochain1_apply] at e
-    simp only [Submodule.coe_zero, ContinuousMap.zero_apply, map_sub, map_zero,
+    simp only [Submodule.coe_zero, zero_apply, map_sub, map_zero,
       AddEquiv.apply_symm_apply, inv_one, one_mul, inv_mul_cancel_left] at e
     linear_combination -e
   · intro hc
@@ -170,7 +170,7 @@ theorem inhomogeneousCochain1_d_eq_zero_iff (f : G → ZMod 2) (hf : Continuous 
     ext g₀ g₁ g₂
     rw [homogeneousCochains.d_one_apply, inhomogeneousCochain1_apply, inhomogeneousCochain1_apply,
       inhomogeneousCochain1_apply]
-    simp only [← map_sub, Submodule.coe_zero, ContinuousMap.zero_apply,
+    simp only [← map_sub, Submodule.coe_zero, zero_apply,
       ← map_zero (trivialF2Equiv G).symm]
     have h := hc (g₀⁻¹ * g₁) (g₁⁻¹ * g₂)
     simp only [mul_assoc, mul_inv_cancel_left] at h
@@ -195,7 +195,7 @@ theorem inhomogeneousCochain2_d_eq_zero_iff (f : G × G → ZMod 2) (hf : Contin
     simp only at e
     rw [homogeneousCochains.d_two_apply, inhomogeneousCochain2_apply, inhomogeneousCochain2_apply,
       inhomogeneousCochain2_apply, inhomogeneousCochain2_apply] at e
-    simp only [Submodule.coe_zero, ContinuousMap.zero_apply, map_sub, map_zero,
+    simp only [Submodule.coe_zero, zero_apply, map_sub, map_zero,
       AddEquiv.apply_symm_apply, inv_one, one_mul, mul_inv_rev, mul_assoc,
       inv_mul_cancel_left] at e
     linear_combination -e
@@ -204,7 +204,7 @@ theorem inhomogeneousCochain2_d_eq_zero_iff (f : G × G → ZMod 2) (hf : Contin
     ext g₀ g₁ g₂ g₃
     rw [homogeneousCochains.d_two_apply, inhomogeneousCochain2_apply, inhomogeneousCochain2_apply,
       inhomogeneousCochain2_apply, inhomogeneousCochain2_apply]
-    simp only [← map_sub, Submodule.coe_zero, ContinuousMap.zero_apply,
+    simp only [← map_sub, Submodule.coe_zero, zero_apply,
       ← map_zero (trivialF2Equiv G).symm]
     have h := hc (g₀⁻¹ * g₁) (g₁⁻¹ * g₂) (g₂⁻¹ * g₃)
     simp only [mul_assoc, mul_inv_cancel_left] at h
@@ -233,8 +233,8 @@ theorem cochainClass_inhomogeneousCochain2_eq_of_coboundary (f f' : G × G → Z
   rw [d_inhomogeneousCochain1]
   apply Subtype.ext
   ext g₀ g₁ g₂
-  rw [Submodule.coe_sub, ContinuousMap.sub_apply, ContinuousMap.sub_apply,
-    ContinuousMap.sub_apply, inhomogeneousCochain2_apply, inhomogeneousCochain2_apply,
+  rw [Submodule.coe_sub, sub_apply, sub_apply,
+    sub_apply, inhomogeneousCochain2_apply, inhomogeneousCochain2_apply,
     inhomogeneousCochain2_apply, ← map_sub, hfψ]
   simp only [mul_assoc, mul_inv_cancel_left, add_sub_cancel_left]
 
@@ -246,8 +246,8 @@ theorem inhomogeneousCochain2_add (f₁ f₂ : G × G → ZMod 2) (hf₁ : Conti
       inhomogeneousCochain2 f₁ hf₁ + inhomogeneousCochain2 f₂ hf₂ := by
   apply Subtype.ext
   ext g₀ g₁ g₂
-  rw [Submodule.coe_add, ContinuousMap.add_apply, ContinuousMap.add_apply,
-    ContinuousMap.add_apply, inhomogeneousCochain2_apply, inhomogeneousCochain2_apply,
+  rw [Submodule.coe_add, add_apply, add_apply,
+    add_apply, inhomogeneousCochain2_apply, inhomogeneousCochain2_apply,
     inhomogeneousCochain2_apply, map_add]
 
 /-! ### The class of an explicit `2`-cocycle -/

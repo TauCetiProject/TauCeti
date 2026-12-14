@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Integral.Rectangle
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # The Hamiltonian action and the energy of cylindrical Floer solutions

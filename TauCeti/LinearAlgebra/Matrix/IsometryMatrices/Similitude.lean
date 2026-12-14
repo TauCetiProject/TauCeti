@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.FieldTheory.Finite.EulerCriterion
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Henselian
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
@@ -270,12 +271,9 @@ theorem mem_similitudeGroupOf_fromBlocks_zero_iff {ι κ : Type*} [Fintype ι] [
   refine ⟨?_, h₁₁⟩
   -- Taking determinants in `g'₁₁ᵀ A g'₁₁ = c A` shows that `g'₁₁ᵀ A` is invertible, so
   -- `g'₁₁ᵀ A g'₁₂ = 0` forces `g'₁₂ = 0`.
-  have hP : g'.toBlocks₁₁.det ≠ 0 := by
-    intro h0
-    have h := congrArg det h₁₁
-    rw [det_mul, det_mul, det_transpose, h0, det_smul] at h
-    simp only [zero_mul, mul_zero] at h
-    exact mul_ne_zero (pow_ne_zero _ c.ne_zero) hA h.symm
+  have hP : g'.toBlocks₁₁.det ≠ 0 :=
+    (isLeftRegular_det_right_of_mul_eq_smul c.isUnit.isRegular.left
+      (IsRegular.of_ne_zero' hA).left h₁₁).ne_zero
   have hunit : IsUnit (g'.toBlocks₁₁ᵀ * A).det := by
     rw [det_mul, det_transpose]
     exact (mul_ne_zero hP hA).isUnit

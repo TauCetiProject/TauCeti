@@ -55,7 +55,7 @@ variable {k}
 @[simp]
 theorem mem_radicalLayerCorner {J : Ideal A} [J.IsTwoSided] {f g : A} {z : A ⧸ J ^ 2} :
     z ∈ radicalLayerCorner k J f g ↔ ∃ x ∈ J, Ideal.Quotient.mk (J ^ 2) (f * x * g) = z := by
-  simp [radicalLayerCorner, Ideal.Quotient.mkₐ_eq_mk]
+  simp [radicalLayerCorner]
 
 end Corner
 
