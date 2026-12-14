@@ -86,7 +86,12 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ E = 2 * finrank ℂ G)] in
-/-- Values of a frame along a map `u` at equal points agree in the model space `E`. -/
+/-- Values of a frame along a map `u` at equal points agree in the model space `E`.
+
+Here and below, a frame `χ z` of `T_(u z) M` is read as a frame of `T_b M` at a point `b` equal to
+`u z` (in `complexFrame (b := _)` and in `TotalSpace.ext _ HEq.rfl`) by the definitional equality of
+both tangent spaces with `E`, as in
+`TauCeti.ContMDiffAlmostComplexStructure.apply_I_smul_of_eq`. -/
 private theorem frame_apply_congr {Z : Type*} {u : Z → M} (χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z))
     {z z' : Z} (hz : z = z') (v : G) : (χ z v : E) = χ z' v := by
   subst hz

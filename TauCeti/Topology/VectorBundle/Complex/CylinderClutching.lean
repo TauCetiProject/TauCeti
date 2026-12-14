@@ -442,9 +442,6 @@ theorem cylinderClutchingNumber_reparam {u' : C(Fin 2 → I, X)} (φ : C(I, I))
     (hρ₁ : ∀ t v, TotalSpace.mk' F (u' ![1, t]) (ρ₁ t v) = TotalSpace.mk' F (u ![1, t]) (τ₁ t v)) :
     cylinderClutchingNumber u' ρ₀ ρ₁ = cylinderClutchingNumber u τ₀ τ₁ := by
   obtain ⟨τ, hτ, hτ₀, hτ₁⟩ := exists_isCylinderBoundaryFrame hu h₀ h₁
-  have hmk {y y' : Fin 2 → I} (h : y = y') (v : F) :
-      TotalSpace.mk' F (u y) (τ y v) = TotalSpace.mk' F (u y') (τ y' v) :=
-    congrArg (fun y ↦ TotalSpace.mk' F (u y) (τ y v)) h
   -- The boundary frame of the reparametrized cylinder read off from `τ`.
   let τ' : ∀ y, F ≃L[ℂ] E (u' y) := fun y ↦ (τ ![φ (y 0), y 1]).trans (fiberCast (hu' y).symm)
   have hτ'mk (y : Fin 2 → I) (v : F) :
@@ -457,14 +454,16 @@ theorem cylinderClutchingNumber_reparam {u' : C(Fin 2 → I, X)} (φ : C(I, I))
           ⟨Cube.vecCons_comp_mem_boundary hφ₀ hφ₁ hq.1, mem_univ _⟩).congr fun q _ ↦ hτ'mk q.1 q.2,
       fun s v ↦ ?_⟩
     rw [hτ'mk, hτ'mk]
-    exact ((hmk (by simp) v).trans (hτ.top_eq_bottom (φ s) v)).trans (hmk (by simp) v)
+    exact ((congrArg (fun y ↦ TotalSpace.mk' F (u y) (τ y v)) (by simp)).trans
+      (hτ.top_eq_bottom (φ s) v)).trans
+        (congrArg (fun y ↦ TotalSpace.mk' F (u y) (τ y v)) (by simp))
   -- Its ends are the given frames.
   have hend {t : I} {i : I} (hi : φ i = i) {ρ : F ≃L[ℂ] E (u' ![i, t])}
       {ρ₀ : F ≃L[ℂ] E (u ![i, t])} (hρ : ∀ v, TotalSpace.mk' F _ (ρ v) = TotalSpace.mk' F _ (ρ₀ v))
       (hρ₀ : τ ![i, t] = ρ₀) : τ' ![i, t] = ρ := by
     refine ContinuousLinearEquiv.ext <| funext fun v ↦ (TotalSpace.mk_inj (F := F)).1 ?_
     rw [hτ'mk, hρ, ← hρ₀]
-    exact hmk (by simp [hi]) v
+    exact congrArg (fun y ↦ TotalSpace.mk' F (u y) (τ y v)) (by simp [hi])
   rw [hτ'.cylinderClutchingNumber_eq (fun t ↦ hend hφ₀ (hρ₀ t) (hτ₀ t))
       (fun t ↦ hend hφ₁ (hρ₁ t) (hτ₁ t)),
     hτ.cylinderClutchingNumber_eq hτ₀ hτ₁]

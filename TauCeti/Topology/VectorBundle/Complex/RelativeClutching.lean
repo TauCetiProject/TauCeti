@@ -249,9 +249,6 @@ theorem relativeClutchingNumber_reparam {u u' : C(Fin 2 → I, X)} (φ : C(I, I)
     (hτ' : ∀ y ∈ Cube.boundary (Fin 2), ∀ v, TotalSpace.mk' F (u' y) (τ' y v) =
       TotalSpace.mk' F (u ![φ (y 0), y 1]) (τ ![φ (y 0), y 1] v)) :
     relativeClutchingNumber u' τ' = relativeClutchingNumber u τ := by
-  have hmk {y y' : Fin 2 → I} (h : y = y') (v : F) :
-      TotalSpace.mk' F (u y) (τ y v) = TotalSpace.mk' F (u y') (τ y' v) :=
-    congrArg (fun y ↦ TotalSpace.mk' F (u y) (τ y v)) h
   -- The straight-line homotopy from `φ` to the identity, in the first coordinate.
   let g : I → I → I := fun r s ↦ ⟨(1 - r) * φ s + r * s,
     by nlinarith [(φ s).property.1, s.property.1, r.property.1, r.property.2],
@@ -276,11 +273,11 @@ theorem relativeClutchingNumber_reparam {u u' : C(Fin 2 → I, X)} (φ : C(I, I)
   refine (relativeClutchingNumber_eq_of_eq (u := H.curry 0) (ContinuousMap.ext fun y ↦ ?_)
     fun y hy v ↦ ?_).trans (key.trans (relativeClutchingNumber_eq_of_eq (u' := H.curry 1) (u := u)
       (τ' := fun y ↦ τ (K 1 y)) (ContinuousMap.ext fun y ↦ congrArg u (hK₁ y))
-        fun y _ v ↦ hmk (hK₁ y) v))
+        fun y _ v ↦ congrArg (fun y ↦ TotalSpace.mk' F (u y) (τ y v)) (hK₁ y)))
   · rw [hu']
     exact congrArg u (hK₀ y).symm
   · rw [hτ' y hy]
-    exact hmk (hK₀ y).symm v
+    exact congrArg (fun y ↦ TotalSpace.mk' F (u y) (τ y v)) (hK₀ y).symm
 
 /-- **Subdivision.** If the boundary frame `τ` is also continuous along the vertical segment
 `s = 1/2`, the relative clutching number of `E` along `u` is the sum of those along the left and

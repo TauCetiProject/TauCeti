@@ -181,7 +181,12 @@ theorem complexFrame_trans_complexFrame_symm (J : ContMDiffAlmostComplexStructur
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] in
 /-- A real frame of `T_b M` complex linear for `J`, read as a frame of `T_b' M` at a point `b'`
-equal to `b`, is complex linear for `J` there. -/
+equal to `b`, is complex linear for `J` there.
+
+The frame is read at `b'` by type ascription, with no transport along `hb`: this relies on
+`TangentSpace I b` and `TangentSpace I b'` both being definitionally the model space `E`.
+`continuous_complexFrame_comp` and its callers, which read frames along `u ∘ g` as frames along
+`f`, depend on this definitional equality in the same way. -/
 theorem apply_I_smul_of_eq (J : ContMDiffAlmostComplexStructure I n M) {b b' : M} (hb : b' = b)
     {χ : G ≃L[ℝ] TangentSpace I b} (hχ : ∀ v, χ (Complex.I • v) = J b (χ v)) (v : G) :
     (χ : G ≃L[ℝ] TangentSpace I b') (Complex.I • v) = J b' (χ v) := by
