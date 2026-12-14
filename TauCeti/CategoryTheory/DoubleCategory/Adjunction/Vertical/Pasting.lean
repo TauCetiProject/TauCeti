@@ -218,15 +218,6 @@ theorem verticalCellEquiv_verticalRepresentation_repIso_inv
     (by simpa only [Path.evalAdjunction_toPath] using (verticalRepresentation_rep B l).symm)
     (verticalRepresentation_repIso_inv l)
 
-/-- Align dependent endpoints of a vertical globular cell formed via
-`cellEquiv_verticalCellEquiv_symm` along propositional endpoint equalities. -/
-private theorem unitor_eqToHom_unitor_heq
-    {x x' y y' : a ⟶ b} (hx : x = x') (hy : y = y') (hxy : x = y) (hx'y' : x' = y') :
-    ((λ_ x).hom ≫ eqToHom hxy ≫ (ρ_ y).inv : 𝟙 a ≫ x ⟶ y ≫ 𝟙 b) ≍
-      ((λ_ x').hom ≫ eqToHom hx'y' ≫ (ρ_ y').inv : 𝟙 a ≫ x' ⟶ y' ≫ 𝟙 b) := by
-  subst hx hy
-  rfl
-
 /-- Under `cellEquiv`, the forward recursive vertical comparison is the equality transport on
 left adjoints flanked by horizontal unitors. -/
 theorem cellEquiv_verticalRepresentation_repIso_hom
@@ -240,8 +231,8 @@ theorem cellEquiv_verticalRepresentation_repIso_hom
   have h := verticalCellEquiv_verticalRepresentation_repIso_hom r
   rw [← (verticalCellEquiv _ _).symm_apply_apply ((verticalRepresentation B).repIso r).hom.cell,
     cellEquiv_verticalCellEquiv_symm, h]
-  exact eq_of_heq
-    (unitor_eqToHom_unitor_heq (congrArg Adj.Hom.l (Path.evalAdjunction_toPath _)) rfl _ _)
+  -- Singleton path evaluation `Path.evalAdjunction_toPath` holds definitionally.
+  rfl
 
 /-- Under `cellEquiv`, the inverse recursive vertical comparison is the opposite equality
 transport on left adjoints flanked by horizontal unitors. -/
@@ -256,8 +247,8 @@ theorem cellEquiv_verticalRepresentation_repIso_inv
   have h := verticalCellEquiv_verticalRepresentation_repIso_inv l
   rw [← (verticalCellEquiv _ _).symm_apply_apply ((verticalRepresentation B).repIso l).inv.cell,
     cellEquiv_verticalCellEquiv_symm, h]
-  exact eq_of_heq
-    (unitor_eqToHom_unitor_heq rfl (congrArg Adj.Hom.l (Path.evalAdjunction_toPath _)) _ _)
+  -- Singleton path evaluation `Path.evalAdjunction_toPath` holds definitionally.
+  rfl
 
 private theorem verticalEvaluation_repIso_hom_unop
     (l : @Path B (adjunctionQuiver B) a b) :
@@ -285,30 +276,13 @@ private theorem verticalEvaluation_hCompIso_repIso_hom
   refine (verticalEvaluation_vComp
     ((verticalRepresentation B).repIso p).hom
     ((verticalRepresentation B).repIso q).hom).trans ?_
-  rw [Path.evalAdjunctionComp_toPath_toPath, Iso.refl_hom]
-  refine (Category.id_comp _).trans ((Category.assoc _ _ _).symm.trans
-    (congrArg (· ≫ (Path.evalAdjunctionComp p q).inv) (eq_of_heq ?_)))
-  have hp₁ : ((verticalEvaluation B a b).obj
-      ⟨@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).rep p)⟩).unop =
-      (verticalRepresentation B).rep p :=
-    (congrArg Opposite.unop (verticalEvaluation_obj B _)).trans (Path.evalAdjunction_toPath _)
-  have hp₂ : ((verticalEvaluation B a b).obj ⟨p⟩).unop = p.evalAdjunction :=
-    congrArg Opposite.unop (verticalEvaluation_obj B _)
-  have hq₁ : ((verticalEvaluation B b c).obj
-      ⟨@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).rep q)⟩).unop =
-      (verticalRepresentation B).rep q :=
-    (congrArg Opposite.unop (verticalEvaluation_obj B _)).trans (Path.evalAdjunction_toPath _)
-  have hq₂ : ((verticalEvaluation B b c).obj ⟨q⟩).unop = q.evalAdjunction :=
-    congrArg Opposite.unop (verticalEvaluation_obj B _)
-  refine (heq_comp (congrArg₂ (· ≫ ·) hp₁ (Path.evalAdjunction_toPath _))
-      (congrArg₂ (· ≫ ·) hp₂ (Path.evalAdjunction_toPath _)) (congrArg (p.evalAdjunction ≫ ·) hq₂)
-      (Bicategory.whiskerRight_heq rfl rfl rfl (heq_of_eq hp₁) (heq_of_eq hp₂)
-        (heq_of_eq (Path.evalAdjunction_toPath _))
-        (heq_of_eq (verticalEvaluation_repIso_hom_unop p)))
-      (Bicategory.whiskerLeft_heq rfl rfl rfl (heq_of_eq hp₂) (heq_of_eq hq₁) (heq_of_eq hq₂)
-        (heq_of_eq (verticalEvaluation_repIso_hom_unop q)))).trans
-    (heq_of_eq ?_)
-  rw [Bicategory.eqToHom_whiskerRight, Bicategory.whiskerLeft_eqToHom, eqToHom_trans]
+  rw [Path.evalAdjunctionComp_toPath_toPath, Iso.refl_hom,
+    verticalEvaluation_repIso_hom_unop p, verticalEvaluation_repIso_hom_unop q]
+  refine (Category.id_comp _).trans ?_
+  -- `Path.evalAdjunction_toPath` holds definitionally on singleton paths.
+  exact (congrArg (· ≫ _) (Bicategory.eqToHom_whiskerRight _ _)).trans
+    ((congrArg (_ ≫ ·) (congrArg (· ≫ _) (Bicategory.whiskerLeft_eqToHom _ _))).trans
+      (eqToHom_trans_assoc _ _ _))
 
 /-- Vertical globular evaluation sends `repCompIso` of arbitrary adjunction paths to the
 reversed opposite of `Path.evalAdjunctionComp`, flanked by the path-evaluation equalities. -/
