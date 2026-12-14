@@ -57,7 +57,9 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
 ## Main results
 
 * `TauCeti.firstJetMap_surjective_iff`: the first-jet map is onto iff the value map is onto and
-  the derivative map on its kernel is onto.
+  the derivative map on its kernel is onto; at well-poised points both are onto
+  (`TauCeti.WellPoised.firstJetValueMap_surjective`,
+  `TauCeti.WellPoised.firstJetDerivMap_surjective`).
 * `TauCeti.firstJetMatrix_mulVec`, `TauCeti.toLin_firstJetMatrix`: the matrix represents the
   first-jet map in monomial coordinates.
 * `TauCeti.firstJetMap_surjective_iff_mulVec_surjective`: the first-jet map is onto iff
@@ -432,6 +434,18 @@ theorem firstJetMap_surjective_iff :
       have hj := congr_fun (congr_fun hh i) j
       rw [firstJetDerivMap_apply] at hj
       simp [hj]
+
+/-- At well-poised points the values of the polynomials of total degree at most `d` can be
+prescribed. -/
+theorem WellPoised.firstJetValueMap_surjective (hP : WellPoised P d) :
+    Function.Surjective (firstJetValueMap P d) :=
+  (firstJetMap_surjective_iff.1 (wellPoised_iff.1 hP)).1
+
+/-- At well-poised points the first partial derivatives of the polynomials of total degree at most
+`d` vanishing at every point can be prescribed. -/
+theorem WellPoised.firstJetDerivMap_surjective (hP : WellPoised P d) :
+    Function.Surjective (firstJetDerivMap P d) :=
+  (firstJetMap_surjective_iff.1 (wellPoised_iff.1 hP)).2
 
 /-- A single point is well poised in every positive degree: the affine polynomial
 `a + ∑ⱼ bⱼ (Xⱼ - xⱼ)` has value `a` and gradient `b` at `x`. -/
