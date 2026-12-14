@@ -24,10 +24,10 @@ of sections `ξ` of the adjoint bundle:
 * `exp(t ξ)` lies in `Stab(A)` for every `t` exactly when `ξ` lies in
   `H⁰_A(ad P) = ker (d_A : Ω⁰(ad P) → Ω¹(ad P))`
   (`TauCeti.PrincipalBundle.IsConnectionForm.forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff`);
-* `exp(t ξ)` lies in `I_P` for every `t` exactly when `ξ` is locally constant, over a base of
-  positive dimension
-  (`TauCeti.PrincipalBundle.forall_mulInvariantExp_smul_mem_gaugeIneffectiveKernel_iff`). These
-  sections are the closed central zero-forms
+* `exp(t ξ)` lies in `I_P` for every `t` exactly when `ξ` is locally constant, over a Hausdorff
+  σ-compact finite-dimensional base of positive dimension
+  (`forall_mulInvariantExp_smul_mem_gaugeIneffectiveKernel_iff_isLocallyConstant` in
+  `TauCeti.PrincipalBundle`). These sections are the closed central zero-forms
   (`TauCeti.PrincipalBundle.mem_adCenterClosedForms_zero_iff_isLocallyConstant`), the space
   `H⁰(B; 𝔷_P)` of parallel sections of the flat bundle `𝔷_P = P ×_Ad 𝔷`
   (`TauCeti.PrincipalBundle.adCenterClosedForms`).
@@ -127,10 +127,10 @@ variable [PrincipalBundle G P] [FiniteDimensional ℝ EG] [IG.Boundaryless] [Com
 /-- **`H⁰(B; 𝔷_P)` consists of the locally constant sections of the adjoint bundle**: a section
 `ξ` is a closed central zero-form exactly when it is locally constant. A locally constant section
 has zero derivative and takes values in the centre `𝔷`
-(`TauCeti.PrincipalBundle.IsAdTensorialForm.mem_center_of_isLocallyConstant`). Over a base of
-positive dimension these are the sections `ξ` whose one-parameter groups `exp(t ξ)` lie in the
-ineffective kernel of the gauge action
-(`TauCeti.PrincipalBundle.forall_mulInvariantExp_smul_mem_gaugeIneffectiveKernel_iff`). -/
+(`TauCeti.PrincipalBundle.IsAdTensorialForm.mem_center_of_isLocallyConstant`). Over a Hausdorff
+σ-compact finite-dimensional base of positive dimension these are the sections `ξ` whose
+one-parameter groups `exp(t ξ)` lie in the ineffective kernel of the gauge action
+(`forall_mulInvariantExp_smul_mem_gaugeIneffectiveKernel_iff_isLocallyConstant`). -/
 theorem mem_adCenterClosedForms_zero_iff_isLocallyConstant {ξ : adTensorialForms G P IB IG 0} :
     ξ ∈ adCenterClosedForms G P IB IG 0 ↔
       IsLocallyConstant fun x ↦
