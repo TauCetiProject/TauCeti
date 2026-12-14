@@ -93,8 +93,8 @@ theorem lie_eq_zero_of_mem_span_range_iterate_pMap {x y z : L}
   have := (LieSubalgebra.isLieAbelian_lieSpan_iff (R := R)).2 hs
   rw [← LieSubalgebra.coe_lieSpan_eq_span_of_forall_lie_eq_zero hs,
     LieSubalgebra.mem_toSubmodule] at hy hz
-  exact congr(($(trivial_lie_zero _ _ (⟨y, hy⟩ : LieSubalgebra.lieSpan R L _)
-    (⟨z, hz⟩ : LieSubalgebra.lieSpan R L _))).val)
+  simpa [LieSubalgebra.coe_bracket] using congr_arg Subtype.val
+    (trivial_lie_zero _ _ (⟨y, hy⟩ : LieSubalgebra.lieSpan R L _) ⟨z, hz⟩)
 
 /-- The span of the iterates `x, x^[p], x^[p²], …` of the `p`-map is closed under the `p`-map. -/
 theorem pMap_mem_span_range_iterate_pMap {x y : L}
@@ -137,13 +137,16 @@ theorem exists_ne_zero_mem_span_range_iterate_pMap_pMap_eq_zero_or_pMap_eq_self 
       map_add' y z := Subtype.ext <|
         pMap_add_of_lie_eq_zero (lie_eq_zero_of_mem_span_range_iterate_pMap y.property z.property)
       map_smul' c y := Subtype.ext <| by simp [pMap_smul, frobenius_def] }
+  have hF_apply (y : W) : (F y : L) = pMap k p (y : L) := rfl
   by_cases hF : Injective F
   · obtain ⟨y, hy0, hy⟩ :=
       LinearMap.exists_ne_zero_isFixedPt_of_injective_iterateFrobenius one_ne_zero hF
-    exact ⟨y, y.property, fun h ↦ hy0 (Subtype.ext h), .inr congr(($hy).val)⟩
+    exact ⟨y, y.property, fun h ↦ hy0 (Subtype.ext h),
+      .inr <| by simpa [hF_apply] using congr_arg Subtype.val hy.eq⟩
   · obtain ⟨y, hy, hy0⟩ : ∃ y, F y = 0 ∧ y ≠ 0 := by
       simpa [injective_iff_map_eq_zero] using hF
-    exact ⟨y, y.property, fun h ↦ hy0 (Subtype.ext h), .inl congr(($hy).val)⟩
+    exact ⟨y, y.property, fun h ↦ hy0 (Subtype.ext h),
+      .inl <| by simpa [hF_apply] using congr_arg Subtype.val hy⟩
 
 /-- A nonzero finite-dimensional restricted Lie algebra over an algebraically closed field of
 characteristic `p` has a nonzero element `y` with `y^[p] = 0` or `y^[p] = y`
