@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.Exponential
-public import Mathlib.Analysis.RCLike.Basic
 
 /-!
 # The exponential of a scalar multiple of an idempotent
@@ -30,7 +29,8 @@ open scoped Nat
 
 namespace NormedSpace
 
-variable {𝕂 𝔸 : Type*} [RCLike 𝕂] [NormedRing 𝔸] [NormedAlgebra 𝕂 𝔸]
+variable {𝕂 𝔸 : Type*} [NontriviallyNormedField 𝕂] [CharZero 𝕂] [ContinuousSMul ℚ 𝕂]
+  [CompleteSpace 𝕂] [NormedRing 𝔸] [NormedAlgebra 𝕂 𝔸]
 
 /-- If `x * x = c • x` for a nonzero scalar `c`, then
 `exp (z • x) = 1 + ((exp (c * z) - 1) / c) • x` for every scalar `z`. -/
