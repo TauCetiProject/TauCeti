@@ -219,12 +219,9 @@ theorem TwistingChainSystem.isRepresentingChain_reverse_chain {M : P → P → T
     (h : IsRepresentingChain (S.chain x y) μ) :
     IsRepresentingChain (S.reverse.chain y x)
       (-((quadraticExponent (ind x - ind y)).negOnePow • μ)) := by
-  obtain ⟨c, hc, hcμ⟩ := (isRepresentingChain_iff _ _).1 h
-  refine (isRepresentingChain_iff _ _).2 ⟨-(((quadraticExponent (ind x - ind y)).negOnePow : ℤ) •
-    NormalizedCubicalChain.reverse _ R n c), ?_, ?_⟩
-  · rw [reverse_chain, ← hc, cubicalChainSumReverse_lof, map_neg, map_zsmul, Units.smul_def]
-  · rw [Units.smul_def]
-    exact (hcμ.reverse.zsmul _).neg
+  rw [reverse_chain, Units.smul_def, Units.smul_def, ← neg_smul, ← neg_smul,
+    ← Int.cast_smul_eq_zsmul R, ← Int.cast_smul_eq_zsmul R]
+  exact h.cubicalChainSumReverse.smul _
 
 end Representing
 
