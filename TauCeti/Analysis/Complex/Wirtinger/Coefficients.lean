@@ -101,8 +101,8 @@ theorem mul_mul_wirtingerPartsCLM (c a b : ℂ) :
     mul ℝ ℂ c * wirtingerPartsCLM a b = (wirtingerPartsCLM (c * a) (c * b) : ℂ →ₗ[ℝ] ℂ) := by
   rw [← smul_eq_mul c a, ← smul_eq_mul c b, wirtingerPartsCLM_smul,
     ContinuousLinearMap.toLinearMap_smul]
-  -- multiplication by `c` on the left is the pointwise scalar action of `c`
-  rfl
+  exact LinearMap.ext fun z ↦ by
+    rw [mul_apply_eq_comp, mul_apply', LinearMap.smul_apply, smul_eq_mul]
 
 /-- `z ↦ a (z + μ conj z)` is `z ↦ a z + a μ conj z`. -/
 theorem mul_mul_wirtingerPartsCLM_one (a μ : ℂ) :

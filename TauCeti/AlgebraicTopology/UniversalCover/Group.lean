@@ -62,9 +62,6 @@ for every topological group `G`: conjugating a loop `γ` by a path `α` from `1`
 * `TauCeti.UniversalCover.ker_projHom_le_center`: its kernel is central, for every topological
   group `G`.
 * `TauCeti.UniversalCover.discreteTopology_ker_projHom`: its kernel is discrete.
-* `IsLocalHomeomorph.continuous_inv_of_monoidHom`: a group with continuous multiplication that maps
-  by a homomorphism and local homeomorphism to a group with continuous inversion has continuous
-  inversion.
 * `IsCoveringMap.continuousMulEquivUniversalCover`: a simply connected covering group is
   continuously isomorphic to the universal covering group over the base.
 
@@ -79,7 +76,7 @@ for every topological group `G`: conjugating a loop `γ` by a path `α` from `1`
 public section
 noncomputable section
 
-open scoped Topology unitInterval
+open scoped unitInterval
 
 namespace TauCeti.UniversalCover
 
@@ -332,36 +329,6 @@ instance discreteTopology_ker_projHom :
     (Set.ext fun _ ↦ by simp)).symm.discreteTopology
 
 end TauCeti.UniversalCover
-
-/-- A group with continuous multiplication that maps by a homomorphism and local homeomorphism to a
-group with continuous inversion has continuous inversion. -/
-theorem IsLocalHomeomorph.continuous_inv_of_monoidHom {E G : Type*} [Group E]
-    [TopologicalSpace E] [ContinuousMul E] [Group G] [TopologicalSpace G] [ContinuousInv G]
-    {p : E →* G} (hp : IsLocalHomeomorph p) : Continuous fun e : E ↦ e⁻¹ := by
-  -- Near `1`, inversion is `s x = φ.symm (p x)⁻¹` for a local inverse `φ.symm` of `p`: the product
-  -- `x * s x` lies in the kernel of `p` and near `1`, where `p` is injective.
-  have h₁ : ContinuousAt (fun e : E ↦ e⁻¹) 1 := by
-    obtain ⟨φ, h1φ, hpφ⟩ := hp 1
-    have h1t : (1 : G) ∈ φ.target := by simpa [← hpφ] using φ.map_source h1φ
-    have hp₁ : ContinuousAt (fun x ↦ (p x)⁻¹) 1 := hp.continuous.continuousAt.inv
-    have hs : ContinuousAt (fun x ↦ φ.symm (p x)⁻¹) 1 :=
-      ContinuousAt.comp (g := φ.symm) (by simpa using φ.continuousAt_symm h1t) hp₁
-    have hs₁ : φ.symm 1 = 1 := by simpa [← hpφ] using φ.left_inv h1φ
-    have hsource : ∀ᶠ x in 𝓝 (1 : E), x * φ.symm (p x)⁻¹ ∈ φ.source :=
-      (continuousAt_id.mul hs).preimage_mem_nhds (by simpa [hs₁] using φ.open_source.mem_nhds h1φ)
-    have htarget : ∀ᶠ x in 𝓝 (1 : E), (p x)⁻¹ ∈ φ.target :=
-      hp₁.preimage_mem_nhds (by simpa using φ.open_target.mem_nhds h1t)
-    refine hs.congr ?_
-    filter_upwards [hsource, htarget] with x hx hxt
-    refine eq_inv_of_mul_eq_one_right (φ.injOn hx h1φ ?_)
-    have hφx : φ (φ.symm (p x)⁻¹) = (p x)⁻¹ := φ.right_inv hxt
-    rw [← hpφ] at hφx ⊢
-    simp [hφx]
-  -- Elsewhere, `x⁻¹ = (e⁻¹ * x)⁻¹ * e⁻¹`.
-  refine continuous_iff_continuousAt.2 fun e ↦ ?_
-  have he : ContinuousAt (fun x : E ↦ (e⁻¹ * x)⁻¹ * e⁻¹) e :=
-    (h₁.comp_of_eq (by fun_prop) (inv_mul_cancel e)).mul continuousAt_const
-  simpa only [mul_inv_rev, inv_inv, mul_inv_cancel_right] using he
 
 namespace IsCoveringMap
 

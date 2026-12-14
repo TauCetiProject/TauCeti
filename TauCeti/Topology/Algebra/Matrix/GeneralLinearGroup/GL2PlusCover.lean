@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GL2PlusCover
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Complex
 import Mathlib.Analysis.Complex.CoveringMap
 import Mathlib.Analysis.Convex.Contractible
+import TauCeti.Topology.Algebra.Group.Covering
 import TauCeti.Topology.Covering.Homeomorph
 import TauCeti.Topology.Covering.Prod
 
