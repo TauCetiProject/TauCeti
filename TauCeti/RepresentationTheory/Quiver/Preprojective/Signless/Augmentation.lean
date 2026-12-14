@@ -107,8 +107,8 @@ noncomputable def signlessPreprojectiveAugmentation : Π →ₐ[k] (R → k) :=
 
 /-- The augmentation kernel is the image of the arrow ideal in the signless algebra. -/
 theorem ker_signlessPreprojectiveAugmentation :
-    RingHom.ker (signlessPreprojectiveAugmentation (R := R) k) =
-      (arrowIdeal k R).map π := by
+    RingHom.ker (signlessPreprojectiveAugmentation (R := R) k : Π →+* (R → k)) =
+      (arrowIdeal k R).map (π : pathAlgebra k R →+* Π) := by
   rw [signlessPreprojectiveAugmentation, ker_quotientTrivialCoeff]
   congr 1
   ext f

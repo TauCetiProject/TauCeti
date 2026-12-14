@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Restriction
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Stalk
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.OfDim
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
@@ -37,6 +38,8 @@ The predicate is sensitive to the characteristic: for the cusp `y² = x³` and `
   `HasLocallyFreeQuotientOfDifferentials.restrict`: the predicate passes to open subschemes;
 * `hasLocallyFreeQuotientOfDifferentials_of_smoothOfRelativeDimension`: on a scheme smooth of
   relative dimension `d`, the identity of `Ω_{X/k}` witnesses the predicate;
+* `hasLocallyFreeQuotientOfDifferentials_of_smooth`: a smooth scheme pure of dimension `d` over
+  a field has a locally free quotient of rank `d` of its differentials;
 * `le_of_hasLocallyFreeQuotientOfDifferentials`: on a nonempty scheme smooth of relative
   dimension `d`, there is no locally free quotient of rank greater than `d`;
 * `HasLocallyFreeQuotientOfDifferentials.exists_surjective_stalk`: the forward direction of the
@@ -168,6 +171,22 @@ theorem le_of_hasLocallyFreeQuotientOfDifferentials [Nonempty X] {e : ℕ}
   obtain ⟨x⟩ := ‹Nonempty X›
   have := SmoothOfRelativeDimension.smooth d (X ↘ Spec (.of k))
   simpa [finrank_kaehlerDifferential_stalk k X d x] using h.le_finrank_kaehlerDifferential_stalk x
+
+section Field
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  [LocallyOfFiniteType (X ↘ Spec (.of k))] {d : ℕ}
+
+variable (k X d) in
+/-- **A smooth scheme has a locally free quotient of its differentials.** If `X` is smooth over a
+field `k` and pure of dimension `d`, then `Ω_{X/k}` admits a locally free quotient of rank `d`. -/
+theorem hasLocallyFreeQuotientOfDifferentials_of_smooth [Smooth (X ↘ Spec (.of k))]
+    (h : IsPureDimensional d X) : HasLocallyFreeQuotientOfDifferentials k X d := by
+  have : SmoothOfRelativeDimension d (X ↘ Spec (.of k)) := smoothLocusOfDim_eq_top_iff.mp <| by
+    rw [smoothLocusOfDim_eq_smoothLocus h, Scheme.Hom.smoothLocus_eq_top]
+  exact hasLocallyFreeQuotientOfDifferentials_of_smoothOfRelativeDimension k X d
+
+end Field
 
 end
 
