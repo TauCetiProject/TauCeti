@@ -96,13 +96,13 @@ private theorem integral_mul_cutoffCurrent_eq_setIntegral {α : E → ℂ}
   dsimp only
   by_cases hz : z ∈ Metric.closedBall z₀ r
   · have hzψ : z ∈ tsupport ψ := subset_tsupport _ (by rw [Function.mem_support, hψ z hz]; simp)
-    rw [indicator_of_mem hz, hψ z hz, one_mul, compContinuousLinearMap_apply_vecCons_two,
-      fderiv_slice_right (hF z hzψ), ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply, ContinuousLinearMap.inr_apply]
+    rw [indicator_of_mem hz, hψ z hz, compContinuousLinearMap_apply_vecCons_two,
+      fderiv_slice_right (hF z hzψ)]
+    simp
   rw [indicator_of_notMem hz]
   by_cases hzψ : z ∈ tsupport ψ
   · -- On the collar the cutoff current vanishes.
-    have hv := hvac z hzψ (le_of_lt (not_le.1 (by simpa [Metric.mem_closedBall] using hz)))
+    have hv := hvac z hzψ (by simpa [Metric.mem_closedBall] using hz : r < dist z z₀).le
     rw [cutoffCurrent_eq_zero hα.contDiffAt (ne_zero_of_cutoff_eq_one hχ₀ hv.eq_of_nhds) hv]
     simp
   · rw [image_eq_zero_of_notMem_tsupport hzψ, zero_mul]
