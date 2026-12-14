@@ -39,20 +39,21 @@ constant for the map of circles, even when the periods differ or vanish.
   `F` with `F (x + T) = F x + c`, is `T`-periodic.
 * `AddCircle.iteratedFDeriv_lift_add_zsmul`: the iterated derivatives of positive order of a
   continuous lift of a map `AddCircle p → AddCircle q` are `p`-periodic.
-* `AddCircle.derivOfLift`: the derivative `F'` of a lift, as a continuous complex function on the
-  circle; it is smooth when `F'` is (`AddCircle.contDiff_derivOfLift`).
+* `AddCircle.derivOfLift`: the derivative of a degree-one self-lift as a continuous complex
+  function on the circle. It is smooth when `F'` is (`AddCircle.contDiff_derivOfLift`).
 * `AddCircle.hasDerivAt_add_mul_sub`, `AddCircle.one_sub_add_mul_pos`: for a weight
-  `c ∈ [0, 1]`, the interpolation `x ↦ x + c * (F x - x)` between the identity and a lift `F`
-  with `F' > 0` (again a lift, `AddCircle.add_mul_sub_add_period`) has positive derivative.
+  `c ∈ [0, 1]` and a degree-one self-lift with `F (x + T) = F x + T` and `F' > 0`, the
+  interpolation `x ↦ x + c * (F x - x)` has positive derivative and satisfies the same shift
+  law (`AddCircle.add_mul_sub_add_period`).
 * `AddCircle.exists_pos_le_deriv_le_of_lift`: for a nonzero period, a continuous positive
   derivative lies in some interval `[c, M]` with `0 < c`.
 * `AddCircle.exists_lift_inverse`: a lift with nonzero increment and nowhere vanishing derivative
   has an inverse lift `G` with derivative `G' y = (F' (G y))⁻¹`.
-* `AddCircle.exists_inverse_of_lift`: the inverse map of a circle map whose lift has derivative
-  in `[c, M]`, `0 < c`, with a lift whose derivative lies in `[M⁻¹, c⁻¹]`.
-* `AddCircle.lipschitzWith_of_lift`: a lift with derivative bounded by `C` in norm gives a
-  `C`-Lipschitz map of the circle; in particular a lift with derivative in `[0, M]` gives an
-  `M`-Lipschitz map (`AddCircle.lipschitzWith_toNNReal_of_lift`).
+* `AddCircle.exists_inverse_of_lift`: if `F (x + p) = F x + q` and `0 < c ≤ F' ≤ M`, the
+  inverse circle map has a lift with derivative in `[M⁻¹, c⁻¹]`.
+* `AddCircle.lipschitzWith_of_lift_of_nnNorm_deriv_le`: a lift with derivative bounded by `C`
+  in norm gives a `C`-Lipschitz map by `AddCircle.lipschitzWith_of_lift`. In particular a lift
+  with `0 ≤ F' ≤ M` gives an `M`-Lipschitz map (`AddCircle.lipschitzWith_toNNReal_of_lift`).
 -/
 
 public section
@@ -63,8 +64,9 @@ namespace AddCircle
 
 variable {T : ℝ} {F F' : ℝ → ℝ}
 
-/-- The derivative `F'` of a function `F` with `F (x + T) = F x + c`, such as a lift (`c = T`), is
-`T`-periodic. For the derivative `deriv F`, without a differentiability hypothesis, see
+/-- The derivative `F'` of a function `F` with `F (x + T) = F x + c`, such as a
+degree-one self-lift (`c = T`), is `T`-periodic. For the derivative `deriv F` without a
+differentiability hypothesis, see
 `TauCeti.periodic_deriv_of_apply_add_eq_add`. -/
 theorem periodic_of_hasDerivAt_of_lift {c : ℝ} (hF : ∀ x, HasDerivAt F (F' x) x)
     (hper : ∀ x, F (x + T) = F x + c) : Function.Periodic F' T :=
@@ -159,11 +161,11 @@ private theorem exists_lift_inverse_of_surjective {p q : ℝ} (hF : ∀ x, HasDe
     le_antisymm (le_of_not_gt fun h ↦ hsep h hxy.symm) (le_of_not_gt fun h ↦ hsep h hxy)
   let e := Equiv.ofBijective F ⟨hinj, hs⟩
   have hFG : Function.RightInverse e.symm F := e.rightInverse_symm
-  refine ⟨e.symm, e.leftInverse_symm, hFG, fun y ↦ hinj ?_, fun y ↦ ?_⟩
-  · rw [hFG _, hper, hFG _]
-  · exact HasDerivAt.of_local_left_inverse
-      (Continuous.continuous_symm_of_orderTopology (e := e) hFc).continuousAt
-      (hF _) (hne _) (Filter.Eventually.of_forall hFG)
+  have hshift : Function.Semiconj F (· + p) (· + q) := hper
+  refine ⟨e.symm, e.leftInverse_symm, hFG, hshift.inverse_left e.leftInverse_symm hFG, fun y ↦ ?_⟩
+  exact HasDerivAt.of_local_left_inverse
+    (Continuous.continuous_symm_of_orderTopology (e := e) hFc).continuousAt
+    (hF _) (hne _) (Filter.Eventually.of_forall hFG)
 
 /-- **The inverse of a lift.** If `F (x + p) = F x + q` with `q ≠ 0` and `F'` never vanishes,
 then `F` is a bijection of `ℝ`. Its inverse `G` satisfies `G (y + q) = G y + p` and has derivative
@@ -213,26 +215,18 @@ theorem exists_inverse_of_lift {p q : ℝ} {φ : AddCircle p → AddCircle q} {c
 /-- **A bound on the derivative of a lift is a Lipschitz constant.** If a lift `F` of
 `φ : AddCircle p → AddCircle q` has derivative bounded by `C` in norm, then `φ` is `C`-Lipschitz
 for the quotient metrics. Neither period needs to be nonzero. -/
-theorem lipschitzWith_of_lift {p q : ℝ} {φ : AddCircle p → AddCircle q}
+theorem lipschitzWith_of_lift_of_nnNorm_deriv_le {p q : ℝ} {φ : AddCircle p → AddCircle q}
     (hF : ∀ x, HasDerivAt F (F' x) x) (hφ : ∀ x : ℝ, φ x = F x) {C : NNReal}
     (hC : ∀ x, ‖F' x‖₊ ≤ C) : LipschitzWith C φ := by
-  have hL : LipschitzWith C F := lipschitzWith_of_nnNorm_deriv_le
+  refine lipschitzWith_of_lift ?_ hφ
+  exact lipschitzWith_of_nnNorm_deriv_le
     (fun x ↦ (hF x).differentiableAt) fun x ↦ (hF x).deriv ▸ hC x
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective y
-  -- Lift the difference by a shortest representative, so the distance is preserved.
-  obtain ⟨t, ht, hnorm⟩ := (x - (y : AddCircle p)).exists_coe_eq_and_abs_eq_norm
-  have hx : ((t + y : ℝ) : AddCircle p) = x := by rw [coe_add, ht, sub_add_cancel]
-  rw [dist_eq_norm x, ← hnorm, ← hx, hφ, hφ, dist_eq_norm, ← coe_sub]
-  refine QuotientAddGroup.norm_mk_le_norm.trans ?_
-  simpa only [dist_eq_norm, add_sub_cancel_right, Real.norm_eq_abs] using hL.dist_le_mul (t + y) y
-
 /-- A map between circles with a lift `F` satisfying `0 ≤ F' ≤ M` is `M`-Lipschitz for the
 quotient metrics. -/
 theorem lipschitzWith_toNNReal_of_lift {p q : ℝ} {φ : AddCircle p → AddCircle q} {M : ℝ}
     (hF : ∀ x, HasDerivAt F (F' x) x) (hφ : ∀ x : ℝ, φ x = F x) (h0F : ∀ x, 0 ≤ F' x)
     (hMF : ∀ x, F' x ≤ M) : LipschitzWith M.toNNReal φ :=
-  lipschitzWith_of_lift hF hφ fun x ↦ by
+  lipschitzWith_of_lift_of_nnNorm_deriv_le hF hφ fun x ↦ by
     rw [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_of_nonneg (h0F x)]
     exact (hMF x).trans (Real.le_coe_toNNReal M)
 

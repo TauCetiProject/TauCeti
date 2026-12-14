@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Topology.Covering.AddCircle
@@ -83,17 +84,16 @@ theorem deriv_pos_or_deriv_neg_of_lift {φ : AddCircle T ≃ₘ^n⟮𝓘(ℝ), �
     ((∀ x, F (x + T) = F x + T) ∧ ∀ x, 0 < deriv F x) ∨
       ((∀ x, F (x + T) = F x - T) ∧ ∀ x, deriv F x < 0) := by
   have hFs : ContDiff ℝ n F := contDiff_of_comp_coe_eq (funext hφ) hF φ.contMDiff
-  obtain ⟨G, hG, hψ, hGF, -⟩ :=
+  obtain ⟨G, hG, hψ, hGF, hFG⟩ :=
     φ.toHomeomorph.exists_addCircle_lift_symm_leftInverse_rightInverse hF hφ
   have hGs : ContDiff ℝ n G := contDiff_of_comp_coe_eq (funext hψ) hG φ.symm.contMDiff
-  -- `G ∘ F = id`, so `G' (F x) * F' x = 1`
-  have hne (x : ℝ) : deriv F x ≠ 0 := fun h ↦ by
-    have h₁ : HasDerivAt (G ∘ F) (deriv G (F x) * deriv F x) x :=
-      ((hGs.differentiable hn) (F x)).hasDerivAt.comp x ((hFs.differentiable hn) x).hasDerivAt
-    have h₂ : HasDerivAt (G ∘ F) 1 x := hGF.comp_eq_id.symm ▸ hasDerivAt_id x
-    have := h₁.unique h₂
-    rw [h, mul_zero] at this
-    exact zero_ne_one this
+  have hne (x : ℝ) : deriv F x ≠ 0 := by
+    intro h
+    have hzero : HasDerivAt F 0 (G (F x)) := by
+      rw [hGF x, ← h]
+      exact ((hFs.differentiable hn) x).hasDerivAt
+    exact not_differentiableAt_of_local_left_inverse_hasDerivAt_zero hzero
+      (Filter.Eventually.of_forall hFG) (hGs.differentiable hn (F x))
   rcases strictMono_or_strictAnti_of_lift (φ := φ.toHomeomorph) hF hφ with ⟨hm, hper⟩ | ⟨ha, hper⟩
   · exact .inl ⟨hper, fun x ↦ hm.monotone.deriv_nonneg.lt_of_ne' (hne x)⟩
   · exact .inr ⟨hper, fun x ↦ ha.antitone.deriv_nonpos.lt_of_ne (hne x)⟩

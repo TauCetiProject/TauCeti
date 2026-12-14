@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Circle.Lp
 public import TauCeti.Analysis.Sobolev.Circle.Rotation
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import TauCeti.Topology.Instances.AddCircle.Coe
 
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Monomial

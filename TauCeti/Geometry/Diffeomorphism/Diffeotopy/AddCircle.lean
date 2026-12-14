@@ -125,8 +125,9 @@ private theorem invLift_add_period (s y : ℝ) : invLift L (s, y + T) = invLift 
   · simp
   have hc : Continuous fun x ↦ L (s, x) := continuous_iff_continuousAt.2 fun x ↦
     (differentiableAt_of_deriv_ne_zero (hpos s x).ne').continuousAt
-  conv_lhs => rw [← apply_invLift hper hT s hc y, ← hper]
-  exact invLift_apply hpos s _
+  have hshift : Semiconj (fun x ↦ L (s, x)) (· + T) (· + T) := hper s
+  exact hshift.inverse_left (f' := fun z ↦ invLift L (s, z))
+    (invLift_apply hpos s) (apply_invLift hper hT s hc) y
 
 include hL hper hpos in
 /-- Invert the slices jointly by comparing with constant levels at order zero and by the

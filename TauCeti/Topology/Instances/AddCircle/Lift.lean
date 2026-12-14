@@ -12,6 +12,8 @@ import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.Algebra.Module.LocallyConvex
 import Mathlib.Topology.Covering.AddCircle
+import TauCeti.Algebra.AddCircle
+import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -50,10 +52,9 @@ treated in `TauCeti.Analysis.Calculus.Deriv.AddCircle`.
 * `AddCircle.lift_add_int_mul`: a map with `F (x + T) = F x + a` satisfies
   `F (x + k * T) = F x + k * a` for every integer `k`.
 * `AddCircle.add_mul_sub_add_period`: for any weight `c`, the interpolation
-  `x ↦ x + c * (F x - x)` between the identity and a degree-one lift `F` is again a lift.
+  `x ↦ x + c * (F x - x)` has the same shift law as the degree-one self-lift `F`.
 * `AddCircle.periodic_sub_mul_of_lift`, `AddCircle.periodic_sub_of_lift`: the displacement
   `x ↦ F x - c * x` of a map with `F (x + T) = F x + c * T` is `T`-periodic.
-* `AddCircle.continuous_of_lift`: a circle map with a continuous lift is continuous.
 * `AddCircle.isQuotientMap_of_lift`: a continuous lift with a nonzero increment over the source
   period induces a quotient map, even when the lift is not injective.
 * `AddCircle.exists_continuousMap_lift`: every continuous map from a simply connected, locally
@@ -64,7 +65,7 @@ treated in `TauCeti.Analysis.Calculus.Deriv.AddCircle`.
   of the same circle-valued map differ by an integer multiple of the period.
 * `AddCircle.exists_int_forall_add_period_eq_of_lift`,
   `AddCircle.exists_continuous_lift_add_period_eq`, `AddCircle.eq_of_lift_add_period_eq`:
-  existence and uniqueness of the integer degree of a continuous lift.
+  existence of an integer degree for a continuous lift, and uniqueness when `q ≠ 0`.
 * `Homeomorph.exists_addCircle_lift_symm_leftInverse_rightInverse`: for a homeomorphism
   `φ : AddCircle p ≃ₜ AddCircle q`, any continuous lift `F` of `φ` has a continuous two-sided
   inverse `G` lifting `φ.symm`.
@@ -99,14 +100,15 @@ section Periodic
 variable {T : ℝ} {F : ℝ → ℝ}
 
 /-- A map `F` that increases by `a` over each period, `F (x + T) = F x + a`, increases by `k * a`
-over `k` periods: `F (x + k * T) = F x + k * a`. For a lift of degree `d`, `a = d * T`. -/
+over `k` periods: `F (x + k * T) = F x + k * a`. For a lift of degree `d` with target period
+`q`, the increment is `a = d * q`. -/
 theorem lift_add_int_mul {a : ℝ} (hper : ∀ x, F (x + T) = F x + a) (x : ℝ) (k : ℤ) :
     F (x + k * T) = F x + k * a := by
   simpa only [zsmul_eq_mul, AddConstMap.coe_mk] using
     AddConstMapClass.map_add_zsmul (⟨F, hper⟩ : AddConstMap ℝ ℝ T a) x k
 
-/-- Interpolating between the identity and a lift `F` with a weight `c` gives again a lift:
-`x ↦ x + c * (F x - x)` shifts `x + T` to the image of `x` plus `T`. -/
+/-- For a degree-one self-lift `F` with `F (x + T) = F x + T`, the interpolation
+`x ↦ x + c * (F x - x)` satisfies the same shift law for every weight `c`. -/
 theorem add_mul_sub_add_period (hper : ∀ x, F (x + T) = F x + T) (c x : ℝ) :
     x + T + c * (F (x + T) - (x + T)) = x + c * (F x - x) + T := by
   rw [hper]
@@ -120,7 +122,8 @@ theorem periodic_sub_mul_of_lift {c : ℝ} (hc : ∀ x, F (x + T) = F x + c * T)
   simp only [hc]
   ring
 
-/-- The displacement `x ↦ F x - x` of a lift `F` is periodic. -/
+/-- The displacement `x ↦ F x - x` of a degree-one self-lift with `F (x + T) = F x + T`
+is `T`-periodic. -/
 theorem periodic_sub_of_lift (hper : ∀ x, F (x + T) = F x + T) :
     Function.Periodic (fun x ↦ F x - x) T := by
   simpa only [one_mul] using periodic_sub_mul_of_lift (c := 1) (by simpa using hper)
@@ -128,14 +131,6 @@ theorem periodic_sub_of_lift (hper : ∀ x, F (x + T) = F x + T) :
 end Periodic
 
 /-! ### Existence, uniqueness, and degree of continuous lifts -/
-
-/-- A circle map with a continuous lift is continuous. -/
-theorem continuous_of_lift {𝕜 𝕜' : Type*} [AddCommGroup 𝕜] [TopologicalSpace 𝕜]
-    [AddCommGroup 𝕜'] [TopologicalSpace 𝕜'] {p : 𝕜} {q : 𝕜'} {φ : AddCircle p → AddCircle q}
-    {F : 𝕜 → 𝕜'} (hF : Continuous F) (hφ : ∀ x : 𝕜, φ x = F x) : Continuous φ := by
-  have hcomp : φ ∘ (↑) = ((↑) : 𝕜' → AddCircle q) ∘ F := funext hφ
-  rw [(QuotientAddGroup.isQuotientMap_mk _).continuous_iff, hcomp]
-  exact continuous_quotient_mk'.comp hF
 
 /-- **Lifting maps to the circle.** Every continuous map `f` from a simply connected, locally path
 connected space to the circle `AddCircle T` has a continuous lift `g` through the covering
@@ -156,8 +151,7 @@ theorem exists_int_forall_eq_add_mul_of_lift {T : ℝ} {X : Type*} [TopologicalS
     (h : ∀ x, (F₁ x : AddCircle T) = F₂ x) : ∃ k : ℤ, ∀ x, F₁ x = F₂ x + k * T := by
   rcases isEmpty_or_nonempty X with _ | ⟨⟨x₀⟩⟩
   · exact ⟨0, isEmptyElim⟩
-  · have h₀ : ((F₁ x₀ - F₂ x₀ : ℝ) : AddCircle T) = 0 := by simp [h]
-    obtain ⟨k, hk⟩ := (AddCircle.coe_eq_zero_iff T).1 h₀
+  · obtain ⟨k, hk⟩ := coe_eq_coe_iff_exists_zsmul.mp (h x₀)
     refine ⟨k, fun x ↦ ?_⟩
     have hconst := (isCoveringMap_coe T).const_of_comp (g := fun x ↦ F₁ x - F₂ x) (by fun_prop)
       (fun a a' ↦ by simp [h]) x x₀
@@ -259,15 +253,14 @@ theorem injective_of_lift_of_degree {d : ℤ} (hd : d * d = 1)
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
   obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective y
   have hxy : ((F x : ℝ) : AddCircle q) = (F y : ℝ) := by simpa only [hφ] using hxy
-  obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq.1 hxy)
+  obtain ⟨k, hk⟩ := coe_eq_coe_iff_exists_zsmul.mp hxy.symm
   have hdd : (d : ℝ) * d = 1 := by exact_mod_cast hd
   have hk' : F y = F (x + (k * d : ℤ) * p) := by
     rw [lift_add_int_mul hper]
     rw [zsmul_eq_mul] at hk
     push_cast
     linear_combination -hk - (k : ℝ) * q * hdd
-  rw [hF hk', AddCircle.coe_add, ← zsmul_eq_mul, AddCircle.coe_zsmul, AddCircle.coe_period,
-    smul_zero, add_zero]
+  rw [hF hk', coe_add_int_mul_period]
 
 /-- The homeomorphism `AddCircle p ≃ₜ AddCircle q` (`q ≠ 0`) given by a continuous injective lift
 `F` of degree `±1` (`d * d = 1`, `F (x + p) = F x + d * q`). -/
@@ -325,15 +318,6 @@ theorem apply_homeomorphOfLiftOfDegree_symm_apply (hq : q ≠ 0) {d : ℤ} (hd :
     φ ((homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).symm x) = x :=
   (homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).apply_symm_apply x
 
-/-- Every left inverse of a circle map `φ` with a continuous injective lift of degree `±1` is the
-inverse of `homeomorphOfLiftOfDegree`. -/
-theorem eq_homeomorphOfLiftOfDegree_symm_of_leftInverse (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
-    (hF : Function.Injective F) (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + d * q)
-    (hφ : ∀ x : ℝ, φ x = F x) {ψ : AddCircle q → AddCircle p}
-    (hψφ : Function.LeftInverse ψ φ) :
-    ψ = (homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).symm :=
-  hψφ.eq_rightInverse (apply_homeomorphOfLiftOfDegree_symm_apply hq hd hF hFc hper hφ)
-
 /-- The composition form of `apply_homeomorphOfLiftOfDegree_symm_apply`, usable by `simp`: the
 applied form cannot be a simp lemma, because its left-hand side has the variable `φ` as head
 symbol. -/
@@ -378,14 +362,6 @@ theorem apply_homeomorphOfLift_symm_apply (hq : q ≠ 0) (hF : Function.Injectiv
     (x : AddCircle q) :
     φ ((homeomorphOfLift φ hq hF hFc hper hφ).symm x) = x :=
   (homeomorphOfLift φ hq hF hFc hper hφ).apply_symm_apply x
-
-/-- Every left inverse of a circle map `φ` with a continuous injective degree-one lift is the
-inverse of `homeomorphOfLift`. -/
-theorem eq_homeomorphOfLift_symm_of_leftInverse (hq : q ≠ 0) (hF : Function.Injective F)
-    (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x)
-    {ψ : AddCircle q → AddCircle p} (hψφ : Function.LeftInverse ψ φ) :
-    ψ = (homeomorphOfLift φ hq hF hFc hper hφ).symm :=
-  hψφ.eq_rightInverse (apply_homeomorphOfLift_symm_apply hq hF hFc hper hφ)
 
 /-- The composition form of `apply_homeomorphOfLift_symm_apply`, usable by `simp`: the applied
 form cannot be a simp lemma, because its left-hand side has the variable `φ` as head symbol. -/
