@@ -102,13 +102,13 @@ open scoped Manifold ContDiff InnerProductSpace Distributions CompactConvergence
 
 namespace TauCeti
 
+section Smooth
+
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {k : ℕ}
-
-variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M]
 
 /-- The Riemannian volume and the `L²` metric need only a continuous metric. -/
 local instance instIsContinuousRiemannianBundleTangentSpaceRegularity :
@@ -120,9 +120,114 @@ local instance instIsContinuousRiemannianBundleTangentSpaceRegularity :
 
 namespace L2Form
 
-variable (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)
+/-! ### The frame and its weighted Gram form -/
 
-section Pairing
+section Frame
+
+variable {t : Trivialization (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+      (π (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))}
+  [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M (CoordinateSpace n)}
+  {w : CoordinateSpace n → ℝ}
+
+variable (t c) in
+/-- The frame `t` at `c⁻¹ y`, read in the fibre of `k`-forms carrying the Gram metric. -/
+private def chartFrame (y : CoordinateSpace n) :
+    (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ]
+      WithFiberMetric (formMetric 𝓘(ℝ, CoordinateSpace n) M k) (c.symm y) :=
+  (WithFiberMetric.toWithFiberMetric (formMetric 𝓘(ℝ, CoordinateSpace n) M k)
+    (c.symm y)).toContinuousLinearMap.comp (t.symmL ℝ (c.symm y))
+
+variable (t c w) in
+/-- The Gram form of the frame `t` at `c⁻¹ y` against the basis `Module.finBasis` of the model
+fibre, weighted by the chart density: `p ↦ (w(y) ⟪t⁻¹ p, t⁻¹ bᵢ⟫)ᵢ`. The chart readings of the
+pairing with `u` along the basis are its value at the coordinates of `u (c⁻¹ y)`
+(`chartPairing_eq_chartGram`). -/
+private def chartGram (y : CoordinateSpace n) :
+    (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ]
+      (Fin (Module.finrank ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)) → ℝ) :=
+  w y • ContinuousLinearMap.pi fun i ↦ (innerSL ℝ (chartFrame t c y
+    (Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) i))).comp (chartFrame t c y)
+
+private theorem chartGram_apply (y : CoordinateSpace n) (p : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+    (i : Fin (Module.finrank ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ))) :
+    chartGram t c w y p i = w y * ⟪chartFrame t c y p,
+      chartFrame t c y (Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) i)⟫_ℝ := by
+  simp [chartGram, real_inner_comm]
+
+/-- At a point in the frame domain, the weighted Gram form is invertible whenever the
+weight is nonzero. -/
+private theorem isInvertible_chartGram {y : CoordinateSpace n} (ht : c.symm y ∈ t.baseSet)
+    (hw : w y ≠ 0) : (chartGram t c w y).IsInvertible := by
+  refine (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq
+    (Module.finrank_fin_fun ℝ).symm).2 ?_
+  set b := Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+  refine (injective_iff_map_eq_zero _).2 fun p hp ↦ ?_
+  have hi (i) : ⟪chartFrame t c y p, chartFrame t c y (b i)⟫_ℝ = 0 := by
+    have := congrFun hp i
+    rw [chartGram_apply, Pi.zero_apply] at this
+    exact (mul_eq_zero.1 this).resolve_left hw
+  have hS : chartFrame t c y p = 0 := by
+    refine inner_self_eq_zero (𝕜 := ℝ).1 ?_
+    calc ⟪chartFrame t c y p, chartFrame t c y p⟫_ℝ =
+        ⟪chartFrame t c y p, chartFrame t c y (∑ i, b.repr p i • b i)⟫_ℝ := by
+          rw [b.sum_repr]
+      _ = 0 := by
+        simp only [map_sum, map_smul, inner_sum, inner_smul_right, hi, mul_zero,
+          Finset.sum_const_zero]
+  rw [chartFrame, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.map_eq_zero_iff] at hS
+  rw [← t.continuousLinearMapAt_symmL (R := ℝ) ht p, hS, map_zero]
+
+variable (hcs : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) ∞ c.symm c.target)
+  (hct : c.source ⊆ t.baseSet)
+
+include hcs hct
+
+/-- A smooth section paired with a frame vector gives a smooth function on the chart target. -/
+private theorem contDiffOn_inner_chartFrame
+    {α : (z : M) → TangentSpace 𝓘(ℝ, CoordinateSpace n) z [⋀^Fin k]→L[ℝ] ℝ}
+    (hα : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) (𝓘(ℝ, CoordinateSpace n).prod
+      𝓘(ℝ, CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)) ∞
+      (fun z ↦ TotalSpace.mk' (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) z (α z)) c.source)
+    (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) :
+    ContDiffOn ℝ ∞ (fun y ↦ ⟪WithFiberMetric.toWithFiberMetric
+      (formMetric 𝓘(ℝ, CoordinateSpace n) M k) (c.symm y) (α (c.symm y)), chartFrame t c y v⟫_ℝ)
+      c.target := by
+  intro y hy
+  have hz := c.map_target hy
+  simp_rw [chartFrame, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    WithFiberMetric.inner_toWithFiberMetric, formMetric_inner]
+  exact ((ContMDiffAt.alternatingFormInner_bundle (hα.contMDiffAt (c.open_source.mem_nhds hz))
+    ((t.contMDiffOn_section_symmL subset_rfl (contMDiffOn_const (c := v))).contMDiffAt
+      (t.open_baseSet.mem_nhds (hct hz)))).comp_contMDiffWithinAt y (hcs y hy)).contDiffWithinAt
+
+/-- The weighted Gram form is smooth on the chart target. -/
+private theorem contDiffOn_chartGram (hwc : ContDiffOn ℝ ∞ w c.target) :
+    ContDiffOn ℝ ∞ (chartGram t c w) c.target := by
+  refine contDiffOn_clm_apply.2 fun p ↦ contDiffOn_pi.2 fun i ↦ ?_
+  simp_rw [chartGram_apply]
+  refine hwc.mul ((contDiffOn_inner_chartFrame hcs hct
+    (t.contMDiffOn_section_symmL hct (contMDiffOn_const (c := p)))
+      (Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) i)).congr fun y _ ↦ ?_)
+  simp [chartFrame]
+
+/-- Inverting the weighted Gram form is smooth on the chart target. -/
+private theorem contDiffOn_inverse_chartGram (hw0 : ∀ y ∈ c.target, w y ≠ 0)
+    (hwc : ContDiffOn ℝ ∞ w c.target) :
+    ContDiffOn ℝ ∞ (fun y ↦ (chartGram t c w y).inverse) c.target := fun y hy ↦
+  ((isInvertible_chartGram (hct (c.map_target hy)) (hw0 y hy)).contDiffAt_map_inverse.comp y
+    ((contDiffOn_chartGram hcs hct hwc).contDiffAt (c.open_target.mem_nhds hy))).contDiffWithinAt
+
+end Frame
+
+variable [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
+
+/-! ### The linear pairing with test forms -/
+
+section LinearPairing
+
+variable (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)
 
 /-- The pairing `β ↦ ⟪u, β⟫` of an `L²` form with the bundle tests of the bundle of forms, as a
 linear functional. -/
@@ -133,23 +238,20 @@ private def testPairingₗ :
   (innerSL ℝ u).toLinearMap ∘ₗ compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k ∘ₗ
     (BundleTest.toCompactlySupportedForms M k).toLinearMap
 
-omit [T2Space M] in
+variable (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+  (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
+
 /-- The pairing of `u` with a test form `β` is the `L²` inner product of `u` with the class of
 `β`. -/
-private theorem testPairingₗ_eq_inner
-    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
+private theorem testPairingₗ_eq_inner :
     testPairingₗ u β = ⟪u, compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k
       (BundleTest.toCompactlySupportedForms M k β)⟫_ℝ := by
   rw [testPairingₗ, LinearMap.comp_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
     LinearEquiv.coe_toLinearMap, innerSL_apply_apply]
 
-omit [T2Space M] in
 /-- The pointwise inner product of `u` with the `L²` class of a test form `β` is a.e. the
 pointwise inner product of `u` with `β`. -/
-private theorem inner_toL2Form_toCompactlySupportedForms_ae_eq
-    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
+private theorem inner_toL2Form_toCompactlySupportedForms_ae_eq :
     (fun x ↦ ⟪u x, compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k
         (BundleTest.toCompactlySupportedForms M k β) x⟫_ℝ) =ᵐ[riemannianVolume
           𝓘(ℝ, CoordinateSpace n) M]
@@ -158,38 +260,114 @@ private theorem inner_toL2Form_toCompactlySupportedForms_ae_eq
     (BundleTest.toCompactlySupportedForms M k β)] with x hx
   rw [hx, BundleTest.toCompactlySupportedForms_apply]
 
-omit [T2Space M] in
 /-- The pointwise inner product of `u` with a test form `β` is integrable. -/
-private theorem integrable_inner_bundleTest
-    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
+private theorem integrable_inner_bundleTest :
     Integrable (fun x ↦ ⟪u x, WithFiberMetric.toWithFiberMetric _ x (β x)⟫_ℝ)
       (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) :=
   (LpSection.integrable_inner u _).congr (inner_toL2Form_toCompactlySupportedForms_ae_eq u β)
 
-omit [T2Space M] in
 /-- The pairing of `u` with a test form `β` is `∫ ⟨u x, β x⟩ d(vol_g)`. -/
-private theorem testPairingₗ_apply
-    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
+private theorem testPairingₗ_apply :
     testPairingₗ u β = ∫ x, ⟪u x, WithFiberMetric.toWithFiberMetric _ x (β x)⟫_ℝ
       ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M := by
   rw [testPairingₗ_eq_inner, LpSection.inner_def]
   exact integral_congr_ae (inner_toL2Form_toCompactlySupportedForms_ae_eq u β)
 
+end LinearPairing
+
+variable [T2Space M] (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)
+
+section Chart
+
+variable {t : Trivialization (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+      (π (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))}
+  [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M (CoordinateSpace n)}
+  (hc : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) ∞ c c.source)
+  (hcs : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) ∞ c.symm c.target)
+  (hct : c.source ⊆ t.baseSet) {w : CoordinateSpace n → ℝ}
+  (hμ : ((riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict c.source).map c =
+    (volume.restrict c.target).withDensity fun y ↦ ENNReal.ofReal (w y))
+  (hw : AEMeasurable w (volume.restrict c.target)) (hw0 : ∀ y ∈ c.target, 0 < w y)
+
+/-! ### Coordinates of an `L²` form in a chart -/
+
+section Coordinates
+
+omit [T2Space M]
+
+variable (t c w) in
+/-- The reading of the pairing with `u` in a chart `c` and a frame `t`, against the chart density
+`w`, along a vector `v` of the model fibre: `y ↦ w(y) ⟪u(c⁻¹ y), t⁻¹ v⟫`. -/
+private def chartPairing (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+    (y : CoordinateSpace n) : ℝ :=
+  w y * ⟪u (c.symm y), chartFrame t c y v⟫_ℝ
+
+include hμ hw hw0 in
+/-- Almost-everywhere equality with a section passes to the weighted chart pairing. -/
+private theorem chartPairing_ae_eq_of_ae_eq {s : Set M} (hcs' : c.source ⊆ s)
+    {α : (z : M) → TangentSpace 𝓘(ℝ, CoordinateSpace n) z [⋀^Fin k]→L[ℝ] ℝ}
+    (hae : ∀ᵐ z ∂(riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict s,
+      u z = WithFiberMetric.toWithFiberMetric _ z (α z))
+    (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) :
+    chartPairing u t c w v =ᵐ[volume.restrict c.target] fun y ↦
+      w y * ⟪WithFiberMetric.toWithFiberMetric
+        (formMetric 𝓘(ℝ, CoordinateSpace n) M k) (c.symm y) (α (c.symm y)),
+          chartFrame t c y v⟫_ℝ := by
+  have hsrc := ae_restrict_of_ae_restrict_of_subset hcs' hae
+  have hmap : ∀ᵐ y ∂((riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict c.source).map c,
+      u (c.symm y) = WithFiberMetric.toWithFiberMetric _ (c.symm y) (α (c.symm y)) := by
+    rw [c.map_restrict_source_eq_map_comap,
+      c.isOpenEmbedding_restrict.measurableEmbedding.ae_map_iff]
+    rw [← map_comap_subtypeVal c.open_source.measurableSet,
+      (MeasurableEmbedding.subtypeVal c.open_source.measurableSet).ae_map_iff] at hsrc
+    filter_upwards [hsrc] with z hz
+    rw [Set.domRestrict_apply, c.left_inv z.property]
+    exact hz
+  rw [hμ, ae_withDensity_iff' hw.ennreal_ofReal] at hmap
+  filter_upwards [hmap, ae_restrict_mem c.open_target.measurableSet] with y hy hyt
+  specialize hy (ENNReal.ofReal_pos.2 (hw0 y hyt)).ne'
+  simp only [chartPairing, hy]
+
+/-- Where the frame is defined, the chart reading of the pairing with `u` along a basis
+vector is the corresponding entry of the weighted Gram form at the coordinates of `u (c⁻¹ y)` in
+the frame `t`. -/
+private theorem chartPairing_eq_chartGram {y : CoordinateSpace n} (ht : c.symm y ∈ t.baseSet)
+    (i : Fin (Module.finrank ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ))) :
+    chartPairing u t c w (Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) i) y =
+      chartGram t c w y (t.continuousLinearMapAt ℝ (c.symm y)
+        ((WithFiberMetric.toWithFiberMetric _ (c.symm y)).symm (u (c.symm y)))) i := by
+  simp only [chartGram_apply, chartPairing, chartFrame, ContinuousLinearMap.comp_apply,
+    t.symmL_continuousLinearMapAt (R := ℝ) ht, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+/-- The inverse weighted Gram form recovers the coordinates of `u` from its pairings
+with the frame vectors. -/
+private theorem eq_symmL_inverse_chartGram {y : CoordinateSpace n} (ht : c.symm y ∈ t.baseSet)
+    (hw : w y ≠ 0)
+    {f : Fin (Module.finrank ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)) → ℝ}
+    (hf : ∀ i, chartPairing u t c w (Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) i) y =
+      f i) :
+    u (c.symm y) = WithFiberMetric.toWithFiberMetric _ (c.symm y)
+      (t.symmL ℝ (c.symm y) ((chartGram t c w y).inverse f)) := by
+  have hG : chartGram t c w y (t.continuousLinearMapAt ℝ (c.symm y)
+      ((WithFiberMetric.toWithFiberMetric _ (c.symm y)).symm (u (c.symm y)))) = f :=
+    funext fun i ↦ (chartPairing_eq_chartGram u ht i).symm.trans (hf i)
+  rw [← hG, (isInvertible_chartGram ht hw).inverse_apply_self,
+    t.symmL_continuousLinearMapAt (R := ℝ) ht, ContinuousLinearEquiv.apply_symm_apply]
+
+end Coordinates
+
+/-! ### Test forms extended from a chart -/
+
+section ChartTests
+
+include hμ hw hw0
+
 /-- The pairing in a chart: let `μ = vol_g` read in a smooth chart `c` as `w(y) dy` on the
 chart target. The pairing of an `L²` form `u` with the extension through `c` and a frame `t` of a
 test function `φ` on the chart target is `∫_{c.target} w(y) ⟪u(c⁻¹ y), t⁻¹ (φ y)⟫ dy`. -/
 private theorem testPairingₗ_chartTestCLM
-    {t : Trivialization (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (π (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))}
-    [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (hc : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) ∞ c c.source)
-    (hct : c.source ⊆ t.baseSet) {w : CoordinateSpace n → ℝ}
-    (hμ : ((riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict c.source).map c =
-      (volume.restrict c.target).withDensity fun y ↦ ENNReal.ofReal (w y))
-    (hw : AEMeasurable w (volume.restrict c.target)) (hw0 : ∀ y ∈ c.target, 0 < w y)
     (φ : 𝓓(⟨c.target, c.open_target⟩, CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)) :
     testPairingₗ u (t.chartTestCLM c hc hct φ) =
       ∫ y in c.target, w y * ⟪u (c.symm y), WithFiberMetric.toWithFiberMetric _ (c.symm y)
@@ -206,28 +384,6 @@ private theorem testPairingₗ_chartTestCLM
   simp only [smul_eq_mul, G, t.chartTestCLM_apply_of_mem c hc hct φ (c.map_target hy),
     c.right_inv hy]
 
-/-- The reading of the pairing with `u` in a chart `c` and a frame `t`, against the chart density
-`w`, along a vector `v` of the model fibre: `y ↦ w(y) ⟪u(c⁻¹ y), t⁻¹ v⟫`. -/
-private def chartPairing
-    (t : Trivialization (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (π (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)))
-    [MemTrivializationAtlas t]
-    (c : OpenPartialHomeomorph M (CoordinateSpace n)) (w : CoordinateSpace n → ℝ)
-    (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) (y : CoordinateSpace n) : ℝ :=
-  w y * ⟪u (c.symm y), WithFiberMetric.toWithFiberMetric _ (c.symm y) (t.symmL ℝ (c.symm y) v)⟫_ℝ
-
-variable {t : Trivialization (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (π (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))}
-  [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M (CoordinateSpace n)}
-  (hc : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) ∞ c c.source)
-  (hct : c.source ⊆ t.baseSet) {w : CoordinateSpace n → ℝ}
-  (hμ : ((riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict c.source).map c =
-    (volume.restrict c.target).withDensity fun y ↦ ENNReal.ofReal (w y))
-  (hw : AEMeasurable w (volume.restrict c.target)) (hw0 : ∀ y ∈ c.target, 0 < w y)
-
-include hμ hw hw0 in
 /-- The pairing with the extension of a scalar test function `ψ` times a vector `v` of the model
 fibre is the integral of `ψ` against the chart reading of the pairing along `v`. -/
 private theorem testPairingₗ_chartTestCLM_postcompCLM
@@ -238,10 +394,12 @@ private theorem testPairingₗ_chartTestCLM_postcompCLM
   rw [testPairingₗ_chartTestCLM u hc hct hμ hw hw0]
   refine setIntegral_congr_fun c.open_target.measurableSet fun y _ ↦ ?_
   simp only [TestFunction.postcompCLM_apply, Function.comp_apply,
-    ContinuousLinearMap.toSpanSingleton_apply, map_smul, inner_smul_right, chartPairing]
+    ContinuousLinearMap.toSpanSingleton_apply, map_smul, inner_smul_right, chartPairing,
+    chartFrame, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
   ring
 
-include hc hct hμ hw hw0 in
+include hc hct
+
 /-- The chart reading of the pairing with `u` is integrable on every compact subset of the chart
 target. -/
 private theorem integrableOn_chartPairing {K : Set (CoordinateSpace n)} (hK : IsCompact K)
@@ -257,34 +415,34 @@ private theorem integrableOn_chartPairing {K : Set (CoordinateSpace n)} (hK : Is
   refine ((c.integrableOn_target_smul_comp_symm hμ hw (fun y hy ↦ (hw0 y hy).le)
     hG.integrableOn).mono_set hKt).congr_fun (fun y hy ↦ ?_) hK.measurableSet
   have hy1 : χ y = 1 := hχ1.self_of_nhdsSet y hy
-  simp only [smul_eq_mul, G, β, chartPairing,
+  simp only [smul_eq_mul, G, β, chartPairing, chartFrame, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe,
     t.chartTestCLM_apply_of_mem c hc hct _ (c.map_target (hKt hy)), c.right_inv (hKt hy),
     TestFunction.postcompCLM_apply, Function.comp_apply,
     ContinuousLinearMap.toSpanSingleton_apply, hy1, one_smul]
 
-include hc hct hμ hw hw0 in
 /-- The chart reading of the pairing with `u` is locally integrable on the chart target. -/
 private theorem locallyIntegrableOn_chartPairing (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) :
     LocallyIntegrableOn (chartPairing u t c w v) c.target volume :=
   (locallyIntegrableOn_iff c.open_target.isLocallyClosed).2 fun _ hKt hK ↦
     integrableOn_chartPairing u hc hct hμ hw hw0 hK hKt v
 
-include hμ hw hw0 in
 /-- The pairing with the extension of a scalar test function `ψ` times `v` is the distribution of
 the chart reading of the pairing along `v`, evaluated at `ψ`. -/
-private theorem testPairingₗ_chartTestCLM_postcompCLM_eq_integralAgainstBilinCLM
+private theorem testPairingₗ_chartTestCLM_postcompCLM_eq_ofFun
     (ψ : 𝓓(⟨c.target, c.open_target⟩, ℝ)) (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) :
     testPairingₗ u (t.chartTestCLM c hc hct
         (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) ψ)) =
-      TestFunction.integralAgainstBilinCLM (ContinuousLinearMap.lsmul ℝ ℝ) volume
-        (chartPairing u t c w v) ψ := by
-  rw [TestFunction.integralAgainstBilinCLM_eq_integral
-      (locallyIntegrableOn_chartPairing u hc hct hμ hw hw0 v),
+      Distribution.ofFun ⟨c.target, c.open_target⟩ (chartPairing u t c w v) volume ⊤ ψ := by
+  rw [Distribution.ofFun_apply (locallyIntegrableOn_chartPairing u hc hct hμ hw hw0 v),
     testPairingₗ_chartTestCLM_postcompCLM u hc hct hμ hw hw0,
     ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := c.target)
-      (f := fun y ↦ ContinuousLinearMap.lsmul ℝ ℝ (ψ y) (chartPairing u t c w v y)) fun y hy ↦ by
-        simp [image_eq_zero_of_notMem_tsupport fun h ↦ hy (ψ.tsupport_subset h)]]
+      (f := fun y ↦ ψ y • chartPairing u t c w v y) fun y hy ↦ by simp [ψ.zero_on_compl hy]]
   simp
+
+end ChartTests
+
+/-! ### Continuity and linearity of the distribution -/
 
 /-- **Continuity of the pairing with an `L²` form.** On the bundle tests supported in a fixed
 compact set, the pairing is a finite sum, over chart cutoffs, of integrals of chart localizations
@@ -308,8 +466,8 @@ private theorem continuous_testPairingₗ : Continuous (testPairingₗ u) := by
   refine (BundleTest.continuous_iff_continuous_comp (testPairingₗ u)).2 fun K ↦ ?_
   have heq : ⇑(testPairingₗ u) ∘ BundleTest.ofCompactlySupported _ _ _ ∘
       ContMDiffSection.ofSupportedIn K = fun σ ↦ ∑ x ∈ A.meeting K K.isCompact, ∑ j,
-        TestFunction.integralAgainstBilinCLM (ContinuousLinearMap.lsmul ℝ ℝ) volume
-          (chartPairing u (trivializationAt F V x) (A.chart x) (w x) (b j))
+        Distribution.ofFun ⟨(A.chart x).target, (A.chart x).open_target⟩
+          (chartPairing u (trivializationAt F V x) (A.chart x) (w x) (b j)) volume ⊤
           (TestFunction.postcompCLM (LinearMap.toContinuousLinearMap (b.coord j))
             (A.localize (fun x ↦ trivializationAt F V x) ht x
               (BundleTest.ofCompactlySupported _ _ _ (ContMDiffSection.ofSupportedIn K σ)))) := by
@@ -322,11 +480,11 @@ private theorem continuous_testPairingₗ : Continuous (testPairingₗ u) := by
     conv_lhs => rw [← TestFunction.sum_postcompCLM_toSpanSingleton_coord b (A.localize _ ht x _)]
     rw [map_sum, map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    exact testPairingₗ_chartTestCLM_postcompCLM_eq_integralAgainstBilinCLM u
+    exact testPairingₗ_chartTestCLM_postcompCLM_eq_ofFun u
       (A.contMDiffOn_chart x) (ht x) (hwμ x) (hw x) (hw0 x) _ _
   rw [heq]
   exact continuous_finsetSum _ fun x _ ↦ continuous_finsetSum _ fun j _ ↦
-    ((TestFunction.integralAgainstBilinCLM _ _ _).comp ((TestFunction.postcompCLM _).comp
+    ((Distribution.ofFun _ _ volume ⊤).comp ((TestFunction.postcompCLM _).comp
       (A.localize _ ht x))).continuous.comp (BundleTest.continuous_ofSupportedIn K)
 
 /-- **The pairing of an `L²` form with test forms.** An `L²` `k`-form `u` acts on the bundle tests
@@ -339,22 +497,25 @@ def testPairing :
       ℝ :=
   { testPairingₗ u with cont := continuous_testPairingₗ u }
 
+section Evaluation
+
+variable (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+  (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
+
 /-- The pairing of `u` with a test form `β` is `∫ ⟨u x, β x⟩ d(vol_g)`. -/
-theorem testPairing_apply
-    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
+theorem testPairing_apply :
     testPairing u β = ∫ x, ⟪u x, WithFiberMetric.toWithFiberMetric _ x (β x)⟫_ℝ
       ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M :=
   testPairingₗ_apply u β
 
 /-- The pairing of `u` with a test form `β` is the `L²` inner product of `u` with the class of
 `β`. -/
-theorem testPairing_eq_inner
-    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
+theorem testPairing_eq_inner :
     testPairing u β = ⟪u, compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k
       (BundleTest.toCompactlySupportedForms M k β)⟫_ℝ :=
   testPairingₗ_eq_inner u β
+
+end Evaluation
 
 /-- The pairing with test forms is additive in the `L²` form. -/
 theorem testPairing_add (v : L2Form 𝓘(ℝ, CoordinateSpace n) M k) :
@@ -382,49 +543,23 @@ theorem testPairing_injective :
   rw [← (BundleTest.toCompactlySupportedForms M k).apply_symm_apply α, ← testPairing_eq_inner,
     ← testPairing_eq_inner, h]
 
+/-! ### Chart components as regular distributions -/
+
+section Components
+
+include hμ hw hw0
+
 /-- The pairing of `u` with a test form extended through a chart: let the Riemannian volume read
 in a smooth chart `c` as `w(y) dy` on the chart target, and let `t` be a frame of the bundle of
 forms over the chart source. The pairing of `u` with the extension through `c` and `t` of a test
 function `φ` on the chart target is `∫_{c.target} w(y) ⟪u(c⁻¹ y), t⁻¹ φ(y)⟫ dy`. -/
 theorem testPairing_chartTestCLM
-    {t : Trivialization (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (π (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))}
-    [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (hc : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) ∞ c c.source)
-    (hct : c.source ⊆ t.baseSet) {w : CoordinateSpace n → ℝ}
-    (hμ : ((riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict c.source).map c =
-      (volume.restrict c.target).withDensity fun y ↦ ENNReal.ofReal (w y))
-    (hw : AEMeasurable w (volume.restrict c.target)) (hw0 : ∀ y ∈ c.target, 0 < w y)
     (φ : 𝓓(⟨c.target, c.open_target⟩, CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)) :
     testPairing u (t.chartTestCLM c hc hct φ) =
       ∫ y in c.target, w y * ⟪u (c.symm y), WithFiberMetric.toWithFiberMetric _ (c.symm y)
         (t.symmL ℝ (c.symm y) (φ y))⟫_ℝ :=
   testPairingₗ_chartTestCLM u hc hct hμ hw hw0 φ
 
-/-- The continuous functional `testPairing u` evaluates as the linear pairing it is built from. -/
-private theorem testPairing_apply_eq_testPairingₗ
-    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
-    testPairing u β = testPairingₗ u β :=
-  rfl
-
-end Pairing
-
-section Smooth
-
-variable {t : Trivialization (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (π (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))}
-  [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M (CoordinateSpace n)}
-  (hc : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) ∞ c c.source)
-  (hcs : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) ∞ c.symm c.target)
-  (hct : c.source ⊆ t.baseSet) {w : CoordinateSpace n → ℝ}
-  (hμ : ((riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict c.source).map c =
-    (volume.restrict c.target).withDensity fun y ↦ ENNReal.ofReal (w y))
-  (hw : AEMeasurable w (volume.restrict c.target)) (hw0 : ∀ y ∈ c.target, 0 < w y)
-
-include hμ hw hw0 in
 /-- The component along `v` of the pairing with `u`, in the chart `c` and the frame `t`, is the
 regular distribution of the chart reading of the pairing along `v`. -/
 private theorem chartComponent_testPairing (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) :
@@ -432,16 +567,13 @@ private theorem chartComponent_testPairing (v : CoordinateSpace n [⋀^Fin k]→
       Distribution.ofFun ⟨c.target, c.open_target⟩ (fun y ↦ (chartPairing u t c w v y : ℂ))
         volume ⊤ := by
   have hP := locallyIntegrableOn_chartPairing u hc hct hμ hw hw0 v
-  have hPC : LocallyIntegrableOn (fun y ↦ (chartPairing u t c w v y : ℂ)) c.target volume :=
-    Complex.ofRealCLM.locallyIntegrableOn_comp hP
+  refine Eq.trans ?_ (Distribution.mapCLM_ofFun (Ω := ⟨c.target, c.open_target⟩)
+    Complex.ofRealCLM hP)
   ext φ
-  rw [Bundle.Trivialization.chartComponent_apply, testPairing_apply_eq_testPairingₗ,
-    testPairingₗ_chartTestCLM_postcompCLM_eq_integralAgainstBilinCLM u hc hct hμ hw hw0,
-    TestFunction.integralAgainstBilinCLM_eq_integral hP, Distribution.ofFun_apply hPC,
-    ← integral_complex_ofReal]
-  simp [Complex.real_smul]
+  rw [Bundle.Trivialization.chartComponent_apply, Distribution.mapCLM_apply]
+  exact congrArg Complex.ofReal
+    (testPairingₗ_chartTestCLM_postcompCLM_eq_ofFun u hc hct hμ hw hw0 φ v)
 
-include hμ hw hw0 in
 /-- Near a point of the chart target outside the singular support of the component of the pairing
 with `u` along `v`, the chart reading of the pairing along `v` agrees almost everywhere with a
 smooth function. -/
@@ -474,152 +606,107 @@ private theorem exists_contDiffOn_ae_eq_chartPairing (v : CoordinateSpace n [⋀
   filter_upwards [Distribution.ofFun_injective (hP.mono_set hΩ') hf' hres] with y hy
   simpa using congrArg Complex.re hy
 
-/-- The frame `t` at `c⁻¹ y`, read in the fibre of `k`-forms carrying the Gram metric. -/
-private def chartFrame
-    (t : Trivialization (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (π (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)))
-    [MemTrivializationAtlas t]
-    (c : OpenPartialHomeomorph M (CoordinateSpace n)) (y : CoordinateSpace n) :
-    (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ]
-      WithFiberMetric (formMetric 𝓘(ℝ, CoordinateSpace n) M k) (c.symm y) :=
-  (WithFiberMetric.toWithFiberMetric (formMetric 𝓘(ℝ, CoordinateSpace n) M k)
-    (c.symm y)).toContinuousLinearMap.comp (t.symmL ℝ (c.symm y))
+end Components
 
-/-- The Gram form of the frame `t` at `c⁻¹ y` against the basis `Module.finBasis` of the model
-fibre, weighted by the chart density: `p ↦ (w(y) ⟪t⁻¹ p, t⁻¹ bᵢ⟫)ᵢ`. The chart readings of the
-pairing with `u` along the basis are its value at the coordinates of `u (c⁻¹ y)`
-(`chartPairing_eq_chartGram`). -/
-private def chartGram
-    (t : Trivialization (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (π (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)))
-    [MemTrivializationAtlas t]
-    (c : OpenPartialHomeomorph M (CoordinateSpace n)) (w : CoordinateSpace n → ℝ)
-    (y : CoordinateSpace n) :
-    (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ]
-      (Fin (Module.finrank ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)) → ℝ) :=
-  w y • ContinuousLinearMap.pi fun i ↦ (innerSL ℝ (chartFrame t c y
-    (Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) i))).comp (chartFrame t c y)
+/-! ### Local square integrability -/
 
-omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] in
-private theorem chartGram_apply (y : CoordinateSpace n) (p : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-    (i : Fin (Module.finrank ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ))) :
-    chartGram t c w y p i = w y * ⟪chartFrame t c y p,
-      chartFrame t c y (Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) i)⟫_ℝ := by
-  simp [chartGram, real_inner_comm]
+/-- For every neighbourhood `s` of `x` there is a chart of the maximal atlas at `x` with source
+inside `s` and inside the base set of the trivialization at `x` of the bundle of `k`-forms, in
+which the Riemannian volume reads as a smooth positive density `w`. -/
+private theorem exists_chart_map_restrict_source_eq_withDensity {x : M} {s : Set M}
+    (hs : s ∈ 𝓝 x) :
+    ∃ c : OpenPartialHomeomorph M (CoordinateSpace n),
+      c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M ∧ x ∈ c.source ∧ c.source ⊆ s ∧
+      c.source ⊆ (trivializationAt (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)
+          x).baseSet ∧
+      ∃ w : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ w c.target ∧ (∀ y ∈ c.target, 0 < w y) ∧
+        ((riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict c.source).map c =
+          (volume.restrict c.target).withDensity fun y ↦ ENNReal.ofReal (w y) := by
+  set t := trivializationAt (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) x
+  obtain ⟨c, he, hxc, hcU⟩ :=
+    OpenPartialHomeomorph.exists_mem_maximalAtlas_source_subset (I := 𝓘(ℝ, CoordinateSpace n))
+      (n := ∞) (t.open_baseSet.inter isOpen_interior)
+      ⟨FiberBundle.mem_baseSet_trivializationAt' x, mem_interior_iff_mem_nhds.2 hs⟩
+  obtain ⟨w, hwc, hw0, hμ⟩ :=
+    hasSmoothPositiveDensity_riemannianVolume.exists_map_restrict_source_eq_withDensity he
+  exact ⟨c, he, hxc, hcU.trans (inter_subset_right.trans interior_subset),
+    hcU.trans inter_subset_left, w, hwc, hw0, hμ⟩
 
-omit [T2Space M] in
-include hct in
-/-- At a point `y` of the chart target, the chart reading of the pairing with `u` along a basis
-vector is the corresponding entry of the weighted Gram form at the coordinates of `u (c⁻¹ y)` in
-the frame `t`. -/
-private theorem chartPairing_eq_chartGram {y : CoordinateSpace n} (hy : y ∈ c.target)
-    (i : Fin (Module.finrank ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ))) :
-    chartPairing u t c w (Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) i) y =
-      chartGram t c w y (t.continuousLinearMapAt ℝ (c.symm y)
-        ((WithFiberMetric.toWithFiberMetric _ (c.symm y)).symm (u (c.symm y)))) i := by
-  rw [chartGram_apply, chartPairing, chartFrame, ContinuousLinearMap.comp_apply,
-    t.symmL_continuousLinearMapAt (hct (c.map_target hy))]
-  simp
-
-omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] in
-include hcs in
-/-- The pointwise inner product of a section `α` of the bundle of `k`-forms, smooth on an open set
-`s` containing the chart source, with the frame `t` along `v` is smooth on the chart target. -/
-private theorem contDiffOn_inner_chartFrame {s : Set M} (hs : IsOpen s) (hcs' : c.source ⊆ s)
-    (hst : s ⊆ t.baseSet)
-    {α : (z : M) → TangentSpace 𝓘(ℝ, CoordinateSpace n) z [⋀^Fin k]→L[ℝ] ℝ}
-    (hα : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) (𝓘(ℝ, CoordinateSpace n).prod
-      𝓘(ℝ, CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)) ∞
-      (fun z ↦ TotalSpace.mk' (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) z (α z)) s)
+include hc hcs hct hμ hw0 in
+/-- On every compact subset of the chart target, the chart reading of the pairing with `u` is
+square integrable: it is bounded by `w(y) ‖u(c⁻¹ y)‖` times the length of the frame vector along
+`v`, and `w(y) ‖u(c⁻¹ y)‖²` is the reading of the integrable function `‖u‖²` in the chart. -/
+private theorem memLp_chartPairing (hwc : ContinuousOn w c.target)
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K) (hKt : K ⊆ c.target)
     (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) :
-    ContDiffOn ℝ ∞ (fun y ↦ ⟪WithFiberMetric.toWithFiberMetric
-      (formMetric 𝓘(ℝ, CoordinateSpace n) M k) (c.symm y) (α (c.symm y)), chartFrame t c y v⟫_ℝ)
-      c.target := by
-  intro y hy
-  have hz : c.symm y ∈ s := hcs' (c.map_target hy)
-  simp_rw [chartFrame, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    WithFiberMetric.inner_toWithFiberMetric, formMetric_inner]
-  exact ((ContMDiffAt.alternatingFormInner_bundle (hα.contMDiffAt (hs.mem_nhds hz))
-    ((t.contMDiffOn_section_symmL subset_rfl (contMDiffOn_const (c := v))).contMDiffAt
-      (t.open_baseSet.mem_nhds (hst hz)))).comp_contMDiffWithinAt y (hcs y hy)).contDiffWithinAt
+    MemLp (chartPairing u t c w v) 2 (volume.restrict K) := by
+  have hw : AEMeasurable w (volume.restrict c.target) :=
+    hwc.aemeasurable c.open_target.measurableSet
+  -- On `K`, the density and the squared length of the frame vector along `v` are bounded.
+  have hf := contDiffOn_inner_chartFrame hcs hct
+    (t.contMDiffOn_section_symmL hct (contMDiffOn_const (c := v))) v
+  obtain ⟨W, hW⟩ := (hK.bddAbove_image (hwc.mono hKt)).exists_ge 0
+  obtain ⟨B, hB⟩ := (hK.bddAbove_image (hf.continuousOn.mono hKt)).exists_ge 0
+  have hmeas : AEStronglyMeasurable (chartPairing u t c w v) (volume.restrict K) :=
+    (integrableOn_chartPairing u hc hct hμ hw hw0 hK hKt v).aestronglyMeasurable
+  have hint : IntegrableOn (fun y ↦ w y • ⟪u (c.symm y), u (c.symm y)⟫_ℝ) K :=
+    (c.integrableOn_target_smul_comp_symm hμ hw (fun y hy ↦ (hw0 y hy).le)
+      (LpSection.integrable_inner u u).integrableOn).mono_set hKt
+  refine (memLp_two_iff_integrable_sq hmeas).2 <|
+    (hint.const_mul (W * B)).mono' (hmeas.pow 2) ?_
+  filter_upwards [ae_restrict_mem hK.measurableSet] with y hy
+  have hwy := (hw0 y (hKt hy)).le
+  have hWy : w y ≤ W := hW.2 _ ⟨y, hy, rfl⟩
+  set a := u (c.symm y)
+  set b := chartFrame t c y v
+  have hBy : ⟪b, b⟫_ℝ ≤ B := hB.2 _ ⟨y, hy, rfl⟩
+  have h₁ : ⟪a, b⟫_ℝ * ⟪a, b⟫_ℝ ≤ ⟪a, a⟫_ℝ * B :=
+    (real_inner_mul_inner_self_le a b).trans
+      (mul_le_mul_of_nonneg_left hBy real_inner_self_nonneg)
+  have h₂ : w y * w y ≤ W * w y := mul_le_mul_of_nonneg_right hWy hwy
+  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), chartPairing, smul_eq_mul]
+  calc (w y * ⟪a, b⟫_ℝ) ^ 2 = w y * w y * (⟪a, b⟫_ℝ * ⟪a, b⟫_ℝ) := by ring
+    _ ≤ W * w y * (⟪a, a⟫_ℝ * B) :=
+      mul_le_mul h₂ h₁ (mul_self_nonneg _) (mul_nonneg (hwy.trans hWy) hwy)
+    _ = W * B * (w y * ⟪a, a⟫_ℝ) := by ring
 
-omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] in
-include hcs hct in
-/-- The weighted Gram form is smooth on the chart target. -/
-private theorem contDiffOn_chartGram (hwc : ContDiffOn ℝ ∞ w c.target) :
-    ContDiffOn ℝ ∞ (chartGram t c w) c.target := by
-  refine contDiffOn_clm_apply.2 fun p ↦ contDiffOn_pi.2 fun i ↦ ?_
-  simp_rw [chartGram_apply]
-  refine hwc.mul ((contDiffOn_inner_chartFrame hcs t.open_baseSet hct subset_rfl
-    (t.contMDiffOn_section_symmL subset_rfl (contMDiffOn_const (c := p)))
-      (Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) i)).congr fun y _ ↦ ?_)
-  simp [chartFrame]
+/-- **`L²` forms are locally `H⁰`.** On a manifold modelled on `ℝⁿ` with a smooth Riemannian
+metric, the functional `β ↦ ⟪u, β⟫` on test forms of an `L²` form `u` is `H⁰` near every point. In
+a chart, its components are the products of `u` with the chart density and a smooth frame, which
+are square integrable near every point of the chart target. -/
+theorem isLocallySobolevAt_zero_testPairing (x : M) :
+    BundleTest.IsLocallySobolevAt 0 (testPairing u) x := by
+  -- Read `u` in a chart of the maximal atlas over the base set of the trivialization at `x`.
+  obtain ⟨c, he, hxc, -, hct, w, hwc, hw0, hμ⟩ :=
+    exists_chart_map_restrict_source_eq_withDensity (n := n) (k := k) (x := x) Filter.univ_mem
+  have hc := contMDiffOn_of_mem_maximalAtlas he
+  have hcs := contMDiffOn_symm_of_mem_maximalAtlas he
+  have hw : AEMeasurable w (volume.restrict c.target) :=
+    hwc.continuousOn.aemeasurable c.open_target.measurableSet
+  refine (BundleTest.isLocallySobolevAt_iff _ hc hcs hct hxc).2 fun v ↦ ?_
+  rw [chartComponent_testPairing u hc hct hμ hw hw0 v]
+  -- On an open ball `U` around `c x` whose closure lies in the chart target, the chart reading
+  -- of `u` is square integrable, hence `W^{0,2}`.
+  obtain ⟨r, hr, hrt⟩ := Metric.isOpen_iff.1 c.open_target (c x) (c.map_source hxc)
+  have hKt : Metric.closedBall (c x) (r / 2) ⊆ c.target :=
+    (Metric.closedBall_subset_ball (half_lt_self hr)).trans hrt
+  have hL2 := (memLp_chartPairing u hc hcs hct hμ hw0 hwc.continuousOn
+    (isCompact_closedBall _ _) hKt v).mono_measure
+      (Measure.restrict_mono Metric.ball_subset_closedBall le_rfl)
+  have h := (Distribution.isLocallySobolevAt_ofFun_iff_exists_wkp
+    (Ω := ⟨c.target, c.open_target⟩) 0
+    (locallyIntegrableOn_chartPairing u hc hct hμ hw hw0 v)).2
+    ⟨⟨Metric.ball (c x) (r / 2), Metric.isOpen_ball⟩, Metric.mem_ball_self (half_pos hr),
+      Metric.ball_subset_closedBall.trans hKt, hL2.toLp _, by
+        rw [TauCeti.Wkp.value_zero]
+        exact hL2.coeFn_toLp⟩
+  simpa using h
 
-omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] in
-include hct hw0 in
-/-- On the chart target the weighted Gram form is injective: its kernel vanishes, since `w` is
-positive and the Gram metric is definite. -/
-private theorem injective_chartGram {y : CoordinateSpace n} (hy : y ∈ c.target) :
-    Function.Injective (chartGram t c w y) := by
-  set b := Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-  refine (injective_iff_map_eq_zero _).2 fun p hp ↦ ?_
-  have hi (i) : ⟪chartFrame t c y p, chartFrame t c y (b i)⟫_ℝ = 0 := by
-    have := congrFun hp i
-    rw [chartGram_apply, Pi.zero_apply] at this
-    exact (mul_eq_zero.1 this).resolve_left (hw0 y hy).ne'
-  have hS : chartFrame t c y p = 0 := by
-    refine inner_self_eq_zero (𝕜 := ℝ).1 ?_
-    calc ⟪chartFrame t c y p, chartFrame t c y p⟫_ℝ =
-        ⟪chartFrame t c y p, chartFrame t c y (∑ i, b.repr p i • b i)⟫_ℝ := by
-          rw [b.sum_repr]
-      _ = 0 := by
-        simp only [map_sum, map_smul, inner_sum, inner_smul_right, hi, mul_zero,
-          Finset.sum_const_zero]
-  rw [chartFrame, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.map_eq_zero_iff] at hS
-  rw [← t.continuousLinearMapAt_symmL (R := ℝ) (hct (c.map_target hy)) p, hS, map_zero]
+/-! ### Recovering a smooth representative from the chart components -/
 
-omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] in
-include hct hw0 in
-/-- On the chart target the weighted Gram form is an invertible continuous linear map. -/
-private theorem isInvertible_chartGram {y : CoordinateSpace n} (hy : y ∈ c.target) :
-    (chartGram t c w y).IsInvertible :=
-  (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq (Module.finrank_fin_fun ℝ).symm).2
-    (injective_chartGram hct hw0 hy)
-
-omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] in
-include hcs hct hw0 in
-/-- Inverting the weighted Gram form is smooth on the chart target. -/
-private theorem contDiffOn_inverse_chartGram (hwc : ContDiffOn ℝ ∞ w c.target) :
-    ContDiffOn ℝ ∞ (fun y ↦ (chartGram t c w y).inverse) c.target := fun y hy ↦
-  ((isInvertible_chartGram hct hw0 hy).contDiffAt_map_inverse.comp y
-    ((contDiffOn_chartGram hcs hct hwc).contDiffAt (c.open_target.mem_nhds hy))).contDiffWithinAt
-
-omit [T2Space M] in
-include hct hw0 in
-/-- On a part `U` of the chart target where the chart readings of the pairing with `u` along the
-basis vectors are given by functions `fᵢ`, the coordinates of `u` in the frame `t` are almost
-everywhere the inverse weighted Gram form applied to `(fᵢ)`. -/
-private theorem ae_eq_symmL_inverse_chartGram {U : Set (CoordinateSpace n)} (hU : MeasurableSet U)
-    (hUt : U ⊆ c.target)
-    {f : Fin (Module.finrank ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)) → CoordinateSpace n → ℝ}
-    (hf : ∀ᵐ y ∂volume.restrict U, ∀ i,
-      chartPairing u t c w (Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) i) y = f i y) :
-    ∀ᵐ y ∂volume.restrict U, u (c.symm y) = WithFiberMetric.toWithFiberMetric _ (c.symm y)
-      (t.symmL ℝ (c.symm y) ((chartGram t c w y).inverse fun i ↦ f i y)) := by
-  filter_upwards [hf, ae_restrict_mem hU] with y hy hyU
-  have hyt := hUt hyU
-  -- The coordinates of `u (c⁻¹ y)` are sent by the Gram form to the values of the `f i`.
-  have hG : chartGram t c w y (t.continuousLinearMapAt ℝ (c.symm y)
-      ((WithFiberMetric.toWithFiberMetric _ (c.symm y)).symm (u (c.symm y)))) = fun i ↦ f i y :=
-    funext fun i ↦ (chartPairing_eq_chartGram u hct hyt i).symm.trans (hy i)
-  rw [← hG, (isInvertible_chartGram hct hw0 hyt).inverse_apply_self,
-    t.symmL_continuousLinearMapAt (R := ℝ) (hct (c.map_target hyt)),
-    ContinuousLinearEquiv.apply_symm_apply]
-
-include hc hcs hct hμ hw hw0 in
+include hcs hμ hw0 in
 /-- **Local smoothness in a chart.** If every component of the pairing with `u` in the chart `c`
 and the frame `t` is smooth near `c x`, then near `x` the form `u` agrees almost everywhere with a
 smooth section of the bundle of `k`-forms. -/
@@ -633,6 +720,9 @@ private theorem exists_contMDiffOn_ae_eq_of_forall_notMem_singularSupport
           (fun z ↦ TotalSpace.mk' (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) z (α z)) U ∧
         ∀ᵐ z ∂(riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict U,
           u z = WithFiberMetric.toWithFiberMetric _ z (α z) := by
+  have hw : AEMeasurable w (volume.restrict c.target) :=
+    hwc.continuousOn.aemeasurable c.open_target.measurableSet
+  have hwn := fun y hy ↦ (hw0 y hy).ne'
   set b := Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
   -- Each component along a basis vector agrees almost everywhere near `c x` with a smooth function.
   choose U hUo hxU _ f hf hae using fun i ↦
@@ -644,14 +734,15 @@ private theorem exists_contMDiffOn_ae_eq_of_forall_notMem_singularSupport
   set A : CoordinateSpace n → CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ := fun y ↦
     (chartGram t c w y).inverse fun i ↦ f i y
   have hA : ContDiffOn ℝ ∞ A U' :=
-    ((contDiffOn_inverse_chartGram hcs hct hw0 hwc).mono hU't).clm_apply
+    ((contDiffOn_inverse_chartGram hcs hct hwn hwc).mono hU't).clm_apply
       (contDiffOn_pi.2 fun i ↦ (hf i).mono (inter_subset_right.trans (iInter_subset _ i)))
   have hAe : ∀ᵐ y ∂volume.restrict c.target, y ∈ U' →
       u (c.symm y) =
         WithFiberMetric.toWithFiberMetric _ (c.symm y) (t.symmL ℝ (c.symm y) (A y)) :=
-    ae_restrict_of_ae <| (ae_restrict_iff' hU'o.measurableSet).1 <|
-      ae_eq_symmL_inverse_chartGram u hct hw0 hU'o.measurableSet hU't <| ae_all_iff.2 fun i ↦
-        ae_restrict_of_ae_restrict_of_subset (inter_subset_right.trans (iInter_subset _ i)) (hae i)
+    ae_restrict_of_ae <| (ae_all_iff.2 fun i ↦ (ae_restrict_iff' (hUo i).measurableSet).1
+      (hae i)).mono fun y hy hyU ↦
+        eq_symmL_inverse_chartGram u (hct (c.map_target hyU.1)) (hwn y hyU.1)
+          fun i ↦ hy i (mem_iInter.1 hyU.2 i)
   set W := c.source ∩ c ⁻¹' U'
   have hWo : IsOpen W := c.isOpen_inter_preimage hU'o
   have hWs : W ⊆ t.baseSet := inter_subset_left.trans hct
@@ -671,119 +762,7 @@ private theorem exists_contMDiffOn_ae_eq_of_forall_notMem_singularSupport
     have hz' := hz hzW.1 hzW.2
     rwa [c.left_inv hzW.1] at hz'
 
-omit [T2Space M] in
-include hμ hw hw0 in
-/-- Almost-everywhere equality with a section passes to the weighted chart pairing. -/
-private theorem chartPairing_ae_eq_of_ae_eq {s : Set M} (hcs' : c.source ⊆ s)
-    {α : (z : M) → TangentSpace 𝓘(ℝ, CoordinateSpace n) z [⋀^Fin k]→L[ℝ] ℝ}
-    (hae : ∀ᵐ z ∂(riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict s,
-      u z = WithFiberMetric.toWithFiberMetric _ z (α z))
-    (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) :
-    chartPairing u t c w v =ᵐ[volume.restrict c.target] fun y ↦
-      w y * ⟪WithFiberMetric.toWithFiberMetric
-        (formMetric 𝓘(ℝ, CoordinateSpace n) M k) (c.symm y) (α (c.symm y)),
-          chartFrame t c y v⟫_ℝ := by
-  have hsrc := ae_restrict_of_ae_restrict_of_subset hcs' hae
-  have hmap : ∀ᵐ y ∂((riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict c.source).map c,
-      u (c.symm y) = WithFiberMetric.toWithFiberMetric _ (c.symm y) (α (c.symm y)) := by
-    rw [c.map_restrict_source_eq_map_comap,
-      c.isOpenEmbedding_restrict.measurableEmbedding.ae_map_iff]
-    rw [← map_comap_subtypeVal c.open_source.measurableSet,
-      (MeasurableEmbedding.subtypeVal c.open_source.measurableSet).ae_map_iff] at hsrc
-    filter_upwards [hsrc] with z hz
-    rw [Set.domRestrict_apply, c.left_inv z.property]
-    exact hz
-  rw [hμ] at hmap
-  have hpos : ∀ᵐ y ∂volume.restrict c.target, ENNReal.ofReal (w y) ≠ 0 :=
-    (ae_restrict_mem c.open_target.measurableSet).mono fun y hy ↦
-      (ENNReal.ofReal_pos.2 (hw0 y hy)).ne'
-  filter_upwards [(withDensity_absolutelyContinuous' hw.ennreal_ofReal hpos).ae_le hmap] with y hy
-  simp only [chartPairing, chartFrame, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, hy]
-
-include hct hμ hw hw0 in
-/-- If `u` agrees almost everywhere with a section `α` of the bundle of `k`-forms on a set
-`s` containing the chart source, the component along `v` of the pairing with `u`, in the chart `c`
-and the frame `t`, is integration against `y ↦ w(y) ⟪α(c⁻¹ y), t⁻¹ v⟫`. -/
-private theorem chartComponent_testPairing_apply_of_ae_eq {s : Set M}
-    (hcs' : c.source ⊆ s) {α : (z : M) → TangentSpace 𝓘(ℝ, CoordinateSpace n) z [⋀^Fin k]→L[ℝ] ℝ}
-    (hae : ∀ᵐ z ∂(riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict s,
-      u z = WithFiberMetric.toWithFiberMetric _ z (α z))
-    (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) (φ : 𝓓(⟨c.target, c.open_target⟩, ℝ)) :
-    t.chartComponent c hc hct (testPairing u) v φ =
-      ∫ y, φ y • ((w y * ⟪WithFiberMetric.toWithFiberMetric
-        (formMetric 𝓘(ℝ, CoordinateSpace n) M k) (c.symm y) (α (c.symm y)),
-          chartFrame t c y v⟫_ℝ : ℝ) : ℂ) := by
-  have hP := Complex.ofRealCLM.locallyIntegrableOn_comp
-    (locallyIntegrableOn_chartPairing u hc hct hμ hw hw0 v)
-  rw [chartComponent_testPairing u hc hct hμ hw hw0, Distribution.ofFun_apply hP]
-  refine integral_congr_ae ?_
-  filter_upwards [(ae_restrict_iff' c.open_target.measurableSet).1
-    (chartPairing_ae_eq_of_ae_eq u (t := t) hμ hw hw0 hcs' hae v)] with y hy
-  by_cases hyt : y ∈ c.target
-  · rw [hy hyt]
-  · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hyt (φ.tsupport_subset h)]
-
-include hc hcs hct hμ hw hw0 in
-/-- On every compact subset of the chart target, the chart reading of the pairing with `u` is
-square integrable: it is bounded by `w(y) ‖u(c⁻¹ y)‖` times the length of the frame vector along
-`v`, and `w(y) ‖u(c⁻¹ y)‖²` is the reading of the integrable function `‖u‖²` in the chart. -/
-private theorem memLp_chartPairing (hwc : ContinuousOn w c.target)
-    {K : Set (CoordinateSpace n)} (hK : IsCompact K) (hKt : K ⊆ c.target)
-    (v : CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) :
-    MemLp (chartPairing u t c w v) 2 (volume.restrict K) := by
-  -- On `K`, the density and the squared length of the frame vector along `v` are bounded.
-  have hf := contDiffOn_inner_chartFrame hcs t.open_baseSet hct subset_rfl
-    (t.contMDiffOn_section_symmL subset_rfl (contMDiffOn_const (c := v))) v
-  obtain ⟨W, hW⟩ := (hK.bddAbove_image (hwc.mono hKt)).exists_ge 0
-  obtain ⟨B, hB⟩ := (hK.bddAbove_image (hf.continuousOn.mono hKt)).exists_ge 0
-  have hmeas : AEStronglyMeasurable (chartPairing u t c w v) (volume.restrict K) :=
-    (integrableOn_chartPairing u hc hct hμ hw hw0 hK hKt v).aestronglyMeasurable
-  have hint : IntegrableOn (fun y ↦ w y • ⟪u (c.symm y), u (c.symm y)⟫_ℝ) K :=
-    (c.integrableOn_target_smul_comp_symm hμ hw (fun y hy ↦ (hw0 y hy).le)
-      (LpSection.integrable_inner u u).integrableOn).mono_set hKt
-  refine (memLp_two_iff_integrable_sq hmeas).2 <|
-    (hint.const_mul (W * B)).mono' (hmeas.pow 2) ?_
-  filter_upwards [ae_restrict_mem hK.measurableSet] with y hy
-  have hwy := (hw0 y (hKt hy)).le
-  have hWy : w y ≤ W := hW.2 _ ⟨y, hy, rfl⟩
-  set a := u (c.symm y)
-  set b := chartFrame t c y v
-  have hBy : ⟪b, b⟫_ℝ ≤ B := hB.2 _ ⟨y, hy, by simp [b, chartFrame]⟩
-  have h₁ : ⟪a, b⟫_ℝ * ⟪a, b⟫_ℝ ≤ ⟪a, a⟫_ℝ * B :=
-    (real_inner_mul_inner_self_le a b).trans
-      (mul_le_mul_of_nonneg_left hBy real_inner_self_nonneg)
-  have h₂ : w y * w y ≤ W * w y := mul_le_mul_of_nonneg_right hWy hwy
-  have hab : chartPairing u t c w v y = w y * ⟪a, b⟫_ℝ := by simp [chartPairing, a, b, chartFrame]
-  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), hab, smul_eq_mul]
-  calc (w y * ⟪a, b⟫_ℝ) ^ 2 = w y * w y * (⟪a, b⟫_ℝ * ⟪a, b⟫_ℝ) := by ring
-    _ ≤ W * w y * (⟪a, a⟫_ℝ * B) :=
-      mul_le_mul h₂ h₁ (mul_self_nonneg _) (mul_nonneg (hwy.trans hWy) hwy)
-    _ = W * B * (w y * ⟪a, a⟫_ℝ) := by ring
-
-end Smooth
-
-/-- Around every point `x` of an open set `s` there is a chart of the maximal atlas, with source
-inside `s` and inside the base set of the trivialization at `x` of the bundle of `k`-forms, in
-which the Riemannian volume reads as a smooth positive density `w`. -/
-private theorem exists_chart_map_restrict_source_eq_withDensity {s : Set M} (hs : IsOpen s)
-    {x : M} (hx : x ∈ s) :
-    ∃ c : OpenPartialHomeomorph M (CoordinateSpace n),
-      c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M ∧ x ∈ c.source ∧ c.source ⊆ s ∧
-      c.source ⊆ (trivializationAt (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)
-          x).baseSet ∧
-      ∃ w : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ w c.target ∧ (∀ y ∈ c.target, 0 < w y) ∧
-        ((riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict c.source).map c =
-          (volume.restrict c.target).withDensity fun y ↦ ENNReal.ofReal (w y) := by
-  set t := trivializationAt (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) x
-  obtain ⟨c, he, hxc, hcU⟩ :=
-    OpenPartialHomeomorph.exists_mem_maximalAtlas_source_subset (I := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞) (t.open_baseSet.inter hs) ⟨FiberBundle.mem_baseSet_trivializationAt' x, hx⟩
-  obtain ⟨w, hwc, hw0, hμ⟩ :=
-    hasSmoothPositiveDensity_riemannianVolume.exists_map_restrict_source_eq_withDensity he
-  exact ⟨c, he, hxc, hcU.trans inter_subset_right, hcU.trans inter_subset_left, w, hwc, hw0, hμ⟩
+end Chart
 
 /-- **Local smoothness of an `L²` form.** Near a point outside the singular support of the
 functional `β ↦ ⟪u, β⟫` on test forms, the `L²` form `u` agrees almost everywhere with a smooth
@@ -798,12 +777,11 @@ theorem exists_contMDiffOn_ae_eq_of_notMem_singularSupport_testPairing {x : M}
         u z = WithFiberMetric.toWithFiberMetric _ z (α z) := by
   -- Read `u` in a chart of the maximal atlas over the base set of the trivialization at `x`.
   obtain ⟨c, he, hxc, -, hct, w, hwc, hw0, hμ⟩ :=
-    exists_chart_map_restrict_source_eq_withDensity (n := n) (M := M) (k := k) isOpen_univ
-      (mem_univ x)
+    exists_chart_map_restrict_source_eq_withDensity (n := n) (k := k) (x := x) Filter.univ_mem
   have hc := contMDiffOn_of_mem_maximalAtlas he
   have hcs := contMDiffOn_symm_of_mem_maximalAtlas he
   obtain ⟨U, hUo, hxU, α, hα, hae⟩ := exists_contMDiffOn_ae_eq_of_forall_notMem_singularSupport u
-    hc hcs hct hμ (hwc.continuousOn.aemeasurable c.open_target.measurableSet) hw0 hwc hxc
+    hc hcs hct hμ hw0 hwc hxc
     ((BundleTest.notMem_singularSupport_iff _ hc hcs hct hxc).1 hx)
   exact ⟨U, hUo.mem_nhds hxU, α, hα, hae⟩
 
@@ -820,22 +798,24 @@ theorem notMem_singularSupport_testPairing_of_ae_eq {x : M} {U : Set M} (hU : U 
     (hae : ∀ᵐ z ∂(riemannianVolume 𝓘(ℝ, CoordinateSpace n) M).restrict U,
       u z = WithFiberMetric.toWithFiberMetric _ z (α z)) :
     x ∉ BundleTest.singularSupport 𝓘(ℝ, CoordinateSpace n) (testPairing u) := by
-  -- Read `u` in a chart of the maximal atlas with source inside the interior of `U` and the base
-  -- set of the trivialization at `x`.
+  -- Choose the chart inside `U` so that its components are smooth on the whole target.
   obtain ⟨c, he, hxc, hcU, hct, w, hwc, hw0, hμ⟩ := exists_chart_map_restrict_source_eq_withDensity
-    (n := n) (k := k) isOpen_interior (mem_interior_iff_mem_nhds.2 hU)
+    (n := n) (k := k) hU
   have hc := contMDiffOn_of_mem_maximalAtlas he
   have hcs := contMDiffOn_symm_of_mem_maximalAtlas he
   have hw : AEMeasurable w (volume.restrict c.target) :=
     hwc.continuousOn.aemeasurable c.open_target.measurableSet
   -- Each component is integration against a function smooth on the chart target.
-  refine (BundleTest.notMem_singularSupport_iff _ hc hcs hct hxc).2 fun v ↦
-    (Distribution.notMem_singularSupport_iff (c.map_source hxc)).2 ⟨c.target, c.open_target,
-      c.map_source hxc, _, Complex.ofRealCLM.contDiff.comp_contDiffOn (hwc.mul
-        (contDiffOn_inner_chartFrame hcs c.open_source subset_rfl hct
-          (hα.mono (hcU.trans interior_subset)) v)),
-      fun φ _ ↦ chartComponent_testPairing_apply_of_ae_eq u hc hct hμ hw hw0
-        (hcU.trans interior_subset) hae v φ⟩
+  refine (BundleTest.notMem_singularSupport_iff _ hc hcs hct hxc).2 fun v ↦ ?_
+  have heq := (chartPairing_ae_eq_of_ae_eq u (t := trivializationAt _ _ x) hμ hw hw0
+    hcU hae v).fun_comp Complex.ofReal
+  rw [chartComponent_testPairing u hc hct hμ hw hw0, Distribution.ofFun_congr_ae heq,
+    Distribution.singularSupport_ofFun_eq_empty]
+  · simp
+  · exact Complex.ofRealCLM.contDiff.comp_contDiffOn (hwc.mul
+      (contDiffOn_inner_chartFrame hcs hct (hα.mono hcU) v))
+
+/-! ### Global smooth representatives -/
 
 /-- **An `L²` form that is smooth as a distribution is a smooth form.** On a manifold modelled on
 `ℝⁿ` with a smooth Riemannian metric, if the functional `β ↦ ⟪u, β⟫` on test forms has empty
@@ -887,57 +867,36 @@ theorem singularSupport_testPairing_eq_empty_iff :
     Set.eq_empty_of_forall_notMem fun _ ↦ notMem_singularSupport_testPairing_of_ae_eq u
       Filter.univ_mem α.contMDiff.contMDiffOn (by rwa [Measure.restrict_univ])⟩
 
-/-- **`L²` forms are locally `H⁰`.** On a manifold modelled on `ℝⁿ` with a smooth Riemannian
-metric, the functional `β ↦ ⟪u, β⟫` on test forms of an `L²` form `u` is `H⁰` near every point. In
-a chart, its components are the products of `u` with the chart density and a smooth frame, which
-are square integrable near every point of the chart target. -/
-theorem isLocallySobolevAt_zero_testPairing (x : M) :
-    BundleTest.IsLocallySobolevAt 0 (testPairing u) x := by
-  -- Read `u` in a chart of the maximal atlas over the base set of the trivialization at `x`.
-  obtain ⟨c, he, hxc, -, hct, w, hwc, hw0, hμ⟩ :=
-    exists_chart_map_restrict_source_eq_withDensity (n := n) (M := M) (k := k) isOpen_univ
-      (mem_univ x)
-  have hc := contMDiffOn_of_mem_maximalAtlas he
-  have hcs := contMDiffOn_symm_of_mem_maximalAtlas he
-  have hw : AEMeasurable w (volume.restrict c.target) :=
-    hwc.continuousOn.aemeasurable c.open_target.measurableSet
-  refine (BundleTest.isLocallySobolevAt_iff _ hc hcs hct hxc).2 fun v ↦ ?_
-  rw [chartComponent_testPairing u hc hct hμ hw hw0 v]
-  -- On an open ball `U` around `c x` whose closure lies in the chart target, the chart reading
-  -- of `u` is square integrable, hence `W^{0,2}`.
-  obtain ⟨r, hr, hrt⟩ := Metric.isOpen_iff.1 c.open_target (c x) (c.map_source hxc)
-  have hKt : Metric.closedBall (c x) (r / 2) ⊆ c.target :=
-    (Metric.closedBall_subset_ball (half_lt_self hr)).trans hrt
-  have hL2 := (memLp_chartPairing u hc hcs hct hμ hw hw0 hwc.continuousOn
-    (isCompact_closedBall _ _) hKt v).mono_measure
-      (Measure.restrict_mono Metric.ball_subset_closedBall le_rfl)
-  have h := (Distribution.isLocallySobolevAt_ofFun_iff_exists_wkp
-    (Ω := ⟨c.target, c.open_target⟩) 0
-    (locallyIntegrableOn_chartPairing u hc hct hμ hw hw0 v)).2
-    ⟨⟨Metric.ball (c x) (r / 2), Metric.isOpen_ball⟩, Metric.mem_ball_self (half_pos hr),
-      Metric.ball_subset_closedBall.trans hKt, hL2.toLp _, by
-        rw [TauCeti.Wkp.value_zero]
-        exact hL2.coeFn_toLp⟩
-  simpa using h
+end L2Form
 
-omit [T2Space M] in
-/-- On a compact manifold, an `L²` form agrees almost everywhere with a smooth form exactly when it
-is the class of a smooth form. -/
-theorem exists_smoothForm_ae_eq_iff_mem_range_toL2Form [CompactSpace M] :
-    (∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k,
-        ∀ᵐ x ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M,
+end Smooth
+
+/-! ### Smooth representatives on a compact manifold -/
+
+section Compact
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [CompactSpace M] {k : ℕ}
+
+/-- On a compact manifold with a continuous metric, an `L²` form has a smooth representative
+exactly when it lies in the image of the compactly supported smooth forms. -/
+theorem L2Form.exists_smoothForm_ae_eq_iff_mem_range_toL2Form (u : L2Form I M k) :
+    (∃ α : SmoothForm I M ℝ k,
+        ∀ᵐ x ∂riemannianVolume I M,
           u x = WithFiberMetric.toWithFiberMetric _ x (α.val x)) ↔
-      u ∈ LinearMap.range (compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k) := by
+      u ∈ LinearMap.range (compactlySupportedForms.toL2Form I M k) := by
   constructor
   · rintro ⟨α, hα⟩
-    have hαc : α ∈ compactlySupportedForms 𝓘(ℝ, CoordinateSpace n) M k := by
-      simp [compactlySupportedForms_eq_top]
-    refine ⟨⟨α, hαc⟩, (LpSection.ext_iff _ _).2 ?_⟩
-    filter_upwards [compactlySupportedForms.coeFn_toL2Form ⟨α, hαc⟩, hα] with x h₁ h₂
-    rw [h₁, h₂]
+    let β := compactlySupportedForms.ofCompactSpace I M k α
+    refine ⟨β, (LpSection.ext_iff _ _).2 ?_⟩
+    filter_upwards [compactlySupportedForms.coeFn_toL2Form β, hα] with x h₁ h₂
+    simp only [h₁, h₂, β, compactlySupportedForms.coe_ofCompactSpace]
   · rintro ⟨α, rfl⟩
     exact ⟨α.val, compactlySupportedForms.coeFn_toL2Form α⟩
 
-end L2Form
+end Compact
 
 end TauCeti
