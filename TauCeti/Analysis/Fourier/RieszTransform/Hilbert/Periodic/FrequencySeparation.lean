@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Periodic
+import TauCeti.Algebra.Polynomial.Eval.Infinity
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Topology.Algebra.Order.Polynomial
 
 /-!
 # Hilbert transforms of separated frequencies
@@ -63,23 +63,20 @@ theorem eventually_periodicHilbertSymbol_sum_mul_pow_eq {d : ℕ} (a : Fin d →
   have heval (N : ℕ) : P.eval (N : ℝ) = ((∑ i, a i * (N : ℤ) ^ (i : ℕ) : ℤ) : ℝ) := by
     simp [P, Polynomial.ofFn_eq_sum_monomial, Polynomial.eval_finsetSum,
       Polynomial.eval_monomial]
-  have ht := P.tendsTo_atTop_div_nhds_leadingCoeff.comp
-    (tendsto_natCast_atTop_atTop : Tendsto (fun N : ℕ ↦ (N : ℝ)) atTop atTop)
-  rw [hlc] at ht
+  obtain ⟨B, hB⟩ := P.exists_sign_atTop
+  have ht := (tendsto_natCast_atTop_atTop :
+    Tendsto (fun N : ℕ ↦ (N : ℝ)) atTop atTop).eventually (eventually_gt_atTop B)
+  filter_upwards [ht] with N hN
+  have hsign := hB (N : ℝ) hN
+  rw [hlc, heval] at hsign
   rcases ha.lt_or_gt with ha | ha
   · have haR : (a j : ℝ) < 0 := by exact_mod_cast ha
-    filter_upwards [ht.eventually (gt_mem_nhds haR), eventually_gt_atTop 0] with N hN hpos
-    have hNpos : 0 < (N : ℝ) ^ P.natDegree := pow_pos (by exact_mod_cast hpos) _
-    have hneg : P.eval (N : ℝ) < 0 := by simpa using (div_lt_iff₀ hNpos).mp hN
-    rw [heval] at hneg
-    have hneg' : (∑ i, a i * (N : ℤ) ^ (i : ℕ)) < 0 := by exact_mod_cast hneg
+    rw [sign_neg haR, sign_eq_neg_one_iff] at hsign
+    have hneg' : (∑ i, a i * (N : ℤ) ^ (i : ℕ)) < 0 := by exact_mod_cast hsign
     rw [Int.periodicHilbertSymbol_of_neg hneg', Int.periodicHilbertSymbol_of_neg ha]
   · have haR : (0 : ℝ) < a j := by exact_mod_cast ha
-    filter_upwards [ht.eventually (lt_mem_nhds haR), eventually_gt_atTop 0] with N hN hpos
-    have hpos' : 0 < P.eval (N : ℝ) :=
-      (div_pos_iff_of_pos_right (pow_pos (by exact_mod_cast hpos) _)).mp hN
-    rw [heval] at hpos'
-    have hpos'' : 0 < ∑ i, a i * (N : ℤ) ^ (i : ℕ) := by exact_mod_cast hpos'
+    rw [sign_pos haR, sign_eq_one_iff] at hsign
+    have hpos'' : 0 < ∑ i, a i * (N : ℤ) ^ (i : ℕ) := by exact_mod_cast hsign
     rw [Int.periodicHilbertSymbol_of_pos hpos'', Int.periodicHilbertSymbol_of_pos ha]
 
 /-- For frequencies supported up to `j` with nonzero last coordinate, the Hilbert symbol
