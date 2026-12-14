@@ -107,19 +107,20 @@ dimension zero. -/
 theorem card [Fintype ι] : Fintype.card (Shape ι) =
     2 ^ Fintype.card ι * (2 ^ Fintype.card ι - 1) := by
   classical
+  have hcard : Fintype.card {a : Fin 4 // a = 1 ∨ a = 2} = 2 := by decide
   have hc : Fintype.card {a : ι → Fin 4 // ∀ i, a i = 1 ∨ a i = 2} =
       2 ^ Fintype.card ι := by
     rw [Fintype.card_congr (Equiv.subtypePiEquivPi (p := fun (_ : ι) (a : Fin 4) ↦
       a = 1 ∨ a = 2)), Fintype.card_pi]
-    simp only [show Fintype.card {a : Fin 4 // a = 1 ∨ a = 2} = 2 from by decide,
-      Finset.prod_const, Finset.card_univ]
+    simp only [hcard, Finset.prod_const, Finset.card_univ]
+  have hfour : (4 : ℕ) = 2 * 2 := by norm_num
   calc
     Fintype.card (Shape ι) = Fintype.card (ι → Fin 4) -
         Fintype.card {a : ι → Fin 4 // ∀ i, a i = 1 ∨ a i = 2} :=
       Fintype.card_subtype_compl _
     _ = 2 ^ Fintype.card ι * (2 ^ Fintype.card ι - 1) := by
-      rw [Fintype.card_fun, Fintype.card_fin, hc,
-        show (4 : ℕ) = 2 * 2 from rfl, mul_pow, Nat.mul_sub_left_distrib, mul_one]
+      rw [Fintype.card_fun, Fintype.card_fin, hc, hfour, mul_pow,
+        Nat.mul_sub_left_distrib, mul_one]
 
 /-- An outer coordinate of a shape lies outside the central interval on its whole cube. -/
 theorem lt_neg_or_le_of_mem_dyadicCube (s : Shape ι) {k : ℤ} {x : ι → ℝ} {i : ι}
@@ -128,8 +129,7 @@ theorem lt_neg_or_le_of_mem_dyadicCube (s : Shape ι) {k : ℤ} {x : ι → ℝ}
   have h := (dyadicCube_eq_pi k s.position ▸ hx) i (mem_univ i)
   rcases hi with hi | hi
   · left
-    simpa only [hi, Int.cast_neg, Int.cast_ofNat,
-      show (-2 : ℝ) + 1 = -1 by ring, neg_one_mul] using h.2
+    convert h.2 using 1; norm_num [hi]
   · right
     simpa only [hi, Int.cast_one, one_mul] using h.1
 
@@ -143,7 +143,7 @@ def centralCube (k : ℤ) : Set (ι → ℝ) :=
 def shell (k : ℤ) : Set (ι → ℝ) := centralCube (k + 1) \ centralCube k
 
 /-- A shell is the difference of two successive central cubes. -/
-theorem shell_eq_diff (k : ℤ) :
+theorem shell_eq_sdiff (k : ℤ) :
     shell (ι := ι) k = centralCube (k + 1) \ centralCube k := (rfl)
 
 /-- Membership in a central cube is a coordinatewise condition. -/
