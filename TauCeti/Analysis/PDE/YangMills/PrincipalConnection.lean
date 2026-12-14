@@ -236,8 +236,10 @@ theorem principalConnectionForm_eq_unitSectionConnectionForm {X : Opens E}
 /-- `G.principalConnectionForm hA hAmem` is a principal connection form on `Bundle.Trivial X G`. -/
 theorem isConnectionForm_principalConnectionForm {X : Opens E} {A : E → E →L[ℝ] Matrix n n 𝕜}
     (hA : ContDiffOn ℝ ∞ A X) (hAmem : ∀ x ∈ X, ∀ v, A x v ∈ G.matrixLieAlgebra) :
-    PrincipalBundle.IsConnectionForm (G.principalConnectionForm hA hAmem) :=
-  PrincipalBundle.isConnectionForm_unitSectionConnectionForm _ G (G.smoothPotentialForm hA hAmem)
+    PrincipalBundle.IsConnectionForm (G.principalConnectionForm hA hAmem) := by
+  rw [G.principalConnectionForm_eq_unitSectionConnectionForm]
+  exact PrincipalBundle.isConnectionForm_unitSectionConnectionForm _ G
+    (G.smoothPotentialForm hA hAmem)
 
 /-- Pulling `principalConnectionForm` back along the unit section `x ↦ (x, 1)` yields
 `smoothPotentialForm`. -/
@@ -247,8 +249,10 @@ theorem mpullback_unitSection_principalConnectionForm {X : Opens E}
     (hAmem : ∀ x ∈ X, ∀ v, A x v ∈ G.matrixLieAlgebra) :
     SmoothForm.mpullback (unitSection X G) contMDiff_unitSection
         (G.principalConnectionForm hA hAmem) =
-      G.smoothPotentialForm hA hAmem :=
-  PrincipalBundle.mpullback_unitSection_unitSectionConnectionForm (G.smoothPotentialForm hA hAmem)
+      G.smoothPotentialForm hA hAmem := by
+  rw [G.principalConnectionForm_eq_unitSectionConnectionForm]
+  exact PrincipalBundle.mpullback_unitSection_unitSectionConnectionForm
+    (G.smoothPotentialForm hA hAmem)
 
 /-- **The local potential of `principalConnectionForm` in the section `x ↦ (x, 1)` is `A`.** -/
 theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_mpullback_unitSection_principalConnectionForm
@@ -372,6 +376,7 @@ theorem coe_principalGaugeOfContDiffOn_unitSection {X : Opens E} {O : E → Matr
     (hOmem : ∀ x ∈ X, O x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) (x : X) :
     (((G.principalGaugeOfContDiffOn hO hOmem).val (unitSection X G x) :
         Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) = O x := by
+  rw [G.principalGaugeOfContDiffOn_eq_trivialGauge]
   exact (congrArg (fun g : G ↦ ((g : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜))
     (PrincipalBundle.trivialGauge_apply_unitSection
       (G.contMDiff_liftOfMemOn le_rfl hO hOmem) x)).trans (G.coe_liftOfMemOn hOmem x)
@@ -399,6 +404,8 @@ theorem mpullback_unitSection_mpullback_gaugeMap_inv_principalConnectionForm_app
             (hAmem x x.property v)⟩ := by
   refine G.groupLieAlgebraEquivMatrixLieAlgebra.eq_symm_apply.mpr (Subtype.ext ?_)
   dsimp only
+  rw [G.principalGaugeOfContDiffOn_eq_trivialGauge,
+    G.principalConnectionForm_eq_unitSectionConnectionForm]
   let O' := G.liftOfMemOn hOmem
   have hO' : ContMDiff 𝓘(ℝ, E) _ ∞ O' := G.contMDiff_liftOfMemOn le_rfl hO hOmem
   have htriv :=
@@ -456,6 +463,8 @@ theorem mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_principalCon
               (Filter.eventually_of_mem (X.isOpen.mem_nhds x.property) hAmem) v w)⟩ := by
   refine G.groupLieAlgebraEquivMatrixLieAlgebra.eq_symm_apply.mpr (Subtype.ext ?_)
   dsimp only
+  rw [G.principalGaugeOfContDiffOn_eq_trivialGauge,
+    G.principalConnectionForm_eq_unitSectionConnectionForm]
   have htriv :=
     mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_unitSectionConnectionForm_apply
       (G.smoothPotentialForm hA hAmem) (G.contMDiff_liftOfMemOn le_rfl hO hOmem) x v w
@@ -496,6 +505,7 @@ theorem eq_principalConnectionForm_of_mpullback_unitSection_eq
           ((SmoothForm.mpullback (unitSection X G) contMDiff_unitSection φ).val x ![v]) :
             Matrix n n 𝕜) = A x v) :
     φ = G.principalConnectionForm hA hAmem := by
+  rw [G.principalConnectionForm_eq_unitSectionConnectionForm]
   refine hφ.eq_unitSectionConnectionForm_of_mpullback_unitSection_eq ?_
   refine SmoothBundleForm.ext_eval₁ fun x v ↦ G.groupLieAlgebraEquivMatrixLieAlgebra.injective <|
     Subtype.ext ?_

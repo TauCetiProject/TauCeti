@@ -179,6 +179,7 @@ theorem eq_trivialGauge_comp_unitSection (u : gaugeGroup G (Bundle.Trivial B G) 
   have heq := apply_op_smul_of_mem_gaugeGroup u.property (trivialFiberCoord B G x)
     (unitSection B G (proj G (Bundle.Trivial B G) x))
   rw [op_trivialFiberCoord_smul_unitSection] at heq
+  rw [trivialGauge_apply, Function.comp_apply]
   exact heq
 
 /-- Two gauge transformations on `Bundle.Trivial B G` are equal if they agree along

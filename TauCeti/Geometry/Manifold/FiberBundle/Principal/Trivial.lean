@@ -42,10 +42,8 @@ point by its fibre coordinate. -/
 theorem op_trivialFiberCoord_smul_unitSection [Monoid G]
     (x : ManifoldTotalSpace G (Bundle.Trivial B G)) :
     op (trivialFiberCoord B G x) • unitSection B G (proj G (Bundle.Trivial B G) x) = x := by
-  rw [unitSection_def, ManifoldTotalSpace.smul_homeomorph]
-  exact (congrArg (fun g : Bundle.Trivial B G (proj G (Bundle.Trivial B G) x) ↦
-    ManifoldTotalSpace.homeomorph G (Bundle.Trivial B G) ⟨proj G (Bundle.Trivial B G) x, g⟩)
-    (one_mul (trivialFiberCoord B G x))).trans (homeomorph_proj_trivialFiberCoord x)
+  rw [unitSection_def, ManifoldTotalSpace.smul_homeomorph, op_smul_eq_mul, one_mul]
+  exact homeomorph_proj_trivialFiberCoord x
 
 /-- The fibre coordinate `(b, g) ↦ g` of the trivial bundle `B × G` turns the right action into
 right multiplication. -/
