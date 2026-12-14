@@ -12,10 +12,11 @@ import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 /-!
 # Backward error of LU factorization
 
-Computed LU factors `L̂`, `Û` of an `m × n` matrix `A`, `n ≤ m`, by Doolittle's formulas with the
-inner sums in any order, satisfy `|L̂ Û - A| ≤ γₙ |L̂| |Û|` entrywise. All variants of Gaussian
-elimination without pivoting perform the same operations up to the order of the inner sums, so
-this covers them; with pivoting it applies to the row-permuted matrix.
+`IsRoundedLU` models Doolittle's formulas for an `m × n` matrix `A`, `n ≤ m`, with separately
+rounded products and inner sums in any order. If the pivots used as divisors are nonzero,
+`0 ≤ u` and `n u < 1`, the computed factors satisfy `|L̂ Û - A| ≤ γₙ |L̂| |Û|` entrywise.
+For Gaussian elimination with row pivoting, the bound applies when the factors satisfy
+`IsRoundedLU` for the row-permuted matrix.
 Each entry of `L̂ Û - A` is the error of one computed residual (`IsComputedResidual`) or residual
 quotient (`IsComputedResidualQuotient`).
 
