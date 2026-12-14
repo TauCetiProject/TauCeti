@@ -140,9 +140,14 @@ of `t`. -/
 theorem trunc_succ (r : ℕ) (t : ButcherTree) :
     trunc (r + 1) t = node (t.children.map (trunc r)) := (rfl)
 
+/-- The truncation at depth `r + 1` of `[t₁, …, t_m]` is `[trunc r t₁, …, trunc r t_m]`. -/
+@[simp] theorem trunc_succ_node (r : ℕ) (s : Multiset ButcherTree) :
+    trunc (r + 1) (node s) = node (s.map (trunc r)) := by
+  rw [trunc_succ, children_node]
+
 /-- Each truncation of the single vertex is the single vertex. -/
 @[simp] theorem trunc_node_zero (r : ℕ) : trunc r (node 0) = node 0 := by
-  cases r <;> simp [trunc_succ]
+  cases r <;> simp
 
 /-- The truncation at `r` of the truncation at `s` is the truncation at `min r s`. -/
 theorem trunc_trunc (r s : ℕ) (t : ButcherTree) : trunc r (trunc s t) = trunc (min r s) t := by
