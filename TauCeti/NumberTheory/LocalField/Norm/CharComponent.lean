@@ -178,6 +178,12 @@ the Galois action to `Δ`. -/
 def charComponent : Submodule O (O ⊗[ℤ_[p]] principalUnitNormLimit K p) :=
   Representation.charEigenspace ((tensorGaloisRep K p O ρ hρ).toRepresentation.comp ι) ω
 
+/-- The `ω`-component is the joint eigenspace of the restriction of the Galois action to `Δ`. -/
+theorem charComponent_def :
+    charComponent K p O ρ hρ ι ω =
+      Representation.charEigenspace ((tensorGaloisRep K p O ρ hρ).toRepresentation.comp ι) ω :=
+  (rfl)
+
 /-- A family lies in the `ω`-component exactly when every `ι d` acts on it by `ω d`. -/
 @[simp]
 theorem mem_charComponent_iff {x : O ⊗[ℤ_[p]] principalUnitNormLimit K p} :

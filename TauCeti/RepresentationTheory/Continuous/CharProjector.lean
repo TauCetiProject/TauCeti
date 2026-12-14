@@ -19,9 +19,7 @@ commutative ring `k`, let `ι : Δ →* G` be a homomorphism and `ω : Δ →* k
 `Representation.charEigenspace (π.toRepresentation.comp ι) ω` of the vectors `v` with
 `π (ι d) v = ω(d) v` for every `d ∈ Δ`.
 
-This file shows that the `ω`-component is closed when `V` is T₀, and that it is stable
-under every element of `G` commuting with the image of `ι` (already for plain representations,
-`Representation.apply_mem_charEigenspace_of_forall_commute`). For a finite group `Δ` it defines
+This file shows that the `ω`-component is closed when `V` is T₀. For a finite group `Δ` it defines
 the **character projector** `e_ω = (#Δ)⁻¹ ∑_{d ∈ Δ} ω(d)⁻¹ π(ι d)` as a continuous `k`-linear
 map (`ContRepresentation.charProjector`), through which the character idempotent
 `TauCeti.charIdempotent ω` acts. It is idempotent, takes values in the `ω`-component, has image
@@ -36,8 +34,6 @@ image of `ι`. Here `(#Δ)⁻¹` is `Ring.inverse (#Δ)`, so `e_ω` is `0` unles
 
 ## Main results
 
-* `Representation.apply_mem_charEigenspace_of_forall_commute`: the `ω`-component is stable under
-  the elements commuting with the image of `ι`.
 * `ContRepresentation.isClosed_charEigenspace`: the `ω`-component is closed.
 * `ContRepresentation.coe_charProjector`: `e_ω` is the action of `TauCeti.charIdempotent ω`.
 * `ContRepresentation.charProjector_charProjector` and `ContRepresentation.range_charProjector`:
@@ -51,24 +47,6 @@ public section
 noncomputable section
 
 open TauCeti
-
-namespace Representation
-
-variable {k G Δ V : Type*} [CommRing k] [Monoid G] [Monoid Δ] [AddCommGroup V] [Module k V]
-
-/-- **Character components are stable under the elements commuting with `Δ`.** If `g` commutes
-with every `ι d`, then `ρ g` carries the `ω`-component of `ρ` along `ι` into itself; for
-commutative `G` this is every `g`. -/
-theorem apply_mem_charEigenspace_of_forall_commute (ρ : Representation k G V) {ι : Δ →* G}
-    {ω : Δ →* kˣ} {g : G} (hg : ∀ d, Commute g (ι d)) {v : V}
-    (hv : v ∈ Representation.charEigenspace (ρ.comp ι) ω) :
-    ρ g v ∈ Representation.charEigenspace (ρ.comp ι) ω := by
-  rw [mem_charEigenspace_iff] at hv ⊢
-  intro d
-  rw [MonoidHom.comp_apply, ← mul_apply_eq_comp, ← map_mul, ← (hg d).eq, map_mul,
-    mul_apply_eq_comp, ← MonoidHom.comp_apply, hv d, map_smul]
-
-end Representation
 
 namespace ContRepresentation
 
