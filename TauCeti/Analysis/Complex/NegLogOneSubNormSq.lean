@@ -104,10 +104,8 @@ theorem leviForm_neg_log_one_sub_norm_sq_apply (hx : ‖x‖ < 1) (v w : E) :
     (Real.contDiffAt_neg_log_one_sub ht.ne) (contDiff_norm_sq ℂ).contDiffAt v w
   simp only [Function.comp_def] at h
   rw [h, Real.deriv_neg_log_one_sub, Real.iteratedDeriv_neg_log_one_sub one_le_two,
-    show (2 - 1)! = 1 from rfl, Nat.cast_one, one_div, leviForm_norm_sq,
-    innerₛₗ_apply_apply, extendRCLike_fderiv_norm_sq, extendRCLike_fderiv_norm_sq, map_mul,
-    map_ofNat, inner_conj_symm]
-  push_cast
+    leviForm_norm_sq]
+  simp [extendRCLike_fderiv_norm_sq, inner_conj_symm, map_ofNat]
   ring
 
 /-- **The determinant of the Levi form of `-log (1 - ‖z‖²)`**: in an orthonormal basis of an

@@ -77,7 +77,8 @@ ball.
 * `TauCeti.closure_siegelDomain` and `TauCeti.frontier_siegelDomain`: the closure `{ρ ≥ 0}` and
   the boundary `{ρ = 0}` of the Siegel domain.
 * `TauCeti.analyticOnNhd_siegelCayley` and `TauCeti.analyticOnNhd_siegelCayley_symm`: the
-  transform and its inverse are analytic, so `C` is a biholomorphism from the ball onto `𝔖`.
+  transform and its inverse are analytic, so `C` is a biholomorphism from the ball onto `𝔖`;
+  `TauCeti.contDiffAt_siegelCayley`: in particular `C` is smooth on its source.
 * `TauCeti.tendsto_siegelCayley_nhdsWithin_source` and
   `TauCeti.tendsto_siegelCayley_symm_cobounded`: `C` sends `b₀` to infinity, and `C⁻¹` sends
   infinity in `{ρ ≥ 0}` to `b₀`.
@@ -119,9 +120,6 @@ def siegelHeight (p : E × ℂ) : ℝ := p.2.im - ‖p.1‖ ^ 2
 theorem siegelHeight_mk (u : E) (v : ℂ) : siegelHeight (u, v) = v.im - ‖u‖ ^ 2 := (rfl)
 
 theorem siegelHeight_def (p : E × ℂ) : siegelHeight p = p.2.im - ‖p.1‖ ^ 2 := (rfl)
-
-/-- The height function as a function: `ρ = fun (u, v) ↦ Im v - ‖u‖²`. -/
-theorem siegelHeight_eq : (siegelHeight : E × ℂ → ℝ) = fun p ↦ p.2.im - ‖p.1‖ ^ 2 := (rfl)
 
 @[fun_prop]
 theorem continuous_siegelHeight : Continuous (siegelHeight : E × ℂ → ℝ) :=
@@ -415,6 +413,13 @@ theorem analyticOnNhd_siegelCayley :
     AnalyticOnNhd ℂ (siegelCayley : WithLp 2 (E × ℂ) → E × ℂ) siegelCayley.source :=
   fun _ hw ↦ analyticAt_siegelCayley_toFun (mem_siegelCayley_source.1 hw)
 
+/-- The Cayley transform is smooth on its source `{wₙ ≠ 1}`. -/
+theorem contDiffAt_siegelCayley {n : WithTop ℕ∞} {w : WithLp 2 (E × ℂ)}
+    (hw : w ∈ siegelCayley.source) :
+    ContDiffAt ℂ n (siegelCayley : WithLp 2 (E × ℂ) → E × ℂ) w :=
+  (analyticOnNhd_siegelCayley.contDiffOn siegelCayley.open_source.uniqueDiffOn).contDiffAt
+    (siegelCayley.open_source.mem_nhds hw)
+
 /-- The inverse Cayley transform is analytic on its source `{v ≠ -i}`. -/
 theorem analyticOnNhd_siegelCayley_symm :
     AnalyticOnNhd ℂ (siegelCayley.symm : E × ℂ → WithLp 2 (E × ℂ)) siegelCayley.target :=
@@ -593,7 +598,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 
 /-- The height function is smooth when `F` is a complex inner product space. -/
 theorem contDiff_siegelHeight {n : WithTop ℕ∞} : ContDiff ℝ n (siegelHeight : F × ℂ → ℝ) := by
-  rw [siegelHeight_eq]
+  unfold siegelHeight
   exact (imCLM.contDiff.comp contDiff_snd).sub ((contDiff_norm_sq ℂ).comp contDiff_fst)
 
 /-- The complex-linear extension of the real differential of `ρ` at `(u, v)`, twice its
@@ -604,7 +609,7 @@ private theorem extendRCLike_fderiv_siegelHeight (p x : F × ℂ) :
   have h : HasFDerivAt (siegelHeight : F × ℂ → ℝ)
       (imCLM.comp (ContinuousLinearMap.snd ℝ F ℂ) -
         (fderiv ℝ (fun z : F ↦ ‖z‖ ^ 2) p.1).comp (ContinuousLinearMap.fst ℝ F ℂ)) p := by
-    rw [siegelHeight_eq]
+    unfold siegelHeight
     exact (imCLM.hasFDerivAt.comp p hasFDerivAt_snd).sub
       (((contDiff_norm_sq ℂ (n := 1)).differentiable one_ne_zero p.1).hasFDerivAt.comp p
         hasFDerivAt_fst)
@@ -692,15 +697,9 @@ theorem leviForm_neg_log_siegelHeight_siegelCayley {w : WithLp 2 (F × ℂ)} (hw
     rw [Function.comp_apply, siegelHeight_siegelCayley,
       Real.log_div hz'.ne' (pow_ne_zero 2 (norm_ne_zero_iff.2 hzn)), Pi.add_apply]
     ring
-  -- Smoothness of `C` read off its formula, so that `F` need not be complete.
-  have hC : ContDiffAt ℂ 2 (siegelCayley : WithLp 2 (F × ℂ) → F × ℂ) w := by
-    have hs := (sndL 2 ℂ F ℂ).contDiff.contDiffAt (n := 2) (x := w)
-    rw [show (siegelCayley : WithLp 2 (F × ℂ) → F × ℂ) = fun z ↦
-      ((1 - z.snd)⁻¹ • z.fst, I * (1 + z.snd) / (1 - z.snd)) from funext siegelCayley_apply]
-    exact (((contDiffAt_const.sub hs).inv hn).smul (fstL 2 ℂ F ℂ).contDiff.contDiffAt).prodMk
-      ((contDiffAt_const.mul (contDiffAt_const.add hs)).div (contDiffAt_const.sub hs) hn)
   exact leviForm_comp_apply_of_eventuallyEq_add_log_norm_sq
-    ((contDiff_siegelHeight.contDiffAt).log hρ.ne').neg hC hpot hsnd hn heq v v'
+    ((contDiff_siegelHeight.contDiffAt).log hρ.ne').neg (contDiffAt_siegelCayley hsrc) hpot
+    hsnd hn heq v v'
 
 end InnerProductSpace
 
