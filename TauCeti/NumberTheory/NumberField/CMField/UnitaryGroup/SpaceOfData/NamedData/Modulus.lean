@@ -88,7 +88,7 @@ theorem modDatum_add_left (Ψ Ψ' : (ι → integralAdeles (𝓞 E) E ⧸ comple
   have h : (⟨_, hmem (Ψ + Ψ')⟩ : LinearMap.range (W.schrodingerCombination _)) =
       ⟨_, hmem Ψ⟩ + ⟨_, hmem Ψ'⟩ :=
     Subtype.ext (integralBoxResidueLift_add _ _ Ψ Ψ')
-  rw [modDatum_def, modDatum_def, modDatum_def, h, map_add, ContinuousLinearMap.add_apply,
+  rw [modDatum_def, modDatum_def, modDatum_def, h, map_add, _root_.add_apply,
     map_add]
 
 /-- The datum modulo `𝔪` is homogeneous in the function of residues. -/
@@ -101,18 +101,18 @@ theorem modDatum_smul_left (c : ℂ)
     h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot
   have h : (⟨_, hmem (c • Ψ)⟩ : LinearMap.range (W.schrodingerCombination _)) = c • ⟨_, hmem Ψ⟩ :=
     Subtype.ext (integralBoxResidueLift_smul _ _ c Ψ)
-  rw [modDatum_def, modDatum_def, h, map_smul, ContinuousLinearMap.smul_apply, map_smul]
+  rw [modDatum_def, modDatum_def, h, map_smul, smul_apply, map_smul]
 
 /-- The datum modulo `𝔪` is additive in the Fock vector. -/
 theorem modDatum_add_right (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
     (v v' : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
     W.modDatum h𝔪 Ψ (v + v') = W.modDatum h𝔪 Ψ v + W.modDatum h𝔪 Ψ v' := by
-  rw [modDatum_def, modDatum_def, modDatum_def, map_add, ContinuousLinearMap.add_apply]
+  rw [modDatum_def, modDatum_def, modDatum_def, map_add, _root_.add_apply]
 
 /-- The datum modulo `𝔪` is homogeneous in the Fock vector. -/
 theorem modDatum_smul_right (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
     (c : ℂ) (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
     W.modDatum h𝔪 Ψ (c • v) = c • W.modDatum h𝔪 Ψ v := by
-  rw [modDatum_def, modDatum_def, map_smul, ContinuousLinearMap.smul_apply]
+  rw [modDatum_def, modDatum_def, map_smul, smul_apply]
 
 end TauCeti.WeilData
