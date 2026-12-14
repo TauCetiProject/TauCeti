@@ -18,7 +18,8 @@ scale of a feedback, the Black–Scholes residual
 differentiated in `ρ` under the spot and time derivatives when the family is jointly `C³`
 (`TauCeti.BlackScholes.hasDerivAt_residual`): its derivative is the residual of the parameter
 derivative `∂_ρ C`. The commutation of the derivatives is expressed through iterated directional
-derivatives (`TauCeti.BlackScholes.residual_deriv_eq_iteratedFDerivAlong`).
+derivatives (`TauCeti.BlackScholes.residual_deriv_eq_iteratedFDerivAlong`), as is the residual of
+a single price (`TauCeti.BlackScholes.residual_eq_iteratedFDerivAlong`).
 
 When the volatility itself is the parameter and every member of the family solves the
 Black–Scholes equation with its own volatility, this gives the equation for the vega
@@ -39,6 +40,25 @@ namespace TauCeti.BlackScholes
 
 variable {C : ℝ → ℝ → ℝ → ℝ} {r σ ρ x t : ℝ}
 
+/-- The Black–Scholes residual of a price `C(y, u)` which is jointly `C²` at `(x, t)`, written with
+iterated directional derivatives of `C` at `(x, t)`: along `(0, 1)` for the time derivative and
+along `(1, 0)` for the spot derivatives. -/
+theorem residual_eq_iteratedFDerivAlong {C : ℝ → ℝ → ℝ}
+    (hC : ContDiffAt ℝ 2 (Function.uncurry C) (x, t)) :
+    residual r σ C x t = iteratedFDerivAlong ℝ [(0, 1)] (Function.uncurry C) (x, t) +
+      σ ^ 2 * x ^ 2 / 2 * iteratedFDerivAlong ℝ [(1, 0), (1, 0)] (Function.uncurry C) (x, t) +
+      r * (x * iteratedFDerivAlong ℝ [(1, 0)] (Function.uncurry C) (x, t) - C x t) := by
+  -- Near `x` the spot derivative of `C(·, t)` is the directional derivative along `(1, 0)`.
+  have hx : deriv (fun y ↦ C y t) =ᶠ[𝓝 x]
+      fun y ↦ iteratedFDerivAlong ℝ [(1, 0)] (Function.uncurry C) (y, t) := by
+    filter_upwards [((continuous_id.prodMk continuous_const).tendsto' x (x, t) rfl).eventually
+      (hC.eventually (by simp))] with y hy
+    simpa using (hy.hasDerivAt_iteratedFDerivAlong_slice_left [] (by norm_num)).deriv
+  have ht := (hC.hasDerivAt_iteratedFDerivAlong_slice_right [] (by norm_num)).deriv
+  simp only [iteratedFDerivAlong_nil, Function.uncurry_apply_pair] at ht
+  rw [residual_def, ht, hx.deriv_eq, hx.self_of_nhds,
+    (hC.hasDerivAt_iteratedFDerivAlong_slice_left [(1, 0)] (by norm_num)).deriv]
+
 /-- For parameters `ρ'` near `ρ`, the spot and time derivatives of a family `C(ρ', y, u)` which is
 `C²` at `(ρ, x, t)` are iterated directional derivatives at `(ρ', x, t)`, so the Black–Scholes
 residual of `C(ρ', ·, ·)` at `(x, t)` is written with them. -/
@@ -52,21 +72,22 @@ private theorem eventually_residual_eq
             iteratedFDerivAlong ℝ [(0, 1, 0), (0, 1, 0)] (fun q ↦ C q.1 q.2.1 q.2.2) (ρ', x, t) +
           r * (x * iteratedFDerivAlong ℝ [(0, 1, 0)] (fun q ↦ C q.1 q.2.1 q.2.2) (ρ', x, t) -
             C ρ' x t) := by
+  have hslice (l : List (ℝ × ℝ)) (hl : l.length ≤ 2) :=
+    hC.eventually_iteratedFDerivAlong_slice_right_eq l (by exact_mod_cast hl)
   filter_upwards [((by fun_prop : Continuous fun ρ' : ℝ ↦ (ρ', x, t)).tendsto ρ).eventually
-    ((hC.eventually (by simp)).and hC.eventually_hasDerivAt_deriv_slice_right_left)] with ρ' hq
-  have hx : HasDerivAt (fun y ↦ C ρ' y t)
-      (iteratedFDerivAlong ℝ [(0, 1, 0)] (fun q ↦ C q.1 q.2.1 q.2.2) (ρ', x, t)) x := by
-    rw [iteratedFDerivAlong_cons_apply, iteratedFDerivAlong_nil]
-    exact hasDerivAt_slice_right_left (hq.1.differentiableAt (by simp))
-  have ht : HasDerivAt (fun u ↦ C ρ' x u)
-      (iteratedFDerivAlong ℝ [(0, 0, 1)] (fun q ↦ C q.1 q.2.1 q.2.2) (ρ', x, t)) t := by
-    rw [iteratedFDerivAlong_cons_apply, iteratedFDerivAlong_nil]
-    exact hasDerivAt_slice_right_right (hq.1.differentiableAt (by simp))
-  exact ⟨hq.2.deriv, by rw [residual_def, ht.deriv, hq.2.deriv, hx.deriv]⟩
+    ((hC.eventually (by simp)).and <| hC.eventually_hasDerivAt_deriv_slice_right_left.and <|
+      (hslice [(0, 1)] (by simp)).and <| (hslice [(1, 0), (1, 0)] (by simp)).and
+        (hslice [(1, 0)] (by simp)))]
+    with ρ' ⟨hq, hΓ, h₀, h₂, h₁⟩
+  simp only [List.map_cons, List.map_nil] at h₀ h₁ h₂
+  refine ⟨hΓ.deriv, ?_⟩
+  have hq' : ContDiffAt ℝ 2 (Function.uncurry (C ρ')) (x, t) := hq.comp (x, t) (by fun_prop)
+  rw [residual_eq_iteratedFDerivAlong hq', Function.uncurry_def, h₀, h₁, h₂]
 
 /-- The Black–Scholes residual of the parameter derivative `(y, u) ↦ ∂_ρ C(ρ, y, u)` of a family
-`C(ρ, y, u)` which is `C³` at `(ρ, x, t)`, written with iterated directional derivatives in which
-the derivative in the parameter is taken first. -/
+`C(ρ, y, u)` which is `C³` at `(ρ, x, t)`, written with iterated directional derivatives along
+lists headed by the parameter direction `(1, 0, 0)`: the parameter derivative is the outermost
+one, taken after the spot and time derivatives. -/
 theorem residual_deriv_eq_iteratedFDerivAlong
     (hC : ContDiffAt ℝ 3 (fun q : ℝ × ℝ × ℝ ↦ C q.1 q.2.1 q.2.2) (ρ, x, t)) :
     residual r σ (fun y u ↦ deriv (fun ρ' ↦ C ρ' y u) ρ) x t =

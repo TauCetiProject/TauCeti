@@ -99,25 +99,6 @@ private theorem add_mul_add_mul_eq_zero_of_eventually {d₀ d₁ d₂ d₃ d₄ 
   simp only [id] at this
   linear_combination this
 
-/-- On an open set where `C` is jointly `C²`, the Black–Scholes residual of `C`, with constant
-coefficients `r` and `σ`, is written with iterated directional derivatives of `C`. -/
-private theorem residual_eq_iteratedFDerivAlong {U : Set (ℝ × ℝ)}
-    (hC : ContDiffOn ℝ 2 (Function.uncurry C) U) (hU : IsOpen U) {x t : ℝ} (hx : (x, t) ∈ U)
-    (r σ : ℝ) :
-    residual r σ C x t = iteratedFDerivAlong ℝ [(0, 1)] (Function.uncurry C) (x, t) +
-      σ ^ 2 / 2 * x ^ 2 * iteratedFDerivAlong ℝ [(1, 0), (1, 0)] (Function.uncurry C) (x, t) +
-      r * (x * iteratedFDerivAlong ℝ [(1, 0)] (Function.uncurry C) (x, t) - C x t) := by
-  have h0 := ((hasDerivAt_slice_right ((hC.differentiableOn_iteratedFDerivAlong hU []
-    (by norm_num)).differentiableAt (hU.mem_nhds hx))).congr_deriv
-      (iteratedFDerivAlong_cons_apply _ _ _ _).symm).deriv
-  have h1 := hC.iterate_deriv_slice_left_eq_iteratedFDerivAlong hU (k := 1) (by norm_num) hx
-  have h2 := hC.iterate_deriv_slice_left_eq_iteratedFDerivAlong hU (k := 2) le_rfl hx
-  simp only [iteratedFDerivAlong_nil, Function.uncurry_apply_pair] at h0
-  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply, List.replicate,
-    Function.uncurry_apply_pair] at h1 h2
-  rw [residual_def, h0, h1, h2]
-  ring
-
 /-- **The equation for gamma.** If `C` is jointly `C⁴` and solves the Black–Scholes equation
 `C_t + σ(t)² s² / 2 C_ss + r(t) (s C_s - C) = 0` for `s > 0`, `t₀ < t < T`, with volatility `σ(t)`
 and rate `r(t)` depending only on time, then its gamma `Γ = C_ss` solves
@@ -137,10 +118,6 @@ theorem pde_deriv_deriv_of_residual_eq_zero
   have hU : IsOpen U := isOpen_Ioi.prod isOpen_Ioo
   have hCU : ContDiffOn ℝ 4 g U := fun p hp ↦ (hC hp.1 hp.2).contDiffWithinAt
   have hst : (s, t) ∈ U := ⟨hs, ht⟩
-  have hdiff (l : List (ℝ × ℝ)) (hl : l.length ≤ 3) {p : ℝ × ℝ} (hp : p ∈ U) :
-      DifferentiableAt ℝ (iteratedFDerivAlong ℝ l g) p :=
-    (hCU.differentiableOn_iteratedFDerivAlong hU l (by norm_cast; omega)).differentiableAt
-      (hU.mem_nhds hp)
   have hiter {k : ℕ} (hk : k ≤ 4) {x u : ℝ} (hxu : (x, u) ∈ U) :
       deriv^[k] (fun y ↦ C y u) x = iteratedFDerivAlong ℝ (List.replicate k (1, 0)) g (x, u) :=
     hCU.iterate_deriv_slice_left_eq_iteratedFDerivAlong hU (by exact_mod_cast hk) hxu
@@ -163,8 +140,7 @@ theorem pde_deriv_deriv_of_residual_eq_zero
       fun u ↦ iteratedFDerivAlong ℝ [(1, 0), (1, 0)] g (s, u) := by
     filter_upwards [(continuous_const.prodMk continuous_id).continuousAt.preimage_mem_nhds
       (hU.mem_nhds hst)] with u hu using hiter (k := 2) (by norm_num) hu
-  rw [hΓ.deriv_eq, ((hasDerivAt_slice_right (hdiff [(1, 0), (1, 0)] (by simp) hst)).congr_deriv
-      (iteratedFDerivAlong_cons_apply _ _ _ _).symm).deriv,
+  rw [hΓ.deriv_eq, ((hC hs ht).hasDerivAt_iteratedFDerivAlong_slice_right _ (by norm_num)).deriv,
     ((List.Perm.swap _ _ _).trans (.cons _ (.swap _ _ _))).iteratedFDerivAlong_eq_of_contDiffAt
       (hC hs ht) (by rw [minSmoothness_of_isRCLikeNormedField]; norm_num), h2, h3, h4]
   -- Differentiate twice in the spot the pricing equation along the spot line through `(s, t)`.
@@ -176,7 +152,7 @@ theorem pde_deriv_deriv_of_residual_eq_zero
   · linear_combination h
   filter_upwards [hnear] with x hx
   have hres := hpde (s := x) hx.1 ht
-  rw [residual_eq_iteratedFDerivAlong (hCU.of_le (by norm_num)) hU hx] at hres
+  rw [residual_eq_iteratedFDerivAlong ((hC hx.1 ht).of_le (by norm_num))] at hres
   simp only [hg, iteratedFDerivAlong_nil, Function.uncurry_apply_pair]
   linear_combination hres
 
@@ -215,8 +191,7 @@ satisfy `σ² ≤ Λ` and `|r| ≤ R` for `t₀ < t < T`, and let `C` be jointly
 Black–Scholes equation `C_t + σ(t)² s² / 2 C_ss + r(t) (s C_s - C) = 0` for `s > 0`,
 `t₀ < t < T`, with a payoff `C(·, T)` which is convex and differentiable on `s > 0`. If its gamma
 `Γ = C_ss` is continuous on `s > 0`, `t₀ ≤ t ≤ T` and satisfies the two-ended growth bound
-`-Γ ≤ A (s ^ p + s ^ (-p))` there, then `Γ ≥ 0` for `s > 0` and `t₀ ≤ t ≤ T`: the price is convex
-in the spot at every time. -/
+`-Γ ≤ A (s ^ p + s ^ (-p))` there, then `Γ ≥ 0` for `s > 0` and `t₀ ≤ t ≤ T`. -/
 theorem deriv_deriv_nonneg_of_convexOn {Λ R A p : ℝ}
     (hσ : ∀ ⦃t⦄, t ∈ Ioo t₀ T → σ t ^ 2 ≤ Λ) (hr : ∀ ⦃t⦄, t ∈ Ioo t₀ T → |r t| ≤ R)
     (hC : ∀ ⦃s⦄, 0 < s → ∀ ⦃t⦄, t ∈ Ioo t₀ T → ContDiffAt ℝ 4 (Function.uncurry C) (s, t))
