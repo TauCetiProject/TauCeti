@@ -62,19 +62,6 @@ theorem modeExponent_add_width (w : ℕ) (A : Matrix (Fin d) (Fin d) ℂ)
     ring
   · simp [modeExponent, hij]
 
-/-- The exponential of a scalar identity matrix acts by the scalar exponential. -/
-theorem exp_smul_one_mulVec (c : ℂ) (v : Coeff d) :
-    (NormedSpace.exp (c • (1 : Matrix (Fin d) (Fin d) ℂ))).mulVec v =
-      Complex.exp c • v := by
-  rw [show c • (1 : Matrix (Fin d) (Fin d) ℂ) = Matrix.diagonal (fun _ ↦ c) by
-    ext i j
-    simp [Matrix.one_apply, Matrix.diagonal_apply]]
-  rw [Matrix.exp_diagonal]
-  have hfun : NormedSpace.exp (fun _ : Fin d ↦ c) = fun _ ↦ Complex.exp c := by
-    ext i
-    rw [Pi.coe_exp, ← Complex.exp_eq_exp_ℂ]
-  rw [hfun, Matrix.diagonal_const_mulVec]
-
 /-- A single holomorphic logarithmic Fourier mode, written using the matrix exponential. -/
 def logarithmicMode (w : ℕ) (A : Matrix (Fin d) (Fin d) ℂ)
     (n : ℤ) (v : Coeff d) (z : ℂ) : Coeff d :=
@@ -87,7 +74,15 @@ theorem logarithmicMode_add_width (w : ℕ) (A : Matrix (Fin d) (Fin d) ℂ)
       Complex.exp (2 * π * Complex.I * (m : ℂ) * z) • logarithmicMode w A n v z := by
   simp only [logarithmicMode, modeExponent_add_width w A n m hw, smul_add, smul_smul]
   rw [Matrix.exp_add_of_commute]
-  · rw [← Matrix.mulVec_mulVec, exp_smul_one_mulVec, Matrix.mulVec_smul]
+  · have hscalar (c : ℂ) :
+        NormedSpace.exp ((algebraMap ℂ (Matrix (Fin d) (Fin d) ℂ)) c) =
+          Complex.exp c • 1 := by
+      calc
+        _ = (algebraMap ℂ (Matrix (Fin d) (Fin d) ℂ)) (NormedSpace.exp c) :=
+          (NormedSpace.algebraMap_exp_comm (𝕂 := ℂ) (𝔸 := Matrix (Fin d) (Fin d) ℂ) c).symm
+        _ = _ := by rw [Algebra.algebraMap_eq_smul_one, ← Complex.exp_eq_exp_ℂ]
+    rw [← Matrix.mulVec_mulVec, ← Algebra.algebraMap_eq_smul_one, hscalar,
+      Matrix.smul_mulVec, Matrix.one_mulVec, Matrix.mulVec_smul]
     congr 2
     ring
   · change (z • modeExponent w A n) * ((z * (2 * π * Complex.I * (m : ℂ))) • 1) =
@@ -125,18 +120,19 @@ theorem normalizedDeriv_logarithmicMode (w : ℕ) (A : Matrix (Fin d) (Fin d) �
   exact mul_ne_zero (mul_ne_zero (by norm_num) (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
     Complex.I_ne_zero
 
-/-- Multiplying one logarithmic mode by the native `E₂` function has the native `q`-expansion.
-
-This is the analytic source of the `-24 σ₁(m)` terms in the coefficient convolution below. -/
-theorem hasSum_E2_smul_logarithmicMode (z : UpperHalfPlane) (w : ℕ)
-    (A : Matrix (Fin d) (Fin d) ℂ) (n : ℤ) (v : Coeff d) :
-    HasSum
-      (fun m : ℕ ↦
-        ((if m = 0 then 1 else -24 * σ 1 m : ℂ) •
-            Complex.exp (2 * (π : ℂ) * Complex.I * (z : ℂ)) ^ m) •
-          logarithmicMode w A n v (z : ℂ))
-      (EisensteinSeries.E2 z • logarithmicMode w A n v (z : ℂ)) :=
-  (EisensteinSeries.hasSum_qExpansion_E2 (z := z)).smul_const _
+private theorem e2Term_smul_logarithmicMode_eq_shifted (z : UpperHalfPlane) (w : ℕ)
+    (A : Matrix (Fin d) (Fin d) ℂ) (n : ℤ) (v : Coeff d) (m : ℕ) (hw : w ≠ 0) :
+    (((if m = 0 then 1 else -24 * σ 1 m : ℂ) •
+        Complex.exp (2 * (π : ℂ) * Complex.I * (z : ℂ)) ^ m) •
+      logarithmicMode w A n v (z : ℂ)) =
+      (if m = 0 then 1 else -24 * σ 1 m : ℂ) •
+        logarithmicMode w A (n + (w * m : ℕ)) v (z : ℂ) := by
+  rw [logarithmicMode_add_width w A n m v (z : ℂ) hw]
+  simp only [smul_smul]
+  congr 2
+  rw [← Complex.exp_mul_natCast]
+  congr 1
+  ring
 
 /-- The native `E₂` product can be indexed directly by shifted logarithmic modes. -/
 theorem hasSum_E2_smul_logarithmicMode_shifted (z : UpperHalfPlane) (w : ℕ)
@@ -145,13 +141,9 @@ theorem hasSum_E2_smul_logarithmicMode_shifted (z : UpperHalfPlane) (w : ℕ)
       (fun m : ℕ ↦ (if m = 0 then 1 else -24 * σ 1 m : ℂ) •
         logarithmicMode w A (n + (w * m : ℕ)) v (z : ℂ))
       (EisensteinSeries.E2 z • logarithmicMode w A n v (z : ℂ)) := by
-  refine HasSum.congr_fun (hasSum_E2_smul_logarithmicMode z w A n v) fun m ↦ ?_
-  rw [logarithmicMode_add_width w A n m v (z : ℂ) hw]
-  simp only [smul_smul]
-  congr 2
-  rw [← Complex.exp_mul_natCast]
-  congr 1
-  ring
+  refine HasSum.congr_fun
+    ((EisensteinSeries.hasSum_qExpansion_E2 (z := z)).smul_const _) fun m ↦ ?_
+  exact (e2Term_smul_logarithmicMode_eq_shifted z w A n v m hw).symm
 
 /-- The actual sum of all logarithmic Fourier modes attached to a coefficient family. -/
 @[expose] def logarithmicSeries (w : ℕ) (A : Matrix (Fin d) (Fin d) ℂ)
@@ -200,12 +192,27 @@ theorem hasSum_E2_smul_logarithmicSeries (z : UpperHalfPlane) (w : ℕ)
     simpa [Function.comp_def, logarithmicSeries] using hsummable.hasSum
   have hraw := (EisensteinSeries.hasSum_qExpansion_E2 (z := z)).smul hseries hprod
   refine HasSum.congr_fun hraw fun p ↦ ?_
-  rw [logarithmicMode_add_width w A p.2 p.1 (a p.2) (z : ℂ) hw]
-  simp only [smul_smul]
-  congr 2
-  rw [← Complex.exp_mul_natCast]
-  congr 1
-  ring
+  exact (e2Term_smul_logarithmicMode_eq_shifted z w A p.2 (a p.2) p.1 hw).symm
+
+private theorem summable_E2_prod_logarithmicMode {U : Set ℂ} (w : ℕ)
+    (A : Matrix (Fin d) (Fin d) ℂ) (a : ℤ → Coeff d)
+    (u : ℤ → ℝ) (hu : Summable u)
+    (hbound : ∀ n z, z ∈ U → ‖logarithmicMode w A n (a n) z‖ ≤ u n)
+    (z : UpperHalfPlane) (hz : (z : ℂ) ∈ U) :
+    Summable fun p : ℕ × ℤ ↦
+      (((if p.1 = 0 then 1 else -24 * σ 1 p.1 : ℂ) •
+          Complex.exp (2 * (π : ℂ) * Complex.I * (z : ℂ)) ^ p.1) •
+        logarithmicMode w A p.2 (a p.2) (z : ℂ)) := by
+  have he : Summable fun m : ℕ ↦
+      (if m = 0 then 1 else -24 * σ 1 m : ℂ) •
+        Complex.exp (2 * (π : ℂ) * Complex.I * (z : ℂ)) ^ m := by
+    simpa [Function.Periodic.qParam] using
+      (EisensteinSeries.hasSum_qExpansion_E2 (z := z)).summable
+  have hm : Summable fun n : ℤ ↦ logarithmicMode w A n (a n) (z : ℂ) :=
+    hu.of_norm_bounded fun n ↦ hbound n z hz
+  apply Summable.of_norm_bounded
+    (he.norm.mul_of_nonneg hm.norm (fun _ ↦ norm_nonneg _) fun _ ↦ norm_nonneg _)
+  exact fun p ↦ norm_smul_le _ _
 
 /-- Termwise normalized differentiation of a normally convergent logarithmic Laurent expansion.
 
@@ -253,20 +260,9 @@ theorem componentwiseSerreDerivative_logarithmicSeries_eq {U : Set ℂ} (hU : Is
       (-(k : ℂ) / 12) • ∑' p : ℕ × ℤ,
         (if p.1 = 0 then 1 else -24 * σ 1 p.1 : ℂ) •
           logarithmicMode w A (p.2 + (w * p.1 : ℕ)) (a p.2) (z : ℂ) := by
-  let e : ℕ → ℂ := fun m ↦ (if m = 0 then 1 else -24 * σ 1 m : ℂ) •
-    Complex.exp (2 * (π : ℂ) * Complex.I * (z : ℂ)) ^ m
-  have he : Summable e := by
-    simpa [e, Function.Periodic.qParam] using
-      (EisensteinSeries.hasSum_qExpansion_E2 (z := z)).summable
-  have hm : Summable fun n : ℤ ↦ logarithmicMode w A n (a n) (z : ℂ) :=
-    hu.of_norm_bounded fun n ↦ hbound n z hz
-  have hprod : Summable fun p : ℕ × ℤ ↦ e p.1 •
-      logarithmicMode w A p.2 (a p.2) (z : ℂ) := by
-    apply Summable.of_norm_bounded
-      (he.norm.mul_of_nonneg hm.norm (fun _ ↦ norm_nonneg _) fun _ ↦ norm_nonneg _)
-    exact fun p ↦ norm_smul_le _ _
+  have hprod := summable_E2_prod_logarithmicMode w A a u hu hbound z hz
   have hD := hasSum_normalizedDeriv_logarithmicSeries hU w A a u hu hbound hz
-  have hE := hasSum_E2_smul_logarithmicSeries z w A a hw (by simpa [e] using hprod)
+  have hE := hasSum_E2_smul_logarithmicSeries z w A a hw hprod
   rw [hD.tsum_eq, hE.tsum_eq]
   have hdiff : DifferentiableAt ℂ (logarithmicSeries w A a) (z : ℂ) :=
     (Complex.differentiableOn_tsum_of_summable_norm hu
@@ -812,20 +808,9 @@ theorem componentwiseSerreDerivative_logarithmicSeries_eq_serreCoefficientSeries
     (hw : 0 < w) :
     componentwiseSerreDerivative k (fun τ ↦ logarithmicSeries w A a (τ : ℂ)) z =
       serreCoefficientSeries (d := d) w A k n₀ a (z : ℂ) := by
-  let e : ℕ → ℂ := fun m ↦ (if m = 0 then 1 else -24 * sigma 1 m : ℂ) •
-    Complex.exp (2 * (π : ℂ) * Complex.I * (z : ℂ)) ^ m
-  have he : Summable e := by
-    simpa [e, Function.Periodic.qParam] using
-      (EisensteinSeries.hasSum_qExpansion_E2 (z := z)).summable
-  have hm : Summable fun n : ℤ ↦ logarithmicMode w A n (a n) (z : ℂ) :=
-    hu.of_norm_bounded fun n ↦ hbound n z hz
-  have hprod : Summable fun p : ℕ × ℤ ↦ e p.1 •
-      logarithmicMode w A p.2 (a p.2) (z : ℂ) := by
-    apply Summable.of_norm_bounded
-      (he.norm.mul_of_nonneg hm.norm (fun _ ↦ norm_nonneg _) fun _ ↦ norm_nonneg _)
-    exact fun p ↦ norm_smul_le _ _
+  have hprod := summable_E2_prod_logarithmicMode w A a u hu hbound z hz
   have hD := hasSum_normalizedDeriv_logarithmicSeries hU w A a u hu hbound hz
-  have hE := hasSum_E2_smul_logarithmicSeries z w A a hw.ne' (by simpa [e] using hprod)
+  have hE := hasSum_E2_smul_logarithmicSeries z w A a hw.ne' hprod
   have hE' : HasSum (shiftedE2ModeTerm w A a (z : ℂ))
       (EisensteinSeries.E2 z • logarithmicSeries w A a (z : ℂ)) := by
     change HasSum
