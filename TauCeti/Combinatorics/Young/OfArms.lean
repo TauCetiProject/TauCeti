@@ -46,61 +46,44 @@ namespace YoungDiagram
 
 /-! ### The symmetric diagram with given arms -/
 
-/-- The number of elements of the finite set `T` of naturals that are at least `e`. -/
-private def armCount (T : Finset ℕ) (e : ℕ) : ℕ :=
-  #{t ∈ T | e ≤ t}
-
-/-- If every element of `T` is below `e`, then `armCount T e = 0`. -/
-private theorem armCount_eq_zero {T : Finset ℕ} {e : ℕ} (h : ∀ t ∈ T, t < e) :
-    armCount T e = 0 := by
-  rw [armCount, card_eq_zero, filter_eq_empty_iff]
-  exact fun t ht ↦ Nat.not_le.mpr (h t ht)
-
 /-- The symmetric Young diagram with Frobenius coordinates `(T | T)`: its diagonal hooks have arm
 and leg lengths the elements of `T`. A cell `(i, j)` belongs to it when
 `min i j < #{t ∈ T | |i - j| ≤ t}`. -/
 def ofArms (T : Finset ℕ) : YoungDiagram where
   cells := {c ∈ range (#T + T.sup id + 1) ×ˢ range (#T + T.sup id + 1) |
-    min c.1 c.2 < armCount T (max c.1 c.2 - min c.1 c.2)}
+    min c.1 c.2 < #{t ∈ T | max c.1 c.2 - min c.1 c.2 ≤ t}}
   isLowerSet a b hba ha := by
     rw [mem_coe, mem_filter, mem_product, mem_range, mem_range] at ha ⊢
     obtain ⟨hb1, hb2⟩ := Prod.mk_le_mk.mp hba
-    unfold armCount at ha ⊢
     have := card_filter_le_le_card_filter_le_add T
       (max a.1 a.2 - min a.1 a.2) (max b.1 b.2 - min b.1 b.2)
     omega
 
-private theorem mem_ofArms_iff {T : Finset ℕ} {c : ℕ × ℕ} :
-    c ∈ ofArms T ↔ min c.1 c.2 < armCount T (max c.1 c.2 - min c.1 c.2) := by
-  rw [← mem_cells]
-  simp only [ofArms, mem_filter, mem_product, mem_range]
-  refine ⟨And.right, fun h ↦ ⟨?_, h⟩⟩
-  have h1 : armCount T (max c.1 c.2 - min c.1 c.2) ≤ #T := card_filter_le _ _
-  obtain ⟨t, ht, hdt⟩ : ∃ t ∈ T, max c.1 c.2 - min c.1 c.2 ≤ t := by
-    by_contra hne
-    simp only [not_exists, not_and, not_le] at hne
-    rw [armCount_eq_zero hne] at h
-    omega
-  have := le_sup (f := id) ht
-  rw [id] at this
-  omega
-
 /-- A cell `(i, j)` lies in the symmetric diagram with Frobenius coordinates `(T | T)` exactly
 when `min i j` is less than the number of elements of `T` that are at least `|i - j|`. -/
 theorem mem_ofArms {T : Finset ℕ} {c : ℕ × ℕ} :
-    c ∈ ofArms T ↔ min c.1 c.2 < #{t ∈ T | max c.1 c.2 - min c.1 c.2 ≤ t} :=
-  mem_ofArms_iff
+    c ∈ ofArms T ↔ min c.1 c.2 < #{t ∈ T | max c.1 c.2 - min c.1 c.2 ≤ t} := by
+  rw [← mem_cells]
+  simp only [ofArms, mem_filter, mem_product, mem_range]
+  refine ⟨And.right, fun h ↦ ⟨?_, h⟩⟩
+  have h1 : #{t ∈ T | max c.1 c.2 - min c.1 c.2 ≤ t} ≤ #T := card_filter_le _ _
+  obtain ⟨t, ht⟩ := card_pos.mp (Nat.zero_le _ |>.trans_lt h)
+  obtain ⟨ht, hdt⟩ := mem_filter.mp ht
+  have := le_sup (f := id) ht
+  rw [id] at this
+  omega
 
 /-- The diagram `ofArms T` is symmetric. -/
 @[simp]
 theorem transpose_ofArms (T : Finset ℕ) : (ofArms T).transpose = ofArms T :=
   SetLike.ext fun c ↦ by
-    rw [mem_transpose, mem_ofArms_iff, mem_ofArms_iff, Prod.fst_swap, Prod.snd_swap, min_comm,
+    rw [mem_transpose, mem_ofArms, mem_ofArms, Prod.fst_swap, Prod.snd_swap, min_comm,
       max_comm]
 
 private theorem mem_ofArms_add {T : Finset ℕ} {i e : ℕ} :
-    (i, i + e) ∈ ofArms T ↔ i < armCount T e := by
-  rw [mem_ofArms_iff, show min i (i + e) = i by omega, show max i (i + e) - i = e by omega]
+    (i, i + e) ∈ ofArms T ↔ i < #{t ∈ T | e ≤ t} := by
+  rw [mem_ofArms, min_eq_left (Nat.le_add_right i e), max_eq_right (Nat.le_add_right i e),
+    Nat.add_sub_cancel_left]
 
 /-- The map `T ↦ ofArms T` is injective. -/
 theorem ofArms_injective : Function.Injective ofArms := by
@@ -108,16 +91,13 @@ theorem ofArms_injective : Function.Injective ofArms := by
   apply eq_of_forall_card_filter_le_eq
   intro e
   exact eq_of_forall_lt_iff fun i ↦ by
-    have hcount : i < armCount T e ↔ i < armCount T' e := by
-      rw [← mem_ofArms_add, ← mem_ofArms_add, h]
-    simpa only [armCount] using hcount
+    rw [← mem_ofArms_add, ← mem_ofArms_add, h]
 
 /-- The symmetric diagram with no diagonal arms is empty. -/
 @[simp]
 theorem ofArms_empty : ofArms ∅ = ⊥ :=
   SetLike.ext fun c ↦ by
-    rw [mem_ofArms_iff, armCount_eq_zero fun _ h ↦ absurd h (notMem_empty _)]
-    simp [notMem_bot]
+    simp [mem_ofArms, notMem_bot]
 
 /-- Two symmetric diagrams `ofArms T` and `ofArms T'` are equal exactly when `T = T'`. -/
 @[simp]
@@ -141,7 +121,7 @@ theorem ofArms_toFinset_map_fst_frobeniusCoordinates {μ : YoungDiagram} (hμ : 
   have key (i e : ℕ) :
       (i, i + e) ∈ ofArms (μ.frobeniusCoordinates.map Prod.fst).toFinset ↔ (i, i + e) ∈ μ := by
     rw [toFinset_map_fst_frobeniusCoordinates, ← frobeniusArms_eq_image_armLength,
-      mem_ofArms_add, armCount, μ.mk_add_mem_iff_lt_card_filter_frobeniusArms]
+      mem_ofArms_add, μ.mk_add_mem_iff_lt_card_filter_frobeniusArms]
   refine SetLike.ext fun ⟨i, j⟩ ↦ ?_
   rcases le_total i j with h | h
   · obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le h
