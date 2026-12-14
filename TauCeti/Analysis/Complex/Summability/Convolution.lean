@@ -72,6 +72,11 @@ theorem minor_def (a : ℕ → ℂ) (n : ℕ) : minor a n = a (n + 1) / n ! := (
 theorem minor_zero (a : ℕ → ℂ) : minor a 0 = a 1 := by
   rw [minor_def, Nat.factorial_zero, Nat.cast_one, div_one]
 
+private theorem minor_cauchyProduct_zero (a b : ℕ → ℂ) :
+    minor (fun m ↦ ∑ i ∈ range (m + 1), a i * b (m - i)) 0 =
+      a 0 * minor b 0 + b 0 * minor a 0 := by
+  simp [sum_range_succ, mul_comm]
+
 /-- The minor of the Cauchy product of `a` and `b` at a positive index: the two terms with the
 constant coefficients `a 0` and `b 0`, and the convolution of the minors of `a` and `b`. -/
 private theorem minor_cauchyProduct_succ (a b : ℕ → ℂ) (n : ℕ) :
@@ -208,21 +213,23 @@ theorem hasSum_minor_mul {a b : ℕ → ℂ} {ϕ ψ : ℂ → ℂ} {R : ℝ}
         (a 0 * ψ ξ + b 0 * ϕ ξ + borelConv ϕ ψ ξ) := by
   intro ξ hξ
   have h₁ := ((hψ ξ hξ).mul_left (a 0)).add ((hϕ ξ hξ).mul_left (b 0))
-  -- The convolution series starts at `ξ ^ 1`: shift it by one index.
-  have h₂ := (hasSum_nat_add_iff (f := fun m : ℕ ↦ if m = 0 then 0 else
-      (∑ pq ∈ antidiagonal (m - 1), minor a pq.1 * minor b pq.2 * (pq.1 ! * pq.2 !)) /
-        ((m - 1 : ℕ) + 1)! * ξ ^ (m - 1 + 1)) 1).1
-    (by simpa using hasSum_borelConv_antidiagonal hϕ hψ hξ)
-  simp only [range_one, sum_singleton, ite_true, add_zero] at h₂
+  -- Insert a zero constant term so the coefficient indexed by n multiplies ξ ^ (n + 1).
+  let shifted : ℕ → ℂ
+    | 0 => 0
+    | n + 1 => (∑ pq ∈ antidiagonal n, minor a pq.1 * minor b pq.2 * (pq.1 ! * pq.2 !)) /
+        (n + 1)! * ξ ^ (n + 1)
+  have h₂ : HasSum shifted (borelConv ϕ ψ ξ) := by
+    -- The tail reduces definitionally to the antidiagonal series, and the initial sum is zero.
+    have h := (hasSum_nat_add_iff (f := shifted) 1).1
+      (hasSum_borelConv_antidiagonal hϕ hψ hξ)
+    simpa only [range_one, sum_singleton, shifted, add_zero] using h
   convert h₁.add h₂ using 1
   funext m
   rcases m with _ | n
-  · simp only [sum_range_succ, tsub_self, minor_def, zero_add, range_one, sum_singleton,
-      tsub_zero, Nat.factorial_zero, Nat.cast_one, div_one, pow_zero, mul_one, ↓reduceIte, add_zero,
-      add_right_inj]
-    ring
+  · rw [minor_cauchyProduct_zero]
+    simp only [shifted, add_zero, pow_zero, mul_one]
   · rw [minor_cauchyProduct_succ]
-    simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, Nat.add_sub_cancel]
+    dsimp only [shifted]
     ring
 
 end TauCeti
