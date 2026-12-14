@@ -291,8 +291,7 @@ theorem isProbabilityMeasure (he : IsNormalizedExcursion e P) : IsProbabilityMea
       le_antisymm ((Measure.restrict_apply_le _ _).trans_eq (measure_singleton _)) zero_le
     simp only [Measure.dirac_apply_of_mem (mem_singleton _)] at hc
     exact one_ne_zero (hc.trans (withDensity_absolutelyContinuous _ _ h0))
-  rw [Measure.map_apply_of_aemeasurable hmeas MeasurableSet.univ, preimage_univ] at hmass
-  exact ⟨hmass⟩
+  exact (Measure.isProbabilityMeasure_map_iff hmeas).1 ⟨hmass⟩
 
 /-- **Uniqueness of the law of the normalized excursion**: two almost everywhere measurable
 normalized excursions have the same law on `C(I, ℝ)`. The evaluations at the times of `(0, 1)`

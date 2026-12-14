@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import TauCeti.Topology.CompactOpen
-import Mathlib.Probability.Process.FiniteDimensionalLaws
+import TauCeti.MeasureTheory.Constructions.Projective
 
 /-!
 # Laws on spaces of continuous maps
@@ -114,30 +114,22 @@ theorem continuousMap_measure_ext_of_dense
       ← BorelSpace.measurable_eq, ← iSup_subtype'' D]
     simp [r, MeasurableSpace.pi, MeasurableSpace.comap_iSup, MeasurableSpace.comap_comp,
       Function.comp_def]
-  -- The laws of the restrictions to `D` have the same finite-dimensional laws.
-  have hJ : ∀ J : Finset D,
-      μ.map (fun γ : C(T, E) ↦ J.restrict (fun d : D ↦ γ d)) =
-        ν.map (fun γ : C(T, E) ↦ J.restrict (fun d : D ↦ γ d)) := by
-    intro J
-    let J' : Finset T := J.map (Function.Embedding.subtype _)
-    have hJ' : ↑J' ⊆ D := by
-      intro x hx
-      obtain ⟨d, -, rfl⟩ := Finset.mem_map.1 hx
-      exact d.property
-    let e : (J' → E) → (J → E) := fun f j ↦ f ⟨j.val.val, Finset.mem_map_of_mem _ j.property⟩
-    have he : Measurable e := Measurable.of_eval fun j ↦ measurable_pi_apply _
-    have hc : (fun γ : C(T, E) ↦ J.restrict (fun d : D ↦ γ d)) =
-        e ∘ fun γ : C(T, E) ↦ J'.restrict (γ : T → E) := by
-      funext γ j
-      simp [e]
-    have hres := ContinuousMap.measurable_finsetRestrict (Y := E) J'
-    rw [hc, ← Measure.map_map he hres, h J' hJ', Measure.map_map he hres]
-  have hμ := ProbabilityTheory.isProjectiveLimit_map (P := μ) (X := fun (d : D) γ ↦ γ d)
-    hr.aemeasurable
-  have hν := ProbabilityTheory.isProjectiveLimit_map (P := ν) (X := fun (d : D) γ ↦ γ d)
-    hr.aemeasurable
-  simp_rw [hJ] at hμ
-  have heq := hμ.unique hν
+  -- Both restricted laws are projective limits of the finite-dimensional laws of `ν` at
+  -- the finite sets of times inside `D`.
+  let P : ∀ J : Finset T, Measure (J → E) := fun J ↦
+    ν.map fun γ : C(T, E) ↦ J.restrict (γ : T → E)
+  have hlim (ρ : Measure C(T, E)) (hρ : ∀ J : Finset T, ↑J ⊆ D →
+      ρ.map (fun γ : C(T, E) ↦ J.restrict (γ : T → E)) = P J) :
+      IsProjectiveLimit (ρ.map r)
+        ((⟨Subtype.val, Subtype.val_injective⟩ : D ↪ T).reindexFamily (X := fun _ ↦ E) P) := by
+    refine (Set.isProjectiveLimit_reindexFamily_iff (X := fun _ ↦ E) D P (ρ.map r)).2
+      fun J hJ ↦ ?_
+    rw [Measure.map_map (by fun_prop) hr]
+    exact hρ J hJ
+  -- Instance search cannot recover the constant fiber `fun _ ↦ E`, so supply finiteness.
+  have := Function.Embedding.reindexFamily.instIsFiniteMeasure
+    (X := fun _ ↦ E) (⟨Subtype.val, Subtype.val_injective⟩ : D ↪ T) P
+  have heq := (hlim μ h).unique (hlim ν fun _ _ ↦ rfl)
   ext A hA
   rw [hm, MeasurableSpace.measurableSet_comap] at hA
   obtain ⟨B, hB, rfl⟩ := hA
