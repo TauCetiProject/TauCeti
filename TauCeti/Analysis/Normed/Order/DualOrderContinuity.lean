@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Order.PositiveLinearMap
+public import TauCeti.Analysis.Normed.Order.Lattice
 import TauCeti.Algebra.Order.Module.Disjoint
 import TauCeti.Topology.Order.PointwiseLimit
 import TauCeti.Topology.Order.Squeeze
@@ -36,6 +36,8 @@ open Filter Topology Finset Set
 
 namespace TauCeti
 
+universe v
+
 variable (E : Type*) [NormedAddCommGroup E] [Lattice E] [NormedSpace ℝ E]
 
 /-- Every decreasing weak-star null sequence of positive functionals is norm null.
@@ -45,6 +47,14 @@ abbrev HasSequentiallyOrderContinuousDualNorm : Prop :=
     (∀ n x, 0 ≤ x → f (n + 1) x ≤ f n x) →
     (∀ x, 0 ≤ x → Tendsto (fun n ↦ f n x) atTop (𝓝 0)) →
     Tendsto (fun n ↦ ‖f n‖) atTop (𝓝 0)
+
+/-- Every decreasing net of positive functionals with infimum zero is norm null.
+The dual order and the infimum are expressed by evaluations on nonnegative vectors. -/
+abbrev HasOrderContinuousDualNorm : Prop :=
+  ∀ {ι : Type v} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] (f : ι → StrongDual ℝ E),
+    (∀ i, Monotone (f i)) → (∀ x, 0 ≤ x → Antitone (fun i => f i x)) →
+    (∀ g : StrongDual ℝ E, Monotone g → (∀ i x, 0 ≤ x → g x ≤ f i x) → g = 0) →
+    Tendsto (fun i => ‖f i‖) atTop (𝓝 0)
 
 /-- Every pairwise-disjoint positive sequence from the unit ball is weakly null. -/
 abbrev HasWeaklyNullBoundedDisjointPositiveSequences : Prop :=
@@ -258,14 +268,10 @@ private theorem exists_small_dual_tail_of_hasSequentiallyOrderContinuousDualNorm
   exact (not_lt_of_ge (hlarge (i n))) hn
 
 omit [PosSMulMono ℝ E] in
-/-- Sequential order continuity of the dual norm implies order continuity for decreasing nets.
-The hypothesis on lower bounds expresses that zero is the infimum in the dual order. -/
-theorem tendsto_norm_zero_of_hasSequentiallyOrderContinuousDualNorm
-    (hseq : HasSequentiallyOrderContinuousDualNorm E)
-    {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] (f : ι → StrongDual ℝ E)
-    (hpos : ∀ i, Monotone (f i)) (hanti : ∀ x, 0 ≤ x → Antitone (fun i => f i x))
-    (hinf : ∀ g : StrongDual ℝ E, Monotone g → (∀ i x, 0 ≤ x → g x ≤ f i x) → g = 0) :
-    Tendsto (fun i => ‖f i‖) atTop (𝓝 0) := by
+/-- Sequential order continuity of the dual norm implies order continuity for decreasing nets. -/
+theorem hasOrderContinuousDualNorm_of_hasSequentiallyOrderContinuousDualNorm
+    (hseq : HasSequentiallyOrderContinuousDualNorm E) : HasOrderContinuousDualNorm.{v} E := by
+  intro ι _ _ _ f hpos hanti hinf
   have hc : Cauchy (Filter.map f atTop) := by
     refine Metric.cauchy_iff.2 ⟨inferInstance, fun ε hε => ?_⟩
     obtain ⟨i, hi⟩ :=
@@ -289,14 +295,10 @@ theorem tendsto_norm_zero_of_hasSequentiallyOrderContinuousDualNorm
 
 /-- Weak nullity of norm-bounded disjoint positive sequences implies order continuity of the
 dual norm for decreasing nets. -/
-theorem tendsto_norm_zero_of_hasWeaklyNullBoundedDisjointPositiveSequences [CompleteSpace E]
-    (hW : HasWeaklyNullBoundedDisjointPositiveSequences E)
-    {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] (f : ι → StrongDual ℝ E)
-    (hpos : ∀ i, Monotone (f i)) (hanti : ∀ x, 0 ≤ x → Antitone (fun i => f i x))
-    (hinf : ∀ g : StrongDual ℝ E, Monotone g → (∀ i x, 0 ≤ x → g x ≤ f i x) → g = 0) :
-    Tendsto (fun i => ‖f i‖) atTop (𝓝 0) :=
-  tendsto_norm_zero_of_hasSequentiallyOrderContinuousDualNorm
+theorem hasOrderContinuousDualNorm_of_hasWeaklyNullBoundedDisjointPositiveSequences
+    [CompleteSpace E] (hW : HasWeaklyNullBoundedDisjointPositiveSequences E) :
+    HasOrderContinuousDualNorm.{v} E :=
+  hasOrderContinuousDualNorm_of_hasSequentiallyOrderContinuousDualNorm
     (hasSequentiallyOrderContinuousDualNorm_of_hasWeaklyNullBoundedDisjointPositiveSequences hW)
-    f hpos hanti hinf
 
 end TauCeti
