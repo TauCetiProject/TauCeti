@@ -343,8 +343,7 @@ theorem abs_deriv_le_kelloggTsan {α A₀ A₁ : ℝ} {a b f : ℝ → ℝ} (hα
       (∀ x ∈ Icc (0 : ℝ) 1, |g x| ≤ C) ∧
         ∀ x ∈ Ioo (0 : ℝ) 1, HasDerivAt g (deriv g x) x ∧ |deriv g x| ≤ C := by
     obtain ⟨C₁, hC₁⟩ := isCompact_Icc.exists_bound_of_continuousOn hg.continuousOn
-    obtain ⟨C₂, hC₂⟩ := hg.exists_norm_fderiv_le_of_isCompact (uniqueDiffOn_Icc zero_lt_one)
-      le_rfl isCompact_Icc
+    obtain ⟨C₂, hC₂⟩ := hg.exists_norm_fderiv_le_of_isCompact le_rfl isCompact_Icc
     refine ⟨max (max C₁ C₂) 0, le_max_right _ _, fun x hx ↦ ?_, fun x hx ↦ ⟨?_, ?_⟩⟩
     · exact (hC₁ x hx).trans ((le_max_left _ _).trans (le_max_left _ _))
     · exact ((hg.contDiffAt (Icc_mem_nhds hx.1 hx.2)).differentiableAt one_ne_zero).hasDerivAt

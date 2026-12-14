@@ -43,8 +43,8 @@ notions agree.
   differentiability `s` of a `C¹` map on `s ∩ O`, for `O` open, is continuous on `s ∩ O`.
 * `ContDiffOn.exists_eventually_norm_fderiv_le`: a `C¹` map on a set of unique differentiability
   `s` has a locally bounded derivative at the interior points of `s`.
-* `ContDiffOn.exists_norm_fderiv_le_of_isCompact`: a `C¹` map on a compact set of unique
-  differentiability `s` has a bounded derivative at the interior points of `s`.
+* `ContDiffOn.exists_norm_fderiv_le_of_isCompact`: a `C¹` map on a compact set `s`
+  has a bounded derivative at the interior points of `s`.
 * `HasStrictFDerivAt.continuousAt_of_eventually_hasFDerivAt`: a derivative field that is the
   strict derivative at `x` is continuous at `x`.
 * `TauCeti.contDiff_one_of_forall_hasStrictFDerivAt`: a map that is strictly differentiable at
@@ -121,15 +121,31 @@ theorem ContDiffOn.exists_eventually_norm_fderiv_le (hf : ContDiffOn 𝕜 n f s)
   rw [← fderivWithin_of_mem_nhds hsy]
   exact hy.le
 
-/-- A map `C^n` (`1 ≤ n`) on a compact set of unique differentiability `s` has a bounded
-derivative at the interior points of `s`. -/
+/-- A map `C^n` (`1 ≤ n`) on a compact set `s` has a bounded derivative at the interior
+points of `s`. -/
 theorem ContDiffOn.exists_norm_fderiv_le_of_isCompact (hf : ContDiffOn 𝕜 n f s)
-    (hs : UniqueDiffOn 𝕜 s) (hn : 1 ≤ n) (hK : IsCompact s) :
+    (hn : 1 ≤ n) (hK : IsCompact s) :
     ∃ B, ∀ y ∈ interior s, ‖fderiv 𝕜 f y‖ ≤ B := by
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn (hf.continuousOn_fderivWithin hs hn)
-  refine ⟨B, fun y hy ↦ ?_⟩
-  rw [← fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 hy)]
-  exact hB y (interior_subset hy)
+  suffices ∃ B, ∀ y ∈ s, y ∈ interior s → ‖fderiv 𝕜 f y‖ ≤ B by
+    obtain ⟨B, hB⟩ := this
+    exact ⟨B, fun y hy ↦ hB y (interior_subset hy) hy⟩
+  refine hK.induction_on (p := fun t ↦ ∃ B, ∀ y ∈ t, y ∈ interior s → ‖fderiv 𝕜 f y‖ ≤ B)
+    ⟨0, by simp⟩ ?_ ?_ ?_
+  · rintro _ _ hst ⟨B, hB⟩
+    exact ⟨B, fun y hy ↦ hB y (hst hy)⟩
+  · rintro _ _ ⟨A, hA⟩ ⟨B, hB⟩
+    refine ⟨max A B, fun y hy hys ↦ ?_⟩
+    exact hy.elim (fun h ↦ le_max_of_le_left (hA y h hys))
+      (fun h ↦ le_max_of_le_right (hB y h hys))
+  · intro x hx
+    obtain ⟨u, hu, _, _, g, hg, hgc⟩ :=
+      (contDiffWithinAt_succ_iff_hasFDerivWithinAt' (n := 0) (by simp)).mp
+        ((hf x hx).of_le (by simpa using hn))
+    rw [Set.insert_eq_of_mem hx] at hu
+    refine ⟨_, Filter.inter_mem hu (hgc.continuousWithinAt.norm.eventually
+      (gt_mem_nhds (lt_add_one _))), ‖g x‖ + 1, fun y hy hys ↦ ?_⟩
+    rw [((hg y hy.1).hasFDerivAt (mem_interior_iff_mem_nhds.mp hys)).fderiv]
+    exact le_of_lt hy.2
 
 /-- **A strict derivative is continuous at its point.** If `f` has derivative `f' x` at every `x`
 near `x₀`, and `f' x₀` is its strict derivative at `x₀`, then `f'` is continuous at `x₀`. -/
