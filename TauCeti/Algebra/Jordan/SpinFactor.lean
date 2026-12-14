@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Jordan.Basic
 public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.Module
@@ -35,13 +37,15 @@ linearly ordered ring and `b u u > 0` for every `u ≠ 0`.
   ring, with the scalar classes `SMulCommClass R` and `IsScalarTower R`.
 * `TauCeti.Jordan.SpinFactor.instNonAssocCommRing`, `TauCeti.Jordan.SpinFactor.instIsCommJordan`:
   for a symmetric form (given as `Fact b.IsSymm`) the spin factor is a commutative Jordan ring.
-* `TauCeti.Jordan.SpinFactor.isFormallyReal`: the spin factor of a positive definite form over a
-  linearly ordered ring is formally real.
+* `TauCeti.Jordan.SpinFactor.isFormallyReal`: the spin factor of a form `b` over a linearly
+  ordered ring is formally real when `b u u > 0` for every `u ≠ 0`.
 * `TauCeti.Jordan.SpinFactor.not_isFormallyReal_of_mul_self_add_eq_zero`: if `s * s + b u u = 0`
   with `s * s ≠ 0`, the spin factor is not formally real. An example applies this to the form
-  `u 0 * v 0 - u 1 * v 1` on `Fin 2 → ℝ`.
+  `u 0 * v 0 - u 1 * v 1` on `Fin 2 → ℝ`, whose spin factor is a commutative Jordan ring.
 * `TauCeti.Jordan.isSpinFactor_of_linearEquiv`: the spin factor of a symmetric real form that a
   linear equivalence `W ≃ₗ[ℝ] (Fin n → ℝ)` carries to the dot product satisfies `IsSpinFactor`.
+* `TauCeti.Jordan.isSpinFactor_dotProductBilin`: the spin factor of the dot product on
+  `Fin n → ℝ` satisfies `IsSpinFactor`.
 
 ## References
 
@@ -200,31 +204,33 @@ instance instIsCommJordan [Fact b.IsSymm] : IsCommJordan (SpinFactor b) where
 
 /-- The scalar component of a sum of squares in the spin factor of a form that is nonnegative
 on the diagonal is nonnegative. -/
-theorem fst_nonneg_of_isSumSq [LinearOrder R] [IsOrderedRing R] (hb : ∀ u, 0 ≤ b u u)
+theorem fst_nonneg_of_isSumSq [LinearOrder R] [IsOrderedRing R] (hb : b.IsNonneg)
     {s : SpinFactor b} (hs : IsSumSq s) : 0 ≤ s.fst := by
   induction hs with
   | zero => exact le_rfl
   | sq_add a _ ih =>
     rw [fst_add, fst_mul]
-    exact add_nonneg (add_nonneg (mul_self_nonneg _) (hb _)) ih
+    exact add_nonneg (add_nonneg (mul_self_nonneg _) (hb.nonneg _)) ih
 
 /-- The spin factor of a positive definite form over a linearly ordered ring is formally real. -/
 theorem isFormallyReal [LinearOrder R] [IsStrictOrderedRing R]
-    (hb : ∀ u, u ≠ 0 → 0 < b u u) : IsFormallyReal (SpinFactor b) := by
+    (hb : (LinearMap.BilinMap.toQuadraticMap b).PosDef) : IsFormallyReal (SpinFactor b) := by
+  have hpos : ∀ u, u ≠ 0 → 0 < b u u := fun u hu ↦ by
+    simpa only [LinearMap.BilinMap.toQuadraticMap_apply] using hb u hu
   have hb' : ∀ u, 0 ≤ b u u := fun u ↦ by
     rcases eq_or_ne u 0 with rfl | hu
     · simp
-    · exact (hb u hu).le
+    · exact (hpos u hu).le
   refine IsFormallyReal.of_eq_zero_of_mul_self_add fun {s a} hs h ↦ ?_
   have h₁ : a.fst * a.fst + b a.snd a.snd + s.fst = 0 := by
     rw [← fst_mul, ← fst_add, h, fst_zero]
   obtain ⟨h₂, -⟩ := (add_eq_zero_iff_of_nonneg
-    (add_nonneg (mul_self_nonneg _) (hb' _)) (fst_nonneg_of_isSumSq hb' hs)).mp h₁
+    (add_nonneg (mul_self_nonneg _) (hb' _)) (fst_nonneg_of_isSumSq ⟨hb'⟩ hs)).mp h₁
   obtain ⟨h₃, h₄⟩ := (add_eq_zero_iff_of_nonneg (mul_self_nonneg _) (hb' _)).mp h₂
   ext
   · exact mul_self_eq_zero.mp h₃
   · by_contra hu
-    exact (hb _ hu).ne' h₄
+    exact (hpos _ hu).ne' h₄
 
 /-- If `s * s + b u u = 0` and `s * s ≠ 0`, the squares of `(s, 0)` and `(0, u)` are nonzero
 with sum zero, so the spin factor of `b` is not formally real. -/
@@ -236,14 +242,19 @@ theorem not_isFormallyReal_of_mul_self_add_eq_zero {s : R} {u : W} (h : s * s + 
   have h₀ := IsFormallyReal.eq_zero_of_add_right (.mul_self _) (.mul_self _) hsum
   exact hs (by simpa using congrArg fst h₀)
 
-/-- The spin factor of the indefinite form `u 0 * v 0 - u 1 * v 1` on `Fin 2 → ℝ` is not
-formally real: the squares of `(1, 0)` and `(0, (0, 1))` are nonzero with sum zero. -/
-example :
-    ¬ IsFormallyReal (SpinFactor ((LinearMap.mul ℝ ℝ).compl₁₂ (LinearMap.proj 0)
-      (LinearMap.proj 0) - (LinearMap.mul ℝ ℝ).compl₁₂ (LinearMap.proj 1)
-        (LinearMap.proj 1) : LinearMap.BilinForm ℝ (Fin 2 → ℝ))) :=
-  not_isFormallyReal_of_mul_self_add_eq_zero (s := 1) (u := Pi.single 1 1) (by simp)
-    (by norm_num)
+/-- The spin factor of the indefinite form `b u v = u 0 * v 0 - u 1 * v 1` on `Fin 2 → ℝ` is a
+commutative Jordan ring and is not formally real: the squares of `(1, 0)` and `(0, (0, 1))` are
+nonzero with sum zero. -/
+example (b : LinearMap.BilinForm ℝ (Fin 2 → ℝ)) (hb : ∀ u v, b u v = u 0 * v 0 - u 1 * v 1) :
+    (∃ _ : Fact b.IsSymm, IsCommJordan (SpinFactor b)) ∧ ¬ IsFormallyReal (SpinFactor b) :=
+  ⟨⟨⟨⟨fun u v ↦ by rw [hb, hb]; ring⟩⟩, inferInstance⟩,
+    not_isFormallyReal_of_mul_self_add_eq_zero (s := 1) (u := Pi.single 1 1) (by simp [hb])
+      (by norm_num)⟩
+
+/-- The dot product on `m → R` is a symmetric bilinear form. -/
+instance fact_isSymm_dotProductBilin {m : Type*} [Fintype m] :
+    Fact (LinearMap.BilinForm.IsSymm (dotProductBilin R R : LinearMap.BilinForm R (m → R))) :=
+  ⟨⟨dotProduct_comm⟩⟩
 
 end SpinFactor
 
@@ -260,9 +271,14 @@ def IsSpinFactor (J : Type*) [NonAssocCommRing J] [Module ℝ J] (n : ℕ) : Pro
 /-- The spin factor of a symmetric bilinear form `b` on `W` is a spin factor `ℝ × ℝⁿ` when a
 linear equivalence `e : W ≃ₗ[ℝ] (Fin n → ℝ)` carries `b` to the dot product. -/
 theorem isSpinFactor_of_linearEquiv {W : Type*} [AddCommGroup W] [Module ℝ W]
-    {b : LinearMap.BilinForm ℝ W} [Fact b.IsSymm] {n : ℕ} (e : W ≃ₗ[ℝ] (Fin n → ℝ))
+    {b : LinearMap.BilinForm ℝ W} [Fact b.IsSymm] {n : ℕ} {e : W ≃ₗ[ℝ] (Fin n → ℝ)}
     (he : ∀ u v, b u v = ∑ i, e u i * e v i) : IsSpinFactor (SpinFactor b) n :=
   ⟨(SpinFactor.toProd b).trans ((LinearEquiv.refl ℝ ℝ).prodCongr e), fun x y ↦ by
     simp [he]⟩
+
+/-- The spin factor of the dot product on `Fin n → ℝ` satisfies `IsSpinFactor`. -/
+theorem isSpinFactor_dotProductBilin (n : ℕ) :
+    IsSpinFactor (SpinFactor (dotProductBilin ℝ ℝ : LinearMap.BilinForm ℝ (Fin n → ℝ))) n :=
+  isSpinFactor_of_linearEquiv (e := LinearEquiv.refl ℝ _) fun u v ↦ by simp [dotProduct]
 
 end TauCeti.Jordan
