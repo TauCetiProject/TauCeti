@@ -10,12 +10,14 @@ public import TauCeti.Statistics.Bayes.LinearGaussianMAP
 public import TauCeti.Statistics.Bayes.Stability
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
 
 /-!
 # Well-posedness for finite data with Gaussian noise
 
-For finite data `y = G u + η` with Gaussian noise `η ~ N(0, Γ)`, the potential is the Gaussian
-potential `Φ(u; y) = ½ ⟪y - G u, Γ⁻¹ (y - G u)⟫`. If the observation map `G` grows at most like
+For finite data `y = G u + η` with Gaussian noise `η ~ N(0, Γ)` and positive definite
+covariance `Γ`, the negative log-likelihood up to an additive constant is
+`Φ(u; y) = ½ ⟪y - G u, Γ⁻¹ (y - G u)⟫`. If the observation map `G` grows at most like
 `exp(ε ‖u‖² + M(ε))` for every `ε > 0` and is Lipschitz on bounded sets, then the potential is
 nonnegative (a lower bound with `M = 0`), bounded on bounded sets, Lipschitz in `u` on bounded
 sets, and Lipschitz in the data with constant `exp(ε ‖u‖² + C(ε, r))`. With a Gaussian prior,
@@ -24,16 +26,18 @@ probability measure for every datum and depends locally Lipschitz continuously o
 Hellinger distance.
 
 The bounds rest on the identity `⟪a, T a⟫ - ⟪b, T b⟫ = ⟪a - b, T a⟫ + ⟪b, T (a - b)⟫` for the
-linear map `T` of `Γ⁻¹` on the data space; nothing about `Γ` beyond positive semidefiniteness,
-which makes the potential nonnegative, is used.
+linear map `T` of `Γ⁻¹` on the data space. The bounds also hold for positive semidefinite
+`Γ`. For singular `Γ`, Lean's matrix inverse is zero, so the formal potential vanishes and the
+normalized measure is the prior. It need not be the conditional law given the data.
 
 ## Main results
 
-* `TauCeti.gaussianPotential_assumptions`: the lower bound, the bound on bounded sets, the
+* `Matrix.gaussianPotential_assumptions`: the lower bound, the bound on bounded sets, the
   Lipschitz bound in `u` and the Lipschitz bound in the data for the Gaussian potential.
-* `TauCeti.bayesPosterior_gaussian_wellPosed`: for a Gaussian prior on a separable Banach space,
-  every posterior is a probability measure, and the posterior depends locally Lipschitz
-  continuously on the data in the squared Hellinger distance.
+* `MeasureTheory.Measure.bayesPosterior_gaussian_wellPosed`: for a Gaussian prior on a
+  separable Banach space, the normalized measure is a probability measure and its squared
+  Hellinger distance between two data points is bounded locally by their squared distance
+  times a constant.
 
 ## References
 
@@ -46,25 +50,9 @@ public section
 open MeasureTheory ProbabilityTheory
 open scoped RealInnerProductSpace
 
-namespace TauCeti
+open TauCeti
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
-
-/-- The difference of the quadratic forms of a bounded linear map `T` at `a` and at `b`:
-`|⟪a, T a⟫ - ⟪b, T b⟫| ≤ c ‖a - b‖ (‖a‖ + ‖b‖)` when `‖T v‖ ≤ c ‖v‖`. -/
-private theorem abs_inner_sub_inner_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {T : E →ₗ[ℝ] E} {c : ℝ} (hT : ∀ v, ‖T v‖ ≤ c * ‖v‖) (a b : E) :
-    |⟪a, T a⟫ - ⟪b, T b⟫| ≤ c * ‖a - b‖ * (‖a‖ + ‖b‖) := by
-  have h : ⟪a, T a⟫ - ⟪b, T b⟫ = ⟪a - b, T a⟫ + ⟪b, T (a - b)⟫ := by
-    rw [map_sub, inner_sub_left, inner_sub_right]
-    ring
-  rw [h]
-  refine (abs_add_le _ _).trans ?_
-  have h₁ := (abs_real_inner_le_norm (a - b) (T a)).trans
-    (mul_le_mul_of_nonneg_left (hT a) (norm_nonneg _))
-  have h₂ := (abs_real_inner_le_norm b (T (a - b))).trans
-    (mul_le_mul_of_nonneg_left (hT (a - b)) (norm_nonneg _))
-  linarith
 
 /-- The Gaussian potential is half a bounded quadratic form of the residual `y - G u`: for some
 `c ≥ 0`, `2 Φ(u; y) ≤ c ‖y - G u‖²` and
@@ -78,20 +66,22 @@ private theorem exists_gaussianPotential_bounds {X : Type*} (Γ : Matrix κ κ �
   obtain ⟨c, hc0, hc⟩ : ∃ c, 0 ≤ c ∧ ∀ v, ‖T v‖ ≤ c * ‖v‖ :=
     ⟨_, norm_nonneg _, fun v ↦ by simpa using (LinearMap.toContinuousLinearMap T).le_opNorm v⟩
   refine ⟨c, hc0, fun u y ↦ ?_, fun u₁ u₂ y₁ y₂ ↦ ?_⟩
-  · have h := (le_abs_self _).trans ((abs_real_inner_le_norm (y - G u) (T (y - G u))).trans
-      (mul_le_mul_of_nonneg_left (hc _) (norm_nonneg _)))
+  · have h := (real_inner_le_norm (y - G u) (T (y - G u))).trans
+      (mul_le_mul_of_nonneg_left (hc _) (norm_nonneg _))
     rw [gaussianPotential_def]
     nlinarith
-  · have h := abs_inner_sub_inner_le hc (y₁ - G u₁) (y₂ - G u₂)
+  · have h := T.norm_inner_map_sub_inner_map_le hc (y₁ - G u₁) (y₂ - G u₂)
+    rw [Real.norm_eq_abs] at h
     rw [gaussianPotential_def, gaussianPotential_def, ← sub_div, abs_div, abs_two]
     linarith
 
 /-- **The conditions for the Gaussian potential** (Stuart, Lemma 2.8). If the observation map `G`
 satisfies `‖G u‖ ≤ exp(ε ‖u‖² + M(ε))` for every `ε > 0` and is Lipschitz on bounded sets, then
-the Gaussian potential of a positive semidefinite noise covariance `Γ` satisfies the lower bound
+the formal potential for positive semidefinite `Γ` satisfies the lower bound
 `Φ(u; y) ≥ M - ε ‖u‖²` (with `M = 0`), is bounded on bounded sets, is Lipschitz in `u` on bounded
-sets, and is Lipschitz in the data `y` with constant `exp(ε ‖u‖² + C)` for data in a ball. -/
-theorem gaussianPotential_assumptions {X : Type*} [SeminormedAddCommGroup X]
+sets, and is Lipschitz in the data `y` with constant `exp(ε ‖u‖² + C)` for data in a ball.
+For positive definite `Γ` this is the potential of the Gaussian noise model. -/
+theorem Matrix.gaussianPotential_assumptions {X : Type*} [SeminormedAddCommGroup X]
     (Γ : Matrix κ κ ℝ) (hΓ : Γ.PosSemidef) (G : X → EuclideanSpace ℝ κ)
     (hG₁ : ∀ ε > 0, ∃ M, ∀ u, ‖G u‖ ≤ Real.exp (ε * ‖u‖ ^ 2 + M))
     (hG₂ : ∀ r > 0, ∃ K, ∀ u₁ u₂, ‖u₁‖ < r → ‖u₂‖ < r → ‖G u₁ - G u₂‖ ≤ K * ‖u₁ - u₂‖) :
@@ -119,7 +109,7 @@ theorem gaussianPotential_assumptions {X : Type*} [SeminormedAddCommGroup X]
   · obtain ⟨K, hK⟩ := hG₂ r hr
     refine ⟨c * K * (r + Real.exp (r ^ 2 + M₁)), fun u₁ u₂ y hu₁ hu₂ hy ↦ ?_⟩
     have h := hq u₁ u₂ y y
-    rw [show y - G u₁ - (y - G u₂) = -(G u₁ - G u₂) by abel, norm_neg] at h
+    rw [sub_sub_sub_cancel_left, norm_sub_rev (G u₂) (G u₁)] at h
     have ha := (norm_sub_le y (G u₁)).trans (add_le_add hy.le (hB r u₁ hu₁))
     have hb := (norm_sub_le y (G u₂)).trans (add_le_add hy.le (hB r u₂ hu₂))
     have hK' := hK u₁ u₂ hu₁ hu₂
@@ -149,11 +139,13 @@ theorem gaussianPotential_assumptions {X : Type*} [SeminormedAddCommGroup X]
     nlinarith [mul_le_mul_of_nonneg_left key (norm_nonneg (y₁ - y₂))]
 
 /-- **Well-posedness for a Gaussian prior and finite data** (Stuart, Corollary 4.4). For a
-Gaussian prior on a separable Banach space, Gaussian noise with a positive semidefinite covariance
-`Γ` and an observation map `G` as in `TauCeti.gaussianPotential_assumptions`, the posterior is a
-probability measure for every datum `y` and depends locally Lipschitz continuously on `y` in the
-squared Hellinger distance. -/
-theorem bayesPosterior_gaussian_wellPosed {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+Gaussian prior on a separable Banach space and `G` as in `Matrix.gaussianPotential_assumptions`,
+normalizing the exponential of the negative potential gives a probability measure for every
+datum. On bounded sets the squared Hellinger distance is bounded by a constant times the squared
+distance between data. For positive definite `Γ` this measure is the Gaussian-noise posterior.
+For singular `Γ` the conclusion concerns only the formally normalized measure. -/
+theorem MeasureTheory.Measure.bayesPosterior_gaussian_wellPosed {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X]
     [CompleteSpace X] [SecondCountableTopology X] [MeasurableSpace X] [BorelSpace X]
     (μ₀ : Measure X) [IsGaussian μ₀] (Γ : Matrix κ κ ℝ) (hΓ : Γ.PosSemidef)
     (G : X → EuclideanSpace ℝ κ)
@@ -163,7 +155,7 @@ theorem bayesPosterior_gaussian_wellPosed {X : Type*} [NormedAddCommGroup X] [No
       ∀ r > 0, ∃ C, ∀ y y', ‖y‖ < r → ‖y'‖ < r →
         sqHellinger (bayesPosterior μ₀ (gaussianPotential Γ G) y)
           (bayesPosterior μ₀ (gaussianPotential Γ G) y') ≤ C * ‖y - y'‖ ^ 2 := by
-  obtain ⟨hlow, -, hlipu, hlip⟩ := gaussianPotential_assumptions Γ hΓ G hG₁ hG₂
+  obtain ⟨hlow, -, hlipu, hlip⟩ := Γ.gaussianPotential_assumptions hΓ G hG₁ hG₂
   -- Fernique's theorem gives the Gaussian tail of the prior.
   obtain ⟨α, hα, hint⟩ := IsGaussian.exists_integrable_exp_sq μ₀
   have hμ₀ : ∃ α > 0, ∫⁻ u, ENNReal.ofReal (Real.exp (α * ‖u‖ ^ 2)) ∂μ₀ ≠ ⊤ :=
@@ -186,5 +178,3 @@ theorem bayesPosterior_gaussian_wellPosed {X : Type*} [NormedAddCommGroup X] [No
   refine (bayesPosterior_isProbabilityMeasure μ₀ hμ₀ _ y (hm y) fun ε hε ↦ ?_).2.2
   obtain ⟨M, hM⟩ := hlow ε hε (‖y‖ + 1) (by positivity)
   exact ⟨M, fun u ↦ hM u y (by linarith)⟩
-
-end TauCeti
