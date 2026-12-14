@@ -8,8 +8,6 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.Cdf
 
-import Mathlib.Topology.Algebra.Module.Cardinality
-
 /-!
 # Cumulative-distribution criteria for weak convergence on the real line
 
@@ -32,7 +30,8 @@ to pointwise convergence of cumulative distribution functions at every real poin
 * `MeasureTheory.ProbabilityMeasure.tendsto_cdf_of_tendsto_of_continuousAt` — weak convergence
   implies convergence of `cdf` at every continuity point of the limiting `cdf`.
 * `MeasureTheory.ProbabilityMeasure.exists_dense_tendsto_cdf_of_tendsto` — weak convergence
-  gives `cdf` convergence on an explicit dense set.
+  gives pointwise `cdf` convergence on some dense set, for the dense-set weak-convergence and
+  quantile criteria.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_cdf_of_dense` — pointwise `cdf` convergence
   on a dense set implies weak convergence along any countably generated filter.
 * `MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_continuousAt_tendsto_cdf` — **Helly–Bray
@@ -61,16 +60,6 @@ public section
 open Filter Function ProbabilityTheory Set
 open scoped NNReal Topology
 
-namespace MeasureTheory
-
-/-- The continuity points of the cumulative distribution function of a real measure are dense. -/
-private theorem dense_setOf_continuousAt_cdf (ν : Measure ℝ) :
-    Dense {x | ContinuousAt (cdf ν) x} := by
-  simpa only [Set.compl_ofPred, not_not] using
-    (cdf ν).mono.countable_not_continuousAt.dense_compl ℝ
-
-end MeasureTheory
-
 namespace MeasureTheory.ProbabilityMeasure
 
 variable {ι : Type*} {l : Filter ι} {μs : ι → ProbabilityMeasure ℝ} {μ : ProbabilityMeasure ℝ}
@@ -88,7 +77,9 @@ theorem tendsto_cdf_of_tendsto_of_continuousAt (h : Tendsto μs l (𝓝 μ)) {x 
     (ENNReal.tendsto_toReal (measure_ne_top (μ : Measure ℝ) (Iic x))).comp hmeas
 
 /-- Weak convergence of real laws gives pointwise convergence of their cumulative distribution
-functions on a dense set, namely the continuity points of the limiting function. -/
+functions on some dense set, the hypothesis form used by `tendsto_of_tendsto_cdf_of_dense` and the
+dense-set quantile criteria. For the explicit set of continuity points, combine
+`tendsto_cdf_of_tendsto_of_continuousAt` with `ProbabilityTheory.dense_setOf_continuousAt_cdf`. -/
 theorem exists_dense_tendsto_cdf_of_tendsto (h : Tendsto μs l (𝓝 μ)) :
     ∃ D : Set ℝ, Dense D ∧ ∀ x ∈ D,
       Tendsto (fun i ↦ cdf (μs i : Measure ℝ) x) l (𝓝 (cdf (μ : Measure ℝ) x)) :=

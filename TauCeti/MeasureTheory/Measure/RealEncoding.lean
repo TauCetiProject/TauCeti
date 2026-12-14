@@ -14,9 +14,11 @@ import TauCeti.MeasureTheory.Measure.Portmanteau
 /-!
 # Almost-everywhere continuous real encoding
 
-This module encodes a separable metric standard Borel space in the real line. For every s-finite
-Borel measure, the encoding can be chosen continuous almost everywhere. Convergence of encoded
-sequences implies convergence of the original sequences.
+This module encodes in the real line a separable metrizable space with a standard Borel measurable
+structure in which the open sets of the given topology are measurable. For every s-finite measure,
+the encoding can be chosen continuous almost everywhere. If `g (u n) → g x`, then
+`u n → x`; convergence of the codes alone is not claimed to imply convergence in the original
+space.
 
 The encoding argument is adapted from Igor Kortchemski's
 `BGW/Probability/SkorokhodRepresentationEncoding.lean` in random-trees-lean v1.0.1. Countably
@@ -38,7 +40,7 @@ private theorem tendsto_of_tendsto_code {S : Type*} [PseudoMetricSpace S]
     (hu : Tendsto (fun n => e (C (u n))) atTop (𝓝 (e (C x)))) : Tendsto u atTop (𝓝 x) := by
   have hcode : Tendsto (fun n => C (u n)) atTop (𝓝 (C x)) :=
     he.tendsto_nhds_iff.mpr hu
-  apply Metric.tendsto_atTop.mpr
+  apply Metric.tendsto_nhds.mpr
   intro ε hε
   obtain ⟨m, hm_pow⟩ :=
     exists_pow_lt_of_lt_one (half_pos hε) (by norm_num : (1 / 2 : ℝ) < 1)
@@ -48,7 +50,6 @@ private theorem tendsto_of_tendsto_code {S : Type*} [PseudoMetricSpace S]
   obtain ⟨k, hk⟩ := (Metric.denseRange_iff.1 hd) x (r m) (hr m).1
   have hc := (tendsto_pi_nhds.mp (tendsto_pi_nhds.mp hcode m) k).eventually
     ((isOpen_discrete {C x m k}).mem_nhds rfl)
-  apply eventually_atTop.mp
   filter_upwards [hc] with n hn
   have hxball : x ∈ Metric.ball (d k) (r m) := Metric.mem_ball.2 hk
   have hCt : C (u n) m k = true := hn.trans ((hC x m k).mpr hxball)
@@ -59,15 +60,18 @@ private theorem tendsto_of_tendsto_code {S : Type*} [PseudoMetricSpace S]
       ⟨d k, Metric.mem_ball_comm.mp hnball, Metric.mem_ball_comm.mp hxball⟩
   exact hdist.trans hm
 
-/-- An s-finite Borel measure on a separable metric space has a measurable real encoding that is
-continuous almost everywhere and reflects sequential convergence. -/
-theorem exists_ae_continuous_real_encoding {S : Type*} [MetricSpace S]
-    [SeparableSpace S] [MeasurableSpace S] [BorelSpace S]
-    [StandardBorelSpace S] (μ : Measure S) [SFinite μ] :
+/-- Let `S` be a separable metrizable topological space with a standard Borel measurable structure
+whose open sets are measurable. Every s-finite measure on `S` has a measurable real embedding that
+is continuous almost everywhere and reflects sequential convergence: `g (u n) → g x` implies
+`u n → x`. -/
+theorem exists_ae_continuous_real_encoding {S : Type*} [TopologicalSpace S]
+    [TopologicalSpace.MetrizableSpace S] [SeparableSpace S] [MeasurableSpace S]
+    [OpensMeasurableSpace S] [StandardBorelSpace S] (μ : Measure S) [SFinite μ] :
     ∃ g : S → ℝ, MeasurableEmbedding g ∧ (∀ᵐ x ∂μ, ContinuousAt g x) ∧
       ∀ (u : ℕ → S) (x : S),
         Tendsto (fun n => g (u n)) atTop (𝓝 (g x)) → Tendsto u atTop (𝓝 x) := by
   classical
+  let _ := TopologicalSpace.metrizableSpaceMetric S
   cases isEmpty_or_nonempty S with
   | inl h =>
       let g : S → ℝ := fun x => h.elim x
@@ -82,13 +86,11 @@ theorem exists_ae_continuous_real_encoding {S : Type*} [MetricSpace S]
     choose r hr hnull using fun m : ℕ => μ.exists_forall_null_frontier_thickening
       (fun k ↦ {d k}) (hpow_pos m)
     simp only [Metric.thickening_singleton] at hnull
-    let C : S → ℕ → ℕ → Bool := fun x m k => if x ∈ Metric.ball (d k) (r m) then true else false
-    have hCmeas : Measurable C := by
-      apply Measurable.of_eval
-      intro m
-      apply Measurable.of_eval
-      intro k
-      exact Measurable.ite measurableSet_ball measurable_const measurable_const
+    let _ : Zero Bool := ⟨false⟩
+    let C : S → ℕ → ℕ → Bool := fun x m k =>
+      Set.indicator (Metric.ball (d k) (r m)) (fun _ ↦ true) x
+    have hCmeas : Measurable C := Measurable.of_eval fun m ↦ Measurable.of_eval fun k ↦
+      measurable_const.indicator measurableSet_ball
     let H : (ℕ → ℕ → Bool) ≃ₜ cantorSet :=
       cantorSpaceHomeomorphNatToCantorSpace.symm.trans cantorSetHomeomorphNatToBool.symm
     let e : (ℕ → ℕ → Bool) → ℝ := fun c => (H c : ℝ)
@@ -99,19 +101,11 @@ theorem exists_ae_continuous_real_encoding {S : Type*} [MetricSpace S]
       tendsto_of_tendsto_code d hd r hr (fun x m k => by simp [C]) he.isInducing u x hu
     have hinj : Function.Injective g := by
       intro x y hxy
-      have ht : Tendsto (fun _ : ℕ => x) atTop (𝓝 y) := by
-        apply hreflect
-        have hconst : Tendsto (fun _ : ℕ => g y) atTop (𝓝 (g y)) := tendsto_const_nhds
-        simpa only [hxy] using hconst
-      exact tendsto_nhds_unique tendsto_const_nhds ht
+      exact tendsto_const_nhds_iff.mp
+        (hreflect (fun _ ↦ x) y (tendsto_const_nhds_iff.mpr hxy))
     refine ⟨g, (he.continuous.measurable.comp hCmeas).measurableEmbedding hinj, ?_, hreflect⟩
-    have hgood : ∀ᵐ x ∂μ, ∀ m k, x ∉ frontier (Metric.ball (d k) (r m)) := by
-      apply ae_all_iff.mpr
-      intro m
-      apply ae_all_iff.mpr
-      intro k
-      exact ae_iff.mpr (by simpa using hnull m k)
-    let _ : Zero Bool := ⟨false⟩
+    have hgood : ∀ᵐ x ∂μ, ∀ m k, x ∉ frontier (Metric.ball (d k) (r m)) :=
+      ae_all_iff.2 fun m ↦ ae_all_iff.2 fun k ↦ measure_eq_zero_iff_ae_notMem.1 (hnull m k)
     filter_upwards [hgood] with x hx
     have hCx : ContinuousAt C x :=
       continuousAt_pi.mpr fun m => continuousAt_pi.mpr fun k =>

@@ -26,36 +26,36 @@ discontinuities.
 
 For linearly ordered spaces with the order topology and second-countable codomain,
 `MonotoneOn.ae_continuousWithinAt` and `AntitoneOn.ae_continuousWithinAt` give almost-everywhere
-continuity within a measurable set for a function monotone or antitone on that set, with respect to
-any measure with null singletons.
+continuity within a null-measurable set for a function monotone or antitone on that set, whenever
+the measure restricted to that set has null singletons.
 -/
 
 public section
 
 open MeasureTheory Set
 
-/-- A monotone function on a measurable set is continuous within that set almost everywhere with
-respect to any measure with null singletons, provided the domain and codomain are linearly ordered
-spaces with the order topology and the codomain is second countable. -/
+/-- A monotone function on a null-measurable set is continuous within that set almost everywhere
+when the restricted measure has null singletons, provided the domain and codomain are linearly
+ordered spaces with the order topology and the codomain is second countable. -/
 theorem MonotoneOn.ae_continuousWithinAt {α β : Type*} [LinearOrder α] [TopologicalSpace α]
     [OrderTopology α] [MeasurableSpace α] [LinearOrder β] [TopologicalSpace β] [OrderTopology β]
     [SecondCountableTopology β] {s : Set α} {f : α → β} (hf : MonotoneOn f s)
-    (hs : MeasurableSet s) (ρ : Measure α) [NullSingletonClass ρ] :
+    (ρ : Measure α) [NullSingletonClass (ρ.restrict s)] (hs : NullMeasurableSet s ρ) :
     ∀ᵐ u ∂(ρ.restrict s), ContinuousWithinAt f s u := by
-  filter_upwards [ae_restrict_mem hs,
+  filter_upwards [ae_restrict_mem₀ hs,
     hf.countable_not_continuousWithinAt.ae_notMem (ρ.restrict s)] with u hu hg
   by_contra hc
   exact hg ⟨hu, hc⟩
 
-/-- An antitone function on a measurable set is continuous within that set almost everywhere with
-respect to any measure with null singletons, provided the domain and codomain are linearly ordered
-spaces with the order topology and the codomain is second countable. -/
+/-- An antitone function on a null-measurable set is continuous within that set almost everywhere
+when the restricted measure has null singletons, provided the domain and codomain are linearly
+ordered spaces with the order topology and the codomain is second countable. -/
 theorem AntitoneOn.ae_continuousWithinAt {α β : Type*} [LinearOrder α] [TopologicalSpace α]
     [OrderTopology α] [MeasurableSpace α] [LinearOrder β] [TopologicalSpace β] [OrderTopology β]
     [SecondCountableTopology β] {s : Set α} {f : α → β} (hf : AntitoneOn f s)
-    (hs : MeasurableSet s) (ρ : Measure α) [NullSingletonClass ρ] :
+    (ρ : Measure α) [NullSingletonClass (ρ.restrict s)] (hs : NullMeasurableSet s ρ) :
     ∀ᵐ u ∂(ρ.restrict s), ContinuousWithinAt f s u :=
-  hf.dual_right.ae_continuousWithinAt hs ρ
+  hf.dual_right.ae_continuousWithinAt ρ hs
 
 variable {α β : Type*} [TopologicalSpace α] [MeasurableSpace α] [BorelSpace α] [LinearOrder α]
   [OrderTopology α] [SecondCountableTopology α] [TopologicalSpace β] [MeasurableSpace β]

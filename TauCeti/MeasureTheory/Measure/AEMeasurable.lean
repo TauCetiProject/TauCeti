@@ -6,8 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.MeasureTheory.Group.Arithmetic
-
-import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
+public import Mathlib.MeasureTheory.Measure.AEMeasurable
 
 /-!
 # Pushforwards and measurable majorants
@@ -34,8 +33,6 @@ inherits a.e. measurability and a.e. positivity from `w`.
 * `MeasurableEmbedding.map_map_measure` — `(μ.map f).map g = μ.map (g ∘ f)` for a measurable
   embedding `f`, with no measurability assumption on `g`.
 * `MeasurableEmbedding.map_apply_image` — `μ.map f (f '' s) = μ s` for a measurable embedding `f`.
-* `MeasurableEmbedding.map_invFun_of_map_eq` — inverse-transform sampling through a measurable
-  embedding, given the pushforward law of the sampled code.
 * `AEMeasurable.exists_measurable_ge_ae_eq_of_ae_le`: a measurable representative of an a.e.
   measurable a.e. majorant that still dominates pointwise.
 * `AEMeasurable.eval_selector_of_countable`: evaluating a countable family along an a.e.
@@ -173,15 +170,5 @@ the measure of `s`, with no measurability assumption on `s`. -/
 theorem map_apply_image (hf : MeasurableEmbedding f) (μ : Measure α) (s : Set α) :
     μ.map f (f '' s) = μ s := by
   rw [hf.map_apply, Set.preimage_image_eq _ hf.injective]
-
-/-- If sampled codes have law `ν.map f` for a measurable embedding `f`, applying its inverse
-recovers the law `ν`. The sampling space is arbitrary; only the inverse needs `α` nonempty. -/
-theorem map_invFun_of_map_eq [Nonempty α] (hf : MeasurableEmbedding f)
-    {δ : Type*} [MeasurableSpace δ] (μ : Measure δ) (ν : Measure α)
-    {Z : δ → β} (hZ : AEMeasurable Z μ) (hZlaw : μ.map Z = ν.map f) :
-    μ.map (hf.invFun ∘ Z) = ν := by
-  rw [← AEMeasurable.map_map_of_aemeasurable hf.measurable_invFun.aemeasurable hZ]
-  simpa only [MeasurableEmbedding.mod0MeasureIso_invFun] using
-    (hf.mod0MeasureIso hZlaw.symm).map_invFun
 
 end MeasurableEmbedding

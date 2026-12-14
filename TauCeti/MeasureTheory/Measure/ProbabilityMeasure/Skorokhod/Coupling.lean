@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
-import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
@@ -18,21 +17,22 @@ import TauCeti.Probability.Quantile
 # Joint-law Skorokhod coupling
 
 Weakly convergent probability laws on a metrizable second-countable space with a standard
-Borel structure compatible with its Borel σ-algebra admit a joint law under which the canonical
+Borel structure in which open sets are measurable admit a joint law under which the canonical
 path coordinates converge almost surely to the limiting canonical coordinate. The proof encodes
 the space in the real line using countably many small balls with null boundaries and the Cantor
 set, applies the real quantile coupling, and pushes the resulting law forward to sequences in the
 original space.
 
-The encoding and quantile arguments are adapted from Igor Kortchemski's
-`BGW/Probability/SkorokhodRepresentationEncoding.lean` and
-`BGW/Probability/SkorokhodRepresentationReal.lean` in random-trees-lean v1.0.1. The countable
-continuity balls replace the measurable partitions used there. For the classical representation
-theorem, see Billingsley, *Convergence of Probability Measures*, second edition (1999),
-Theorem 6.7, p. 70.
+The assembly of the encoded quantile coupling in `ae_tendsto_invFun_quantile` and
+`exists_jointLaw_tendsto_ae_of_tendsto`, including decoding through the measurable embedding and
+reflection of convergence, is adapted from `BGW.Probability.exists_tendsto_ae_of_tendsto` in
+Igor Kortchemski's `BGW/Probability/SkorokhodRepresentation.lean` in random-trees-lean v1.0.1
+(commit `3fe0ebb65a83f140bcdc288df6a00d659476cba3`). The encoding and quantile arguments are
+credited in their own modules. For the classical representation theorem, see Billingsley,
+*Convergence of Probability Measures*, second edition (1999), Theorem 6.7, p. 70.
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set TopologicalSpace
 open ProbabilityTheory
@@ -52,14 +52,15 @@ private theorem ae_tendsto_invFun_quantile {S : Type*} [TopologicalSpace S]
       Tendsto (fun n => hg.invFun (((P n).map g : Measure ℝ).quantile u)) atTop
         (𝓝 (hg.invFun ((Q.map g : Measure ℝ).quantile u))) := by
   let μ : Measure ℝ := volume.restrict (Ioo 0 1)
-  have : IsProbabilityMeasure μ := ⟨by simp [μ]⟩
   have hright (ν : ProbabilityMeasure S) :
       ∀ᵐ u ∂μ, g (hg.invFun ((ν.map g : Measure ℝ).quantile u)) =
         (ν.map g : Measure ℝ).quantile u := by
     have hright_ae : (fun y : ℝ => g (hg.invFun y)) =ᵐ[(ν.map g : Measure ℝ)] id := by
-      simpa only [ProbabilityMeasure.toMeasure_map, MeasurableEmbedding.mod0MeasureIso_toFun,
+      have hmap : (ν : Measure S).map g = (ν.map g : Measure ℝ) :=
+        (ProbabilityMeasure.toMeasure_map ν (f := g)).symm
+      simpa only [MeasurableEmbedding.mod0MeasureIso_toFun,
         MeasurableEmbedding.mod0MeasureIso_invFun] using
-        (hg.mod0MeasureIso (μ := (ν : Measure S)) rfl).right_inv_ae
+        (hg.mod0MeasureIso (μ := (ν : Measure S)) hmap).right_inv_ae
     exact (Measure.measurePreserving_quantile
       (ν.map g : Measure ℝ)).quasiMeasurePreserving.ae_eq_comp hright_ae
   have hq : ∀ᵐ u ∂μ, Tendsto (fun n => ((P n).map g : Measure ℝ).quantile u) atTop
@@ -76,18 +77,17 @@ private theorem ae_tendsto_invFun_quantile {S : Type*} [TopologicalSpace S]
   apply hreflect
   simpa only [hUu, hVu] using hu
 
-/-- **Joint-law Skorokhod coupling.** The canonical coordinates have laws `Q` and `P n`, and the
-path coordinates converge to the first coordinate almost everywhere. -/
+/-- **Joint-law Skorokhod coupling.** If `P n → Q` weakly, the canonical coordinates have laws
+`Q` and `P n`, and the path coordinates converge to the first coordinate almost everywhere. -/
 theorem exists_jointLaw_tendsto_ae_of_tendsto
     {S : Type*} [TopologicalSpace S] [TopologicalSpace.MetrizableSpace S]
     [SecondCountableTopology S]
-    [MeasurableSpace S] [BorelSpace S] [StandardBorelSpace S]
+    [MeasurableSpace S] [OpensMeasurableSpace S] [StandardBorelSpace S]
     {P : ℕ → ProbabilityMeasure S} {Q : ProbabilityMeasure S} (h : Tendsto P atTop (𝓝 Q)) :
     ∃ γ : ProbabilityMeasure (S × (ℕ → S)),
       (γ : Measure (S × (ℕ → S))).map Prod.fst = (Q : Measure S) ∧
       (∀ n, (γ : Measure (S × (ℕ → S))).map (fun p ↦ p.2 n) = (P n : Measure S)) ∧
       ∀ᵐ p ∂(γ : Measure (S × (ℕ → S))), Tendsto p.2 atTop (𝓝 p.1) := by
-  let := TopologicalSpace.metrizableSpaceMetric S
   let : Nonempty S := Q.nonempty
   obtain ⟨g, hg, hcont, hreflect⟩ :=
     Measure.exists_ae_continuous_real_encoding (Q : Measure S)
