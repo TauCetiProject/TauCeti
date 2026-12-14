@@ -13,8 +13,8 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Subcomplex
 
 Let `C ⊆ B` be a CW complex relative to a base `D`, and `p : E → B` a continuous map, with
 Moore-path replacement `E' → B` and fibre `F'_b` over `b`. Let `M` be a Brown model at `b`
-(`TauCeti.BrownModel`) on base generators `P` together with the cells of `C`, the cell `⟨n, j⟩`
-having index `n`, built relative to `D` as by `TauCeti.exists_relSemifreeModel_pathFromChain`:
+(`TauCeti.BrownModel`) on base generators `P` together with the cells of `C`, built relative to
+`D` as by `TauCeti.exists_relSemifreeModel_pathFromChain`:
 
 * the rows of the base generators involve base generators only, and their images lie over `D`, so
   the base generators span a twisted submodule `K₀ ⊆ K_m` whose images lie in the chains on the
@@ -85,7 +85,7 @@ namespace BrownModel
 
 variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B}
   {C D : Set B} [RelCWComplex C D] {H : Type*} {R : Type} [CommRing R] {P : Type*}
-  {indP : P → ℤ}
+  {ind : P ⊕ (Σ n, cell C n) → ℤ}
 
 /-- The index of the relative cell filtration: `-1` on the base generators, and the dimension on
 the cells. -/
@@ -108,7 +108,7 @@ private theorem relCellIndex_filtration_neg_one {A : Type*} [AddCommMonoid A] [M
       not_le]
     omega
 
-variable (M : BrownModel B b H R (P ⊕ Σ n, cell C n) (Sum.elim indP fun x ↦ (x.1 : ℤ)))
+variable (M : BrownModel B b H R (P ⊕ Σ n, cell C n) ind)
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (p : C(E, B))
 
 /-- Under the hypotheses of the relative theorem, the image of every generator lies over the
@@ -129,7 +129,7 @@ private theorem comparison_mem_pathFromChainSkeleton_relCellIndex
 include τ in
 /-- **Brown's theorem relative to the base.** Let `C ⊆ B` be a CW complex relative to a base `D`,
 with Moore paths `τ` from `b` to the centres of its cells, and `M` a Brown model at `b` on base
-generators `P` together with the cells of `C`, the cell `⟨n, j⟩` having index `n`, such that
+generators `P` together with the cells of `C`, such that
 
 * the rows of the base generators involve base generators only, and their images lie over `D`;
 * the image of the cell `⟨n, j⟩` agrees with the chain of the cell `TauCeti.cellPathChain τ n j`
