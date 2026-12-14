@@ -90,12 +90,19 @@ theorem center_vacuumFormalVertexAxioms_eq_span_vacuum {c : K}
   · rw [Submodule.span_le, Set.singleton_subset_iff, ← vacuumFormalVertexAxioms_vacuum]
     exact (vacuumFormalVertexAxioms Φ hΦ hΦs a).vacuum_mem_center
 
+/-- The quadratic Segal--Sugawara state `S₋₂|0⟩` lies in the center of the affine vertex algebra
+if and only if the level is critical, that is `2 a Φ = κ_L`. -/
+theorem sugawaraVacuum_mem_center_iff :
+    sugawaraVacuum Φ hΦ hΦs a ∈ (vacuumFormalVertexAxioms Φ hΦ hΦs a).center ↔
+      (2 * a) • Φ = killingForm K L :=
+  (mem_center_vacuumFormalVertexAxioms_iff_forall_envelopingι_smul_eq_zero Φ hΦ hΦs a _).trans
+    forall_envelopingι_smul_sugawaraVacuum_eq_zero_iff
+
 /-- At the critical level `2 a Φ = κ_L`, the quadratic Segal--Sugawara state `S₋₂|0⟩` lies in the
 center of the affine vertex algebra. -/
 theorem sugawaraVacuum_mem_center (h : (2 * a) • Φ = killingForm K L) :
     sugawaraVacuum Φ hΦ hΦs a ∈ (vacuumFormalVertexAxioms Φ hΦ hΦs a).center :=
-  mem_center_vacuumFormalVertexAxioms_of_forall_envelopingι_smul_eq_zero Φ hΦ hΦs a _
-    fun _ hu ↦ envelopingι_smul_sugawaraVacuum_eq_zero h hu
+  (sugawaraVacuum_mem_center_iff Φ hΦ hΦs a).mpr h
 
 /-- At the critical level `2 a Φ = κ_L`, the center of the affine vertex algebra of a nontrivial
 Lie algebra is strictly larger than the vacuum line: it contains `S₋₂|0⟩`. -/
