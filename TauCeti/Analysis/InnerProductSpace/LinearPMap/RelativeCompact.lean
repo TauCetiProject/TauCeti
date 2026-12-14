@@ -161,5 +161,5 @@ self-adjoint and `V` is symmetric and `A`-compact, then at every `z` with nonzer
 theorem IsSelfAdjoint.isCompactOperator_resolvent_add_sub_of_isRelativelyCompact
     (hA : IsSelfAdjoint A) (hV : V.IsFormalAdjoint V) (hAV : V.IsRelativelyCompact A) {z : 𝕜}
     (hz : RCLike.im z ≠ 0) : IsCompactOperator ((A + V).resolvent z - A.resolvent z) :=
-  hAV.isCompactOperator_resolvent_add_sub (hA.mem_resolventSet_of_im_ne_zero hz)
-    ((hA.add_of_isRelativelyCompact hV hAV).mem_resolventSet_of_im_ne_zero hz)
+  hAV.isCompactOperator_resolvent_add_sub (hA.mem_continuousResolventSet_of_im_ne_zero hz)
+    ((hA.add_of_isRelativelyCompact hV hAV).mem_continuousResolventSet_of_im_ne_zero hz)

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.LocallyFlat.TwoSided
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.Frontier
 
 /-!
 # Separating locally bicollared embeddings are two-sided
@@ -566,8 +567,7 @@ theorem closure_connectedComponentIn_compl_range_apply [PreconnectedSpace N] (h 
 /-- The two components of a disconnected bicollared complement contain the two collar sides.
 Each is open and connected, and its closure also contains exactly the image of the zero slice. -/
 theorem components_of_not_isPreconnected_compl [PreconnectedSpace M] [PreconnectedSpace N]
-    (h : IsBicollar f b) (hclosed : IsClosed (range f)) (a : N)
-    (hsep : ¬ IsPreconnected (range f)ᶜ) :
+    (h : IsBicollar f b) (a : N) (hsep : ¬ IsPreconnected (range f)ᶜ) :
     let A := connectedComponentIn (range f)ᶜ (b (a, 1))
     let B := connectedComponentIn (range f)ᶜ (b (a, -1))
     IsOpen A ∧ IsOpen B ∧ IsConnected A ∧ IsConnected B ∧ Disjoint A B ∧
@@ -581,20 +581,65 @@ theorem components_of_not_isPreconnected_compl [PreconnectedSpace M] [Preconnect
   have hu := (h.compl_range_eq_union_connectedComponentIn a).symm
   have hcA := h.closure_connectedComponentIn_compl_range_apply a one_ne_zero
   have hcB := h.closure_connectedComponentIn_compl_range_apply a (t := -1) (by norm_num)
-  -- Each component is the complement of the closure of the other in the open set `(range f)ᶜ`.
+  -- Each component is the complement of the closure of the other.
   have hopen {C D : Set M} (hCD : Disjoint C D) (hCDu : C ∪ D = (range f)ᶜ)
       (hD : closure D = D ∪ range f) : IsOpen C := by
-    convert hclosed.isOpen_compl.inter isClosed_closure.isOpen_compl using 1
-    rw [hD, compl_union, ← hCDu]
-    ext x
-    simp only [mem_inter_iff, mem_compl_iff, mem_union]
-    exact ⟨fun hx ↦ ⟨Or.inl hx, disjoint_left.1 hCD hx, Or.inl hx⟩,
-      fun ⟨hx, hxD, _⟩ ↦ hx.resolve_right hxD⟩
+    have heq : C = (closure D)ᶜ := by
+      rw [hD, compl_union, ← hCDu]
+      ext x
+      simp only [mem_inter_iff, mem_compl_iff, mem_union]
+      exact ⟨fun hx ↦ ⟨disjoint_left.1 hCD hx, Or.inl hx⟩,
+        fun ⟨hxD, hx⟩ ↦ hx.resolve_right hxD⟩
+    rw [heq]
+    exact isClosed_closure.isOpen_compl
   exact ⟨hopen hd hu hcB, hopen hd.symm (union_comm _ _ ▸ hu) hcA,
     isConnected_connectedComponentIn_iff.2 hp, isConnected_connectedComponentIn_iff.2 hm, hd, hu,
     h.image_subset_connectedComponentIn isPreconnected_Ioi (lt_irrefl 0) a (mem_Ioi.2 one_pos),
     h.image_subset_connectedComponentIn isPreconnected_Iio (lt_irrefl 0) a
       (mem_Iio.2 (by norm_num)), hcA, hcB⟩
+
+/-- Suppose the positive complementary component of a bicollar is open, its frontier lies in
+the bicollared image, and it misses the negative side. Then it avoids any preconnected root
+containing the bicollared image and missing the positive side. -/
+theorem disjoint_connectedComponentIn_compl_range_of_root
+    (h : IsBicollar f b) {A : Set M} (hconn : IsPreconnected A) (hroot : range f ⊆ A)
+    (hpos : Disjoint (b '' (univ ×ˢ Ioi 0)) A) (a : N)
+    (hV : IsOpen (connectedComponentIn (range f)ᶜ (b (a, 1))))
+    (hneg : Disjoint (connectedComponentIn (range f)ᶜ (b (a, 1))) (b '' (univ ×ˢ Iio 0)))
+    (hfront : frontier (connectedComponentIn (range f)ᶜ (b (a, 1))) ⊆ range f) :
+    Disjoint (connectedComponentIn (range f)ᶜ (b (a, 1))) A := by
+  let V := connectedComponentIn (range f)ᶜ (b (a, 1))
+  have hfrontier : frontier V ⊆ range b := hfront.trans h.range_subset_range
+  have havoid : Disjoint (A ∩ V) (range b) := by
+    refine disjoint_left.mpr ?_
+    rintro x ⟨hxA, hxV⟩ hxB
+    have hxS := connectedComponentIn_subset (range f)ᶜ (b (a, 1)) hxV
+    have hside : x ∈ b '' (univ ×ˢ Ioi 0) ∪ b '' (univ ×ˢ Iio 0) := by
+      rw [← h.range_diff_range_eq_union]
+      exact ⟨hxB, hxS⟩
+    rcases hside with hp | hm
+    · exact disjoint_left.mp hpos hp hxA
+    · exact disjoint_left.mp hneg hxV hm
+  have hout : (A \ V).Nonempty := ⟨f a, hroot (mem_range_self a),
+    fun hx ↦ connectedComponentIn_subset (range f)ᶜ (b (a, 1)) hx (mem_range_self a)⟩
+  exact (hconn.disjoint_of_frontier_neighborhood hV h.isOpenEmbedding.isOpen_range
+    hfrontier havoid hout).symm
+
+/-- A bicollared image separating a preconnected space is closed when its source is
+preconnected. It is the intersection of the closures of the two complementary components. -/
+theorem isClosed_range_of_not_isPreconnected_compl [PreconnectedSpace M] [PreconnectedSpace N]
+    (h : IsBicollar f b) (hsep : ¬ IsPreconnected (range f)ᶜ) :
+    IsClosed (range f) := by
+  rcases isEmpty_or_nonempty N with hN | hN
+  · let := hN
+    simpa only [range_eq_empty] using (isClosed_empty : IsClosed (∅ : Set M))
+  obtain ⟨a⟩ := hN
+  obtain ⟨_, _, _, _, hd, _, _, _, hcA, hcB⟩ :=
+    h.components_of_not_isPreconnected_compl a hsep
+  have heq : closure (connectedComponentIn (range f)ᶜ (b (a, 1))) ∩
+      closure (connectedComponentIn (range f)ᶜ (b (a, -1))) = range f := by
+    rw [hcA, hcB, ← inter_union_distrib_right, disjoint_iff_inter_eq_empty.mp hd, empty_union]
+  exact heq ▸ isClosed_closure.inter isClosed_closure
 
 end IsBicollar
 

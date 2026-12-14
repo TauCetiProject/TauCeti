@@ -452,7 +452,7 @@ theorem exists_negPow_eq_integral_Ioi_chartSobolevResolventParametrix_add_sum_su
     rw [← SetLike.mem_coe, Opens.coe_inf, Set.mem_inter_iff, SetLike.mem_coe, Opens.coe_mk]
     refine ⟨?_, ?_⟩
     · rw [← Complex.ofReal_neg, ← Complex.ofReal_inv]
-      exact hRneg _ (inv_neg''.2 (neg_neg_iff_pos.2 ht0))
+      exact hRneg _ (inv_neg_iff.2 (neg_neg_iff_pos.2 ht0))
     · simp only [Metric.mem_ball, dist_zero_right, inv_neg, norm_neg, norm_inv, Complex.norm_real,
         Real.norm_of_nonneg ht0.le]
       refine (inv_lt_comm₀ ht0 (hr₀ i)).2 (lt_of_le_of_lt ?_ ht)

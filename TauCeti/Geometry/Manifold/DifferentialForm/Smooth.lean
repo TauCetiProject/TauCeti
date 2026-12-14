@@ -719,7 +719,7 @@ theorem mdifferentiableAt_apply_vectorField (φ : SmoothForm I M F k)
     (hV : ∀ i, MDifferentiableAt I I.tangent (fun y ↦ (V i y : TangentBundle I M)) x) :
     MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ φ.val y (V · y)) x := by
   have h := (φ.mdifferentiableAt x).continuousAlternatingMap_bundle_apply (b := id) hV
-  simpa using ((mdifferentiableAt_totalSpace _ _).1 h).2
+  simpa using ((mdifferentiableAt_totalSpace_iff _ _).1 h).2
 
 /-- The smooth section underlying a fixed-coefficient smooth form. -/
 def toContMDiffSection {k : ℕ} (φ : SmoothForm I M F k) :
