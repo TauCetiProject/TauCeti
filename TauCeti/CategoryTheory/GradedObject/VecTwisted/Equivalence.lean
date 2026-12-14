@@ -18,7 +18,8 @@ Let `f : G ≃* G'` be a group isomorphism, `ω'` a normalized three-cocycle on 
 `ω' (f a) (f b) (f e)` at `(a, b, e)`, to `ω` gives a monoidal equivalence
 `Vec^{ω'}_{G'} ≌ Vec^ω_G` (`TauCeti.VecTwisted.equivalenceOfMulEquiv`). Its functor pulls back the
 grading along `f`, so that it sends `δ_{f x}` to `δ_x`, and its tensorator multiplies the summand
-of bidegree `(i, j)` by `u i j`.
+of bidegree `(i, j)` by `u i j` (`TauCeti.VecTwisted.ι_equivalenceOfMulEquiv_μ_hom`). Its unit
+comparison identifies the units in each degree (`TauCeti.VecTwisted.equivalenceOfMulEquiv_ε_hom`).
 
 The equivalence is the composite of two restrictions of monoidal equivalences of cocycle-twisted
 graded modules to the full subcategories `Vec^ω_G`: pulling back the grading along `f`
@@ -76,6 +77,18 @@ lemma gaugeEquivalence_functor_map_hom {X Y : VecTwisted R G c} (f : X ⟶ Y) :
     ((gaugeEquivalence g).functor.map f).hom = f.hom :=
   (rfl)
 
+/-- The inverse of `gaugeEquivalence` does not change the underlying graded module. -/
+@[simp]
+lemma gaugeEquivalence_inverse_obj_obj (X : VecTwisted R G d) :
+    ((gaugeEquivalence g).inverse.obj X).obj = X.obj :=
+  (rfl)
+
+/-- The inverse of `gaugeEquivalence` does not change the underlying morphism. -/
+@[simp]
+lemma gaugeEquivalence_inverse_map_hom {X Y : VecTwisted R G d} (f : X ⟶ Y) :
+    ((gaugeEquivalence g).inverse.map f).hom = f.hom :=
+  (rfl)
+
 variable [DecidableEq G]
 
 /-- The functor of `gaugeEquivalence` is strong monoidal, with the scalar tensorator of `g`. -/
@@ -91,18 +104,33 @@ instance : (gaugeEquivalence g).inverse.Monoidal :=
 instance : (gaugeEquivalence g).IsMonoidal :=
   inferInstance
 
-/-- The tensorator of `gaugeEquivalence g` multiplies the summand `X i ⊗ Y j` by `g.u i j`. -/
+/-- The unit comparison of `gaugeEquivalence g` is the identity of the unit. -/
 @[simp]
+lemma gaugeEquivalence_ε_hom :
+    (Functor.LaxMonoidal.ε (gaugeEquivalence g).functor).hom =
+      𝟙 (GradedObject.Monoidal.tensorUnit : GradedObject (Additive G) (ModuleCat.{u} R)) := by
+  -- The functor of `gaugeEquivalence` is the lift of `Gauge.functor` through the inclusions.
+  rw [show (Functor.LaxMonoidal.ε (gaugeEquivalence g).functor).hom = _ from
+      ObjectProperty.lift_ε_hom _ ((objects R G c).ι ⋙ (g.equivalence (ModuleCat.{u} R)).functor) _,
+    Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, CategoryTheory.Functor.map_id,
+    Category.comp_id]
+  -- The functor of `Gauge.equivalence` carries the monoidal structure of `Gauge.functor`.
+  exact g.functor_ε (ModuleCat.{u} R)
+
+/-- The tensorator of `gaugeEquivalence g` multiplies the summand `X i ⊗ Y j` by `g.u i j`. -/
+-- Only the plain form is `simp`: `simp` proves the reassociated form from it.
+@[reassoc, simp]
 lemma ι_gaugeEquivalence_μ_hom (X Y : VecTwisted R G c) (i j n : Additive G) (h : i + j = n) :
     GradedObject.Monoidal.ιTensorObj X.obj Y.obj i j n h ≫
         (Functor.LaxMonoidal.μ (gaugeEquivalence g).functor X Y).hom n =
       (g.u i j : R) • GradedObject.Monoidal.ιTensorObj X.obj Y.obj i j n h := by
-  -- The tensorator of the lift is that of `Gauge.functor`, followed by the image of the
-  -- tensorator of the inclusion, which is an identity.
-  have hμ : (Functor.LaxMonoidal.μ (gaugeEquivalence g).functor X Y).hom =
-      Functor.LaxMonoidal.μ (g.functor (ModuleCat.{u} R)) X.obj Y.obj :=
-    Category.comp_id _
-  rw [hμ]
+  -- The functor of `gaugeEquivalence` is the lift of `Gauge.functor` through the inclusions.
+  rw [show (Functor.LaxMonoidal.μ (gaugeEquivalence g).functor X Y).hom = _ from
+      ObjectProperty.lift_μ_hom _
+        ((objects R G c).ι ⋙ (g.equivalence (ModuleCat.{u} R)).functor) _ X Y,
+    Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, CategoryTheory.Functor.map_id,
+    Category.comp_id]
+  -- The functor of `Gauge.equivalence` carries the monoidal structure of `Gauge.functor`.
   exact CategoryTheory.GradedObject.ι_gaugeFunctor_μ X.obj Y.obj g i j n h
 
 end Gauge
@@ -142,6 +170,21 @@ lemma comapEquivalence_functor_map_hom_apply {X Y : VecTwisted R G' c} (φ : X �
     ((comapEquivalence f c).functor.map φ).hom i = φ.hom (f.toAdditive i) :=
   (rfl)
 
+/-- The inverse of `comapEquivalence` reads the component of degree `f⁻¹ g` in degree `g`. -/
+@[simp]
+lemma comapEquivalence_inverse_obj_obj_apply
+    (X : VecTwisted R G (c.comap f.toAdditive.toAddMonoidHom)) (i : Additive G') :
+    ((comapEquivalence f c).inverse.obj X).obj i = X.obj (f.toAdditive.symm i) :=
+  (rfl)
+
+/-- The inverse of `comapEquivalence` reads the component of degree `f⁻¹ g` of a morphism in
+degree `g`. -/
+@[simp]
+lemma comapEquivalence_inverse_map_hom_apply
+    {X Y : VecTwisted R G (c.comap f.toAdditive.toAddMonoidHom)} (φ : X ⟶ Y) (i : Additive G') :
+    ((comapEquivalence f c).inverse.map φ).hom i = φ.hom (f.toAdditive.symm i) :=
+  (rfl)
+
 variable [DecidableEq G] [DecidableEq G']
 
 /-- The functor of `comapEquivalence` is strong monoidal: its tensorator identifies the summand
@@ -159,6 +202,23 @@ instance : (comapEquivalence f c).inverse.Monoidal :=
 instance : (comapEquivalence f c).IsMonoidal :=
   inferInstance
 
+/-- The unit comparison of `comapEquivalence f c` is `comapTensorUnitIso`, identifying the unit
+in each degree. -/
+@[simp]
+lemma comapEquivalence_ε_hom :
+    (Functor.LaxMonoidal.ε (comapEquivalence f c).functor).hom =
+      (GradedObject.Monoidal.comapTensorUnitIso (C := ModuleCat.{u} R) f.toAdditive).hom := by
+  -- The functor of `comapEquivalence` is the lift of `TwistedGradedObject.comap` through the
+  -- inclusions.
+  rw [show (Functor.LaxMonoidal.ε (comapEquivalence f c).functor).hom = _ from
+      ObjectProperty.lift_ε_hom _ ((objects R G' c).ι ⋙
+        (TwistedGradedObject.comapEquivalence c f.toAdditive (ModuleCat.{u} R)).functor) _,
+    Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, CategoryTheory.Functor.map_id,
+    Category.comp_id]
+  -- The functor of `TwistedGradedObject.comapEquivalence` carries the monoidal structure of
+  -- `TwistedGradedObject.comap`.
+  exact TwistedGradedObject.comap_ε
+
 /-- The tensorator of `comapEquivalence f c` identifies the summand `X (f i) ⊗ Y (f j)` of the
 pulled back tensor product with the summand of bidegree `(f i, f j)` of `X ⊗ Y`. -/
 @[reassoc (attr := simp)]
@@ -168,13 +228,15 @@ lemma ι_comapEquivalence_μ_hom (X Y : VecTwisted R G' c) (i j n : Additive G) 
         (Functor.LaxMonoidal.μ (comapEquivalence f c).functor X Y).hom n =
       GradedObject.Monoidal.ιTensorObj X.obj Y.obj (f.toAdditive i) (f.toAdditive j)
         (f.toAdditive n) (by rw [← h, map_add]) := by
-  -- The tensorator of the lift is that of `TwistedGradedObject.comap`, followed by the
-  -- tensorator of the inclusion, which is an identity.
-  have hμ : (Functor.LaxMonoidal.μ (comapEquivalence f c).functor X Y).hom =
-      Functor.LaxMonoidal.μ (TwistedGradedObject.comap c f.toAdditive (ModuleCat.{u} R))
-        X.obj Y.obj :=
-    Category.comp_id _
-  rw [hμ]
+  -- The functor of `comapEquivalence` is the lift of `TwistedGradedObject.comap` through the
+  -- inclusions.
+  rw [show (Functor.LaxMonoidal.μ (comapEquivalence f c).functor X Y).hom = _ from
+      ObjectProperty.lift_μ_hom _ ((objects R G' c).ι ⋙
+        (TwistedGradedObject.comapEquivalence c f.toAdditive (ModuleCat.{u} R)).functor) _ X Y,
+    Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, CategoryTheory.Functor.map_id,
+    Category.comp_id]
+  -- The functor of `TwistedGradedObject.comapEquivalence` carries the monoidal structure of
+  -- `TwistedGradedObject.comap`.
   exact TwistedGradedObject.ι_comap_μ X.obj Y.obj i j n h
 
 /-- The functor of `comapEquivalence` sends `δ_{f x}` to `δ_x`. -/
@@ -215,6 +277,20 @@ lemma equivalenceOfMulEquiv_functor_map_hom_apply {X Y : VecTwisted R G' c'} (φ
     ((equivalenceOfMulEquiv f g).functor.map φ).hom i = φ.hom (f.toAdditive i) :=
   (rfl)
 
+/-- The inverse of `equivalenceOfMulEquiv` reads the component of degree `f⁻¹ x` in degree `x`. -/
+@[simp]
+lemma equivalenceOfMulEquiv_inverse_obj_obj_apply (X : VecTwisted R G c) (i : Additive G') :
+    ((equivalenceOfMulEquiv f g).inverse.obj X).obj i = X.obj (f.toAdditive.symm i) :=
+  (rfl)
+
+/-- The inverse of `equivalenceOfMulEquiv` reads the component of degree `f⁻¹ x` of a morphism
+in degree `x`. -/
+@[simp]
+lemma equivalenceOfMulEquiv_inverse_map_hom_apply {X Y : VecTwisted R G c} (φ : X ⟶ Y)
+    (i : Additive G') :
+    ((equivalenceOfMulEquiv f g).inverse.map φ).hom i = φ.hom (f.toAdditive.symm i) :=
+  (rfl)
+
 variable [DecidableEq G] [DecidableEq G']
 
 /-- The functor of `equivalenceOfMulEquiv` is strong monoidal. -/
@@ -230,6 +306,23 @@ instance : (equivalenceOfMulEquiv f g).inverse.Monoidal :=
 instance : (equivalenceOfMulEquiv f g).IsMonoidal :=
   inferInstance
 
+/-- The unit comparison of `equivalenceOfMulEquiv f g` is `comapTensorUnitIso`, identifying the
+unit in each degree. -/
+@[simp]
+lemma equivalenceOfMulEquiv_ε_hom :
+    (Functor.LaxMonoidal.ε (equivalenceOfMulEquiv f g).functor).hom =
+      (GradedObject.Monoidal.comapTensorUnitIso (C := ModuleCat.{u} R) f.toAdditive).hom := by
+  -- The functor of `equivalenceOfMulEquiv` is the composite of those of `comapEquivalence` and
+  -- `gaugeEquivalence`.
+  have hε : (Functor.LaxMonoidal.ε (equivalenceOfMulEquiv f g).functor).hom =
+      (Functor.LaxMonoidal.ε (gaugeEquivalence g).functor).hom ≫
+        ((gaugeEquivalence g).functor.map
+          (Functor.LaxMonoidal.ε (comapEquivalence f c').functor)).hom :=
+    congrArg (·.hom)
+      (Functor.LaxMonoidal.comp_ε (comapEquivalence f c').functor (gaugeEquivalence g).functor)
+  rw [hε, gaugeEquivalence_ε_hom, gaugeEquivalence_functor_map_hom, comapEquivalence_ε_hom]
+  exact Category.id_comp _
+
 /-- The tensorator of `equivalenceOfMulEquiv f g` sends the summand `X (f i) ⊗ Y (f j)` of the
 pulled back tensor product to `g.u i j` times the summand of bidegree `(f i, f j)` of `X ⊗ Y`. -/
 @[reassoc (attr := simp)]
@@ -240,25 +333,20 @@ lemma ι_equivalenceOfMulEquiv_μ_hom (X Y : VecTwisted R G' c') (i j n : Additi
         (Functor.LaxMonoidal.μ (equivalenceOfMulEquiv f g).functor X Y).hom n =
       (g.u i j : R) • GradedObject.Monoidal.ιTensorObj X.obj Y.obj (f.toAdditive i)
         (f.toAdditive j) (f.toAdditive n) (by rw [← h, map_add]) := by
-  -- The tensorator of the composite is the gauge tensorator followed by the image of the
-  -- pullback tensorator, on which the gauge functor acts as the identity.
-  have hμ : (Functor.LaxMonoidal.μ (equivalenceOfMulEquiv f g).functor X Y).hom n =
-      (Functor.LaxMonoidal.μ (gaugeEquivalence g).functor _ _).hom n ≫
-        (Functor.LaxMonoidal.μ (comapEquivalence f c').functor X Y).hom n :=
-    (rfl)
-  rw [hμ]
+  -- The functor of `equivalenceOfMulEquiv` is the composite of those of `comapEquivalence` and
+  -- `gaugeEquivalence`.
   let F := (comapEquivalence f c').functor
-  calc _ = (GradedObject.Monoidal.ιTensorObj (F.obj X).obj (F.obj Y).obj i j n h ≫
-          (Functor.LaxMonoidal.μ (gaugeEquivalence g).functor (F.obj X) (F.obj Y)).hom n) ≫
-          (Functor.LaxMonoidal.μ F X Y).hom n :=
-        (Category.assoc _ _ _).symm
-    _ = ((g.u i j : R) • GradedObject.Monoidal.ιTensorObj (F.obj X).obj (F.obj Y).obj i j n h) ≫
-          (Functor.LaxMonoidal.μ F X Y).hom n :=
-        congrArg (· ≫ _) (ι_gaugeEquivalence_μ_hom g (F.obj X) (F.obj Y) i j n h)
-    _ = (g.u i j : R) • (GradedObject.Monoidal.ιTensorObj (F.obj X).obj (F.obj Y).obj i j n h ≫
-          (Functor.LaxMonoidal.μ F X Y).hom n) :=
-        Linear.smul_comp _ _ _ _ _ _
-    _ = _ := congrArg _ (ι_comapEquivalence_μ_hom f c' X Y i j n h)
+  have hμ : (Functor.LaxMonoidal.μ (equivalenceOfMulEquiv f g).functor X Y).hom n =
+      (Functor.LaxMonoidal.μ (gaugeEquivalence g).functor (F.obj X) (F.obj Y)).hom n ≫
+        ((gaugeEquivalence g).functor.map (Functor.LaxMonoidal.μ F X Y)).hom n :=
+    congrArg (·.hom n) (Functor.LaxMonoidal.comp_μ F (gaugeEquivalence g).functor X Y)
+  rw [hμ, gaugeEquivalence_functor_map_hom]
+  -- The summands of the composite are those of `comapEquivalence`, as `gaugeEquivalence` does not
+  -- change graded modules.
+  refine (ι_gaugeEquivalence_μ_hom_assoc g (F.obj X) (F.obj Y) i j n h
+    ((Functor.LaxMonoidal.μ F X Y).hom n)).trans ?_
+  exact (Linear.smul_comp _ _ _ _ _ _).trans
+    (congrArg _ (ι_comapEquivalence_μ_hom f c' X Y i j n h))
 
 /-- The functor of `equivalenceOfMulEquiv` sends `δ_{f x}` to `δ_x`. -/
 def equivalenceOfMulEquivFunctorObjDeltaIso (x : G) :

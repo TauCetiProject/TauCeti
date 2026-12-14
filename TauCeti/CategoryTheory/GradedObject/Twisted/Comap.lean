@@ -174,6 +174,7 @@ instance comapMonoidal : (comap c e C).Monoidal :=
 variable {c e C}
 
 /-- The unit comparison of the pullback of the grading is `comapTensorUnitIso`. -/
+@[simp]
 lemma comap_ε :
     Functor.LaxMonoidal.ε (comap c e C) = (comapTensorUnitIso (C := C) e).hom :=
   (rfl)

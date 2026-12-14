@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.GradedObject.Monoidal
+public import TauCeti.CategoryTheory.GradedObject.Monoidal
 
 /-!
 # Pulling back the grading of a tensor product of graded objects
@@ -21,13 +21,6 @@ coproducts. It also preserves the unit
 `CategoryTheory.GradedObject.Monoidal.comap_rightUnitor_hom`). These comparisons are the tensorator
 and unit comparison of pulling back the grading as a monoidal functor, also for cocycle-twisted
 graded objects (`TauCeti.TwistedGradedObject.comapMonoidal`).
-
-To compare unitors on summands, this file also records how the unitors of graded objects act on
-the summands of degree `(0, j)` and `(j, 0)`
-(`CategoryTheory.GradedObject.Monoidal.ιTensorObj_leftUnitor_hom`,
-`CategoryTheory.GradedObject.Monoidal.ιTensorObj_rightUnitor_hom`), and that the inclusions of
-summands with equal bidegrees agree
-(`CategoryTheory.GradedObject.Monoidal.eqToHom_comp_ιTensorObj`).
 -/
 
 public section
@@ -39,15 +32,6 @@ open CategoryTheory Limits MonoidalCategory Category
 namespace CategoryTheory.GradedObject.Monoidal
 
 variable {I J C : Type*} [AddMonoid I] [AddMonoid J] [Category* C] [MonoidalCategory C]
-
-/-- The inclusions of the summands of bidegrees `(i, j)` and `(i', j')` of a tensor product of
-graded objects agree when `i = i'` and `j = j'`, up to the identification of the summands. -/
-@[reassoc]
-lemma eqToHom_comp_ιTensorObj (X Y : GradedObject I C) [HasTensor X Y] {i i' j j' : I}
-    (hi : i = i') (hj : j = j') (h : X i ⊗ Y j = X i' ⊗ Y j') (n : I) (h' : i' + j' = n) :
-    eqToHom h ≫ ιTensorObj X Y i' j' n h' = ιTensorObj X Y i j n (by rw [hi, hj, h']) := by
-  subst hi hj
-  simp
 
 variable (e : I ≃+ J)
 
@@ -146,36 +130,16 @@ def comapTensorUnitIso : (tensorUnit : GradedObject I C) ≅ (comap C e).obj ten
   GradedObject.isoMk _ _ fun n ↦ eqToIso (by simp [tensorUnit, single])
 
 /-- In each degree, the comparison `comapTensorUnitIso` is an identification of objects. -/
+@[simp]
 lemma comapTensorUnitIso_hom_apply (n : I) :
     (comapTensorUnitIso (C := C) e).hom n = eqToHom (by simp [tensorUnit, single]) :=
   (rfl)
 
 /-- In each degree, the inverse comparison `comapTensorUnitIso` is an identification of objects. -/
+@[simp]
 lemma comapTensorUnitIso_inv_apply (n : I) :
     (comapTensorUnitIso (C := C) e).inv n = eqToHom (by simp [tensorUnit, single]) :=
   (rfl)
-
-/-- The left unitor of graded objects on the summand `tensorUnit 0 ⊗ X j` of degree `j`. -/
-@[reassoc]
-lemma ιTensorObj_leftUnitor_hom
-    [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).flip.obj X₂)]
-    (X : GradedObject I C) (j : I) :
-    ιTensorObj tensorUnit X 0 j j (zero_add j) ≫ (leftUnitor X).hom j =
-      tensorUnit₀.hom ▷ X j ≫ (λ_ (X j)).hom := by
-  rw [← cancel_mono ((leftUnitor X).inv j), assoc, Iso.hom_inv_id_eval, comp_id,
-    leftUnitor_inv_apply]
-  simp [← comp_whiskerRight_assoc]
-
-/-- The right unitor of graded objects on the summand `X j ⊗ tensorUnit 0` of degree `j`. -/
-@[reassoc]
-lemma ιTensorObj_rightUnitor_hom
-    [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).obj X₁)]
-    (X : GradedObject I C) (j : I) :
-    ιTensorObj X tensorUnit j 0 j (add_zero j) ≫ (rightUnitor X).hom j =
-      X j ◁ tensorUnit₀.hom ≫ (ρ_ (X j)).hom := by
-  rw [← cancel_mono ((rightUnitor X).inv j), assoc, Iso.hom_inv_id_eval, comp_id,
-    rightUnitor_inv_apply]
-  simp [← whiskerLeft_comp_assoc]
 
 /-- Pulling back the grading along an additive isomorphism is compatible with the left unitors,
 through the comparisons `comapTensorUnitIso` and `comapTensorObjIso`. -/
@@ -196,13 +160,11 @@ lemma comap_leftUnitor_hom
     -- The pulled back unit in degree `0` is the unit in degree `e 0 = 0`.
     rw [← eqToHom_comp_ιTensorObj _ X (map_zero e) rfl (by rw [map_zero]) _ (zero_add (e j)),
       assoc, eqToHom_trans_assoc, ιTensorObj_leftUnitor_hom]
-    rw [← assoc]
-    congr 1
-    -- Both unit identifications `tensorUnit₀` are identifications of objects.
-    have key {P Q S : C} (p : P = S) (q : P ⊗ X (e j) = Q ⊗ X (e j)) (r : Q = S) :
-        eqToHom p ▷ X (e j) = eqToHom q ≫ eqToHom r ▷ X (e j) := by
-      cases r; cases p; simp
-    refine key ?_ ?_ ?_ <;> simp [Monoidal.tensorUnit, single]
+    -- The unit identifications `tensorUnit₀` of both gradings agree.
+    rw [← eqToHom_comp_tensorUnit₀_hom (K := J) (by simp [tensorUnit, single]), comp_whiskerRight,
+      eqToHom_whiskerRight, assoc]
+    -- The pulled back object `(comap C e).obj X` is `X ∘ e` by definition.
+    rfl
   · exact ((isInitialTensorUnitApply i hi).isInitialObj
       ((curriedTensor C).flip.obj (X (e j)))).hom_ext _ _
 
@@ -225,13 +187,11 @@ lemma comap_rightUnitor_hom
     -- The pulled back unit in degree `0` is the unit in degree `e 0 = 0`.
     rw [← eqToHom_comp_ιTensorObj X _ rfl (map_zero e) (by rw [map_zero]) _ (add_zero (e i)),
       assoc, eqToHom_trans_assoc, ιTensorObj_rightUnitor_hom]
-    rw [← assoc]
-    congr 1
-    -- Both unit identifications `tensorUnit₀` are identifications of objects.
-    have key {P Q S : C} (p : P = S) (q : X (e i) ⊗ P = X (e i) ⊗ Q) (r : Q = S) :
-        X (e i) ◁ eqToHom p = eqToHom q ≫ X (e i) ◁ eqToHom r := by
-      cases r; cases p; simp
-    refine key ?_ ?_ ?_ <;> simp [Monoidal.tensorUnit, single]
+    -- The unit identifications `tensorUnit₀` of both gradings agree.
+    rw [← eqToHom_comp_tensorUnit₀_hom (K := J) (by simp [tensorUnit, single]), whiskerLeft_comp,
+      whiskerLeft_eqToHom, assoc]
+    -- The pulled back object `(comap C e).obj X` is `X ∘ e` by definition.
+    rfl
   · exact ((isInitialTensorUnitApply j hj).isInitialObj
       ((curriedTensor C).obj (X (e i)))).hom_ext _ _
 
