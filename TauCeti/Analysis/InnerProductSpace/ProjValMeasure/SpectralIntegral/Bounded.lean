@@ -41,8 +41,8 @@ theorem exists_norm_spectralIntegral_le_of_domain_eq_top (P : ProjValMeasure X H
     {f : X → ℂ} (hf : Measurable f) (hfull : (P.spectralIntegral f hf).domain = ⊤) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ x : (P.spectralIntegral f hf).domain,
       ‖P.spectralIntegral f hf x‖ ≤ M * ‖(x : H)‖ := by
-  obtain ⟨C, hC⟩ := LinearPMap.exists_continuousLinearMap_eq_toPMap_of_domain_eq_top
-    (P.isClosed_spectralIntegral hf) hfull
+  obtain ⟨C, hC⟩ :=
+    (P.isClosed_spectralIntegral hf).exists_continuousLinearMap_eq_toPMap_of_domain_eq_top hfull
   refine ⟨‖C‖, norm_nonneg C, fun x => ?_⟩
   have hCx : P.spectralIntegral f hf x = C (x : H) := by
     exact (LinearPMap.congr_fun hC x.property Submodule.mem_top).trans

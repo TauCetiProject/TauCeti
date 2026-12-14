@@ -30,8 +30,8 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
 
 /-- A closed full-domain partial linear map between Banach spaces equals the entire partial
 map of a continuous linear map, with its original domain and action. -/
-theorem exists_continuousLinearMap_eq_toPMap_of_domain_eq_top {T : E →ₗ.[𝕜] F}
-    (hT : _root_.IsClosed (T.graph : Set (E × F))) (h : T.domain = ⊤) :
+theorem IsClosed.exists_continuousLinearMap_eq_toPMap_of_domain_eq_top {T : E →ₗ.[𝕜] F}
+    (hT : T.IsClosed) (h : T.domain = ⊤) :
     ∃ C : E →L[𝕜] F, T = (C : E →ₗ[𝕜] F).toPMap ⊤ := by
   let L : E →ₗ[𝕜] F := T.toFun.comp (LinearEquiv.ofTop T.domain h).symm.toLinearMap
   have heq : T = L.toPMap ⊤ := by

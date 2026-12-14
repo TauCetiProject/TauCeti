@@ -181,8 +181,8 @@ theorem continuousAt_zero_iff_domain_eq_top (S : StronglyContinuousSemigroup X) 
   constructor
   · exact S.domain_eq_top_of_continuousAt_zero
   · intro hS
-    obtain ⟨A, hgen⟩ := LinearPMap.exists_continuousLinearMap_eq_toPMap_of_domain_eq_top
-      S.isClosed_generator (S.generator_domain.trans hS)
+    obtain ⟨A, hgen⟩ := S.isClosed_generator.exists_continuousLinearMap_eq_toPMap_of_domain_eq_top
+      (S.generator_domain.trans hS)
     rw [S.eq_ofBounded_of_generator_eq A hgen]
     exact (ofBounded_continuous A).continuousAt
 
