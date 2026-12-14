@@ -401,17 +401,6 @@ theorem IsAmple.quasiSeparatedSpace {a : LineBundleClass X} (h : a.IsAmple) :
     rw [← Opens.coe_inf, ← Scheme.Modules.nonvanishingLocus_map k]
     exact (i.2.property.nonvanishingLocus _).isCompact
 
-/-- If `L` is a line bundle of class `aⁿ` and `s` is a global section of `L`, then the restriction
-of `a` to the nonvanishing locus `X_s` has trivial `n`-th power: `s` vanishes nowhere on `X_s`, so
-it trivializes the restriction of `L`. -/
-theorem pullback_nonvanishingLocus_ι_pow_eq_one {a : LineBundleClass X} {n : ℕ}
-    {L : InvertibleSheaf X} (hL : LineBundleClass.mk L = a ^ n) (s : Γ(L.obj, ⊤)) :
-    pullback (L.obj.nonvanishingLocus s).ι a ^ n = 1 := by
-  let ι := (L.obj.nonvanishingLocus s).ι
-  rw [← pullback_pow, ← hL, pullback_mk]
-  exact mk_eq_one_of_top_le_nonvanishingLocus (ι.pullbackSections L.obj ⊤ s)
-    ((ι.nonvanishingLocus_pullbackSections s).trans (Scheme.Opens.ι_preimage_self _)).ge
-
 /-- **Nonvanishing loci of sections of positive powers of an ample class are quasi-affine.** If `a`
 is ample, `n > 0` and `s` is a global section of a line bundle `L` of class `aⁿ`, then the open
 subscheme `X_s` is quasi-affine. The restriction of `a` to `X_s` is ample, and its `n`-th power is
