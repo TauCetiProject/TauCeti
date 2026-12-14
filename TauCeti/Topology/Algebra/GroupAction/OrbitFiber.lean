@@ -54,6 +54,7 @@ namespace SubMulAction
 variable {G X Y : Type*} [Group G] [MulAction G X] {H : Subgroup G} {S : SubMulAction H X}
   {T : SubMulAction G X} {f : X → Y} {ι : G ⧸ H → Y}
 
+variable (S) in
 /-- A point of `X` whose image under `f` is `ι [g]` is carried into the fibre over the base point
 by `g⁻¹`. -/
 theorem inv_smul_mem_of_apply_eq
@@ -71,45 +72,28 @@ private theorem mem_of_smul_mem_of_mem (hι : Function.Injective ι)
   rw [(hS _).1 hgy, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one] at h
   simpa using QuotientGroup.eq.1 (hι h)
 
-/-- The inclusion of the fibre `S` into the `G`-invariant set `T` containing it, equivariant along
-the inclusion `H → G`. -/
-private def inclusionOfLE (hST : ∀ y, y ∈ S → y ∈ T) : S →ₑ[H.subtype] T where
-  toFun s := ⟨s, hST s s.property⟩
-  map_smul' _ _ := rfl
-
-/-- The orbit map `T / G → X / G` composed with the map `S / H → T / G` induced by the inclusion
-is the orbit map `S / H → X / G`. -/
-private theorem orbitRelQuotientMap_subtype_comp_orbitRelQuotientMap_inclusionOfLE
-    (hST : ∀ y, y ∈ S → y ∈ T) :
-    T.subtype.orbitRelQuotientMap ∘ (inclusionOfLE hST).orbitRelQuotientMap =
-      S.orbitRelQuotientMap := by
-  ext q
-  induction q using Quotient.inductionOn with
-  | h s =>
-    simp only [Function.comp_apply, MulActionHom.orbitRelQuotientMap_mk, orbitRelQuotientMap_mk]
-    rfl
-
-private theorem mem_of_mem (hS : ∀ y, y ∈ S ↔ f y = ι ((1 : G) : G ⧸ H))
-    (hT : ∀ y, y ∈ T ↔ f y ∈ range ι) (y : X) (hy : y ∈ S) : y ∈ T :=
-  (hT y).2 ⟨_, ((hS y).1 hy).symm⟩
+private theorem coe_subset_coe (hS : ∀ y, y ∈ S ↔ f y = ι ((1 : G) : G ⧸ H))
+    (hT : ∀ y, y ∈ T ↔ f y ∈ range ι) : (S : Set X) ⊆ T :=
+  fun y hy ↦ (hT y).2 ⟨_, ((hS y).1 hy).symm⟩
 
 /-- Every `G`-orbit in `T` meets the fibre `S`: a point `t` with `f t = ι [g]` has the translate
 `g⁻¹ • t` in `S`. -/
-private theorem surjective_orbitRelQuotientMap_inclusionOfLE
+private theorem surjective_orbitRelQuotientMap_inclusionOfSubset
     (hfι : ∀ (g : G) (y : X) (q : G ⧸ H), f y = ι q → f (g • y) = ι (g • q))
     (hS : ∀ y, y ∈ S ↔ f y = ι ((1 : G) : G ⧸ H)) (hT : ∀ y, y ∈ T ↔ f y ∈ range ι) :
-    Function.Surjective (inclusionOfLE (mem_of_mem hS hT)).orbitRelQuotientMap := by
+    Function.Surjective (S.inclusionOfSubset (coe_subset_coe hS hT)).orbitRelQuotientMap := by
   intro q
   induction q using Quotient.inductionOn with | h t =>
   obtain ⟨q, hq⟩ := (hT t).1 t.property
   induction q using QuotientGroup.induction_on with | H g =>
-  refine ⟨Quotient.mk _ ⟨g⁻¹ • (t : X), inv_smul_mem_of_apply_eq hfι hS hq.symm⟩, ?_⟩
+  refine ⟨Quotient.mk _ ⟨g⁻¹ • (t : X), S.inv_smul_mem_of_apply_eq hfι hS hq.symm⟩, ?_⟩
   rw [MulActionHom.orbitRelQuotientMap_mk]
   exact Quotient.sound (orbitRel_apply.2 (mem_orbit_iff.2 ⟨g⁻¹, rfl⟩))
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [ContinuousSMul G X]
   [TopologicalSpace Y]
 
+variable (S) in
 /-- **The fibre over an embedded orbit has an embedded orbit space.** Let `ι : G ⧸ H → Y` be a
 topological embedding and `f : X → Y` a continuous map, equivariant along `ι`, whose fibre over
 the base point `ι [1]` is `S`. Then the map `S / H → X / G` sending the `H`-orbit of a point of
@@ -136,7 +120,7 @@ theorem isEmbedding_orbitRelQuotientMap_of_isEmbedding (hf : Continuous f) (hι 
     have h := hfι g⁻¹ _ _ ((hS _).1 hg)
     rwa [inv_smul_smul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one] at h
   obtain ⟨_, ⟨k, hk, rfl⟩, hk'⟩ := hVι ⟨hyV, ((g⁻¹ : G) : G ⧸ H), hy.symm⟩
-  exact ⟨k⁻¹, inv_smul_mem_of_apply_eq hfι hS hk'.symm, hWU (mk_mem_prod hk hyU)⟩
+  exact ⟨k⁻¹, S.inv_smul_mem_of_apply_eq hfι hS hk'.symm, hWU (mk_mem_prod hk hyU)⟩
 
 variable (hf : Continuous f) (hι : IsEmbedding ι)
   (hfι : ∀ (g : G) (y : X) (q : G ⧸ H), f y = ι q → f (g • y) = ι (g • q))
@@ -145,35 +129,39 @@ variable (hf : Continuous f) (hι : IsEmbedding ι)
 include hf hι hfι hS hT in
 /-- The map `S / H → T / G` induced by the inclusion is a topological embedding: composed with
 the embedding `T / G → X / G` it is the embedding `S / H → X / G`. -/
-private theorem isEmbedding_orbitRelQuotientMap_inclusionOfLE :
-    IsEmbedding (inclusionOfLE (mem_of_mem hS hT)).orbitRelQuotientMap := by
+private theorem isEmbedding_orbitRelQuotientMap_inclusionOfSubset :
+    IsEmbedding (S.inclusionOfSubset (coe_subset_coe hS hT)).orbitRelQuotientMap := by
   rw [← (T.subtype.isEmbedding_orbitRelQuotientMap IsEmbedding.subtypeVal
     Function.surjective_id).of_comp_iff,
-    orbitRelQuotientMap_subtype_comp_orbitRelQuotientMap_inclusionOfLE]
-  exact isEmbedding_orbitRelQuotientMap_of_isEmbedding hf hι hfι hS
+    orbitRelQuotientMap_subtype_comp_orbitRelQuotientMap_inclusionOfSubset]
+  exact S.isEmbedding_orbitRelQuotientMap_of_isEmbedding hf hι hfι hS
 
+variable (S T) in
 /-- **The orbit space of the fibre over an embedded orbit.** Let `ι : G ⧸ H → Y` be a topological
 embedding and `f : X → Y` a continuous map, equivariant along `ι`, with fibre `S` over the base
 point `ι [1]` and preimage `T` of the orbit `range ι`. Then the map sending the `H`-orbit of a
 point of `S` to its `G`-orbit in `T` is a homeomorphism `S / H ≃ₜ T / G`. -/
 def fiberOrbitRelQuotientHomeomorph :
     orbitRel.Quotient H S ≃ₜ orbitRel.Quotient G T :=
-  (Equiv.ofBijective _ ⟨(isEmbedding_orbitRelQuotientMap_inclusionOfLE hf hι hfι hS hT).injective,
-    surjective_orbitRelQuotientMap_inclusionOfLE hfι hS hT⟩).toHomeomorphOfIsInducing
-    (isEmbedding_orbitRelQuotientMap_inclusionOfLE hf hι hfι hS hT).isInducing
+  (Equiv.ofBijective _
+    ⟨(isEmbedding_orbitRelQuotientMap_inclusionOfSubset hf hι hfι hS hT).injective,
+      surjective_orbitRelQuotientMap_inclusionOfSubset hfι hS hT⟩).toHomeomorphOfIsInducing
+    (isEmbedding_orbitRelQuotientMap_inclusionOfSubset hf hι hfι hS hT).isInducing
 
+variable (S T) in
 /-- The homeomorphism `S / H ≃ₜ T / G` sends the `H`-orbit of `s` to the `G`-orbit of `s`. -/
 @[simp]
 theorem fiberOrbitRelQuotientHomeomorph_mk (s : S) :
-    fiberOrbitRelQuotientHomeomorph hf hι hfι hS hT (Quotient.mk _ s) =
+    fiberOrbitRelQuotientHomeomorph S T hf hι hfι hS hT (Quotient.mk _ s) =
       Quotient.mk _ ⟨(s : X), (hT s).2 ⟨_, ((hS s).1 s.property).symm⟩⟩ :=
   MulActionHom.orbitRelQuotientMap_mk _ s
 
+variable (S T) in
 /-- The inverse of the homeomorphism `S / H ≃ₜ T / G` sends the `G`-orbit of a point `t` of `T`
 with `f t = ι [g]` to the `H`-orbit of the point `g⁻¹ • t` of `S`. -/
 theorem fiberOrbitRelQuotientHomeomorph_symm_mk (t : T) {g : G} (hg : f t = ι g) :
-    (fiberOrbitRelQuotientHomeomorph hf hι hfι hS hT).symm (Quotient.mk _ t) =
-      Quotient.mk _ ⟨g⁻¹ • (t : X), inv_smul_mem_of_apply_eq hfι hS hg⟩ := by
+    (fiberOrbitRelQuotientHomeomorph S T hf hι hfι hS hT).symm (Quotient.mk _ t) =
+      Quotient.mk _ ⟨g⁻¹ • (t : X), S.inv_smul_mem_of_apply_eq hfι hS hg⟩ := by
   rw [Homeomorph.symm_apply_eq, fiberOrbitRelQuotientHomeomorph_mk]
   exact Quotient.sound (orbitRel_apply.2 (mem_orbit_iff.2 ⟨g, Subtype.ext (smul_inv_smul g _)⟩))
 

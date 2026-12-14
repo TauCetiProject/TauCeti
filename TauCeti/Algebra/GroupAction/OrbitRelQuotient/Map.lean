@@ -25,6 +25,10 @@ additive counterparts) induce maps between orbit spaces `MulAction.orbitRel.Quot
   when `S` is a slice for `H`, that is when every element of `G` carrying a point of `S` into `S`
   lies in `H` (`SubMulAction.orbitRelQuotientMap_injective`). Then two points of `S` lie in the
   same `H`-orbit exactly when they lie in the same `G`-orbit (`SubMulAction.orbitRel_iff`).
+* `SubMulAction.inclusionOfSubset` and `SubAddAction.inclusionOfSubset`: the inclusion of an
+  `H`-invariant subset `S` into a `G`-invariant subset `T` containing it, equivariant along
+  `H → G`; the orbit map of `S` factors through it
+  (`SubMulAction.orbitRelQuotientMap_subtype_comp_orbitRelQuotientMap_inclusionOfSubset`).
 -/
 
 public section
@@ -186,5 +190,39 @@ theorem orbitRel_iff (hS : ∀ (g : G) (y : X), y ∈ S → g • y ∈ S → g 
     orbitRel H S s t ↔ orbitRel G X s t := by
   rw [← Quotient.eq, ← Quotient.eq, ← orbitRelQuotientMap_mk, ← orbitRelQuotientMap_mk,
     (S.orbitRelQuotientMap_injective hS).eq_iff]
+
+variable {S} {T : SubMulAction G X}
+
+variable (S) in
+/-- **The inclusion into a larger invariant set.** For an `H`-invariant subset `S` of `X`
+contained in a `G`-invariant subset `T`, the inclusion `S → T`, equivariant along the inclusion
+`H → G`. -/
+@[expose, to_additive /-- **The inclusion into a larger invariant set.** For an `H`-invariant
+subset `S` of `X` contained in a `G`-invariant subset `T`, the inclusion `S → T`, equivariant along
+the inclusion `H → G`. -/]
+def inclusionOfSubset (hST : (S : Set X) ⊆ T) : S →ₑ[H.subtype] T where
+  toFun s := ⟨s, hST s.property⟩
+  map_smul' _ _ := rfl
+
+/-- The inclusion `S → T` does not change the underlying point. -/
+@[to_additive (attr := simp) /-- The inclusion `S → T` does not change the underlying point. -/]
+theorem coe_inclusionOfSubset_apply (hST : (S : Set X) ⊆ T) (s : S) :
+    (S.inclusionOfSubset hST s : X) = s :=
+  rfl
+
+/-- The map `S / H → T / G` induced by the inclusion, followed by the map `T / G → X / G`, is the
+orbit map `S / H → X / G` of `S`. -/
+@[to_additive /-- The map `S / H → T / G` induced by the inclusion, followed by the map
+`T / G → X / G`, is the orbit map `S / H → X / G` of `S`. -/]
+theorem orbitRelQuotientMap_subtype_comp_orbitRelQuotientMap_inclusionOfSubset
+    (hST : (S : Set X) ⊆ T) :
+    T.subtype.orbitRelQuotientMap ∘ (S.inclusionOfSubset hST).orbitRelQuotientMap =
+      S.orbitRelQuotientMap := by
+  ext q
+  induction q using Quotient.inductionOn with
+  | h s =>
+    rw [Function.comp_apply, MulActionHom.orbitRelQuotientMap_mk,
+      MulActionHom.orbitRelQuotientMap_mk, orbitRelQuotientMap_mk]
+    rfl
 
 end SubMulAction

@@ -116,6 +116,12 @@ theorem mem_orbitPreimageSubMulAction (h : σ.IsEquivariantMomentMap μ) {x : M}
   rw [← SetLike.mem_coe, coe_orbitPreimageSubMulAction, mem_preimage,
     Representation.range_orbitMap, mem_range]
 
+/-- The level `μ⁻¹(c)` lies in the preimage `μ⁻¹(O)` of the coadjoint orbit of `c`. -/
+theorem mem_orbitPreimageSubMulAction_of_mem_levelSubMulAction (h : σ.IsEquivariantMomentMap μ)
+    {x : M} (hx : x ∈ h.levelSubMulAction c) : x ∈ h.orbitPreimageSubMulAction c :=
+  h.mem_orbitPreimageSubMulAction.2
+    ⟨1, by rw [map_one, one_apply_eq_self, h.mem_levelSubMulAction.1 hx]⟩
+
 /-! ### The level as the fibre over an embedded orbit -/
 
 /-- The moment map is equivariant along the orbit map of `c`. -/
@@ -132,6 +138,8 @@ private theorem mem_levelSubMulAction_iff_eq_orbitMap (h : σ.IsEquivariantMomen
         ((1 : G) : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c) := by
   rw [mem_levelSubMulAction, Representation.orbitMap_mk, map_one, one_apply_eq_self]
 
+section LocallyClosed
+
 variable [TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G))]
   [IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))] [SigmaCompactSpace G]
 
@@ -145,22 +153,10 @@ theorem isEmbedding_orbitRelQuotientMap_levelSubMulAction (h : σ.IsEquivariantM
     IsEmbedding (h.levelSubMulAction c).orbitRelQuotientMap := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  exact SubMulAction.isEmbedding_orbitRelQuotientMap_of_isEmbedding h.toIsMomentMap.continuous
+  exact (h.levelSubMulAction c).isEmbedding_orbitRelQuotientMap_of_isEmbedding
+    h.toIsMomentMap.continuous
     ((Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff c).2 hO)
     h.apply_smul_eq_orbitMap_smul h.mem_levelSubMulAction_iff_eq_orbitMap
-
-/-- **The reduced space for a compact group embeds in the orbit space.** For a compact Lie group
-acting smoothly on `M` with an equivariant moment map `μ`, the map `μ⁻¹(c) / G_c → M / G` is a
-topological embedding for every value `c`: the coadjoint orbit of `c` is compact, hence closed. -/
-theorem isEmbedding_orbitRelQuotientMap_levelSubMulAction_of_compactSpace [CompactSpace G]
-    (h : σ.IsEquivariantMomentMap μ) : IsEmbedding (h.levelSubMulAction c).orbitRelQuotientMap := by
-  have : T2Space (Module.Dual ℝ (GroupLieAlgebra I G)) :=
-    ModuleTopology.t2Space (Module.finBasis ℝ _)
-  refine h.isEmbedding_orbitRelQuotientMap_levelSubMulAction
-    (IsClosed.isLocallyClosed (IsCompact.isClosed ?_))
-  rw [Representation.range_orbitMap]
-  exact isCompact_range (Lie.continuous_coadjointRepresentation_apply.comp
-    (continuous_id.prodMk continuous_const))
 
 variable (c) in
 /-- **The reduced space at a locally closed coadjoint orbit.** Let `G` be a σ-compact Lie group
@@ -173,7 +169,8 @@ def levelOrbitRelQuotientHomeomorph (h : σ.IsEquivariantMomentMap μ)
       orbitRel.Quotient G (h.orbitPreimageSubMulAction c) :=
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  SubMulAction.fiberOrbitRelQuotientHomeomorph h.toIsMomentMap.continuous
+  (h.levelSubMulAction c).fiberOrbitRelQuotientHomeomorph (h.orbitPreimageSubMulAction c)
+    h.toIsMomentMap.continuous
     ((Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff c).2 hO)
     h.apply_smul_eq_orbitMap_smul h.mem_levelSubMulAction_iff_eq_orbitMap fun _ ↦ Iff.rfl
 
@@ -184,11 +181,11 @@ theorem levelOrbitRelQuotientHomeomorph_mk (h : σ.IsEquivariantMomentMap μ)
     (hO : IsLocallyClosed (range ((Lie.coadjointRepresentation ℝ I G).orbitMap c)))
     (z : h.levelSubMulAction c) :
     h.levelOrbitRelQuotientHomeomorph c hO (Quotient.mk _ z) =
-      Quotient.mk _ ⟨(z : M), h.mem_orbitPreimageSubMulAction.2
-        ⟨1, by rw [map_one, one_apply_eq_self, h.mem_levelSubMulAction.1 z.property]⟩⟩ := by
+      Quotient.mk _
+        ⟨(z : M), h.mem_orbitPreimageSubMulAction_of_mem_levelSubMulAction z.property⟩ := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  exact SubMulAction.fiberOrbitRelQuotientHomeomorph_mk _ _ _ _ _ z
+  exact SubMulAction.fiberOrbitRelQuotientHomeomorph_mk _ _ _ _ _ _ _ z
 
 /-- The inverse of the homeomorphism `μ⁻¹(c) / G_c ≃ₜ μ⁻¹(O) / G` sends the `G`-orbit of a point
 `x` with `μ x = Ad*_g c` to the `G_c`-orbit of the point `g⁻¹ • x` of the level. -/
@@ -201,8 +198,26 @@ theorem levelOrbitRelQuotientHomeomorph_symm_mk (h : σ.IsEquivariantMomentMap �
         rw [h.apply_smul, ← hg, Representation.inv_self_apply])⟩ := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  exact SubMulAction.fiberOrbitRelQuotientHomeomorph_symm_mk _ _ _ _ _ x
+  exact SubMulAction.fiberOrbitRelQuotientHomeomorph_symm_mk _ _ _ _ _ _ _ x
     (by rw [Representation.orbitMap_mk, hg])
+
+end LocallyClosed
+
+/-- **The reduced space for a compact group embeds in the orbit space.** For a compact Lie group
+acting smoothly on `M` with an equivariant moment map `μ`, the map `μ⁻¹(c) / G_c → M / G` is a
+topological embedding for every value `c`: the coadjoint orbit of `c` is compact, hence closed. -/
+theorem isEmbedding_orbitRelQuotientMap_levelSubMulAction_of_compactSpace [CompactSpace G]
+    (h : σ.IsEquivariantMomentMap μ) : IsEmbedding (h.levelSubMulAction c).orbitRelQuotientMap := by
+  -- The statement does not involve a topology on `𝔤*`; use its module topology.
+  let := moduleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))
+  have : IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
+  have : T2Space (Module.Dual ℝ (GroupLieAlgebra I G)) :=
+    ModuleTopology.t2Space (Module.finBasis ℝ _)
+  refine h.isEmbedding_orbitRelQuotientMap_levelSubMulAction
+    (IsClosed.isLocallyClosed (IsCompact.isClosed ?_))
+  rw [Representation.range_orbitMap]
+  exact isCompact_range (Lie.continuous_coadjointRepresentation_apply.comp
+    (continuous_id.prodMk continuous_const))
 
 end IsEquivariantMomentMap
 
