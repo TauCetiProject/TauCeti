@@ -203,6 +203,23 @@ theorem imaginaryForm_self_eq_zero_iff (hv : v ∈ imaginary R) : imaginaryForm 
 
 end LinearOrder
 
+/-! ### Commutator Leibniz rule -/
+
+/-- **Commutator Leibniz rule.** Any `R`-linear endomorphism satisfying the product
+Leibniz rule also satisfies the Leibniz rule for the commutator
+`[x, y] = x * y - y * x`. This holds without `Invertible 2`.
+
+**Reference:** R. D. Schafer, *An Introduction to Nonassociative Algebras*,
+Chapter II, §3, p. 20 (the Leibniz rule defining a derivation of a
+nonassociative algebra). -/
+theorem leibniz_commutator (D : Module.End R (CayleyDickson ℍ[R]))
+    (hD : ∀ x y : CayleyDickson ℍ[R], D (x * y) = D x * y + x * D y)
+    (x y : CayleyDickson ℍ[R]) :
+    D (x * y - y * x) =
+      (D x * y - y * D x) + (x * D y - D y * x) := by
+  simp only [map_sub, hD x y, hD y x]
+  abel
+
 /-! ### Imaginary octonions when `2` is invertible -/
 
 section Invertible
@@ -357,14 +374,15 @@ theorem normSq_cross {u v : CayleyDickson ℍ[R]} (hu : u ∈ imaginary R) (hv :
 
 /-! ### Cross-product Leibniz rule -/
 
-/-- **Cross-product Leibniz rule.** Any `R`-linear endomorphism satisfying the Leibniz rule
-preserves the cross product: `D(x × y) = D(x) × y + x × D(y)`.
+/-- **Cross-product Leibniz rule.** Any `R`-linear endomorphism satisfying the product
+Leibniz rule also satisfies the Leibniz rule for the cross product:
+`D(x × y) = D(x) × y + x × D(y)`.
 
-This is a formal consequence of `R`-linearity and the Leibniz rule; no octonion-specific
-identities are needed.
+Derived from `leibniz_commutator` by scaling by `⅟2`.
 
-**Reference:** R. D. Schafer, *An Introduction to Nonassociative Algebras*, §3.1,
-eq. (3.1) (the Leibniz rule for derivations of nonassociative algebras). -/
+**Reference:** R. D. Schafer, *An Introduction to Nonassociative Algebras*,
+Chapter II, §3, p. 20 (the Leibniz rule defining a derivation of a
+nonassociative algebra). -/
 theorem leibniz_cross (D : Module.End R (CayleyDickson ℍ[R]))
     (hD : ∀ x y : CayleyDickson ℍ[R], D (x * y) = D x * y + x * D y)
     (x y : CayleyDickson ℍ[R]) :
