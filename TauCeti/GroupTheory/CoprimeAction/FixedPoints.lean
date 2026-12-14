@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.Group.Conj
+import TauCeti.Algebra.Group.End
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.Complement.Conjugacy
 import TauCeti.GroupTheory.Complement.Supplement
@@ -266,21 +267,16 @@ private theorem exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime_of_smul_m
     ∃ c ∈ FixedPoints.subgroup S Γ, g⁻¹ * c ∈ K := by
   -- `S` acts on `K` by automorphisms.
   let φ : S →* MulAut K :=
-    { toFun := fun s =>
-        { toFun := fun h => ⟨s • (h : Γ), hK s h h.property⟩
-          invFun := fun h => ⟨s⁻¹ • (h : Γ), hK s⁻¹ h h.property⟩
-          left_inv := fun h => Subtype.ext (inv_smul_smul s (h : Γ))
-          right_inv := fun h => Subtype.ext (smul_inv_smul s (h : Γ))
-          map_mul' := fun h k => Subtype.ext (smul_mul' s (h : Γ) k) }
-      map_one' := MulEquiv.ext fun h => Subtype.ext (one_smul S (h : Γ))
-      map_mul' := fun s t => MulEquiv.ext fun h => Subtype.ext (mul_smul s t (h : Γ)) }
+    (MulDistribMulAction.toMulAut S Γ).restrictMulAut K fun s _ hx => hK s _ hx
+  have hφ (s : S) (h : K) : ((φ s h : K) : Γ) = s • (h : Γ) :=
+    MonoidHom.restrictMulAut_apply_coe _ _ _ s h
   -- `K ⋊ S` acts on `Γ`, `K` by right multiplication with the inverse and `S` through its action.
   let f₁ : K →* Equiv.Perm Γ :=
     (MulAction.toPermHom Γᵐᵒᵖ Γ).comp ((MulEquiv.inv' Γ).toMonoidHom.comp K.subtype)
   let f₂ : S →* Equiv.Perm Γ := MulAction.toPermHom S Γ
   have hf (s : S) : f₁.comp (φ s).toMonoidHom = (MulAut.conj (f₂ s)).toMonoidHom.comp f₁ := by
     ext h z
-    simp [f₁, f₂, φ, smul_mul', smul_inv']
+    simp [f₁, f₂, hφ, smul_mul', smul_inv']
   let _ : MulAction (K ⋊[φ] S) Γ := MulAction.compHom Γ (SemidirectProduct.lift f₁ f₂ hf)
   have hinl (h : K) (z : Γ) : (inl h : K ⋊[φ] S) • z = z * (h : Γ)⁻¹ := by
     simp [MulAction.compHom_smul_def, f₁]
