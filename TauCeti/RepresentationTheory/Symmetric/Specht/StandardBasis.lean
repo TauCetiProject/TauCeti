@@ -10,7 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Combinatorics.Young.RowStandardTableau.Dominance
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Straightening
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -64,7 +65,8 @@ definition, so the standard ones already do.
 * `TauCeti.det_standardPolytabloidMatrix`: the standard tabloid coefficient minor has determinant
   one.
 * `TauCeti.standardPolytabloidCoords`: a linear map on the ambient tabloid module that recovers
-  expansion coefficients on the span of the standard polytabloids.
+  expansion coefficients on the span of the standard polytabloids. On the rational Specht module
+  these are the coordinates in the standard basis (`TauCeti.standardPolytabloidCoords_coe_apply`).
 * `TauCeti.linearIndependent_polytabloid`: the standard polytabloids are linearly independent over
   any commutative ring.
 * `TauCeti.spechtSubrepresentation_eq_span_standard`: the standard polytabloids span the Specht
@@ -161,9 +163,8 @@ theorem tabloidDominates_relabel_of_mem_colSubgroup (t : YoungTableau μ)
   have hfilter (p : Fin μ.card → Prop) [DecidablePred p] :
       ((Finset.univ.filter fun x ↦ p x ∧ rowIndex t x ≤ i).filter fun x ↦ colIndex t x = j) =
         A.filter p := by
-    ext x
-    simp only [hA, Finset.mem_filter, Finset.mem_univ, true_and]
-    tauto
+    simp only [hA, Finset.filter_filter]
+    exact Finset.filter_congr fun _ _ ↦ by tauto
   rw [hfilter (fun x ↦ ((q x : Fin μ.card) : ℕ) < m), hfilter (fun x ↦ (x : ℕ) < m)]
   -- the image of `A` under `q` is another set of that many labels of the column
   have himage : (A.filter fun x : Fin μ.card ↦ ((q x : Fin μ.card) : ℕ) < m).card =
@@ -171,11 +172,9 @@ theorem tabloidDominates_relabel_of_mem_colSubgroup (t : YoungTableau μ)
     rw [Finset.filter_image, Finset.card_image_of_injective _ q.injective]
   rw [himage]
   refine card_filter_le_of_isLowerSet (S := Finset.univ.filter fun x ↦ colIndex t x = j)
-    (fun y hy ↦ ?_) (le_of_eq (Finset.card_image_of_injective _ q.injective))
+    (Finset.image_subset_iff.mpr fun x hx ↦ ?_) (Finset.card_image_of_injective _ q.injective).le
     (fun x hx y hy hlt ↦ ?_) fun _ _ hxy hx ↦ (Fin.lt_def.mp hxy).trans hx
-  · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
-    simp only [hA, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
-    rw [hcol x]
+  · simp only [hA, Finset.mem_filter, Finset.mem_univ, true_and, hcol] at hx ⊢
     exact hx.1
   · simp only [hA, Finset.mem_filter, Finset.mem_univ, true_and] at hx hy ⊢
     refine ⟨hy, le_trans ?_ hx.2⟩
@@ -204,19 +203,28 @@ variable (R : Type*) [CommRing R] (μ : YoungDiagram)
 
 /-- The square minor of the polytabloid expansion with rows indexed by standard tabloids and
 columns indexed by standard polytabloids. -/
-@[expose]
 noncomputable def standardPolytabloidMatrix :
     Matrix (StandardYoungTableau μ) (StandardYoungTableau μ) R :=
   ((permutationModuleBasis (R := R) (shapePartition μ)).toMatrix
     (fun T : StandardYoungTableau μ ↦ polytabloid (R := R) T.toTableau)).submatrix
       (fun S ↦ tabloid S.toTableau) id
 
+/-- In the tabloid basis, the minor selects the standard rows of the matrix of standard
+polytabloids. -/
+theorem standardPolytabloidMatrix_def :
+    standardPolytabloidMatrix R μ =
+      ((permutationModuleBasis (R := R) (shapePartition μ)).toMatrix
+        (fun T : StandardYoungTableau μ ↦ polytabloid (R := R) T.toTableau)).submatrix
+          (fun S ↦ tabloid S.toTableau) id :=
+  (rfl)
+
 /-- The `(S, T)` entry is the coefficient of the tabloid of `S` in the polytabloid of `T`. -/
 @[simp]
 theorem standardPolytabloidMatrix_apply (S T : StandardYoungTableau μ) :
     standardPolytabloidMatrix R μ S T = (polytabloid (R := R) T.toTableau).coeff
-      (tabloid S.toTableau) :=
-  (rfl)
+      (tabloid S.toTableau) := by
+  rw [standardPolytabloidMatrix_def, Matrix.submatrix_apply, Module.Basis.toMatrix_apply,
+    permutationModuleBasis, MonoidAlgebra.basis_repr]
 
 /-- The `(S, T)` entry vanishes unless `T` dominates `S`. -/
 theorem standardPolytabloidMatrix_apply_eq_zero_of_not_le {S T : StandardYoungTableau μ}
@@ -246,21 +254,29 @@ noncomputable def standardPolytabloidCoords :
 /-- Only the coefficients of the standard tabloids of `v` enter the coordinate formula. -/
 theorem standardPolytabloidCoords_apply (v : (permutationModule (R := R) (shapePartition μ)).V) :
     standardPolytabloidCoords R μ v =
-      (standardPolytabloidMatrix R μ)⁻¹ *ᵥ fun S ↦ v.coeff (tabloid S.toTableau) :=
-  (rfl)
+      (standardPolytabloidMatrix R μ)⁻¹ *ᵥ fun S ↦ v.coeff (tabloid S.toTableau) := by
+  rewrite [standardPolytabloidCoords, LinearMap.comp_apply, Matrix.mulVecLin_apply]
+  exact congrArg (standardPolytabloidMatrix R μ)⁻¹.mulVec <| funext fun S ↦ by
+    rw [LinearMap.pi_apply, Module.Basis.coord_apply, permutationModuleBasis,
+      MonoidAlgebra.basis_repr]
 
 /-- The recovered coordinates are the unique solution of the standard tabloid equations. -/
 theorem eq_standardPolytabloidCoords_iff (v : (permutationModule (R := R) (shapePartition μ)).V)
     (c : StandardYoungTableau μ → R) :
     c = standardPolytabloidCoords R μ v ↔
       standardPolytabloidMatrix R μ *ᵥ c = fun S ↦ v.coeff (tabloid S.toTableau) := by
-  rw [standardPolytabloidCoords_apply]
   have hdet : IsUnit (standardPolytabloidMatrix R μ).det := by simp
-  constructor
-  · rintro rfl
-    exact Matrix.mulVec_nonsing_inv_mulVec hdet _
-  · intro hc
-    rw [← hc, Matrix.nonsing_inv_mulVec_mulVec hdet]
+  rw [standardPolytabloidCoords_apply, ← Matrix.toLinearEquiv_basisFun_symm_apply _ hdet,
+    LinearEquiv.eq_symm_apply, Matrix.toLinearEquiv_basisFun_apply]
+
+/-- Multiplying the recovered coordinates by the minor returns the standard tabloid coefficients
+of the original ambient vector. -/
+@[simp]
+theorem standardPolytabloidMatrix_mulVec_standardPolytabloidCoords
+    (v : (permutationModule (R := R) (shapePartition μ)).V) :
+    (dsimp% only (standardPolytabloidMatrix R μ *ᵥ standardPolytabloidCoords R μ v)) =
+      fun S ↦ v.coeff (tabloid S.toTableau) :=
+  (eq_standardPolytabloidCoords_iff R μ v _).mp rfl
 
 /-- The recovered coordinate vector of a standard polytabloid is the corresponding unit vector. -/
 @[simp]
@@ -321,6 +337,17 @@ theorem coe_standardPolytabloidBasis (μ : YoungDiagram) (T : StandardYoungTable
       μ)).V)) =
       polytabloid (R := ℚ) T.toTableau := by
   simp [standardPolytabloidBasis]
+
+/-- On the rational Specht module, the ambient recovery map gives the standard basis coordinates. -/
+theorem standardPolytabloidCoords_coe_apply (μ : YoungDiagram)
+    (v : (spechtSubrepresentation (R := ℚ) μ).toSubmodule) (T : StandardYoungTableau μ) :
+    standardPolytabloidCoords ℚ μ v T = (standardPolytabloidBasis μ).repr v T := by
+  let f := (standardPolytabloidCoords ℚ μ).comp
+    (spechtSubrepresentation (R := ℚ) μ).toSubmodule.subtype
+  refine ((standardPolytabloidBasis μ).repr_apply_eq f f.map_add f.map_smul ?_ v T).symm
+  intro S
+  simp only [f, LinearMap.comp_apply, Submodule.subtype_apply, coe_standardPolytabloidBasis,
+    standardPolytabloidCoords_polytabloid, Finsupp.coe_single]
 
 /-- **The standard basis of the Specht module `S^μ` of a partition `μ` of `n`**, the
 partition-indexed packaging `TauCeti.spechtModule` of
