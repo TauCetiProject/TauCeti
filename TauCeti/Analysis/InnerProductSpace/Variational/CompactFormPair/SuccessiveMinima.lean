@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.CourantFischer
 import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
+import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
 
 /-!
 # Successive Rayleigh minima and the ordered eigenbasis of a compact form pair
@@ -104,17 +105,11 @@ theorem successiveConstraint_def (u : ℕ → V) (n : ℕ) :
     P.successiveConstraint u n = (span 𝕜 (P.inclusion '' (u '' Iio n)))ᗮ :=
   (rfl)
 
+@[simp]
 theorem mem_successiveConstraint {x : H} :
     x ∈ P.successiveConstraint u n ↔ ∀ k < n, ⟪P.inclusion (u k), x⟫_𝕜 = 0 := by
-  rw [successiveConstraint_def, ← image_comp, mem_orthogonal]
-  refine ⟨fun h k hk ↦ h _ (subset_span ⟨k, hk, rfl⟩), fun h y hy ↦ ?_⟩
-  induction hy using span_induction with
-  | mem y hy =>
-    obtain ⟨k, hk, rfl⟩ := hy
-    exact h k hk
-  | zero => exact inner_zero_left x
-  | add y z _ _ hy hz => rw [inner_add_left, hy, hz, add_zero]
-  | smul t y _ hy => rw [inner_smul_left, hy, mul_zero]
+  rw [successiveConstraint_def, ← image_comp]
+  exact (mem_orthogonalBilin_span (B := innerₛₗ 𝕜)).trans forall_mem_image
 
 variable (P u) in
 @[simp]
@@ -214,9 +209,10 @@ theorem mem_formEigenspace (n : ℕ) : u n ∈ P.formEigenspace (P.energy (u n))
   set c : Fin n → 𝕜 := fun k ↦ ⟪P.inclusion (u k), P.inclusion v⟫_𝕜
   set w := v - ∑ k, c k • u k
   have hw : P.inclusion w ∈ P.successiveConstraint u n := by
-    refine mem_successiveConstraint.2 fun m hm ↦ ?_
-    have h := hon'.inner_right_fintype c ⟨m, hm⟩
-    simp only [w, map_sub, map_sum, map_smul, inner_sub_right, h, c, sub_self]
+    have h : P.inclusion w ∈ (span 𝕜 (range fun k : Fin n ↦ P.inclusion (u k)))ᗮ := by
+      simpa only [w, c, map_sub, map_sum, map_smul] using
+        hon'.sub_sum_inner_smul_mem_orthogonal (P.inclusion v)
+    exact mem_successiveConstraint.2 fun m hm ↦ mem_orthogonal_span_range_iff.1 h ⟨m, hm⟩
   have hEL := form_apply_eq_mul_inner_of_isMinOn (hu.mem_unitConstraint n) (hu.isMinOn n) hw
   have hv : v = w + ∑ k, c k • u k := by simp [w]
   rw [hv, map_add, map_add, inner_add_right, hEL, map_sum, map_sum, inner_sum]
