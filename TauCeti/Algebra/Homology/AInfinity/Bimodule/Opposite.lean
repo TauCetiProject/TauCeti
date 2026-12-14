@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Ungraded
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Opposite
+import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
@@ -28,7 +29,7 @@ right inputs on the reversed tuples. The differential and product terms in the l
 reversed inputs. The composite terms correspond by exchanging the two cut points: the term of
 `m^op` cutting the left inputs after `p` and the right inputs after `q` is the term of `M` cutting
 the left inputs after `i - q` and the right inputs after `j - p`
-(`TauCeti.UngradedAInfinityBimodule.ungradedBimoduleComp_opposite`).
+(`TauCeti.UngradedAInfinityBimodule.ungradedBimoduleComp_op`).
 
 A type `AA` bimodule of bordered Floer homology is right over the algebras of both of its
 boundary components. In the convention of `TauCeti.UngradedAInfinityBimodule` one of them acts on
@@ -44,7 +45,7 @@ compared, in `TauCeti.LowDimTopology.Bordered.TypeAA.Associativity`.
 
 ## Main results
 
-* `TauCeti.UngradedAInfinityBimodule.ungradedBimoduleComp_opposite`: the composite terms of two
+* `TauCeti.UngradedAInfinityBimodule.ungradedBimoduleComp_op`: the composite terms of two
   families read on exchanged, reversed inputs are the composite terms of the families.
 * `TauCeti.UngradedAInfinityBimodule.opposite_act`: the operations of the opposite bimodule.
 * `TauCeti.UngradedAInfinityBimodule.opposite_act_eq_zero`: the opposite bimodule has no
@@ -70,27 +71,6 @@ variable {R A B M : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra
 
 namespace UngradedAInfinityBimodule
 
-/-- Reading a tuple of an opposite algebra reversed and unopposed turns the update of the entry `k`
-into the update of the entry `rev k`. -/
-private theorem unop_update_rev {C : Type*} {n : ℕ} [DecidableEq (Fin n)] (c : Fin n → Cᵐᵒᵖ)
-    (k : Fin n) (z : Cᵐᵒᵖ) :
-    (fun l => unop (Function.update c k z (Fin.rev l))) =
-      Function.update (fun l => unop (c (Fin.rev l))) (Fin.rev k) (unop z) := by
-  funext l
-  simp only [Function.update_apply, Fin.rev_eq_iff, apply_ite unop]
-
-/-- Two applications of a family of maps multilinear in two tuples agree when the lengths agree
-and the entries agree along `Fin.cast`. -/
-private theorem bimoduleFamily_congr {C D V : Type*} [AddCommGroup C] [Module R C] [AddCommGroup D]
-    [Module R D] [AddCommGroup V] [Module R V]
-    (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => C)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => D) V))
-    {i i' j j' : ℕ} (hi : i = i') (hj : j = j') {c : Fin i → C} {c' : Fin i' → C} {e : Fin j → D}
-    {e' : Fin j' → D} (hc : ∀ l, c l = c' (Fin.cast hi l)) (he : ∀ l, e l = e' (Fin.cast hj l)) :
-    φ i j c e = φ i' j' c' e' := by
-  subst hi hj
-  exact congrArg₂ (fun c e => φ i j c e) (funext hc) (funext he)
-
 section Comp
 
 variable {M' N : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup N] [Module R N]
@@ -103,7 +83,7 @@ the families `φ` and `ψ` with their two sides exchanged and read on reversed, 
 right inputs after `q` is the term of `φ` cutting the left inputs after `i - q` and the right
 inputs after `j - p`. For `φ = ψ` the operations of a bimodule these are the composite terms of
 its opposite bimodule. -/
-theorem ungradedBimoduleComp_opposite
+theorem ungradedBimoduleComp_op
     (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
       (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M' →ₗ[R] N)))
     (φ' : (j i : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin j => Aᵐᵒᵖ)
@@ -126,9 +106,9 @@ theorem ungradedBimoduleComp_opposite
   have hp := p.isLt
   have hq := q.isLt
   simp only [hφ, hψ, Fin.revPerm_apply]
-  refine (LinearMap.congr_fun (bimoduleFamily_congr φ (by simp) (by simp; omega)
+  refine (LinearMap.congr_fun (multilinearFamily_congr₂ φ (by simp) (by simp; omega)
     (fun l => ?_) (fun l => ?_)) _).trans (congrArg _ (LinearMap.congr_fun
-      (bimoduleFamily_congr ψ (by simp; omega) (by simp) (fun l => ?_)
+      (multilinearFamily_congr₂ ψ (by simp; omega) (by simp) (fun l => ?_)
         (fun l => ?_)) m))
   · exact congrArg (fun k => unop (e k)) (Fin.ext (by simp; omega))
   · exact congrArg (fun k => unop (c k)) (Fin.ext (by simp; omega))
@@ -162,7 +142,7 @@ private theorem stasheff_of_act_eq
   have hright (n : ℕ) (e' : Fin n → Bᵐᵒᵖ) : act j n c e' =
       ungradedBimoduleLeftFamily Mm.act j a n fun l => unop (e' (Fin.rev l)) := by
     rw [ungradedBimoduleLeftFamily_apply, hact]
-  rw [ungradedBimoduleComp_opposite Mm.act act hact Mm.act act hact,
+  rw [ungradedBimoduleComp_op Mm.act act hact Mm.act act hact,
     ungradedStasheffDiff_op _ _ hleft, ungradedStasheffMul_op _ _ hleft,
     ungradedStasheffDiff_op _ _ hright, ungradedStasheffMul_op _ _ hright]
   convert Mm.stasheff i j b a m using 1
@@ -179,18 +159,18 @@ noncomputable def opposite :
     { toFun c :=
         { toFun e := Mm.act i j (fun l => unop (e (Fin.rev l))) (fun l => unop (c (Fin.rev l)))
           map_update_add' e k x y := by
-            simp only [unop_update_rev, unop_add, MultilinearMap.map_update_add,
+            simp only [Fin.comp_update_comp_rev, unop_add, MultilinearMap.map_update_add,
               add_apply]
           map_update_smul' e k r x := by
-            simp only [unop_update_rev, unop_smul, MultilinearMap.map_update_smul,
+            simp only [Fin.comp_update_comp_rev, unop_smul, MultilinearMap.map_update_smul,
               smul_apply] }
       map_update_add' c k x y := by
         ext e
-        simp only [unop_update_rev, unop_add, MultilinearMap.map_update_add,
+        simp only [Fin.comp_update_comp_rev, unop_add, MultilinearMap.map_update_add,
           MultilinearMap.coe_mk, add_apply]
       map_update_smul' c k r x := by
         ext e
-        simp only [unop_update_rev, unop_smul, MultilinearMap.map_update_smul,
+        simp only [Fin.comp_update_comp_rev, unop_smul, MultilinearMap.map_update_smul,
           MultilinearMap.coe_mk, smul_apply] }
   stasheff := Mm.stasheff_of_act_eq _ fun _ _ _ _ => rfl
 
