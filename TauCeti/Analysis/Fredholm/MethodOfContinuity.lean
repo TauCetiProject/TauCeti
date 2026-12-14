@@ -35,8 +35,9 @@ By Peetre's argument each `L t` restricted to `M` has finite-dimensional kernel 
 `ContinuousLinearMap.isClosed_range_of_compact_estimate`). A closed range containing a dense set is
 all of `F`, so `L t` is onto and therefore Fredholm, of index `dim ker (L t)`. The index is
 constant along a continuous family of Fredholm operators
-(`ContinuousLinearMap.index_eq_of_segment`). If `L₀` is injective on `M` its index is `0`, hence so
-is the index of `L₁`, and being onto, `L₁` is injective on `M`.
+(`ContinuousLinearMap.index_eq_of_segment`). If `L₀` is injective on `M` its index is at most `0`,
+hence so is the index of `L₁`, and being onto, `L₁` is injective on `M`
+(`ContinuousLinearMap.bijective_of_surjective_of_segment`).
 
 Solvability for a dense set of data thus replaces the regularity of solutions that a proof of
 uniqueness would otherwise need. In the `W^{2,p}` theory of the Dirichlet problem it gives
@@ -94,9 +95,8 @@ theorem existsUnique_mem_apply_eq_of_compact_estimate_lineMap {L₀ L₁ : E →
       exact ⟨⟨x, hx⟩, rfl⟩
     exact (closure_minimal hSrange ((T t).isClosed_range_of_compact_estimate hK' hbound))
       (hS y)
-  -- So every `T t` is Fredholm, and `T 0` and `T 1` have the same index.
-  have hindex : (T 0).index = (T 1).index := by
-    refine index_eq_of_segment (T 0) (T 1) fun t => ?_
+  -- So every `T t` is Fredholm.
+  have hF : ∀ t : unitInterval, IsFredholm ((1 - (t : ℝ)) • T 0 + (t : ℝ) • T 1) := fun t => by
     have ht : (1 - (t : ℝ)) • T 0 + (t : ℝ) • T 1 = T t := by
       ext x
       simp [hT, AffineMap.lineMap_apply_module]
@@ -104,13 +104,11 @@ theorem existsUnique_mem_apply_eq_of_compact_estimate_lineMap {L₀ L₁ : E →
     obtain ⟨hsurj, hfin⟩ := hsemi t t.property
     rw [ht]
     exact IsFredholm.of_surjective hsurj
-  -- `T 0` is bijective, so both indices vanish, and the onto map `T 1` is bijective.
-  obtain ⟨hsurj₀, -⟩ := hsemi 0 (left_mem_Icc.2 zero_le_one)
-  obtain ⟨hsurj₁, hfin₁⟩ := hsemi 1 (right_mem_Icc.2 zero_le_one)
+  -- `T 0` is injective and `T 1` is onto, so the constancy of the index makes `T 1` bijective.
+  obtain ⟨hsurj₁, -⟩ := hsemi 1 (right_mem_Icc.2 zero_le_one)
   have hinj₀ : Injective (T 0) := (injective_iff_map_eq_zero _).2 fun x hx =>
     Subtype.ext (h₀ x x.property (by simpa [hT] using hx))
-  have hbij := (T 1).bijective_of_surjective_of_index_eq_zero hfin₁ hsurj₁
-    (hindex ▸ (T 0).index_eq_zero_of_bijective ⟨hinj₀, hsurj₀⟩)
+  have hbij := bijective_of_surjective_of_segment hF hinj₀ hsurj₁
   obtain ⟨x, hx⟩ := hsurj₁ f
   simp only [hT, AffineMap.lineMap_apply_one] at hx
   refine ⟨x, ⟨x.property, hx⟩, fun y ⟨hy, hyf⟩ => ?_⟩

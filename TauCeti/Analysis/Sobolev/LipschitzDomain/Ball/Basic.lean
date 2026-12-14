@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Euclidean.Prod
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Graph
 import TauCeti.Analysis.Calculus.FDeriv.Norm
@@ -39,6 +40,8 @@ The planar case `E = ℝ` is the disc, whose Sobolev consequences are recorded i
 
 * `TauCeti.isLipschitzDomainWith_ball`: a ball of positive radius is a Lipschitz domain with
   every positive constant.
+* `TauCeti.isLipschitzDomainWith_image_complexBall`, `TauCeti.isLipschitzDomain_complexBall`: a
+  disc of `ℂ` is a Lipschitz domain, transported along `Complex.equivRealProdL2`.
 * `TauCeti.exists_contDiff_graph_of_mem_frontier_ball`: at every frontier point a ball is the region
   above the graph of a `Cᵏ` function in rigid coordinates.
 
@@ -106,15 +109,32 @@ theorem isLipschitzDomainWith_ball (c : WithLp 2 (ℝ × E)) {r : ℝ} (hr : 0 <
   simpa using ((hasFDerivAt_sqrt_sub_norm_sq (x := (0 : E)) (a := r ^ 2)
     (by simp [hr.ne'])).const_sub r).fderiv
 
+/-- The image of a disc of `ℂ` under `Complex.equivRealProdL2` is a ball of the model space
+`WithLp 2 (ℝ × ℝ)`, a Lipschitz domain with constant `1`. For a nonpositive radius the disc is
+empty. -/
+theorem isLipschitzDomainWith_image_complexBall (c : ℂ) (r : ℝ) :
+    (Complex.equivRealProdL2 '' ball c r).IsLipschitzDomainWith 1 := by
+  rw [Complex.equivRealProdL2.image_ball]
+  rcases lt_or_ge 0 r with hr | hr
+  · exact isLipschitzDomainWith_ball _ hr one_pos
+  · rw [ball_eq_empty.2 hr]
+    exact (isLipschitzDomainWith_iff _ _).2 ⟨isOpen_empty, by simp⟩
+
+/-- A disc of `ℂ` is a Lipschitz domain: `Complex.equivRealProdL2` maps it onto a ball of the
+model space `WithLp 2 (ℝ × ℝ)`. -/
+theorem isLipschitzDomain_complexBall (c : ℂ) (r : ℝ) : (ball c r).IsLipschitzDomain ℝ :=
+  (isLipschitzDomain_image_iff Complex.equivRealProdL2.toAffineIsometryEquiv).1
+    (isLipschitzDomainWith_image_complexBall c r).isLipschitzDomain
+
 /-- **Balls have smooth boundary charts.** At every frontier point `x` of a ball of positive
 radius in `WithLp 2 (ℝ × E)` there are rigid coordinates `e` with `e x = 0` and a graph function
-`φ` of class `Cᵏ` on all of `E`, for any `k`, with `φ 0 = 0`, such that inside a cylinder about
-the origin the ball is the region above the graph of `φ`. This is the boundary regularity
-hypothesis of the `W^{2,p}` Dirichlet theory on domains with `C²` boundary. -/
+`φ` of class `Cᵏ` on all of `E`, for any `k`, with `φ 0 = 0` and `Dφ(0) = 0`, such that inside a
+cylinder about the origin the ball is the region above the graph of `φ`. This is the boundary
+regularity hypothesis of the `W^{2,p}` Dirichlet theory on domains with `C²` boundary. -/
 theorem exists_contDiff_graph_of_mem_frontier_ball (c : WithLp 2 (ℝ × E)) {r : ℝ} (hr : 0 < r)
     {k : ℕ∞} {x : WithLp 2 (ℝ × E)} (hx : x ∈ frontier (ball c r)) :
     ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-      e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ k φ ∧
+      e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ k φ ∧ fderiv ℝ φ 0 = 0 ∧
         ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ ball c r ↔ φ z.snd < z.fst) := by
   obtain ⟨e, hex, he⟩ := exists_affineIsometryEquiv_symm_mem_ball_iff c hr hx
   -- The hemisphere `r - √(r² - ‖ρ y‖²)` for a smooth `ρ` equal to the identity near `0` with values
@@ -124,11 +144,18 @@ theorem exists_contDiff_graph_of_mem_frontier_ball (c : WithLp 2 (ℝ × E)) {r 
   have hpos : ∀ y : E, r ^ 2 - ‖ρ y‖ ^ 2 ≠ 0 := fun y ↦ by
     have := mem_ball_zero_iff.1 (hρr y)
     nlinarith [norm_nonneg (ρ y)]
-  refine ⟨e, fun y ↦ r - √(r ^ 2 - ‖ρ y‖ ^ 2), r, min ε r, hex, hr, lt_min hε hr, ?_, ?_,
+  refine ⟨e, fun y ↦ r - √(r ^ 2 - ‖ρ y‖ ^ 2), r, min ε r, hex, hr, lt_min hε hr, ?_, ?_, ?_,
     fun z hz ↦ ?_⟩
   · simp [hερ 0 (mem_ball_self hε), Real.sqrt_sq hr.le]
   · exact contDiff_const.sub ((contDiff_const.sub ((contDiff_norm_sq ℝ).comp
       (hρ.of_le (by exact_mod_cast le_top)))).sqrt hpos)
+  · -- Near `0` the graph is the lower hemisphere, which is horizontal at `0`.
+    have heq : (fun y ↦ r - √(r ^ 2 - ‖ρ y‖ ^ 2)) =ᶠ[nhds 0] fun y ↦ r - √(r ^ 2 - ‖y‖ ^ 2) := by
+      filter_upwards [ball_mem_nhds (0 : E) hε] with y hy
+      rw [hερ y hy, id]
+    rw [heq.fderiv_eq]
+    simpa using ((hasFDerivAt_sqrt_sub_norm_sq (x := (0 : E)) (a := r ^ 2)
+      (by simp [hr.ne'])).const_sub r).fderiv
   · rw [mem_normalCylinder, lt_min_iff] at hz
     have hz' : z ∈ normalCylinder r r := mem_normalCylinder.2 ⟨hz.1, hz.2.1, hz.2.2.2⟩
     simp only [he z hz', hερ z.snd (mem_ball_zero_iff.2 hz.2.2.1), id]

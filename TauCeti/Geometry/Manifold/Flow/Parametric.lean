@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # Flows of families of vector fields
@@ -72,6 +73,8 @@ orbits of bounded period in a compact window is an open condition on the vector 
   bound for nearby parameters, without completeness of the fields.
 * `TauCeti.eventually_mem_flowDomain_param`, `TauCeti.contMDiffAt_flowOf_param`: the flow of a
   `C^n` family is defined on an open set of parameters, times and points, and is `C^n` there.
+* `TauCeti.eventually_flowOf_ne_self_of_ne_zero`: near a point of nonzero velocity there are no
+  short positive returns, uniformly in the parameter.
 * `TauCeti.eventually_contMDiffAt_and_mvfderiv_apply_ne_zero`: transversality of a function to
   the fields of a continuous family is an open condition in the parameter and the point.
 * `TauCeti.eventually_eventuallyEq_snd_flowTransition_verticalField`: near `(T₀, (a₀, p))`, the
@@ -383,6 +386,27 @@ theorem contMDiffAt_flowOf_param {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M] 
     (mem_flowDomain_verticalField_iff.2 hP))).congr_of_eventuallyEq
     (Eventually.of_forall fun y ↦ ?_)
   simp only [comp_apply, flowOf_verticalField ((hv.apply_param y.1).of_le hn1)]
+
+/-- **No short returns near a point of nonzero velocity.** Let `v` be a jointly `C¹` family of
+vector fields with `v a₀ x ≠ 0`. For `(a, t, x')` close to `(a₀, 0, x)` with `t > 0` in the flow
+domain of `v a`, the point `x'` does not return to itself at time `t` under the flow of `v a`. -/
+theorem eventually_flowOf_ne_self_of_ne_zero [FiniteDimensional ℝ E]
+    (hv : ContMDiff (J.prod I) I.tangent 1
+      (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
+    (hx : v a₀ x ≠ 0) :
+    ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, ((0 : ℝ), x)), 0 < z.2.1 → z.2 ∈ flowDomain (v z.1) →
+      flowOf (v z.1) z.2.1 z.2.2 ≠ z.2.2 := by
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  -- `v a₀` vanishes nowhere on a compact neighbourhood `K` of `x`.
+  have hsec : Continuous fun x' : M ↦ (⟨x', v a₀ x'⟩ : TangentBundle I M) :=
+    hv.continuous.comp (continuous_const.prodMk continuous_id)
+  obtain ⟨K, hKx, hKsub, hK⟩ := local_compact_nhds (hsec.isOpen_setOf_ne_zero.mem_nhds hx)
+  obtain ⟨ε, hε, hbound⟩ := exists_pos_eventually_period_le_of_isCompact_param hv hK hKsub
+  filter_upwards [(continuous_fst.tendsto _).eventually
+    (hbound.mono fun _ ha ↦ ha.self_of_nhdsSet), (continuous_snd.snd.tendsto _).eventually hKx,
+    (continuous_snd.fst.tendsto _).eventually (gt_mem_nhds hε)] with z hzK hzx hzt hpos hz hper
+  exact absurd (hzK z.2.2 hzx z.2.1 hpos hz hper) hzt.not_ge
 
 end Flow
 

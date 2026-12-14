@@ -16,13 +16,17 @@ basis. It is unchanged when the orientation and the basis are transported along 
 equivalence (`Orientation.signBasis_map`). Empty index types are included, so both
 zero-dimensional orientations retain their sign. Two orientations are equal exactly when they
 agree on whether they are the orientation of a fixed basis
-(`Module.Basis.eq_iff_eq_orientation_iff`). In a line, the basis `(-v)` gives the orientation
+(`Module.Basis.eq_iff_eq_orientation_iff`), and opposite when they disagree on it
+(`Module.Basis.eq_neg_of_eq_orientation_iff`). In a line, the basis `(-v)` gives the orientation
 opposite to that of `(v)` (`TauCeti.orientation_basisSingleton_neg`), so a nonzero vector or its
 opposite is positive for any orientation (`TauCeti.exists_basis_orientation_eq_or_neg`), and two
 one-vector bases define the same orientation exactly when their vectors lie on the same ray
 (`Module.Basis.orientation_eq_iff_sameRay`). A basis `(t)` of the line `R` itself gives `u` times
 the standard orientation exactly when `u t > 0`
-(`Module.Basis.orientation_eq_units_smul_singleton_iff`).
+(`Module.Basis.orientation_eq_units_smul_singleton_iff`). Moving the vector at position `i` of a
+basis indexed by `Fin (n + 1)` to the front, or the first vector to position `i`, multiplies its
+orientation by `(-1) ^ i` (`Module.Basis.orientation_reindex_cycleRange`,
+`Module.Basis.orientation_reindex_cycleRange_symm`).
 -/
 
 public section
@@ -52,6 +56,14 @@ theorem eq_iff_eq_orientation_iff (e : Basis ι R E) (x y : Orientation R E ι) 
     · exact absurd (h.2 hy) (hx ▸ (Module.Ray.ne_neg_self _).symm)
     · rw [hx, hy]
 
+/-- Two orientations are opposite when one is the orientation of a fixed basis `e` exactly when a
+proposition `p` holds, and the other exactly when `p` fails. -/
+theorem eq_neg_of_eq_orientation_iff (e : Basis ι R E) {x y : Orientation R E ι} {p : Prop}
+    (hx : x = e.orientation ↔ p) (hy : y = e.orientation ↔ ¬p) : x = -y := by
+  rcases e.orientation_eq_or_eq_neg x with h | h
+  · rw [h, (e.orientation_ne_iff_eq_neg y).1 fun h' ↦ hy.1 h' (hx.1 h), neg_neg e.orientation]
+  · rw [h, hy.2 fun hp ↦ Module.Ray.ne_neg_self e.orientation (h ▸ hx.2 hp).symm]
+
 section Unique
 
 variable [Unique ι]
@@ -65,6 +77,22 @@ theorem orientation_eq_iff_sameRay (b b' : Basis ι R E) :
     sameRay_smul_right_iff_of_ne (b.ne_zero default) (b.isUnit_det b').ne_zero]
 
 end Unique
+
+/-- Moving the vector at position `i` of a basis to the front multiplies its orientation by
+`(-1) ^ i`. -/
+theorem orientation_reindex_cycleRange {n : ℕ} (B : Basis (Fin (n + 1)) R E) (i : Fin (n + 1)) :
+    (B.reindex i.cycleRange).orientation = (-1 : Rˣ) ^ (i : ℕ) • B.orientation := by
+  rw [Basis.orientation_reindex, Orientation.reindex_perm, Fin.sign_cycleRange]
+  simp
+
+/-- Moving the first vector of a basis to position `i` multiplies its orientation by
+`(-1) ^ i`. -/
+theorem orientation_reindex_cycleRange_symm {n : ℕ} (B : Basis (Fin (n + 1)) R E)
+    (i : Fin (n + 1)) :
+    (B.reindex i.cycleRange.symm).orientation = (-1 : Rˣ) ^ (i : ℕ) • B.orientation := by
+  rw [Basis.orientation_reindex, Orientation.reindex_perm, Equiv.Perm.sign_symm,
+    Fin.sign_cycleRange]
+  simp
 
 end Module.Basis
 

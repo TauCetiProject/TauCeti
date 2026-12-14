@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.EvolutionSpace.SmulConst
-public import TauCeti.Analysis.PDE.Spectrum.Interval
+public import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
 import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
 
 /-!
@@ -130,26 +130,12 @@ theorem exists_timeDeriv_eq_zero (hab : a < b) (v : V) :
       timeDeriv u = 0 ∧ (∀ t : Icc a b, toContinuousMap hab u t = ι v) ∧
       ∀ s t : Icc a b, ‖toContinuousMap hab u t‖ ^ 2 - ‖toContinuousMap hab u s‖ ^ 2 = 0 ∧
         2 * ∫ r in (s : ℝ)..t, timeDeriv u r (value u r) = 0 := by
-  have : IsFiniteMeasure
-      (volume.restrict ((⟨Ioo a b, isOpen_Ioo⟩ : TopologicalSpace.Opens ℝ) : Set ℝ)) :=
-    Real.isFiniteMeasure_restrict_Ioo a b
-  have hf := W1p.hasWeakLineDerivOn_one (W1p.const 1 : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
-  rw [W1p.gradient_const] at hf
-  have hfg := W1p.value_const_ae (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := 2) 1
-  have htr (t : Icc a b) : toContinuousMap hab (smulConst (ι := ι) hf v) t = ι v := by
-    simpa using toContinuousMap_smulConst_apply hab hf v (continuousOn_const (c := (1 : ℝ))) hfg t
-  refine ⟨smulConst hf v, (value_smulConst_ae hf v).trans ?_, ?_, htr, fun s t ↦ ?_⟩
-  · filter_upwards [hfg] with r hr
-    rw [hr, one_smul]
-  · refine Lp.ext ((timeDeriv_smulConst_ae (ι := ι) hf v).trans ?_)
-    filter_upwards [Lp.coeFn_zero (E := ℝ) (p := 2) (μ := volume.restrict (Ioo a b)),
-      Lp.coeFn_zero (E := StrongDual ℝ V) (p := 2) (μ := volume.restrict (Ioo a b))]
-      with r h₁ h₂
-    rw [h₁, h₂, Pi.zero_apply, Pi.zero_apply, zero_smul]
-  · have h₀ : ‖toContinuousMap hab (smulConst (ι := ι) hf v) t‖ ^ 2 -
-        ‖toContinuousMap hab (smulConst (ι := ι) hf v) s‖ ^ 2 = 0 := by
-      rw [htr, htr, sub_self]
-    exact ⟨h₀, (norm_sq_sub_norm_sq_eq_integral hab _ s t).symm.trans h₀⟩
+  refine ⟨EvolutionSpace.const v, value_const_ae v, timeDeriv_const v,
+    toContinuousMap_const_apply hab v, fun s t ↦ ?_⟩
+  have h₀ : ‖toContinuousMap hab (EvolutionSpace.const (ι := ι) v) t‖ ^ 2 -
+      ‖toContinuousMap hab (EvolutionSpace.const (ι := ι) v) s‖ ^ 2 = 0 := by
+    rw [toContinuousMap_const_apply, toContinuousMap_const_apply, sub_self]
+  exact ⟨h₀, (norm_sq_sub_norm_sq_eq_integral hab _ s t).symm.trans h₀⟩
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace
 

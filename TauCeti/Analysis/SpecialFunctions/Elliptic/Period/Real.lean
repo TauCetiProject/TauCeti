@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Module.ZLattice.RealPeriod
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Conjugation
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
+-- Proof-only: real derivatives of complex functions.
+import Mathlib.Analysis.Complex.RealDeriv
 
 /-!
 # The period lattice of a real elliptic curve
@@ -32,11 +34,21 @@ conjugation, and its discriminant is `Δ(W)`. So it is rectangular when `Δ(W) >
 (`WeierstrassCurve.periodLattice_rhombic_of_neg`). Classically, these are the cases in which `W(ℝ)`
 has two connected components and one connected component respectively.
 
+For a conjugation-stable lattice, `℘` and `℘'` commute with conjugation, so they are real on the
+real line (`PeriodPair.ofReal_re_weierstrassP`, `PeriodPair.ofReal_re_derivWeierstrassP`), and there
+the differential equation reads `(Re ℘')² = 4 (Re ℘)³ - Re g₂ Re ℘ - Re g₃`
+(`PeriodPair.re_derivWeierstrassP_sq`). For every lattice, `Re ℘(t) → +∞` as `t → 0⁺`
+(`PeriodPair.tendsto_re_weierstrassP`).
+
 ## Main results
 
 * `PeriodPair.weierstrassCurve_Δ_pos_of_conj_ω₂_eq_neg`,
   `PeriodPair.weierstrassCurve_Δ_neg_of_conj_ω₂_eq_sub`: the sign of the discriminant of a
   rectangular and of a rhombic lattice.
+* `PeriodPair.tendsto_re_weierstrassP`: `Re ℘(t) → +∞` as `t → 0⁺` along the real line.
+* `PeriodPair.ofReal_re_weierstrassP`, `PeriodPair.ofReal_re_derivWeierstrassP`,
+  `PeriodPair.re_derivWeierstrassP_sq`: for a conjugation-stable lattice, `℘` and `℘'` are real on
+  the real line and satisfy the differential equation there.
 * `WeierstrassCurve.leastPositiveRealPeriod_pos`,
   `WeierstrassCurve.ofReal_leastPositiveRealPeriod_mem`: the least positive real period of an
   elliptic curve over `ℝ` is a positive period.
@@ -141,28 +153,70 @@ theorem weierstrassCurve_Δ_neg_of_conj_ω₂_eq_sub (h₁ : conj L.ω₁ = L.ω
 
 end PeriodPair
 
+/-! ### `℘` on the real line -/
+
+namespace PeriodPair
+
+open Filter Topology
+
+/-- `Re ℘(t)` tends to `+∞` as `t → 0⁺` along the real line, since `℘(t) - 1 / t²` is continuous
+at `0`. -/
+theorem tendsto_re_weierstrassP (L : PeriodPair) :
+    Tendsto (fun t : ℝ ↦ (℘[L] t).re) (𝓝[>] 0) atTop := by
+  have hcont : ContinuousAt (fun t : ℝ ↦ (L.weierstrassPExcept 0 t).re) 0 :=
+    continuous_re.continuousAt.comp ((L.analyticAt_weierstrassPExcept 0).continuousAt.comp_of_eq
+      continuous_ofReal.continuousAt ofReal_zero)
+  refine (((tendsto_pow_atTop two_ne_zero).comp tendsto_inv_nhdsGT_zero).atTop_add
+    (hcont.tendsto.mono_left nhdsWithin_le_nhds)).congr fun t ↦ ?_
+  -- `℘(t) = 1 / t² + (℘(t) - 1 / t²)`.
+  rw [← L.weierstrassPExcept_add ⟨0, zero_mem _⟩ t]
+  simp [← ofReal_pow, ← ofReal_inv, add_comm]
+
+variable {L : PeriodPair}
+
+variable (hL : ∀ z ∈ L.lattice, conj z ∈ L.lattice)
+include hL
+
+/-- For a conjugation-stable lattice, `℘` is real on the real line. -/
+theorem ofReal_re_weierstrassP (t : ℝ) : ((℘[L] t).re : ℂ) = ℘[L] t :=
+  conj_eq_iff_re.mp (by rw [← L.weierstrassP_conj hL, conj_ofReal])
+
+/-- For a conjugation-stable lattice, `℘'` is real on the real line away from the lattice, as the
+derivative of the real function `t ↦ ℘(t)`. -/
+theorem ofReal_re_derivWeierstrassP {t : ℝ} (ht : (t : ℂ) ∉ L.lattice) :
+    ((℘'[L] t).re : ℂ) = ℘'[L] t := by
+  have h := (L.hasDerivAt_weierstrassP ht).real_of_complex.ofReal_comp
+  simp_rw [ofReal_re_weierstrassP hL] at h
+  exact h.unique (L.hasDerivAt_weierstrassP ht).comp_ofReal
+
+/-- For a conjugation-stable lattice, the differential equation `℘'² = 4 ℘³ - g₂ ℘ - g₃` on the
+real line, in terms of real parts. -/
+theorem re_derivWeierstrassP_sq {t : ℝ} (ht : (t : ℂ) ∉ L.lattice) :
+    (℘'[L] t).re ^ 2 = 4 * (℘[L] t).re ^ 3 - L.g₂.re * (℘[L] t).re - L.g₃.re := by
+  have h := congrArg re (L.derivWeierstrassP_sq t ht)
+  rw [← ofReal_re_derivWeierstrassP hL ht, ← ofReal_re_weierstrassP hL t] at h
+  simpa [← ofReal_pow] using h
+
+end PeriodPair
+
 /-! ### The period lattice of an elliptic curve over `ℝ` -/
 
 namespace WeierstrassCurve
 
 variable (W : WeierstrassCurve ℝ) [W.IsElliptic]
 
-/-- The period lattice of `W` over `ℂ` has a nonzero real element. -/
-private theorem exists_ofReal_mem_periodLattice_ne_zero :
-    ∃ x : ℝ, x ≠ 0 ∧ (x : ℂ) ∈ (W.map (algebraMap ℝ ℂ)).periodLattice :=
-  Submodule.exists_ofReal_mem_ne_zero_of_conj_mem IsZLattice.span_top fun _ hz ↦
-    (conj_mem_periodLattice_map_algebraMap_iff W).mpr hz
-
 /-- **The least positive real period of an elliptic curve over `ℝ` is positive.** -/
 theorem leastPositiveRealPeriod_pos :
     0 < (W.map (algebraMap ℝ ℂ)).periodLattice.leastPositiveRealPeriod :=
-  Submodule.leastPositiveRealPeriod_pos W.exists_ofReal_mem_periodLattice_ne_zero
+  Submodule.leastPositiveRealPeriod_pos_of_conj_mem IsZLattice.span_top fun _ hz ↦
+    (conj_mem_periodLattice_map_algebraMap_iff W).mpr hz
 
 /-- **The least positive real period of an elliptic curve over `ℝ` is a period.** -/
 theorem ofReal_leastPositiveRealPeriod_mem :
     ((W.map (algebraMap ℝ ℂ)).periodLattice.leastPositiveRealPeriod : ℂ) ∈
       (W.map (algebraMap ℝ ℂ)).periodLattice :=
-  Submodule.ofReal_leastPositiveRealPeriod_mem W.exists_ofReal_mem_periodLattice_ne_zero
+  Submodule.ofReal_leastPositiveRealPeriod_mem_of_conj_mem IsZLattice.span_top fun _ hz ↦
+    (conj_mem_periodLattice_map_algebraMap_iff W).mpr hz
 
 /-- The discriminant of the curve `W` over `ℂ`, a real number, is that of a period pair spanning its
 period lattice. -/

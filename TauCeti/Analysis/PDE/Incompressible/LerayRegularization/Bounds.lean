@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.LerayRegularization.Solution
-import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -41,7 +40,8 @@ proves them, with
 
 * `TauCeti.IsLerayRegularizedSolution.norm_sq_add_two_mul_integral_le_sq`: the a priori energy
   bound at every time.
-* `TauCeti.IsLerayRegularizedSolution.norm_le_add_integral`: `‖u(t)‖₂ ≤ ‖u₀‖₂ + ∫ₐᵗ ‖f‖₂`.
+* `TauCeti.IsLerayRegularizedSolution.norm_le_add_integral`: `‖u(t)‖₂ ≤ ‖u₀‖₂ + ∫ₐᵗ ‖f‖₂`, and
+  `TauCeti.IsLerayRegularizedSolution.norm_le_add_integral_Icc`: `‖u(t)‖₂ ≤ M` on `[a, b]`.
 * `TauCeti.IsLerayRegularizedSolution.eLpNorm_toLpL_comp_top_le`,
   `TauCeti.IsLerayRegularizedSolution.eLpNorm_weakFDerivL_comp_le`,
   `TauCeti.IsLerayRegularizedSolution.eLpNorm_two_le`: the bounds in `L^∞(L²)`, in `L²(L²)` for
@@ -118,15 +118,19 @@ private theorem integral_norm_le (hf : MemLp f 2 (volume.restrict (Ioo a b))) {t
     (IntegrableOn.intervalIntegrable_of_mem_Icc (hf.integrable one_le_two).norm
       (left_mem_Icc.2 (ht.1.trans ht.2)) (right_mem_Icc.2 (ht.1.trans ht.2)))
 
-/-- The bound `‖w a‖ + ∫ₐᵇ ‖f‖` is nonnegative. -/
-private theorem norm_add_integral_nonneg (hab : a ≤ b) : 0 ≤ ‖w a‖ + ∫ s in a..b, ‖f s‖ :=
-  add_nonneg (norm_nonneg _) (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _)
+/-- **The uniform a priori bound.** Let `ν ≥ 0` and `f ∈ L²(a, b; L²)`. The continuous
+representative `w` of a weak solution of Leray's regularized equations satisfies
+`‖w t‖ ≤ ‖w a‖ + ∫ₐᵇ ‖f‖` for every `t ∈ [a, b]`, whatever the kernel `ρ`. -/
+theorem norm_le_add_integral_Icc (h : IsLerayRegularizedSolution ν ρ f a b u) (hν : 0 ≤ ν)
+    (hf : MemLp f 2 (volume.restrict (Ioo a b))) (hw : ContinuousOn w (Icc a b))
+    (hae : (fun t ↦ toLpL E 2 μ (u t)) =ᵐ[volume.restrict (Ioo a b)] w) {t : ℝ}
+    (ht : t ∈ Icc a b) :
+    ‖w t‖ ≤ ‖w a‖ + ∫ s in a..b, ‖f s‖ :=
+  (h.norm_le_add_integral hν hf hw hae ht).trans (add_le_add_right (integral_norm_le hf ht) _)
 
-/-- The dissipation `t ↦ ‖∇u(t)‖²` of a weak solution of Leray's regularized equations is
-integrable on `(a, b)`. -/
-private theorem integrable_gradientForm (h : IsLerayRegularizedSolution ν ρ f a b u) :
-    Integrable (fun t ↦ gradientForm μ (u t) (u t)) (volume.restrict (Ioo a b)) :=
-  MemLp.integrable_apply ((gradientForm μ).comp_memLp' h.memLp) h.memLp
+/-- The bound `‖w a‖ + ∫ₐᵇ ‖f‖` is nonnegative. -/
+theorem norm_add_integral_nonneg (hab : a ≤ b) : 0 ≤ ‖w a‖ + ∫ s in a..b, ‖f s‖ :=
+  add_nonneg (norm_nonneg _) (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _)
 
 /-- The dissipation of a weak solution of Leray's regularized equations on `(a, b)` is at most
 `(‖w a‖ + ∫ₐᵇ ‖f‖)² / (2ν)`. -/
@@ -153,8 +157,7 @@ theorem eLpNorm_toLpL_comp_top_le (h : IsLerayRegularizedSolution ν ρ f a b u)
   refine eLpNormEssSup_le_of_ae_bound ?_
   filter_upwards [hae, ae_restrict_mem measurableSet_Ioo] with t hwt ht
   rw [hwt]
-  exact (h.norm_le_add_integral hν hf hw hae (Ioo_subset_Icc_self ht)).trans
-    (add_le_add_right (integral_norm_le hf (Ioo_subset_Icc_self ht)) _)
+  exact h.norm_le_add_integral_Icc hν hf hw hae (Ioo_subset_Icc_self ht)
 
 /-- **The bound on the gradient in `L²(L²)`.** Let `ν > 0` and `f ∈ L²(a, b; L²)`. A weak solution
 of Leray's regularized equations with continuous representative `w` satisfies
@@ -170,7 +173,7 @@ theorem eLpNorm_weakFDerivL_comp_le (h : IsLerayRegularizedSolution ν ρ f a b 
   rw [div_eq_mul_inv, ← Real.sqrt_inv]
   refine MemLp.eLpNorm_two_le_ofReal_mul_sqrt ((weakFDerivL E 2 μ).comp_memLp' h.memLp)
     (norm_add_integral_nonneg hab) ((integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
-      h.integrable_gradientForm
+      h.memLp.integrable_gradientForm_self
         (.of_forall fun t ↦ norm_weakFDerivL_sq_le_gradientForm (u t))).trans ?_)
   rw [← div_eq_mul_inv]
   exact h.integral_gradientForm_le hν hf hw hae hab
@@ -186,14 +189,13 @@ theorem eLpNorm_two_le (h : IsLerayRegularizedSolution ν ρ f a b u) (hν : 0 <
   rcases lt_or_ge b a with hba | hab
   · simp [Ioo_eq_empty_of_le hba.le]
   set M := ‖w a‖ + ∫ s in a..b, ‖f s‖ with hMdef
-  have hG := h.integrable_gradientForm
+  have hG := h.memLp.integrable_gradientForm_self
   refine MemLp.eLpNorm_two_le_ofReal_mul_sqrt h.memLp (norm_add_integral_nonneg hab)
     ((integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
       ((integrable_const (M ^ 2)).add hG) ?_).trans ?_)
   -- Pointwise, `‖u‖²_{H¹} = ‖u‖²_{L²} + ‖∇u‖²_{L²} ≤ M² + ‖∇u‖²`.
   · filter_upwards [hae, ae_restrict_mem measurableSet_Ioo] with t hwt ht
-    have hL := h.norm_le_add_integral hν.le hf hw hae (Ioo_subset_Icc_self ht)
-    have hI := integral_norm_le hf (Ioo_subset_Icc_self ht)
+    have hL := h.norm_le_add_integral_Icc hν.le hf hw hae (Ioo_subset_Icc_self ht)
     rw [← hwt] at hL
     have hL2 : ‖toLpL E 2 μ (u t)‖ ^ 2 ≤ M ^ 2 :=
       pow_le_pow_left₀ (norm_nonneg _) (by linarith) 2

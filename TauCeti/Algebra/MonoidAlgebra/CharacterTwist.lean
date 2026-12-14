@@ -16,7 +16,8 @@ Multiplying every basis element `g` of the monoid algebra `k[G]` by the scalar `
 multiplicative, because `χ (g * h) = χ g * χ h`, so it extends to an algebra endomorphism
 `MonoidAlgebra.charTwistAlgHom χ` of `k[G]` (and similarly `AddMonoidAlgebra.charTwistAlgHom χ`
 on `R[M]` for `χ : Multiplicative M →* R`). When `χ : G →* kˣ` takes values in the units of `k`,
-twisting by `χ⁻¹` undoes it, yielding the algebra automorphism `MonoidAlgebra.charTwist χ`. On
+twisting by `χ⁻¹` undoes it, yielding the algebra automorphism `MonoidAlgebra.charTwist χ` (and
+`AddMonoidAlgebra.charTwist χ` for `χ : Multiplicative M →* Rˣ`). On
 coefficients it is the pointwise product `(charTwist χ x).coeff g = χ g * x.coeff g`.
 
 On a representation `ρ`, an element `x` acts on the twisted representation
@@ -40,6 +41,9 @@ symmetrizer and the column antisymmetrizer of a Young tableau and its transpose.
 * `AddMonoidAlgebra.charTwistAlgHom χ`: the additive-monoid-algebra analogue for
   `χ : Multiplicative M →* R` (`charTwistAlgHom_single`, `coeff_charTwistAlgHom`,
   `charTwistAlgHom_one`, `charTwistAlgHom_comp`, `mapDomainAlgHom_comp_charTwistAlgHom`).
+* `AddMonoidAlgebra.charTwist χ`: the algebra automorphism of `R[M]` for unit-valued
+  `χ : Multiplicative M →* Rˣ` (`charTwist_single`, `coeff_charTwist`, `charTwist_charTwist`,
+  `charTwist_one`, `charTwist_symm`).
 
 ## References
 
@@ -225,5 +229,50 @@ theorem mapDomainAlgHom_comp_charTwistAlgHom {N : Type*} [AddMonoid N] (f : M �
     (mapDomainAlgHom R R f).comp (charTwistAlgHom (χ.comp f.toMultiplicative)) =
       (charTwistAlgHom χ).comp (mapDomainAlgHom R R f) := by
   ext m; simp
+
+/-- The **twist of `R[M]` by a character** `χ : Multiplicative M →* Rˣ`: the algebra automorphism
+multiplying the monomial `single m r` by the unit `χ (Multiplicative.ofAdd m)`, with inverse the
+twist by `χ⁻¹`. -/
+noncomputable def charTwist (χ : Multiplicative M →* Rˣ) :
+    AddMonoidAlgebra R M ≃ₐ[R] AddMonoidAlgebra R M :=
+  AlgEquiv.ofAlgHom
+    (charTwistAlgHom ((Units.coeHom R).comp χ))
+    (charTwistAlgHom ((Units.coeHom R).comp χ⁻¹))
+    (by ext m; simp)
+    (by ext m; simp)
+
+/-- The twist by `χ` scales the monomial `single m r` by `χ (Multiplicative.ofAdd m)`. -/
+@[simp]
+theorem charTwist_single (χ : Multiplicative M →* Rˣ) (m : M) (r : R) :
+    charTwist χ (single m r) = single m ((χ (Multiplicative.ofAdd m) : R) * r) :=
+  charTwistAlgHom_single ((Units.coeHom R).comp χ) m r
+
+/-- The coefficients of a twisted element are the coefficients of the element multiplied
+pointwise by the character. -/
+@[simp]
+theorem coeff_charTwist (χ : Multiplicative M →* Rˣ) (x : AddMonoidAlgebra R M) (m : M) :
+    (charTwist χ x).coeff m = (χ (Multiplicative.ofAdd m) : R) * x.coeff m :=
+  coeff_charTwistAlgHom ((Units.coeHom R).comp χ) x m
+
+/-- Twists compose like the characters: twisting by `ψ` and then by `χ` is twisting by
+`χ * ψ`. -/
+@[simp]
+theorem charTwist_charTwist (χ ψ : Multiplicative M →* Rˣ) (x : AddMonoidAlgebra R M) :
+    charTwist χ (charTwist ψ x) = charTwist (χ * ψ) x := by
+  have h : (Units.coeHom R).comp χ * (Units.coeHom R).comp ψ =
+      (Units.coeHom R).comp (χ * ψ) := by
+    ext m; simp
+  simpa only [charTwist, AlgEquiv.ofAlgHom_apply, AlgHom.comp_apply, h] using
+    congr($(charTwistAlgHom_comp ((Units.coeHom R).comp χ) ((Units.coeHom R).comp ψ)) x)
+
+/-- The twist by the trivial character is the identity. -/
+@[simp]
+theorem charTwist_one : charTwist (1 : Multiplicative M →* Rˣ) = AlgEquiv.refl :=
+  AlgEquiv.coe_toAlgHom_injective (by ext m; simp)
+
+/-- The inverse of the twist by `χ` is the twist by `χ⁻¹`. -/
+@[simp]
+theorem charTwist_symm (χ : Multiplicative M →* Rˣ) : (charTwist χ).symm = charTwist χ⁻¹ :=
+  (rfl)
 
 end AddMonoidAlgebra

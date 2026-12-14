@@ -58,6 +58,8 @@ formal adjointness, positivity, and the characterization of harmonic forms are i
 * `TauCeti.SmoothForm.codifferential_codifferential`: `d* d* = 0`.
 * `TauCeti.SmoothForm.codifferential_hodgeStar_ofFunction_const`: `d* (c vol) = 0`.
 * `TauCeti.SmoothForm.hodgeStar_mextDeriv`: `⋆dα = (-1) ^ (k + 1) d*⋆α`.
+* `TauCeti.SmoothForm.codifferential_apply_eq_neg_divergence_metricDual`: on one-forms,
+  `d*σ = -div σ♯`.
 * `TauCeti.SmoothForm.laplacian_add_smul`: the Laplacian of `(D + t D', δ + t δ')` is a quadratic
   polynomial in `t`.
 * `TauCeti.SmoothForm.hodgeStar_hodgeLaplacian`: `⋆Δ = Δ⋆`.
@@ -212,6 +214,21 @@ theorem hodgeStar_mextDeriv (o : Manifold.Orientation I M (Fin m)) (hkl : k + (l
   rw [codifferential_apply o hlk hkl', hodgeStar_hodgeStar, map_smul, map_smul, smul_smul,
     smul_smul, hsign, one_smul]
 
+/-- **The codifferential of a one-form is minus the divergence of its metric dual**: on an
+oriented Riemannian manifold of dimension `l + 1`, `d*σ = -div σ♯` for a smooth one-form `σ`. -/
+theorem codifferential_apply_eq_neg_divergence_metricDual
+    (o : Manifold.Orientation I M (Fin m)) (hkl : 0 + 1 + l = m) (σ : SmoothForm I M ℝ 1) (x : M) :
+    (codifferential o hkl σ).val x 0 = -Manifold.divergence I (RoughForm.metricDual σ.val) x := by
+  obtain rfl : m = l + 1 := by omega
+  -- `d*σ = -⋆d⋆σ = -⋆d(ι_{σ♯} vol) = -⋆((div σ♯) vol) = -div σ♯`.
+  rw [codifferential_apply o hkl (by omega)]
+  simp only [SetLike.val_smul, coe_hodgeStar, mextDerivₗ_apply]
+  rw [RoughForm.hodgeStar_eq_interior_metricDual o (by omega),
+    mextDeriv_interior_riemannianVolumeForm o fun y ↦ σ.mdifferentiableAt_metricDual y,
+    RoughForm.hodgeStar_smul_riemannianVolumeForm,
+    Odd.neg_one_pow (n := (l + 1) * (0 + 2) + 1) ⟨l + 1, by ring⟩]
+  simp
+
 end Codifferential
 
 /-! ### The Laplacian of a differential and a codifferential -/
@@ -283,6 +300,38 @@ theorem laplacian_add_smul (D' : ∀ k, SmoothForm I M ℝ k →ₗ[ℝ] SmoothF
     module
 
 variable {D δ}
+
+/-- **The Laplacian commutes with a square-zero differential**: if `D ∘ D = 0`, then
+`Δ(Dα) = D(Δα)`, both sides being `DδDα`. -/
+theorem laplacian_D (hD : ∀ k (α : SmoothForm I M ℝ k), D (k + 1) (D k α) = 0)
+    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (α : SmoothForm I M ℝ k) :
+    laplacian D δ hkl (D k α) = D k (laplacian D δ hkl' α) := by
+  rcases k with _ | k <;> rcases l with _ | l
+  · rw [laplacian_add_one_zero D δ hkl, laplacian_zero_add_one D δ hkl' (by omega)]
+  · rw [laplacian_add_one_add_one D δ hkl (by omega), laplacian_zero_add_one D δ hkl' (by omega)]
+    simp [hD]
+  · rw [laplacian_add_one_zero D δ hkl, laplacian_add_one_add_one D δ hkl' (by omega)]
+    simp [hD]
+  · rw [laplacian_add_one_add_one D δ hkl (by omega),
+      laplacian_add_one_add_one D δ hkl' (by omega)]
+    simp [hD]
+
+/-- **The Laplacian commutes with a square-zero codifferential**: if `δ ∘ δ = 0`, then
+`Δ(δβ) = δ(Δβ)`, both sides being `δDδβ`. -/
+theorem laplacian_δ
+    (hδ : ∀ {k l l' : ℕ} (hkl : k + 1 + l = m) (hkl' : k + 1 + 1 + l' = m)
+      (β : SmoothForm I M ℝ (k + 1 + 1)), δ hkl (δ hkl' β) = 0)
+    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (β : SmoothForm I M ℝ (k + 1)) :
+    laplacian D δ hkl' (δ hkl β) = δ hkl (laplacian D δ hkl β) := by
+  rcases k with _ | k <;> rcases l with _ | l
+  · rw [laplacian_zero_add_one D δ hkl' (by omega), laplacian_add_one_zero D δ hkl]
+  · rw [laplacian_zero_add_one D δ hkl' (by omega), laplacian_add_one_add_one D δ hkl (by omega)]
+    simp [hδ]
+  · rw [laplacian_add_one_add_one D δ hkl' (by omega), laplacian_add_one_zero D δ hkl]
+    simp [hδ]
+  · rw [laplacian_add_one_add_one D δ hkl' (by omega),
+      laplacian_add_one_add_one D δ hkl (by omega)]
+    simp [hδ]
 
 /-- If `D` and `δ` preserve compact support, then so does their Laplacian. -/
 theorem laplacian_mem_compactlySupportedForms
@@ -388,6 +437,19 @@ theorem hodgeLaplacian_add_one_add_one_eq_comp_add_comp (o : Manifold.Orientatio
       codifferential o hkl' ∘ₗ mextDerivₗ I (k + 1) + mextDerivₗ I k ∘ₗ codifferential o hkl :=
   (rfl)
 
+/-- **The Hodge Laplacian commutes with the exterior derivative**: `Δ(dα) = d(Δα)`. -/
+theorem hodgeLaplacian_mextDerivₗ (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m)
+    (hkl' : k + (l + 1) = m) (α : SmoothForm I M ℝ k) :
+    hodgeLaplacian o hkl (mextDerivₗ I k α) = mextDerivₗ I k (hodgeLaplacian o hkl' α) :=
+  laplacian_D (fun k α ↦ LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I k) α) hkl hkl' α
+
+/-- **The Hodge Laplacian commutes with the codifferential**: `Δ(d*β) = d*(Δβ)`. -/
+theorem hodgeLaplacian_codifferential (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (β : SmoothForm I M ℝ (k + 1)) :
+    hodgeLaplacian o hkl' (codifferential o hkl β) =
+      codifferential o hkl (hodgeLaplacian o hkl β) :=
+  laplacian_δ (fun hkl hkl' β ↦ codifferential_codifferential o hkl hkl' β) hkl hkl' β
+
 /-- The Hodge Laplacian does not depend on the orientation. -/
 @[simp]
 theorem hodgeLaplacian_neg_orientation (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
@@ -470,18 +532,12 @@ theorem hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami (o : Manifold.Orientati
       Manifold.laplaceBeltrami_def, Manifold.divergence_def, hA (_ : _ →L[ℝ] _).toLinearMap,
       map_zero, neg_zero]
     simp
-  · -- `Δf = -⋆d⋆df = -⋆d(ι_(grad f) vol) = -⋆((div grad f) vol) = -div grad f`.
-    obtain rfl : m = l + 1 := by omega
-    have hsmooth : ContMDiff I 𝓘(ℝ) ∞ g :=
-      isSmoothForm_ofFunction_iff.1 (hf ▸ f.isSmoothForm)
-    rw [hodgeLaplacian_zero_add_one o hl (by omega), codifferential_apply o _ (by omega),
-      Odd.neg_one_pow ⟨l + 1, by ring⟩]
-    simp only [SetLike.val_smul, coe_hodgeStar, mextDerivₗ_apply, hf]
-    rw [RoughForm.hodgeStar_mextDeriv_ofFunction, mextDeriv_interior_riemannianVolumeForm o
-        (Manifold.mdifferentiable_mgradient (hsmooth.of_le (by simp))),
-      RoughForm.hodgeStar_smul_riemannianVolumeForm]
+  · -- `Δf = d*df = -div (df)♯ = -div grad f`.
+    rw [hodgeLaplacian_zero_add_one o hl (by omega)]
     funext x
     ext v
+    rw [Subsingleton.elim v 0, codifferential_apply_eq_neg_divergence_metricDual, mextDerivₗ_apply,
+      hf, RoughForm.metricDual_mextDeriv_ofFunction]
     simp [Manifold.laplaceBeltrami_def]
 
 /-- The Hodge Laplacian of the `0`-form of a smooth function takes the value minus its
@@ -515,6 +571,15 @@ theorem coe_codifferential (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 +
     (β : compactlySupportedForms I M (k + 1)) :
     (codifferential o hkl β : SmoothForm I M ℝ k) = SmoothForm.codifferential o hkl β :=
   (rfl)
+
+/-- On a compact manifold, the codifferential of a smooth form, viewed as a compactly supported
+form, is its codifferential as a smooth form. -/
+@[simp]
+theorem codifferential_ofCompactSpace [CompactSpace M] (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) (β : SmoothForm I M ℝ (k + 1)) :
+    codifferential o hkl (ofCompactSpace I M (k + 1) β) =
+      ofCompactSpace I M k (SmoothForm.codifferential o hkl β) :=
+  Subtype.ext (by simp)
 
 /-- The Hodge Laplacian of compactly supported smooth forms, which does not enlarge supports. -/
 def hodgeLaplacian (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :

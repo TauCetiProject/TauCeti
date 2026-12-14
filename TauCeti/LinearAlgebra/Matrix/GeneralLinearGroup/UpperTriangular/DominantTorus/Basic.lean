@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Valuation.Basic
 
+import TauCeti.RingTheory.Valuation.Basic
+
 /-!
 # The dominant diagonal torus submonoid for a valuation
 
@@ -19,6 +21,8 @@ domain of the multiplicative `U_t` operator homomorphism on pro-`p` Iwahori inva
 * `TauCeti.mem_dominantTorus_iff`: membership characterization.
 * `TauCeti.comp_swap_mem_dominantTorus_of_valuation_eq`: invariance under swapping equal-valuation
   entries.
+* `Valuation.IsEquiv.map_mem_dominantTorus_iff`: invariance of `dominantTorus` under equivalent
+  valuations.
 
 ## References
 
@@ -69,3 +73,19 @@ theorem comp_swap_mem_dominantTorus_of_valuation_eq {m R Γ₀ : Type*} [Preorde
   exact fun a b hab ↦ by simpa [Function.comp_apply, hval] using ht hab
 
 end TauCeti
+
+namespace Valuation.IsEquiv
+
+variable {R S Γ₀ Γ₀' m : Type*} [Ring R] [Ring S]
+  [LinearOrderedCommMonoidWithZero Γ₀] [LinearOrderedCommMonoidWithZero Γ₀'] [Preorder m]
+  {v : Valuation R Γ₀} {w : Valuation S Γ₀'} {ι : R →+* S}
+
+/-- Under `ι : R →+* S` with `(w.comap ι).IsEquiv v`, `t : m → Rˣ` maps into
+`TauCeti.dominantTorus m w` iff `t ∈ TauCeti.dominantTorus m v`. -/
+theorem map_mem_dominantTorus_iff (hι : (w.comap ι).IsEquiv v) {t : m → Rˣ} :
+    (fun i ↦ Units.map ι.toMonoidHom (t i)) ∈ TauCeti.dominantTorus m w ↔
+      t ∈ TauCeti.dominantTorus m v := by
+  simpa [TauCeti.mem_dominantTorus_iff] using
+    hι.monotone_valuation_comp_map_iff (t := fun i ↦ (t i : R))
+
+end Valuation.IsEquiv

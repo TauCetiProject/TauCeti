@@ -72,14 +72,14 @@ theorem normalizedTwoNorm_sub_le_of_eq_sqrt_mul_mul_sqrt (φ ψ : A →CP CStarM
       (CFC.norm_sqrt _ h0).trans_le (Real.sqrt_le_one.2 ((hφ 1).trans CStarRing.norm_one.le))
     have hsq : normalizedTwoNorm (CFC.sqrt (φ 1) - 1) ≤ √δ := by
       refine Real.le_sqrt_of_sq_le ((normalizedTwoNorm_sub_one_sq_le hh0 hh1).trans ?_)
-      rw [CFC.sqrt_mul_sqrt_self _ h0, normalizedTrace_sub, normalizedTrace_one, Complex.sub_re,
+      rw [CFC.sqrt_mul_sqrt_self _ h0, map_sub, normalizedTrace_one, Complex.sub_re,
         Complex.one_re]
       linarith
     rw [hψ a]
     refine (normalizedTwoNorm_sub_mul_mul_le_of_norm_le_one (ψ a) hh1).trans ?_
     exact mul_le_mul (by gcongr; exact hψc a) hsq (normalizedTwoNorm_nonneg _) (by positivity)
   refine ⟨h2, fun a => ?_, fun a b => ?_⟩
-  · rw [← normalizedTrace_sub]
+  · rw [← map_sub]
     exact (norm_normalizedTrace_le_normalizedTwoNorm _).trans (h2 a)
   · refine (normalizedTwoNorm_map_mul_sub_le_of_normalizedTwoNorm_sub_le hφ hψc
       (c := 2 * √δ) (fun x => (h2 x).trans_eq (by ring)) a b).trans_eq ?_

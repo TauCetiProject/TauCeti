@@ -25,7 +25,8 @@ choice of characteristic maps is made. The target of the categorical round trip 
 subspace `Set.univ` of the original target, identified with it by `Homeomorph.Set.univ`.
 
 Starting with a classical CW complex `C` in a Hausdorff space, the round trip is a classical CW
-structure on the whole subspace `C` (`TauCeti.cwComplexUniv`), finite when `C` is
+structure on the whole subspace `C` (`TauCeti.cwComplexUniv`), with the cells of `C`
+(`TauCeti.cwComplexUnivCellEquiv`), finite when `C` is
 (`TauCeti.finite_cwComplexUniv`), whose skeleta are those of `C`
 (`TauCeti.image_cwComplexUniv_skeletonLT`).
 Consequently the finite CW model of a space of finite CW type can be taken to be a whole space
@@ -207,6 +208,13 @@ map out of the empty subspace, is empty. -/
     mapsTo' n i := by simpa [hD] using RelCWComplex.mapsTo (C := (univ : Set C)) n i
     closed' A hA h := RelCWComplex.closed' A hA ⟨h, by simp [hD]⟩
     union' := by simpa [hD] using RelCWComplex.union' (C := (univ : Set C)) }
+
+/-- The `n`-cells of the CW structure `cwComplexUniv C` on the whole subspace `C` are the
+`n`-cells of `C`. -/
+def cwComplexUnivCellEquiv (n : ℕ) :
+    letI := cwComplexUniv C
+    cell (univ : Set C) n ≃ cell C n :=
+  (toRelativeCWComplex C).toRelCWComplexCellEquiv n
 
 /-- The CW structure `cwComplexUniv C` on the whole subspace `C` is finite when `C` is. -/
 theorem finite_cwComplexUniv [RelCWComplex.Finite C] :

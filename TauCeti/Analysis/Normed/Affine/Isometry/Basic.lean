@@ -39,6 +39,8 @@ isometries on both sides keeps the Hölder constant of its derivative.
   isometry equivalence is the inverse of its linear part.
 * `AffineIsometryEquiv.symm_refl`, `AffineIsometryEquiv.linearIsometryEquiv_refl`: the inverse
   and the linear part of the identity are the identity.
+* `AffineIsometryEquiv.linearIsometryEquiv_constVAdd`: the linear part of a translation is the
+  identity.
 * `AffineIsometryEquiv.norm_fderiv_le`: the derivative of an affine isometry equivalence has norm
   at most one.
 * `AffineIsometryEquiv.image_frontier`: an affine isometry equivalence maps frontiers to frontiers.
@@ -91,6 +93,13 @@ theorem symm_refl {𝕜 V P : Type*} [NormedField 𝕜] [SeminormedAddCommGroup 
 theorem linearIsometryEquiv_refl {𝕜 V P : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
     [NormedSpace 𝕜 V] [PseudoMetricSpace P] [NormedAddTorsor V P] :
     (refl 𝕜 P).linearIsometryEquiv = LinearIsometryEquiv.refl 𝕜 V :=
+  rfl
+
+/-- The linear part of a translation is the identity. -/
+@[simp]
+theorem linearIsometryEquiv_constVAdd {𝕜 V P : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [PseudoMetricSpace P] [NormedAddTorsor V P] (v : V) :
+    (constVAdd 𝕜 P v).linearIsometryEquiv = LinearIsometryEquiv.refl 𝕜 V :=
   rfl
 
 /-- The Fréchet derivative of an affine isometry equivalence has norm at most one. -/

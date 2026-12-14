@@ -383,9 +383,8 @@ theorem charIdeal_eq_span_C_pow_mul_charPoly (hϖ : Irreducible ϖ)
     (hM : Module.IsTorsion O⟦X⟧ M) :
     charIdeal O⟦X⟧ M = Ideal.span {C (ϖ ^ muInvariant O M) * (charPoly O M : O⟦X⟧)} := by
   classical
-  have hd : ∀ 𝔭 ∈ (charDivisor O⟦X⟧ M).support, 𝔭.asIdeal.height = 1 := fun 𝔭 h𝔭 ↦ by
-    by_contra hne
-    exact Finsupp.mem_support_iff.mp h𝔭 (charDivisor_apply_of_height_ne_one hne)
+  have hd : ∀ 𝔭 ∈ (charDivisor O⟦X⟧ M).support, 𝔭.asIdeal.height = 1 := fun _ ↦
+    height_eq_one_of_mem_support_charDivisor
   -- Split off the vertical prime from the divisor; the remaining primes are horizontal.
   rw [charIdeal_def, ← Finsupp.mul_prod_erase' _ (verticalPrime O) _ fun _ ↦ pow_zero _,
     prod_erase_verticalPrime_asIdeal_pow_eq_span hd, ← charPoly_eq_prod_erase_verticalPrime hM,

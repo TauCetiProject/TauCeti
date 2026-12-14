@@ -108,7 +108,7 @@ theorem degreeOneDeriv_gradedMk_demushkinWordNeTwo_even {q : ℕ} (hq : p ∣ q)
       gradedMkZero p (freeProP p (Fin n)) (freeProPGen p n (2 * a + 1)) := by
   rw [degreeOneDeriv_gradedMk_demushkinWordNeTwo_eq hq ha ⟨2 * a, by omega⟩
       (by simp only; omega) (Or.inl rfl),
-    degreeOneDeriv_gradedBracket_gradedMkZero_of_left (Fin.mk_lt_mk.2 (Nat.lt_succ_self _)),
+    degreeOneDeriv_gradedBracket_gradedMkZero_of_left (Fin.mk_lt_mk.2 (Nat.lt_succ_self _)).ne,
     freeProPGen_of_lt p ha]
 
 /-- **The derivative of the class of `x₁^q (x₁, x₂) ⋯ (x_{n-1}, x_n)` at the generator `x_{2a+1}`**
@@ -121,7 +121,7 @@ theorem degreeOneDeriv_gradedMk_demushkinWordNeTwo_odd {q : ℕ} (hq : p ∣ q) 
       -gradedMkZero p (freeProP p (Fin n)) (freeProPGen p n (2 * a)) := by
   rw [degreeOneDeriv_gradedMk_demushkinWordNeTwo_eq hq ha ⟨2 * a + 1, ha⟩ (Nat.succ_ne_zero _)
       (Or.inr rfl),
-    degreeOneDeriv_gradedBracket_gradedMkZero_of_right (Fin.mk_lt_mk.2 (Nat.lt_succ_self _)),
+    degreeOneDeriv_gradedBracket_gradedMkZero_of_right (Fin.mk_lt_mk.2 (Nat.lt_succ_self _)).ne,
     freeProPGen_of_lt p (show 2 * a < n by omega)]
 
 /-- **The derivative of the class of `x₁^q (x₁, x₂) ⋯ (x_{n-1}, x_n)` at the generator `x_0`** (in
@@ -140,7 +140,7 @@ theorem degreeOneDeriv_gradedMk_demushkinWordNeTwo_zero {q : ℕ} (hq : p ∣ q)
       (gradedMkZero p (freeProP p (Fin n)) (freeProPGen p n (2 * 0 + 1)))) =
       gradedMkZero p (freeProP p (Fin n)) (of ⟨1, hn1⟩) := by
     rw [freeProPGen_of_lt p (i := 2 * 0) hn0, freeProPGen_of_lt p (i := 2 * 0 + 1) hn1]
-    exact degreeOneDeriv_gradedBracket_gradedMkZero_of_left (Fin.mk_lt_mk.2 (by omega))
+    exact degreeOneDeriv_gradedBracket_gradedMkZero_of_left (Fin.mk_lt_mk.2 (by omega)).ne
   rw [gradedMk_demushkinWordNeTwo hq, map_add, map_nsmul, map_sum,
     freeProPGen_of_lt p hn0, degreeOneDeriv_gradedPow_gradedMkZero_of_self,
     Finset.sum_eq_single 0 (fun b hb hb0 ↦ degreeOneDeriv_gradedBracket_freeProPGen_of_ne _

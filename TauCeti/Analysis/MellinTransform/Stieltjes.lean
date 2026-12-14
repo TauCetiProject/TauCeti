@@ -9,7 +9,7 @@ public import TauCeti.Analysis.MellinTransform.Continued
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.MellinTransform.Basic
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational

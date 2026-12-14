@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Iwasawa.Char.Ideal
 
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.Ideal.Height
-import Mathlib.RingTheory.UniqueFactorizationDomain.Ideal
 import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.FittingIdeal.Length
@@ -256,33 +255,19 @@ theorem divisorialCharIdeal_eq_charIdeal [IsDomain A] [UniqueFactorizationMonoid
     divisorialCharIdeal A M = charIdeal A M := by
   classical
   refine le_antisymm (fun a ha ↦ ?_) charIdeal_le_divisorialCharIdeal
-  -- Choose a prime generator `π 𝔭` of every prime `𝔭` of height one.
-  have hgen (𝔭 : PrimeSpectrum A) :
-      ∃ π : A, 𝔭.asIdeal.height = 1 → Prime π ∧ 𝔭.asIdeal = Ideal.span {π} := by
-    by_cases h : 𝔭.asIdeal.height = 1
-    · obtain ⟨π, hπ𝔭, hπ⟩ :=
-        𝔭.isPrime.exists_mem_prime_of_ne_bot (Ideal.ne_bot_of_height_eq_one h)
-      exact ⟨π, fun _ ↦ ⟨hπ, Ideal.eq_span_singleton_of_height_eq_one h hπ𝔭 hπ⟩⟩
-    · exact ⟨0, fun h' ↦ absurd h' h⟩
-  choose π hπ using hgen
-  have hht {𝔭 : PrimeSpectrum A} (h𝔭 : 𝔭 ∈ (charDivisor A M).support) :=
-    height_eq_one_of_mem_support_charDivisor h𝔭
-  have hchar : charIdeal A M = Ideal.span {(∏ 𝔭 ∈ (charDivisor A M).support,
-      π 𝔭 ^ charDivisor A M 𝔭)} := by
-    rw [charIdeal_def, Finsupp.prod, ← Ideal.prod_span_singleton]
-    refine Finset.prod_congr rfl fun 𝔭 h𝔭 ↦ ?_
-    rw [(hπ 𝔭 (hht h𝔭)).2, Ideal.span_singleton_pow]
-  rw [hchar, Ideal.mem_span_singleton]
+  -- Choose a prime generator `π 𝔭` of every prime `𝔭` in the support of the divisor.
+  obtain ⟨π, hπ, hchar⟩ := exists_prime_charIdeal_eq_span_prod (A := A) (M := M)
+  rw [hchar, Finsupp.prod, Ideal.mem_span_singleton]
   refine Finset.prod_dvd_of_isRelPrime (fun 𝔭 h𝔭 𝔮 h𝔮 hne ↦ IsRelPrime.pow ?_) fun 𝔭 h𝔭 ↦ ?_
   · -- Generators of distinct primes of height one are not associated.
-    refine (hπ 𝔭 (hht h𝔭)).1.irreducible.isRelPrime_iff_not_dvd.mpr fun hdvd ↦ hne ?_
+    refine (hπ 𝔭 h𝔭).1.irreducible.isRelPrime_iff_not_dvd.mpr fun hdvd ↦ hne ?_
     refine PrimeSpectrum.ext ?_
-    rw [(hπ 𝔭 (hht h𝔭)).2, (hπ 𝔮 (hht h𝔮)).2, Ideal.span_singleton_eq_span_singleton]
-    exact (hπ 𝔭 (hht h𝔭)).1.associated_of_dvd (hπ 𝔮 (hht h𝔮)).1 hdvd
+    rw [(hπ 𝔭 h𝔭).2, (hπ 𝔮 h𝔮).2, Ideal.span_singleton_eq_span_singleton]
+    exact (hπ 𝔭 h𝔭).1.associated_of_dvd (hπ 𝔮 h𝔮).1 hdvd
   · have h := mem_divisorialCharIdeal_iff.mp ha 𝔭
     rwa [← Ideal.mem_comap, ← Ideal.under_def,
-      Localization.AtPrime.under_maximalIdeal_pow_eq_span_pow (hπ 𝔭 (hht h𝔭)).1
-        (hπ 𝔭 (hht h𝔭)).2, Ideal.mem_span_singleton] at h
+      Localization.AtPrime.under_maximalIdeal_pow_eq_span_pow (hπ 𝔭 h𝔭).1
+        (hπ 𝔭 h𝔭).2, Ideal.mem_span_singleton] at h
 
 /-- **The zeroth Fitting ideal lies in the divisorial characteristic ideal.** For a finitely
 generated module `M` over a noetherian normal domain, `Fitt₀(M) ≤ Ch_A(M)`. -/

@@ -67,7 +67,13 @@ properties:
   (`TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_eq_add_maslovIndex`);
 * through the trivial cylinder `(s, t) ↦ γ₀(t)` from the reference path to itself, the index is
   the index read in the reference frame
-  (`TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_eq_frameConleyZehnderIndex`).
+  (`TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_eq_frameConleyZehnderIndex`);
+* reversing time, `(s, t) ↦ u (s, 1 - t)`, turns `u` into a `g`-seamed cylinder for a left
+  inverse `g` of `f`, graded by a seam map inverting `D` and the reversed reference frame; along
+  it, for `Φ` starting at the identity, the family `Φ'(t) = Φ(1 - t) Φ(1)⁻¹` has the opposite
+  index (`TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_comp_prodMap_id_one_sub`). For the
+  linearized flows of a Hamiltonian `H` and of its reflection `H∨_t = -H_{1-t}` along a seamed
+  orbit and its reversal, this is `CZ(H∨) = -CZ(H)`.
 
 Cylinders between loops are the case `f = id` with the identity seam map
 (`TauCeti.SmoothTwoForm.IsCylinderFrame`, `TauCeti.IsSmoothCylinder.conleyZehnderIndex`), where
@@ -108,6 +114,8 @@ first Chern number of the tangent bundle on it, so they agree when that number v
   frame.
 * `TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_eq_frameConleyZehnderIndex`: the index of the
   reference path through the trivial cylinder.
+* `TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_comp_prodMap_id_one_sub`: the reflection
+  identity under reversal of time.
 
 For cylinders, frames exist by `TauCeti.IsSmoothCylinder.exists_isCylinderFrame`,
 `TauCeti.IsSmoothCylinder.exists_isCylinderFrame_of_isSymplecticFrame` and
@@ -115,7 +123,8 @@ For cylinders, frames exist by `TauCeti.IsSmoothCylinder.exists_isCylinderFrame`
 properties are stated under the same names in the `TauCeti.IsSmoothCylinder` namespace:
 `conleyZehnderIndex`, `conleyZehnderIndex_eq`, `exists_int_conleyZehnderIndex_eq`,
 `exists_int_conleyZehnderIndex_eq_and_negOnePow_eq`, `conleyZehnderIndex_eq_add_maslovIndex`,
-`conleyZehnderIndex_trans` and `conleyZehnderIndex_eq_frameConleyZehnderIndex`. The
+`conleyZehnderIndex_trans`, `conleyZehnderIndex_eq_frameConleyZehnderIndex` and
+`conleyZehnderIndex_comp_prodMap_id_one_sub`. The
 frame-independence result `TauCeti.SmoothTwoForm.IsSeamedCylinderFrame.frameConleyZehnderIndex_eq`
 applies to `TauCeti.SmoothTwoForm.IsCylinderFrame` directly, through the abbreviation.
 
@@ -156,7 +165,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 omit [IsManifold I ∞ M] in
 /-- A seam map takes the same values at equal points, read in the common model of the tangent
 spaces. -/
-private theorem apply_eq_apply_of_eq (D : ∀ x : M, TangentSpace I x ≃L[ℝ] TangentSpace I (f x))
+theorem seamMap_congr (D : ∀ x : M, TangentSpace I x ≃L[ℝ] TangentSpace I (f x))
     {x y : M} (h : x = y) (w : E) : D x w = D y w := by
   subst h
   rfl
@@ -246,7 +255,7 @@ start to the end by the seam map at `γ 0`. -/
 theorem apply_zero_one (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
     (hχ : IsSeamedCylinderFrame σ ω₀ D u φ₀ χ) (v : W) :
     χ (0, 1) v = D (γ 0) (χ (0, 0) v) :=
-  (hχ.seam 0 v).trans (apply_eq_apply_of_eq D (hu.apply_zero 0) _)
+  (hχ.seam 0 v).trans (seamMap_congr D (hu.apply_zero 0) _)
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ W]
 
@@ -446,7 +455,7 @@ private theorem IsSmoothSeamedCylinder.exists_seamedCylinderFrameCorrection
     refine (d 1).symm_apply_eq.2 ((Ψ (1, 1)).injective ?_)
     -- The frames at `(1, 0)` and `(1, 1)` live over the same point only up to definitional
     -- equality, so the steps are composed as terms.
-    exact (((hbΨ 1 x).trans (hφ₀₁ x)).trans ((apply_eq_apply_of_eq D
+    exact (((hbΨ 1 x).trans (hφ₀₁ x)).trans ((seamMap_congr D
       (hu.apply_one _ (0 : unitInterval).property) _).symm.trans
         (congrArg (D (u (1, 0))) (hbΨ 0 x)).symm)).trans (hdΨ 1 (b 0 x)).symm
   refine ⟨fun p ↦ (b p.2).trans ((d 1).symm.trans (d (cylinderFrameParam p))), hAc, hAω,
@@ -702,6 +711,28 @@ theorem IsSmoothSeamedCylinder.conleyZehnderIndex_eq (h : σ.IsNondegenerate)
   ((hu.exists_isSeamedCylinderFrame h hD hDσ hφ₀ hφ₀₁).choose_spec.frameConleyZehnderIndex_eq hu
     hχ hΦ hΦσ).symm
 
+/-- The index through a seamed cylinder only depends on its boundary curves through their values
+as functions. -/
+theorem IsSmoothSeamedCylinder.conleyZehnderIndex_congr (h : σ.IsNondegenerate)
+    (hD : Continuous fun v : TangentBundle I M ↦ (⟨f v.proj, D v.proj v.snd⟩ : TangentBundle I M))
+    (hDσ : ∀ x v w, σ.eval₂ (f x) (D x v) (D x w) = σ.eval₂ x v w) {γ' γ₀' : ℝ → M}
+    (hγ : γ = γ') (hγ₀ : γ₀ = γ₀') (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
+    (hu' : IsSmoothSeamedCylinder I f γ' γ₀' u)
+    (hφ₀ : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀ t) φ₀)
+    (hφ₀' : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀' t) φ₀)
+    (hφ₀₁ : ∀ v, φ₀ 1 v = D (γ₀ 0) (φ₀ 0 v)) (hφ₀₁' : ∀ v, φ₀ 1 v = D (γ₀' 0) (φ₀ 0 v))
+    {Φ : ∀ t : unitInterval, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)}
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ' : Continuous fun q : unitInterval × TangentSpace I (γ' 0) ↦
+      (⟨γ' q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ (t : unitInterval) a b, σ.eval₂ (γ t) (Φ t a) (Φ t b) = σ.eval₂ (γ 0) a b)
+    (hΦσ' : ∀ (t : unitInterval) a b, σ.eval₂ (γ' t) (Φ t a) (Φ t b) = σ.eval₂ (γ' 0) a b) :
+    hu.conleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ =
+      hu'.conleyZehnderIndex h hD hDσ hφ₀' hφ₀₁' hΦ' hΦσ' := by
+  subst hγ hγ₀
+  rfl
+
 /-- **The index through a seamed cylinder along a nondegenerate seamed orbit is an integer.** If
 the family `Φ` starts at the identity and its endpoint `Φ(1)` agrees with the seam map `D (γ 0)` on
 no nonzero vector, as the linearized flow along a nondegenerate seamed orbit does, its
@@ -847,6 +878,63 @@ theorem IsSmoothSeamedCylinder.conleyZehnderIndex_eq_frameConleyZehnderIndex
     ⟨hφ₀.comp continuous_snd, fun _ v ↦ hφ₀₁ v, fun _ _ ↦ rfl⟩
   exact hu.conleyZehnderIndex_eq h hD hDσ hφ₀ hφ₀₁ hχ hΦ hΦσ
 
+/-- **The reflection identity through a seamed cylinder.** Let `u` be a smooth `f`-seamed cylinder
+from `γ` to `γ₀`, and `g` a left inverse of `f` with a seam map `D'` inverting `D`,
+`D' (f x) ∘ D x = id`. Reversing time gives the `g`-seamed cylinder `(s, t) ↦ u (s, 1 - t)` from
+`t ↦ γ (1 - t)` to `t ↦ γ₀ (1 - t)` (`TauCeti.IsSmoothSeamedCylinder.comp_prodMap_id_one_sub`),
+graded by the reversed reference frame `t ↦ φ₀ (1 - t)`. Let `Φ` be a family of linear maps along
+`γ` preserving `σ` which starts at the identity, such as the linearized flow along a seamed orbit.
+Along the reversed path, a family `Φ'` with `Φ'(t) ∘ Φ(1) = Φ(1 - t)`, that is
+`Φ'(t) = Φ(1 - t) Φ(1)⁻¹`, such as the linearized flow of the reflected Hamiltonian
+`H∨_t = -H_{1-t}` along the reversed orbit, has the opposite Conley–Zehnder index through the
+reversed cylinder. -/
+theorem IsSmoothSeamedCylinder.conleyZehnderIndex_comp_prodMap_id_one_sub (h : σ.IsNondegenerate)
+    (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
+    (hD : Continuous fun v : TangentBundle I M ↦ (⟨f v.proj, D v.proj v.snd⟩ : TangentBundle I M))
+    (hDσ : ∀ x v w, σ.eval₂ (f x) (D x v) (D x w) = σ.eval₂ x v w)
+    (hφ₀ : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀ t) φ₀)
+    (hφ₀₁ : ∀ v, φ₀ 1 v = D (γ₀ 0) (φ₀ 0 v))
+    {Φ : ∀ t : unitInterval, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)}
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ (t : unitInterval) u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v)
+    (hΦ₀ : ∀ v, Φ 0 v = v) {g : M → M} (hgf : Function.LeftInverse g f)
+    {D' : ∀ x : M, TangentSpace I x ≃L[ℝ] TangentSpace I (g x)}
+    (hD' : Continuous fun v : TangentBundle I M ↦
+      (⟨g v.proj, D' v.proj v.snd⟩ : TangentBundle I M))
+    (hD'σ : ∀ x v w, σ.eval₂ (g x) (D' x v) (D' x w) = σ.eval₂ x v w)
+    (hD'D : ∀ x v, D' (f x) (D x v) = v)
+    (hφ₀' : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀ (1 - t))
+      fun t ↦ φ₀ (unitInterval.symm t))
+    (hφ₀₁' : ∀ v, φ₀ (unitInterval.symm 1) v = D' (γ₀ (1 - 0)) (φ₀ (unitInterval.symm 0) v))
+    {Φ' : ∀ t : unitInterval, TangentSpace I (γ (1 - 0)) ≃L[ℝ] TangentSpace I (γ (1 - t))}
+    (hΦ' : Continuous fun q : unitInterval × TangentSpace I (γ (1 - 0)) ↦
+      (⟨γ (1 - q.1), Φ' q.1 q.2⟩ : TangentBundle I M))
+    (hΦ'σ : ∀ (t : unitInterval) a b,
+      σ.eval₂ (γ (1 - t)) (Φ' t a) (Φ' t b) = σ.eval₂ (γ (1 - 0)) a b)
+    (hΦ'Φ : ∀ t v, Φ' t (Φ 1 v) = Φ (unitInterval.symm t) v) :
+    (hu.comp_prodMap_id_one_sub hgf).conleyZehnderIndex h hD' hD'σ hφ₀' hφ₀₁' hΦ' hΦ'σ =
+      -hu.conleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ := by
+  obtain ⟨χ, hχ⟩ := hu.exists_isSeamedCylinderFrame h hD hDσ hφ₀ hφ₀₁
+  -- Over the reversed cylinder, `u (s, 1 - t)` at `(s, t)`, use the frame `χ (s, 1 - t)`.
+  have hχ' : IsSeamedCylinderFrame σ ω₀ (γ₀ := fun t ↦ γ₀ (1 - t)) D'
+      (u ∘ Prod.map id fun t ↦ 1 - t) (fun t ↦ φ₀ (unitInterval.symm t))
+      fun p ↦ χ (p.1, unitInterval.symm p.2) := by
+    refine ⟨hχ.isSymplecticFrame.comp
+      (continuous_fst.prodMk (unitInterval.continuous_symm.comp continuous_snd)),
+      fun s v ↦ ?_, fun t v ↦ hχ.apply_one _ v⟩
+    -- The reversed frame is carried along the seam by `D'`, since `D' (f x)` inverts `D x`.
+    have h₀ (y : unitInterval) (hy : y = 0) : χ (s, y) v = χ (s, 0) v := by subst hy; rfl
+    have h₁ (y : unitInterval) (hy : y = 1) : χ (s, y) v = χ (s, 1) v := by subst hy; rfl
+    have hx : f (u (s, 0)) = (u ∘ Prod.map id fun t ↦ 1 - t) (s, (0 : unitInterval)) := by
+      simpa using (hu.seam s s.property).symm
+    exact (h₀ _ unitInterval.symm_one).trans ((hD'D _ _).symm.trans ((seamMap_congr D' hx _).trans
+      (congrArg (D' _) ((hχ.seam s v).symm.trans (h₁ _ unitInterval.symm_zero).symm))))
+  rw [(hu.comp_prodMap_id_one_sub hgf).conleyZehnderIndex_eq h hD' hD'σ hφ₀' hφ₀₁' hχ',
+    hu.conleyZehnderIndex_eq h hD hDσ hφ₀ hφ₀₁ hχ]
+  exact frameConleyZehnderIndex_comp_symm (hχ.isSymplecticFrame_apply_zero hu) hΦ hΦσ hΦ₀ hΦ'
+    hΦ'σ hΦ'Φ
+
 /-! ### The case of cylinders -/
 
 /-- The **Conley–Zehnder index through a cylinder.** Let `σ` be a fiberwise nondegenerate two-form,
@@ -975,6 +1063,38 @@ theorem IsSmoothCylinder.conleyZehnderIndex_eq_frameConleyZehnderIndex (h : σ.I
   IsSmoothSeamedCylinder.conleyZehnderIndex_eq_frameConleyZehnderIndex h
     (isSmoothSeamedCylinder_id_iff.2 hu) continuous_refl_seam eval₂_refl_seam hφ₀
     (apply_one_eq_refl_apply_zero hφ₀₁) hΦ hΦσ
+
+/-- **The reflection identity through a cylinder.** Reversing time in a smooth cylinder `u` from `γ`
+to `γ₀` gives the cylinder `(s, t) ↦ u (s, 1 - t)` from `t ↦ γ (1 - t)` to `t ↦ γ₀ (1 - t)`
+(`TauCeti.IsSmoothCylinder.comp_prodMap_id_one_sub`), graded by the reversed reference frame. Along
+it, a family `Φ'` with `Φ'(t) ∘ Φ(1) = Φ(1 - t)`, for a family `Φ` starting at the identity, has
+the opposite Conley–Zehnder index: for the linearized flows along a one-periodic orbit and its
+reversal, `CZ(H∨, x∨; u∨) = -CZ(H, x; u)`. -/
+theorem IsSmoothCylinder.conleyZehnderIndex_comp_prodMap_id_one_sub (h : σ.IsNondegenerate)
+    (hu : IsSmoothCylinder I γ γ₀ u) (hφ₀ : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀ t) φ₀)
+    (hφ₀₁ : ∀ v, φ₀ 0 v = φ₀ 1 v)
+    {Φ : ∀ t : unitInterval, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)}
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ (t : unitInterval) u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v)
+    (hΦ₀ : ∀ v, Φ 0 v = v)
+    (hφ₀' : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀ (1 - t))
+      fun t ↦ φ₀ (unitInterval.symm t))
+    (hφ₀₁' : ∀ v, φ₀ (unitInterval.symm 0) v = φ₀ (unitInterval.symm 1) v)
+    {Φ' : ∀ t : unitInterval, TangentSpace I (γ (1 - 0)) ≃L[ℝ] TangentSpace I (γ (1 - t))}
+    (hΦ' : Continuous fun q : unitInterval × TangentSpace I (γ (1 - 0)) ↦
+      (⟨γ (1 - q.1), Φ' q.1 q.2⟩ : TangentBundle I M))
+    (hΦ'σ : ∀ (t : unitInterval) a b,
+      σ.eval₂ (γ (1 - t)) (Φ' t a) (Φ' t b) = σ.eval₂ (γ (1 - 0)) a b)
+    (hΦ'Φ : ∀ t v, Φ' t (Φ 1 v) = Φ (unitInterval.symm t) v) :
+    hu.comp_prodMap_id_one_sub.conleyZehnderIndex h hφ₀' hφ₀₁' hΦ' hΦ'σ =
+      -hu.conleyZehnderIndex h hφ₀ hφ₀₁ hΦ hΦσ :=
+  IsSmoothSeamedCylinder.conleyZehnderIndex_comp_prodMap_id_one_sub h
+    (isSmoothSeamedCylinder_id_iff.2 hu) continuous_refl_seam eval₂_refl_seam hφ₀
+    (apply_one_eq_refl_apply_zero hφ₀₁) hΦ hΦσ hΦ₀ (fun _ ↦ rfl) continuous_refl_seam
+    eval₂_refl_seam (fun _ _ ↦ rfl) hφ₀'
+    (apply_one_eq_refl_apply_zero (γ₀ := fun t ↦ γ₀ (1 - t))
+      (φ₀ := fun t ↦ φ₀ (unitInterval.symm t)) hφ₀₁') hΦ' hΦ'σ hΦ'Φ
 
 end Index
 

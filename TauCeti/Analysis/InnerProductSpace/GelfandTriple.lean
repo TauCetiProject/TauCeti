@@ -43,6 +43,8 @@ The composite `ι.gelfandDual ∘ ι : V →L[ℝ] StrongDual ℝ V` is the symm
   `ι.gelfandDual (ι (m w)) = ι.gelfandDual (ι w) ∘ m`.
 * `ContinuousLinearMap.isCoercive_add_smul_gelfandDual_comp`: Gårding's inequality for `A` makes
   `A + β ι* ι` coercive, where `ι*` is `ι.gelfandDual`.
+* `IsCoercive.exists_garding`: conversely, coercivity of `B + β ⟪ι ·, ι ·⟫` gives Gårding's
+  inequality for `B`.
 * `ContinuousLinearMap.gelfandDual_comp_injective_iff`: for normed `H`, the composite `V → V*` is
   injective exactly when `ι` is.
 * `ContinuousLinearMap.isInvertible_gelfandDual_comp`: an injective pivot map from a
@@ -150,3 +152,23 @@ theorem isInvertible_gelfandDual_comp {F : Type*} [NormedAddCommGroup F] [Normed
   isInvertible_of_injective (j.gelfandDual_comp_injective_iff.2 hj)
 
 end ContinuousLinearMap
+
+namespace IsCoercive
+
+variable {V H : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+  [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- If the shifted form `B' = B + β ⟪ι ·, ι ·⟫` is coercive, then `B` satisfies **Gårding's
+inequality** `α ‖v‖² - β ‖ι v‖² ≤ B v v` for some `α > 0`. This is the converse of
+`ContinuousLinearMap.isCoercive_add_smul_gelfandDual_comp`. -/
+theorem exists_garding {B B' : V →L[ℝ] V →L[ℝ] ℝ} {ι : V →L[ℝ] H} {β : ℝ} (hB : IsCoercive B')
+    (hBB' : ∀ v, B' v v = B v v + β * ‖ι v‖ ^ 2) :
+    ∃ α, 0 < α ∧ ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ B v v := by
+  obtain ⟨α, hα, hcoer⟩ := hB
+  refine ⟨α, hα, fun v ↦ ?_⟩
+  have h := hcoer v
+  rw [hBB'] at h
+  rw [sq, ← mul_assoc]
+  linarith
+
+end IsCoercive

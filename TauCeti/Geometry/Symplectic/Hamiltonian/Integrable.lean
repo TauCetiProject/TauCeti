@@ -59,7 +59,9 @@ function `f` Poisson-commuting with every `F_i` is `ψ ∘ F` with `ψ` of class
 (`TauCeti.SmoothTwoForm.IsIntegrableSystem.exists_eventuallyEq_comp`). On an open set of regular
 points whose fibres under `F` are connected, it is a single such function of `F`
 (`TauCeti.SmoothTwoForm.IsIntegrableSystem.exists_eqOn_comp`); on disconnected fibres it may take
-different values on different components.
+different values on different components. At every point, the functions `ℓ ∘ F`, for `ℓ` a
+linear functional on `ℝ^ι`, pairwise Poisson-commute
+(`TauCeti.SmoothTwoForm.IsIntegrableSystem.poissonBracket_comp_eq_zero`).
 
 Integrability does not depend on coordinates: it is preserved by pulling back along a local
 diffeomorphism which pulls the form back to the form, such as a symplectomorphism
@@ -266,6 +268,22 @@ definition. -/
 theorem isOpen_setOf_isRegularPoint : IsOpen {x | IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x} :=
   TauCeti.isOpen_setOf_isRegularPoint h.contMDiff (by simp)
 
+/-- **Linear combinations of the integrals of an integrable system Poisson-commute**: for
+continuous linear functionals `ℓ` and `ℓ'` on `ℝ^ι`, the functions `ℓ ∘ F` and `ℓ' ∘ F`
+Poisson-commute everywhere. -/
+theorem poissonBracket_comp_eq_zero (ℓ ℓ' : (ι → ℝ) →L[ℝ] ℝ) (x : M) :
+    σ.poissonBracket (ℓ ∘ F) (ℓ' ∘ F) x = 0 := by
+  classical
+  -- Write each `ℓ ∘ F` as a dot product with the values of `ℓ` on the standard basis.
+  have hdot (ℓ : (ι → ℝ) →L[ℝ] ℝ) :
+      ℓ ∘ F = fun y ↦ (fun i ↦ ℓ fun j ↦ if i = j then 1 else 0) ⬝ᵥ F y := by
+    funext y
+    exact ((ℓ : (ι → ℝ) →ₗ[ℝ] ℝ).pi_apply_eq_sum_univ (F y)).trans (dotProduct_comm _ _)
+  rw [hdot ℓ, hdot ℓ']
+  exact poissonBracket_dotProduct_eq_zero
+    (mdifferentiableAt_pi_space.1 ((h.contMDiff x).mdifferentiableAt (by simp)))
+    (h.poissonBracket_eq_zero · · x) _ _
+
 variable (hσ : σ.IsNondegenerate)
 include hσ
 
@@ -309,9 +327,7 @@ theorem exists_eventuallyEq_comp (hx : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F 
     ∃ ψ : (ι → ℝ) → ℝ, ContDiffAt ℝ n ψ (F x) ∧ f =ᶠ[𝓝 x] ψ ∘ F := by
   refine hx.exists_eventuallyEq_comp_of_ker_mfderiv_le ((h.contMDiff x).of_le hn') hf hn ?_
   filter_upwards [h.isOpen_setOf_isRegularPoint.mem_nhds hx, hfF] with y hy hyf
-  intro v hv
-  exact (mvfderiv_apply_eq_mfderiv_apply f y v).symm.trans
-    (LinearMap.mem_ker.1 ((h.ker_mfderiv_le_ker_iff hσ hy f).2 hyf hv))
+  simpa only [TauCeti.ker_mvfderiv] using (h.ker_mfderiv_le_ker_iff hσ hy f).2 hyf
 
 /-- **Functions in involution with an integrable system are functions of its integrals on sets
 with connected fibres.** On a boundaryless manifold, let `U` be an open set of regular points of
@@ -325,8 +341,9 @@ theorem exists_eqOn_comp {U : Set M} (hU : IsOpen U)
     (hconn : ∀ c, IsPreconnected (U ∩ F ⁻¹' {c})) :
     ∃ ψ : (ι → ℝ) → ℝ, Set.EqOn f (ψ ∘ F) U ∧ ∀ y ∈ U, ContDiffAt ℝ n ψ (F y) :=
   exists_eqOn_comp_of_ker_mfderiv_le hU hreg ((h.contMDiff.of_le hn').contMDiffOn) hf hn
-    (fun y hy v hv ↦ (mvfderiv_apply_eq_mfderiv_apply f y v).symm.trans
-      (LinearMap.mem_ker.1 ((h.ker_mfderiv_le_ker_iff hσ (hreg y hy) f).2 (hfF y hy) hv))) hconn
+    (fun y hy ↦ by
+      simpa only [TauCeti.ker_mvfderiv] using
+        (h.ker_mfderiv_le_ker_iff hσ (hreg y hy) f).2 (hfF y hy)) hconn
 
 end Boundaryless
 
@@ -402,7 +419,7 @@ theorem comp_left (h : σ.IsIntegrableSystem F) (hσ : σ.IsNondegenerate) (hU :
       rw [LinearMap.mem_ker] at hv ⊢
       rw [ContinuousLinearMap.coe_coe] at hv ⊢
       refine (mvfderiv_comp_apply_of_differentiableAt hψc hF v).trans ?_
-      rw [mvfderiv_apply_eq_mfderiv_apply, hv]
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hv, map_zero]
       exact (fderiv ℝ (fun z ↦ ψ z c) (F x)).map_zero
     exact hσ.poissonBracket_eq_zero_of_ker_le (h.poissonBracket_eq_zero · · x) (hker a)
       (hker b)

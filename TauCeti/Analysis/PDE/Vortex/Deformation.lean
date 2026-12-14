@@ -33,7 +33,8 @@ Where `∂bar_a α = 0`, the covariant derivative is complex linear,
 `d_a α (v) = v · d_a α (1)` (`covariantDerivative_eq_mul_of_equation_eq_zero`), so
 `|d_a α (v)| = |v| |d_a α (1)|` (`norm_covariantDerivative_eq_mul_of_equation_eq_zero`), and it
 controls the gradient of `|α|²` through `(∂_s |α|²)² + (∂_t |α|²)² = 4 |α|² |d_a α (1)|²`
-(`fderiv_normSq_apply_one_sq_add_apply_I_sq`), so `|d_a α (1)| ≤ |∇ |α|²|` where `|α|² ≥ 1 / 2`
+(`fderiv_normSq_apply_one_sq_add_apply_I_sq`), so `4 |α|² |d_a α (1)|² ≤ 2 |∇ |α|²|²`
+(`mul_sq_norm_covariantDerivative_one_le`) and `|d_a α (1)| ≤ |∇ |α|²|` where `|α|² ≥ 1 / 2`
 (`norm_covariantDerivative_one_le_norm_fderiv_normSq`).
 With the curvature equation, this linearity gives the energy density of a solution as
 `(65 / 64) (1 - |α|²)² + 2 |d_a α (1)|²` (`energyDensity_eq_of_equation_eq_zero`), so bounds on
@@ -426,6 +427,11 @@ theorem contDiffAt_sectionValue_of_contDiffAt {x : ℂ → EuclideanSpace ℝ (F
     funext (sectionValue_apply x)
   rw [h]
   exact contDiffAt_const.mul ((hi 2).add ((hi 3).mul contDiffAt_const))
+
+/-- The section of a `C^n` field is `C^n`. -/
+theorem contDiff_sectionValue_of_contDiff {x : ℂ → EuclideanSpace ℝ (Fin 4)} {n : WithTop ℕ∞}
+    (hx : ContDiff ℝ n x) : ContDiff ℝ n (sectionValue x) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_sectionValue_of_contDiffAt hx.contDiffAt
 
 /-- The derivative of the section `α = 2 (p + i q)` in terms of those of its real coordinates. -/
 theorem fderiv_sectionValue_apply {x : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ}
@@ -833,15 +839,15 @@ theorem fderiv_normSq_apply_one_sq_add_apply_I_sq {x : ℂ → EuclideanSpace �
       x z 2 * (fderiv ℝ (fun w ↦ x w 3) z 1 + x z 0 * x z 2))) *
     (x z 2 * h₂ - x z 3 * h₁)
 
-/-- Where the holomorphicity rows `∂bar_a α = 0` hold and `|α|² ≥ 1 / 2`, the covariant derivative
-is bounded by the gradient of `|α|²`: `|d_a α (1)| ≤ |∇ |α|²|`. -/
-theorem norm_covariantDerivative_one_le_norm_fderiv_normSq {x : ℂ → EuclideanSpace ℝ (Fin 4)}
-    {z : ℂ} (hp : DifferentiableAt ℝ (fun w ↦ x w 2) z)
-    (hq : DifferentiableAt ℝ (fun w ↦ x w 3) z) (h₁ : equation x z 1 = 0)
-    (h₂ : equation x z 2 = 0) (hhalf : 1 / 2 ≤ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) :
-    ‖covariantDerivative x z 1‖ ≤ ‖fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z‖ := by
+/-- Where the holomorphicity rows `∂bar_a α = 0` hold, the covariant derivative is controlled by
+the gradient of `|α|²`: `4 |α|² |d_a α (1)|² ≤ 2 |∇ |α|²|²`. -/
+theorem mul_sq_norm_covariantDerivative_one_le {x : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ}
+    (hp : DifferentiableAt ℝ (fun w ↦ x w 2) z) (hq : DifferentiableAt ℝ (fun w ↦ x w 3) z)
+    (h₁ : equation x z 1 = 0) (h₂ : equation x z 2 = 0) :
+    4 * (4 * (x z 2 ^ 2 + x z 3 ^ 2)) * ‖covariantDerivative x z 1‖ ^ 2 ≤
+      2 * ‖fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z‖ ^ 2 := by
   set f := fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z
-  have hid := fderiv_normSq_apply_one_sq_add_apply_I_sq hp hq h₁ h₂
+  rw [← fderiv_normSq_apply_one_sq_add_apply_I_sq hp hq h₁ h₂]
   -- Both coordinate derivatives are bounded by the operator norm.
   have hf₁ : f 1 ^ 2 ≤ ‖f‖ ^ 2 := by
     have h := f.le_opNorm 1
@@ -851,8 +857,19 @@ theorem norm_covariantDerivative_one_le_norm_fderiv_normSq {x : ℂ → Euclidea
     have h := f.le_opNorm I
     rw [norm_I, mul_one, Real.norm_eq_abs] at h
     exact sq_le_sq' (neg_le_of_abs_le h) (le_of_abs_le h)
+  linarith
+
+/-- Where the holomorphicity rows `∂bar_a α = 0` hold and `|α|² ≥ 1 / 2`, the covariant derivative
+is bounded by the gradient of `|α|²`: `|d_a α (1)| ≤ |∇ |α|²|`. -/
+theorem norm_covariantDerivative_one_le_norm_fderiv_normSq {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    {z : ℂ} (hp : DifferentiableAt ℝ (fun w ↦ x w 2) z)
+    (hq : DifferentiableAt ℝ (fun w ↦ x w 3) z) (h₁ : equation x z 1 = 0)
+    (h₂ : equation x z 2 = 0) (hhalf : 1 / 2 ≤ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) :
+    ‖covariantDerivative x z 1‖ ≤ ‖fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z‖ := by
+  have h := mul_sq_norm_covariantDerivative_one_le hp hq h₁ h₂
   -- So `2 |d_a α (1)|² ≤ 4 |α|² |d_a α (1)|² ≤ 2 |∇ |α|²|²`.
-  have hsq : ‖covariantDerivative x z 1‖ ^ 2 ≤ ‖f‖ ^ 2 := by
+  have hsq : ‖covariantDerivative x z 1‖ ^ 2 ≤
+      ‖fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z‖ ^ 2 := by
     nlinarith [sq_nonneg ‖covariantDerivative x z 1‖]
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp hsq
 
@@ -1029,20 +1046,34 @@ theorem gaugeDirection_sub (x : ℂ → EuclideanSpace ℝ (Fin 4)) {f g : ℂ �
   ext i
   fin_cases i <;> simp [fderiv_sub hf hg] <;> ring
 
-/-- The infinitesimal gauge action of a `C^(n+1)` phase at a `Cⁿ` field is `Cⁿ`. -/
-theorem contDiff_gaugeDirection {x : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
-    {n : WithTop ℕ∞} (hx : ContDiff ℝ n x) (hf : ContDiff ℝ (n + 1) f) :
-    ContDiff ℝ n (gaugeDirection x f) := by
-  have hdf (v : ℂ) : ContDiff ℝ n fun z ↦ fderiv ℝ f z v :=
-    (hf.fderiv_right le_rfl).clm_apply contDiff_const
-  have hf' : ContDiff ℝ n f := hf.of_le le_self_add
-  have hx' (i : Fin 4) : ContDiff ℝ n fun z ↦ x z i := contDiff_euclidean.1 hx i
+/-- The infinitesimal gauge actions of phases depending on a parameter, `C^(n+1)` jointly in the
+parameter and the point, at fields `Cⁿ` jointly in the parameter and the point, are `Cⁿ` jointly
+in the parameter and the point. -/
+theorem contDiff_parametric_gaugeDirection {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {n : WithTop ℕ∞} {x : P → ℂ → EuclideanSpace ℝ (Fin 4)} {f : P → ℂ → ℝ}
+    (hx : ContDiff ℝ n fun p : P × ℂ ↦ x p.1 p.2)
+    (hf : ContDiff ℝ (n + 1) fun p : P × ℂ ↦ f p.1 p.2) :
+    ContDiff ℝ n fun p : P × ℂ ↦ gaugeDirection (x p.1) (f p.1) p.2 := by
+  have hdf (v : ℂ) : ContDiff ℝ n fun p : P × ℂ ↦ fderiv ℝ (f p.1) p.2 v :=
+    ((ContDiff.fderiv (f := fun (p : P × ℂ) (z : ℂ) ↦ f p.1 z)
+      (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd le_rfl)).clm_apply
+      contDiff_const
+  have hf' : ContDiff ℝ n fun p : P × ℂ ↦ f p.1 p.2 := hf.of_le le_self_add
+  have hx' (i : Fin 4) : ContDiff ℝ n fun p : P × ℂ ↦ x p.1 p.2 i := contDiff_euclidean.1 hx i
   refine contDiff_euclidean.2 fun i ↦ ?_
   fin_cases i
   · simpa using (hdf 1).neg
   · simpa using (hdf I).neg
   · simpa using (hf'.mul (hx' 3)).neg
   · simpa using hf'.mul (hx' 2)
+
+/-- The infinitesimal gauge action of a `C^(n+1)` phase at a `Cⁿ` field is `Cⁿ`. -/
+theorem contDiff_gaugeDirection {x : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
+    {n : WithTop ℕ∞} (hx : ContDiff ℝ n x) (hf : ContDiff ℝ (n + 1) f) :
+    ContDiff ℝ n (gaugeDirection x f) :=
+  (contDiff_parametric_gaugeDirection (P := Unit) (x := fun _ ↦ x) (f := fun _ ↦ f)
+    (hx.comp contDiff_snd) (hf.comp contDiff_snd)).comp
+    ((contDiff_const (c := ())).prodMk contDiff_id)
 
 /-- The zero phase has zero infinitesimal gauge action. -/
 @[simp]

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Expon
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Orientation
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.ComplexReference
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.FrameChange
+import TauCeti.Geometry.Manifold.ContMDiff.LineMap
 
 /-!
 # The determinant sign of the normal operator of a torus
@@ -66,6 +67,13 @@ Taubes's label `(σ(C), i(C))` of a torus with nondegenerate twisted normal oper
 these signs: `σ(C)` is the sign of the untwisted operator, and `i(C)` the number of negative signs
 among the three twisted ones (`TauCeti.twistIndex`).
 
+* **Deformations.** Along a segment of normal operators, with coefficients `ν + t (ν' - ν)` and
+  `μ + t (μ' - μ)`, the realizations form a segment of operators
+  (`TauCeti.torusCauchyRiemannSobolevL_add_smul_sub`), and orientation transport along it carries
+  canonical orientations to canonical orientations. So if every operator of the segment is
+  bijective, its two ends have the same determinant sign
+  (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_forall_bijective`): the sign can
+  only change where the normal operator degenerates.
 * **Independence of the trivialization.** A change of trivialization by a smooth nowhere vanishing
   `e` turns `D` into the operator `D'` with coefficients `ν + ∂bar e / e` and `μ conj e / e`, with
   `D ∘ e = e ∘ D'` (`TauCeti.torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv`).
@@ -98,6 +106,8 @@ among the three twisted ones (`TauCeti.twistIndex`).
   Cauchy–Riemann operator.
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_forall_bijective`: the determinant sign
   is `1` along an invertible segment.
+* `TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_forall_bijective`: the determinant
+  sign is constant along a segment of nondegenerate normal operators.
 * `TauCeti.torusCanonicalDetLineOrientation_zero`: the canonical orientation of the
   complex-linear operator `∂bar + ν` is its complex orientation.
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_zero`: a nondegenerate complex-linear
@@ -156,6 +166,34 @@ theorem torusCanonicalDetLineOrientation_def (hp : 1 < p) (hp_top : p ≠ ⊤) :
         (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top)
         (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top) :=
   (rfl)
+
+/-- **The canonical orientation read from `∂bar`.** The canonical orientation of the normal
+operator `∂bar + ν + μ conj` of a torus, built from the complex-linear reference `∂bar + ν`, is
+also the canonical orientation built from the reference `∂bar`: both references are complex linear
+and differ from the operator by compact operators
+(`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation_congr`). -/
+theorem torusCanonicalDetLineOrientation_eq_canonicalDetLineOrientation_zero (hp : 1 < p)
+    (hp_top : p ≠ ⊤) :
+    torusCanonicalDetLineOrientation A hν hμ hp hp_top =
+      (isComplexLinearMap_torusCauchyRiemannSobolevL A (ν := fun _ ↦ 0) contMDiff_const
+        p).canonicalDetLineOrientation
+        (isFredholm_torusCauchyRiemannSobolevL A (ν := fun _ ↦ 0) (μ := fun _ ↦ 0) contMDiff_const
+          contMDiff_const p hp hp_top)
+        (isCompactOperator_torusCauchyRiemannSobolevL_sub_torusCauchyRiemannSobolevL A hν p hμ
+          contMDiff_const contMDiff_const hp_top) := by
+  rw [torusCanonicalDetLineOrientation_def]
+  exact IsComplexLinearMap.canonicalDetLineOrientation_congr
+    (J := SobolevSection.almostComplexStructure A volume p 1)
+    (J' := zeroOneSobolevSections.almostComplexStructure A volume p 0)
+    SobolevSection.continuous_almostComplexStructure
+    (isComplexLinearMap_torusCauchyRiemannSobolevL A hν p)
+    (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top)
+    (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)
+    (isComplexLinearMap_torusCauchyRiemannSobolevL A (ν := fun _ ↦ 0) contMDiff_const p)
+    (isFredholm_torusCauchyRiemannSobolevL A (ν := fun _ ↦ 0) (μ := fun _ ↦ 0) contMDiff_const
+      contMDiff_const p hp hp_top)
+    (isCompactOperator_torusCauchyRiemannSobolevL_sub_torusCauchyRiemannSobolevL A hν p hμ
+      contMDiff_const contMDiff_const hp_top)
 
 variable {A hν hμ}
 
@@ -318,8 +356,8 @@ theorem map_detLineCongr_torusCanonicalDetLineOrientation
     (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top)
     (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)
     (torusFrameSobolevEquiv A p he he₀) (torusFrameZeroOneEquiv A p he he₀)
-    (torusFrameSobolevEquiv_almostComplexStructure he he₀ hp_top)
-    (torusFrameZeroOneEquiv_almostComplexStructure he he₀ hp_top)
+    (torusFrameSobolevEquiv_almostComplexStructure he he₀)
+    (torusFrameZeroOneEquiv_almostComplexStructure he he₀)
     (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν contMDiff_const hν's
       contMDiff_const he he₀ hν' (fun x ↦ by rw [zero_mul, zero_div]) hp_top)
     (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν hμ hν's hμ's he he₀ hν' hμ'
@@ -409,6 +447,47 @@ theorem detLineSign_torusCanonicalDetLineOrientation_ne_neg_one (h : ∀ x, μ x
   rw [detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation]
   exact IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_ne_neg_one A _ _
     (isComplexLinearOperator_torusCauchyRiemannOperator ν) hp hp_top
+
+/-- **The determinant sign is constant along nondegenerate segments.** Let `D` and `D'` be the
+realizations of the normal operators `∂bar + ν + μ conj` and `∂bar + ν' + μ' conj` of a torus,
+`1 < p < ∞`. If every operator `D + t (D' - D)`, `0 ≤ t ≤ 1`, the realization of the normal
+operator with coefficients `ν + t (ν' - ν)` and `μ + t (μ' - μ)`
+(`TauCeti.torusCauchyRiemannSobolevL_add_smul_sub`), is bijective, then `D` and `D'` have the same
+determinant sign (in the namespace `TauCeti.IsRealCauchyRiemannOperator`,
+`detLineSign_canonicalDetLineOrientation_eq_of_forall_bijective`). So the determinant sign of a
+torus can only change where its normal operator degenerates. -/
+theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_forall_bijective {ν' μ' : ℂ ⧸ Λ → ℂ}
+    (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ') (hp : 1 < p)
+    (hp_top : p ≠ ⊤)
+    (hb : ∀ t ∈ Icc (0 : ℝ) 1, Function.Bijective ⇑(torusCauchyRiemannSobolevL A hν hμ p +
+      t • (torusCauchyRiemannSobolevL A hν' hμ' p - torusCauchyRiemannSobolevL A hν hμ p))) :
+    (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign =
+      (torusCanonicalDetLineOrientation A hν' hμ' hp hp_top).detLineSign := by
+  -- The segment of coefficients, whose realizations are the segment of operators.
+  have hνt (t : ℝ) := hν.add_mul_sub hν' (t : ℂ)
+  have hμt (t : ℝ) := hμ.add_mul_sub hμ' (t : ℂ)
+  have hseg (t : ℝ) := torusCauchyRiemannSobolevL_add_smul_sub A hν hμ p hν' hμ' t (hνt t) (hμt t)
+  have hc : ContinuousOn (fun t : ℝ ↦ torusCauchyRiemannSobolevL A (hνt t) (hμt t) p)
+      (uIcc 0 1) := by
+    have hl : Continuous (AffineMap.lineMap (k := ℝ) (torusCauchyRiemannSobolevL A hν hμ p)
+        (torusCauchyRiemannSobolevL A hν' hμ' p)) := AffineMap.lineMap_continuous
+    refine hl.continuousOn.congr fun t _ ↦ ?_
+    rw [hseg, AffineMap.lineMap_apply_module', add_comm]
+  simp only [torusCauchyRiemannSobolevL_def] at hseg hb hc
+  have key :=
+    IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_eq_of_forall_bijective A
+    (fun t ↦ isRealCauchyRiemannOperator_torusCauchyRiemannOperator _ _)
+    (fun t ↦ contMDiffCovariantDerivativeOn_torusCauchyRiemannOperator le_rfl (hνt t) (hμt t)) hc
+    (fun t ht ↦ by simpa only [hseg] using hb t (uIcc_of_le (zero_le_one (α := ℝ)) ▸ ht)) hp
+    hp_top
+  -- The ends of the segment are the two operators.
+  rw [detLineSign_torusCanonicalDetLineOrientation_congr (hνt 0) (hμt 0)
+      (funext fun x ↦ by simp) (funext fun x ↦ by simp) hp hp_top,
+    detLineSign_torusCanonicalDetLineOrientation_congr (hν := hν') (hμ := hμ') (hνt 1) (hμt 1)
+      (funext fun x ↦ by simp) (funext fun x ↦ by simp) hp hp_top,
+    detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation,
+    detLineSign_torusCanonicalDetLineOrientation_eq_detLineSign_canonicalDetLineOrientation]
+  exact key
 
 /-! ### Independence of the exponent -/
 

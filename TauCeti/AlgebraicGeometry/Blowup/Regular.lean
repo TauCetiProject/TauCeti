@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.Blowup.BaseChange
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
 import TauCeti.RingTheory.Ideal.AffineBlowup.Regular
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
@@ -44,6 +45,8 @@ as regular models of curves over a discrete valuation ring, at closed points of 
   regular local rings at the points over that point.
 * `Scheme.IdealSheafData.isRegular_blowup_vanishingIdeal_closure_singleton`: the
   blowup of a regular scheme at a closed point with two-dimensional local ring is regular.
+* `Scheme.isRegular_blowup_ker_fromSpecResidueField`: the same, for the blowup along the kernel
+  of `Spec κ(x) ⟶ X`.
 
 ## References
 
@@ -169,3 +172,17 @@ theorem isRegular_blowup_vanishingIdeal_closure_singleton [IsRegular X] {x : X}
   exact (isRegularLocalRing_stalk_iff_of_isIso_morphismRestrict _ _ hzV).mpr inferInstance
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace AlgebraicGeometry.Scheme
+
+open TauCeti.AlgebraicGeometry
+
+/-- The blowup of a regular scheme at a closed point with two-dimensional local ring, along the
+kernel of `Spec κ(x) ⟶ X`, is regular. -/
+theorem isRegular_blowup_ker_fromSpecResidueField {X : Scheme.{u}} [IsRegular X] {x : X}
+    (hx : IsClosed ({x} : Set X)) (hdim : ringKrullDim (X.presheaf.stalk x) = 2) :
+    IsRegular (X.fromSpecResidueField x).ker.blowup := by
+  rw [Hom.ker_eq_vanishingIdeal_closure_range, range_fromSpecResidueField]
+  exact IdealSheafData.isRegular_blowup_vanishingIdeal_closure_singleton hx hdim
+
+end AlgebraicGeometry.Scheme

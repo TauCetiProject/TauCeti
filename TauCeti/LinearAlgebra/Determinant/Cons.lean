@@ -29,10 +29,17 @@ families that single out the first basis vector `b 0`.
   not change the determinant, which is then the coordinate of `x` along `b 0`
   (`Module.Basis.det_cons_add_smul`). This is the determinant of a unitriangular change of basis
   when `x` has coordinate `1` along `b 0`.
+* For a basis indexed by `Fin 2`, the family `![b 0, b 1]` has determinant `1`
+  (`Module.Basis.det_vecCons_fin_two_self`).
 
 These are the changes of basis by which a based chain complex splits off an elementary two-term
 complex, as in the cancellation of a pair of generators joined by an invertible entry of the
 differential.
+
+A first vector also splits off the determinant `det (f j (v i))` of linear functionals `f j`
+evaluated at vectors `v i`, with no basis: putting a vector `x` killed by every `f j` in front
+of `v`, and any functional `φ` in front of `f`, multiplies the determinant by `φ x`
+(`TauCeti.det_cons_of_apply_eq_zero`).
 -/
 
 public section
@@ -155,4 +162,30 @@ theorem det_cons_add_smul (x : M) (t : Fin m → R) :
   · intro r k
     induction r using Fin.cases <;> simp [B, Basis.toMatrix_apply]
 
+/-- The determinant in a basis `b` indexed by `Fin 2` of its own vectors, listed as `![b 0, b 1]`,
+is `1`: the case `Fin 2` of `Module.Basis.det_self`, in vector notation. -/
+theorem det_vecCons_fin_two_self (b : Basis (Fin 2) R M) : b.det ![b 0, b 1] = 1 := by
+  have hb : ![b 0, b 1] = ⇑b := by
+    ext i
+    fin_cases i <;> rfl
+  rw [hb, det_self]
+
 end Module.Basis
+
+namespace TauCeti
+
+variable {R F : Type*} [CommRing R] [AddCommGroup F] [Module R F]
+
+/-- A determinant `det (f j (v i))` bordered by a row `x` and a column `φ` with `f j x = 0` for
+all `j` is `φ x` times the original determinant. -/
+theorem det_cons_of_apply_eq_zero {p : ℕ} (φ : Module.Dual R F) (f : Fin p → Module.Dual R F)
+    (x : F) (v : Fin p → F) (hx : ∀ j, f j x = 0) :
+    (Matrix.of fun i j ↦ (Fin.cons φ f : Fin (p + 1) → Module.Dual R F) j
+      ((Fin.cons x v : Fin (p + 1) → F) i)).det = φ x * (Matrix.of fun i j ↦ f j (v i)).det := by
+  rw [Matrix.det_succ_row_zero, Fin.sum_univ_succ]
+  simp only [Matrix.of_apply, Fin.cons_zero, Fin.cons_succ, hx, mul_zero, zero_mul,
+    Finset.sum_const_zero, add_zero, Fin.val_zero, pow_zero, one_mul, Fin.succAbove_zero]
+  refine congrArg (φ x * Matrix.det ·) (Matrix.ext fun i j ↦ ?_)
+  simp only [Matrix.submatrix_apply, Matrix.of_apply, Fin.cons_succ]
+
+end TauCeti

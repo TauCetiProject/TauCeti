@@ -288,11 +288,9 @@ private theorem perturbationPullback_positiveEndChart_plumbedPerturbation_eq (hq
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
         v ζ := by
-  have hφ : positiveEndChart q = endChart q := by
-    funext y
-    rw [positiveEndChart_apply, endSign_eq_one hq, one_smul]
   funext y
-  rw [hφ, perturbationPullback_apply, perturbationPullback_apply,
+  rw [positiveEndChart_of_endSign_eq_one (endSign_eq_one hq), perturbationPullback_apply,
+    perturbationPullback_apply,
     plumbedPerturbation_of_re_endCoord_le hq hab (by rwa [re_endCoord_endChart])]
 
 /-- **The plumbed perturbation has no `ds` component on the neck.** At a point `(s, t)` of the

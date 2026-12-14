@@ -439,7 +439,6 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_ball_and_norm_le [Dec
   obtain ⟨C, hC0, hball⟩ :=
     UniformlyEllipticOn.exists_norm_le_hasWeakLineDerivOn_gradient_ball (ι := ι)
   refine ⟨C, hC0, fun mu _ Omega a b c x₀ r lam Lam β γ K f u hr hΩ ha hK hb hc hβ hγ hu => ?_⟩
-  set e := EuclideanSpace.basisFun ι ℝ
   set hBΩ : (⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ : Opens (EuclideanSpace ℝ ι)) ≤ Omega :=
     SetLike.coe_subset_coe.mp ((Metric.ball_subset_ball (by linarith : r ≤ 2 * r)).trans hΩ)
   -- The ball has positive measure, so the almost everywhere bounds force `0 ≤ β` and `0 ≤ γ`.
@@ -447,37 +446,33 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_ball_and_norm_le [Dec
     ae_restrict_neBot.2 (Metric.measure_ball_pos mu x₀ (by positivity)).ne'
   have hβ0 : 0 ≤ β := let ⟨_, hx⟩ := hβ.exists; (norm_nonneg _).trans hx
   have hγ0 : 0 ≤ γ := let ⟨_, hx⟩ := hγ.exists; (abs_nonneg _).trans hx
-  -- The second derivatives `∂ᵢ ⟪∇u, eⱼ⟫` on `B(x₀, r)`, with their bounds.
-  choose G hGle hG using fun i j => hball mu hr hΩ ha hK hb hc hβ hγ hu (e j) (e i)
-  have hG' : ∀ i j, HasWeakLineDerivOn mu ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩
-      (fun x => ⟪W1p.gradient (W1p.restrictL hBΩ u) x, e j⟫_ℝ) (G i j) (e i) := fun i j =>
-    (hG i j).congr_ae ((W1p.gradient_restrictL_ae hBΩ u).mono fun x hx => by simp only [hx])
-  obtain ⟨U, hU⟩ :=
-    W1p.exists_lowerOrder_eq_of_forall_hasWeakLineDerivOn (W1p.restrictL hBΩ u) e
-      fun i j => ⟨G i j, hG' i j⟩
+  -- The second derivatives `∂ᵢ ⟪∇u, eⱼ⟫` on `B(x₀, r)` give `U ∈ W^{2,2}(B(x₀, r))`.
+  obtain ⟨U, hU, hHess⟩ := W1p.exists_lowerOrder_eq_restrictL_and_norm_iteratedGradient_one_le hBΩ u
+    fun y w => let ⟨G, hG, hGd⟩ := hball mu hr hΩ ha hK hb hc hβ hγ hu y w
+      ⟨G, hG.trans_eq (mul_div_assoc _ _ _), hGd⟩
+  rw [finrank_euclideanSpace] at hHess
   refine ⟨U, hU, ?_⟩
-  have hHess := Wkp.norm_iteratedGradient_one_le_sum U e (g := G) (by rw [hU]; exact hG')
-  -- Each entry is bounded by the norms of the data on `Ω`.
-  have hentry : ∀ i j, ‖G i j‖ ≤ (‖f‖ + (β + 2 * K + C * Lam / r) * ‖u‖ +
-      (γ + C * K / r + C * Lam / r ^ 2) * ‖u‖) / lam := fun i j => by
+  -- The bound on each second derivative is at most that by the norms of the data on `Ω`.
+  have hX : ((eLpNorm f 2 (mu.restrict (Metric.ball x₀ (2 * r)))).toReal +
+      (β + 2 * K + C * Lam / r) *
+        (eLpNorm (W1p.gradient u) 2 (mu.restrict (Metric.ball x₀ (2 * r)))).toReal +
+      (γ + C * K / r + C * Lam / r ^ 2) *
+        (eLpNorm (W1p.value u) 2 (mu.restrict (Metric.ball x₀ (2 * r)))).toReal) / lam ≤
+      (‖f‖ + (β + 2 * K + C * Lam / r) * ‖u‖ + (γ + C * K / r + C * Lam / r ^ 2) * ‖u‖) / lam := by
     have hf := Lp.toReal_eLpNorm_restrict_le_norm f hΩ
     have hg := (Lp.toReal_eLpNorm_restrict_le_norm (W1p.gradient u) hΩ).trans
       (W1p.norm_gradient_le u)
     have hv := (Lp.toReal_eLpNorm_restrict_le_norm (W1p.value u) hΩ).trans (W1p.norm_value_le u)
     have hlam := ha.pos.le
     have hLam := ha.upper_nonneg
-    refine (hGle i j).trans ?_
-    rw [e.orthonormal.1 i, e.orthonormal.1 j, one_mul, one_mul]
     gcongr
   calc ‖U‖ ≤ ‖Wkp.lowerOrder 1 U‖ + ‖Wkp.iteratedGradient 1 U‖ :=
         Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 U
-    _ ≤ ‖u‖ + ∑ _i : ι, ∑ _j : ι, (‖f‖ + (β + 2 * K + C * Lam / r) * ‖u‖ +
-          (γ + C * K / r + C * Lam / r ^ 2) * ‖u‖) / lam := by
+    _ ≤ _ := by
         gcongr ?_ + ?_
         · rw [hU]
           exact W1p.norm_restrictL_le hBΩ u
-        · exact hHess.trans (Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hentry i j)
-    _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
+        · exact hHess.trans (by gcongr)
 
 end PDE
 

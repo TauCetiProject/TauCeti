@@ -22,6 +22,8 @@ intersections.
 * `DividedPowers.dpow_eval_zero_eq_ite`: `hI.dpow n 0 = if n = 0 then 1 else 0` for arbitrary `n`.
 * `DividedPowers.eqRec_dpow`: transporting a `DividedPowers` structure along an ideal equality does
   not change `.dpow`.
+* `DividedPowers.mul_dpow_eq_succ_mul`: `x * hI.dpow n x = (n + 1) * hI.dpow (n + 1) x` for
+  `x ∈ I`.
 * `DividedPowers.exists_dpow_eq_mul`: on a principal ideal `I = Ideal.span {x}`, every
   positive-degree divided power `hI.dpow n x` (`n ≠ 0`) is a multiple of `x`.
 * `DividedPowers.coincide_on_inf`: if `I ⊓ J = I * J`, any divided power structures on `I` and on
@@ -50,6 +52,12 @@ theorem eqRec_dpow {A : Type*} [CommSemiring A] {I J : Ideal A} (h : I = J)
     (hI : DividedPowers I) : (h ▸ hI).dpow = hI.dpow := by
   subst h
   rfl
+
+/-- For `x ∈ I`, the product of `x` and `hI.dpow n x` is `n + 1` times `hI.dpow (n + 1) x`. -/
+theorem mul_dpow_eq_succ_mul {A : Type*} [CommSemiring A] {I : Ideal A} (hI : DividedPowers I)
+    {x : A} (hx : x ∈ I) (n : ℕ) : x * hI.dpow n x = (n + 1) * hI.dpow (n + 1) x := by
+  have h := hI.mul_dpow (m := 1) (n := n) hx
+  rwa [hI.dpow_one hx, add_comm 1 n, Nat.choose_one_right, Nat.cast_succ] at h
 
 /-- On a principal ideal `I = Ideal.span {x}`, every positive-degree divided power `hI.dpow n x`
 (`n ≠ 0`) is a multiple of the generator `x`. -/

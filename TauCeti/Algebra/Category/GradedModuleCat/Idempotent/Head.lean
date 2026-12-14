@@ -186,6 +186,22 @@ def gradedPositiveMulQuotientMk (he₀ : e ∈ 𝒜 0) :
     (Ideal.span {e} : Ideal A) →ₗ[A] gradedPositiveMulQuotient 𝒜 he₀ :=
   (LinearMap.range (positiveMulIdealInclusion 𝒜 he₀).hom).mkQ
 
+/-- The quotient map from `A` to `A / A₊`, using the identification of `A` with `A · 1`. -/
+def gradedPositiveMulQuotientMkOne (𝒜 : ℤ → Submodule k A) [GradedAlgebra 𝒜] :
+    A →ₗ[A] gradedPositiveMulQuotient 𝒜 (SetLike.one_mem_graded 𝒜) :=
+  (gradedPositiveMulQuotientMk (SetLike.one_mem_graded 𝒜)).comp
+    (LinearMap.id.codRestrict (Ideal.span {(1 : A)}) (fun _ => by simp))
+
+/-- The quotient map `A ⟶ A / A₊` sends each element to its class. -/
+@[simp]
+theorem gradedPositiveMulQuotientMkOne_apply (𝒜 : ℤ → Submodule k A) [GradedAlgebra 𝒜]
+    (a : A) :
+    gradedPositiveMulQuotientMkOne 𝒜 a =
+      gradedPositiveMulQuotientMk (SetLike.one_mem_graded 𝒜) ⟨a, by simp⟩ := by
+  unfold gradedPositiveMulQuotientMkOne
+  refine (LinearMap.comp_apply _ _ a).trans (congrArg _ (Subtype.ext ?_))
+  rw [LinearMap.codRestrict_apply, LinearMap.id_apply]
+
 /-- Every element of `Ae / A₊e` is the class of an element of `Ae`. -/
 theorem gradedPositiveMulQuotientMk_surjective (he₀ : e ∈ 𝒜 0) :
     Function.Surjective (gradedPositiveMulQuotientMk he₀) :=
@@ -673,31 +689,11 @@ theorem isEmpty_linearEquiv_gradedIdempotentHead {i j : I} (hij : i ≠ j) (hi :
   simpa [smul_headGenerator he he₀, hc, hij, smul_comm (e i) c] using h
 
 /-- **The graded head `Sᵢ` of `A eᵢ` is a simple graded module.** It is one-dimensional, spanned by
-the class of `eᵢ`, so a nonzero graded submodule is everything. -/
+the class of `eᵢ`, so its underlying module is simple. -/
 theorem simple_gradedIdempotentHead (i : I) (hne : e i ≠ 0) :
-    Simple (gradedPositiveMulQuotient 𝒜 (he₀ i)) where
-  mono_isIso_iff_nonzero {Y} f _ := by
-    refine ⟨fun hf hf₀ => headGenerator_ne_zero hneg he₀ i hne ?_, fun hf₀ => ?_⟩
-    · -- An isomorphism from `Y` that is zero forces the head to vanish.
-      have h : 𝟙 (gradedPositiveMulQuotient 𝒜 (he₀ i)) = 0 := by
-        rw [← IsIso.inv_hom_id f]
-        subst hf₀
-        exact Limits.comp_zero
-      simpa using LinearMap.congr_fun (congrArg GradedModuleCat.Hom.hom h) (headGenerator e he₀ i)
-    -- A nonzero map into the one-dimensional head is surjective.
-    obtain ⟨y, hy⟩ : ∃ y, f.hom y ≠ 0 := by
-      by_contra! h
-      exact hf₀ (GradedModuleCat.hom_ext (LinearMap.ext h))
-    obtain ⟨c, hc⟩ := exists_eq_smul_headGenerator hneg he he₀ hspan i (f.hom y)
-    have hc₀ : c ≠ 0 := by
-      rintro rfl
-      exact hy (by rw [hc, zero_smul])
-    have hsurj : Function.Surjective f.hom := fun z => by
-      obtain ⟨d, rfl⟩ := exists_eq_smul_headGenerator hneg he he₀ hspan i z
-      refine ⟨(d * c⁻¹) • y, ?_⟩
-      rw [LinearMap.map_smul_of_tower, hc, smul_smul, mul_assoc, inv_mul_cancel₀ hc₀, mul_one]
-    have : Epi f := (GradedModuleCat.epi_iff_surjective f).2 hsurj
-    exact isIso_of_mono_of_epi f
+    Simple (gradedPositiveMulQuotient 𝒜 (he₀ i)) :=
+  have := isSimpleModule_gradedIdempotentHead hneg he he₀ hspan i hne
+  GradedModuleCat.simple_of_isSimpleModule _
 
 end Orthogonal
 

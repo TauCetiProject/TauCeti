@@ -163,10 +163,8 @@ theorem continuous_complexFrame (J : ContMDiffAlmostComplexStructure I n M)
     (hχJ : ∀ y v, χ y (Complex.I • v) = J (f y) (χ y v)) :
     Continuous fun q : Y × G ↦
       TotalSpace.mk' G (f q.1) (J.complexFrame (χ q.1) (hχJ q.1) q.2) :=
-  ((J.toContinuousComplexStructure.totalSpaceHomeomorph G).symm.continuous.comp hχ).congr
-    fun q ↦ by
-      rw [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_symm_apply,
-        complexFrame_apply]
+  (J.toContinuousComplexStructure.continuous_totalSpaceMk_fiberEquiv_symm G hχ).congr fun q ↦ by
+    rw [complexFrame_apply]
 
 open Module in
 /-- **Complex frames along maps from contractible spaces.** For an almost complex structure `J`

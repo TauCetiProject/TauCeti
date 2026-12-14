@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
+import TauCeti.Analysis.PDE.EnergyForm.Poincare
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Analysis.Normed.Operator.Coercive
 import TauCeti.Analysis.PDE.EnergyForm.Garding

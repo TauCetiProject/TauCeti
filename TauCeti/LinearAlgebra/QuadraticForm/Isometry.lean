@@ -19,6 +19,8 @@ This file records general properties of quadratic-map isometries.
 ## Main results
 
 * `QuadraticMap.Isometry.neg`: an isometry also preserves the negatives of the quadratic maps.
+* `QuadraticMap.Equivalent.smul`: scaling preserves isometry of quadratic maps.
+* `QuadraticMap.Equivalent.exists_units_smul_equivalent`: isometric quadratic maps are similar.
 * `QuadraticMap.Isometry.polar_apply`: an isometry preserves polarization.
 * `QuadraticMap.Isometry.associated_apply`: an isometry preserves the associated bilinear map.
 * `QuadraticForm.isIsometry_polarBilin_of_forall_map_app`: a form-preserving linear map preserves
@@ -87,6 +89,22 @@ theorem _root_.QuadraticMap.Isometry.neg_apply {R M₁ M₂ N : Type*} [CommRing
     [AddCommGroup N] [Module R N] {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
     (f : Q₁ →qᵢ Q₂) (x : M₁) : f.neg x = f x :=
   (rfl)
+
+/-- Scaling isometric quadratic maps by the same scalar gives isometric quadratic maps, through the
+same linear equivalence. -/
+theorem _root_.QuadraticMap.Equivalent.smul {R S M₁ M₂ N : Type*} [CommSemiring R] [Monoid S]
+    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid N]
+    [Module R N] [DistribMulAction S N] [SMulCommClass S R N] {Q₁ : QuadraticMap R M₁ N}
+    {Q₂ : QuadraticMap R M₂ N} (h : Q₁.Equivalent Q₂) (c : S) : (c • Q₁).Equivalent (c • Q₂) := by
+  obtain ⟨e⟩ := h
+  exact ⟨{ toLinearEquiv := e.toLinearEquiv, map_app' := fun x ↦ by simp }⟩
+
+/-- Isometric quadratic maps are similar, with scalar `1`. -/
+theorem _root_.QuadraticMap.Equivalent.exists_units_smul_equivalent {R M₁ M₂ N : Type*}
+    [CommSemiring R] [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
+    [AddCommMonoid N] [Module R N] {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
+    (h : Q₁.Equivalent Q₂) : ∃ c : Rˣ, ((c : R) • Q₁).Equivalent Q₂ :=
+  ⟨1, by rwa [Units.val_one, one_smul]⟩
 
 /-- An isometry preserves the polarization of a quadratic map. -/
 @[simp]
@@ -180,6 +198,34 @@ theorem _root_.QuadraticMap.IsometryEquiv.map_orthogonal_polarBilin
   · rw [← e.polar_apply, e.apply_symm_apply]
     exact h (e x) (by simpa using hx)
 
+/-- Inclusion of a submodule with the restricted quadratic map into the ambient quadratic space. -/
+def _root_.QuadraticMap.subtypeIsometry {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    (Q : QuadraticMap R M N) (W : Submodule R M) : Q.restrict W →qᵢ Q :=
+  ⟨W.subtype, fun x ↦ (Q.restrict_apply W x).symm⟩
+
+/-- The submodule inclusion isometry acts by coercion. -/
+@[simp]
+theorem _root_.QuadraticMap.subtypeIsometry_apply {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    (Q : QuadraticMap R M N) (W : Submodule R M) (x : W) : Q.subtypeIsometry W x = ↑x :=
+  (rfl)
+
+/-- The linear map underlying the inclusion isometry is the submodule inclusion. -/
+@[simp]
+theorem _root_.QuadraticMap.subtypeIsometry_toLinearMap {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    (Q : QuadraticMap R M N) (W : Submodule R M) :
+    (Q.subtypeIsometry W).toLinearMap = W.subtype :=
+  (rfl)
+
+/-- The inclusion isometry of a submodule is injective. -/
+theorem _root_.QuadraticMap.subtypeIsometry_injective {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    (Q : QuadraticMap R M N) (W : Submodule R M) : Function.Injective (Q.subtypeIsometry W) := by
+  rw [← Isometry.coe_toLinearMap, subtypeIsometry_toLinearMap]
+  exact W.injective_subtype
+
 /-- An injective isometry `f` identifies the restriction of `Q₁` to a submodule `W` with the
 restriction of `Q₂` to the image of `W`. -/
 theorem _root_.QuadraticMap.Isometry.equivalent_restrict_map {R : Type u} {M₁ : Type v}
@@ -190,6 +236,14 @@ theorem _root_.QuadraticMap.Isometry.equivalent_restrict_map {R : Type u} {M₁ 
     (Q₁.restrict W).Equivalent (Q₂.restrict (W.map f.toLinearMap)) :=
   ⟨{ toLinearEquiv := Submodule.equivMapOfInjective f.toLinearMap hf W
      map_app' w := f.map_app w }⟩
+
+/-- Restricting twice is equivalent to restricting to the image in the ambient module. -/
+theorem _root_.QuadraticMap.equivalent_restrict_restrict {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    (Q : QuadraticMap R M N) (W : Submodule R M) (U : Submodule R W) :
+    ((Q.restrict W).restrict U).Equivalent (Q.restrict (U.map W.subtype)) := by
+  rw [← Q.subtypeIsometry_toLinearMap W]
+  exact (Q.subtypeIsometry W).equivalent_restrict_map (Q.subtypeIsometry_injective W) U
 
 /-- An isometric equivalence `e` identifies the restriction of `Q₁` to a submodule `W` with the
 restriction of `Q₂` to the image of `W`. -/

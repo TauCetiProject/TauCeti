@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.EigenvectorVanishing
 public import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
-public import TauCeti.NumberTheory.ModularForms.Newforms.OldAtPrime
+public import TauCeti.NumberTheory.ModularForms.Newforms.Old.AtPrime
 public import TauCeti.NumberTheory.ModularForms.Newforms.PrimeDecomposition
 public import TauCeti.NumberTheory.ModularForms.Newforms.SupportAwayFromLevel
 

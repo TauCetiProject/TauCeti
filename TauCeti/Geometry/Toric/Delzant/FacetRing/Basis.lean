@@ -109,6 +109,10 @@ ring of a Delzant polytope is a free `k`-module
   of the facets through the vertex.
 * `TauCeti.Toric.IsDelzant.card_descendingFacets`: the descending facets of a vertex are as many
   as its descending edges.
+* `TauCeti.Toric.IsDelzant.card_descendingFacets_eq_finrank_iff_forall_apply_le`: all edges at a
+  vertex descend exactly when the direction is maximal there among the vertices.
+* `TauCeti.Toric.IsDelzant.existsUnique_card_descendingFacets_eq_finrank`: for a generic direction,
+  exactly one vertex has `rank N` descending edges, the maximum of the direction on `Δ`.
 * `TauCeti.Toric.IsDelzant.eq_or_lt_of_descendingFacets_subset`: triangularity of the descending
   monomials.
 * `TauCeti.Toric.IsDelzant.exists_apply_lt_and_activeSet_diff_subset`: lower vertices along the
@@ -370,6 +374,108 @@ theorem descendingMonomial_def (v : (facetPolyhedron i u c).extremePoints ℝ) :
 theorem coe_descendingFacets_subset (v : (facetPolyhedron i u c).extremePoints ℝ) :
     (hΔ.descendingFacets hi x v : Set ι) ⊆ activeSet (facetPairing i u) c v :=
   fun _ hj ↦ (mem_descendingFacets.1 hj).1
+
+variable (hΔ hi) in
+/-- At most `rank N` edges descend at a vertex: the descending facets are among the `rank N` facets
+through it. -/
+theorem card_descendingFacets_le (v : (facetPolyhedron i u c).extremePoints ℝ) :
+    (hΔ.descendingFacets hi x v).card ≤ Module.finrank ℤ N := by
+  rw [← (hΔ.isSmoothVertex v v.property).ncard_activeSet, ← Set.ncard_coe_finset]
+  exact Set.ncard_le_ncard (coe_descendingFacets_subset v) (toFinite _)
+
+variable (hΔ hi) in
+/-- A vertex has `rank N` descending edges exactly when all the facets through it descend. -/
+theorem card_descendingFacets_eq_finrank_iff (v : (facetPolyhedron i u c).extremePoints ℝ) :
+    (hΔ.descendingFacets hi x v).card = Module.finrank ℤ N ↔
+      (hΔ.descendingFacets hi x v : Set ι) = activeSet (facetPairing i u) c v := by
+  rw [← (hΔ.isSmoothVertex v v.property).ncard_activeSet, ← Set.ncard_coe_finset]
+  refine ⟨fun h ↦ Set.eq_of_subset_of_ncard_le (coe_descendingFacets_subset v) h.ge (toFinite _),
+    fun h ↦ by rw [h]⟩
+
+variable (hΔ hi) in
+/-- At a vertex with `rank N` descending edges, every edge descends. -/
+theorem edgeBasis_apply_neg_of_card_descendingFacets_eq_finrank
+    {v : (facetPolyhedron i u c).extremePoints ℝ}
+    (hv : (hΔ.descendingFacets hi x v).card = Module.finrank ℤ N)
+    (j : activeSet (facetPairing i u) c v) :
+    (hΔ.isSmoothVertex v v.property).edgeBasis hi j x < 0 := by
+  have hj : (j : ι) ∈ (hΔ.descendingFacets hi x v : Set ι) :=
+    ((hΔ.card_descendingFacets_eq_finrank_iff hi v).1 hv).symm ▸ j.property
+  obtain ⟨_, hneg⟩ := mem_descendingFacets.1 (Finset.mem_coe.1 hj)
+  exact hneg
+
+variable (hΔ hi) in
+/-- **A vertex at which every edge descends is the unique maximum.** If all `rank N` edges at a
+vertex `v` descend for the direction `x`, then `⟨y, x⟩ < ⟨v, x⟩` for every other point `y` of the
+polytope. -/
+theorem apply_lt_apply_of_card_descendingFacets_eq_finrank
+    {v : (facetPolyhedron i u c).extremePoints ℝ}
+    (hv : (hΔ.descendingFacets hi x v).card = Module.finrank ℤ N)
+    {y : StrongDual ℝ V} (hy : y ∈ facetPolyhedron i u c) (hyv : y ≠ v) :
+    y x < (v : StrongDual ℝ V) x := by
+  -- For the direction `-x` every edge at `v` ascends, so `v` is the unique minimum of `⟨·, -x⟩`.
+  have hasc (j) : 0 < (hΔ.isSmoothVertex v v.property).edgeBasis hi j (-x) := by
+    rw [map_neg, neg_pos]
+    exact hΔ.edgeBasis_apply_neg_of_card_descendingFacets_eq_finrank hi hv j
+  rcases (hΔ.isSmoothVertex v v.property).eq_or_apply_lt_apply hi (fun j ↦ (hasc j).ne') hy
+    (fun j hj ↦ absurd hj (hasc j).not_gt) with h | h
+  · exact absurd h hyv
+  · rwa [map_neg, map_neg, neg_lt_neg_iff] at h
+
+omit [Fintype ι] in
+variable (hΔ hi) in
+/-- At a vertex `v` at which `⟨·, x⟩` is maximal among the vertices, every edge on which `x` does
+not vanish descends. -/
+theorem edgeBasis_apply_neg_of_forall_apply_le [Finite ι]
+    {v : (facetPolyhedron i u c).extremePoints ℝ}
+    (hmax : ∀ w : (facetPolyhedron i u c).extremePoints ℝ,
+      (w : StrongDual ℝ V) x ≤ (v : StrongDual ℝ V) x)
+    {j : activeSet (facetPairing i u) c v}
+    (hx : (hΔ.isSmoothVertex v v.property).edgeBasis hi j x ≠ 0) :
+    (hΔ.isSmoothVertex v v.property).edgeBasis hi j x < 0 := by
+  refine hx.lt_or_gt.resolve_right fun hpos ↦ ?_
+  -- An ascending edge would end at a vertex higher than `v`.
+  have hlt := (hΔ.apply_edgeEnd_lt_iff hi (v := v) (j := j) (z := -x)).2 (by
+    rw [map_neg, neg_neg_iff_pos]
+    exact hpos)
+  rw [map_neg, map_neg, neg_lt_neg_iff] at hlt
+  exact (hmax (hΔ.edgeEnd hi v j)).not_gt hlt
+
+variable (hΔ hi) in
+/-- **The top vertex, characterized.** For a vertex `v` at which no edge vector vanishes on `x`,
+all `rank N` edges at `v` descend exactly when `⟨·, x⟩` is maximal at `v` among the vertices. -/
+theorem card_descendingFacets_eq_finrank_iff_forall_apply_le
+    {v : (facetPolyhedron i u c).extremePoints ℝ}
+    (hx : ∀ j, (hΔ.isSmoothVertex v v.property).edgeBasis hi j x ≠ 0) :
+    (hΔ.descendingFacets hi x v).card = Module.finrank ℤ N ↔
+      ∀ w : (facetPolyhedron i u c).extremePoints ℝ,
+        (w : StrongDual ℝ V) x ≤ (v : StrongDual ℝ V) x := by
+  refine ⟨fun hv w ↦ ?_, fun hmax ↦ ?_⟩
+  · rcases eq_or_ne w v with rfl | hwv
+    · exact le_rfl
+    · exact (hΔ.apply_lt_apply_of_card_descendingFacets_eq_finrank hi hv
+        (extremePoints_subset w.property) fun h ↦ hwv (Subtype.ext h)).le
+  · exact (hΔ.card_descendingFacets_eq_finrank_iff hi v).2 (Set.Subset.antisymm
+      (coe_descendingFacets_subset v) fun j hj ↦ Finset.mem_coe.2 (mem_descendingFacets.2
+        ⟨hj, hΔ.edgeBasis_apply_neg_of_forall_apply_le hi hmax (hx ⟨j, hj⟩)⟩))
+
+variable (hΔ hi) in
+/-- **The top vertex.** For a direction `x` on which no edge vector vanishes, exactly one vertex of
+a Delzant polytope has `rank N` descending edges: the maximum of `⟨·, x⟩` on the polytope. -/
+theorem existsUnique_card_descendingFacets_eq_finrank
+    (hx : ∀ v (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ) j,
+      (hΔ.isSmoothVertex v hv).edgeBasis hi j x ≠ 0) :
+    ∃! v : (facetPolyhedron i u c).extremePoints ℝ,
+      (hΔ.descendingFacets hi x v).card = Module.finrank ℤ N := by
+  have := hi.finiteDimensional
+  obtain ⟨v, hv, hmax⟩ := Set.exists_max_image _ (fun w : StrongDual ℝ V ↦ w x)
+    finite_extremePoints_facetPolyhedron hΔ.extremePoints_nonempty
+  refine ⟨⟨v, hv⟩, (hΔ.card_descendingFacets_eq_finrank_iff_forall_apply_le hi (hx v hv)).2
+    fun w ↦ hmax w w.property, fun w hw ↦ ?_⟩
+  -- A second such vertex would be strictly below the maximum and strictly above it.
+  by_contra hne
+  exact (hmax w w.property).not_gt (hΔ.apply_lt_apply_of_card_descendingFacets_eq_finrank hi hw
+    (extremePoints_subset hv) fun h ↦ hne (Subtype.ext h.symm))
 
 /-- Restricting the descending monomial of `v` to the facets of a set containing its descending
 facets keeps it. -/

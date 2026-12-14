@@ -58,8 +58,15 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   many edges reflects adjacency;
 * `SimpleGraph.Embedding.isoInduceRange_apply` — evaluating `isoInduceRange` at a vertex gives the
   corresponding range subtype vertex;
+* `SimpleGraph.Embedding.isoInduceImage` — the graph induced on a subset is isomorphic to the
+  graph induced on its image under an embedding;
 * `SimpleGraph.Iso.card_filter_dart_fst_apply` — automorphisms preserve the number of darts at a
   vertex with an automorphism-invariant property;
+* `SimpleGraph.Iso.nonempty_iso_of_iso_induce_compl_singleton` — two graphs are isomorphic once
+  their vertex-deleted subgraphs at a common vertex `v` are isomorphic by an isomorphism matching
+  the neighbours of `v`;
+* `SimpleGraph.nonempty_iso_of_forall_iso` — a graph is isomorphic to `G` once every relabelled
+  copy of it on another vertex type is;
 * `SimpleGraph.nonempty_iso_of_edgeSet_eq_singleton`,
   `SimpleGraph.nonempty_iso_of_ncard_edgeSet_eq_one` — any two graphs on the same vertex type
   with exactly one edge each are isomorphic.
@@ -197,9 +204,15 @@ noncomputable def isoOfBijective {G : SimpleGraph V} [Finite G.edgeSet] (f : G �
   .ofBijective f hf fun _ _ => f.map_adj_iff_of_injective hf.injective
 
 /-- The automorphism `f.isoOfBijective hf` acts on vertices as `f`. -/
-@[simp]
+@[simp, grind =]
 theorem coe_isoOfBijective {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
     (hf : Function.Bijective f) : ⇑(f.isoOfBijective hf) = f :=
+  (rfl)
+
+/-- The automorphism `f.isoOfBijective hf` maps a vertex `x` to `f x`. -/
+@[grind =]
+theorem isoOfBijective_apply {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
+    (hf : Function.Bijective f) (x : V) : f.isoOfBijective hf x = f x :=
   (rfl)
 
 end Hom
@@ -212,6 +225,40 @@ vertex `⟨f v, ⟨v, rfl⟩⟩`. -/
 theorem isoInduceRange_apply {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H) (v : V) :
     f.isoInduceRange v = ⟨f v, ⟨v, rfl⟩⟩ :=
   Equiv.ofInjective_apply f f.injective v
+
+/-- The inclusion of an induced graph sends each vertex to its underlying vertex. -/
+theorem coe_induce {G : SimpleGraph V} {s : Set V} :
+    ⇑(Embedding.induce (G := G) s) = Subtype.val :=
+  (rfl)
+
+/-- The range of the inclusion of an induced graph is its defining set. -/
+@[simp]
+theorem range_induce {G : SimpleGraph V} {s : Set V} :
+    Set.range (Embedding.induce (G := G) s) = s := by
+  rw [coe_induce, Subtype.range_coe]
+
+/-- A graph embedding identifies the graph induced on a set with the graph induced on its image.
+The target vertex type is the subtype of the set image `f '' s`. -/
+noncomputable def isoInduceImage {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
+    (s : Set V) : G.induce s ≃g H.induce (f '' s) where
+  toEquiv := Equiv.Set.image f s f.injective
+  map_rel_iff' := by
+    intro u v
+    simpa only [induce_adj, Equiv.Set.image_apply] using
+      (f.map_adj_iff (v := (u : V)) (w := (v : V)))
+
+/-- On underlying vertices, the induced image isomorphism applies the original embedding. -/
+@[simp]
+theorem isoInduceImage_apply_val {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
+    {s : Set V} (v : s) : (f.isoInduceImage s v).val = f v := by
+  unfold isoInduceImage
+  exact congrArg Subtype.val (Equiv.Set.image_apply f s f.injective v)
+
+/-- Applying the embedding to the inverse image of a vertex recovers that vertex. -/
+@[simp]
+theorem apply_isoInduceImage_symm {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g H)
+    {s : Set V} (w : f '' s) : f ((f.isoInduceImage s).symm w).val = w.val := by
+  rw [← isoInduceImage_apply_val, RelIso.apply_symm_apply]
 
 end Embedding
 
@@ -336,7 +383,40 @@ theorem card_filter_dart_fst_apply [Fintype V] [DecidableRel G.Adj] [DecidableEq
   refine (card_equiv (MulAction.toPerm φ) fun d => ?_).symm
   simp [hP]
 
+/-- If an isomorphism `ψ` between the vertex-deleted subgraphs of `G` and `H` at the same vertex
+`v` matches the neighbours of `v`, that is each vertex `x ≠ v` is adjacent to `v` in `G` exactly
+when `ψ x` is adjacent to `v` in `H`, then `G` and `H` are isomorphic. -/
+theorem nonempty_iso_of_iso_induce_compl_singleton {G H : SimpleGraph V} {v : V}
+    (ψ : G.induce ({v}ᶜ : Set V) ≃g H.induce ({v}ᶜ : Set V))
+    (h : ∀ x : ({v}ᶜ : Set V), G.Adj v x ↔ H.Adj v (ψ x)) : Nonempty (G ≃g H) := by
+  classical
+  -- Extend `ψ` by the identity on `{v}`, the complement of the vertex set it permutes.
+  let σ : Equiv.Perm V := Equiv.Perm.ofSubtype ψ.toEquiv
+  have hσv : σ v = v := Equiv.Perm.ofSubtype_apply_of_not_mem _ (by simp)
+  have hσ (x : ({v}ᶜ : Set V)) : σ x = ψ x := Equiv.Perm.ofSubtype_apply_coe _ x
+  refine ⟨⟨σ, fun {a b} => ?_⟩⟩
+  by_cases ha : a = v <;> by_cases hb : b = v
+  · subst ha hb
+    simp
+  · subst ha
+    rw [hσv, hσ ⟨b, hb⟩]
+    exact (h ⟨b, hb⟩).symm
+  · subst hb
+    rw [hσv, hσ ⟨a, ha⟩, G.adj_comm, H.adj_comm]
+    exact (h ⟨a, ha⟩).symm
+  · rw [hσ ⟨a, ha⟩, hσ ⟨b, hb⟩]
+    simpa only [induce_adj] using ψ.map_adj_iff (v := ⟨a, ha⟩) (w := ⟨b, hb⟩)
+
 end Iso
+
+/-! ### Isomorphisms through a relabelled copy -/
+
+/-- To show that a graph `H` on `W` is isomorphic to `G`, it suffices, given a bijection
+`f : X ≃ W`, to show that every graph on `X` isomorphic to `H` is isomorphic to `G`. -/
+theorem nonempty_iso_of_forall_iso {X U : Type*} (f : X ≃ W) {G : SimpleGraph U}
+    {H : SimpleGraph W} (h : ∀ K : SimpleGraph X, (K ≃g H) → Nonempty (K ≃g G)) :
+    Nonempty (H ≃g G) :=
+  (h _ (Iso.comap f H)).map (Iso.comap f H).symm.trans
 
 /-! ### Graphs with one edge -/
 

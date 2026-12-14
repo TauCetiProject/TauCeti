@@ -9,7 +9,10 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Vandermonde
-import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+public import TauCeti.RingTheory.PowerSeries.MomentSeries
+import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
@@ -26,7 +29,15 @@ root that the moments can see:
 * in characteristic zero, the unweighted power sums `∑ i, α i ^ n` are eventually bounded by a
   multiple of `R ^ n` if and only if every root has norm at most `R`;
 * if the moments are `o(R ^ n)` for some `R > 0`, every visible root, distinct with nonzero weight
-  or of nonzero total weight, has norm strictly less than `R`.
+  or of nonzero total weight, has norm strictly less than `R`;
+* if the power sums are eventually bounded by a multiple of `R ^ n` and the roots are paired so
+  that the norm of the product of each pair is at least `R ^ 2`, every root has norm exactly `R`.
+
+Inside the disc of convergence, the generating series `∑_{n ≥ 1} (∑ i, c i * β i ^ n) zⁿ` of the
+moments sums to the partial-fraction sum `∑ i, c i β i z / (1 - β i z)`, the value at `z` of the
+rational function `TauCeti.momentNumerator β c / TauCeti.momentDenominator β`. When every root
+carries a nonzero total weight, an eventual bound `C * R ^ n` on the moments puts the whole open
+disc `R ‖z‖ < 1` inside the domain of convergence, with no zero of the denominator there.
 
 This is the finite-spectrum argument behind deducing the Riemann hypothesis over finite fields from
 point-count estimates: the point counts `#X(𝔽_{qⁿ})` are alternating sums of powers of the
@@ -54,13 +65,24 @@ positive multiplicity carries a nonzero total weight in the unweighted case.
 * `TauCeti.sum_mul_pow_eq_sum_image_mul_pow`: grouping a weighted moment by roots.
 * `TauCeti.norm_lt_of_moment_isLittleO` and `TauCeti.norm_lt_of_grouped_moment_isLittleO`: the
   strict root bound from little-o moments, for distinct and for grouped roots.
+* `TauCeti.norm_eq_of_sum_pow_bound`: reciprocal pairing upgrades the power-sum root bound to an
+  equality.
+* `TauCeti.hasSum_sum_mul_pow_succ_mul_pow_succ`: the generating series of the moments converges
+  to the partial-fraction sum when every `‖β i z‖ < 1`.
+* `TauCeti.eval_momentDenominator_ne_zero_of_grouped_moment_bound` and
+  `TauCeti.hasSum_sum_mul_pow_succ_mul_pow_succ_of_grouped_moment_bound`: under an eventual bound
+  `C * R ^ n` on the moments, the generating series converges to `B (z) / D (z)` on the disc
+  `R ‖z‖ < 1`, where `D` has no zero.
 
 ## References
 
 * Hongjie Yu, *Comptage des systèmes locaux ℓ-adiques sur une courbe*, arXiv:1807.04659,
   Appendix C, the finite-spectrum lemma on p. 81.
 * Mircea Mustata, *Zeta functions in algebraic geometry*, §3.3, the root bound from estimates for
-  all powers.
+  all powers, Remark 3.7, p. 21, equality from reciprocal pairing, and the proof of Lemma 3.8,
+  equations (3.11)–(3.12), p. 21, the generating series.
+* J. S. Milne, *Lectures on étale cohomology*, Lemma 27.5 and its proof, pp. 155–156, the
+  generating series.
 * Theo van den Bogaart, Bas Edixhoven, *Algebraic stacks whose number of points over finite
   fields is a polynomial*, in: Number fields and function fields, Progr. Math. 239 (2005),
   Lemma 4.1 and its proof, pp. 6–7, the strict bound from little-o moments.
@@ -195,7 +217,6 @@ theorem norm_lt_of_moment_isLittleO {ι : Type*} [Fintype ι] {β : ι → K}
   -- eventually by `ε * R ^ n` with `ε` small against the window constant `W`.
   let e := Fintype.equivFin ι
   set W := ∑ j, ‖(vandermonde (β ∘ e.symm))⁻¹ j (e k)‖ * R ^ (j : ℕ)
-  have hW : 0 ≤ W := sum_nonneg fun j _ ↦ by positivity
   have hck : 0 < ‖c k‖ := norm_pos_iff.2 hk
   have hε : 0 < ‖c k‖ / (W + 1) := by positivity
   obtain ⟨N, hN⟩ := eventually_atTop.1 (ho.def hε)
@@ -224,5 +245,80 @@ theorem norm_lt_of_grouped_moment_isLittleO {ι : Type*} [Fintype ι] [Decidable
   norm_lt_of_moment_isLittleO (β := fun b : univ.image α ↦ (b : K)) Subtype.val_injective hR
     (by simpa only [sum_mul_pow_eq_sum_image_mul_pow α w] using ho)
     (k := ⟨α j, mem_image_of_mem α (mem_univ j)⟩) hw
+
+/-! ### Reciprocal pairing -/
+
+/-- **Reciprocal pairing upgrades the root bound to an equality.** In characteristic zero, suppose
+the power sums `∑ i, α i ^ n` are eventually bounded by `C * R ^ n` and the roots are paired by a
+map `τ` with `R ^ 2 ≤ ‖α i * α (τ i)‖`, for instance `α i * α (τ i) = R ^ 2`, as for the Frobenius
+eigenvalues of a curve over `𝔽_q` with `R = √q`. Then every root has norm exactly `R`. -/
+theorem norm_eq_of_sum_pow_bound [CharZero K] {ι : Type*} [Fintype ι] {α : ι → K} {C R : ℝ}
+    (hR : 0 ≤ R) {N : ℕ} (hbound : ∀ n, N ≤ n → ‖∑ i, α i ^ n‖ ≤ C * R ^ n) {τ : ι → ι}
+    (hτ : ∀ i, R ^ 2 ≤ ‖α i * α (τ i)‖) (i : ι) : ‖α i‖ = R := by
+  have h₁ := norm_le_of_sum_pow_bound hR hbound i
+  have h₂ := norm_le_of_sum_pow_bound hR hbound (τ i)
+  refine le_antisymm h₁ (not_lt.1 fun hlt ↦ ?_)
+  have hR₀ : 0 < R := (norm_nonneg _).trans_lt hlt
+  -- `R ^ 2 ≤ ‖α i‖ * ‖α (τ i)‖ ≤ ‖α i‖ * R < R ^ 2`.
+  have h : R ^ 2 ≤ ‖α i‖ * R :=
+    (norm_mul (α i) _ ▸ hτ i).trans (mul_le_mul_of_nonneg_left h₂ (norm_nonneg _))
+  nlinarith
+
+/-! ### The generating series inside the disc of convergence -/
+
+/-- **The convergent generating expression.** If `‖β i * z‖ < 1` for every root, the generating
+series `∑_{n ≥ 1} (∑ i, c i * β i ^ n) zⁿ` of the weighted moments sums to the partial-fraction sum
+`∑ i, c i β i z / (1 - β i z)`. Repeated and zero roots are allowed, and the field need not be
+complete. -/
+theorem hasSum_sum_mul_pow_succ_mul_pow_succ {ι : Type*} [Fintype ι] {β : ι → K} (c : ι → K)
+    {z : K} (hz : ∀ i, ‖β i * z‖ < 1) :
+    HasSum (fun n : ℕ ↦ (∑ i, c i * β i ^ (n + 1)) * z ^ (n + 1))
+      (∑ i, c i * β i * z / (1 - β i * z)) := by
+  have h (i : ι) : HasSum (fun n : ℕ ↦ c i * (β i * z) * (β i * z) ^ n)
+      (c i * (β i * z) * (1 - β i * z)⁻¹) :=
+    (hasSum_geometric_of_norm_lt_one (hz i)).mul_left _
+  convert hasSum_sum fun i (_ : i ∈ univ) ↦ h i using 1
+  · ext n
+    rw [sum_mul]
+    exact sum_congr rfl fun i _ ↦ by ring
+  · exact sum_congr rfl fun i _ ↦ by rw [div_eq_mul_inv, mul_assoc (c i)]
+
+/-- Under an eventual bound `C * R ^ n` on the weighted moments, with every root of nonzero total
+weight, every `‖β i * z‖` is less than one on the disc `R ‖z‖ < 1`. -/
+private theorem norm_mul_lt_one_of_grouped_moment_bound {ι : Type*} [Fintype ι] [DecidableEq K]
+    {β c : ι → K} (hw : ∀ i, ∑ j with β j = β i, c j ≠ 0) {C R : ℝ} (hR : 0 ≤ R) {N : ℕ}
+    (hbound : ∀ n, N ≤ n → ‖∑ i, c i * β i ^ n‖ ≤ C * R ^ n) {z : K} (hz : R * ‖z‖ < 1) (i : ι) :
+    ‖β i * z‖ < 1 := by
+  rw [norm_mul]
+  exact (mul_le_mul_of_nonneg_right (norm_le_of_grouped_moment_bound hR hbound (hw i))
+    (norm_nonneg z)).trans_lt hz
+
+/-- **No zero of the denominator in the disc of radius `1 / R`.** If the weighted moments of the
+roots `β` with weights `c` are eventually bounded by `C * R ^ n` and every root carries a nonzero
+total weight, then `momentDenominator β = ∏ i, (1 - β i X)` does not vanish at any `z` with
+`R ‖z‖ < 1`. -/
+theorem eval_momentDenominator_ne_zero_of_grouped_moment_bound {ι : Type*} [Fintype ι]
+    [DecidableEq K] {β c : ι → K} (hw : ∀ i, ∑ j with β j = β i, c j ≠ 0) {C R : ℝ} (hR : 0 ≤ R)
+    {N : ℕ} (hbound : ∀ n, N ≤ n → ‖∑ i, c i * β i ^ n‖ ≤ C * R ^ n) {z : K} (hz : R * ‖z‖ < 1) :
+    (momentDenominator β).eval z ≠ 0 := by
+  rw [eval_momentDenominator]
+  exact prod_ne_zero_iff.2 fun i _ ↦
+    one_sub_ne_zero_of_norm_lt_one (norm_mul_lt_one_of_grouped_moment_bound hw hR hbound hz i)
+
+/-- **The generating series has the rational sum on the disc of radius `1 / R`.** If the weighted
+moments of the roots `β` with weights `c` are eventually bounded by `C * R ^ n` and every root
+carries a nonzero total weight, then for `R ‖z‖ < 1` the generating series
+`∑_{n ≥ 1} (∑ i, c i * β i ^ n) zⁿ` sums to `B (z) / D (z)`, for
+`B = momentNumerator β c` and `D = momentDenominator β`. -/
+theorem hasSum_sum_mul_pow_succ_mul_pow_succ_of_grouped_moment_bound {ι : Type*} [Fintype ι]
+    [DecidableEq ι] [DecidableEq K] {β c : ι → K} (hw : ∀ i, ∑ j with β j = β i, c j ≠ 0)
+    {C R : ℝ} (hR : 0 ≤ R) {N : ℕ} (hbound : ∀ n, N ≤ n → ‖∑ i, c i * β i ^ n‖ ≤ C * R ^ n)
+    {z : K} (hz : R * ‖z‖ < 1) :
+    HasSum (fun n : ℕ ↦ (∑ i, c i * β i ^ (n + 1)) * z ^ (n + 1))
+      ((momentNumerator β c).eval z / (momentDenominator β).eval z) := by
+  have hlt := norm_mul_lt_one_of_grouped_moment_bound hw hR hbound hz
+  rw [eval_momentNumerator_div_eval_momentDenominator β c
+    fun i ↦ one_sub_ne_zero_of_norm_lt_one (hlt i)]
+  exact hasSum_sum_mul_pow_succ_mul_pow_succ c hlt
 
 end TauCeti

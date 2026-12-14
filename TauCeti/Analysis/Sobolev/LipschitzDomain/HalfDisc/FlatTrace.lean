@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.HalfDisc.SurfaceMeasure
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Morrey
 public import TauCeti.Analysis.Sobolev.W1p.Translation
 public import TauCeti.Analysis.Sobolev.W1p.Zero
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Locality
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
@@ -30,7 +32,11 @@ condition for one real-valued function `u ∈ W^{1,p}(halfDisc r)`, `1 ≤ p < �
   closed subspace (`TauCeti.W1p.isClosed_halfDiscFlatTraceZeroSubmodule`), closed under
   `W^{1,p}` limits and weakly closed.
 * Every function of `W^{1,p}_0(halfDisc r)` has zero flat trace
-  (`TauCeti.W1p.w1p0Submodule_le_halfDiscFlatTraceZeroSubmodule`).
+  (`TauCeti.W1p.w1p0Submodule_le_halfDiscFlatTraceZeroSubmodule`). Conversely, a function with
+  zero flat trace that vanishes outside a smaller closed disc `closedBall 0 ρ`, `ρ < r`, lies in
+  `W^{1,p}_0(halfDisc r)` (`TauCeti.W1p.mem_w1p0Submodule_of_mem_halfDiscFlatTraceZeroSubmodule`):
+  by locality its trace also vanishes on the arc, and zero trace on the whole frontier
+  characterizes `W^{1,p}_0`.
 * If `u` has a representative continuous up to the boundary, the condition says exactly that this
   representative vanishes at every point of the flat segment
   (`TauCeti.W1p.mem_halfDiscFlatTraceZeroSubmodule_iff_of_continuousOn`). For `p > 2` every `u`
@@ -71,6 +77,8 @@ on small half-discs around each real point.
   flat segment (`TauCeti.W1p.mem_halfDiscFlatTraceZeroSubmodule_iff_halfDiscFlatTrace_ae_eq_zero`).
 * `TauCeti.W1p.mem_halfDiscFlatTraceZeroSubmodule_iff`: membership in terms of the trace operator
   of any Lipschitz constant of the half-disc.
+* `TauCeti.W1p.mem_w1p0Submodule_of_mem_halfDiscFlatTraceZeroSubmodule`: zero flat trace and
+  vanishing near the arc give zero boundary values.
 * `TauCeti.W1p.restrictL_mem_halfDiscFlatTraceZeroSubmodule_of_mem_w1p0Submodule`:
   half-space Dirichlet Sobolev functions restrict to functions with zero flat trace.
 * `TauCeti.W1p.isClosed_halfDiscFlatTraceZeroSubmodule`,
@@ -216,6 +224,61 @@ theorem W1p.w1p0Submodule_le_halfDiscFlatTraceZeroSubmodule (hp : p ≠ (∞ : �
     ← congrArg ae (restrict_frontier_restrict_halfDiscFlatSegment r),
     (W1p.mem_w1p0Submodule_iff_frontierTrace_eq_zero hp hΩ (isBounded_halfDisc r) u).1 hu]
   exact ae_restrict_of_ae (Lp.coeFn_zero ℝ p _)
+
+/-- The frontier of the half-disc lies in its flat segment together with the complement of any
+closed disc `closedBall 0 ρ` of smaller radius. -/
+private theorem frontier_halfDisc_subset {ρ : ℝ} (hρr : ρ < r) :
+    frontier (halfDisc r : Set (WithLp 2 (ℝ × ℝ))) ⊆ halfDiscFlatSegment r ∪ (closedBall 0 ρ)ᶜ := by
+  by_cases hr : 0 < r
+  · rw [frontier_halfDisc hr]
+    rintro x (⟨hx, hx'⟩ | ⟨hx, -⟩)
+    · exact Or.inl (mem_halfDiscFlatSegment.2 ⟨mem_closedBall_zero_iff.1 hx, hx'⟩)
+    · refine Or.inr fun hxρ => ?_
+      rw [mem_sphere_zero_iff_norm] at hx
+      rw [mem_closedBall_zero_iff] at hxρ
+      linarith
+  · rw [coe_halfDisc, ball_eq_empty.2 (not_lt.1 hr), empty_inter, frontier_empty]
+    exact empty_subset _
+
+/-- **Zero flat trace and vanishing near the arc give zero boundary values.** For `1 ≤ p < ∞`, a
+function `u ∈ W^{1,p}(halfDisc r)` with zero trace on the flat segment which vanishes almost
+everywhere outside a smaller closed disc `closedBall 0 ρ`, `ρ < r`, lies in
+`W^{1,p}_0(halfDisc r)`. The vanishing near the arc cannot be dropped: the normal coordinate has
+zero flat trace (`TauCeti.W1p.exists_value_ae_eq_fst_mem_halfDiscFlatTraceZeroSubmodule`) but is
+the restriction of a function continuous up to the boundary that is positive on the open arc. -/
+theorem W1p.mem_w1p0Submodule_of_mem_halfDiscFlatTraceZeroSubmodule (hp : p ≠ (∞ : ℝ≥0∞))
+    {ρ : ℝ} (hρr : ρ < r) {u : W1p volume (halfDisc r) p}
+    (hu : u ∈ W1p.halfDiscFlatTraceZeroSubmodule hp r)
+    (hρ : W1p.value u =ᵐ[volume.restrict
+      ((halfDisc r : Set (WithLp 2 (ℝ × ℝ))) ∩ (closedBall 0 ρ)ᶜ)] 0) :
+    u ∈ w1p0Submodule volume (halfDisc r) p := by
+  obtain ⟨_, hΩ⟩ := exists_isLipschitzDomainWith_halfDisc r
+  have hb := isBounded_halfDisc r
+  rw [W1p.mem_w1p0Submodule_iff_frontierTrace_eq_zero hp hΩ hb, Lp.eq_zero_iff_ae_eq_zero]
+  set ν := (μHE[finrank ℝ ℝ] : Measure (WithLp 2 (ℝ × ℝ))).restrict
+    (frontier (halfDisc r : Set (WithLp 2 (ℝ × ℝ))))
+  -- On the flat segment the trace vanishes by hypothesis.
+  have hflat : ∀ᵐ x ∂ν.restrict (halfDiscFlatSegment r), W1p.frontierTrace hp hΩ hb u x = 0 := by
+    rw [restrict_frontier_restrict_halfDiscFlatSegment r]
+    exact (W1p.mem_halfDiscFlatTraceZeroSubmodule_iff hp hΩ).1 hu
+  -- Off `closedBall 0 ρ` the trace is that of `0`, by locality of the trace.
+  have harc : ∀ᵐ x ∂ν.restrict (closedBall 0 ρ)ᶜ, W1p.frontierTrace hp hΩ hb u x = 0 := by
+    have h := W1p.frontierTrace_ae_eq_of_value_ae_eq_inter hp hΩ hb
+      isClosed_closedBall.isOpen_compl (u := u) (v := 0)
+      (hρ.trans (EventuallyEq.symm
+        (ae_restrict_of_ae_restrict_of_subset inter_subset_left W1p.value_zero_ae)))
+    rw [map_zero] at h
+    filter_upwards [h, ae_restrict_of_ae (Lp.coeFn_zero ℝ p ν)] with x hx h0
+    rw [hx, h0, Pi.zero_apply]
+  -- The frontier is covered by the flat segment and the complement of the smaller disc.
+  have hν : ν.restrict (halfDiscFlatSegment r ∪ (closedBall 0 ρ)ᶜ) = ν := by
+    rw [Measure.restrict_restrict ((measurableSet_halfDiscFlatSegment r).union
+        isClosed_closedBall.isOpen_compl.measurableSet),
+      inter_eq_self_of_subset_right (frontier_halfDisc_subset hρr)]
+  have h := (ae_restrict_union_iff _ _ _).2 ⟨hflat, harc⟩
+  rw [hν] at h
+  filter_upwards [h] with x hx
+  rw [hx, Pi.zero_apply]
 
 /-- **The zero-trace condition is closed** in `W^{1,p}(halfDisc r)`. -/
 theorem W1p.isClosed_halfDiscFlatTraceZeroSubmodule (hp : p ≠ (∞ : ℝ≥0∞)) (r : ℝ) :

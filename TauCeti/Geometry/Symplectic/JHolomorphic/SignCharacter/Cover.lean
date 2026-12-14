@@ -36,9 +36,19 @@ therefore (`TauCeti.coverTwistSign`)
 `s' φ = ∏ s χ`, over the sign characters `χ` of `Λ` with `χ|H = φ`,
 
 which is `+` when `φ` is not a restriction
-(`TauCeti.coverTwistSign_eq_one_of_forall_domRestrict_ne`). That the oriented determinant signs
-of the twisted normal operators of `C'` are these products is an analytic statement not proved
-here; at the level of kernels, the splitting is proved for double covers in
+(`TauCeti.coverTwistSign_eq_one_of_forall_domRestrict_ne`). For the double cover defined by a
+nonzero `ι` and a restriction `φ = χ|ker ι`, the oriented determinant sign of the twisted normal
+operator of `C'` is this product `s χ * s (χ + ι)`
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`, matching
+`TauCeti.coverTwistSign_ker_domRestrict`). For the characters of a double cover that are not
+restrictions it is not `-1`, so it is the prescribed `+` at nondegenerate data
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`). For covers
+whose degree is a power of two, every nondegenerate twisted determinant sign is the prescribed one
+(`TauCeti.torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow`, read through
+`TauCeti.coverTwistSign_addSubgroupOf` for a cover given by a sublattice), and with the covers of
+odd degree this gives every finite cover (`TauCeti.torusTwistSign_eq_coverTwistSign`). At the
+level of kernels, the
+splitting is proved for double covers in
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`
 (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict`), and for covers of
 every finite degree its consequence modulo `2`, for spaces of twisted maps, that the dimension for
@@ -94,10 +104,16 @@ weights are unchanged because of the identities `TauCeti.torusWeightSeries_castS
 `f_(C) = f_(C after the flip) · f_(C')(t ^ 2)`, where `C'` is the double cover defined by `ι` with
 the signs `s'` of `C` before the flip (`TauCeti.torusWeightSeries_eq_mul_expand_coverTwistSign`).
 This identity of power series is consistent with the torus born in twice the class carrying the
-label of this double cover; that it does carry it would follow once the cover signs are
-identified with the determinant signs of the cover, which is not proved here. Since changing
-`s ι` reverses the untwisted sign of the double cover (`TauCeti.coverTwistSign_ker_update`), the
-signs `s'` are those of the double cover of `C` after the flip with the untwisted sign reversed.
+label of this double cover. That it does carry it needs the cover signs to be the determinant
+signs of the twisted normal operators of the new torus, which is not proved here. For the model
+operator on the double cover with coefficients pulled back from `C`, the signs of the restricted
+characters are the cover signs
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`), and the
+signs of the other characters are not `-1`, so they are the sign `+` at nondegenerate data
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`); identifying
+the new torus's operators with that model operator remains open. Since changing `s ι` reverses the
+untwisted sign of the double cover (`TauCeti.coverTwistSign_ker_update`), the signs `s'` are those
+of the double cover of `C` after the flip with the untwisted sign reversed.
 The resulting invariance of the weighted count is
 `TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.TwistSign`.
 
@@ -150,6 +166,21 @@ noncomputable def coverTwistSign (H : AddSubgroup Λ) (s : (Λ →+ ZMod 2) → 
 theorem coverTwistSign_def (H : AddSubgroup Λ) (s : (Λ →+ ZMod 2) → SignType)
     (φ : H →+ ZMod 2) :
     coverTwistSign H s φ = ∏ᶠ χ ∈ {χ : Λ →+ ZMod 2 | χ.domRestrict H = φ}, s χ := (rfl)
+
+/-- **Covers given by nested subgroups.** When `H ≤ K` are subgroups of an ambient group, such as
+the lattices of a torus `ℂ ⧸ K` and of its cover `ℂ ⧸ H`, the sign that `K` prescribes to a sign
+character `φ` of `H`, read on `H.addSubgroupOf K`, is the product of the signs of the sign
+characters of `K` whose composite with the inclusion `H → K` is `φ`. -/
+theorem coverTwistSign_addSubgroupOf {H K : AddSubgroup Λ} (h : H ≤ K)
+    (s : (K →+ ZMod 2) → SignType) (φ : H →+ ZMod 2) :
+    coverTwistSign (H.addSubgroupOf K) s
+        (φ.comp (AddSubgroup.addSubgroupOfEquivOfLe h).toAddMonoidHom) =
+      ∏ᶠ χ ∈ {χ : K →+ ZMod 2 | χ.comp (AddSubgroup.inclusion h) = φ}, s χ := by
+  rw [coverTwistSign_def]
+  congr! 3 with χ
+  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, AddMonoidHom.ext_iff, AddMonoidHom.ext_iff,
+    (AddSubgroup.addSubgroupOfEquivOfLe h).surjective.forall]
+  exact forall_congr' fun x ↦ by simp [AddSubgroup.inclusion]
 
 /-- A sign character of the cover that is not the restriction of a sign character of `C` has sign
 `+`. -/

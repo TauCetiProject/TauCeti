@@ -44,7 +44,9 @@ sections of `E`.
   bundles, the kernel of its realization lies in every `H^s(M; E)`
   (`ker_sectionChartSobolevRealization_subset_range_sectionChartSobolevToLpSection`, in the
   namespace `TauCeti.IsSectionClassicalElliptic`), so it consists of smooth sections
-  (`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_mem_ker_sectionChartSobolevRealization`).
+  (`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_mem_ker_sectionChartSobolevRealization`):
+  it is the image of the smooth kernel of `Q`, of the same dimension
+  (`TauCeti.IsSectionClassicalElliptic.finrank_ker_sectionChartSobolevRealization`).
 * **The eigenbasis.** A self-adjoint operator with compact resolvent has a Hilbert basis of
   eigenvectors with real eigenvalues
   (`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`). For a
@@ -72,6 +74,9 @@ and they are chosen inside the proofs. This is the bundle form of
 * `TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_mem_ker_sectionChartSobolevRealization`:
   the kernel of the realization of an elliptic operator between bundles consists of smooth
   sections.
+* `TauCeti.IsSectionClassicalElliptic.ker_sectionChartSobolevRealization_eq_map`,
+  `TauCeti.IsSectionClassicalElliptic.finrank_ker_sectionChartSobolevRealization`: it is the image
+  of the smooth kernel, so it has the dimension of the smooth kernel.
 * `TauCeti.northcott_norm_of_orthonormal_contMDiffSection_toLp`: the eigenvalues of an
   orthonormal family of smooth eigensections lie in a bounded set only finitely often.
 * `TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`: `L²(E, μ)` has a Hilbert
@@ -232,6 +237,48 @@ theorem IsSectionClassicalElliptic.exists_toLp_eq_of_mem_ker_sectionChartSobolev
       hQe.ker_sectionChartSobolevRealization_subset_range_sectionChartSobolevToLpSection hμ he ψ t
         ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hQ hs hf
 
+/-- **The kernel of the realization is the smooth kernel.** On a compact manifold, let
+`Q : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m ≥ 0`. The
+kernel of its realization from `L²(E, μ)` to `L²(F, μ)` is the image in `L²(E, μ)` of the space of
+smooth solutions of `Q u = 0`. -/
+theorem IsSectionClassicalElliptic.ker_sectionChartSobolevRealization_eq_map
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hQe : IsSectionClassicalElliptic m Q)
+    (hm : 0 ≤ m) :
+    (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ Q hm).ker =
+      (LinearMap.ker Q).map (ContMDiffSection.toLp 2 μ) := by
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  ext f
+  refine ⟨fun hf ↦ ?_, ?_⟩
+  · obtain ⟨u, rfl⟩ := hQe.exists_toLp_eq_of_mem_ker_sectionChartSobolevRealization hμ he ψ t ρ
+      hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hQ hm hf
+    obtain ⟨y, hy, hTy⟩ := LinearPMap.mem_ker_iff.1 hf
+    refine ⟨u, ContMDiffSection.toLp_injective (p := 2) (μ := μ) ?_, rfl⟩
+    rw [map_zero, ← sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
+      hχφ Q hm hQ u, ← hTy]
+    exact congrArg _ (Subtype.ext hy)
+  · rintro ⟨u, hu, rfl⟩
+    refine LinearPMap.mem_ker_iff.2 ⟨⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he ψ
+      t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ Q hm u⟩, rfl, ?_⟩
+    rw [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ Q hm hQ
+      u, LinearMap.mem_ker.1 hu, map_zero]
+
+/-- **The kernel of the realization has the dimension of the smooth kernel.** On a compact
+manifold, the kernel of the realization in `L²` of an elliptic classical pseudodifferential
+operator `Q : Γ(E) → Γ(F)` of order `m ≥ 0` has the dimension of the space of smooth solutions of
+`Q u = 0`. -/
+theorem IsSectionClassicalElliptic.finrank_ker_sectionChartSobolevRealization
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hQe : IsSectionClassicalElliptic m Q)
+    (hm : 0 ≤ m) :
+    Module.finrank ℂ
+        (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ Q hm).ker =
+      Module.finrank ℂ (LinearMap.ker Q) := by
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  rw [hQe.ker_sectionChartSobolevRealization_eq_map hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
+    hQ hm]
+  exact (Submodule.equivMapOfInjective _ (ContMDiffSection.toLp_injective 2 μ) _).finrank_eq.symm
+
 end Kernel
 
 /-! ### The eigenbasis -/
@@ -335,7 +382,7 @@ theorem IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   -- Its spectrum is discrete, and contains every eigenvalue of `P`.
   refine (finite_inter_spectrum_sectionChartSobolevRealization hμ hc ψ t ρ hρ _ hψ hρψ P hm
-    ⟨_, hA.I_mem_resolventSet⟩ hs).subset ?_
+    ⟨_, hA.I_mem_continuousResolventSet⟩ hs).subset ?_
   rintro z ⟨hzs, u, hu, hPu⟩
   refine ⟨hzs, (LinearPMap.mem_spectrum_iff _ z).2 fun hz ↦
     hu (ContMDiffSection.toLp_injective (p := 2) (μ := μ) ?_)⟩

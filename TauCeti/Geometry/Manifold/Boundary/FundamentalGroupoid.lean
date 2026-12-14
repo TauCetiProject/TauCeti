@@ -40,6 +40,10 @@ a collar.
 * `ModelWithCorners.isEquivalence_fundamentalGroupoidMap_subtypeVal_interior`: the inclusion of the
   interior is an equivalence of fundamental groupoids.
 
+## Main definitions
+
+* `ModelWithCorners.interiorFundamentalGroupoidEquivalence`: this equivalence, bundled.
+
 ## Proof
 
 In the extended chart `e` at a point `x`, a point `z` of the range of `I` close to `e x` is moved
@@ -483,5 +487,23 @@ instance isEquivalence_fundamentalGroupoidMap_subtypeVal_interior :
   essSurj := ⟨fun x ↦ by
     obtain ⟨y, hy, ⟨γ⟩⟩ := I.exists_mem_interior_joined x.as
     exact ⟨⟨⟨y, hy⟩⟩, ⟨(Groupoid.isoEquivHom _ _).symm (Path.Homotopic.Quotient.mk γ.symm)⟩⟩⟩
+
+variable (M) in
+/-- **The interior equivalence of fundamental groupoids.** For a Hausdorff charted space `M`
+modelled with corners on a finite-dimensional real space, the equivalence
+`Π₁(I.interior M) ≌ Π₁(M)` whose functor is induced by the inclusion of the interior
+(`ModelWithCorners.isEquivalence_fundamentalGroupoidMap_subtypeVal_interior`). Its inverse extends
+local systems on the interior to `M`. -/
+noncomputable def interiorFundamentalGroupoidEquivalence :
+    FundamentalGroupoid (I.interior M) ≌ FundamentalGroupoid M :=
+  (FundamentalGroupoid.map (ContinuousMap.subtypeVal (I.interior M))).asEquivalence
+
+variable (M) in
+/-- The functor of the interior equivalence is induced by the inclusion of the interior. -/
+@[simp]
+theorem interiorFundamentalGroupoidEquivalence_functor :
+    (I.interiorFundamentalGroupoidEquivalence M).functor =
+      FundamentalGroupoid.map (ContinuousMap.subtypeVal (I.interior M)) :=
+  (rfl)
 
 end ModelWithCorners

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.FractionRing
+public import TauCeti.Analysis.Meromorphic.OrderFiltration
 public import TauCeti.Analysis.Meromorphic.PrincipalPart
+public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Coordinate
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Domain
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
 
@@ -25,8 +27,8 @@ punctured meromorphic germ, which defines an injective ring homomorphism
   function `f` is meromorphic at `a` when `(z - a) ^ n • f z` is analytic at `a` for some `n`.
 * `isFractionRing_meromorphicGerms`: consequently `meromorphicGerms ℂ a` is a fraction field of
   `𝒪_a`, so it is identified with `FractionRing 𝒪_a` by `IsFractionRing.algEquiv`.
-* `exists_toMeromorphicGerms_eq_iff`: a meromorphic germ comes from a holomorphic germ exactly when
-  its order at `a` is nonnegative.
+* `exists_toMeromorphicGerms_eq_iff` and `mem_range_toMeromorphicGerms_iff_order_nonneg`: a
+  meromorphic germ comes from a holomorphic germ exactly when its order at `a` is nonnegative.
 * `mem_range_toMeromorphicGerms_iff_exists_tendsto`: equivalently, exactly when it has a limit
   along the punctured neighbourhoods of `a`.
 * `evalInvSub_principalPart_add_toMeromorphicGerms_regularPart` and
@@ -47,7 +49,7 @@ punctured meromorphic germ, which defines an injective ring homomorphism
 
 public noncomputable section
 
-open Filter Function Polynomial Topology
+open CategoryTheory Filter Function Opposite Polynomial TopologicalSpace Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti.holomorphicStructureSheaf
@@ -68,6 +70,33 @@ theorem coe_toMeromorphicGerms (s : (holomorphicStructureSheaf 𝓘(ℂ) ℂ).pr
     (toMeromorphicGerms a s : Germ (𝓝[≠] a) ℂ) =
       toFilterGerm 𝓘(ℂ) ℂ a (𝓝[≠] a) nhdsWithin_le_nhds s :=
   (rfl)
+
+/-- The germ of a constant section gives the same constant in the meromorphic germ field. -/
+@[simp]
+theorem toMeromorphicGerms_germ_algebraMap (U : Opens ℂ) (ha : a ∈ U) (c : ℂ) :
+    toMeromorphicGerms a
+        (no_index (ConcreteCategory.hom
+          ((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.germ U a ha) (algebraMap ℂ _ c))) =
+      algebraMap ℂ (meromorphicGerms ℂ a) c := by
+  apply Subtype.ext
+  rw [coe_toMeromorphicGerms, meromorphicGerms.coe_algebraMap]
+  exact toFilterGerm_germ nhdsWithin_le_nhds ha _ _ fun y ↦ algebraMap_apply (op U) c y
+
+/-- In the standard chart on the complex line, the centered holomorphic coordinate germ gives
+the meromorphic germ of `z ↦ z - a`. -/
+@[simp]
+theorem toMeromorphicGerms_holomorphicCoordinateGerm_refl
+    (he : OpenPartialHomeomorph.refl ℂ ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 ℂ)
+    (ha : a ∈ (OpenPartialHomeomorph.refl ℂ).source) :
+    toMeromorphicGerms a ((OpenPartialHomeomorph.refl ℂ).holomorphicCoordinateGerm he a ha) =
+      meromorphicGerms.coordinate a := by
+  apply Subtype.ext
+  rw [coe_toMeromorphicGerms, meromorphicGerms.coe_coordinate,
+    OpenPartialHomeomorph.holomorphicCoordinateGerm_def]
+  apply toFilterGerm_germ
+  intro z
+  simp only [OpenPartialHomeomorph.holomorphicCoordinateSection_apply,
+    OpenPartialHomeomorph.refl_apply, id_eq]
 
 /-- A holomorphic germ at `a : ℂ` is determined by its values on a punctured neighbourhood. -/
 theorem toMeromorphicGerms_injective : Injective (toMeromorphicGerms a) :=
@@ -95,6 +124,13 @@ theorem exists_toMeromorphicGerms_eq_iff {f : ℂ → ℂ} (hf : MeromorphicAt f
   · rintro ⟨g, hg, hfg⟩
     obtain ⟨s, hs⟩ := exists_toMeromorphicGerms_eq_of_analyticAt hg
     exact ⟨s, hs.trans (Germ.coe_eq.2 hfg.symm)⟩
+
+/-- A meromorphic germ comes from a holomorphic germ exactly when its order is nonnegative. -/
+theorem mem_range_toMeromorphicGerms_iff_order_nonneg {φ : meromorphicGerms ℂ a} :
+    φ ∈ (toMeromorphicGerms a).range ↔ 0 ≤ meromorphicGerms.order φ := by
+  obtain ⟨f, hf, rfl⟩ := meromorphicGerms.exists_mk φ
+  rw [meromorphicGerms.order_mk, ← exists_toMeromorphicGerms_eq_iff hf, RingHom.mem_range]
+  exact exists_congr fun _ ↦ Subtype.ext_iff.trans (by rw [meromorphicGerms.coe_mk])
 
 /-- **Regular germs are those with a limit.** A meromorphic germ at `a` comes from a holomorphic
 germ exactly when it has a limit along the punctured neighbourhoods of `a`. -/
@@ -135,6 +171,19 @@ theorem algebraMap_meromorphicGerms :
     algebraMap ((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk a) (meromorphicGerms ℂ a) =
       toMeromorphicGerms a :=
   (rfl)
+
+/-- Restriction to punctured neighbourhoods preserves complex constants. -/
+@[simp]
+theorem toMeromorphicGerms_algebraMap (c : ℂ) :
+    toMeromorphicGerms a (algebraMap ℂ _ c) = algebraMap ℂ _ c := by
+  apply Subtype.ext
+  simp only [coe_toMeromorphicGerms, toFilterGerm_algebraMap_stalk,
+    meromorphicGerms.coe_algebraMap]
+
+/-- The inclusion of holomorphic germs into meromorphic germs respects complex scalars. -/
+instance : IsScalarTower ℂ ((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk a)
+    (meromorphicGerms ℂ a) :=
+  IsScalarTower.of_algebraMap_eq fun c ↦ (toMeromorphicGerms_algebraMap a c).symm
 
 /-- The field of meromorphic germs at `a : ℂ` is the fraction field of the ring of holomorphic
 germs at `a`. -/

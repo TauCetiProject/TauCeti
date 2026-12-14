@@ -60,6 +60,8 @@ equivalently `r = k`. Its incidence matrix commutes with `J` and is invertible o
 * `TauCeti.Design.IsSymmetricDesign.replication_eq` and `TauCeti.Design.IsSymmetricDesign.lt`:
   a symmetric design has `r = k` and `ℓ < k`.
 * `TauCeti.Design.IsSymmetricDesign.add_mul_sub_one_eq_sq`: `k + ℓ (v - 1) = k²`.
+* `TauCeti.Design.IsSymmetricDesign.submatrix_mul_transpose`: the Gram identity
+  `N Nᵀ = (k - ℓ) • 1 + ℓ • J` of a square incidence matrix.
 * `TauCeti.Design.IsSymmetricDesign.flip`: the dual of a symmetric design is a symmetric design
   with the same parameters.
 * `TauCeti.Design.IsSymmetricDesign.incMatrix_transpose_mul`: `Nᵀ * N = (k - ℓ) • 1 + ℓ • J`.
@@ -441,6 +443,21 @@ theorem IsSymmetricDesign.add_mul_sub_one_eq_sq (h : IsSymmetricDesign inc v k �
   rw [add_tsub_cancel_right]
   ring
 
+/-- **The Gram identity of a square incidence matrix.** For a symmetric `2`-`(v, k, ℓ)` design,
+ordering the points by `e₁` and the blocks by `e₂` gives a square incidence matrix `N` with
+`N Nᵀ = (k - ℓ) • 1 + ℓ • J`. -/
+theorem IsSymmetricDesign.submatrix_mul_transpose [DecidableRel inc]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {R : Type*} [NonAssocRing R]
+    (h : IsSymmetricDesign inc v k ℓ) (e₁ : ι ≃ P) (e₂ : ι ≃ L) :
+    (incMatrix R inc).submatrix e₁ e₂ * ((incMatrix R inc).submatrix e₁ e₂)ᵀ =
+      ((k : R) - ℓ) • (1 : Matrix ι ι R) + (ℓ : R) • Matrix.of fun _ _ ↦ 1 := by
+  classical
+  let := Fintype.ofEquiv ι e₂
+  rw [transpose_submatrix, submatrix_mul_equiv _ _ e₁ e₂ e₁,
+    h.toIsTwoDesign.incMatrix_mul_transpose, h.replication_eq]
+  ext i j
+  by_cases hij : i = j <;> simp [hij]
+
 /-- For a symmetric design over `ℚ`, `Nᵀ * N` equals `(k - ℓ) • 1 + ℓ • J`. -/
 private theorem IsSymmetricDesign.incMatrix_transpose_mul_rat [Fintype P] [DecidableEq L]
     [DecidableRel inc] (h : IsSymmetricDesign inc v k ℓ) :
@@ -456,10 +473,8 @@ private theorem IsSymmetricDesign.incMatrix_transpose_mul_rat [Fintype P] [Decid
   let J : Matrix P P ℚ := Matrix.of fun _ _ ↦ 1
   have hsub : N'ᵀ = Nᵀ.submatrix e (Equiv.refl P) :=
     Matrix.transpose_submatrix N (Equiv.refl P) e
-  have hNN' : N' * N'ᵀ = ((k : ℚ) - ℓ) • (1 : Matrix P P ℚ) + (ℓ : ℚ) • J := by
-    rw [hsub, submatrix_mul_equiv N Nᵀ (Equiv.refl P) e (Equiv.refl P), Equiv.coe_refl,
-      submatrix_id_id]
-    simpa only [hr] using h.toIsTwoDesign.incMatrix_mul_transpose (R := ℚ)
+  have hNN' : N' * N'ᵀ = ((k : ℚ) - ℓ) • (1 : Matrix P P ℚ) + (ℓ : ℚ) • J :=
+    h.submatrix_mul_transpose (Equiv.refl P) e
   have hunit : IsUnit N' := by
     rw [← Matrix.mulVec_injective_iff_isUnit, ← Matrix.rank_eq_card_iff_mulVec_injective,
       Matrix.rank_submatrix N (Equiv.refl P) e, h.toIsTwoDesign.rank_incMatrix,

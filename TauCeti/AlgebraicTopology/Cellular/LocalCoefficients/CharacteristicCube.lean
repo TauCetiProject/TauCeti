@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.CharacteristicCube
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Coproduct
+public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Edge.Incidence
 public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Comparison.Cube
+public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Zero.Comparison
 import TauCeti.CategoryTheory.ConcreteCategory.Basic
 import TauCeti.CategoryTheory.EqToHom
 
@@ -52,6 +54,9 @@ coefficients summand by summand.
 
 * `TauCeti.twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube`:
   the characteristic cube with a coefficient is a signed cellular chain with local coefficients.
+* `TauCeti.twistedHomologyCoefficientMap_twistedHomologyπ_zero_eq_sum_twistedZeroCellChain`:
+  in degree `0`, a combination of the characteristic cubes of the `0`-cells with coefficients has,
+  in `H₀(X⁰, X⁻¹; L)`, the sum of the classes `TauCeti.twistedZeroCellChain` of its coefficients.
 
 ## References
 
@@ -301,5 +306,76 @@ theorem twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube
   exact (eqToHom_apply_heq _ _).trans ((heq_of_eq ((ConcreteCategory.congr_hom
     (congrArg (_ ≫ ·) (eqToHom_map L _)) a).trans (ConcreteCategory.comp_apply _ _ _))).trans
       (eqToHom_apply_heq _ _))
+
+section Zero
+
+open LocalCoefficientSystem.NormalizedTwistedCubicalChain
+
+variable {L : LocalCoefficientSystem.{u, u, u} R (TopCat.of C)}
+
+/-- The class of a `0`-chain is the sum of the classes of its coefficients: if the chain of a
+`0`-cycle `z` of the `0`-skeleton with coefficients in `L`, after the coefficient identification,
+is the combination of the characteristic cubes of the `0`-cells with coefficients `c y`, then its
+class in singular homology, followed by the projection to `H₀(X⁰, X⁻¹)` and the coefficient
+identification, is the sum of the classes `TauCeti.twistedZeroCellChain` of the `c y` at the
+points of these cubes. -/
+theorem twistedHomologyCoefficientMap_twistedHomologyπ_zero_eq_sum_twistedZeroCellChain
+    (s : Finset (cell C 0))
+    (c : ∀ y : cell C 0, (skeletonSystem C L (0 + 1)).obj
+      (FundamentalGroupoid.mk (characteristicCube C 0 y 0)))
+    (z : ((skeletonPair C (0 + 1)).subspaceSystem (skeletonSystem C L
+      (0 + 1 + 1))).normalizedTwistedCubicalChainComplex.cycles 0)
+    (hz : coefficientMap (skeletonPairSubspaceSystemIso C L (0 + 1)).hom 0
+        (((skeletonPair C (0 + 1)).subspaceSystem (skeletonSystem C L
+          (0 + 1 + 1))).normalizedTwistedCubicalChainComplex.iCycles 0 z) =
+      ∑ y ∈ s, ofCube _ (characteristicCube C 0 y) (c y)) :
+    (skeletonPair C 0).twistedHomologyCoefficientMap
+        (skeletonPairSubspaceSystemIso C L (0 + 1)).hom 0
+        ((skeletonPair C 0).twistedHomologyπ _ 0
+          (HomologicalComplex.homologyMap (twistedCubicalToSingularMap _) 0
+            ((((skeletonPair C (0 + 1)).subspaceSystem (skeletonSystem C L
+              (0 + 1 + 1))).normalizedTwistedCubicalChainComplex).homologyπ 0 z))) =
+      ∑ y ∈ s, twistedZeroCellChain C L (characteristicCube C 0 y 0) (c y) := by
+  -- The chain of `z` is the combination of the cubes with the coefficients `e.inv (c y)`.
+  have hw := (coefficientMap_inv_hom_apply
+    (skeletonPairSubspaceSystemIso C L (0 + 1)).symm _).symm.trans
+      ((congrArg _ hz).trans (map_sum _ _ _))
+  -- The class of a `0`-cycle is read off its chain.
+  rw [ConcreteCategory.congr_hom
+      (ChainComplex.homologyπ_zero_eq_iCycles_comp_pOpcycles_comp_isoHomologyι₀_inv _),
+    ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply, hw]
+  -- The chains of the complex are the normalized chains only up to unfolding the module
+  -- structures, so the sums are pulled out by `erw`.
+  erw [map_sum, map_sum, map_sum, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun y _ ↦ ?_
+  -- The cube of `y` in the `0`-skeleton is a cube of the subspace of the pair `(X¹, X⁰)` only up to
+  -- unfolding the pairs, so the steps are rewritten with `erw`.
+  have h₀ : coefficientMap (skeletonPairSubspaceSystemIso C L (0 + 1)).symm.hom 0
+      (ofCube _ (characteristicCube C 0 y) (c y)) =
+      ofCube ((skeletonPair C (0 + 1)).subspaceSystem
+          (skeletonSystem C L (0 + 1 + 1))) (characteristicCube C 0 y)
+        ((skeletonPairSubspaceSystemIso C L (0 + 1)).inv.app _ (c y)) :=
+    coefficientMap_ofCube _ _ _
+  have h₃ := (ConcreteCategory.comp_apply _ _ _).symm.trans
+    (pOpcycles_comp_isoHomologyι₀_inv_ofCube ((skeletonPair C (0 + 1)).subspaceSystem
+      (skeletonSystem C L (0 + 1 + 1))) (characteristicCube C 0 y)
+      ((skeletonPairSubspaceSystemIso C L (0 + 1)).inv.app _ (c y)))
+  have h₁ := ConcreteCategory.congr_hom
+    (ιNormalizedTwistedCubicalHomology₀_comp_homologyMap_twistedCubicalToSingularMap
+      ((skeletonPair C (0 + 1)).subspaceSystem (skeletonSystem C L (0 + 1 + 1)))
+      (characteristicCube C 0 y 0))
+    ((skeletonPairSubspaceSystemIso C L (0 + 1)).inv.app _ (c y))
+  have h₂ := ConcreteCategory.congr_hom
+    (ιTwistedHomology₀_skeletonPair_subspaceSystem_comp_twistedHomologyπ C L
+      (characteristicCube C 0 y 0))
+    ((skeletonPairSubspaceSystemIso C L (0 + 1)).inv.app _ (c y))
+  simp only [ConcreteCategory.comp_apply] at h₁ h₂
+  erw [h₀, h₃, h₁]
+  -- The coefficient identification is the identity on every fibre.
+  exact h₂.trans (congrArg _ (ConcreteCategory.congr_hom
+    (skeletonPairSubspaceSystemIso_inv_app C L (0 + 1) _) (c y)))
+
+end Zero
 
 end TauCeti

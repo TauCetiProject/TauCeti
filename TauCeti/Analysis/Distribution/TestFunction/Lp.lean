@@ -42,6 +42,9 @@ evaluation on integrable forms (`Distribution.extendL1`).
   ambient space, as a `𝕜`-linear map.
 * `TestFunction.inner_ambientToLp` and `TestFunction.inner_ambientToLp_left`: the `L²(ν)` inner
   product with the class of a test function is the integral of the pointwise inner product.
+* `TestFunction.integral_inner_fderiv_apply_eq_inner_holderL`: the pairing `∫ ⟪v, (v·∇)φ⟫` of
+  `v ∈ L²(ν)` with a test field `φ` is `⟪v, M v⟫` for the pointwise application `M` of the class
+  of `Dφ` in `L^∞(ν)`.
 * `TestFunction.hasWeakFDerivOn_ambientToLp`: the class of a test function has as weak
   derivative the class of its derivative.
 * `TestFunction.compLpL_ambientToLp_fderivCLM`: the column of that class in the direction `v` is
@@ -326,6 +329,20 @@ theorem norm_ambientToLp_sub (φ : 𝓓^{n}(Ω, F)) (g : Lp F p ν) :
     ‖ambientToLp 𝕜 p ν φ - g‖ = (eLpNorm (⇑φ - ⇑g) p ν).toReal := by
   rw [← dist_eq_norm, Lp.dist_def, eLpNorm_congr_ae ((coeFn_ambientToLp φ).sub .rfl)]
 
+/-- The `Lᵖ(ν)` norm of the class of a test function is the `Lᵖ(ν)` norm of the function. -/
+theorem norm_ambientToLp (φ : 𝓓^{n}(Ω, F)) :
+    ‖ambientToLp 𝕜 p ν φ‖ = (eLpNorm φ p ν).toReal := by
+  rw [ambientToLp_apply, Lp.norm_toLp]
+
+/-- A pointwise bound `‖φ x‖ ≤ c ‖ψ x‖` between test functions, possibly with different values and
+orders, bounds the `Lᵖ(ν)` norms of their classes in the same way. -/
+theorem norm_ambientToLp_le_mul {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [NormedSpace 𝕜 G] [SMulCommClass ℝ 𝕜 G] {m : ℕ∞} {φ : 𝓓^{n}(Ω, F)} {ψ : 𝓓^{m}(Ω, G)} {c : ℝ}
+    (h : ∀ x, ‖φ x‖ ≤ c * ‖ψ x‖) :
+    ‖ambientToLp 𝕜 p ν φ‖ ≤ c * ‖ambientToLp 𝕜 p ν ψ‖ :=
+  Lp.norm_le_mul_norm_of_ae_le_mul <| (coeFn_ambientToLp φ).mp <|
+    (coeFn_ambientToLp ψ).mono fun x hψ hφ ↦ by rw [hφ, hψ]; exact h x
+
 /-- A representative of the class in `Lᵖ(ν)` of the derivative `fderivCLM ℝ n k φ` of a test
 function, for `k + 1 ≤ n`, agrees almost everywhere with `fderiv ℝ φ`. -/
 theorem coeFn_ambientToLp_fderivCLM {k : ℕ∞} (hk : k + 1 ≤ n) (φ : 𝓓^{n}(Ω, F)) :
@@ -395,6 +412,22 @@ theorem inner_ambientToLp_left {𝕜 G : Type*} [RCLike 𝕜] [NormedAddCommGrou
     ⟪ambientToLp 𝕜 2 ν φ, u⟫_𝕜 = ∫ x, ⟪φ x, u x⟫_𝕜 ∂ν := by
   rw [← inner_conj_symm, inner_ambientToLp, ← integral_conj]
   simp_rw [inner_conj_symm]
+
+/-- For a test field `φ` on an inner product space, the pairing `∫ ⟪v, (v·∇)φ⟫` is the quadratic
+form `⟪v, M v⟫` of the bounded operator `M v = (v·∇)φ` on `L²(ν)`, the pointwise application of the
+class of `Dφ` in `L^∞(ν)`. -/
+theorem integral_inner_fderiv_apply_eq_inner_holderL {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [MeasurableSpace H] [BorelSpace H] {ν : Measure H}
+    [IsFiniteMeasureOnCompacts ν] {U : Opens H} (φ : 𝓓(U, H)) (v : Lp H 2 ν) :
+    ∫ x, ⟪v x, fderiv ℝ (φ : H → H) x (v x)⟫_ℝ ∂ν =
+      ⟪v, (ContinuousLinearMap.id ℝ (H →L[ℝ] H)).holderL ν ∞ 2 2
+        (ambientToLp ℝ ∞ ν (fderivCLM ℝ ⊤ ⊤ φ)) v⟫_ℝ := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [(ContinuousLinearMap.id ℝ (H →L[ℝ] H)).coeFn_holder (r := 2)
+    (ambientToLp ℝ ∞ ν (fderivCLM ℝ ⊤ ⊤ φ)) v,
+    coeFn_ambientToLp_fderivCLM (p := ∞) (k := ⊤) le_top φ] with x h₁ h₂
+  rw [ContinuousLinearMap.holderL_apply_apply, h₁, ContinuousLinearMap.id_apply, h₂]
 
 /-- **Density of test functions in `Lᵖ`.** For `1 ≤ p < ∞` and a regular measure `μ` on an open
 set `Ω` of a finite-dimensional space, the classes of test functions are dense in `Lᵖ(μ; F)`. -/

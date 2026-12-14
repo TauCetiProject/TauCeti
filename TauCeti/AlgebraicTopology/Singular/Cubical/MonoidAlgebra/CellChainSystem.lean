@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Augmentation
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.TwistingChainSystem
 
@@ -298,6 +299,18 @@ theorem cubicalChainModuleEquiv_evaluatedChain {K : Type*} (C : CellChainSystem 
     cubicalChainModuleEquiv Y K R (C.evaluatedChain e K x) =
       cubicalChainSumMap R (e x) (C.chain x) :=
   LinearEquiv.apply_symm_apply _ _
+
+/-- The augmentation of the evaluated chain of `x` is the augmentation of the component of
+dimension `0` of the chain of the cell: pushing chains forward preserves their augmentation. -/
+@[simp]
+theorem cubicalChainModuleAugmentation_evaluatedChain {K : Type*} (C : CellChainSystem κ S)
+    (x : P) :
+    cubicalChainModuleAugmentation Y K R (C.evaluatedChain e K x) =
+      NormalizedCubicalChain.augment (U x) R (C.chain x 0) := by
+  rw [← (cubicalChainModuleEquiv Y K R).symm_apply_apply (C.evaluatedChain e K x),
+    cubicalChainModuleEquiv_evaluatedChain,
+    cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv_eq_augment,
+    cubicalChainSumMap_apply, ← LinearMap.comp_apply, NormalizedCubicalChain.augment_map]
 
 /-- The evaluated chain of `x` has cohomological degree `-ind x`. -/
 theorem evaluatedChain_mem {K : Type*} (C : CellChainSystem κ S) (x : P) :

@@ -78,20 +78,21 @@ theorem eq_of_linearlyEquivalent_ofPoint_of_genus_pos
     linearlyEquivalent_equivFunctionFieldDivisor_iff hex hX.out hF]
   exact h
 
-/-- On a positive-genus proper regular curve with exact constants, the Abel–Jacobi
-line-bundle class separates rational closed points, with any fixed closed base point. -/
-theorem injective_toLineBundleClass_pointDifference
-    (hk : IsIntegrallyClosedIn k X.functionField) (hg : 0 < X.genus k)
+/-- On a positive-genus proper regular curve, the Abel–Jacobi line-bundle class separates
+rational closed points, with any fixed closed base point. Exact constants follow from the
+existence of a rational point. -/
+theorem injective_toLineBundleClass_pointDifference (hg : 0 < X.genus k)
     (x₀ : CodimensionOnePoint X) :
     Function.Injective fun x : {x : CodimensionOnePoint X //
       (X ↘ Spec (.of k)).residueDegree x = 1} ↦
         toLineBundleClass hX.out (WeilDivisor.pointDifference x.val x₀) := by
   intro x y h
+  have hk := X.isIntegrallyClosedIn_functionField_of_residueDegree_eq_one (k := k) x.property
   have hlin := (toLineBundleClass_eq_iff hX.out).mp h
   apply Subtype.ext
   apply eq_of_linearlyEquivalent_ofPoint_of_genus_pos k hk hg x.property
-  simpa [WeilDivisor.pointDifference] using
-    hlin.add_right (WeilDivisor.OrderSystem.ofScheme X) (WeilDivisor.ofPoint x₀)
+  rw [WeilDivisor.OrderSystem.linearlyEquivalent_iff] at hlin ⊢
+  simpa [WeilDivisor.pointDifference] using hlin
 
 /-- On a proper curve of positive genus, distinct points of residue degree one have distinct
 classes under `abelJacobiPicZero`. -/
@@ -100,8 +101,7 @@ lemma abelJacobiPicZero_injective_of_residueDegree_eq_one {x₀ : CodimensionOne
     Function.Injective fun x : {x : CodimensionOnePoint X //
       (X ↘ Spec (.of k)).residueDegree x = 1} ↦ abelJacobiPicZero k hx₀ x.val := by
   intro x y hxy
-  have hk := X.isIntegrallyClosedIn_functionField_of_residueDegree_eq_one (k := k) hx₀
-  apply injective_toLineBundleClass_pointDifference k hk hg x₀
+  apply injective_toLineBundleClass_pointDifference k hg x₀
   apply Additive.ofMul.injective
   rw [← coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ x.property,
     ← coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ y.property]

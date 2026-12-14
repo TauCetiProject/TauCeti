@@ -281,6 +281,15 @@ theorem norm_eq_one_of_mem_stiefel {v : Fin k → E} (hv : v ∈ stiefel E k) (i
     ‖v i‖ = 1 :=
   (mem_stiefel_iff.1 hv).1 i
 
+/-- Negating one vector of an orthonormal frame gives an orthonormal frame. -/
+theorem update_neg_mem_stiefel (v : stiefel E k) (i : Fin k) :
+    Function.update (v : Fin k → E) i (-(v : Fin k → E) i) ∈ stiefel E k := by
+  refine mem_stiefel_iff.2 ((mem_stiefel_iff.1 v.property).orthonormal_of_forall_eq_or_eq_neg
+    fun j ↦ ?_)
+  rcases eq_or_ne j i with rfl | hj
+  · exact .inr (Function.update_self ..)
+  · exact .inl (Function.update_of_ne hj ..)
+
 /-- The Stiefel manifold of orthonormal `k`-frames of `E` is nonempty exactly when
 `k ≤ finrank ℝ E`. -/
 theorem nonempty_stiefel [FiniteDimensional ℝ E] :

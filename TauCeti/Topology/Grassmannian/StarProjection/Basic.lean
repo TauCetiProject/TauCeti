@@ -251,15 +251,9 @@ private theorem bijective_conj_starProjection_toEuclidean
     simp only [LinearIsometryEquiv.conjStarAlgEquiv_starProjection,
       Submodule.range_starProjection] at h
     exact Submodule.map_injective_of_injective e.symm.injective h
-  · let W := P.val.range.map (e.toLinearEquiv : E →ₗ[𝕜] EuclideanSpace 𝕜 (Fin N))
-    let L := (WithLp.linearEquiv 2 𝕜 (Fin N → 𝕜)).symm
-    have hS : finrank 𝕜 (W.comap L.toLinearMap) = k := by
-      rw [Submodule.comap_equiv_eq_map_symm, L.symm.finrank_map_eq,
-        e.toLinearEquiv.finrank_map_eq, finrank_range P.property]
-    let S : finiteGrassmannian 𝕜 k N := ⟨W.comap L.toLinearMap, hS⟩
-    have hSW : S.toEuclidean = W := by
-      ext x
-      simp [S, L]
+  · obtain ⟨S, hSW⟩ := finiteGrassmannian.exists_toEuclidean_eq
+      (U := P.val.range.map (e.toLinearEquiv : E →ₗ[𝕜] EuclideanSpace 𝕜 (Fin N)))
+      (by rw [e.toLinearEquiv.finrank_map_eq, finrank_range P.property])
     refine ⟨S, Subtype.ext <| ContinuousLinearMap.IsStarProjection.ext
       (conj_starProjection_toEuclidean_mem e S).1 P.property.1 ?_⟩
     dsimp only

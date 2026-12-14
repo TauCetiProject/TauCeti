@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Nat.ModEq
+public import Mathlib.Data.Set.Card
 import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.Order.Filter.AtTopBot.ModEq
+import Mathlib.Order.Filter.Cofinite
 import Mathlib.Tactic.Ring
 
 /-!
@@ -36,6 +39,8 @@ of its residues `h % p` has fewer than `p` elements.
   even `q`, the class `q / 2 - 1` is reduced exactly when `4 ∣ q`.
 * `Nat.modEq_sub_one_iff_dvd_add_one`: for `M > 0`, `n ≡ M - 1 (mod M)` if and only if
   `M ∣ n + 1`.
+* `Nat.eq_and_eq_of_modEq_of_add_modEq`: for `j < gcd(r, r')` and `k < lcm(r, r')`, the residue
+  pairs `(k mod r, (k + j) mod r')` are pairwise distinct.
 * `Nat.not_dvd_sub_one_of_dvd_add_one`: a number `t > 2` dividing `q + 1` does not divide
   `q - 1`.
 * `Nat.sub_one_modEq_sub_one_iff_dvd`: for positive `n` and `m`, `n - 1 ≡ m - 1 (mod m)` if and
@@ -43,6 +48,10 @@ of its residues `h % p` has fewer than `p` elements.
 * `Nat.exists_forall_not_modEq_iff_card_image_mod_lt`: for `p > 0`, a finite set of natural
   numbers misses a residue class modulo `p` exactly when its residues modulo `p` number fewer
   than `p`.
+* `Set.Finite.encard_biUnion_natModEq_le`: if a union of residue classes is a finite set, it has
+  at most as many elements as representative-modulus pairs indexing it.
+* `Nat.pow_mod_four_eq_one_iff_even`: for `p ≡ 3 (mod 4)`, `p ^ f ≡ 1 (mod 4)` if and only if `f`
+  is even.
 * `TauCeti.sq_sub_one_eq_four_mul_of_mod_four_eq_three`: for `q ≡ 3 (mod 4)`, factor `q² - 1`
   with the factor `4` made explicit.
 -/
@@ -197,7 +206,41 @@ theorem exists_forall_not_modEq_iff_card_image_mod_lt {p : ℕ} (hp : 0 < p) (H 
     rw [← mod_eq_of_lt (Finset.mem_range.1 ha)]
     exact hmod
 
+/-- Let `g = gcd(r, r')` and `m = lcm(r, r')`. For `j, j' < g` and `k, k' < m`, if
+`k ≡ k' (mod r)` and `k + j ≡ k' + j' (mod r')` then `j = j'` and `k = k'`. So the `g * m = r * r'`
+pairs `(k mod r, (k + j) mod r')` are pairwise distinct, and hence exhaust all pairs of residues. -/
+theorem eq_and_eq_of_modEq_of_add_modEq {r r' j j' k k' : ℕ} (hj : j < r.gcd r')
+    (hj' : j' < r.gcd r') (hk : k < r.lcm r') (hk' : k' < r.lcm r') (h : k ≡ k' [MOD r])
+    (h' : k + j ≡ k' + j' [MOD r']) : j = j' ∧ k = k' := by
+  have hjj' : j = j' := ((h.of_dvd (gcd_dvd_left r r')).add_left_cancel
+    (h'.of_dvd (gcd_dvd_right r r'))).eq_of_lt_of_lt hj hj'
+  subst hjj'
+  exact ⟨rfl, (modEq_and_modEq_iff_modEq_lcm.1 ⟨h, h'.add_right_cancel' j⟩).eq_of_lt_of_lt hk hk'⟩
+
+/-- For `p ≡ 3 (mod 4)`, `p ^ f ≡ 1 (mod 4)` holds exactly when `f` is even. -/
+theorem pow_mod_four_eq_one_iff_even {p f : ℕ} (hp : p % 4 = 3) : p ^ f % 4 = 1 ↔ Even f := by
+  rw [Nat.pow_mod, hp]
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' f <;>
+    simp [pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]
+
 end Nat
+
+namespace Set
+
+/-- If a union of natural-number residue classes is a finite set, it has at most as many elements
+as representative-modulus pairs indexing it. -/
+theorem Finite.encard_biUnion_natModEq_le {s : Set (ℕ × ℕ)}
+    (hfin : (⋃ p ∈ s, {n : ℕ | n ≡ p.1 [MOD p.2]}).Finite) :
+    (⋃ p ∈ s, {n : ℕ | n ≡ p.1 [MOD p.2]}).encard ≤ s.encard := by
+  have hzero (p : ℕ × ℕ) (hp : p ∈ s) : p.2 = 0 := by
+    by_contra hmod
+    exact Nat.frequently_atTop_iff_infinite.mp (Nat.frequently_modEq hmod p.1)
+      (hfin.subset fun _ hn ↦ mem_biUnion hp hn)
+  have hsub : (⋃ p ∈ s, {n : ℕ | n ≡ p.1 [MOD p.2]}) ⊆ Prod.fst '' s :=
+    iUnion₂_subset fun p hp n hn ↦ ⟨p, hp, (Nat.modEq_zero_iff.mp ((hzero p hp) ▸ hn)).symm⟩
+  exact (encard_le_encard hsub).trans (encard_image_le _ _)
+
+end Set
 
 namespace TauCeti
 

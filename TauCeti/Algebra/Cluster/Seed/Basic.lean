@@ -98,6 +98,61 @@ theorem weights_apply (s : Seed c row u B) (k : K) :
   simpa [formMatrix_def] using
     Matrix.isColumnCompatible_iff.mp s.compatibility k (row k)
 
+/-- The exchange degree times the pairing against the divided column is the compatibility weight
+times the mutable coordinate of the argument. -/
+theorem degree_mul_form_dividedColumnVector (s : Seed c row u B) (k : K) (a : I →₀ ℤ) :
+    (s.state.polynomial k).degree * s.form (s.state.dividedColumnVector k) a =
+      s.weights k * a (row k) := by
+  have hb (i : I) :
+      (s.state.polynomial k).degree * s.form (s.state.dividedColumnVector k)
+        (Finsupp.single i 1) = if i = row k then s.weights k else 0 := by
+    have hsum : s.form (s.state.dividedColumnVector k) (Finsupp.single i 1) =
+        ∑ j, s.state.dividedColumn k j * s.form (Finsupp.single j 1) (Finsupp.single i 1) := by
+      conv_lhs => rw [← Finsupp.univ_sum_single (s.state.dividedColumnVector k)]
+      simp only [map_sum, LinearMap.sum_apply]
+      apply Finset.sum_congr rfl
+      intro j _
+      rw [← Finsupp.smul_single_one, map_smul, LinearMap.smul_apply, smul_eq_mul,
+        ExchangeData.dividedColumnVector_apply]
+    rw [hsum, Finset.mul_sum]
+    simp only [← mul_assoc, s.state.mul_dividedColumn, ← s.formMatrix_apply]
+    have hc := Matrix.isColumnCompatible_iff.mp s.compatibility k i
+    simpa only [← s.formMatrix_def, eq_comm (a := row k)] using hc
+  conv_lhs => rw [← Finsupp.univ_sum_single a]
+  rw [map_sum, Finset.mul_sum]
+  calc
+    _ = ∑ i, a i * (if i = row k then s.weights k else 0) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [← Finsupp.smul_single_one, map_smul, smul_eq_mul, mul_left_comm, hb]
+    _ = _ := by simp [mul_ite, mul_comm]
+
+/-- The divided column pairs to zero with every exponent supported away from the mutated row. -/
+theorem form_dividedColumnVector_eq_zero (s : Seed c row u B) (k : K) {a : I →₀ ℤ}
+    (ha : a (row k) = 0) : s.form (s.state.dividedColumnVector k) a = 0 := by
+  apply mul_left_cancel₀ (s.state.degree_ne_zero_int k)
+  simp [s.degree_mul_form_dividedColumnVector, ha]
+
+/-- The pairing of the divided column with the mutable basis vector. This is the compatibility
+weight divided by the exchange degree and controls the shift of the exchange polynomial. -/
+noncomputable def dividedColumnWeight (s : Seed c row u B) (k : K) : ℤ :=
+  s.form (s.state.dividedColumnVector k) (Finsupp.single (row k) 1)
+
+/-- The shift weight is the value of the form on the divided column and the mutable basis vector. -/
+theorem dividedColumnWeight_def (s : Seed c row u B) (k : K) :
+    s.dividedColumnWeight k = s.form (s.state.dividedColumnVector k) (Finsupp.single (row k) 1) :=
+  (rfl)
+
+/-- The compatibility weight is the exchange degree times the shift weight. -/
+theorem degree_mul_dividedColumnWeight (s : Seed c row u B) (k : K) :
+    (s.state.polynomial k).degree * s.dividedColumnWeight k = s.weights k := by
+  simp [dividedColumnWeight_def, degree_mul_form_dividedColumnVector]
+
+/-- Every exchange degree divides its compatibility weight, even for zero weights. -/
+theorem degree_dvd_weights (s : Seed c row u B) (k : K) :
+    ((s.state.polynomial k).degree : ℤ) ∣ s.weights k :=
+  ⟨s.dividedColumnWeight k, (s.degree_mul_dividedColumnWeight k).symm⟩
+
 private theorem weights_eq_of_state_eq_of_form_eq {s t : Seed c row u B}
     (hstate : s.state = t.state) (hform : s.form = t.form) : s.weights = t.weights := by
   funext k
@@ -147,6 +202,14 @@ theorem exchangeElement_def (s : Seed c row u B) (k : K) :
           (s.chart.monomial (s.state.exchangeExponent k l) : B) :=
   (rfl)
 
+/-- A binary exchange is the sum of its two normalized endpoint monomials. -/
+theorem exchangeElement_of_binary (s : Seed c row u B) (k : K)
+    (hk : s.state.polynomial k = ExchangePolynomial.binary) :
+    s.exchangeElement k = (s.chart.monomial (s.state.exchangeExponent k 0) : B) +
+      (s.chart.monomial (s.state.exchangeExponent k 1) : B) := by
+  rw [exchangeElement_def]
+  simp [hk, Finset.sum_range_succ]
+
 /-- The exchange element is the evaluation of its formal based-torus sum. -/
 theorem exchangeElement_eq_eval (s : Seed c row u B) (k : K) :
     s.exchangeElement k = s.chart.eval
@@ -154,6 +217,12 @@ theorem exchangeElement_eq_eval (s : Seed c row u B) (k : K) :
         c.toScalar ((s.state.polynomial k).coeff l) •
           QuantumTorus.monomial u s.form (s.state.exchangeExponent k l)) := by
   simp [exchangeElement]
+
+/-- The exchange element belongs to the range of its chart evaluation map. -/
+theorem exchangeElement_mem_range (s : Seed c row u B) (k : K) :
+    s.exchangeElement k ∈ s.chart.eval.range := by
+  rw [exchangeElement_eq_eval]
+  exact AlgHom.mem_range_self _ _
 
 /-- Distinct exchange exponents prevent cancellation when the extended column is nonzero. -/
 theorem exchangeElement_ne_zero_of_matrix_ne_zero [Nontrivial R] (s : Seed c row u B)
@@ -183,6 +252,24 @@ theorem exchangeElement_of_column_eq_zero (s : Seed c row u B) {k : K}
   rw [← Finset.sum_smul]
   rw [s.state.valueAtOne_def]
 
+section Semifield
+
+variable {F : Type*} [Semifield F] [Subsingleton (AddUnits F)] [Algebra R F]
+
+/-- Every exchange element in a zero-sum-free semifield is a unit. This also covers zero
+columns, because the constant coefficient gives a nonzero summand. -/
+theorem isUnit_exchangeElement_of_subsingleton_addUnits (s : Seed c row u F) (k : K) :
+    IsUnit (s.exchangeElement k) := by
+  rw [isUnit_iff_ne_zero, exchangeElement_def]
+  intro h
+  have hzero := (Finset.sum_eq_zero_iff.mp h) 0 (Finset.mem_range.mpr (Nat.zero_lt_succ _))
+  have hu := (s.state.polynomial k).isUnit_coeff_zero.map
+    ((algebraMap R F).toMonoidHom.comp c.toScalar.toMonoidHom)
+  exact (hu.mul (s.chart.monomial (s.state.exchangeExponent k 0)).isUnit).ne_zero <| by
+    simpa [Algebra.smul_def] using hzero
+
+end Semifield
+
 /-- Transport a seed through an injective map of ambient algebras. -/
 noncomputable def map (s : Seed c row u B) (f : B →ₐ[R] C)
     (hf : Function.Injective f) :
@@ -203,6 +290,15 @@ theorem map_state (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Inject
 theorem map_form (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f) :
     (s.map f hf).form = s.form := (rfl)
 
+/-- Evaluating a polynomial in the transported seed applies the ambient map to its evaluation
+in the original seed. -/
+theorem eval_map (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f)
+    (p : QuantumTorus R (I →₀ ℤ) u s.form) :
+    (s.map f hf).chart.eval ((s.map_form f hf).symm ▸ p) = f (s.chart.eval p) := by
+  -- The definition of the mapped seed keeps the form and takes the mapped based chart.
+  change (s.chart.map f hf).eval p = _
+  rw [BasedChart.eval_map, AlgHom.comp_apply]
+
 @[simp]
 theorem map_weights (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f) :
     (s.map f hf).weights = s.weights := (rfl)
@@ -218,6 +314,15 @@ theorem map_monomial (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Inj
 theorem exchangeElement_map (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f)
     (k : K) : (s.map f hf).exchangeElement k = f (s.exchangeElement k) := by
   simp [exchangeElement]
+
+/-- An injective ambient algebra map distinguishes seeds. -/
+theorem map_injective (f : B →ₐ[R] C) (hf : Function.Injective f) :
+    Function.Injective (fun s : Seed c row u B ↦ s.map f hf) := by
+  intro s t h
+  refine Seed.ext (by simpa using congrArg Seed.state h) (by simpa using congrArg Seed.form h)
+    fun a ↦ ?_
+  apply Units.map_injective (f := (f : B →* C)) hf
+  simpa only [map_monomial] using congrArg (fun v : Seed c row u C ↦ v.chart.monomial a) h
 
 @[simp]
 theorem map_id (s : Seed c row u B) : s.map (AlgHom.id R B) Function.injective_id = s := by

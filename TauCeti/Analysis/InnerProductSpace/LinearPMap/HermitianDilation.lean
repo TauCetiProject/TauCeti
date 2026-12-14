@@ -61,10 +61,13 @@ For bounded operators between finite-dimensional spaces the same block matrix is
   grading `Γ = 1 ⊕ -1`, so it exchanges the even summand `E` and the odd summand `F`;
   `LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero`: so `Γ` only connects eigenvectors of
   `D_T` with opposite eigenvalues.
-* `LinearPMap.finrank_ker_hermitianDilation_inf_eigenspace_one`,
-  `LinearPMap.finrank_ker_hermitianDilation_inf_eigenspace_neg_one`: the even and odd parts of
-  `ker D_T` have the dimensions of `ker T` and `ker T†`, so their difference is the index of `T`
-  when `T` has closed range.
+* `LinearPMap.kerHermitianDilationEvenEquiv`, `LinearPMap.kerHermitianDilationOddEquiv`: the even
+  and odd parts of `ker D_T` are `ker T` and `ker T†`, so these are finite-dimensional when
+  `ker D_T` is (`LinearPMap.finiteDimensional_ker_of_hermitianDilation`,
+  `LinearPMap.finiteDimensional_ker_adjoint_of_hermitianDilation`);
+  `LinearPMap.finrank_ker_hermitianDilation_inf_eigenspace_one` and
+  `LinearPMap.finrank_ker_hermitianDilation_inf_eigenspace_neg_one`: so the difference of their
+  dimensions is the index of `T` when `T` has closed range.
 
 The self-adjointness uses `T†† = T` for closed densely defined `T`
 (`LinearPMap.adjoint_adjoint`).
@@ -409,37 +412,95 @@ theorem eq_neg_of_inner_withLpProdMap_id_neg_ne_zero (hT : Dense (T.domain : Set
 variable (T)
 
 omit [CompleteSpace F] in
-/-- **The even part of the kernel of the Hermitian dilation** is `ker T`: the vectors `(x, 0)` of
-`ker D_T = ker T × ker T†` are those fixed by the grading `Γ = 1 ⊕ -1`. -/
+/-- **The even part of the kernel of the Hermitian dilation** is `ker T`: `x ↦ (x, 0)` identifies
+`ker T` with the vectors of `ker D_T = ker T × ker T†` fixed by the grading `Γ = 1 ⊕ -1`
+(`LinearPMap.coe_kerHermitianDilationEvenEquiv_apply`). -/
+def kerHermitianDilationEvenEquiv :
+    T.ker ≃ₗ[𝕜] ↥(T.hermitianDilation.ker ⊓ Module.End.eigenspace
+      ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
+        Module.End 𝕜 (WithLp 2 (E × F))) 1) :=
+  (Submodule.equivMapOfInjective (WithLp.inlL2 𝕜 E F : E →ₗ[𝕜] WithLp 2 (E × F))
+      -- The ascription keeps the injectivity proof stated as `Function.Injective`; without it the
+      -- proof is abstracted at its unfolded type and `Submodule.coe_equivMapOfInjective_apply`
+      -- no longer rewrites in the apply lemma below.
+      (show Function.Injective (WithLp.inlL2 𝕜 E F : E →ₗ[𝕜] WithLp 2 (E × F)) from
+        fun x y h ↦ by simpa using congrArg WithLp.fst h) T.ker).trans
+    (LinearEquiv.ofEq _ _ (by
+      have hcomap :
+          T.hermitianDilation.ker.comap (WithLp.inlL2 𝕜 E F : E →ₗ[𝕜] WithLp 2 (E × F)) =
+            T.ker := by
+        ext x
+        simp [mem_ker_hermitianDilation]
+      rw [ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_one, inf_comm,
+        ← Submodule.map_comap_eq, hcomap]))
+
+omit [CompleteSpace F] in
+/-- `LinearPMap.kerHermitianDilationEvenEquiv` sends `x ∈ ker T` to `(x, 0)`. -/
+@[simp]
+theorem coe_kerHermitianDilationEvenEquiv_apply (x : T.ker) :
+    (T.kerHermitianDilationEvenEquiv x : WithLp 2 (E × F)) = WithLp.toLp 2 ((x : E), 0) := by
+  rw [kerHermitianDilationEvenEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    Submodule.coe_equivMapOfInjective_apply]
+  simp
+
+omit [CompleteSpace F] in
+/-- **The odd part of the kernel of the Hermitian dilation** is `ker T†`: `y ↦ (0, y)` identifies
+`ker T†` with the vectors of `ker D_T = ker T × ker T†` negated by the grading `Γ = 1 ⊕ -1`
+(`LinearPMap.coe_kerHermitianDilationOddEquiv_apply`). -/
+def kerHermitianDilationOddEquiv :
+    T†.ker ≃ₗ[𝕜] ↥(T.hermitianDilation.ker ⊓ Module.End.eigenspace
+      ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
+        Module.End 𝕜 (WithLp 2 (E × F))) (-1)) :=
+  (Submodule.equivMapOfInjective (WithLp.inrL2 𝕜 E F : F →ₗ[𝕜] WithLp 2 (E × F))
+      -- Ascribed for the apply lemma, as in `kerHermitianDilationEvenEquiv`.
+      (show Function.Injective (WithLp.inrL2 𝕜 E F : F →ₗ[𝕜] WithLp 2 (E × F)) from
+        fun x y h ↦ by simpa using congrArg WithLp.snd h) T†.ker).trans
+    (LinearEquiv.ofEq _ _ (by
+      have hcomap :
+          T.hermitianDilation.ker.comap (WithLp.inrL2 𝕜 E F : F →ₗ[𝕜] WithLp 2 (E × F)) =
+            T†.ker := by
+        ext y
+        simp [mem_ker_hermitianDilation]
+      rw [ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_neg_one, inf_comm,
+        ← Submodule.map_comap_eq, hcomap]))
+
+omit [CompleteSpace F] in
+/-- `LinearPMap.kerHermitianDilationOddEquiv` sends `y ∈ ker T†` to `(0, y)`. -/
+@[simp]
+theorem coe_kerHermitianDilationOddEquiv_apply (y : T†.ker) :
+    (T.kerHermitianDilationOddEquiv y : WithLp 2 (E × F)) = WithLp.toLp 2 (0, (y : F)) := by
+  rw [kerHermitianDilationOddEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    Submodule.coe_equivMapOfInjective_apply]
+  simp
+
+omit [CompleteSpace F] in
+/-- `ker T` is finite-dimensional when the kernel of the Hermitian dilation is. -/
+theorem finiteDimensional_ker_of_hermitianDilation [FiniteDimensional 𝕜 T.hermitianDilation.ker] :
+    FiniteDimensional 𝕜 T.ker :=
+  T.kerHermitianDilationEvenEquiv.symm.finiteDimensional
+
+omit [CompleteSpace F] in
+/-- `ker T†` is finite-dimensional when the kernel of the Hermitian dilation is. -/
+theorem finiteDimensional_ker_adjoint_of_hermitianDilation
+    [FiniteDimensional 𝕜 T.hermitianDilation.ker] : FiniteDimensional 𝕜 T†.ker :=
+  T.kerHermitianDilationOddEquiv.symm.finiteDimensional
+
+omit [CompleteSpace F] in
+/-- The even part of the kernel of the Hermitian dilation has the dimension of `ker T`. -/
 theorem finrank_ker_hermitianDilation_inf_eigenspace_one :
     Module.finrank 𝕜 ↥(T.hermitianDilation.ker ⊓ Module.End.eigenspace
         ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
           Module.End 𝕜 (WithLp 2 (E × F))) 1) =
-      Module.finrank 𝕜 T.ker := by
-  have hcomap : T.hermitianDilation.ker.comap (WithLp.inlL2 𝕜 E F : E →ₗ[𝕜] WithLp 2 (E × F)) =
-      T.ker := by
-    ext x
-    simp [mem_ker_hermitianDilation]
-  rw [ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_one, inf_comm,
-    ← Submodule.map_comap_eq, hcomap]
-  exact (Submodule.equivMapOfInjective _
-    (fun x y h ↦ by simpa using congrArg WithLp.fst h) _).finrank_eq.symm
+      Module.finrank 𝕜 T.ker :=
+  T.kerHermitianDilationEvenEquiv.finrank_eq.symm
 
 omit [CompleteSpace F] in
-/-- **The odd part of the kernel of the Hermitian dilation** is `ker T†`: the vectors `(0, y)` of
-`ker D_T = ker T × ker T†` are those negated by the grading `Γ = 1 ⊕ -1`. -/
+/-- The odd part of the kernel of the Hermitian dilation has the dimension of `ker T†`. -/
 theorem finrank_ker_hermitianDilation_inf_eigenspace_neg_one :
     Module.finrank 𝕜 ↥(T.hermitianDilation.ker ⊓ Module.End.eigenspace
         ((ContinuousLinearMap.id 𝕜 E).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 F) :
           Module.End 𝕜 (WithLp 2 (E × F))) (-1)) =
-      Module.finrank 𝕜 T†.ker := by
-  have hcomap : T.hermitianDilation.ker.comap (WithLp.inrL2 𝕜 E F : F →ₗ[𝕜] WithLp 2 (E × F)) =
-      T†.ker := by
-    ext y
-    simp [mem_ker_hermitianDilation]
-  rw [ContinuousLinearMap.eigenspace_withLpProdMap_id_neg_neg_one, inf_comm,
-    ← Submodule.map_comap_eq, hcomap]
-  exact (Submodule.equivMapOfInjective _
-    (fun x y h ↦ by simpa using congrArg WithLp.snd h) _).finrank_eq.symm
+      Module.finrank 𝕜 T†.ker :=
+  T.kerHermitianDilationOddEquiv.finrank_eq.symm
 
 end LinearPMap
