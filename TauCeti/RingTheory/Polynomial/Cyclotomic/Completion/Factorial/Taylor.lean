@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Series
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
 # Root values and Taylor coefficients of factorial series
@@ -38,11 +40,15 @@ element `F = ∑ P_n` takes the values `F(1) = 1` and `F(-1) = 3` in every ring.
   `Φ_n ^ k ∣ P_N`, and the `_of_le` forms any longer truncation.
 * `TauCeti.CycloCompletion.evalRoot_one_kontsevich`,
   `TauCeti.CycloCompletion.evalRoot_neg_one_kontsevich`: `F(1) = 1` and `F(-1) = 3`.
-* `TauCeti.CycloCompletion.evalRoot_kontsevich_eq_aeval`,
-  `TauCeti.CycloCompletion.coeff_taylorAt_kontsevich_eq_taylor`: over `ℤ`, the value of `F` at a
-  root of `Φ_n` is `r(ζ)` when `P_0 + ⋯ + P_{n-1} = r + c Φ_n`, and the Taylor coefficient of `F`
-  at an integer root of `Φ_n` is that of the Taylor shift of the truncation `P_0 + ⋯ + P_{N-1}`
-  for `N ≥ n (k + 1)`.
+* `TauCeti.CycloCompletion.evalRoot_factorialSeries_eq_aeval`: if `Φ_n ∣ P_N` and
+  `∑_{m < N} b_m P_m = r + c Φ_n`, the value at a root of `Φ_n` is `r(ζ)`; and
+  `TauCeti.CycloCompletion.evalRoot_three_kontsevich`, `evalRoot_five_kontsevich`,
+  `evalRoot_six_kontsevich`: the values of `F` at the roots of `Φ_3`, `Φ_5` and `Φ_6`.
+* `TauCeti.CycloCompletion.coeff_taylorAt_factorialSeries_eq_coeff_taylor_of_le`: the Taylor
+  coefficient at a root of `Φ_n` is that of the Taylor shift of the truncation for `N ≥ n (k + 1)`;
+  and `TauCeti.CycloCompletion.coeff_two_taylorAt_one_kontsevich`,
+  `coeff_three_taylorAt_one_kontsevich`, `coeff_four_taylorAt_one_kontsevich`: the coefficients
+  `2`, `-5` and `15` of `X ^ 2`, `X ^ 3` and `X ^ 4` in the Taylor expansion of `F` at `1`.
 
 ## References
 
@@ -92,6 +98,19 @@ theorem evalRoot_factorialSeries [Semiring B] [Algebra R B] (hn : 0 < n) (ζ : B
       ∑ m ∈ range n, aeval ζ (b m) * aeval ζ (factorialPoly R m) :=
   evalRoot_factorialSeries_of_le hn ζ hζ b le_rfl
 
+/-- **Values of factorial series from a polynomial identity.** At a root `ζ` of `Φ_n`, if
+`Φ_n ∣ P_N` and the truncation `∑_{m < N} b_m P_m` is `r` plus a multiple of `Φ_n`, then the
+factorial series `∑ b_m P_m` takes the value `r(ζ)`. -/
+theorem evalRoot_factorialSeries_eq_aeval [Semiring B] [Algebra R B] (hn : 0 < n) (ζ : B)
+    (hζ : aeval ζ (cyclotomic n R) = 0) (b : ℕ → R[X]) {N : ℕ}
+    (hN : cyclotomic n R ∣ factorialPoly R N) {r c : R[X]}
+    (h : ∑ m ∈ range N, b m * factorialPoly R m = r + c * cyclotomic n R) :
+    evalRoot (S := {m | 0 < m}) hn ζ hζ (factorialSeries b) = aeval ζ r := by
+  rw [evalRoot_factorialSeries_of_dvd hn ζ hζ b hN]
+  simp only [← map_mul, ← map_sum]
+  rw [h]
+  simp only [map_add, map_mul, hζ, mul_zero, add_zero]
+
 /-- **Kontsevich's element at `1`.** `F(1) = 1` at the root `1` of `Φ_1`, in every ring: the sum
 has the single term `P_0 = 1`. -/
 theorem evalRoot_one_kontsevich [Semiring B] [Algebra R B] :
@@ -108,17 +127,51 @@ theorem evalRoot_neg_one_kontsevich [Ring B] [Algebra R B] :
   rw [kontsevich_def, evalRoot_factorialSeries]
   norm_num [sum_range_succ]
 
-/-- Root values of Kontsevich's element from a finite polynomial identity: if the first `n` terms
-`P_0 + ⋯ + P_{n-1}` are `r` plus a multiple of `Φ_n` over `ℤ`, then `F(ζ) = r(ζ)` at every root `ζ`
-of `Φ_n` in any ring. -/
-theorem evalRoot_kontsevich_eq_aeval [Ring B] (hn : 0 < n) (ζ : B)
-    (hζ : aeval ζ (cyclotomic n ℤ) = 0) {r c : ℤ[X]}
-    (h : ∑ m ∈ range n, factorialPoly ℤ m = r + c * cyclotomic n ℤ) :
-    evalRoot (S := {m | 0 < m}) hn ζ hζ (kontsevich ℤ) = aeval ζ r := by
-  rw [kontsevich_def, evalRoot_factorialSeries]
-  simp only [map_one, one_mul]
-  rw [← map_sum, h]
-  simp only [map_add, map_mul, hζ, mul_zero, add_zero]
+/-- **Kontsevich's element at the roots of `Φ_3`.** `F(ζ) = 5 - ζ` at every root `ζ` of `Φ_3` in
+any ring: over `ℤ`, `P_0 + P_1 + P_2 = 5 - q + (q - 2) Φ_3`. -/
+theorem evalRoot_three_kontsevich [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 3 ℤ) = 0) :
+    evalRoot (S := {m | 0 < m}) (n := 3) (by simp) ζ hζ (kontsevich ℤ) = 5 - ζ := by
+  have hd : cyclotomic 3 ℤ ∣ factorialPoly ℤ 3 := by
+    simpa only [pow_one] using cyclotomic_pow_dvd_factorialPoly (R := ℤ) (d := 3) (k := 1)
+      (N := 3) (by norm_num)
+  have h : ∑ m ∈ range 3, 1 * factorialPoly ℤ m = 5 - X + (X - 2) * cyclotomic 3 ℤ := by
+    simp only [one_mul, sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero,
+      cyclotomic_three]
+    ring
+  rw [kontsevich_def, evalRoot_factorialSeries_eq_aeval (by simp) ζ hζ _ hd h]
+  simp [map_ofNat]
+
+/-- **Kontsevich's element at the roots of `Φ_5`.** `F(ζ) = 9 - 5ζ - 3ζ²` at every root `ζ` of
+`Φ_5` in any ring: over `ℤ`, `P_0 + ⋯ + P_4 = 9 - 5q - 3q² + (q⁶ - 2q⁵ + q³ - q² + 5q - 4) Φ_5`. -/
+theorem evalRoot_five_kontsevich [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 5 ℤ) = 0) :
+    evalRoot (S := {m | 0 < m}) (n := 5) (by simp) ζ hζ (kontsevich ℤ) =
+      9 - 5 * ζ - 3 * ζ ^ 2 := by
+  have hd : cyclotomic 5 ℤ ∣ factorialPoly ℤ 5 := by
+    simpa only [pow_one] using cyclotomic_pow_dvd_factorialPoly (R := ℤ) (d := 5) (k := 1)
+      (N := 5) (by norm_num)
+  have h : ∑ m ∈ range 5, 1 * factorialPoly ℤ m = 9 - 5 * X - 3 * X ^ 2 +
+      (X ^ 6 - 2 * X ^ 5 + X ^ 3 - X ^ 2 + 5 * X - 4) * cyclotomic 5 ℤ := by
+    simp only [one_mul, sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero,
+      cyclotomic_five]
+    ring
+  rw [kontsevich_def, evalRoot_factorialSeries_eq_aeval (by simp) ζ hζ _ hd h]
+  simp [map_ofNat]
+
+/-- **Kontsevich's element at the roots of `Φ_6`.** `F(ζ) = 17 - 13ζ` at every root `ζ` of `Φ_6` in
+any ring: over `ℤ`, `P_0 + ⋯ + P_5` is `17 - 13q` modulo `Φ_6 = q² - q + 1`. -/
+theorem evalRoot_six_kontsevich [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 6 ℤ) = 0) :
+    evalRoot (S := {m | 0 < m}) (n := 6) (by simp) ζ hζ (kontsevich ℤ) = 17 - 13 * ζ := by
+  have hd : cyclotomic 6 ℤ ∣ factorialPoly ℤ 6 := by
+    simpa only [pow_one] using cyclotomic_pow_dvd_factorialPoly (R := ℤ) (d := 6) (k := 1)
+      (N := 6) (by norm_num)
+  have h : ∑ m ∈ range 6, 1 * factorialPoly ℤ m = 17 - 13 * X +
+      (-X ^ 13 + 2 * X ^ 11 + 2 * X ^ 10 - 2 * X ^ 8 - 4 * X ^ 7 - 4 * X ^ 6 + X ^ 5 +
+        5 * X ^ 4 + 8 * X ^ 3 + 4 * X ^ 2 - 3 * X - 11) * cyclotomic 6 ℤ := by
+    simp only [one_mul, sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero,
+      cyclotomic_six]
+    ring
+  rw [kontsevich_def, evalRoot_factorialSeries_eq_aeval (by simp) ζ hζ _ hd h]
+  simp [map_ofNat]
 
 section Taylor
 
@@ -182,14 +235,58 @@ theorem trunc_taylorAt_factorialSeries (hn : 0 < n) (ζ : B)
         (taylor ζ ((∑ m ∈ range (n * k), b m * factorialPoly R m).map (algebraMap R B)) : B⟦X⟧) :=
   trunc_taylorAt_factorialSeries_of_le hn ζ hζ b le_rfl
 
-/-- Taylor coefficients of Kontsevich's element at an integer root of `Φ_n`: the `k`th coefficient
-is that of the Taylor shift of the truncation `P_0 + ⋯ + P_{N-1}`, for every `N ≥ n (k + 1)`. -/
-theorem coeff_taylorAt_kontsevich_eq_taylor (hn : 0 < n) (a : ℤ)
-    (ha : aeval a (cyclotomic n ℤ) = 0) {k N : ℕ} (hN : n * (k + 1) ≤ N) :
-    PowerSeries.coeff k (taylorAt (S := {m | 0 < m}) hn a ha (kontsevich ℤ)) =
-      (taylor a (∑ m ∈ range N, 1 * factorialPoly ℤ m)).coeff k := by
-  rw [kontsevich_def, coeff_taylorAt_factorialSeries_of_le hn a ha _ hN, taylor_coeff,
-    coe_aeval_eq_eval]
+/-- At a root `ζ` of `Φ_n`, the `k`th Taylor coefficient of the factorial series `∑ b_m P_m` is the
+`k`th coefficient of the Taylor shift at `ζ` of the truncation `∑_{m < N} b_m P_m`, for every
+`N ≥ n (k + 1)`. -/
+theorem coeff_taylorAt_factorialSeries_eq_coeff_taylor_of_le (hn : 0 < n) (ζ : B)
+    (hζ : aeval ζ (cyclotomic n R) = 0) (b : ℕ → R[X]) {k N : ℕ} (hN : n * (k + 1) ≤ N) :
+    PowerSeries.coeff k (taylorAt (S := {m | 0 < m}) hn ζ hζ (factorialSeries b)) =
+      (taylor ζ ((∑ m ∈ range N, b m * factorialPoly R m).map (algebraMap R B))).coeff k := by
+  rw [coeff_taylorAt_factorialSeries_of_le hn ζ hζ b hN, taylor_coeff, hasseDeriv_map,
+    eval_map_algebraMap]
+
+/-- The shift at `1` of the truncation `P_0 + ⋯ + P_4` of Kontsevich's element, over `ℤ`. -/
+private theorem taylor_one_sum_range_five :
+    taylor (1 : ℤ) ((∑ m ∈ range 5, (1 : ℤ[X]) * factorialPoly ℤ m).map (algebraMap ℤ ℤ)) =
+      1 - X + 2 * X ^ 2 - 5 * X ^ 3 + 15 * X ^ 4 +
+        X ^ 5 * (X ^ 5 + 9 * X ^ 4 + 35 * X ^ 3 + 76 * X ^ 2 + 97 * X + 67) := by
+  simp only [Algebra.algebraMap_self, Polynomial.map_id, one_mul, sum_range_succ, sum_range_zero,
+    factorialPoly_succ, factorialPoly_zero, zero_add, map_add, map_sub, taylor_mul, taylor_one,
+    taylor_X_pow, C_1]
+  ring
+
+/-- **Taylor coefficients of Kontsevich's element at `1`.** The coefficient of `X ^ 2` is `2`: the
+Taylor expansion at `1` begins `1 - X + 2 X ^ 2 - 5 X ^ 3 + 15 X ^ 4`, whose coefficients in degrees
+`2` through `4` are the signed Fishburn numbers. The terms `P_m` with `m ≤ 4` give the coefficients
+up to degree `4`, as `P_0 + ⋯ + P_4` is the displayed polynomial plus `X ^ 5` times a polynomial
+at `q = X + 1`. -/
+theorem coeff_two_taylorAt_one_kontsevich :
+    PowerSeries.coeff 2
+      (taylorAt (S := {m | 0 < m}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ)) = 2 := by
+  rw [kontsevich_def, coeff_taylorAt_factorialSeries_eq_coeff_taylor_of_le (N := 5) (by simp) 1
+    (by simp) _ (by norm_num)]
+  simp only [taylor_one_sum_range_five]
+  simp [coeff_X, coeff_one, coeff_X_pow, coeff_X_pow_mul']
+
+/-- The coefficient of `X ^ 3` in the Taylor expansion of Kontsevich's element at `1` is `-5`;
+see `TauCeti.CycloCompletion.coeff_two_taylorAt_one_kontsevich`. -/
+theorem coeff_three_taylorAt_one_kontsevich :
+    PowerSeries.coeff 3
+      (taylorAt (S := {m | 0 < m}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ)) = -5 := by
+  rw [kontsevich_def, coeff_taylorAt_factorialSeries_eq_coeff_taylor_of_le (N := 5) (by simp) 1
+    (by simp) _ (by norm_num)]
+  simp only [taylor_one_sum_range_five]
+  simp [coeff_X, coeff_one, coeff_X_pow, coeff_X_pow_mul']
+
+/-- The coefficient of `X ^ 4` in the Taylor expansion of Kontsevich's element at `1` is `15`;
+see `TauCeti.CycloCompletion.coeff_two_taylorAt_one_kontsevich`. -/
+theorem coeff_four_taylorAt_one_kontsevich :
+    PowerSeries.coeff 4
+      (taylorAt (S := {m | 0 < m}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ)) = 15 := by
+  rw [kontsevich_def, coeff_taylorAt_factorialSeries_eq_coeff_taylor_of_le (N := 5) (by simp) 1
+    (by simp) _ (by norm_num)]
+  simp only [taylor_one_sum_range_five]
+  simp [coeff_X, coeff_one, coeff_X_pow, coeff_X_pow_mul']
 
 end Taylor
 
