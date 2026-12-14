@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import TauCeti.RingTheory.Jacobson.MulOpposite
 public import TauCeti.RingTheory.Jacobson.Semiperfect
 public import TauCeti.RingTheory.LocalRing.Residue
-import Mathlib.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 import TauCeti.RingTheory.Jacobson.Quotient
 
@@ -148,12 +148,9 @@ theorem jacobson_le_iff_isMaximal_of_isIntegral (R : Type u) {S : Type v} [CommR
     [Algebra R S] [IsSemilocalRing R] [Algebra.IsIntegral R S] (Q : Ideal S) [Q.IsPrime] :
     Ring.jacobson S ≤ Q ↔ Q.IsMaximal := by
   refine ⟨fun h ↦ ?_, fun h ↦ haveI := h; Ring.jacobson_le_of_isMaximal Q⟩
-  refine Ideal.isMaximal_of_isIntegral_of_isMaximal_under Q
-    ((jacobson_le_iff_isMaximal_of_isPrime R _).mp fun r hr ↦ h ?_)
-  -- Every maximal ideal of `S` lies over a maximal ideal of `R`, which contains `J(R)`.
-  rw [Ring.jacobson_eq_sInf_isMaximal, Submodule.mem_sInf]
-  intro (M : Ideal S) (hM : M.IsMaximal)
-  exact Ring.jacobson_le_of_isMaximal (M.under R) hr
+  exact Ideal.isMaximal_of_isIntegral_of_isMaximal_under Q
+    ((jacobson_le_iff_isMaximal_of_isPrime R _).mp fun r hr ↦
+      h (Ideal.map_le_ringJacobson_of_isIntegral le_rfl (Ideal.mem_map_of_mem _ hr)))
 
 /-- **A commutative ring is semilocal exactly when it has finitely many maximal ideals** (Lam,
 Proposition (20.2)), matching the convention `Finite (MaximalSpectrum R)` of commutative algebra

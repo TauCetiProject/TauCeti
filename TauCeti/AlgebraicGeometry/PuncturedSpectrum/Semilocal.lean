@@ -35,8 +35,9 @@ closed point, so this open is `TauCeti.IsLocalRing.puncturedSpectrum`.
 * `TauCeti.nonempty_jacobsonOpen_iff` and `TauCeti.jacobsonOpen_eq_bot_iff`: over a semilocal ring
   the open is nonempty exactly in positive Krull dimension, and for a nonzero ring it is empty
   exactly in Krull dimension zero.
-* `TauCeti.comap_jacobsonOpen`: for an integral algebra `S` over a semilocal ring `R`, for instance
-  a finite one, the open of `S` is the preimage of the open of `R`.
+* `TauCeti.preimage_comap_jacobsonOpen` and `TauCeti.preimage_jacobsonOpen`: for an integral
+  algebra `S` over a semilocal ring `R`, for instance a finite one, the open of `S` is the preimage
+  of the open of `R`.
 
 ## References
 
@@ -122,8 +123,11 @@ variable (R : Type u) [CommRing R] [IsSemilocalRing R]
 /-- For a semilocal ring, `jacobsonOpen R` is nonempty exactly when `R` has positive Krull
 dimension. -/
 theorem nonempty_jacobsonOpen_iff : Nonempty (jacobsonOpen R) ↔ 0 < ringKrullDim R := by
-  rw [← not_le, ← Nat.cast_zero, ← Ring.krullDimLE_iff, Ring.krullDimLE_zero_iff]
-  simp only [not_forall, exists_prop]
+  -- Krull dimension at most zero means that every prime is maximal.
+  have hdim : ringKrullDim R ≤ 0 ↔ ∀ I : Ideal R, I.IsPrime → I.IsMaximal :=
+    Ring.krullDimLE_iff.symm.trans Ring.krullDimLE_zero_iff
+  rw [← not_le, hdim]
+  push Not
   exact ⟨fun ⟨x, hx⟩ ↦ ⟨x.asIdeal, x.isPrime, (x.mem_jacobsonOpen_iff_not_isMaximal).mp hx⟩,
     fun ⟨I, hI, hmax⟩ ↦ ⟨⟨⟨I, hI⟩, (PrimeSpectrum.mem_jacobsonOpen_iff_not_isMaximal _).mpr hmax⟩⟩⟩
 
@@ -138,22 +142,31 @@ end Dimension
 
 section Integral
 
-variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] [Algebra R S] [IsSemilocalRing R]
-  [Algebra.IsIntegral R S]
+variable {R : Type u} [CommRing R] [IsSemilocalRing R]
 
 /-- For an integral algebra `S` over a semilocal ring `R`, the open `jacobsonOpen S` is the preimage
 of `jacobsonOpen R`: both consist of the nonmaximal primes. This applies to a finite algebra `S`,
 which is then itself semilocal (`TauCeti.finite_maximalSpectrum_of_isIntegral_of_quasiFinite`);
-`S` need not be semilocal here. -/
-theorem comap_jacobsonOpen :
-    TopologicalSpace.Opens.comap ⟨PrimeSpectrum.comap (algebraMap R S),
-      PrimeSpectrum.continuous_comap _⟩ (jacobsonOpen R) = jacobsonOpen S := by
+`S` need not be semilocal here. See `TauCeti.preimage_jacobsonOpen` for the form along
+`Spec.map`. -/
+theorem preimage_comap_jacobsonOpen {S : Type v} [CommRing S] [Algebra R S]
+    [Algebra.IsIntegral R S] :
+    PrimeSpectrum.comap (algebraMap R S) ⁻¹' jacobsonOpen R = jacobsonOpen S := by
   ext Q
-  rw [SetLike.mem_coe, SetLike.mem_coe, TopologicalSpace.Opens.mem_comap, ContinuousMap.coe_mk,
-    PrimeSpectrum.mem_jacobsonOpen_iff_not_isMaximal, PrimeSpectrum.mem_jacobsonOpen_iff,
-    PrimeSpectrum.comap_asIdeal, jacobson_le_iff_isMaximal_of_isIntegral R]
+  simp only [Set.mem_preimage, SetLike.mem_coe, PrimeSpectrum.mem_jacobsonOpen_iff_not_isMaximal,
+    Q.mem_jacobsonOpen_iff, PrimeSpectrum.comap_asIdeal,
+    jacobson_le_iff_isMaximal_of_isIntegral R]
   exact not_congr ⟨fun h ↦ Ideal.isMaximal_of_isIntegral_of_isMaximal_under _ h,
     fun h ↦ haveI := h; Ideal.IsMaximal.under R Q.asIdeal⟩
+
+open AlgebraicGeometry in
+/-- For an integral algebra `S` over a semilocal ring `R`, the open `jacobsonOpen S` is the preimage
+of `jacobsonOpen R` along `Spec S → Spec R`, in the form of
+`TauCeti.IsLocalRing.preimage_puncturedSpectrum`. -/
+theorem preimage_jacobsonOpen {S : Type u} [CommRing S] [Algebra R S] [Algebra.IsIntegral R S] :
+    Spec.map (CommRingCat.ofHom (algebraMap R S)) ⁻¹ᵁ jacobsonOpen R = jacobsonOpen S :=
+  -- The base map of `Spec.map` is `PrimeSpectrum.comap`, by definition.
+  TopologicalSpace.Opens.ext preimage_comap_jacobsonOpen
 
 end Integral
 
