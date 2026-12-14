@@ -64,7 +64,9 @@ end PlaneForest
 
 namespace PlaneTree
 
-@[simp] theorem jsWhite_node (a : α) (bs : PlaneForest α) :
+-- Keep this rewrite explicit so that simp can apply the jsWhite lemmas to nodes
+-- even when their list of children is unknown.
+theorem jsWhite_node (a : α) (bs : PlaneForest α) :
     (node a bs).jsWhite = PlaneForest.jsChain bs a := by
   rw [jsWhite]
 
@@ -81,13 +83,13 @@ theorem jsWhite_node_cons (a b : α) (ws bs : PlaneForest α) :
 @[simp] theorem label_jsWhite (t : PlaneTree α) :
     t.jsWhite.label = t.children.head?.elim t.label (fun b ↦ b.label) := by
   cases t with
-  | node a bs => cases bs <;> simp
+  | node a bs => cases bs <;> simp [jsWhite_node]
 
 /-- The transformed root has the total degree of the first black child, or zero for a leaf. -/
 @[simp] theorem length_children_jsWhite (t : PlaneTree α) :
     t.jsWhite.children.length = t.children.head?.elim 0 (fun b ↦ b.children.length + 1) := by
   cases t with
-  | node a bs => cases bs <;> simp
+  | node a bs => cases bs <;> simp [jsWhite_node]
 
 /-- The inverse Janson–Stefánsson transformation. At each internal node the expanded last
 child supplies the white parent and the remaining black siblings. -/
@@ -163,7 +165,7 @@ theorem jsWhite_bijective : Function.Bijective (jsWhite : PlaneTree α → Plane
 /-- The multiset of labels is unchanged by the Janson–Stefánsson transformation. -/
 theorem labels_jsWhite_perm (t : PlaneTree α) : t.jsWhite.labels.Perm t.labels := by
   induction t using jsWhite_induction_on with
-  | nil => simp [leaf_def]
+  | nil => simp [← leaf_def]
   | cons a b ws bs hw hb =>
     rw [jsWhite_node_cons]
     simp only [labels_node, List.flatMap_append, List.flatMap_map, List.flatMap_singleton]
@@ -213,7 +215,7 @@ theorem degrees_jsWhite_perm (t : PlaneTree α) :
       if u.length % 2 = 0 then 0 else t.degreeAt u + 1) := by
   suffices t.jsWhite.degrees.Perm (jsDegrees t 0) by simpa [jsDegrees] using this
   induction t using jsWhite_induction_on with
-  | nil => simp [jsDegrees_node]
+  | nil => simp [jsWhite_node, jsDegrees_node]
   | cons a b ws bs hw hb =>
     rw [jsWhite_node_cons]
     simp only [degrees_node, PlaneForest.degrees_eq_flatMap, List.flatMap_append,
@@ -251,16 +253,16 @@ theorem degrees_jsWhite_perm (t : PlaneTree α) :
 
 /-- The two-edge path rooted at an end becomes a root with two leaves. -/
 example (a b c : α) : (node a [node b [leaf c]]).jsWhite = node b [leaf c, leaf a] := by
-  simp
+  simp [jsWhite_node]
 
 /-- Two black leaves form a chain with the original white root at its tip. -/
 example (a b c : α) : (node a [leaf b, leaf c]).jsWhite = node b [node c [leaf a]] := by
-  simp
+  simp [jsWhite_node]
 
 /-- A white grandchild of the second black child precedes the chain's terminal leaf. -/
 example (a b c d : α) :
     (node a [leaf b, node c [leaf d]]).jsWhite = node b [node c [leaf d, leaf a]] := by
-  simp
+  simp [jsWhite_node]
 
 end PlaneTree
 
