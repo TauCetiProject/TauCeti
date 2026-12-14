@@ -41,8 +41,7 @@ represents the cokernel of `P_k` by `ker Q`. This is the `W^{k,p}` form of
 
 That the conditions are necessary is integration by parts: on smooth sections
 `⟨v, P u⟩ = ⟨Q v, u⟩ = 0`, and both sides are continuous in `u ∈ W^{k,p}(E)`
-(`integralInnerL_sectionWkpExtension_eq_zero_of_isFormalAdjoint`, in the namespace
-`TauCeti.IsSectionClassicalElliptic`).
+(`TauCeti.integralInnerL_sectionWkpExtension_eq_zero_of_isFormalAdjoint`).
 
 For the converse, two facts combine.
 
@@ -65,11 +64,10 @@ orthogonal to `ker Q`, so `π f = 0` and `f` lies in the range.
 
 ## Main results
 
-* `integralInnerL_sectionWkpExtension_eq_zero_of_isFormalAdjoint`, in the namespace
-  `TauCeti.IsSectionClassicalElliptic`: the range of `P_k` is orthogonal to the smooth kernel of
-  the formal adjoint.
-* `mem_range_sectionWkpExtension_iff_of_isFormalAdjoint`, in the same namespace: solvability of
-  `P_k u = f` on `W^{k,p}`.
+* `TauCeti.integralInnerL_sectionWkpExtension_eq_zero_of_isFormalAdjoint`: the range of `P_k` is
+  orthogonal to the smooth kernel of the formal adjoint.
+* `mem_range_sectionWkpExtension_iff_of_isFormalAdjoint`, in the namespace
+  `TauCeti.IsSectionClassicalElliptic`: solvability of `P_k u = f` on `W^{k,p}`.
 * `isTopCompl_range_sectionWkpExtension_of_isFormalAdjoint`, in the same namespace: the range of
   `P_k` and the smooth kernel of the formal adjoint are topological complements in `W^{l,p}(F)`.
 
@@ -88,7 +86,7 @@ noncomputable section
 open Bundle MeasureTheory
 open scoped ContDiff Manifold ENNReal RealInnerProductSpace
 
-namespace TauCeti.IsSectionClassicalElliptic
+namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -137,6 +135,8 @@ theorem integralInnerL_sectionWkpExtension_eq_zero_of_isFormalAdjoint
   rw [LinearMap.comp_apply, sectionWkpExtension_ofContMDiffSection A B hP hp hp_top hkl,
     SobolevSection.integralInnerL_ofContMDiffSection, ContMDiffSection.coe_ofLE]
   simpa [real_inner_comm] using h
+
+namespace IsSectionClassicalElliptic
 
 include hμ
 
@@ -221,4 +221,6 @@ theorem isTopCompl_range_sectionWkpExtension_of_isFormalAdjoint
   rw [hrange]
   exact (isTopCompl_map_ker_ofContMDiffSection_comp_ofLE hμ.isPositiveDensityMeasure hQ hQe).symm
 
-end TauCeti.IsSectionClassicalElliptic
+end IsSectionClassicalElliptic
+
+end TauCeti

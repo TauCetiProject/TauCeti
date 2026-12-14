@@ -313,21 +313,18 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Elliptic regularity on `W^{k,p}`.** On a compact manifold, let `P : Γ(E) → Γ(F)` be an
-elliptic classical pseudodifferential operator of order `m`, and let `1 < p < ∞`. For natural
-numbers `k`, `l` with `l + m = k`, the kernel of the extension `P_k : W^{k,p}(E) → W^{l,p}(F)` of
-`P` (`TauCeti.sectionWkpExtension`) is the image of the smooth kernel `ker P`: every solution
-`u ∈ W^{k,p}(E)` of `P_k u = 0` is a smooth section. No measure on `M` or metric on `E` is
-assumed: the proof chooses a finite measure with a smooth positive density and a smooth Hermitian
-metric on `E`. -/
-theorem ker_sectionWkpExtension
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
-    (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) :
-    (sectionWkpExtension A B P k l).ker =
-      ((LinearMap.ker P).restrictScalars ℝ).map
-        ((SobolevSection.ofContMDiffSection A volume p k).comp
-          (ContMDiffSection.ofLE ENat.LEInfty.out)) := by
-  have := A.compactSpace
+/-- Reduces a statement involving neither a measure on `M` nor a metric on `E` to the case of a
+finite Borel measure with a smooth positive density and a smooth real fibre metric on `E` invariant
+under multiplication by `i`, the real part of a smooth Hermitian metric: on a compact manifold both
+exist. -/
+private theorem of_forall_metric [CompactSpace M] {motive : Prop}
+    (h : ∀ [MeasurableSpace M] [BorelSpace M] (μ : Measure M) [IsFiniteMeasure μ],
+      HasSmoothPositiveDensity (CoordinateSpace n) μ →
+      ∀ [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)] [RiemannianBundle E]
+        [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
+        [IsContinuousRiemannianBundle V E],
+        (∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫) → motive) :
+    motive := by
   -- A finite measure with a smooth positive density.
   let : MeasurableSpace M := borel M
   have : BorelSpace M := ⟨rfl⟩
@@ -345,6 +342,25 @@ theorem ker_sectionWkpExtension
   have : IsContinuousRiemannianBundle V E :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
       (n := ∞)
+  exact h μ hμ hg
+
+/-- **Elliptic regularity on `W^{k,p}`.** On a compact manifold, let `P : Γ(E) → Γ(F)` be an
+elliptic classical pseudodifferential operator of order `m`, and let `1 < p < ∞`. For natural
+numbers `k`, `l` with `l + m = k`, the kernel of the extension `P_k : W^{k,p}(E) → W^{l,p}(F)` of
+`P` (`TauCeti.sectionWkpExtension`) is the image of the smooth kernel `ker P`: every solution
+`u ∈ W^{k,p}(E)` of `P_k u = 0` is a smooth section. No measure on `M` or metric on `E` is
+assumed: the proof chooses a finite measure with a smooth positive density and a smooth Hermitian
+metric on `E`. -/
+theorem ker_sectionWkpExtension
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) :
+    (sectionWkpExtension A B P k l).ker =
+      ((LinearMap.ker P).restrictScalars ℝ).map
+        ((SobolevSection.ofContMDiffSection A volume p k).comp
+          (ContMDiffSection.ofLE ENat.LEInfty.out)) := by
+  have := A.compactSpace
+  refine of_forall_metric (n := n) (V := V) (E := E) ?_
+  intro _ _ μ _ hμ _ _ _ _ _ hg
   obtain ⟨C, hC⟩ := exists_norm_sub_projectionL_le A B hμ hg hP hPe hp hp_top hkl
   ext u
   refine ⟨fun hu ↦ ?_, ?_⟩
@@ -372,23 +388,8 @@ theorem isClosed_range_sectionWkpExtension
     IsClosed ((sectionWkpExtension (p := p) A B P k l).range :
       Set (SobolevSection B volume p l)) := by
   have := A.compactSpace
-  -- A finite measure with a smooth positive density.
-  let : MeasurableSpace M := borel M
-  have : BorelSpace M := ⟨rfl⟩
-  obtain ⟨μ, hμ, _⟩ := exists_hasSmoothPositiveDensity (E := CoordinateSpace n) (M := M)
-  -- A smooth real fibre metric on `E` invariant under multiplication by `i`, the real part of a
-  -- smooth Hermitian metric.
-  let : ∀ x, IsTopologicalAddGroup (E x) := VectorBundle.isTopologicalAddGroup ℝ V E
-  let : ∀ x, ContinuousSMul ℝ (E x) := VectorBundle.continuousSMul ℝ V E
-  let : ∀ x, ContinuousSMul ℂ (E x) := VectorBundle.continuousSMul ℂ V E
-  obtain ⟨g, hg⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
-  let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
-  let : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E :=
-    Bundle.instIsContMDiffRiemannianBundle g
-  have : IsContinuousRiemannianBundle V E :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞)
+  refine of_forall_metric (n := n) (V := V) (E := E) ?_
+  intro _ _ μ _ hμ _ _ _ _ _ hg
   exact isClosed_range_sectionWkpExtension_of_metric A B hμ hg hP hPe hp hp_top hkl
 
 
