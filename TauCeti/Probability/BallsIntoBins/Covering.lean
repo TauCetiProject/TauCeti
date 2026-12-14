@@ -10,7 +10,6 @@ public import Mathlib.Probability.UniformOn
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Data.Nat.Choose.Bounds
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Combinatorics.Enumerative.Stirling.Surjection
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -75,28 +74,6 @@ theorem uniformOn_real_surjective {N n : ℕ} (hn : n ≠ 0) :
   refine sum_congr rfl fun k _ ↦ ?_
   rw [one_sub_div hn', div_pow, mul_div_assoc]
 
-/-- The binomial term `C(n, k) (1 - k/n)^m` is at most `(n e^(-m/n))^k / k!` in absolute
-value. -/
-private theorem abs_choose_mul_one_sub_div_pow_le (n m k : ℕ) :
-    |(n.choose k : ℝ) * (1 - k / n) ^ m| ≤ (n * exp (-(m / n))) ^ k / k ! := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · rcases k with _ | k <;> simp
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  have hbound : 0 ≤ (n * exp (-(m / n))) ^ k / k ! := by positivity
-  rcases le_or_gt k n with hk | hk
-  · have hk' : (k : ℝ) / n ≤ 1 := (div_le_one hn').2 (Nat.cast_le.2 hk)
-    have h0 : 0 ≤ 1 - (k : ℝ) / n := sub_nonneg.2 hk'
-    have hexp : (1 - (k : ℝ) / n) ^ m ≤ exp (-(m / n)) ^ k := by
-      calc (1 - (k : ℝ) / n) ^ m ≤ exp (-(k / n)) ^ m :=
-            pow_le_pow_left₀ h0 (one_sub_le_exp_neg _) m
-        _ = exp (-(m / n)) ^ k := by
-          rw [← exp_natCast_mul, ← exp_natCast_mul]
-          ring_nf
-    rw [abs_of_nonneg (by positivity), mul_pow, mul_div_right_comm]
-    exact mul_le_mul (Nat.choose_le_pow_div k n) hexp (by positivity) (by positivity)
-  · rw [Nat.choose_eq_zero_of_lt hk, Nat.cast_zero, zero_mul, abs_zero]
-    exact hbound
-
 /-- If `(N(n) - n log n - x n)/n → 0`, then `n e^(-N(n)/n) → e^(-x)`. -/
 private theorem tendsto_natCast_mul_exp_neg_div {x : ℝ} {N : ℕ → ℕ}
     (hN : Tendsto (fun n : ℕ ↦ ((N n : ℝ) - n * log n - x * n) / n) atTop (𝓝 0)) :
@@ -105,8 +82,12 @@ private theorem tendsto_natCast_mul_exp_neg_div {x : ℝ} {N : ℕ → ℕ}
   rw [neg_zero, zero_sub] at h
   refine h.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
-  rw [Function.comp_apply, show -(((N n : ℝ) - n * log n - x * n) / n) - x =
-    log n + -(N n / n) by field_simp; ring, exp_add, exp_log hn']
+  -- The exponent of the composite limit is `log n - N(n)/n`, so its exponential is
+  -- `n e^(-N(n)/n)`.
+  have hexponent : -(((N n : ℝ) - n * log n - x * n) / n) - x = log n + -(N n / n) := by
+    field_simp
+    ring
+  rw [Function.comp_apply, hexponent, exp_add, exp_log hn']
 
 /-- If `(N(n) - n log n - x n)/n → 0`, then `N(n)/n² → 0`, since
 `N(n)/n² = (N(n)/n - log n - x)/n + log n/n + x/n`. -/
