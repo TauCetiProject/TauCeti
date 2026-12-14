@@ -69,7 +69,7 @@ theorem exists_greedy_ordered_spanning {K V ι : Type*} [Field K] [AddCommGroup 
             exact ⟨by simp [hj.1], hj.2⟩
 
 /-- A linear functional in the span of functionals vanishing at `x` also vanishes at `x`. -/
-lemma LinearMap.apply_eq_zero_of_mem_span {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+lemma _root_.LinearMap.apply_eq_zero_of_mem_span {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
     (S : Set (V →ₗ[K] K)) (f : V →ₗ[K] K) (x : V) (hf : f ∈ Submodule.span K S)
     (hS : ∀ g ∈ S, g x = 0) : f x = 0 := by
   let ev : (V →ₗ[K] K) →ₗ[K] K :=
