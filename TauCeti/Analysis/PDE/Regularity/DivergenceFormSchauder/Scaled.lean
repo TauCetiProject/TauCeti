@@ -81,8 +81,6 @@ All in the `TauCeti.PDE` namespace.
   bounds the scaled `L²` term `r^{-d/2} ‖u‖_{L²(B(x₀, 2r))}` by a dimensional multiple of `M_u`.
 * `holderOnWith_and_mul_norm_le_of_le_mul`: such a bound turns the conclusions of the `L²` form
   of the estimate into those of the `sup |u|` form.
-* `energyFormH1_smul_coefficients_eq_of_eq`: multiplying the coefficients and the data of the
-  weak equation `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f - div G` by a scalar preserves its weak solutions.
 
 ## References
 
@@ -826,26 +824,6 @@ Dividing the coefficients `a` and the data `f`, `G` of `-∂ᵢ(aⁱʲ ∂ⱼu) 
 not change the weak solutions, and turns the ellipticity constants `λ`, `Λ` into `1`, `Λ / λ`. The
 scaled estimates therefore hold with constants depending on `λ` and `Λ` only through the ratio
 `Λ / λ`, once the data and the Hölder constant of `a` are measured relative to `λ`. -/
-
-/-- Multiplying the coefficients `a`, `c` and the data `f`, `G` of the weak equation
-`-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f - div G` by the same scalar `t` preserves its weak solutions. -/
-theorem energyFormH1_smul_coefficients_eq_of_eq {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    {u : W1p volume Omega 2}
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {c f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {φ : 𝓓(Omega, ℝ)}
-    (t : ℝ)
-    (hu : energyFormH1 a 0 c u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
-      (∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
-        ∫ x in Omega, f x * φ x) :
-    energyFormH1 (t • a) 0 (t • c) u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
-      (∫ x in Omega, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
-        ∫ x in Omega, (t • f) x * φ x := by
-  have hscale := energyFormH1_smul_coefficients a 0 c t u (W1p.ofTestFunctionₗ volume Omega 2 φ)
-  rw [smul_zero] at hscale
-  rw [hscale, hu]
-  simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
-    mul_add]
 
 /-- The hypotheses of the scaled interior Schauder estimate for `(a, f, G)` with ellipticity
 constants `λ ≤ Λ ≤ ratio · λ` give those for `(λ⁻¹ a, λ⁻¹ f, λ⁻¹ G)` with constants `1` and
