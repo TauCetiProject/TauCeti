@@ -157,9 +157,10 @@ variable {F G : Type*} (B : Type*) {V : Type*} [Field F] [CommRing B] [Algebra F
 /-- Dimension identity for `0 → B¹(G, V) → periodCocycles B ρ → periodCocycles B ρ / B¹ → 0`
 together with `0 → ker coboundary → V → B¹(G, V) → 0`. -/
 theorem finrank_periodCocycles_add_finrank_ker_coboundary [Monoid G] [MulSemiringAction G B]
-    [SMulCommClass G F B] (ρ : Representation F G V) [Module.Finite F (ρ.periodCocycles B)] :
+    [SMulCommClass G F B] (ρ : Representation F G V) [Module.Finite F (ρ.periodCocycles B)]
+    (hinj : Function.Injective fun v : V ↦ (1 : B) ⊗ₜ[F] v) :
     Module.finrank F (ρ.periodCocycles B) + Module.finrank F (LinearMap.ker ρ.coboundary) =
-      Module.finrank F V + Module.finrank F (ρ.periodH1 B) := by
+      Module.finrank F V + Module.finrank F (ρ.periodH1 B hinj) := by
   have h1 := Submodule.finrank_quotient_add_finrank
     ((LinearMap.range ρ.coboundary).comap (ρ.periodCocycles B).subtype)
   have h2 := (Submodule.comapSubtypeEquivOfLe (range_coboundary_le_periodCocycles B ρ)).finrank_eq
@@ -171,10 +172,11 @@ theorem finrank_periodCocycles_add_finrank_ker_coboundary [Monoid G] [MulSemirin
 relating `finrank F (ρ.periodCocycles B)` to `V`, `ρ.invariants`, and the quotient by
 coboundaries. -/
 theorem finrank_periodCocycles_add_finrank_invariants [Group G] [MulSemiringAction G B]
-    [SMulCommClass G F B] (ρ : Representation F G V) [Module.Finite F (ρ.periodCocycles B)] :
+    [SMulCommClass G F B] (ρ : Representation F G V) [Module.Finite F (ρ.periodCocycles B)]
+    (hinj : Function.Injective fun v : V ↦ (1 : B) ⊗ₜ[F] v) :
     Module.finrank F (ρ.periodCocycles B) + Module.finrank F ρ.invariants =
-      Module.finrank F V + Module.finrank F (ρ.periodH1 B) := by
-  rw [← ker_coboundary]; exact finrank_periodCocycles_add_finrank_ker_coboundary B ρ
+      Module.finrank F V + Module.finrank F (ρ.periodH1 B hinj) := by
+  rw [← ker_coboundary]; exact finrank_periodCocycles_add_finrank_ker_coboundary B ρ hinj
 
 end Finrank
 

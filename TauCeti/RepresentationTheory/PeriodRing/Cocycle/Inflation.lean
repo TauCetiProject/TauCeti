@@ -179,7 +179,7 @@ injective. When `B = B_cris`, this gives the inflation isomorphism on Bloch–Ka
 noncomputable def periodH1CompEquivOfTmulInjective (ρ : Representation F G V) (φ : G' →* G)
     (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b) (hφ_surj : Function.Surjective φ)
     (hinj : Function.Injective fun v : V ↦ (1 : B) ⊗ₜ[F] v) :
-    ρ.periodH1 B ≃ₗ[F] periodH1 B (ρ.comp φ) :=
+    ρ.periodH1 B hinj ≃ₗ[F] periodH1 B (ρ.comp φ) hinj :=
   Submodule.Quotient.equiv _ _
     (periodCocyclesCompEquivOfTmulInjective ρ φ hφ hφ_surj hinj)
     (map_comap_range_coboundary_periodCocyclesCompEquivOfTmulInjective ρ φ hφ hφ_surj hinj)
@@ -213,7 +213,8 @@ surjective compatible homomorphism `φ : G' →* G` is an `F`-linear equivalence
 noncomputable def periodH1CompEquiv [Module.Flat F V] [FaithfulSMul F B]
     (ρ : Representation F G V) (φ : G' →* G) (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
     (hφ_surj : Function.Surjective φ) :
-    ρ.periodH1 B ≃ₗ[F] periodH1 B (ρ.comp φ) :=
+    ρ.periodH1 B (Module.Flat.tensorProduct_mk_injective F V B) ≃ₗ[F]
+      periodH1 B (ρ.comp φ) (Module.Flat.tensorProduct_mk_injective F V B) :=
   periodH1CompEquivOfTmulInjective ρ φ hφ hφ_surj (Module.Flat.tensorProduct_mk_injective F V B)
 
 /-- Evaluation of `periodH1CompEquiv` on a cocycle class. -/

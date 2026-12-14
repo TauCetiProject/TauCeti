@@ -26,8 +26,8 @@ representation `W` by `ρ`, preserving surjectivity of `periodComparison B E`.
 * `Representation.periodCocycles`, `Representation.mem_periodCocycles_iff`: the `F`-submodule of
   maps `G → V` becoming coboundaries in `B ⊗[F] V`.
 * `Representation.periodH1`: the `B`-trivialized first cohomology quotient `H¹_B(G, V)` obtained by
-  modding out `ρ.periodCocycles B` by coboundaries (recovering Bloch–Kato's `H¹_f` when
-  `B = B_cris`).
+  modding out `ρ.periodCocycles B` by coboundaries when `v ↦ 1 ⊗ v` is injective (recovering
+  Bloch–Kato's `H¹_f` when `B = B_cris`).
 * `Representation.coboundary_mem_periodCocycles`, `Representation.comp_mem_periodCocycles`,
   `Representation.mem_periodCocycles_comp_of_mem`,
   `Representation.mem_periodCocycles_comp_iff_exists_comp_of_tmul_injective`,
@@ -89,9 +89,11 @@ def periodCocycles (ρ : Representation F G V) : Submodule F (G → V) where
       MulSemiringAction.toRingHom_apply, smul_algebraMap, smul_sub]
 
 /-- The `B`-trivialized first cohomology quotient `H¹_B(G, V)` of `ρ`, defined as the quotient of
-`ρ.periodCocycles B` by the submodule of coboundaries. When `B = B_cris`, this recovers
-Bloch–Kato's finite first cohomology `H¹_f(G, V)`. -/
-abbrev periodH1 (ρ : Representation F G V) : Type _ :=
+`ρ.periodCocycles B` by the submodule of coboundaries, assuming `v ↦ (1 : B) ⊗ₜ[F] v` is injective
+(so that every element of `ρ.periodCocycles B` satisfies the `1`-cocycle law). When `B = B_cris`,
+this recovers Bloch–Kato's finite first cohomology `H¹_f(G, V)`. -/
+abbrev periodH1 (ρ : Representation F G V)
+    (_hinj : Function.Injective fun v : V ↦ (1 : B) ⊗ₜ[F] v) : Type _ :=
   ρ.periodCocycles B ⧸ (LinearMap.range ρ.coboundary).comap (ρ.periodCocycles B).subtype
 
 variable {B}
