@@ -38,22 +38,29 @@ carrying `ξ_s` onto `ξ_t` (`TauCeti.IsContactDistributionFamily.map_mfderiv_gr
 Only the times of `[0, 1]` matter for the isotopy from `ξ_0` to `ξ_1`. Let `ξ_t`, `t ∈ ℝ`, be
 hyperplane fields which are jointly smooth, the subspaces `0 × ξ_t(x)` forming a smooth
 distribution on `ℝ × M`, and which are contact structures for `t ∈ [0, 1]`, but perhaps not at
-other times; let `K` be a set of points at which `ξ_t` agrees with `ξ_0` for `t ∈ [0, 1]`. On a
-σ-compact manifold, **relative Gray stability**
-(`TauCeti.exists_relative_isotopy_map_mfderiv_eq_of_sigmaCompact`) gives an open set `V ⊇ K` and
-a smooth map `φ : [0, 1] × V → M` with `φ_0 = id`, fixing `K` at the times of `[0, 1]`, each
-`φ_t` an injective local diffeomorphism on `V`, with `dφ_t(ξ_0) = ξ_t` on `V`. Near every time
-of `[0, 1]` and every point, `ξ` has local defining families, so its Gray vector field is smooth
-on an open set `Ω ⊇ [0, 1] × M`
-(`TauCeti.IsLocalContactFormFamily.contMDiffAt_distributionGrayVectorField`). Cut off by a
-smooth function on `ℝ × M` which is `1` near `[0, 1] × M` and supported in `Ω`, it becomes a
-smooth time-dependent vector field on all of `M`, and `φ` is its flow from time `0`. The flow
-carries the hyperplanes along between times of `[0, 1]`
-(`TauCeti.map_mfderiv_timeDependentFlowOf_eq_of_eventually_of_mem`), fixes `K`, where the field
-vanishes at the times of `[0, 1]`, and by compactness of `[0, 1]` it is defined up to time `1`
-on an open neighbourhood of `K`. The σ-compactness of `M` is used only for the cutoff function.
-As throughout this file, the model `I` is assumed boundaryless (`[I.Boundaryless]`), which is
-stronger than `M` having no boundary (`BoundarylessManifold I M`).
+other times; let `K` be a set of points at which `ξ_t` agrees with `ξ_0` for `t ∈ [0, 1]`.
+**Relative Gray stability** (`TauCeti.exists_relative_isotopy_map_mfderiv_eq`) gives an open set
+`V ⊇ K` and a smooth map `φ : [0, 1] × V → M` with `φ_0 = id`, fixing `K` at the times of
+`[0, 1]`, each `φ_t` an injective local diffeomorphism on `V`, with `dφ_t(ξ_0) = ξ_t` on `V`.
+Neither second countability nor paracompactness of `M` is used. Near every time of `[0, 1]` and
+every point, `ξ` has local defining families, so its Gray vector field is smooth on an open set
+`Ω ⊇ [0, 1] × M` (`TauCeti.IsLocalContactFormFamily.contMDiffAt_distributionGrayVectorField`).
+Without a partition of unity it cannot be cut off to a smooth field on all of `ℝ × M` agreeing
+with it near `[0, 1] × M`, so `φ` is glued from local pieces. Near a point `x₀`, the Gray vector
+field multiplied by `a(t) b(x)`, for a smooth function `a` which is `1` near `[0, 1]` and a
+smooth bump function `b` at `x₀`, is a smooth time-dependent vector field on `M` which agrees with
+the Gray vector field near `[0, 1] × B` for an open set `B ∋ x₀`. Along its trajectories from
+time `0` which stay in `B`, its flow carries the hyperplanes along between times of `[0, 1]`
+(`TauCeti.map_mfderiv_timeDependentFlowOf_eq_of_eventually_of_mem`); it fixes the points of `K`
+in `B`, where the field vanishes at the times of `[0, 1]`, and by compactness of `[0, 1]` such
+trajectories start from an open set. Wherever the trajectories of two such pieces meet, both
+fields are the Gray vector field nearby, so the trajectories agree at all times of `[0, 1]`
+(`TauCeti.timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq`). Hence the pieces glue to
+one map `φ` (`TauCeti.exists_eventuallyEq_timeDependentFlowOf_of_forall_eq`), and two of its
+trajectories meeting at a time of `[0, 1]` start at the same point, which makes each `φ_t`
+injective. As throughout this file, the model `I` is assumed boundaryless
+(`[I.Boundaryless]`), which is stronger than `M` having no boundary
+(`BoundarylessManifold I M`).
 
 At a fixed point `x` the differential of Gray's partial isotopy preserves `ξ_s x`, and so acts on
 the contact line `T_x M ⧸ ξ_s x`. If near `x` the hyperplanes are, at all times, the kernels of one
@@ -88,9 +95,9 @@ local statement along a whole trajectory, by connectedness of its interval of ti
   vector field carries `ξ_s` to `ξ_t`.
 * `TauCeti.IsContactDistributionFamily.exists_partialDiffeomorph_map_mfderiv_eq`: relative Gray
   stability near a set of points with stationary contact hyperplanes.
-* `TauCeti.exists_relative_isotopy_map_mfderiv_eq_of_sigmaCompact`: relative Gray stability on a
-  σ-compact manifold for jointly smooth hyperplane fields which are contact structures for
-  `t ∈ [0, 1]`, by one isotopy on an open neighbourhood of `K`, jointly smooth in time and point.
+* `TauCeti.exists_relative_isotopy_map_mfderiv_eq`: relative Gray stability for jointly smooth
+  hyperplane fields which are contact structures for `t ∈ [0, 1]`, by one isotopy on an open
+  neighbourhood of `K`, jointly smooth in time and point.
 * `TauCeti.IsContactDistributionFamily.mkQ_mfderiv_grayPartialDiffeomorph`: Gray's partial isotopy
   induces the identity on the contact line at a point where a local defining family does not move.
 * `TauCeti.IsContactDistributionFamily.map_mfderiv_grayDiffeomorph`,
@@ -478,27 +485,99 @@ end IsContactDistributionFamily
 
 section Interval
 
-variable [SigmaCompactSpace M]
-  (hsmooth : IsContMDiffDistribution (𝓘(ℝ, ℝ).prod I) ∞ (Module.finrank ℝ E - 1)
+variable {X Y : ℝ → (x : M) → TangentSpace I x} {B B' : Set M}
+
+/-- **The flow of a field which is the Gray vector field along a trajectory.** Let `X` be a smooth
+time-dependent vector field which, near every time `t ∈ [0, 1]` and every point of a set `B`, is
+the Gray vector field of `ξ`, where `ξ` has local defining families. Along a trajectory of `X` from
+time `0` which stays in `B` at the times of `[0, 1]`, the flow of `X` carries `ξ_0` onto `ξ_t`. -/
+private theorem map_mfderiv_timeDependentFlowOf_of_eventuallyEq
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    (hXB : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ x ∈ B,
+      (∃ U : Opens M, x ∈ U ∧
+        ∃ α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × U) ℝ 1, IsLocalContactFormFamily ξ U α t) ∧
+      ∀ᶠ q : ℝ × M in 𝓝 (t, x), X q.1 q.2 = distributionGrayVectorField ξ q.1 q.2)
+    {x : M} (hx : ∀ t ∈ Set.Icc (0 : ℝ) 1, ((0, t), x) ∈ timeDependentFlowDomain X ∧
+      timeDependentFlowOf X 0 t x ∈ B)
+    {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    (ξ 0 x).map (mfderiv I I (timeDependentFlowOf X 0 t) x).toLinearMap =
+      ξ t (timeDependentFlowOf X 0 t x) :=
+  map_mfderiv_timeDependentFlowOf_eq_of_eventually_of_mem (hX.of_le (by simp))
+    Set.ordConnected_Icc (A := (Set.univ : Set ℝ) ×ˢ B)
+    (fun u₀ hu₀ y₀ hy₀ ↦ by
+      obtain ⟨⟨U, hy₀U, α, hα⟩, hXu⟩ := hXB u₀ hu₀ y₀ hy₀.2
+      exact eventually_mfderiv_timeDependentFlowOf_mem_of_eventuallyEq hX hy₀U hα hXu)
+    ⟨le_rfl, zero_le_one⟩ ht (fun u hu _ ↦ ⟨trivial, (hx u hu).2⟩) (hx t ht).1
+
+omit [T2Space M] in
+/-- **A field which is the Gray vector field vanishes where the hyperplanes do not move.** If `X`
+is, near the times of `[0, 1]` and the points of `B`, the Gray vector field of `ξ`, then `X`
+vanishes at the times of `[0, 1]` at every point of `B` at which `ξ_t` agrees with `ξ_0` for
+`t ∈ [0, 1]`. -/
+private theorem eq_zero_of_eventuallyEq_distributionGrayVectorField {x : M}
+    (hXB : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ x ∈ B,
+      (∃ U : Opens M, x ∈ U ∧
+        ∃ α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × U) ℝ 1, IsLocalContactFormFamily ξ U α t) ∧
+      ∀ᶠ q : ℝ × M in 𝓝 (t, x), X q.1 q.2 = distributionGrayVectorField ξ q.1 q.2)
+    (hxB : x ∈ B) (hagree : ∀ t ∈ Set.Icc (0 : ℝ) 1, ξ t x = ξ 0 x) {u : ℝ}
+    (hu : u ∈ Set.Icc (0 : ℝ) 1) : X u x = 0 := by
+  obtain ⟨⟨U, hxU, α, hα⟩, hXu⟩ := hXB u hu x hxB
+  rw [hXu.self_of_nhds]
+  refine hα.distributionGrayVectorField_eq_zero_of_nhdsWithin hxU
+    (uniqueDiffOn_Icc_zero_one u hu) ?_
+  filter_upwards [self_mem_nhdsWithin] with v hv
+  rw [hagree v hv, hagree u hu]
+
+/-- **Two fields which are the Gray vector field have the same trajectories.** Let `X` and `Y` be
+smooth time-dependent vector fields which are the Gray vector field of `ξ` near the times of
+`[0, 1]` and the points of `B`, respectively `B'`. If a trajectory of `X` from time `0` staying in
+`B` and a trajectory of `Y` from time `0` staying in `B'` meet at one time of `[0, 1]`, they agree
+at all times of `[0, 1]`. -/
+private theorem timeDependentFlowOf_eq_of_eventuallyEq_distributionGrayVectorField
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    (hY : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
+      (fun p : ℝ × M ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I M)))
+    (hXB : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ x ∈ B,
+      ∀ᶠ q : ℝ × M in 𝓝 (t, x), X q.1 q.2 = distributionGrayVectorField ξ q.1 q.2)
+    (hYB : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ x ∈ B',
+      ∀ᶠ q : ℝ × M in 𝓝 (t, x), Y q.1 q.2 = distributionGrayVectorField ξ q.1 q.2)
+    {z w : M} (hz : ∀ t ∈ Set.Icc (0 : ℝ) 1, ((0, t), z) ∈ timeDependentFlowDomain X ∧
+      timeDependentFlowOf X 0 t z ∈ B)
+    (hw : ∀ t ∈ Set.Icc (0 : ℝ) 1, ((0, t), w) ∈ timeDependentFlowDomain Y ∧
+      timeDependentFlowOf Y 0 t w ∈ B')
+    {t₀ : ℝ} (ht₀ : t₀ ∈ Set.Icc (0 : ℝ) 1)
+    (h₀ : timeDependentFlowOf X 0 t₀ z = timeDependentFlowOf Y 0 t₀ w) {t : ℝ}
+    (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    timeDependentFlowOf X 0 t z = timeDependentFlowOf Y 0 t w := by
+  refine timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq (hX.of_le (by simp))
+    (hY.of_le (by simp)) isPreconnected_Icc (fun u hu ↦ (hz u hu).1) (fun u hu ↦ (hw u hu).1)
+    (fun u hu he ↦ ?_) ht₀ h₀ t ht
+  -- Where the trajectories meet, both fields are the Gray vector field.
+  filter_upwards [hXB u hu _ (hz u hu).2, hYB u hu _ (he ▸ (hw u hu).2)] with q hq hq'
+  rw [hq, hq']
+
+variable (hsmooth : IsContMDiffDistribution (𝓘(ℝ, ℝ).prod I) ∞ (Module.finrank ℝ E - 1)
     (fun p : ℝ × M ↦ (ξ p.1 p.2).map (LinearMap.inr ℝ ℝ E)))
   (hcontact : ∀ t ∈ Set.Icc (0 : ℝ) 1, IsContactDistribution I ∞ (ξ t))
 include hsmooth hcontact
 
-/-- **A cut-off Gray vector field.** For jointly smooth hyperplane fields `ξ_t` which are contact
-structures for `t ∈ [0, 1]`, there is a smooth time-dependent vector field `X` on `M` which, near
-every time `t ∈ [0, 1]` and every point `x`, is the Gray vector field of `ξ`, and `ξ` has a local
-defining family near `t` on an open set containing `x`. It is the Gray vector field multiplied by
-a smooth function which is `1` near `[0, 1] × M` and vanishes near the points `(t, x)` at which
-`ξ` has no local defining family. -/
-private theorem exists_contMDiff_eventuallyEq_distributionGrayVectorField :
+/-- **A Gray vector field cut off near a point.** For jointly smooth hyperplane fields `ξ_t` which
+are contact structures for `t ∈ [0, 1]`, and a point `x₀`, there are a smooth time-dependent vector
+field `X` on `M` and an open set `B ∋ x₀` such that near every time `t ∈ [0, 1]` and every point
+`x ∈ B`, `X` is the Gray vector field of `ξ`, and `ξ` has a local defining family near `t` on an
+open set containing `x`. It is the Gray vector field multiplied by `a(t) b(x)`, for a smooth
+function `a` which is `1` near `[0, 1]` and a smooth bump function `b` at `x₀`, supported where `ξ`
+has local defining families. -/
+private theorem exists_contMDiff_eventuallyEq_distributionGrayVectorField (x₀ : M) :
     ∃ X : ℝ → (x : M) → TangentSpace I x,
       ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
         (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) ∧
-      ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ x : M,
+      ∃ B : Set M, IsOpen B ∧ x₀ ∈ B ∧ ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ x ∈ B,
         (∃ U : Opens M, x ∈ U ∧
           ∃ α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × U) ℝ 1, IsLocalContactFormFamily ξ U α t) ∧
         ∀ᶠ q : ℝ × M in 𝓝 (t, x), X q.1 q.2 = distributionGrayVectorField ξ q.1 q.2 := by
-  set C : Set (ℝ × M) := Set.Icc 0 1 ×ˢ Set.univ
   -- `Ω`: the open set of times and points near which `ξ` has a local defining family.
   set Ω : Set (ℝ × M) := {p | ∃ U : Opens M, p.2 ∈ U ∧
     ∃ α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × U) ℝ 1, IsLocalContactFormFamily ξ U α p.1}
@@ -507,19 +586,30 @@ private theorem exists_contMDiff_eventuallyEq_distributionGrayVectorField :
     filter_upwards [prod_mem_nhds (isLocalContactFormFamily_iff.1 hα).eventually_nhds
       (U.isOpen.mem_nhds hpU)] with q hq
     exact ⟨U, hq.2, α, isLocalContactFormFamily_iff.2 hq.1⟩
-  have hCΩ : C ⊆ Ω := fun p hp ↦ by
-    obtain ⟨U, hpU, α, hα⟩ :=
-      hsmooth.exists_isLocalContactFormFamily (hcontact p.1 hp.1) p.2
+  have hCΩ (p : ℝ × M) (hp : p.1 ∈ Set.Icc (0 : ℝ) 1) : p ∈ Ω := by
+    obtain ⟨U, hpU, α, hα⟩ := hsmooth.exists_isLocalContactFormFamily (hcontact p.1 hp) p.2
     exact ⟨U, hpU, α, hα.self_of_nhds⟩
-  -- A smooth cutoff `ρ` supported in `Ω` and equal to `1` on an open neighbourhood `W` of `C`.
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  obtain ⟨W, hWo, hCW, hWΩ⟩ :=
-    normal_exists_closure_subset (isClosed_Icc.prod isClosed_univ) hΩo hCΩ
-  obtain ⟨ρ, hρ, -, hρΩ, hρ1⟩ :=
-    isClosed_closure.exists_contMDiff_tsupport_subset_eq_one_iff (I := 𝓘(ℝ, ℝ).prod I) hΩo hWΩ
+  -- A product neighbourhood `u × v` of `[0, 1] × {x₀}` inside `Ω`.
+  obtain ⟨u, v, hu, hv, hIu, hx₀v, huvΩ⟩ := generalized_tube_lemma isCompact_Icc
+    isCompact_singleton hΩo fun p hp ↦ hCΩ p hp.1
+  -- A smooth cutoff `a` in time, equal to `1` on an open `W ⊇ [0, 1]` and supported in `u`.
+  obtain ⟨W, hWo, hIW, hWu⟩ := normal_exists_closure_subset isClosed_Icc hu hIu
+  obtain ⟨a, ha, -, hau, ha1⟩ :=
+    isClosed_closure.exists_contMDiff_tsupport_subset_eq_one_iff (I := 𝓘(ℝ, ℝ)) hu hWu
+  -- A smooth bump function `b` at `x₀`, supported in `v` and equal to `1` on an open `B ∋ x₀`.
+  obtain ⟨b, -, hbv⟩ :=
+    (SmoothBumpFunction.nhds_basis_tsupport (I := I) x₀).mem_iff.1 (hv.mem_nhds (hx₀v rfl))
+  set ρ : ℝ × M → ℝ := fun p ↦ a p.1 * b p.2
+  have hρ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) ∞ ρ :=
+    (ha.comp contMDiff_fst).mul (b.contMDiff.comp contMDiff_snd)
+  have hsupp : Function.support ρ ⊆ tsupport a ×ˢ tsupport b := fun p hp ↦
+    ⟨subset_tsupport _ (left_ne_zero_of_mul hp), subset_tsupport _ (right_ne_zero_of_mul hp)⟩
+  have hρΩ : tsupport ρ ⊆ Ω :=
+    (closure_minimal hsupp ((isClosed_tsupport _).prod (isClosed_tsupport _))).trans
+      ((Set.prod_mono hau hbv).trans huvΩ)
   refine ⟨fun t x ↦ ρ (t, x) • distributionGrayVectorField ξ t x, fun p ↦ ?_,
-    fun t ht x ↦ ⟨hCΩ (Set.mk_mem_prod ht trivial), ?_⟩⟩
+    interior {x | b x = 1}, isOpen_interior, mem_interior_iff_mem_nhds.2 b.eventuallyEq_one,
+    fun t ht x hx ↦ ⟨hCΩ (t, x) ht, ?_⟩⟩
   · by_cases hp : p ∈ Ω
     · obtain ⟨U, hpU, α, hα⟩ := hp
       exact (hρ p).smul_totalSpace (hα.contMDiffAt_distributionGrayVectorField hpU)
@@ -528,12 +618,13 @@ private theorem exists_contMDiff_eventuallyEq_distributionGrayVectorField :
         |>.congr_of_eventuallyEq ?_
       filter_upwards [notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hp (hρΩ h)] with q hq
       simp [hq, Bundle.zeroSection]
-  · -- Near `(t, x) ∈ C`, `ρ = 1`.
-    filter_upwards [hWo.mem_nhds (hCW (Set.mk_mem_prod ht trivial))] with q hq
-    simp [(hρ1 q).1 (subset_closure hq)]
+  · -- Near `(t, x)`, both cutoffs are `1`.
+    filter_upwards [prod_mem_nhds (hWo.mem_nhds (hIW ht)) (isOpen_interior.mem_nhds hx)] with q hq
+    have hb1 : b q.2 = 1 := interior_subset hq.2
+    simp [ρ, (ha1 q.1).1 (subset_closure hq.1), hb1]
 
 /-- **Relative Gray stability for jointly smooth hyperplane fields which are contact on
-`[0, 1]`.** Let `ξ_t`, `t ∈ ℝ`, be hyperplane fields on a σ-compact manifold `M` modelled on a
+`[0, 1]`.** Let `ξ_t`, `t ∈ ℝ`, be hyperplane fields on a Hausdorff manifold `M` modelled on a
 boundaryless model `I` (`[I.Boundaryless]`, stronger than `BoundarylessManifold I M`), jointly
 smooth in the sense that the subspaces `0 × ξ_t(x)` form a smooth distribution on `ℝ × M` of
 rank `dim M - 1`, such that `ξ_t` is a contact structure for every `t ∈ [0, 1]`, and let `K`
@@ -542,9 +633,10 @@ open set `V ⊇ K` and a smooth map `φ : [0, 1] × V → M` with `φ_0 = id`, f
 `t ∈ [0, 1]`, each `φ_t` an injective local diffeomorphism on `V` (so a diffeomorphism of `V` onto
 an open subset of `M`), whose differentials carry `ξ_0` onto `ξ_t`.
 
-Nothing is assumed at times outside `[0, 1]`, neither `K` nor `M` need be compact, `K` need not
-be closed, and no global defining form or coorientation is needed. -/
-theorem exists_relative_isotopy_map_mfderiv_eq_of_sigmaCompact {K : Set M}
+Nothing is assumed at times outside `[0, 1]`, neither `K` nor `M` need be compact, `M` need not be
+second countable or paracompact, `K` need not be closed, and no global defining form or
+coorientation is needed. -/
+theorem exists_relative_isotopy_map_mfderiv_eq {K : Set M}
     (hagree : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ x ∈ K, ξ t x = ξ 0 x) :
     ∃ V : Set M, IsOpen V ∧ K ⊆ V ∧ ∃ φ : ℝ → M → M,
       ContMDiffOn (𝓘(ℝ, ℝ).prod I) I ∞ (Function.uncurry φ) (Set.Icc 0 1 ×ˢ V) ∧
@@ -552,47 +644,47 @@ theorem exists_relative_isotopy_map_mfderiv_eq_of_sigmaCompact {K : Set M}
       (∀ t ∈ Set.Icc (0 : ℝ) 1, IsLocalDiffeomorphOn I I ∞ (φ t) V ∧ Set.InjOn (φ t) V) ∧
       ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ x ∈ V,
         ξ t (φ t x) = (ξ 0 x).map (mfderiv I I (φ t) x).toLinearMap := by
-  obtain ⟨X, hX, hXeq⟩ :=
+  -- Near each point `x₀`, a smooth field `X x₀` which is the Gray vector field on `[0, 1] × B x₀`.
+  choose X hX B hBo hxB hXB using
     exists_contMDiff_eventuallyEq_distributionGrayVectorField hsmooth hcontact
-  have hX₁ := hX.of_le (m := 1) (by simp)
-  -- At the points of `K`, `X` vanishes at the times of `[0, 1]`, where the hyperplane is
-  -- stationary.
-  have hK (x : M) (hx : x ∈ K) (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) (u : ℝ)
-      (hu : u ∈ Set.uIcc 0 t) : X u x = 0 := by
-    have hu' : u ∈ Set.Icc (0 : ℝ) 1 := Set.Icc_subset_Icc_right ht.2 (Set.uIcc_of_le ht.1 ▸ hu)
-    obtain ⟨⟨U, hxU, α, hα⟩, hXu⟩ := hXeq u hu' x
-    rw [hXu.self_of_nhds]
-    refine hα.distributionGrayVectorField_eq_zero_of_nhdsWithin hxU
-      (uniqueDiffOn_Icc_zero_one u hu') ?_
-    filter_upwards [self_mem_nhdsWithin] with v hv
-    rw [hagree v hv x hx, hagree u hu' x hx]
-  -- `V`: the points from which the flow of `X` is defined from time `0` up to every time of
-  -- `[0, 1]`, open by compactness of `[0, 1]`.
-  set V : Set M := {x | ∀ t ∈ Set.Icc (0 : ℝ) 1, ((0, t), x) ∈ timeDependentFlowDomain X}
-  have hdom : IsOpen ((fun q : M × ℝ ↦ ((0, q.2), q.1)) ⁻¹' timeDependentFlowDomain X) :=
-    (isOpen_timeDependentFlowDomain hX₁).preimage (by fun_prop)
-  have hVo : IsOpen V :=
-    isOpen_iff_mem_nhds.2 fun x hx ↦ isCompact_Icc.eventually_forall_of_forall_eventually
-      fun t ht ↦ hdom.mem_nhds (hx t ht)
-  refine ⟨V, hVo, fun x hx t ht ↦
-      mem_timeDependentFlowDomain_of_forall_mem_uIcc_eq_zero hX₁ 0 t (hK x hx t ht),
-    timeDependentFlowOf X 0, ?_, fun x _ ↦ timeDependentFlowOf_self X 0 x,
-    fun t ht x hx ↦ timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero hX₁ 0 t (hK x hx t ht),
-    fun t ht ↦ ⟨fun x ↦ isLocalDiffeomorphAt_timeDependentFlowOf le_top hX (x.property t ht),
-      fun x hx y hy hxy ↦ ?_⟩, fun t ht x hx ↦ ?_⟩
-  · -- Smoothness, from the joint smoothness of the flow on its domain.
-    exact (contMDiffOn_timeDependentFlowOf le_top hX).comp
-      ((contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd).contMDiffOn
-      fun q hq ↦ hq.2 q.1 hq.1
-  · -- Injectivity: flowing back from time `t` to time `0` inverts the flow.
-    rw [← (timeDependentFlowOf_symm_of_mem hX₁ (hx t ht)).2,
-      ← (timeDependentFlowOf_symm_of_mem hX₁ (hy t ht)).2, hxy]
-  · -- The flow carries `ξ_0` onto `ξ_t`, since near `[0, 1] × M` it is the flow of the Gray
-    -- vector field.
-    refine (map_mfderiv_timeDependentFlowOf_eq_of_eventually_of_mem hX₁ Set.ordConnected_Icc
-      (fun u₀ hu₀ y₀ ↦ ?_) ⟨le_rfl, zero_le_one⟩ ht (hx t ht)).symm
-    obtain ⟨⟨U, hy₀, α, hα⟩, hXu⟩ := hXeq u₀ hu₀ y₀
-    exact eventually_mfderiv_timeDependentFlowOf_mem_of_eventuallyEq hX hy₀ hα hXu
+  -- `W x₀`: the points whose trajectory under `X x₀` from time `0` is defined and stays in `B x₀`
+  -- at the times of `[0, 1]`, open by compactness of `[0, 1]`. These sets cover `K`.
+  set W : M → Set M := fun x₀ ↦ {x | ∀ t ∈ Set.Icc (0 : ℝ) 1,
+    ((0, t), x) ∈ timeDependentFlowDomain (X x₀) ∧ timeDependentFlowOf (X x₀) 0 t x ∈ B x₀}
+  have hWo (x₀ : M) : IsOpen (W x₀) := by
+    simpa only [Set.mem_prod, Set.mem_univ, true_and] using
+      isOpen_setOf_forall_timeDependentFlowOf_mem ((hX x₀).of_le (by simp)) isCompact_Icc
+        (isOpen_univ.prod (hBo x₀)) 0
+  have hK (x : M) (hx : x ∈ K) (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+      ((0, t), x) ∈ timeDependentFlowDomain (X x) ∧ timeDependentFlowOf (X x) 0 t x = x := by
+    have h0 (u : ℝ) (hu : u ∈ Set.uIcc 0 t) : X x u x = 0 :=
+      eq_zero_of_eventuallyEq_distributionGrayVectorField (hXB x) (hxB x)
+        (fun s hs ↦ hagree s hs x hx) (Set.Icc_subset_Icc_right ht.2 (Set.uIcc_of_le ht.1 ▸ hu))
+    exact ⟨mem_timeDependentFlowDomain_of_forall_mem_uIcc_eq_zero ((hX x).of_le (by simp)) 0 t h0,
+      timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero ((hX x).of_le (by simp)) 0 t h0⟩
+  have hKW (x : M) (hx : x ∈ K) : x ∈ W x := fun t ht ↦ ⟨(hK x hx t ht).1, by
+    rw [(hK x hx t ht).2]
+    exact hxB x⟩
+  -- Trajectories through `W x₀` and `W y₀` which meet once agree, so the flows glue.
+  obtain ⟨φ, hφs, hφ0, hφd, hφe⟩ :=
+    exists_eventuallyEq_timeDependentFlowOf_of_forall_eq le_top hX
+      (Set.left_mem_Icc.2 zero_le_one) hWo
+      (fun x₀ z hz t ht ↦ (hz t ht).1) fun x₀ y₀ z hz w hw t₀ ht₀ h₀ t ht ↦
+        timeDependentFlowOf_eq_of_eventuallyEq_distributionGrayVectorField (hX x₀) (hX y₀)
+          (fun s hs x hx ↦ (hXB x₀ s hs x hx).2) (fun s hs x hx ↦ (hXB y₀ s hs x hx).2) hz hw
+          ht₀ h₀ ht
+  refine ⟨_, isOpen_iUnion hWo, fun x hx ↦ Set.mem_iUnion.2 ⟨x, hKW x hx⟩, φ, hφs,
+    hφ0, fun t ht x hx ↦ ?_, hφd, fun t ht z hz ↦ ?_⟩
+  · -- `φ` fixes `K`, where the fields vanish.
+    rw [(hφe x t ht x (hKW x hx)).self_of_nhds, (hK x hx t ht).2]
+  · -- The flow carries `ξ_0` onto `ξ_t`, since along these trajectories it is the flow of the
+    -- Gray vector field.
+    obtain ⟨x₀, hzW⟩ := Set.mem_iUnion.1 hz
+    have hm : mfderiv I I (φ t) z = mfderiv I I (timeDependentFlowOf (X x₀) 0 t) z :=
+      ((mdifferentiableAt_timeDependentFlowOf ((hX x₀).of_le (by simp)) (hzW t ht).1).hasMFDerivAt
+        |>.congr_of_eventuallyEq (hφe x₀ t ht z hzW)).mfderiv
+    rw [hm, (hφe x₀ t ht z hzW).self_of_nhds]
+    exact (map_mfderiv_timeDependentFlowOf_of_eventuallyEq (hX x₀) (hXB x₀) hzW ht).symm
 
 end Interval
 

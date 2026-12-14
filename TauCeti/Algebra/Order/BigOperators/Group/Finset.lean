@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Fintype.Pi
+import TauCeti.Algebra.Order.Group.Lattice
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Group.Int.Sum
 import Mathlib.Data.Nat.Cast.Order.Basic
@@ -25,8 +26,15 @@ the order analogue of `Finset.prod_univ_sum`, which expands a product of sums as
 same choices. Additively, a sum of row maxima is bounded by `b` exactly when every choice of one
 row per component has sum at most `b`.
 
+If every term of one finite sum is disjoint from every term of another, the two sums are
+disjoint. In particular, summing a disjoint sequence over disjoint finite blocks gives
+disjoint block sums.
+
 ## Main results
 
+* `Finset.abs_sum_inf_abs_sum_eq_zero`: finite sums of crosswise disjoint terms are disjoint.
+* `Finset.sum_inf_le_sum_inf_of_nonneg` and `Finset.abs_sum_le_sum_abs_lattice`: subadditivity
+  for taking the infimum on the positive cone and for absolute value.
 * `Finset.abs_sum_le_card_nsmul`: `|∑ i ∈ s, f i| ≤ #s • B` when `|f i| ≤ B` for every `i ∈ s`.
 * `Finset.card_nsmul_le_sum_sum_of_exists_le`: the total of a finite family of nonnegative
   weights bounds the cardinality of a subset times the threshold reached at each of its points.
@@ -60,6 +68,51 @@ theorem abs_sum_le_card_nsmul {s : Finset ι} {f : ι → R} {B : R} (h : ∀ i 
   Multiset.abs_sum_map_le_card_nsmul s.val f h
 
 end AbsSum
+
+section Ordered
+
+variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
+
+/-- The lattice-ordered group form of `Finset.abs_sum_le_sum_abs`. -/
+theorem abs_sum_le_sum_abs_lattice {ι : Type*} (u : ι → E) (s : Finset ι) :
+    |∑ i ∈ s, u i| ≤ ∑ i ∈ s, |u i| :=
+  le_sum_of_subadditive abs abs_zero.le abs_add_le s u
+
+/-- The infimum of a nonnegative sum with a nonnegative element is at most the sum of infima. -/
+theorem sum_inf_le_sum_inf_of_nonneg {ι : Type*} (S : Finset ι) (u : ι → E)
+    (h0 : ∀ i ∈ S, 0 ≤ u i) {c : E}
+    (hc : 0 ≤ c) : (∑ i ∈ S, u i) ⊓ c ≤ ∑ i ∈ S, u i ⊓ c :=
+  le_sum_of_subadditive_on_pred (fun x => x ⊓ c) (fun x => 0 ≤ x) (by simp [hc])
+    (fun _ _ ha hb => TauCeti.add_inf_le_inf_add_inf_of_nonneg ha hb hc)
+    (fun _ _ => add_nonneg) u h0
+
+/-- If each term indexed by `A` is disjoint from each term indexed by `B`, their sums
+are disjoint. -/
+theorem abs_sum_inf_abs_sum_eq_zero {ι : Type*} (u : ι → E) {A B : Finset ι}
+    (hdis : ∀ i ∈ A, ∀ j ∈ B, |u i| ⊓ |u j| = 0) :
+    |∑ i ∈ A, u i| ⊓ |∑ j ∈ B, u j| = 0 := by
+  set a := ∑ i ∈ A, |u i|
+  set b := ∑ j ∈ B, |u j|
+  have hb0 : 0 ≤ b := sum_nonneg fun j _ => abs_nonneg _
+  have hab : a ⊓ b = 0 := by
+    apply le_antisymm
+    · calc a ⊓ b ≤ ∑ i ∈ A, |u i| ⊓ b :=
+          sum_inf_le_sum_inf_of_nonneg A _ (fun _ _ => abs_nonneg _) hb0
+        _ ≤ ∑ i ∈ A, ∑ j ∈ B, |u i| ⊓ |u j| := by
+            refine sum_le_sum fun i _ => ?_
+            rw [inf_comm]
+            have hB := sum_inf_le_sum_inf_of_nonneg B (fun j => |u j|)
+              (fun _ _ => abs_nonneg _) (abs_nonneg (u i))
+            refine hB.trans ?_
+            exact le_of_eq (sum_congr rfl fun j _ => inf_comm _ _)
+        _ = 0 := sum_eq_zero fun i hi => sum_eq_zero fun j hj => hdis i hi j hj
+    · exact le_inf (sum_nonneg fun i _ => abs_nonneg _) hb0
+  apply le_antisymm
+  · rw [← hab]
+    exact inf_le_inf (abs_sum_le_sum_abs_lattice u A) (abs_sum_le_sum_abs_lattice u B)
+  · exact le_inf (abs_nonneg _) (abs_nonneg _)
+
+end Ordered
 
 /-- A counting form of Markov's inequality for a finite family of weight functions. Each term
 counted by `s` reaches the common threshold `r` in at least one of the weights indexed by `I`. -/

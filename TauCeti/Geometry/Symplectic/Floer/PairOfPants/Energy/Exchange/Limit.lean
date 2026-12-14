@@ -140,8 +140,7 @@ theorem integrableOn_hamiltonianCurvature_exchangePerturbation (ω : SmoothTwoFo
     (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc u
     isOpen_thricePuncturedSphereReal.measurableSet subset_rfl
     (integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs
-      (hu.comp (contDiff_exchangeMap (n := 0) c).continuous.continuousOn
-        fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc w).2 hw))
+      (continuousOn_comp_exchangeMap hc hu))
 
 variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
 

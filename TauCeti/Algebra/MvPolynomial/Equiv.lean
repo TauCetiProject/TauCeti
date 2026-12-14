@@ -10,6 +10,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.Logic.Equiv.Fin.Rotate
+public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.Data.Finsupp.Fin
 public import TauCeti.Logic.Equiv.Sigma
 import TauCeti.Algebra.MonoidAlgebra.Basic
@@ -47,6 +48,8 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
 * `MvPolynomial.uniqueAlgEquiv_pderiv`, `MvPolynomial.eval_uniqueAlgEquiv`: in one variable,
   `uniqueAlgEquiv` takes the partial derivative to the univariate polynomial derivative and
   evaluation at `x default` to `eval x`.
+* `MvPolynomial.quotientSpanAlgEquivAdjoinRoot`: in one variable, the quotient of
+  `MvPolynomial σ R` by `(f)` is `AdjoinRoot (uniqueAlgEquiv R σ f)`.
 * `MvPolynomial.optionEquivLeft_rename_some`: singling out the variable `none`, a polynomial in
   the remaining variables becomes a constant polynomial.
 * `MvPolynomial.optionEquivLeft_aeval_elim`, `MvPolynomial.coeff_optionEquivLeft_aeval_elim`:
@@ -189,6 +192,38 @@ theorem uniqueAlgEquiv_pderiv {σ : Type*} [Unique σ] (i : σ) (f : MvPolynomia
 theorem eval_uniqueAlgEquiv {σ : Type*} [Unique σ] (x : σ → R) (g : MvPolynomial σ R) :
     Polynomial.eval (x default) (uniqueAlgEquiv R σ g) = eval x g := by
   rw [← MvPolynomial.eval₂_id, ← Polynomial.eval₂_id, eval₂_uniqueAlgEquiv]
+
+/-- In one variable, the quotient of `MvPolynomial σ R` by the ideal `(f)` is
+`AdjoinRoot (uniqueAlgEquiv R σ f)`, transported along `uniqueAlgEquiv`. -/
+noncomputable def quotientSpanAlgEquivAdjoinRoot {R σ : Type*} [CommRing R] [Unique σ]
+    (f : MvPolynomial σ R) :
+    (MvPolynomial σ R ⧸ Ideal.span {f}) ≃ₐ[R] AdjoinRoot (uniqueAlgEquiv R σ f) :=
+  Ideal.quotientEquivAlg _ _ (uniqueAlgEquiv R σ) <| by
+    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe]
+
+/-- `quotientSpanAlgEquivAdjoinRoot` sends the class of `g` to the class of
+`uniqueAlgEquiv R σ g`. -/
+@[simp]
+theorem quotientSpanAlgEquivAdjoinRoot_mk {R σ : Type*} [CommRing R] [Unique σ]
+    (f g : MvPolynomial σ R) :
+    quotientSpanAlgEquivAdjoinRoot f (Ideal.Quotient.mk _ g) =
+      AdjoinRoot.mk _ (uniqueAlgEquiv R σ g) := by
+  rw [quotientSpanAlgEquivAdjoinRoot]
+  -- `AdjoinRoot.mk` is by definition `Ideal.Quotient.mk`; Mathlib has no lemma stating this.
+  change _ = Ideal.Quotient.mk _ (uniqueAlgEquiv R σ g)
+  exact Ideal.quotientEquivAlg_mk ..
+
+/-- In one variable, the class of the variable maps to the adjoined root. -/
+theorem quotientSpanAlgEquivAdjoinRoot_mk_X {R σ : Type*} [CommRing R] [Unique σ]
+    (f : MvPolynomial σ R) :
+    quotientSpanAlgEquivAdjoinRoot f (Ideal.Quotient.mk _ (X default)) = AdjoinRoot.root _ := by
+  simp [AdjoinRoot.mk_X]
+
+/-- In one variable, the linear factor `X i - C b` maps to the univariate `X - C b`. -/
+theorem uniqueAlgEquiv_X_sub_C {R σ : Type*} [CommRing R] [Unique σ] (i : σ) (b : R) :
+    uniqueAlgEquiv R σ (X i - C b) = Polynomial.X - Polynomial.C b := by
+  rw [map_sub]
+  simp
 
 section Map
 
@@ -341,6 +376,15 @@ theorem optionEquivRight_optionEquivLeft_symm_C {σ : Type*} (g : MvPolynomial �
   | mul_X p i hp =>
     simp only [map_mul, optionEquivLeft_symm_C_X,
       optionEquivRight_X_some, hp, map_X]
+
+/-- Read a polynomial over `R[σ]` as a polynomial in the variables `τ ≃ Option σ`, the polynomial
+variable becoming the variable `e.symm none`, then rename back and move that variable into the
+coefficients: the result is the coefficient swap of the two `Option` equivalences. -/
+theorem optionEquivRight_rename_rename_symm {σ τ : Type*} (e : τ ≃ Option σ)
+    (f : Polynomial (MvPolynomial σ R)) :
+    optionEquivRight R σ (rename e (rename e.symm ((optionEquivLeft R σ).symm f))) =
+      ((optionEquivLeft R σ).symm.trans (optionEquivRight R σ)) f := by
+  rw [rename_rename, Equiv.self_comp_symm, rename_id_apply, AlgEquiv.trans_apply]
 
 /-- Moving the univariate variable into the coefficient ring commutes with specializing the
 multivariate variables, while retaining the univariate variable as a polynomial variable. -/

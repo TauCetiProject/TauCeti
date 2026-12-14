@@ -54,6 +54,8 @@ central idempotents via `Subalgebra.sum_mem` and `OrthogonalIdempotents.isIdempo
   `ℂ[GL n k]`.
 * `TauCeti.HallAlgebra.labelIdempotent_coeff_of_isLabel`: for a label `c` of degree `|n|` over an
   algebraically closed `K / k`, the coefficient of `g` is `Ξ_c(1) / |GL n k| * conj (Ξ_c(g))`.
+* `TauCeti.HallAlgebra.labelIdempotent_coeff_one_im`: for `c` splitting over `K`, the identity
+  coefficient of `labelIdempotent T n c` is real.
 * `TauCeti.HallAlgebra.one_sub_div_div_pow_le_labelIdempotent_coeff_one_re`: for a label `c` of
   degree `r = |n|` splitting over `K`, `(1 - r / q) / q ^ r ≤ ((labelIdempotent T n c).coeff 1).re`.
 * `TauCeti.HallAlgebra.orthogonalIdempotents_labelIdempotent`: when `K` is algebraically closed
@@ -65,6 +67,8 @@ central idempotents via `Subalgebra.sum_mem` and `OrthogonalIdempotents.isIdempo
   `TauCeti.HallAlgebra.tupleIdempotent_mem_center`,
   `TauCeti.HallAlgebra.orthogonalIdempotents_tupleIdempotent`: unfolding, coefficient formula,
   centrality, and orthogonality for tuple idempotents.
+* `TauCeti.HallAlgebra.re_coeff_one_tupleIdempotent`: for tuples splitting over the `K w`, the real
+  part of the identity coefficient of `tupleIdempotent T n c` is the product of the local ones.
 
 ## References
 
@@ -161,6 +165,21 @@ theorem labelIdempotent_coeff_of_isLabel [IsAlgClosed K] (T : MulChar K ℂ) {n 
   rw [labelIdempotent_of_isLabel T hc hn]
   exact classFunctionIdempotent_coeff_of_mem_virtualCharacters
     (toClassFunction_mem_virtualCharacters (T.labelChar_mem_virtualCharSubring c) n) g
+
+/-- For `c ∈ k[X]` splitting over `K`, the identity coefficient of `labelIdempotent T n c` is
+real. -/
+theorem labelIdempotent_coeff_one_im (T : MulChar K ℂ) {n : Type*} [Fintype n] [DecidableEq n]
+    {c : k[X]} (hsplits : (c.map (algebraMap k K)).Splits) :
+    ((labelIdempotent T n c).coeff 1).im = 0 := by
+  classical
+  let _ : Fintype (GL n k) := Fintype.ofFinite (GL n k)
+  by_cases hc : IsLabel c
+  · by_cases hn : c.natDegree = Fintype.card n
+    · rw [labelIdempotent_of_isLabel T hc hn, classFunctionIdempotent_coeff, inv_one]
+      simp only [Complex.mul_im, toClassFunction_labelChar_one_im T hsplits]
+      simp [← Complex.ofReal_natCast]
+    · simp [labelIdempotent_eq_zero_of_natDegree_ne T hn]
+  · simp [labelIdempotent_eq_zero_of_not_isLabel T hc]
 
 /-- Lower bound for the real part of the identity coefficient of `labelIdempotent T n c`: for a
 label `c` of degree `r = |n|` splitting over `K`,
@@ -274,23 +293,10 @@ theorem re_coeff_one_tupleIdempotent (T : ∀ w, MulChar (K w) ℂ) {n : Type*} 
     (hs : ∀ w, ((c w).map (algebraMap (k w) (K w))).Splits) :
     ((tupleIdempotent T n c).coeff 1).re = ∏ w, ((labelIdempotent (T w) n (c w)).coeff 1).re := by
   have hreal w : (((labelIdempotent (T w) n (c w)).coeff 1).re : ℂ) =
-      (labelIdempotent (T w) n (c w)).coeff 1 := by
-    by_cases hc : IsLabel (c w)
-    · by_cases hn : (c w).natDegree = Fintype.card n
-      · let : Fintype (GL n (k w)) := Fintype.ofFinite _
-        rw [labelIdempotent_of_isLabel (T w) hc hn, classFunctionIdempotent_coeff,
-          inv_one, ← Complex.ofReal_natCast, ← Complex.ofReal_inv,
-          ← Complex.re_add_im (((labelChar (T w) (c w)).toClassFunction n).val 1),
-          toClassFunction_labelChar_one_im (T w) (hs w)]
-        simp only [Complex.ofReal_zero, zero_mul, add_zero, ← Complex.ofReal_mul, Complex.ofReal_re]
-      · rw [labelIdempotent_eq_zero_of_natDegree_ne (T w) hn]
-        simp
-    · rw [labelIdempotent_eq_zero_of_not_isLabel (T w) hc]
-      simp
-  rw [coeff_tupleIdempotent]
-  simp only [Pi.one_apply]
-  rw [← Complex.ofReal_re (∏ w, ((labelIdempotent (T w) n (c w)).coeff 1).re),
-    Complex.ofReal_prod, Finset.prod_congr rfl (fun w _ ↦ hreal w)]
+      (labelIdempotent (T w) n (c w)).coeff 1 :=
+    Complex.ext (by simp) (by simp [labelIdempotent_coeff_one_im (T w) (hs w)])
+  rw [coeff_tupleIdempotent, ← Complex.ofReal_re (∏ w, _), Complex.ofReal_prod]
+  simp only [Pi.one_apply, hreal]
 
 /-- `tupleIdempotent T n c` lies in the center of `ℂ[∏_w GL n (k w)]`. -/
 theorem tupleIdempotent_mem_center (T : ∀ w, MulChar (K w) ℂ) (n : Type*) [Fintype n]

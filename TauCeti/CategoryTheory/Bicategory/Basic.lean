@@ -35,8 +35,10 @@ The formulas `Iso.inv_whiskerRight_whiskerLeft_eq_leftUnitor` and
 identity to left and right unitors.
 
 Endpoint transports `castHom` and `castHom₂` preserve composition, whiskering and coherence.
-The whiskering and associator congruence lemmas also compare 2-cells whose boundaries
-agree propositionally, without requiring explicit equality transports.
+The whiskering, unitor and associator congruence lemmas also compare 2-cells whose boundaries
+agree propositionally, without requiring explicit equality transports, and
+`hom_type_eq_of_heq`, `cast_id_of_heq` and `cast_comp_of_heq` transport identity and composite
+2-cells across heterogeneously equal `1`-cell boundaries.
 
 ## Main statements
 
@@ -198,6 +200,15 @@ theorem whiskerLeft_whiskerRight_heq {a b c d : B}
   obtain rfl := eq_of_heq hα
   rfl
 
+/-- Transporting the unitor comparison for `u` to a comparison from `v ≫ 𝟙 b` to `𝟙 a ≫ w`
+inserts the isomorphism induced by `v = w` between the two unitors. -/
+lemma cast_rightUnitor_trans_leftUnitor_symm {a b : B} {u v w : a ⟶ b}
+    (hv : u = v) (hw : u = w) :
+    cast (by subst hv hw; rfl) (ρ_ u ≪≫ (λ_ u).symm) =
+      ρ_ v ≪≫ eqToIso (hv.symm.trans hw) ≪≫ (λ_ w).symm := by
+  subst hv hw
+  simp
+
 /-- The isomorphisms `ρ_ X ≪≫ (λ_ X).symm : X ≫ 𝟙 b ≅ 𝟙 a ≫ X` are natural in `X`. -/
 lemma rightUnitor_trans_leftUnitor_symm_naturality {a b : B} {X Y : a ⟶ b} (Θ : X ⟶ Y) :
     Θ ▷ 𝟙 b ≫ (ρ_ Y ≪≫ (λ_ Y).symm).hom = (ρ_ X ≪≫ (λ_ X).symm).hom ≫ 𝟙 a ◁ Θ := by
@@ -255,28 +266,113 @@ lemma rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor {a b : B} (X : a �
         (λ_ (𝟙 a)).hom ▷ X := by
   simp
 
-/-- Left whiskering respects equalities of 1-cells and heterogeneous equality of 2-cells. -/
-theorem whiskerLeft_heq {C : Type*} [Bicategory C] {a b c : C}
-    {u₁ u₂ : a ⟶ b} (hu : u₁ = u₂)
-    {v₁ v₂ w₁ w₂ : b ⟶ c} (hv : v₁ = v₂) (hw : w₁ = w₂)
-    {η₁ : v₁ ⟶ w₁} {η₂ : v₂ ⟶ w₂} (hη : HEq η₁ η₂) :
-    HEq (u₁ ◁ η₁) (u₂ ◁ η₂) := by
-  subst hu hv hw; cases hη; rfl
+/-- Left whiskering respects heterogeneous equality, including equal object boundaries. -/
+theorem whiskerLeft_heq {X : Type*} [Bicategory X]
+    {a₁ a₂ b₁ b₂ c₁ c₂ : X} (ha : a₁ = a₂) (hb : b₁ = b₂) (hc : c₁ = c₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} {g₁ h₁ : b₁ ⟶ c₁} {g₂ h₂ : b₂ ⟶ c₂}
+    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) (hh : HEq h₁ h₂)
+    {α₁ : g₁ ⟶ h₁} {α₂ : g₂ ⟶ h₂} (hα : HEq α₁ α₂) :
+    HEq (f₁ ◁ α₁) (f₂ ◁ α₂) := by
+  subst ha hb hc
+  cases eq_of_heq hf
+  cases eq_of_heq hg
+  cases eq_of_heq hh
+  cases eq_of_heq hα
+  rfl
 
-/-- Right whiskering respects equalities of 1-cells and heterogeneous equality of 2-cells. -/
-theorem whiskerRight_heq {C : Type*} [Bicategory C] {a b c : C}
-    {u₁ u₂ v₁ v₂ : a ⟶ b} (hu : u₁ = u₂) (hv : v₁ = v₂)
-    {η₁ : u₁ ⟶ v₁} {η₂ : u₂ ⟶ v₂} (hη : HEq η₁ η₂)
-    {w₁ w₂ : b ⟶ c} (hw : w₁ = w₂) :
-    HEq (η₁ ▷ w₁) (η₂ ▷ w₂) := by
-  subst hu hv hw; cases hη; rfl
+/-- Right whiskering respects heterogeneous equality, including equal object boundaries. -/
+theorem whiskerRight_heq {X : Type*} [Bicategory X]
+    {a₁ a₂ b₁ b₂ c₁ c₂ : X} (ha : a₁ = a₂) (hb : b₁ = b₂) (hc : c₁ = c₂)
+    {f₁ g₁ : a₁ ⟶ b₁} {f₂ g₂ : a₂ ⟶ b₂} {h₁ : b₁ ⟶ c₁} {h₂ : b₂ ⟶ c₂}
+    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) (hh : HEq h₁ h₂)
+    {α₁ : f₁ ⟶ g₁} {α₂ : f₂ ⟶ g₂} (hα : HEq α₁ α₂) :
+    HEq (α₁ ▷ h₁) (α₂ ▷ h₂) := by
+  subst ha hb hc
+  cases eq_of_heq hf
+  cases eq_of_heq hg
+  cases eq_of_heq hh
+  cases eq_of_heq hα
+  rfl
 
-/-- Associator homs respect equalities of their three 1-cells. -/
-theorem associator_hom_heq {C : Type*} [Bicategory C] {a b c d : C}
-    {f₁ f₂ : a ⟶ b} (hf : f₁ = f₂) {g₁ g₂ : b ⟶ c} (hg : g₁ = g₂)
-    {h₁ h₂ : c ⟶ d} (hh : h₁ = h₂) :
+/-- Left unitor homs respect heterogeneous equality of arrows and equal object boundaries. -/
+theorem leftUnitor_hom_heq {X : Type*} [Bicategory X]
+    {a₁ a₂ b₁ b₂ : X} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂) :
+    HEq (λ_ f₁).hom (λ_ f₂).hom := by
+  subst ha hb
+  cases eq_of_heq hf
+  rfl
+
+/-- Right unitor homs respect heterogeneous equality of arrows and equal object boundaries. -/
+theorem rightUnitor_hom_heq {X : Type*} [Bicategory X]
+    {a₁ a₂ b₁ b₂ : X} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂) :
+    HEq (ρ_ f₁).hom (ρ_ f₂).hom := by
+  subst ha hb
+  cases eq_of_heq hf
+  rfl
+
+/-- Associator homs respect heterogeneous equality of arrows and equal object boundaries. -/
+theorem associator_hom_heq {X : Type*} [Bicategory X]
+    {a₁ a₂ b₁ b₂ c₁ c₂ d₁ d₂ : X}
+    (ha : a₁ = a₂) (hb : b₁ = b₂) (hc : c₁ = c₂) (hd : d₁ = d₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} {g₁ : b₁ ⟶ c₁} {g₂ : b₂ ⟶ c₂}
+    {h₁ : c₁ ⟶ d₁} {h₂ : c₂ ⟶ d₂}
+    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) (hh : HEq h₁ h₂) :
     HEq (α_ f₁ g₁ h₁).hom (α_ f₂ g₂ h₂).hom := by
-  subst hf hg hh; rfl
+  subst ha hb hc hd
+  cases eq_of_heq hf
+  cases eq_of_heq hg
+  cases eq_of_heq hh
+  rfl
+
+/-- Hom-types of `2`-cells are equal when their object endpoints and bounding `1`-cells agree
+heterogeneously. -/
+theorem hom_type_eq_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
+    (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂)
+    {g₁ : a₁ ⟶ b₁} {g₂ : a₂ ⟶ b₂} (hg : HEq g₁ g₂) :
+    (f₁ ⟶ g₁) = (f₂ ⟶ g₂) := by
+  subst ha hb; cases hf; cases hg; rfl
+
+/-- Casting an identity `2`-cell across heterogeneously equal `1`-cell boundaries yields the
+corresponding identity `2`-cell. -/
+theorem cast_id_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
+    (ha : a₁ = a₂) (hb : b₁ = b₂) {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂)
+    (hh : (f₁ ⟶ f₁) = (f₂ ⟶ f₂)) :
+    cast hh (𝟙 f₁) = 𝟙 f₂ := by
+  subst ha hb; cases hf; rfl
+
+/-- Casting a vertical composite of `2`-cells across heterogeneously equal `1`-cell boundaries
+distributes over composition. -/
+theorem cast_comp_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
+    (ha : a₁ = a₂) (hb : b₁ = b₂) {f₁ g₁ k₁ : a₁ ⟶ b₁} {f₂ g₂ k₂ : a₂ ⟶ b₂}
+    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) (hk : HEq k₁ k₂)
+    (h₁ : (f₁ ⟶ g₁) = (f₂ ⟶ g₂)) (h₂ : (g₁ ⟶ k₁) = (g₂ ⟶ k₂))
+    (h₃ : (f₁ ⟶ k₁) = (f₂ ⟶ k₂)) (α' : f₁ ⟶ g₁) (β' : g₁ ⟶ k₁) :
+    cast h₃ (α' ≫ β') = cast h₁ α' ≫ cast h₂ β' := by
+  subst ha hb; cases hf; cases hg; cases hk; rfl
+
+/-- Composition of `1`-morphisms respects heterogeneous equality of their boundaries
+and factors. This applies without strict associativity of the bicategory. -/
+theorem comp_heq {C : Type*} [Bicategory C] {X Y Z X' Y' Z' : C}
+    {f : X ⟶ Y} {g : Y ⟶ Z} {f' : X' ⟶ Y'} {g' : Y' ⟶ Z'}
+    (hX : X = X') (hY : Y = Y') (hZ : Z = Z')
+    (hf : HEq f f') (hg : HEq g g') : HEq (f ≫ g) (f' ≫ g') := by
+  subst hX hY hZ
+  cases eq_of_heq hf
+  cases eq_of_heq hg
+  rfl
+
+/-- Flanking isomorphisms with unitors respects heterogeneous equality at either endpoint. -/
+theorem rightUnitor_trans_iso_trans_leftUnitor_symm_congr_heq
+    {C : Type*} [Bicategory C] {a b : C} {S₁ S₂ T₁ T₂ : a ⟶ b}
+    (hS : S₁ = S₂) (hT : T₁ = T₂) {σ₁ : S₁ ≅ T₁} {σ₂ : S₂ ≅ T₂}
+    (hσ : HEq σ₁ σ₂) :
+    HEq (ρ_ S₁ ≪≫ σ₁ ≪≫ (λ_ T₁).symm) (ρ_ S₂ ≪≫ σ₂ ≪≫ (λ_ T₂).symm) := by
+  subst hS hT
+  cases eq_of_heq hσ
+  rfl
 
 end CategoryTheory.Bicategory
 
