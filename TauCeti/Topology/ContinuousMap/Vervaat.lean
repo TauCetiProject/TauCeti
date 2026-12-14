@@ -166,6 +166,12 @@ theorem measurable_firstArgmin : Measurable firstArgmin := by
 def cyclicShiftFun (g : C(I, ℝ)) (u t : I) : ℝ :=
   driftCorrected g (projIcc 0 1 zero_le_one (Int.fract ((u : ℝ) + t))) - driftCorrected g u
 
+/-- The values of the cyclic shift of `g` by `u`, in terms of the drift-corrected path. -/
+theorem cyclicShiftFun_apply (g : C(I, ℝ)) (u t : I) :
+    cyclicShiftFun g u t =
+      driftCorrected g (projIcc 0 1 zero_le_one (Int.fract ((u : ℝ) + t))) -
+        driftCorrected g u := (rfl)
+
 /-- The values of the cyclic shift are jointly continuous in the path, the shift and the time. -/
 theorem continuous_uncurry_cyclicShiftFun :
     Continuous fun p : (C(I, ℝ) × I) × I ↦ cyclicShiftFun p.1.1 p.1.2 p.2 :=
@@ -183,6 +189,9 @@ theorem continuous_cyclicShiftFun (g : C(I, ℝ)) (u : I) : Continuous (cyclicSh
 /-- The cyclic shift `t ↦ ĝ({u + t}) - ĝ(u)` of the drift-corrected path `ĝ`. -/
 def cyclicShift (g : C(I, ℝ)) (u : I) : C(I, ℝ) :=
   ⟨cyclicShiftFun g u, continuous_cyclicShiftFun g u⟩
+
+/-- The cyclic shift, as a function, is `cyclicShiftFun`. -/
+theorem coe_cyclicShift (g : C(I, ℝ)) (u : I) : ⇑(cyclicShift g u) = cyclicShiftFun g u := (rfl)
 
 /-- The values of the cyclic shift. -/
 theorem cyclicShift_apply (g : C(I, ℝ)) (u t : I) :
