@@ -268,12 +268,10 @@ surjective pullback detects relative numerical triviality. -/
 theorem relNumericalPullback_injective (g : X' ⟶ X) [Surjective g] (hg : g ≫ f = f') :
     Function.Injective (relNumericalPullback f f' g hg) := by
   subst hg
-  refine (injective_iff_map_eq_one _).mpr fun α hα ↦ ?_
-  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective α
-  rw [relNumericalPullback_mk, QuotientGroup.eq_one_iff, mem_relNumericallyTrivialClasses]
-    at hα
-  rw [QuotientGroup.eq_one_iff, mem_relNumericallyTrivialClasses]
-  exact (relNumericallyTrivial_pullback_iff_of_surjective g).mp hα
+  refine (QuotientGroup.map_injective_iff _ _ _ _).mpr fun a ha ↦ ?_
+  rw [Subgroup.mem_comap, pullbackHom_apply, mem_relNumericallyTrivialClasses] at ha
+  exact mem_relNumericallyTrivialClasses.mpr
+    ((relNumericallyTrivial_pullback_iff_of_surjective g).mp ha)
 
 variable (f f') in
 /-- The real-linear **pullback** `g^* : N¹(X/S) ⟶ N¹(X'/S)` along a morphism `g : X' ⟶ X` over
