@@ -26,8 +26,6 @@ induced by the product σ-algebra on `List ℕ → ℕ`.
 
 ## Main statements
 
-* `TauCeti.measurable_prune`: pruning is measurable, since whether `u` is an address of `d`
-  depends only on the values of `d` at the strict prefixes of `u`.
 * `MeasureTheory.Measure.bgwLaw_truncate`: the cylinder formula. For a finite plane tree `t` of
   height at most `h`, the truncation of the BGW tree at height `h` is `t` with probability
   `∏ ν {k_u(t)}`, the product over the vertices `u` of `t` of depth less than `h`.
@@ -50,43 +48,6 @@ induced by the product σ-algebra on `List ℕ → ℕ`.
 public section
 
 open MeasureTheory
-
-namespace TauCeti
-
-/-- Being an address of `d` is a measurable condition on `d`: it constrains only the values of `d`
-at the strict prefixes of the address. -/
-theorem measurableSet_setOf_isAddress (u : List ℕ) :
-    MeasurableSet {d : List ℕ → ℕ | IsAddress d u} := by
-  induction u using List.reverseRecOn with
-  | nil => simp
-  | append_singleton u j ih =>
-    simp only [isAddress_append_singleton]
-    exact ih.inter (measurableSet_setOfPred.2
-      ((measurable_from_top (f := fun k : ℕ ↦ 1 ≤ j ∧ j ≤ k)).comp (measurable_pi_apply u)))
-
-/-- Pruning a degree function to the tree of its addresses is measurable. -/
-@[fun_prop]
-theorem measurable_prune : Measurable prune := by
-  have hval : (fun d ↦ (prune d).val) = fun d u ↦ if IsAddress d u then d u else 0 :=
-    funext fun d ↦ funext (val_prune_apply d)
-  have h : Measurable fun d ↦ (prune d).val := by
-    rw [hval]
-    exact measurable_pi_iff.2 fun u ↦
-      (measurable_pi_apply u).ite (measurableSet_setOf_isAddress u) measurable_const
-  exact h.subtype_mk
-
-namespace LocallyFiniteTree
-
-/-- The number of children of the root is a measurable function of the tree. -/
-@[fun_prop]
-theorem measurable_rootDegree : Measurable rootDegree := by
-  have h : rootDegree = fun T : LocallyFiniteTree ↦ T.val [] := funext fun T ↦ T.rootDegree_eq
-  rw [h]
-  exact (measurable_pi_apply []).comp measurable_subtypeVal
-
-end LocallyFiniteTree
-
-end TauCeti
 
 namespace MeasureTheory.Measure
 

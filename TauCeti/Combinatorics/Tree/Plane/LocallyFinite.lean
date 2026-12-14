@@ -44,8 +44,8 @@ on their degrees at the addresses of length less than `h`.
   reached vertices suffices. Trees with the same truncations at every height are equal
   (`TauCeti.LocallyFiniteTree.eq_of_forall_truncate_eq`), and
   `TauCeti.LocallyFiniteTree.truncate_eq_iff` describes the trees with a given truncation.
-  Pruning a degree function `d` gives truncation `t` exactly when `d` has the degrees of `t` at
-  the vertices of `t` of depth below the cutoff
+  Pruning a degree function `d` gives truncation `t` at height `h` exactly when `t` has height
+  at most `h` and `d` has the degrees of `t` at the vertices of `t` of depth less than `h`
   (`TauCeti.LocallyFiniteTree.truncate_prune_eq_iff`), and the truncation at height
   `t.height + 1` is `t` only for `t` itself
   (`TauCeti.LocallyFiniteTree.truncate_height_add_one_eq_iff`).
