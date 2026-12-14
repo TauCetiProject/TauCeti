@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Spectrum
 public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.FullSeminorm
 public import TauCeti.Analysis.CStarAlgebra.Completion
+import TauCeti.Analysis.Normed.Group.NearbyNorm
 
 /-!
 # The full twisted crossed product of a central multiplier cocycle
@@ -430,23 +431,20 @@ theorem norm_le_iff {x : FullCrossedProduct ω μ} {c : ℝ} :
       ∀ (H : Type (max u v)) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
         (P : CentralCovariantPair H α ω), ‖P.integratedFull μ x‖ ≤ c := by
   refine ⟨fun h _ _ _ _ P => (NonUnitalStarAlgHom.norm_apply_le _ x).trans h, fun h => ?_⟩
-  -- Approximate `x` by `of f` within `ε`: every integrated form is then within `ε` at `f`, so the
-  -- full seminorm of `f` is at most `c + ε`.
-  refine le_of_forall_pos_lt_add fun ε hε => ?_
-  obtain ⟨f, hf⟩ := (denseRange_of (ω := ω) (μ := μ)).exists_dist_lt x (half_pos hε)
-  have hf' : ‖x - of ω μ f‖ < ε / 2 := by rwa [← dist_eq_norm]
-  have hfc : ‖of ω μ f‖ ≤ c + ε / 2 := by
+  refine denseRange_of.norm_le_of_bound (B := fun a r => ∀ (H : Type (max u v))
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+    (P : CentralCovariantPair H α ω), ‖P.integratedFull μ a‖ ≤ r) ?_ ?_ h
+  · -- Moving `a` to `b` moves each integrated form by at most `‖b - a‖`.
+    intro a b r ha H _ _ _ P
+    calc ‖P.integratedFull μ b‖ ≤ ‖P.integratedFull μ a‖ + ‖P.integratedFull μ (b - a)‖ := by
+          rw [map_sub]
+          exact norm_le_insert' _ _
+      _ ≤ r + ‖b - a‖ := add_le_add (ha H P) (NonUnitalStarAlgHom.norm_apply_le _ _)
+  · intro f r hf
     rw [norm_of, ConvolutionAlgebra.fullSeminorm_le_iff]
     intro H _ _ _ P
     rw [← P.integratedFull_of]
-    calc ‖P.integratedFull μ (of ω μ f)‖
-        ≤ ‖P.integratedFull μ x‖ + ‖P.integratedFull μ (x - of ω μ f)‖ := by
-          rw [map_sub, norm_sub_rev]
-          exact norm_le_insert' _ _
-      _ ≤ c + ε / 2 :=
-          add_le_add (h H P) ((NonUnitalStarAlgHom.norm_apply_le _ _).trans hf'.le)
-  calc ‖x‖ ≤ ‖of ω μ f‖ + ‖x - of ω μ f‖ := norm_le_insert' x (of ω μ f)
-    _ < c + ε := by linarith
+    exact hf H P
 
 /-- Two elements of the twisted convolution algebra have the same image in the full twisted crossed
 product exactly when their integrated forms agree for every twisted covariant pair on a Hilbert
