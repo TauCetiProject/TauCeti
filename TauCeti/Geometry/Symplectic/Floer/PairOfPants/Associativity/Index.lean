@@ -28,9 +28,9 @@ Let `F` be a finite-dimensional complex inner product space with the symplectic 
 `s = 2` on every end `K_τ` is the datum `TauCeti.Floer.puncturedSpherePerturbation` of the moving
 input ends (`TauCeti.Floer.associativityPerturbation_realChart_apply_one_eq_and_apply_I_eq`,
 `TauCeti.Floer.associativityPerturbation_positiveEndChart_inf_apply_one_eq_and_apply_I_eq`), and
-`K_τ` is smooth off the centers. So along a map `u` vanishing near the ends, with almost complex
-structures equal to `i` there, the realization `D_u : W^{1,2}_0 → L²` of the linearized operator of
-`K_τ` has index `0`, for every member `τ` and neck length `L > 4`
+`K_τ` is `C²` off the centers, for `C²` neck Hamiltonians. So along a map `u` vanishing near the
+ends, with almost complex structures equal to `i` there, the realization `D_u : W^{1,2}_0 → L²` of
+the linearized operator of `K_τ` has index `0`, for every member `τ` and neck length `L > 4`
 (`index_floerConformalSobolevOperator_associativityPerturbation_eq_zero_of_div_two_mul_norm_sq`):
 this is the index of the quadratic model on spheres with moving input ends
 (`index_floerConformalSobolevOperator_eq_zero_of_movingEnds_div_two_mul_norm_sq`).
@@ -63,8 +63,8 @@ a finite-dimensional complex inner product space with the symplectic form `ω = 
 the associativity family `K_τ = TauCeti.Floer.associativityPerturbation H Hout G G' L τ` have the
 input Hamiltonians `H i = (b_i / 2) ‖y‖²` and the output Hamiltonian `Hout = (b_∞ / 2) ‖y‖²`, with
 `-2π < b_i < 0` and `-2π < b_∞ < 0`, jointly `C²` period-one neck Hamiltonians `G`, `G'` and neck
-length `L > 4`. Let `J` be `ω`-tame almost complex structures on the plane minus the centers `c_τ`,
-`C¹` along a map `u` and `ω`-compatible along it, equal to the complex structure `i` beyond `s = 2`
+length `L > 4`. Let `J` be `ω`-tame almost complex structures on the plane, `C¹` along a map `u`
+and `ω`-compatible along it off the centers `c_τ`, equal to the complex structure `i` beyond `s = 2`
 on every end, and let `u` be `C¹` off the centers and vanish near every point beyond `s = 2` of
 every end. Then the realization `D_u : W^{1,2}_0 → L²` of the linearized Floer operator of `K_τ`
 with `J` along `u`, for the weight `TauCeti.Floer.movingEndsWeight c_τ`, has index `0`. -/
