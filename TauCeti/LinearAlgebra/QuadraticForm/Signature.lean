@@ -20,7 +20,6 @@ import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
-import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Definiteness and the signature of a quadratic form
