@@ -57,73 +57,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
 
 /-! ### Products -/
 
-omit [IsCMField E] in
-/-- Membership in a box splits along `e : n₁ ⊕ n₂ ≃ n`. -/
-theorem mem_integralBox_iff_comp_inl_and_comp_inr [Finite n] [Finite n₁] [Finite n₂]
-    (T : Set (HeightOneSpectrum (𝓞 E))) (x : n → 𝔸ᶠ[E]) :
-    x ∈ integralBox T ↔ x ∘ e ∘ Sum.inl ∈ integralBox T ∧ x ∘ e ∘ Sum.inr ∈ integralBox T := by
-  simp only [mem_integralBox_iff, projectPlaces_eq_smul, Pi.smul_apply, Function.comp_apply]
-  rw [← e.forall_congr_right, Sum.forall]
-
-omit [IsCMField E] in
-/-- The indicator of the box `B_T` in `𝔸_fⁿ` is the product of the indicators of its parts. -/
-theorem indicator_integralBox_comp [Finite n] [Finite n₁] [Finite n₂]
-    (T : Set (HeightOneSpectrum (𝓞 E))) (x : n → 𝔸ᶠ[E]) :
-    (integralBox (K := E) (ι := n₁) T : Set (n₁ → 𝔸ᶠ[E])).indicator (fun _ ↦ (1 : ℂ))
-        (x ∘ e ∘ Sum.inl) *
-      (integralBox (K := E) (ι := n₂) T : Set (n₂ → 𝔸ᶠ[E])).indicator (fun _ ↦ (1 : ℂ))
-        (x ∘ e ∘ Sum.inr) =
-      (integralBox (K := E) (ι := n) T : Set (n → 𝔸ᶠ[E])).indicator (fun _ ↦ 1) x := by
-  classical
-  simp only [Set.indicator_apply, SetLike.mem_coe,
-    mem_integralBox_iff_comp_inl_and_comp_inr (e := e) T x]
-  split_ifs <;> simp_all
-
-variable [Fintype n] [Fintype n₁] [Fintype n₂]
-
-/-- Schrödinger operators act factorwise on products of functions: with `y = (y₁, y₂)` joined
-along `e`, `ρ(y₁) Ψ₁ (x₁) · ρ(y₂) Ψ₂ (x₂) = ρ(y) (Ψ₁ ⊠ Ψ₂) (x)`. -/
-theorem schrodingerAct_mul_schrodingerAct_comp (a : 𝔸ᶠ[E]) (y₁ : n₁ → 𝔸ᶠ[E])
-    (y₂ : n₂ → 𝔸ᶠ[E]) (Ψ₁ : (n₁ → 𝔸ᶠ[E]) → ℂ) (Ψ₂ : (n₂ → 𝔸ᶠ[E]) → ℂ) (x : n → 𝔸ᶠ[E]) :
-    W.schrodingerAct a y₁ Ψ₁ (x ∘ e ∘ Sum.inl) * W.schrodingerAct a y₂ Ψ₂ (x ∘ e ∘ Sum.inr) =
-      W.schrodingerAct a (Sum.elim y₁ y₂ ∘ e.symm)
-        (fun x ↦ Ψ₁ (x ∘ e ∘ Sum.inl) * Ψ₂ (x ∘ e ∘ Sum.inr)) x := by
-  have hdot : star (Sum.elim y₁ y₂ ∘ e.symm) ⬝ᵥ (2 • x + Sum.elim y₁ y₂ ∘ e.symm) =
-      star y₁ ⬝ᵥ (2 • (x ∘ e ∘ Sum.inl) + y₁) + star y₂ ⬝ᵥ (2 • (x ∘ e ∘ Sum.inr) + y₂) := by
-    simp [dotProduct, ← e.sum_comp]
-  have hx₁ : x ∘ e ∘ Sum.inl + y₁ = (x + Sum.elim y₁ y₂ ∘ e.symm) ∘ e ∘ Sum.inl := by ext; simp
-  have hx₂ : x ∘ e ∘ Sum.inr + y₂ = (x + Sum.elim y₁ y₂ ∘ e.symm) ∘ e ∘ Sum.inr := by ext; simp
-  simp only [schrodingerAct_apply, hdot, mul_add, AddChar.map_add_eq_mul, hx₁, hx₂,
-    Circle.coe_mul]
-  ring
-
-/-- The product `Ψ₁(x₁) Ψ₂(x₂)` of two combinations of translates of the box is the combination of
-the translates by the joined vectors, with the products of the coefficients. -/
-theorem schrodingerCombination_mul_comp (c₁ : (n₁ → 𝔸ᶠ[E]) →₀ ℂ) (c₂ : (n₂ → 𝔸ᶠ[E]) →₀ ℂ)
-    (x : n → 𝔸ᶠ[E]) :
-    W.schrodingerCombination S c₁ (x ∘ e ∘ Sum.inl) *
-        W.schrodingerCombination S c₂ (x ∘ e ∘ Sum.inr) =
-      W.schrodingerCombination S (c₁.sum fun y₁ a₁ ↦ c₂.sum fun y₂ a₂ ↦
-        Finsupp.single (Sum.elim y₁ y₂ ∘ e.symm) (a₁ * a₂)) x := by
-  simp only [map_finsuppSum, schrodingerCombination_single]
-  simp only [schrodingerCombination_apply, Finsupp.sum, Finset.sum_apply, Pi.smul_apply,
-    smul_eq_mul]
-  simp_rw [Finset.sum_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun y₁ _ ↦ Finset.sum_congr rfl fun y₂ _ ↦ ?_
-  rw [mul_mul_mul_comm, schrodingerAct_mul_schrodingerAct_comp]
-  simp only [OpenAddSubgroup.coe_toAddSubgroup, indicator_integralBox_comp]
-
-/-- `Θ(x) = Ψ₁(x₁) Ψ₂(x₂)` is Schwartz–Bruhat above `S` if `Ψ₁` and `Ψ₂` are. -/
-theorem mul_comp_mem_range_schrodingerCombination {Ψ₁ : (n₁ → 𝔸ᶠ[E]) → ℂ} {Ψ₂ : (n₂ → 𝔸ᶠ[E]) → ℂ}
-    (h₁ : Ψ₁ ∈ LinearMap.range (W.schrodingerCombination S))
-    (h₂ : Ψ₂ ∈ LinearMap.range (W.schrodingerCombination S)) :
-    (fun x : n → 𝔸ᶠ[E] ↦ Ψ₁ (x ∘ e ∘ Sum.inl) * Ψ₂ (x ∘ e ∘ Sum.inr)) ∈
-      LinearMap.range (W.schrodingerCombination S) := by
-  obtain ⟨c₁, rfl⟩ := h₁
-  obtain ⟨c₂, rfl⟩ := h₂
-  exact ⟨_, funext fun x ↦ (W.schrodingerCombination_mul_comp c₁ c₂ x).symm⟩
-
-variable [DecidableEq n] [DecidableEq n₁] [DecidableEq n₂] (hs : s ∘ e = Sum.elim s₁ s₂)
+variable [Fintype n] [Fintype n₁] [Fintype n₂] [DecidableEq n] [DecidableEq n₁] [DecidableEq n₂]
+  (hs : s ∘ e = Sum.elim s₁ s₂)
 
 /-- The vacuum projections commute with products of data: `P^S f₁ ⊠ P^S f₂ = P^S (f₁ ⊠ f₂)`. -/
 theorem boxProd_projOn (f₁ : W.spaceOfData s₁) (f₂ : W.spaceOfData s₂) :
@@ -154,10 +89,13 @@ theorem boxProd_schrodingerOp (hc : indicatorOne (K := E) S * star (indicatorOne
         W.finVec (projectPlaces (S ∪ conjPlace ⁻¹' S) (Sum.elim y₁ y₂ ∘ e.symm)) := by
     refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_) <;>
       obtain ⟨j | j, rfl⟩ := e.surjective i <;> simp [finVec_apply, projectPlaces_eq_smul]
-  -- `Θ` is the combination of the translates by the joined vectors, with product coefficients.
-  rw [show Θ = ⟨_, LinearMap.mem_range_self _ _⟩ from Subtype.ext (funext fun x ↦
-      (hΘ x).trans (W.schrodingerCombination_mul_comp c₁ c₂ x)),
-    schrodingerOp_schrodingerCombination, schrodingerOp_schrodingerCombination,
+  -- `schrodingerOp_schrodingerCombination` computes `Θ·` only for `Θ` presented as the image of
+  -- a coefficient vector, so present `Θ` as the combination of the translates by the joined
+  -- vectors, with the products of the coefficients.
+  have hΘc : Θ = ⟨W.schrodingerCombination S (c₁.sum fun y₁ a₁ ↦ c₂.sum fun y₂ a₂ ↦
+      Finsupp.single (Sum.elim y₁ y₂ ∘ e.symm) (a₁ * a₂)), LinearMap.mem_range_self _ _⟩ :=
+    Subtype.ext (funext fun x ↦ (hΘ x).trans (W.schrodingerCombination_mul_comp c₁ c₂ x))
+  rw [hΘc, schrodingerOp_schrodingerCombination, schrodingerOp_schrodingerCombination,
     schrodingerOp_schrodingerCombination, W.heisenbergCombination_apply c₁,
     W.heisenbergCombination_apply c₂]
   simp only [Finsupp.sum, map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
@@ -166,12 +104,6 @@ theorem boxProd_schrodingerOp (hc : indicatorOne (K := E) S * star (indicatorOne
   exact Finset.sum_comm.trans (by simp only [mul_comm])
 
 /-! ### Transport -/
-
-omit [DecidableEq n] in
-/-- The finite vacuum vanishes exactly off `Ôⁿ`. -/
-theorem finiteVacuum_ne_zero_iff (w : n → 𝔸ᶠ[E]) :
-    W.finiteVacuum n w ≠ 0 ↔ w ∈ piIntegralAdeles (𝓞 E) E n := by
-  by_cases hw : w ∈ piIntegralAdeles (𝓞 E) E n <;> simp [hw]
 
 namespace CoordChange
 
@@ -269,9 +201,13 @@ theorem map_schrodingerOp [RingHomIsometric σ]
         W.dataHeisenbergRep s (W.finVec (D.finEquiv.symm y)) (D.map g) := by
     rw [← map_dataHeisenbergRep, equiv_finVec, ContinuousAddEquiv.apply_symm_apply]
   have hP := D.map_projOn (D.finEquiv_mem_integralBox_iff hU) f
-  rw [show Ψ' = ⟨_, LinearMap.mem_range_self _ _⟩ from Subtype.ext (funext fun x ↦
-      (hΨ' x).trans (D.map_schrodingerCombination_finEquiv h₁ h₂ c x)),
-    schrodingerOp_schrodingerCombination, schrodingerOp_schrodingerCombination,
+  -- `schrodingerOp_schrodingerCombination` computes `Ψ'·` only for `Ψ'` presented as the image of
+  -- a coefficient vector, so present `Ψ'` as the combination of the translates by `B⁻¹ y` with
+  -- coefficients `σ a`.
+  have hΨ'c : Ψ' = ⟨W.schrodingerCombination S'
+      (c.sum fun y a ↦ Finsupp.single (D.finEquiv.symm y) (σ a)), LinearMap.mem_range_self _ _⟩ :=
+    Subtype.ext (funext fun x ↦ (hΨ' x).trans (D.map_schrodingerCombination_finEquiv h₁ h₂ c x))
+  rw [hΨ'c, schrodingerOp_schrodingerCombination, schrodingerOp_schrodingerCombination,
     W.heisenbergCombination_apply c]
   simp only [Finsupp.sum, map_sum, map_smulₛₗ, _root_.sum_apply, heisenbergCombination_single_apply,
     hϱ, hP, hU']
