@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.Calculus.Hadamard.Hyperplane
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Topology.Algebra.Module.Baire
@@ -273,7 +272,7 @@ theorem isCompatible_rankOne_iff {c : Bool → ℝ → F} (b : ℂ) :
     cases p <;> simp [this, h0]
 
 /-- The rank-one limit on the punctured complex line with denominators `z / v` and
-`-z / v`. Differentiability at zero suffices for this limit. -/
+`-z / v`. It suffices that the two members are differentiable at zero and agree there. -/
 theorem tendsto_rankOne {c : Bool → ℂ → F} {d : Bool → F}
     (hd : ∀ p, HasDerivAt (c p) (d p) 0) (h0 : c true 0 = c false 0) (v : ℂ) :
     Tendsto (fun z ↦ (z / v)⁻¹ • c true z + (-z / v)⁻¹ • c false z)
