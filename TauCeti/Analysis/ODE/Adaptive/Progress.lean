@@ -63,8 +63,8 @@ private theorem acceptedStep_preterminal {indicator : ℝ → E → ℝ → ℝ}
 
 variable [AddCommGroup E] [Module ℝ E]
 
-/-- Uniform small-step acceptance and bounded, nonshrinking proposals force completion
-within the stated step bound. Every preterminal step is positive, admissible and first
+/-- Uniform small-step acceptance and proposals with a preserved positive lower bound force
+completion within the stated step bound. Every preterminal step is positive, admissible and first
 accepted after finitely many trials; every nonfinal step has length at least `m`.
 The acceptance and proposal hypotheses concern the actual reachable states. -/
 theorem exists_le_adaptiveRun_time_eq {Φ : ℝ → E → ℝ → E}

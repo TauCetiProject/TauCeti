@@ -52,7 +52,7 @@ lying under a line above a block lower polygon.
 * `TauCeti.natFloor_natCast_add_inv_two`: `⌊N + 1/2⌋₊ = N`.
 * `TauCeti.exists_le_eq_of_forall_lt_imp_eq_or_add_le`: a sequence bounded by `T` that advances
   by at least a fixed `m > 0` unless its next value equals `T` reaches `T` within
-  `⌈(T - t 0) / m⌉₊ + 1` steps.
+  `⌈(T - t 0) / m⌉₊` steps.
 * `TauCeti.le_ceil_div_mul`: `t ≤ ⌈t / τ⌉₊ * τ` for `τ > 0`.
 * `TauCeti.ceil_div_mul_lt_add`: `⌈t / τ⌉₊ * τ < t + τ` for `t ≥ 0` and `τ > 0`.
 * `TauCeti.natCast_ceil_div_lt_mul_ceil_div`: `⌈t / b⌉₊ < (a / b + a / t) * ⌈t / a⌉₊` for positive
