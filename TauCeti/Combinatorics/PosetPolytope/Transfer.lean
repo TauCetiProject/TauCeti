@@ -19,9 +19,11 @@ import TauCeti.Order.Chain
 # Stanley's transfer map between the order and chain polytopes
 
 For a partial order `P`, Stanley's *transfer map* sends `f : P → ℝ` to
-`TauCeti.transfer f`, whose value at `x` is `f x` minus the largest of `0` and the values `f y` at
+`TauCeti.transfer f`, whose value at `x` is `f x` minus the supremum of `0` and the values `f y` at
 the elements `y < x`. Its inverse `TauCeti.inverseTransfer` sends `g` to the function whose value
-at `x` is the largest sum of `g` over a chain whose greatest element is `x`.
+at `x` is the supremum of the sums of `g` over the finite chains whose greatest element is `x`.
+When `P` is finite both suprema are maxima; in general they are taken in the conditionally
+complete lattice `ℝ`, so they are the junk value `0` when the values are unbounded above.
 
 The value `0` in the definition of `transfer` is essential: it makes `transfer f x = f x` at a
 minimal element `x`, where the set of values below `x` is empty.
@@ -56,19 +58,31 @@ open Finset
 
 variable {P : Type*} [PartialOrder P]
 
-/-- Stanley's *transfer map*: `transfer f x` is `f x` minus the largest of `0` and the values of
-`f` strictly below `x`. -/
+/-- Stanley's *transfer map*: `transfer f x` is `f x` minus the supremum of `0` and the values of
+`f` strictly below `x`. This supremum is the largest such value when `P` is finite, and the junk
+value `0` when the values are unbounded above. -/
 noncomputable def transfer (f : P → ℝ) (x : P) : ℝ :=
-  f x - sSup (insert 0 (f '' {y | y < x}))
+  f x - sSup (insert 0 (f '' Set.Iio x))
 
-/-- The inverse of Stanley's transfer map: `inverseTransfer g x` is the largest sum of `g` over a
-finite chain whose greatest element is `x`. -/
-noncomputable def inverseTransfer (g : P → ℝ) (x : P) : ℝ :=
-  sSup {r | ∃ s : Finset P, x ∈ s ∧ IsChain (· ≤ ·) (s : Set P) ∧ (∀ y ∈ s, y ≤ x) ∧
+/-- The sums of `g` over the finite chains whose greatest element is `x`. -/
+private def chainSums (g : P → ℝ) (x : P) : Set ℝ :=
+  {r | ∃ s : Finset P, x ∈ s ∧ IsChain (· ≤ ·) (s : Set P) ∧ (∀ y ∈ s, y ≤ x) ∧
     ∑ y ∈ s, g y = r}
 
+private theorem mem_chainSums {g : P → ℝ} {x : P} {r : ℝ} :
+    r ∈ chainSums g x ↔ ∃ s : Finset P, x ∈ s ∧ IsChain (· ≤ ·) (s : Set P) ∧
+      (∀ y ∈ s, y ≤ x) ∧ ∑ y ∈ s, g y = r :=
+  Iff.rfl
+
+/-- The inverse of Stanley's transfer map: `inverseTransfer g x` is the supremum of the sums of
+`g` over the finite chains whose greatest element is `x`. When `P` is finite this supremum is
+attained (`TauCeti.exists_sum_eq_inverseTransfer`); in general it is the junk value `0` when the
+sums are unbounded above. -/
+noncomputable def inverseTransfer (g : P → ℝ) (x : P) : ℝ :=
+  sSup (chainSums g x)
+
 theorem transfer_apply (f : P → ℝ) (x : P) :
-    transfer f x = f x - sSup (insert 0 (f '' {y | y < x})) :=
+    transfer f x = f x - sSup (insert 0 (f '' Set.Iio x)) :=
   (rfl)
 
 theorem inverseTransfer_apply (g : P → ℝ) (x : P) :
@@ -78,12 +92,11 @@ theorem inverseTransfer_apply (g : P → ℝ) (x : P) :
 
 /-- At a minimal element the transfer map does not change the value. -/
 theorem transfer_apply_of_isMin (f : P → ℝ) {x : P} (hx : IsMin x) : transfer f x = f x := by
-  have : {y | y < x} = ∅ := Set.eq_empty_of_forall_notMem fun y hy ↦ hx.not_lt hy
-  simp [transfer_apply, this]
+  simp [transfer_apply, hx.Iio_eq]
 
 /-- A sum of `transfer f` over a finite chain is at most every nonnegative upper bound of `f` on
 the chain, as long as `f` is bounded above below every element: the sum telescopes. -/
-private theorem sum_transfer_le {f : P → ℝ} (hf : ∀ x, BddAbove (f '' {y | y < x}))
+private theorem sum_transfer_le {f : P → ℝ} (hf : ∀ x, BddAbove (f '' Set.Iio x))
     {s : Finset P} (hs : IsChain (· ≤ ·) (s : Set P)) {c : ℝ} (hc : 0 ≤ c)
     (hfc : ∀ y ∈ s, f y ≤ c) : ∑ y ∈ s, transfer f y ≤ c := by
   classical
@@ -96,7 +109,7 @@ private theorem sum_transfer_le {f : P → ℝ} (hf : ∀ x, BddAbove (f '' {y |
   have hbdd := (hf a).insert 0
   have hlt : ∀ y ∈ s.erase a, y < a := fun y hy ↦
     lt_of_le_of_ne (ha (mem_of_mem_erase hy)) (ne_of_mem_erase hy)
-  have hrest : ∑ y ∈ s.erase a, transfer f y ≤ sSup (insert 0 (f '' {y | y < a})) :=
+  have hrest : ∑ y ∈ s.erase a, transfer f y ≤ sSup (insert 0 (f '' Set.Iio a)) :=
     ih _ (erase_ssubset has) (hs.mono (coe_subset.mpr (erase_subset a s)))
       (le_csSup hbdd (Set.mem_insert 0 _))
       fun y hy ↦ le_csSup hbdd (Set.mem_insert_of_mem 0 ⟨y, hlt y hy, rfl⟩)
@@ -107,7 +120,7 @@ private theorem sum_transfer_le {f : P → ℝ} (hf : ∀ x, BddAbove (f '' {y |
 theorem transfer_mem_chainPolytope {f : P → ℝ} (hf : f ∈ orderPolytope P) :
     transfer f ∈ chainPolytope P := by
   obtain ⟨hf01, hfmono⟩ := mem_orderPolytope.1 hf
-  have hbdd : ∀ x, BddAbove (f '' {y | y < x}) := fun x ↦
+  have hbdd : ∀ x, BddAbove (f '' Set.Iio x) := fun x ↦
     ⟨1, by rintro _ ⟨y, -, rfl⟩; exact (hf01 y).2⟩
   refine mem_chainPolytope.2
     ⟨fun x ↦ ?_, fun s hs ↦ sum_transfer_le hbdd hs zero_le_one fun y _ ↦ (hf01 y).2⟩
@@ -118,40 +131,41 @@ theorem transfer_mem_chainPolytope {f : P → ℝ} (hf : f ∈ orderPolytope P) 
 
 /-- Every element `x` is the greatest element of the chain `{x}`, so the set of chain sums whose
 supremum defines `inverseTransfer g x` is nonempty. -/
-private theorem nonempty_chainSums (g : P → ℝ) (x : P) :
-    {r | ∃ s : Finset P, x ∈ s ∧ IsChain (· ≤ ·) (s : Set P) ∧ (∀ y ∈ s, y ≤ x) ∧
-      ∑ y ∈ s, g y = r}.Nonempty :=
-  ⟨g x, {x}, mem_singleton_self x, by simp, by simp, sum_singleton g x⟩
+private theorem nonempty_chainSums (g : P → ℝ) (x : P) : (chainSums g x).Nonempty :=
+  ⟨g x, mem_chainSums.2 ⟨{x}, mem_singleton_self x, by simp, by simp, sum_singleton g x⟩⟩
+
+/-- A chain lying below `x` extends by `x` to a chain whose greatest element is `x`. -/
+private theorem isChain_insert_of_forall_le [DecidableEq P] {s : Finset P} {x : P}
+    (hs : IsChain (· ≤ ·) (s : Set P)) (hsx : ∀ y ∈ s, y ≤ x) :
+    IsChain (· ≤ ·) ((insert x s : Finset P) : Set P) ∧ ∀ y ∈ insert x s, y ≤ x := by
+  refine ⟨?_, by simpa using hsx⟩
+  rw [coe_insert]
+  exact hs.insert fun y hy _ ↦ Or.inr (hsx y hy)
 
 /-- Inverse transfer sends the chain polytope into the order polytope. -/
 theorem inverseTransfer_mem_orderPolytope {g : P → ℝ} (hg : g ∈ chainPolytope P) :
     inverseTransfer g ∈ orderPolytope P := by
   obtain ⟨hg0, hg1⟩ := mem_chainPolytope.1 hg
-  have hbdd (x : P) : BddAbove {r | ∃ s : Finset P, x ∈ s ∧ IsChain (· ≤ ·) (s : Set P) ∧
-      (∀ y ∈ s, y ≤ x) ∧ ∑ y ∈ s, g y = r} :=
+  have hbdd (x : P) : BddAbove (chainSums g x) :=
     ⟨1, by rintro _ ⟨s, -, hs, -, rfl⟩; exact hg1 s hs⟩
   refine mem_orderPolytope.2 ⟨fun x ↦ ⟨?_, csSup_le (nonempty_chainSums g x) ?_⟩,
     fun x x' hxx' ↦ csSup_le (nonempty_chainSums g x) ?_⟩
-  · exact (hg0 x).trans (le_csSup (hbdd x) ⟨{x}, mem_singleton_self x, by simp, by simp,
-      sum_singleton g x⟩)
+  · exact (hg0 x).trans (le_csSup (hbdd x) (mem_chainSums.2 ⟨{x}, mem_singleton_self x,
+      by simp, by simp, sum_singleton g x⟩))
   · rintro _ ⟨s, -, hs, -, rfl⟩
     exact hg1 s hs
   -- A chain ending at `x` extends to a chain ending at `x'` with no smaller sum.
   rintro _ ⟨s, -, hs, hsx, rfl⟩
   classical
-  refine le_csSup_of_le (hbdd x') ⟨insert x' s, mem_insert_self x' s, ?_, ?_, rfl⟩
-    (sum_le_sum_of_subset_of_nonneg (subset_insert x' s) fun y _ _ ↦ hg0 y)
-  · rw [coe_insert]
-    exact hs.insert fun y hy _ ↦ Or.inr ((hsx y hy).trans hxx')
-  · simpa using fun y hy ↦ (hsx y hy).trans hxx'
+  obtain ⟨hs', hsx'⟩ := isChain_insert_of_forall_le hs fun y hy ↦ (hsx y hy).trans hxx'
+  exact le_csSup_of_le (hbdd x') (mem_chainSums.2 ⟨insert x' s, mem_insert_self x' s, hs', hsx',
+    rfl⟩) (sum_le_sum_of_subset_of_nonneg (subset_insert x' s) fun y _ _ ↦ hg0 y)
 
 section Finite
 
 variable [Finite P]
 
-private theorem finite_chainSums (g : P → ℝ) (x : P) :
-    {r | ∃ s : Finset P, x ∈ s ∧ IsChain (· ≤ ·) (s : Set P) ∧ (∀ y ∈ s, y ≤ x) ∧
-      ∑ y ∈ s, g y = r}.Finite := by
+private theorem finite_chainSums (g : P → ℝ) (x : P) : (chainSums g x).Finite := by
   have : Finite (Finset P) := Finite.of_injective _ coe_injective
   refine (Set.finite_range fun s : Finset P ↦ ∑ y ∈ s, g y).subset ?_
   rintro _ ⟨s, -, -, -, rfl⟩
@@ -161,21 +175,21 @@ private theorem finite_chainSums (g : P → ℝ) (x : P) :
 theorem sum_le_inverseTransfer {g : P → ℝ} {x : P} {s : Finset P} (hxs : x ∈ s)
     (hs : IsChain (· ≤ ·) (s : Set P)) (hsx : ∀ y ∈ s, y ≤ x) :
     ∑ y ∈ s, g y ≤ inverseTransfer g x :=
-  le_csSup (finite_chainSums g x).bddAbove ⟨s, hxs, hs, hsx, rfl⟩
+  le_csSup (finite_chainSums g x).bddAbove (mem_chainSums.2 ⟨s, hxs, hs, hsx, rfl⟩)
 
 /-- The value `inverseTransfer g x` is attained as the sum of `g` over a chain whose greatest
 element is `x`. -/
 theorem exists_sum_eq_inverseTransfer (g : P → ℝ) (x : P) :
     ∃ s : Finset P, x ∈ s ∧ IsChain (· ≤ ·) (s : Set P) ∧ (∀ y ∈ s, y ≤ x) ∧
       ∑ y ∈ s, g y = inverseTransfer g x :=
-  (nonempty_chainSums g x).csSup_mem (finite_chainSums g x)
+  mem_chainSums.1 ((nonempty_chainSums g x).csSup_mem (finite_chainSums g x))
 
 /-- The recursion for the inverse transfer map: a chain ending at `x` is `x` together with
 either nothing or a chain ending at some `y < x`. -/
 theorem inverseTransfer_eq_add (g : P → ℝ) (x : P) :
-    inverseTransfer g x = g x + sSup (insert 0 (inverseTransfer g '' {y | y < x})) := by
+    inverseTransfer g x = g x + sSup (insert 0 (inverseTransfer g '' Set.Iio x)) := by
   classical
-  have hbdd : BddAbove (insert 0 (inverseTransfer g '' {y | y < x})) :=
+  have hbdd : BddAbove (insert 0 (inverseTransfer g '' Set.Iio x)) :=
     (Set.toFinite _).bddAbove
   apply le_antisymm
   · obtain ⟨s, hxs, hs, hsx, hsum⟩ := exists_sum_eq_inverseTransfer g x
@@ -197,17 +211,14 @@ theorem inverseTransfer_eq_add (g : P → ℝ) (x : P) :
     -- A chain ending at `y < x` extends by `x` to a chain ending at `x`.
     obtain ⟨s, -, hs, hsy, hsum⟩ := exists_sum_eq_inverseTransfer g y
     have hxs : x ∉ s := fun h ↦ (hsy x h).not_gt hyx
+    obtain ⟨hs', hsx'⟩ := isChain_insert_of_forall_le hs fun z hz ↦ (hsy z hz).trans hyx.le
     rw [le_sub_iff_add_le, ← hsum, add_comm, ← sum_insert hxs]
-    refine sum_le_inverseTransfer (mem_insert_self x s) ?_ ?_
-    · rw [coe_insert]
-      exact hs.insert fun z hz _ ↦ Or.inr ((hsy z hz).trans hyx.le)
-    · simpa using fun z hz ↦ ((hsy z hz).trans hyx.le)
+    exact sum_le_inverseTransfer (mem_insert_self x s) hs' hsx'
 
 /-- At a minimal element the inverse transfer map does not change the value. -/
 theorem inverseTransfer_apply_of_isMin (g : P → ℝ) {x : P} (hx : IsMin x) :
     inverseTransfer g x = g x := by
-  have : {y | y < x} = ∅ := Set.eq_empty_of_forall_notMem fun y hy ↦ hx.not_lt hy
-  simp [inverseTransfer_eq_add g x, this]
+  simp [inverseTransfer_eq_add g x, hx.Iio_eq]
 
 /-- Transfer undoes inverse transfer, on all of `P → ℝ`. -/
 @[simp]
@@ -269,7 +280,7 @@ number `m` this matches the lattice points of the `m`-th dilates of the two poly
 theorem transfer_integral (m : ℝ) (f : P → ℝ) :
     (∀ x, ∃ z : ℤ, m * f x = z) ↔ ∀ x, ∃ z : ℤ, m * transfer f x = z := by
   -- The subtracted maximum is either `0` or a value `f y` with `y < x`.
-  have hmem (x : P) : sSup (insert 0 (f '' {y | y < x})) ∈ insert 0 (f '' {y | y < x}) :=
+  have hmem (x : P) : sSup (insert 0 (f '' Set.Iio x)) ∈ insert 0 (f '' Set.Iio x) :=
     (Set.insert_nonempty 0 _).csSup_mem (Set.toFinite _)
   constructor
   · intro h x
