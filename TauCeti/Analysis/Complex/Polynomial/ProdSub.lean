@@ -14,6 +14,9 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Data.Multiset.Fintype
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Analysis.Normed.Ring.Multiset
@@ -36,7 +39,14 @@ monic polynomial with root multiset `s`. This file records elementary estimates 
 * `TauCeti.norm_deriv_prod_sub_le`: **Cauchy's estimate**, for complex points within `R` of `z₀`,
   bounds its derivative at `z₀` by `(2 R) ^ card s / R`;
 * `TauCeti.contDiffAt_log_norm_prod_sub`, `TauCeti.harmonicAt_log_norm_prod_sub`: over `ℂ`, off
-  the points of `s`, `log |∏ (w - a)|` is smooth and harmonic.
+  the points of `s`, `log |∏ (w - a)|` is smooth and harmonic;
+* `TauCeti.exists_norm_iteratedFDeriv_prod_map_comp_mul_sub_le`: over `ℂ`, for a smooth `G`, the
+  derivatives of order at most `n` of `∏_{a ∈ s} G (c a (w - a))`, with scales `|c a| ≤ 1`, at a
+  point `w` with every `|c a (w - a)| ≤ r` are at most `Q ^ card s`, for a constant `Q` depending
+  only on `G`, `n` and `r`;
+* `TauCeti.exists_norm_iteratedFDeriv_sq_norm_prod_mul_sub_le`,
+  `TauCeti.exists_norm_iteratedFDeriv_sq_norm_prod_sub_le`: the same for `|∏ c a (w - a)|²`, and
+  for `|∏ (w - a)|²` at a point `w` within `r` of every point of `s`.
 -/
 
 public section
@@ -155,6 +165,76 @@ theorem contDiffAt_log_norm_prod_sub (hw : (s.map fun a ↦ w - a).prod ≠ 0) :
 theorem harmonicAt_log_norm_prod_sub (hw : (s.map fun a ↦ w - a).prod ≠ 0) :
     InnerProductSpace.HarmonicAt (fun w : ℂ ↦ Real.log ‖(s.map fun a ↦ w - a).prod‖) w :=
   ((differentiable_prod_sub s).analyticAt w).harmonicAt_log_norm hw
+
+/-- **Uniform bounds on the derivatives of a product over rescaled linear factors.** For a smooth
+`G : ℂ → A`, an order `n` and a radius `r` there is `Q ≥ 1` with the following property. Let `s` be
+a multiset of points and `c a` a scale of norm at most one for each `a ∈ s`. At a point `w` with
+`|c a (w - a)| ≤ r` for every `a ∈ s`, the derivatives of order at most `n` of
+`w ↦ ∏_{a ∈ s} G (c a (w - a))` are at most `Q ^ card s`. -/
+theorem exists_norm_iteratedFDeriv_prod_map_comp_mul_sub_le {A : Type*} [NormedCommRing A]
+    [NormedAlgebra ℝ A] [NormOneClass A] {n : ℕ} {G : ℂ → A} (hG : ContDiff ℝ n G) (r : ℝ) :
+    ∃ Q, 1 ≤ Q ∧ ∀ (s : Multiset ℂ) (c : ℂ → ℂ) (w : ℂ), (∀ a ∈ s, ‖c a‖ ≤ 1) →
+      (∀ a ∈ s, ‖c a * (w - a)‖ ≤ r) → ∀ i ≤ n,
+        ‖iteratedFDeriv ℝ i (fun w ↦ (s.map fun a ↦ G (c a * (w - a))).prod) w‖ ≤
+          Q ^ Multiset.card s := by
+  have hGs : ContDiffOn ℝ n G Set.univ := hG.contDiffOn
+  obtain ⟨Q₁, -, hQ₁⟩ := hGs.exists_nonneg_bound_iteratedFDeriv_of_isOpen isOpen_univ
+    (isCompact_closedBall (0 : ℂ) r) (Set.subset_univ _)
+  refine ⟨2 ^ n * max 1 Q₁, one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by norm_num))
+    (le_max_left _ _), fun s c w hc hs i hi ↦ ?_⟩
+  -- Each factor is `G` composed with the affine map `w ↦ c a * (w - a)`, of slope at most one.
+  have hfac (a : ℂ) (ha1 : ‖c a‖ ≤ 1) (har : ‖c a * (w - a)‖ ≤ r) (j : ℕ) (hj : j ≤ n) :
+      ‖iteratedFDeriv ℝ j (fun w ↦ G (c a * (w - a))) w‖ ≤ max 1 Q₁ := by
+    set L : ℂ →L[ℝ] ℂ := ContinuousLinearMap.mul ℝ ℂ (c a)
+    have hL : ‖L‖ ≤ 1 := (ContinuousLinearMap.opNorm_mul_apply_le ℝ ℂ (c a)).trans ha1
+    rw [show (fun w ↦ G (c a * (w - a))) = fun w ↦ (G ∘ L) (w - a) by funext w; simp [L],
+      iteratedFDeriv_comp_sub, L.iteratedFDeriv_comp_right hG _ (by exact_mod_cast hj)]
+    refine (ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _).trans ?_
+    calc _ ≤ ‖iteratedFDeriv ℝ j G (L (w - a))‖ * 1 := by
+          gcongr
+          exact Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun _ _ ↦ hL
+      _ ≤ max 1 Q₁ := by
+          rw [mul_one]
+          refine (hQ₁ j hj _ (mem_closedBall_zero_iff.2 ?_)).trans (le_max_right _ _)
+          simpa [L] using har
+  have h := norm_iteratedFDeriv_prod_le_of_forall_le s.toEnumFinset (y := w)
+    (f := fun p w ↦ G (c p.1 * (w - p.1))) (N := n) (k := n) (C := fun _ ↦ max 1 Q₁)
+    (fun p _ ↦ hG.comp (contDiff_const.mul (contDiff_id.sub contDiff_const))) le_rfl
+    (fun p hp j hj ↦ hfac p.1 (hc p.1 (Multiset.mem_of_mem_toEnumFinset hp))
+      (hs p.1 (Multiset.mem_of_mem_toEnumFinset hp)) j hj) i hi
+  rwa [Finset.prod_const, Multiset.card_toEnumFinset, pow_mul, ← mul_pow,
+    ← funext fun w ↦ Multiset.prod_map_eq_prod_toEnumFinset s fun a ↦ G (c a * (w - a))] at h
+
+/-- **Uniform bounds on the derivatives of `|∏ c a (w - a)|²`.** For an order `n` and a radius `r`
+there is `Q ≥ 1` such that, for every multiset `s` of points and scales `c a` of norm at most one,
+the derivatives of order at most `n` of `w ↦ |∏_{a ∈ s} c a (w - a)|²` at a point `w` with
+`|c a (w - a)| ≤ r` for every `a ∈ s` are at most `Q ^ card s`. -/
+theorem exists_norm_iteratedFDeriv_sq_norm_prod_mul_sub_le (n : ℕ) (r : ℝ) :
+    ∃ Q, 1 ≤ Q ∧ ∀ (s : Multiset ℂ) (c : ℂ → ℂ) (w : ℂ), (∀ a ∈ s, ‖c a‖ ≤ 1) →
+      (∀ a ∈ s, ‖c a * (w - a)‖ ≤ r) → ∀ i ≤ n,
+        ‖iteratedFDeriv ℝ i (fun w ↦ ‖(s.map fun a ↦ c a * (w - a)).prod‖ ^ 2) w‖ ≤
+          Q ^ Multiset.card s := by
+  obtain ⟨Q, hQ, h⟩ :=
+    exists_norm_iteratedFDeriv_prod_map_comp_mul_sub_le (contDiff_norm_sq ℝ (n := n)) r
+  refine ⟨Q, hQ, fun s c w hc hs i hi ↦ ?_⟩
+  -- `|∏_{a ∈ s} c a (w - a)|² = ∏_{a ∈ s} ‖c a (w - a)‖ ^ 2`.
+  have heq : (fun w ↦ ‖(s.map fun a ↦ c a * (w - a)).prod‖ ^ 2) =
+      fun w ↦ (s.map fun a ↦ ‖c a * (w - a)‖ ^ 2).prod := by
+    funext w
+    rw [Multiset.norm_prod_map, Multiset.prod_map_pow]
+  rw [heq]
+  exact h s c w hc hs i hi
+
+/-- **Uniform bounds on the derivatives of `|∏ (w - a)|²`.** For an order `n` and a radius `r`
+there is `Q ≥ 1` such that, for every multiset `s` of points within `r` of `w`, the derivatives of
+order at most `n` of `w ↦ |∏_{a ∈ s} (w - a)|²` at `w` are at most `Q ^ card s`. -/
+theorem exists_norm_iteratedFDeriv_sq_norm_prod_sub_le (n : ℕ) (r : ℝ) :
+    ∃ Q, 1 ≤ Q ∧ ∀ (s : Multiset ℂ) (w : ℂ), (∀ a ∈ s, ‖w - a‖ ≤ r) → ∀ i ≤ n,
+      ‖iteratedFDeriv ℝ i (fun w ↦ ‖(s.map fun a ↦ w - a).prod‖ ^ 2) w‖ ≤
+        Q ^ Multiset.card s := by
+  obtain ⟨Q, hQ, h⟩ := exists_norm_iteratedFDeriv_sq_norm_prod_mul_sub_le n r
+  exact ⟨Q, hQ, fun s w hs ↦ by
+    simpa using h s (fun _ ↦ 1) w (fun _ _ ↦ by simp) (by simpa using hs)⟩
 
 end Complex
 

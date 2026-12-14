@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Topology.MetricSpace.ProperSpace
+import TauCeti.Topology.Algebra.Order.Group
 
 /-!
 # The measure of a set in concentric balls
@@ -190,11 +191,8 @@ theorem tendsto_measure_inter_ball_sdiff_ball_div_of_hasDerivWithinAt [OpensMeas
     Tendsto (fun h => μ (s ∩ (ball x₀ (r + h) \ ball x₀ r)) / ENNReal.ofReal h) (𝓝[>] 0)
       (𝓝 (ENNReal.ofReal D)) := by
   -- The quotient is the slope of `m`, written in `ℝ≥0∞`.
-  have hshift : Tendsto (fun h => r + h) (𝓝[>] 0) (𝓝[>] r) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_nhdsWithin_of_forall fun h (hh : 0 < h) =>
-      lt_add_of_pos_right r hh⟩
-    exact ((continuous_const.add continuous_id).tendsto' 0 r (add_zero r)).mono_left
-      nhdsWithin_le_nhds
+  have hshift : Tendsto (fun h => r + h) (𝓝[>] 0) (𝓝[>] r) :=
+    tendsto_const_add_nhdsGT_zero r
   have hslope := ((hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl r)).1 hD).comp hshift
   refine ((ENNReal.continuous_ofReal.tendsto D).comp hslope).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)

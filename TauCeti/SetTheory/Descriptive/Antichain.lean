@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Constructions.Polish.Perfect
 import Mathlib.Topology.DerivedSet
 import Mathlib.Topology.MetricSpace.Perfect
 import TauCeti.Topology.Bases
+import TauCeti.Topology.Compactness.Perfect
 import TauCeti.Topology.Perfect
 
 /-!
@@ -37,6 +38,10 @@ restriction `E.comap ((↑) : A → X)` to `A`. The restriction is reached throu
 `Setoid.hasCantorAntichainOn_subtype_iff`, which passes Cantor antichains between `A` and the whole
 subtype `↥A`. A second-countable `T₀` space, in particular a Polish space, has at most continuum
 many points, so there the number of classes is exactly `𝔠`.
+
+In a compact Hausdorff space a perfect antichain also gives at least continuum many classes,
+without any metrizability assumption
+(`Setoid.HasPerfectAntichainOn.continuum_le_mk_quotient_comap`).
 
 On a Polish space, Cantor antichains are the same as uncountable Borel sets of pairwise
 inequivalent points: the range of a Cantor antichain is compact, and the perfect set theorem for
@@ -210,6 +215,18 @@ restriction of `E` to `A` has at least continuum many classes. -/
 theorem HasCantorAntichainOn.continuum_le_mk_quotient_comap (h : E.HasCantorAntichainOn A) :
     𝔠 ≤ #(Quotient (E.comap ((↑) : A → X))) :=
   (hasCantorAntichainOn_subtype_iff.2 h).continuum_le_mk_quotient
+
+/-- A perfect antichain in a compact Hausdorff space gives at least continuum many classes of
+the restricted equivalence relation, without a metrizability assumption. -/
+theorem HasPerfectAntichainOn.continuum_le_mk_quotient_comap [CompactSpace X] [T2Space X]
+    (h : E.HasPerfectAntichainOn A) : 𝔠 ≤ #(Quotient (E.comap ((↑) : A → X))) := by
+  obtain ⟨P, hP, hne, hPA, hE⟩ := h
+  let f : P → Quotient (E.comap ((↑) : A → X)) :=
+    fun x => Quotient.mk _ ⟨x.val, hPA x.property⟩
+  have hf : Function.Injective f := fun x y hxy =>
+    Subtype.ext (hE x x.property y y.property
+      (Quotient.exact (s := E.comap ((↑) : A → X)) hxy))
+  exact (hP.continuum_le_mk_of_isCompact hne hP.isClosed.isCompact).trans (mk_le_of_injective hf)
 
 /-- **Exactly continuum many classes.** In a second-countable `T₀` space, in particular a Polish
 space, a Cantor antichain on `A` for `E` gives `E` exactly continuum many classes. -/
