@@ -149,48 +149,6 @@ local notation "𝒜" => sectionChartSobolevRealization hμ he₀ φ₀ t₀ ρ�
   hρ₀φ₀ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hφ₀ hρ₀φ₀ (ContMDiffSection.complexifyLinearMap P.val)
   (zero_le_two : (0 : ℝ) ≤ 2)
 
-include hρ in
-/-- **Seeley's chart quantization on smooth sections.** Read in `L²(ℂ ⊗ V, μ)`, the chart
-quantization `Op_χ(c) : H^r(M; ℂ ⊗ V) → H^{r - m}(M; ℂ ⊗ V)` of classical matrix symbols `cᵢ` of
-order `m ≤ r`, applied to a smooth section `u`, is the class of the smooth section `∑ᵢ Op(cᵢ) u`,
-the sum of the chart quantizations (`OpenPartialHomeomorph.sectionChartQuantization`) of the
-`cᵢ`. -/
-private theorem sectionChartSobolevToLpSection_sectionChartSobolevQuantization_smooth
-    {φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
-    (hθt : ∀ i, (e i).symm '' tsupport (θ i) ⊆ ((t i).complexification).baseSet)
-    (hφt : ∀ i, (e i).symm '' tsupport (φ i) ⊆ ((t i).complexification).baseSet)
-    (hρφ : ∀ i, ∀ y ∈ tsupport (φ i), ρ i ((e i).symm y) = 1)
-    (hρθ : ∀ i, ∀ y ∈ tsupport (θ i), ρ i ((e i).symm y) = 1) {m r : ℝ} (hk : 0 ≤ r - m)
-    (c : γ → ClassicalSymbol n (ι → ℂ) (ι → ℂ) m) :
-    withComplexifiedMetric F V n g in
-    ∀ (hc : ∀ i, ((c i).toSymbol.map Φ).HasCompactSpatialSupport)
-      (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯),
-    sectionChartSobolevToLpSection μ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hμ hφ₀ hρ₀φ₀ hk
-        (sectionChartSobolevQuantization he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification he₀ φ₀ t₀ ρ₀ hρ₀
-          b.complexification he θ φ (fun i ↦ (t i).complexification) ρ
-          (Trivialization.subset_baseSet_complexification t hρ)
-          (fun i ↦ (t i).complexification) ρ
-          (Trivialization.subset_baseSet_complexification t hρ)
-          (fun i ↦ (c i).toSymbol.map Φ) hc r
-          (toSectionChartSobolevSpace he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification r u)) =
-      ContMDiffSection.toLp 2 μ ((∑ i, (e i).sectionChartQuantization (he i)
-        (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i)
-        ((c i).map Φ)) u) := by
-  intro hc u
-  refine withComplexifiedMetric F V n g in ?_
-  have key := sectionChartSobolevQuantization_toSectionChartSobolevSpace_toSymbol he₀ t₀ hρ₀
-    b.complexification he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification he θ φ
-    (fun i ↦ (t i).complexification) ρ (Trivialization.subset_baseSet_complexification t hρ)
-    (fun i ↦ (t i).complexification) ρ (Trivialization.subset_baseSet_complexification t hρ)
-    hφ₀ hρ₀φ₀ hθt hφt hρφ hρθ (fun i ↦ (c i).map Φ)
-    (fun i ↦ by rw [ClassicalSymbol.toSymbol_map]; exact hc i) r u
-  simp only [ClassicalSymbol.toSymbol_map] at key
-  rw [key, LinearMap.sum_apply]
-  -- The instances of `ℂ ⊗ V` installed above are those of the lemma only up to unfolding, hence
-  -- `erw`.
-  erw [sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
-
-
 include ht hρ in
 /-- **The positive powers of an operator of Laplace type on a bundle and their principal symbol.**
 Let `P` be a real differential operator of order at most `2` on the sections of `V` whose geometric
@@ -284,7 +242,7 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_rpow_and_posPow_eq_sub
       hρ₀ b.complexification hμ hφ₀ hρ₀φ₀ (by positivity : (0 : ℝ) ≤ 2 * σ) u
     rw [show (⟨_, hu⟩ : ((𝒜).posPow hA h σ).domain) = ⟨_, hx⟩ from Subtype.ext hJ.symm,
       hSx, hJ, sectionChartSobolevToLpSection_sectionChartSobolevQuantization_smooth
-        hμ b he₀ hρ₀ hφ₀ hρ₀φ₀ he hρ g hθt hφt (fun i y hy ↦ hρθ i y (hφθ i hy)) hρθ]
+        b he g hμ he₀ hρ₀ hφ₀ hρ₀φ₀ hρ hθt hφt (fun i y hy ↦ hρθ i y (hφθ i hy)) hρθ]
     -- The instances of `ℂ ⊗ V` installed above are those of the lemma only up to unfolding,
     -- hence `erw`.
     erw [ContinuousLinearMap.comp_apply,

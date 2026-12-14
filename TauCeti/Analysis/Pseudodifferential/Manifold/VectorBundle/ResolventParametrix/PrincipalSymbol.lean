@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.Sobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
@@ -21,7 +22,8 @@ differential symbol by a scalar `qᵢ(x, ξ) • id`. It then quantizes, in each
 symbols whose principal symbols are functions of `qᵢ`, and patches the results into an operator
 `∑ᵢ θᵢ Op(cᵢ) φᵢ` on the sections of `ℂ ⊗ V` (`OpenPartialHomeomorph.sectionChartQuantization`).
 
-This file computes the principal symbols of these operators, for powers of every real exponent.
+This file computes the principal symbols of these operators, for powers of every real exponent,
+and identifies the Sobolev chart quantization `Op_χ(c)` on smooth sections with them.
 
 ## Main results
 
@@ -31,6 +33,9 @@ This file computes the principal symbols of these operators, for powers of every
 * `TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization`: if the classical matrix
   symbols `cᵢ` of order `m` have principal symbols `ψᵢ qᵢ ^ a • id`, with `ψᵢ = 1` near the support
   of the partition of unity `φᵢ`, then `∑ᵢ θᵢ Op(cᵢ) φᵢ` has principal symbol `(-r) ^ a • id`.
+* `TauCeti.sectionChartSobolevToLpSection_sectionChartSobolevQuantization_smooth`: read in `L²`,
+  the Sobolev chart quantization `Op_χ(c)` of a smooth section `u` is the class of
+  `∑ᵢ θᵢ Op(cᵢ) φᵢ u`.
 
 ## References
 
@@ -44,7 +49,7 @@ public section
 
 noncomputable section
 
-open Bundle Filter OpenPartialHomeomorph Set
+open Bundle Filter MeasureTheory OpenPartialHomeomorph Set
 open scoped ContDiff Manifold Distributions InnerProductSpace TensorProduct Topology
 
 namespace TauCeti
@@ -248,6 +253,60 @@ theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization [Nonempty �
   rw [LinearMap.sum_apply, Finset.sum_congr rfl fun i _ ↦ hterm i u, ← Finset.sum_smul,
     ← Complex.ofReal_sum, ← Finset.sum_mul]
   simp [hφ x]
+
+variable [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+  {μ : Measure M} [IsFiniteMeasure μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+  {κ : Type*} [Fintype κ] {e₀ : κ → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he₀ : ∀ i, e₀ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  {φ₀ : ∀ i, 𝓓(⟨(e₀ i).target, (e₀ i).open_target⟩, ℝ)}
+  {t₀ : κ → Trivialization (Complexification F) (π (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x)}
+  [∀ i, MemTrivializationAtlas (t₀ i)] {ρ₀ : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+  (hρ₀ : ∀ i, tsupport (ρ₀ i) ⊆ (t₀ i).baseSet)
+  (hφ₀ : ∀ x, ∑ i, (e₀ i).cutoffPullback (he₀ i) (φ₀ i) 1 x = 1)
+  (hρ₀φ₀ : ∀ i, ∀ y ∈ tsupport (φ₀ i), ρ₀ i ((e₀ i).symm y) = 1)
+  {ρ : γ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+
+omit [DecidableEq ι] in
+include hρ in
+/-- **Seeley's chart quantization on smooth sections.** Read in `L²(ℂ ⊗ V, μ)`, the chart
+quantization `Op_χ(c) : H^r(M; ℂ ⊗ V) → H^{r - m}(M; ℂ ⊗ V)` of classical matrix symbols `cᵢ` of
+order `m ≤ r`, applied to a smooth section `u`, is the class of the smooth section `∑ᵢ Op(cᵢ) u`,
+the sum of the chart quantizations (`OpenPartialHomeomorph.sectionChartQuantization`) of the
+`cᵢ`. -/
+theorem sectionChartSobolevToLpSection_sectionChartSobolevQuantization_smooth
+    {φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hθt : ∀ i, (e i).symm '' tsupport (θ i) ⊆ ((t i).complexification).baseSet)
+    (hφt : ∀ i, (e i).symm '' tsupport (φ i) ⊆ ((t i).complexification).baseSet)
+    (hρφ : ∀ i, ∀ y ∈ tsupport (φ i), ρ i ((e i).symm y) = 1)
+    (hρθ : ∀ i, ∀ y ∈ tsupport (θ i), ρ i ((e i).symm y) = 1) {m r : ℝ} (hk : 0 ≤ r - m)
+    (c : γ → ClassicalSymbol n (ι → ℂ) (ι → ℂ) m) :
+    withComplexifiedMetric F V n g in
+    ∀ (hc : ∀ i, ((c i).toSymbol.map Φ).HasCompactSpatialSupport)
+      (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯),
+    sectionChartSobolevToLpSection μ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hμ hφ₀ hρ₀φ₀ hk
+        (sectionChartSobolevQuantization he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification he₀ φ₀ t₀ ρ₀ hρ₀
+          b.complexification he θ φ (fun i ↦ (t i).complexification) ρ
+          (Trivialization.subset_baseSet_complexification t hρ)
+          (fun i ↦ (t i).complexification) ρ
+          (Trivialization.subset_baseSet_complexification t hρ)
+          (fun i ↦ (c i).toSymbol.map Φ) hc r
+          (toSectionChartSobolevSpace he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification r u)) =
+      ContMDiffSection.toLp 2 μ ((∑ i, (e i).sectionChartQuantization (he i)
+        (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i)
+        ((c i).map Φ)) u) := by
+  intro hc u
+  refine withComplexifiedMetric F V n g in ?_
+  have key := sectionChartSobolevQuantization_toSectionChartSobolevSpace_toSymbol he₀ t₀ hρ₀
+    b.complexification he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification he θ φ
+    (fun i ↦ (t i).complexification) ρ (Trivialization.subset_baseSet_complexification t hρ)
+    (fun i ↦ (t i).complexification) ρ (Trivialization.subset_baseSet_complexification t hρ)
+    hφ₀ hρ₀φ₀ hθt hφt hρφ hρθ (fun i ↦ (c i).map Φ)
+    (fun i ↦ by rw [ClassicalSymbol.toSymbol_map]; exact hc i) r u
+  simp only [ClassicalSymbol.toSymbol_map] at key
+  rw [key, LinearMap.sum_apply]
+  -- The instances of `ℂ ⊗ V` installed above are those of the lemma only up to unfolding, hence
+  -- `erw`.
+  erw [sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
 
 end Quantization
 
