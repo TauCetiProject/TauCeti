@@ -135,7 +135,7 @@ theorem isCyclic_subgroup_of_subsingleton_orderOf_eq_two {G : Type*} [Group G]
     {A : Subgroup G} [IsMulCommutative A] [Finite A] (hA : IsPGroup 2 A)
     (h : {g : G | orderOf g = 2}.Subsingleton) : IsCyclic A := by
   refine hA.isCyclic_of_subsingleton_orderOf_eq_two fun a ha b hb ↦ Subtype.ext ?_
-  exact h (show orderOf (a : G) = 2 by rwa [Subgroup.orderOf_coe])
-    (show orderOf (b : G) = 2 by rwa [Subgroup.orderOf_coe])
+  exact h (by simpa [Set.mem_ofPred_eq, Subgroup.orderOf_coe] using ha)
+    (by simpa [Set.mem_ofPred_eq, Subgroup.orderOf_coe] using hb)
 
 end IsPGroup
