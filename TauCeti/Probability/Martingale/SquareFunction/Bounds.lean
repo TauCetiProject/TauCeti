@@ -107,7 +107,7 @@ theorem eLpNorm_jumpNorm_two_le (hf : MartingaleOnCover f F μ) {p : ℝ} (hp : 
     {n : ℕ} :
     eLpNorm (jumpNorm f n 2) (.ofReal p) μ ≤
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f n) (.ofReal p) μ := by
-  refine eLpNorm_le_hilbert_coeff_mul hp fun hfn ↦ ?_
+  refine le_hilbert_coeff_mul_eLpNorm_of_memLp_imp_le hp fun hfn ↦ ?_
   have hp₁ : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.2 hp.le
   have hL (j : ℕ) (hj : j ≤ n) : MemLp (f j) (.ofReal p) μ := by
     have : SigmaFinite (μ.trim (F.le j)) :=
@@ -125,7 +125,7 @@ theorem eLpNorm_le_jumpNorm_two (hf : MartingaleOnCover f F μ) {p : ℝ} (hp : 
     {n : ℕ} :
     eLpNorm (f n) (.ofReal p) μ ≤
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (jumpNorm f n 2) (.ofReal p) μ := by
-  refine eLpNorm_le_hilbert_coeff_mul hp fun hJ ↦ ?_
+  refine le_hilbert_coeff_mul_eLpNorm_of_memLp_imp_le hp fun hJ ↦ ?_
   have hL (j : ℕ) (hj : j ≤ n) : MemLp (f j) (.ofReal p) μ :=
     hJ.of_jumpNorm (by norm_num)
       (fun k _ ↦ ((hf.stronglyAdapted k).mono (F.le k)).aestronglyMeasurable) hj

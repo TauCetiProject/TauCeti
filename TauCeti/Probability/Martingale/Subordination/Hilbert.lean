@@ -19,15 +19,16 @@ import Mathlib.MeasureTheory.SpecificCodomains.Pi
 # Differential subordination of Hilbert-valued martingales
 
 Domination of the initial norm and of every jump norm through a finite horizon implies
-the terminal Lᵖ comparison with coefficient `max p (Real.conjExponent p) - 1`.
+the terminal Lᵖ comparison for real p > 1 with coefficient `max p (Real.conjExponent p) - 1`.
 The two martingales may take values in different Hilbert spaces, and their ranges need
 not be finite. The terminal estimate also allows infinite Lᵖ seminorms.
 No sigma-finiteness assumption is needed for ordinary martingales. The version for
 martingales on a cover assumes a sigma-finite initial conditioning level and also allows
 levels outside L¹ on infinite measure spaces.
 
-The expected radial Burkholder function decreases at each step. Its affine supporting
-vectors are localized on increasing past-measurable sets where they are bounded;
+When both later martingale values belong to Lᵖ, the expected radial Burkholder function
+decreases at each step for p > 1. Its affine supporting vectors are localized on increasing
+past-measurable sets where they are bounded;
 martingale cancellation then applies, and integrability of the radial function allows
 passage to the whole space. No integrability assumption on the supporting vectors is needed.
 The pointwise input is `TauCeti.burkholderU_add_le`; the bounded pairings cancel by
@@ -57,7 +58,8 @@ namespace TauCeti
 
 /-- An upper bound by the Hilbert subordination coefficient times an Lᵖ seminorm
 holds whenever it holds for functions in Lᵖ, for real exponents p > 1. -/
-theorem eLpNorm_le_hilbert_coeff_mul {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+theorem le_hilbert_coeff_mul_eLpNorm_of_memLp_imp_le
+    {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
     [TopologicalSpace E] [ENorm E]
     {g : Ω → E} {a : ℝ≥0∞} {p : ℝ} (hp : 1 < p)
     (h : MemLp g (.ofReal p) μ →
@@ -186,14 +188,15 @@ theorem eLpNorm_le_of_differential_subordination
     (hsub : ∀ j < n, ∀ᵐ ω ∂μ, ‖g (j + 1) ω - g j ω‖ ≤ ‖f (j + 1) ω - f j ω‖) :
     eLpNorm (g n) (.ofReal p) μ ≤
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f n) (.ofReal p) μ := by
-  refine eLpNorm_le_hilbert_coeff_mul hp fun hL ↦ ?_
+  refine le_hilbert_coeff_mul_eLpNorm_of_memLp_imp_le hp fun hL ↦ ?_
   have hp₁ : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.mpr hp.le
   have hfm (j : ℕ) (hj : j ≤ n) := hf.memLp_of_le hj hp₁ hL
   have hgm₀ := (hfm 0 (Nat.zero_le n)).of_le
     (hg.integrable 0).aestronglyMeasurable h₀
   have hgm (j : ℕ) (hj : j ≤ n) : MemLp (g j) (.ofReal p) μ :=
     TauCeti.memLp_of_dominated_succ (Nat.zero_le j)
-      (fun k _ hk ↦ hfm k (hk.trans hj))
+      (fun k _ hk ↦ (hfm (k + 1) (hk.trans hj)).sub
+        (hfm k ((Nat.le_succ k).trans (hk.trans hj))))
       (fun k _ _ ↦ ((hg.integrable (k + 1)).sub (hg.integrable k)).aestronglyMeasurable)
       hgm₀ (fun k _ hk ↦ hsub k (lt_of_lt_of_le (Nat.lt_of_succ_le hk) hj))
   have hgn := hgm n le_rfl
@@ -223,7 +226,8 @@ variable {Ω H K : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 
 /-- Differential subordination for Hilbert-valued martingales on a cover, including
 infinite measures and Lᵖ levels outside L¹. Domination of the initial norm and of the
-jump norms through `n` gives the coefficient `max p (Real.conjExponent p) - 1`. -/
+jump norms through `n` gives the coefficient `max p (Real.conjExponent p) - 1`
+for real p > 1. -/
 theorem eLpNorm_le_of_differential_subordination
     (hf : MartingaleOnCover f F μ) (hg : MartingaleOnCover g F μ)
     [SigmaFinite (μ.trim (F.le 0))] {p : ℝ} (hp : 1 < p) {n : ℕ}

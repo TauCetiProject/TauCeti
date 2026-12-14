@@ -12,7 +12,7 @@ public import Mathlib.Order.SuccPred.Archimedean
 # `Lᵖ` membership along paths with dominated jumps
 
 On a discrete interval, domination of jump norms propagates `Lᵖ` membership from the
-initial value, provided every level of the dominating path belongs to `Lᵖ` and the
+initial value, provided every jump of the dominating path belongs to `Lᵖ` and the
 subordinate jumps are almost everywhere strongly measurable. No martingale assumption
 is needed, and the exponent may lie anywhere in `[0, ∞]`.
 -/
@@ -25,14 +25,14 @@ open scoped ENNReal
 namespace TauCeti
 
 /-- Domination of jump norms on a discrete interval propagates `Lᵖ` membership from the
-initial subordinate value when every dominating level belongs to `Lᵖ`. Only the
+initial subordinate value when every dominating jump belongs to `Lᵖ`. Only the
 subordinate jumps need to be almost everywhere strongly measurable; the target spaces
 may differ, and every exponent in `[0, ∞]` is allowed. -/
 theorem memLp_of_dominated_succ {Ω E K ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [NormedAddCommGroup E] [NormedAddCommGroup K]
     [Preorder ι] [SuccOrder ι] [IsSuccArchimedean ι]
     {f : ι → Ω → E} {g : ι → Ω → K} {a b : ι} (hab : a ≤ b) {p : ℝ≥0∞}
-    (hfm : ∀ j, a ≤ j → j ≤ b → MemLp (f j) p μ)
+    (hfm : ∀ j, a ≤ j → succ j ≤ b → MemLp (f (succ j) - f j) p μ)
     (hgm : ∀ j, a ≤ j → succ j ≤ b → AEStronglyMeasurable (g (succ j) - g j) μ)
     (hga : MemLp (g a) p μ)
     (hsub : ∀ j, a ≤ j → succ j ≤ b →
@@ -41,8 +41,7 @@ theorem memLp_of_dominated_succ {Ω E K ι : Type*} [MeasurableSpace Ω] {μ : M
   refine Succ.rec (P := fun j _ ↦ j ≤ b → MemLp (g j) p μ) (fun _ ↦ hga) ?_ hab le_rfl
   intro j haj ih hjb
   have hj : j ≤ b := (le_succ j).trans hjb
-  have hd := ((hfm (succ j) (haj.trans (le_succ j)) hjb).sub (hfm j haj hj)).of_le
-    (hgm j haj hjb) (hsub j haj hjb)
+  have hd := (hfm j haj hjb).of_le (hgm j haj hjb) (hsub j haj hjb)
   simpa only [add_sub_cancel] using (ih hj).add hd
 
 end TauCeti

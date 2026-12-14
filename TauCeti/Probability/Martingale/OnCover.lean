@@ -182,7 +182,8 @@ theorem memLp_of_dominated_succ {K : Type*} [NormedAddCommGroup K] [NormedSpace 
       ∀ᵐ ω ∂μ, ‖g (succ j) ω - g j ω‖ ≤ ‖f (succ j) ω - f j ω‖) :
     MemLp (g b) p μ := by
   exact TauCeti.memLp_of_dominated_succ hab
-    (fun j _ hj ↦ hf.memLp_of_le hj hp hfb)
+    (fun j _ hj ↦ (hf.memLp_of_le hj hp hfb).sub
+      (hf.memLp_of_le ((le_succ j).trans hj) hp hfb))
     (fun j _ _ ↦ hg.aestronglyMeasurable_sub (succ j) j) hga hsub
 
 /-- Over every set of an earlier level, the integral of the norm is bounded by that at any later
