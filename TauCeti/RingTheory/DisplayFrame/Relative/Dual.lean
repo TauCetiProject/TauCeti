@@ -435,7 +435,7 @@ theorem eq_dual {W' : F.Window (Dual S P)} (hQ : W'.submodule = W.submodule.dual
     (h : ∀ (φ : W'.submodule) (x : W.submodule), W'.divFrobenius φ (W.divFrobenius x) =
       F.divFrobenius ⟨(φ : Dual S P) x, mem_dualFiltration.1 (hQ.le φ.property) x x.property⟩) :
     W' = W.dual :=
-  Window.ext hQ fun φ hφ ↦ W.linearMap_ext_divFrobenius fun x ↦ by
+  Window.ext (hQ.trans W.dual_submodule.symm) fun φ hφ ↦ W.linearMap_ext_divFrobenius fun x ↦ by
     rw [h, dual_divFrobenius, dualDivFrobenius_apply_divFrobenius]
 
 end Dual
@@ -518,10 +518,8 @@ functional `φ` on `S` sends `a ∈ I` to `a φ 1 ∈ I`. Duality exchanges `P /
 `P / Q = 0`. -/
 theorem toWindow_dual_submodule {O : Type u} [CommRing O] {π : O} {q : ℕ} {S : Type v} [CommRing S]
     [Algebra O S] {I : Ideal S} (F : RelativeDisplayFrame π q I) :
-    F.toWindow.dual.submodule = ⊤ :=
-  eq_top_iff.2 fun φ _ ↦ mem_dualFiltration.2 fun a ha ↦ by
-    rw [← mul_one a, ← smul_eq_mul, map_smul, smul_eq_mul]
-    exact I.mul_mem_right _ (F.toWindow_submodule ▸ ha)
+    F.toWindow.dual.submodule = ⊤ := by
+  simp
 
 end RelativeDisplayFrame
 

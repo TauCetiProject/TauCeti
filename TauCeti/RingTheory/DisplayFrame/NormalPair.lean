@@ -134,6 +134,20 @@ theorem smul_top_le_dualFiltration (M₁ : Submodule S M) (I : Ideal S) :
     I • (⊤ : Submodule S (Dual S M)) ≤ M₁.dualFiltration I :=
   smul_le.2 fun a ha φ _ x _ ↦ by simpa using I.mul_mem_right (φ x) ha
 
+/-- The dual filtration of a submodule contained in `I M` is all of `M^*`, since every functional
+sends `I M` into `I`. -/
+@[simp]
+theorem dualFiltration_eq_top {M₁ : Submodule S M} {I : Ideal S} (h : M₁ ≤ I • ⊤) :
+    M₁.dualFiltration I = ⊤ :=
+  eq_top_iff.2 fun φ _ x hx ↦ by
+    have : I • (⊤ : Submodule S M) ≤ Submodule.comap φ I :=
+      smul_le.2 fun a ha m _ ↦ by simpa using I.mul_mem_right (φ m) ha
+    exact this (h hx)
+
+/-- The dual filtration of `I ⊆ S` relative to `I` is all of `S^*`. -/
+theorem dualFiltration_self (I : Ideal S) : I.dualFiltration I = ⊤ :=
+  dualFiltration_eq_top (by simp)
+
 /-- A *normal decomposition* of a submodule `M₁` of `M` relative to an ideal `I`. -/
 @[ext]
 structure NormalDecomposition (M₁ : Submodule S M) (I : Ideal S) where
