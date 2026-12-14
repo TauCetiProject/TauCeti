@@ -59,6 +59,14 @@ theorem isOpen_strip : IsOpen strip :=
 theorem mem_strip {z : ℝ × ℝ} : z ∈ strip ↔ z.1 ∈ Ioo 0 2 := by
   simp [strip]
 
+/-- If `u` has derivative `L` at `z`, then `−∂ₜu + |∂ₓu|` at `z` is `−L(1, 0) + |L(0, 1)|`. -/
+theorem neg_timeFDeriv_add_absHamiltonian_of_hasFDerivAt {u : ℝ × ℝ → ℝ}
+    {L : ℝ × ℝ →L[ℝ] ℝ} {z : ℝ × ℝ} (hu : HasFDerivAt u L z) :
+    -timeFDeriv u z.1 z.2 + absHamiltonian z.2 (spatialFDeriv u z.2 z.1) =
+      -L (1, 0) + |L (0, 1)| := by
+  rw [timeFDeriv_apply, spatialFDeriv_def, Prod.mk.eta, hu.fderiv, absHamiltonian_apply]
+  simp
+
 /-! ### A Lipschitz solution almost everywhere which is not a viscosity solution -/
 
 /-- The function `w(t, x) = min(0, |x| − (2 − t))`. -/
@@ -97,8 +105,7 @@ theorem neg_timeFDeriv_kinkFun_add_absHamiltonian_eq_zero {z : ℝ × ℝ} (hx :
           -ContinuousLinearMap.fst ℝ ℝ ℝ) z :=
       ((hasDerivAt_abs hx).hasFDerivAt.comp z hasFDerivAt_snd |>.congr_fderiv (by ext <;> simp))
         |>.sub (hasFDerivAt_fst.const_sub 2)
-    rw [timeFDeriv_apply, spatialFDeriv_def, Prod.mk.eta, heq.fderiv_eq, hd.fderiv,
-      absHamiltonian_apply]
+    rw [neg_timeFDeriv_add_absHamiltonian_of_hasFDerivAt (hd.congr_of_eventuallyEq heq)]
     rcases hx.lt_or_gt with hneg | hpos
     · simp [_root_.sign_neg hneg]
     · simp [sign_pos hpos]
@@ -106,8 +113,8 @@ theorem neg_timeFDeriv_kinkFun_add_absHamiltonian_eq_zero {z : ℝ × ℝ} (hx :
     have heq : kinkFun =ᶠ[𝓝 z] fun _ ↦ 0 := by
       filter_upwards [continuousAt_const.eventually_lt hc.continuousAt (sub_pos.mpr hgt)]
         with w hw using min_eq_left hw.le
-    rw [timeFDeriv_apply, spatialFDeriv_def, Prod.mk.eta, heq.fderiv_eq, fderiv_fun_const,
-      absHamiltonian_apply]
+    rw [neg_timeFDeriv_add_absHamiltonian_of_hasFDerivAt
+      ((hasFDerivAt_const 0 z).congr_of_eventuallyEq heq)]
     simp
 
 /-- The function `w(t, x) = min(0, |x| − (2 − t))` is not a viscosity supersolution of
@@ -118,16 +125,16 @@ theorem not_isViscositySupersolution_kinkFun :
   intro h
   have hφ : HasFDerivAt (fun z : ℝ × ℝ ↦ z.1 - 2) (ContinuousLinearMap.fst ℝ ℝ ℝ) (1, 0) :=
     hasFDerivAt_fst.sub_const 2
+  have h10 : kinkFun (1, 0) = -1 := by norm_num [kinkFun_apply]
   have hmin : IsLocalMinOn (fun z ↦ kinkFun z - (z.1 - 2)) strip (1, 0) := by
     refine IsMinOn.isLocalMinOn fun z hz ↦ ?_
     have ht := (mem_strip.mp hz).2
     have hz' : z.1 - 2 ≤ kinkFun z :=
       le_min (by linarith) (by linarith [abs_nonneg z.2])
-    have h10 : kinkFun (1, 0) = -1 := by norm_num [kinkFun_apply]
-    change kinkFun (1, 0) - (1 - 2) ≤ kinkFun z - (z.1 - 2)
+    rw [mem_ofPred_eq]
     linarith
   have := h.zero_le (contDiff_fst.sub contDiff_const) (mem_strip.mpr (by norm_num)) hmin
-  rw [timeFDeriv_apply, spatialFDeriv_def, hφ.fderiv, absHamiltonian_apply] at this
+  rw [neg_timeFDeriv_add_absHamiltonian_of_hasFDerivAt hφ] at this
   norm_num at this
 
 /-! ### Classical solutions -/
@@ -141,7 +148,7 @@ theorem isViscositySolution_affine :
   have hd : HasFDerivAt (fun z : ℝ × ℝ ↦ z.2 - (2 - z.1))
       (ContinuousLinearMap.snd ℝ ℝ ℝ - -ContinuousLinearMap.fst ℝ ℝ ℝ) z :=
     hasFDerivAt_snd.sub (hasFDerivAt_fst.const_sub 2)
-  rw [timeFDeriv_apply, spatialFDeriv_def, Prod.mk.eta, hd.fderiv, absHamiltonian_apply]
+  rw [neg_timeFDeriv_add_absHamiltonian_of_hasFDerivAt hd]
   simp
 
 /-- The affine function `u(t, x) = x + (2 − t)` is not a viscosity subsolution of
@@ -153,7 +160,7 @@ theorem not_isViscositySubsolution_affine :
       (ContinuousLinearMap.snd ℝ ℝ ℝ + -ContinuousLinearMap.fst ℝ ℝ ℝ) (1, 0) :=
     hasFDerivAt_snd.add (hasFDerivAt_fst.const_sub 2)
   have := h.neg_timeFDeriv_add_le_zero (z := (1, 0)) (by fun_prop) (mem_strip.mpr (by norm_num))
-  rw [timeFDeriv_apply, spatialFDeriv_def, hd.fderiv, absHamiltonian_apply] at this
+  rw [neg_timeFDeriv_add_absHamiltonian_of_hasFDerivAt hd] at this
   norm_num at this
 
 end TauCeti.HamiltonJacobiViscosityExample
