@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Order.Grade
 public import TauCeti.Algebra.DirectSum.PiDegree
 
+import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
 import TauCeti.Order.Grade
 
@@ -30,18 +31,24 @@ operators on this module that move each basis vector one level up or one level d
 When `R` bounds the grades, `gradeOp K α R` is the Cartan element of the `sl₂`-actions of
 Stanley and Proctor: its eigenvalues `2 i - R` on level `i` are symmetric about zero under
 `i ↦ R - i`. The main results here are the two commutation relations of such an action that only
-use the shape of the operators: a raising operator raises the eigenvalue of `gradeOp K α R` by
-`2` and a lowering operator lowers it by `2`. Over a domain of characteristic zero the
-eigenspaces of `gradeOp K α R` are exactly the spans of the levels, the submodules
+use the shape of the operators: on a finite graded order, a raising operator raises the eigenvalue
+of `gradeOp K α R` by `2` and a lowering operator lowers it by `2`. Both relations need `α` to be
+finite: on an infinite order, an operator that kills every finitely supported vector is vacuously
+order-raising and order-lowering, but need not satisfy them. Over a domain of characteristic zero
+the eigenspaces of `gradeOp K α R` are exactly the spans of the levels, the submodules
 `TauCeti.piDegreePiece K (fun _ ↦ K) (grade ℕ) i` of vectors supported on the level of grade
 `i`; this is how statements about `sl₂`-eigenspaces become statements about the levels of `α`.
 
 ## Main results
 
-* `Module.End.IsOrderRaising.gradeOp_mul_sub_mul`: writing `H = gradeOp K α R`,
-  `H * U - U * H = 2 • U` for an order-raising `U`.
-* `Module.End.IsOrderLowering.gradeOp_mul_sub_mul`: `H * D - D * H = -(2 • D)` for an
-  order-lowering `D`.
+* `Module.End.IsOrderRaising.mapsTo_piDegreePiece`: on a finite graded order, an order-raising
+  operator maps the vectors supported on level `i` to vectors supported on level `i + 1`.
+* `Module.End.IsOrderLowering.mapsTo_piDegreePiece`: on a finite graded order, an order-lowering
+  operator maps the vectors supported on level `i + 1` to vectors supported on level `i`.
+* `Module.End.IsOrderRaising.gradeOp_mul_sub_mul`: on a finite graded order, writing
+  `H = gradeOp K α R`, `H * U - U * H = 2 • U` for an order-raising `U`.
+* `Module.End.IsOrderLowering.gradeOp_mul_sub_mul`: on a finite graded order,
+  `H * D - D * H = -(2 • D)` for an order-lowering `D`.
 * `TauCeti.eigenspace_gradeOp`: the `(2 i - R)`-eigenspace of `gradeOp K α R` consists of the
   vectors supported on the level of grade `i`.
 * `TauCeti.gradeOp_eq_zero_iff`: in characteristic zero, `gradeOp K α R` vanishes exactly when
@@ -165,6 +172,19 @@ theorem gradeOp_eq_zero_iff [CharZero K] {R : ℕ} :
     exact_mod_cast hx
   · simp [← h x]
 
+/-- On a finite graded order, if every coefficient of `e_y` in `U e_x` vanishes unless the grade of
+`y` is the grade of `x` plus `c`, then `gradeOp K α R * U - U * gradeOp K α R = (2 * c) • U`. -/
+theorem gradeOp_mul_sub_mul_of_grade_eq_add [DecidableEq α] [Finite α] {U : Module.End K (α → K)}
+    {c : K} (hU : ∀ x y, U (Pi.single x 1) y ≠ 0 → (grade ℕ y : K) = grade ℕ x + c) (R : ℕ) :
+    gradeOp K α R * U - U * gradeOp K α R = (2 * c) • U := by
+  refine LinearMap.pi_ext' fun x ↦ LinearMap.ext_ring <| funext fun y ↦ ?_
+  simp only [LinearMap.comp_apply, LinearMap.coe_single, gradeOp_mul_sub_mul_apply_single,
+    LinearMap.smul_apply, Pi.smul_apply, smul_eq_mul]
+  by_cases hxy : U (Pi.single x 1) y = 0
+  · simp [hxy]
+  · rw [hU x y hxy]
+    ring
+
 end CommRing
 
 end TauCeti
@@ -173,33 +193,67 @@ namespace Module.End
 
 open TauCeti
 
+section Semiring
+
+variable [Semiring K] [Preorder α] [GradeOrder ℕ α] [DecidableEq α] [Finite α]
+
+/-- On a finite graded order, an operator maps the vectors supported on the level of grade `i`
+to vectors supported on the level of grade `j` as soon as each `U e_x` with `x` of grade `i` is
+supported on the level of grade `j`. -/
+private theorem mapsTo_piDegreePiece_of_apply_single {U : Module.End K (α → K)} {i j : ℕ}
+    (hU : ∀ x y, U (Pi.single x 1) y ≠ 0 → grade ℕ x = i → grade ℕ y = j) :
+    Set.MapsTo U (piDegreePiece K (fun _ : α ↦ K) (grade ℕ) i)
+      (piDegreePiece K (fun _ : α ↦ K) (grade ℕ) j) := by
+  intro v hv
+  rw [SetLike.mem_coe, mem_piDegreePiece_iff] at hv ⊢
+  intro y hy
+  cases nonempty_fintype α
+  rw [← Finset.univ_sum_single v, map_sum, Finset.sum_apply]
+  refine Finset.sum_eq_zero fun x _ ↦ ?_
+  by_cases hx : grade ℕ x = i
+  · rw [← mul_one (v x), ← smul_eq_mul, Pi.single_smul', map_smul, Pi.smul_apply,
+      not_imp_comm.1 (hU x y) fun h ↦ hy (h hx), smul_zero]
+  · rw [hv x hx, Pi.single_zero, map_zero, Pi.zero_apply]
+
+/-- On a finite graded order, an order-raising operator maps the vectors supported on the level
+of grade `i` to vectors supported on the level of grade `i + 1`. -/
+theorem IsOrderRaising.mapsTo_piDegreePiece {U : Module.End K (α → K)} (hU : U.IsOrderRaising)
+    (i : ℕ) :
+    Set.MapsTo U (piDegreePiece K (fun _ : α ↦ K) (grade ℕ) i)
+      (piDegreePiece K (fun _ : α ↦ K) (grade ℕ) (i + 1)) :=
+  mapsTo_piDegreePiece_of_apply_single fun _ _ h hx ↦ hx ▸ (hU.covBy h).grade_eq_add_one
+
+/-- On a finite graded order, an order-lowering operator maps the vectors supported on the level
+of grade `i + 1` to vectors supported on the level of grade `i`. -/
+theorem IsOrderLowering.mapsTo_piDegreePiece {D : Module.End K (α → K)} (hD : D.IsOrderLowering)
+    (i : ℕ) :
+    Set.MapsTo D (piDegreePiece K (fun _ : α ↦ K) (grade ℕ) (i + 1))
+      (piDegreePiece K (fun _ : α ↦ K) (grade ℕ) i) :=
+  mapsTo_piDegreePiece_of_apply_single fun _ _ h hx ↦
+    Nat.succ_injective <| (hD.covBy h).grade_eq_add_one.symm.trans hx
+
+end Semiring
+
+section CommRing
+
 variable [CommRing K] [Preorder α] [GradeOrder ℕ α] [DecidableEq α] [Finite α]
 
-/-- An order-raising operator raises the eigenvalue of the grading operator by `2`:
-`gradeOp K α R * U - U * gradeOp K α R = 2 • U`. -/
+/-- On a finite graded order, an order-raising operator raises the eigenvalue of the grading
+operator by `2`: `gradeOp K α R * U - U * gradeOp K α R = 2 • U`. -/
 theorem IsOrderRaising.gradeOp_mul_sub_mul {U : Module.End K (α → K)} (hU : U.IsOrderRaising)
     (R : ℕ) : gradeOp K α R * U - U * gradeOp K α R = 2 • U := by
-  refine LinearMap.pi_ext' fun x ↦ LinearMap.ext_ring <| funext fun y ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.coe_single, gradeOp_mul_sub_mul_apply_single,
-    LinearMap.comp_apply, LinearMap.coe_single, LinearMap.smul_apply, Pi.smul_apply]
-  by_cases hxy : U (Pi.single x 1) y = 0
-  · simp [hxy]
-  · rw [(hU.covBy hxy).grade_eq_add_one]
-    push_cast
-    ring
+  rw [gradeOp_mul_sub_mul_of_grade_eq_add (c := 1) fun x y h ↦ by
+    rw [(hU.covBy h).grade_eq_add_one, Nat.cast_succ]]
+  module
 
-/-- An order-lowering operator lowers the eigenvalue of the grading operator by `2`:
-`gradeOp K α R * D - D * gradeOp K α R = -(2 • D)`. -/
+/-- On a finite graded order, an order-lowering operator lowers the eigenvalue of the grading
+operator by `2`: `gradeOp K α R * D - D * gradeOp K α R = -(2 • D)`. -/
 theorem IsOrderLowering.gradeOp_mul_sub_mul {D : Module.End K (α → K)} (hD : D.IsOrderLowering)
     (R : ℕ) : gradeOp K α R * D - D * gradeOp K α R = -(2 • D) := by
-  refine LinearMap.pi_ext' fun x ↦ LinearMap.ext_ring <| funext fun y ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.coe_single, gradeOp_mul_sub_mul_apply_single,
-    LinearMap.comp_apply, LinearMap.coe_single, LinearMap.neg_apply, LinearMap.smul_apply,
-    Pi.neg_apply, Pi.smul_apply]
-  by_cases hxy : D (Pi.single x 1) y = 0
-  · simp [hxy]
-  · rw [(hD.covBy hxy).grade_eq_add_one]
-    push_cast
-    ring
+  rw [gradeOp_mul_sub_mul_of_grade_eq_add (c := -1) fun x y h ↦ by
+    rw [(hD.covBy h).grade_eq_add_one]; push_cast; ring]
+  module
+
+end CommRing
 
 end Module.End
