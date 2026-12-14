@@ -172,7 +172,7 @@ theorem map_smul_eq_lift_proj (f : M →L[R] N) (τ : Representation R Γ N)
       ext x
       simp only [ℓ, LinearMap.coe_comp, Function.comp_apply, AlgHom.toLinearMap_apply,
         LinearMap.applyₗ_apply_apply]
-      rw [MonoidAlgebra.lift_apply, Finsupp.sum_fintype _ _ fun g ↦ by simp, LinearMap.sum_apply]
+      rw [MonoidAlgebra.lift_apply_eq_sum, LinearMap.sum_apply]
       simp only [LinearMap.smul_apply]
     rw [h]
     exact continuous_finsetSum _ fun g _ ↦ (continuous_coeff_proj R Γ U g).smul continuous_const

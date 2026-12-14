@@ -27,7 +27,8 @@ The level-`n` coordinate of `x • u` is computed by a finite group ring: if `U`
 subgroup of `G` acting trivially on `K n`, then it is the action of the image of `x` in
 `ℤ_[p][G ⧸ U]` on the coordinate `u n`, through the Galois action of `G ⧸ U` on `U¹(K n)`
 (`TauCeti.PrincipalUnitNormLimit.proj_smul`). The closed `G`-stable submodules, such as the
-character components of the action of a finite subgroup of `G`, are `ℤ_[p][[G]]`-submodules
+character components of the action of a finite subgroup central in `G` (for instance when `G`
+is abelian), are `ℤ_[p][[G]]`-submodules
 (`ContRepresentation.smul_mem_completedGroupAlgebraModule`).
 
 ## Main definitions
@@ -123,13 +124,11 @@ theorem proj_smul (n : ℕ) (U : OpenNormalSubgroup G) [Fintype (G ⧸ U.toSubgr
   let τ := ((principalUnitGaloisRep F (K n) p).toRepresentation).comp (ρ n)
   have hτ : U.toSubgroup ≤ τ.ker := hU.trans fun g hg ↦ by simp_all [τ]
   rw [(galoisRep K p ρ hρ).map_smul_eq_lift_proj _ _ (proj K p n) τ
-    (fun g v ↦ proj_galoisRep_apply K p ρ hρ g v n) U hτ, MonoidAlgebra.lift_apply,
-    Finsupp.sum_fintype _ _ fun g ↦ by simp, LinearMap.sum_apply]
+    (fun g v ↦ proj_galoisRep_apply K p ρ hρ g v n) U hτ, MonoidAlgebra.lift_apply_eq_sum,
+    LinearMap.sum_apply]
   refine Finset.sum_congr rfl fun g _ ↦ ?_
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
-  simp only [QuotientGroup.lift_mk, τ, MonoidHom.comp_apply, LinearMap.smul_apply,
-    ContRepresentation.toMonoidHom_apply, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-    ContinuousLinearMap.toLinearMapRingHom_apply, ContinuousLinearMap.coe_coe]
+  rfl
 
 end PrincipalUnitNormLimit
 
