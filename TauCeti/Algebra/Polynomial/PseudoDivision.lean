@@ -120,6 +120,15 @@ theorem pseudoQuo_def (f g : R[X]) :
 theorem pseudoRem_def (f g : R[X]) :
     pseudoRem f g = (pseudoDivModAux f g (f.natDegree + 1 - g.natDegree)).2 := (rfl)
 
+/-- The pseudo-quotient by zero is the dividend if it is constant, and zero otherwise. -/
+@[simp]
+theorem pseudoQuo_zero_right (f : R[X]) :
+    pseudoQuo f 0 = if f.natDegree = 0 then f else 0 := by
+  rw [pseudoQuo_def]
+  cases h : f.natDegree with
+  | zero => simpa [pseudoDivModAux_succ, h] using (eq_C_of_natDegree_eq_zero h).symm
+  | succ => simp [pseudoDivModAux_succ]
+
 /-- The pseudo-remainder of division by the zero polynomial is zero. -/
 @[simp]
 theorem pseudoRem_zero_right (f : R[X]) : pseudoRem f 0 = 0 := by
