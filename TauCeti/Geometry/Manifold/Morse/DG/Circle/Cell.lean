@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Circle.Signed
 public import TauCeti.Geometry.Manifold.Morse.DG.Circle.SpectralSequence
-public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.SlideChain
+public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Slide.Chain
 
 /-!
 # The cell chain system of the height function on the circle

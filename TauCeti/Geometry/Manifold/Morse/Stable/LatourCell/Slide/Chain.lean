@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Augment
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CellChainSystem
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Prism
-public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Slide
+public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Slide.Basic
 
 /-!
 # Cell chain systems from slides along unbroken trajectories
@@ -132,9 +132,9 @@ def slideCellChainSystem : CellChainSystem (hX.morseLatourCellComp hc) S where
     -- The chain of `S` from `x` to `q` is a `k`-chain.
     have hs : cubicalChainLof _ R k (S.chain x q k) = S.chain x q :=
       cubicalChainLof_apply_self_of_mem (by
-        have := S.mem_graded x q
-        rwa [hq, hk x hxq, show ((0 : ℕ) : ℤ) - ((k + 1 : ℕ) : ℤ) + 1 = -(k : ℤ) by
-          push_cast; ring] at this)
+        convert S.mem_graded x q using 2
+        rw [hq, hk x hxq]
+        omega)
     rw [hprism x hxq, ← cubicalChainSumMap_lof, hs]
 
 /-- The chain of the Latour cell of `q` is the point chain of the trivial half-trajectory at

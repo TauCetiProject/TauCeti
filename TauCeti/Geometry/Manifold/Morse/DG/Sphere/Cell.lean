@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Morse.DG.Sphere.Fibration
-public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.SlideChain
+public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Slide.Chain
 
 /-!
 # The cell chain system of the height function on the sphere
