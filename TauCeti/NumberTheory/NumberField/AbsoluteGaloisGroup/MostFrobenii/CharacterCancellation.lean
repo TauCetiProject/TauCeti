@@ -10,7 +10,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Charpoly
 public import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
 import Mathlib.Analysis.Normed.Ring.Lemmas
-import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly.Cancellation
+import TauCeti.RepresentationTheory.Character.Charpoly.Ultrametric
 
 /-!
 # Cancellation of linear characters along the filter of most Frobenii
@@ -192,7 +192,17 @@ theorem exists_subrepresentation_mostFrobenii_approx_of_mul_prod {F K M₀ M₁ 
   have hlim₁ := tendsto_neg_nextCoeff_of_mostFrobenii_approx ρ₁ hψ₁ hP_monic hρ₁
   obtain ⟨σ, hσ_ss, hσ_dim, hσ_char⟩ := Representation.exists_subrepresentation_character_eq_sub_sum
     hne fun g ↦ tendsto_nhds_unique (hlim₀ g) (hlim₁ g)
-  exact ⟨σ, hσ_ss, by omega, hσ_char, fun η hη ↦ (hρ₀ η hη).mono fun _ hy i ↦
-    ρ₀.norm_coeff_subrepresentation_charpoly_sub_le σ hσ_char hy i⟩
+  have htr : ∀ g, LinearMap.trace K σ.toSubmodule
+      ((ρ₀.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).toRepresentation g) =
+        LinearMap.trace K M₀ (ρ₀.toRepresentation g) -
+          ∑ l : ι₀, ((Units.coeHom K).comp (ψ₀ l)) g := fun g ↦ by
+    simpa only [Representation.character, ρ₀.toRepresentation_subrepresentation_toSubmodule σ,
+      MonoidHom.comp_apply, Units.coeHom_apply] using hσ_char g
+  exact ⟨σ, hσ_ss, by omega, hσ_char, fun η hη ↦ (hρ₀ η hη).mono fun y hy i ↦ by
+    simpa only [ContinuousRep.coe_toRepresentation] using
+      Representation.norm_coeff_charpoly_sub_le_of_trace_eq_sub_sum ρ₀.toRepresentation
+        (ρ₀.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).toRepresentation
+        htr (fun j ↦ by simpa only [ContinuousRep.coe_toRepresentation, MonoidHom.comp_apply,
+          Units.coeHom_apply] using hy j) i⟩
 end ContinuousRep
 end TauCeti

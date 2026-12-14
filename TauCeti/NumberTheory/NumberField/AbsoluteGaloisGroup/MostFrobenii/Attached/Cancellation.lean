@@ -9,8 +9,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Attached.Basic
 import TauCeti.Analysis.Polynomial.SupNorm.Basic
 import TauCeti.LinearAlgebra.Charpoly.Trace
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.CharacterCancellation
-import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly.Cancellation
+import TauCeti.RepresentationTheory.Character.Charpoly.Ultrametric
 import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
 import TauCeti.Topology.Algebra.Polynomial.Basic
 
@@ -21,10 +20,6 @@ Let `F` be a field and `K` a topological field. This file studies attached conti
 representations (`TauCeti.ContinuousRep.IsAttached`) whose Frobenius characteristic polynomials
 carry linear factors coming from continuous characters `ψᵢ l : G_F →* Kˣ`.
 
-* `TauCeti.ContinuousRep.IsAttached.tendsto_neg_nextCoeff` shows over any `T₁` topological field
-  `K` that if `ρ` is attached to `P` through `j` and `P y.place` is monic along
-  `mostFrobeniiAt F (j x)`, then `-(P y.place).nextCoeff` converges along `mostFrobeniiAt F (j x)`
-  to `LinearMap.trace K M (ρ x)`.
 * `TauCeti.ContinuousRep.IsAttached.charpoly_mul_prod_eq` proves over any Hausdorff topological
   field `K` (without assuming `P` is monic) that if `ρ` and `σ` are attached through `j` and `j'`
   to `w ↦ P w * ∏ l, (X - C (c₀ l w))` and `w ↦ P w * ∏ l, (X - C (c₁ l w))`, where along
@@ -41,10 +36,6 @@ carry linear factors coming from continuous characters `ψᵢ l : G_F →* Kˣ`.
 
 ## Main results
 
-* `TauCeti.ContinuousRep.IsAttached.eventually_natDegree_eq`: eventual equality
-  `(P y.place).natDegree = Module.finrank K M` along `mostFrobeniiAt F (j x)` when `P` is monic.
-* `TauCeti.ContinuousRep.IsAttached.tendsto_neg_nextCoeff`: convergence of
-  `-(P y.place).nextCoeff` to `tr (ρ x)` for an attached representation over a `T₁` field.
 * `TauCeti.ContinuousRep.IsAttached.charpoly_mul_prod_eq`: pointwise cross-product identity
   for characteristic polynomials of two representations attached to common factor `P` times
   character strings.
@@ -81,58 +72,6 @@ variable {F H H' K M N : Type*} [Field F] [Monoid H] [TopologicalSpace H] [Monoi
   [AddCommGroup M] [Module K M] [FiniteDimensional K M] [TopologicalSpace M]
   [IsModuleTopology K M]
   [AddCommGroup N] [Module K N] [FiniteDimensional K N] [TopologicalSpace N]
-
-/-- If `ρ` is attached to `P` through `j` over a `T₁` topological field `K` and `P y.place` is
-monic along `mostFrobeniiAt F (j x)`, then `(P y.place).natDegree` eventually equals
-`Module.finrank K M` along `mostFrobeniiAt F (j x)`. -/
-theorem eventually_natDegree_eq [T1Space K]
-    {ρ : ContinuousRep H K M} {P : HeightOneSpectrum (𝓞 F) → K[X]}
-    {j : H → Field.absoluteGaloisGroup F}
-    (hρ : ρ.IsAttached P j) (x : H)
-    (hP_monic : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x), (P y.place).Monic) :
-    ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x),
-      (P y.place).natDegree = Module.finrank K M := by
-  set d := Module.finrank K M
-  have hge : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x), d ≤ (P y.place).natDegree := by
-    have hcoeff : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x), (P y.place).coeff d ≠ 0 := by
-      have hlim := hρ.tendsto_charpoly_coeff x d
-      have h1 : (ρ x).charpoly.coeff d = 1 := by
-        simpa [d, ← LinearMap.charpoly_natDegree (ρ x)] using (ρ x).charpoly_monic.coeff_natDegree
-      rw [h1] at hlim
-      exact hlim.eventually (isOpen_compl_singleton.mem_nhds one_ne_zero)
-    exact hcoeff.mono fun _ hy ↦ Polynomial.le_natDegree_of_ne_zero hy
-  have hle : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x), (P y.place).natDegree ≤ d := by
-    have hmem : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x), ∃ z : H, j z = y.frob :=
-      ((tendsto_frob_mostFrobeniiAt (j x)).eventually
-        (hρ.isOpenMap.image_mem_nhds univ_mem)).mono fun _ ⟨z, _, hz⟩ ↦ ⟨z, hz⟩
-    have hdiff : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x),
-        ∀ z : H, j z = y.frob → ∀ i : ℕ, ((ρ z).charpoly - P y.place).coeff i ≠ -1 :=
-      mostFrobeniiAt_le_mostFrobenii (j x) <|
-        hρ.eventually_coeff_mem (isOpen_compl_singleton.mem_nhds (neg_ne_zero.mpr one_ne_zero).symm)
-    filter_upwards [hP_monic, hmem, hdiff] with y hmon ⟨z, hz⟩ hne
-    by_contra hgt
-    push Not at hgt
-    have h0 : ((ρ z).charpoly - P y.place).coeff (P y.place).natDegree = -1 := by
-      simp [Polynomial.coeff_eq_zero_of_natDegree_lt ((ρ z).charpoly_natDegree.trans_lt hgt),
-        hmon.coeff_natDegree]
-    exact hne z hz (P y.place).natDegree h0
-  exact (hge.and hle).mono fun _ ⟨h1, h2⟩ ↦ le_antisymm h2 h1
-
-/-- If `ρ` is attached to `P` through `j` over a `T₁` topological field `K` and `P y.place` is
-monic along `mostFrobeniiAt F (j x)`, then `-(P y.place).nextCoeff` converges along
-`mostFrobeniiAt F (j x)` to `LinearMap.trace K M (ρ x)`. -/
-theorem tendsto_neg_nextCoeff [T1Space K]
-    {ρ : ContinuousRep H K M} {P : HeightOneSpectrum (𝓞 F) → K[X]}
-    {j : H → Field.absoluteGaloisGroup F}
-    (hρ : ρ.IsAttached P j) (x : H)
-    (hP_monic : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x), (P y.place).Monic) :
-    Tendsto (fun y : FrobeniusDatum F ↦ -(P y.place).nextCoeff) (mostFrobeniiAt F (j x))
-      (𝓝 (LinearMap.trace K M (ρ x))) := by
-  simpa using ρ.tendsto_neg_nextCoeff_mostFrobeniiAt_of_mul_prod (T := Empty)
-    (P := fun y ↦ P y.place) (c := fun l _ ↦ l.elim) (a := fun l ↦ l.elim)
-    (n := Module.finrank K M) (fun _ hs ↦ hρ.isOpenMap.image_mem_nhds hs) (by simp)
-    (hP_monic.and (hρ.eventually_natDegree_eq x hP_monic)) (fun l ↦ l.elim)
-    (fun _ hU ↦ by simpa using hρ.eventually_coeff_mem_mostFrobeniiAt (j x) _ hU)
 
 variable [T2Space K] [IsModuleTopology K N]
 
@@ -287,14 +226,23 @@ theorem exists_subrepresentation_isAttached_of_mul_prod {ι₀ ι₁ : Type*}
   obtain ⟨-, -, hρ₀_approx⟩ := isAttached_iff_supNorm_le.mp hρ₀
   refine ⟨σ, by omega, isAttached_iff_supNorm_le.mpr ⟨?_, IsOpenMap.id, fun η hη ↦ ?_⟩⟩
   · simpa only [ρ₀.toRepresentation_subrepresentation_toSubmodule σ] using hσ_ss
-  · filter_upwards [hρ₀_approx η hη, hc₀] with y hy hcy x hx
+  · have htr : ∀ g, LinearMap.trace K σ.toSubmodule
+        ((ρ₀.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).toRepresentation g) =
+          LinearMap.trace K M (ρ₀.toRepresentation g) -
+            ∑ l : ι₀, ((Units.coeHom K).comp (ψ₀ l)) g := fun g ↦ by
+      simpa only [Representation.character, ρ₀.toRepresentation_subrepresentation_toSubmodule σ,
+        MonoidHom.comp_apply, Units.coeHom_apply] using hσ_char g
+    filter_upwards [hρ₀_approx η hη, hc₀] with y hy hcy x hx
     subst hx
     have hprod : ∏ l : ι₀, (X - C (c₀ l y.place)) = ∏ l : ι₀, (X - C (ψ₀ l y.frob : K)) :=
       Finset.prod_congr rfl fun l _ ↦ by rw [hcy l]
-    refine Polynomial.supNorm_le_iff.mpr fun i ↦
-      ρ₀.norm_coeff_subrepresentation_charpoly_sub_le σ hσ_char (fun j ↦ ?_) i
-    rw [← hprod]
-    exact Polynomial.supNorm_le_iff.mp (hy y.frob rfl) j
+    refine Polynomial.supNorm_le_iff.mpr fun i ↦ by
+      simpa only [ContinuousRep.coe_toRepresentation] using
+        Representation.norm_coeff_charpoly_sub_le_of_trace_eq_sub_sum ρ₀.toRepresentation
+          (ρ₀.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).toRepresentation htr
+          (fun j ↦ by
+            simpa only [ContinuousRep.coe_toRepresentation, MonoidHom.comp_apply,
+              Units.coeHom_apply, ← hprod] using Polynomial.supNorm_le_iff.mp (hy y.frob rfl) j) i
 
 end Normed
 

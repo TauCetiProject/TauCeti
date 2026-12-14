@@ -44,6 +44,11 @@ topological ring and `M` carries the module topology.
   `TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Charpoly`.
 * `TauCeti.ContinuousRep.IsAttached.tendsto_charpoly_coeff`: the `i`-th coefficient of `P w`
   tends to that of `det (X - ρ x)` along most Frobenii at `j x`.
+* `TauCeti.ContinuousRep.IsAttached.eventually_natDegree_eq`: over a `T₁` topological field, when
+  `P y.place` is monic along `mostFrobeniiAt F (j x)`, its degree eventually equals
+  `Module.finrank K M`.
+* `TauCeti.ContinuousRep.IsAttached.tendsto_neg_nextCoeff`: under the same hypotheses,
+  `-(P y.place).nextCoeff` tends to `LinearMap.trace K M (ρ x)`.
 * `TauCeti.ContinuousRep.IsAttached.charpoly_eq`: two representations attached to `P` have the
   same characteristic polynomial at `x`, `x'` with `j x = j' x'`, if most Frobenii at `j x` is
   proper, `K` is a Hausdorff topological ring and `M`, `N` carry the module topology.
@@ -179,6 +184,59 @@ theorem tendsto_charpoly_coeff (h : ρ.IsAttached P j) (x : H) (i : ℕ) :
   ρ.tendsto_charpoly_coeff_mostFrobeniiAt (j := j) (x := x)
     (fun _ hs ↦ h.isOpenMap.image_mem_nhds hs) (P := fun y ↦ P y.place) i
     fun _ hU ↦ h.eventually_coeff_mem_mostFrobeniiAt (j x) i hU
+
+/-- If `ρ` is attached to `P` through `j` over a `T₁` topological field `K` and `P y.place` is
+monic along `mostFrobeniiAt F (j x)`, then `(P y.place).natDegree` eventually equals
+`Module.finrank K M` along `mostFrobeniiAt F (j x)`. -/
+theorem eventually_natDegree_eq [T1Space K] (hρ : ρ.IsAttached P j) (x : H)
+    (hP_monic : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x), (P y.place).Monic) :
+    ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x),
+      (P y.place).natDegree = Module.finrank K M := by
+  set d := Module.finrank K M
+  have hge : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x), d ≤ (P y.place).natDegree := by
+    have hcoeff : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x), (P y.place).coeff d ≠ 0 := by
+      have hlim := hρ.tendsto_charpoly_coeff x d
+      have h1 : (ρ x).charpoly.coeff d = 1 := by
+        simpa [d, ← LinearMap.charpoly_natDegree (ρ x)] using (ρ x).charpoly_monic.coeff_natDegree
+      rw [h1] at hlim
+      exact hlim.eventually (isOpen_compl_singleton.mem_nhds one_ne_zero)
+    exact hcoeff.mono fun _ hy ↦ Polynomial.le_natDegree_of_ne_zero hy
+  have hle : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x), (P y.place).natDegree ≤ d := by
+    have hmem : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x), ∃ z : H, j z = y.frob :=
+      ((tendsto_frob_mostFrobeniiAt (j x)).eventually
+        (hρ.isOpenMap.image_mem_nhds univ_mem)).mono fun _ ⟨z, _, hz⟩ ↦ ⟨z, hz⟩
+    have hdiff : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x),
+        ∀ z : H, j z = y.frob → ∀ i : ℕ, ((ρ z).charpoly - P y.place).coeff i ≠ -1 :=
+      mostFrobeniiAt_le_mostFrobenii (j x) <|
+        hρ.eventually_coeff_mem (isOpen_compl_singleton.mem_nhds (neg_ne_zero.mpr one_ne_zero).symm)
+    filter_upwards [hP_monic, hmem, hdiff] with y hmon ⟨z, hz⟩ hne
+    by_contra hgt
+    push Not at hgt
+    have h0 : ((ρ z).charpoly - P y.place).coeff (P y.place).natDegree = -1 := by
+      simp [Polynomial.coeff_eq_zero_of_natDegree_lt ((ρ z).charpoly_natDegree.trans_lt hgt),
+        hmon.coeff_natDegree]
+    exact hne z hz (P y.place).natDegree h0
+  exact (hge.and hle).mono fun _ ⟨h1, h2⟩ ↦ le_antisymm h2 h1
+
+/-- If `ρ` is attached to `P` through `j` over a `T₁` topological field `K` and `P y.place` is
+monic along `mostFrobeniiAt F (j x)`, then `-(P y.place).nextCoeff` converges along
+`mostFrobeniiAt F (j x)` to `LinearMap.trace K M (ρ x)`. -/
+theorem tendsto_neg_nextCoeff [T1Space K] (hρ : ρ.IsAttached P j) (x : H)
+    (hP_monic : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x), (P y.place).Monic) :
+    Tendsto (fun y : FrobeniusDatum F ↦ -(P y.place).nextCoeff) (mostFrobeniiAt F (j x))
+      (𝓝 (LinearMap.trace K M (ρ x))) := by
+  have hdeg := hρ.eventually_natDegree_eq x hP_monic
+  rcases Nat.eq_zero_or_pos (Module.finrank K M) with hd0 | hd_pos
+  · have : Subsingleton M := (Module.finrank_eq_zero_iff_of_free K M).mp hd0
+    have htr : LinearMap.trace K M (ρ x) = 0 := by simp [Subsingleton.elim (ρ x) 0]
+    rw [htr]
+    exact tendsto_const_nhds.congr' (hdeg.mono fun _ hy ↦ by simp [Polynomial.nextCoeff, hy, hd0])
+  · have htr := ρ.tendsto_neg_coeff_trace_mostFrobeniiAt (j := j) (x := x)
+      (fun _ hs ↦ hρ.isOpenMap.image_mem_nhds hs) (P := fun y ↦ P y.place) hd_pos
+      (fun _ hU ↦ hρ.eventually_coeff_mem_mostFrobeniiAt (j x) _ hU)
+    exact htr.congr' (hdeg.mono fun _ hy ↦ by
+      dsimp only
+      rw [Polynomial.nextCoeff_of_natDegree_pos (hy.symm ▸ hd_pos), hy])
 
 variable [T2Space K]
 
