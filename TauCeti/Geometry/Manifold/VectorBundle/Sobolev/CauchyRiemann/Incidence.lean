@@ -716,10 +716,7 @@ variable {L : ℝ → (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) 
 /-- **The incidence sign is constant along nondegenerate families.** Let `L t` be smooth real
 Cauchy–Riemann operators on `V` whose realizations `W^{1,p} → Lᵖ`, `1 < p < ∞`, depend
 continuously on `t` between `a` and `b`, and whose incidence operators at the points `x` are
-bijective for every such `t`. Then `L a` and `L b` have the same incidence sign at `x`. The proof
-combines
-`TauCeti.IsRealCauchyRiemannOperator.detLineOrientationTransport_canonicalDetLineOrientation` with
-`TauCeti.complexAugmentationSign_detLineOrientationTransport`. -/
+bijective for every such `t`. Then `L a` and `L b` have the same incidence sign at `x`. -/
 theorem incidenceSign_eq_of_forall_bijective
     (hcont : ContinuousOn (fun t ↦ (hL t).sobolevL A (hLs t) volume p) (uIcc a b))
     (hp : 1 < p) (hp_top : p ≠ ⊤)
@@ -727,6 +724,8 @@ theorem incidenceSign_eq_of_forall_bijective
     (x : ι → M) (hb : ∀ t ∈ uIcc a b, Bijective (sobolevLIncidence A (hL t) (hLs t) hc x)) :
     (hL a).incidenceSign A (hLs a) hp hp_top hc x =
       (hL b).incidenceSign A (hLs b) hp hp_top hc x := by
+  -- Transport the canonical orientation along the path, then compare the complex signs at the
+  -- two ends relative to the evaluation at `x`.
   have := VectorBundle.finiteDimensional_pi ℝ F V x
   have : ∀ y, T2Space (V y) := fun y ↦ FiberBundle.t2Space F V y
   rw [incidenceSign_def, incidenceSign_def,
@@ -736,9 +735,8 @@ theorem incidenceSign_eq_of_forall_bijective
 
 /-- **The incidence sign along a nondegenerate family from a complex-linear operator is `1`.**
 Under the hypotheses of `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_forall_bijective`,
-if `L a` commutes with multiplication by `i`, the incidence sign of `L b` is `1`: it is the
-incidence sign of `L a`, which is `1`
-(`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_of_isComplexLinearOperator`). -/
+if `L a` commutes with multiplication by `i`, the incidence sign of `L b` is `1`. The case `a = b`
+is `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_of_isComplexLinearOperator`. -/
 theorem incidenceSign_of_isComplexLinearOperator_of_forall_bijective
     (hLc : IsComplexLinearOperator F (L a))
     (hcont : ContinuousOn (fun t ↦ (hL t).sobolevL A (hLs t) volume p) (uIcc a b))
