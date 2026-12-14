@@ -21,7 +21,7 @@ product space `E` satisfies the logarithmic Sobolev inequality
 `Ent(f²) ≤ 2 ∫ ‖∇f‖² d(stdGaussian E)` for the full smooth test class, with a constant that does
 not depend on the dimension. On a nontrivial space the admissible constants are exactly those at
 least `1`. As a consequence, every `K`-Lipschitz function `f` satisfies the Gaussian
-concentration inequality `P(|f - E f| ≥ t) ≤ 2 exp (-t² / (2 K²))`.
+concentration inequality `P(|f - E f| ≥ t) ≤ 2 exp (-t² / (2 K²))` for every `t ≥ 0`.
 
 The one-dimensional inequality is `TauCeti.Probability.logSobolevInequality_gaussianReal_zero_one`.
 Tensorization (`MeasureTheory.Measure.LogSobolevInequality.piLp`) gives the product of standard

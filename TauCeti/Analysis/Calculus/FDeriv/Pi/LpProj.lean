@@ -21,9 +21,9 @@ projection `PiLp.proj p E i`, has a derivative of the same operator norm as `f`.
 of `f ∘ PiLp.proj p E i` at `x` is `(fderiv f (x i)).comp (PiLp.proj p E i)`; the projection has
 norm at most one, and the inclusion `PiLp.single p i` preserves norms, so neither side bounds
 the other strictly. When `f` is not differentiable at `x i`, neither is `f ∘ PiLp.proj p E i` at
-`x`, since `f` is its restriction to the affine line through `x` in the `i`-th coordinate, and
-both derivatives are zero. This lifts the derivative energy of a test function on a factor to
-the product unchanged.
+`x`, since `f` is its restriction to the affine coordinate slice through `x` obtained by varying
+the `i`-th coordinate, and both derivatives are zero. This lifts the derivative energy of a test
+function on a factor to the product unchanged.
 
 ## Main results
 
@@ -48,7 +48,7 @@ theorem norm_fderiv_comp_proj (i : ι) (f : E i → F) (x : PiLp p E) :
   classical
   set q := (PiLp.proj p E i : PiLp p E →L[𝕜] E i)
   by_cases hf : ¬DifferentiableAt 𝕜 f (x i)
-  · -- `f` is `f ∘ q` along the line `y ↦ toLp (update x i y)`, which passes through `x`.
+  · -- `f` is `f ∘ q` on the coordinate slice `y ↦ toLp (update x i y)`, which contains `x`.
     have hg : ¬DifferentiableAt 𝕜 (fun y ↦ f (q y)) x := by
       intro hg
       have hg' : DifferentiableAt 𝕜 (fun y ↦ f (q y))
