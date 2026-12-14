@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.Basic
 
 /-!
@@ -42,44 +43,6 @@ variable {C : Type*} [Category C] [Preadditive C] [HasZeroObject C] [HasShift C 
 instance homologyZeroShiftSequence : t.homologyZero.ShiftSequence ℤ :=
   Functor.ShiftSequence.tautological _ _
 
-/-- Zeroth cohomology is zero exactly when its underlying composite truncation is zero. -/
-lemma isZero_homologyZero_obj_iff (X : C) :
-    IsZero (t.homologyZero.obj X) ↔ IsZero ((t.truncGELE 0 0).obj X) := by
-  rw [← (t.homologyZeroCompHeartιIso.app X).isZero_iff]
-  exact ⟨t.heart.ι.map_isZero,
-    IsZero.of_full_of_faithful_of_isZero t.heart.ι _⟩
-
-/-- Restricted to the heart, zeroth cohomology is naturally the identity. -/
-def heartιCompHomologyZeroIso : t.heart.ι ⋙ t.homologyZero ≅ 𝟭 t.heart.FullSubcategory := by
-  have : IsIso (Functor.whiskerLeft t.heart.ι (t.truncLEι 0)) := by
-    apply (NatTrans.isIso_iff_isIso_app _).mpr
-    intro X
-    have : t.IsLE X.obj 0 := ⟨X.property.1⟩
-    exact inferInstanceAs (IsIso ((t.truncLEι 0).app X.obj))
-  have : IsIso (Functor.whiskerLeft t.heart.ι (t.truncGEπ 0)) := by
-    apply (NatTrans.isIso_iff_isIso_app _).mpr
-    intro X
-    have : t.IsGE X.obj 0 := ⟨X.property.2⟩
-    exact inferInstanceAs (IsIso ((t.truncGEπ 0).app X.obj))
-  let eLE : t.heart.ι ⋙ t.truncLE 0 ≅ t.heart.ι :=
-    asIso (Functor.whiskerLeft t.heart.ι (t.truncLEι 0)) ≪≫ t.heart.ι.rightUnitor
-  let eGE : t.heart.ι ⋙ t.truncGE 0 ≅ t.heart.ι :=
-    (asIso (Functor.whiskerLeft t.heart.ι (t.truncGEπ 0))).symm ≪≫ t.heart.ι.rightUnitor
-  exact (t.heart.fullyFaithfulι.whiskeringRight _).preimageIso
-    (Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft t.heart.ι
-      t.homologyZeroCompHeartιIso ≪≫ (Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight eLE (t.truncGE 0) ≪≫ eGE ≪≫ t.heart.ι.leftUnitor.symm)
-
-/-- The identification with the identity on the heart is induced by the truncation maps,
-transported along the underlying-object equality for zeroth cohomology. -/
-@[reassoc (attr := simp)]
-lemma heartιCompHomologyZeroIso_hom_app_hom_comp (X : t.heart.FullSubcategory) :
-    (t.heartιCompHomologyZeroIso.hom.app X).hom ≫ (t.truncGEπ 0).app X.obj =
-      eqToHom (t.homologyZero_obj_obj X.obj) ≫
-        (t.truncGE 0).map ((t.truncLEι 0).app X.obj) := by
-  have : t.IsGE X.obj 0 := ⟨X.property.2⟩
-  simp [heartιCompHomologyZeroIso]
-
 /-- Above an upper t-bound, cohomology vanishes. -/
 lemma isZero_homologyZero_shift_obj_of_isLE (X : C) (a n : ℤ) [t.IsLE X a]
     (h : a < n) : IsZero ((t.homologyZero.shift n).obj X) := by
@@ -91,12 +54,11 @@ lemma isZero_homologyZero_shift_obj_of_isLE (X : C) (a n : ℤ) [t.IsLE X a]
 
 /-- Below a lower t-bound, cohomology vanishes. -/
 lemma isZero_homologyZero_shift_obj_of_isGE (X : C) (a n : ℤ) [t.IsGE X a]
-    (h : n < a) : IsZero ((t.homologyZero.shift n).obj X) := by
-  apply ((t.homologyZero.isoShift n).app X).isZero_iff.mp
-  rw [Functor.comp_obj, isZero_homologyZero_obj_iff]
-  have : t.IsGE X (n + 1) := t.isGE_of_ge X (n + 1) a (by omega)
-  have : t.IsGE (X⟦n⟧) 1 := t.isGE_shift X (n + 1) n 1
-  exact (t.truncGE 0).map_isZero (t.isZero_truncLE_obj_of_isGE 0 1 (by omega) _)
+    (h : n < a) : IsZero ((t.homologyZero.shift n).obj X) :=
+  t.isZero_shift_obj_of_isGE t.homologyZero (b := 1) (fun Y _ ↦
+    (t.isZero_homologyZero_obj_iff Y).mpr
+      ((t.truncGE 0).map_isZero (t.isZero_truncLE_obj_of_isGE 0 1 (by omega) Y))) X (a := a)
+    (by omega)
 
 /-- For an object bounded above by `n`, vanishing in degree `n` lowers that bound by one. -/
 lemma isLE_of_isZero_homologyZero_shift_obj (X : C) (n : ℤ) [t.IsLE X n]
@@ -109,21 +71,21 @@ lemma isLE_of_isZero_homologyZero_shift_obj (X : C) (n : ℤ) [t.IsLE X n]
   have := (t.isLE_iff_isZero_truncGE_obj (-1) 0 (by omega) _).mpr hz'
   exact t.isLE_of_shift X (n - 1) n (-1)
 
-variable [IsTriangulated C]
-
 /-- For an object bounded below by `n`, vanishing in degree `n` raises that bound by one. -/
 lemma isGE_of_isZero_homologyZero_shift_obj (X : C) (n : ℤ) [t.IsGE X n]
     (h : IsZero ((t.homologyZero.shift n).obj X)) : t.IsGE X (n + 1) := by
-  have : t.IsGE (X⟦n⟧) 0 := t.isGE_shift X n n 0
+  have hY : t.IsGE (X⟦n⟧) 0 := t.isGE_shift X n n 0
   have hz := (t.isZero_homologyZero_obj_iff _).mp
     (((t.homologyZero.isoShift n).app X).isZero_iff.mpr h)
-  have hz' : IsZero ((t.truncLE 0).obj (X⟦n⟧)) := hz.of_iso
-    (((t.truncLE 0).mapIso (asIso ((t.truncGEπ 0).app (X⟦n⟧)))) ≪≫
-      ((t.truncGELEIsoLEGE 0 0).app (X⟦n⟧)).symm)
+  -- The truncation triangle `τ_{≤0} Y ⟶ Y ⟶ τ_{≥1} Y` puts `τ_{≤0} Y` in `t.ge 0`.
+  have : t.IsGE ((t.truncLE 0).obj (X⟦n⟧)) 0 :=
+    t.isGE₁ _ (t.triangleLEGE_distinguished 0 1 (by omega) (X⟦n⟧)) 0 hY
+      (t.isGE_of_ge ((t.truncGE 1).obj (X⟦n⟧)) (0 - 1) 1 (by omega))
+  have hz' : IsZero ((t.truncLE 0).obj (X⟦n⟧)) :=
+    hz.of_iso (asIso ((t.truncGEπ 0).app ((t.truncLE 0).obj (X⟦n⟧))))
   have := (t.isGE_iff_isZero_truncLE_obj 0 1 (by omega) _).mpr hz'
   exact t.isGE_of_shift X (n + 1) n 1
 
-omit [IsTriangulated C] in
 /-- For a bounded-above object, vanishing above `n` characterizes the upper t-bound `n`. -/
 lemma isLE_iff_isZero_homologyZero_shift_obj (X : C) (hX : t.minus X) (n : ℤ) :
     t.IsLE X n ↔ ∀ m : ℤ, n < m → IsZero ((t.homologyZero.shift m).obj X) := by
@@ -156,7 +118,6 @@ lemma isGE_iff_isZero_homologyZero_shift_obj (X : C) (hX : t.plus X) (n : ℤ) :
       (h _ (by omega))
     exact ih (t.isGE_of_ge X (n - k) (n - (k + 1 : ℕ) + 1) (by omega))
 
-omit [IsTriangulated C] in
 /-- On bounded objects, all cohomology objects vanish exactly for zero objects. -/
 lemma isZero_iff_isZero_homologyZero_shift_obj (X : C) (hX : t.bounded X) :
     IsZero X ↔ ∀ n : ℤ, IsZero ((t.homologyZero.shift n).obj X) := by

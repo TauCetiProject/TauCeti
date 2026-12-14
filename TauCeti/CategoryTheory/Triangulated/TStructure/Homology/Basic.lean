@@ -127,6 +127,45 @@ instance isIso_homologyZero_map_truncLEι_app (X : C) :
   have : IsIso ((t.truncLE 0).map ((t.truncLEι 0).app X)) := by rw [e]; infer_instance
   exact t.isIso_homologyZero_map_of_isIso_truncLE_map _
 
+/-- Zeroth cohomology is zero exactly when its underlying composite truncation is zero. -/
+lemma isZero_homologyZero_obj_iff (X : C) :
+    IsZero (t.homologyZero.obj X) ↔ IsZero ((t.truncGELE 0 0).obj X) := by
+  rw [← (t.homologyZeroCompHeartιIso.app X).isZero_iff]
+  exact ⟨t.heart.ι.map_isZero,
+    IsZero.of_full_of_faithful_of_isZero t.heart.ι _⟩
+
+/-- Restricted to the heart, zeroth cohomology is naturally the identity. -/
+noncomputable def heartιCompHomologyZeroIso :
+    t.heart.ι ⋙ t.homologyZero ≅ 𝟭 t.heart.FullSubcategory := by
+  have : IsIso (Functor.whiskerLeft t.heart.ι (t.truncLEι 0)) := by
+    apply (NatTrans.isIso_iff_isIso_app _).mpr
+    intro X
+    have : t.IsLE X.obj 0 := ⟨X.property.1⟩
+    exact inferInstanceAs (IsIso ((t.truncLEι 0).app X.obj))
+  have : IsIso (Functor.whiskerLeft t.heart.ι (t.truncGEπ 0)) := by
+    apply (NatTrans.isIso_iff_isIso_app _).mpr
+    intro X
+    have : t.IsGE X.obj 0 := ⟨X.property.2⟩
+    exact inferInstanceAs (IsIso ((t.truncGEπ 0).app X.obj))
+  let eLE : t.heart.ι ⋙ t.truncLE 0 ≅ t.heart.ι :=
+    asIso (Functor.whiskerLeft t.heart.ι (t.truncLEι 0)) ≪≫ t.heart.ι.rightUnitor
+  let eGE : t.heart.ι ⋙ t.truncGE 0 ≅ t.heart.ι :=
+    (asIso (Functor.whiskerLeft t.heart.ι (t.truncGEπ 0))).symm ≪≫ t.heart.ι.rightUnitor
+  exact (t.heart.fullyFaithfulι.whiskeringRight _).preimageIso
+    (Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft t.heart.ι
+      t.homologyZeroCompHeartιIso ≪≫ (Functor.associator _ _ _).symm ≪≫
+      Functor.isoWhiskerRight eLE (t.truncGE 0) ≪≫ eGE ≪≫ t.heart.ι.leftUnitor.symm)
+
+/-- The identification with the identity on the heart is induced by the truncation maps,
+transported along the underlying-object equality for zeroth cohomology. -/
+@[reassoc (attr := simp)]
+lemma heartιCompHomologyZeroIso_hom_app_hom_comp (X : t.heart.FullSubcategory) :
+    (t.heartιCompHomologyZeroIso.hom.app X).hom ≫ (t.truncGEπ 0).app X.obj =
+      eqToHom (t.homologyZero_obj_obj X.obj) ≫
+        (t.truncGE 0).map ((t.truncLEι 0).app X.obj) := by
+  have : t.IsGE X.obj 0 := ⟨X.property.2⟩
+  simp [heartιCompHomologyZeroIso]
+
 section Homological
 
 variable [IsTriangulated C]
