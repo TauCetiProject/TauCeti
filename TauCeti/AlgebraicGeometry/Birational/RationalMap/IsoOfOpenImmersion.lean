@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
 # Proper schemes with valuation rings as local rings sharing a dense open
@@ -59,9 +60,9 @@ theorem exists_isOver_and_comp_eq_of_isOpenImmersion
   have := isReduced_of_isOpenImmersion j
   -- The generic point of `Y` lies in the nonempty open image of `j`, and so does every
   -- generization of it.
-  have hη : genericPoint Y ∈ Set.range j :=
-    ((genericPoint_spec Y).mem_open_set_iff j.isOpenEmbedding.isOpen_range).mpr
-      (by simpa using Set.range_nonempty j)
+  have hη : genericPoint Y ∈ Set.range j := by
+    have : Nonempty j.opensRange := (Set.range_nonempty j).to_subtype
+    exact TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem j.opensRange
   have hrange : Set.range (Y.fromSpecStalk (genericPoint Y)) ⊆ Set.range j := by
     rw [range_fromSpecStalk]
     exact fun y hy ↦ hy.mem_open j.isOpenEmbedding.isOpen_range hη
