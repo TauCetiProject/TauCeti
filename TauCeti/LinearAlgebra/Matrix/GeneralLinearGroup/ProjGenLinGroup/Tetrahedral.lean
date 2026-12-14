@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.KleinFour
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.GroupTheory.TriangleGroup.Polyhedral
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NormalForm
@@ -56,8 +57,8 @@ The relations `a ^ 2 = b ^ 3 = (b a) ^ 3 = 1` make it a quotient of the triangle
 
 * `MonoidHom.hasInvariantLine_ker_det_of_pow_three_ne_one`: if some `det ρ(g)` is not a cube root
   of unity, the determinant kernel fixes a line.
-* `MonoidHom.isKleinFour_projectiveImage_ker_det`: if every `det ρ(g)` is a cube root of unity and
-  the determinant kernel fixes no line, its projective image is a Klein four group.
+* `MonoidHom.isKleinFour_projectiveImage_ker_det`: if some `det ρ(x)` is a primitive cube root of
+  unity and the determinant kernel fixes no line, its projective image is a Klein four group.
 * `MonoidHom.nonempty_projectiveImage_mulEquiv_alternatingGroup`: under the trace condition, if
   every `det ρ(g)` is a cube root of unity, some is not `1`, and the determinant kernel has Klein
   four projective image, the projective image of `ρ` is isomorphic to `A₄`.
@@ -93,12 +94,6 @@ private theorem det_eq_one_of_trace_sq {M : Matrix (Fin 2) (Fin 2) K} {a : K}
   have h1 : (a ^ 2 - 1) ^ 2 = 0 := by linear_combination -h
   rw [hdet]
   exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h1)
-
-/-- A cube root of unity `d ≠ 1` is a root of `X² + X + 1`. -/
-private theorem sq_add_add_one_eq_zero_of_pow_three_eq_one {d : K} (h3 : d ^ 3 = 1) (h1 : d ≠ 1) :
-    d ^ 2 + d + 1 = 0 :=
-  (mul_eq_zero.1 (by linear_combination h3 : (d - 1) * (d ^ 2 + d + 1) = 0)).resolve_left
-    (sub_ne_zero.2 h1)
 
 /-- The trace condition `(u + v)² = (1 + u v)²` at `x`, for `ρ x = diag(u, v)`, gives
 `u + v ≠ 0` unless `u v = -1`. -/
@@ -221,6 +216,11 @@ private theorem off_diag_eq_zero_of_cubeRootShape (h2 : (2 : K) ≠ 0)
 
 variable {G : Type*} [Group G] {ρ : G →* GL (Fin 2) K}
 
+/-- The determinant of `ρ g` as a matrix is `1` exactly when its determinant as a unit is. -/
+private theorem val_det_ne_one_iff {g : G} :
+    (ρ g : Matrix (Fin 2) (Fin 2) K).det ≠ 1 ↔ GeneralLinearGroup.det (ρ g) ≠ 1 := by
+  rw [← GeneralLinearGroup.val_det_apply, Ne, Units.val_eq_one]
+
 /-- The trace condition for `ρ g`, as an identity of matrix entries. -/
 private theorem trace_sq_of_det_ne_one
     (htrace : ∀ g, GeneralLinearGroup.det (ρ g) ≠ 1 →
@@ -228,10 +228,8 @@ private theorem trace_sq_of_det_ne_one
     {g : G} (hg : (ρ g : Matrix (Fin 2) (Fin 2) K).det ≠ 1) :
     (ρ g : Matrix (Fin 2) (Fin 2) K).trace ^ 2 =
       (1 + (ρ g : Matrix (Fin 2) (Fin 2) K).det) ^ 2 := by
-  have h : GeneralLinearGroup.det (ρ g) ≠ 1 := fun h ↦ hg (by
-    rw [← GeneralLinearGroup.val_det_apply, h, Units.val_one])
   rw [← GeneralLinearGroup.val_det_apply]
-  exact htrace g h
+  exact htrace g (val_det_ne_one_iff.1 hg)
 
 /-- A matrix with determinant `≠ 1` and `trace² = (1 + det)²` is not scalar. -/
 private theorem not_mem_range_scalar_of_trace_sq {M : Matrix (Fin 2) (Fin 2) K} (hdet : M.det ≠ 1)
@@ -273,8 +271,7 @@ private theorem exists_conj_comp_eq_diagGL [IsAlgClosed K]
     {x : G} (hx : GeneralLinearGroup.det (ρ x) ≠ 1) :
     ∃ (P : GL (Fin 2) K) (u v : Kˣ), u ≠ v ∧
       ((MulAut.conj P : GL (Fin 2) K →* GL (Fin 2) K).comp ρ) x = TauCeti.diagGL ![u, v] := by
-  have hx' : (ρ x : Matrix (Fin 2) (Fin 2) K).det ≠ 1 := fun h ↦ hx (Units.ext (by
-    rw [GeneralLinearGroup.val_det_apply, h, Units.val_one]))
+  have hx' : (ρ x : Matrix (Fin 2) (Fin 2) K).det ≠ 1 := val_det_ne_one_iff.2 hx
   obtain ⟨P, u, v, huv, hP⟩ := exists_conj_eq_diagGL hx' (trace_sq_of_det_ne_one htrace hx')
   exact ⟨P, u, v, huv, by simpa [MulAut.conj_apply] using hP⟩
 
@@ -318,7 +315,7 @@ private theorem trace_sq_entries
     rw [map_inv, hx, ← map_inv]
     congr 1
     ext i
-    fin_cases i <;> rfl
+    fin_cases i <;> simp
   have hsq : σ (x * x) = TauCeti.diagGL ![u ^ 2, v ^ 2] := by
     rw [map_mul, hx, ← map_mul]
     congr 1
@@ -341,8 +338,7 @@ private theorem trace_sq_entries
 
 /-! ### The generic case: a determinant that is not a cube root of unity -/
 
-/-- The conjugate of `ρ` by `P` has the same traces and determinants as `ρ`, so it satisfies the
-trace condition, as an identity of matrix entries. -/
+/-- The conjugate of `ρ` by `P` has the same traces and determinants as `ρ`. -/
 private theorem conj_trace_det (P : GL (Fin 2) K) (g : G) :
     (((MulAut.conj P : GL (Fin 2) K →* GL (Fin 2) K).comp ρ) g :
         Matrix (Fin 2) (Fin 2) K).trace = (ρ g : Matrix (Fin 2) (Fin 2) K).trace ∧
@@ -442,7 +438,7 @@ private theorem mk_sq_eq_one_of_mem_ker_det [IsAlgClosed K] (h2 : (2 : K) ≠ 0)
     rw [← val_det_eq_of_conj_eq_diagGL hP, Ne, Units.val_eq_one]
     exact hx
   have hδ : ((u : K) * v) ^ 2 + u * v + 1 = 0 := by
-    refine sq_add_add_one_eq_zero_of_pow_three_eq_one ?_ hδ₁
+    refine TauCeti.sq_add_add_one_eq_zero_of_pow_three_eq_one ?_ hδ₁
     rw [← val_det_eq_of_conj_eq_diagGL hP, ← Units.val_pow_eq_pow_val, hx₃, Units.val_one]
   have hdet (h : G) (hh : h ∈ (GeneralLinearGroup.det.comp ρ).ker) :
       (σ h : Matrix (Fin 2) (Fin 2) K).det = 1 := by
@@ -471,18 +467,17 @@ private theorem mk_sq_eq_one_of_mem_ker_det [IsAlgClosed K] (h2 : (2 : K) ≠ 0)
     · exact hU
     · exact absurd ⟨h.val, h.property, hTh⟩ hT
 
-/-- **The Klein four projective image.** Under the trace condition, if every `det ρ(g)` is a cube
-root of unity, some `det ρ(x)` is not `1`, and the kernel of `det ∘ ρ` fixes no line, then the
-projective image of that kernel is a Klein four group. -/
+/-- **The Klein four projective image.** Under the trace condition, if `det ρ(x)` is a primitive
+cube root of unity and the kernel of `det ∘ ρ` fixes no line, then the projective image of that
+kernel is a Klein four group. -/
 theorem isKleinFour_projectiveImage_ker_det [IsAlgClosed K] (h2 : (2 : K) ≠ 0)
     (htrace : ∀ g, GeneralLinearGroup.det (ρ g) ≠ 1 →
       (ρ g : Matrix (Fin 2) (Fin 2) K).trace ^ 2 = (1 + (GeneralLinearGroup.det (ρ g) : K)) ^ 2)
-    (hcube : ∀ g, GeneralLinearGroup.det (ρ g) ^ 3 = 1) {x : G}
-    (hx : GeneralLinearGroup.det (ρ x) ≠ 1)
+    {x : G} (hx : GeneralLinearGroup.det (ρ x) ≠ 1) (hx₃ : GeneralLinearGroup.det (ρ x) ^ 3 = 1)
     (hline : ¬ (ρ.comp (GeneralLinearGroup.det.comp ρ).ker.subtype).HasInvariantLine) :
     IsKleinFour (ρ.comp (GeneralLinearGroup.det.comp ρ).ker.subtype).projectiveImage :=
   isKleinFour_projectiveImage_of_forall_mk_sq_eq_one h2
-    (fun h ↦ mk_sq_eq_one_of_mem_ker_det h2 htrace hx (hcube x) hline h.property) hline
+    (fun h ↦ mk_sq_eq_one_of_mem_ker_det h2 htrace hx hx₃ hline h.property) hline
 
 /-! ### The tetrahedral projective image -/
 
@@ -496,10 +491,9 @@ private theorem mk_pow_three_eq_one
     ProjGenLinGroup.mk (ρ g) ^ 3 = 1 := by
   set M := (ρ g : Matrix (Fin 2) (Fin 2) K)
   have hd : M.det ^ 2 + M.det + 1 = 0 := by
-    refine sq_add_add_one_eq_zero_of_pow_three_eq_one ?_ ?_
+    refine TauCeti.sq_add_add_one_eq_zero_of_pow_three_eq_one ?_ ?_
     · rw [← GeneralLinearGroup.val_det_apply, ← Units.val_pow_eq_pow_val, hg₃, Units.val_one]
-    · rw [← GeneralLinearGroup.val_det_apply, Ne, Units.val_eq_one]
-      exact hg
+    · exact val_det_ne_one_iff.2 hg
   have htr : M.trace ^ 2 = (1 + M.det) ^ 2 := by
     rw [htrace g hg, GeneralLinearGroup.val_det_apply]
   have hM3 : M ^ 3 = (M.trace ^ 2 - M.det) • M - (M.trace * M.det) • 1 := by
@@ -517,8 +511,7 @@ private theorem mk_ne_one_of_det_ne_one
     (htrace : ∀ g, GeneralLinearGroup.det (ρ g) ≠ 1 →
       (ρ g : Matrix (Fin 2) (Fin 2) K).trace ^ 2 = (1 + (GeneralLinearGroup.det (ρ g) : K)) ^ 2)
     {x : G} (hx : GeneralLinearGroup.det (ρ x) ≠ 1) : ProjGenLinGroup.mk (ρ x) ≠ 1 := by
-  have hx' : (ρ x : Matrix (Fin 2) (Fin 2) K).det ≠ 1 := fun h ↦ hx (Units.ext (by
-    rw [GeneralLinearGroup.val_det_apply, h, Units.val_one]))
+  have hx' : (ρ x : Matrix (Fin 2) (Fin 2) K).det ≠ 1 := val_det_ne_one_iff.2 hx
   rw [Ne, ProjGenLinGroup.mk_eq_one, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar]
   exact not_mem_range_scalar_of_trace_sq hx' (trace_sq_of_det_ne_one htrace hx')
 
@@ -533,7 +526,8 @@ private theorem mk_conj_ne
     (hsq : ProjGenLinGroup.mk (ρ h) ^ 2 = 1) (h₁ : ProjGenLinGroup.mk (ρ h) ≠ 1) :
     ProjGenLinGroup.mk (ρ (x * h * x⁻¹)) ≠ ProjGenLinGroup.mk (ρ h) := by
   intro he
-  rw [map_mul, map_mul, map_inv, map_mul, map_mul, map_inv, mul_inv_eq_iff_eq_mul] at he
+  simp only [map_mul, map_inv] at he
+  rw [mul_inv_eq_iff_eq_mul] at he
   have hxh : GeneralLinearGroup.det (ρ (x * h)) ≠ 1 := by
     rwa [map_mul, map_mul, mem_ker_det_comp_iff.1 hh, mul_one]
   have h3 := mk_pow_three_eq_one htrace hxh (hcube _)
@@ -557,7 +551,7 @@ private theorem mk_mem_closure_of_mem_ker
   have hconj : x * h₀ * x⁻¹ ∈ H := (GeneralLinearGroup.det.comp ρ).normal_ker.conj_mem h₀ hh₀ x
   have hh₀S : ProjGenLinGroup.mk (ρ h₀) ∈ S := Subgroup.subset_closure (by simp)
   have hconjS : ProjGenLinGroup.mk (ρ (x * h₀ * x⁻¹)) ∈ S := by
-    rw [map_mul, map_mul, map_inv, map_mul, map_mul, map_inv]
+    simp only [map_mul, map_inv]
     exact S.mul_mem (S.mul_mem (Subgroup.subset_closure (by simp)) hh₀S)
       (S.inv_mem (Subgroup.subset_closure (by simp)))
   -- In the Klein four group, every element is `1`, `A`, `A'` or `A * A'`.
@@ -572,7 +566,8 @@ private theorem mk_mem_closure_of_mem_ker
     intro h1
     apply h₁
     have h1' : ProjGenLinGroup.mk (ρ (x * h₀ * x⁻¹)) = 1 := by rw [← hA', h1, OneMemClass.coe_one]
-    rwa [map_mul, map_mul, map_inv, map_mul, map_mul, map_inv, mul_inv_eq_one, mul_eq_left] at h1'
+    simp only [map_mul, map_inv] at h1'
+    rwa [mul_inv_eq_one, mul_eq_left] at h1'
   have hAA' : A ≠ A' := fun h ↦ hne (by rw [← hA, ← hA', h])
   by_cases hC₁ : C = 1
   · rw [← hC, hC₁, OneMemClass.coe_one]
@@ -650,7 +645,8 @@ theorem nonempty_projectiveImage_mulEquiv_alternatingGroup
     rwa [map_mul, map_mul, mem_ker_det_comp_iff.1 hh₀, mul_one]
   -- Its order is divisible by `4`, the order of `V`, and by `3`, the order of `b`.
   have h12 : 12 ∣ Nat.card ρ.projectiveImage := by
-    refine (show 12 = 4 * 3 from rfl) ▸ Nat.Coprime.mul_dvd_of_dvd_of_dvd (by norm_num) ?_ ?_
+    rw [show (12 : ℕ) = 4 * 3 by norm_num]
+    refine Nat.Coprime.mul_dvd_of_dvd_of_dvd (by norm_num) ?_ ?_
     · rw [← IsKleinFour.card_four (G := V)]
       exact Subgroup.card_dvd_of_le (ρ.projectiveImage_comp_le H.subtype)
     · have hb' : (⟨_, ρ.mk_mem_projectiveImage x⟩ : ρ.projectiveImage) ^ 3 = 1 := by
@@ -686,7 +682,7 @@ theorem hasInvariantLine_ker_det_or_tetrahedral [IsAlgClosed K] (h2 : (2 : K) �
     obtain ⟨g, hg⟩ := h
     exact hline (hasInvariantLine_ker_det_of_pow_three_ne_one htrace hg)
   obtain ⟨x, hx⟩ := hd
-  have := isKleinFour_projectiveImage_ker_det h2 htrace hcube hx hline
+  have := isKleinFour_projectiveImage_ker_det h2 htrace hx (hcube x) hline
   exact Or.inr ⟨natCard_range_eq_of_forall_pow_eq_one (by simpa using hcube) (by simpa using hx),
     nonempty_projectiveImage_mulEquiv_alternatingGroup htrace hcube hx, hline,
     IsKleinFour.nonempty_mulEquiv⟩
