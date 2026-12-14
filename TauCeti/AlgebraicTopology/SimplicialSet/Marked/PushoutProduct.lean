@@ -85,8 +85,8 @@ theorem mono_pushoutObjObjι (sq : (curriedTensor _).PushoutObjObj i j) [Mono i]
   rw [h]
   infer_instance
 
-/-- The pushout product with a monomorphism preserves underlying inner anodyne
-extensions which add no marked edges. -/
+/-- If `i` is underlying inner anodyne and adds no marked edges, then its
+pushout product with a monomorphism is marked anodyne. -/
 theorem markedAnodyneExtensions.pushoutObjObjι_of_innerAnodyneExtensions
     (sq : (curriedTensor _).PushoutObjObj i j) [Mono j]
     (hi : SSet.innerAnodyneExtensions i.hom)
@@ -113,27 +113,32 @@ theorem markedAnodyneExtensions.pushoutObjObjι_flat {K L : SSet.{u}} {f : K ⟶
   exact ⟨K.σ 0 y, ⟨y, rfl⟩, SSet.σ_naturality_apply f 0 y⟩
 
 open SSet in
+private lemma triangle_app (a : A.toSSet _⦋1⦌) (b : B.toSSet _⦋1⦌) (z : Δ[2] _⦋1⦌) :
+    ((SSet.yonedaEquiv (X := (A ⊗ B).toSSet)).symm
+      ((A.toSSet.σ 1 a, B.toSSet.σ 0 b) : (A ⊗ B).toSSet _⦋2⦌)).app _ z =
+      (A.toSSet.map (stdSimplex.objEquiv z).op (A.toSSet.σ 1 a),
+        B.toSSet.map (stdSimplex.objEquiv z).op (B.toSSet.σ 0 b)) :=
+  SSet.yonedaEquiv_symm_app (S := (A ⊗ B).toSSet) (A.toSSet.σ 1 a, B.toSSet.σ 0 b) z
+
+open SSet in
 private lemma triangle_mem_marked {a : A.toSSet _⦋1⦌} {b : B.toSSet _⦋1⦌}
     (ha : a ∈ A.marked) (hb : b ∈ B.marked) (z : Δ[2] _⦋1⦌) :
     (SSet.yonedaEquiv.symm ((A.toSSet.σ 1 a, B.toSSet.σ 0 b) : (A ⊗ B).toSSet _⦋2⦌)).app _ z
       ∈ (A ⊗ B).marked := by
-  -- Forget the markings on the tensor to use the simplicial Yoneda formula.
-  erw [SSet.yonedaEquiv_symm_app]
-  -- The simplicial operators of the product act coordinatewise.
-  refine ⟨?_, ?_⟩
-  · change A.toSSet.map (stdSimplex.objEquiv z).op (A.toSSet.σ 1 a) ∈ A.marked
-    rw [SimplicialObject.σ_def, ← Functor.map_comp_apply, ← op_comp]
-    exact mem_marked_map_edge ha _
-  · change B.toSSet.map (stdSimplex.objEquiv z).op (B.toSSet.σ 0 b) ∈ B.marked
-    rw [SimplicialObject.σ_def, ← Functor.map_comp_apply, ← op_comp]
-    exact mem_marked_map_edge hb _
+  rw [triangle_app, SimplicialObject.σ_def, SimplicialObject.σ_def,
+    ← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp]
+  exact ⟨toSSet_map_mem_marked ha _, toSSet_map_mem_marked hb _⟩
 
 open SSet in
-private lemma triangle_face {K L : SSet.{u}} (σ : K _⦋2⦌) (l : K ⟶ L) (k : Fin 3) :
-    (SSet.yonedaEquiv.symm σ ≫ l).app _ (SSet.yonedaEquiv (stdSimplex.δ k)) =
-      l.app _ (K.δ k σ) := by
-  rw [NatTrans.comp_app_apply, ← SSet.yonedaEquiv_comp (stdSimplex.δ k)
-    (SSet.yonedaEquiv.symm σ), stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply]
+private lemma triangle_faces {K L : SSet.{u}} (a : K _⦋1⦌) (b : L _⦋1⦌) :
+    let σ : (K ⊗ L) _⦋2⦌ := (K.σ 1 a, L.σ 0 b)
+    (K ⊗ L).δ 0 σ = (K.σ 0 (K.δ 0 a), b) ∧ (K ⊗ L).δ 2 σ = (a, L.σ 0 (L.δ 1 b)) ∧
+      (K ⊗ L).δ 1 σ = (a, b) :=
+  ⟨Prod.ext (δ_comp_σ_of_le_apply (n := 0) (i := 0) (j := 0) (by decide) a)
+      (δ_comp_σ_self_apply 0 b),
+    Prod.ext (δ_comp_σ_succ_apply 1 a)
+      (δ_comp_σ_of_gt'_apply (n := 0) (i := 2) (j := 0) (by decide) b),
+    Prod.ext (δ_comp_σ_self_apply 1 a) (δ_comp_σ_succ_apply 0 b)⟩
 
 open SSet in
 /-- If a map over a marked base preserves the markings in each variable separately,
@@ -149,21 +154,14 @@ theorem map_mem_marked_tensor_of_hasLiftingProperty_spine {p : X ⟶ Y}
   have hh₁ := h₁ a ha (B.toSSet.δ 1 b)
   have hh₂ := h₂ (A.toSSet.δ 0 a) b hb
   let σ : (A.toSSet ⊗ B.toSSet) _⦋2⦌ := (A.toSSet.σ 1 a, B.toSSet.σ 0 b)
-  have hv : (A.toSSet ⊗ B.toSSet).δ 0 σ = (A.toSSet.σ 0 (A.toSSet.δ 0 a), b) :=
-    Prod.ext (δ_comp_σ_of_le_apply (n := 0) (i := 0) (j := 0) (by decide) a)
-      (δ_comp_σ_self_apply 0 b)
-  have hh : (A.toSSet ⊗ B.toSSet).δ 2 σ = (a, B.toSSet.σ 0 (B.toSSet.δ 1 b)) :=
-    Prod.ext (δ_comp_σ_succ_apply 1 a)
-      (δ_comp_σ_of_gt'_apply (n := 0) (i := 2) (j := 0) (by decide) b)
-  have hd : (A.toSSet ⊗ B.toSSet).δ 1 σ = (a, b) :=
-    Prod.ext (δ_comp_σ_self_apply 1 a) (δ_comp_σ_succ_apply 0 b)
+  obtain ⟨hv, hh, hd⟩ := triangle_faces a b
   let t : spineMarked ⟶ X := ofEdgesHom (yonedaEquiv.symm σ ≫ l) (by
-    rintro _ (rfl | rfl) <;> rw [triangle_face] <;> simp only [hh, hv] <;> assumption)
+    rintro _ (rfl | rfl) <;> rw [yonedaEquiv_symm_comp_app_δ] <;>
+      simp only [σ, hh, hv] <;> assumption)
   have ht_face (k : Fin 3) :
-      t.hom.app _ (SSet.yonedaEquiv (stdSimplex.δ k)) = l.app _ ((A.toSSet ⊗ B.toSSet).δ k σ) :=
-    by
-      simp only [t, ofEdgesHom_hom]
-      exact triangle_face σ l k
+      t.hom.app _ (SSet.yonedaEquiv (stdSimplex.δ k)) = l.app _ ((A.toSSet ⊗ B.toSSet).δ k σ) := by
+    simp only [t, ofEdgesHom_hom]
+    exact yonedaEquiv_symm_comp_app_δ σ l k
   have ht (z : Δ[2] _⦋1⦌) : p.hom.app _ (t.hom.app _ z) ∈ Y.marked := by
     simp only [t, ofEdgesHom_hom]
     exact hl _ (triangle_mem_marked ha hb z)
@@ -215,7 +213,7 @@ theorem markedAnodyneExtensions.pushoutObjObjι_of_isIso
   rw [← rlp_markedAnodyneExtensions] at hp
   refine ⟨fun {a b} t ↦ ?_⟩
   have u : CommSq a.hom sq.ι.hom p.hom b.hom := ⟨congrArg Hom.hom t.w⟩
-  refine ⟨⟨⟨⟨u.lift, ?_⟩, hom_ext u.fac_left, hom_ext u.fac_right⟩⟩⟩
+  refine hasLift_of_lift_mem_marked t u ?_
   refine marked_product_of_epi (hp _ hi) (hp _ (markedAnodyneGenerators_le _ .spine))
     u.lift ?_ ?_
   · intro e he d hd

@@ -29,6 +29,7 @@ monotone along the vertices of every simplex.
   face opposite to the initial vertex is constant at `y` are `y`.
 * `SSet.δ_zero_σ_one_σ_one`: the face `0` of `s₁ s₁ e` is the degenerate `2`-simplex at the
   target of the edge `e`.
+* `SSet.yonedaEquiv_symm_comp_app_δ`: evaluation of a postcomposed simplex on a face.
 * `SSet.yonedaEquiv_const_one`, `SSet.const_app_one`: the constant map `Δ[1] ⟶ X` at a vertex
   `x` is the degenerate edge at `x`, and every constant map at `x` sends `1`-simplices to it.
 * `SSet.lift_id_const_app_one`: the graph `W ⟶ W ⊗ X` of a constant map at `x` sends a
@@ -44,6 +45,16 @@ universe u
 namespace SSet
 
 variable {X : SSet.{u}}
+
+/-- Evaluating a postcomposed simplex on a face gives the image of that face.
+Simplify before `NatTrans.comp_app` separates the composite. -/
+@[simp↓]
+lemma yonedaEquiv_symm_comp_app_δ {Y : SSet.{u}} {n : ℕ} (σ : X _⦋n + 1⦌)
+    (f : X ⟶ Y) (k : Fin (n + 2)) :
+    (yonedaEquiv.symm σ ≫ f).app _ (yonedaEquiv (stdSimplex.δ k)) =
+      f.app _ (X.δ k σ) := by
+  rw [NatTrans.comp_app_apply, ← yonedaEquiv_comp (stdSimplex.δ k)
+    (yonedaEquiv.symm σ), stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply]
 
 /-- Pulling back a totally degenerate simplex along a simplicial operator gives the totally
 degenerate simplex at the same vertex. -/

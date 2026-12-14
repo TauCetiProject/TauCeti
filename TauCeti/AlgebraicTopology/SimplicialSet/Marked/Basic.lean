@@ -159,7 +159,7 @@ lemma map_σ_mem_marked {X : SSet.{u}} (f : X ⟶ Y.toSSet) (x : X _⦋0⦌) :
 
 /-- Reparametrizing a marked edge by an endomorphism of the interval gives
 a marked edge. -/
-lemma mem_marked_map_edge {a : X.toSSet _⦋1⦌} (ha : a ∈ X.marked) (f : ⦋1⦌ ⟶ ⦋1⦌) :
+lemma toSSet_map_mem_marked {a : X.toSSet _⦋1⦌} (ha : a ∈ X.marked) (f : ⦋1⦌ ⟶ ⦋1⦌) :
     X.toSSet.map f.op a ∈ X.marked := by
   obtain ⟨k, hk⟩ | rfl := SimplexCategory.eq_of_one_to_one f
   · have h : ⦋1⦌.const ⦋0⦌ 0 = SimplexCategory.σ 0 := Subsingleton.elim _ _

@@ -174,6 +174,13 @@ section lifting
 
 variable {X Y : MarkedSSet.{u}}
 
+/-- A lift of the underlying square gives a marked lift if it takes marked
+edges to marked edges. -/
+lemma hasLift_of_lift_mem_marked {A B : MarkedSSet.{u}} {i : A ⟶ B} {p : X ⟶ Y}
+    {a : A ⟶ X} {b : B ⟶ Y} (sq : CommSq a i p b) (s : CommSq a.hom i.hom p.hom b.hom)
+    [s.HasLift] (h : ∀ e ∈ B.marked, s.lift.app _ e ∈ X.marked) : sq.HasLift :=
+  ⟨⟨⟨⟨s.lift, fun e ↦ h e⟩, hom_ext s.fac_left, hom_ext s.fac_right⟩⟩⟩
+
 /-- Lifting against a morphism `A ⟶ A♯` which is the identity on underlying simplicial sets: every
 morphism `A ⟶ X` sending all edges to edges with marked image in `Y` sends all edges to marked
 edges. -/
@@ -439,7 +446,7 @@ theorem markedAnodyneExtensions.of_innerAnodyneExtensions
     (innerFibration_hom_of_rlp_markedAnodyneExtensions hp))
   refine ⟨fun {a b} sq ↦ ?_⟩
   have s : CommSq a.hom i.hom p.hom b.hom := ⟨congrArg Hom.hom sq.w⟩
-  refine ⟨⟨⟨⟨s.lift, ?_⟩, hom_ext s.fac_left, hom_ext s.fac_right⟩⟩⟩
+  refine hasLift_of_lift_mem_marked sq s ?_
   intro e he
   obtain ⟨x, hx, rfl⟩ := h e he
   rw [← NatTrans.comp_app_apply, s.fac_left]
