@@ -122,6 +122,20 @@ theorem componentVariable_def (vs : K → Finset Basepoint) (b : Basepoint) :
     componentVariable vs b = ∏ q ∈ Finset.univ.filter fun q => b ∈ vs q, X q :=
   (rfl)
 
+/-- The variable of a basepoint lying in none of the sets `vs q` is `1`. -/
+theorem componentVariable_eq_one {vs : K → Finset Basepoint} {b : Basepoint}
+    (h : ∀ q, b ∉ vs q) : componentVariable vs b = 1 := by
+  rw [componentVariable_def, Finset.filter_false_of_mem fun q _ => h q, Finset.prod_empty]
+
+/-- The variable of a basepoint lying in `vs q` and in no other `vs q'` is `U_q`. -/
+theorem componentVariable_eq_X {vs : K → Finset Basepoint} {b : Basepoint} {q : K}
+    (hq : b ∈ vs q) (h : ∀ q', b ∈ vs q' → q' = q) : componentVariable vs b = X q := by
+  have : Finset.univ.filter (fun q' => b ∈ vs q') = {q} := by
+    ext q'
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    exact ⟨h q', fun e => e ▸ hq⟩
+  rw [componentVariable_def, this, Finset.prod_singleton]
+
 /-- The monomial `∏_b X_b ^ m b` evaluated at the component variables is
 `∏_q U_q ^ (∑_{b ∈ vs q} m b)`. -/
 theorem prod_componentVariable_pow [Fintype Basepoint] (vs : K → Finset Basepoint)
