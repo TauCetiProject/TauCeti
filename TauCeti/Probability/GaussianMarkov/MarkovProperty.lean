@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Coordinate
 public import TauCeti.Probability.GraphicalModel.MarkovLaw
-import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.Probability.Distributions.Gaussian.Conditional.Precision
 
@@ -49,7 +49,7 @@ local and pairwise properties follow from the global one for every law.
 The route follows `MSSS/Lattice/GaussianMarkov.lean` (`gaussianLaw_markov_tfae`,
 `globalMarkov_of_precisionZeros`) of B. Braams, `lean-MSSS`,
 <https://github.com/bjbraams/lean-MSSS>, with blocks indexed by finite sets and the block-inverse
-step taken from Mathlib's block triangular matrices.
+step given by `Matrix.inv_apply_eq_zero_of_notMem_of_mem`.
 
 ## References
 
@@ -139,25 +139,19 @@ theorem isGlobalMarkovLaw_gaussianLaw_inv (μ : ι → ℝ)
   -- the graph `G` restricted to the vertices off `S`, and its walks as walks of `G`
   let H : SimpleGraph ↥Sᶜ := G.comap (↑)
   let f : H →g G := ⟨(↑), fun h ↦ h⟩
-  -- the indicator of the vertices off `S` reachable from `a`
-  let β : ↥Sᶜ → ℕ := fun u ↦ if H.Reachable a' u then 1 else 0
   have hb' : ¬H.Reachable a' b' := fun ⟨w⟩ ↦ by
     obtain ⟨v, hv, hvS⟩ := hsep.exists_mem_support ha hb (w.map f)
     rw [Walk.support_map, List.mem_map] at hv
     obtain ⟨u, -, rfl⟩ := hv
     exact (mem_compl.1 u.property) hvS
   -- `M` has no entry from a vertex reachable from `a` to one that is not
-  have htri : M.BlockTriangular β := fun u v huv ↦ by
-    have hu : H.Reachable a' u := by
-      by_contra h
-      simp [β, h] at huv
-    have hv : ¬H.Reachable a' v := fun h ↦ by simp [β, hu, h] at huv
-    have hne : (u : ι) ≠ v := fun h ↦ hv (Subtype.ext h ▸ hu)
-    simp only [M, Matrix.submatrix_apply]
-    exact hzero u v hne fun hadj ↦ hv (hu.trans (Adj.reachable (G := H) hadj))
-  have : Invertible M := (hQ.submatrix (Subtype.val_injective (p := (· ∈ Sᶜ)))).isUnit.invertible
-  refine Matrix.blockTriangular_inv_of_blockTriangular htri ?_
-  simp [β, hb']
+  refine M.inv_apply_eq_zero_of_notMem_of_mem (s := {v | ¬H.Reachable a' v}) ?_
+    (not_not.2 .rfl) hb'
+  intro u v hu hv
+  have hu : H.Reachable a' u := not_not.1 hu
+  have hne : (u : ι) ≠ v := fun h ↦ hv (Subtype.ext h ▸ hu)
+  simp only [M, Matrix.submatrix_apply]
+  exact hzero u v hne fun hadj ↦ hv (hu.trans (Adj.reachable (G := H) hadj))
 
 /-- **The Markov properties of a Gaussian law** (Rue-Held, Theorem 2.4). For `Q` positive definite
 and any graph `G`, the following are equivalent: `Q_{ij} = 0` for every non-adjacent pair `i ≠ j`;
