@@ -198,8 +198,9 @@ private theorem exists_norm_le_of_isBigO {q : ℂ → ℂ} {α₁ α₂ σ ρ δ
       _ ≤ C * (r ^ (ρ - 1) + Real.exp (max σ 0 * r)) := by
           gcongr
           linarith [Real.one_le_exp (mul_nonneg (le_max_right σ 0) hr.le)]
-  · have h := hR (show R ≤ ‖(r : ℂ) * cexp (y * I)‖ by
-      rw [norm_ofReal_mul_exp_mul_I hr.le]; exact (le_max_left _ _).trans hRr.le) htS
+  · have hrR : R ≤ ‖(r : ℂ) * cexp (y * I)‖ := by
+      rw [norm_ofReal_mul_exp_mul_I hr.le]; exact (le_max_left _ _).trans hRr.le
+    have h := hR hrR htS
     rw [norm_ofReal_mul_exp_mul_I hr.le, Real.norm_of_nonneg hexp.le] at h
     calc ‖q (r * cexp (y * I))‖ ≤ C * Real.exp (max σ 0 * r) :=
           h.trans (mul_le_mul_of_nonneg_right ((le_max_right _ _).trans (le_max_left _ _))
@@ -389,7 +390,7 @@ theorem exists_re_le_mem_iUnion_rayLaplaceDomain {σ a b L U : ℝ} (hab : a < b
   obtain ⟨R, hR⟩ := eventually_atTop.mp
     (Real.tendsto_exp_atTop.eventually_gt_atTop (σ / Real.sin δ))
   refine ⟨R, fun ζ hζ hη => ?_⟩
-  set θ := max (a + δ) (min (b - δ) (-ζ.im))
+  set θ := max (a + δ) (min (b - δ) (-ζ.im)) with hθ
   have hθ1 : a + δ ≤ θ := le_max_left _ _
   have hθ2 : θ ≤ b - δ := max_le (by linarith) (min_le_left _ _)
   have hθ3 : min (b - δ) (-ζ.im) ≤ θ := le_max_right _ _
@@ -401,9 +402,9 @@ theorem exists_re_le_mem_iUnion_rayLaplaceDomain {σ a b L U : ℝ} (hab : a < b
       linarith [Real.pi_pos]
   have hup : ζ.im + θ ≤ π / 2 - δ := by
     rcases le_total (a + δ) (min (b - δ) (-ζ.im)) with h | h
-    · rw [show θ = min (b - δ) (-ζ.im) from max_eq_right h]
+    · rw [hθ, max_eq_right h]
       linarith [min_le_right (b - δ) (-ζ.im), Real.pi_pos]
-    · rw [show θ = a + δ from max_eq_left h]
+    · rw [hθ, max_eq_left h]
       linarith [hη.2]
   have hphase : |ζ.im + θ| ≤ π / 2 - δ := abs_le.mpr ⟨hlow, hup⟩
   have hcos : Real.sin δ ≤ Real.cos (ζ.im + θ) := by
@@ -500,7 +501,7 @@ theorem hasAsymptoticExpansion_rayLaplace {q : ℂ → ℂ} {α₁ α₂ σ θ �
     rw [TauCeti.exp_cpow hζ.1 hζ.2, ← exp_add]
     ring_nf
   · have he : cexp (-(α s * (θ * I))) * cexp (θ * I * α s) = 1 := by
-      rw [← exp_add, show -(α s * (θ * I)) + θ * I * α s = 0 by ring, exp_zero]
+      rw [← exp_add, mul_comm (α s), neg_add_cancel, exp_zero]
     rw [smul_eq_mul]
     linear_combination (Gamma (α s) * c s) * he
   · refine Eventually.of_forall fun ζ => ?_

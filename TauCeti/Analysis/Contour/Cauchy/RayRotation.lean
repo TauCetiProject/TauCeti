@@ -107,9 +107,11 @@ private theorem norm_sub_intervalIntegral_le {f : ℂ → E} {g : ℝ → ℝ} {
         exact mul_le_mul_of_nonneg_left (hfg _ (Real.exp_pos c) y (uIoc_subset_uIcc hy))
           (Real.exp_pos c).le
     rwa [sub_zero] at h
-  rw [show (∫ s in a..b, G s) - (∫ s in a..b, G (s + α * I)) =
-      -(I • ∫ y in (0 : ℝ)..α, G (b + y * I)) + I • ∫ y in (0 : ℝ)..α, G (a + y * I) by
-    linear_combination (norm := module) h, mul_add, add_comm (|α| * _)]
+  have hrect : (∫ s in a..b, G s) - (∫ s in a..b, G (s + α * I)) =
+      -(I • ∫ y in (0 : ℝ)..α, G (b + y * I)) + I • ∫ y in (0 : ℝ)..α, G (a + y * I) := by
+    linear_combination (norm := module) h
+  simp only [G] at hrect hv
+  rw [hrect, mul_add, add_comm (|α| * _)]
   exact (norm_add_le _ _).trans (add_le_add ((norm_neg _).trans_le (hv b)) (hv a))
 
 /-- **Rotation of the ray of integration.** If `f` is complex differentiable at every point
