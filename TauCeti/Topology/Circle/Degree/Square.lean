@@ -79,8 +79,8 @@ quarter turn, as the arguments of the corners `(±1 ± i) / 2` show.
 * `TauCeti.SingularCube.squareSwap_mem_boundary`: the transposition `(s, t) ↦ (t, s)` of the
   square preserves its boundary.
 * `TauCeti.SingularCube.squareReflect_mem_boundary`: so does the reflection `(s, t) ↦ (1 - s, t)`.
-* `TauCeti.Cube.vecCons_comp_mem_boundary`: so does a reparametrization `(s, t) ↦ (g s, t)` with
-  `g 0 = 0` and `g 1 = 1`.
+* `TauCeti.Cube.vecCons_comp_mem_boundary`: a reparametrization `(s, t) ↦ (g s, t)` with
+  `g 0 = 0` and `g 1 = 1` sends the boundary into the boundary.
 * `TauCeti.mapsTo_cubeLeftHalf`, `TauCeti.mapsTo_cubeRightHalf`: the affine maps onto the two
   halves send the boundary of the square into the boundary and the segment `s = 1/2`.
 * `TauCeti.squareBoundaryDegree_mul_two_pi_eq`: the degree read from continuous lifts of `Γ`
