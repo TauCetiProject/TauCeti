@@ -58,10 +58,14 @@ def facetGraph (C : Finset (Finset α)) : SimpleGraph C where
 
 /-- Two members of `C` are adjacent in the facet graph when each has exactly one element outside
 the other. -/
-@[simp]
+@[simp, grind =]
 theorem facetGraph_adj {C : Finset (Finset α)} {X Y : C} :
     C.facetGraph.Adj X Y ↔ #((X : Finset α) \ Y) = 1 ∧ #((Y : Finset α) \ X) = 1 :=
   Iff.rfl
+
+/-- Adjacency in the facet graph is decidable when equality on `α` is. -/
+instance (C : Finset (Finset α)) : DecidableRel C.facetGraph.Adj :=
+  fun _ _ ↦ decidable_of_iff' _ facetGraph_adj
 
 /-- Two members of `C` with `d` elements are adjacent in the facet graph exactly when they are
 distinct and share `d - 1` elements. -/
