@@ -29,6 +29,8 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
 * `FiniteLocallyFreeSheaf.FixedRank X r`: finite locally free sheaves of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.pullback`: pullback of fixed-rank sheaves, with its identity
   and composition comparisons `FixedRank.pullbackId` and `FixedRank.pullbackComp`;
+* `FiniteLocallyFreeSheaf.restrictFixedRank`: the restriction of a finite locally free sheaf to an
+  open on which it has constant rank `r`, as a sheaf of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.twist`: the twist `E ⊗ L` of a fixed-rank sheaf by an
   invertible sheaf, with its isomorphisms `FixedRank.twistCongr`, `FixedRank.twistTrivialIso` and
   `FixedRank.twistTensorProductIso`;
@@ -363,6 +365,28 @@ theorem inr_biprodObjIso_inv {s : ℕ} (E : FixedRank X r) (F : FixedRank X s) :
   exact (Limits.biprod.inr_desc _ _).trans (Category.comp_id _).symm
 
 end FixedRank
+
+/-- The restriction of a finite locally free sheaf `E` to an open `U` on which it has constant
+rank `r`, as a sheaf of fixed rank `r` on `U`. It is the pullback of `E` along the inclusion of `U`
+(`restrictFixedRank_obj`). Its underlying module is, by definition, the module pullback of `E`, so
+that the pullbacks of morphisms out of and into `E` are morphisms out of and into it. -/
+@[expose]
+def restrictFixedRank (E : FiniteLocallyFreeSheaf X) (U : X.Opens) {r : ℕ}
+    (hE : ∀ x ∈ U, E.rank x = r) : FixedRank U r :=
+  ⟨⟨(Scheme.Modules.pullback U.ι).obj E.obj, Scheme.Modules.isLocallyFree_pullback U.ι E.obj,
+      Scheme.Modules.isFinitePresentation_pullback U.ι E.obj⟩,
+    (isConstantRank_iff _ r).2 fun x ↦
+      -- The underlying finite locally free sheaf is `(pullback U.ι).obj E`.
+      (congrArg (fun F : FiniteLocallyFreeSheaf U ↦ F.rank x)
+        (ObjectProperty.FullSubcategory.ext (pullback_obj_obj U.ι E).symm)).trans
+        ((rank_pullback_apply U.ι E x).trans (hE _ x.property))⟩
+
+/-- The underlying finite locally free sheaf of `restrictFixedRank E U hE` is the pullback of `E`
+along the inclusion of `U`. -/
+@[simp]
+theorem restrictFixedRank_obj (E : FiniteLocallyFreeSheaf X) (U : X.Opens) {r : ℕ}
+    (hE : ∀ x ∈ U, E.rank x = r) : (restrictFixedRank E U hE).obj = (pullback U.ι).obj E :=
+  ObjectProperty.FullSubcategory.ext (pullback_obj_obj U.ι E).symm
 
 end FiniteLocallyFreeSheaf
 

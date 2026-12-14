@@ -65,37 +65,6 @@ open _root_.AlgebraicGeometry
 variable {X : Scheme.{u}} {E F G : FiniteLocallyFreeSheaf X} {f : E.obj ⟶ F.obj}
   {g : F.obj ⟶ G.obj} {hz : f ≫ g = 0}
 
-/-- The restriction of `E` to an open `U`, as a finite locally free sheaf on `U` whose underlying
-module is the pullback of `E` along the inclusion of `U`. It equals `(pullback U.ι).obj E`
-(`pullback_obj_eq_restrictObj`); it is built directly so that the pulled-back maps of a short exact
-sequence have exactly its underlying modules as source and target. -/
-private def restrictObj (E : FiniteLocallyFreeSheaf X) (U : X.Opens) : FiniteLocallyFreeSheaf U :=
-  ⟨(Scheme.Modules.pullback U.ι).obj E.obj,
-    Scheme.Modules.isLocallyFree_pullback U.ι E.obj,
-    Scheme.Modules.isFinitePresentation_pullback U.ι E.obj⟩
-
-/-- `restrictObj E U` is the pullback of `E` along the inclusion of `U`. -/
-private lemma pullback_obj_eq_restrictObj (E : FiniteLocallyFreeSheaf X) (U : X.Opens) :
-    (pullback U.ι).obj E = restrictObj E U :=
-  ObjectProperty.FullSubcategory.ext (pullback_obj_obj U.ι E)
-
-/-- The restriction of `E` to an open `U` on which it has constant rank `a`, as a vector bundle of
-rank `a` on `U`. -/
-private def restrictFixedRank (E : FiniteLocallyFreeSheaf X) (U : X.Opens) {a : ℕ}
-    (ha : ∀ x ∈ U, E.rank x = a) : FixedRank U a :=
-  ⟨restrictObj E U, (isConstantRank_iff _ a).2 fun x ↦ by
-    rw [← pullback_obj_eq_restrictObj, rank_pullback_apply]
-    exact ha _ x.property⟩
-
-/-- Over an open `U` on which `E` has constant rank `a`, the restriction of `det E` to `U` is the
-top exterior power `⋀ᵃ (E|_U)`. -/
-private def pullbackDetIsoDeterminant (E : FiniteLocallyFreeSheaf X) (U : X.Opens) {a : ℕ}
-    (ha : ∀ x ∈ U, E.rank x = a) :
-    (InvertibleSheaf.pullback U.ι).obj (det E) ≅
-      (determinant U a).obj (restrictFixedRank E U ha) :=
-  pullbackDetIso U.ι E ≪≫ eqToIso (congrArg det (pullback_obj_eq_restrictObj E U)) ≪≫
-    detIsoDeterminant (restrictFixedRank E U ha)
-
 /-- Pullback along the inclusion of an open preserves short exact sequences. -/
 private lemma shortExact_restrict (h : (ShortComplex.mk f g hz).ShortExact) (U : X.Opens) :
     (ShortComplex.mk ((Scheme.Modules.pullback U.ι).map f) ((Scheme.Modules.pullback U.ι).map g)
@@ -121,10 +90,37 @@ def restrictDetShortExactIso (h : (ShortComplex.mk f g hz).ShortExact) (U : X.Op
       (shortExact_restrict h U) ≪≫
     (pullbackDetIsoDeterminant F U _).symm
 
+/-- The forward map of `restrictDetShortExactIso`: the restricted tensor product is compared with
+`⋀ᵃ (E|_U) ⊗ ⋀ᵇ (G|_U)` through `pullbackTensorProductIso` and `pullbackDetIsoDeterminant`, then
+mapped by the constant-rank determinant `determinantShortExactIso` of the restricted extension to
+`⋀ᵃ⁺ᵇ (F|_U)`, which `pullbackDetIsoDeterminant` identifies with the restriction of `det F`. -/
+theorem restrictDetShortExactIso_hom (h : (ShortComplex.mk f g hz).ShortExact) (U : X.Opens)
+    {a b : ℕ} (ha : ∀ x ∈ U, E.rank x = a) (hb : ∀ x ∈ U, G.rank x = b) :
+    (restrictDetShortExactIso h U ha hb).hom =
+      (InvertibleSheaf.pullbackTensorProductIso U.ι (det E) (det G)).hom ≫
+        (InvertibleSheaf.tensorProductCongrLeft (pullbackDetIsoDeterminant E U ha)).hom ≫
+        (InvertibleSheaf.tensorProductCongrRight (pullbackDetIsoDeterminant G U hb)).hom ≫
+        (determinantShortExactIso (E := restrictFixedRank E U ha) (G := restrictFixedRank G U hb)
+          (F := restrictFixedRank F U fun x hx ↦ by
+            rw [rank_apply_of_shortExact h, ha x hx, hb x hx])
+          (h.map_of_exact (Scheme.Modules.pullback U.ι))).hom ≫
+        (pullbackDetIsoDeterminant F U _).inv :=
+  (rfl)
+
 /-- The open set where `E` has rank `a` and `G` has rank `b`. -/
 private abbrev rankPairLocus (E G : FiniteLocallyFreeSheaf X) (p : ULift.{u} (ℕ × ℕ)) :
     X.Opens :=
   (E.rankLocus p.down.1).toOpens ⊓ (G.rankLocus p.down.2).toOpens
+
+/-- On the locus `rankPairLocus E G p`, the rank of `E` is the first entry of `p`. -/
+private lemma rank_eq_of_mem_rankPairLocus_left {p : ULift.{u} (ℕ × ℕ)} {x : X}
+    (hx : x ∈ rankPairLocus E G p) : E.rank x = p.down.1 :=
+  mem_toOpens_rankLocus.1 hx.1
+
+/-- On the locus `rankPairLocus E G p`, the rank of `G` is the second entry of `p`. -/
+private lemma rank_eq_of_mem_rankPairLocus_right {p : ULift.{u} (ℕ × ℕ)} {x : X}
+    (hx : x ∈ rankPairLocus E G p) : G.rank x = p.down.2 :=
+  mem_toOpens_rankLocus.1 hx.2
 
 private lemma iSup_rankPairLocus (E G : FiniteLocallyFreeSheaf X) :
     ⨆ p, rankPairLocus E G p = ⊤ :=
@@ -147,8 +143,7 @@ private def pullbackRankPairLocusIso (h : (ShortComplex.mk f g hz).ShortExact)
       (Scheme.Modules.pullback (rankPairLocus E G p).ι).obj (det F).obj :=
   (SheafOfModules.isInvertible _).ι.mapIso
     (restrictDetShortExactIso h (rankPairLocus E G p)
-      (fun _ hx ↦ mem_toOpens_rankLocus.1 (TopologicalSpace.Opens.mem_inf.1 hx).1)
-      fun _ hx ↦ mem_toOpens_rankLocus.1 (TopologicalSpace.Opens.mem_inf.1 hx).2)
+      (fun _ ↦ rank_eq_of_mem_rankPairLocus_left) fun _ ↦ rank_eq_of_mem_rankPairLocus_right)
 
 /-- The forward map of `pullbackRankPairLocusIso` is `restrictDetShortExactIso` on underlying
 modules. -/
@@ -157,8 +152,8 @@ private lemma pullbackRankPairLocusIso_hom (h : (ShortComplex.mk f g hz).ShortEx
     (pullbackRankPairLocusIso h p).hom =
       eqToHom (InvertibleSheaf.pullback_obj_obj _ _).symm ≫
         (restrictDetShortExactIso h (rankPairLocus E G p)
-          (fun _ hx ↦ mem_toOpens_rankLocus.1 (TopologicalSpace.Opens.mem_inf.1 hx).1)
-          fun _ hx ↦ mem_toOpens_rankLocus.1 (TopologicalSpace.Opens.mem_inf.1 hx).2).hom.hom ≫
+          (fun _ ↦ rank_eq_of_mem_rankPairLocus_left)
+          fun _ ↦ rank_eq_of_mem_rankPairLocus_right).hom.hom ≫
         eqToHom (InvertibleSheaf.pullback_obj_obj _ _) :=
   -- Both `eqToHom`s are identities: the underlying module of a pulled-back line bundle is the
   -- pulled-back module.
@@ -193,8 +188,9 @@ theorem pullback_map_detShortExactIso_hom (h : (ShortComplex.mk f g hz).ShortExa
         (Scheme.Opens.ι ((E.rankLocus a).toOpens ⊓ (G.rankLocus b).toOpens))).map
         (detShortExactIso h).hom =
       (restrictDetShortExactIso h ((E.rankLocus a).toOpens ⊓ (G.rankLocus b).toOpens)
-        (fun _ hx ↦ mem_toOpens_rankLocus.1 (TopologicalSpace.Opens.mem_inf.1 hx).1)
-        fun _ hx ↦ mem_toOpens_rankLocus.1 (TopologicalSpace.Opens.mem_inf.1 hx).2).hom := by
+        -- `rank_eq_of_mem_rankPairLocus_left`/`_right`, which are private and so cannot appear in
+        -- this public statement.
+        (fun _ hx ↦ mem_toOpens_rankLocus.1 hx.1) fun _ hx ↦ mem_toOpens_rankLocus.1 hx.2).hom := by
   ext1
   have hglue := Scheme.Modules.restrictFunctor_map_isoOfClopenCover_hom (rankPairLocus E G)
     (iSup_rankPairLocus E G) (pairwise_disjoint_rankPairLocus E G) (restrictRankPairLocusIso h)

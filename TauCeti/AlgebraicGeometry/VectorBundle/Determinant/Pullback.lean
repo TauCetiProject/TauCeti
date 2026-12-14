@@ -44,7 +44,9 @@ identification `rank (f^* E) = rank E ∘ f` (`FiniteLocallyFreeSheaf.rank_pullb
 * `FiniteLocallyFreeSheaf.pullbackDeterminantIso_hom_app_comp`: compatibility with the
   composition isomorphisms of pullback;
 * `FiniteLocallyFreeSheaf.pullbackDetIso f E`: the isomorphism `f^* (det E) ≅ det (f^* E)` of
-  invertible sheaves, for `E` of locally constant rank.
+  invertible sheaves, for `E` of locally constant rank;
+* `FiniteLocallyFreeSheaf.pullbackDetIsoDeterminant E U hE`: over an open `U` on which `E` has
+  constant rank `r`, the isomorphism `(det E)|_U ≅ ⋀ʳ (E|_U)`.
 
 ## References
 
@@ -182,6 +184,25 @@ theorem pullbackDetIso_inv_hom (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
           rw [det_obj, rank_pullback, FiniteLocallyFreeSheaf.pullback_obj_obj, Functor.comp_obj]) ≫
         inv ((pullbackLocallyConstantExteriorPowerComparison f E.rank).app E.obj) ≫
         eqToHom (by rw [InvertibleSheaf.pullback_obj_obj, det_obj, Functor.comp_obj]) :=
+  (rfl)
+
+/-- **The determinant over an open of constant rank.** Over an open `U` on which `E` has constant
+rank `r`, the restriction of `det E` to `U` is the top exterior power `⋀ʳ (E|_U)`: the comparison
+`pullbackDetIso` of the restricted determinant with `det (E|_U)`, followed by `detIsoDeterminant`
+for the fixed-rank restriction `restrictFixedRank E U hE`. -/
+def pullbackDetIsoDeterminant (E : FiniteLocallyFreeSheaf Y) (U : Y.Opens) {r : ℕ}
+    (hE : ∀ y ∈ U, E.rank y = r) :
+    (InvertibleSheaf.pullback U.ι).obj (det E) ≅ (determinant U r).obj (restrictFixedRank E U hE) :=
+  pullbackDetIso U.ι E ≪≫ eqToIso (congrArg det (restrictFixedRank_obj E U hE).symm) ≪≫
+    detIsoDeterminant (restrictFixedRank E U hE)
+
+/-- The forward map of `pullbackDetIsoDeterminant` is the comparison `pullbackDetIso` followed,
+through `restrictFixedRank_obj`, by `detIsoDeterminant`. -/
+theorem pullbackDetIsoDeterminant_hom (E : FiniteLocallyFreeSheaf Y) (U : Y.Opens) {r : ℕ}
+    (hE : ∀ y ∈ U, E.rank y = r) :
+    (pullbackDetIsoDeterminant E U hE).hom =
+      (pullbackDetIso U.ι E).hom ≫ eqToHom (congrArg det (restrictFixedRank_obj E U hE).symm) ≫
+        (detIsoDeterminant (restrictFixedRank E U hE)).hom :=
   (rfl)
 
 end FiniteLocallyFreeSheaf
