@@ -187,9 +187,15 @@ private noncomputable def latePath (hu : ContinuousOn u (Ioi a ×ˢ univ)) (hab 
     fun _ ↦ ⟨hab.trans_le (le_max_right _ _), mem_univ _⟩
 
 omit [NormedSpace ℝ V] in
+@[simp]
+private theorem latePath_apply_max (hu : ContinuousOn u (Ioi a ×ˢ univ)) (hab : a < b) (s : ℝ)
+    (t : Icc (0 : ℝ) 1) : latePath hu hab s t = u (max s b, t) :=
+  rfl
+
+omit [NormedSpace ℝ V] in
 private theorem latePath_apply (hu : ContinuousOn u (Ioi a ×ˢ univ)) (hab : a < b) {s : ℝ}
     (hs : b ≤ s) (t : Icc (0 : ℝ) 1) : latePath hu hab s t = u (s, t) := by
-  simp only [latePath, ContinuousMap.coe_mk, max_eq_left hs]
+  rw [latePath_apply_max, max_eq_left hs]
 
 omit [NormedSpace ℝ V] in
 /-- If `u` is `C`-Lipschitz on the half-strip, so is each late path. -/
@@ -198,7 +204,7 @@ private theorem lipschitzWith_latePath_apply (hu : ContinuousOn u (Ioi a ×ˢ un
     LipschitzWith C (latePath hu hab s) :=
   LipschitzWith.of_dist_le_mul fun t t' ↦ by
     have hs : a < max s b := hab.trans_le (le_max_right _ _)
-    simpa [latePath, Prod.dist_eq, Subtype.dist_eq] using
+    simpa [latePath_apply_max, Prod.dist_eq, Subtype.dist_eq] using
       hL.dist_le_mul (max s b, (t : ℝ)) ⟨hs, t.property⟩ (max s b, (t' : ℝ)) ⟨hs, t'.property⟩
 
 omit [NormedSpace ℝ V] in
@@ -209,12 +215,14 @@ private theorem lipschitzWith_latePath (hu : ContinuousOn u (Ioi a ×ˢ univ)) (
   LipschitzWith.of_dist_le_mul fun s s' ↦ (ContinuousMap.dist_le (by positivity)).2 fun t ↦ by
     have hs : a < max s b := hab.trans_le (le_max_right _ _)
     have hs' : a < max s' b := hab.trans_le (le_max_right _ _)
-    calc dist (latePath hu hab s t) (latePath hu hab s' t)
+    rw [latePath_apply_max, latePath_apply_max]
+    calc dist (u (max s b, t)) (u (max s' b, t))
         ≤ C * dist (max s b, (t : ℝ)) (max s' b, (t : ℝ)) :=
           hL.dist_le_mul (max s b, (t : ℝ)) ⟨hs, t.property⟩ (max s' b, (t : ℝ)) ⟨hs', t.property⟩
       _ ≤ C * dist s s' := by
-          rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq, Real.dist_eq]
-          exact mul_le_mul_of_nonneg_left (abs_max_sub_max_le_abs s s' b) C.coe_nonneg
+          simp only [Prod.dist_eq, dist_self, Real.dist_eq, abs_nonneg, max_eq_left]
+          gcongr _ * ?_
+          exact abs_max_sub_max_le_abs s s' b
 
 /-- **Cluster points of the late paths are chords.** If `u` has square-integrable defect and its
 late paths depend Lipschitz continuously on `s`, then every cluster point `f` of the late paths

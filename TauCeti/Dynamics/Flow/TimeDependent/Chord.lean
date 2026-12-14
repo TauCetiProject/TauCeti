@@ -20,7 +20,7 @@ lies in `L₁`, the intersection of the image of `L₀` under the evolution with
 
 This file shows that a chord through an isolated point of this intersection is isolated among the
 chords: every chord whose initial point is close enough to that of `x` is `x` itself on `[s, s']`
-(`TauCeti.exists_pos_forall_eqOn_of_eventually_not_mem`). For Lagrangian submanifolds `L₀` and `L₁`
+(`TauCeti.exists_pos_forall_eqOn_of_eventually_notMem`). For Lagrangian submanifolds `L₀` and `L₁`
 and a Hamiltonian vector field, the intersection points of the image of `L₀` with `L₁` are
 isolated when the chords are nondegenerate, that is, when this intersection is transverse
 (`TauCeti.IsNondegenerateChord.eventually_timeDependentFlowOf_apply_ne_apply`, for the chords of a
@@ -48,17 +48,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 `x' = v(t, x)` on `[s, s']`. If `x(s)` is isolated among the points `p ∈ L₀` whose evolution from
 time `s` to time `s'` lies in `L₁`, then every solution `y` on `[s, s']` with `y(s) ∈ L₀`,
 `y(s') ∈ L₁` and `y(s)` close enough to `x(s)` agrees with `x` on `[s, s']`. -/
-theorem exists_pos_forall_eqOn_of_eventually_not_mem
+theorem exists_pos_forall_eqOn_of_eventually_notMem
     (hv : LipschitzWith K (timeDependentSuspension v)) {L₀ L₁ : Set E} {s s' : ℝ} {x : ℝ → E}
     (hx : ∀ t ∈ Icc s s', HasDerivWithinAt x (v t (x t)) (Icc s s') t)
-    (hiso : ∀ᶠ p in 𝓝[≠] x s, ¬(p ∈ L₀ ∧ timeDependentFlow v hv s s' p ∈ L₁)) :
+    (hiso : ∀ᶠ p in 𝓝[≠] x s, p ∉ L₀ ∩ timeDependentFlow v hv s s' ⁻¹' L₁) :
     ∃ ε > 0, ∀ y : ℝ → E, y s ∈ L₀ → y s' ∈ L₁ →
       (∀ t ∈ Icc s s', HasDerivWithinAt y (v t (y t)) (Icc s s') t) →
       dist (y s) (x s) < ε → EqOn y x (Icc s s') := by
   -- A solution on `[s, s']` is the evolution of its value at `s`.
-  have hvc (p : E) : Continuous (v · p) := by
-    simpa [Function.comp_def] using continuous_snd.comp
-      (hv.continuous.comp (continuous_id.prodMk (continuous_const : Continuous fun _ : ℝ ↦ p)))
+  have hvc := continuous_of_lipschitzWith_timeDependentSuspension v hv
   have hflow {y : ℝ → E} (hy : ∀ t ∈ Icc s s', HasDerivWithinAt y (v t (y t)) (Icc s s') t)
       {t : ℝ} (ht : t ∈ Icc s s') : y t = timeDependentFlow v hv s t (y s) := by
     rw [timeDependentFlow_eq_nonautonomousSolution v hv hvc
@@ -70,7 +68,7 @@ theorem exists_pos_forall_eqOn_of_eventually_not_mem
   -- The initial point `y(s)` lies in `L₀` and evolves into `L₁`, so it is `x(s)`.
   have hys : y s = x s := by
     by_contra hne
-    exact h hyx hne ⟨hy₀, hflow hy (right_mem_Icc.2 (ht.1.trans ht.2)) ▸ hy₁⟩
+    exact h hyx hne ⟨hy₀, mem_preimage.2 (hflow hy (right_mem_Icc.2 (ht.1.trans ht.2)) ▸ hy₁)⟩
   rw [hflow hy ht, hflow hx ht, hys]
 
 end TauCeti

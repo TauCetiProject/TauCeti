@@ -12,8 +12,8 @@ import Mathlib.Topology.MetricSpace.UniformConvergence
 /-!
 # Lipschitz maps with values in a compact set
 
-For pseudo-emetric spaces `X` and `Y`, the `C`-Lipschitz maps `X → Y` with values in a compact
-set `K` form a compact subset of `C(X, Y)`
+For a pseudo-emetric space `X` and an emetric space `Y`, the `C`-Lipschitz maps `X → Y` with
+values in a compact set `K` form a compact subset of `C(X, Y)`
 (`TauCeti.isCompact_setOf_lipschitzWith_forall_apply_mem`). This is the Arzelà–Ascoli theorem: a
 common Lipschitz constant makes the family equicontinuous, and its values at each point lie in `K`.
 Unlike `TauCeti.isCompact_setOfPred_lipschitzWith`, the target need not be compact, so this applies

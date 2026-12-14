@@ -50,7 +50,7 @@ as `s → -∞` at the negative end
 (`TauCeti.SymplecticForm.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atBot_of_floer`). This
 is the asymptotic condition `u(s, ·) → x_±` at the ends of the strips counted by the Floer
 differential. Such chords are isolated among the chords
-(`TauCeti.exists_pos_forall_eqOn_of_eventually_not_mem`), so these statements are instances of the
+(`TauCeti.exists_pos_forall_eqOn_of_eventually_notMem`), so these statements are instances of the
 convergence theorems for paths with square-integrable defect
 (`TauCeti.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atTop` and
 `TauCeti.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atBot`).
@@ -132,20 +132,20 @@ theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_floer_Iio
 
 /-- Hamiltonian chords through isolated points of `L₀ ∩ φ⁻¹(L₁)`, for the time-one map `φ` of `H`,
 are isolated among the Hamiltonian chords from `L₀` to `L₁`. -/
-private theorem exists_pos_forall_eqOn_of_eventually_not_mem_timeDependentHamiltonianFlow
+private theorem exists_pos_forall_eqOn_of_eventually_notMem_timeDependentHamiltonianFlow
     {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H)) {x : ℝ → V}
     (hx : ∀ t ∈ Icc (0 : ℝ) 1,
       HasDerivWithinAt x (ω.hamiltonianVectorField (H t) (x t)) (Icc 0 1) t)
-    (hiso : ∀ᶠ p in 𝓝[≠] x 0, ¬(p ∈ L₀ ∧ ω.timeDependentHamiltonianFlow H hL 0 1 p ∈ L₁)) :
+    (hiso : ∀ᶠ p in 𝓝[≠] x 0, p ∉ L₀ ∩ ω.timeDependentHamiltonianFlow H hL 0 1 ⁻¹' L₁) :
     ∃ ε > 0, ∀ y : ℝ → V, y 0 ∈ L₀ → y 1 ∈ L₁ → (∀ t ∈ Icc (0 : ℝ) 1, y t ∈ K) →
       (∀ t ∈ Icc (0 : ℝ) 1,
         HasDerivWithinAt y (ω.hamiltonianVectorField (H t) (y t)) (Icc 0 1) t) →
       (∀ t ∈ Icc (0 : ℝ) 1, dist (y t) (x t) < ε) → EqOn y x (Icc 0 1) := by
   rw [timeDependentHamiltonianFlow_eq] at hiso
-  obtain ⟨ε, hε, h⟩ := exists_pos_forall_eqOn_of_eventually_not_mem _ hx hiso
+  obtain ⟨ε, hε, h⟩ := exists_pos_forall_eqOn_of_eventually_notMem _ hx hiso
   exact ⟨ε, hε, fun y hy₀ hy₁ _ hy hyx ↦ h y hy₀ hy₁ hy (hyx 0 (left_mem_Icc.2 zero_le_one))⟩
 
-/-- **Finite-energy Floer half-strips converge to nondegenerate chords.** Let `H` be a `C¹`
+/-- **Finite-energy Floer half-strips converge to isolated chords.** Let `H` be a `C¹`
 Hamiltonian, `L₀` and `L₁` closed sets, and let `u` be `C¹` on the half-plane `s > a`, solving
 the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on `(a, ∞) × [0, 1]` for uniformly tame
 almost complex structures `J z`, with `u(s, 0) ∈ L₀`, `u(s, 1) ∈ L₁` and `u(s, t)` in a compact
@@ -169,7 +169,7 @@ theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atTop_of_floer
     (hnd : ∀ x : ℝ → V, x 0 ∈ L₀ → x 1 ∈ L₁ → (∀ t ∈ Icc (0 : ℝ) 1, x t ∈ K) →
       (∀ t ∈ Icc (0 : ℝ) 1,
         HasDerivWithinAt x (ω.hamiltonianVectorField (H t) (x t)) (Icc 0 1) t) →
-      ∀ᶠ p in 𝓝[≠] x 0, ¬(p ∈ L₀ ∧ ω.timeDependentHamiltonianFlow H hL 0 1 p ∈ L₁)) :
+      ∀ᶠ p in 𝓝[≠] x 0, p ∉ L₀ ∩ ω.timeDependentHamiltonianFlow H hL 0 1 ⁻¹' L₁) :
     ∃ x : ℝ → V, x 0 ∈ L₀ ∧ x 1 ∈ L₁ ∧ (∀ t ∈ Icc (0 : ℝ) 1, x t ∈ K) ∧
       (∀ t ∈ Icc (0 : ℝ) 1,
         HasDerivWithinAt x (ω.hamiltonianVectorField (H t) (x t)) (Icc 0 1) t) ∧
@@ -179,10 +179,10 @@ theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atTop_of_floer
     hL₀ hL₁ hu₀ hu₁
     (lintegral_norm_sq_sliceDefect_ne_top (measurableSet_Ioi.prod measurableSet_Icc) hc hJc hJM
       hfloer hE) hC fun x hx₀ hx₁ hxK hx ↦
-    exists_pos_forall_eqOn_of_eventually_not_mem_timeDependentHamiltonianFlow hL hx
+    exists_pos_forall_eqOn_of_eventually_notMem_timeDependentHamiltonianFlow hL hx
       (hnd x hx₀ hx₁ hxK hx)
 
-/-- **Finite-energy Floer half-strips converge to nondegenerate chords at the negative end.** Let
+/-- **Finite-energy Floer half-strips converge to isolated chords at the negative end.** Let
 `H` be a `C¹` Hamiltonian, `L₀` and `L₁` closed sets, and let `u` be `C¹` on the half-plane
 `s < a`, solving the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on `(-∞, a) × [0, 1]` for
 uniformly tame almost complex structures `J z`, with `u(s, 0) ∈ L₀`, `u(s, 1) ∈ L₁` and `u(s, t)`
@@ -206,7 +206,7 @@ theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atBot_of_floer
     (hnd : ∀ x : ℝ → V, x 0 ∈ L₀ → x 1 ∈ L₁ → (∀ t ∈ Icc (0 : ℝ) 1, x t ∈ K) →
       (∀ t ∈ Icc (0 : ℝ) 1,
         HasDerivWithinAt x (ω.hamiltonianVectorField (H t) (x t)) (Icc 0 1) t) →
-      ∀ᶠ p in 𝓝[≠] x 0, ¬(p ∈ L₀ ∧ ω.timeDependentHamiltonianFlow H hL 0 1 p ∈ L₁)) :
+      ∀ᶠ p in 𝓝[≠] x 0, p ∉ L₀ ∩ ω.timeDependentHamiltonianFlow H hL 0 1 ⁻¹' L₁) :
     ∃ x : ℝ → V, x 0 ∈ L₀ ∧ x 1 ∈ L₁ ∧ (∀ t ∈ Icc (0 : ℝ) 1, x t ∈ K) ∧
       (∀ t ∈ Icc (0 : ℝ) 1,
         HasDerivWithinAt x (ω.hamiltonianVectorField (H t) (x t)) (Icc 0 1) t) ∧
@@ -216,7 +216,7 @@ theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atBot_of_floer
     hL₀ hL₁ hu₀ hu₁
     (lintegral_norm_sq_sliceDefect_ne_top (measurableSet_Iio.prod measurableSet_Icc) hc hJc hJM
       hfloer hE) hC fun x hx₀ hx₁ hxK hx ↦
-    exists_pos_forall_eqOn_of_eventually_not_mem_timeDependentHamiltonianFlow hL hx
+    exists_pos_forall_eqOn_of_eventually_notMem_timeDependentHamiltonianFlow hL hx
       (hnd x hx₀ hx₁ hxK hx)
 
 end TauCeti.SymplecticForm

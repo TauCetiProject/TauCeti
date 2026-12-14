@@ -78,7 +78,8 @@ theorem timeDependentSuspension_apply (v : ℝ → E → E) (t : ℝ) (x : E) :
   by rw [timeDependentSuspension]
 
 omit [NormedSpace ℝ E] [CompleteSpace E] in
-private theorem continuous_of_lipschitzWith_timeDependentSuspension (v : ℝ → E → E) {K : ℝ≥0}
+/-- A field with a Lipschitz suspension is continuous in time at each point of space. -/
+theorem continuous_of_lipschitzWith_timeDependentSuspension (v : ℝ → E → E) {K : ℝ≥0}
     (hv : LipschitzWith K (timeDependentSuspension v)) (x : E) :
     Continuous (v · x) :=
   continuous_snd.comp (hv.continuous.comp (continuous_id.prodMk continuous_const))
