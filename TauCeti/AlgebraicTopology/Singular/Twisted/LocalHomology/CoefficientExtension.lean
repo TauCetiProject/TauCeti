@@ -405,7 +405,8 @@ private lemma twistedLocalHomologyTransport_coefficientExtension_mk
             (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk y)
             c) := by
   obtain ⟨z, hzK, hzx⟩ := γ.source ▸ hγ 0
-  obtain ⟨U, hU, hKU, N, ⟨e⟩⟩ := exists_iso_constant_of_isCompact L φ hK hKc hKφ hzK
+  obtain ⟨U, hU, hKU, N, ⟨e⟩⟩ :=
+    exists_iso_constant_of_isCompact L φ (hK.starConvex hzK) hKc hKφ hzK
   have hSU : φ.symm '' K ⊆ U := subset_closure.trans hKU
   have hxS : x ∈ φ.symm '' K := γ.source ▸ hγ 0
   have hyS : y ∈ φ.symm '' K := γ.target ▸ hγ 1

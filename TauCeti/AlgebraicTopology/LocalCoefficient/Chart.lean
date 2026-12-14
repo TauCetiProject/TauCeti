@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.AlgebraicTopology.LocalCoefficient.Contractible
 public import TauCeti.Topology.OpenPartialHomeomorph.Ball
 import Mathlib.Analysis.Convex.PathConnected
+import TauCeti.Analysis.Convex.Parallel
 import TauCeti.Topology.Homotopy.Path
 
 /-!
@@ -19,10 +20,11 @@ Let `L` be a local coefficient system on a space `M` modelled on a real normed s
 the part of a chart lying over a set star-convex about the image of `x`, straight lines to `x`
 identify `L` with the constant system at its fibre over `x`
 (`TauCeti.LocalCoefficientSystem.nonempty_iso_constant_of_starConvex`). Hence `L` is identified
-with a constant system on an open neighbourhood of the closure of the preimage of a compact convex
-subset of the target of a chart (`TauCeti.LocalCoefficientSystem.exists_iso_constant_of_isCompact`),
-and every neighbourhood of a point `x` contains an open neighbourhood of `x`, in which every point
-is joined to `x`, on which `L` is identified with a constant system
+with a constant system on an open neighbourhood of the closure of the preimage of a compact
+star-convex subset of the target of a chart
+(`TauCeti.LocalCoefficientSystem.exists_iso_constant_of_isCompact`), and every neighbourhood of a
+point `x` contains an open neighbourhood of `x`, in which every point is joined to `x`, on which
+`L` is identified with a constant system
 (`TauCeti.LocalCoefficientSystem.exists_iso_constant_of_mem`). An identification of `L` on a set
 `U` with a constant system is invariant under transport along paths in `U`
 (`TauCeti.LocalCoefficientSystem.map_comp_iso_hom_app`).
@@ -83,10 +85,11 @@ lemma nonempty_iso_constant_of_starConvex (φ : OpenPartialHomeomorph M E) {V : 
       (g := ⟨Subtype.val, continuous_subtypeVal⟩) fun z ↦ z.property) L ≪≫
     (pullbackConstantIso _ _).symm⟩
 
-/-- Near a compact convex subset `K` of the target of a chart, `L` is identified with a constant
-system: on an open set containing the closure of the preimage of `K`. -/
+/-- Near a compact subset `K` of the target of a chart that is star-convex about one of its points,
+`L` is identified with a constant system: on an open set containing the closure of the preimage of
+`K`. -/
 lemma exists_iso_constant_of_isCompact [T2Space M] (φ : OpenPartialHomeomorph M E) {K : Set E}
-    (hK : Convex ℝ K) (hKc : IsCompact K) (hKφ : K ⊆ φ.target) {z : E} (hz : z ∈ K) :
+    {z : E} (hK : StarConvex ℝ z K) (hKc : IsCompact K) (hKφ : K ⊆ φ.target) (hz : z ∈ K) :
     ∃ U : Set M, IsOpen U ∧ closure (φ.symm '' K) ⊆ U ∧ ∃ N : ModuleCat.{w} R,
       Nonempty ((pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ :
           C(TopCat.of U, TopCat.of M))).obj L ≅
@@ -98,8 +101,7 @@ lemma exists_iso_constant_of_isCompact [T2Space M] (φ : OpenPartialHomeomorph M
   have hx : φ.symm z ∈ φ.source := φ.map_target (hKφ hz)
   have hxz : φ (φ.symm z) = z := φ.right_inv (hKφ hz)
   refine ⟨φ.source ∩ φ ⁻¹' Metric.thickening δ K, φ.isOpen_inter_preimage Metric.isOpen_thickening,
-    ?_, _, nonempty_iso_constant_of_starConvex L φ hx ((hK.thickening δ).starConvex
-      (hxz.symm ▸ Metric.self_subset_thickening hδ K hz)) hVt⟩
+    ?_, _, nonempty_iso_constant_of_starConvex L φ hx (hxz.symm ▸ hK.thickening δ) hVt⟩
   rw [(hKc.image_of_continuousOn (φ.continuousOn_symm.mono hKφ)).isClosed.closure_eq]
   rintro _ ⟨w, hw, rfl⟩
   refine ⟨φ.map_target (hKφ hw), ?_⟩
