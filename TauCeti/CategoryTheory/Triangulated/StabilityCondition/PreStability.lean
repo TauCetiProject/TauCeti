@@ -129,6 +129,7 @@ theorem mass_congr (e : E ≅ E') : σ.mass E = σ.mass E' :=
     (σ.mass_eq_sum_factor_of_iso (σ.slicing.hnFiltration E) e).symm
 
 /-- The mass is nonnegative. -/
+@[simp]
 theorem mass_nonneg (E : C) : 0 ≤ σ.mass E :=
   Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
 
@@ -144,6 +145,7 @@ theorem mass_zero : σ.mass (0 : C) = 0 :=
   σ.mass_eq_zero_of_isZero (isZero_zero C)
 
 /-- A nonzero object has positive mass, and a zero object has mass `0`. -/
+@[simp]
 theorem mass_pos_iff : 0 < σ.mass E ↔ ¬ IsZero E := by
   refine ⟨fun h hE ↦ h.ne' (σ.mass_eq_zero_of_isZero hE), fun hE ↦ ?_⟩
   have : NeZero (σ.slicing.hnFiltration E).n := ⟨((σ.slicing.hnFiltration E).n_pos hE).ne'⟩
@@ -151,6 +153,7 @@ theorem mass_pos_iff : 0 < σ.mass E ↔ ¬ IsZero E := by
     (σ.slicing.not_isZero_hnFactor i))) Finset.univ_nonempty
 
 /-- **The mass vanishes exactly on the zero objects.** -/
+@[simp]
 theorem mass_eq_zero_iff : σ.mass E = 0 ↔ IsZero E := by
   rw [← not_iff_not, ← σ.mass_pos_iff, (σ.mass_nonneg E).lt_iff_ne', ne_eq]
 
@@ -180,9 +183,10 @@ theorem mass_shift (E : C) (n : ℤ) : σ.mass (E⟦n⟧) = σ.mass E := by
   rw [mass_def, mass_def]
   refine Fintype.sum_equiv (finCongr hn) _ _ fun i ↦ ?_
   obtain ⟨e⟩ := σ.slicing.nonempty_iso_hnFactor_shift n (i := finCongr hn i) (j := i) (by simp)
-  rw [TriangulatedK0.of_congr e, TriangulatedK0.of_shift, ← AddMonoidHom.comp_apply,
-    ← AddMonoidHom.comp_apply, map_zsmul]
-  rcases Int.units_eq_one_or n.negOnePow with h | h <;> simp [h]
+  rw [TriangulatedK0.of_congr e, TriangulatedK0.of_shift]
+  -- the shift multiplies the class by the sign `(-1) ^ n`, a unit of `ℤ`, which keeps the norm
+  rw [← AddMonoidHom.comp_apply σ.Z v, map_zsmul, ← Units.smul_def, norm_units_zsmul,
+    AddMonoidHom.comp_apply]
 
 end PreStabilityCondition
 
