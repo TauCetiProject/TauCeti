@@ -92,13 +92,18 @@ theorem submatrix_mul_mul_eq_fromBlocks {R k m n : Type*} [Semiring R] [Fintype 
     (hX : X * g₁ = L * X) :
     (Γ' * M * Γ).submatrix e e = fromBlocks g₁ 0 0 G₀ := by
   classical
+  -- The columns `Γ e = F diag(X, 1)` intertwine `M` with `diag(g₁, G₀)`.
   have h : M * Γ.submatrix id e = Γ.submatrix id e * fromBlocks g₁ 0 0 G₀ := by
     rw [← hF, ← Matrix.mul_assoc, hM, Matrix.mul_assoc, Matrix.mul_assoc, fromBlocks_multiply,
       fromBlocks_multiply]
     simp [hX]
-  rw [Matrix.mul_assoc, submatrix_mul _ _ _ id _ Function.bijective_id,
-    submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id, h, ← Matrix.mul_assoc,
-    ← submatrix_mul _ _ _ id _ Function.bijective_id, hΓ, submatrix_one_equiv, Matrix.one_mul]
+  -- Reordering the columns of `Γ` by `e` and the rows of `Γ'` by `e` gives `Γ'Γ = 1` back.
+  have hΓe : Γ'.submatrix e id * Γ.submatrix id e = 1 := by
+    rw [← submatrix_mul Γ' Γ e id e Function.bijective_id, hΓ, submatrix_one_equiv]
+  calc (Γ' * M * Γ).submatrix e e = Γ'.submatrix e id * (M * Γ.submatrix id e) := by
+        rw [Matrix.mul_assoc, submatrix_mul Γ' _ e id e Function.bijective_id,
+          submatrix_mul M Γ id id e Function.bijective_id, submatrix_id_id]
+    _ = fromBlocks g₁ 0 0 G₀ := by rw [h, ← Matrix.mul_assoc, hΓe, Matrix.one_mul]
 
 /-- If `G X⁻¹ = X⁻¹ diag(L, Z)` after padding the columns of `X⁻¹` by an empty block `q`, then
 `X G = L X`. -/
