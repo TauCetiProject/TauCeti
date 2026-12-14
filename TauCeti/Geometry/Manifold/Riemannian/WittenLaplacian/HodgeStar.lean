@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.DegreeOne
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # Hodge duality of the Witten Laplacian
@@ -109,10 +110,10 @@ theorem hodgeStar_wittenLaplacian (o : Manifold.Orientation I M (Fin m)) (f : C^
   refine SmoothForm.hodgeStar_laplacian o _ _ _ _ (fun hkl hkl' hlk α ↦ ?_)
     (fun hkl hlk α ↦ ?_) hkl hlk α
   · rw [hodgeStar_wittenCodifferential o f t hkl hkl', hodgeStar_wittenExtDerivₗ o f t hkl' hlk hkl,
-      map_smul, smul_smul, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_smul]
+      map_smul, neg_one_pow_smul_neg_one_pow_smul]
   · rw [hodgeStar_wittenExtDerivₗ o f t (by omega) hlk hkl,
-      hodgeStar_wittenCodifferential o f t hkl (by omega), map_smul, smul_smul, ← pow_add,
-      Even.neg_one_pow ⟨_, rfl⟩, one_smul]
+      hodgeStar_wittenCodifferential o f t hkl (by omega), map_smul,
+      neg_one_pow_smul_neg_one_pow_smul]
 
 /-- **The Hessian term anticommutes with the Hodge star**: `⋆K_f α = -K_f ⋆α`. In
 `Δ_t = Δ + t K_f + t² |df|²` only the Hessian term is odd in `t`, so it is half the difference

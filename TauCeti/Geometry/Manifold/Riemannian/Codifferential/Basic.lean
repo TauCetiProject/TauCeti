@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
+import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Divergence.Basic
@@ -511,14 +512,11 @@ theorem hodgeStar_hodgeLaplacian (o : Manifold.Orientation I M (Fin m)) (hkl : k
     (hlk : l + k = m) (α : SmoothForm I M ℝ k) :
     hodgeStar o hkl (hodgeLaplacian o hkl α) = hodgeLaplacian o hlk (hodgeStar o hkl α) := by
   -- `⋆d*d = dd*⋆` and `⋆dd* = d*d⋆`, by the sign identities for `⋆d` and `⋆d*`.
-  have hsq (k : ℕ) : ((-1 : ℝ) ^ (k + 1)) * (-1) ^ (k + 1) = 1 := by
-    rw [← mul_pow]
-    norm_num
   refine hodgeStar_laplacian o _ _ _ _ (fun hkl hkl' hlk α ↦ ?_) (fun hkl hlk α ↦ ?_) hkl hlk α
   · rw [hodgeStar_codifferential o hkl hkl', hodgeStar_mextDeriv o hkl' hlk hkl, map_smul,
-      smul_smul, hsq, one_smul]
+      neg_one_pow_smul_neg_one_pow_smul]
   · rw [hodgeStar_mextDeriv o (by omega) hlk hkl, hodgeStar_codifferential o hkl (by omega),
-      map_smul, smul_smul, hsq, one_smul]
+      map_smul, neg_one_pow_smul_neg_one_pow_smul]
 
 /-! ### Functions -/
 

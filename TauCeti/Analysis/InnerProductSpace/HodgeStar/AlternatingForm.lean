@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 public import TauCeti.Analysis.InnerProductSpace.Orientation
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # The Hodge star of alternating forms
@@ -452,8 +453,7 @@ theorem formHodgeStar_curryLeftFlipL (u : V) {k l : ℕ} (hkl : k + 1 + l = finr
     (hkl' : k + (l + 1) = finrank ℝ V) (α : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
     o.formHodgeStar hkl' (curryLeftFlipL (n := k) u α) =
       (-1 : ℝ) ^ k • wedgeCovector u l (o.formHodgeStar hkl α) := by
-  rw [o.wedgeCovector_formHodgeStar u hkl hkl', smul_smul, ← pow_add, ← two_mul,
-    Even.neg_one_pow ⟨k, two_mul k⟩, one_smul]
+  rw [o.wedgeCovector_formHodgeStar u hkl hkl', TauCeti.neg_one_pow_smul_neg_one_pow_smul]
 
 /-- **The star of an exterior product is an interior product of the star**:
 `⋆(ε_u β) = (-1) ^ k ι_u ⋆β` on `k`-forms, where `ι_u` is the interior product
@@ -466,8 +466,7 @@ theorem formHodgeStar_wedgeCovector (u : V) {k l : ℕ} (hkl : k + (l + 1) = fin
   obtain ⟨x, rfl⟩ := (alternatingFormEquiv V k).surjective β
   rw [wedgeCovector_alternatingFormEquiv, formHodgeStar_alternatingFormEquiv,
     formHodgeStar_alternatingFormEquiv, curryLeftFlipL_alternatingFormEquiv,
-    o.koszulDifferential_hodgeStar u hkl hkl', map_smul, smul_smul, ← pow_add,
-    ← two_mul, Even.neg_one_pow ⟨k, two_mul k⟩, one_smul]
+    o.koszulDifferential_hodgeStar u hkl hkl', map_smul, TauCeti.neg_one_pow_smul_neg_one_pow_smul]
 
 /-- **The star anticommutes the commutators of exterior and interior products**, up to exchanging
 the two vectors: `⋆[ε_u, ι_v] = -[ε_v, ι_u] ⋆` on `(k + 1)`-forms, that is
@@ -483,8 +482,7 @@ theorem formHodgeStar_wedgeCovector_curryLeftFlipL_sub (u v : V) {k l : ℕ}
     o.formHodgeStar_curryLeftFlipL v (k := k) (l := l + 1) h (by omega),
     o.formHodgeStar_curryLeftFlipL v (k := k + 1) (l := l) (by omega) h,
     o.formHodgeStar_wedgeCovector u (k := k + 1) (l := l) h (by omega)]
-  simp only [map_smul, smul_smul, ← pow_add, ← two_mul, Even.neg_one_pow ⟨_, two_mul _⟩,
-    one_smul]
+  simp only [map_smul, TauCeti.neg_one_pow_smul_neg_one_pow_smul]
 
 /-- **The star anticommutes with the Hessian-type operators** `∑_{i,j} cᵢⱼ [ε_{eᵢ}, ι_{eⱼ}]` for a
 symmetric matrix `c` and any family of vectors `e`: on `(k + 1)`-forms,
