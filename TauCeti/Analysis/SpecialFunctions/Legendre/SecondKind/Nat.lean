@@ -27,7 +27,8 @@ polynomial evaluated at `(1 − z)/2`. Only real `t > 1` is covered, the domain 
 
 ## Main results
 
-* `Complex.legendreQ_nat_add_two`: `(n + 2) Qₙ₊₂(t) = (2n + 3) t Qₙ₊₁(t) − (n + 1) Qₙ(t)`.
+* `Complex.add_two_mul_legendreQ_nat_add_two`:
+  `(n + 2) Qₙ₊₂(t) = (2n + 3) t Qₙ₊₁(t) − (n + 1) Qₙ(t)`.
 * `Complex.legendreQ_nat_eq_integral`: **Neumann's integral** (DLMF 14.12.13) for `t > 1`.
 * `Complex.sub_mul_sum_legP_mul_legendreQ`: **Christoffel's second formula** (DLMF 14.18.7) for
   complex `z` and `t > 1`.
@@ -62,7 +63,7 @@ variable {t : ℝ}
 
 /-- Bonnet's recurrence for `Qₙ` at integer degree:
 `(n + 2) Qₙ₊₂(t) = (2n + 3) t Qₙ₊₁(t) − (n + 1) Qₙ(t)` for `t > 1`. -/
-theorem legendreQ_nat_add_two (n : ℕ) (ht : 1 < t) :
+theorem add_two_mul_legendreQ_nat_add_two (n : ℕ) (ht : 1 < t) :
     ((n : ℂ) + 2) * legendreQ ((n + 2 : ℕ) : ℂ) t =
       (2 * n + 3) * t * legendreQ ((n + 1 : ℕ) : ℂ) t - (n + 1) * legendreQ n t := by
   have h := add_one_mul_legendreQ_add_one (ν := (n : ℂ) + 1)
@@ -159,7 +160,7 @@ theorem legendreQ_nat_eq_integral (n : ℕ) (ht : 1 < t) :
       refine ⟨ih.2, mul_left_cancel₀ hn ?_⟩
       have hN := congrArg (fun r : ℝ => (r : ℂ)) (neumannIntegral_add_two n ht)
       push_cast at hN
-      rw [legendreQ_nat_add_two n ht, ih.1, ih.2, hN]
+      rw [add_two_mul_legendreQ_nat_add_two n ht, ih.1, ih.2, hN]
   simp only [(key n).1, neumannIntegral, legPReal]
 
 /-- **Christoffel's second formula** (DLMF 14.18.7): for `n : ℕ`, complex `z` and `t > 1`,
@@ -181,7 +182,7 @@ theorem sub_mul_sum_legP_mul_legendreQ (n : ℕ) (z : ℂ) (ht : 1 < t) :
   | succ n ih =>
     rw [Finset.sum_range_succ, mul_add, ih, Nat.add_assoc, one_add_one_eq_two]
     have hP := legP_succ_succ n z
-    have hQ := legendreQ_nat_add_two n ht
+    have hQ := add_two_mul_legendreQ_nat_add_two n ht
     push_cast at hP hQ ⊢
     linear_combination ((shiftedLegendre (n + 1)).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) * hQ -
       legendreQ ((n : ℂ) + 1) t * hP
