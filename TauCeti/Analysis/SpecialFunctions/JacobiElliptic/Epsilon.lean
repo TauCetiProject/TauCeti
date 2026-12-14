@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus
 import Mathlib.Analysis.Calculus.LogDeriv
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Periods
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Quadratic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Addition
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
@@ -28,7 +29,7 @@ Differentiating the addition formula `θ₄(z + w)θ₄(z - w)θ₄²(0) = θ₄
 in `w` at `w = 0` gives `(log θ₄)′′(z)` as a constant minus a multiple of `θ₁²(z)/θ₄²(z)`; in the
 variable `u` this says `Z′(u) = Z′(0) - k² sn²(u)` with `k = θ₂²(0)/θ₃²(0)`, so that
 `ℰ′ = 1 - k² sn² = dn²`. Since `θ₄′(π/2) = θ₃′(0) = 0`, `Z(K) = 0` and `E = K(1 - Z′(0))`. The
-quasi-periodicity of `θ₄` gives the quasi-periods of `Z` and `ℰ` for the periods `2K` and
+quasi-periodicity of `θ_n` gives the quasi-periods of `Z` and `ℰ` for the periods `2K` and
 `2iK′ = 2τK`.
 
 At the zeros of `θ_n`, `Z` and `ℰ` take Lean's junk values (`Z = 0` there); for `τ.im ≤ 0`,
@@ -42,10 +43,6 @@ At the zeros of `θ_n`, `Z` and `ℰ` take Lean's junk values (`Z = 0` there); f
 
 ## Main results
 
-* `TauCeti.jacobiThetaFour_mul_deriv_deriv_sub_deriv_sq`: the second logarithmic derivative of
-  `θ₄`, `θ₄²(0)(θ₄θ₄′′ - θ₄′²)(z) = θ₄²(z)θ₄(0)θ₄′′(0) - θ₁²(z)θ₁′²(0)`.
-* `TauCeti.jacobiThetaFour_add_pi_mul`, `TauCeti.deriv_jacobiThetaFour_add_pi_mul`: the
-  quasi-period `πτ` of `θ₄` and of its derivative.
 * `TauCeti.jacobiZetaTau_eq`: `Z(u|τ) = θ₄′(ζ)/(θ₃²(0)θ₄(ζ))`, `ζ = u/θ₃²(0|τ)`;
   `TauCeti.nevilleTheta_n_ne_zero_iff`: `θ_n(u|τ) ≠ 0 ↔ θ₄(ζ|τ) ≠ 0`.
 * `TauCeti.deriv_jacobiZetaTau_zero`: `Z′(0) = θ₄′′(0)/(θ₃⁴(0)θ₄(0))`;
@@ -69,9 +66,6 @@ At the zeros of `θ_n`, `Z` and `ℰ` take Lean's junk values (`Z = 0` there); f
 * J. V. Armitage, W. F. Eberlein, *Elliptic Functions*, Cambridge University Press, 2006, §5.6,
   pp. 129–130.
 * NIST *Digital Library of Mathematical Functions*, 22.16.17, 22.16.29, 22.16.30, 22.16.34.
-* The second derivative of the `θ₄` addition formula is adapted from B. Braams, `lean-DLMF`,
-  `DLMF/JacobiElliptic/Related/EpsilonTheta.lean` (`thetaFour_second_relation`),
-  <https://github.com/bjbraams/lean-DLMF>.
 -/
 
 public section
@@ -80,54 +74,6 @@ open Complex
 open scoped Real
 
 namespace TauCeti
-
-/-! ### The second logarithmic derivative of `θ₄` -/
-
-/-- **The second logarithmic derivative of `θ₄`**: for all `z` and `τ`, with primes for derivatives
-in `z`, `θ₄²(0)(θ₄(z)θ₄′′(z) - θ₄′(z)²) = θ₄²(z)θ₄(0)θ₄′′(0) - θ₁²(z)θ₁′(0)²`. It is the
-addition formula `θ₄(z + w)θ₄(z - w)θ₄²(0) = θ₄²(z)θ₄²(w) - θ₁²(z)θ₁²(w)` differentiated twice
-in `w` at `w = 0`. For `τ.im ≤ 0` both sides are `0`. -/
-theorem jacobiThetaFour_mul_deriv_deriv_sub_deriv_sq (z τ : ℂ) :
-    jacobiThetaFour 0 τ ^ 2 * (jacobiThetaFour z τ * deriv (deriv (jacobiThetaFour · τ)) z -
-        deriv (jacobiThetaFour · τ) z ^ 2) =
-      jacobiThetaFour z τ ^ 2 * jacobiThetaFour 0 τ * deriv (deriv (jacobiThetaFour · τ)) 0 -
-        jacobiThetaOne z τ ^ 2 * deriv (jacobiThetaOne · τ) 0 ^ 2 := by
-  rcases le_or_gt τ.im 0 with hτ | hτ
-  · simp [jacobiThetaFour_undef _ hτ, jacobiThetaOne_undef _ hτ]
-  set f := (jacobiThetaFour · τ)
-  set g := (jacobiThetaOne · τ)
-  have hf : Differentiable ℂ f := differentiable_jacobiThetaFour hτ
-  have hg : Differentiable ℂ g := differentiable_jacobiThetaOne hτ
-  have f1 (x : ℂ) := (hf x).hasDerivAt
-  have f2 (x : ℂ) := (hf.deriv x).hasDerivAt
-  have g1 (x : ℂ) := (hg x).hasDerivAt
-  have g2 (x : ℂ) := (hg.deriv x).hasDerivAt
-  have hf0 : deriv f 0 = 0 := Function.Even.deriv_zero fun x ↦ jacobiThetaFour_neg x τ
-  have hg0 : g 0 = 0 := jacobiThetaOne_zero τ
-  -- first derivatives in `w` of both sides of the addition formula
-  have hL (w : ℂ) : HasDerivAt (fun w ↦ f (z + w) * f (z - w) * f 0 ^ 2)
-      ((deriv f (z + w) * f (z - w) - f (z + w) * deriv f (z - w)) * f 0 ^ 2) w := by
-    convert (((f1 (z + w)).comp_const_add z w).mul ((f1 (z - w)).comp_const_sub z w)).mul_const
-      (f 0 ^ 2) using 1
-    ring
-  have hR (w : ℂ) : HasDerivAt (fun w ↦ f z ^ 2 * f w ^ 2 - g z ^ 2 * g w ^ 2)
-      (f z ^ 2 * (2 * f w * deriv f w) - g z ^ 2 * (2 * g w * deriv g w)) w := by
-    convert (((f1 w).pow 2).const_mul (f z ^ 2)).sub (((g1 w).pow 2).const_mul (g z ^ 2)) using 1
-    simp only [Nat.cast_ofNat]
-    ring
-  have hLR : (fun w ↦ (deriv f (z + w) * f (z - w) - f (z + w) * deriv f (z - w)) * f 0 ^ 2) =
-      fun w ↦ f z ^ 2 * (2 * f w * deriv f w) - g z ^ 2 * (2 * g w * deriv g w) :=
-    funext fun w ↦ (hL w).unique ((hR w).congr_of_eventuallyEq (.of_forall fun w ↦ by
-      simpa [f, g] using jacobiThetaFour_add_mul_jacobiThetaFour_sub' z w τ))
-  -- second derivatives at `w = 0`
-  have hL2 := ((((f2 (z + 0)).comp_const_add z 0).mul ((f1 (z - 0)).comp_const_sub z 0)).sub
-    (((f1 (z + 0)).comp_const_add z 0).mul ((f2 (z - 0)).comp_const_sub z 0))).mul_const
-    (f 0 ^ 2)
-  have hR2 := ((((f1 0).const_mul 2).mul (f2 0)).const_mul (f z ^ 2)).sub
-    ((((g1 0).const_mul 2).mul (g2 0)).const_mul (g z ^ 2))
-  have h := hL2.unique (hR2.congr_of_eventuallyEq (.of_forall fun w ↦ congrFun hLR w))
-  simp only [add_zero, sub_zero, hf0, hg0] at h
-  linear_combination h / 2
 
 /-! ### Definitions -/
 
@@ -158,6 +104,18 @@ theorem jacobiEpsilonTau_def (τ u : ℂ) :
 theorem jacobiETau_def (τ : ℂ) : jacobiETau τ = jacobiEpsilonTau τ (jacobiK τ) :=
   (rfl)
 
+/-- Jacobi's zeta function vanishes for `τ.im ≤ 0`. -/
+theorem jacobiZetaTau_undef {τ : ℂ} (hτ : τ.im ≤ 0) (u : ℂ) : jacobiZetaTau τ u = 0 := by
+  rw [jacobiZetaTau_def, logDeriv_apply, nevilleTheta_undef .n hτ, div_zero]
+
+/-- Jacobi's epsilon function is the identity for `τ.im ≤ 0`. -/
+theorem jacobiEpsilonTau_undef {τ : ℂ} (hτ : τ.im ≤ 0) (u : ℂ) : jacobiEpsilonTau τ u = u := by
+  simp [jacobiEpsilonTau_def, funext (jacobiZetaTau_undef hτ)]
+
+/-- The complete integral of the second kind vanishes for `τ.im ≤ 0`. -/
+theorem jacobiETau_undef {τ : ℂ} (hτ : τ.im ≤ 0) : jacobiETau τ = 0 := by
+  simp [jacobiETau_def, jacobiEpsilonTau_undef hτ, jacobiK_def, jacobiThetaThree_undef _ hτ]
+
 /-! ### `Z` in terms of `θ₄` -/
 
 /-- `Z(u|τ) = θ₄′(ζ|τ)/(θ₃²(0|τ) θ₄(ζ|τ))` with `ζ = u/θ₃²(0|τ)`, the prime being the
@@ -167,8 +125,7 @@ theorem jacobiZetaTau_eq (τ u : ℂ) :
     jacobiZetaTau τ u = deriv (jacobiThetaFour · τ) (u / jacobiThetaThree 0 τ ^ 2) /
       (jacobiThetaThree 0 τ ^ 2 * jacobiThetaFour (u / jacobiThetaThree 0 τ ^ 2) τ) := by
   rcases le_or_gt τ.im 0 with hτ | hτ
-  · simp [jacobiZetaTau_def, logDeriv_apply, funext (nevilleTheta_undef .n hτ),
-      jacobiThetaThree_undef _ hτ]
+  · simp [jacobiZetaTau_undef hτ, jacobiThetaThree_undef _ hτ]
   set c := jacobiThetaThree 0 τ ^ 2
   have h4 := jacobiThetaFour_zero_ne_zero hτ
   have hd : HasDerivAt (nevilleTheta .n τ)
@@ -282,55 +239,32 @@ theorem hasDerivAt_jacobiEpsilonTau {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 
 
 /-- `Z` has the period `2K`: `Z(u + 2K) = Z(u)`, for all `τ` and `u` (DLMF 22.16.34). -/
 theorem jacobiZetaTau_periodic (τ : ℂ) : Function.Periodic (jacobiZetaTau τ) (2 * jacobiK τ) := by
+  have h (u : ℂ) : nevilleTheta .n τ (u + 2 * jacobiK τ) = nevilleTheta .n τ u := by
+    simpa [JacobiLetter.latticeExponent_n] using nevilleTheta_add_lattice .n τ u 1 0
   intro u
-  rw [jacobiZetaTau_eq, jacobiZetaTau_eq, jacobiK_def]
-  rcases eq_or_ne (jacobiThetaThree 0 τ) 0 with hc | hc
-  · simp [hc]
-  have e : (u + 2 * (π / 2 * jacobiThetaThree 0 τ ^ 2)) / jacobiThetaThree 0 τ ^ 2 =
-      u / jacobiThetaThree 0 τ ^ 2 + π := by
-    field_simp
-  have hd (z : ℂ) : deriv (jacobiThetaFour · τ) (z + π) = deriv (jacobiThetaFour · τ) z := by
-    rw [← deriv_comp_add_const]
-    simp only [jacobiThetaFour_add_pi]
-  rw [e, hd, jacobiThetaFour_add_pi]
-
-/-- `θ₄(z + πτ|τ) = -q⁻¹ e^{-2iz} θ₄(z|τ)` with `q⁻¹ = e^{-iπτ}`, for all `z` and `τ`
-(DLMF 20.2.9). -/
-theorem jacobiThetaFour_add_pi_mul (z τ : ℂ) :
-    jacobiThetaFour (z + π * τ) τ =
-      -cexp (-(π * I * τ)) * cexp (-(2 * I * z)) * jacobiThetaFour z τ := by
-  simpa [mul_comm τ (π : ℂ)] using jacobiThetaFour_add_lattice z τ 0 1
-
-/-- `θ₄′(z + πτ|τ) = -q⁻¹ e^{-2iz} (θ₄′(z|τ) - 2i θ₄(z|τ))` with `q⁻¹ = e^{-iπτ}`, the prime
-being the derivative in `z`: the derivative of `TauCeti.jacobiThetaFour_add_pi_mul`. -/
-theorem deriv_jacobiThetaFour_add_pi_mul (z τ : ℂ) :
-    deriv (jacobiThetaFour · τ) (z + π * τ) = -cexp (-(π * I * τ)) * cexp (-(2 * I * z)) *
-      (deriv (jacobiThetaFour · τ) z - 2 * I * jacobiThetaFour z τ) := by
-  rcases le_or_gt τ.im 0 with hτ | hτ
-  · simp [jacobiThetaFour_undef _ hτ]
-  have he : HasDerivAt (fun x ↦ cexp (-(2 * I * x))) (cexp (-(2 * I * z)) * -(2 * I)) z := by
-    simpa using ((hasDerivAt_id z).const_mul (2 * I)).neg.cexp
-  have H : HasDerivAt (fun x ↦ -cexp (-(π * I * τ)) * cexp (-(2 * I * x)) * jacobiThetaFour x τ)
-      (-cexp (-(π * I * τ)) * (cexp (-(2 * I * z)) * -(2 * I)) * jacobiThetaFour z τ +
-        -cexp (-(π * I * τ)) * cexp (-(2 * I * z)) * deriv (jacobiThetaFour · τ) z) z :=
-    (he.const_mul _).mul (differentiable_jacobiThetaFour hτ z).hasDerivAt
-  rw [← deriv_comp_add_const]
-  simp only [jacobiThetaFour_add_pi_mul]
-  rw [H.deriv]
-  ring
+  rw [jacobiZetaTau_def, logDeriv_apply, ← deriv_comp_add_const, funext h, h]
+  rfl
 
 /-- `Z(u + 2τK) = Z(u) - iπ/K` where `θ_n(u|τ) ≠ 0` (DLMF 22.16.34, Lawden (3.6.14)). -/
 theorem jacobiZetaTau_add_two_mul_mul_jacobiK {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
     jacobiZetaTau τ (u + 2 * τ * jacobiK τ) = jacobiZetaTau τ u - π * I / jacobiK τ := by
   have hτ : 0 < τ.im := not_le.1 fun h ↦ hu (nevilleTheta_undef .n h u)
-  have hfζ := (nevilleTheta_n_ne_zero_iff τ u).1 hu
+  let f := fun v : ℂ ↦ cexp (-(2 * I * (v / jacobiThetaThree 0 τ ^ 2)))
+  have h (v : ℂ) : nevilleTheta .n τ (v + 2 * τ * jacobiK τ) =
+      -cexp (-(π * I * τ)) * (f v * nevilleTheta .n τ v) := by
+    simpa [JacobiLetter.latticeExponent_n, f, mul_assoc] using nevilleTheta_add_lattice .n τ v 0 1
+  have hf : HasDerivAt f (f u * -(2 * I * (1 / jacobiThetaThree 0 τ ^ 2))) u :=
+    (((hasDerivAt_id u).div_const _).const_mul (2 * I)).neg.cexp
+  rw [jacobiZetaTau_def, logDeriv_apply, ← deriv_comp_add_const, funext h, h,
+    ← logDeriv_apply (f := fun v ↦ -cexp (-(π * I * τ)) * (f v * nevilleTheta .n τ v)),
+    logDeriv_const_mul _ _ (neg_ne_zero.mpr (exp_ne_zero _)),
+    logDeriv_fun_mul (f := f) u (exp_ne_zero _) hu hf.differentiableAt
+      (differentiable_nevilleTheta .n τ u),
+    logDeriv_apply, hf.deriv, mul_div_cancel_left₀ _ (exp_ne_zero _),
+    jacobiZetaTau_def, jacobiK_def]
   have h3 := jacobiThetaThree_zero_ne_zero hτ
-  have e : (u + 2 * τ * (π / 2 * jacobiThetaThree 0 τ ^ 2)) / jacobiThetaThree 0 τ ^ 2 =
-      u / jacobiThetaThree 0 τ ^ 2 + π * τ := by
-    field_simp
-  rw [jacobiZetaTau_eq, jacobiZetaTau_eq, jacobiK_def, e, deriv_jacobiThetaFour_add_pi_mul,
-    jacobiThetaFour_add_pi_mul]
   field_simp
+  ring
 
 /-- `ℰ(u + 2K) = ℰ(u) + 2E`, for all `τ` and `u` (DLMF 22.16.29). -/
 theorem jacobiEpsilonTau_add_two_mul_jacobiK (τ u : ℂ) :
