@@ -182,26 +182,20 @@ variable {ι : Type*} [DecidableEq ι] [CommRing ι] [Module ι (Additive ℤˣ)
 variable {G : InternalGrading R V ι} {α : ι → Type*}
 variable (b : (p : ι) → Module.Basis (α p) R (G.piece p))
 
-omit [Module ι (Additive ℤˣ)] in
-variable (G) in
-/-- A coordinate form of the homogeneous basis has the degree opposite to its basis vector. -/
-theorem _root_.TauCeti.InternalGrading.collectedBasis_coord_eq_zero (i : Σ p, α p) ⦃p : ι⦄
-    ⦃x : V⦄ (hx : x ∈ G.piece p) (hp : p + -i.1 ≠ 0) :
-    (G.isInternal.collectedBasis b).coord i x = 0 :=
-  G.isInternal.collectedBasis_repr_of_mem_ne b (fun h => hp (by rw [h, add_neg_cancel])) hx
-
 /-- The **partial derivative** `∂/∂x_i` of `A(V)` along the basis vector `x_i = b i.1 i.2` of the
 homogeneous basis of `V` assembled from bases `b p` of the pieces `G.piece p`: the contraction with
 the `i`-th coordinate form, of degree `-i.1`. -/
 noncomputable def pderiv (i : Σ p, α p) : SignedSym G →ₗ[R] SignedSym G :=
   contractLeft ((G.isInternal.collectedBasis b).coord i) (k := -i.1)
-    (G.collectedBasis_coord_eq_zero b i)
+    (fun _ _ hx hp => G.collectedBasis_coord_eq_zero b i hx
+      fun h => hp (by rw [h, add_neg_cancel]))
 
 /-- The partial derivative along `x_i` is the contraction with the `i`-th coordinate form. -/
 theorem pderiv_eq_contractLeft (i : Σ p, α p) :
     pderiv b i =
-      contractLeft ((G.isInternal.collectedBasis b).coord i)
-        (G.collectedBasis_coord_eq_zero b i) := by
+      contractLeft ((G.isInternal.collectedBasis b).coord i) (k := -i.1)
+        (fun _ _ hx hp => G.collectedBasis_coord_eq_zero b i hx
+          fun h => hp (by rw [h, add_neg_cancel])) := by
   rw [pderiv]
 
 /-- The partial derivative of a generator is its coordinate. -/
