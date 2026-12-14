@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Corners
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Corners.Basic
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Interior
 
 /-!
@@ -109,8 +109,8 @@ theorem twistedHomologyComplRestriction_comp_orientationLocalSystemSupportIso_ho
   -- Move the restriction past the change of coefficients and then past the excision map. The
   -- pairs in the interior agree with the source of the excision map only up to unfolding, which
   -- `rw` cannot see through, so the equalities are composed as terms.
-  exact (twistedHomologyComplRestriction_naturality_assoc (X := TopCat.of (I.interior M)) _ _ k
-    _).trans ((congrArg (_ ≫ ·)
+  exact (twistedHomologyComplRestriction_naturality_coefficient_assoc
+    (X := TopCat.of (I.interior M)) _ _ k _).trans ((congrArg (_ ≫ ·)
       (twistedHomologyComplRestriction_preimage_comp_twistedHomologyMap_excisionMap _ _ h k)).trans
         (Category.assoc _ _ _).symm)
 

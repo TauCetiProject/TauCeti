@@ -212,8 +212,8 @@ variable (L) {L₁ L₂ : LocalCoefficientSystem.{u, v, max v w} R X}
 coefficient systems and `S ⊆ T`, the restrictions `Hₖ(X, X ∖ T) ⟶ Hₖ(X, X ∖ S)` with coefficients in
 `L₁` and `L₂` commute with the maps induced by `η`. -/
 @[reassoc]
-lemma twistedHomologyComplRestriction_naturality (η : L₁ ⟶ L₂) {S T : Set X} (h : S ⊆ T)
-    (k : ℕ) :
+lemma twistedHomologyComplRestriction_naturality_coefficient (η : L₁ ⟶ L₂) {S T : Set X}
+    (h : S ⊆ T) (k : ℕ) :
     L₁.twistedHomologyComplRestriction h k ≫
         (TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyCoefficientMap η k =
       (TopPair.ofSubset (Tᶜ : Set X)).twistedHomologyCoefficientMap η k ≫
