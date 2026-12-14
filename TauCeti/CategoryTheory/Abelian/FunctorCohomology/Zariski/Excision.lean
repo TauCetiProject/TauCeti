@@ -34,11 +34,12 @@ We prove that for every coefficient functor `F` with Zariski descent
   cokernel are Zariski-locally zero induces bijections `Extⁿ(N, F) → Extⁿ(M, F)` in every degree.
 * Reusable Zariski-descent criteria for `IsZariskiLocallyZero` shared by both excision and
   transfer descent: `CategoryTheory.mem_zariskiLocallyZeroSubgroup_of_isZariskiLocallyTop`,
-  `CategoryTheory.isZariskiLocallyZero_cokernel_of_epi_free` (vanishing of `cokernel α` when
-  generators from a Zariski-locally top subfunctor land in the range of `α`),
+  `CategoryTheory.isZariskiLocallyZero_cokernel_of_epi_free` (Zariski-local vanishing of
+  `cokernel α` when an epimorphism `π : ℤ[Y] ⟶ N` sends generators from a Zariski-locally top
+  subfunctor of `Y` into the range of `α`),
   `CategoryTheory.exists_freeDesc_mod_zariskiLocallyZero`, and
-  `CategoryTheory.isZariskiLocallyZero_kernel_of_factor` (vanishing of `kernel α` when the
-  quotient map to `M(c) ⧸ zariskiLocallyZeroSubgroup ι M c` factors through `α.app c`).
+  `CategoryTheory.isZariskiLocallyZero_kernel_of_factor` (Zariski-local vanishing of `kernel α`
+  when the quotient map to `M(c) ⧸ zariskiLocallyZeroSubgroup ι M c` factors through `α.app c`).
 * `CategoryTheory.isExtEquivFor_relFreeMap_of_isZariskiLocallyTop`: for a morphism `u : E ⟶ Y` of
   set-valued functors and a subfunctor `U : Subfunctor Y`, if `Subfunctor.range u ⊔ U` and the
   same-class locus `CategoryTheory.Subfunctor.sameClassLocus u U` on the fibre pair
