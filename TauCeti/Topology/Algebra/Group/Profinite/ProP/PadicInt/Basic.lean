@@ -46,6 +46,8 @@ scalar multiplication by `l`, that is coordinatewise multiplication by `l`.
   subgroup, with `TauCeti.mem_padicIntLevel_iff`, `TauCeti.index_padicIntLevel` and
   `TauCeti.exists_padicIntLevel_le`: it consists of the multiples of `p ^ m`, has index `p ^ m`,
   and every open subgroup contains some level.
+* `TauCeti.exists_pow_dvd_subset_of_mem_nhds`: every neighbourhood of `0` in `ℤ_[p]` contains the
+  multiples of `p ^ m` for some `m`.
 * `TauCeti.padicIntLevelEquiv`: multiplication by `p ^ m`, as a topological isomorphism of
   `Multiplicative ℤ_[p]` onto its level `p ^ m ℤ_p`.
 * `Subgroup.exists_eq_padicIntLevel_of_isClosed`: every nontrivial closed subgroup of
@@ -150,6 +152,17 @@ theorem exists_padicIntLevel_le (U : OpenSubgroup (Multiplicative ℤ_[p])) :
   have hx' : ‖x.toAdd‖ ≤ (p : ℝ) ^ (-m : ℤ) :=
     (PadicInt.norm_le_pow_iff_mem_span_pow _ m).mpr
       (Ideal.mem_span_singleton.mpr ((mem_padicIntLevel_iff p m).mp hx))
+  simpa [Metric.mem_ball, dist_zero_right] using hx'.trans_lt hm
+
+/-- **The principal ideals `p ^ m ℤ_p` form a neighbourhood basis of `0`.** Every neighbourhood of
+`0` in `ℤ_[p]` contains the multiples of `p ^ m` for some `m`. -/
+theorem exists_pow_dvd_subset_of_mem_nhds {U : Set ℤ_[p]} (hU : U ∈ nhds (0 : ℤ_[p])) :
+    ∃ m : ℕ, ∀ x : ℤ_[p], (p : ℤ_[p]) ^ m ∣ x → x ∈ U := by
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.mp hU
+  obtain ⟨m, hm⟩ := PadicInt.exists_pow_neg_lt p hε
+  refine ⟨m, fun x hx ↦ hεU ?_⟩
+  have hx' : ‖x‖ ≤ (p : ℝ) ^ (-m : ℤ) :=
+    (PadicInt.norm_le_pow_iff_mem_span_pow x m).mpr (Ideal.mem_span_singleton.mpr hx)
   simpa [Metric.mem_ball, dist_zero_right] using hx'.trans_lt hm
 
 /-- **Multiplication by `p ^ m` identifies `ℤ_p` with its level `p ^ m ℤ_p`**, as topological
