@@ -115,14 +115,8 @@ namespace Fin
 theorem sum_Iic_eq_sum_range {M : Type*} [AddCommMonoid M] {n : ℕ}
     (f : ℕ → M) (k : Fin n) :
     ∑ j ∈ Finset.Iic k, f j = ∑ j ∈ Finset.range (k + 1), f j := by
-  have hk : (k : ℕ) + 1 ≤ n := Nat.succ_le_of_lt k.isLt
-  have hlast : (Fin.last (k : ℕ)).castLE hk = k := by
-    apply Fin.ext
-    simp only [Fin.val_castLE, Fin.val_last]
-  have hsum := Fin.sum_Iic_castLE hk (fun j : Fin n ↦ f j) (Fin.last (k : ℕ))
-  rw [hlast, ← Fin.top_eq_last, Finset.Iic_top] at hsum
-  exact hsum.trans (by
-    simpa only [Fin.val_castLE] using Fin.sum_univ_eq_sum_range f (k + 1))
+  rw [Nat.range_succ_eq_Iic, ← Fin.map_valEmbedding_Iic, Finset.sum_map]
+  rfl
 
 /-- Split a finite power sum into its constant term and its tail multiplied by `x`. -/
 theorem sum_univ_mul_pow_succ {R : Type*} [Semiring R] {n : ℕ}

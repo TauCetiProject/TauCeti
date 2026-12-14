@@ -59,8 +59,7 @@ theorem eLpNorm_partial_sum_units_smul_le {n : ℕ} {E : Type*}
     intro t ht
     have ht : 0 < t := ht
     have heq (a : ℝ) (ha : 0 ≤ a) : t < a ^ p ↔ t ^ (1 / p) < a := by
-      rw [← Real.rpow_lt_rpow_iff (by positivity : 0 ≤ t ^ (1 / p)) ha hp,
-        ← Real.rpow_mul ht.le, one_div_mul_cancel hp.ne', Real.rpow_one]
+      simpa only [one_div] using (Real.rpow_inv_lt_iff_of_pos ht.le ha hp).symm
     simp_rw [heq _ (norm_nonneg _)]
     exact htail _ (by positivity)
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by positivity) (by finiteness) .of_discrete,

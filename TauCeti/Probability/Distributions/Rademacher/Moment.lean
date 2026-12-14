@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 
 /-!
 # Rademacher moments as probability seminorms
@@ -30,16 +31,10 @@ theorem eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment
     {p : ℝ} (hp : 0 < p) (x : ι → E) :
     eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) (.ofReal p) (uniformOn Set.univ) =
       ENNReal.ofReal (rademacherMoment p x) := by
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by positivity) (by finiteness) .of_discrete,
-    ENNReal.toReal_ofReal hp.le]
-  have hterm (ε : ι → ℤˣ) : ‖∑ i, ε i • x i‖ₑ ^ p =
-      ENNReal.ofReal (‖∑ i, ε i • x i‖ ^ p) := by
-    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le]
-  simp_rw [hterm]
-  rw [← ofReal_integral_eq_lintegral_ofReal (Set.integrable_uniformOn _ _)
-    (.of_forall fun _ ↦ by positivity), Probability.integral_uniformOn_univ_eq_expect,
-    ENNReal.ofReal_rpow_of_nonneg
-      (expect_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _) (by positivity),
-    rademacherMoment_def]
+  rw [← eLpNorm_norm_of_seminormedAddGroup _ .of_discrete,
+    MemLp.eLpNorm_eq_integral_rpow_norm (by positivity) (by finiteness)
+      MemLp.of_discrete, ENNReal.toReal_ofReal hp.le]
+  simp only [norm_norm, Probability.integral_uniformOn_univ_eq_expect,
+    rademacherMoment_def, one_div]
 
 end TauCeti

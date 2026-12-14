@@ -310,8 +310,9 @@ theorem rademacherELpNorm_paleyWalshSupAmplitudes_le (n : ℕ)
     fun k ↦ ∑ j ∈ Iic k, ε j • ((-1 : ℝ) ^ (j : ℕ))
   have hscalar : rademacherMoment p (fun i : Fin n ↦ (-1 : ℝ) ^ (i : ℕ)) ≤
       kahaneConst 2 p * Real.sqrt n := by
-    have h := rademacherMoment_le_kahaneConst_mul two_pos hp0 (fun _ : Fin n ↦ (1 : ℝ))
-    rw [rademacherMoment_two, rademacherSecondMoment_const] at h
+    have h := rademacherMoment_le_kahaneConst_mul_rademacherSecondMoment hp0
+      (fun _ : Fin n ↦ (1 : ℝ))
+    rw [rademacherSecondMoment_const] at h
     simpa [← rademacherMoment_units_smul (fun i : Fin n ↦ (-1 : ℤˣ) ^ (i : ℕ)) p
       (fun _ ↦ (1 : ℝ)), Units.smul_def, zsmul_eq_mul] using h
   have hmax : eLpNorm M (.ofReal p) (uniformOn Set.univ) ≤
