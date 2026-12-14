@@ -240,20 +240,20 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 
 attribute [local instance] finiteDimensional_of_finrank_four
 
-/-! ### The `ω`-component of a curvature equation `G + ⋆G = c ω - q - η` -/
+/-! ### The `ω`-component of a curvature equation `G + ⋆G = κ ω - q - η` -/
 
 section Component
 
 variable {ω : ⋀[ℝ]^2 V} (hkl : 2 + 2 = finrank ℝ V) (hω : o.hodgeStar hkl ω = ω)
-  (hω₂ : ‖ω‖ ^ 2 = 2) {c : ℝ} {G q η : ⋀[ℝ]^2 V}
+  (hω₂ : ‖ω‖ ^ 2 = 2) {κ : ℝ} {G q η : ⋀[ℝ]^2 V}
 
 include hω hω₂
 
 /-- **The `ω`-component of a curvature equation**: for a self-dual `ω` with `‖ω‖² = 2`, if
-`G + ⋆G = c ω - q - η`, then `⟪ω, G⟫ / 2 = c / 2 - ⟪ω, q⟫ / 4 - ⟪ω, η⟫ / 4`. -/
+`G + ⋆G = κ ω - q - η`, then `⟪ω, G⟫ / 2 = κ / 2 - ⟪ω, q⟫ / 4 - ⟪ω, η⟫ / 4`. -/
 theorem inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub
-    (hG : G + o.hodgeStar hkl G = c • ω - q - η) :
-    ⟪ω, G⟫ / 2 = c / 2 - ⟪ω, q⟫ / 4 - ⟪ω, η⟫ / 4 := by
+    (hG : G + o.hodgeStar hkl G = κ • ω - q - η) :
+    ⟪ω, G⟫ / 2 = κ / 2 - ⟪ω, q⟫ / 4 - ⟪ω, η⟫ / 4 := by
   have h := congrArg (⟪ω, ·⟫) hG
   simp only [inner_add_right, inner_sub_right, real_inner_smul_right,
     o.inner_hodgeStar_right_of_hodgeStar_eq_self even_two hkl hω, real_inner_self_eq_norm_sq,
@@ -261,11 +261,11 @@ theorem inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub
   linarith
 
 /-- **The projection of a curvature equation onto `ℝ ω`**: for a self-dual `ω` with `‖ω‖² = 2`,
-if `G + ⋆G = c ω - q - η`, then the orthogonal projection of `2 G + η` onto `ℝ ω` is
-`(c - ⟪ω, q⟫ / 2) ω`. -/
+if `G + ⋆G = κ ω - q - η`, then the orthogonal projection of `2 G + η` onto `ℝ ω` is
+`(κ - ⟪ω, q⟫ / 2) ω`. -/
 theorem starProjection_two_smul_add_eq_of_add_hodgeStar_eq_smul_sub_sub
-    (hG : G + o.hodgeStar hkl G = c • ω - q - η) :
-    (ℝ ∙ ω).starProjection ((2 : ℝ) • G + η) = (c - ⟪ω, q⟫ / 2) • ω := by
+    (hG : G + o.hodgeStar hkl G = κ • ω - q - η) :
+    (ℝ ∙ ω).starProjection ((2 : ℝ) • G + η) = (κ - ⟪ω, q⟫ / 2) • ω := by
   have h := inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub hkl hω hω₂ hG
   rw [Submodule.starProjection_singleton, inner_add_right, real_inner_smul_right, hω₂]
   congr 1
@@ -273,11 +273,11 @@ theorem starProjection_two_smul_add_eq_of_add_hodgeStar_eq_smul_sub_sub
   linear_combination 2 * h
 
 /-- **The `ω`-component of a curvature equation, up to the forcing**: for a self-dual `ω` with
-`‖ω‖² = 2`, if `G + ⋆G = c ω - q - η`, then `⟪ω, G⟫ / 2` is `c / 2 - ⟪ω, q⟫ / 4` up to
+`‖ω‖² = 2`, if `G + ⋆G = κ ω - q - η`, then `⟪ω, G⟫ / 2` is `κ / 2 - ⟪ω, q⟫ / 4` up to
 `√2 ‖η‖ / 4`. -/
 theorem abs_inner_div_two_sub_le_of_add_hodgeStar_eq_smul_sub_sub
-    (hG : G + o.hodgeStar hkl G = c • ω - q - η) :
-    |⟪ω, G⟫ / 2 - (c / 2 - ⟪ω, q⟫ / 4)| ≤ √2 * ‖η‖ / 4 := by
+    (hG : G + o.hodgeStar hkl G = κ • ω - q - η) :
+    |⟪ω, G⟫ / 2 - (κ / 2 - ⟪ω, q⟫ / 4)| ≤ √2 * ‖η‖ / 4 := by
   rw [inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub hkl hω hω₂ hG, sub_sub_cancel_left,
     abs_neg, abs_div, abs_of_pos (four_pos : (0 : ℝ) < 4)]
   linarith [abs_inner_le_sqrt_two_mul_norm hω₂ η]

@@ -21,7 +21,7 @@ on the Hermitian line `L_ℂ = L ×_{U(1)} ℂ` of the label `L`, write `G = i F
 where `q` is the quadratic two-form of the positive spinors and `ψ` the normalized spinor. This is
 the equation of `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature` in the flat model.
 This file proves its projection onto the line `ℝ ω` on every fibre of a `Spinᶜ` structure, by
-specializing the projection of `G + ⋆G = c ω - q - η` for any two-form `q`
+specializing the projection of `G + ⋆G = κ ω - q - η` for any two-form `q`
 (`TauCeti.SeibergWitten.inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub`) to `q = q_x(√r ψ)`.
 
 **Any `Spinᶜ` structure.** Let `ω` be a two-form of the fibre over `x` that is self-dual for the
