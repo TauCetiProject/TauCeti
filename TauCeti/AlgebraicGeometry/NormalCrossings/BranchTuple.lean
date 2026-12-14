@@ -24,8 +24,8 @@ the scheme of ordered distinct branches of `C` (Deligne, *Théorie de Hodge II*,
   indexed by injections `c : J ↪ C.ι`. Its projection formulas identify the base map and
   each branch on a summand.
 * `Scheme.SNCData.isEmpty_branchTuple_of_card_lt` gives emptiness when there are too few
-  branches. For an algebraic chart with empty boundary, all nonempty tuple schemes are empty,
-  while the empty tuple scheme is the base for every chart.
+  branches. For an algebraic chart with empty boundary, all nonempty tuple schemes are empty.
+* `Scheme.SNCData.branchTupleEmptyIso` identifies the empty tuple scheme with the base.
 
 ## References
 * P. Deligne, *Théorie de Hodge II*, Publ. Math. IHÉS 40 (1971), (3.1.4).
@@ -65,11 +65,13 @@ noncomputable abbrev branchTuple (J : Type) [Fintype J] : Scheme.{u} :=
 noncomputable abbrev branchTupleToBase (J : Type) [Fintype J] : C.branchTuple J ⟶ X :=
   distinctFiberProduct.base C.componentUnionToBase J
 
+/-- The scheme of empty tuples of branches of `C` is isomorphic to the base `X`. -/
+noncomputable def branchTupleEmptyIso (J : Type) [Fintype J] [IsEmpty J] : C.branchTuple J ≅ X :=
+  distinctFiberProductEmptyIso C.componentUnionToBase J
+
 private noncomputable def stratumMapIso {J : Type} [Fintype J] (c : J ↪ C.ι) :
     (C.stratum (Finset.univ.map c)).subscheme ≅ (⨆ j : J, C.comp (c j)).subscheme :=
-  have heq : C.stratum (Finset.univ.map c) = ⨆ j : J, C.comp (c j) := by
-    rw [SNCData.stratum_def]; simp only [Finset.mem_map, Finset.mem_univ, true_and, iSup_exists]
-    rw [iSup_comm]; simp
+  have heq := C.stratum_univ_map c
   { hom := IdealSheafData.inclusion heq.ge
     inv := IdealSheafData.inclusion heq.le
     hom_inv_id := by simp
@@ -96,11 +98,9 @@ theorem sigmaι_branchTupleIso_hom_toBase {J : Type} [Fintype J] (c : J ↪ C.ι
 @[reassoc (attr := simp)]
 theorem sigmaι_branchTupleIso_hom_π {J : Type} [Fintype J] (c : J ↪ C.ι) (j : J) :
     Sigma.ι _ c ≫ (C.branchTupleIso J).hom ≫ distinctFiberProduct.π C.componentUnionToBase J j =
-      IdealSheafData.inclusion (show C.comp (c j) ≤ C.stratum (Finset.univ.map c) by
-        rw [SNCData.stratum_def]
-        exact le_iSup₂ (f := fun i (_ : i ∈ Finset.univ.map c) ↦ C.comp i)
-          (c j) (Finset.mem_map.mpr ⟨j, Finset.mem_univ _, rfl⟩)) ≫
-      Sigma.ι (fun i : C.ι ↦ (C.comp i).subscheme) (c j) := by
+      IdealSheafData.inclusion
+        (C.comp_le_stratum (Finset.mem_map.mpr ⟨j, Finset.mem_univ _, rfl⟩)) ≫
+        Sigma.ι (fun i : C.ι ↦ (C.comp i).subscheme) (c j) := by
   simp only [branchTupleIso, Iso.trans_hom, Category.assoc, Sigma.ι_mapIso_hom_assoc, Iso.symm_hom]
   rw [sigmaι_distinctFiberProductSigmaIso_hom_π
     (fun i : C.ι ↦ (C.comp i).subscheme) (fun i : C.ι ↦ (C.comp i).subschemeι) J c j]
@@ -124,10 +124,6 @@ namespace AlgebraicChart
 
 variable {K : Type*} [Field K] {R : CommRingCat.{v}} {σ : K →+* R} {I : Ideal R}
   (c : AlgebraicChart K σ I)
-
-/-- For any chart, the scheme of empty tuples of branches is the base `Spec R`. -/
-noncomputable def branchTupleEmptyIso : c.sncData.branchTuple (Fin 0) ≅ Spec R :=
-  distinctFiberProductEmptyIso c.sncData.componentUnionToBase (Fin 0)
 
 /-- For the empty divisor (`r = 0`), `c.sncData.branchTuple J` is empty for nonempty `J`. -/
 theorem isEmpty_branchTuple_of_r_eq_zero (hr : c.r = 0) (J : Type) [Fintype J] [Nonempty J] :

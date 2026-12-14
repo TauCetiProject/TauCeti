@@ -230,6 +230,11 @@ theorem distinctFiberProductUniqueIso_inv_base [Unique J] :
     (distinctFiberProductUniqueIso ν J).inv ≫ distinctFiberProduct.base ν J = ν :=
   distinctFiberProduct.lift_base ν J ν _ _ (range_lift_subset_distinctLocus ν J _ _ _)
 
+@[reassoc (attr := simp)]
+theorem distinctFiberProductUniqueIso_inv_π [Unique J] (j : J) :
+    (distinctFiberProductUniqueIso ν J).inv ≫ distinctFiberProduct.π ν J j = 𝟙 Y :=
+  distinctFiberProduct.lift_π ν J ν _ _ (range_lift_subset_distinctLocus ν J _ _ _) j
+
 /-- If `Y` is empty and `J` is nonempty, `distinctFiberProduct ν J` is empty. -/
 theorem isEmpty_distinctFiberProduct_of_isEmpty [IsEmpty Y] [Nonempty J] :
     IsEmpty (distinctFiberProduct ν J) :=
@@ -321,8 +326,7 @@ theorem distinctFiberProductPermIso_inv_π (σ : Equiv.Perm J) (j : J) :
 theorem distinctFiberProductPermIso_one :
     distinctFiberProductPermIso ν (1 : Equiv.Perm J) = Iso.refl _ := by
   apply Iso.ext
-  change distinctFiberProduct.map ν (Function.Embedding.refl J) = 𝟙 _
-  exact distinctFiberProduct.map_id ν
+  ext1 <;> simp [Equiv.Perm.one_def]
 
 /-- The factor permutations compose in the order of the left action on tuples. -/
 theorem distinctFiberProductPermIso_mul (σ τ : Equiv.Perm J) :
@@ -331,18 +335,12 @@ theorem distinctFiberProductPermIso_mul (σ τ : Equiv.Perm J) :
   apply Iso.ext
   ext1 <;> simp [Equiv.Perm.mul_def]
 
-omit [Fintype J] in
-private theorem exists_symm_apply_ne_of_ne_one {σ : Equiv.Perm J} (hσ : σ ≠ 1) :
-    ∃ j, σ.symm j ≠ j := by
-  by_contra h
-  push Not at h
-  exact hσ (Equiv.symm_bijective.injective (Equiv.ext h))
-
 /-- Non-identity permutations have empty equalizer with the identity on `distinctFiberProduct`. -/
 theorem isEmpty_equalizer_distinctFiberProductPermIso {σ : Equiv.Perm J} (hσ : σ ≠ 1) :
     IsEmpty ↑(equalizer (distinctFiberProductPermIso ν σ).hom
       (𝟙 (distinctFiberProduct ν J))) := by
-  obtain ⟨j, hj⟩ := exists_symm_apply_ne_of_ne_one hσ
+  obtain ⟨j, hj⟩ : ∃ j, σ.symm j ≠ j :=
+    Function.ne_iff.mp (Equiv.coe_fn_injective.ne (Equiv.symm_bijective.injective.ne hσ))
   refine distinctFiberProduct.isEmpty_of_comp_π_eq ν J
     (equalizer.ι (distinctFiberProductPermIso ν σ).hom (𝟙 _)) hj ?_
   rw [← distinctFiberProductPermIso_hom_π, ← Category.assoc, equalizer.condition, Category.assoc,
@@ -362,33 +360,39 @@ section MorphismProperties
 
 variable {X Y : Scheme.{u}} (ν : Y ⟶ X)
 
+private theorem distinctFiberProduct.map_mem [IsSeparated ν] {J J' : Type} [Fintype J] [Fintype J']
+    (P : MorphismProperty Scheme.{u}) [P.IsMultiplicative] [P.IsStableUnderBaseChange]
+    (hν : P ν) (hι : P (distinctFiberProduct.toTuple ν J)) (e : J' ↪ J) :
+    P (distinctFiberProduct.map ν e) := by
+  refine P.of_postcomp _ (distinctFiberProduct.toTuple ν J') (show IsOpenImmersion _ from
+    inferInstance) ?_
+  rw [distinctFiberProduct.map_toTuple]
+  exact P.comp_mem _ _ hι (sectionTupleMapOfFun_mem_of_injective ν P hν e)
+
+private theorem distinctFiberProduct.base_mem [IsSeparated ν] {J : Type} [Fintype J]
+    (P : MorphismProperty Scheme.{u}) [P.IsMultiplicative] [P.IsStableUnderBaseChange]
+    (hν : P ν) (hι : P (distinctFiberProduct.toTuple ν J)) : P (distinctFiberProduct.base ν J) := by
+  let e : Empty ↪ J := Function.Embedding.ofIsEmpty
+  simpa using P.comp_mem _ _ (distinctFiberProduct.map_mem ν P hν hι e)
+    (P.of_isIso (distinctFiberProductEmptyIso ν Empty).hom)
+
 /-- If `ν` is finite and unramified, then forgetting branches is finite. -/
 instance [IsSeparated ν] [IsFinite ν] [Unramified ν] {J J' : Type} [Fintype J] [Fintype J']
-    (e : J' ↪ J) : IsFinite (distinctFiberProduct.map ν e) := by
-  have := sectionTupleMapOfFun_mem_of_injective ν @IsFinite inferInstance e
-  have : IsFinite (distinctFiberProduct.map ν e ≫ distinctFiberProduct.toTuple ν J') :=
-    distinctFiberProduct.map_toTuple ν e ▸ inferInstance
-  exact IsFinite.of_comp _ (distinctFiberProduct.toTuple ν J')
+    (e : J' ↪ J) : IsFinite (distinctFiberProduct.map ν e) :=
+  distinctFiberProduct.map_mem ν @IsFinite inferInstance inferInstance e
 
 instance [IsSeparated ν] [Unramified ν] {J J' : Type} [Fintype J] [Fintype J'] (e : J' ↪ J) :
-    Unramified (distinctFiberProduct.map ν e) := by
-  have := sectionTupleMapOfFun_mem_of_injective ν @Unramified inferInstance e
-  have : Unramified (distinctFiberProduct.map ν e ≫ distinctFiberProduct.toTuple ν J') :=
-    distinctFiberProduct.map_toTuple ν e ▸ inferInstance
-  exact Unramified.of_comp _ (distinctFiberProduct.toTuple ν J')
+    Unramified (distinctFiberProduct.map ν e) :=
+  distinctFiberProduct.map_mem ν @Unramified inferInstance inferInstance e
 
 /-- If `ν` is finite and unramified, then the distinct tuple scheme is finite over the base. -/
 instance [IsSeparated ν] [IsFinite ν] [Unramified ν] (J : Type) [Fintype J] :
-    IsFinite (distinctFiberProduct.base ν J) := by
-  let e : Empty ↪ J := ⟨isEmptyElim, fun a ↦ a.elim⟩
-  rw [← (by simp : distinctFiberProduct.map ν e ≫ (distinctFiberProductEmptyIso ν Empty).hom =
-    distinctFiberProduct.base ν J)]; infer_instance
+    IsFinite (distinctFiberProduct.base ν J) :=
+  distinctFiberProduct.base_mem ν @IsFinite inferInstance inferInstance
 
 instance [IsSeparated ν] [Unramified ν] (J : Type) [Fintype J] :
-    Unramified (distinctFiberProduct.base ν J) := by
-  let e : Empty ↪ J := ⟨isEmptyElim, fun a ↦ a.elim⟩
-  rw [← (by simp : distinctFiberProduct.map ν e ≫ (distinctFiberProductEmptyIso ν Empty).hom =
-    distinctFiberProduct.base ν J)]; infer_instance
+    Unramified (distinctFiberProduct.base ν J) :=
+  distinctFiberProduct.base_mem ν @Unramified inferInstance inferInstance
 
 end MorphismProperties
 
@@ -444,12 +448,14 @@ private noncomputable def branchSummandIsoOpen (c : J ↪ ι) :
       simp [β, α, hu, branchSummandToTuple],
     by rw [← cancel_mono U.ι]; ext j <;> simp [α, β, branchSummandToTuple, hu]⟩
 
+@[reassoc (attr := simp)]
+private theorem branchSummandIsoOpen_hom_ι (c : J ↪ ι) :
+    (branchSummandIsoOpen D f J c).hom ≫ (branchSummandOpen D f J c).ι =
+      branchSummandToTuple D f J c := IsOpenImmersion.lift_fac _ _ _
+
 private theorem isOpenImmersion_branchSummandToTuple (c : J ↪ ι) :
     IsOpenImmersion (branchSummandToTuple D f J c) := by
-  have hfac : branchSummandToTuple D f J c =
-      (branchSummandIsoOpen D f J c).hom ≫ (branchSummandOpen D f J c).ι :=
-    (IsOpenImmersion.lift_fac _ _ _).symm
-  rw [hfac]; exact IsOpenImmersion.comp _ _
+  rw [← branchSummandIsoOpen_hom_ι]; exact IsOpenImmersion.comp _ _
 
 variable [∀ a : ι, Mono (f a)]
 
@@ -552,10 +558,8 @@ private theorem isIso_sigmaDesc_branchSummandToDistinct :
   let σι := Sigma.ι (fun c : J ↪ ι ↦ widePullback X (fun j ↦ D (c j)) (fun j ↦ f (c j))) c
   refine ⟨σι ((branchSummandIsoOpen D f J c).inv u), ?_⟩
   apply (distinctFiberProduct.toTuple (desc D f) J).isOpenEmbedding.injective
-  have hfac : (branchSummandIsoOpen D f J c).hom ≫ (branchSummandOpen D f J c).ι =
-      branchSummandToTuple D f J c := IsOpenImmersion.lift_fac _ _ _
   have hinv : (branchSummandIsoOpen D f J c).inv ≫ branchSummandToTuple D f J c =
-      (branchSummandOpen D f J c).ι := by rw [← hfac, Iso.inv_hom_id_assoc]
+      (branchSummandOpen D f J c).ι := by rw [← branchSummandIsoOpen_hom_ι, Iso.inv_hom_id_assoc]
   have hcomp : σι ≫ Sigma.desc (branchSummandToDistinct D f J) ≫
       distinctFiberProduct.toTuple (desc D f) J = branchSummandToTuple D f J c := by
     rw [← Category.assoc, Sigma.ι_comp_desc, branchSummandToDistinct_toTuple]
@@ -603,7 +607,8 @@ theorem distinctFiberProductPermIso_ne_self {σ : Equiv.Perm J} (hσ : σ ≠ 1)
     (x : distinctFiberProduct (Sigma.desc f : (∐ D) ⟶ X) J) :
     (distinctFiberProductPermIso (Sigma.desc f : (∐ D) ⟶ X) σ).hom x ≠ x := by
   intro hx
-  obtain ⟨j, hj⟩ := exists_symm_apply_ne_of_ne_one hσ
+  obtain ⟨j, hj⟩ : ∃ j, σ.symm j ≠ j :=
+    Function.ne_iff.mp (Equiv.coe_fn_injective.ne (Equiv.symm_bijective.injective.ne hσ))
   obtain ⟨c, w, hπ⟩ := exists_distinctFiberProduct_π_eq_sigmaι D f J x
   have h := congrArg (distinctFiberProduct.π (desc D f) J j) hx
   rw [← Scheme.Hom.comp_apply, distinctFiberProductPermIso_hom_π, hπ, hπ] at h

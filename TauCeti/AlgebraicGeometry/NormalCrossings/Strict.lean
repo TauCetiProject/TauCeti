@@ -114,6 +114,17 @@ theorem stratum_pair [DecidableEq C.ι] (i j : C.ι) : C.stratum {i, j} = C.comp
 theorem stratum_mono : Monotone C.stratum :=
   fun _ _ hJ ↦ biSup_mono fun _ hj ↦ hJ hj
 
+/-- The ideal of a component indexed by `J` is contained in the ideal of the stratum `J`. -/
+theorem comp_le_stratum {J : Finset C.ι} {i : C.ι} (h : i ∈ J) : C.comp i ≤ C.stratum J :=
+  le_iSup₂_of_le i h le_rfl
+
+/-- A stratum indexed by the image of an embedding is cut out by the supremum of the
+corresponding component ideals. -/
+theorem stratum_univ_map {J : Type*} [Fintype J] (c : J ↪ C.ι) :
+    C.stratum (Finset.univ.map c) = ⨆ j : J, C.comp (c j) := by
+  rw [stratum_def, ← Finset.sup_eq_iSup, Finset.sup_map, Finset.sup_eq_iSup]
+  simp
+
 /-- The support of a stratum is the intersection of the supports of its components. -/
 @[simp]
 theorem support_stratum (J : Finset C.ι) :

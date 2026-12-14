@@ -12,10 +12,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 /-!
 # Diagonals of coproducts of scheme morphisms
 
-The coproduct of separated morphisms to a common base is separated. If the component
-diagonals are open immersions, so is the diagonal of the coproduct map. Over a pair of
-summands, the diagonal restricts to the component diagonal for matching indices and to
-the empty scheme for distinct indices.
+`diagonal_sigmaDesc_mem` gives a criterion for the diagonal of a coproduct map to satisfy a
+Zariski-local property. In particular, the coproduct of separated morphisms to a common base
+is separated, and if the component diagonals are open immersions, so is the coproduct diagonal.
 -/
 
 public section
@@ -29,7 +28,9 @@ namespace TauCeti.AlgebraicGeometry
 variable {X : Scheme.{u}} {ι : Type v} [Small.{u} ι] {D : ι → Scheme.{u}}
   (f : ∀ a : ι, D a ⟶ X)
 
-private theorem diagonal_sigmaDesc_mem (P : MorphismProperty Scheme.{u})
+/-- A Zariski-local-at-target property holds for the diagonal of a coproduct map if it holds for
+the component diagonals and for every morphism from an empty scheme. -/
+theorem diagonal_sigmaDesc_mem (P : MorphismProperty Scheme.{u})
     [IsZariskiLocalAtTarget P] (hdiag : ∀ a, P (pullback.diagonal (f a)))
     (hempty : ∀ {U V : Scheme.{u}} (g : U ⟶ V) [IsEmpty U], P g) :
     P (pullback.diagonal (Sigma.desc f)) := by
@@ -38,6 +39,8 @@ private theorem diagonal_sigmaDesc_mem (P : MorphismProperty Scheme.{u})
     (Scheme.Pullback.openCoverOfLeftRight 𝒰 𝒰 (Sigma.desc f) (Sigma.desc f)) ?_
   rintro ⟨a, b⟩
   let g := Sigma.desc f
+  -- The restriction is the second projection from the pullback along the cover map for
+  -- `(a, b)`. Unfold the cover here to identify that map with `pullback.map` on the coprojections.
   change P (pullback.snd (pullback.diagonal g)
     (pullback.map (Sigma.ι D a ≫ g) (Sigma.ι D b ≫ g) g g (Sigma.ι D a)
       (Sigma.ι D b) (𝟙 X) (by simp) (by simp)))

@@ -152,6 +152,28 @@ theorem sectionTupleOptionIso_hom_fst (I : Type) [Fintype I] :
     (sectionTupleOptionIso ν I).hom ≫ pullback.fst _ ν = sectionTupleMapOfFun ν Option.some :=
   pullback.lift_fst _ _ _
 
+@[reassoc (attr := simp)]
+theorem sectionTupleOptionIso_hom_snd (I : Type) [Fintype I] :
+    (sectionTupleOptionIso ν I).hom ≫ pullback.snd _ ν = WidePullback.π _ none :=
+  pullback.lift_snd _ _ _
+
+@[reassoc (attr := simp)]
+theorem sectionTupleOptionIso_inv_base (I : Type) [Fintype I] :
+    (sectionTupleOptionIso ν I).inv ≫ WidePullback.base _ =
+      pullback.fst _ ν ≫ WidePullback.base (fun _ : I ↦ ν) :=
+  WidePullback.lift_base _ _ _ _
+
+@[reassoc (attr := simp)]
+theorem sectionTupleOptionIso_inv_π_none (I : Type) [Fintype I] :
+    (sectionTupleOptionIso ν I).inv ≫ WidePullback.π _ none = pullback.snd _ ν :=
+  WidePullback.lift_π _ _ _ _ none
+
+@[reassoc (attr := simp)]
+theorem sectionTupleOptionIso_inv_π_some (I : Type) [Fintype I] (i : I) :
+    (sectionTupleOptionIso ν I).inv ≫ WidePullback.π _ (some i) =
+      pullback.fst _ ν ≫ WidePullback.π _ i :=
+  WidePullback.lift_π _ _ _ _ (some i)
+
 private theorem sectionTupleMapOfFun_subtype_ne (P : MorphismProperty Scheme.{u})
     [P.IsMultiplicative] [P.IsStableUnderBaseChange] (hν : P ν)
     {J : Type} [Fintype J] [DecidableEq J] (j₀ : J) :
