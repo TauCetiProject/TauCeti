@@ -52,12 +52,12 @@ subgroup.
 
 ## Main results
 
-* `IsIdempotentElem.mul_mul_val_inverse_compress`,
-  `IsIdempotentElem.val_inverse_compress_mul_mul`: if `e f e` is a unit of `eAe` with inverse
+* `IsIdempotentElem.mul_mul_val_ringInverse_compress`,
+  `IsIdempotentElem.val_ringInverse_compress_mul_mul`: if `e f e` is a unit of `eAe` with inverse
   `w`, then `e f w = e` and `w f e = e`.
-* `IsIdempotentElem.mul_val_inverse_compress_mul`: if moreover `f e f` is a unit of `fAf`, then
+* `IsIdempotentElem.mul_val_ringInverse_compress_mul`: if moreover `f e f` is a unit of `fAf`, then
   `f w f = f`.
-* `IsIdempotentElem.commute_val_inverse_compress`: an element commuting with `e` and with `x`
+* `IsIdempotentElem.commute_val_ringInverse_compress`: an element commuting with `e` and with `x`
   commutes with the inverse of `e x e` in `eAe`.
 * `IsIdempotentElem.isUnit_compress_of_mul_mul_eq`: unit compressions pass along a chain
   `e`, `f`, `g` with `e f g = e g` and `g f e = g e`.
@@ -87,49 +87,49 @@ variable {A : Type*} [NonUnitalSemiring A] {e f : A}
 
 /-- If the compression `e f e` is a unit of the corner `eAe`, with inverse `w` there, then
 `e f w = e`. -/
-theorem mul_mul_val_inverse_compress (he : IsIdempotentElem e) (hu : IsUnit (he.compress f)) :
+theorem mul_mul_val_ringInverse_compress (he : IsIdempotentElem e) (hu : IsUnit (he.compress f)) :
     e * f * (Ring.inverse (he.compress f)).val = e := by
   simpa [mul_assoc] using congrArg Subtype.val (Ring.mul_inverse_cancel (he.compress f) hu)
 
 /-- If the compression `e f e` is a unit of the corner `eAe`, with inverse `w` there, then
 `w f e = e`. -/
-theorem val_inverse_compress_mul_mul (he : IsIdempotentElem e) (hu : IsUnit (he.compress f)) :
+theorem val_ringInverse_compress_mul_mul (he : IsIdempotentElem e) (hu : IsUnit (he.compress f)) :
     (Ring.inverse (he.compress f)).val * f * e = e := by
   simpa [← mul_assoc] using congrArg Subtype.val (Ring.inverse_mul_cancel (he.compress f) hu)
 
 /-- If the compressions `e f e` and `f e f` are units of the corners `eAe` and `fAf`, and `w` is
 the inverse of `e f e` in `eAe`, then `f w f = f`: the compression of `w` to `fAf` is its
 identity. -/
-theorem mul_val_inverse_compress_mul (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
+theorem mul_val_ringInverse_compress_mul (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (hef : IsUnit (he.compress f)) (hfe : IsUnit (hf.compress e)) :
     f * (Ring.inverse (he.compress f)).val * f = f :=
   calc f * (Ring.inverse (he.compress f)).val * f
     _ = f * (Ring.inverse (he.compress f)).val *
         (f * e * (Ring.inverse (hf.compress e)).val) := by
-      rw [hf.mul_mul_val_inverse_compress hfe]
+      rw [hf.mul_mul_val_ringInverse_compress hfe]
     _ = f * ((Ring.inverse (he.compress f)).val * f * e) *
         (Ring.inverse (hf.compress e)).val := by
       simp only [mul_assoc]
     _ = f * e * (Ring.inverse (hf.compress e)).val := by
-      rw [he.val_inverse_compress_mul_mul hef]
-    _ = f := hf.mul_mul_val_inverse_compress hfe
+      rw [he.val_ringInverse_compress_mul_mul hef]
+    _ = f := hf.mul_mul_val_ringInverse_compress hfe
 
 /-- If the compression `e f e` is a unit of the corner `eAe`, with inverse `w` there, then
 `(e f) (f w) = e`: right multiplication by `f w` undoes right multiplication by `e f` on `Ae`. -/
-theorem mul_mul_mul_val_inverse_compress (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
+theorem mul_mul_mul_val_ringInverse_compress (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (hu : IsUnit (he.compress f)) : e * f * (f * (Ring.inverse (he.compress f)).val) = e := by
-  rw [← mul_assoc, mul_assoc e, hf.eq, he.mul_mul_val_inverse_compress hu]
+  rw [← mul_assoc, mul_assoc e, hf.eq, he.mul_mul_val_ringInverse_compress hu]
 
 /-- If the compressions `e f e` and `f e f` are units of the corners `eAe` and `fAf`, and `w` is
 the inverse of `e f e` in `eAe`, then `(f w) (e f) = f`. -/
-theorem mul_val_inverse_compress_mul_mul (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
+theorem mul_val_ringInverse_compress_mul_mul (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
     (hef : IsUnit (he.compress f)) (hfe : IsUnit (hf.compress e)) :
     f * (Ring.inverse (he.compress f)).val * (e * f) = f := by
-  rw [← mul_assoc, mul_assoc f, he.corner_val_mul, he.mul_val_inverse_compress_mul hf hef hfe]
+  rw [← mul_assoc, mul_assoc f, he.corner_val_mul, he.mul_val_ringInverse_compress_mul hf hef hfe]
 
 /-- An element commuting with `e` and with `x` commutes with the inverse of the compression
 `e x e` in the corner `eAe`. -/
-theorem commute_val_inverse_compress (he : IsIdempotentElem e) {c x : A} (hce : Commute c e)
+theorem commute_val_ringInverse_compress (he : IsIdempotentElem e) {c x : A} (hce : Commute c e)
     (hcx : Commute c x) : Commute c (Ring.inverse (he.compress x)).val := by
   -- The compressions of `c` and `x` commute in the corner, hence so do that of `c` and the inverse.
   have hex : Commute e (he.compress x).val :=
@@ -156,8 +156,8 @@ theorem isUnit_compress_of_mul_mul_eq {g : A} (he : IsIdempotentElem e) (hf : Is
     (h₁ : e * f * g = e * g) (h₂ : g * f * e = g * e) : IsUnit (he.compress g) := by
   -- `e g e` is the image of `f g f` under the isomorphism of corners `fAf ≃+* eAe` given by
   -- `e f` and `f w`, times `e f e`.
-  have key : hf.cornerRingEquivOfMulEq he (he.mul_val_inverse_compress_mul_mul hf hef hfe)
-      (he.mul_mul_mul_val_inverse_compress hf hef) (hf.compress g) * he.compress f =
+  have key : hf.cornerRingEquivOfMulEq he (he.mul_val_ringInverse_compress_mul_mul hf hef hfe)
+      (he.mul_mul_mul_val_ringInverse_compress hf hef) (hf.compress g) * he.compress f =
         he.compress g :=
     Subtype.ext <| by
       rw [Corner.val_mul, val_cornerRingEquivOfMulEq_apply, val_compress, val_compress,
@@ -166,7 +166,7 @@ theorem isUnit_compress_of_mul_mul_eq {g : A} (he : IsIdempotentElem e) (hf : Is
         _ = e * f * (f * g * f) * (f * ((Ring.inverse (he.compress f)).val * e * f * e)) := by
           simp only [mul_assoc]
         _ = e * f * (f * g * f) * (f * e) := by
-          rw [he.corner_val_mul, he.val_inverse_compress_mul_mul hef]
+          rw [he.corner_val_mul, he.val_ringInverse_compress_mul_mul hef]
         _ = e * (f * f) * g * (f * f) * e := by simp only [mul_assoc]
         _ = e * f * g * f * e := by rw [hf.eq]
         _ = e * (g * f * e) := by rw [h₁]; simp only [mul_assoc]
@@ -189,7 +189,8 @@ noncomputable def spanSingletonLinearEquivOfIsUnitCompress (he : IsIdempotentEle
     (Ideal.span {e} : Ideal A) ≃ₗ[A] (Ideal.span {f} : Ideal A) :=
   he.spanSingletonLinearEquivOfMulEq hf (a := e * f)
     (b := f * (Ring.inverse (he.compress f)).val)
-    (he.mul_mul_mul_val_inverse_compress hf hef) (he.mul_val_inverse_compress_mul_mul hf hef hfe)
+    (he.mul_mul_mul_val_ringInverse_compress hf hef)
+    (he.mul_val_ringInverse_compress_mul_mul hf hef hfe)
 
 @[simp]
 theorem coe_spanSingletonLinearEquivOfIsUnitCompress_apply (he : IsIdempotentElem e)
