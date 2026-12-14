@@ -256,13 +256,13 @@ theorem restrict_native_conditions_iff {ι κ : Type*}
     (hF : ∀ τ, F τ ∈ centralEigenspace ρ z ε)
     (cuspTransform : κ → ℍ → V)
     (hCusp : ∀ c τ, cuspTransform c τ ∈ centralEigenspace ρ z ε) :
-    (ComponentwiseHolomorphic (fun i v ↦ coord i v.1)
+    (ComponentwiseHolomorphic (fun i v ↦ coord i v.val)
         (restrictToCentralEigenspace F hF) ∧
-      AllCuspExponentialBounds (fun i v ↦ coord i v.1)
+      AllCuspExponentialBounds (fun i v ↦ coord i v.val)
         (fun c ↦ restrictToCentralEigenspace (cuspTransform c) (hCusp c)) ∧
-      AllCuspBounded (fun i v ↦ coord i v.1)
+      AllCuspBounded (fun i v ↦ coord i v.val)
         (fun c ↦ restrictToCentralEigenspace (cuspTransform c) (hCusp c)) ∧
-      AllCuspVanishing (fun i v ↦ coord i v.1)
+      AllCuspVanishing (fun i v ↦ coord i v.val)
         (fun c ↦ restrictToCentralEigenspace (cuspTransform c) (hCusp c))) ↔
       (ComponentwiseHolomorphic coord F ∧
         AllCuspExponentialBounds coord cuspTransform ∧
@@ -284,11 +284,6 @@ theorem scalar_slash_invariant_iff_covariance (k : ℤ) (f : ℍ → ℂ)
   simpa [sl2AutomorphyFactor] using ModularForm.slash_action_eq'_iff k f γ τ
 
 @[simp]
-theorem sl2_neg_one_smul (τ : ℍ) : (-1 : SL(2, ℤ)) • τ = τ := by
-  ext
-  simp
-
-@[simp]
 theorem sl2AutomorphyFactor_neg_one (k : ℤ) (τ : ℍ) :
     sl2AutomorphyFactor k (-1 : SL(2, ℤ)) τ = weightSign k := by
   simp [sl2AutomorphyFactor, weightSign]
@@ -300,7 +295,8 @@ theorem value_mem_sl2_centralEigenspace (k : ℤ)
     (hF : IsCovariant ρ (sl2AutomorphyFactor k) F) (τ : ℍ) :
     F τ ∈ centralEigenspace ρ (-1 : SL(2, ℤ)) (weightSign k) := by
   exact value_mem_centralEigenspace (weightSign_mul_self k) hF
-    sl2_neg_one_smul (sl2AutomorphyFactor_neg_one k) τ
+    (fun x ↦ by simp only [ModularGroup.SL_neg_smul, one_smul])
+    (sl2AutomorphyFactor_neg_one k) τ
 
 omit [MulAction G X] in
 /-- The complementary, wrong-parity projection of an actual form vanishes pointwise. -/
@@ -344,15 +340,19 @@ theorem valueSpan_le_centralEigenspace {ρ : Representation ℂ G V} {z : G} {ε
 
 /-- The value span of a covariant function is invariant under the representation. -/
 theorem valueSpan_stable {ρ : Representation ℂ G V} {factor : G → X → ℂ}
-    {F : X → V} (hF : IsCovariant ρ factor F) (hfactor : ∀ g x, factor g x ≠ 0)
-    (g : G) : Submodule.span ℂ (Set.range F) ≤
+    {F : X → V} (hF : IsCovariant ρ factor F) (g : G) : Submodule.span ℂ (Set.range F) ≤
       Submodule.comap (ρ g) (Submodule.span ℂ (Set.range F)) := by
   intro v hv
   refine Submodule.span_induction ?_ (by simp) ?_ ?_ hv
   · rintro _ ⟨x, rfl⟩
-    have ht := hF g x
-    have heq : ρ g (F x) = (factor g x)⁻¹ • F (g • x) := by
-      rw [ht, smul_smul, inv_mul_cancel₀ (hfactor g x), one_smul]
+    have ht := hF g⁻¹ (g • x)
+    have heq : ρ g (F x) = factor g⁻¹ (g • x) • F (g • x) := by
+      have ht' := congrArg (ρ g) ht
+      have hcancel : ρ g (ρ g⁻¹ (F (g • x))) = F (g • x) := by
+        change ((ρ g) * (ρ g⁻¹)) (F (g • x)) = F (g • x)
+        rw [← ρ.map_mul, mul_inv_cancel, ρ.map_one]
+        simp
+      simpa only [inv_smul_smul, LinearMap.map_smul, hcancel] using ht'
     change ρ g (F x) ∈ Submodule.span ℂ (Set.range F)
     rw [heq]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨g • x, rfl⟩)
