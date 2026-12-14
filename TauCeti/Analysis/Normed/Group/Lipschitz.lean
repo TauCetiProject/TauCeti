@@ -29,6 +29,8 @@ converges.
 * `LipschitzOnWith.norm_le_norm_zero_add_mul`: a map `K`-Lipschitz on a set containing `0` is
   bounded there by `‖f 0‖ + K ‖z‖`; `LipschitzOnWith.norm_le_norm_zero_add_mul_of_mem_closedBall`
   is the bound `‖f 0‖ + K r` on the closed ball of radius `r`.
+* `LipschitzOnWith.exists_closedBall_subset_and_norm_lt`: a map Lipschitz on a closed ball around
+  `0` with `‖f 0‖ < ε` stays below `ε` on a smaller closed ball.
 * `TauCeti.lipschitzWith_sqrt_one_add_norm_sq`: `x ↦ √(1 + ‖x‖²)` is `1`-Lipschitz.
 * `TauCeti.continuous_inv_sqrt_one_add_norm_sq`: `x ↦ (√(1 + ‖x‖²))⁻¹` is continuous.
 * `TauCeti.norm_le_sqrt_one_add_norm_sq`: `‖x‖ ≤ √(1 + ‖x‖²)`.
@@ -107,6 +109,18 @@ theorem _root_.LipschitzOnWith.norm_le_norm_zero_add_mul_of_mem_closedBall {E F 
     ‖f z‖ ≤ ‖f 0‖ + K * r :=
   (hf.norm_le_norm_zero_add_mul (Metric.mem_closedBall_self (dist_nonneg.trans hz)) hz).trans
     (by gcongr; exact mem_closedBall_zero_iff.1 hz)
+
+/-- Shrinking the ball of a Lipschitz map keeps its values small: if `g` is `K`-Lipschitz on the
+closed ball of radius `δ₀ > 0` around `0` and `‖g 0‖ < ε`, then the closed ball of some radius
+`δ > 0` lies in the first ball and `‖g v‖ < ε` on it. -/
+theorem _root_.LipschitzOnWith.exists_closedBall_subset_and_norm_lt {E F : Type*}
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {K : ℝ≥0} {g : E → F} {δ₀ ε : ℝ}
+    (hg : LipschitzOnWith K g (Metric.closedBall 0 δ₀)) (hδ₀ : 0 < δ₀) (hg₀ : ‖g 0‖ < ε) :
+    ∃ δ > 0, Metric.closedBall (0 : E) δ ⊆ Metric.closedBall 0 δ₀ ∩ {v | ‖g v‖ < ε} :=
+  Metric.nhds_basis_closedBall.mem_iff.1
+    (inter_mem (Metric.closedBall_mem_nhds 0 hδ₀)
+      (((hg.continuousOn.continuousAt (Metric.closedBall_mem_nhds 0 hδ₀)).norm).eventually_lt
+        continuousAt_const hg₀))
 
 /-- The function `x ↦ √(1 + ‖x‖²)` on a seminormed group is `1`-Lipschitz. -/
 theorem lipschitzWith_sqrt_one_add_norm_sq {E : Type*} [SeminormedAddGroup E] :

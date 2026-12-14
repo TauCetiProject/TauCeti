@@ -168,16 +168,16 @@ theorem exists_lipschitzOnWith_graph_of_hasStrictFDerivAt [CompleteSpace G]
 
 /-- **A disc transverse to the unstable plane contains a graph over the contracting factor.** Let
 `χ` be a disc in the split model through a point `(0, y₀)` of the unstable plane, strictly
-differentiable at `0` with the derivative of its contracting component the identity. Near
-`(0, y₀)` the disc contains a Lipschitz graph `u ↦ (u, k u)` over a closed ball of the contracting
-factor, with `k 0 = y₀`, each point of which is `χ z` for some `z` in a prescribed neighbourhood
-`V` of `0`. For `y₀ = 0` this is the existence half of
+differentiable at `0` with the derivative of its contracting component invertible. Near `(0, y₀)`
+the disc contains a Lipschitz graph `u ↦ (u, k u)` over a closed ball of the contracting factor,
+with `k 0 = y₀`, each point of which is `χ z` for some `z` in a prescribed neighbourhood `V` of
+`0`. For `y₀ = 0` this is the existence half of
 `TauCeti.exists_lipschitzOnWith_graph_of_hasStrictFDerivAt`. -/
-theorem exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt [CompleteSpace Eₛ]
-    {χ : Eₛ → WithLp 2 (Eₛ × Eᵤ)}
-    {χ' : Eₛ →L[ℝ] WithLp 2 (Eₛ × Eᵤ)} (hχ : HasStrictFDerivAt χ χ' 0)
-    (hχ' : WithLp.fstL 2 ℝ Eₛ Eᵤ ∘L χ' = ContinuousLinearMap.id ℝ Eₛ) (hχ₀ : (χ 0).fst = 0)
-    {V : Set Eₛ} (hV : V ∈ 𝓝 0) :
+theorem exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt [CompleteSpace G]
+    {χ : G → WithLp 2 (Eₛ × Eᵤ)}
+    {χ' : G →L[ℝ] WithLp 2 (Eₛ × Eᵤ)} (hχ : HasStrictFDerivAt χ χ' 0)
+    (hχ' : (WithLp.fstL 2 ℝ Eₛ Eᵤ ∘L χ').IsInvertible) (hχ₀ : (χ 0).fst = 0)
+    {V : Set G} (hV : V ∈ 𝓝 0) :
     ∃ η > 0, ∃ (K : ℝ≥0) (k : Eₛ → Eᵤ), LipschitzOnWith K k (closedBall 0 η) ∧
       k 0 = (χ 0).snd ∧ ∀ u ∈ closedBall 0 η, ∃ z ∈ V, χ z = WithLp.toLp 2 (u, k u) := by
   -- Move `(0, y₀)` to the centre.
@@ -186,8 +186,7 @@ theorem exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt [CompleteSpace E�
   have hχc₀ : χ 0 - c = 0 :=
     WithLp.ofLp_injective 2 (Prod.ext (by simp [c, hχ₀]) (by simp [c]))
   obtain ⟨η, hη, K, k, hk, hk₀, hpts, -⟩ :=
-    exists_lipschitzOnWith_graph_of_hasStrictFDerivAt hχc (by rw [hχ']; exact ⟨.refl ℝ _, rfl⟩)
-      hχc₀ hV
+    exists_lipschitzOnWith_graph_of_hasStrictFDerivAt hχc hχ' hχc₀ hV
   refine ⟨η, hη, K, fun u ↦ (χ 0).snd + k u, fun u hu w hw ↦ ?_, by simp [hk₀], fun u hu ↦ ?_⟩
   · simpa only [edist_add_left] using hk hu hw
   obtain ⟨z, hz, hzu⟩ := hpts u hu
@@ -199,24 +198,24 @@ theorem exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt [CompleteSpace E�
 
 /-- **A disc transverse to the stable plane contains a graph over the expanding factor.** Let `ψ`
 be a disc in the split model through a point `(x₀, 0)` of the stable plane, strictly
-differentiable at `0` with the derivative of its expanding component the identity. Near `(x₀, 0)`
+differentiable at `0` with the derivative of its expanding component invertible. Near `(x₀, 0)`
 the disc contains a Lipschitz graph `v ↦ (g v, v)` over a closed ball of the expanding factor,
 with `g 0 = x₀`, each point of which is `ψ z` for some `z` in a prescribed neighbourhood `V` of
 `0`. This is `TauCeti.exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt` with the two factors
 exchanged. -/
-theorem exists_lipschitzOnWith_graph_snd_of_hasStrictFDerivAt [CompleteSpace Eᵤ]
-    {ψ : Eᵤ → WithLp 2 (Eₛ × Eᵤ)}
-    {ψ' : Eᵤ →L[ℝ] WithLp 2 (Eₛ × Eᵤ)} (hψ : HasStrictFDerivAt ψ ψ' 0)
-    (hψ' : WithLp.sndL 2 ℝ Eₛ Eᵤ ∘L ψ' = ContinuousLinearMap.id ℝ Eᵤ) (hψ₀ : (ψ 0).snd = 0)
-    {V : Set Eᵤ} (hV : V ∈ 𝓝 0) :
+theorem exists_lipschitzOnWith_graph_snd_of_hasStrictFDerivAt [CompleteSpace G]
+    {ψ : G → WithLp 2 (Eₛ × Eᵤ)}
+    {ψ' : G →L[ℝ] WithLp 2 (Eₛ × Eᵤ)} (hψ : HasStrictFDerivAt ψ ψ' 0)
+    (hψ' : (WithLp.sndL 2 ℝ Eₛ Eᵤ ∘L ψ').IsInvertible) (hψ₀ : (ψ 0).snd = 0)
+    {V : Set G} (hV : V ∈ 𝓝 0) :
     ∃ δ > 0, ∃ (K : ℝ≥0) (g : Eᵤ → Eₛ), LipschitzOnWith K g (closedBall 0 δ) ∧
       g 0 = (ψ 0).fst ∧ ∀ v ∈ closedBall 0 δ, ∃ z ∈ V, ψ z = WithLp.toLp 2 (g v, v) := by
   set e := (LinearIsometryEquiv.withLpProdComm 2 ℝ Eₛ Eᵤ).toContinuousLinearEquiv
-  have he' : WithLp.fstL 2 ℝ Eᵤ Eₛ ∘L ((e : _ →L[ℝ] _) ∘L ψ') = ContinuousLinearMap.id ℝ Eᵤ := by
-    rw [← hψ']
+  have he' : WithLp.fstL 2 ℝ Eᵤ Eₛ ∘L ((e : _ →L[ℝ] _) ∘L ψ') = WithLp.sndL 2 ℝ Eₛ Eᵤ ∘L ψ' := by
     ext v; simp [e]
   obtain ⟨δ, hδ, K, g, hg, hg₀, hpts⟩ :=
-    exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt (e.hasStrictFDerivAt.comp 0 hψ) he'
+    exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt (e.hasStrictFDerivAt.comp 0 hψ)
+      (he' ▸ hψ')
       (by simpa [e] using hψ₀) hV
   refine ⟨δ, hδ, K, g, hg, by simpa [e] using hg₀, fun v hv ↦ ?_⟩
   obtain ⟨z, hz, hzv⟩ := hpts v hv

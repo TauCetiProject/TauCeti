@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Gluing.TransverseDisc
 public import TauCeti.Geometry.Manifold.Morse.Stable.Gluing
 public import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 import TauCeti.Analysis.Calculus.Morse.Gluing.Centre
+import TauCeti.Analysis.Normed.Group.Lipschitz
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.PullbackGroupoid
@@ -641,18 +642,6 @@ private theorem exists_lipschitzOnWith_entranceFace_graph (hX : IsAdaptedPseudoG
   rw [hΦΨ, hzflow] at hentry
   exact ⟨_, ⟨hzS, hzN₁⟩, _, hentry⟩
 
-/-- Shrinking the ball of a Lipschitz graph keeps the graph in a box: if `g` is Lipschitz on the
-closed ball of radius `δ₀ > 0` and `‖g 0‖ < ε`, then the closed ball of some radius `δ > 0` lies
-in the first ball and `‖g v‖ < ε` on it. -/
-private theorem exists_closedBall_subset_and_norm_lt {F G : Type*} [SeminormedAddCommGroup F]
-    [SeminormedAddCommGroup G] {K : NNReal} {g : F → G} {δ₀ ε : ℝ} (hδ₀ : 0 < δ₀)
-    (hg : LipschitzOnWith K g (Metric.closedBall 0 δ₀)) (hg₀ : ‖g 0‖ < ε) :
-    ∃ δ > 0, Metric.closedBall (0 : F) δ ⊆ Metric.closedBall 0 δ₀ ∩ {v | ‖g v‖ < ε} :=
-  Metric.nhds_basis_closedBall.mem_iff.1
-    (inter_mem (Metric.closedBall_mem_nhds 0 hδ₀)
-      (((hg.continuousOn.continuousAt (Metric.closedBall_mem_nhds 0 hδ₀)).norm).eventually_lt
-        continuousAt_const hg₀))
-
 /-- **A set transverse to the stable manifold contains a Lipschitz graph near a point of the
 stable plane.** Let `φ` be a Morse chart at `q` on whose cube of radius `ρ` the stable set of `q`
 is the plane where the expanding split coordinate `v` vanishes, and let `A₁` be a set through a
@@ -685,10 +674,11 @@ theorem exists_graph_snd_of_isSliceChart (hX : IsAdaptedPseudoGradient f X) {q :
       (φ.eventually_iff_of_norm_lt (P := fun w ↦ (φ.splitCoord (φ.coord w)).snd = 0) hloc ha₁φ
         (ha₁ε.trans hερ)) hφ' hA₁ ha₁φ ha₁φ' ha₁A₁ ha₁s htr
   obtain ⟨δ₀, hδ₀, K, g, hg, hg₀, hgpts⟩ :=
-    exists_lipschitzOnWith_graph_snd_of_hasStrictFDerivAt hψ hψ' (by rw [hψ₀]; exact ha₁Φ) hψs
+    exists_lipschitzOnWith_graph_snd_of_hasStrictFDerivAt hψ
+      (by rw [hψ']; exact ⟨.refl ℝ _, rfl⟩) (by rw [hψ₀]; exact ha₁Φ) hψs
   rw [hψ₀] at hg₀
   -- Shrink the ball so that the contracting coordinate stays below `ε`.
-  obtain ⟨δ, hδ, hδs⟩ := exists_closedBall_subset_and_norm_lt hδ₀ hg (by
+  obtain ⟨δ, hδ, hδs⟩ := hg.exists_closedBall_subset_and_norm_lt hδ₀ (by
     rw [hg₀]
     exact (le_max_left _ _).trans_lt ((φ.max_norm_fst_norm_snd_splitCoord _).trans_lt ha₁ε))
   refine ⟨δ, hδ, K, g, hg.mono fun v hv ↦ (hδs hv).1,
@@ -730,10 +720,11 @@ theorem exists_graph_fst_of_isSliceChart (hX : IsAdaptedPseudoGradient f X) {q :
       (φ.eventually_iff_of_norm_lt (P := fun w ↦ (φ.splitCoord (φ.coord w)).fst = 0) hloc hb₁φ
         (hb₁ε.trans hερ)) hφ' hZ₁ hb₁φ hb₁φ' hb₁Z₁ hb₁u htr
   obtain ⟨η₀, hη₀, K, k, hk, hk₀, hkpts⟩ :=
-    exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt hχ hχ' (by rw [hχ₀]; exact hb₁Φ) hχs
+    exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt hχ
+      (by rw [hχ']; exact ⟨.refl ℝ _, rfl⟩) (by rw [hχ₀]; exact hb₁Φ) hχs
   rw [hχ₀] at hk₀
   -- Shrink the ball so that the expanding coordinate stays below `ε`.
-  obtain ⟨η, hη, hηs⟩ := exists_closedBall_subset_and_norm_lt hη₀ hk (by
+  obtain ⟨η, hη, hηs⟩ := hk.exists_closedBall_subset_and_norm_lt hη₀ (by
     rw [hk₀]
     exact (le_max_right _ _).trans_lt ((φ.max_norm_fst_norm_snd_splitCoord _).trans_lt hb₁ε))
   refine ⟨η, hη, K, k, hk.mono fun u hu ↦ (hηs hu).1,

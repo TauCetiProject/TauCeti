@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Calculus.Morse.Gluing.FixedTime
 
 /-!
@@ -265,12 +266,10 @@ private theorem splitCoord_eq_splitQuadraticFlow_of_flow_eq (hX : IsAdaptedPseud
 
 /-- In dimension `n`, there is a radius `0 < r ≤ ε` with `n r² < ε²`. -/
 private theorem exists_pos_le_mul_sq_lt {ε : ℝ} (hε : 0 < ε) (n : ℕ) :
-    ∃ r > 0, r ≤ ε ∧ (n : ℝ) * r ^ 2 < ε ^ 2 := by
-  refine ⟨ε / (n + 1), by positivity,
-    div_le_self hε.le (le_add_of_nonneg_left (Nat.cast_nonneg n)), ?_⟩
-  rw [div_pow, mul_div_assoc', div_lt_iff₀ (by positivity)]
-  nlinarith [sq_nonneg ε, mul_pos (mul_pos hε hε) (by positivity : (0 : ℝ) < n + 1),
-    (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+    ∃ r > 0, r ≤ ε ∧ (n : ℝ) * r ^ 2 < ε ^ 2 :=
+  ⟨ε / (n + 1), by positivity, div_le_self hε.le (le_add_of_nonneg_left (Nat.cast_nonneg n)),
+    mul_sq_lt_sq_of_mul_add_one_le (Nat.cast_nonneg n) (by positivity) hε
+      (div_mul_cancel₀ ε (by positivity)).le⟩
 
 /-- **The glued orbits are unique.** In the setting of
 `exists_tendsto_eventually_flow_mem_of_isSliceChart`, suppose also that `A` and `Z` have the
