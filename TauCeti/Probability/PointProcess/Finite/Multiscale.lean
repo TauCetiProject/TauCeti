@@ -9,7 +9,8 @@ public import TauCeti.Probability.PointProcess.Finite.Stability
 public import Mathlib.Topology.MetricSpace.Defs
 public import Mathlib.Topology.UniformSpace.Cauchy
 import Mathlib.Data.Finset.Powerset
-import Mathlib.Topology.MetricSpace.Bounded
+import Mathlib.Topology.MetricSpace.CoveringNumbers
+import TauCeti.Probability.PointProcess.Finite.Strauss.Basic
 
 /-!
 # Multiscale processes
@@ -21,8 +22,8 @@ The *multiscale function* with activity `β`, interaction parameters `γ₀, …
 
 on the finite subsets `x` of a space with a distance, where `n(x)` is the number of points of `x`
 and `sᵢ(x)` the number of pairs of points of `x` at a distance in `(Rᵢ, Rᵢ₊₁]`; here `β, γᵢ ≥ 0`
-and `0 ^ 0 = 1`. With one interaction parameter it is the Strauss function, and `γ₀ = 0` makes
-the pairs closer than `R₁` forbidden (a hard core).
+and `0 ^ 0 = 1`. In a metric space with `R₀ ≤ 0`, one interaction parameter gives the Strauss
+function, and `γ₀ = 0` forbids pairs at distance at most `R₁` (a hard core).
 
 Adding a point to a configuration does not decrease any pair count and increases it by at most
 the number of points, so the multiscale function is locally stable with bound `β` when every
@@ -53,6 +54,10 @@ gives such a bound `n₀`.
   `γ₀ = 0`, `R₀ ≤ 0 < R₁` and the window `W` is totally bounded, the configurations in `W` where
   the multiscale function is nonzero have a bounded number of points `n₀`.
 * `TauCeti.Probability.multiscale_isLocallyStable`: the two cases of local stability together.
+
+The insertion formulas adapt `TauCeti.Probability.closePairs_insert` and
+`TauCeti.Probability.straussDensity_insert` from `Finite/Strauss/Basic.lean`. The pair count
+proof applies the Strauss insertion formula at two radii.
 
 ## References
 
@@ -144,6 +149,14 @@ theorem multiscaleDensity_singleton (β : ℝ≥0) (γ : Fin (k + 1) → ℝ≥0
     (ξ : S) : multiscaleDensity β γ R {ξ} = β := by
   simp [multiscaleDensity_def]
 
+/-- The multiscale function is nonzero exactly when a nonempty configuration has nonzero
+activity and every interval with zero interaction parameter contains no pair distance. -/
+theorem multiscaleDensity_ne_zero_iff :
+    multiscaleDensity β γ R x ≠ 0 ↔ (β ≠ 0 ∨ x = ∅) ∧
+      ∀ i, γ i ≠ 0 ∨ pairsIn (R i.castSucc) (R i.succ) x = 0 := by
+  simp only [multiscaleDensity_def, mul_ne_zero_iff, prod_ne_zero_iff, mem_univ, forall_const,
+    ne_eq, pow_eq_zero_iff', card_eq_zero, not_and_or, not_not]
+
 /-- **Local stability, inhibition**: if every `γᵢ ≤ 1`, the multiscale function is locally stable
 with the constant bound `β`, on every window. -/
 theorem isLocallyStable_multiscaleDensity [DecidableEq S] (W : Set S) (β : ℝ≥0)
@@ -210,52 +223,53 @@ section PseudoMetric
 variable {S : Type*} [PseudoMetricSpace S] {a b : ℝ} {x : Finset S} {ξ : S}
 variable {k : ℕ} {γ : Fin (k + 1) → ℝ≥0} {R : Fin (k + 2) → ℝ}
 
-/-- A two-point set `{u, v}` with `u ≠ v` has its points at a distance in `(a, b]`, in both
-orders, exactly when `a < dist u v ≤ b`. -/
-private theorem pairwise_pair_iff [DecidableEq S] {u v : S} (huv : u ≠ v) :
-    (((({u, v} : Finset S)) : Set S).Pairwise fun w w' ↦ a < dist w w' ∧ dist w w' ≤ b) ↔
-      a < dist u v ∧ dist u v ≤ b := by
-  rw [coe_pair, Set.pairwise_pair]
-  exact ⟨fun h ↦ (h huv).1, fun h _ ↦ ⟨h, by rwa [dist_comm]⟩⟩
+-- Split the pairs within b at radius a, clipping the lower radius when b < a.
+private theorem closePairs_min_add_pairsIn (a b : ℝ) (x : Finset S) :
+    closePairs (min a b) x + pairsIn a b x = closePairs b x := by
+  classical
+  let P (r : ℝ) (y : Finset S) := IsClique (fun u v ↦ dist u v ≤ r) y
+  have hp (r : ℝ) (u v : S) : P r {u, v} ↔ dist u v ≤ r := by
+    simp only [P, isClique_insert, isClique_singleton, mem_singleton, forall_eq,
+      dist_self, dist_comm v u]
+    grind [dist_nonneg]
+  rw [closePairs_def, pairsIn_def, closePairs_def]
+  refine Eq.trans ?_ (card_filter_add_card_filter_not (s := (x.powersetCard 2).filter (P b)) (P a))
+  simp only [filter_filter]
+  congr 2
+  · apply filter_congr
+    intro y hy
+    obtain ⟨u, v, -, rfl⟩ := card_eq_two.1 (mem_powersetCard.1 hy).2
+    exact (hp _ u v).trans (by rw [le_min_iff, hp, hp, and_comm])
+  · apply filter_congr
+    intro y hy
+    obtain ⟨u, v, huv, rfl⟩ := card_eq_two.1 (mem_powersetCard.1 hy).2
+    rw [coe_pair, Set.pairwise_pair, hp, hp]
+    simp [huv, dist_comm v u, and_comm]
+
+/-- Adding a point `ξ ∉ x` to a configuration adds one pair at a distance in `(a, b]` for every
+point of `x` at a distance in `(a, b]` from `ξ`. -/
+theorem pairsIn_insert [DecidableEq S] (a b : ℝ) (hξ : ξ ∉ x) :
+    pairsIn a b (insert ξ x) = pairsIn a b x + #{η ∈ x | a < dist ξ η ∧ dist ξ η ≤ b} := by
+  have h := closePairs_min_add_pairsIn a b (insert ξ x)
+  rw [closePairs_insert _ hξ, closePairs_insert _ hξ, ← closePairs_min_add_pairsIn a b x] at h
+  have split := card_filter_add_card_filter_not (s := x.filter fun η ↦ dist ξ η ≤ b)
+    (fun η ↦ dist ξ η ≤ a)
+  simp only [filter_filter, not_le, ← le_min_iff, and_comm] at split ⊢
+  omega
 
 /-- A configuration has no pair at a distance in `(a, b]` exactly when the distance of any two
 distinct points lies outside `(a, b]`. -/
 theorem pairsIn_eq_zero_iff :
     pairsIn a b x = 0 ↔ (x : Set S).Pairwise fun u v ↦ ¬(a < dist u v ∧ dist u v ≤ b) := by
   classical
-  rw [pairsIn_def, card_eq_zero, filter_eq_empty_iff]
-  refine ⟨fun h u hu v hv huv hd ↦ ?_, fun h y hy hd ↦ ?_⟩
-  · exact h (mem_powersetCard.2 ⟨insert_subset hu (singleton_subset_iff.2 hv), card_pair huv⟩)
-      ((pairwise_pair_iff huv).2 hd)
-  · obtain ⟨hyx, hy2⟩ := mem_powersetCard.1 hy
-    obtain ⟨u, v, huv, rfl⟩ := card_eq_two.1 hy2
-    exact h (hyx (by simp)) (hyx (by simp)) huv ((pairwise_pair_iff huv).1 hd)
-
-/-- Adding a point `ξ ∉ x` to a configuration adds one pair at a distance in `(a, b]` for every
-point of `x` at a distance in `(a, b]` from `ξ`. -/
-theorem pairsIn_insert [DecidableEq S] (a b : ℝ) (hξ : ξ ∉ x) :
-    pairsIn a b (insert ξ x) = pairsIn a b x + #{η ∈ x | a < dist ξ η ∧ dist ξ η ≤ b} := by
-  classical
-  rw [pairsIn_def, pairsIn_def, powersetCard_succ_insert hξ, filter_union,
-    card_union_of_disjoint]
-  · congr 1
-    refine (card_bij (fun η _ ↦ {ξ, η}) (fun η hη ↦ ?_) (fun η hη η' hη' h ↦ ?_)
-      fun y hy ↦ ?_).symm
-    · have hne : ξ ≠ η := fun h ↦ hξ (h ▸ (mem_filter.1 hη).1)
-      rw [mem_filter] at hη ⊢
-      exact ⟨mem_image.2 ⟨{η}, by simpa using hη.1, rfl⟩, (pairwise_pair_iff hne).2 hη.2⟩
-    · have hne : η ≠ ξ := fun h ↦ hξ (h ▸ (mem_filter.1 hη).1)
-      have : η ∈ ({ξ, η'} : Finset S) := h ▸ by simp
-      simpa [hne] using this
-    · obtain ⟨hy, hd⟩ := mem_filter.1 hy
-      obtain ⟨z, hz, rfl⟩ := mem_image.1 hy
-      obtain ⟨hzx, hz1⟩ := mem_powersetCard.1 hz
-      obtain ⟨η, rfl⟩ := card_eq_one.1 hz1
-      have hne : ξ ≠ η := fun h ↦ hξ (h ▸ hzx (mem_singleton_self η))
-      exact ⟨η, mem_filter.2 ⟨hzx (mem_singleton_self η), (pairwise_pair_iff hne).1 hd⟩, rfl⟩
-  · refine disjoint_filter_filter (disjoint_left.2 fun y hy hy' ↦ ?_)
-    obtain ⟨z, -, rfl⟩ := mem_image.1 hy'
-    exact hξ ((mem_powersetCard.1 hy).1 (mem_insert_self ξ z))
+  have : Std.Symm (α := S) (fun u v ↦ ¬(a < dist u v ∧ dist u v ≤ b)) :=
+    ⟨fun u v h ↦ by rwa [dist_comm]⟩
+  induction x using Finset.induction_on with
+  | empty => simp
+  | @insert ξ x hξ ih =>
+    rw [pairsIn_insert a b hξ, Nat.add_eq_zero_iff, card_eq_zero, filter_eq_empty_iff,
+      coe_insert, Set.pairwise_insert_of_symm_of_notMem (by simpa using hξ)]
+    exact and_congr ih Iff.rfl
 
 /-- Adding a point `ξ ∉ x` multiplies the multiscale function by
 `β * ∏ᵢ γᵢ ^ #{η ∈ x | Rᵢ < dist ξ η ≤ Rᵢ₊₁}`. -/
@@ -284,32 +298,24 @@ number of points of such configurations. -/
 theorem exists_card_le_of_multiscaleDensity_ne_zero {W : Set S}
     (hW : TotallyBounded W) (hγ0 : γ 0 = 0) (hR0 : R 0 ≤ 0) (hR1 : 0 < R 1) :
     ∃ n₀ : ℕ, ∀ x : Finset S, (x : Set S) ⊆ W → multiscaleDensity β γ R x ≠ 0 → #x ≤ n₀ := by
-  classical
-  obtain ⟨t, ht, hWt⟩ := Metric.totallyBounded_iff.1 hW (R 1 / 2) (by positivity)
+  let ε : ℝ≥0 := ⟨R 1 / 2, by positivity⟩
+  have hε : 0 < ε := show 0 < R 1 / 2 by positivity
+  obtain ⟨t, -, ht, hcover⟩ := Metric.exists_finite_isCover_of_totallyBounded
+    (ε := ε) (by positivity) hW
   refine ⟨#ht.toFinset, fun x hxW hx ↦ ?_⟩
-  -- The pairs closer than `R₁` are forbidden.
-  have hsep : (x : Set S).Pairwise fun u v ↦ R 1 < dist u v := by
-    have h0 : pairsIn (R 0) (R 1) x = 0 := by
-      rw [multiscaleDensity_def, mul_ne_zero_iff, prod_ne_zero_iff] at hx
-      have := hx.2 0 (mem_univ 0)
-      simp only [hγ0, Fin.castSucc_zero, Fin.succ_zero_eq_one, ne_eq, pow_eq_zero_iff',
-        true_and, not_not] at this
-      exact this
+  have h0 : pairsIn (R 0) (R 1) x = 0 := by
+    simpa [hγ0] using (multiscaleDensity_ne_zero_iff.1 hx).2 0
+  have hsep : Metric.IsSeparated (↑(2 * ε : ℝ≥0)) (x : Set S) := by
     intro u hu v hv huv
     have h := pairsIn_eq_zero_iff.1 h0 hu hv huv
-    exact lt_of_not_ge fun hle ↦ h ⟨hR0.trans_lt (dist_pos.2 huv), hle⟩
-  -- Each point lies in a ball of radius `R₁ / 2` around a point of `t`, at most one per ball.
-  choose c hct hcb using fun u : x ↦ Set.mem_iUnion₂.1 (hWt (hxW u.property))
-  rw [← card_attach]
-  refine card_le_card_of_injOn c (fun u _ ↦ ht.mem_toFinset.2 (hct u)) fun u _ v _ huv ↦ ?_
-  by_contra hne
-  have hlt : dist (u : S) v < R 1 := by
-    calc dist (u : S) v ≤ dist (u : S) (c u) + dist (v : S) (c v) := by
-          rw [huv]
-          exact dist_triangle_right _ _ _
-      _ < R 1 / 2 + R 1 / 2 := add_lt_add (hcb u) (hcb v)
-      _ = R 1 := add_halves _
-  exact (hsep u.property v.property (Subtype.coe_injective.ne hne)).not_gt hlt
+    have hd : R 1 < dist u v := lt_of_not_ge fun hle ↦ h ⟨hR0.trans_lt (dist_pos.2 huv), hle⟩
+    rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe]
+    rw [two_mul, NNReal.coe_add, coe_nnDist]
+    exact (add_halves (R 1)).trans_lt hd
+  have bound := (hsep.encard_le_packingNumber hxW).trans
+    ((Metric.packingNumber_two_mul_le_externalCoveringNumber ε W).trans
+      hcover.externalCoveringNumber_le_encard)
+  simpa [ht.encard_eq_coe_toFinset_card] using bound
 
 /-- **Local stability of the multiscale function**: if every `γᵢ ≤ 1`, it is locally stable with
 the constant bound `β`; if `γ₀ = 0`, `0 = R₀ < R₁ < ⋯` and the window `W` has compact closure,
