@@ -24,7 +24,9 @@ semiring, a surjection from a projective module with local endomorphism ring ont
 is a projective cover (`TauCeti.isProjectiveCover_of_isLocalRing_end`). Without any
 hypothesis on the ring, every proper submodule of a projective module with local endomorphism ring
 lies in its radical. Conversely, a projective cover of a simple module has a local endomorphism ring
-(`TauCeti.IsProjectiveCover.isLocalRing_end`).
+(`TauCeti.IsProjectiveCover.isLocalRing_end`). More generally, the source of any surjection onto a
+simple module with superfluous kernel is indecomposable
+(`TauCeti.isIndecomposableModule_of_isSuperfluous_ker`).
 
 The locality argument uses `Ideal.endMapQ`: projectivity makes reduction of endomorphisms
 surjective, so the endomorphism ring of the head is local as well.
@@ -136,24 +138,27 @@ theorem isProjectiveCover_of_isSimpleModule_quotient_jacobson_smul_top
         (hJ.eq_top_of_sup_eq_top h)
     exact hJ.mono (le_sup_right.trans ((hcoatom.le_iff_eq hsup).mp le_sup_left).le)
 
-/-- A projective cover of a simple module is indecomposable. No finiteness or assumption on
-the radical of the ring is needed. -/
-theorem IsProjectiveCover.isIndecomposableModule [IsSimpleModule R S] {f : P →ₗ[R] S}
-    (hf : IsProjectiveCover f) : IsIndecomposableModule R P := by
+/-- The source of a surjection onto a simple module is indecomposable if the kernel is
+superfluous. -/
+theorem isIndecomposableModule_of_isSuperfluous_ker [IsSimpleModule R S] {p : P →ₗ[R] S}
+    (hp : Function.Surjective p) (hker : IsSuperfluous (LinearMap.ker p)) :
+    IsIndecomposableModule R P := by
   have := IsSimpleModule.nontrivial R S
-  have : Nontrivial P := hf.surjective.nontrivial
+  have : Nontrivial P := hp.nontrivial
   refine isIndecomposableModule_of_forall_isCompl fun N Q hNQ ↦ ?_
-  have hsup : N.map f ⊔ Q.map f = ⊤ := by
-    rw [← Submodule.map_sup, hNQ.sup_eq_top, Submodule.map_top,
-      LinearMap.range_eq_top.mpr hf.surjective]
-  have htop {L : Submodule R P} (hL : L.map f = ⊤) : L = ⊤ := by
-    apply hf.isSuperfluous_ker.eq_top_of_sup_eq_top
-    rw [sup_comm, ← Submodule.comap_map_eq, hL, Submodule.comap_top]
-  rcases eq_bot_or_eq_top (N.map f) with hN | hN
-  · have hQ := htop (by simpa [hN] using hsup)
-    exact Or.inl (by simpa [hQ] using hNQ.inf_eq_bot)
-  · have hN' := htop hN
-    exact Or.inr (by simpa [hN'] using hNQ.inf_eq_bot)
+  by_contra! h
+  have hN : N ≠ ⊤ := fun htop ↦ h.2 (by simpa [htop] using hNQ.inf_eq_bot)
+  have hQ : Q ≠ ⊤ := fun htop ↦ h.1 (by simpa [htop] using hNQ.inf_eq_bot)
+  have hle : N ⊔ Q ≤ LinearMap.ker p :=
+    sup_le (le_ker_of_ne_top_of_isSuperfluous_ker hker hN)
+      (le_ker_of_ne_top_of_isSuperfluous_ker hker hQ)
+  rw [hNQ.sup_eq_top] at hle
+  exact hker.ne_top (top_le_iff.mp hle)
+
+/-- A projective cover of a simple module is indecomposable. -/
+theorem IsProjectiveCover.isIndecomposableModule [IsSimpleModule R S] {f : P →ₗ[R] S}
+    (hf : IsProjectiveCover f) : IsIndecomposableModule R P :=
+  isIndecomposableModule_of_isSuperfluous_ker hf.surjective hf.isSuperfluous_ker
 
 /-- **The cover of a simple module has a local endomorphism ring.** -/
 theorem IsProjectiveCover.isLocalRing_end [IsSimpleModule R S] {p : P →ₗ[R] S}

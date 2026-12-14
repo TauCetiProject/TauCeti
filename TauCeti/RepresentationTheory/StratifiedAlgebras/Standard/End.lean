@@ -5,18 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.StandardCover
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Cover
+import TauCeti.CategoryTheory.Functor.RingEquivEnd
+import TauCeti.CategoryTheory.Abelian.Projective.SimpleHead
 
 /-!
 # Division endomorphisms of standard modules
 
-The action of an endomorphism of a standard module on its simple head defines a surjective
-ring homomorphism. Its kernel consists exactly of the nonunits. For finite-length standards
-the map is an isomorphism precisely when the head has multiplicity one.
+For a reflexive relation on the labels, the action of endomorphisms of a standard module
+on its simple head gives a surjective ring homomorphism whose kernel consists of the
+nonunits. For a finite-length standard the action is faithful exactly when the head has
+multiplicity one.
 
-The family predicate `HasDivisionStandardEnds` is the endomorphism condition in the
-module-theoretic definition of quasiheredity. It makes sense independently of any flag
-condition, also when different simple labels belong to the same stratum.
+The family predicate `HasDivisionStandardEnds` expresses the endomorphism condition for
+quasiheredity independently of any flag condition or splitting hypothesis. The family
+criterion applies [Dlab and Ringel](https://www.math.uni-bielefeld.de/~ringel/opus/good-d-r.pdf),
+Lemma 1.6(i)–(ii), in the generality of the pointwise result in `Standard.Cover`.
 -/
 
 public section
@@ -35,62 +39,55 @@ def HasDivisionStandardEnds : Prop :=
   ∀ i, (¬ IsZero (standardQuotient D.P i)) ∧
     ∀ f : standardQuotient D.P i ⟶ standardQuotient D.P i, f ≠ 0 → IsIso f
 
+/-- The pointwise conditions defining division endomorphisms for a family of standards. -/
+theorem hasDivisionStandardEnds_def :
+    HasDivisionStandardEnds D ↔ ∀ i, (¬ IsZero (standardQuotient D.P i)) ∧
+      ∀ f : standardQuotient D.P i ⟶ standardQuotient D.P i, f ≠ 0 → IsIso f :=
+  Iff.rfl
+
 variable [@Std.Refl I (· ≤ ·)]
 
-private noncomputable def headAction (f : End (standardQuotient D.P i)) : End (D.L i) :=
-  End.of (ModuleCat.ofHom (((D.cover i).homEquivOfIsSemisimpleModule ℕ).symm
-    (standardQuotientπ D.P i ≫ f.asHom ≫ standardHead D i).hom))
-
-private theorem headAction_spec (f : End (standardQuotient D.P i)) :
-    standardHead D i ≫ (headAction D i f).asHom = f.asHom ≫ standardHead D i := by
-  rw [← cancel_epi (standardQuotientπ D.P i), ← Category.assoc, standardQuotientπ_standardHead]
-  exact ModuleCat.hom_ext ((D.cover i).homEquivOfIsSemisimpleModule_symm_comp (k := ℕ) _)
-
 /-- The action of endomorphisms of the standard module on its simple head. -/
-noncomputable def standardHeadEndHom : End (standardQuotient D.P i) →+* End (D.L i) where
-  toFun := headAction D i
-  map_zero' := by
-    apply End.ext
-    rw [← cancel_epi (standardHead D i), headAction_spec]
-    simp
-  map_one' := by
-    apply End.ext
-    rw [← cancel_epi (standardHead D i), headAction_spec]
-    simp
-  map_add' f g := by
-    apply End.ext
-    rw [← cancel_epi (standardHead D i), headAction_spec]
-    simp [Preadditive.comp_add, Preadditive.add_comp, headAction_spec]
-  map_mul' f g := by
-    apply End.ext
-    rw [← cancel_epi (standardHead D i), headAction_spec, End.mul_asHom, End.mul_asHom,
-      ← Category.assoc, headAction_spec]
-    simp only [Category.assoc, headAction_spec]
+noncomputable def standardHeadEndHom : End (standardQuotient D.P i) →+* End (D.L i) :=
+  let F := (D.supportedOn {j | j ≤ i}).fullyFaithfulι
+  (F.ringEquivEnd (simpleInLower D i)).toRingHom.comp
+    ((isEssentialEpi_standardHeadInLower D i).simpleHeadEnd.comp
+      (F.ringEquivEnd (standardInLower D i)).symm.toRingHom)
 
 /-- Projection to the simple head intertwines the two actions. -/
 @[reassoc (attr := simp)]
 theorem standardHead_standardHeadEndHom_asHom (f : End (standardQuotient D.P i)) :
-    standardHead D i ≫ (standardHeadEndHom D i f).asHom = f.asHom ≫ standardHead D i :=
-  headAction_spec D i f
+    standardHead D i ≫ (standardHeadEndHom D i f).asHom = f.asHom ≫ standardHead D i := by
+  let Q := D.supportedOn {j | j ≤ i}
+  let g := (Q.fullyFaithfulι.ringEquivEnd (standardInLower D i)).symm f
+  have hg : Q.ι.map g.asHom = f.asHom := by
+    unfold g
+    rw [Functor.FullyFaithful.ringEquivEnd_symm_apply_asHom, Functor.FullyFaithful.map_preimage]
+  have h := congrArg Q.ι.map ((isEssentialEpi_standardHeadInLower D i).comp_simpleHeadEnd g)
+  rw [Functor.map_comp, Functor.map_comp, hg] at h
+  simpa only [standardHeadEndHom, RingHom.comp_apply, RingEquiv.coe_toRingHom,
+    Functor.FullyFaithful.ringEquivEnd_apply_asHom, ObjectProperty.ι_map,
+    standardHeadInLower_hom] using h
 
-/-- Every endomorphism of the simple lifts to the standard, by projectivity in the lower
-support category. -/
+/-- Every endomorphism of the labelled simple lifts to an endomorphism of the standard. -/
 theorem standardHeadEndHom_surjective : Function.Surjective (standardHeadEndHom D i) := by
-  intro g
-  have := (isEssentialEpi_standardHeadInLower D i).epi
-  let a : standardInLower D i ⟶ simpleInLower D i :=
-    ObjectProperty.homMk (standardHead D i ≫ g.asHom)
-  obtain ⟨f, hf⟩ := Projective.factors a (standardHeadInLower D i)
-  refine ⟨End.of f.hom, End.ext ((cancel_epi (standardHead D i)).1 ?_)⟩
-  rw [standardHead_standardHeadEndHom_asHom]
-  exact congrArg InducedCategory.Hom.hom hf
+  let F := (D.supportedOn {j | j ≤ i}).fullyFaithfulι
+  exact (F.ringEquivEnd (simpleInLower D i)).surjective.comp
+    ((isEssentialEpi_standardHeadInLower D i).simpleHeadEnd_surjective.comp
+      (F.ringEquivEnd (standardInLower D i)).symm.surjective)
 
 /-- The kernel of the action on the head consists of the nonunits. -/
 theorem standardHeadEndHom_eq_zero_iff (f : End (standardQuotient D.P i)) :
     standardHeadEndHom D i f = 0 ↔ ¬ IsUnit f := by
-  rw [isUnit_iff_isIso, isIso_iff_comp_standardHead_ne_zero, not_ne_iff,
-    ← standardHead_standardHeadEndHom_asHom, comp_eq_zero_iff_of_epi]
-  exact ⟨fun h ↦ congrArg End.asHom h, fun h ↦ End.ext h⟩
+  let F := (D.supportedOn {j | j ≤ i}).fullyFaithfulι
+  let e := (F.ringEquivEnd (standardInLower D i)).symm
+  let e' := F.ringEquivEnd (simpleInLower D i)
+  let h := isEssentialEpi_standardHeadInLower D i
+  calc
+    standardHeadEndHom D i f = 0 ↔ h.simpleHeadEnd (e f) = 0 :=
+      map_eq_zero_iff e' e'.injective
+    _ ↔ ¬ IsUnit (e f) := h.simpleHeadEnd_eq_zero_iff _
+    _ ↔ ¬ IsUnit f := not_congr (MulEquiv.isUnit_map e)
 
 section Multiplicity
 
@@ -115,7 +112,6 @@ theorem standardHeadEndHom_injective_iff :
 
 /-- The standard and its simple head have canonically isomorphic endomorphism rings under
 the multiplicity-one hypothesis. -/
-@[expose]
 noncomputable def standardHeadEndEquiv
     (h : jordanHolderMultiplicity R (standardQuotient D.P i) (D.L i) = 1) :
     End (standardQuotient D.P i) ≃+* End (D.L i) :=
@@ -127,8 +123,8 @@ noncomputable def standardHeadEndEquiv
 theorem standardHeadEndEquiv_apply
     (h : jordanHolderMultiplicity R (standardQuotient D.P i) (D.L i) = 1)
     (f : End (standardQuotient D.P i)) :
-    standardHeadEndEquiv D i h f = standardHeadEndHom D i f :=
-  rfl
+    standardHeadEndEquiv D i h f = standardHeadEndHom D i f := by
+  simp [standardHeadEndEquiv]
 
 end Multiplicity
 
@@ -139,6 +135,7 @@ theorem hasDivisionStandardEnds_iff_jordanHolderMultiplicity_eq_one
     [∀ i, IsArtinian R (standardQuotient D.P i)] :
     HasDivisionStandardEnds D ↔
       ∀ i, jordanHolderMultiplicity R (standardQuotient D.P i) (D.L i) = 1 := by
+  rw [hasDivisionStandardEnds_def]
   refine forall_congr' fun i ↦ ?_
   rw [← forall_isIso_of_ne_zero_iff_jordanHolderMultiplicity_eq_one D i]
   exact and_iff_right fun h ↦ Simple.not_isZero (D.L i)

@@ -6,19 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Trace.Quotient
+public import TauCeti.CategoryTheory.Abelian.Orthogonal
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Projective
-public import Mathlib.CategoryTheory.Abelian.OrthogonalClosed
-public import Mathlib.CategoryTheory.Abelian.SerreClass.Basic
 public import Mathlib.CategoryTheory.Abelian.Subcategory
-public import Mathlib.CategoryTheory.Adjunction.Reflective
-public import Mathlib.CategoryTheory.ObjectProperty.OrthogonalLimits
 public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 
 /-!
 # Reflection by the trace quotient of a projective family
 
 Modules receiving only zero maps from a family of projectives form a Serre class.
+An epimorphism kills the family trace exactly when its target belongs to this class.
 Quotienting by the trace of the family is left adjoint to the inclusion of this class,
 with the canonical projection as unit. Since the inclusion preserves epimorphisms,
 the trace quotient of a projective module is projective in the full subcategory.
@@ -26,44 +24,45 @@ the trace quotient of a projective module is projective in the full subcategory.
 
 public section
 
-open CategoryTheory
-
-namespace CategoryTheory.ObjectProperty
-
-open Limits
-
-variable {C : Type*} [Category* C] {ι : Type*}
-
-/-- To test right orthogonality to a family it suffices to test maps from its members. -/
-theorem rightOrthogonal_ofObj_iff [HasZeroMorphisms C] (P : ι → C) (M : C) :
-    (ofObj P).rightOrthogonal M ↔ ∀ j (f : P j ⟶ M), f = 0 := by
-  refine ⟨fun h j f ↦ h f ⟨j⟩, ?_⟩
-  rintro h _ f ⟨j⟩
-  exact h j f
-
-/-- The right orthogonal of a family of projective objects is a Serre class. -/
-instance [Abelian C] (P : ι → C) [∀ j, Projective (P j)] :
-    (ofObj P).rightOrthogonal.IsSerreClass where
-  prop_of_epi e _ h := by
-    refine (rightOrthogonal_ofObj_iff P _).2 fun j f ↦ ?_
-    obtain ⟨g, hg⟩ := Projective.factors f e
-    rw [← hg, h g ⟨j⟩, zero_comp]
-
-end CategoryTheory.ObjectProperty
-
 namespace TauCeti.Module
 
-open CategoryTheory.ObjectProperty
+open CategoryTheory CategoryTheory.ObjectProperty
 
 universe u v w
 
 variable {R : Type u} [Ring R] {ι : Type w} (P : ι → ModuleCat.{v} R)
-  [∀ j, Module.Projective R (P j)]
+  [∀ j, Projective (P j)]
+
+section Kernel
+
+variable {M N : ModuleCat.{v} R}
+
+/-- An epimorphism kills the trace of a projective family exactly when its target belongs to the
+family's right orthogonal. -/
+theorem traceFamily_le_ker_iff_rightOrthogonal (g : M ⟶ N) [Epi g] :
+    traceFamily R (fun j ↦ ↥(P j)) M ≤ LinearMap.ker g.hom ↔ (ofObj P).rightOrthogonal N := by
+  rw [traceFamily_le_ker_iff_comp_eq_zero, rightOrthogonal_ofObj_iff]
+  refine ⟨fun h j f ↦ ?_, fun h j f ↦ h j (f ≫ g)⟩
+  obtain ⟨a, rfl⟩ := Projective.factors f g
+  exact h j a
+
+/-- A morphism kills the trace of a projective family exactly when its range belongs to the
+family's right orthogonal. -/
+theorem traceFamily_le_ker_iff_rightOrthogonal_range (g : M ⟶ N) :
+    traceFamily R (fun j ↦ ↥(P j)) M ≤ LinearMap.ker g.hom ↔
+      (ofObj P).rightOrthogonal (ModuleCat.of R (LinearMap.range g.hom)) := by
+  let q : M ⟶ ModuleCat.of R (LinearMap.range g.hom) := ModuleCat.ofHom g.hom.rangeRestrict
+  have : Epi q := (ModuleCat.epi_iff_surjective q).2 g.hom.surjective_rangeRestrict
+  simpa only [q, ModuleCat.hom_ofHom, LinearMap.ker_rangeRestrict] using
+    traceFamily_le_ker_iff_rightOrthogonal P q
+
+end Kernel
 
 /-- The trace quotient by a projective family belongs to its right orthogonal. -/
+@[simp]
 theorem rightOrthogonal_traceQuotient (M : ModuleCat.{v} R) :
     (ofObj P).rightOrthogonal (traceQuotient P M) :=
-  (rightOrthogonal_ofObj_iff P _).2 fun j ↦ hom_traceQuotient_eq_zero P M j
+  (traceFamily_le_ker_iff_rightOrthogonal P (traceQuotientπ P M)).1 (by rw [ker_traceQuotientπ])
 
 /-- The functor taking the trace quotient in the right orthogonal of the family. -/
 @[expose, implicit_reducible]
@@ -71,32 +70,69 @@ noncomputable def traceQuotientReflector :
     ModuleCat.{v} R ⥤ (ofObj P).rightOrthogonal.FullSubcategory :=
   (ofObj P).rightOrthogonal.lift (traceQuotientFunctor P) (rightOrthogonal_traceQuotient P)
 
+/-- Composing the trace quotient reflector with the inclusion recovers the ambient functor. -/
+noncomputable def traceQuotientReflectorCompιIso :
+    traceQuotientReflector P ⋙ (ofObj P).rightOrthogonal.ι ≅ traceQuotientFunctor P :=
+  (ofObj P).rightOrthogonal.liftCompιIso (traceQuotientFunctor P) (rightOrthogonal_traceQuotient P)
+
+/-- The forward comparison component is the identity of the trace quotient. -/
+@[simp]
+theorem traceQuotientReflectorCompιIso_hom_app (M : ModuleCat.{v} R) :
+    (traceQuotientReflectorCompιIso P).hom.app M = 𝟙 (traceQuotient P M) := (rfl)
+
+/-- The inverse comparison component is the identity of the trace quotient. -/
+@[simp]
+theorem traceQuotientReflectorCompιIso_inv_app (M : ModuleCat.{v} R) :
+    (traceQuotientReflectorCompιIso P).inv.app M = 𝟙 (traceQuotient P M) := (rfl)
+
+private noncomputable def traceQuotientReflectorHomEquiv (M : ModuleCat.{v} R)
+    (N : (ofObj P).rightOrthogonal.FullSubcategory) :
+    ((traceQuotientReflector P).obj M ⟶ N) ≃ (M ⟶ (ofObj P).rightOrthogonal.ι.obj N) :=
+  (ofObj P).rightOrthogonal.fullyFaithfulι.homEquiv.trans
+    (traceQuotientHomEquiv P M N.obj ((rightOrthogonal_ofObj_iff P _).1 N.property)).toEquiv
+
+private theorem traceQuotientReflectorHomEquiv_apply (M : ModuleCat.{v} R)
+    (N : (ofObj P).rightOrthogonal.FullSubcategory) (f : (traceQuotientReflector P).obj M ⟶ N) :
+    traceQuotientReflectorHomEquiv P M N f = traceQuotientπ P M ≫
+      (ofObj P).rightOrthogonal.ι.map f :=
+  traceQuotientHomEquiv_apply P M N.obj ((rightOrthogonal_ofObj_iff P _).1 N.property)
+    ((ofObj P).rightOrthogonal.ι.map f)
+
 /-- The trace quotient is left adjoint to the inclusion of the right orthogonal. -/
 noncomputable def traceQuotientAdjunction :
     traceQuotientReflector P ⊣ (ofObj P).rightOrthogonal.ι :=
   Adjunction.mkOfHomEquiv
-    { homEquiv M N := (ofObj P).rightOrthogonal.fullyFaithfulι.homEquiv.trans
-        (traceQuotientHomEquiv P M N.obj ((rightOrthogonal_ofObj_iff P _).1 N.property)).toEquiv
+    { homEquiv := traceQuotientReflectorHomEquiv P
       homEquiv_naturality_left_symm := by
         intro M' M N f g
         rw [Equiv.symm_apply_eq]
-        have hN := (rightOrthogonal_ofObj_iff P _).1 N.property
-        change f ≫ g = traceQuotientHomEquiv P M' N.obj hN
-          (traceQuotientMap P f ≫ (traceQuotientHomEquiv P M N.obj hN).symm g)
-        rw [traceQuotientHomEquiv_naturality_left, AddEquiv.apply_symm_apply]
+        let lift := (traceQuotientReflectorHomEquiv P M N).symm g
+        calc
+          f ≫ g = f ≫ traceQuotientReflectorHomEquiv P M N lift := by
+            simp only [lift, Equiv.apply_symm_apply]
+          _ = traceQuotientReflectorHomEquiv P M' N ((traceQuotientReflector P).map f ≫ lift) := by
+            simp only [traceQuotientReflectorHomEquiv_apply, Functor.map_comp,
+              traceQuotientReflector, ι_obj_lift_map, traceQuotientFunctor_map,
+              traceQuotientπ_map_assoc]
       homEquiv_naturality_right := by
         intro M N N' f g
-        exact traceQuotientHomEquiv_naturality_right P M N.obj
-          ((rightOrthogonal_ofObj_iff P _).1 N.property)
-          ((rightOrthogonal_ofObj_iff P _).1 N'.property) f.hom g.hom }
+        simp only [traceQuotientReflectorHomEquiv_apply, Functor.map_comp, Category.assoc] }
+
+/-- The reflection Hom equivalence precomposes the included morphism with the projection. -/
+@[simp]
+theorem traceQuotientAdjunction_homEquiv_apply (M : ModuleCat.{v} R)
+    (N : (ofObj P).rightOrthogonal.FullSubcategory) (f : (traceQuotientReflector P).obj M ⟶ N) :
+    (traceQuotientAdjunction P).homEquiv M N f = traceQuotientπ P M ≫
+      (ofObj P).rightOrthogonal.ι.map f := by
+  rw [traceQuotientAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
+  exact traceQuotientReflectorHomEquiv_apply P M N f
 
 /-- The reflection unit is the canonical projection onto the trace quotient. -/
 @[simp]
 theorem traceQuotientAdjunction_unit_app (M : ModuleCat.{v} R) :
     (traceQuotientAdjunction P).unit.app M = traceQuotientπ P M := by
-  change traceQuotientHomEquiv P M (traceQuotient P M)
-    ((rightOrthogonal_ofObj_iff P _).1 (rightOrthogonal_traceQuotient P M)) (𝟙 _) = _
-  rw [traceQuotientHomEquiv_apply, Category.comp_id]
+  rw [← Adjunction.homEquiv_id, traceQuotientAdjunction_homEquiv_apply, Functor.map_id,
+    Category.comp_id]
 
 /-- The right orthogonal of a projective family is reflective in the module category. -/
 noncomputable instance instReflectiveRightOrthogonalOfObj :

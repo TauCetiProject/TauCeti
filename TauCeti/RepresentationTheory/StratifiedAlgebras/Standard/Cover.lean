@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.StandardHead
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Support
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Head
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 import TauCeti.CategoryTheory.Preadditive.Projective.Cover
 
@@ -14,10 +13,15 @@ import TauCeti.CategoryTheory.Preadditive.Projective.Cover
 # Standard modules as projective covers on lower sets
 
 The standard module at `i` is projective in the Serre subcategory supported at labels
-`j ≤ i`. Its head map is a projective cover there, so an endomorphism is invertible precisely
-when its composite with the head map is nonzero. In particular, for finite-length standards,
-the division-endomorphism condition for quasiheredity amounts to multiplicity one for the
-corresponding simple. No splitting field is needed.
+`j ≤ i` for any relation. For a reflexive relation its head map is a projective cover there.
+An endomorphism is then invertible exactly when its composite with the head map is nonzero.
+
+## References
+
+* V. Dlab and C. M. Ringel,
+  [The module theoretical approach to quasi-hereditary algebras](https://www.math.uni-bielefeld.de/~ringel/opus/good-d-r.pdf),
+  Lemma 1.6(i)–(ii). We prove the division criterion over an arbitrary ring with labelled
+  covers, requiring finite length only for the standard module in question.
 -/
 
 public section
@@ -39,8 +43,7 @@ noncomputable def standardInLower : (D.supportedOn {j | j ≤ i}).FullSubcategor
 @[simp]
 theorem standardInLower_obj : (standardInLower D i).obj = standardQuotient D.P i := rfl
 
-/-- In the lower subcategory the standard module is projective: it is the reflection
-of the original projective. -/
+/-- The standard module is projective among modules supported at labels `j ≤ i`. -/
 instance : Projective (standardInLower D i) :=
   (Module.traceQuotientReflector (fun j : {j // ¬j ≤ i} ↦ D.P j)).projective_obj (D.P i)
 
@@ -61,38 +64,44 @@ instance : Simple (simpleInLower D i) := by
   exact Q.ι.simple_of_simple_obj _
 
 /-- The standard head map in the lower support category. -/
-@[expose]
 noncomputable def standardHeadInLower : standardInLower D i ⟶ simpleInLower D i :=
   ObjectProperty.homMk (standardHead D i)
 
 @[simp]
-theorem standardHeadInLower_hom : (standardHeadInLower D i).hom = standardHead D i := rfl
+theorem standardHeadInLower_hom : (standardHeadInLower D i).hom = standardHead D i := by
+  simp [standardHeadInLower]
 
-/-- In the lower support category, the head map from the projective standard is a
-projective cover. Essentiality follows from that of the underlying module map. -/
+instance : Epi (standardHeadInLower D i) := by
+  apply (D.supportedOn {j | j ≤ i}).ι.epi_of_epi_map
+  rw [ObjectProperty.ι_map, standardHeadInLower_hom]
+  infer_instance
+
+/-- The map from the standard to its labelled simple is an essential epimorphism in the
+lower support category. Together with projectivity this makes it a projective cover there. -/
 theorem isEssentialEpi_standardHeadInLower : IsEssentialEpi (standardHeadInLower D i) := by
   let Q := D.supportedOn {j | j ≤ i}
   have := Q.preservesEpimorphisms_ι_of_isNormalMonoCategory
-  refine ⟨Q.ι.epi_of_epi_map (isEssentialEpi_standardHead D i).epi, ?_⟩
+  refine ⟨inferInstance, ?_⟩
   intro X f hf
-  exact Q.ι.epi_of_epi_map ((isEssentialEpi_standardHead D i).epi_of_epi_comp f.hom
-    (Q.ι.map_epi (f ≫ standardHeadInLower D i)))
+  have h := Q.ι.map_epi (f ≫ standardHeadInLower D i)
+  rw [ObjectProperty.ι_map, ObjectProperty.FullSubcategory.comp_hom,
+    standardHeadInLower_hom] at h
+  apply Q.ι.epi_of_epi_map
+  rw [ObjectProperty.ι_map]
+  exact (isEssentialEpi_standardHead D i).epi_of_epi_comp f.hom h
 
 /-- A standard endomorphism is invertible exactly when it survives projection to the head.
 This holds without a finite-length hypothesis. -/
 theorem isIso_iff_comp_standardHead_ne_zero
     (f : standardQuotient D.P i ⟶ standardQuotient D.P i) :
     IsIso f ↔ f ≫ standardHead D i ≠ 0 := by
-  constructor
-  · intro _ h
-    exact Simple.not_isZero (D.L i) (Limits.IsZero.of_epi_eq_zero _ h)
-  · intro h
-    let Q := D.supportedOn {j | j ≤ i}
-    let g : standardInLower D i ⟶ standardInLower D i := ObjectProperty.homMk f
-    have : Epi g := Q.ι.epi_of_epi_map
-      ((isEssentialEpi_standardHead D i).epi_of_epi_comp f (epi_of_ne_zero_to_simple h))
-    have := (isEssentialEpi_standardHeadInLower D i).isIso_of_epi_end g
-    exact Q.ι.map_isIso g
+  let Q := D.supportedOn {j | j ≤ i}
+  let g : standardInLower D i ⟶ standardInLower D i := ObjectProperty.homMk f
+  have h := (isIso_iff_of_reflects_iso g Q.ι).trans
+    ((isEssentialEpi_standardHeadInLower D i).isIso_iff_comp_ne_zero g)
+  simpa only [ObjectProperty.ι_map, ObjectProperty.FullSubcategory.comp_hom, g,
+    ObjectProperty.homMk_hom, standardHeadInLower_hom] using
+    h.trans (not_congr Q.ι.map_eq_zero_iff.symm)
 
 section Multiplicity
 
@@ -108,10 +117,9 @@ theorem jordanHolderMultiplicity_standardQuotient :
     ((ModuleCat.epi_iff_surjective _).1 inferInstance) (LinearMap.exact_subtype_ker_map p),
     jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ (LinearEquiv.refl R _)]
 
-/-- **Division-endomorphism criterion.** Every nonzero endomorphism of the standard module is
-invertible if and only if its head occurs exactly once as a composition factor.
-Indeed, a further occurrence gives a nonzero map into the radical, and every noninvertible
-endomorphism has image in the radical. -/
+/-- **Division-endomorphism criterion** (Dlab–Ringel, Lemma 1.6(i)–(ii)).
+Every nonzero endomorphism of a finite-length standard module is invertible if and only if
+its head occurs exactly once as a composition factor. -/
 theorem forall_isIso_of_ne_zero_iff_jordanHolderMultiplicity_eq_one :
     (∀ f : standardQuotient D.P i ⟶ standardQuotient D.P i, f ≠ 0 → IsIso f) ↔
       jordanHolderMultiplicity R (standardQuotient D.P i) (D.L i) = 1 := by
@@ -120,24 +128,25 @@ theorem forall_isIso_of_ne_zero_iff_jordanHolderMultiplicity_eq_one :
   let k : M ⟶ standardQuotient D.P i := ModuleCat.ofHom K.subtype
   have hk : Mono k := (ModuleCat.mono_iff_injective k).2 K.injective_subtype
   have hM := (D.supportedOn {j | j ≤ i}).prop_of_mono k (supportedOn_standardQuotient D i)
-  rw [jordanHolderMultiplicity_standardQuotient, ← ker_standardHead,
-    show ∀ n : ℕ, n + 1 = 1 ↔ n = 0 from fun _ ↦ Nat.succ_inj]
-  change _ ↔ jordanHolderMultiplicity R M (D.L i) = 0
+  have hcount : jordanHolderMultiplicity R (standardQuotient D.P i) (D.L i) =
+      jordanHolderMultiplicity R M (D.L i) + 1 := by
+    rw [jordanHolderMultiplicity_standardQuotient, ← ker_standardHead]
+    rfl
+  simp only [hcount, Nat.add_eq_right]
   rw [← not_ne_iff, jordanHolderMultiplicity_ne_zero_iff_exists_standardQuotient_hom D i hM]
   constructor
   · rintro h ⟨f, hf⟩
     have hne : f ≫ k ≠ 0 := mt (comp_eq_zero_iff_of_mono k).1 hf
     apply (isIso_iff_comp_standardHead_ne_zero D i _).1 (h _ hne)
-    have hk0 : k ≫ standardHead D i = 0 := by
-      apply ModuleCat.hom_ext
-      exact LinearMap.ext fun x ↦ x.property
+    have hk0 : k ≫ standardHead D i = 0 :=
+      ModuleCat.hom_ext (LinearMap.comp_ker_subtype _)
     rw [Category.assoc, hk0, Limits.comp_zero]
   · intro h f hf
     apply (isIso_iff_comp_standardHead_ne_zero D i f).2
     intro e
-    have he : ∀ x, f.hom x ∈ K := fun x ↦ DFunLike.congr_fun (congrArg ModuleCat.Hom.hom e) x
-    let g : standardQuotient D.P i ⟶ M := ModuleCat.ofHom (f.hom.codRestrict K he)
-    exact h ⟨g, fun hg ↦ hf ((show f = g ≫ k from rfl).trans (by rw [hg, Limits.zero_comp]))⟩
+    obtain ⟨g, hg⟩ := KernelFork.IsLimit.lift' (ModuleCat.kernelIsLimit (standardHead D i)) f e
+    refine h ⟨g, fun hz ↦ hf ?_⟩
+    rw [← hg, hz, Limits.zero_comp]
 
 end Multiplicity
 
