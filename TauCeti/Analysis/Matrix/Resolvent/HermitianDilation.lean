@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
 
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
@@ -18,7 +19,10 @@ For a rectangular matrix `A`, the resolvent of the Hermitian block matrix
 `z (AAᴴ - z² I)⁻¹`. Its off-diagonal blocks use the same two Gram resolvents.
 This identity lets the resolvent method for singular values work with a matrix linear
 in the entries of `A`. Squaring the dilation gives the two Gram matrices on the diagonal,
-and the dilation preserves the Euclidean operator norm.
+and the dilation preserves the Euclidean operator norm. Conjugating by `diag(1, -1)` negates a
+block matrix with zero diagonal blocks, so its spectrum is symmetric about `0`; in particular the
+largest eigenvalue of the dilation is the operator norm of `A`, which is how tail bounds for
+Hermitian matrices transfer to rectangular ones.
 
 ## References
 
@@ -64,6 +68,32 @@ theorem l2_opNorm_fromBlocks_zero_conjTranspose {m n 𝕜 : Type*} [Fintype m] [
   exact add_le_add
     (by simpa only [l2_opNorm_conjTranspose] using Aᴴ.sum_norm_sq_mulVec_le (x ∘ Sum.inr))
     (A.sum_norm_sq_mulVec_le (x ∘ Sum.inl)) |>.trans_eq (add_comm _ _)
+
+/-- A block matrix with zero diagonal blocks has the same spectrum as its negative: conjugation by
+`fromBlocks 1 0 0 (-1)`, which is its own inverse, negates it. -/
+theorem spectrum_neg_fromBlocks_zero₁₁_zero₂₂ {m n R α : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] [CommSemiring R] [Ring α] [Algebra R α]
+    (B : Matrix n m α) (C : Matrix m n α) :
+    spectrum R (-fromBlocks 0 B C 0) = spectrum R (fromBlocks 0 B C 0) := by
+  have hu : (fromBlocks 1 0 0 (-1) : Matrix (n ⊕ m) (n ⊕ m) α) * fromBlocks 1 0 0 (-1) = 1 := by
+    simp [fromBlocks_multiply]
+  let u : (Matrix (n ⊕ m) (n ⊕ m) α)ˣ := ⟨_, _, hu, hu⟩
+  have h : -fromBlocks 0 B C 0 = u.val * fromBlocks 0 B C 0 * u⁻¹.val := by
+    simp [u, fromBlocks_multiply, fromBlocks_neg]
+  rw [h, spectrum.units_conjugate]
+
+open scoped Matrix.Norms.L2Operator in
+/-- The Hermitian dilation `[[0, Aᴴ], [A, 0]]` has an eigenvalue at least `t` whenever
+`0 < t ≤ ‖A‖`: its largest eigenvalue is the Euclidean operator norm of `A`. -/
+theorem exists_le_mem_spectrum_fromBlocks_zero_conjTranspose_of_le_norm {m n 𝕜 : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [RCLike 𝕜] (A : Matrix m n 𝕜)
+    {t : ℝ} (ht : 0 < t) (h : t ≤ ‖A‖) :
+    ∃ x ∈ spectrum ℝ (fromBlocks 0 Aᴴ A 0), t ≤ x := by
+  rw [← l2_opNorm_fromBlocks_zero_conjTranspose] at h
+  rcases (isHermitian_fromBlocks_zero_conjTranspose A).exists_le_mem_spectrum_or_of_le_norm ht h
+    with h | h
+  · exact h
+  · rwa [spectrum_neg_fromBlocks_zero₁₁_zero₂₂] at h
 
 open scoped Matrix.Norms.L2Operator in
 /-- Hermitian dilation embeds a rectangular matrix into the square matrix `[[0, Aᴴ], [A, 0]]`.
