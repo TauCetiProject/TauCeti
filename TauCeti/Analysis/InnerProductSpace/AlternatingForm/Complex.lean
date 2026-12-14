@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.AlmostComplexType
 public import TauCeti.Topology.Algebra.Module.Alternating.AlmostComplexType
+public import TauCeti.Topology.Algebra.Module.Alternating.Complex
 
 /-!
 # The Hermitian Gram product of complex-valued forms and its type decomposition
@@ -87,28 +88,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {k : ℕ}
 
 namespace TauCeti
-
-/-! ### Real and imaginary parts of complex-valued alternating maps -/
-
-section ReIm
-
-variable {M ι : Type*} [TopologicalSpace M] [AddCommGroup M] [Module ℝ M]
-
-/-- The real part of a real-valued alternating map, viewed as complex-valued, is itself. -/
-@[simp]
-theorem reCLM_compContinuousAlternatingMap_ofRealCLM (c : M [⋀^ι]→L[ℝ] ℝ) :
-    reCLM.compContinuousAlternatingMap (ofRealCLM.compContinuousAlternatingMap c) = c := by
-  ext v
-  simp
-
-/-- The imaginary part of a real-valued alternating map, viewed as complex-valued, is zero. -/
-@[simp]
-theorem imCLM_compContinuousAlternatingMap_ofRealCLM (c : M [⋀^ι]→L[ℝ] ℝ) :
-    imCLM.compContinuousAlternatingMap (ofRealCLM.compContinuousAlternatingMap c) = 0 := by
-  ext v
-  simp
-
-end ReIm
 
 /-! ### Complex-valued forms as complexified `k`-vectors -/
 
