@@ -95,19 +95,19 @@ private theorem finSumFinEquiv_symm_addNat (i : Fin m) :
 /-- **The diagonal split torus in the standard symplectic matrix group.** It sends `t` to the
 diagonal matrix with entries `t i` on the first block and `(t i)⁻¹` on the second. -/
 noncomputable def diagonal : (Fin m → Rˣ) →* GLSymplecticFin m R :=
-  leviHom.comp diagGL
+  leviHom.comp GeneralLinearGroup.diagonal
 
 /-- The underlying general-linear matrix of a symplectic diagonal element. -/
 @[simp]
 theorem coe_diagonal (t : Fin m → Rˣ) :
     ((diagonal t : GLSymplecticFin m R) : GL (Fin (m + m)) R) =
-      diagGL (diagonalCoordinates t) := by
+      GeneralLinearGroup.diagonal (diagonalCoordinates t) := by
   rw [diagonal, MonoidHom.comp_apply]
   apply Matrix.GeneralLinearGroup.ext
   intro i j
   rw [coe_leviHom]
-  conv_lhs => rw [← map_inv diagGL t]
-  simp only [diagGL_coe]
+  conv_lhs => rw [← map_inv GeneralLinearGroup.diagonal t]
+  simp only [GeneralLinearGroup.coe_diagonal_apply]
   obtain ⟨i | i, rfl⟩ := finSumFinEquiv.surjective i
   · obtain ⟨j | j, rfl⟩ := finSumFinEquiv.surjective j
     · simp [Matrix.diagonal_apply, finSumFinEquiv_symm_apply_castAdd]
@@ -132,12 +132,12 @@ theorem coe_diagonal (t : Fin m → Rˣ) :
 
 /-- **The symplectic diagonal torus is the diagonal torus of the Levi subgroup**: the paired
 diagonal matrix of `t` is the Levi embedding of the diagonal matrix of `t`. -/
-theorem leviHom_diagGL (t : Fin m → Rˣ) : leviHom (diagGL t) = diagonal t :=
+theorem leviHom_diagGL (t : Fin m → Rˣ) : leviHom (GeneralLinearGroup.diagonal t) = diagonal t :=
   (rfl)
 
 /-- The symplectic diagonal homomorphism is injective. -/
 theorem diagonal_injective : Function.Injective (diagonal (m := m) (R := R)) := by
-  exact leviHom_injective.comp diagGL_injective
+  exact leviHom_injective.comp GeneralLinearGroup.diagonal_injective
 
 /-- The paired diagonal torus in the symplectic group: the image of the diagonal homomorphism. -/
 noncomputable def diagonalTorus (R : Type u) [CommRing R] (m : ℕ) :
@@ -173,7 +173,7 @@ theorem coe_diagonalTorusEquiv_symm_apply (g : diagonalTorus R m) (i : Fin m) :
         Matrix (Fin (m + m)) (Fin (m + m)) R) (Fin.castAdd m i) (Fin.castAdd m i) := by
   have h : diagonal ((diagonalTorusEquiv R m).symm g) = (g : GLSymplecticFin m R) :=
     MonoidHom.apply_ofInjective_symm diagonal_injective g
-  conv_rhs => rw [← h, coe_diagonal, diagGL_coe]
+  conv_rhs => rw [← h, coe_diagonal, GeneralLinearGroup.coe_diagonal_apply]
   simp
 
 /-- A symplectic matrix belongs to the paired diagonal torus exactly when it is diagonal. -/
@@ -183,13 +183,13 @@ theorem mem_diagonalTorus_iff {g : GLSymplecticFin m R} :
       ((g : GL (Fin (m + m)) R) : Matrix (Fin (m + m)) (Fin (m + m)) R).IsDiag := by
   constructor
   · rintro ⟨t, rfl⟩
-    rw [coe_diagonal, diagGL_coe]
+    rw [coe_diagonal, GeneralLinearGroup.coe_diagonal_apply]
     exact Matrix.isDiag_diagonal _
   · intro hg
     obtain ⟨t, ht⟩ := mem_diagonalTorus_iff_exists_diagGL.mp
       (TauCeti.mem_diagonalTorus_iff.mpr hg)
     have hform := mem_iff.mp g.property
-    rw [← ht, diagGL_coe, Matrix.diagonal_transpose] at hform
+    rw [← ht, GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_transpose] at hform
     have hpair (i : Fin m) : t (i.addNat m) = (t (Fin.castAdd m i))⁻¹ := by
       have hentry := congrArg (fun M => M (Fin.castAdd m i) (i.addNat m)) hform
       simp only [Matrix.mul_diagonal, Matrix.diagonal_mul] at hentry

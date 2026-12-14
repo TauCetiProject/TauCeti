@@ -80,10 +80,10 @@ noncomputable def pseudofunctor : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat.{v₂, u
   LocallyDiscrete.mkCatPseudofunctor (obj := fun S ↦ Cat.of (Fiber p S.unop))
     (fun f ↦ L.pullback f.unop) (fun S ↦ L.pullbackId S.unop)
     (fun f g fg h ↦ L.pullbackComp' g.unop f.unop fg.unop (by rw [← h]; rfl))
-    (fun _ _ _ _ _ _ _ _ _ _ a ↦ L.pullbackComp'_hom_app_map_pullbackComp'_hom_app _ _ _ _ _ _
+    (fun _ _ _ _ _ _ _ _ _ a ↦ L.pullbackComp'_hom_app_map_pullbackComp'_hom_app _ _ _ _ _ _
       _ _ _ a)
-    (fun _ _ a ↦ L.pullbackComp'_hom_app_map_pullbackId_hom_app _ _ a)
-    (fun _ _ a ↦ L.pullbackComp'_hom_app_pullbackId_hom_app _ _ a)
+    (fun _ a ↦ L.pullbackComp'_hom_app_map_pullbackId_hom_app _ _ a)
+    (fun _ a ↦ L.pullbackComp'_hom_app_pullbackId_hom_app _ _ a)
 
 /-- The flexible composition comparison of the pseudofunctor is the chosen pullback
 composition isomorphism, on components. -/
