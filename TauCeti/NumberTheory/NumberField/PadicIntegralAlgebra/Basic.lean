@@ -80,6 +80,8 @@ Being compact, they form a basis of neighbourhoods of `1`; in particular `u ^ p 
   tensor product `ℤ_p ⊗[ℤ] 𝓞 K`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.liftEquiv`: `ℤ_p`-algebra maps out of `O_p` are ring
   maps out of `𝓞 K`.
+* `TauCeti.NumberField.PadicIntegralAlgebra.liftUnitsHom`: the continuous homomorphism
+  `O_pˣ →ₜ* Eˣ` on units induced by a ring map `𝓞 K →+* E`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.principalUnits K p r`: the principal unit group `H_r`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.normUnitsContinuous`: the continuous norm on units
   `O_pˣ →ₜ* ℤ_pˣ`.
@@ -219,6 +221,17 @@ the module topology on `O_p`. -/
 @[continuity, fun_prop]
 theorem continuous_liftEquiv (σ : 𝓞 K →+* E) : Continuous (liftEquiv K p E σ) :=
   IsModuleTopology.continuous_of_linearMap (liftEquiv K p E σ).toLinearMap
+
+/-- The continuous homomorphism `O_pˣ →ₜ* Eˣ` on units induced by a ring homomorphism
+`σ : 𝓞 K →+* E` via `liftEquiv`. -/
+noncomputable def liftUnitsHom (σ : 𝓞 K →+* E) : (PadicIntegralAlgebra K p)ˣ →ₜ* Eˣ :=
+  ContinuousMonoidHom.unitsMap
+    ⟨(liftEquiv K p E σ : PadicIntegralAlgebra K p →* E), continuous_liftEquiv σ⟩
+
+@[simp]
+theorem coe_liftUnitsHom_apply (σ : 𝓞 K →+* E) (x : (PadicIntegralAlgebra K p)ˣ) :
+    (liftUnitsHom (K := K) (p := p) σ x : E) = liftEquiv K p E σ x := by
+  simp [liftUnitsHom]
 
 end Lift
 
@@ -446,10 +459,6 @@ theorem toMonoidHom_normUnitsContinuous :
       TauCeti.Algebra.normUnits ℤ_[p] :=
   MonoidHom.ext fun x ↦ Units.ext <| by simp [normUnitsContinuous]
 
-theorem normUnitsContinuous_apply (x : (PadicIntegralAlgebra K p)ˣ) :
-    normUnitsContinuous K p x = TauCeti.Algebra.normUnits ℤ_[p] x :=
-  Units.ext <| by simp [normUnitsContinuous]
-
 @[simp]
 theorem coe_normUnitsContinuous_apply (x : (PadicIntegralAlgebra K p)ˣ) :
     (normUnitsContinuous K p x : ℤ_[p]) = Algebra.norm ℤ_[p] (x : PadicIntegralAlgebra K p) := by
@@ -478,8 +487,9 @@ theorem normUnitsContinuous_unitsMap_algebraMap_padicInt (a : ℤ_[p]ˣ) :
     normUnitsContinuous K p
         (Units.map (algebraMap ℤ_[p] (PadicIntegralAlgebra K p) : ℤ_[p] →* _) a) =
       a ^ Module.finrank ℚ K := by
-  rw [normUnitsContinuous_apply, ← finrank_eq K p]
-  exact TauCeti.Algebra.normUnits_unitsMap_algebraMap ℤ_[p] a
+  rw [← finrank_eq K p]
+  exact (DFunLike.congr_fun (toMonoidHom_normUnitsContinuous (K := K) (p := p)) _).trans
+    (TauCeti.Algebra.normUnits_unitsMap_algebraMap ℤ_[p] a)
 
 /-- The norm of `-1 ∈ O_pˣ` is `(-1) ^ [K : ℚ]`. -/
 @[simp]
@@ -495,9 +505,9 @@ theorem normUnitsContinuous_neg_one :
 theorem normUnitsContinuous_unitsMap_algebraMap_ringOfIntegers (u : (𝓞 K)ˣ) :
     normUnitsContinuous K p
         (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) =
-      Units.map (Int.castRingHom ℤ_[p] : ℤ →* ℤ_[p]) (TauCeti.Algebra.normUnits ℤ u) := by
-  rw [normUnitsContinuous_apply]
-  exact normUnits_unitsMap_algebraMap K p u
+      Units.map (Int.castRingHom ℤ_[p] : ℤ →* ℤ_[p]) (TauCeti.Algebra.normUnits ℤ u) :=
+  (DFunLike.congr_fun (toMonoidHom_normUnitsContinuous (K := K) (p := p)) _).trans
+    (normUnits_unitsMap_algebraMap K p u)
 
 /-- A global unit of norm `1` has norm `1` in `O_pˣ`. -/
 theorem normUnitsContinuous_unitsMap_algebraMap_eq_one_of_norm_eq_one {u : (𝓞 K)ˣ}

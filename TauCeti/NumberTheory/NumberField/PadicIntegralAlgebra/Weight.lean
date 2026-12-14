@@ -78,8 +78,6 @@ identity, `inverseNormHom ℚ p` with `a ↦ (a ^ 2, a⁻¹)`, and `GeometricWei
 * `TauCeti.NumberField.PadicIntegralAlgebra.inverseNormPullback`: precomposition by
   `inverseNormHom`, as a continuous homomorphism
   `ArithmeticWeight K p R →ₜ* GeometricWeight K p R`.
-* `TauCeti.NumberField.PadicIntegralAlgebra.liftUnitsHom`: the continuous character `O_pˣ →ₜ* Eˣ`
-  induced by a ring homomorphism `𝓞 K →+* E`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.algebraicWeight`: the algebraic geometric weight
   `x ↦ ∏_σ σ(x) ^ k_σ`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.geometricWeightRatEquiv`: the `K = ℚ` identification
@@ -307,24 +305,6 @@ end InverseNorm
 /-! ### Algebraic weights and the exponent formula `2 a_σ - v` -/
 
 section AlgebraicWeights
-
-section LiftContinuous
-
-variable {K : Type*} [Field K] {p : ℕ} [Fact p.Prime] {E : Type*} [CommRing E] [Algebra ℤ_[p] E]
-  [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℤ_[p] E]
-
-/-- The continuous character `O_pˣ →ₜ* Eˣ` induced by a ring homomorphism `σ : 𝓞 K →+* E` via
-`liftEquiv`. -/
-noncomputable def liftUnitsHom (σ : 𝓞 K →+* E) : GeometricWeight K p E where
-  toMonoidHom := Units.map (liftEquiv K p E σ : PadicIntegralAlgebra K p →* E)
-  continuous_toFun := Continuous.units_map _ (continuous_liftEquiv σ)
-
-@[simp]
-theorem coe_liftUnitsHom_apply (σ : 𝓞 K →+* E) (x : (PadicIntegralAlgebra K p)ˣ) :
-    (liftUnitsHom (K := K) (p := p) σ x : E) = liftEquiv K p E σ x :=
-  (rfl)
-
-end LiftContinuous
 
 section SplittingField
 
