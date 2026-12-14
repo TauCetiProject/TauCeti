@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
 import TauCeti.AlgebraicTopology.FundamentalGroupoid.CoverGeneration
-import TauCeti.Topology.OpenPartialHomeomorph.Ball
 
 /-!
 # The cross product with a fixed local class along a slice of a product
@@ -119,6 +118,16 @@ private lemma sliceCross_localHomologyRestriction
     localHomologyRestriction_refl, ConcreteCategory.id_apply] at h
   rw [sliceCross_apply, ← h, ← ConcreteCategory.comp_apply, localHomologyRestriction_comp]
 
+/-- The slice inclusion `y ↦ (x, y)` carries the class of a path `γ` of `N` to the class of the
+path `t ↦ (x, γ t)`. -/
+private lemma map_slice_mk {a b : N} (γ : Path a b) :
+    (FundamentalGroupoid.map ((ContinuousMap.const N x).prodMk (ContinuousMap.id N))).map
+        (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk a ⟶ FundamentalGroupoid.mk b) =
+      (Path.Homotopic.Quotient.mk ((Path.refl x).prod γ) :
+        FundamentalGroupoid.mk (x, a) ⟶ FundamentalGroupoid.mk (x, b)) := by
+  rw [FundamentalGroupoid.map_map, ← Path.Homotopic.Quotient.mk_map]
+  rfl
+
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] [T2Space M] [ChartedSpace E M] [T2Space N]
   [ChartedSpace F N] [ChartedSpace (E × F) (M × N)]
@@ -223,21 +232,27 @@ def localHomologySystemSliceCross
         Category.comp_id]
     · rw [CategoryTheory.Functor.map_comp, Category.assoc, hg', ← Category.assoc, hg,
         Category.assoc, CategoryTheory.Functor.map_comp]
-    · exact localHomologyTransport_comp_sliceCross_of_chart x o k (chartAt F i)
+    · rw [Functor.comp_map, map_slice_mk]
+      exact localHomologyTransport_comp_sliceCross_of_chart x o k (chartAt F i)
         (convex_closedBall _ _) (isCompact_closedBall _ _) (hrt i) γ hγ
 
 /-- The slice cross product sends a class `a` at `y` to the local cross product `o × a`, read at
 the point `(x, y)`. -/
+@[simp]
 theorem localHomologySystemSliceCross_app_apply
     (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m)
     (k : ℕ) (y : FundamentalGroupoid N)
     (a : (localHomologySystem (ModuleCat.of ℤ (ULift.{0} ℤ)) N F k).obj y) :
-    ((localHomologySystemSliceCross (E := E) (F := F) x o k).app y).hom a =
+    (ModuleCat.Hom.hom (B := (localHomologySystem (ModuleCat.of ℤ (ULift.{0} ℤ)) (M × N) (E × F)
+        (m + k)).obj ((FundamentalGroupoid.map
+          ((ContinuousMap.const N x).prodMk (ContinuousMap.id N))).obj y))
+        ((localHomologySystemSliceCross (E := E) (F := F) x o k).app y)) a =
       (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge
         (m + k)).hom ((localHomologyCross {x} {y.as} m k).hom (o ⊗ₜ a)) :=
   sliceCross_apply x o k y.as a
 
 /-- **Reversing the class reverses the slice cross product.** -/
+@[simp]
 theorem localHomologySystemSliceCross_neg
     (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m)
     (k : ℕ) :
