@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Weyl.Reflections
 import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Degrees
-import TauCeti.RingTheory.MvPowerSeries.Inverse
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
 /-!
 # Molien's formula for a Weyl group, and degrees from the Cartan matrix
@@ -53,18 +53,6 @@ open Matrix Polynomial Representation TauCeti TauCeti.SymmetricAlgebra
 
 namespace RootPairing
 
-/-- The series `det(1 - t A)⁻¹` of an integer matrix `A`, read in `K⟦t⟧`, is the image of the same
-series over `ℚ`. -/
-private theorem map_inv_reverse_charpoly {K σ : Type*} [Field K] [CharZero K] [Fintype σ]
-    [DecidableEq σ] (A : Matrix σ σ ℤ) :
-    PowerSeries.map (algebraMap ℚ K)
-        ((A.charpoly.map (Int.castRingHom ℚ)).reverse : PowerSeries ℚ)⁻¹ =
-      ((A.charpoly.map (Int.castRingHom K)).reverse : PowerSeries K)⁻¹ := by
-  rw [PowerSeries.map_inv, ← Polynomial.polynomial_map_coe, reverse, reverse, ← reflect_map,
-    Polynomial.map_map, A.charpoly_monic.natDegree_map, A.charpoly_monic.natDegree_map]
-  congr
-  exact Subsingleton.elim _ _
-
 variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] (P : RootPairing ι K M N) [P.IsRootSystem]
 
@@ -104,7 +92,11 @@ theorem mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_eq_sum [D
     PowerSeries.coeff_smul, smul_eq_mul, map_mul, map_inv₀, map_sum, Equiv.inv_apply]
   congr 1
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  rw [← PowerSeries.coeff_map, map_inv_reverse_charpoly]
+  -- Ring homomorphisms out of `ℤ` are unique, so casting `B w` to `ℚ` and then to `K` is casting it
+  -- to `K`.
+  rw [← PowerSeries.coeff_map, ← charpoly_map _ (Int.castRingHom ℚ),
+    Matrix.map_inv_reverse_charpoly, map_map, ← RingHom.coe_comp,
+    RingHom.ext_int ((algebraMap ℚ K).comp (Int.castRingHom ℚ)) (Int.castRingHom K), charpoly_map]
 
 variable [Finite ι] [P.IsCrystallographic] [P.IsReduced] {ι₂ K₂ M₂ N₂ : Type*} [Field K₂]
   [CharZero K₂] [AddCommGroup M₂] [Module K₂ M₂] [AddCommGroup N₂] [Module K₂ N₂]
@@ -157,11 +149,15 @@ theorem finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_eq_of_cartan
       _ = ∑ A ∈ Finset.univ.image (b₂.weylGroupToMatrix ℤ), F A := by rw [himage]
       _ = _ := Finset.sum_image fun _ _ _ _ h ↦ b₂.weylGroupToMatrix_injective h
   -- Molien's formula gives both Hilbert series by the same average over these matrices.
-  have h := congrArg (PowerSeries.coeff n)
-    ((P.mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_eq_sum b).trans
-      (hcard ▸ hsum ▸ (P₂.mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_eq_sum
-        b₂).symm))
-  simpa using h
+  have h : PowerSeries.mk (fun n ↦ (Module.finrank K
+        ↥(Subalgebra.toSubmodule P.weylGroupRootRep.dual.symmetricAlgebraInvariants ⊓
+          homogeneousSubmodule K (Module.Dual K M) n) : ℚ)) =
+      PowerSeries.mk (fun n ↦ (Module.finrank K₂
+        ↥(Subalgebra.toSubmodule P₂.weylGroupRootRep.dual.symmetricAlgebraInvariants ⊓
+          homogeneousSubmodule K₂ (Module.Dual K₂ M₂) n) : ℚ)) := by
+    rw [P.mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_eq_sum b, hsum, hcard,
+      ← P₂.mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_eq_sum b₂]
+  simpa only [PowerSeries.coeff_mk, Nat.cast_inj] using congrArg (PowerSeries.coeff n) h
 
 /-- **Root systems with the same Cartan matrix have the same degrees.** Let `b` and `b₂` be bases
 of finite reduced crystallographic root systems `P` and `P₂`, over possibly different fields of
