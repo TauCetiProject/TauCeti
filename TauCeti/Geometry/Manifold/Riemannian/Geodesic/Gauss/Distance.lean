@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 
 /-!
 # The Riemannian distance on a normal ball
@@ -45,6 +46,8 @@ In the namespace `TauCeti.Manifold.IsNormalDomain`:
 * `pathELength_riemannianExp_smul_eq_edist` and
   `pathELength_riemannianExp_smul_riemannianLog_of_mem_ball`: the radial geodesic segment realizes
   the distance between its endpoints.
+* `norm_curveVelocity_riemannianExp_smul_riemannianLog`: radial interpolation in a normal ball
+  has speed equal to the endpoint distance.
 * `edist_eq_enorm_riemannianLog` and `dist_eq_norm_riemannianLog`: the distance from `p` is the
   norm of the logarithm, for extended and ordinary metrics. Their `_of_mem_ball` variants
   require only open-ball containment.
@@ -139,7 +142,9 @@ theorem mvfderiv_norm_riemannianLog_sq_riemannianExp_apply (h : IsNormalDomain I
       Nat.cast_ofNat, h.riemannianLog_riemannianExp hv] at h0
     exact h0
   have hu : u = mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p U)
-      (riemannianExp I M p v) w := mvfderiv_apply_eq_mfderiv_apply _ _ _
+      (riemannianExp I M p v) w :=
+    (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply _ _)
   have hcomp : mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v u = w := by
     rw [hu]
     exact DFunLike.congr_fun (h.mfderiv_riemannianExp_comp_mfderiv_riemannianLog hv) w
@@ -407,6 +412,22 @@ theorem mem_image_riemannianExp_ball_of_edist_lt (h : IsNormalDomain I M p U)
     q ∈ riemannianExp I M p '' Metric.ball 0 r := by
   rw [h.image_riemannianExp_ball hU]
   exact mem_eball'.2 hq
+
+/-- Interpolation to a point within the radius of a normal ball has speed equal to the
+distance between the endpoints. -/
+theorem norm_curveVelocity_riemannianExp_smul_riemannianLog
+    (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
+    (hq : edist p q < ENNReal.ofReal r) {t : ℝ} (ht : t ∈ Icc 0 1) :
+    ‖curveVelocity I (fun s : ℝ ↦
+      riemannianExp I M p (s • riemannianLog I M p U q)) t‖ = (edist p q).toReal := by
+  have hq' := h.mem_image_riemannianExp_ball_of_edist_lt hU hq
+  have hlog := riemannianLog_mem (Set.image_mono hU hq')
+  calc
+    _ = ‖curveVelocity I (maximalGeodesic I M p (riemannianLog I M p U q)) t‖ :=
+      congrArg (fun f : ℝ → M ↦ ‖curveVelocity I f t‖) (funext (riemannianExp_smul p _))
+    _ = ‖riemannianLog I M p U q‖ :=
+      norm_curveVelocity_maximalGeodesic (h.mem_geodesicInterval hlog ht.1 ht.2)
+    _ = _ := by rw [h.edist_eq_enorm_riemannianLog_of_mem_ball hU hq', toReal_eNorm]
 
 /-- On an open extended-metric normal ball, the real-valued distance from the centre is the norm of
 the Riemannian logarithm. -/
