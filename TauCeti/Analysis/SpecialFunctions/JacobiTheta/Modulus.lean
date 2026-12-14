@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Inversion
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.RiemannFormula
 
@@ -103,5 +104,26 @@ modulus law at `-1/τ`, since `τ ↦ -1/τ` is an involution. -/
 @[simp]
 theorem thetaComplModulus_neg_inv (τ : ℂ) : thetaComplModulus (-1 / τ) = thetaModulus τ := by
   simpa [neg_div] using (thetaModulus_neg_inv (-1 / τ)).symm
+
+open Filter Topology
+open scoped Real
+
+/-- `k′(τ) → 1` as `im τ → ∞`. -/
+theorem tendsto_thetaComplModulus_comap_im_atTop :
+    Tendsto thetaComplModulus (comap im atTop) (𝓝 1) := by
+  have h₃ := tendsto_jacobiThetaThree_zero_comap_im_atTop
+  have h := (tendsto_jacobiThetaFour_zero_comap_im_atTop.pow 2).div (h₃.pow 2) (by simp)
+  rw [one_pow, div_one] at h
+  exact h.congr fun τ ↦ (thetaComplModulus_def τ).symm
+
+/-- The complementary modulus `k′` is holomorphic on the upper half-plane. -/
+theorem differentiableAt_thetaComplModulus {τ : ℂ} (hτ : 0 < τ.im) :
+    DifferentiableAt ℂ thetaComplModulus τ := by
+  have h₃ : DifferentiableAt ℂ (fun σ ↦ jacobiThetaThree 0 σ) τ :=
+    by simpa only [jacobiThetaThree_def] using differentiableAt_jacobiTheta₂_snd (0 / π) hτ
+  have h₄ : DifferentiableAt ℂ (fun σ ↦ jacobiThetaFour 0 σ) τ :=
+    by simpa only [jacobiThetaFour_def] using differentiableAt_jacobiTheta₂_snd (0 / π + 1 / 2) hτ
+  rw [funext thetaComplModulus_def]
+  exact (h₄.pow 2).div (h₃.pow 2) (pow_ne_zero 2 (jacobiThetaThree_zero_ne_zero hτ))
 
 end TauCeti
