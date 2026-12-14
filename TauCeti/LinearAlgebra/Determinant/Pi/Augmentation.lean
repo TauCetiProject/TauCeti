@@ -27,7 +27,9 @@ splitting `det (Πᵢ V i) ≃ ⨂ᵢ det (V i)` (`TauCeti.detLinePiOrderedEquiv
 (`LinearMap.detLineEquivOfBijectiveProd_detLinePiMapOrderedEquiv_symm_tprod`). No sign
 appears: when the augmented maps are bijective the maps `f i` are onto, and both splittings list
 the kernels and the spaces of conditions in the same order. For maps of even index the splitting
-needs no order (`LinearMap.detLinePiMapEquiv`), so neither does the comparison.
+needs no order (`LinearMap.detLinePiMapEquiv`); this file does not state that form of the
+comparison, which follows from the ordered one by rewriting with
+`LinearMap.detLinePiMapEquiv_eq_detLinePiMapOrderedEquiv`.
 
 In Taubes's count of pseudoholomorphic curves through finitely many points, a configuration of
 disjoint curves is cut out by the direct sum of the normal operators of its components, each
