@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Field.Opposite
-public import Mathlib.LinearAlgebra.Basis.VectorSpace
-public import TauCeti.LinearAlgebra.Dual.Opposite.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
+public import TauCeti.LinearAlgebra.Dual.Opposite.Finite
 
 /-!
 # Duals of arrow bimodules over division rings
@@ -105,6 +102,30 @@ theorem refl_right (X : Arrow) : (refl X).right = RingEquiv.refl X.right := (rfl
 @[simp]
 theorem refl_map (X : Arrow) : (refl X).map = AddEquiv.refl X.carrier := (rfl)
 
+/-- Transport a bimodule along an equality, for instance when reindexing a dual iterate. -/
+def ofEq (h : X = Y) : X.Iso Y where
+  left := RingEquiv.cast (R := Arrow.left) h
+  right := RingEquiv.cast (R := Arrow.right) h
+  map := AddEquiv.cast (M := Arrow.carrier) h
+  map_left _ _ := by cases h; rfl
+  map_right _ _ := by cases h; rfl
+
+@[simp]
+theorem ofEq_left (h : X = Y) :
+    (ofEq h).left = RingEquiv.cast (R := Arrow.left) h := (rfl)
+
+@[simp]
+theorem ofEq_right (h : X = Y) :
+    (ofEq h).right = RingEquiv.cast (R := Arrow.right) h := (rfl)
+
+@[simp]
+theorem ofEq_map (h : X = Y) :
+    (ofEq h).map = AddEquiv.cast (M := Arrow.carrier) h := (rfl)
+
+@[simp]
+theorem ofEq_rfl (X : Arrow) : ofEq (rfl : X = X) = refl X := by
+  ext <;> simp
+
 /-- Invert the additive map and both ring isomorphisms. -/
 def symm (e : X.Iso Y) : Y.Iso X where
   left := e.left.symm
@@ -121,6 +142,18 @@ theorem symm_right (e : X.Iso Y) : e.symm.right = e.right.symm := (rfl)
 
 @[simp]
 theorem symm_map (e : X.Iso Y) : e.symm.map = e.map.symm := (rfl)
+
+/-- The inverse map is semilinear over the inverse left endpoint map. -/
+@[simp]
+theorem map_symm_smul (e : X.Iso Y) (a : Y.left) (y : Y.carrier) :
+    e.map.symm (a • y) = e.left.symm a • e.map.symm y :=
+  e.symm.map_left a y
+
+/-- The inverse map is semilinear over the inverse right endpoint map. -/
+@[simp]
+theorem map_symm_op_smul (e : X.Iso Y) (b : Y.right) (y : Y.carrier) :
+    e.map.symm (op b • y) = op (e.right.symm b) • e.map.symm y :=
+  e.symm.map_right b y
 
 /-- Compose two semilinear bimodule isomorphisms in diagram order. -/
 def trans (e : X.Iso Y) (f : Y.Iso Z) : X.Iso Z where
@@ -267,9 +300,7 @@ def leftDual (e : X.Iso Y) : X.leftDual.Iso Y.leftDual where
   map_left b φ := by
     apply LinearMap.ext
     intro y
-    have h := e.symm.map_right (e.right b) y
-    simp at h
-    simp [h]
+    simp
   map_right a φ := by
     apply LinearMap.ext
     intro y
@@ -290,9 +321,33 @@ def rightDual (e : X.Iso Y) : X.rightDual.Iso Y.rightDual where
   map_right a ψ := by
     apply LinearMap.ext
     intro y
-    have h := e.symm.map_left (e.left a) y
-    simp at h
-    simp [h]
+    simp
+
+/-- Left dual transport takes the identity isomorphism to the identity. -/
+@[simp]
+theorem leftDual_refl (X : Arrow) : (refl X).leftDual = refl X.leftDual := (rfl)
+
+/-- Left dual transport preserves composition of isomorphisms. -/
+@[simp]
+theorem leftDual_trans {Z : Arrow} (e : X.Iso Y) (f : Y.Iso Z) :
+    (e.trans f).leftDual = e.leftDual.trans f.leftDual := (rfl)
+
+/-- Left dual transport takes the inverse isomorphism to the inverse transport. -/
+@[simp]
+theorem leftDual_symm (e : X.Iso Y) : e.symm.leftDual = e.leftDual.symm := (rfl)
+
+/-- Right dual transport takes the identity isomorphism to the identity. -/
+@[simp]
+theorem rightDual_refl (X : Arrow) : (refl X).rightDual = refl X.rightDual := (rfl)
+
+/-- Right dual transport preserves composition of isomorphisms. -/
+@[simp]
+theorem rightDual_trans {Z : Arrow} (e : X.Iso Y) (f : Y.Iso Z) :
+    (e.trans f).rightDual = e.rightDual.trans f.rightDual := (rfl)
+
+/-- Right dual transport takes the inverse isomorphism to the inverse transport. -/
+@[simp]
+theorem rightDual_symm (e : X.Iso Y) : e.symm.rightDual = e.rightDual.symm := (rfl)
 
 @[simp]
 theorem leftDual_left (e : X.Iso Y) : e.leftDual.left = e.right := (rfl)
@@ -312,15 +367,15 @@ variable (X : Arrow.{u})
 
 /-- The left dual is finite on the right exactly when the arrow is finite on the left. -/
 @[simp]
-theorem finiteRight_leftDual_iff : X.leftDual.FiniteRight ↔ X.FiniteLeft := by
-  rw [finiteRight_def, finiteLeft_def]
-  -- Separation by linear forms gives injectivity before we know that the arrow is finite.
-  refine ⟨fun h ↦ ?_, fun _ ↦ inferInstance⟩
-  apply Module.Finite.of_injective (opDualEval X.left X.carrier)
-  apply (injective_iff_map_eq_zero _).mpr
-  intro x hx
-  exact (Module.forall_dual_apply_eq_zero_iff X.left x).mp fun φ ↦ by
-    simpa using LinearMap.congr_fun hx φ
+theorem finiteRight_leftDual_iff : X.leftDual.FiniteRight ↔ X.FiniteLeft :=
+  finite_oppositeDual_iff X.left X.carrier
+
+/-- The right dual is finite on the left exactly when the arrow is finite on the right. -/
+@[simp]
+theorem finiteLeft_rightDual_iff : X.rightDual.FiniteLeft ↔ X.FiniteRight :=
+  let e := opDualCodomainEquiv X.right X.carrier
+  (LinearMap.finite_iff_of_bijective e.toLinearMap e.bijective).trans
+    (finite_oppositeDual_iff X.rightᵐᵒᵖ X.carrier)
 
 /-- Evaluation into the right dual of the left dual is a bimodule
 isomorphism for a left-finite arrow. -/
@@ -385,6 +440,16 @@ theorem Iso.leftDual_map_apply (e : X.Iso Y) (φ : Module.Dual X.left X.carrier)
 theorem Iso.rightDual_map_apply (e : X.Iso Y) (ψ : X.carrier →ₗ[X.rightᵐᵒᵖ] X.right)
     (y : Y.carrier) : e.rightDual.map ψ y = e.right (ψ (e.map.symm y)) := (rfl)
 
+/-- Evaluate the inverse transport of a left-linear form. -/
+@[simp↓]
+theorem Iso.leftDual_map_symm_apply (e : X.Iso Y) (φ : Module.Dual Y.left Y.carrier)
+    (x : X.carrier) : e.leftDual.map.symm φ x = e.left.symm (φ (e.map x)) := (rfl)
+
+/-- Evaluate the inverse transport of a right-linear form. -/
+@[simp↓]
+theorem Iso.rightDual_map_symm_apply (e : X.Iso Y) (ψ : Y.carrier →ₗ[Y.rightᵐᵒᵖ] Y.right)
+    (x : X.carrier) : e.rightDual.map.symm ψ x = e.right.symm (ψ (e.map x)) := (rfl)
+
 /-- The image in the mixed bidual acts by evaluating left-linear forms. -/
 @[simp↓]
 theorem leftRightIso_map_apply (h : X.FiniteLeft) (x : X.carrier)
@@ -400,6 +465,20 @@ theorem rightLeftIso_map_apply (h : X.FiniteRight) (x : X.carrier)
     (X.rightLeftIso h).map x ψ = ψ x := by
   have : Module.Finite X.rightᵐᵒᵖ X.carrier := h
   exact unopDualEvalEquiv_apply X.right X.carrier x ψ
+
+/-- A left-linear form applied to an inverse evaluation recovers the given bidual value. -/
+@[simp↓]
+theorem apply_leftRightIso_map_symm (h : X.FiniteLeft) (F : X.leftDual.rightDual.carrier)
+    (φ : Module.Dual X.left X.carrier) :
+    φ ((X.leftRightIso h).map.symm F) = F φ := by
+  rw [← leftRightIso_map_apply h, AddEquiv.apply_symm_apply]
+
+/-- A right-linear form applied to an inverse evaluation recovers the given bidual value. -/
+@[simp↓]
+theorem apply_rightLeftIso_map_symm (h : X.FiniteRight) (F : X.rightDual.leftDual.carrier)
+    (ψ : X.carrier →ₗ[X.rightᵐᵒᵖ] X.right) :
+    ψ ((X.rightLeftIso h).map.symm F) = F ψ := by
+  rw [← rightLeftIso_map_apply h, AddEquiv.apply_symm_apply]
 
 end Arrow
 
