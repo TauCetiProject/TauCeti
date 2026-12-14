@@ -121,17 +121,12 @@ private theorem neumannIntegral_zero (ht : 1 < t) :
   rw [integral_comp_sub_left (fun u => u⁻¹) t, sub_neg_eq_add,
     integral_inv_of_pos (by linarith) (by linarith)]
 
-/-- `P₁(s) = s`. -/
-private theorem legPReal_one (s : ℝ) : legPReal 1 s = s := by
-  simp [legPReal, shiftedLegendre_one]
-  ring
-
 /-- Neumann's integral at `n = 1` is `t` times its value at `n = 0`, minus `1`. -/
 private theorem neumannIntegral_one (ht : 1 < t) :
     neumannIntegral 1 t = t * neumannIntegral 0 t - 1 := by
   have hpt : ∀ s ∈ Set.uIcc (-1 : ℝ) 1, legPReal 1 s / (t - s) = t * (t - s)⁻¹ - 1 :=
     fun s hs => by
-      rw [legPReal_one]
+      rw [legPReal, legP_one]
       field_simp [sub_ne_zero.mpr (ne_of_mem_of_not_mem hs
         (Set.notMem_uIcc_of_gt (by linarith) ht)).symm]
       ring
