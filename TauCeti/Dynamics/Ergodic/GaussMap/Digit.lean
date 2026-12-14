@@ -92,9 +92,7 @@ theorem gaussDigit_gaussMap (x : ℝ) (n : ℕ) : gaussDigit (gaussMap x) n = ga
 @[simp]
 theorem gaussDigit_iterate_gaussMap (x : ℝ) (k n : ℕ) :
     gaussDigit ((gaussMap^[k]) x) n = gaussDigit x (n + k) := by
-  induction k generalizing x with
-  | zero => rw [Function.iterate_zero_apply, Nat.add_zero]
-  | succ k ih => rw [Function.iterate_succ_apply, ih, gaussDigit_gaussMap, Nat.add_assoc]
+  rw [gaussDigit_def, gaussDigit_def, Function.iterate_add_apply]
 
 /-- For `0 ≤ x`, the inverse `x⁻¹` is digit `0` of `x` plus `gaussMap x`. -/
 theorem inv_eq_gaussDigit_zero_add_gaussMap {x : ℝ} (hx : 0 ≤ x) :
@@ -133,11 +131,8 @@ theorem partDens_get?_eq_ite_gaussDigit (v : ℝ) (n : ℕ) :
         rw [← sub_eq_zero, Int.self_sub_floor, h]
       rw [h, gaussDigit_zero_left, ite_eq_left rfl, GenContFract.partDen_none_iff_s_none, hv,
         GenContFract.of_s_of_int, Stream'.Seq.get?_nil]
-    · have h1 : 1 ≤ (Int.fract v)⁻¹ :=
-        (one_le_inv₀ ((Int.fract_nonneg v).lt_of_ne h.symm)).2 (Int.fract_lt_one v).le
-      have hd : gaussDigit (Int.fract v) 0 ≠ 0 := by
-        rw [gaussDigit_zero]
-        exact (Nat.floor_pos.2 h1).ne'
+    · have hd := ((gaussDigit_pos_iff (Int.fract v) 0).2
+        ⟨(Int.fract_nonneg v).lt_of_ne h.symm, (Int.fract_lt_one v).le⟩).ne'
       rw [ite_eq_right hd, GenContFract.of_partDens_get?_zero h, gaussDigit_zero,
         natCast_floor_eq_intCast_floor (inv_nonneg.2 (Int.fract_nonneg v))]
   | succ n ih =>
