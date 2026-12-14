@@ -27,7 +27,7 @@ satisfying these conditions is a Fraïssé class (`isFraisse_representativeClass
 When the age of a structure `M` lies in the closure, every finite tuple of `M`, repeated
 coordinates allowed, factors through an embedding of some representative, and injective tuples
 factor through injective tuples. The proof takes a representative isomorphic to the substructure
-the tuple generates; the representative and the isomorphism are chosen classically.
+the tuple generates, as supplied by the inclusion of the age in the closure.
 
 The index type and the carrier universe are independent. Neither countability of the language nor a
 decision procedure for isomorphism is needed, and no canonical representative is chosen.
