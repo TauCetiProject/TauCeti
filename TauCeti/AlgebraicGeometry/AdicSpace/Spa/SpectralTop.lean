@@ -140,6 +140,6 @@ theorem comap_toSpectralTop_preimage_rationalSubset (Aplus : Subring A) (T : Fin
     (fun _ ha ↦ Subring.mem_map.mpr ⟨_, ha, rfl⟩) T s
   rw [← comap_toSpectralTop_preimage_spa, ← Set.preimage_inter,
     Set.inter_eq_left.mpr (rationalSubset_subset_spa Aplus T s)] at h
-  simpa only [RingEquiv.coe_toRingHom] using h
+  simpa only [RingHom.coe_coe] using h
 
 end Subring

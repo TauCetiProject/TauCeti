@@ -49,6 +49,14 @@ Anthropic, PBC): the coset-counting argument, the use of residue-field
 representatives and the tower law for relative indices follow that proof, with
 `|Δ_f(g)|²` replaced throughout by the relative index
 `[L : L ∩ g⁻¹L]`.
+
+The lattice index's value `1` at integral points and its invariance under
+multiplication by integral points on either side are the index forms of the
+invariance of the multiplier under the standard level in ShortProof's
+`New.SiegelWeil.finMultiplier_mul_mul_of_mem_stdLevel` and of the value at
+integral points in `New.SiegelWeil.vacuumCoeff_eq_one_of_mem`, from
+`src/Lib/SiegelWeil/UnramifiedSeries/VacuumCoefficients.lean` of the same
+source.
 -/
 
 public section
@@ -78,6 +86,15 @@ theorem relIndexLattice_def (g : finiteAdelicUnitaryGroup E ι) :
         (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom)).relIndex
         (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι) := by
   rfl
+
+/-- `x` lies in the preimage of the standard lattice `L = Ôⁱ` under the matrix of `g` if and
+only if `g • x ∈ L`. -/
+theorem mem_comap_piIntegralAdeles_iff (g : finiteAdelicUnitaryGroup E ι) (x : ι → 𝔸ᶠ[E]) :
+    x ∈ (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+        (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) ↔
+      g • x ∈ FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι := by
+  rw [AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, mulVecLin_apply, Subgroup.smul_def,
+    Units.smul_def, smul_eq_mulVec]
 
 /-- The lattice index of `g` is `1` exactly when `g` lies in the integral
 subgroup `K₀` (`TauCeti.integralAdelicUnitaryGroup`), that is, when `g` has
@@ -151,6 +168,12 @@ theorem relIndexLattice_ne_zero (g : finiteAdelicUnitaryGroup E ι) :
       (continuous_const.matrix_mulVec continuous_id)) ?_
   rw [FiniteAdeleRing.coe_piIntegralAdeles]
   exact isCompact_univ_pi fun _ ↦ FiniteAdeleRing.isCompact_integralAdeles
+
+/-- The lattice index is positive: it is a finite index, hence nonzero
+(`relIndexLattice_ne_zero`). -/
+theorem relIndexLattice_pos (g : finiteAdelicUnitaryGroup E ι) :
+    0 < relIndexLattice g :=
+  Nat.pos_of_ne_zero (relIndexLattice_ne_zero g)
 
 /-! ### The neighbour index drop -/
 
@@ -313,5 +336,6 @@ theorem absNorm_mul_relIndexLattice_le {w : HeightOneSpectrum (𝓞 E)}
     exact Nat.card_le_card_of_injective classOf h_inj
   rw [← hHrel, ← hKrel, ← h_tower]
   exact Nat.mul_le_mul_right _ h_card
+
 
 end TauCeti.finiteAdelicUnitaryGroup

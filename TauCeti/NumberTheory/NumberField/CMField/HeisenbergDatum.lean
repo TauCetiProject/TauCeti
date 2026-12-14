@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.SkewHermitian
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
+public import TauCeti.Algebra.Star.SelfAdjoint
 
 /-!
 # The adelic Heisenberg datum of a CM field
@@ -157,12 +158,15 @@ finite places. It is the product of the infinite datum and the finite datum of `
 imaginary `j ∈ E`, the datum `ψ (½ j · y* ε_s x)` is the case `t = ½ j`. -/
 def adelicHeisenbergDatum (t : E) (ht : t ∈ skewAdjoint E) (s : ι → ℤˣ) :
     HeisenbergDatum ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :=
-  (infiniteHeisenbergDatum ι (algebraMap E _ t) (by
-      rw [Algebra.algebraMap_eq_smul_one]
-      exact (IsSelfAdjoint.one _).smul_mem_skewAdjoint ht) s).prod
-    (finiteHeisenbergDatum ι (algebraMap E _ t) (by
-      rw [Algebra.algebraMap_eq_smul_one]
-      exact (IsSelfAdjoint.one _).smul_mem_skewAdjoint ht))
+  (infiniteHeisenbergDatum ι (algebraMap E _ t) (algebraMap_mem_skewAdjoint ht) s).prod
+    (finiteHeisenbergDatum ι (algebraMap E _ t) (algebraMap_mem_skewAdjoint ht))
+
+/-- The adelic Heisenberg datum is the product of the infinite and the finite datum. -/
+theorem adelicHeisenbergDatum_eq_prod (t : E) (ht : t ∈ skewAdjoint E) (s : ι → ℤˣ) :
+    adelicHeisenbergDatum ι t ht s =
+      (infiniteHeisenbergDatum ι (algebraMap E _ t) (algebraMap_mem_skewAdjoint ht) s).prod
+        (finiteHeisenbergDatum ι (algebraMap E _ t) (algebraMap_mem_skewAdjoint ht)) := by
+  rw [adelicHeisenbergDatum]
 
 @[simp]
 theorem adelicHeisenbergDatum_apply (t : E) (ht : t ∈ skewAdjoint E) (s : ι → ℤˣ)
@@ -171,7 +175,7 @@ theorem adelicHeisenbergDatum_apply (t : E) (ht : t ∈ skewAdjoint E) (s : ι �
       infiniteAdeleAddChar E (algebraMap E _ t *
         (star y.1 ⬝ᵥ diagonal (fun i ↦ ((s i : ℤ) : _)) *ᵥ x.1)) *
       finiteAdeleAddChar E (algebraMap E _ t * (star y.2 ⬝ᵥ x.2)) := by
-  rw [adelicHeisenbergDatum, HeisenbergDatum.prod_apply, infiniteHeisenbergDatum_apply,
+  rw [adelicHeisenbergDatum_eq_prod, HeisenbergDatum.prod_apply, infiniteHeisenbergDatum_apply,
     finiteHeisenbergDatum_apply]
 
 /-! ### The adelic datum along a splitting -/

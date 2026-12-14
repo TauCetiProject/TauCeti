@@ -23,7 +23,8 @@ at most `d`. Bounding each binomial coefficient by `2 ^ d` and each power by `ma
 the coarse bound `(d + 1) 2 ^ d max(1, A) ^ d`.
 
 The multichoose number `n.multichoose k`, counting multisets of size `k` from `n` elements (and
-hence degree-`k` monomials in `n` variables), is bounded by `n ^ k`.
+hence degree-`k` monomials in `n` variables), is bounded by `n ^ k`, and also by
+`(k + 1) ^ (n - 1)`, which is polynomial in the degree for a fixed number of variables.
 
 The sum `∑ₖ m (m - 1) ⋯ (m - k + 1) · A ^ (m - k)` collects the coefficients of the iterated
 derivatives `(d/dX)ᵏ X^m = m (m - 1) ⋯ (m - k + 1) X^(m - k)` evaluated at `A`. Since
@@ -45,6 +46,7 @@ for nonnegative `u` and `v`.
 * `Nat.sum_Icc_choose_mul_pow_le`: `∑_{j = k}^{d} choose j k · A ^ (j - k) ≤
   (d + 1) 2 ^ d max(1, A) ^ d` for `0 ≤ A` in a linearly ordered semiring.
 * `Nat.multichoose_le_pow`: `n.multichoose k ≤ n ^ k`.
+* `Nat.multichoose_le_add_one_pow`: `n.multichoose k ≤ (k + 1) ^ (n - 1)`.
 * `Nat.sum_range_descFactorial_mul_pow_le`: `∑_{k < N} m.descFactorial k · A ^ (m - k) ≤
   (m + A) ^ m` for `0 ≤ A` in an ordered commutative semiring.
 * `Nat.sum_range_factorial_mul_pow_le`: `∑_{k ≤ m} k! · A ^ k ≤ (1 + m A) ^ m` for `0 ≤ A` in an
@@ -137,6 +139,15 @@ theorem Nat.multichoose_le_pow : ∀ n k : ℕ, n.multichoose k ≤ n ^ k
           rw [pow_succ']
           exact Nat.add_le_add_right (Nat.mul_le_mul_left n (Nat.pow_le_pow_left n.le_succ k)) _
       _ = (n + 1) ^ (k + 1) := by rw [← Nat.succ_mul, pow_succ']
+
+/-- There are at most `(k + 1) ^ (n - 1)` multisets of size `k` drawn from `n` elements:
+`n.multichoose k ≤ (k + 1) ^ (n - 1)`. -/
+theorem Nat.multichoose_le_add_one_pow (n k : ℕ) : n.multichoose k ≤ (k + 1) ^ (n - 1) := by
+  cases n with
+  | zero => cases k <;> simp
+  | succ j =>
+    rw [Nat.multichoose_eq, Nat.succ_add_sub_one, Nat.add_comm j k, Nat.choose_symm_add]
+    exact Nat.choose_add_le_add_one_pow k j
 
 /-- The comparison behind both factorial-type power-sum bounds: if `c k ≤ choose m k · m ^ k` for
 `k ≤ m`, then `∑_{k ≤ m} c k · X ^ k · Y ^ (m - k) ≤ (m X + Y) ^ m` for `0 ≤ X, Y`, by the

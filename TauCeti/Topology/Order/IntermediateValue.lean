@@ -37,6 +37,10 @@ uniform order statements:
   space with empty interior has at most one point.
 * `IsPreconnected.subsingleton_image_of_interior_eq_empty`: a continuous function on `s` with values
   in a set with empty interior, for instance a null set of `ℝ`, is constant on `s`.
+* `TauCeti.isTotallyDisconnected_of_interior_eq_empty`: a subset of a linearly ordered space with
+  empty interior is totally disconnected; `TauCeti.isTotallyDisconnected_iff_interior_eq_empty`:
+  in a nontrivial densely ordered conditionally complete linear order, such as `ℝ`, the converse
+  holds as well.
 
 A continuous function on `Ioo a b` which lies above `c` just to the right of `a` and is at most
 `c` somewhere in `Ioo a b` has a least such point, `ContinuousOn.exists_mem_Ioo_le_and_forall_gt`;
@@ -44,7 +48,10 @@ over a densely ordered domain it takes the value `c` there,
 `ContinuousOn.exists_mem_Ioo_eq_and_forall_gt`.
 
 A continuous function on `[a, b]` which starts at or below a level and finishes above it has
-a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`.
+a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`. A continuous function, antitone on
+`(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains an antitone family of values above
+`b` along a monotone family of points of `(a, ∞)`,
+`ContinuousOn.exists_monotone_eq_of_antitoneOn`.
 
 If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point of
 `[a, b)` adherent to both `P` and `N` is followed by a segment contained in `N`,
@@ -108,6 +115,29 @@ theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
   have hst : s = t := le_antisymm (hmax ⟨hsub hs, hsc.le⟩) hs.1
   rw [hst, htc] at hsc
   exact lt_irrefl _ hsc
+
+/-- **Level points.** Let `F` be continuous and antitone on `(a, ∞)`, tending to `∞` at `a⁺`
+and to `b` at `∞`. Then every antitone family `y` of values above `b` is attained along a monotone
+family of points of `(a, ∞)`: `F (t i) = y i` with `a < t i` and `t` monotone. -/
+theorem ContinuousOn.exists_monotone_eq_of_antitoneOn {α β ι : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [NoMaxOrder α] [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] [Preorder ι]
+    {F : α → β} {a : α} {b : β} (hcont : ContinuousOn F (Ioi a)) (hanti : AntitoneOn F (Ioi a))
+    (h0 : Tendsto F (𝓝[>] a) atTop) (hinf : Tendsto F atTop (𝓝 b)) {y : ι → β}
+    (hy : ∀ i, b < y i) (hyanti : Antitone y) :
+    ∃ t : ι → α, (∀ i, a < t i) ∧ (∀ i, F (t i) = y i) ∧ Monotone t := by
+  have : Nonempty α := ⟨a⟩
+  -- by the intermediate value theorem every value above `b` is attained on `(a, ∞)`; take one
+  -- preimage per value
+  have himg : Ioi b ⊆ F '' Ioi a := isPreconnected_Ioi.intermediate_value_Ioi (l₂ := 𝓝[>] a)
+    (le_principal_iff.2 (Ioi_mem_atTop a)) inf_le_right hcont hinf h0
+  have ht (i : ι) := Function.invFunOn_pos (himg (hy i))
+  refine ⟨fun i ↦ Function.invFunOn F (Ioi a) (y i), fun i ↦ (ht i).1, fun i ↦ (ht i).2,
+    fun i j hij ↦ le_of_not_gt fun h ↦ h.ne ?_⟩
+  -- `F` is antitone, so the values at the two points agree, and so do the chosen preimages
+  have hle := hanti (ht j).1 (ht i).1 h.le
+  rw [(ht i).2, (ht j).2] at hle
+  exact congrArg (Function.invFunOn F (Ioi a)) (le_antisymm (hyanti hij) hle)
 
 variable {X α : Type*} [TopologicalSpace X] [LinearOrder α] [TopologicalSpace α]
   [OrderClosedTopology α] {s : Set X}
@@ -246,6 +276,30 @@ theorem IsPreconnected.subsingleton_image_of_interior_eq_empty (hs : IsPreconnec
     (f '' s).Subsingleton :=
   (hs.image f hf).subsingleton_of_interior_eq_empty
     (subset_empty_iff.1 (ht ▸ interior_mono (image_subset_iff.2 hft)))
+
+namespace TauCeti
+
+/-- A subset with empty interior of a linearly ordered space is totally disconnected. -/
+theorem isTotallyDisconnected_of_interior_eq_empty {t : Set α} (ht : interior t = ∅) :
+    IsTotallyDisconnected t := fun _u hut hu ↦
+  hu.subsingleton_of_interior_eq_empty (subset_empty_iff.1 (ht ▸ interior_mono hut))
+
+/-- In a nontrivial densely ordered conditionally complete linear order, such as `ℝ`, a set is
+totally disconnected if and only if its interior is empty, that is, if and only if it contains no
+nonempty open interval. -/
+theorem isTotallyDisconnected_iff_interior_eq_empty {β : Type*}
+    [ConditionallyCompleteLinearOrder β] [TopologicalSpace β] [OrderTopology β] [DenselyOrdered β]
+    [Nontrivial β] {t : Set β} : IsTotallyDisconnected t ↔ interior t = ∅ := by
+  refine ⟨fun ht ↦ ?_, isTotallyDisconnected_of_interior_eq_empty⟩
+  by_contra hne
+  -- The interior contains a nonempty open interval, which is preconnected with two points.
+  obtain ⟨a, b, hab, hsub⟩ := isOpen_interior.exists_Ioo_subset (ne_empty_iff_nonempty.1 hne)
+  obtain ⟨c, hac, hcb⟩ := exists_between hab
+  obtain ⟨d, hcd, hdb⟩ := exists_between hcb
+  exact hcd.ne (ht _ (hsub.trans interior_subset) isPreconnected_Ioo ⟨hac, hcb⟩
+    ⟨hac.trans hcd, hdb⟩)
+
+end TauCeti
 
 /-- A function continuous on `Ioo a b`, eventually above `c` to the right of `a` and at most `c`
 somewhere in `Ioo a b`, has a least such point `t₁ ∈ Ioo a b`: `f t₁ ≤ c` and `c < f` on

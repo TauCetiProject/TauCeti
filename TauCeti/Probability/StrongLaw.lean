@@ -47,6 +47,8 @@ law then controls the averages over these corners.
   distributed, integrable sequence converge almost surely to the common mean.
 * `TauCeti.Probability.strong_law_ae_infinitePi` — for `f` integrable against `Q`, the averages
   `n⁻¹ • ∑_{i < n} f (xᵢ)` converge `Q^{⊗ℕ}`-almost everywhere to `∫ f dQ`.
+* `TauCeti.Probability.ae_tendsto_card_filter_mem_div` — the fraction of the first `n`
+  coordinates lying in a measurable set `s` tends `Q^{⊗ℕ}`-almost everywhere to `Q.real s`.
 * `TauCeti.Probability.measurableSet_tendsto_average_integral` — the corresponding convergence
   event is measurable when the probability measure is allowed to vary.
 * `TauCeti.Probability.measure_compl_tendsto_average_integral_eq_zero` — the tagged product law
@@ -161,6 +163,18 @@ theorem strong_law_ae_infinitePi (Q : Measure α) [IsProbabilityMeasure Q] {f : 
   simpa only [hlimit] using
     strong_law_ae (fun i (x : ℕ → α) => f (x i)) (((heval 0).integrable_comp hint.1).2 hint)
       hindep hident
+
+/-- **The strong law for empirical frequencies.** For a measurable set `s`, the fraction of the
+first `n` coordinates lying in `s` tends `Q^{⊗ℕ}`-almost everywhere to `Q.real s`. -/
+theorem ae_tendsto_card_filter_mem_div (Q : Measure α) [IsProbabilityMeasure Q] {s : Set α}
+    [DecidablePred (· ∈ s)] (hs : MeasurableSet s) :
+    ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => Q),
+      Tendsto (fun n : ℕ => (((Finset.range n).filter fun i => x i ∈ s).card : ℝ) / n) atTop
+        (𝓝 (Q.real s)) := by
+  filter_upwards [strong_law_ae_infinitePi Q ((integrable_const (1 : ℝ)).indicator hs)] with x hx
+  rw [integral_indicator_const _ hs, smul_eq_mul, mul_one] at hx
+  refine hx.congr fun n => ?_
+  simp [Set.indicator_apply, Finset.sum_boole, inv_mul_eq_div]
 
 variable [SecondCountableTopology E]
 

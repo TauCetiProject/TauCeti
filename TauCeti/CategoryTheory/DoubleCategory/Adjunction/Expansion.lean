@@ -90,59 +90,6 @@ end leftAdjointDoubleCategory
 
 namespace rightAdjointDoubleCategory
 
-private theorem mates_map_reduceCellEquiv_heq
-    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
-    (matesDoubleIso B).hom.map
-        ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r
-          ((matesDoubleIso B).inv.map β)) ≍
-      (representation B).reduceCellEquiv p q l r β := by
-  let α : (leftAdjointDoubleCategory B).Cell p q l r := (matesDoubleIso B).inv.map β
-  have hβ : (matesDoubleIso B).hom.map α = β := mates_map_inv_map β
-  have hmap := (representedMatesDoubleIso B).hom.mapSquare_reduceCellEquiv α
-  rw [ImplicitDoubleFunctor.mapSquare_def] at hmap
-  have h1 : (matesDoubleIso B).hom.map
-      ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r α) ≍
-      (representedMatesDoubleIso B).hom.map
-        ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r α) := by
-    rw [representedMatesDoubleIso_hom_toImplicitDoubleFunctor]
-    -- The represented mates functor has exactly the same underlying cell map.
-    rfl
-  have h2 : (representedMatesDoubleIso B).hom.map
-      ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r α) ≍
-      (representation B).reduceCellEquiv
-        ((representedMatesDoubleIso B).hom.hMap p)
-        ((representedMatesDoubleIso B).hom.hMap q)
-        ((representedMatesDoubleIso B).hom.vMap l)
-        ((representedMatesDoubleIso B).hom.vMap r)
-        ((representedMatesDoubleIso B).hom.map α) :=
-    (DoubleCategoryStruct.Cell.cast_heq
-      (D := (rightAdjointDoubleCategory B).toDoubleCategoryStruct) _ _ _ _ _).symm.trans
-      ((heq_of_eq hmap).trans
-        (DoubleCategoryStruct.Cell.cast_heq
-          (D := (rightAdjointDoubleCategory B).toDoubleCategoryStruct) _ _ _ _ _))
-  have h3 : (representation B).reduceCellEquiv
-      ((representedMatesDoubleIso B).hom.hMap p)
-      ((representedMatesDoubleIso B).hom.hMap q)
-      ((representedMatesDoubleIso B).hom.vMap l)
-      ((representedMatesDoubleIso B).hom.vMap r)
-      ((representedMatesDoubleIso B).hom.map α) ≍
-      (representation B).reduceCellEquiv p q l r β := by
-    rw [← hβ]
-    have hfn : (representedMatesDoubleIso B).hom.toImplicitDoubleFunctor = matesFunctor B :=
-      representedMatesDoubleIso_hom_toImplicitDoubleFunctor B
-    -- Rewrite the underlying implicit double functor along `hfn` so boundary maps compute.
-    change (representation B).reduceCellEquiv
-      ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.hMap p)
-      ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.hMap q)
-      ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.vMap l)
-      ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.vMap r)
-      ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.map α) ≍
-      (representation B).reduceCellEquiv p q l r ((matesDoubleIso B).hom.map α)
-    rw [hfn]
-    -- Mates fixes objects and paths by definition; only its cell map is nonidentity.
-    rfl
-  exact h1.trans (h2.trans h3)
-
 /-- Reducing all four path boundaries of a right-adjoint square acts only by equality
 transports between evaluated paths and their representing generators. -/
 theorem reduceCellEquiv_apply
@@ -158,7 +105,7 @@ theorem reduceCellEquiv_apply
   let α : (leftAdjointDoubleCategory B).Cell p q l r := (matesDoubleIso B).inv.map β
   have hβ : (matesDoubleIso B).hom.map α = β := mates_map_inv_map β
   apply eq_of_heq
-  refine (mates_map_reduceCellEquiv_heq β).symm.trans ?_
+  refine ((mates_map_reduceCellEquiv_heq α).trans (by rw [hβ])).symm.trans ?_
   have hm :=
     (mates_map ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r α)).trans
       (congrArg _ (leftAdjointDoubleCategory.cellEquiv_reduceCellEquiv α))
@@ -215,6 +162,22 @@ abbrev expandOrdinaryIso :
 variable {B} {a b c d : B} {p : Path a b} {q : Path c d}
   {l : @Path B (adjunctionQuiver B) a c} {r : @Path B (adjunctionQuiver B) b d}
 
+/-- Applying the inverse ordinary expansion comparison after the forward one fixes each
+left-adjoint path cell. -/
+@[simp]
+theorem expandOrdinaryIso_inv_map_hom_map
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (expandOrdinaryIso B).inv.map ((expandOrdinaryIso B).hom.map α) = α :=
+  eq_of_heq ((expandOrdinaryIso B).toStrictDoubleIso.inv_map_hom_map_heq α)
+
+/-- Applying the forward ordinary expansion comparison after its inverse fixes each expanded
+ordinary left-adjoint square. -/
+@[simp]
+theorem expandOrdinaryIso_hom_map_inv_map
+    (α : (ordinaryLeftAdjointDoubleCategory B).expand.Cell p q l r) :
+    (expandOrdinaryIso B).hom.map ((expandOrdinaryIso B).inv.map α) = α :=
+  eq_of_heq ((expandOrdinaryIso B).toStrictDoubleIso.hom_map_inv_map_heq α)
+
 /-- Mapping an arbitrary left-adjoint path cell across `expandOrdinaryIso` evaluates to
 the same ambient 2-cell up to the strict path-evaluation equalities. -/
 theorem cellEquiv_expandOrdinaryIso_hom_map
@@ -270,12 +233,9 @@ theorem cellEquiv_expandOrdinaryIso_inv_map
         (congrArg Adj.Hom.l (l.composePath_eq_evalAdjunction).symm)
         (q.composePath_eq_eval).symm).symm := by
   apply (conj_eqToHom_iff_heq' _ _ _ _).2
-  have h := cellEquiv_expandOrdinaryIso_hom_map (p := p) (q := q) (l := l) (r := r)
-    ((expandOrdinaryIso B).inv.map α)
-  -- Unfold `expandOrdinaryIso` and `edgeCategory` to apply `expandIso_hom_map_inv_map`.
-  dsimp only [expandOrdinaryIso] at h ⊢
-  erw [(representation B).expandIso_hom_map_inv_map (extractOrdinaryIso B)
-    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)] at h
+  have h := (congrArg _ (expandOrdinaryIso_hom_map_inv_map α)).symm.trans
+    (cellEquiv_expandOrdinaryIso_hom_map (p := p) (q := q) (l := l) (r := r)
+      ((expandOrdinaryIso B).inv.map α))
   have hL : eqToHom (congrArg₂ (fun x y ↦ x ≫ y)
         (p.composePath_eq_eval)
         (congrArg Adj.Hom.l (r.composePath_eq_evalAdjunction))) ≫
@@ -302,6 +262,22 @@ abbrev expandOrdinaryIso :
 
 variable {B} {a b c d : B} {p : Path a b} {q : Path c d}
   {l : @Path B (adjunctionQuiver B) a c} {r : @Path B (adjunctionQuiver B) b d}
+
+/-- Applying the inverse ordinary expansion comparison after the forward one fixes each
+right-adjoint path cell. -/
+@[simp]
+theorem expandOrdinaryIso_inv_map_hom_map
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (expandOrdinaryIso B).inv.map ((expandOrdinaryIso B).hom.map β) = β :=
+  eq_of_heq ((expandOrdinaryIso B).toStrictDoubleIso.inv_map_hom_map_heq β)
+
+/-- Applying the forward ordinary expansion comparison after its inverse fixes each expanded
+ordinary right-adjoint square. -/
+@[simp]
+theorem expandOrdinaryIso_hom_map_inv_map
+    (β : (ordinaryRightAdjointDoubleCategory B).expand.Cell p q l r) :
+    (expandOrdinaryIso B).hom.map ((expandOrdinaryIso B).inv.map β) = β :=
+  eq_of_heq ((expandOrdinaryIso B).toStrictDoubleIso.hom_map_inv_map_heq β)
 
 /-- Mapping an arbitrary right-adjoint path cell across `expandOrdinaryIso` retains the
 same ambient 2-cell up to the strict path-evaluation equalities. -/
@@ -340,10 +316,7 @@ theorem expandOrdinaryIso_inv_map
         (congrArg Adj.Hom.r (r.composePath_eq_evalAdjunction).symm)).symm := by
   apply (conj_eqToHom_iff_heq' _ _ _ _).2
   have h := expandOrdinaryIso_hom_map ((expandOrdinaryIso B).inv.map β)
-  -- Unfold `expandOrdinaryIso` and `edgeCategory` to apply `expandIso_hom_map_inv_map`.
-  dsimp only [expandOrdinaryIso] at h ⊢
-  erw [(representation B).expandIso_hom_map_inv_map (extractOrdinaryIso B)
-    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)] at h
+  rw [expandOrdinaryIso_hom_map_inv_map] at h
   have hL : eqToHom (congrArg₂ (fun x y ↦ x ≫ y)
         (congrArg Adj.Hom.r (l.composePath_eq_evalAdjunction))
         (p.composePath_eq_eval)) ≫
@@ -412,6 +385,80 @@ theorem expandOrdinaryIso_symm_trans_representedMates_trans :
       (ordinaryMatesDoubleIso B).expandRepresented := by
   rw [representedMates_trans_expandOrdinaryIso, ← RepresentedImplicitDoubleIso.trans_assoc,
     RepresentedImplicitDoubleIso.symm_trans_self, RepresentedImplicitDoubleIso.refl_trans]
+
+section CellComparison
+
+variable {B} {a b c d : B} {p : Path a b} {q : Path c d}
+  {l : @Path B (adjunctionQuiver B) a c} {r : @Path B (adjunctionQuiver B) b d}
+
+/-- On any path boundary, comparing the forward represented mate with the ordinary mate via
+`expandOrdinaryIso` is an equality of expanded cells. -/
+theorem expandOrdinaryIso_hom_map_representedMates_map
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (rightAdjointDoubleCategory.expandOrdinaryIso B).hom.map
+        ((representedMatesDoubleIso B).hom.map α) =
+      (ordinaryMatesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory.expandOrdinaryIso B).hom.map α) := by
+  have hf :
+      (representedMatesDoubleIso B).hom.toStrictDoubleFunctor.comp
+          (rightAdjointDoubleCategory.expandOrdinaryIso B).hom.toStrictDoubleFunctor =
+        (leftAdjointDoubleCategory.expandOrdinaryIso B).hom.toStrictDoubleFunctor.comp
+          (ordinaryMatesDoubleIso B).hom.expand.toStrictDoubleFunctor := by
+    simpa only [RepresentedImplicitDoubleIso.trans_hom,
+      RepresentedImplicitDoubleFunctor.comp_toImplicitDoubleFunctor,
+      ImplicitDoubleFunctor.comp_toStrictDoubleFunctor,
+      StrictDoubleIso.expandRepresented_hom,
+      StrictDoubleFunctor.expandRepresented_toImplicitDoubleFunctor] using
+      congrArg (fun e ↦ e.hom.toStrictDoubleFunctor) (representedMates_trans_expandOrdinaryIso B)
+  have hc := StrictDoubleFunctor.hcongr_map hf α
+  rw [StrictDoubleFunctor.comp_map, StrictDoubleFunctor.comp_map,
+    StrictDoubleFunctor.expand_map] at hc
+  exact eq_of_heq (hc.trans (DoubleCategoryStruct.Cell.cast_heq ..))
+
+/-- On any path boundary, comparing the inverse represented mate with the inverse ordinary mate
+via `expandOrdinaryIso` is an equality of expanded cells. -/
+theorem expandOrdinaryIso_hom_map_representedMates_inv_map
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (leftAdjointDoubleCategory.expandOrdinaryIso B).hom.map
+        ((representedMatesDoubleIso B).inv.map β) =
+      (ordinaryMatesDoubleIso B).inv.map
+        ((rightAdjointDoubleCategory.expandOrdinaryIso B).hom.map β) := by
+  have h := (congrArg (rightAdjointDoubleCategory.expandOrdinaryIso B).hom.map
+    (rightAdjointDoubleCategory.mates_map_inv_map β)).symm.trans
+    (expandOrdinaryIso_hom_map_representedMates_map ((representedMatesDoubleIso B).inv.map β))
+  exact ((congrArg (ordinaryMatesDoubleIso B).inv.map h).trans
+    (ordinaryRightAdjointDoubleCategory.mates_inv_map_map _)).symm
+
+/-- Taking represented mates after the inverse expansion comparison agrees with applying the
+ordinary mates isomorphism followed by the inverse right-adjoint comparison. -/
+theorem representedMates_map_expandOrdinaryIso_inv_map
+    (α : (ordinaryLeftAdjointDoubleCategory B).expand.Cell p q l r) :
+    (representedMatesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory.expandOrdinaryIso B).inv.map α) =
+      (rightAdjointDoubleCategory.expandOrdinaryIso B).inv.map
+        ((ordinaryMatesDoubleIso B).hom.map α) := by
+  have h := expandOrdinaryIso_hom_map_representedMates_map
+    ((leftAdjointDoubleCategory.expandOrdinaryIso B).inv.map α)
+  rw [leftAdjointDoubleCategory.expandOrdinaryIso_hom_map_inv_map] at h
+  exact (rightAdjointDoubleCategory.expandOrdinaryIso_inv_map_hom_map _).symm.trans
+    (congrArg (rightAdjointDoubleCategory.expandOrdinaryIso B).inv.map h)
+
+/-- Taking inverse represented mates after the inverse right-adjoint expansion comparison
+agrees with applying the inverse ordinary mates isomorphism followed by the inverse
+left-adjoint comparison. -/
+theorem representedMates_inv_map_expandOrdinaryIso_inv_map
+    (β : (ordinaryRightAdjointDoubleCategory B).expand.Cell p q l r) :
+    (representedMatesDoubleIso B).inv.map
+        ((rightAdjointDoubleCategory.expandOrdinaryIso B).inv.map β) =
+      (leftAdjointDoubleCategory.expandOrdinaryIso B).inv.map
+        ((ordinaryMatesDoubleIso B).inv.map β) := by
+  have h := expandOrdinaryIso_hom_map_representedMates_inv_map
+    ((rightAdjointDoubleCategory.expandOrdinaryIso B).inv.map β)
+  rw [rightAdjointDoubleCategory.expandOrdinaryIso_hom_map_inv_map] at h
+  exact (leftAdjointDoubleCategory.expandOrdinaryIso_inv_map_hom_map _).symm.trans
+    (congrArg (leftAdjointDoubleCategory.expandOrdinaryIso B).inv.map h)
+
+end CellComparison
 
 end Strict
 

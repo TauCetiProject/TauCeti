@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.GeneralizedGamma.Basic
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -234,14 +234,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 theorem hasPDF_of_hasLaw_generalizedGammaMeasure
     (hX : HasLaw X (generalizedGammaMeasure a c s) P) : HasPDF X P := by
   rw [generalizedGammaMeasure_eq_withDensity] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_generalizedGammaPDF a c s).aemeasurable hX
+  exact hX.hasPDF (measurable_generalizedGammaPDF a c s).aemeasurable
 
 /-- The random-variable density agrees almost everywhere with the named density. -/
 theorem pdf_eq_generalizedGammaPDF_of_hasLaw_generalizedGammaMeasure
     (hX : HasLaw X (generalizedGammaMeasure a c s) P) :
     pdf X P =ᵐ[volume] generalizedGammaPDF a c s := by
   rw [generalizedGammaMeasure_eq_withDensity] at hX
-  exact pdf_eq_of_hasLaw_withDensity (measurable_generalizedGammaPDF a c s).aemeasurable hX
+  exact hX.pdf_eq (measurable_generalizedGammaPDF a c s).aemeasurable
 
 /-- The generalized gamma Radon–Nikodym derivative is its named density. -/
 theorem rnDeriv_generalizedGammaMeasure (a c s : ℝ) :

@@ -137,8 +137,9 @@ theorem ofConvexSubgroup_top : A.ofConvexSubgroup ⊤ = ⊤ :=
 theorem convexKerMapOfLE_ofConvexSubgroup (H : ConvexSubgroup A.ValueGroupˣ) :
     convexKerMapOfLE A (A.ofConvexSubgroup H) (le_ofConvexSubgroup H) = H :=
   ConvexSubgroup.ext fun γ ↦ by
-    obtain ⟨x, rfl⟩ := exists_units_mk0_valuation_eq γ
-    rw [units_mk0_valuation_mem_convexKerMapOfLE_iff, mem_unitGroup_ofConvexSubgroup]
+    obtain ⟨x, hx0, rfl⟩ := exists_mk0_valuation_eq γ
+    exact (units_mk0_valuation_mem_convexKerMapOfLE_iff _ (Units.mk0 x hx0)).trans
+      (mem_unitGroup_ofConvexSubgroup H (Units.mk0 x hx0))
 
 /-- Every coarsening `S` of `A` is the coarsening along the kernel of `Γ_A → Γ_S`. -/
 @[simp]
