@@ -7,8 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Shift
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Uniqueness
--- Let simp normalize the preimages of concrete intervals produced by interval_shift_iff.
-public import Mathlib.Algebra.Order.Group.Pointwise.Interval
 public import Mathlib.Order.Interval.Set.OrdConnected
 
 /-!
@@ -153,12 +151,6 @@ theorem shift_interval (I : Set ℝ) (n : ℤ) :
 theorem interval_shift_iff (I : Set ℝ) (n : ℤ) (E : C) :
     s.interval I (E⟦n⟧) ↔ s.interval ((· + (n : ℝ)) ⁻¹' I) E := by
   rw [← prop_shift_iff (s.interval I) n E, s.shift_interval]
-
-/-- Shifting an object by `n` translates its phase range by `n`. The translated set
-is written in the normal form of `Set.image_add_right`. -/
-theorem interval_preimage_add_neg_shift_iff (I : Set ℝ) (n : ℤ) (E : C) :
-    s.interval ((· + -(n : ℝ)) ⁻¹' I) (E⟦n⟧) ↔ s.interval I E := by
-  simp
 
 /-- The subcategory of objects with phases in an interval is closed under extensions. -/
 instance [hI : OrdConnected I] : (s.interval I).IsTriangulatedClosed₂ where
