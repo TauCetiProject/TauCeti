@@ -215,9 +215,7 @@ private theorem infEDist_le_of_iterate {F : X → Set G} {g : X → G} {x₀ x :
 `ℝ`. -/
 private theorem div_one_sub_mul_lt_iff {κ μ κ' : ℝ≥0} (h : κ * μ < 1) :
     κ / (1 - κ * μ) < κ' ↔ (κ : ℝ) / (1 - κ * μ) < κ' := by
-  rw [← NNReal.coe_lt_coe]
-  push_cast [NNReal.coe_sub h.le]
-  rfl
+  rw [← NNReal.coe_lt_coe, NNReal.coe_div, NNReal.coe_sub h.le, NNReal.coe_one, NNReal.coe_mul]
 
 /-- Slack in the Lyusternik–Graves constants: if `κ μ < 1` and `κ / (1 - κ μ) < κ'`, then some
 `k > κ` and `q < 1` with `μ k < q` still satisfy `k / (1 - q) < κ'`. -/
