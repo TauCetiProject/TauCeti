@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
 import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
 import TauCeti.NumberTheory.LucasSequence.Specializations
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
@@ -102,23 +103,25 @@ private theorem trace_map_toLin'_eq_lucasU_of_discr_ne_zero {K : Type*} [Field K
     (A : Matrix (Fin 2) (Fin 2) K) (hA : A.trace ^ 2 - 4 * A.det ≠ 0) (n : ℕ) :
     LinearMap.trace K (Sym[K]^n (Fin 2 → K)) (map (ι := Fin n) (Matrix.toLin' A)) =
       lucasU A.trace A.det (n + 1) := by
-  -- the two roots `α` and `β` of the characteristic polynomial `X² - (trace A) X + det A`
-  have hroot (μ : K) : A.charpoly.IsRoot μ ↔ μ ^ 2 - A.trace * μ + A.det = 0 := by
-    simp [Matrix.charpoly_fin_two]
-  obtain ⟨α, hα⟩ := IsAlgClosed.exists_root A.charpoly
-    (by rw [Matrix.charpoly_degree_eq_dim, Fintype.card_fin]; decide)
-  rw [hroot] at hα
-  obtain ⟨β, hβ⟩ : ∃ β, β = A.trace - α := ⟨_, rfl⟩
-  have htr : A.trace = α + β := by rw [hβ]; ring
-  have hαβ : α * β = A.det := by rw [hβ]; linear_combination -hα
+  -- the two roots `α` and `β` of the characteristic polynomial `(X - α) (X - β)`
+  obtain ⟨α, β, hchar, hαβ⟩ :=
+    A.mulVecLin.exists_map_charpoly_eq_mul_of_finrank_eq_two K (by simp)
+  rw [Algebra.algebraMap_self, Polynomial.map_id, Matrix.charpoly_mulVecLin] at hchar
+  rw [Algebra.algebraMap_self, RingHom.id_apply, Matrix.det_mulVecLin, eq_comm] at hαβ
+  have htr : A.trace = α + β := by
+    rw [Matrix.trace_eq_neg_charpoly_coeff, hchar, Fintype.card_fin, Nat.add_one_sub_one,
+      ← zero_add 1, Polynomial.coeff_mul_X_sub_C]
+    simp only [zero_add, Polynomial.coeff_sub, Polynomial.coeff_X_zero, Polynomial.coeff_C_zero,
+      Polynomial.coeff_X_one, Polynomial.coeff_C_succ]
+    ring
   have hne : α ≠ β := fun h ↦ hA (by rw [htr, ← hαβ, h]; ring)
   -- an eigenvector for each root
-  have heig (μ : K) (hμ : μ ^ 2 - A.trace * μ + A.det = 0) :
+  have heig (μ : K) (hμ : A.charpoly.IsRoot μ) :
       ∃ v, Module.End.HasEigenvector A.mulVecLin μ v :=
     ((Module.End.hasEigenvalue_iff_isRoot_charpoly _ μ).2
-      (by rwa [Matrix.charpoly_mulVecLin, hroot])).exists_hasEigenvector
-  obtain ⟨v, hv⟩ := heig α hα
-  obtain ⟨w, hw⟩ := heig β (by rw [htr, ← hαβ]; ring)
+      (by rwa [Matrix.charpoly_mulVecLin])).exists_hasEigenvector
+  obtain ⟨v, hv⟩ := heig α (by simp [hchar])
+  obtain ⟨w, hw⟩ := heig β (by simp [hchar])
   -- the eigenvectors form a basis, in which `A` is diagonal
   have hμ : Function.Injective ![α, β] := Matrix.injective_pair_iff_ne.2 hne
   have hli : LinearIndependent K ![v, w] :=

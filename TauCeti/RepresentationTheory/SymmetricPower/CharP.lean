@@ -70,27 +70,9 @@ open scoped TensorProduct
 
 namespace Representation
 
+-- `k : Type`, as `Representation.symmetricPower` requires its ring of scalars in `Type`.
 variable {k : Type} {G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   [FiniteDimensional k V]
-
-/-- The product of the `X - a b` over the roots `b` of a family indexed by a range, as it comes
-out of `LinearMap.map_charpoly_tensorProduct` with a single root `a` on the first factor. -/
-private theorem prod_product_singleton {Ω : Type*} [Field Ω] (a : Ω) (F : ℕ → Ω) (d : ℕ) :
-    (((({a} : Multiset Ω) ×ˢ (Finset.range d).val.map F).map fun x ↦ x.1 * x.2).map
-        (X - C ·)).prod = ∏ j ∈ Finset.range d, (X - C (a * F j)) := by
-  rw [← Multiset.cons_zero, Multiset.cons_product, Multiset.zero_product, add_zero,
-    Multiset.map_map, Multiset.map_map, Multiset.map_map, Finset.prod_eq_multiset_prod]
-  rfl
-
-/-- A polynomial that splits over `Ω` as a product indexed by a range has these roots. -/
-private theorem aroots_eq_of_map_eq_prod {Ω : Type*} [Field Ω] [Algebra k Ω] (P : k[X])
-    (F : ℕ → Ω) (d : ℕ) (h : P.map (algebraMap k Ω) = ∏ j ∈ Finset.range d, (X - C (F j))) :
-    P.aroots Ω = (Finset.range d).val.map F := by
-  have hmap : (Finset.range d).val.map (fun j ↦ X - C (F j)) =
-      ((Finset.range d).val.map F).map (fun a ↦ X - C a) := by
-    rw [Multiset.map_map]
-    rfl
-  rw [aroots_def, h, Finset.prod_eq_multiset_prod, hmap, roots_multiset_prod_X_sub_C]
 
 /-- The eigenvalues `α^{p+r-1-j} β^j` of `Sym^{p+r-1}` sorted by the exponent `j` of `β`:
 `j < r` and `j ≥ p` give `α^p` and `β^p` times those of `Sym^{r-1}`, and `r ≤ j < p` gives
@@ -118,14 +100,16 @@ private theorem prod_X_sub_C_pow_mul_pow_add_sub_one {Ω : Type*} [Field Ω] (α
     refine Finset.prod_congr rfl fun j hj => ?_
     rw [show r + q + 1 + r - 1 - (r + j) = r + (r + q + 1 - r - 1 - j) by
       grind, pow_add, pow_add, mul_pow]
-    ring_nf
+    congr 2
+    ring
   have h₃ : ∏ j ∈ Finset.range r,
         (X - C (α ^ (r + q + 1 + r - 1 - (r + (q + 1) + j)) * β ^ (r + (q + 1) + j))) =
       ∏ j ∈ Finset.range r, (X - C (β ^ (r + q + 1) * (α ^ (r - 1 - j) * β ^ j))) := by
     refine Finset.prod_congr rfl fun j _ => ?_
     rw [show r + q + 1 + r - 1 - (r + (q + 1) + j) = r - 1 - j by omega,
       show r + (q + 1) + j = r + q + 1 + j by omega, pow_add]
-    ring_nf
+    congr 2
+    ring
   rw [h₁, h₂, h₃]
   ring
 
@@ -164,12 +148,9 @@ theorem charpoly_symmetricPower_add_sub_one_apply (hV : finrank k V = 2) {r : �
       roots_X_sub_C]
   refine map_injective (algebraMap k Ω) (algebraMap k Ω).injective ?_
   rw [hsym, Polynomial.map_mul, tprod_apply, tprod_apply,
-    LinearMap.map_charpoly_tensorProduct (IsAlgClosed.splits _) (IsAlgClosed.splits _),
-    LinearMap.map_charpoly_tensorProduct (IsAlgClosed.splits _) (IsAlgClosed.splits _),
-    hchar, hfrob,
-    aroots_eq_of_map_eq_prod _ _ _ (hsym _), aroots_eq_of_map_eq_prod _ _ _ (hsym _),
-    Multiset.add_product, Multiset.map_add, Multiset.map_add, Multiset.prod_add,
-    prod_product_singleton, prod_product_singleton, prod_product_singleton]
+    LinearMap.map_charpoly_tensorProduct_eq_prod (IsAlgClosed.splits _) (hsym _),
+    LinearMap.map_charpoly_tensorProduct_eq_prod (IsAlgClosed.splits _) (hsym _), hchar, hfrob]
+  simp only [Multiset.map_add, Multiset.prod_add, Multiset.map_singleton, Multiset.prod_singleton]
   exact prod_X_sub_C_pow_mul_pow_add_sub_one α β hr hrp
 
 /-- **Symmetric powers modulo `p` break into two blocks.** Let `ρ` be a representation of a group
