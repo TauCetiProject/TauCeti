@@ -34,9 +34,7 @@ the unipotent Bessel group and `h ∈ U(κ)`, `u ι(h) - 1` lowers the standard 
 * `TauCeti.isUnitaryPosition_besselFrameMatrix`,
   `TauCeti.IsUnitaryPosition.exists_mul_eq_besselFrameMatrix`: the standard position, and Witt's
   theorem carrying every position of norm `-1` to it.
-* `TauCeti.splitInclusion_mul_besselFrameMatrix`,
-  `TauCeti.splitInclusion_mul_besselInclusionMatrix`: `ι(h)` fixes the frame and acts by `h` on
-  `X₀`.
+* `TauCeti.splitInclusion_mul_besselFrameMatrix`: `ι(h)` fixes the frame.
 * `TauCeti.lowersFlag_besselFrameMatrix_of_mem_besselU`,
   `TauCeti.sub_one_mul_besselInclusionMatrix_of_mem_besselU`: for `u` in `U`, `u - 1` maps the
   frame and `X₀` into the span of the `e_a`, lowering the frame's flag.
@@ -111,14 +109,6 @@ theorem splitInclusion_mul_besselFrameMatrix (N : R) (h : unitaryGroup κ R) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * besselFrameMatrix = besselFrameMatrix := by
   ext (a | (i | ⟨⟩) | a) b <;> induction b using Fin.lastCases <;>
     simp [Matrix.mul_apply, Matrix.one_apply]
-
-/-- `ι(h)` acts by `h` on the `x_i`. -/
-theorem splitInclusion_mul_besselInclusionMatrix (N : R) (h : unitaryGroup κ R) :
-    ((splitInclusion ϱ N h : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * besselInclusionMatrix =
-      besselInclusionMatrix * (h : Matrix κ κ R) := by
-  ext (a | (i | ⟨⟩) | a) j <;> simp [Matrix.mul_apply]
-
 end SplitInclusion
 
 section BesselGroup
@@ -129,12 +119,6 @@ local notation "⌜" g "⌝" =>
 
 variable {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K} {u : unitaryGroupOf (splitGram ϱ T)} {N : K}
   {w : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
-
-omit [Fintype κ] [DecidableEq κ] in
-/-- Every basis vector off the `e_a` has level at least `ϱ`. -/
-private theorem le_splitLevel_inr (i : (κ ⊕ Unit) ⊕ Fin ϱ) :
-    ϱ ≤ splitLevel (Sum.inr i : BesselIndex ϱ κ) := by
-  rcases i with (i | ⟨⟩) | c <;> simp only [splitLevel_middle, splitLevel_eStar] <;> omega
 
 /-- `u - 1` vanishes at every entry `(i, j)` with `level j ≤ level i`, for `u` in `U`. -/
 private theorem sub_one_apply_eq_zero_of_mem_besselU (hu : u ∈ besselU ϱ T)
@@ -152,7 +136,7 @@ theorem lowersFlag_besselFrameMatrix_of_mem_besselU (hu : u ∈ besselU ϱ T) :
     · simp [Matrix.mul_apply]
     · simpa [Matrix.mul_apply] using sub_one_apply_eq_zero_of_mem_besselU hu
         ((splitLevel_besselFrame b).trans_le (Nat.lt_succ_iff.1 b.isLt) |>.trans
-          (le_splitLevel_inr i))
+          (le_splitLevel_of_forall_inl le_rfl fun _ h ↦ (Sum.inr_ne_inl h).elim))
   · refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [Matrix.of_apply, Matrix.sub_apply, Matrix.one_apply_ne, sub_zero]
     exact fun h ↦ by simpa using congrArg splitLevel h
@@ -165,7 +149,8 @@ theorem sub_one_mul_besselInclusionMatrix_of_mem_besselU (hu : u ∈ besselU ϱ 
   ext (a | i) j
   · simp [Matrix.mul_apply]
   · simpa [Matrix.mul_apply] using sub_one_apply_eq_zero_of_mem_besselU hu
-      ((splitLevel_middle _).trans_le (le_splitLevel_inr i))
+      ((splitLevel_middle _).trans_le
+        (le_splitLevel_of_forall_inl le_rfl fun _ h ↦ (Sum.inr_ne_inl h).elim))
 
 /-- **The Bessel group lowers the standard flag.** For `w` in the unipotent Bessel group and
 `h ∈ U(κ)`, `w ι(h) - 1` lowers the flag of the standard frame, with sum
@@ -208,7 +193,7 @@ theorem lowersFlag_and_inducesModFlag_conj_of_mul_eq_besselFrameMatrix
   obtain ⟨h₁, h₂⟩ := lowersFlag_and_inducesModFlag_besselFrameMatrix hw h
   rw [← hv] at h₁ h₂
   rw [← hi] at h₂
-  exact ⟨h₁.of_mul hx, h₂.of_mul hx⟩
+  exact ⟨h₁.conj_of_mul hx, h₂.conj_of_mul hx⟩
 
 end BesselGroup
 

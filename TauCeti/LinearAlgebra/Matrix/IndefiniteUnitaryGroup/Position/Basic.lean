@@ -67,8 +67,8 @@ discrete series coefficients with a large gap.
 * `TauCeti.IsUnitaryPosition.exists_eq_mul_of_orthogonal`: a matrix whose columns are orthogonal
   to `v₁, …, v_d` factors through the columns of `i₀` and `v`.
 * `TauCeti.LowersFlag.sum_eq_of_linearIndependent`: the sum `σ` is determined by `Y`.
-* `TauCeti.LowersFlag.of_mul`, `TauCeti.InducesModFlag.of_mul`: both properties pull back along
-  an invertible change of coordinates `x`, from `x v` and `x i₀` to `v` and `i₀`.
+* `TauCeti.LowersFlag.conj_of_mul`, `TauCeti.InducesModFlag.conj_of_mul`: both properties pull
+  back along an invertible change of coordinates `x`, from `x v` and `x i₀` to `v` and `i₀`.
 * `TauCeti.IsUnitaryPosition.trace_eq`: `tr Y = tr Y'`.
 * `TauCeti.IsStationaryPosition.trace_mul_sub_trace_mul_eq`: `tr (μ Y) - tr (μ' Y') = σ + star σ'`.
 * `TauCeti.IsStationaryPosition.pow_mulVec_col_zero`: `μ ^ a v₁ = v_{a+1}`.
@@ -139,7 +139,7 @@ theorem inducesModFlag_iff {v : Matrix n (Fin (d + 1)) K} {i₀ : Matrix n m K} 
 /-- **Flag lowering pulls back along a change of coordinates**: if `x' x = 1` and `Y` lowers the
 flag of the columns of the matrix `x v`, then `x' Y x` lowers the flag of the columns of `v`,
 with the same sum. -/
-theorem LowersFlag.of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * x = 1)
+theorem LowersFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * x = 1)
     {v : Matrix n (Fin (d + 1)) K} {Y : Matrix n n K} {σ : K} (h : LowersFlag (x * v) Y σ) :
     LowersFlag v (x' * Y * x) σ := by
   obtain ⟨N, hN, hY, hσ⟩ := h
@@ -150,7 +150,7 @@ theorem LowersFlag.of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * x = 1
 /-- **Inducing pulls back along a change of coordinates**: if `x' x = 1` and `Y` induces `Y'` on
 the image of `x i₀` modulo the flag of `x v`, then `x' Y x` induces `Y'` on the image of `i₀`
 modulo the flag of `v`. -/
-theorem InducesModFlag.of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * x = 1)
+theorem InducesModFlag.conj_of_mul [DecidableEq n] {x x' : Matrix n n K} (hx : x' * x = 1)
     {v : Matrix n (Fin (d + 1)) K} {i₀ : Matrix n m K} {Y : Matrix n n K} {Y' : Matrix m m K}
     (h : InducesModFlag (x * v) (x * i₀) Y Y') : InducesModFlag v i₀ (x' * Y * x) Y' := by
   obtain ⟨C, hC⟩ := h
