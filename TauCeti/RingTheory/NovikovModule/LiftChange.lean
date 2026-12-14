@@ -51,8 +51,6 @@ the completed Floer complex.
 * `TauCeti.NovikovModule.toMatrix_basis_basis_eq_diagonal_mul_mul_diagonal`: the change of the
   matrix of a Novikov-linear map under a change of reference lifts.
 * `TauCeti.NovikovModule.toMatrix_novikovMap`: the matrix of the map of a Laurent kernel.
-* `TauCeti.NovikovModule.novikovComplexBasis_repr_apply`: the coordinates of an element of a term
-  of a Novikov complex in a reference basis are its lift coordinates.
 * `TauCeti.NovikovModule.toMatrix_novikovComplex_d`,
   `TauCeti.NovikovModule.toMatrix_novikovComplexHom_f`,
   `TauCeti.NovikovModule.toMatrix_novikovComplexHomotopy_hom`: the matrices of the differential,
@@ -201,31 +199,6 @@ theorem novikovComplexBasis_eq_unitsSMul (r r' : ∀ i, P i) (a : A) :
     coe_novikovComplexXEquiv_novikovComplexBasis, coe_novikovComplexXEquiv_novikovComplexBasis,
     NovikovSeries.val_unitsSingle, Units.val_one]
   exact basis_eq_single_smul hF r r' i
-
-/-- The coordinates of an element of the term of degree `a` of a Novikov complex in the basis of
-the reference lifts `r` are its lift coordinates relative to `r`. -/
-@[simp]
-theorem novikovComplexBasis_repr_apply (r : ∀ i, P i) (a : A)
-    (x : (novikovComplex R hF d hd δ hδ hδδ).X a) (i : {i // orbitDegree d i = a}) :
-    (novikovComplexBasis R hF d hd δ hδ hδδ r a).repr x i =
-      coordinates hF r (novikovComplexXEquiv R hF d hd δ hδ hδδ a x : NovikovModule R F) i := by
-  let := module (R := R) hF
-  classical
-  refine Module.Basis.repr_apply_eq (novikovComplexBasis R hF d hd δ hδ hδδ r a)
-    (fun x (i : {i // orbitDegree d i = a}) ↦ coordinates hF r
-      (novikovComplexXEquiv R hF d hd δ hδ hδδ a x : NovikovModule R F) i.val)
-    (fun x y ↦ ?_) (fun β x ↦ ?_) (fun j ↦ ?_) x i
-  · ext i
-    simp only [map_add, Submodule.coe_add, Pi.add_apply]
-  · ext i
-    simp only [map_smul, Submodule.coe_smul, coordinates_smul, Pi.smul_apply]
-  · ext i
-    rw [coe_novikovComplexXEquiv_novikovComplexBasis, coordinates_basis]
-    by_cases hij : j = i
-    · subst hij
-      simp
-    · rw [Pi.single_eq_of_ne (fun h ↦ hij (Subtype.ext h.symm)),
-        Finsupp.single_eq_of_ne (Ne.symm hij)]
 
 end ComplexBasis
 
