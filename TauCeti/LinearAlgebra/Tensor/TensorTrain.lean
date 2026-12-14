@@ -48,6 +48,8 @@ Frobenius distance `sqDist` (`TauCeti.exists_isMinOn_sqDist_hasTensorTrain`).
   `TauCeti.sqDist_eq_frobenius_norm_cutUnfold_sub_sq`: a tensor is determined by its unfolding at
   the cut `k`, on which `cutApply` is matrix multiplication and which preserves squared Frobenius
   distances.
+* `TauCeti.cutApply_one`, `TauCeti.cutApply_cutApply`: `cutApply` is an action of the matrix
+  monoid.
 * `TauCeti.HasTensorTrain.rank_cutUnfold_le`: the unfolding of a tensor train at the cut `k` has
   rank at most `r k`.
 * `TauCeti.hasTensorTrain_iff_cutRank_le`: tensor-train ranks are cut ranks.
@@ -194,7 +196,45 @@ theorem cutUnfold_cutApply (T : (∀ i, Fin (n i)) → F) (k : ℕ)
   exact congrArg₂ (M * cutUnfold T k) (funext fun j ↦ cutMerge_of_lt _ _ j.property)
     (funext fun j ↦ cutMerge_of_le _ _ j.property)
 
+/-- A matrix acts trivially on the row side of the cut `k` exactly when it fixes the unfolding at
+the cut `k`. -/
+theorem cutApply_eq_self_iff (T : (∀ i, Fin (n i)) → F) (k : ℕ)
+    (M : Matrix (∀ j : {j : Fin d // j.val < k}, Fin (n j.val))
+      (∀ j : {j : Fin d // j.val < k}, Fin (n j.val)) F) :
+    cutApply T k M = T ↔ M * cutUnfold T k = cutUnfold T k := by
+  rw [← (cutUnfold_injective k).eq_iff, cutUnfold_cutApply]
+
+/-- `cutApply` is additive in the matrix. -/
+theorem cutApply_add (T : (∀ i, Fin (n i)) → F) (k : ℕ)
+    (M N : Matrix (∀ j : {j : Fin d // j.val < k}, Fin (n j.val))
+      (∀ j : {j : Fin d // j.val < k}, Fin (n j.val)) F) :
+    cutApply T k (M + N) = cutApply T k M + cutApply T k N := by
+  funext x
+  simp only [cutApply_def, Matrix.add_mul, Matrix.add_apply, Pi.add_apply]
+
 end Semiring
+
+/-- `cutApply` commutes with subtraction in the matrix. -/
+theorem cutApply_sub [NonUnitalNonAssocRing F] (T : (∀ i, Fin (n i)) → F) (k : ℕ)
+    (M N : Matrix (∀ j : {j : Fin d // j.val < k}, Fin (n j.val))
+      (∀ j : {j : Fin d // j.val < k}, Fin (n j.val)) F) :
+    cutApply T k (M - N) = cutApply T k M - cutApply T k N := by
+  funext x
+  simp only [cutApply_def, Matrix.sub_mul, Matrix.sub_apply, Pi.sub_apply]
+
+/-- The identity matrix acts trivially on the row side of the cut `k`. -/
+@[simp]
+theorem cutApply_one [NonAssocSemiring F] (T : (∀ i, Fin (n i)) → F) (k : ℕ) :
+    cutApply T k 1 = T :=
+  (cutApply_eq_self_iff T k 1).mpr (Matrix.one_mul _)
+
+/-- Acting by `N` and then by `M` on the row side of the cut `k` is acting by `M * N`. -/
+@[simp]
+theorem cutApply_cutApply [NonUnitalSemiring F] (T : (∀ i, Fin (n i)) → F) (k : ℕ)
+    (M N : Matrix (∀ j : {j : Fin d // j.val < k}, Fin (n j.val))
+      (∀ j : {j : Fin d // j.val < k}, Fin (n j.val)) F) :
+    cutApply (cutApply T k N) k M = cutApply T k (M * N) :=
+  cutUnfold_injective k <| by simp only [cutUnfold_cutApply, Matrix.mul_assoc]
 
 end CutUnfold
 
