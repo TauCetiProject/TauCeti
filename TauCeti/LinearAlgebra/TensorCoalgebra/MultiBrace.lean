@@ -199,16 +199,6 @@ private theorem assemble_rTensor (c : TensorWords R M →ₗ[R] M)
   | tmul u v => simp
   | add z z' hz hz' => simp only [map_add, hz, hz']
 
-/-- The recursion of `braceInsertion` on the first letter, through `assemble`. -/
-private theorem braceInsertion_cons_cons' (g : ReducedTensorWords R M →ₗ[R] M) (q : ℤ)
-    (L : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) (x : M) (w : TensorWords R M) :
-    braceInsertion G ((g, q) :: L) (cons R M x w) =
-      assemble (g ∘ₗ reducedProjection R M ∘ₗ map (G.koszulTwist (L.map Prod.snd).sum) ∘ₗ
-          cons R M x) (braceInsertion G L) (deconcatenation R M w) +
-        cons R M (G.koszulTwist (q + (L.map Prod.snd).sum) x)
-          (braceInsertion G ((g, q) :: L) w) :=
-  braceInsertion_cons_cons G g q L x w
-
 /-- `assemble` after a tensor product of maps of the two halves, as linear maps. -/
 private theorem assemble_comp_map (c : TensorWords R M →ₗ[R] M)
     (Φ A B : TensorWords R M →ₗ[R] TensorWords R M) :
@@ -292,8 +282,8 @@ private theorem braceInsertion_cons_comp_map_koszulTwist_comp_cons
       h ∘ₗ reducedProjection R M ∘ₗ map (G.koszulTwist ((K₁.map Prod.snd).sum + c)) ∘ₗ
         cons R M x :=
     LinearMap.ext fun v ↦ by simp only [LinearMap.comp_apply, map_cons, hxx, hτ]
-  simp only [LinearMap.comp_apply, LinearMap.add_apply, map_cons, braceInsertion_cons_cons',
-    hd, ha, hχ, hxx]
+  simp only [LinearMap.comp_apply, LinearMap.add_apply, map_cons,
+    braceInsertion_cons_cons, ← assemble.eq_1, hd, ha, hχ, hxx]
 
 /-- **Insertion around a pinned block.**  Inserting `K₁`, then `g`, then `L` into a word cuts the
 word into the part before the block of `g`, which receives `K₁`, the block of `g`, and the part
@@ -313,7 +303,7 @@ private theorem braceInsertion_append_cons (K₁ : List ((ReducedTensorWords R M
         cons R M (G.koszulTwist (q + (L.map Prod.snd).sum) x) ∘ₗ
           map (G.koszulTwist (q + (L.map Prod.snd).sum)) :=
       LinearMap.ext fun v ↦ map_cons _ x v
-    rw [braceInsertion_cons_cons', hw]
+    rw [braceInsertion_cons_cons, ← assemble.eq_1, hw]
     simp only [splitAt, LinearMap.comp_apply, deconcatenation_cons, map_add,
       TensorProduct.map_tmul, map_one, one_mul, assemble_tmul, assemble_rTensor,
       reducedProjection_one, map_zero,
@@ -329,7 +319,7 @@ private theorem braceInsertion_append_cons (K₁ : List ((ReducedTensorWords R M
     simp only [List.cons_append]
     refine linearMap_ext_cons' (by simp [splitAt]) fun x w hw ↦ ?_
     have hB := braceInsertion_cons_comp_map_koszulTwist_comp_cons G h p K₁ c x
-    rw [braceInsertion_cons_cons', hw, ih, hσ]
+    rw [braceInsertion_cons_cons, ← assemble.eq_1, hw, ih, hσ]
     simp only [splitAt, LinearMap.comp_apply, deconcatenation_cons, map_add,
       TensorProduct.map_tmul, map_one, braceInsertion_cons_one, zero_mul, LinearMap.mul'_apply,
       zero_add,
