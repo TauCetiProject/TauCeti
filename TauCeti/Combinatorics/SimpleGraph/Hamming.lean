@@ -39,6 +39,7 @@ alphabet `Q`, two words being adjacent when they differ in exactly one coordinat
   distance `i`, `y` has `(d - i)(q - 1)` neighbours at distance `i + 1` from `x` and `i` neighbours
   at distance `i - 1`.
 * `SimpleGraph.nonempty_iso_hammingGraph_succ`: `H(d + 1, q) ≅ H(d, q) □ K_q`.
+* `SimpleGraph.hypercube_adj_iff_exists_update_not`: the neighbours are coordinate flips.
 * `SimpleGraph.hypercube_isBipartite`: the hypercube is bipartite.
 
 ## References
@@ -75,6 +76,17 @@ variable {d : ℕ} {Q : Type*} [DecidableEq Q]
 @[simp]
 theorem hammingGraph_adj {x y : Fin d → Q} : (hammingGraph d Q).Adj x y ↔ hammingDist x y = 1 :=
   Iff.rfl
+
+/-- The neighbours of a word in the hypercube are its coordinate flips. -/
+theorem hypercube_adj_iff_exists_update_not {x y : Fin d → Bool} :
+    (hypercube d).Adj x y ↔ ∃ i, y = Function.update x i (!x i) := by
+  rw [hammingGraph_adj]
+  refine ⟨fun h ↦ ?_, fun ⟨i, hy⟩ ↦ hy ▸
+    TauCeti.hammingDist_update_eq_one x i (Bool.not_ne_self _).symm⟩
+  obtain ⟨i, hi, hy⟩ := TauCeti.hammingDist_eq_one_iff.1 h
+  have hyi : y i = !x i := by
+    cases hx : x i <;> cases hy' : y i <;> simp [hx, hy'] at hi ⊢
+  exact ⟨i, hyi ▸ hy⟩
 
 instance : DecidableRel (hammingGraph d Q).Adj :=
   fun _ _ ↦ decidable_of_iff _ hammingGraph_adj.symm

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.RingTheory.MvPowerSeries.Restricted
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
+public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.Analysis.Normed.Ring.MulUnit
 import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
@@ -203,5 +205,12 @@ theorem smul_subst_of_smul_eq_rescale {τ A : Type*} [CommRing A] {f g : MvPower
   rw [← subst_smul hv, h, subst_rescale _ _ hv]
   -- The pointwise action of the constant family `fun _ ↦ s` is the action of `s`.
   rfl
+
+/-- Rescaling `f(g)` in the variables of `g`, for a univariate `f`, gives `f` evaluated at the
+rescaling of `g`. -/
+theorem rescale_powerSeriesSubst {σ R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (f : PowerSeries R) (a : σ → S) {g : MvPowerSeries σ S} (hg : PowerSeries.HasSubst g) :
+    rescale a (f.subst g) = f.subst (rescale a g) := by
+  simp only [rescale_eq_subst, subst_powerSeriesSubst (HasSubst.smul_X a) hg]
 
 end MvPowerSeries

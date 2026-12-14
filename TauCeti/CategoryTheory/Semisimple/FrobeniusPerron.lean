@@ -172,7 +172,7 @@ theorem norm_ringHom_simpleBasis_le_frobeniusPerronChar [Finite (SimpleClasses C
       spectrum ℂ ((fusionMatrix k S).map (Nat.cast : ℕ → ℂ)) :=
     Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2
       ⟨fun T ↦ ψ (simpleBasis C T),
-        by simpa only [Function.comp_def] using (simpleBasis C).ringHom_comp_ne_zero ψ,
+        by simpa only [Function.comp_def] using (simpleBasis C).addMonoidHom_comp_ne_zero ψ,
         fusionMatrix_map_mulVec_ringHom k ψ S⟩
   have hle : (‖ψ (simpleBasis C S)‖₊ : ENNReal) ≤
       spectralRadius ℂ ((fusionMatrix k S).map (Nat.cast : ℕ → ℂ)) := by

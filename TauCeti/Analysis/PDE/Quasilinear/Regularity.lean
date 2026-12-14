@@ -140,11 +140,16 @@ private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α) (
   have hnr' : (n : ℝ) + 1 < r := by exact_mod_cast hnr
   have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
   have : (0 : ℝ) ≤ n := n.cast_nonneg
-  obtain ⟨γ, C, hγ, -, -, hDG⟩ :=
+  have hr : 1 < r := by exact_mod_cast (show (1 : ℝ) < r by linarith)
+  have hrn : (Fintype.card (Fin (n + 1)) : ℝ) < 2 * r := by rw [hcard]; linarith
+  have hq : 2 < ((n + 3 : ℝ≥0) : ℝ) := by push_cast; linarith
+  have hqn : (Fintype.card (Fin (n + 1)) : ℝ) < (n + 3 : ℝ≥0) := by rw [hcard]; push_cast; linarith
+  obtain ⟨α₀, hα₀, -, hDG⟩ :=
     exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence (ι := Fin (n + 1))
-      (mu := volume) (lam := lam) (Lam := Lam) (r := r) (q := n + 3)
-      (by exact_mod_cast (show (1 : ℝ) < r by linarith))
-      (by rw [hcard]; linarith) (by push_cast; linarith) (by rw [hcard]; push_cast; linarith)
+      (mu := volume) (lam := lam) (Lam := Lam)
+  obtain ⟨γ, hγ, hγα₀, hγr, hγq⟩ :=
+    exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀ (Nat.cast_nonneg _) hrn hqn
+  obtain ⟨C, -, hDG⟩ := hDG hr hrn hq hqn hγ hγα₀ hγr.le hγq.le
   -- Restrict the equation to the bounded open set `B = S_R`.
   obtain ⟨B, hBdef⟩ : ∃ B : Opens (EuclideanSpace ℝ (Fin (n + 1))),
       (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) = thickening R S :=

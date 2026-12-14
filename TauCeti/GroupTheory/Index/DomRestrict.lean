@@ -22,7 +22,10 @@ element `g` of `G` has its power `g ^ [G : H]` in `H`. When raising to the power
 bijection of `A`, a homomorphism `G →* A` is therefore determined by its restriction to `H`, and
 every homomorphism `H →* A` extends: restriction `(G →* A) → (H →* A)` is a bijection
 (`MonoidHom.domRestrictHom_bijective_of_bijective_pow`). For `A = ℤ/n` this applies as soon as
-`[G : H]` is prime to `n` (`AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime`).
+`[G : H]` is prime to `n` (`AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime`), and
+relative to a subgroup `K ≥ H`, every homomorphism `H →+ ℤ/n` is the composite with the inclusion
+of exactly one homomorphism `K →+ ℤ/n` when `[K : H]` is prime to `n`
+(`AddMonoidHom.comp_inclusion_zmod_bijective_of_coprime`).
 
 For a prime `p`, a nonzero homomorphism `χ : G → ℤ/p` from any group `G` has kernel of index `p`,
 so for `H` of index `p` it vanishes on `H` exactly when its kernel is `H`
@@ -69,6 +72,8 @@ an image `H = N.map L.subtype` exactly when it vanishes on `N`
   when raising to the power `[G : H]` is bijective on the target.
 * `AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime`: restriction of homomorphisms to `ℤ/n`
   is bijective when `[G : H]` is prime to `n`.
+* `AddMonoidHom.comp_inclusion_zmod_bijective_of_coprime`: the same for composition with the
+  inclusion `H → K`, when `[K : H]` is prime to `n`.
 * `AddMonoidHom.finite_setOf_comp_eq`: finitely many homomorphisms to a finite group have a given
   pullback along a homomorphism with image of finite index.
 * `AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`: a subgroup of finite index divisible by
@@ -84,6 +89,8 @@ an image `H = N.map L.subtype` exactly when it vanishes on `N`
 * `AddMonoidHom.eq_of_ker_eq_zmod_two`: homomorphisms to `ℤ/2` with equal kernels are equal.
 * `AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two`: the homomorphisms to `ℤ/2` vanishing on the
   kernel of a nonzero `ι` are `0` and `ι`.
+* `AddMonoidHom.domRestrict_ker_eq_domRestrict_ker_iff_zmod_two`: the homomorphisms to `ℤ/2`
+  restricting to the kernel of a nonzero `ι` like `χ₀` are `χ₀` and `χ₀ + ι`.
 * `AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two`: a homomorphism `ker ι → ℤ/2` is a
   restriction exactly when it vanishes at `g₀ + g₀`, for `ι g₀ = 1`.
 * `AddMonoidHom.exists_eq_one_and_apply_add_self_eq_one_of_forall_domRestrict_ne`: a
@@ -155,6 +162,21 @@ theorem domRestrictHom_zmod_bijective_of_coprime {n : ℕ} (H : AddSubgroup G)
     simp [nsmul_eq_mul]
   rw [this]
   exact (Units.mulLeft _).bijective
+
+/-- If `H ≤ K` and the relative index `[K : H]` is prime to `n`, every homomorphism `H →+ ℤ/n` is
+the composite with the inclusion `H → K` of exactly one homomorphism `K →+ ℤ/n`. -/
+theorem comp_inclusion_zmod_bijective_of_coprime {n : ℕ} {H K : AddSubgroup G} (h : H ≤ K)
+    (hc : (H.relIndex K).Coprime n) :
+    Function.Bijective fun ψ : K →+ ZMod n ↦ ψ.comp (AddSubgroup.inclusion h) := by
+  set e := AddSubgroup.addSubgroupOfEquivOfLe h
+  have hcomp : (fun ψ : K →+ ZMod n ↦ ψ.comp (AddSubgroup.inclusion h)) =
+      (fun φ ↦ φ.comp e.symm.toAddMonoidHom) ∘ domRestrictHom (H.addSubgroupOf K) (ZMod n) := by
+    ext ψ x
+    exact congrArg ψ (Subtype.ext (by simp [e]))
+  rw [hcomp]
+  exact (Function.bijective_iff_has_inverse.2 ⟨fun φ ↦ φ.comp e.toAddMonoidHom,
+    fun φ ↦ by ext; simp, fun φ ↦ by ext; simp⟩).comp
+    (domRestrictHom_zmod_bijective_of_coprime _ hc)
 
 /-- **Homomorphisms on a double cover pulled back from the base.** Let `ι : G →+ ℤ/2` and
 `g₀ : G` with `ι g₀ = 1`, so that `ker ι` has index two and `g₀ + g₀ ∈ ker ι`. A homomorphism
@@ -305,6 +327,14 @@ theorem domRestrict_ker_eq_zero_iff_zmod_two {ι χ : G →+ ZMod 2} (hι : ι �
     χ.domRestrict ι.ker = 0 ↔ χ = 0 ∨ χ = ι := by
   rw [domRestrict_eq_zero_iff_of_index_eq (index_ker_zmod hι)]
   exact or_congr_right ⟨eq_of_ker_eq_zmod_two, fun h ↦ h ▸ rfl⟩
+
+/-- The homomorphisms to `ℤ/2` with the same restriction as `χ₀` to the kernel of a nonzero
+`ι : G → ℤ/2` are `χ₀` and `χ₀ + ι`. -/
+theorem domRestrict_ker_eq_domRestrict_ker_iff_zmod_two {ι χ χ₀ : G →+ ZMod 2} (hι : ι ≠ 0) :
+    χ.domRestrict ι.ker = χ₀.domRestrict ι.ker ↔ χ = χ₀ ∨ χ = χ₀ + ι := by
+  rw [← sub_eq_zero, ← domRestrictHom_apply, ← domRestrictHom_apply, ← map_sub,
+    domRestrictHom_apply, domRestrict_ker_eq_zero_iff_zmod_two hι, sub_eq_zero,
+    sub_eq_iff_eq_add']
 
 /-- A homomorphism on `L` vanishes on a subgroup `H ≤ L` of the ambient group that is the image of a
 subgroup `N` of `L` exactly when its restriction to `N` vanishes. -/
