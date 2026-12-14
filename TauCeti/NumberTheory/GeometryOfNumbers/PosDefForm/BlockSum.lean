@@ -37,7 +37,7 @@ with the smaller minimum.
   in positive ranks.
 * `TauCeti.PosDefForm.minimalVectors_blockSum_of_minimum_eq`,
   `TauCeti.PosDefForm.minimalVectors_blockSum_of_minimum_lt`,
-  `TauCeti.PosDefForm.minimalVectors_blockSum_of_minimum_lt'`: the minimal vectors of `A ⊕ B`
+  `TauCeti.PosDefForm.minimalVectors_blockSum_of_minimum_gt`: the minimal vectors of `A ⊕ B`
   as images of those of `A` and `B`.
 -/
 
@@ -174,7 +174,7 @@ theorem minimalVectors_blockSum_of_minimum_lt [NeZero n] (A : PosDefForm n) (B :
 
 /-- If `B` has positive rank and `min B < min A`, the minimal vectors of `A ⊕ B` are the vectors
 `(0, y)` with `y` minimal for `B`. -/
-theorem minimalVectors_blockSum_of_minimum_lt' [NeZero m] (A : PosDefForm n) (B : PosDefForm m)
+theorem minimalVectors_blockSum_of_minimum_gt [NeZero m] (A : PosDefForm n) (B : PosDefForm m)
     (h : B.minimum < A.minimum) :
     (blockSum A B).minimalVectors = Fin.append 0 '' B.minimalVectors := by
   have : NeZero n := ⟨fun hn ↦ (B.minimum_nonneg.trans_lt h).ne' (A.minimum_eq_zero_iff.2 hn)⟩
