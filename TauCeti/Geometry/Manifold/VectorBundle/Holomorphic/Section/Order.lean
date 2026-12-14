@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Analytic.Order
 public import TauCeti.Geometry.Manifold.Complex.Chart
 public import TauCeti.Geometry.Manifold.VectorBundle.PreferredChartReading
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Geometry.Manifold.ContMDiff.Analytic
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
 
@@ -53,13 +54,10 @@ private theorem analyticOrderAt_vectorSectionChartReading_le
       analyticOrderAt (c'.vectorSectionChartReading t' σ) (c' x) := by
   let g := c ∘ c'.symm
   let B := fun z ↦ (t.coordChangeL K t' (c'.symm z) : F →L[K] F)
-  have hinv := contMDiffAt_symm_of_mem_maximalAtlas hc' (c'.map_source hx')
-  have hg : AnalyticAt K g (c' x) :=
-    ((contMDiffAt_of_mem_maximalAtlas hc (by rwa [c'.left_inv hx'])).comp (c' x)
-      hinv).contDiffAt.analyticAt
+  have hg : AnalyticAt K g (c' x) := ModelWithCorners.analyticAt_extendCoordChange hc' hc hx' hx
   have hB : AnalyticAt K B (c' x) :=
-    ((Trivialization.contMDiffAt_coordChangeL_of_mem_maximalAtlas ht ht'
-      (by rwa [c'.left_inv hx']) (by rwa [c'.left_inv hx'])).comp (c' x) hinv).contDiffAt.analyticAt
+    (Trivialization.contMDiffAt_coordChangeL_of_mem_maximalAtlas ht ht' hxt
+      hxt').analyticAt_comp_extend_symm hc' hx'
   have heq := vectorSectionChartReading_eventuallyEq_coordChangeL_apply K hx hx' hxt hxt' σ
   rw [analyticOrderAt_congr heq]
   have hgc : g (c' x) = c x := congrArg c (c'.left_inv hx')
