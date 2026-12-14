@@ -36,7 +36,6 @@ theorem _root_.IsSelfAdjoint.sqrtPosPart_ofReal_smul (hA : IsSelfAdjoint A)
     ((r : ℂ) • A).sqrtPosPart (hA.ofReal_smul hr.ne') =
       (Real.sqrt r : ℂ) • A.sqrtPosPart hA := by
   have hAr : IsSelfAdjoint ((r : ℂ) • A) := hA.ofReal_smul hr.ne'
-  change ((r : ℂ) • A).sqrtPosPart hAr = _
   have hP := hAr.spectralPVM_eq_map_of_spectralIntegral_ofReal_eq
     (A.spectralPVM hA) (f := fun t : ℝ ↦ r * t) (by fun_prop)
     (hA.ofReal_smul_eq_spectralIntegral hr.ne').symm
