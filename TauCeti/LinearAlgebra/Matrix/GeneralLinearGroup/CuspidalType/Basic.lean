@@ -13,12 +13,12 @@ import TauCeti.RingTheory.Idempotents.Radical
 /-!
 # Cuspidal types
 
-Let `R` be a commutative ring, `K` an `R`-algebra, `J` a subgroup of `GL n R` and `χ` a character
-of `J`. For an idempotent `ε` of `M_n(K)`, the matrices `1 + ε * Y * (1 - ε)` form the unipotent
-radical of the parabolic subgroup of `GL n K` stabilising the column space `W` of `ε`: they are the
-invertible matrices acting trivially on `W` and on `Kⁿ / W`. The pair `(J, χ)` is a *cuspidal type*
-relative to `K` if `χ` is nontrivial on the part of each of these unipotent radicals that lies in
-`J`, for every idempotent `ε ≠ 0, 1`.
+Let `R` be a commutative semiring, `K` an `R`-algebra, `J` a subgroup of `GL n R` and `χ` a
+character of `J`. For an idempotent `ε` of `M_n(K)`, the matrices `1 + ε * Y * (1 - ε)` form the
+unipotent radical of the parabolic subgroup of `GL n K` stabilising the column space `W` of `ε`:
+they are the invertible matrices acting trivially on `W` and on `Kⁿ / W`. The pair `(J, χ)` is a
+*cuspidal type* relative to `K` if `χ` is nontrivial on the part of each of these unipotent
+radicals that lies in `J`, for every idempotent `ε ≠ 0, 1`.
 
 In the typical case `R` is the ring of integers of a nonarchimedean local field `K` and `J` is a
 compact open subgroup; cuspidal types are used there to make the contributions of proper
@@ -53,7 +53,7 @@ open Matrix
 
 namespace TauCeti
 
-variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] (K : Type*) [Ring K]
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommSemiring R] (K : Type*) [Ring K]
   [Algebra R K] {M N : Type*} [MulOneClass M] [MulOneClass N] {J : Subgroup (GL n R)}
 
 /-- A character `χ` of a subgroup `J ≤ GL n R` is a **cuspidal type** relative to an `R`-algebra
