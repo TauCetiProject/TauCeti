@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Chart
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Combine
 public import TauCeti.Topology.VectorBundle.FiniteRank.CoordinateFunctor
-public import TauCeti.Topology.VectorBundle.Core.Congr
-public import TauCeti.Topology.VectorBundle.Core.LocallyConstant
 import TauCeti.Topology.Algebra.Module.Equiv.Fin
 
 /-!
@@ -22,7 +21,8 @@ action to variable-rank atlases. The atlas `Φ.mapAtlas A` has the locally const
 be injective (for the exterior power `⋀ʲ` it is `n ↦ n.choose j`). On each piece the stratum core
 is `Φ.mapCore` of the pulled-back stratum core of `A`, and
 `TauCeti.CoordinateFunctor.mapAtlasStratumCore` glues the pieces along the locally constant rank
-of `A`.
+of `A`. This is the stratum gluing `TauCeti.FiniteRankAtlas.combineStratumCore` of the Whitney sum
+and the tensor product, applied to `A` and `A` with `combine P _ = Φ.mapCore P`.
 
 Near every point the chart coordinates of `Φ.mapAtlas A` are the images under `Φ` of those of `A`
 (`TauCeti.CoordinateFunctor.chartCLM_mapAtlas`). By the local matrix criterion for bundle maps the
@@ -76,69 +76,73 @@ section Construction
 
 variable (A : FiniteRankAtlas 𝕜 X)
 
-/-- On the stratum where `Φ.rank ∘ A.rank` takes the value `n`, the rank of `A`. -/
-private def pieceIndex (n : ℕ) (x : {x : X // Φ.rank (A.rank x) = n}) :
-    {p : ℕ // Φ.rank p = n} :=
-  ⟨A.rank x.val, x.property⟩
-
-/-- The rank of `A` is locally constant on every stratum of `Φ.rank ∘ A.rank`. -/
-private theorem isLocallyConstant_pieceIndex (n : ℕ) :
-    IsLocallyConstant (pieceIndex Φ A n) := by
-  refine (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
-  filter_upwards [(A.rank.isLocallyConstant.comp_continuous continuous_subtypeVal).eventually_eq x]
-    with y hy
-  exact Subtype.ext hy
-
-/-- The inclusion of the piece of the rank-`n` stratum of `Φ.rank ∘ A.rank` where `A` has rank `p`
-into the rank-`p` stratum of `A`. -/
-private def pieceInclusion (n : ℕ) (p : {p : ℕ // Φ.rank p = n}) :
-    C({x : {x : X // Φ.rank (A.rank x) = n} // pieceIndex Φ A n x = p},
-      {x : X // A.rank x = p.val}) :=
-  ⟨fun x ↦ ⟨x.val.val, congrArg Subtype.val x.property⟩,
-    (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _⟩
-
-/-- `Φ.mapCore` of the pulled-back stratum core of `A` on the piece where `A` has rank `p`. -/
-private def pieceCore (n : ℕ) (p : {p : ℕ // Φ.rank p = n}) :
-    FiniteRankBundleCore 𝕜' {x : {x : X // Φ.rank (A.rank x) = n} // pieceIndex Φ A n x = p} :=
-  Φ.mapCore ((A.stratumCore p.val).pullback (pieceInclusion Φ A n p))
-
-/-- Every piece core has rank `n`. -/
-private theorem rank_pieceCore (n : ℕ) (p : {p : ℕ // Φ.rank p = n}) :
-    (pieceCore Φ A n p).rank = n :=
-  p.property
+/-- The rank `Φ.rank ∘ A.rank` of `Φ.mapAtlas A` is `op (A.rank x) (A.rank x)` for
+`op p _ = Φ.rank p`, so that `Φ.mapAtlas A` is the combination of `A` with itself by
+`fun P _ ↦ Φ.mapCore P`. -/
+private theorem rank_map_eq (x : X) :
+    (⟨fun x ↦ Φ.rank (A.rank x), A.rank.isLocallyConstant.comp Φ.rank⟩ : LocallyConstant X ℕ) x =
+      (fun p (_ : ℕ) ↦ Φ.rank p) (A.rank x) (A.rank x) :=
+  (rfl)
 
 /-- The core of `Φ.mapAtlas A` on the rank-`n` stratum of `Φ.rank ∘ A.rank`: on each piece where
 `A` has rank `p`, `Φ.mapCore` of the pulled-back stratum core of `A`, with its model transported
-from `Fin (Φ.rank p) → 𝕜'` to `Fin n → 𝕜'`, glued along the locally constant rank of `A`. -/
+from `Fin (Φ.rank p) → 𝕜'` to `Fin n → 𝕜'`, glued along the locally constant rank of `A` by
+`TauCeti.FiniteRankAtlas.combineStratumCore`. -/
 noncomputable def mapAtlasStratumCore (n : ℕ) :
     VectorBundleCore 𝕜' {x : X // Φ.rank (A.rank x) = n} (Fin n → 𝕜')
       {x : X // Φ.rank (A.rank x) = n} :=
-  (isLocallyConstant_pieceIndex Φ A n).pointIndexedVectorBundleCore fun p ↦
-    (pieceCore Φ A n p).core.congrModel
-      (ContinuousLinearEquiv.piCongrLeft 𝕜' (fun _ : Fin n ↦ 𝕜')
-        (finCongr (rank_pieceCore Φ A n p)))
+  combineStratumCore (D := A) (op := fun p _ ↦ Φ.rank p) (rank_map_eq Φ A) (fun P _ ↦ Φ.mapCore P)
+    (fun P _ ↦ Φ.rank_mapCore P) n
 
 /-- Every point of a stratum is its own preferred chart index in `Φ.mapAtlasStratumCore A n`. -/
 @[simp] theorem indexAt_mapAtlasStratumCore (n : ℕ) (x : {x : X // Φ.rank (A.rank x) = n}) :
     (Φ.mapAtlasStratumCore A n).indexAt x = x :=
-  (isLocallyConstant_pieceIndex Φ A n).indexAt_pointIndexedVectorBundleCore _
-    (fun p y ↦ ((pieceCore Φ A n p).core.indexAt_congrModel _ y).trans
-      ((pieceCore Φ A n p).indexAt_eq y)) x
+  indexAt_combineStratumCore (D := A) (op := fun p _ ↦ Φ.rank p) (rank_map_eq Φ A) _ _ n x
 
 /-- The chart domains of `Φ.mapAtlasStratumCore A n` are those of `A`. -/
 private theorem image_baseSet_mapAtlasStratumCore (z : X) :
     Subtype.val '' (Φ.mapAtlasStratumCore A (Φ.rank (A.rank z))).baseSet ⟨z, rfl⟩ =
       A.chartBaseSet z := by
-  rw [mapAtlasStratumCore, IsLocallyConstant.baseSet_pointIndexedVectorBundleCore,
-    VectorBundleCore.baseSet_congrModel, pieceCore]
+  refine (congrArg (Subtype.val '' ·) (baseSet_combineStratumCore (D := A)
+    (op := fun p _ ↦ Φ.rank p) (rank_map_eq Φ A) (fun P _ ↦ Φ.mapCore P)
+    (fun P _ ↦ Φ.rank_mapCore P) _ ⟨z, rfl⟩)).trans ?_
+  -- Name the piece of `z`, so that its rank can be replaced by the rank of `A` at `z`.
+  suffices h : ∀ (pq : {pq : ℕ × ℕ // Φ.rank pq.1 = Φ.rank (A.rank z)})
+      (h : rankSplit (D := A) (op := fun p _ ↦ Φ.rank p) (rank_map_eq Φ A) _ ⟨z, rfl⟩ = pq),
+      Subtype.val '' (Subtype.val '' (Φ.mapCore ((A.stratumCore pq.val.1).pullback
+        ((stratumPairFst A A _ _).comp (rankInclusion (D := A) (op := fun p _ ↦ Φ.rank p)
+          (rank_map_eq Φ A) _ pq)))).core.baseSet ⟨⟨z, rfl⟩, h⟩) = A.chartBaseSet z from
+    h _ rfl
+  rintro ⟨⟨p, q⟩, hp⟩ h
+  -- On this piece `A` has rank `p`, so `p` is the rank of `A` at `z`.
+  have hrank (w : {x : X // Φ.rank (A.rank x) = Φ.rank (A.rank z)})
+      (hw : rankSplit (D := A) (op := fun p _ ↦ Φ.rank p) (rank_map_eq Φ A) _ w = ⟨(p, q), hp⟩) :
+      A.rank w.val = p :=
+    (congrArg Prod.fst (coe_rankSplit _ _ _)).symm.trans (congrArg (·.val.1) hw)
+  obtain rfl := hrank _ h
+  obtain rfl : A.rank z = q :=
+    (congrArg Prod.snd (coe_rankSplit _ _ _)).symm.trans (congrArg (·.val.2) h)
+  -- The inclusion of the piece into the rank stratum of `A` does not move points of `X`.
+  have hf (w) : (stratumPairFst A A _ _).comp (rankInclusion (D := A)
+      (op := fun p _ ↦ Φ.rank p) (rank_map_eq Φ A) _ ⟨(A.rank z, A.rank z), hp⟩) w =
+        ⟨w.val.val, hrank w.val w.property⟩ := by
+    ext
+    rw [ContinuousMap.comp_apply, stratumPairFst_apply, coe_rankInclusion_apply]
   ext x
   simp only [Set.mem_image, mem_chartBaseSet_iff]
   constructor
-  · rintro ⟨_, ⟨⟨⟨y, hy⟩, hp⟩, hm, rfl⟩, rfl⟩
-    exact ⟨_, hm⟩
+  · rintro ⟨_, ⟨w, hm, rfl⟩, rfl⟩
+    have hm' := FiniteRankBundleCore.mem_baseSet_pullback.1 hm
+    rw [hf, hf] at hm'
+    exact ⟨_, hm'⟩
   · rintro ⟨hA, hm⟩
     have hx : Φ.rank (A.rank x) = Φ.rank (A.rank z) := congrArg Φ.rank hA
-    exact ⟨⟨x, hx⟩, ⟨⟨⟨x, hx⟩, Subtype.ext hA⟩, hm, rfl⟩, rfl⟩
+    have hw : rankSplit (D := A) (op := fun p _ ↦ Φ.rank p) (rank_map_eq Φ A) _ ⟨x, hx⟩ =
+        ⟨(A.rank z, A.rank z), hp⟩ :=
+      Subtype.ext ((coe_rankSplit _ _ _).trans (Prod.ext hA hA))
+    refine ⟨⟨x, hx⟩, ⟨⟨⟨x, hx⟩, hw⟩, FiniteRankBundleCore.mem_baseSet_pullback.2 ?_, rfl⟩, rfl⟩
+    rw [hf, hf]
+    exact hm
 
 end Construction
 
@@ -174,11 +178,20 @@ private theorem coordChange_mapAtlas_charts (A : FiniteRankAtlas 𝕜 X) {z i j 
         ⟨j, congrArg Φ.rank hj⟩ ⟨y, congrArg Φ.rank hy⟩ =
       Φ.map ((A.charts (A.rank z)).coordChange ⟨i, hi⟩ ⟨j, hj⟩ ⟨y, hy⟩) := by
   have hw {w : X} (h : A.rank w = A.rank z) :
-      pieceIndex Φ A _ ⟨w, congrArg Φ.rank h⟩ = ⟨A.rank z, rfl⟩ := Subtype.ext h
-  refine ((isLocallyConstant_pieceIndex Φ A _).coordChange_pointIndexedVectorBundleCore_same _
-    ⟨A.rank z, rfl⟩ ⟨_, hw hi⟩ ⟨_, hw hj⟩ ⟨_, hw hy⟩).trans ?_
-  rw [VectorBundleCore.coordChange_congrModel]
+      rankSplit (D := A) (op := fun p _ ↦ Φ.rank p) (rank_map_eq Φ A) _ ⟨w, congrArg Φ.rank h⟩ =
+        ⟨(A.rank z, A.rank z), rfl⟩ :=
+    Subtype.ext ((coe_rankSplit _ _ _).trans (Prod.ext h h))
+  have hincl {w : X} (h : A.rank w = A.rank z) :
+      rankInclusion (D := A) (op := fun p _ ↦ Φ.rank p) (rank_map_eq Φ A) _ _ ⟨_, hw h⟩ =
+        ⟨w, h, h⟩ :=
+    Subtype.ext (coe_rankInclusion_apply _ _ _ _)
+  refine (coordChange_combineStratumCore (D := A) (op := fun p _ ↦ Φ.rank p) (rank_map_eq Φ A)
+    (fun P _ ↦ Φ.mapCore P) (fun P _ ↦ Φ.rank_mapCore P) _ _ ⟨_, hw hi⟩ ⟨_, hw hj⟩
+    ⟨_, hw hy⟩).trans ?_
+  rw [coordChange_mapCore, FiniteRankBundleCore.coordChange_pullback]
   refine ContinuousLinearMap.ext fun v ↦ funext fun k ↦ ?_
+  simp only [ContinuousMap.comp_apply, hincl hi, hincl hj, hincl hy, stratumPairFst_apply,
+    core_stratumCore]
   -- On the piece of `z` the transitions are by definition `Φ.map` of those of `A` at the same
   -- points, transported along `finCongr` of `Φ.rank (A.rank z) = Φ.rank (A.rank z)`; `rw` cannot
   -- rewrite inside this dependent transport. Read pointwise, it reindexes along `Fin.cast`, which
