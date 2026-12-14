@@ -9,8 +9,6 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Comap
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.ScalarMap
-import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Topology.Codiscrete
 
 /-!
@@ -22,11 +20,12 @@ Let `L` and `L'` be period pairs with lattices `Λ` and `Λ'`, and let `c ∈ �
 (`PeriodPair.natCard_ker_scalarPointHom`). This file constructs the same isogeny on function
 fields and proves that its degree as a field extension is that index.
 
-For `a ≠ 0` with `a Λ ⊆ Λ'` and any `b`, the affine map `z ↦ a z + b` descends to a holomorphic map
-of tori `ℂ / Λ → ℂ / Λ'` (`PeriodPair.affineTorusMap`; every holomorphic map of tori is of this
-form by `ContMDiff.exists_apply_mk_eq_mul_add`), and pulling back along it embeds the field of
-meromorphic functions on `ℂ / Λ'` into that on `ℂ / Λ` (`PeriodPair.affineComap`). On descents of
-elliptic functions it is `f ↦ f(a · + b)` (`PeriodPair.affineComap_toMeromorphicFunction`).
+For `a ≠ 0` with `a Λ ⊆ Λ'` and any `b`, the affine map `z ↦ a z + b` descends to a
+holomorphic map of tori `ℂ / Λ → ℂ / Λ'` (`PeriodPair.affineTorusMap`; every nonconstant
+holomorphic map of tori is of this form by `ContMDiff.exists_apply_mk_eq_mul_add`), and
+pulling back along it embeds the field of meromorphic functions on `ℂ / Λ'` into that on
+`ℂ / Λ` (`PeriodPair.affineComap`). On descents of elliptic functions it is `f ↦ f(a · +
+b)` (`PeriodPair.affineComap_toMeromorphicFunction`).
 
 The translations of `ℂ / Λ` act faithfully on its meromorphic functions
 (`PeriodPair.translateAlgEquiv`, `PeriodPair.translateAlgEquiv_eq_one_iff`): translation by
@@ -96,41 +95,6 @@ local notation "mk'" => Quotient.mk (AddAction.orbitRel L'.lattice ℂ)
 /-- The torus of `L`. -/
 local notation "𝕋" L:max => AddAction.orbitRel.Quotient (PeriodPair.lattice L) ℂ
 
-/-! ### Affine maps of complex tori -/
-
-/-- The map of complex tori `ℂ / Λ → ℂ / Λ'` induced by the affine map `z ↦ a z + b`, for
-`a Λ ⊆ Λ'`. -/
-def affineTorusMap (a b : ℂ) (h : ∀ z ∈ L.lattice, a * z ∈ L'.lattice) :
-    𝕋 L → 𝕋 L' :=
-  Quotient.lift (fun z ↦ mk' (a * z + b)) fun z w hzw ↦ by
-    rw [L'.lattice.orbitRelQuotient_mk_eq_mk_iff, add_sub_add_right_eq_sub, ← mul_sub]
-    exact h _ (L.lattice.orbitRel_apply_iff_sub_mem.1 hzw)
-
-/-- The affine map of tori sends the class of `z` to the class of `a z + b`. -/
-@[simp]
-theorem affineTorusMap_mk (a b : ℂ) (h : ∀ z ∈ L.lattice, a * z ∈ L'.lattice) (z : ℂ) :
-    affineTorusMap a b h (mk z) = mk' (a * z + b) :=
-  (rfl)
-
-/-- The affine map of tori is holomorphic, since the projections `ℂ → ℂ / Λ` are local
-biholomorphisms. -/
-theorem mdifferentiable_affineTorusMap (a b : ℂ) (h : ∀ z ∈ L.lattice, a * z ∈ L'.lattice) :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (affineTorusMap a b h) := by
-  intro x
-  obtain ⟨z, rfl⟩ := Quotient.mk_surjective x
-  refine ((L.isLocalDiffeomorph_mk z).mdifferentiableAt_comp_iff one_ne_zero).1 ?_
-  exact (L'.isLocalDiffeomorph_mk.mdifferentiable one_ne_zero _).comp z
-    (((differentiable_id.const_mul a).add_const b) z).mdifferentiableAt
-
-/-- For `a ≠ 0` the affine map of tori is not constant. -/
-theorem exists_affineTorusMap_ne {a : ℂ} (ha : a ≠ 0) (b : ℂ)
-    (h : ∀ z ∈ L.lattice, a * z ∈ L'.lattice) :
-    ∃ x₁ x₂, affineTorusMap a b h x₁ ≠ affineTorusMap a b h x₂ := by
-  refine ⟨mk (a⁻¹ * (L'.ω₁ / 2)), mk 0, ?_⟩
-  rw [affineTorusMap_mk, affineTorusMap_mk, Ne, L'.lattice.orbitRelQuotient_mk_eq_mk_iff,
-    mul_inv_cancel_left₀ ha, mul_zero, zero_add, add_sub_cancel_right]
-  exact L'.ω₁_div_two_notMem_lattice
-
 /-! ### Pulling back meromorphic functions -/
 
 /-- The pullback of meromorphic functions along the map of tori `ℂ / Λ → ℂ / Λ'` induced by
@@ -147,30 +111,39 @@ theorem affineComap_apply_mk (a : ℂˣ) (b : ℂ) (h : ∀ z ∈ L.lattice, (a 
     affineComap a b h F (mk z) = F (mk' (a * z + b)) := by
   rw [affineComap, MeromorphicFunction.comap_apply, affineTorusMap_mk]
 
+/-- Pulling back along the affine identity is the identity on meromorphic functions. -/
+@[simp]
+theorem affineComap_one_zero :
+    affineComap (L := L) 1 0 (fun z hz ↦ by simpa using hz) =
+      AlgHom.id ℂ (MeromorphicFunction (𝕋 L)) := by
+  apply AlgHom.ext
+  intro F
+  apply MeromorphicFunction.ext
+  intro x
+  induction x using Quotient.inductionOn with | _ z => simp
+
+/-- Pullback along a composite affine map is the composite of pullbacks in reverse order. -/
+theorem affineComap_comp {L'' : PeriodPair} (a c : ℂˣ) (b d : ℂ)
+    (h : ∀ z ∈ L.lattice, (a : ℂ) * z ∈ L'.lattice)
+    (h' : ∀ z ∈ L'.lattice, (c : ℂ) * z ∈ L''.lattice) :
+    affineComap (c * a) ((c : ℂ) * b + d)
+        (fun z hz ↦ by rw [Units.val_mul, mul_assoc]; exact h' _ (h z hz)) =
+      (affineComap a b h).comp (affineComap c d h') := by
+  apply AlgHom.ext
+  intro F
+  apply MeromorphicFunction.ext
+  intro x
+  induction x using Quotient.inductionOn with
+  | _ z =>
+    simp only [AlgHom.comp_apply, affineComap_apply_mk, Units.val_mul,
+      mul_add, mul_assoc, add_assoc]
+
 /-- The finite part of the pullback of `F` at the class of `z` is the finite part of `F` at the
 class of `a z + b`. -/
 theorem finitePart_affineComap_mk (a : ℂˣ) (b : ℂ)
     (h : ∀ z ∈ L.lattice, (a : ℂ) * z ∈ L'.lattice) (F : MeromorphicFunction (𝕋 L')) (z : ℂ) :
     (affineComap a b h F).finitePart (mk z) = F.finitePart (mk' (a * z + b)) := by
   rw [affineComap, MeromorphicFunction.finitePart_comap, comp_apply, affineTorusMap_mk]
-
-namespace IsEllipticFunction
-
-/-- If `f` is elliptic for `L'` and `a Λ ⊆ Λ'`, then `z ↦ f (a z + b)` is elliptic for `L`. -/
-protected theorem comp_mul_add {f : ℂ → ℂ} (hf : L'.IsEllipticFunction f) (a b : ℂ)
-    (h : ∀ z ∈ L.lattice, a * z ∈ L'.lattice) :
-    L.IsEllipticFunction fun z ↦ f (a * z + b) :=
-  ⟨fun z ↦ (hf.meromorphic _).comp_analyticAt (g := fun z ↦ a * z + b) (by fun_prop),
-    fun l hl z ↦ by
-      rw [mul_add, add_right_comm]
-      exact hf.periodic _ (h l hl) _⟩
-
-/-- If `f` is elliptic for `L'` and `a Λ ⊆ Λ'`, then `z ↦ f (a z)` is elliptic for `L`. -/
-protected theorem comp_mul {f : ℂ → ℂ} (hf : L'.IsEllipticFunction f) (a : ℂ)
-    (h : ∀ z ∈ L.lattice, a * z ∈ L'.lattice) : L.IsEllipticFunction fun z ↦ f (a * z) := by
-  simpa using hf.comp_mul_add a 0 h
-
-end IsEllipticFunction
 
 /-- The pullback of the descent of an elliptic function `f` is the descent of
 `z ↦ f (a z + b)`. -/
@@ -190,25 +163,6 @@ theorem affineComap_toMeromorphicFunction (a : ℂˣ) (b : ℂ)
   exact hz.symm
 
 /-! ### Translations -/
-
-/-- Translation by the class of `t` is the affine map of tori `z ↦ z + t`. -/
-private theorem add_eq_affineTorusMap (t : ℂ) :
-    (· + mk t) = affineTorusMap (L := L) 1 t fun z hz ↦ by simpa using hz :=
-  funext fun x ↦ Quotient.inductionOn x fun z ↦ by
-    rw [affineTorusMap_mk, one_mul, L.lattice.orbitRelQuotient_mk_add]
-
-/-- Translations of a torus are holomorphic. -/
-private theorem mdifferentiable_add_const (p : 𝕋 L) : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (· + p) := by
-  obtain ⟨t, rfl⟩ := Quotient.mk_surjective p
-  rw [add_eq_affineTorusMap]
-  exact mdifferentiable_affineTorusMap _ _ _
-
-/-- Translations of a torus are not constant. -/
-private theorem exists_add_const_ne (p : 𝕋 L) : ∃ x₁ x₂ : 𝕋 L, x₁ + p ≠ x₂ + p :=
-  ⟨mk (L.ω₁ / 2), 0, by
-    rw [Ne, add_left_inj, ← L.lattice.orbitRelQuotient_mk_zero,
-      L.lattice.orbitRelQuotient_mk_eq_mk_iff, sub_zero]
-    exact L.ω₁_div_two_notMem_lattice⟩
 
 /-- Translation by a point `p` of the torus `ℂ / Λ`, as the automorphism `F ↦ F(· + p)` of its
 field of meromorphic functions. -/
@@ -254,9 +208,9 @@ theorem translateAlgEquiv_injective : Injective (translateAlgEquiv (L := L)) := 
 /-! ### The deck translations and the fixed field -/
 
 variable (L L') in
-/-- The **deck translations** of the covering `ℂ / Λ → ℂ / Λ'` induced by `z ↦ c z`: the
-translations of `ℂ / Λ` by the classes of the `t` with `c t ∈ Λ'`, acting on the meromorphic
-functions on `ℂ / Λ`. For `c Λ ⊆ Λ'` these are the points of the kernel of the scalar map. -/
+/-- The subgroup of automorphisms of meromorphic functions on `ℂ / Λ` given by translations
+by the classes of the `t` with `c t ∈ Λ'`. If `c ≠ 0` and `c Λ ⊆ Λ'`, these are the deck
+translations of the covering induced by `z ↦ c z`, corresponding to its kernel. -/
 def deckTranslations (c : ℂ) :
     Subgroup (MeromorphicFunction (𝕋 L) ≃ₐ[ℂ] MeromorphicFunction (𝕋 L)) where
   carrier := {σ | ∃ t, c * t ∈ L'.lattice ∧ translateAlgEquiv (mk t) = σ}
@@ -379,6 +333,28 @@ theorem functionFieldEquiv_scalarFunctionFieldHom (c : ℂˣ)
       affineComap c 0 h (L'.functionFieldEquiv f) := by
   simp [scalarFunctionFieldHom]
 
+/-- The scalar `1` induces the identity on the function field of the Weierstrass curve. -/
+@[simp]
+theorem scalarFunctionFieldHom_one :
+    scalarFunctionFieldHom (L := L) 1 (fun z hz ↦ by simpa using hz) =
+      AlgHom.id ℂ L.weierstrassCurve.toAffine.FunctionField := by
+  apply AlgHom.ext
+  intro f
+  apply L.functionFieldEquiv.injective
+  simp
+
+/-- Scalar pullbacks compose in the order opposite to the scalar maps of curves. -/
+theorem scalarFunctionFieldHom_comp {L'' : PeriodPair} (c d : ℂˣ)
+    (h : ∀ z ∈ L.lattice, (c : ℂ) * z ∈ L'.lattice)
+    (h' : ∀ z ∈ L'.lattice, (d : ℂ) * z ∈ L''.lattice) :
+    scalarFunctionFieldHom (d * c)
+        (fun z hz ↦ by rw [Units.val_mul, mul_assoc]; exact h' _ (h z hz)) =
+      (scalarFunctionFieldHom c h).comp (scalarFunctionFieldHom d h') := by
+  apply AlgHom.ext
+  intro f
+  apply L.functionFieldEquiv.injective
+  simpa using congrArg (fun φ ↦ φ (L''.functionFieldEquiv f)) (affineComap_comp c d 0 0 h h')
+
 /-- The pullback along `z ↦ c z` of the descent of an elliptic function `f` is the descent of
 `z ↦ f (c z)`. -/
 private theorem affineComap_zero_toMeromorphicFunction (c : ℂˣ)
@@ -417,13 +393,10 @@ theorem finrank_fieldRange_scalarFunctionFieldHom (c : ℂˣ)
   set e := L.functionFieldEquiv
   have hK : (scalarFunctionFieldHom c h).fieldRange.map (e : _ →ₐ[ℂ] _) =
       (affineComap c 0 h).fieldRange := by
-    ext G
-    simp only [IntermediateField.mem_map, AlgHom.mem_fieldRange]
-    constructor
-    · rintro ⟨_, ⟨f, rfl⟩, rfl⟩
-      exact ⟨_, (functionFieldEquiv_scalarFunctionFieldHom c h f).symm⟩
-    · rintro ⟨F, rfl⟩
-      exact ⟨_, ⟨L'.functionFieldEquiv.symm F, rfl⟩, by simp [e]⟩
+    rw [AlgHom.map_fieldRange, scalarFunctionFieldHom]
+    simp only [e, ← AlgHom.comp_assoc, AlgEquiv.comp_symm, AlgHom.id_comp]
+    rw [AlgHom.fieldRange_eq_map, ← IntermediateField.map_map, ← AlgHom.fieldRange_eq_map,
+      AlgEquiv.fieldRange_eq_top, ← AlgHom.fieldRange_eq_map]
   rw [← finrank_fieldRange_affineComap c 0 h]
   exact Algebra.finrank_eq_of_equiv_equiv
     ((IntermediateField.intermediateFieldMap e _).trans
