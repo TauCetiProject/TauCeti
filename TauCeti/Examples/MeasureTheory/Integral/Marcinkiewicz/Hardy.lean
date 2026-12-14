@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Quantitative
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Integral.Average
 
 /-!
 # The Hardy averaging operator: the weak Marcinkiewicz constant `p'` is attained
@@ -59,37 +60,35 @@ namespace TauCeti.Examples.MarcinkiewiczHardy
 
 /-- The **Hardy averaging operator** `g ↦ (x ↦ x⁻¹ ∫⁻_{(0, x]} ‖g‖ₑ)`, with values in `ℝ≥0∞`.
 The integral is the lower Lebesgue integral of `‖g‖ₑ` over `(0, x]`, so it is defined for every
-`g : ℝ → ℝ`, measurable or not. For `x ≤ 0` the factor `ENNReal.ofReal x⁻¹` vanishes, and so does
-`hardyAverage g x`. -/
+`g : ℝ → ℝ`, measurable or not. For `x ≤ 0` the interval is empty, so
+`hardyAverage g x` vanishes. -/
 def hardyAverage (g : ℝ → ℝ) (x : ℝ) : ℝ≥0∞ :=
-  ENNReal.ofReal x⁻¹ * ∫⁻ t in Ioc 0 x, ‖g t‖ₑ
+  ⨍⁻ t in Ioc 0 x, ‖g t‖ₑ ∂volume.restrict (Ioi 0)
 
 theorem hardyAverage_def (g : ℝ → ℝ) (x : ℝ) :
-    hardyAverage g x = ENNReal.ofReal x⁻¹ * ∫⁻ t in Ioc 0 x, ‖g t‖ₑ :=
-  (rfl)
+    hardyAverage g x = ENNReal.ofReal x⁻¹ * ∫⁻ t in Ioc 0 x, ‖g t‖ₑ := by
+  by_cases hx : 0 < x
+  · rw [hardyAverage, setLAverage_eq,
+      Measure.restrict_restrict_of_subset Ioc_subset_Ioi_self,
+      Measure.restrict_apply measurableSet_Ioc, inter_eq_left.2 Ioc_subset_Ioi_self,
+      Real.volume_Ioc, sub_zero, ENNReal.div_eq_inv_mul, ENNReal.ofReal_inv_of_pos hx]
+  · simp [hardyAverage, Ioc_eq_empty hx]
 
 /-- The Hardy average of any function is measurable: its integral factor is monotone. -/
 theorem measurable_hardyAverage (g : ℝ → ℝ) : Measurable (hardyAverage g) := by
   have hmono : Monotone fun x : ℝ => ∫⁻ t in Ioc 0 x, ‖g t‖ₑ := fun x y hxy =>
     lintegral_mono_set (Ioc_subset_Ioc_right hxy)
-  exact measurable_inv.ennreal_ofReal.mul hmono.measurable
+  convert measurable_inv.ennreal_ofReal.mul hmono.measurable using 1
+  funext x
+  exact hardyAverage_def g x
 
 variable {g h : ℝ → ℝ} {p : ℝ}
-
-/-- An a.e. measurable function on `(0, ∞)` is a.e. measurable on each `(0, x]`. -/
-private theorem aemeasurable_restrict_Ioc (hg : AEMeasurable g (volume.restrict (Ioi 0)))
-    (x : ℝ) : AEMeasurable g (volume.restrict (Ioc 0 x)) :=
-  hg.mono_measure (Measure.restrict_mono Ioc_subset_Ioi_self le_rfl)
 
 /-- The Hardy averaging operator is subadditive when the first summand `g` is a.e. measurable on
 `(0, ∞)`; this measurability is needed for the lower Lebesgue integral to split the sum. -/
 theorem hardyAverage_add_le (hg : AEMeasurable g (volume.restrict (Ioi 0))) (x : ℝ) :
     hardyAverage (g + h) x ≤ hardyAverage g x + hardyAverage h x := by
-  simp only [hardyAverage_def, ← mul_add]
-  gcongr
-  calc ∫⁻ t in Ioc 0 x, ‖(g + h) t‖ₑ ≤ ∫⁻ t in Ioc 0 x, (‖g t‖ₑ + ‖h t‖ₑ) :=
-        lintegral_mono fun t => eNorm_add_le (g t) (h t)
-    _ = _ := lintegral_add_left' (aemeasurable_restrict_Ioc hg x).eNorm _
+  exact laverage_enorm_add_le (hg.restrict.eNorm)
 
 /-- On `(0, ∞)`, the Hardy average at `x` is at most `x⁻¹ ‖g‖₁`. -/
 private theorem hardyAverage_le_mul_lintegral (g : ℝ → ℝ) (x : ℝ) :
@@ -131,18 +130,7 @@ theorem mul_meas_lt_hardyAverage_le_lintegral (g : ℝ → ℝ) (c : ℝ≥0∞)
 theorem hardyAverage_ae_le_eLpNormEssSup (g : ℝ → ℝ) :
     hardyAverage g ≤ᵐ[volume.restrict (Ioi 0)]
       fun _ => eLpNormEssSup g (volume.restrict (Ioi 0)) := by
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with y (hy : 0 < y)
-  set M := eLpNormEssSup g (volume.restrict (Ioi 0))
-  have hle : ∫⁻ t in Ioc 0 y, ‖g t‖ₑ ≤ M * ENNReal.ofReal y := by
-    calc ∫⁻ t in Ioc 0 y, ‖g t‖ₑ ≤ ∫⁻ _ in Ioc 0 y, M :=
-          lintegral_mono_ae (ae_mono (Measure.restrict_mono Ioc_subset_Ioi_self le_rfl)
-            ae_le_eLpNormEssSup)
-      _ = M * ENNReal.ofReal y := by rw [setLIntegral_const, Real.volume_Ioc, sub_zero]
-  calc hardyAverage g y ≤ ENNReal.ofReal y⁻¹ * (M * ENNReal.ofReal y) := by
-        rw [hardyAverage_def]
-        gcongr
-    _ = M := by
-        rw [mul_left_comm, ENNReal.ofReal_inv_mul_ofReal hy, mul_one]
+  exact .of_forall fun x => setLAverage_le_essSup (Ioc 0 x) (fun t => ‖g t‖ₑ)
 
 /-- **The weak Marcinkiewicz bound for the Hardy averaging operator.** For `1 < p < ∞` and
 `g ∈ L^{p, ∞}(0, ∞)`, `‖hardyAverage g‖_{p, ∞} ≤ p' ‖g‖_{p, ∞}` with `p' = p / (p - 1)`: the

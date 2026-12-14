@@ -838,31 +838,12 @@ private theorem ofReal_gamma_mul_div_rpow_mul_eq {B : ℝ} (hp : 1 < p) (hB : 0 
     ENNReal.ofReal (Real.Gamma (1 + 1) * Real.Gamma (p - 1) / Real.Gamma p *
         (B / (1 - p⁻¹)) ^ (p - 1)) * (A₀ * ENNReal.ofReal (p⁻¹ ^ (-1 : ℝ))) =
       ENNReal.ofReal ((p / (p - 1) * B ^ (1 - p⁻¹)) ^ p) * A₀ := by
-  have hp0 : 0 < p := one_pos.trans hp
-  have hp1 : 0 < p - 1 := sub_pos.2 hp
-  have hq : 0 < p / (p - 1) := div_pos hp0 hp1
-  -- `Γ(2) Γ(p - 1) / Γ(p) = 1 / (p - 1)`, `B / (1 - 1 / p) = p' B` and `(1 / p) ^ (-1) = p`.
-  have hΓ := gamma_one_add_one_mul_gamma_sub_one_div_gamma hp
-  have he : B / (1 - p⁻¹) = p / (p - 1) * B := by
-    field_simp
-  have hpow : (p / (p - 1) * B ^ (1 - p⁻¹)) ^ p = (p / (p - 1)) ^ p * B ^ (p - 1) := by
-    rw [Real.mul_rpow hq.le (Real.rpow_nonneg hB _), ← Real.rpow_mul hB, sub_mul, one_mul,
-      inv_mul_cancel₀ hp0.ne']
-  have hconst :
-      Real.Gamma (1 + 1) * Real.Gamma (p - 1) / Real.Gamma p *
-          (B / (1 - p⁻¹)) ^ (p - 1) * (p⁻¹ ^ (-1 : ℝ)) =
-        (p / (p - 1) * B ^ (1 - p⁻¹)) ^ p := by
-    rw [hΓ, he, Real.rpow_neg_one, inv_inv, hpow, Real.mul_rpow hq.le hB,
-      Real.rpow_sub_one hq.ne' p]
-    field_simp
   calc
     _ = ENNReal.ofReal (Real.Gamma (1 + 1) * Real.Gamma (p - 1) / Real.Gamma p *
         (B / (1 - p⁻¹)) ^ (p - 1) * (p⁻¹ ^ (-1 : ℝ))) * A₀ := by
-      simp only [ENNReal.ofReal_mul (by rw [hΓ, he]; positivity : 0 ≤
-        Real.Gamma (1 + 1) * Real.Gamma (p - 1) / Real.Gamma p *
-          (B / (1 - p⁻¹)) ^ (p - 1))]
+      rw [ENNReal.ofReal_mul' (Real.rpow_nonneg (inv_nonneg.2 (one_pos.trans hp).le) _)]
       ac_rfl
-    _ = _ := by rw [hconst]
+    _ = _ := by rw [gamma_mul_div_rpow_mul_inv_rpow_eq hp hB]
 
 section WeakOneOne
 

@@ -800,6 +800,26 @@ theorem gamma_one_add_one_mul_gamma_sub_one_div_gamma {p : ℝ} (hp : 1 < p) :
   rw [one_add_one_eq_two, Real.Gamma_two, one_mul, hΓ]
   field_simp [(Real.Gamma_pos_of_pos (sub_pos.2 hp)).ne']
 
+/-- For `1 < p` and `0 ≤ B`, the Gamma coefficient with weights `1 / p` and `1 - 1 / p`
+is the `p`-th power of `p / (p - 1) * B ^ (1 - 1 / p)`. -/
+theorem gamma_mul_div_rpow_mul_inv_rpow_eq {p B : ℝ} (hp : 1 < p) (hB : 0 ≤ B) :
+    Real.Gamma (1 + 1) * Real.Gamma (p - 1) / Real.Gamma p *
+        (B / (1 - p⁻¹)) ^ (p - 1) * (p⁻¹ ^ (-1 : ℝ)) =
+      (p / (p - 1) * B ^ (1 - p⁻¹)) ^ p := by
+  have hp0 : 0 < p := one_pos.trans hp
+  have hp1 : 0 < p - 1 := sub_pos.2 hp
+  have hq : 0 < p / (p - 1) := div_pos hp0 hp1
+  -- `Γ(2) Γ(p - 1) / Γ(p) = 1 / (p - 1)`, `B / (1 - 1 / p) = p' B` and `(1 / p) ^ (-1) = p`.
+  have hΓ := gamma_one_add_one_mul_gamma_sub_one_div_gamma hp
+  have he : B / (1 - p⁻¹) = p / (p - 1) * B := by
+    field_simp
+  have hpow : (p / (p - 1) * B ^ (1 - p⁻¹)) ^ p = (p / (p - 1)) ^ p * B ^ (p - 1) := by
+    rw [Real.mul_rpow hq.le (Real.rpow_nonneg hB _), ← Real.rpow_mul hB, sub_mul, one_mul,
+      inv_mul_cancel₀ hp0.ne']
+  rw [hΓ, he, Real.rpow_neg_one, inv_inv, hpow, Real.mul_rpow hq.le hB,
+    Real.rpow_sub_one hq.ne' p]
+  field_simp
+
 end TauCeti
 
 namespace BoundedContinuousFunction
