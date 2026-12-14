@@ -186,18 +186,6 @@ theorem piVectorsOfNormEquiv_symm_single [DecidableEq ι] {m : ℚ} (hm : 0 < m)
       ⟨i, v⟩ :=
   (piVectorsOfNormEquiv L hm hmin).injective (by ext; simp)
 
-private theorem finite_vectorsOfNorm_of_min {V : Type u} [AddCommGroup V] [Module ℚ V]
-    (L : IntegralLattice V) {m : ℚ} (hm : 0 < m)
-    (hmin : ∀ v : L, v ≠ 0 → m ≤ L.norm v) :
-    Finite (L.vectorsOfNorm m) := by
-  have hpos : L.integralNorm.PosDef := fun v hv ↦ by
-    have hlt : (0 : ℚ) < L.norm v := hm.trans_le (hmin v hv)
-    rw [← L.integralNorm_cast v] at hlt
-    exact_mod_cast hlt
-  exact (hpos.finite_setOf_apply_le ⌊m⌋).subset fun v hv ↦ by
-    simp only [mem_vectorsOfNorm, Set.mem_ofPred_eq] at hv ⊢
-    rw [Int.le_floor, L.integralNorm_cast, hv]
-
 /-- **Additivity of minimal-shell representation numbers**: when every nonzero vector in every
 summand has norm at least `m > 0`, the representation number `r_{pi L}(m)` is the sum of the
 summand representation numbers `r_{L i}(m)`. -/
@@ -206,7 +194,7 @@ theorem representationNumber_pi_eq_sum {m : ℚ} (hm : 0 < m)
     (pi L).representationNumber m = ∑ i, (L i).representationNumber m := by
   classical
   have hfin (i : ι) : Finite ((L i).vectorsOfNorm m) :=
-    finite_vectorsOfNorm_of_min (L i) hm (hmin i)
+    (finite_vectorsOfNorm_of_le_norm (L i) hm (hmin i)).to_subtype
   rw [representationNumber_def, ← Nat.card_coe_set_eq,
     ← Nat.card_congr (piVectorsOfNormEquiv L hm hmin), Nat.card_sigma]
   exact Finset.sum_congr rfl fun i _ ↦
@@ -265,10 +253,15 @@ section Binary
 variable {V₁ : Type u} {V₂ : Type v} [AddCommGroup V₁] [Module ℚ V₁]
   [AddCommGroup V₂] [Module ℚ V₂] (L₁ : IntegralLattice V₁) (L₂ : IntegralLattice V₂)
 
-private theorem norm_orthogonalSum_fst_add_snd (x : L₁.orthogonalSum L₂) :
-    (L₁.orthogonalSum L₂).norm x =
-      L₁.norm (orthogonalSumFst L₁ L₂ x) + L₂.norm (orthogonalSumSnd L₁ L₂ x) := by
-  simp [norm_apply, orthogonalSum_form, LinearMap.BilinForm.prod_apply]
+/-- The left inclusion sends a norm-`m` vector to the norm-`m` shell of the sum. -/
+theorem orthogonalSumInl_mem_vectorsOfNorm {m : ℚ} {a : L₁} (ha : a ∈ L₁.vectorsOfNorm m) :
+    orthogonalSumInl L₁ L₂ a ∈ (L₁.orthogonalSum L₂).vectorsOfNorm m := by
+  simpa [mem_vectorsOfNorm] using ha
+
+/-- The right inclusion sends a norm-`m` vector to the norm-`m` shell of the sum. -/
+theorem orthogonalSumInr_mem_vectorsOfNorm {m : ℚ} {b : L₂} (hb : b ∈ L₂.vectorsOfNorm m) :
+    orthogonalSumInr L₁ L₂ b ∈ (L₁.orthogonalSum L₂).vectorsOfNorm m := by
+  simpa [mem_vectorsOfNorm] using hb
 
 /-- When every nonzero vector in `L₁` and `L₂` has norm at least `m > 0`, a vector of
 `L₁.orthogonalSum L₂` has norm `m` if and only if it is the left or right inclusion of a
@@ -282,8 +275,7 @@ theorem mem_vectorsOfNorm_orthogonalSum_iff {m : ℚ} (hm : 0 < m)
   constructor
   · intro hx
     have hsum : L₁.norm (orthogonalSumFst L₁ L₂ x) + L₂.norm (orthogonalSumSnd L₁ L₂ x) = m := by
-      rw [← norm_orthogonalSum_fst_add_snd, ← mem_vectorsOfNorm]
-      exact hx
+      simpa [mem_vectorsOfNorm] using hx
     rcases eq_or_ne (orthogonalSumFst L₁ L₂ x) 0 with hf0 | hf0 <;>
       rcases eq_or_ne (orthogonalSumSnd L₁ L₂ x) 0 with hs0 | hs0
     · simp [hf0, hs0] at hsum; linarith
@@ -299,12 +291,8 @@ theorem mem_vectorsOfNorm_orthogonalSum_iff {m : ℚ} (hm : 0 < m)
           orthogonalSumInl_fst_add_inr_snd_eq]
     · have h1 := hmin₁ _ hf0; have h2 := hmin₂ _ hs0; linarith
   · rintro (⟨a, ha, rfl⟩ | ⟨b, hb, rfl⟩)
-    · rw [mem_vectorsOfNorm, norm_orthogonalSum_fst_add_snd, orthogonalSumFst_inl,
-        orthogonalSumSnd_inl, ZeroMemClass.coe_zero, norm_zero, add_zero]
-      exact mem_vectorsOfNorm.mp ha
-    · rw [mem_vectorsOfNorm, norm_orthogonalSum_fst_add_snd, orthogonalSumFst_inr,
-        orthogonalSumSnd_inr, ZeroMemClass.coe_zero, norm_zero, zero_add]
-      exact mem_vectorsOfNorm.mp hb
+    · exact orthogonalSumInl_mem_vectorsOfNorm L₁ L₂ ha
+    · exact orthogonalSumInr_mem_vectorsOfNorm L₁ L₂ hb
 
 /-- **Decomposition of a minimal shell of a binary orthogonal sum**: when every nonzero vector in
 `L₁` and `L₂` has norm at least `m > 0`, the norm-`m` shell of `L₁.orthogonalSum L₂` is
@@ -314,14 +302,8 @@ noncomputable def orthogonalSumVectorsOfNormEquiv {m : ℚ} (hm : 0 < m)
     (L₁.vectorsOfNorm m) ⊕ (L₂.vectorsOfNorm m) ≃ (L₁.orthogonalSum L₂).vectorsOfNorm m :=
   Equiv.ofBijective
     (Sum.elim
-      (fun a ↦ ⟨orthogonalSumInl L₁ L₂ a.val, by
-        rw [mem_vectorsOfNorm, norm_orthogonalSum_fst_add_snd, orthogonalSumFst_inl,
-          orthogonalSumSnd_inl, ZeroMemClass.coe_zero, norm_zero, add_zero]
-        exact mem_vectorsOfNorm.mp a.property⟩)
-      (fun b ↦ ⟨orthogonalSumInr L₁ L₂ b.val, by
-        rw [mem_vectorsOfNorm, norm_orthogonalSum_fst_add_snd, orthogonalSumFst_inr,
-          orthogonalSumSnd_inr, ZeroMemClass.coe_zero, norm_zero, zero_add]
-        exact mem_vectorsOfNorm.mp b.property⟩))
+      (fun a ↦ ⟨orthogonalSumInl L₁ L₂ a.val, orthogonalSumInl_mem_vectorsOfNorm L₁ L₂ a.property⟩)
+      (fun b ↦ ⟨orthogonalSumInr L₁ L₂ b.val, orthogonalSumInr_mem_vectorsOfNorm L₁ L₂ b.property⟩))
     ⟨by
       rintro (a₁ | b₁) (a₂ | b₂) h
       · have h' := congrArg (fun p ↦ orthogonalSumFst L₁ L₂ p.val) h
@@ -370,10 +352,7 @@ theorem orthogonalSumVectorsOfNormEquiv_symm_inl {m : ℚ} (hm : 0 < m)
     (hmin₁ : ∀ v : L₁, v ≠ 0 → m ≤ L₁.norm v) (hmin₂ : ∀ v : L₂, v ≠ 0 → m ≤ L₂.norm v)
     (a : L₁.vectorsOfNorm m) :
     (orthogonalSumVectorsOfNormEquiv L₁ L₂ hm hmin₁ hmin₂).symm
-      ⟨orthogonalSumInl L₁ L₂ a.val, by
-        rw [mem_vectorsOfNorm, norm_orthogonalSum_fst_add_snd, orthogonalSumFst_inl,
-          orthogonalSumSnd_inl, ZeroMemClass.coe_zero, norm_zero, add_zero]
-        exact mem_vectorsOfNorm.mp a.property⟩ =
+      ⟨orthogonalSumInl L₁ L₂ a.val, orthogonalSumInl_mem_vectorsOfNorm L₁ L₂ a.property⟩ =
       Sum.inl a :=
   (orthogonalSumVectorsOfNormEquiv L₁ L₂ hm hmin₁ hmin₂).injective
     (Subtype.ext (Subtype.ext (by simp)))
@@ -384,10 +363,7 @@ theorem orthogonalSumVectorsOfNormEquiv_symm_inr {m : ℚ} (hm : 0 < m)
     (hmin₁ : ∀ v : L₁, v ≠ 0 → m ≤ L₁.norm v) (hmin₂ : ∀ v : L₂, v ≠ 0 → m ≤ L₂.norm v)
     (b : L₂.vectorsOfNorm m) :
     (orthogonalSumVectorsOfNormEquiv L₁ L₂ hm hmin₁ hmin₂).symm
-      ⟨orthogonalSumInr L₁ L₂ b.val, by
-        rw [mem_vectorsOfNorm, norm_orthogonalSum_fst_add_snd, orthogonalSumFst_inr,
-          orthogonalSumSnd_inr, ZeroMemClass.coe_zero, norm_zero, zero_add]
-        exact mem_vectorsOfNorm.mp b.property⟩ =
+      ⟨orthogonalSumInr L₁ L₂ b.val, orthogonalSumInr_mem_vectorsOfNorm L₁ L₂ b.property⟩ =
       Sum.inr b :=
   (orthogonalSumVectorsOfNormEquiv L₁ L₂ hm hmin₁ hmin₂).injective
     (Subtype.ext (Subtype.ext (by simp)))
@@ -399,8 +375,8 @@ theorem representationNumber_orthogonalSum_eq_add {m : ℚ} (hm : 0 < m)
     (hmin₁ : ∀ v : L₁, v ≠ 0 → m ≤ L₁.norm v) (hmin₂ : ∀ v : L₂, v ≠ 0 → m ≤ L₂.norm v) :
     (L₁.orthogonalSum L₂).representationNumber m =
       L₁.representationNumber m + L₂.representationNumber m := by
-  have := finite_vectorsOfNorm_of_min L₁ hm hmin₁
-  have := finite_vectorsOfNorm_of_min L₂ hm hmin₂
+  have : Finite (L₁.vectorsOfNorm m) := (finite_vectorsOfNorm_of_le_norm L₁ hm hmin₁).to_subtype
+  have : Finite (L₂.vectorsOfNorm m) := (finite_vectorsOfNorm_of_le_norm L₂ hm hmin₂).to_subtype
   rw [representationNumber_def, ← Nat.card_coe_set_eq,
     ← Nat.card_congr (orthogonalSumVectorsOfNormEquiv L₁ L₂ hm hmin₁ hmin₂), Nat.card_sum,
     Nat.card_coe_set_eq, Nat.card_coe_set_eq, ← representationNumber_def,
