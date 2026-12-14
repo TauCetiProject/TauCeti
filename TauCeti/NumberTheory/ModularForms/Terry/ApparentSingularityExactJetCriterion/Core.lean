@@ -239,7 +239,7 @@ theorem regularizedDerivative_analyticAt {s : ℕ} (B : AdaptedBasis s)
         (z - B.center) ^ (n - k) *
           iteratedDeriv (n - k) (B.leadingFactor i) z) B.center := by
     apply Finset.analyticAt_sum
-    intro k hk
+    intro k _hk
     have hg : AnalyticAt ℂ (iteratedDeriv (n - k) (B.leadingFactor i)) B.center := by
       simpa only [iteratedDeriv_eq_iterate] using
         (B.leadingFactor_analyticAt i).iterated_deriv (n - k)
@@ -315,7 +315,7 @@ theorem regularizedWronskianMatrix_analyticAt {s : ℕ} (B : AdaptedBasis s)
         (z - B.center) ^ ((j : ℕ) - k) *
           iteratedDeriv ((j : ℕ) - k) (B.leadingFactor i) z) B.center := by
     apply Finset.analyticAt_sum
-    intro k hk
+    intro k _hk
     have hg : AnalyticAt ℂ
         (iteratedDeriv ((j : ℕ) - k) (B.leadingFactor i)) B.center := by
       simpa only [iteratedDeriv_eq_iterate] using
@@ -332,12 +332,12 @@ theorem det_regularizedWronskianMatrix_analyticAt {s : ℕ} (B : AdaptedBasis s)
   have h : AnalyticAt ℂ (∑ σ : Equiv.Perm (Fin s), fun z : ℂ ↦
       (σ.sign : ℂ) * ∏ i, regularizedWronskianMatrix B z (σ i) i) B.center := by
     apply Finset.analyticAt_sum
-    intro σ hσ
+    intro σ _hσ
     apply analyticAt_const.mul
     have hp : AnalyticAt ℂ (∏ i : Fin s, fun z : ℂ ↦
         regularizedWronskianMatrix B z (σ i) i) B.center := by
       apply Finset.analyticAt_prod
-      intro i hi
+      intro i _hi
       exact regularizedWronskianMatrix_analyticAt B (σ i) i
     apply hp.congr
     exact Filter.Eventually.of_forall fun z ↦ by simp [Finset.prod_apply]
@@ -420,12 +420,12 @@ theorem AdaptedBasis.wronskian_det_analyticAt_of_mem_disc {s : ℕ} (B : Adapted
   have h : AnalyticAt ℂ (∑ σ : Equiv.Perm (Fin s), fun w : ℂ ↦
       (σ.sign : ℂ) * ∏ i, wronskianMatrix B.basis w (σ i) i) z := by
     apply Finset.analyticAt_sum
-    intro σ hσ
+    intro σ _hσ
     apply analyticAt_const.mul
     have hp : AnalyticAt ℂ (∏ i : Fin s, fun w : ℂ ↦
         wronskianMatrix B.basis w (σ i) i) z := by
       apply Finset.analyticAt_prod
-      intro i hi
+      intro i _hi
       exact B.wronskianMatrix_analyticAt_of_mem_disc hz (σ i) i
     apply hp.congr
     exact Filter.Eventually.of_forall fun w ↦ by simp [Finset.prod_apply]
@@ -524,7 +524,7 @@ theorem cramerNumerator_analyticAt_of_mem_disc {s : ℕ} (B : AdaptedBasis s) (j
       (σ.sign : ℂ) * ∏ i, (wronskianMatrix B.basis w).updateCol j
         (fun r ↦ -iteratedDeriv s (B.basis r) w) (σ i) i) z := by
     apply Finset.analyticAt_sum
-    intro σ hσ
+    intro σ _hσ
     apply analyticAt_const.mul
     have hp : AnalyticAt ℂ (∏ i : Fin s, fun w : ℂ ↦
         (wronskianMatrix B.basis w).updateCol j
@@ -588,7 +588,7 @@ theorem cramerColumnOrder_add_index {s : ℕ} (j : Fin s) :
 
 theorem cramerColumnOrder_eq {s : ℕ} (j : Fin s) :
     cramerColumnOrder j = (∑ k : Fin s, (k : ℕ)) + (s - (j : ℕ)) := by
-  have hj : (j : ℕ) ≤ s := Nat.le_of_lt j.isLt
+  have _hj : (j : ℕ) ≤ s := Nat.le_of_lt j.isLt
   have h := cramerColumnOrder_add_index j
   omega
 
@@ -612,13 +612,13 @@ theorem regularizedCramerNumerator_analyticAt {s : ℕ} (B : AdaptedBasis s)
       (σ.sign : ℂ) * ∏ i, (regularizedWronskianMatrix B z).updateCol j
         (fun r ↦ -regularizedDerivative B r s z) (σ i) i) B.center := by
     apply Finset.analyticAt_sum
-    intro σ hσ
+    intro σ _hσ
     apply analyticAt_const.mul
     have hp : AnalyticAt ℂ (∏ i : Fin s, fun z : ℂ ↦
         (regularizedWronskianMatrix B z).updateCol j
           (fun r ↦ -regularizedDerivative B r s z) (σ i) i) B.center := by
       apply Finset.analyticAt_prod
-      intro i hi
+      intro i _hi
       exact regularizedCramerMatrix_analyticAt B j (σ i) i
     apply hp.congr
     exact Filter.Eventually.of_forall fun z ↦ by simp [Finset.prod_apply]
@@ -696,7 +696,7 @@ theorem basis_satisfies_monicEquation_of_det_ne_zero {s : ℕ} (B : AdaptedBasis
       ∑ j, monicCoefficient B.basis j z * iteratedDeriv (j : ℕ) (B.basis i) z = b i := by
     rw [← hdiv, Finset.sum_div]
     apply Finset.sum_congr rfl
-    intro j hj
+    intro j _hj
     rw [monicCoefficient, cramerNumerator]
     change ((W.updateCol j b).det / W.det) * W i j =
       (W i j * Matrix.cramer W b j) / W.det
