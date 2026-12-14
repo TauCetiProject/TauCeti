@@ -40,6 +40,8 @@ standard Borel, and they are the transitions that the reverse model kernels `κ 
 
 ## Main results
 
+* `TauCeti.Probability.modelPath_map_reverseIndex`: read back by `reverseIndex T`, the model path
+  is the path law of the chain with steps `κ (T - n)` started from `π`.
 * `TauCeti.Probability.modelPath_map_pathEval`: the state of the model path at time `t ≤ T` has
   the law of the reversed chain after `T - t` steps; in particular it is `π` at time `T`.
 * `TauCeti.Probability.exists_isReverseKernel`: the forward chain has Markov reverse kernels.
@@ -85,6 +87,14 @@ instance (π : Measure E) [IsProbabilityMeasure π] (κ : ℕ → Kernel E E)
     [∀ t, IsMarkovKernel (κ t)] (T : ℕ) : IsProbabilityMeasure (modelPath π κ T) := by
   rw [modelPath_def]
   infer_instance
+
+/-- Reading the model path forwards in the reversed time gives back the path law of the chain with
+steps `κ (T - n)` started from `π`. -/
+@[simp]
+theorem modelPath_map_reverseIndex (π : Measure E) (κ : ℕ → Kernel E E) (T : ℕ) :
+    (modelPath π κ T).map (reverseIndex T) = chainPath π (fun n ↦ κ (T - n)) T := by
+  rw [modelPath_def, Measure.map_map (reverseIndex T).measurable (reverseIndex T).measurable]
+  simp only [Function.comp_def, reverseIndex_reverseIndex, Measure.map_id']
 
 /-- The state of the model path at time `t ≤ T` has the law of the reversed chain after `T - t`
 steps. -/

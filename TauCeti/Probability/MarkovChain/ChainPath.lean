@@ -93,6 +93,13 @@ theorem chainPath_zero (μ : Measure E) (P : ℕ → Kernel E E) :
     chainPath μ P 0 = μ.map (fun x (_ : Iic 0) ↦ x) := by
   rw [chainPath_def, Kernel.partialTraj_self, Measure.id_comp]
 
+/-- At horizon zero the path law is the initial law read through `MeasurableEquiv.piUnique`, the
+identification of a path through time `0` with its initial state. -/
+theorem chainPath_zero_eq_map_piUnique_symm (μ : Measure E) (P : ℕ → Kernel E E) :
+    chainPath μ P 0 = μ.map (MeasurableEquiv.piUnique (fun _ : Iic 0 ↦ E)).symm := by
+  rw [chainPath_zero, MeasurableEquiv.piUnique_symm_apply]
+  exact congrArg μ.map (funext fun x ↦ funext fun i ↦ (uniqueElim_const x i).symm)
+
 variable (μ : Measure E) (P : ℕ → Kernel E E)
 
 instance [IsFiniteMeasure μ] [∀ n, IsFiniteKernel (P n)] (T : ℕ) :
@@ -142,13 +149,9 @@ theorem chainPath_eq_map_trajMeasure (T : ℕ) :
     chainPath μ P T =
       (Kernel.trajMeasure (X := fun _ ↦ E) μ (chainStep P)).map
         (Preorder.frestrictLe (π := fun _ ↦ E) T) := by
-  have hconst : ⇑(MeasurableEquiv.piUnique (fun _ : Iic 0 ↦ E)).symm =
-      fun x _ ↦ x := by
-    funext x
-    apply (MeasurableEquiv.piUnique _).injective
-    simp only [MeasurableEquiv.apply_symm_apply, MeasurableEquiv.piUnique_apply]
   rw [Kernel.trajMeasure, Measure.map_comp _ _ (Preorder.measurable_frestrictLe T),
-    Kernel.traj_map_frestrictLe, hconst, chainPath_def]
+    Kernel.traj_map_frestrictLe, ← chainPath_zero_eq_map_piUnique_symm μ P, chainPath_zero,
+    chainPath_def]
 
 /-- Restricting a chain to a shorter horizon gives the path law at that horizon. -/
 @[simp]

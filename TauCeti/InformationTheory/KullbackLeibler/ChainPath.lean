@@ -73,13 +73,8 @@ theorem klDiv_chainPath (T : ℕ) :
   induction T with
   | zero =>
     -- A path through time `0` is its initial state, read through `MeasurableEquiv.piUnique`.
-    have hconst : (fun x (_ : Iic 0) ↦ x) =
-        ⇑(MeasurableEquiv.piUnique (fun _ : Iic 0 ↦ E)).symm := by
-      funext x
-      apply (MeasurableEquiv.piUnique _).injective
-      simp only [MeasurableEquiv.apply_symm_apply, MeasurableEquiv.piUnique_apply]
-    rw [chainPath_zero, chainPath_zero, hconst, Measure.klDiv_map_measurableEquiv, range_zero,
-      sum_empty, add_zero]
+    rw [chainPath_zero_eq_map_piUnique_symm, chainPath_zero_eq_map_piUnique_symm,
+      Measure.klDiv_map_measurableEquiv, range_zero, sum_empty, add_zero]
   | succ T ih =>
     -- Split a path through time `T + 1` into its prefix through time `T` and its last state.
     have hsplit : ⇑(MeasurableEquiv.IicProdSucc (X := fun _ ↦ E) T).symm =
