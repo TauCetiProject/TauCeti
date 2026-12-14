@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.LinearAlgebra.Unimodular
 import Mathlib.Algebra.Module.Projective
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Surjective lifts of cyclic quotients
@@ -53,12 +54,13 @@ theorem exists_isUnimodular_mem_ker (f : M →ₗ[R] R) (hM : 1 < Module.rank R 
   have hd : d ≠ 0 := ne_zero_of_dvd_ne_zero hi ⟨x, hx⟩
   have hxy : r * x + s * y = 1 := by
     apply mul_left_cancel₀ hd
-    rw [mul_one, mul_add, mul_left_comm d r, mul_left_comm d s, ← hx, ← hy, hrs]
+    linear_combination hrs - r * hx - s * hy
   refine ⟨y • b i - x • b j, mem_ker.mpr ?_,
     isUnimodular_iff.mpr ⟨s • b.coord i - r • b.coord j, ?_⟩⟩
-  · rw [map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul, hx, hy,
-      mul_left_comm, mul_left_comm x, mul_comm y x, sub_self]
-  · simpa [hij, Ne.symm hij, sub_eq_add_neg, add_comm] using hxy
+  · simp only [map_sub, map_smul, smul_eq_mul, hx, hy]
+    ring
+  · simp [hij, Ne.symm hij]
+    linear_combination hxy
 
 /-- A surjection from a free module of rank at least two onto a cyclic module lifts to a
 surjective functional along any surjection from the base ring. -/
