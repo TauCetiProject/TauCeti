@@ -91,10 +91,11 @@ with injective differential into a finite-dimensional normed space. Then there a
 `ℓ_q > 0` and `κ_q > 0`, for the three ends `q`, with the following property.
 
 Let `uₖ` be smooth solutions on `S` of the Floer equation of perturbations `Kₖ` for structures
-`Jₖ`, which beyond the height `T₀` of every end `q` are `H_q(t) dt` and `J_q(t)` in `φ'_q`, with
-energy over `S` at most `E₀ ≥ 0`, and let every `e(uₖ(φ'_q(s, 0)))` converge to `e(x_q(0))` as
-`s → ∞`, for one-periodic orbits `x_q` of `H'_q`. Then there is a subsequence `φ` such that along
-`φ ∘ ψ`, for every further subsequence `ψ` and at every end `q`, the conclusion of
+`Jₖ`, which beyond the height `T₀` of every end `q` are `H_q(t) dt` in the end chart `φ_q` (that
+is, `H'_q(t) dt` in `φ'_q`) and `J_q(t)` in `φ'_q`, with energy over `S` at most `E₀ ≥ 0`, and
+let every `e(uₖ(φ'_q(s, 0)))` converge to `e(x_q(0))` as `s → ∞`, for one-periodic orbits `x_q` of
+`H'_q`. Then there is a subsequence `φ` such that along `φ ∘ ψ`, for every further subsequence `ψ`
+and at every end `q`, the conclusion of
 `exists_pos_forall_exists_strictMono_levels_positiveEndChart` holds with the constants of `q`:
 there are heights `σ i n`, `i < m`, above `max T₀ 2 + 1`, escaping along the end and drifting
 apart, at which the energy of the ends concentrates, and levels `v i`, Floer cylinders of
@@ -211,7 +212,8 @@ end TauCeti.SmoothTwoForm.IsNondegenerate
 The convergence of the limit on `S` along its ends
 (`exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_subseq_off_finset_of_cylindrical`, in
 the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`) is stated for the manifold structure
-`IsManifold I ⊤ M`, so the broken limit is stated for it as well. -/
+`IsManifold I ⊤ M` with `⊤ : ℕ∞ω`, an analytic atlas on `M`, so the broken limit is stated for it
+as well. -/
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -289,32 +291,30 @@ private theorem tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq
       (𝓝 (y (q.endSign * t))) := by
     simpa only [positiveEndChart_mk] using hyp (q.endSign * t)
   -- Far out along the end, the points `φ'_q(s, 0)` lie in `S \ Z`, where the `uₙ` converge to `v`.
-  obtain ⟨b, hbZ⟩ := (Z.finite_toSet.image fun z ↦ (positiveEndCoord q z).1).bddAbove
+  obtain ⟨a, -, U, -, hUZ, -, hU⟩ := exists_isOpen_subset_sdiff_forall_lt q Z 0
   have hγ₀ : γ₀ = fun t ↦ y (q.endSign * t) := by
     refine hbase (g := v) ?_ hx ((he.tendsto _).comp (hvp 0))
-    filter_upwards [eventually_gt_atTop (max b 0)] with s hs
-    refine (he.tendsto _).comp (hpt _ ⟨positiveEndChart_mem_thricePuncturedSphereReal
-      (lt_of_le_of_lt (le_max_right b 0) hs), fun hZs ↦ ?_⟩)
-    have h := hbZ (mem_image_of_mem _ hZs)
-    rw [fst_positiveEndCoord_positiveEndChart] at h
-    exact lt_irrefl _ (((le_max_left b 0).trans_lt hs).trans_le h)
+    filter_upwards [eventually_gt_atTop a] with s hs
+    exact (he.tendsto _).comp (hpt _ (hUZ (hU (s, 0) hs)))
   subst hγ₀
   exact ⟨by simpa only [positiveEndChart_mk, Function.comp_def] using
     hyu.comp fun t ↦ q.endSign * t, hvp⟩
 
 /-- **Floer pairs of pants converge to a broken configuration.** Let `ω` be a nondegenerate
-two-form on a closed manifold `M`, and let `K_p` and `J_p(z, x)` be perturbations on
-`S = ℂ ∖ {0, 1}` and structures on the tangent spaces of `M`, over parameters `p` in a compact
-window `C` of a finite-dimensional space, satisfying the hypotheses of
+two-form on a closed manifold `M` with an analytic atlas (`IsManifold I ⊤ M` for `⊤ : ℕ∞ω`), and
+let `K_p` and `J_p(z, x)` be perturbations on `S = ℂ ∖ {0, 1}` and structures on the tangent
+spaces of `M`, over parameters `p` in a compact window `C` of a finite-dimensional space,
+satisfying the hypotheses of
 `exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_subseq_off_finset_of_cylindrical`: they
 are `C³` in the charts of `M` jointly in `(p, z)` on an open `W ⊇ C × S`, `J_p` is tamed by `ω` on
 `S`, uniformly with respect to `e` over compact parts of `S`, the Hamiltonian vector fields of `K_p`
-are bounded through `e` there, and beyond the height `T₀` of every end `q` the data are `H_q(t) dt`
-and `J_q(t)` in the positive end chart `φ'_q`, for every `p ∈ C`. Let every `H_q` be `C⁴` and of
-period one, with every one-periodic orbit of `H_q` and of the end Hamiltonian `H'_q` of `φ'_q`
-nondegenerate. Let `e : M → F` be an injective `C¹` map with injective differential into a
-finite-dimensional normed space. Then there are a threshold `δ > 0` and constants `δ_q > 0`,
-`ℓ_q > 0` and `κ_q > 0` for the ends with the following property.
+are bounded through `e` there, and beyond the height `T₀` of every end `q` the perturbation is
+`H_q(t) dt` in the end chart `φ_q` (that is, `H'_q(t) dt` in the positive end chart `φ'_q`) and the
+structure is `J_q(t)` in `φ'_q`, for every `p ∈ C`. Let every `H_q` be `C⁴` and of period one, with
+every one-periodic orbit of `H_q` and of the end Hamiltonian `H'_q` of `φ'_q` nondegenerate. Let
+`e : M → F` be an injective `C¹` map with injective differential into a finite-dimensional normed
+space. Then there are a threshold `δ > 0` and constants `δ_q > 0`, `ℓ_q > 0` and `κ_q > 0` for the
+ends with the following property.
 
 Let `uₖ` be smooth solutions on `S` of the Floer equation of `K_{pₖ}` for `J_{pₖ}`, with `pₖ ∈ C`,
 with integrable energy density and energy at most `E` over `S`, and let every `e(uₖ(φ'_q(s, 0)))`
