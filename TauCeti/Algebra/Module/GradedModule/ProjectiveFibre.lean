@@ -33,14 +33,14 @@ variable {k A M Q : Type*} [CommRing k] [Ring A] [Algebra k A]
   [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
   [AddCommGroup Q] [Module k Q]
 
-/-- A map whose kernel contains `I M` intertwines the `A`-action with an augmentation `ε` when
-every `a - ε a` lies in `I`. For the augmentation fibre, `I` is the positive-degree part. -/
-theorem map_smul_of_smul_top_le_ker (q : M →ₗ[k] Q) (I : Submodule k A) (ε : A →ₐ[k] k)
+/-- A map whose kernel contains `I M` sends the action of `a` to that of `c` whenever
+`a - algebraMap k A c` lies in `I`. For the augmentation fibre, `I` is the positive-degree part. -/
+theorem map_smul_of_smul_top_le_ker (q : M →ₗ[k] Q) (I : Submodule k A)
     (hqker : I • (⊤ : Submodule k M) ≤ ker q)
-    (hε : ∀ a, a - algebraMap k A (ε a) ∈ I) (a : A) (x : M) :
-    q (a • x) = ε a • q x := by
-  have h : (a - algebraMap k A (ε a)) • x ∈ ker q :=
-    hqker (Submodule.smul_mem_smul (hε a) Submodule.mem_top)
+    {a : A} {c : k} (ha : a - algebraMap k A c ∈ I) (x : M) :
+    q (a • x) = c • q x := by
+  have h : (a - algebraMap k A c) • x ∈ ker q :=
+    hqker (Submodule.smul_mem_smul ha Submodule.mem_top)
   simpa [mem_ker, sub_smul, sub_eq_zero] using h
 
 end LinearMap
@@ -68,7 +68,7 @@ theorem projective_of_ker_eq_positive_smul_top [Module.Projective A M]
   let π : M →ₛₗ[ε.toRingHom] Q :=
     { toFun := fun x => q x
       map_add' := q.map_add
-      map_smul' := q.map_smul_of_smul_top_le_ker _ ε hqker.ge hε }
+      map_smul' := fun a x => q.map_smul_of_smul_top_le_ker _ hqker.ge (hε a) x }
   apply projective_of_reduction (f := π)
     ε.augmentation_surjective hsurj
   intro x
