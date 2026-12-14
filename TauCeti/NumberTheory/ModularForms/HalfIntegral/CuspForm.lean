@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.ModularForms.HalfIntegral.QExpansion
 public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 import Mathlib.NumberTheory.ModularForms.Bounds
 import TauCeti.NumberTheory.ModularForms.QExpansion.CoeffBound
-import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 
 /-!
 # Cusp forms of half-integral weight
@@ -191,15 +190,8 @@ theorem IsCuspForm.coeff_zero {f : HalfIntegralForm k Γ} (hf : IsCuspForm f)
 
 /-- **`θ^{2k+1}` is not a cusp form**: `θ(z) = jacobiTheta (2 z)` tends to `1` at `i∞`. -/
 @[simp]
-theorem not_isCuspForm_thetaPow (k : ℕ) : ¬IsCuspForm (thetaPow k : HalfIntegralForm k Γ) := by
-  intro h
-  have him : Tendsto (fun z : ℍ ↦ 2 * (z : ℂ)) atImInfty (comap Complex.im atTop) :=
-    tendsto_comap_iff.mpr <| ((tendsto_comap.const_mul_atTop two_pos).comp
-      tendsto_coe_atImInfty).congr fun z ↦ by simp
-  have hθ : Tendsto (thetaPow k : HalfIntegralForm k Γ) atImInfty (𝓝 1) := by
-    rw [show ⇑(thetaPow k : HalfIntegralForm k Γ) = _ from funext (thetaPow_apply k)]
-    simpa using (tendsto_jacobiTheta_comap_im_atTop.comp him).pow (2 * k + 1)
-  exact one_ne_zero (tendsto_nhds_unique hθ h.isZeroAtImInfty)
+theorem not_isCuspForm_thetaPow (k : ℕ) : ¬IsCuspForm (thetaPow k : HalfIntegralForm k Γ) :=
+  fun h ↦ one_ne_zero (tendsto_nhds_unique (tendsto_thetaPow_atImInfty k) h.isZeroAtImInfty)
 
 /-! ### Products with cusp forms -/
 

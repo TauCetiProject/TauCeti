@@ -334,7 +334,8 @@ theorem map_toSubalgebra_intAddMulOrder_eq_complexOrder {K : Type*} [Field K] [N
   have : Fact (¬ IsSquare D) := ⟨fun ⟨r, hr⟩ ↦ by nlinarith [sq_nonneg r]⟩
   have hD4 := Int.sq_mul_emod_four_eq_zero_or_one
     (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K) f
-  obtain ⟨δ, hδ⟩ := Multiquadratic.exists_sq_eq_discr hK
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
+  obtain ⟨δ, hδ⟩ := NumberField.QuadraticField.exists_sq_eq_discr K
   have hfδ : ((f : K) * δ) ^ 2 = (D : K) := by rw [mul_pow, hδ]; push_cast [D]; ring
   rw [← numberFieldOrderOfSqrt_eq_intAddMulOrder hK hD4 rfl ((f : K) * δ) hfδ,
     numberFieldOrderOfSqrt_toSubalgebra, Subalgebra.map_map]
