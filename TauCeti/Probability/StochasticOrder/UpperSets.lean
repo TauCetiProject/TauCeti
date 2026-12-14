@@ -18,6 +18,15 @@ and transitive on any preordered measurable space, and is preserved by measurabl
 An almost surely ordered coupling implies this comparison, without topological assumptions, and
 so do almost surely ordered random variables on one space.
 
+Products of ordered measures are ordered: binary products (`StochasticLE.prod`), requiring
+only the second right-hand factor to be s-finite, and finite products of σ-finite measures
+(`StochasticLE.pi`), for the product and coordinatewise orders. The binary comparison uses
+`MeasureTheory.Measure.prod_apply_le` and `MeasureTheory.Measure.prod_apply` for sections of an
+upper set, and the layer-cake formula `MeasureTheory.lintegral_eq_lintegral_measure_ofReal_le`
+to compare their integrals (`StochasticLE.lintegral_le`). Finite products follow by splitting
+off one coordinate (`measurePreserving_piFinSuccAbove`, `Fin.insertNthOrderIso`) and reindexing
+(`MeasureTheory.Measure.pi_map_piCongrLeft`).
+
 With a closed source order and an inner-regular left measure, `StochasticLE.map_of_forall_le`
 compares pushforwards by two measurable maps that compare on ordered pairs; neither map needs
 to be monotone.
@@ -37,6 +46,9 @@ be used for expectations as well as events.
 public section
 
 open MeasureTheory ProbabilityTheory Set
+open scoped ENNReal
+
+universe u
 
 namespace TauCeti
 
@@ -110,7 +122,66 @@ theorem StochasticLE.map_of_forall_le [TopologicalSpace α] [OrderClosedTopology
   obtain ⟨x, hx, hxy⟩ := mem_upperClosure.mp hy
   exact hu (hfg x y hxy) (hKs hx)
 
+/-- Stochastic comparison orders the lower integrals of measurable monotone functions with
+values in the extended nonnegative reals. -/
+theorem StochasticLE.lintegral_le (h : StochasticLE μ ν) {f : α → ℝ≥0∞}
+    (hf : Measurable f) (hmono : Monotone f) : ∫⁻ x, f x ∂μ ≤ ∫⁻ x, f x ∂ν := by
+  rw [lintegral_eq_lintegral_measure_ofReal_le μ hf.aemeasurable,
+    lintegral_eq_lintegral_measure_ofReal_le ν hf.aemeasurable]
+  refine setLIntegral_mono' measurableSet_Ioi fun t _ ↦
+    h.measure_le (measurableSet_le measurable_const hf) ?_
+  intro x y hxy hx
+  exact hx.trans (hmono hxy)
+
+/-- **Products of ordered measures.** If `μ ≤st ν` and `μ₂ ≤st ν₂`, with `ν₂` s-finite, then
+`μ.prod μ₂ ≤st ν.prod ν₂` for the product order. -/
+theorem StochasticLE.prod {μ₂ ν₂ : Measure β} [SFinite ν₂]
+    (h : StochasticLE μ ν) (h₂ : StochasticLE μ₂ ν₂) :
+    StochasticLE (μ.prod μ₂) (ν.prod ν₂) := by
+  refine (stochasticLE_def _ _).2 fun s hs hu ↦ ?_
+  calc
+    μ.prod μ₂ s ≤ ∫⁻ x, μ₂ (Prod.mk x ⁻¹' s) ∂μ := Measure.prod_apply_le hs
+    _ ≤ ∫⁻ x, ν₂ (Prod.mk x ⁻¹' s) ∂μ := lintegral_mono fun x ↦
+      h₂.measure_le (measurable_prodMk_left hs) (hu.preimage (monotone_const.prodMk monotone_id))
+    _ ≤ ∫⁻ x, ν₂ (Prod.mk x ⁻¹' s) ∂ν :=
+      h.lintegral_le (measurable_measure_prodMk_left hs) fun _ _ hxy ↦
+        measure_mono fun _ hb ↦ hu (Prod.mk_le_mk_iff_left.mpr hxy) hb
+    _ = ν.prod ν₂ s := (Measure.prod_apply hs).symm
+
 end Preorder
+
+/-- **Finite products of ordered laws.** If `μ i ≤st ν i` for σ-finite measures on preordered
+measurable spaces, for every index `i` of a finite type, then the product laws are ordered for
+the coordinatewise order: `Measure.pi μ ≤st Measure.pi ν`. -/
+theorem StochasticLE.pi {ι : Type*} [Fintype ι] {β : ι → Type u} [∀ i, MeasurableSpace (β i)]
+    [∀ i, Preorder (β i)] {μ ν : ∀ i, Measure (β i)} [∀ i, SigmaFinite (μ i)]
+    [∀ i, SigmaFinite (ν i)] (h : ∀ i, StochasticLE (μ i) (ν i)) :
+    StochasticLE (Measure.pi μ) (Measure.pi ν) := by
+  -- The case of `Fin n`, splitting off the coordinate `0` by `Fin.insertNth`.
+  have key : ∀ (n : ℕ) (γ : Fin n → Type u) [∀ i, MeasurableSpace (γ i)] [∀ i, Preorder (γ i)]
+      (μ ν : ∀ i, Measure (γ i)) [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)],
+      (∀ i, StochasticLE (μ i) (ν i)) → StochasticLE (Measure.pi μ) (Measure.pi ν) := by
+    intro n
+    induction n with
+    | zero =>
+      intro γ _ _ μ ν _ _ _
+      simp only [Measure.pi_of_empty μ, Measure.pi_of_empty ν]
+      exact stochasticLE_refl _
+    | succ n ih =>
+      intro γ _ _ μ ν _ _ h
+      rw [← ((measurePreserving_piFinSuccAbove μ 0).symm _).map_eq,
+        ← ((measurePreserving_piFinSuccAbove ν 0).symm _).map_eq]
+      refine ((h 0).prod (ih _ _ _ fun j ↦ h _)).map (MeasurableEquiv.measurable _) ?_
+      intro p q hpq
+      simpa only [MeasurableEquiv.piFinSuccAbove_symm_apply, ← Fin.insertNthOrderIso_toEquiv,
+        OrderIso.coe_toEquiv] using (Fin.insertNthOrderIso γ 0).monotone hpq
+  -- The general case, transporting along an enumeration `Fin n ≃ ι`.
+  set e := (Fintype.equivFin ι).symm
+  rw [← Measure.pi_map_piCongrLeft e μ, ← Measure.pi_map_piCongrLeft e ν]
+  refine (key _ _ _ _ fun j ↦ h (e j)).map (MeasurableEquiv.measurable _) ?_
+  intro f g hfg i
+  obtain ⟨j, rfl⟩ := e.surjective i
+  simpa only [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply] using hfg j
 
 section Real
 

@@ -24,10 +24,19 @@ involution. Those are the two ingredients a Hecke-pair anti-involution needs fro
 the anti-involution itself also requires stability of the group and the monoid under the map,
 which is proved where those objects live, not here.
 
+The adjugate and the transpose both reverse products, so their composite `g ↦ adj(g)ᵀ` preserves
+them: it is a group endomorphism of `GL n R` (`Matrix.GeneralLinearGroup.adjugateTranspose`),
+sending `g` to `det(g) (g⁻¹)ᵀ`, and in size two `!![a, b; c, d]` to `!![d, -c; -b, a]`. In size two
+it is an involution, hence an automorphism. Precomposition with it is the adjugate right action of
+`GL₂(ℤ/Nℤ)` on full level-`N` structures on elliptic curves: the column frame `F = (P, Q)ᵀ` of a
+homomorphism `φ : (ℤ/Nℤ)² → E` with `φ (1, 0) = P` and `φ (0, 1) = Q` goes to
+`φ ∘ adj(g)ᵀ`, the frame `adj(g) F = (dP - bQ, -cP + aQ)ᵀ`.
+
 ## Main definitions
 
 * `Matrix.GeneralLinearGroup.adjugate`: the adjugate as a map `GL n R → GL n R`, written
   `g.adjugate`.
+* `Matrix.GeneralLinearGroup.adjugateTranspose`: the group endomorphism `g ↦ adj(g)ᵀ` of `GL n R`.
 
 ## Main results
 
@@ -41,6 +50,12 @@ which is proved where those objects live, not here.
 * `Matrix.GeneralLinearGroup.det_smul_coe_inv_eq_adjugate_map`: for `g` the image of a matrix
   `G` under a ring map `f`, `det g • g⁻¹` is the image of `adj G` under `f`.
 * `Matrix.GeneralLinearGroup.adjugate_eq_scalar_mul_inv`: `adj(g) = (det g · I) * g⁻¹`.
+* `Matrix.GeneralLinearGroup.coe_adjugateTranspose`: the matrix of `adjugateTranspose g` is
+  `adj(g)ᵀ`.
+* `Matrix.GeneralLinearGroup.adjugateTranspose_adjugateTranspose`: in size two the adjugate
+  transpose is an involution.
+* `Matrix.GeneralLinearGroup.map_adjugateTranspose`: the adjugate transpose commutes with change of
+  coefficients along a ring homomorphism.
 
 ## References
 
@@ -127,6 +142,39 @@ theorem adjugate_eq_scalar_mul_inv (g : GL n R) :
   Units.ext <| by
     simp [adjugate_eq_det_smul_of_mul_eq_one (Units.mul_inv g), Matrix.smul_eq_diagonal_mul,
       Matrix.scalar_apply]
+
+/-- **The adjugate transpose** `g ↦ adj(g)ᵀ`, a group endomorphism of `GL n R`: the adjugate of `g`
+(`Matrix.GeneralLinearGroup.adjugate`), sent through Mathlib's transpose equivalence
+`Matrix.GeneralLinearGroup.transposeMulEquiv` to the opposite group and read back with `unop`. The
+adjugate and the transpose both reverse products, so their composite preserves them:
+`adj(g h)ᵀ = (adj(h) adj(g))ᵀ = adj(g)ᵀ adj(h)ᵀ`. As `adj(g) = det(g) g⁻¹`
+(`Matrix.GeneralLinearGroup.adjugate_eq_scalar_mul_inv`), it sends `g` to `det(g) (g⁻¹)ᵀ`; in size
+two it sends `!![a, b; c, d]` to `!![d, -c; -b, a]`. -/
+def adjugateTranspose : GL n R →* GL n R where
+  toFun g := (transposeMulEquiv n g.adjugate).unop
+  map_one' := by simp
+  map_mul' g h := by simp
+
+/-- The matrix of `adjugateTranspose g` is the transpose of the adjugate of `g`. -/
+@[simp]
+theorem coe_adjugateTranspose (g : GL n R) :
+    (adjugateTranspose g : Matrix n n R) = (adjugate (g : Matrix n n R))ᵀ := by
+  simp [adjugateTranspose]
+
+/-- **In size two the adjugate transpose is an involution**: the adjugate commutes with the
+transpose, and in size two it is an involution (`Matrix.GeneralLinearGroup.adjugate_adjugate`). -/
+@[simp]
+theorem adjugateTranspose_adjugateTranspose (h2 : Fintype.card n = 2) (g : GL n R) :
+    adjugateTranspose (adjugateTranspose g) = g := by
+  ext : 1
+  simpa [← adjugate_transpose] using congrArg Units.val (g.adjugate_adjugate h2)
+
+/-- The adjugate transpose commutes with change of coefficients along a ring homomorphism `f`. -/
+@[simp]
+theorem map_adjugateTranspose {S : Type*} [CommRing S] (f : R →+* S) (g : GL n R) :
+    map f (adjugateTranspose g) = adjugateTranspose (map f g) := by
+  ext : 1
+  simpa [transpose_map] using RingHom.map_adjugate f (g : Matrix n n R)
 
 end GeneralLinearGroup
 

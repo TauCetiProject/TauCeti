@@ -204,7 +204,8 @@ theorem mvfderiv_coordChangeL_apply {b b₀ : M} (hb : b ∈ baseSet (H := H) F 
     hasMFDerivWithinAt_iff_hasFDerivWithinAt.2 (hasFDerivWithinAt_fiberCoordChange hbb hb)
   have hcomp := (hf.comp b (hasMFDerivAt_extChartAt (I := I) hsrc).hasMFDerivWithinAt
     fun x _ ↦ mem_range_self _).hasMFDerivAt (s := univ) univ_mem
-  rw [hev.mvfderiv_eq, mvfderiv_apply_eq_mfderiv_apply, hcomp.mfderiv,
+  rw [hev.mvfderiv_eq, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, hcomp.mfderiv,
     ← mfderiv_chartAt_eq_tangentCoordChange hsrc]
   -- This is `ContinuousLinearMap.comp_apply`, which does not rewrite here because the tangent
   -- spaces are type synonyms of the model spaces `E` and `F →L[𝕜] F`.
@@ -221,8 +222,8 @@ theorem mvfderiv_trivializationAt_proj_snd_fst_apply
       v.2.1 := by
   have he := (Bundle.TotalSpace.contMDiffAt_trivializationAt_snd (n := 1) (IB := I)
     (F := F × (E →L[𝕜] F)) (E := FirstJetBundle I F V) j).mdifferentiableAt one_ne_zero
-  rw [he.mvfderiv_fst_apply, mvfderiv_apply_eq_mfderiv_apply,
-    Bundle.TotalSpace.mfderiv_trivializationAt_snd]
+  rw [he.mvfderiv_fst_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, Bundle.TotalSpace.mfderiv_trivializationAt_snd]
   exact congrArg Prod.fst
     (congrFun (ContinuousLinearMap.coe_snd' (R := 𝕜) (M₁ := E) (M₂ := F × (E →L[𝕜] F))) v)
 
@@ -380,6 +381,36 @@ theorem coordCartanForm_mvfderiv_extChartAt
   rw [continuousLinearMapAt_cartanForm hj, coordCartanForm_apply, ← hκ.mvfderiv_fst_apply,
     ← hκ.mvfderiv_snd_apply, ← hκ'.mvfderiv_fst_apply]
   simp only [extChartAt_totalSpace_apply]
+
+/-- **The Cartan form on vertical chart vectors.** Let `j` be a first jet over a point of the
+first-jet chart domain at `j₀`. The tangent vector at `j` with coordinates `(0, y, 0)` in the chart
+at `j₀`, a vertical vector, has Cartan form `y`, read in `V` through the trivialization at the base
+point of `j₀`. -/
+theorem continuousLinearMapAt_cartanForm_symmL
+    [IsManifold (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) 1
+      (TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V))]
+    {j₀ j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)}
+    (hj : j.proj ∈ baseSet (H := H) F V j₀.proj) (y : F) :
+    (trivializationAt F V j₀.proj).continuousLinearMapAt 𝕜 j.proj
+      (cartanForm I F V j
+        ((trivializationAt (E × (F × (E →L[𝕜] F))) (TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))))
+          j₀).symmL 𝕜 j (0, y, 0))) = y := by
+  have hs : j ∈ (chartAt (ModelProd H (F × (E →L[𝕜] F))) j₀).source := by
+    rw [FiberBundle.chartedSpace_chartAt]
+    simp only [mfld_simps]
+    refine ⟨?_, ((mem_baseSet_iff F V).1 hj).2⟩
+    rw [Trivialization.mem_source, baseSet_trivializationAt]
+    exact hj
+  rw [← coordCartanForm_mvfderiv_extChartAt hj (mdifferentiableAt_extChartAt hs),
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply,
+    ← TangentBundle.continuousLinearMapAt_trivializationAt hs]
+  -- `erw`: the derivative of the chart lands in the tangent space of the model space, which is the
+  -- model space itself only through the `TangentSpace` synonym.
+  erw [Trivialization.continuousLinearMapAt_symmL _
+    (by rwa [TangentBundle.trivializationAt_baseSet])]
+  rw [coordCartanForm_apply]
+  simp
 
 variable (I F V) in
 /-- The **Cartan distribution** of the first-jet bundle `J¹V`: the kernel of the Cartan form. In
@@ -547,7 +578,8 @@ theorem mfderiv_mem_cartanDistribution_iff {σ : Π x, FirstJetBundle I F V x} {
   have hval (u : TangentSpace I x) :
       (mfderiv I 𝓘(𝕜, F × (E →L[𝕜] F)) φ x u).1 = (jet I F s x).2 u :=
     calc (mfderiv I 𝓘(𝕜, F × (E →L[𝕜] F)) φ x u).1 = (mvfderiv I φ x u).1 :=
-          congrArg Prod.fst (mvfderiv_apply_eq_mfderiv_apply φ x u).symm
+          congrArg Prod.fst ((NormedSpace.fromTangentSpace_apply _ _).symm.trans
+            (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply φ x u).symm)
       _ = mvfderiv I (fun y ↦ (φ y).1) x u := (hφ.mvfderiv_fst_apply u).symm
       _ = (jet I F s x).2 u := by
           rw [hev.mvfderiv_eq]

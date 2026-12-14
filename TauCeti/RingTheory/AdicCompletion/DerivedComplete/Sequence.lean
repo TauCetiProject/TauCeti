@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
-import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Module.LinearMap.End
 
 /-!
 # Telescope maps of sequences on derived complete modules
@@ -56,11 +56,11 @@ theorem IsDerivedComplete.bijective_seqTelescope {I : Ideal R} (hM : IsDerivedCo
   have hbij : Bijective ⇑(1 - weightedShift M a ^ m) :=
     hDm ▸ (IsDerivedComplete.pi fun _ ↦ hM).bijective_one_sub_smul hf _
   rw [seqTelescope_eq_one_sub]
-  -- `1 - Dᵐ` factors through `1 - D` on both sides.
-  refine ⟨?_, ?_⟩
-  · rw [← geom_sum_mul_neg, FunLike.coe_mul_eq_comp] at hbij
-    exact hbij.1.of_comp
-  · rw [← mul_neg_geom_sum, FunLike.coe_mul_eq_comp] at hbij
-    exact hbij.2.of_comp
+  have hpow : IsUnit (weightedShift M a ^ m - 1) := by
+    simpa only [neg_sub] using ((Module.End.isUnit_iff _).mpr hbij).neg
+  have hsub := (weightedShift M a).sub_one_bijective_of_pow_sub_one_bijective
+    ((Module.End.isUnit_iff _).mp hpow)
+  apply (Module.End.isUnit_iff _).mp
+  simpa only [neg_sub] using ((Module.End.isUnit_iff _).mpr hsub).neg
 
 end TauCeti

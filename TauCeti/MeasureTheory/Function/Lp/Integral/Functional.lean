@@ -180,7 +180,8 @@ theorem continuous_setIntegral_sqrt_one_add_sq_sub_one (t : Set α) :
           · filter_upwards [ae_restrict_of_ae (Lp.coeFn_sub b a)] with x hx
             rw [hx, Pi.sub_apply, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs,
               sub_sub_sub_cancel_right, ← mul_add]
-            exact Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le _ _
+            exact (Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le _ _).trans
+              (half_le_self (by positivity))
       _ ≤ ∫ x, (‖(b - a) x‖ * ‖b x‖ + ‖(b - a) x‖ * ‖a x‖) ∂ν :=
           setIntegral_le_integral (hi1.add hi2) (ae_of_all _ fun x ↦ by positivity)
       _ ≤ ‖b - a‖ * ‖b‖ + ‖b - a‖ * ‖a‖ := by

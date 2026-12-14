@@ -85,18 +85,18 @@ theorem chartWeakMFDeriv_comp_mvfderiv_extend (he : e ∈ IsManifold.maximalAtla
     (D : E → E →L[ℝ] F) {y : E} (hy : y ∈ (e.extend I).target) :
     chartWeakMFDeriv I e (fun x ↦ (D (e.extend I x)).comp
       (mvfderiv I (e.extend I) x)) y = D y := by
-  have h := mfderiv_extend_comp_mfderivWithin_extend_symm he hy
-  rw [I.range_eq_univ, mfderivWithin_univ] at h
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  have hv : mvfderiv I (e.extend I) ((e.extend I).symm y)
-      (mfderiv 𝓘(ℝ, E) I (e.extend I).symm y v) = v :=
-    congrArg (· v) h
-  simp only [chartWeakMFDeriv_apply, (e.extend I).right_inv hy]
-  -- `ContinuousLinearMap.comp_apply` does not fire here: the middle map lands in the tangent space
-  -- `TangentSpace I _`, while `D y` is typed on `E`, so the application is unfolded by `change`.
-  change D y (mvfderiv I (e.extend I) ((e.extend I).symm y)
-    (mfderiv 𝓘(ℝ, E) I (e.extend I).symm y v)) = D y v
-  rw [hv]
+  -- Read `D` back along any map into `F`, with the identity chart of `F` as target chart, whose
+  -- chart derivative is the identity.
+  have hid (w v : F) : mfderivWithin 𝓘(ℝ, F) 𝓘(ℝ, F)
+      ((OpenPartialHomeomorph.refl F).extend 𝓘(ℝ, F)).symm (range 𝓘(ℝ, F)) w v = v := by
+    have hsymm : ⇑((OpenPartialHomeomorph.refl F).extend 𝓘(ℝ, F)).symm = id := by ext; simp
+    rw [hsymm, ModelWithCorners.Boundaryless.range_eq_univ, mfderivWithin_univ, mfderiv_id]
+    exact ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := F) v
+  rw [chartWeakMFDeriv_eq_chartTangentHom (fun _ ↦ (0 : F))]
+  refine Eq.trans (chartTangentHom_congr (ContinuousLinearMap.ext fun v ↦ ?_))
+    (chartTangentHom_mfderivWithin_extend_symm_comp he (StructureGroupoid.id_mem_maximalAtlas _) D
+      hy (mem_univ _))
+  exact (hid _ _).symm
 
 /-- On a manifold without boundary, `Du` is a weak differential of `u` exactly when, in each
 preferred chart, its chart expression is a weak derivative of the chart representative on the
