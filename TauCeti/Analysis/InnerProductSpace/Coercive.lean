@@ -27,6 +27,12 @@ again, with constant `c / (‖N‖ + 1)²`
 (`ContinuousLinearMap.mul_norm_sq_le_re_inner_inverse_apply`), and the solution of `N u = f` has
 `‖u‖ ≤ ‖f‖ / c` (`ContinuousLinearMap.norm_ringInverse_apply_le_of_coercive`). The coercive
 operators form an open set (`ContinuousLinearMap.isOpen_setOf_coercive`).
+On a complete subspace `K`, Lax–Milgram gives for every `v` some `x ∈ K` with `N x - v ∈ Kᗮ`
+(`ContinuousLinearMap.exists_mem_sub_mem_orthogonal_of_coercive`), with `c ‖x‖ ≤ ‖v‖`
+(`ContinuousLinearMap.mul_norm_le_norm_of_coercive_of_sub_mem_orthogonal`, and
+`ContinuousLinearMap.norm_le_of_coercive_of_sub_mem_orthogonal` for data `v = L w`), depending
+continuously on `v` (`ContinuousLinearMap.tendsto_of_coercive_of_sub_mem_orthogonal`). This is used
+for the weight independence of the compactness property of Hilbert complexes.
 For complex operators the same argument applied to a scalar shift bounds the
 real part of every spectral value below by the coercivity constant.
 For a positive invertible operator, the product of its quadratic form and its inverse
@@ -123,10 +129,10 @@ theorem norm_ringInverse_apply_le_of_coercive [CompleteSpace E] (N : E →L[𝕜
   rwa [le_div_iff₀ hc, mul_comm]
 
 /-- **Lax–Milgram on a complete subspace.** If `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0` and `K` is a
-complete subspace, then every `v` has some `x ∈ K` with `N x - v` orthogonal to `K`: the
-compression of `N` to `K` is coercive, hence invertible. For `K = ⊤` this solves `N x = v`; in
-general `x` is the component in `K` of the decomposition `E = K ⊕ N⁻¹ Kᗮ` of `N⁻¹ v`, which is
-orthogonal for the weighted inner product `⟪N ·, ·⟫` when `N` is self-adjoint. -/
+complete subspace, then every `v` has some `x ∈ K` with `N x - v` orthogonal to `K`. For `K = ⊤`
+this solves `N x = v`. When `E` is complete, so that `N` is invertible, `x` is the component in `K`
+of the decomposition `E = K ⊕ N⁻¹ Kᗮ` of `N⁻¹ v`, which is orthogonal for the weighted inner
+product `⟪N ·, ·⟫` when `N` is self-adjoint. -/
 theorem exists_mem_sub_mem_orthogonal_of_coercive (N : E →L[𝕜] E) (K : Submodule 𝕜 E)
     [CompleteSpace K] {c : ℝ} (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜)
     (v : E) : ∃ x ∈ K, N x - v ∈ Kᗮ := by
@@ -151,6 +157,33 @@ theorem mul_norm_le_norm_of_coercive_of_sub_mem_orthogonal (N : E →L[𝕜] E) 
     rw [h]
   have h := (hcoer x).trans (hre.trans_le ((RCLike.re_le_norm _).trans (norm_inner_le_norm v x)))
   exact (mul_le_mul_iff_left₀ (norm_pos_iff.mpr hx0)).mp (by nlinarith [h])
+
+/-- **The bound of Lax–Milgram on a subspace, for data in the range of an operator.** If
+`c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0`, `x ∈ K` and `N x - L w` is orthogonal to `K`, then
+`‖x‖ ≤ ‖L‖ ‖w‖ / c`. -/
+theorem norm_le_of_coercive_of_sub_mem_orthogonal (N : E →L[𝕜] E) {K : Submodule 𝕜 E} {c : ℝ}
+    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) {F : Type*}
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {L : F →L[𝕜] E} {x : E} {w : F} (hx : x ∈ K)
+    (hxw : N x - L w ∈ Kᗮ) : ‖x‖ ≤ ‖L‖ * ‖w‖ / c := by
+  rw [le_div_iff₀ hc, mul_comm]
+  exact (N.mul_norm_le_norm_of_coercive_of_sub_mem_orthogonal hcoer hx hxw).trans (L.le_opNorm w)
+
+open Filter Topology in
+/-- **Continuity of Lax–Milgram on a subspace.** Let `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0`. If
+`x i ∈ K` and `N (x i) - v i` is orthogonal to `K`, and `x₀ ∈ K` solves the same problem for `v₀`,
+then `x` tends to `x₀` along any filter along which `v` tends to `v₀`. -/
+theorem tendsto_of_coercive_of_sub_mem_orthogonal (N : E →L[𝕜] E) {K : Submodule 𝕜 E} {c : ℝ}
+    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) {ι : Type*} {l : Filter ι}
+    {x v : ι → E} {x₀ v₀ : E} (hx : ∀ i, x i ∈ K) (hxv : ∀ i, N (x i) - v i ∈ Kᗮ) (hx₀ : x₀ ∈ K)
+    (hxv₀ : N x₀ - v₀ ∈ Kᗮ) (hv : Tendsto v l (𝓝 v₀)) : Tendsto x l (𝓝 x₀) := by
+  have hbound : ∀ i, ‖x i - x₀‖ ≤ ‖v i - v₀‖ / c := fun i ↦ by
+    rw [le_div_iff₀ hc, mul_comm]
+    refine N.mul_norm_le_norm_of_coercive_of_sub_mem_orthogonal hcoer (K.sub_mem (hx i) hx₀) ?_
+    rw [map_sub, sub_sub_sub_comm]
+    exact Kᗮ.sub_mem (hxv i) hxv₀
+  have hlim : Tendsto (fun i ↦ ‖v i - v₀‖ / c) l (𝓝 0) := by
+    simpa using (hv.sub_const v₀).norm.div_const c
+  exact tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) hbound hlim)
 
 /-- The operators with a uniformly coercive real quadratic form, `c ‖z‖² ≤ re ⟪N z, z⟫` for
 some `c > 0`, form an open set. -/
