@@ -91,13 +91,6 @@ theorem det_blockSum (A : PosDefForm n) (B : PosDefForm m) :
     (blockSum A B).val.det = A.val.det * B.val.det := by
   rw [coe_blockSum, det_reindex_self, det_fromBlocks_zero₂₁]
 
-/-- The real vector of a concatenated integer vector is the concatenation of the real vectors. -/
-@[simp]
-theorem intCast_append (u : Fin n → ℤ) (v : Fin m → ℤ) :
-    intCast (Fin.append u v) = Fin.append (intCast u) (intCast v) := by
-  ext i
-  induction i using Fin.addCases <;> simp [intCast_apply]
-
 /-- The value of `A ⊕ B` at the concatenation of two integer vectors. -/
 theorem eval_blockSum_intCast_append (A : PosDefForm n) (B : PosDefForm m) (u : Fin n → ℤ)
     (v : Fin m → ℤ) :
