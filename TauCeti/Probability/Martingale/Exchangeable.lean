@@ -44,7 +44,9 @@ variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   {F G : Filtration ℕ m} {f g h : ℕ → Ω → E}
 
 omit [CompleteSpace E] in
-private theorem interleave_adapted (hf : StronglyAdapted F f) (hg : StronglyAdapted F g)
+private theorem interleave_adapted (hf : StronglyAdapted F f)
+    (hs : ∀ j, StronglyMeasurable[F (j + 1)]
+      (fun ω ↦ (f (j + 1) ω - f j ω) + (g (j + 1) ω - g j ω)))
     (hGe : ∀ j, G (2 * j) = F j)
     (hGo : ∀ j, G (2 * j + 1) = F j ⊔ MeasurableSpace.comap
       (fun ω ↦ (f (j + 1) ω - f j ω) + (g (j + 1) ω - g j ω)) inferInstance)
@@ -57,13 +59,11 @@ private theorem interleave_adapted (hf : StronglyAdapted F f) (hg : StronglyAdap
   · rw [hhe, hGe]
     exact hf j
   · rw [hho, hGo]
-    have hs := ((hf (j + 1)).sub ((hf j).mono (F.mono j.le_succ))).add
-      ((hg (j + 1)).sub ((hg j).mono (F.mono j.le_succ)))
     have hs' : StronglyMeasurable[MeasurableSpace.comap
         (fun ω ↦ (f (j + 1) ω - f j ω) + (g (j + 1) ω - g j ω)) inferInstance]
         (fun ω ↦ (f (j + 1) ω - f j ω) + (g (j + 1) ω - g j ω)) :=
       stronglyMeasurable_iff_measurable_separable.2
-      ⟨comap_measurable _, (stronglyMeasurable_iff_measurable_separable.1 hs).2⟩
+      ⟨comap_measurable _, (stronglyMeasurable_iff_measurable_separable.1 (hs j)).2⟩
     have hfp : StronglyMeasurable[F j ⊔ MeasurableSpace.comap
         (fun ω ↦ (f (j + 1) ω - f j ω) + (g (j + 1) ω - g j ω)) inferInstance] (f j) :=
       (hf j).mono le_sup_left
@@ -106,13 +106,10 @@ private theorem interleave_centered [SigmaFinite (μ.trim (F.le 0))]
     ∀ k, IsRelativeCondExp (G.le k) μ (h (k + 1) - h k) 0 := by
   intro k
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · have hc := ((hf.isRelativeCondExp_sub j.le_succ).add
-        (hg.isRelativeCondExp_sub j.le_succ)
-        ((hf.sigmaIntegrable j.le_succ).sub (hf.sigmaIntegrable le_rfl))
-        ((hg.sigmaIntegrable j.le_succ).sub (hg.sigmaIntegrable le_rfl))).smul (2 : ℝ)⁻¹
+  · have hc := ((hf.add hg).isRelativeCondExp_sub j.le_succ).smul (2 : ℝ)⁻¹
     have hc' : IsRelativeCondExp (G.le (2 * j)) μ
         ((2 : ℝ)⁻¹ • (f (j + 1) - f j + (g (j + 1) - g j))) 0 := by
-      convert hc using 1 <;> simp [hGe]
+      convert hc using 1 <;> simp [hGe, add_sub_add_comm]
     exact hc'.congr_left (Filter.Eventually.of_forall fun ω ↦ by simp [hho, hhe])
   · have : SigmaFinite (μ.trim (F.le j)) :=
       sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))
@@ -148,9 +145,11 @@ theorem MartingaleOnCover.exists_exchangeable_interleave
       (∀ j, h (2 * j + 1) = fun ω ↦ f j ω + (2 : ℝ)⁻¹ •
         ((f (j + 1) ω - f j ω) + (g (j + 1) ω - g j ω))) := by
   let s := fun j ω ↦ (f (j + 1) ω - f j ω) + (g (j + 1) ω - g j ω)
-  have hs (j : ℕ) : StronglyMeasurable[F (j + 1)] (s j) :=
-    ((hf.stronglyAdapted (j + 1)).sub ((hf.stronglyAdapted j).mono (F.mono j.le_succ))).add
-      ((hg.stronglyAdapted (j + 1)).sub ((hg.stronglyAdapted j).mono (F.mono j.le_succ)))
+  have hs (j : ℕ) : StronglyMeasurable[F (j + 1)] (s j) := by
+    convert ((hf.add hg).stronglyAdapted (j + 1)).sub
+      (((hf.add hg).stronglyAdapted j).mono (F.mono j.le_succ)) using 1
+    ext ω
+    simp only [s, Pi.add_apply, Pi.sub_apply, add_sub_add_comm]
   let G := F.interleave (fun j ↦ MeasurableSpace.comap (s j) inferInstance)
     (fun j ↦ ((hs j).measurable.comap_le).trans (F.le (j + 1)))
   let h := fun k ω ↦ if k % 2 = 0 then f (k / 2) ω
@@ -166,7 +165,7 @@ theorem MartingaleOnCover.exists_exchangeable_interleave
     simp [h, Nat.add_div]
   refine ⟨G, h, ?_, hGe, hGo, hhe, hho⟩
   exact MartingaleOnCover.of_succ_sub
-    (interleave_adapted hf.stronglyAdapted hg.stronglyAdapted hGe hGo hhe hho)
+    (interleave_adapted hf.stronglyAdapted hs hGe hGo hhe hho)
     (fun i j _ ↦ interleave_sigmaIntegrable hf hg hGe hhe hho i j)
     (interleave_centered hf hg hswap hGe hGo hhe hho)
 
