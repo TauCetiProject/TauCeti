@@ -71,11 +71,11 @@ theorem norm_sub_sub_div_smul_sub_le_of_lipschitzOnWith
     module
   rw [heq, norm_neg]
   calc _ ≤ q * (M * (t + h - (t + q * h)) ^ 2 / 2) + (1 - q) * (M * (t - (t + q * h)) ^ 2 / 2) := by
-        refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul, Real.norm_of_nonneg]
-        · exact mul_le_mul_of_nonneg_left h₁ hq0
-        · exact hq0
-        · exact mul_le_mul_of_nonneg_left h₂ (by linarith)
-        · linarith
+        refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+        · rw [norm_smul, Real.norm_of_nonneg hq0]
+          exact mul_le_mul_of_nonneg_left h₁ hq0
+        · rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.2 hq1)]
+          exact mul_le_mul_of_nonneg_left h₂ (sub_nonneg.2 hq1)
     _ = M * (q * h) * (h - q * h) / 2 := by ring
 
 /-- **The midpoint interpolation residual.** If `w` has derivative `w' r` within `[a, b]` at every
