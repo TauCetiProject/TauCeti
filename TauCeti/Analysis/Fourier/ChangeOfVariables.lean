@@ -311,13 +311,13 @@ theorem fourier_fourierChar_smul_comp_const_sub_smul (f : E → F) (c : ℝ) (t 
     𝓕 (fun x ↦ 𝐞 ⟪x, a⟫ • f (t - c • x)) y =
       |c ^ finrank ℝ E|⁻¹ • 𝐞 ⟪t, c⁻¹ • (a - y)⟫ • 𝓕 f (c⁻¹ • (a - y)) := by
   have harg (x : E) : t - c • x = (-c) • x - -t := by
-    rw [neg_smul, sub_neg_eq_add, add_comm, sub_eq_add_neg]
+    simp [sub_eq_add_neg, add_comm]
   have hfreq : (-c)⁻¹ • (y - a) = c⁻¹ • (a - y) := by
-    rw [inv_neg, neg_smul, ← smul_neg, neg_sub]
+    simp [sub_eq_add_neg, smul_add, add_comm]
   rw [fourier_fourierChar_smul]
   simp_rw [harg]
-  rw [fourier_comp_smul (fun x ↦ f (x - -t)), hfreq, fourier_comp_sub_const f,
-    inner_neg_left, neg_neg, abs_pow, abs_neg, ← abs_pow]
+  rw [fourier_comp_smul (fun x ↦ f (x - -t)), hfreq, fourier_comp_sub_const f]
+  simp [abs_pow]
 
 /-- The Fourier transform of a scalar function times a constant vector:
 `𝓕 (f · • v) w = 𝓕 f w • v`. -/

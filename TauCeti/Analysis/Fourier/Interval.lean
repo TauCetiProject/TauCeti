@@ -84,7 +84,7 @@ theorem hasSum_norm_sq_fourierInv_div {a b : ℝ} {G : ℝ → ℂ}
     setIntegral_eq_integral_of_forall_compl_eq_zero hz, smul_eq_mul] at h
   have hh := ((Equiv.neg ℤ).hasSum_iff.mpr h).mul_left ((b - a) ^ 2)
   have he : (b - a) ^ 2 * (b - a)⁻¹ = b - a := by
-    rw [sq, mul_assoc, mul_inv_cancel₀ (sub_pos.mpr hab).ne', mul_one]
+    field_simp [(sub_pos.mpr hab).ne']
   rw [← mul_assoc, he] at hh
   simpa only [fourierInv_div_eq_smul_fourierCoeffOn hab hs, norm_smul, Real.norm_eq_abs,
     mul_pow, sq_abs, Function.comp_apply, Equiv.neg_apply] using hh

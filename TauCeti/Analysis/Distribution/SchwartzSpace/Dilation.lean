@@ -109,7 +109,7 @@ theorem coe_dilate (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) : (f.dilate hc : E 
 theorem exists_comp_const_sub_smul (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (t : E) :
     ∃ g : 𝓢(E, F), ∀ x, g x = f (t - c • x) := by
   refine ⟨(compSubConstCLM ℝ (-t) f).dilate (neg_ne_zero.mpr hc), fun x ↦ ?_⟩
-  rw [dilate_apply, compSubConstCLM_apply, neg_smul, sub_neg_eq_add, add_comm, sub_eq_add_neg]
+  simp [compSubConstCLM_apply, sub_eq_add_neg, add_comm]
 
 /-- Dilation by `1` fixes every Schwartz function. -/
 @[simp]

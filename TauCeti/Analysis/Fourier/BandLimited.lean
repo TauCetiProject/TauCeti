@@ -322,7 +322,8 @@ theorem existsUnique_isBandLimited (hB : 0 < B) (c : ℤ → ℂ)
   have he (n : ℤ) : 𝓕⁻ G (n / (2 * B)) = c n := by
     have hn := fourierInv_div_eq_smul_fourierCoeffOn h hs n
     have hrate : 2 * B ≠ 0 := by positivity
-    rwa [hcoeff, Pi.smul_apply, neg_neg, sub_neg_eq_add, ← two_mul, smul_inv_smul₀ hrate] at hn
+    have hwidth : B - -B = 2 * B := by ring
+    simpa only [hwidth, hcoeff, Pi.smul_apply, neg_neg, smul_inv_smul₀ hrate] using hn
   exact ⟨_, ⟨hf, he⟩, fun g hg => hg.1.eq_of_samples hf fun n => (hg.2 n).trans (he n).symm⟩
 
 /-! ### Oversampling with a Schwartz kernel -/
@@ -357,18 +358,21 @@ theorem tsum_fourierChar_smul_of_no_alias (hT : 0 ≤ T) (φ : 𝓢(ℝ, ℂ)) (
   have hsum : Summable fun n : ℤ => 𝓕 g n :=
     summable_of_ne_finset_zero (s := {0}) fun n hn => hz n (by simpa using hn)
   have hzero : ∑' n : ℤ, g n = 𝓕 g 0 := by
-    have h := Real.tsum_eq_tsum_fourier_of_rpow_decay_of_summable hg one_lt_two
-      (hdec.trans (ψ.isBigO_cocompact_rpow (-2))) hsum 0
-    conv_rhs at h => rw [tsum_eq_single (0 : ℤ) (fun n hn => by rw [hz n hn, zero_mul])]
-    simpa only [zero_add, Int.cast_zero, AddCircle.fourier_zero, one_apply, mul_one] using h
+    calc
+      _ = ∑' n : ℤ, 𝓕 g n := by
+        simpa using Real.tsum_eq_tsum_fourier_of_rpow_decay_of_summable hg one_lt_two
+          (hdec.trans (ψ.isBigO_cocompact_rpow (-2))) hsum 0
+      _ = _ := by rw [tsum_eq_single (0 : ℤ) hz, Int.cast_zero]
   have hpass : 𝓕 g 0 = T⁻¹ • (𝐞 ⟪t, ξ⟫ : ℂ) := by
     rw [htransform]
     simp [h1, Circle.smul_def]
   have hh (n : ℤ) : ⟪ξ, (n : ℝ) * T⟫ = ⟪(n : ℝ), T * ξ⟫ := by
     rw [Real.inner_apply, Real.inner_apply]
     ring
-  rw [hpass, real_inner_comm ξ t] at hzero
-  simpa only [g, hh, smul_eq_mul, mul_comm T] using hzero
+  have hgrid (n : ℤ) : g n = 𝐞 ⟪ξ, (n : ℝ) * T⟫ • φ (t - n * T) := by
+    unfold g
+    rw [hh, smul_eq_mul, mul_comm T (n : ℝ)]
+  simpa only [hgrid, hpass, real_inner_comm ξ t] using hzero
 
 /-- A Schwartz kernel reconstructs the inverse transform if it passes every active
 frequency and rejects all its nonzero aliases. The support need not be an interval.
