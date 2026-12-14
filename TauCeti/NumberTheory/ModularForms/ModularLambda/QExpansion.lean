@@ -8,9 +8,11 @@ module
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Basic
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Coordinate
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 import TauCeti.Analysis.Complex.Periodic
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.RingTheory.HahnSeries.Map
 import TauCeti.RingTheory.MvPowerSeries.Inverse
 
 /-!
@@ -26,6 +28,11 @@ complex image of the integral formal coordinate.
   of `λ / 16` is analytic at zero.
 * `TauCeti.ModularForm.modularLambdaCoordinate_map_eq_qExpansion`: the width-two expansion
   is obtained by mapping the integral coordinate to `ℂ`.
+* `TauCeti.ModularForm.laurentQExpansion_modularLambda`,
+  `TauCeti.ModularForm.laurentQExpansion_modularLambda_eq_mapRingHom` and
+  `TauCeti.ModularForm.coeff_laurentQExpansion_modularLambda_mem_range`: in
+  `t = exp (2 π i τ / (2 N))`, the Laurent expansion of `λ` is `16` times the integral coordinate
+  evaluated at `t ^ N`, so it has integral coefficients.
 
 ## References
 
@@ -112,5 +119,48 @@ theorem modularLambdaCoordinate_map_eq_qExpansion :
   simp only [map_mul, map_pow, map_X, map_invOfUnit_ringHom, map_one, map_expand,
     map_pentagonalSeries]
   rw [invOfUnit_eq' _ _ (by simp)]
+
+open _root_.UpperHalfPlane in
+/-- **The expansion of `λ` at period `2 N`.** In `t = exp (2 π i τ / (2 N))`, the Laurent
+expansion of `λ` is `16` times the integral formal coordinate `modularLambdaCoordinate`
+evaluated at `t ^ N`. -/
+theorem laurentQExpansion_modularLambda (N : ℕ+) :
+    TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) (fun τ : ℍ ↦ modularLambda τ) =
+      16 * LaurentSeries.expand ℂ N
+        (modularLambdaCoordinate.toPowerSeries.map (Int.castRingHom ℂ) : LaurentSeries ℂ) := by
+  set g : ℍ → ℂ := fun τ ↦ modularLambda τ / 16
+  have hg : AnalyticAt ℂ (cuspFunction 2 g) 0 := analyticAt_cuspFunction_modularLambda_div_sixteen
+  have hgper : Function.Periodic (g ∘ ofComplex) (2 : ℝ) := periodic_comp_ofComplex fun τ ↦ by
+    simp only [g, coe_vadd]
+    push_cast
+    rw [add_comm, modularLambda_add_two]
+  have hlam : (fun τ : ℍ ↦ modularLambda τ) = (16 : ℂ) • g := by
+    funext τ
+    simp [g, mul_div_cancel₀]
+  rw [hlam, show (2 * (N : ℕ) : ℝ) = (N : ℕ) * 2 by ring,
+    TauCeti.UpperHalfPlane.laurentQExpansion_smul
+      (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul two_pos hgper
+        hg.meromorphicAt N),
+    TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul hgper hg.meromorphicAt N,
+    TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hg,
+    ← modularLambdaCoordinate_map_eq_qExpansion, ← HahnSeries.C_mul_eq_smul, map_ofNat]
+
+/-- **The expansion of `λ` is integral.** In `t = exp (2 π i τ / (2 N))`, the Laurent expansion
+of `λ` is the image of the integral Laurent series `16 λ_ℤ(t ^ N)`, for `λ_ℤ` the integral formal
+coordinate `modularLambdaCoordinate`. -/
+theorem laurentQExpansion_modularLambda_eq_mapRingHom (N : ℕ+) :
+    TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) (fun τ : ℍ ↦ modularLambda τ) =
+      HahnSeries.mapRingHom (Int.castRingHom ℂ)
+        (16 * LaurentSeries.expand ℤ N
+          (modularLambdaCoordinate.toPowerSeries : LaurentSeries ℤ)) := by
+  rw [laurentQExpansion_modularLambda, map_mul, map_ofNat, LaurentSeries.mapRingHom_expand,
+    HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries]
+
+/-- The expansion of `λ` at period `2 N` has integral coefficients. -/
+theorem coeff_laurentQExpansion_modularLambda_mem_range (N : ℕ+) (n : ℤ) :
+    (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) fun τ : ℍ ↦ modularLambda τ).coeff n ∈
+      (Int.castRingHom ℂ).range := by
+  rw [laurentQExpansion_modularLambda_eq_mapRingHom, HahnSeries.coeff_mapRingHom]
+  exact RingHom.mem_range_self _ _
 
 end TauCeti.ModularForm

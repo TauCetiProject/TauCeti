@@ -625,9 +625,9 @@ theorem laurentQExpansion_eq_laurentQExpansion_iff (hh : 0 < h)
   rw [eq_cuspFunction τ hh.ne' hper, Pi.sub_apply, sub_eq_zero] at hτ
   exact hτ
 
-/-- **The Laurent `q`-expansion determines a holomorphic function.** Two holomorphic `h`-periodic
-functions on the upper half-plane whose cusp functions are meromorphic at `0` and which have the
-same Laurent `q`-expansion are equal. -/
+/-- **The Laurent `q`-expansion determines a holomorphic function.** Two holomorphic functions on
+the upper half-plane with a common positive period `h`, whose cusp functions are meromorphic at
+`0` and which have the same Laurent `q`-expansion, are equal. -/
 theorem eq_of_laurentQExpansion_eq (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex) h)
     (hgper : Periodic (g ∘ ofComplex) h) (hf : MeromorphicAt (cuspFunction h f) 0)
     (hg : MeromorphicAt (cuspFunction h g) 0) (hfhol : MDiff f) (hghol : MDiff g)

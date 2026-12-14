@@ -21,10 +21,12 @@ bound `O(exp (c Im z))` is also a bound `O(exp (2 π k Im z / w))` with an integ
 any `w > 0` (`TauCeti.UpperHalfPlane.exists_isBigO_exp_div`): the form of the growth condition at
 a cusp of width `w`.
 
-At `i∞` the constant `1` is `O(Im z)` (`TauCeti.UpperHalfPlane.isBigO_one_im`), and so is `z`
-itself on a vertical strip `a ≤ Re z ≤ b` (`TauCeti.UpperHalfPlane.isBigO_coe_im_strip`). So a
-polynomial of degree `w` in `z` is `O((Im z)ʷ)` on such a strip, and a function that is
-`O(exp (-c Im z))` at `i∞`, with `0 < c`, times one that is `O((Im z)ⁿ)` tends to `0`
+For `c ≥ 0` the constant `1` is `O(exp (c Im z))`
+(`TauCeti.UpperHalfPlane.one_isBigO_exp_mul_im`). At `i∞` the constant `1` is `O(Im z)`
+(`TauCeti.UpperHalfPlane.isBigO_one_im`), and so is `z` itself on a vertical strip
+`a ≤ Re z ≤ b` (`TauCeti.UpperHalfPlane.isBigO_coe_im_strip`). So a polynomial of degree `w` in
+`z` is `O((Im z)ʷ)` on such a strip, and a function that is `O(exp (-c Im z))` at `i∞`, with
+`0 < c`, times one that is `O((Im z)ⁿ)` tends to `0`
 (`TauCeti.UpperHalfPlane.tendsto_mul_of_isBigO_exp`).
 
 -/
@@ -52,6 +54,12 @@ theorem isBigO_exp_of_le {E : Type*} [Norm E] {l : Filter ℍ} {w : ℝ} (hw : 0
     f =O[l] fun z ↦ Real.exp (2 * Real.pi * k' * z.im / w) := by
   simp only [mul_div_right_comm _ (UpperHalfPlane.im _) w] at hf ⊢
   exact isBigO_exp_mul_im_of_le (div_le_div_of_nonneg_right (by gcongr) hw) hf
+
+/-- For a nonnegative rate `c`, the constant function `1` is `O(exp (c · Im z))` on `ℍ`. Since
+the comparison holds pointwise, this works along any filter, in particular `atImInfty`. -/
+theorem one_isBigO_exp_mul_im {l : Filter ℍ} {c : ℝ} (hc : 0 ≤ c) :
+    (fun _ : ℍ ↦ (1 : ℝ)) =O[l] fun z ↦ Real.exp (c * z.im) :=
+  isBigO_exp_mul_im_of_le hc <| (isBigO_refl _ _).congr_right fun z ↦ by simp
 
 /-- At `i∞`, `1 = O(Im z)`. -/
 theorem isBigO_one_im : (fun _ : ℍ ↦ (1 : ℝ)) =O[atImInfty] fun z ↦ z.im := by
