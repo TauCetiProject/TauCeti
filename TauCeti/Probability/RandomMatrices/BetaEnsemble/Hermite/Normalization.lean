@@ -155,17 +155,11 @@ theorem hermiteBetaPartition_beta_two_eq_hermiteBetaSelbergConst (n : ℕ) :
         -((n : ℝ) / 2 + 2 * n * ((n : ℝ) - 1) / 4) = -((n : ℝ) ^ 2 / 2) := by
       ring
     have hpi : (2 * Real.pi) ^ ((n : ℝ) / 2) = Real.sqrt (2 * Real.pi) ^ n :=
-      by rw [Real.rpow_div_two_eq_sqrt (x := 2 * Real.pi) n (by positivity),
-        Real.rpow_natCast]
+      (Real.pow_sqrt_eq_rpow (by positivity : 0 ≤ 2 * Real.pi) n).symm
     have hpow :
         (n : ℝ) ^ (-((n : ℝ) ^ 2 / 2)) =
           (Real.sqrt (n : ℝ) ^ (n ^ 2))⁻¹ := by
-      rw [Real.rpow_neg hn.le]
-      rw [Real.rpow_div_two_eq_sqrt ((n : ℝ) ^ 2) hn.le]
-      rw [← Real.rpow_natCast (Real.sqrt (n : ℝ)) (n ^ 2)]
-      congr 1
-      push_cast
-      ring
+      rw [Real.rpow_neg hn.le, Real.pow_sqrt_eq_rpow hn.le (n ^ 2), Nat.cast_pow]
     have hsqrt : Real.sqrt (n : ℝ) ≠ 0 := (Real.sqrt_pos.mpr hn).ne'
     unfold hermiteBetaSelbergConst
     rw [hexp, hprod, hpi, hpow]
