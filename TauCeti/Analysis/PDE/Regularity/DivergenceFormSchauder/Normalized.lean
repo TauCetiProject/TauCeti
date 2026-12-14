@@ -107,7 +107,8 @@ private theorem normalized_hypotheses {α : ℝ≥0} {q : ℝ≥0∞} {ratio M �
   have hnorm : ‖lam⁻¹‖ = lam⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 hlam.le)
   refine ⟨h.inv_smul_of_le_mul hratio, hKa.matrixBilinearForm_const_smul lam⁻¹, ?_,
     fun x hx => ?_, hKG.smul lam⁻¹, hf.const_smul lam⁻¹,
-    fun φ => energyFormH1_smul_coefficients_eq_of_eq lam⁻¹ (hu φ), ?_⟩
+    fun φ => by
+      simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_of_eq lam⁻¹ (hu φ), ?_⟩
   · rw [NNReal.coe_mul, coe_nnNorm, hnorm, ← div_eq_mul_inv, div_le_iff₀ hlam]
     exact hKaM
   · rw [Pi.smul_apply, smul_eq_mul, norm_mul, hnorm, inv_mul_le_iff₀ hlam, mul_comm]
