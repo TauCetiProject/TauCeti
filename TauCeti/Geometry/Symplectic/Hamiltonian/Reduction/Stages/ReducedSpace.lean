@@ -77,6 +77,16 @@ namespace TauCeti.SmoothTwoForm.IsEquivariantMomentMap
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
+/-- Install the `T2Space G` and closed-subgroup instances of `N` from `S.hN` in a tactic block. -/
+local macro "install_normal_instances " I:term "," I':term "," G:term "," M:term "," S:term :
+    tactic =>
+  `(tactic|
+    (let _ : T2Space $G := ($I).t2Space_of_lieGroup ∞
+     let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := $I) ($S).hN).chartedSpace
+     have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := $I) ($S).hN).lieGroup
+     have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := $I) ($S).hN).contMDiffSMul
+       (I'' := $I') (M := $M)))
+
 section StageData
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -90,6 +100,18 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {N : Subgroup G} [N.Normal] {n₁ n₂ n : ℕ}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂]
+
+/-- Membership condition `μ_N x = 0` for the first-stage level `μ_N⁻¹(0)` of a closed normal
+subgroup `N ≤ G`. -/
+@[expose] def firstStageLevelCond (I : ModelWithCorners ℝ E H) [I.Boundaryless]
+    {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+    {N : Subgroup G} (hN : IsClosed (N : Set G))
+    (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) (x : M) : Prop :=
+  letI : T2Space G := I.t2Space_of_lieGroup ∞
+  letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
+  haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
+  (μ x).comp (N.subtype.groupLieAlgebraMap 𝓘(ℝ,
+    (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I).toLinearMap = 0
 
 /-- Bundled data for the first-stage reduction `Q₁ = μ_N⁻¹(0) / N` by a closed normal subgroup `N`
 of `G`. -/
@@ -108,13 +130,7 @@ structure NormalFirstStageData
   /-- The 2-form `σ` is nondegenerate. -/
   hσ : σ.IsNondegenerate
   /-- `N` acts freely on the first-stage level `μ_N⁻¹(0)`. -/
-  hfree₁ :
-    letI : T2Space G := I.t2Space_of_lieGroup ∞
-    letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).chartedSpace
-    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN).lieGroup
-    ∀ x, (μ x).comp (N.subtype.groupLieAlgebraMap 𝓘(ℝ,
-      (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I).toLinearMap = 0 →
-        MulAction.stabilizer N x = ⊥
+  hfree₁ : ∀ x, firstStageLevelCond I hN μ x → MulAction.stabilizer N x = ⊥
   /-- Codimension count `dim M - dim N = n₁` giving the dimension of `μ_N⁻¹(0)`. -/
   hn₁ :
     letI : T2Space G := I.t2Space_of_lieGroup ∞
@@ -125,6 +141,10 @@ structure NormalFirstStageData
 
 namespace NormalFirstStageData
 
+/-- Membership condition `μ_N x = 0` for the first-stage level `S.Level`. -/
+@[expose] def LevelCond (S : NormalFirstStageData I I' σ μ N n₁) (x : M) : Prop :=
+  firstStageLevelCond I S.hN μ x
+
 /-- Every point of the first-stage level `μ_N⁻¹(0)` is regular because `N` acts freely on it. -/
 theorem forall_differential_surjective (S : NormalFirstStageData I I' σ μ N n₁) :
     letI : T2Space G := I.t2Space_of_lieGroup ∞
@@ -132,13 +152,8 @@ theorem forall_differential_surjective (S : NormalFirstStageData I I' σ μ N n�
     haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
     haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul
       (I'' := I') (M := M)
-    ∀ x, (μ x).comp (N.subtype.groupLieAlgebraMap 𝓘(ℝ,
-      (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I).toLinearMap = 0 →
-        Surjective ((S.hμ.comp_subtype_ofIsClosed S.hN).differential x) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+    ∀ x, S.LevelCond x → Surjective ((S.hμ.comp_subtype_ofIsClosed S.hN).differential x) := by
+  install_normal_instances I, I', G, M, S
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   exact (S.hμ.comp_subtype_ofIsClosed S.hN).forall_differential_surjective_of_stabilizer_eq_bot
     S.hσ S.hfree₁
@@ -206,64 +221,43 @@ instance instFiniteDimensionalQuotModel (S : NormalFirstStageData I I' σ μ N n
 
 @[reducible] instance instTopLevel
     (S : NormalFirstStageData I I' σ μ N n₁) : TopologicalSpace S.Level := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S
   exact inferInstanceAs
     (TopologicalSpace ((S.hμ.comp_subtype_ofIsClosed S.hN).levelSubMulAction 0))
 
 @[reducible] instance instMulActionGLevel
     (S : NormalFirstStageData I I' σ μ N n₁) : MulAction G S.Level := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S
   exact S.hμ.subtypeLevelMulAction S.hN
 
 @[reducible] instance instChartedLevel (S : NormalFirstStageData I I' σ μ N n₁) :
     ChartedSpace (Fin n₁ → ℝ) S.Level := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   exact (S.hμ.comp_subtype_ofIsClosed S.hN).levelSubMulActionChartedSpace 0
     S.forall_differential_surjective S.hn₁
 
 instance instManifoldLevel (S : NormalFirstStageData I I' σ μ N n₁) :
     IsManifold 𝓘(ℝ, Fin n₁ → ℝ) ∞ S.Level := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   exact (S.hμ.comp_subtype_ofIsClosed S.hN).isManifold_levelSubMulAction
     S.forall_differential_surjective S.hn₁
 
 instance instContMDiffSMulLevel (S : NormalFirstStageData I I' σ μ N n₁) :
     ContMDiffSMul I 𝓘(ℝ, Fin n₁ → ℝ) ∞ G S.Level := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   exact S.hμ.contMDiffSMul_subtypeLevelMulAction S.hN S.forall_differential_surjective S.hn₁
 
 instance instProperSMulLevel (S : NormalFirstStageData I I' σ μ N n₁) :
     ProperSMul G S.Level := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S
   exact S.hμ.properSMul_subtypeLevelMulAction S.hN
 
 instance instIsCancelSMulLevel (S : NormalFirstStageData I I' σ μ N n₁) :
     IsCancelSMul N S.Level := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   exact S.hμ.isCancelSMul_subtypeLevelMulAction S.hN S.hfree₁
 
@@ -302,10 +296,7 @@ instance instContMDiffSMulReducedSpace (S : NormalFirstStageData I I' σ μ N n�
 
 instance instProperSMulReducedSpace (S : NormalFirstStageData I I' σ μ N n₁) :
     ProperSMul S.GroupQuot S.ReducedSpace := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   exact S.hμ.properSMul_quotientGroup_subtypeLevel S.hN
 
@@ -322,42 +313,19 @@ instance instT2SpaceReducedSpace (S : NormalFirstStageData I I' σ μ N n₁) :
   Subtype.val
 
 /-- Construct a point of the first-stage level `S.Level` from `x : M` with `μ_N x = 0`. -/
-def mkLevel (S : NormalFirstStageData I I' σ μ N n₁) (x : M)
-    (hx :
-      letI : T2Space G := I.t2Space_of_lieGroup ∞
-      letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-      haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-      (μ x).comp (N.subtype.groupLieAlgebraMap 𝓘(ℝ,
-        (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I).toLinearMap = 0) :
-    S.Level := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+def mkLevel (S : NormalFirstStageData I I' σ μ N n₁) (x : M) (hx : S.LevelCond x) : S.Level := by
+  install_normal_instances I, I', G, M, S
   exact ⟨x, (S.hμ.comp_subtype_ofIsClosed S.hN).mem_levelSubMulAction.2 hx⟩
 
 /-- Every point of `S.Level` satisfies `μ_N (S.incl z) = 0`. -/
 theorem incl_mem (S : NormalFirstStageData I I' σ μ N n₁) (z : S.Level) :
-    letI : T2Space G := I.t2Space_of_lieGroup ∞
-    letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-    (μ (S.incl z)).comp (N.subtype.groupLieAlgebraMap 𝓘(ℝ,
-      (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I).toLinearMap = 0 := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+    S.LevelCond (S.incl z) := by
+  install_normal_instances I, I', G, M, S
   exact (S.hμ.comp_subtype_ofIsClosed S.hN).mem_levelSubMulAction.1 z.property
 
 /-- The inclusion of `S.mkLevel x hx` is `x`. -/
 @[simp] theorem incl_mkLevel (S : NormalFirstStageData I I' σ μ N n₁) (x : M)
-    (hx :
-      letI : T2Space G := I.t2Space_of_lieGroup ∞
-      letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-      haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-      (μ x).comp (N.subtype.groupLieAlgebraMap 𝓘(ℝ,
-        (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I).toLinearMap = 0) :
-    S.incl (S.mkLevel x hx) = x := by
+    (hx : S.LevelCond x) : S.incl (S.mkLevel x hx) = x := by
   rfl
 
 /-- The inclusion `S.incl : S.Level → M` is injective. -/
@@ -372,10 +340,7 @@ theorem incl_injective (S : NormalFirstStageData I I' σ μ N n₁) : Injective 
 /-- The inclusion `S.incl : S.Level → M` is `G`-equivariant. -/
 @[simp] theorem incl_smul (S : NormalFirstStageData I I' σ μ N n₁) (g : G) (z : S.Level) :
     S.incl (g • z) = g • S.incl z := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S
   exact S.hμ.coe_smul_subtypeLevelMulAction S.hN g z
 
 /-- The orbit projection `S.proj : S.Level → S.ReducedSpace` intertwines the `G`-action on
@@ -383,10 +348,7 @@ theorem incl_injective (S : NormalFirstStageData I I' σ μ N n₁) : Injective 
 @[simp] theorem proj_smul (S : NormalFirstStageData I I' σ μ N n₁) (g : G) (z : S.Level) :
     -- `S.GroupQuot` is definitionally `G ⧸ N`, so `QuotientGroup.mk' N g` has type `S.GroupQuot`.
     S.proj (g • z) = (show S.GroupQuot from QuotientGroup.mk' N g) • S.proj z := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S
   exact S.hμ.quotientMk_eq_smul_quotientMk_subtypeLevel S.hN g z (g • z) (S.incl_smul g z)
 
 /-- The orbit projection `S.proj : S.Level → S.ReducedSpace` is surjective. -/
@@ -397,11 +359,26 @@ theorem proj_surjective (S : NormalFirstStageData I I' σ μ N n₁) : Surjectiv
 `N`-orbit. -/
 theorem proj_eq_proj_iff (S : NormalFirstStageData I I' σ μ N n₁) (z z' : S.Level) :
     S.proj z = S.proj z' ↔ ∃ k : N, k • S.incl z' = S.incl z := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S
   exact S.hμ.quotientMk_eq_quotientMk_iff_subtypeLevel S.hN z z'
+
+/-- Descend a map `f : S.Level → X` that is constant on fibres of `S.proj` to `S.ReducedSpace`. -/
+def lift (S : NormalFirstStageData I I' σ μ N n₁) {X : Type*} (f : S.Level → X)
+    (hf : ∀ z z', S.proj z = S.proj z' → f z = f z') : S.ReducedSpace → X :=
+  Quotient.lift f fun z z' h ↦ hf z z' (Quotient.sound h)
+
+/-- Evaluating `S.lift f hf` on `S.proj z` returns `f z`. -/
+@[simp] theorem lift_proj (S : NormalFirstStageData I I' σ μ N n₁) {X : Type*} (f : S.Level → X)
+    (hf : ∀ z z', S.proj z = S.proj z' → f z = f z') (z : S.Level) :
+    S.lift f hf (S.proj z) = f z := by
+  rfl
+
+/-- Two maps out of `S.ReducedSpace` that agree on `S.proj` are equal. -/
+theorem ext_of_proj (S : NormalFirstStageData I I' σ μ N n₁) {X : Type*}
+    {f g : S.ReducedSpace → X} (h : ∀ z : S.Level, f (S.proj z) = g (S.proj z)) : f = g := by
+  funext q
+  obtain ⟨z, rfl⟩ := S.proj_surjective q
+  exact h z
 
 /-- The orbit projection `S.proj : S.Level → S.ReducedSpace` is a smooth submersion. -/
 theorem isSubmersion_proj (S : NormalFirstStageData I I' σ μ N n₁) :
@@ -414,10 +391,7 @@ theorem isSubmersion_proj (S : NormalFirstStageData I I' σ μ N n₁) :
 /-- The inclusion `S.incl : S.Level → M` is a smooth embedding. -/
 theorem isSmoothEmbedding_incl (S : NormalFirstStageData I I' σ μ N n₁) :
     IsSmoothEmbedding 𝓘(ℝ, Fin n₁ → ℝ) I' ∞ S.incl := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   exact (S.hμ.comp_subtype_ofIsClosed S.hN).isSmoothEmbedding_coe_levelSubMulAction
     S.forall_differential_surjective S.hn₁
@@ -436,11 +410,7 @@ theorem mpullback_smul_orbitRelQuotient_subtypeLevel_eq_self
     SmoothForm.mpullback (fun q : S.ReducedSpace ↦ r • q)
       (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, Subgroup.QuotientModelSpace I N)) r)
         η₁ = η₁ := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN
-  let _ := d.chartedSpace
-  have := d.lieGroup
-  have := d.contMDiffSMul (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S
   obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective N r
   have hπ₁ := S.isSubmersion_proj
   have hi := S.isSmoothEmbedding_incl.contMDiff
@@ -495,11 +465,7 @@ variable {S₁ : NormalFirstStageData I I' σ μ N n₁}
 `μ⁻¹(0)`. -/
 theorem forall_differential_surjective (S₂ : NormalSecondStageData S₁ n₂ F₂) :
     ∀ x, S₂.μ₁ x = 0 → Surjective (S₂.h₁.differential x) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S₁.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S₁.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S₁.hN).contMDiffSMul
-    (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S₁
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   exact (S₁.hμ.forall_differential_surjective_iff_quotient_subtypeLevel S₁.hN S₁.hσ S₁.hfree₁
     S₁.hn₁ S₂.h₁ S₂.hμ₁).1
@@ -536,11 +502,7 @@ instance instManifoldLevel (S₂ : NormalSecondStageData S₁ n₂ F₂) :
 instance instIsCancelSMulLevel (S₂ : NormalSecondStageData S₁ n₂ F₂) :
     IsCancelSMul ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
       S₁.GroupQuot).stabilizer 0) S₂.Level := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S₁.hN).chartedSpace
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S₁.hN).lieGroup
-  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S₁.hN).contMDiffSMul
-    (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S₁
   let _ := S₁.hμ.subtypeLevelMulAction S₁.hN
   exact S₂.h₁.isCancelSMul_levelSubMulAction
     (S₁.hμ.stabilizer_quotient_eq_bot_of_stabilizer_eq_bot S₁.hN S₂.hμ₁ S₂.hfree)
@@ -580,7 +542,8 @@ def mkLevel (S₂ : NormalSecondStageData S₁ n₂ F₂) (q : S₁.ReducedSpace
   ⟨q, S₂.h₁.mem_levelSubMulAction.2 hq⟩
 
 /-- Every point of `S₂.Level` satisfies `S₂.μ₁ (S₂.incl y) = 0`. -/
-theorem incl_mem (S₂ : NormalSecondStageData S₁ n₂ F₂) (y : S₂.Level) : S₂.μ₁ (S₂.incl y) = 0 :=
+@[simp] theorem incl_mem (S₂ : NormalSecondStageData S₁ n₂ F₂) (y : S₂.Level) :
+    S₂.μ₁ (S₂.incl y) = 0 :=
   S₂.h₁.mem_levelSubMulAction.1 y.property
 
 /-- The inclusion of `S₂.mkLevel q hq` is `q`. -/
@@ -606,6 +569,25 @@ theorem proj_surjective (S₂ : NormalSecondStageData S₁ n₂ F₂) : Surjecti
 theorem proj_eq_proj_iff (S₂ : NormalSecondStageData S₁ n₂ F₂) (y y' : S₂.Level) :
     S₂.proj y = S₂.proj y' ↔ ∃ r : S₁.GroupQuot, r • S₂.incl y' = S₂.incl y :=
   S₂.h₁.quotientMk_eq_quotientMk_iff_levelSubMulAction y y'
+
+/-- Descend a map `f : S₂.Level → X` that is constant on fibres of `S₂.proj` to
+`S₂.ReducedSpace`. -/
+def lift (S₂ : NormalSecondStageData S₁ n₂ F₂) {X : Type*} (f : S₂.Level → X)
+    (hf : ∀ y y', S₂.proj y = S₂.proj y' → f y = f y') : S₂.ReducedSpace → X :=
+  Quotient.lift f fun y y' h ↦ hf y y' (Quotient.sound h)
+
+/-- Evaluating `S₂.lift f hf` on `S₂.proj y` returns `f y`. -/
+@[simp] theorem lift_proj (S₂ : NormalSecondStageData S₁ n₂ F₂) {X : Type*} (f : S₂.Level → X)
+    (hf : ∀ y y', S₂.proj y = S₂.proj y' → f y = f y') (y : S₂.Level) :
+    S₂.lift f hf (S₂.proj y) = f y := by
+  rfl
+
+/-- Two maps out of `S₂.ReducedSpace` that agree on `S₂.proj` are equal. -/
+theorem ext_of_proj (S₂ : NormalSecondStageData S₁ n₂ F₂) {X : Type*}
+    {f g : S₂.ReducedSpace → X} (h : ∀ y : S₂.Level, f (S₂.proj y) = g (S₂.proj y)) : f = g := by
+  funext q
+  obtain ⟨y, rfl⟩ := S₂.proj_surjective q
+  exact h y
 
 /-- The orbit projection `S₂.proj : S₂.Level → S₂.ReducedSpace` is a smooth submersion. -/
 theorem isSubmersion_proj (S₂ : NormalSecondStageData S₁ n₂ F₂) :
@@ -662,11 +644,7 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel
       (∀ (z : D.Level) (z₁ : S₁.Level) (y : S₂.Level),
         S₁.incl z₁ = D.incl z → S₂.incl y = S₁.proj z₁ → Φ (D.proj z) = S₂.proj y) ∧
       SmoothForm.mpullback Φ Φ.contMDiff η₂ = η := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let dN := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S₁.hN
-  let _ := dN.chartedSpace
-  have := dN.lieGroup
-  have := dN.contMDiffSMul (I'' := I') (M := M)
+  install_normal_instances I, I', G, M, S₁
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   -- `S₁.GroupQuot` is definitionally `G ⧸ N`; install the bundled instances at `G ⧸ N` for `mk' N`.
   let _ : ChartedSpace (Subgroup.QuotientModelSpace I N) (G ⧸ N) := S₁.instChartedGroupQuot
@@ -677,7 +655,8 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel
     S₁.instContMDiffSMulReducedSpace
   let _ : ProperSMul (G ⧸ N) S₁.ReducedSpace := S₁.instProperSMulReducedSpace
   exact S₁.hμ.exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range
-    (dN.contMDiff_subtypeVal.mdifferentiableAt (by simp)) (fun _ _ ↦ rfl)
+    ((Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I)
+      S₁.hN).contMDiff_subtypeVal.mdifferentiableAt (by simp)) (fun _ _ ↦ rfl)
     (QuotientGroup.mk'_surjective N) (Subgroup.surjective_groupLieAlgebraMap_mk' S₁.hN)
     (Subgroup.ker_groupLieAlgebraMap_mk' S₁.hN _).le S₁.forall_differential_surjective S₁.hn₁ D.hn
     S₂.h₁ S₂.forall_differential_surjective S₂.hn₂

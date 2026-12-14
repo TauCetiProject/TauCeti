@@ -176,6 +176,24 @@ theorem proj_eq_proj_iff (D : DirectReductionData I I' σ μ c n F) (z z' : D.Le
     D.proj z = D.proj z' ↔ ∃ g : G, g • D.incl z' = D.incl z :=
   D.hμ.quotientMk_eq_quotientMk_iff_levelSubMulAction z z'
 
+/-- Descend a map `f : D.Level → X` that is constant on fibres of `D.proj` to `D.ReducedSpace`. -/
+def lift (D : DirectReductionData I I' σ μ c n F) {X : Type*} (f : D.Level → X)
+    (hf : ∀ z z', D.proj z = D.proj z' → f z = f z') : D.ReducedSpace → X :=
+  Quotient.lift f fun z z' h ↦ hf z z' (Quotient.sound h)
+
+/-- Evaluating `D.lift f hf` on `D.proj z` returns `f z`. -/
+@[simp] theorem lift_proj (D : DirectReductionData I I' σ μ c n F) {X : Type*} (f : D.Level → X)
+    (hf : ∀ z z', D.proj z = D.proj z' → f z = f z') (z : D.Level) :
+    D.lift f hf (D.proj z) = f z := by
+  rfl
+
+/-- Two maps out of `D.ReducedSpace` that agree on `D.proj` are equal. -/
+theorem ext_of_proj (D : DirectReductionData I I' σ μ c n F) {X : Type*}
+    {f g : D.ReducedSpace → X} (h : ∀ z : D.Level, f (D.proj z) = g (D.proj z)) : f = g := by
+  funext q
+  obtain ⟨z, rfl⟩ := D.proj_surjective q
+  exact h z
+
 /-- The orbit projection `D.proj : D.Level → D.ReducedSpace` is a smooth submersion. -/
 theorem isSubmersion_proj (D : DirectReductionData I I' σ μ c n F) :
     IsSubmersion 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)) ∞ D.proj := by
