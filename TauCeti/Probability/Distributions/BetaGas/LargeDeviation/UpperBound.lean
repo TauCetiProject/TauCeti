@@ -153,9 +153,8 @@ theorem integrable_betaGasWeight_of_tendsto_logarithmicConfinement (hV : LowerSe
     (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop)
     (hint : Integrable fun y ↦ exp (-(β / 2) * V y)) (n : ℕ) :
     Integrable (betaGasWeight n β V) := by
+  have hβ := pos_of_integrable_of_tendsto_logarithmicConfinement hconf hint
   obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
-  have hβ := pos_of_integrable_of_le_logarithmicEnergyKernel
-    (coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)) hint
   -- The confinement bound gives a uniform lower bound for the off-diagonal energy.
   have he (x : Fin n → ℝ) : ((2 * ((n : ℝ) - 1) / (n : ℝ) ^ 2 * (n * b) : ℝ) : EReal) ≤
       offDiagLogarithmicEnergy V x := by
@@ -253,10 +252,9 @@ theorem isExponentiallyTight_empiricalMeasureOfFintype_betaGasWeight (hV : Lower
     IsExponentiallyTight atTop (fun n : ℕ ↦ ((n + 1 : ℝ≥0) ^ 2)⁻¹)
       (fun n ↦ (volume.withDensity fun x ↦ ENNReal.ofReal (betaGasWeight (n + 1) β V x)).map
         empiricalMeasureOfFintype) := by
+  have hβ := pos_of_integrable_of_tendsto_logarithmicConfinement hconf hint
   obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
   have hb' (x : ℝ) : b ≤ logarithmicConfinement V x := hb (mem_range_self x)
-  have hβ := pos_of_integrable_of_le_logarithmicEnergyKernel
-    (coe_two_mul_le_logarithmicEnergyKernel hb') hint
   rw [isExponentiallyTight_iff]
   intro L
   set R := L / β - b
@@ -329,8 +327,7 @@ theorem limsup_betaGasWeight_le_of_isClosed (hV : LowerSemicontinuous V)
       ((volume.withDensity fun x ↦ ENNReal.ofReal (betaGasWeight (n + 1) β V x)).map
         empiricalMeasureOfFintype F)) atTop ≤
       ((-(β / 2) : ℝ) : EReal) * ⨅ μ ∈ F, logarithmicEnergy V μ := by
-  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
-  have ha := coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)
+  obtain ⟨a, ha⟩ := exists_le_logarithmicEnergyKernel hV hconf
   have hβ := pos_of_integrable_of_le_logarithmicEnergyKernel ha hint
   refine ((isExponentiallyTight_empiricalMeasureOfFintype_betaGasWeight hV hconf
     hint).limsup_coe_mul_log_le_biSup_of_isClosed

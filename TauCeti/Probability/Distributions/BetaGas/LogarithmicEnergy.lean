@@ -230,6 +230,25 @@ theorem pos_of_integrable_of_le_logarithmicEnergyKernel {V : ℝ → ℝ} {β a 
   exact (integrable_const_iff_isFiniteMeasure one_ne_zero).mp hint |>.measure_univ_lt_top.ne
     Real.volume_univ
 
+/-- A confinement term tending to infinity forces `V → ∞`, so an integrable `exp (-(β / 2) V)`
+forces `β > 0`: for `β ≤ 0` the integrand is at least `1` off a compact set, whose complement has
+infinite Lebesgue measure. -/
+theorem pos_of_integrable_of_tendsto_logarithmicConfinement {V : ℝ → ℝ} {β : ℝ}
+    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop)
+    (hint : Integrable fun y ↦ Real.exp (-(β / 2) * V y)) : 0 < β := by
+  by_contra! hβ
+  obtain ⟨K, hK, hKV⟩ := mem_cocompact.1 (hconf.eventually_ge_atTop 0)
+  have hsub : Kᶜ ⊆ {y | 1 ≤ ‖Real.exp (-(β / 2) * V y)‖} := fun y hy ↦ by
+    have hVy : 0 ≤ logarithmicConfinement V y := hKV hy
+    have hlog := Real.log_nonneg (le_add_of_nonneg_right (abs_nonneg y))
+    rw [logarithmicConfinement_def] at hVy
+    rw [mem_ofPred_eq, Real.norm_of_nonneg (Real.exp_nonneg _)]
+    exact Real.one_le_exp (mul_nonneg (by linarith) (by linarith))
+  have h := measure_univ_le_add_compl (μ := (volume : Measure ℝ)) K
+  rw [Real.volume_univ, top_le_iff, ENNReal.add_eq_top] at h
+  exact (hint.measure_norm_ge_lt_top one_pos).ne
+    (measure_mono_top hsub (h.resolve_left hK.measure_lt_top.ne))
+
 /-- An eventual lower bound strictly above two on the ratio of the external potential to
 `log |x|` gives confinement. -/
 theorem tendsto_logarithmicConfinement_of_eventually_le_div_log {V : ℝ → ℝ} {c : ℝ}
@@ -274,6 +293,14 @@ theorem bddBelow_range_logarithmicConfinement {V : ℝ → ℝ} (hV : LowerSemic
   · exact hx (mem_insert_of_mem 0 hy)
   · exact (hx (mem_insert 0 K)).trans (hle hy)
 
+/-- A lower semicontinuous potential whose confinement term tends to infinity has its energy
+kernel bounded below. -/
+theorem exists_le_logarithmicEnergyKernel {V : ℝ → ℝ} (hV : LowerSemicontinuous V)
+    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop) :
+    ∃ a : ℝ, ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z := by
+  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
+  exact ⟨_, coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)⟩
+
 /-- The quadratic potential `x ^ 2 / 2` of the Gaussian beta gas is lower semicontinuous. -/
 theorem lowerSemicontinuous_sq_div_two : LowerSemicontinuous fun x : ℝ ↦ x ^ 2 / 2 :=
   ((continuous_pow 2).div_const 2).lowerSemicontinuous
@@ -287,9 +314,9 @@ theorem exists_le_logarithmicConfinement_sq_div_two :
 
 /-- The energy kernel of the quadratic potential `x ^ 2 / 2` is bounded below. -/
 theorem exists_le_logarithmicEnergyKernel_sq_div_two :
-    ∃ a : ℝ, ∀ z, (a : EReal) ≤ logarithmicEnergyKernel (fun x : ℝ ↦ x ^ 2 / 2) z := by
-  obtain ⟨b, hb⟩ := exists_le_logarithmicConfinement_sq_div_two
-  exact ⟨_, coe_two_mul_le_logarithmicEnergyKernel hb⟩
+    ∃ a : ℝ, ∀ z, (a : EReal) ≤ logarithmicEnergyKernel (fun x : ℝ ↦ x ^ 2 / 2) z :=
+  exists_le_logarithmicEnergyKernel lowerSemicontinuous_sq_div_two
+    tendsto_logarithmicConfinement_sq_div_two
 
 /-- For `0 < β`, the weight `exp (-(β / 2) (y ^ 2 / 2))` of the quadratic potential `x ^ 2 / 2`
 of the Gaussian beta gas is integrable. -/

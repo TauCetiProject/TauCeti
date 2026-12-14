@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Separable
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.LargeDeviations.RateFunction
+import TauCeti.Topology.Instances.EReal.Affine
 
 /-!
 # The large deviation principle for beta-gas empirical measures
@@ -25,7 +26,9 @@ the present normalization).
 The closed-set upper bound of the unnormalized gas
 (`TauCeti.Probability.limsup_betaGasWeight_le_of_isClosed`) and its open-set lower bound
 (`TauCeti.Probability.le_liminf_betaGasWeight_of_isOpen`), applied to the whole space, give the
-two sides of the free energy, so `N⁻² log Z_N → -(β / 2) min E_V`. Dividing by `Z_N` therefore
+two sides of the free energy (`TauCeti.Probability.limsup_log_betaGasPartitionFunction_le` and
+`TauCeti.Probability.le_liminf_log_betaGasPartitionFunction`), so
+`N⁻² log Z_N → -(β / 2) min E_V`. Dividing by `Z_N` therefore
 shifts both bounds by the same constant `(β / 2) min E_V`, which turns them into the two halves of
 the principle for the beta-gas probability measures.
 
@@ -36,8 +39,6 @@ Throughout, `N = n + 1` particles are indexed by `n : ℕ` and the inverse speed
 
 ## Main results
 
-* `TauCeti.Probability.le_liminf_log_betaGasPartitionFunction`: the free-energy lower bound
-  `liminf N⁻² log Z_N ≥ -(β / 2) inf E_V` for a continuous potential with kernel bounded below.
 * `TauCeti.Probability.tendsto_coe_inv_sq_mul_log_betaGasPartitionFunction`: the free energy
   `N⁻² log Z_N → -(β / 2) min E_V`.
 * `TauCeti.Probability.neg_coe_ofReal_mul_logarithmicEnergyRate`: the rate in the affine form
@@ -72,30 +73,6 @@ namespace TauCeti.Probability
 
 variable {V : ℝ → ℝ} {β : ℝ}
 
-/-- **Free-energy lower bound.** For a continuous potential `V` whose confinement term tends to
-infinity, with `exp (-(β / 2) V)` integrable, the partition function of `N` particles is at least
-`exp (-(β / 2) N² inf E_V)` on the exponential scale `N²`:
-`liminf N⁻² log Z_N ≥ -(β / 2) inf E_V`. This is the open-set lower bound of the unnormalized gas
-applied to the whole space. -/
-theorem le_liminf_log_betaGasPartitionFunction (hV : Continuous V)
-    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop)
-    (hint : Integrable fun y ↦ exp (-(β / 2) * V y)) :
-    ((-(β / 2) : ℝ) : EReal) * ⨅ μ, logarithmicEnergy V μ ≤
-      liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
-        ENNReal.log (ENNReal.ofReal (betaGasPartitionFunction (n + 1) β V))) atTop := by
-  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV.lowerSemicontinuous hconf
-  have ha := coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)
-  have h := le_liminf_betaGasWeight_of_isOpen hV ha
-    (pos_of_integrable_of_le_logarithmicEnergyKernel ha hint) isOpen_univ
-  simp only [mem_univ, iInf_pos] at h
-  refine h.trans_eq (liminf_congr (.of_forall fun n ↦ ?_))
-  rw [Measure.map_apply measurable_empiricalMeasureOfFintype MeasurableSet.univ, preimage_univ,
-    withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, betaGasPartitionFunction_def,
-    ofReal_integral_eq_lintegral_ofReal
-      (integrable_betaGasWeight_of_tendsto_logarithmicConfinement hV.lowerSemicontinuous hconf
-        hint (n + 1))
-      (.of_forall (betaGasWeight_nonneg (n + 1) β V))]
-
 /-- **Free energy of a continuous potential.** For a continuous potential `V` whose confinement
 term tends to infinity, with `exp (-(β / 2) V)` integrable, the partition functions of `N = n + 1`
 particles satisfy `N⁻² log Z_N → -(β / 2) min E_V`. -/
@@ -121,8 +98,7 @@ theorem neg_coe_ofReal_mul_logarithmicEnergyRate (hβ : 0 ≤ β) {m : ℝ}
     rcases hβ.eq_or_lt with rfl | hβ
     · simp
     rw [ENNReal.mul_top (ENNReal.ofReal_pos.2 (half_pos hβ)).ne', EReal.coe_ennreal_top,
-      EReal.coe_mul_top_of_neg (by linarith), EReal.bot_add]
-    rfl
+      EReal.coe_mul_top_of_neg (by linarith), EReal.bot_add, EReal.neg_top]
   obtain ⟨e, he⟩ : ∃ e : ℝ, logarithmicEnergy V μ = e :=
     ⟨_, (EReal.coe_toReal hE (logarithmicEnergy_ne_bot V μ)).symm⟩
   have hme : m ≤ e := EReal.coe_le_coe_iff.1 (hm ▸ he ▸ iInf_le _ μ)
@@ -143,25 +119,15 @@ private theorem coe_neg_mul_biInf_logarithmicEnergy_add_le (hβ : 0 < β) {m : �
   have hanti : Antitone φ := fun x y hxy ↦ add_le_add_left (by
     simpa only [mul_comm] using EReal.mul_le_mul_of_nonpos_right hxy
       (EReal.coe_nonpos.2 hc.le)) _
-  have hcont (x : EReal) : ContinuousAt φ x := by
-    have hmul : ContinuousAt (fun x : EReal ↦ ((-(β / 2) : ℝ) : EReal) * x) x :=
-      (EReal.continuousAt_mul (p := ((-(β / 2) : ℝ), x))
-        (.inl (EReal.coe_ne_zero.2 hc.ne)) (.inl (EReal.coe_ne_zero.2 hc.ne))
-        (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))).comp
-        (continuous_const.prodMk continuous_id).continuousAt
-    have hadd : ContinuousAt (fun y : EReal ↦ y + ((β / 2 * m : ℝ) : EReal))
-        (((-(β / 2) : ℝ) : EReal) * x) :=
-      ContinuousAt.comp (f := fun y : EReal ↦ (y, ((β / 2 * m : ℝ) : EReal)))
-        (g := fun p : EReal × EReal ↦ p.1 + p.2)
-        (EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _)))
-        (continuousAt_id.prodMk continuousAt_const)
-    exact hadd.comp hmul
+  have hcont : Continuous φ := (EReal.continuous_add_coe _).comp (EReal.continuous_coe_mul _)
   have htop : φ ⊤ = ⊥ := by
     simp only [φ, EReal.coe_mul_top_of_neg hc, EReal.bot_add]
-  change φ (⨅ μ ∈ S, logarithmicEnergy V μ) ≤ _
-  rw [iInf_subtype', hanti.map_iInf_of_continuousAt (hcont _) htop]
+  -- `φ` maps the infimum of the energy over `S` to the supremum of its values.
+  have h := hanti.map_iInf_of_continuousAt (g := fun μ : {μ // μ ∈ S} ↦ logarithmicEnergy V μ)
+    hcont.continuousAt htop
+  simp only [φ, Function.comp_def] at h
+  rw [iInf_subtype', h]
   refine iSup_le fun μ ↦ ?_
-  simp only [Function.comp_apply, φ]
   rw [← neg_coe_ofReal_mul_logarithmicEnergyRate hβ.le hm, EReal.neg_le_neg_iff,
     EReal.coe_ennreal_le_coe_ennreal_iff]
   exact biInf_le _ μ.property
@@ -186,8 +152,7 @@ theorem hasLDP_betaGasMeasure (hV : Continuous V)
     HasLDP atTop (fun n : ℕ ↦ ((n + 1 : ℝ≥0) ^ 2)⁻¹)
       (fun n ↦ (betaGasMeasure (n + 1) β V).map empiricalMeasureOfFintype)
       (fun μ ↦ ENNReal.ofReal (β / 2) * logarithmicEnergyRate V μ) := by
-  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV.lowerSemicontinuous hconf
-  have ha := coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)
+  obtain ⟨a, ha⟩ := exists_le_logarithmicEnergyKernel hV.lowerSemicontinuous hconf
   have hβ := pos_of_integrable_of_le_logarithmicEnergyKernel ha hint
   -- The minimum energy is a real number `m`.
   obtain ⟨μ₀, -, hfin⟩ := exists_isMinOn_logarithmicEnergy hV.lowerSemicontinuous hconf
@@ -250,9 +215,7 @@ theorem exists_eventually_betaGasMeasure_compl_le (hV : Continuous V)
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ n : ℕ in atTop,
       (betaGasMeasure (n + 1) β V).map empiricalMeasureOfFintype Uᶜ ≤
         ENNReal.ofReal (exp (-c * ((n + 1 : ℝ) ^ 2))) := by
-  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV.lowerSemicontinuous hconf
-  have hβ := pos_of_integrable_of_le_logarithmicEnergyKernel
-    (coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)) hint
+  have hβ := pos_of_integrable_of_tendsto_logarithmicConfinement hconf hint
   obtain ⟨c, hc, h⟩ := (hasLDP_betaGasMeasure hV hconf hint).exists_eventually_measure_compl_le
     (isGoodRateFunction_ofReal_mul_logarithmicEnergyRate hβ hV.lowerSemicontinuous hconf) hU
     fun μ h0 ↦ hmin μ (logarithmicEnergyRate_eq_zero_iff.1 ((mul_eq_zero.1 h0).resolve_left
@@ -289,13 +252,12 @@ theorem ae_tendsto_empiricalMeasureOfFintype_of_hasLaw {Ω : Type*} [MeasurableS
       have hn : (n : ℝ) ≤ (n + 1) ^ 2 := by nlinarith
       nlinarith
     refine TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measure_le
-      (s := fun n ↦ {ω | empiricalMeasureOfFintype (X n ω) ∈ (interior (u k))ᶜ})
+      (s := fun n ↦ (empiricalMeasureOfFintype ∘ X n) ⁻¹' (interior (u k))ᶜ)
       hsum.tsum_ofReal_lt_top (h.mono fun n hn ↦ le_of_eq_of_le ?_ hn)
     have hmeas : MeasurableSet ((interior (u k))ᶜ) := isOpen_interior.isClosed_compl.measurableSet
     rw [Measure.map_apply measurable_empiricalMeasureOfFintype hmeas, ← (hX n).map_eq,
       Measure.map_apply_of_aemeasurable (hX n).aemeasurable
-        (measurable_empiricalMeasureOfFintype hmeas)]
-    rfl
+        (measurable_empiricalMeasureOfFintype hmeas), preimage_comp]
   filter_upwards [ae_all_iff.2 hk] with ω hω
   refine hu.tendsto_right_iff.2 fun k _ ↦ (hω k).mono fun n hn ↦ ?_
   exact interior_subset (not_not.1 hn)

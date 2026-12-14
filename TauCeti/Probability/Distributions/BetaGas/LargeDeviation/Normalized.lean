@@ -179,9 +179,7 @@ theorem tendsto_betaGasMeasure_compl (hV : LowerSemicontinuous V)
     Tendsto (fun n : ℕ ↦ (betaGasMeasure (n + 1) β V).map empiricalMeasureOfFintype Uᶜ) atTop
       (𝓝 0) := by
   -- The kernel is bounded below, so the integrable weight forces `0 < β`.
-  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
-  have hβ := pos_of_integrable_of_le_logarithmicEnergyKernel
-    (coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)) hint
+  have hβ := pos_of_integrable_of_tendsto_logarithmicConfinement hconf hint
   -- The centred energy is a good rate function vanishing only at the minimizers.
   obtain ⟨r, hr0, hr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 <|
     (isGoodRateFunction_logarithmicEnergyRate hV hconf).biInf_pos hU.isClosed_compl
