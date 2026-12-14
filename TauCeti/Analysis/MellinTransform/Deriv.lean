@@ -94,13 +94,12 @@ theorem mellin_deriv {f : ℝ → E} (hf : ContDiff ℝ 1 f) (hfc : HasCompactSu
       ring_nf
     rw [hH'.deriv, hH, ← Complex.coe_smul, smul_smul, he]
     module
-  have hint : ∫ u, deriv H u = 0 := by
-    rw [← integral_add_compl (s := Ioi (0 : ℝ)) measurableSet_Ioi
-        ((hHd.continuous_deriv le_rfl).integrable_of_hasCompactSupport hHc.deriv),
-      compl_Ioi, hHc.integral_Ioi_deriv_eq hHd, hHc.integral_Iic_deriv_eq hHd, neg_add_cancel]
   have hHi : Integrable H := hHd.continuous.integrable_of_hasCompactSupport hHc
   have hDi : Integrable (deriv H) :=
     (hHd.continuous_deriv le_rfl).integrable_of_hasCompactSupport hHc.deriv
+  have hint : ∫ u, deriv H u = 0 :=
+    integral_eq_zero_of_hasDerivAt_of_integrable
+      (fun u ↦ (hHd.differentiable one_ne_zero u).hasDerivAt) hDi hHi
   have hfun (u : ℝ) : cexp (-s * u) • deriv f (Real.exp (-u)) = -(s - 1) • H u - deriv H u := by
     rw [hd, sub_sub_cancel]
   rw [mellin_eq_integral_exp_smul, mellin_eq_integral_exp_smul]

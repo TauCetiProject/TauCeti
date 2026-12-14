@@ -8,25 +8,20 @@ module
 public import TauCeti.RepresentationTheory.TriangularGroup
 public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.MellinTransform.Deriv
 
 /-!
-# Infinitesimal operators and the signed Mellin realization of the triangular group
+# The signed Mellin realization of the triangular group
 
 The representations `T_χ`, `χ = (σ, ω)`, of the triangular group act on functions on the line by
-`(T_χ(g) f)(x) = e^{ωτ + σ(dx + b)} f(e^τ x + a)` (`TauCeti.triangularAction`). Along the four
-one-parameter subgroups (translations, modulations, central elements and dilations) the
-derivatives at the identity of `t ↦ (T_χ(g(t)) f)(x)` are the infinitesimal operators
-`f'`, `σ x f`, `σ f` and `ω f + x f'` (`TauCeti.hasDerivAt_triangularAction`).
-
+`(T_χ(g) f)(x) = e^{ωτ + σ(dx + b)} f(e^τ x + a)` (`TauCeti.triangularAction`).
 The **signed Mellin transforms** `F_±(λ) = ∫_0^∞ x^{λ-1} f(±x) dx` (`TauCeti.signedMellin`,
 the sign `ε = ±1` a unit of `ℤ`) diagonalize the dilations and the centre:
 `T_χ(dilation τ)` multiplies `F_ε(λ)` by `e^{(ω - λ)τ}` and `T_χ(centralElement b)` by `e^{σb}`
-(`TauCeti.signedMellin_dilation_centre`). The infinitesimal operators become shifts of the
-Mellin variable: for `C¹` functions with compact support away from `0`,
-`(f')_ε(λ) = -ε(λ - 1) F_ε(λ - 1)`, and always `(x f)_ε(λ) = ε F_ε(λ + 1)`
-(`TauCeti.signedMellin_infinitesimal`).
+(`TauCeti.signedMellin_dilation_centre`). The infinitesimal operators (see
+`TauCeti.hasDerivAt_triangularAction`) become shifts of the Mellin variable: for `C¹` functions
+with compact support away from `0`, `(f')_ε(λ) = -ε(λ - 1) F_ε(λ - 1)`, and always
+`(x f)_ε(λ) = ε F_ε(λ + 1)` (`TauCeti.signedMellin_infinitesimal`).
 
 ## Main definitions
 
@@ -34,7 +29,6 @@ Mellin variable: for `C¹` functions with compact support away from `0`,
 
 ## Main results
 
-* `TauCeti.hasDerivAt_triangularAction`: the infinitesimal operators.
 * `TauCeti.signedMellin_dilation_centre`: dilations and central elements in the signed Mellin
   realization.
 * `TauCeti.signedMellin_infinitesimal`: the infinitesimal operators in the signed Mellin
@@ -43,7 +37,7 @@ Mellin variable: for `C¹` functions with compact support away from `0`,
 ## References
 
 * N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*,
-  Vol. 1, Kluwer, 1991, §4.1.
+  Vol. 1, Kluwer, 1991, §5.1.3 (6)–(8), pp. 210–211.
 
 Adapted from B. Braams, `lean-SFVK`, `SFVK/AffineHeisenberg/Triangular.lean`
 (<https://github.com/bjbraams/lean-SFVK>).
@@ -58,35 +52,6 @@ open Complex
 namespace TauCeti
 
 open TriangularGroup
-
-/-! ### Infinitesimal operators -/
-
-/-- **Infinitesimal operators.** For a `C¹` function `f`, the derivatives at `t = 0` of
-`t ↦ (T_χ(g(t)) f)(x)` along translations, modulations, central elements and dilations are
-`f'(x)`, `σ x f(x)`, `σ f(x)` and `ω f(x) + x f'(x)`. -/
-theorem hasDerivAt_triangularAction (σ ω : ℂ) (f : ℝ → ℂ) (hf : Differentiable ℝ f) (x : ℝ) :
-    HasDerivAt (fun t => triangularAction σ ω (translationElement t) f x) (deriv f x) 0 ∧
-    HasDerivAt (fun t => triangularAction σ ω (modulationElement t) f x) (σ * x * f x) 0 ∧
-    HasDerivAt (fun t => triangularAction σ ω (centralElement t) f x) (σ * f x) 0 ∧
-    HasDerivAt (fun t => triangularAction σ ω (dilation t) f x)
-      (ω * f x + x * deriv f x) 0 := by
-  have hexp (c : ℂ) : HasDerivAt (fun t : ℝ => exp (c * t)) c 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).ofReal_comp.const_mul c).cexp
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · have hbase : HasDerivAt f (deriv f x) ((fun t : ℝ => x + t) 0) := by
-      simpa using (hf x).hasDerivAt
-    simpa [triangularCocycle_def, translationElement, add_comm, Function.comp_def] using
-      hbase.scomp (0 : ℝ) ((hasDerivAt_id (0 : ℝ)).const_add x)
-  · simpa [triangularCocycle_def, modulationElement, mul_comm, mul_left_comm] using
-      (hexp (σ * x)).mul_const (f x)
-  · simpa [triangularCocycle_def, centralElement] using (hexp σ).mul_const (f x)
-  · have hbase : HasDerivAt f (deriv f x) (Real.exp 0 * x) := by
-      simpa using (hf x).hasDerivAt
-    have hf' := hbase.scomp (0 : ℝ) ((Real.hasDerivAt_exp 0).mul_const x)
-    convert (hexp ω).mul hf' using 1
-    · funext t
-      simp [triangularCocycle_def, dilation]
-    · simp [Complex.real_smul]
 
 /-! ### The signed Mellin transforms -/
 
@@ -145,7 +110,9 @@ theorem signedMellin_infinitesimal (f : ℝ → ℂ) (ε : ℤˣ) (lam : ℂ) :
   constructor
   · intro hf hfc hf0
     let e := Homeomorph.mulLeft₀ r hr0
-    have hFe : F = f ∘ e := rfl
+    have hFe : F = f ∘ e := by
+      funext x
+      simp [F, e]
     have hFc : ContDiff ℝ 1 F := hf.comp (contDiff_const.mul contDiff_id)
     have hFcs : HasCompactSupport F := hFe ▸ hfc.comp_homeomorph e
     have hF0 : (0 : ℝ) ∉ tsupport F := by
