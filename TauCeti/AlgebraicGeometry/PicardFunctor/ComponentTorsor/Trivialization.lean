@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Period
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 
 /-!
 # Trivialising the components of the Picard scheme
