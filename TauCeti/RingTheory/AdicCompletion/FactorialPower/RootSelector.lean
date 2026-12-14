@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import TauCeti.LinearAlgebra.End.GenEigenspaceProjection
 public import TauCeti.RingTheory.AdicCompletion.FactorialPower
-import Mathlib.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.End.CompositionRange
 
 /-!
 # Root selectors and joint root selectors
@@ -56,6 +56,11 @@ summand on which *at least one* of the two differences is topologically nilpoten
   generalized eigenspace `maxGenEigenspace t c`, and the image of the joint root selector is
   the intersection of the generalized eigenspaces `maxGenEigenspace t c` and
   `maxGenEigenspace u d`. Membership allows separate exponents for the two operators.
+* `Ideal.lsmul_rootSelector_eq_maxGenEigenspaceProjection`: on a finite module killed by a power
+  of `I`, the root selector acts as `Module.End.maxGenEigenspaceProjection`, the projection onto
+  the maximal generalized eigenspace, so the finite-level API of
+  `TauCeti.LinearAlgebra.End.GenEigenspaceProjection` (joint projections, kernels, naturality)
+  applies to the selectors and, through `map_mul`, to the joint selector.
 
 ## References
 
@@ -226,27 +231,6 @@ theorem rootSelector_smul_eq_self_iff [IsPrecomplete I S] {k : ℕ}
     Module.End.mem_maxGenEigenspace]
   simp only [hpow]
 
-/-- The joint root selector of commuting elements acts on a module killed by `I ^ k` as the
-identity exactly on the intersection of the generalized eigenspace of `t` for `c` and that of `u`
-for `d`. -/
-theorem jointRootSelector_smul_eq_self_iff [IsAdicComplete I S] {k : ℕ}
-    (hM : IsTorsionBySet R M (I ^ k : Ideal R)) {t u : S} (h : Commute t u) {c d : R} {m : M} :
-    I.jointRootSelector t c u d • m = m ↔
-      m ∈ (Algebra.lsmul R R M t).maxGenEigenspace c ⊓
-        (Algebra.lsmul R R M u).maxGenEigenspace d := by
-  rw [Submodule.mem_inf, ← rootSelector_smul_eq_self_iff hM, ← rootSelector_smul_eq_self_iff hM,
-    jointRootSelector_def, mul_smul]
-  set e := I.rootSelector t c
-  set f := I.rootSelector u d
-  refine ⟨fun hm ↦ ⟨?_, ?_⟩, fun ⟨he, hf⟩ ↦ by rw [hf, he]⟩
-  · rw [← hm, ← mul_smul, (isIdempotentElem_rootSelector t c).eq]
-  · have hfef : f * e * f = e * f := by
-      rw [← (commute_rootSelector_rootSelector h c d).eq, mul_assoc,
-        (isIdempotentElem_rootSelector u d).eq]
-    calc f • m = f • e • f • m := by rw [hm]
-      _ = (f * e * f) • m := by rw [mul_smul, mul_smul]
-      _ = m := by rw [hfef, mul_smul, hm]
-
 /-- **The image of the root selector at finite level.** On a module killed by `I ^ k`, the image
 of the root selector of `t` at `c` is the generalized eigenspace of `t` for `c`. -/
 theorem range_lsmul_rootSelector [IsAdicComplete I S] {k : ℕ}
@@ -266,10 +250,45 @@ theorem range_lsmul_jointRootSelector [IsAdicComplete I S] {k : ℕ}
     (hM : IsTorsionBySet R M (I ^ k : Ideal R)) {t u : S} (h : Commute t u) (c d : R) :
     LinearMap.range (Algebra.lsmul R R M (I.jointRootSelector t c u d)) =
       (Algebra.lsmul R R M t).maxGenEigenspace c ⊓ (Algebra.lsmul R R M u).maxGenEigenspace d := by
-  ext m
-  rw [LinearMap.IsIdempotentElem.mem_range_iff
-    ((isIdempotentElem_jointRootSelector h c d).map (Algebra.lsmul R R M)),
-    Algebra.lsmul_apply, jointRootSelector_smul_eq_self_iff hM h]
+  rw [jointRootSelector_def, map_mul, Module.End.range_mul_eq_inf_of_isCompl_ker_range _
+      ((commute_rootSelector_rootSelector h c d).map _)
+      (LinearMap.IsIdempotentElem.isCompl
+        ((isIdempotentElem_rootSelector t c).map (Algebra.lsmul R R M))).symm,
+    range_lsmul_rootSelector hM, range_lsmul_rootSelector hM]
+
+/-- The joint root selector of commuting elements acts on a module killed by `I ^ k` as the
+identity exactly on the intersection of the generalized eigenspace of `t` for `c` and that of `u`
+for `d`. -/
+theorem jointRootSelector_smul_eq_self_iff [IsAdicComplete I S] {k : ℕ}
+    (hM : IsTorsionBySet R M (I ^ k : Ideal R)) {t u : S} (h : Commute t u) {c d : R} {m : M} :
+    I.jointRootSelector t c u d • m = m ↔
+      m ∈ (Algebra.lsmul R R M t).maxGenEigenspace c ⊓
+        (Algebra.lsmul R R M u).maxGenEigenspace d := by
+  rw [← range_lsmul_jointRootSelector hM h, LinearMap.IsIdempotentElem.mem_range_iff
+    ((isIdempotentElem_jointRootSelector h c d).map (Algebra.lsmul R R M)), Algebra.lsmul_apply]
+
+/-- **The root selector is the projection onto the generalized eigenspace.** On a finite module
+killed by `I ^ k`, the root selector of `t` at `c` acts as
+`Module.End.maxGenEigenspaceProjection`, the projection onto the maximal generalized eigenspace of
+`t` for `c`. -/
+theorem lsmul_rootSelector_eq_maxGenEigenspaceProjection [IsAdicComplete I S] [Finite M] {k : ℕ}
+    (hM : IsTorsionBySet R M (I ^ k : Ideal R)) (t : S) (c : R) :
+    Algebra.lsmul R R M (I.rootSelector t c) =
+      (Algebra.lsmul R R M t).maxGenEigenspaceProjection c := by
+  have hp := (isIdempotentElem_rootSelector (I := I) t c).map (Algebra.lsmul R R M)
+  have hr : LinearMap.range (Algebra.lsmul R R M (I.rootSelector t c)) =
+      LinearMap.range ((Algebra.lsmul R R M t).maxGenEigenspaceProjection c) := by
+    rw [range_lsmul_rootSelector hM, Module.End.range_maxGenEigenspaceProjection]
+  calc Algebra.lsmul R R M (I.rootSelector t c)
+      = (Algebra.lsmul R R M t).maxGenEigenspaceProjection c *
+          Algebra.lsmul R R M (I.rootSelector t c) :=
+        ((LinearMap.IsIdempotentElem.comp_eq_right_iff
+          Module.End.isIdempotentElem_maxGenEigenspaceProjection _).mpr hr.le).symm
+    _ = Algebra.lsmul R R M (I.rootSelector t c) *
+          (Algebra.lsmul R R M t).maxGenEigenspaceProjection c :=
+        (((commute_rootSelector t c).map _).maxGenEigenspaceProjection_left c).eq
+    _ = (Algebra.lsmul R R M t).maxGenEigenspaceProjection c :=
+        (LinearMap.IsIdempotentElem.comp_eq_right_iff hp _).mpr hr.ge
 
 end Module
 
