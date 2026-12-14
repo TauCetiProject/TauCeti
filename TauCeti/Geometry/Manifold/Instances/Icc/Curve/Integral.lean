@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.Icc.Curve
+public import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 
@@ -21,7 +21,7 @@ read in `ℝ`, arise as the boundary terms of continuation strips in Floer theor
   (`TauCeti.integral_deriv_coe_mul_eq_intervalIntegral`).
 * If `β` is monotone and `C¹` and `g ≤ B ∘ β` on `[s₀, s₁]`, then substituting `t = β s` bounds the
   integral of `β' s * g s` over `[s₀, s₁]` by the integral of `B` from `β s₀` to `β s₁`
-  (`TauCeti.integral_deriv_coe_mul_le_integral`), by
+  (`TauCeti.intervalIntegral_deriv_coe_mul_le_intervalIntegral`), by
   `TauCeti.intervalIntegral.integral_mul_deriv_le_integral_of_le_comp`.
 * Combining the two, if `β` is a monotone `C¹` curve sitting at `a` for `s ≤ s₀` and at `b` for
   `s ≥ s₁`, and `g ≤ B ∘ β` on `[s₀, s₁]`, then the integral of `β' s * g s` over `ℝ` is at most
@@ -54,7 +54,7 @@ theorem integral_deriv_coe_mul_eq_intervalIntegral {β : ℝ → Icc a b} {s₀ 
 `β` in `[a, b]`, if `g ≤ B ∘ β` on `[s₀, s₁]`, with `g` continuous and `B` integrable between
 `β s₀` and `β s₁`, then the integral of `β' s * g s` over `[s₀, s₁]` is at most the integral of
 `B` from `β s₀` to `β s₁`. -/
-theorem integral_deriv_coe_mul_le_integral [Fact (a < b)] {β : ℝ → Icc a b}
+theorem intervalIntegral_deriv_coe_mul_le_intervalIntegral [Fact (a < b)] {β : ℝ → Icc a b}
     (hβ : ContMDiff 𝓘(ℝ) (𝓡∂ 1) 1 β) (hβm : Monotone β) {g B : ℝ → ℝ} (hg : Continuous g)
     {s₀ s₁ : ℝ} (hs : s₀ ≤ s₁) (hB : IntervalIntegrable B volume (β s₀) (β s₁))
     (hgB : ∀ s ∈ Icc s₀ s₁, g s ≤ B (β s)) :
@@ -81,7 +81,7 @@ theorem integral_deriv_coe_mul_le_intervalIntegral [Fact (a < b)] {β : ℝ → 
   have hs : s₀ ≤ s₁ := by
     by_contra hs
     exact (Fact.out : a < b).ne ((hβ₀ s₀ le_rfl).symm.trans (hβ₁ s₀ (le_of_not_ge hs)))
-  have h := integral_deriv_coe_mul_le_integral hβ hβm hg hs
+  have h := intervalIntegral_deriv_coe_mul_le_intervalIntegral hβ hβm hg hs
     (by rwa [hβ₀ s₀ le_rfl, hβ₁ s₁ le_rfl]) hgB
   rwa [hβ₀ s₀ le_rfl, hβ₁ s₁ le_rfl,
     ← integral_deriv_coe_mul_eq_intervalIntegral hs hβ₀ hβ₁] at h

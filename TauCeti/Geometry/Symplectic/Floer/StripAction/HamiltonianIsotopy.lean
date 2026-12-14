@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.StripAction.Asymptotic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.HoferNorm
 public import TauCeti.Geometry.Symplectic.Lagrangian.Hamiltonian
-public import TauCeti.Geometry.Manifold.Instances.Icc.Curve
-import TauCeti.Geometry.Manifold.Instances.Icc.CurveIntegral
+public import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
+import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Integral
 
 /-!
 # Continuation strips with boundary on a Hamiltonian isotopy
@@ -321,7 +321,8 @@ theorem lagrangianPathAction_le_lagrangianPathAction_sub_integral_add_of_movingP
       hσ hθ hH hu hi₀ hh₀ hL₀ hc₀ hf₁ hk hkL hβ hK hc₁ hab hu₀ hu₁
   have hnonneg := setIntegral_nonneg (μ := volume) (measurableSet_Icc.prod measurableSet_Icc)
     fun z hz ↦ hσ.floerEnergyDensity_zero_left_nonneg (hJ z hz) (hfloer z hz)
-  have hbound := integral_deriv_coe_mul_le_integral hβ hβm (g := fun s ↦ F (f₁ (c₁ s), β s))
+  have hbound := intervalIntegral_deriv_coe_mul_le_intervalIntegral hβ hβm
+    (g := fun s ↦ F (f₁ (c₁ s), β s))
     (hF.comp ((hf₁.continuous.comp hc₁.continuous).prodMk hβ.continuous)) hab hB hFB
   linarith
 
