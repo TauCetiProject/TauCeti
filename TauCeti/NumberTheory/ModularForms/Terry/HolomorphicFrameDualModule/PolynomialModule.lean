@@ -86,6 +86,8 @@ public instance : SMul ℂ[X] (DualWeakForm Φ) where
 @[simp] public theorem smul_toFun (P : ℂ[X]) :
     (P • G).toFun = fun τ ↦ aeval (ModularForm.j τ) P • G.toFun τ := rfl
 
+/-- The additive map sending a dual weak form to its underlying vector-valued function on the
+upper half-plane. -/
 public def toFunAddMonoidHom : DualWeakForm Φ →+ (UpperHalfPlane → CVector d) where
   toFun := DualWeakForm.toFun
   map_zero' := rfl
