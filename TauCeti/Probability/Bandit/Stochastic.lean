@@ -170,6 +170,7 @@ theorem pullCount_eq_sum : pullCount a t ω = ∑ s ∈ range t, if (ω s).1 = a
   rw [pullCount_eq_phaseCount, phaseCount_def, card_filter, range_eq_Ico]
 
 /-- With finitely many arms, the pull counts before round `t` add up to `t`. -/
+@[simp]
 theorem sum_pullCount [Fintype ι] : ∑ a, pullCount a t ω = t := by
   simp_rw [pullCount_eq_phaseCount]
   simpa using sum_phaseCount_of_forall_mem (A := univ) (u := 0) (t := t) (ω := ω)
