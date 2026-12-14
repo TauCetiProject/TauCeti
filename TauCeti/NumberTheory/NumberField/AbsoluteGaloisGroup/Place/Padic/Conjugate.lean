@@ -60,12 +60,12 @@ theorem decompositionSubgroupEquiv_comp_ringEquiv (e : Ω →+* PadicAlgCl p) (c
           (MulEquiv.subgroupCongr
             (by rw [ValuationSubring.comap_comap]) g)) :
         PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) := by
-  refine AlgEquiv.ext fun y ↦ isClosed_property
-    (RingHom.denseRange_padicAlgCl (e.comp (c : Ω' →+* Ω)))
-    (isClosed_eq (AlgEquiv.continuous_padicAlgCl _) (AlgEquiv.continuous_padicAlgCl _))
-    (fun x ↦ ?_) y
-  rw [decompositionSubgroupEquiv_apply_apply, RingHom.comp_apply, RingHom.comp_apply,
-    decompositionSubgroupEquiv_apply_apply, ValuationSubring.coe_decompositionSubgroupComap,
-    MulEquiv.subgroupCongr_apply, RingEquiv.coe_toRingHom, hφ]
+  refine AlgEquiv.ext <| congrFun <|
+    (RingHom.denseRange_padicAlgCl (e.comp (c : Ω' →+* Ω))).equalizer
+      (AlgEquiv.continuous_padicAlgCl _) (AlgEquiv.continuous_padicAlgCl _)
+      (funext fun x ↦ ?_)
+  refine (decompositionSubgroupEquiv_apply_apply E' (e.comp (c : Ω' →+* Ω)) g x).trans ?_
+  refine Eq.trans ?_ (decompositionSubgroupEquiv_apply_apply E e _ (c x)).symm
+  simp [RingHom.comp_apply, hφ]
 
 end TauCeti.PadicAlgCl

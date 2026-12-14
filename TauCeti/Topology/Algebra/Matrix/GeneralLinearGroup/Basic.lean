@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -199,13 +200,12 @@ theorem transposeContinuousMulEquiv_symm_apply (g : (GL n A)ᵐᵒᵖ) :
 
 end Transpose
 
-/-- **Retract transfer of eventual triviality near `1`.** If `φ : G' →* G` is an open map between
-topological groups, `S ∈ 𝓝 1`, `P' * P = 1`, `r' g * P = P * r (φ g)` on `S`, and `r'` is
-eventually `1` on `H'` near `1` where `φ g ∈ H → g ∈ H'`, then `r` is eventually `1` on `H` near
-`1`. -/
+/-- **Retract transfer of eventual triviality near `1`.** If `φ : G' →* G` is an open map,
+`S ∈ 𝓝 1`, `P' * P = 1`, `r' g * P = P * r (φ g)` on `S`, and `r'` is eventually `1` on `H'` near
+`1` where `φ g ∈ H → g ∈ H'`, then `r` is eventually `1` on `H` near `1`. -/
 theorem eventually_eq_one_of_retract {R G G' m m' : Type*} [Semiring R]
     [Fintype m] [DecidableEq m] [Fintype m'] [DecidableEq m']
-    [Group G] [Group G'] [TopologicalSpace G] [TopologicalSpace G']
+    [MulOne G] [MulOne G'] [TopologicalSpace G] [TopologicalSpace G']
     {φ : G' →* G} (hφ_open : IsOpenMap φ)
     {r : G →* (Matrix m m R)ˣ} {r' : G' →* (Matrix m' m' R)ˣ}
     {P : Matrix m' m R} {P' : Matrix m m' R}
@@ -214,16 +214,14 @@ theorem eventually_eq_one_of_retract {R G G' m m' : Type*} [Semiring R]
     {H : Set G} {H' : Set G'} (hH : ∀ g : G', φ g ∈ H → g ∈ H')
     (hr' : ∀ᶠ g in nhds (1 : G'), g ∈ H' → r' g = 1) :
     ∀ᶠ s in nhds (1 : G), s ∈ H → r s = 1 := by
-  obtain ⟨U, hU_sub, hU_open, hU1⟩ := mem_nhds_iff.mp (Filter.inter_mem hS hr')
-  refine Filter.mem_of_superset ((hφ_open U hU_open).mem_nhds ⟨1, hU1, map_one φ⟩) ?_
-  rintro s ⟨g, hgU, rfl⟩ hsH
-  obtain ⟨hgS, hrg⟩ := hU_sub hgU
-  have h1 : (r' g).val = 1 := congrArg Units.val (hrg (hH g hsH))
-  refine Units.ext ?_
-  calc
-    (r (φ g)).val = (P' * P) * (r (φ g)).val := by rw [hP, Matrix.one_mul]
-    _ = P' * ((r' g).val * P) := by rw [Matrix.mul_assoc, ← hcomm g hgS]
-    _ = 1 := by rw [h1, Matrix.one_mul, hP]
+  have hmem : φ '' (S ∩ {g | g ∈ H' → r' g = 1}) ∈ nhds (1 : G) := by
+    simpa only [map_one] using hφ_open.image_mem_nhds (Filter.inter_mem hS hr')
+  refine Filter.mem_of_superset hmem ?_
+  rintro s ⟨g, ⟨hgS, hrg⟩, rfl⟩ hsH
+  have h1 : (r' g).val = 1 := by rw [hrg (hH g hsH), Units.val_one]
+  refine Units.ext <| Matrix.mul_right_injective_of_mul_eq_one hP ?_
+  dsimp only
+  rw [← hcomm g hgS, h1, Matrix.one_mul, Units.val_one, Matrix.mul_one]
 
 end Matrix.GeneralLinearGroup
 

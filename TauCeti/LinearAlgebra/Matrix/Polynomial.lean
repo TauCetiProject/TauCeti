@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 
@@ -111,11 +112,10 @@ every polynomial annihilating `B` also annihilates `A`. -/
 theorem aeval_eq_zero_of_retract {m : Type*} [Fintype m] [DecidableEq m] [CommSemiring R]
     {A : Matrix n n R} {B : Matrix m m R} {P : Matrix m n R} {P' : Matrix n m R}
     (hP : P' * P = 1) (hcomm : B * P = P * A) {q : R[X]} (hq : aeval B q = 0) :
-    aeval A q = 0 := by
-  calc
-    aeval A q = (P' * P) * aeval A q := by rw [hP, Matrix.one_mul]
-    _ = P' * (aeval B q * P) := by rw [Matrix.mul_assoc, ← aeval_mul_eq_mul_aeval hcomm q]
-    _ = 0 := by rw [hq, Matrix.zero_mul, Matrix.mul_zero]
+    aeval A q = 0 :=
+  mul_right_injective_of_mul_eq_one hP <| by
+    dsimp only
+    rw [← aeval_mul_eq_mul_aeval hcomm q, hq, Matrix.zero_mul, Matrix.mul_zero]
 
 /-- The conjugate transpose of a polynomial `p` evaluated at a square matrix `A` is the polynomial
 with conjugated coefficients evaluated at the conjugate transpose of `A`. -/
