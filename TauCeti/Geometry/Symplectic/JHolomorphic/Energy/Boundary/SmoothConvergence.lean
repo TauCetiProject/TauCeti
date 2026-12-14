@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Boundary.Convergence
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Compactness.HalfPlane.Smooth
@@ -41,10 +41,10 @@ are weak solutions of the Cauchy–Riemann equation `∂ₛu + J(u) ∂ₜu = 0`
 (`TauCeti.isWeakCauchyRiemannOn_inter_setOf_im_nonneg_of_contDiffOn`) whose weak derivatives are
 bounded in `Lᵖ` on the upper halves of the relatively compact open subsets of `Ω`
 (`TauCeti.exists_forall_hasWeakFDerivOn_upperHalf_eLpNorm_le_of_norm_fderivWithin_le`). The
-structure `J` is replaced by the smooth structure `χ J` on all of `V`, for a cutoff `χ` equal to
-`1` near `K` and supported in `W`; it agrees with `J` along the solutions. The boundary condition
-is carried by the reflection in `L`, which fixes the boundary values and, as `L` has half the
-dimension of `V`, anticommutes with `J(p)` for `p ∈ K ∩ L`
+structure `J` is replaced by a smooth map on all of `V` agreeing with `J` near `K`
+(`ContDiffOn.exists_contDiff_eventuallyEq_on_isCompact`), hence along the solutions. The boundary
+condition is carried by the reflection in `L`, which fixes the boundary values and, as `L` has
+half the dimension of `V`, anticommutes with `J(p)` for `p ∈ K ∩ L`
 (`Submodule.reflection_apply_eq_neg_apply_reflection`). Smooth compactness up to a totally real
 boundary (McDuff–Salamon, Theorem B.4.2 and Remark B.4.3, in the form
 `TauCeti.exists_subseq_forall_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_halfPlane`)
@@ -93,11 +93,10 @@ private theorem exists_contDiff_eqOn_reflection_apply_eq_neg (hW : IsOpen W)
     (hJL : ∀ p ∈ (L : Set V) ∩ W, ∀ v ∈ L, ∀ w ∈ L, inner ℝ v (J p w) = 0) :
     ∃ J' : V → V →L[ℝ] V, ContDiff ℝ ∞ J' ∧ EqOn J' J K ∧
       ∀ x ∈ K, x ∈ L → ∀ w, L.reflection (J' x w) = -J' x (L.reflection w) := by
-  obtain ⟨χ, hχ, -, hχ1, -, hχW⟩ := hK.exists_contDiff_cutoff_eventuallyEq_one hW hKW
-  have hJ'K (x : V) (hx : x ∈ K) : χ x • J x = J x := by simp [(hχ1 x hx).self_of_nhds]
-  refine ⟨fun x => χ x • J x, hJ.contDiff_smul_of_tsupport_subset hW hχ.contDiffOn hχW,
-    fun x hx => hJ'K x hx, fun x hxK hxL w => ?_⟩
-  simp only [hJ'K x hxK]
+  obtain ⟨J', hJ', -, -, -, hJ'K⟩ :=
+    ContDiffOn.exists_contDiff_eventuallyEq_on_isCompact (n := ⊤) hJ hK hW hKW
+  refine ⟨J', hJ', fun x hx => (hJ'K x hx).eq_of_nhds, fun x hxK hxL w => ?_⟩
+  rw [(hJ'K x hxK).eq_of_nhds]
   exact L.reflection_apply_eq_neg_apply_reflection (A := (J x : V →ₗ[ℝ] V)) (hJsq x hxK)
     (fun w hw => (Submodule.mem_orthogonal _ _).2 fun v hv => hJL x ⟨hxL, hKW hxK⟩ v hv w hw) hLV w
 

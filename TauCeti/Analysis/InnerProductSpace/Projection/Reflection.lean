@@ -17,10 +17,11 @@ maps `K` onto `Kᗮ` and `Kᗮ` onto `K`, so it anticommutes with the reflection
 `reflection K (A v) = -A (reflection K v)`
 (`Submodule.reflection_apply_eq_neg_apply_reflection`).
 
-For a complex structure `A` compatible with the inner product this says that a totally real
-subspace of half the dimension, such as `ℝⁿ ⊆ ℂⁿ` for multiplication by `i`, has a reflection
-anticommuting with `A`. This is the form in which elliptic estimates up to a totally real
-boundary condition, which reflect a solution across the boundary, take the boundary condition.
+For a complex structure `A` compatible with the inner product this says that a Lagrangian
+subspace, one of half the dimension with `A K ⊆ Kᗮ`, such as `ℝⁿ ⊆ ℂⁿ` for multiplication by `i`,
+has a reflection anticommuting with `A`; total reality, `A K ∩ K = 0`, alone does not suffice.
+This is the form in which elliptic estimates up to a totally real boundary condition, which reflect
+a solution across the boundary, take the boundary condition.
 -/
 
 public section
