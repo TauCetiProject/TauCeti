@@ -7,13 +7,14 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Order.Interval.Set.Infinite
 
 /-!
 # The interior cone condition
 
-In a real inner product space `E`, the truncated cone `KernelInterpolation.cone x ξ θ r` with
+In a real inner product space `E`, the truncated cone `cone x ξ θ r` with
 apex `x`, axis `ξ`, angle `θ` and radius `r` is the set of the points `x + t • y` with
 `t ∈ [0, r]`, `‖y‖ = 1` and `Real.cos θ ≤ ⟪y, ξ⟫_ℝ`. A set `Ω` satisfies the interior cone
 condition `InteriorConeCondition Ω θ r` if `θ ∈ (0, π / 2)`, `0 < r`, and each point of `Ω` is
@@ -21,7 +22,7 @@ the apex of such a cone with a unit axis that lies in `Ω`.
 
 ## Main definitions
 
-* `TauCeti.KernelInterpolation.cone`: the truncated cone `C(x, ξ, θ, r)`.
+* `TauCeti.cone`: the truncated cone `C(x, ξ, θ, r)`.
 * `TauCeti.InteriorConeCondition`: the interior cone condition with angle `θ` and radius `r`.
 
 ## Main statements
@@ -39,7 +40,8 @@ the apex of such a cone with a unit axis that lies in `Ω`.
 ## References
 
 * H. Wendland, *Scattered Data Approximation*, Cambridge Monographs on Applied and
-  Computational Mathematics 17, Cambridge University Press, 2004. Definition 3.6 and Lemma 3.10.
+  Computational Mathematics 17, Cambridge University Press, 2004. Definition 3.6, p. 28, and
+  Lemma 3.10, p. 31.
 -/
 
 public section
@@ -50,8 +52,6 @@ open scoped RealInnerProductSpace
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-namespace KernelInterpolation
 
 /-- The truncated cone `C(x, ξ, θ, r) = {x + t • y : ‖y‖ = 1, cos θ ≤ ⟪y, ξ⟫, t ∈ [0, r]}` with
 apex `x`, axis `ξ`, angle `θ` and radius `r` (Wendland, Definition 3.6). -/
@@ -89,10 +89,6 @@ theorem cone_subset_closedBall (x ξ : E) (θ r : ℝ) : cone x ξ θ r ⊆ Metr
   obtain ⟨t, ⟨ht₀, htr⟩, y, hy, -, rfl⟩ := mem_cone.1 hz
   rwa [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, hy, mul_one,
     Real.norm_of_nonneg ht₀]
-
-end KernelInterpolation
-
-open KernelInterpolation
 
 /-- The set `Ω` satisfies an interior cone condition with angle `θ ∈ (0, π / 2)` and radius
 `r > 0`: each point of `Ω` is the apex of a cone with a unit axis, angle `θ` and radius `r` that
@@ -158,10 +154,8 @@ theorem interiorConeCondition_closedBall [Nontrivial E] (c : E) {δ : ℝ} (hδ 
     rcases eq_or_ne (x - c) 0 with h | h
     · obtain ⟨ξ, hξ⟩ := exists_norm_eq E zero_le_one
       exact ⟨ξ, hξ, by simp [h]⟩
-    · have ha : ‖x - c‖ ≠ 0 := norm_ne_zero_iff.2 h
-      refine ⟨-(‖x - c‖⁻¹ • (x - c)), ?_, ?_⟩
-      · rw [norm_neg, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ ha]
-      · rw [smul_neg, smul_smul, mul_inv_cancel₀ ha, one_smul]
+    · exact ⟨-(‖x - c‖⁻¹ • (x - c)), by rw [norm_neg]; exact norm_smul_inv_norm (𝕜 := ℝ) h,
+        by rw [smul_neg, smul_inv_smul₀ (norm_ne_zero_iff.2 h)]⟩
   refine ⟨ξ, hξ, fun z hz => ?_⟩
   obtain ⟨t, ⟨ht₀, htδ⟩, y, hy, hcos, rfl⟩ := mem_cone.1 hz
   rw [Real.cos_pi_div_three] at hcos
