@@ -36,6 +36,25 @@ variable {α V X Y : Type*} [MeasurableSpace α] {μ : Measure α} [SFinite μ]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y]
   {m : α → V → X →L[ℂ] Y} {B : α → ℝ}
 
+/-- Each slice of a jointly operator-norm strongly measurable family with a uniform
+frequency bound is a Fourier symbol. -/
+theorem isFourierSymbol_of_uncurry {ν : Measure V} {t : α} {b : ℝ}
+    (hm : StronglyMeasurable (Function.uncurry m)) (hb : ∀ ξ, ‖m t ξ‖ ≤ b) :
+    IsFourierSymbol ν (m t) := by
+  refine isFourierSymbol_iff.mpr ⟨⟨b, .of_forall hb⟩, fun x ↦ ?_⟩
+  exact (ContinuousLinearMap.apply ℂ Y x).continuous.comp_aestronglyMeasurable
+    hm.of_uncurry_left.aestronglyMeasurable
+
+omit [SFinite μ] in
+/-- Applying a jointly operator-norm strongly measurable symbol family to a.e. strongly
+measurable frequency data gives a jointly a.e. strongly measurable function. -/
+theorem aestronglyMeasurable_uncurry_symbol_apply {ν : Measure V}
+    (hm : StronglyMeasurable (Function.uncurry m)) {g : V → X}
+    (hg : AEStronglyMeasurable g ν) :
+    AEStronglyMeasurable (fun z : α × V ↦ m z.1 z.2 (g z.2)) (μ.prod ν) :=
+  (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
+    (hm.aestronglyMeasurable.prodMk hg.comp_snd)
+
 /-- Integrating a jointly operator-norm strongly measurable symbol family with an integrable
 uniform frequency bound gives a Fourier symbol. -/
 theorem isFourierSymbol_integral {ν : Measure V}
@@ -58,17 +77,14 @@ theorem fourierInv_integral_symbol_apply
     𝓕⁻ (fun ξ ↦ (∫ t, m t ξ ∂μ) (g ξ)) x =
       ∫ t, 𝓕⁻ (fun ξ ↦ m t ξ (g ξ)) x ∂μ := by
   have hmi (ξ : V) : Integrable (fun t ↦ m t ξ) μ :=
-    hB.mono' (hm.comp_measurable
-      (measurable_id.prodMk measurable_const)).aestronglyMeasurable
-        (.of_forall fun t ↦ hb t ξ)
+    hB.mono' hm.of_uncurry_right.aestronglyMeasurable (.of_forall fun t ↦ hb t ξ)
   simp only [Real.fourierInv_eq, Circle.smul_def]
   simp_rw [ContinuousLinearMap.integral_apply (hmi _)]
   simp_rw [← integral_smul]
   apply integral_integral_swap
   have hi : Integrable (fun z : α × V ↦ m z.1 z.2 (g z.2)) (μ.prod volume) := by
     refine (hB.mul_prod hg.norm).mono'
-      ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
-        (hm.aestronglyMeasurable.prodMk hg.aestronglyMeasurable.comp_snd)) ?_
+      (aestronglyMeasurable_uncurry_symbol_apply hm hg.aestronglyMeasurable) ?_
     exact .of_forall fun z ↦ (m z.1 z.2).le_of_opNorm_le (hb z.1 z.2) _
   simpa only [Circle.smul_def, Function.comp_def, Function.uncurry_def,
     Prod.fst_swap, Prod.snd_swap] using
@@ -96,20 +112,15 @@ theorem FourierMultiplierBound.integral {p : ℝ≥0∞} (hp : 1 ≤ p)
       (f := fun z : (V × α) × V ↦ 𝐞 ⟪z.2, z.1.1⟫ • m z.1.2 z.2 (g z.2))
     have hm' : StronglyMeasurable (fun z : (V × α) × V ↦ m z.1.2 z.2) :=
       hm.comp_measurable (measurable_fst.snd.prodMk measurable_snd)
-    have hg' : AEStronglyMeasurable (fun z : (V × α) × V ↦ g z.2)
-        ((volume.prod μ).prod volume) := hg.aestronglyMeasurable.comp_snd
     have hchar : Continuous (fun z : V × V ↦ (𝐞 ⟪z.1, z.2⟫ : ℂ)) := by fun_prop
     have he : StronglyMeasurable (fun z : (V × α) × V ↦ (𝐞 ⟪z.2, z.1.1⟫ : ℂ)) :=
       (hchar.measurable.comp (measurable_snd.prodMk measurable_fst.fst)).stronglyMeasurable
     simp only [Circle.smul_def]
     exact he.aestronglyMeasurable.smul
-      ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
-        (hm'.aestronglyMeasurable.prodMk hg'))
+      (aestronglyMeasurable_uncurry_symbol_apply (μ := volume.prod μ)
+        (m := fun z ξ ↦ m z.2 ξ) hm' hg.aestronglyMeasurable)
   have hc (t : α) : Continuous (𝓕⁻ fun ξ ↦ m t ξ (g ξ)) := by
-    have hmt : IsFourierSymbol volume (m t) := isFourierSymbol_iff.mpr
-      ⟨⟨B t, .of_forall fun ξ ↦ hb t ξ⟩, fun x ↦
-        (ContinuousLinearMap.apply ℂ Y x).continuous.comp_aestronglyMeasurable
-          (hm.comp_measurable (measurable_const.prodMk measurable_id)).aestronglyMeasurable⟩
+    have hmt : IsFourierSymbol volume (m t) := isFourierSymbol_of_uncurry hm (hb t)
     exact (hmt.integrable_apply hg).continuous_fourierInv
   have heq : 𝓕⁻ (fun ξ ↦ (∫ t, m t ξ ∂μ) (g ξ)) =
       fun x ↦ ∫ t, 𝓕⁻ (fun ξ ↦ m t ξ (g ξ)) x ∂μ :=
