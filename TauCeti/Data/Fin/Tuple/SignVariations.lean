@@ -114,21 +114,23 @@ theorem signVariations_add_signVariations_alternate_of_ne_zero {n : ℕ} {x : Fi
   | zero => simp
   | succ n ih =>
     have h := ih (x := fun i => x i.succ) fun i => hx _
-    have halt : (List.ofFn fun i : Fin (n + 2) => (-1) ^ (i : ℕ) * x i) =
-        x 0 :: (List.ofFn fun i : Fin (n + 1) => (-1) ^ (i : ℕ) * x i.succ).map Neg.neg := by
-      simp [List.ofFn_succ, List.map_ofFn, Function.comp_def, pow_succ]
     obtain ⟨T, hT⟩ : ∃ T, (List.ofFn fun i : Fin (n + 1) => x i.succ) = x 1 :: T :=
       ⟨_, List.ofFn_succ⟩
     obtain ⟨U, hU⟩ : ∃ U,
         (List.ofFn fun i : Fin (n + 1) => (-1) ^ (i : ℕ) * x i.succ) = x 1 :: U :=
       ⟨List.ofFn fun i : Fin n => (-1) ^ ((i : ℕ) + 1) * x i.succ.succ, by simp [List.ofFn_succ]⟩
+    have hx' : List.ofFn x = x 0 :: x 1 :: T := by simp [← hT]
+    have halt : (List.ofFn fun i : Fin (n + 2) => (-1) ^ (i : ℕ) * x i) =
+        x 0 :: -x 1 :: U.map Neg.neg := by
+      simpa [List.ofFn_succ (n := n + 1), List.map_ofFn, Function.comp_def, pow_succ] using
+        congrArg (x 0 :: ·.map Neg.neg) hU
+    have hU' : (-x 1 :: U.map Neg.neg).signVariations = (x 1 :: U).signVariations := by
+      simpa using signVariations_map_of_sign_eq_neg Left.sign_neg (x 1 :: U)
     rw [hT, hU] at h
-    rw [List.ofFn_succ, halt, hT, hU, List.map_cons,
-      signVariations_cons_cons_of_ne_zero _ (hx 0) (hx 1),
-      signVariations_cons_cons_of_ne_zero _ (hx 0) (neg_ne_zero.2 (hx 1)),
-      ← List.map_cons, signVariations_map_of_sign_eq_neg Left.sign_neg, Left.sign_neg]
-    have h0 : SignType.sign (x 0) ≠ 0 := by rw [ne_eq, sign_eq_zero_iff]; exact hx 0
-    have h1 : SignType.sign (x 1) ≠ 0 := by rw [ne_eq, sign_eq_zero_iff]; exact hx 1
+    simp only [hx', halt, hU', signVariations_cons_cons_of_ne_zero _ (hx 0) (hx 1),
+      signVariations_cons_cons_of_ne_zero _ (hx 0) (neg_ne_zero.2 (hx 1)), Left.sign_neg]
+    have h0 := sign_ne_zero.2 (hx 0)
+    have h1 := sign_ne_zero.2 (hx 1)
     generalize SignType.sign (x 0) = s at h0 ⊢
     generalize SignType.sign (x 1) = t at h1 ⊢
     cases s <;> cases t <;> simp_all <;> omega
@@ -156,7 +158,7 @@ private theorem exists_signVariations_alternate_fillSigns_le {n : ℕ} (x : Fin 
   congr 1
   funext i
   have hpow : ((-1 : R) ^ (i : ℕ)) * (-1) ^ (i : ℕ) = 1 := by
-    rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
+    rw [← pow_add, Even.neg_one_pow ⟨_, rfl⟩]
   have hpow0 : ((-1 : R) ^ (i : ℕ)) ≠ 0 := pow_ne_zero _ (by simp)
   simp only [Function.comp_apply]
   by_cases hi : x i = 0

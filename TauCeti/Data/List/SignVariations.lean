@@ -198,37 +198,11 @@ theorem signVariations_append_replicate_zero (l : List R) (n : ℕ) :
     firstSign_eq_zero_iff.mpr h]
   simp
 
-/-- Inserting an entry right after the head of a list does not decrease its sign variations. -/
-theorem signVariations_cons_le_cons_cons (a b : R) (l : List R) :
-    signVariations (a :: l) ≤ signVariations (a :: b :: l) := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp [signVariations_cons (a := b) l]
-  rcases eq_or_ne b 0 with rfl | hb
-  · simp
-  rw [signVariations_cons_cons_of_ne_zero _ ha hb, signVariations_cons, signVariations_cons]
-  have ha' : SignType.sign a ≠ 0 := by rwa [ne_eq, sign_eq_zero_iff]
-  have hb' : SignType.sign b ≠ 0 := by rwa [ne_eq, sign_eq_zero_iff]
-  generalize SignType.sign a = s at ha' ⊢
-  generalize SignType.sign b = t at hb' ⊢
-  generalize firstSign l = u
-  cases s <;> cases t <;> cases u <;> simp_all <;> omega
-
 /-- A sublist has at most as many sign variations as the list. -/
 theorem Sublist.signVariations_le {l₁ l₂ : List R} (h : l₁ <+ l₂) :
-    signVariations l₁ ≤ signVariations l₂ := by
-  suffices ∀ a, signVariations (a :: l₁) ≤ signVariations (a :: l₂) by
-    simpa using this 0
-  induction h with
-  | slnil => simp
-  | cons b _ ih => exact fun a => (ih a).trans (signVariations_cons_le_cons_cons a b _)
-  | cons_cons b _ ih =>
-    intro a
-    rcases eq_or_ne a 0 with rfl | ha
-    · simpa using ih b
-    rcases eq_or_ne b 0 with rfl | hb
-    · simpa using ih a
-    rw [signVariations_cons_cons_of_ne_zero _ ha hb, signVariations_cons_cons_of_ne_zero _ ha hb]
-    exact Nat.add_le_add_right (ih b) _
+    signVariations l₁ ≤ signVariations l₂ :=
+  Nat.sub_le_sub_right ((isChain_destutter _ _).length_le_length_destutter_ne
+    ((destutter_sublist _ _).trans ((h.map _).filter _))) 1
 
 /-- Replacing some entries of a list by zero does not increase its sign variations. -/
 theorem signVariations_le_of_forall₂ {l₁ l₂ : List R}
@@ -280,7 +254,7 @@ private theorem exists_ne_zero_sign_mul_firstSign_ne [Nontrivial R] (l : List R)
     by_cases ha : a = 0
     · simpa [ha] using ih
     · refine ⟨a, ha, ?_⟩
-      have ha' : SignType.sign a ≠ 0 := by rwa [ne_eq, sign_eq_zero_iff]
+      have ha' : SignType.sign a ≠ 0 := sign_ne_zero.2 ha
       rw [firstSign_cons_of_ne_zero _ ha]
       generalize SignType.sign a = t at ha' ⊢
       cases t <;> simp_all
