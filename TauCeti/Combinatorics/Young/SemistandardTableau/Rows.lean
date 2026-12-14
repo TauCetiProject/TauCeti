@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Kostka
-public import TauCeti.Combinatorics.Young.Schensted.Basic
+public import TauCeti.Combinatorics.Young.Schensted.Shape
 
 /-!
 # Semistandard tableaux as lists of rows
@@ -112,11 +112,7 @@ theorem isTableauRows_toRows (T : BoundedSSYT n μ) : T.toRows.IsTableauRows := 
   refine ⟨?_, ?_, ?_⟩
   · simp only [toRows, mem_ofFn]
     rintro ⟨i, hi⟩
-    have hpos : 0 < μ.rowLen i := YoungDiagram.mem_iff_lt_rowLen.mp
-      (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)
-    have := congrArg length hi
-    simp only [length_ofFn, length_nil] at this
-    omega
+    exact (YoungDiagram.rowLen_pos_iff.mpr i.isLt).ne' (ofFn_eq_nil_iff.mp hi)
   · simp only [toRows, forall_mem_ofFn_iff]
     intro i
     refine sortedLE_iff_pairwise.mpr (pairwise_ofFn.mpr fun j k hjk => ?_)
@@ -127,7 +123,7 @@ theorem isTableauRows_toRows (T : BoundedSSYT n μ) : T.toRows.IsTableauRows := 
     intro i k hik
     refine ⟨by simpa using μ.rowLen_anti i k (Fin.le_def.mp hik.le), fun j hu hl => ?_⟩
     simp only [length_ofFn] at hu hl
-    simpa using T.val.col_strict (Fin.lt_def.mp hik) (YoungDiagram.mem_iff_lt_rowLen.mpr hl)
+    simpa using T.val.col_strict_of_lt_rowLen (Fin.lt_def.mp hik) hl
 
 /-- **The content of a tableau counts the letters of its rows.** -/
 theorem count_flatten_toRows (T : BoundedSSYT n μ) (a : Fin n) :
@@ -152,17 +148,6 @@ section ofRows
 
 variable {rows : List (List (Fin n))}
 
-/-- The `j`-th letter of the `i`-th row, for a cell `(i, j)` of `μ`, as a natural number. -/
-private theorem getD_map_val_getD_eq (hshape : rows.map length = μ.rowLens) {i j : ℕ}
-    (h : (i, j) ∈ μ) :
-    ((rows.getD i []).map Fin.val).getD j 0 =
-      ((rows.getD i [])[j]'(by
-        rw [YoungDiagram.length_getD_of_map_length_eq_rowLens hshape]
-        exact YoungDiagram.mem_iff_lt_rowLen.mp h)).val := by
-  rw [getD_eq_getElem _ _ (by
-    rw [length_map, YoungDiagram.length_getD_of_map_length_eq_rowLens hshape]
-    exact YoungDiagram.mem_iff_lt_rowLen.mp h), getElem_map]
-
 /-- The semistandard tableau whose rows are a semistandard list of rows with the row lengths of
 `μ`: its entry in row `i` and column `j` is the `j`-th letter of the `i`-th row. -/
 private def ofRowsSSYT (htab : rows.IsTableauRows) (hshape : rows.map length = μ.rowLens) :
@@ -172,14 +157,18 @@ private def ofRowsSSYT (htab : rows.IsTableauRows) (hshape : rows.map length = �
     have hi := YoungDiagram.lt_length_of_map_length_eq_rowLens hshape h
     have hs := pairwise_iff_getElem.mp (sortedLE_iff_pairwise.mp
       (htab.sortedLE _ (getD_eq_getElem rows [] hi ▸ getElem_mem hi)))
-    rw [getD_map_val_getD_eq hshape h, getD_map_val_getD_eq hshape (μ.up_left_mem le_rfl hj.le h)]
-    exact hs j₁ j₂ _ _ hj
+    rw [YoungDiagram.getD_map_getD_of_map_length_eq_rowLens hshape Fin.val 0 h,
+      YoungDiagram.getD_map_getD_of_map_length_eq_rowLens hshape Fin.val 0
+        (μ.up_left_mem le_rfl hj.le h)]
+    exact Fin.le_def.mp (hs j₁ j₂ _ _ hj)
   col_strict' {i₁ i₂ j} hi h := by
     have hi₂ := YoungDiagram.lt_length_of_map_length_eq_rowLens hshape h
     have habove := (pairwise_iff_getElem.mp htab.isChain.pairwise) i₁ i₂ (hi.trans hi₂) hi₂ hi
-    rw [getD_map_val_getD_eq hshape h, getD_map_val_getD_eq hshape (μ.up_left_mem hi.le le_rfl h)]
+    rw [YoungDiagram.getD_map_getD_of_map_length_eq_rowLens hshape Fin.val 0 h,
+      YoungDiagram.getD_map_getD_of_map_length_eq_rowLens hshape Fin.val 0
+        (μ.up_left_mem hi.le le_rfl h)]
     simp only [getD_eq_getElem _ _ hi₂, getD_eq_getElem _ _ (hi.trans hi₂)]
-    exact habove.getElem_lt j _ _
+    exact Fin.lt_def.mp (habove.getElem_lt j _ _)
   zeros' {i j} h := getD_eq_default _ _ (by
     rw [length_map, YoungDiagram.length_getD_of_map_length_eq_rowLens hshape]
     exact not_lt.mp (YoungDiagram.mem_iff_lt_rowLen.not.mp h))
@@ -192,7 +181,7 @@ private theorem ofRowsSSYT_apply (htab : rows.IsTableauRows)
 private def ofRows (htab : rows.IsTableauRows) (hshape : rows.map length = μ.rowLens) :
     BoundedSSYT n μ :=
   ⟨ofRowsSSYT htab hshape, fun i j h => by
-    rw [ofRowsSSYT_apply, getD_map_val_getD_eq hshape h]
+    rw [ofRowsSSYT_apply, YoungDiagram.getD_map_getD_of_map_length_eq_rowLens hshape Fin.val 0 h]
     exact Fin.isLt _⟩
 
 private theorem val_ofRows (htab : rows.IsTableauRows) (hshape : rows.map length = μ.rowLens) :
@@ -209,7 +198,7 @@ private theorem toRows_ofRows (htab : rows.IsTableauRows) (hshape : rows.map len
   refine ext_getElem (by simp [hrow]) fun j hj hj' => Fin.ext ?_
   have hcell : (i, j) ∈ μ := YoungDiagram.mem_iff_lt_rowLen.mpr (by simpa using hj)
   simp only [List.getElem_ofFn, val_ofRows, ofRowsSSYT_apply]
-  rw [getD_map_val_getD_eq hshape hcell]
+  rw [YoungDiagram.getD_map_getD_of_map_length_eq_rowLens hshape Fin.val 0 hcell]
   simp only [getD_eq_getElem _ _ hi']
 
 end ofRows
@@ -248,6 +237,7 @@ theorem toRows_rowsEquiv_symm
 
 /-- The tableau decoded from a list of rows has, in row `i` and column `j`, the `j`-th letter of
 the `i`-th row. -/
+@[simp]
 theorem val_rowsEquiv_symm_apply
     (rows : {rows : List (List (Fin n)) // rows.IsTableauRows ∧ rows.map length = μ.rowLens})
     (i j : ℕ) :
@@ -269,10 +259,7 @@ noncomputable def sigmaRowsEquiv (n : ℕ) :
       rw [toRows_injective hrows],
     fun rows => by
       obtain ⟨T, hT⟩ := exists_toRows_eq_iff.mpr ⟨rows.property,
-        (YoungDiagram.rowLens_ofRowLens_eq_self (hw := rows.property.sortedGE_map_length)
-          fun x hx => by
-            obtain ⟨row, hrow, rfl⟩ := mem_map.mp hx
-            exact length_pos_iff.mpr fun h => rows.property.nil_notMem (h ▸ hrow)).symm⟩
+        (rowLens_tableauShape rows.val rows.property).symm⟩
       exact ⟨⟨_, T⟩, Subtype.ext hT⟩⟩
 
 /-- The forward equivalence lists the rows of the tableau. -/

@@ -153,23 +153,10 @@ section ofRows
 
 variable {rows : List (List (Fin μ.card))}
 
-/-- In a list of rows of shape `μ`, each row has the length of the corresponding row of `μ`. -/
-private theorem length_getElem_of_map_length (hshape : rows.map length = μ.rowLens) {i : ℕ}
-    (hi : i < rows.length) : rows[i].length = μ.rowLen i := by
-  rw [← getD_eq_getElem _ [] hi]
-  exact YoungDiagram.length_getD_of_map_length_eq_rowLens hshape i
-
-/-- In a list of rows of shape `μ`, the row of a cell of `μ` is long enough to hold it. -/
-private theorem lt_length_getElem_of_mem (hshape : rows.map length = μ.rowLens) {i j : ℕ}
-    (h : (i, j) ∈ μ) :
-    j < (rows[i]'(YoungDiagram.lt_length_of_map_length_eq_rowLens hshape h)).length := by
-  rw [length_getElem_of_map_length hshape]
-  exact YoungDiagram.mem_iff_lt_rowLen.mp h
-
 /-- The cell labeling read off a list of rows of shape `μ`. -/
 private def ofRowsFun (hshape : rows.map length = μ.rowLens) (c : ↥μ.cells) : Fin μ.card :=
   (rows[c.val.1]'(YoungDiagram.lt_length_of_map_length_eq_rowLens hshape c.property))[c.val.2]'(
-      lt_length_getElem_of_mem hshape c.property)
+      YoungDiagram.lt_length_getElem_of_map_length_eq_rowLens hshape c.property)
 
 /-- Full content makes the cell labeling surjective. -/
 private theorem ofRowsFun_surjective (hshape : rows.map length = μ.rowLens)
@@ -178,7 +165,7 @@ private theorem ofRowsFun_surjective (hshape : rows.map length = μ.rowLens)
   obtain ⟨row, hr, hx⟩ := mem_flatten.mp (hcontent.symm.subset (mem_finRange x))
   obtain ⟨i, hi, rfl⟩ := getElem_of_mem hr
   obtain ⟨j, hj, rfl⟩ := getElem_of_mem hx
-  rw [length_getElem_of_map_length hshape hi] at hj
+  rw [YoungDiagram.length_getElem_of_map_length_eq_rowLens hshape hi] at hj
   exact ⟨⟨(i, j), YoungDiagram.mem_iff_lt_rowLen.mpr hj⟩, rfl⟩
 
 /-- The content condition excludes repeated labels, strengthening weak row order. -/
@@ -191,8 +178,8 @@ private theorem ofRowsFun_row_strict (htab : rows.IsTableauRows)
   have hsorted := (htab.sortedLE _ (getElem_mem hi)).sortedLT_of_nodup
     ((nodup_flatten.mp (hcontent.nodup_iff.mpr (nodup_finRange _))).1 _ (getElem_mem hi))
   exact hsorted.strictMono_get
-    (a := ⟨j, hjk.trans (lt_length_getElem_of_mem hshape hcell)⟩)
-    (b := ⟨k, lt_length_getElem_of_mem hshape hcell⟩) hjk
+    (a := ⟨j, hjk.trans (YoungDiagram.lt_length_getElem_of_map_length_eq_rowLens hshape hcell)⟩)
+    (b := ⟨k, YoungDiagram.lt_length_getElem_of_map_length_eq_rowLens hshape hcell⟩) hjk
 
 /-- Transitivity of `IsRowAbove` compares any two rows, not just adjacent rows. -/
 private theorem ofRowsFun_col_strict (htab : rows.IsTableauRows)
@@ -200,7 +187,7 @@ private theorem ofRowsFun_col_strict (htab : rows.IsTableauRows)
     ofRowsFun hshape ⟨(i, j), μ.up_left_mem hik.le le_rfl hcell⟩ <
       ofRowsFun hshape ⟨(k, j), hcell⟩ := by
   have hk := YoungDiagram.lt_length_of_map_length_eq_rowLens hshape hcell
-  have hj := lt_length_getElem_of_mem hshape hcell
+  have hj := YoungDiagram.lt_length_getElem_of_map_length_eq_rowLens hshape hcell
   have habove := (pairwise_iff_getElem.mp htab.isChain.pairwise) i k (hik.trans hk) hk hik
   exact habove.getElem_lt j (hj.trans_le habove.length_le) hj
 
@@ -222,9 +209,10 @@ private theorem toRows_ofRows (htab : rows.IsTableauRows)
   have hlen : rows.length = μ.colLen 0 := by simpa using congrArg length hshape
   refine ext_getElem (by simp [hlen]) fun i hi hi' => ?_
   rw [getElem_toRows]
-  exact ext_getElem (by simp [length_getElem_of_map_length hshape hi']) fun j _ _ => by
-    rw [List.getElem_ofFn]
-    rfl
+  exact ext_getElem (by simp [YoungDiagram.length_getElem_of_map_length_eq_rowLens hshape hi'])
+    fun j _ _ => by
+      rw [List.getElem_ofFn]
+      rfl
 
 end ofRows
 

@@ -30,8 +30,11 @@ counts over them are sums and counts over rows (`YoungDiagram.sum_map_coe_rowLen
 the rows exhaust the cells, the row lengths also determine the diagram
 (`YoungDiagram.rowLen_injective`).  A list of lists whose lengths are the row lengths of a
 diagram, such as the rows of a tableau, has a list of the length of row `i` at each index `i`
-(`YoungDiagram.length_getD_of_map_length_eq_rowLens`) and an index for the row of every cell
-(`YoungDiagram.lt_length_of_map_length_eq_rowLens`).  Cutting the same count column by column,
+(`YoungDiagram.length_getD_of_map_length_eq_rowLens`,
+`YoungDiagram.length_getElem_of_map_length_eq_rowLens`), an index for the row of every cell
+(`YoungDiagram.lt_length_of_map_length_eq_rowLens`) and a position in that row for its column
+(`YoungDiagram.lt_length_getElem_of_map_length_eq_rowLens`,
+`YoungDiagram.getD_map_getD_of_map_length_eq_rowLens`).  Cutting the same count column by column,
 `YoungDiagram.card_filter_fst_lt_filter_snd_eq` counts the cells of the first `k` rows
 lying in a fixed column; summing that count over the columns gives the counting core
 `YoungDiagram.card_filter_le_sum_take_rowLens`, which bounds the elements of row less than `k` in
@@ -150,6 +153,36 @@ theorem lt_length_of_map_length_eq_rowLens {α : Type*} {μ : YoungDiagram}
     {rows : List (List α)} (h : rows.map List.length = μ.rowLens) {i j : ℕ} (hij : (i, j) ∈ μ) :
     i < rows.length := by
   simpa [← List.length_map (f := List.length), h] using lt_colLen_zero_of_mem hij
+
+/-- In a list of lists whose lengths are the row lengths of `μ`, the list at index `i` has the
+length of row `i` of `μ`. -/
+theorem length_getElem_of_map_length_eq_rowLens {α : Type*} {μ : YoungDiagram}
+    {rows : List (List α)} (h : rows.map List.length = μ.rowLens) {i : ℕ}
+    (hi : i < rows.length) : rows[i].length = μ.rowLen i := by
+  rw [← List.getD_eq_getElem _ [] hi]
+  exact length_getD_of_map_length_eq_rowLens h i
+
+/-- In a list of lists whose lengths are the row lengths of `μ`, the list for the row of a cell
+of `μ` is long enough to hold it. -/
+theorem lt_length_getElem_of_map_length_eq_rowLens {α : Type*} {μ : YoungDiagram}
+    {rows : List (List α)} (h : rows.map List.length = μ.rowLens) {i j : ℕ} (hij : (i, j) ∈ μ) :
+    j < (rows[i]'(lt_length_of_map_length_eq_rowLens h hij)).length := by
+  rw [length_getElem_of_map_length_eq_rowLens h]
+  exact mem_iff_lt_rowLen.mp hij
+
+/-- In a list of lists whose lengths are the row lengths of `μ`, mapping `f` over the list at
+index `i` and reading off position `j`, for a cell `(i, j)` of `μ`, gives `f` of the `j`-th entry
+of that list, whatever the default value. -/
+theorem getD_map_getD_of_map_length_eq_rowLens {α β : Type*} {μ : YoungDiagram}
+    {rows : List (List α)} (h : rows.map List.length = μ.rowLens) (f : α → β) (d : β) {i j : ℕ}
+    (hij : (i, j) ∈ μ) :
+    ((rows.getD i []).map f).getD j d =
+      f ((rows.getD i [])[j]'(by
+        rw [length_getD_of_map_length_eq_rowLens h]
+        exact mem_iff_lt_rowLen.mp hij)) := by
+  rw [List.getD_eq_getElem _ _ (by
+    rw [List.length_map, length_getD_of_map_length_eq_rowLens h]
+    exact mem_iff_lt_rowLen.mp hij), List.getElem_map]
 
 /-- Merge-sorting the row lengths of a Young diagram recovers them: they are already
 decreasing. This is stated for `List.mergeSort` in the shape `simp` produces from
