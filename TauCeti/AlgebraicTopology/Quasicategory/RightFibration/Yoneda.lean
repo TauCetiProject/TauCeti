@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Eval
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model
+import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 
 /-!
@@ -43,36 +44,32 @@ variable {E S K : SSet.{u}} {p : E ⟶ S} {s : S _⦋0⦌}
 
 namespace ihomOver
 
+/-- Restriction along any right anodyne extension is a trivial Kan fibration on
+relative maps into a right fibration (Kerodon Proposition 4.2.5.4). -/
+theorem rlp_pre_of_rightAnodyneExtensions {L : SSet.{u}} (p : E ⟶ S) [RightFibration p]
+    (f : K ⟶ S) (i : L ⟶ K) (hi : rightAnodyneExtensions i) :
+    (monomorphisms SSet.{u}).rlp (pre (p := p) (f := f) i) := by
+  let sq := Functor.PullbackObjObj.ofHasPullback internalHom i p
+  refine (monomorphisms SSet.{u}).rlp.of_isPullback (isPullback_pre sq) ?_
+  intro A B j (_ : Mono j)
+  let t := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i j
+  exact (internalHomAdjunction₂.hasLiftingProperty_iff t sq).mp
+    ((rightAnodyneExtensions_pushoutObjObjι' t hi).hasLiftingProperty p)
+
 /-- If the vertex inclusion of `x` in `K` is right anodyne and `p` is a right fibration,
 evaluation at `x` is a trivial Kan fibration (Kerodon Proposition 4.2.5.4, vertex case). -/
 theorem rlp_evalAt_of_rightAnodyneExtensions (p : E ⟶ S) [RightFibration p] (f : K ⟶ S)
     (x : K _⦋0⦌) (hx : f.app _ x = s) (h : rightAnodyneExtensions (yonedaEquiv.symm x)) :
     (monomorphisms SSet.{u}).rlp (evalAt p f x hx) := by
-  intro A B j (_ : Mono j)
-  refine ⟨fun {a b} sq ↦ ?_⟩
-  let t := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) (yonedaEquiv.symm x) j
-  have := (rightAnodyneExtensions_pushoutObjObjι' t h).hasLiftingProperty p
-  let g : t.pt ⟶ E := t.isPushout.desc (homEquiv a).val (snd _ _ ≫ b ≫ (fiber p s).ι) (by
-    simp only [curriedTensor_map_app, curriedTensor_obj_map, homEquiv_apply_coe,
-      yonedaEquiv_symm_whiskerRight_uncurry, Category.assoc, whiskerLeft_snd_assoc,
-      ← evalAt_ι x hx, sq.w_assoc])
-  have sq' : CommSq g t.ι p (fst K B ≫ f) := by
-    refine ⟨t.hom_ext ?_ ?_⟩
-    · simp [g, (homEquiv a).property]
-    · simp [g, yonedaEquiv_symm_zero, hx]
-  refine ⟨⟨{ l := homEquiv.symm ⟨sq'.lift, sq'.fac_right⟩,
-              fac_left := homEquiv.injective (Subtype.ext ?_),
-              fac_right := ?_ }⟩⟩
-  · have e : K ◁ j = t.inl ≫ t.ι := t.inl_ι.symm
-    rw [homEquiv_comp_coe, Equiv.apply_symm_apply, e, Category.assoc, sq'.fac_left]
-    exact t.isPushout.inl_desc _ _ _
-  · have e : yonedaEquiv.symm x ▷ B = t.inr ≫ t.ι := t.inr_ι.symm
-    rw [← cancel_mono (fiber p s).ι, Category.assoc, comp_evalAt_ι, Equiv.apply_symm_apply]
-    have h' : lift (const x) (𝟙 B) =
-        lift (stdSimplex.isTerminalObj₀.from B) (𝟙 B) ≫ yonedaEquiv.symm x ▷ B := by
-      rw [lift_whiskerRight, yonedaEquiv_symm_zero, comp_const]
-    rw [h', e, Category.assoc, Category.assoc, sq'.fac_left]
-    simp [g]
+  let i := yonedaEquiv.symm x
+  let v : (Δ[0] : SSet.{u}) _⦋0⦌ := yonedaEquiv (𝟙 Δ[0])
+  have hv : i.app _ v = x := by
+    rw [← yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply]
+  have hi := isIso_evalAt_of_isTerminal (s := s) p (i ≫ f) v
+    (by rw [NatTrans.comp_app_apply, hv, hx]) stdSimplex.isTerminalObj₀
+  rw [← pre_evalAt i v hv hx]
+  exact (monomorphisms SSet.{u}).rlp.comp_mem _ _
+    (rlp_pre_of_rightAnodyneExtensions p f i h) (rlp_of_isIso _ _)
 
 /-- **The right-fibration Yoneda lemma.** Evaluation on the identity of `s` is a
 trivial Kan fibration from the maps over `S` out of the slice to the fibre over `s`
