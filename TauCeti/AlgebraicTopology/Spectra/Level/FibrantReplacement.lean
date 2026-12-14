@@ -56,14 +56,9 @@ noncomputable def levelFibrantReplacement :
 
 /-- The terminal map of a functorial level fibrant replacement is a level fibration. -/
 lemma levelFibrations_terminal_from_levelFibrantReplacement (X : SymmetricSpectrum) :
-    levelFibrations (terminal.from (levelFibrantReplacement.Z.obj X)) :=
-  levelFibrations_terminal_from_Z (E := X) (W := levelFibrations.llp)
-    { Z := levelFibrantReplacement.Z.obj X
-      i := levelFibrantReplacement.i.app X
-      p := levelFibrantReplacement.p.app X
-      hi := levelFibrantReplacement.hi X
-      hp := levelFibrantReplacement.hp X
-      fac := terminalIsTerminal.hom_ext _ _ }
+    levelFibrations (terminal.from (levelFibrantReplacement.Z.obj X)) := by
+  rw [terminalIsTerminal.hom_ext (terminal.from _) (levelFibrantReplacement.p.app X)]
+  exact levelFibrantReplacement.hp X
 
 /-- The levels of a level fibrant replacement are Kan complexes. -/
 instance kanComplex_levelFibrantReplacement (X : SymmetricSpectrum) (n : ℕ) :
@@ -120,10 +115,14 @@ theorem isWeakHomotopyEquivalence_mappingSpace_map
       infer_instance)
   have ht := h F hF (D.p ≫ prod.snd) (levelFibrations.comp_mem _ _ D.hp
     (levelFibrations.of_isPullback sq hE)) (by rwa [hy])
-  rw [← hy, Functor.map_comp, Under.comp_right]
+  rw [← hy]
+  simp only [Functor.map_comp, Under.comp_right] at ht ⊢
   refine (SSet.isWeakHomotopyEquivalence_section_comp_iff (s := ((mappingSpace X).map
     (D.p ≫ prod.fst)).right) _ _ ?_).2 ht
-  rw [← Under.comp_right, ← Functor.map_comp, hx, CategoryTheory.Functor.map_id, Under.id_right]
+  have section_eq := congrArg (mappingSpace X).map hx
+  rw [CategoryTheory.Functor.map_id] at section_eq
+  simpa only [Functor.map_comp, Under.comp_right, Under.id_right] using
+    congrArg Under.Hom.right section_eq
 
 /-- For any map between projectively cofibrant spectra, its mapping-space test is invariant
 under levelwise simplicial weak homotopy equivalences between level fibrant targets. -/
@@ -140,9 +139,12 @@ theorem weakEquivalence_mappingSpaceBifunctor_map_app_iff
     exact weakEquivalence_of_isWeakHomotopyEquivalence ((mappingSpace A).map f).right
   have := h X hX
   have := h Y hY
+  -- Both vertical maps of the naturality square are weak equivalences.
+  have square := congrArg Under.Hom.right ((mappingSpaceBifunctor.map g.op).naturality f)
+  simp only [Under.comp_right] at square
   rw [← weakEquivalence_postcomp_iff _
       ((mappingSpaceBifunctor.obj (Opposite.op X)).map f).right,
-    ← Under.comp_right, ← NatTrans.naturality, Under.comp_right, weakEquivalence_precomp_iff]
+    ← square, weakEquivalence_precomp_iff]
 
 /-- The Ω-spectrum condition is invariant under levelwise simplicial weak homotopy
 equivalences between level fibrant spectra. -/
@@ -176,7 +178,10 @@ theorem isOmegaSpectrum_mapFactorizationData_Z_iff
   have := hf n
   have : SSet.IsWeakHomotopyEquivalence (((evaluation n).map D.i).right ≫
       ((evaluation n).map sq.lift).right) := by
-    rw [← Under.comp_right, ← Functor.map_comp, sq.fac_left, Functor.map_comp, Under.comp_right]
+    have fac : ((evaluation n).map D.i).right ≫ ((evaluation n).map sq.lift).right =
+        ((evaluation n).map f).right ≫ ((evaluation n).map D'.i).right :=
+      ((CommSq.mk sq.fac_left).map (evaluation n ⋙ PointedSSet.forgetBasepoint)).w
+    rw [fac]
     infer_instance
   exact SSet.IsWeakHomotopyEquivalence.of_precomp ((evaluation n).map D.i).right _
 

@@ -464,7 +464,7 @@ theorem retracts_freeCells_le_levelwise_llp {T W : MorphismProperty SSet.{0}}
       rw [he]
       exact addBasepoint_map_right_mem W.llp (hT _ hi)
     exact SymmetricSequence.llp_whiskerLeft_level (W := P) SymmetricSequence.sphere hW
-      (llp_symmetricSequence_free_map_level hP n) m
+      (SymmetricSequence.llp_free_map_level hP n) m
   have hfm : P.llp ((evaluation m).map f) := h _ hf
   rw [he] at hfm
   exact hfm
