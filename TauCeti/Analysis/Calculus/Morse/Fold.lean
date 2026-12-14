@@ -11,7 +11,10 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Calculus.Morse.CriticalPointContinuation
 import TauCeti.Analysis.Calculus.Morse.LocalNormalForm
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -39,8 +42,9 @@ The implicit function theorem gives the critical time `g y` of `h (·, y)` near 
 (`TauCeti.exists_vertical_critical_section_of_contDiffOn`). The shifted family
 `k (y, s) = h (s + g y, y)` is then critical along its zero section, and the parametric Morse lemma
 (`TauCeti.exists_parametric_morse_chart_of_contDiffOn`) gives a fibred chart
-`(y, s) ↦ (y, θ (y, s))` in which `k (y, s) = k (y, 0) - c y * θ (y, s) ^ 2`, with `c > 0`. With
-`a y = k (y, 0) = h (g y, y)` and the inverse `χ (y, ·)` of `θ (y, ·)`, oriented to be increasing,
+`(y, s) ↦ (y, θ (y, s))` in which `k (y, s) = k (y, 0) - c y * θ (y, s) ^ 2`, with `c > 0`. The
+chart has derivative the identity at `(y₀, 0)` (`TauCeti.hasFDerivAt_parametricMorseCoord`), so
+the inverse `χ (y, ·)` of `θ (y, ·)` is increasing near `0`. With `a y = k (y, 0) = h (g y, y)`,
 the roots are `Q (±√(a y), y)` for `Q (r, y) = g y + χ (y, r / √(c y))`.
 
 ## Main results
@@ -64,28 +68,46 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
+/-- The second derivative of a function of one real variable is invertible when its second
+derivative is nonzero. -/
+private theorem isInvertible_fderiv_fderiv_of_deriv_deriv_ne_zero {φ : ℝ → ℝ} {t : ℝ}
+    (h : deriv (deriv φ) t ≠ 0) : (fderiv ℝ (fderiv ℝ φ) t).IsInvertible := by
+  rwa [isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero, iteratedDeriv_succ,
+    iteratedDeriv_one]
+
 /-- The parametric Morse lemma for a family `k (y, s)` of functions of one real variable, critical
 along the zero section and with a nondegenerate maximum at `(y₀, 0)`: in a fibred chart
 `ψ (y, s) = (y, θ (y, s))`, `k (y, s) = k (y, 0) - c y * θ (y, s) ^ 2` with `c` smooth near `y₀`
-and `c y₀ > 0`. -/
+and `c y₀ > 0`. The inverse chart has derivative the identity at `(y₀, 0)`. -/
 private theorem exists_morse_chart_sub_mul_sq {k : E × ℝ → ℝ} {y₀ : E} {N : Set (E × ℝ)}
     (hN : N ∈ 𝓝 (y₀, 0)) (hk : ContDiffOn ℝ ∞ k N)
     (hcrit : ∀ᶠ y in 𝓝 y₀, deriv (fun s ↦ k (y, s)) 0 = 0)
     (h2 : deriv (deriv fun s ↦ k (y₀, s)) 0 < 0) :
     ∃ (ψ : OpenPartialHomeomorph (E × ℝ) (E × ℝ)) (c : E → ℝ) (U : Set E),
       (y₀, 0) ∈ ψ.source ∧ ψ (y₀, 0) = (y₀, 0) ∧ (∀ z, (ψ z).1 = z.1) ∧
-      (∀ z ∈ ψ.target, (ψ.symm z).1 = z.1) ∧
-      ContDiffOn ℝ ∞ ψ ψ.source ∧ ContDiffOn ℝ ∞ ψ.symm ψ.target ∧
+      (∀ z ∈ ψ.target, (ψ.symm z).1 = z.1) ∧ ContDiffOn ℝ ∞ ψ.symm ψ.target ∧
+      HasFDerivAt ψ.symm (ContinuousLinearMap.id ℝ (E × ℝ)) (y₀, 0) ∧
       IsOpen U ∧ y₀ ∈ U ∧ ContDiffOn ℝ ∞ c U ∧ 0 < c y₀ ∧
       ∀ z ∈ ψ.source, k z = k (z.1, 0) - c z.1 * (ψ z).2 ^ 2 := by
-  have hcrit' : ∀ᶠ y in 𝓝 y₀, fderiv ℝ (fun s ↦ k (y, s)) 0 = 0 :=
-    hcrit.mono fun y hy ↦ by rw [← toSpanSingleton_deriv, hy]; simp
-  have hH : (fderiv ℝ (fderiv ℝ fun s ↦ k (y₀, s)) 0).IsInvertible := by
-    rw [isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero, iteratedDeriv_succ,
-      iteratedDeriv_one]
-    exact h2.ne
-  obtain ⟨ψ, U, V, hU, -, hy₀U, h0V, hsource, hUVN, -, hψ1, hψ0, hψsymm1, hψ, hψsymm, hform⟩ :=
-    exists_parametric_morse_chart_of_contDiffOn (n := ⊤) hN hk hcrit' hH (by simp)
+  have hH := isInvertible_fderiv_fderiv_of_deriv_deriv_ne_zero h2.ne
+  obtain ⟨ψ, U, V, hU, -, hy₀U, h0V, hsource, hUVN, hψeq, hψ1, hψ0, hψsymm1, -, hψsymm, hform⟩ :=
+    exists_parametric_morse_chart_of_contDiffOn (n := ⊤) hN hk
+      (hcrit.mono fun y hy ↦ fderiv_eq_zero_iff_deriv_eq_zero.2 hy) hH (by simp)
+  have h0s : ((y₀, 0) : E × ℝ) ∈ ψ.source := hsource ▸ ⟨hy₀U, h0V⟩
+  -- `ψ` is `(y, s) ↦ (y, parametricMorseCoord k (y, s))`, whose derivative at `(y₀, 0)` is the
+  -- identity, computed on a globally smooth `G` with the same germ as `k`.
+  obtain ⟨G, hG, -, hGk⟩ := hk.exists_contDiff_eventuallyEq_of_finiteDimensional (n := ⊤) hN
+  have hslice : (fun s ↦ G (y₀, s)) =ᶠ[𝓝 0] fun s ↦ k (y₀, s) :=
+    hGk.comp_tendsto ((continuous_const.prodMk continuous_id).tendsto' 0 (y₀, 0) rfl)
+  have hHG : (fderiv ℝ (fderiv ℝ fun s ↦ G (y₀, s)) 0).IsInvertible := by
+    rwa [hslice.fderiv.fderiv_eq]
+  have hψd : HasFDerivAt ψ ((ContinuousLinearEquiv.refl ℝ (E × ℝ)) : E × ℝ →L[ℝ] E × ℝ)
+      (ψ.symm (y₀, 0)) := by
+    rw [← hψ0 y₀, ψ.left_inv h0s, ContinuousLinearEquiv.coe_refl,
+      ← ContinuousLinearMap.fst_prod_snd]
+    exact (hasFDerivAt_fst.prodMk ((hasFDerivAt_parametricMorseCoord (hG.of_le (by simp)) hHG)
+      |>.congr_of_eventuallyEq hGk.symm.parametricMorseCoord)).congr_of_eventuallyEq
+      (eventually_of_mem (ψ.open_source.mem_nhds h0s) hψeq)
   -- `c y` is minus half the second derivative of `k (y, ·)` at `0`.
   set c : E → ℝ := fun y ↦ -fderiv ℝ (fderiv ℝ fun s ↦ k (y, s)) 0 1 1 / 2 with hc_def
   have hUV : IsOpen (U ×ˢ V) := hsource ▸ ψ.open_source
@@ -94,8 +116,8 @@ private theorem exists_morse_chart_sub_mul_sq {k : E × ℝ → ℝ} {y₀ : E} 
       hk.contDiffAt (mem_of_superset (hUV.mem_nhds ⟨hy, h0V⟩) hUVN)
     exact ((((contDiffAt_fderiv_fderiv_slice_right (n := ∞) hky).clm_apply
       contDiffAt_const).clm_apply contDiffAt_const).neg.div_const 2).contDiffWithinAt
-  refine ⟨ψ, c, U, hsource ▸ ⟨hy₀U, h0V⟩, hψ0 y₀, hψ1, hψsymm1, hψ, hψsymm, hU, hy₀U, hcU, ?_,
-    fun z hz ↦ ?_⟩
+  refine ⟨ψ, c, U, h0s, hψ0 y₀, hψ1, hψsymm1, hψsymm, ?_, hU, hy₀U, hcU, ?_, fun z hz ↦ ?_⟩
+  · simpa using ψ.hasFDerivAt_symm (hψ0 y₀ ▸ ψ.map_source h0s) hψd
   · simp only [hc_def, fderiv_fderiv_apply_one_one]
     linarith
   · rw [hform z hz, fderiv_fderiv_apply_eq_smul_iteratedDeriv, hc_def]
@@ -103,65 +125,24 @@ private theorem exists_morse_chart_sub_mul_sq {k : E × ℝ → ℝ} {y₀ : E} 
     ring
 
 omit [FiniteDimensional ℝ E] in
-/-- The fibre derivative of the inverse of a fibred chart `ψ` fixing `(y₀, 0)` is nonzero there. -/
-private theorem fderiv_symm_apply_snd_ne_zero {ψ : OpenPartialHomeomorph (E × ℝ) (E × ℝ)} {y₀ : E}
-    (h0s : (y₀, 0) ∈ ψ.source) (hψ0 : ψ (y₀, 0) = (y₀, 0))
-    (hψsymm1 : ∀ z ∈ ψ.target, (ψ.symm z).1 = z.1) (hψ : ContDiffOn ℝ ∞ ψ ψ.source)
-    (hψsymm : ContDiffOn ℝ ∞ ψ.symm ψ.target) :
-    (fderiv ℝ ψ.symm (y₀, 0) (0, 1)).2 ≠ 0 := by
-  have h0t : ((y₀, 0) : E × ℝ) ∈ ψ.target := hψ0 ▸ ψ.map_source h0s
-  have hs0 : ψ.symm (y₀, 0) = (y₀, 0) := by simpa [hψ0] using ψ.left_inv h0s
-  -- The fibre maps `θ = (ψ (y₀, ·)).2` and `φ = (ψ.symm (y₀, ·)).2` are inverse near `0`.
-  have hφ := hasDerivAt_snd_slice_right
-    ((hψsymm.contDiffAt (ψ.open_target.mem_nhds h0t)).differentiableAt (by simp))
-  have hθ : HasDerivAt (fun t ↦ (ψ (y₀, t)).2) (fderiv ℝ ψ (y₀, 0) (0, 1)).2
-      (ψ.symm (y₀, 0)).2 := by
-    rw [hs0]
-    exact hasDerivAt_snd_slice_right
-      ((hψ.contDiffAt (ψ.open_source.mem_nhds h0s)).differentiableAt (by simp))
-  have hid : ((fun t ↦ (ψ (y₀, t)).2) ∘ fun t ↦ (ψ.symm (y₀, t)).2) =ᶠ[𝓝 0] id := by
-    filter_upwards [(continuous_const.prodMk continuous_id).continuousAt.preimage_mem_nhds
-      (ψ.open_target.mem_nhds h0t)] with t (ht : ((y₀, t) : E × ℝ) ∈ ψ.target)
-    have hpair : ((y₀, (ψ.symm (y₀, t)).2) : E × ℝ) = ψ.symm (y₀, t) :=
-      Prod.ext (hψsymm1 _ ht).symm rfl
-    rw [Function.comp_apply, hpair, ψ.right_inv ht, id]
-  have h1 := (hθ.comp 0 hφ).unique ((hasDerivAt_id 0).congr_of_eventuallyEq hid)
-  intro h
-  rw [h, mul_zero] at h1
-  exact zero_ne_one h1
-
-omit [FiniteDimensional ℝ E] in
-/-- An orientation of the inverse of a fibred chart `ψ` fixing `(y₀, 0)`: a sign `σ = ±1` and a
-product neighbourhood `U × (-δ, δ)` of `(y₀, 0)` on which `u ↦ (ψ.symm (y, σ u)).2` is defined and
-has positive derivative. -/
-private theorem exists_sign_mul_fderiv_symm_pos {ψ : OpenPartialHomeomorph (E × ℝ) (E × ℝ)}
-    {y₀ : E} (h0s : (y₀, 0) ∈ ψ.source) (hψ0 : ψ (y₀, 0) = (y₀, 0))
-    (hψsymm1 : ∀ z ∈ ψ.target, (ψ.symm z).1 = z.1) (hψ : ContDiffOn ℝ ∞ ψ ψ.source)
-    (hψsymm : ContDiffOn ℝ ∞ ψ.symm ψ.target) :
-    ∃ (σ δ : ℝ) (U : Set E), |σ| = 1 ∧ 0 < δ ∧ IsOpen U ∧ y₀ ∈ U ∧
-      ∀ y ∈ U, ∀ u ∈ Ioo (-δ) δ, ((y, σ * u) : E × ℝ) ∈ ψ.target ∧
-        0 < σ * (fderiv ℝ ψ.symm (y, σ * u) (0, 1)).2 := by
-  set D : E × ℝ → ℝ := fun z ↦ (fderiv ℝ ψ.symm z (0, 1)).2
-  set σ : ℝ := if 0 < D (y₀, 0) then 1 else -1 with hσ
-  have hσD : 0 < σ * D (y₀, 0) := by
-    rw [hσ]
-    split_ifs with h
-    · simpa using h
-    · simpa using lt_of_le_of_ne (not_lt.1 h)
-        (fderiv_symm_apply_snd_ne_zero h0s hψ0 hψsymm1 hψ hψsymm)
-  have hσabs : |σ| = 1 := by rw [hσ]; split_ifs <;> norm_num
-  have hDc : ContinuousOn (fun z ↦ σ * D z) ψ.target :=
-    continuousOn_const.mul (continuous_snd.comp_continuousOn
+/-- The inverse of a fibred chart `ψ` whose derivative at `(y₀, 0)` is the identity is defined on
+a product neighbourhood `U × (-δ, δ)` of `(y₀, 0)` and has positive fibre derivative there. -/
+private theorem exists_fderiv_symm_apply_snd_pos {ψ : OpenPartialHomeomorph (E × ℝ) (E × ℝ)}
+    {y₀ : E} (h0t : (y₀, 0) ∈ ψ.target) (hψsymm : ContDiffOn ℝ ∞ ψ.symm ψ.target)
+    (hd : HasFDerivAt ψ.symm (ContinuousLinearMap.id ℝ (E × ℝ)) (y₀, 0)) :
+    ∃ (δ : ℝ) (U : Set E), 0 < δ ∧ IsOpen U ∧ y₀ ∈ U ∧
+      ∀ y ∈ U, ∀ u ∈ Ioo (-δ) δ, ((y, u) : E × ℝ) ∈ ψ.target ∧
+        0 < (fderiv ℝ ψ.symm (y, u) (0, 1)).2 := by
+  have hDc : ContinuousOn (fun z ↦ (fderiv ℝ ψ.symm z (0, 1)).2) ψ.target :=
+    continuous_snd.comp_continuousOn
       ((hψsymm.continuousOn_fderiv_of_isOpen ψ.open_target (by simp)).clm_apply
-        continuousOn_const))
+        continuousOn_const)
   obtain ⟨U, V, hU, hy₀U, hV, h0V, hUV⟩ := mem_nhds_prod_iff'.mp
     ((hDc.isOpen_inter_preimage ψ.open_target isOpen_Ioi).mem_nhds
-      ⟨hψ0 ▸ ψ.map_source h0s, hσD⟩)
+      ⟨h0t, show (0 : ℝ) < (fderiv ℝ ψ.symm (y₀, 0) (0, 1)).2 by simp [hd.fderiv]⟩)
   obtain ⟨δ, hδ, hδV⟩ := Metric.isOpen_iff.mp hV 0 h0V
   have hIoo : Ioo (-δ) δ ⊆ V := by simpa [Real.ball_eq_Ioo] using hδV
-  refine ⟨σ, δ, U, hσabs, hδ, hU, hy₀U, fun y hy u hu ↦ hUV ⟨hy, hIoo ?_⟩⟩
-  rw [mem_Ioo, ← abs_lt] at hu ⊢
-  rwa [abs_mul, hσabs, one_mul]
+  exact ⟨δ, U, hδ, hU, hy₀U, fun y hy u hu ↦ hUV ⟨hy, hIoo hu⟩⟩
 
 /-- **The square normal form along a critical zero section.** A family `k (y, s)` of functions of
 one real variable, smooth near `(y₀, 0)`, critical along the zero section and with a nondegenerate
@@ -176,39 +157,27 @@ private theorem exists_sq_normal_form {k : E × ℝ → ℝ} {y₀ : E} {N : Set
       χ (y₀, 0) = 0 ∧ (∀ y ∈ Y, ∀ u ∈ Ioo (-δ) δ, 0 < deriv (fun u ↦ χ (y, u)) u) ∧
       (∀ y ∈ Y, ∀ u ∈ Ioo (-δ) δ, k (y, χ (y, u)) = k (y, 0) - c y * u ^ 2) ∧
       ∀ᶠ z in 𝓝 (y₀, 0), ∃ u ∈ Ioo (-δ) δ, χ (z.1, u) = z.2 := by
-  obtain ⟨ψ, c, U, h0s, hψ0, hψ1, hψsymm1, hψ, hψsymm, hU, hy₀U, hcU, hc0, hform⟩ :=
+  obtain ⟨ψ, c, U, h0s, hψ0, hψ1, hψsymm1, hψsymm, hd, hU, hy₀U, hcU, hc0, hform⟩ :=
     exists_morse_chart_sub_mul_sq hN hk hcrit h2
-  obtain ⟨σ, δ, U', hσabs, hδ, hU', hy₀U', hmem⟩ :=
-    exists_sign_mul_fderiv_symm_pos h0s hψ0 hψsymm1 hψ hψsymm
+  obtain ⟨δ, U', hδ, hU', hy₀U', hmem⟩ :=
+    exists_fderiv_symm_apply_snd_pos (hψ0 ▸ ψ.map_source h0s) hψsymm hd
   set Y := U' ∩ (U ∩ c ⁻¹' Ioi 0)
   have hY : IsOpen Y := hU'.inter (hcU.continuousOn.isOpen_inter_preimage hU isOpen_Ioi)
-  have hσσ : σ * σ = 1 := by rw [← abs_mul_abs_self, hσabs, one_mul]
-  refine ⟨fun z ↦ (ψ.symm (z.1, σ * z.2)).2, c, Y, δ, hY, ⟨hy₀U', hy₀U, hc0⟩, hδ,
+  refine ⟨fun z ↦ (ψ.symm z).2, c, Y, δ, hY, ⟨hy₀U', hy₀U, hc0⟩, hδ,
     hcU.mono fun y hy ↦ hy.2.1, fun y hy ↦ hy.2.2, ?_, ?_, fun y hy u hu ↦ ?_,
     fun y hy u hu ↦ ?_, ?_⟩
-  · exact contDiff_snd.comp_contDiffOn (hψsymm.comp
-      (contDiffOn_fst.prodMk (contDiffOn_const.mul contDiffOn_snd))
-      fun z hz ↦ (hmem z.1 hz.1.1 z.2 hz.2).1)
+  · exact contDiff_snd.comp_contDiffOn
+      (hψsymm.mono fun z hz ↦ (hmem z.1 hz.1.1 z.2 hz.2).1)
   · simpa [hψ0] using congrArg Prod.snd (ψ.left_inv h0s)
-  · -- The derivative is `σ` times the fibre derivative of `ψ.symm` at `(y, σ u)`, positive by
-    -- the choice of `σ`.
-    have hd := (hasDerivAt_snd_slice_right ((hψsymm.contDiffAt
-      (ψ.open_target.mem_nhds (hmem y hy.1 u hu).1)).differentiableAt (by simp))).comp u
-      ((hasDerivAt_id u).const_mul σ)
-    have hd' : HasDerivAt (fun u ↦ (ψ.symm (y, σ * u)).2)
-        ((fderiv ℝ ψ.symm (y, σ * u) (0, 1)).2 * σ) u := by
-      simpa [Function.comp_def] using hd
-    beta_reduce
-    rw [hd'.deriv, mul_comm]
+  · rw [(hasDerivAt_snd_slice_right ((hψsymm.contDiffAt
+      (ψ.open_target.mem_nhds (hmem y hy.1 u hu).1)).differentiableAt (by simp))).deriv]
     exact (hmem y hy.1 u hu).2
   · have hw := (hmem y hy.1 u hu).1
-    have hpair : ((y, (ψ.symm (y, σ * u)).2) : E × ℝ) = ψ.symm (y, σ * u) :=
+    have hpair : ((y, (ψ.symm (y, u)).2) : E × ℝ) = ψ.symm (y, u) :=
       Prod.ext (hψsymm1 _ hw).symm rfl
     beta_reduce
-    rw [hpair, hform _ (ψ.map_target hw), ψ.right_inv hw, hψsymm1 _ hw, mul_pow,
-      ← sq_abs σ, hσabs]
-    ring
-  · -- Near `(y₀, 0)`, `u = σ θ` recovers the point from its chart image.
+    rw [hpair, hform _ (ψ.map_target hw), ψ.right_inv hw, hψsymm1 _ hw]
+  · -- Near `(y₀, 0)`, `u = θ` recovers the point from its chart image.
     have hθ : ContinuousAt (fun z ↦ (ψ z).2) (y₀, 0) :=
       continuous_snd.continuousAt.comp (ψ.continuousAt h0s)
     have hθ0 : Ioo (-δ) δ ∈ 𝓝 ((ψ (y₀, 0)).2) := by
@@ -216,11 +185,9 @@ private theorem exists_sq_normal_form {k : E × ℝ → ℝ} {y₀ : E} {N : Set
       exact Ioo_mem_nhds (by linarith) hδ
     filter_upwards [ψ.open_source.mem_nhds h0s, hθ.preimage_mem_nhds hθ0]
       with z hzs (hzθ : (ψ z).2 ∈ Ioo (-δ) δ)
-    refine ⟨σ * (ψ z).2, ?_, ?_⟩
-    · rw [mem_Ioo, ← abs_lt] at hzθ ⊢
-      rwa [abs_mul, hσabs, one_mul]
+    refine ⟨(ψ z).2, hzθ, ?_⟩
     have hpair : ((z.1, (ψ z).2) : E × ℝ) = ψ z := Prod.ext (hψ1 z).symm rfl
-    rw [← mul_assoc, hσσ, one_mul, hpair, ψ.left_inv hzs]
+    rw [hpair, ψ.left_inv hzs]
 
 /-- The sign of `a - c u²`, for `c > 0`, read through a strictly increasing `φ`: it is nonnegative
 exactly when `a ≥ 0` and `φ u` lies between `φ (-(√a / √c))` and `φ (√a / √c)`. -/
@@ -273,13 +240,10 @@ private theorem exists_fold_data {h : ℝ × E → ℝ} {y₀ : E} {W : Set (ℝ
     (continuous_snd.prodMk continuous_fst).continuousAt.preimage_mem_nhds hW
   have hf : ContDiffOn ℝ ∞ (fun z : E × ℝ ↦ h (z.2, z.1)) W' :=
     hh.comp (contDiff_snd.prodMk contDiff_fst).contDiffOn (mapsTo_preimage _ _)
-  have hH : (fderiv ℝ (fderiv ℝ fun t ↦ h (t, y₀)) 0).IsInvertible := by
-    rw [isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero, iteratedDeriv_succ,
-      iteratedDeriv_one]
-    exact h2.ne
   obtain ⟨g, U, hU, hy₀U, hg0, hg, hgW, hgcrit, -⟩ :=
     exists_vertical_critical_section_of_contDiffOn (n := ∞) hW' hf
-      (by rw [← toSpanSingleton_deriv, h1]; simp) hH (by simp)
+      (fderiv_eq_zero_iff_deriv_eq_zero.2 h1)
+      (isInvertible_fderiv_fderiv_of_deriv_deriv_ne_zero h2.ne) (by simp)
   have hgc : ContinuousAt g y₀ := hg.continuousOn.continuousAt (hU.mem_nhds hy₀U)
   -- The family `k (y, s) = h (s + g y, y)`, critical along its zero section.
   set T : E × ℝ → E × ℝ := fun z ↦ (z.1, z.2 + g z.1)
@@ -294,8 +258,7 @@ private theorem exists_fold_data {h : ℝ × E → ℝ} {y₀ : E} {W : Set (ℝ
     filter_upwards [hU.mem_nhds hy₀U] with y hy
     have hshift := deriv_comp_add_const (fun t ↦ h (t, y)) (g y) 0
     rw [zero_add] at hshift
-    rw [hshift, ← fderiv_apply_one_eq_deriv, hgcrit y hy]
-    rfl
+    exact hshift.trans (fderiv_eq_zero_iff_deriv_eq_zero.1 (hgcrit y hy))
   obtain ⟨χ, c, Y, δ, hY, hy₀Y, hδ, hc, hcpos, hχ, hχ0, hχ', hform, hsurj⟩ :=
     exists_sq_normal_form (k := fun z ↦ h (z.2 + g z.1, z.1)) hN
       (hf.comp (hT.mono inter_subset_left) fun z hz ↦ hz.2) hkcrit (by simpa [hg0] using h2)
