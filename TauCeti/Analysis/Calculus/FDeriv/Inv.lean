@@ -17,7 +17,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
-import TauCeti.Analysis.Calculus.FDeriv.CompInv
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Adjugate
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.LinearAlgebra.Complex.Module
@@ -26,7 +26,7 @@ import TauCeti.LinearAlgebra.Complex.Module
 # Derivatives of inversion and maps precomposed with inversion
 
 Precomposition with inversion of a map out of a normed field is treated in
-`TauCeti.Analysis.Calculus.FDeriv.CompInv` (`TauCeti.fderiv_comp_inv_apply`,
+`TauCeti.Analysis.Calculus.FDeriv.Comp` (`TauCeti.fderiv_comp_inv_apply`,
 `TauCeti.norm_fderiv_comp_inv`), which this file imports.
 
 For an invertible finite matrix, inversion has differential `H ↦ -(A⁻¹ * H * A⁻¹)`.

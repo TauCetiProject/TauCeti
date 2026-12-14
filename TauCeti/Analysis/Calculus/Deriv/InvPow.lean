@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import TauCeti.Analysis.Calculus.FDeriv.CompInv
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 
 /-!
 # Derivatives of inverse natural powers and of precomposition by inversion

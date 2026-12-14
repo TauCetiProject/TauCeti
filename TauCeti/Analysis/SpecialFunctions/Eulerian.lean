@@ -15,7 +15,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Topology.Algebra.GroupWithZero.Basic
+import TauCeti.Topology.Algebra.GroupWithZero
 
 /-!
 # Shifted Euler operator on `(1 - z)⁻¹` and nonpositive rational forms
@@ -128,12 +128,14 @@ theorem iterate_shiftedEulerOp_inv_one_sub (m : ℕ) (z c : ℂ) :
     induction m with
     | zero => simp
     | succ m ih =>
-      rw [Function.iterate_succ_apply', shiftedEulerOp_apply, deriv_zero_of_not_differentiableAt
-        (mt DifferentiableAt.continuousAt
-          (not_continuousAt_of_tendsto_mul_nhdsNE (g := fun z : ℂ ↦ (1 - z) ^ (m + 1))
-            ((continuous_const.sub continuous_id).pow (m + 1)).continuousAt (by simp)
-            (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m))
-            (tendsto_one_sub_pow_mul_iterate_shiftedEulerOp_inv_one_sub_nhdsNE_one m c))), ih]
+      -- at the pole the `m`-th iterate is not continuous, so its derivative is `0`
+      have hnc : ¬ ContinuousAt ((shiftedEulerOp c)^[m] fun w : ℂ ↦ (1 - w)⁻¹) 1 :=
+        not_continuousAt_of_tendsto_mul_nhdsNE (g := fun z : ℂ ↦ (1 - z) ^ (m + 1))
+          ((continuous_const.sub continuous_id).pow (m + 1)).continuousAt (by simp)
+          (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m))
+          (tendsto_one_sub_pow_mul_iterate_shiftedEulerOp_inv_one_sub_nhdsNE_one m c)
+      rw [Function.iterate_succ_apply', shiftedEulerOp_apply,
+        deriv_zero_of_not_differentiableAt (mt DifferentiableAt.continuousAt hnc), ih]
       simp
   · exact iterate_shiftedEulerOp_inv_one_sub_of_ne_one m hz c
 

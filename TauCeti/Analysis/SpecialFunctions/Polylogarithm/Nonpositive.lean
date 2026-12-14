@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 public import TauCeti.RingTheory.Polynomial.Eulerian
 import Mathlib.Analysis.Calculus.Deriv.Add
 import TauCeti.Analysis.SpecialFunctions.Eulerian
-import TauCeti.Topology.Algebra.GroupWithZero.Basic
+import TauCeti.Topology.Algebra.GroupWithZero
 
 /-!
 # Rational formulas for nonpositive polylogarithms
