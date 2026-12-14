@@ -646,6 +646,12 @@ theorem endChart_inf_mem_thricePuncturedSphereReal_of_nonpos {x : ℝ} (hx : x �
     endChart inf (x, t) ∈ thricePuncturedSphereReal :=
   endChart_mem_thricePuncturedSphereReal (by simp; linarith)
 
+/-- The point `φ_∞(x, t)` of the output end lies on the circle of radius `R_∞(x)` about `0`. -/
+theorem norm_equivRealProdCLM_symm_endChart_inf_eq_endRadius (z : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm (endChart inf z)‖ = inf.endRadius z.1 := by
+  simpa [equivRealProdCLM_symm_endChart] using
+    norm_cylindricalEndLift_sub_endCenter inf (Complex.equivRealProdCLM.symm z)
+
 /-- The loop `t ↦ u(φ_q(x, t))` of a map `u` continuous on the pair of pants, along an input end
 `q` at a height `x ≥ 0`, is continuous. -/
 theorem continuous_apply_endChart_of_nonneg {X : Type*} [TopologicalSpace X] {u : ℝ × ℝ → X}
