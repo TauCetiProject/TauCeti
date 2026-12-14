@@ -43,8 +43,8 @@ generator at `Q` is `ValuationSubring.IsTameGeneratorAt` at the valuation subrin
 
 * `TauCeti.GaloisRep.IsAuxiliarySet.subset`, `TauCeti.GaloisRep.IsAuxiliarySet.anti_left`: an
   auxiliary set stays auxiliary when it shrinks or when `S` shrinks.
-* `TauCeti.GaloisRep.IsAuxiliarySet.insert`: adding a split place of prime norm, outside `S` and
-  not conjugate to the set, keeps a set auxiliary.
+* `TauCeti.GaloisRep.IsAuxiliarySet.insert`: adding a split place `v` of prime norm, with `v` and
+  `conj v` outside `S` and `conj v` outside the set, keeps a set auxiliary.
 * `TauCeti.GaloisRep.IsAuxiliarySet.conjPlace_ne`: the places of an auxiliary set are split.
 * `TauCeti.GaloisRep.IsAuxiliarySet.disjoint_image_conjPlace`: an auxiliary set is disjoint from
   its conjugate.
