@@ -38,7 +38,9 @@ functor `G` are the elements of `G(A)`
 (`CategoryTheory.Functor.CorepresentableBy.natTransEquiv`). Mathlib states this only for the
 standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts. In particular an
 endomorphism `g` of `A` induces the endomorphism of `Y` that precomposes with `g`
-(`CategoryTheory.Functor.CorepresentableBy.precompEndo`).
+(`CategoryTheory.Functor.CorepresentableBy.precompEndo`); this sends `𝟙 A` to `𝟙 Y` and reverses
+composition (`CategoryTheory.Functor.CorepresentableBy.precompEndo_id` and
+`CategoryTheory.Functor.CorepresentableBy.precompEndo_comp`).
 
 ## Main results
 
@@ -201,9 +203,22 @@ def precompEndo (g : A ⟶ A) : Y ⟶ Y :=
   (e.natTransEquiv Y).symm (e.homEquiv g)
 
 /-- `e.precompEndo g` precomposes with `g` the morphism that an element represents. -/
+@[simp]
 lemma precompEndo_app_apply (g : A ⟶ A) (c : C) (y : Y.obj c) :
     (e.precompEndo g).app c y = e.homEquiv (g ≫ e.homEquiv.symm y) :=
   (e.natTransEquiv_symm_apply_app Y _ y).trans (e.homEquiv_comp _ _).symm
+
+/-- Precomposition with the identity is the identity. -/
+@[simp]
+lemma precompEndo_id : e.precompEndo (𝟙 A) = 𝟙 Y := by
+  ext c y
+  simp
+
+/-- Precomposition with `g ≫ g'` first precomposes with `g'`, then with `g`. -/
+lemma precompEndo_comp (g g' : A ⟶ A) :
+    e.precompEndo (g ≫ g') = e.precompEndo g' ≫ e.precompEndo g := by
+  ext c y
+  simp
 
 /-- Compatibility of `coyoneda.map φ.op` with the canonical corepresentations of `coyoneda`. -/
 theorem coyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ : B ⟶ X)

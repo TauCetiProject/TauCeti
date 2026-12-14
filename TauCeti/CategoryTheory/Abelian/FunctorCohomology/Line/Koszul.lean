@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Algebra.Exact.Koszul
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Line
-import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
-import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
-import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
 /-!
