@@ -41,8 +41,9 @@ namespace TauCeti
 
 variable {X : Type*} {f g : X → EReal}
 
+-- Apply this before Set.ofPred.injEq turns the epigraphs into predicates.
 /-- An extended-real function is determined by its real epigraph. -/
-theorem real_epigraph_eq_iff :
+@[simp high] theorem real_epigraph_eq_iff :
     {p : X × ℝ | f p.1 ≤ p.2} = {p : X × ℝ | g p.1 ≤ p.2} ↔ f = g := by
   refine ⟨fun h ↦ funext fun x ↦ ?_, by rintro rfl; rfl⟩
   have he (r : ℝ) : f x ≤ r ↔ g x ≤ r := Set.ext_iff.mp h (x, r)
