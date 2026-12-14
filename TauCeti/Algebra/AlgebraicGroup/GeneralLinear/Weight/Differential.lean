@@ -32,6 +32,8 @@ weight vector of a rational representation is seen to be an eigenvector of `Eᵢ
   weight-torus cocharacter differential over any coefficient algebra.
 * `weightCocharacter_apply_X`: the coordinate morphism of the weight cocharacter
   `t ↦ diag(t ^ w a)` of `GL_N` on the generic matrix entries.
+* `cocharacter_diagonalTorusCoordinateMap`: a cocharacter of the diagonal torus, composed with
+  the inclusion of the torus in `GL_N`, is the weight cocharacter of its weights.
 * `tangentMatrix_derivationComp_weightCocharacter`: its differential, the diagonal matrix of the
   weights `w a` times the tangent parameter.
 -/
@@ -66,6 +68,20 @@ theorem weightCocharacter_apply_X (w : Fin N → ℤ) (a b : Fin N) :
     pointToGeneralLinear_apply, BialgHom.coe_toAlgHom, MultiplicativeGroup.pointsMulEquiv_apply,
     Matrix.GeneralLinearGroup.coe_diagonal_apply_apply, weightDiagonalUnits_apply] at h
   rw [h, ← laurentEval_T (R := R), laurentEval_laurentEvalEquiv_symm, AlgHom.id_apply]
+
+/-- **The cocharacters of the diagonal torus of `GL_N` are the weight cocharacters**: the
+cocharacter `ψ` of the diagonal torus, followed by the inclusion into `GL_N`, is
+`t ↦ diag(t ^ w a)`, where `w a` is the pairing of `ψ` with the `a`-th coordinate character. -/
+@[simp]
+theorem cocharacter_diagonalTorusCoordinateMap
+    (ψ : Multiplicative (ULift.{u} (Fin N) →₀ ℤ) →* Multiplicative ℤ) :
+    (diagonalTorusCoordinateMap (R := R) (N := N)).hom.cocharacter ψ =
+      weightCocharacter (R := R) fun a ↦
+        (ψ (Multiplicative.ofAdd (Finsupp.single (ULift.up a) 1))).toAdd := by
+  refine coordinateHopfAlgebra_bialgHom_ext R N fun a b ↦ ?_
+  rw [weightCocharacter_apply_X, ← BialgHom.cocharacter_id_comp, BialgHom.comp_apply,
+    diagonalTorusCoordinateMap_X]
+  split_ifs <;> simp only [BialgHom.cocharacter_id_single, LaurentPolynomial.T, map_zero]
 
 /-- **The differential of the weight cocharacter** `t ↦ diag(t ^ w a)` is the diagonal matrix of
 its weights, multiplied by the tangent parameter. -/

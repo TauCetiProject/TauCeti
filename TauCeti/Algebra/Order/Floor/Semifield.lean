@@ -403,8 +403,7 @@ theorem exists_le_eq_of_forall_lt_imp_eq_or_add_le {R : Type*} [Field R] [Linear
       push_cast
       linarith
   have hN : T - t 0 ≤ (N : R) * m := by
-    apply (div_le_iff₀ hm).mp
-    simpa only [N] using Nat.le_ceil ((T - t 0) / m)
+    simpa only [N] using le_ceil_div_mul (t := T - t 0) hm
   exact (hne N le_rfl) (le_antisymm (hbound N) (by linarith [hlower N le_rfl]))
 
 end TauCeti
