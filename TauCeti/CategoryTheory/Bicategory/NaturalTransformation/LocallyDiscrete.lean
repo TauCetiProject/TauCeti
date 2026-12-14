@@ -12,6 +12,8 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.Strict.Pseudofunctor
 public import TauCeti.CategoryTheory.Products.Basic
 
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Adjunction
+
 /-!
 # Pulling back pseudofunctors along naturally isomorphic functors
 
@@ -311,16 +313,13 @@ along `f`, with `1`-morphisms `pullbackCompHom` and `pullbackCompInv`. -/
     (fun φ ↦ rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor _)
   left_triangle := by
     apply Iso.ext
-    apply homCategory.ext
+    apply (left_triangle_iff_components _ _).mpr
     intro x
-    have key {X : B} :
-        (λ_ (𝟙 X)).inv ▷ 𝟙 X ≫ (α_ (𝟙 X) (𝟙 X) (𝟙 X)).hom ≫ 𝟙 X ◁ (λ_ (𝟙 X)).hom =
-          (λ_ (𝟙 X)).hom ≫ (ρ_ (𝟙 X)).inv := by
-      bicategory
-    simp only [leftZigzagIso_hom, leftZigzag_eq, Iso.trans_hom, Iso.symm_hom,
-      homCategory_comp_as_app, whiskerRight_as_app, associator_hom_as_app, whiskerLeft_as_app,
-      leftUnitor_hom_as_app, rightUnitor_inv_as_app]
-    exact key
+    -- The identity adjunction uses right unitors, while the pullback uses left unitors.
+    let X := F.obj ⟨g.obj (f.obj x.as)⟩
+    change leftZigzag (λ_ (𝟙 X)).inv (λ_ (𝟙 X)).hom = _
+    rw [unitors_inv_equal, unitors_equal]
+    exact (Bicategory.Adjunction.id X).left_triangle
 
 @[simp]
 lemma pullbackCompEquiv_hom (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' ⥤ᵖ B) :
