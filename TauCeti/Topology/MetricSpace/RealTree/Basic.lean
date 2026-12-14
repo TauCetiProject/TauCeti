@@ -225,6 +225,10 @@ private theorem eq_iso {a b : T} {f : Icc (0 : ℝ) (dist a b) → T} (hf : Isom
 private noncomputable def geod (a b : T) : ℝ → T :=
   IccExtend dist_nonneg (hT.iso a b)
 
+private theorem geod_eq_iso {a b : T} {s : ℝ} (hs : s ∈ Icc 0 (dist a b)) :
+    hT.geod a b s = hT.iso a b ⟨s, hs⟩ :=
+  IccExtend_of_mem _ _ hs
+
 private theorem geod_zero (a b : T) : hT.geod a b 0 = a :=
   (IccExtend_left _ _).trans (hT.iso_spec a b).2.1
 
@@ -233,7 +237,7 @@ private theorem geod_dist (a b : T) : hT.geod a b (dist a b) = b :=
 
 private theorem dist_geod {a b : T} {s t : ℝ} (hs : s ∈ Icc 0 (dist a b))
     (ht : t ∈ Icc 0 (dist a b)) : dist (hT.geod a b s) (hT.geod a b t) = |s - t| := by
-  rw [geod, IccExtend_of_mem _ _ hs, IccExtend_of_mem _ _ ht, (hT.iso_spec a b).1.dist_eq,
+  rw [hT.geod_eq_iso hs, hT.geod_eq_iso ht, (hT.iso_spec a b).1.dist_eq,
     Subtype.dist_eq, Real.dist_eq]
 
 private theorem dist_geod_left {a b : T} {s : ℝ} (hs : s ∈ Icc 0 (dist a b)) :
@@ -255,7 +259,7 @@ private theorem eqOn_geod {a b : T} {φ : ℝ → T} (h0 : φ 0 = a) (h1 : φ (d
       rw [hφ x x.property y y.property, Subtype.dist_eq, Real.dist_eq]
   have := hT.eq_iso hg h0 h1
   intro s hs
-  rw [geod, IccExtend_of_mem _ _ hs, ← this]
+  rw [hT.geod_eq_iso hs, ← this]
 
 /-- Concatenating the segments from `a` to `x` and from `x` to `b`, for `x` between `a` and
 `b`, gives the segment from `a` to `b`; in particular it passes through `x` at time `d(a, x)`. -/
@@ -321,20 +325,19 @@ theorem range_eq_treeSegment {a b : T} {f : Icc (0 : ℝ) (dist a b) → T} (hf 
   · rintro _ ⟨s, rfl⟩
     have h₁ := hT.dist_geod_left s.property
     have h₂ := hT.dist_geod_right s.property
-    rw [geod, IccExtend_of_mem _ _ s.property] at h₁ h₂
+    rw [hT.geod_eq_iso s.property] at h₁ h₂
     rw [mem_treeSegment, h₁, h₂]
     ring
   · have hmem : dist a x ∈ Icc 0 (dist a b) := ⟨dist_nonneg, dist_le_of_mem_treeSegment hx⟩
     exact ⟨⟨dist a x, hmem⟩, by
-      rw [← IccExtend_of_mem dist_nonneg (hT.iso a b) hmem]
-      exact hT.geod_dist_of_mem hx⟩
+      rw [← hT.geod_eq_iso hmem, hT.geod_dist_of_mem hx]⟩
 
 private theorem range_iso (a b : T) : range (hT.iso a b) = treeSegment a b :=
   hT.range_eq_treeSegment (hT.iso_spec a b).1 (hT.iso_spec a b).2.1 (hT.iso_spec a b).2.2
 
 private theorem geod_mem_treeSegment {a b : T} {s : ℝ} (hs : s ∈ Icc 0 (dist a b)) :
     hT.geod a b s ∈ treeSegment a b := by
-  rw [← hT.range_iso a b, geod, IccExtend_of_mem _ _ hs]
+  rw [← hT.range_iso a b, hT.geod_eq_iso hs]
   exact mem_range_self _
 
 /-- Two points `c, w` of `[[a, x]]` with `d(a, c) ≤ d(a, w)` satisfy `c ∈ [[a, w]]`: the segment
