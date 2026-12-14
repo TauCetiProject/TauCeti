@@ -275,6 +275,27 @@ lemma pullbackComp_inv_app_comp_pullback_map_pullbackCongr_hom_app (f : X ⟶ Y)
   subst p
   simp [pullbackCongr]
 
+/-- The composition isomorphism of pullback is compatible with replacing the second morphism by
+an equal one, in the direction from `f^* a^* M` to `(f ≫ b)^* M`. -/
+@[reassoc]
+lemma pullback_map_pullbackCongr_hom_app_comp_pullbackComp_hom_app (f : X ⟶ Y) {a b : Y ⟶ Z}
+    (p : a = b) (M : Z.Modules) :
+    (pullback f).map ((pullbackCongr p).hom.app M) ≫ (pullbackComp f b).hom.app M =
+      (pullbackComp f a).hom.app M ≫ eqToHom (by rw [p]) := by
+  subst p
+  simp [pullbackCongr]
+
+/-- Associativity of pullback, rearranged to pass from `f^* g^* h^* M` to `(f ≫ g ≫ h)^* M`
+through `(f ≫ g)^* h^* M` or through `f^* (g ≫ h)^* M`. -/
+@[reassoc]
+lemma pullbackComp_hom_app_comp_pullbackComp_hom_app (f : X ⟶ Y) (g : Y ⟶ Z) (h : Z ⟶ W)
+    (M : W.Modules) :
+    (pullbackComp f g).hom.app ((pullback h).obj M) ≫ (pullbackComp (f ≫ g) h).hom.app M =
+      (pullback f).map ((pullbackComp g h).hom.app M) ≫ (pullbackComp f (g ≫ h)).hom.app M ≫
+        eqToHom (by simp) := by
+  rw [pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app_assoc]
+  simp
+
 /-- The comparison `t^* r^* ≅ l^* b^*` of composite pullbacks around a commutative square
 `t ≫ r = l ≫ b` of schemes, through `(t ≫ r)^* = (l ≫ b)^*`. -/
 def pullbackCompIsoOfCommSq {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
