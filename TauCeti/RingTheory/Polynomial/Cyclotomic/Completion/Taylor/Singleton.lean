@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
-import TauCeti.FieldTheory.Separable.SimpleRoot
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Localization
@@ -252,7 +252,7 @@ theorem taylorAt_surjective_of_algebraRat {S : Set ℕ} (hn : n ∈ S)
     · have : NeZero (n : ℚ) := ⟨Nat.cast_ne_zero.2 h0⟩
       simpa using (separable_cyclotomic n ℚ).map (f := algebraMap ℚ R)
   exact taylorAt_surjective hn hζ (fun m hm ↦ isCoprime_cyclotomic fun h ↦ hm.2 h.symm)
-    (hsep.isUnit_aeval_derivative hζ) hgen
+    (isUnit_aeval_of_isCoprime hζ hsep) hgen
 
 /-- Over a nonzero `ℚ`-algebra `R`, if `S` contains a positive order other than `n`, the Taylor
 expansion of `R[q]^S` at a root `ζ` of `Φ_n` is not injective. -/
@@ -275,7 +275,7 @@ theorem taylorAt_singleton_bijective_rat [Nontrivial B] [Algebra ℚ B]
   -- polynomial vanishing at `ζ`; as it is separable, `Φ_n′(ζ)` is a unit.
   have hmin := minpoly.eq_of_irreducible_of_monic (cyclotomic.irreducible_rat hpos) hζ
     (cyclotomic.monic n ℚ)
-  have hd := (separable_cyclotomic n ℚ).isUnit_aeval_derivative hζ
+  have hd := isUnit_aeval_of_isCoprime hζ (separable_cyclotomic n ℚ)
   refine ⟨taylorAt_singleton_injective hζ (fun p hp ↦ ?_) hd.mem_nonZeroDivisors,
     taylorAt_singleton_surjective hζ hd hgen⟩
   rw [hmin]
