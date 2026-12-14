@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Module
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -12,6 +13,10 @@ import TauCeti.RingTheory.Ideal.Operations
 # The cyclotomic completion of a polynomial module: checks
 
 The completion of the zero module is zero, and so is every completion without positive orders.
+
+The completion of the module `ℤ[q]` at the single order `1` is not discrete, as every neighborhood
+`f ℤ[q]^{1}` of zero contains the nonzero vector `f`. The geometric series `∑ (q - 1) ^ n` of
+vectors converges in it, as it is complete and its terms tend to zero.
 
 Over `ℤ`, for the module `ℤ` and the single order `1`, the cyclotomic index consists of the powers
 of `Φ₁ = q - 1`, so the completion `ℤ[q]^{1}` is the limit of the quotients of `ℤ[q]` by the powers
@@ -42,6 +47,46 @@ example (R : Type*) [CommRing R] (M : Type*) [AddCommGroup M] [Module R M] :
 example (R : Type*) [CommRing R] (M : Type*) [AddCommGroup M] [Module R M] :
     Subsingleton (CycloCompletionModule R {0} M) :=
   inferInstance
+
+/-- The geometric series `∑ (q - 1) ^ n` of vectors converges in `ℤ[q]^{1}`: every index divides
+`(q - 1) ^ n` for large `n`, so the terms tend to zero, and the completion is complete. -/
+example : Summable fun n : ℕ ↦ (X - 1 : ℤ[X]) ^ n •
+    (PolyFamilyLimitModule.of _ _ (single ℤ 0 1) : CycloCompletionModule ℤ {1} ℤ) := by
+  refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
+    (G := CycloCompletionModule ℤ {1} ℤ) ?_
+  rw [Nat.cofinite_eq_atTop]
+  refine CycloCompletionModule.hasBasis_nhds_zero_span_smul_top.tendsto_right_iff.2 fun f _ ↦ ?_
+  obtain ⟨N, hN⟩ := exists_dvd_cycloChain f.property
+  have hc : cycloChain ℤ {1} N ∣ (X - 1 : ℤ[X]) ^ N := by
+    classical
+    rw [cycloChain_def, ← cyclotomic_one, ← Finset.prod_singleton (fun m ↦ cyclotomic m ℤ ^ N) 1]
+    exact Finset.prod_dvd_prod_of_subset _ _ _ fun m hm ↦
+      Finset.mem_singleton.2 (Finset.mem_filter.1 hm).2
+  filter_upwards [Filter.eventually_ge_atTop N] with n hn
+  obtain ⟨h, hh⟩ := (hN.trans hc).trans (pow_dvd_pow _ hn)
+  rw [SetLike.mem_coe, hh, mul_smul]
+  exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top
+
+/-- The topology of `ℤ[q]^{1}` is not discrete: each basic neighborhood `f ℤ[q]^{1}` of zero
+contains the vector `f`, which is not zero, since `f (q - 1)` does not divide it. -/
+example : ¬DiscreteTopology (CycloCompletionModule ℤ {1} ℤ) := by
+  intro _
+  obtain ⟨f, -, hf⟩ := CycloCompletionModule.hasBasis_nhds_zero_span_smul_top.mem_iff.1
+    ((isOpen_discrete ({0} : Set (CycloCompletionModule ℤ {1} ℤ))).mem_nhds rfl)
+  have hfX : (f : ℤ[X]) * cyclotomic 1 ℤ ∈ cycloIndex ℤ {1} :=
+    mul_mem f.property (cyclotomic_mem_cycloIndex (Set.mem_singleton 1))
+  have h0 : proj ⟨_, hfX⟩ ((f : ℤ[X]) •
+      (PolyFamilyLimitModule.of _ _ (single ℤ 0 1) : CycloCompletionModule ℤ {1} ℤ)) = 0 := by
+    rw [Set.mem_singleton_iff.1 (hf (Submodule.smul_mem_smul
+      (Ideal.mem_span_singleton_self _) Submodule.mem_top)), map_zero]
+  rw [_root_.map_smul, proj_of, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
+    Submodule.mem_span_singleton_smul_top_iff] at h0
+  obtain ⟨y, hy⟩ := h0
+  have hy' := congrArg equivPolynomialSelf hy
+  rw [_root_.map_smul, _root_.map_smul, mul_smul, smul_eq_mul, smul_eq_mul] at hy'
+  have hunit : IsUnit (cyclotomic 1 ℤ) := IsUnit.of_mul_eq_one (equivPolynomialSelf y) <|
+    mul_left_cancel₀ (monic_of_mem_cycloIndex f.property).ne_zero <| by simpa using hy'
+  exact not_isUnit_X_sub_C (1 : ℤ) (by simpa using hunit)
 
 /-- The vector `q - 1` projects to zero modulo `q - 1`, so it is `q - 1` times an element of the
 completion. -/
