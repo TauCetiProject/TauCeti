@@ -46,7 +46,7 @@ along the reparametrization.
   (`TauCeti.cauchyRiemannLinearization_comp_right`; its normal form for parametrized curves in
   coordinates is `TauCeti.normalCauchyRiemannLinearization_comp_right`).
 * Together these give the statement on the complex normal bundles
-  (`TauCeti.SmoothEmbedding.fiberEquiv_normalCauchyRiemannOperator_of_comp_right`).
+  (`TauCeti.SmoothEmbedding.normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right`).
 
 No integrability of `j`, `j'` or `J` is assumed.
 
@@ -54,8 +54,8 @@ No integrability of `j`, `j'` or `J` is assumed.
 
 * `TauCeti.SmoothEmbedding.normalMap_normalClass_normalChartLinearization_of_comp_right`:
   naturality of the chart linearizations under reparametrization.
-* `TauCeti.SmoothEmbedding.fiberEquiv_normalCauchyRiemannOperator_of_comp_right`: naturality of the
-  normal Cauchy–Riemann operator under reparametrization.
+* `TauCeti.SmoothEmbedding.normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right`:
+  naturality of the normal Cauchy–Riemann operator under reparametrization.
 
 ## References
 
@@ -244,8 +244,8 @@ differentiable at `φ x` and at `x`, which correspond near `x` under the normal 
 to `f`. Then `N` sends the normal Cauchy–Riemann operator of `g` at `x` on `ν'`, in the direction
 `w`, to the normal Cauchy–Riemann operator of `f` at `φ x` on `ν`, in the direction `dφ_x w`. The
 complex normal fibres are read as the real normal spaces through `fiberEquiv`. -/
-theorem fiberEquiv_normalCauchyRiemannOperator_of_comp_right (hn : n ≠ 0) (hn' : n' ≠ 0)
-    (h : f ∘ φ = g) (h2 : 2 ≤ n) (h2' : 2 ≤ n')
+theorem normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right (hn : n ≠ 0)
+    (hn' : n' ≠ 0) (h : f ∘ φ = g) (h2 : 2 ≤ n) (h2' : 2 ≤ n')
     (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ E) {x : M'}
     (hf : ∀ᶠ y in 𝓝 (φ x), IsPseudoholomorphicAt j J f y)
     (hφ : ∀ᶠ y in 𝓝 x, IsPseudoholomorphicAt j' j φ y)

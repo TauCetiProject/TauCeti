@@ -314,13 +314,13 @@ variable {H₀ M₀ : Type*} [TopologicalSpace H₀] {I₀ : ModelWithCorners �
 
 /-- **The normal maps of a reparametrization are injective.** Let `e : M₀ → N` be an embedding
 and `f = e ∘ φ`, the sources `M` and `M₀` having the same finite-dimensional model space. Then the
-normal map at `x` from `f` to `e`, induced by the identity of `N`, is injective: `dφ_x` is
-injective because `df_x = de_{φ x} ∘ dφ_x` is, hence surjective, and the normal maps of a square
-with surjective base differential and invertible ambient differential are the equivalences
-`TauCeti.SmoothEmbedding.normalSpaceEquiv`. -/
+normal map at `x` from `f` to `e`, induced by the identity of `N`, is injective. -/
 theorem normalMap_injective_of_comp (e : SmoothEmbedding I₀ J m M₀ N) (hn : n ≠ 0) (hm : m ≠ 0)
     {φ : M → M₀} (h : e ∘ φ = f) :
     Injective (f.normalMap e (u := φ) (v := _root_.id) (x := x) hn hm (.of_eq h.symm)) := by
+  -- `dφ_x` is injective because `df_x = de_{φ x} ∘ dφ_x` is, hence surjective, and the normal
+  -- maps of a square with surjective base differential and invertible ambient differential are
+  -- the equivalences `normalSpaceEquiv`.
   have hφ : MDifferentiableAt I I₀ φ x :=
     f.mdifferentiableAt_of_eventuallyEq e (v := _root_.id) hn hm mdifferentiableAt_id
       (.of_eq h.symm)
