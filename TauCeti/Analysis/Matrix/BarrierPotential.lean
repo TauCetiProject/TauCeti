@@ -318,8 +318,9 @@ theorem sum_upperBarrierCost_le {m : Type*} [Fintype m] {v : m → n → ℝ}
       have h := (hu.inv.posSemidef.conjTranspose_mul_mul_same M).trace_nonneg
       rwa [hM.inv.isHermitian.eq] at h
     nlinarith
-  have hMtr : M.trace ≤ A.upperPotential u :=
-    (upperPotential_lt_upperPotential hu (lt_add_of_pos_right u hδ)).le
+  have hMtr : M.trace ≤ A.upperPotential u := by
+    have h := (upperPotential_lt_upperPotential hu (lt_add_of_pos_right u hδ)).le
+    rwa [upperPotential_def A (u + δ)] at h
   have hfrac : (M ^ 2).trace / D ≤ 1 / δ := by
     rw [div_le_div_iff₀ hDpos hδ, hD]
     nlinarith
@@ -333,7 +334,9 @@ theorem posDef_sub_add_smul_one_of_lowerPotential_lt {l δ : ℝ} (hl : (A - l �
     (hΦ : A.lowerPotential l < 1 / δ) : (A - (l + δ) • 1).PosDef := by
   refine (posSemidef_sub_add_smul_one_of_lowerPotential_le hl hΦ.le).posDef_iff_isUnit.mpr ?_
   by_contra hX
-  have hP0 : 0 ≤ A.lowerPotential l := hl.inv.posSemidef.trace_nonneg
+  have hP0 : 0 ≤ A.lowerPotential l := by
+    rw [lowerPotential_def]
+    exact hl.inv.posSemidef.trace_nonneg
   have hδ : 0 < δ := one_div_pos.mp (hP0.trans_lt hΦ)
   -- A vector `x ≠ 0` with `A x = (l + δ) x` gives `x ⬝ᵥ x ≤ δ (x ⬝ᵥ x) Φ_l(A) < x ⬝ᵥ x`.
   obtain ⟨x, hx, hXx⟩ := exists_mulVec_eq_zero_iff.mpr
