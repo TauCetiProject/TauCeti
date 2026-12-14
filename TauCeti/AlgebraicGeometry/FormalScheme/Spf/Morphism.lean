@@ -177,7 +177,7 @@ theorem map_preimage_basicOpen (b : B) :
 theorem map_base_mem_basicOpen_iff {p : carrier A} {b : B} :
     (map φ hφ).base p ∈ basicOpen b ↔ φ b ∉ (p : PrimeSpectrum A).asIdeal := by
   rw [← mem_basicOpen, ← map_preimage_basicOpen φ hφ b]
-  exact Iff.rfl
+  exact (Opens.mem_map (f := (map φ hφ).base)).symm
 
 /-- The underlying presheafed-space morphism of `Spf.map`, including its sheaf component. -/
 theorem map_toHom : (map φ hφ).toHom =

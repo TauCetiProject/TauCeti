@@ -111,8 +111,8 @@ private theorem forward_comp_inverse :
   refine ringHom_ext (A ⧸ 𝔞) _ (hforward.comp (continuous_lift _ _ _)) continuous_id
     (RingHom.ext fun b ↦ ?_)
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
-  rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.comp_apply, RingHom.id_apply, inverse,
-    lift_algebraMap, quotientToQuotient_mk, forward_mk, map_algebraMap]
+  -- Keep `Ideal.Quotient.mk 𝔞' (algebraMap _ _ a)` unfolded so that `forward_mk` applies.
+  simp [inverse, quotientToQuotient_mk, forward_mk, -Ideal.Quotient.mk_algebraMap]
 
 /-- **Completed localisation commutes with quotients.** For a noetherian adic ring `A` and an ideal
 `𝔞`, the map `A_{f} → (A ⧸ 𝔞)_{f}` is surjective. -/
