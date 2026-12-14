@@ -60,6 +60,8 @@ vanishing off `S`. Plancherel's inequality is the case of the identity matrix an
 * `TauCeti.HermitianPlace.lintegral_lintegral_eNorm_integral_kernel_sq_le`: Plancherel's inequality
   in `w` for the integral of `g(y, w, z)` over the fibre `z ∼ ζ(y, w)` of a kernel, after the
   Cauchy–Schwarz inequality in `z`.
+* `TauCeti.HermitianPlace.measurable_lintegral_eNorm_integral_kernel`: measurability of the square
+  norm of these partial transforms in the frequency `w'` and a parameter.
 * `TauCeti.HermitianPlace.eNorm_integral_sq_le_of_measurePreserving`: the Cauchy–Schwarz
   inequality in the first variable of `(μ × dw) ⊗ ζ` for the kernel `ψ(ξ · v*Jy)`, when `v*Jy`
   splits along a measure-preserving chart.
@@ -390,8 +392,9 @@ theorem lintegral_lintegral_eNorm_integral_sq_le (η : Aˣ) {Y : Type*} [Measura
 
 /-! ### Partial transforms of integrals over the fibres of a kernel -/
 
+omit [ContinuousStar A] [BorelSpace A] in
 /-- **Cauchy–Schwarz in the first of three variables** for the kernel `ψ(ξ · v*Jy)`. Let `x` carry
-`(μ × dw) ⊗ ζ` to `ρ`, let `φ(x(y, w, z))` vanish unless `y ∈ S`, and let
+`(μ × dw) ⊗ ζ` to `ρ`, let `φ(x(y, w, z))` vanish almost everywhere unless `y ∈ S`, and let
 `v*Jx(y, w, z) = b(y) + w'*w + a(y, w, z)`. The square of `|∫ ψ(ξ · v*Jy) φ(y) dρ(y)|` is at most
 `μ(S)` times the square norm in `y` of the partial transform at `w'` of the integral of
 `ψ(ξ a) φ(x)` over `z`. -/
@@ -399,21 +402,20 @@ theorem eNorm_integral_sq_le_of_measurePreserving {κ : Type*} [Fintype κ] {Y Z
     [MeasurableSpace Y] [MeasurableSpace Z] {μ : Measure Y} [SFinite μ]
     {ζ : Kernel (Y × (ι → A)) Z} [IsSFiniteKernel ζ] {ρ : Measure (κ → A)}
     {x : (Y × (ι → A)) × Z → κ → A}
-    (h_chart : MeasurePreserving x ((μ.prod volume) ⊗ₘ ζ) ρ) {φ : (κ → A) → ℂ}
-    (hφm : Measurable φ) {S : Set Y}
-    (hφS : ∀ p, p.1.1 ∉ S → φ (x p) = 0) {J : Matrix κ κ A} (ξ : A) (v : κ → A) (w' : ι → A)
-    {b : Y → A} {a : (Y × (ι → A)) × Z → A}
+    (h_chart : MeasurePreserving x ((μ.prod volume) ⊗ₘ ζ) ρ) {φ : (κ → A) → ℂ} {S : Set Y}
+    (hφS : ∀ᵐ p ∂(μ.prod volume) ⊗ₘ ζ, p.1.1 ∉ S → φ (x p) = 0) {J : Matrix κ κ A} (ξ : A)
+    (v : κ → A) (w' : ι → A) {b : Y → A} {a : (Y × (ι → A)) × Z → A}
     (h_phase : ∀ p, star v ⬝ᵥ J *ᵥ x p = b p.1.1 + (star w' ⬝ᵥ p.1.2 + a p)) :
     ‖∫ y, (P.ψ (ξ * (star v ⬝ᵥ J *ᵥ y)) : ℂ) * φ y ∂ρ‖ₑ ^ 2 ≤
       μ S * ∫⁻ y, ‖∫ w, (P.ψ (ξ * (star w' ⬝ᵥ w)) : ℂ) *
         ∫ z, (P.ψ (ξ * a ((y, w), z)) : ℂ) * φ (x ((y, w), z)) ∂ζ (y, w)‖ₑ ^ 2 ∂μ := by
-  have hψ : Measurable fun y : κ → A ↦ (P.ψ (ξ * (star v ⬝ᵥ J *ᵥ y)) : ℂ) :=
-    (P.continuous_ψ_mul_dotProduct ξ).measurable.comp
-      (f := fun y : κ → A ↦ (v, J *ᵥ y)) (measurable_const.prodMk
-        (Continuous.matrix_mulVec continuous_const continuous_id).measurable)
-  rw [← h_chart.map_eq, integral_map h_chart.measurable.aemeasurable
-    (hψ.fun_mul hφm).aestronglyMeasurable]
-  grw [Measure.eNorm_integral_prod_compProd_sq_le (S := S) fun p hp ↦ by simp [hφS p hp]]
+  by_cases hm : AEStronglyMeasurable (fun y ↦ (P.ψ (ξ * (star v ⬝ᵥ J *ᵥ y)) : ℂ) * φ y) ρ
+  swap
+  · simp [integral_undef fun h ↦ hm h.aestronglyMeasurable]
+  rw [← h_chart.map_eq] at hm ⊢
+  rw [integral_map h_chart.measurable.aemeasurable hm]
+  grw [Measure.eNorm_integral_prod_compProd_sq_le (S := S) (hφS.mono fun p hp hpS ↦ by
+    simp [hp hpS])]
   simp only [h_phase, mul_add, AddChar.map_add_eq_mul, Circle.coe_mul, mul_assoc,
     integral_const_mul, eNorm_mul, Circle.eNorm_coe, one_mul, le_refl]
 
@@ -437,15 +439,16 @@ theorem measurable_lintegral_eNorm_integral_kernel {Y Y' Z : Type*} [MeasurableS
     (hG.comp (measurable_fst.fst.fst.prodMk (measurable_fst.snd.prodMk
       measurable_snd)))).stronglyMeasurable.integral_prod_right' (ν := volume)).measurable
 
-/-- **Plancherel's inequality in `w` after Cauchy–Schwarz in `z`.** Let each measure `ζ(y, w)`
-give mass at most `M` to `V`, and let `g(y, w, z)` vanish unless `z ∈ V`. The partial transform in
-`w` of the integral of `g` over `z` has square norm at most `(c_A / mod ξ)^|ι| · M` times that of
-`g`. -/
+/-- **Plancherel's inequality in `w` after Cauchy–Schwarz in `z`.** Let almost every measure
+`ζ(y, w)` give mass at most `M` to `V`, and let `g(y, w, z)` vanish almost everywhere unless
+`z ∈ V`. The partial transform in `w` of the integral of `g` over `z` has square norm at most
+`(c_A / mod ξ)^|ι| · M` times that of `g`. -/
 theorem lintegral_lintegral_eNorm_integral_kernel_sq_le {Y Z : Type*}
     [MeasurableSpace Y] [MeasurableSpace Z] {μ : Measure Y} [SFinite μ]
     {ζ : Kernel (Y × (ι → A)) Z} [IsSFiniteKernel ζ] {V : Set Z} {M : ℝ≥0∞} (ξ : Aˣ)
-    {g : (Y × (ι → A)) × Z → ℂ} (hg : Measurable g) (hgV : ∀ q, ∀ z ∉ V, g (q, z) = 0)
-    (hζ : ∀ q, ζ q V ≤ M) :
+    {g : (Y × (ι → A)) × Z → ℂ} (hg : Measurable g)
+    (hgV : ∀ᵐ p ∂(μ.prod volume) ⊗ₘ ζ, p.2 ∉ V → g p = 0)
+    (hζ : ∀ᵐ q ∂μ.prod volume, ζ q V ≤ M) :
     ∫⁻ w', ∫⁻ y, ‖∫ w, (P.ψ (ξ * (star w' ⬝ᵥ w)) : ℂ) *
         ∫ z, g ((y, w), z) ∂ζ (y, w)‖ₑ ^ 2 ∂μ ≤
       (P.plancherelConst / distribHaarChar A ξ) ^ Fintype.card ι *
