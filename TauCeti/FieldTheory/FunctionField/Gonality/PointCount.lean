@@ -8,8 +8,10 @@ module
 public import TauCeti.FieldTheory.FunctionField.Gonality.Basic
 public import TauCeti.FieldTheory.FunctionField.GeometricDegree
 -- Proof-only: rational places in a finite extension, of `k(x)`, and their finiteness; places,
--- tensor products and transport of Riemann–Roch spaces in a constant field extension; Frobenius.
+-- tensor products and transport of Riemann–Roch spaces in a constant field extension; Frobenius;
+-- effectivity under reindexing of divisors.
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Data.Finsupp.Order
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Algebraic
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Place
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.TensorProduct
@@ -145,7 +147,7 @@ private theorem apply_ne_pow (hF' : IsFunctionField k' F') {σ : k' ≃+* k'} {�
     heq ▸ (mem_riemannRochSpace_domCongr_equivOfRingEquiv_iff σ τ hτ _ w).mpr
       (mem_riemannRochSpace_poles hF' u)
   have hle := Divisor.finrank_adjoin_le_degree_of_mem_riemannRochSpace hF'
-    (Divisor.domCongr_nonneg _ (Divisor.poles_nonneg hF' u)) hmem
+    ((Finsupp.domCongr_nonneg_iff _).mpr (Divisor.poles_nonneg hF' u)) hmem
   have hwq : Transcendental k' ((u ^ q : F'ˣ) : F') := by
     simpa [u] using hw.pow (n := q) (by omega)
   have hpow := Divisor.degree_poles hF' (u ^ q) hwq
@@ -168,7 +170,7 @@ private theorem finrank_adjoin_apply_sub_pow_le (hF' : IsFunctionField k' F') {�
   obtain ⟨u, rfl⟩ : ∃ u : F'ˣ, (u : F') = w := ⟨Units.mk0 w hw.ne_zero, rfl⟩
   have hD := Divisor.poles_nonneg hF' u
   have hDτ : 0 ≤ Finsupp.domCongr (Place.equivOfRingEquiv σ τ hτ) (Divisor.poles hF' u) :=
-    Divisor.domCongr_nonneg _ hD
+    (Finsupp.domCongr_nonneg_iff _).mpr hD
   have hqD : 0 ≤ (q : ℤ) • Divisor.poles hF' u := zsmul_nonneg hD (by positivity)
   have hmem : τ u - (u : F') ^ q ∈ riemannRochSpace
       (Finsupp.domCongr (Place.equivOfRingEquiv σ τ hτ) (Divisor.poles hF' u) +
@@ -210,7 +212,8 @@ theorem card_degree_eq_one_le_of_constantCompositum_eq_top [Finite k] [Algebra.I
   let σ := (FiniteField.frobeniusAlgEquivOfAlgebraic k k').toRingEquiv
   obtain ⟨τ, hτF, hτ⟩ := exists_ringEquiv_of_constantCompositum_eq_top h h
     (FiniteField.frobeniusAlgEquivOfAlgebraic k k')
-  have hτσ : ∀ c, τ (algebraMap k' F' c) = algebraMap k' F' (σ c) := hτ
+  have hτσ : ∀ c, τ (algebraMap k' F' c) = algebraMap k' F' (σ c) := fun c ↦ by
+    rw [hτ, AlgEquiv.coe_toRingEquiv]
   have hτq : ∀ c, τ (algebraMap k' F' c) = algebraMap k' F' c ^ Fintype.card k := fun c ↦ by
     rw [hτ, FiniteField.coe_frobeniusAlgEquivOfAlgebraic, map_pow]
   -- Each rational place `P` of `F` lies under a place `ℓ P` of `F'`, and `ℓ` is injective.
@@ -225,11 +228,9 @@ theorem card_degree_eq_one_le_of_constantCompositum_eq_top [Finite k] [Algebra.I
     sub_ne_zero.mpr (apply_ne_pow hF' hτσ hw Fintype.one_lt_card)
   have hzero : ∀ P, 0 < (ℓ P).ord (τ w - w ^ Fintype.card k) := fun P ↦ by
     -- `τ` fixes the place `ℓ P`, so it preserves the valuation there.
-    have hτℓ : ∀ x, (ℓ P).valuation (τ x) = (ℓ P).valuation x := fun x ↦ by
-      rw [← Place.valuation_equivOfRingEquiv_symm σ τ hτσ,
-        (Place.equivOfRingEquiv σ τ hτσ).symm_apply_eq.mpr
-          (Place.equivOfRingEquiv_eq_self_of_degree_eq_one_of_integers_comap_eq H h hτσ hτF
-            P.property (hℓ P)).symm]
+    have hτℓ := Place.valuation_apply_of_equivOfRingEquiv_eq_self
+      (Place.equivOfRingEquiv_eq_self_of_degree_eq_one_of_integers_comap_eq H h hτσ hτF
+        P.property (hℓ P))
     have hlt := valuation_apply_sub_pow_lt_one
       (Place.degree_eq_one_of_degree_eq_one_of_integers_comap_eq H h P.property (hℓ P)) hτℓ hτq
       (hreg P (ℓ P) P.property (hℓ P))

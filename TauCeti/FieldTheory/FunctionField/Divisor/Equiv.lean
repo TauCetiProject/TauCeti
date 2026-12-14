@@ -25,7 +25,6 @@ how a class group computed for one model of a curve is transported to another mo
 ## Main declarations
 
 * `Divisor.degree_domCongr_equivOfRingEquiv`: `τ` preserves divisor degrees;
-* `Divisor.domCongr_nonneg`: reindexing along a bijection of places preserves effectivity;
 * `Divisor.domCongr_equivOfRingEquiv_principal`: `τ` carries `div z` to `div (τ z)`;
 * `Divisor.classGroupEquivOfRingEquiv`: the induced isomorphism `Cl(F) ≃+ Cl(F')`;
 * `Divisor.degreeZeroClassGroupEquivOfRingEquiv`: its restriction `Cl⁰(F) ≃+ Cl⁰(F')`.
@@ -57,13 +56,6 @@ theorem degree_domCongr_equivOfRingEquiv (D : Divisor k F) :
     degree (Finsupp.domCongr (Place.equivOfRingEquiv σ τ h) D) = degree D := by
   rw [degree_apply, degree_apply, Finsupp.domCongr_apply, Finsupp.sum_equivMapDomain]
   simp only [Place.degree_equivOfRingEquiv]
-
-/-- Reindexing an effective divisor along a bijection of places, such as the transport
-`Place.equivOfRingEquiv σ τ h`, gives an effective divisor. -/
-theorem domCongr_nonneg (e : Place k F ≃ Place k' F') {D : Divisor k F} (hD : 0 ≤ D) :
-    0 ≤ Finsupp.domCongr e D := by
-  simpa only [Finsupp.domCongr_apply, Finsupp.equivMapDomain_eq_mapDomain] using
-    Finsupp.mapDomain_nonneg hD
 
 -- Transport rules run before `Finsupp.domCongr_apply` expands the divisor reindexing.
 /-- **A semilinear field isomorphism transports principal divisors**: reindexing `div z` along the
