@@ -525,10 +525,6 @@ theorem hasSum_digamma_sub_digamma {x y : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : �
   · push_cast
     linear_combination hxs - hys
 
-/-- A positive real is a regular point of digamma: it is not of the form `-m` with `m : ℕ`. -/
-theorem ne_neg_natCast_of_pos {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) :=
-  fun m h ↦ by linarith [m.cast_nonneg (α := ℝ)]
-
 /-- The increments of real digamma over intervals of a fixed length `c ≥ 0` decrease along the
 positive real axis: `x ↦ ψ(x + c) - ψ(x)` is antitone on `(0, ∞)`. -/
 theorem antitoneOn_digamma_add_sub_digamma {c : ℝ} (hc : 0 ≤ c) :

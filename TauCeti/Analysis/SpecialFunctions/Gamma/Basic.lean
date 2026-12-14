@@ -90,7 +90,7 @@ These bounds control the growth of hypergeometric coefficients.
   `(Γ(s - n))⁻¹ = (s - 1) ⋯ (s - n) (Γ s)⁻¹`.
 * `Complex.ne_neg_natCast_of_neg_one_lt_re_of_ne_zero`,
   `Real.ne_neg_natCast_of_neg_one_lt_of_ne_zero` — a nonzero parameter strictly to the right of
-  `-1` avoids `−ℕ`.
+  `-1` avoids `−ℕ`, with the positive case `Real.ne_neg_natCast_of_pos`.
 * `Real.sub_natCast_ne_neg_natCast` — a real number strictly between `0` and `1`, shifted left by
   a natural number, avoids `−ℕ`.
 * `Complex.neg_one_pow_div_factorial_mul_Gamma_sub_natCast` and
@@ -530,6 +530,11 @@ theorem ne_neg_natCast_of_neg_one_lt_of_ne_zero {σ : ℝ} (hσ₀ : -1 < σ) (h
     σ ≠ -(n : ℝ) := fun hn ↦
   Complex.ne_neg_natCast_of_neg_one_lt_re_of_ne_zero (z := σ) (by simpa using hσ₀)
     (Complex.ofReal_ne_zero.mpr hσ) n (by exact_mod_cast hn)
+
+/-- A positive real number is not a nonpositive integer: it is not of the form `-m` with
+`m : ℕ`. -/
+theorem ne_neg_natCast_of_pos {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) :=
+  ne_neg_natCast_of_neg_one_lt_of_ne_zero (neg_one_lt_zero.trans hz) hz.ne'
 
 /-- A real number strictly between `0` and `1`, shifted left by a natural number, is not a
 nonpositive integer: `a - N ≠ -n`. -/
