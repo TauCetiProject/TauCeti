@@ -121,6 +121,18 @@ theorem card [Fintype ι] : Fintype.card (Shape ι) =
       rw [Fintype.card_fun, Fintype.card_fin, hc,
         show (4 : ℕ) = 2 * 2 from rfl, mul_pow, Nat.mul_sub_left_distrib, mul_one]
 
+/-- An outer coordinate of a shape lies outside the central interval on its whole cube. -/
+theorem lt_neg_or_le_of_mem_dyadicCube (s : Shape ι) {k : ℤ} {x : ι → ℝ} {i : ι}
+    (hx : x ∈ dyadicCube k s.position) (hi : s.position i = -2 ∨ s.position i = 1) :
+    x i < -(2 : ℝ) ^ k ∨ (2 : ℝ) ^ k ≤ x i := by
+  have h := (dyadicCube_eq_pi k s.position ▸ hx) i (mem_univ i)
+  rcases hi with hi | hi
+  · left
+    simpa only [hi, Int.cast_neg, Int.cast_ofNat,
+      show (-2 : ℝ) + 1 = -1 by ring, neg_one_mul] using h.2
+  · right
+    simpa only [hi, Int.cast_one, one_mul] using h.1
+
 end Shape
 
 /-- The half-open central cube of radius `2^k`. -/
@@ -130,13 +142,17 @@ def centralCube (k : ℤ) : Set (ι → ℝ) :=
 /-- The half-open dyadic shell between the central cubes of radii `2^k` and `2^(k+1)`. -/
 def shell (k : ℤ) : Set (ι → ℝ) := centralCube (k + 1) \ centralCube k
 
+/-- A shell is the difference of two successive central cubes. -/
+theorem shell_eq_diff (k : ℤ) :
+    shell (ι := ι) k = centralCube (k + 1) \ centralCube k := (rfl)
+
 /-- Membership in a central cube is a coordinatewise condition. -/
 @[simp] theorem mem_centralCube {k : ℤ} {x : ι → ℝ} :
     x ∈ centralCube k ↔ ∀ i, -(2 : ℝ) ^ k ≤ x i ∧ x i < (2 : ℝ) ^ k := by
   simp [centralCube]
 
 /-- A point of a shell lies in the outer cube and has a coordinate outside the inner one. -/
-theorem mem_shell_iff {k : ℤ} {x : ι → ℝ} :
+@[simp] theorem mem_shell_iff {k : ℤ} {x : ι → ℝ} :
     x ∈ shell k ↔
       (∀ i, -(2 : ℝ) ^ (k + 1) ≤ x i ∧ x i < (2 : ℝ) ^ (k + 1)) ∧
         ∃ i, x i < -(2 : ℝ) ^ k ∨ (2 : ℝ) ^ k ≤ x i := by
@@ -158,7 +174,7 @@ theorem zero_mem_centralCube (k : ℤ) : (0 : ι → ℝ) ∈ centralCube k := b
   exact fun _ ↦ ⟨neg_nonpos.mpr (zpow_pos two_pos k).le, zpow_pos two_pos k⟩
 
 /-- No shell contains the origin. -/
-@[simp] theorem zero_notMem_shell (k : ℤ) : (0 : ι → ℝ) ∉ shell k := by
+theorem zero_notMem_shell (k : ℤ) : (0 : ι → ℝ) ∉ shell k := by
   exact fun h ↦ h.2 (zero_mem_centralCube k)
 
 /-- Half-open central cubes are measurable. -/
@@ -173,7 +189,7 @@ theorem measurableSet_shell [Countable ι] (k : ℤ) : MeasurableSet (shell (ι 
 theorem dyadicCube_subset_shell (k : ℤ) (s : Shape ι) :
     dyadicCube k s.position ⊆ shell k := by
   intro x hx
-  rw [dyadicCube_eq_pi] at hx
+  have hxpi := dyadicCube_eq_pi k s.position ▸ hx
   rw [mem_shell_iff, zpow_add_one₀ (by norm_num : (2 : ℝ) ≠ 0)]
   have hr : 0 < (2 : ℝ) ^ k := by positivity
   constructor
@@ -181,19 +197,12 @@ theorem dyadicCube_subset_shell (k : ℤ) (s : Shape ι) :
     have hb := s.position_bounds i
     have hlo : (-2 : ℝ) ≤ s.position i := by exact_mod_cast hb.1
     have hhi : (s.position i : ℝ) ≤ 1 := by exact_mod_cast hb.2
-    have hi := hx i (mem_univ i)
+    have hi := hxpi i (mem_univ i)
     constructor <;> nlinarith [hi.1, hi.2]
-  · obtain ⟨i, hi | hi⟩ := s.exists_position_eq_neg_two_or_one
-    · refine ⟨i, Or.inl ?_⟩
-      have h := (hx i (mem_univ i)).2
-      rw [hi] at h
-      norm_num at h
-      linarith
-    · refine ⟨i, Or.inr ?_⟩
-      have h := (hx i (mem_univ i)).1
-      simpa only [hi, Int.cast_one, one_mul] using h
+  · obtain ⟨i, hi⟩ := s.exists_position_eq_neg_two_or_one
+    exact ⟨i, s.lt_neg_or_le_of_mem_dyadicCube hx hi⟩
 
-/-- Each shell is exactly the union of its finitely many shape cubes. -/
+/-- Each shell is exactly the union of its shape cubes. -/
 theorem iUnion_dyadicCube (k : ℤ) :
     ⋃ s : Shape ι, dyadicCube k s.position = shell k := by
   apply Subset.antisymm (iUnion_subset fun s ↦ dyadicCube_subset_shell k s)
@@ -209,7 +218,7 @@ theorem iUnion_dyadicCube (k : ℤ) :
     constructor
     · apply Int.le_floor.mpr
       rw [le_div_iff₀ hr]
-      norm_num
+      simp only [Int.cast_neg, Int.cast_ofNat]
       nlinarith [hi.1]
     · have hlt : x i / (2 : ℝ) ^ k < 2 := by
         rw [div_lt_iff₀ hr]
@@ -222,23 +231,22 @@ theorem iUnion_dyadicCube (k : ℤ) :
     · have hf : ⌊x i / (2 : ℝ) ^ k⌋ < (-1 : ℤ) := by
         apply Int.floor_lt.mpr
         rw [div_lt_iff₀ hr]
-        norm_num
-        exact hi
-      have := hm i
-      simp only [m, dyadicIndex_apply] at *
+        simpa only [Int.cast_neg, Int.cast_one, neg_one_mul] using hi
+      have hb := hm i
+      simp only [m, dyadicIndex_apply] at hb ⊢
       omega
     · have hf : (1 : ℤ) ≤ ⌊x i / (2 : ℝ) ^ k⌋ := by
         apply Int.le_floor.mpr
         rw [le_div_iff₀ hr]
         simpa using hi
-      have := hm i
-      simp only [m, dyadicIndex_apply] at *
+      have hb := hm i
+      simp only [m, dyadicIndex_apply] at hb ⊢
       omega
   obtain ⟨s, hs⟩ := (Shape.mem_range_position_iff m).mpr ⟨hm, i, hmouter⟩
   exact mem_iUnion.mpr ⟨s, hs ▸ mem_dyadicCube_dyadicIndex k x⟩
 
 /-- Distinct shells are disjoint, with no exception for their faces. -/
-theorem pairwiseDisjoint_shell : Pairwise (fun j k ↦ Disjoint (shell (ι := ι) j) (shell k)) := by
+theorem pairwise_disjoint_shell : Pairwise (fun j k ↦ Disjoint (shell (ι := ι) j) (shell k)) := by
   have hdisj {j k : ℤ} (h : j < k) : Disjoint (shell (ι := ι) j) (shell k) :=
     Set.disjoint_left.mpr fun _ hxj hxk ↦
       hxk.2 (centralCube_mono (by omega : j + 1 ≤ k) hxj.1)
@@ -248,7 +256,7 @@ theorem pairwiseDisjoint_shell : Pairwise (fun j k ↦ Disjoint (shell (ι := ι
   · exact (hdisj h).symm
 
 /-- All the Whitney cubes, indexed by scale and shape, are pairwise disjoint. -/
-theorem pairwiseDisjoint_dyadicCube :
+theorem pairwise_disjoint_dyadicCube :
     Pairwise (fun q r : ℤ × Shape ι ↦
       Disjoint (dyadicCube q.1 q.2.position) (dyadicCube r.1 r.2.position)) := by
   intro q r hqr
@@ -257,7 +265,7 @@ theorem pairwiseDisjoint_dyadicCube :
       hqr (Prod.ext hk (Shape.ext h))
     simpa only [hk] using (disjoint_dyadicCube.mpr hs :
       Disjoint (dyadicCube q.1 q.2.position) (dyadicCube q.1 r.2.position))
-  · exact (pairwiseDisjoint_shell hk).mono
+  · exact (pairwise_disjoint_shell hk).mono
       (dyadicCube_subset_shell _ _) (dyadicCube_subset_shell _ _)
 
 variable [Fintype ι]
@@ -293,7 +301,8 @@ theorem exists_mem_shell [Finite ι] {x : ι → ℝ} (hx : x ≠ 0) : ∃ k : �
   · exact ⟨k, mem_centralCube_of_norm_lt hhi, hk⟩
 
 omit [Fintype ι] in
-/-- The shells partition the punctured space, including every half-open face. -/
+/-- The shells cover exactly the punctured space, including every half-open face. Together with
+`pairwise_disjoint_shell`, they partition it. -/
 theorem iUnion_shell [Finite ι] : ⋃ k : ℤ, shell (ι := ι) k = {0}ᶜ := by
   ext x
   simp only [mem_iUnion, mem_compl_iff, mem_singleton_iff]
@@ -301,7 +310,7 @@ theorem iUnion_shell [Finite ι] : ⋃ k : ℤ, shell (ι := ι) k = {0}ᶜ := b
 
 omit [Fintype ι] in
 /-- The dyadic Whitney cubes cover exactly the complement of the origin. Together with
-`pairwiseDisjoint_dyadicCube`, this gives a genuine partition of punctured frequency space. -/
+`pairwise_disjoint_dyadicCube`, this gives a genuine partition of punctured frequency space. -/
 theorem iUnion_all_dyadicCube [Finite ι] :
     ⋃ k : ℤ, ⋃ s : Shape ι, dyadicCube k s.position = {0}ᶜ := by
   simp only [iUnion_dyadicCube, iUnion_shell]
@@ -317,7 +326,7 @@ theorem existsUnique_mem_dyadicCube [Finite ι] {x : ι → ℝ} (hx : x ≠ 0) 
   obtain ⟨s, hs⟩ := mem_iUnion.mp hk
   refine ⟨(k, s), hs, fun q hq ↦ ?_⟩
   by_contra hne
-  exact Set.disjoint_left.mp (pairwiseDisjoint_dyadicCube hne) hq hs
+  exact Set.disjoint_left.mp (pairwise_disjoint_dyadicCube hne) hq hs
 
 omit [Fintype ι] in
 /-- One coordinate is separated from zero by the side length on every dilate of a fixed
@@ -325,36 +334,17 @@ shape. No coordinate choice depends on the scale or on the point in the cube. -/
 theorem exists_coordinate_separated (s : Shape ι) :
     ∃ i, ∀ (k : ℤ) (x : ι → ℝ), x ∈ dyadicCube k s.position →
       (2 : ℝ) ^ k ≤ |x i| := by
-  obtain ⟨i, hi | hi⟩ := s.exists_position_eq_neg_two_or_one
-  · refine ⟨i, fun k x hx ↦ ?_⟩
-    rw [dyadicCube_eq_pi] at hx
-    have h := (hx i (mem_univ i)).2
-    rw [hi] at h
-    norm_num at h
-    exact le_abs.mpr (Or.inr (by linarith))
-  · refine ⟨i, fun k x hx ↦ ?_⟩
-    rw [dyadicCube_eq_pi] at hx
-    have h := (hx i (mem_univ i)).1
-    rw [hi] at h
-    norm_num at h
-    exact h.trans (le_abs_self _)
+  obtain ⟨i, hi⟩ := s.exists_position_eq_neg_two_or_one
+  refine ⟨i, fun k x hx ↦ ?_⟩
+  rcases s.lt_neg_or_le_of_mem_dyadicCube hx hi with h | h
+  · exact le_abs.mpr (Or.inr (by linarith))
+  · exact h.trans (le_abs_self _)
 
 /-- Every point of a Whitney cube has sup norm at least the side length. -/
 theorem le_norm_of_mem_dyadicCube {k : ℤ} {s : Shape ι} {x : ι → ℝ}
     (hx : x ∈ dyadicCube k s.position) : (2 : ℝ) ^ k ≤ ‖x‖ := by
   obtain ⟨i, hi⟩ := exists_coordinate_separated s
   exact (hi k x hx).trans (norm_le_pi_norm x i)
-
-omit [Fintype ι] in
-/-- Dilating a shape cube by `2^j` adds `j` to its scale and preserves its shape. -/
-theorem smul_mem_dyadicCube_iff (s : Shape ι) (j k : ℤ) (x : ι → ℝ) :
-    (2 : ℝ) ^ j • x ∈ dyadicCube (k + j) s.position ↔ x ∈ dyadicCube k s.position := by
-  have hr : 0 < (2 : ℝ) ^ j := by positivity
-  simp only [dyadicCube_eq_pi, mem_univ_pi, mem_Ico, Pi.smul_apply, smul_eq_mul,
-    zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
-  have hmul (a : ℝ) : a * (2 ^ k * 2 ^ j) = 2 ^ j * (a * 2 ^ k) := by ring
-  simp only [hmul]
-  exact forall_congr' fun i ↦ and_congr (mul_le_mul_iff_right₀ hr) (mul_lt_mul_iff_right₀ hr)
 
 /-- The distance from the origin to a Whitney cube is exactly its side length. Distance is
 unchanged by closure, so excluded faces cause no loss in the equality. -/
@@ -370,9 +360,15 @@ theorem infDist_zero_dyadicCube (k : ℤ) (s : Shape ι) :
       have hb := s.position_bounds i
       have hc : s.position i = -2 ∨ s.position i = -1 ∨
           s.position i = 0 ∨ s.position i = 1 := by omega
-      rcases hc with h | h | h | h <;>
-        simp only [y, h, Real.dist_eq] <;> norm_num <;>
-        first | linarith | exact abs_le.mpr ⟨by linarith, by linarith⟩
+      rcases hc with h | h | h | h
+      · simp [y, h, Real.dist_eq, abs_le]
+        constructor <;> linarith
+      · simp [y, h, Real.dist_eq]
+        linarith
+      · simp [y, h, Real.dist_eq]
+        linarith
+      · simp [y, h, Real.dist_eq, abs_le]
+        constructor <;> linarith
     have hynorm : ‖y‖ ≤ (2 : ℝ) ^ k := by
       apply (pi_norm_le_iff_of_nonneg hr.le).mpr
       intro i
