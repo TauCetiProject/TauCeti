@@ -94,17 +94,12 @@ private def of_canonicalCurve {P : Sort*}
       [SheafOfModules.isInvertible X (X.relativeDifferentials k)],
       IsFunctionField k X.functionField → IsIntegrallyClosedIn k X.functionField →
         (∀ y : X, coheight y ≤ 1) → ValuativeCriterion.Existence (X ↘ Spec (.of k)) → P) :
-    P :=
-  let hgeom := InvertibleSheaf.high_degree_hypotheses_of_smooth (k := k) (X := X)
-  letI := hgeom.choose
-  letI := hgeom.choose_spec.1
-  letI := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
-  letI := Scheme.IsCurveOver.of_smooth k X
-  letI := Scheme.IsCurveOver.isNoetherian k X
+    P := by
+  refine InvertibleSheaf.smoothCurveInstancesElim (k := k) (X := X) ?_
+  intro _ _ _ _ _ hdim _ hF hk
   letI := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
   letI := isInvertible_relativeDifferentials k (X := X)
-  h hgeom.choose_spec.2.2.1 hgeom.choose_spec.2.2.2 hgeom.choose_spec.2.1
-    (Scheme.IsCurveOver.valuativeCriterion_existence k X)
+  exact h hF hk hdim.out (Scheme.IsCurveOver.valuativeCriterion_existence k X)
 
 private theorem of_canonicalCurve_eq {P : Sort*} [IsIntegral X] [IsNoetherian X] [X.IsSeparated]
     [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
@@ -116,9 +111,12 @@ private theorem of_canonicalCurve_eq {P : Sort*} [IsIntegral X] [IsNoetherian X]
         (∀ y : X, coheight y ≤ 1) → ValuativeCriterion.Existence (X ↘ Spec (.of k)) → P)
     (hF : IsFunctionField k X.functionField) (hk : IsIntegrallyClosedIn k X.functionField)
     (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k))) (hdim : ∀ y : X, coheight y ≤ 1) :
-    of_canonicalCurve h = h hF hk hdim hex :=
-  -- The projections supply proofs of the same propositions as the given hypotheses.
-  (rfl)
+    of_canonicalCurve h = h hF hk hdim hex := by
+  let := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
+  let : Fact (∀ y : X, coheight y ≤ 1) := ⟨hdim⟩
+  let := finiteDimensional_cohomology_one_trivial_of_smooth k X
+  unfold of_canonicalCurve
+  rw [InvertibleSheaf.smoothCurveInstancesElim_eq _ (Scheme.IsCurveOver.of_smooth k X) hF hk]
 
 open MonoidalCategory Scheme.Modules in
 /-- The residue trace of a smooth proper geometrically connected curve. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Simple
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration
 public import TauCeti.Algebra.Coalgebra.Subcomodule.BigCell
 
@@ -27,7 +28,9 @@ subgroup `B` containing a maximal torus `T`, one takes for `l` a regular cochara
 `B = P(-l)` and `P = U(l)`, the unipotent radical of the opposite Borel subgroup; the image of
 the product map is then the big cell, and `v` is a highest weight vector. One may also take for
 `P` the opposite Borel subgroup `P(l)`, whose points have their limits in `T`, and for `B` the
-unipotent radical of `P(-l)`.
+unipotent radical of `P(-l)`: when `T` contains the centralizer `Z(l)` and `P` lies in `P(l)`,
+the limits act on a vector of weight `x` for `T` through the character `x`
+(`BialgHom.lTensor_comp_conjugationCoeff_zero_coact_of_mem_weightSpace`).
 
 For a point `g` of `G`, the component of weight `n` of `g · v` is the image of `v` under the
 limit of `l(t) g l(t)⁻¹`, in the sense of the constant coefficient of universal conjugation. So
@@ -237,5 +240,47 @@ theorem exists_bijective_apply_eq_of_lTensor_coact_eq_tmul {L L' : Type*} [AddCo
     hv hv₀ hv₀'
 
 end Torus
+
+end BialgHom
+
+/-! ### Limits in a torus containing the centralizer of the cocharacter -/
+
+namespace BialgHom
+
+universe u
+
+variable {R H : Type u} {V D X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+  [AddCommMonoid V] [Module R V] [Comodule R H V] [AddCommGroup D] [Module R D] [CommGroup X]
+
+/-- **The limits of the points of the dynamic parabolic act on a weight vector through its
+weight**, when the torus contains the centralizer of the cocharacter. Let `π` present a closed
+subgroup `D(X)` of `G` and `ψ` a cocharacter of `D(X)` whose dynamic Levi subgroup `Z(l)`, for
+`l = π.cocharacter ψ`, lies in `D(X)`: the functions vanishing on `D(X)` vanish on `Z(l)`. Let
+`f` be a linear map vanishing on the defining ideal of the dynamic parabolic `P(l)`, such as the
+restriction of functions to a subgroup of `P(l)`, and let `a` be a function restricting to the
+character `x` of `D(X)`. Then for a vector `v` of weight `x` with coaction `∑ v₀ ⊗ v₁`,
+`∑ v₀ ⊗ f(c₀(v₁)) = v ⊗ f(c₀(a))`, where `c₀` is the constant coefficient of universal
+conjugation by `l`: the limit of `l(t) p l(t)⁻¹` at `t = 0` lies in `Z(l)`, hence in `D(X)`, for
+a point `p` of `P(l)`. -/
+theorem lTensor_comp_conjugationCoeff_zero_coact_of_mem_weightSpace
+    (π : H →ₐc[R] MonoidAlgebra R X) (ψ : X →* Multiplicative ℤ) {f : H →ₗ[R] D}
+    (hπ : Function.Surjective π)
+    (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
+    (hf : ∀ h ∈ parabolicDefiningHopfIdeal (π.cocharacter ψ), f h = 0) {x : X} {a : H}
+    (ha : π a = MonoidAlgebra.single x 1) {v : V} (hv : v ∈ weightSpace V π.toCoalgHom x) :
+    (f ∘ₗ conjugationCoeff (π.cocharacter ψ) 0).lTensor V (Comodule.coact v) =
+      v ⊗ₜ[R] f (conjugationCoeff (π.cocharacter ψ) 0 a) := by
+  -- The map `f ∘ c₀` vanishes on the functions vanishing on `D(X)`, so it factors through `π`.
+  have hker : LinearMap.ker π.toCoalgHom.toLinearMap ≤
+      LinearMap.ker (f ∘ₗ conjugationCoeff (π.cocharacter ψ) 0) := fun h hh ↦ by
+    rw [LinearMap.mem_ker, LinearMap.comp_apply, conjugationCoeff_apply]
+    exact hf _ (coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal _ (hψ h hh))
+  have hδ (h : H) : π.toCoalgHom.toLinearMap.liftOfSurjective hπ ⟨_, hker⟩ (π h) =
+      f (conjugationCoeff (π.cocharacter ψ) 0 h) :=
+    LinearMap.equivOfSurjective_apply hπ hker
+  rw [← hδ a, ha, ← LinearMap.lTensor_tmul, ← mem_weightSpace.mp hv, ← LinearMap.lTensor_def,
+    ← LinearMap.lTensor_comp_apply]
+  exact congrArg (fun φ : H →ₗ[R] D ↦ φ.lTensor V (Comodule.coact v))
+    (LinearMap.ext fun h ↦ (hδ h).symm)
 
 end BialgHom
