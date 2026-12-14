@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteLimit
 
 /-!
@@ -63,15 +63,6 @@ variable {d : ℕ}
 
 /-! ### Lattice points -/
 
-/-- The point `j` of the integer lattice `ℤ^d` in `ℝ^d`. -/
-noncomputable def latticePoint (j : Fin d → ℤ) : EuclideanSpace ℝ (Fin d) :=
-  WithLp.toLp 2 fun i ↦ (j i : ℝ)
-
-/-- The coordinates of `latticePoint j` are those of `j`. -/
-@[simp]
-theorem latticePoint_apply (j : Fin d → ℤ) (i : Fin d) : latticePoint j i = j i :=
-  (rfl)
-
 /-- The origin of `ℤ^d` is the origin of `ℝ^d`. -/
 @[simp]
 theorem latticePoint_zero : latticePoint (0 : Fin d → ℤ) = 0 := by
@@ -82,12 +73,6 @@ theorem latticePoint_zero : latticePoint (0 : Fin d → ℤ) = 0 := by
 @[simp]
 theorem latticePoint_add (j k : Fin d → ℤ) :
     latticePoint (j + k) = latticePoint j + latticePoint k := by
-  ext i
-  simp
-
-/-- `latticePoint` commutes with negation. -/
-@[simp]
-theorem latticePoint_neg (j : Fin d → ℤ) : latticePoint (-j) = -latticePoint j := by
   ext i
   simp
 
