@@ -16,6 +16,7 @@ import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.Polynomial
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+import TauCeti.RingTheory.Polynomial.Roots
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
@@ -74,7 +75,6 @@ circle is a continuous linear functional on `C(sphere w r, ℂ)`.
 * `Sym.analyticAt_coeffEquiv_map_coeffEquiv_symm_of_analyticAt`: **a holomorphic
   coordinate change acts analytically on elementary symmetric coordinates**, colliding points
   included.
-* `TauCeti.prod_nthRoots`: the product of the `m`-th roots of `s` is `(-1) ^ (m + 1) * s`.
 * `TauCeti.eventually_forall_mem_nthRoots`: for `s` near `0`, all the `m`-th roots of `s` lie in
   any prescribed neighbourhood of `0`.
 * `TauCeti.analyticAt_sum_map_nthRoots`: the sum of a holomorphic function over the `m`-th roots
@@ -433,20 +433,6 @@ end Sym
 namespace TauCeti
 
 /-! ### Sums and products over the roots of `X ^ m - s` -/
-
-/-- **The product of the `m`-th roots.** Over an algebraically closed field and for `0 < m`, the
-product of the `m`-th roots of `s`, counted with multiplicity, is `(-1) ^ (m + 1) * s`: up to the
-sign `(-1) ^ m`, it is the constant coefficient `-s` of `X ^ m - s`. -/
-theorem prod_nthRoots {K : Type*} [Field K] [IsAlgClosed K] {m : ℕ} (hm : 0 < m) (s : K) :
-    (nthRoots m s).prod = (-1) ^ (m + 1) * s := by
-  have hc := (IsAlgClosed.splits (X ^ m - C s)).coeff_zero_eq_prod_roots_of_monic
-    (monic_X_pow_sub_C s hm.ne')
-  simp only [natDegree_X_pow_sub_C, coeff_sub, coeff_X_pow, hm.ne, ↓reduceIte, coeff_C_zero,
-    zero_sub] at hc
-  rw [nthRoots]
-  -- Multiply `hc : -s = (-1) ^ m * ∏ roots` by `(-1) ^ m`, using `(-1) ^ (2 * m) = 1`.
-  linear_combination -(-1 : K) ^ m * hc -
-    (X ^ m - C s).roots.prod * (even_two_mul m).neg_one_pow (α := K)
 
 /-- **Small radicands have small roots.** For `0 < m`, if a property holds near `0`, then for
 every `s` near `0` it holds at all the `m`-th roots of `s`: those roots have norm `‖s‖ ^ (1 / m)`.
