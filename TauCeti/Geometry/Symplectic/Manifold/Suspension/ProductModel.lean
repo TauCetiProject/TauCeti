@@ -221,17 +221,14 @@ theorem cupPairing_self_sub_cupPairing_suspensionCanonicalClass_eq
       c • (TopCat.of (AddCircle (1 : ℝ)) ⊗
           TopCat.of (MappingTorus φ.toHomeomorph.symm)).integralCup 1 1 2 rfl
         (MappingTorus.integralBasisAddCircleProd φ.toHomeomorph.symm 1
-          ((MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff
-            φ.toHomeomorph 1).2 hdet) 0)
+          (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero hdet) 0)
         (MappingTorus.integralBasisAddCircleProd φ.toHomeomorph.symm 1
-          ((MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff
-            φ.toHomeomorph 1).2 hdet) 1)))) :
+          (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero hdet) 1)))) :
     o₄.cupPairing hn f 2 rfl e e -
         o₄.cupPairing hn f 2 rfl (TopCat.singularCohomologyMap (addCircleProdIso φ).hom 2
           (suspensionCanonicalClass hK hs ht G)) e =
       2 * c * (a + 1 - g) := by
-  have hdet' := (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff
-    φ.toHomeomorph 1).2 hdet
+  have hdet' := MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero hdet
   have hvt := (cupPairing_snd_integralCup_integralBasisAddCircleProd _ 1 y o₄ hn f hf hdet' v).trans
     hY
   exact apply_self_sub_apply_canonical_eq (cupPairing_snd_snd_addCircleProd _ 1 y o₄ hn f hf v v)
@@ -271,17 +268,14 @@ theorem halfCupInsertionForm_two_smul_sub_suspensionCanonicalClass_eq_smul_det
       c • (TopCat.of (AddCircle (1 : ℝ)) ⊗
           TopCat.of (MappingTorus φ.toHomeomorph.symm)).integralCup 1 1 2 rfl
         (MappingTorus.integralBasisAddCircleProd φ.toHomeomorph.symm 1
-          ((MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff
-            φ.toHomeomorph 1).2 hdet) 0)
+          (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero hdet) 0)
         (MappingTorus.integralBasisAddCircleProd φ.toHomeomorph.symm 1
-          ((MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff
-            φ.toHomeomorph 1).2 hdet) 1)))) :
+          (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero hdet) 1)))) :
     o₄.halfCupInsertionForm hn f rfl _
         (isCharacteristic_two_smul_sub_suspensionCanonicalClass hK hs ht G hφ hE hKo hdet hv hg o₄
           hn f hf e) =
       (a + 1 - g) • (MappingTorus.integralBasisAddCircleProd φ.toHomeomorph.symm 1
-        ((MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff
-          φ.toHomeomorph 1).2 hdet)).det :=
+        (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero hdet)).det :=
   halfCupInsertionForm_two_smul_sub_addCircleProd_eq_smul_det _ 1 y o₄ hn f hf _ hY he
     (isOfFinAddOrder_singularCohomologyMap_suspensionCanonicalClass_sub_smul hK hs ht G hφ hE hKo
       hdet hv hg)
@@ -302,11 +296,9 @@ theorem exists_cupPairing_self_sub_cupPairing_suspensionCanonicalClass_eq
       c • (TopCat.of (AddCircle (1 : ℝ)) ⊗
           TopCat.of (MappingTorus φ.toHomeomorph.symm)).integralCup 1 1 2 rfl
         (MappingTorus.integralBasisAddCircleProd φ.toHomeomorph.symm 1
-          ((MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff
-            φ.toHomeomorph 1).2 hdet) 0)
+          (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero hdet) 0)
         (MappingTorus.integralBasisAddCircleProd φ.toHomeomorph.symm 1
-          ((MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff
-            φ.toHomeomorph 1).2 hdet) 1))) ∧
+          (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero hdet) 1))) ∧
       o₄.cupPairing hn f 2 rfl e e -
           o₄.cupPairing hn f 2 rfl (TopCat.singularCohomologyMap (addCircleProdIso φ).hom 2
             (suspensionCanonicalClass hK hs ht G)) e =
@@ -318,8 +310,7 @@ theorem exists_cupPairing_self_sub_cupPairing_suspensionCanonicalClass_eq
   obtain ⟨a, c, he⟩ :=
     MappingTorus.exists_isOfFinAddOrder_sub_smul_add_smul_integralCup_integralBasisAddCircleProd
       φ.toHomeomorph.symm (o.toHomologicalOrientation hE) hE hψ
-      ((MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff
-        φ.toHomeomorph 1).2 hdet) hv e
+      (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero hdet) hv e
   exact ⟨a, c, he, cupPairing_self_sub_cupPairing_suspensionCanonicalClass_eq hK hs ht G hφ hE hKo
     hdet hv hg o₄ hn f hf hY he⟩
 
