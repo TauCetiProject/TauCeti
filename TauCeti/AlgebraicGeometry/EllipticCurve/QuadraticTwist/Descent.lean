@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.DescendsTo
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Short
 
+import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 
 /-!
@@ -38,21 +39,21 @@ The proof puts `A` in short form `y² = x³ + ax + b`, so that `A⁽ᵗ⁾` is i
 
 * `WeierstrassCurve.descendsTo_quadraticTwistOf_zero_neg_mul_sq_iff`: replacing the twisting
   parameter `t` by `u²t` does not change whether the twist descends.
-* `WeierstrassCurve.descendsTo_quadraticTwistOf_zero_neg_sq_iff`: the twist by a nonzero square
-  descends exactly when the curve does.
 * `WeierstrassCurve.descendsTo_quadraticTwistOf_zero_neg_iff`: the twist `A⁽ᵗ⁾` descends exactly
   when the short model `y² = x³ + t²ax + t³b` does.
+* `WeierstrassCurve.descendsTo_quadraticTwistOf_zero_neg_sq_iff`: the twist by a nonzero square
+  descends exactly when the curve does.
 * `WeierstrassCurve.exists_eq_mul_sq_of_descendsTo_quadraticTwistOf`: **the coset bound** over an
   arbitrary extension `F → K`.
 * `WeierstrassCurve.exists_eq_mul_sq_of_descendsTo_quadraticTwistOf_of_sq_mem_range`: the coset
   bound over a quadratic extension `K = F(θ)` with `θ² ∈ F`, with the second coset `t₀ θ F K²`.
 * `WeierstrassCurve.descendsTo_quadraticTwistOf_zero_neg_baseChange_shortCurve`: the second coset
-  occurs: the twist of `y² = x³ + αx` by `θ` descends whenever `θ² ∈ Fˣ`.
+  occurs: the twist of `y² = x³ + αx` by `√θ` descends whenever `θ² ∈ Fˣ`.
 
 ## References
 
-* A. Burungale and Y. Tian, *p-converse to a theorem of Gross–Zagier, Kolyvagin and Rubin*,
-  Remark 3.6(ii).
+* A. A. Burungale and Y. Tian, *A rank zero p-converse to a theorem of Gross–Zagier, Kolyvagin
+  and Rubin*, arXiv:2506.03465v2; Ann. of Math. 203 (2026), Remark 3.6(ii), p. 7.
 -/
 
 public section
@@ -75,11 +76,22 @@ theorem descendsTo_quadraticTwistOf_zero_neg_mul_sq_iff {u : K} (hu : IsUnit u) 
     congr 1 <;> ring
   rw [hC', descendsTo_smul_iff]
 
+/-- **The twist of a curve in short form.** If `2` is a unit in `K` and `D • A` is the short curve
+`y² = x³ + ax + b`, the twist of `A` by `√t` descends exactly when
+`y² = x³ + t²ax + t³b` does. -/
+theorem descendsTo_quadraticTwistOf_zero_neg_iff (h2 : IsUnit (2 : K)) {A : WeierstrassCurve K}
+    {D : VariableChange K} {a b : K} (hD : D • A = shortCurve a b) (t : K) :
+    (A.quadraticTwistOf 0 (-t)).DescendsTo F ↔
+      (shortCurve (t ^ 2 * a) (t ^ 3 * b)).DescendsTo F := by
+  obtain ⟨C, hC⟩ := A.exists_smul_quadraticTwistOf_eq_quadraticTwistOf_smul 0 (-t) D
+  obtain ⟨C', hC'⟩ := exists_smul_quadraticTwistOf_zero_neg_eq_shortCurve a b h2 t
+  rw [← descendsTo_smul_iff C, hC, hD, ← descendsTo_smul_iff C', hC']
+
 end CommRing
 
-section Field
+section FieldTwist
 
-variable {F K : Type*} [Field F] [Field K] [Algebra F K]
+variable {F K : Type*} [CommRing F] [Field K] [Algebra F K]
 
 /-- **The twist by a nonzero square descends exactly when the curve does**, in characteristic
 other than `2`: that twist is isomorphic to the curve itself. -/
@@ -89,22 +101,16 @@ theorem descendsTo_quadraticTwistOf_zero_neg_sq_iff (W : WeierstrassCurve K) (h2
   obtain ⟨C, hC⟩ := W.exists_smul_eq_quadraticTwistOf_zero_neg_sq h2 hc
   rw [← hC, descendsTo_smul_iff]
 
-/-- **The twist of a curve in short form.** If `2 ≠ 0` in `K` and `D • A` is the short curve
-`y² = x³ + ax + b`, the twist of `A` by `√t` descends exactly when
-`y² = x³ + t²ax + t³b` does. -/
-theorem descendsTo_quadraticTwistOf_zero_neg_iff (h2 : (2 : K) ≠ 0) {A : WeierstrassCurve K}
-    {D : VariableChange K} {a b : K} (hD : D • A = shortCurve a b) (t : K) :
-    (A.quadraticTwistOf 0 (-t)).DescendsTo F ↔
-      (shortCurve (t ^ 2 * a) (t ^ 3 * b)).DescendsTo F := by
-  obtain ⟨C, hC⟩ := A.exists_smul_quadraticTwistOf_eq_quadraticTwistOf_smul 0 (-t) D
-  obtain ⟨C', hC'⟩ := exists_smul_quadraticTwistOf_zero_neg_eq_shortCurve a b
-    (isUnit_iff_ne_zero.mpr h2) t
-  rw [← descendsTo_smul_iff C, hC, hD, ← descendsTo_smul_iff C', hC']
+end FieldTwist
 
-/-- **Descending twists lie in at most two cosets of the image of `Fˣ`.** Let `A` be an elliptic
-curve over `K`, where `2` and `3` are nonzero, and suppose that its twists by `√t₀` and `√t`
-both descend to `F`. Then `t = t₀ q u²` with `q ∈ Fˣ` and `u ∈ Kˣ`, or `j(A) = 1728` and
-`t = t₀ r u²` where `r² ∈ F`. -/
+section Field
+
+variable {F K : Type*} [Field F] [Field K] [Algebra F K]
+
+/-- **Descending twists lie in the coset of `t₀` times the image of `Fˣ`, except when
+`j = 1728`.** Let `A` be an elliptic curve over `K`, where `2` and `3` are nonzero, and suppose
+that its twists by `√t₀` and `√t` both descend to `F`. Then `t = t₀ q u²` with `q ∈ Fˣ` and
+`u ∈ Kˣ`, or `j(A) = 1728` and `t = t₀ r u²` where `r² ∈ F`. -/
 theorem exists_eq_mul_sq_of_descendsTo_quadraticTwistOf (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0)
     {A : WeierstrassCurve K} [A.IsElliptic] {t₀ t : K}
     (h₀ : (A.quadraticTwistOf 0 (-t₀)).DescendsTo F)
@@ -117,7 +123,7 @@ theorem exists_eq_mul_sq_of_descendsTo_quadraticTwistOf (h2 : (2 : K) ≠ 0) (h3
   -- Put `A` in short form `y² = x³ + ax + b`.
   obtain ⟨D, a, b, hD⟩ : ∃ (D : VariableChange K) (a b : K), D • A = shortCurve a b :=
     ⟨A.toShortNF, _, _, (shortCurve_a₄_a₆ _).symm⟩
-  rw [descendsTo_quadraticTwistOf_zero_neg_iff h2 hD,
+  rw [descendsTo_quadraticTwistOf_zero_neg_iff (isUnit_iff_ne_zero.mpr h2) hD,
     descendsTo_shortCurve_iff h2 h3] at h₀ h
   obtain ⟨hE₀, α₀, β₀, v, hv, hα₀, hβ₀⟩ := h₀
   obtain ⟨hE₁, α₁, β₁, w, hw, hα₁, hβ₁⟩ := h
@@ -178,20 +184,21 @@ theorem exists_eq_mul_sq_of_descendsTo_quadraticTwistOf_of_sq_mem_range
     have := ((A.isElliptic_quadraticTwistOf_iff 0 _).mp h.isElliptic).1
     rintro rfl
     simp at this
-  -- Write `r = y + xθ` and `θ² = d`. The cross term `2xyθ` of `r² = c` lies in `F`, so `xy = 0`.
+  by_cases hrF : r ∈ Set.range (algebraMap F K)
+  · obtain ⟨y, rfl⟩ := hrF
+    exact .inl ⟨y, fun hy ↦ hr (by simp [hy]), u, hu, rfl⟩
+  -- A square root of an element of `F` lying in `F(θ)` but not in `F` is a multiple of `θ`.
   obtain ⟨d, hd⟩ := hθ2
-  obtain ⟨x, y, rfl⟩ :=
-    Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul F K hθ r
-  have h2F : (2 : F) ≠ 0 := fun h ↦ h2 (by rw [← map_ofNat (algebraMap F K) 2, h, map_zero])
-  have hxy : x * y = 0 := by
-    by_contra hxy
-    refine hθ ⟨(c - y ^ 2 - x ^ 2 * d) / (2 * x * y), ?_⟩
-    rw [map_div₀, div_eq_iff (by simpa [mul_assoc] using mul_ne_zero h2F hxy)]
-    simp only [map_sub, map_mul, map_pow, map_ofNat, hc, hd]
-    ring
-  rcases mul_eq_zero.mp hxy with rfl | rfl
-  · refine .inl ⟨y, fun hy ↦ hr (by simp [hy]), u, hu, by simp⟩
-  · refine .inr ⟨hj, x, fun hx ↦ hr (by simp [hx]), u, hu, by simp only [map_zero, zero_add]; ring⟩
+  have : NeZero (2 : F) :=
+    ⟨fun h ↦ h2 (by rw [← map_ofNat (algebraMap F K) 2, h, map_zero])⟩
+  have hr_mem : r ∈ IntermediateField.adjoin F {θ} := by
+    obtain ⟨x, y, rfl⟩ :=
+      Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul F K hθ r
+    exact add_mem (IntermediateField.algebraMap_mem _ _) (mul_mem
+      (IntermediateField.algebraMap_mem _ _) (IntermediateField.mem_adjoin_simple_self _ _))
+  obtain ⟨q, rfl⟩ := TauCeti.IntermediateField.exists_algebraMap_mul_eq_of_mem_adjoin_simple
+    hd.symm hc.symm hr_mem (by rwa [IntermediateField.mem_bot])
+  exact .inr ⟨hj, q, fun hq ↦ hr (by simp [hq]), u, hu, by ring⟩
 
 /-- **The second coset occurs.** Let `y² = x³ + αx` be elliptic over `F` and let `θ ∈ K` satisfy
 `θ² = d` with `d ∈ Fˣ`. If `2 ≠ 0` in `K`, the twist of this curve by `√θ` descends to `F`: it is
@@ -209,7 +216,8 @@ theorem descendsTo_quadraticTwistOf_zero_neg_baseChange_shortCurve (h2 : (2 : K)
       ring
     rw [isElliptic_iff, hΔ]
     exact (isUnit_iff_ne_zero.mpr (pow_ne_zero 3 hd)).mul (shortCurve α 0).isUnit_Δ
-  rw [descendsTo_quadraticTwistOf_zero_neg_iff h2 hD, hθ, mul_zero, ← map_mul]
+  rw [descendsTo_quadraticTwistOf_zero_neg_iff (isUnit_iff_ne_zero.mpr h2) hD, hθ, mul_zero,
+    ← map_mul]
   have := descendsTo_baseChange (K := K) (shortCurve (d * α) 0)
   rwa [baseChange_shortCurve, map_zero] at this
 

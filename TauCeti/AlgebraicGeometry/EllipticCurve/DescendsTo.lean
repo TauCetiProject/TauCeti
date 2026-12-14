@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.VariableChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
+import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
 /-!
 # Weierstrass curves that descend to a subfield
@@ -48,8 +49,8 @@ such twists is in `TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Descen
 
 ## References
 
-* A. Burungale and Y. Tian, *p-converse to a theorem of Gross–Zagier, Kolyvagin and Rubin*,
-  Remark 3.6(ii).
+* A. A. Burungale and Y. Tian, *A rank zero p-converse to a theorem of Gross–Zagier, Kolyvagin
+  and Rubin*, arXiv:2506.03465v2; Ann. of Math. 203 (2026), Remark 3.6(ii), p. 7.
 -/
 
 public section
@@ -96,7 +97,6 @@ theorem descendsTo_smul_iff (C : VariableChange K) : (C • W).DescendsTo F ↔ 
 curve. -/
 theorem DescendsTo.isElliptic (h : W.DescendsTo F) : W.IsElliptic := by
   obtain ⟨E, hE, C, rfl⟩ := h
-  have : (E.baseChange K).IsElliptic := inferInstanceAs (E.map _).IsElliptic
   infer_instance
 
 /-- **The `j`-invariant of a curve that descends lies in the base.** If `C • E_K = W`, then
@@ -105,7 +105,6 @@ not sufficient to pick out which twist of `W` descends. -/
 theorem DescendsTo.j_mem_range (h : W.DescendsTo F) [W.IsElliptic] :
     W.j ∈ Set.range (algebraMap F K) := by
   obtain ⟨E, hE, C, rfl⟩ := h
-  have : (E.baseChange K).IsElliptic := inferInstanceAs (E.map _).IsElliptic
   exact ⟨E.j, by rw [variableChange_j]; exact (E.map_j (algebraMap F K)).symm⟩
 
 end CommRing
