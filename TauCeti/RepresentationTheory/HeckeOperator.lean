@@ -23,8 +23,9 @@ a subgroup of `G`. For a character `χ : K →* A` the **level space**
 `Representation.weightSpace (ρ.comp K.subtype) χ` of the restriction of `ρ` to `K`; for `χ = 1` it
 is the space `W^K` of `K`-invariants (`Representation.weightSpace_one`).
 
-For `f : G → A` the **Hecke operator** `ρ(f) = ∑_{g K} f(g) ρ(g)` sums over the left cosets of `K`,
-at chosen representatives (`Representation.heckeOperator`). On `W^K`, for `f` right `K`-invariant
+For `f : G → A` the **Hecke operator** `ρ(f) = ∑ᶠ_{g K} f(g) ρ(g)` takes Lean's `finsum` over the
+left cosets of `K`, at chosen representatives (`Representation.heckeOperator`), and is `0` when
+infinitely many cosets contribute nonzero terms. On `W^K`, for `f` right `K`-invariant
 and supported on finitely many cosets, it does not depend on the representatives
 (`Representation.heckeOperator_apply_eq_sum`). On `W^K`, an element `a` of the group algebra acts
 as the Hecke operator of its coset function `g ↦ ∑_{b ∈ g K} a(b)`
@@ -42,14 +43,16 @@ of one representation to those of another (`Representation.heckeOperator_apply_m
 `σ`-semilinear intertwiners carrying `ρ(f)` to `ρ'(σ ∘ f)`
 (`Representation.heckeOperator_apply_map_semilinear`).
 For any subgroup `K` and `g ∈ G`, the double coset operator `[K g K]` preserves `W^K`
-(`Representation.doubleCosetOperator_apply_mem_weightSpace`). On `W^K`, `[K g K]` is the sum of
-the translates `ρ(q g)` over representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`
+(`Representation.doubleCosetOperator_apply_mem_weightSpace`). On `W^K`, `[K g K]` is Lean's
+`finsum` of the translates `ρ(q g)` over representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`
 (`Representation.doubleCosetOperator_apply_eq_finsum`), or over any coset system
-(`Representation.doubleCosetOperator_apply_eq_finsum_of_isCosetSystem`).
+(`Representation.doubleCosetOperator_apply_eq_finsum_of_isCosetSystem`); in particular it acts by
+`0` on `W^K` when `K ∩ g K g⁻¹` has infinite index in `K`.
 
 ## Main definitions
 
-* `Representation.heckeOperator ρ K f`: the Hecke operator `∑_{g K} f(g) ρ(g)`.
+* `Representation.heckeOperator ρ K f`: the Hecke operator, given by Lean's `finsum`
+  `∑ᶠ_{g K} f(g) ρ(g)`.
 * `Representation.doubleCosetOperator ρ K g`: the double coset operator `[K g K]`.
 
 ## References
@@ -303,8 +306,9 @@ theorem heckeOperator_apply_map {W' : Type*} [AddCommMonoid W'] [Module A W']
   heckeOperator_apply_map_semilinear hf_fin L hL v
 
 variable (ρ K) in
-/-- **The double coset operator** `[K g K]`: the Hecke operator of the indicator of `K g K`, the sum
-of `ρ(h)` over the chosen representatives `h` of the cosets `h K` making up `K g K`. -/
+/-- **The double coset operator** `[K g K]`: the Hecke operator of the indicator of `K g K`, given
+by Lean's `finsum` of `ρ(h)` over the chosen representatives `h` of the cosets `h K` making up
+`K g K` (hence `0` on `W^K` when `K ∩ g K g⁻¹` has infinite index in `K`). -/
 noncomputable def doubleCosetOperator (g : G) : Module.End A W :=
   ρ.heckeOperator K ((DoubleCoset.doubleCoset g K K).indicator 1)
 
@@ -352,8 +356,9 @@ theorem doubleCosetOperator_apply_eq_finsum (g : G) (hv : v ∈ weightSpace (ρ.
     rw [Function.mem_support, QuotientGroup.apply_out_mk hright, hterm, one_smul]
     exact fun h0 ↦ hne _ (LinearMap.congr_fun h0 v)
 
-/-- On a `K`-fixed vector, the double coset operator is the sum of translates over any system
-of representatives of the left cosets of `K` in `K g K`. -/
+/-- On a `K`-fixed vector, the double coset operator is Lean's `finsum` of translates over any
+system of representatives of the left cosets of `K` in `K g K` (hence `0` when the index is
+infinite). -/
 theorem doubleCosetOperator_apply_eq_finsum_of_isCosetSystem {g : G} {ι : Type*} {reps : ι → G}
     (h : Subgroup.IsCosetSystem K K g reps) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
     ρ.doubleCosetOperator K g v = ∑ᶠ i, ρ (reps i) v := by
@@ -374,6 +379,7 @@ theorem doubleCosetOperator_apply_mem_weightSpace (g : G)
         (DoubleCoset.doubleCoset g K K).indicator 1 x := by
     rw [MonoidHom.one_apply, one_mul]
     exact DoubleCoset.indicator_doubleCoset_mul_left g x k.property
+  rw [doubleCosetOperator_def]
   exact heckeOperator_apply_mem_weightSpace h_right h_left hv
 
 end Representation

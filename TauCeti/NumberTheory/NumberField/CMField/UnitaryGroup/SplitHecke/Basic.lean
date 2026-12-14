@@ -70,6 +70,8 @@ which a subgroup integral at `w` and `conj w` acts through a character.
   `Representation.splitHeckeOperator_apply_eq_finsum`,
   `Representation.splitHeckeOperator_apply_eq_finsum_of_isCosetSystem`: `T_{w,j}` on spherical
   vectors.
+* `HeckeRing.GLn.finite_support_indicator_doubleCoset_integralGL`: the indicator of any double
+  coset of `GL_ι(𝒪_w)` in `GL_ι(E_w)` is supported on finitely many left cosets.
 * `HeckeRing.GLn.natCard_quotient_conjAct_minusculeDiag`: for `j ≤ n` that sum has `[n, j]_q`
   terms.
 * `Representation.apply_ofSplitPlace_comm`, `Representation.map_splitHeckeOperator_apply`,
@@ -110,6 +112,25 @@ noncomputable section
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField HeckeRing.GLn
 open TauCeti TauCeti.finiteAdelicUnitaryGroup
 open scoped Pointwise
+
+namespace HeckeRing.GLn
+
+/-- The indicator of a double coset of `GL_ι(𝒪_w)` in `GL_ι(E_w)` is supported on finitely many
+left cosets of `GL_ι(𝒪_w)`. -/
+theorem finite_support_indicator_doubleCoset_integralGL
+    {E ι B : Type*} [Field E] [NumberField E] [Fintype ι] [DecidableEq ι] [Zero B] [One B]
+    (w : HeightOneSpectrum (𝓞 E)) (g : GL ι (w.adicCompletion E)) :
+    (Function.support fun q : GL ι (w.adicCompletion E) ⧸
+        integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι ↦
+      (DoubleCoset.doubleCoset g
+        (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι)
+        (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι)).indicator
+        (1 : GL ι (w.adicCompletion E) → B) q.out).Finite :=
+  QuotientGroup.finite_support_indicator_doubleCoset
+    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
+    (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) g
+
+end HeckeRing.GLn
 
 /-! ### The subgroup `K_w` at a split place -/
 
@@ -354,7 +375,9 @@ variable {ρ}
 /-- **`T_{w,j}` preserves the vectors spherical at `w`.** -/
 theorem splitHeckeOperator_apply_mem_splitSphericalVectors (hv : v ∈ ρ.splitSphericalVectors w hw)
     (j : ℕ) : ρ.splitHeckeOperator w hw j v ∈ ρ.splitSphericalVectors w hw := by
+  obtain ⟨_, _, _, _, heq⟩ := ρ.exists_splitHeckeOperator_eq hw
   rw [mem_splitSphericalVectors_iff_mem_weightSpace] at hv ⊢
+  rw [heq]
   exact doubleCosetOperator_apply_mem_weightSpace _ hv
 
 /-- On spherical vectors, `T_{w,j}` is the sum of translates over any system of left coset
@@ -422,10 +445,7 @@ theorem map_splitHeckeOperator_apply_semilinear {W' : Type*} [AddCommMonoid W'] 
     L (ρ.splitHeckeOperator w hw j v) = ρ'.splitHeckeOperator w hw j (L v) := by
   rw [splitHeckeOperator, splitHeckeOperator, doubleCosetOperator_def, doubleCosetOperator_def]
   refine (heckeOperator_apply_map_semilinear (ρ' := ρ'.comp (ofSplitPlace E (Fin n) w hw))
-    (QuotientGroup.finite_support_indicator_doubleCoset
-      (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-      (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _)
-    L (fun x _ ↦ hL x) v).trans ?_
+    (finite_support_indicator_doubleCoset_integralGL w _) L (fun x _ ↦ hL x) v).trans ?_
   -- `σ` fixes the values `0` and `1` of the indicator function
   rw [← Set.indicator_comp_of_zero (map_zero σ), Pi.comp_one, map_one, Function.const_one]
 

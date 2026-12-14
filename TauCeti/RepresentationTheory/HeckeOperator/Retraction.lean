@@ -38,7 +38,8 @@ and projects to `f` under `g ↦ Finsupp.mapDomain QuotientGroup.mk a.coeff g`.
 * `Representation.IsHeckeOperatorOf.heckeOperator_mul_of_leftInvariant`: left-composing a realized
   Hecke operator of `ψ * φ` with a Hecke operator whose support leaves `ψ` invariant realizes
   `ψ` times the left-translated Hecke sum of `φ`.
-* `Representation.heckeOperator_comp_apply_mem_weightSpace_of_retraction`: if `a h` centralizes
+* `Representation.heckeOperator_comp_apply_mem_weightSpace_of_retraction`: under a group
+  retraction `r ∘ a = id` with `L₀ ≤ L.comap a` and `L ≤ L₀.comap r`, if `a h` centralizes
   `r.ker ⊓ L` on the support of an `L₀`-bi-invariant `F`, then
   `Representation.heckeOperator (ρ.comp a) L₀ F` preserves `W^L`.
 * `Representation.heckeOperator_funLeft_indicator_of_retraction`: under a group retraction

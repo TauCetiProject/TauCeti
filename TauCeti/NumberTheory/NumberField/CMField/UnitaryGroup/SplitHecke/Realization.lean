@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
 public import TauCeti.RepresentationTheory.HeckeOperator.Retraction
-import TauCeti.Topology.Algebra.Group.DoubleCoset
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # Realization of split Hecke operator compositions
@@ -65,10 +63,7 @@ theorem IsHeckeOperatorOf.splitHeckeOperator_mul
       (ψ * (funLeft (trivial A (finiteAdelicUnitaryGroup E (Fin n)) A)
         (finiteAdelicUnitaryGroup E (Fin n))).splitHeckeOperator w hw m φ) := by
   have hstep := hT.heckeOperator_mul_of_leftInvariant (a := ofSplitPlace E (Fin n) w hw)
-    (QuotientGroup.finite_support_indicator_doubleCoset
-      (K := HeckeRing.GLn.integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))
-      (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-      (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _)
+    (HeckeRing.GLn.finite_support_indicator_doubleCoset_integralGL w
       (HeckeRing.GLn.minusculeDiag π n m))
     (fun h hh x ↦ hψ h (Set.mem_of_indicator_ne_zero hh) x) (fun v hv ↦ by
       have hm := h_mem v hv

@@ -68,8 +68,9 @@ provided each element of its image lifts through `red`. The resulting representa
   equals the weight space of `ρ.comp f` restricted to `K`.
 * `Representation.mem_weightSpace_comp_subtype_one_iff`: a vector is fixed by a submonoid `K`
   if and only if every element of `K` fixes it.
-* `Representation.weightSpace_le_weightSpace_comp_of_le_comap`: if `L₀ ≤ L.comap a`, then every
-  `L`-fixed vector of `ρ` is `L₀`-fixed under `ρ.comp a`.
+* `Representation.weightSpace_le_weightSpace_comp_of_le_comap`: if `L₀ ≤ L.comap a`, then the
+  weight space of `ρ` on `L` for `χ` embeds into that of `ρ.comp a` on `L₀` for the pullback of
+  `χ`.
 * `Subrepresentation.mem_weightSpace_toRepresentation_iff`: a vector of a subrepresentation lies
   in a restricted weight space if and only if its ambient coercion does.
 * `Subrepresentation.weightSpaceInclusion`, `Subrepresentation.coe_weightSpaceInclusion`,
@@ -279,14 +280,17 @@ instance _root_.Subrepresentation.isNoetherian_invariants_toRepresentation {k G 
   rw [← weightSpace_one] at *
   infer_instance
 
-/-- If `L₀ ≤ L.comap a`, then every `L`-fixed vector of `ρ` is `L₀`-fixed under `ρ.comp a`. -/
+/-- If `L₀ ≤ L.comap a`, then every vector on which `L` acts through `χ` is acted on by `L₀`
+(via `ρ.comp a`) through the pullback character `χ` restricted along `a`. -/
 theorem weightSpace_le_weightSpace_comp_of_le_comap {H : Type*} [Monoid H]
     (ρ : Representation k G V) {a : H →* G} {L : Submonoid G} {L₀ : Submonoid H}
-    (hL₀ : L₀ ≤ L.comap a) :
-    weightSpace (ρ.comp L.subtype) 1 ≤ weightSpace ((ρ.comp a).comp L₀.subtype) 1 := by
+    (hL₀ : L₀ ≤ L.comap a) (χ : L →* k) :
+    weightSpace (ρ.comp L.subtype) χ ≤
+      weightSpace ((ρ.comp a).comp L₀.subtype)
+        (χ.comp ((a.comp L₀.subtype).codRestrict L fun x ↦ hL₀ x.property)) := by
   intro v hv
-  rw [mem_weightSpace_comp_subtype_one_iff] at hv ⊢
-  exact fun h hh ↦ hv (a h) (hL₀ hh)
+  refine mem_weightSpace.mpr fun h ↦ ?_
+  exact mem_weightSpace.mp hv ((a.comp L₀.subtype).codRestrict L (fun x ↦ hL₀ x.property) h)
 
 end Basic
 
@@ -327,9 +331,9 @@ theorem weightSpace_eq_inf_of_retraction {H : Type*} [Group H] (ρ : Representat
       weightSpace ((ρ.comp a).comp L₀.subtype) 1 ⊓ weightSpace (ρ.comp (r.ker ⊓ L).subtype) 1 := by
   apply le_antisymm
   · exact le_inf (by
-      simpa only [weightSpace_comp_toSubmonoid_subtype_one] using
+      simpa only [MonoidHom.one_comp, weightSpace_comp_toSubmonoid_subtype_one] using
         weightSpace_le_weightSpace_comp_of_le_comap ρ (L := L.toSubmonoid) (L₀ := L₀.toSubmonoid)
-          (fun h hh ↦ hL₀ hh)) fun v hv ↦
+          (fun h hh ↦ hL₀ hh) 1) fun v hv ↦
       mem_weightSpace.mpr fun g ↦ by simpa using mem_weightSpace.mp hv ⟨g, g.property.right⟩
   · rintro v ⟨hv_loc, hv_ker⟩
     refine mem_weightSpace.mpr fun g ↦ ?_
