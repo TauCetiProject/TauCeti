@@ -24,6 +24,7 @@ identities that splitting gives on the *real* side:
   `W.realIntegrated s v f = v ⊗ₜ W.finiteRestriction s f`;
 * the pairing formulas for the real insertion `v ⊗ f = W.realIntegrated s v f` and its
   vacuum projection `pr_∞ f = W.projReal s f` that follow from the tensor factorization.
+* the idempotence `pr_∞ (pr_∞ f) = pr_∞ f` of the real projection.
 
 ## Attribution
 
@@ -33,6 +34,12 @@ commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 `src/Lib/Weil/MixedModel/RealTheta.lean`): the finite restriction of a datum, the
 tensor factorization of the integrated real representation, and the pairing formulas
 for it.
+
+`projReal_projReal` is the step `h_proj_idem` of
+`New.Space.Splitting.IsAdapted.omega_projReal_of_isMixedLaw` in
+`src/Lib/Weil/MixedModel/RealTheta.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
 -/
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.IsCMField
@@ -102,6 +109,18 @@ theorem projReal_eq_tmul (s : n → ℤˣ) (f : W.spaceOfData s) :
         (ReproducingModel.vacuum : FockSpace (blockSign (InfinitePlace E) s))
         (W.finiteRestriction s f) := by
   rw [projReal_apply, realIntegrated_eq_tmul]
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- The real projection is idempotent: `pr_∞ (pr_∞ f) = pr_∞ f`. -/
+@[simp]
+theorem projReal_projReal (s : n → ℤˣ) (f : W.spaceOfData s) :
+    W.projReal s (W.projReal s f) = W.projReal s f := by
+  classical
+  refine ReproducingModel.ext fun x ↦ ?_
+  obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
+  rw [projReal_apply_coordEquiv, projReal_apply_coordEquiv, finVec_eq_coordEquiv,
+    projReal_apply_coordEquiv, (Fock.isVacuum_gaussian (ε := 1)).apply_zero, one_mul,
+    finVec_eq_coordEquiv]
 
 /-- The inner product of two integrated data factors through the vacuum projection:
 `⟪v ⊗ f, w ⊗ f'⟫ = ⟪v, w⟫ · ⟪pr_∞ f, pr_∞ f'⟫`. -/
