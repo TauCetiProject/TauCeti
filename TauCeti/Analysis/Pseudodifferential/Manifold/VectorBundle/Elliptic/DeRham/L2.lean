@@ -127,15 +127,8 @@ theorem toLp_mem_graph_hodgeLaplacian {m k l : ℕ}
   have hkl' : k + 1 + (l + 1) = m := by omega
   have h := toL2Form_mem_graph_hodgeLaplacian o hkl hkl'
     (compactlySupportedForms.ofCompactSpace I₀ M (k + 1) (SmoothBundleForm.ofContMDiffSection s))
-  have hΔ : compactlySupportedForms.hodgeLaplacian o hkl'
-      (compactlySupportedForms.ofCompactSpace I₀ M (k + 1)
-        (SmoothBundleForm.ofContMDiffSection s)) =
-      compactlySupportedForms.ofCompactSpace I₀ M (k + 1)
-        (SmoothBundleForm.ofContMDiffSection (hodgeLaplacianSection o hkl' s)) :=
-    Subtype.ext (by rw [compactlySupportedForms.coe_hodgeLaplacian,
-      compactlySupportedForms.coe_ofCompactSpace, compactlySupportedForms.coe_ofCompactSpace,
-      ofContMDiffSection_hodgeLaplacianSection])
-  rwa [hΔ, compactlySupportedForms.toL2Form_ofCompactSpace_ofContMDiffSection,
+  rwa [compactlySupportedForms.hodgeLaplacian_ofCompactSpace_ofContMDiffSection,
+    compactlySupportedForms.toL2Form_ofCompactSpace_ofContMDiffSection,
     compactlySupportedForms.toL2Form_ofCompactSpace_ofContMDiffSection] at h
 
 variable {m k l : ℕ} (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin m))
@@ -253,15 +246,8 @@ theorem toLp_mem_graph_adjointComp_weakCodifferential
       (weakCodifferential I₀ M k).adjointComp.graph := by
   have h := toL2Form_mem_graph_adjointComp_weakCodifferential_top o hk
     (compactlySupportedForms.ofCompactSpace I₀ M (k + 1) (SmoothBundleForm.ofContMDiffSection s))
-  have hΔ : compactlySupportedForms.hodgeLaplacian o hk
-      (compactlySupportedForms.ofCompactSpace I₀ M (k + 1)
-        (SmoothBundleForm.ofContMDiffSection s)) =
-      compactlySupportedForms.ofCompactSpace I₀ M (k + 1)
-        (SmoothBundleForm.ofContMDiffSection (hodgeLaplacianSection o hk s)) :=
-    Subtype.ext (by rw [compactlySupportedForms.coe_hodgeLaplacian,
-      compactlySupportedForms.coe_ofCompactSpace, compactlySupportedForms.coe_ofCompactSpace,
-      ofContMDiffSection_hodgeLaplacianSection])
-  rwa [hΔ, compactlySupportedForms.toL2Form_ofCompactSpace_ofContMDiffSection,
+  rwa [compactlySupportedForms.hodgeLaplacian_ofCompactSpace_ofContMDiffSection,
+    compactlySupportedForms.toL2Form_ofCompactSpace_ofContMDiffSection,
     compactlySupportedForms.toL2Form_ofCompactSpace_ofContMDiffSection] at h
 
 /-- **The `L²` Hodge Laplacian of top forms is the realization of the complexified Hodge
