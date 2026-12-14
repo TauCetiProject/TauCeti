@@ -30,7 +30,7 @@ diagonal part: `δ` multiplies a weight vector by `∏ᵢ δᵢᵢ ^ xᵢ`
 upper triangular matrices, on which `χ_x` takes the values `x` and `1`.
 
 Second, the weight of a nonzero highest weight vector of a flat representation is *dominant*:
-`x₁ ≥ x₂ ≥ ⋯ ≥ xₙ` (`antitone_toAdd_of_mem_weightSpace`). Indeed, the matrix coefficients
+`x₁ ≥ x₂ ≥ ⋯ ≥ xₙ` (`toAdd_antitone_of_mem_weightSpace`). Indeed, the matrix coefficients
 `g ↦ φ(g v)` of a vector `v` on which `B⁺` acts through `χ` are functions `f` on `GLₙ` with
 `f(g b) = χ(b) f(g)`, and for `χ = χ_d` there is no such nonzero function unless `d` is weakly
 decreasing. So a flat representation has no nonzero vector on which `B⁺` acts through `χ_d` for
@@ -64,7 +64,7 @@ so no hypothesis on `R` is needed.
 * `TauCeti.GeneralLinear.UpperTriangular.weightSpace_self_weightGroupLike_ne_bot_iff`: the
   regular representation has a nonzero vector on which `B⁺` acts through `χ_d` exactly when `d`
   is weakly decreasing.
-* `TauCeti.GeneralLinear.antitone_toAdd_of_mem_weightSpace`: the weight of a nonzero highest
+* `TauCeti.GeneralLinear.toAdd_antitone_of_mem_weightSpace`: the weight of a nonzero highest
   weight vector of a flat representation is weakly decreasing.
 
 ## References
@@ -103,8 +103,7 @@ theorem ofConv_single_one_eq_prod_diagonalTorusCoordinates
   rw [SplitTorus.weightCharacter_coe, ofAdd_toAdd, torusCharacter_def] at h
   rw [← DiagonalizableGroup.charOfPoint_apply_coe, h]
   exact congrArg Units.val (Fintype.prod_equiv Equiv.ulift _ _ fun i ↦ by
-    rw [diagonalTorusCoordinates_apply]
-    rfl)
+    rw [diagonalTorusCoordinates_apply, Equiv.ulift_apply, ULift.up_down])
 
 /-- **Diagonal matrices act on weight vectors by monomials.** If `v` has weight `x` for the
 diagonal torus of `GLₙ`, then the invertible diagonal matrix with entries `t₁, …, tₙ` in a
@@ -142,13 +141,11 @@ theorem endOfPoint_upperUnitriangular_tmul {v : V}
         (a ⊗ₜ[R] v) = a ⊗ₜ[R] v := by
   rw [← UpperUnitriangular.upperUnitriangularToPoint_comp_coordinateMap, Comodule.endOfPoint_tmul,
     AlgHom.comp_toLinearMap, LinearMap.lTensor_comp, LinearMap.comp_apply]
-  have hπ : ((UpperUnitriangular.coordinateMap R n).hom : coordinateHopfAlgebra R n →ₐ[R]
-        UpperUnitriangular.coordinateHopfAlgebra R (Fin n)).toLinearMap =
-      ((UpperUnitriangular.coordinateMap R n).hom.toCoalgHom : coordinateHopfAlgebra R n →ₗ[R]
-        UpperUnitriangular.coordinateHopfAlgebra R (Fin n)) :=
-    BialgHom.toAlgHom_toLinearMap _
-  rw [hπ, hu, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, map_one,
-    TensorProduct.comm_tmul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  -- The linear map of the restriction is the same through its coalgebra or its algebra morphism.
+  rw [BialgHom.toCoalgHom_toLinearMap, ← BialgHom.toAlgHom_toLinearMap,
+    ← AlgHom.toLinearMap_eq_coe] at hu
+  rw [hu]
+  simp [TensorProduct.smul_tmul']
 
 namespace UpperTriangular
 
@@ -220,8 +217,8 @@ theorem mem_weightSpace_weightGroupLike
     refine ⟨pointsMulEquiv R n (A := coordinateHopfAlgebra R n) h, ?_, ?_⟩
     · rw [← pointsMulEquiv_coe, generalLinearToPoint_pointToGeneralLinear]
       exact AlgHom.ext (CommHopfAlgCat.quotientPointsHom_apply_apply _ _ _ h)
-    · rw [← characterValue_weightGroupLike, GroupLike.val_characterValue]
-      rfl
+    · rw [← characterValue_weightGroupLike, GroupLike.val_characterValue, ofConv_toConv,
+        AlgHom.id_apply]
   -- Write `b = u * δ` with `δ` the diagonal part of `b` and `u` unitriangular.
   have hmem : (b : Matrix.GeneralLinearGroup (Fin n) (coordinateHopfAlgebra R n)) *
       (Matrix.GeneralLinearGroup.diagonal (UpperTriangularGroup.diag b))⁻¹ ∈
@@ -288,13 +285,9 @@ theorem lTensor_coact_eq_tmul_one_of_mem_weightSpace {d : Fin n → ℤ} {v : V}
   rw [hb, ← UpperUnitriangular.upperUnitriangularToPoint_comp_coordinateMap, hu, ofConv_toConv,
     AlgHom.id_comp, hdiag, one_mul] at key
   simp only [Pi.one_apply, one_zpow, Finset.prod_const_one, Units.val_one] at key
-  have hπ : ((UpperUnitriangular.coordinateMap R n).hom : GeneralLinear.coordinateHopfAlgebra R n
-        →ₐ[R] UpperUnitriangular.coordinateHopfAlgebra R (Fin n)).toLinearMap =
-      ((UpperUnitriangular.coordinateMap R n).hom.toCoalgHom :
-        GeneralLinear.coordinateHopfAlgebra R n →ₗ[R]
-          UpperUnitriangular.coordinateHopfAlgebra R (Fin n)) :=
-    BialgHom.toAlgHom_toLinearMap _
-  rw [← hπ]
+  -- The linear map of the restriction is the same through its coalgebra or its algebra morphism.
+  rw [BialgHom.toCoalgHom_toLinearMap, ← BialgHom.toAlgHom_toLinearMap,
+    ← AlgHom.toLinearMap_eq_coe]
   exact (Comodule.endOfPoint_one_tmul_eq_iff _ v).mp key
 
 /-- **Highest weight vectors are the semi-invariants of the upper triangular subgroup.** The
@@ -355,7 +348,7 @@ theorem UpperTriangular.weightSpace_self_weightGroupLike_ne_bot_iff [Nontrivial 
 /-- **The highest weight is dominant.** If a flat representation of `GLₙ` has a nonzero vector `v`
 of weight `x = (x₁, …, xₙ)` for the diagonal torus which is fixed by the upper unitriangular
 subgroup, then `x₁ ≥ x₂ ≥ ⋯ ≥ xₙ`. -/
-theorem antitone_toAdd_of_mem_weightSpace
+theorem toAdd_antitone_of_mem_weightSpace
     {x : Multiplicative (ULift.{u} (Fin n) →₀ ℤ)} {v : V} (hv0 : v ≠ 0)
     (hv : v ∈ weightSpace V (diagonalTorusCoordinateMap (R := R) (N := n)).hom.toCoalgHom x)
     (hu : ((UpperUnitriangular.coordinateMap R n).hom.toCoalgHom :

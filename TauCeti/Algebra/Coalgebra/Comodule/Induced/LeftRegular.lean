@@ -588,8 +588,9 @@ theorem eq_zero_of_rightWeightSubcomodule_eq_bot {χ : GroupLike R K} {q : H →
     (Module.Flat.lTensor_preserves_injective_linearMap (M := M) D hD ?_)
   have hc := lTensor_map_comp_comul_rTensor_coact (R := R) (C := H)
     (LinearMap.id : M →ₗ[R] M) (LinearMap.id : H →ₗ[R] H) (q.toCoalgHom : H →ₗ[R] K) m
-  rw [LinearMap.rTensor_id, LinearMap.id_apply, TensorProduct.map_id, LinearMap.id_comp, hm,
-    LinearMap.rTensor_tmul, ← LinearMap.lTensor_def] at hc
+  simp only [LinearMap.rTensor_id, LinearMap.id_apply, TensorProduct.map_id, LinearMap.id_comp]
+    at hc
+  rw [hm, LinearMap.rTensor_tmul, ← LinearMap.lTensor_def] at hc
   rw [map_zero, LinearMap.lTensor_sub, LinearMap.sub_apply, hc, key, sub_self]
 
 end Vanishing
