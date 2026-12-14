@@ -167,6 +167,9 @@ theorem ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_naturality (f
     (FundamentalGroupoid.mk (c x))
   rw [NatTrans.comp_app, NatTrans.comp_app] at h
   refine Eq.trans ?_ h
+  -- Both `ofRepresentation` systems have underlying module `A` (resp. `A'`) at every point, so
+  -- the fibre of `L_A` over `x` is definitionally the fibre of the system of `A` on `BG` over
+  -- `c x`, and both fibre maps send `a` to `f a` (`ofRepresentationMap_app_apply`).
   ext a
   exact congrArg ((classifyingSpaceLocalSystemIsoOfRepresentation k A').inv.app _).hom
     ((ofRepresentationMap_app_apply (X := TopCat.of X) x (Rep.resMap Ψ.toMonoidHom f).hom _ a).trans
@@ -336,17 +339,9 @@ theorem twistedCohomologyIsoGroupCohomology_inv_naturality_left (f : A ⟶ A') (
       (twistedCohomologyIsoGroupCohomology hX Ψ hc hcΨ A' N n).inv ≫
         twistedCohomologyCoefficientMap k (ModuleCat.of k N)
           (ofRepresentationMap (X := TopCat.of X) x (Rep.resMap Ψ.toMonoidHom f).hom) n := by
-  have hBG : groupCohomology.map (MonoidHom.id G)
-        ((MonoidalClosed.pre f).app (Rep.trivial k G N)) n ≫
-        (classifyingSpaceTwistedCohomologyIsoGroupCohomology k A N n).inv =
-      (classifyingSpaceTwistedCohomologyIsoGroupCohomology k A' N n).inv ≫
-        twistedCohomologyCoefficientMap k (ModuleCat.of k N)
-          (classifyingSpaceLocalSystemMap f) n := by
-    rw [Iso.comp_inv_eq, Category.assoc,
-      classifyingSpaceTwistedCohomologyIsoGroupCohomology_hom_naturality_left]
-    exact (Iso.inv_hom_id_assoc _ _).symm
   rw [twistedCohomologyIsoGroupCohomology_inv, twistedCohomologyIsoGroupCohomology_inv,
-    reassoc_of% hBG, twistedCohomologyMap_naturality_assoc, Category.assoc, Category.assoc,
+    classifyingSpaceTwistedCohomologyIsoGroupCohomology_inv_naturality_left_assoc,
+    twistedCohomologyMap_naturality_assoc, Category.assoc, Category.assoc,
     ← twistedCohomologyCoefficientMap_comp, ← twistedCohomologyCoefficientMap_comp,
     ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_naturality]
   simp only [TopCat.hom_ofHom]
@@ -365,7 +360,12 @@ theorem twistedCohomologyIsoGroupCohomology_hom_naturality_left (f : A ⟶ A') (
       (twistedCohomologyIsoGroupCohomology hX Ψ hc hcΨ A' N n).hom ≫
         groupCohomology.map (MonoidHom.id G)
           ((MonoidalClosed.pre f).app (Rep.trivial k G N)) n := by
-  refine (Iso.inv_comp_eq _).1 ((Category.assoc _ _ _).symm.trans ((Iso.eq_comp_inv _).1 ?_))
+  -- Move both isomorphisms to the other side, turning the statement into the inverse form.
+  -- `rw [← Iso.inv_comp_eq]` fails here: its motive is not type-correct, since
+  -- `groupCohomology.map (MonoidHom.id G)` expects a morphism out of `Rep.res (MonoidHom.id G) _`.
+  apply (Iso.inv_comp_eq _).1
+  rw [← Category.assoc]
+  apply (Iso.eq_comp_inv _).1
   exact (twistedCohomologyIsoGroupCohomology_inv_naturality_left hX Ψ hc hcΨ N f n).symm
 
 end NaturalityLeft
@@ -385,17 +385,9 @@ theorem twistedCohomologyIsoGroupCohomology_inv_naturality_right (g : N →ₗ[k
         HomologicalComplex.homologyMap
           ((ofRepresentation (X := TopCat.of X) x (A.ρ.comp Ψ.toMonoidHom)).twistedChainComplex
             |>.linearYonedaObjMap k (ModuleCat.ofHom g)) n := by
-  have hBG : groupCohomology.map (MonoidHom.id G)
-        ((Rep.ihom A).map ((Rep.trivialFunctor k G).map (ModuleCat.ofHom g))) n ≫
-        (classifyingSpaceTwistedCohomologyIsoGroupCohomology k A N' n).inv =
-      (classifyingSpaceTwistedCohomologyIsoGroupCohomology k A N n).inv ≫
-        HomologicalComplex.homologyMap ((classifyingSpaceLocalSystem k A).twistedChainComplex
-          |>.linearYonedaObjMap k (ModuleCat.ofHom g)) n := by
-    rw [Iso.comp_inv_eq, Category.assoc,
-      classifyingSpaceTwistedCohomologyIsoGroupCohomology_hom_naturality_right]
-    exact (Iso.inv_hom_id_assoc _ _).symm
   rw [twistedCohomologyIsoGroupCohomology_inv, twistedCohomologyIsoGroupCohomology_inv,
-    reassoc_of% hBG, Category.assoc, Category.assoc]
+    classifyingSpaceTwistedCohomologyIsoGroupCohomology_inv_naturality_right_assoc, Category.assoc,
+    Category.assoc]
   -- Postcomposing cochains with `g` commutes with precomposing them with any chain map, here the
   -- map induced by `c` and the change of coefficients along the identification of local systems.
   exact congrArg (_ ≫ ·)
@@ -422,7 +414,12 @@ theorem twistedCohomologyIsoGroupCohomology_hom_naturality_right (g : N →ₗ[k
       (twistedCohomologyIsoGroupCohomology hX Ψ hc hcΨ A N n).hom ≫
         groupCohomology.map (MonoidHom.id G)
           ((Rep.ihom A).map ((Rep.trivialFunctor k G).map (ModuleCat.ofHom g))) n := by
-  refine (Iso.inv_comp_eq _).1 ((Category.assoc _ _ _).symm.trans ((Iso.eq_comp_inv _).1 ?_))
+  -- Move both isomorphisms to the other side, turning the statement into the inverse form.
+  -- `rw [← Iso.inv_comp_eq]` fails here: its motive is not type-correct, since
+  -- `groupCohomology.map (MonoidHom.id G)` expects a morphism out of `Rep.res (MonoidHom.id G) _`.
+  apply (Iso.inv_comp_eq _).1
+  rw [← Category.assoc]
+  apply (Iso.eq_comp_inv _).1
   exact (twistedCohomologyIsoGroupCohomology_inv_naturality_right hX Ψ hc hcΨ A g n).symm
 
 end IsAspherical
