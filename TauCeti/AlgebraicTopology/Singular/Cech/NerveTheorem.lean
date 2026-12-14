@@ -392,24 +392,6 @@ theorem ιTotal_openCoverNerveTotalAugmentation_f_succ (p q n : ℕ)
   exact h.trans ((congrArg _ (HomologicalComplex₂.ιTotal_totalAugmentation_f_succ ..)).trans
     (smul_zero _))
 
-/-- The total Čech--singular complex with projective coefficients consists of projective objects:
-each of its terms is a finite coproduct of singular chain groups. -/
-instance projective_openCoverSingularTotal_X [Projective R] (n : ℕ) :
-    Projective ((openCoverSingularTotal U R).X n) := by
-  -- The terms of the columns are the singular chain groups of the terms of the Čech nerve, by
-  -- unfolding `openCoverSingularBicomplex` and `singularChainComplexFunctor`, and these are
-  -- coproducts of copies of `R`.
-  have (p q : ℕ) : Projective (((openCoverSingularBicomplex U R).X p).X q) :=
-    inferInstanceAs
-      (Projective (((TopCat.toSSet.obj ((openCoverArrow U).cechNerve _⦋p⦌)).chainComplex R).X q))
-  have (b : (ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (ComplexShape.down ℕ)) ⁻¹'
-      {n}) : Projective ((openCoverSingularBicomplex U R).toGradedObject.mapObjFun
-        (ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (ComplexShape.down ℕ)) n b) :=
-    this b.val.1 b.val.2
-  exact Projective.of_isColimit_cofan (coproductIsCoproduct
-    ((openCoverSingularBicomplex U R).toGradedObject.mapObjFun
-      (ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (ComplexShape.down ℕ)) n))
-
 end Total
 
 section Abelian
