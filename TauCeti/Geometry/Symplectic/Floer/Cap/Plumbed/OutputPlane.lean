@@ -187,19 +187,13 @@ theorem endLoopMap_positive_outputPlaneMap_of_le (y : X) {s : ℝ} (hs : h ≤ s
 variable (hu : ContinuousOn u thricePuncturedSphereReal)
 include hu
 
-/-- The loop `t ↦ u(φ_∞(h, t))` of `u` along the circle `s_∞ = h ≤ 0` is continuous. -/
-theorem continuous_apply_endChart_inf (hh : h ≤ 0) :
-    Continuous fun t : ℝ ↦ u (endChart inf (h, t)) :=
-  hu.comp_continuous ((contDiff_endChart inf 0).continuous.comp (by fun_prop))
-    fun _ ↦ endChart_inf_mem_thricePuncturedSphereReal_of_nonpos hh _
-
 /-- The **neck loop** of a map `u` of the pair of pants capped at its output: the loop
 `t ↦ u(φ_∞(h, t))` of `u` along the circle `s_∞ = h` of the output end, where it is cut into its
 receiving half and its plane half. -/
 def outputNeckLoop (hh : h ≤ 0) :
     Path (u (endChart inf (h, 0))) (u (endChart inf (h, 0))) where
   toFun t := u (endChart inf (h, t))
-  continuous_toFun := (continuous_apply_endChart_inf hu hh).comp continuous_subtypeVal
+  continuous_toFun := (continuous_apply_endChart_inf_of_nonpos hu hh).comp continuous_subtypeVal
   source' := rfl
   target' := by simpa using congrArg u (endChart_add_one inf h 0)
 
@@ -236,7 +230,8 @@ theorem tendsto_outputReceivingMap_endChart (hh : h ≤ -1) {q : Puncture} (hq :
 theorem tendsto_outputReceivingMap_endChart_inf (hh : h ≤ 0) (t : I) :
     Tendsto (outputReceivingMap h u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ))
       (𝓝 (outputNeckLoop hu hh t)) := by
-  refine (((continuous_apply_endChart_inf hu hh).tendsto (t : ℝ)).comp tendsto_snd).congr' ?_
+  refine (((continuous_apply_endChart_inf_of_nonpos hu hh).tendsto (t : ℝ)).comp
+    tendsto_snd).congr' ?_
   filter_upwards [(eventually_le_atBot h).prod_inl (𝓝 (t : ℝ))] with z hz
   rw [Function.comp_apply, Function.comp_apply, outputReceivingMap_endChart_of_le (u := u) hz]
 
@@ -323,7 +318,8 @@ the neck loop. -/
 theorem tendsto_endLoopMap_positive_outputPlaneMap (hh : h ≤ 0) (y : X) (t : I) :
     Tendsto (PSSPlane.positive.endLoopMap (outputPlaneMap h u y)) (atTop ×ˢ 𝓝 (t : ℝ))
       (𝓝 (outputNeckLoop hu hh t)) := by
-  refine (((continuous_apply_endChart_inf hu hh).tendsto (t : ℝ)).comp tendsto_snd).congr' ?_
+  refine (((continuous_apply_endChart_inf_of_nonpos hu hh).tendsto (t : ℝ)).comp
+    tendsto_snd).congr' ?_
   filter_upwards [(eventually_ge_atTop h).prod_inl (𝓝 (t : ℝ))] with z hz
   rw [Function.comp_apply, endLoopMap_positive_outputPlaneMap_of_le (u := u) y hz]
 

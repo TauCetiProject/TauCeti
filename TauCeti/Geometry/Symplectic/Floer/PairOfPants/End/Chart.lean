@@ -69,8 +69,9 @@ The sign-normalized charts and their Hamiltonians are developed in
 * `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal_of_nonneg` and
   `TauCeti.Floer.continuous_apply_endChart_of_nonneg`: on an input end, the circles at heights
   `x ≥ 0` lie in `S`, so the loops of a map continuous on `S` along them are continuous.
-* `TauCeti.Floer.endChart_inf_mem_thricePuncturedSphereReal_of_nonpos`: on the output end, the
-  circles at heights `x ≤ 0` lie in `S`.
+* `TauCeti.Floer.endChart_inf_mem_thricePuncturedSphereReal_of_nonpos` and
+  `TauCeti.Floer.continuous_apply_endChart_inf_of_nonpos`: on the output end, the circles at
+  heights `x ≤ 0` lie in `S`, so the loops of a map continuous on `S` along them are continuous.
 * `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter` and
   `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_le`: the circle at height zero has
   radius `‖p.endScale‖` about its end center and lies in the closed disc of radius two about zero.
@@ -652,6 +653,14 @@ theorem continuous_apply_endChart_of_nonneg {X : Type*} [TopologicalSpace X] {u 
     (hx : 0 ≤ x) : Continuous fun t : ℝ ↦ u (endChart q (x, t)) :=
   hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
     (endChart_mem_thricePuncturedSphereReal_of_nonneg hq hx)
+
+/-- The loop `t ↦ u(φ_∞(x, t))` of a map `u` continuous on the pair of pants, along the output end
+at a height `x ≤ 0`, is continuous. -/
+theorem continuous_apply_endChart_inf_of_nonpos {X : Type*} [TopologicalSpace X] {u : ℝ × ℝ → X}
+    (hu : ContinuousOn u thricePuncturedSphereReal) {x : ℝ} (hx : x ≤ 0) :
+    Continuous fun t : ℝ ↦ u (endChart inf (x, t)) :=
+  hu.comp_continuous ((contDiff_endChart inf 0).continuous.comp (by fun_prop))
+    (endChart_inf_mem_thricePuncturedSphereReal_of_nonpos hx)
 
 /-- On the closed half-cylinder `±s ≥ 0` of an end `q`, the signed longitudinal coordinate of every
 other end `r ≠ q` is nonpositive. -/

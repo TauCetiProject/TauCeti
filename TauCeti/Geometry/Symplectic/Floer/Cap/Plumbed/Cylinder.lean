@@ -683,7 +683,7 @@ private theorem tendsto_outputEndMap_atBot (hu : ContinuousOn u thricePuncturedS
     Tendsto (fun q : I × ℝ × ℝ ↦ outputEndMap u h q.1 q.2) (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ)))
       (𝓝 (outputNeckLoop hu hh t)) := by
   rw [outputNeckLoop_apply]
-  refine (((continuous_apply_endChart_inf hu hh).tendsto (t : ℝ)).comp
+  refine (((continuous_apply_endChart_inf_of_nonpos hu hh).tendsto (t : ℝ)).comp
     (tendsto_snd.comp tendsto_snd)).congr' ?_
   filter_upwards [((eventually_le_atBot (-h)).prod_inl (𝓝 (t : ℝ))).prod_inr (𝓝 μ)] with q hq
   have hμ : (0 : ℝ) ≤ q.1 := q.1.property.1
@@ -787,6 +787,12 @@ private theorem outputNeckPoint_mk_zero (h μ s : ℝ) :
     simpa using pairOfPantsOutputSweep_apply_add_one x 0
   simp only [outputNeckPoint, hp]
 
+/-- The point `φ_∞(x, t)` of the output end lies on the circle of radius `R_∞(x)` about `0`. -/
+private theorem norm_symm_endChart_inf (x t : ℝ) :
+    ‖Complex.equivRealProdCLM.symm (endChart inf (x, t))‖ = inf.endRadius x := by
+  simpa [equivRealProdCLM_symm_endChart] using
+    norm_cylindricalEndLift_sub_endCenter inf (Complex.equivRealProdCLM.symm (x, t))
+
 /-- Beyond the height `2` of the output sweep, the segment of `TauCeti.Floer.outputNeckPoint` lies
 on the ray from `0` through the point `v` of the output end at the height `2 - σ`, at distance at
 least `2` from `0`: its ends are the positive multiples of `v` at the radii of the circle at the
@@ -801,11 +807,7 @@ private theorem two_le_norm_symm_outputNeckPoint (hh : h ≤ -1) {μ : ℝ} (hμ
       inf.cylindricalEndLift (↑x + ↑t * Complex.I) := by
     rw [equivRealProdCLM_symm_endChart, Complex.equivRealProdCLM_symm_apply]
   have hv : ‖v‖ = inf.endRadius (2 - s) := by
-    have h' := norm_cylindricalEndLift_sub_endCenter inf (↑(2 - s) + ↑t * Complex.I)
-    rw [endCenter_inf, sub_zero] at h'
-    rw [h']
-    congr 1
-    simp
+    rw [← norm_symm_endChart_inf (2 - s) t, hsymm]
   have hvpos : 0 < ‖v‖ := hv ▸ inf.endRadius_pos _
   -- The first end of the segment is `e • v`, at the radius of the circle at the height `2 - m`.
   set e := Real.exp (2 * Real.pi * (2 - s - (2 - m)))
@@ -815,10 +817,8 @@ private theorem two_le_norm_symm_outputNeckPoint (hh : h ≤ -1) {μ : ℝ} (hμ
   have hA : Complex.equivRealProdCLM.symm (pairOfPantsOutputSweep (m, t)) = e • v := by
     rw [pairOfPantsOutputSweep_mk_of_two_lt hm, hsymm, hy]
   have he : 2 ≤ ‖e • v‖ := by
-    have h' := norm_cylindricalEndLift_sub_endCenter inf (↑(2 - m) + ↑t * Complex.I)
-    rw [endCenter_inf, sub_zero, hy] at h'
-    rw [h']
-    exact two_le_endRadius_inf (by simp; linarith)
+    rw [← hy, ← hsymm, norm_symm_endChart_inf]
+    exact two_le_endRadius_inf (by linarith)
   -- The second end is `f • v`, at the clamped radius `g = f ‖v‖`, between the radius of the
   -- circle `s_∞ = h` and `‖v‖`.
   set g := smoothLowerTruncation (inf.endRadius h) (inf.endRadius (h + 1)) ‖v‖
@@ -882,7 +882,7 @@ private theorem tendsto_outputNeckPoint_atTop (hu : ContinuousOn u thricePunctur
     Tendsto (fun q : I × ℝ × ℝ ↦ u (outputNeckPoint h q.1 q.2)) (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ)))
       (𝓝 (outputNeckLoop hu (by linarith) t)) := by
   rw [outputNeckLoop_apply]
-  refine (((continuous_apply_endChart_inf hu (by linarith)).tendsto (t : ℝ)).comp
+  refine (((continuous_apply_endChart_inf_of_nonpos hu (by linarith)).tendsto (t : ℝ)).comp
     (tendsto_snd.comp tendsto_snd)).congr' ?_
   filter_upwards [((eventually_ge_atTop (2 - h)).prod_inl (𝓝 (t : ℝ))).prod_inr (𝓝 μ)]
     with q hq
