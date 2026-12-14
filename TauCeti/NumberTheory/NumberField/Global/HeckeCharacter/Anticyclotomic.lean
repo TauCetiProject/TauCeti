@@ -39,7 +39,8 @@ the norm to `ℚ` satisfies `χ(ā) = χ(a)` instead.
   stable under inversion.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsAnticyclotomic.idealCharacter_eq_one_of_odd`: an
   anticyclotomic character of odd order is trivial on every conjugation-stable ideal prime to its
-  conductor; `TauCeti.GlobalNumberFields.HeckeCharacter.IsPAnticyclotomic.idealCharacter_eq_one`
+  conductor;
+  `TauCeti.GlobalNumberFields.HeckeCharacter.IsPAnticyclotomic.idealCharacter_eq_one_of_odd`
   applies this to the `p`-anticyclotomic family for odd `p`.
 
 ## References
@@ -159,7 +160,7 @@ theorem isPAnticyclotomic_inv_iff {p : ℕ} {v : HeightOneSpectrum (𝓞 K)} :
 
 /-- **For odd `p`, a character of the `p`-anticyclotomic family is trivial on every
 conjugation-stable ideal prime to its conductor.** -/
-theorem IsPAnticyclotomic.idealCharacter_eq_one {p : ℕ} {v : HeightOneSpectrum (𝓞 K)}
+theorem IsPAnticyclotomic.idealCharacter_eq_one_of_odd {p : ℕ} {v : HeightOneSpectrum (𝓞 K)}
     (h : IsPAnticyclotomic p v χ) (hp : Odd p) {a : idealsPrimeTo χ.conductorModulus}
     (ha : ((a : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) =
       conjugateFractionalIdeal K (a : (FractionalIdeal (𝓞 K)⁰ K)ˣ)) :

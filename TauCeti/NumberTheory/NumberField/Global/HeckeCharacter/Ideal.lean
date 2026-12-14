@@ -54,6 +54,25 @@ namespace HeckeCharacter
 
 variable {K : Type*} [Field K] [NumberField K]
 
+/-- The **conductor modulus** of a Hecke character `χ`: its finite conductor, with no real places.
+The ideal character `HeckeCharacter.idealCharacter` is defined on the fractional ideals prime to
+it, which are those prime to every prime at which `χ` is ramified
+(`HeckeCharacter.mem_idealsPrimeTo_conductorModulus_iff`). -/
+abbrev conductorModulus (χ : HeckeCharacter K) : Modulus K :=
+  ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩
+
+/-- The finite part of the conductor modulus is the finite conductor. -/
+@[simp]
+theorem conductorModulus_finitePart (χ : HeckeCharacter K) :
+    χ.conductorModulus.finitePart = χ.finiteConductor :=
+  (rfl)
+
+/-- The conductor modulus has no real places. -/
+@[simp]
+theorem conductorModulus_infinitePart (χ : HeckeCharacter K) :
+    χ.conductorModulus.infinitePart = ∅ :=
+  (rfl)
+
 private def idealCharacterLift (χ : HeckeCharacter K)
     (S : Finset (HeightOneSpectrum (𝓞 K))) : 𝔸ᶠ[(𝓞 K), K]ˣ →* ℂˣ :=
   (χ.toMonoidHom.comp ((QuotientGroup.mk' (IdeleGroup.principalSubgroup (𝓞 K) K)).comp
@@ -79,12 +98,11 @@ private theorem idealCharacterLift_eq (χ : HeckeCharacter K)
   simp only [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply]
 
 private theorem ker_toIdealsAway_le_idealCharacterLift (χ : HeckeCharacter K) :
-    (toIdealsAway K (Modulus.support ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩)).ker ≤
-      ((idealCharacterLift χ
-        (Modulus.support ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩)).comp
-          (finiteIdelesAway K _).subtype).ker := by
+    (toIdealsAway K χ.conductorModulus.support).ker ≤
+      ((idealCharacterLift χ χ.conductorModulus.support).comp
+        (finiteIdelesAway K _).subtype).ker := by
   classical
-  let 𝔣 : Modulus K := ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩
+  let 𝔣 : Modulus K := χ.conductorModulus
   intro a ha
   have hunit : (a : 𝔸ᶠ[(𝓞 K), K]ˣ) ∈ integralUnits (𝓞 K) K :=
     (toIdealsAway_eq_one_iff 𝔣.support a).mp (MonoidHom.mem_ker.mp ha)
@@ -125,13 +143,6 @@ private theorem ker_toIdealsAway_le_idealCharacterLift (χ : HeckeCharacter K) :
     idealCharacterLift_eq]
   exact hχ
 
-/-- The **conductor modulus** of a Hecke character `χ`: its finite conductor, with no real places.
-The ideal character `HeckeCharacter.idealCharacter` is defined on the fractional ideals prime to
-it, which are those prime to every prime at which `χ` is ramified
-(`HeckeCharacter.mem_idealsPrimeTo_conductorModulus_iff`). -/
-abbrev conductorModulus (χ : HeckeCharacter K) : Modulus K :=
-  ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩
-
 /-- The canonical character on fractional ideals prime to the finite conductor of `χ`.
 Its value at a prime is the finite component evaluated on a uniformizer at that prime. -/
 def idealCharacter (χ : HeckeCharacter K) : idealsPrimeTo χ.conductorModulus →* ℂˣ :=
@@ -143,10 +154,10 @@ def idealCharacter (χ : HeckeCharacter K) : idealsPrimeTo χ.conductorModulus �
 at the conductor primes. This also expresses independence of the representative. -/
 @[simp]
 theorem idealCharacter_apply_toIdealsAway (χ : HeckeCharacter K)
-    (a : finiteIdelesAway K (Modulus.support ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩)) :
+    (a : finiteIdelesAway K χ.conductorModulus.support) :
     χ.idealCharacter (toIdealsAway K _ a) =
       χ (QuotientGroup.mk (IdeleGroup.ofFiniteIdele (𝓞 K) K (a : 𝔸ᶠ[(𝓞 K), K]ˣ))) *
-        (∏ v ∈ (⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩ : Modulus K).support,
+        (∏ v ∈ χ.conductorModulus.support,
           χ.finiteComponent v (v.ideleFiniteCoord
             (IdeleGroup.ofFiniteIdele (𝓞 K) K (a : 𝔸ᶠ[(𝓞 K), K]ˣ))))⁻¹ := by
   rw [idealCharacter, MonoidHom.liftOfRightInverse_comp_apply]
@@ -154,13 +165,13 @@ theorem idealCharacter_apply_toIdealsAway (χ : HeckeCharacter K)
 
 /-- A representative whose conductor coordinates are `1` needs no correction. -/
 theorem idealCharacter_apply_toIdealsAway_of_eq_one (χ : HeckeCharacter K)
-    (a : finiteIdelesAway K (Modulus.support ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩))
-    (ha : ∀ v ∈ (⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩ : Modulus K).support,
+    (a : finiteIdelesAway K χ.conductorModulus.support)
+    (ha : ∀ v ∈ χ.conductorModulus.support,
       v.ideleFiniteCoord (IdeleGroup.ofFiniteIdele (𝓞 K) K (a : 𝔸ᶠ[(𝓞 K), K]ˣ)) = 1) :
     χ.idealCharacter (toIdealsAway K _ a) =
       χ (QuotientGroup.mk (IdeleGroup.ofFiniteIdele (𝓞 K) K (a : 𝔸ᶠ[(𝓞 K), K]ˣ))) := by
   rw [idealCharacter_apply_toIdealsAway]
-  have hprod : (∏ v ∈ (⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩ : Modulus K).support,
+  have hprod : (∏ v ∈ χ.conductorModulus.support,
       χ.finiteComponent v (v.ideleFiniteCoord
         (IdeleGroup.ofFiniteIdele (𝓞 K) K (a : 𝔸ᶠ[(𝓞 K), K]ˣ)))) = 1 :=
     Finset.prod_eq_one fun v hv ↦ by rw [ha v hv, map_one]
@@ -169,13 +180,13 @@ theorem idealCharacter_apply_toIdealsAway_of_eq_one (χ : HeckeCharacter K)
 /-- At a prime away from the conductor, the ideal character evaluates the local component
 on any uniformizer. In particular the value is independent of the choice of uniformizer. -/
 theorem idealCharacter_apply_prime (χ : HeckeCharacter K)
-    (I : idealsPrimeTo ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩)
+    (I : idealsPrimeTo χ.conductorModulus)
     (v : HeightOneSpectrum (𝓞 K))
     (hI : ((I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) = v.asIdeal)
     (u : (v.adicCompletion K)ˣ) (hu : Valued.v (u : v.adicCompletion K) = WithZero.exp (-1)) :
     χ.idealCharacter I = χ.finiteComponent v u := by
   classical
-  let 𝔣 : Modulus K := ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩
+  let 𝔣 : Modulus K := χ.conductorModulus
   let x := IdeleGroup.ofAdicCompletion (𝓞 K) K v u
   have hideal : toFractionalIdeal (IdeleGroup.toFiniteIdele (𝓞 K) K x) =
       (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) := by
@@ -214,15 +225,14 @@ infinite components of `χ` at `x`, times the inverse of the product of its comp
 the primes dividing the finite conductor. This is the triviality of `χ` on the principal idele of
 `x`. -/
 theorem idealCharacter_apply_toPrincipalIdeal_eq_prod_inv_mul_prod_inv (χ : HeckeCharacter K)
-    (x : Kˣ) (hx : toPrincipalIdeal (𝓞 K) K x ∈
-      idealsPrimeTo ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩) :
+    (x : Kˣ) (hx : toPrincipalIdeal (𝓞 K) K x ∈ idealsPrimeTo χ.conductorModulus) :
     χ.idealCharacter ⟨toPrincipalIdeal (𝓞 K) K x, hx⟩ =
       (∏ w : InfinitePlace K,
         χ.infiniteComponent w (Units.map (algebraMap K w.Completion).toMonoidHom x))⁻¹ *
-      (∏ v ∈ (⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩ : Modulus K).support,
+      (∏ v ∈ χ.conductorModulus.support,
         χ.finiteComponent v (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x))⁻¹ := by
   classical
-  let 𝔣 : Modulus K := ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩
+  let 𝔣 : Modulus K := χ.conductorModulus
   -- Represent the principal ideal by its diagonal finite idele.
   let a : finiteIdelesAway K 𝔣.support := ⟨unitEmbedding (𝓞 K) K x, by
     rw [mem_finiteIdelesAway_iff]
@@ -241,11 +251,11 @@ theorem idealCharacter_apply_toPrincipalIdeal_eq_prod_inv_mul_prod_inv (χ : Hec
 conductor primes: the local component of `χ` at such a prime is trivial at `x`. -/
 private theorem finiteComponent_units_map_eq_one_of_isCongrOne
     (χ : HeckeCharacter K) (x : Kˣ)
-    (hx : IsCongrOne ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩ x)
+    (hx : IsCongrOne χ.conductorModulus x)
     (v : HeightOneSpectrum (𝓞 K))
-    (hv : v ∈ (⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩ : Modulus K).support) :
+    (hv : v ∈ χ.conductorModulus.support) :
     χ.finiteComponent v (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x) = 1 := by
-  let 𝔣 : Modulus K := ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩
+  let 𝔣 : Modulus K := χ.conductorModulus
   refine χ.finiteComponent_eq_one_of_mem_unitFiltration ?_
   rw [HeightOneSpectrum.mem_unitFiltration_adicCompletion_iff]
   have hdvd := (𝔣.mem_support_iff v).mp hv
@@ -265,7 +275,7 @@ private theorem finiteComponent_units_map_eq_one_of_isCongrOne
 /-- On a principal ideal generated by an element congruent to `1` modulo the finite conductor,
 the ideal character is the inverse of the product of the infinite components. -/
 theorem idealCharacter_apply_toPrincipalIdeal (χ : HeckeCharacter K) (x : Kˣ)
-    (hx : IsCongrOne ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩ x) :
+    (hx : IsCongrOne χ.conductorModulus x) :
     χ.idealCharacter ⟨toPrincipalIdeal (𝓞 K) K x, hx.toPrincipalIdeal_mem_idealsPrimeTo⟩ =
       (∏ w : InfinitePlace K,
         χ.infiniteComponent w (Units.map (algebraMap K w.Completion).toMonoidHom x))⁻¹ := by
@@ -279,7 +289,7 @@ is totally positive). -/
 theorem idealCharacter_apply_toPrincipalIdeal_eq_embeddingCharacter_inv (χ : HeckeCharacter K)
     (n : AlgebraicInfinityType K)
     (hn : χ.infinityType.AgreesOnIdentityComponent (AlgebraicInfinityType.toContinuous n))
-    (x : Kˣ) (hx : IsCongrOne ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩ x)
+    (x : Kˣ) (hx : IsCongrOne χ.conductorModulus x)
     (hpos : ∀ w : {w : InfinitePlace K // w.IsReal},
       χ.infinityType.realParity w ≠ (AlgebraicInfinityType.toContinuous n).realParity w →
         0 < InfinitePlace.embedding_of_isReal w.property (x : K)) :
@@ -295,14 +305,14 @@ theorem idealCharacter_apply_toPrincipalIdeal_eq_embeddingCharacter_inv (χ : He
 finite conductor. Finiteness of the narrow ray class group supplies a positive power that is
 principal with a totally positive generator congruent to `1`. -/
 theorem IsAlgebraic.isAlgebraic_idealCharacter {χ : HeckeCharacter K} (hχ : χ.IsAlgebraic)
-    (I : idealsPrimeTo ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩) :
+    (I : idealsPrimeTo χ.conductorModulus) :
     _root_.IsAlgebraic ℚ (χ.idealCharacter I : ℂ) := by
   classical
   obtain ⟨n, e, hn⟩ := isAlgebraic_iff.mp hχ
   have hn' : χ.infinityType.AgreesOnIdentityComponent (AlgebraicInfinityType.toContinuous n) :=
     (ContinuousInfinityType.agreesOnIdentityComponent_iff_exists_finiteOrderInfinityType
       χ.infinityType (AlgebraicInfinityType.toContinuous n)).mpr ⟨e, hn⟩
-  let 𝔣 : Modulus K := ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, ∅⟩
+  let 𝔣 : Modulus K := χ.conductorModulus
   let 𝔪 : Modulus K :=
     ⟨χ.finiteConductor, χ.finiteConductor_ne_bot, (narrowModulus K).infinitePart⟩
   let J : idealsPrimeTo 𝔪 := ⟨(I : (FractionalIdeal (𝓞 K)⁰ K)ˣ),
@@ -334,18 +344,6 @@ theorem IsAlgebraic.isAlgebraic_idealCharacter {χ : HeckeCharacter K} (hχ : χ
 
 /-! ### The conductor modulus and products of characters -/
 
-/-- The finite part of the conductor modulus is the finite conductor. -/
-@[simp]
-theorem conductorModulus_finitePart (χ : HeckeCharacter K) :
-    χ.conductorModulus.finitePart = χ.finiteConductor :=
-  (rfl)
-
-/-- The conductor modulus has no real places. -/
-@[simp]
-theorem conductorModulus_infinitePart (χ : HeckeCharacter K) :
-    χ.conductorModulus.infinitePart = ∅ :=
-  (rfl)
-
 /-- **The support of the conductor modulus is the set of ramified primes.** -/
 theorem mem_support_conductorModulus_iff (χ : HeckeCharacter K) (v : HeightOneSpectrum (𝓞 K)) :
     v ∈ χ.conductorModulus.support ↔ χ.conductorExponent v ≠ 0 := by
@@ -372,29 +370,43 @@ theorem conductorModulus_inv (χ : HeckeCharacter K) :
     χ⁻¹.conductorModulus = χ.conductorModulus :=
   Modulus.ext (finiteConductor_inv χ) (rfl)
 
+/-- A prime at which `χ * ψ` is ramified is one at which `χ` or `ψ` is ramified. -/
+theorem support_conductorModulus_mul_subset [DecidableEq (HeightOneSpectrum (𝓞 K))]
+    (χ ψ : HeckeCharacter K) :
+    (χ * ψ).conductorModulus.support ⊆ χ.conductorModulus.support ∪ ψ.conductorModulus.support :=
+  fun v hv ↦ by
+    rw [mem_support_conductorModulus_iff] at hv
+    rw [Finset.mem_union, mem_support_conductorModulus_iff, mem_support_conductorModulus_iff]
+    by_contra h
+    simp only [not_or, not_not] at h
+    exact hv (Nat.le_zero.mp ((conductorExponent_mul_le χ ψ v).trans (by simp [h.1, h.2])))
+
+/-- A prime at which a power of `χ` is ramified is one at which `χ` is ramified. -/
+theorem support_conductorModulus_pow_subset (χ : HeckeCharacter K) (n : ℕ) :
+    (χ ^ n).conductorModulus.support ⊆ χ.conductorModulus.support := fun v hv ↦ by
+  rw [mem_support_conductorModulus_iff] at hv ⊢
+  exact fun h ↦ hv (by simpa only [zpow_natCast] using conductorExponent_zpow_eq_zero χ n v h)
+
 /-- A fractional ideal prime to the conductors of `χ` and `ψ` is prime to the conductor of
 `χ * ψ`. -/
 theorem mem_idealsPrimeTo_conductorModulus_mul {χ ψ : HeckeCharacter K}
     {I : (FractionalIdeal (𝓞 K)⁰ K)ˣ} (hχ : I ∈ idealsPrimeTo χ.conductorModulus)
     (hψ : I ∈ idealsPrimeTo ψ.conductorModulus) :
     I ∈ idealsPrimeTo (χ * ψ).conductorModulus := by
-  rw [mem_idealsPrimeTo_conductorModulus_iff] at hχ hψ ⊢
+  classical
+  rw [NumberFieldArithmetic.mem_idealsAway_iff] at hχ hψ ⊢
   intro v hv
-  by_cases h : χ.conductorExponent v = 0
-  · have he := conductorExponent_mul_of_conductorExponent_eq_zero ψ χ v h
-    rw [mul_comm ψ χ] at he
-    exact hψ v (he ▸ hv)
-  · exact hχ v h
+  rcases Finset.mem_union.mp (support_conductorModulus_mul_subset χ ψ hv) with hv | hv
+  · exact hχ v hv
+  · exact hψ v hv
 
 /-- A fractional ideal prime to the conductor of `χ` is prime to the conductor of every power of
 `χ`. -/
 theorem mem_idealsPrimeTo_conductorModulus_pow {χ : HeckeCharacter K}
     {I : (FractionalIdeal (𝓞 K)⁰ K)ˣ} (hχ : I ∈ idealsPrimeTo χ.conductorModulus) (n : ℕ) :
-    I ∈ idealsPrimeTo (χ ^ n).conductorModulus := by
-  rw [mem_idealsPrimeTo_conductorModulus_iff] at hχ ⊢
-  intro v hv
-  refine hχ v fun h ↦ hv ?_
-  simpa only [zpow_natCast] using conductorExponent_zpow_eq_zero χ n v h
+    I ∈ idealsPrimeTo (χ ^ n).conductorModulus :=
+  NumberFieldArithmetic.mem_idealsAway_iff.mpr fun v hv ↦
+    NumberFieldArithmetic.mem_idealsAway_iff.mp hχ v (support_conductorModulus_pow_subset χ n hv)
 
 /-- **The ideal character on any representative that is a local unit on a set of primes containing
 the ramified ones.** The correction runs over the whole set: at the unramified primes of the set,
@@ -421,9 +433,7 @@ theorem idealCharacter_apply_eq_of_support_subset (χ : HeckeCharacter K)
       (a : 𝔸ᶠ[(𝓞 K), K]ˣ)) : v.adicCompletion K) = 1 := by
     simpa only [HeightOneSpectrum.coe_ideleFiniteCoord, IdeleGroup.coe_ofFiniteIdele] using
       adicOrd_eq_zero_iff.mp (ha v hvT)
-  rw [HeightOneSpectrum.mem_unitFiltration_adicCompletion_iff]
-  refine ⟨hu, ?_⟩
-  simpa using (Valuation.map_sub Valued.v _ _).trans (max_le hu.le (map_one _).le)
+  exact (HeightOneSpectrum.mem_unitFiltration_zero_adicCompletion_iff v).mpr hu
 
 /-- The trivial character has trivial ideal character. -/
 @[simp]
@@ -447,21 +457,16 @@ theorem idealCharacter_mul_apply (χ ψ : HeckeCharacter K) {I : (FractionalIdea
     rcases Finset.mem_union.mp hv with hv | hv
     · exact hχ v hv
     · exact hψ v hv
-  have hTmul : (χ * ψ).conductorModulus.support ⊆ T := fun v hv ↦ by
-    rw [mem_support_conductorModulus_iff] at hv
-    rw [Finset.mem_union, mem_support_conductorModulus_iff, mem_support_conductorModulus_iff]
-    by_contra h
-    simp only [not_or, not_not] at h
-    exact hv (Nat.le_zero.mp ((conductorExponent_mul_le χ ψ v).trans (by simp [h.1, h.2])))
   obtain ⟨a, ha⟩ := toIdealsAway_surjective (K := K) T ⟨I, hIT⟩
   have hI : I = toIdealsAway K T a := by rw [ha]
-  rw [idealCharacter_apply_eq_of_support_subset _ hTmul a _ hI,
+  rw [idealCharacter_apply_eq_of_support_subset _ (support_conductorModulus_mul_subset χ ψ) a _ hI,
     idealCharacter_apply_eq_of_support_subset χ Finset.subset_union_left a _ hI,
     idealCharacter_apply_eq_of_support_subset ψ Finset.subset_union_right a _ hI]
   simp only [_root_.mul_apply, finiteComponent_mul, Finset.prod_mul_distrib, mul_inv]
   exact mul_mul_mul_comm _ _ _ _
 
 /-- **The ideal character of the inverse character is the inverse of the ideal character.** -/
+@[simp]
 theorem idealCharacter_inv_apply (χ : HeckeCharacter K)
     (I : idealsPrimeTo χ⁻¹.conductorModulus) :
     χ⁻¹.idealCharacter I = (χ.idealCharacter ⟨I, by simpa using I.property⟩)⁻¹ := by
@@ -478,10 +483,7 @@ theorem idealCharacter_pow_apply (χ : HeckeCharacter K) (n : ℕ)
       χ.idealCharacter I ^ n := by
   obtain ⟨a, ha⟩ := toIdealsAway_surjective (K := K) _ I
   have hI : (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) = toIdealsAway K _ a := by rw [ha]
-  have hT : (χ ^ n).conductorModulus.support ⊆ χ.conductorModulus.support := fun v hv ↦ by
-    rw [mem_support_conductorModulus_iff] at hv ⊢
-    exact fun h ↦ hv (by simpa only [zpow_natCast] using conductorExponent_zpow_eq_zero χ n v h)
-  rw [idealCharacter_apply_eq_of_support_subset _ hT a _ hI,
+  rw [idealCharacter_apply_eq_of_support_subset _ (support_conductorModulus_pow_subset χ n) a _ hI,
     idealCharacter_apply_eq_of_support_subset χ subset_rfl a _ hI]
   simp only [_root_.pow_apply, finiteComponent_pow, Finset.prod_pow, mul_pow, inv_pow]
 
