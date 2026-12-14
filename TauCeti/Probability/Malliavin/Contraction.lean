@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.L2
 public import TauCeti.Probability.Malliavin.Kernel
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Data.Fin.Tuple.Basic
@@ -50,6 +51,9 @@ most `1`.
 * `TauCeti.coeFn_contraction`: for `r ≤ min p q`, `f ⊗ᵣ g` is represented by the integral above.
 * `TauCeti.norm_contraction_le`: `‖f ⊗ᵣ g‖ ≤ ‖f‖ ‖g‖`, from the bound
   `TauCeti.eLpNorm_integral_contraction_le` for arbitrary measurable functions.
+* `TauCeti.compMeasurePreserving_contraction`: after splitting the tuples by concatenation,
+  `f ⊗ᵣ g` is the composed kernel `TauCeti.compKernel` of `(s, u) ↦ f(s, u)` and
+  `(u, t) ↦ g(t, u)`.
 * `TauCeti.contraction_add_left`, `TauCeti.contraction_smul_left`,
   `TauCeti.contraction_add_right`, `TauCeti.contraction_smul_right`: bilinearity.
 * `TauCeti.coeFn_contraction_eq_inner`: the full contraction `f ⊗_p g` of two kernels of order
@@ -199,7 +203,7 @@ theorem norm_contraction_le [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
 
 /-- After splitting `T^{p+q−2r}`, `T^p` and `T^q` by concatenation of tuples, the contraction is
 the composed kernel of `(s, u) ↦ f(s, u)` and `(u, t) ↦ g(t, u)`. -/
-private theorem compMeasurePreserving_contraction [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
+theorem compMeasurePreserving_contraction [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
     (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)) :
     Lp.compMeasurePreserving _ (measurePreserving_append_kernelMeasure μ
         (by omega : p + q - 2 * r = (p - r) + (q - r))) (contraction μ r f g) =

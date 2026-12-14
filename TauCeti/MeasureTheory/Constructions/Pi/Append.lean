@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
-import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Concatenating tuples preserves product measures
@@ -31,19 +30,18 @@ theorem measurePreserving_finAppend {m k : ℕ} (μ : Fin (m + k) → Measure T)
     MeasurePreserving (fun z : (Fin m → T) × (Fin k → T) ↦ Fin.append z.1 z.2)
       ((Measure.pi fun i ↦ μ (Fin.castAdd k i)).prod (Measure.pi fun j ↦ μ (Fin.natAdd m j)))
       (Measure.pi μ) := by
-  have hmeas : Measurable fun z : (Fin m → T) × (Fin k → T) ↦ Fin.append z.1 z.2 := by
-    refine measurable_pi_iff.2 fun i ↦ ?_
-    refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) i
-    · simp only [Fin.append_left]
-      fun_prop
-    · simp only [Fin.append_right]
-      fun_prop
-  refine ⟨hmeas, (Measure.pi_eq fun s hs ↦ ?_).symm⟩
-  have hpre : (fun z : (Fin m → T) × (Fin k → T) ↦ Fin.append z.1 z.2) ⁻¹' Set.univ.pi s =
-      Set.univ.pi (fun i ↦ s (Fin.castAdd k i)) ×ˢ Set.univ.pi (fun j ↦ s (Fin.natAdd m j)) := by
-    ext z
-    simp [Set.mem_pi, Fin.forall_fin_add]
-  rw [Measure.map_apply hmeas (MeasurableSet.univ_pi hs), hpre, Measure.prod_prod,
-    Measure.pi_pi, Measure.pi_pi, Fin.prod_univ_add]
+  -- Concatenation is reindexing along `finSumFinEquiv` after merging the two tuples.
+  have h := (measurePreserving_piCongrLeft (α := fun _ ↦ T) μ finSumFinEquiv).comp
+    (measurePreserving_sumPiEquivProdPi_symm fun b ↦ μ (finSumFinEquiv b))
+  simp only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right] at h
+  convert h using 1
+  funext z i
+  refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) i
+  · rw [Fin.append_left, Function.comp_apply, ← finSumFinEquiv_apply_left,
+      MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
+    rfl
+  · rw [Fin.append_right, Function.comp_apply, ← finSumFinEquiv_apply_right,
+      MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
+    rfl
 
 end MeasureTheory.Measure
