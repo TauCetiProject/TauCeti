@@ -49,6 +49,8 @@ approximation of an arbitrary weight vector by such vectors gives the bound `2 h
 * `Matrix.hereditaryDiscrepancy_submatrix_le_of_finite`: for finitely many rows and columns, a
   choice of rows and columns, possibly with repetitions, does not increase the hereditary
   discrepancy.
+* `Matrix.exists_not_bddAbove_abs_sum_mul_sub`: if some column of `A` is unbounded, then for
+  every `w` some colouring `x` has unbounded row errors `|∑ k, A i k * (x k - w k)|`.
 * `Matrix.linearDiscrepancy_le_two_mul_hereditaryDiscrepancy`: for finitely many columns, the
   linear discrepancy is at most twice the hereditary discrepancy.
 * `Matrix.linearDiscrepancy_le_iff`: for finitely many rows and columns, the linear discrepancy
@@ -282,6 +284,32 @@ theorem linearDiscrepancy_le_of_forall [Fintype V] (A : Matrix ι V ℝ) {c : �
   obtain ⟨x, hx⟩ := h w
   exact (Finite.ciInf_le _ x).trans (Real.iSup_le hx hc)
 
+/-- If some column of `A` is unbounded in absolute value, then for every `w : V → ℝ` some
+colouring `x` has unbounded row errors `|∑ k, A i k * (x k - w k)|`. -/
+theorem exists_not_bddAbove_abs_sum_mul_sub [Fintype V] (A : Matrix ι V ℝ) (w : V → ℝ)
+    {j : V} (hj : ¬BddAbove (Set.range fun i ↦ |A i j|)) :
+    ∃ x : V → ℤˣ, ¬BddAbove (Set.range fun i ↦ |∑ k, A i k * (((x k : ℤ) : ℝ) - w k)|) := by
+  classical
+  by_contra! h
+  obtain ⟨B₁, hB₁⟩ := h 1
+  obtain ⟨B₂, hB₂⟩ := h (Function.update (1 : V → ℤˣ) j (-1))
+  refine hj ⟨(B₁ + B₂) / 2, Set.forall_mem_range.2 fun i ↦ ?_⟩
+  -- two colourings that differ only at `j` have row sums that differ by `2 * A i j`
+  have hdiff : ∑ k, A i k * ((((1 : V → ℤˣ) k : ℤ) : ℝ) - w k) -
+      ∑ k, A i k * ((((Function.update (1 : V → ℤˣ) j (-1) k : ℤˣ) : ℤ) : ℝ) - w k) =
+        2 * A i j := by
+    rw [← Finset.sum_sub_distrib, Finset.sum_eq_single j]
+    · simp only [Function.update_self, Pi.one_apply, Units.val_one, Units.val_neg]
+      push_cast
+      ring
+    · intro k _ hk
+      simp [Function.update_of_ne hk]
+    · simp
+  have h₁ := hB₁ ⟨i, rfl⟩
+  have h₂ := hB₂ ⟨i, rfl⟩
+  rw [abs_le] at h₁ h₂ ⊢
+  constructor <;> linarith
+
 /-! ### Rounding: linear discrepancy is at most twice hereditary discrepancy -/
 
 /-- For a matrix with finitely many rows and columns and for two colourings `a` and `b`, some
@@ -317,7 +345,7 @@ private theorem exists_forall_abs_sum_mul_sub_le_hereditaryDiscrepancy_of_abs_le
     have hmj := hm j
     rw [abs_le] at hmj
     obtain h | h | h : m j = -1 ∨ m j = 0 ∨ m j = 1 := by omega
-    exacts [⟨(-1, -1), by rw [h]; rfl⟩, ⟨(1, -1), by rw [h]; rfl⟩, ⟨(1, 1), by rw [h]; rfl⟩]
+    exacts [⟨(-1, -1), by norm_num [h]⟩, ⟨(1, -1), by norm_num [h]⟩, ⟨(1, 1), by norm_num [h]⟩]
   choose ab hab using hab
   obtain ⟨x, hx⟩ := A.exists_forall_abs_sum_mul_sub_add_div_two_le_hereditaryDiscrepancy
     (fun j ↦ (ab j).1) fun j ↦ (ab j).2
@@ -443,6 +471,14 @@ private theorem iInf_iSup_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy [Fint
     rw [ciSup_of_not_bddAbove hx, Real.sSup_empty]
     positivity
 
+/-- For a matrix with finitely many columns, the least row errors over colourings, as a function
+of the weight vector `w ∈ [-1, 1]^V`, are bounded above. -/
+private theorem bddAbove_range_iInf_iSup_abs_sum_mul_sub [Fintype V] (A : Matrix ι V ℝ) :
+    BddAbove (Set.range fun w : V → Set.Icc (-1 : ℝ) 1 ↦
+      ⨅ x : V → ℤˣ, ⨆ i, |∑ j, A i j * (((x j : ℤ) : ℝ) - (w j : ℝ))|) :=
+  ⟨2 * A.hereditaryDiscrepancy, Set.forall_mem_range.2
+    A.iInf_iSup_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy⟩
+
 /-- **Rounding theorem** (Lovász, Spencer and Vesztergombi): the linear discrepancy of a real
 matrix with finitely many columns is at most twice its hereditary discrepancy. -/
 theorem linearDiscrepancy_le_two_mul_hereditaryDiscrepancy [Fintype V]
@@ -460,8 +496,7 @@ theorem exists_forall_abs_sum_mul_sub_le_linearDiscrepancy [Finite ι] [Fintype 
   refine ⟨x, fun i ↦ (Finite.le_ciSup
     (fun i ↦ |∑ j, A i j * (((x j : ℤ) : ℝ) - (w j : ℝ))|) i).trans (hx.trans_le ?_)⟩
   rw [linearDiscrepancy_def]
-  exact le_ciSup ⟨2 * A.hereditaryDiscrepancy, Set.forall_mem_range.2
-    A.iInf_iSup_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy⟩ w
+  exact le_ciSup A.bddAbove_range_iInf_iSup_abs_sum_mul_sub w
 
 /-- The discrepancy of a matrix with finitely many columns is at most its linear
 discrepancy. -/
@@ -469,8 +504,7 @@ theorem discrepancy_le_linearDiscrepancy [Fintype V] (A : Matrix ι V ℝ) :
     A.discrepancy ≤ A.linearDiscrepancy := by
   have h := le_ciSup (f := fun w : V → Set.Icc (-1 : ℝ) 1 ↦ ⨅ x : V → ℤˣ,
       ⨆ i, |∑ j, A i j * (((x j : ℤ) : ℝ) - (w j : ℝ))|)
-    ⟨2 * A.hereditaryDiscrepancy, Set.forall_mem_range.2
-      A.iInf_iSup_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy⟩ fun _ ↦ ⟨0, by norm_num⟩
+    A.bddAbove_range_iInf_iSup_abs_sum_mul_sub fun _ ↦ ⟨0, by norm_num⟩
   rw [discrepancy_def, linearDiscrepancy_def]
   simpa only [sub_zero] using h
 

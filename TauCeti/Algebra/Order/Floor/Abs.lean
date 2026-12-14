@@ -82,14 +82,16 @@ theorem abs_floor_mul_two_pow_le {K : Type*} [Field K] [LinearOrder K] [IsStrict
     [FloorRing K] {w : K} (hw : w ∈ Set.Icc (-1 : K) 1) (q : ℕ) :
     |⌊w * 2 ^ q⌋| ≤ 2 ^ q ∧ |(⌊w * 2 ^ q⌋ : K) / 2 ^ q - w| ≤ 1 / 2 ^ q := by
   have hP : (0 : K) < 2 ^ q := by positivity
-  have hb : (0 : K) < 1 / 2 ^ q := by positivity
-  have h1 := sub_floor_div_mul_nonneg w hb
-  have h2 := sub_floor_div_mul_lt w hb
-  rw [div_div_eq_mul_div, div_one, mul_one_div] at h1 h2
+  have hfl := floor_le (w * 2 ^ q)
+  have hlt := lt_floor_add_one (w * 2 ^ q)
   have hlow : -(2 : K) ^ q ≤ w * 2 ^ q := by nlinarith [hw.1]
   have hup : w * 2 ^ q ≤ (2 : K) ^ q := by nlinarith [hw.2]
   have hflow : -2 ^ q ≤ ⌊w * 2 ^ q⌋ := le_floor.2 (by exact_mod_cast hlow)
-  have hfup : ⌊w * 2 ^ q⌋ ≤ 2 ^ q := by exact_mod_cast (floor_le (w * 2 ^ q)).trans hup
-  exact ⟨abs_le.2 ⟨hflow, hfup⟩, abs_le.2 ⟨by linarith, by linarith⟩⟩
+  have hfup : ⌊w * 2 ^ q⌋ ≤ 2 ^ q := by exact_mod_cast hfl.trans hup
+  refine ⟨abs_le.2 ⟨hflow, hfup⟩, ?_⟩
+  have heq : (⌊w * 2 ^ q⌋ : K) / 2 ^ q - w = ((⌊w * 2 ^ q⌋ : K) - w * 2 ^ q) / 2 ^ q := by
+    rw [sub_div, mul_div_cancel_right₀ _ hP.ne']
+  rw [heq, abs_div, abs_of_pos hP, div_le_div_iff_of_pos_right hP, abs_le]
+  constructor <;> linarith
 
 end Int
