@@ -16,7 +16,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.Inverse
-import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Normed.Group.AddCircle
