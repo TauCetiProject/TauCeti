@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.FrameVector
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.FrameVector.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates
 
 /-!
@@ -54,6 +54,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
 
 /-- The finite vector of a finite frame vector is the adelic frames applied to the finite vectors
 of its parts: `finVec(F_f(a, w, b)) = F(finVec a, finVec b, finVec w)`. -/
+@[simp]
 theorem finVec_finFrameVector (a : p → 𝔸ᶠ[E]) (w : n₀ → 𝔸ᶠ[E]) (b : p → 𝔸ᶠ[E]) :
     W.finVec (D.finFrameVector g t a w b) = (D.adelicFramesAt g t).adelicMulVec
       (Sum.elim (Sum.elim (W.finVec a).1 (W.finVec b).1) (W.finVec w).1,
