@@ -152,6 +152,17 @@ theorem hasDerivAt_exp_mul_cpow_mul {f : ℂ → ℂ} {f' p z : ℂ} (hf : HasDe
   field_simp
   ring
 
+/-- The Wronskian of `e^{-w/2} w^p f(w)` and `e^{-w/2} w^p g(w)` at a point `z` of the slit plane
+is the square of the prefactor `e^{-z/2} z^p` times the Wronskian `f g′ − f′ g` of `f` and `g`. -/
+theorem wronskian_exp_mul_cpow_mul {f g : ℂ → ℂ} {p z : ℂ} (hf : DifferentiableAt ℂ f z)
+    (hg : DifferentiableAt ℂ g z) (hz : z ∈ slitPlane) :
+    exp (-(z / 2)) * z ^ p * f z * deriv (fun w => exp (-(w / 2)) * w ^ p * g w) z -
+        deriv (fun w => exp (-(w / 2)) * w ^ p * f w) z * (exp (-(z / 2)) * z ^ p * g z) =
+      (exp (-(z / 2)) * z ^ p) ^ 2 * (f z * deriv g z - deriv f z * g z) := by
+  rw [(hasDerivAt_exp_mul_cpow_mul hf.hasDerivAt hz).deriv,
+    (hasDerivAt_exp_mul_cpow_mul hg.hasDerivAt hz).deriv]
+  ring
+
 /-- **Whittaker's equation from Kummer's equation.** If `f` is holomorphic at a point `z` of the
 slit plane and satisfies Kummer's equation `z f'' + (1 + 2μ - z) f' - (1/2 + μ - κ) f = 0` there,
 then `w ↦ e^{-w/2} w^{1/2 + μ} f(w)` satisfies Whittaker's equation
