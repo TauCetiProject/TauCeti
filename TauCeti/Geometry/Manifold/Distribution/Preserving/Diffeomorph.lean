@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Distribution.Preserving.LieSubalgebra
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent.Pullback
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Manifold.Diffeomorph.VectorField
 import TauCeti.Geometry.Manifold.Distribution.Diffeomorph
 
 /-!
@@ -85,8 +84,8 @@ theorem PreservesDistribution.mpullback {X : Π y : N, TangentSpace J y}
     hV.mpullback_vectorField_preimage h.symm.contMDiff
       (fun _ _ ↦ h.symm.isInvertible_mfderiv (by simp)) (by simp)
   have hV'D (y : N) (hy : y ∈ h.symm ⁻¹' U) : V' y ∈ D' y :=
-    h.symm.inverse_mfderiv_apply_mem (by simp)
-      (fun y w ↦ by simpa using h.mem_iff_mfderiv_symm_apply_mem (by simp) hDD' y w) (hVD _ hy)
+    h.symm.inverse_mfderiv_apply_mem (by simp) (h.mem_iff_mfderiv_symm_apply_mem (by simp) hDD')
+      (hVD _ hy)
   have hU' : IsOpen (h.symm ⁻¹' U) := hU.preimage h.symm.continuous
   have hxU : h x ∈ h.symm ⁻¹' U := by simpa using hx
   have hbr := (preservesDistribution_iff.1 hX) hU' hV' hV'D (h x) hxU
@@ -108,7 +107,7 @@ theorem _root_.Diffeomorph.preservesDistribution_mpullback_iff (h : M ≃ₘ⟮I
   have : IsManifold J (minSmoothness ℝ 2) N := .of_le (n := ∞) (by simp)
   have hX' := hX.mpullback
     (hXd.mpullback_vectorField h.contMDiff (fun _ ↦ h.isInvertible_mfderiv (by simp)) (by simp))
-    h.symm (fun y w ↦ by simpa using h.mem_iff_mfderiv_symm_apply_mem (by simp) hDD' y w)
+    h.symm (h.mem_iff_mfderiv_symm_apply_mem (by simp) hDD')
   rwa [h.mpullback_symm_mpullback (by simp)] at hX'
 
 /-- **The image of the Lie algebra of vector fields preserving a distribution.** If the
@@ -130,7 +129,7 @@ theorem _root_.Diffeomorph.map_preservesDistributionLieSubalgebra (h : M ≃ₘ�
       ← h.preservesDistribution_mpullback_iff hDD'
         ((LieAlgebroid.tangent J N).sectionsEquiv _).mdifferentiable,
       ← Diffeomorph.coe_sectionsEquiv_vectorFieldPullbackLieEquiv,
-      Diffeomorph.vectorFieldPullbackLieEquiv_symm_vectorFieldPullbackLieEquiv]
+      Diffeomorph.vectorFieldPullbackLieEquiv_vectorFieldPullbackLieEquiv_symm]
     exact mem_preservesDistributionLieSubalgebra_iff.1 hX
 
 /-- **Transport of the vector fields preserving a distribution.** If the differential of a

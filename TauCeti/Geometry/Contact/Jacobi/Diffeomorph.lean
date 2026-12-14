@@ -43,7 +43,8 @@ a contact vector field (`Diffeomorph.preservesDistributionLieEquiv`).
   contact lines as contact Hamiltonians through `α` and `α'`
   (`TauCeti.IsContactDistribution.jacobiLieAlgebraLieEquiv`), the pullback of the section with
   Hamiltonian `H'` has Hamiltonian `(H' ∘ h) / g`
-  (`Diffeomorph.mul_jacobiLieAlgebraLieEquiv_jacobiLieAlgebraPullbackLieEquiv_apply`).
+  (the `Diffeomorph` lemma
+  `mul_jacobiLieAlgebraEquiv_jacobiLieAlgebraLieEquiv_jacobiLieAlgebraPullbackLieEquiv_apply`).
   This is the transformation law `h^* X_(H') = X_((H' ∘ h) / g)` of contact Hamiltonian vector
   fields under contactomorphisms, which the line-valued formulation makes independent of the forms.
 
@@ -88,6 +89,15 @@ fibres induced by `dh_x`
 def jacobiLieAlgebraPullbackLieEquiv : hD'.JacobiLieAlgebra ≃ₗ⁅ℝ⁆ hD.JacobiLieAlgebra :=
   (hD'.contactVectorFieldLieEquiv.trans (h.preservesDistributionLieEquiv hDD')).trans
     hD.contactVectorFieldLieEquiv.symm
+
+/-- The contact vector field of the pullback of a section `s` of the contact line of `ξ'` is the
+pullback `h^* X_s` of the contact vector field `X_s` of `s`. -/
+@[simp]
+theorem contactVectorFieldLieEquiv_jacobiLieAlgebraPullbackLieEquiv (s : hD'.JacobiLieAlgebra) :
+    hD.contactVectorFieldLieEquiv (h.jacobiLieAlgebraPullbackLieEquiv hD hD' hDD' s) =
+      h.preservesDistributionLieEquiv hDD' (hD'.contactVectorFieldLieEquiv s) := by
+  rw [jacobiLieAlgebraPullbackLieEquiv, LieEquiv.trans_apply, LieEquiv.apply_symm_apply,
+    LieEquiv.trans_apply]
 
 /-- **The pullback of the class of a vector field is the class of its pullback**:
 `h^* [V] = [h^* V]` for every smooth vector field `V` on `N`. -/
@@ -159,12 +169,12 @@ theorem jacobiLieAlgebraPullbackLieEquiv_symm
   obtain ⟨V, rfl⟩ := hD.mkQ_surjective t
   rw [LieEquiv.symm_apply_eq, jacobiLieAlgebraPullbackLieEquiv_mkQ,
     jacobiLieAlgebraPullbackLieEquiv_mkQ,
-    vectorFieldPullbackLieEquiv_symm_vectorFieldPullbackLieEquiv]
+    vectorFieldPullbackLieEquiv_vectorFieldPullbackLieEquiv_symm]
 
 /-- **Contact Hamiltonians under contactomorphisms.** Let `α` and `α'` be contact forms defining
 `ξ` and `ξ'`, and let `h^* α' = g α`. If a section `s` of the contact line of `ξ'` has contact
 Hamiltonian `H' = α'(s)`, then its pullback along `h` has contact Hamiltonian `(H' ∘ h) / g`. -/
-theorem mul_jacobiLieAlgebraLieEquiv_jacobiLieAlgebraPullbackLieEquiv_apply
+theorem mul_jacobiLieAlgebraEquiv_jacobiLieAlgebraLieEquiv_jacobiLieAlgebraPullbackLieEquiv_apply
     {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm) (hαD : α.kerDistribution = D)
     {α' : SmoothForm J N ℝ 1} (hα' : α'.IsContactForm) (hα'D' : α'.kerDistribution = D')
     {g : M → ℝ} (hg : ∀ x v, α'.val (h x) ![mfderiv I J h x v] = g x * α.val x ![v])

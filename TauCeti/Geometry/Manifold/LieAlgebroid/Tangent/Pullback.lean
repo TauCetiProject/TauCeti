@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
-import TauCeti.Geometry.Manifold.Diffeomorph.VectorField
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 
 /-!
 # Pulling smooth vector fields back along a diffeomorphism
@@ -70,11 +70,9 @@ def vectorFieldPullbackLieEquiv (h : M ≃ₘ⟮I, J⟯ N) :
     ContMDiffSection.ext fun x ↦ by simp [mpullback_add]
   map_smul' c X := (TauCeti.LieAlgebroid.tangent I M).sectionsEquiv.injective <|
     ContMDiffSection.ext fun x ↦ by
-      simp only [LinearEquiv.apply_symm_apply, ContMDiffSection.coeFn_mk]
-      rw [LinearMapClass.map_smul_of_tower, LinearMapClass.map_smul_of_tower,
-        LinearEquiv.apply_symm_apply, ContMDiffSection.coe_smul, ContMDiffSection.coe_smul,
+      simp [LinearMapClass.map_smul_of_tower (TauCeti.LieAlgebroid.tangent I M).sectionsEquiv,
+        LinearMapClass.map_smul_of_tower (TauCeti.LieAlgebroid.tangent J N).sectionsEquiv,
         mpullback_const_smul]
-      simp only [Pi.smul_apply, ContMDiffSection.coeFn_mk, RingHom.id_apply]
   map_lie' {X Y} := (TauCeti.LieAlgebroid.tangent I M).sectionsEquiv.injective <|
     ContMDiffSection.ext fun x ↦ by
       have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := ∞) (by simp)
@@ -116,14 +114,14 @@ theorem vectorFieldPullbackLieEquiv_symm (h : M ≃ₘ⟮I, J⟯ N) :
 
 /-- Pulling a smooth vector field back along `h⁻¹` and then along `h` returns it. -/
 @[simp]
-theorem vectorFieldPullbackLieEquiv_symm_vectorFieldPullbackLieEquiv (h : M ≃ₘ⟮I, J⟯ N)
+theorem vectorFieldPullbackLieEquiv_vectorFieldPullbackLieEquiv_symm (h : M ≃ₘ⟮I, J⟯ N)
     (X : (TauCeti.LieAlgebroid.tangent I M).Sections) :
     h.vectorFieldPullbackLieEquiv (h.symm.vectorFieldPullbackLieEquiv X) = X := by
   rw [← vectorFieldPullbackLieEquiv_symm, LieEquiv.apply_symm_apply]
 
 /-- Pulling a smooth vector field back along `h` and then along `h⁻¹` returns it. -/
 @[simp]
-theorem symm_vectorFieldPullbackLieEquiv_vectorFieldPullbackLieEquiv (h : M ≃ₘ⟮I, J⟯ N)
+theorem vectorFieldPullbackLieEquiv_symm_vectorFieldPullbackLieEquiv (h : M ≃ₘ⟮I, J⟯ N)
     (X : (TauCeti.LieAlgebroid.tangent J N).Sections) :
     h.symm.vectorFieldPullbackLieEquiv (h.vectorFieldPullbackLieEquiv X) = X := by
   rw [← vectorFieldPullbackLieEquiv_symm, LieEquiv.symm_apply_apply]
