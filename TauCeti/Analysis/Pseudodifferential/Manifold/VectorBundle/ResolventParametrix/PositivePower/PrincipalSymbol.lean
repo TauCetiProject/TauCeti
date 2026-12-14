@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.PositivePower
 public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Section
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ChartQuantization
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.PrincipalSymbol
 
 /-!
 # The principal symbol of the positive powers of an operator of Laplace type on a bundle
@@ -25,14 +23,14 @@ the complexification of `P` in `L²(ℂ ⊗ V, μ)` with domain `H²(M; ℂ ⊗ 
 resolvent. Its principal symbol in the angular-frequency convention is `-r(x, ξ) • id`, a positive
 scalar (`TauCeti.sectionClassicalPrincipalSymbol_complexifyLinearMap`).
 
-This file shows that for every `σ ≥ 0` the positive power `A^σ` is, on smooth sections, a
-classical pseudodifferential operator `Q` of order `2 σ` whose principal symbol is the `σ`-th power
-of that of `A`,
+This file shows that for every `σ ≥ 0` the positive power `A^σ` is, on the smooth sections in its
+domain, a classical pseudodifferential operator `Q` of order `2 σ` whose principal symbol is the
+`σ`-th power of that of `A`,
 
 `σ_{2σ}(Q)(x, ξ) = (-r(x, ξ)) ^ σ • id`,
 
 modulo remainders `S` that map `L²(ℂ ⊗ V, μ)` into every Sobolev space `H^s(M; ℂ ⊗ V)`:
-`A^σ u = Q u - S u` for every smooth section `u`
+`A^σ u = Q u - S u` for every smooth section `u` in the domain of `A^σ`
 (`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_rpow_and_posPow_eq_sub`). For an operator of
 Laplace type with constant `c`, `σ(P)(ξ) = -c ‖ξ‖² • id`, the principal symbol of `Q` is
 `c ^ σ ‖ξ‖ ^ (2 σ) • id` (in the namespace `TauCeti`,
@@ -55,13 +53,11 @@ complexification of `P` read in the chart `eᵢ`, and `S` maps `L²(ℂ ⊗ V, �
 `exists_posPow_sectionChartSobolevRealization_eq_quantization_classicalSymbol_sub`). On smooth
 sections `Op_χ(d)` is the sum `Q` of the chart quantizations
 (`OpenPartialHomeomorph.sectionChartQuantization`) of the `dᵢ`, a classical operator of order
-`2 σ`. Read back through the charts and frames
-(`OpenPartialHomeomorph.sectionClassicalPrincipalSymbol_sectionChartQuantization`), the chart
-principal symbols add up to `∑ᵢ φᵢ(eᵢ x) (-r(x, ξ)) ^ σ • id = (-r(x, ξ)) ^ σ • id`: in each chart,
-`qᵢ(eᵢ x, η) = -r(x, ξ)` at the frequency `η` dual to `ξ ∘ (deᵢ)⁻¹`, because the summands of order
-`2` of the chart symbol of `P` give its principal symbol (in the namespace
-`TauCeti.ClassicalSymbol`,
-`coefficient_principal_ofDifferentialOperatorMatrix_sectionChartCompression`).
+`2 σ`. Read back through the charts and frames, the chart principal symbols add up to
+`∑ᵢ φᵢ(eᵢ x) (-r(x, ξ)) ^ σ • id = (-r(x, ξ)) ^ σ • id`
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization`): in each chart,
+`qᵢ(eᵢ x, η) = -r(x, ξ)` at the frequency `η` dual to `ξ ∘ (deᵢ)⁻¹`
+(`TauCeti.apply_eq_neg_of_sectionPrincipalSymbol_eq_smul`).
 
 ## Main results
 
@@ -153,157 +149,6 @@ local notation "𝒜" => sectionChartSobolevRealization hμ he₀ φ₀ t₀ ρ�
   hρ₀φ₀ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hφ₀ hρ₀φ₀ (ContMDiffSection.complexifyLinearMap P.val)
   (zero_le_two : (0 : ℝ) ≤ 2)
 
-omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)] [∀ x, IsComplexificationTopology (V x)] [Fintype γ] in
-/-- **Seeley's chart scalar is the principal symbol of `-P`.** Let `q` be the scalar symbol of the
-summands of order `2` of a matrix differential symbol that agrees, near the support of `ψ`, with
-the classical symbol of the matrix of compressions of `P` in the chart `e` and the frame `t` along
-`b`, by a cutoff `θ` equal to `1` on the support of `ψ`, as in Seeley's construction. At a point
-`e x` of the support of `ψ`, and a nonzero covector `ξ ∈ T*ₓM` at which the geometric principal
-symbol of `P` is `r • id`, `q (e x, η) = -r` at the frequency `η` dual to `ξ ∘ (de_x)⁻¹`, provided
-the model fibre is nonzero. -/
-private theorem apply_eq_neg_of_sectionPrincipalSymbol_eq_smul [DecidableEq ι] [Nonempty ι]
-    {i : γ} {θ ψ : 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)} (hθψ : ∀ y ∈ tsupport ψ, θ y = 1)
-    {κ' : Type*} {k : κ' → ℕ} {s : Finset κ'} {v : ∀ α, Fin (k α) → CoordinateSpace n}
-    {c : κ' → CoordinateSpace n → (ι → ℂ) →L[ℂ] (ι → ℂ)} (hc : ∀ α ∈ s, ContDiff ℝ ∞ (c α))
-    (hk : ∀ α ∈ s, k α ≤ 2) {q : CoordinateSpace n × CoordinateSpace n → ℝ}
-    (hq : ∀ y η, differentialSymbol {α ∈ s | k α = 2} v c (y, η) =
-      (q (y, η) : ℂ) • ContinuousLinearMap.id ℂ (ι → ℂ))
-    (heq : ∀ᶠ y in 𝓝ˢ (tsupport ψ), ∀ η, differentialSymbol s v c (y, η) =
-      (ClassicalSymbol.ofDifferentialOperatorMatrix fun j l ↦
-        (e i).sectionChartCompressionDifferentialOperators (he i) (t i) (ht i) (t i) (ht i)
-          θ θ (LinearMap.toContinuousLinearMap (b.coord j)) (b l) 2 P).toSymbol.coefficient (y, η))
-    {x : M} (hx : x ∈ (e i).source) (hψx : e i x ∈ tsupport ψ)
-    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {r : ℝ}
-    (hr : sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint P ξ =
-      r • LinearMap.id) :
-    q (e i x, (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-        (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse)) = -r := by
-  classical
-  set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x).inverse)
-  have hη : η ≠ 0 := toDual_symm_comp_inverse_mvfderiv_ne_zero
-    (IsManifold.maximalAtlas_subset_of_le (by simp) (he i)) hx hξ
-  have hηξ := innerSL_toDual_symm_comp_inverse_mvfderiv
-    (IsManifold.maximalAtlas_subset_of_le (by simp) (he i)) hx ξ
-  -- The summands of order `2` of the two differential symbols agree at `e x`, and those of the
-  -- matrix of compressions give its principal symbol.
-  have h := differentialSymbol_filter_eq_of_forall_eq hc hk
-    (fun α _ ↦ ClassicalSymbol.contDiff_coordinateCoeffMatrix _ α)
-    (fun α hα ↦ (ClassicalSymbol.mem_coordinateIndices (α := α)).1 hα) (x := e i x)
-    (fun η' ↦ by rw [heq.self_of_nhdsSet _ hψx η',
-      ClassicalSymbol.coefficient_toSymbol_ofDifferentialOperatorMatrix_eq_differentialSymbol]) hη
-  rw [hq, ← ClassicalSymbol.coefficient_principal_ofDifferentialOperatorMatrix_eq_differentialSymbol
-    _ hη] at h
-  -- Read the diagonal entry at an index `l`.
-  obtain ⟨l⟩ := ‹Nonempty ι›
-  have h1 := congrArg (fun L : (ι → ℂ) →L[ℂ] (ι → ℂ) ↦ L (Pi.single l 1) l) h
-  simp only [smul_apply, ContinuousLinearMap.id_apply, Pi.smul_apply,
-    Pi.single_eq_same, smul_eq_mul, mul_one] at h1
-  rw [ClassicalSymbol.coefficient_principal_ofDifferentialOperatorMatrix_sectionChartCompression
-    (he i) θ θ (t i) (ht i) (t i) (ht i) P (fun j ↦ LinearMap.toContinuousLinearMap (b.coord j)) ⇑b
-    ((e i).map_source hx) hη] at h1
-  -- `mvfderiv` is `mfderiv` followed by the identification of the tangent spaces of `ℝⁿ` with
-  -- `ℝⁿ`, which is the identity.
-  have hmv : (innerSL ℝ η).comp
-      (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (e i) x) =
-      (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (e i) x) := by
-    ext w
-    exact congrArg (innerSL ℝ η) (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ x w).symm
-  rw [(e i).left_inv hx, hmv, hηξ, hθψ _ hψx, hr] at h1
-  have hxt : x ∈ (t i).baseSet := ht i hx
-  rw [Finset.sum_eq_single l (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj]) (by simp)] at h1
-  simp only [LinearMap.smul_apply, LinearMap.id_apply, map_smul,
-    (t i).continuousLinearMapAt_symmL hxt, LinearMap.coe_toContinuousLinearMap',
-    Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul,
-    mul_one, one_mul, Pi.single_eq_same, Complex.I_sq] at h1
-  rw [neg_one_mul] at h1
-  exact_mod_cast h1
-
-omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] in
-include ht in
-/-- **The principal symbol of Seeley's chart quantization.** Let the classical matrix symbols `cᵢ`
-of order `m` have principal symbols `ψᵢ(x) qᵢ(x, ξ) ^ a • id` at nonzero frequencies, where `qᵢ` is
-Seeley's chart scalar of `P` as in `apply_eq_neg_of_sectionPrincipalSymbol_eq_smul`. Then at a
-nonzero covector `ξ ∈ T*ₓM` at which the geometric principal symbol of `P` is `r • id`, the chart
-quantization `∑ᵢ θᵢ Op(cᵢ) φᵢ` on the sections of `ℂ ⊗ V` has principal symbol `(-r) ^ a • id`,
-provided the model fibre is nonzero. -/
-private theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization [DecidableEq ι]
-    [Nonempty ι] {φ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
-    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
-    (hφψ : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1)
-    (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1)
-    (hθt : ∀ i, (e i).symm '' tsupport (θ i) ⊆ ((t i).complexification).baseSet)
-    (hφt : ∀ i, (e i).symm '' tsupport (φ i) ⊆ ((t i).complexification).baseSet)
-    {k' : γ → (Fin n → ℕ) ⊕ Fin n → ℕ} {s' : γ → Finset ((Fin n → ℕ) ⊕ Fin n)}
-    {v' : ∀ i α, Fin (k' i α) → CoordinateSpace n}
-    {b' : γ → (Fin n → ℕ) ⊕ Fin n → CoordinateSpace n → (ι → ℂ) →L[ℂ] (ι → ℂ)}
-    (hb' : ∀ i, ∀ α ∈ s' i, ContDiff ℝ ∞ (b' i α)) (hk' : ∀ i, ∀ α ∈ s' i, k' i α ≤ 2)
-    {q : γ → CoordinateSpace n × CoordinateSpace n → ℝ}
-    (hpq : ∀ i x ξ, differentialSymbol {α ∈ s' i | k' i α = 2} (v' i) (b' i) (x, ξ) =
-      (q i (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ (ι → ℂ))
-    (heq : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (ψ i)), ∀ ξ, differentialSymbol (s' i) (v' i) (b' i) (x, ξ) =
-      (ClassicalSymbol.ofDifferentialOperatorMatrix fun j l ↦
-        (e i).sectionChartCompressionDifferentialOperators (he i) (t i) (ht i) (t i) (ht i)
-          (θ i) (θ i) (LinearMap.toContinuousLinearMap (b.coord j)) (b l) 2
-          P).toSymbol.coefficient (x, ξ))
-    {m a : ℝ} {c : γ → ClassicalSymbol n (ι → ℂ) (ι → ℂ) m}
-    (hprin : ∀ i x ξ, ξ ≠ 0 → (c i).principal.coefficient (x, ξ) =
-      (ψ i x * q i (x, ξ) ^ a) • ContinuousLinearMap.id ℂ (ι → ℂ))
-    (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {r : ℝ}
-    (hr : sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint P ξ =
-      r • LinearMap.id) :
-    withComplexifiedMetric F V n g in
-    sectionClassicalPrincipalSymbol m (∑ i, (e i).sectionChartQuantization (he i)
-        (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ))
-        x ξ = (((-r) ^ a : ℝ) : ℂ) • LinearMap.id := by
-  refine withComplexifiedMetric F V n g in ?_
-  -- The `i`-th chart contributes `φᵢ(eᵢ x) (-r) ^ a`, and the `φᵢ` add up to `1`.
-  have hterm (i : γ) (u : ℂ ⊗[ℝ] V x) : sectionClassicalPrincipalSymbol m
-      ((e i).sectionChartQuantization (he i) (t i).complexification (t i).complexification (θ i)
-        (φ i) (hθt i) (hφt i) ((c i).map Φ)) x ξ u =
-      (((e i).cutoffPullback (he i) (φ i) 1 x * (-r) ^ a : ℝ) : ℂ) • u := by
-    by_cases hx : x ∈ (e i).source
-    · rw [(e i).sectionClassicalPrincipalSymbol_sectionChartQuantization (he i) _ _ _ _ _ _ _ hx,
-        (e i).cutoffPullback_one_apply_of_mem (he i) _ hx]
-      by_cases hφx : φ i (e i x) = 0
-      · simp [hφx]
-      have hψ1 : ψ i (e i x) = 1 := (hφψ i).self_of_nhdsSet _ (subset_tsupport _ hφx)
-      have hψx : e i x ∈ tsupport (ψ i) := subset_tsupport _ <| by
-        rw [Function.mem_support, hψ1]
-        exact one_ne_zero
-      have hη := toDual_symm_comp_inverse_mvfderiv_ne_zero
-        (IsManifold.maximalAtlas_subset_of_le (by simp) (he i)) hx hξ
-      have hxt : x ∈ ((t i).complexification).baseSet := by
-        rw [Trivialization.baseSet_complexification]
-        exact ht i hx
-      rw [ClassicalSymbol.principal_map, HomogeneousSymbol.coefficient_map, hprin i _ _ hη,
-        hθψ i _ hψx, hψ1, apply_eq_neg_of_sectionPrincipalSymbol_eq_smul b he ht (hθψ i) (hb' i)
-          (hk' i) (hpq i) (heq i) hx hψx hξ hr]
-      -- The trivialization of `ℂ ⊗ V` at `x` is inverted by its inverse map.
-      have hu : (t i).complexification.symmₗ ℂ x
-          ((t i).complexification.continuousLinearMapAt ℂ x u) = u :=
-        (t i).complexification.symmL_continuousLinearMapAt hxt u
-      simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
-        ContinuousLinearEquiv.arrowCongr_apply, ContinuousLinearMap.id_apply,
-        ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.symm_apply_apply, map_smul,
-        smul_apply, one_mul]
-      rw [← Trivialization.symmₗ_apply (R := ℂ) _ hxt, ← Complex.coe_smul, map_smul, hu, smul_smul]
-      push_cast
-      -- The two sides differ only in the instances of `ℂ ⊗ V` installed above.
-      rfl
-    · rw [(e i).sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem (he i) _ _ _ _
-        _ _ _ hx, (e i).cutoffPullback_apply_of_notMem (he i) _ _ hx]
-      simp
-  have hsum := sectionClassicalPrincipalSymbol_sum Finset.univ (fun i _ ↦
-    (e i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (he i)
-      (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ)) x ξ
-  refine LinearMap.ext fun u ↦ (LinearMap.congr_fun hsum u).trans ?_
-  rw [LinearMap.sum_apply, Finset.sum_congr rfl fun i _ ↦ hterm i u, ← Finset.sum_smul,
-    ← Complex.ofReal_sum, ← Finset.sum_mul]
-  simp [hφ x]
-
 include hρ in
 /-- **Seeley's chart quantization on smooth sections.** Read in `L²(ℂ ⊗ V, μ)`, the chart
 quantization `Op_χ(c) : H^r(M; ℂ ⊗ V) → H^{r - m}(M; ℂ ⊗ V)` of classical matrix symbols `cᵢ` of
@@ -363,7 +208,7 @@ pseudodifferential operator `Q` of order `2 σ` on the sections of `ℂ ⊗ V` s
   symbol `-r • id` of the complexification of `P`;
 * `A^σ` is `Q` on smooth sections modulo remainders gaining every order from `L²`: for every
   `s ≥ 0` there is a bounded operator `S : L²(ℂ ⊗ V, μ) → H^s(M; ℂ ⊗ V)` with
-  `A^σ u = Q u - S u` for every smooth section `u` in the domain of `A^σ` (which is all of them). -/
+  `A^σ u = Q u - S u` for every smooth section `u` in the domain of `A^σ`. -/
 theorem exists_sectionClassicalPrincipalSymbol_eq_rpow_and_posPow_eq_sub
     (hP : ∀ (y : M) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ), ζ ≠ 0 →
       ∃ q : ℝ, q < 0 ∧ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
@@ -449,11 +294,11 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_rpow_and_posPow_eq_sub
 include ht hρ in
 /-- **The positive powers of an operator of Laplace type on a bundle and their principal symbol**,
 in terms of the metric. If `P` is of Laplace type with constant `c`, `σ(P)(ξ) = -c ‖ξ‖² • id`
-(`TauCeti.IsSectionLaplaceType`), then `A^σ` is, on smooth sections and modulo remainders mapping
-`L²(ℂ ⊗ V, μ)` into every `H^s(M; ℂ ⊗ V)`, a classical pseudodifferential operator `Q` of order
-`2 σ` with principal symbol `c ^ σ ‖ξ‖ ^ (2 σ) • id` at every nonzero covector `ξ ∈ T*ₓM`. For
-instance, if `A` is the realization of `L = 1 + ∇*∇` for a metric connection, then `L^{s/2}` has
-principal symbol `‖ξ‖ ^ s • id` in this sense. -/
+(`TauCeti.IsSectionLaplaceType`), then `A^σ` is, on the smooth sections in its domain and modulo
+remainders mapping `L²(ℂ ⊗ V, μ)` into every `H^s(M; ℂ ⊗ V)`, a classical pseudodifferential
+operator `Q` of order `2 σ` with principal symbol `c ^ σ ‖ξ‖ ^ (2 σ) • id` at every nonzero
+covector `ξ ∈ T*ₓM`. For instance, if `A` is the realization of `L = 1 + ∇*∇` for a metric
+connection, then `L^{s/2}` has principal symbol `‖ξ‖ ^ s • id` in this sense. -/
 theorem IsSectionLaplaceType.exists_sectionClassicalPrincipalSymbol_eq_and_posPow_eq_sub
     [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] {c : ℝ}
     (hL : IsSectionLaplaceType P c) {φ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
