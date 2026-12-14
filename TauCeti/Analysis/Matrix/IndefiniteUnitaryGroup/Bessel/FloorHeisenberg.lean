@@ -82,32 +82,21 @@ variable {ϱ : ℕ} {μ : Type*}
 
 private lemma inv_two_add_star_inv_two : (2 : ℂ)⁻¹ + star (2 : ℂ)⁻¹ = 1 := by norm_num
 
-private lemma extend_floor_apply_of_le (a : Fin ϱ)
-    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) {i : SplitIndex ϱ μ}
-    (hi : a + 1 ≤ splitFloor i) :
-    Function.extend Subtype.val v 0 i = v ⟨i, hi⟩ :=
-  Function.extend_val_apply (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) hi
-
-private lemma extend_floor_apply_of_not_le (a : Fin ϱ)
-    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) {i : SplitIndex ϱ μ}
-    (hi : ¬ a + 1 ≤ splitFloor i) :
-    Function.extend Subtype.val v 0 i = 0 := by
-  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) hi,
-    Pi.zero_apply]
-
 private lemma extend_floor_apply_eStar (a : Fin ϱ)
     (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) :
-    Function.extend Subtype.val v 0 (.inr (.inr a)) = 0 :=
-  extend_floor_apply_of_not_le a v (by simp)
+    Function.extend Subtype.val v 0 (.inr (.inr a)) = 0 := by
+  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
+    Pi.zero_apply]
 
 private lemma continuous_extend_floor (a : Fin ϱ) :
     Continuous (fun v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ ↦
       Function.extend Subtype.val v 0) := by
   refine continuous_pi fun i ↦ ?_
   by_cases hi : a + 1 ≤ splitFloor i
-  · simpa only [extend_floor_apply_of_le a _ hi] using
-      (continuous_apply (⟨i, hi⟩ : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i}))
-  · simpa only [extend_floor_apply_of_not_le a _ hi] using continuous_const
+  · simpa only [Function.extend_val_apply (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) hi]
+      using (continuous_apply (⟨i, hi⟩ : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i}))
+  · simpa only [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) hi,
+      Pi.zero_apply] using continuous_const
 
 variable [Fintype μ] [DecidableEq μ] {T : Matrix μ μ ℂ}
 
@@ -145,7 +134,8 @@ theorem floorHeisenbergParam_mulVec_single_eStar (hT : T.IsHermitian) (a : Fin �
           (2 : ℂ)⁻¹ * (star (Function.extend Subtype.val p.1 0) ⬝ᵥ
             splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0)) • Pi.single (.inl a) 1 := by
   rw [floorHeisenbergParam, floorHeisenbergElement_mulVec_single_eStar,
-    extend_floor_apply_of_not_le a p.1 (by simp), star_zero, sub_zero]
+    Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
+    Pi.zero_apply, star_zero, sub_zero]
 
 /-- Group law for `TauCeti.floorHeisenbergParam`: multiplying `(v, r)` and `(w, s)` gives
 `(v + w, r + s + Im(h(w, v)))`. -/
@@ -190,15 +180,15 @@ theorem floorHeisenbergParam_injective (hT : T.IsHermitian) (a : Fin ϱ) :
     Function.Injective (floorHeisenbergParam hT a) := by
   intro p q hpq
   rw [floorHeisenbergParam, floorHeisenbergParam, floorHeisenbergElement_inj hT _ a _ _
-    (extend_floor_apply_of_not_le a p.1 (by simp))
-    (extend_floor_apply_of_not_le a q.1 (by simp))] at hpq
+    (by rw [Function.extend_val_apply'
+      (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp), Pi.zero_apply])
+    (by rw [Function.extend_val_apply'
+      (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp), Pi.zero_apply])] at hpq
   rcases hpq with ⟨hv, hβ⟩
-  refine Prod.ext ?_ ?_
-  · ext ⟨i, hi⟩
-    simpa only [extend_floor_apply_of_le a _ hi] using congrFun hv i
-  · have h := congrArg Complex.im hβ
-    simpa only [Complex.mul_im, Complex.ofReal_re, Complex.I_im, mul_one, Complex.ofReal_im,
-      Complex.I_re, mul_zero, add_zero] using h
+  refine Prod.ext (Function.extend_injective Subtype.val_injective (0 : SplitIndex ϱ μ → ℂ) hv) ?_
+  have h := congrArg Complex.im hβ
+  simpa only [Complex.mul_im, Complex.ofReal_re, Complex.I_im, mul_one, Complex.ofReal_im,
+    Complex.I_re, mul_zero, add_zero] using h
 
 /-- Two floor Heisenberg parameters yield the same unitary element if and only if they are equal. -/
 @[simp]
@@ -269,7 +259,8 @@ theorem floorHeisenbergParam_mem_floorUnipotent (hT : T.IsHermitian) (a : Fin ϱ
   intro i hi
   have hlt : ¬ a + 1 ≤ splitFloor i := not_le.mpr
     ((splitFloor_lt_iff_besselFloor_lt (Nat.succ_le_of_lt a.isLt) i).mpr (Nat.lt_succ_of_lt hi))
-  exact extend_floor_apply_of_not_le a p.1 hlt
+  rw [Function.extend_val_apply' (p := fun i : BesselIndex ϱ κ ↦ a + 1 ≤ splitFloor i) hlt,
+    Pi.zero_apply]
 
 /-- Over `ℂ`, the floor unipotent group `TauCeti.floorUnipotent ϱ T a` is precisely the image
 of `TauCeti.floorHeisenbergParam hT a`. -/
@@ -289,8 +280,9 @@ theorem mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam (hT : T.IsHermitia
         (fun i : {i : BesselIndex ϱ κ // a + 1 ≤ splitFloor i} ↦ v i.val) 0 := by
       ext i
       by_cases hi : a + 1 ≤ splitFloor i
-      · rw [extend_floor_apply_of_le a _ hi]
-      · rw [extend_floor_apply_of_not_le a _ hi]
+      · rw [Function.extend_val_apply (p := fun i : BesselIndex ϱ κ ↦ a + 1 ≤ splitFloor i) hi]
+      · rw [Function.extend_val_apply' (p := fun i : BesselIndex ϱ κ ↦ a + 1 ≤ splitFloor i) hi,
+          Pi.zero_apply]
         have hbf : besselFloor i ≤ a := Nat.lt_succ_iff.mp <|
           (splitFloor_lt_iff_besselFloor_lt (Nat.succ_le_of_lt a.isLt) i).mp (not_le.mp hi)
         exact hv i hbf
@@ -309,11 +301,12 @@ theorem ae_floorHeisenbergMeasure_mem_floorUnipotent (hT : T.IsHermitian) (a : F
     ext u
     exact (mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam hT a).trans
       ⟨fun ⟨p, hp⟩ ↦ ⟨p, hp.symm⟩, fun ⟨p, hp⟩ ↦ ⟨p, hp.symm⟩⟩
-  have hmeas : MeasurableSet (floorUnipotent ϱ T a : Set (unitaryGroupOf (splitGram ϱ T))) :=
-    hrange ▸ (measurableEmbedding_floorHeisenbergParam hT a).measurableSet_range
-  rw [floorHeisenbergMeasure]
-  exact (ae_map_iff (continuous_floorHeisenbergParam hT a).aemeasurable hmeas).2
-    (Filter.Eventually.of_forall (floorHeisenbergParam_mem_floorUnipotent hT a))
+  have hmem : ∀ᵐ u ∂floorHeisenbergMeasure hT a, u ∈ Set.range (floorHeisenbergParam hT a) := by
+    rw [floorHeisenbergMeasure]
+    exact ae_map_mem_range
+      (measurableEmbedding_floorHeisenbergParam hT a).measurableSet_range
+      (continuous_floorHeisenbergParam hT a).aemeasurable
+  simpa only [← SetLike.mem_coe, hrange] using hmem
 
 /-- The complement of `TauCeti.floorUnipotent ϱ T a` has zero floor Heisenberg measure. -/
 @[simp]
