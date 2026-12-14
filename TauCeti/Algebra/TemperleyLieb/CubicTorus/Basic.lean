@@ -15,6 +15,7 @@ public import TauCeti.Algebra.TemperleyLieb.Basic
 import TauCeti.Algebra.MonoidAlgebra.Twisted.Center
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
@@ -626,18 +627,17 @@ with the single fixed point `W(0)`. -/
 @[simp]
 theorem trace_cubicInversion :
     LinearMap.trace ℂ (CubicTorus N) (cubicInversion N).toLinearMap = 1 := by
-  classical
-  rw [LinearMap.trace_eq_matrix_trace ℂ (basis ℂ (Multiplicative (Fin N → ZMod 3)) (cubicFactor N)),
-    Matrix.trace]
-  simp only [Matrix.diag, LinearMap.toMatrix_apply, basis_apply, AlgHom.toLinearMap_apply,
-    of_eq_weyl, cubicInversion_weyl]
-  simp only [weyl_def, repr_of, Finsupp.single_apply]
-  rw [Finset.sum_eq_single 1 (fun g _ hg ↦ ?_) (by simp)]
-  · simp
+  -- `θ_N` sends the basis vector `W(a) = of g` to `W(-a) = of g⁻¹`.
+  rw [LinearMap.trace_eq_natCard_of_apply_basis_eq
+    (basis ℂ (Multiplicative (Fin N → ZMod 3)) (cubicFactor N)) (π := fun g ↦ g⁻¹) fun g ↦ by
+      simp [of_eq_weyl, cubicInversion_weyl]]
   -- `W(a)` is fixed only for `a = 0`, since `-x = x` forces `x = 0` in `ZMod 3`.
-  refine ite_eq_right fun h ↦ hg (toAdd_eq_zero.1 (funext fun i ↦ ?_))
   have h3 : ∀ x : ZMod 3, -x = x → x = 0 := by decide
-  exact h3 _ (congrFun (congrArg Multiplicative.toAdd h) i)
+  have : Unique {g : Multiplicative (Fin N → ZMod 3) // g⁻¹ = g} :=
+    { default := ⟨1, inv_one⟩
+      uniq := fun ⟨g, hg⟩ ↦ Subtype.ext <| toAdd_eq_zero.1 <| funext fun i ↦
+        h3 _ (congrFun (congrArg Multiplicative.toAdd hg) i) }
+  rw [Nat.card_unique, Nat.cast_one]
 
 /-- **The dimension of the inversion-fixed cubic quantum torus**, without division:
 `2 dim C_N = 3 ^ N + 1`. -/
