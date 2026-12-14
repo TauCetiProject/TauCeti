@@ -13,7 +13,7 @@ public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
-public import TauCeti.Analysis.Normed.Ring.UnitsZPow
+public import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # The free Banach ring on a unit of prescribed norm
