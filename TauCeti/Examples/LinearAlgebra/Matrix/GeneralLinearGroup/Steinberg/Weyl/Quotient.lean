@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Monomial.WeylQuotient
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl.Quotient
 
 /-!
@@ -45,10 +46,9 @@ example : ![2, -1] ᵥ* (WeylSteinbergGroup.toGL
 example : ![2, -1] ᵥ* (WeylSteinbergGroup.toGL
     (w (zero_ne_one : (0 : Fin 2) ≠ 1) (1 : ℤˣ) : WeylSteinbergGroup (Fin 2) ℤ) :
       Matrix (Fin 2) (Fin 2) ℤ) = ![1, 2] := by
-  rw [WeylSteinbergGroup.toGL_mk, toGL_w, Units.val_mul, permutationGL_coe,
-    GeneralLinearGroup.coe_diagonal_apply, ← vecMul_vecMul, vecMul_permMatrix]
+  rw [WeylSteinbergGroup.toGL_mk, toGL_w, WeylSteinbergGroup.vecMul_permutationGL_mul_diagGL]
   ext k
-  fin_cases k <;> simp [vecMul_diagonal, Pi.mulSingle_apply]
+  fin_cases k <;> simp
 
 /-- The vectors `(2, -1)` and `(1, 2)` both have `ℓ¹` norm `3`. -/
 example : ∑ k, |(![2, -1] : Fin 2 → ℤ) k| = 3 ∧ ∑ k, |(![1, 2] : Fin 2 → ℤ) k| = 3 := by
@@ -59,8 +59,7 @@ example (v : Fin 2 → ℤ) : ∑ k, |(v ᵥ* (WeylSteinbergGroup.toGL
     (w (zero_ne_one : (0 : Fin 2) ≠ 1) (1 : ℤˣ) : WeylSteinbergGroup (Fin 2) ℤ) :
       Matrix (Fin 2) (Fin 2) ℤ)) k| = ∑ k, |v k| := by
   refine WeylSteinbergGroup.sum_abs_vecMul_toGL ?_ v
-  rw [WeylSteinbergGroup.monomialSubgroup_int]
-  exact Subgroup.subset_closure ⟨0, 1, zero_ne_one, rfl⟩
+  exact WeylSteinbergGroup.w_mem_monomialSubgroup _ _
 
 /-- `S₂` satisfies the Weyl relation `w₀₁(1) x₁₀(a) w₀₁(1)⁻¹ = x₀₁(-a)`. -/
 example (a : ℤ) :
@@ -68,11 +67,12 @@ example (a : ℤ) :
         (x (one_ne_zero : (1 : Fin 2) ≠ 0) a : WeylSteinbergGroup (Fin 2) ℤ) *
         (w (zero_ne_one : (0 : Fin 2) ≠ 1) (1 : ℤˣ) : WeylSteinbergGroup (Fin 2) ℤ)⁻¹ =
       (x (zero_ne_one : (0 : Fin 2) ≠ 1) (-a) : WeylSteinbergGroup (Fin 2) ℤ) := by
-  simpa using WeylSteinbergGroup.mk_w_mul_x_mul_inv_ji (zero_ne_one : (0 : Fin 2) ≠ 1) 1 a
+  simp
 
 /-- The Weyl relation fails in the two-index Steinberg group `St_{Fin 2}(ℤ)`. The homomorphism
 to `Multiplicative ℤ` that keeps the coefficient of `x₀₁` and kills `x₁₀` sends the left side to
-`1` and `x₀₁(-1)` to `-1`. So `S₂` is a proper quotient of `St_{Fin 2}(ℤ)`. -/
+`1` and `x₀₁(-1)` to `Multiplicative.ofAdd (-1 : ℤ)`: in additive coordinates, `0` and `-1`.
+So `S₂` is a proper quotient of `St_{Fin 2}(ℤ)`. -/
 example : w (zero_ne_one : (0 : Fin 2) ≠ 1) (1 : ℤˣ) * x (one_ne_zero : (1 : Fin 2) ≠ 0) 1 *
       (w (zero_ne_one : (0 : Fin 2) ≠ 1) (1 : ℤˣ))⁻¹ ≠
     x (zero_ne_one : (0 : Fin 2) ≠ 1) (-1 : ℤ) := by
@@ -85,8 +85,7 @@ example : w (zero_ne_one : (0 : Fin 2) ≠ 1) (1 : ℤˣ) * x (one_ne_zero : (1 
 /-- `S₀` and `S₁` are trivial. -/
 example : Subsingleton (WeylSteinbergGroup (Fin 0) ℤ) ∧
     Subsingleton (WeylSteinbergGroup (Fin 1) ℤ) :=
-  ⟨Quotient.instSubsingletonQuotient (QuotientGroup.leftRel _),
-    Quotient.instSubsingletonQuotient (QuotientGroup.leftRel _)⟩
+  ⟨WeylSteinbergGroup.subsingleton, WeylSteinbergGroup.subsingleton⟩
 
 /-- `S₃` is `St₃(ℤ)`: with three indices the quotient map is bijective. -/
 example : Function.Bijective (QuotientGroup.mk' (weylNormalClosure (Fin 3) ℤ)) :=

@@ -72,8 +72,8 @@ the finite-rank groups `Stₙ(R)` along the index inclusions `Fin m ↪ Fin n`.
   `TauCeti.IndexedSteinbergGroup.commutatorElement_x_reverse`: the Steinberg relations and their
   consequences.
 * `TauCeti.IndexedSteinbergGroup.induction_on`: generator induction on `St_ι(R)`.
-* `TauCeti.IndexedSteinbergGroup.exists_list_prod_eq`: every element of `St_ι(ℤ)` is a product of
-  signed unit roots `x_{ij}(±1)`.
+* `TauCeti.IndexedSteinbergGroup.exists_list_prod_map_x_eq`: every element of `St_ι(ℤ)` is a
+  product of signed unit roots `x_{ij}(±1)`.
 * `TauCeti.IndexedSteinbergGroup.mem_center_iff_forall_commute_x`: an element is central exactly
   when it commutes with every generator `x_{ij}(a)`.
 * `TauCeti.IndexedSteinbergGroup.isPerfect_of_three_le_card`,
@@ -301,7 +301,7 @@ theorem hom_ext {G : Type*} [MulOneClass G] {φ ψ : IndexedSteinbergGroup ι R 
   | mul a b ha hb => rw [map_mul, map_mul, ha, hb]
 
 /-- **Every element of `St_ι(ℤ)` is a product of signed unit roots** `x_{ij}(ε)`, `ε = ±1`. -/
-theorem exists_list_prod_eq (z : IndexedSteinbergGroup ι ℤ) :
+theorem exists_list_prod_map_x_eq (z : IndexedSteinbergGroup ι ℤ) :
     ∃ l : List ({p : ι × ι // p.1 ≠ p.2} × ℤˣ),
       (l.map fun q ↦ x q.1.property (q.2 : ℤ)).prod = z := by
   induction z using IndexedSteinbergGroup.induction_on with
