@@ -77,9 +77,7 @@ theorem addHaarSplittingCoeff_eq_abs_det_mul_div (μ : Measure E) (ν : Measure 
       simp [d, Basis.toMatrix_apply, LinearMap.toMatrix_apply]
     rw [eq_div_iff (mul_ne_zero (covolume_ne_zero _ ν) (covolume_ne_zero _ ρ)),
       ← covolume_span_prodEquivOfIsCompl μ ν ρ h b c,
-      covolume_eq_measure_fundamentalDomain _ _ (ZSpan.isAddFundamentalDomain d μ),
-      covolume_eq_measure_fundamentalDomain _ _ (ZSpan.isAddFundamentalDomain a μ),
-      measureReal_fundamentalDomain d μ a, Basis.det_apply, hd]
+      covolume_span_eq_abs_det_mul a d μ, Basis.det_apply, hd]
   · have hz := (p.addHaarSplittingCoeff_eq_zero_iff q μ ν ρ).mpr h
     have hdet : (LinearMap.toMatrix (b.prod c) a (p.subtype.coprod q.subtype)).det = 0 := by
       by_contra hn

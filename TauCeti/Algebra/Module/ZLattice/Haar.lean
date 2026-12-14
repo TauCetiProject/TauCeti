@@ -48,14 +48,20 @@ theorem covolume_span_eq_addHaarScalarFactor (μ : Measure E) [μ.IsAddLeftInvar
     covolume (span ℤ (Set.range b)) b.addHaar = 1 := by
   simp [covolume_span_eq_addHaarScalarFactor]
 
+/-- For a fixed Haar measure, changing the basis from `b` to `c` multiplies the covolume
+of its integer span by the absolute determinant of the change of basis. -/
+theorem covolume_span_eq_abs_det_mul [DecidableEq ι] (c : Basis ι ℝ E) (μ : Measure E)
+    [μ.IsAddHaarMeasure] :
+    covolume (span ℤ (Set.range c)) μ = |b.det c| * covolume (span ℤ (Set.range b)) μ := by
+  have := b.finiteDimensional_of_finite
+  rw [covolume_eq_measure_fundamentalDomain _ μ (ZSpan.isAddFundamentalDomain c μ),
+    covolume_eq_measure_fundamentalDomain _ μ (ZSpan.isAddFundamentalDomain b μ)]
+  exact measureReal_fundamentalDomain c μ b
+
 /-- Measuring the integer span of a second basis in the first basis Haar measure gives
 the absolute determinant of the change of basis. -/
 theorem covolume_span_addHaar_eq_abs_det [DecidableEq ι] (c : Basis ι ℝ E) :
     covolume (span ℤ (Set.range c)) b.addHaar = |b.det c| := by
-  have := b.finiteDimensional_of_finite
-  rw [covolume_eq_measure_fundamentalDomain _ _ (ZSpan.isAddFundamentalDomain c b.addHaar),
-    measureReal_fundamentalDomain c b.addHaar b,
-    ← covolume_eq_measure_fundamentalDomain _ _ (ZSpan.isAddFundamentalDomain b b.addHaar),
-    covolume_span_addHaar, mul_one]
+  simpa using covolume_span_eq_abs_det_mul b c b.addHaar
 
 end ZLattice
