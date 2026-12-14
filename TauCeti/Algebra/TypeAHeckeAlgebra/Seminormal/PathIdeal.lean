@@ -184,6 +184,17 @@ theorem seminormalPathIdealModuleEquiv_symm_apply
     (seminormalPathIdealModuleEquiv hn t).symm v = (seminormalPathIdealEquiv hn t).symm v :=
   (rfl)
 
+/-- Inserting a column intertwines the seminormal action with left multiplication. -/
+theorem seminormalPathIdealEquiv_symm_seminormalBlockRep
+    (a : TypeAHeckeAlgebra K q n)
+    (v : StandardYoungTableau (YoungDiagram.ofPartition t.1) → K) :
+    ((seminormalPathIdealEquiv hn t).symm (seminormalBlockRep hn t.1 a v) :
+      TypeAHeckeAlgebra K q n) = a * (seminormalPathIdealEquiv hn t).symm v := by
+  have h := seminormalPathIdealEquiv_smul hn t a ((seminormalPathIdealEquiv hn t).symm v)
+  rw [LinearEquiv.apply_symm_apply, ← seminormalBlockRep_apply] at h
+  simpa only [LinearEquiv.symm_apply_apply, Submodule.coe_smul, smul_eq_mul] using
+    congrArg (fun w => ((seminormalPathIdealEquiv hn t).symm w).val) h.symm
+
 /-- The regular path ideal has a basis indexed by the standard tableaux of its shape. -/
 noncomputable def seminormalPathIdealBasis :
     Module.Basis (StandardYoungTableau (YoungDiagram.ofPartition t.1)) K

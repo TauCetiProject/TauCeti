@@ -99,13 +99,7 @@ theorem seminormalShuffleEmbedding_shuffleRep (k : ℕ)
         Algebra.lmul K (TypeAHeckeAlgebra K q l) (T q i) ∘ₗ φ := by
     apply LinearMap.ext
     intro u
-    have h := seminormalPathIdealEquiv_smul hn t (T q i)
-      ((seminormalPathIdealEquiv hn t).symm u)
-    rw [LinearEquiv.apply_symm_apply, ← seminormalBlockRep_apply] at h
-    have h' := congrArg (fun w => ((seminormalPathIdealEquiv hn t).symm w).val) h
-    simpa only [LinearEquiv.symm_apply_apply, Submodule.coe_smul, smul_eq_mul,
-      LinearMap.comp_apply, φ, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
-      LinearMap.restrictScalars_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply'] using h'.symm
+    simpa [φ] using seminormalPathIdealEquiv_symm_seminormalBlockRep hn t (T q i) u
   exact LinearMap.congr_fun (compLeft_comp_shuffleRep φ hφ x) v
 
 /-- Under the column embedding, the image of any Hecke operator on the shuffle of a simple module
