@@ -29,6 +29,8 @@ rational unitriangular isometry
   graded coordinates.
 * `TauCeti.FramedHermitianSpace.besselLeviSection_mem_besselRationalPoints`: the section
   `σ : G(1) → R(𝔸)` carries the rational points of the standard space into `R(E)`.
+* `…_besselRationalPoints_mul_mem_of_mem_gradedUnipotent`: the unipotent step, a compact
+  `K ⊆ G(s)` containing some `β μ`, `β ∈ R(E)`, for every `μ` with unipotent graded coordinates.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_forall_exists_besselRationalPoints_mul_mem`:
   a compact set `K ⊆ G(s)` such that every `g ∈ R(𝔸)` has a rational `γ ∈ R(E)` with `γ g ∈ K`.
 
@@ -93,24 +95,54 @@ theorem besselLeviSection_mem_besselRationalPoints {a : adelicUnitaryGroup E (1 
       Prod.snd_one, inv_one, one_mul, mul_one] <;>
     simp [h₁, h₂]
 
-/-- **The rational Bessel group is cocompact.** For `N ≠ 0` there is a compact set `K ⊆ G(s)`
-such that every `g ∈ R(𝔸)` has a rational point `γ ∈ R(E)` with `γ g ∈ K`. -/
-theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem (hN : N ≠ 0) :
-    ∃ K : Set (adelicUnitaryGroup E s), IsCompact K ∧
-      ∀ g ∈ V.besselGroup Y, ∃ γ ∈ V.besselRationalPoints Y, γ * g ∈ K := by
+omit [NumberField E] [IsCMField E] [DecidableEq ι] in
+private theorem map_mul_map_prod {R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂] (f₁ : E →+* R₁)
+    (f₂ : E →+* R₂) (A : Matrix ι ι R₁) (B : Matrix ι ι R₂) (r : Matrix ι ι E) :
+    (Matrix.of (fun i l ↦ (A i l, B i l)) * r.map (f₁.prod f₂)).map Prod.fst = A * r.map f₁ ∧
+      (Matrix.of (fun i l ↦ (A i l, B i l)) * r.map (f₁.prod f₂)).map Prod.snd = B * r.map f₂ :=
+  ⟨by ext; simp [Matrix.mul_apply, Prod.fst_sum], by ext; simp [Matrix.mul_apply, Prod.snd_sum]⟩
+
+/-- If the graded coordinates of `μ` are unipotent, the pair of its framed components minus `1`
+is strictly block triangular for the level `-grade`. -/
+private theorem strictBlockTriangular_of_mem_gradedUnipotent {μ : adelicUnitaryGroup E s}
+    (hμ₁ : V.infiniteGradedCoords Y μ ∈ gradedUnipotent X m _)
+    (hμ₂ : V.finiteGradedCoords Y μ ∈ gradedUnipotent X m _) :
+    (Matrix.of (fun i l ↦ (((V.frame.1 * (μ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 *
+      V.frame.1⁻¹ : GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E)) i l,
+      ((V.frame.2 * (μ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 * V.frame.2⁻¹ :
+        GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i l)) - 1).StrictBlockTriangular
+      fun i ↦ -gradedGrade X m (Y.indexEquiv i) := fun i l h ↦ by
+  have h' : gradedGrade X m (Y.indexEquiv i) ≤ gradedGrade X m (Y.indexEquiv l) := by
+    simp only at h; omega
+  have h₁ := mem_gradedUnipotent_iff.1 hμ₁ _ _ h'
+  have h₂ := mem_gradedUnipotent_iff.1 hμ₂ _ _ h'
+  rw [coe_infiniteGradedCoords] at h₁
+  rw [coe_finiteGradedCoords] at h₂
+  simp only [submatrix_apply, Equiv.symm_apply_apply] at h₁ h₂
+  rw [Matrix.sub_apply, sub_eq_zero, Matrix.of_apply]
+  rcases eq_or_ne i l with rfl | hil
+  · exact Prod.ext (by simpa using h₁) (by simpa using h₂)
+  · exact Prod.ext (by simpa [one_apply, hil] using h₁) (by simpa [one_apply, hil] using h₂)
+
+/-- **The unipotent step.** Some compact `K ⊆ G(s)` contains a rational translate `β μ`,
+`β ∈ R(E)`, of every `μ ∈ G(s)` whose graded coordinates are unipotent. -/
+theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem_of_mem_gradedUnipotent :
+    ∃ K : Set (adelicUnitaryGroup E s), IsCompact K ∧ ∀ μ : adelicUnitaryGroup E s,
+      V.infiniteGradedCoords Y μ ∈ gradedUnipotent X m _ →
+        V.finiteGradedCoords Y μ ∈ gradedUnipotent X m _ →
+          ∃ β ∈ V.besselRationalPoints Y, β * μ ∈ K := by
   -- `q a` shifts an adele `a = (a_∞, a_f)` into the compact set `D` by a rational number.
   obtain ⟨D, hD, hcover⟩ := GlobalNumberFields.exists_isCompact_forall_exists_sub_algebraMap_mem E
   choose q hq using fun a : InfiniteAdeleRing E × 𝔸ᶠ[E] ↦ hcover a
   let f : E →+* InfiniteAdeleRing E × 𝔸ᶠ[E] := (algebraMap E _).prod (algebraMap E _)
   have hfq (a : InfiniteAdeleRing E × 𝔸ᶠ[E]) : f (-q a) + a ∈ D := by
     rw [map_neg, neg_add_eq_sub]; exact hq a
-  -- The matrices with entries in `D ∪ {0, 1}` form a compact set `B`, and so do the frames
-  -- `x⁻¹ M` of their components.
+  -- The matrices `B` with entries in `D ∪ {0, 1}` and the frames `x⁻¹ M` of their components are
+  -- compact; the unipotent group is unitriangular for the level `-grade`.
   let B : Set (Matrix ι ι (InfiniteAdeleRing E × 𝔸ᶠ[E])) :=
     Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦ insert 0 (insert 1 D)
   have hB : IsCompact B :=
     isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ (hD.insert 1).insert 0
-  -- The unipotent group raises grades: it is unitriangular for the level `-grade`.
   let lev (i : ι) : ℤ := -gradedGrade X m (Y.indexEquiv i)
   obtain ⟨K, hK, hKmem⟩ := V.exists_isCompact_forall_exists_rationalEmbedding_mul_mem
     (hB.image (continuous_const.matrix_mul (continuous_id.matrix_map continuous_fst)) :
@@ -118,6 +150,30 @@ theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem (hN : N ≠ 
     (hB.image (continuous_const.matrix_mul (continuous_id.matrix_map continuous_snd)) :
       IsCompact ((fun M ↦ (↑V.frame.2⁻¹ : Matrix ι ι _) * M.map Prod.snd) '' B))
     (unitriangularSubgroup lev E)
+  refine ⟨K, hK, fun μ hμ₁ hμ₂ ↦ ?_⟩
+  -- A rational unitriangular `r` bounds the frames `(x μ)⁻¹ r = x⁻¹ n r` of the moved space, and
+  -- a rational unitriangular isometry `β` then moves `μ` into `K`.
+  rw [← inv_mem_iff, ← map_inv] at hμ₁ hμ₂
+  obtain ⟨r, hr, hrB⟩ := exists_mem_unitriangularSubgroup_mul_map_apply_mem f (map_zero f)
+    (map_one f) hfq (V.strictBlockTriangular_of_mem_gradedUnipotent Y hμ₁ hμ₂)
+  obtain ⟨β, hβH, hβK⟩ := hKmem μ r hr
+    ⟨_, fun i _ k _ ↦ hrB i k, by beta_reduce; rw [(map_mul_map_prod ..).1]; simp [mul_assoc]⟩
+    ⟨_, fun i _ k _ ↦ hrB i k, by beta_reduce; rw [(map_mul_map_prod ..).2]; simp [mul_assoc]⟩
+  refine ⟨V.rationalEmbedding β, ?_, hβK⟩
+  -- `β` is unitriangular, so it lies in the unipotent group and hence in `R(E)`.
+  refine (V.mem_besselRationalPoints_iff Y).2 ⟨β, gradedUnipotent_le_gradedBesselGroup
+    (mem_gradedUnipotent_iff.2 fun i j h ↦ ?_), rfl⟩
+  rw [Grading.coe_unitaryGroupEquiv, submatrix_apply, blockUnitriangular_iff_forall_le.1
+    ((mem_unitriangularSubgroup _).1 hβH) _ _ (by simpa [lev] using h)]
+  exact congrFun (congrFun (submatrix_one_equiv Y.indexEquiv.symm) i) j
+
+/-- **The rational Bessel group is cocompact.** For `N ≠ 0` there is a compact set `K ⊆ G(s)`
+such that every `g ∈ R(𝔸)` has a rational point `γ ∈ R(E)` with `γ g ∈ K`. -/
+theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem (hN : N ≠ 0) :
+    ∃ K : Set (adelicUnitaryGroup E s), IsCompact K ∧
+      ∀ g ∈ V.besselGroup Y, ∃ γ ∈ V.besselRationalPoints Y, γ * g ∈ K := by
+  obtain ⟨K, hK, hKmem⟩ :=
+    V.exists_isCompact_forall_exists_besselRationalPoints_mul_mem_of_mem_gradedUnipotent Y
   -- The definite group `U(X)` has a compact set `C` whose rational translates cover it.
   obtain ⟨C, hC, hΓC⟩ := (standard E X).exists_isCompact_rationalPoints_mul_eq_univ
   refine ⟨K * (V.besselLeviSection Y '' C), hK.mul (hC.image (V.continuous_besselLeviSection Y)),
@@ -132,69 +188,13 @@ theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem (hN : N ≠ 
     rw [show (⟨γ * g, hγg⟩ : V.besselGroup Y) =
       ⟨γ, V.besselLeviSection_mem_besselGroup Y _⟩ * ⟨g, hg⟩ from Subtype.ext rfl, map_mul,
       besselLevi_besselLeviSection, ← hδc, inv_mul_cancel_left]
-  -- The unipotent part `μ = γ g σ(c)⁻¹` has unitriangular rational coordinates `n`.
+  -- The unipotent part `μ = γ g σ(c)⁻¹` is moved into `K` by some `β ∈ R(E)`.
   obtain ⟨hμ₁, hμ₂⟩ := V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN ⟨γ * g, hγg⟩
   rw [hlevi] at hμ₁ hμ₂
-  let μ := γ * g * (V.besselLeviSection Y c)⁻¹
-  replace hμ₁ : V.infiniteGradedCoords Y μ⁻¹ ∈ gradedUnipotent X m _ := by
-    rw [map_inv]; exact inv_mem hμ₁
-  replace hμ₂ : V.finiteGradedCoords Y μ⁻¹ ∈ gradedUnipotent X m _ := by
-    rw [map_inv]; exact inv_mem hμ₂
-  obtain ⟨A₁, hA₁⟩ : ∃ A, A = V.frame.1 *
-      ((μ⁻¹ : adelicUnitaryGroup E s) : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 * V.frame.1⁻¹ :=
-    ⟨_, rfl⟩
-  obtain ⟨A₂, hA₂⟩ : ∃ A, A = V.frame.2 *
-      ((μ⁻¹ : adelicUnitaryGroup E s) : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 * V.frame.2⁻¹ :=
-    ⟨_, rfl⟩
-  let n : Matrix ι ι (InfiniteAdeleRing E × 𝔸ᶠ[E]) := fun i l ↦ ((A₁ : Matrix _ _ _) i l, A₂ i l)
-  have hn : (n - 1).StrictBlockTriangular lev := fun i l h ↦ by
-    have h' : gradedGrade X m (Y.indexEquiv i) ≤ gradedGrade X m (Y.indexEquiv l) := by
-      simp only [lev] at h; omega
-    have h₁ := mem_gradedUnipotent_iff.1 hμ₁ _ _ h'
-    have h₂ := mem_gradedUnipotent_iff.1 hμ₂ _ _ h'
-    rw [coe_infiniteGradedCoords, ← hA₁] at h₁
-    rw [coe_finiteGradedCoords, ← hA₂] at h₂
-    simp only [submatrix_apply, Equiv.symm_apply_apply] at h₁ h₂
-    rw [Matrix.sub_apply, sub_eq_zero]
-    rcases eq_or_ne i l with rfl | hil
-    · exact Prod.ext (by simpa using h₁) (by simpa using h₂)
-    · exact Prod.ext (by simpa [one_apply, hil] using h₁) (by simpa [one_apply, hil] using h₂)
-  -- A rational unitriangular `r` bounds the frames `(x μ)⁻¹ r = x⁻¹ n r` of the moved space, and
-  -- a rational unitriangular isometry `β` then moves `μ` into `K`.
-  obtain ⟨r, hr, hrB⟩ :=
-    exists_mem_unitriangularSubgroup_mul_map_apply_mem f (map_zero f) (map_one f) hfq hn
-  have hx₁ : (MulOpposite.op μ • V).frame.1⁻¹ = V.frame.1⁻¹ * A₁ := by simp [hA₁, mul_assoc]
-  have hx₂ : (MulOpposite.op μ • V).frame.2⁻¹ = V.frame.2⁻¹ * A₂ := by simp [hA₂, mul_assoc]
-  have hnB : n * (r : Matrix ι ι E).map f ∈ B := fun i _ k _ ↦ hrB i k
-  have h₁ : (((MulOpposite.op μ • V).frame.1⁻¹ *
-      GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) r : GL ι (InfiniteAdeleRing E)) :
-        Matrix ι ι (InfiniteAdeleRing E)) = (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
-          (n * (r : Matrix ι ι E).map f).map Prod.fst := by
-    rw [hx₁, mul_assoc, Units.val_mul, Units.val_mul]
-    congr 1
-    refine Matrix.ext fun i k ↦ ?_
-    rw [Matrix.map_apply, Matrix.mul_apply, Matrix.mul_apply, Prod.fst_sum]
-    simp [n, f]
-  have h₂ : (((MulOpposite.op μ • V).frame.2⁻¹ *
-      GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) r : GL ι (𝔸ᶠ[E])) :
-        Matrix ι ι (𝔸ᶠ[E])) = (↑V.frame.2⁻¹ : Matrix ι ι (𝔸ᶠ[E])) *
-          (n * (r : Matrix ι ι E).map f).map Prod.snd := by
-    rw [hx₂, mul_assoc, Units.val_mul, Units.val_mul]
-    congr 1
-    refine Matrix.ext fun i k ↦ ?_
-    rw [Matrix.map_apply, Matrix.mul_apply, Matrix.mul_apply, Prod.snd_sum]
-    simp [n, f]
-  obtain ⟨β, hβH, hβK⟩ := hKmem μ r hr ⟨_, hnB, h₁.symm⟩ ⟨_, hnB, h₂.symm⟩
-  -- `β` is unitriangular, so it lies in the unipotent group and hence in `R(E)`.
-  have hβ : V.rationalEmbedding β ∈ V.besselRationalPoints Y := by
-    refine (V.mem_besselRationalPoints_iff Y).2 ⟨β, gradedUnipotent_le_gradedBesselGroup
-      (mem_gradedUnipotent_iff.2 fun i j h ↦ ?_), rfl⟩
-    rw [Grading.coe_unitaryGroupEquiv, submatrix_apply, blockUnitriangular_iff_forall_le.1
-      ((mem_unitriangularSubgroup _).1 hβH) _ _ (by simpa [lev] using h)]
-    exact congrFun (congrFun (submatrix_one_equiv Y.indexEquiv.symm) i) j
-  refine ⟨V.rationalEmbedding β * γ, mul_mem hβ hγ, ?_⟩
-  rw [show V.rationalEmbedding β * γ * g = V.rationalEmbedding β * μ * V.besselLeviSection Y c by
-    simp [μ, mul_assoc]]
+  obtain ⟨β, hβ, hβK⟩ := hKmem _ hμ₁ hμ₂
+  refine ⟨β * γ, mul_mem hβ hγ, ?_⟩
+  rw [show β * γ * g = β * (γ * g * (V.besselLeviSection Y c)⁻¹) * V.besselLeviSection Y c by
+    group]
   exact Set.mul_mem_mul hβK ⟨c, hc, rfl⟩
 
 end TauCeti.FramedHermitianSpace
