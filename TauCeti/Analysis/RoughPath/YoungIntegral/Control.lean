@@ -100,9 +100,7 @@ private theorem exists_controlOn_rpow_eq (hαβ : 0 < (α : ℝ) + β) :
       (ωX.toFun s t : ℝ) ^ (α : ℝ) * (ωY.toFun s t : ℝ) ^ (β : ℝ) := by
   refine ⟨ωX.rpowMulRpow ωY (div_nonneg α.coe_nonneg hαβ.le) (div_nonneg β.coe_nonneg hαβ.le)
     (by rw [← add_div, div_self hαβ.ne']), fun s t ↦ ?_⟩
-  rw [ControlOn.rpowMulRpow_toFun, NNReal.coe_mul, NNReal.coe_rpow, NNReal.coe_rpow,
-    Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul (by positivity),
-    ← Real.rpow_mul (by positivity), div_mul_cancel₀ _ hαβ.ne', div_mul_cancel₀ _ hαβ.ne']
+  simp [Real.mul_rpow, Real.rpow_nonneg, ← Real.rpow_mul, hαβ.ne']
 
 variable [CompleteSpace F]
 
@@ -176,9 +174,7 @@ theorem rEVariationOn_youngIntegral_le_control (hα : 0 < α) (hαβ : 1 < (α :
   set K : ℝ := 1 / (1 - 2 ^ (1 - ((α : ℝ) + β)))
   have hK : 0 ≤ K := one_div_nonneg.2 (sub_nonneg.2
     (Real.rpow_le_one_of_one_le_of_nonpos one_le_two (by linarith)))
-  refine rEVariationOn_inv_le_of_controlOn ωX hα fun x y hx hxy hy ↦ ?_
-  have hxI : x ∈ Icc a b := ⟨hx, hxy.trans hy⟩
-  have hyI : y ∈ Icc a b := ⟨hx.trans hxy, hy⟩
+  refine rEVariationOn_inv_le_of_norm_sub_le_controlOn ωX hα fun x y hx hxy hy ↦ ?_
   have haI : a ∈ Icc a b := ⟨le_rfl, hx.trans (hxy.trans hy)⟩
   have hbI : b ∈ Icc a b := ⟨hx.trans (hxy.trans hy), le_rfl⟩
   -- The integrand is bounded on `[a, b]` and its control is largest on `[a, b]`.
@@ -188,17 +184,13 @@ theorem rEVariationOn_youngIntegral_le_control (hα : 0 < α) (hαβ : 1 < (α :
         gcongr
         refine (hY a x le_rfl hx (hxy.trans hy)).trans ?_
         gcongr
-        exact ωY.toFun_le_toFun_right haI hxI hbI hx (hxy.trans hy)
+        exact ωY.toFun_le_toFun_right haI ⟨hx, hxy.trans hy⟩ hbI hx (hxy.trans hy)
   have hωY : (ωY.toFun x y : ℝ) ^ (β : ℝ) ≤ (ωY.toFun a b : ℝ) ^ (β : ℝ) := by
     gcongr
-    exact (ωY.toFun_le_toFun_left haI hxI hyI hx hxy).trans
-      (ωY.toFun_le_toFun_right haI hyI hbI (hx.trans hxy) hy)
-  have hadd := (youngIntegral_control hαβ hX hY).1 a x y le_rfl hx hxy hy
-  rw [edist_dist, dist_eq_norm, hadd, add_sub_cancel_left,
-    ← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_rpow_of_nonneg (ωX.toFun x y).coe_nonneg
-      α.coe_nonneg, ← ENNReal.ofReal_mul (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ((norm_youngIntegral_le_control hαβ hX hY hx hxy hy).trans
-    (mul_le_mul_of_nonneg_right ?_ (by positivity)))
+    exact ωY.toFun_le_toFun_of_le haI ⟨hx, hxy.trans hy⟩ ⟨hx.trans hxy, hy⟩ hbI hx hxy hy
+  rw [(youngIntegral_control hαβ hX hY).1 a x y le_rfl hx hxy hy, add_sub_cancel_left]
+  refine (norm_youngIntegral_le_control hαβ hX hY hx hxy hy).trans
+    (mul_le_mul_of_nonneg_right ?_ (by positivity))
   calc ‖Y x‖ + K * (ωY.toFun x y : ℝ) ^ (β : ℝ)
       ≤ ‖Y a‖ + (ωY.toFun a b : ℝ) ^ (β : ℝ) + K * (ωY.toFun a b : ℝ) ^ (β : ℝ) := by
         gcongr
