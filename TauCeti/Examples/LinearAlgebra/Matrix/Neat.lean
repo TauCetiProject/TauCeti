@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Neat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Neat.InnerAut
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Neat.TwoPrimes
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Basic
 import Mathlib.RingTheory.Ideal.Int
 import Mathlib.Tactic.NormNum.Prime
 
@@ -39,15 +40,17 @@ For `PGL₂` neatness is measured in the adjoint representation, conjugation on 
 `K(5)K(13)`, principal at `5` and `13` and maximal elsewhere, meets `PGL₂(ℚ)` in the classes of
 integral matrices that are scalar modulo `5` and modulo `13`:
 
-* `TauCeti.isNeat_innerAut_map_of_map_eq_one_five_thirteen`: every element of `PGLₙ(ℤ)` that is
-  trivial modulo `5` and modulo `13` acts neatly on `Mₙ(ℂ)` by conjugation.
-* `TauCeti.isNeat_innerAut_map_mk_fiveThirteen` and `TauCeti.not_isNeat_toLin_map_fiveThirteen`:
-  the matrix `γ = (57, 455; 455, 3632)` of determinant `-1` is `≡ 57 · 1` modulo `65`, so its
-  class in `PGL₂(ℤ)` acts neatly by conjugation, although `γ` itself is not neat in `GL₂(ℂ)`:
-  the product of its two eigenvalues is `det γ = -1`. Neatness in `PGL₂` therefore allows
-  elements of negative determinant, which reverse the orientation of the upper half-plane.
-* `TauCeti.not_isNeat_innerAut_map_mk_diag_one_neg_one`: one prime does not suffice for `PGL₂`
-  either, since `diag(1, -1)` is trivial modulo `2` and conjugation by it has eigenvalue `-1`.
+* `TauCeti.isNeat_ofLinearEquiv_innerAut_map_of_map_eq_one_five_thirteen`: every element of
+  `PGLₙ(ℤ)` that is trivial modulo `5` and modulo `13` acts neatly on `Mₙ(ℂ)` by conjugation.
+* `TauCeti.isNeat_ofLinearEquiv_innerAut_map_mk_fiveThirteen` and
+  `TauCeti.not_isNeat_toLin_map_fiveThirteen`: the matrix `γ = (57, 455; 455, 3632)` of
+  determinant `-1` is `≡ 57 · 1` modulo `65`, so its class in `PGL₂(ℤ)` acts neatly by
+  conjugation, although `γ` itself is not neat in `GL₂(ℂ)`: the product of its two eigenvalues
+  is `det γ = -1`. Neatness in `PGL₂` therefore allows elements of negative determinant, which
+  reverse the orientation of the upper half-plane.
+* `TauCeti.map_mk_eq_one_two_and_not_isNeat_ofLinearEquiv_innerAut_diag_one_neg_one`: one prime
+  does not suffice for `PGL₂` either, since `diag(1, -1)` is trivial modulo `2` and conjugation by
+  it has eigenvalue `-1`.
 
 ## References
 
@@ -210,37 +213,36 @@ section ProjGenLinGroup
 
 /-- Every element of `PGLₙ(ℤ)` that is trivial modulo `5` and modulo `13`, that is, every
 rational point of the level `K(5)K(13)` of `PGLₙ`, acts neatly on `Mₙ(ℂ)` by conjugation. -/
-theorem isNeat_innerAut_map_of_map_eq_one_five_thirteen {n : Type*} [Fintype n] [DecidableEq n]
-    {γ : Matrix.ProjGenLinGroup n ℤ}
+theorem isNeat_ofLinearEquiv_innerAut_map_of_map_eq_one_five_thirteen {n : Type*} [Fintype n]
+    [DecidableEq n] {γ : Matrix.ProjGenLinGroup n ℤ}
     (h5 : Matrix.ProjGenLinGroup.map (Int.castRingHom (ZMod 5)) γ = 1)
     (h13 : Matrix.ProjGenLinGroup.map (Int.castRingHom (ZMod 13)) γ = 1) :
     IsNeat (ofLinearEquiv (Matrix.ProjGenLinGroup.innerAut
       (Matrix.ProjGenLinGroup.map (algebraMap ℤ ℂ) γ)).toLinearEquiv) := by
   have : Fact (Nat.Prime 5) := ⟨by norm_num⟩
   have : Fact (Nat.Prime 13) := ⟨by norm_num⟩
-  exact isNeat_innerAut_map_of_pow_eq_one (q := 5) (q' := 13) (a := 0) (a' := 0) (by norm_num)
-    (by rw [pow_zero, pow_one, h5]) (by rw [pow_zero, pow_one, h13])
-
-/-- An invertible integral matrix whose reduction modulo `p` is the scalar matrix `c` is trivial
-in `PGLₙ(ℤ/p)`. -/
-private theorem map_mk_eq_one_of_map_eq_scalar {n : Type*} [Fintype n] [DecidableEq n] {p : ℕ}
-    {g : GL n ℤ} (c : ZMod p)
-    (hg : (g : Matrix n n ℤ).map (Int.castRingHom (ZMod p)) = Matrix.scalar n c) :
-    Matrix.ProjGenLinGroup.map (Int.castRingHom (ZMod p)) (Matrix.ProjGenLinGroup.mk g) = 1 := by
-  rw [Matrix.ProjGenLinGroup.map_mk, Matrix.ProjGenLinGroup.mk_eq_one,
-    Matrix.GeneralLinearGroup.mem_center_iff_val_mem_range_scalar]
-  exact ⟨c, hg.symm⟩
+  exact isNeat_ofLinearEquiv_innerAut_map_of_pow_eq_one (q := 5) (q' := 13) (a := 0) (a' := 0)
+    (by norm_num) (by rw [pow_zero, pow_one, h5]) (by rw [pow_zero, pow_one, h13])
 
 /-- The class of `γ = (57, 455; 455, 3632)`, a matrix of determinant `-1` congruent to `57 · 1`
 modulo `65`, acts neatly on `M₂(ℂ)` by conjugation. -/
-theorem isNeat_innerAut_map_mk_fiveThirteen {γ : GL (Fin 2) ℤ}
+theorem isNeat_ofLinearEquiv_innerAut_map_mk_fiveThirteen {γ : GL (Fin 2) ℤ}
     (hγ : (γ : Matrix (Fin 2) (Fin 2) ℤ) = !![57, 455; 455, 3632]) :
     IsNeat (ofLinearEquiv (Matrix.ProjGenLinGroup.innerAut (Matrix.ProjGenLinGroup.map
       (algebraMap ℤ ℂ) (Matrix.ProjGenLinGroup.mk γ))).toLinearEquiv) := by
-  refine isNeat_innerAut_map_of_map_eq_one_five_thirteen
-    (map_mk_eq_one_of_map_eq_scalar 2 ?_) (map_mk_eq_one_of_map_eq_scalar 5 ?_) <;>
+  refine isNeat_ofLinearEquiv_innerAut_map_of_map_eq_one_five_thirteen
+    (Matrix.ProjGenLinGroup.map_mk_eq_one_of_map_eq_scalar _ (c := 2) ?_)
+    (Matrix.ProjGenLinGroup.map_mk_eq_one_of_map_eq_scalar _ (c := 5) ?_) <;>
   · rw [hγ]
     decide
+
+/-- An automorphism of a complex vector space whose eigenvalue subgroup contains `-1`, a
+nontrivial element of finite order, is not neat. -/
+private theorem not_isNeat_of_neg_one_mem_eigenvalueSubgroup {V : Type*} [AddCommGroup V]
+    [Module ℂ V] {g : LinearMap.GeneralLinearGroup ℂ V} (h : -1 ∈ eigenvalueSubgroup g) :
+    ¬ IsNeat g := fun hneat ↦
+  absurd (congrArg Units.val (isNeat_iff.mp hneat (-1) h
+    (isOfFinOrder_iff_pow_eq_one.mpr ⟨2, by norm_num, by simp⟩))) (by norm_num)
 
 /-- If `r` is a root of `X² - 3689 X - 1`, then `r` is an eigenvalue of `(57, 455; 455, 3632)`,
 with eigenvector `(455, r - 57)`. -/
@@ -259,11 +261,10 @@ private theorem hasEigenvalue_fiveThirteen {γ : GL (Fin 2) ℤ}
 
 /-- The matrix `γ = (57, 455; 455, 3632)` is not neat in `GL₂(ℂ)`: its eigenvalues are the two
 roots of `X² - 3689 X - 1`, whose product `-1` has order two. Compare
-`TauCeti.isNeat_innerAut_map_mk_fiveThirteen`. -/
+`TauCeti.isNeat_ofLinearEquiv_innerAut_map_mk_fiveThirteen`. -/
 theorem not_isNeat_toLin_map_fiveThirteen {γ : GL (Fin 2) ℤ}
     (hγ : (γ : Matrix (Fin 2) (Fin 2) ℤ) = !![57, 455; 455, 3632]) :
     ¬ IsNeat (toLin (map (algebraMap ℤ ℂ) γ)) := by
-  intro hneat
   obtain ⟨s, hs⟩ := IsAlgClosed.isSquare ((3689 : ℂ) ^ 2 + 4)
   set r : ℂ := (3689 + s) / 2
   have hr : r ^ 2 - 3689 * r - 1 = 0 := by linear_combination (-1 / 4 : ℂ) * hs
@@ -278,19 +279,18 @@ theorem not_isNeat_toLin_map_fiveThirteen {γ : GL (Fin 2) ℤ}
       (mem_eigenvalueSubgroup_of_hasEigenvalue (hasEigenvalue_fiveThirteen hγ hr'))
   have hneg : Units.mk0 r h0 * Units.mk0 (3689 - r) h1 = -1 := Units.ext (by simp [hprod])
   rw [hneg] at hmem
-  have h := isNeat_iff.mp hneat (-1) hmem
-    (isOfFinOrder_iff_pow_eq_one.mpr ⟨2, by norm_num, by simp⟩)
-  exact absurd (congrArg Units.val h) (by norm_num)
+  exact not_isNeat_of_neg_one_mem_eigenvalueSubgroup hmem
 
 /-- A congruence at a single prime does not force neatness in `PGL₂`: `g = diag(1, -1)` is the
 identity modulo `2`, but conjugation by it multiplies the matrix unit `E₀₁` by `-1`, so it is not
 neat on `M₂(ℂ)`. -/
-theorem not_isNeat_innerAut_map_mk_diag_one_neg_one {g : GL (Fin 2) ℤ}
+theorem map_mk_eq_one_two_and_not_isNeat_ofLinearEquiv_innerAut_diag_one_neg_one {g : GL (Fin 2) ℤ}
     (hg : (g : Matrix (Fin 2) (Fin 2) ℤ) = !![1, 0; 0, -1]) :
     Matrix.ProjGenLinGroup.map (Int.castRingHom (ZMod 2)) (Matrix.ProjGenLinGroup.mk g) = 1 ∧
       ¬ IsNeat (ofLinearEquiv (Matrix.ProjGenLinGroup.innerAut (Matrix.ProjGenLinGroup.map
         (algebraMap ℤ ℂ) (Matrix.ProjGenLinGroup.mk g))).toLinearEquiv) := by
-  refine ⟨map_mk_eq_one_of_map_eq_scalar 1 (by rw [hg]; decide), fun hneat ↦ ?_⟩
+  refine ⟨Matrix.ProjGenLinGroup.map_mk_eq_one_of_map_eq_scalar _ (c := 1) (by rw [hg]; decide),
+    ?_⟩
   have hginv : ((g⁻¹ : GL (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ) = !![1, 0; 0, -1] := by
     rw [inv_eq_of_mul_eq_one_right (a := g) (b := g)
       (Units.ext (by simp [hg, Matrix.one_fin_two])), hg]
@@ -303,10 +303,8 @@ theorem not_isNeat_innerAut_map_mk_diag_one_neg_one {g : GL (Fin 2) ℤ}
     fin_cases i <;> fin_cases j <;>
       simp [Matrix.ProjGenLinGroup.map_mk, ← map_inv, hg, hginv, Matrix.mul_apply,
         Fin.sum_univ_two]
-  have h := isNeat_iff.mp hneat (-1)
+  exact not_isNeat_of_neg_one_mem_eigenvalueSubgroup
     (mem_eigenvalueSubgroup_of_hasEigenvalue (by simpa using hE))
-    (isOfFinOrder_iff_pow_eq_one.mpr ⟨2, by norm_num, by simp⟩)
-  exact absurd (congrArg Units.val h) (by norm_num)
 
 end ProjGenLinGroup
 
