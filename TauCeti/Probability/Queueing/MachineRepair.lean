@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.BirthDeath
 public import TauCeti.Probability.Queueing.ErlangLoss
+import TauCeti.Data.Nat.Factorial.Field
 
 /-!
 # The machine-repair law
@@ -34,10 +35,9 @@ load `r⁻¹ = μ / λ`, so the repairer is idle with probability Erlang's loss 
 * `TauCeti.stationary_iff_eq_machineRepairLaw`: for `λ ≥ 0` and `μ > 0`, the machine-repair law
   with load `λ / μ` is the unique stationary probability vector of the birth–death generator with
   birth rates `(M - n) λ` and death rate `μ`.
-* `TauCeti.machineRepairLaw_eq_erlangLaw`: for `r ≠ 0` and `n ≤ M`, the mass at `n` is the mass of
-  the Erlang law with `M` servers and load `r⁻¹` at `M - n`.
-* `TauCeti.machineRepairLaw_zero_eq_erlangB`: for `r ≠ 0` the mass at `0`, where the repairer is
-  idle, is Erlang's loss formula `B(M, r⁻¹)`.
+* `TauCeti.machineRepairLaw_eq_erlangLaw`: for `r ≠ 0` and `n ≤ M`, the value at `n` equals
+  `erlangLaw M r⁻¹ (M - n)`.
+* `TauCeti.machineRepairLaw_zero_eq_erlangB`: for `r ≠ 0`, the value at `0` equals `erlangB M r⁻¹`.
 
 ## References
 
@@ -73,13 +73,6 @@ theorem machineRepairLaw_def (M : ℕ) (r : ℝ) (n : ℕ) :
 theorem machineRepairLaw_eq_zero_of_lt (h : M < n) : machineRepairLaw M r n = 0 := by
   rw [machineRepairLaw_def, Nat.descFactorial_eq_zero_iff_lt.2 h, Nat.cast_zero, zero_mul,
     zero_div]
-
-/-- For `r ≥ 0` the normalizing sum `∑_(k ≤ M) M (M - 1) ⋯ (M - k + 1) rᵏ` is positive: its term
-`k = 0` is `1`. -/
-theorem sum_range_descFactorial_mul_pow_pos (hr : 0 ≤ r) (M : ℕ) :
-    0 < ∑ k ∈ range (M + 1), (M.descFactorial k : ℝ) * r ^ k := by
-  rw [sum_range_succ']
-  simpa using add_pos_of_nonneg_of_pos (sum_nonneg fun k _ ↦ by positivity) one_pos
 
 /-- For `r ≥ 0` every mass of the machine-repair law is nonnegative. -/
 theorem machineRepairLaw_nonneg (hr : 0 ≤ r) (M n : ℕ) : 0 ≤ machineRepairLaw M r n := by
@@ -143,35 +136,24 @@ theorem stationary_iff_eq_machineRepairLaw {l μ : ℝ} (hl : 0 ≤ l) (hμ : 0 
 
 /-! ### The Erlang form -/
 
-/-- For `r ≠ 0` and `k ≤ M`, the falling-factorial weight `M (M - 1) ⋯ (M - k + 1) rᵏ` is
-`M! rᴹ` times the Poisson weight `(r⁻¹)^(M - k) / (M - k)!`. -/
-theorem descFactorial_mul_pow_eq_mul_inv_pow_div_factorial (hr : r ≠ 0) {k : ℕ} (hk : k ≤ M) :
-    (M.descFactorial k : ℝ) * r ^ k = M ! * r ^ M * (r⁻¹ ^ (M - k) / (M - k)!) := by
-  have h1 : ((M - k)! : ℝ) * M.descFactorial k = M ! := by
-    exact_mod_cast Nat.factorial_mul_descFactorial hk
-  have h2 : r ^ M = r ^ k * r ^ (M - k) := by rw [← pow_add, Nat.add_sub_cancel' hk]
-  rw [h2, ← h1, inv_pow]
-  field_simp
-
-/-- **The working machines follow the Erlang law.** For `r ≠ 0` and `n ≤ M`, the machine-repair
-law with `M` machines and load `r` at `n` broken machines is the truncated Poisson (Erlang) law
-with `M` servers and load `r⁻¹` at the `M - n` working machines. -/
+/-- For `r ≠ 0` and `n ≤ M`, the machine-repair formula at `n` equals the Erlang formula at
+`M - n` with reciprocal load. For `r > 0`, the number of working machines therefore follows
+the Erlang law with `M` servers and load `r⁻¹`. -/
 theorem machineRepairLaw_eq_erlangLaw (hr : r ≠ 0) (hn : n ≤ M) :
     machineRepairLaw M r n = erlangLaw M r⁻¹ (M - n) := by
   have hsum : ∑ k ∈ range (M + 1), (M.descFactorial k : ℝ) * r ^ k =
       M ! * r ^ M * ∑ k ∈ range (M + 1), r⁻¹ ^ k / k ! := by
-    rw [mul_sum, ← sum_range_reflect]
-    refine sum_congr rfl fun k hk ↦ ?_
-    have hk : k ≤ M := Nat.lt_succ_iff.1 (mem_range.1 hk)
-    rw [Nat.add_sub_cancel,
-      descFactorial_mul_pow_eq_mul_inv_pow_div_factorial hr (Nat.sub_le M k),
-      Nat.sub_sub_self hk]
+    have h := (inv_erlangB_eq_sum M (inv_ne_zero hr)).symm
+    rw [erlangB_def, inv_div, div_div_eq_mul_div] at h
+    simp only [inv_pow, div_inv_eq_mul] at h ⊢
+    rw [h]
+    ac_rfl
   have hpos : (M ! : ℝ) * r ^ M ≠ 0 := mul_ne_zero (by positivity) (pow_ne_zero _ hr)
   rw [machineRepairLaw_def, erlangLaw_of_le (Nat.sub_le M n), hsum,
     descFactorial_mul_pow_eq_mul_inv_pow_div_factorial hr hn, mul_div_mul_left _ _ hpos]
 
-/-- **The repairer is idle with Erlang's loss probability.** For `r ≠ 0`, the machine-repair law
-gives the state `0`, where no machine is broken, the mass `B(M, r⁻¹)`. -/
+/-- For `r ≠ 0`, the machine-repair formula at `0` equals `B(M, r⁻¹)`. For `r > 0`, this is
+the probability that the repairer is idle. -/
 theorem machineRepairLaw_zero_eq_erlangB (hr : r ≠ 0) (M : ℕ) :
     machineRepairLaw M r 0 = erlangB M r⁻¹ := by
   rw [machineRepairLaw_eq_erlangLaw hr (Nat.zero_le M), Nat.sub_zero, erlangB_eq_erlangLaw]

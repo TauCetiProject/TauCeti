@@ -14,6 +14,7 @@ public import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Algebra.GroupWithZero.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Nat.Cast.Commute
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -124,5 +125,25 @@ theorem sum_range_succ_pow_div_factorial_pos {K : Type*} [Semifield K] [LinearOr
     [IsStrictOrderedRing K] {x : K} (hx : 0 ≤ x) (n : ℕ) :
     0 < ∑ k ∈ range (n + 1), x ^ k / k.factorial :=
   sum_pos' (fun k _ => by positivity) ⟨0, by simp, by simp⟩
+
+/-- For `r ≥ 0` the normalizing sum `∑_(k ≤ M) M (M - 1) ⋯ (M - k + 1) rᵏ` is positive: its term
+`k = 0` is `1`. -/
+theorem sum_range_descFactorial_mul_pow_pos {K : Type*} [Semiring K] [LinearOrder K]
+    [IsStrictOrderedRing K] {r : K} (hr : 0 ≤ r) (M : ℕ) :
+    0 < ∑ k ∈ range (M + 1), (M.descFactorial k : K) * r ^ k :=
+  sum_pos' (fun k _ => by positivity) ⟨0, by simp, by simp⟩
+
+open scoped Nat
+
+/-- For `r ≠ 0` and `k ≤ M`, the falling-factorial weight `M (M - 1) ⋯ (M - k + 1) rᵏ` is
+`M! rᴹ` times the Poisson weight `(r⁻¹)^(M - k) / (M - k)!`. -/
+theorem descFactorial_mul_pow_eq_mul_inv_pow_div_factorial {K : Type*} [Semifield K]
+    [CharZero K] {M : ℕ} {r : K} (hr : r ≠ 0) {k : ℕ} (hk : k ≤ M) :
+    (M.descFactorial k : K) * r ^ k = M ! * r ^ M * (r⁻¹ ^ (M - k) / (M - k)!) := by
+  have h1 : ((M - k)! : K) * M.descFactorial k = M ! := by
+    exact_mod_cast Nat.factorial_mul_descFactorial hk
+  have h2 : r ^ M = r ^ k * r ^ (M - k) := by rw [← pow_add, Nat.add_sub_cancel' hk]
+  rw [h2, ← h1, inv_pow]
+  field_simp
 
 end TauCeti
