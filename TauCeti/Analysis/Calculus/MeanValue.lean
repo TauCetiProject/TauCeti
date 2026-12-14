@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.AffineMap
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Topology.MetricSpace.Equicontinuity
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Calculus.Darboux
@@ -25,6 +26,7 @@ import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Topology.LocallyConstant.Preconnected
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Mean value estimates
@@ -103,7 +105,11 @@ If `G` is differentiable on `s` with a derivative `G'` uniformly continuous ther
 `η` serves at every centre: on each ball of radius at most `η` inside `s`, the first-order
 remainder of `G` against its derivative at the centre is at most `c` times the increment
 (`UniformContinuousOn.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt`). This is the pointwise
-estimate behind the differentiability of superposition operators.
+estimate behind the differentiability of superposition operators. It is the one-member case of the
+same estimate for a family of maps `G i` whose derivatives are uniformly equicontinuous, with one
+radius serving every member
+(`UniformEquicontinuousOn.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt`); such families arise as
+the maps `x ↦ V t x` of a time-dependent vector field `V`.
 
 ## Comparing maps with nearby derivatives
 
@@ -344,6 +350,38 @@ theorem norm_image_sub_le_of_norm_hasFDerivWithin_apply_le
 
 end Convex
 
+namespace UniformEquicontinuousOn
+
+open Metric
+
+/-- **A first-order remainder estimate uniform over a family.** Let each `G i` have derivative
+`G' i x` at every point `x` of `s`, with the family `G'` uniformly equicontinuous on `s`. Then for
+every `c > 0` there is `η > 0` such that on every ball of radius `r ≤ η` contained in `s`, with
+centre `x₀`, the first-order remainder of every `G i` against `G' i x₀` is at most `c` times the
+increment: `‖G i x₁ - G i x₂ - G' i x₀ (x₁ - x₂)‖ ≤ c ‖x₁ - x₂‖`. The radius `η` depends neither on
+`x₀` nor on `i`. Derivatives may be taken over a real or complex scalar field. -/
+theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {𝕜 ι X Y : Type*}
+    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {G : ι → X → Y} {G' : ι → X → X →L[𝕜] Y}
+    {s : Set X} (hG' : UniformEquicontinuousOn G' s)
+    (hGs : ∀ i, ∀ x ∈ s, HasFDerivAt (G i) (G' i x) x) {c : ℝ} (hc : 0 < c) :
+    ∃ η > 0, ∀ i x₀ r, r ≤ η → ball x₀ r ⊆ s → ∀ x₁ ∈ ball x₀ r, ∀ x₂ ∈ ball x₀ r,
+      ‖G i x₁ - G i x₂ - G' i x₀ (x₁ - x₂)‖ ≤ c * ‖x₁ - x₂‖ := by
+  let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let _ : NormedSpace ℝ X := .restrictScalars ℝ 𝕜 X
+  -- One radius `η` within which every `G' i` varies by less than `c` on `s`.
+  obtain ⟨η, hη, hG'η⟩ := Metric.uniformEquicontinuousOn_iff.1 hG' c hc
+  refine ⟨η, hη, fun i x₀ r hr hs x₁ h₁ x₂ h₂ ↦ ?_⟩
+  have hx₀ : x₀ ∈ s := hs (mem_ball_self (dist_nonneg.trans_lt h₁))
+  exact (convex_ball x₀ r).norm_image_sub_le_of_norm_hasFDerivWithin_le'
+    (fun x hx ↦ (hGs i x (hs hx)).hasFDerivWithinAt)
+    (fun x hx ↦ by
+      rw [← dist_eq_norm]
+      exact (hG'η x (hs hx) x₀ hx₀ ((mem_ball.1 hx).trans_le hr) i).le)
+    h₂ h₁
+
+end UniformEquicontinuousOn
+
 namespace UniformContinuousOn
 
 open Metric
@@ -361,17 +399,9 @@ theorem exists_pos_norm_image_sub_sub_le_of_hasFDerivAt {𝕜 X Y : Type*}
     (hc : 0 < c) :
     ∃ η > 0, ∀ x₀ r, r ≤ η → ball x₀ r ⊆ s → ∀ x₁ ∈ ball x₀ r, ∀ x₂ ∈ ball x₀ r,
       ‖G x₁ - G x₂ - G' x₀ (x₁ - x₂)‖ ≤ c * ‖x₁ - x₂‖ := by
-  let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
-  let _ : NormedSpace ℝ X := .restrictScalars ℝ 𝕜 X
-  obtain ⟨η, hη, hG'η⟩ := Metric.uniformContinuousOn_iff_le.1 hG' c hc
-  refine ⟨η, hη, fun x₀ r hr hs x₁ h₁ x₂ h₂ ↦ ?_⟩
-  have hx₀ : x₀ ∈ s := hs (mem_ball_self (dist_nonneg.trans_lt h₁))
-  exact (convex_ball x₀ r).norm_image_sub_le_of_norm_hasFDerivWithin_le'
-    (fun x hx ↦ (hGs x (hs hx)).hasFDerivWithinAt)
-    (fun x hx ↦ by
-      rw [← dist_eq_norm]
-      exact hG'η x (hs hx) x₀ hx₀ ((mem_ball.1 hx).le.trans hr))
-    h₂ h₁
+  obtain ⟨η, hη, h⟩ := UniformEquicontinuousOn.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt
+    (G := fun _ : Unit ↦ G) (uniformEquicontinuousOn_unique.2 hG') (fun _ ↦ hGs) hc
+  exact ⟨η, hη, h ()⟩
 
 end UniformContinuousOn
 

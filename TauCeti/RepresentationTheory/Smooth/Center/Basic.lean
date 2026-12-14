@@ -248,7 +248,7 @@ noncomputable def scalar : SmoothCenter.{max u v} A G →ₐ[A] A where
     simp
   map_zero' := by simp
   map_add' _ _ := by
-    simp [SmoothRep.add_hom, Rep.add_hom]
+    simp [Rep.add_hom]
   commutes' a := by
     dsimp only
     rw [algebraMap_app_hom_hom_apply]

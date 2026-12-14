@@ -132,12 +132,13 @@ theorem map_inclusion_asIdeal (h : S ⊆ S') (P : HeightOneSpectrum (S.integer K
     P.asIdeal.map (Subalgebra.inclusion (Set.integer_mono K h)) =
       (integerPrimeUnder K S P).asIdeal.map (algebraMap R (S'.integer K)) := by
   conv_lhs => rw [← integer_map_comap_eq K S P.asIdeal, ← integerPrimeUnder_asIdeal]
-  rw [← Ideal.map_coe, Ideal.map_map, AlgHom.comp_algebraMap]
+  rw [Ideal.map_map, AlgHom.comp_algebraMap]
 
 /-- **Exactly the newly inverted primes disappear.** A height-one prime of `𝒪_S` extends to the
 unit ideal of `𝒪_{S'}` exactly when the prime of `R` below it lies in `S'`. -/
 theorem map_inclusion_asIdeal_eq_top_iff (h : S ⊆ S') (P : HeightOneSpectrum (S.integer K)) :
-    P.asIdeal.map (Subalgebra.inclusion (Set.integer_mono K h)) = ⊤ ↔
+    P.asIdeal.map
+        (Subalgebra.inclusion (Set.integer_mono K h) : S.integer K →+* S'.integer K) = ⊤ ↔
       integerPrimeUnder K S P ∈ S' := by
   rw [map_inclusion_asIdeal K h]
   exact ⟨fun htop ↦ by_contra fun hv ↦ integer_map_asIdeal_ne_top K S' hv htop,
@@ -174,7 +175,7 @@ lemma integerPrimeUnder_integerPrimeUnderOfSubset (h : S ⊆ S')
     integerPrimeUnder K S (integerPrimeUnderOfSubset K h P) = integerPrimeUnder K S' P :=
   HeightOneSpectrum.ext <| by
     rw [integerPrimeUnder_asIdeal, integerPrimeUnderOfSubset_asIdeal, integerPrimeUnder_asIdeal,
-      ← Ideal.comap_coe (f := Subalgebra.inclusion _), Ideal.comap_comap, AlgHom.comp_algebraMap]
+      Ideal.comap_comap, AlgHom.comp_algebraMap]
 
 /-- The prime of `𝒪_{S'}` above `v ∉ S'` contracts to the prime of `𝒪_S` above `v`. -/
 @[simp]

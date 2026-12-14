@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
 public import TauCeti.Analysis.Complex.HasPrimitives.Basic
+public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Dawson's integral
@@ -27,7 +28,8 @@ It proves that `F` is entire with `F′ = 1 − 2zF`, that `F(0) = 0` and `F` is
 * `TauCeti.dawson`: Dawson's integral `F`.
 * `TauCeti.hasDerivAt_dawson`, `TauCeti.differentiable_dawson`: `F′ = 1 − 2zF`, and `F` is
   entire.
-* `TauCeti.dawson_zero`, `TauCeti.dawson_neg`: `F(0) = 0` and `F(−z) = −F(z)`.
+* `TauCeti.dawson_zero`, `TauCeti.dawson_neg`, `TauCeti.dawson_conj`: `F(0) = 0`,
+  `F(−z) = −F(z)`, and `F(conj z) = conj (F z)`.
 * `TauCeti.dawson_ofReal`, `TauCeti.dawson_ofReal_re`, `TauCeti.dawson_ofReal_im`:
   `F(x) = e^{−x²} ∫₀ˣ e^{t²} dt` is real for real `x`.
 * `TauCeti.hasDerivAt_dawson_ofReal_re`: `(Re F)′(x) = 1 − 2x Re F(x)` on the real line.
@@ -41,7 +43,8 @@ The segment integral `z ∫₀¹ f(sz) ds` of an entire function `f` is a primit
 under the integral sign.
 
 The lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>) proves the corresponding results
-for its own definition of `F` in `DLMF/ErrorFunctions/Basic/Properties.lean`; the segment-primitive
+for its own definition of `F` in `DLMF/ErrorFunctions/Basic/Properties.lean`; the
+conjugation symmetry is adapted from `DLMF/ErrorFunctions/Relations.lean`; the segment-primitive
 lemmas used here are adapted from its `DLMFMathlib/Analysis/Complex/SegmentPrimitive.lean`.
 -/
 
@@ -51,7 +54,7 @@ noncomputable section
 
 open Complex Set MeasureTheory
 
-open scoped Real
+open scoped Real ComplexConjugate
 
 namespace TauCeti
 
@@ -104,6 +107,12 @@ theorem dawson_zero : dawson 0 = 0 := by
 @[simp]
 theorem dawson_neg (z : ℂ) : dawson (-z) = -dawson z := by
   simp only [dawson_eq, neg_sq, mul_neg, neg_mul]
+
+/-- `F(conj z) = conj (F z)` for Dawson's integral. -/
+theorem dawson_conj (z : ℂ) : dawson (conj z) = conj (dawson z) := by
+  rw [dawson_def, dawson_def, TauCeti.intervalIntegral.integral_mul_comp_mul_conj
+    (f := fun u : ℂ => cexp (u ^ 2)) (fun u => by simp [← exp_conj]), map_mul, ← exp_conj]
+  simp
 
 /-- **Dawson's integral on the imaginary axis**: `F(iy) = i (√π/2) e^{y²} erf y` for real `y`,
 with `TauCeti.Real.erf`. -/

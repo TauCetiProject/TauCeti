@@ -302,11 +302,11 @@ theorem setIntegral_apply_apply_self_eq_neg_cylinderFluxAction (hσ : IsSmoothFo
         mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] =
       -cylinderFluxAction σ (fun t ↦ RoughForm.interior (X t) σ)
         (u ∘ Prod.map (fun s ↦ s₀ + (s₁ - s₀) * s) id) := by
-  have hθt (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : IsSmoothForm I 0 (RoughForm.interior (X t) σ) :=
-    (isSmoothForm_def _ _).mpr fun x ↦ (hθ x t ht).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
   rw [setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add hσ
       (Prod.mk_le_mk.2 ⟨hs, zero_le_one⟩) hθ hu J hJ,
-    cylinderFluxAction_comp_prodMap_affine hσ hθt hu]
+    cylinderFluxAction_comp_prodMap_affine hσ
+      (fun t ht ↦ isSmoothForm_of_contMDiffAt_family
+        (θ := fun t ↦ RoughForm.interior (X t) σ) fun x ↦ hθ x t ht) hu]
 
 /-- **The action one-form integrates to a nonpositive number along a Floer cylinder.** Under the
 hypotheses of `TauCeti.setIntegral_apply_apply_self_eq_neg_cylinderFluxAction`, if moreover

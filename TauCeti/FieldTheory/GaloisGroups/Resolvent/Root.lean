@@ -105,7 +105,7 @@ private theorem map_eq_prod_rootEnum (hf : f.Monic)
     f.map (algebraMap F E) = ∏ i, (X - C (rootEnum e i)) := by
   subst hdeg
   simpa [hf.leadingCoeff, rootEnum] using
-    (Polynomial.isRootEnumeration_numbering e.symm).map_eq_C_mul_prod_X_sub_C
+    (Polynomial.isRootEnumeration_numbering e.symm).map_eq_C_mul_prod_X_sub_C (by simp)
 
 section
 

@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.GroupAction.Transitive
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
@@ -44,6 +45,11 @@ and to the copy `V.subgroupOf U` of a subgroup `V ≤ U` (`Subgroup.isPretransit
   by `g` is the number of points fixed by `g`.
 * `TauCeti.natCard_dvd_natCard_of_isPretransitive`: the number of points of a nonempty set acted
   on transitively divides the order of the group.
+* `TauCeti.card_filter_smul_eq_mul_natCard`, `TauCeti.card_filter_smul_mem_mul_natCard` and
+  `TauCeti.sum_card_filter_smul_mem_mul_natCard`: the counting lemma. In a transitive action of a
+  finite group on `n` points, `|G| / n` elements carry a point `x` to a given point, `#t |G| / n`
+  carry it into a finite set `t`, and so a family indexed by `s` meets `t` in `#s #t / n` members
+  on average over the group.
 * `Finset.card_mul_card_filter_smul_mem`: for a transitive action of a finite group,
   `|X| · #{g | g • x ∈ t} = |G| · |t|`.
 * `TauCeti.stabilizer_eq_bot_of_natCard_eq`, `TauCeti.eq_one_of_natCard_eq_of_smul_eq_self`: a
@@ -176,6 +182,55 @@ Both cardinalities are `Nat.card`, so the statement also holds, trivially, for i
 theorem natCard_dvd_natCard_of_isPretransitive [Nonempty X] : Nat.card X ∣ Nat.card G := by
   obtain ⟨x⟩ := ‹Nonempty X›
   simpa [index_stabilizer_of_transitive G x] using (stabilizer G x).index_dvd_card
+
+section Count
+
+open Finset
+
+variable {G} [Fintype G] [DecidableEq X]
+
+/-- In a transitive action of a finite group `G` on `X`, the elements carrying a point `x` to a
+point `y` form a left coset of the stabiliser of `x`, so they number `|G| / |X|`. -/
+theorem card_filter_smul_eq_mul_natCard (x y : X) :
+    #{g : G | g • x = y} * Nat.card X = Fintype.card G := by
+  obtain ⟨h, rfl⟩ := exists_smul_eq G x y
+  -- Left multiplication by `h⁻¹` carries the elements sending `x` to `h • x` onto the stabiliser.
+  have hcard : #{g : G | g • x = h • x} = Nat.card (stabilizer G x) := by
+    rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+    exact Nat.card_congr
+      { toFun g := ⟨h⁻¹ * g, by simp [mem_stabilizer_iff, mul_smul, g.property]⟩
+        invFun k := ⟨h * k, by simp [mul_smul, mem_stabilizer_iff.mp k.property]⟩
+        left_inv g := by simp
+        right_inv k := by simp }
+  rw [hcard, ← index_stabilizer_of_transitive G x, Subgroup.card_mul_index,
+    Nat.card_eq_fintype_card]
+
+/-- **Counting lemma for transitive actions.** In a transitive action of a finite group `G` on
+`X`, the elements carrying a point `x` into a finite set `t` number `#t * |G| / |X|`. -/
+theorem card_filter_smul_mem_mul_natCard (x : X) (t : Finset X) :
+    #{g : G | g • x ∈ t} * Nat.card X = #t * Fintype.card G := by
+  rw [card_eq_sum_card_fiberwise (s := {g : G | g • x ∈ t}) (f := (· • x)) (t := t)
+      fun g hg => (mem_filter.1 hg).2,
+    sum_mul]
+  refine sum_const_nat fun y hy => ?_
+  rw [filter_filter, ← card_filter_smul_eq_mul_natCard x y]
+  congr 2
+  exact filter_congr fun g _ => ⟨And.right, fun hg => ⟨hg ▸ hy, hg⟩⟩
+
+/-- **Averaging over a transitive action.** In a transitive action of a finite group `G` on `X`,
+for a family `f` of points indexed by a finite set `s` and a finite set `t` of points, the number
+of indices `i ∈ s` with `g • f i ∈ t`, summed over `g : G`, is `#s * #t * |G| / |X|`. -/
+theorem sum_card_filter_smul_mem_mul_natCard {ι : Type*} (f : ι → X) (s : Finset ι)
+    (t : Finset X) :
+    (∑ g : G, #{i ∈ s | g • f i ∈ t}) * Nat.card X = #s * #t * Fintype.card G := by
+  -- Count the pairs `(g, i)` with `g • f i ∈ t` by `i` first.
+  have hswap : ∑ g : G, #{i ∈ s | g • f i ∈ t} = ∑ i ∈ s, #{g : G | g • f i ∈ t} := by
+    simp only [card_filter]
+    exact sum_comm
+  rw [hswap, sum_mul, sum_const_nat fun i _ => card_filter_smul_mem_mul_natCard (f i) t,
+    mul_assoc]
+
+end Count
 
 variable {G} in
 /-- **A transitive action of a group with as many elements as the finite set acted on is
