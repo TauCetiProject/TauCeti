@@ -47,7 +47,8 @@ open Finset MvPolynomial
 
 namespace TauCeti
 
-variable {σ : Type*} [Fintype σ] {F : Type*} [CommRing F] [IsDomain F] {ι : Type*} [Fintype ι] [DecidableEq σ]
+variable {σ : Type*} [Fintype σ] [DecidableEq σ] {F : Type*} [CommRing F] [IsDomain F]
+  {ι : Type*} [Fintype ι]
 
 /-- **The theorem of Alon and Füredi**: if the solution sets of the affine equations
 `a j ⬝ᵥ x = b j`, `j : ι`, cover every point of the grid `∏ S i` except the point `u` of the grid,

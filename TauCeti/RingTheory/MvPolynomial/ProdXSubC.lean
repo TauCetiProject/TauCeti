@@ -39,7 +39,7 @@ theorem coeff_prod_prod_X_sub_C (s : Finset σ) (T : σ → Finset R) :
     (∏ i ∈ s, ∏ t ∈ T i, (X i - C t : MvPolynomial σ R)).coeff
       (∑ i ∈ s, #(T i) • Finsupp.single i 1) = 1 := by
   nontriviality R
-  let _ : LinearOrder σ := WellOrderingRel.isWellOrder.linearOrder
+  obtain ⟨_, _⟩ := exists_wellFoundedGT σ
   let m : MonomialOrder σ := MonomialOrder.lex
   -- The single-coordinate calculations `hmonic` and `hdeg` adapt Mathlib's private lemmas
   -- `Alon.monic_P` and `Alon.degree_P` in `Mathlib.Combinatorics.Nullstellensatz`.
