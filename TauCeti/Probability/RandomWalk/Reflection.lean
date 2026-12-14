@@ -84,9 +84,10 @@ private theorem sum_range_succ_eq_of_not_reaches {a : ℤ} {x : ℕ → ℤ} (hx
   rw [sum_range_succ] at hle ⊢
   linarith [hx i]
 
-/-- A path with steps at most `1` that reaches a level `a ≥ 0` is exactly at `a` at some time. -/
-private theorem Reaches.exists_eq {a : ℤ} (ha : 0 ≤ a) {x : ℕ → ℤ} (hx : ∀ i, x i ≤ 1) {i : ℕ}
-    (h : Reaches a x i) : ∃ k ≤ i, ∑ j ∈ range k, x j = a := by
+/-- A path with steps at most `1` that reaches a level `a ≥ 0` by time `i` is exactly at `a` at
+some time `k ≤ i`. -/
+theorem exists_sum_range_eq_of_exists_le {a : ℤ} (ha : 0 ≤ a) {x : ℕ → ℤ} (hx : ∀ i, x i ≤ 1)
+    {i : ℕ} (h : ∃ k ≤ i, a ≤ ∑ j ∈ range k, x j) : ∃ k ≤ i, ∑ j ∈ range k, x j = a := by
   induction i with
   | zero => exact ⟨0, le_rfl, by rw [range_zero, sum_empty]; linarith [reaches_zero_iff.1 h]⟩
   | succ i ih =>
@@ -131,7 +132,7 @@ private theorem reaches_reflectSteps_iff {a : ℤ} (ha : 0 ≤ a) {x : ℕ → �
     · exact hr.mono hk
     · exact ⟨k, hk, hak⟩
   · intro hr
-    obtain ⟨k, hk, hka⟩ := hr.exists_eq ha hx
+    obtain ⟨k, hk, hka⟩ := exists_sum_range_eq_of_exists_le ha hx hr
     refine ⟨k, hk, ?_⟩
     rw [sum_range_reflectSteps ha hx, ite_eq_left ⟨k, le_rfl, hka.ge⟩, hka]
     omega

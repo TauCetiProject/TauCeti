@@ -48,19 +48,6 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
 
-omit [MeasurableSpace Ω] in
-/-- A walk from `0` with steps at most `1` that reaches `[1, ∞)` by time `k` is at `1` at some
-time `j ≤ k`. -/
-private theorem exists_partialSum_eq_one {ω : Ω} (hξ : ∀ i, ξ i ω ≤ 1) :
-    ∀ k, 1 ≤ partialSum ξ k ω → ∃ j ≤ k, partialSum ξ j ω = 1
-  | 0, hk => by simp at hk
-  | k + 1, hk => by
-    by_cases h : 1 ≤ partialSum ξ k ω
-    · obtain ⟨j, hj, hj'⟩ := exists_partialSum_eq_one hξ k h
-      exact ⟨j, by omega, hj'⟩
-    · rw [partialSum_succ] at hk
-      exact ⟨k + 1, le_rfl, by rw [partialSum_succ]; linarith [hξ k]⟩
-
 /-- The hitting times of the simple random walk are almost everywhere measurable. -/
 theorem IsSimpleRandomWalk.aemeasurable_hittingAfter (h : IsSimpleRandomWalk P ξ) (s : Set ℤ)
     (n : ℕ) : AEMeasurable (fun ω ↦ Function.hittingAfter (partialSum ξ · ω) s n) P :=
@@ -111,10 +98,8 @@ private theorem IsSimpleRandomWalk.one_le_measure_exists_le_partialSum_add
 theorem IsSimpleRandomWalk.ae_hittingAfter_ne_top (h : IsSimpleRandomWalk P ξ) :
     ∀ᵐ ω ∂P, Function.hittingAfter (partialSum ξ · ω) {1} 0 ≠ ⊤ := by
   have := (h.hasLaw 0).isProbabilityMeasure
-  have hstep : ∀ᵐ ω ∂P, ∀ i, ξ i ω ≤ 1 := ae_all_iff.2 fun i ↦ by
-    rw [ae_iff, (h.hasLaw i).measure_eq (p := fun x : ℤ ↦ ¬ x ≤ 1) MeasurableSet.of_discrete,
-      signLaw_apply]
-    simp
+  have hstep : ∀ᵐ ω ∂P, ∀ i, ξ i ω ≤ 1 := ae_all_iff.2 fun i ↦
+    (h.hasLaw i).ae_eq_one_or_eq_neg_one_of_signLaw.mono fun ω hω ↦ by omega
   -- Off a null set, the event that `1` is never reached lies in the complement of each
   -- event `max_{k ≤ 2m} S k ≥ 1`, whose probability is at most `C(2m, m) / 4 ^ m`.
   have hle (m : ℕ) : P {ω | Function.hittingAfter (partialSum ξ · ω) {1} 0 = ⊤} ≤
@@ -130,9 +115,9 @@ theorem IsSimpleRandomWalk.ae_hittingAfter_ne_top (h : IsSimpleRandomWalk P ξ) 
     calc
       _ ≤ P {ω | ∃ k ≤ 2 * m, 1 ≤ partialSum ξ k ω}ᶜ := by
         refine measure_mono_ae (hstep.mono fun ω hω hτ hA ↦ ?_)
-        obtain ⟨k, -, hk⟩ := hA
-        obtain ⟨j, -, hj⟩ := exists_partialSum_eq_one hω k hk
-        exact (Function.hittingAfter_eq_top_iff.1 hτ) j (Nat.zero_le j) hj
+        obtain ⟨j, -, hj⟩ := exists_sum_range_eq_of_exists_le (x := fun i ↦ ξ i ω) zero_le_one hω
+          (by simpa only [Set.mem_ofPred_eq, partialSum_apply] using hA)
+        exact (Function.hittingAfter_eq_top_iff.1 hτ) j (Nat.zero_le j) (by rwa [partialSum_apply])
       _ = 1 - P {ω | ∃ k ≤ 2 * m, 1 ≤ partialSum ξ k ω} := prob_compl_eq_one_sub₀ hA
       _ ≤ _ := tsub_le_iff_left.2 (h.one_le_measure_exists_le_partialSum_add m)
   rw [ae_iff]
