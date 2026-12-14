@@ -169,6 +169,11 @@ end MeasureTheory.MeasurePreserving
 
 namespace MeasureTheory.Measure
 
+/-- Pushing a measure onto a left-coordinate slice preserves its total mass. -/
+theorem map_prodMk_univ {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (ν : Measure β) (x : α) : ν.map (Prod.mk x) Set.univ = ν Set.univ := by
+  rw [Measure.map_apply measurable_prodMk_left MeasurableSet.univ, Set.preimage_univ]
+
 /-- A binary product of measures absolutely continuous with respect to reference measures has
 the product of the Radon–Nikodym derivatives as its density. The derivatives require Lebesgue
 decompositions, and the second reference measure is assumed s-finite. -/

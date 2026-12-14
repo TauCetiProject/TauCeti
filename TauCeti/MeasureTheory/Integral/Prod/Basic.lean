@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Integral.PiSystem
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.Probability.HasLaw
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -884,6 +885,16 @@ namespace MeasureTheory
 
 variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
   [NormedAddCommGroup E] {μ : Measure α} {ν : Measure β} {f : α × β → E}
+
+/-- The integral against the pushforward onto almost every left-coordinate slice agrees
+with the integral over the right factor. -/
+theorem ae_integral_map_prodMk [SFinite ν] [NormedSpace ℝ E]
+    (hf : AEStronglyMeasurable f (μ.prod ν)) :
+    (fun x ↦ ∫ z, f z ∂ν.map (Prod.mk x)) =ᵐ[μ] fun x ↦ ∫ y, f (x, y) ∂ν := by
+  rw [Measure.prod_eq_of_sfinite] at hf
+  filter_upwards [Measure.ae_aestronglyMeasurable_bind
+    Measurable.map_prodMk_left.aemeasurable hf] with x hx
+  exact integral_map measurable_prodMk_left.aemeasurable hx
 
 /-- Almost-everywhere equality on a product gives almost-everywhere equality of slice
 integrals. -/

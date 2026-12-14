@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Averaging on a probability product
@@ -40,17 +41,6 @@ variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
   [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure α} {ν : Measure β}
   {p : ℝ≥0∞}
 
-private theorem ae_integral_map_prodMk [SFinite ν] {f : α × β → E}
-    (hf : AEStronglyMeasurable f (μ.prod ν)) :
-    (fun x ↦ ∫ z, f z ∂ν.map (Prod.mk x)) =ᵐ[μ] fun x ↦ ∫ y, f (x, y) ∂ν := by
-  rw [Measure.prod_eq_of_sfinite] at hf
-  filter_upwards [Measure.ae_aestronglyMeasurable_bind
-    Measurable.map_prodMk_left.aemeasurable hf] with x hx
-  exact integral_map measurable_prodMk_left.aemeasurable hx
-
-private theorem map_prodMk_univ (x : α) : ν.map (Prod.mk x) Set.univ = ν Set.univ := by
-  rw [Measure.map_apply measurable_prodMk_left MeasurableSet.univ, Set.preimage_univ]
-
 /-- Integrating along a finite second factor bounds the `Lᵖ` seminorm by the product
 seminorm times the factor `ν Set.univ ^ (1 - p.toReal⁻¹)`. -/
 theorem eLpNorm_integral_prod_left_le' [IsFiniteMeasure ν] (hp : 1 ≤ p) (f : α × β → E) :
@@ -62,7 +52,7 @@ theorem eLpNorm_integral_prod_left_le' [IsFiniteMeasure ν] (hp : 1 ≤ p) (f : 
     simpa only [hν] using
       Measure.eLpNorm_integral_bind_le (f := f) (c := (ν Set.univ).toNNReal) hp
         Measurable.map_prodMk_left.aemeasurable (.of_forall fun x ↦ by
-          rw [map_prodMk_univ, hν])
+          rw [Measure.map_prodMk_univ, hν])
   · rcases eq_or_ne ν 0 with rfl | hν
     · have hzero : (fun x ↦ ∫ y, f (x, y) ∂(0 : Measure β)) = (0 : α → E) :=
         funext fun x ↦ by rw [integral_zero_measure, Pi.zero_apply]
