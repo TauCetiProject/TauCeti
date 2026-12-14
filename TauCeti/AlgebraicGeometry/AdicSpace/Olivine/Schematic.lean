@@ -161,15 +161,8 @@ theorem mem_range_spaComap_of_specializes_of_supp_eq (φ : A →+* B) (hφ : Con
   have hwv' := Topology.IsInducing.subtypeVal.specializes_iff.mpr hwv
   rw [spaComap_val] at hwv' hsupp
   obtain ⟨u', hu'u, hu'⟩ := exists_specializes_comap_eq hwv' hsupp
-  -- a generization of a point bounded by `1` is bounded by `1`
-  have hu'1 (b : B) : u'.valuation b ≤ 1 := by
-    have hu1 := (mem_spa_top_iff_of_discreteTopology _).mp u.property b
-    rw [← map_one u.val.valuation, valuation_le_iff] at hu1
-    rw [← map_one u'.valuation, valuation_le_iff]
-    refine vle_of_specializes hu'u hu1 fun h ↦ ?_
-    rw [← valuation_le_iff, map_one, map_zero] at h
-    exact one_ne_zero (le_antisymm h zero_le)
-  exact ⟨⟨u', (mem_spa_top_iff_of_discreteTopology _).mpr hu'1⟩,
+  exact ⟨⟨u', (mem_spa_top_iff_of_discreteTopology _).mpr (valuation_le_one_of_specializes hu'u
+      ((mem_spa_top_iff_of_discreteTopology _).mp u.property))⟩,
     Subtype.ext ((spaComap_val _ _ _ _ _ _).trans hu')⟩
 
 variable (Aplus) in

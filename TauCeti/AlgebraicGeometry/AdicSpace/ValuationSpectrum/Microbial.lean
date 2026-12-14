@@ -96,6 +96,17 @@ theorem isMicrobial_iff_exists_specializes {v : Spv A} :
       ((ofValuation_coarsenByUnits_restrict_mem_range_trivialSection_iff _ H).not.mp htriv),
       (isRankLeOne_ofValuation_coarsenByUnits_restrict_iff _ H).mp hrank⟩
 
+/-- **Restricting to a convex subgroup preserves the bound by `1`.** If `u ∈ Spv A` is bounded by
+`1`, then so is the point given by the restriction of its valuation to a convex subgroup `D`
+absorbing the attained values `≥ 1`. -/
+theorem valuation_ofValuation_restrictToConvex_le_one {u : Spv A} (hu : ∀ a, u.valuation a ≤ 1)
+    (D : ConvexSubgroup (@ValuativeRel.ValueGroupWithZero A _ u.toValuativeRel)ˣ)
+    (hD : ∀ a (ha : u.valuation a ≠ 0), 1 ≤ u.valuation a → Units.mk0 _ ha ∈ D) (a : A) :
+    (ofValuation (u.valuation.restrictToConvex D hD)).valuation a ≤ 1 := by
+  rw [← map_one (ofValuation _).valuation, valuation_le_iff, vle_ofValuation,
+    Valuation.restrictToConvex_le_iff, map_one]
+  exact Or.inr ⟨one_ne_zero, by rw [map_one]; exact hu a⟩
+
 /-! ### Lifting generizations and horizontal specializations along ring maps -/
 
 section Lift
@@ -106,7 +117,7 @@ variable {B : Type*} [CommRing B]
 and let `φ : A →+* B`. If `0 < u(φ a₀) < 1` and every nonzero value `u(φ a)` lies above a power of
 `u(φ a₀)`, some point `uₕ` bounded by `1` has the same pullback as `u` and has `uₕ(φ a₀)` as a
 nonzero cofinal value. -/
-theorem exists_comap_eq_cofinalValue (φ : A →+* B) {u : Spv B}
+private theorem exists_comap_eq_cofinalValue (φ : A →+* B) {u : Spv B}
     (hu : ∀ b, u.valuation b ≤ 1) {a₀ : A} (h0 : u.valuation (φ a₀) ≠ 0)
     (h1 : u.valuation (φ a₀) < 1)
     (hcof : ∀ a, u.valuation (φ a) ≠ 0 → ∃ n : ℕ, u.valuation (φ a₀) ^ n < u.valuation (φ a)) :
@@ -137,18 +148,15 @@ theorem exists_comap_eq_cofinalValue (φ : A →+* B) {u : Spv B}
         exact pos_iff_ne_zero.mpr ha
       · simp [ha, ha']
   have hequiv := isEquiv_valuation_ofValuation R
-  refine ⟨ofValuation R, fun b ↦ ?_, ext' fun a a' ↦ ?_,
-    mt hequiv.eq_zero.mp (mt (hR0 a₀).mp h0),
+  refine ⟨ofValuation R, valuation_ofValuation_restrictToConvex_le_one hu D hD,
+    ext' fun a a' ↦ ?_, mt hequiv.eq_zero.mp (mt (hR0 a₀).mp h0),
     (cofinalValue_restrictToConvex_closure _ h0 h1 hD).of_isEquiv hequiv.symm⟩
-  · rw [← map_one (ofValuation R).valuation, valuation_le_iff, vle_ofValuation,
-      Valuation.restrictToConvex_le_iff, map_one]
-    exact Or.inr ⟨one_ne_zero, by rw [map_one]; exact hu b⟩
-  · rw [comap_vle, comap_vle, vle_ofValuation, hRle, valuation_le_iff]
+  rw [comap_vle, comap_vle, vle_ofValuation, hRle, valuation_le_iff]
 
 /-- If `uₐ` is a nontrivial vertical generization, bounded by `1`, of a point `uₕ` at which `φ a₀`
 has a nonzero cofinal value, then the pullback of `uₐ` along `φ` is not a trivial valuation:
 `uₐ` is below `1` somewhere, hence at `φ a₀`, while `uₐ(φ a₀) ≠ 0`. -/
-theorem comap_notMem_range_trivialSection (φ : A →+* B) {uh ua : Spv B}
+private theorem comap_notMem_range_trivialSection (φ : A →+* B) {uh ua : Spv B}
     (hspec : ua ⤳ uh) (hsupp : ua.supp = uh.supp) (hua1 : ∀ b, ua.valuation b ≤ 1)
     (hnt : ua ∉ Set.range trivialSection) {a₀ : A} (h0 : uh.valuation (φ a₀) ≠ 0)
     (hcof : Valuation.CofinalValue uh.valuation (φ a₀)) :
@@ -189,9 +197,9 @@ theorem exists_lift_of_isRankLeOne (φ : A →+* B) {u : Spv B}
   have hle {a a' : A} (h : u.valuation (φ a) ≤ u.valuation (φ a')) :
       w.valuation a ≤ w.valuation a' :=
     valuation_le_of_specializes_of_supp_eq hw hsupp ((valuation_map_le_iff rfl a a').mp h)
-  have hw1 (a : A) : w.valuation a ≤ 1 := by
-    have h := hle (a := a) (a' := 1) (by rw [map_one, map_one]; exact hu (φ a))
-    rwa [map_one] at h
+  have hw1 := valuation_le_one_of_specializes hw fun a ↦ by
+    rw [← map_one (comap φ u).valuation, ← valuation_map_le_iff (w := u) rfl, map_one, map_one]
+    exact hu (φ a)
   obtain ⟨a₀, ha₀0, ha₀1⟩ := exists_valuation_ne_zero_lt_one hw1 hnt
   have hu_lt : u.valuation (φ a₀) < 1 := by
     refine lt_of_not_ge fun h ↦ ha₀1.not_ge ?_
@@ -209,10 +217,7 @@ theorem exists_lift_of_isRankLeOne (φ : A →+* B) {u : Spv B}
     exists_comap_eq_cofinalValue φ hu (mt (hzero a₀).mpr ha₀0) hu_lt hcof
   obtain ⟨ua, hspec, hsupp', hrank', htriv'⟩ :=
     isMicrobial_iff_exists_specializes.mp (Valuation.isMicrobial_of_cofinalValue huh0 hcofU)
-  have hua1 (b : B) : ua.valuation b ≤ 1 := by
-    have h := valuation_le_of_specializes_of_supp_eq hspec hsupp' (f := b) (g := 1)
-      (by rw [map_one]; exact huh1 b)
-    rwa [map_one] at h
+  have hua1 := valuation_le_one_of_specializes hspec huh1
   refine ⟨uh, ua, huh1, hua1, hspec, hsupp', hrank', hcomap, ?_⟩
   -- the pullback `c` of `uₐ` is a nontrivial vertical generization of `φ^* u` of rank at most one
   set c := comap φ ua
@@ -280,12 +285,9 @@ theorem exists_comap_eq_ofValuation_restrictToConvex (φ : A →+* B) {u : Spv B
     · exact iff_of_true (Valuation.restrictToConvex_apply_of_eq_zero _ _ _ ha)
         (Valuation.restrictToConvex_apply_of_eq_zero _ _ _ ((hzero a).mpr ha))
     · rw [Valuation.restrictToConvex_eq_zero_iff_of_ne _ _ _ ha, hmemD a ha, not_ne_iff]
-  refine ⟨ofValuation R, fun b ↦ ?_, ext' fun a a' ↦ ?_⟩
-  · rw [← map_one (ofValuation R).valuation, valuation_le_iff, vle_ofValuation,
-      Valuation.restrictToConvex_le_iff, map_one]
-    exact Or.inr ⟨one_ne_zero, by rw [map_one]; exact hu b⟩
-  · rw [comap_vle, vle_ofValuation, vle_ofValuation, Valuation.restrictToConvex_le_iff,
-      Valuation.restrictToConvex_le_iff, ne_eq, ne_eq, hR0 a, hR0 a', hV]
+  refine ⟨ofValuation R, valuation_ofValuation_restrictToConvex_le_one hu D hD, ext' fun a a' ↦ ?_⟩
+  rw [comap_vle, vle_ofValuation, vle_ofValuation, Valuation.restrictToConvex_le_iff,
+    Valuation.restrictToConvex_le_iff, ne_eq, ne_eq, hR0 a, hR0 a', hV]
 
 end Lift
 

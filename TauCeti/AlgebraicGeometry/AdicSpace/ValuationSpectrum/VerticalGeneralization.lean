@@ -51,6 +51,8 @@ archimedean.
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.valuation_le_one_of_specializes`: a generization of a point bounded
+  by `1` is bounded by `1`.
 * `TauCeti.ValuationSpectrum.specializes_or_specializes_of_supp_eq`: the vertical generizations of
   a point form a chain.
 * `TauCeti.ValuationSpectrum.eq_of_specializes_of_isRankLeOne`: a nontrivial vertical
@@ -121,6 +123,18 @@ theorem ofValuation_valuation_specializes_iff {K : Type*} [Field K] {O W : Valua
     (by rw [vle_ofValuation, map_one, W.valuation_le_one_iff]; exact ha)
     (by simp)
   rwa [vle_ofValuation, map_one, O.valuation_le_one_iff] at hle
+
+/-- **Generizations preserve the bound by `1`.** A generization `w` of a point `v` of `Spv A`
+bounded by `1` is bounded by `1`: each `v(f) ≤ v(1)` puts `v` in a basic open, which then
+contains `w`. -/
+theorem valuation_le_one_of_specializes {v w : Spv A} (h : w ⤳ v) (hv : ∀ f, v.valuation f ≤ 1)
+    (f : A) : w.valuation f ≤ 1 := by
+  rw [← map_one w.valuation, valuation_le_iff]
+  refine vle_of_specializes h ?_ fun h0 ↦ ?_
+  · rw [← valuation_le_iff, map_one]
+    exact hv f
+  · rw [← valuation_le_iff, map_one, map_zero] at h0
+    exact one_ne_zero (le_antisymm h0 zero_le)
 
 /-! ### The vertical generizations of a single point -/
 

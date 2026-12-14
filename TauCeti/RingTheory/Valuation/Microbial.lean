@@ -180,17 +180,13 @@ theorem cofinalValue_restrictToConvex_closure (v : Valuation R Γ₀) {b₀ : R}
   refine cofinalValue_iff.mpr fun γ hγ ↦ ?_
   obtain ⟨d, hd⟩ := WithZero.ne_zero_iff_exists.mp
     (MonoidWithZeroHom.ValueGroup₀.embedding_strictMono hγ).ne'
-  obtain ⟨k, hk⟩ := ConvexSubgroup.mem_closure_singleton.mp d.property
-  -- `δ ^ k ≤ d`, since `d⁻¹ ≤ |d| ≤ |δ| ^ k = δ⁻ᵏ`
-  have hdk : δ ^ k ≤ (d : _) := by
-    rw [mabs_of_le_one hδ1.le, inv_pow] at hk
-    exact inv_le_inv_iff.mp ((inv_le_mabs _).trans hk)
-  -- `δ ^ (k + 1) < δ ^ k ≤ d`, read in the convex subgroup
+  -- `δ` is cofinal for the convex subgroup it generates
+  obtain ⟨n, hn⟩ := TauCeti.isCofinalElement_def.mp
+    ((TauCeti.isCofinalElement_iff_subset_closure hδ1).mpr subset_rfl) d d.property
   have hlt : (⟨δ, ConvexSubgroup.subset_closure _ rfl⟩ : (ConvexSubgroup.closure {δ}).toSubgroup)
-      ^ (k + 1) < d :=
-    Subtype.coe_lt_coe.mp (by simpa [pow_succ] using
-      (mul_lt_of_lt_one_right' (δ ^ k) hδ1).trans_le hdk)
-  refine ⟨k + 1, ?_⟩
+      ^ n < d :=
+    Subtype.coe_lt_coe.mp (by simpa using hn)
+  refine ⟨n, ?_⟩
   rw [← map_pow, restrict_lt_iff_lt_embedding, map_pow, ← hd, hvb₀]
   exact_mod_cast hlt
 
