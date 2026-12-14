@@ -72,15 +72,6 @@ private theorem inv_one_sub_div_nonneg {p κ : ℝ} (hκp : κ ≤ p) (hp : 0 < 
 private theorem div_sub_nonneg {p κ : ℝ} (hκ : 0 ≤ κ) (hκp : κ < p) : 0 ≤ κ / (p - κ) :=
   div_nonneg hκ (sub_pos.2 hκp).le
 
-/-- A sum over the divisors `d` of `∏ P` of a term depending on `d` and its prime factors is the
-sum over the subsets `T` of `P` of the same term at `∏ T` and `T`. -/
-private theorem sum_divisors_prod_eq_sum_powerset_primeFactors {M : Type*} [AddCommMonoid M]
-    (hP : ∀ p ∈ P, p.Prime) (g : ℕ → Finset ℕ → M) :
-    ∑ d ∈ (∏ p ∈ P, p).divisors, g d d.primeFactors = ∑ T ∈ P.powerset, g (∏ p ∈ T, p) T := by
-  rw [Nat.sum_divisors_prod_eq_sum_powerset hP]
-  exact sum_congr rfl fun T hT ↦ by
-    rw [Nat.primeFactors_prod fun p hp ↦ hP p (mem_powerset.1 hT hp)]
-
 /-- The local factor of the density sum: `1 + κ / (p - κ) = (1 - κ / p)⁻¹` for `κ < p`. -/
 private theorem one_add_div_sub_eq_inv_one_sub_div {p κ : ℝ} (hκp : κ < p) (hp : 0 < p) :
     1 + κ / (p - κ) = (1 - κ / p)⁻¹ := by
@@ -106,7 +97,7 @@ theorem sum_divisors_prod_div_sub_eq_prod_inv (hP : ∀ p ∈ P, p.Prime)
     (hκp : ∀ p ∈ P, κ p < p) :
     ∑ d ∈ (∏ p ∈ P, p).divisors, ∏ p ∈ d.primeFactors, κ p / (p - κ p) =
       ∏ p ∈ P, (1 - κ p / p)⁻¹ := by
-  rw [sum_divisors_prod_eq_sum_powerset_primeFactors hP fun _ T ↦ ∏ p ∈ T, κ p / (p - κ p),
+  rw [Nat.sum_divisors_prod_eq_sum_powerset_primeFactors hP fun _ T ↦ ∏ p ∈ T, κ p / (p - κ p),
     ← prod_one_add]
   exact prod_congr rfl fun p hp ↦ one_add_div_sub_eq_inv_one_sub_div (hκp p hp)
     (by exact_mod_cast (hP p hp).pos)
@@ -179,7 +170,7 @@ private theorem sum_divisors_filter_lt_prod_div_sub_le (hP : ∀ p ∈ P, p.Prim
       ∏ p ∈ d.primeFactors, κ p / (p - κ p) =
         ∑ T ∈ P.powerset with z ^ (s / 2) < ((∏ p ∈ T, p : ℕ) : ℝ), ∏ p ∈ T, κ p / (p - κ p) := by
     rw [sum_filter, sum_filter]
-    exact sum_divisors_prod_eq_sum_powerset_primeFactors hP fun d T ↦
+    exact Nat.sum_divisors_prod_eq_sum_powerset_primeFactors hP fun d T ↦
       if z ^ (s / 2) < (d : ℝ) then ∏ p ∈ T, κ p / (p - κ p) else 0
   rw [hpowerset]
   calc ∑ T ∈ P.powerset with z ^ (s / 2) < ((∏ p ∈ T, p : ℕ) : ℝ), ∏ p ∈ T, κ p / (p - κ p)
