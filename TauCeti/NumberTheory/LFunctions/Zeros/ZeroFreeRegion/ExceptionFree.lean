@@ -30,7 +30,10 @@ character. The uniform exclusion of Landau–Siegel zeros
 nonprincipal character at distance at least `c / log q` from `1`, so this exception does not occur
 once the width is shrunk: there is one absolute constant `c > 0` such that every zero `ρ` of every
 `L(s, χ)` satisfies `Re ρ ≤ 1 - c / ℒ(ρ)`
-(`TauCeti.LFunctions.exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero`).
+(`TauCeti.LFunctions.exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero`). On the real axis,
+comparing `log (3 q)` with a power via `Real.log_le_rpow_div` gives the uniform power separation
+`c_ε q ^ (-ε) ≤ 1 - β` for every `ε > 0`
+(`TauCeti.LFunctions.exists_pos_mul_rpow_neg_le_one_sub_of_LFunction_eq_zero`).
 
 At bounded height this is the Landau–Page theorem with no exceptional zero: there is an absolute
 `c > 0` such that for every `T ≥ 2`, no primitive Dirichlet character of modulus `q ≤ T` has a
@@ -100,6 +103,32 @@ theorem exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero :
     nlinarith
   have h3 : min c₀ c / ℒ ≤ c / ℒ := div_le_div_of_nonneg_right (min_le_right _ _) (by linarith)
   linarith
+
+/-- **Uniform `q ^ (-ε)` real-zero gap for nonprincipal Dirichlet characters.** For every `ε > 0`,
+there is a constant `c_ε > 0` such that every real zero `β` of `L(s, χ)`, for every nonprincipal
+Dirichlet character `χ` of every nonzero level `q` (primitive or not), satisfies
+`c_ε q ^ (-ε) ≤ 1 - β`. For a primitive character the level `q` is its conductor. -/
+theorem exists_pos_mul_rpow_neg_le_one_sub_of_LFunction_eq_zero {ε : ℝ} (hε : 0 < ε) :
+    ∃ c : ℝ, 0 < c ∧ ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 →
+      ∀ β : ℝ, χ.LFunction β = 0 → c * (q : ℝ) ^ (-ε) ≤ 1 - β := by
+  obtain ⟨c₀, hc₀, hzf⟩ := exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero
+  refine ⟨c₀ * ε / (3 : ℝ) ^ ε, by positivity, fun q _ χ hχ β hβ ↦ ?_⟩
+  have hq0 : (0 : ℝ) < q := Nat.cast_pos.mpr (NeZero.pos q)
+  have hq3 : (0 : ℝ) < (q : ℝ) * 3 := by positivity
+  have hlog3 : 0 < Real.log ((q : ℝ) * 3) :=
+    Real.log_pos (by have : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le; linarith)
+  have hre := hzf q χ hχ (β : ℂ) hβ
+  simp only [ofReal_re, ofReal_im, abs_zero, zero_add] at hre
+  have hgap : c₀ / Real.log ((q : ℝ) * 3) ≤ 1 - β := by linarith
+  have hpow : c₀ * ε / (3 : ℝ) ^ ε * (q : ℝ) ^ (-ε) ≤ c₀ / Real.log ((q : ℝ) * 3) := by
+    rw [Real.rpow_neg hq0.le, ← div_eq_mul_inv, div_div, div_le_div_iff₀ (by positivity) hlog3]
+    have hlog := Real.log_le_rpow_div hq3.le hε
+    rw [Real.mul_rpow hq0.le (by norm_num), le_div_iff₀ hε] at hlog
+    calc c₀ * ε * Real.log ((q : ℝ) * 3)
+        = c₀ * (Real.log ((q : ℝ) * 3) * ε) := by ring
+      _ ≤ c₀ * ((q : ℝ) ^ ε * (3 : ℝ) ^ ε) := mul_le_mul_of_nonneg_left hlog hc₀.le
+      _ = c₀ * ((3 : ℝ) ^ ε * (q : ℝ) ^ ε) := by ring
+  exact hpow.trans hgap
 
 /-- A zero `ρ` of height at most `3 / 2` in the exception-free region of width `c`, for a level
 `q ≥ 3`, lies at distance at least `c / (3 log q)` to the left of `1`. -/
