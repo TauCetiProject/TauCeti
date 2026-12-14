@@ -348,18 +348,19 @@ theorem exists_kMean_dataWeilRep_boxProd_eq_mul {n₁ : Type*} [Fintype n₁] [D
   -- `ℓ ∘ ω(g)` is invariant under the core lattice, embedded as `(0, γ)`.
   have hφ (γ : n₀ → E) : ((W.splitOrthogonalSum hs).equiv.toAddEquiv.toAddMonoidHom.comp
       ((AddMonoidHom.inr _ _).comp V₀.rationalVectors)) γ =
-        adelicSplitEquiv E e (0, V₀.rationalVectors γ) := by
-    rw [← W.splitOrthogonalSum_equiv hs]
-    rfl
+        (W.splitOrthogonalSum hs).equiv (0, V₀.rationalVectors γ) := by
+    simp only [AddMonoidHom.comp_apply, AddMonoidHom.inr_apply, AddEquiv.coe_toAddMonoidHom,
+      ContinuousAddEquiv.toAddEquiv_eq_coe, AddEquiv.coe_toAddEquiv]
   have h_core : IsLatticeInvariant ((W.splitOrthogonalSum hs).equiv.toAddEquiv.toAddMonoidHom.comp
       ((AddMonoidHom.inr _ _).comp V₀.rationalVectors)) (ℓ ∘L ω g) := by
     refine isLatticeInvariant_iff.2 fun γ v ↦ ?_
-    rw [hφ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← dataHeisenbergRep_eq,
-      dataWeilRep_dataHeisenbergRep, hg, kMean_dataHeisenbergRep_coreVec_rationalVectors]
+    rw [hφ, W.splitOrthogonalSum_equiv hs, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.comp_apply, ← dataHeisenbergRep_eq, dataWeilRep_dataHeisenbergRep, hg,
+      kMean_dataHeisenbergRep_coreVec_rationalVectors]
   -- For fixed `w`, `v ↦ ℓ (ω(g) (w ⊠ v))` is invariant, so it is a multiple of `θ₀`.
   have h_inv (w) : IsLatticeInvariant V₀.rationalVectors (ℓ ∘L ω g ∘L W.boxProd hs w) := by
     rw [boxProd_eq]
-    exact h_core.comp_tmul (W.splitOrthogonalSum hs) (fun γ ↦ ⟨γ, rfl⟩) w
+    exact h_core.comp_tmul (W.splitOrthogonalSum hs) (fun γ ↦ ⟨γ, hφ γ⟩) w
   obtain ⟨v₀, hv₀⟩ := (LinearMap.surjective_iff_ne_zero (f := θ₀.toLinearMap)).mpr
     (fun h ↦ hθ₀.ne_zero (ContinuousLinearMap.coe_injective h)) 1
   rw [ContinuousLinearMap.coe_coe] at hv₀
@@ -371,20 +372,6 @@ theorem exists_kMean_dataWeilRep_boxProd_eq_mul {n₁ : Type*} [Fintype n₁] [D
   rw [hv₀, mul_one] at h₂
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply]
   rw [h₁, h₂]
-
-/-- A translate of the vacuum along a splitting `e : n₁ ⊕ n₀ ≃ n` of the signs is the product of
-the translates of the vacua of the two factors: `ϱ(z) vac = ϱ(z₁) vac ⊠ ϱ(z₂) vac`. -/
-private theorem dataHeisenbergRep_adelicSplitEquiv_dataVacuum {n₁ : Type*} [Fintype n₁]
-    [DecidableEq n₁] {s₁ : n₁ → ℤˣ} {e : n₁ ⊕ n₀ ≃ n} (hs : s ∘ e = Sum.elim s₁ s₀)
-    (z₁ : (n₁ → InfiniteAdeleRing E) × (n₁ → 𝔸ᶠ[E]))
-    (z₂ : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
-    W.dataHeisenbergRep s (adelicSplitEquiv E e (z₁, z₂)) (W.dataVacuum s) =
-      W.boxProd hs (W.dataHeisenbergRep s₁ z₁ (W.dataVacuum s₁))
-        (W.dataHeisenbergRep s₀ z₂ (W.dataVacuum s₀)) := by
-  rw [boxProd_eq, ← W.splitOrthogonalSum_equiv hs, dataHeisenbergRep_eq, dataHeisenbergRep_eq,
-    dataHeisenbergRep_eq, dataVacuum_eq, dataVacuum_eq, dataVacuum_eq]
-  exact (W.splitOrthogonalSum hs).heisenbergRep_equiv_vacuum (μ := W.vacuumMeasure n)
-    (μ₁ := W.vacuumMeasure n₁) (μ₂ := W.vacuumMeasure n₀) z₁ z₂
 
 include h₄ h₇ hθ hθ₀ in
 /-- The zero term exists: for a finite `μ` and `θ₀` a theta functional of `V₀` for a
@@ -428,16 +415,15 @@ theorem exists_zeroTerm :
   have h := hT ((θ₀ : W.spaceOfData s₀ →L[ℂ] ℂ) ∘L W.dataHeisenbergRep s₀ y)
     (D.kMean W μ hθ ∘L W.dataHeisenbergRep s (D.coreVec y) ∘L ω g) (fun z ↦ ?_) (ω g⁻¹ f)
   · have hω : ω g (ω g⁻¹ f) = f := by
-      have := DFunLike.congr_fun (map_mul ω g g⁻¹) f
-      rw [mul_inv_cancel, map_one] at this
-      exact this.symm
+      rw [← mul_apply_eq_comp, map_mul_eq_one ω (mul_inv_cancel g), one_apply_eq_self]
     simpa only [ContinuousLinearMap.comp_apply, hω] using h
   obtain ⟨⟨z₁, z₂⟩, rfl⟩ := (adelicSplitEquiv E e).surjective z
   rw [← dataHeisenbergRep_eq, ← dataVacuum_eq]
   simp only [ContinuousLinearMap.comp_apply, K, ContinuousAddEquiv.symm_apply_apply, map_smul,
     smul_eq_mul]
-  rw [dataHeisenbergRep_adelicSplitEquiv_dataVacuum W hs, ← hg, ← dataWeilRep_dataHeisenbergRep,
-    ← boxProd_dataHeisenbergRep, HeisenbergDatum.Representation.zero_apply, hc]
+  rw [← W.boxProd_dataVacuum hs, ← W.boxProd_dataHeisenbergRep hs z₁ z₂, ← hg,
+    ← dataWeilRep_dataHeisenbergRep, ← boxProd_dataHeisenbergRep,
+    HeisenbergDatum.Representation.zero_apply, hc]
 
 include h₄ h₇ hθ hθ₀
 

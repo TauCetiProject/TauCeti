@@ -8,18 +8,20 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicVectors
+import TauCeti.Data.Matrix.Block.MulVec
 
 /-!
 # Adapted points on the core of an isotropic splitting
 
 Let `D` be an isotropic splitting of a framed hermitian space `V` of signs `s` over a framed
-hermitian space `V₀` of signs `s₀`, along `p`. An adapted point `g ∈ G(s)`, as given by
-`TauCeti.IsotropicSplitting.exists_isAdapted`, has, with its columns reordered along a bijection
-`e : (p ⊕ p) ⊕ n₀ ≃ n`, the matrix `(x⁻¹ l, x⁻¹ k, x⁻¹ ι x₀) · diag(X, 1)`: here `X` is a matrix
-block acting on the coordinates of `H_p` (for `exists_isAdapted`, the adelic frame of the
-hyperbolic space), and `1` is the identity on the core coordinates. This file records that such a
-`g` sends the embedded core vector `adelicSplitEquiv E e (0, w)` to the adelic vector `x⁻¹ ι x₀ w`
-of the core (`TauCeti.IsotropicSplitting.coreVec`).
+hermitian space `V₀` of signs `s₀`, along `p`. A point `g ∈ G(s)` adapted to `t ∈ GL_p(𝔸)`, as
+given by `TauCeti.IsotropicSplitting.exists_isAdapted`, has, with its columns reordered along a
+bijection `e : (p ⊕ p) ⊕ n₀ ≃ n`, the matrix `(x⁻¹ l, x⁻¹ k, x⁻¹ ι x₀) · diag(X, 1)`, where
+`X = diag((t⁻¹)*, t) · x_H` with `x_H` the adelic frame of the hyperbolic space `H_p` (so `X = x_H`
+at `t = 1`), and `1` is the identity on the core coordinates. This file records that every
+`g ∈ G(s)` whose reordered matrix has this form, for any matrix block `X` acting on the
+coordinates of `H_p`, sends the embedded core vector `adelicSplitEquiv E e (0, w)` to the adelic
+vector `x⁻¹ ι x₀ w` of the core (`TauCeti.IsotropicSplitting.coreVec`).
 
 ## Main results
 
@@ -46,19 +48,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
   {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
   (D : IsotropicSplitting V.gram V₀.gram p)
-
-omit [DecidableEq n] in
-/-- A matrix `G` whose columns, reordered by `e : q ⊕ n₀ ≃ n`, are `(A, B) · diag(X, 1)` sends the
-vector with coordinates `0` on `q` and `w` on `n₀`, read along `e`, to `B w`. -/
-private theorem mulVec_sumElim_zero_comp_symm {R q : Type*} [Semiring R] [Fintype q]
-    {A : Matrix n q R} {B : Matrix n n₀ R} {X : Matrix q q R} {G : Matrix n n R} {e : q ⊕ n₀ ≃ n}
-    (h : fromCols A B * fromBlocks X 0 0 1 = G.submatrix id e) (w : n₀ → R) :
-    G *ᵥ (Sum.elim 0 w ∘ e.symm) = B *ᵥ w := by
-  have h' := congrArg (· *ᵥ Sum.elim (0 : q → R) w) h
-  simp only [submatrix_mulVec_equiv, Function.comp_id, ← mulVec_mulVec, fromBlocks_mulVec,
-    fromCols_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr, mulVec_zero, Matrix.zero_mulVec,
-    Matrix.one_mulVec, add_zero, zero_add] at h'
-  exact h'.symm
 
 /-- Let `g ∈ G(s)` have, with columns reordered by `e : (p ⊕ p) ⊕ n₀ ≃ n`, the matrix
 `(x⁻¹ l, x⁻¹ k, x⁻¹ ι x₀) · diag(X, 1)`, where `X` is a matrix block acting on the coordinates of
