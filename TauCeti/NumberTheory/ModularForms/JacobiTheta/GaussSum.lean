@@ -8,7 +8,6 @@ module
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
-import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # The quadratic Gauss sum, from the Jacobi theta function
@@ -56,51 +55,6 @@ open Complex Filter Topology
 open scoped Real
 
 namespace TauCeti
-
-/-- Adding an integer multiple of `2πi` does not change `cexp`. -/
-private theorem cexp_add_int_mul_two_pi_I (x : ℂ) (k : ℤ) :
-    cexp (x + k * (2 * π * I)) = cexp x := by
-  rw [Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-
-/-- For `0 < im δ`, the series for `θ(2/N + δ)` converges to a finite sum over the residue
-classes of `n` modulo `N`. On the class of `r` the factor `e^{πi n² · 2/N}` is the constant
-`e^{2πi r²/N}`. The functional equation transforms the shifted theta series in `T = N²δ`. -/
-private theorem hasSum_jacobiTheta_two_div_add (N : ℕ) [NeZero N] {δ : ℂ} (hδ : 0 < δ.im) :
-    HasSum (fun n : ℤ ↦ jacobiTheta₂_term n 0 (2 / N + δ))
-      (1 / (-I * (N ^ 2 * δ)) ^ (1 / 2 : ℂ) *
-        ∑ r : Fin N, cexp (2 * π * I * (r : ℕ) ^ 2 / N) *
-          jacobiTheta₂ ((r : ℕ) / N) (-1 / (N ^ 2 * δ))) := by
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
-  have hδ0 : δ ≠ 0 := fun h ↦ by simp [h] at hδ
-  set T : ℂ := N ^ 2 * δ with hT
-  have hT0 : T ≠ 0 := mul_ne_zero (pow_ne_zero 2 hN) hδ0
-  have hτ : 0 < (2 / (N : ℂ) + δ).im := by
-    rw [add_im, ← ofReal_natCast, ← ofReal_ofNat, ← ofReal_div, ofReal_im, zero_add]
-    exact hδ
-  have hs := (summable_jacobiTheta₂_term_iff 0 _).2 hτ
-  rw [hs.hasSum_iff, hs.tsum_int_eq_sum_fin_tsum N, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  set a : ℂ := (r : ℕ) / N with ha
-  -- Each residue class is a shifted theta series in `T`, to which the functional equation applies.
-  have hterm (q : ℤ) : jacobiTheta₂_term (q * N + (r : ℕ)) 0 (2 / N + δ) =
-      cexp (2 * π * I * (r : ℕ) ^ 2 / N) * cexp (π * I * T * a ^ 2) *
-        jacobiTheta₂_term q (T * a) T := by
-    rw [jacobiTheta₂_term, jacobiTheta₂_term, ← Complex.exp_add, ← Complex.exp_add,
-      ← cexp_add_int_mul_two_pi_I _ (-(q ^ 2 * N + 2 * q * (r : ℕ)))]
-    congr 1
-    rw [hT, ha]
-    push_cast
-    field_simp
-    ring
-  rw [tsum_congr hterm, tsum_mul_left, ← jacobiTheta₂, jacobiTheta₂_functional_equation,
-    mul_div_cancel_left₀ _ hT0]
-  have hcancel : cexp (π * I * T * a ^ 2) * cexp (-π * I * (T * a) ^ 2 / T) = 1 := by
-    rw [← Complex.exp_add, ← Complex.exp_zero]
-    congr 1
-    field_simp
-    ring
-  linear_combination (1 / (-I * T) ^ (1 / 2 : ℂ) * cexp (2 * π * I * (r : ℕ) ^ 2 / N) *
-    jacobiTheta₂ a (-1 / T)) * hcancel
 
 /-- The principal square root of `w ^ 2` is `w` when `w` lies in the right half-plane. -/
 private theorem cpow_one_div_two_eq_of_sq {w z : ℂ} (h : w ^ 2 = z) (hw : 0 < w.re) :

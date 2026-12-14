@@ -10,8 +10,8 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import Mathlib.Algebra.BigOperators.Group.Finset.Interval
-import Mathlib.Logic.Equiv.Fin.Basic
-import Mathlib.Order.Filter.AtTopBot.Group
+import Mathlib.Algebra.Order.Interval.Set.SuccPred
+import Mathlib.Algebra.Order.Monoid.Canonical.Basic
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
@@ -55,6 +55,7 @@ over `ℕ` to ordinary ones.
 * `HasProd.prod_zmod_val_sub`, `HasSum.sum_zmod_val_sub`: the same on `ℤ`, with the blocks
   `r - N * y` indexed by the least nonnegative representatives `r` of the residues modulo `N`.
 * `TauCeti.hasProd_int_of_fin_mul_add`, `TauCeti.hasSum_int_of_fin_mul_add`,
+  `TauCeti.hasProd_int_of_zmod_mul_add`, `TauCeti.hasSum_int_of_zmod_mul_add`,
   `TauCeti.tprod_int_eq_prod_fin_tprod`, `TauCeti.tsum_int_eq_sum_fin_tsum`,
   `TauCeti.tprod_int_eq_prod_zmod_tprod`, `TauCeti.tsum_int_eq_sum_zmod_tsum`: reassemble and
   split an integer-indexed family into its residue classes modulo `M` (indexed by `Fin M` or
@@ -139,9 +140,7 @@ by `n + 1`. -/]
 theorem tprod_Ioi_eq_tprod_nat_add {α : Type*} [CommMonoid α] [TopologicalSpace α]
     (f : ℕ → α) (n : ℕ) : ∏' m : Set.Ioi n, f m = ∏' j, f (j + (n + 1)) := by
   have hrange : Set.range (fun j : ℕ ↦ j + (n + 1)) = Set.Ioi n := by
-    ext m
-    simp only [Set.mem_range, Set.mem_Ioi]
-    exact ⟨fun ⟨j, hj⟩ ↦ by omega, fun hm ↦ ⟨m - (n + 1), by omega⟩⟩
+    simpa [Set.Ici_add_one_eq_Ioi] using Set.range_add_eq_image_Ici (f := id) (k := n + 1)
   rw [← hrange, tprod_range f (add_left_injective (n + 1))]
 
 end TauCeti
@@ -218,6 +217,19 @@ theorem TauCeti.hasProd_int_of_fin_mul_add {E : Type*} [CommMonoid E] [Topologic
   ext ⟨q, r⟩
   simp
 
+/-- Reassemble a product over the integers from prescribed products on the residue classes
+`q ↦ q * M + r.val`, without assuming uniqueness of limits. -/
+@[to_additive hasSum_int_of_zmod_mul_add /-- Reassemble a sum over the integers from prescribed
+sums on the residue classes `q ↦ q * M + r.val`, without assuming uniqueness of limits. -/]
+theorem TauCeti.hasProd_int_of_zmod_mul_add {E : Type*} [CommMonoid E] [TopologicalSpace E]
+    [ContinuousMul E] {f : ℤ → E} {M : ℕ} [NeZero M] {g : ZMod M → E}
+    (hf : ∀ r : ZMod M, HasProd (fun q : ℤ ↦ f (q * M + r.val)) (g r)) :
+    HasProd f (∏ r : ZMod M, g r) := by
+  rw [← (ZMod.finEquiv M).toEquiv.prod_comp]
+  apply TauCeti.hasProd_int_of_fin_mul_add
+  intro r
+  simpa [ZMod.val_natCast_of_lt r.isLt] using hf (ZMod.finEquiv M r)
+
 /-- **A product over the integers splits into its residue classes modulo `M`**: if each residue
 class `q ↦ f (q * M + r)` is multipliable, then
 `∏' n, f n = ∏ r : Fin M, ∏' q, f (q * M + r)`. -/
@@ -237,12 +249,8 @@ splits into sums over `ZMod M`, sampled at `q * M + r.val`. -/]
 theorem TauCeti.tprod_int_eq_prod_zmod_tprod {E : Type*} [CommMonoid E] [TopologicalSpace E]
     [ContinuousMul E] [T2Space E] {f : ℤ → E} {M : ℕ} [NeZero M]
     (hf : ∀ r : ZMod M, Multipliable fun q : ℤ ↦ f (q * M + r.val)) :
-    ∏' n, f n = ∏ r : ZMod M, ∏' q : ℤ, f (q * M + r.val) := by
-  rw [TauCeti.tprod_int_eq_prod_fin_tprod (M := M) fun r ↦ by
-    simpa [ZMod.val_natCast_of_lt r.isLt] using hf (ZMod.finEquiv M r),
-    ← (ZMod.finEquiv M).toEquiv.prod_comp]
-  refine Finset.prod_congr rfl fun r _ ↦ ?_
-  simp [ZMod.val_natCast_of_lt r.isLt]
+    ∏' n, f n = ∏ r : ZMod M, ∏' q : ℤ, f (q * M + r.val) :=
+  (hasProd_int_of_zmod_mul_add fun r ↦ (hf r).hasProd).tprod_eq
 
 /-- **A product over the integers splits into its residue classes modulo `M`**: for a multipliable
 family in a complete uniform group, `∏' n, f n = ∏_{r < M} ∏' q, f (q * M + r)`. -/

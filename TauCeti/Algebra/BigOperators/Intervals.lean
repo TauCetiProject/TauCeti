@@ -230,9 +230,12 @@ product of `F (c - k)` over `k < a`. -/
 is the sum of `F (c - k)` over `k < a`. -/]
 theorem prod_Ioc_sub_eq_prod_range {M : Type*} [CommMonoid M] (F : ℤ → M) (c : ℤ) (a : ℕ) :
     ∏ j ∈ Ioc (c - a) c, F j = ∏ k ∈ range a, F (c - k) := by
-  symm
-  refine prod_nbij' (fun k ↦ c - k) (fun j ↦ (c - j).toNat) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl <;>
-    intro j hj <;> simp only [mem_range, mem_Ioc] at hj ⊢ <;> omega
+  rw [Int.Ioc_eq_finset_map, sub_sub_cancel, Int.toNat_natCast, prod_map, ← prod_range_reflect]
+  refine prod_congr rfl fun k hk ↦ ?_
+  rw [mem_range] at hk
+  simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply]
+  congr 1
+  omega
 
 /-- The sum of `f` over the window `m - H < n ≤ m` intersected with `s`, written as a sum over the
 `H` shifts `m - j`, `j < H`, of the zero extension of `f` off `s`. -/
@@ -307,9 +310,8 @@ product of `F (c + k + 1)` over `k < b`. -/
 is the sum of `F (c + k + 1)` over `k < b`. -/]
 theorem prod_Ioc_add_eq_prod_range {M : Type*} [CommMonoid M] (F : ℤ → M) (c : ℤ) (b : ℕ) :
     ∏ j ∈ Ioc c (c + b), F j = ∏ k ∈ range b, F (c + k + 1) := by
-  symm
-  refine prod_nbij' (fun k ↦ c + k + 1) (fun j ↦ (j - c - 1).toNat) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl <;>
-    intro j hj <;> simp only [mem_range, mem_Ioc] at hj ⊢ <;> omega
+  rw [Int.Ioc_eq_finset_map, add_sub_cancel_left, Int.toNat_natCast, prod_map]
+  simp [add_right_comm c 1]
 
 /-- Reindexing a centred integer interval: the sum of `F j` over `-n ≤ j ≤ n` is the sum of
 `F (k - n)` over `k < 2 n + 1`. -/

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Constructions
 public import Mathlib.GroupTheory.Coset.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.Units.Opposite
 import TauCeti.GroupTheory.Coset.Basic
 
 /-!
@@ -241,15 +243,9 @@ elements on the right needs to be continuous, with no continuity assumption on a
 theorem IsUnit.hasSum_mul_right_iff {ι R : Type*} [Semiring R] [TopologicalSpace R]
     [ContinuousConstSMul Rᵐᵒᵖ R] {L : SummationFilter ι} {f : ι → R} {a c : R} (hc : IsUnit c) :
     HasSum (fun i ↦ f i * c) (a * c) L ↔ HasSum f a L := by
-  obtain ⟨u, rfl⟩ := hc
-  have hcont (r : R) : Continuous (AddMonoidHom.mulRight r) := by
-    rw [AddMonoidHom.coe_mulRight, ← funext (op_smul_eq_mul r)]
-    exact continuous_const_smul (MulOpposite.op r)
-  have hinv : LeftInverse (AddMonoidHom.mulRight (↑u⁻¹ : R)) (AddMonoidHom.mulRight (u : R)) := by
-    intro x
-    simpa only [AddMonoidHom.mulRight_apply] using u.mul_inv_cancel_right x
-  have he := hinv.isEmbedding (hcont _) (hcont _)
-  simpa only [AddMonoidHom.coe_mulRight, Function.comp_def] using he.isInducing.hasSum_iff f a
+  simp only [HasSum, ← Finset.sum_mul]
+  simpa only [op_smul_eq_mul] using
+    hc.op.tendsto_const_smul_iff (f := fun s : Finset ι ↦ ∑ i ∈ s, f i) (a := a) (l := L.filter)
 
 /-- Inseparable points have the same neighbourhoods, so a family has `L`-product `a` if and only if
 it has `L`-product `b` whenever `a` and `b` are inseparable. -/
