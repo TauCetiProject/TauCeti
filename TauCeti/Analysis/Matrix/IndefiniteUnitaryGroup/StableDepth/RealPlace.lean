@@ -15,11 +15,12 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 # The depth of a frame vector at a complex place
 
 In the setting of `TauCeti.stableDepth`, take the Euclidean length `‖g⁻¹ y‖` at `g : GL ι 𝕜` and
-the close pairs `(u, v)` with `‖u‖² + ‖v‖² < 1`. Over a normed field with involution, if `e_b` is
-orthogonal to `e_c` for all `b ≤ a`, `c < a`, and `e_a` has a dual `ζ` (orthogonal to `e_b`,
-`b < a`, with `⟨e_a, ζ⟩ = 1`), then `𝔡_a(x, y)` is the disc
-`{c | ‖c‖² * realDepth J e a x (x * y) < 1}` (`TauCeti.stableProducts_euclideanClosePairs`), and
-over `ℂ` its inverse Lebesgue area is `realDepth / π` (`TauCeti.stableDepth_euclideanClosePairs`).
+the close pairs `(u, v)` with `‖u‖² + ‖v‖² < 1`. Here `Y^(l)` denotes the quotient of `ι → 𝕜` by
+the span of `e_b`, `b < l`. Over a normed field with involution, if `e_b` is orthogonal to `e_c`
+for all `b ≤ a`, `c < a`, and `e_a` has a dual `ζ` (orthogonal to `e_b`, `b < a`, with
+`⟨e_a, ζ⟩ = 1`), then `𝔡_a(x, y)` is the disc `{c | ‖c‖² * realDepth J e a x (x * y) < 1}`
+(`TauCeti.stableProducts_euclideanClosePairs`), and over `ℂ` its inverse Lebesgue area is
+`realDepth / π` (`TauCeti.stableDepth_euclideanClosePairs`).
 
 ## Provenance
 
@@ -62,7 +63,8 @@ noncomputable def inducedLength (e : ℕ → ι → 𝕜) (l : ℕ) (g : GL ι �
   ⨅ y' : {y' : ι → 𝕜 // y - y' ∈ Submodule.span 𝕜 (e '' Iio l)}, lengthAt g y'
 
 /-- The **real depth** of `e_a` at `g` and `g'`: the infimum, over the duals `ζ` of `e_a`, of
-`|ζ|_g² + |ζ|_{g'}²` for the induced lengths on `Y^(a)`. -/
+`|ζ|_g² + |ζ|_{g'}²` for the induced lengths on `Y^(a)`. If `e_a` has no dual, the infimum is over
+an empty type and `realDepth` is `0` by convention. -/
 noncomputable def realDepth [Star 𝕜] (J : Matrix ι ι 𝕜) (e : ℕ → ι → 𝕜) (a : ℕ)
     (g g' : GL ι 𝕜) : ℝ :=
   ⨅ ζ : {ζ : ι → 𝕜 // (∀ b < a, star (e b) ⬝ᵥ J *ᵥ ζ = 0) ∧ star (e a) ⬝ᵥ J *ᵥ ζ = 1},
@@ -87,8 +89,7 @@ theorem lengthAt_nonneg : 0 ≤ lengthAt g y := norm_nonneg _
 
 @[simp] theorem lengthAt_smul [NormMulClass 𝕜] (c : 𝕜) :
     lengthAt g (c • y) = ‖c‖ * lengthAt g y := by
-  simp only [lengthAt, mulVec_smul, PiLp.norm_eq_of_L2, Pi.smul_apply, smul_eq_mul,
-    norm_mul, mul_pow, ← Finset.mul_sum, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
+  simp [lengthAt, mulVec_smul, norm_smul]
 
 theorem inducedLength_nonneg : 0 ≤ inducedLength e l g y :=
   Real.iInf_nonneg fun _ ↦ lengthAt_nonneg
@@ -118,8 +119,9 @@ theorem inducedLength_sq_lt_iff :
     ciInf_lt_iff ⟨0, forall_mem_range.2 fun _ ↦ lengthAt_nonneg⟩]
   simp [Real.lt_sqrt lengthAt_nonneg]
 
-/-- The real depth of `e_a` at `g` and `g'` is below `t` iff there are a dual `ζ` of `e_a` and a
-lift `ζ'` of its class in `Y^(a)` with `|ζ|_g² + |ζ'|_{g'}² < t`. -/
+/-- If `e_b` is orthogonal to `e_c` for all `b ≤ a`, `c < a`, and `e_a` has a dual, then the real
+depth of `e_a` at `g` and `g'` is below `t` iff there are a dual `ζ` of `e_a` and a lift `ζ'` of
+its class in `Y^(a)` with `|ζ|_g² + |ζ'|_{g'}² < t`. -/
 theorem realDepth_lt_iff [Star 𝕜]
     (hiso : ∀ b ≤ a, ∀ c < a, star (e b) ⬝ᵥ J *ᵥ e c = 0)
     (hdual : ∃ ζ, (∀ b < a, star (e b) ⬝ᵥ J *ᵥ ζ = 0) ∧ star (e a) ⬝ᵥ J *ᵥ ζ = 1) :
@@ -189,8 +191,9 @@ theorem stableProducts_euclideanClosePairs {ι 𝕜 : Type*} [Fintype ι] [Decid
       by simpa only [smul_sub] using Submodule.smul_mem _ c h_congr, ?_⟩
     rwa [lengthAt_smul, lengthAt_smul, mul_pow, mul_pow, ← mul_add, ← lt_div_iff₀' hc_pos]
 
-/-- At `ℂ`, `stableDepth` for the Euclidean close pairs and Lebesgue measure is the real depth of
-`e_a` at `x` and `x * y`, divided by `π`. -/
+/-- If `e_b` is orthogonal to `e_c` for all `b ≤ a`, `c < a`, and `e_a` has a dual, then at `ℂ`,
+`stableDepth` for the Euclidean close pairs and Lebesgue measure is the real depth of `e_a` at `x`
+and `x * y`, divided by `π`. -/
 theorem stableDepth_euclideanClosePairs {ι : Type*} [Fintype ι] [DecidableEq ι]
     {J : Matrix ι ι ℂ} {e : ℕ → ι → ℂ} {a : ℕ}
     (hiso : ∀ b ≤ a, ∀ c < a, star (e b) ⬝ᵥ J *ᵥ e c = 0)
@@ -207,8 +210,9 @@ theorem stableDepth_euclideanClosePairs {ι : Type*} [Fintype ι] [DecidableEq �
     rw [mem_ball_zero_iff, Real.lt_sqrt (norm_nonneg c), lt_div_iff₀ h_pos, mem_ofPred_eq]
   have h_area : volume (ball (0 : ℂ) √(1 / d)) = ENNReal.ofReal (Real.pi / d) := by
     rw [Complex.volume_ball, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _),
-      Real.sq_sqrt (by positivity), ← ENNReal.ofReal_coe_nnreal, NNReal.coe_real_pi,
-      ← ENNReal.ofReal_mul (by positivity), one_div_mul_eq_div]
+      Real.sq_sqrt (by positivity)]
+    rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity)]
+    simp [div_eq_inv_mul, mul_comm]
   rw [h_ball, h_area, ← ENNReal.ofReal_inv_of_pos (by positivity), inv_div]
 
 end TauCeti
