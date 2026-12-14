@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.Multiplier.Periodic
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Basic
 public import TauCeti.Analysis.Fourier.PartialSum
 
@@ -34,6 +33,30 @@ open MeasureTheory AddCircle Filter
 open Int (periodicHilbertSymbol)
 open Finset (periodicHilbertSum)
 open scoped ENNReal NNReal Topology
+
+namespace ContinuousLinearMap
+
+variable {T : ℝ} [Fact (0 < T)] {E : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- The norm of a periodic Hilbert realization is characterized by finite trigonometric
+polynomial tests, with the same constant. -/
+theorem norm_le_iff_periodicHilbertSum
+    (H : Lp E p (haarAddCircle (T := T)) →L[ℂ] Lp E p (haarAddCircle (T := T)))
+    (hp : p ≠ ∞)
+    (hH : ∀ f n, AddCircle.fourierCoeff (H f) n =
+      periodicHilbertSymbol n • AddCircle.fourierCoeff f n) (C : ℝ≥0) :
+    ‖H‖ ≤ C ↔ ∀ (s : Finset ℤ) (c : ℤ → E),
+      eLpNorm (periodicHilbertSum (T := T) s c) p haarAddCircle ≤
+        C * eLpNorm (fun t : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n t • c n)
+          p haarAddCircle := by
+  simpa only [Finset.periodicHilbertSum_def, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousLinearMap.id_apply] using
+    H.norm_le_iff_periodicMultiplier hp
+      (m := fun n ↦ periodicHilbertSymbol n • ContinuousLinearMap.id ℂ E) hH C
+
+end ContinuousLinearMap
 
 namespace TauCeti
 
@@ -72,12 +95,7 @@ theorem exists_periodicHilbertTransform_iff_bound (hp : p ≠ ∞) :
           p haarAddCircle := by
   constructor
   · rintro ⟨H, hH⟩
-    refine ⟨‖H‖₊, ?_⟩
-    simpa only [Finset.periodicHilbertSum_def, FunLike.coe_smul, Pi.smul_apply,
-      ContinuousLinearMap.id_apply] using
-        (H.norm_le_iff_periodicMultiplier hp
-          (m := fun n ↦ periodicHilbertSymbol n • ContinuousLinearMap.id ℂ E) hH ‖H‖₊).mp
-            le_rfl
+    exact ⟨‖H‖₊, (H.norm_le_iff_periodicHilbertSum hp hH ‖H‖₊).mp le_rfl⟩
   · rintro ⟨C, hC⟩
     obtain ⟨H, _, hH, _⟩ := exists_periodicHilbertTransform_of_bound hp C hC
     exact ⟨H, hH⟩
@@ -90,26 +108,11 @@ theorem norm_fourierPartialSumCLM_le_of_periodicHilbert
     (hH : ∀ f n, AddCircle.fourierCoeff (H f) n =
       periodicHilbertSymbol n • AddCircle.fourierCoeff f n) (N : ℕ) :
     ‖fourierPartialSumCLM (T := T) (E := E) p N‖ ≤ ‖H‖ + 1 := by
-  let m : ℤ → E →L[ℂ] E := fun n ↦
-    (if -(N : ℤ) ≤ n ∧ n ≤ N then (1 : ℂ) else 0) • ContinuousLinearMap.id ℂ E
-  have hm (n : ℤ) (x : E) : m n x = if -(N : ℤ) ≤ n ∧ n ≤ N then x else 0 := by
-    by_cases hn : -(N : ℤ) ≤ n ∧ n ≤ N <;> simp [m, hn]
-  have hS (f : Lp E p (haarAddCircle (T := T))) (n : ℤ) :
-      AddCircle.fourierCoeff (fourierPartialSumCLM p N f) n = m n (AddCircle.fourierCoeff f n) := by
-    simp only [fourierCoeff_fourierPartialSumCLM, hm]
-  have hb := (fourierPartialSumCLM (T := T) (E := E) p N).norm_le_iff_periodicMultiplier
-    hp hS (‖H‖₊ + 1)
-  apply hb.mpr
+  apply (norm_fourierPartialSumCLM_le_iff_eLpNorm hp N (‖H‖₊ + 1)).mpr
   intro s c
-  have hpoly := (H.norm_le_iff_periodicMultiplier hp
-    (m := fun n ↦ periodicHilbertSymbol n • ContinuousLinearMap.id ℂ E) hH ‖H‖₊).mp
-      le_rfl
-  have h := eLpNorm_sum_filter_fourier_smul_le_of_periodicHilbertSum_bound
-    (Fact.out : 1 ≤ p) (fun s c ↦ by
-      simpa only [Finset.periodicHilbertSum_def, FunLike.coe_smul, Pi.smul_apply,
-        ContinuousLinearMap.id_apply] using hpoly s c) N s c
-  simpa only [hm, Finset.sum_filter, smul_ite, smul_zero,
-    ENNReal.coe_add, ENNReal.coe_one] using h
+  simpa only [ENNReal.coe_add, ENNReal.coe_one] using
+    eLpNorm_sum_filter_fourier_smul_le_of_periodicHilbertSum_bound (Fact.out : 1 ≤ p)
+      ((H.norm_le_iff_periodicHilbertSum hp hH ‖H‖₊).mp le_rfl) N s c
 
 /-- A common partial-sum bound `C` yields a periodic Hilbert transform of norm at most
 `2 * (C + 1)`. The realization is characterized on every Fourier coefficient. -/
@@ -118,23 +121,7 @@ theorem exists_periodicHilbertTransform_of_partialSum_bound (hp : p ≠ ∞) (C 
     ∃ H : Lp E p (haarAddCircle (T := T)) →L[ℂ] Lp E p (haarAddCircle (T := T)),
       ‖H‖ ≤ 2 * (C + 1) ∧ ∀ f n, AddCircle.fourierCoeff (H f) n =
         periodicHilbertSymbol n • AddCircle.fourierCoeff f n := by
-  have hpoly (N : ℕ) (s : Finset ℤ) (c : ℤ → E) :
-      eLpNorm (fun t : AddCircle T ↦
-        ∑ n ∈ s.filter (fun n ↦ -(N : ℤ) ≤ n ∧ n ≤ N), AddCircle.fourier n t • c n)
-          p haarAddCircle ≤
-        C * eLpNorm (fun t : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n t • c n)
-          p haarAddCircle := by
-    let m : ℤ → E →L[ℂ] E := fun n ↦
-      (if -(N : ℤ) ≤ n ∧ n ≤ N then (1 : ℂ) else 0) • ContinuousLinearMap.id ℂ E
-    have hm (n : ℤ) (x : E) : m n x = if -(N : ℤ) ≤ n ∧ n ≤ N then x else 0 := by
-      by_cases hn : -(N : ℤ) ≤ n ∧ n ≤ N <;> simp [m, hn]
-    have hS (f : Lp E p (haarAddCircle (T := T))) (n : ℤ) :
-        AddCircle.fourierCoeff (fourierPartialSumCLM p N f) n =
-          m n (AddCircle.fourierCoeff f n) := by
-      simp only [fourierCoeff_fourierPartialSumCLM, hm]
-    have hb := ((fourierPartialSumCLM (T := T) (E := E) p N).norm_le_iff_periodicMultiplier
-      hp hS C).mp (hC N) s c
-    simpa only [hm, Finset.sum_filter, smul_ite, smul_zero] using hb
+  have hpoly := fun N ↦ (norm_fourierPartialSumCLM_le_iff_eLpNorm hp N C).mp (hC N)
   obtain ⟨H, hnorm, hH, _⟩ := exists_periodicHilbertTransform_of_bound hp (2 * (C + 1))
     (fun s c ↦ by
       simpa only [ENNReal.coe_mul, ENNReal.coe_add, ENNReal.coe_one, ENNReal.coe_ofNat] using

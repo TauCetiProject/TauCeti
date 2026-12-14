@@ -78,24 +78,11 @@ theorem periodicMultiplier_polynomial_bound_iff (m : ℤ → E →L[ℂ] F) (C :
   intro s
   apply forall_congr'
   intro c
-  have hin : (∑ n ∈ s, fourierModeLp (T := T) p n (c n) :
-      Lp E p haarAddCircle) =ᵐ[haarAddCircle]
-        fun t ↦ ∑ n ∈ s, AddCircle.fourier n t • c n := by
-    filter_upwards [Lp.coeFn_finsetSum s (fun n ↦ fourierModeLp (T := T) p n (c n)),
-      ae_all_iff.mpr (fun n ↦ coeFn_fourierModeLp (T := T) (p := p) n (c n))]
-      with t ht hm
-    simpa only [Finset.sum_apply, hm] using ht
-  have hout : (∑ n ∈ s, fourierModeLp (T := T) p n (m n (c n)) :
-      Lp F p haarAddCircle) =ᵐ[haarAddCircle]
-        fun t ↦ ∑ n ∈ s, AddCircle.fourier n t • m n (c n) := by
-    filter_upwards [Lp.coeFn_finsetSum s (fun n ↦ fourierModeLp (T := T) p n (m n (c n))),
-      ae_all_iff.mpr (fun n ↦ coeFn_fourierModeLp (T := T) (p := p) n (m n (c n)))]
-      with t ht hm
-    simpa only [Finset.sum_apply, hm] using ht
-  rw [← eLpNorm_congr_ae hin, ← eLpNorm_congr_ae hout, ← Lp.eNorm_def, ← Lp.eNorm_def,
-    ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul C.coe_nonneg]
-  exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg C.coe_nonneg (norm_nonneg _))).symm
+  rw [← eLpNorm_congr_ae (coeFn_sum_fourierModeLp (p := p) s c),
+    ← eLpNorm_congr_ae (coeFn_sum_fourierModeLp (p := p) s (fun n ↦ m n (c n))),
+    ← Lp.eNorm_def, ← Lp.eNorm_def]
+  simp only [eNorm_eq_nnNorm]
+  norm_cast
 
 /-- A uniform finite Fourier polynomial bound gives a unique periodic multiplier on all
 of Bochner `Lᵖ`, without increasing the constant. The conclusion specifies every Fourier
