@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.ExtendScalars
+public import TauCeti.RingTheory.GradedAlgebra.PositivePart
 public import TauCeti.RingTheory.GradedAlgebra.Trivial
 import TauCeti.Algebra.Category.GradedModuleCat.Reduction
 import TauCeti.Algebra.Category.GradedModuleCat.Projective
@@ -66,10 +67,10 @@ private theorem sub_one_tmul_liftBaseChange_mem_positive
     (ε : A →ₐ[k] k) (q : M →ₗ[k] Q) (σ : Q →ₗ[k] M)
     (hqσ : q.comp σ = LinearMap.id)
     (hqa : ∀ a x, q (a • x) = ε a • q x)
-    (hε : ∀ a, a - algebraMap k A (ε a) ∈ ⨆ (i : ℤ) (_ : 0 < i), 𝒜 i)
+    (hε : ∀ a, a - algebraMap k A (ε a) ∈ positivePart 𝒜)
     (z : A ⊗[k] Q) :
     z - 1 ⊗ₜ[k] q (σ.liftBaseChange A z) ∈
-      (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k (A ⊗[k] Q)) := by
+      positivePart 𝒜 • (⊤ : Submodule k (A ⊗[k] Q)) := by
   have hqs (x : Q) : q (σ x) = x := LinearMap.congr_fun hqσ x
   induction z using TensorProduct.inductionOn with
   | tmul a x =>
@@ -121,19 +122,15 @@ theorem bijective_liftBaseChange_of_fiber [Module.Projective A M]
     (ε : A →ₐ[k] k) (q : M →ₗ[k] Q) (σ : Q →ₗ[k] M)
     (hσ : LinearMap.IsHomogeneous σ H.piece G.piece 0)
     (hqσ : q.comp σ = LinearMap.id)
-    (hqker : LinearMap.ker q =
-      (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M))
-    (hε : ∀ a, a - algebraMap k A (ε a) ∈ ⨆ (i : ℤ) (_ : 0 < i), 𝒜 i)
+    (hqker : LinearMap.ker q = positivePart 𝒜 • (⊤ : Submodule k M))
+    (hε : ∀ a, a - algebraMap k A (ε a) ∈ positivePart 𝒜)
     (bM : ℤ) (hM : ∀ p < bM, G.piece p = ⊥) :
     Function.Bijective (σ.liftBaseChange A) := by
   have hqs (x : Q) : q (σ x) = x := LinearMap.congr_fun hqσ x
   have hqa (a : A) (x : M) : q (a • x) = ε a • q x :=
-    q.map_smul_of_smul_top_le_ker (positivePart 𝒜)
-      (by simpa only [positivePart_def] using hqker.ge)
-      (by simpa only [positivePart_def] using hε a) x
+    q.map_smul_of_smul_top_le_ker (positivePart 𝒜) hqker.ge (hε a) x
   have h𝒜 : ∀ p < 0, 𝒜 p = ⊥ :=
-    eq_bot_of_neg_of_forall_exists_sub_algebraMap_mem_positivePart fun a =>
-      ⟨ε a, by simpa only [positivePart_def] using hε a⟩
+    eq_bot_of_neg_of_forall_exists_sub_algebraMap_mem_positivePart fun a => ⟨ε a, hε a⟩
   let f := fiberComparison 𝒜 G H σ hσ
   have hQ : ∀ p < bM, H.piece p = ⊥ := by
     intro p hp
@@ -144,6 +141,8 @@ theorem bijective_liftBaseChange_of_fiber [Module.Projective A M]
     rw [← hqs x, hσx0, map_zero]
   have hX := extendScalarsObj_piece_eq_bot_of_lt
     (algebraMap_mem_of_mem_trivialGrading 𝒜) (ofInternalGrading H) h𝒜 hQ
+  -- `positiveReduction` quotients by the positive-degree action written as an explicit supremum.
+  rw [positivePart_def] at hqker
   have hf : Function.Bijective (positiveReduction f) := by
     have hfh : f.hom = σ.liftBaseChange A := fiberComparison_hom 𝒜 G H σ hσ
     constructor
@@ -155,7 +154,7 @@ theorem bijective_liftBaseChange_of_fiber [Module.Projective A M]
         exact (Submodule.Quotient.mk_eq_zero _).mp hz
       have hz0 : q (σ.liftBaseChange A z) = 0 := LinearMap.mem_ker.mp hz'
       apply (Submodule.Quotient.mk_eq_zero _).mpr
-      simpa only [hz0, TensorProduct.tmul_zero, sub_zero] using
+      simpa only [hz0, TensorProduct.tmul_zero, sub_zero, positivePart_def] using
         sub_one_tmul_liftBaseChange_mem_positive 𝒜 ε q σ hqσ hqa hε z
     · intro y
       obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ y
@@ -178,18 +177,16 @@ theorem exists_tensorProduct_equiv_of_fiber
     (ε : A →ₐ[k] k) (q : M →ₗ[k] Q)
     (hq : LinearMap.IsHomogeneous q G.piece H.piece 0)
     (hsurj : Function.Surjective q)
-    (hqker : LinearMap.ker q =
-      (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M))
-    (hε : ∀ a, a - algebraMap k A (ε a) ∈ ⨆ (i : ℤ) (_ : 0 < i), 𝒜 i)
+    (hqker : LinearMap.ker q = positivePart 𝒜 • (⊤ : Submodule k M))
+    (hε : ∀ a, a - algebraMap k A (ε a) ∈ positivePart 𝒜)
     (bM : ℤ) (hM : ∀ p < bM, G.piece p = ⊥) :
     ∃ e : A ⊗[k] Q ≃ₗ[A] M,
       LinearMap.IsHomogeneous e.toLinearMap
         (extendScalarsObj (algebraMap_mem_of_mem_trivialGrading 𝒜)
           (ofInternalGrading H)).grading.piece G.piece 0 ∧
       ∀ x, q (e (1 ⊗ₜ[k] x)) = x := by
-  let : Module.Projective k Q :=
-    projective_of_ker_eq_positivePart_smul_top 𝒜 ε q hsurj
-      (by simpa only [positivePart_def] using hqker) (by simpa only [positivePart_def] using hε)
+  have : Module.Projective k Q :=
+    projective_of_ker_eq_positivePart_smul_top 𝒜 ε q hsurj hqker hε
   obtain ⟨σ, hqσ, hσ⟩ := hq.exists_rightInverse hsurj
   rw [neg_zero] at hσ
   let e := LinearEquiv.ofBijective (σ.liftBaseChange A)

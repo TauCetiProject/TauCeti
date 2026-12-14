@@ -264,9 +264,8 @@ theorem eq_bot_of_neg_of_forall_exists_sub_algebraMap_mem_positivePart
   have hz : GradedAlgebra.proj 𝒜 p (a - algebraMap R A c) = 0 := by
     rw [GradedAlgebra.proj_apply]
     exact mem_positivePart_iff.mp hc p hp.le
-  rwa [map_sub, GradedAlgebra.proj_apply, GradedAlgebra.proj_apply,
-    DirectSum.decompose_of_mem_same 𝒜 ha,
-    DirectSum.decompose_of_mem_ne 𝒜 (SetLike.algebraMap_mem_graded 𝒜 c) hp.ne', sub_zero] at hz
+  simpa only [map_sub, GradedAlgebra.proj_apply, DirectSum.decompose_of_mem_same 𝒜 ha, sub_zero,
+    DirectSum.decompose_of_mem_ne 𝒜 (SetLike.algebraMap_mem_graded 𝒜 c) hp.ne'] using hz
 
 /-- **Over a connected grading every element is a scalar modulo `A⁺`**: if `A` vanishes in
 negative degrees and its degree-zero piece is `R · 1`, then `a - c · 1` lies in the positive part
