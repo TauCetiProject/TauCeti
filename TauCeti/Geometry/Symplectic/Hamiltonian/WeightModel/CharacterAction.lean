@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Twist
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import Mathlib.Geometry.Manifold.Instances.Sphere
 import TauCeti.Geometry.Lie.AutomaticSmoothness
+import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Twist
 
 /-!
@@ -20,7 +21,7 @@ Let `G` be a commutative Lie group with Lie algebra `𝔤`, and let `χ_k : G �
 continuous characters with real weights `α_k ∈ 𝔤*`, `χ_k (exp ξ) = e^{i α_k(ξ)}`. Then `G` acts on
 `ℂ^ι = EuclideanSpace ℝ ι × EuclideanSpace ℝ ι` by multiplying the coordinate `z_k = q_k + i p_k`
 by `χ_k(g)` (`TauCeti.characterRotationAction`), that is by the rotation
-`weightRotation (arg ∘ χ g)`. This file makes this the Hamiltonian space it is:
+`weightRotation (arg ∘ χ g)`. This file makes it a Hamiltonian `G`-space:
 
 * **A smooth linear action.** The rotations by unit complex numbers compose by multiplication
   (`TauCeti.weightRotation_arg_mul`), so this is a linear action of `G`
@@ -30,9 +31,11 @@ by `χ_k(g)` (`TauCeti.characterRotationAction`), that is by the rotation
   (`TauCeti.mulInvariantExp_smul_eq_weightRotation`), so the fundamental vector field of `ξ` is
   the infinitesimal rotation `weightGenerator (α ξ)`
   (`TauCeti.fundamentalLinearMap_eq_weightGenerator`).
-* **The moment map.** The action preserves the standard symplectic form, so it is a Hamiltonian
-  torus action whose moment map is the quadratic moment map of a linear symplectic action
-  (`TauCeti.SymplecticForm.hamiltonianTorusData_linearActionMomentMap`). That moment map is the
+* **The moment map.** The action is by rotations, which preserve the standard symplectic form, so
+  it is a Hamiltonian torus action whose moment map is the quadratic moment map of a linear
+  symplectic action (`TauCeti.hamiltonianTorusData_linearActionMomentMap_of_smul_eq_weightRotation`,
+  an instance of `TauCeti.SymplecticForm.hamiltonianTorusData_linearActionMomentMap`). That moment
+  map is the
   moment map of the weight model, `μ(q, p) = -½ Σ_k (q_k² + p_k²) α_k` (`TauCeti.weightMomentMap`)
   (`TauCeti.linearActionMomentMap_apply_eq_weightMomentMap_apply`,
   `TauCeti.toContinuousLinearMap_linearActionMomentMap`).
@@ -48,12 +51,13 @@ near its orbits: near a fixed point, in the weight normal form
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`), `G` acts by exactly such rotations,
 and near an orbit over the relative interior of a face of the moment polytope the model is the
 invariant set where the coordinates of the facets not containing that face do not vanish. Since
-this space is itself a manifold with a Hamiltonian action of `G`, it can be compared with a
-symplectic toric manifold near an orbit through
+this space is itself a manifold with a Hamiltonian action of `G`, whose equivariant moment map is
+part of the Hamiltonian torus data above, the orbit comparison theorem
 `exists_partialDiffeomorph_apply_eq_of_symplecticSlice`, in the namespace
-`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`, and two local isomorphisms of toric manifolds over
-a face then differ by one of the automorphisms classified here, as in the uniqueness half of
-Delzant's classification.
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`, applies to it and a symplectic toric manifold once
+their stabilizers and symplectic slice representations match. Two local isomorphisms of toric
+manifolds over a face then differ by one of the automorphisms classified here, as in the
+uniqueness half of Delzant's classification.
 
 ## Main definitions
 
@@ -61,13 +65,14 @@ Delzant's classification.
 
 ## Main results
 
-* `TauCeti.weightRotation_arg_mul`: rotations by unit complex numbers compose by multiplication.
 * `TauCeti.contMDiffSMul_characterRotationAction`: the action through characters is smooth.
 * `TauCeti.mulInvariantExp_smul_eq_weightRotation`: `exp ξ` acts by the rotation by `α(ξ)`.
 * `TauCeti.fundamentalLinearMap_eq_weightGenerator`: the fundamental vector fields are the
   infinitesimal rotations by the weights.
 * `TauCeti.linearActionMomentMap_apply_eq_weightMomentMap_apply`: its moment map is the moment map
   `weightMomentMap α` of the weight model.
+* `TauCeti.hamiltonianTorusData_linearActionMomentMap_of_smul_eq_weightRotation`: for commutative
+  `G`, it is a Hamiltonian torus action with this moment map.
 * `TauCeti.exists_hasFDerivAt_eq_momentTwist_linearActionMomentMap`: its automorphisms over open
   sets of `𝔤*` are, near every point, moment twists by gradients.
 
@@ -92,33 +97,6 @@ namespace TauCeti
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {ι : Type*} [Fintype ι]
-
-/-! ### Rotations by unit complex numbers -/
-
-section Circle
-
-/-- The rotation by the arguments of unit complex numbers `u_k` multiplies the coordinate
-`z_k = q_k + i p_k` by `u_k`: in real coordinates it sends `(q, p)` to
-`(Re u_k q_k - Im u_k p_k, Im u_k q_k + Re u_k p_k)_k`. -/
-theorem weightRotation_arg_apply (u : ι → Circle) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    weightRotation (fun k ↦ arg (u k : ℂ)) x =
-      (WithLp.toLp 2 fun k ↦ (u k : ℂ).re * x.1 k - (u k : ℂ).im * x.2 k,
-        WithLp.toLp 2 fun k ↦ (u k : ℂ).im * x.1 k + (u k : ℂ).re * x.2 k) := by
-  ext k <;> simp [Complex.cos_arg (u k).coe_ne_zero, Complex.sin_arg]
-
-/-- **Rotations by unit complex numbers compose by multiplication**: multiplying the coordinates by
-`u_k v_k` is multiplying them by `v_k`, then by `u_k`. -/
-theorem weightRotation_arg_mul (u v : ι → Circle) :
-    weightRotation (fun k ↦ arg ((u k * v k : Circle) : ℂ)) =
-      (weightRotation fun k ↦ arg (u k : ℂ)).comp (weightRotation fun k ↦ arg (v k : ℂ)) := by
-  have h := weightRotation_arg_apply (u * v)
-  simp only [Pi.mul_apply] at h
-  ext x k <;>
-  · simp only [ContinuousLinearMap.comp_apply, h, weightRotation_arg_apply]
-    simp only [Circle.coe_mul, mul_re, mul_im]
-    ring
-
-end Circle
 
 /-! ### The action of a group through characters -/
 
@@ -215,7 +193,7 @@ section Exponential
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G]
-  [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless]
+  [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless]
   [MulAction G (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)] {F : Type*} [FunLike F G Circle]
   {χ : ι → F} {α : ι → StrongDual ℝ E}
 
@@ -239,7 +217,7 @@ section Hamiltonian
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G]
-  [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless]
+  [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless]
   [DistribMulAction G (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
   [SMulCommClass G ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
   [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ G
@@ -254,18 +232,10 @@ theorem fundamentalLinearMap_eq_weightGenerator
     (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
     (ξ : GroupLieAlgebra I G) (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
     fundamentalLinearMap I G _ ξ z = weightGenerator (fun k ↦ α k ξ) z := by
-  -- Along `t ↦ exp (t ξ) • z`, the point is rotated by the angles `t α_k(ξ)`.
-  have hcurve : HasDerivAt (fun t : ℝ ↦ id (mulInvariantExp (I := I) (t • ξ) • z))
-      (weightGenerator (fun k ↦ α k ξ) z) 0 := by
-    have h := hasDerivAt_weightRotation_smul (fun k ↦ α k ξ) z 0
-    rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply] at h
-    refine h.congr_of_eventuallyEq (.of_forall fun t ↦ ?_)
-    dsimp only [id_eq]
-    rw [mulInvariantExp_smul_eq_weightRotation hχ hα,
-      show (fun k ↦ α k (t • ξ)) = t • fun k ↦ α k ξ from funext fun k ↦ (α k).map_smul t ξ]
-  have h := mfderiv_fundamentalVectorField_eq_of_hasDerivAt
-    (I' := 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) mdifferentiableAt_id hcurve
-  rw [mfderiv_id, ContinuousLinearMap.id_apply] at h
+  have h := mfderiv_fundamentalVectorField_eq_weightGenerator
+    (I' := 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) (f := id) mdifferentiableAt_id hα
+    (fun g ↦ hχ g z) ξ
+  rw [mfderiv_id, ContinuousLinearMap.id_apply, id_eq] at h
   rw [fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply, h]
 
 /-- **The moment map of the action through characters is the moment map of the weight model.** The
@@ -308,6 +278,19 @@ theorem toContinuousLinearMap_linearActionMomentMap
     (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E)
       (SymplecticForm.linearActionMomentMap I G stdSymplecticForm z) = weightMomentMap α z :=
   ContinuousLinearMap.ext (linearActionMomentMap_apply_eq_weightMomentMap_apply hχ hα z)
+
+omit [T2Space G] [I.Boundaryless] in
+/-- **The action through characters is a Hamiltonian torus action.** If a commutative Lie group
+`G` acts on `ℂ^ι` through characters, then it preserves the standard symplectic form, since it acts
+by rotations, and its quadratic moment map, which is `weightMomentMap α`, is the moment map of
+Hamiltonian torus data for the standard form. -/
+theorem hamiltonianTorusData_linearActionMomentMap_of_smul_eq_weightRotation
+    (hχ : ∀ (g : G) z, g • z = weightRotation (fun k ↦ arg (χ k g : ℂ)) z) :
+    stdSymplecticForm.constSmooth.HamiltonianTorusData
+      (SymplecticForm.linearActionMomentMap I G
+        (stdSymplecticForm : SymplecticForm (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι))) := by
+  refine SymplecticForm.hamiltonianTorusData_linearActionMomentMap _ fun g u w ↦ ?_
+  rw [hχ, hχ, stdSymplecticForm_weightRotation]
 
 variable {U : Set (StrongDual ℝ E)}
   {Φ : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
