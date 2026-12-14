@@ -222,21 +222,6 @@ theorem indexSpectralSequenceFunctor_obj_page_d (i : ι) (r : ℤ) (hr : 3 ≤ r
   SpectralSequence.reindex_page_d_eq 0 (Equiv.refl _) (fun _ _ _ ↦ by simp) (by lia) _ r r hr
     (by lia) a b a b rfl rfl
 
-/-- **The maps of `indexSpectralSequenceFunctor` are those of the continuation cocycles**: on the
-terms of the pages, identified with those of the index spectral sequences by
-`indexSpectralSequenceFunctorObjPageXIso`, the map of `i ≤ j` is the morphism of index spectral
-sequences of `ν`. -/
-@[reassoc]
-theorem indexSpectralSequenceFunctor_map_hom_f {i j : ι} (g : i ⟶ j) (r : ℤ) (hr : 3 ≤ r)
-    (pq : ℤ × ℤ) :
-    (((S.indexSpectralSequenceFunctor hM h𝒜).map g).hom r).f pq ≫
-        (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 j r hr pq).hom =
-      (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).hom ≫
-        (((S.ν (leOfHom g)).indexSpectralSequenceMap hM fun _ _ ↦
-          (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜).hom r).f pq :=
-  SpectralSequence.reindexMap_hom_f_comp_reindexPageXIso_hom 0 (Equiv.refl _)
-    (fun _ _ _ ↦ by simp) (by lia) _ r r hr (by lia) pq pq rfl
-
 /-- **The identifications `indexSpectralSequenceFunctorObjPageXIso` are natural in continuation
 cocycles between stages of two systems**: for a continuation cocycle `ν` from the twisting cocycle
 of `S` at `i` to that of a continuation system `S'` at `j`, with no entries strictly increasing the
@@ -255,6 +240,23 @@ theorem reindexMap_indexSpectralSequenceMap_hom_f_comp_objPageXIso_hom
         ((ν.indexSpectralSequenceMap hM hν).hom r (by lia)).f pq :=
   SpectralSequence.reindexMap_hom_f_comp_reindexPageXIso_hom 0 (Equiv.refl _)
     (fun _ _ _ ↦ by simp) (by lia) _ r r hr (by lia) pq pq rfl
+
+/-- **The maps of `indexSpectralSequenceFunctor` are those of the continuation cocycles**: on the
+terms of the pages, identified with those of the index spectral sequences by
+`indexSpectralSequenceFunctorObjPageXIso`, the map of `i ≤ j` is the morphism of index spectral
+sequences of `ν`. -/
+@[reassoc]
+theorem indexSpectralSequenceFunctor_map_hom_f {i j : ι} (g : i ⟶ j) (r : ℤ) (hr : 3 ≤ r)
+    (pq : ℤ × ℤ) :
+    (((S.indexSpectralSequenceFunctor hM h𝒜).map g).hom r).f pq ≫
+        (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 j r hr pq).hom =
+      (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).hom ≫
+        (((S.ν (leOfHom g)).indexSpectralSequenceMap hM fun _ _ ↦
+          (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜).hom r).f pq :=
+  -- The map of `g` is by definition the reindexed morphism of `S.ν (leOfHom g)`
+  -- (`indexSpectralSequenceFunctor_map`).
+  S.reindexMap_indexSpectralSequenceMap_hom_f_comp_objPageXIso_hom hM h𝒜 S (S.ν (leOfHom g)) _ r hr
+    pq
 
 section Const
 

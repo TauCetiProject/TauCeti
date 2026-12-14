@@ -69,9 +69,12 @@ with homology bounded below: the chain maps from the DG Floer complexes of a cot
 DG Morse complexes of the free loop space form a morphism of continuation systems, which the
 classical Viterbo isomorphism makes an isomorphism on the direct limits of the classical
 homologies. Since the bound `k₀` is arbitrary, the comparison theorem applies to every coefficient
-module with cohomology bounded above, which is the case that
-`TauCeti.ContinuationSystem.isIso_app_of_forall_cohomologyGrading_eq_bot` extends to all
-coefficients.
+module with cohomology bounded above. This is the class of coefficients on which
+`TauCeti.ContinuationSystem.isIso_app_of_forall_cohomologyGrading_eq_bot` takes its input, but that
+lemma takes a natural transformation of the functors
+`TauCeti.ContinuationSystem.directLimitFunctor`. Extending the comparison theorem to all
+coefficients therefore still requires assembling the maps `colimMap (homologyMap φ hM n)`, over
+all coefficient modules, into such a natural transformation, which is not constructed here.
 
 ## Main definitions
 
@@ -184,6 +187,9 @@ theorem indexSpectralSequenceNatTrans_id :
   rw [indexSpectralSequenceNatTrans_app, NatTrans.id_app]
   simp only [ContinuationSystem.id_σ, ContinuationCocycle.indexSpectralSequenceMap_refl,
     SpectralSequence.reindexMap_id]
+  -- The identity is taken at a value of `indexSpectralSequenceFunctor`, which agrees with the
+  -- reindexed index spectral sequence only by unfolding that functor
+  -- (`indexSpectralSequenceFunctor_obj`).
   rfl
 
 /-- A composite of morphisms induces the composite of the morphisms of index spectral sequences. -/
@@ -226,9 +232,11 @@ noncomputable def indexAbutmentFiltrationNatTrans (q n : ℤ) :
     have hη := η.opcyclesMapOfHom_indexFiltrationMap_eq hM
       (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜)
       (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜) q n
-    rwa [indexFiltrationMap_comp_of_nonpos hM h𝒜, indexFiltrationMap_comp_of_nonpos hM h𝒜,
+    rw [indexFiltrationMap_comp_of_nonpos hM h𝒜, indexFiltrationMap_comp_of_nonpos hM h𝒜,
       CochainComplex.spectralObjectMap_comp, CochainComplex.spectralObjectMap_comp,
       opcyclesMapOfHom_comp, opcyclesMapOfHom_comp] at hη
+    rw [indexAbutmentFiltrationFunctor_map, indexAbutmentFiltrationFunctor_map]
+    exact hη
 
 /-- The component of `indexAbutmentFiltrationNatTrans` at `i` is the map induced by `σ i` on the
 pieces `F_q H^n`. -/
@@ -248,6 +256,8 @@ theorem indexAbutmentFiltrationNatTrans_id (q n : ℤ) :
   rw [indexAbutmentFiltrationNatTrans_app, NatTrans.id_app]
   simp only [ContinuationSystem.id_σ, ContinuationCocycle.indexFiltrationMap_refl,
     CochainComplex.spectralObjectMap_id, opcyclesMapOfHom_id]
+  -- The identities agree by unfolding `indexAbutmentFiltrationFunctor`
+  -- (`indexAbutmentFiltrationFunctor_obj`).
   rfl
 
 /-- A composite of morphisms induces the composite of the maps of the filtrations of the
@@ -278,9 +288,11 @@ noncomputable def indexAbutmentGradedNatTrans (q n : ℤ) :
     have hη := η.abutmentGradedMap_indexFiltrationMap_eq hM
       (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜)
       (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜) q n
-    rwa [indexFiltrationMap_comp_of_nonpos hM h𝒜, indexFiltrationMap_comp_of_nonpos hM h𝒜,
+    rw [indexFiltrationMap_comp_of_nonpos hM h𝒜, indexFiltrationMap_comp_of_nonpos hM h𝒜,
       CochainComplex.spectralObjectMap_comp, CochainComplex.spectralObjectMap_comp,
       abutmentGradedMap_comp, abutmentGradedMap_comp] at hη
+    rw [indexAbutmentGradedFunctor_map, indexAbutmentGradedFunctor_map]
+    exact hη
 
 /-- The component of `indexAbutmentGradedNatTrans` at `i` is the map induced by `σ i` on the graded
 pieces `F_{q+1} H^n / F_q H^n`. -/
@@ -299,6 +311,8 @@ theorem indexAbutmentGradedNatTrans_id (q n : ℤ) :
   rw [indexAbutmentGradedNatTrans_app, NatTrans.id_app]
   simp only [ContinuationSystem.id_σ, ContinuationCocycle.indexFiltrationMap_refl,
     CochainComplex.spectralObjectMap_id, abutmentGradedMap_id]
+  -- The identities agree by unfolding `indexAbutmentGradedFunctor`
+  -- (`indexAbutmentGradedFunctor_obj`).
   rfl
 
 /-- A composite of morphisms induces the composite of the maps of the graded pieces of the
