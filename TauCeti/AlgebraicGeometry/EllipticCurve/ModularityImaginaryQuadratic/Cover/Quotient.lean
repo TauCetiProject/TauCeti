@@ -87,13 +87,7 @@ theorem coverQuotient_comp_coverQuotient {E : Type*} [Field E] [Algebra W.Functi
     (coverQuotient hgen' hz hy hS hR hnegR hdm).comp (coverQuotient hgenx hx hz hS hR hnegR hed) =
       coverQuotient hgenx hx hy hS hR hnegR (hed.trans hdm) := by
   rw [eq_coverQuotient_iff, AlgHom.comp_apply, coverQuotient_apply_gen, map_pow,
-    coverQuotient_apply_gen]
-  have : NeZero d := ⟨ne_zero_of_pow_eq_coverFunction hz hS hR hnegR⟩
-  have : NeZero e := ⟨ne_zero_of_pow_eq_coverFunction hx hS hR hnegR⟩
-  have h := congr($(kummerQuotient_comp_kummerQuotient hz hgen'
-    (finrank_eq_of_pow_eq_coverFunction hgen' hz hS hR hnegR) hy hdm hx hgenx
-    (finrank_eq_of_pow_eq_coverFunction hgenx hx hS hR hnegR) hed) x)
-  simpa using h
+    coverQuotient_apply_gen, ← pow_mul, Nat.div_mul_div hdm hed]
 
 include hgen in
 /-- The function field of `Y ^ d = f` has index `m / d` in that of `Y ^ m = f`: the quotient map
