@@ -13,7 +13,6 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Calculus.TangentCone.Seq
 import Mathlib.Analysis.Calculus.TangentCone.Deriv
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition

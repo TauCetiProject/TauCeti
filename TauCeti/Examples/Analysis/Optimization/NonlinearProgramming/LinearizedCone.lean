@@ -10,7 +10,6 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.TangentCone.Deriv
-import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Optimization.NonlinearProgramming.LinearizedCone
 
 /-!
