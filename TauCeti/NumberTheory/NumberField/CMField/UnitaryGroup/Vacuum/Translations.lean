@@ -26,7 +26,9 @@ A *translation* is a family `x = (x_j)_{j ≥ 0}` of finite adelic matrices `x_j
 
 A translation is *admissible for* a set of finite places `S` and a finite adele `a` if every
 `a • x_j` is integral at every place outside `S`
-(`TauCeti.WeilData.ChainTranslation.IsAdmissible`), stated as membership in the integral box
+(`TauCeti.WeilData.ChainTranslation.IsAdmissible`), stated with the projection onto the places
+outside `S` and the integral vectors `IsDedekindDomain.FiniteAdeleRing.piIntegralAdeles`; for a
+chain of finite index types it is membership in the integral box
 `IsDedekindDomain.FiniteAdeleRing.integralBox Sᶜ`. It is *supported on* `S` if the projection of
 every `x_j` onto the places outside `S` is `0`
 (`TauCeti.WeilData.ChainTranslation.IsSupportedOn`), stated with the projection
@@ -47,8 +49,9 @@ scalar `a` coming from `𝓞 E`, admissibility in each position is the `δ`-inte
 
 ## Main results
 
-* `TauCeti.WeilData.ChainTranslation.isAdmissible_iff`,
-  `TauCeti.WeilData.ChainTranslation.isSupportedOn_iff`: the two conditions, unfolded, and
+* `TauCeti.WeilData.ChainTranslation.isAdmissible_iff`: for a chain of finite index types,
+  admissibility is membership in the integral box.
+* `TauCeti.WeilData.ChainTranslation.isSupportedOn_iff`: support, unfolded, and
   `TauCeti.WeilData.ChainTranslation.isAdmissible_iff_forall`,
   `TauCeti.WeilData.ChainTranslation.isSupportedOn_iff_forall`: their coordinate forms.
 * `TauCeti.WeilData.ChainTranslation.isAdmissible_algebraMap_iff`: for a scalar from `𝓞 E`,
@@ -131,30 +134,33 @@ theorem isSupportedOn_univ : IsSupportedOn Set.univ x := fun _ ↦ by
 theorem isSupportedOn_empty_iff : IsSupportedOn ∅ x ↔ x = 0 := by
   simp only [isSupportedOn_iff, Set.compl_empty, projectPlaces_univ, funext_iff, Pi.zero_apply]
 
-section Admissible
-
-variable [∀ j, Finite (X j)]
-
 /-- A translation `x` is **admissible** for a finite adele `a` and a set `S` of finite places if
-every `a • x_j` lies in the integral box `integralBox Sᶜ`, that is, every entry of every
-`a * x_j` is integral at every finite place outside `S`
-(`TauCeti.WeilData.ChainTranslation.isAdmissible_iff_forall`). -/
+the projection of every `a • x_j` onto the places outside `S` is integral, that is, every entry of
+every `a * x_j` is integral at every finite place outside `S`
+(`TauCeti.WeilData.ChainTranslation.isAdmissible_iff_forall`). For a chain of finite index types
+this is membership of every `a • x_j` in the integral box `integralBox Sᶜ`
+(`TauCeti.WeilData.ChainTranslation.isAdmissible_iff`). -/
 def IsAdmissible (a : 𝔸ᶠ[E]) (S : Set (HeightOneSpectrum (𝓞 E))) (x : ChainTranslation E X) :
     Prop :=
-  ∀ j, a • x j ∈ integralBox (R := 𝓞 E) (K := E) Sᶜ
+  ∀ j, projectPlaces Sᶜ (a • x j) ∈ piIntegralAdeles (𝓞 E) E (X (j + 1) × X j)
 
-/-- Admissibility is membership of every scaled matrix `a • x_j` in the integral box over the
-places outside `S`. -/
-theorem isAdmissible_iff :
+/-- For a chain of finite index types, admissibility is membership of every scaled matrix
+`a • x_j` in the integral box over the places outside `S`. -/
+theorem isAdmissible_iff [∀ j, Finite (X j)] :
     IsAdmissible a S x ↔ ∀ j, a • x j ∈ integralBox (R := 𝓞 E) (K := E) Sᶜ :=
-  Iff.rfl
+  forall_congr' fun _ ↦ by rw [mem_piIntegralAdeles, mem_integralBox_iff]
 
 /-- Admissibility in coordinates: every entry of every `a * x_j` is integral at every finite place
 outside `S`. -/
 theorem isAdmissible_iff_forall :
     IsAdmissible a S x ↔ ∀ j k, ∀ v ∉ S, (a * x j k) v ∈ v.adicCompletionIntegers E := by
-  simp only [isAdmissible_iff, mem_integralBox_iff_forall_mem, Pi.smul_apply, smul_eq_mul,
-    Set.mem_compl_iff]
+  classical
+  simp only [IsAdmissible, mem_piIntegralAdeles, mem_integralAdeles, projectPlaces_apply,
+    Pi.smul_apply, smul_eq_mul, Set.mem_compl_iff]
+  refine forall₂_congr fun j k ↦ ⟨fun h v hv ↦ by simpa [hv] using h v, fun h v ↦ ?_⟩
+  by_cases hv : v ∈ S
+  · simp [hv]
+  · simpa [hv] using h v hv
 
 /-- For a scalar `δ` of `𝓞 E`, admissibility for `δ` and `S` is membership of every `x_j` in
 `integralAfter`, the vectors `δ`-integral outside `S` used by the standard data. -/
@@ -166,7 +172,7 @@ theorem isAdmissible_algebraMap_iff {δ : 𝓞 E} :
 
 /-- Admissibility passes to a larger set of places. -/
 theorem IsAdmissible.mono (hx : IsAdmissible a S x) (hS : S ⊆ S') : IsAdmissible a S' x :=
-  fun j ↦ integralBox_anti (Set.compl_subset_compl.2 hS) (hx j)
+  isAdmissible_iff_forall.2 fun j k v hv ↦ isAdmissible_iff_forall.1 hx j k v fun h ↦ hv (hS h)
 
 /-- A translation supported on `S` is admissible for `S` and every finite adele `a`: outside `S`
 the projection of `a • x_j` is `a` times that of `x_j`, which is `0`. -/
@@ -182,8 +188,10 @@ theorem isAdmissible_zero : IsAdmissible a S (0 : ChainTranslation E X) :=
 
 /-- Every translation is admissible for the zero adele and every set of places. -/
 @[simp]
-theorem isAdmissible_zero_left : IsAdmissible 0 S x := by
-  simp [isAdmissible_iff]
+theorem isAdmissible_zero_left : IsAdmissible 0 S x :=
+  isAdmissible_iff_forall.2 fun j k v _ ↦ by
+    rw [zero_mul, FiniteAdeleRing.zero_apply]
+    exact zero_mem _
 
 /-- Every translation is admissible for the set of all finite places. -/
 @[simp]
@@ -195,9 +203,7 @@ be integral at all finite places. -/
 @[simp]
 theorem isAdmissible_empty_iff :
     IsAdmissible a ∅ x ↔ ∀ j, a • x j ∈ piIntegralAdeles (𝓞 E) E (X (j + 1) × X j) := by
-  simp only [isAdmissible_iff, Set.compl_empty, mem_integralBox_univ]
-
-end Admissible
+  simp only [IsAdmissible, Set.compl_empty, projectPlaces_univ]
 
 end ChainTranslation
 

@@ -109,12 +109,6 @@ theorem mem_integralBox_iff_forall_mem (S : Set (HeightOneSpectrum R))
   · simpa [hv] using h v hv
   · simp [hv]
 
-/-- The integral box shrinks as the set of places grows. -/
-theorem integralBox_anti {S T : Set (HeightOneSpectrum R)} (h : T ⊆ S) :
-    integralBox (K := K) (ι := ι) S ≤ integralBox T := fun _ hx ↦
-  (mem_integralBox_iff_forall_mem _ _).2 fun i v hv ↦
-    (mem_integralBox_iff_forall_mem _ _).1 hx i v (h hv)
-
 /-- A matrix with entries in the integral finite adeles keeps the vectors integral at `S`. -/
 theorem _root_.Matrix.mulVec_mem_integralBox {m : Type*} [Finite m] [Fintype ι]
     {M : Matrix m ι (FiniteAdeleRing R K)} (hM : ∀ i j, M i j ∈ integralAdeles R K)
