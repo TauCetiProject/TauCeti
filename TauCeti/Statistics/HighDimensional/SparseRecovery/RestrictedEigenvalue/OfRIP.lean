@@ -210,8 +210,10 @@ theorem hasRestrictedEigenvalue_of_rip {n : ℕ} (X : Matrix (Fin n) ι ℝ) {S 
     rwa [show #S + 36 * #S = 37 * #S by ring]
   obtain ⟨hc, hd⟩ := block_coefficients #S
   have hs : 0 < √(#S : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hS.card_pos)
-  have h := hX'.hasRestrictedEigenvalue le_rfl <| sub_nonneg.1 <| hc ▸
-    mul_nonneg (by positivity) (sub_nonneg.2 sqrt_six_div_four_le)
+  have hcoef : 3 * √(#S : ℝ) * √(1 + 1 / 2) ≤ √(1 - 1 / 2) * √((36 * #S : ℕ) : ℝ) := by
+    rw [← sub_nonneg, hc]
+    exact mul_nonneg (by positivity) (sub_nonneg.2 sqrt_six_div_four_le)
+  have h := hX'.hasRestrictedEigenvalue (L := 3) le_rfl hcoef
   rwa [hc, hd, show 6 * √(#S : ℝ) * (1 / √2 - √6 / 4) / (9 * √(#S : ℝ)) =
     2 / 3 * (1 / √2 - √6 / 4) by field_simp; ring] at h
 
