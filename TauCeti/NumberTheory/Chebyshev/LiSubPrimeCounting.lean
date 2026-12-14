@@ -7,8 +7,9 @@ module
 
 public import TauCeti.NumberTheory.Chebyshev.ThetaTransfer
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.Bounds
-import TauCeti.NumberTheory.Harmonic.Remainder
+import TauCeti.NumberTheory.Chebyshev.Basic
 
 /-!
 # Büthe's positivity transfer: `θ(t) ≤ t` gives `π(x) < li x`
@@ -29,9 +30,10 @@ The proof splits at `10`. On `[3 / 2, 10)` no hypothesis is needed: `π` vanishe
 hypothesis, and `A(10) = 4 - li 10 + (10 - log 210) / log 10 < 0`, since `li 10 > 6.15` while
 `4 + (10 - log 210) / log 10 < 6.03`.
 
-The decimal values of `li` come from partial sums of its series
-(`TauCeti.Real.le_li_of_le_log`), with Mathlib's decimal bounds for `log 2`, `log 3`, `log 5`
-and Tau Ceti's `γ > 0.57721` (`TauCeti.eulerMascheroniConstant_gt_d5`).
+The decimal values of `li` (`TauCeti.Real.one_lt_li_two`, `TauCeti.Real.two_lt_li_three`,
+`TauCeti.Real.three_lt_li_five`, `TauCeti.Real.four_lt_li_seven`, `TauCeti.Real.lt_li_ten`) come
+from partial sums of its series, with decimal bounds for `log 2`, `log 3`, `log 5`, `log 7`,
+`log 10` and Tau Ceti's `γ > 0.57721` (`TauCeti.eulerMascheroniConstant_gt_d5`).
 
 ## Main results
 
@@ -54,70 +56,8 @@ open scoped Chebyshev Nat.Prime
 namespace Chebyshev
 
 open Real (log)
-open TauCeti.Real (li le_li_of_le_log)
-
-/-- `li 2 > 1`, from `li 2 - γ ≥ 0.4679475` and `γ > 0.57721`. -/
-private theorem one_lt_li_two : 1 < li 2 := by
-  linarith [TauCeti.eulerMascheroniConstant_gt_d5,
-    TauCeti.Real.le_li_two_sub_eulerMascheroniConstant]
-
-/-- A decimal lower bound for `li x` from a decimal lower bound `L ≤ log x`, using
-`log L ≥ 1 - 1 / L`, `γ > 0.57721` and the first `N` terms of the series of `li`. -/
-private theorem le_li_of_le_log_of_one_sub_inv {x L : ℝ} (hL : 0 < L) (hLx : L ≤ log x)
-    (N : ℕ) :
-    0.57721 + (1 - L⁻¹) +
-        ∑ n ∈ Finset.range N, L ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1).factorial : ℝ)) ≤ li x := by
-  linarith [le_li_of_le_log hL hLx N, Real.one_sub_inv_le_log_of_pos hL,
-    TauCeti.eulerMascheroniConstant_gt_d5]
-
-private theorem two_lt_li_three : 2 < li 3 := by
-  have h := le_li_of_le_log_of_one_sub_inv (x := 3) (L := 1.0986) (by norm_num)
-    (by linarith [Real.log_three_gt_d9]) 6
-  norm_num [Finset.sum_range_succ, Nat.factorial] at h
-  linarith
-
-private theorem three_lt_li_five : 3 < li 5 := by
-  have h := le_li_of_le_log_of_one_sub_inv (x := 5) (L := 1.6094) (by norm_num)
-    (by linarith [Real.log_five_gt_d9]) 8
-  norm_num [Finset.sum_range_succ, Nat.factorial] at h
-  linarith
-
-/-- `log 7 ≥ 3 log 2 - 1 / 7`, from `log (8 / 7) ≤ 8 / 7 - 1`. -/
-private theorem three_mul_log_two_sub_le_log_seven : 3 * log 2 - 1 / 7 ≤ log 7 := by
-  have h := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 8 / 7 by norm_num)
-  rw [Real.log_div (by norm_num) (by norm_num), show (8 : ℝ) = 2 ^ 3 by norm_num,
-    Real.log_pow] at h
-  push_cast at h
-  linarith
-
-private theorem four_lt_li_seven : 4 < li 7 := by
-  have h := le_li_of_le_log_of_one_sub_inv (x := 7) (L := 1.9365) (by norm_num)
-    (by linarith [Real.log_two_gt_d9, three_mul_log_two_sub_le_log_seven]) 8
-  norm_num [Finset.sum_range_succ, Nat.factorial] at h
-  linarith
-
-/-- `log 10 ≥ 2.302585`, from `log 10 = log 2 + log 5`. -/
-private theorem le_log_ten : (2.302585 : ℝ) ≤ log 10 := by
-  rw [Real.log_ten_eq]
-  linarith [Real.log_two_gt_d9, Real.log_five_gt_d9]
-
-/-- `li 10 > 6.15`. -/
-private theorem lt_li_ten : 6.15 < li 10 := by
-  -- At `L = 2.302585` the bound `log L ≥ 1 - 1 / L` is too weak, so it is applied to `L / 2`
-  -- after splitting off `log 2`.
-  have hlogL : log 2 + (1 - (2.302585 / 2 : ℝ)⁻¹) ≤ log 2.302585 := by
-    have h := Real.one_sub_inv_le_log_of_pos (show (0 : ℝ) < 2.302585 / 2 by norm_num)
-    rw [Real.log_div (by norm_num) (by norm_num)] at h
-    linarith
-  have h := le_li_of_le_log (by norm_num) le_log_ten 12
-  norm_num [Finset.sum_range_succ, Nat.factorial] at h hlogL
-  linarith [Real.log_two_gt_d9, TauCeti.eulerMascheroniConstant_gt_d5]
-
-/-- `θ(10) = log 210`, the logarithm of the primorial `2 · 3 · 5 · 7`. -/
-private theorem theta_ten : θ 10 = log 210 := by
-  rw [theta_eq_log_primorial, show ⌊(10 : ℝ)⌋₊ = 10 by norm_num,
-    show primorial 10 = 210 by decide]
-  norm_num
+open TauCeti.Real (li one_lt_li_two two_lt_li_three three_lt_li_five
+  four_lt_li_seven lt_li_ten)
 
 /-- `log 210 ≥ 3 log 2 + 2 log 5 + 1 - 20 / 21`, from `210 = 200 · (21 / 20)` and
 `log (21 / 20) ≥ 1 - 20 / 21`. -/
@@ -145,7 +85,7 @@ private theorem primeCounting_ten_sub_li_ten_add_neg :
     linarith [le_log_two_hundred_ten, Real.log_two_gt_d9, Real.log_five_gt_d9]
   have hli := lt_li_ten
   rw [hπ, div_eq_mul_inv]
-  have hinv : (log 10)⁻¹ ≤ 2.302585⁻¹ := inv_anti₀ (by norm_num) le_log_ten
+  have hinv : (log 10)⁻¹ ≤ 2.302585⁻¹ := inv_anti₀ (by norm_num) TauCeti.lt_log_ten.le
   have hθ10 : 0 ≤ 10 - θ 10 := by
     have h256 : log 256 = 8 * log 2 := by
       rw [show (256 : ℝ) = 2 ^ 8 by norm_num, Real.log_pow]
