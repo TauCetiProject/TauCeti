@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
+import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
@@ -53,8 +54,8 @@ increasing list the determinant is the product of the resultants `Res(F b, F a)`
   `X ^ j` in the remainders modulo `F a`.
 * `Polynomial.det_listRemainderMatrix_cons` — adjoining a monic `F a` in front multiplies the
   determinant by the resultant `Res(∏_{b ∈ L} F b, F a)`.
-* `Polynomial.det_listRemainderMatrix` — along a strictly increasing list of monic polynomials, the
-  determinant is `∏_{a < b} Res(F b, F a)`.
+* `Polynomial.det_listRemainderMatrix` — along a strictly increasing list of indices with monic
+  polynomials `F a` of degrees `d a`, the determinant is `∏_{a < b} Res(F b, F a)`.
 -/
 
 public section
@@ -209,15 +210,6 @@ theorem det_remainderMatrix (hf : f.Monic) (hg : g.Monic) :
 
 
 variable {ι : Type*} {F : ι → R[X]} {d : ι → ℕ}
-
-private theorem monic_prod_map {L : List ι} (hF : ∀ b ∈ L, (F b).Monic) :
-    (L.map F).prod.Monic := by
-  simpa using monic_multiset_prod_of_monic (L : Multiset ι) F hF
-
-private theorem natDegree_prod_map {L : List ι} (hF : ∀ b ∈ L, (F b).Monic)
-    (hd : ∀ b ∈ L, (F b).natDegree = d b) : (L.map F).prod.natDegree = (L.map d).sum := by
-  simpa [Function.comp_def, List.map_congr_left hd] using
-    natDegree_multiset_prod_of_monic (L.map F : Multiset R[X]) (by simpa using hF)
 
 /-- **Factorization of the simultaneous remainder matrix.** For monic `F b`, `b ∈ L`, of degrees
 `d b`, the remainders modulo the `F b` factor through the remainder modulo their product: the

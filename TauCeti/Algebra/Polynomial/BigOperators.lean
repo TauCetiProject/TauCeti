@@ -41,6 +41,9 @@ of the polynomial `∑_{i ≤ n} fᵢ Xⁱ` with coefficient vector `f : Fin (n 
 (`Polynomial.natDegree_sum_fin_monomial_le`), and computes the degree
 of geometric sums of mixed powers of equal-degree monic polynomials.
 
+The product of a list of monic polynomials is monic, of degree the sum of the degrees
+(`Polynomial.monic_prod_map`, `Polynomial.natDegree_prod_map`).
+
 A finite product of powers `(X - a i) ^ m i` of linear factors is monic of degree `∑ i, m i`, and
 a power of a linear factor splits off a product of linear factors over a multiset in which its
 root occurs often enough, and `∏_{a ∈ D} (X - a)` evaluates to `∏_{a ∈ D} (z - a)`. Moving the
@@ -169,6 +172,23 @@ theorem multiset_prod_X_sub_C_map_mul_comp (s : Multiset R) (u : R) :
     ring
 
 end ProdXSubCPow
+
+section MonicListProd
+
+variable {ι R : Type*} [CommSemiring R] {F : ι → R[X]} {d : ι → ℕ}
+
+/-- The product of the image of a list under `F` is monic when every `F b`, `b ∈ L`, is. -/
+theorem monic_prod_map {L : List ι} (hF : ∀ b ∈ L, (F b).Monic) : (L.map F).prod.Monic := by
+  simpa using monic_multiset_prod_of_monic (L : Multiset ι) F hF
+
+/-- The product of the image of a list under `F` has degree the sum of the degrees `d b` when every
+`F b`, `b ∈ L`, is monic of degree `d b`. -/
+theorem natDegree_prod_map {L : List ι} (hF : ∀ b ∈ L, (F b).Monic)
+    (hd : ∀ b ∈ L, (F b).natDegree = d b) : (L.map F).prod.natDegree = (L.map d).sum := by
+  simpa [Function.comp_def, List.map_congr_left hd] using
+    natDegree_multiset_prod_of_monic (L.map F : Multiset R[X]) (by simpa using hF)
+
+end MonicListProd
 
 variable {ι R : Type*} [CommSemiring R]
 
