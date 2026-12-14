@@ -156,8 +156,7 @@ private theorem momentCellPath_zero (ε : ℝ) (m : ℕ) (w : EuclideanSpace ℝ
     momentCellPath ε m 0 w = projectiveMomentCellScaling ε m w := by
   ext j
   simp [momentCellPath, momentCellCoeff, projectiveMomentCellScaling_apply,
-    ← complexRealIndexEquiv_apply, complexRealIndexEquiv_apply_zero,
-    complexRealIndexEquiv_apply_one]
+    complexRealIndexEquiv_apply_zero, complexRealIndexEquiv_apply_one]
 
 private theorem momentCellPath_one (ε : ℝ) (m : ℕ) (w : EuclideanSpace ℝ (Fin (2 * m))) :
     momentCellPath ε m 1 w = (complexEuclideanRealLinearIsometryEquiv m).symm w := by

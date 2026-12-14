@@ -113,7 +113,7 @@ limit is continuous by the Banach–Steinhaus theorem (`continuousLinearMapOfTen
 
 For a continuous function `F`, Fubini's theorem writes `∫ (ψ ⊗ ρ_n) F` as the convolution
 `(ρ_n ⋆ g) (0)` of the function `g y = ∫ ψ (x) F (x, -y) dx`, which is continuous near `0`, so it
-tends to `g 0 = ∫ ψ (x) F (x, 0) dx` (`ContDiffBump.tendsto_integral_shrinking_normed_smul`).
+tends to `g 0 = ∫ ψ (x) F (x, 0) dx` (`ContDiffBump.tendsto_integral_prod_normed_smul`).
 
 For a smooth multiplier `h`, write `h (x, y) - h (x, 0) = ∑ᵢ ℓᵢ y Hᵢ (x, y)` near `supp ψ × {0}`
 by Hadamard's lemma (`ContDiff.exists_contDiff_sub_eq_sum_smul`), for the coordinate forms `ℓᵢ`
@@ -241,18 +241,17 @@ theorem tsupport_tensorBump_subset [MeasurableSpace D] [BorelSpace D] (ψ : 𝓓
     mul_normed_eq_zero_of_notMem ψ σ (mt (mem_image_of_mem (toLp 2)) hp))
     (isCompact_image_toLp_tsupport_prod_closedBall ψ σ.rOut).isClosed
 
-/-- **Integrals against `ψ ⊗ ρ_n` concentrate on `E × {0}`.** Let `ρ_n` be the normalized bumps of
-`ContDiffBump.shrinking (r / 2)`. If `G` is continuous at the points `(x, y)` with `x ∈ supp ψ` and
-`‖y‖ < r`, then `∫ (ψ ⊗ ρ_n) • G → ∫ ψ x • G (x, 0) dx`. -/
+/-- **Integrals against `ψ ⊗ ρᵢ` concentrate on `E × {0}`.** For any family of normalized
+bumps whose outer radii tend to zero, `∫ (ψ ⊗ ρᵢ) • G → ∫ ψ x • G (x, 0) dx` whenever
+`G` is continuous at the points `(x, y)` with `x ∈ supp ψ` and `‖y‖ < r`. -/
 theorem tendsto_integral_tensorBump_smul [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] [MeasurableSpace D] [BorelSpace D] {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [CompleteSpace V] (ψ : 𝓓(U, ℝ)) {r : ℝ} (hr : 0 < r)
-    (hW : ∀ n, ∀ x ∈ tsupport ψ,
-      ∀ y ∈ closedBall (0 : D) (ContDiffBump.shrinking (c := (0 : D)) (half_pos hr) n).rOut,
-      toLp 2 (x, y) ∈ W)
-    {G : WithLp 2 (E × D) → V}
+    [NormedSpace ℝ V] (ψ : 𝓓(U, ℝ)) {ι : Type*} {l : Filter ι} {σ : ι → ContDiffBump (0 : D)}
+    (hσ : Tendsto (fun i ↦ (σ i).rOut) l (𝓝 0))
+    (hW : ∀ i, ∀ x ∈ tsupport ψ, ∀ y ∈ closedBall (0 : D) (σ i).rOut, toLp 2 (x, y) ∈ W)
+    {r : ℝ} (hr : 0 < r) {G : WithLp 2 (E × D) → V}
     (hG : ∀ x ∈ tsupport ψ, ∀ y : D, ‖y‖ < r → ContinuousAt G (toLp 2 (x, y))) :
-    Tendsto (fun n ↦ ∫ p, tensorBump ψ _ (hW n) p • G p) atTop
+    Tendsto (fun i ↦ ∫ p, tensorBump ψ _ (hW i) p • G p) l
       (𝓝 (∫ x, ψ x • G (toLp 2 (x, 0)))) := by
   -- `H (x, y) = ψ x • G (x, y)` is continuous on `E × ball 0 r`.
   set H : E × D → V := fun q ↦ ψ q.1 • G (toLp 2 q)
@@ -267,9 +266,9 @@ theorem tendsto_integral_tensorBump_smul [FiniteDimensional ℝ E] [MeasurableSp
       filter_upwards [continuous_fst.continuousAt.eventually
         (notMem_tsupport_iff_eventuallyEq.1 hx)] with q hq
       simp [H, hq]
-  refine (ContDiffBump.tendsto_integral_shrinking_normed_smul (μ := volume) (ν := volume)
-    ψ.hasCompactSupport.isCompact (fun x y hx ↦ by simp [H, image_eq_zero_of_notMem_tsupport hx])
-    hr hH).congr fun n ↦ ?_
+  refine (ContDiffBump.tendsto_integral_prod_normed_smul (μ := volume) (ν := volume) hσ
+    ψ.hasCompactSupport.isCompact ψ.hasCompactSupport.isCompact.measure_ne_top hr
+    (fun x y hx _ ↦ by simp [H, image_eq_zero_of_notMem_tsupport hx]) hH).congr fun i ↦ ?_
   rw [← (volume_preserving_symm_measurableEquiv_toLp_prod E D).symm.integral_comp',
     Measure.volume_eq_prod]
   refine integral_congr_ae (Eventually.of_forall fun q ↦ ?_)
@@ -831,32 +830,14 @@ theorem pullbackInl_ofFun [MeasurableSpace E] [BorelSpace E] [MeasurableSpace D]
   have hι : Continuous fun x : E ↦ toLp 2 (x, (0 : D)) :=
     (prod_continuous_toLp 2 E D).comp (continuous_id.prodMk continuous_const)
   ext ψ
-  set K : Compacts E := ⟨tsupport ψ, ψ.hasCompactSupport⟩
-  have hδ := tubeRadius_pos hU K ψ.tsupport_subset
-  refine tendsto_nhds_unique (tendsto_apply_tensorCLM_pullbackInl _ hU h ψ) ?_
+  obtain ⟨σ, -, hσ, hW, -⟩ := exists_seq_tensor_mollifier hU ψ
+  refine tendsto_nhds_unique (tendsto_pullbackInl_bump _ hU h ψ hσ
+    (f := fun n ↦ tensorBump ψ _ (hW n)) (.of_forall fun n ↦ tensorBump_apply ψ _ (hW n))) ?_
   have hFU : ContinuousOn (fun x ↦ F (toLp 2 (x, (0 : D)))) U := hF.comp hι.continuousOn hU
   rw [ofFun_apply (hFU.locallyIntegrableOn U.isOpen.measurableSet)]
   simp_rw [ofFun_apply (hF.locallyIntegrableOn W.isOpen.measurableSet)]
-  -- `H (x, y) = ψ x • F (x, y)` is continuous on the tube `E × ball 0 δ`.
-  set H : E × D → ℂ := fun q ↦ ψ q.1 • F (toLp 2 q)
-  have hH : ContinuousOn H (univ ×ˢ ball (0 : D) (tubeRadius hU K ψ.tsupport_subset)) := by
-    rintro ⟨x, y⟩ ⟨-, hy⟩
-    refine ContinuousAt.continuousWithinAt ?_
-    by_cases hx : x ∈ tsupport ψ
-    · have hW : toLp 2 (x, y) ∈ W := toLp_mem_of_lt_tubeRadius hU K ψ.tsupport_subset hx
-        (by simpa using hδ) (by simpa using hy)
-      exact (ψ.continuous.comp continuous_fst).continuousAt.smul
-        ((hF.continuousAt (W.isOpen.mem_nhds hW)).comp (prod_continuous_toLp 2 E D).continuousAt)
-    · refine (continuousAt_const : ContinuousAt (fun _ : E × D ↦ (0 : ℂ)) (x, y)).congr ?_
-      filter_upwards [continuous_fst.continuousAt.eventually
-        (notMem_tsupport_iff_eventuallyEq.1 hx)] with q hq
-      simp [H, hq]
-  refine (ContDiffBump.tendsto_integral_shrinking_normed_smul (μ := volume) (ν := volume)
-    ψ.hasCompactSupport.isCompact
-    (fun x y hx ↦ by simp [H, image_eq_zero_of_notMem_tsupport hx]) hδ hH).congr fun n ↦ ?_
-  rw [← (WithLp.volume_preserving_symm_measurableEquiv_toLp_prod E D).symm.integral_comp']
-  refine integral_congr_ae (Eventually.of_forall fun q ↦ ?_)
-  simp [H, tensorCLM_apply, mul_comm, mul_assoc]
+  exact tendsto_integral_tensorBump_smul ψ hσ hW (σ 0).rOut_pos fun x hx y hy ↦
+    hF.continuousAt (W.isOpen.mem_nhds (hW 0 x hx y (mem_closedBall_zero_iff.2 hy.le)))
 
 /-! ### Multiplication by smooth functions -/
 

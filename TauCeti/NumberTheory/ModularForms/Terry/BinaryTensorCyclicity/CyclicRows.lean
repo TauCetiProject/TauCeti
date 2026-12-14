@@ -600,22 +600,10 @@ theorem actualCyclicMatrix_apply_smul (a₁ a₀ b₁ b₀ : ℍ → ℂ)
         cyclicMatrix (a₁ z) (a₀ z) (b₁ z) (b₀ z)
           (Derivative.serreDerivative 2 a₁ z) (Derivative.serreDerivative 4 a₀ z)
           (Derivative.serreDerivative 2 b₁ z) (Derivative.serreDerivative 4 b₀ z) i j := by
-  have hda₁γ := Derivative.serreDerivative_slash_invariant ha₁ ha₁γ
-  have hda₀γ := Derivative.serreDerivative_slash_invariant ha₀ ha₀γ
-  have hdb₁γ := Derivative.serreDerivative_slash_invariant hb₁ hb₁γ
-  have hdb₀γ := Derivative.serreDerivative_slash_invariant hb₀ hb₀γ
   have ha₁z := (ModularForm.slash_action_eq'_iff 2 a₁ γ z).mp (congrFun ha₁γ z)
   have ha₀z := (ModularForm.slash_action_eq'_iff 4 a₀ γ z).mp (congrFun ha₀γ z)
   have hb₁z := (ModularForm.slash_action_eq'_iff 2 b₁ γ z).mp (congrFun hb₁γ z)
   have hb₀z := (ModularForm.slash_action_eq'_iff 4 b₀ γ z).mp (congrFun hb₀γ z)
-  have hda₁z := (ModularForm.slash_action_eq'_iff 4
-    (Derivative.serreDerivative 2 a₁) γ z).mp (congrFun hda₁γ z)
-  have hda₀z := (ModularForm.slash_action_eq'_iff 6
-    (Derivative.serreDerivative 4 a₀) γ z).mp (congrFun hda₀γ z)
-  have hdb₁z := (ModularForm.slash_action_eq'_iff 4
-    (Derivative.serreDerivative 2 b₁) γ z).mp (congrFun hdb₁γ z)
-  have hdb₀z := (ModularForm.slash_action_eq'_iff 6
-    (Derivative.serreDerivative 4 b₀) γ z).mp (congrFun hdb₀γ z)
   have hC₃₀ := (ModularForm.slash_action_eq'_iff 6
     (actualThirdCyclicRow a₁ a₀ b₁ b₀ 0) γ z).mp (congrFun
       (actualThirdCyclicRow_slash_invariant a₁ a₀ b₁ b₀ ha₁ ha₀ hb₁ hb₀ γ
