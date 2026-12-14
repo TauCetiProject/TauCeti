@@ -113,7 +113,7 @@ lemma pullbackHom_comp (f : V ⟶ U) {x y z : b.ChangeBandFiber φ U} (s : x ⟶
   rw [homEquiv_comp, homEquiv_pullbackHom, homEquiv_pullbackHom, homEquiv_pullbackHom,
     homEquiv_comp]
   exact (congrArg _ (NatTrans.naturality_apply (b.changeBandComp φ _ _ _).hom _ _).symm).trans
-    (b.changeBandHomRestrictionIso_hom_comp φ f _ _ _ _ _ _)
+    (b.changeBandHomRestrictionIso_hom_changeBandComp φ f _ _ _ _ _ _)
 
 /-- Pullback preserves the identities of the changed-band fibres. -/
 @[simp]
