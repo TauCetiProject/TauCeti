@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Basic
 public import TauCeti.Topology.Sheaves.Cech.Colimit
 public import TauCeti.Topology.Sheaves.Cech.ConstantSection
-import TauCeti.CategoryTheory.Limits.Lattice
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # From Alexander–Spanier cohomology to Čech cohomology
@@ -107,13 +107,6 @@ variable {X : TopCat.{u}} {R : Type u} [Ring R] (A : ModuleCat.{u} R)
 
 /-! ### Locally zero functions on point-neighbourhood covers -/
 
-/-- A point lies in the intersection `V (a 0) ∩ ⋯ ∩ V (a n)` of members of a point cover iff it
-lies in each of them. -/
-private lemma mem_pi_opens_iff {n : ℕ} (V : PointOpenCover X) (a : Fin (n + 1) → X) {y : X} :
-    y ∈ (∏ᶜ fun j ↦ V.opens (a j) : Opens X) ↔ ∀ j, y ∈ V.opens (a j) := by
-  rw [CompleteLattice.finite_product_eq_finset_univ_inf, ← SetLike.mem_coe, Opens.coe_finset_inf]
-  simp
-
 /-- **The coordinate cochain of a locally zero function dies on a smaller cover.** Let `X` be a
 paracompact normal space and `φ` a locally zero function on `(n + 1)`-tuples of points of `X`.
 Then inside every point-neighbourhood cover `U` there is a point-neighbourhood cover `V`,
@@ -135,8 +128,8 @@ theorem exists_cechConstantCochain_eq_zero_of_isLocallyZero [ParacompactSpace X]
   refine ⟨V, fun x ↦ (hVU x).2, (TauCeti.Topology.cechConstantCochain_eq_zero_iff _ _).2
     fun a ⟨y, hy⟩ ↦ hφN (r (a 0)) a fun j ↦ ?_⟩
   -- a common point `y` of the members `V (a j)` puts every `a j` into `v (r (a 0)) ⊆ N (r (a 0))`
-  have hya := (mem_pi_opens_iff V a).1 hy
-  exact interior_subset (hvN _ (hVV (a j) y (a 0) (hya j) (hya 0)))
+  rw [Opens.coe_piObj, Set.mem_iInter] at hy
+  exact interior_subset (hvN _ (hVV (a j) y (a 0) (hy j) (hy 0)))
 
 /-- **Alexander–Spanier cocycles give Čech cocycles.** Let `X` be a paracompact normal space and
 `φ` a function on `(n + 1)`-tuples of points of `X` whose Alexander–Spanier class is a cocycle.
@@ -467,7 +460,9 @@ theorem injective_cohomologyToCech_zero :
   have hφV : cechConstantCochain V.opens A 0 φ.val = 0 := hy.symm.trans (by simp)
   have hφ : φ = 0 := Subtype.ext <| funext fun a ↦
     (TauCeti.Topology.cechConstantCochain_eq_zero_iff _ _).1 hφV a
-      ⟨a 0, (mem_pi_opens_iff V a).2 fun j ↦ Fin.fin_one_eq_zero j ▸ V.mem_opens (a 0)⟩
+      ⟨a 0, by
+        rw [Opens.coe_piObj, Set.mem_iInter]
+        exact fun j ↦ Fin.fin_one_eq_zero j ▸ V.mem_opens (a 0)⟩
   rw [hφ, map_zero]
 
 end TauCeti.AlexanderSpanier
