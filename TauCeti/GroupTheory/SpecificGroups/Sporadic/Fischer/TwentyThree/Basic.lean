@@ -152,6 +152,10 @@ theorem b_mem : b ∈ Fi23 := Fi23_def ▸ Subgroup.subset_closure (by simp)
 theorem blockField_eq (block : ℕ → ℕ) (n : ℕ) :
     blockField block n = Nat.bitField 15 (block (n / 2275)) (n % 2275) := by
   rw [blockField, Nat.force_eq, Nat.force_eq, Nat.readField_eq_bitField]
+  -- The two sides now differ only in `Nat.div n 2275` against `n / 2275` and `Nat.mod n 2275`
+  -- against `n % 2275`. The notations unfold to these functions through the instances
+  -- `Nat.instDiv` and `Nat.instMod`, and there is no lemma to rewrite with instead: the names
+  -- `Nat.div_eq` and `Nat.mod_eq` are deprecated and state the recursive unfolding of `/` and `%`.
   rfl
 
 /-- The image of the point `i` under the first generator is its field in the blocks
@@ -205,6 +209,7 @@ private def mulImage (m : ℕ) : ℕ :=
 private theorem pow_a_mul_b_apply_val (k : ℕ) (x : Fin 31671) :
     (((a * b) ^ k) x : ℕ) = Nat.rec (motive := fun _ ↦ ℕ) x.val (fun _ ↦ mulImage) k := by
   induction k with
+  -- The zeroth power is the identity, and the recursor returns its base value `x.val` at zero.
   | zero => rfl
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, a_apply, b_apply, Fin.val_ofNat,
