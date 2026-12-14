@@ -71,6 +71,8 @@ on the groups or on the representations.
 * `Representation.IndV.ofCosetFinsupp_surjective`: the coset model maps onto the induced
   representation, and `Representation.IndV.retract_ind_ofCosetFinsupp`: along an injective
   homomorphism its coordinates are recovered by `Representation.IndV.retract`.
+* `Representation.IndV.ofCosetFinsupp_injective`: along an injective homomorphism the coset model
+  is injective, so the induced representation is the direct sum of its coset components.
 * `Representation.IndV.eq_zero_of_forall_retract_ind_eq_zero`: along an injective homomorphism, an
   element of an induced representation all of whose translates are killed by
   `Representation.IndV.retract` is zero.
@@ -444,7 +446,8 @@ supported functions on the right cosets `φ(G) t` of the range of `φ : G →* H
 `(k[H] ⊗ A)_G` of the induced representation, placing the copy `⟦q.out ⊗ A⟧` of `A` at the
 coset `q`. It is surjective for every `φ` (`Representation.IndV.ofCosetFinsupp_surjective`), and
 along an injective `φ` its coordinates are recovered by `Representation.IndV.retract`
-(`Representation.IndV.retract_ind_ofCosetFinsupp`): the carrier is the direct sum of these copies
+(`Representation.IndV.retract_ind_ofCosetFinsupp`), so it is injective
+(`Representation.IndV.ofCosetFinsupp_injective`): the carrier is the direct sum of these copies
 of `A`. No assumption is made on the index of the range of `φ`. -/
 noncomputable def IndV.ofCosetFinsupp (φ : G →* H) (ρ : Representation k G A) :
     (Quotient (QuotientGroup.rightRel φ.range) →₀ A) →ₗ[k] IndV φ ρ :=
@@ -490,6 +493,16 @@ theorem IndV.retract_ind_ofCosetFinsupp (hφ : Function.Injective φ) (ρ : Repr
     · rw [IndV.retract_mk_of_notMem_range hφ ρ fun hmem ↦ hq
         (Quotient.out_equiv_out.1 (QuotientGroup.rightRel_apply.2 hmem)).symm,
         Finsupp.single_eq_of_ne' hq]
+
+/-- Along an injective homomorphism, the coset model of an induced representation is injective:
+a finitely supported function on the cosets is recovered from its image by the coordinate formula
+`Representation.IndV.retract_ind_ofCosetFinsupp`. With
+`Representation.IndV.ofCosetFinsupp_surjective`, the carrier of the induced representation is the
+direct sum of the copies `⟦q.out ⊗ A⟧` of `A`. -/
+theorem IndV.ofCosetFinsupp_injective (hφ : Function.Injective φ) (ρ : Representation k G A) :
+    Function.Injective (IndV.ofCosetFinsupp φ ρ) := fun v w hvw ↦
+  Finsupp.ext fun q ↦ by
+    rw [← IndV.retract_ind_ofCosetFinsupp hφ ρ v q, hvw, IndV.retract_ind_ofCosetFinsupp]
 
 /-- **An element of an induced representation is determined by its coset components.** Along an
 injective homomorphism `φ : G →* H`, the carrier `(k[H] ⊗ A)_G` of the induced representation is
