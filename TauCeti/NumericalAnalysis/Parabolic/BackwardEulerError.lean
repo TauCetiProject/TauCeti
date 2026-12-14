@@ -88,9 +88,10 @@ theorem IsStrongSolution.isThetaSchemeSolution_of_isRitzProjection {f : ℝ → 
   have h1 := (hR _ (hmem (n + 1))).apply_eq χ hχ
   have h2 := hu.equation _ (hmem (n + 1)) χ
   push_cast at h1 h2 ⊢
-  rw [h1, inner_sub_left, inner_add_left, real_inner_smul_left, mul_sub, mul_add,
-    ← mul_assoc, mul_inv_cancel₀ hk.ne', one_mul]
-  linear_combination k * h2
+  rw [h1]
+  simp only [inner_sub_left, inner_add_left, real_inner_smul_left]
+  linear_combination
+    k * h2 - ⟪ι (Ru ((n + 1) * k) - Ru (n * k)), ι χ⟫_ℝ * mul_inv_cancel₀ hk.ne'
 
 end PDE
 
