@@ -66,6 +66,10 @@ for which both cancellation laws hold on either side.
 * `TauCeti.CayleyDickson.mul_inv_cancel₀`, `TauCeti.CayleyDickson.inv_mul_cancel₀` and the four
   cancellation laws `TauCeti.CayleyDickson.inv_mul_cancel_left₀`, …: over a linearly ordered field
   every nonzero element is invertible, and multiplying by it can be undone on either side.
+* `TauCeti.CayleyDickson.trace_mul_mul_star_left` and
+  `TauCeti.CayleyDickson.trace_mul_star_mul_left`: the adjoint of left multiplication under
+  the trace pairing, and the conformal property (left multiplication scales the pairing by
+  `normSq a`). `trace_mul_star_mul_right` is the right-multiplication analogue.
 * `TauCeti.DivisionOctonionReal.finrank_eq_eight`: the real octonions are eight-dimensional.
 * `TauCeti.DivisionOctonionReal.exists_mul_mul_ne`: the real octonions are not associative.
 
@@ -304,26 +308,44 @@ theorem normSq_sub_eq_add_sub_trace_mul_star :
   rw [sub_eq_add_neg, normSq_add_eq_add_trace_mul_star, normSq_neg, star_neg, mul_neg, map_neg,
     sub_eq_add_neg]
 
-/-! ### Conformal left multiplication -/
+/-! ### Trace pairing under left and right multiplication -/
 
-/-- **Adjoint of left multiplication**: `trace (a * x * star y) = trace (x * star (star a * y))`,
-i.e. the adjoint of `L(a)` with respect to the trace pairing is `L(star a)`. -/
-theorem trace_lmul_adjoint (a : CayleyDickson ℍ[R]) :
-    trace (a * x * star y) = trace (x * star (star a * y)) := by
+/-- `trace (a * x * star y) = trace (x * star (star a * y))`:
+the adjoint of left multiplication by `a` under the trace pairing
+is left multiplication by `star a`. -/
+theorem trace_mul_mul_star_left (a : CayleyDickson ℍ[R]) :
+    trace (a * x * star y) =
+      trace (x * star (star a * y)) := by
   rw [star_mul, star_star, ← trace_mul_assoc x (star y) a]
   exact (trace_mul_cycle x (star y) a).symm
 
-/-- **Conformal left multiplication**:
-`trace (a * x * star (a * y)) = normSq a * trace (x * star y)`.
-Left multiplication by `a` scales all trace pairings by `normSq a`,
-the polarized form of the composition law `normSq_mul`. -/
-theorem trace_lmul_conformal (a : CayleyDickson ℍ[R]) :
-    trace (a * x * star (a * y)) = normSq a * trace (x * star y) := by
+/-- `trace (a * x * star (a * y)) = normSq a * trace (x * star y)`:
+left multiplication by `a` scales the trace pairing by `normSq a`,
+the polarized form of `normSq_mul`. -/
+theorem trace_mul_star_mul_left (a : CayleyDickson ℍ[R]) :
+    trace (a * x * star (a * y)) =
+      normSq a * trace (x * star y) := by
   have pol_ax := normSq_add_eq_add_trace_mul_star (a * x) (a * y)
-  rw [← mul_add a x y, normSq_mul, normSq_mul a x, normSq_mul a y] at pol_ax
+  rw [← mul_add a x y, normSq_mul, normSq_mul a x,
+    normSq_mul a y] at pol_ax
   rw [normSq_add_eq_add_trace_mul_star x y] at pol_ax
   rw [mul_add, mul_add] at pol_ax
   exact (add_left_cancel pol_ax).symm
+
+/-- `trace (x * a * star (y * a)) = normSq a * trace (x * star y)`:
+right multiplication by `a` scales the trace pairing by `normSq a`,
+the right-multiplication analogue of `trace_mul_star_mul_left`. -/
+theorem trace_mul_star_mul_right (a : CayleyDickson ℍ[R]) :
+    trace (x * a * star (y * a)) =
+      normSq a * trace (x * star y) := by
+  have pol := normSq_add_eq_add_trace_mul_star (x * a) (y * a)
+  rw [← add_mul x y a, normSq_mul, normSq_mul x a,
+    normSq_mul y a, normSq_add_eq_add_trace_mul_star x y,
+    add_mul, add_mul, add_assoc, add_assoc] at pol
+  rw [mul_comm (normSq x) (normSq a),
+    mul_comm (normSq y) (normSq a)] at pol
+  exact (add_left_cancel (add_left_cancel pol)).symm.trans
+    (mul_comm _ _)
 
 end CommRing
 

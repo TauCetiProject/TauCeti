@@ -109,20 +109,22 @@ instance : NormMulClass DivisionOctonionReal where
       Real.sqrt_mul normSq_nonneg]
 
 /-- **Left multiplication scales the inner product by the square of the norm**,
-`⟪x * y, x * z⟫ = ‖x‖ ^ 2 * ⟪y, z⟫`, the polarization of `‖x * y‖ = ‖x‖ * ‖y‖`. -/
-theorem inner_mul_mul_left : ⟪x * y, x * z⟫_ℝ = ‖x‖ ^ 2 * ⟪y, z⟫_ℝ := by
-  have h := norm_add_sq_real (x * y) (x * z)
-  rw [← mul_add, norm_mul, norm_mul, norm_mul, mul_pow, mul_pow, mul_pow,
-    norm_add_sq_real y z] at h
-  linarith
+`⟪x * y, x * z⟫ = ‖x‖ ^ 2 * ⟪y, z⟫`, derived from the algebraic
+`trace_mul_star_mul_left`. -/
+theorem inner_mul_mul_left :
+    ⟪x * y, x * z⟫_ℝ = ‖x‖ ^ 2 * ⟪y, z⟫_ℝ := by
+  simp only [real_inner_eq_trace_mul_star,
+    trace_mul_star_mul_left, norm_sq_eq_normSq]
+  ring
 
 /-- **Right multiplication scales the inner product by the square of the norm**,
-`⟪y * x, z * x⟫ = ‖x‖ ^ 2 * ⟪y, z⟫`. -/
-theorem inner_mul_mul_right : ⟪y * x, z * x⟫_ℝ = ‖x‖ ^ 2 * ⟪y, z⟫_ℝ := by
-  have h := norm_add_sq_real (y * x) (z * x)
-  rw [← add_mul, norm_mul, norm_mul, norm_mul, mul_pow, mul_pow, mul_pow,
-    norm_add_sq_real y z] at h
-  linarith
+`⟪y * x, z * x⟫ = ‖x‖ ^ 2 * ⟪y, z⟫`, derived from the algebraic
+`trace_mul_star_mul_right`. -/
+theorem inner_mul_mul_right :
+    ⟪y * x, z * x⟫_ℝ = ‖x‖ ^ 2 * ⟪y, z⟫_ℝ := by
+  simp only [real_inner_eq_trace_mul_star,
+    trace_mul_star_mul_right, norm_sq_eq_normSq]
+  ring
 
 /-- The norm of the inverse of a real octonion is the inverse of its norm. -/
 @[simp]
