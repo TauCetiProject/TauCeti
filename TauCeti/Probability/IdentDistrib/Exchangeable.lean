@@ -92,6 +92,13 @@ section TopologicalGroup
 
 variable [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E] [BorelSpace E]
 
+/-- Conditional exchangeability transfers a.e. strong measurability from one coordinate
+to the other. -/
+theorem aestronglyMeasurable_of_swap
+    (h : CondIdentDistrib m (fun ω ↦ (f ω, g ω)) (fun ω ↦ (g ω, f ω)) μ)
+    (hf : AEStronglyMeasurable f μ) : AEStronglyMeasurable g μ :=
+  (h.identDistrib.comp measurable_fst).aestronglyMeasurable_snd hf
+
 /-- Revealing the sum preserves conditional exchangeability for a.e. strongly measurable
 variables in an arbitrary pseudometrizable topological commutative monoid. No separability
 or measurability of arithmetic for the product σ-algebra is required.
@@ -103,14 +110,11 @@ theorem swap_sup_comap_add_of_aestronglyMeasurable [AddCommMonoid E] [Continuous
     (hf : AEStronglyMeasurable f μ) :
     CondIdentDistrib (m ⊔ MeasurableSpace.comap (fun ω ↦ f ω + g ω) inferInstance)
       (fun ω ↦ (f ω, g ω)) (fun ω ↦ (g ω, f ω)) μ := by
-  have hg := (h.identDistrib.comp measurable_fst).aestronglyMeasurable_snd hf
-  have hfst : @Measurable (E × E) E (borel (E × E)) _ Prod.fst :=
-    continuous_fst.borel_measurable.mono le_rfl (le_of_eq BorelSpace.measurable_eq)
-  have hsnd : @Measurable (E × E) E (borel (E × E)) _ Prod.snd :=
-    continuous_snd.borel_measurable.mono le_rfl (le_of_eq BorelSpace.measurable_eq)
-  have hadd : @Measurable (E × E) E (borel (E × E)) _ (fun z ↦ z.1 + z.2) :=
-    continuous_add.borel_measurable.mono le_rfl (le_of_eq BorelSpace.measurable_eq)
-  have hjoint := h.comp_of_measurable_borel_prod hf hg ((hfst.prodMk hsnd).prodMk hadd)
+  have hjoint := h.comp_of_measurable_borel_prod hf (h.aestronglyMeasurable_of_swap hf)
+    (u := fun z ↦ (z, z.1 + z.2)) (by
+      borelize (E × E)
+      exact (continuous_fst.measurable.prodMk continuous_snd.measurable).prodMk
+        continuous_add.measurable)
   have hcommon : CondIdentDistrib m
       (fun ω ↦ ((f ω, g ω), f ω + g ω))
       (fun ω ↦ ((g ω, f ω), f ω + g ω)) μ :=
@@ -128,11 +132,11 @@ theorem sub_neg_sup_comap_add_of_aestronglyMeasurable
     (hf : AEStronglyMeasurable f μ) :
     CondIdentDistrib (m ⊔ MeasurableSpace.comap (fun ω ↦ f ω + g ω) inferInstance)
       (fun ω ↦ f ω - g ω) (-(fun ω ↦ f ω - g ω)) μ := by
-  have hg := (h.identDistrib.comp measurable_fst).aestronglyMeasurable_snd hf
-  have hsub : @Measurable (E × E) E (borel (E × E)) _ (fun z ↦ z.1 - z.2) :=
-    continuous_sub.borel_measurable.mono le_rfl (le_of_eq BorelSpace.measurable_eq)
   have hswap := h.swap_sup_comap_add_of_aestronglyMeasurable hm hf
-  have hdiff := hswap.comp_of_measurable_borel_prod hf hg hsub
+  have hdiff := hswap.comp_of_measurable_borel_prod hf (h.aestronglyMeasurable_of_swap hf)
+    (u := fun z ↦ z.1 - z.2) (by
+      borelize (E × E)
+      exact continuous_sub.measurable)
   exact hdiff.congr Filter.EventuallyEq.rfl
     (Filter.Eventually.of_forall fun ω ↦ (neg_sub (f ω) (g ω)).symm)
 
