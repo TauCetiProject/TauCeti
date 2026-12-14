@@ -32,7 +32,6 @@ operators of a completely positive map is the rank of its Choi matrix.
 
 ## Main declarations
 
-* `CStarMatrix.ofMatrix_of_matrixUnit_nonneg`: the block matrix of matrix units is positive.
 * `TauCeti.IsNPositive.posSemidef_choiMatrix`: an `n`-positive map has a positive semidefinite
   Choi matrix.
 * `TauCeti.exists_krausMap_eq_iff`: Kraus decompositions with operators indexed by `ι` exist
@@ -63,22 +62,6 @@ open scoped CStarAlgebra ComplexOrder Matrix
 open CStarMatrix
 
 variable {n m ι : Type*} [Fintype n] [DecidableEq n] [Fintype m] [Fintype ι]
-
-namespace CStarMatrix
-
-/-- The block matrix `[e_ij]_ij` of the matrix units of `M_n(ℂ)` is positive. Flattened, it is the
-outer product of the vector `∑ i, e_i ⊗ e_i` with itself. -/
-theorem ofMatrix_of_matrixUnit_nonneg :
-    0 ≤ ofMatrix (Matrix.of fun i j => matrixUnit i j : Matrix n n (CStarMatrix n n ℂ)) := by
-  let w : n × n → ℂ := fun p => if p.1 = p.2 then 1 else 0
-  rw [← map_le_map_iff (compStarAlgEquiv ℂ n n ℂ), map_zero, nonneg_iff_posSemidef]
-  convert Matrix.posSemidef_vecMulVec_self_star w using 1
-  ext p q
-  simp only [w, ofMatrix_symm_apply, compStarAlgEquiv_apply,
-    ofMatrix_apply, Matrix.of_apply, matrixUnit_apply, Matrix.vecMulVec_apply, Pi.star_apply]
-  split_ifs <;> simp_all
-
-end CStarMatrix
 
 namespace TauCeti
 
