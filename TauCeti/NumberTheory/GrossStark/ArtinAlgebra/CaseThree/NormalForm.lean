@@ -524,7 +524,7 @@ private lemma linearIndependent_basisFun [Nonempty ι] (ht : t ≠ 0) (hts : t �
     LinearIndependent R (basisFun R ι s t a c) := by
   rw [linearIndependent_iff]
   intro v hv
-  rw [← mk_linearCombination_monomial, ← RingHom.mem_ker, ker_mk] at hv
+  rw [← mk_linearCombination_monomial, ← RingHom.coe_coe, ← RingHom.mem_ker, ker_mk] at hv
   rw [← coordMap_linearCombination_monomial R a c v]
   exact coordMap_eq_zero_of_mem R a c ht hts hv
 
@@ -672,10 +672,13 @@ private lemma basis_repr_sub_pow_inl (hts : t ≤ s) {n : ℕ} (hn : n < s) :
 /-- The leading line: with `z = π − y` and `𝔪` the augmentation ideal, when `1 ≤ t ≤ s` the power
 `z^n` does not lie in `𝔪^(n+1)` for `n < s`. -/
 theorem sub_pow_notMem_pow_succ [Nontrivial R] [NeZero s] (hts : t ≤ s) {n : ℕ} (hn : n < s) :
-    (pi R ι s t a c - y R ι s t a c) ^ n ∉ RingHom.ker (augmentation R ι s t a c) ^ (n + 1) := by
+    (pi R ι s t a c - y R ι s t a c) ^ n ∉
+      RingHom.ker (augmentation R ι s t a c : CaseThreeAlgebra R ι s t a c →+* R) ^ (n + 1) := by
   intro hmem
   rw [ker_eq_map_idealOfVars (mk_surjective R ι s t a c) (augmentation_mk R ι s t a c),
-    ← Ideal.map_pow, Ideal.mem_map_iff_of_surjective _ (mk_surjective R ι s t a c)] at hmem
+    ← Ideal.map_pow, Ideal.mem_map_iff_of_surjective
+      (mk R ι s t a c : MvPolynomial (Option (Option ι)) R →+* CaseThreeAlgebra R ι s t a c)
+      (mk_surjective R ι s t a c), RingHom.coe_coe] at hmem
   obtain ⟨p, hp, hpx⟩ := hmem
   have hdeg := (mem_pow_idealOfVars_iff _ p).mp hp
   -- The coordinate along `π^n` is `1` for `z^n` and `0` on `𝔪^(n+1)`.
@@ -700,7 +703,8 @@ does not lie in `𝔪^(r+1)`, where `𝔪` is the augmentation ideal and `r` is 
 theorem sub_pow_card_notMem_pow_succ [Nontrivial R] [NeZero s] (hts : t ≤ s)
     (h : Fintype.card ι < s) :
     (pi R ι s t a c - y R ι s t a c) ^ Fintype.card ι ∉
-      RingHom.ker (augmentation R ι s t a c) ^ (Fintype.card ι + 1) :=
+      RingHom.ker (augmentation R ι s t a c : CaseThreeAlgebra R ι s t a c →+* R) ^
+        (Fintype.card ι + 1) :=
   sub_pow_notMem_pow_succ R a c hts h
 
 /-! ### The `y`-adic filtration -/
