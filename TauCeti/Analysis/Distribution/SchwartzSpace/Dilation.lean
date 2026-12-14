@@ -43,6 +43,7 @@ vanishes on an open ball is seen to vanish on the closed ball.
 
 ## Main results
 
+* `SchwartzMap.exists_comp_const_sub_smul`: affine changes `x ↦ t - c • x` for `c ≠ 0`.
 * `SchwartzMap.iteratedFDeriv_dilate`: the iterated derivatives of a dilate.
 * `SchwartzMap.seminorm_dilate_sub_le`: the seminorms of `f (c • ·) - f` for `|c - 1| ≤ 1 / 2`.
 * `SchwartzMap.tendsto_dilate`: continuity of dilation in the scale.
@@ -103,6 +104,12 @@ theorem dilate_apply (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (x : E) : f.dilat
 /-- As a function, dilation is precomposition by scalar multiplication. -/
 theorem coe_dilate (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) : (f.dilate hc : E → F) = fun x ↦ f (c • x) :=
   funext (f.dilate_apply hc)
+
+/-- Precomposing a Schwartz function by `x ↦ t - c • x` preserves rapid decay for `c ≠ 0`. -/
+theorem exists_comp_const_sub_smul (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (t : E) :
+    ∃ g : 𝓢(E, F), ∀ x, g x = f (t - c • x) := by
+  refine ⟨(compSubConstCLM ℝ (-t) f).dilate (neg_ne_zero.mpr hc), fun x ↦ ?_⟩
+  rw [dilate_apply, compSubConstCLM_apply, neg_smul, sub_neg_eq_add, add_comm, sub_eq_add_neg]
 
 /-- Dilation by `1` fixes every Schwartz function. -/
 @[simp]

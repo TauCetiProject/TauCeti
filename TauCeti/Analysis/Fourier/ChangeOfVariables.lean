@@ -67,6 +67,8 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
   inverse Fourier transform.
 * `TauCeti.fourier_fourierChar_smul`: modulation by the character `𝐞 ⟪·, c⟫` translates the
   Fourier transform by `c`.
+* `TauCeti.fourier_fourierChar_smul_comp_const_sub_smul`: modulation of a reflected,
+  translated and dilated kernel.
 * `TauCeti.fourier_smul_const`: the Fourier transform of `f · • v` is `𝓕 f · • v`, and
   `TauCeti.fourier_sum_smul_const` its form for finite sums of integrable functions.
 * `Real.conj_fourier_apply`, `Real.conj_fourierInv_apply`: conjugating the Fourier transform of
@@ -302,6 +304,20 @@ theorem fourier_fourierChar_smul (f : E → F) (c ζ : E) :
     𝓕 (fun y ↦ 𝐞 ⟪y, c⟫ • f y) ζ = 𝓕 f (ζ - c) :=
   -- On functions, `𝓕` is the Fourier integral for the pairing `innerₗ E`.
   congrFun (VectorFourier.fourierIntegral_char_smul 𝐞 volume (innerₗ E) f c) ζ
+
+/-- Modulating the reflected and rescaled kernel `x ↦ f (t - c • x)` shifts the frequency
+before the change of scale. The formula also holds at zero scale by `fourier_comp_smul`. -/
+theorem fourier_fourierChar_smul_comp_const_sub_smul (f : E → F) (c : ℝ) (t a y : E) :
+    𝓕 (fun x ↦ 𝐞 ⟪x, a⟫ • f (t - c • x)) y =
+      |c ^ finrank ℝ E|⁻¹ • 𝐞 ⟪t, c⁻¹ • (a - y)⟫ • 𝓕 f (c⁻¹ • (a - y)) := by
+  have harg (x : E) : t - c • x = (-c) • x - -t := by
+    rw [neg_smul, sub_neg_eq_add, add_comm, sub_eq_add_neg]
+  have hfreq : (-c)⁻¹ • (y - a) = c⁻¹ • (a - y) := by
+    rw [inv_neg, neg_smul, ← smul_neg, neg_sub]
+  rw [fourier_fourierChar_smul]
+  simp_rw [harg]
+  rw [fourier_comp_smul (fun x ↦ f (x - -t)), hfreq, fourier_comp_sub_const f,
+    inner_neg_left, neg_neg, abs_pow, abs_neg, ← abs_pow]
 
 /-- The Fourier transform of a scalar function times a constant vector:
 `𝓕 (f · • v) w = 𝓕 f w • v`. -/

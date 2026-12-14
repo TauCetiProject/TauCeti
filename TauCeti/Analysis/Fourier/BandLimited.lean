@@ -109,7 +109,7 @@ theorem memLp_and_hasSum_norm_sq (hf : IsBandLimited B f) :
     rw [← Lp.norm_fourier_eq (𝓕⁻ (hG.toLp G)), FourierTransform.fourier_fourierInv_eq]
   refine ⟨(memLp_congr_ae he).mp (Lp.memLp _), ?_⟩
   rw [hnorm]
-  simpa only [show B - -B = 2 * B by ring] using
+  simpa only [sub_neg_eq_add, ← two_mul] using
     hasSum_norm_sq_fourierInv_div hG (vanishes_off_band_iff.mp hs)
 
 /-- The zero signal has every bandwidth. -/
@@ -138,20 +138,13 @@ theorem sub (hf : IsBandLimited B f) (hg : IsBandLimited B g) : IsBandLimited B 
 theorem comp_add_right (hf : IsBandLimited B f) (a : ℝ) :
     IsBandLimited B (fun t => f (t + a)) := by
   obtain ⟨G, hG, hs, rfl⟩ := isBandLimited_iff.mp hf
-  let p (x : ℝ) := Complex.exp ((↑(2 * π * (a * x)) : ℂ) * Complex.I)
-  have hp : Continuous p := by unfold p; fun_prop
-  refine isBandLimited_iff.mpr ⟨fun x => p x * G x,
-    hG.of_le (hp.aestronglyMeasurable.mul hG.aestronglyMeasurable) ?_,
-    fun x hx => by simp [hs x hx], ?_⟩
-  · exact Eventually.of_forall fun x => by
-      simp only [p, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul, le_refl]
+  refine isBandLimited_iff.mpr ⟨fun x ↦ 𝐞 ⟪x, a⟫ • G x,
+    hG.of_le ((Real.continuous_fourierChar_inner_right a).aestronglyMeasurable.smul
+      hG.aestronglyMeasurable) ?_, fun x hx ↦ by simp [hs x hx], ?_⟩
+  · exact Eventually.of_forall fun x ↦ (Circle.norm_smul _ _).le
   funext t
-  simp only [Real.fourierInv_eq', Real.inner_apply, smul_eq_mul, ← mul_assoc, p, ← Complex.exp_add]
-  apply integral_congr_ae
-  filter_upwards with x
-  congr 2
-  push_cast
-  ring
+  simpa only [Real.fourierInv_eq_fourier_neg, neg_add, sub_eq_add_neg] using
+    (fourier_fourierChar_smul G a (-t)).symm
 
 /-- At every time, the squared norm of a band-limited signal is at most `2 * B` times
 its squared `L²` norm. -/
@@ -173,9 +166,8 @@ theorem sinc (hB : 0 < B) :
   funext t
   rw [Pi.smul_apply, smul_eq_mul, Real.fourierInv_eq_fourier_neg,
     fourier_indicator_Icc_one (neg_le_self hB.le)]
-  have hw : B - -B = 2 * B := by ring
   have hBc : (B : ℂ) ≠ 0 := by exact_mod_cast hB.ne'
-  simp [hw, sub_neg_eq_add, ← two_mul, mul_assoc, Real.sinc_neg, hBc]
+  simp [sub_neg_eq_add, ← two_mul, mul_assoc, Real.sinc_neg, hBc]
 
 end IsBandLimited
 
@@ -276,8 +268,9 @@ theorem tendstoUniformly_samplingSum (hf : IsBandLimited B f) :
     TendstoUniformly (samplingSum B f) f atTop := by
   rw [Metric.tendstoUniformly_iff]
   intro ε hε
-  filter_upwards [hf.tendsto_mul_integral_norm_sub_samplingSum_sq.eventually (gt_mem_nhds
-    (show 0 < ε ^ 2 by positivity))] with S hS t
+  have hεsq : 0 < ε ^ 2 := by positivity
+  filter_upwards [hf.tendsto_mul_integral_norm_sub_samplingSum_sq.eventually
+    (gt_mem_nhds hεsq)] with S hS t
   rw [dist_eq_norm]
   simp only [hf.mul_integral_norm_sub_samplingSum_sq] at hS
   have h := (hf.norm_sub_samplingSum_sq_le S t).trans_lt hS
@@ -290,7 +283,8 @@ theorem tendsto_eLpNorm_samplingSum (hf : IsBandLimited B f) :
   · rw [hf.eq_zero_of_nonpos hB]
     simp
   have h := hf.tendsto_mul_integral_norm_sub_samplingSum_sq.div_const (2 * B)
-  simp only [mul_div_cancel_left₀ _ (show 2 * B ≠ 0 by positivity), zero_div] at h
+  have hrate : 2 * B ≠ 0 := by positivity
+  simp only [mul_div_cancel_left₀ _ hrate, zero_div] at h
   have he (S : Finset ℤ) :=
     (hf.sub (isBandLimited_samplingSum hB f S)).memLp_and_hasSum_norm_sq.1
       |>.eLpNorm_two_eq_ofReal_sqrt_integral
@@ -327,40 +321,13 @@ theorem existsUnique_isBandLimited (hB : 0 < B) (c : ℤ → ℂ)
     IsBandLimited.fourierInv hG (vanishes_off_band_iff.mpr hs)
   have he (n : ℤ) : 𝓕⁻ G (n / (2 * B)) = c n := by
     have hn := fourierInv_div_eq_smul_fourierCoeffOn h hs n
-    rwa [hcoeff, Pi.smul_apply, neg_neg, show B - -B = 2 * B by ring,
-      smul_inv_smul₀ (by positivity : 2 * B ≠ 0)] at hn
+    have hrate : 2 * B ≠ 0 := by positivity
+    rwa [hcoeff, Pi.smul_apply, neg_neg, sub_neg_eq_add, ← two_mul, smul_inv_smul₀ hrate] at hn
   exact ⟨_, ⟨hf, he⟩, fun g hg => hg.1.eq_of_samples hf fun n => (hg.2 n).trans (he n).symm⟩
 
 /-! ### Oversampling with a Schwartz kernel -/
 
 variable {T : ℝ}
-
-private theorem schwartz_affine (hT : T ≠ 0) (φ : 𝓢(ℝ, ℂ)) (t : ℝ) :
-    ∃ ψ : 𝓢(ℝ, ℂ), ∀ x : ℝ, ψ x = φ (t - x * T) := by
-  let a : ℝˣ := Units.mk0 (-T) (neg_ne_zero.mpr hT)
-  refine ⟨SchwartzMap.compSMulCLM ℂ a (SchwartzMap.compSubConstCLM ℂ (-t) φ), fun x => ?_⟩
-  rw [SchwartzMap.compSMulCLM_apply, SchwartzMap.compSubConstCLM_apply]
-  simp only [Units.smul_def, a, Units.val_mk0, smul_eq_mul]
-  congr 1
-  ring
-
-private theorem fourier_modulated_kernel (hT : 0 < T) (φ : 𝓢(ℝ, ℂ)) (t ξ y : ℝ) :
-    𝓕 (fun x : ℝ => 𝐞 ⟪x, T * ξ⟫ • φ (t - x * T)) y =
-      T⁻¹ • 𝐞 ⟪t, ξ - y / T⟫ • 𝓕 (φ : ℝ → ℂ) (ξ - y / T) := by
-  have he (x : ℝ) : t - x * T = (-T) • x - -t := by rw [smul_eq_mul]; ring
-  have hfreq : (-T)⁻¹ • (y - T * ξ) = ξ - y / T := by
-    rw [smul_eq_mul]
-    field_simp
-    ring
-  calc
-    _ = 𝓕 (fun x : ℝ => φ ((-T) • x - -t)) (y - T * ξ) := by
-      simp_rw [he]
-      exact fourier_fourierChar_smul (fun x : ℝ => φ ((-T) • x - -t)) _ _
-    _ = T⁻¹ • 𝓕 (fun x : ℝ => φ (x - -t)) (ξ - y / T) := by
-      rw [fourier_comp_smul (fun x : ℝ => φ (x - -t)), hfreq]
-      simp [abs_of_pos hT]
-    _ = _ := by
-      rw [fourier_comp_sub_const (φ : ℝ → ℂ), inner_neg_left, neg_neg]
 
 /-- Poisson summation for a single frequency: if the kernel passes `ξ` and rejects its
 nonzero aliases, its weighted translates reproduce the character of frequency `ξ`. -/
@@ -371,17 +338,22 @@ theorem tsum_fourierChar_smul_of_no_alias (hT : 0 ≤ T) (φ : 𝓢(ℝ, ℂ)) (
   rcases hT.eq_or_lt with hT | hT
   · subst T
     simp
-  let g (x : ℝ) := 𝐞 ⟪x, T * ξ⟫ • φ (t - x * T)
+  let g (x : ℝ) := 𝐞 ⟪x, T * ξ⟫ • φ (t - T • x)
   have hg : Continuous g := by
     unfold g
     exact (Real.continuous_fourierChar.comp (by fun_prop :
       Continuous fun x : ℝ => ⟪x, T * ξ⟫)).smul (φ.continuous.comp (by fun_prop))
-  obtain ⟨ψ, hψ⟩ := schwartz_affine hT.ne' φ t
+  obtain ⟨ψ, hψ⟩ := φ.exists_comp_const_sub_smul hT.ne' t
   have hdec : Asymptotics.IsBigO (cocompact ℝ) g ψ :=
     Asymptotics.isBigO_of_le _ fun x => by simp only [g, hψ, Circle.norm_smul, le_refl]
+  have htransform (y : ℝ) : 𝓕 g y =
+      T⁻¹ • 𝐞 ⟪t, ξ - y / T⟫ • 𝓕 (φ : ℝ → ℂ) (ξ - y / T) := by
+    have hfreq : T⁻¹ • (T * ξ - y) = ξ - y / T := by
+      rw [smul_eq_mul, mul_sub, inv_mul_cancel_left₀ hT.ne', div_eq_inv_mul]
+    simpa only [g, hfreq, Module.finrank_self, pow_one, abs_of_pos hT] using
+      fourier_fourierChar_smul_comp_const_sub_smul (φ : ℝ → ℂ) T t (T * ξ) y
   have hz (n : ℤ) (hn : n ≠ 0) : 𝓕 g n = 0 := by
-    unfold g
-    rw [fourier_modulated_kernel hT, h0 n hn, smul_zero, smul_zero]
+    rw [htransform, h0 n hn, smul_zero, smul_zero]
   have hsum : Summable fun n : ℤ => 𝓕 g n :=
     summable_of_ne_finset_zero (s := {0}) fun n hn => hz n (by simpa using hn)
   have hzero : ∑' n : ℤ, g n = 𝓕 g 0 := by
@@ -390,14 +362,13 @@ theorem tsum_fourierChar_smul_of_no_alias (hT : 0 ≤ T) (φ : 𝓢(ℝ, ℂ)) (
     conv_rhs at h => rw [tsum_eq_single (0 : ℤ) (fun n hn => by rw [hz n hn, zero_mul])]
     simpa only [zero_add, Int.cast_zero, AddCircle.fourier_zero, one_apply, mul_one] using h
   have hpass : 𝓕 g 0 = T⁻¹ • (𝐞 ⟪t, ξ⟫ : ℂ) := by
-    unfold g
-    rw [fourier_modulated_kernel hT]
+    rw [htransform]
     simp [h1, Circle.smul_def]
   have hh (n : ℤ) : ⟪ξ, (n : ℝ) * T⟫ = ⟪(n : ℝ), T * ξ⟫ := by
     rw [Real.inner_apply, Real.inner_apply]
     ring
   rw [hpass, real_inner_comm ξ t] at hzero
-  simpa only [g, hh] using hzero
+  simpa only [g, hh, smul_eq_mul, mul_comm T] using hzero
 
 /-- A Schwartz kernel reconstructs the inverse transform if it passes every active
 frequency and rejects all its nonzero aliases. The support need not be an interval.
@@ -421,10 +392,10 @@ theorem hasSum_fourierInv_of_no_alias (hT : 0 ≤ T) (φ : 𝓢(ℝ, ℂ)) {G : 
     have h := (Real.fourierIntegral_convergent_iff (-(n * T))).mpr hG
     simp only [inner_neg_right, neg_neg] at h
     exact (h.const_mul _).mul_const _
-  obtain ⟨ψ, hψ⟩ := schwartz_affine hT.ne' φ t
+  obtain ⟨ψ, hψ⟩ := φ.exists_comp_const_sub_smul hT.ne' t
   have hs : Summable fun n => ∫ ξ, ‖F n ξ‖ := by
     simp only [F, norm_mul, Circle.norm_smul, integral_mul_const, integral_const_mul]
-    simpa only [hψ] using ψ.summable_norm_apply_intCast.mul_left
+    simpa only [hψ, smul_eq_mul, mul_comm T] using ψ.summable_norm_apply_intCast.mul_left
       (‖(T : ℂ)‖ * ∫ ξ, ‖G ξ‖)
   have he (ξ : ℝ) : ∑' n : ℤ, F n ξ = 𝐞 ⟪ξ, t⟫ • G ξ := by
     by_cases hx : G ξ = 0
