@@ -9,6 +9,9 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Shift
+import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
+import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectralMapping
 
 /-!
 # Partial linear maps with compact resolvent
@@ -29,7 +32,8 @@ An operator with compact resolvent has discrete spectrum made of eigenvalues of 
 multiplicity; for self-adjoint operators on a Hilbert space the converse also holds (Reed–Simon
 XIII.64). Examples include Dirac and Laplace-type operators on closed manifolds and the Dirac
 operators of spectral triples. In particular the kernel of an operator with compact resolvent is
-finite-dimensional: the resolvent `R(lambda)` acts on it as multiplication by `lambda⁻¹`.
+finite-dimensional: the resolvent `R(lambda)` acts on it as multiplication by `lambda⁻¹`. Its
+range is closed, being the range of the compact perturbation `1 - lambda R(lambda)` of the identity.
 
 ## Main definitions
 
@@ -46,8 +50,15 @@ finite-dimensional: the resolvent `R(lambda)` acts on it as multiplication by `l
   preserves compact resolvent.
 * `LinearPMap.HasCompactResolvent.finiteDimensional_ker`: an operator with compact resolvent has a
   finite-dimensional kernel.
+* `LinearPMap.HasCompactResolvent.isClosed_range`: an operator with compact resolvent on a normed
+  space has closed range.
 * `LinearPMap.finiteDimensional_of_hasCompactResolvent_toPMap_top`: a bounded linear operator
   defined on the entire space has compact resolvent only in finite dimensions.
+* `LinearPMap.HasCompactResolvent.countable_spectrum`: on a Banach space, an operator with compact
+  resolvent has countable spectrum. A point `w` of the spectrum of `A` is `z - μ⁻¹` for the point
+  `μ = (z - w)⁻¹` of the spectrum of the compact operator `R(z)`
+  (`TauCeti.LinearPMap.notMem_spectrum_resolvent_iff`), whose spectrum is countable
+  (`IsCompactOperator.countable_spectrum`).
 
 ## References
 
@@ -75,21 +86,22 @@ variable (A) in
 set. It is then compact at every point of the resolvent set
 (`LinearPMap.HasCompactResolvent.isCompactOperator_resolvent`). -/
 def HasCompactResolvent : Prop :=
-  ∃ lambda ∈ A.resolventSet, IsCompactOperator (A.resolvent lambda)
+  ∃ lambda ∈ A.continuousResolventSet, IsCompactOperator (A.resolvent lambda)
 
 /-- Unfolding of `LinearPMap.HasCompactResolvent`. -/
 theorem hasCompactResolvent_def :
-    A.HasCompactResolvent ↔ ∃ lambda ∈ A.resolventSet, IsCompactOperator (A.resolvent lambda) :=
+    A.HasCompactResolvent ↔
+      ∃ lambda ∈ A.continuousResolventSet, IsCompactOperator (A.resolvent lambda) :=
   Iff.rfl
 
 /-- A compact resolvent at a single resolvent point gives a compact resolvent. -/
-theorem HasCompactResolvent.of_isCompactOperator_resolvent (hl : lambda ∈ A.resolventSet)
+theorem HasCompactResolvent.of_isCompactOperator_resolvent (hl : lambda ∈ A.continuousResolventSet)
     (hc : IsCompactOperator (A.resolvent lambda)) : A.HasCompactResolvent :=
   ⟨lambda, hl, hc⟩
 
 /-- An operator with compact resolvent has a nonempty resolvent set. -/
-theorem HasCompactResolvent.nonempty_resolventSet (h : A.HasCompactResolvent) :
-    A.resolventSet.Nonempty :=
+theorem HasCompactResolvent.nonempty_continuousResolventSet (h : A.HasCompactResolvent) :
+    A.continuousResolventSet.Nonempty :=
   let ⟨lambda, hl, _⟩ := h
   ⟨lambda, hl⟩
 
@@ -105,7 +117,7 @@ variable {A : X →ₗ.[𝕜] X} {lambda mu : 𝕜}
 every point of the resolvent set, by the resolvent identity
 `R(mu) = R(lambda) - (mu - lambda) R(lambda) R(mu)`. -/
 theorem isCompactOperator_resolvent_of_isCompactOperator_resolvent
-    (hl : lambda ∈ A.resolventSet) (hm : mu ∈ A.resolventSet)
+    (hl : lambda ∈ A.continuousResolventSet) (hm : mu ∈ A.continuousResolventSet)
     (hc : IsCompactOperator (A.resolvent lambda)) :
     IsCompactOperator (A.resolvent mu) := by
   have hR : A.resolvent mu =
@@ -116,12 +128,13 @@ theorem isCompactOperator_resolvent_of_isCompactOperator_resolvent
 
 /-- An operator with compact resolvent has a compact resolvent at every resolvent point. -/
 theorem HasCompactResolvent.isCompactOperator_resolvent (h : A.HasCompactResolvent)
-    (hm : mu ∈ A.resolventSet) : IsCompactOperator (A.resolvent mu) :=
+    (hm : mu ∈ A.continuousResolventSet) : IsCompactOperator (A.resolvent mu) :=
   let ⟨_, hl, hc⟩ := h
   isCompactOperator_resolvent_of_isCompactOperator_resolvent hl hm hc
 
 /-- Compact resolvent can be tested at any single point of the resolvent set. -/
-theorem hasCompactResolvent_iff_isCompactOperator_resolvent (hl : lambda ∈ A.resolventSet) :
+theorem hasCompactResolvent_iff_isCompactOperator_resolvent
+    (hl : lambda ∈ A.continuousResolventSet) :
     A.HasCompactResolvent ↔ IsCompactOperator (A.resolvent lambda) :=
   ⟨fun h => h.isCompactOperator_resolvent hl, HasCompactResolvent.of_isCompactOperator_resolvent hl⟩
 
@@ -129,11 +142,44 @@ theorem hasCompactResolvent_iff_isCompactOperator_resolvent (hl : lambda ∈ A.r
 resolvent is compact at each of its points. -/
 theorem hasCompactResolvent_iff_forall_isCompactOperator_resolvent :
     A.HasCompactResolvent ↔
-      A.resolventSet.Nonempty ∧ ∀ mu ∈ A.resolventSet, IsCompactOperator (A.resolvent mu) :=
-  ⟨fun h => ⟨h.nonempty_resolventSet, fun _ hm => h.isCompactOperator_resolvent hm⟩,
+      A.continuousResolventSet.Nonempty ∧
+        ∀ mu ∈ A.continuousResolventSet, IsCompactOperator (A.resolvent mu) :=
+  ⟨fun h => ⟨h.nonempty_continuousResolventSet, fun _ hm => h.isCompactOperator_resolvent hm⟩,
     fun ⟨⟨lambda, hl⟩, h⟩ => ⟨lambda, hl, h lambda hl⟩⟩
 
 end Compact
+
+section ClosedRange
+
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  {A : X →ₗ.[𝕜] X}
+
+/-- **An operator with compact resolvent has closed range**, on a normed space. -/
+theorem HasCompactResolvent.isClosed_range (h : A.HasCompactResolvent) :
+    _root_.IsClosed (LinearMap.range A.toFun : Set X) := by
+  -- At a point `lambda` of the resolvent set, the range of `A` is the range of the compact
+  -- perturbation `1 - lambda R(lambda)` of the identity, which is closed: for `x` in the domain,
+  -- `A x = (1 - lambda R(lambda)) (A x - lambda x)`, and
+  -- `(1 - lambda R(lambda)) z = A (-R(lambda) z)`.
+  obtain ⟨lambda, hl, hc⟩ := h
+  have hK : IsCompactOperator (lambda • A.resolvent lambda) := by
+    rw [FunLike.coe_smul]
+    exact hc.smul lambda
+  convert hK.isClosed_range_one_sub using 1
+  ext y
+  simp only [SetLike.mem_coe, LinearMap.mem_range]
+  constructor
+  · rintro ⟨x, rfl⟩
+    refine ⟨A x - lambda • (x : X), ?_⟩
+    have hx : A.resolvent lambda (A x - lambda • (x : X)) = -(x : X) := by
+      rw [← neg_sub, _root_.map_neg, resolvent_smul_sub_apply hl]
+    simp [hx]
+  · rintro ⟨z, rfl⟩
+    refine ⟨-⟨_, resolvent_mem_domain hl z⟩, ?_⟩
+    rw [toFun_eq_coe, map_neg, apply_resolvent hl, neg_sub]
+    simp
+
+end ClosedRange
 
 section Neg
 
@@ -147,7 +193,7 @@ theorem hasCompactResolvent_neg_iff : (-A).HasCompactResolvent ↔ A.HasCompactR
   suffices ∀ B : X →ₗ.[𝕜] X, B.HasCompactResolvent → (-B).HasCompactResolvent from
     ⟨fun h => by simpa only [neg_neg] using this _ h, this A⟩
   rintro B ⟨lambda, hl, hc⟩
-  refine ⟨-lambda, mem_resolventSet_neg_iff.mpr hl, ?_⟩
+  refine ⟨-lambda, mem_continuousResolventSet_neg_iff.mpr hl, ?_⟩
   rw [resolvent_neg hl, FunLike.coe_neg]
   exact hc.neg
 
@@ -161,7 +207,7 @@ variable {𝕜 E F : Type*} [Ring 𝕜] [AddCommGroup E] [Module 𝕜 E] [Topolo
 private theorem hasCompactResolvent_conj (e : E ≃L[𝕜] F) (h : A.HasCompactResolvent) :
     (A.conj (e : E ≃ₗ[𝕜] F)).HasCompactResolvent := by
   obtain ⟨z, hz, hc⟩ := hasCompactResolvent_def.1 h
-  refine hasCompactResolvent_def.2 ⟨z, (resolventSet_conj e A).symm ▸ hz, ?_⟩
+  refine hasCompactResolvent_def.2 ⟨z, (continuousResolventSet_conj e A).symm ▸ hz, ?_⟩
   rw [resolvent_conj e hz, ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_comp]
   exact (hc.comp_clm _).clm_comp _
 
@@ -216,5 +262,26 @@ theorem finiteDimensional_of_hasCompactResolvent_toPMap_top {T : X →L[𝕜] X}
     (hid ▸ hcomp.clm_comp (z • ContinuousLinearMap.id 𝕜 X - T))
 
 end FiniteDimensional
+
+section Spectrum
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+
+/-- **The spectrum of an operator with compact resolvent is countable**, on a Banach space over a
+nontrivially normed field. -/
+theorem HasCompactResolvent.countable_spectrum (h : A.HasCompactResolvent) :
+    A.spectrum.Countable := by
+  obtain ⟨z, hz, hc⟩ := hasCompactResolvent_def.1 h
+  refine (hc.countable_spectrum.image fun μ ↦ z - μ⁻¹).mono fun w hw ↦ ?_
+  rw [mem_spectrum_iff] at hw
+  have hwz : z - w ≠ 0 := fun h0 ↦ hw (sub_eq_zero.1 h0 ▸ hz)
+  refine ⟨(z - w)⁻¹, ?_, by simp only [inv_inv, sub_sub_cancel]⟩
+  by_contra hμ
+  refine hw ?_
+  rw [← sub_sub_cancel z w, ← inv_inv (z - w)]
+  exact (TauCeti.LinearPMap.notMem_spectrum_resolvent_iff hz (inv_ne_zero hwz)).1 hμ
+
+end Spectrum
 
 end LinearPMap

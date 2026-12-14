@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.RepresentationTheory.Induction.TrivialSubgroup
 

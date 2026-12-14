@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 public import TauCeti.Geometry.Manifold.Riemannian.Sum.Basic
-import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Geometry.Manifold.MFDeriv.Sum
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
@@ -59,9 +59,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 theorem isLocalRiemannianIsometry_sumInl :
     IsLocalRiemannianIsometry I I (Sum.inl : M → M ⊕ M') where
   contMDiff := ContMDiff.inl
-  isInvertible_mfderiv x := by
-    rw [mfderiv_sumInl (p := Sum.inl x)]
-    exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩
+  isInvertible_mfderiv := isInvertible_mfderiv_sumInl
   inner_mfderiv x v w := by
     rw [mfderiv_sumInl (p := Sum.inl x), RiemannianMetric.inner_riemannianBundle (Sum.inl x),
       riemannianBundle_g_inner_sum_inl, RiemannianMetric.inner_riemannianBundle x]
@@ -75,9 +73,7 @@ theorem isLocalRiemannianIsometry_sumInl :
 theorem isLocalRiemannianIsometry_sumInr :
     IsLocalRiemannianIsometry I I (Sum.inr : M' → M ⊕ M') where
   contMDiff := ContMDiff.inr
-  isInvertible_mfderiv y := by
-    rw [mfderiv_sumInr (M := M) (q' := y)]
-    exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩
+  isInvertible_mfderiv := isInvertible_mfderiv_sumInr
   inner_mfderiv y v w := by
     rw [mfderiv_sumInr (M := M) (q' := y), RiemannianMetric.inner_riemannianBundle (Sum.inr y),
       riemannianBundle_g_inner_sum_inr, RiemannianMetric.inner_riemannianBundle y]

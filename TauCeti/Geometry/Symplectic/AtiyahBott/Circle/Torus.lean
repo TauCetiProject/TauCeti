@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.HomologyPeriod.Torus
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Torus
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Moduli
+public import TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Reduced
 
 /-!
 # Flat circle connections on a torus
@@ -26,6 +28,24 @@ The constant connections `∑ j, c j dt_j`, built from the coordinate time forms
 every gauge orbit: **every flat connection on the trivial circle bundle over a torus is gauge
 equivalent to a constant one** (`TauCeti.exists_circleGaugeAction_eq_sum_smul_torusTimeForm`).
 
+**The symplectic form of the moduli torus.** On the two-torus `T² = ∀ i : Fin 2, AddCircle (p i)`,
+oriented by `TauCeti.torusOrientation p`, the Atiyah–Bott form of two closed `1`-forms is given by
+their periods `∮₀`, `∮₁` around the two coordinate circles, the Riemann bilinear relation
+
+`Ω(a, b) = ∫_{T²} a ∧ b = (∮₀ a)(∮₁ b) - (∮₁ a)(∮₀ b)`
+
+(`TauCeti.atiyahBottForm_torus_eq`). It follows from `Ω(dt₀, dt₁) = p 0 * p 1`, the area of the
+torus (`TauCeti.atiyahBottForm_torusTimeForm_zero_one`), by expanding both forms in the basis
+`[dt₀], [dt₁]` of `H¹_dR(T²)`. So the reduced Atiyah–Bott form on `H¹_dR(T²)`
+(`TauCeti.deRhamCohomology.atiyahBottForm`) is the determinant of the periods
+(`TauCeti.deRhamCohomology.atiyahBottForm_torus_apply`). The holonomy coordinates `θᵢ` of the
+moduli torus `(ℝ / 2πℤ)²` are these periods modulo `2π`, so in them the reduced form is the
+standard area form `dθ₀ ∧ dθ₁`. It is nondegenerate
+(`TauCeti.deRhamCohomology.atiyahBottForm_torus_nondegenerate`). Equivalently, the null
+directions of Ω restricted to the flat level are exactly the infinitesimal gauge transformations
+`ξ_a = -dξ` (`TauCeti.forall_atiyahBottForm_torus_eq_zero_iff`), the tangent spaces of the gauge
+orbits, as in regular symplectic reduction.
+
 ## Main definitions
 
 * `TauCeti.torusFlatCircleHolonomyEquiv p`: the holonomies around the coordinate circles, an
@@ -39,11 +59,21 @@ equivalent to a constant one** (`TauCeti.exists_circleGaugeAction_eq_sum_smul_to
   constant connection `∑ j, c j dt_j`.
 * `TauCeti.exists_circleGaugeAction_eq_sum_smul_torusTimeForm`: every flat connection is gauge
   equivalent to a constant connection.
+* `TauCeti.atiyahBottForm_torus_eq`: the Riemann bilinear relation
+  `Ω(a, b) = ∮₀ a ∮₁ b - ∮₁ a ∮₀ b`.
+* `TauCeti.deRhamCohomology.atiyahBottForm_torus_apply`: the reduced form is the determinant of the
+  periods.
+* `TauCeti.deRhamCohomology.atiyahBottForm_torus_nondegenerate`: the reduced form is nondegenerate.
+* `TauCeti.forall_atiyahBottForm_torus_eq_zero_iff`: the kernel of Ω on the flat level is the
+  gauge directions.
 
 ## References
 
 * M. F. Atiyah and R. Bott, *The Yang–Mills equations over Riemann surfaces*, Philos. Trans.
-  Roy. Soc. London Ser. A 308 (1983), 523–615 (flat `U(1)`-connections and `Hom(π₁, U(1))`).
+  Roy. Soc. London Ser. A 308 (1983), 523–615 (flat `U(1)`-connections and `Hom(π₁, U(1))`, and
+  the symplectic form of their moduli space).
+* H. M. Farkas and I. Kra, *Riemann Surfaces*, 2nd ed., Graduate Texts in Mathematics 71,
+  Springer, 1992, §III.2 (the Riemann bilinear relations).
 -/
 
 public section
@@ -111,5 +141,89 @@ theorem exists_circleGaugeAction_eq_sum_smul_torusTimeForm
         div_mul_cancel₀ _ (Fact.out : 0 < p i).ne', hθ]
   obtain ⟨u, hu⟩ := circleLogDerivSubgroup_mk_eq_mk_iff.1 h
   exact ⟨u, by simpa using hu⟩
+
+/-! ### The reduced symplectic form of the moduli torus -/
+
+section Form
+
+variable (p : Fin 2 → ℝ) [∀ i, Fact (0 < p i)]
+
+/-- **The Atiyah–Bott form of the coordinate time forms.** On the two-torus
+`∀ i : Fin 2, AddCircle (p i)` with its standard orientation, `Ω(dt₀, dt₁) = p 0 * p 1`, the area
+of the torus. -/
+theorem atiyahBottForm_torusTimeForm_zero_one :
+    atiyahBottForm (torusOrientation p) (torusTimeForm p 0) (torusTimeForm p 1) = p 0 * p 1 := by
+  rw [atiyahBottForm_apply, wedge_torusTimeForm_zero_one, integralTopForm_torusVolumeForm,
+    Fin.prod_univ_two]
+
+/-- **The reduced form in period coordinates.** On the two-torus, the reduced Atiyah–Bott form of
+two first de Rham classes is the determinant `x₀ y₁ - x₁ y₀` of their periods around the two
+coordinate circles (`TauCeti.deRhamCohomology.torusPeriodEquiv`). Since the holonomy coordinates of
+the moduli torus `(ℝ / 2πℤ)²` of flat connections are these periods modulo `2π`
+(`TauCeti.torusFlatCircleHolonomyEquiv_mk_apply`), the reduced form is the standard area form
+`dθ₀ ∧ dθ₁` of the holonomy torus. -/
+theorem deRhamCohomology.atiyahBottForm_torus_apply
+    (x y : deRhamCohomology (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i)) 1) :
+    deRhamCohomology.atiyahBottForm (torusOrientation p) x y =
+      deRhamCohomology.torusPeriodEquiv p x 0 * deRhamCohomology.torusPeriodEquiv p y 1 -
+        deRhamCohomology.torusPeriodEquiv p x 1 * deRhamCohomology.torusPeriodEquiv p y 0 := by
+  -- Expand both classes in the basis `[dt₀], [dt₁]`; only `Ω(dt₀, dt₁) = -Ω(dt₁, dt₀)` survives.
+  obtain ⟨u, rfl⟩ := (deRhamCohomology.torusPeriodEquiv p).symm.surjective x
+  obtain ⟨v, rfl⟩ := (deRhamCohomology.torusPeriodEquiv p).symm.surjective y
+  have h00 := TauCeti.atiyahBottForm_isAlt (torusOrientation p) (torusTimeForm p 0)
+  have h11 := TauCeti.atiyahBottForm_isAlt (torusOrientation p) (torusTimeForm p 1)
+  have h10 :=
+    TauCeti.atiyahBottForm_swap (torusOrientation p) (torusTimeForm p 0) (torusTimeForm p 1)
+  rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+  simp only [deRhamCohomology.torusPeriodEquiv_symm_apply, Fin.sum_univ_two, map_add, map_smul,
+    LinearMap.add_apply, LinearMap.smul_apply, deRhamCohomology.atiyahBottForm_mk,
+    coe_torusTimeClosedForm, h00, h11, h10, atiyahBottForm_torusTimeForm_zero_one, smul_eq_mul]
+  field_simp [(Fact.out : 0 < p 0).ne', (Fact.out : 0 < p 1).ne']
+  ring
+
+/-- **The Riemann bilinear relation for the torus.** For closed `1`-forms `a` and `b` on the
+two-torus, `∫ a ∧ b = (∮₀ a)(∮₁ b) - (∮₁ a)(∮₀ b)`, where `∮ᵢ` is the integral around the `i`-th
+coordinate circle, the straight loop `TauCeti.torusLoop p (Pi.single i 1)`. -/
+theorem atiyahBottForm_torus_eq
+    (a b : closedForms (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i)) 1) :
+    atiyahBottForm (torusOrientation p) a.val b.val =
+      pathClassIntegral a.val.val (.mk (torusLoop p (Pi.single 0 1))) *
+          pathClassIntegral b.val.val (.mk (torusLoop p (Pi.single 1 1))) -
+        pathClassIntegral a.val.val (.mk (torusLoop p (Pi.single 1 1))) *
+          pathClassIntegral b.val.val (.mk (torusLoop p (Pi.single 0 1))) := by
+  rw [← deRhamCohomology.atiyahBottForm_mk, deRhamCohomology.atiyahBottForm_torus_apply]
+  simp only [deRhamCohomology.torusPeriodEquiv_mk_apply]
+
+/-- **The reduced form of the moduli torus is symplectic.** On the two-torus, the reduced
+Atiyah–Bott form on `H¹_dR(T²)`, the tangent space of the moduli torus of flat circle
+connections, is nondegenerate. -/
+theorem deRhamCohomology.atiyahBottForm_torus_nondegenerate :
+    (deRhamCohomology.atiyahBottForm (torusOrientation p)).Nondegenerate := by
+  refine (deRhamCohomology.atiyahBottForm_isAlt _).isRefl.nondegenerate_iff_separatingLeft.2
+    fun x hx ↦ ?_
+  -- Pairing `x` with the classes of periods `(0, 1)` and `(1, 0)` reads off its two periods.
+  have h₀ := hx ((deRhamCohomology.torusPeriodEquiv p).symm (Pi.single 1 1))
+  have h₁ := hx ((deRhamCohomology.torusPeriodEquiv p).symm (Pi.single 0 1))
+  simp only [deRhamCohomology.atiyahBottForm_torus_apply, LinearEquiv.apply_symm_apply] at h₀ h₁
+  simp only [Pi.single_eq_same, Pi.single_eq_of_ne zero_ne_one, Pi.single_eq_of_ne one_ne_zero,
+    mul_one, mul_zero, sub_zero, zero_sub, neg_eq_zero] at h₀ h₁
+  rw [← (deRhamCohomology.torusPeriodEquiv p).map_eq_zero_iff]
+  funext i
+  fin_cases i
+  · exact h₀
+  · exact h₁
+
+/-- **The kernel of the Atiyah–Bott form on the flat level is the gauge directions.** On the
+two-torus, a flat connection direction `a` is Ω-orthogonal to every flat direction exactly when it
+is an infinitesimal gauge transformation `ξ_a = -dξ`, a tangent vector of the gauge orbit. -/
+theorem forall_atiyahBottForm_torus_eq_zero_iff
+    (a : closedForms (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i)) 1) :
+    (∀ b : closedForms (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i)) 1,
+        atiyahBottForm (torusOrientation p) a.val b.val = 0) ↔
+      ∃ ξ : C^∞⟮ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ), ∀ i, AddCircle (p i); ℝ⟯,
+        ξ.circleGaugeGenerator = a.val :=
+  forall_atiyahBottForm_eq_zero_iff _ (deRhamCohomology.atiyahBottForm_torus_nondegenerate p) a
+
+end Form
 
 end TauCeti

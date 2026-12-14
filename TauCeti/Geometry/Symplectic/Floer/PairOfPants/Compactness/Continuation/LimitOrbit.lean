@@ -195,10 +195,6 @@ theorem exists_pos_forall_tendsto_exists_mem_periodicSolutions_endChart_off_fins
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -268,9 +264,9 @@ theorem exists_pos_forall_tendsto_exists_mem_periodicSolutions_endChart_off_fins
   obtain ⟨δ, hδ, h⟩ :=
     exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_pantsContinuation hω hG
       hH hGs hHs hGB hHB hΔ hL hW hC hCW hJ hJt hJe he he_inj hJc hLB
-  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl, hint_v,
-    hδm, hm, hmE⟩ := h hpC hu hfl hx hint harea htop
+    hδm, hm, hmE⟩ := h hpC hu hfl hx harea htop
   refine ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl, hint_v,
     hδm, hm, hmE, ?_⟩
   -- The limit is a finite-energy solution of the datum at the limit parameter off `Z`.
@@ -400,10 +396,6 @@ theorem exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_off_finset_pan
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -473,9 +465,9 @@ theorem exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_off_finset_pan
     exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_pantsContinuation hω hG
       hH (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hGB hHB hΔ hL
       hW hC hCW (fun α ↦ (hJ α).of_le (by norm_num)) hJt hJe he he_inj hJc hLB
-  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl, hint_v,
-    hδm, hm, hmE⟩ := h hpC hu hfl hx hint harea htop
+    hδm, hm, hmE⟩ := h hpC hu hfl hx harea htop
   refine ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl, hint_v,
     hδm, hm, hmE, fun q ↦ ?_⟩
   -- The limit is a finite-energy solution off `Z` of the datum at the limit parameter, whose

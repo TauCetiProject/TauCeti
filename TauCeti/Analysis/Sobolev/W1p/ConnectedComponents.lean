@@ -42,7 +42,9 @@ measure and finitely many components
 On a preconnected `Ω` of finite measure the kernel consists of the constants, and the only one with
 `∫_Ω u = 0` is `0` (`TauCeti.W1p.eq_zero_of_gradient_eq_zero_of_setIntegral_eq_zero`). This fails
 as soon as `Ω` is not preconnected: a splitting into two disjoint nonempty open pieces gives a
-nonzero function, constant on each piece, of mean zero.
+nonzero function, constant on each piece, of mean zero. In particular the Poincaré–Wirtinger
+inequality `‖u - ⨍_Ω u‖_{Lᵖ} ≤ C ‖∇u‖_{Lᵖ}` with a single mean fails on such an `Ω` for every `C`
+and every `p` (`TauCeti.W1p.not_exists_eLpNorm_value_sub_setAverage_le_of_not_isPreconnected`).
 
 With zero boundary values no condition on `Ω` is needed: for `p < ∞` in dimension at least one,
 the only `u ∈ W^{1,p}_0(Ω)` with vanishing weak gradient is `0`, on every open set `Ω`
@@ -58,11 +60,11 @@ constant in `Lᵖ` of a space of infinite measure is `0`
 * `TauCeti.W1p.componentFunEquivKerGradientL`: on a domain of finite measure with finitely many
   connected components, the Sobolev functions with vanishing weak gradient are identified, as a
   linear equivalence, with the functions on the set of components.
-* `TauCeti.W1p.finrank_ker_gradientL`: on a domain of finite measure with finitely many connected
+* `TauCeti.W1p.finrank_ker_gradient`: on a domain of finite measure with finitely many connected
   components, the Sobolev functions with vanishing weak gradient form a space whose dimension is
   the number of components.
-* `TauCeti.W1p.finrank_map_valueL_ker_gradientL`: the same for their values in `Lᵖ(Ω)`.
-* `TauCeti.W1p.finrank_ker_gradientL_of_isLipschitzDomain`: the same on a bounded Lipschitz
+* `TauCeti.W1p.finrank_map_value_ker_gradient`: the same for their values in `Lᵖ(Ω)`.
+* `TauCeti.W1p.finrank_ker_gradient_of_isLipschitzDomain`: the same on a bounded Lipschitz
   domain.
 * `TauCeti.W1p.exists_value_ae_eq_indicator_add_indicator_and_gradient_eq_zero_and_setIntegral_eq`:
   if `Ω` is the union of two disjoint open sets, a function constant on each of them is a Sobolev
@@ -70,6 +72,9 @@ constant in `Lᵖ` of a space of infinite measure is `0`
 * `TauCeti.W1p.exists_ne_zero_and_gradient_eq_zero_and_setIntegral_eq_zero`: on an open set of
   finite measure that is not preconnected, some nonzero Sobolev function with vanishing weak
   gradient has mean zero.
+* `TauCeti.W1p.not_exists_forall_exists_eLpNorm_value_sub_le_of_not_isPreconnected` and
+  `TauCeti.W1p.not_exists_eLpNorm_value_sub_setAverage_le_of_not_isPreconnected`: on such an open
+  set no Poincaré–Wirtinger inequality with a single constant, or a single mean, holds.
 * `TauCeti.W1p0.eq_zero_of_gradient_eq_zero`: on any open set, an element of `W^{1,p}_0(Ω)` with
   vanishing weak gradient is zero, for `p < ∞`.
 -/
@@ -159,10 +164,10 @@ private def componentW1pₗ :
     (ConnectedComponents (Omega : Set E) → ℝ) →ₗ[ℝ] W1p mu Omega p where
   toFun := componentW1p
   map_add' φ ψ := W1p.ext_value <| by
-    simp only [W1p.value_add, value_componentW1p, ← MemLp.toLp_add]
+    simp only [map_add, value_componentW1p, ← MemLp.toLp_add]
     exact MemLp.toLp_congr _ _ (by rw [componentFun_add])
   map_smul' c φ := W1p.ext_value <| by
-    simp only [W1p.value_smul, value_componentW1p, RingHom.id_apply, ← MemLp.toLp_const_smul]
+    simp only [map_smul, value_componentW1p, RingHom.id_apply, ← MemLp.toLp_const_smul]
     exact MemLp.toLp_congr _ _ (by rw [componentFun_smul])
 
 private theorem componentW1pₗ_apply (φ : ConnectedComponents (Omega : Set E) → ℝ) :
@@ -176,7 +181,7 @@ private theorem componentW1pₗ_injective :
   refine (injective_iff_map_eq_zero _).2 fun φ hφ => funext fun c => ?_
   have hval : componentFun φ =ᵐ[mu.restrict Omega] 0 := by
     have h := congrArg W1p.value hφ
-    rw [componentW1pₗ_apply, value_componentW1p, W1p.value_zero] at h
+    rw [componentW1pₗ_apply, value_componentW1p, map_zero] at h
     filter_upwards [(memLp_componentFun φ).coeFn_toLp, Lp.coeFn_zero ℝ p (mu.restrict Omega),
       Lp.ext_iff.1 h] with x h1 h2 h3
     rw [← h1, h3, h2]
@@ -196,10 +201,9 @@ gradient. -/
 private theorem range_componentW1pₗ :
     LinearMap.range (componentW1pₗ (mu := mu) (Omega := Omega) (p := p)) =
       LinearMap.ker
-        (W1p.gradientL : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega)).toLinearMap := by
+        (W1p.gradient : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega)).toLinearMap := by
   ext u
-  simp only [LinearMap.mem_range, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-    W1p.gradientL_apply]
+  simp only [LinearMap.mem_range, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
   constructor
   · rintro ⟨φ, rfl⟩
     exact W1p.gradient_ofIsLocallyConstant (isLocallyConstant_componentFun Omega.isOpen φ)
@@ -228,7 +232,7 @@ components of `Ω` corresponds to the Sobolev function `componentFun φ`, equal 
 component `c`; these are exactly the Sobolev functions with vanishing weak gradient. -/
 def W1p.componentFunEquivKerGradientL :
     (ConnectedComponents (Omega : Set E) → ℝ) ≃ₗ[ℝ] LinearMap.ker
-      (W1p.gradientL : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega)).toLinearMap :=
+      (W1p.gradient : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega)).toLinearMap :=
   (LinearEquiv.ofInjective componentW1pₗ componentW1pₗ_injective).trans
     (LinearEquiv.ofEq _ _ range_componentW1pₗ)
 
@@ -247,9 +251,9 @@ theorem W1p.coeFn_value_componentFunEquivKerGradientL_apply
 finite measure with finitely many connected components, the Sobolev functions `u ∈ W^{1,p}(Ω)`
 with vanishing weak gradient form a space whose dimension is the number of connected components
 of `Ω`: they are the functions constant on each component. -/
-theorem W1p.finrank_ker_gradientL :
+theorem W1p.finrank_ker_gradient :
     finrank ℝ (LinearMap.ker
-        (W1p.gradientL : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega)).toLinearMap) =
+        (W1p.gradient : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega)).toLinearMap) =
       Nat.card (ConnectedComponents (Omega : Set E)) := by
   have := Fintype.ofFinite (ConnectedComponents (Omega : Set E))
   rw [← (W1p.componentFunEquivKerGradientL (mu := mu) (p := p)).finrank_eq,
@@ -257,22 +261,22 @@ theorem W1p.finrank_ker_gradientL :
 
 /-- On an open set of finite measure with finitely many connected components, the Sobolev
 functions with vanishing weak gradient form a finite-dimensional space. -/
-instance W1p.finite_ker_gradientL :
+instance W1p.finite_ker_gradient :
     Module.Finite ℝ (LinearMap.ker
-      (W1p.gradientL : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega)).toLinearMap) :=
+      (W1p.gradient : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega)).toLinearMap) :=
   Module.Finite.equiv W1p.componentFunEquivKerGradientL
 
 /-- **The values of the Sobolev functions with vanishing gradient count the components.** On an
 open set `Ω` of finite measure with finitely many connected components, the values in `Lᵖ(Ω)` of
 the `u ∈ W^{1,p}(Ω)` with vanishing weak gradient span a space whose dimension is the number of
 connected components of `Ω`. -/
-theorem W1p.finrank_map_valueL_ker_gradientL :
+theorem W1p.finrank_map_value_ker_gradient :
     finrank ℝ ((LinearMap.ker
-        (W1p.gradientL : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega)).toLinearMap).map
-        (W1p.valueL : W1p mu Omega p →L[ℝ] Lp ℝ p (mu.restrict Omega)).toLinearMap) =
+        (W1p.gradient : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega)).toLinearMap).map
+        (W1p.value : W1p mu Omega p →L[ℝ] Lp ℝ p (mu.restrict Omega)).toLinearMap) =
       Nat.card (ConnectedComponents (Omega : Set E)) :=
-  (Submodule.equivMapOfInjective _ W1p.valueL_injective _).finrank_eq.symm.trans
-    W1p.finrank_ker_gradientL
+  (Submodule.equivMapOfInjective _ W1p.value_injective _).finrank_eq.symm.trans
+    W1p.finrank_ker_gradient
 
 end Components
 
@@ -327,10 +331,61 @@ theorem W1p.exists_ne_zero_and_gradient_eq_zero_and_setIntegral_eq_zero
     filter_upwards [ae_restrict_of_ae_restrict_of_subset (hUV ▸ subset_union_left) hval,
       ae_restrict_of_ae_restrict_of_subset (hUV ▸ subset_union_left)
         (Lp.coeFn_zero ℝ p (mu.restrict Omega)), ae_restrict_mem hU.measurableSet] with z h1 h2 hzU
-    rw [h0, W1p.value_zero, h2, hd.indicator_add_indicator_apply_of_mem_left _ _ hzU] at h1
+    rw [h0, map_zero, h2, hd.indicator_add_indicator_apply_of_mem_left _ _ hzU] at h1
     exact ha h1.symm
   exact hU.measure_ne_zero mu hUne
     (Measure.restrict_eq_zero.1 (ae_eq_bot.1 (Filter.eventually_false_iff_eq_bot.1 hfalse)))
+
+/-- **The Poincaré–Wirtinger inequality fails on a disconnected domain.** If the open set `Ω` has
+finite measure and is not preconnected, then for no constant `C` does every `u ∈ W^{1,p}(Ω)` lie
+within `C ‖∇u‖_{Lᵖ}` of some constant in `Lᵖ(Ω)`, for any `1 ≤ p ≤ ∞`. Not even `C = ∞` works:
+for a splitting of `Ω` into disjoint nonempty open pieces `U` and `V`, the function equal to `1`
+on `U` and to `0` on `V` has vanishing weak gradient and is not almost everywhere constant on `Ω`.
+On a preconnected `Ω` the inequality can hold, for instance on balls
+(`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_eq_ball`); on a disconnected one the means
+must be taken on each piece
+(`TauCeti.W1p.exists_eqOn_setAverage_and_eLpNorm_value_sub_le_of_pairwise_disjoint`). -/
+theorem W1p.not_exists_forall_exists_eLpNorm_value_sub_le_of_not_isPreconnected
+    (hΩ : ¬IsPreconnected (Omega : Set E)) :
+    ¬ ∃ C : ℝ≥0∞, ∀ u : W1p mu Omega p, ∃ c : ℝ,
+      eLpNorm (fun x => W1p.value u x - c) p (mu.restrict Omega) ≤ C * ‖W1p.gradient u‖ₑ := by
+  rintro ⟨C, hC⟩
+  obtain ⟨U, V, hU, hV, hUne, hVne, hd, hUV⟩ := Omega.isOpen.not_isPreconnected_iff.1 hΩ
+  obtain ⟨u, hval, hgrad, -⟩ :=
+    W1p.exists_value_ae_eq_indicator_add_indicator_and_gradient_eq_zero_and_setIntegral_eq
+      (mu := mu) (p := p) hU hV hd hUV 1 0
+  obtain ⟨c, hc⟩ := hC u
+  rw [hgrad, eNorm_zero, mul_zero, nonpos_iff_eq_zero,
+    eLpNorm_eq_zero_iff (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'] at hc
+  -- On each piece `W` of positive measure where `u` is the constant `a`, the constant `c` is `a`.
+  have key {W : Set E} {a : ℝ} (hW : IsOpen W) (hWne : W.Nonempty) (hWΩ : W ⊆ Omega)
+      (hWa : ∀ x ∈ W,
+        (U.indicator (fun _ => (1 : ℝ)) + V.indicator (fun _ => (0 : ℝ)) : E → ℝ) x = a) :
+      c = a := by
+    have : (ae (mu.restrict W)).NeBot := ae_restrict_neBot.2 (hW.measure_ne_zero mu hWne)
+    obtain ⟨x, hx, h1, h2⟩ := ((ae_restrict_mem hW.measurableSet).and
+      ((ae_restrict_of_ae_restrict_of_subset hWΩ hval).and
+        (ae_restrict_of_ae_restrict_of_subset hWΩ hc))).exists
+    simp only [Pi.zero_apply] at h2
+    rw [h1, hWa x hx, sub_eq_zero] at h2
+    exact h2.symm
+  have h1 := key hU hUne (hUV ▸ subset_union_left)
+    (fun x hx => hd.indicator_add_indicator_apply_of_mem_left _ _ hx)
+  have h0 := key hV hVne (hUV ▸ subset_union_right)
+    (fun x hx => hd.indicator_add_indicator_apply_of_mem_right _ _ hx)
+  exact one_ne_zero (h1.symm.trans h0)
+
+/-- **A single mean does not satisfy the Poincaré–Wirtinger inequality on a disconnected domain.**
+If the open set `Ω` has finite measure and is not preconnected, then for every set `S`, in
+particular for `Ω` itself, no constant `C`, not even `C = ∞`, gives
+`‖u - ⨍_S u‖_{Lᵖ(Ω)} ≤ C ‖∇u‖_{Lᵖ(Ω)}` for every `u ∈ W^{1,p}(Ω)`. -/
+theorem W1p.not_exists_eLpNorm_value_sub_setAverage_le_of_not_isPreconnected
+    (hΩ : ¬IsPreconnected (Omega : Set E)) (S : Set E) :
+    ¬ ∃ C : ℝ≥0∞, ∀ u : W1p mu Omega p,
+      eLpNorm (fun x => W1p.value u x - ⨍ y in S, W1p.value u y ∂mu) p (mu.restrict Omega) ≤
+        C * ‖W1p.gradient u‖ₑ := fun ⟨C, hC⟩ =>
+  W1p.not_exists_forall_exists_eLpNorm_value_sub_le_of_not_isPreconnected hΩ
+    ⟨C, fun u => ⟨_, hC u⟩⟩
 
 end Disconnected
 
@@ -338,16 +393,16 @@ end Disconnected
 a bounded Lipschitz domain `Ω`, the Sobolev functions `u ∈ W^{1,p}(Ω)` with vanishing weak
 gradient form a space whose dimension is the number of connected components of `Ω`, which is
 finite. -/
-theorem W1p.finrank_ker_gradientL_of_isLipschitzDomain [MeasurableSpace E] [FiniteDimensional ℝ E]
+theorem W1p.finrank_ker_gradient_of_isLipschitzDomain [MeasurableSpace E] [FiniteDimensional ℝ E]
     [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (hΩ : (Omega : Set E).IsLipschitzDomain F) (hb : Bornology.IsBounded (Omega : Set E)) :
     finrank ℝ (LinearMap.ker
-        (W1p.gradientL : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega)).toLinearMap) =
+        (W1p.gradient : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega)).toLinearMap) =
       Nat.card (ConnectedComponents (Omega : Set E)) := by
   have := isFiniteMeasure_restrict.2 (hb.measure_lt_top (μ := mu)).ne
   have := hΩ.finite_connectedComponents_of_isBounded hb
-  exact W1p.finrank_ker_gradientL
+  exact W1p.finrank_ker_gradient
 
 
 section ZeroBoundaryValues

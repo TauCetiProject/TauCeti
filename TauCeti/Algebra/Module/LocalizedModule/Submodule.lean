@@ -25,6 +25,11 @@ This file proves the following facts about submodules and localized modules:
   exactly when its quotient is torsion for the denominators.
 * `Submodule.isTorsion'_quotient_sup_iff`: the corresponding criterion for the sum of two
   submodules, as used for the integral old/new index in level change.
+* `Submodule.isTorsion'_quotient_comap_sup_comap_iff`,
+  `Submodule.isTorsion_quotient_comap_sup_comap_iff`: for the preimages of two submodules of the
+  localized module, the quotient is torsion exactly when those two submodules span. Over a domain
+  this is the finite torsion of the quotient of a lattice by the sum of its intersections with two
+  complementary subspaces.
 * `LinearMap.localizedMap_injective_iff_subsingleton_localized_ker`: a localized linear map is
   injective exactly when the localization of its kernel vanishes, the companion of Mathlib's
   `LinearMap.localizedMap_surjective_iff_subsingleton_localized_coker`.
@@ -32,6 +37,8 @@ This file proves the following facts about submodules and localized modules:
   localization of `R` at `S`, every finitely generated `R`-submodule of the `F`-span of an
   `R`-submodule `M` is carried into `M` by a single element of `S`. This is the uniform version of
   Mathlib's `multiple_mem_span_of_mem_localization_span`.
+* `Submodule.span_inf_restrictScalars_of_isLocalization`: over a localization `F` of `R`, taking
+  `F`-spans of `R`-submodules commutes with intersecting with an `F`-submodule.
 * `Submodule.localized'_fg_iff`: the localization of a submodule `N` is finitely generated exactly
   when it is the localization of a finitely generated submodule of `N`.
 * `Submodule.isLocalizedModule_subtype_of_span_eq_top`: when `F` is the localization of `R` at
@@ -41,6 +48,8 @@ This file proves the following facts about submodules and localized modules:
 -/
 
 public section
+
+open scoped nonZeroDivisors
 
 /-- Let `A` be the localization of `R` at `S`, and `f : M → M'` a localization map at `S` into an
 `A`-module. Then `f x / s` lies in an `A`-submodule `L` of `M'` exactly when `f x` does. -/
@@ -103,6 +112,18 @@ theorem FG.exists_smul_mem_of_le_span {N : Submodule R E} (hN : N.FG)
     exact add_mem (smul_mem _ r₂ (h₁ v₁ hv₁)) (smul_mem _ r₁ (h₂ v₂ hv₂))
 
 variable (M) in
+/-- **Spans and intersections with a submodule.** If `F` is the localization of `R` at `S`, the
+`F`-span of the intersection of an `R`-submodule `M` with an `F`-submodule `P` is the intersection
+of the `F`-span of `M` with `P`. -/
+theorem span_inf_restrictScalars_of_isLocalization (S : Submonoid R) [IsLocalization S F]
+    (P : Submodule F E) :
+    span F ((M ⊓ P.restrictScalars R : Submodule R E) : Set E) = span F (M : Set E) ⊓ P := by
+  have := isLocalizedModule_id S E F
+  have h (N : Submodule R E) : span F (N : Set E) = N.localized' F S LinearMap.id := by
+    simp [localized'_eq_span]
+  rw [h, localized'_inf, ← h, ← h, coe_restrictScalars, span_eq]
+
+variable (M) in
 /-- If `F` is the localization of `R` at `S`, the inclusion of an `R`-submodule spanning the
 ambient `F`-module, such as a full lattice, is a localization of `R`-modules at `S`. -/
 theorem isLocalizedModule_subtype_of_span_eq_top (hM : span F (M : Set E) = ⊤) :
@@ -150,6 +171,33 @@ theorem Submodule.isTorsion'_quotient_sup_iff (P Q : Submodule R M) (S : Submono
     Module.IsTorsion' (M ⧸ (P ⊔ Q)) S ↔ P.localized' A S f ⊔ Q.localized' A S f = ⊤ := by
   rw [(P ⊔ Q).isTorsion'_quotient_iff_localized'_eq_top (A := A) S f,
     (Submodule.localized'gi A S f).gc.l_sup]
+
+/-- **Gluing quotients of saturated submodules.** Let `f : M → N` be a localization at `S`. For
+`A`-submodules `P` and `Q` of `N`, the quotient of `M` by the sum of the preimages `f⁻¹(P)` and
+`f⁻¹(Q)` is `S`-torsion exactly when `P ⊔ Q = ⊤`.
+
+When `M` is a lattice in `N`, these preimages are the saturated intersections `M ∩ P` and `M ∩ Q`,
+and the quotient measures the failure of `M` to split along a decomposition `N = P ⊕ Q`
+(Ribet, *Report on mod ℓ representations of Gal(Qbar/Q)*, §5). See
+`Submodule.isTorsion_quotient_comap_sup_comap_iff` for the nonzerodivisors of `R`. -/
+theorem Submodule.isTorsion'_quotient_comap_sup_comap_iff (P Q : Submodule A N) (S : Submonoid R)
+    [IsLocalization S A] (f : M →ₗ[R] N) [IsLocalizedModule S f] :
+    Module.IsTorsion' (M ⧸ ((P.restrictScalars R).comap f ⊔ (Q.restrictScalars R).comap f)) S ↔
+      P ⊔ Q = ⊤ := by
+  rw [isTorsion'_quotient_sup_iff (A := A) _ _ S f, (localized'gi A S f).l_u_eq,
+    (localized'gi A S f).l_u_eq]
+
+/-- **The gluing quotient of saturated submodules is torsion.** Let `f : M → N` be a localization at
+the nonzerodivisors of `R`, such as the inclusion of a finite free module over a domain into its
+extension to the fraction field. For `A`-submodules `P` and `Q` of `N`, the quotient of `M` by the
+sum of the preimages `f⁻¹(P)` and `f⁻¹(Q)` is a torsion `R`-module exactly when `P ⊔ Q = ⊤`, in
+particular when `P` and `Q` are complementary. By `Module.Finite.quotient` it is finitely
+generated when `M` is. -/
+theorem Submodule.isTorsion_quotient_comap_sup_comap_iff (P Q : Submodule A N)
+    [IsLocalization R⁰ A] (f : M →ₗ[R] N) [IsLocalizedModule R⁰ f] :
+    Module.IsTorsion R (M ⧸ ((P.restrictScalars R).comap f ⊔ (Q.restrictScalars R).comap f)) ↔
+      P ⊔ Q = ⊤ :=
+  isTorsion'_quotient_comap_sup_comap_iff P Q R⁰ f
 
 end QuotientTorsion
 

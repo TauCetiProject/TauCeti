@@ -23,7 +23,8 @@ hence the native locally convex inductive-limit topology.
 For complex test functions, postcomposition with the real and imaginary parts `Complex.reCLM` and
 `Complex.imCLM` gives real test functions. This file records how these parts transform under
 complex scalars, that they recover a real test function viewed as a complex one through
-`Complex.ofRealCLM`, and that a complex test function is `Re φ + i Im φ`.
+`Complex.ofRealCLM`, whose values are computed by `TestFunction.postcompCLM_ofRealCLM_apply`,
+and that a complex test function is `Re φ + i Im φ`.
 -/
 
 public section
@@ -135,6 +136,12 @@ theorem postcompCLM_imCLM_smul (c : ℂ) (φ : 𝓓^{n}(Ω, ℂ)) :
       c.re • postcompCLM (𝕜 := ℝ) imCLM φ + c.im • postcompCLM (𝕜 := ℝ) reCLM φ := by
   ext x
   simp
+
+/-- The value of a real test function viewed as a complex one. This is not a simp lemma, since
+`simp` already evaluates the left-hand side through `TestFunction.postcompCLM_apply`. -/
+theorem postcompCLM_ofRealCLM_apply (φ : 𝓓^{n}(Ω, ℝ)) (x : E) :
+    postcompCLM (𝕜 := ℝ) ofRealCLM φ x = (φ x : ℂ) :=
+  rfl
 
 @[simp]
 theorem postcompCLM_reCLM_ofRealCLM (φ : 𝓓^{n}(Ω, ℝ)) :

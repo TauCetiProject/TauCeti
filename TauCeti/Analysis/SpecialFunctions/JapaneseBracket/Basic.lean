@@ -315,13 +315,8 @@ theorem integrable_norm_rpow_mul_rpow_neg_one_add_norm_sq (μ : Measure V) [μ.I
     (show (finrank ℝ V : ℝ) < r - p by linarith)
   refine hmajorant.mono' (by fun_prop) (.of_forall fun x ↦ ?_)
   have hA : 0 < 1 + ‖x‖ ^ 2 := by positivity
-  -- Bound `‖x‖ ^ p = (‖x‖ ^ 2) ^ (p / 2)` by `(1 + ‖x‖ ^ 2) ^ (p / 2)`.
   have hpow : ‖x‖ ^ p ≤ (1 + ‖x‖ ^ 2) ^ (p / 2) := by
-    have hsq : ‖x‖ ^ p = (‖x‖ ^ 2) ^ (p / 2) := by
-      rw [← Real.rpow_two, ← Real.rpow_mul (norm_nonneg x), mul_div_cancel₀ p two_ne_zero]
-    rw [hsq]
-    gcongr
-    linarith
+    simpa only [abs_norm] using Real.abs_rpow_le_one_add_sq_rpow ‖x‖ hp
   have hexp : p / 2 + -r / 2 = -(r - p) / 2 := by ring
   rw [Real.norm_of_nonneg (by positivity)]
   calc

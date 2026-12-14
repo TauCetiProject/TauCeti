@@ -42,9 +42,13 @@ symplectic similitude group.
 * `Matrix.smul_J_injective` and `Matrix.eq_of_mul_J_mul_transpose_eq`: for nonempty `l`, the
   factor by which a matrix scales `J` is unique.
 * `Matrix.mul_mul_J_mul_transpose_eq_mul_smul`: the scaling factors multiply under products.
+* `Matrix.mul_J_mul_transpose_eq_inv_smul_of_mul_eq_one`: a left inverse of a matrix scaling
+  `J` by a unit `c` scales `J` by `c⁻¹`.
 * `Matrix.map_mul_J_mul_transpose_map_eq_smul`: a ring morphism carries a matrix scaling `J` by
   `c` to one scaling `J` by the image of `c`.
 * `Matrix.fromBlocks_one_smul_one_mul_J_mul_transpose`: `diag(1, c • 1)` scales `J` by `c`.
+* `Matrix.transpose_mul_J_mul_eq_smul_iff_toBlocks`: `Mᵀ J M = c • J` in terms of the blocks of
+  `M`.
 * `Matrix.transpose_mul_J_mul_of_mul_J_mul_transpose` and
   `Matrix.GeneralLinearGroup.mul_J_mul_transpose_eq_smul_iff`: for an invertible matrix,
   `M J Mᵀ = c • J` and `Mᵀ J M = c • J` are equivalent.
@@ -104,6 +108,19 @@ theorem mul_mul_J_mul_transpose_eq_mul_smul {M N : Matrix (l ⊕ l) (l ⊕ l) R}
     _ = (a * b) • J l R := by
         rw [hN, Matrix.mul_smul, Matrix.smul_mul, hM, smul_smul, mul_comm]
 
+/-- **Inverses of similitudes**: if `N` is a left inverse of `M` and `M` scales `J` by a unit `c`,
+then `N` scales `J` by `c⁻¹`. -/
+theorem mul_J_mul_transpose_eq_inv_smul_of_mul_eq_one {M N : Matrix (l ⊕ l) (l ⊕ l) R}
+    (hNM : N * M = 1) {c : Rˣ} (h : M * J l R * Mᵀ = (c : R) • J l R) :
+    N * J l R * Nᵀ = ((c⁻¹ : Rˣ) : R) • J l R := by
+  calc N * J l R * Nᵀ = ((c⁻¹ : Rˣ) : R) • (N * ((c : R) • J l R) * Nᵀ) := by
+        rw [Matrix.mul_smul, Matrix.smul_mul, smul_smul, Units.inv_mul, one_smul]
+    _ = ((c⁻¹ : Rˣ) : R) • ((N * M) * J l R * (N * M)ᵀ) := by
+        rw [← h]
+        simp only [transpose_mul, Matrix.mul_assoc]
+    _ = ((c⁻¹ : Rˣ) : R) • J l R := by
+        rw [hNM, Matrix.one_mul, transpose_one, Matrix.mul_one]
+
 /-- **Similitudes map to similitudes**: if `M` scales `J` by `c`, then its entrywise image under a
 ring morphism `f` scales `J` by `f c`. -/
 theorem map_mul_J_mul_transpose_map_eq_smul {S : Type*} [CommRing S] (f : R →+* S)
@@ -136,6 +153,32 @@ theorem transpose_mul_J_mul_of_mul_J_mul_transpose {M N : Matrix (l ⊕ l) (l �
           Matrix.mul_assoc]
     _ = c • J l R := by
         rw [J_squared, neg_neg, Matrix.mul_one, Matrix.mul_assoc, hNM, Matrix.mul_one]
+
+/-- **The block relations of a similitude.** A matrix `M = [[A, B], [C, D]]` satisfies
+`Mᵀ J M = c • J` exactly when `Aᵀ C = Cᵀ A`, `Bᵀ D = Dᵀ B` and `Aᵀ D - Cᵀ B = c • 1`. For `c = 1`
+this is `SymplecticGroup.mem_iff_toBlocks`. -/
+theorem transpose_mul_J_mul_eq_smul_iff_toBlocks {M : Matrix (l ⊕ l) (l ⊕ l) R} {c : R} :
+    Mᵀ * J l R * M = c • J l R ↔
+      M.toBlocks₁₁ᵀ * M.toBlocks₂₁ = M.toBlocks₂₁ᵀ * M.toBlocks₁₁ ∧
+        M.toBlocks₁₂ᵀ * M.toBlocks₂₂ = M.toBlocks₂₂ᵀ * M.toBlocks₁₂ ∧
+        M.toBlocks₁₁ᵀ * M.toBlocks₂₂ - M.toBlocks₂₁ᵀ * M.toBlocks₁₂ = c • 1 := by
+  conv_lhs => rw [← M.fromBlocks_toBlocks]
+  set A := M.toBlocks₁₁
+  set B := M.toBlocks₁₂
+  set C := M.toBlocks₂₁
+  set D := M.toBlocks₂₂
+  -- The lower-left block of `Mᵀ J M` is the transpose of the upper-right one, up to sign.
+  have h₂₁ : Dᵀ * A - Bᵀ * C = (Aᵀ * D - Cᵀ * B)ᵀ := by
+    simp [transpose_sub]
+  have h₁₂ : Cᵀ * B - Aᵀ * D = -(Aᵀ * D - Cᵀ * B) := (neg_sub _ _).symm
+  simp only [J, fromBlocks_transpose, fromBlocks_multiply, fromBlocks_smul, fromBlocks_inj,
+    Matrix.mul_zero, Matrix.mul_one, Matrix.mul_neg, Matrix.neg_mul, zero_add,
+    add_zero, smul_zero, smul_neg, ← sub_eq_add_neg, sub_eq_zero, h₂₁, h₁₂, neg_inj]
+  constructor
+  · rintro ⟨h₁, h₂, -, h₄⟩
+    exact ⟨h₁.symm, h₄.symm, h₂⟩
+  · rintro ⟨h₁, h₂, h₃⟩
+    exact ⟨h₁.symm, h₃, by rw [h₃, transpose_smul, transpose_one], h₂.symm⟩
 
 /-- For an invertible matrix, `M J Mᵀ = c • J` and `Mᵀ J M = c • J` are equivalent, for every
 scalar `c`. -/

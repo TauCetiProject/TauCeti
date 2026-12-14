@@ -7,8 +7,12 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
+public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 public import TauCeti.Geometry.Manifold.LinearSlice
 public import TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.FixedPoints
+import TauCeti.Geometry.Manifold.Complex.Immersion
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic
 import TauCeti.Geometry.Manifold.Projectivization.Map
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.LinearAlgebra.Projectivization.AffineChart
@@ -62,12 +66,18 @@ with inverse the lift `x ↦ (x, [z₀ : z₂])` (`TauCeti.blownUpPlaneBlowDown`
 with image `E` (`TauCeti.isClosedEmbedding_blownUpPlaneExceptionalSphereEmbedding`,
 `TauCeti.range_blownUpPlaneExceptionalSphereEmbedding`).
 
+**The circle action.** Each rotation of the circle action is induced by linear automorphisms of the
+homogeneous coordinates, so it is holomorphic on `ℂP² × ℂP¹`
+(`TauCeti.contMDiff_projectiveBlownUpPlaneCircleAction`) and restricts to a diffeomorphism of the
+underlying real manifold of `B` (`TauCeti.projectiveBlownUpPlaneCircleDiffeomorph`).
+
 ## Main declarations
 
 * `TauCeti.projectiveBlownUpPlaneChartedSpace` (the instance
   `TauCeti.instChartedSpaceProjectiveBlownUpPlane`) and
   `TauCeti.instIsManifoldProjectiveBlownUpPlane`: the analytic structure of `B`, which is also a
-  compact space.
+  compact space. `TauCeti.instIsManifoldRealProjectiveBlownUpPlane` is the underlying real-analytic
+  structure.
 * `TauCeti.isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane`: `B` is an embedded complex
   submanifold of `ℂP² × ℂP¹`.
 * `TauCeti.coe_chartAt_blownUpPlaneLowerPole_symm` and its three analogues: the charts of `B` at
@@ -75,6 +85,7 @@ with image `E` (`TauCeti.isClosedEmbedding_blownUpPlaneExceptionalSphereEmbeddin
 * `TauCeti.blownUpPlaneBlowDown`: the projection to `ℂP²` as a biholomorphism off `E`.
 * `TauCeti.blownUpPlaneExceptionalSphereEmbedding`: the parametrization of the exceptional sphere
   by `ℂP¹`, an analytic map and a topological closed embedding.
+* `TauCeti.projectiveBlownUpPlaneCircleDiffeomorph`: the circle action by diffeomorphisms of `B`.
 
 ## References
 
@@ -426,6 +437,12 @@ instance instIsManifoldProjectiveBlownUpPlane (r : ℕ∞ω) :
     IsManifold 𝓘(ℂ, ℂ × ℂ) r projectiveBlownUpPlane :=
   isManifold_linearSliceChartedSpace _ _ (hsmooth_chartOf r) (hinv_chartOf r) _
 
+/-- **The underlying real manifold of the blown-up plane.** With the same charts, `B` is a real
+`C^r` manifold modelled on `ℂ × ℂ` for every `r`, real-analytic for `r = ω`. -/
+instance instIsManifoldRealProjectiveBlownUpPlane (r : ℕ∞ω) :
+    IsManifold 𝓘(ℝ, ℂ × ℂ) r projectiveBlownUpPlane :=
+  (instIsManifoldProjectiveBlownUpPlane r).restrictScalars ℝ
+
 instance instCompactSpaceProjectiveBlownUpPlane : CompactSpace projectiveBlownUpPlane :=
   isCompact_iff_compactSpace.1 isCompact_projectiveBlownUpPlane
 
@@ -440,6 +457,15 @@ theorem isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane (r : ℕ∞ω) :
       (ContinuousLinearEquiv.funUnique (Fin 1) ℂ ℂ).symm)
     (fun x ↦ contMDiffOn_chartOf x r) (fun x ↦ (contMDiff_chartOf_symm x r).contMDiffOn)
     (fun x ↦ mem_chartOf_source x.property)
+
+/-- **The underlying real embedding of the blown-up plane.** The inclusion of `B` into
+`ℂP² × ℂP¹` is a `C^r` embedding of the underlying real manifolds, for every `r`. -/
+theorem isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane_real (r : ℕ∞ω) :
+    Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ × ℂ) (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 1 → ℂ)) r
+      (Subtype.val : projectiveBlownUpPlane → ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)) := by
+  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+    ((isSmoothEmbedding_iff_isSmoothEmbedding_restrictScalars_and_mdifferentiable (by simp)).1
+      (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane ω)).1.of_le le_top
 
 /-! ### The charts at the fixed points of the circle action -/
 
@@ -734,5 +760,56 @@ theorem isClosedEmbedding_blownUpPlaneExceptionalSphereEmbedding :
     IsClosedEmbedding blownUpPlaneExceptionalSphereEmbedding :=
   ((contMDiff_blownUpPlaneExceptionalSphereEmbedding 0).continuous).isClosedEmbedding
     injective_blownUpPlaneExceptionalSphereEmbedding
+
+/-! ### The circle action by diffeomorphisms -/
+
+/-- The circle action on `ℂP² × ℂP¹` is holomorphic, indeed `C^r` over `ℂ` for every `r`. -/
+theorem contMDiff_projectiveBlownUpPlaneCircleAction (t : ℝ) (r : ℕ∞ω) :
+    ContMDiff (𝓘(ℂ, Fin 2 → ℂ).prod 𝓘(ℂ, Fin 1 → ℂ)) (𝓘(ℂ, Fin 2 → ℂ).prod 𝓘(ℂ, Fin 1 → ℂ)) r
+      (projectiveBlownUpPlaneCircleAction t) := by
+  rw [projectiveBlownUpPlaneCircleAction_eq_prodMap]
+  exact (contMDiff_map _ _ r).prodMap (contMDiff_map _ _ r)
+
+/-- The rotation by `t` of the blown-up plane is holomorphic. -/
+private theorem contMDiff_restrict_projectiveBlownUpPlaneCircleAction (t : ℝ) (r : ℕ∞ω) :
+    ContMDiff 𝓘(ℂ, ℂ × ℂ) 𝓘(ℂ, ℂ × ℂ) r
+      ((mapsTo_projectiveBlownUpPlaneCircleAction t).restrict _ _ _) :=
+  (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane r).contMDiff_iff_comp.2
+    ((contMDiff_projectiveBlownUpPlaneCircleAction t r).comp
+      (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane r).contMDiff)
+
+/-- The rotation by `t` of the blown-up plane is smooth on its underlying real manifold. -/
+private theorem contMDiff_real_restrict_projectiveBlownUpPlaneCircleAction (t : ℝ) :
+    ContMDiff 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) ∞
+      ((mapsTo_projectiveBlownUpPlaneCircleAction t).restrict _ _ _) := by
+  simpa only [modelWithCornersSelf_restrictScalars] using
+    (contMDiff_restrict_projectiveBlownUpPlaneCircleAction t ∞).restrictScalars ℝ
+
+/-- **The circle action on the blown-up plane by diffeomorphisms.** The rotation by `t`,
+`([z₀ : z₁ : z₂], [w₀ : w₁]) ↦ ([e^{it} z₀ : z₁ : e^{-it} z₂], [e^{it} w₀ : e^{-it} w₁])`, is a
+diffeomorphism of the underlying real manifold of `B`, with inverse the rotation by `-t`. It is
+holomorphic (`TauCeti.contMDiff_projectiveBlownUpPlaneCircleAction`). -/
+noncomputable def projectiveBlownUpPlaneCircleDiffeomorph (t : ℝ) :
+    projectiveBlownUpPlane ≃ₘ^∞⟮𝓘(ℝ, ℂ × ℂ), 𝓘(ℝ, ℂ × ℂ)⟯ projectiveBlownUpPlane where
+  toFun := (mapsTo_projectiveBlownUpPlaneCircleAction t).restrict _ _ _
+  invFun := (mapsTo_projectiveBlownUpPlaneCircleAction (-t)).restrict _ _ _
+  left_inv x := Subtype.ext <| by
+    simp [← projectiveBlownUpPlaneCircleAction_add]
+  right_inv x := Subtype.ext <| by
+    simp [← projectiveBlownUpPlaneCircleAction_add]
+  contMDiff_toFun := contMDiff_real_restrict_projectiveBlownUpPlaneCircleAction t
+  contMDiff_invFun := contMDiff_real_restrict_projectiveBlownUpPlaneCircleAction (-t)
+
+@[simp]
+theorem coe_projectiveBlownUpPlaneCircleDiffeomorph_apply (t : ℝ) (x : projectiveBlownUpPlane) :
+    (projectiveBlownUpPlaneCircleDiffeomorph t x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)) =
+      projectiveBlownUpPlaneCircleAction t x :=
+  (rfl)
+
+@[simp]
+theorem projectiveBlownUpPlaneCircleDiffeomorph_symm (t : ℝ) :
+    (projectiveBlownUpPlaneCircleDiffeomorph t).symm =
+      projectiveBlownUpPlaneCircleDiffeomorph (-t) :=
+  Diffeomorph.ext fun _ ↦ rfl
 
 end TauCeti

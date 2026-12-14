@@ -53,6 +53,8 @@ visible from the product decomposition.
 * `TauCeti.mem_stabilizer_adjointRepresentation_symm_unitaryTorusLieMap_iff`,
   `TauCeti.stabilizer_coadjointRepresentation_unitaryTorusDualInclusion_comp_eq`: these are also
   the matrices fixing `i diag(s)` under the adjoint action.
+* `TauCeti.stabilizer_adjointRepresentation_symm_unitaryTorusLieMap_eq_unitaryTorus`: for `s`
+  with distinct entries this stabilizer is the diagonal torus.
 * `TauCeti.finrank_lieSubalgebraOfSubgroup_stabilizer_unitaryTorusDualInclusion_comp_eq_card`:
   its Lie algebra has dimension the number of ordered pairs `(j, k)` with `s_j = s_k`.
 * `TauCeti.stabilizer_coadjointRepresentation_unitaryTorusDualInclusion_comp_eq_range`,
@@ -126,6 +128,19 @@ theorem stabilizer_coadjointRepresentation_unitaryTorusDualInclusion_comp_eq (s 
   ext U
   rw [mem_stabilizer_coadjointRepresentation_unitaryTorusDualInclusion_comp_iff,
     mem_stabilizer_adjointRepresentation_symm_unitaryTorusLieMap_iff]
+
+/-- **The centralizer of a regular element of the diagonal torus.** If `s ∈ ℝⁿ` has distinct
+entries, the unitary matrices fixing `i diag(s)` under the adjoint action are exactly the diagonal
+ones. -/
+theorem stabilizer_adjointRepresentation_symm_unitaryTorusLieMap_eq_unitaryTorus
+    {s : ι → ℝ} (hs : Function.Injective s) :
+    (Lie.adjointRepresentation ℝ (Unitary.model (Matrix ι ι ℂ))
+        (unitary (Matrix ι ι ℂ))).stabilizer
+        ((unitaryLieAlgebraEquiv ι).symm (unitaryTorusLieMap ι s)) =
+      unitaryTorus ι := by
+  ext U
+  rw [mem_stabilizer_adjointRepresentation_symm_unitaryTorusLieMap_iff, mem_unitaryTorus_iff]
+  exact ⟨fun h j k hjk ↦ h j k (hs.ne hjk), fun h j k hjk ↦ h (ne_of_apply_ne s hjk)⟩
 
 /-- **The dimension of a coadjoint stabilizer of `U(n)`.** The Lie algebra of the stabilizer of
 `⟨diag(s), ·⟩` in the Lie group `U(n)` has dimension the number of ordered pairs `(j, k)` with

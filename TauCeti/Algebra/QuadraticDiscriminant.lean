@@ -9,7 +9,9 @@ public import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith.Frontend
 import Mathlib.Tactic.Positivity.Basic
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import Mathlib.Tactic.WLOG
 import TauCeti.Data.Int.Progression
 import TauCeti.Data.Int.Round
 import Mathlib.Algebra.Ring.Divisibility.Basic
@@ -44,7 +46,15 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
 ## Main results
 
 * `nonneg_of_discrim_le_zero`: `0 < a` and `discrim a b c ≤ 0` give `0 ≤ a x² + b x y + c y²`.
-* `discrim_pos_of_exists_pos_of_exists_neg`: representing both signs forces positive discriminant.
+* `TauCeti.nonneg_of_forall_quadratic_nonneg`: a quadratic polynomial over a linearly ordered
+  field which is non-negative everywhere has `0 ≤ a`.
+* `TauCeti.four_mul_mul_mul_le_sq_sub_mul_of_forall_quadratic_le`: Cleveland's comparison
+  inequality for quadratic polynomials over a linearly ordered field.
+* `discrim_pos_of_exists_pos_of_exists_neg`: representing both signs forces positive discriminant;
+  conversely, by `exists_neg_of_discrim_pos`, a form of positive discriminant takes a negative
+  value.
+* `pos_of_discrim_lt_zero`: `0 < a` and `discrim a b c < 0` give `0 < a x² + b x y + c y²` away
+  from the origin.
 * `Int.discrim_le_zero_of_nonneg_of_lt_abs`: for `a < |y|`, and with no sign condition on `a`,
   non-negativity of `a x² + b x y + c y²` in `x` alone forces `discrim a b c ≤ 0`.
 * `Int.discrim_le_zero_of_nonneg_of_not_dvd_of_not_dvd`: the same conclusion from non-negativity
@@ -53,6 +63,13 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
   `0 < a`.
 * `Int.discrim_emod_four`: `discrim a b c % 4 = b % 2`, so an integral discriminant is `0` or `1`
   modulo `4`.
+* `Int.abs_le_discrim_of_mul_pos_of_mul_neg`: an integral quadratic with `0 < a c` and
+  `a (a + b + c) < 0`, such as one with a root greater than `1` and a root in `(0, 1)`, has
+  coefficients bounded in absolute value by its discriminant.
+* `TauCeti.vieta_formula_quadratic_of_ne`: Vieta's formulas `a (x + y) = -b`, `a x y = c` for two
+  distinct roots of a not necessarily monic quadratic.
+* `Int.exists_dvd_sq_add_mul_sub_iff`: the monic quadratic `x² + b x − c` has a root modulo `n`
+  exactly when its discriminant `b² + 4 c` is a square modulo `4 n`.
 * `TauCeti.not_dvd_two_mul_mul_add_of_not_dvd_discrim`: a root modulo `p` of a quadratic whose
   discriminant is not divisible by `p` is simple, that is `p ∤ 2 a x + b`;
   `TauCeti.not_dvd_two_mul_add_of_not_dvd_sq_add_four_mul` is the case of the monic quadratic
@@ -81,6 +98,11 @@ prime powers together with a balanced-remainder lemma. Neither is reproduced. Th
 statement is not carried at all: it follows from the `d ∤ x ∧ d ∤ y` one in a line, its hypothesis
 being the stronger of the two. The balanced remainder it needed is
 `Int.exists_two_mul_abs_sub_mul_le`.
+
+Cleveland's quadratic comparison inequality is adapted from
+`MSSS/Geostatistics/Equivalence.lean` in B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), following Stein, *Interpolation of Spatial Data*,
+§3.2, Theorem 1, pp. 60–61.
 
 ## References
 
@@ -121,6 +143,31 @@ theorem discrim_pos_of_exists_pos_of_exists_neg {R : Type*} [CommRing R] [Linear
     · exact hp.not_ge (mul_nonpos_of_nonpos_of_nonneg hc (sq_nonneg yp))
     · exact hn.not_ge (mul_nonneg hc.le (sq_nonneg yn))
   · exact hn.not_ge (nonneg_of_discrim_le_zero ha hd xn yn)
+
+/-- A binary quadratic form with positive leading coefficient and negative discriminant is
+positive away from the origin. -/
+theorem pos_of_discrim_lt_zero {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a b c : R} (ha : 0 < a) (hd : discrim a b c < 0) {x y : R}
+    (hxy : x ≠ 0 ∨ y ≠ 0) : 0 < a * x ^ 2 + b * x * y + c * y ^ 2 := by
+  rw [discrim] at hd
+  rcases eq_or_ne y 0 with rfl | hy
+  · have hx := hxy.resolve_right (not_not.2 rfl)
+    have hx2 : 0 < x ^ 2 := by positivity
+    simpa using mul_pos ha hx2
+  -- The completed square `4a·Q = (2ax + by)² + (4ac − b²)y²` is positive.
+  have hy2 : 0 < y ^ 2 := by positivity
+  nlinarith [sq_nonneg (2 * a * x + b * y), mul_pos (neg_pos.2 hd) hy2]
+
+/-- A binary quadratic form of positive discriminant takes a negative value. With
+`discrim_neg`, it also takes a positive one. -/
+theorem exists_neg_of_discrim_pos {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a b c : R} (hd : 0 < discrim a b c) :
+    ∃ x y, a * x ^ 2 + b * x * y + c * y ^ 2 < 0 := by
+  rw [discrim] at hd
+  rcases lt_trichotomy a 0 with ha | rfl | ha
+  · exact ⟨1, 0, by simpa using ha⟩
+  · exact ⟨-(c + 1), b, by nlinarith⟩
+  · exact ⟨b, -(2 * a), by nlinarith [mul_pos ha hd]⟩
 
 /-- A quadratic of negative discriminant with a non-negative leading coefficient has a positive
 one: at `a = 0` the discriminant is `b ^ 2`, which is not negative. -/
@@ -274,9 +321,132 @@ division by `4`, so it is `0` or `1` modulo `4`. -/
 theorem Int.discrim_emod_four (a b c : ℤ) : discrim a b c % 4 = b % 2 := by
   rw [discrim, mul_assoc, Int.sub_mul_emod_self_left, Int.sq_emod_four]
 
+/-- If `0 < a c` and `a (a + b + c) < 0`, the coefficients of the integral quadratic
+`a x² + b x + c` are bounded in absolute value by its discriminant. These are the sign conditions
+of an integral quadratic with one root greater than `1` and the other in `(0, 1)`. -/
+theorem Int.abs_le_discrim_of_mul_pos_of_mul_neg {a b c : ℤ} (h₁ : 0 < a * c)
+    (h₂ : a * (a + b + c) < 0) :
+    |a| ≤ discrim a b c ∧ |b| ≤ discrim a b c ∧ |c| ≤ discrim a b c := by
+  wlog ha : 0 < a generalizing a b c
+  · have ha' : a < 0 := by
+      rcases (not_lt.1 ha).lt_or_eq with h | rfl
+      · exact h
+      · simp at h₁
+    have := this (a := -a) (b := -b) (c := -c) (by linarith) (by linarith) (by linarith)
+    rwa [abs_neg, abs_neg, abs_neg, discrim_neg] at this
+  have hc : 0 < c := pos_of_mul_pos_right h₁ ha.le
+  have hs : a + b + c < 0 := neg_of_mul_neg_right h₂ ha.le
+  -- Integrality turns `a + b + c < 0` into `a + b + c ≤ -1`; the product of the two non-negative
+  -- factors below bounds the discriminant from below by `a + c - b`.
+  have hs' : (0 : ℤ) ≤ -(a + b + c) - 1 := by omega
+  have hd : (0 : ℤ) ≤ a + c - b := by omega
+  have hkey : a + c - b ≤ discrim a b c := by
+    rw [discrim]
+    nlinarith [mul_nonneg hs' hd, sq_nonneg (a - c)]
+  rw [abs_of_pos ha, abs_of_pos hc, abs_of_neg (by omega : b < 0)]
+  omega
+
+/-- **A monic integral quadratic has a root modulo `n` exactly when its discriminant is a square
+modulo `4 n`.** The quadratic `x² + b x − c` has discriminant `b² + 4 c`, and it has a root modulo
+`n` if and only if `b² + 4 c ≡ s² (mod 4 n)` for some integer `s`. -/
+theorem Int.exists_dvd_sq_add_mul_sub_iff {n b c : ℤ} :
+    (∃ x, n ∣ x ^ 2 + b * x - c) ↔ ∃ s, 4 * n ∣ s ^ 2 - (b ^ 2 + 4 * c) := by
+  -- A root `x` gives `s = 2 x + b`; conversely `s ≡ b (mod 2)` and `x = (s - b) / 2` is a root.
+  constructor
+  · rintro ⟨x, hx⟩
+    refine ⟨2 * x + b, ?_⟩
+    rw [show (2 * x + b) ^ 2 - (b ^ 2 + 4 * c) = 4 * (x ^ 2 + b * x - c) by ring]
+    exact mul_dvd_mul_left 4 hx
+  · rintro ⟨s, k, hk⟩
+    have h2 : (2 : ℤ) ∣ (s - b) * (s + b) :=
+      ⟨2 * n * k + 2 * c, by linear_combination hk⟩
+    obtain ⟨t, ht⟩ : (2 : ℤ) ∣ s - b := by
+      rcases Int.even_mul.mp (even_iff_two_dvd.mpr h2) with h | h
+      · exact even_iff_two_dvd.mp h
+      · rw [show s - b = s + b - 2 * b by ring]
+        exact dvd_sub (even_iff_two_dvd.mp h) (dvd_mul_right 2 b)
+    refine ⟨t, k, mul_left_cancel₀ (four_ne_zero (α := ℤ)) ?_⟩
+    linear_combination hk - (s + b + 2 * t) * ht
+
 namespace TauCeti
 
+/-- A quadratic polynomial over a linearly ordered field which is non-negative at every point has
+a non-negative leading coefficient. Together with Mathlib's `discrim_le_zero` this gives the
+necessary conditions `0 ≤ a` and `discrim a b c ≤ 0`. -/
+theorem nonneg_of_forall_quadratic_nonneg {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a b c : K} (h : ∀ x : K, 0 ≤ a * (x * x) + b * x + c) : 0 ≤ a := by
+  by_contra! ha
+  -- At `±t` with `t ≥ 1` and `t ≥ (|c| + 1) / (-a)` the two values add up to less than zero.
+  have h1 : 1 ≤ max 1 ((|c| + 1) / -a) := le_max_left _ _
+  have h2 : |c| + 1 ≤ max 1 ((|c| + 1) / -a) * -a :=
+    (div_le_iff₀ (neg_pos.2 ha)).1 (le_max_right _ _)
+  have h3 := mul_le_mul_of_nonneg_right h1
+    ((add_nonneg (abs_nonneg c) zero_le_one).trans h2)
+  linarith [h (max 1 ((|c| + 1) / -a)), h (-max 1 ((|c| + 1) / -a)), le_abs_self c]
+
+/-- **Cleveland's inequality for quadratic polynomials.** If
+`a (Q + D t²) ≤ α − 2 β t + β t² ≤ b (Q + D t²)` for every `t` in a linearly ordered field,
+with `D > 0`, then
+`4 a b D ≤ (b − a)² Q`. No sign condition on `a` and `b` is needed. -/
+theorem four_mul_mul_mul_le_sq_sub_mul_of_forall_quadratic_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a b Q D α β : K} (hD : 0 < D)
+    (h : ∀ t : K, a * (Q + D * (t * t)) ≤ α - 2 * β * t + β * (t * t) ∧
+      α - 2 * β * t + β * (t * t) ≤ b * (Q + D * (t * t))) :
+    4 * a * b * D ≤ (b - a) ^ 2 * Q := by
+  have hlow (t : K) : 0 ≤ (β - a * D) * (t * t) + -(2 * β) * t + (α - a * Q) := by
+    linarith [(h t).1]
+  have hhigh (t : K) : 0 ≤ (b * D - β) * (t * t) + 2 * β * t + (b * Q - α) := by
+    linarith [(h t).2]
+  have hu := nonneg_of_forall_quadratic_nonneg hlow
+  have hv := nonneg_of_forall_quadratic_nonneg hhigh
+  have h₁ : β ^ 2 ≤ (β - a * D) * (α - a * Q) := by
+    have hd := discrim_le_zero hlow
+    rw [discrim] at hd
+    linarith
+  have h₂ : β ^ 2 ≤ (b * D - β) * (b * Q - α) := by
+    have hd := discrim_le_zero hhigh
+    rw [discrim] at hd
+    linarith
+  have hba : 0 ≤ b - a := le_of_mul_le_mul_right (by linarith : 0 * D ≤ (b - a) * D) hD
+  rcases hba.eq_or_lt with hab | hab
+  · -- `a = b` forces `β = a D` and `β = 0`, hence `a = b = 0`.
+    obtain rfl : a = b := by linarith
+    have hu0 : β - a * D = 0 := by linarith
+    rw [hu0, zero_mul] at h₁
+    have hβ : β = 0 := (pow_eq_zero_iff two_ne_zero).1 (le_antisymm h₁ (sq_nonneg β))
+    have ha : a = 0 := (mul_eq_zero.1 (by linarith : a * D = 0)).resolve_right hD.ne'
+    simp [ha]
+  · have hQ : 0 ≤ Q :=
+      le_of_mul_le_mul_left (by linarith [(h 0).1, (h 0).2] : (b - a) * 0 ≤ (b - a) * Q) hab
+    have hbound : D * β ^ 2 ≤ Q * ((β - a * D) * (b * D - β)) := by
+      refine le_of_mul_le_mul_left ?_ hab
+      linarith [mul_le_mul_of_nonneg_right h₁ hv, mul_le_mul_of_nonneg_right h₂ hu]
+    have hK : 4 * a * b * ((β - a * D) * (b * D - β)) ≤ (b - a) ^ 2 * β ^ 2 := by
+      nlinarith [sq_nonneg ((a + b) * β - 2 * a * b * D)]
+    rcases le_or_gt (a * b) 0 with hab0 | hab0
+    · nlinarith [mul_nonneg (sq_nonneg (b - a)) hQ, mul_nonneg (neg_nonneg.2 hab0) hD.le]
+    · have hβ : β ≠ 0 := by
+        rintro rfl
+        nlinarith [mul_nonneg hu hv, mul_pos hab0 (mul_pos hD hD)]
+      refine le_of_mul_le_mul_right ?_ (sq_pos_iff.2 hβ)
+      calc 4 * a * b * D * β ^ 2 = 4 * (a * b) * (D * β ^ 2) := by ring
+        _ ≤ 4 * (a * b) * (Q * ((β - a * D) * (b * D - β))) :=
+            mul_le_mul_of_nonneg_left hbound (by linarith)
+        _ = Q * (4 * a * b * ((β - a * D) * (b * D - β))) := by ring
+        _ ≤ Q * ((b - a) ^ 2 * β ^ 2) := mul_le_mul_of_nonneg_left hK hQ
+        _ = _ := by ring
+
 variable {R : Type*} [CommRing R]
+
+/-- **Vieta's formulas** for two distinct roots `x ≠ y` of `a t² + b t + c` over a commutative
+ring without zero divisors: `a (x + y) = -b` and `a x y = c`. Unlike Mathlib's
+`vieta_formula_quadratic`, the quadratic need not be monic and both roots are given. -/
+theorem vieta_formula_quadratic_of_ne [NoZeroDivisors R] {a b c x y : R} (hxy : x ≠ y)
+    (hx : a * x ^ 2 + b * x + c = 0) (hy : a * y ^ 2 + b * y + c = 0) :
+    a * (x + y) = -b ∧ a * (x * y) = c := by
+  have h : a * (x + y) + b = 0 :=
+    (mul_eq_zero.1 (by linear_combination hx - hy)).resolve_left (sub_ne_zero.2 hxy)
+  exact ⟨by linear_combination h, by linear_combination x * h - hx⟩
 
 /-- A root modulo `p` of a quadratic whose discriminant is not divisible by `p` is simple: the
 derivative `2 a x + b` is not divisible by `p`, since

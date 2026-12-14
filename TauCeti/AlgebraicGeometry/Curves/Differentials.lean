@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Curves.Smooth
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Canonical
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.SerreDuality.CupProduct
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.GeometricallyIntegral
@@ -28,12 +29,14 @@ a canonical bundle:
 
 * `dim_k H⁰(X, Ω_{X/k}) = g` and `dim_k H¹(X, Ω_{X/k}) = 1`;
 * its Euler-characteristic degree is `2g - 2`;
-* for every line bundle `L`, `dim H¹(X, L) = dim H⁰(X, Ω_{X/k} ⊗ L⁻¹)`, and Riemann–Roch holds
+* for every line bundle `L`, the residue trace of the cup product gives a canonical linear
+  equivalence `H⁰(X, Ω_{X/k} ⊗ L⁻¹) ≃ H¹(X, L)ᵛ`, and Riemann–Roch holds
   in the form `dim H⁰(X, L) - dim H⁰(X, Ω_{X/k} ⊗ L⁻¹) = deg L + 1 - g`.
 
-These are the results of `TauCeti.AlgebraicGeometry.Modules.Differentials.Canonical` for integral
-curves over an exact constant field, and the point is that the standing hypotheses imply all of
-theirs. The curve is geometrically integral
+The numerical results come from `TauCeti.AlgebraicGeometry.Modules.Differentials.Canonical`,
+and the duality equivalence comes from
+`TauCeti.AlgebraicGeometry.Modules.Differentials.SerreDuality.CupProduct`.
+Both apply here because the curve is geometrically integral
 (`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral`), hence integral, and `k` is integrally
 closed in its function field
 (`TauCeti.AlgebraicGeometry.isIntegrallyClosedIn_functionField_of_geometricallyIntegral`). It is a
@@ -51,6 +54,8 @@ zero, but `H⁰(𝒪) = l`, `dim_k H¹(Ω) = 2` and its differentials have degre
 * `finrank_cohomology_zero_relativeDifferentials_of_smooth`: `dim_k H⁰(X, Ω_{X/k}) = g`;
 * `finrank_cohomology_one_relativeDifferentials_of_smooth`: `dim_k H¹(X, Ω_{X/k}) = 1`;
 * `eulerDegree_relativeDifferentials_of_smooth`: `deg Ω_{X/k} = 2g - 2`;
+* `InvertibleSheaf.residueTraceCupEquivOfSmooth`: the residue cup pairing gives Serre duality
+  for line bundles;
 * `finrank_cohomology_one_eq_finrank_cohomology_zero_differentials_tensor_dual_of_smooth`:
   `dim H¹(X, L) = dim H⁰(X, Ω_{X/k} ⊗ L⁻¹)`;
 * `finrank_cohomology_zero_sub_finrank_cohomology_zero_differentials_tensor_dual_of_smooth`:
@@ -60,7 +65,8 @@ zero, but `H⁰(𝒪) = l`, `dim_k H¹(Ω) = 2` and its differentials have degre
 
 ## References
 
-* R. Hartshorne, *Algebraic Geometry*, Chapter IV, Section 1.
+* J. Tate, *Residues of differentials on curves*, Section 4.
+* R. Hartshorne, *Algebraic Geometry*, Chapter III, Section 7 and Chapter IV, Section 1.
 * The Stacks Project, Tag 0BUG and Tag 0C1A.
 * J. S. Milne, *Jacobian Varieties*, Proposition 2.3.
 -/
@@ -80,27 +86,90 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
   [GeometricallyConnected (X ↘ Spec (.of k))]
 
-/-- A statement which holds on every integral Noetherian separated curve over an exact constant
-field, with invertible differentials, discrete valuation rings at its codimension-one points and
-the existence part of the valuative criterion, holds on a smooth proper geometrically connected
-curve. -/
-private lemma of_canonicalCurve {P : Prop}
+/-- Specialize constructions and theorems on integral curves over an exact constant field to a
+smooth proper geometrically connected curve. -/
+private def of_canonicalCurve {P : Sort*}
     (h : ∀ [IsIntegral X] [IsNoetherian X] [X.IsSeparated]
       [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
       [SheafOfModules.isInvertible X (X.relativeDifferentials k)],
       IsFunctionField k X.functionField → IsIntegrallyClosedIn k X.functionField →
         (∀ y : X, coheight y ≤ 1) → ValuativeCriterion.Existence (X ↘ Spec (.of k)) → P) :
-    P := by
-  obtain ⟨hI, hDVR, hcoheight, hF, hk⟩ :=
-    InvertibleSheaf.high_degree_hypotheses_of_smooth (k := k) (X := X)
-  have := hI
-  have := hDVR
-  have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
-  have := Scheme.IsCurveOver.of_smooth k X
-  have := Scheme.IsCurveOver.isNoetherian k X
-  have := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
-  have := isInvertible_relativeDifferentials k (X := X)
-  exact h hF hk hcoheight (Scheme.IsCurveOver.valuativeCriterion_existence k X)
+    P :=
+  let hgeom := InvertibleSheaf.high_degree_hypotheses_of_smooth (k := k) (X := X)
+  letI := hgeom.choose
+  letI := hgeom.choose_spec.1
+  letI := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
+  letI := Scheme.IsCurveOver.of_smooth k X
+  letI := Scheme.IsCurveOver.isNoetherian k X
+  letI := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  letI := isInvertible_relativeDifferentials k (X := X)
+  h hgeom.choose_spec.2.2.1 hgeom.choose_spec.2.2.2 hgeom.choose_spec.2.1
+    (Scheme.IsCurveOver.valuativeCriterion_existence k X)
+
+private theorem of_canonicalCurve_eq {P : Sort*} [IsIntegral X] [IsNoetherian X] [X.IsSeparated]
+    [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
+    [SheafOfModules.isInvertible X (X.relativeDifferentials k)]
+    (h : ∀ [IsIntegral X] [IsNoetherian X] [X.IsSeparated]
+      [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
+      [SheafOfModules.isInvertible X (X.relativeDifferentials k)],
+      IsFunctionField k X.functionField → IsIntegrallyClosedIn k X.functionField →
+        (∀ y : X, coheight y ≤ 1) → ValuativeCriterion.Existence (X ↘ Spec (.of k)) → P)
+    (hF : IsFunctionField k X.functionField) (hk : IsIntegrallyClosedIn k X.functionField)
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k))) (hdim : ∀ y : X, coheight y ≤ 1) :
+    of_canonicalCurve h = h hF hk hdim hex :=
+  -- The projections supply proofs of the same propositions as the given hypotheses.
+  (rfl)
+
+open MonoidalCategory Scheme.Modules in
+/-- The residue trace of a smooth proper geometrically connected curve. -/
+def relativeDifferentialsResidueTraceOfSmooth : Module.Dual k
+    (Cohomology (X.relativeDifferentials k) 1) :=
+  of_canonicalCurve fun hF hk hdim hex ↦ relativeDifferentialsResidueTrace hF hk hex hdim
+
+open MonoidalCategory Scheme.Modules in
+/-- Serre duality for a line bundle on a smooth proper geometrically connected curve, given by
+the cup product and the residue trace. -/
+def InvertibleSheaf.residueTraceCupEquivOfSmooth (L : InvertibleSheaf X) :
+    Cohomology (X.relativeDifferentials k ⊗ L.dual.obj) 0 ≃ₗ[k]
+      Module.Dual k (Cohomology L.obj 1) :=
+  of_canonicalCurve fun hF hk hdim hex ↦ L.residueTraceCupEquiv hF hk hex hdim
+
+section IntegralCurve
+
+variable [IsIntegral X] [IsNoetherian X] [X.IsSeparated]
+  [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
+  [SheafOfModules.isInvertible X (X.relativeDifferentials k)]
+
+/-- The smooth curve trace is the residue trace of its integral curve. -/
+theorem relativeDifferentialsResidueTraceOfSmooth_eq
+    (hF : IsFunctionField k X.functionField) (hk : IsIntegrallyClosedIn k X.functionField)
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k))) (hdim : ∀ y : X, coheight y ≤ 1) :
+    relativeDifferentialsResidueTraceOfSmooth = relativeDifferentialsResidueTrace hF hk hex hdim :=
+  of_canonicalCurve_eq _ hF hk hex hdim
+
+open MonoidalCategory Scheme.Modules in
+/-- The smooth Serre duality equivalence is the residue cup equivalence of the integral curve. -/
+theorem InvertibleSheaf.residueTraceCupEquivOfSmooth_eq (L : InvertibleSheaf X)
+    (hF : IsFunctionField k X.functionField) (hk : IsIntegrallyClosedIn k X.functionField)
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k))) (hdim : ∀ y : X, coheight y ≤ 1) :
+    L.residueTraceCupEquivOfSmooth = L.residueTraceCupEquiv hF hk hex hdim :=
+  of_canonicalCurve_eq _ hF hk hex hdim
+
+end IntegralCurve
+
+open MonoidalCategory Scheme.Modules in
+/-- The duality equivalence evaluates a cup product in differential cohomology by the residue
+trace of the curve. -/
+@[simp]
+theorem InvertibleSheaf.residueTraceCupEquivOfSmooth_apply (L : InvertibleSheaf X)
+    (s : Cohomology (X.relativeDifferentials k ⊗ L.dual.obj) 0) (x : Cohomology L.obj 1) :
+    L.residueTraceCupEquivOfSmooth s x = relativeDifferentialsResidueTraceOfSmooth
+      (cohomologyMapBaseLinear k X (L.tensorDualEvaluation (X.relativeDifferentials k)) 1
+        (cohomologyCupZeroLeft k _ L.obj 1 s x)) := by
+  refine of_canonicalCurve (k := k) (X := X) fun hF hk hdim hex ↦ ?_
+  rw [residueTraceCupEquivOfSmooth_eq L hF hk hex hdim,
+    relativeDifferentialsResidueTraceOfSmooth_eq hF hk hex hdim,
+    residueTraceCupEquiv_apply, residueTraceCupPairing_apply_apply]
 
 /-- **The global differentials have dimension the genus.** On a smooth proper geometrically
 connected curve over `k`, `dim_k H⁰(X, Ω_{X/k}) = g`. -/
@@ -127,20 +196,21 @@ theorem eulerDegree_relativeDifferentials_of_smooth :
       (eqToIso (InvertibleSheaf.relativeDifferentials_obj k X))).trans
       (eulerDegree_relativeDifferentials hF hk hdim hex)
 
+open MonoidalCategory in
 /-- **The dimensions in Serre duality agree.** On a smooth proper geometrically connected curve
 over `k`, every line bundle `L` satisfies `dim H¹(X, L) = dim H⁰(X, Ω_{X/k} ⊗ L⁻¹)`. -/
 theorem finrank_cohomology_one_eq_finrank_cohomology_zero_differentials_tensor_dual_of_smooth
     (L : InvertibleSheaf X) :
     finrank k (Scheme.Modules.Cohomology L.obj 1) =
       finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.tensorProduct
-        (InvertibleSheaf.relativeDifferentials k X) (InvertibleSheaf.dual L)).obj 0) :=
-  of_canonicalCurve fun hF hk hdim hex ↦ by
-    obtain ⟨e⟩ := nonempty_iso_relativeDifferentials_canonicalBundle (k := k) (X := X)
-      hF hk hdim hex
-    exact InvertibleSheaf.finrank_cohomology_one_eq_finrank_cohomology_zero_tensor_dual
-      hex hdim hF hk L _
-      (LineBundleClass.mk_eq_mk_iff.mpr
-        ⟨eqToIso (InvertibleSheaf.relativeDifferentials_obj k X) ≪≫ e⟩)
+        (InvertibleSheaf.relativeDifferentials k X) (InvertibleSheaf.dual L)).obj 0) := by
+  let e := InvertibleSheaf.tensorProductObjIso (InvertibleSheaf.relativeDifferentials k X) L.dual ≪≫
+    (eqToIso (InvertibleSheaf.relativeDifferentials_obj k X) ⊗ᵢ Iso.refl L.dual.obj)
+  calc
+    _ = finrank k (Module.Dual k (Scheme.Modules.Cohomology L.obj 1)) :=
+      Subspace.dual_finrank_eq.symm
+    _ = _ := (L.residueTraceCupEquivOfSmooth (k := k)).finrank_eq.symm.trans
+      (Scheme.Modules.cohomologyBaseLinearEquivOfIso k e 0).finrank_eq.symm
 
 /-- **The Riemann–Roch theorem with the sheaf of differentials.** On a smooth proper
 geometrically connected curve over `k`, every line bundle `L` satisfies

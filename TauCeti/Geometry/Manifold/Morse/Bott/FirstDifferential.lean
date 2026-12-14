@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Bott.Filtration
+public import TauCeti.Geometry.Manifold.Morse.Bott.Filtration.Component
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Sequence
 import TauCeti.Algebra.Homology.SpectralSequence.Filtered.FirstPage
-import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
+public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 
 /-!
 # The first differential of the critical-value spectral sequence of the Bott complex
@@ -397,6 +397,19 @@ noncomputable def spectralSequenceFirstPageXIsoX (pq : ℤ × ℤ) (n : ℤ) (hn
     ((B.complexOn v hv hboundary hpushforward _).XIsoHomologyOfDEqZero n
       (B.complexOn_d_eq_zero v hv hboundary hpushforward hB _ hband _ _)
       (B.complexOn_d_eq_zero v hv hboundary hpushforward hB _ hband _ _)).symm
+
+/-- The identification of the first page with the chains of a band is the identification with the
+homology of the band (`TauCeti.BottChainData.spectralSequenceFirstPageXIso`), followed by the
+identification of the homology of a complex with zero differential with its chains. -/
+theorem spectralSequenceFirstPageXIsoX_def (pq : ℤ × ℤ) (n : ℤ) (hn : pq.1 + pq.2 = -n)
+    (hband : ∀ C D, v C ∈ Ioc (a pq.2) (a (pq.2 + 1)) → v D ∈ Ioc (a pq.2) (a (pq.2 + 1)) →
+      v C = v D) :
+    B.spectralSequenceFirstPageXIsoX v hv hboundary hpushforward ha hB pq n hn hband =
+      B.spectralSequenceFirstPageXIso v hv hboundary hpushforward ha pq n hn ≪≫
+        ((B.complexOn v hv hboundary hpushforward _).XIsoHomologyOfDEqZero n
+          (B.complexOn_d_eq_zero v hv hboundary hpushforward hB _ hband _ _)
+          (B.complexOn_d_eq_zero v hv hboundary hpushforward hB _ hband _ _)).symm :=
+  (rfl)
 
 /-- The first differential of Bott data with zero boundary, between the positions `(p, q + 1)` and
 `(p + 2, q)`. -/

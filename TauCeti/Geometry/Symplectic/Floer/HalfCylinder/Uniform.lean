@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.Manifold
+import TauCeti.Topology.Separation.Regular
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -13,7 +14,8 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, such as a closed
 symplectic manifold, `H : ℝ → M → ℝ` a Hamiltonian, `1`-periodic in time, all of whose `1`-periodic
-orbits are nondegenerate, and `J_t` almost complex structures on the tangent spaces of `M`, with
+orbits `x` are isolated at `t = 0`, as nondegenerate orbits are (no other `1`-periodic orbit starts
+close to `x 0`), and `J_t` almost complex structures on the tangent spaces of `M`, with
 `J_t` and the Hamiltonian vector fields `X_{H_t}` `C²` in the charts of `M`. Sizes in `M` are
 measured through a `C¹` map `e : M → F` into a finite-dimensional normed space, injective and with
 injective differential, such as a Whitney embedding of `M`, with respect to which the structures
@@ -61,6 +63,13 @@ uniformly on `[R, ∞) × [0, 1]` for every `R > R₀`. The results are in the n
   `IsNondegenerate.tendstoUniformlyOn_Iic_of_floer`): on the compact part `[R, R'] × [0, 1]` by
   local uniform convergence, and beyond `R'` because both `e ∘ u_k` and `e ∘ v` are close to
   `e ∘ x` there.
+* **The solutions keep the asymptotic orbit of the limit.** If moreover `x` is a `1`-periodic orbit
+  and the loops of each `u_k` converge along the end to a `1`-periodic orbit `y_k`, then `y_k = x`
+  for all large `k` (`IsNondegenerate.eventually_eq_of_floer_atTop`; at the negative end
+  `IsNondegenerate.eventually_eq_of_floer_atBot`). Indeed `e(y_k(0))` is within any `ε` of
+  `e(x(0))` for large `k`, `e` is an embedding of the compact manifold `M`, and `x` is isolated
+  among the `1`-periodic orbits. So without escaping energy no Floer cylinder breaks off along the
+  end: the solutions and their limit are asymptotic to the same orbit.
 
 The case where energy escapes along the end, in which the translates of the `u_k` along the end
 converge to Floer cylinders broken off between the `u_k` and `v`, is not treated here.
@@ -82,7 +91,7 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
 variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [TopologicalSpace M] [ChartedSpace HM M]
-  [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [T2Space M] [I.Boundaryless]
+  [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [I.Boundaryless]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
@@ -91,8 +100,10 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
 
 /-- **A Floer half-cylinder of small energy stays near a single orbit.** Let `ω` be a
 nondegenerate two-form on a compact boundaryless manifold `M`, `H` a `C²` Hamiltonian,
-`1`-periodic in time, all of whose `1`-periodic orbits are nondegenerate, and `J_t` almost complex
-structures; let `J_t` and the Hamiltonian vector fields `X_{H_t}` be `C²` in the charts of `M`. Let
+`1`-periodic in time, all of whose `1`-periodic orbits `x` are isolated at `t = 0`: no other
+`1`-periodic orbit starts close to `x 0`, as for nondegenerate orbits
+(`IsNondegenerate.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq`). Let `J_t` be
+almost complex structures, with `J_t` and `X_{H_t}` `C²` in the charts of `M`. Let
 `e : M → F` be a `C¹` injective map with injective differential into a finite-dimensional normed
 space, with the structures uniformly tame with respect to `e`: `c ‖d e v‖² ≤ ω(v, J_t v)`.
 
@@ -111,9 +122,9 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_I
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
-    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
-        (x 0))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∃ η > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a : ℝ⦄,
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioi a ×ˢ univ) →
@@ -127,7 +138,7 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_I
         ∀ s, a + η ≤ s → ∀ t, dist (e (u (s, t))) (e (x t)) < ε := by
   obtain ⟨δ, hδ, η, hη, hneck⟩ :=
     hω.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer hH hHper hJ hX he
-      he_inj hde hc hJc hnd (ε := ε / 3) (by positivity)
+      he_inj hde hc hJc hiso (ε := ε / 3) (by positivity)
   refine ⟨δ, hδ, η, hη, fun u a hu hper hfl hE ↦ ?_⟩
   -- The neck theorem on every window `(a, b)` of the half-cylinder.
   have hwin (b : ℝ) (hb : a + η ≤ b - η) :
@@ -168,9 +179,9 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_I
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
-    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
-        (x 0))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∃ η > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a : ℝ⦄,
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Iio a ×ˢ univ) →
@@ -184,7 +195,7 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_I
         ∀ s, s ≤ a - η → ∀ t, dist (e (u (s, t))) (e (x t)) < ε := by
   obtain ⟨δ, hδ, η, hη, hneck⟩ :=
     hω.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer hH hHper hJ hX he
-      he_inj hde hc hJc hnd (ε := ε / 3) (by positivity)
+      he_inj hde hc hJc hiso (ε := ε / 3) (by positivity)
   refine ⟨δ, hδ, η, hη, fun u a hu hper hfl hE ↦ ?_⟩
   -- The neck theorem on every window `(b, a)` of the half-cylinder.
   have hwin (b : ℝ) (hb : b + η ≤ a - η) :
@@ -232,9 +243,9 @@ theorem exists_eventually_forall_dist_lt_of_floer_atTop
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
-    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
-        (x 0))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x)
     {u : ℕ → ℝ × ℝ → M} {a : ℝ} (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Ioi a ×ˢ univ))
     (hper : ∀ k, ∀ s ∈ Ioi a, Periodic (fun t ↦ u k (s, t)) 1)
     (hfl : ∀ k, ∀ z ∈ Ioi a ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
@@ -251,7 +262,7 @@ theorem exists_eventually_forall_dist_lt_of_floer_atTop
       dist (e (u k (s, t))) (e (x t)) < ε := by
   obtain ⟨δ, hδ, η, -, hhalf⟩ :=
     exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_Ioi hω hH hHper hJ hX
-      he he_inj hde hc hJc hnd (ε := ε / 4) (by positivity)
+      he he_inj hde hc hJc hiso (ε := ε / 4) (by positivity)
   obtain ⟨R₁, hR₁⟩ := hE δ hδ
   set b := max R₁ a
   -- A height `s₀` beyond the end of the windows at which the loops are close.
@@ -299,9 +310,9 @@ theorem exists_eventually_forall_dist_lt_of_floer_atBot
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
-    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
-        (x 0))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x)
     {u : ℕ → ℝ × ℝ → M} {a : ℝ} (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Iio a ×ˢ univ))
     (hper : ∀ k, ∀ s ∈ Iio a, Periodic (fun t ↦ u k (s, t)) 1)
     (hfl : ∀ k, ∀ z ∈ Iio a ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
@@ -318,7 +329,7 @@ theorem exists_eventually_forall_dist_lt_of_floer_atBot
       dist (e (u k (s, t))) (e (x t)) < ε := by
   obtain ⟨δ, hδ, η, -, hhalf⟩ :=
     exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer_Iio hω hH hHper hJ hX
-      he he_inj hde hc hJc hnd (ε := ε / 4) (by positivity)
+      he he_inj hde hc hJc hiso (ε := ε / 4) (by positivity)
   obtain ⟨R₁, hR₁⟩ := hE δ hδ
   set b := min R₁ a
   -- A height `s₀` beyond the end of the windows at which the loops are close.
@@ -368,9 +379,9 @@ theorem tendstoUniformlyOn_Ici_of_floer
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
-    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
-        (x 0))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x)
     {u : ℕ → ℝ × ℝ → M} {a : ℝ} (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Ioi a ×ˢ univ))
     (hper : ∀ k, ∀ s ∈ Ioi a, Periodic (fun t ↦ u k (s, t)) 1)
     (hfl : ∀ k, ∀ z ∈ Ioi a ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
@@ -393,7 +404,7 @@ theorem tendstoUniformlyOn_Ici_of_floer
   refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
   -- Far out along the end the `u_k` are close to `x`, and so is `v`.
   obtain ⟨R₁, hR₁⟩ := exists_eventually_forall_dist_lt_of_floer_atTop hω hH hHper hJ hX he
-    he_inj hde hc hJc hnd hu hper hfl hE
+    he_inj hde hc hJc hiso hu hper hfl hE
     hloop.frequently hv
     (ε := ε / 2) (by positivity)
   obtain ⟨R₂, hR₂⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hv (ε / 2)
@@ -436,9 +447,9 @@ theorem tendstoUniformlyOn_Iic_of_floer
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
     (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
-    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
-        (x 0))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x)
     {u : ℕ → ℝ × ℝ → M} {a : ℝ} (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Iio a ×ˢ univ))
     (hper : ∀ k, ∀ s ∈ Iio a, Periodic (fun t ↦ u k (s, t)) 1)
     (hfl : ∀ k, ∀ z ∈ Iio a ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
@@ -461,7 +472,7 @@ theorem tendstoUniformlyOn_Iic_of_floer
   refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
   -- Far out along the end the `u_k` are close to `x`, and so is `v`.
   obtain ⟨R₁, hR₁⟩ := exists_eventually_forall_dist_lt_of_floer_atBot hω hH hHper hJ hX he
-    he_inj hde hc hJc hnd hu hper hfl hE
+    he_inj hde hc hJc hiso hu hper hfl hE
     hloop.frequently hv
     (ε := ε / 2) (by positivity)
   obtain ⟨R₂, hR₂⟩ := eventually_atBot.1 (Metric.tendstoUniformlyOn_iff.1 hv (ε / 2)
@@ -485,5 +496,101 @@ theorem tendstoUniformlyOn_Iic_of_floer
           rw [dist_comm] at h₁ h₂
           gcongr
       _ = ε := by ring
+
+
+/-! ### The asymptotic orbits of the solutions -/
+
+/-- **Without energy escaping along the positive end, the solutions eventually converge to the
+asymptotic orbit of their limit.** Under the hypotheses of
+`IsNondegenerate.exists_eventually_forall_dist_lt_of_floer_atTop`, let `x` be a `1`-periodic orbit,
+the asymptotic orbit of the limit `v`, and suppose that the loops of each `u_k` converge, as
+`s → ∞`, to a `1`-periodic orbit `y_k`. Then `y_k = x` for all large `k`: when no energy escapes
+along the end, no Floer cylinder breaks off there, and the solutions and their limit have the same
+asymptotic orbit. -/
+theorem eventually_eq_of_floer_atTop
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
+    (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (hX : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x)
+    {u : ℕ → ℝ × ℝ → M} {a : ℝ} (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Ioi a ×ˢ univ))
+    (hper : ∀ k, ∀ s ∈ Ioi a, Periodic (fun t ↦ u k (s, t)) 1)
+    (hfl : ∀ k, ∀ z ∈ Ioi a ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J z.2 (u k z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap)
+    (hE : ∀ δ > 0, ∃ R, ∀ᶠ k in atTop, ∫⁻ z in Ioi R ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
+        ENNReal.ofReal δ)
+    {v : ℝ × ℝ → M} (hconv : ∃ᶠ s in atTop,
+      TendstoUniformlyOn (fun k t ↦ e (u k (s, t))) (fun t ↦ e (v (s, t))) atTop (Icc 0 1))
+    {x : ℝ → M} (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (hv : TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1))
+    {y : ℕ → ℝ → M} (hy : ∀ k, y k ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (huy : ∀ k, TendstoUniformlyOn (fun s t ↦ e (u k (s, t))) (fun t ↦ e (y k t)) atTop
+      (Icc 0 1)) :
+    ∀ᶠ k in atTop, y k = x := by
+  -- `e(y_k(0))` is the limit along the end of `e(u_k(s, 0))`, which tends to `e(x(0))` jointly
+  -- in `k` and `s`, and `e` is an embedding of the compact manifold `M`.
+  have h₀ : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
+  have hy0 : Tendsto (fun k ↦ y k 0) atTop (𝓝 (x 0)) :=
+    (he.continuous.isClosedEmbedding he_inj).isEmbedding.tendsto_nhds_iff.2 <|
+      Tendsto.tendsto_of_forall_tendsto (f := fun k s ↦ e (u k (s, 0)))
+        (Metric.tendsto_nhds.2 fun ε hε ↦ by
+          obtain ⟨R, hR⟩ := exists_eventually_forall_dist_lt_of_floer_atTop hω hH hHper hJ hX he
+            he_inj hde hc hJc hiso hu hper hfl hE hconv hv hε
+          exact (hR.prod_mk (eventually_ge_atTop R)).mono fun p hp ↦ hp.1 p.2 hp.2 0 h₀)
+        fun k ↦ (huy k).tendsto_at h₀
+  -- The orbit `x` is isolated, and `y_k` starts close to `x 0`.
+  exact (hy0.eventually (hiso x hx)).mono fun k hk ↦ hk (y k) (hy k) rfl
+
+/-- **Without energy escaping along the negative end, the solutions eventually converge to the
+asymptotic orbit of their limit.** Under the hypotheses of
+`IsNondegenerate.exists_eventually_forall_dist_lt_of_floer_atBot`, let `x` be a `1`-periodic orbit,
+the asymptotic orbit of the limit `v` as `s → -∞`, and suppose that the loops of each `u_k`
+converge, as `s → -∞`, to a `1`-periodic orbit `y_k`. Then `y_k = x` for all large `k`. -/
+theorem eventually_eq_of_floer_atBot
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
+    (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (hX : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x)
+    {u : ℕ → ℝ × ℝ → M} {a : ℝ} (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) (Iio a ×ˢ univ))
+    (hper : ∀ k, ∀ s ∈ Iio a, Periodic (fun t ↦ u k (s, t)) 1)
+    (hfl : ∀ k, ∀ z ∈ Iio a ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J z.2 (u k z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap)
+    (hE : ∀ δ > 0, ∃ R, ∀ᶠ k in atTop, ∫⁻ z in Iio R ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
+        ENNReal.ofReal δ)
+    {v : ℝ × ℝ → M} (hconv : ∃ᶠ s in atBot,
+      TendstoUniformlyOn (fun k t ↦ e (u k (s, t))) (fun t ↦ e (v (s, t))) atTop (Icc 0 1))
+    {x : ℝ → M} (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (hv : TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1))
+    {y : ℕ → ℝ → M} (hy : ∀ k, y k ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (huy : ∀ k, TendstoUniformlyOn (fun s t ↦ e (u k (s, t))) (fun t ↦ e (y k t)) atBot
+      (Icc 0 1)) :
+    ∀ᶠ k in atTop, y k = x := by
+  have h₀ : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
+  have hy0 : Tendsto (fun k ↦ y k 0) atTop (𝓝 (x 0)) :=
+    (he.continuous.isClosedEmbedding he_inj).isEmbedding.tendsto_nhds_iff.2 <|
+      Tendsto.tendsto_of_forall_tendsto (f := fun k s ↦ e (u k (s, 0)))
+        (Metric.tendsto_nhds.2 fun ε hε ↦ by
+          obtain ⟨R, hR⟩ := exists_eventually_forall_dist_lt_of_floer_atBot hω hH hHper hJ hX he
+            he_inj hde hc hJc hiso hu hper hfl hE hconv hv hε
+          exact (hR.prod_mk (eventually_le_atBot R)).mono fun p hp ↦ hp.1 p.2 hp.2 0 h₀)
+        fun k ↦ (huy k).tendsto_at h₀
+  exact (hy0.eventually (hiso x hx)).mono fun k hk ↦ hk (y k) (hy k) rfl
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -37,6 +37,12 @@ along the seams (`TauCeti.Floer.SphericalCapClass.transport`) and glued side by 
 capped Hamiltonian Floer theory:
 `TauCeti.Floer.productClass (OrbitCapClass.pantsGlue p₁ p₂ P) q₁ q₂ q₀` is the class `A`.
 
+The seams are auxiliary: only their homotopy classes matter. Moving the seams along homotopies `H₁`
+and `H₂` relative to their end points cuts the same pair of pants into `P` followed, on each input,
+by the path of loops traced by conjugation along the homotopy (`Path.Homotopy.conjLoop`), and
+gluing along the new seamed pair of pants gives the same cap classes
+(`TauCeti.Floer.OrbitCapClass.pantsGlue_eq_pantsGlue`), hence the same class `A`.
+
 **Equivariance.** On a path-connected `M`, transport and gluing commute with recapping, so the
 gluing map is equivariant in each input for the recapping of orbit cap classes
 (`TauCeti.Floer.OrbitCapClass.pantsGlue_vadd_left`,
@@ -149,6 +155,8 @@ cylinder is the class of `P` relative to `r₁` plus the class of the disc
 * `TauCeti.Floer.OrbitCapClass.pantsGlue_vadd_left`,
   `TauCeti.Floer.OrbitCapClass.pantsGlue_vadd_right`: gluing along a seamed pair of pants is
   equivariant in each input.
+* `TauCeti.Floer.OrbitCapClass.pantsGlue_eq_pantsGlue`: moving the seams within their homotopy
+  classes does not change the gluing map.
 * `TauCeti.Floer.OrbitCapClass.productClass_pantsGlue`: the class of a pair of pants relative to
   orbit cap classes, in terms of the cap classes of the loops.
 * `TauCeti.Floer.OrbitCapClass.transportAlong_vadd`: lifting caps along a cylinder is equivariant.
@@ -403,6 +411,28 @@ theorem toSphericalCapClass_pantsGlue (q₁ : OrbitCapClass ω c x₁) (q₂ : O
         (SphericalCapClass.transport p₂ (toSphericalCapClass q₂)) :=
   Equiv.apply_symm_apply _ _
 
+/-- **Changing the seams within their homotopy classes.** Let `H₁` and `H₂` be homotopies relative
+to the end points from the seams `p₁`, `p₂` to seams `p₁'`, `p₂'`. Cutting the same pair of pants
+along the new seams gives the pair of pants `P` followed, on each input, by the trace of
+conjugation along the homotopy (`Path.Homotopy.conjLoop`), the path of loops from
+`p₁.conjLoop x₁` to `p₁'.conjLoop x₁` and from `p₂.conjLoop x₂` to `p₂'.conjLoop x₂`. Gluing cap
+classes along the two seamed pairs of pants gives the same cap class of the output, so the gluing
+map, and with it the class `TauCeti.Floer.productClass` of the pair of pants, depends on the seams
+only through their homotopy classes. -/
+theorem pantsGlue_eq_pantsGlue {p₁' : Path (x₁.val 0) (x₀.val 0)}
+    {p₂' : Path (x₂.val 0) (x₀.val 0)} (H₁ : Path.Homotopy p₁ p₁') (H₂ : Path.Homotopy p₂ p₂') :
+    pantsGlue (ω := ω) (c := c) p₁ p₂ P =
+      pantsGlue p₁' p₂' (P ≫ HSpace.pathHmul
+        (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk
+          (H₁.conjLoop.evalAt (orbitLoop x₁))))
+        (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk
+          (H₂.conjLoop.evalAt (orbitLoop x₂))))) := by
+  funext q₁ q₂
+  refine toSphericalCapClass.injective ?_
+  rw [toSphericalCapClass_pantsGlue, toSphericalCapClass_pantsGlue,
+    SphericalCapClass.transport_eq_glue_transport H₁,
+    SphericalCapClass.transport_eq_glue_transport H₂, SphericalCapClass.pantsGlue_glue_glue]
+
 variable [PathConnectedSpace M]
 
 /-- **The class of a seamed pair of pants** relative to orbit cap classes `q₁`, `q₂`, `q₀` is minus
@@ -466,6 +496,17 @@ theorem toSphericalCapClass_transportAlong (q : OrbitCapClass ω c x₁) :
     toSphericalCapClass (transportAlong F q) =
       SphericalCapClass.transportAlong F (toSphericalCapClass q) :=
   Equiv.apply_symm_apply _ _
+
+/-- Two cylinders which lift the cap classes of the loops alike lift the cap classes of the orbits
+alike. -/
+theorem transportAlong_eq_of_sphericalCapClass_transportAlong_eq
+    {G : HomotopyWith (orbitLoop x₁).toContinuousMap (orbitLoop x₀).toContinuousMap
+      fun g => g 0 = g 1}
+    (h : SphericalCapClass.transportAlong (ω := ω) (c := c) F =
+      SphericalCapClass.transportAlong G) :
+    transportAlong (ω := ω) (c := c) F = transportAlong G :=
+  funext fun q => toSphericalCapClass.injective (by
+    rw [toSphericalCapClass_transportAlong, toSphericalCapClass_transportAlong, h])
 
 /-- Lifting caps along a cylinder preserves the class of the period group by which two cap classes
 differ. -/

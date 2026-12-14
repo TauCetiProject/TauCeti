@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Cohomology
+public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Cup
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
 public import TauCeti.Topology.Homotopy.LusternikSchnirelmann.CupLength

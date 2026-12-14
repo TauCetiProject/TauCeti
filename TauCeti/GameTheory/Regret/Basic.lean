@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.Convex.StdSimplex.DotProduct
 import TauCeti.Data.Matrix.DotProduct
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -43,8 +44,6 @@ the nonnegative vectors of sum `1`.
   the external regret.
 * `TauCeti.regret_le_swapRegret`: the external regret is at most the swap regret, the constant
   maps `φ` giving the regrets against single actions.
-* `TauCeti.abs_instRegret_le`: for payoffs of range `Δ`, the instantaneous regret
-  `u t a - p t ⬝ᵥ u t` of a mixed strategy has absolute value at most `Δ`.
 
 Regret here is that of the mixed strategies, measured by expected payoffs, and players maximize
 payoffs.
@@ -172,6 +171,36 @@ theorem regret_succ (p u : ℕ → ι → ℝ) (T : ℕ) (a : ι) :
     regret p u (T + 1) a = regret p u T a + (u T a - p T ⬝ᵥ u T) := by
   simp only [regret_def, sum_range_succ]
 
+/-- For simplex plays, the sum of squared instantaneous regrets is bounded by the number of
+actions times the sum of squared payoff ranges over the rounds played. -/
+theorem sum_sum_sub_dotProduct_sq_le_of_ranges {p u : ℕ → ι → ℝ} {Δ : ℕ → ℝ} {T : ℕ}
+    (hp : ∀ t < T, p t ∈ simplex ι) (hu : ∀ t < T, ∀ a b, u t a - u t b ≤ Δ t) :
+    ∑ t ∈ range T, ∑ a, (u t a - p t ⬝ᵥ u t) ^ 2 ≤ Fintype.card ι * ∑ t ∈ range T, Δ t ^ 2 := by
+  calc
+    _ ≤ ∑ t ∈ range T, ∑ _a : ι, Δ t ^ 2 := by
+      refine sum_le_sum fun t ht ↦ sum_le_sum fun a _ ↦ ?_
+      exact sq_le_sq.2 ((abs_sub_dotProduct_le (hp t (mem_range.1 ht))
+        (hu t (mem_range.1 ht)) a).trans (le_abs_self _))
+    _ = _ := by simp [mul_sum]
+
+/-- If a terminal score bounds the regret of an action and the squared scores are bounded by
+the total squared instantaneous regret, the payoff ranges bound that action's regret. -/
+theorem regret_le_sqrt_of_sum_sq_le {p u : ℕ → ι → ℝ} {Δ : ℕ → ℝ} {T : ℕ} {S : ι → ℝ} {a : ι}
+    (hp : ∀ t < T, p t ∈ simplex ι) (hu : ∀ t < T, ∀ b c, u t b - u t c ≤ Δ t)
+    (ha : regret p u T a ≤ S a)
+    (hS : ∑ b, S b ^ 2 ≤ ∑ t ∈ range T, ∑ b, (u t b - p t ⬝ᵥ u t) ^ 2) :
+    regret p u T a ≤ √(Fintype.card ι * ∑ t ∈ range T, Δ t ^ 2) := by
+  refine ha.trans (Real.le_sqrt_of_sq_le ?_)
+  exact (single_le_sum (fun b _ ↦ sq_nonneg (S b)) (mem_univ a)).trans
+    (hS.trans (sum_sum_sub_dotProduct_sq_le_of_ranges hp hu))
+
+/-- For a constant nonnegative range `Δ`, the regret bound in terms of the sum of squared
+ranges simplifies to `Δ √(n T)` for `n` actions. -/
+theorem sqrt_mul_sum_range_const_sq {Δ : ℝ} (hΔ : 0 ≤ Δ) (n T : ℕ) :
+    √((n : ℝ) * ∑ _t ∈ range T, Δ ^ 2) = Δ * √((n : ℝ) * T) := by
+  rw [sum_const, card_range, nsmul_eq_mul, ← mul_assoc, Real.sqrt_mul' _ (sq_nonneg Δ),
+    Real.sqrt_sq hΔ, mul_comm]
+
 /-- The regret against a mixed comparator `q` is the `q`-average of the regrets against the
 actions. Only the total weight of `q` matters, so `q` need not be nonnegative. -/
 theorem sum_sub_eq_sum_mul_regret (p u : ℕ → ι → ℝ) {q : ι → ℝ} (hq : ∑ a, q a = 1) (T : ℕ) :
@@ -211,16 +240,6 @@ theorem regret_eq_zero_of_subsingleton [Subsingleton ι] {p : ℕ → ι → ℝ
   have hu : u = fun t _ ↦ u t a := funext₂ fun t b ↦ by rw [Subsingleton.elim b a]
   rw [hu]
   exact regret_const hp _ a
-
-/-- For payoffs of range `Δ`, the instantaneous regret `u t a - p t ⬝ᵥ u t` of a mixed strategy
-`p t` has absolute value at most `Δ`. -/
-theorem abs_instRegret_le {p u : ℕ → ι → ℝ} {t : ℕ} (hp : p t ∈ simplex ι) {Δ : ℝ}
-    (hu : HasRange u Δ) (a : ι) : |u t a - p t ⬝ᵥ u t| ≤ Δ := by
-  obtain ⟨c, hc⟩ := hu
-  have h₁ := le_dotProduct_of_mem_simplex hp fun i ↦ (hc t i).1
-  have h₂ := dotProduct_le_of_mem_simplex hp fun i ↦ (hc t i).2
-  rw [abs_sub_le_iff]
-  constructor <;> linarith [hc t a]
 
 end Regret
 

@@ -215,6 +215,52 @@ end PadicModule
 
 end CommMonoid
 
+end TauCeti
+
+namespace AddMonoidHom
+
+variable {p : ℕ} {L : Type*} [CommMonoid L]
+
+/-- If `p` is invertible in the source semiring, its image in the multiplicative
+`p`-adic completion vanishes. -/
+@[simp]
+theorem padicCompletionUnitsOf_eq_zero_of_isUnit {R : Type*} [Semiring R]
+    (f : R →+ Additive Lˣ) (hp : IsUnit (p : R)) (b : R) :
+    Additive.ofMul (TauCeti.padicCompletionUnitsOf p L (f b).toMul) = 0 := by
+  apply Additive.toMul.injective
+  ext m
+  obtain ⟨c, hc⟩ : (p : R) ^ m ∣ b := (hp.pow m).dvd
+  have hb : b = (p ^ m) • c := by simpa only [nsmul_eq_mul, Nat.cast_pow] using hc
+  rw [hb, map_nsmul, toMul_nsmul, map_pow]
+  simp
+
+variable [Fact p.Prime]
+
+/-- The completed image of an additive map from `ℤ_[p]` respects p-adic multiplication. -/
+@[simp]
+theorem padicCompletionUnitsOf_mul (f : ℤ_[p] →+ Additive Lˣ) (a b : ℤ_[p]) :
+    Additive.ofMul (TauCeti.padicCompletionUnitsOf p L (f (a * b)).toMul) =
+      a • Additive.ofMul (TauCeti.padicCompletionUnitsOf p L (f b).toMul) := by
+  let g := (TauCeti.padicCompletionUnitsOf p L).toAdditive.comp f
+  apply Additive.toMul.injective
+  ext m
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (PadicInt.appr_spec m a)
+  have h : g (a * b) = a.appr m • g b + (p ^ m) • g (c * b) := by
+    have hab : a * b = a.appr m • b + (p ^ m) • (c * b) := by
+      simp only [nsmul_eq_mul, Nat.cast_pow]
+      linear_combination hc * b
+    rw [hab, map_add, map_nsmul, map_nsmul]
+  have hm := congrArg (fun x : Additive (TauCeti.padicCompletionUnits p L) ↦ x.toMul.val m) h
+  rw [← Nat.cast_smul_eq_nsmul ℤ_[p] (p ^ m), Nat.cast_pow,
+    TauCeti.padicCompletionUnits_add_pow_smul_apply] at hm
+  simpa [g, TauCeti.padicCompletionUnits_smul_apply] using hm
+
+end AddMonoidHom
+
+namespace TauCeti
+
+variable (p : ℕ) (L : Type*)
+
 section Functoriality
 
 variable {K L : Type*} [CommMonoid K] [CommMonoid L] (f : K →* L)

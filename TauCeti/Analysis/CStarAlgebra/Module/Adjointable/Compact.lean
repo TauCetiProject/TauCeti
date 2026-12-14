@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.CStarAlgebra.Module.Action
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable
+public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 import TauCeti.Analysis.Normed.Operator.Dense
 
 /-!
@@ -44,7 +45,8 @@ bimodules.
 * `TauCeti.AdjointableMap.comp_mem_compactOperator_left`,
   `TauCeti.AdjointableMap.comp_mem_compactOperator_right`, and
   `TauCeti.AdjointableMap.adjoint_mem_compactOperator_iff`: `K_A` absorbs composition with
-  adjointable operators on both sides and is closed under adjoints.
+  adjointable operators on both sides and is closed under adjoints; conjugation by a module
+  unitary preserves it (`TauCeti.CStarModuleUnitary.conjStarAlgEquiv_mem_compactOperator_iff`).
 * `TauCeti.AdjointableMap.compactOperatorIdeal A E`: `K_A(E)` as a closed two-sided ideal of
   `AdjointableMap A E E`. For complete `E` it is therefore a nonunital C⋆-algebra, by
   `TwoSidedIdeal.nonUnitalCStarAlgebra` in `TauCeti.Analysis.CStarAlgebra.Ideal`.
@@ -107,7 +109,8 @@ noncomputable def rankOne (x : F) (y : E) : AdjointableMap A E F where
   toContinuousLinearMap := rankOneCLM A x y
   adjoint' := rankOneCLM A y x
   inner_map_eq' z w := by
-    rw [rankOneCLM_apply, rankOneCLM_apply, inner_op_smul_left, inner_op_smul_right, star_inner]
+    rw [rankOneCLM_apply, rankOneCLM_apply, CStarModule.inner_smul_left,
+        CStarModule.inner_smul_right, star_inner]
 
 @[simp]
 theorem rankOne_apply (x : F) (y z : E) : rankOne A x y z = inner A y z • x :=
@@ -166,7 +169,7 @@ Hilbert `B`-modules this is `θ_{x b, y} = θ_{x, y b⋆}`. -/
 theorem rankOne_smul_coeff_left (a : A) (x : F) (y : E) :
     rankOne A (a • x) y = rankOne A x (star a • y) :=
   ext fun z ↦ by
-    rw [rankOne_apply, rankOne_apply, inner_op_smul_left, star_star,
+    rw [rankOne_apply, rankOne_apply, CStarModule.inner_smul_left, star_star,
       (semigroupAction A F).mul_smul]
 
 /-- Moving a coefficient across a rank-one operator: `θ_{x, a • y} = θ_{a⋆ • x, y}`; for right
@@ -236,7 +239,7 @@ theorem isSelfAdjoint_rankOne_self (x : E) : IsSelfAdjoint (rankOne A x x) :=
 `⟪z, θ_{x,x} z⟫_A = ⟪x, z⟫_A ⟪x, z⟫_A⋆`. -/
 theorem rankOne_self_nonneg [CompleteSpace E] (x : E) : 0 ≤ rankOne A x x :=
   nonneg_iff_forall_inner_nonneg.mpr fun z ↦ by
-    rw [rankOne_apply, inner_op_smul_right, ← star_inner x z]
+    rw [rankOne_apply, CStarModule.inner_smul_right, ← star_inner x z]
     exact mul_star_self_nonneg _
 
 end RankOne
@@ -347,7 +350,7 @@ theorem adjoint_mem_compactOperator_iff {T : AdjointableMap A E F} :
 theorem eq_zero_of_rankOne_self_apply_eq_zero {x : E} (h : rankOne A x x x = 0) : x = 0 := by
   refine (CStarModule.inner_self (A := A)).mp (mul_star_self_eq_zero.mp ?_)
   have hinner : inner A x (rankOne A x x x) = 0 := by rw [h, CStarModule.inner_zero_right]
-  rw [rankOne_apply, CStarModule.inner_op_smul_right] at hinner
+  rw [rankOne_apply, CStarModule.inner_smul_right] at hinner
   rw [CStarModule.isSelfAdjoint_inner_self.star_eq]
   exact hinner
 
@@ -565,5 +568,31 @@ theorem tendsto_compactOperator_comp_of_eventually_norm_le
 end StrongToNorm
 
 end AdjointableMap
+
+namespace CStarModuleUnitary
+
+variable {A E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+
+/-- Conjugation by a module unitary maps module-compact operators to module-compact operators. -/
+theorem conjStarAlgEquiv_mem_compactOperator (U : CStarModuleUnitary A E F)
+    {T : AdjointableMap A E E} (hT : T ∈ AdjointableMap.compactOperator A E E) :
+    U.conjStarAlgEquiv T ∈ AdjointableMap.compactOperator A F F := by
+  rw [conjStarAlgEquiv_apply]
+  exact AdjointableMap.comp_mem_compactOperator_right
+    (AdjointableMap.comp_mem_compactOperator_left _ hT) _
+
+/-- An adjointable operator is module-compact exactly when its conjugate by a module unitary is. -/
+@[simp]
+theorem conjStarAlgEquiv_mem_compactOperator_iff (U : CStarModuleUnitary A E F)
+    {T : AdjointableMap A E E} :
+    U.conjStarAlgEquiv T ∈ AdjointableMap.compactOperator A F F ↔
+      T ∈ AdjointableMap.compactOperator A E E := by
+  refine ⟨fun h ↦ ?_, U.conjStarAlgEquiv_mem_compactOperator⟩
+  simpa only [← conjStarAlgEquiv_symm, StarAlgEquiv.symm_apply_apply] using
+    U.symm.conjStarAlgEquiv_mem_compactOperator h
+
+end CStarModuleUnitary
 
 end TauCeti

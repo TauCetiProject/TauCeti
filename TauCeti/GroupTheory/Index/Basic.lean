@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.Index
@@ -22,7 +23,8 @@ Adjoining the centre to a finite-index subgroup keeps the index finite, since it
 the subgroup.
 
 Because the order of a subgroup divides the order of the group -- with the index as cofactor --
-invertibility of the order of a finite group in a semiring passes to every subgroup.
+invertibility of the order of a finite group in a semiring passes to every subgroup, and then
+`|G|⁻¹ * [G : S] = |S|⁻¹`.
 
 If `Γ` normalises `N`, then `Γ` has the same relative index in `Γ ⊔ N` as in `N`. If `H`
 normalises `N`, the orders of `N ⊔ H` and `N ∩ H` multiply to those of `N` and `H`.
@@ -75,7 +77,6 @@ elements has no proper subgroup of index less than `p`.
 * `Subgroup.relIndex_sup_eq_two`, `Subgroup.index_eq_two_mul_index_sup`: `Γ` has relative index
   `2` in `Γ ⊔ N`, and the index of `Γ` is twice the index of `Γ ⊔ N`, for an `N` normalised by `Γ`
   whose elements are `1` and `a ∉ Γ`.
-* `Subgroup.instCountableQuotient`: a coset space of a countable group is countable.
 * `Subgroup.finiteIndex_of_finiteIndex_subgroupOf`: finite index composes along a chain: if `K` has
   finite index in `G` and `H.subgroupOf K` has finite index in `K`, then `H` has finite index in
   `G`, without assuming `H ≤ K`.
@@ -261,19 +262,6 @@ theorem finiteIndex_range_of_injective_comp (φ₁ : A →* B) (φ₂ : B →* C
 end MonoidHom
 
 namespace Subgroup
-
-/-- **A coset space of a countable group is countable.** A countable group has only countably
-many cosets of any subgroup. Where a construction runs over `G ⧸ H` one coset at a time it is
-this that keeps the family countable — as in
-`ModularGroup.isFundamentalDomain_iUnion_out_inv_smul_fdo`, which tiles a fundamental domain for
-`H ≤ PSL(2, ℤ)` by one translate of `𝒟ᵒ` per coset. -/
-@[to_additive /-- **A coset space of a countable additive group is countable.** A countable
-additive group has only countably many cosets of any subgroup. -/]
-instance instCountableQuotient {G : Type*} [Group G] [Countable G] (H : Subgroup G) :
-    Countable (G ⧸ H) :=
-  -- Stated as an instance because `G ⧸ H` reaches `Quotient` only through `HasQuotient`, which
-  -- instance synthesis does not unfold: without this, `Countable (G ⧸ H)` is not found.
-  inferInstanceAs (Countable (Quotient (QuotientGroup.leftRel H)))
 
 /-- **Finite index composes along a chain of subgroups.** If `K` has finite index in `G` and
 `H.subgroupOf K`, the part of `H` inside `K` (the elements of `K` lying in `H`, as a subgroup of
@@ -654,3 +642,15 @@ theorem isUnit_natCard_subgroup {k : Type*} {G : Type*} [Semiring k] [Group G]
   exact ((Nat.cast_commute _ _).isUnit_mul_iff.mp h).1
 
 end TauCeti
+
+namespace Subgroup
+
+/-- If the order of a finite group is invertible in `k`, then `|G|⁻¹ * [G : S] = |S|⁻¹`: averaging
+over `G` a quantity that is counted once per coset of `S` is averaging over `S`. -/
+theorem inv_natCard_mul_index {k : Type*} {G : Type*} [DivisionSemiring k] [Group G]
+    (S : Subgroup G) (hG : IsUnit (Nat.card G : k)) :
+    (Nat.card G : k)⁻¹ * S.index = (Nat.card S : k)⁻¹ := by
+  rw [← mul_inv_cancel_right₀ (TauCeti.isUnit_natCard_subgroup S hG).ne_zero (S.index : k),
+    ← Nat.cast_mul, S.index_mul_card, ← mul_assoc, inv_mul_cancel₀ hG.ne_zero, one_mul]
+
+end Subgroup

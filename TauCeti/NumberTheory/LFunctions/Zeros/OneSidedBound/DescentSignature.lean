@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
-import TauCeti.NumberTheory.ModularForms.ThetaLift.TargetGap
+import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Gap
 
 /-!
 # Signatures of the descent-pair sources on admissible data

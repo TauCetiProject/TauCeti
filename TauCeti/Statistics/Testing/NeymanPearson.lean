@@ -47,6 +47,7 @@ errors `TauCeti.NeymanPearson.npSumError P Q t T = ∫ T dP + t ∫ (1 - T) dQ` 
 
 * `TauCeti.isStatisticalTest_ratioThresholdTest`, `TauCeti.ratioThresholdTest_threshold`:
   `ratioThresholdTest` is a statistical test satisfying the Neyman–Pearson threshold conditions.
+* `TauCeti.sub_mul_sub_nonneg_of_lt_imp`: the pointwise Neyman–Pearson sign inequality.
 * `TauCeti.integral_le_of_generalized_neyman_pearson`: the generalized Neyman–Pearson lemma for
   `μ`-integrable objective and constraint functions with signed multipliers.
 * `TauCeti.integral_le_of_neyman_pearson`: power comparison for a supplied test satisfying the
@@ -103,34 +104,44 @@ variable {X : Type*} [MeasurableSpace X]
 
 /-- Pointwise Neyman–Pearson sign inequality: if `u` is `1` when `b < a` and `0` when `a < b`,
 then `0 ≤ (u - v) * (a - b)` for any `v ∈ [0, 1]`. -/
-private lemma np_pointwise_nonneg {u v a b : ℝ} (hv₀ : 0 ≤ v) (hv₁ : v ≤ 1)
+theorem sub_mul_sub_nonneg_of_lt_imp {u v a b : ℝ} (hv₀ : 0 ≤ v) (hv₁ : v ≤ 1)
     (hab : (b < a → u = 1) ∧ (a < b → u = 0)) : 0 ≤ (u - v) * (a - b) := by
   rcases lt_trichotomy b a with h | h | h
   · exact mul_nonneg (sub_nonneg.2 (hv₁.trans_eq (hab.1 h).symm)) (sub_pos.2 h).le
   · simp [h]
   · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 ((hab.2 h).symm ▸ hv₀)) (sub_neg.2 h).le
 
-/-- Integral expansion of `(φ - ψ) * (f₀ - ∑ i, k i * f i)` for two tests `φ` and `ψ`. -/
+/-- Integral expansion of `(φ - ψ) * (f₀ - ∑ i, k i * f i)` for a test `ψ` and a function `φ`
+whose products with `f₀` and the `f i` are integrable. -/
 private lemma integral_sub_mul_sub_sum (μ : Measure X) {ι : Type*} [Fintype ι]
     {f₀ : X → ℝ} {f : ι → X → ℝ} (k : ι → ℝ) (hf₀ : Integrable f₀ μ)
     (hf : ∀ i, Integrable (f i) μ) {φ ψ : X → ℝ}
-    (hφ : IsStatisticalTest φ) (hψ : IsStatisticalTest ψ) :
+    (hφf₀ : Integrable (fun x ↦ φ x * f₀ x) μ) (hφf : ∀ i, Integrable (fun x ↦ φ x * f i x) μ)
+    (hψ : IsStatisticalTest ψ) :
     ∫ x, (φ x - ψ x) * (f₀ x - ∑ i, k i * f i x) ∂μ =
       (∫ x, φ x * f₀ x ∂μ - ∫ x, ψ x * f₀ x ∂μ) -
         ∑ i, k i * (∫ x, φ x * f i x ∂μ - ∫ x, ψ x * f i x ∂μ) := by
+  have hsub {g : X → ℝ} (hφg : Integrable (fun x ↦ φ x * g x) μ) (hg : Integrable g μ) :
+      ∫ x, (φ x - ψ x) * g x ∂μ = ∫ x, φ x * g x ∂μ - ∫ x, ψ x * g x ∂μ := by
+    simp_rw [sub_mul]
+    exact integral_sub hφg (hψ.integrable_mul hg)
+  have hsubi {g : X → ℝ} (hφg : Integrable (fun x ↦ φ x * g x) μ) (hg : Integrable g μ) :
+      Integrable (fun x ↦ (φ x - ψ x) * g x) μ := by
+    simp_rw [sub_mul]
+    exact hφg.sub (hψ.integrable_mul hg)
   have hii (i : ι) : Integrable (fun x ↦ k i * ((φ x - ψ x) * f i x)) μ :=
-    (hφ.integrable_sub_mul hψ (hf i)).const_mul (k i)
+    (hsubi (hφf i) (hf i)).const_mul (k i)
   have hrew (x : X) : (φ x - ψ x) * (f₀ x - ∑ i, k i * f i x) =
       (φ x - ψ x) * f₀ x - ∑ i, k i * ((φ x - ψ x) * f i x) := by
     rw [mul_sub, Finset.mul_sum]
     congr 1
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   simp_rw [hrew]
-  rw [integral_sub (hφ.integrable_sub_mul hψ hf₀) (integrable_finsetSum _ fun i _ ↦ hii i),
-    integral_finsetSum _ fun i _ ↦ hii i, hφ.integral_sub_mul_eq hψ μ hf₀]
+  rw [integral_sub (hsubi hφf₀ hf₀) (integrable_finsetSum _ fun i _ ↦ hii i),
+    integral_finsetSum _ fun i _ ↦ hii i, hsub hφf₀ hf₀]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [integral_const_mul, hφ.integral_sub_mul_eq hψ μ (hf i)]
+  rw [integral_const_mul, hsub (hφf i) (hf i)]
 
 /-- For `k ≤ 0`, any test satisfying the Neyman–Pearson threshold conditions agrees `P₁`-almost
 everywhere with `1`. -/
@@ -229,12 +240,13 @@ theorem ratioThresholdTest_threshold {f₀ f₁ : X → ℝ} (k γ : ℝ) {x : X
 /-! ### The generalized and constrained Neyman–Pearson lemmas -/
 
 /-- **Generalized Neyman–Pearson lemma.** For `μ`-integrable objective `f₀` and constraint
-functions `fᵢ`, if a test `φ` rejects where `f₀ > ∑ kᵢ fᵢ` and accepts where `f₀ < ∑ kᵢ fᵢ`
-almost everywhere with respect to `μ`, then `∫ ψ f₀ dμ ≤ ∫ φ f₀ dμ` for every test `ψ`
-satisfying `∑ kᵢ ∫ ψ fᵢ dμ ≤ ∑ kᵢ ∫ φ fᵢ dμ`. -/
+functions `fᵢ`, if a function `φ` with every `φ fᵢ` integrable is `1` where `f₀ > ∑ kᵢ fᵢ` and
+`0` where `f₀ < ∑ kᵢ fᵢ` almost everywhere with respect to `μ` (for instance a test with these
+rejection and acceptance regions), then `∫ ψ f₀ dμ ≤ ∫ φ f₀ dμ` for every test
+`ψ` satisfying `∑ kᵢ ∫ ψ fᵢ dμ ≤ ∑ kᵢ ∫ φ fᵢ dμ`. -/
 theorem integral_le_of_generalized_neyman_pearson {ι : Type*} [Fintype ι] (μ : Measure X)
     (f₀ : X → ℝ) (f : ι → X → ℝ) (k : ι → ℝ) (hf₀ : Integrable f₀ μ)
-    (hf : ∀ i, Integrable (f i) μ) (φ ψ : X → ℝ) (hφ : IsStatisticalTest φ)
+    (hf : ∀ i, Integrable (f i) μ) (φ ψ : X → ℝ) (hφf : ∀ i, Integrable (fun x ↦ φ x * f i x) μ)
     (hψ : IsStatisticalTest ψ)
     (hthreshold : ∀ᵐ x ∂μ, ((∑ i, k i * f i x) < f₀ x → φ x = 1) ∧
       (f₀ x < ∑ i, k i * f i x → φ x = 0))
@@ -242,8 +254,22 @@ theorem integral_le_of_generalized_neyman_pearson {ι : Type*} [Fintype ι] (μ 
     ∫ x, ψ x * f₀ x ∂μ ≤ ∫ x, φ x * f₀ x ∂μ := by
   have hint_pos : 0 ≤ ∫ x, (φ x - ψ x) * (f₀ x - ∑ i, k i * f i x) ∂μ :=
     integral_nonneg_of_ae (hthreshold.mono fun x hx ↦
-      np_pointwise_nonneg (hψ.nonneg x) (hψ.le_one x) hx)
-  have hid := integral_sub_mul_sub_sum μ k hf₀ hf hφ hψ
+      sub_mul_sub_nonneg_of_lt_imp (hψ.nonneg x) (hψ.le_one x) hx)
+  -- `φ f₀ = (f₀ - ∑ kᵢ fᵢ)⁺ + ∑ kᵢ φ fᵢ` almost everywhere, by the threshold conditions.
+  have hφf₀ : Integrable (fun x ↦ φ x * f₀ x) μ := by
+    have hg : Integrable (fun x ↦ max (f₀ x - ∑ i, k i * f i x) 0) μ :=
+      (hf₀.sub (integrable_finsetSum Finset.univ fun i _ ↦ (hf i).const_mul (k i))).pos_part
+    have hs : Integrable (fun x ↦ ∑ i, k i * (φ x * f i x)) μ :=
+      integrable_finsetSum Finset.univ fun i _ ↦ (hφf i).const_mul (k i)
+    refine (hg.add hs).congr ?_
+    filter_upwards [hthreshold] with x hx
+    simp only [Pi.add_apply]
+    rcases lt_trichotomy (∑ i, k i * f i x) (f₀ x) with h | h | h
+    · simp only [hx.1 h, one_mul, max_eq_left (sub_pos.2 h).le]; ring
+    · simp only [← h, sub_self, max_self, zero_add, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ ↦ by ring
+    · simp [hx.2 h, max_eq_right (sub_neg.2 h).le]
+  have hid := integral_sub_mul_sub_sum μ k hf₀ hf hφf₀ hφf hψ
   have hsum : ∑ i, k i * (∫ x, φ x * f i x ∂μ - ∫ x, ψ x * f i x ∂μ) =
       ∑ i, k i * ∫ x, φ x * f i x ∂μ - ∑ i, k i * ∫ x, ψ x * f i x ∂μ := by
     simp only [mul_sub, Finset.sum_sub_distrib]
@@ -263,7 +289,8 @@ theorem integral_le_of_neyman_pearson (P₀ P₁ μ : Measure X) [IsFiniteMeasur
   by_cases hk : 0 ≤ k
   · rw [h₁.integral_mul_eq ψ, h₁.integral_mul_eq φ]
     refine integral_le_of_generalized_neyman_pearson μ f₁ (fun _ : Unit ↦ f₀)
-      (fun _ : Unit ↦ k) h₁.integrable (fun _ ↦ h₀.integrable) φ ψ hφ hψ ?_ ?_
+      (fun _ : Unit ↦ k) h₁.integrable (fun _ ↦ h₀.integrable) φ ψ
+      (fun _ ↦ hφ.integrable_mul h₀.integrable) hψ ?_ ?_
     · simpa only [Finset.univ_unique, Finset.sum_singleton] using hnp
     · simp only [Finset.univ_unique, Finset.sum_singleton, ← h₀.integral_mul_eq]
       exact mul_le_mul_of_nonneg_left hsize hk
@@ -329,13 +356,14 @@ theorem ae_eq_of_most_powerful (P₀ P₁ μ : Measure X) [IsFiniteMeasure P₀]
     (∀ᵐ x ∂μ, f₁ x ≠ k * f₀ x → ψ x = φ x) ∧
       (∫ x, ψ x ∂P₁ < P₁.real univ → ∫ x, ψ x ∂P₀ = α) := by
   have hgnn : ∀ᵐ x ∂μ, 0 ≤ (φ x - ψ x) * (f₁ x - k * f₀ x) :=
-    hnp.mono fun x hx ↦ np_pointwise_nonneg (hψ.nonneg x) (hψ.le_one x) hx
+    hnp.mono fun x hx ↦ sub_mul_sub_nonneg_of_lt_imp (hψ.nonneg x) (hψ.le_one x) hx
   have hint_g : Integrable (fun x ↦ (φ x - ψ x) * (f₁ x - k * f₀ x)) μ :=
     hφ.integrable_sub_mul hψ (h₁.integrable.sub (h₀.integrable.const_mul k))
   have hid : ∫ x, (φ x - ψ x) * (f₁ x - k * f₀ x) ∂μ =
       (∫ x, φ x ∂P₁ - ∫ x, ψ x ∂P₁) - k * (∫ x, φ x ∂P₀ - ∫ x, ψ x ∂P₀) := by
     have hsub := integral_sub_mul_sub_sum μ (fun _ : Unit ↦ k) h₁.integrable
-      (fun _ ↦ h₀.integrable) hφ hψ
+      (fun _ ↦ h₀.integrable) (hφ.integrable_mul h₁.integrable)
+      (fun _ ↦ hφ.integrable_mul h₀.integrable) hψ
     simpa only [Finset.univ_unique, Finset.sum_singleton, ← h₁.integral_mul_eq,
       ← h₀.integral_mul_eq] using hsub
   have hnonneg_int : 0 ≤ ∫ x, (φ x - ψ x) * (f₁ x - k * f₀ x) ∂μ :=
@@ -603,7 +631,7 @@ theorem neyman_pearson [IsFiniteMeasure P] [IsFiniteMeasure Q] (t η : ℝ) (ht 
       ∫ x, npTest P Q t η x *
         (t * (Q.rnDeriv (P + Q) x).toReal - (P.rnDeriv (P + Q) x).toReal) ∂(P + Q) := by
     refine integral_le_of_generalized_neyman_pearson (P + Q) _ Empty.elim Empty.elim hscore_int
-      (fun i ↦ i.elim) (npTest P Q t η) T hφ_test hT ?_ ?_
+      (fun i ↦ i.elim) (npTest P Q t η) T (fun i ↦ i.elim) hT ?_ ?_
     · refine ae_of_all _ fun x ↦ ?_
       simp only [Finset.univ_eq_empty, Finset.sum_empty, sub_pos, sub_neg]
       exact ⟨fun h ↦ npTest_of_toReal_rnDeriv_lt_mul P Q h,

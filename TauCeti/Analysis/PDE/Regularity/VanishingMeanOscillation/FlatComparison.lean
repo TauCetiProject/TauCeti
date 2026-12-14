@@ -857,13 +857,13 @@ private theorem value_zero_ae_and_setAverage_norm_sub_gradient_zero
     ⨍ x in ball x₀ (R / 4), ‖f x - W1p.gradient (0 : W1p volume (⟨ball x₀ (R / 4), isOpen_ball⟩ :
         Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2) x‖ ^ 2 = ⨍ x in ball x₀ (R / 4), ‖f x‖ ^ 2 := by
   refine ⟨?_, fun w => by simp [energyFormH1_zero_left], ?_⟩
-  · rw [W1p.value_zero]
+  · rw [map_zero]
     filter_upwards [Lp.coeFn_zero ℝ 2 (volume.restrict (ball x₀ (R / 4)))] with x hx _
     simpa using hx
   · have hg0 : ∀ᵐ x ∂volume.restrict (ball x₀ (R / 4)),
         W1p.gradient (0 : W1p volume (⟨ball x₀ (R / 4), isOpen_ball⟩ :
           Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2) x = 0 := by
-      rw [W1p.gradient_zero]
+      rw [map_zero]
       filter_upwards [Lp.coeFn_zero (EuclideanSpace ℝ (Fin (n + 1))) 2
         (volume.restrict (ball x₀ (R / 4)))] with x hx
       simpa using hx

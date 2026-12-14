@@ -35,7 +35,7 @@ auto-equivalence.
   of one variable II*, Lecture Notes in Math. 349 (1973), §8.4.1, p. 568.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -55,7 +55,9 @@ section Prod
 variable (X Y : WeilDeligneCat.{u} E W deg q)
 
 /-- The direct sum of two parameters, with its projections and inclusions, as a binary bicone. -/
-def prodBicone : BinaryBicone X Y where
+-- `@[expose]`: the statements below evaluate the bicone's maps on `X × Y`, which must be
+-- definitionally the carrier of its point.
+@[expose] def prodBicone : BinaryBicone X Y where
   pt := of (X.param.prod Y.param)
   fst := ofHom (WeilDeligneParameter.Hom.fst X.param Y.param)
   snd := ofHom (WeilDeligneParameter.Hom.snd X.param Y.param)
@@ -67,7 +69,7 @@ def prodBicone : BinaryBicone X Y where
   inr_snd := by ext; simp
 
 theorem prodBicone_pt : (prodBicone X Y).pt = of (X.param.prod Y.param) :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem prodBicone_fst_hom_apply (x : X × Y) : (prodBicone X Y).fst.hom x = x.1 :=
@@ -95,42 +97,23 @@ instance : HasBinaryBiproducts (WeilDeligneCat.{u} E W deg q) where
 
 variable {X Y}
 
-/-- The morphism into the direct sum given by a pair of morphisms acts componentwise. -/
+/-- The morphism into the direct sum given by a pair of morphisms is their pairing
+`WeilDeligneParameter.Hom.prod`. -/
 @[simp]
-theorem isBilimitProdBicone_lift_hom_apply {Z : WeilDeligneCat.{u} E W deg q} (f : Z ⟶ X)
-    (g : Z ⟶ Y) (z : Z) :
-    Hom.hom (X := Z) (Y := (prodBicone X Y).pt)
-      ((isBilimitProdBicone X Y).isLimit.lift (BinaryFan.mk f g)) z = (f.hom z, g.hom z) := by
-  have h₁ := ConcreteCategory.congr_hom
-    ((isBilimitProdBicone X Y).isLimit.fac (BinaryFan.mk f g) ⟨.left⟩) z
-  have h₂ := ConcreteCategory.congr_hom
-    ((isBilimitProdBicone X Y).isLimit.fac (BinaryFan.mk f g) ⟨.right⟩) z
-  rw [CategoryTheory.comp_apply] at h₁ h₂
-  simp only [BinaryBicone.toCone_π_app_left, BinaryBicone.toCone_π_app_right, BinaryFan.mk_fst,
-    BinaryFan.mk_snd] at h₁ h₂
-  -- The evaluation lemmas are stated on `X × Y`, which is not reducibly the cone point's carrier.
-  exact Prod.ext ((prodBicone_fst_hom_apply X Y _).symm.trans h₁)
-    ((prodBicone_snd_hom_apply X Y _).symm.trans h₂)
+theorem isBilimitProdBicone_lift {Z : WeilDeligneCat.{u} E W deg q} (f : Z ⟶ X) (g : Z ⟶ Y) :
+    (isBilimitProdBicone X Y).isLimit.lift (BinaryFan.mk f g) = ofHom (f.hom.prod g.hom) :=
+  ((isBilimitProdBicone X Y).isLimit.uniq (BinaryFan.mk f g) _ fun
+    | ⟨.left⟩ => hom_ext (WeilDeligneParameter.Hom.fst_comp_prod f.hom g.hom)
+    | ⟨.right⟩ => hom_ext (WeilDeligneParameter.Hom.snd_comp_prod f.hom g.hom)).symm
 
-/-- The morphism out of the direct sum given by a pair of morphisms adds the images of the two
-components. -/
+/-- The morphism out of the direct sum given by a pair of morphisms is their copairing
+`WeilDeligneParameter.Hom.coprod`. -/
 @[simp]
-theorem isBilimitProdBicone_desc_hom_apply {Z : WeilDeligneCat.{u} E W deg q} (f : X ⟶ Z)
-    (g : Y ⟶ Z) (x : X × Y) :
-    Hom.hom (X := (prodBicone X Y).pt) (Y := Z)
-      ((isBilimitProdBicone X Y).isColimit.desc (BinaryCofan.mk f g)) x =
-        f.hom x.1 + g.hom x.2 := by
-  have h₁ := ConcreteCategory.congr_hom
-    ((isBilimitProdBicone X Y).isColimit.fac (BinaryCofan.mk f g) ⟨.left⟩) x.1
-  have h₂ := ConcreteCategory.congr_hom
-    ((isBilimitProdBicone X Y).isColimit.fac (BinaryCofan.mk f g) ⟨.right⟩) x.2
-  rw [CategoryTheory.comp_apply] at h₁ h₂
-  simp only [BinaryBicone.toCocone_ι_app_left, BinaryBicone.toCocone_ι_app_right,
-    BinaryCofan.mk_inl, BinaryCofan.mk_inr] at h₁ h₂
-  rw [← h₁, ← h₂, ← map_add]
-  -- The evaluation lemmas are stated on `X × Y`, which is not reducibly the cocone point's carrier.
-  exact congrArg _ ((congrArg₂ (· + ·) (prodBicone_inl_hom_apply X Y x.1)
-    (prodBicone_inr_hom_apply X Y x.2)).trans (Prod.ext (add_zero x.1) (zero_add x.2))).symm
+theorem isBilimitProdBicone_desc {Z : WeilDeligneCat.{u} E W deg q} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    (isBilimitProdBicone X Y).isColimit.desc (BinaryCofan.mk f g) = ofHom (f.hom.coprod g.hom) :=
+  ((isBilimitProdBicone X Y).isColimit.uniq (BinaryCofan.mk f g) _ fun
+    | ⟨.left⟩ => hom_ext (WeilDeligneParameter.Hom.coprod_comp_inl f.hom g.hom)
+    | ⟨.right⟩ => hom_ext (WeilDeligneParameter.Hom.coprod_comp_inr f.hom g.hom)).symm
 
 variable (X Y)
 
@@ -181,86 +164,174 @@ variable [SeparatelyContinuousMul W] (χ : W →* Eˣ) (hχ : IsOpen (χ.ker : S
 
 /-- The **twist** by a character `χ : W →* Eˣ` with open kernel, as an endofunctor: it twists the
 Weil action of each parameter by `χ` and keeps the underlying linear maps of morphisms. -/
-def twist : WeilDeligneCat.{u} E W deg q ⥤ WeilDeligneCat.{u} E W deg q where
+-- `@[expose]`: statements about `(twist χ hχ).obj X` use that its carrier is `X`.
+@[expose] def twist : WeilDeligneCat.{u} E W deg q ⥤ WeilDeligneCat.{u} E W deg q where
   obj X := of (X.param.twist χ hχ)
-  map {X Y} f := ofHom
-    { toLinearMap := f.hom.toLinearMap
-      isIntertwining' w := LinearMap.ext fun v ↦ by
-        simp [WeilDeligneParameter.Hom.map_r_apply]
-      comp_N := by simpa only [WeilDeligneParameter.twist_N] using f.hom.comp_N }
+  map f := ofHom (f.hom.twist χ hχ)
+  map_id _ := hom_ext (WeilDeligneParameter.Hom.twist_id χ hχ)
+  map_comp f g := hom_ext (WeilDeligneParameter.Hom.twist_comp χ hχ g.hom f.hom)
 
 @[simp]
 theorem twist_obj_param (X : WeilDeligneCat.{u} E W deg q) :
     ((twist χ hχ).obj X).param = X.param.twist χ hχ :=
-  rfl
+  (rfl)
 
 @[simp]
+theorem twist_map {X Y : WeilDeligneCat.{u} E W deg q} (f : X ⟶ Y) :
+    (twist χ hχ).map f = ofHom (f.hom.twist χ hχ) :=
+  (rfl)
+
+/-- The twist of a morphism acts on underlying vectors as the morphism does. -/
 theorem twist_map_hom_apply {X Y : WeilDeligneCat.{u} E W deg q} (f : X ⟶ Y) (v : X) :
     ((twist χ hχ).map f).hom v = f.hom v :=
-  rfl
+  WeilDeligneParameter.Hom.twist_apply χ hχ f.hom v
 
--- The naturality and triangle proofs below close by `rfl`: the evaluation lemmas
--- `isoMk_hom_hom_apply` and `twist_map_hom_apply` are stated on `X.carrier`, which is not reducibly
--- the carrier of the objects `(𝟭 _).obj X` and `(twist _ ⋙ twist _).obj X` occurring here, so
--- they do not fire. The `rfl` unfolds only `isoMk`, `twist` and `LinearEquiv.refl`.
+/-- The unit of the twist auto-equivalence at `X`: the identity of the underlying space, from `X`
+to its twist by `χ` and then by `χ⁻¹`. -/
+def twistUnitIso (X : WeilDeligneCat.{u} E W deg q) :
+    X ≅ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv])).obj ((twist χ hχ).obj X) :=
+  isoMk (.refl E X)
+    (fun w v ↦ (congrArg (fun D ↦ D.r w v) (X.param.twist_twist_inv χ hχ _)).symm)
+    (fun v ↦ (congrArg (fun D ↦ D.N v) (X.param.twist_twist_inv χ hχ _)).symm)
+
+/-- The counit of the twist auto-equivalence at `X`: the identity of the underlying space, from
+the twist of `X` by `χ⁻¹` and then by `χ` to `X`. -/
+def twistCounitIso (X : WeilDeligneCat.{u} E W deg q) :
+    (twist χ hχ).obj ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])).obj X) ≅ X :=
+  isoMk (.refl E X)
+    (fun w v ↦ congrArg (fun D ↦ D.r w v) (X.param.twist_inv_twist χ hχ _))
+    (fun v ↦ congrArg (fun D ↦ D.N v) (X.param.twist_inv_twist χ hχ _))
+
+@[simp]
+theorem twistUnitIso_hom_hom_apply (X : WeilDeligneCat.{u} E W deg q) (x : X) :
+    (twistUnitIso χ hχ X).hom.hom x = x :=
+  isoMk_hom_hom_apply _ _ _ x
+
+@[simp]
+theorem twistUnitIso_inv_hom_apply (X : WeilDeligneCat.{u} E W deg q) (x : X) :
+    (twistUnitIso χ hχ X).inv.hom x = x :=
+  isoMk_inv_hom_apply (X := X)
+    (Y := (twist χ⁻¹ (by rwa [MonoidHom.ker_inv])).obj ((twist χ hχ).obj X))
+    (LinearEquiv.refl E X) _ _ x
+
+@[simp]
+theorem twistCounitIso_hom_hom_apply (X : WeilDeligneCat.{u} E W deg q) (x : X) :
+    (twistCounitIso χ hχ X).hom.hom x = x :=
+  isoMk_hom_hom_apply (X := (twist χ hχ).obj ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])).obj X))
+    (Y := X) (LinearEquiv.refl E X) _ _ x
+
+@[simp]
+theorem twistCounitIso_inv_hom_apply (X : WeilDeligneCat.{u} E W deg q) (x : X) :
+    (twistCounitIso χ hχ X).inv.hom x = x :=
+  isoMk_inv_hom_apply (X := (twist χ hχ).obj ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])).obj X))
+    (Y := X) (LinearEquiv.refl E X) _ _ x
+
+
+section Coherence
+
+variable {X Y : WeilDeligneCat.{u} E W deg q}
+
+/-! Private evaluation lemmas on the objects `(𝟭 _).obj X` and `(twist _ ⋙ twist _).obj X` that
+occur in the coherence obligations of `twistEquivalence`. -/
+
+omit [SeparatelyContinuousMul W] in
+private theorem id_map_hom_apply (f : X ⟶ Y) (x : ((𝟭 (WeilDeligneCat.{u} E W deg q)).obj X)) :
+    Hom.hom (X := (𝟭 _).obj X) (Y := (𝟭 _).obj Y) ((𝟭 _).map f) x = f.hom x :=
+  (rfl)
+
+private theorem twist_comp_twist_inv_map_hom_apply (f : X ⟶ Y)
+    (x : ((twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).obj X)) :
+    Hom.hom (X := (twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).obj X)
+      (Y := (twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).obj Y)
+      ((twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).map f) x = f.hom x :=
+  (twist_map_hom_apply χ⁻¹ _ ((twist χ hχ).map f) x).trans (twist_map_hom_apply χ hχ f x)
+
+private theorem twist_inv_comp_twist_map_hom_apply (f : X ⟶ Y)
+    (x : (((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj X)) :
+    Hom.hom (X := ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj X)
+      (Y := ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj Y)
+      (((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).map f) x = f.hom x :=
+  (twist_map_hom_apply χ hχ ((twist χ⁻¹ _).map f) x).trans (twist_map_hom_apply χ⁻¹ _ f x)
+
+private theorem twistUnitIso_hom_hom_apply' (X : WeilDeligneCat.{u} E W deg q)
+    (x : ((𝟭 (WeilDeligneCat.{u} E W deg q)).obj X)) :
+    Hom.hom (X := (𝟭 _).obj X) (Y := (twist χ hχ ⋙ (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))).obj X)
+      (twistUnitIso χ hχ X).hom x = x :=
+  twistUnitIso_hom_hom_apply χ hχ X x
+
+private theorem twistCounitIso_hom_hom_apply' (X : WeilDeligneCat.{u} E W deg q)
+    (x : (((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj X)) :
+    Hom.hom (X := ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])) ⋙ twist χ hχ).obj X) (Y := (𝟭 _).obj X)
+      (twistCounitIso χ hχ X).hom x = x :=
+  twistCounitIso_hom_hom_apply χ hχ X x
+
+end Coherence
+
+-- The coherence proofs rewrite with the evaluation lemmas of the `Coherence` section, stated on
+-- the objects `(𝟭 _).obj X` and `(twist _ ⋙ twist _).obj X` occurring in the goals. Each rewrite
+-- changes the type of the evaluated vector, so the final step, where a lemma would have to match
+-- across such a change, is an `exact` with a named lemma.
 /-- **Twisting is an auto-equivalence**: the twist by `χ` has inverse the twist by `χ⁻¹`, and
 the unit and counit act as the identity on underlying spaces. -/
+-- `@[expose]`: the evaluation lemmas for its unit and counit below are stated on the objects
+-- `twist χ⁻¹ _ (twist χ hχ X)`, which needs its functor and inverse to be `twist` by definition.
+@[expose]
 def twistEquivalence : WeilDeligneCat.{u} E W deg q ≌ WeilDeligneCat.{u} E W deg q where
   functor := twist χ hχ
-  inverse := twist χ⁻¹ (by rwa [MonoidHom.ker_inv])
-  unitIso := NatIso.ofComponents
-    (fun X ↦ isoMk (.refl E X)
-      (fun w v ↦ (congrArg (fun D ↦ D.r w v) (X.param.twist_twist_inv χ hχ _)).symm)
-      (fun v ↦ (congrArg (fun D ↦ D.N v) (X.param.twist_twist_inv χ hχ _)).symm))
-    (fun _ ↦ ConcreteCategory.hom_ext _ _ fun _ ↦ by
-      simp only [CategoryTheory.comp_apply]; rfl)
-  counitIso := NatIso.ofComponents
-    (fun X ↦ isoMk (.refl E X)
-      (fun w v ↦ congrArg (fun D ↦ D.r w v) (X.param.twist_inv_twist χ hχ _))
-      (fun v ↦ congrArg (fun D ↦ D.N v) (X.param.twist_inv_twist χ hχ _)))
-    (fun _ ↦ ConcreteCategory.hom_ext _ _ fun _ ↦ by
-      simp only [CategoryTheory.comp_apply]; rfl)
-  functor_unitIso_comp _ := ConcreteCategory.hom_ext _ _ fun _ ↦ by
-    simp only [CategoryTheory.comp_apply, CategoryTheory.id_apply]; rfl
+  inverse := (twist χ⁻¹ (by rwa [MonoidHom.ker_inv]))
+  unitIso := NatIso.ofComponents (twistUnitIso χ hχ) fun f ↦
+    ConcreteCategory.hom_ext _ _ fun x ↦ by
+      rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, twist_comp_twist_inv_map_hom_apply,
+        id_map_hom_apply, twistUnitIso_hom_hom_apply', twistUnitIso_hom_hom_apply']
+  counitIso := NatIso.ofComponents (twistCounitIso χ hχ) fun f ↦
+    ConcreteCategory.hom_ext _ _ fun x ↦ by
+      rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, twistCounitIso_hom_hom_apply',
+        twistCounitIso_hom_hom_apply', twist_inv_comp_twist_map_hom_apply]
+      exact (id_map_hom_apply f x).symm
+  functor_unitIso_comp X := ConcreteCategory.hom_ext _ _ fun x ↦ by
+    simp only [CategoryTheory.comp_apply, CategoryTheory.id_apply, NatIso.ofComponents_hom_app]
+    rw [twistCounitIso_hom_hom_apply']
+    exact (twist_map_hom_apply χ hχ (twistUnitIso χ hχ X).hom x).trans
+      (twistUnitIso_hom_hom_apply χ hχ X x)
 
 @[simp]
 theorem twistEquivalence_functor :
     (twistEquivalence χ hχ : WeilDeligneCat.{u} E W deg q ≌ _).functor = twist χ hχ :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem twistEquivalence_inverse :
     (twistEquivalence χ hχ : WeilDeligneCat.{u} E W deg q ≌ _).inverse =
       twist χ⁻¹ (by rwa [MonoidHom.ker_inv]) :=
-  rfl
+  (rfl)
 
 /-- The unit of the twist equivalence is the identity on underlying vectors. -/
 @[simp]
 theorem twistEquivalence_unitIso_hom_app_hom_apply (X : WeilDeligneCat.{u} E W deg q) (x : X) :
     Hom.hom (X := X) (Y := (twist χ⁻¹ (by rwa [MonoidHom.ker_inv])).obj ((twist χ hχ).obj X))
       ((twistEquivalence χ hχ).unitIso.hom.app X) x = x :=
-  rfl
+  twistUnitIso_hom_hom_apply χ hχ X x
 
 /-- The inverse of the unit of the twist equivalence is the identity on underlying vectors. -/
 @[simp]
 theorem twistEquivalence_unitIso_inv_app_hom_apply (X : WeilDeligneCat.{u} E W deg q) (x : X) :
     Hom.hom (X := (twist χ⁻¹ (by rwa [MonoidHom.ker_inv])).obj ((twist χ hχ).obj X)) (Y := X)
       ((twistEquivalence χ hχ).unitIso.inv.app X) x = x :=
-  rfl
+  twistUnitIso_inv_hom_apply χ hχ X x
 
 /-- The counit of the twist equivalence is the identity on underlying vectors. -/
 @[simp]
 theorem twistEquivalence_counitIso_hom_app_hom_apply (X : WeilDeligneCat.{u} E W deg q) (x : X) :
     Hom.hom (X := (twist χ hχ).obj ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])).obj X)) (Y := X)
       ((twistEquivalence χ hχ).counitIso.hom.app X) x = x :=
-  rfl
+  twistCounitIso_hom_hom_apply χ hχ X x
 
 /-- The inverse of the counit of the twist equivalence is the identity on underlying vectors. -/
 @[simp]
 theorem twistEquivalence_counitIso_inv_app_hom_apply (X : WeilDeligneCat.{u} E W deg q) (x : X) :
     Hom.hom (X := X) (Y := (twist χ hχ).obj ((twist χ⁻¹ (by rwa [MonoidHom.ker_inv])).obj X))
       ((twistEquivalence χ hχ).counitIso.inv.app X) x = x :=
-  rfl
+  twistCounitIso_inv_hom_apply χ hχ X x
 
 end Twist
 

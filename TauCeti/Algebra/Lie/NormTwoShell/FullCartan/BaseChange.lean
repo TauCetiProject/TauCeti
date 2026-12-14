@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.NormTwoShell.FullCartan.Basic
 public import Mathlib.Algebra.Lie.BaseChange
-import Mathlib.LinearAlgebra.DirectSum.Finsupp
 import Mathlib.LinearAlgebra.Dual.BaseChange
-import Mathlib.LinearAlgebra.TensorProduct.Prod
 
 /-!
 # Full-Cartan shell brackets after scalar extension
@@ -21,10 +19,12 @@ including nonflat coefficient rings. They give a bracket formula for arbitrary C
 and finite root combinations. In particular the formulas still apply to Cartan torsion and to
 signed root-cycle torsion appearing after reduction.
 
-`baseChangeEquiv` uses Mathlib's tensor/product and tensor/finsupp equivalences. The bracket is
-Mathlib's scalar-extended Lie bracket on `A ⊗[ℤ] FullShellLieAlgebra D`; the coordinate product
-is only a module product, not a product of Lie algebras. Opposite roots contribute to its
-Cartan factor through the actual coroot map of `D`.
+`baseChangeEquiv` is the generic full-Cartan coordinate equivalence
+`TauCeti.FullCartan.baseChangeEquiv`, built from Mathlib's tensor/product and tensor/finsupp
+equivalences. The bracket is Mathlib's scalar-extended Lie bracket on
+`A ⊗[ℤ] FullShellLieAlgebra D`; the coordinate product is only a module product, not a product
+of Lie algebras. Opposite roots contribute to its Cartan factor through the actual coroot map of
+`D`.
 
 ## References
 
@@ -43,47 +43,37 @@ noncomputable section
 variable {I : Type*} [Fintype I] {B : Matrix I I ℤ} {Y : Type*} [AddCommGroup Y]
   (D : ShellCartanDatum B Y) (A : Type*) [CommRing A]
 
-/-- Cartan tensors and finitely supported root coefficients of the scalar-extended algebra. -/
+/-- Cartan tensors and finitely supported root coefficients of the scalar-extended algebra: the
+generic full-Cartan coordinates `TauCeti.FullCartan.baseChangeEquiv` of `equivProd D`, from
+whose lemmas the coordinate lemmas below are specialized. -/
 def baseChangeEquiv :
     A ⊗[ℤ] FullShellLieAlgebra D ≃ₗ[A] (A ⊗[ℤ] Y) × (B.normTwoShell →₀ A) :=
-  LinearEquiv.baseChange ℤ A _ _ (equivProd D) ≪≫ₗ
-    TensorProduct.prodRight ℤ A A Y (B.normTwoShell →₀ ℤ) ≪≫ₗ
-    (LinearEquiv.refl A _).prodCongr (TensorProduct.finsuppScalarRight ℤ A A B.normTwoShell)
+  TauCeti.FullCartan.baseChangeEquiv (equivProd D) A
 
 /-- The Cartan coordinate of a pure tensor. -/
 @[simp]
 theorem baseChangeEquiv_tmul_fst (r : A) (x : FullShellLieAlgebra D) :
-    (baseChangeEquiv D A (r ⊗ₜ[ℤ] x)).1 = r ⊗ₜ[ℤ] (equivProd D x).1 := by
-  simp [baseChangeEquiv]
+    (baseChangeEquiv D A (r ⊗ₜ[ℤ] x)).1 = r ⊗ₜ[ℤ] (equivProd D x).1 :=
+  TauCeti.FullCartan.baseChangeEquiv_tmul_fst _ A r x
 
 /-- Each root coefficient of a pure tensor. -/
 @[simp]
 theorem baseChangeEquiv_tmul_snd_apply (r : A) (x : FullShellLieAlgebra D)
     (a : B.normTwoShell) :
-    (baseChangeEquiv D A (r ⊗ₜ[ℤ] x)).2 a = (equivProd D x).2 a • r := by
-  simp [baseChangeEquiv]
+    (baseChangeEquiv D A (r ⊗ₜ[ℤ] x)).2 a = (equivProd D x).2 a • r :=
+  TauCeti.FullCartan.baseChangeEquiv_tmul_snd_apply _ A r x a
 
 /-- Scalar extension of the Cartan inclusion has zero root coefficients. -/
 @[simp]
 theorem baseChangeEquiv_cartan (y : A ⊗[ℤ] Y) :
-    baseChangeEquiv D A ((cartan D).baseChange A y) = (y, 0) := by
-  induction y using TensorProduct.inductionOn with
-  | tmul r y =>
-    apply Prod.ext
-    · simp
-    · ext a; simp
-  | add y z hy hz => simp [hy, hz]
+    baseChangeEquiv D A ((cartan D).baseChange A y) = (y, 0) :=
+  TauCeti.FullCartan.baseChangeEquiv_baseChange_of_apply_eq _ A (equivProd_cartan D) y
 
 /-- A scalar multiple of a root vector has a single nonzero root coordinate. -/
 @[simp]
 theorem baseChangeEquiv_tmul_root (r : A) (a : B.normTwoShell) :
-    baseChangeEquiv D A (r ⊗ₜ[ℤ] root D a) = (0, Finsupp.single a r) := by
-  classical
-  apply Prod.ext
-  · simp
-  · ext b
-    simp only [baseChangeEquiv_tmul_snd_apply, equivProd_root]
-    by_cases h : a = b <;> simp [h]
+    baseChangeEquiv D A (r ⊗ₜ[ℤ] root D a) = (0, Finsupp.single a r) :=
+  TauCeti.FullCartan.baseChangeEquiv_tmul_of_apply_eq _ A (equivProd_root D a) r
 
 /-- Reconstruction of a Cartan tensor. -/
 @[simp]
@@ -100,15 +90,8 @@ theorem baseChangeEquiv_symm_single (r : A) (a : B.normTwoShell) :
 /-- Reconstruction of arbitrary Cartan and root coordinates. -/
 theorem baseChangeEquiv_symm_apply (y : A ⊗[ℤ] Y) (f : B.normTwoShell →₀ A) :
     (baseChangeEquiv D A).symm (y, f) =
-      (cartan D).baseChange A y + f.sum (fun a r => r ⊗ₜ[ℤ] root D a) := by
-  classical
-  apply (baseChangeEquiv D A).injective
-  simp only [LinearEquiv.apply_symm_apply, map_add, baseChangeEquiv_cartan, map_finsuppSum,
-    baseChangeEquiv_tmul_root]
-  apply Prod.ext
-  · simp [Finsupp.sum, Prod.fst_sum]
-  · simpa only [Finsupp.sum, Prod.snd_add, Prod.snd_sum, Prod.snd_zero, zero_add] using
-      (Finsupp.sum_single f).symm
+      (cartan D).baseChange A y + f.sum (fun a r => r ⊗ₜ[ℤ] root D a) :=
+  TauCeti.FullCartan.baseChangeEquiv_symm_apply _ A (equivProd_cartan D) (equivProd_root D) y f
 
 /-- The scalar-extended root weight, evaluated on the full Cartan tensor module. -/
 def baseChangeWeight (a : I → ℤ) : A ⊗[ℤ] Y →ₗ[A] A :=

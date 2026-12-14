@@ -278,6 +278,16 @@ def trivializationCoordinateIso (M : X.Modules) {U : X.Opens}
     M.over U ≅ SheafOfModules.unit (X.ringCatSheaf.over U) :=
   e.symm ≪≫ TauCeti.SheafOfModules.freePUnitIsoUnit (X.ringCatSheaf.over U)
 
+/-- For a trivialization obtained from an isomorphism `e` of the structure sheaf with `M` over `U`,
+the coordinate isomorphism is the inverse of `e`. -/
+@[simp]
+theorem trivializationCoordinateIso_freePUnitIsoUnit_trans (M : X.Modules) {U : X.Opens}
+    (e : SheafOfModules.unit (X.ringCatSheaf.over U) ≅ M.over U) :
+    trivializationCoordinateIso M
+        (TauCeti.SheafOfModules.freePUnitIsoUnit (X.ringCatSheaf.over U) ≪≫ e) = e.symm := by
+  ext1
+  simp [trivializationCoordinateIso]
+
 /-- The coordinate of a free rank-one trivialization over `U`, read on an open subset `W ≤ U`:
 the linear isomorphism between sections of the module sheaf and regular functions on `W`. -/
 def trivializationCoordinate (M : X.Modules) {U W : X.Opens}

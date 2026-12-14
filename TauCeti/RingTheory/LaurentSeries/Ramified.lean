@@ -196,6 +196,7 @@ theorem expand_expand (d e : ℕ+) (f : R⸨X⸩) :
   simp [mul_assoc]
 
 /-- Coefficientwise ring homomorphisms commute with `LaurentSeries.expand`. -/
+@[simp]
 theorem mapRingHom_expand {S : Type*} [CommSemiring S] (φ : R →+* S) (d : ℕ+) (f : R⸨X⸩) :
     HahnSeries.mapRingHom φ (expand R d f) = expand S d (HahnSeries.mapRingHom φ f) := by
   rw [HahnSeries.mapRingHom_apply, HahnSeries.mapRingHom_apply, expand_apply, expand_apply]

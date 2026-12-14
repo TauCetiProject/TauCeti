@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
-public import TauCeti.Analysis.Sobolev.D1p0.Basic
+public import TauCeti.Analysis.Sobolev.D1p0.W1p
+import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 import TauCeti.Analysis.PDE.EnergyForm.Measurability
 import TauCeti.MeasureTheory.Function.L2Space
@@ -52,6 +53,10 @@ arguments for `Lᵖ` estimates of `∇u`.
 On an open set `U ⊆ Ω`, a function in `H¹(U)` whose gradient agrees there with a solution
 `u ∈ D^{1,2}_0(Ω)` solves the same equation weakly on `U`
 (`TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_integral_inner_of_gradient_ae_eq`).
+
+For `f ∈ L²(Ω; ℝⁿ)`, the orthogonal projection of `f` onto `D^{1,2}_0(Ω)` is the gradient of the
+solution `v ∈ H¹₀(Ω)` of `-Δv = -div f`
+(`TauCeti.PDE.starProjection_d1p0Submodule_eq_of_forall_energyFormH1_eq`).
 
 ## The argument
 
@@ -354,6 +359,29 @@ theorem mul_norm_le_of_forall_integral_matrixBilinearForm_eq_integral_inner
   · rw [← h0, mul_zero]
     exact ENNReal.toReal_nonneg
   · exact le_of_mul_le_mul_right (hB.trans hCS) hpos
+
+/-! ### The projection onto gradients -/
+
+section Projection
+
+variable {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
+
+/-- **The projection onto gradients solves the Laplace equation.** If `v ∈ H¹₀(Ω)` solves
+`-Δv = -div f` against test functions, with `f ∈ L²(Ω; ℝⁿ)`, then the orthogonal projection of `f`
+onto `D^{1,2}_0(Ω)` is `∇v`. -/
+theorem starProjection_d1p0Submodule_eq_of_forall_energyFormH1_eq
+    {f : Lp (EuclideanSpace ℝ ι) 2 (mu.restrict Omega)} {v : W1p mu Omega 2}
+    (hv : v ∈ w1p0Submodule mu Omega 2)
+    (hvf : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 (fun _ => (1 : Matrix ι ι ℝ)) 0 0 v
+        (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      ∫ x in Omega, ⟪f x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) :
+    (d1p0Submodule mu Omega 2).toSubmodule.starProjection f = W1p.gradient v :=
+  starProjection_d1p0Submodule_eq hv fun φ => by
+    rw [L2.inner_def, L2.inner_def, W1p.setIntegral_inner_gradient_ofTestFunctionₗ (g := ⇑f),
+      ← hvf, energyFormH1_zero_zero_eq_setIntegral_inner]
+    simp
+
+end Projection
 
 end PDE
 

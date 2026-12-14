@@ -41,7 +41,11 @@ comparison.
   both points (`TauCeti.Toric.normalCone_inf_normalCone`,
   `TauCeti.Toric.normalCone_inf_isFaceOf_left`). No Delzant hypothesis is needed here.
 * **Regularity.** At a smooth vertex the active normals form an integral basis, so the normal cone
-  is a regular cone (`TauCeti.Toric.IsSmoothVertex.isRegularCone_normalCone`).
+  is a regular cone (`TauCeti.Toric.IsSmoothVertex.isRegularCone_normalCone`). At every point of
+  a Delzant polytope the active normals are linearly independent, so the rays of the normal cone
+  are indexed by the facets through the point (`TauCeti.Toric.IsDelzant.toricRayEquivActiveSet`),
+  with the primitive facet normals as their generators
+  (`TauCeti.Toric.IsDelzant.primitiveGenerator_normalCone`).
 * **Completeness.** A linear functional on the compact polytope attains its minimum at a vertex
   (`IsCompact.exists_mem_extremePoints_isMinOn`), so every direction lies in the normal cone at
   some vertex (`TauCeti.Toric.IsDelzant.isComplete_normalFan`).
@@ -60,6 +64,8 @@ comparison.
 
 * `TauCeti.Toric.normalCone i u c x`: the cone spanned by the normals of the facets through `x`.
 * `TauCeti.Toric.IsDelzant.normalFan`: the normal fan of a Delzant polytope.
+* `TauCeti.Toric.IsDelzant.toricRayEquivActiveSet`: the rays of the normal cone at a point are
+  indexed by the facets through it.
 
 ## Main results
 
@@ -68,6 +74,8 @@ comparison.
 * `TauCeti.Toric.mem_span_image_activeSet_of_forall_le`: at any point, a minimized direction lies
   in the span of the normals of the facets through it.
 * `TauCeti.Toric.normalCone_inf_normalCone`: intersections of normal cones.
+* `TauCeti.Toric.IsDelzant.primitiveGenerator_normalCone`: the primitive generator of the ray of
+  the normal cone indexed by a facet is the normal of that facet.
 * `TauCeti.Toric.IsDelzant.mem_normalFan_cones_iff`: the cones of the normal fan are the normal
   cones at the points of the polytope.
 * `TauCeti.Toric.IsDelzant.isRegular_normalFan`, `TauCeti.Toric.IsDelzant.isComplete_normalFan`:
@@ -314,6 +322,35 @@ theorem normalCone_eq_normalCone_iff (hi : IsIntegralLattice i)
       activeSet (facetPairing i u) c x = activeSet (facetPairing i u) c y := by
   rw [le_antisymm_iff, hΔ.normalCone_le_normalCone_iff hi hx hy,
     hΔ.normalCone_le_normalCone_iff hi hy hx, subset_antisymm_iff]
+
+/-- **The rays of a normal cone.** The rays of the normal cone at a point of a Delzant polytope are
+indexed by the facets through the point: the ray of a facet `j` contains its normal `u j`
+(`TauCeti.Toric.IsDelzant.apply_mem_iff_toricRayEquivActiveSet`). -/
+def toricRayEquivActiveSet (hi : IsIntegralLattice i)
+    (hx : x ∈ facetPolyhedron i u c) :
+    ToricRay (normalCone i u c x) ≃ activeSet (facetPairing i u) c x :=
+  toricRayEquivOfLinearIndependent (fun j : activeSet (facetPairing i u) c x ↦ i (u j))
+    (hΔ.linearIndepOn_real_activeSet hi hx) (by rw [normalCone_def, image_eq_range])
+
+/-- The ray of the normal cone at `x` indexed by a facet `j` through `x` is the ray containing the
+normal `u j`. -/
+theorem apply_mem_iff_toricRayEquivActiveSet (hi : IsIntegralLattice i)
+    (hx : x ∈ facetPolyhedron i u c) (ρ : ToricRay (normalCone i u c x))
+    (j : activeSet (facetPairing i u) c x) :
+    i (u j) ∈ ρ ↔ j = hΔ.toricRayEquivActiveSet hi hx ρ :=
+  apply_mem_iff_toricRayEquivOfLinearIndependent
+    (fun j : activeSet (facetPairing i u) c x ↦ i (u j)) _ _ ρ j
+
+/-- The primitive generator of the ray of the normal cone at `x` indexed by a facet through `x` is
+the normal of that facet. -/
+theorem primitiveGenerator_normalCone (hi : IsIntegralLattice i)
+    (hx : x ∈ facetPolyhedron i u c) (hσ : IsToricCone i (normalCone i u c x))
+    (ρ : ToricRay (normalCone i u c x)) :
+    primitiveGenerator hi hσ ρ = u (hΔ.toricRayEquivActiveSet hi hx ρ) := by
+  have := hi.finiteDimensional
+  refine (IsPrimitiveGenerator.eq_primitiveGenerator ?_ hi hσ).symm
+  exact isPrimitiveGenerator_iff.2
+    ⟨(hΔ.apply_mem_iff_toricRayEquivActiveSet hi hx ρ _).2 rfl, hΔ.isPrimitive _⟩
 
 variable [Finite ι]
 

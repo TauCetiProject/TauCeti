@@ -42,9 +42,6 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
-local instance : ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 namespace OpenSubgroup
 
 variable (U : OpenSubgroup G) [U.toSubgroup.FiniteIndex] [CompactSpace U.toSubgroup]
@@ -58,7 +55,8 @@ private noncomputable def f2CoeffIso :
     ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩ :=
   (ObjectProperty.ι _).preimageIso (eqToIso (ofDiscreteModule_subgroup_trivialF2 G U.toSubgroup))
 
-omit [U.toSubgroup.FiniteIndex] [CompactSpace U.toSubgroup] [Fintype (G ⧸ U.toSubgroup)] in
+omit [IsTopologicalGroup G] [U.toSubgroup.FiniteIndex] [CompactSpace U.toSubgroup]
+  [Fintype (G ⧸ U.toSubgroup)] in
 /-- The subgroup coefficient isomorphism is the transported identity. -/
 private theorem f2CoeffIso_hom : (f2CoeffIso U).hom.hom =
     eqToHom (ofDiscreteModule_subgroup_trivialF2 G U.toSubgroup) := by

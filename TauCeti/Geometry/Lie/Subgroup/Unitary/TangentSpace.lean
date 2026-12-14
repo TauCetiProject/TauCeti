@@ -11,10 +11,11 @@ public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Calculus.TangentCone.Seq
+import Mathlib.Analysis.Calculus.TangentCone.Deriv
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # The tangent spaces of a closed subgroup of the unitary group
@@ -224,7 +225,7 @@ theorem mem_posTangentConeAt_of_mem_matrixTangentSpace {g : G} {V : Matrix n n �
   have h : (g : Matrix n n 𝕜) * X ∈ posTangentConeAt
       (((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G)
       ((g : Matrix n n 𝕜) * NormedSpace.exp ((0 : ℝ) • X)) :=
-    hγ.hasDerivWithinAt.mem_posTangentConeAt hmem.frequently
+    hγ.hasDerivWithinAt.mem_posTangentConeAt rfl hmem
   simpa using h
 
 /-- **The tangent space of a closed subgroup of `U(n)`.** The tangent cone of `G` at `g ∈ G`, as a
@@ -320,7 +321,7 @@ theorem range_mvfderiv_subtypeVal_subtypeVal {G : ClosedSubgroup (Matrix.unitary
       G.matrixTangentSpace g := by
   let _ := (embeddedLieSubgroupData G).chartedSpace
   rw [subtypeVal_subtypeVal_eq_comp_pullbackDiffeomorphToGL G,
-    (pullbackDiffeomorphToGL G).range_mvfderiv_comp_diffeomorph (by simp) _ g,
+    ((pullbackDiffeomorphToGL G).isLocalDiffeomorph g).range_mvfderiv_comp (by simp),
     coe_pullbackDiffeomorphToGL]
   have h := (embeddedLieSubgroupData G).range_mvfderiv_unitsVal_subtypeVal (G.equivToGL g)
   -- Unfold `matrixTangentSpace` and bridge `G.matrixLieAlgebra` with

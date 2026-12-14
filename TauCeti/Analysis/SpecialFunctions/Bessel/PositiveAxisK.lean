@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.MellinTransform
+import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Arsinh
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Function.JacobianOneDim
@@ -62,14 +63,25 @@ with Macdonald's function `K_ν(z)`, which is holomorphic on the plane cut along
   `Complex.norm_positiveAxisBesselK_le_rpow_mul_exp`, `Complex.exists_norm_positiveAxisBesselK_le`:
   the decay `|K_ν(x)| ≤ C x^{−1/2} e^{−x}` for `x ≥ 1`, uniformly for `ν` with bounded real part.
 * `Complex.positiveAxisBesselK_one_half`: `K_{1/2}(c) = (π / (2c))^{1/2} e^{−c}` (DLMF 10.39.2).
+* `Complex.positiveAxisBesselK_three_halves`: `K_{3/2}(c) = (1 + 1/c) K_{1/2}(c)`.
 * `Complex.differentiable_positiveAxisBesselK`, `Complex.hasDerivAt_positiveAxisBesselK`,
   `Complex.iteratedDeriv_positiveAxisBesselK`: `ν ↦ K_ν(c)` is entire, and its `j`-th
   derivative is `½ ∫₀^∞ (log u)^j exp(−c (u + u⁻¹) / 2) exp(ν log u) du / u`.
+* `Complex.hasDerivAt_positiveAxisBesselK_arg`: `c ↦ K_ν(c)` has derivative
+  `−(K_{ν+1}(c) + K_{ν−1}(c))/2` for `c ≠ 0` (DLMF 10.29.2).
+* `Complex.positiveAxisBesselK_add_one_sub_sub_one`:
+  `c (K_{ν+1}(c) − K_{ν−1}(c)) = 2νK_ν(c)` (DLMF 10.29.1).
+* `Complex.re_positiveAxisBesselK_add_one_sub_sub_one`: the real part of this recurrence
+  at a real order.
+* `Complex.positiveAxisBesselK_ode`: the modified Bessel equation in the real argument
+  (DLMF 10.25.1) for arbitrary complex order at positive real arguments, and for the zero
+  extension at nonpositive arguments.
 
 ## References
 
-* NIST *Digital Library of Mathematical Functions*, equations 10.27.3, 10.32.9, 10.32.10 and
-  10.39.2, <https://dlmf.nist.gov/10.27>, <https://dlmf.nist.gov/10.32>,
+* NIST *Digital Library of Mathematical Functions*, equations 10.25.1, 10.27.3, 10.29.1,
+  10.29.2, 10.32.9, 10.32.10 and 10.39.2, <https://dlmf.nist.gov/10.25>,
+  <https://dlmf.nist.gov/10.27>, <https://dlmf.nist.gov/10.29>, <https://dlmf.nist.gov/10.32>,
   <https://dlmf.nist.gov/10.39>.
 * G. N. Watson, *A Treatise on the Theory of Bessel Functions*, 2nd ed., Cambridge University
   Press, 1944, §§3.7, 6.22.
@@ -453,5 +465,138 @@ theorem iteratedDeriv_positiveAxisBesselK (j : ℕ) (ν : ℂ) (c : ℝ) :
         (cexp (-(c : ℂ) * ((u : ℂ) + (u : ℂ)⁻¹) / 2) * cexp (ν * (Real.log u : ℂ)) / (u : ℂ)) := by
   rw [iteratedDeriv_positiveAxisBesselK_eq_mellin j c]
   exact congrArg (1 / 2 * ·) (mellin_logPowKernel j ν c)
+
+local notation "besselKKernel" =>
+  (fun (ν : ℂ) (c t : ℝ) ↦ cexp (ν * t) * cexp (-((c : ℂ) * Real.cosh t)))
+
+/-- Away from zero, the derivative of `positiveAxisBesselK ν` in the real argument is minus
+the average of the two adjacent orders (DLMF 10.29.2 on the positive axis). -/
+theorem hasDerivAt_positiveAxisBesselK_arg (ν : ℂ) {c : ℝ} (hc : c ≠ 0) :
+    HasDerivAt (positiveAxisBesselK ν)
+      (-(positiveAxisBesselK (ν + 1) c + positiveAxisBesselK (ν - 1) c) / 2) c := by
+  rcases hc.lt_or_gt with hc | hc
+  · have he : positiveAxisBesselK ν =ᶠ[𝓝 c] fun _ ↦ 0 := by
+      filter_upwards [Iio_mem_nhds hc] with x hx
+      exact positiveAxisBesselK_of_nonpos ν (mem_Iio.mp hx).le
+    simpa only [positiveAxisBesselK_of_nonpos _ hc.le, add_zero, neg_zero, zero_div] using
+      (hasDerivAt_const c (0 : ℂ)).congr_of_eventuallyEq he
+  let δ := c / 2
+  have hδ : 0 < δ := half_pos hc
+  have hi (p : ℂ) {x : ℝ} (hx : 0 < x) : Integrable (besselKKernel p x) :=
+    integrable_exp_mul_mul_exp_neg_mul_cosh (by simpa only [ofReal_re] using hx) p
+  let S (x t : ℝ) := besselKKernel (ν + 1) x t + besselKKernel (ν - 1) x t
+  have hb (p : ℂ) (t : ℝ) {x : ℝ} (hx : δ ≤ x) :
+      ‖besselKKernel p x t‖ ≤ ‖besselKKernel p δ t‖ := by
+    simp only [norm_mul, norm_exp, ← ofReal_mul, ← ofReal_neg, ofReal_re]
+    gcongr
+  have h := hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (F := besselKKernel ν) (F' := fun x t ↦ (-1 / 2 : ℂ) * S x t)
+    (Ioi_mem_nhds (half_lt_self hc))
+    (Eventually.of_forall fun x ↦ (by fun_prop :
+      Continuous (fun t ↦ besselKKernel ν x t)).aestronglyMeasurable) (hi ν hc)
+    (by dsimp only [S]; fun_prop)
+    (bound := fun t ↦ ‖(-1 / 2 : ℂ)‖ *
+      (‖besselKKernel (ν + 1) δ t‖ + ‖besselKKernel (ν - 1) δ t‖))
+    ?_ (((hi _ hδ).norm.add (hi _ hδ).norm).const_mul _) ?_
+  · have he : positiveAxisBesselK ν =
+        fun x ↦ (1 / 2 : ℂ) * ∫ t : ℝ, besselKKernel ν x t :=
+      funext (positiveAxisBesselK_eq_integral ν)
+    rw [he]
+    refine (h.2.const_mul (1 / 2 : ℂ)).congr_deriv ?_
+    rw [integral_const_mul, integral_add (hi (ν + 1) hc) (hi (ν - 1) hc)]
+    simp only [positiveAxisBesselK_eq_integral]
+    ring
+  · refine Eventually.of_forall fun t x hx ↦ ?_
+    rw [norm_mul]
+    gcongr
+    exact (norm_add_le _ _).trans (add_le_add (hb _ _ hx.le) (hb _ _ hx.le))
+  · refine Eventually.of_forall fun t x _ ↦ ?_
+    have hd := (((hasDerivAt_id x).ofReal_comp.mul_const (Real.cosh t : ℂ)).neg.cexp).const_mul
+      (cexp (ν * t))
+    refine hd.congr_deriv ?_
+    simp only [S, id_eq, ofReal_one, Pi.neg_apply, ofReal_cosh, Complex.cosh,
+      add_mul, sub_mul, one_mul, exp_add, exp_sub, exp_neg]
+    ring
+
+/-- The adjacent-order difference for `positiveAxisBesselK` (DLMF 10.29.1), with the
+denominator cleared. For `c ≤ 0`, all three terms vanish. -/
+theorem positiveAxisBesselK_add_one_sub_sub_one (ν : ℂ) (c : ℝ) :
+    (c : ℂ) * (positiveAxisBesselK (ν + 1) c - positiveAxisBesselK (ν - 1) c) =
+      2 * ν * positiveAxisBesselK ν c := by
+  rcases le_or_gt c 0 with hc | hc
+  · simp only [positiveAxisBesselK_of_nonpos _ hc, sub_zero, mul_zero]
+  have hi (p : ℂ) : Integrable (besselKKernel p c) :=
+    integrable_exp_mul_mul_exp_neg_mul_cosh (by simpa only [ofReal_re] using hc) p
+  let D (t : ℝ) := ν * besselKKernel ν c t -
+    ((c : ℂ) / 2) * (besselKKernel (ν + 1) c - besselKKernel (ν - 1) c) t
+  have hd (t : ℝ) : HasDerivAt (besselKKernel ν c) (D t) t := by
+    have h₁ := ((hasDerivAt_id t).ofReal_comp.const_mul ν).cexp
+    have h₂ := ((Real.hasDerivAt_cosh t).ofReal_comp.const_mul (c : ℂ)).neg.cexp
+    refine (h₁.mul h₂).congr_deriv ?_
+    simp only [D, Pi.sub_apply, id_eq, ofReal_one, Pi.neg_apply, ofReal_sinh,
+      Complex.sinh, add_mul, sub_mul, one_mul, exp_add, exp_sub, exp_neg]
+    ring
+  have hdint : Integrable D := (hi ν).const_mul _ |>.sub
+    (((hi (ν + 1)).sub (hi (ν - 1))).const_mul _)
+  have hz := integral_eq_zero_of_hasDerivAt_of_integrable hd hdint (hi ν)
+  dsimp only [D] at hz
+  rw [integral_sub ((hi ν).const_mul ν)
+      (((hi (ν + 1)).sub (hi (ν - 1))).const_mul ((c : ℂ) / 2)),
+    integral_const_mul, integral_const_mul, integral_sub' (hi (ν + 1)) (hi (ν - 1))] at hz
+  simp only [positiveAxisBesselK_eq_integral]
+  linear_combination -hz
+
+/-- The real part of the adjacent-order difference for `positiveAxisBesselK` (DLMF 10.29.1) at a
+real order `σ`: `c (Re K_{σ+1}(c) − Re K_{σ−1}(c)) = 2σ Re K_σ(c)`. -/
+theorem re_positiveAxisBesselK_add_one_sub_sub_one (σ c : ℝ) :
+    c * ((positiveAxisBesselK ((σ : ℂ) + 1) c).re - (positiveAxisBesselK ((σ : ℂ) - 1) c).re) =
+      2 * σ * (positiveAxisBesselK σ c).re := by
+  have h := congrArg re (positiveAxisBesselK_add_one_sub_sub_one σ c)
+  rw [← ofReal_ofNat 2, ← ofReal_mul] at h
+  simpa only [re_ofReal_mul, sub_re] using h
+
+/-- The order-three-halves identity `K_{3/2}(c) = (1 + 1/c) K_{1/2}(c)` (DLMF 10.29.1 at
+order `1/2`, with 10.27.3). The identity also holds for the zero extension to nonpositive
+arguments. -/
+theorem positiveAxisBesselK_three_halves (c : ℝ) :
+    positiveAxisBesselK (3 / 2) c = ((1 + 1 / c : ℝ) : ℂ) * positiveAxisBesselK (1 / 2) c := by
+  rcases le_or_gt c 0 with hc | hc
+  · simp [positiveAxisBesselK_of_nonpos _ hc]
+  have h := positiveAxisBesselK_add_one_sub_sub_one (1 / 2) c
+  have hsub : (1 / 2 : ℂ) - 1 = -(1 / 2) := by norm_num
+  have hadd : (1 / 2 : ℂ) + 1 = 3 / 2 := by norm_num
+  rw [hsub, hadd, positiveAxisBesselK_neg] at h
+  have hc0 : (c : ℂ) ≠ 0 := ofReal_ne_zero.mpr hc.ne'
+  push_cast
+  field_simp
+  linear_combination h
+
+/-- The modified Bessel equation (DLMF 10.25.1) for `positiveAxisBesselK` at positive real
+arguments and arbitrary complex order. The equation also holds for the zero extension to
+nonpositive arguments. -/
+theorem positiveAxisBesselK_ode (ν : ℂ) (c : ℝ) :
+    (c : ℂ) ^ 2 * deriv^[2] (positiveAxisBesselK ν) c +
+      (c : ℂ) * deriv (positiveAxisBesselK ν) c -
+      ((c : ℂ) ^ 2 + ν ^ 2) * positiveAxisBesselK ν c = 0 := by
+  by_cases hc : c = 0
+  · subst c
+    simp [positiveAxisBesselK_of_nonpos ν le_rfl]
+  have he : deriv (positiveAxisBesselK ν) =ᶠ[𝓝 c] fun x ↦
+      -(positiveAxisBesselK (ν + 1) x + positiveAxisBesselK (ν - 1) x) / 2 := by
+    have hn : ({0}ᶜ : Set ℝ) ∈ 𝓝 c :=
+      isOpen_compl_singleton.mem_nhds (mem_compl_singleton_iff.mpr hc)
+    filter_upwards [hn] with x hx
+    exact (hasDerivAt_positiveAxisBesselK_arg ν (mem_compl_singleton_iff.mp hx)).deriv
+  have hd := (((hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).add
+    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc)).neg.div_const 2).congr_of_eventuallyEq he
+  rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv,
+    (hasDerivAt_positiveAxisBesselK_arg ν hc).deriv]
+  rw [add_sub_cancel_right, sub_add_cancel]
+  have h₁ := positiveAxisBesselK_add_one_sub_sub_one (ν + 1) c
+  have h₂ := positiveAxisBesselK_add_one_sub_sub_one (ν - 1) c
+  have h₀ := positiveAxisBesselK_add_one_sub_sub_one ν c
+  rw [add_sub_cancel_right] at h₁
+  rw [sub_add_cancel] at h₂
+  linear_combination (c : ℂ) / 4 * (h₁ - h₂) + ν / 2 * h₀
 
 end Complex

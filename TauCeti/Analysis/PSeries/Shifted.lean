@@ -38,6 +38,10 @@ Its summands use Lean's convention `x / 0 = 0` at the poles `w = -k`.
 
 ## Main results
 
+* `Real.summable_one_div_nat_add_pow_iff` — `∑ n : ℕ, 1 / (n + a) ^ k` converges exactly when
+  `1 < k`; `Real.summable_div_natCast_add_one_pow_three` is the cubic case `∑ c / (n + 1) ^ 3`.
+* `Real.summable_one_div_mul_nat_add_pow_iff` — for `a ≠ 0`, `∑ n : ℕ, 1 / (a n + b) ^ k`
+  converges exactly when `1 < k`.
 * `NNReal.summable_one_div_nat_add_one_rpow_iff` — `∑ n : ℕ, (1 / (n + 1)) ^ r` converges in `ℝ≥0`
   exactly when `1 < r`.
 * `TauCeti.summable_one_add_abs_int_rpow` — `∑ n : ℤ, (1 + |n|) ^ r` converges for `r < -1`.
@@ -67,6 +71,21 @@ theorem summable_one_div_nat_add_pow_iff (a : ℝ) {k : ℕ} :
     rw [abs_of_pos (by linarith [neg_abs_le a]), rpow_natCast]
   rw [summable_congr_atTop heq, summable_one_div_nat_add_rpow]
   norm_cast
+
+/-- The reciprocal natural-power series of a real arithmetic progression `a n + b` with `a ≠ 0`
+is summable exactly when its exponent exceeds one. -/
+theorem summable_one_div_mul_nat_add_pow_iff {a : ℝ} (ha : a ≠ 0) (b : ℝ) {k : ℕ} :
+    Summable (fun n : ℕ ↦ 1 / (a * n + b) ^ k) ↔ 1 < k := by
+  have h (n : ℕ) : 1 / (a * n + b) ^ k = (a ^ k)⁻¹ * (1 / ((n : ℝ) + b / a) ^ k) := by
+    rw [show a * n + b = a * (n + b / a) by field_simp, mul_pow, one_div, one_div, mul_inv]
+  simp_rw [h]
+  rw [summable_mul_left_iff (inv_ne_zero (pow_ne_zero k ha)), summable_one_div_nat_add_pow_iff]
+
+/-- The shifted cubic series `∑ₙ c / (n + 1)³` converges. -/
+theorem summable_div_natCast_add_one_pow_three (c : ℝ) :
+    Summable fun n : ℕ ↦ c / ((n : ℝ) + 1) ^ 3 := by
+  simpa only [mul_one_div] using
+    ((summable_one_div_nat_add_pow_iff 1).2 (by norm_num : 1 < 3)).mul_left c
 
 end Real
 

@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Basic
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 
 /-!
 # The weak derivative of the chart data of a Sobolev tuple
@@ -48,6 +49,11 @@ assembled from the weak gradients of the components
   assembled function is `chartDerivL`.
 * `TauCeti.SectionChartData.lowerOrderL_chartDerivDataL`: the components commute with forgetting
   the highest weak derivative.
+* `TauCeti.SectionChartData.lineDerivL_eq_sum_chartDerivDataL`: the weak directional derivatives of
+  the components of the tuple are constant combinations of these components.
+* `TauCeti.SectionChartData.exists_norm_le_norm_lowerOrder_add_sum_norm_chartDerivDataL`: the
+  `W^{k+1,p}` norm of a chart component of a tuple is controlled by its `W^{k,p}` norm and the
+  `W^{k,p}` norms of these components.
 -/
 
 public section
@@ -288,6 +294,62 @@ theorem lowerOrderL_chartDerivDataL (i : Fin C.n) (w : C.SobolevData μ p (k + 1
   rw [chartValueL_lowerOrderL]
   convert C.hasWeakFDerivOn_chartValueL_chartDerivDataL μ p (k + 1) i w using 3 with y
   rw [Wkp.lowerOrderL_apply, ← Wkp.value_succ]
+
+/-- **Directional derivatives of the components.** The weak derivative along `v` of the `j`th
+chart-`i` component of a tuple `w` of Sobolev functions of order `k + 1` is the combination of the
+components `chartDerivDataL` whose coefficients are the `j`th coordinates, in the basis
+`Module.finBasis ℝ F`, of the vectors of `Module.finBasis ℝ (E →L[ℝ] F)` applied to `v`. -/
+theorem lineDerivL_eq_sum_chartDerivDataL (i : Fin C.n) (w : C.SobolevData μ p (k + 1))
+    (j : Fin (finrank ℝ F)) (v : E) :
+    Wkp.lineDerivL v k (w i j) =
+      ∑ a, (finBasis ℝ F).coord j (finBasis ℝ (E →L[ℝ] F) a v) • C.chartDerivDataL μ p k i w a := by
+  set c := LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord j)
+  refine Wkp.lineDerivL_eq_of_hasWeakLineDerivOn ((((C.hasWeakFDerivOn_chartValueL_chartDerivDataL
+    μ p k i w).hasWeakLineDerivOn v).clm_comp c).congr_ae ?_ |>.congr_ae_deriv ?_)
+  · filter_upwards [C.chartValueL_apply_ae μ p (k + 1) i w] with y hy
+    simp [c, hy, Finsupp.single_apply]
+  · filter_upwards [Wkp.value_finsetSum_ae k Finset.univ fun a ↦
+        (finBasis ℝ F).coord j (finBasis ℝ (E →L[ℝ] F) a v) • C.chartDerivDataL μ p k i w a,
+      ae_all_iff.2 fun a ↦ Wkp.value_smul_ae k ((finBasis ℝ F).coord j
+        (finBasis ℝ (E →L[ℝ] F) a v)) (C.chartDerivDataL μ p k i w a)] with y h₁ h₂
+    rw [h₁, Finset.sum_congr rfl fun a _ ↦ h₂ a]
+    simp [c, mul_comm]
+
+/-- **The components are controlled by one order less and the derivative components.** There is
+`K` such that the `W^{k+1,p}` norm of every chart component `w i j` of a tuple of order `k + 1` is
+at most its norm in `W^{k,p}` plus `K` times the sum of the `W^{k,p}` norms of the components
+`chartDerivDataL` of the weak derivative of its chart data. This is the higher-order form of
+`TauCeti.SectionChartData.norm_le_mul_norm_chartValueL_add_norm_chartDerivL`. -/
+theorem exists_norm_le_norm_lowerOrder_add_sum_norm_chartDerivDataL :
+    ∃ K, ∀ (i : Fin C.n) (w : C.SobolevData μ p (k + 1)) (j : Fin (finrank ℝ F)),
+      ‖w i j‖ ≤ ‖Wkp.lowerOrder k (w i j)‖ + K * ∑ a, ‖C.chartDerivDataL μ p k i w a‖ := by
+  set b := stdOrthonormalBasis ℝ E
+  set S := ∑ l ∈ Finset.range (k + 1), (Fintype.card (Fin (finrank ℝ E)) : ℝ) ^ l
+  -- A common bound `R` for the coefficients expressing directional derivatives along `b`.
+  set r : Fin (finrank ℝ (E →L[ℝ] F)) → Fin (finrank ℝ F) → Fin (finrank ℝ E) → ℝ :=
+    fun a j m ↦ |(finBasis ℝ F).coord j (finBasis ℝ (E →L[ℝ] F) a (b m))|
+  obtain ⟨R, hR⟩ := Finite.exists_le fun t : Fin (finrank ℝ (E →L[ℝ] F)) × Fin (finrank ℝ F) ×
+    Fin (finrank ℝ E) ↦ r t.1 t.2.1 t.2.2
+  have hS : 0 ≤ S := Finset.sum_nonneg fun _ _ ↦ by positivity
+  have hr (a j m) : r a j m ≤ R := hR (a, j, m)
+  refine ⟨S * (Fintype.card (Fin (finrank ℝ E)) * R), fun i w j ↦ ?_⟩
+  set d := ∑ a, ‖C.chartDerivDataL μ p k i w a‖
+  have hline (m : Fin (finrank ℝ E)) : ‖Wkp.lineDerivL (b m) k (w i j)‖ ≤ R * d := by
+    rw [C.lineDerivL_eq_sum_chartDerivDataL μ p k i w j (b m), Finset.mul_sum]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun a _ ↦ ?_)
+    rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_right (hr a j m) (norm_nonneg _)
+  have hvalue : ‖Wkp.value (k + 1) (w i j)‖ ≤ ‖Wkp.lowerOrder k (w i j)‖ := by
+    rw [Wkp.value_succ]
+    exact Wkp.norm_value_le k _
+  refine (Wkp.norm_le_norm_value_add_sum_norm_lineDerivL b k (w i j)).trans
+    (add_le_add hvalue ?_)
+  calc S * ∑ m, ‖Wkp.lineDerivL (b m) k (w i j)‖
+      ≤ S * ∑ _m : Fin (finrank ℝ E), R * d :=
+        mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun m _ ↦ hline m) hS
+    _ = S * (Fintype.card (Fin (finrank ℝ E)) * R) * d := by
+        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+        ring
 
 end HigherOrder
 

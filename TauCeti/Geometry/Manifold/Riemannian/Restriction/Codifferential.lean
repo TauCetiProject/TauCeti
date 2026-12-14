@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.HodgeStar
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.HodgeStar
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
-import TauCeti.RingTheory.MvPowerSeries.Substitution
+public import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
 # Partial differentiation of substitution subalgebras
@@ -20,7 +20,8 @@ In particular, if `Y' = G(Y)` with `G` over the base ring, then the series in th
 parameters `Y(L_j)` with coefficients in that ring are stable under partial
 differentiation whenever the linear forms `L_j` have coefficients in the base
 ring (`MvPowerSeries.mapsTo_pderiv_range_substAlgHom_of_derivative_eq_subst`).
-This uses `MvPowerSeries.pderiv_substAlgHom` and `PowerSeries.pderiv_subst`.
+This uses `MvPowerSeries.pderiv_substAlgHom`, `PowerSeries.pderiv_subst` and
+`MvPowerSeries.powerSeries_subst_mem_range_substAlgHom`.
 
 The application to integral series in the formal parameter of a CM elliptic curve
 follows `New.CMLattice.pderiv_mem_multiSeriesRing` in
@@ -69,23 +70,17 @@ theorem mapsTo_pderiv_range_substAlgHom_of_derivative_eq_subst [Finite σ]
     {c : σ → R}
     (hc : ∀ j, pderiv i (b j) = algebraMap R (MvPowerSeries τ S) (c j)) :
     Set.MapsTo (pderiv (R := S) i)
-      (substAlgHom (R := R) (hasSubst_of_constantCoeff_nilpotent
-        fun j ↦ hy.comp (hb j))).range
-      (substAlgHom (R := R) (hasSubst_of_constantCoeff_nilpotent
-        fun j ↦ hy.comp (hb j))).range := by
-  let a : σ → MvPowerSeries τ S := fun k ↦ PowerSeries.substAlgHom (hb k) y
-  have ha : HasSubst a := hasSubst_of_constantCoeff_nilpotent fun k ↦ hy.comp (hb k)
+      (substAlgHom (R := R) (hasSubst_powerSeries_subst hy hb)).range
+      (substAlgHom (R := R) (hasSubst_powerSeries_subst hy hb)).range := by
+  set a : σ → MvPowerSeries τ S := fun k ↦ PowerSeries.subst (b k) y
+  have ha : HasSubst a := hasSubst_powerSeries_subst hy hb
   refine (mapsTo_pderiv_range_substAlgHom_iff (ha := ha)).mpr fun j ↦ ?_
   have hderiv : pderiv i (a j) = PowerSeries.subst (a j) g *
       algebraMap R (MvPowerSeries τ S) (c j) := by
-    have hj : a j = PowerSeries.subst (b j) y := by
-      simp only [a, PowerSeries.coe_substAlgHom]
-    rw [hj, PowerSeries.pderiv_subst (hb j), hyg,
+    rw [PowerSeries.pderiv_subst (hb j), hyg,
       PowerSeries.subst_comp_subst_apply hy (hb j), hc j]
-  rw [hderiv, ← subst_X (R := R) ha j,
-    ← subst_powerSeriesSubst ha (PowerSeries.HasSubst.X (S := R) j) g,
-    ← substAlgHom_apply (R := R) ha]
-  exact Subalgebra.mul_mem _ ((substAlgHom ha).mem_range_self _)
+  rw [hderiv]
+  exact mul_mem (powerSeries_subst_mem_range_substAlgHom ha j g)
     ((substAlgHom ha).range.algebraMap_mem (c j))
 
 end

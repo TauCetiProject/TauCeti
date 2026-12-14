@@ -237,6 +237,22 @@ theorem IsGeodesicSegment.dist_source_apply (h : IsGeodesicSegment γ x y) {t : 
   have := h.dist_eq 0 (left_mem_Icc.2 zero_le_one) t ht
   rwa [h.source, zero_sub, abs_neg, abs_of_nonneg ht.1] at this
 
+/-- Dividing the parameters of a geodesic segment by the positive distance between its
+endpoints parametrizes it by unit speed on the interval from zero to that distance. When
+the endpoint distance is zero, the interval consists only of zero. -/
+theorem IsGeodesicSegment.dist_apply_div (h : IsGeodesicSegment γ x y)
+    {s t : ℝ} (hs : s ∈ Icc 0 (dist x y)) (ht : t ∈ Icc 0 (dist x y)) :
+    dist (γ (s / dist x y)) (γ (t / dist x y)) = |s - t| := by
+  have hd : 0 ≤ dist x y := dist_nonneg
+  rcases hd.eq_or_lt with hd | hd
+  · have hs₀ : s = 0 := le_antisymm (hs.2.trans hd.ge) hs.1
+    have ht₀ : t = 0 := le_antisymm (ht.2.trans hd.ge) ht.1
+    simp [hs₀, ht₀]
+  · have hmem (u : ℝ) (hu : u ∈ Icc 0 (dist x y)) : u / dist x y ∈ Icc 0 1 :=
+      ⟨div_nonneg hu.1 hd.le, (div_le_one hd).2 hu.2⟩
+    rw [h.dist_eq _ (hmem s hs) _ (hmem t ht)]
+    simp [← sub_div, abs_div, abs_of_pos hd, hd.ne']
+
 /-- The extended distance from the source along a geodesic segment. -/
 theorem IsGeodesicSegment.edist_source_apply (h : IsGeodesicSegment γ x y) {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) 1) : edist x (γ t) = ENNReal.ofReal (t * dist x y) := by
@@ -392,6 +408,20 @@ theorem IsGeodesicSegment.eVariationOn_eq (h : IsGeodesicSegment γ x y) :
 class IsGeodesicSpace (X : Type*) [PseudoMetricSpace X] : Prop where
   /-- Any two points are joined by a geodesic segment. -/
   exists_isGeodesicSegment (x y : X) : ∃ γ : ℝ → X, IsGeodesicSegment γ x y
+
+/-- A geodesic space has an intermediate point at any prescribed distance between
+zero and the distance between the endpoints. -/
+theorem IsGeodesicSpace.exists_dist_eq_dist_sub [IsGeodesicSpace X] {r : ℝ}
+    (hr : 0 ≤ r) (hd : r ≤ dist x y) :
+    ∃ z : X, dist x z = r ∧ dist z y = dist x y - r := by
+  rcases hr.eq_or_lt with rfl | hr
+  · exact ⟨x, dist_self x, (sub_zero _).symm⟩
+  obtain ⟨σ, hσ⟩ := IsGeodesicSpace.exists_isGeodesicSegment x y
+  have hpos : 0 < dist x y := hr.trans_le hd
+  let t := r / dist x y
+  have ht : t ∈ Icc (0 : ℝ) 1 := ⟨div_nonneg hr.le hpos.le, (div_le_one hpos).2 hd⟩
+  exact ⟨σ t, by rw [hσ.dist_source_apply ht, div_mul_cancel₀ _ hpos.ne'],
+    by rw [hσ.dist_apply_target ht, sub_mul, one_mul, div_mul_cancel₀ _ hpos.ne']⟩
 
 /-- In a geodesic space the infimum defining the length-space condition is attained. -/
 theorem IsGeodesicSpace.exists_eVariationOn_eq [IsGeodesicSpace X] (x y : X) :

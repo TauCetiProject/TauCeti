@@ -29,7 +29,8 @@ its image is an integer multiple of the local orientation `o' (f x)`. That integ
 isolated in its fibre. It is natural under open embeddings
 (`TauCeti.HomologicalOrientation.localIndex_comap`): the local index of a map between open
 subsets, oriented by restriction, is that of any map of the ambient manifolds extending it near
-the point.
+the point. In particular an open embedding of `M` into itself pulling `o` back to `o` has local
+index `1` everywhere (`TauCeti.HomologicalOrientation.localIndex_eq_one_of_comap_eq`).
 
 The local degree of `f` at a point `y` with finite fibre is the sum of the local indices at the
 points of the fibre (`TauCeti.HomologicalOrientation.localDegree_eq_sum_localIndex`): the
@@ -75,6 +76,8 @@ subsingleton or the local homology of `M` vanishes). If instead `‖g z - f z‖
   embeddings of the source and target, with the pulled-back orientations.
 * `TauCeti.HomologicalOrientation.localDegree_eq_sum_localIndex`: the local degree at a point with
   finite fibre is the sum of the local indices over the fibre.
+* `TauCeti.HomologicalOrientation.localIndex_eq_localDegree_comp`: the local index is the local
+  degree of the restriction to an open set meeting the fibre only in the point.
 * `TauCeti.HomologicalOrientation.degree_eq_sum_localIndex`: the degree of a proper map onto a
   preconnected manifold is the sum of the local indices over any finite fibre.
 * `TauCeti.HomologicalOrientation.localIndex_eq_one_or_eq_neg_one_of_isLocalHomeomorphOn`: a
@@ -596,11 +599,34 @@ theorem localDegree_eq_localIndex (hE : finrank ℝ E = n) (hF : finrank ℝ F =
   have hs : hfin.toFinset = {x} := by ext; simp [h]
   rw [o.localDegree_eq_sum_localIndex o' hE hF f hfin, hs, Finset.sum_singleton]
 
+/-- **The local index as a local degree.** Let `j : U → M` be an open embedding whose image meets
+the fibre of `f` through `f (j u)` only in `j u`. Then the local index of `f` at `j u` is the local
+degree at `f (j u)` of `f ∘ j`, for the orientation of `U` pulled back from `o`. -/
+theorem localIndex_eq_localDegree_comp (hE : finrank ℝ E = n) (hF : finrank ℝ F = n) {U : Type}
+    [TopologicalSpace U] [T2Space U] [ChartedSpace E U] {j : U → M} (hj : IsOpenEmbedding j)
+    (f : C(M, N)) {u : U} (hu : ∀ z, f (j z) = f (j u) → z = u) :
+    o.localIndex o' f (j u) =
+      (o.comap hj).localDegree o' hE (f.comp ⟨j, hj.continuous⟩) (f (j u)) := by
+  have hfib : f.comp ⟨j, hj.continuous⟩ ⁻¹' {f (j u)} = {u} :=
+    Set.ext fun z ↦ ⟨hu z, fun hz ↦ by rw [mem_singleton_iff.1 hz]; rfl⟩
+  have h := o.localIndex_comap o' hF hj IsOpenEmbedding.id (f := f.comp ⟨j, hj.continuous⟩)
+    (g := f) (x := u) (Eventually.of_forall fun _ ↦ rfl)
+  rw [comap_id] at h
+  rw [(o.comap hj).localDegree_eq_localIndex o' hE hF _ hfib, h]
+
 /-- The identity has local index `1` at every point. -/
 @[simp]
 theorem localIndex_id (hE : finrank ℝ E = n) (x : M) :
     o.localIndex o (ContinuousMap.id M) x = 1 := by
   rw [← o.localDegree_eq_localIndex o hE hE _ (preimage_id (s := {x})), localDegree_id]
+
+/-- An open embedding `j : M → M` that pulls the orientation `o` back to itself has local index
+`1` at every point. -/
+theorem localIndex_eq_one_of_comap_eq (hE : finrank ℝ E = n) {j : C(M, M)}
+    (hj : IsOpenEmbedding j) (hoj : o.comap hj = o) (x : M) : o.localIndex o j x = 1 := by
+  have h := o.localIndex_comap o hE IsOpenEmbedding.id hj (f := ContinuousMap.id M) (g := j)
+    (x := x) (Eventually.of_forall fun _ ↦ rfl)
+  rwa [comap_id, hoj, localIndex_id _ hE, eq_comm] at h
 
 /-- **The degree is the sum of the local indices over any finite fibre**: for a proper map `f`
 onto a preconnected manifold and a point `y` whose fibre is finite, the degree of `f` is the sum
@@ -649,6 +675,41 @@ theorem degree_eq_one_or_eq_neg_one_of_isLocalHomeomorphOn (hE : finrank ℝ E =
     o.degree o' hE f = 1 ∨ o.degree o' hE f = -1 := by
   rw [← o.localDegree_eq_degree o' hE hF hf (f x), o.localDegree_eq_localIndex o' hE hF f hfib]
   exact o.localIndex_eq_one_or_eq_neg_one_of_isLocalHomeomorphOn o' hF hs hx
+
+/-- **The local degree after a map which is injective over the point.** If `y` is the only point
+of `N` sent to `g y` by `g : N → P`, then the local degree of `g ∘ f` at `g y` is the local index of
+`g` at `y` times the local degree of `f` at `y`. The fibre of `f` over `y` need not be finite. For
+instance, `g` may be a homeomorphism, or an affine automorphism of a vector space. -/
+theorem localDegree_comp_of_preimage_eq_singleton {P G : Type} [TopologicalSpace P] [T2Space P]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G] [ChartedSpace G P]
+    (o'' : HomologicalOrientation P G n) (hE : finrank ℝ E = n) (hF : finrank ℝ F = n)
+    (hG : finrank ℝ G = n) {g : C(N, P)} (f : C(M, N)) {y : N} (hg : g ⁻¹' {g y} = {y}) :
+    o.localDegree o'' hE (g.comp f) (g y) = o'.localIndex o'' g y * o.localDegree o' hE f y := by
+  have hfib : (g.comp f) ⁻¹' {g y} = f ⁻¹' {y} := by
+    rw [ContinuousMap.coe_comp, preimage_comp, hg]
+  by_cases h : IsCompact (f ⁻¹' {y})
+  swap
+  · rw [o.localDegree_of_not_isCompact o'' hE _ (hfib ▸ h),
+      o.localDegree_of_not_isCompact o' hE f h, mul_zero]
+  -- `g` carries the local orientation at `y` to its local index times the local orientation at
+  -- `g y`.
+  have hA : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg.subset n (o' y).val =
+      o'.localIndex o'' g y • (o'' (g y)).val := by
+    have hc : IsCompact (g ⁻¹' {g y}) := hg ▸ isCompact_singleton
+    rw [← o'.localDegree_eq_localIndex o'' hF hG g hg,
+      ← o'.fundamentalClassOn_singleton hF y isCompact_singleton,
+      ← o'.localHomologyRestriction_fundamentalClassOn_of_subset hF hc isCompact_singleton
+        hg.symm.subset, ← ModuleCat.comp_apply, localHomologyRestriction_comp_localHomologyMap]
+    exact localHomologyMap_fundamentalClassOn_preimage_singleton o' o'' hF g hc
+  -- Restrict the fundamental class along the fibre of `g ∘ f` to the same set, written as the
+  -- fibre of `f`, and factor `g ∘ f` through `f`.
+  rw [localDegree_eq_iff o o'' hE hG _ (hfib ▸ h),
+    ← localHomologyRestriction_comp_localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (g.comp f)
+      hfib.symm.subset hfib.subset n, ModuleCat.comp_apply,
+    o.localHomologyRestriction_fundamentalClassOn_of_subset hE (hfib ▸ h) h hfib.symm.subset,
+    ← localHomologyMap_comp (ModuleCat.of ℤ (ULift.{0} ℤ)) f g (subset_refl _) hg.subset,
+    ModuleCat.comp_apply, localHomologyMap_fundamentalClassOn_preimage_singleton o o' hE f h,
+    map_zsmul, hA, smul_smul, mul_comm]
 
 end Degree
 

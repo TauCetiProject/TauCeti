@@ -92,6 +92,8 @@ classical `φ_{L/K}` is instead defined through a Galois closure.
 * `TauCeti.LocalFieldsRamification.upperRamificationGroup_herbrand` and
   `TauCeti.LocalFieldsRamification.upperRamificationGroup_eq_of_herbrand_lt_of_le`:
   `G^{φ(u)} = G_u`, and `G^v = G_{i+1}` on `(φ(i), φ(i + 1)]`.
+* `TauCeti.LocalFieldsRamification.inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top`:
+  `ψ(u) = u` when `G^u = Gal(L/K)`.
 * `TauCeti.LocalFieldsRamification.upperRamificationGroup_antitone`: the upper filtration
   decreases, and each `G^v` is normal.
 * `TauCeti.LocalFieldsRamification.exists_forall_upperRamificationGroup_natCast_eq_bot`:
@@ -318,6 +320,20 @@ theorem upperRamificationGroup_eq_isLocalRing_upperRamificationGroup
 theorem upperRamificationGroup_herbrand (u : RamificationIndexDomain) :
     upperRamificationGroup K L (herbrand K L u) = lowerRamificationGroupReal K L u := by
   rw [upperRamificationGroup_def, inverseHerbrand_herbrand]
+
+/-- If the upper ramification group at `u` is the whole Galois group, then the
+inverse Herbrand function fixes `u`. -/
+theorem inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top {u : RamificationIndexDomain}
+    (hu : upperRamificationGroup K L u = ⊤) : inverseHerbrand K L u = u := by
+  rw [upperRamificationGroup_def] at hu
+  have htop (t : ℝ) (ht : t ≤ (inverseHerbrand K L u : ℝ)) :
+      lowerRamificationGroupReal K L t = ⊤ :=
+    top_le_iff.mp <| hu ▸ lowerRamificationGroupReal_antitone K L ht
+  have h := herbrand_eq_self_of_forall_eq K L (u := inverseHerbrand K L u) fun t ht htu ↦ by
+    rw [htop t htu, ← lowerRamificationGroupReal_intCast K L 0, Int.cast_zero,
+      htop 0 (ht.le.trans htu)]
+  rw [herbrand_inverseHerbrand] at h
+  exact h.symm
 
 /-- On `[-1, 0]` the upper and lower numberings agree. -/
 @[simp]

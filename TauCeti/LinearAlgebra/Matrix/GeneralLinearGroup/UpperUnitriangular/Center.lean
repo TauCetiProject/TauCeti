@@ -33,6 +33,8 @@ Massey products (Dwyer's correspondence).
   `e₀ₙ(t)` are central.
 * `TauCeti.UpperUnitriangularGroup.mk_eq_mk_iff`: two elements are congruent modulo the centre
   exactly when their entries above the diagonal agree away from the corner.
+* `TauCeti.UpperUnitriangularGroup.centerQuotientMap`: base change along a ring homomorphism, on
+  the quotients by the centres.
 
 ## References
 
@@ -154,6 +156,14 @@ theorem dotProduct_sub_one_mulVec_of_mem_center (hn : 0 < n)
   rw [add_sub_cancel_left, single_mulVec]
   simp [dotProduct, Function.update_apply, mul_assoc]
 
+/-- The indices strictly between `i` and `j` pair with neither `i` nor `j` to form the corner
+`(0, n)`. -/
+theorem not_corner_of_mem_Ioo {i j k : Fin (n + 1)} (hk : k ∈ Finset.Ioo i j) :
+    ¬ (i = 0 ∧ k = Fin.last n) ∧ ¬ (k = 0 ∧ j = Fin.last n) := by
+  rw [Finset.mem_Ioo] at hk
+  exact ⟨fun h ↦ absurd hk.2 (by rw [h.2]; exact not_lt.2 (Fin.le_last j)),
+    fun h ↦ absurd hk.1 (by rw [h.1]; exact Fin.not_lt_zero i)⟩
+
 /-- Two elements of `Uₙ₊₁(R)` are congruent modulo the centre exactly when their entries strictly
 above the diagonal agree away from the corner `(0, n)`. Thus these entries are well-defined
 functions on `Uₙ₊₁(R) / Z`. -/
@@ -202,7 +212,35 @@ theorem mk_eq_mk_iff {u v : upperUnitriangularGroup (Fin (n + 1)) R} :
     rw [hvw, inv_mul_cancel_left]
     exact transvection_zero_last_mem_center h0l t
 
-
 end UpperUnitriangularGroup
 
 end TauCeti
+
+namespace TauCeti.UpperUnitriangularGroup
+
+variable {R S : Type*} [CommRing R] [CommRing S] {n : ℕ}
+
+/-- Base change along a ring homomorphism maps the centre into the centre. -/
+theorem center_le_comap_map (f : R →+* S) :
+    Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) ≤
+      (Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) S)).comap (map f) := by
+  rw [center_eq_superdiagonalSubgroup, center_eq_superdiagonalSubgroup]
+  exact superdiagonalSubgroup_le_comap_map f n
+
+/-- The homomorphism `Uₙ₊₁(R)/Z → Uₙ₊₁(S)/Z` of the quotients by the centres induced by base change
+along a ring homomorphism `f : R →+* S`. -/
+def centerQuotientMap (f : R →+* S) :
+    upperUnitriangularGroup (Fin (n + 1)) R ⧸
+        Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) →*
+      upperUnitriangularGroup (Fin (n + 1)) S ⧸
+        Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) S) :=
+  QuotientGroup.map _ _ (map f) (center_le_comap_map f)
+
+@[simp]
+theorem centerQuotientMap_mk (f : R →+* S) (u : upperUnitriangularGroup (Fin (n + 1)) R) :
+    centerQuotientMap f (QuotientGroup.mk u : upperUnitriangularGroup (Fin (n + 1)) R ⧸
+        Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) =
+      QuotientGroup.mk (map f u) :=
+  QuotientGroup.map_mk _ _ _ _ _
+
+end TauCeti.UpperUnitriangularGroup

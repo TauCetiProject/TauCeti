@@ -30,6 +30,9 @@ from the finitely supported form `Finsupp.prod_choose_eq_zero_iff` and
 family, Pascal's rule reads
 `Σ_{β ≤ α + eᵢ} (α + eᵢ choose β) T β = Σ_{β ≤ α} (α choose β) (T (β + eᵢ) + T β)`
 (`TauCeti.sum_Iic_add_single_multiIndexChoose`), the inductive step of multi-index Leibniz rules.
+
+The multi-indices of order `|α| = Σᵢ αᵢ ≤ r` form the finite set `TauCeti.multiIndicesLE ι r`
+(`TauCeti.mem_multiIndicesLE`); for `r = 0` it is `{0}` (`TauCeti.multiIndicesLE_zero`).
 -/
 
 public section
@@ -144,5 +147,31 @@ theorem sum_Iic_add_single_multiIndexChoose {E : Type*} [AddCommMonoid E] (α : 
   refine (Finset.sum_subset (fun β (hβ : β ∈ Iic α) ↦ mem_Iic.2 ((mem_Iic.1 hβ).trans le_self_add))
     fun β _ hβ ↦ ?_).symm
   rw [multiIndexChoose_eq_zero_of_not_le (mt mem_Iic.2 hβ), zero_smul]
+
+/-! ### Multi-indices of bounded order -/
+
+variable (ι) in
+/-- The multi-indices `α : ι → ℕ` of order `|α| = Σᵢ αᵢ ≤ r`. -/
+def multiIndicesLE (r : ℕ) : Finset (ι → ℕ) :=
+  (Iic fun _ ↦ r).filter fun α ↦ ∑ i, α i ≤ r
+
+/-- A multi-index lies in `multiIndicesLE ι r` exactly when its order is at most `r`. -/
+@[simp] theorem mem_multiIndicesLE {r : ℕ} {α : ι → ℕ} :
+    α ∈ multiIndicesLE ι r ↔ ∑ i, α i ≤ r := by
+  rw [multiIndicesLE, mem_filter, mem_Iic, and_iff_right_iff_imp]
+  intro hα i
+  exact (Finset.single_le_sum (fun l _ ↦ Nat.zero_le (α l)) (mem_univ i)).trans hα
+
+/-- The zero multi-index lies in `multiIndicesLE ι r` for every `r`. -/
+theorem zero_mem_multiIndicesLE (r : ℕ) : (0 : ι → ℕ) ∈ multiIndicesLE ι r := by
+  simp
+
+variable (ι) in
+/-- The only multi-index of order `0` is `0`. -/
+@[simp] theorem multiIndicesLE_zero : multiIndicesLE ι 0 = {0} := by
+  ext α
+  simp only [mem_multiIndicesLE, Nat.le_zero, sum_eq_zero_iff, mem_univ, true_implies,
+    mem_singleton]
+  exact ⟨fun h ↦ funext h, fun h i ↦ by simp [h]⟩
 
 end TauCeti

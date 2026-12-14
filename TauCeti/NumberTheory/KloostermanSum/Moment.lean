@@ -12,7 +12,7 @@ import TauCeti.Analysis.Fourier.FiniteAbelian.ModuleDual
 import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
-# The second moment of Kloosterman sums
+# The first and second moments of Kloosterman sums
 
 Let `R` be a finite commutative ring and `ψ` a primitive additive character of `R` with values in
 a domain. As a function of the second frequency `b`, the Kloosterman sum
@@ -38,10 +38,16 @@ additive character it is the identity `∑_{c ∈ 𝔽_p^×} K(1, c)² = p (p - 
 the Kloosterman angle, defined through Weil's bound `|K(1, c)| ≤ 2 √p` [IK, §11.7], never reaches
 `0` or `π`.
 
+The first moment is simpler: by the multiplicative transform in the second frequency at the
+trivial characters, `∑_{b ∈ Fˣ} K(1, ψ; a, b)` is the product of the Gauss sums `g(1, ψ)` and
+`g(1, ψ_a)`, each equal to `-1`, so it is `1` for every unit `a`.
+
 ## Main results
 
 * `TauCeti.sum_kloostermanSum_mul_kloostermanSum`: for a primitive `ψ` with values in a domain,
   `∑_b K(χ; a, b) K(η; c, b) = #R · η(-1) · K(χ η; a - c, 0)`.
+* `TauCeti.sum_kloostermanSum_one_units`: over a finite field, for `ψ ≠ 1` and `a ≠ 0`,
+  `∑_{b ∈ Fˣ} K(1; a, b) = 1`.
 * `TauCeti.sum_sq_kloostermanSum_one_units`: over a finite field, for `ψ ≠ 1` and a unit `a`,
   `∑_{b ∈ Fˣ} K(1; a, b)² = q (q - 1) - 1`.
 
@@ -130,6 +136,17 @@ theorem sum_kloostermanSum_mul_kloostermanSum {ψ : AddChar R R'} (hψ : ψ.IsPr
         exact mul_comm _ _
     _ = Nat.card R * η (-1) * kloostermanSum (χ * η) ψ (a - c) 0 := by
         simp only [kloostermanKernel_mul_kloostermanKernel_neg, ← mul_sum, h0, mul_assoc]
+
+/-- **The first moment.** Over a finite field, for a nontrivial additive character `ψ` with values
+in a domain and `a ≠ 0`, `∑_{b ∈ Fˣ} K(1, ψ; a, b) = 1`. -/
+theorem sum_kloostermanSum_one_units {F : Type*} [Field F] [Finite F] [Fintype Fˣ]
+    {ψ : AddChar F R'} (hψ : ψ ≠ 1) {a : F} (ha : a ≠ 0) :
+    ∑ b : Fˣ, kloostermanSum 1 ψ a b = 1 := by
+  have := Fintype.ofFinite F
+  have h := sum_mulChar_mul_kloostermanSum 1 1 ψ a
+  simp only [MulChar.one_apply_coe, one_mul, mul_one] at h
+  rw [h, gaussSum_one_left hψ, gaussSum_one_left (AddChar.IsPrimitive.of_ne_one hψ ha)]
+  norm_num
 
 /-- **The second moment.** Over a finite field `F` with `q` elements, for a nontrivial additive
 character `ψ` with values in a domain and a unit `a`,

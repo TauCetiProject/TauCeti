@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Convolution of an integrable function with a kernel bounded off a ball
@@ -27,6 +28,10 @@ integrable `f` this file proves:
 * `MeasureTheory.Integrable.integral_smul_convolution_eq`: it is paired with a bounded integrable
   scalar function `φ` by moving the integral onto the kernel,
   `∫ φ • (f ⋆ K) = ∫ L (f y) (∫ φ x • K (x - y) dx) dy`.
+
+Convolution with a continuous compactly supported scalar kernel `ρ` also preserves closed linear
+constraints: if a locally integrable `f` takes values almost everywhere in a closed submodule `C`,
+then `ρ ⋆ f` takes values in `C` everywhere (`HasCompactSupport.convolution_mem_of_ae_mem`).
 -/
 
 public section
@@ -164,3 +169,19 @@ theorem Integrable.ae_convolutionExistsAt_of_norm_le (hf : Integrable f μ)
   exact hx n (mem_closedBall_zero_iff.2 hn)
 
 end MeasureTheory
+
+open MeasureTheory ContinuousLinearMap in
+/-- **Convolution preserves a closed linear constraint.** If a locally integrable function `f` takes
+values almost everywhere in a closed submodule `C`, then so does its convolution `ρ ⋆ f` with a
+continuous compactly supported scalar kernel `ρ`, at every point. -/
+theorem HasCompactSupport.convolution_mem_of_ae_mem {G F : Type*} [NormedAddCommGroup G]
+    [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] {μ : Measure G} [SFinite μ]
+    [μ.IsAddLeftInvariant] [μ.IsNegInvariant] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] {ρ : G → ℝ} (hρc : HasCompactSupport ρ) (hρ : Continuous ρ)
+    {C : Submodule ℝ F} (hC : IsClosed (C : Set F)) {f : G → F} (hf : LocallyIntegrable f μ)
+    (hfC : ∀ᵐ s ∂μ, f s ∈ C) (t : G) : (ρ ⋆[lsmul ℝ ℝ, μ] f) t ∈ C := by
+  rw [convolution_def]
+  refine integral_mem_of_isClosed (𝕜 := ℝ) hC
+    (hρc.convolutionExists_left (lsmul ℝ ℝ) hρ hf t).integrable ?_
+  filter_upwards [(quasiMeasurePreserving_sub_left_of_right_invariant μ t).ae hfC] with s hs
+  exact C.smul_mem (ρ s) hs

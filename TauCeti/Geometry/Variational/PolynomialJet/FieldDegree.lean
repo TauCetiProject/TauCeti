@@ -24,7 +24,9 @@ Total derivatives preserve field degree, and partial derivatives in field coordi
 one, so the Euler operator `E_a(L) = ∑_I (-D)_I (∂L/∂uᵃ_I)` lowers it by one: the field-degree
 `m` component of `E_a(L)` is the Euler expression of the field-degree `m + 1` component of `L`
 (`PolynomialJet.weightedHomogeneousComponent_euler`), and `E_a` vanishes on expressions of field
-degree `0`.
+degree `0`. The degree bounds for total derivatives and the Euler operator hold more generally for
+every weight `Sum.elim 0 fun aI ↦ c aI.1` that gives each field-jet coordinate `uᵃ_I` a weight
+`c a` depending only on its field label (`PolynomialJet.isWeightedHomogeneous_sumElim_euler`).
 
 ## Main results
 
@@ -74,6 +76,12 @@ theorem fieldWeight_inl (j : ι) : fieldWeight ι α (Sum.inl j) = 0 :=
 theorem fieldWeight_inr (aI : α × (ι →₀ ℕ)) : fieldWeight ι α (Sum.inr aI) = 1 :=
   (rfl)
 
+/-- The field weight is the weight `Sum.elim 0 fun aI ↦ c aI.1` for the constant field-label
+weight `c = 1`. -/
+theorem fieldWeight_eq_sumElim :
+    fieldWeight ι α = Sum.elim (0 : ι → ℕ) fun aI ↦ (1 : α → ℕ) aI.1 :=
+  (rfl)
+
 section CommSemiring
 
 variable [CommSemiring R]
@@ -81,33 +89,52 @@ variable [CommSemiring R]
 /-- An expression has field degree `0` exactly when it is a polynomial in the base coordinates. -/
 theorem isWeightedHomogeneous_fieldWeight_zero_iff {p : PolynomialJet R ι α} :
     p.IsWeightedHomogeneous (fieldWeight ι α) 0 ↔ p ∈ supported R (Set.range Sum.inl) := by
-  rw [mem_supported]
-  constructor
-  · intro h v hv
-    obtain ⟨d, hd, hvd⟩ := (mem_vars_iff_mem_support v).1 hv
-    rcases v with j | aI
-    · exact ⟨j, rfl⟩
-    · -- a field coordinate in the monomial `d` would give it positive field degree
-      simpa using h.apply_eq_zero_of_coeff_ne_zero (mem_support_iff.1 hd)
-        (Finsupp.mem_support_iff.1 hvd)
-  · intro h d hd
-    rw [Finsupp.weight_apply, Finsupp.sum]
-    refine Finset.sum_eq_zero fun v hv ↦ ?_
-    obtain ⟨j, rfl⟩ := h ((mem_vars_iff_mem_support v).2 ⟨d, mem_support_iff.2 hd, hv⟩)
-    simp
+  rw [isWeightedHomogeneous_zero_iff_forall_mem_vars, mem_supported]
+  refine forall_congr' fun v ↦ imp_congr_right fun _ ↦ ?_
+  rcases v with j | aI <;> simp
+
+/-! ### Weights depending only on the field label
+
+The lemmas below hold for every weight `Sum.elim 0 fun aI ↦ c aI.1`, which gives the base
+coordinates weight `0` and each field-jet coordinate `uᵃ_I` the weight `c a` of its field label,
+whatever the jet order `I`. The field weight is the case `c = 1`. -/
+
+/-- Total derivatives of the coordinates have the weight of the coordinate, for a weight depending
+only on the field label. -/
+private theorem isWeightedHomogeneous_sumElim_totalDeriv_X (c : α → ℕ) (i : ι)
+    (v : ι ⊕ (α × (ι →₀ ℕ))) :
+    (totalDeriv i (X v : PolynomialJet R ι α)).IsWeightedHomogeneous
+      (Sum.elim 0 fun aI ↦ c aI.1) (Sum.elim (0 : ι → ℕ) (fun aI ↦ c aI.1) v + 0) := by
+  classical
+  rcases v with j | ⟨a, I⟩
+  · rw [totalDeriv_X_base, Sum.elim_inl, add_zero]
+    split
+    · exact isWeightedHomogeneous_one R _
+    · exact isWeightedHomogeneous_zero R _ 0
+  · simpa using isWeightedHomogeneous_X R (Sum.elim 0 fun aI ↦ c aI.1)
+      (Sum.inr (a, I + Finsupp.single i 1))
+
+/-- Total derivatives preserve the degree for a weight depending only on the field label. -/
+theorem isWeightedHomogeneous_sumElim_totalDeriv (c : α → ℕ) (i : ι) {p : PolynomialJet R ι α}
+    {m : ℕ} (hp : p.IsWeightedHomogeneous (Sum.elim 0 fun aI ↦ c aI.1) m) :
+    (totalDeriv i p).IsWeightedHomogeneous (Sum.elim 0 fun aI ↦ c aI.1) m :=
+  hp.derivation 0 (totalDeriv i) (isWeightedHomogeneous_sumElim_totalDeriv_X c i)
+
+/-- Total derivatives commute with taking the component of a given degree, for a weight depending
+only on the field label. -/
+theorem weightedHomogeneousComponent_sumElim_totalDeriv (c : α → ℕ) (i : ι) (m : ℕ)
+    (p : PolynomialJet R ι α) :
+    weightedHomogeneousComponent (Sum.elim 0 fun aI ↦ c aI.1) m (totalDeriv i p) =
+      totalDeriv i (weightedHomogeneousComponent (Sum.elim 0 fun aI ↦ c aI.1) m p) :=
+  weightedHomogeneousComponent_derivation 0 (totalDeriv i)
+    (isWeightedHomogeneous_sumElim_totalDeriv_X c i) p m
 
 /-- Total derivatives preserve field degree. -/
 theorem isWeightedHomogeneous_totalDeriv (i : ι) {p : PolynomialJet R ι α} {m : ℕ}
     (hp : p.IsWeightedHomogeneous (fieldWeight ι α) m) :
     (totalDeriv i p).IsWeightedHomogeneous (fieldWeight ι α) m := by
-  classical
-  refine hp.derivation 0 (totalDeriv i) fun v ↦ ?_
-  rcases v with j | ⟨a, I⟩
-  · rw [totalDeriv_X_base, fieldWeight_inl, add_zero]
-    split
-    · exact isWeightedHomogeneous_one R _
-    · exact isWeightedHomogeneous_zero R _ 0
-  · simpa using isWeightedHomogeneous_X R (fieldWeight ι α) (Sum.inr (a, I + Finsupp.single i 1))
+  rw [fieldWeight_eq_sumElim] at hp ⊢
+  exact isWeightedHomogeneous_sumElim_totalDeriv 1 i hp
 
 end CommSemiring
 
@@ -123,24 +150,52 @@ theorem euler_eq_zero_of_isWeightedHomogeneous_zero (a : α)
   rw [euler_eq_sum a L ∅ fun I _ ↦ pderiv_eq_zero_of_notMem_vars fun h ↦ by simpa using hv h]
   simp
 
-/-- Iterated total derivatives preserve field degree. -/
-theorem isWeightedHomogeneous_iteratedTotalDeriv (I : ι →₀ ℕ) {p : PolynomialJet R ι α}
-    {m : ℕ} (hp : p.IsWeightedHomogeneous (fieldWeight ι α) m) :
-    (iteratedTotalDeriv I p).IsWeightedHomogeneous (fieldWeight ι α) m := by
+/-- Iterated total derivatives preserve the degree for a weight depending only on the field
+label. -/
+theorem isWeightedHomogeneous_sumElim_iteratedTotalDeriv (c : α → ℕ) (I : ι →₀ ℕ)
+    {p : PolynomialJet R ι α} {m : ℕ}
+    (hp : p.IsWeightedHomogeneous (Sum.elim 0 fun aI ↦ c aI.1) m) :
+    (iteratedTotalDeriv I p).IsWeightedHomogeneous (Sum.elim 0 fun aI ↦ c aI.1) m := by
   induction I using Finsupp.induction_add_single_one with
   | zero => simpa using hp
   | add_single_one i I ih =>
     rw [iteratedTotalDeriv_add_single_one]
-    exact isWeightedHomogeneous_totalDeriv i ih
+    exact isWeightedHomogeneous_sumElim_totalDeriv c i ih
+
+/-- For a weight depending only on the field label, the transpose `ℓ_gᵗ(F)_a` of the
+linearization of an expression `g` of degree `m + c a`, applied to an expression `F` of degree `k`,
+has degree `m + k`. -/
+theorem isWeightedHomogeneous_sumElim_linearizationTranspose (c : α → ℕ) {a : α}
+    {g F : PolynomialJet R ι α} {m k : ℕ}
+    (hg : g.IsWeightedHomogeneous (Sum.elim 0 fun aI ↦ c aI.1) (m + c a))
+    (hF : F.IsWeightedHomogeneous (Sum.elim 0 fun aI ↦ c aI.1) k) :
+    (linearizationTranspose g a F).IsWeightedHomogeneous (Sum.elim 0 fun aI ↦ c aI.1) (m + k) := by
+  rw [← mem_weightedHomogeneousSubmodule, linearizationTranspose_apply]
+  refine finsum_induction (· ∈ weightedHomogeneousSubmodule R _ (m + k)) (zero_mem _)
+    (fun _ _ ↦ add_mem) fun J ↦ Submodule.smul_mem _ _ ?_
+  exact isWeightedHomogeneous_sumElim_iteratedTotalDeriv c J ((hg.pderiv (by simp)).mul hF)
+
+/-- For a weight depending only on the field label, the Euler operator `E_a` lowers the degree by
+the weight `c a` of the field label `a`. -/
+theorem isWeightedHomogeneous_sumElim_euler (c : α → ℕ) (a : α) {L : PolynomialJet R ι α} {m : ℕ}
+    (hL : L.IsWeightedHomogeneous (Sum.elim 0 fun aI ↦ c aI.1) (m + c a)) :
+    (euler a L).IsWeightedHomogeneous (Sum.elim 0 fun aI ↦ c aI.1) m := by
+  simpa using
+    isWeightedHomogeneous_sumElim_linearizationTranspose c hL (isWeightedHomogeneous_one R _)
+
+/-- Iterated total derivatives preserve field degree. -/
+theorem isWeightedHomogeneous_iteratedTotalDeriv (I : ι →₀ ℕ) {p : PolynomialJet R ι α}
+    {m : ℕ} (hp : p.IsWeightedHomogeneous (fieldWeight ι α) m) :
+    (iteratedTotalDeriv I p).IsWeightedHomogeneous (fieldWeight ι α) m := by
+  rw [fieldWeight_eq_sumElim] at hp ⊢
+  exact isWeightedHomogeneous_sumElim_iteratedTotalDeriv 1 I hp
 
 /-- The Euler operator lowers field degree by one. -/
 theorem isWeightedHomogeneous_euler (a : α) {L : PolynomialJet R ι α} {m : ℕ}
     (hL : L.IsWeightedHomogeneous (fieldWeight ι α) (m + 1)) :
     (euler a L).IsWeightedHomogeneous (fieldWeight ι α) m := by
-  rw [← mem_weightedHomogeneousSubmodule, euler_apply]
-  refine finsum_induction (· ∈ weightedHomogeneousSubmodule R (fieldWeight ι α) m) (zero_mem _)
-    (fun _ _ ↦ add_mem) fun I ↦ Submodule.smul_mem _ _ ?_
-  exact isWeightedHomogeneous_iteratedTotalDeriv I (hL.pderiv (by simp))
+  rw [fieldWeight_eq_sumElim] at hL ⊢
+  exact isWeightedHomogeneous_sumElim_euler 1 a (by rwa [Pi.one_apply])
 
 /-- The field-degree `m` component of the Euler expression `E_a(L)` is the Euler expression of
 the field-degree `m + 1` component of `L`. -/

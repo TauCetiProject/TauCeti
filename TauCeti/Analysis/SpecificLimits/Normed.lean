@@ -10,13 +10,16 @@ public import Mathlib.Data.PNat.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
+import TauCeti.Analysis.SpecificLimits.Basic
 
 /-!
-# Geometric series in seminormed rings and normed fields
+# Geometric series and affine error bounds in normed spaces
 
 The norms of the powers of an element in the open unit ball form a summable series, even when
 the seminorm is not normalized. The same holds after multiplication by bounded coefficients.
-Completeness then gives summability in the ring itself. In a complete seminormed group, a
+Completeness then gives summability in the ring itself. A double series dominated in norm by
+a product of two nonnegative geometric sequences with ratios less than one is absolutely
+summable (`TauCeti.summable_norm_of_norm_le_mul_pow_mul_pow`). In a complete seminormed group, a
 sequence whose consecutive norms shrink by factors `C ρᵏ` with `ρ < 1` is summable, by the ratio
 test. In any seminormed ring, the shifted polynomial-geometric terms `(n + c) ^ k * r ^ n` tend to
 zero whenever `‖r‖ < 1`, which absorbs polynomial growth after shifting an index; under the same
@@ -27,6 +30,8 @@ geometric partial sums are bounded by `2 / ‖x - 1‖`, so over a real normed d
 Cesàro means `N⁻¹ ∑_{i < N} xⁱ` of the geometric sequence tend to zero. **Dirichlet's test**
 holds for coefficients of bounded variation tending to zero: their products with a sequence of
 bounded partial sums have Cauchy partial sums.
+An eventual affine error recursion `‖xᵢ₊₁ - x₀‖ ≤ q ‖xᵢ - x₀‖ + c`, with `0 ≤ q < 1`,
+bounds the limiting error by `limsup ‖xᵢ - x₀‖ ≤ c / (1 - q)`.
 For convergent weighted series, `norm_sub_sum_Icc_smul_le_of_tendsto` uses the finite Abel
 inequality `norm_sum_Ioc_smul_le` to bound the tail after `K` terms by `2 B w (K + 1)`.
 
@@ -35,7 +40,9 @@ for `‖r‖ < 1`.
 
 Over a normed field, the evaluations below specialize Mathlib's binomial geometric-series
 formula to linear and quadratic coefficients, without requiring completeness or an ultrametric
-norm; the affine case `∑ (a k + b) xᵏ` holds more generally in a normed division ring.
+norm; the affine case `∑ (a k + b) xᵏ` holds more generally in a normed division ring. A power
+series with coefficients `a, b, c, c, …` sums to `a + b z + c z² / (1 - z)`
+(`TauCeti.hasSum_mul_pow_of_eq_add_two`).
 Finite products of geometric series converge unconditionally over all exponent vectors,
 giving the product Cauchy kernel expansion. Over a complete normed field, the Lambert series
 `∑_{n ≥ 1} f(qⁿw)` is the power series `∑_{k ≥ 1} c(k - 1) qᵏ wᵏ / (1 - qᵏ)` in `w` for every
@@ -46,15 +53,38 @@ The geometric weights `(1 - q) qᵏ` sum to `1` and have mean `q / (1 - q)`, so 
 field they average an affine function `c k + B` of `k` to `c q / (1 - q) + B`. For `‖d‖ > 1` the
 shifted series `∑ₘ C d⁻⁽ᵐ⁺¹⁾` sums to `C / (d - 1)`, the bound behind Tate's limit.
 
+A quadratic exponent outgrows the factorial: `aⁿ γ^{n (n - 1) / 2} / n! → ∞` for `a > 0` and
+`γ > 1` (`TauCeti.tendsto_pow_mul_pow_choose_two_div_factorial_atTop`).
+This result is adapted from B. Braams, `lean-MSSS` (<https://github.com/bjbraams/lean-MSSS>),
+file `MSSS/GibbsPointProcesses/Finite.lean`,
+`tsum_ofReal_mul_pow_quadratic_div_factorial_eq_top`.
+
 Dirichlet's test `Filter.Tendsto.cauchySeq_series_smul_of_summable_norm_sub` is adapted from the
 lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/Hypergeometric/AnalyticProperties.lean`, where it is
 `exists_tendsto_sum_mul_of_bdd_variation`.
+
+## Main results
+
+* `TauCeti.limsup_norm_le_of_refinement_bound`: the limiting error of an eventual affine
+  error recursion with `0 ≤ q < 1` is at most `c / (1 - q)`.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- An eventual error recursion `‖xᵢ₊₁ - x₀‖ ≤ q ‖xᵢ - x₀‖ + c` with `0 ≤ q < 1` has
+`limsup ‖xᵢ - x₀‖ ≤ c / (1 - q)`.
+
+This is the affine error recursion of B. Braams, `lean-NASC`,
+file `NASC/DirectMethods/QR.lean`. -/
+theorem limsup_norm_le_of_refinement_bound {E : Type*} [SeminormedAddGroup E] (x : ℕ → E)
+    (x₀ : E) {q c : ℝ} (hq : 0 ≤ q) (hq' : q < 1)
+    (h : ∀ᶠ i in Filter.atTop, ‖x (i + 1) - x₀‖ ≤ q * ‖x i - x₀‖ + c) :
+    Filter.limsup (fun i ↦ ‖x i - x₀‖) Filter.atTop ≤ c / (1 - q) :=
+  limsup_le_div_one_sub_of_le_mul_add
+    (Filter.isCoboundedUnder_le_of_le Filter.atTop (fun _ ↦ norm_nonneg _)) hq hq' h
 
 /-- In a normed division ring, the geometric series over the positive integers sums to
 `r / (1 - r)` whenever `‖r‖ < 1`. -/
@@ -72,6 +102,17 @@ theorem summable_norm_pow_of_norm_lt_one {K : Type*} [SeminormedRing K]
   exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
     (fun n ↦ norm_pow_le' q n.succ_pos)
     ((summable_nat_add_iff 1).mpr (summable_geometric_of_lt_one (norm_nonneg q) hq))
+
+/-- A double series dominated in norm by a product of two nonnegative geometric sequences
+with ratios less than one is absolutely summable. -/
+theorem summable_norm_of_norm_le_mul_pow_mul_pow {E : Type*} [SeminormedAddGroup E]
+    {f : ℕ × ℕ → E} {C r s : ℝ} (hr₀ : 0 ≤ r) (hr : r < 1) (hs₀ : 0 ≤ s) (hs : s < 1)
+    (hf : ∀ m n, ‖f (m, n)‖ ≤ C * (r ^ m * s ^ n)) :
+    Summable fun p ↦ ‖f p‖ := by
+  exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun ⟨m, n⟩ ↦ hf m n)
+    (((summable_geometric_of_lt_one hr₀ hr).mul_of_nonneg
+      (summable_geometric_of_lt_one hs₀ hs) (fun _ ↦ by positivity)
+      (fun _ ↦ by positivity)).mul_left C)
 
 /-- A geometric series with bounded coefficients is absolutely summable in a seminormed ring
 when the parameter belongs to the open unit ball. -/
@@ -274,6 +315,18 @@ theorem hasSum_affine_mul_geometric_of_norm_lt_one {D : Type*} [NormedDivisionRi
     rw [div_eq_mul_inv, div_eq_mul_inv, ← hc]
     noncomm_ring
 
+/-- A power series whose coefficients are `a, b, c, c, …` sums to `a + b z + c z² / (1 - z)` on
+the open unit ball of a normed division ring. -/
+theorem hasSum_mul_pow_of_eq_add_two {D : Type*} [NormedDivisionRing D] {u : ℕ → D} {c z : D}
+    (hz : ‖z‖ < 1) (hu : ∀ n, u (n + 2) = c) :
+    HasSum (fun s ↦ u s * z ^ s) (u 0 + u 1 * z + c * z ^ 2 / (1 - z)) := by
+  rw [← hasSum_nat_add_iff' 2]
+  convert (hasSum_geometric_of_norm_lt_one hz).mul_left (c * z ^ 2) using 1
+  · funext n
+    rw [hu, mul_assoc, ← pow_add, add_comm]
+  · simp only [Finset.sum_range_succ, Finset.sum_range_zero, div_eq_mul_inv]
+    noncomm_ring
+
 /-- The geometric series with coefficient and exponent both shifted by one. -/
 theorem tsum_natCast_succ_mul_pow_succ (r : K) (hr : ‖r‖ < 1) :
     (∑' d : ℕ, ((d + 1 : ℕ) : K) * r ^ (d + 1)) = r / (1 - r) ^ 2 := by
@@ -462,6 +515,32 @@ theorem hasSum_lambert_div_pow_three {q w : K} (hq : ‖q‖ < 1) (hw : ‖q * w
   · funext k
     ring
   · simp [div_eq_mul_inv]
+
+open Filter Topology in
+/-- For `a > 0` and `γ > 1`, `aⁿ γ^{n (n - 1) / 2} / n! → ∞`: the quadratic exponent outgrows
+the factorial. -/
+theorem tendsto_pow_mul_pow_choose_two_div_factorial_atTop {a γ : ℝ} (ha : 0 < a)
+    (hγ : 1 < γ) :
+    Tendsto (fun n : ℕ => a ^ n * γ ^ n.choose 2 / n.factorial) atTop atTop := by
+  -- The ratio of consecutive terms is `a γⁿ / (n + 1)`.
+  have hstep (n : ℕ) : a ^ (n + 1) * γ ^ (n + 1).choose 2 / (n + 1).factorial =
+      a ^ n * γ ^ n.choose 2 / n.factorial * (a * γ ^ n / (n + 1)) := by
+    rw [Nat.choose_succ_succ', Nat.choose_one_right, pow_add, pow_succ, Nat.factorial_succ,
+      Nat.cast_mul, Nat.cast_succ]
+    field_simp
+    ring
+  have hlim : Tendsto (fun n : ℕ => ((n : ℝ) + 1) / γ ^ n) atTop (𝓝 0) := by
+    simpa only [pow_one, pow_zero, ← add_div, add_zero] using
+      (tendsto_pow_const_div_const_pow_of_one_lt 1 hγ).add
+        (tendsto_pow_const_div_const_pow_of_one_lt 0 hγ)
+  refine tendsto_atTop_of_eventually_geom_le one_lt_two ?_
+    (Eventually.frequently (Eventually.of_forall fun n => by positivity))
+  filter_upwards [hlim.eventually (gt_mem_nhds (half_pos ha))] with n hn
+  rw [hstep, mul_comm 2]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  rw [div_lt_iff₀ (by positivity)] at hn
+  rw [le_div_iff₀ (by positivity)]
+  linarith
 
 end TauCeti
 

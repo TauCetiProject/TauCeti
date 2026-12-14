@@ -9,13 +9,14 @@ public import TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Basic
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.StrongOperatorConvergence
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pettis
 
 /-!
 # Convergence of Galerkin approximations of linear parabolic equations
 
 Let `ι : V →L[ℝ] H` define a Gelfand triple `V ↪ H ↪ V*` (`ContinuousLinearMap.gelfandDual`), let
 `A(t) : V →L[ℝ] V*` satisfy Gårding's inequality `α ‖v‖² - β ‖ι v‖² ≤ A(t) v v` and `‖A(t)‖ ≤ Λ`,
-and let `u ∈ L²(a, b; V)` be a weak solution of
+with `t ↦ A(t) v w` measurable for all `v, w`, and let `u ∈ L²(a, b; V)` be a weak solution of
 
 `u' + A(t) u = f`,
 
@@ -61,8 +62,11 @@ orthogonal projection for the energy inner product.
 The error `e = P u - u_W` takes values in `W`. For `k ∈ W`,
 `⟪ι (S (P u)), ι (S k)⟫ = ⟪ι u, ι (S k)⟫`, so `S P u` and `u` have the same time derivative
 tested against `S(W)`, and `e` solves the Galerkin equation with right-hand side
-`F(t) = A(t) (S P u - u) ∘ S`, where `‖F(t)‖ ≤ Λ ‖u - S P u‖`. The energy estimate in the
-Gelfand triple `W ↪ H ↪ W*`
+`F(t) = A(t) (S P u - u) ∘ S`, where `‖F(t)‖ ≤ Λ ‖u - S P u‖`. Only weak measurability of
+`A` is assumed, which is what operators with bounded measurable coefficients satisfy; `F` is
+square integrable by Pettis' theorem when `W*` is separable, as for every finite-dimensional
+Galerkin space (`MeasureTheory.MemLp.clm_apply_of_forall_aestronglyMeasurable`). The energy
+estimate in the Gelfand triple `W ↪ H ↪ W*`
 (`TauCeti.HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_gelfandDual`) bounds `e`, whose
 continuous representative is `Q w - w_W`; Gårding's inequality holds on `W` with the same
 constants since `S` is an isometry. For the convergence, the Banach–Steinhaus theorem bounds the
@@ -86,7 +90,7 @@ norms of the projections uniformly, and dominated convergence gives `∫ ‖u - 
 
 public section
 
-open MeasureTheory Filter Set Real Topology
+open MeasureTheory Filter Set Real Topology TopologicalSpace
 open scoped InnerProductSpace
 
 namespace TauCeti
@@ -98,9 +102,10 @@ variable {V W H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- **The error estimate for Galerkin approximations of linear parabolic equations.** Let
 `A(t)` satisfy Gårding's inequality `α ‖v‖² - β ‖ι v‖² ≤ A(t) v v`, with `α > 0` and `β ≥ 0`, and
-`‖A(t)‖ ≤ Λ` for almost every `t ∈ (a, b)`, and let `u ∈ L²(a, b; V)` be a weak solution of
-`u' + A(t) u = f`, with `w` continuous on `[a, b]` and equal to `ι ∘ u` almost everywhere. Let
-`S : W →ₗᵢ[ℝ] V` be a linear isometry from a Banach space, and let `P : V →L[ℝ] W` and
+`‖A(t)‖ ≤ Λ` for almost every `t ∈ (a, b)`, with `t ↦ A(t) v w` measurable for all `v, w`, and let
+`u ∈ L²(a, b; V)` be a weak solution of `u' + A(t) u = f`, with `w` continuous on `[a, b]` and equal
+to `ι ∘ u` almost everywhere. Let `S : W →ₗᵢ[ℝ] V` be a linear isometry from a Banach space whose
+dual is separable, as it is for finite-dimensional `W`, and let `P : V →L[ℝ] W` and
 `Q : H →L[ℝ] H` satisfy `ι (S (P v)) = Q (ι v)` and `⟪Q h, ι (S k)⟫ = ⟪h, ι (S k)⟫`. Let
 `u_W ∈ L²(a, b; W)` be a Galerkin approximation: `t ↦ (ι ∘ S).gelfandDual (ι (S (u_W t)))` has weak
 derivative `u_W' ∈ L²(a, b; W*)` with `u_W'(k) + A(t) (S u_W) (S k) = f(t) (S k)` for every
@@ -110,13 +115,14 @@ for every `t ∈ [a, b]`,
 `‖Q w(t) - w_W(t)‖² + α ∫ₐᵗ ‖P u - u_W‖²`
 `  ≤ exp (2 β (t - a)) (‖Q w(a) - w_W(a)‖² + α⁻¹ Λ² ∫ₐᵗ ‖u - S P u‖²)`. -/
 theorem HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_galerkin [NormedAddCommGroup W]
-    [NormedSpace ℝ W] [CompleteSpace W] {S : W →ₗᵢ[ℝ] V} {P : V →L[ℝ] W} {Q : H →L[ℝ] H}
+    [NormedSpace ℝ W] [CompleteSpace W] [SeparableSpace (StrongDual ℝ W)] {S : W →ₗᵢ[ℝ] V}
+    {P : V →L[ℝ] W} {Q : H →L[ℝ] H}
     (hPQ : ∀ v, ι (S (P v)) = Q (ι v)) (hQ : ∀ h k, ⟪Q h, ι (S k)⟫_ℝ = ⟪h, ι (S k)⟫_ℝ)
     (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t ↦ ι.gelfandDual (ι (u t))) u' 1)
     (hu : MemLp u 2 (volume.restrict (Ioo a b))) (hu' : MemLp u' 2 (volume.restrict (Ioo a b)))
     (hα : 0 < α) (hβ : 0 ≤ β)
     (hA : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A t v v)
-    (hAm : AEStronglyMeasurable A (volume.restrict (Ioo a b)))
+    (hAm : ∀ v w, AEStronglyMeasurable (fun t ↦ A t v w) (volume.restrict (Ioo a b)))
     (hΛ : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖A t‖ ≤ Λ)
     (heq : ∀ᵐ t ∂volume.restrict (Ioo a b), u' t + A t (u t) = f t)
     (hw : ContinuousOn w (Icc a b)) (hae : (fun t ↦ ι (u t)) =ᵐ[volume.restrict (Ioo a b)] w)
@@ -142,8 +148,12 @@ theorem HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_galerkin [NormedAddCom
   -- The right-hand side `F t = A(t) (S P u - u) ∘ S` of the error equation.
   have hSP : MemLp (fun s ↦ S (P (u s))) 2 μ := S'.comp_memLp' (P.comp_memLp' hu)
   set F : ℝ → StrongDual ℝ W := fun s ↦ R (A s (S (P (u s)) - u s))
-  have hF : MemLp F 2 μ :=
-    R.comp_memLp' (memLp_clm_apply_and_integral_norm_sq_le hAm hΛ (hSP.sub hu)).1
+  have hR1 : ‖R‖ ≤ 1 := R.opNorm_le_bound zero_le_one fun φ ↦ by simpa using hRle φ
+  have hF : MemLp F 2 μ := by
+    refine (hSP.sub hu).clm_apply_of_forall_aestronglyMeasurable (A := fun s ↦ R ∘L A s) (Λ := Λ)
+      (fun v k ↦ by simpa only [ContinuousLinearMap.comp_apply, hR] using hAm v (S k)) ?_
+    filter_upwards [hΛ] with s hs
+    exact (R.opNorm_comp_le _).trans (mul_le_of_le_one_left (norm_nonneg _) hR1 |>.trans hs)
   have hFle : ∀ᵐ s ∂μ, ‖F s‖ ≤ Λ * ‖u s - S (P (u s))‖ := by
     filter_upwards [hΛ] with s hs
     rw [norm_sub_rev]
@@ -184,18 +194,20 @@ theorem HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_galerkin [NormedAddCom
 
 /-- **Convergence of the Galerkin method for linear parabolic equations.** Let `A(t)` satisfy
 Gårding's inequality `α ‖v‖² - β ‖ι v‖² ≤ A(t) v v`, with `α > 0` and `β ≥ 0`, and `‖A(t)‖ ≤ Λ`
-for almost every `t ∈ (a, b)`, and let `u ∈ L²(a, b; V)` be a weak solution of `u' + A(t) u = f`,
-with `w` continuous on `[a, b]` and equal to `ι ∘ u` almost everywhere. For each `m`, let
-`S m : W m →ₗᵢ[ℝ] V` be a linear isometry from a Banach space, let `P m : V →L[ℝ] W m` and
-`Q m : H →L[ℝ] H` satisfy `ι (S m (P m v)) = Q m (ι v)` and `⟪Q m h, ι (S m k)⟫ = ⟪h, ι (S m k)⟫`,
-and let `u_m` be a Galerkin approximation of `u` in `W m`, as in
+for almost every `t ∈ (a, b)`, with `t ↦ A(t) v w` measurable for all `v, w`, and let
+`u ∈ L²(a, b; V)` be a weak solution of `u' + A(t) u = f`, with `w` continuous on `[a, b]` and
+equal to `ι ∘ u` almost everywhere. For each `m`, let `S m : W m →ₗᵢ[ℝ] V` be a linear isometry
+from a Banach space with separable dual, let `P m : V →L[ℝ] W m` and `Q m : H →L[ℝ] H` satisfy
+`ι (S m (P m v)) = Q m (ι v)` and `⟪Q m h, ι (S m k)⟫ = ⟪h, ι (S m k)⟫`, and let `u_m` be a
+Galerkin approximation of `u` in `W m`, as in
 `TauCeti.HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_galerkin`, with continuous
 representative `w_m` of `ι ∘ S m ∘ u_m`. If `S m (P m v) → v` for every `v ∈ V` and the initial
 errors `Q m w(a) - w_m(a)` tend to `0`, then `S m ∘ u_m → u` in `L²(a, b; V)`, and
 `Q m w(t) - w_m(t) → 0` in `H` uniformly for `t ∈ [a, b]`. -/
 theorem HasWeakLineDerivOn.tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin
     [CompleteSpace V] {W : ℕ → Type*} [∀ m, NormedAddCommGroup (W m)]
-    [∀ m, NormedSpace ℝ (W m)] [∀ m, CompleteSpace (W m)] {S : ∀ m, W m →ₗᵢ[ℝ] V}
+    [∀ m, NormedSpace ℝ (W m)] [∀ m, CompleteSpace (W m)]
+    [∀ m, SeparableSpace (StrongDual ℝ (W m))] {S : ∀ m, W m →ₗᵢ[ℝ] V}
     {P : ∀ m, V →L[ℝ] W m} {Q : ℕ → H →L[ℝ] H} (hPQ : ∀ m v, ι (S m (P m v)) = Q m (ι v))
     (hQ : ∀ m h k, ⟪Q m h, ι (S m k)⟫_ℝ = ⟪h, ι (S m k)⟫_ℝ)
     (hP : ∀ v, Tendsto (fun m ↦ S m (P m v)) atTop (𝓝 v))
@@ -203,7 +215,7 @@ theorem HasWeakLineDerivOn.tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_o
     (hu : MemLp u 2 (volume.restrict (Ioo a b))) (hu' : MemLp u' 2 (volume.restrict (Ioo a b)))
     (hα : 0 < α) (hβ : 0 ≤ β)
     (hA : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A t v v)
-    (hAm : AEStronglyMeasurable A (volume.restrict (Ioo a b)))
+    (hAm : ∀ v w, AEStronglyMeasurable (fun t ↦ A t v w) (volume.restrict (Ioo a b)))
     (hΛ : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖A t‖ ≤ Λ)
     (heq : ∀ᵐ t ∂volume.restrict (Ioo a b), u' t + A t (u t) = f t)
     (hw : ContinuousOn w (Icc a b)) (hae : (fun t ↦ ι (u t)) =ᵐ[volume.restrict (Ioo a b)] w)

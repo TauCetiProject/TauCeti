@@ -136,10 +136,12 @@ read through its end lift `z ↦ c τ i + a τ i φ₀(z)`, and `J_∞(t, x)` on
 and over every compact set of such pairs `(τ, z)` let the structures be uniformly tame with respect
 to `e`. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³` maps from the
 plane minus the punctures of the configuration at `τₖ ∈ C` into `M` solving the Floer equation for
-`K_{τₖ}` and `J_{τₖ}` there, with integrable energy and area densities, whose loops along the input
-ends converge pointwise to loops `xₖ i` and along the output end to a loop `xoutₖ`, and whose
+`K_{τₖ}` and `J_{τₖ}` there, with integrable area density, whose loops along the input ends
+converge pointwise to loops `xₖ i` and along the output end to a loop `xoutₖ`, and whose
 topological energy `∫ uₖ^*ω + ∑ i, ∫₀¹ H_i(t, xₖ i t) dt - ∫₀¹ Hout(t, xoutₖ t) dt` is at most
-`A`. Then there are a subsequence `φ`, a limit `τ₀ ∈ C` of the parameters `τ_{φ n}`, a finite set
+`A`. Finite energy is not assumed: the energy densities are nonnegative, hence integrable
+(`SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_associativityPerturbation`).
+Then there are a subsequence `φ`, a limit `τ₀ ∈ C` of the parameters `τ_{φ n}`, a finite set
 `Z` off the punctures of `τ₀` with `#Z * δ ≤ A + (∑ i, B i + Bout + 2 (BG + BG'))` and a map `v`,
 continuous off `Z` and the punctures of `τ₀`, such that along `φ` every disc about a point of `Z`
 eventually carries energy at least `δ`, the energy densities are eventually bounded near every
@@ -191,12 +193,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_associativityPert
             zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x k i t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xout k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x
-            Complex.I) (u k))
-        {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i}) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ))
@@ -276,7 +272,13 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_associativityPert
             (by linarith [le_max_right T₀ 2]), one_mul])
       hH hHs hHout hHouts (fun τ hτ i s t x hs ↦ hJe τ hτ i s t x ((le_max_left _ _).trans hs))
       (fun τ hτ s t x hs ↦ hJe' τ hτ s t x ((le_max_left _ _).trans hs)) he he_inj
-  refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hE hA hAtop ↦ ?_⟩
+  refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hA hAtop ↦ ?_⟩
+  -- The energy density of each solution is nonnegative, so it is integrable.
+  have hE (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap hH
+      (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
+      (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL (τ k) hB hBout hBG hBG'
+      ((hu k).of_le (by norm_num)) (hA k) (fun y hy ↦ hJt _ (hτC k) y hy _) (hfl k)
   -- The energy is at most the topological energy plus the curvature bound of the family.
   exact hconv (p := τ) (E := A + (∑ i, B i + Bout + 2 * (BG + BG'))) hτC hu hfl hE fun k ↦ by
     have hbd := (abs_le.1 (hω.abs_integral_floerEnergyDensity_associativityPerturbation_sub_le hH

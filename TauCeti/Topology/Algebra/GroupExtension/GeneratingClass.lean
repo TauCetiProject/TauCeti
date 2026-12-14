@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.Algebra.GroupExtension.Cohomology
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicPow
 import TauCeti.Algebra.Group.Subgroup.ZPowers
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Lifting surjections after comparing generating extension classes

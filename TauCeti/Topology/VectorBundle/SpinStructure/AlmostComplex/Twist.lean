@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.SpinStructure.AlmostComplex.Anticanonical
-public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Spinor
+public import TauCeti.Topology.VectorBundle.SpinStructure.AlmostComplex.CanonicalLine
+public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.FirstChernClass
 
 /-!
 # The determinant line of the twisted canonical `Spinᶜ` structure
@@ -24,6 +24,17 @@ This file combines the two:
 (`TauCeti.OrthonormalFrameBundle.canonicalDeterminantLineTwistEquiv`), continuous on total
 spaces. The twist keeps the line `E` itself, not only its first Chern class.
 
+**The label.** With `κ = c₁(K)` the first Chern class of the canonical line `K`
+(`TauCeti.OrthonormalFrameBundle.canonicalLine`) and `e = c₁(E)`, the first Chern class of
+`s_ω ⊗ E` is
+
+`l = c₁(s_ω ⊗ E) = -κ + 2 e`
+
+(`TauCeti.OrthonormalFrameBundle.firstChernClass_twist_canonicalSpinCStructure`): the twist adds
+`2 e` (`TauCeti.SpinCStructure.firstChernClass_twist`), and `c₁(s_ω) = -κ`
+(`TauCeti.OrthonormalFrameBundle.lineFirstChernClass_canonicalLine`). This is a statement about the
+actual line `E`, a principal `U(1)`-bundle, so every torsion class of `H²(X; ℤ)` is kept.
+
 ## Main definitions
 
 * `TauCeti.OrthonormalFrameBundle.canonicalDeterminantLineTwistEquiv`:
@@ -35,6 +46,8 @@ spaces. The twist keeps the line `E` itself, not only its first Chern class.
   frames.
 * `TauCeti.OrthonormalFrameBundle.continuous_canonicalDeterminantLineTwistEquiv`: continuity on
   total spaces.
+* `TauCeti.OrthonormalFrameBundle.firstChernClass_twist_canonicalSpinCStructure`:
+  `c₁(s_ω ⊗ E) = -κ + 2 e`.
 
 ## References
 
@@ -147,5 +160,17 @@ theorem continuous_canonicalDeterminantLineTwistEquiv :
         (M := SpinCStructure.DeterminantModel 4) L (𝔰)))
   exact hc.congr fun y ↦ congrArg (TotalSpace.mk _)
     (canonicalDeterminantLineTwistEquiv_mk (G := G) hJc L ..).symm
+
+/-! ### The first Chern class -/
+
+omit [FiniteDimensional ℝ F] in
+/-- **The label of the twisted canonical `Spinᶜ` structure**: the determinant line of
+`s_ω ⊗ E = s_ω.twist L` is `K⁻¹ ⊗ E²`, so its first Chern class is `l = -κ + 2 e`, where `κ` is the
+first Chern class of the canonical line `K` and `e` that of the Hermitian line `E` of `L`. -/
+theorem firstChernClass_twist_canonicalSpinCStructure :
+    ((𝔰).twist L).firstChernClass =
+      -lineFirstChernClass ℂ (canonicalLine hJ hJ₂ hJ₀ hF e h₀ h₂) (finrank_self ℂ) +
+        2 • lineFirstChernClass ℂ (AssociatedBundle Circle L ℂ) (finrank_self ℂ) := by
+  rw [SpinCStructure.firstChernClass_twist, lineFirstChernClass_canonicalLine, neg_neg]
 
 end TauCeti.OrthonormalFrameBundle

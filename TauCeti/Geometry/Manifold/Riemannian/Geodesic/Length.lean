@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 public import TauCeti.Geometry.Manifold.Riemannian.PathELength
+import TauCeti.Geometry.Manifold.Riemannian.Distance
 
 /-!
 # Length of geodesics
@@ -21,6 +23,8 @@ argument for geodesic completeness.
 
 * `TauCeti.Manifold.IsGeodesicCurveOn.pathELength_eq`: on a preconnected parameter set, the
   directed length of a geodesic is its speed times the elapsed time.
+* `TauCeti.Manifold.IsGeodesicCurveOn.pathELength_lt_of_energy_lt`: a piecewise `C¹` path
+  with less energy than a geodesic on the same closed interval is shorter.
 * `TauCeti.Manifold.norm_curveVelocityWithin_maximalGeodesic`: the velocity of a maximal geodesic
   has the norm of its initial velocity throughout its interval.
 * `TauCeti.Manifold.pathELength_maximalGeodesic`: its directed length from `s` to `t` is its
@@ -73,7 +77,53 @@ theorem IsGeodesicCurveOn.pathELength_eq (h : IsGeodesicCurveOn I γ s) (hconn :
   rw [pathELength_eq_lintegral_mfderiv_Ioo, setLIntegral_congr_fun measurableSet_Ioo key,
     setLIntegral_const, Real.volume_Ioo]
 
+/-- A piecewise `C¹` curve of lower energy than a geodesic on the same closed parameter
+interval has strictly smaller Riemannian length. -/
+theorem IsGeodesicCurveOn.pathELength_lt_of_energy_lt {η : ℝ → M} {a b : ℝ}
+    (hγ : IsGeodesicCurveOn I γ (Icc a b)) (hη : IsPiecewiseContMDiffOn I 1 η a b)
+    (hE : energy I η a b < energy I γ a b) :
+    pathELength I η a b < pathELength I γ a b := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
+    (F := E) (V := fun x : M ↦ TangentSpace I x)
+  have ha : a ∈ Icc a b := left_mem_Icc.2 hη.lt.le
+  have hb : b ∈ Icc a b := right_mem_Icc.2 hη.lt.le
+  rw [hγ.energy_eq (uIcc_of_le hη.lt.le ▸ Subset.rfl)] at hE
+  rw [hγ.pathELength_eq isPreconnected_Icc ha hb ha, ← ofReal_norm,
+    ← ENNReal.ofReal_mul (norm_nonneg _)]
+  exact hη.pathELength_lt_of_energy_lt (norm_nonneg _) hE
+
 end ConstantSpeed
+
+section Velocity
+
+variable
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [MetricSpace M] [ChartedSpace H M]
+
+variable [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M]
+
+/-- A geodesic with distinct endpoints has nonzero velocity at each interior parameter. -/
+theorem IsGeodesicCurveOn.curveVelocity_ne_zero_of_endpoints_ne
+    {a b : ℝ} {γ : ℝ → M}
+    (hγ : IsGeodesicCurveOn I γ (Icc a b)) (hne : γ a ≠ γ b)
+    {t : ℝ} (ht : t ∈ Ioo a b) :
+    curveVelocity I γ t ≠ 0 := by
+  intro hzero
+  have hab := ht.1.le.trans ht.2.le
+  have hlen := hγ.pathELength_eq isPreconnected_Icc (left_mem_Icc.mpr hab)
+    (right_mem_Icc.mpr hab) (Ioo_subset_Icc_self ht)
+  rw [curveVelocityWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2), hzero,
+    eNorm_zero, zero_mul] at hlen
+  have hd := IsRiemannianManifold.edist_le_pathELength
+    (hγ.contMDiffOn.of_le (by norm_num)) hab
+  rw [hlen, nonpos_iff_eq_zero, edist_eq_zero] at hd
+  exact hne hd
+
+end Velocity
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

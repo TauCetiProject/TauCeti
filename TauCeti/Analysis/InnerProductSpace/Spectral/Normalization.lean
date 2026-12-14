@@ -240,8 +240,7 @@ theorem negativeSpectralProjection_normalizingTransport_eq_self
     (hh : IsStrictlyPositive h♯) (hq : ∀ u v, q u v = q v u) (hq' : Function.Injective q)
     {u : E} (hu : q.negativeSpectralProjection h u = u) :
     q.negativeSpectralProjection h (q.normalizingTransport h u) = q.normalizingTransport h u := by
-  rw [← mul_apply_eq_comp, ← (commute_normalizingTransport_negativeSpectralProjection hh hq hq').eq,
-    mul_apply_eq_comp, hu]
+  rw [← (commute_normalizingTransport_negativeSpectralProjection hh hq hq').apply_apply, hu]
 
 /-- The normalizing transport maps the kernel of the negative spectral projection into itself. -/
 theorem negativeSpectralProjection_normalizingTransport_eq_zero
@@ -341,8 +340,8 @@ theorem apply_normalizingTransport_left_eq_right (hh : IsStrictlyPositive h♯) 
   rw [normalizingTransport_apply_metricChangeTransport hh,
     normalizingTransport_apply_metricChangeTransport hh, ← bilinearComp_apply q T T,
     ← bilinearComp_apply q T T, ← continuousLinearMapOfBilin_apply (𝕜 := ℝ),
-    ← continuousLinearMapOfBilin_apply (𝕜 := ℝ), ← mul_apply_eq_comp,
-    ← (Commute.rpow_left ((Commute.refl A).mul_left (Commute.refl A)) _).eq, mul_apply_eq_comp]
+    ← continuousLinearMapOfBilin_apply (𝕜 := ℝ),
+    ← (Commute.rpow_left ((Commute.refl A).mul_left (Commute.refl A)) _).apply_apply]
   exact isSelfAdjoint_iff_isSymmetric.mp (CFC.rpow_nonneg (a := _ * _) (y := _)).isSelfAdjoint _ y
 
 /-! ### Characterization and naturality -/
@@ -388,7 +387,7 @@ theorem eq_normalizingTransport_iff (hh : IsStrictlyPositive h♯) (hq : ∀ u v
     have hL : ⟪A (S' (S' x)), y⟫_ℝ = q (S (T x)) (S (T y)) := by
       rw [hA, hTS', hqS, ← hTS', hTS', hTS']
     have hR : ⟪A (B (B x)), y⟫_ℝ = q (S (T x)) (S (T y)) := by
-      rw [← mul_apply_eq_comp A B, ← hBA.eq, mul_apply_eq_comp, ← coe_coe B, hB, coe_coe, hA,
+      rw [← hBA.apply_apply, ← coe_coe B, hB, coe_coe, hA,
         hTB, hTB, hnorm, apply_normalizingTransport_normalizingTransport hh hq hq']
     simp only [mul_apply_eq_comp, hL, hR]
   -- `S'` has nonnegative quadratic form, so it is the positive square root `B` of `B * B`.

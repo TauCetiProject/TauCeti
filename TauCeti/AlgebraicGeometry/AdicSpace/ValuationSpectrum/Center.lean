@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
-import TauCeti.RingTheory.Valuation.Composite
+import TauCeti.RingTheory.Valuation.Composite.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!

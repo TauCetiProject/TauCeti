@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -17,6 +18,9 @@ For a finite free module with linearization `L : σ*M ≅ M`, use a basis of `M`
 scalar extension as a basis of `σ*M`. The system matrix `A` represents `L⁻¹`, so that
 the Frobenius acts on column vectors by `v ↦ A⁻¹ σ(v)`. A rectangular matrix `H`
 represents a horizontal map to a system `A′` precisely when `σ(H) A = A′ H`.
+The system matrix is determined by the Frobenius of the basis vectors, and changing the basis by
+the change-of-basis matrix `G` replaces `A` by `σ(G) A G⁻¹`, with the determinant rule
+`det A′ * det G = σ (det G) * det A`.
 
 We follow the matrix convention of J. Sauloy, *Galois theory of fuchsian q-difference
 equations*, §1.1.2. The coordinate computations use `Module.Basis.baseChange` and
@@ -79,6 +83,29 @@ theorem repr_frobenius (x : M.carrier) :
     exact (b.baseChange_repr_tmul R 1 x i).trans (mul_one _)
   rw [coe_systemMatrix_inv, ← hc, frobenius_apply]
   exact (LinearMap.toMatrix_mulVec_repr bσ b M.linearization.hom.hom t).symm
+
+/-- The Frobenius of a basis vector is the corresponding column of the inverse system matrix. -/
+theorem frobenius_basis (i : ι) :
+    M.frobenius (b i) = ∑ j, ((M.systemMatrix b)⁻¹).val j i • b j := by
+  have hσ : σ ∘ (b.repr (b i) : ι → R) = Pi.single i 1 := by
+    funext j
+    by_cases h : j = i <;> simp [b.repr_self, h]
+  have hcoord : (b.repr (M.frobenius (b i)) : ι → R) = fun j ↦ ((M.systemMatrix b)⁻¹).val j i := by
+    rw [repr_frobenius, hσ, Matrix.mulVec_single_one]
+    ext j
+    exact Matrix.transpose_apply _ _ _
+  rw [← b.equivFun_symm_apply, ← hcoord, ← b.equivFun_apply, LinearEquiv.symm_apply_apply]
+
+/-- The system matrix in a basis is characterized by the Frobenius of the basis vectors: it is
+`A` exactly when the Frobenius of each basis vector is the corresponding column of `A⁻¹`. -/
+theorem systemMatrix_eq_iff (A : GL ι R) :
+    M.systemMatrix b = A ↔ ∀ i, M.frobenius (b i) = ∑ j, (A⁻¹).val j i • b j := by
+  refine ⟨fun h ↦ h ▸ M.frobenius_basis b, fun h ↦ ?_⟩
+  rw [← _root_.inv_inj]
+  ext j i
+  have hi := (M.frobenius_basis b i).symm.trans (h i)
+  rw [← b.equivFun_symm_apply, ← b.equivFun_symm_apply] at hi
+  exact congrFun (b.equivFun.symm.injective hi) j
 
 section OfSystemMatrix
 
@@ -161,6 +188,26 @@ theorem map_comp_linearization_hom_iff_toMatrix (f : M.carrier ⟶ N.carrier) :
       rw [← ModuleCat.hom_injective.eq_iff, ← (LinearMap.toMatrix b cσ).injective.eq_iff]
       simp only [ModuleCat.hom_comp, LinearMap.toMatrix_comp b bσ cσ,
         LinearMap.toMatrix_comp b c cσ, hmap, coe_systemMatrix, bσ, cσ]
+
+/-- Changing the basis from `b` to `b'` gauges the system matrix by the change-of-basis matrix
+`G = b'.toMatrix b`: the new system matrix is `σ(G) A G⁻¹`. -/
+theorem basis_toMatrix_map_mul_systemMatrix_mul_basis_toMatrix {ι' : Type*} [Fintype ι']
+    [DecidableEq ι'] (b' : Basis ι' R M.carrier) :
+    (b'.toMatrix b).map σ * (M.systemMatrix b : Matrix ι ι R) * b.toMatrix b' =
+      M.systemMatrix b' := by
+  have h := (map_comp_linearization_hom_iff_toMatrix b b' (𝟙 M.carrier)).mp (by simp)
+  rw [ModuleCat.hom_id, LinearMap.toMatrix_id_eq_basis_toMatrix] at h
+  rw [h, Matrix.mul_assoc, b'.toMatrix_mul_toMatrix_flip b, Matrix.mul_one]
+
+/-- The determinant rule for a change of basis `G = b'.toMatrix b` over the same index type:
+`det A' * det G = σ (det G) * det A`. -/
+theorem det_systemMatrix_mul_det_basis_toMatrix (b' : Basis ι R M.carrier) :
+    (M.systemMatrix b' : Matrix ι ι R).det * (b'.toMatrix b).det =
+      σ (b'.toMatrix b).det * (M.systemMatrix b : Matrix ι ι R).det := by
+  have h := congrArg det (basis_toMatrix_map_mul_systemMatrix_mul_basis_toMatrix b b')
+  have hG := congrArg det (b.toMatrix_mul_toMatrix_flip b')
+  simp only [det_mul, det_one, ← RingHom.mapMatrix_apply, ← RingHom.map_det] at h hG
+  rw [← h, mul_assoc, hG, mul_one]
 
 /-- Coordinates identify all horizontal morphisms with rectangular matrices satisfying
 the horizontal equation. The source and target bases can have different cardinalities. -/

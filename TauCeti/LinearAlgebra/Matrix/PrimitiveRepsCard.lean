@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Xiangmiao Yin. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -15,7 +15,10 @@ import TauCeti.Data.Nat.Totient
 Over a factor pair `a * d = |n|`, primitivity requires the upper-right entry modulo `d` to be
 coprime to `gcd a d`. The gcd–totient divisor formula for Dedekind's ψ counts these residues.
 
-The divisor-sum argument is adapted from `SmwYin/XYin`, `Cox/CoxMatrices/Cardinality.lean`.
+## Provenance
+
+The divisor-sum argument adapts Xiangmiao Yin’s
+[count of Cox representatives](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/CoxMatrices/Cardinality.lean#L1-L257).
 -/
 
 public section
@@ -53,5 +56,22 @@ theorem card_primitiveReps (n : ℤ) :
   rw [Finset.sum_coe_sort n.natAbs.divisorsAntidiagonal
     (fun p ↦ p.2 / p.1.gcd p.2 * (p.1.gcd p.2).totient),
     Nat.sum_divisorsAntidiagonal' (fun a d ↦ d / a.gcd d * (a.gcd d).totient)]
+
+/-- A positive determinant greater than one has at least two primitive representatives. -/
+theorem one_lt_card_primitiveReps {n : ℕ} (hn : 1 < n) :
+    1 < (primitiveReps (n : ℤ)).card := by
+  let A : FixedDetMatrix (Fin 2) ℤ (n : ℤ) := FixedDetMatrix.diagonal 1 n (one_mul _)
+  let B : FixedDetMatrix (Fin 2) ℤ (n : ℤ) := FixedDetMatrix.diagonal n 1 (mul_one _)
+  have hpos : 0 < (n : ℤ) := by omega
+  refine Finset.one_lt_card.mpr ⟨A, mem_primitiveReps.mpr ⟨?_, ?_⟩,
+    B, mem_primitiveReps.mpr ⟨?_, ?_⟩, ?_⟩
+  · exact ⟨by simp [A], by simp [A], by simp [A], by simpa [A] using hpos⟩
+  · exact TauCeti.isPrimitive_def.mpr ⟨(entryAddMonoidHom ℤ 0 0).toIntLinearMap, by simp [A]⟩
+  · exact ⟨by simp [B], by simpa [B] using hpos, by simp [B], by simp [B]⟩
+  · exact TauCeti.isPrimitive_def.mpr ⟨(entryAddMonoidHom ℤ 1 1).toIntLinearMap, by simp [B]⟩
+  · intro h
+    have he := congrArg (fun M : FixedDetMatrix (Fin 2) ℤ (n : ℤ) ↦ M.val 0 0) h
+    simp [A, B] at he
+    omega
 
 end FixedDetMatrices

@@ -112,6 +112,20 @@ theorem minimum_nonneg : 0 ≤ A.minimum :=
 theorem minimum_le_eval {x : Fin n → ℤ} (hx : x ≠ 0) : A.minimum ≤ A.eval (intCast x) :=
   csInf_le ⟨0, by rintro _ ⟨y, -, rfl⟩; exact A.eval_nonneg _⟩ ⟨x, hx, rfl⟩
 
+/-- Every nonzero point of the lattice `ℤⁿ ⊆ FormSpace A` has squared length at least `min A`. -/
+theorem minimum_le_norm_sq {x : FormSpace A} (hx : x ∈ stdLattice A) (hx0 : x ≠ 0) :
+    A.minimum ≤ ‖x‖ ^ 2 := by
+  obtain ⟨v, hv⟩ := (mem_stdLattice_iff A).1 hx
+  rw [FormSpace.norm_sq_eq_eval, hv]
+  refine A.minimum_le_eval fun hv0 ↦ hx0 ?_
+  rw [hv0, intCast_zero] at hv
+  exact (FormSpace.toCoords A).map_eq_zero_iff.1 hv
+
+/-- Every nonzero point of the lattice `ℤⁿ ⊆ FormSpace A` has length at least `√(min A)`. -/
+theorem sqrt_minimum_le_norm {x : FormSpace A} (hx : x ∈ stdLattice A) (hx0 : x ≠ 0) :
+    √A.minimum ≤ ‖x‖ :=
+  (Real.sqrt_le_sqrt (A.minimum_le_norm_sq hx hx0)).trans_eq (Real.sqrt_sq (norm_nonneg x))
+
 /-- In positive rank the minimum is the value of the form at some nonzero integer vector. -/
 theorem exists_eval_eq_minimum [NeZero n] :
     ∃ x : Fin n → ℤ, x ≠ 0 ∧ A.eval (intCast x) = A.minimum := by

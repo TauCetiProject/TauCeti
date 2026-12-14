@@ -19,8 +19,9 @@ import TauCeti.RingTheory.Huber.LocalizationTopology.FiniteType
 
 This module bundles a complete Hausdorff sheafy affinoid open immersion `Spa(A, A⁺) ⟶ X` as
 `TauCeti.PreAdicSpace.CompleteAffinoidOpen X` and develops the chart API shared across local
-morphism properties: `space`, `pairComap`, `pairComap_comp_hom_injective`,
-`existsUnique_pairHom_of_range_subset`, `ofRestrictIso`, `ofDiscrete`, `ringEquivOfIso`,
+morphism properties: `space`, `isSheafyForEveryPresentation`, `pairComap`,
+`pairComap_comp_hom_injective`, `existsUnique_pairHom_of_range_subset`, `ofRestrictIso`,
+`ofDiscrete`, `ringEquivOfIso`,
 `ofRationalLocalization`, `rationalLocalization`, `exists_ofRationalLocalization_lift`,
 `exists_rationalLocalization_lift_sq`, and discrete rational-chart descent
 `ringHom_prop_of_forall_rational_chart_discrete`.
@@ -85,6 +86,12 @@ noncomputable abbrev space {X : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) :
     PreAdicSpace.{u} :=
   presentationLimitPreAdicSpace C.pairOfDefinition C.pair.plus
     C.pair.isRingOfIntegralElements.isPowerBounded_of_mem C.le_plus
+
+/-- The Huber pair of a complete affinoid open is sheafy for every presentation. -/
+theorem isSheafyForEveryPresentation {X : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) :
+    IsSheafyForEveryPresentation C.pair.plus :=
+  (isSheafyForEveryPresentation_iff_isRingOfIntegralElements_and_isSheaf C.pairOfDefinition).mpr
+    ⟨C.pair.isRingOfIntegralElements, C.isSheaf⟩
 
 /-- Morphism `CX.space ⟶ CY.space` induced contravariantly by a Huber-pair morphism
 `CY.pair → CX.pair`. -/

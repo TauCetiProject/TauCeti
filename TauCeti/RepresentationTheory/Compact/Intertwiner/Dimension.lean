@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Compact.Character.Basic
 public import TauCeti.RepresentationTheory.Compact.Invariants
+import TauCeti.RepresentationTheory.Continuous.LinHom
 
 /-!
 # The character integral counts the intertwiners

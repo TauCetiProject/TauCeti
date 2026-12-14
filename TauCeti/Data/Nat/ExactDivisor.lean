@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.Data.Nat.Factorization.Basic
+public import Mathlib.NumberTheory.Divisors
 import Mathlib.Data.Nat.Factorization.PrimePow
 
 /-!
@@ -42,6 +43,8 @@ vertical line `‖`; it is scoped, so it never competes with the `∥` of `Affin
 ## Main results
 
 * `TauCeti.Nat.isExactDivisor_iff`: the predicate unfolded to its two conditions.
+* `TauCeti.Nat.divisors_filter_isExactDivisor_prime_pow`: the exact divisors of `p ^ a` for prime
+  `p` are `1` and `p ^ a`.
 * `TauCeti.Nat.IsExactDivisor.div`: for `N ≠ 0` the complementary divisor `N / Q` is exact too.
 * `TauCeti.Nat.IsExactDivisor.ne_zero`: an exact divisor is nonzero. There is no exact divisor
   `0`, because `Nat.Coprime 0 0` is false.
@@ -111,6 +114,10 @@ theorem IsExactDivisor.pos (h : IsExactDivisor Q N) : 0 < Q :=
 @[simp]
 theorem isExactDivisor_iff : IsExactDivisor Q N ↔ Q ∣ N ∧ Nat.Coprime Q (N / Q) :=
   ⟨fun h ↦ ⟨h.dvd, h.coprime⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+
+/-- Exact divisibility is decidable by testing divisibility and coprimality. -/
+instance : Decidable (IsExactDivisor Q N) :=
+  decidable_of_iff _ isExactDivisor_iff.symm
 
 /-- **The complementary divisor is exact.** For `N ≠ 0`, `N / Q` is again an exact divisor of `N`,
 whose own complement is `Q` again (`Nat.div_div_self`). At `N = 0` this fails: `1` is an exact
@@ -316,6 +323,26 @@ them (`TauCeti.Nat.IsExactDivisor.prodPrimePow_primeFactors`). -/
 theorem isExactDivisor_primePow {p : ℕ} : IsExactDivisor (p ^ N.factorization p) N := by
   have := isExactDivisor_prodPrimePow (N := N) (s := {p})
   rwa [prodPrimePow, Finset.prod_singleton] at this
+
+/-- For a prime `p`, the exact divisors of `p ^ a` are `1` and `p ^ a`.
+These coincide if `a = 0`. -/
+theorem divisors_filter_isExactDivisor_prime_pow {p : ℕ} (hp : p.Prime) (a : ℕ) :
+    (p ^ a).divisors.filter (IsExactDivisor · (p ^ a)) = {p ^ a, 1} := by
+  have hpow : p ^ a ≠ 0 := pow_ne_zero _ hp.ne_zero
+  ext d
+  simp only [Finset.mem_filter, Nat.mem_divisors, Finset.mem_insert, Finset.mem_singleton]
+  constructor
+  · rintro ⟨_, hexact⟩
+    obtain ⟨b, _, rfl⟩ := (Nat.dvd_prime_pow hp).mp hexact.dvd
+    have hb : b = 0 ∨ b = a := by
+      simpa only [Nat.factorization_pow_self hp] using
+        ((isExactDivisor_iff_factorization hpow).mp hexact).2 p
+    rcases hb with rfl | rfl
+    · exact .inr (pow_zero p)
+    · exact .inl rfl
+  · rintro (rfl | rfl)
+    · exact ⟨⟨dvd_rfl, hpow⟩, isExactDivisor_self hpow⟩
+    · exact ⟨⟨one_dvd _, hpow⟩, isExactDivisor_one⟩
 
 /-- **A number that is not a prime power splits along an exact divisor**: an `N > 1` that is
 not a prime power has an exact divisor `Q` with `1 < Q` and `1 < N / Q`, namely the largest

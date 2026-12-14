@@ -131,6 +131,29 @@ lemma d_B (M : MixedComplex C) (i : ℤ) :
     M.complex.d i (i - 1) ≫ M.B (i - 1) i = -(M.B i (i + 1) ≫ M.complex.d (i + 1) i) :=
   eq_neg_of_add_eq_zero_left (M.d_B_add_B_d i)
 
+/-- `b B + B b = 0` with the indices given by equations: for `j = i - 1`, `j' = i + 1` and
+`k = i`, the composite `b ≫ B` from `M_i` to `M_k` through `M_j` is minus `B ≫ b` through
+`M_{j'}`. -/
+lemma d_B_add_B_d_of_eq (M : MixedComplex C) {i j j' k : ℤ} (hj : j = i - 1)
+    (hj' : j' = i + 1) (hk : k = i) :
+    M.complex.d i j ≫ M.B j k + M.B i j' ≫ M.complex.d j' k = 0 := by
+  subst hj hj' hk
+  exact M.d_B_add_B_d _
+
+/-- Transporting along an equality of indices commutes with `B`, on the source. -/
+@[reassoc (attr := simp)]
+lemma XIsoOfEq_hom_comp_B (M : MixedComplex C) {i j : ℤ} (h : i = j) (k : ℤ) :
+    (M.complex.XIsoOfEq h).hom ≫ M.B j k = M.B i k := by
+  subst h
+  simp
+
+/-- Transporting along an equality of indices commutes with `B`, on the target. -/
+@[reassoc (attr := simp)]
+lemma B_comp_XIsoOfEq_hom (M : MixedComplex C) (i : ℤ) {j k : ℤ} (h : j = k) :
+    M.B i j ≫ (M.complex.XIsoOfEq h).hom = M.B i k := by
+  subst h
+  simp
+
 section QuasiIso
 
 variable (C) [CategoryWithHomology C]

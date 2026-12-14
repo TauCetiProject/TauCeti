@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
-import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.W1p.Exponent
 
 /-!
@@ -24,24 +23,13 @@ hence also in `W^{1,p}(U)`, and limits in measure are unique. A bounded Lipschit
 model space `ℝ × E` (`Set.IsLipschitzDomainWith`) is such a `U`
 (`Set.IsLipschitzDomainWith.isLipschitzDomain`).
 
-Since `W^{1,p}_0(U)` is the kernel of the trace, zero boundary values pass from the smaller exponent
-to the larger one (`TauCeti.W1p.mem_w1p0Submodule_of_value_ae_eq`): if the value of
-`u ∈ W^{1,q}(U)` is that of some `v ∈ W^{1,p}_0(U)`, then `u ∈ W^{1,q}_0(U)`. This is the form in
-which boundary conditions survive the gain of integrability in regularity theory. The other
-direction, from `W^{1,q}_0(U)` to `W^{1,p}_0(U)`, holds on every open set of finite measure
-(`TauCeti.W1p.ofExponentLE_mem_w1p0Submodule`).
-
-On a bounded Lipschitz domain the gain of integrability itself is automatic: a function
-`v ∈ W^{1,p}_0(U)` whose weak gradient lies in `L^q(U)`, `q < ∞`, is an element of `W^{1,q}_0(U)`
-(`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_isLipschitzDomain`), since the
-Sobolev embedding puts its value in `L^q(U)`
-(`TauCeti.W1p.memLp_value_of_memLp_gradient_of_isLipschitzDomain`). This is the form in which a
-weak solution in `H¹₀(U)` whose gradient has been shown to lie in `L^q(U)` becomes a solution in
-`W^{1,q}_0(U)`, and it identifies the test functions `v ∈ H¹₀(U)` with `∇v ∈ L^q(U)` of duality
-arguments for elliptic equations with `W^{1,q}_0(U)`. The boundary regularity is needed: on the
-punctured disc `U = B(0, 1) ∖ {0}` of `ℝ²`, a smooth function compactly supported in `B(0, 1)` with
-value `1` at `0` lies in `W^{1,2}_0(U)`, since a point has zero capacity, but not in
-`W^{1,q}_0(U)` for `q > 2`, whose elements are continuous and vanish at `0`.
+Zero boundary values do not depend on the exponent either: on every bounded open set whose
+complement has density at least `θ > 0` at its points up to a scale `r₀ > 0`, bounded Lipschitz
+domains among them, an element of `W^{1,q}(U)` with the value of an element of `W^{1,p}_0(U)` lies
+in `W^{1,q}_0(U)`, and a function `v ∈ W^{1,p}_0(U)` whose weak gradient lies in `L^q(U)`,
+`q < ∞`, is an element of `W^{1,q}_0(U)`
+(`TauCeti.W1p.mem_w1p0Submodule_of_value_ae_eq_of_measureReal_ball_diff` and
+`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`).
 
 ## References
 
@@ -118,50 +106,6 @@ theorem W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq (hp : p ≠ �
   · exact frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq_of_le hp hq hpq hU hb huv
   · exact (frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq_of_le hq hp hqp hU hb
       huv.symm).symm
-
-/-- **Zero boundary values do not depend on the exponent**, on a bounded Lipschitz domain `U` of a
-nontrivial finite-dimensional real inner product space, for every additive Haar measure. Let
-`1 ≤ p` and `1 ≤ q < ∞`. If `u ∈ W^{1,q}(U)` has almost everywhere the value of some
-`v ∈ W^{1,p}_0(U)`, then `u ∈ W^{1,q}_0(U)`. For `q ≤ p` this holds on every open set of finite
-measure (`TauCeti.W1p.ofExponentLE_mem_w1p0Submodule`); for `p < q` it is the gain of
-integrability of zero boundary values, through the trace. -/
-theorem W1p.mem_w1p0Submodule_of_value_ae_eq (hq : q ≠ ∞)
-    (hU : (U : Set F).IsLipschitzDomain E') (hb : Bornology.IsBounded (U : Set F))
-    {u : W1p mu U q} {v : W1p mu U p} (hv : v ∈ w1p0Submodule mu U p)
-    (huv : W1p.value v =ᵐ[mu.restrict (U : Set F)] W1p.value u) :
-    u ∈ w1p0Submodule mu U q := by
-  have : IsFiniteMeasure (mu.restrict (U : Set F)) :=
-    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
-  rcases le_total p q with hpq | hqp
-  · have hp : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
-    rw [W1p.mem_w1p0Submodule_iff_frontierTraceOfIsLipschitzDomain_eq_zero hq hU hb]
-    rw [W1p.mem_w1p0Submodule_iff_frontierTraceOfIsLipschitzDomain_eq_zero hp hU hb] at hv
-    refine Lp.ext ((W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq hp hq hU hb
-      huv).symm.trans ?_)
-    rw [hv]
-    exact (Lp.coeFn_zero _ _ _).trans (Lp.coeFn_zero _ _ _).symm
-  · -- Lowering the exponent of `v` gives `u` itself.
-    have hvu : W1p.ofExponentLE hqp v = u := W1p.ext_value <| Lp.ext <| by
-      rw [W1p.coeFn_value_ofExponentLE]
-      exact huv
-    exact hvu ▸ W1p.ofExponentLE_mem_w1p0Submodule hqp hv
-
-
-/-- **A function of `W^{1,p}_0` with an `L^q` gradient lies in `W^{1,q}_0`.** Let `U` be a bounded
-Lipschitz domain of a nontrivial finite-dimensional real inner product space, with an additive Haar
-measure, and let `1 ≤ p` and `1 ≤ q < ∞`. If `v ∈ W^{1,p}_0(U)` has its weak gradient in
-`L^q(U)`, then `v` is an element `u` of `W^{1,q}_0(U)`: `u` has the value and the weak gradient of
-`v`. -/
-theorem W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_isLipschitzDomain (hq : q ≠ ∞)
-    (hU : (U : Set F).IsLipschitzDomain E') (hb : Bornology.IsBounded (U : Set F))
-    {v : W1p mu U p} (hv : v ∈ w1p0Submodule mu U p)
-    (hvq : MemLp (W1p.gradient v) q (mu.restrict (U : Set F))) :
-    ∃ u : W1p mu U q, u ∈ w1p0Submodule mu U q ∧
-      W1p.value u =ᵐ[mu.restrict (U : Set F)] W1p.value v ∧
-      W1p.gradient u =ᵐ[mu.restrict (U : Set F)] W1p.gradient v := by
-  obtain ⟨u, hu1, hu2⟩ := W1p.exists_value_gradient_ae_eq_of_memLp v
-    (W1p.memLp_value_of_memLp_gradient_of_isLipschitzDomain hq hU hb hvq) hvq
-  exact ⟨u, W1p.mem_w1p0Submodule_of_value_ae_eq hq hU hb hv hu1.symm, hu1, hu2⟩
 
 end Intrinsic
 

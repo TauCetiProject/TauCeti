@@ -84,13 +84,16 @@ coefficient rings here may have nilpotents.
   `PowerSeries.evalAt_mul_of_summable_norm`: in a complete normed algebra, evaluation preserves
   addition, finite sums and multiplication on series whose terms at the point are absolutely
   summable.
+* `PowerSeries.coeff_mul_smul_pow` and `PowerSeries.summable_norm_coeff_mul_smul_pow`: the terms
+  of `f * g` at a point are the Cauchy products of the terms of `f` and `g`, so they are absolutely
+  summable when those of `f` and `g` are.
 * `PowerSeries.IsRestricted.summable_smul_pow`, `PowerSeries.IsRestricted.hasSum_evalAt`,
   `PowerSeries.IsRestricted.evalAt_add` and `PowerSeries.IsRestricted.evalAt_mul`: a series
   restricted at `c` converges at every `b` with `‖b‖ ≤ c` in a complete ultrametric algebra,
   additively and multiplicatively in the series; `PowerSeries.IsRestricted.evalAt_smul` and
   `PowerSeries.IsRestricted.evalAt_sum` record the compatibility with scalars and finite sums.
 * `PowerSeries.IsRestricted.evalAtHom`: evaluation at such `b` as a ring homomorphism on the
-  restricted series.
+  restricted series, so that `PowerSeries.IsRestricted.evalAt_pow` evaluates powers.
 * `PowerSeries.evalAt_eq_zero_iff_of_isUnit_X_pow_mul_finprod_eq`: zeros in the closed disc of a
   series factored as `u * (X ^ a * ∏ᶠ m, g m)` with `u` a restricted unit.
 * `PowerSeries.evalScalar_monomial`, `PowerSeries.evalScalar_at_zero`,
@@ -519,6 +522,24 @@ theorem hasSum_evalAt_of_summable_norm {R A : Type*} [CommSemiring R] [Seminorme
   rw [evalAt_def]
   exact hf.of_norm.hasSum
 
+/-- The term of index `n` of `f * g` at `b` is the Cauchy product term
+`∑_{i + j = n} (aᵢ • bⁱ) * (cⱼ • bʲ)` of the terms of `f = ∑ aₙ Xⁿ` and `g = ∑ cₙ Xⁿ` at `b`. -/
+theorem coeff_mul_smul_pow {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (f g : R⟦X⟧) (b : A) (n : ℕ) :
+    coeff n (f * g) • b ^ n =
+      ∑ p ∈ Finset.antidiagonal n, (coeff p.1 f • b ^ p.1) * (coeff p.2 g • b ^ p.2) := by
+  rw [coeff_mul, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  rw [← Finset.mem_antidiagonal.mp hp, pow_add, smul_mul_smul_comm]
+
+/-- If the terms of `f` and `g` at `b` are absolutely summable, then so are the terms of `f * g`
+at `b`. -/
+theorem summable_norm_coeff_mul_smul_pow {R A : Type*} [CommSemiring R] [NormedRing A]
+    [Algebra R A] {f g : R⟦X⟧} {b : A} (hf : Summable fun n ↦ ‖coeff n f • b ^ n‖)
+    (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖) :
+    Summable fun n ↦ ‖coeff n (f * g) • b ^ n‖ := by
+  simpa only [coeff_mul_smul_pow] using summable_norm_sum_mul_antidiagonal_of_summable_norm hf hg
+
 variable {R A : Type*} [CommSemiring R] [NormedRing A] [Algebra R A] [CompleteSpace A]
   {f g : R⟦X⟧} {b : A}
 
@@ -541,10 +562,7 @@ theorem evalAt_mul_of_summable_norm (hf : Summable fun n ↦ ‖coeff n f • b 
     (f * g).evalAt b = f.evalAt b * g.evalAt b := by
   rw [evalAt_def, evalAt_def, evalAt_def,
     tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm hf hg]
-  refine tsum_congr fun n ↦ ?_
-  rw [coeff_mul, Finset.sum_smul]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  rw [← Finset.mem_antidiagonal.mp hp, pow_add, smul_mul_smul_comm]
+  exact tsum_congr (coeff_mul_smul_pow f g b)
 
 end Summable
 
@@ -646,6 +664,12 @@ noncomputable def IsRestricted.evalAtHom (hb : ‖b‖ ≤ c) :
 theorem IsRestricted.evalAtHom_apply (hb : ‖b‖ ≤ c) (f : IsRestricted.subring (R := R) c) :
     IsRestricted.evalAtHom R hb f = (f : R⟦X⟧).evalAt b :=
   (rfl)
+
+/-- Evaluation at a point of norm at most `c` commutes with powers of a series restricted at `c`. -/
+theorem IsRestricted.evalAt_pow (hf : f.IsRestricted c) (n : ℕ) (hb : ‖b‖ ≤ c) :
+    (f ^ n).evalAt b = f.evalAt b ^ n := by
+  simpa only [IsRestricted.evalAtHom_apply, SubmonoidClass.coe_pow] using
+    map_pow (IsRestricted.evalAtHom R hb) ⟨f, hf⟩ n
 
 end Restricted
 

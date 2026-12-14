@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.PeriodRing.Bilinear
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Twist
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -23,8 +22,6 @@ properties of `ρ.periodLinearExt B E hbij` applied to `ρ.periodInvariantsEnd B
   `u : Bˣ` with `φ (u⁻¹ : Bˣ) = c * (u⁻¹ : Bˣ)`, the `B`-linear extension scales by `c`.
 * `Representation.commute_baseChange_periodLinearExt`: the base change of a `G`-equivariant
   endomorphism commuting with `f` commutes with the `B`-linear extension of `φ ⊗ f`.
-* `LinearMap.liftBaseChange_comp_periodLinearExt`: the `B`-bilinear scalar extension of a
-  `G`-equivariant bilinear map intertwining `f₁, f₂, f₃` intertwines their `B`-linear extensions.
 
 ## References
 
@@ -33,8 +30,7 @@ properties of `ρ.periodLinearExt B E hbij` applied to `ρ.periodInvariantsEnd B
 * Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
   `src/Lib/PadicHodge/Crystalline/Regularity.lean` (`New.Period.linearFrob_mul`,
-  `New.Period.commute_coeffEnd_linearFrob`, `New.Period.linearFrob_twist_cyclotomicGp`,
-  `New.Period.linearFrob_baseChangePairing`).
+  `New.Period.commute_coeffEnd_linearFrob`, `New.Period.linearFrob_twist_cyclotomicGp`).
 -/
 
 public section
@@ -128,56 +124,8 @@ theorem commute_baseChange_periodLinearExt (ρ : Representation F G V)
     Commute (g.toLinearMap.baseChange B)
       (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) := by
   rw [Commute, SemiconjBy, Module.End.mul_eq_comp, Module.End.mul_eq_comp]
-  refine ρ.comp_periodLinearExt_eq hbij hbij
-    (fun x ↦ periodInvariants.coe_map g x ▸ (periodInvariants.map B E g x).property) fun x ↦ ?_
-  simp only [periodInvariantsEnd_apply_coe]
-  rw [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_map, LinearMap.map_lTensor,
-    ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, hcomm.eq]
+  exact ρ.baseChange_comp_periodLinearExt g hbij hbij φ f f
+    (fun v ↦ LinearMap.congr_fun hcomm.eq v) hφE hmem hmem
 
 end Representation
 
-namespace LinearMap
-
-open Representation
-
-/-- The `B`-bilinear scalar extension of a `G`-equivariant `F`-bilinear map `Φ` intertwining
-`f₁, f₂, f₃` intertwines the `B`-linear extensions of `φ ⊗ f₁`, `φ ⊗ f₂`, and `φ ⊗ f₃`. -/
-theorem liftBaseChange_comp_periodLinearExt {V₁ V₂ V₃ : Type*}
-    [AddCommGroup V₁] [Module F V₁] [AddCommGroup V₂] [Module F V₂]
-    [AddCommGroup V₃] [Module F V₃]
-    {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂} {ρ₃ : Representation F G V₃}
-    (Φ : V₁ →ₗ[F] V₂ →ₗ[F] V₃) (hΦ : ∀ g v₁ v₂, Φ (ρ₁ g v₁) (ρ₂ g v₂) = ρ₃ g (Φ v₁ v₂))
-    (hbij₁ : Function.Bijective (ρ₁.periodComparison B E))
-    (hbij₂ : Function.Bijective (ρ₂.periodComparison B E))
-    (hbij₃ : Function.Bijective (ρ₃.periodComparison B E))
-    (φ : B →ₐ[F] B) (f₁ : Module.End F V₁) (f₂ : Module.End F V₂) (f₃ : Module.End F V₃)
-    (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B e)
-    (hf : ∀ v₁ v₂, Φ (f₁ v₁) (f₂ v₂) = f₃ (Φ v₁ v₂))
-    (hmem₁ : ∀ x ∈ ρ₁.periodInvariants B E,
-      TensorProduct.map φ.toLinearMap f₁ x ∈ ρ₁.periodInvariants B E)
-    (hmem₂ : ∀ x ∈ ρ₂.periodInvariants B E,
-      TensorProduct.map φ.toLinearMap f₂ x ∈ ρ₂.periodInvariants B E)
-    (hmem₃ : ∀ x ∈ ρ₃.periodInvariants B E,
-      TensorProduct.map φ.toLinearMap f₃ x ∈ ρ₃.periodInvariants B E) :
-    ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B).compl₁₂
-        (ρ₁.periodLinearExt B E hbij₁ (ρ₁.periodInvariantsEnd B E φ f₁ hφE hmem₁))
-        (ρ₂.periodLinearExt B E hbij₂ (ρ₂.periodInvariantsEnd B E φ f₂ hφE hmem₂)) =
-      ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B).compr₂
-        (ρ₃.periodLinearExt B E hbij₃ (ρ₃.periodInvariantsEnd B E φ f₃ hφE hmem₃)) := by
-  refine ρ₁.ext_of_periodComparison_surjective hbij₁.surjective fun x₁ ↦ ?_
-  refine ρ₂.ext_of_periodComparison_surjective hbij₂.surjective fun x₂ ↦ ?_
-  simp only [LinearMap.compl₁₂_apply, LinearMap.compr₂_apply,
-    periodLinearExt_apply_coe, periodInvariantsEnd_apply_coe]
-  rw [← periodInvariants.coe_bilinearMap Φ hΦ x₁ x₂, periodLinearExt_apply_coe,
-    periodInvariantsEnd_apply_coe, periodInvariants.coe_bilinearMap]
-  induction (x₁ : B ⊗[F] V₁) using TensorProduct.inductionOn with
-  | add _ _ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | tmul b₁ v₁ =>
-    induction (x₂ : B ⊗[F] V₂) using TensorProduct.inductionOn with
-    | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
-    | tmul b₂ v₂ =>
-      simp only [TensorProduct.map_tmul, AlgHom.toLinearMap_apply, LinearMap.liftBaseChange_tmul,
-        LinearMap.comp_apply, LinearMap.baseChangeHom_apply, LinearMap.smul_apply,
-        LinearMap.baseChange_tmul, smul_tmul', smul_eq_mul, map_mul, hf]
-
-end LinearMap

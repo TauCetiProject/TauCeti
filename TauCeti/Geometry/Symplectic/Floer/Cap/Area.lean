@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Icc.CollaredSmoothTransition
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Loop
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PairOfPants
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
@@ -78,9 +79,11 @@ space.
   product of the raw caps of `u₁` and `u₂` in the H-space `Ω M x`, conjugated by
   `Path.collaredTransHom` (`TauCeti.Floer.IsSmoothBasedCap.homotopyClass_loopwiseTrans`), and
   whose integral is the sum of theirs
-  (`TauCeti.Floer.IsSmoothBasedHomotopy.rectangleIntegral_loopwiseTrans`). Hence gluing raw caps
-  `D₁`, `D₂` to the pair of pants with `TauCeti.Floer.RawCap.pantsGlue` adds the integral of `φ`
-  over `w` to the sum of their areas,
+  (`TauCeti.Floer.IsSmoothBasedHomotopy.rectangleIntegral_loopwiseTrans`). So raw caps placed side
+  by side along the reparametrization class add their areas
+  (`TauCeti.Floer.RawCap.area_pantsGlue_inv_collaredTransHom`), and gluing raw caps `D₁`, `D₂` to
+  the pair of pants with `TauCeti.Floer.RawCap.pantsGlue` adds the integral of `φ` over `w` to the
+  sum of their areas,
   `area (pantsGlue P D₁ D₂) = ∫ w^* φ + area D₁ + area D₂` (`TauCeti.Floer.RawCap.area_pantsGlue`).
   For a smooth based pair of pants, this is the form the area term `∫ w^* ω` takes in terms of
   the areas of caps of its three ends.
@@ -135,6 +138,8 @@ oriented from `γ` to its centre, as for `TauCeti.capArea`; the capped action
   of the reversed loop.
 * `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_comp_prodMap_neg`: the raw cap of the reflected cap
   is the reflected raw cap.
+* `TauCeti.Floer.RawCap.reflect_eq_vadd_homotopyClass`: the reflection of a raw cap, written
+  against the raw cap of a smooth based cap.
 * `TauCeti.Floer.RawCap.area_reflect`, `TauCeti.Floer.SphericalCapClass.area_reflect`: reflection
   negates the area.
 * `TauCeti.Floer.IsSmoothBasedHomotopy.rectangleTrans`,
@@ -148,14 +153,20 @@ oriented from `γ` to its centre, as for `TauCeti.capArea`; the capped action
   placed side by side form a smooth based homotopy between collared concatenations, whose class is
   the product of theirs in the H-space `Ω M x`, conjugated by `Path.collaredTransHom`;
   `TauCeti.Floer.IsSmoothBasedCap.loopwiseTrans` and
-  `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_loopwiseTrans` for caps.
+  `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_loopwiseTrans` for caps, and
+  `TauCeti.Floer.IsSmoothBasedCap.exists_collaredTrans`: the collared concatenation of two loops
+  with smooth based caps has one.
 * `TauCeti.Floer.IsSmoothBasedHomotopy.rectangleIntegral_loopwiseTrans`: the integral over smooth
   based homotopies placed side by side is the sum of their integrals.
+* `TauCeti.Floer.RawCap.area_pantsGlue_inv_collaredTransHom`: raw caps placed side by side add
+  their areas.
 * `TauCeti.Floer.RawCap.area_pantsGlue`: gluing raw caps to a smooth pair of pants adds its integral
   to the sum of their areas.
 * `TauCeti.Floer.SphericalCapClass.area_vadd`, `TauCeti.Floer.SphericalCapClass.area_sub_area`,
-  `TauCeti.Floer.SphericalCapClass.area_glue`, `TauCeti.Floer.SphericalCapClass.area_pantsGlue`:
-  the recapping and gluing laws of the area of cap classes.
+  `TauCeti.Floer.SphericalCapClass.area_glue`,
+  `TauCeti.Floer.SphericalCapClass.area_pantsGlue_inv_collaredTransHom`,
+  `TauCeti.Floer.SphericalCapClass.area_pantsGlue`: the recapping and gluing laws of the area of
+  cap classes.
 
 ## References
 
@@ -182,22 +193,6 @@ open scoped ContDiff
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {x : M} {γ : Ω M x}
-
-/-- The reparametrization of the unit interval under which the concatenation of the paths in the
-loop space of two smooth based homotopies becomes the path of their concatenation
-`TauCeti.rectangleTrans`: `Path.transReparam id id`, which is `s ↦ β (3 s) / 2` on `[0, 1/2]` and
-`s ↦ (1 + β (3 s - 2)) / 2` on `(1/2, 1]`, where `β = Real.smoothTransition`. -/
-private def concatReparamI : unitInterval → unitInterval :=
-  Path.transReparam id id
-
-private theorem continuous_concatReparamI : Continuous concatReparamI :=
-  Path.continuous_transReparam continuous_id continuous_id (fun _ h ↦ h) fun _ h ↦ h
-
-private theorem concatReparamI_zero : concatReparamI 0 = 0 :=
-  Path.transReparam_zero le_rfl
-
-private theorem concatReparamI_one : concatReparamI 1 = 1 :=
-  Path.transReparam_one le_rfl
 
 /-! ### Smooth based homotopies of loops -/
 
@@ -316,39 +311,29 @@ theorem toPath_comp_prodMap_neg_apply (hw : IsSmoothBasedHomotopy I γ₁ γ₂ 
     simp only [toPath_apply, Path.symm_apply, Function.comp_apply, Prod.map_apply, id_eq,
       hw.apply_neg, unitInterval.coe_symm_eq]
 
+/-- **Reversing the loop direction negates the integral.** Reversing the loop direction of a
+smooth based homotopy `w` changes the sign of the integral of a two-form over the unit square. -/
+theorem rectangleIntegral_comp_prodMap_neg (φ : RoughForm I M F 2)
+    (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w) :
+    rectangleIntegral φ (w ∘ Prod.map id Neg.neg) (0, 0) (1, 1) =
+      -rectangleIntegral φ w (0, 0) (1, 1) := by
+  -- By periodicity, `w (s, -t) = w (s, 1 - t)`.
+  have h : w ∘ Prod.map id Neg.neg = w ∘ Prod.map id (fun t ↦ 1 - t) :=
+    funext fun z ↦ hw.apply_neg z.1 z.2
+  rw [h, rectangleIntegral_comp_prodMap_id_one_sub φ (hw.contMDiff.mdifferentiable (by simp))]
+
 /-- The concatenation of the paths in the loop space of two smooth based homotopies `w` and `v`,
-reparametrized by `concatReparamI`, is the path of their concatenation `rectangleTrans w v`. -/
+reparametrized by `Path.transReparam id id`, is the path of their concatenation
+`rectangleTrans w v`. -/
 private theorem trans_reparam_apply (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w)
     (hv : IsSmoothBasedHomotopy I γ₂ γ₃ v) (s t : unitInterval) :
-    (hw.toPath.trans hv.toPath).reparam concatReparamI continuous_concatReparamI
-        concatReparamI_zero concatReparamI_one s t =
+    (hw.toPath.trans hv.toPath).reparam (Path.transReparam id id)
+        Path.continuous_transReparam_id_id (Path.transReparam_zero le_rfl)
+        (Path.transReparam_one le_rfl) s t =
       rectangleTrans w v ((s : ℝ), (t : ℝ)) := by
-  have h := hw.apply_one_eq_apply_zero hv
-  have hβ₀ := Real.smoothTransition.nonneg (3 * (s : ℝ) - 2)
-  have hβ₁ := Real.smoothTransition.le_one (3 * (s : ℝ))
-  rw [Path.coe_reparam, Function.comp_apply, Path.trans_apply]
-  rcases le_or_gt (s : ℝ) (1 / 2) with hs | hs
-  · -- First half: `w`.
-    have hc : (concatReparamI s : ℝ) ≤ 1 / 2 := by
-      rw [concatReparamI, Path.coe_transReparam_of_le hs, id]
-      linarith
-    rw [dite_eq_left hc, rectangleTrans_eq_left h (by simp only; linarith)]
-    simp only [toPath_apply, concatReparamI, Path.coe_transReparam_of_le hs, Function.comp_apply,
-      Prod.map_apply, id_eq]
-    congr 2
-    ring
-  · rw [rectangleTrans_eq_right h (by simp only; linarith)]
-    simp only [Function.comp_apply, Prod.map_apply, id_eq]
-    split_ifs with hc
-    · -- Second half, while the path rests at `γ₂`.
-      rw [concatReparamI, Path.coe_transReparam_of_lt hs, id] at hc
-      have hz : Real.smoothTransition (3 * (s : ℝ) - 2) = 0 := by linarith
-      simp only [toPath_apply, concatReparamI, Path.coe_transReparam_of_lt hs, id_eq, hz]
-      norm_num [h]
-    · -- Second half: `v`.
-      simp only [toPath_apply, concatReparamI, Path.coe_transReparam_of_lt hs, id_eq]
-      congr 2
-      ring
+  rw [Path.coe_reparam, Function.comp_apply, Path.trans_apply,
+    rectangleTrans_apply_eq_ite (hw.apply_one_eq_apply_zero hv)]
+  split_ifs <;> simp [toPath_apply]
 
 /-- **Gluing smooth based homotopies.** The concatenation `rectangleTrans w v` of a smooth based
 homotopy `w` from `γ₁` to `γ₂` and a smooth based homotopy `v` from `γ₂` to `γ₃` is a smooth based
@@ -379,13 +364,15 @@ theorem homotopyClass_rectangleTrans (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w
     ← Path.Homotopic.Quotient.mk_trans]
   -- The path of the glued homotopy reparametrizes the concatenation of the two paths.
   have hrep : (hw.rectangleTrans hv).toPath =
-      (hw.toPath.trans hv.toPath).reparam concatReparamI continuous_concatReparamI
-        concatReparamI_zero concatReparamI_one :=
+      (hw.toPath.trans hv.toPath).reparam (Path.transReparam id id)
+        Path.continuous_transReparam_id_id (Path.transReparam_zero le_rfl)
+        (Path.transReparam_one le_rfl) :=
     Path.ext <| funext fun s ↦ Path.ext <| funext fun t ↦
       (toPath_apply _ s t).trans (trans_reparam_apply hw hv s t).symm
   rw [hrep]
   exact Quotient.sound ⟨(Path.Homotopy.reparam (hw.toPath.trans hv.toPath) _
-    continuous_concatReparamI concatReparamI_zero concatReparamI_one).symm⟩
+    Path.continuous_transReparam_id_id (Path.transReparam_zero le_rfl)
+    (Path.transReparam_one le_rfl)).symm⟩
 
 end IsSmoothBasedHomotopy
 
@@ -424,6 +411,25 @@ theorem comp_prodMap_neg (hu : IsSmoothBasedCap I γ u) :
   -- The reverse of the constant loop is the constant loop.
   simpa only [Path.refl_symm] using IsSmoothBasedHomotopy.comp_prodMap_neg hu
 
+/-- **The collared cap.** For a smooth based cap `u` of `γ`, the map
+`(s, t) ↦ u (collaredSmoothTransition s, t)`, which rests at `γ` for `s ≤ 1/4` and at the centre
+for `s ≥ 3/4`, is a smooth based cap of `γ`
+(`TauCeti.collaredSmoothTransition`). -/
+theorem comp_prodMap_collaredSmoothTransition (hu : IsSmoothBasedCap I γ u) :
+    IsSmoothBasedCap I γ (u ∘ Prod.map collaredSmoothTransition id) where
+  contMDiff := hu.contMDiff.comp
+    (contDiff_prodMap_collaredSmoothTransition_comp contDiff_id le_rfl).contMDiff
+  apply_add_one z := hu.apply_add_one (collaredSmoothTransition z.1, z.2)
+  apply_zero t := by
+    simpa [collaredSmoothTransition_eq_zero_of_le (show (0 : ℝ) ≤ 1 / 4 by norm_num)] using
+      hu.apply_zero t
+  apply_one t := by
+    simpa [collaredSmoothTransition_eq_one_of_ge (show (3 / 4 : ℝ) ≤ 1 by norm_num)] using
+      hu.apply_one t
+  apply_seam s := by
+    have h := hu.apply_seam (collaredSmoothTransitionUnit s)
+    rwa [coe_collaredSmoothTransitionUnit_eq] at h
+
 /-- **The raw cap of the reflected cap is the reflected raw cap.** The homotopy class of the
 reflected cap `(s, t) ↦ u (s, -t)` of `γ.symm` is the reflection `TauCeti.Floer.RawCap.reflect` of
 the homotopy class of `u`. -/
@@ -440,8 +446,9 @@ theorem homotopyClass_comp_prodMap_neg (hu : IsSmoothBasedCap I γ u) :
 concatenation `rectangleTrans` to the unit square. -/
 private theorem fromDoubleLoop_trans_reparam_apply (hu : IsSmoothBasedCap I γ u)
     (hu' : IsSmoothBasedCap I γ u') (y : Fin 2 → unitInterval) :
-    GenLoop.fromDoubleLoop ((hu.toPath.symm.trans hu'.toPath).reparam concatReparamI
-        continuous_concatReparamI concatReparamI_zero concatReparamI_one) y =
+    GenLoop.fromDoubleLoop ((hu.toPath.symm.trans hu'.toPath).reparam (Path.transReparam id id)
+        Path.continuous_transReparam_id_id (Path.transReparam_zero le_rfl)
+        (Path.transReparam_one le_rfl)) y =
       rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' ((y 0 : ℝ), (y 1 : ℝ)) := by
   rw [GenLoop.fromDoubleLoop_apply, ← hu.toPath_comp_prodMap_one_sub,
     IsSmoothBasedHomotopy.trans_reparam_apply]
@@ -471,8 +478,8 @@ theorem homotopyClass_vsub_homotopyClass_toMul (hu : IsSmoothBasedCap I γ u)
     rfl
   -- Reparametrizing `β` does not change its class, and makes it the smooth concatenation.
   have hrep : Path.Homotopic.Quotient.mk β = Path.Homotopic.Quotient.mk
-      (β.reparam concatReparamI continuous_concatReparamI concatReparamI_zero
-        concatReparamI_one) :=
+      (β.reparam (Path.transReparam id id) Path.continuous_transReparam_id_id
+        (Path.transReparam_zero le_rfl) (Path.transReparam_one le_rfl)) :=
     Quotient.sound ⟨Path.Homotopy.reparam β _ _ _ _⟩
   rw [hβ, toMul_ofMul, hrep, fundamentalGroupLoopSpaceMulEquiv_fromPath_mk]
   exact congrArg _ <| GenLoop.ext _ _ fun y ↦
@@ -506,6 +513,20 @@ theorem sphereIntegral_homotopyClass_vsub_homotopyClass [FiniteDimensional ℝ E
       (hu.apply_zero_eq_apply_zero hu')]
 
 end IsSmoothBasedCap
+
+section Reflect
+
+variable {u : ℝ × ℝ → M}
+
+/-- **Reflecting against a smooth cap.** Writing a raw cap `D` as the sphere `D -ᵥ hu.homotopyClass`
+glued to the raw cap of a smooth based cap `u`, its reflection is the reversed sphere glued to the
+raw cap of the reflected cap `(s, t) ↦ u (s, -t)`. -/
+theorem RawCap.reflect_eq_vadd_homotopyClass (D : RawCap γ) (hu : IsSmoothBasedCap I γ u) :
+    RawCap.reflect D = -(D -ᵥ hu.homotopyClass) +ᵥ hu.comp_prodMap_neg.homotopyClass := by
+  have : Nonempty (RawCap γ) := ⟨D⟩
+  rw [hu.homotopyClass_comp_prodMap_neg, ← RawCap.reflect_vadd, vsub_vadd]
+
+end Reflect
 
 /-! ### Gluing smooth based homotopies to smooth based caps -/
 
@@ -563,22 +584,9 @@ private theorem loopwiseTrans_apply (hw₁ : IsSmoothBasedHomotopy I γ₁ γ₁
     TauCeti.loopwiseTrans (w₁ ∘ Prod.map Real.smoothTransition id)
         (w₂ ∘ Prod.map Real.smoothTransition id) (s, t) =
       (hw₁.toPath (unitInterval.smoothTransition s)).collaredTrans
-        (hw₂.toPath (unitInterval.smoothTransition s)) t := by
-  rcases le_or_gt (t : ℝ) (1 / 2) with ht | ht
-  · rw [loopwiseTrans_of_le _ _ t.property.1 ht, Path.collaredTrans_apply_of_le _ _ ht,
-      Path.extend_apply _ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩,
-      toPath_apply, Function.comp_apply, Prod.map_apply, id_eq, unitInterval.coe_smoothTransition]
-  rcases lt_or_eq_of_le t.property.2 with ht₁ | ht₁
-  · rw [loopwiseTrans_of_lt _ _ ht ht₁, Path.collaredTrans_apply_of_lt _ _ ht,
-      Path.extend_apply _ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩,
-      toPath_apply, Function.comp_apply, Prod.map_apply, id_eq, unitInterval.coe_smoothTransition]
-  · -- At `t = 1` both rest at the base point.
-    have h := loopwiseTrans_apply_add_one (w₁ ∘ Prod.map Real.smoothTransition id)
-      (w₂ ∘ Prod.map Real.smoothTransition id) s 0
-    simp only [zero_add] at h
-    rw [ht₁, h, loopwiseTrans_of_le _ _ le_rfl (by norm_num), mul_zero, zero_sub,
-      Real.smoothTransition.zero_of_nonpos (by norm_num), apply_smoothTransition_seam hw₁,
-      show t = 1 from Subtype.ext ht₁, Path.target]
+        (hw₂.toPath (unitInterval.smoothTransition s)) t :=
+  loopwiseTrans_eq_collaredTrans (fun _ ↦ by simp [unitInterval.coe_smoothTransition])
+    (fun _ ↦ by simp [unitInterval.coe_smoothTransition]) t
 
 /-- **Placing smooth based homotopies side by side.** For smooth based homotopies `w₁` from `γ₁`
 to `γ₁'` and `w₂` from `γ₂` to `γ₂'`, their loopwise concatenation, read along
@@ -705,6 +713,14 @@ theorem loopwiseTrans (hu₁ : IsSmoothBasedCap I γ₁ u₁) (hu₂ : IsSmoothB
   IsSmoothBasedHomotopy.of_eq_target (IsSmoothBasedHomotopy.loopwiseTrans hu₁ hu₂)
     (Path.collaredTrans_refl x)
 
+/-- **Smooth caps of a collared concatenation.** If `γ₁` and `γ₂` have smooth based caps, so does
+their collared concatenation: place the caps side by side (`IsSmoothBasedCap.loopwiseTrans`). -/
+theorem exists_collaredTrans (h₁ : ∃ u, IsSmoothBasedCap I γ₁ u)
+    (h₂ : ∃ u, IsSmoothBasedCap I γ₂ u) : ∃ u, IsSmoothBasedCap I (γ₁.collaredTrans γ₂) u :=
+  let ⟨_, hu₁⟩ := h₁
+  let ⟨_, hu₂⟩ := h₂
+  ⟨_, hu₁.loopwiseTrans hu₂⟩
+
 /-- **The raw cap of smooth caps placed side by side.** The raw cap of the loopwise concatenation
 of smooth based caps `u₁` and `u₂` is obtained from the product of their raw caps in the H-space
 `Ω M x` through the class joining the concatenation of `γ₁` and `γ₂` to their collared
@@ -753,6 +769,20 @@ theorem RawCap.area_homotopyClass (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv 
   have h : ∃ u, IsSmoothBasedCap I γ u := ⟨u, hu⟩
   rw [RawCap.area_def, h.choose_spec.sphereIntegral_homotopyClass_vsub_homotopyClass hφ hdφ hu,
     add_sub_cancel]
+
+/-- **The trivial cap of a constant loop has area zero.** For a closed `C¹` two-form, the identity
+raw cap of the constant loop at `x` is the raw cap of the constant smooth based cap, over which
+every form integrates to zero. -/
+@[simp]
+theorem RawCap.area_id (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0)
+    (h : ∃ u, IsSmoothBasedCap I (Path.refl x) u) :
+    RawCap.area φ h (𝟙 _) = 0 := by
+  have hu := isSmoothBasedCap_refl (I := I) x
+  -- The path in the loop space of the constant cap is the constant path at the constant loop.
+  have hid : hu.homotopyClass = 𝟙 _ := by
+    rw [IsSmoothBasedHomotopy.homotopyClass_def, FundamentalGroupoid.id_eq_path_refl]
+    exact congrArg _ (Path.ext (funext fun s ↦ Path.ext (funext fun t ↦ by simp)))
+  rw [← hid, RawCap.area_homotopyClass hφ hdφ hu, rectangleIntegral_const]
 
 /-- **The recapping law.** If `γ` has a smooth based cap, gluing a sphere `a ∈ π₂(M, x)` to a raw
 cap of `γ` adds the integral of a closed `C¹` two-form over `a` to the area. -/
@@ -834,6 +864,35 @@ theorem RawCap.area_reflect (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0
   rw [hrefl, rectangleIntegral_comp_prodMap_id_one_sub φ (hu.contMDiff.mdifferentiable (by simp))]
   abel
 
+/-- **Caps placed side by side add their areas.** Gluing raw caps `D₁` of `γ₁` and `D₂` of `γ₂`
+along the reparametrization class from the collared concatenation of `γ₁` and `γ₂` to their
+concatenation gives a raw cap of the collared concatenation whose area, for a closed `C¹` two-form,
+is the sum of the areas of `D₁` and `D₂`. The first cap (`h₁₂`) exists whenever the other two do
+(`TauCeti.Floer.IsSmoothBasedCap.loopwiseTrans`). -/
+theorem RawCap.area_pantsGlue_inv_collaredTransHom (hφ : IsSmoothForm I 1 φ)
+    (hdφ : mextDeriv φ = 0) {γ₁ γ₂ : Ω M x} (h₁₂ : ∃ u, IsSmoothBasedCap I (γ₁.collaredTrans γ₂) u)
+    (h₁ : ∃ u, IsSmoothBasedCap I γ₁ u) (h₂ : ∃ u, IsSmoothBasedCap I γ₂ u) (D₁ : RawCap γ₁)
+    (D₂ : RawCap γ₂) :
+    RawCap.area φ h₁₂ (RawCap.pantsGlue (inv (Path.collaredTransHom γ₁ γ₂)) D₁ D₂) =
+      RawCap.area φ h₁ D₁ + RawCap.area φ h₂ D₂ := by
+  obtain ⟨u₁, hu₁⟩ := h₁
+  obtain ⟨u₂, hu₂⟩ := h₂
+  have : Nonempty (RawCap γ₁) := ⟨D₁⟩
+  have : Nonempty (RawCap γ₂) := ⟨D₂⟩
+  -- Reduce to the raw caps of `u₁` and `u₂`, by the equivariance of gluing.
+  rw [← vsub_vadd D₁ hu₁.homotopyClass, ← vsub_vadd D₂ hu₂.homotopyClass,
+    RawCap.pantsGlue_vadd_left, RawCap.pantsGlue_vadd_right, RawCap.area_vadd hφ hdφ,
+    RawCap.area_vadd hφ hdφ, RawCap.area_vadd hφ hdφ, RawCap.area_vadd hφ hdφ]
+  -- The caps `u₁` and `u₂` glue to the smooth cap `v` of the collared concatenation.
+  set hv := hu₁.loopwiseTrans hu₂
+  have hglue : RawCap.pantsGlue (inv (Path.collaredTransHom γ₁ γ₂)) hu₁.homotopyClass
+      hu₂.homotopyClass = hv.homotopyClass := by
+    rw [RawCap.pantsGlue_def, IsSmoothBasedCap.homotopyClass_loopwiseTrans hu₁ hu₂]
+  rw [hglue, RawCap.area_homotopyClass hφ hdφ hv, RawCap.area_homotopyClass hφ hdφ hu₁,
+    RawCap.area_homotopyClass hφ hdφ hu₂,
+    IsSmoothBasedHomotopy.rectangleIntegral_loopwiseTrans (hφ.of_le (by simp)) hu₁ hu₂]
+  abel
+
 /-- **Gluing a pair of pants to caps adds its area.** Let `w` be a smooth based homotopy from `γ₀`
 to the collared concatenation of `γ₁` and `γ₂`: a smooth pair of pants with output `γ₀` and
 inputs `γ₁`, `γ₂`, whose seam `t = 0` stays at the base point. Its class as a pair of pants
@@ -848,25 +907,9 @@ theorem RawCap.area_pantsGlue (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ =
     RawCap.area φ h₀ (RawCap.pantsGlue (hw.homotopyClass ≫ inv (Path.collaredTransHom γ₁ γ₂))
         D₁ D₂) =
       rectangleIntegral φ w (0, 0) (1, 1) + RawCap.area φ h₁ D₁ + RawCap.area φ h₂ D₂ := by
-  obtain ⟨u₁, hu₁⟩ := h₁
-  obtain ⟨u₂, hu₂⟩ := h₂
-  have : Nonempty (RawCap γ₁) := ⟨D₁⟩
-  have : Nonempty (RawCap γ₂) := ⟨D₂⟩
-  -- Reduce to the raw caps of `u₁` and `u₂`, by the equivariance of gluing.
-  rw [← vsub_vadd D₁ hu₁.homotopyClass, ← vsub_vadd D₂ hu₂.homotopyClass,
-    RawCap.pantsGlue_vadd_left, RawCap.pantsGlue_vadd_right, RawCap.area_vadd hφ hdφ,
-    RawCap.area_vadd hφ hdφ, RawCap.area_vadd hφ hdφ, RawCap.area_vadd hφ hdφ]
-  -- The caps `u₁` and `u₂` glue to `w` as the smooth cap `v` of the collared concatenation.
-  set hv := hu₁.loopwiseTrans hu₂
-  have hglue : RawCap.pantsGlue (hw.homotopyClass ≫ inv (Path.collaredTransHom γ₁ γ₂))
-      hu₁.homotopyClass hu₂.homotopyClass = hw.homotopyClass ≫ hv.homotopyClass := by
-    rw [RawCap.pantsGlue_def, IsSmoothBasedCap.homotopyClass_loopwiseTrans hu₁ hu₂]
-    simp only [Category.assoc]
-  rw [hglue, RawCap.area_homotopyClass_comp hφ hdφ hw h₀ ⟨_, hv⟩,
-    RawCap.area_homotopyClass hφ hdφ hv, RawCap.area_homotopyClass hφ hdφ hu₁,
-    RawCap.area_homotopyClass hφ hdφ hu₂,
-    IsSmoothBasedHomotopy.rectangleIntegral_loopwiseTrans (hφ.of_le (by simp)) hu₁ hu₂]
-  abel
+  have h₁₂ := IsSmoothBasedCap.exists_collaredTrans h₁ h₂
+  rw [← RawCap.comp_pantsGlue, RawCap.area_homotopyClass_comp hφ hdφ hw h₀ h₁₂,
+    RawCap.area_pantsGlue_inv_collaredTransHom hφ hdφ h₁₂ h₁ h₂, add_assoc]
 
 end Area
 
@@ -940,6 +983,21 @@ theorem area_pantsGlue {γ₀ γ₁ γ₂ : Ω M x} {w : ℝ × ℝ → M}
   induction q₁ using induction_on with | h D₁ =>
   induction q₂ using induction_on with
   | h D₂ => rw [pantsGlue_mk, area_mk, area_mk, area_mk, RawCap.area_pantsGlue hσ hdσ hw h₀ h₁ h₂]
+
+/-- **Cap classes placed side by side add their areas.** Gluing cap classes `q₁` of `γ₁` and `q₂`
+of `γ₂` along the reparametrization class from the collared concatenation of `γ₁` and `γ₂` to their
+concatenation gives a cap class of the collared concatenation whose area is the sum of the areas of
+`q₁` and `q₂`. -/
+theorem area_pantsGlue_inv_collaredTransHom {γ₁ γ₂ : Ω M x}
+    (h₁₂ : ∃ u, IsSmoothBasedCap I (γ₁.collaredTrans γ₂) u) (h₁ : ∃ u, IsSmoothBasedCap I γ₁ u)
+    (h₂ : ∃ u, IsSmoothBasedCap I γ₂ u) (q₁ : SphericalCapClass ω c γ₁)
+    (q₂ : SphericalCapClass ω c γ₂) :
+    area hσ hdσ hω h₁₂ (pantsGlue (inv (Path.collaredTransHom γ₁ γ₂)) q₁ q₂) =
+      area hσ hdσ hω h₁ q₁ + area hσ hdσ hω h₂ q₂ := by
+  induction q₁ using induction_on with | h D₁ =>
+  induction q₂ using induction_on with
+  | h D₂ => rw [pantsGlue_mk, area_mk, area_mk, area_mk,
+      RawCap.area_pantsGlue_inv_collaredTransHom hσ hdσ h₁₂ h₁ h₂]
 
 /-- **The area of the reflected cap class** of the reversed loop `γ.symm` is minus the area of the
 cap class. -/

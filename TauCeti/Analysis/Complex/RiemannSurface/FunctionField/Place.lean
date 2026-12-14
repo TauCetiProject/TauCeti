@@ -14,6 +14,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.FieldTheory.FunctionField.Place.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 
 /-!
@@ -120,6 +121,12 @@ vanishes at `x`. -/
 theorem ord_place_pos_iff {x : X} {f : MeromorphicFunction X} (hf : f ≠ 0) :
     0 < (place x).ord f ↔ f x = ((0 : ℂ) : OnePoint ℂ) := by
   rw [← WithTop.coe_lt_coe, coe_ord_place x hf, WithTop.coe_zero, order_pos_iff]
+
+/-- A meromorphic function vanishes at `x` exactly when its valuation at the place at `x` is less
+than `1`. -/
+theorem valuation_place_lt_one_iff {x : X} {f : MeromorphicFunction X} :
+    (place x).valuation f < 1 ↔ f x = ((0 : ℂ) : OnePoint ℂ) := by
+  rw [valuation_place, AddValuation.expNeg_lt_one_iff, order_pos_iff]
 
 /-- **Different points give different places**, since meromorphic functions separate the points
 of a compact connected Riemann surface. -/

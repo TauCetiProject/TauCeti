@@ -32,7 +32,8 @@ homomorphism `K₀(A) → K₀(B)` through the unitization `Unitization.starMap 
 
 ## Main statements
 
-* `TauCeti.UnitizationKZero.map_id` and `TauCeti.UnitizationKZero.map_comp`: functoriality.
+* `TauCeti.UnitizationKZero.map_id`, `TauCeti.UnitizationKZero.map_comp` and
+  `TauCeti.UnitizationKZero.map_map`: functoriality.
 * `TauCeti.UnitizationKZero.map_zero`: the zero homomorphism induces zero on `K₀`, and so
   `TauCeti.UnitizationKZero.map_comp_map_eq_zero`: star homomorphisms composing to zero induce
   homomorphisms composing to zero.
@@ -109,6 +110,18 @@ variable {R A}
 theorem mem_iff (x : ProjectionKZero (Unitization R A)) :
     x ∈ UnitizationKZero R A ↔ augmentation R A x = 0 :=
   Iff.rfl
+
+/-- A projection `e` over `A⁺` with scalar part the projection `p` over `R` gives the class
+`[e] − [p]` of `K₀(A)`. -/
+theorem of_mk_sub_inl_of_mk_mem {m : Type*} [Fintype m] {e : Matrix m m (Unitization R A)}
+    (he : IsStarProjection e) {p : Matrix m m R} (hp : IsStarProjection p)
+    (hep : e.map (fun x ↦ x.fst) = p) :
+    GrothendieckAddGroup.of (ProjectionMonoid.mk e he) -
+      inl R A (GrothendieckAddGroup.of (ProjectionMonoid.mk p hp)) ∈ UnitizationKZero R A := by
+  have h : ⇑(Unitization.fstStarAlgHom R A) = fun x ↦ x.fst :=
+    funext (Unitization.fstStarAlgHom_apply R A)
+  rw [mem_iff, map_sub, augmentation_inl, augmentation_def, ProjectionKZero.map_of_mk, sub_eq_zero]
+  simp only [NonUnitalStarRingHom.coe_ofClass, h, hep]
 
 variable (R A) in
 /-- **Split decomposition.** `K₀(A⁺) ≃+ K₀(A) × K₀(R)`: an element `x` is sent to
@@ -233,6 +246,12 @@ theorem map_comp (ψ : B →⋆ₙₐ[R] C) (φ : A →⋆ₙₐ[R] B) :
     NonUnitalStarRingHom.ext fun _ ↦ rfl
   rw [coe_map, AddMonoidHom.comp_apply, coe_map, coe_map, Unitization.starMap_comp, h,
     ProjectionKZero.map_comp, AddMonoidHom.comp_apply]
+
+/-- Applying the homomorphisms induced by `φ` and then by `ψ` on `K₀` is applying the homomorphism
+induced by their composite. -/
+theorem map_map (ψ : B →⋆ₙₐ[R] C) (φ : A →⋆ₙₐ[R] B) (x : UnitizationKZero R A) :
+    map ψ (map φ x) = map (ψ.comp φ) x := by
+  rw [map_comp, AddMonoidHom.comp_apply]
 
 /-- **Zero maps.** The zero homomorphism `A → B` induces the zero homomorphism on `K₀`: its
 unitization is the augmentation `A⁺ → R` followed by the scalar inclusion `R → B⁺`. -/

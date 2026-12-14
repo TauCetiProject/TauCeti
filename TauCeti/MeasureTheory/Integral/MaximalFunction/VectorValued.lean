@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Decomposition
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.MeasureTheory.Integral.Marcinkiewicz.General
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
@@ -802,28 +803,13 @@ theorem lintegral_rpow_maximalFunction_indicator_le_of_forall_lintegral_rpow_tsu
     (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) (j : κ) :
     ∫⁻ x, maximalFunction μ ((s j).indicator f) x ^ p ∂μ ≤
       C * ∫⁻ x in ⋃ i, s i, ‖f x‖ₑ ^ p ∂μ := by
-  -- The pointwise `ℓʳ` norm of the pieces is `‖f‖ₑ ^ p` on the union and `0` off it.
-  have hpieces : ∀ x, (∑' i, ‖(s i).indicator f x‖ₑ ^ r) ^ (p / r) =
-      (⋃ i, s i).indicator (fun y => ‖f y‖ₑ ^ p) x := fun x => by
-    have hterm : ∀ i, ‖(s i).indicator f x‖ₑ ^ r = (s i).indicator (fun y => ‖f y‖ₑ ^ r) x :=
-      fun i => by
-        rw [eNorm_indicator_eq_indicator_eNorm]
-        by_cases hx : x ∈ s i <;> simp [hx, ENNReal.zero_rpow_of_pos hr]
-    have hunion := congrFun (indicator_iUnion_of_pairwise_disjoint s hs fun y => ‖f y‖ₑ ^ r) x
-    simp only [hterm, ← hunion]
-    by_cases hx : x ∈ ⋃ i, s i
-    · simp only [indicator_of_mem hx, ENNReal.rpow_rpow_div_cancel _ p hr.ne']
-    · simp [indicator_of_notMem hx, ENNReal.zero_rpow_of_pos (div_pos hp hr)]
   have hF := h (fun i => (s i).indicator f) fun i => by
     simpa only [eNorm_indicator_eq_indicator_eNorm] using hf.indicator (hsm i)
-  rw [lintegral_congr hpieces, lintegral_indicator (MeasurableSet.iUnion hsm)] at hF
-  calc ∫⁻ x, maximalFunction μ ((s j).indicator f) x ^ p ∂μ
-      ≤ ∫⁻ x, (∑' i, maximalFunction μ ((s i).indicator f) x ^ r) ^ (p / r) ∂μ :=
-        lintegral_mono fun x => by
-          rw [← ENNReal.rpow_rpow_div_cancel _ p hr.ne']
-          gcongr
-          exact le_tsum (fun i => maximalFunction μ ((s i).indicator f) x ^ r) j
-    _ ≤ C * ∫⁻ x in ⋃ i, s i, ‖f x‖ₑ ^ p ∂μ := hF
+  -- The right side is the integral of `‖f‖ₑ ^ p` over the union, and each piece is dominated
+  -- by the `ℓʳ` sum of the maximal functions.
+  rw [lintegral_rpow_tsum_eNorm_indicator_rpow μ hs hsm f hr hp] at hF
+  exact (lintegral_mono fun x => ENNReal.rpow_le_rpow_tsum_rpow_div
+    (fun i => maximalFunction μ ((s i).indicator f) x) j hr hp.le).trans hF
 
 end Families
 

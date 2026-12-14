@@ -128,10 +128,7 @@ theorem range_comp_le_smul {E F G : ModCat.{w} C} {g : E ⟶ F}
 theorem range_smul_ι_comp_eq_of_epi {F G : ModCat.{w} C} (p : F ⟶ G) [Epi p] :
     Submodule.range ((I.smul F).ι ≫ p) = I.smul G := by
   refine le_antisymm (I.range_smul_ι_comp_le p) ((I.smul_le_iff G).2 fun X Y f hf y ↦ ?_)
-  have hy : y ∈ (Submodule.range p).carrier Y := by
-    rw [(Submodule.range_eq_top_iff p).2 inferInstance]
-    exact AddSubgroup.mem_top _
-  obtain ⟨x, rfl⟩ := (Submodule.mem_range p).1 hy
+  obtain ⟨x, rfl⟩ := ModCat.surjective_hom_app_of_epi p Y y
   exact (Submodule.mem_range _).2 ⟨⟨F.obj.map f x, I.map_mem_smul F hf x⟩,
     ((I.smul F).ι_comp_hom_app_apply p X _).trans (NatTrans.naturality_apply p.hom f x)⟩
 

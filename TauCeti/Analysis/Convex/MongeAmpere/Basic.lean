@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Hessian
-public import TauCeti.Analysis.Convex.SubgradientImage
+public import TauCeti.Analysis.Convex.Subgradient.Image
 public import TauCeti.Analysis.Convex.Measure
 public import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Convex.Alexandrov
 import TauCeti.Analysis.Convex.Extrema
 import TauCeti.Analysis.Convex.SlopeSets
+import TauCeti.Topology.Bornology.Basic
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # The Aleksandrov Monge–Ampère measure of a convex function
@@ -734,8 +736,8 @@ theorem ofReal_neg_pow_mul_addHaar_ball_le_mul_mongeAmpereMeasure (hΩo : IsOpen
   set D := diam Ω
   -- The complement of `Ω` is nonempty, and `x₀` is at positive distance `d` from it; the ball of
   -- radius `d` about `x₀` lies in `Ω`, so `D ≥ 2 * d > 0`.
-  have hΩc : Ωᶜ.Nonempty := nonempty_compl.2 fun h' => NormedSpace.unbounded_univ ℝ E (h' ▸ hΩ)
-  have hd : 0 < d := (hΩo.isClosed_compl.notMem_iff_infDist_pos hΩc).1 fun h' => h' hx₀
+  have hΩc : Ωᶜ.Nonempty := hΩ.nonempty_compl
+  have hd : 0 < d := hΩo.infDist_compl_pos hΩc hx₀
   have hD : 0 < D := by
     have hsub : ball x₀ d ⊆ Ω := by simpa using ball_infDist_subset_compl (x := x₀) (s := Ωᶜ)
     have := diam_mono hsub hΩ

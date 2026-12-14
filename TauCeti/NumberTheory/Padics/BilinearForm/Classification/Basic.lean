@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.NumberTheory.Padics.BilinearForm.Classification.Compartment
 import TauCeti.NumberTheory.Padics.BilinearForm.Classification.NoAdjacentOdd
 import TauCeti.NumberTheory.Padics.BilinearForm.SignWalking
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Order.Interval.Finset.Basic
 
 /-!
@@ -427,17 +427,17 @@ theorem IsJordanSplitting.equivalent_iff_partialSignedOddity_eq
       Fintype.card (Fin (finrank ℤ_[2] (N' i))) := by
     simp [h''.finrank_eq_of_isJordanSplitting_two h i, hrank i]
   rw [h''.equivalent_restrict_iff h' hB hB'
-    (h''.two_pow_smul_constituentForm i) (h'.two_pow_smul_constituentForm i)
+    (h''.pow_smul_constituentForm i) (h'.pow_smul_constituentForm i)
     (Module.finBasis ℤ_[2] (N'' i)) (Module.finBasis ℤ_[2] (N' i)) hcard
     (h''.isCharacteristic_constituentCharVec hB i)
     (h'.isCharacteristic_constituentCharVec hB' i)]
   obtain ⟨hsign_i, hodd_i⟩ := hmatch i
-  rw [h''.constituentSign_eq (h''.two_pow_smul_constituentForm i) (Module.finBasis ℤ_[2] (N'' i)),
-    h'.constituentSign_eq (h'.two_pow_smul_constituentForm i)
+  rw [h''.constituentSign_eq (h''.pow_smul_constituentForm i) (Module.finBasis ℤ_[2] (N'' i)),
+    h'.constituentSign_eq (h'.pow_smul_constituentForm i)
       (Module.finBasis ℤ_[2] (N' i))] at hsign_i
-  rw [h''.constituentOddity_eq hB (h''.two_pow_smul_constituentForm i)
+  rw [h''.constituentOddity_eq hB (h''.pow_smul_constituentForm i)
       (h''.isCharacteristic_constituentCharVec hB i),
-    h'.constituentOddity_eq hB' (h'.two_pow_smul_constituentForm i)
+    h'.constituentOddity_eq hB' (h'.pow_smul_constituentForm i)
       (h'.isCharacteristic_constituentCharVec hB' i)] at hodd_i
   exact ⟨(h''.forall_two_mul_pow_dvd_iff_of_isJordanSplitting_two h i).trans (hpar i),
     hsign_i, hodd_i⟩

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors, Xiangmiao Yin. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors, Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -24,8 +24,12 @@ complementary to Euler's totient function: `ψ n * φ n = J₂ n`.
 * `ArithmeticFunction.dedekindPsi_apply_prime_pow`: `ψ (p ^ k) = p ^ (k - 1) * (p + 1)`.
 * `ArithmeticFunction.dedekindPsi_mul_totient`: `ψ n * φ n = J₂ n`.
 * `ArithmeticFunction.dedekindPsi_eq_sum_gcd_totient`: a divisor sum weighted by the totient of
-  the gcd of each factor pair. This argument is adapted from Xiangmiao Yin’s
-  `SmwYin/XYin`, `Cox/CoxMatrices/Cardinality.lean`.
+  the gcd of each factor pair.
+
+## Provenance
+
+The gcd–totient divisor sum adapts the arithmetic identity in Xiangmiao Yin’s
+[count of Cox representatives](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/CoxMatrices/Cardinality.lean#L1-L257).
 
 ## References
 

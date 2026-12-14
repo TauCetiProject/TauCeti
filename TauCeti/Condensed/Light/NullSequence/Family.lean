@@ -103,11 +103,10 @@ lemma nullSeqFamilyMap_spec (φ : S ⊗ liftedSequence.{u} ⟶ liftedSequence.{u
       (CompHausLike.isTerminalPUnit (P := fun S ↦
         TotallyDisconnectedSpace S ∧ SecondCountableTopology S)).from _ ≫ inftyPoint := by
     ext p
-    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, inftyPoint_apply]
-    -- The carrier of `S ⊗ liftedSequence` is the product type only up to unfolding.
-    erw [LightProfinite.whiskerLeft_apply S (t ≫ inftyPoint) p.1 p.2]
-    rw [ConcreteCategory.comp_apply, inftyPoint_apply]
-    exact hφ p.1
+    induction p using LightProfinite.prodMk_induction with | h x y
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, inftyPoint_apply,
+      LightProfinite.whiskerLeft_prodMk, ConcreteCategory.comp_apply, inftyPoint_apply]
+    exact hφ x
   have h₁ : F.obj S ◁ F.map (t ≫ inftyPoint) ≫ Functor.LaxMonoidal.μ F S liftedSequence ≫
       F.map φ ≫ (toReducedLightFree R).app (Under.mk inftyPoint) = 0 := by
     rw [Functor.LaxMonoidal.μ_natural_right_assoc, ← F.map_comp_assoc, h₀, F.map_comp_assoc]

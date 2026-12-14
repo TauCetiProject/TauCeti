@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Topology.MetricSpace.LogLipschitz
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
@@ -40,7 +41,9 @@ proves:
   `‖u x‖ ≤ √(2 A M / π)` at every point;
 * `Orientation.norm_convolution_biotSavartKernel_sub_le`: `u` is log-Lipschitz,
   `‖u x - u y‖ ≤ 7 (A + M) ℓ(‖x - y‖)` with `ℓ(r) = r (1 + log⁺ (1 / r))`, which is
-  `r (1 - log r)` for `r < 1` and `r` for `r ≥ 1`.
+  `r (1 - log r)` for `r < 1` and `r` for `r ≥ 1`. This follows from the same bound on the
+  weighted variation `∫ |ω z| ‖K (x - z) - K (y - z)‖ dz` of the kernel
+  (`Orientation.integral_norm_mul_norm_biotSavartKernel_sub_le`).
 
 In the notation of `TauCeti.LogLipschitzWith`, `u` is log-Lipschitz with constant `7 (A + M)`
 (`Orientation.logLipschitzWith_convolution_biotSavartKernel`). The bound on the velocity of a
@@ -103,6 +106,11 @@ theorem biotSavartKernel_apply (x : E) :
 
 @[simp]
 theorem biotSavartKernel_zero : o.biotSavartKernel 0 = 0 := by
+  simp [biotSavartKernel_apply]
+
+/-- The Biot–Savart kernel is odd. -/
+@[simp]
+theorem biotSavartKernel_neg (x : E) : o.biotSavartKernel (-x) = -o.biotSavartKernel x := by
   simp [biotSavartKernel_apply]
 
 @[fun_prop]
@@ -491,9 +499,7 @@ private lemma integral_norm_smul_sub_smul_le (hω : Integrable ω) (hM : ∀ᵐ 
         dist x y / π * ∫ z, ‖ω z‖) := by
   set r := dist x y
   have hr : 0 < r := dist_pos.2 hxy
-  have hM0 : 0 ≤ M := by
-    obtain ⟨z, hz⟩ := hM.exists
-    exact (norm_nonneg _).trans hz
+  have hM0 : 0 ≤ M := TauCeti.nonneg_of_ae_abs_le hM
   set ρ := max 1 (2 * r)
   have hF : Integrable fun z ↦
       ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ :=
@@ -509,6 +515,34 @@ private lemma integral_norm_smul_sub_smul_le (hω : Integrable ω) (hM : ∀ᵐ 
       (mul_le_mul_of_nonneg_left (log_max_one_div_le_posLog_inv hr) (by positivity)))
       (o.integral_far_norm_sub_le hω hM (le_max_left _ _) (le_max_right _ _)))
 
+/-- **The weighted variation of the kernel.** For a vorticity `ω ∈ L¹ ∩ L^∞` with `|ω| ≤ M`
+almost everywhere, the kernels centred at `x` and at `y` differ, in the mean weighted by `|ω|`, by
+`∫ |ω z| ‖K (x - z) - K (y - z)‖ dz ≤ 7 (‖ω‖₁ + M) ℓ(‖x - y‖)`, with the modulus
+`ℓ(r) = r (1 + log⁺ (1 / r))`. This bounds the difference of the velocities `K ⋆ ω` at `x` and at
+`y`, and it also bounds differences of velocities written in Lagrangian coordinates, where the
+points `x` and `y` are the positions of two particles. -/
+theorem integral_norm_mul_norm_biotSavartKernel_sub_le (hω : Integrable ω)
+    (hM : ∀ᵐ y, ‖ω y‖ ≤ M) (x y : E) :
+    ∫ z, ‖ω z‖ * ‖o.biotSavartKernel (x - z) - o.biotSavartKernel (y - z)‖ ≤
+      7 * ((∫ z, ‖ω z‖) + M) * (dist x y * (1 + log⁺ (dist x y)⁻¹)) := by
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  set A := ∫ z, ‖ω z‖
+  set r := dist x y
+  have hr : 0 < r := dist_pos.2 hxy
+  have hA : 0 ≤ A := integral_nonneg fun _ ↦ norm_nonneg _
+  have hM0 : 0 ≤ M := TauCeti.nonneg_of_ae_abs_le hM
+  have hL : 0 ≤ log⁺ r⁻¹ := Real.posLog_nonneg
+  have hπ : r / π ≤ r := div_le_self hr.le (by linarith [Real.two_le_pi])
+  calc ∫ z, ‖ω z‖ * ‖o.biotSavartKernel (x - z) - o.biotSavartKernel (y - z)‖
+      = ∫ z, ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ := by
+        simp only [← smul_sub, norm_smul]
+    _ ≤ 7 * M * r + (2 * M * r * log⁺ r⁻¹ + r / π * A) :=
+        o.integral_norm_smul_sub_smul_le hω hM hxy
+    _ ≤ 7 * (A + M) * (r * (1 + log⁺ r⁻¹)) := by
+        nlinarith [mul_nonneg hA hr.le, mul_nonneg (mul_nonneg hA hr.le) hL,
+          mul_nonneg (mul_nonneg hM0 hr.le) hL, mul_le_mul_of_nonneg_right hπ hA]
+
 /-- **The velocity of a bounded integrable vorticity is log-Lipschitz.** For a vorticity
 `ω ∈ L¹ ∩ L^∞` with `|ω| ≤ M` almost everywhere, the velocity `u = K ⋆ ω` satisfies
 `‖u x - u y‖ ≤ 7 (‖ω‖₁ + M) ℓ(‖x - y‖)` for all `x, y`, with the modulus
@@ -517,17 +551,6 @@ theorem norm_convolution_biotSavartKernel_sub_le (hω : Integrable ω) (hM : ∀
     (x y : E) :
     ‖(ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x - (ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) y‖ ≤
       7 * ((∫ z, ‖ω z‖) + M) * (dist x y * (1 + log⁺ (dist x y)⁻¹)) := by
-  rcases eq_or_ne x y with rfl | hxy
-  · simp
-  set A := ∫ z, ‖ω z‖
-  set r := dist x y
-  have hr : 0 < r := dist_pos.2 hxy
-  have hA : 0 ≤ A := integral_nonneg fun _ ↦ norm_nonneg _
-  have hM0 : 0 ≤ M := by
-    obtain ⟨z, hz⟩ := hM.exists
-    exact (norm_nonneg _).trans hz
-  have hL : 0 ≤ log⁺ r⁻¹ := Real.posLog_nonneg
-  have hπ : r / π ≤ r := div_le_self hr.le (by linarith [Real.two_le_pi])
   calc ‖(ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x - (ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) y‖
       = ‖∫ z, (ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z))‖ := by
         rw [convolution_def, convolution_def,
@@ -536,11 +559,10 @@ theorem norm_convolution_biotSavartKernel_sub_le (hω : Integrable ω) (hM : ∀
         simp only [lsmul_apply]
     _ ≤ ∫ z, ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ :=
         norm_integral_le_integral_norm _
-    _ ≤ 7 * M * r + (2 * M * r * log⁺ r⁻¹ + r / π * A) :=
-        o.integral_norm_smul_sub_smul_le hω hM hxy
-    _ ≤ 7 * (A + M) * (r * (1 + log⁺ r⁻¹)) := by
-        nlinarith [mul_nonneg hA hr.le, mul_nonneg (mul_nonneg hA hr.le) hL,
-          mul_nonneg (mul_nonneg hM0 hr.le) hL, mul_le_mul_of_nonneg_right hπ hA]
+    _ = ∫ z, ‖ω z‖ * ‖o.biotSavartKernel (x - z) - o.biotSavartKernel (y - z)‖ := by
+        simp only [← smul_sub, norm_smul]
+    _ ≤ 7 * ((∫ z, ‖ω z‖) + M) * (dist x y * (1 + log⁺ (dist x y)⁻¹)) :=
+        o.integral_norm_mul_norm_biotSavartKernel_sub_le hω hM x y
 
 /-- The velocity of a vorticity `ω ∈ L¹ ∩ L^∞` with `|ω| ≤ M` almost everywhere is log-Lipschitz
 with constant `7 (‖ω‖₁ + M)`. -/

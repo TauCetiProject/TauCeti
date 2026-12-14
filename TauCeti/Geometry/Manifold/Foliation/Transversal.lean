@@ -5,10 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Foliation.Leaf
+public import TauCeti.Geometry.Manifold.Foliation.Chart
 public import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
+import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
+import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
 # Transversals of a foliation
@@ -44,6 +50,14 @@ which are defined for real manifolds.
   (`TauCeti.Foliation.isCompleteTransversal_ofSubmodule_comp_subtypeVal_iff`). For the horizontal
   lines of `ℝ²`, the vertical axis is thus a complete transversal and the segment `{0} × (0, 1)` a
   transversal that is not complete.
+* More generally every affine map `z ↦ c + L z`, with `L` injective and with range complementary
+  to `S`, is a transversal (`TauCeti.Foliation.isTransversal_ofSubmodule_const_add`); for the lines
+  of slope `θ` in `ℝ²` this makes every vertical line `{c} × ℝ` a transversal
+  (`TauCeti.Foliation.isTransversal_slope`).
+
+The closed transversals of `TauCeti.Foliation.IsClosedTransversal` are a different notion: they
+are periodic curves, not required to be embedded, and their velocity is complementary to the
+leaves only in codimension one.
 
 ## Main definitions
 
@@ -54,6 +68,7 @@ which are defined for real manifolds.
 ## References
 
 * A. Candel, L. Conlon, *Foliations I*, AMS GSM 23 (2000), Chapter 1.
+* A. Connes, *Noncommutative Geometry*, Academic Press (1994), Chapter II, §8.α, p. 123.
 * Y. A. Kordyukov, *Noncommutative geometry of foliations*, J. K-Theory 2 (2008), Section 2.
 * M. Hilsum, G. Skandalis, *Stabilité des C*-algèbres de feuilletages*, Ann. Inst. Fourier 33
   (1983), 201–208.
@@ -63,8 +78,8 @@ public section
 
 noncomputable section
 
-open Function Module Set
-open scoped Manifold ContDiff
+open Filter Function Module Set
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -97,6 +112,14 @@ variable {F J m} {ι : N → M}
 theorem IsTransversal.of_le {m' : ℕ∞ω} (h : F.IsTransversal J m ι) (hm : m' ≤ m) :
     F.IsTransversal J m' ι :=
   ⟨h.isSmoothEmbedding.of_le hm, h.isCompl⟩
+
+/-- A transversal is injective. -/
+theorem IsTransversal.injective (h : F.IsTransversal J m ι) : Injective ι :=
+  h.isSmoothEmbedding.isEmbedding.injective
+
+/-- A transversal is continuous. -/
+theorem IsTransversal.continuous (h : F.IsTransversal J m ι) : Continuous ι :=
+  h.isSmoothEmbedding.isEmbedding.continuous
 
 /-- The differential of a transversal meets the tangent space of the foliation only in `0`. -/
 theorem IsTransversal.disjoint (h : F.IsTransversal J m ι) (z : N) :
@@ -168,6 +191,56 @@ theorem IsTransversal.comp_subtypeVal [IsManifold J m N] (h : F.IsTransversal J 
   h.comp_isLocalDiffeomorph hm isLocalDiffeomorph_subtype_val Topology.IsEmbedding.subtypeVal
 
 end NormedField
+
+section FoliationChart
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {n : ℕ∞ω}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {k : ℕ} [IsManifold I (n + 1) M]
+  {F : Foliation I n M k}
+  {P Q : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+  [NormedAddCommGroup Q] [NormedSpace ℝ Q]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners ℝ G HN}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] {ι : N → M}
+  {m m' : ℕ∞ω} {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m}
+
+-- The local transverse injectivity proof adapts Tau Ceti PR #56723:
+-- https://github.com/TauCetiProject/TauCeti/pull/56723
+/-- The transverse coordinate of a foliation chart is injective on a neighbourhood of any point
+of a transversal lying in the chart source. -/
+theorem IsFoliationChart.exists_mem_nhds_injOn_snd_comp [FiniteDimensional ℝ G]
+    (hφ : F.IsFoliationChart φ) (hι : F.IsTransversal J m' ι)
+    (hm : m ≠ 0) (hm' : m' ≠ 0) {z : N} (hz : ι z ∈ φ.source) :
+    ∃ W ∈ 𝓝 z, InjOn (Prod.snd ∘ φ ∘ ι) W := by
+  have hιs : ContMDiffAt J I 1 ι z :=
+    hι.isSmoothEmbedding.contMDiff.contMDiffAt.of_le (ENat.one_le_iff_ne_zero_withTop.mpr hm')
+  have hφs : ContMDiffAt I 𝓘(ℝ, P × Q) 1 φ (ι z) :=
+    (φ.contMDiffOn.contMDiffAt (φ.open_source.mem_nhds hz)).of_le
+      (ENat.one_le_iff_ne_zero_withTop.mpr hm)
+  have hsd : ContMDiffAt 𝓘(ℝ, P × Q) 𝓘(ℝ, Q) 1 Prod.snd (φ (ι z)) :=
+    (ContinuousLinearMap.snd ℝ P Q).contDiff.contMDiff.contMDiffAt
+  refine (hsd.comp z (hφs.comp z hιs)).exists_mem_nhds_injOn one_ne_zero ?_
+  have hsnd : mfderiv 𝓘(ℝ, P × Q) 𝓘(ℝ, Q) (Prod.snd : P × Q → Q) (φ (ι z)) =
+      ContinuousLinearMap.snd ℝ P Q := by
+    rw [mfderiv_eq_fderiv]
+    exact (ContinuousLinearMap.snd ℝ P Q).fderiv
+  rw [mfderiv_comp z (hsd.mdifferentiableAt one_ne_zero)
+      ((hφs.comp z hιs).mdifferentiableAt one_ne_zero),
+    mfderiv_comp z (hφs.mdifferentiableAt one_ne_zero) (hιs.mdifferentiableAt one_ne_zero)]
+  simp only [Function.comp_apply, hsnd]
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦
+    (hι.mfderiv_mem_distribution_iff hm').1 ?_
+  -- If the transverse projection kills the image of a vector, that image is horizontal.
+  -- Flattening pulls the horizontal subspace back to the foliation distribution.
+  have hmem : (mfderiv I 𝓘(ℝ, P × Q) φ (ι z) (mfderiv J I ι z v) : P × Q) ∈
+      LinearMap.ker (LinearMap.snd ℝ P Q) :=
+    (LinearMap.mem_ker (f := LinearMap.snd ℝ P Q)).2 hv
+  rw [← hφ.map_mfderiv_distribution _ hz] at hmem
+  obtain ⟨w, hw, heq⟩ := Submodule.mem_map.1 hmem
+  exact (φ.isInvertible_mfderiv hm hz).injective heq ▸ hw
+
+end FoliationChart
 
 section Real
 
@@ -258,7 +331,51 @@ theorem isCompleteTransversal_ofSubmodule_comp_subtypeVal_iff (hm : m ≠ 0) (hL
     obtain ⟨z, hz⟩ := hL'.exists_mem_leaf x
     exact ⟨⟨z, TopologicalSpace.Opens.mem_top z⟩, hz⟩
 
+/-- **Affine transversals.** In the foliation of a finite-dimensional normed space `E` by the
+translates of a subspace `S`, the affine map `z ↦ c + L z` is a transversal, of every order of
+smoothness, when the linear map `L` is injective with range complementary to `S`. -/
+theorem isTransversal_ofSubmodule_const_add (c : E) (hL : Injective L)
+    (hc : IsCompl (LinearMap.range L.toLinearMap) S) :
+    (ofSubmodule S hn).IsTransversal 𝓘(ℝ, G) m (fun z ↦ c + L z) := by
+  have : FiniteDimensional ℝ G := FiniteDimensional.of_injective L.toLinearMap hL
+  have hderiv (z : G) : mfderiv 𝓘(ℝ, G) 𝓘(ℝ, E) (fun z ↦ c + L z) z = L :=
+    (L.hasFDerivAt.const_add c).hasMFDerivAt.mfderiv
+  have hemb : Topology.IsEmbedding fun z ↦ c + L z :=
+    (Homeomorph.addLeft c).isEmbedding.comp
+      (LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.2 hL)).isEmbedding
+  -- The affine map is analytic, so it is enough to treat the top order of smoothness.
+  refine IsTransversal.of_le (m := ω) ⟨⟨?_, hemb⟩, fun z ↦ ?_⟩ le_top
+  · refine (contDiff_const.add L.contDiff).contMDiff.isImmersion_of_injective_mfderiv
+      (by simp) fun z ↦ ?_
+    rw [hderiv z]
+    exact hL
+  · rw [hderiv z, ofSubmodule_distribution]
+    exact hc
+
 end ofSubmodule
+
+section slope
+
+variable (hn : 1 ≤ n)
+
+/-- For the lines of slope `θ` in `ℝ²`, every vertical line `{c} × ℝ` is a transversal, of every
+order of smoothness. -/
+theorem isTransversal_slope (θ c : ℝ) :
+    (ofSubmodule (Submodule.span ℝ {((1 : ℝ), θ)}) hn).IsTransversal 𝓘(ℝ, ℝ) m
+      (fun v : ℝ ↦ (c, v)) := by
+  have hL : Injective (ContinuousLinearMap.inr ℝ ℝ ℝ) := LinearMap.inr_injective
+  -- The line spanned by `(1, θ)` is the graph of `a ↦ a • θ`, a complement of `0 × ℝ`.
+  have hgraph : Submodule.span ℝ {((1 : ℝ), θ)} = (LinearMap.toSpanSingleton ℝ ℝ θ).graph := by
+    ext ⟨a, b⟩
+    simp [Submodule.mem_span_singleton, LinearMap.mem_graph_iff, eq_comm]
+  have hcompl : IsCompl (LinearMap.range (ContinuousLinearMap.inr ℝ ℝ ℝ).toLinearMap)
+      (Submodule.span ℝ {((1 : ℝ), θ)}) := by
+    rw [ContinuousLinearMap.coe_inr, LinearMap.range_inr, hgraph]
+    exact (LinearMap.isCompl_graph_ker_fst _).symm
+  convert isTransversal_ofSubmodule_const_add _ hn (c, 0) hL hcompl using 2
+  ext <;> simp
+
+end slope
 
 end Real
 

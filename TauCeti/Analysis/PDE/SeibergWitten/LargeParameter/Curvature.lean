@@ -50,7 +50,9 @@ are:
   `|F⁻| ≤ √2 (c + C)` (`TauCeti.AlmostComplexStructure.forall_le_hermitianForm_apply_self_iff`),
   and the formula for `c` turns this into
   `|F⁻| ≤ (r / (4 √2)) (1 - |α|² + |β|²) - ⟪ω, η⟫ / (2 √2) + √2 C`
-  (`norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm`), hence into the refined bound
+  (`norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm`), hence, for every `r ≥ 0`, into
+  `|F⁻| ≤ (r / (4 √2)) (w₊ + |β|²) + |η| / 2 + √2 C` (`norm_smul_sub_hodgeStar_le_mul_max_add`)
+  and into the refined bound
   `|F⁻| ≤ (r / (4 √2)) w₊ + K / (2 √2) + |η| / 2 + √2 C` (`norm_smul_sub_hodgeStar_le`).
 * **The full curvature.** Adding the two bounds, `F = F⁺ + F⁻` satisfies
   `|F| ≤ (r / (2 √2)) w₊ + (2 K + 1) / (2 √2) + |η| + √2 C` (`norm_le_of_add_hodgeStar_eq`), so
@@ -81,9 +83,18 @@ are:
   (`div_mul_abs_one_sub_sub_le_inner_add`, from the real inequality
   `r |1 - s - t| ≤ r (1 - s + t) + 2 K` of `mul_abs_one_sub_sub_le`), and, under the coarse
   anti-self-dual bound, it bounds the Hermitian part from above,
-  `B(v, v) ≤ ((1 + C / √r) δ + (1 + C) K + √2 |η| / 2 + C) |v|²`
+  `F(v, J v) ≤ ((1 + C / √r) δ + (1 + C) K + √2 |η| / 2 + C) |v|²`
   (`hermitianForm_apply_self_le_of_add_hodgeStar_eq`). These are the two pointwise inputs of
-  Taubes's monotonicity inequality for the defect energy, with its factor `1 + C r^(-1/2)`.
+  Taubes's monotonicity inequality for the defect energy, with its factor `1 + C r^(-1/2)`. Of
+  the curvature equation, both use only its projected `ω`-component
+  `|⟪ω, F⟫ / 2 - (r / 8) (1 - |α|² + |β|²)| ≤ √2 |η| / 4`
+  (`abs_inner_div_two_sub_le_of_add_hodgeStar_eq`), and they are the special cases of the same
+  bounds for any two-vector whose `ω`-component satisfies the projected equation up to an error
+  `P`. Besides it, the bound on `δ` by the `ω`-component uses only `|α|² + |β|² ≤ 1 + K / r`
+  (`div_mul_abs_one_sub_sub_le_add_of_abs_sub_le`), while the bound on the Hermitian part uses
+  only the coarse anti-self-dual bound and a bound `r |β|² ≤ B`
+  (`hermitianForm_apply_self_le_of_abs_inner_div_two_sub_le`), here with `B = 2 K`
+  (`mul_le_two_mul_of_le_div_mul_add_div`).
 
 The analytic inputs (the bounds on `|α|² + |β|²` and on `|β|²`, and the lower bound on the
 Hermitian part or the coarse anti-self-dual bound) are hypotheses here; they come from the maximum
@@ -122,7 +133,7 @@ private theorem nonneg_of_le_div_mul_add_div {b r K m : ℝ} (hb : 0 ≤ b) (hr 
 
 /-- With `s = |φ|²` and `b = |β|²`, the bound `b ≤ (K / r) max (1 - s) 0 + K / r²` with `r ≥ 1`
 gives `r b ≤ 2 K`, since `max (1 - s) 0 ≤ 1` and `K / r ≤ K`. -/
-private theorem mul_le_two_mul_of_le_div_mul_add_div {s b r K : ℝ} (hs : 0 ≤ s) (hb : 0 ≤ b)
+theorem mul_le_two_mul_of_le_div_mul_add_div {s b r K : ℝ} (hs : 0 ≤ s) (hb : 0 ≤ b)
     (hr : 1 ≤ r) (h : b ≤ K / r * max (1 - s) 0 + K / r ^ 2) : r * b ≤ 2 * K := by
   have hr0 : 0 < r := by linarith
   have hK : 0 ≤ K := nonneg_of_le_div_mul_add_div hb hr0 (le_max_right _ _) h
@@ -133,18 +144,18 @@ private theorem mul_le_two_mul_of_le_div_mul_add_div {s b r K : ℝ} (hs : 0 ≤
   have h3 : K / r ≤ K := div_le_self hK hr
   nlinarith
 
-/-- The coarse anti-self-dual bound `x ≤ (r / (4 √2)) (1 + C / √r) w + C`, divided by `√2`, reads
-`x / √2 ≤ r w / 8 + C √r w / 8 + C / √2`. -/
-private theorem div_sqrt_two_le_of_le_mul_add {x r C w : ℝ} (hr : 0 < r)
-    (h : x ≤ r / (4 * √2) * (1 + C / √r) * w + C) :
-    x / √2 ≤ r / 8 * w + C * √r * w / 8 + C / √2 := by
+/-- The coarse anti-self-dual bound `x ≤ (r / (4 √2)) (1 + C / √r) w + K`, divided by `√2`, reads
+`x / √2 ≤ r w / 8 + C √r w / 8 + K / √2`. -/
+private theorem div_sqrt_two_le_of_le_mul_add {x r C K w : ℝ} (hr : 0 < r)
+    (h : x ≤ r / (4 * √2) * (1 + C / √r) * w + K) :
+    x / √2 ≤ r / 8 * w + C * √r * w / 8 + K / √2 := by
   have hs2 : 0 < √2 := Real.sqrt_pos.2 two_pos
   have hs2sq : √2 * √2 = 2 := Real.mul_self_sqrt zero_le_two
   have hsr : √r * √r = r := Real.mul_self_sqrt hr.le
   have hsr0 : √r ≠ 0 := (Real.sqrt_pos.2 hr).ne'
   rw [div_le_iff₀ hs2]
-  have hexp : r / (4 * √2) * (1 + C / √r) * w + C =
-      (r / 8 * w + C * √r * w / 8 + C / √2) * √2 := by
+  have hexp : r / (4 * √2) * (1 + C / √r) * w + K =
+      (r / 8 * w + C * √r * w / 8 + K / √2) * √2 := by
     clear h
     grind
   exact hexp ▸ h
@@ -205,6 +216,15 @@ theorem mul_abs_one_sub_sub_le {s t r C : ℝ} (hr : 0 < r) (hC : 0 ≤ C) (ht :
       _ = r + C := by field_simp
   rcases abs_cases (1 - s - t) with ⟨h₁, _⟩ | ⟨h₁, _⟩ <;> rw [h₁] <;> nlinarith
 
+/-- **The spinor defect is controlled by the projected curvature equation.** If `k / 2` is
+`(r / 8) (1 - s + t)` up to `P`, with `r > 0`, `0 ≤ C`, `0 ≤ t` and `s + t ≤ 1 + C / r`, then
+`(r / 4) |1 - s - t| ≤ k + C / 2 + 2 P`. With `s = |α|²`, `t = |β|²` and `k = ⟪ω, F⟫`, this bounds
+the defect density by the `ω`-component of the curvature. -/
+theorem div_mul_abs_one_sub_sub_le_add_of_abs_sub_le {k s t r C P : ℝ} (hr : 0 < r) (hC : 0 ≤ C)
+    (ht : 0 ≤ t) (hst : s + t ≤ 1 + C / r) (hk : |k / 2 - r / 8 * (1 - s + t)| ≤ P) :
+    r / 4 * |1 - s - t| ≤ k + C / 2 + 2 * P := by
+  linarith [mul_abs_one_sub_sub_le hr hC ht hst, (abs_le.1 hk).1]
+
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
@@ -239,6 +259,16 @@ theorem inner_div_two_eq_of_add_hodgeStar_eq (hr : 0 ≤ r)
   rw [real_inner_comm] at hq
   simp only [RCLike.conj_to_real] at hq
   linarith
+
+/-- **The projected curvature equation**: if `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η`, then the
+`ω`-component `⟪ω, F⟫ / 2` is `(r / 8) (1 - ‖φ‖² + ‖β‖²)` up to `√2 ‖η‖ / 4`. -/
+theorem abs_inner_div_two_sub_le_of_add_hodgeStar_eq (hr : 0 ≤ r)
+    (hF : F + o.hodgeStar hkl F =
+      (r / 4) • ω - (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η) :
+    |⟪ω, F⟫ / 2 - r / 8 * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2)| ≤ √2 * ‖η‖ / 4 := by
+  rw [inner_div_two_eq_of_add_hodgeStar_eq hQ hkl hω hω₂ hφ hβ hr hF, sub_sub_cancel_left, abs_neg,
+    abs_div, abs_of_pos (four_pos : (0 : ℝ) < 4)]
+  linarith [abs_inner_le_sqrt_two_mul_norm hω₂ η]
 
 /-- **The self-dual curvature, squared**: if `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η`, then
 `‖F + ⋆F + η‖² ≤ (r² / 8) ((1 - ‖φ‖² + ‖β‖²)² + 4 ‖φ‖² ‖β‖²)`. The first term is the square of
@@ -352,10 +382,8 @@ theorem div_mul_abs_one_sub_sub_le_inner_add (hr : 0 < r) {K : ℝ} (hK : 0 ≤ 
     (hF : F + o.hodgeStar hkl F =
       (r / 4) • ω - (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η) :
     r / 4 * |1 - ‖φ‖ ^ 2 - ‖β‖ ^ 2| ≤ ⟪ω, F⟫ + K / 2 + √2 * ‖η‖ / 2 := by
-  have h := inner_div_two_eq_of_add_hodgeStar_eq hQ hkl hω hω₂ hφ hβ hr.le hF
-  have hωη : ⟪ω, η⟫ ≤ √2 * ‖η‖ := (le_abs_self _).trans (abs_inner_le_sqrt_two_mul_norm hω₂ η)
-  have := mul_abs_one_sub_sub_le hr hK (sq_nonneg ‖β‖) hφβ
-  linarith
+  linarith [div_mul_abs_one_sub_sub_le_add_of_abs_sub_le hr hK (sq_nonneg ‖β‖) hφβ
+    (abs_inner_div_two_sub_le_of_add_hodgeStar_eq hQ hkl hω hω₂ hφ hβ hr.le hF)]
 
 end SelfDual
 
@@ -395,6 +423,33 @@ theorem norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm (hr : 0 ≤ r)
         rw [Real.sq_sqrt zero_le_two]
         ring
 
+/-- **The anti-self-dual curvature bound for every nonnegative parameter**: if
+`F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` for the Kähler two-vector `ω` of `J`, with `r ≥ 0`, and
+the Hermitian part of `F` satisfies `B ≥ -C g`, then the anti-self-dual part
+`F⁻ = (F - ⋆F) / 2` satisfies `‖F⁻‖ ≤ (r / (4 √2)) (w₊ + ‖β‖²) + ‖η‖ / 2 + √2 C`, where
+`w₊ = max (1 - ‖φ‖²) 0`. -/
+theorem norm_smul_sub_hodgeStar_le_mul_max_add (hr : 0 ≤ r)
+    (hF : F + o.hodgeStar hkl F = (r / 4) • J.kahlerForm -
+      (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η)
+    {C : ℝ} (hC : ∀ v, -C * ‖v‖ ^ 2 ≤ J.hermitianForm F v v) :
+    ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ ≤
+      r / (4 * √2) * (max (1 - ‖φ‖ ^ 2) 0 + ‖β‖ ^ 2) + ‖η‖ / 2 + √2 * C := by
+  have h := norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm h₀ h₂₃ hQ hkl he hφ hβ hr hF hC
+  -- `1 - ‖φ‖² ≤ w₊`.
+  have hA : r / (4 * √2) * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) ≤
+      r / (4 * √2) * (max (1 - ‖φ‖ ^ 2) 0 + ‖β‖ ^ 2) := by
+    gcongr
+    exact le_max_left _ _
+  -- `-⟪ω, η⟫ ≤ ‖ω‖ ‖η‖ = √2 ‖η‖`.
+  have hωη : -⟪J.kahlerForm, η⟫ ≤ √2 * ‖η‖ :=
+    (neg_le_abs _).trans <| abs_inner_le_sqrt_two_mul_norm
+      (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
+        (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)) η
+  have hB : -⟪J.kahlerForm, η⟫ / (2 * √2) ≤ ‖η‖ / 2 := by
+    rw [div_le_div_iff₀ (by positivity) two_pos]
+    nlinarith [Real.sq_sqrt (zero_le_two : (0 : ℝ) ≤ 2)]
+  linarith [neg_div (2 * √2) ⟪J.kahlerForm, η⟫]
+
 /-- **The refined anti-self-dual curvature bound**: if `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η`
 for the Kähler two-vector `ω` of `J`, with `r ≥ 1` and `‖β‖² ≤ (K / r) w₊ + K / r²`, where
 `w₊ = max (1 - ‖φ‖²) 0`, and the Hermitian part of `F` satisfies `B ≥ -C g`, then the
@@ -407,45 +462,83 @@ theorem norm_smul_sub_hodgeStar_le (hr : 1 ≤ r) {K : ℝ}
     {C : ℝ} (hC : ∀ v, -C * ‖v‖ ^ 2 ≤ J.hermitianForm F v v) :
     ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ ≤
       r / (4 * √2) * max (1 - ‖φ‖ ^ 2) 0 + K / (2 * √2) + ‖η‖ / 2 + √2 * C := by
-  have hr0 : 0 < r := by linarith
-  have h := norm_smul_sub_hodgeStar_le_of_forall_le_hermitianForm h₀ h₂₃ hQ hkl he hφ hβ hr0.le
-    hF hC
-  set m := max (1 - ‖φ‖ ^ 2) 0
-  -- `1 - ‖φ‖² ≤ w₊` and `r ‖β‖² ≤ K w₊ + K / r ≤ 2 K`.
-  have hm1 : 1 - ‖φ‖ ^ 2 ≤ m := le_max_left _ _
+  have h := norm_smul_sub_hodgeStar_le_mul_max_add h₀ h₂₃ hQ hkl he hφ hβ (by linarith) hF hC
+  -- `r ‖β‖² ≤ K w₊ + K / r ≤ 2 K`.
   have hrb : r * ‖β‖ ^ 2 ≤ 2 * K :=
     mul_le_two_mul_of_le_div_mul_add_div (sq_nonneg _) (sq_nonneg _) hr hβK
-  -- `-⟪ω, η⟫ ≤ ‖ω‖ ‖η‖ = √2 ‖η‖`.
-  have hωη : -⟪J.kahlerForm, η⟫ ≤ √2 * ‖η‖ :=
-    (neg_le_abs _).trans <| abs_inner_le_sqrt_two_mul_norm
-      (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
-        (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)) η
-  have hA : r / (4 * √2) * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) ≤ r / (4 * √2) * m + K / (2 * √2) := by
-    have : r / (4 * √2) * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2) =
-        r / (4 * √2) * (1 - ‖φ‖ ^ 2) + r * ‖β‖ ^ 2 / (4 * √2) := by ring
-    rw [this]
-    have h4 : r * ‖β‖ ^ 2 / (4 * √2) ≤ 2 * K / (4 * √2) := by gcongr
-    have h5 : 2 * K / (4 * √2) = K / (2 * √2) := by field_simp; ring
-    have h6 : r / (4 * √2) * (1 - ‖φ‖ ^ 2) ≤ r / (4 * √2) * m := by gcongr
+  have h4 : r * ‖β‖ ^ 2 / (4 * √2) ≤ 2 * K / (4 * √2) := by gcongr
+  have h5 : 2 * K / (4 * √2) = K / (2 * √2) := by field_simp; ring
+  have h6 : r / (4 * √2) * (max (1 - ‖φ‖ ^ 2) 0 + ‖β‖ ^ 2) =
+      r / (4 * √2) * max (1 - ‖φ‖ ^ 2) 0 + r * ‖β‖ ^ 2 / (4 * √2) := by ring
+  linarith
+
+omit hQ hφ hβ in
+/-- **The Hermitian part is bounded above by the defect density, from the projected equation**:
+let `F` be a two-vector whose `ω`-component `c = ⟪ω, F⟫ / 2` is `(r / 8) (1 - a + b)` up to `P`,
+for the Kähler two-vector `ω` of `J`, with `r ≥ 1`, `0 ≤ b` and `r b ≤ B`, and whose
+anti-self-dual part `F⁻ = (F - ⋆F) / 2` satisfies `‖F⁻‖ ≤ (r / (4 √2)) (1 + C / √r) w₊ + K₀` with
+`C ≥ 0`, where `w₊ = max (1 - a) 0`. Then the Hermitian part `h_F(v, v) = F(v, J v)` of `F`
+satisfies
+
+`h_F(v, v) ≤ ((1 + C / √r) δ + (1 + C) B / 4 + B / 8 + P + K₀ / √2) ‖v‖²`,
+`δ = (r / 4) |1 - a - b|`.
+
+The largest value of `h_F` on the unit sphere is `c + ‖F⁻‖ / √2`
+(`TauCeti.AlmostComplexStructure.abs_hermitianForm_apply_self_sub_le`), the bound on `‖F⁻‖`
+bounds `‖F⁻‖ / √2` by `(1 + C / √r) r w₊ / 8 + K₀ / √2`, and `r w₊ / 4 ≤ δ + r b / 4`. With
+`a = |α|²` and `b = |β|²` this is the bound on the Hermitian part in Taubes's monotonicity
+inequality for the defect energy; it uses only the `ω`-component of the curvature equation. -/
+theorem hermitianForm_apply_self_le_of_abs_inner_div_two_sub_le {a b B P K₀ C : ℝ} (hr : 1 ≤ r)
+    (hb : 0 ≤ b) (hC : 0 ≤ C) (hc : |⟪J.kahlerForm, F⟫ / 2 - r / 8 * (1 - a + b)| ≤ P)
+    (hrb : r * b ≤ B)
+    (hFm : ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ ≤
+      r / (4 * √2) * (1 + C / √r) * max (1 - a) 0 + K₀) (v : V) :
+    J.hermitianForm F v v ≤
+      ((1 + C / √r) * (r / 4 * |1 - a - b|) + ((1 + C) * B / 4 + B / 8 + P + K₀ / √2)) *
+        ‖v‖ ^ 2 := by
+  have hr0 : 0 < r := by linarith
+  -- The largest value of `h_F` on vectors of length `‖v‖` is `(c + ‖F⁻‖ / √2) ‖v‖²`.
+  have hB : J.hermitianForm F v v ≤
+      (⟪J.kahlerForm, F⟫ / 2 + ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ / √2) * ‖v‖ ^ 2 := by
+    have h := (abs_le.1 (AlmostComplexStructure.abs_hermitianForm_apply_self_sub_le
+      h₀ h₂₃ hkl he F v)).2
     linarith
-  have hB : -⟪J.kahlerForm, η⟫ / (2 * √2) ≤ ‖η‖ / 2 := by
-    rw [div_le_div_iff₀ (by positivity) two_pos]
-    nlinarith [Real.sq_sqrt (zero_le_two : (0 : ℝ) ≤ 2)]
-  linarith [neg_div (2 * √2) ⟪J.kahlerForm, η⟫]
+  have hc' := (abs_le.1 hc).2
+  have hFm' := div_sqrt_two_le_of_le_mul_add hr0 hFm
+  have hB0 : 0 ≤ B := (mul_nonneg hr0.le hb).trans hrb
+  -- `1 - a ≤ w₊` and `r w₊ / 4 ≤ δ + r b / 4`.
+  have hm1 : r / 8 * (1 - a) ≤ r / 8 * max (1 - a) 0 := by
+    gcongr
+    exact le_max_left _ _
+  have hw : r / 4 * max (1 - a) 0 ≤ r / 4 * |1 - a - b| + r * b / 4 :=
+    div_mul_max_le_div_mul_abs_add hr0.le hb
+  -- The excess `C √r w₊ / 8 = (C / √r) (r w₊ / 4) / 2` of the coarse bound is `O(C / √r) δ`.
+  have hCr : 0 ≤ C / √r := by positivity
+  have hCr1 : C / √r ≤ C := div_le_self hC (Real.one_le_sqrt.2 hr)
+  have hCw : C * √r * max (1 - a) 0 / 8 ≤ C / √r * (r / 4 * |1 - a - b|) / 2 + C * B / 8 := by
+    have hsr : C * √r = C / √r * r := by rw [div_mul_eq_mul_div, mul_div_assoc, Real.div_sqrt]
+    rw [hsr]
+    have h1 := mul_le_mul_of_nonneg_left hw hCr
+    have h2 : C / √r * (r * b / 4) ≤ C * (B / 4) :=
+      mul_le_mul hCr1 (by linarith) (by positivity) hC
+    linarith
+  have hδ : 0 ≤ C / √r * (r / 4 * |1 - a - b|) := by positivity
+  refine hB.trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
+  nlinarith [mul_nonneg hC hB0]
 
 /-- **The Hermitian part is bounded above by the defect density**: if
 `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` for the Kähler two-vector `ω` of `J`, with `r ≥ 1`,
 `‖β‖² ≤ (K / r) w₊ + K / r²`, where `w₊ = max (1 - ‖φ‖²) 0`, and Taubes's coarse anti-self-dual
 bound `‖F⁻‖ ≤ (r / (4 √2)) (1 + C / √r) w₊ + C` with `C ≥ 0`, where `F⁻ = (F - ⋆F) / 2`, then the
-Hermitian part `B(v, v) = F(v, J v)` of `F` satisfies
+Hermitian part `h_F(v, v) = F(v, J v)` of `F` satisfies
 
-`B(v, v) ≤ ((1 + C / √r) δ + (1 + C) K + √2 ‖η‖ / 2 + C) ‖v‖²`,  `δ = (r / 4) |1 - ‖φ‖² - ‖β‖²|`.
+`h_F(v, v) ≤ ((1 + C / √r) δ + (1 + C) K + √2 ‖η‖ / 2 + C) ‖v‖²`,  `δ = (r / 4) |1 - ‖φ‖² - ‖β‖²|`.
 
-The largest value of `B` on the unit sphere is `c + ‖F⁻‖ / √2` with `c = ⟪ω, F⟫ / 2`
-(`TauCeti.AlmostComplexStructure.abs_hermitianForm_apply_self_sub_le`), the formula for `c` bounds
-`c` by `r w₊ / 8 + O(1)`, the coarse bound bounds `‖F⁻‖ / √2` by
-`(1 + C / √r) r w₊ / 8 + C / √2`, and `r w₊ / 4 ≤ δ + K / 2`. This is the bound on the Hermitian
-part in Taubes's monotonicity inequality for the defect energy, with the factor
+This is the case `P = √2 ‖η‖ / 4`, `B = 2 K` of
+`TauCeti.SeibergWitten.hermitianForm_apply_self_le_of_abs_inner_div_two_sub_le`: the curvature
+equation gives the projected equation (`abs_inner_div_two_sub_le_of_add_hodgeStar_eq`) and the
+bound on `‖β‖²` gives `r ‖β‖² ≤ 2 K` (`mul_le_two_mul_of_le_div_mul_add_div`). This is the bound on
+the Hermitian part in Taubes's monotonicity inequality for the defect energy, with the factor
 `1 + κ = 1 + C r^(-1/2)`. -/
 theorem hermitianForm_apply_self_le_of_add_hodgeStar_eq (hr : 1 ≤ r) {K : ℝ}
     (hβK : ‖β‖ ^ 2 ≤ K / r * max (1 - ‖φ‖ ^ 2) 0 + K / r ^ 2)
@@ -459,43 +552,15 @@ theorem hermitianForm_apply_self_le_of_add_hodgeStar_eq (hr : 1 ≤ r) {K : ℝ}
         ‖v‖ ^ 2 := by
   have hr0 : 0 < r := by linarith
   have hK : 0 ≤ K := nonneg_of_le_div_mul_add_div (sq_nonneg _) hr0 (le_max_right _ _) hβK
-  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
-  have hω₂ : ‖J.kahlerForm‖ ^ 2 = 2 := AlmostComplexStructure.norm_kahlerForm_sq_eq_two hJ
-  have hc := inner_div_two_eq_of_add_hodgeStar_eq hQ hkl
-    (AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he) hω₂ hφ hβ hr0.le hF
-  -- The largest value of `B` on vectors of length `‖v‖` is `(c + ‖F⁻‖ / √2) ‖v‖²`.
-  have hB : J.hermitianForm F v v ≤
-      (⟪J.kahlerForm, F⟫ / 2 + ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ / √2) * ‖v‖ ^ 2 := by
-    have h := (abs_le.1 (AlmostComplexStructure.abs_hermitianForm_apply_self_sub_le
-      h₀ h₂₃ hkl he F v)).2
-    linarith
-  have hFm' := div_sqrt_two_le_of_le_mul_add hr0 hFm
-  have hrb : r * ‖β‖ ^ 2 ≤ 2 * K :=
-    mul_le_two_mul_of_le_div_mul_add_div (sq_nonneg _) (sq_nonneg _) hr hβK
-  have hωη : -⟪J.kahlerForm, η⟫ ≤ √2 * ‖η‖ :=
-    (neg_le_abs _).trans (abs_inner_le_sqrt_two_mul_norm hω₂ η)
-  -- `1 - ‖φ‖² ≤ w₊` and `r w₊ / 4 ≤ δ + r ‖β‖² / 4`.
-  have hm1 : r / 8 * (1 - ‖φ‖ ^ 2) ≤ r / 8 * max (1 - ‖φ‖ ^ 2) 0 := by
-    gcongr
-    exact le_max_left _ _
-  have hw : r / 4 * max (1 - ‖φ‖ ^ 2) 0 ≤
-      r / 4 * |1 - ‖φ‖ ^ 2 - ‖β‖ ^ 2| + r * ‖β‖ ^ 2 / 4 :=
-    div_mul_max_le_div_mul_abs_add hr0.le (sq_nonneg _)
-  -- The excess `C √r w₊ / 8 = (C / √r) (r w₊ / 4) / 2` of the coarse bound is `O(C / √r) δ`.
-  have hCr : 0 ≤ C / √r := by positivity
-  have hCr1 : C / √r ≤ C := div_le_self hC (Real.one_le_sqrt.2 hr)
-  have hCw : C * √r * max (1 - ‖φ‖ ^ 2) 0 / 8 ≤
-      C / √r * (r / 4 * |1 - ‖φ‖ ^ 2 - ‖β‖ ^ 2|) / 2 + C * K / 4 := by
-    have hsr : C * √r = C / √r * r := by rw [div_mul_eq_mul_div, mul_div_assoc, Real.div_sqrt]
-    rw [hsr]
-    have h1 := mul_le_mul_of_nonneg_left hw hCr
-    have h2 : C / √r * (r * ‖β‖ ^ 2 / 4) ≤ C * (2 * K / 4) :=
-      mul_le_mul hCr1 (by linarith) (by positivity) hC
-    linarith
-  have hδ : 0 ≤ C / √r * (r / 4 * |1 - ‖φ‖ ^ 2 - ‖β‖ ^ 2|) := by positivity
+  have hc := abs_inner_div_two_sub_le_of_add_hodgeStar_eq hQ hkl
+    (AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he)
+    (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
+      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)) hφ hβ hr0.le hF
+  refine (hermitianForm_apply_self_le_of_abs_inner_div_two_sub_le h₀ h₂₃ hkl he hr (sq_nonneg _) hC
+    hc (mul_le_two_mul_of_le_div_mul_add_div (sq_nonneg _) (sq_nonneg _) hr hβK) hFm v).trans
+    (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
   have hC2 : C / √2 ≤ C := div_le_self hC (Real.one_le_sqrt.2 one_le_two)
   have hη : 0 ≤ √2 * ‖η‖ := by positivity
-  refine hB.trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
   nlinarith [mul_nonneg hC hK]
 
 /-- **The full curvature bound**: if `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` for the Kähler

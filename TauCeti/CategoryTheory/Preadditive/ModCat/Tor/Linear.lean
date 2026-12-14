@@ -26,7 +26,8 @@ is the degree-`n` left derived functor of the scalar-linear coend tensor product
 `TauCeti.ModCat.linearTensor R`, taking values in `ModuleCat R`.
 
 Forgetting the `R`-module structure recovers `TauCeti.ModCat.tor n` naturally in both module
-variables (`TauCeti.ModCat.linearTorForgetIso`). As for `ModCat.tor`, deriving in the right
+variables (`TauCeti.ModCat.linearTorForgetIso`); in particular the two vanish together
+(`TauCeti.ModCat.isZero_linearTor_iff`). As for `ModCat.tor`, deriving in the right
 module instead yields a naturally isomorphic bifunctor
 (`TauCeti.ModCat.linearTorIsoLinearTorRightFlip`), so `linearTor` can be computed from any
 projective resolution of the right module (`TauCeti.ModCat.linearTorIsoHomologyRight`).
@@ -153,6 +154,16 @@ theorem linearTorForgetIso_hom_app_app_comp_isoLeftDerivedObj_hom (n : ℕ)
   dsimp only [tor, Functor.leftDerivedLeft, Functor.comp_obj,
     Functor.whiskeringRight_obj_obj] at h0 ⊢
   rw [h0, assoc, Functor.leftDerivedCompIso_hom_app_projectiveResolution, U.map_comp_assoc]
+
+/-- `linearTor` vanishes exactly where the abelian-group-valued `ModCat.tor` does. -/
+theorem isZero_linearTor_iff (n : ℕ) (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) :
+    IsZero (((linearTor (C := C) R n).obj G).obj F) ↔ IsZero (((tor n).obj G).obj F) := by
+  let U := forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}
+  let e := ((linearTorForgetIso (C := C) R n).app G).app F
+  refine ⟨fun h ↦ (U.map_isZero h).of_iso e.symm, fun h ↦ ?_⟩
+  -- The forgetful functor is faithful, so it detects `𝟙 = 0`.
+  rw [IsZero.iff_id_eq_zero]
+  exact U.map_injective ((h.of_iso e).eq_of_src _ _)
 
 /-- The scalar-linear tensor product derived in the right module. Its first argument is the fixed
 left module. -/

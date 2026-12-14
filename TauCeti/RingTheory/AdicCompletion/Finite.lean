@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 public import Mathlib.RingTheory.AdicCompletion.Noetherian
 public import TauCeti.RingTheory.AdicCompletion.Pi
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.LinearAlgebra.Dimension.Localization
@@ -48,10 +49,19 @@ their restrictions to the module.
 * `IsPrecomplete.of_finite`: a finite module over an adically precomplete ring is precomplete.
 * `Module.Finite.of_finite_quotient_smul_top`: Nakayama's lemma for complete rings, an adically
   separated module over an adically precomplete ring is finite once its reduction is.
+* `Module.Finite.of_finite_quotient_smul_top_of_map_le_jacobson` and
+  `Module.Finite.of_finite_quotient_maximalIdeal_smul_top`: finiteness from a residual fibre. A
+  finite module over a Noetherian algebra `S` in whose Jacobson radical `I S` lies, for instance a
+  Noetherian local algebra over a local ring `R` along a local map, is finite over the
+  precomplete ring `R` once its reduction modulo `I` is. The algebra `S` need not be complete.
 * `IsAdicComplete.of_finite`: a finite module over an adically complete Noetherian ring is
   complete.
 * `IsAdicComplete.of_finite_projective`: a finite projective module over an adically complete
   ring is complete, without a Noetherian hypothesis.
+* `IsAdicComplete.tensorProduct_of_finite_projective` and
+  `IsAdicComplete.tensorProduct_right_of_finite_projective`: base-changing an `I`-adically complete
+  `A`-algebra `S` by a finite projective `A`-algebra `T` yields an adically complete ring (both for
+  the extended ideal in `S ⊗[A] T` and for a matching ideal `J` of `T` via `rightAlgebra`).
 * `IsPrecomplete.of_finite_of_isLocalRing`: a finite local algebra over a precomplete local ring
   is precomplete at its own maximal ideal, without a Noetherian hypothesis.
 * `IsAdicComplete.of_finite_of_isLocalRing`: a finite local algebra over a complete Noetherian
@@ -127,6 +137,30 @@ theorem Module.Finite.of_finite_quotient_smul_top [IsPrecomplete I R] [IsHausdor
   have : IsPrecomplete I (Fin n → R) := .of_finite I _
   exact .of_surjective g (surjective_of_mkQ_comp_surjective (I := I) (hg ▸ hf))
 
+/-- **Finiteness from a residual fibre.** Let `S` be a Noetherian `R`-algebra such that `I S` lies
+in the Jacobson radical of `S`. A finite `S`-module `M` is finite over the `I`-adically precomplete
+ring `R` once `M ⧸ I • M` is. No completeness of `S` is needed. -/
+theorem Module.Finite.of_finite_quotient_smul_top_of_map_le_jacobson [IsPrecomplete I R]
+    {S : Type*} [CommRing S] [IsNoetherianRing S] [Algebra R S] [Module S M] [IsScalarTower R S M]
+    [Module.Finite S M] (hI : I.map (algebraMap R S) ≤ Ring.jacobson S)
+    [Module.Finite R (M ⧸ (I • ⊤ : Submodule R M))] : Module.Finite R M :=
+  have := IsHausdorff.map_algebraMap_iff.mp (IsHausdorff.of_le_jacobson _ M hI)
+  .of_finite_quotient_smul_top I M
+
+/-- **Finiteness from a residual fibre**, local form. Let `S` be a Noetherian local algebra over a
+local ring `R` along a local map, with `R` precomplete for its maximal ideal `𝔪`. A finite
+`S`-module `M`, for instance `S` itself, is finite over `R` once `M ⧸ 𝔪 M` is. Neither
+completeness of `S` nor injectivity of `R → S` is needed. -/
+theorem Module.Finite.of_finite_quotient_maximalIdeal_smul_top [IsLocalRing R]
+    [IsPrecomplete (IsLocalRing.maximalIdeal R) R] {S : Type*} [CommRing S] [IsLocalRing S]
+    [IsNoetherianRing S] [Algebra R S] [IsLocalHom (algebraMap R S)] [Module S M]
+    [IsScalarTower R S M] [Module.Finite S M]
+    [Module.Finite R (M ⧸ (IsLocalRing.maximalIdeal R • ⊤ : Submodule R M))] :
+    Module.Finite R M :=
+  .of_finite_quotient_smul_top_of_map_le_jacobson (IsLocalRing.maximalIdeal R) M <|
+    (Ideal.map_le_iff_le_comap.mpr fun _ ↦ map_nonunit _ _).trans
+      (IsLocalRing.ringJacobson_eq_maximalIdeal S).ge
+
 /-- A finite module over an `I`-adically complete Noetherian ring is `I`-adically complete. -/
 theorem IsAdicComplete.of_finite [IsNoetherianRing R] [IsAdicComplete I R] [Module.Finite R M] :
     IsAdicComplete I M where
@@ -140,6 +174,31 @@ theorem IsAdicComplete.of_finite_projective [IsAdicComplete I R] [Module.Finite 
   obtain ⟨n, _, g, _, hg, _⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
   exact { toIsHausdorff := IsHausdorff.of_injective I g hg
           toIsPrecomplete := IsPrecomplete.of_finite I M }
+
+open scoped TensorProduct in
+/-- If `S` is an `I`-adically complete `A`-algebra and `T` is a finite projective `A`-algebra, then
+`S ⊗[A] T` is `I.map (algebraMap S (S ⊗[A] T))`-adically complete. -/
+theorem IsAdicComplete.tensorProduct_of_finite_projective {A S : Type*} [CommRing A] [CommRing S]
+    [Algebra A S] (I : Ideal S) [IsAdicComplete I S] (T : Type*) [CommRing T] [Algebra A T]
+    [Module.Projective A T] [Module.Finite A T] :
+    IsAdicComplete (I.map (algebraMap S (S ⊗[A] T))) (S ⊗[A] T) := by
+  have := IsAdicComplete.of_finite_projective I (S ⊗[A] T)
+  exact (IsAdicComplete.map_algebraMap_iff I (S ⊗[A] T)).mpr inferInstance
+
+open scoped TensorProduct in
+/-- If `S` is an `I`-adically complete `A`-algebra, `T` is a finite projective `A`-algebra, and
+`J : Ideal T` extends to the same ideal of `S ⊗[A] T` as `I`, then `S ⊗[A] T` is `J`-adically
+complete as a `T`-module (for the right algebra structure). -/
+theorem IsAdicComplete.tensorProduct_right_of_finite_projective {A S : Type*} [CommRing A]
+    [CommRing S] [Algebra A S] (I : Ideal S) [IsAdicComplete I S] {T : Type*} [CommRing T]
+    [Algebra A T] [Module.Projective A T] [Module.Finite A T] (J : Ideal T)
+    (hJ : J.map (Algebra.TensorProduct.includeRight (R := A) (A := S) (B := T)).toRingHom =
+      I.map (algebraMap S (S ⊗[A] T))) :
+    letI : Algebra T (S ⊗[A] T) := Algebra.TensorProduct.rightAlgebra
+    IsAdicComplete J (S ⊗[A] T) := by
+  let _ : Algebra T (S ⊗[A] T) := Algebra.TensorProduct.rightAlgebra
+  have hS := IsAdicComplete.tensorProduct_of_finite_projective (A := A) I T
+  exact (IsAdicComplete.map_algebraMap_iff J (S ⊗[A] T)).mp (hJ.symm ▸ hS)
 
 /-- A finite local algebra over a precomplete local ring is precomplete for its own maximal
 ideal, without a Noetherian hypothesis. The two maximal-ideal-adic filtrations are cofinal. -/

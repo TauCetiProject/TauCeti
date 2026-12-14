@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Restrict
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.ScalarAction
-public import TauCeti.Topology.Sheaves.Fine
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Fine
 import Mathlib.Topology.Sets.OpenCover
 import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 
@@ -28,6 +28,13 @@ cohomology `Sheaf.H'` vanishes in positive degrees over every open subset `U` of
 globally (`TauCeti.subsingleton_H'_smoothSheafAddCommGroup`,
 `TauCeti.subsingleton_H_smoothSheafAddCommGroup`).
 
+The same partitions of unity act on every sheaf of modules over the sheaf of smooth real functions
+(the sheaf of commutative rings `smoothSheafCommRing I 𝓘(ℝ) M ℝ`, viewed as a sheaf of rings), by
+multiplication with global sections (`SheafOfModules.isPartitionOfUnity_smulEnd`). So on a
+Hausdorff, `σ`-compact finite-dimensional manifold the abelian sheaf underlying every such module
+sheaf is fine and has no higher sheaf cohomology
+(`SheafOfModules.subsingleton_H_toSheaf_obj_of_smoothSheafCommRing`).
+
 ## Main declarations
 
 * `SmoothPartitionOfUnity.isPartitionOfUnity_smoothSheafAddCommGroup`: a subordinate smooth
@@ -41,11 +48,17 @@ globally (`TauCeti.subsingleton_H'_smoothSheafAddCommGroup`,
   `smoothSheafAddCommGroup I 𝓘(ℝ, V) M V` vanishes over Hausdorff `σ`-compact open subsets, and
   over all open subsets and globally on any Hausdorff, second-countable finite-dimensional smooth
   real manifold.
+* `SheafOfModules.isFine_toSheaf_obj_of_smoothSheafCommRing` and
+  `SheafOfModules.subsingleton_H_toSheaf_obj_of_smoothSheafCommRing`: fineness and
+  positive-degree cohomology vanishing for every sheaf of modules over the sheaf of smooth real
+  functions on a Hausdorff, `σ`-compact finite-dimensional smooth real manifold.
 
 ## References
 
 * R. Godement, *Topologie algébrique et théorie des faisceaux*, Hermann, Paris, 1958, Chapitre II,
   §3.7 and §4.4.
+* J.-P. Demailly, *Complex Analytic and Differential Geometry*, Chapter IV, Lemma (4.18) and
+  Corollary (4.19).
 * Frank W. Warner, *Foundations of Differentiable Manifolds and Lie Groups*, Graduate Texts in
   Mathematics 94, Springer, 1983, Chapter 5, §5.11 and §5.25.
 -/
@@ -55,7 +68,7 @@ public noncomputable section
 open CategoryTheory Limits Opposite TopologicalSpace Topology
 open scoped ContDiff Manifold
 
-universe u
+universe v u
 
 /-! ### Sheaf partitions of unity from smooth partitions of unity -/
 
@@ -118,6 +131,46 @@ theorem isPartitionOfUnity_smoothSheafAddCommGroup (ρ : SmoothPartitionOfUnity 
       TauCeti.smoothSheafAddCommGroup.smulEnd_one, TopCat.Sheaf.id_app]
 
 end SmoothPartitionOfUnity
+
+/-! ### Sheaves of modules over the sheaf of smooth functions -/
+
+namespace SheafOfModules
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [T2Space M] [SigmaCompactSpace M]
+
+/-- On a Hausdorff, `σ`-compact finite-dimensional smooth real manifold (possibly with boundary or
+corners), the abelian sheaf underlying every sheaf of modules over the sheaf of smooth real
+functions is fine. -/
+instance isFine_toSheaf_obj_of_smoothSheafCommRing (𝓜 : SheafOfModules.{v}
+      ((sheafCompose _ (forget₂ CommRingCat RingCat)).obj (smoothSheafCommRing I 𝓘(ℝ) M ℝ))) :
+    TopCat.Sheaf.IsFine ((toSheaf _).obj 𝓜) where
+  exists_isPartitionOfUnity _ U hU := by
+    obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_univ
+      (fun i ↦ (U i : Set M)) (fun i ↦ (U i).isOpen) (IsOpenCover.mk hU).iSup_set_eq_univ.ge
+    refine ⟨_, 𝓜.isPartitionOfUnity_smulEnd
+      (fun i ↦ (⟨fun x ↦ ρ i x, (ρ i).contMDiff.comp contMDiff_subtypeVal⟩ :
+        C^∞⟮I, (⊤ : Opens M); ℝ⟯))
+      (SmoothPartitionOfUnity.sup_complSupport_eq_top hρ) (fun i ↦ ?_) (fun x ↦ ?_)⟩
+    · exact ContMDiffMap.ext fun x ↦ image_eq_zero_of_notMem_tsupport (f := ρ i) x.property
+    · obtain ⟨N, hxN, s, hs, hsum⟩ := SmoothPartitionOfUnity.exists_local_finset ρ x
+      refine ⟨N, hxN, s, hs, ContMDiffMap.ext fun y ↦ ?_⟩
+      -- Evaluation at `y` is a ring homomorphism on the smooth functions on `N`.
+      let ev := ContMDiffMap.evalRingHom (I := I) (I' := 𝓘(ℝ)) (n := ∞) (R := ℝ) y
+      exact (map_sum ev _ s).trans ((hsum le_rfl y).trans (map_one ev).symm)
+
+/-- On a Hausdorff, `σ`-compact finite-dimensional smooth real manifold (possibly with boundary or
+corners), every sheaf of modules over the sheaf of smooth real functions has vanishing sheaf
+cohomology in every positive degree. -/
+theorem subsingleton_H_toSheaf_obj_of_smoothSheafCommRing (𝓜 : SheafOfModules.{0}
+      ((sheafCompose _ (forget₂ CommRingCat RingCat)).obj (smoothSheafCommRing I 𝓘(ℝ) M ℝ)))
+    (n : ℕ) (hn : 0 < n) :
+    Subsingleton (((toSheaf _).obj 𝓜).H n) :=
+  TopCat.Sheaf.IsFine.subsingleton_H_of_pos n hn
+
+end SheafOfModules
 
 /-! ### Fineness and positive-degree sheaf cohomology vanishing -/
 

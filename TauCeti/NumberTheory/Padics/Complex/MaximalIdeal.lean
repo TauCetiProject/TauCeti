@@ -18,6 +18,10 @@ the closed unit ball of the norm, while `𝓞_ℂ_[p]` is cut out by the valuati
 two are the same subring. Thus the valuation ring of `ℂ_p` satisfies the non-finite-generation
 condition used in almost mathematics.
 
+We also characterize membership in the maximal ideal by `‖a‖ < 1` in `ℂ_[p]`
+(`TauCeti.PadicComplexInt.mem_maximalIdeal_iff_norm_lt_one`), and record that `p` is a non-unit
+as a `Fact` instance so that `PreTilt.residue 𝓞_ℂ_[p] p` is available.
+
 ## References
 
 * P. Scholze, *Perfectoid spaces*, §4, Lemma 4.2 and its proof.
@@ -49,5 +53,17 @@ theorem not_fg_maximalIdeal : ¬ (maximalIdeal 𝓞_ℂ_[p]).FG := by
     PadicComplexInt.mem_iff_norm_le_one.trans Valued.integer.mem_iff.symm
   let e : 𝓞_ℂ_[p] ≃+* _ := RingEquiv.subringCongr h
   exact map_ringEquiv_maximalIdeal e ▸ hfg.map e.toRingHom
+
+
+/-- An element of `𝓞_ℂ_[p]` lies in the maximal ideal iff its norm in `ℂ_[p]` is strictly less
+than `1`. -/
+theorem mem_maximalIdeal_iff_norm_lt_one {p : ℕ} [Fact p.Prime] {a : 𝓞_ℂ_[p]} :
+    a ∈ maximalIdeal 𝓞_ℂ_[p] ↔ ‖(a : ℂ_[p])‖ < 1 :=
+  (Valuation.mem_maximalIdeal_iff (v := (PadicComplex.valued p).v)).trans <| by
+    rw [← NNReal.coe_lt_coe, PadicComplex.valuation_coe, NNReal.coe_one]
+
+/-- The prime `p` is not a unit in the ring of integers `𝓞_ℂ_[p]`. -/
+instance : Fact ¬IsUnit (p : 𝓞_ℂ_[p]) :=
+  ⟨(IsLocalRing.mem_maximalIdeal _).mp (natCast_mem_maximalIdeal p)⟩
 
 end TauCeti.PadicComplexInt

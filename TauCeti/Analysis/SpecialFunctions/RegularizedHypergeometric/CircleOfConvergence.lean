@@ -47,7 +47,11 @@ the circle, are not treated here.
 * `Complex.tendsto_regularizedHGFunCoeff_div_natCast_cpow`, `Complex.isBigO_regularizedHGFunCoeff`,
   `Complex.isTheta_regularizedHGFunCoeff`, `Complex.isBigO_regularizedHGFunCoeff_add_one_sub`: the
   size of the coefficients and of their differences.
-* `Complex.summable_norm_regularizedHGFunCoeff_of_re_pos`: absolute convergence for `Re γ > 0`.
+* `Complex.summable_norm_regularizedHGFunCoeff_of_re_pos`,
+  `Complex.hasSum_regularizedHGFun_of_re_pos`: absolute convergence for `Re γ > 0`, to
+  `regularizedHGFun a b z`.
+* `Complex.tendsto_regularizedHGFunCoeff_atTop_nhds_zero`: the coefficients tend to `0` for
+  `Re γ > −1`.
 * `Complex.exists_tendsto_partialSum_of_neg_one_lt_re`: convergence for `z ≠ 1` and `Re γ > −1`.
 * `Complex.not_summable_norm_regularizedHGFunCoeff_of_re_nonpos`: no absolute convergence for
   `Re γ ≤ 0`.
@@ -200,6 +204,30 @@ theorem summable_norm_regularizedHGFunCoeff_of_re_pos {a b : Multiset ℂ}
   rw [norm_mul, norm_pow]
   exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hz)
 
+/-- **The series at the boundary of absolute convergence** (DLMF 16.2.2). For `|a| = |b| + 1`,
+`|z| ≤ 1` and `Re(Σ b − Σ a) > 0` the regularized generalized hypergeometric series converges to
+`regularizedHGFun a b z`, in particular at `z = 1`. -/
+theorem hasSum_regularizedHGFun_of_re_pos {a b : Multiset ℂ}
+    (h : Multiset.card a = Multiset.card b + 1) (hγ : 0 < (b.sum - a.sum).re) {z : ℂ}
+    (hz : ‖z‖ ≤ 1) :
+    HasSum (fun n => regularizedHGFunCoeff a b n * z ^ n) (regularizedHGFun a b z) := by
+  convert (summable_norm_regularizedHGFunCoeff_of_re_pos h hγ hz).of_norm.hasSum using 1
+  rw [regularizedHGFun, regularizedHGFunSeries, ← FormalMultilinearSeries.ofScalarsSum,
+    FormalMultilinearSeries.ofScalars_sum_eq]
+  simp only [smul_eq_mul]
+
+/-- For `|a| = |b| + 1` and `Re(Σ b − Σ a) > −1` the coefficients of the regularized generalized
+hypergeometric series tend to `0`. -/
+theorem tendsto_regularizedHGFunCoeff_atTop_nhds_zero {a b : Multiset ℂ}
+    (h : Multiset.card a = Multiset.card b + 1) (hγ : -1 < (b.sum - a.sum).re) :
+    Tendsto (regularizedHGFunCoeff a b) atTop (𝓝 0) := by
+  have hσ : (a.sum - b.sum - 1).re < 0 := by
+    simp only [sub_re, one_re] at hγ ⊢
+    linarith
+  refine (isBigO_regularizedHGFunCoeff h).trans_tendsto ?_
+  simpa [Function.comp_def] using
+    (tendsto_rpow_neg_atTop (neg_pos.mpr hσ)).comp tendsto_natCast_atTop_atTop
+
 /-- **Convergence on the closed disk away from `1`** (DLMF §16.2(iii)). For `|a| = |b| + 1`,
 `|z| ≤ 1` and `z ≠ 1`, the partial sums of the regularized generalized hypergeometric series
 converge when `Re(Σ b − Σ a) > −1`. -/
@@ -211,10 +239,7 @@ theorem exists_tendsto_partialSum_of_neg_one_lt_re {a b : Multiset ℂ}
   have hσ : (a.sum - b.sum - 1).re < 0 := by
     simp only [sub_re, one_re] at hγ ⊢
     linarith
-  have hf0 : Tendsto (regularizedHGFunCoeff a b) atTop (𝓝 0) := by
-    refine (isBigO_regularizedHGFunCoeff h).trans_tendsto ?_
-    simpa [Function.comp_def] using
-      (tendsto_rpow_neg_atTop (neg_pos.mpr hσ)).comp tendsto_natCast_atTop_atTop
+  have hf0 := tendsto_regularizedHGFunCoeff_atTop_nhds_zero h hγ
   have hvar : Summable fun n => ‖regularizedHGFunCoeff a b (n + 1) - regularizedHGFunCoeff a b n‖ :=
     summable_of_isBigO_nat (Real.summable_nat_rpow.mpr (by linarith))
       (isBigO_regularizedHGFunCoeff_add_one_sub h).norm_left

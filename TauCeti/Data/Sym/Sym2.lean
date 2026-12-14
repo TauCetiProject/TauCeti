@@ -15,7 +15,8 @@ unordered pairs and for distinguishing unordered pairs by membership, and the eq
 unordered pairs induced by an equivalence of their entries. It also lifts injectivity of a map on a
 set `s` to injectivity of `Sym2.map` on the set `s.sym2` of unordered pairs with entries in `s`
 (`Set.InjOn.sym2Map`), and shows that maps with disjoint ranges induce maps of unordered pairs with
-disjoint ranges (`Sym2.disjoint_range_map`).
+disjoint ranges (`Sym2.disjoint_range_map`). Finally, `Set.pairPartner P a` chooses a partner of `a`
+for a set `P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a` itself if there is none.
 -/
 
 public section
@@ -76,3 +77,29 @@ theorem disjoint_range_map {γ : Type*} {f : α → γ} {g : β → γ}
   exact Set.disjoint_left.mp h ⟨_, rfl⟩ ⟨y, hy⟩
 
 end Sym2
+
+namespace Set
+
+variable {α : Type*}
+
+open Classical in
+/-- A partner of `a` for a set `P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a` itself
+if there is none. -/
+noncomputable def pairPartner (P : Set (Sym2 α)) (a : α) : α :=
+  if h : ∃ b, s(a, b) ∈ P then h.choose else a
+
+/-- If `a` belongs to a pair of `P`, it forms a pair of `P` with its partner. -/
+theorem mk_pairPartner_mem {P : Set (Sym2 α)} {a : α} (h : ∃ b, s(a, b) ∈ P) :
+    s(a, P.pairPartner a) ∈ P := by
+  rw [pairPartner]
+  split_ifs
+  exact h.choose_spec
+
+/-- If `a` belongs to no pair of `P`, it is its own partner. -/
+theorem pairPartner_of_not_exists {P : Set (Sym2 α)} {a : α} (h : ¬ ∃ b, s(a, b) ∈ P) :
+    P.pairPartner a = a := by
+  rw [pairPartner]
+  split_ifs
+  rfl
+
+end Set

@@ -81,7 +81,6 @@ theorem map_specialFiberMultidegree_range_verticalLineBundleLinear :
         (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R)))).map
         (M.toBase.specialFiberMultidegree hX
           (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R))
-          M.toBase.specialFiberCohomologyFiniteDimensional_zero
           hC.finiteDimensional_one).toIntLinearMap =
       (𝒯ₘ).principalDivisors :=
   M.toBase.map_specialFiberMultidegree_range_verticalLineBundleLinear hX _ hC
@@ -115,7 +114,6 @@ theorem ker_totalPicSpecialization :
     LinearMap.ker (M.totalPicSpecialization hX hC).toIntLinearMap =
       LinearMap.ker (M.toBase.specialFiberMultidegree hX
           (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R))
-          M.toBase.specialFiberCohomologyFiniteDimensional_zero
           hC.finiteDimensional_one).toIntLinearMap ⊔
         LinearMap.range (M.toBase.verticalLineBundleLinear
           (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R))) := by

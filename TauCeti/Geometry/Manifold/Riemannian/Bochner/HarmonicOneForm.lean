@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic
+import TauCeti.Geometry.Manifold.DeRham.Harmonic.DegreeOne
 import TauCeti.Geometry.Manifold.DeRham.OrientationCover
 import TauCeti.Geometry.Manifold.Orientation.Cover.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
@@ -13,7 +14,6 @@ import TauCeti.Geometry.Manifold.Riemannian.Bochner.Basic
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
 import TauCeti.Geometry.Manifold.Riemannian.OneForm.Harmonic
-import TauCeti.Geometry.Manifold.Riemannian.CoulombGauge.Disconnected
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 
 /-!
@@ -137,11 +137,8 @@ theorem subsingleton_deRhamCohomology_one_of_ricciTensor_pos_of_orientation
   refine subsingleton_of_forall_eq 0 fun c ↦ ?_
   obtain ⟨a, rfl⟩ := deRhamCohomology.mk_surjective I 1 c
   rw [deRhamCohomology.mk_eq_zero_iff, exactForms_succ]
-  obtain ⟨g, hδ⟩ := exists_codifferential_sub_mextDerivₗ_eq_zero_of_compactSpace o hkl a.val
-  have ha := (mem_closedForms_iff_mextDerivₗ_eq_zero I a.val).1 a.property
-  have hclosed : mextDerivₗ I 1 (a.val - mextDerivₗ I 0 g) = 0 := by
-    rw [map_sub, ha, ← LinearMap.comp_apply, mextDerivₗ_comp_mextDerivₗ,
-      LinearMap.zero_apply, sub_zero]
+  obtain ⟨g, hg⟩ := exists_sub_mextDerivₗ_mem_harmonicForms o hkl a.property
+  obtain ⟨hclosed, hδ⟩ := (mem_harmonicForms_add_one_iff o hkl _).1 hg
   have hz := eq_zero_of_closed_coclosed_of_ricciTensor_pos o hkl hRic _ hclosed hδ
   exact ⟨g, (sub_eq_zero.1 hz).symm⟩
 

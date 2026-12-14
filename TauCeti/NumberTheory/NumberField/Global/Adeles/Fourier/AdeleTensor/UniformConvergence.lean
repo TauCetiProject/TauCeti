@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.SchwartzBruhat
+public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.LatticeSum
@@ -13,7 +14,7 @@ import TauCeti.Topology.Algebra.Module.Equiv.SMul
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
-# Uniform convergence of lattice sums on adelic vector spaces
+# Uniform convergence and continuity of lattice sums on adelic vector spaces
 
 Let `K` be a number field with adeles `𝔸 = K_∞ × 𝔸_f`, let `V` be a finite-dimensional `K`-vector
 space with `V_𝔸 = 𝔸 ⊗[K] V`, and let `f ∈ S(V_𝔸)` (`adeleTensorSchwartzBruhat`). This file proves
@@ -31,6 +32,18 @@ enters, since the bound uses that `x + 1 ⊗ v = g⁻¹ (g (x + 1 ⊗ v))` stays
 `g (x + 1 ⊗ v)`.
 It cannot be dropped: over `ℚ`, the adeles `aₙ` equal to `1` except for `pₙ` at the `n`-th prime
 tend to `1` in `𝔸`, but `∑_{ξ ∈ ℚ} |f (aₙ ξ)|` for `f = exp (-π x_∞²) ⊗ 1_{∏ ℤ_p}` grows like `pₙ`.
+
+On `GL(V_𝔸) = V_𝔸 ≃ₗ[𝔸] V_𝔸` itself this file uses the topology of
+`TauCeti.Topology.Algebra.Module.GeneralLinearGroup`: an automorphism is recorded through itself
+and its inverse in the endomorphism algebra with its module topology, so that a family `G` is
+continuous exactly when `G` and `G⁻¹` are continuous into the endomorphisms. For this topology
+`GL(V_𝔸)` is a locally compact group, the action on `V_𝔸` and its inverse are jointly continuous,
+and the lattice sums converge locally uniformly on `GL(V_𝔸) × V_𝔸`
+(`tendstoLocallyUniformly_tsum_comp_linearEquiv_add_one_tmul`). Hence
+`(g, x) ↦ ∑_{v ∈ V} f (g (x + 1 ⊗ v))` is continuous
+(`continuous_tsum_comp_linearEquiv_add_one_tmul`), and so is its composite with continuous families
+of automorphisms and points (`Continuous.tsum_comp_linearEquiv_add_one_tmul`), with the ideles
+acting by scalars (`continuous_tsum_comp_smul_add_one_tmul`) as a special case.
 
 The proof gives a summable majorant
 (`exists_summable_forall_norm_comp_linearEquiv_add_one_tmul_le`). In the coordinates of a
@@ -52,6 +65,14 @@ on `𝔸_K`, which is now the case `ι = Unit` with ideles acting by scalars.
   `TauCeti.GlobalNumberFields`): the same for the transform `f̂`.
 * `TauCeti.GlobalNumberFields.tendstoUniformlyOn_tsum_norm_comp_smul_add_one_tmul`: the case of
   ideles acting by scalars.
+* `TauCeti.GlobalNumberFields.tendstoLocallyUniformly_tsum_norm_comp_linearEquiv_add_one_tmul`,
+  `TauCeti.GlobalNumberFields.tendstoLocallyUniformly_tsum_comp_linearEquiv_add_one_tmul`: locally
+  uniform convergence on `GL(V_𝔸) × V_𝔸`.
+* `TauCeti.GlobalNumberFields.continuous_tsum_comp_linearEquiv_add_one_tmul`: continuity of
+  `(g, x) ↦ ∑_{v ∈ V} f (g (x + 1 ⊗ v))` on `GL(V_𝔸) × V_𝔸`, and
+  `continuous_tsum_fourierIntegral_comp_linearEquiv_add_one_tmul` (in
+  `TauCeti.GlobalNumberFields`) for `f̂`.
+* `Continuous.tsum_comp_linearEquiv_add_one_tmul`: continuity along continuous families.
 
 ## References
 
@@ -136,6 +157,81 @@ theorem tendstoUniformlyOn_tsum_norm_comp_smul_add_one_tmul {f : 𝔸[K] ⊗[K] 
   simpa only [LinearEquiv.smulOfUnit_apply] using
     tendstoUniformlyOn_tsum_norm_comp_linearEquiv_add_one_tmul (fun a ↦ LinearEquiv.smulOfUnit a)
       LinearEquiv.continuous_smulOfUnit_symm_apply hf hS
+
+/-! ### Continuity on `GL(V_𝔸) × V_𝔸` -/
+
+/-- **Locally uniform convergence of lattice sums on `GL(V_𝔸) × V_𝔸`.** For `f ∈ S(V_𝔸)` the
+series `∑_{v ∈ V} |f (g (x + 1 ⊗ v))|` converges locally uniformly in `(g, x)`, where the
+`𝔸`-linear automorphisms `g` of `V_𝔸` carry the topology of `g` and `g⁻¹` as endomorphisms. -/
+theorem tendstoLocallyUniformly_tsum_norm_comp_linearEquiv_add_one_tmul {f : 𝔸[K] ⊗[K] V → ℂ}
+    (hf : f ∈ adeleTensorSchwartzBruhat K V) :
+    TendstoLocallyUniformly
+      (fun s (p : ((𝔸[K] ⊗[K] V) ≃ₗ[𝔸[K]] (𝔸[K] ⊗[K] V)) × (𝔸[K] ⊗[K] V)) ↦
+        ∑ v ∈ s, ‖f (p.1 (p.2 + 1 ⊗ₜ v))‖)
+      (fun p ↦ ∑' v : V, ‖f (p.1 (p.2 + 1 ⊗ₜ v))‖) Filter.atTop :=
+  tendstoLocallyUniformly_iff_forall_isCompact.2 fun _ hS ↦
+    tendstoUniformlyOn_tsum_norm_comp_linearEquiv_add_one_tmul (fun g ↦ g)
+      (fun _ ↦ continuous_linearEquiv_symm_apply.comp (continuous_id.prodMk continuous_const)) hf hS
+
+/-- For `f ∈ S(V_𝔸)` the series `∑_{v ∈ V} f (g (x + 1 ⊗ v))` converges locally uniformly in
+`(g, x) ∈ GL(V_𝔸) × V_𝔸`, where `g` carries the topology of `g` and `g⁻¹` as endomorphisms. -/
+theorem tendstoLocallyUniformly_tsum_comp_linearEquiv_add_one_tmul {f : 𝔸[K] ⊗[K] V → ℂ}
+    (hf : f ∈ adeleTensorSchwartzBruhat K V) :
+    TendstoLocallyUniformly
+      (fun s (p : ((𝔸[K] ⊗[K] V) ≃ₗ[𝔸[K]] (𝔸[K] ⊗[K] V)) × (𝔸[K] ⊗[K] V)) ↦
+        ∑ v ∈ s, f (p.1 (p.2 + 1 ⊗ₜ v)))
+      (fun p ↦ ∑' v : V, f (p.1 (p.2 + 1 ⊗ₜ v))) Filter.atTop :=
+  tendstoLocallyUniformly_iff_forall_isCompact.2 fun _ hS ↦
+    tendstoUniformlyOn_tsum_comp_linearEquiv_add_one_tmul (fun g ↦ g)
+      (fun _ ↦ continuous_linearEquiv_symm_apply.comp (continuous_id.prodMk continuous_const)) hf hS
+
+/-- **Continuity of lattice sums on `GL(V_𝔸) × V_𝔸`.** For `f ∈ S(V_𝔸)` the function
+`(g, x) ↦ ∑_{v ∈ V} f (g (x + 1 ⊗ v))` is continuous, where the `𝔸`-linear automorphisms `g` of
+`V_𝔸` carry the topology of `g` and `g⁻¹` as endomorphisms. -/
+theorem continuous_tsum_comp_linearEquiv_add_one_tmul {f : 𝔸[K] ⊗[K] V → ℂ}
+    (hf : f ∈ adeleTensorSchwartzBruhat K V) :
+    Continuous fun p : ((𝔸[K] ⊗[K] V) ≃ₗ[𝔸[K]] (𝔸[K] ⊗[K] V)) × (𝔸[K] ⊗[K] V) ↦
+      ∑' v : V, f (p.1 (p.2 + 1 ⊗ₜ v)) :=
+  (tendstoLocallyUniformly_tsum_comp_linearEquiv_add_one_tmul hf).continuous <|
+    Filter.Frequently.of_forall fun s ↦ continuous_finsetSum s fun _ _ ↦
+      (continuous_of_mem_adeleTensorSchwartzBruhat hf).comp <| continuous_linearEquiv_apply.comp <|
+        continuous_fst.prodMk (continuous_snd.add continuous_const)
+
+/-- **Continuity of lattice sums along continuous families.** For `f ∈ S(V_𝔸)`, a continuous family
+`G` of `𝔸`-linear automorphisms of `V_𝔸` (equivalently, `p ↦ G p` and `p ↦ (G p)⁻¹` are continuous
+into the endomorphisms, `TauCeti.continuous_linearEquiv_iff`) and a continuous family `x` of
+points of `V_𝔸`, the function `p ↦ ∑_{v ∈ V} f (G p (x p + 1 ⊗ v))` is continuous. -/
+theorem _root_.Continuous.tsum_comp_linearEquiv_add_one_tmul
+    {G : X → (𝔸[K] ⊗[K] V) ≃ₗ[𝔸[K]] (𝔸[K] ⊗[K] V)} (hG : Continuous G)
+    {x : X → 𝔸[K] ⊗[K] V} (hx : Continuous x) {f : 𝔸[K] ⊗[K] V → ℂ}
+    (hf : f ∈ adeleTensorSchwartzBruhat K V) :
+    Continuous fun p ↦ ∑' v : V, f (G p (x p + 1 ⊗ₜ v)) :=
+  (continuous_tsum_comp_linearEquiv_add_one_tmul hf).comp (hG.prodMk hx)
+
+/-- **Continuity of lattice sums for ideles acting by scalars.** For `f ∈ S(V_𝔸)` the function
+`(a, x) ↦ ∑_{v ∈ V} f (a (x + 1 ⊗ v))` of an idele and a point of `V_𝔸` is continuous. -/
+theorem continuous_tsum_comp_smul_add_one_tmul {f : 𝔸[K] ⊗[K] V → ℂ}
+    (hf : f ∈ adeleTensorSchwartzBruhat K V) :
+    Continuous fun p : IdeleGroup (𝓞 K) K × (𝔸[K] ⊗[K] V) ↦
+      ∑' v : V, f ((p.1 : 𝔸[K]) • (p.2 + 1 ⊗ₜ v)) := by
+  simpa only [Function.comp_apply, LinearEquiv.smulOfUnit_apply] using
+    ((continuous_linearEquiv_smulOfUnit (V := 𝔸[K] ⊗[K] V)).comp
+      continuous_fst).tsum_comp_linearEquiv_add_one_tmul continuous_snd hf
+
+variable [MeasurableSpace (𝔸[K] ⊗[K] V)] [BorelSpace (𝔸[K] ⊗[K] V)] in
+/-- **Continuity of lattice sums of the transform on `GL(V_𝔸) × V_𝔸`.** For a nondegenerate
+bilinear form `B` on `V` and `f ∈ S(V_𝔸)`, the function `(g, x) ↦ ∑_{v ∈ V} f̂ (g (x + 1 ⊗ v))` of
+the transform `f̂` for `ψ (B_𝔸 (·, ·))` and the self-dual measure is continuous, where `g` carries
+the topology of `g` and `g⁻¹` as endomorphisms. -/
+theorem continuous_tsum_fourierIntegral_comp_linearEquiv_add_one_tmul
+    {B : LinearMap.BilinForm K V} (hB : B.Nondegenerate) {f : 𝔸[K] ⊗[K] V → ℂ}
+    (hf : f ∈ adeleTensorSchwartzBruhat K V) :
+    Continuous fun p : ((𝔸[K] ⊗[K] V) ≃ₗ[𝔸[K]] (𝔸[K] ⊗[K] V)) × (𝔸[K] ⊗[K] V) ↦
+      ∑' v : V, VectorFourier.fourierIntegral (adeleAddChar K) (adeleTensorSelfDualHaar K V)
+        (B.baseChange 𝔸[K]) f (p.1 (p.2 + 1 ⊗ₜ v)) :=
+  continuous_tsum_comp_linearEquiv_add_one_tmul
+    (fourierIntegral_mem_adeleTensorSchwartzBruhat hB hf)
+
 
 variable [MeasurableSpace (𝔸[K] ⊗[K] V)] [BorelSpace (𝔸[K] ⊗[K] V)]
 

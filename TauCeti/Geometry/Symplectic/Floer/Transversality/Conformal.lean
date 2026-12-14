@@ -430,13 +430,11 @@ theorem eq_zero_of_mem_orthogonal_range_floerConformalSobolevOperator (hρ : IsW
     rw [integral_innerField_apply hUm, ← h0]
     refine integral_congr_ae ?_
     filter_upwards [hX.coeFn_toLp, ae_restrict_mem hUm] with z hz hzU
-    have hF := ω.floerOperator_add_const_mul_left J Ks Kt δK u z
+    rw [hz, ω.floerOperator_add_sub_floerOperator J Ks Kt δK u z
       (((hKs z hzU).differentiableAt (by norm_num)).comp _
         ((differentiableAt_const _).prodMk differentiableAt_id))
       ((hδK.differentiable (by simp) (z, u z)).comp _
-        ((differentiableAt_const _).prodMk differentiableAt_id)) 1
-    simp only [one_mul, one_smul] at hF
-    rw [hz, hF, sub_sub_cancel_left]
+        ((differentiableAt_const _).prodMk differentiableAt_id))]
 
 /-- **The universal linearized operator has dense range.** Under the hypotheses of
 `TauCeti.SymplecticForm.eq_zero_of_mem_orthogonal_range_floerConformalSobolevOperator`, the range

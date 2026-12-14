@@ -144,11 +144,7 @@ theorem finite_selmerGroup_of_forall_smul_eq [W.IsElliptic] (hSf : S.Finite)
     Finite (W.selmerGroup τ m) := by
   -- enlarge `S` by the finitely many primes dividing `m`
   let T := S ∪ {v : HeightOneSpectrum (𝓞 K) | (m : 𝓞 K) ∈ v.asIdeal}
-  have hTf : T.Finite := hSf.union <|
-    (Ideal.finite_factors (I := Ideal.span {(m : 𝓞 K)})
-      (by simpa only [ne_eq, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot] using
-        (Nat.cast_ne_zero.2 hm : (m : 𝓞 K) ≠ 0))).subset
-      fun v hv ↦ Ideal.dvd_span_singleton.2 hv
+  have hTf : T.Finite := hSf.union (finite_setOf_mem_asIdeal (Nat.cast_ne_zero.2 hm))
   have := W.finite_unramifiedOutsideTorsionCohomology (τ := τ) hTf hm h
   exact Finite.of_injective _ (AddSubgroup.inclusion_injective
     (selmerGroup_le_unramifiedOutsideTorsionCohomology (S := T) (fun _ _ ↦ inferInstance)

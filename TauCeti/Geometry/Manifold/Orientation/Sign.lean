@@ -37,6 +37,8 @@ a composite of differentiable maps is the product of the signs.
   where `f` preserves orientations, reverses them, or has singular derivative.
 * `TauCeti.Manifold.Orientation.orientationSign_comp`: the orientation sign of a composite of
   differentiable maps is the product of the orientation signs.
+* `TauCeti.Manifold.Orientation.orientationSign_self_eq`: the sign of a self-map of a
+  preconnected manifold is independent of the common orientation.
 * `IsLocalDiffeomorphAt.orientationSign_comp`, `Diffeomorph.orientationSign_comp_diffeomorph`:
   precomposing an arbitrary map with a `C^n` local diffeomorphism or diffeomorphism (`n ≠ 0`)
   multiplies the orientation sign.
@@ -169,6 +171,14 @@ theorem orientationSign_neg_right : orientationSign o (-o') f x = -orientationSi
       not_isOrientationPreservingAt_and_isOrientationReversingAt o o' f x ⟨hp, hr⟩
     simp [hp, hr]
   · by_cases hr : IsOrientationReversingAt o o' f x <;> simp [hp, hr]
+
+/-- For a self-map of a preconnected manifold, the orientation sign is independent of the
+orientation used on both the source and target. -/
+theorem orientationSign_self_eq [PreconnectedSpace M] (o₁ o₂ : Manifold.Orientation I M ι)
+    {f : M → M} {x : M} : orientationSign o₁ o₁ f x = orientationSign o₂ o₂ f x := by
+  rcases o₁.eq_or_eq_neg o₂ with rfl | rfl
+  · rfl
+  · rw [orientationSign_neg_left, orientationSign_neg_right, neg_neg]
 
 @[simp]
 theorem orientationSign_id : orientationSign (I := I) (J := I) (N := M) o o id x = 1 :=

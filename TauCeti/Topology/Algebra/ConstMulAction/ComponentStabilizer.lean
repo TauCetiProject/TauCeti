@@ -1,0 +1,119 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Group.Subgroup.MulOpposite
+public import Mathlib.Topology.Algebra.Constructions
+public import TauCeti.Topology.ConnectedComponents
+
+/-!
+# The stabilizer of a connected component under a right action
+
+Let a group `G` act on the right on a topological space `X`, as a left action of `Gᵐᵒᵖ`,
+`x ↦ x · g = op g • x`, by continuous maps. Each right translation then permutes the connected
+components of `X` (`ConnectedComponents.instMulActionOfContinuousConstSMul`). The
+**component stabilizer** of a point `x₀` (`TauCeti.componentStabilizer`) is the subgroup of the
+`g ∈ G` whose right translation carries `x₀` into its own connected component, that is, the
+stabilizer of the component of `x₀` for this action. Right translation by such a `g` preserves
+the component, and this can be detected at any point of it
+(`TauCeti.smul_mem_connectedComponent_iff`, stated for any action by continuous maps).
+
+When the action is jointly continuous, the component stabilizer contains the identity component
+`G⁰`, since the orbit map `g ↦ x₀ · g` is continuous
+(`TauCeti.connectedComponent_one_subset_componentStabilizer`), and it is all of `G` when `X` is
+preconnected (`TauCeti.componentStabilizer_eq_top`).
+
+## Main definitions
+
+* `TauCeti.componentStabilizer`: the subgroup of the `g ∈ G` with `x₀ · g` in the connected
+  component of `x₀`.
+
+## Main results
+
+* `TauCeti.smul_mem_connectedComponent_iff`: a continuous map `x ↦ c • x` carries the component
+  of `x₀` into itself as soon as it carries one of its points into it.
+* `TauCeti.mem_componentStabilizer_of_mem_connectedComponent`: if `w` and `w · g` both lie in the
+  component of `x₀`, then `g` lies in the component stabilizer of `x₀`.
+* `TauCeti.connectedComponent_one_subset_componentStabilizer`: for a jointly continuous action,
+  the identity component of `G` lies in the component stabilizer.
+-/
+
+public section
+
+open MulOpposite Set
+
+namespace TauCeti
+
+section SMul
+
+variable {M X : Type*} [TopologicalSpace X] [SMul M X] [ContinuousConstSMul M X]
+
+/-- A continuous map `x ↦ c • x` carries the connected component of a point into the connected
+component of its image. -/
+theorem smul_mem_connectedComponent {x y : X} (h : y ∈ connectedComponent x) (c : M) :
+    c • y ∈ connectedComponent (c • x) :=
+  (continuous_const_smul c).image_connectedComponent_subset x (mem_image_of_mem _ h)
+
+/-- **A continuous map `x ↦ c • x` carries the component of `x₀` into itself as soon as it
+carries one of its points into it.** -/
+theorem smul_mem_connectedComponent_iff {x₀ y : X} (hy : y ∈ connectedComponent x₀) (c : M) :
+    c • y ∈ connectedComponent x₀ ↔ c • x₀ ∈ connectedComponent x₀ := by
+  have hy' := smul_mem_connectedComponent hy c
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [connectedComponent_eq h, ← connectedComponent_eq hy']
+    exact mem_connectedComponent
+  · rwa [connectedComponent_eq h]
+
+end SMul
+
+variable {G X : Type*} [Group G] [TopologicalSpace X] [MulAction Gᵐᵒᵖ X]
+
+section ConstSMul
+
+variable [ContinuousConstSMul Gᵐᵒᵖ X]
+
+variable (G) in
+/-- The **component stabilizer** of a point `x₀` for a right action of `G` by continuous maps: the
+subgroup of the `g ∈ G` such that `x₀ · g` lies in the connected component of `x₀`, that is, whose
+right translation preserves this component. It is the stabilizer of the component of `x₀` for the
+induced action on `ConnectedComponents X`. -/
+noncomputable def componentStabilizer (x₀ : X) : Subgroup G :=
+  (MulAction.stabilizer Gᵐᵒᵖ (ConnectedComponents.mk x₀)).unop
+
+/-- Membership in the component stabilizer: `x₀ · g` lies in the connected component of `x₀`. -/
+@[simp]
+theorem mem_componentStabilizer_iff {x₀ : X} {g : G} :
+    g ∈ componentStabilizer G x₀ ↔ op g • x₀ ∈ connectedComponent x₀ := by
+  rw [componentStabilizer, Subgroup.mem_unop, MulAction.mem_stabilizer_iff,
+    ConnectedComponents.smul_mk, ConnectedComponents.coe_eq_coe']
+
+/-- **The component stabilizer is detected at any point of the component**: if `w` and `w · g`
+both lie in the connected component of `x₀`, then `g` lies in the component stabilizer of `x₀`. -/
+theorem mem_componentStabilizer_of_mem_connectedComponent {x₀ w : X}
+    (hw : w ∈ connectedComponent x₀) {g : G} (hg : op g • w ∈ connectedComponent x₀) :
+    g ∈ componentStabilizer G x₀ :=
+  mem_componentStabilizer_iff.2 ((smul_mem_connectedComponent_iff hw (op g)).1 hg)
+
+/-- **Over a preconnected space the component stabilizer is the whole group.** -/
+@[simp]
+theorem componentStabilizer_eq_top [PreconnectedSpace X] (x₀ : X) :
+    componentStabilizer G x₀ = ⊤ :=
+  eq_top_iff.2 fun g _ ↦ by
+    simp [PreconnectedSpace.connectedComponent_eq_univ]
+
+end ConstSMul
+
+/-- **The identity component of `G` stabilizes every component** for a jointly continuous right
+action: the orbit map `g ↦ x₀ · g` is continuous, so it carries the connected set `G⁰` into the
+component of `x₀ · 1 = x₀`. -/
+theorem connectedComponent_one_subset_componentStabilizer [TopologicalSpace G]
+    [ContinuousSMul Gᵐᵒᵖ X] (x₀ : X) :
+    connectedComponent (1 : G) ⊆ componentStabilizer G x₀ := fun g hg ↦
+  mem_componentStabilizer_iff.2 <| by
+    simpa using (continuous_op.smul continuous_const).image_connectedComponent_subset
+      (f := fun g : G ↦ op g • x₀) 1 (mem_image_of_mem _ hg)
+
+end TauCeti

@@ -169,8 +169,8 @@ theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_tend
   -- The values of `u` are the `L²` limit `v`, so `u` solves the quasilinear limit problem.
   have hval : W1p.value (frozenSolution A g ℓ v) = v := by
     refine tendsto_nhds_unique ?_ hv
-    simpa only [Function.comp_def, W1p.valueL_apply] using
-      (W1p.valueL.continuous.tendsto _).comp hu
+    simpa only [Function.comp_def] using
+      (W1p.value.continuous.tendsto _).comp hu
   have hU₁ := frozenSolution_sub_mem_w1p0Submodule hA hAm hAc hΩ g ℓ (Lp.aestronglyMeasurable v)
   have hU₂ := forall_energyFormH1_frozenSolution_eq hA hAm hAc hΩ g ℓ (Lp.aestronglyMeasurable v)
   have hcoef : (fun x => A x (W1p.value (frozenSolution A g ℓ v) x)) = fun x => A x (v x) := by

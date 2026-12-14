@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+-- `Matrix.GeneralLinearGroup.innerAut` describes the stabilizer of a coefficient lattice.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 
 /-!
 # Coefficient lattices and their adjoints
@@ -20,6 +22,9 @@ for the place at infinity underlying this completion.
 The `adjointCoefficientLattice` uses `Matrix.GeneralLinearGroup.inverseTranspose`. Both lattice
 formulas are invariant under right multiplication by an invertible coefficient matrix, and
 applying the adjoint formula twice recovers the original lattice.
+
+The matrices preserving `coefficientLattice g` are the conjugate `g M_n(R) g⁻¹` of the matrices
+with entries in `R` (`Matrix.GeneralLinearGroup.mem_map_innerAut_bot_matrix_iff`).
 -/
 
 public section
@@ -86,6 +91,45 @@ theorem coefficientLattice_mul (M : GL n K) (γ : GL n R) :
     ← Matrix.mulVec_mulVec, commute]
   simpa only [Matrix.mulVecLin_apply] using
     (hsurj.exists (p := fun y ↦ (M : Matrix n n K) *ᵥ (algebraMap R K ∘ y) = v)).symm
+
+/-- **The stabilizer of a coefficient lattice.** The conjugate `g M_n(R) g⁻¹` of the matrices with
+entries in `R` consists of the matrices preserving the column lattice `g Rⁿ`. -/
+theorem mem_map_innerAut_bot_matrix_iff (g : GL n K) {x : Matrix n n K} :
+    x ∈ (⊥ : Subalgebra R K).matrix.map
+        ((innerAut g).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) ↔
+      ∀ v ∈ (coefficientLattice g : Submodule R (n → K)),
+        x *ᵥ v ∈ (coefficientLattice g : Submodule R (n → K)) := by
+  rw [mem_map_innerAut_iff]
+  set y := (↑g⁻¹ : Matrix n n K) * x * g
+  have hx : x = g * y * (↑g⁻¹ : Matrix n n K) := by simp [y, ← mul_assoc]
+  simp only [mem_coefficientLattice_iff]
+  constructor
+  · rintro hy _ ⟨c, rfl⟩
+    -- the entries of `y` come from `R`, so `y` maps `Rⁿ` into itself
+    choose N hN using fun i j => Algebra.mem_bot.1 (hy i j)
+    have hyc : y *ᵥ (algebraMap R K ∘ c) = algebraMap R K ∘ (Matrix.of N *ᵥ c) := by
+      ext i
+      rw [Function.comp_apply, (algebraMap R K).map_mulVec (Matrix.of N) c i]
+      congr 2
+      ext i j
+      exact (hN i j).symm
+    refine ⟨Matrix.of N *ᵥ c, ?_⟩
+    rw [← hyc, hx, mulVec_mulVec, mulVec_mulVec, mul_assoc ((g : Matrix n n K) * y),
+      Units.inv_mul, mul_one]
+  · intro h i j
+    -- the `j`-th column of `y` is `g⁻¹ x g eⱼ`, a vector with entries in `R`
+    obtain ⟨c, hc⟩ := h _ ⟨Pi.single j 1, rfl⟩
+    have hcol : y *ᵥ Pi.single j 1 = algebraMap R K ∘ c := by
+      have hsingle : (algebraMap R K ∘ Pi.single j (1 : R) : n → K) = Pi.single j 1 :=
+        funext fun k => by
+          simpa using Pi.apply_single (fun _ => algebraMap R K) (fun _ => map_zero _) j 1 k
+      rw [hsingle] at hc
+      calc y *ᵥ Pi.single j 1 = (↑g⁻¹ : Matrix n n K) *ᵥ (x *ᵥ (g *ᵥ Pi.single j 1)) := by
+            simp only [y, mulVec_mulVec, mul_assoc]
+        _ = algebraMap R K ∘ c := by rw [← hc, mulVec_mulVec, Units.inv_mul, one_mulVec]
+    have := congrFun hcol i
+    rw [mulVec_single_one] at this
+    exact Algebra.mem_bot.2 ⟨c i, this.symm⟩
 
 /-- Right multiplication by an invertible coefficient matrix preserves
 `adjointCoefficientLattice`. -/

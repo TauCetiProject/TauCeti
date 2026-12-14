@@ -9,6 +9,9 @@ public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 public import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Long
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Short
+
 /-!
 # The center of the symplectic group
 
@@ -24,7 +27,8 @@ providing the pointwise description used for the center of the symplectic group 
 * J. S. Milne, *Algebraic Groups* (2017), Chapter 21, the classical semisimple groups.
 
 The elementary matrices are those of
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic`.
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Long` and
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Short`.
 -/
 
 public section

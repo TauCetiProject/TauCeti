@@ -91,6 +91,16 @@ theorem toEuclidean_injective :
   refine Subtype.ext <| Submodule.ext fun x ↦ ?_
   simpa using SetLike.ext_iff.1 h (WithLp.toLp 2 x)
 
+/-- Every `r`-dimensional subspace of `EuclideanSpace 𝕜 (Fin N)` is the transport of a point of the
+finite Grassmannian. -/
+theorem exists_toEuclidean_eq {U : Submodule 𝕜 (EuclideanSpace 𝕜 (Fin N))}
+    (hU : finrank 𝕜 U = r) : ∃ V : finiteGrassmannian 𝕜 r N, V.toEuclidean = U := by
+  refine ⟨⟨U.map (WithLp.linearEquiv 2 𝕜 (Fin N → 𝕜)).toLinearMap,
+    ((WithLp.linearEquiv 2 𝕜 (Fin N → 𝕜)).finrank_map_eq U).trans hU⟩, ?_⟩
+  ext x
+  rw [mem_toEuclidean, Submodule.mem_map_equiv]
+  simp
+
 /-- The image of a point `V` of the finite Grassmannian under a linear automorphism `O` of
 `EuclideanSpace 𝕜 (Fin N)`: `TauCeti.finiteGrassmannian.map` of `O` read on `Fin N → 𝕜` through
 the coordinate identification `WithLp.linearEquiv`. In coordinates it is `O(V)`
@@ -210,6 +220,12 @@ noncomputable def tautologicalEquiv (V : finiteGrassmannian 𝕜 r N) :
 @[simp] theorem tautologicalEquiv_symm_apply (V : finiteGrassmannian 𝕜 r N) (v : V.val) :
     ((tautologicalEquiv 𝕜 r N V).symm v : EuclideanSpace 𝕜 (Fin N)) =
       WithLp.toLp 2 v.val := (rfl)
+
+/-- The fibres of the tautological bundle are finite-dimensional and Hausdorff, so their subspace
+topology is the module topology. With it, a linear equivalence onto a fibre is continuous
+(`LinearEquiv.toContinuousLinearEquivOfIsModuleTopology`). -/
+instance (V : finiteGrassmannian 𝕜 r N) : IsModuleTopology 𝕜 (Tautological 𝕜 r N V) :=
+  isModuleTopologyOfFiniteDimensional
 
 /-- The orthogonal complement `γ⊥` of the tautological bundle over the finite Grassmannian: its
 fibre over `V` is the range of `1 - p`, for `p` the orthogonal projection onto `V`, that is, the

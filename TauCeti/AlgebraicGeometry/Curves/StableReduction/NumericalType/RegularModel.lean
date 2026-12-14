@@ -137,19 +137,14 @@ def specialFiberNumericalType : NumericalType.{u} where
       (toBase.finiteDimensional_cohomology_zero_subscheme_closure_singleton
         ((Set.Finite.mem_toFinset _).mp i.property))⟩
   intersection := toBase.specialFiberIntersectionMatrix hη
-  intersection_isSymm := toBase.specialFiberIntersectionMatrix_isSymm hX hη
-    (fun _ ↦ toBase.finiteDimensional_cohomology_zero_subscheme_closure_singleton)
-    hC.finiteDimensional_one
-  offDiagonal_nonneg _ _ := toBase.specialFiberIntersectionMatrix_nonneg_of_ne hX hη
-    (fun _ ↦ toBase.finiteDimensional_cohomology_zero_subscheme_closure_singleton)
-    hC.finiteDimensional_one
-  connected := toBase.specialFiberIntersectionMatrix_reflTransGen hX hη
-    (fun _ ↦ toBase.finiteDimensional_cohomology_zero_subscheme_closure_singleton)
-    hC.finiteDimensional_one hconn
+  intersection_isSymm := toBase.specialFiberIntersectionMatrix_isSymm hX hη hC.finiteDimensional_one
+  offDiagonal_nonneg _ _ :=
+    toBase.specialFiberIntersectionMatrix_nonneg_of_ne hX hη hC.finiteDimensional_one
+  connected := toBase.specialFiberIntersectionMatrix_reflTransGen hX hη hC.finiteDimensional_one
+    hconn
   fiber_relation i := by
     simpa [Matrix.mulVec, dotProduct, mul_comm] using congrFun
       (toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη
-        (fun _ ↦ toBase.finiteDimensional_cohomology_zero_subscheme_closure_singleton)
         hC.finiteDimensional_one hπ) i
   weight_dvd i j := toBase.specialFiberWeight_dvd_specialFiberIntersectionMatrix hη i j
   genus i := Module.finrank
@@ -210,7 +205,6 @@ theorem specialFiberNumericalType_adj_iff
   exact (NumericalType.adj_iff
     (T := toBase.specialFiberNumericalType hX hη hC hπ hconn) (i := i) (j := j)).trans
       (and_congr_right fun hij ↦ toBase.specialFiberIntersectionMatrix_pos_iff hX hη
-        (fun _ ↦ toBase.finiteDimensional_cohomology_zero_subscheme_closure_singleton)
         hC.finiteDimensional_one hij)
 
 /-- The genus of a component `C` of the special fibre in the numerical type of a regular model is

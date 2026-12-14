@@ -86,6 +86,17 @@ or connectivity hypothesis:
   letter does not change the reduced word.
 * `TauCeti.JamesReducedProduct.mk_injOn`: words with no basepoint letter are determined by their
   reduced words.
+* `TauCeti.JamesReducedProduct.mk_mem_image_univ_pi`: a word of length at most `n` with letters in
+  a set containing the basepoint has the reduced word of a word of length `n` with letters there.
+* `TauCeti.JamesReducedProduct.monotone_image_mk_univ_pi_insert`,
+  `TauCeti.JamesReducedProduct.iUnion_image_mk_univ_pi_insert`: for an increasing sequence of sets
+  `A n` covering `X`, the reduced words of length at most `n` with letters in `A n` increase and
+  cover `J X`.
+* `TauCeti.JamesReducedProduct.mk_eq_one_iff`: a word has the empty reduced word exactly when all
+  its letters are the basepoint.
+* `TauCeti.JamesReducedProduct.mk_cons_eq_mk_cons_iff`: two words have the same reduced word
+  exactly when a first letter is the basepoint and deleting it leaves the same reduced word, or the
+  first letters agree and so do the reduced words of the rest.
 
 ## References
 
@@ -164,6 +175,11 @@ theorem freeMonoidEquiv_symm_of (x : {x : X // x ≠ x₀}) :
 theorem freeMonoidEquiv_letter_coe (x : {x : X // x ≠ x₀}) :
     freeMonoidEquiv X x₀ (letter x) = FreeMonoid.of x := by
   rw [letter_of_ne x.property, MulEquiv.apply_symm_apply]
+
+/-- For `x ≠ x₀`, the reduced word of `letter x * w` is `x` followed by the reduced word of `w`. -/
+theorem toList_freeMonoidEquiv_letter_mul {x : X} (hx : x ≠ x₀) (w : JamesReducedProduct X x₀) :
+    (freeMonoidEquiv X x₀ (letter x * w)).toList = ⟨x, hx⟩ :: (freeMonoidEquiv X x₀ w).toList := by
+  simp [freeMonoidEquiv_letter_coe ⟨x, hx⟩]
 
 @[simp]
 theorem letter_eq_one_iff {x : X} : (letter x : JamesReducedProduct X x₀) = 1 ↔ x = x₀ := by
@@ -357,6 +373,50 @@ theorem mem_toList_freeMonoidEquiv_mk {n : ℕ} (v : Fin n → X) (a : {x : X //
     · rw [letter_of_ne h, MulEquiv.apply_symm_apply, FreeMonoid.toList_of, List.mem_singleton,
         Subtype.ext_iff, eq_comm]
 
+/-- A word of length at most `n` whose letters lie in a set `s` containing the basepoint has the
+reduced word of a word of length `n` with letters in `s`. -/
+theorem mk_mem_image_univ_pi {s : Set X} (hs : x₀ ∈ s) {m n : ℕ} (hmn : m ≤ n) {v : Fin m → X}
+    (hv : ∀ i, v i ∈ s) : (mk v : JamesReducedProduct X x₀) ∈ mk '' univ.pi fun _ : Fin n => s := by
+  obtain ⟨u, hu⟩ := exists_mk_eq_of_length_le (x₀ := x₀) ((length_mk_le v).trans hmn)
+  refine ⟨u, fun i _ => ?_, hu⟩
+  by_cases hi : u i = x₀
+  · exact hi ▸ hs
+  · -- A letter of `u` other than the basepoint is a letter of the reduced word of `v`.
+    obtain ⟨j, hj : v j = u i⟩ := (mem_toList_freeMonoidEquiv_mk v ⟨u i, hi⟩).1
+      (hu ▸ (mem_toList_freeMonoidEquiv_mk u ⟨u i, hi⟩).2 ⟨i, rfl⟩)
+    exact hj ▸ hv j
+
+/-- For an increasing sequence of sets `A n`, a word of length `m` with letters in `A N` has the
+reduced word of a word of length `max N m` with letters in `A (max N m)` or the basepoint. -/
+theorem mk_mem_image_univ_pi_insert_of_forall_mem {A : ℕ → Set X} (hA : Monotone A) {N m : ℕ}
+    {v : Fin m → X} (hv : ∀ i, v i ∈ A N) : (mk v : JamesReducedProduct X x₀) ∈
+      mk '' univ.pi fun _ : Fin (max N m) => insert x₀ (A (max N m)) :=
+  mk_mem_image_univ_pi (mem_insert _ _) (le_max_right N m) fun i =>
+    mem_insert_of_mem _ (hA (le_max_left N m) (hv i))
+
+/-- For an increasing sequence of sets `A n`, the reduced words of length at most `n` with letters
+in `A n` increase with `n`. -/
+theorem monotone_image_mk_univ_pi_insert {A : ℕ → Set X} (hA : Monotone A) :
+    Monotone fun n =>
+      (mk '' univ.pi fun _ : Fin n => insert x₀ (A n) : Set (JamesReducedProduct X x₀)) :=
+  monotone_nat_of_le_succ fun n => by
+    rintro _ ⟨v, hv, rfl⟩
+    exact mk_mem_image_univ_pi (mem_insert _ _) n.le_succ fun i =>
+      insert_subset_insert (hA n.le_succ) (hv i (mem_univ i))
+
+/-- If `X` is the union of an increasing sequence of sets `A n`, every reduced word has length at
+most `n` and letters in `A n` for some `n`. -/
+theorem iUnion_image_mk_univ_pi_insert {A : ℕ → Set X} (hA : Monotone A) (hAX : ⋃ n, A n = univ) :
+    ⋃ n, (mk '' univ.pi fun _ : Fin n => insert x₀ (A n) : Set (JamesReducedProduct X x₀)) =
+      univ := by
+  refine eq_univ_of_forall fun w => ?_
+  obtain ⟨m, v, rfl⟩ := exists_mk_eq w
+  -- The finitely many letters of `v` lie in some `A N`.
+  choose n hn using fun i => mem_iUnion.1 (hAX ▸ mem_univ (v i))
+  obtain ⟨N, hN⟩ := (finite_range n).bddAbove
+  exact mem_iUnion.2 ⟨_, mk_mem_image_univ_pi_insert_of_forall_mem hA fun i =>
+    hA (hN (mem_range_self i)) (hn i)⟩
+
 /-- Two words none of whose letters is the basepoint have the same reduced word only if they are
 equal. -/
 theorem mk_injOn {n : ℕ} :
@@ -369,6 +429,35 @@ theorem mk_injOn {n : ℕ} :
       ((congrArg (freeMonoidEquiv X x₀) h).trans (freeMonoidEquiv_mk_coe fun i => ⟨w i, hw i⟩))
   have h'' := List.ofFn_inj.1 (FreeMonoid.ofList.inj h')
   exact funext fun i => congrArg Subtype.val (congrFun h'' i)
+
+/-- A word has the empty reduced word exactly when all its letters are the basepoint. -/
+@[simp]
+theorem mk_eq_one_iff {n : ℕ} {v : Fin n → X} :
+    (mk v : JamesReducedProduct X x₀) = 1 ↔ ∀ i, v i = x₀ := by
+  classical
+  rw [← length_eq_zero_iff, length_mk, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  simp
+
+/-- Two words beginning with letters `x` and `y` have the same reduced word if and only if one of
+these letters is the basepoint and deleting it leaves the same reduced word, or the two letters
+agree and so do the reduced words of the rest. -/
+theorem mk_cons_eq_mk_cons_iff {m n : ℕ} {x y : X} {u : Fin m → X} {v : Fin n → X} :
+    (mk (Fin.cons x u) : JamesReducedProduct X x₀) = mk (Fin.cons y v) ↔
+      x = x₀ ∧ (mk u : JamesReducedProduct X x₀) = mk (Fin.cons y v) ∨
+        y = x₀ ∧ (mk (Fin.cons x u) : JamesReducedProduct X x₀) = mk v ∨
+        x = y ∧ (mk u : JamesReducedProduct X x₀) = mk v := by
+  refine ⟨fun h => ?_, ?_⟩
+  · by_cases hx : x = x₀
+    · exact Or.inl ⟨hx, by simpa [hx] using h⟩
+    by_cases hy : y = x₀
+    · exact Or.inr (Or.inl ⟨hy, by simpa [hy] using h⟩)
+    -- Both first letters are letters of the reduced words, whose lists of letters agree.
+    rw [mk_cons, mk_cons, letter_of_ne hx, letter_of_ne hy] at h
+    have h' := congrArg (fun w => FreeMonoid.toList (freeMonoidEquiv X x₀ w)) h
+    simp only [map_mul, MulEquiv.apply_symm_apply, FreeMonoid.toList_mul, FreeMonoid.toList_of,
+      List.singleton_append, List.cons.injEq, Subtype.mk.injEq] at h'
+    exact Or.inr (Or.inr ⟨h'.1, (freeMonoidEquiv X x₀).injective (FreeMonoid.ext h'.2)⟩)
+  · rintro (⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩) <;> simp [mk_cons, h]
 
 /-! ### The universal property among monoids -/
 
@@ -808,6 +897,25 @@ theorem length_map (f : C(X, Y)) (hf : f x₀ = y₀) (h : ∀ x, f x = y₀ →
   ext i
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply]
   exact ⟨fun hi hv => hi (by rw [hv, hf]), fun hi hv => hi (h _ hv)⟩
+
+/-- The homomorphism `map f hf` is injective on the reduced words whose letters lie in a set `s`
+containing the basepoint on which `f` is injective. -/
+theorem injOn_map (f : C(X, Y)) (hf : f x₀ = y₀) {s : Set X} (hs : x₀ ∈ s) (h : InjOn f s) :
+    InjOn (map f hf) {w | ∀ a ∈ (freeMonoidEquiv X x₀ w).toList, (a : X) ∈ s} := by
+  have : Nonempty X := ⟨x₀⟩
+  -- A left inverse of `map f hf` on these words, inverting `f` letter by letter on `s`.
+  let ψ : JamesReducedProduct Y y₀ →* JamesReducedProduct X x₀ :=
+    liftMonoidHom (fun y => letter (Function.invFunOn f s y))
+      (by rw [← hf, h.leftInvOn_invFunOn hs, letter_basepoint])
+  have hψ (w : JamesReducedProduct X x₀) (hw : ∀ a ∈ (freeMonoidEquiv X x₀ w).toList, ↑a ∈ s) :
+      ψ (map f hf w) = w := by
+    induction w using induction_on with
+    | one => rw [map_one, map_one]
+    | letter_mul x hx w ih =>
+      rw [toList_freeMonoidEquiv_letter_mul hx, List.forall_mem_cons] at hw
+      rw [map_mul, map_mul, map_letter, liftMonoidHom_letter, h.leftInvOn_invFunOn hw.1,
+        ih hw.2]
+  exact fun w hw w' hw' e => (hψ w hw).symm.trans ((congrArg ψ e).trans (hψ w' hw'))
 
 /-- The homomorphism `map f hf` induced by a based continuous map preserves each stage `J_r` of
 the word-length filtration. -/

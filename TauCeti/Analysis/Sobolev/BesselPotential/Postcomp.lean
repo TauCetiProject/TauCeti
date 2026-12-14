@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 public import TauCeti.Analysis.InnerProductSpace.Complexification
+public import TauCeti.Analysis.Sobolev.BesselPotential.Operator
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
 /-!
@@ -35,6 +37,9 @@ Hilbert-space values with Plancherel's theorem transfer to any finite-dimensiona
   `L` to the values.
 * `BesselPotentialSpace.toDistribution_toDistr_postcomp`: as a distribution on an open set, `L u`
   is `L` applied to the values of `u`.
+* `BesselPotentialSpace.inclusion_postcomp`, `BesselPotentialSpace.inclusionLp_postcomp` and
+  `BesselPotentialSpace.lineDerivCLM_postcomp`: the operator induced by `L` commutes with the
+  inclusions `H^{s,p} ⊆ H^{r,p}` and `H^{s,p} ⊆ Lᵖ` and with directional derivatives.
 * `BesselPotentialSpace.sum_postcomp_toSpanSingleton_coord`: for a basis `(e_j)` of a
   finite-dimensional `F` with coordinate functionals `(c_j)`, every `u ∈ H^{s,p}(E, F)` is
   `∑ⱼ e_j (c_j u)`.
@@ -50,6 +55,9 @@ Hilbert-space values with Plancherel's theorem transfer to any finite-dimensiona
   `∑ᵢ e_i u_i` are the `u_i`.
 * `TemperedDistribution.MemSobolev.compLp`: applying `L` to the values of an `Lᵖ` function in
   `H^{s,p}` gives an `Lᵖ` function in `H^{s,p}`.
+* `TemperedDistribution.MemSobolev.exists_component_norm_le`: if the complexification of a real
+  `L²` field `f` lies in `Hˢ`, so does the complexification of `⟪e, f⟫`, with norm at most that of
+  `f` when `‖e‖ ≤ 1`.
 -/
 
 public section
@@ -118,9 +126,30 @@ theorem toLp_postcomp (L : F →L[ℂ] G) (f : H^{s, p}(E, F)) :
 theorem postcomp_id : postcomp E s p (ContinuousLinearMap.id ℂ F) = ContinuousLinearMap.id ℂ _ :=
   ContinuousLinearMap.ext fun f ↦ ext <| by ext φ; simp
 
+/-- `L` commutes with the inclusion `H^{s,p} ⊆ H^{r,p}`. -/
+@[simp]
+theorem inclusion_postcomp {r : ℝ} (h : r ≤ s) (L : F →L[ℂ] G) (f : H^{s, p}(E, F)) :
+    inclusion h (postcomp E s p L f) = postcomp E r p L (inclusion h f) :=
+  ext <| by ext φ; simp
+
+/-- The `Lᵖ` function of `L f` is `L` applied to the values of the `Lᵖ` function of `f`. -/
+@[simp]
+theorem inclusionLp_postcomp (hs : 0 ≤ s) (L : F →L[ℂ] G) (f : H^{s, p}(E, F)) :
+    inclusionLp hs (postcomp E s p L f) = L.compLp (inclusionLp hs f) := by
+  rw [← toLp_inclusion, inclusion_postcomp, toLp_postcomp, toLp_inclusion]
+
 /-- The operator induced by `L` on `H^{s,p}` has norm at most `‖L‖`. -/
 theorem norm_postcomp_le (L : F →L[ℂ] G) : ‖postcomp E s p L‖ ≤ ‖L‖ :=
   LinearMap.mkContinuous_norm_le _ (norm_nonneg L) _
+
+/-- The operator induced by `L` commutes with the directional derivative `∂_v`. -/
+@[simp]
+theorem lineDerivCLM_postcomp {F' G' : Type*} [NormedAddCommGroup F'] [InnerProductSpace ℂ F']
+    [CompleteSpace F'] [NormedAddCommGroup G'] [InnerProductSpace ℂ G'] [CompleteSpace G']
+    (hp : 1 < p) (hp_top : p ≠ ∞) (v : E) (L : F' →L[ℂ] G') (f : H^{s + 1, p}(E, F')) :
+    lineDerivCLM hp hp_top v (postcomp E (s + 1) p L f) =
+      postcomp E s p L (lineDerivCLM hp hp_top v f) :=
+  ext <| by ext φ; simp
 
 /-- **Expansion in a basis of the values.** For a basis `(e_j)` of a finite-dimensional `F` with
 coordinate functionals `(c_j)`, every `u ∈ H^{s,p}(E, F)` is the sum `∑ⱼ e_j (c_j u)` of its
@@ -231,5 +260,42 @@ theorem MemSobolev.compLp {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : Lp F 
   ext φ
   rw [BesselPotentialSpace.toDistr_postcomp_apply, MemSobolev.toBesselPotentialSpace_toDistr,
     Lp.toTemperedDistribution_compLp_apply]
+
+section Complexification
+
+open TauCeti
+open scoped RealInnerProductSpace
+
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X]
+
+/-- **Components of a complexified real field.** If the complexification of a real field
+`f ∈ L²(E; X)` lies in `Hˢ`, then so does the complexification of its component `⟪e, f⟫`, with
+`Hˢ` norm at most that of `f` when `‖e‖ ≤ 1`. -/
+theorem MemSobolev.exists_component_norm_le {s : ℝ} {f : Lp X 2 (volume : Measure E)}
+    (hf : MemSobolev s 2
+      (Lp.toTemperedDistribution ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f)))
+    {e : X} (he : ‖e‖ ≤ 1) :
+    ∃ hu : MemSobolev s 2 (Lp.toTemperedDistribution
+        ((Complex.ofRealCLM ∘L innerSL ℝ e).compLp f : Lp ℂ 2 (volume : Measure E))),
+      ‖hu.toBesselPotentialSpace‖ ≤ ‖hf.toBesselPotentialSpace‖ := by
+  set T := BesselPotentialSpace.postcomp E s 2 (innerSL ℂ (WithLp.complexificationOfRealₗᵢ X e))
+  have hw : (T hf.toBesselPotentialSpace).toDistr = Lp.toTemperedDistribution
+      ((Complex.ofRealCLM ∘L innerSL ℝ e).compLp f : Lp ℂ 2 (volume : Measure E)) :=
+    BesselPotentialSpace.toDistr_postcomp_innerSL_complexificationOfRealₗᵢ
+      (by
+        rw [MemSobolev.toBesselPotentialSpace_toDistr,
+          ← LinearIsometry.toContinuousLinearMap_compLp]) e
+  have hu := hw ▸ (T hf.toBesselPotentialSpace).memSobolev_toDistr
+  refine ⟨hu, ?_⟩
+  have hT : hu.toBesselPotentialSpace = T hf.toBesselPotentialSpace :=
+    BesselPotentialSpace.ext (by rw [MemSobolev.toBesselPotentialSpace_toDistr, hw])
+  rw [hT]
+  calc ‖T hf.toBesselPotentialSpace‖ ≤ ‖T‖ * ‖hf.toBesselPotentialSpace‖ := T.le_opNorm _
+    _ ≤ 1 * ‖hf.toBesselPotentialSpace‖ := by
+        gcongr
+        exact (BesselPotentialSpace.norm_postcomp_innerSL_complexificationOfRealₗᵢ_le e).trans he
+    _ = ‖hf.toBesselPotentialSpace‖ := one_mul _
+
+end Complexification
 
 end TemperedDistribution

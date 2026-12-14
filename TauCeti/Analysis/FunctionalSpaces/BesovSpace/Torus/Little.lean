@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
-import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
 # The periodic little Besov spaces

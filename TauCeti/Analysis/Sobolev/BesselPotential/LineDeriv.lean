@@ -60,6 +60,8 @@ Parseval's identity `∑ᵢ ⟪ξ, eᵢ⟫² = ‖ξ‖²` in `E` makes the weig
   `‖∂_m u‖_{H^r} ≤ 2π ‖m‖ ‖u‖_{H^{r+1}}`.
 * `BesselPotentialSpace.norm_sq_eq_norm_inclusion_sq_add_mul_sum_norm_lineDerivCLM_sq`: the
   Plancherel identity for the norms of consecutive orders.
+* `BesselPotentialSpace.inner_inclusionLp_lineDerivCLM_right_eq_neg_left`: integration by parts,
+  `⟪f, ∂_m g⟫_{L²} = -⟪∂_m f, g⟫_{L²}` for `f, g ∈ H^{r+1}` with `r ≥ 0`.
 
 ## References
 
@@ -72,7 +74,7 @@ public section
 noncomputable section
 
 open MeasureTheory FourierTransform TemperedDistribution
-open scoped ENNReal SchwartzMap BesselPotentialSpace LineDeriv Real
+open scoped ENNReal SchwartzMap BesselPotentialSpace LineDeriv Real InnerProductSpace
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
@@ -232,6 +234,27 @@ theorem norm_sq_eq_norm_inclusion_sq_add_mul_sum_norm_lineDerivCLM_sq {ι : Type
   simp only [hincl, hderiv, hterm, ← Finset.mul_sum, b.sum_sq_inner_left,
     Real.rpow_add_one (by positivity : 1 + ‖x‖ ^ 2 ≠ 0)]
   field_simp
+
+/-- **Integration by parts on `H^{r+1}`.** For `r ≥ 0` and `f, g ∈ H^{r+1}(E, F)`, the directional
+derivative is skew-adjoint for the `L²` inner product:
+`⟪f, ∂_m g⟫_{L²} = -⟪∂_m f, g⟫_{L²}`. On the Fourier side `∂_m` is multiplication by the imaginary
+symbol `2πi ⟪ξ, m⟫`. -/
+theorem inner_inclusionLp_lineDerivCLM_right_eq_neg_left (hr : 0 ≤ r) (m : E)
+    (f g : H^{r + 1}(E, F)) :
+    ⟪inclusionLp (by linarith) f,
+      inclusionLp hr (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top m g)⟫_ℂ =
+      -⟪inclusionLp hr (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top m f),
+        inclusionLp (by linarith) g⟫_ℂ := by
+  rw [← Lp.inner_fourier_eq, ← Lp.inner_fourier_eq (inclusionLp hr _), L2.inner_def,
+    L2.inner_def, ← integral_neg]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_fourier_inclusionLp hr (lineDerivCLM _ _ m f),
+    coeFn_fourier_inclusionLp hr (lineDerivCLM _ _ m g),
+    coeFn_fourier_inclusionLp (by linarith) f, coeFn_fourier_inclusionLp (by linarith) g,
+    fourierFun_lineDerivCLM m f, fourierFun_lineDerivCLM m g] with ξ h₁ h₂ h₃ h₄ h₅ h₆
+  rw [h₁, h₂, h₃, h₄, h₅, h₆, inner_smul_left, inner_smul_right]
+  simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, map_ofNat]
+  ring
 
 end BesselPotentialSpace
 

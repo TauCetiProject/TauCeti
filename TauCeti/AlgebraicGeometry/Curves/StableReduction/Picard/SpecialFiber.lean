@@ -84,9 +84,7 @@ local notation "hbase" =>
 /-- Vertical combinations of special-fibre components map onto `(𝒯).principalDivisors`. -/
 theorem map_specialFiberMultidegree_range_verticalLineBundleLinear :
     (LinearMap.range (toBase.verticalLineBundleLinear hη)).map
-        (toBase.specialFiberMultidegree hX hη
-          toBase.specialFiberCohomologyFiniteDimensional_zero
-          hC.finiteDimensional_one).toIntLinearMap =
+        (toBase.specialFiberMultidegree hX hη hC.finiteDimensional_one).toIntLinearMap =
       (𝒯).principalDivisors := by
   rw [← LinearMap.range_comp,
     toBase.toIntLinearMap_specialFiberMultidegree_comp_verticalLineBundleLinear,
@@ -101,15 +99,13 @@ the kernel of `Pic(C) → Pic(T)` on the generic fibre. -/
 theorem ker_totalSpecialFiberPicSpecialization :
     LinearMap.ker
         (toBase.totalSpecialFiberPicSpecialization hX hη hC hπ hconn).toIntLinearMap =
-      LinearMap.ker (toBase.specialFiberMultidegree hX hη
-          toBase.specialFiberCohomologyFiniteDimensional_zero
-          hC.finiteDimensional_one).toIntLinearMap ⊔
+      LinearMap.ker
+          (toBase.specialFiberMultidegree hX hη hC.finiteDimensional_one).toIntLinearMap ⊔
         LinearMap.range (toBase.verticalLineBundleLinear hη) := by
   have hcomp :
       (toBase.totalSpecialFiberPicSpecialization hX hη hC hπ hconn).toIntLinearMap =
-        (𝒯).principalDivisors.mkQ ∘ₗ (toBase.specialFiberMultidegree hX hη
-          toBase.specialFiberCohomologyFiniteDimensional_zero
-          hC.finiteDimensional_one).toIntLinearMap :=
+        (𝒯).principalDivisors.mkQ ∘ₗ
+          (toBase.specialFiberMultidegree hX hη hC.finiteDimensional_one).toIntLinearMap :=
     LinearMap.ext fun x ↦
       toBase.totalSpecialFiberPicSpecialization_apply hX hη hC hπ hconn x
   refine (congrArg LinearMap.ker hcomp).trans ?_
@@ -189,8 +185,7 @@ theorem ker_verticalLineBundleLinear_le_ker_vecMulLinear_intersection :
       LinearMap.ker (𝒯).intersection.vecMulLinear := by
   intro v hv
   rw [LinearMap.mem_ker] at hv
-  have h1 : (𝒯).weightScaling (toBase.specialFiberMultidegree hX hη
-      toBase.specialFiberCohomologyFiniteDimensional_zero hC.finiteDimensional_one
+  have h1 : (𝒯).weightScaling (toBase.specialFiberMultidegree hX hη hC.finiteDimensional_one
       (toBase.verticalLineBundleLinear hη v)) = (𝒯).intersection.vecMulLinear v := by
     rw [toBase.specialFiberMultidegree_verticalLineBundleLinear,
       ← toBase.specialFiberNumericalType_weightedIntersection hX hη hC hπ hconn]

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Divisible.Prufer
 public import TauCeti.NumberTheory.Padics.RatCast
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!

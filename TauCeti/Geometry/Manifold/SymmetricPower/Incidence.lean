@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
@@ -38,6 +39,11 @@ point `wᵢ` in each `V i` as the negated coordinates of the `wᵢ`
 (`TauCeti.ofFn_mem_source_and_symOpenPartialHomeomorph_ofFn_eq`). This chart belongs to the maximal
 analytic atlas (`TauCeti.symOpenPartialHomeomorph_mem_maximalAtlas`), so `σ i` is the composition
 of `v`, this chart, a coordinate projection and the inverse of the chart of `α` at the `i`-th point.
+
+For a holomorphic curve `f : ℂ → Sym α n`, composing with a chart of the atlas shows that the
+coordinates of `f` in the chosen chart at each of its values are analytic
+(`TauCeti.analyticAt_symChartAt_of_mdifferentiableOn`), the hypothesis on curves used in
+`TauCeti/Geometry/Manifold/SymmetricPower/Diagonal.lean`.
 
 ## References
 
@@ -132,5 +138,27 @@ theorem exists_isOpen_mdifferentiableOn_ofFn_eq {v : Y → Sym α n} {s : Set Y}
   · simpa only [hσ x hx] using hx
   · refine hVdisj.eq (not_disjoint_iff.2 ⟨x i, (x i).property, ?_⟩)
     exact (hσ x hx i).symm.trans (hij.trans (hσ x hx j)) ▸ (x j).property
+
+/-- **A holomorphic curve has analytic chart coordinates.** If `f` is holomorphic on an open set
+`s` for the elementary-symmetric charts of `Sym α n`, then at every `w ∈ s` its coordinates in the
+chosen chart at `f w` are analytic. These are the hypotheses on curves used in
+`TauCeti/Geometry/Manifold/SymmetricPower/Diagonal.lean`. -/
+theorem analyticAt_symChartAt_of_mdifferentiableOn {f : ℂ → Sym α n} {s : Set ℂ} (hs : IsOpen s)
+    (hf : letI := symChartedSpace (K := ℂ) (α := α) (n := n)
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) f s) {w : ℂ} (hw : w ∈ s) :
+    AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w := by
+  let := symChartedSpace (K := ℂ) (α := α) (n := n)
+  have := isManifold_symChartedSpace (α := α) (n := n)
+  have hΦ : symChartAt (K := ℂ) (f w) ∈ atlas (Fin n → ℂ) (Sym α n) := by
+    rw [symChartedSpace_atlas]
+    exact ⟨f w, rfl⟩
+  -- on the open set where `f` stays in the chart, the coordinates are complex differentiable
+  refine DifferentiableOn.analyticAt (s := s ∩ f ⁻¹' (symChartAt (K := ℂ) (f w)).source)
+    (fun t ht => ?_) ((hf.continuousOn.isOpen_inter_preimage hs
+      (symChartAt (K := ℂ) (f w)).open_source).mem_nhds ⟨hw, mem_symChartAt_source (f w)⟩)
+  have ht := ((mdifferentiableOn_atlas hΦ).mdifferentiableAt
+    ((symChartAt (K := ℂ) (f w)).open_source.mem_nhds ht.2)).comp t
+      (hf.mdifferentiableAt (hs.mem_nhds ht.1))
+  exact (mdifferentiableAt_iff_differentiableAt.1 ht).differentiableWithinAt
 
 end TauCeti

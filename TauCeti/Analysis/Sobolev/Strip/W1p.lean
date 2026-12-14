@@ -314,6 +314,24 @@ theorem continuousValue_apply_one_mem (hp : 2 < p) (hpt : p ≠ ∞) (hF₁ : Is
     (fun ξ ↦ ?_) x
   simpa [continuousValue_toW1p_apply hp hpt] using (mem_testSection_iff.1 ξ.property).2.2.1 s
 
+/-- **The boundary condition on `ℝ × {0}` for the extended representative.** For a closed
+subspace `F₀`, the Sobolev embedding `TauCeti.StripSobolev.continuousValueIccExtend` of every
+element of `W^{1,p}_F(ℝ × [0, 1], V)` takes values in `F₀` on the boundary line `ℝ × {0}`. -/
+theorem continuousValueIccExtend_apply_zero_mem (hp : 2 < p) (hpt : p ≠ ∞)
+    (hF₀ : IsClosed (F₀ : Set V)) (x : W1p F₀ F₁ p) (s : ℝ) :
+    continuousValueIccExtend F₀ F₁ p x (s, 0) ∈ F₀ := by
+  simpa using continuousValueIccExtend_apply_coe x (s, 0) ▸
+    continuousValue_apply_zero_mem hp hpt hF₀ x s
+
+/-- **The boundary condition on `ℝ × {1}` for the extended representative.** For a closed
+subspace `F₁`, the Sobolev embedding `TauCeti.StripSobolev.continuousValueIccExtend` of every
+element of `W^{1,p}_F(ℝ × [0, 1], V)` takes values in `F₁` on the boundary line `ℝ × {1}`. -/
+theorem continuousValueIccExtend_apply_one_mem (hp : 2 < p) (hpt : p ≠ ∞)
+    (hF₁ : IsClosed (F₁ : Set V)) (x : W1p F₀ F₁ p) (s : ℝ) :
+    continuousValueIccExtend F₀ F₁ p x (s, 1) ∈ F₁ := by
+  simpa using continuousValueIccExtend_apply_coe x (s, 1) ▸
+    continuousValue_apply_one_mem hp hpt hF₁ x s
+
 /-- **Faithfulness of the boundary conditions.** For closed subspaces `F₀` and `F₁` and
 `2 < p < ∞`, the jet of a `C²` section vanishing for `|s|` large lies in `W1p F₀ F₁ p` exactly when
 the boundary values of the section lie in `F₀` and `F₁`, that is, when it is a test section for
@@ -324,7 +342,7 @@ theorem jetLp_mem_W1p_iff (hp : 2 < p) (hpt : p ≠ ∞) (hF₀ : IsClosed (F₀
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   swap
   · have := jetLp_mem_jetClosure (p := p) (S := testSection F₀ F₁) ⟨ξ, h⟩
-    rwa [← jetLp_inclusion le_top le_top] at this
+    rwa [← jetLp_inclusion (testSection_mono le_top le_top)] at this
   obtain ⟨hξ, -, -, hR⟩ := mem_testSection_iff.1 ξ.property
   -- The continuous representative of the jet is the section itself.
   have hval (z : ℝ × I) : continuousValue F₀ F₁ p ⟨_, h⟩ z = (ξ : ℝ × ℝ → V) (z.1, z.2) :=

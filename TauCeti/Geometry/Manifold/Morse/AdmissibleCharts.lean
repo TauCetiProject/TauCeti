@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.NormalizedChart
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
 # Disjoint Morse charts at a critical level

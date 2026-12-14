@@ -34,13 +34,13 @@ of `TauCeti.IsFactorMap`, which is the case of a single map; the additive versio
   measure-preserving measurable equivalence. More generally,
   `TauCeti.IsFactorMapSMul.of_measure_compl_eq_zero` needs equivariance only on a conull set.
 * `TauCeti.IsFactorMapSMul.exists_measurableSet_mapsTo_smul`: **invariant conull realization**.
-  A factor map of actions of a countable monoid acting by measurable quasi-measure-preserving maps
+  A factor map of actions of a countable type acting by quasi-measure-preserving maps
   intertwines every parameter exactly on a measurable conull set that is forward invariant under
   the action; `TauCeti.isFactorMapSMul_iff_exists_measurableSet` is the equivalence with the
   conull-set definition. The invariant set comes from
-  `MeasureTheory.exists_measurableSet_mapsTo_smul_of_ae`; the single-map version is
-  `TauCeti.isFactorMap_iff_exists_measurableSet`. The realization needs a countable monoid, such as
-  `ℕ` or `ℤ`; for uncountable ones, such as the `ℝ`-parameter of a flow, only the converse
+  `MeasureTheory.exists_measurableSet_forall_mapsTo_of_ae`; the single-map version is
+  `TauCeti.isFactorMap_iff_exists_measurableSet`. The realization needs a countable index type,
+  such as `ℕ` or `ℤ`; for uncountable ones, such as the `ℝ`-parameter of a flow, only the converse
   `TauCeti.IsFactorMapVAdd.of_measure_compl_eq_zero` applies.
 * `TauCeti.IsFactorMapSMul.toPUnit`: the constant map to a point is a factor map onto the trivial
   action.
@@ -203,25 +203,25 @@ theorem ergodicSMul [ErgodicSMul M X μ] [MeasurableConstSMul M Y]
 
 end SMul
 
-section Monoid
+section Countable
 
-variable [Monoid M] [MulAction M X] [MeasurableConstSMul M X] [SMul M Y] [Countable M]
+variable [SMul M X] [SMul M Y] [Countable M]
 
-/-- **Invariant conull realization.** A factor map of actions of a countable monoid acting by
-measurable quasi-measure-preserving maps intertwines every parameter exactly on a measurable
-conull set that is forward invariant under the action. -/
+/-- **Invariant conull realization.** A factor map of actions of a countable type acting by
+quasi-measure-preserving maps intertwines every parameter exactly on a measurable conull set that
+is forward invariant under the action. -/
 @[to_additive /-- **Invariant conull realization.** A factor map of additive actions of a
-countable additive monoid acting by measurable quasi-measure-preserving maps intertwines every
-parameter exactly on a measurable conull set that is forward invariant under the action. -/]
+countable type acting by quasi-measure-preserving maps intertwines every parameter exactly on a
+measurable conull set that is forward invariant under the action. -/]
 theorem exists_measurableSet_mapsTo_smul (h : IsFactorMapSMul M π μ ν)
     (hM : ∀ m : M, QuasiMeasurePreserving (m • ·) μ μ) :
     ∃ X₀ : Set X, MeasurableSet X₀ ∧ μ X₀ᶜ = 0 ∧ (∀ m : M, Set.MapsTo (m • ·) X₀ X₀) ∧
       ∀ m : M, ∀ x ∈ X₀, π (m • x) = m • π x := by
-  obtain ⟨X₀, hm, h0, hmaps, hX₀⟩ := exists_measurableSet_mapsTo_smul_of_ae hM
+  obtain ⟨X₀, hm, h0, hmaps, hX₀⟩ := exists_measurableSet_forall_mapsTo_of_ae hM
     (p := fun x ↦ ∀ m : M, π (m • x) = m • π x) (ae_all_iff.mpr h.comp_smul_ae_eq)
   exact ⟨X₀, hm, h0, hmaps, fun m x hx ↦ hX₀ x hx m⟩
 
-end Monoid
+end Countable
 
 section Prod
 
@@ -259,14 +259,13 @@ end Prod
 
 end IsFactorMapSMul
 
-/-- For a countable monoid acting by measurable quasi-measure-preserving maps, a
-measure-preserving map is a factor map of the actions exactly when it intertwines every parameter
-on a measurable conull set that is forward invariant under the action. -/
-@[to_additive /-- For a countable additive monoid acting by measurable quasi-measure-preserving
-maps, a measure-preserving map is a factor map of the additive actions exactly when it intertwines
-every parameter on a measurable conull set that is forward invariant under the action. -/]
-theorem isFactorMapSMul_iff_exists_measurableSet [Monoid M] [MulAction M X]
-    [MeasurableConstSMul M X] [SMul M Y] [Countable M]
+/-- For a countable type acting by quasi-measure-preserving maps, a measure-preserving map is a
+factor map of the actions exactly when it intertwines every parameter on a measurable conull set
+that is forward invariant under the action. -/
+@[to_additive /-- For a countable type acting additively by quasi-measure-preserving maps, a
+measure-preserving map is a factor map of the additive actions exactly when it intertwines every
+parameter on a measurable conull set that is forward invariant under the action. -/]
+theorem isFactorMapSMul_iff_exists_measurableSet [SMul M X] [SMul M Y] [Countable M]
     (hM : ∀ m : M, QuasiMeasurePreserving (m • ·) μ μ)
     (hπ : MeasurePreserving π μ ν) :
     IsFactorMapSMul M π μ ν ↔ ∃ X₀ : Set X, MeasurableSet X₀ ∧ μ X₀ᶜ = 0 ∧

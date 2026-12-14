@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupAlgGeom.AlgebraicSet
-import all TauCeti.GroupTheory.GroupAlgGeom.AlgebraicSet
+public import TauCeti.GroupTheory.GroupAlgGeom.CoordGroup
+import all TauCeti.GroupTheory.GroupAlgGeom.CoordGroup
 
 /-!
 # Word maps and coordinate-group homomorphisms

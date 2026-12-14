@@ -36,6 +36,11 @@ translate `v(s - 2R, t)` beyond `R + 1`.
   (`TauCeti.Floer.preglueEndChart_comp_chart_eventuallyEq`). At any point `φ(s, t)` with `s > 0`
   the pre-glued map is within `‖u(φ(s, t)) - x(t)‖ + ‖v(s - 2R, t) - x(t)‖` of `x(t)`
   (`TauCeti.Floer.norm_preglueEndChart_chart_sub_le`).
+* **Moving the end.** If `g` is a bijection of `ℝ × ℝ` with inverse `g'`, then `g ∘ φ` is an end
+  chart with end coordinates `e ∘ g'` (`TauCeti.Floer.IsEndChart.comp_left`), and the pre-glued
+  map for it is the pre-glued map of `u ∘ g` for `φ`, read through `g'`
+  (`TauCeti.Floer.preglueEndChart_comp_left`). The ends of spheres with moving punctures are ends
+  of the pair of pants moved by affine maps in this way.
 * **It is smooth.** Where `φ` is smooth with invertible derivative and `u ∘ φ` is `Cⁿ`, the
   pre-glued map of `Cⁿ` data is `Cⁿ` (`TauCeti.Floer.contDiffAt_preglueEndChart`): it is the
   translated pre-glued cylinder composed with a local inverse of `φ`.
@@ -86,6 +91,20 @@ structure IsEndChart (φ e : ℝ × ℝ → ℝ × ℝ) : Prop where
   /-- The chart has period one in `t`. -/
   chart_add_one : ∀ s t, φ (s, t + 1) = φ (s, t)
 
+/-- **Moving an end chart by a bijection.** If `g` is a bijection of `ℝ × ℝ` with inverse `g'`,
+then `g ∘ φ` is a cylindrical end chart with end coordinates `e ∘ g'` whenever `φ` is one with end
+coordinates `e`. The ends of a sphere with moving punctures are ends of the pair of pants moved by
+affine maps in this way. -/
+theorem IsEndChart.comp_left {φ e : ℝ × ℝ → ℝ × ℝ} (hφ : IsEndChart φ e)
+    {g g' : ℝ × ℝ → ℝ × ℝ} (hg : ∀ z, g (g' z) = z) (hg' : ∀ z, g' (g z) = z) :
+    IsEndChart (g ∘ φ) (e ∘ g') where
+  chart_endCoord z h₀ := by
+    rw [comp_apply, comp_apply, hφ.chart_endCoord _ h₀, hg]
+  exists_endCoord_chart y := by
+    simpa only [comp_apply, hg'] using hφ.exists_endCoord_chart y
+  chart_add_one s t := by
+    rw [comp_apply, comp_apply, hφ.chart_add_one]
+
 /-- **The pre-glued map at a cylindrical end** of a map `u` and a map `v` on the cylinder, through
 the loop `x`, with gluing parameter `R`, for the end chart `φ` with end coordinates `e`. At a point
 `z` with end coordinates `e z = (s, t)`, `s > 0`, it is the pre-glued map `preglue x (u ∘ φ) v R`
@@ -101,6 +120,14 @@ theorem preglueEndChart_def (φ e : ℝ × ℝ → ℝ × ℝ) (x : ℝ → V) (
   (rfl)
 
 variable {φ e : ℝ × ℝ → ℝ × ℝ} {x : ℝ → V} {u v : ℝ × ℝ → V} {R : ℝ} {z : ℝ × ℝ}
+
+/-- **The pre-glued map at a moved end.** If `g` has the right inverse `g'`, the pre-glued map
+for the end chart `g ∘ φ` with end coordinates `e ∘ g'` is the pre-glued map of `u ∘ g` for `φ`
+and `e`, read through `g'`. -/
+theorem preglueEndChart_comp_left {g g' : ℝ × ℝ → ℝ × ℝ} (hg : ∀ z, g (g' z) = z) :
+    preglueEndChart (g ∘ φ) (e ∘ g') x u v R = preglueEndChart φ e x (u ∘ g) v R ∘ g' := by
+  funext z
+  simp only [preglueEndChart_def, comp_apply, hg, comp_assoc]
 
 /-- **Away from the neck the pre-glued map is `u`.** At a point of height at most `R - 1` on the
 end, the pre-glued map is `u`. -/

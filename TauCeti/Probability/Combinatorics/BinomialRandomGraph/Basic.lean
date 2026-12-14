@@ -37,6 +37,8 @@ disjoint prescribed set are not.
 
 ## Main results
 
+* `SimpleGraph.map_comap_map_fromEdgeSet_setBernoulli` — pulling back a graph with independently
+  sampled edges along an embedding samples the edges of the pulled-back graph;
 * `SimpleGraph.binomialRandom_map_edgeSet` — the edge set of `G(V, p)` is
   `setBer(Sym2.diagSetᶜ, p)`;
 * `SimpleGraph.iIndepFun_mem_edgeSet_binomialRandom` — the edge indicators are independent;
@@ -57,6 +59,25 @@ open scoped ENNReal Finset
 namespace SimpleGraph
 
 variable {V W : Type*}
+
+/-- Pulling back a random graph obtained by Bernoulli sampling of the edges of `G` along a
+vertex embedding is equivalent in law to sampling the edges of the pulled-back graph. -/
+theorem map_comap_map_fromEdgeSet_setBernoulli (G : SimpleGraph W)
+    (e : V ↪ W) (p : I) :
+    (setBer(G.edgeSet, p).map fromEdgeSet).map (SimpleGraph.comap e) =
+      setBer((G.comap e).edgeSet, p).map fromEdgeSet := by
+  have hedge : (G.comap e).edgeSet = e.sym2Map ⁻¹' G.edgeSet :=
+    edgeSet_comap G e
+  have hcomp : SimpleGraph.comap e ∘ fromEdgeSet =
+      fromEdgeSet ∘ (fun s : Set (Sym2 W) => e.sym2Map ⁻¹' s) := by
+    funext s
+    ext u v
+    simp only [Function.comp_apply, comap_adj, fromEdgeSet_adj, Set.mem_preimage,
+      Function.Embedding.sym2Map_apply, Sym2.map_mk, e.injective.ne_iff]
+  have hpre : Measurable (fun s : Set (Sym2 W) => e.sym2Map ⁻¹' s) :=
+    measurable_set_iff.2 fun i => measurable_set_mem (e.sym2Map i)
+  rw [Measure.map_map (measurable_comap e) measurable_fromEdgeSet, hcomp,
+    ← Measure.map_map measurable_fromEdgeSet hpre, map_preimage_setBernoulli, hedge]
 
 section Countable
 
