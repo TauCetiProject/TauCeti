@@ -44,6 +44,8 @@ complexification with intersections is needed.
   filtration**, `im f ∩ W'_k = f(W_k)`, rationally.
 * `TauCeti.Hodge.MixedHodgeStructure.Hom.range_inf_WC_eq_map_WC`: the complexification of the
   latter.
+* `TauCeti.Hodge.MixedHodgeStructure.Hom.range_inf_F_inf_WC_eq_map`: simultaneous strictness
+  for the Hodge and complexified weight filtrations.
 * `TauCeti.Hodge.MixedHodgeStructure.Hom.invOfBijective`: consequently, a morphism with bijective
   rational map has an inverse morphism.
 
@@ -140,6 +142,24 @@ Only the inclusion `(A ∩ B)_ℂ ≤ A_ℂ ∩ B_ℂ` is used, which is monoton
   rw [hmap, ← f.range_inf_WC_eq_map_WC k, WC_def, ← hrange]
   exact le_inf (rationalToComplexSubmodule_mono h'ℚ h'ℂ inf_le_left)
     (rationalToComplexSubmodule_mono h'ℚ h'ℂ inf_le_right)
+
+/-- **Simultaneous strictness** for the Hodge and weight filtrations. A vector in the image
+lying in both target steps has a single preimage lying in both source steps. This uses the
+common Deligne splitting, since strictness for each filtration separately does not suffice. -/
+@[simp] theorem range_inf_F_inf_WC_eq_map (f : Hom source target) (p k : ℤ) :
+    LinearMap.range f.toLinearMap ⊓ (target.F p ⊓ target.WC k) =
+      (source.F p ⊓ source.WC k).map f.toLinearMap := by
+  simpa only [deligneSplittingFamily_apply, ← target.F_inf_WC_eq_iSup_deligneSplitting p k,
+    ← source.F_inf_WC_eq_iSup_deligneSplitting p k] using
+    f.range_inf_iSup_deligneSplittingFamily_eq_map_iSup fun rs ↦ p ≤ rs.1 ∧ rs.1 + rs.2 ≤ k
+
+/-- Taking the image commutes with intersecting a Hodge step and a weight step, even for a
+noninjective morphism of mixed Hodge structures. -/
+theorem map_F_inf_WC (f : Hom source target) (p k : ℤ) :
+    (source.F p ⊓ source.WC k).map f.toLinearMap =
+      (source.F p).map f.toLinearMap ⊓ (source.WC k).map f.toLinearMap := by
+  rw [← f.range_inf_F_inf_WC_eq_map, ← f.range_inf_F_eq_map_F, ← f.range_inf_WC_eq_map_WC]
+  exact inf_inf_distrib_left _ _ _
 
 /-! ### Inverses of bijective morphisms -/
 
