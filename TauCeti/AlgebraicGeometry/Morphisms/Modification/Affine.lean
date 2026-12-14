@@ -82,16 +82,14 @@ theorem finite_appTop_of_isModification [IsNoetherian X] [LocallyOfFiniteType (X
   let _ : Algebra Γ(X, ⊤) Γ(Y, f ⁻¹ᵁ ⊤) := (f.app ⊤).hom.toAlgebra
   -- The second map is `Γ(X, 𝒪_X)`-linear for the module structure given by `f.app ⊤`.
   let g : Γ(Y, f ⁻¹ᵁ ⊤) →ₗ[Γ(X, ⊤)] Γ((cokernel φ : X.Modules), ⊤) :=
-    { toFun y := Scheme.Modules.Hom.app (cokernel.π φ) ⊤ y
-      map_add' := map_add _
-      map_smul' r y := by
-        have h := (Scheme.Modules.pushforwardUnitSectionsLinearEquiv f ⊤).symm.map_smul r y
-        rw [Scheme.Modules.pushforwardUnitSectionsLinearEquiv_symm_apply,
-          Scheme.Modules.pushforwardUnitSectionsLinearEquiv_symm_apply] at h
-        rw [RingHom.id_apply, h]
-        exact Scheme.Modules.Hom.app_smul (cokernel.π φ) r y }
+    (Scheme.Modules.Hom.appₗ (cokernel.π φ) ⊤).comp
+      (Scheme.Modules.pushforwardUnitSectionsLinearEquiv f ⊤).symm.toLinearMap
   have hexact' : Function.Exact (Algebra.linearMap Γ(X, ⊤) Γ(Y, f ⁻¹ᵁ ⊤)) g := by
     intro y
+    dsimp only [g]
+    -- Rewriting identifies `SheafOfModules.unit` with the monoidal unit of `X.Modules`.
+    erw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      Scheme.Modules.pushforwardUnitSectionsLinearEquiv_symm_apply, Scheme.Modules.Hom.appₗ_apply]
     refine (hexact y).trans ?_
     simp only [Set.mem_range, Algebra.linearMap_apply, RingHom.algebraMap_toAlgebra]
     -- On sections, `unitToPushforwardObjUnit` is `f.app ⊤` by definition
