@@ -54,7 +54,7 @@ tend to `0` by the continuity of weakly parametric symbols in the parameter
 `(P - z) G_z = 1 + V(z)`, `V(z) : H⁰(M; E) → H^{N - d}(M; E)` bounded uniformly in `z`
 
 for the spectral parameters `z ≠ 0` with `z⁻¹` in every parameter set
-(`TauCeti.exists_comp_sectionChartSobolevResolventParametrix_sub_smul_eq_add`).
+(`exists_sectionChartSobolevExtension_comp_sectionChartSobolevResolventParametrix_sub_smul_eq_add`).
 
 **Negative powers.** These spectral parameters contain the half-line `{-t | t > T}` for
 `T = ∑ᵢ r₀ᵢ⁻¹`. For `0 < σ < 1`, `s ≥ 0` and `(s + 1) d < N`, the abstract
@@ -78,9 +78,9 @@ symbol are read in them; the parametrix only uses their real parts
   it is `-z⁻¹ G(z⁻¹)`.
 * `TauCeti.continuousOn_sectionChartSobolevInclusion_comp_sectionChartSobolevResolventParametrix`:
   it is continuous in `z` into `H^ρ(M; E)`, `ρ < d`.
-* `TauCeti.exists_comp_sectionChartSobolevResolventParametrix_sub_smul_eq_add`: it is a right
-  parametrix of `P - z` on the Sobolev scale with remainders bounded uniformly in
-  `z`.
+* `exists_sectionChartSobolevExtension_comp_sectionChartSobolevResolventParametrix_sub_smul_eq_add`:
+  it is a right parametrix of `P - z` on the Sobolev scale with remainders bounded uniformly
+  in `z`.
 * `TauCeti.exists_negPow_eq_integral_Ioi_sectionChartSobolevResolventParametrix_add_sum_sub`: the
   negative powers `A^{-σ}`, `0 < σ < 1`, from these parametrices.
 
@@ -140,7 +140,7 @@ patched weakly parametric parametrix of `1 - r P`
 (`TauCeti.sectionPatchedRightNormalizedResolventParametrix`) built from the parameter-elliptic
 symbols `pᵢ` of order `d`; and `0` for the other `z`. Since `(P - z) (-r G(r)) = G(r) - r P G(r)`,
 it is a right parametrix of `P - z` when `G(r)` is one of `1 - r P`
-(`TauCeti.exists_comp_sectionChartSobolevResolventParametrix_sub_smul_eq_add`).
+(`exists_sectionChartSobolevExtension_comp_sectionChartSobolevResolventParametrix_sub_smul_eq_add`).
 On smooth sections it is `-r G(r)`
 (`TauCeti.sectionChartSobolevResolventParametrix_toSectionChartSobolevSpace`). -/
 def sectionChartSobolevResolventParametrix (z : ℂ) :
@@ -365,7 +365,8 @@ parametrices `G_z : H⁰(M; E) → H^d(M; E)` they define
 
 with remainders `V(z) : H⁰(M; E) → H^{N - d}(M; E)` bounded uniformly in the spectral parameters
 `z ≠ 0` with `z⁻¹ ∈ R` and `‖z⁻¹‖ < r₀ᵢ` for all `i`. -/
-theorem exists_comp_sectionChartSobolevResolventParametrix_sub_smul_eq_add
+theorem
+    exists_sectionChartSobolevExtension_comp_sectionChartSobolevResolventParametrix_sub_smul_eq_add
     [IsContinuousRiemannianBundle V E]
     (hI : ∀ x (u w : E x), ⟪Complex.I • u, Complex.I • w⟫_ℝ = ⟪u, w⟫_ℝ)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators d)
@@ -487,9 +488,10 @@ symbol is Hermitian and positive definite at every nonzero covector. Let `μ` be
 with a smooth positive density, and suppose that the realization `A` of `P` in `L²(E, μ)` with
 domain `H^d(M; E)` is self-adjoint, strictly positive and has compact resolvent. Let the charts,
 frames and cutoffs be as in
-`TauCeti.exists_comp_sectionChartSobolevResolventParametrix_sub_smul_eq_add`, and `R` an open set
-of reciprocal parameters in a sector `Re r ≤ δ ‖r‖`, `δ < 1`, containing the open negative real
-axis. Let `0 < σ < 1`, `s ≥ 0` real, `K ≥ s` natural and `N` with `(s + 1) d < N`.
+`exists_sectionChartSobolevExtension_comp_sectionChartSobolevResolventParametrix_sub_smul_eq_add`,
+and `R` an open set of reciprocal parameters in a sector `Re r ≤ δ ‖r‖`, `δ < 1`, containing the
+open negative real axis. Let `0 < σ < 1`, `s ≥ 0` real, `K ≥ s` natural and `N` with
+`(s + 1) d < N`.
 
 Then there are radii `r₀ᵢ > 0`, symbols `pᵢ` of order `d` agreeing near the supports of the `ψᵢ`
 with the chart symbols of `P` and parameter-elliptic on `R` near `0`, a threshold `T ≥ 0` and a
@@ -576,7 +578,7 @@ theorem exists_negPow_eq_integral_Ioi_sectionChartSobolevResolventParametrix_add
   have hdN : d ≤ N := (hsd.trans_lt hN).le
   have hN0 : N ≠ 0 := (Nat.cast_pos.1 (hd.trans_lt (hsd.trans_lt hN))).ne'
   obtain ⟨r₀, hr₀, p, hp, hpa, V', C, hV⟩ :=
-    exists_comp_sectionChartSobolevResolventParametrix_sub_smul_eq_add
+    exists_sectionChartSobolevExtension_comp_sectionChartSobolevResolventParametrix_sub_smul_eq_add
       hc s₀ hρ₀ b₀ he hE hI hP hsym' hpos' hΦ hρΦ hφ hφψ hψψ₁ hψ₁θ hδ hR hd hN0 hdN
   refine ⟨r₀, hr₀, p, hp, hpa, ?_⟩
   -- Beyond `T = ∑ᵢ r₀ᵢ⁻¹` the spectral parameters `-t` have reciprocals `-t⁻¹` in every
