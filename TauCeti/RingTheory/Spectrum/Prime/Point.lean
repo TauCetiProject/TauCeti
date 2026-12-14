@@ -62,12 +62,15 @@ theorem existsUnique_residueEmbedding (point : S →ₐ[R] Ω) :
   ⟨point.residueEmbedding, point.residueEmbedding_comp, fun _ equality ↦
     Ideal.ResidueField.algHom_ext (equality.trans point.residueEmbedding_comp.symm)⟩
 
-/-- The kernel of an `R`-algebra map to the residue field `κ(P)` of a prime `P` of `R` lies over
-`P`. -/
-theorem comap_ker_eq_of_residueField {P : Ideal R} [P.IsPrime] (point : S →ₐ[R] P.ResidueField) :
+/-- The kernel of an `R`-algebra map to a field over the residue field `κ(P)` of a prime `P` of
+`R`, for instance to `κ(P)` itself or to an algebraic closure of it, lies over `P`. -/
+theorem comap_ker_eq_of_residueField {P : Ideal R} [P.IsPrime] [Algebra P.ResidueField Ω]
+    [IsScalarTower R P.ResidueField Ω] (point : S →ₐ[R] Ω) :
     (RingHom.ker point).comap (algebraMap R S) = P := by
   ext r
-  rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.commutes, Ideal.algebraMap_residueField_eq_zero]
+  rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.commutes,
+    IsScalarTower.algebraMap_apply R P.ResidueField Ω, map_eq_zero,
+    Ideal.algebraMap_residueField_eq_zero]
 
 /-- An `R`-algebra map from `S` to the residue field `κ(P)` of a prime `P` of `R` identifies
 `κ(P)` with the residue field of `S` at its kernel. -/

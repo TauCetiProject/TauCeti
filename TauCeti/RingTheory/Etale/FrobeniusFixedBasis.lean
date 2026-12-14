@@ -14,9 +14,9 @@ public import TauCeti.RingTheory.Etale.JacobianOpen
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints
+import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!
 # Coordinate algebras of Frobenius-fixed vectors and bases
@@ -568,12 +568,8 @@ theorem faithfullyFlat (ha : a ≠ 0) (hA : IsUnit A.det) :
   refine .of_comap_surjective fun P ↦ ?_
   obtain ⟨f⟩ := nonempty_algHom_of_isAlgClosed p a ha hA
     (AlgebraicClosure P.asIdeal.ResidueField)
-  refine ⟨⟨RingHom.ker f, RingHom.ker_isPrime f⟩, PrimeSpectrum.ext ?_⟩
-  simp only [PrimeSpectrum.comap_asIdeal]
-  rw [← RingHom.ker_coe_toRingHom, RingHom.comap_ker, AlgHom.comp_algebraMap,
-    IsScalarTower.algebraMap_eq R P.asIdeal.ResidueField,
-    RingHom.ker_comp_of_injective _ (FaithfulSMul.algebraMap_injective _ _),
-    Ideal.ker_algebraMap_residueField]
+  exact ⟨⟨RingHom.ker f, RingHom.ker_isPrime f⟩,
+    PrimeSpectrum.ext f.comap_ker_eq_of_residueField⟩
 
 end CharP
 
