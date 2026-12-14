@@ -84,19 +84,12 @@ theorem weightCoeff_iota_fromPoly_factorialPoly_mul {N : ℕ} (g : R[X])
     weightCoeff N (iota R (fromPoly R _ (factorialPoly R (N - 1) * g))) m =
       (leadingTaylorFactor m (N / m) : AdjoinRoot (cyclotomic (m : ℕ) R)) *
         AdjoinRoot.mk _ g := by
-  rcases eq_or_ne N 0 with rfl | hN
-  · rw [weightCoeff_apply, iota_fromPoly_eq_polyTaylor, Polynomial.coeff_coe]
-    simp [factorialPoly_zero, coeff_zero_polyTaylor, leadingTaylorFactor_zero]
-  obtain ⟨S, hS⟩ :=
-    X_pow_dvd_polyTaylor_factorialPoly_sub_leadingTaylorFactor_mul (R := R) (m : ℕ) (N / m)
-  have hl : N / (m : ℕ) ≠ 0 :=
-    (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hN) m.property) m.val.pos).ne'
-  rw [Nat.mul_div_cancel' m.property, sub_eq_iff_eq_add] at hS
+  obtain ⟨S, hS, hS0⟩ :=
+    exists_polyTaylor_factorialPoly_mul_sub_one_eq_X_pow_mul (R := R) (m : ℕ) (N / m)
+  rw [Nat.mul_div_cancel' m.property] at hS
   rw [weightCoeff_apply, iota_fromPoly_eq_polyTaylor, Polynomial.coeff_coe, map_mul, hS,
-    add_mul, mul_assoc, mul_assoc, coeff_add, coeff_X_pow_mul', ← C_eq_natCast, coeff_C_mul,
-    coeff_X_pow_mul']
-  generalize N / (m : ℕ) = l at hl ⊢
-  simp [show ¬l ≤ l - 1 by omega]
+    mul_assoc, coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self, mul_coeff_zero, hS0,
+    coeff_zero_polyTaylor]
 
 variable (R) in
 /-- **The graded Taylor map** `H_{R,N} / H_{R,N+1} → P_{R,N} / P_{R,N+1}`, induced by `ι`, which

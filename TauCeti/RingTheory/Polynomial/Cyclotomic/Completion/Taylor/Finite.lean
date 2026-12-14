@@ -64,13 +64,17 @@ variable {R : Type*} [CommRing R]
 `TauCeti.polyTaylor`, as a power series. -/
 theorem iota_fromPoly_eq_polyTaylor (g : R[X]) (m : ℕ+) :
     iota R (fromPoly R _ g) m = (polyTaylor R m g : PowerSeries _) := by
-  rw [iota_fromPoly, polyTaylor_apply, comp_eq_aeval, aeval_map_algebraMap, aeval_def, aeval_def,
-    ← coeToPowerSeries.ringHom_apply, hom_eval₂]
-  congr 1
-  · exact RingHom.ext fun r ↦ by
-      simp only [RingHom.comp_apply, Polynomial.algebraMap_apply, coeToPowerSeries.ringHom_apply,
-        Polynomial.coe_C, PowerSeries.algebraMap_apply]
-  · simp
+  rw [iota_fromPoly]
+  have h : (coeToPowerSeries.ringHom : (AdjoinRoot (cyclotomic (m : ℕ) R))[X] →+* _).comp
+      (polyTaylor R (m : ℕ)).toRingHom =
+      (aeval (PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) * (1 - PowerSeries.X)) :
+        R[X] →ₐ[R] _).toRingHom := by
+    refine Polynomial.ringHom_ext (fun a ↦ ?_) ?_
+    · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+        coeToPowerSeries.ringHom_apply, ← Polynomial.algebraMap_eq, AlgHom.commutes]
+      simp [Polynomial.algebraMap_apply, PowerSeries.algebraMap_apply]
+    · simp
+  exact (congr($h g)).symm
 
 /-- **`ι` maps `H_{R,N}` into `P_{R,N}`.** `H_{R,N}` is the principal ideal of `P_{N-1}`, and the
 order-`m` component `P_{N-1}(z_m (1 - u))` of `ι(P_{N-1})` is divisible by `u ^ ⌊(N - 1) / m⌋`. -/

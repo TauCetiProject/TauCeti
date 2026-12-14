@@ -228,7 +228,7 @@ private theorem exists_polyTaylor_factorialPoly_eq_X_pow_mul (M L : ℕ) :
 
 /-- `P_{m l - 1}(z_m (1 - u))` is `u ^ (l - 1)` times a polynomial with constant coefficient
 `D_{m,l}`. For `m = 0` the algebra `A_0(R)` is zero, and for `l = 0` both sides are `1`. -/
-private theorem exists_polyTaylor_factorialPoly_mul_sub_one_eq_X_pow_mul (m l : ℕ) :
+theorem exists_polyTaylor_factorialPoly_mul_sub_one_eq_X_pow_mul (m l : ℕ) :
     ∃ S : (AdjoinRoot (cyclotomic m R))[X],
       polyTaylor R m (factorialPoly R (m * l - 1)) = X ^ (l - 1) * S ∧
         S.coeff 0 = leadingTaylorFactor m l := by
