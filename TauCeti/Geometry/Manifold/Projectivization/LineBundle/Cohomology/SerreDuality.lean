@@ -65,11 +65,39 @@ def twistSumSerreDualityEquiv :
     ((LinearMap.lsum ℂ _ ℂ).trans (splitCoordinates k).dualMap)
 
 open scoped Classical in
-private theorem twistSumSerreDualityEquiv_apply (ω) (x : splitH k) :
+private theorem twistSumSerreDualityEquiv_apply_splitCoordinates (ω) (x : splitH k) :
     twistSumSerreDualityEquiv k ω x =
       LinearMap.lsum ℂ _ ℂ (fun j ↦ serreDualityEquiv (atInfinity (k j)) (ω j))
         (splitCoordinates k x) :=
   rfl
+
+/-- The pairing of a tuple of differentials with a class of the first cohomology of the split bundle
+is the sum, over the summands, of the scalar duality pairings of the differential with the
+component of the class: the projection of the class onto the summand, transported to the sphere by
+the inverse of the pullback along `projectiveLineToSphere`. -/
+theorem twistSumSerreDualityEquiv_apply
+    (ω : ∀ i, differentialSections (-(k i • WeilDivisor.ofPoint (∞ : OnePoint ℂ))) ⊤)
+    (x : holomorphicSectionCechCohomology 𝓘(ℂ, Fin 1 → ℂ) (ι → ℂ)
+      (twistSumCore (𝕜 := ℂ) (n := 1) k).Fiber 1) :
+    twistSumSerreDualityEquiv k ω x = ∑ i : ι,
+      (serreDualityEquiv (k i • WeilDivisor.ofPoint (∞ : OnePoint ℂ)) (ω i)
+        ((asIso (TopCat.Hom.cechCohomologyPullback projectiveLineToSphere 1
+          (twistCoreDivisorHom (k i)))).symm.toLinearEquiv
+        ((Topology.cechCohomology (TopCat.of (ℙ ℂ (Fin (1 + 1) → ℂ))) (ModuleCat.{0} ℂ) 1).map
+          (twistSumSectionProj k i).hom x)) : ℂ) := by
+  classical
+  rw [twistSumSerreDualityEquiv_apply_splitCoordinates, LinearMap.lsum_apply]
+  simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  congr 1
+  rw [splitCoordinates_apply, LinearEquiv.piCongrRight_apply]
+  congr 1
+  have hπ := congr($(ModuleCat.biproductIsoPi_inv_comp_π (fun l ↦ lineH (k l)) i)
+    ((ModuleCat.biproductIsoPi _).hom ((twistSumCechIso 1 k 1).hom x)))
+  have hh := congr($(twistSumCechIso_hom_π 1 k 1 i) x)
+  rw [ConcreteCategory.comp_apply, Iso.hom_inv_id_apply] at hπ
+  rw [← hh, ConcreteCategory.comp_apply]
+  exact hπ.symm
 
 /-- On a class included from one summand by the Mittag-Leffler connecting map, the pairing
 reads precisely the residue pairing with the differential of that summand. The inclusion of the
@@ -84,7 +112,6 @@ theorem twistSumSerreDualityEquiv_mittagLefflerConnecting [de : DecidableEq ι] 
         (TopCat.Hom.cechCohomologyPullback projectiveLineToSphere 1 (twistCoreDivisorHom (k i))
           (mittagLefflerConnecting _ μ))) =
       PrincipalParts.residuePairing _ μ (ω i) := by
-  rw [← twistSumCechBicone_ι 1 k 1 i]
   have hd : de = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
   subst de
   classical
@@ -93,27 +120,22 @@ theorem twistSumSerreDualityEquiv_mittagLefflerConnecting [de : DecidableEq ι] 
   let ξ' := (sphereLineIso (k i)).hom ξ
   let e := twistSumCechIso 1 k 1
   let b := ModuleCat.biproductIsoPi (fun j ↦ lineH (k j))
-  have hincl : (e ≪≫ b).hom ((twistSumCechBicone 1 k 1).ι i ξ') = Pi.single i ξ' := by
-    have hι := ι_twistSumCechIso_inv 1 k 1 i
-    have hπ := ModuleCat.ι_biproductIsoPi_hom (fun j ↦ lineH (k j)) i
-    let v := biproduct.ι (fun j ↦ lineH (k j)) i ξ'
-    have hv : e.inv v = (twistSumCechBicone 1 k 1).ι i ξ' := congr($(hι) ξ')
-    calc
-      _ = b.hom (e.hom (e.inv v)) := congrArg (fun w ↦ b.hom (e.hom w)) hv.symm
-      _ = b.hom v := congrArg b.hom (e.toLinearEquiv.apply_symm_apply v)
-      _ = _ := congr($(hπ) ξ')
-  have hcoord : splitCoordinates k ((twistSumCechBicone 1 k 1).ι i ξ') = Pi.single i ξ := by
+  -- Moving the summand inclusion across `e.hom` turns it into the inclusion of the biproduct.
+  have hincl : (e ≪≫ b).hom ((Topology.cechCohomology (TopCat.of (ℙ ℂ (Fin (1 + 1) → ℂ)))
+      (ModuleCat.{0} ℂ) 1).map (twistSumSectionSingle k i).hom ξ') = Pi.single i ξ' := by
+    have h := congr($(e.eq_comp_inv.mp (ι_twistSumCechIso_inv 1 k 1 i).symm) ξ')
+    have hπ := congr($(ModuleCat.ι_biproductIsoPi_hom (fun j ↦ lineH (k j)) i) ξ')
+    exact (congrArg b.hom h).trans hπ
+  have hcoord : splitCoordinates k ((Topology.cechCohomology (TopCat.of (ℙ ℂ (Fin (1 + 1) → ℂ)))
+      (ModuleCat.{0} ℂ) 1).map (twistSumSectionSingle k i).hom ξ') = Pi.single i ξ := by
     refine (splitCoordinates_apply k _).trans ?_
     rw [hincl, LinearEquiv.piCongrRight_single]
     simp [ξ', ξ]
   -- `ξ'` is the image of `ξ` under the pullback map, as `sphereLineIso` is `asIso` of it.
   rw [show TopCat.Hom.cechCohomologyPullback projectiveLineToSphere 1
     (twistCoreDivisorHom (k i)) (mittagLefflerConnecting _ μ) = ξ' from rfl]
-  refine (twistSumSerreDualityEquiv_apply k ω _).trans ?_
-  -- `erw`: the class lives in `(twistSumCechBicone 1 k 1).pt`, which is `splitH k` only up to
-  -- unfolding the reducible abbreviations, so the syntactic `rw` does not see through it.
-  erw [hcoord]
-  rw [LinearMap.lsum_piSingle]
+  refine (twistSumSerreDualityEquiv_apply_splitCoordinates k ω _).trans ?_
+  rw [hcoord, LinearMap.lsum_piSingle]
   simp [ξ, D]
 
 end Projectivization
