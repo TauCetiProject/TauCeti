@@ -30,6 +30,10 @@ injectively on every polynomial module (`PolynomialModule.isSMulRegular_of_monic
 of the kernel theorem `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular` for the products of
 cyclotomic polynomials, which form a monoid of monic polynomials.
 
+For `M = R`, the scalar-module comparison `TauCeti.CycloCompletionModule.scalarEquiv` identifies
+the completion of `R[q]` with the ring completion `R[q]^S`, linearly over `R[q]^S`. It sends the
+image of a vector of `R[q]` to the image of the same polynomial.
+
 The completion is zero when `M` is zero, and when `S` contains no positive order.
 
 ## Main definitions
@@ -38,6 +42,10 @@ The completion is zero when `M` is zero, and when `S` contains no positive order
 
 ## Main results
 
+* `TauCeti.CycloCompletionModule.scalarEquiv`, `TauCeti.CycloCompletionModule.scalarEquiv_of`,
+  `TauCeti.CycloCompletionModule.proj_scalarEquiv_symm`: for `M = R`, the scalar-module comparison
+  of `M[q]^S` with the ring completion `R[q]^S`, which preserves the polynomial maps and the
+  projections.
 * `TauCeti.CycloCompletionModule.ker_proj`, `TauCeti.CycloCompletionModule.proj_eq_zero_iff`: the
   completed kernel theorem.
 * `TauCeti.CycloCompletionModule.subsingleton_of_subset_zero`: without positive orders the
@@ -94,6 +102,55 @@ instance : Subsingleton (CycloCompletionModule R ∅ M) :=
 
 instance : Subsingleton (CycloCompletionModule R {0} M) :=
   subsingleton_of_subset_zero subset_rfl
+
+end CycloCompletionModule
+
+/-! ### The scalar-module comparison -/
+
+namespace CycloCompletionModule
+
+open PolyFamilyLimitModule
+
+variable {R S}
+
+/-- **Scalar-module comparison.** For `M = R`, the completion `M[q]^S` of the polynomial module
+`R[q]` is the ring completion `R[q]^S`, linearly over `R[q]^S`. -/
+noncomputable def scalarEquiv :
+    CycloCompletionModule R S R ≃ₗ[CycloCompletion R S] CycloCompletion R S :=
+  (equivOfLinearEquiv PolynomialModule.equivPolynomialSelf.symm).symm
+
+/-- The comparison sends the image of a vector `v` of `R[q]` to the image of `v` as a
+polynomial. -/
+@[simp]
+theorem scalarEquiv_of (v : PolynomialModule R R) :
+    scalarEquiv (of _ _ v : CycloCompletionModule R S R) =
+      CycloCompletion.fromPoly R S (PolynomialModule.equivPolynomialSelf v) :=
+  equivOfLinearEquiv_symm_of _ v
+
+/-- The inverse comparison sends the image of a polynomial `p` to the image of `p` as a vector of
+`R[q]`. -/
+@[simp]
+theorem scalarEquiv_symm_fromPoly (p : R[X]) :
+    scalarEquiv.symm (CycloCompletion.fromPoly R S p) =
+      (of _ _ (PolynomialModule.equivPolynomialSelf.symm p) : CycloCompletionModule R S R) := by
+  rw [LinearEquiv.symm_apply_eq, scalarEquiv_of, LinearEquiv.apply_symm_apply]
+
+/-- The inverse comparison sends `a` to `a` times the constant vector `1`. -/
+theorem scalarEquiv_symm_apply (a : CycloCompletion R S) :
+    scalarEquiv.symm a = a • of _ _ (PolynomialModule.single R 0 1) := by
+  have h1 :
+      PolynomialModule.equivPolynomialSelf.symm (1 : R[X]) = PolynomialModule.single R 0 1 := by
+    rw [LinearEquiv.symm_apply_eq, PolynomialModule.equivPolynomialSelf_apply_eq,
+      PolynomialModule.equivPolynomial_single, monomial_zero_one]
+  rw [scalarEquiv, LinearEquiv.symm_symm, equivOfLinearEquiv_apply, h1]
+
+/-- The comparison preserves projections: the coordinate at `f` of the inverse image of `a` is the
+coordinate of `a` at `f` times the residue of the constant vector `1`. -/
+theorem proj_scalarEquiv_symm (f : cycloIndex R S) (a : CycloCompletion R S) :
+    proj f (scalarEquiv.symm a) =
+      PolyFamilyLimit.proj f a • Submodule.Quotient.mk (p := Ideal.span {(f : R[X])} • ⊤)
+        (PolynomialModule.single R 0 1) := by
+  rw [scalarEquiv_symm_apply, proj_smul, proj_of]
 
 end CycloCompletionModule
 
