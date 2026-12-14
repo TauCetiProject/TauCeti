@@ -28,7 +28,7 @@ The polynomial and its elementary identities are defined in
 
 ## Main results
 
-* `TauCeti.SU2.wignerSmallD_mul_cos_pow_eq_krawtchouk`: for `sin(β/2) ≠ 0`,
+* `TauCeti.SU2.wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial`: for `sin(β/2) ≠ 0`,
   `d_{ik}(β) c^d = (-1)^k √(C(d, i) C(d, k)) s^{i+k} c^{2d-i-k} K_i(k; s², d)`.
 * `TauCeti.SU2.wignerSmallD_eq_krawtchouk`: for `sin(β/2) ≠ 0` (e.g. `0 < β < π`) and
   `i, k ≤ d`,
@@ -52,8 +52,8 @@ open scoped Nat Real
 
 namespace TauCeti.SU2
 
-/-- The case `k ≤ i` of `TauCeti.SU2.wignerSmallD_mul_cos_pow_eq_krawtchouk`. -/
-private theorem wignerSmallD_mul_cos_pow_eq_krawtchouk_of_le {d i k : ℕ} (hki : k ≤ i)
+/-- The case `k ≤ i` of `TauCeti.SU2.wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial`. -/
+private theorem wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial_of_le {d i k : ℕ} (hki : k ≤ i)
     (hi : i ≤ d) {β : ℝ} (hs : Real.sin (β / 2) ≠ 0) :
     wignerSmallD d i k β * Real.cos (β / 2) ^ d =
       (-1) ^ k * √((d.choose i : ℝ) * d.choose k) * Real.sin (β / 2) ^ (i + k) *
@@ -113,7 +113,7 @@ private theorem wignerSmallD_mul_cos_pow_eq_krawtchouk_of_le {d i k : ℕ} (hki 
 `s = sin(β/2) ≠ 0`, with `c = cos(β/2)`:
 `d_{ik}(β) c^d = (-1)^k √(C(d, i) C(d, k)) s^{i+k} c^{2d-i-k} K_i(k; s², d)`. If `i > d` or
 `k > d`, both sides are `0`. -/
-theorem wignerSmallD_mul_cos_pow_eq_krawtchouk (d i k : ℕ) {β : ℝ}
+theorem wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial (d i k : ℕ) {β : ℝ}
     (hs : Real.sin (β / 2) ≠ 0) :
     wignerSmallD d i k β * Real.cos (β / 2) ^ d =
       (-1) ^ k * √((d.choose i : ℝ) * d.choose k) * Real.sin (β / 2) ^ (i + k) *
@@ -128,8 +128,9 @@ theorem wignerSmallD_mul_cos_pow_eq_krawtchouk (d i k : ℕ) {β : ℝ}
       (by omega)]
     simp
   rcases le_total k i with hki | hik
-  · exact wignerSmallD_mul_cos_pow_eq_krawtchouk_of_le hki hi hs
-  rw [wignerSmallD_swap, mul_assoc, wignerSmallD_mul_cos_pow_eq_krawtchouk_of_le hik hk hs,
+  · exact wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial_of_le hki hi hs
+  rw [wignerSmallD_swap, mul_assoc,
+    wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial_of_le hik hk hs,
     krawtchoukPolynomial_comm d i, show 2 * d - k - i = 2 * d - i - k by omega, add_comm k i,
     mul_comm (d.choose k : ℝ), pow_add]
   have hsign : (-1 : ℝ) ^ i * (-1) ^ i = 1 := pow_mul_pow_eq_one i (by norm_num)
@@ -145,7 +146,7 @@ theorem wignerSmallD_eq_krawtchouk (d i k : ℕ) (hi : i ≤ d) (hk : k ≤ d) {
           Real.sqrt (i.factorial * k.factorial * (d - i).factorial * (d - k).factorial) *
         Real.sin (β / 2) ^ (i + k) * Real.cos (β / 2) ^ (2 * d - i - k) *
         krawtchoukPolynomial d i (Real.sin (β / 2) ^ 2) k := by
-  rw [wignerSmallD_mul_cos_pow_eq_krawtchouk d i k hs, mul_div_assoc]
+  rw [wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial d i k hs, mul_div_assoc]
   congr 4
   have hF : (0 : ℝ) < i ! * k ! * (d - i)! * (d - k)! := by positivity
   have h1 : ((d.choose i * i ! * (d - i)! : ℕ) : ℝ) = d ! := by
@@ -174,8 +175,8 @@ private theorem krawtchouk_weight_mul_eq_wignerSmallD_mul (N s q x : ℕ)
   have h1p : 1 - p ≠ 0 := by linarith [hp.2]
   -- `(-1)^(s + q) = ((-1)^s)⁻¹ ((-1)^q)⁻¹`, so that `field_simp` cancels the signs below.
   rw [pow_add (-1 : ℝ) s q, ← inv_neg_one_pow s, ← inv_neg_one_pow q]
-  have h₁ := wignerSmallD_mul_cos_pow_eq_krawtchouk N x s (hsin ▸ hs0.ne')
-  have h₂ := wignerSmallD_mul_cos_pow_eq_krawtchouk N x q (hsin ▸ hs0.ne')
+  have h₁ := wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial N x s (hsin ▸ hs0.ne')
+  have h₂ := wignerSmallD_mul_cos_pow_eq_krawtchoukPolynomial N x q (hsin ▸ hs0.ne')
   rw [hsin, hcos, Real.sq_sqrt hp.1.le, krawtchoukPolynomial_comm N x] at h₁ h₂
   rw [← eq_div_iff (pow_ne_zero _ hc0.ne')] at h₁ h₂
   have hCx := Real.mul_self_sqrt (Nat.cast_nonneg (N.choose x) : (0 : ℝ) ≤ N.choose x)
