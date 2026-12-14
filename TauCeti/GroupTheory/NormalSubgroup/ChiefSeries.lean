@@ -43,8 +43,6 @@ subgroups, combined with the second isomorphism theorem: the elementary isomorph
   a finite group, has a chief series from `⊥` to `⊤`.
 * `TauCeti.chiefFactors_eq`: **Jordan–Hölder for chief series**: two chief series of a finite
   group with the same first and last terms have the same multiset of chief factors.
-* `TauCeti.NormalSubgroup.isMinimalNormal_map_mk'_of_covBy`: a chief factor `N ⧸ M` is a minimal
-  normal subgroup of `G ⧸ M`, as the image of `N`.
 * `TauCeti.ChiefSeries.exists_mulEquiv_pi`: every chief factor of a finite group is isomorphic to
   a power `S^k` of a simple group `S`.
 
@@ -103,31 +101,6 @@ theorem factor_eq_of_iso {p q : NormalSubgroup G × NormalSubgroup G}
     (h : JordanHolderLattice.Iso p q) : factor p.1 p.2 = factor q.1 q.2 :=
   JordanHolderLattice.Iso.rel (fun p q ↦ factor p.1 p.2 = factor q.1 q.2) rfl Eq.symm Eq.trans
     (fun _ ↦ factor_sup_left _ _) h
-
-omit [Finite G] in
-/-- If `M ⋖ N` in the lattice of normal subgroups, the image of `N` in `G ⧸ M` is a minimal normal
-subgroup: normal subgroups of `G ⧸ M` below it pull back to normal subgroups of `G` between `M` and
-`N`. -/
-theorem isMinimalNormal_map_mk'_of_covBy {M N : NormalSubgroup G} (h : M ⋖ N) :
-    ((N : Subgroup G).map (QuotientGroup.mk' (M : Subgroup G))).IsMinimalNormal := by
-  set π := QuotientGroup.mk' (M : Subgroup G)
-  have hsurj : Function.Surjective π := QuotientGroup.mk'_surjective _
-  refine isMinimalNormal_iff.2 ⟨Normal.map inferInstance π hsurj, ?_, fun L hL hLn ↦ ?_⟩
-  · rw [Ne, Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk']
-    exact fun hle ↦ h.lt.not_ge (Subtype.coe_le_coe.mp hle)
-  · let K : NormalSubgroup G := ⟨L.comap π, mem_normalSubgroups.mpr (hLn.comap π)⟩
-    have hMK : M ≤ K := by
-      rw [← Subtype.coe_le_coe, ← QuotientGroup.ker_mk' (M : Subgroup G)]
-      exact ker_le_comap π L
-    have hKN : K ≤ N := by
-      rw [← Subtype.coe_le_coe]
-      refine (comap_mono hL).trans ?_
-      rw [QuotientGroup.comap_map_mk', sup_eq_right.mpr (Subtype.coe_le_coe.mpr h.le)]
-    rw [← map_comap_eq_self_of_surjective hsurj L]
-    rcases h.eq_or_eq hMK hKN with e | e
-    · exact Or.inl (by
-        rw [show L.comap π = M from congr(Subtype.val $e), QuotientGroup.map_mk'_self])
-    · exact Or.inr (by rw [show L.comap π = N from congr(Subtype.val $e)])
 
 end NormalSubgroup
 
