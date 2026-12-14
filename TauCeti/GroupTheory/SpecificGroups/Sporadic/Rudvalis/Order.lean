@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Rudvalis.Transversal
 import TauCeti.Data.Nat.Bit.Planes
-import TauCeti.Data.Nat.DeltaSwap
+import TauCeti.Data.Nat.Bit.DeltaSwap
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Chain
 
