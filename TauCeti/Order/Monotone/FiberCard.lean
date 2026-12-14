@@ -16,9 +16,7 @@ import Mathlib.Data.Fintype.Sigma
 
 On a finite linear order `ι`, a monotone (or antitone) map `f : ι → α` into any partial order `α`
 with decidable equality is uniquely determined by the cardinalities `#{i | f i = a}` of its fibers
-(`Monotone.eq_of_card_filter_eq`, `Antitone.eq_of_card_filter_eq`). Since the fibers partition
-the domain, the cardinalities of all fibers but one determine the last
-(`Finset.card_filter_eq_of_forall_ne`).
+(`Monotone.eq_of_card_filter_eq`, `Antitone.eq_of_card_filter_eq`).
 
 Conversely, for finite linear orders `ι` and `κ`, every family of natural numbers `m : κ → ℕ`
 summing to `Fintype.card ι` arises as the fiber cardinalities `#{i : ι | b i = a}` of a unique
@@ -31,8 +29,6 @@ Transporting the linear order along an injective map `e : ι → β` into a line
 
 ## Main results
 
-* `Finset.card_filter_eq_of_forall_ne`: two maps on a finite type whose fibers over every value
-  other than `c` have equal cardinalities also have fibers of equal cardinality over `c`.
 * `Monotone.eq_of_card_filter_eq` and `Antitone.eq_of_card_filter_eq`: two monotone (resp.
   antitone) maps on a finite linear order with the same fiber cardinalities are equal.
 * `TauCeti.existsUnique_monotone_card_fiber` and `TauCeti.existsUnique_antitone_card_fiber`:
@@ -58,34 +54,6 @@ existence to existence and uniqueness.
 public section
 
 open Finset
-
-section Fibers
-
-variable {ι α : Type*} [Fintype ι] [DecidableEq α] {f g : ι → α}
-
-/-- If two maps on a finite type take every value other than `c` equally often, then they also
-take the value `c` equally often. -/
-theorem Finset.card_filter_eq_of_forall_ne {c : α} (h : ∀ a ≠ c, #{i | f i = a} = #{i | g i = a}) :
-    #{i | f i = c} = #{i | g i = c} := by
-  set s := (univ.image f ∪ univ.image g).erase c
-  -- The indices where a map is not `c` are counted fiberwise over the values in `s`.
-  have hne (u : ι → α) (hu : ∀ i, u i ≠ c → u i ∈ s) :
-      #{i | u i ≠ c} = ∑ a ∈ s, #{i | u i = a} := by
-    rw [card_eq_sum_card_fiberwise fun i hi ↦ hu i (mem_filter.1 hi).2]
-    refine sum_congr rfl fun a ha ↦ congrArg card ?_
-    ext i
-    simp only [mem_filter, mem_univ, true_and, and_iff_right_iff_imp]
-    exact fun hi ↦ hi ▸ ne_of_mem_erase ha
-  have hf := hne f fun i hi ↦ mem_erase.2 ⟨hi, mem_union_left _ (mem_image_of_mem _ (mem_univ i))⟩
-  have hg := hne g fun i hi ↦ mem_erase.2 ⟨hi, mem_union_right _ (mem_image_of_mem _ (mem_univ i))⟩
-  have hsum : ∑ a ∈ s, #{i | f i = a} = ∑ a ∈ s, #{i | g i = a} :=
-    sum_congr rfl fun a ha ↦ h a (ne_of_mem_erase ha)
-  have hf' := card_filter_add_card_filter_not (s := univ) (fun i ↦ f i = c)
-  have hg' := card_filter_add_card_filter_not (s := univ) (fun i ↦ g i = c)
-  simp only [ne_eq] at hf hg
-  omega
-
-end Fibers
 
 section Uniqueness
 

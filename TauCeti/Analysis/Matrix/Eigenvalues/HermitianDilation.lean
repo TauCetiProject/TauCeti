@@ -62,7 +62,7 @@ theorem IsHermitian.eigenvalues₀_fromBlocks_zero {B : Matrix m n 𝕜}
     ext z : 1
     refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_) <;> ext j <;>
       simp [hfz, A, LinearMap.hermitianDilation_apply, ← toEuclideanLin_conjTranspose_eq_adjoint,
-        fromBlocks_mulVec] <;> rfl
+        fromBlocks_mulVec, Function.comp_def]
   have hN : finrank 𝕜 (WithLp 2 (EuclideanSpace 𝕜 n × EuclideanSpace 𝕜 m)) =
       Fintype.card (m ⊕ n) := by
     rw [(WithLp.linearEquiv 2 𝕜 _).finrank_eq, Module.finrank_prod, finrank_euclideanSpace,

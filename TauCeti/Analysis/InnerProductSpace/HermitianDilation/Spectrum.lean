@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.HermitianDilation.Basic
 public import TauCeti.Analysis.InnerProductSpace.SingularSubspace.Basic
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Data.Finset.Card
 import TauCeti.Order.Monotone.FiberCard
 
 /-!
