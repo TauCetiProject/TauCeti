@@ -205,16 +205,23 @@ end LinearOrder
 
 /-! ### Commutator Leibniz rule -/
 
-/-- **Commutator Leibniz rule.** Any `R`-linear endomorphism satisfying the product
-Leibniz rule also satisfies the Leibniz rule for the commutator
-`[x, y] = x * y - y * x`. This holds without `Invertible 2`.
+/-- **Commutator Leibniz rule.** Any `R`-linear endomorphism of a
+nonassociative algebra satisfying the product Leibniz rule also
+satisfies the Leibniz rule for the commutator
+`[x, y] = x * y − y * x`. No `Invertible 2` is needed.
 
-**Reference:** R. D. Schafer, *An Introduction to Nonassociative Algebras*,
-Chapter II, §3, p. 20 (the Leibniz rule defining a derivation of a
-nonassociative algebra). -/
-theorem leibniz_commutator (D : Module.End R (CayleyDickson ℍ[R]))
-    (hD : ∀ x y : CayleyDickson ℍ[R], D (x * y) = D x * y + x * D y)
-    (x y : CayleyDickson ℍ[R]) :
+The statement is generic: `A` is any `R`-module with a multiplication.
+Specializing to `A = CayleyDickson ℍ[R]` gives the octonion case;
+`leibniz_cross` derives the cross-product rule from this by
+`⅟2`-scaling.
+
+**Reference:** R. D. Schafer, *An Introduction to Nonassociative
+Algebras*, Chapter II, §3, p. 20. -/
+theorem leibniz_commutator {A : Type*} [AddCommGroup A]
+    [Module R A] [Mul A]
+    (D : Module.End R A)
+    (hD : ∀ x y : A, D (x * y) = D x * y + x * D y)
+    (x y : A) :
     D (x * y - y * x) =
       (D x * y - y * D x) + (x * D y - D y * x) := by
   simp only [map_sub, hD x y, hD y x]
@@ -374,22 +381,20 @@ theorem normSq_cross {u v : CayleyDickson ℍ[R]} (hu : u ∈ imaginary R) (hv :
 
 /-! ### Cross-product Leibniz rule -/
 
-/-- **Cross-product Leibniz rule.** Any `R`-linear endomorphism satisfying the product
-Leibniz rule also satisfies the Leibniz rule for the cross product:
-`D(x × y) = D(x) × y + x × D(y)`.
+/-- **Cross-product Leibniz rule.** Any `R`-linear endomorphism satisfying
+the product Leibniz rule also satisfies the Leibniz rule for the cross
+product: `D(x × y) = D(x) × y + x × D(y)`.
 
-Derived from `leibniz_commutator` by scaling by `⅟2`.
-
-**Reference:** R. D. Schafer, *An Introduction to Nonassociative Algebras*,
-Chapter II, §3, p. 20 (the Leibniz rule defining a derivation of a
-nonassociative algebra). -/
+Derived from `leibniz_commutator` by `⅟2`-scaling: the cross product is
+`⅟2 • (x * y − y * x)`, so the result follows from the commutator
+Leibniz rule and `map_smul`. -/
 theorem leibniz_cross (D : Module.End R (CayleyDickson ℍ[R]))
-    (hD : ∀ x y : CayleyDickson ℍ[R], D (x * y) = D x * y + x * D y)
+    (hD : ∀ x y : CayleyDickson ℍ[R],
+      D (x * y) = D x * y + x * D y)
     (x y : CayleyDickson ℍ[R]) :
     D (cross x y) = cross (D x) y + cross x (D y) := by
-  simp only [cross_apply, map_smul, map_sub, hD x y, hD y x]
-  rw [smul_sub, smul_sub, smul_add, smul_add]
-  module
+  simp only [cross_apply, map_smul,
+    leibniz_commutator D hD x y, smul_add]
 
 end Invertible
 
