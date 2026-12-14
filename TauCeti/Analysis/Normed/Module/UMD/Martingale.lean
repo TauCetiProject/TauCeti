@@ -11,6 +11,8 @@ import TauCeti.Analysis.Normed.Module.UMD.Predictable.FiniteRange
 public import TauCeti.Probability.Martingale.Transform.Simple
 import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
 import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Basic.ENNReal.Approximation
 
 /-!
 # UMD cube bounds on general filtrations
@@ -90,18 +92,7 @@ private theorem CubeBound.approx_bound [SigmaFinite (μ.trim (F.le 0))]
     simpa only [ENNReal.coe_one, one_mul] using
       eLpNorm_scalarTransform_sub_le_of_uniform_bound hp c f g n
         (B := 1) (fun j hj ↦ (hc j hj).le) (fun j hj ↦ (hfg j hj).le)
-  have hterminal := (eLpNorm_sub_le (f := f n) (g := f n - g n) (μ := μ) hp)
-  simp only [sub_sub_cancel] at hterminal
-  have htri := eLpNorm_add_le (f := scalarTransform (fun j _ ↦ c j) f n -
-    scalarTransform (fun j _ ↦ c j) g n) (g := scalarTransform (fun j _ ↦ c j) g n) (μ := μ) hp
-  rw [sub_add_cancel] at htri
-  calc
-    _ ≤ (1 + 2 * n) * δ + C * eLpNorm (g n) p μ :=
-      htri.trans (add_le_add herror htest)
-    _ ≤ (1 + 2 * n) * δ + C * (eLpNorm (f n) p μ + δ) :=
-      add_le_add le_rfl (mul_le_mul' le_rfl
-        (hterminal.trans (add_le_add le_rfl (hfg n le_rfl).le)))
-    _ = _ := by ring
+  exact (eLpNorm_le_mul_add_of_approx hp (hfg n le_rfl).le herror htest).trans_eq (by ring)
 
 /-- Every cube bound controls deterministic phase transforms on a sigma-finite initial
 conditioning level, with the initial value transformed too. The path may be a martingale
@@ -121,11 +112,8 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_martingaleOnCover
   have hL (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ := by
     have : SigmaFinite (μ.trim (F.le j)) := sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))
     exact hf.memLp_of_le hj hp hfn
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_pos_mul_lt
-    (a := (C : ℝ≥0∞) + (1 + 2 * n)) (by finiteness) (ENNReal.coe_pos.2 hε).ne'
-  exact (hC.approx_bound hf hp hptop hL c hc hδ.ne').trans
-    (add_le_add le_rfl (by rw [mul_comm]; exact hδε.le))
+  exact ENNReal.le_of_forall_ne_zero_le_add_mul (by finiteness)
+    (fun δ hδ ↦ hC.approx_bound hf hp hptop hL c hc hδ)
 
 /-- A cube bound controls every finite locally centered Lᵖ difference sequence on a
 sigma-finite filtration, with the same constant. The differences need not be globally
