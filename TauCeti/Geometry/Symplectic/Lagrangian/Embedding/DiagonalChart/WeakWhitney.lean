@@ -231,7 +231,7 @@ theorem eventually_exists_smoothForm_symm_section_eq_graph_and_mem
       rw [imageComp_apply φ hFU, imageMap_apply]
       simp only [hFk]
       exact (hk ((D k).symm y)).symm.trans ((D k).apply_symm_apply y))
-    (f := (D k).symm) (k := k) (fun y ↦ hkU _)
+    (u := fun y ↦ ((D k).symm y, k ((D k).symm y))) (fun y ↦ hkU _)
     (fun y ↦ by
       rw [imageComp_apply φ hFU, imageMap_apply]
       simp only [hFk])
