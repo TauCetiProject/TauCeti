@@ -72,7 +72,8 @@ scalar case; for `q = ∞` the case `q = 1` is applied on the sets where `h` is 
 arbitrary measure space the bound holds for every `q` when `h` is almost everywhere finitely
 strongly measurable, by restricting to a set off which `h` vanishes and on which the measure is
 σ-finite. With `Y = X⋆` this says that the integral pairing of `L^{q'}(μ; X⋆)` with `L^q(μ; X)` is
-norming.
+norming. The arbitrary-measure statement follows MatyMal (Tau Ceti PR
+[#55120](https://github.com/TauCetiProject/TauCeti/pull/55120)).
 
 For `h ∈ L²` and every `1 ≤ q ≤ ∞`, the `L^q` norm of `h` is the supremum of the real parts
 of the `L²` pairings `⟪h, g⟫` over the `g ∈ L²` in the unit ball of `L^{q'}`, the form used to
@@ -1083,9 +1084,7 @@ theorem AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le [Sigma
 be a linear subspace of `X⋆` that norms `X`, and let `q` and `q'` be Hölder conjugate. If an
 almost everywhere finitely strongly measurable `h` satisfies `‖∫ g x (h x) dμ‖ ≤ C ‖g‖_{q'}` for
 every integrable simple function `g` with values in `Y`, then `‖h‖_q ≤ C`, on an arbitrary
-measure space. The function `h` is not assumed to lie in `L^q`. This step was previously
-targeted by the closed Tau Ceti PR [#55120](https://github.com/TauCetiProject/TauCeti/pull/55120)
-by MatyMal, whose statement it follows.
+measure space. The function `h` is not assumed to lie in `L^q`.
 
 Finite strong measurability cannot be weakened to strong measurability: if `μ` gives infinite
 measure to a measurable set with no measurable subset of finite positive measure, every integrable

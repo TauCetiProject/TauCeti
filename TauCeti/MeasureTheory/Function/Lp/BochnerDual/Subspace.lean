@@ -31,8 +31,8 @@ the dual of `Y.lp q μ` (`TauCeti.norm_flip_bochnerDualMap_comp_subtypeL`).
 On an arbitrary measure space the same holds at the support-restricted infinity endpoint:
 `L¹(μ; Y)` norms `L∞_σ(μ; X) = TauCeti.linftySigma 𝕜 X μ`, and the `Y`-valued classes of
 `L∞_σ(μ; X⋆)` norm `L¹(μ; X)`. Flipping the restricted pairings again gives isometric
-embeddings into the corresponding duals. These endpoint statements follow those of the closed
-Tau Ceti PR [#55120](https://github.com/TauCetiProject/TauCeti/pull/55120) by MatyMal.
+embeddings into the corresponding duals. The endpoint statements follow MatyMal (Tau Ceti PR
+[#55120](https://github.com/TauCetiProject/TauCeti/pull/55120)).
 
 The norm bounds are reduced to the existing simple-function norming theorems,
 which allow tests from a prescribed norming subspace. Thus no separability or
