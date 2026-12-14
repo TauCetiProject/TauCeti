@@ -46,6 +46,8 @@ counting lattice points by volume (Couveignes, *Enumerating number fields*, Ann.
 * `OrthonormalBasis.volume_setOf_forall_abs_inner_sub_le`: the volume `(2 r) ^ d` of a closed cube.
 * `TauCeti.ofReal_two_mul_div_sqrt_finrank_pow_le_volume_closedBall`: the lower bound
   `(2 r / √d) ^ d ≤ vol (closedBall x r)`.
+* `EuclideanSpace.two_mul_div_sqrt_card_pow_le_volume_real_ball`: its form for the real volume
+  of an open ball in `ℝⁿ`, `n > 0`.
 * `TauCeti.setLAverage_cube_le_mul_setLAverage_ball`,
   `TauCeti.setLAverage_ball_le_mul_setLAverage_cube`: an average over a cube and an average over a
   concentric ball bound each other, up to the factor `√d ^ d`.
@@ -140,6 +142,21 @@ theorem ofReal_two_mul_div_sqrt_finrank_pow_le_volume_closedBall {E : Type*}
   rcases eq_or_ne (√(finrank ℝ E)) 0 with h | h
   · simp [h, hr]
   · rw [mul_div_cancel₀ _ h]
+
+end TauCeti
+
+/-- In a nonempty finite-dimensional `EuclideanSpace ℝ ι`, the Euclidean ball of radius `r ≥ 0`
+has real volume at least `(2 * r / √(#ι)) ^ #ι`: this is
+`TauCeti.ofReal_two_mul_div_sqrt_finrank_pow_le_volume_closedBall`, since in positive dimension
+the open and closed balls have the same volume. -/
+theorem EuclideanSpace.two_mul_div_sqrt_card_pow_le_volume_real_ball {ι : Type*} [Fintype ι]
+    [Nonempty ι] (x : EuclideanSpace ℝ ι) {r : ℝ} (hr : 0 ≤ r) :
+    (2 * r / √(Fintype.card ι : ℝ)) ^ Fintype.card ι ≤ volume.real (ball x r) := by
+  have h := TauCeti.ofReal_two_mul_div_sqrt_finrank_pow_le_volume_closedBall x hr
+  rw [Measure.addHaar_closedBall_eq_addHaar_ball, finrank_euclideanSpace] at h
+  exact (ENNReal.ofReal_le_iff_le_toReal measure_ball_lt_top.ne).1 h
+
+namespace TauCeti
 
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E]
