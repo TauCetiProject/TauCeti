@@ -146,8 +146,10 @@ when it is supported on elements `x` with `2 * grade ℕ x - R = μ`. -/
 theorem mem_eigenspace_gradeOp_iff [NoZeroDivisors K] {R : ℕ} {μ : K} {v : α → K} :
     v ∈ (gradeOp K α R).eigenspace μ ↔ ∀ x, v x ≠ 0 → (2 * grade ℕ x - R : K) = μ := by
   simp only [Module.End.mem_eigenspace_iff, funext_iff, gradeOp_apply, Pi.smul_apply,
-    smul_eq_mul, ← sub_eq_zero (b := μ * _), ← sub_mul, mul_eq_zero, sub_eq_zero]
-  exact forall_congr' fun x ↦ or_iff_not_imp_right
+    smul_eq_mul]
+  refine forall_congr' fun x ↦ ?_
+  rw [← sub_eq_zero, ← sub_mul, mul_eq_zero, sub_eq_zero]
+  exact or_iff_not_imp_right
 
 /-- Over a domain of characteristic zero, the `(2 i - R)`-eigenspace of the grading operator of
 total rank `R` consists of the vectors supported on the level of grade `i`. -/
@@ -211,8 +213,9 @@ private theorem mapsTo_piDegreePiece_of_apply_single {U : Module.End K (α → K
   rw [← Finset.univ_sum_single v, map_sum, Finset.sum_apply]
   refine Finset.sum_eq_zero fun x _ ↦ ?_
   by_cases hx : grade ℕ x = i
-  · rw [← mul_one (v x), ← smul_eq_mul, Pi.single_smul', map_smul, Pi.smul_apply,
-      not_imp_comm.1 (hU x y) fun h ↦ hy (h hx), smul_zero]
+  · have hsingle : Pi.single x (v x) = v x • Pi.single x (1 : K) := by
+      simp [← Pi.single_smul']
+    simp [hsingle, not_imp_comm.1 (hU x y) fun h ↦ hy (h hx)]
   · rw [hv x hx, Pi.single_zero, map_zero, Pi.zero_apply]
 
 /-- On a finite graded order, an order-raising operator maps the vectors supported on the level
