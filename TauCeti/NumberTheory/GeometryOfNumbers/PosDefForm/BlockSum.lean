@@ -68,8 +68,9 @@ theorem coe_blockSum (A : PosDefForm n) (B : PosDefForm m) :
 theorem blockSum_mulVec_append (A : PosDefForm n) (B : PosDefForm m) (x : Fin n → ℝ)
     (y : Fin m → ℝ) :
     (blockSum A B).val *ᵥ Fin.append x y = Fin.append (A.val *ᵥ x) (B.val *ᵥ y) := by
+  rw [coe_blockSum, reindex_apply, submatrix_mulVec_equiv, Equiv.symm_symm, fromBlocks_mulVec]
   ext i
-  induction i using Fin.addCases <;> simp [mulVec, dotProduct, Fin.sum_univ_add]
+  induction i using Fin.addCases <;> simp [Function.comp_def]
 
 /-- `(A ⊕ B)[(x, y), (x', y')] = A[x, x'] + B[y, y']`. -/
 @[simp]
