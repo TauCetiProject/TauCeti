@@ -22,26 +22,26 @@ over `ℂ`:
 
 public section
 
-namespace TauCeti.WeightedLaurentSeries.Examples
+namespace TauCeti.WeightedLaurentCompletion.Examples
 
 /-- The radius `1/2` is positive. -/
 instance fact_zero_lt_half : Fact (0 < (1 / 2 : ℝ)) :=
   ⟨by norm_num⟩
 
 /-- In `ℂ((T))_{1/2}` the unit `T` has norm `1/2`. -/
-example : ‖((T ℂ (1 / 2) : (WeightedLaurentSeries ℂ (1 / 2))ˣ) :
-    WeightedLaurentSeries ℂ (1 / 2))‖ = 1 / 2 :=
+example : ‖((T ℂ (1 / 2) : (WeightedLaurentCompletion ℂ (1 / 2))ˣ) :
+    WeightedLaurentCompletion ℂ (1 / 2))‖ = 1 / 2 :=
   norm_T
 
 /-- In `ℂ((T))_{1/2}` the inverse of `T` has norm `2`. -/
-example : ‖(((T ℂ (1 / 2))⁻¹ : (WeightedLaurentSeries ℂ (1 / 2))ˣ) :
-    WeightedLaurentSeries ℂ (1 / 2))‖ = 2 := by
+example : ‖(((T ℂ (1 / 2))⁻¹ : (WeightedLaurentCompletion ℂ (1 / 2))ˣ) :
+    WeightedLaurentCompletion ℂ (1 / 2))‖ = 2 := by
   rw [norm_T_inv]
   norm_num
 
 /-- The unit `T` of `ℂ((T))_{1/2}` is topologically nilpotent. -/
-example : IsTopologicallyNilpotent ((T ℂ (1 / 2) : (WeightedLaurentSeries ℂ (1 / 2))ˣ) :
-    WeightedLaurentSeries ℂ (1 / 2)) :=
+example : IsTopologicallyNilpotent ((T ℂ (1 / 2) : (WeightedLaurentCompletion ℂ (1 / 2))ˣ) :
+    WeightedLaurentCompletion ℂ (1 / 2)) :=
   isTopologicallyNilpotent_T (by norm_num)
 
 /-- The unit `1/2` of `ℂ`. -/
@@ -49,34 +49,34 @@ noncomputable def half : ℂˣ :=
   Units.mk0 (1 / 2) (by norm_num)
 
 /-- Evaluation of `ℂ((T))_{1/2}` at `T = 1/2`, a contractive ring map to `ℂ`. -/
-noncomputable def evalHalf : WeightedLaurentSeries ℂ (1 / 2) →+* ℂ :=
+noncomputable def evalHalf : WeightedLaurentCompletion ℂ (1 / 2) →+* ℂ :=
   lift (RingHom.id ℂ) half (fun _ ↦ le_rfl) (by simp [half])
     (by simp [half])
 
 /-- Evaluation at `1/2` sends `T` to `1/2`. -/
-example : evalHalf ((T ℂ (1 / 2) : (WeightedLaurentSeries ℂ (1 / 2))ˣ) :
-    WeightedLaurentSeries ℂ (1 / 2)) = 1 / 2 := by
+example : evalHalf ((T ℂ (1 / 2) : (WeightedLaurentCompletion ℂ (1 / 2))ˣ) :
+    WeightedLaurentCompletion ℂ (1 / 2)) = 1 / 2 := by
   simp [evalHalf, half]
 
 /-- Evaluation at `1/2` sends `T⁻¹` to `2`. -/
-example : evalHalf (((T ℂ (1 / 2))⁻¹ : (WeightedLaurentSeries ℂ (1 / 2))ˣ) :
-    WeightedLaurentSeries ℂ (1 / 2)) = 2 := by
+example : evalHalf (((T ℂ (1 / 2))⁻¹ : (WeightedLaurentCompletion ℂ (1 / 2))ˣ) :
+    WeightedLaurentCompletion ℂ (1 / 2)) = 2 := by
   simp [evalHalf, half]
 
 /-- Evaluation at `1/2` is contractive. -/
-example (x : WeightedLaurentSeries ℂ (1 / 2)) : ‖evalHalf x‖ ≤ ‖x‖ :=
+example (x : WeightedLaurentCompletion ℂ (1 / 2)) : ‖evalHalf x‖ ≤ ‖x‖ :=
   norm_lift_le _ _ _ _ _ x
 
 /-- No contractive ring map `ℂ((T))_{1/2} → ℂ` sends `T` to `1/3`: it would send `T⁻¹`, of norm
 `2`, to `3`. -/
-example (φ : WeightedLaurentSeries ℂ (1 / 2) →+* ℂ) (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) :
-    φ ((T ℂ (1 / 2) : (WeightedLaurentSeries ℂ (1 / 2))ˣ) : WeightedLaurentSeries ℂ (1 / 2)) ≠
-      1 / 3 := by
+example (φ : WeightedLaurentCompletion ℂ (1 / 2) →+* ℂ) (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) :
+    φ ((T ℂ (1 / 2) : (WeightedLaurentCompletion ℂ (1 / 2))ˣ) :
+      WeightedLaurentCompletion ℂ (1 / 2)) ≠ 1 / 3 := by
   intro h
   have hle := norm_apply_T_inv_le φ hφ (by simp)
-  have hinv := map_units_inv (φ : WeightedLaurentSeries ℂ (1 / 2) →* ℂ) (T ℂ (1 / 2))
+  have hinv := map_units_inv (φ : WeightedLaurentCompletion ℂ (1 / 2) →* ℂ) (T ℂ (1 / 2))
   rw [MonoidHom.coe_ofClass, h] at hinv
   rw [hinv] at hle
   norm_num at hle
 
-end TauCeti.WeightedLaurentSeries.Examples
+end TauCeti.WeightedLaurentCompletion.Examples

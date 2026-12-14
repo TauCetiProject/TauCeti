@@ -21,16 +21,16 @@ public import TauCeti.Analysis.Normed.Ring.Basic
 Let `A` be a seminormed commutative ring and `r > 0`. The weighted sum norm
 `‖∑ₙ aₙ Tⁿ‖ = ∑ₙ ‖aₙ‖ rⁿ` on the Laurent polynomials `A[T;T⁻¹]` is a ring seminorm
 (`TauCeti.laurentSumSeminorm`), because the weight `n ↦ rⁿ` is multiplicative on `ℤ`. The
-completion `A((T))_r = TauCeti.WeightedLaurentSeries A r` for this norm is a complete normed
+completion `A((T))_r = TauCeti.WeightedLaurentCompletion A r` for this norm is a complete normed
 commutative ring in which the Laurent polynomials are dense. It contains `A` isometrically
-(`TauCeti.WeightedLaurentSeries.C`), `T` is a unit, and the monomial `a Tⁿ` has norm `‖a‖ rⁿ`.
+(`TauCeti.WeightedLaurentCompletion.C`), `T` is a unit, and the monomial `a Tⁿ` has norm `‖a‖ rⁿ`.
 For `r = 1/2` this is the ring `A((T))_{1/2}` that Scholze uses to make every Banach ring
 analytic up to an arc-cover: for `r < 1`, `T` is a topologically nilpotent unit.
 
 When `‖1‖ ≤ 1` in `A`, the ring `A((T))_r` is the free complete normed ring over `A` on a unit `T`
 with `‖T‖ ≤ r` and `‖T⁻¹‖ ≤ r⁻¹`: a contractive ring map `g : A → B` to a complete normed
 commutative ring and a unit `u` of `B` with `‖u‖ ≤ r` and `‖u⁻¹‖ ≤ r⁻¹` extend uniquely to a
-continuous ring map `TauCeti.WeightedLaurentSeries.lift g u` sending `T` to `u`, and that map is
+continuous ring map `TauCeti.WeightedLaurentCompletion.lift g u` sending `T` to `u`, and that map is
 contractive. The two bounds on `u` are needed: every contractive ring map out of `A((T))_r` sends
 `T` to such a unit when `‖1‖ ≤ 1` in `A`. Unlike the supremum of the `‖aₙ‖ rⁿ`, the sum norm is
 submultiplicative over archimedean `A` as well; for `A = ℂ` and `r = 1/2`, the element `1 + 2T`
@@ -41,35 +41,36 @@ has supremum norm `1` while its square `1 + 4T + 4T²` has supremum norm `2`.
 * `TauCeti.laurentSumSeminorm A r`: the ring seminorm `∑ₙ aₙ Tⁿ ↦ ∑ₙ ‖aₙ‖ rⁿ` on `A[T;T⁻¹]`.
 * `TauCeti.WeightedLaurentPolynomial A r`: the Laurent polynomials with this seminorm, and
   `TauCeti.WeightedLaurentPolynomial.ofLaurent` the identification with `A[T;T⁻¹]`.
-* `TauCeti.WeightedLaurentSeries A r`: the completion `A((T))_r`, and
-  `TauCeti.WeightedLaurentSeries.ofLaurentPolynomial` the dense ring map from `A[T;T⁻¹]`.
-* `TauCeti.WeightedLaurentSeries.C` and `TauCeti.WeightedLaurentSeries.T`: the structure map
+* `TauCeti.WeightedLaurentCompletion A r`: the completion `A((T))_r`, and
+  `TauCeti.WeightedLaurentCompletion.ofLaurentPolynomial` the dense ring map from `A[T;T⁻¹]`.
+* `TauCeti.WeightedLaurentCompletion.C` and `TauCeti.WeightedLaurentCompletion.T`: the structure map
   and the unit `T`; `C` is the `algebraMap` of the `A`-algebra `A((T))_r`
-  (`TauCeti.WeightedLaurentSeries.algebraMap_eq`).
-* `TauCeti.WeightedLaurentSeries.lift`: the universal contractive ring map out of `A((T))_r`.
-* `TauCeti.WeightedLaurentSeries.map`: the functoriality in contractive maps `A → B`.
+  (`TauCeti.WeightedLaurentCompletion.algebraMap_eq`).
+* `TauCeti.WeightedLaurentCompletion.lift`: the universal contractive ring map out of `A((T))_r`.
+* `TauCeti.WeightedLaurentCompletion.map`: the functoriality in contractive maps `A → B`.
 
 ## Main results
 
-* `TauCeti.WeightedLaurentSeries.norm_C_mul_T_zpow`: `‖a Tⁿ‖ = ‖a‖ rⁿ`; in particular `C` is an
-  isometry (`TauCeti.WeightedLaurentSeries.norm_C`).
-* `TauCeti.WeightedLaurentSeries.norm_T` and `TauCeti.WeightedLaurentSeries.norm_T_inv`: if
+* `TauCeti.WeightedLaurentCompletion.norm_C_mul_T_zpow`: `‖a Tⁿ‖ = ‖a‖ rⁿ`; in particular `C` is an
+  isometry (`TauCeti.WeightedLaurentCompletion.norm_C`).
+* `TauCeti.WeightedLaurentCompletion.norm_T` and `TauCeti.WeightedLaurentCompletion.norm_T_inv`: if
   `‖1‖ = 1` in `A`, then `‖T‖ = r` and `‖T⁻¹‖ = r⁻¹`.
-* `TauCeti.WeightedLaurentSeries.isTopologicallyNilpotent_T`: for `r < 1` the unit `T` is
+* `TauCeti.WeightedLaurentCompletion.isTopologicallyNilpotent_T`: for `r < 1` the unit `T` is
   topologically nilpotent.
-* `TauCeti.WeightedLaurentSeries.ringHom_ext`: continuous ring maps out of `A((T))_r` agreeing on
-  `A` and on `T` are equal.
-* `TauCeti.WeightedLaurentSeries.lift_C`, `TauCeti.WeightedLaurentSeries.lift_T`,
-  `TauCeti.WeightedLaurentSeries.norm_lift_le` and `TauCeti.WeightedLaurentSeries.eq_lift`: the
-  universal property; `TauCeti.WeightedLaurentSeries.lift_T_zpow` and
-  `TauCeti.WeightedLaurentSeries.lift_T_inv` evaluate `lift` on `Tⁿ` and `T⁻¹`.
-* `TauCeti.WeightedLaurentSeries.norm_apply_T_le`,
-  `TauCeti.WeightedLaurentSeries.norm_apply_T_inv_le` and
-  `TauCeti.WeightedLaurentSeries.norm_apply_T_zpow_le`: conversely, if `‖1‖ ≤ 1` in `A`, a
+* `TauCeti.WeightedLaurentCompletion.ringHom_ext`: continuous ring maps out of `A((T))_r`
+  agreeing on `A` and on `T` are equal.
+* `TauCeti.WeightedLaurentCompletion.lift_C`, `TauCeti.WeightedLaurentCompletion.lift_T`,
+  `TauCeti.WeightedLaurentCompletion.norm_lift_le` and
+  `TauCeti.WeightedLaurentCompletion.eq_lift`: the universal property;
+  `TauCeti.WeightedLaurentCompletion.lift_T_zpow` and
+  `TauCeti.WeightedLaurentCompletion.lift_T_inv` evaluate `lift` on `Tⁿ` and `T⁻¹`.
+* `TauCeti.WeightedLaurentCompletion.norm_apply_T_le`,
+  `TauCeti.WeightedLaurentCompletion.norm_apply_T_inv_le` and
+  `TauCeti.WeightedLaurentCompletion.norm_apply_T_zpow_le`: conversely, if `‖1‖ ≤ 1` in `A`, a
   contractive ring map sends `T` to a unit `u` with `‖u‖ ≤ r` and `‖u⁻¹‖ ≤ r⁻¹`, and more generally
   `Tⁿ` to an element of norm at most `rⁿ`.
-* `TauCeti.WeightedLaurentSeries.map_id`, `TauCeti.WeightedLaurentSeries.map_comp` and
-  `TauCeti.WeightedLaurentSeries.map_eq_lift`: functoriality, and its description through the
+* `TauCeti.WeightedLaurentCompletion.map_id`, `TauCeti.WeightedLaurentCompletion.map_comp` and
+  `TauCeti.WeightedLaurentCompletion.map_eq_lift`: functoriality, and its description through the
   universal property.
 
 ## References
@@ -210,7 +211,7 @@ section Polynomial
 
 /-- The Laurent polynomials over `A` equipped with the weighted sum norm
 `‖∑ₙ aₙ Tⁿ‖ = ∑ₙ ‖aₙ‖ rⁿ` (`TauCeti.laurentSumSeminorm`), a seminormed commutative ring for
-`r > 0`. Its completion is `TauCeti.WeightedLaurentSeries A r`. -/
+`r > 0`. Its completion is `TauCeti.WeightedLaurentCompletion A r`. -/
 @[ext]
 structure WeightedLaurentPolynomial (A : Type*) [SeminormedCommRing A] (r : ℝ) where
   /-- Regard a Laurent polynomial as an element of `TauCeti.WeightedLaurentPolynomial A r`. -/
@@ -367,23 +368,23 @@ end Polynomial
 /-- **The ring `A((T))_r`**: the completion of the Laurent polynomials over a seminormed
 commutative ring `A` for the weighted sum norm `‖∑ₙ aₙ Tⁿ‖ = ∑ₙ ‖aₙ‖ rⁿ`, with `r > 0`. It is a
 complete normed commutative ring; Scholze's ring `A((T))_{1/2}` is the case `r = 1/2`. -/
-abbrev WeightedLaurentSeries (A : Type*) [SeminormedCommRing A] (r : ℝ) [Fact (0 < r)] :
+abbrev WeightedLaurentCompletion (A : Type*) [SeminormedCommRing A] (r : ℝ) [Fact (0 < r)] :
     Type _ :=
   Completion (WeightedLaurentPolynomial A r)
 
-namespace WeightedLaurentSeries
+namespace WeightedLaurentCompletion
 
 open WeightedLaurentPolynomial
 
 variable {A : Type*} [SeminormedCommRing A] {r : ℝ} [Fact (0 < r)]
 
 /-- The ring map from the Laurent polynomials to `A((T))_r`; its range is dense
-(`TauCeti.WeightedLaurentSeries.denseRange_ofLaurentPolynomial`). -/
-noncomputable def ofLaurentPolynomial : A[T;T⁻¹] →+* WeightedLaurentSeries A r :=
+(`TauCeti.WeightedLaurentCompletion.denseRange_ofLaurentPolynomial`). -/
+noncomputable def ofLaurentPolynomial : A[T;T⁻¹] →+* WeightedLaurentCompletion A r :=
   Completion.coeRingHom.comp (equiv A r).symm.toRingHom
 
 private theorem ofLaurentPolynomial_apply (f : A[T;T⁻¹]) :
-    (ofLaurentPolynomial f : WeightedLaurentSeries A r) =
+    (ofLaurentPolynomial f : WeightedLaurentCompletion A r) =
       ((ofLaurent f : WeightedLaurentPolynomial A r) :
         Completion (WeightedLaurentPolynomial A r)) :=
   (rfl)
@@ -391,34 +392,34 @@ private theorem ofLaurentPolynomial_apply (f : A[T;T⁻¹]) :
 /-- The norm of a Laurent polynomial in `A((T))_r` is its weighted sum seminorm. -/
 @[simp]
 theorem norm_ofLaurentPolynomial (f : A[T;T⁻¹]) :
-    ‖(ofLaurentPolynomial f : WeightedLaurentSeries A r)‖ = laurentSumSeminorm A r f := by
+    ‖(ofLaurentPolynomial f : WeightedLaurentCompletion A r)‖ = laurentSumSeminorm A r f := by
   rw [ofLaurentPolynomial_apply, Completion.norm_coe, norm_ofLaurent]
 
 /-- The Laurent polynomials are dense in `A((T))_r`. -/
 theorem denseRange_ofLaurentPolynomial :
-    DenseRange (ofLaurentPolynomial : A[T;T⁻¹] → WeightedLaurentSeries A r) :=
+    DenseRange (ofLaurentPolynomial : A[T;T⁻¹] → WeightedLaurentCompletion A r) :=
   Completion.denseRange_coe.comp (equiv A r).symm.surjective.denseRange
     (Completion.continuous_coe _)
 
 variable (A r)
 
 /-- The structure map `A → A((T))_r`, sending `a` to the constant series `a`. -/
-noncomputable def C : A →+* WeightedLaurentSeries A r :=
+noncomputable def C : A →+* WeightedLaurentCompletion A r :=
   ofLaurentPolynomial.comp LaurentPolynomial.C
 
 /-- The unit `T` of `A((T))_r`, the image of the Laurent variable. -/
-noncomputable def T : (WeightedLaurentSeries A r)ˣ :=
-  Units.map (ofLaurentPolynomial : A[T;T⁻¹] →+* WeightedLaurentSeries A r)
+noncomputable def T : (WeightedLaurentCompletion A r)ˣ :=
+  Units.map (ofLaurentPolynomial : A[T;T⁻¹] →+* WeightedLaurentCompletion A r)
     (LaurentPolynomial.genericUnit A)
 
 variable {A r}
 
-/-- `TauCeti.WeightedLaurentSeries.C` is the algebra map of the `A`-algebra `A((T))_r`. -/
+/-- `TauCeti.WeightedLaurentCompletion.C` is the algebra map of the `A`-algebra `A((T))_r`. -/
 @[simp]
-theorem algebraMap_eq : algebraMap A (WeightedLaurentSeries A r) = C A r :=
+theorem algebraMap_eq : algebraMap A (WeightedLaurentCompletion A r) = C A r :=
   (rfl)
 
-/-- Constant Laurent polynomials map to the image of `TauCeti.WeightedLaurentSeries.C`. -/
+/-- Constant Laurent polynomials map to the image of `TauCeti.WeightedLaurentCompletion.C`. -/
 @[simp]
 theorem ofLaurentPolynomial_C (a : A) :
     ofLaurentPolynomial (LaurentPolynomial.C a) = C A r a :=
@@ -428,19 +429,19 @@ theorem ofLaurentPolynomial_C (a : A) :
 @[simp]
 theorem ofLaurentPolynomial_T (n : ℤ) :
     ofLaurentPolynomial (LaurentPolynomial.T n) =
-      ((T A r ^ n : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r) := by
+      ((T A r ^ n : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) := by
   rw [T, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass,
     LaurentPolynomial.genericUnit_zpow_val]
 
 private theorem ofLaurentPolynomial_T_one :
     ofLaurentPolynomial (LaurentPolynomial.T 1) =
-      ((T A r : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r) := by
+      ((T A r : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) := by
   simp
 
 /-- **The norm of a monomial**: `‖a Tⁿ‖ = ‖a‖ rⁿ` in `A((T))_r`. -/
 @[simp]
 theorem norm_C_mul_T_zpow (a : A) (n : ℤ) :
-    ‖C A r a * ((T A r ^ n : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r)‖ =
+    ‖C A r a * ((T A r ^ n : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r)‖ =
       ‖a‖ * r ^ n := by
   rw [← ofLaurentPolynomial_C, ← ofLaurentPolynomial_T, ← map_mul, norm_ofLaurentPolynomial,
     laurentSumSeminorm_C_mul_T]
@@ -453,26 +454,26 @@ theorem norm_C (a : A) : ‖C A r a‖ = ‖a‖ := by
 /-- The powers of `T` have norm `‖Tⁿ‖ = ‖1‖ rⁿ`. -/
 @[simp]
 theorem norm_T_zpow (n : ℤ) :
-    ‖((T A r ^ n : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r)‖ =
+    ‖((T A r ^ n : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r)‖ =
       ‖(1 : A)‖ * r ^ n := by
   simpa using norm_C_mul_T_zpow (r := r) (1 : A) n
 
 /-- If `‖1‖ = 1` in `A`, then `‖T‖ = r`. -/
 @[simp]
-theorem norm_T [NormOneClass A] : ‖((T A r : (WeightedLaurentSeries A r)ˣ) :
-    WeightedLaurentSeries A r)‖ = r := by
+theorem norm_T [NormOneClass A] : ‖((T A r : (WeightedLaurentCompletion A r)ˣ) :
+    WeightedLaurentCompletion A r)‖ = r := by
   simpa using norm_T_zpow (A := A) (r := r) 1
 
 /-- If `‖1‖ = 1` in `A`, then `‖T⁻¹‖ = r⁻¹`. -/
 @[simp]
-theorem norm_T_inv [NormOneClass A] : ‖(((T A r)⁻¹ : (WeightedLaurentSeries A r)ˣ) :
-    WeightedLaurentSeries A r)‖ = r⁻¹ := by
+theorem norm_T_inv [NormOneClass A] : ‖(((T A r)⁻¹ : (WeightedLaurentCompletion A r)ˣ) :
+    WeightedLaurentCompletion A r)‖ = r⁻¹ := by
   simpa using norm_T_zpow (A := A) (r := r) (-1)
 
 /-- For `r < 1` the unit `T` of `A((T))_r` is topologically nilpotent: `‖Tⁿ‖ = ‖1‖ rⁿ → 0`. -/
 theorem isTopologicallyNilpotent_T (hr : r < 1) :
-    IsTopologicallyNilpotent ((T A r : (WeightedLaurentSeries A r)ˣ) :
-      WeightedLaurentSeries A r) := by
+    IsTopologicallyNilpotent ((T A r : (WeightedLaurentCompletion A r)ˣ) :
+      WeightedLaurentCompletion A r) := by
   refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
   have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (Fact.out : 0 < r).le hr).const_mul
     ‖(1 : A)‖
@@ -485,12 +486,13 @@ theorem isTopologicallyNilpotent_T (hr : r < 1) :
 /-- **Uniqueness.** Two continuous ring maps out of `A((T))_r` into a Hausdorff ring that agree on
 `A` and on `T` are equal, since the Laurent polynomials are dense. -/
 theorem ringHom_ext {B : Type*} [Ring B] [TopologicalSpace B] [T2Space B]
-    {φ ψ : WeightedLaurentSeries A r →+* B} (hφ : Continuous φ) (hψ : Continuous ψ)
+    {φ ψ : WeightedLaurentCompletion A r →+* B} (hφ : Continuous φ) (hψ : Continuous ψ)
     (hC : φ.comp (C A r) = ψ.comp (C A r)) (hT : φ (T A r) = ψ (T A r)) : φ = ψ := by
-  have hTn (n : ℤ) : φ ((T A r ^ n : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r) =
-      ψ ((T A r ^ n : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r) := by
-    have hu : Units.map (φ : WeightedLaurentSeries A r →* B) (T A r) =
-        Units.map (ψ : WeightedLaurentSeries A r →* B) (T A r) := Units.ext hT
+  have hTn (n : ℤ) :
+      φ ((T A r ^ n : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) =
+      ψ ((T A r ^ n : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) := by
+    have hu : Units.map (φ : WeightedLaurentCompletion A r →* B) (T A r) =
+        Units.map (ψ : WeightedLaurentCompletion A r →* B) (T A r) := Units.ext hT
     have h := congrArg (fun v : Bˣ ↦ ((v ^ n : Bˣ) : B)) hu
     simp only [← map_zpow, Units.coe_map] at h
     exact h
@@ -522,55 +524,58 @@ private theorem continuous_evalPoly : Continuous (evalPoly (r := r) g u) :=
 /-- **The universal property of `A((T))_r`.** A contractive ring map `g : A → B` into a complete
 normed commutative ring and a unit `u` of `B` with `‖u‖ ≤ r` and `‖u⁻¹‖ ≤ r⁻¹` induce the ring
 map `A((T))_r → B` sending `∑ₙ aₙ Tⁿ` to `∑ₙ g(aₙ) uⁿ`. -/
-noncomputable def lift : WeightedLaurentSeries A r →+* B :=
+noncomputable def lift : WeightedLaurentCompletion A r →+* B :=
   Completion.extensionHom (evalPoly g u) (continuous_evalPoly g u hg hu hu')
 
-/-- On Laurent polynomials, `TauCeti.WeightedLaurentSeries.lift` is evaluation along `g` at `u`. -/
+/-- On Laurent polynomials, `TauCeti.WeightedLaurentCompletion.lift` is evaluation along `g`
+at `u`. -/
 @[simp]
 theorem lift_ofLaurentPolynomial (f : A[T;T⁻¹]) :
     lift g u hg hu hu' (ofLaurentPolynomial f) = LaurentPolynomial.eval₂ g u f :=
   Completion.extensionHom_coe _ _ (ofLaurent f)
 
-/-- `TauCeti.WeightedLaurentSeries.lift` is continuous. -/
+/-- `TauCeti.WeightedLaurentCompletion.lift` is continuous. -/
 theorem continuous_lift : Continuous (lift g u hg hu hu') :=
   -- `lift` is `Completion.extensionHom`, whose underlying function is `Completion.extension`.
   Completion.continuous_extension
 
-/-- `TauCeti.WeightedLaurentSeries.lift` restricts to `g` on `A`. -/
+/-- `TauCeti.WeightedLaurentCompletion.lift` restricts to `g` on `A`. -/
 @[simp]
 theorem lift_C (a : A) : lift g u hg hu hu' (C A r a) = g a := by
   rw [← ofLaurentPolynomial_C, lift_ofLaurentPolynomial, LaurentPolynomial.eval₂_C]
 
-/-- `TauCeti.WeightedLaurentSeries.lift` sends `T` to `u`. -/
+/-- `TauCeti.WeightedLaurentCompletion.lift` sends `T` to `u`. -/
 @[simp]
 theorem lift_T : lift g u hg hu hu' (T A r) = u := by
   rw [← ofLaurentPolynomial_T_one, lift_ofLaurentPolynomial, LaurentPolynomial.eval₂_T]
   simp
 
-/-- `TauCeti.WeightedLaurentSeries.lift` sends `Tⁿ` to `uⁿ`. -/
+/-- `TauCeti.WeightedLaurentCompletion.lift` sends `Tⁿ` to `uⁿ`. -/
 @[simp]
 theorem lift_T_zpow (n : ℤ) :
-    lift g u hg hu hu' ((T A r ^ n : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r) =
+    lift g u hg hu hu'
+        ((T A r ^ n : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) =
       ((u ^ n : Bˣ) : B) := by
   rw [← ofLaurentPolynomial_T, lift_ofLaurentPolynomial, LaurentPolynomial.eval₂_T]
 
-/-- `TauCeti.WeightedLaurentSeries.lift` sends `T⁻¹` to `u⁻¹`. -/
+/-- `TauCeti.WeightedLaurentCompletion.lift` sends `T⁻¹` to `u⁻¹`. -/
 @[simp]
 theorem lift_T_inv :
-    lift g u hg hu hu' (((T A r)⁻¹ : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r) =
+    lift g u hg hu hu'
+        (((T A r)⁻¹ : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) =
       ((u⁻¹ : Bˣ) : B) := by
   simpa using lift_T_zpow g u hg hu hu' (-1)
 
-/-- `TauCeti.WeightedLaurentSeries.lift` is contractive. -/
-theorem norm_lift_le (x : WeightedLaurentSeries A r) : ‖lift g u hg hu hu' x‖ ≤ ‖x‖ := by
+/-- `TauCeti.WeightedLaurentCompletion.lift` is contractive. -/
+theorem norm_lift_le (x : WeightedLaurentCompletion A r) : ‖lift g u hg hu hu' x‖ ≤ ‖x‖ := by
   refine denseRange_ofLaurentPolynomial.induction_on x
     (isClosed_le (continuous_lift g u hg hu hu').norm continuous_norm) fun f ↦ ?_
   rw [lift_ofLaurentPolynomial, norm_ofLaurentPolynomial]
   exact norm_eval₂_le_laurentSumSeminorm hg hu hu' f
 
 /-- **Uniqueness in the universal property.** A continuous ring map `A((T))_r → B` that restricts
-to `g` on `A` and sends `T` to `u` is `TauCeti.WeightedLaurentSeries.lift g u`. -/
-theorem eq_lift {φ : WeightedLaurentSeries A r →+* B} (hφ : Continuous φ)
+to `g` on `A` and sends `T` to `u` is `TauCeti.WeightedLaurentCompletion.lift g u`. -/
+theorem eq_lift {φ : WeightedLaurentCompletion A r →+* B} (hφ : Continuous φ)
     (hC : ∀ a, φ (C A r a) = g a) (hT : φ (T A r) = u) : φ = lift g u hg hu hu' :=
   ringHom_ext hφ (continuous_lift g u hg hu hu') (RingHom.ext fun a ↦ by simp [hC])
     (by rw [hT, lift_T])
@@ -579,21 +584,21 @@ end Lift
 
 /-- **Bounds on the images of the powers of `T`.** If `‖1‖ ≤ 1` in `A`, every contractive ring
 map out of `A((T))_r` sends `Tⁿ` to an element of norm at most `rⁿ`. -/
-theorem norm_apply_T_zpow_le {B : Type*} [SeminormedRing B] (φ : WeightedLaurentSeries A r →+* B)
-    (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) (h1 : ‖(1 : A)‖ ≤ 1) (n : ℤ) :
-    ‖φ ((T A r ^ n : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r)‖ ≤ r ^ n :=
+theorem norm_apply_T_zpow_le {B : Type*} [SeminormedRing B]
+    (φ : WeightedLaurentCompletion A r →+* B) (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) (h1 : ‖(1 : A)‖ ≤ 1) (n : ℤ) :
+    ‖φ ((T A r ^ n : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r)‖ ≤ r ^ n :=
   (hφ _).trans ((norm_T_zpow n).trans_le
     (mul_le_of_le_one_left (zpow_pos (Fact.out : 0 < r) n).le h1))
 
 /-- **Bounds on the image of `T`.** If `‖1‖ ≤ 1` in `A`, every contractive ring map out of
 `A((T))_r` sends `T` to an element of norm at most `r`. -/
-theorem norm_apply_T_le {B : Type*} [SeminormedRing B] (φ : WeightedLaurentSeries A r →+* B)
+theorem norm_apply_T_le {B : Type*} [SeminormedRing B] (φ : WeightedLaurentCompletion A r →+* B)
     (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) (h1 : ‖(1 : A)‖ ≤ 1) : ‖φ (T A r)‖ ≤ r := by
   simpa using norm_apply_T_zpow_le φ hφ h1 1
 
 /-- **Bounds on the image of `T⁻¹`.** If `‖1‖ ≤ 1` in `A`, every contractive ring map out of
 `A((T))_r` sends `T⁻¹` to an element of norm at most `r⁻¹`. -/
-theorem norm_apply_T_inv_le {B : Type*} [SeminormedRing B] (φ : WeightedLaurentSeries A r →+* B)
+theorem norm_apply_T_inv_le {B : Type*} [SeminormedRing B] (φ : WeightedLaurentCompletion A r →+* B)
     (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) (h1 : ‖(1 : A)‖ ≤ 1) : ‖φ ↑(T A r)⁻¹‖ ≤ r⁻¹ := by
   simpa using norm_apply_T_zpow_le φ hφ h1 (-1)
 
@@ -615,49 +620,49 @@ private theorem continuous_mapPoly : Continuous (mapPoly (r := r) g) :=
 
 /-- **Functoriality of `A((T))_r`.** A contractive ring map `g : A → B` induces the ring map
 `A((T))_r → B((T))_r`, `∑ₙ aₙ Tⁿ ↦ ∑ₙ g(aₙ) Tⁿ`. -/
-noncomputable def map : WeightedLaurentSeries A r →+* WeightedLaurentSeries B r :=
+noncomputable def map : WeightedLaurentCompletion A r →+* WeightedLaurentCompletion B r :=
   Completion.mapRingHom (mapPoly g) (continuous_mapPoly g hg)
 
-/-- On Laurent polynomials, `TauCeti.WeightedLaurentSeries.map` maps the coefficients. -/
+/-- On Laurent polynomials, `TauCeti.WeightedLaurentCompletion.map` maps the coefficients. -/
 @[simp]
 theorem map_ofLaurentPolynomial (f : A[T;T⁻¹]) :
     map g hg (ofLaurentPolynomial f) =
-      (ofLaurentPolynomial (AddMonoidAlgebra.mapRingHom ℤ g f) : WeightedLaurentSeries B r) :=
+      (ofLaurentPolynomial (AddMonoidAlgebra.mapRingHom ℤ g f) : WeightedLaurentCompletion B r) :=
   Completion.mapRingHom_coe _ (ofLaurent f)
 
-/-- `TauCeti.WeightedLaurentSeries.map` is continuous. -/
+/-- `TauCeti.WeightedLaurentCompletion.map` is continuous. -/
 theorem continuous_map : Continuous (map (r := r) g hg) :=
   Completion.continuous_map.congr fun _ ↦ (Completion.mapRingHom_apply _ _).symm
 
-/-- `TauCeti.WeightedLaurentSeries.map` restricts to `g` on `A`. -/
+/-- `TauCeti.WeightedLaurentCompletion.map` restricts to `g` on `A`. -/
 @[simp]
 theorem map_C (a : A) : map g hg (C A r a) = C B r (g a) := by
   rw [← ofLaurentPolynomial_C, map_ofLaurentPolynomial, LaurentPolynomial.mapRingHom_C,
     ofLaurentPolynomial_C]
 
-/-- `TauCeti.WeightedLaurentSeries.map` fixes `T`. -/
+/-- `TauCeti.WeightedLaurentCompletion.map` fixes `T`. -/
 @[simp]
-theorem map_T : map g hg (T A r) = (T B r : WeightedLaurentSeries B r) := by
+theorem map_T : map g hg (T A r) = (T B r : WeightedLaurentCompletion B r) := by
   rw [← ofLaurentPolynomial_T_one, map_ofLaurentPolynomial, LaurentPolynomial.mapRingHom_T,
     ofLaurentPolynomial_T_one]
 
-/-- `TauCeti.WeightedLaurentSeries.map` fixes the powers of `T`. -/
+/-- `TauCeti.WeightedLaurentCompletion.map` fixes the powers of `T`. -/
 @[simp]
 theorem map_T_zpow (n : ℤ) :
-    map g hg ((T A r ^ n : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r) =
-      ((T B r ^ n : (WeightedLaurentSeries B r)ˣ) : WeightedLaurentSeries B r) := by
+    map g hg ((T A r ^ n : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) =
+      ((T B r ^ n : (WeightedLaurentCompletion B r)ˣ) : WeightedLaurentCompletion B r) := by
   rw [← ofLaurentPolynomial_T, map_ofLaurentPolynomial, LaurentPolynomial.mapRingHom_T,
     ofLaurentPolynomial_T]
 
-/-- `TauCeti.WeightedLaurentSeries.map` fixes `T⁻¹`. -/
+/-- `TauCeti.WeightedLaurentCompletion.map` fixes `T⁻¹`. -/
 @[simp]
 theorem map_T_inv :
-    map g hg (((T A r)⁻¹ : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r) =
-      (((T B r)⁻¹ : (WeightedLaurentSeries B r)ˣ) : WeightedLaurentSeries B r) := by
+    map g hg (((T A r)⁻¹ : (WeightedLaurentCompletion A r)ˣ) : WeightedLaurentCompletion A r) =
+      (((T B r)⁻¹ : (WeightedLaurentCompletion B r)ˣ) : WeightedLaurentCompletion B r) := by
   simpa using map_T_zpow g hg (-1)
 
-/-- `TauCeti.WeightedLaurentSeries.map` is contractive. -/
-theorem norm_map_le (x : WeightedLaurentSeries A r) : ‖map g hg x‖ ≤ ‖x‖ := by
+/-- `TauCeti.WeightedLaurentCompletion.map` is contractive. -/
+theorem norm_map_le (x : WeightedLaurentCompletion A r) : ‖map g hg x‖ ≤ ‖x‖ := by
   refine denseRange_ofLaurentPolynomial.induction_on x
     (isClosed_le (continuous_map g hg).norm continuous_norm) fun f ↦ ?_
   rw [map_ofLaurentPolynomial, norm_ofLaurentPolynomial, norm_ofLaurentPolynomial]
@@ -666,7 +671,7 @@ theorem norm_map_le (x : WeightedLaurentSeries A r) : ‖map g hg x‖ ≤ ‖x�
 omit hg in
 /-- The identity of `A` induces the identity of `A((T))_r`. -/
 @[simp]
-theorem map_id : map (RingHom.id A) (fun _ ↦ le_rfl) = RingHom.id (WeightedLaurentSeries A r) :=
+theorem map_id : map (RingHom.id A) (fun _ ↦ le_rfl) = RingHom.id (WeightedLaurentCompletion A r) :=
   ringHom_ext (continuous_map _ _) continuous_id (RingHom.ext fun a ↦ by simp) (by simp)
 
 /-- The map induced by a composite is the composite of the induced maps. -/
@@ -686,6 +691,6 @@ theorem map_eq_lift (h1 : ‖(1 : B)‖ ≤ 1) :
 
 end Map
 
-end WeightedLaurentSeries
+end WeightedLaurentCompletion
 
 end TauCeti
