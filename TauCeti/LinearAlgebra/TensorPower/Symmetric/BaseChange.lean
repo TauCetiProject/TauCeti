@@ -98,24 +98,16 @@ theorem symmetricTensorsCoproduct_comp_symmetricTensorsBaseChangeEquiv (a b : �
         (symmetricTensorsCoproduct R M a b).baseChange S := by
   apply (LinearMap.cancel_right
     ((symmetricTensorEquiv R M (a + b)).baseChange R S _ _).surjective).mp
-  have hΔ : symmetricTensorsCoproduct R M a b ∘ₗ symmetricTensorMap R M (a + b) =
-      TensorProduct.map (symmetricTensorMap R M a) (symmetricTensorMap R M b) ∘ₗ
-        homogeneousCoproduct R M a b :=
-    LinearMap.ext (symmetricTensorsCoproduct_symmetricTensorMap a b)
-  have hΔS : symmetricTensorsCoproduct S (S ⊗[R] M) a b ∘ₗ
-        symmetricTensorMap S (S ⊗[R] M) (a + b) =
-      TensorProduct.map (symmetricTensorMap S (S ⊗[R] M) a)
-        (symmetricTensorMap S (S ⊗[R] M) b) ∘ₗ homogeneousCoproduct S (S ⊗[R] M) a b :=
-    LinearMap.ext (symmetricTensorsCoproduct_symmetricTensorMap a b)
-  rw [LinearEquiv.coe_baseChange, toLinearMap_symmetricTensorEquiv, LinearMap.comp_assoc,
+  simp only [LinearEquiv.coe_baseChange, toLinearMap_symmetricTensorEquiv, LinearMap.comp_assoc,
     symmetricTensorsBaseChangeEquiv_comp_baseChange_symmetricTensorMap,
-    ← LinearMap.comp_assoc, hΔS, LinearMap.comp_assoc,
-    homogeneousCoproduct_comp_baseChangeHomogeneousEquiv]
-  conv_rhs =>
-    simp only [LinearMap.comp_assoc, ← LinearMap.baseChange_comp, hΔ]
-    rw [LinearMap.baseChange_comp,
-      ← LinearMap.comp_assoc _ _ (distribBaseChange R S (symmetricTensors R M a)
-        (symmetricTensors R M b)).toLinearMap, distribBaseChange_comp_baseChange_map]
+    ← LinearMap.baseChange_comp, symmetricTensorsCoproduct_comp_symmetricTensorMap]
+  simp only [LinearMap.baseChange_comp, ← LinearMap.comp_assoc,
+    symmetricTensorsCoproduct_comp_symmetricTensorMap]
+  have hdist := congrArg (· ∘ₗ (homogeneousCoproduct R M a b).baseChange S)
+    (distribBaseChange_comp_baseChange_map (A := S)
+      (symmetricTensorMap R M a) (symmetricTensorMap R M b))
+  simp only [LinearMap.comp_assoc] at hdist
+  simp only [LinearMap.comp_assoc, homogeneousCoproduct_comp_baseChangeHomogeneousEquiv, hdist]
   simp only [← LinearMap.comp_assoc, ← TensorProduct.map_comp,
     symmetricTensorsBaseChangeEquiv_comp_baseChange_symmetricTensorMap]
 

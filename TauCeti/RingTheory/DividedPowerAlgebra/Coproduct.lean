@@ -209,6 +209,13 @@ theorem symmetricTensorsCoproduct_symmetricTensorMap (a b : ℕ)
   rw [← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_congr,
     toLinearMap_symmetricTensorEquiv, toLinearMap_symmetricTensorEquiv]
 
+/-- Roby's comparison intertwines the coproducts as linear maps. -/
+theorem symmetricTensorsCoproduct_comp_symmetricTensorMap (a b : ℕ) :
+    symmetricTensorsCoproduct R M a b ∘ₗ symmetricTensorMap R M (a + b) =
+      TensorProduct.map (symmetricTensorMap R M a) (symmetricTensorMap R M b) ∘ₗ
+        homogeneousCoproduct R M a b :=
+  LinearMap.ext (symmetricTensorsCoproduct_symmetricTensorMap a b)
+
 /-- Including both output factors into ordinary tensor powers gives the consecutive-block
 splitting of the input tensor. -/
 @[simp]

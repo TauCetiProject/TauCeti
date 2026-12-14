@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Projective
-public import TauCeti.LinearAlgebra.TensorPower.Symmetric
+public import TauCeti.LinearAlgebra.TensorPower.Symmetric.Basic
 public import TauCeti.RingTheory.DividedPowerAlgebra.TensorPower
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Data.Finsupp.Multiset
@@ -318,13 +318,12 @@ theorem symmetricTensorMap_bijective [Module.Projective R M] (d : ℕ) :
   have hF := symmetricTensorMap_bijective_of_basis (d := d) (Module.Free.chooseBasis R F)
   have hΓ : Function.LeftInverse (mapHomogeneousSubmodule p d) (mapHomogeneousSubmodule i d) :=
     fun x ↦ by
-      rw [← LinearMap.comp_apply, mapHomogeneousSubmodule_comp, hp, mapHomogeneousSubmodule_id]
-      rfl
+      rw [← LinearMap.comp_apply, mapHomogeneousSubmodule_comp, hp, mapHomogeneousSubmodule_id,
+        LinearMap.id_apply]
   have hT : Function.LeftInverse (TensorPower.mapSymmetricTensors p d)
       (TensorPower.mapSymmetricTensors i d) := fun x ↦ by
     rw [← LinearMap.comp_apply, TensorPower.mapSymmetricTensors_comp, hp,
-      TensorPower.mapSymmetricTensors_id]
-    rfl
+      TensorPower.mapSymmetricTensors_id, LinearMap.id_apply]
   refine ⟨fun x y h ↦ hΓ.injective (hF.injective ?_), fun t ↦ ?_⟩
   · simpa only [← mapSymmetricTensors_symmetricTensorMap] using
       congrArg (TensorPower.mapSymmetricTensors i d) h
