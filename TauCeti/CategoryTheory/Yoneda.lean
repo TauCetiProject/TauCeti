@@ -38,6 +38,12 @@ functor `G` are the elements of `G(A)`
 (`CategoryTheory.Functor.CorepresentableBy.natTransEquiv`). Mathlib states this only for the
 standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts.
 
+A representable presheaf on `Cᵒᵖ`, read on `C` through `opOp C`, is corepresentable: the functor
+`opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`
+(`CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`). This is how the functor of points
+of an affine scheme, a presheaf on the opposite of the category of commutative algebras, is
+corepresented by its algebra.
+
 ## Main results
 
 * `TauCeti.CategoryTheory.isIso_iff_existsUnique_of_homEquiv`: the isomorphism criterion.
@@ -52,6 +58,8 @@ standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts
   with the maps of the presheaves.
 * `CategoryTheory.Functor.CorepresentableBy.natTransEquiv`: the Yoneda lemma for an arbitrary
   corepresentation of a functor to types.
+* `CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`: the functor
+  `opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`.
 
 ## References
 
@@ -206,5 +214,23 @@ theorem uliftCoyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C}
       (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
         (Functor.CorepresentableBy.coyoneda (Opposite.op B))).homEquiv (φ ≫ g) := by
   simp [Functor.CorepresentableBy.coyoneda_homEquiv]
+
+/-- The functor `opOp C ⋙ yoneda.obj (op X)`, which sends `Y` to the morphisms `op Y ⟶ op X`, is
+corepresented by `X`: a morphism `f : X ⟶ Y` corresponds to `f.op`. On the opposite of the
+category of commutative algebras, this says that the functor of points of an affine scheme,
+evaluated on algebras, is corepresented by its algebra. -/
+def opOpCompYonedaObj (X : C) : (opOp C ⋙ yoneda.obj (Opposite.op X)).CorepresentableBy X where
+  homEquiv := Quiver.Hom.opEquiv
+  homEquiv_comp _ _ := rfl
+
+/-- The corepresentation of `opOp C ⋙ yoneda.obj (op X)` by `X` is `Quiver.Hom.opEquiv`: it sends
+`f : X ⟶ Y` to `f.op`, and a point `g : op Y ⟶ op X` back to `g.unop`. Stated as an equation of
+equivalences, like Mathlib's `CategoryTheory.Functor.CorepresentableBy.coyoneda_homEquiv`: on
+applied forms `simp` would first rewrite the type of the point through
+`CategoryTheory.Functor.comp_obj`. -/
+@[simp]
+lemma opOpCompYonedaObj_homEquiv (X Y : C) :
+    (opOpCompYonedaObj X).homEquiv (Y := Y) = Quiver.Hom.opEquiv :=
+  (rfl)
 
 end CategoryTheory.Functor.CorepresentableBy

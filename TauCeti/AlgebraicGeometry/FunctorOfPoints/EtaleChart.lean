@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Composition
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Covering
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Étale charts, atlases and charting subfunctors
@@ -330,17 +331,11 @@ section Yoneda
 
 variable (R : CommAlgCat.{u} k) {d : ℕ}
 
-/-- On commutative `k`-algebras, `h_R` is corepresented by `R`. -/
-private def opOpCompYonedaObjCorepresentableBy :
-    (opOp (CommAlgCat.{u} k) ⋙ yoneda.obj (op R)).CorepresentableBy R where
-  homEquiv := (opEquiv _ _).symm
-  homEquiv_comp _ _ := rfl
-
 /-- The functor of points `h_R` of an affine scheme is separated on commutative `k`-algebras. -/
 theorem isSeparated_opOp_comp_yoneda_obj :
     (opOp (CommAlgCat.{u} k) ⋙ yoneda.obj (op R)).IsSeparated
       (forget₂ (CommAlgCat.{u} k) CommRingCat.{u}) :=
-  (opOpCompYonedaObjCorepresentableBy R).isSeparated
+  (Functor.CorepresentableBy.opOpCompYonedaObj R).isSeparated
 
 /-- For coordinates `x` making `R` étale over the polynomial ring in `d` variables, the étale chart
 of `h_R` on `R` itself, given by `x` and the identity of `R`. Its locus is all of `h_R`. -/
@@ -353,7 +348,7 @@ of `h_R` on `R` itself, given by `x` and the identity of `R`. Its locus is all o
   isOpenImmersion := by
     rw [show yonedaEquiv.symm (𝟙 (op R)) = 𝟙 (yoneda.obj (op R)) from
       yonedaEquiv.symm_apply_eq.2 (by rw [← yoneda.map_id, yonedaEquiv_yoneda_map])]
-    exact ⟨fun _ _ _ h ↦ h, by rw [Subfunctor.range_id]; exact isOpenSubfunctor_top⟩
+    exact IsOpenImmersion.id
 
 section ofEtale
 
