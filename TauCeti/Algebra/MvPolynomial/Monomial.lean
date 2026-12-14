@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
-import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -33,8 +32,8 @@ univariate polynomial in the variable `Xᵢ`, on monomials.
   many variables.
 * `MvPolynomial.prod_X_pow_ne_zero`, `MvPolynomial.prod_X_pow_eq_one_iff` and
   `MvPolynomial.isUnit_prod_X_pow_iff`: a monomial `∏ᵢ Xᵢ ^ eᵢ` in finitely many variables is
-  nonzero, it is `1` exactly when every exponent is `0`, and over a reduced ring it is a unit
-  exactly when it is `1`.
+  nonzero, it is `1` exactly when every exponent is `0`, and it is a unit exactly when it is
+  `1`.
 * `MvPolynomial.coeff_prod_X_pow_mul_prod_X_pow`: the coefficients of a product `Xᵃ Yᵇ` of
   monomials in two disjoint groups of variables.
 * `MvPolynomial.coeff_prod_X_mul_X_pow_eq_zero`: the monomials `∏_{(i, j)} (XᵢYⱼ) ^ lᵢⱼ` with
@@ -109,18 +108,16 @@ theorem prod_X_pow_eq_one_iff [Nontrivial A] [Fintype ι] {e : ι → ℕ} :
   refine forall_congr' fun i => ?_
   rw [Finsupp.indicator_of_mem (Finset.mem_univ i), Finsupp.coe_zero, Pi.zero_apply]
 
-/-- Over a reduced commutative ring, a product of powers of the variables is a unit exactly when
-it is `1`. -/
-theorem isUnit_prod_X_pow_iff {R : Type*} [CommRing R] [IsReduced R] [Fintype ι] {e : ι → ℕ} :
-    IsUnit (∏ i, (X i : MvPolynomial ι R) ^ e i) ↔ ∏ i, (X i : MvPolynomial ι R) ^ e i = 1 := by
-  nontriviality R
-  refine ⟨fun hu => ?_, fun h => h ▸ isUnit_one⟩
-  obtain ⟨r, -, hr⟩ := isUnit_iff_eq_C_of_isReduced.mp hu
-  rw [hr]
-  rw [prod_X_pow, C_apply, monomial_eq_monomial_iff] at hr
-  rcases hr with ⟨-, rfl⟩ | ⟨h1, -⟩
-  · exact C_1
-  · exact absurd h1 one_ne_zero
+/-- A product of powers of the variables is a unit exactly when it is `1`. -/
+theorem isUnit_prod_X_pow_iff [Fintype ι] {e : ι → ℕ} :
+    IsUnit (∏ i, (X i : MvPolynomial ι A) ^ e i) ↔ ∏ i, (X i : MvPolynomial ι A) ^ e i = 1 := by
+  nontriviality A
+  refine ⟨fun ⟨u, hu⟩ => ?_, fun h => h ▸ isUnit_one⟩
+  have h0 := congr_arg (fun p : MvPolynomial ι A => p.coeff 0) u.mul_inv
+  rw [hu, prod_X_pow, coeff_monomial_mul', ← C_1, coeff_zero_C] at h0
+  split_ifs at h0 with hle
+  · rw [prod_X_pow, nonpos_iff_eq_zero.mp hle, ← C_1, C_apply]
+  · exact absurd h0.symm one_ne_zero
 
 /-- The coefficient of `Xᵉ` in the product `Xᵃ Yᵇ` of monomials in two disjoint groups of
 finitely many variables `Xᵢ = X (inl i)` and `Yⱼ = X (inr j)` is `1` when `a` and `b` are the
