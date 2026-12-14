@@ -33,7 +33,10 @@ This file identifies `H¹(M)`, with equivalent norms, with the real functions in
 inclusions of both spaces into `L²(M)`
 (`TauCeti.Manifold.SobolevH1.chartSobolevToLp_toChartSobolevSpaceOne`). A real function
 `f ∈ L²(M)` is the value of an element of `H¹(M)` exactly when its complexification lies in the
-chart space `H¹` (`TauCeti.Manifold.SobolevH1.exists_toLp_eq_iff_exists_chartSobolevToLp_eq`).
+chart space `H¹` (`TauCeti.Manifold.SobolevH1.exists_toLp_eq_iff_exists_chartSobolevToLp_eq`),
+and a complex function lies in the chart space `H¹` exactly when its real and imaginary parts are
+values of elements of `H¹(M)`
+(`TauCeti.Manifold.SobolevH1.mem_range_chartSobolevToLp_iff_reCLM_compLp_imCLM_compLp`).
 
 The comparison goes through the spectral square root of `1 - Δ`, where `Δ = div grad`. The
 complexification of `1 - Δ` is a formally self-adjoint elliptic classical pseudodifferential
@@ -65,6 +68,8 @@ All in the namespace `TauCeti.Manifold.SobolevH1`:
 
 * `exists_toLp_eq_iff_exists_chartSobolevToLp_eq`: the values of `H¹(M)` in `L²(M)` are the real
   functions in the chart space `H¹`.
+* `mem_range_chartSobolevToLp_iff_reCLM_compLp_imCLM_compLp`: a complex function lies in the chart
+  space `H¹` exactly when its real and imaginary parts are values of `H¹(M)`.
 * `exists_norm_le_mul_norm_toChartSobolevSpaceOne`: the norms of `H¹(M)` and of the chart space
   `H¹` are equivalent.
 * `toChartSobolevSpaceOne_injective`: the inclusion is injective.
@@ -95,7 +100,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
 
-attribute [local instance] Manifold.SobolevH1.instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 variable {ι : Type*} [Fintype ι] {c : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
@@ -409,6 +414,32 @@ theorem exists_toLp_eq_iff_exists_chartSobolevToLp_eq
   refine ⟨fun ⟨w, hw⟩ ↦ ⟨toChartSobolevSpaceOne hc ψ hψ w, by rw [← hw]; simp⟩,
     fun ⟨x, hx⟩ ↦ ⟨reOfChartSobolevSpace hc ψ x, ?_⟩⟩
   simp [toLp_reOfChartSobolevSpace hc ψ hψ, hx]
+
+/-- **A complex function lies in `H¹` exactly when its real and imaginary parts lie in `H¹(M)`.**
+On a closed manifold modelled on `ℝⁿ`, `n ≠ 0`, with a smooth Riemannian metric, a complex function
+`u ∈ L²(M)` lies in the Sobolev space `H¹` of a chart partition exactly when its real and imaginary
+parts are values of elements of the Riemannian Sobolev space `H¹(M)`. -/
+theorem mem_range_chartSobolevToLp_iff_reCLM_compLp_imCLM_compLp
+    {u : Lp ℂ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)} :
+    u ∈ LinearMap.range (chartSobolevToLp (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) hc ψ
+        hasSmoothPositiveDensity_riemannianVolume hψ zero_le_one).toLinearMap ↔
+      (RCLike.reCLM (K := ℂ)).compLp u ∈
+          LinearMap.range (toLp : SobolevH1 𝓘(ℝ, CoordinateSpace n) M →L[ℝ] _).toLinearMap ∧
+        (RCLike.imCLM (K := ℂ)).compLp u ∈
+          LinearMap.range (toLp : SobolevH1 𝓘(ℝ, CoordinateSpace n) M →L[ℝ] _).toLinearMap := by
+  simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe]
+  refine ⟨fun ⟨x, hx⟩ ↦ ⟨⟨reOfChartSobolevSpace hc ψ x, ?_⟩,
+    ⟨reOfChartSobolevSpace hc ψ ((-Complex.I) • x), ?_⟩⟩, fun ⟨hre, him⟩ ↦ ?_⟩
+  · rw [toLp_reOfChartSobolevSpace hc ψ hψ, hx]
+  · -- the imaginary part of `u` is the real part of `-i u`
+    rw [toLp_reOfChartSobolevSpace hc ψ hψ, map_smul, hx, Lp.reCLM_compLp_smul]
+    simp
+  · -- `u` is the complexification of its real part plus `i` times that of its imaginary part
+    obtain ⟨x, hx⟩ := (exists_toLp_eq_iff_exists_chartSobolevToLp_eq hc ψ hψ).1 hre
+    obtain ⟨y, hy⟩ := (exists_toLp_eq_iff_exists_chartSobolevToLp_eq hc ψ hψ).1 him
+    refine ⟨x + Complex.I • y, ?_⟩
+    rw [map_add, map_smul, hx, hy]
+    exact Lp.ofRealCLM_compLp_reCLM_add_I_smul_ofRealCLM_compLp_imCLM u
 
 end Manifold.SobolevH1
 

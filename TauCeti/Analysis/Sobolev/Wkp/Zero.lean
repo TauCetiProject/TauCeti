@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Sobolev.Wkp.Classical
+import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
@@ -43,6 +44,8 @@ Sobolev functions and density results comparing different domains are not proved
 * `TauCeti.Wkp.norm_ofTestFunctionₗ_le_sum_lpNorm_iteratedFDeriv`: the `W^{k,p}(Ω)` norm of an
   embedded test function is at most the sum of the `Lᵖ` norms of its classical derivatives through
   order `k`.
+* `TauCeti.Wkp.norm_iteratedFDeriv_le_norm_ofTestFunctionₗ_top`: the `i`-th derivative of a test
+  function, for `i ≤ k`, is bounded pointwise by its `W^{k,∞}(Ω)` norm.
 * `TauCeti.wkp0Submodule` and `TauCeti.Wkp0`: the closure of the test functions in `W^{k,p}(Ω)`
   and its complete normed-space type.
 * `TauCeti.Wkp0.ofTestFunctionₗ` and `TauCeti.Wkp0.lowerOrderL`: the dense test-function
@@ -362,6 +365,19 @@ theorem Wkp.norm_ofTestFunctionₗ_le_sum_lpNorm_iteratedFDeriv (k : ℕ) (phi :
     rw [← toReal_eLpNorm, ← toReal_eLpNorm, eLpNorm_restrict_eq_of_support_subset
       (phi.contDiff.continuous_iteratedFDeriv (by exact_mod_cast le_top)).aestronglyMeasurable
       ((support_iteratedFDeriv_subset i).trans phi.tsupport_subset)]
+
+/-- The `i`-th derivative of a test function on `Ω`, for `i ≤ k`, is bounded at every point by its
+`W^{k,∞}(Ω)` norm. -/
+theorem Wkp.norm_iteratedFDeriv_le_norm_ofTestFunctionₗ_top {i k : ℕ} (hi : i ≤ k)
+    (phi : 𝓓(Omega, ℝ)) (x : E) :
+    ‖iteratedFDeriv ℝ i phi x‖ ≤ ‖Wkp.ofTestFunctionₗ (mu := mu) (p := ⊤) k phi‖ := by
+  by_cases hx : x ∈ Omega
+  · exact (Wkp.norm_iteratedFDeriv_le_seminorm_exponent_top_of_contDiffOn hi _
+      (phi.contDiff.of_le (by exact_mod_cast le_top)).contDiffOn
+      (Wkp.value_ofTestFunctionₗ_ae k phi) hx).trans (Wkp.seminorm_le_norm hi _)
+  · rw [image_eq_zero_of_notMem_tsupport fun h =>
+      hx (phi.tsupport_subset (tsupport_iteratedFDeriv_subset i h)), norm_zero]
+    exact norm_nonneg _
 
 /-- The test-function embedding into `W^{k,p}(Ω)` is injective. -/
 theorem Wkp.ofTestFunctionₗ_injective (k : ℕ) :

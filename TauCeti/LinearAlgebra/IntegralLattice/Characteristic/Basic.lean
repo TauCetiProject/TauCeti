@@ -132,10 +132,9 @@ theorem IsCharacteristicVector.even_integralForm_sub {L : IntegralLattice V}
 theorem Isometry.isCharacteristicVector_iff {L : IntegralLattice V}
     {M : IntegralLattice W} (e : Isometry L M) (w : L) :
     M.IsCharacteristicVector (e.carrierEquiv w) ↔ L.IsCharacteristicVector w := by
-  let f : L.integralForm.IsometryEquiv M.integralForm :=
-    { e.carrierEquiv with map_app' := e.carrierEquiv_map_integralForm }
-  rw [isCharacteristicVector_iff_isCharacteristic, isCharacteristicVector_iff_isCharacteristic]
-  exact f.isCharacteristic_apply_iff
+  rw [isCharacteristicVector_iff_isCharacteristic, isCharacteristicVector_iff_isCharacteristic,
+    ← e.coe_toIntegralFormIsometryEquiv]
+  exact e.toIntegralFormIsometryEquiv.isCharacteristic_apply_iff
 
 /-- A vector of an orthogonal sum is characteristic precisely when its two components are. -/
 @[simp]

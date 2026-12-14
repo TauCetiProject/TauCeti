@@ -83,13 +83,20 @@ open scoped Bundle ContDiff Manifold
 
 noncomputable section
 
+/-- The bundled metric of a real inner product space has the canonical tangent-bundle metric
+as its underlying Riemannian metric. -/
+theorem TauCeti.toRiemannianMetric_riemannianMetricVectorSpace
+    (F : Type*) [NormedAddCommGroup F] [InnerProductSpace ℝ F] :
+    (riemannianMetricVectorSpace F).toRiemannianMetric =
+      RiemannianBundle.g (E := fun x : F ↦ TangentSpace 𝓘(ℝ, F) x) := (rfl)
+
 /-- The native tangent-space metric on a real inner product space has the same inner products
 as its standard bundled Riemannian metric. -/
 theorem TauCeti.riemannianBundle_g_inner_vectorSpace
     (F : Type*) [NormedAddCommGroup F] [InnerProductSpace ℝ F] :
     (RiemannianBundle.g (E := fun x : F ↦ TangentSpace 𝓘(ℝ, F) x)).inner =
       (riemannianMetricVectorSpace F).inner :=
-  (rfl)
+  congrArg RiemannianMetric.inner (TauCeti.toRiemannianMetric_riemannianMetricVectorSpace F).symm
 
 namespace Bundle.ContMDiffRiemannianMetric
 
@@ -142,6 +149,17 @@ theorem ofIsContMDiffRiemannianBundle_inner
     (ofIsContMDiffRiemannianBundle (IB := IB) (n := n) (F := F) (V := V)).inner x v w =
       RiemannianBundle.g.inner x v w := by
   rfl
+
+/-- The bundled metric recovered from a Riemannian bundle agrees with the ambient fibre
+inner product. -/
+theorem ofIsContMDiffRiemannianBundle_inner_eq_inner
+    [RiemannianBundle V] [IsContMDiffRiemannianBundle IB n F V]
+    (x : B) (v w : V x) :
+    (ofIsContMDiffRiemannianBundle (IB := IB) (n := n) (F := F) (V := V)).inner x v w =
+      Inner.inner ℝ v w :=
+  (ofIsContMDiffRiemannianBundle_inner x v w).trans (by
+    -- The fibre inner-product instance is induced by the bundle metric.
+    rfl)
 
 /-- Forgetting regularity after packaging a Riemannian bundle recovers its metric. -/
 @[simp]
@@ -235,6 +253,31 @@ theorem toIsContinuousRiemannianBundle [IsContMDiffRiemannianBundle IB n F V] :
   obtain ⟨g, hg, hinner⟩ :=
     IsContMDiffRiemannianBundle.exists_contMDiff (IB := IB) (n := n) (F := F) (E := V)
   exact ⟨⟨g, hg.continuous, hinner⟩⟩
+
+section Tangent
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [TopologicalSpace (TangentBundle I M)] [FiberBundle E (TangentSpace I : M → Type _)]
+  [VectorBundle ℝ E (TangentSpace I : M → Type _)]
+
+/-- Local instance passing from a `C¹` tangent metric to a continuous one. -/
+local instance toIsContinuousRiemannianBundleTangentOfOne
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  toIsContinuousRiemannianBundle
+    (IB := I) (n := 1) (F := E) (V := fun x : M ↦ TangentSpace I x)
+
+/-- Local instance passing from a smooth tangent metric to a continuous one. -/
+local instance toIsContinuousRiemannianBundleTangentOfInfty
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  toIsContinuousRiemannianBundle
+    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+
+end Tangent
 
 /-- The standard Riemannian metric of a real inner product space, given by its inner product on
 every tangent space (`riemannianMetricVectorSpace`), is analytic, in particular smooth. -/

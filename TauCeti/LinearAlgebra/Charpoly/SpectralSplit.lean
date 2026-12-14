@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.LinearAlgebra.Charpoly.Roots
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
-import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.RingTheory.Polynomial.ConjugationFactor
 
@@ -26,7 +25,7 @@ The complementary spaces are the kernels supplied by the coprime-kernel results
 `Polynomial.sup_ker_aeval_eq_ker_aeval_mul_of_coprime`.
 The annihilating-polynomial lemma `LinearMap.aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero`
 puts the roots of each restriction on the corresponding side of the cut. The identity
-`LinearMap.charpoly_eq_mul_restrict_of_isCompl` then recovers the multiplicities from the
+`LinearMap.charpoly_eq_charpoly_restrict_mul_of_isCompl` then recovers the multiplicities from the
 characteristic polynomial of the original endomorphism.
 -/
 
@@ -58,7 +57,7 @@ theorem exists_isCompl_restrict_aroots_of_conj_invariant (f : End ℝ V)
   let a := (f.restrict hU).charpoly.aroots ℂ
   let b := (f.restrict hW).charpoly.aroots ℂ
   have ht : f.charpoly.aroots ℂ = a + b := by
-    rw [charpoly_eq_mul_restrict_of_isCompl f hUW hU hW,
+    rw [charpoly_eq_charpoly_restrict_mul_of_isCompl hUW hU hW,
       aroots_mul (mul_ne_zero (f.restrict hU).charpoly_monic.ne_zero
         (f.restrict hW).charpoly_monic.ne_zero)]
   have ha (z : ℂ) (hz : z ∈ a) : P z := by

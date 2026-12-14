@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # A smooth unit section trivializes a real line bundle smoothly
@@ -189,5 +190,23 @@ theorem exists_contMDiff_section_norm_eq_one (hF : 0 < finrank ℝ F) (x : B) :
     exists_nhds_orthonormal_sections (I := IB) (n := ∞) (F := F) (V := E) x
   exact ⟨e ⟨0, hF⟩, (e ⟨0, hF⟩).contMDiff, N, hN, mem_of_mem_nhds hxN,
     fun y hy ↦ (he y hy).1.1 _⟩
+
+omit [FiniteDimensional ℝ F] in
+variable (IB F) in
+/-- **Local unit sections through a unit vector.** Every unit vector `v` of a fibre `E x` of a
+smooth Riemannian bundle is the value at `x` of a smooth section which has unit length on an open
+neighbourhood of `x`. -/
+theorem exists_contMDiff_section_eq_and_norm_eq_one {x : B} {v : E x} (hv : ‖v‖ = 1) :
+    ∃ u : Π b, E b, CMDiff ∞ (T% u) ∧ u x = v ∧
+      ∃ U : Set B, IsOpen U ∧ x ∈ U ∧ ∀ y ∈ U, ‖u y‖ = 1 := by
+  obtain ⟨s, hs, hsx⟩ := FiberBundle.exists_contMDiff_section_eq IB F ∞ v
+  have hs0 : s x ≠ 0 := by
+    rw [hsx, ← norm_ne_zero_iff, hv]
+    exact one_ne_zero
+  -- Normalize `s` near `x`, where it does not vanish.
+  obtain ⟨u, hu, N, hN, hxN, hNu⟩ := exists_contMDiff_eqOn_inv_norm_smul hs hs0
+  refine ⟨u, hu, by rw [(hNu x hxN).2, hsx, hv, inv_one, one_smul], N, hN, hxN, fun y hy ↦ ?_⟩
+  rw [(hNu y hy).2]
+  exact norm_smul_inv_norm (𝕜 := ℝ) (hNu y hy).1
 
 end TauCeti.VectorBundle

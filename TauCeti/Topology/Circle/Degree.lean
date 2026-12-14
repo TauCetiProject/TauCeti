@@ -111,6 +111,15 @@ open scoped unitInterval
 
 namespace Circle
 
+/-- On a closed interval of length at most one turn, the exponential distinguishes
+each interior point from every other point of the interval. -/
+theorem exp_eq_exp_iff_of_mem_Icc_of_mem_Ioo {a b x y : ℝ} (hab : b - a ≤ 2 * π)
+    (hx : x ∈ Set.Icc a b) (hy : y ∈ Set.Ioo a b) : exp x = exp y ↔ x = y := by
+  refine ⟨fun h ↦ ?_, congrArg exp⟩
+  rcases hx.2.lt_or_eq with hxb | rfl
+  · exact exp_injOn_Ico hab ⟨hx.1, hxb⟩ ⟨hy.1.le, hy.2⟩ h
+  · exact exp_injOn_Ioc hab ⟨hy.1.trans hy.2, le_rfl⟩ ⟨hy.1, hy.2.le⟩ h
+
 /-- **Lifts through `exp` are unique up to a constant.** On a preconnected space, two continuous
 real functions with the same exponential differ by a constant. -/
 theorem exists_forall_eq_add_of_exp_eq {A : Type*} [TopologicalSpace A] [PreconnectedSpace A]
