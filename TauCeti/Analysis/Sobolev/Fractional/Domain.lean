@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Sobolev.Fractional.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 
-import Mathlib.Analysis.MeanInequalitiesPow
+import TauCeti.Analysis.SpecialFunctions.Pow.Lipschitz
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Integral.NormRpow
@@ -153,34 +153,6 @@ theorem restrictOfSubsetL_mem_fractionalSobolevSet {p : ℝ≥0∞} [Fact (1 ≤
 
 /-! ### Lipschitz multipliers -/
 
-/-- The pointwise bound behind the Lipschitz multiplier estimate:
-`χ x f x - χ y f y = (χ x - χ y) f x + χ y (f x - f y)` with `|χ x - χ y| ≤ min (K ‖x - y‖, 2 M)`,
-raised to the power `q ≥ 1` and divided by `‖x - y‖ ^ c`. -/
-private theorem enorm_mul_sub_mul_rpow_div_le {G : Type*} [NormedAddCommGroup G] {K M : ℝ≥0}
-    {χ f : G → ℝ} (hχ : LipschitzWith K χ) (hM : ∀ x, ‖χ x‖ₑ ≤ M) {q : ℝ} (hq : 1 ≤ q) (c : ℝ)
-    (x y : G) :
-    ‖χ x * f x - χ y * f y‖ₑ ^ q / ‖x - y‖ₑ ^ c ≤ 2 ^ (q - 1) *
-      (min ((K : ℝ≥0∞) * ‖x - y‖ₑ) (2 * M) ^ q / ‖x - y‖ₑ ^ c * ‖f x‖ₑ ^ q +
-        M ^ q * (‖f x - f y‖ₑ ^ q / ‖x - y‖ₑ ^ c)) := by
-  have hχd : ‖χ x - χ y‖ₑ ≤ min ((K : ℝ≥0∞) * ‖x - y‖ₑ) (2 * M) :=
-    le_min (by simpa [eDist_eq_eNorm_sub] using hχ.edist_le_mul x y)
-      (eNorm_sub_le.trans (by rw [two_mul]; exact add_le_add (hM _) (hM _)))
-  have h1 : ‖χ x * f x - χ y * f y‖ₑ ≤
-      min ((K : ℝ≥0∞) * ‖x - y‖ₑ) (2 * M) * ‖f x‖ₑ + M * ‖f x - f y‖ₑ :=
-    calc _ = ‖(χ x - χ y) * f x + χ y * (f x - f y)‖ₑ := by ring_nf
-      _ ≤ _ := (eNorm_add_le _ _).trans (add_le_add (by rw [eNorm_mul]; gcongr)
-        (by rw [eNorm_mul]; gcongr; exact hM _))
-  calc _ ≤ (min ((K : ℝ≥0∞) * ‖x - y‖ₑ) (2 * M) * ‖f x‖ₑ + M * ‖f x - f y‖ₑ) ^ q /
-        ‖x - y‖ₑ ^ c := by gcongr
-    _ ≤ 2 ^ (q - 1) * ((min ((K : ℝ≥0∞) * ‖x - y‖ₑ) (2 * M) * ‖f x‖ₑ) ^ q +
-        (M * ‖f x - f y‖ₑ) ^ q) / ‖x - y‖ₑ ^ c := by
-      gcongr; exact ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq
-    _ = _ := by
-      rw [ENNReal.mul_rpow_of_nonneg _ _ (by linarith),
-        ENNReal.mul_rpow_of_nonneg _ _ (by linarith)]
-      simp only [div_eq_mul_inv]
-      ring
-
 /-- **Lipschitz multipliers**: for `0 < s < 1` and `1 ≤ p < ∞` there is a constant `C`, depending
 only on `F`, `s`, `p`, `K` and `M`, such that on every set `Ω`, for every `K`-Lipschitz `χ`
 bounded by `M` and every `f`, `[χ f]_{s,p,Ω}ᵖ ≤ C ([f]_{s,p,Ω}ᵖ + ‖f‖_{Lᵖ(Ω)}ᵖ)`. -/
@@ -214,7 +186,7 @@ theorem exists_slobodeckijEnergy_mul_le {s : ℝ} {p : ℝ≥0∞} (hs0 : 0 < s)
       ≤ ∫⁻ z, 2 ^ (q - 1) * (k (z.1 - z.2) * ‖f z.1‖ₑ ^ q + M ^ q *
           (‖f z.1 - f z.2‖ₑ ^ q / ‖z.1 - z.2‖ₑ ^ ((finrank ℝ F : ℝ) + s * q))) ∂μ.prod μ := by
         rw [slobodeckijEnergy_def]
-        exact lintegral_mono fun z ↦ enorm_mul_sub_mul_rpow_div_le hχ hM hq _ z.1 z.2
+        exact lintegral_mono fun z ↦ hχ.eNorm_mul_sub_mul_rpow_div_le hM hq _ z.1 z.2
     _ = 2 ^ (q - 1) * (∫⁻ z, k (z.1 - z.2) * ‖f z.1‖ₑ ^ q ∂μ.prod μ +
           M ^ q * slobodeckijEnergy μ s p f) := by
         rw [lintegral_const_mul' _ _ h2q, lintegral_add_left' hmeas, lintegral_const_mul' _ _ hMq,
