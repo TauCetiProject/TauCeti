@@ -20,8 +20,8 @@ The dual lattice of `ℤ²` is the lattice translated by `(1/2, 1/2)`; we label 
 `u + (1/2, 1/2)` by `u`, so that the dual lattice is again `TauCeti.latticeGraph 2`. Every dual
 edge crosses exactly one primal edge, at their common midpoint: the dual edge from `u` to
 `u + eᵢ` crosses the primal edge from `u + eᵢ` to `u + (1, 1)`. This primal edge is
-`Sym2.crossedEdge`, and `Sym2.bijOn_crossedEdge` says that crossing is a bijection from the edges
-of the lattice onto themselves.
+`Sym2.latticeDualCrossedEdge`, and `Sym2.bijOn_latticeDualCrossedEdge` says that crossing is a
+bijection from the edges of the lattice onto themselves.
 
 For a configuration `G`, a graph on `ℤ²` whose edges are the open ones, the closed dual graph
 `SimpleGraph.closedDualGraph G` has the dual edges whose crossed primal edge is closed, that is,
@@ -45,7 +45,7 @@ the critical probability of bond percolation on `ℤ²`.
 
 ## Main definitions
 
-* `Sym2.crossedEdge` — the primal edge crossed by a dual edge of `ℤ²`;
+* `Sym2.latticeDualCrossedEdge` — the primal edge crossed by a dual edge of `ℤ²`;
 * `SimpleGraph.closedDualGraph G` — the closed dual graph of a configuration `G` on `ℤ²`;
 * `TauCeti.rayEdges` — the dual edges crossing the positive horizontal half-line;
 * `SimpleGraph.Walk.Surrounds` — a closed walk uses an odd number of ray edges;
@@ -53,7 +53,7 @@ the critical probability of bond percolation on `ℤ²`.
 
 ## Main results
 
-* `Sym2.bijOn_crossedEdge` — every edge of `ℤ²` is crossed by exactly one dual edge;
+* `Sym2.bijOn_latticeDualCrossedEdge` — every edge of `ℤ²` is crossed by exactly one dual edge;
 * `SimpleGraph.closedDualGraph_bot`, `SimpleGraph.closedDualGraph_latticeGraph` — when every edge
   is closed the closed dual graph is the whole lattice, and when every edge is open it is empty;
 * `SimpleGraph.closedDualGraph_anti` — the closed dual graph is antitone in the configuration;
@@ -97,21 +97,22 @@ from `u + (1/2, 1/2)` to `u + eᵢ + (1/2, 1/2)` in the plane, crosses the prima
 `u + eᵢ` to `u + (1, 1)` at its midpoint. In terms of the coordinatewise maximum and minimum of
 the endpoints, the dual edge from `u` to `v` crosses the edge from `u ⊔ v` to `u ⊓ v + (1, 1)`;
 the value on pairs that are not lattice edges is irrelevant. -/
-def crossedEdge : Sym2 (Fin 2 → ℤ) → Sym2 (Fin 2 → ℤ) :=
+def latticeDualCrossedEdge : Sym2 (Fin 2 → ℤ) → Sym2 (Fin 2 → ℤ) :=
   Sym2.lift ⟨fun u v => s(u ⊔ v, u ⊓ v + 1), fun u v => by dsimp only; rw [sup_comm, inf_comm]⟩
 
-@[simp]
-theorem crossedEdge_mk (u v : Fin 2 → ℤ) : crossedEdge s(u, v) = s(u ⊔ v, u ⊓ v + 1) :=
+theorem latticeDualCrossedEdge_mk (u v : Fin 2 → ℤ) :
+    latticeDualCrossedEdge s(u, v) = s(u ⊔ v, u ⊓ v + 1) :=
   lift_mk _ u v
 
 /-- The dual edge from `u` to `u + eᵢ` crosses the primal edge from `u + eᵢ` to `u + (1, 1)`. -/
-theorem crossedEdge_mk_add_single (u : Fin 2 → ℤ) (i : Fin 2) :
-    crossedEdge s(u, u + Pi.single i 1) = s(u + Pi.single i 1, u + 1) := by
+@[simp]
+theorem latticeDualCrossedEdge_mk_add_single (u : Fin 2 → ℤ) (i : Fin 2) :
+    latticeDualCrossedEdge s(u, u + Pi.single i 1) = s(u + Pi.single i 1, u + 1) := by
   have h : u ≤ u + Pi.single i 1 := le_add_of_nonneg_right (Pi.single_nonneg.2 zero_le_one)
-  rw [crossedEdge_mk, sup_eq_right.2 h, inf_eq_left.2 h]
+  rw [latticeDualCrossedEdge_mk, sup_eq_right.2 h, inf_eq_left.2 h]
 
-/-- The inverse of `Sym2.crossedEdge` on the edges of the lattice: the primal edge from `a` to
-`b` is crossed by the dual edge from `a ⊔ b - (1, 1)` to `a ⊓ b`. -/
+/-- The inverse of `Sym2.latticeDualCrossedEdge` on the edges of the lattice: the primal edge
+from `a` to `b` is crossed by the dual edge from `a ⊔ b - (1, 1)` to `a ⊓ b`. -/
 private def uncrossedEdge : Sym2 (Fin 2 → ℤ) → Sym2 (Fin 2 → ℤ) :=
   Sym2.lift ⟨fun a b => s(a ⊔ b - 1, a ⊓ b), fun a b => by dsimp only; rw [sup_comm, inf_comm]⟩
 
@@ -129,23 +130,24 @@ private theorem exists_add_single_sub_one (u : Fin 2 → ℤ) (i : Fin 2) :
 
 /-- Crossing maps the edges of `ℤ²` bijectively onto themselves: every edge of the lattice is
 crossed by exactly one dual edge. -/
-theorem bijOn_crossedEdge :
-    Set.BijOn crossedEdge (latticeGraph 2).edgeSet (latticeGraph 2).edgeSet := by
-  have hmaps : Set.MapsTo crossedEdge (latticeGraph 2).edgeSet (latticeGraph 2).edgeSet := by
+theorem bijOn_latticeDualCrossedEdge :
+    Set.BijOn latticeDualCrossedEdge (latticeGraph 2).edgeSet (latticeGraph 2).edgeSet := by
+  have hmaps :
+      Set.MapsTo latticeDualCrossedEdge (latticeGraph 2).edgeSet (latticeGraph 2).edgeSet := by
     intro e he
     obtain ⟨u, i, rfl⟩ := mem_edgeSet_latticeGraph_iff.1 he
     obtain ⟨j, hj⟩ := exists_one_sub_single i
-    rw [crossedEdge_mk_add_single, mem_edgeSet_latticeGraph_iff]
+    rw [latticeDualCrossedEdge_mk_add_single, mem_edgeSet_latticeGraph_iff]
     exact ⟨u + Pi.single i 1, j, by rw [add_assoc, ← hj, add_sub_cancel]⟩
   refine Set.InvOn.bijOn (f' := uncrossedEdge) ⟨fun e he => ?_, fun e he => ?_⟩ hmaps
     fun e he => ?_
   · obtain ⟨u, i, rfl⟩ := mem_edgeSet_latticeGraph_iff.1 he
     have h : u + Pi.single i 1 ≤ u + 1 := add_le_add_right (single_le_one i) u
-    simp only [crossedEdge_mk_add_single, uncrossedEdge, lift_mk, sup_eq_right.2 h,
+    simp only [latticeDualCrossedEdge_mk_add_single, uncrossedEdge, lift_mk, sup_eq_right.2 h,
       inf_eq_left.2 h, add_sub_cancel_right]
   · obtain ⟨u, i, rfl⟩ := mem_edgeSet_latticeGraph_iff.1 he
     obtain ⟨j, hj⟩ := exists_add_single_sub_one u i
-    have h := crossedEdge_mk_add_single (u + Pi.single i 1 - 1) j
+    have h := latticeDualCrossedEdge_mk_add_single (u + Pi.single i 1 - 1) j
     rw [← hj, sub_add_cancel] at h
     rw [uncrossedEdge_mk_add_single, h]
   · obtain ⟨u, i, rfl⟩ := mem_edgeSet_latticeGraph_iff.1 he
@@ -160,27 +162,28 @@ namespace SimpleGraph
 variable {G H : SimpleGraph (Fin 2 → ℤ)} {u v : Fin 2 → ℤ}
 
 /-- The closed dual graph of a configuration `G` on `ℤ²`: its edges are the dual edges whose
-crossed primal edge `Sym2.crossedEdge` is not an edge of `G`. Labelling the dual point
+crossed primal edge `Sym2.latticeDualCrossedEdge` is not an edge of `G`. Labelling the dual point
 `u + (1/2, 1/2)` by `u`, the points `u` and `u + eᵢ` are adjacent when `G` has no edge from
 `u + eᵢ` to `u + (1, 1)`. -/
 def closedDualGraph (G : SimpleGraph (Fin 2 → ℤ)) : SimpleGraph (Fin 2 → ℤ) :=
-  (latticeGraph 2).deleteEdges (Sym2.crossedEdge ⁻¹' G.edgeSet)
+  (latticeGraph 2).deleteEdges (Sym2.latticeDualCrossedEdge ⁻¹' G.edgeSet)
 
-@[simp]
 theorem closedDualGraph_adj :
     (closedDualGraph G).Adj u v ↔ (latticeGraph 2).Adj u v ∧ ¬G.Adj (u ⊔ v) (u ⊓ v + 1) := by
-  simp [closedDualGraph]
+  simp [closedDualGraph, Sym2.latticeDualCrossedEdge_mk]
 
 /-- The dual points `u` and `u + eᵢ` are adjacent in the closed dual graph of `G` exactly when
 the primal edge from `u + eᵢ` to `u + (1, 1)` is closed. -/
+@[simp]
 theorem closedDualGraph_adj_add_single (i : Fin 2) :
     (closedDualGraph G).Adj u (u + Pi.single i 1) ↔ ¬G.Adj (u + Pi.single i 1) (u + 1) := by
-  rw [closedDualGraph, deleteEdges_adj, Set.mem_preimage, Sym2.crossedEdge_mk_add_single,
+  rw [closedDualGraph, deleteEdges_adj, Set.mem_preimage, Sym2.latticeDualCrossedEdge_mk_add_single,
     mem_edgeSet, and_iff_right]
   exact latticeGraph_adj_iff_exists.2 ⟨i, .inl rfl⟩
 
 theorem edgeSet_closedDualGraph (G : SimpleGraph (Fin 2 → ℤ)) :
-    (closedDualGraph G).edgeSet = (latticeGraph 2).edgeSet \ Sym2.crossedEdge ⁻¹' G.edgeSet :=
+    (closedDualGraph G).edgeSet =
+      (latticeGraph 2).edgeSet \ Sym2.latticeDualCrossedEdge ⁻¹' G.edgeSet :=
   edgeSet_deleteEdges _
 
 theorem closedDualGraph_le_latticeGraph (G : SimpleGraph (Fin 2 → ℤ)) :
@@ -199,7 +202,8 @@ theorem closedDualGraph_inf_latticeGraph (G : SimpleGraph (Fin 2 → ℤ)) :
   ext e
   simp only [edgeSet_closedDualGraph, edgeSet_inf, Set.mem_sdiff, Set.mem_preimage,
     Set.mem_inter_iff, and_congr_right_iff, not_and]
-  exact fun he => ⟨fun h hG => h hG (Sym2.bijOn_crossedEdge.mapsTo he), fun h hG _ => h hG⟩
+  exact fun he =>
+    ⟨fun h hG => h hG (Sym2.bijOn_latticeDualCrossedEdge.mapsTo he), fun h hG _ => h hG⟩
 
 /-- When every primal edge is closed, the closed dual graph is the whole dual lattice. -/
 @[simp]
@@ -210,7 +214,7 @@ theorem closedDualGraph_bot : closedDualGraph ⊥ = latticeGraph 2 := by
 @[simp]
 theorem closedDualGraph_latticeGraph : closedDualGraph (latticeGraph 2) = ⊥ := by
   rw [closedDualGraph, deleteEdges_eq_bot]
-  exact Sym2.bijOn_crossedEdge.mapsTo
+  exact Sym2.bijOn_latticeDualCrossedEdge.mapsTo
 
 end SimpleGraph
 
@@ -228,6 +232,7 @@ theorem mem_rayEdges {e : Sym2 (Fin 2 → ℤ)} :
 
 /-- The dual edge from `u` to `v` is a ray edge iff `u` and `v` lie in the same column `k ≥ 0`, in
 the rows `-1` and `0`. -/
+@[simp]
 theorem mk_mem_rayEdges_iff {u v : Fin 2 → ℤ} :
     s(u, v) ∈ rayEdges ↔
       u 0 = v 0 ∧ 0 ≤ u 0 ∧ (u 1 = -1 ∧ v 1 = 0 ∨ u 1 = 0 ∧ v 1 = -1) := by
@@ -249,9 +254,9 @@ instance : DecidablePred (· ∈ rayEdges) := fun e =>
 
 /-- The dual edge from `(k, -1)` to `(k, 0)`, a ray edge when `k ≥ 0`, crosses the primal edge
 from `(k, 0)` to `(k + 1, 0)`. -/
-theorem crossedEdge_mk_rayEdge (k : ℤ) :
-    Sym2.crossedEdge s(![k, -1], ![k, 0]) = s(![k, 0], ![k + 1, 0]) := by
-  rw [Sym2.crossedEdge_mk]
+theorem latticeDualCrossedEdge_mk_rayEdge (k : ℤ) :
+    Sym2.latticeDualCrossedEdge s(![k, -1], ![k, 0]) = s(![k, 0], ![k + 1, 0]) := by
+  rw [Sym2.latticeDualCrossedEdge_mk]
   congr 1 <;> ext i <;> fin_cases i <;> simp [add_comm]
 
 /-- The ray edges are edges of the dual lattice. -/
@@ -341,18 +346,18 @@ theorem surrounds_dualSquare_iff : (dualSquare x).Surrounds ↔ x = 0 := by
   rw [Walk.surrounds_iff, edges_dualSquare, funext_iff, Fin.forall_fin_two]
   by_cases h1 : x 1 = 0
   · rcases lt_trichotomy (x 0) 0 with h0 | h0 | h0
-    · simp [mk_mem_rayEdges_iff, h1, h0.ne, h0.not_ge, show ¬1 ≤ x 0 by omega]
-    · simp [mk_mem_rayEdges_iff, h1, h0]
-    · simp [mk_mem_rayEdges_iff, h1, h0.ne', h0.le, show 1 ≤ x 0 by omega]
-  · simp [mk_mem_rayEdges_iff, h1, show ¬(x 1 = -1 ∧ x 1 - 1 = 0) by omega,
+    · simp [h1, h0.ne, h0.not_ge, show ¬1 ≤ x 0 by omega]
+    · simp [h1, h0]
+    · simp [h1, h0.ne', h0.le, show 1 ≤ x 0 by omega]
+  · simp [h1, show ¬(x 1 = -1 ∧ x 1 - 1 = 0) by omega,
       show ¬(x 1 - 1 = 0 ∧ x 1 = -1) by omega]
 
 /-- The edges of the square around `x` cross the four edges of `ℤ²` at `x`. -/
-private theorem map_crossedEdge_edges_dualSquare (x : Fin 2 → ℤ) :
-    (dualSquare x).edges.map Sym2.crossedEdge =
+private theorem map_latticeDualCrossedEdge_edges_dualSquare (x : Fin 2 → ℤ) :
+    (dualSquare x).edges.map Sym2.latticeDualCrossedEdge =
       [s(x - Pi.single 1 1, x), s(x, x + Pi.single 0 1), s(x, x + Pi.single 1 1),
         s(x - Pi.single 0 1, x)] := by
-  simp only [edges_dualSquare, List.map_cons, List.map_nil, Sym2.crossedEdge_mk,
+  simp only [edges_dualSquare, List.map_cons, List.map_nil, Sym2.latticeDualCrossedEdge_mk,
     List.cons.injEq, and_true]
   refine ⟨?_, ?_, ?_, ?_⟩ <;> congr 1 <;> ext i <;> fin_cases i <;> simp
 
@@ -363,10 +368,10 @@ theorem forall_mem_edges_dualSquare_mem_edgeSet_closedDualGraph_iff :
     (∀ e ∈ (dualSquare x).edges, e ∈ (closedDualGraph G).edgeSet) ↔
       ∀ y, (latticeGraph 2).Adj x y → ¬G.Adj x y := by
   have h : (∀ e ∈ (dualSquare x).edges, e ∈ (closedDualGraph G).edgeSet) ↔
-      ∀ e ∈ (dualSquare x).edges.map Sym2.crossedEdge, e ∉ G.edgeSet := by
+      ∀ e ∈ (dualSquare x).edges.map Sym2.latticeDualCrossedEdge, e ∉ G.edgeSet := by
     simp only [List.forall_mem_map, edgeSet_closedDualGraph, Set.mem_sdiff, Set.mem_preimage]
     exact forall₂_congr fun e he => and_iff_right ((dualSquare x).edges_subset_edgeSet he)
-  rw [h, map_crossedEdge_edges_dualSquare]
+  rw [h, map_latticeDualCrossedEdge_edges_dualSquare]
   simp only [List.forall_mem_cons, mem_edgeSet, latticeGraph_adj_iff_exists,
     Fin.exists_fin_two, or_imp, forall_and, forall_eq]
   rw [G.adj_comm (x - Pi.single 1 1), G.adj_comm (x - Pi.single 0 1)]
