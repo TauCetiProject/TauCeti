@@ -334,7 +334,7 @@ theorem martingaleOnCover_ite_smul {ℱ : Filtration ℤ m} [SigmaFiniteFiltrati
     split_ifs with h
     exacts [(hd.smul_const x).mono (ℱ.mono h), stronglyMeasurable_const]
   refine MartingaleOnCover.of_succ had (fun _ i _ ↦ (hint i).sigmaIntegrable) fun i ↦ ?_
-  rw [Int.succ_eq_succ, Int.succ]
+  rw [Order.succ_eq_add_one]
   by_cases hij : i + 1 = j
   · -- The step revealing `d • x`: its conditional expectation given `ℱ (j - 1)` vanishes.
     subst hij
@@ -371,7 +371,7 @@ theorem martingaleOnCover_extend {ℱ : Filtration ℤ m} [SigmaFiniteFiltration
       exact h.mono (ℱ.mono (by omega))
   refine MartingaleOnCover.of_succ had (fun _ j _ ↦ (hg.integrable _).sigmaIntegrable)
     fun i ↦ ?_
-  rw [Int.succ_eq_succ, Int.succ]
+  rw [Order.succ_eq_add_one]
   by_cases hi : a ≤ i ∧ (i - a).toNat < n
   · -- Inside the window the extension takes one step of `g`.
     obtain ⟨k, rfl⟩ : ∃ k : ℕ, i = a + k := ⟨(i - a).toNat, by omega⟩
