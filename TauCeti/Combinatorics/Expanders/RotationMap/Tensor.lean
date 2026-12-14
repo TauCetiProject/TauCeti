@@ -88,20 +88,16 @@ of the factors. -/
 theorem adjCount_rotationTensor [DecidableEq V] [DecidableEq W] (R : V × P → V × P)
     (S : W × Q → W × Q) : adjCount (rotationTensor R S) = adjCount R ⊗ₖ adjCount S := by
   ext ⟨v, w⟩ ⟨v', w'⟩
-  rw [adjCount_apply, Matrix.kroneckerMap_apply, adjCount_apply, adjCount_apply,
-    ← Finset.card_product, ← Finset.filter_product, Finset.univ_product_univ]
-  refine congrArg Finset.card (Finset.filter_congr fun ⟨i, j⟩ _ ↦ ?_)
-  rw [rotationTensor_apply, Prod.mk.injEq]
+  simp [adjCount_apply, rotationTensor, Prod.ext_iff, ← Finset.card_product,
+    ← Finset.filter_product]
 
 /-- The normalized adjacency matrix of the tensor product is the Kronecker product of the
 normalized adjacency matrices of the factors (Reingold–Vadhan–Wigderson, §2.3). -/
 theorem normAdj_rotationTensor [DecidableEq V] [DecidableEq W] (R : V × P → V × P)
     (S : W × Q → W × Q) : normAdj (rotationTensor R S) = normAdj R ⊗ₖ normAdj S := by
   ext ⟨v, w⟩ ⟨v', w'⟩
-  rw [normAdj_apply, adjCount_rotationTensor, Matrix.kroneckerMap_apply,
-    Matrix.kroneckerMap_apply, normAdj_apply, normAdj_apply, Fintype.card_prod]
-  push_cast
-  rw [div_mul_div_comm]
+  rw [normAdj_apply, adjCount_rotationTensor]
+  simp [Fintype.card_prod, div_mul_div_comm]
 
 variable [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
 
@@ -130,12 +126,9 @@ private theorem sum_sq_and_dotProduct_normAdj_mulVec_const [Nonempty W] [Nonempt
   have hsum : ∑ _w : W, ((√(Fintype.card W : ℝ))⁻¹) ^ 2 = 1 := by
     rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, inv_pow, Real.sq_sqrt hW.le,
       mul_inv_cancel₀ hW.ne']
-  have hconst : (fun _ : W ↦ (√(Fintype.card W : ℝ))⁻¹) = (√(Fintype.card W : ℝ))⁻¹ • 1 := by
-    funext
-    simp
   refine ⟨hsum, ?_⟩
-  rw [hconst, Matrix.mulVec_smul, normAdj_mulVec_one, ← hconst, ← hsum]
-  simp [dotProduct, sq]
+  rw [normAdj_mulVec_const]
+  simpa only [dotProduct, sq] using hsum
 
 /-- With a vertex and a port in the second factor, the spectral parameter of the tensor product is
 at least that of the first factor. No involutivity is needed. -/
@@ -210,11 +203,7 @@ private theorem kronecker_normAdj_mulVec_comp_snd [Nonempty P] (R : V × P → V
     (S : W × Q → W × Q) (g : W → ℝ) :
     (normAdj R ⊗ₖ normAdj S) *ᵥ (fun p ↦ g p.2) = fun p ↦ (normAdj S *ᵥ g) p.2 := by
   funext ⟨v, w⟩
-  have hconst : (fun _ : V ↦ (normAdj S *ᵥ g) w) = (normAdj S *ᵥ g) w • (1 : V → ℝ) := by
-    funext
-    simp
-  rw [Matrix.kronecker_mulVec_apply, hconst, Matrix.mulVec_smul, normAdj_mulVec_one]
-  simp
+  simp only [Matrix.kronecker_mulVec_apply, normAdj_mulVec_const]
 
 /-- With a vertex and a port in the first factor, the quadratic form of
 `normAdj R ⊗ₖ normAdj S` at a vector constant along the first coordinate, with values of sum
@@ -290,10 +279,12 @@ theorem secondEigenvalue_rotationTensor_le {R : V × P → V × P} {S : W × Q �
     le_max_of_le_left (secondEigenvalue_nonneg R)
   rw [secondEigenvalue_le_iff]
   intro x hx hx1
+  -- without ports the normalized adjacency matrix of the product is zero
   cases isEmpty_or_nonempty P
-  · simp
+  · simp [normAdj_eq_zero_of_isEmpty, hmax]
   cases isEmpty_or_nonempty Q
-  · simp
+  · simp [normAdj_eq_zero_of_isEmpty, hmax]
+  -- without vertices every dot product on `V × W` is an empty sum
   cases isEmpty_or_nonempty V
   · simp [dotProduct]
   have hxx : x ⬝ᵥ x ≤ 1 := by simpa only [dotProduct, sq] using hx1

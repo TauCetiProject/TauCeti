@@ -97,7 +97,7 @@ theorem kronecker_mulVec_mul {R m n m' n' : Type*} [CommSemiring R] [Fintype n] 
 /-- A Kronecker product acts on a vector on `m × p` by applying `B` along the second coordinate
 and then `A` along the first: `((A ⊗ₖ B) *ᵥ x) (i, k)` is `A *ᵥ y` at `i`, where `y j` is
 `(B *ᵥ x (j, ·)) k`. This is the entrywise form of Mathlib's `Matrix.kronecker_mulVec_vec`. -/
-theorem kronecker_mulVec_apply {R l m n p : Type*} [NonUnitalCommSemiring R] [Fintype m]
+theorem kronecker_mulVec_apply {R l m n p : Type*} [NonUnitalSemiring R] [Fintype m]
     [Fintype p] (A : Matrix l m R) (B : Matrix n p R) (x : m × p → R) (i : l) (k : n) :
     ((A ⊗ₖ B) *ᵥ x) (i, k) = (A *ᵥ fun j ↦ (B *ᵥ fun q ↦ x (j, q)) k) i := by
   simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.mul_sum,
