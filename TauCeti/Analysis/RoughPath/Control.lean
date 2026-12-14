@@ -271,7 +271,7 @@ theorem rEVariationOn_inv_le_of_holderOnWith {E : Type*} [PseudoEMetricSpace E] 
   · have h := hX y ⟨hx.trans hxy, hy⟩ x ⟨hx, hxy.trans hy⟩
     rwa [edist_dist, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hxy)] at h
   · rcases le_or_gt a b with hab | hab
-    · rw [ControlOn.length_toFun, ← ENNReal.ofReal.eq_def,
+    · rw [ControlOn.length_toFun, ENNReal.ofNNReal_toNNReal,
         ENNReal.ofReal_rpow_of_nonneg (sub_nonneg.2 hab) α.coe_nonneg]
     · rw [ControlOn.length_toFun, Real.toNNReal_of_nonpos (sub_nonpos.2 hab.le),
         ENNReal.coe_zero, ENNReal.zero_rpow_of_pos (by exact_mod_cast hα), mul_zero]
