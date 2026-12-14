@@ -11,16 +11,15 @@ import TauCeti.Algebra.Module.Torsion.Free.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.NumberField.Global.InfinityType.Units
 import TauCeti.NumberTheory.NumberField.Units.Basic
-import TauCeti.RingTheory.Localization.Integer
 import TauCeti.Topology.Algebra.InfiniteSum.SubgroupOrbit
 
 /-!
 # Eisenstein series over unit orbits
 
-Let `K` be a number field, `Λ ⊆ K` an `𝓞 K`-submodule (an `𝓞 K`-fractional lattice), `t ∈ K` and
-`Γ` a group of units of `K`. Units preserve `Λ`, so `Γ` acts on the nonzero elements of the set
-`Λ + Γ t`. For an algebraic infinity type `μ` of `K`, with monomial `λ ↦ λ ^ μ = ∏_σ σ(λ) ^ μ(σ)`,
-the **Eisenstein series over unit orbits** is
+Let `K` be a number field, `Λ ⊆ K` an `𝓞 K`-submodule (fractional, i.e. a lattice, in the
+convergence results), `t ∈ K` and `Γ ≤ (𝓞 K)ˣ` a group of units of `𝓞 K`. Units preserve `Λ`,
+so `Γ` acts on the nonzero elements of the set `Λ + Γ t`. For an algebraic infinity type `μ` of
+`K`, with monomial `λ ↦ λ ^ μ = ∏_σ σ(λ) ^ μ(σ)`, the **Eisenstein series over unit orbits** is
 
 `E^μ(t, s; Λ, Γ) = ∑'_{λ ∈ Γ \ (Λ + Γ t), λ ≠ 0} λ ^ μ / |N(λ)| ^ s`,
 
@@ -271,8 +270,11 @@ theorem summable_norm_indicator_unitOrbitTerm [Γ.FiniteIndex] (hΛ : IsFraction
   -- `g` is invariant under all units, since `B` is and `|N(u)| = 1`.
   have hg (u : (𝓞 K)ˣ) (x : Kˣ) : g (u • x) = g x := by
     have hB : u • x ∈ B ↔ x ∈ B := by
-      simp only [B, Set.mem_ofPred_eq, Units.val_smul, mul_smul_comm,
-        IsLocalization.isInteger_units_smul_iff]
+      simp only [B, Set.mem_ofPred_eq, Units.val_smul, mul_smul_comm]
+      exact ⟨fun h ↦ by
+        simpa [← Units.smul_def] using
+          IsLocalization.isInteger_smul (a := ((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K)) h,
+        fun h ↦ IsLocalization.isInteger_smul h⟩
     classical
     simp only [g, Set.indicator_apply, hB, Units.abs_norm_val_smul]
   have : Γ.IsFiniteRelIndex ⊤ :=

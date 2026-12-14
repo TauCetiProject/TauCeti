@@ -103,6 +103,7 @@ theorem prod_norm_embedding_eq_one (u : (𝓞 K)ˣ) : ∏ σ : K →+* ℂ, ‖�
 
 /-- Multiplying by a unit `u` of `𝓞 K` does not change the absolute value of the norm, since
 `|N(u)| = 1`. -/
+@[simp]
 theorem abs_norm_smul (u : (𝓞 K)ˣ) (x : K) :
     |Algebra.norm ℚ (u • x)| = |Algebra.norm ℚ x| := by
   rw [Units.smul_def, Algebra.smul_def, map_mul, abs_mul, NumberField.Units.norm, one_mul]
