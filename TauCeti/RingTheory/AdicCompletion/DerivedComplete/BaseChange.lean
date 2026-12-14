@@ -72,7 +72,7 @@ theorem exists_comp_eq_pow_smul_of_rank_lt_aleph0 (hW : IsDerivedComplete (Ideal
     exact not_subsingleton W hW
   -- A maximal linearly independent family, finite by the rank hypothesis, numbered by `Fin n`.
   obtain ⟨t, ht, hmax⟩ := exists_maximal_linearIndepOn W (id : X → X)
-  have : Finite t := Cardinal.lt_aleph0_iff_finite.1
+  have : Finite t := Cardinal.mk_lt_aleph0_iff.1
     (ht.linearIndependent.cardinal_le_rank.trans_lt hrank)
   set n := Nat.card t
   let v : Fin n → X := Subtype.val ∘ (Finite.equivFin t).symm

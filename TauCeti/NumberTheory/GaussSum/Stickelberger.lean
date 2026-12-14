@@ -172,7 +172,7 @@ private theorem mk_jacobiSum (hω : ∀ x, Ideal.Quotient.mk P (ω x) = f x) (hq
   -- `q - 1 - x = -(x + 1)` in `F`, as `q = 0` there.
   have hcast : ((Fintype.card F - 1 - x : ℕ) : F) = -(x + 1) := by
     push_cast [Nat.cast_sub (by omega : x ≤ Fintype.card F - 1), Nat.cast_sub Fintype.card_pos,
-      FiniteField.cast_card_eq_zero]
+      Nat.cast_card_eq_zero]
     ring
   rw [← map_sum, FiniteField.sum_pow_mul_one_sub_pow (by omega), hcast]
 
@@ -183,7 +183,7 @@ private theorem neg_gaussSum_one_sub_mem (hω : ∀ x, Ideal.Quotient.mk P (ω x
   rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_neg, gaussSum, map_sum]
   simp only [map_mul, mk_one_apply hω, mk_apply (f := f) hψ, mul_one]
   have := Fintype.one_lt_card (α := F)
-  rw [← map_sum, FiniteField.sum_pow_of_pos (by omega), ite_eq_left dvd_rfl]
+  rw [← map_sum, FiniteField.sum_pow_of_ne_zero F _ (by omega), ite_eq_left dvd_rfl]
   simp
 
 /-- The case `a = 1`: `-g(ω⁻¹, ψ) ≡ ζ - 1` modulo `P ^ 2`. -/

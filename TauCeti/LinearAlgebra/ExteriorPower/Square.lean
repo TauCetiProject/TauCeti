@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import Mathlib.Data.Fin.Tuple.Reflection
+import TauCeti.LinearAlgebra.TensorSquare
 
 /-!
 # Recognizing a second exterior power
@@ -23,6 +24,7 @@ comparing the index set `{(i, j) | i < j}` with Mathlib's index set of two-eleme
 
 ## Main definitions
 
+* `exteriorPower.wedgeTwo`: the projection from the binary tensor square to the exterior square.
 * `LinearMap.IsAlt.exteriorSquareEquiv`: the isomorphism `⋀²M ≃ N` induced by an alternating
   bilinear map carrying the ordered pairs of a basis of `M` to a basis of `N`.
 
@@ -45,9 +47,28 @@ comparing the index set `{(i, j) | i < j}` with Mathlib's index set of two-eleme
 
 public section
 
+open scoped TensorProduct
+
 namespace exteriorPower
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- The canonical linear map from the binary tensor square to the exterior square,
+sending `u ⊗ₜ v` to `u ∧ v`. -/
+noncomputable def wedgeTwo : M ⊗[R] M →ₗ[R] ⋀[R]^2 M :=
+  (fromTensorPower R M 2).comp (TauCeti.tensorProductEquivTensorSquare R M).toLinearMap
+
+/-- The projection sends a pure tensor to the wedge of its factors. -/
+@[simp]
+theorem wedgeTwo_tmul (u v : M) : wedgeTwo (u ⊗ₜ[R] v) = ιMulti R 2 ![u, v] := by
+  simp only [wedgeTwo, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    TauCeti.tensorProductEquivTensorSquare_tmul, fromTensorPower_tprod]
+
+/-- The projection to the exterior square commutes with linear maps of the coefficient module. -/
+theorem wedgeTwo_comp_map {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) :
+    wedgeTwo.comp (TensorProduct.map f f) = (map 2 f).comp wedgeTwo :=
+  TensorProduct.ext' fun u v ↦ by
+    simp only [LinearMap.comp_apply, TensorProduct.map_tmul, wedgeTwo_tmul, map_apply_ιMulti_two]
 
 /-- The wedge `u ∧ w` is additive in `u`. -/
 theorem ιMulti_two_add_left (u u' w : M) :

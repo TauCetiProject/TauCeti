@@ -76,7 +76,7 @@ theorem exists_weighted_mulVec_extremizer_of_conjTranspose_eq_neg
     rw [EuclideanSpace.inner_eq_star_dotProduct, WithLp.ofLp_toLp, WithLp.ofLp_toLp,
       dotProduct_comm (B *ᵥ y), hform, norm_mul, norm_neg, norm_I, one_mul] at hnorm
     have hop := B.l2_opNorm_mulVec (WithLp.toLp 2 y)
-    rw [PiLp.coe_symm_continuousLinearEquiv, WithLp.ofLp_toLp] at hop
+    rw [WithLp.ofLp_toLp] at hop
     calc
       _ ≤ ‖WithLp.toLp 2 y‖ * (‖B‖ * ‖WithLp.toLp 2 y‖) :=
         hnorm.trans (mul_le_mul_of_nonneg_left hop (norm_nonneg _))
