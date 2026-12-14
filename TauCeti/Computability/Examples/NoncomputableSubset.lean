@@ -13,9 +13,8 @@ import TauCeti.Computability.RE
 # A noncomputable subset of a computable set
 
 Subset inclusion does not imply Turing reducibility: a subset of a computable set can be
-noncomputable. The
-concrete example is the set `{2 * x | x ∈ K}` of doubles of the halting set `K = (∅ : Set ℕ).jump`,
-which is a subset of the computable set of even numbers.
+noncomputable. The concrete example is the set `{2 * x | x ∈ K}` of doubles of the halting set
+`K = (∅ : Set ℕ).jump`, which is a subset of the computable set of even numbers.
 
 ## Main statements
 
