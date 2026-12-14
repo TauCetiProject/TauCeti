@@ -421,6 +421,67 @@ theorem serreLeftCompose_coeffCovariantAt {r : ℕ} (L : SerreOperator r) (k : �
       rw [hsub]
       ring_nf
 
+/-- Pure left Serre composition preserves coefficient weights on an invariant open domain. -/
+theorem serreLeftCompose_coeffCovariantOn {r : ℕ} (L : SerreOperator r) (k : ℤ)
+    {U : Set ℍ} (hU : IsOpen U) (hL : ∀ j, MDiff[U] (L.coeff j))
+    (γ : SL(2, ℤ)) (hγU : Set.MapsTo (fun z : ℍ ↦ γ • z) U U)
+    (hcov : L.CoeffCovariantOn U (r : ℤ) γ) :
+    (serreLeftCompose L k).CoeffCovariantOn U ((r + 1 : ℕ) : ℤ) γ := by
+  intro q
+  refine Fin.lastCases ?_ (fun i ↦ ?_) q
+  · simpa [serreLeftCompose_coeff_last] using hcov (Fin.last r)
+  · refine Fin.cases ?_ (fun j ↦ ?_) i
+    · intro z hz
+      rw [show (Fin.castSucc 0 : Fin (r + 2)) = 0 by rfl,
+        serreLeftCompose_coeff_zero]
+      have hs := serreIterate_slash_equivariantOn
+        (2 * (r : ℤ)) hU (hL 0) γ hγU 1
+      have heq := serreIterate_eqOn_of_eqOn_open
+        (2 * (r : ℤ)) hU (hcov 0) 1
+      rw [show 2 * ((((r + 1 : ℕ) : ℤ)) - ((0 : Fin (r + 2)) : ℤ)) =
+        2 * (r : ℤ) + 2 by simp; ring]
+      convert (hs hz).trans (heq hz) using 1 <;> norm_num
+    · intro z hz
+      rw [serreLeftCompose_coeff_succ]
+      have hj : (j : ℕ) + 1 ≤ r := j.isLt
+      have hsub : ((r - ((j : ℕ) + 1) : ℕ) : ℤ) =
+          (r : ℤ) - ((j : ℤ) + 1) := by
+        rw [Nat.cast_sub hj]
+        push_cast
+        rfl
+      have hfirst := hcov j.castSucc
+      have hnext : Set.EqOn
+          (L.coeff j.succ ∣[2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ)] γ)
+          (L.coeff j.succ) U := by
+        intro w hwU
+        have hweight : 2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ) =
+            2 * ((r : ℤ) - (j.succ : ℤ)) := by
+          rw [hsub]
+          simp only [Fin.val_succ]
+          push_cast
+          ring
+        rw [hweight]
+        exact hcov j.succ hwU
+      have hs := serreIterate_slash_equivariantOn
+        (2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ)) hU (hL j.succ) γ hγU 1
+      have heq := serreIterate_eqOn_of_eqOn_open
+        (2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ)) hU hnext 1
+      have hw : 2 * ((((r + 1 : ℕ) : ℤ)) - (j.succ.castSucc : ℤ)) =
+          2 * ((r : ℤ) - (j : ℤ)) := by
+        simp only [Fin.val_castSucc, Fin.val_succ]
+        push_cast
+        ring
+      have hsecond : Set.EqOn
+          (serreIterate (2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ)) 1 (L.coeff j.succ) ∣[
+            2 * ((r : ℤ) - (j : ℤ))] γ)
+          (serreIterate (2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ)) 1 (L.coeff j.succ)) U := by
+        intro w hwU
+        convert (hs hwU).trans (heq hwU) using 1
+        rw [hsub]
+        ring
+      rw [hw]
+      exact add_slash_eqOn_of_slash_eqOn hfirst hsecond hz
+
 /-- Pure left Serre composition preserves coefficient holomorphy on an open subdomain. -/
 theorem serreLeftCompose_coeff_mdifferentiableOn {r : ℕ} (L : SerreOperator r) (k : ℤ)
     {U : Set ℍ} (hU : IsOpen U) (hL : ∀ j, MDiff[U] (L.coeff j)) :
@@ -509,6 +570,20 @@ theorem serreLeftIterate_coeff_mdifferentiableOn {r : ℕ} (L : SerreOperator r)
       simpa [serreLeftIterate, Nat.add_assoc] using
         serreLeftCompose_coeff_mdifferentiableOn
           (serreLeftIterate L k n) k hU ih j
+
+/-- Iterated pure left composition preserves coefficient weights on an invariant open domain. -/
+theorem serreLeftIterate_coeffCovariantOn {r : ℕ} (L : SerreOperator r) (k : ℤ)
+    {U : Set ℍ} (hU : IsOpen U) (hL : ∀ j, MDiff[U] (L.coeff j))
+    (γ : SL(2, ℤ)) (hγU : Set.MapsTo (fun z : ℍ ↦ γ • z) U U)
+    (hcov : L.CoeffCovariantOn U (r : ℤ) γ) :
+    ∀ n, (serreLeftIterate L k n).CoeffCovariantOn U ((r + n : ℕ) : ℤ) γ := by
+  intro n
+  induction n with
+  | zero => simpa [serreLeftIterate] using hcov
+  | succ n ih =>
+      simpa [serreLeftIterate, Nat.add_assoc] using
+        serreLeftCompose_coeffCovariantOn (serreLeftIterate L k n) k hU
+          (serreLeftIterate_coeff_mdifferentiableOn L k hU hL n) γ hγU ih
 
 /-- Iterated pure left composition preserves coefficientwise equality on an open subdomain. -/
 theorem serreLeftIterate_coeff_eqOn {r : ℕ} (L M : SerreOperator r) (k : ℤ)
@@ -720,6 +795,16 @@ theorem raiseOrderIterate_coeffCovariantAt {r n : ℕ} (L : SerreOperator r) (t 
   · exact hcov ⟨j, ‹(j : ℕ) < r + 1›⟩
   · simp
 
+/-- Zero-padding preserves declared coefficient weights on a subdomain. -/
+theorem raiseOrderIterate_coeffCovariantOn {r n : ℕ} (L : SerreOperator r)
+    {U : Set ℍ} (t : ℤ) (γ : SL(2, ℤ)) (hcov : L.CoeffCovariantOn U t γ) :
+    (raiseOrderIterate L n).CoeffCovariantOn U t γ := by
+  intro j z hz
+  rw [raiseOrderIterate_coeff]
+  split
+  · exact hcov ⟨j, ‹(j : ℕ) < r + 1›⟩ hz
+  · simp
+
 /-- Zero-padding preserves coefficientwise equality on any subdomain. -/
 theorem raiseOrderIterate_coeff_eqOn {r : ℕ} (L M : SerreOperator r) {U : Set ℍ}
     (hLM : ∀ j, Set.EqOn (L.coeff j) (M.coeff j) U) :
@@ -762,6 +847,13 @@ theorem orderCast_coeff {r s : ℕ} (h : r = s) (L : SerreOperator r) (j : Fin (
 theorem orderCast_coeffCovariantAt {r s : ℕ} (h : r = s) (L : SerreOperator r)
     (t : ℤ) (γ : SL(2, ℤ)) (hcov : L.CoeffCovariantAt t γ) :
     (orderCast h L).CoeffCovariantAt t γ := by
+  subst s
+  exact hcov
+
+/-- Transporting formal order preserves local coefficient covariance. -/
+theorem orderCast_coeffCovariantOn {r s : ℕ} (h : r = s) (L : SerreOperator r)
+    {U : Set ℍ} (t : ℤ) (γ : SL(2, ℤ)) (hcov : L.CoeffCovariantOn U t γ) :
+    (orderCast h L).CoeffCovariantOn U t γ := by
   subst s
   exact hcov
 
@@ -840,6 +932,18 @@ theorem composeMonomial_coeffCovariantAt {r d : ℕ} (R : SerreOperator r) (k : 
   apply orderCast_coeffCovariantAt
   apply raiseOrderIterate_coeffCovariantAt
   exact serreLeftIterate_coeffCovariantAt R k hR γ hcov a
+
+/-- A padded composition monomial has its declared coefficient weights on an invariant open
+domain. -/
+theorem composeMonomial_coeffCovariantOn {r d : ℕ} (R : SerreOperator r) (k : ℤ)
+    {U : Set ℍ} (hU : IsOpen U) (hR : ∀ j, MDiff[U] (R.coeff j))
+    (γ : SL(2, ℤ)) (hγU : Set.MapsTo (fun z : ℍ ↦ γ • z) U U)
+    (hcov : R.CoeffCovariantOn U (r : ℤ) γ) (a : Fin (d + 1)) :
+    (composeMonomial R k a).CoeffCovariantOn U ((r + (a : ℕ) : ℕ) : ℤ) γ := by
+  rw [composeMonomial]
+  apply orderCast_coeffCovariantOn
+  apply raiseOrderIterate_coeffCovariantOn
+  exact serreLeftIterate_coeffCovariantOn R k hU hR γ hγU hcov a
 
 /-- Every nonfinal composition monomial has zero coefficient at the common top order. -/
 theorem composeMonomial_coeff_last_eq_zero {r d : ℕ} (R : SerreOperator r) (k : ℤ)

@@ -7,6 +7,7 @@ Authors: Jincheng Guu
 module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
+public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
@@ -76,6 +77,98 @@ theorem serreIterate_slash_equivariant (k : ℤ) {f : ℍ → ℂ} (hf : MDiff f
       rw [hk] at h
       rw [show k + 2 * ((j + 1 : ℕ) : ℤ) = (k + 2 * (j : ℤ)) + 2 by push_cast; ring]
       exact h.trans (congrArg (Derivative.serreDerivative ((k : ℂ) + 2 * (j : ℂ))) ih)
+
+/-- Pointwise normalized-derivative covariance only needs holomorphy at the transformed
+point. -/
+private theorem normalizedDerivOfComplex_slash_at {k : ℤ} {F : ℍ → ℂ}
+    {g : GL (Fin 2) ℝ} (hg : 0 < g.val.det) {z : ℍ} (hF : MDiffAt F (g • z)) :
+    Derivative.normalizedDerivOfComplex (F ∣[k] g) z =
+      (g.val.det : ℂ)⁻¹ *
+        (Derivative.normalizedDerivOfComplex F ∣[k + 2] g) z -
+      (k : ℂ) * (2 * Real.pi * Complex.I)⁻¹ *
+        (g 1 0 / denom g z) * (F ∣[k] g) z := by
+  have hdet : g.det.val = g.val.det := Matrix.GeneralLinearGroup.val_det_apply g
+  have hdetℂ : (g.val.det : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hg.ne'
+  have hσ (x) : σ g x = x := by grind [σ, ContinuousAlgEquiv.refl_apply]
+  have hz := denom_ne_zero g z
+  have h_smul : HasDerivAt (fun w ↦ ↑(g • ofComplex w) : ℂ → ℂ)
+      ((g.val.det : ℂ) / denom g z ^ 2) ↑z :=
+    (hasStrictDerivAt_smul hg z).hasDerivAt
+  have h_F : HasDerivAt (F ∘ ofComplex)
+      (deriv (F ∘ ofComplex) ↑(g • ofComplex (z : ℂ)))
+      ↑(g • ofComplex (z : ℂ)) :=
+    (ofComplex_apply z).symm ▸ (UpperHalfPlane.mdifferentiableAt_iff.mp hF).hasDerivAt
+  have h_denom : HasDerivAt (fun w ↦ (denom g w) ^ (-k))
+      (-k * (g 1 0 : ℂ) * (denom g z) ^ (-k - 1)) ↑z := by
+    simpa using hasDerivAt_denom_zpow g (-k) z
+  have hcomp : ((F ∣[k] g) ∘ ofComplex) =ᶠ[𝓝 ↑z]
+      fun w ↦ (g.val.det : ℂ) ^ (k - 1) *
+        ((F ∘ ofComplex) ↑(g • ofComplex w) * (denom g w) ^ (-k)) := by
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
+    grind [ofComplex_apply_of_im_pos, ofComplex_apply, ModularForm.slash_apply]
+  simp only [Derivative.normalizedDerivOfComplex, ModularForm.slash_apply]
+  rw [((((h_F.comp (z : ℂ) h_smul).mul h_denom).const_mul _).congr_of_eventuallyEq
+    hcomp).deriv]
+  simp only [hσ, hdet, abs_of_pos hg, ofComplex_apply, Function.comp_apply]
+  rw [show k + 2 - 1 = (k - 1) + 2 by ring, show -(k + 2) = -k + -2 by ring,
+    zpow_add₀ hdetℂ, zpow_add₀ hz, zpow_sub_one₀ hz]
+  field
+
+/-- Pointwise Serre covariance only needs holomorphy at the transformed point.  This is the
+local form used on invariant regular domains. -/
+theorem serreDerivative_slash_equivariant_at {k : ℤ} {F : ℍ → ℂ}
+    {γ : SL(2, ℤ)} {z : ℍ} (hF : MDiffAt F (γ • z)) :
+    (Derivative.serreDerivative k F ∣[k + 2] γ) z =
+      Derivative.serreDerivative k (F ∣[k] γ) z := by
+  have hdet : (γ : GL (Fin 2) ℝ).val.det = 1 := by
+    rw [← Matrix.GeneralLinearGroup.val_det_apply]
+    simp
+  have hD := normalizedDerivOfComplex_slash_at (k := k) (F := F)
+    (g := (γ : GL (Fin 2) ℝ)) (by rw [hdet]; norm_num) hF
+  rw [hdet] at hD
+  have hD' : Derivative.normalizedDerivOfComplex (F ∣[k] γ) z =
+      (Derivative.normalizedDerivOfComplex F ∣[k + 2] γ) z -
+        (k : ℂ) * (2 * Real.pi * Complex.I)⁻¹ *
+          (γ 1 0 / denom γ z) * (F ∣[k] γ) z := by
+    simpa [ModularForm.SL_slash] using hD
+  have hE2 := EisensteinSeries.E2_slash_action γ
+  simp only [Derivative.serreDerivative_apply, ModularForm.SL_slash_apply]
+  have hE2z := congrFun hE2 z
+  simp only [ModularForm.SL_slash_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at hE2z
+  have hz := denom_ne_zero γ z
+  have hEterm :
+      (k : ℂ) * 12⁻¹ * EisensteinSeries.E2 (γ • z) * F (γ • z) *
+          (denom γ z ^ (-k) * denom γ z ^ (-2 : ℤ)) =
+        (k : ℂ) * 12⁻¹ *
+          (EisensteinSeries.E2 z -
+            1 / (2 * riemannZeta 2) * EisensteinSeries.D2 γ z) *
+          (F (γ • z) * denom γ z ^ (-k)) := by
+    calc
+      _ = (k : ℂ) * 12⁻¹ *
+          (EisensteinSeries.E2 (γ • z) * denom γ z ^ (-2 : ℤ)) *
+          (F (γ • z) * denom γ z ^ (-k)) := by ring
+      _ = _ := by rw [hE2z]
+  simp only [ModularForm.SL_slash_apply] at hD'
+  have hDterm :
+      Derivative.normalizedDerivOfComplex F (γ • z) *
+          (denom γ z ^ (-k) * denom γ z ^ (-2 : ℤ)) =
+        Derivative.normalizedDerivOfComplex (F ∣[k] γ) z +
+          (k : ℂ) * (2 * Real.pi * Complex.I)⁻¹ *
+            (γ 1 0 / denom γ z) * (F (γ • z) * denom γ z ^ (-k)) := by
+    rw [← zpow_add₀ hz, show -k + -2 = -(k + 2) by ring]
+    rw [hD']
+    ring
+  rw [show -(k + 2) = -k + -2 by ring, zpow_add₀ hz]
+  rw [show (Derivative.normalizedDerivOfComplex F (γ • z) -
+      (k : ℂ) * 12⁻¹ * EisensteinSeries.E2 (γ • z) * F (γ • z)) *
+        (denom γ z ^ (-k) * denom γ z ^ (-2 : ℤ)) =
+      Derivative.normalizedDerivOfComplex F (γ • z) *
+          (denom γ z ^ (-k) * denom γ z ^ (-2 : ℤ)) -
+        ((k : ℂ) * 12⁻¹ * EisensteinSeries.E2 (γ • z) * F (γ • z) *
+          (denom γ z ^ (-k) * denom γ z ^ (-2 : ℤ))) by ring,
+    hDterm, hEterm]
+  simp [EisensteinSeries.D2, riemannZeta_two]
+  field
 
 /-- Changing-weight iteration concatenates without a correction term. -/
 theorem serreIterate_iterate (k : ℤ) (j l : ℕ) (f : ℍ → ℂ) :
@@ -317,6 +410,34 @@ theorem serreIterate_mdifferentiableOn (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
   | succ j ih =>
       simpa only [serreIterate_succ] using
         serreDerivative_mdifferentiableOn ((k : ℂ) + 2 * j) hU ih
+
+/-- Changing-weight Serre iteration is slash-equivariant on an invariant open domain. -/
+theorem serreIterate_slash_equivariantOn (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
+    (hU : IsOpen U) (hF : MDiff[U] F) (γ : SL(2, ℤ))
+    (hγU : Set.MapsTo (fun z : ℍ ↦ γ • z) U U) :
+    ∀ j : ℕ, Set.EqOn (serreIterate k j F ∣[k + 2 * (j : ℤ)] γ)
+      (serreIterate k j (F ∣[k] γ)) U := by
+  intro j
+  induction j with
+  | zero =>
+      intro z hz
+      simp only [serreIterate_zero, Nat.cast_zero, mul_zero, add_zero]
+  | succ j ih =>
+      intro z hz
+      rw [show k + 2 * ((j + 1 : ℕ) : ℤ) = (k + 2 * (j : ℤ)) + 2 by
+        push_cast
+        ring]
+      rw [serreIterate_succ, serreIterate_succ]
+      have hlocal := serreDerivative_slash_equivariant_at
+        (k := k + 2 * (j : ℤ)) (γ := γ) (z := z)
+        ((serreIterate_mdifferentiableOn k hU hF j).mdifferentiableAt
+          (hU.mem_nhds (hγU hz)))
+      have hk : (((k + 2 * (j : ℤ) : ℤ) : ℂ)) = (k : ℂ) + 2 * (j : ℂ) := by
+        push_cast
+        rfl
+      rw [hk] at hlocal
+      exact hlocal.trans (serreDerivative_eq_of_eventuallyEq _
+        (Filter.eventuallyEq_of_mem (hU.mem_nhds hz) fun w hw ↦ ih hw))
 
 /-- The graded Leibniz rule for the first changing-weight iterate, localized at one point. -/
 theorem serreIterate_one_mul_at (ka kb : ℤ) {F G : ℍ → ℂ} {U : Set ℍ}
@@ -923,6 +1044,11 @@ def CoeffCovariantAt {order : ℕ} (L : SerreOperator order) (t : ℤ)
     (γ : SL(2, ℤ)) : Prop :=
   ∀ j : Fin (order + 1), L.coeff j ∣[2 * (t - (j : ℤ))] γ = L.coeff j
 
+/-- Coefficientwise covariance restricted to an invariant regular domain. -/
+def CoeffCovariantOn {order : ℕ} (L : SerreOperator order) (U : Set ℍ) (t : ℤ)
+    (γ : SL(2, ℤ)) : Prop :=
+  ∀ j : Fin (order + 1), Set.EqOn (L.coeff j ∣[2 * (t - (j : ℤ))] γ) (L.coeff j) U
+
 /-- Products of scalar-covariant functions have the sum of their weights. -/
 theorem mul_slash_eq_of_slash_eq {u v : ℤ} {F G : ℍ → ℂ} {γ : SL(2, ℤ)}
     (hF : F ∣[u] γ = F) (hG : G ∣[v] γ = G) :
@@ -950,6 +1076,46 @@ theorem sum_slash_eq_of_slash_eq {ι : Type*} [Fintype ι] {u : ℤ}
   apply Finset.sum_congr rfl
   intro i hi
   exact hF i
+
+/-- Pointwise products preserve local scalar covariance on a common domain. -/
+theorem mul_slash_eqOn_of_slash_eqOn {u v : ℤ} {F G : ℍ → ℂ} {γ : SL(2, ℤ)}
+    {U : Set ℍ} (hF : Set.EqOn (F ∣[u] γ) F U)
+    (hG : Set.EqOn (G ∣[v] γ) G U) :
+    Set.EqOn ((F * G) ∣[u + v] γ) (F * G) U := by
+  intro z hz
+  rw [ModularForm.mul_slash_SL2]
+  simp only [Pi.mul_apply]
+  rw [hF hz, hG hz]
+
+/-- Pointwise sums preserve local scalar covariance of a common weight. -/
+theorem add_slash_eqOn_of_slash_eqOn {u : ℤ} {F G : ℍ → ℂ} {γ : SL(2, ℤ)}
+    {U : Set ℍ} (hF : Set.EqOn (F ∣[u] γ) F U)
+    (hG : Set.EqOn (G ∣[u] γ) G U) :
+    Set.EqOn ((F + G) ∣[u] γ) (F + G) U := by
+  intro z hz
+  rw [SlashAction.add_slash]
+  simp only [Pi.add_apply]
+  rw [hF hz, hG hz]
+
+/-- Pointwise differences preserve local scalar covariance on a common domain. -/
+theorem sub_slash_eqOn_of_slash_eqOn {u : ℤ} {F G : ℍ → ℂ} {γ : SL(2, ℤ)}
+    {U : Set ℍ} (hF : Set.EqOn (F ∣[u] γ) F U)
+    (hG : Set.EqOn (G ∣[u] γ) G U) :
+    Set.EqOn ((F - G) ∣[u] γ) (F - G) U := by
+  intro z hz
+  rw [SlashAction.sub_slash]
+  simp only [Pi.sub_apply]
+  rw [hF hz, hG hz]
+
+/-- A finite sum of locally covariant functions of one weight remains locally covariant. -/
+theorem sum_slash_eqOn_of_slash_eqOn {ι : Type*} [Fintype ι] {u : ℤ}
+    (F : ι → ℍ → ℂ) {γ : SL(2, ℤ)} {U : Set ℍ}
+    (hF : ∀ i, Set.EqOn (F i ∣[u] γ) (F i) U) :
+    Set.EqOn ((∑ i, F i) ∣[u] γ) (∑ i, F i) U := by
+  intro z hz
+  rw [SlashAction.sum_slash]
+  simp only [Finset.sum_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ hF i hz
 
 /-- One changing-weight Serre derivative raises the scalar covariance weight by two. -/
 theorem serreIterate_one_slash_eq_of_slash_eq (u : ℤ) {F : ℍ → ℂ}
@@ -982,6 +1148,32 @@ theorem apply_slash_equivariant {r : ℕ} (L : SerreOperator r) (k : ℤ)
       2 * ((r : ℤ) - (j : ℤ)) + (k + 2 * (j : ℤ)) by ring,
     ModularForm.mul_slash_SL2, hL j,
     serreIterate_slash_equivariant k hy γ j]
+
+/-- A coefficient-covariant Serre operator intertwines slash actions on an invariant open
+regular domain, without requiring its coefficients or input to be globally holomorphic. -/
+theorem apply_slash_equivariantOn {r : ℕ} (L : SerreOperator r) (k : ℤ)
+    {U : Set ℍ} (hU : IsOpen U) (γ : SL(2, ℤ))
+    (hγU : Set.MapsTo (fun z : ℍ ↦ γ • z) U U)
+    (hL : L.CoeffCovariantOn U (r : ℤ) γ) (y : ℍ → ℂ) (hy : MDiff[U] y) :
+    Set.EqOn ((fun z ↦ L.apply k y z) ∣[k + 2 * (r : ℤ)] γ)
+      (fun z ↦ L.apply k (y ∣[k] γ) z) U := by
+  have happ : (fun z ↦ L.apply k y z) = ∑ j, L.coeff j * serreIterate k j y := by
+    funext z
+    simp [apply]
+  have happ' : (fun z ↦ L.apply k (y ∣[k] γ) z) =
+      ∑ j, L.coeff j * serreIterate k j (y ∣[k] γ) := by
+    funext z
+    simp [apply]
+  intro z hz
+  rw [happ, happ', SlashAction.sum_slash]
+  simp only [Finset.sum_apply]
+  apply Finset.sum_congr rfl
+  intro j hj
+  rw [show k + 2 * (r : ℤ) =
+      2 * ((r : ℤ) - (j : ℤ)) + (k + 2 * (j : ℤ)) by ring,
+    ModularForm.mul_slash_SL2]
+  simp only [Pi.mul_apply]
+  rw [hL j hz, serreIterate_slash_equivariantOn k hU hy γ hγU j hz]
 
 
 end SerreOperator
