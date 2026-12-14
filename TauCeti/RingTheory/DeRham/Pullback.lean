@@ -25,6 +25,7 @@ de Rham complexes `TauCeti.DeRham.complexMap f : complex A B ⟶ complex A C`, f
 
 * `TauCeti.DeRham.pullback f n`: the `f`-semilinear pullback `Ωⁿ_(B/A) → Ωⁿ_(C/A)`.
 * `TauCeti.DeRham.pullbackLinear f n`: the pullback as an `A`-linear map.
+* `TauCeti.DeRham.pullbackTowerLinear`: linear pullback over the source algebra in a scalar tower.
 * `TauCeti.DeRham.complexMap f`: the induced morphism of de Rham complexes.
 
 ## Main results
@@ -110,6 +111,19 @@ theorem pullback_toAlgHom_smul [Algebra B C] [IsScalarTower A B C] (b : B) (ω :
       b • pullback (IsScalarTower.toAlgHom A B C) n ω := by
   rw [map_smulₛₗ, RingHom.coe_coe, IsScalarTower.coe_toAlgHom',
     ← IsScalarTower.algebraMap_smul (R := B) (A := C)]
+
+/-- Pullback along a scalar-tower homomorphism, as a linear map over the source algebra. -/
+noncomputable def pullbackTowerLinear (A B C : Type*) [CommRing A] [CommRing B] [CommRing C]
+    [Algebra A B] [Algebra A C] [Algebra B C] [IsScalarTower A B C]
+    (n : ℕ) : Forms A B n →ₗ[B] Forms A C n where
+  toFun := pullback (IsScalarTower.toAlgHom A B C) n
+  map_add' := map_add _
+  map_smul' b ω := pullback_toAlgHom_smul b ω
+
+/-- The linear pullback in a scalar tower agrees with ordinary pullback pointwise. -/
+@[simp]
+theorem pullbackTowerLinear_apply [Algebra B C] [IsScalarTower A B C] (ω : Forms A B n) :
+    pullbackTowerLinear A B C n ω = pullback (IsScalarTower.toAlgHom A B C) n ω := (rfl)
 
 /-- Pullback of a wedge product of `1`-forms: `f* (ω₀ ∧ ⋯ ∧ ωₙ₋₁)` is the wedge product of the
 images of the `ωᵢ` under `KaehlerDifferential.mapSemilinear f`. -/
@@ -222,6 +236,31 @@ theorem pullbackLinear_comp (g : C →ₐ[A] E) :
   LinearMap.ext (pullback_comp_apply f g)
 
 end
+
+section TowerSquare
+
+public section
+
+variable {R T : Type*} [CommRing R] [CommRing T] [Algebra A R] [Algebra A T]
+  [Algebra R T] [IsScalarTower A R T]
+
+/-- Scalar transport of a pullback equality across a commutative square of `A`-algebras. -/
+theorem pullback_smul_of_comm {R' T' : Type*} [CommRing R'] [CommRing T']
+    [Algebra A R'] [Algebra A T'] [Algebra R' T'] [IsScalarTower A R' T']
+    (g : R →ₐ[A] R') (gT : T →ₐ[A] T')
+    (hcomm : gT.comp (IsScalarTower.toAlgHom A R T) = (IsScalarTower.toAlgHom A R' T').comp g)
+    {f : R} (c : R') {m : ℕ} (α : Forms A T m) (ω : Forms A R m)
+    (hω : pullback (IsScalarTower.toAlgHom A R T) m ω = f • α) :
+    pullback (IsScalarTower.toAlgHom A R' T') m (c • pullback g m ω) =
+      (g f * c) • pullback gT m α := by
+  have hgf : gT (algebraMap R T f) = algebraMap R' T' (g f) := AlgHom.congr_fun hcomm f
+  rw [pullback_toAlgHom_smul, ← pullback_comp_apply, ← hcomm, pullback_comp_apply, hω,
+    ← IsScalarTower.algebraMap_smul (R := R) (A := T), map_smulₛₗ, RingHom.coe_coe, hgf,
+    IsScalarTower.algebraMap_smul (R := R') (A := T'), smul_smul, mul_comm c (g f)]
+
+end
+
+end TowerSquare
 
 end Pullback
 

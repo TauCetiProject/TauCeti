@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.RingTheory.Kaehler.Polynomial
 public import TauCeti.RingTheory.DeRham.Logarithmic.Basic
-import Mathlib.RingTheory.Kaehler.Polynomial
 import TauCeti.Algebra.MvPolynomial.Division
 
 /-!
@@ -45,6 +44,21 @@ noncomputable def mvPolynomialLogFormsBasis {A T ι : Type*} [CommRing A] [CommR
     (fun i ↦ by rw [KaehlerDifferential.mvPolynomialBasis_apply])
     (fun i _ ↦ (MvPolynomial.isRegular_X (n := i)).mem_nonZeroDivisors)
     (fun i _ p hp ↦ (MvPolynomial.X_dvd_prod_X_mul_iff (Finset.notMem_erase i s)).mp hp) n
+
+/-- Multiplication by the monomial defining the divisor clears the poles of each polynomial
+logarithmic basis vector. The remaining factors are those in the divisor outside its index set. -/
+theorem prod_smul_coe_mvPolynomialLogFormsBasis {A T ι : Type*} [CommRing A] [CommRing T]
+    [Algebra A T] [Algebra (MvPolynomial ι A) T] [IsScalarTower A (MvPolynomial ι A) T]
+    (s : Finset ι) [LinearOrder ι]
+    [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
+    {n : ℕ} (I : Set.powersetCard ι n) :
+    (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) •
+        (mvPolynomialLogFormsBasis (A := A) (T := T) s n I : Forms A T n) =
+      pullback (IsScalarTower.toAlgHom A (MvPolynomial ι A) T) n
+        ((∏ i ∈ s \ I.val, (MvPolynomial.X i : MvPolynomial ι A)) •
+          (KaehlerDifferential.mvPolynomialBasis A ι).exteriorPower n I) := by
+  unfold mvPolynomialLogFormsBasis
+  exact prod_smul_coe_logFormsBasis _ _ _ _ _ _ I
 
 /-- On `𝔸¹`, the rational function `1 / X` has at most a simple pole at `0`. -/
 theorem invSelf_X_mem_simplePoleForms_zero {A T : Type*} [CommRing A] [CommRing T] [Algebra A T]
@@ -87,8 +101,6 @@ theorem invSelf_X_notMem_logForms_zero {A T : Type*} [CommRing A] [Nontrivial A]
     refine @IsLocalization.injective _ _ (Submonoid.powers (MvPolynomial.X ())) _ _ _ hloc
       (Submonoid.powers_le.mpr (MvPolynomial.isRegular_X (n := ())).mem_nonZeroDivisors) _ _ ?_
     rw [map_mul, map_one, heq, mul_comm, IsLocalization.Away.mul_invSelf]
-  have h1 := congr_arg (MvPolynomial.constantCoeff (σ := Unit) (R := A)) h0
-  rw [map_mul, MvPolynomial.constantCoeff_X, mul_zero, map_one] at h1
-  exact zero_ne_one h1
+  exact MvPolynomial.not_isUnit_X () (IsUnit.of_mul_eq_one_right _ h0)
 
 end TauCeti.DeRham
