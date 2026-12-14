@@ -643,10 +643,10 @@ private def densityForm (J : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) 
 omit [FiniteDimensional ℝ E] in
 private theorem densityForm_apply_frameBasis (J : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) → ℝ)
     (w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) :
-    densityForm n r J w (frameBasis n r) = J w :=
-  -- The value of `J w • det` on the frame is `J w * det (frame) = J w`, by definition of `•`.
-  (congrArg (J w * ·) (((frameBasis n r).continuousDet_apply _).trans
-    (frameBasis n r).det_self)).trans (mul_one _)
+    densityForm n r J w (frameBasis n r) = J w := by
+  -- The tangent space of the model space at `w` is the model space itself.
+  change (J w • (frameBasis n r).continuousDet) (frameBasis n r) = J w
+  rw [smul_apply, Module.Basis.continuousDet_apply, Module.Basis.det_self, smul_eq_mul, mul_one]
 
 omit [FiniteDimensional ℝ E] in
 /-- The measure of `J · det` is Lebesgue measure weighted by `|J|`. -/

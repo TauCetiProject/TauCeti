@@ -345,13 +345,13 @@ theorem wedgePow_apply_finProdFinEquiv_eq_mul_prod (ω : E [⋀^Fin 2]→L[ℝ] 
   rw [Fin.append_right_nil _ _ (Nat.mul_zero 2),
     show (0 + m).descFactorial m = m.factorial by simp [Nat.descFactorial_self],
     wedgePow_zero_apply, mul_one] at h
-  rw [← h]
   -- Both sides are the power of `ω` on the pairs, read along `0 + m = m`.
-  generalize_proofs h₁ h₂ h₃
-  revert h₁ h₂ h₃
-  rw [Nat.zero_add]
-  intros
-  rfl
+  have hcast : ∀ {m'}, m' = m → ∀ (v : Fin (2 * m) → E) (hv : 2 * m' = 2 * m),
+      wedgePow ω m' (v ∘ Fin.cast hv) = wedgePow ω m v := by
+    rintro _ rfl v _
+    simp
+  rw [← h, ← hcast (Nat.zero_add m) _ (by omega)]
+  exact congrArg _ (funext fun t ↦ by simp)
 
 /-- **The value of the top power on standard pairs.** If vectors `qᵢ = b (i, 0)` and
 `pᵢ = b (i, 1)` satisfy `ω(qᵢ, qⱼ) = 0` and `ω(qᵢ, pⱼ) = δᵢⱼ`, then the `m`-th wedge
