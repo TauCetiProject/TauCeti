@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 
 import Mathlib.NumberTheory.Ostrowski
+import TauCeti.NumberTheory.NumberField.PlacesOver.Basic
 
 /-!
 # The approximation product of a system of linear forms
@@ -45,7 +46,10 @@ the theorem, and assumes `w v` lies over `v` only where a result needs it.
 * `NumberField.apply_div_iSup_smul` and `NumberField.prod_div_iSup_nonneg`: one factor of a local
   factor is invariant under nonzero scaling when `w` lies over `v`, and a local factor is
   nonnegative.
-* `NumberField.approxProd_congr`: it depends on the forms only at the places of `Sinf` and `Sfin`.
+* `NumberField.approxProd_congr`: it depends on the absolute values and forms only at the places
+  of `Sinf` and `Sfin`.
+* `TauCeti.NumberField.exists_extend_absoluteValue_linearMap_proj`: complete a system of forms
+  by coordinate forms at the remaining places, with absolute values lying over those places.
 * `NumberField.approxProd_union`: it is multiplicative in disjoint sets of places, and
   `NumberField.approxProd_empty`: it is `1` over no places.
 * `NumberField.prod_proj_div_iSup_le_one`: the local factor of the coordinate forms is at most
@@ -63,6 +67,56 @@ the theorem, and assumes `w v` lies over `v` only where a result needs it.
 public section
 
 open AbsoluteValue Module
+
+namespace TauCeti.NumberField
+
+open _root_.NumberField
+
+/-- Extend a system of absolute values and linear forms from the places of `Sinf` and `Sfin`.
+At the remaining infinite and finite places, the forms are coordinate projections and the
+chosen absolute values lie over those places. -/
+theorem exists_extend_absoluteValue_linearMap_proj
+    {K F ι : Type*} [Field K] [NumberField K] [Field F] [NumberField F] [Algebra K F]
+    (Sinf : Finset (InfinitePlace K)) (Sfin : Finset (FinitePlace K))
+    (w : AbsoluteValue K ℝ → AbsoluteValue F ℝ) (L : AbsoluteValue K ℝ → ι → Dual F (ι → F)) :
+    ∃ (w' : AbsoluteValue K ℝ → AbsoluteValue F ℝ) (L' : AbsoluteValue K ℝ → ι → Dual F (ι → F)),
+      (∀ v ∈ Sinf, w' v.val = w v.val ∧ L' v.val = L v.val) ∧
+      (∀ v ∈ Sfin, w' v.val = w v.val ∧ L' v.val = L v.val) ∧
+      (∀ v : InfinitePlace K, v ∉ Sinf →
+        (w' v.val).LiesOver v.val ∧ L' v.val = LinearMap.proj) ∧
+      (∀ v : FinitePlace K, v ∉ Sfin →
+        (w' v.val).LiesOver v.val ∧ L' v.val = LinearMap.proj) := by
+  classical
+  let old (v : AbsoluteValue K ℝ) : Prop :=
+    (∃ u ∈ Sinf, u.val = v) ∨ ∃ u ∈ Sfin, u.val = v
+  have hex (v : AbsoluteValue K ℝ) :
+      ∃ u : AbsoluteValue F ℝ, (IsInfinitePlace v ∨ IsFinitePlace v) → u.LiesOver v := by
+    by_cases hv : IsInfinitePlace v ∨ IsFinitePlace v
+    · obtain ⟨u, hu⟩ := nonempty_setOf_liesOver F hv
+      exact ⟨u, fun _ ↦ hu⟩
+    · exact ⟨w v, fun h ↦ (hv h).elim⟩
+  choose w₀ hw₀ using hex
+  let w' v := if old v then w v else w₀ v
+  let L' v := if old v then L v else LinearMap.proj
+  have hkeep {v} (hv : old v) : w' v = w v ∧ L' v = L v := by
+    simp [w', L', hv]
+  have hnew {v} (hv : ¬ old v) (hplace : IsInfinitePlace v ∨ IsFinitePlace v) :
+      (w' v).LiesOver v ∧ L' v = LinearMap.proj := by
+    simpa [w', L', hv] using hw₀ v hplace
+  refine ⟨w', L', fun v hv ↦ hkeep (.inl ⟨v, hv, rfl⟩), fun v hv ↦ hkeep (.inr ⟨v, hv, rfl⟩),
+    ?_, ?_⟩
+  · intro v hv
+    refine hnew ?_ (.inl v.isInfinitePlace)
+    rintro (⟨u, hu, h⟩ | ⟨u, -, h⟩)
+    · exact hv (Subtype.ext h ▸ hu)
+    · exact u.val_ne_infinitePlace_val v h
+  · intro v hv
+    refine hnew ?_ (.inr v.isFinitePlace)
+    rintro (⟨u, -, h⟩ | ⟨u, hu, h⟩)
+    · exact u.val_ne_finitePlace_val v h
+    · exact hv (Subtype.ext h ▸ hu)
+
+end TauCeti.NumberField
 
 namespace NumberField
 
@@ -143,14 +197,17 @@ theorem approxProd_smul (hwInf : ∀ v ∈ Sinf, (w v.val).LiesOver v.val)
     have := hwFin v hv
     simp only [apply_div_iSup_smul _ hc]
 
-/-- The approximation product depends on the forms only at the places of `Sinf` and `Sfin`. -/
-theorem approxProd_congr {L' : AbsoluteValue K ℝ → ι → Dual F (ι → F)}
-    (hInf : ∀ v ∈ Sinf, L v.val = L' v.val) (hFin : ∀ v ∈ Sfin, L v.val = L' v.val) (x : ι → K) :
-    approxProd Sinf Sfin w L x = approxProd Sinf Sfin w L' x := by
+/-- The approximation product depends on the absolute values and forms only at the places
+of `Sinf` and `Sfin`. -/
+theorem approxProd_congr {w' : AbsoluteValue K ℝ → AbsoluteValue F ℝ}
+    {L' : AbsoluteValue K ℝ → ι → Dual F (ι → F)}
+    (hInf : ∀ v ∈ Sinf, w v.val = w' v.val ∧ L v.val = L' v.val)
+    (hFin : ∀ v ∈ Sfin, w v.val = w' v.val ∧ L v.val = L' v.val) (x : ι → K) :
+    approxProd Sinf Sfin w L x = approxProd Sinf Sfin w' L' x := by
   simp only [approxProd_def, InfinitePlace.coe_apply, FinitePlace.coe_apply]
   congr 1
-  · exact Finset.prod_congr rfl fun v hv ↦ by rw [hInf v hv]
-  · exact Finset.prod_congr rfl fun v hv ↦ by rw [hFin v hv]
+  · exact Finset.prod_congr rfl fun v hv ↦ by rw [(hInf v hv).1, (hInf v hv).2]
+  · exact Finset.prod_congr rfl fun v hv ↦ by rw [(hFin v hv).1, (hFin v hv).2]
 
 /-- The approximation product is nonnegative. -/
 theorem approxProd_nonneg (x : ι → K) : 0 ≤ approxProd Sinf Sfin w L x := by
