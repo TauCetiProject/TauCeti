@@ -81,9 +81,11 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 * `TauCeti.DualWeylModule.columnOperation_mvPolynomialMulLeft` and
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_mem_dualWeylModule`: the row action of rectangular
   matrices commutes with the column operations and maps dual Weyl modules into dual Weyl modules.
-* `TauCeti.DualWeylModule.mvPolynomialMinor_mem_dualWeylModule` and
-  `TauCeti.DualWeylModule.det_map_mul_mvPolynomialX_mem_dualWeylModule`: minors on initial columns
-  and determinants of constant matrices times initial variable columns are members.
+* `TauCeti.DualWeylModule.mvPolynomialMinor_mem_dualWeylModule`,
+  `TauCeti.DualWeylModule.det_map_mul_mvPolynomialX_mem_dualWeylModule`, and
+  `TauCeti.DualWeylModule.det_map_mul_submatrix_mvPolynomialX_mem_dualWeylModule`: minors on
+  initial columns and determinants of constant matrices times initial or relabelled variable
+  columns are members.
 * `TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`: bideterminants are members.
 * `TauCeti.DualWeylModule.bideterminant_mul_bideterminant_mem_dualWeylModule`: the product of
   bideterminants of shapes `μ` and `μ'` is a member for the sum of the two shapes.
@@ -500,6 +502,19 @@ theorem det_map_mul_mvPolynomialX_mem_dualWeylModule {R : Type*} [CommRing R] {N
       dualWeylModule R N (initialColumns n k) := by
   rw [← Matrix.mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det]
   exact mvPolynomialMulLeft_mem_dualWeylModule c (mvPolynomialMinor_mem_dualWeylModule R hk id)
+
+/-- For an equivalence `e : p ≃ Fin k`, the determinant of a `p × N` constant matrix `c` times the
+`N × k` variable matrix with columns relabelled by `e` lies in
+`dualWeylModule R N (initialColumns k k)`. -/
+theorem det_map_mul_submatrix_mvPolynomialX_mem_dualWeylModule {R : Type*} [CommRing R]
+    {N k : ℕ} {p : Type*} [Fintype p] [DecidableEq p]
+    (e : p ≃ Fin k) (c : Matrix p (Fin N) R) :
+    (c.map C * (Matrix.mvPolynomialX (Fin N) (Fin k) R).submatrix id e).det ∈
+      dualWeylModule R N (initialColumns k k) := by
+  rw [← Matrix.det_submatrix_equiv_self e.symm]
+  simpa [Matrix.submatrix_mul _ _ _ id _ Function.bijective_id, Matrix.submatrix_map,
+    Matrix.submatrix_submatrix, Equiv.self_comp_symm, Fin.castLE_rfl] using
+    det_map_mul_mvPolynomialX_mem_dualWeylModule le_rfl (c.submatrix e.symm id)
 
 /-- The weight `w_a` counting the variables of the row `a`: a monomial is weighted homogeneous of
 degree `k` for it when it has degree `k` in the row `a`. -/

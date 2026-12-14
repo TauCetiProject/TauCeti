@@ -820,12 +820,8 @@ theorem prod_det_mul_X_mem_multiDualWeylModule {R Φ : Type*} [CommRing R] [Fint
   rw [← hdeg]
   refine SetLike.prod_mem_graded (A := dualWeylModule R (N τ))
     (fun _ : Ω τ ↦ initialColumns (k τ) (k τ)) _ fun j _ ↦ ?_
-  rw [Matrix.mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det,
-    ← Matrix.det_submatrix_equiv_self (e τ).symm,
-    Matrix.submatrix_mul _ _ _ id _ Function.bijective_id, Matrix.submatrix_map,
-    Matrix.submatrix_submatrix, Function.id_comp, Equiv.self_comp_symm]
-  simpa [Fin.castLE_rfl] using
-    det_map_mul_mvPolynomialX_mem_dualWeylModule le_rfl ((ξ τ j).submatrix (e τ).symm id)
+  rw [Matrix.mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det]
+  exact det_map_mul_submatrix_mvPolynomialX_mem_dualWeylModule (e τ) (ξ τ j)
 
 end Basis
 

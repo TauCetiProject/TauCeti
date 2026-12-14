@@ -43,11 +43,12 @@ This is the action of matrices on the rows of the polynomial model of the dual W
   differentiated column.
 * `Matrix.mvPolynomialMulLeft_diagonal`: a diagonal matrix rescales the rows.
 * `Matrix.mvPolynomialMulLeft_mvPolynomialMinor`,
-  `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det`, and
-  `Matrix.rename_sigmaMk_mvPolynomialMulLeft_mvPolynomialMinor_id`: a square `g` multiplies a
-  maximal minor by `det g`, a rectangular `g` sends the all-rows minor on columns `c` to the
-  determinant of the square product `g.map C * (mvPolynomialX m n R).submatrix id c`, and the same
-  identity lifts to a single place of a multi-place polynomial ring.
+  `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det`,
+  `Matrix.rename_sigmaMk_mvPolynomialMulLeft_mvPolynomialMinor_id`, and
+  `Matrix.rename_sigmaMk_mvPolynomialMinor`: a square `g` multiplies a maximal minor by `det g`, a
+  rectangular `g` sends the all-rows minor on columns `c` to the determinant of the square product
+  `g.map C * (mvPolynomialX m n R).submatrix id c`, and the same identities lift to a single place
+  of a multi-place polynomial ring.
 * `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_eq_sum`: by the Cauchy–Binet formula, a
   rectangular `g` sends a minor to a combination of minors, with the minors of `g` as coefficients.
 * `Matrix.prodMvPolynomialMulLeft_def`, `Matrix.prodMvPolynomialMulLeft_X`,
@@ -194,6 +195,32 @@ theorem rename_sigmaMk_mvPolynomialMulLeft_mvPolynomialMinor_id {R Φ : Type*} [
   rw [mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det, AlgHom.map_det_map_C_mul,
     MvPolynomial.algebraMap_eq, map_rename_sigma_submatrix_mvPolynomialX]
   simp only [id_eq]
+
+/-- The single-place image under `rename (Sigma.mk τ)` of `mvPolynomialMinor R r c` equals the
+determinant of the square product `((1 : Matrix (m τ) (m τ) R).submatrix r id).map C * Matrix.of
+(fun i l ↦ X ⟨τ, i, c l⟩)` in the multi-place polynomial ring. -/
+theorem rename_sigmaMk_mvPolynomialMinor {R Φ : Type*} [CommRing R] {m n : Φ → Type*}
+    {k : Type*} {τ : Φ} [Fintype (m τ)] [DecidableEq (m τ)] [Fintype k] [DecidableEq k]
+    (r : k → m τ) (c : k → n τ) :
+    rename (Sigma.mk τ) (mvPolynomialMinor R r c) =
+      (((1 : Matrix (m τ) (m τ) R).submatrix r id).map C *
+        Matrix.of fun (i : m τ) (l : k) ↦
+          (X ⟨τ, i, c l⟩ : MvPolynomial (Σ τ, m τ × n τ) R)).det := by
+  have hrow : (((1 : Matrix (m τ) (m τ) R).submatrix r id).map C *
+        Matrix.of fun (i : m τ) (l : k) ↦
+          (X ⟨τ, i, c l⟩ : MvPolynomial (Σ τ, m τ × n τ) R)) =
+      Matrix.of fun (i : k) (l : k) ↦
+        (X ⟨τ, r i, c l⟩ : MvPolynomial (Σ τ, m τ × n τ) R) := by
+    rw [← Matrix.submatrix_map, Matrix.map_one C (map_zero C) (map_one C)]
+    have h1 := Matrix.one_submatrix_mul r (Equiv.refl (m τ))
+      (Matrix.of fun (i : m τ) (l : k) ↦
+        (X ⟨τ, i, c l⟩ : MvPolynomial (Σ τ, m τ × n τ) R))
+    simp only [Equiv.coe_refl, Equiv.refl_symm, Function.id_comp] at h1
+    rw [h1]
+    ext i l
+    simp
+  simp [hrow, mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det, AlgHom.mapMatrix_apply,
+    map_rename_sigma_submatrix_mvPolynomialX]
 
 /-- **Substitution in a minor, by the Cauchy–Binet formula.** Substituting `g * X` for a rectangular
 matrix `g : Matrix m' m R` sends the minor of the generic `m' × n` matrix on the rows `row` and the
