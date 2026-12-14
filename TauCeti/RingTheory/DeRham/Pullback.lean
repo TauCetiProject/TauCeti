@@ -35,6 +35,7 @@ de Rham complexes `TauCeti.DeRham.complexMap f : complex A B ⟶ complex A C`, f
   pullback.
 * `TauCeti.DeRham.zeroEquiv_pullback`, `TauCeti.DeRham.oneEquiv_pullback`: in degrees zero and
   one the pullback is `f` and `KaehlerDifferential.mapSemilinear f`.
+* `TauCeti.DeRham.pullback_dlogForm`: pullback sends `du / u` to `d(f u) / (f u)`.
 * `TauCeti.DeRham.pullback_d`: pullback commutes with the de Rham differential.
 * `TauCeti.DeRham.pullback_toAlgHom_smul`: pullback along a scalar-tower map is `B`-linear.
 * `TauCeti.DeRham.pullback_wedge`, `TauCeti.DeRham.pullback_wedgeLeft`: pullback preserves wedge
@@ -178,6 +179,14 @@ theorem oneEquiv_pullback (ω : Forms A B 1) :
     oneEquiv C Ω[C⁄A] (pullback f 1 ω) = mapSemilinear f (oneEquiv B Ω[B⁄A] ω) := by
   obtain ⟨θ, rfl⟩ : ∃ θ : Ω[B⁄A], ιMulti B 1 (fun _ => θ) = ω :=
     ⟨oneEquiv B Ω[B⁄A] ω, (oneEquiv B Ω[B⁄A]).injective <| by simp⟩
+  simp
+
+/-- Pulling back the logarithmic differential of a unit gives that of its image. -/
+@[simp]
+theorem pullback_dlogForm (u : Bˣ) :
+    pullback f 1 (dlogForm A B u) = dlogForm A C (Units.map f.toMonoidHom u) := by
+  apply (oneEquiv C Ω[C⁄A]).injective
+  rw [oneEquiv_pullback, oneEquiv_dlogForm, Derivation.logDeriv_apply, map_smulₛₗ, mapSemilinear_D]
   simp
 
 /-- **Pullback commutes with the de Rham differential**: `f* (d ω) = d (f* ω)`. -/

@@ -43,7 +43,7 @@ noncomputable def mvPolynomialLogFormsBasis {A T ι : Type*} [CommRing A] [CommR
   logFormsBasis T (KaehlerDifferential.mvPolynomialBasis A ι) MvPolynomial.X s
     (fun i ↦ (KaehlerDifferential.mvPolynomialBasis_apply A _ i).symm)
     (fun i _ ↦ (MvPolynomial.isRegular_X (n := i)).mem_nonZeroDivisors)
-    (fun i _ _ ↦ (MvPolynomial.X_dvd_prod_X_mul_iff (Finset.notMem_erase i s)).mp) n
+    (fun _ _ _ _ hi _ ↦ (MvPolynomial.X_dvd_prod_X_mul_iff hi).mp) n
 
 /-- Multiplication by the monomial defining the divisor clears the poles of each polynomial
 logarithmic basis vector. The remaining factors are those in the divisor outside its index set. -/
@@ -92,7 +92,7 @@ theorem invSelf_X_notMem_logForms_zero {A T : Type*} [CommRing A] [Nontrivial A]
   obtain ⟨ω₀, hω₀⟩ := (mem_logForms_zero_iff (KaehlerDifferential.mvPolynomialBasis A Unit)
     MvPolynomial.X Finset.univ (fun i ↦ (KaehlerDifferential.mvPolynomialBasis_apply A _ i).symm)
     (fun i _ ↦ (MvPolynomial.isRegular_X (n := i)).mem_nonZeroDivisors)
-    (fun i _ _ ↦ (MvPolynomial.X_dvd_prod_X_mul_iff (Finset.notMem_erase i Finset.univ)).mp) _).mp
+    (fun _ _ _ _ hi _ ↦ (MvPolynomial.X_dvd_prod_X_mul_iff hi).mp) _).mp
     hmem'
   have heq := congr_arg (exteriorPower.zeroEquiv T Ω[T⁄A]) hω₀
   rw [zeroEquiv_pullback, IsScalarTower.coe_toAlgHom', map_smul, exteriorPower.zeroEquiv_ιMulti,

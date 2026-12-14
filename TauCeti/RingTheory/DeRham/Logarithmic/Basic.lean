@@ -28,8 +28,8 @@ For normal crossings coordinates `x : ι → R` and a finite subset `s : Finset 
 `f = ∏ i ∈ s, x i`, assume:
 1. the differentials `D A R (x i)` form an `R`-basis `b : Module.Basis ι R Ω[R⁄A]`,
 2. each `x i` for `i ∈ s` is a non-zero-divisor in `R` (`∀ i ∈ s, x i ∈ nonZeroDivisors R`), and
-3. each `x i` for `i ∈ s` cancels the product of the remaining coordinates:
-   `∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y`.
+3. each `x i` for `i ∈ s` cancels products of the other divisor factors:
+   `∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y`.
 
 Under these hypotheses, logarithmic `n`-forms admit an explicit `R`-basis
 `TauCeti.DeRham.logFormsBasis` indexed by `Set.powersetCard ι n`, are free over `R`
@@ -317,12 +317,6 @@ section NormalCrossings
 variable {A R T : Type*} [CommRing A] [CommRing R] [CommRing T] [Algebra A R] [Algebra A T]
   [Algebra R T] [IsScalarTower A R T]
 
-private theorem eraseProduct_cancel {ι R : Type*} [CommMonoid R] (x : ι → R)
-    (s : Finset ι) (d d' : DecidableEq ι)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ @Finset.erase ι d s i, x j) * y → x i ∣ y) :
-    ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ @Finset.erase ι d' s i, x j) * y → x i ∣ y :=
-  Subsingleton.elim d d' ▸ hx
-
 variable {ι : Type*}
 
 section Basis
@@ -346,30 +340,34 @@ private theorem localizedKaehlerBasis_apply (hs : ∀ i, D A R (x i) = b i) (i :
     KaehlerDifferential.map_D]
 
 variable (T) in
-private noncomputable def logBasisFactor [_decEq : DecidableEq ι] (i : ι) : T :=
-  if hi : i ∈ s then
-    let h := IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j) (Finset.dvd_prod_of_mem x hi)
-    ↑(h.unit⁻¹)
+private noncomputable def logBasisFactor (i : ι) : T := by
+  classical
+  exact if hi : i ∈ s then
+    ↑((IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
+      (Finset.dvd_prod_of_mem x hi)).unit⁻¹)
   else 1
 
-private theorem logBasisFactor_of_mem [DecidableEq ι] {i : ι} (hi : i ∈ s) :
+private theorem logBasisFactor_of_mem {i : ι} (hi : i ∈ s) :
     logBasisFactor T x s i =
       ↑((IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
-        (Finset.dvd_prod_of_mem x hi)).unit⁻¹) :=
-  dite_eq_left hi
+        (Finset.dvd_prod_of_mem x hi)).unit⁻¹) := by
+  classical
+  exact dite_eq_left hi
 
-private theorem logBasisFactor_of_notMem [DecidableEq ι] {i : ι} (hi : i ∉ s) :
-    logBasisFactor T x s i = 1 :=
-  dite_eq_right hi
+private theorem logBasisFactor_of_notMem {i : ι} (hi : i ∉ s) :
+    logBasisFactor T x s i = 1 := by
+  classical
+  exact dite_eq_right hi
 
-private theorem mul_logBasisFactor [DecidableEq ι] {i : ι} (hi : i ∈ s) :
+private theorem mul_logBasisFactor {i : ι} (hi : i ∈ s) :
     algebraMap R T (x i) * logBasisFactor T x s i = 1 := by
   let h := IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
     (Finset.dvd_prod_of_mem x hi)
   simpa only [logBasisFactor_of_mem x s hi, h.unit_spec] using Units.mul_inv h.unit
 
-private theorem isUnit_logBasisFactor [DecidableEq ι] (i : ι) :
+private theorem isUnit_logBasisFactor (i : ι) :
     IsUnit (logBasisFactor T x s i) := by
+  classical
   by_cases hi : i ∈ s
   · rw [logBasisFactor_of_mem x s hi]
     exact Units.isUnit _
@@ -469,17 +467,15 @@ private theorem pullback_d_sub_eq_sum (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
 
 private theorem dvd_repr_of_mem_logForms (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) {n : ℕ}
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) {n : ℕ}
     {ω : Forms A R n} {θ : Forms A R (n + 1)} {η : Forms A T n}
     (hω : pullback (IsScalarTower.toAlgHom A R T) n ω = (∏ i ∈ s, x i) • η)
     (hθ : pullback (IsScalarTower.toAlgHom A R T) (n + 1) θ = (∏ i ∈ s, x i) • d A T n η)
     (I : Set.powersetCard ι n) :
     (∏ i ∈ s \ I.val, x i) ∣ (b.exteriorPower n).repr ω I := by
   refine Finset.prod_dvd_of_dvd_cancel_of_forall_dvd (fun i hi y hy ↦ ?_) fun k₀ hk₀ ↦ ?_
-  · have his : i ∈ s := Finset.sdiff_subset hi
-    have hprod_dvd : (∏ j ∈ (s \ I.val).erase i, x j) ∣ ∏ j ∈ s.erase i, x j :=
-      Finset.prod_dvd_prod_of_subset _ _ x (Finset.erase_subset_erase i Finset.sdiff_subset)
-    exact hx i his y (hy.trans (mul_dvd_mul_right hprod_dvd y))
+  · exact hx i (Finset.sdiff_subset hi) _
+      ((Finset.erase_subset _ _).trans Finset.sdiff_subset) (Finset.notMem_erase _ _) y hy
   obtain ⟨hk₀s, hk₀I⟩ := Finset.mem_sdiff.mp hk₀
   -- Compare the coordinate at `J = insert k₀ I` after pullback, then descend to `R`.
   let J : Set.powersetCard ι (n + 1) := Set.powersetCard.ofCard (s := insert k₀ I.val)
@@ -518,7 +514,7 @@ private theorem dvd_repr_of_mem_logForms (hs : ∀ i, D A R (x i) = b i)
     (TauCeti.ExteriorAlgebra.basisEraseSign k₀ J.val).isUnit.map (Int.castRingHom R)
   simp only [coeff, dite_eq_left hk₀J, hJI] at hdiff
   rw [mul_left_comm, hsign.dvd_mul_left] at hdiff
-  exact hx k₀ hk₀s _ hdiff
+  exact hx k₀ hk₀s _ (Finset.erase_subset _ _) (Finset.notMem_erase _ _) _ hdiff
 
 private theorem linearIndependent_logBasisVec (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R) (n : ℕ) :
@@ -538,7 +534,7 @@ private theorem linearIndependent_logBasisVec (hs : ∀ i, D A R (x i) = b i)
 
 private theorem top_le_span_logBasisVec (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) (n : ℕ) :
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (n : ℕ) :
     ⊤ ≤ Submodule.span R (Set.range fun I : Set.powersetCard ι n ↦
       (⟨logBasisCoeff T x s I.val • (localizedKaehlerBasis T b x s).exteriorPower n I,
         logBasisVec_mem_logForms b x s hs I⟩ : logForms A R T (∏ i ∈ s, x i) n)) := by
@@ -574,7 +570,7 @@ variable (T) in
 indexed by `n`-subsets of `ι`. -/
 noncomputable def logFormsBasis (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) (n : ℕ) :
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (n : ℕ) :
     Module.Basis (Set.powersetCard ι n) R (logForms A R T (∏ i ∈ s, x i) n) :=
   Module.Basis.mk (linearIndependent_logBasisVec b x s hs hreg n)
     (top_le_span_logBasisVec b x s hs hreg hx n)
@@ -583,7 +579,7 @@ noncomputable def logFormsBasis (hs : ∀ i, D A R (x i) = b i)
 along `s ∩ I` and equals the pullback of `(∏ i ∈ s \ I, x i) • b.exteriorPower n I`. -/
 theorem prod_smul_coe_logFormsBasis (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y)
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y)
     {n : ℕ} (I : Set.powersetCard ι n) :
     (∏ i ∈ s, x i) • (logFormsBasis T b x s hs hreg hx n I : Forms A T n) =
       pullback (IsScalarTower.toAlgHom A R T) n
@@ -595,7 +591,7 @@ theorem prod_smul_coe_logFormsBasis (hs : ∀ i, D A R (x i) = b i)
 @[simp]
 theorem logD_logFormsBasis (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y)
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y)
     {n : ℕ} (I : Set.powersetCard ι n) :
     logD A R T (∏ i ∈ s, x i) n (logFormsBasis T b x s hs hreg hx n I) = 0 := by
   apply Subtype.ext
@@ -604,7 +600,7 @@ theorem logD_logFormsBasis (hs : ∀ i, D A R (x i) = b i)
 
 private theorem coe_logFormsBasis_singleton (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) (i : ι) :
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (i : ι) :
     ((logFormsBasis T b x s hs hreg hx 1 (Set.powersetCard.ofSingleton i) : Forms A T 1) :
       ExteriorAlgebra T Ω[T⁄A]) =
       logBasisFactor T x s i • ExteriorAlgebra.ι T (localizedKaehlerBasis T b x s i) := by
@@ -623,53 +619,35 @@ end OrderedBasis
 private noncomputable abbrev coordinateOrder (ι : Type*) : LinearOrder ι :=
   IsWellOrder.linearOrder WellOrderingRel
 
-section UnorderedBasis
-
-variable [decEq : DecidableEq ι]
-
 private noncomputable def logFormsBasisUnordered (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) (n : ℕ) :
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (n : ℕ) :
     Module.Basis (Set.powersetCard ι n) R (logForms A R T (∏ i ∈ s, x i) n) :=
   letI : LinearOrder ι := coordinateOrder ι
-  logFormsBasis T b x s hs hreg
-    (eraseProduct_cancel x s decEq (coordinateOrder ι).toDecidableEq hx) n
+  logFormsBasis T b x s hs hreg hx n
 
 variable (T) in
 /-- **Basis of logarithmic `1`-forms** in normal crossings coordinates, indexed by `ι`, given by
 `d(x i) / x i` for `i ∈ s` and `d(x i)` for `i ∉ s`. -/
 noncomputable def logFormsBasisOne (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) :
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) :
     Module.Basis ι R (logForms A R T (∏ i ∈ s, x i) 1) :=
   (logFormsBasisUnordered b x s hs hreg hx 1).reindex Set.powersetCard.ofSingleton.symm
 
-omit decEq in
-private theorem logFormsBasisOne_congr_decidableEq (d d' : DecidableEq ι)
-    (hs : ∀ i, D A R (x i) = b i) (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ @Finset.erase ι d s i, x j) * y → x i ∣ y)
-    (hx' : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ @Finset.erase ι d' s i, x j) * y → x i ∣ y) :
-    logFormsBasisOne T b x s (decEq := d) hs hreg hx =
-      logFormsBasisOne T b x s (decEq := d') hs hreg hx' := by
-  cases Subsingleton.elim d d'
-  rfl
-
 private theorem coe_logFormsBasisOne_eq (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) (i : ι) :
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (i : ι) :
     ((logFormsBasisOne T b x s hs hreg hx i : Forms A T 1) : ExteriorAlgebra T Ω[T⁄A]) =
       logBasisFactor T x s i • ExteriorAlgebra.ι T (localizedKaehlerBasis T b x s i) := by
   let : LinearOrder ι := coordinateOrder ι
   simp only [logFormsBasisOne, Module.Basis.reindex_apply, Equiv.symm_symm,
     logFormsBasisUnordered, coe_logFormsBasis_singleton]
-  -- The factor uses the chosen order's decidable equality on the left.
-  exact congrArg (fun de ↦ logBasisFactor T x s (_decEq := de) i •
-    ExteriorAlgebra.ι T (localizedKaehlerBasis T b x s i)) (Subsingleton.elim _ _)
 
 /-- For `i ∈ s`, the `i`-th basis vector of `logFormsBasisOne` is `dlogForm (x i)`. -/
 theorem coe_logFormsBasisOne_of_mem (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) {i : ι} (hi : i ∈ s) :
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) {i : ι} (hi : i ∈ s) :
     (logFormsBasisOne T b x s hs hreg hx i : Forms A T 1) = dlogForm A T
       (IsLocalization.Away.isUnit_of_dvd (∏ j ∈ s, x j) (Finset.dvd_prod_of_mem x hi)).unit := by
   apply Subtype.ext
@@ -680,7 +658,7 @@ theorem coe_logFormsBasisOne_of_mem (hs : ∀ i, D A R (x i) = b i)
 /-- For `i ∉ s`, the `i`-th basis vector of `logFormsBasisOne` is the pullback of `dx_i`. -/
 theorem coe_logFormsBasisOne_of_notMem (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) {i : ι} (hi : i ∉ s) :
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) {i : ι} (hi : i ∉ s) :
     (logFormsBasisOne T b x s hs hreg hx i : Forms A T 1) =
       pullback (IsScalarTower.toAlgHom A R T) 1 (exteriorPower.ιMulti R 1 fun _ ↦ b i) := by
   let : Algebra.FormallyEtale R T := divisor_formallyEtale x s
@@ -694,14 +672,12 @@ variable (T) in
 `⋀[R]^n Ω¹(log D) ≃ₗ[R] Ωⁿ(log D)` in normal crossings coordinates. -/
 noncomputable def exteriorPowerLogFormsEquiv (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) (n : ℕ) :
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (n : ℕ) :
     (⋀[R]^n (logForms A R T (∏ i ∈ s, x i) 1)) ≃ₗ[R]
       logForms A R T (∏ i ∈ s, x i) n :=
   letI : LinearOrder ι := coordinateOrder ι
   ((logFormsBasisOne T b x s hs hreg hx).exteriorPower n).equiv
     (logFormsBasisUnordered b x s hs hreg hx n) (Equiv.refl _)
-
-end UnorderedBasis
 
 section OrderedComparison
 
@@ -709,7 +685,7 @@ variable [LinearOrder ι]
 
 private theorem coe_logFormsBasis_eq_prod (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y)
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y)
     {n : ℕ} (I : Set.powersetCard ι n) :
     ((logFormsBasis T b x s hs hreg hx n I : Forms A T n) : ExteriorAlgebra T Ω[T⁄A]) =
       (List.ofFn fun k ↦
@@ -724,16 +700,12 @@ private theorem coe_logFormsBasis_eq_prod (hs : ∀ i, D A R (x i) = b i)
 
 end OrderedComparison
 
-section UnorderedEquiv
-
-variable [decEq : DecidableEq ι]
-
 /-- `exteriorPowerLogFormsEquiv` sends a decomposable wedge `ιMulti R n v` to the product of the
 underlying `1`-forms `v k` inside `ExteriorAlgebra T Ω[T⁄A]`. -/
 @[simp]
 theorem coe_exteriorPowerLogFormsEquiv_ιMulti (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) {n : ℕ}
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) {n : ℕ}
     (v : Fin n → logForms A R T (∏ i ∈ s, x i) 1) :
     ((exteriorPowerLogFormsEquiv T b x s hs hreg hx n (exteriorPower.ιMulti R n v) :
         Forms A T n) : ExteriorAlgebra T Ω[T⁄A]) =
@@ -758,8 +730,6 @@ theorem coe_exteriorPowerLogFormsEquiv_ιMulti (hs : ∀ i, D A R (x i) = b i)
       exteriorPower.ιMulti_apply_coe, _root_.ExteriorAlgebra.ιMulti_apply, g,
       LinearMap.comp_apply, LinearMap.restrictScalars_apply, Submodule.subtype_apply,
       LinearEquiv.coe_toLinearMap, Function.comp_apply, exteriorPower.ι_oneEquiv]
-    rw [logFormsBasisOne_congr_decidableEq b x s (coordinateOrder ι).toDecidableEq
-      decEq hs hreg _ hx]
   simpa only [L₁, L₂, g, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     Submodule.subtype_apply, LinearEquiv.coe_toLinearMap, exteriorPower.map_apply_ιMulti,
     exteriorPower.restrictScalars_ιMulti, exteriorPower.ιMulti_apply_coe,
@@ -770,7 +740,7 @@ theorem coe_exteriorPowerLogFormsEquiv_ιMulti (hs : ∀ i, D A R (x i) = b i)
 `ExteriorAlgebra T Ω[T⁄A]`. -/
 theorem coe_exteriorPowerLogFormsEquiv_wedge (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) {p q : ℕ}
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) {p q : ℕ}
     (α : ⋀[R]^p (logForms A R T (∏ i ∈ s, x i) 1))
     (β : ⋀[R]^q (logForms A R T (∏ i ∈ s, x i) 1)) :
     ((exteriorPowerLogFormsEquiv T b x s hs hreg hx (p + q)
@@ -802,14 +772,12 @@ theorem coe_exteriorPowerLogFormsEquiv_wedge (hs : ∀ i, D A R (x i) = b i)
     simp only [map_smul, Submodule.coe_smul_of_tower,
       ← IsScalarTower.algebraMap_smul (R := R) (A := T), h, mul_smul_comm]
 
-end UnorderedEquiv
-
 /-- The exterior-power isomorphism sends the exterior basis of the logarithmic one-forms to
 the logarithmic basis in degree `n`. -/
 @[simp]
 theorem exteriorPowerLogFormsEquiv_ιMulti_family [LinearOrder ι]
     (hs : ∀ i, D A R (x i) = b i) (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y)
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y)
     {n : ℕ} (I : Set.powersetCard ι n) :
     exteriorPowerLogFormsEquiv T b x s hs hreg hx n
         (exteriorPower.ιMulti_family R n (logFormsBasisOne T b x s hs hreg hx) I) =
@@ -822,19 +790,18 @@ theorem exteriorPowerLogFormsEquiv_ιMulti_family [LinearOrder ι]
 
 /-- In degree `0`, every logarithmic form on `T` along a normal crossings divisor `∏ i ∈ s, x i`
 is already regular on `R`. -/
-theorem mem_logForms_zero_iff [DecidableEq ι] (hs : ∀ i, D A R (x i) = b i)
+theorem mem_logForms_zero_iff (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) (η : Forms A T 0) :
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (η : Forms A T 0) :
     η ∈ logForms A R T (∏ i ∈ s, x i) 0 ↔
       η ∈ Set.range (pullback (IsScalarTower.toAlgHom A R T) 0) := by
   refine ⟨fun hη ↦ ?_, fun ⟨ω, hω⟩ ↦ hω ▸ pullback_mem_logForms (∏ i ∈ s, x i) 0 ω⟩
   obtain ⟨ω, hω⟩ := hη.1
   obtain ⟨θ, hθ⟩ := hη.2
   let : LinearOrder ι := coordinateOrder ι
-  have hx' := eraseProduct_cancel x s _ (coordinateOrder ι).toDecidableEq hx
   have hdvd : (∏ i ∈ s, x i) ∣ (b.exteriorPower 0).repr ω default := by
     simpa only [Set.powersetCard.coe_eq_empty, Finset.sdiff_empty] using
-      dvd_repr_of_mem_logForms b x s hs hreg hx' hω hθ default
+      dvd_repr_of_mem_logForms b x s hs hreg hx hω hθ default
   obtain ⟨c, hc⟩ := hdvd
   refine ⟨c • b.exteriorPower 0 default,
     (IsLocalization.Away.algebraMap_isUnit (S := T) (∏ i ∈ s, x i)).smul_left_cancel.mp ?_⟩
@@ -862,10 +829,10 @@ theorem logForms_top_eq_simplePoleForms [Fintype ι] (b : Module.Basis ι R Ω[R
   exact logForms_eq_simplePoleForms_of_subsingleton f (Fintype.card ι)
 
 /-- In normal crossings coordinates, the wedge product of two logarithmic forms is logarithmic. -/
-theorem wedge_mem_logForms [DecidableEq ι] (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R)
+theorem wedge_mem_logForms (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R)
     (s : Finset ι) [IsLocalization.Away (∏ i ∈ s, x i) T] (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) {p q : ℕ}
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) {p q : ℕ}
     {η : Forms A T p} {ξ : Forms A T q}
     (hη : η ∈ logForms A R T (∏ i ∈ s, x i) p) (hξ : ξ ∈ logForms A R T (∏ i ∈ s, x i) q) :
     exteriorPower.wedge T Ω[T⁄A] p q η ξ ∈ logForms A R T (∏ i ∈ s, x i) (p + q) := by
@@ -884,10 +851,10 @@ theorem wedge_mem_logForms [DecidableEq ι] (b : Module.Basis ι R Ω[R⁄A]) (x
 variable (T) in
 /-- **Wedge product of logarithmic differential forms** in normal crossings coordinates, an
 `R`-bilinear map `logForms ... p →ₗ[R] logForms ... q →ₗ[R] logForms ... (p + q)`. -/
-noncomputable def logFormsWedge [DecidableEq ι] (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R)
+noncomputable def logFormsWedge (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R)
     (s : Finset ι) [IsLocalization.Away (∏ i ∈ s, x i) T] (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) (p q : ℕ) :
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (p q : ℕ) :
     logForms A R T (∏ i ∈ s, x i) p →ₗ[R]
       logForms A R T (∏ i ∈ s, x i) q →ₗ[R]
         logForms A R T (∏ i ∈ s, x i) (p + q) :=
@@ -901,10 +868,10 @@ noncomputable def logFormsWedge [DecidableEq ι] (b : Module.Basis ι R Ω[R⁄A
 
 /-- Inside `ExteriorAlgebra T Ω[T⁄A]`, `logFormsWedge` is the exterior algebra product. -/
 @[simp]
-theorem coe_logFormsWedge [DecidableEq ι] (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R)
+theorem coe_logFormsWedge (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R)
     (s : Finset ι) [IsLocalization.Away (∏ i ∈ s, x i) T] (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) (p q : ℕ)
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (p q : ℕ)
     (η : logForms A R T (∏ i ∈ s, x i) p) (ξ : logForms A R T (∏ i ∈ s, x i) q) :
     ((logFormsWedge T b x s hs hreg hx p q η ξ : Forms A T (p + q)) :
         ExteriorAlgebra T Ω[T⁄A]) =
@@ -917,20 +884,20 @@ theorem coe_logFormsWedge [DecidableEq ι] (b : Module.Basis ι R Ω[R⁄A]) (x 
     LinearMap.restrictScalars₁₂_apply_apply, exteriorPower.coe_wedge]
 
 /-- In normal crossings coordinates, `logForms A R T (∏ i ∈ s, x i) n` is a free `R`-module. -/
-theorem free_logForms [DecidableEq ι] (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
+theorem free_logForms (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
     [IsLocalization.Away (∏ i ∈ s, x i) T] (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) (n : ℕ) :
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (n : ℕ) :
     Module.Free R (logForms A R T (∏ i ∈ s, x i) n) :=
   Module.Free.of_basis (logFormsBasisUnordered b x s hs hreg hx n)
 
 /-- In normal crossings coordinates over a finite index type `ι`, the `R`-rank of
 `logForms A R T (∏ i ∈ s, x i) n` is `(Fintype.card ι).choose n`. -/
-theorem finrank_logForms [Fintype ι] [DecidableEq ι] [StrongRankCondition R]
+theorem finrank_logForms [Fintype ι] [StrongRankCondition R]
     (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
     [IsLocalization.Away (∏ i ∈ s, x i) T] (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ y, x i ∣ (∏ j ∈ s.erase i, x j) * y → x i ∣ y) (n : ℕ) :
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (n : ℕ) :
     Module.finrank R (logForms A R T (∏ i ∈ s, x i) n) = (Fintype.card ι).choose n := by
   rw [Module.finrank_eq_card_basis (logFormsBasisUnordered b x s hs hreg hx n),
     ← Nat.card_eq_fintype_card, Set.powersetCard.card, Nat.card_eq_fintype_card]
