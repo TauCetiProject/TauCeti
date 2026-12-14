@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Probability.InfinitelyDivisible.Basic
-import TauCeti.Probability.ConditionalProbability
+import TauCeti.MeasureTheory.Constructions.Pi.Cond
 
 /-!
 # A word of independent letters conditioned on its sum
@@ -24,9 +24,6 @@ given that its sum is `k` is `sumCond μ n k`. This file gives the atoms of `sum
 
 ## Main statements
 
-* `ProbabilityTheory.cond_pi_real_singleton`: the real mass of a point under a finite product
-  measure conditioned on an event `s` is the product of the masses of the coordinates divided by
-  the mass of `s` when the point is in `s`, and `0` otherwise.
 * `TauCeti.Condensation.sumMass_eq_wordLaw_real`: `sumMass μ n k` is the real mass of the words
   of sum `k`.
 * `TauCeti.Condensation.sumCond_singleton`: at a word `w` of sum `k`, the atom of
@@ -41,28 +38,9 @@ given that its sum is `k` is `sumCond μ n k`. This file gives the atoms of `sum
   condensation*, Probability Surveys **9** (2012), pp. 103-252.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory ProbabilityTheory Set
-
-namespace ProbabilityTheory
-
-/-- The real mass of a point `w` under a finite product of σ-finite measures conditioned on an
-event `s` is the product of the real masses of the coordinates of `w` divided by the real mass
-of `s` when `w ∈ s`, and `0` otherwise. The event `s` need not be measurable. -/
-theorem cond_pi_real_singleton {ι : Type*} [Fintype ι] {α : ι → Type*}
-    [∀ i, MeasurableSpace (α i)] [∀ i, MeasurableSingletonClass (α i)]
-    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (s : Set (∀ i, α i)) (w : ∀ i, α i)
-    [Decidable (w ∈ s)] :
-    (Measure.pi μ)[|s].real {w} =
-      if w ∈ s then (∏ i, (μ i).real {w i}) / (Measure.pi μ).real s else 0 := by
-  split_ifs with hw
-  · rw [cond_real_of_subset (measurableSet_singleton w) (singleton_subset_iff.2 hw)]
-    simp only [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
-  · rw [measureReal_def, cond_apply' (measurableSet_singleton w),
-      inter_singleton_eq_empty.2 hw, measure_empty, mul_zero, ENNReal.toReal_zero]
-
-end ProbabilityTheory
 
 namespace TauCeti.Condensation
 
@@ -78,12 +56,20 @@ zero measure when the event has mass `0`. -/
 noncomputable def sumCond (μ : Measure ℕ) (n k : ℕ) : Measure (Fin n → ℕ) :=
   (wordLaw μ n)[|{w : Fin n → ℕ | (∑ i, w i) = k}]
 
+theorem sumMass_def (μ : Measure ℕ) (n k : ℕ) :
+    sumMass μ n k = (TauCeti.iidSumLaw μ n).real {k} :=
+  (rfl)
+
+theorem sumCond_def (μ : Measure ℕ) (n k : ℕ) :
+    sumCond μ n k = (wordLaw μ n)[|{w : Fin n → ℕ | (∑ i, w i) = k}] :=
+  (rfl)
+
 variable {μ : Measure ℕ}
 
 /-- The atom `sumMass μ n k` is the real mass of the words of sum `k`. -/
 theorem sumMass_eq_wordLaw_real (n k : ℕ) :
     sumMass μ n k = (wordLaw μ n).real {w | ∑ i, w i = k} := by
-  rw [sumMass, iidSumLaw_def, map_measureReal_apply .of_discrete (measurableSet_singleton k),
+  rw [sumMass_def, iidSumLaw_def, map_measureReal_apply .of_discrete (measurableSet_singleton k),
     preimage_singleton]
 
 /-- The conditional atom formula: at a word `w` of sum `k`, the atom of `sumCond μ n k` is the
@@ -92,7 +78,7 @@ words. This includes the case `sumMass μ n k = 0`, where both sides are `0`. -/
 theorem sumCond_singleton [SigmaFinite μ] (n k : ℕ) (w : Fin n → ℕ) :
     (sumCond μ n k).real {w} =
       if (∑ i, w i) = k then (∏ i, μ.real {w i}) / sumMass μ n k else 0 := by
-  rw [sumCond, cond_pi_real_singleton, sumMass_eq_wordLaw_real]
+  rw [sumCond_def, cond_pi_real_singleton, sumMass_eq_wordLaw_real]
   simp only [mem_ofPred_eq]
 
 /-- The conditioned law `sumCond μ n k` is a probability measure when `0 < sumMass μ n k`. -/
@@ -103,7 +89,7 @@ theorem isProbabilityMeasure_sumCond {n k : ℕ} (h : 0 < sumMass μ n k) :
 
 /-- The conditioned law `sumCond μ n k` is the zero measure exactly when `sumMass μ n k = 0`. -/
 theorem sumCond_eq_zero_iff {n k : ℕ} : sumCond μ n k = 0 ↔ sumMass μ n k = 0 := by
-  rw [sumCond, cond_eq_zero, sumMass_eq_wordLaw_real, measureReal_def, ENNReal.toReal_eq_zero_iff,
-    or_comm]
+  rw [sumCond_def, cond_eq_zero, sumMass_eq_wordLaw_real, measureReal_def,
+    ENNReal.toReal_eq_zero_iff, or_comm]
 
 end TauCeti.Condensation
