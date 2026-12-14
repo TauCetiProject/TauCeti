@@ -35,6 +35,8 @@ open scoped ENNReal
 
 namespace MeasureTheory.IsStoppingTime
 
+-- The stopping API uses WithTop ℕ. Its WithTop.some agrees with the natural cast into ℕ∞
+-- by ENat.some_eq_natCast, so the same time comparisons apply to stoppedProcess.
 variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   {ℱ : Filtration ℕ m} {τ : Ω → ℕ∞} {A : Set Ω}
 
@@ -71,6 +73,16 @@ private theorem setIntegral_le_of_le_before (hτ : IsStoppingTime ℱ τ) {t : �
     (hA.inter (ℱ.le t _ (hτ.measurableSet_gt t))) ?_
   filter_upwards [hle] with ω hω hmem using hω hmem.2
 
+private theorem setIntegral_stoppedProcess_sub_succ_le (hτ : IsStoppingTime ℱ τ) {t : ℕ}
+    (ht : Integrable (X t) μ) (hs : Integrable (X (t + 1)) μ)
+    (hdrift : ∀ᵐ ω ∂μ, (t : ℕ∞) < τ ω → X t ω - δ ≤ μ[X (t + 1) | ℱ t] ω)
+    (hA : MeasurableSet[ℱ t] A) :
+    ∫ ω in A, (stoppedProcess X τ t - stoppedProcess X τ (t + 1)) ω ∂μ ≤
+      (μ.restrict A).real {ω | (t : ℕ∞) < τ ω} * δ := by
+  rw [hτ.setIntegral_stoppedProcess_sub_succ ht hs hA]
+  refine hτ.setIntegral_le_of_le_before (ℱ.le t _ hA) (ht.sub integrable_condExp).integrableOn ?_
+  filter_upwards [hdrift] with ω hω hlt using sub_le_comm.mp (hω hlt)
+
 /-- **Additive drift upper bound.** If the potential is nonnegative up to and including
 `τ` and has drift at least `δ > 0` before `τ`, the integral of `τ` over any event known
 at time zero is at most the integral of `X 0` over the same event divided by `δ`. -/
@@ -79,7 +91,6 @@ theorem additiveDrift_upper (hτ : IsStoppingTime ℱ τ) (hint : ∀ t, Integra
     (hdrift : ∀ t : ℕ, ∀ᵐ ω ∂μ, (t : ℕ∞) < τ ω → μ[X (t + 1) | ℱ t] ω ≤ X t ω - δ)
     (hA : MeasurableSet[ℱ 0] A) :
     ∫⁻ ω in A, ENat.toENNReal (τ ω) ∂μ ≤ ENNReal.ofReal ((∫ ω in A, X 0 ω ∂μ) / δ) := by
-  have hmeas := ℱ.le 0 _ hA
   have hY := integrable_stoppedProcess hτ hint
   have hpos (n : ℕ) : 0 ≤ ∫ ω in A, stoppedProcess X τ n ω ∂μ := by
     apply integral_nonneg_of_ae
@@ -88,12 +99,17 @@ theorem additiveDrift_upper (hτ : IsStoppingTime ℱ τ) (hint : ∀ t, Integra
   have hstep (t : ℕ) :
       (μ.restrict A).real {ω | (t : ℕ∞) < τ ω} * δ ≤
         (∫ ω in A, stoppedProcess X τ t ω ∂μ) - ∫ ω in A, stoppedProcess X τ (t + 1) ω ∂μ := by
+    -- Negating the potential reverses the drift bound.
+    have hneg : ∀ᵐ ω ∂μ, (t : ℕ∞) < τ ω → (-X) t ω - -δ ≤ μ[(-X) (t + 1) | ℱ t] ω := by
+      filter_upwards [hdrift t, condExp_neg (μ := μ) (X (t + 1)) (ℱ t)] with ω hω heq hlt
+      simp only [Pi.neg_apply, heq]
+      linarith [hω hlt]
     rw [← integral_sub' (hY t).integrableOn (hY (t + 1)).integrableOn,
-      hτ.setIntegral_stoppedProcess_sub_succ (hint t) (hint _) (ℱ.mono (Nat.zero_le t) _ hA),
       ← neg_le_neg_iff, ← integral_neg, ← mul_neg]
-    refine hτ.setIntegral_le_of_le_before hmeas
-      ((hint t).sub integrable_condExp).neg.integrableOn ?_
-    filter_upwards [hdrift t] with ω hω ht using neg_le_neg (le_sub_comm.mp (hω ht))
+    simpa only [stoppedProcess_neg (u := X) (τ := τ), Pi.neg_apply, Pi.sub_apply,
+      neg_sub_neg, neg_sub] using
+      hτ.setIntegral_stoppedProcess_sub_succ_le (X := -X) (hint t).neg (hint _).neg hneg
+        (ℱ.mono (Nat.zero_le t) _ hA)
   rw [lintegral_enat_eq_tsum _ (f := τ) (fun t ↦ ℱ.le t _ (hτ.measurableSet_gt t)),
     ENNReal.tsum_eq_iSup_nat]
   refine iSup_le fun n ↦ ?_
@@ -160,27 +176,24 @@ theorem additiveDrift_lower (hτ : IsStoppingTime ℱ τ) (hint : ∀ t, Integra
   -- On a path stopping at n the decreases telescope, with every later term zero.
   have hpath : ∀ᵐ ω ∂μ.restrict A, Summable (fun t ↦ D t ω) ∧ X 0 ω ≤ ∑' t, D t ω := by
     filter_upwards [hlt, ae_restrict_of_ae hstop] with ω hω hstopω
-    obtain ⟨n, hn⟩ := (WithTop.ne_top_iff_exists (x := τ ω)).mp (ENat.toENNReal_lt_top.mp hω).ne
+    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (ENat.toENNReal_lt_top.mp hω).ne
     have hz : ∀ t ∉ Finset.range n, D t ω = 0 := by
       intro t ht
-      have ht' : τ ω ≤ (t : WithTop ℕ) := hn ▸ WithTop.coe_le_coe.mpr (by simpa using ht)
-      have hs' := ht'.trans (WithTop.coe_le_coe.mpr (Nat.le_succ t))
+      have ht' : τ ω ≤ (t : ℕ∞) := hn ▸ Nat.cast_le.mpr (by simpa using ht)
+      have hs' := ht'.trans (Nat.cast_le.mpr (Nat.le_succ t))
       simp only [D, Pi.sub_apply, stoppedProcess_eq_of_ge (i := t) ht',
         stoppedProcess_eq_of_ge (i := t + 1) hs', sub_self]
     refine ⟨summable_of_ne_finset_zero hz, ?_⟩
     rw [tsum_eq_sum hz]
     simp only [D, Pi.sub_apply, Finset.sum_range_sub' (fun t ↦ stoppedProcess X τ t ω),
-      stoppedProcess_eq_of_le hn.le, ← Nat.bot_eq_zero, stoppedProcess_bot X τ]
+      stoppedProcess_eq_of_le (i := n) hn.le, ← Nat.bot_eq_zero, stoppedProcess_bot X τ]
     exact le_sub_iff_add_le.mpr (add_le_of_nonpos_right (hstopω n hn.symm))
   have hi := TauCeti.integrable_of_hasSum_of_summable_integral_norm hD hnorm
     (hpath.mono fun _ h ↦ h.1.hasSum)
   refine (integral_mono_ae (hint 0).restrict hi (hpath.mono fun _ h ↦ h.2)).trans ?_
   refine hasSum_le ?_ (hasSum_integral_of_summable_integral_norm hD hnorm) (hs.hasSum.mul_right δ)
   intro t
-  unfold D
-  rw [hτ.setIntegral_stoppedProcess_sub_succ (hint t) (hint _) (ℱ.mono (Nat.zero_le t) _ hA)]
-  refine hτ.setIntegral_le_of_le_before (ℱ.le 0 _ hA)
-    ((hint t).sub integrable_condExp).integrableOn ?_
-  filter_upwards [hdrift t] with ω hω ht using sub_le_comm.mp (hω ht)
+  exact hτ.setIntegral_stoppedProcess_sub_succ_le (hint t) (hint _) (hdrift t)
+    (ℱ.mono (Nat.zero_le t) _ hA)
 
 end MeasureTheory.IsStoppingTime
