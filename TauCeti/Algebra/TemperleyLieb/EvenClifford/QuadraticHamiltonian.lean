@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.EvenClifford.Basic
+public import TauCeti.LinearAlgebra.CliffordAlgebra.StandardBivector
 import Mathlib.Basic.Complex.BigOperators
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 
@@ -31,6 +32,9 @@ reduces the spectral theory of `H_A` to the linear algebra of `A`.
 
 ## Main results
 
+* `TauCeti.TemperleyLieb.quadraticHamiltonian_eq_bivectorExterior`: for skew-symmetric `A`,
+  `H_A = i • bivectorExterior (cliffordForm m) ((bivectorEquivSo m ℂ).symm A)`, with `A` read in
+  `LieAlgebra.Orthogonal.so (Fin m) ℂ`.
 * `TauCeti.TemperleyLieb.quadraticHamiltonian_lie_majoranaVector`: for skew-symmetric `A`,
   `[H_A, c(v)] = i c(A v)`.
 * `TauCeti.TemperleyLieb.quadraticHamiltonian_lie`: for skew-symmetric `A` and any real `B`,
@@ -45,10 +49,13 @@ reduces the spectral theory of `H_A` to the linear algebra of `A`.
 ## Implementation notes
 
 Commutators are written out as `x * y - y * x`: the Clifford algebra carries no global Lie ring
-structure. The proofs work with the complex quadratic element `∑ l k, M l k • c_l c_k` of a complex
-matrix `M`, whose commutators with a generator and with another quadratic element are computed
-from the anticommutation relations of the generators; `H_A` is `i / 4` times the one of the
-complexification of `A`.
+structure. For skew-symmetric `A`, `H_A` is `i` times the Clifford bivector of the exterior
+bivector `CliffordAlgebra.bivectorEquivSo` assigns to `A`, so the commutator with a generator is
+`CliffordAlgebra.ι_bivectorEquivSo_mulVec_of_polar`. Since `[H_A, -]` is a derivation, this
+determines the commutator with the complex quadratic element `∑ l k, M l k • c_l c_k` of any
+complex matrix `M`; `H_B` is `i / 4` times the one of the complexification of `B`, which gives
+`[H_A, H_B]` for every real `B`, not only the skew-symmetric `B` covered by the Lie equivalence
+`bivectorEquivSo`.
 
 ## References
 
@@ -70,47 +77,20 @@ private noncomputable def quadraticElement {m : ℕ} (M : Matrix (Fin m) (Fin m)
   ∑ l, ∑ k, M l k • (majorana m l * majorana m k)
 
 /-- The quadratic element is additive in its matrix. -/
-private theorem quadraticElement_sub {m : ℕ} (M N : Matrix (Fin m) (Fin m) ℂ) :
-    quadraticElement (M - N) = quadraticElement M - quadraticElement N := by
-  simp [quadraticElement, sub_smul]
+private theorem quadraticElement_add {m : ℕ} (M N : Matrix (Fin m) (Fin m) ℂ) :
+    quadraticElement (M + N) = quadraticElement M + quadraticElement N := by
+  simp [quadraticElement, add_smul, Finset.sum_add_distrib]
 
 /-- The quadratic element is homogeneous in its matrix. -/
 private theorem quadraticElement_smul {m : ℕ} (z : ℂ) (M : Matrix (Fin m) (Fin m) ℂ) :
     quadraticElement (z • M) = z • quadraticElement M := by
   simp [quadraticElement, Finset.smul_sum, smul_smul]
 
-/-- The quadratic element of `-M` is the negative of that of `M`. -/
-private theorem quadraticElement_neg {m : ℕ} (M : Matrix (Fin m) (Fin m) ℂ) :
-    quadraticElement (-M) = -quadraticElement M := by
-  simp [quadraticElement, neg_smul]
-
-/-- The commutator of a generator `c_j` with `c_l * c_k` is `2 δ_lj c_k - 2 δ_kj c_l`. -/
-private theorem majorana_lie_majorana_mul_majorana {m : ℕ} (j l k : Fin m) :
-    majorana m j * (majorana m l * majorana m k) - majorana m l * majorana m k * majorana m j =
-      (if l = j then (2 : ℂ) else 0) • majorana m k -
-        (if k = j then (2 : ℂ) else 0) • majorana m l := by
-  have h : majorana m j * (majorana m l * majorana m k) -
-      majorana m l * majorana m k * majorana m j =
-      (majorana m l * majorana m j + majorana m j * majorana m l) * majorana m k -
-        majorana m l * (majorana m k * majorana m j + majorana m j * majorana m k) := by
-    noncomm_ring
-  rw [h, majorana_mul_majorana_add_swap, majorana_mul_majorana_add_swap]
-  split_ifs <;> simp [two_smul, mul_two, two_mul]
-
 /-- The commutator `x * y - y * x`, as a linear function of `y`. -/
 private theorem mul_sub_mul_eq_mulLeft_sub_mulRight {m : ℕ}
     (x y : CliffordAlgebra (cliffordForm m)) :
     x * y - y * x = (LinearMap.mulLeft ℂ x - LinearMap.mulRight ℂ x) y :=
   (rfl)
-
-/-- The commutator of a quadratic element with a generator `c_j`. -/
-private theorem quadraticElement_lie_majorana {m : ℕ} (M : Matrix (Fin m) (Fin m) ℂ) (j : Fin m) :
-    quadraticElement M * majorana m j - majorana m j * quadraticElement M =
-      (2 : ℂ) • ∑ l, (M l j - M j l) • majorana m l := by
-  rw [← neg_sub, mul_sub_mul_eq_mulLeft_sub_mulRight, quadraticElement]
-  simp only [map_sum, map_smul, LinearMap.sub_apply, LinearMap.mulRight_apply,
-    LinearMap.mulLeft_apply, majorana_lie_majorana_mul_majorana]
-  simp [smul_sub, Finset.sum_sub_distrib, Finset.smul_sum, smul_smul, sub_smul, mul_comm]
 
 /-- Multiplying generators on the left by a matrix, as a quadratic element. -/
 private theorem sum_smul_sum_smul_majorana_mul {m : ℕ} (S N : Matrix (Fin m) (Fin m) ℂ) :
@@ -147,20 +127,6 @@ private theorem lie_quadraticElement_of_lie_majorana {m : ℕ} {x : CliffordAlge
     ← sum_smul_majorana_mul_sum_smul, ← Finset.sum_add_distrib]
   simp only [map_sum, map_smul, LinearMap.sub_apply, LinearMap.mulRight_apply,
     LinearMap.mulLeft_apply, ← Finset.sum_add_distrib, ← smul_add, hder, h]
-
-/-- The commutator of two quadratic elements: with `S = M - Mᵀ`,
-`[q(M), q(N)] = 2 q(S N - N S)`. -/
-private theorem quadraticElement_lie_quadraticElement {m : ℕ}
-    (M N : Matrix (Fin m) (Fin m) ℂ) :
-    quadraticElement M * quadraticElement N - quadraticElement N * quadraticElement M =
-      quadraticElement ((2 • (M - Mᵀ)) * N - N * (2 • (M - Mᵀ))) := by
-  rw [lie_quadraticElement_of_lie_majorana (S := 2 • (M - Mᵀ)) _ N, quadraticElement_sub]
-  · have hS : (2 • (M - Mᵀ))ᵀ = -(2 • (M - Mᵀ)) := by
-      rw [Matrix.transpose_smul, Matrix.transpose_sub, Matrix.transpose_transpose, ← neg_sub,
-        smul_neg]
-    rw [hS, Matrix.mul_neg, quadraticElement_neg, ← sub_eq_add_neg]
-  · intro l
-    simp [quadraticElement_lie_majorana, Finset.smul_sum, smul_smul]
 
 /-! ### Real combinations of generators -/
 
@@ -307,18 +273,100 @@ theorem cliffordAdjoint_quadraticHamiltonian_of_transpose_eq_neg {m : ℕ}
     cliffordAdjoint m (quadraticHamiltonian A) = quadraticHamiltonian A := by
   rw [cliffordAdjoint_quadraticHamiltonian, hA, neg_neg]
 
+/-! ### The bivector form -/
+
+/-- The inverse of `CliffordAlgebra.bivectorEquivSo` on a skew-symmetric matrix `X` is
+`∑ l k, (X l k / 4) • (e_l ∧ e_k)`. -/
+private theorem bivectorEquivSo_symm_eq_sum {m : ℕ} (X : LieAlgebra.Orthogonal.so (Fin m) ℂ) :
+    let Q := QuadraticMap.weightedSumSquares ℂ (1 : Fin m → ℂ)
+    letI := CliffordAlgebra.bivectorLieRing Q
+    letI := CliffordAlgebra.bivectorLieAlgebra Q
+    (CliffordAlgebra.bivectorEquivSo m ℂ).symm X =
+      ∑ l, ∑ k, ((X : Matrix (Fin m) (Fin m) ℂ) l k / 4) •
+        exteriorPower.ιMulti ℂ 2 ![(Pi.single l 1 : Fin m → ℂ), Pi.single k 1] := by
+  intro Q
+  let _ := CliffordAlgebra.bivectorLieRing Q
+  let _ := CliffordAlgebra.bivectorLieAlgebra Q
+  have hX : (X : Matrix (Fin m) (Fin m) ℂ)ᵀ = -X :=
+    (LieAlgebra.Orthogonal.mem_so _ _ _).1 X.property
+  rw [LieEquiv.symm_apply_eq]
+  ext i j
+  have hji : (X : Matrix (Fin m) (Fin m) ℂ) j i = -(X : Matrix (Fin m) (Fin m) ℂ) i j := by
+    simpa using congrFun (congrFun hX i) j
+  simp only [map_sum, map_smul, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul,
+    Matrix.sum_apply, Matrix.smul_apply]
+  simp [Pi.single_apply, mul_sub, Finset.sum_sub_distrib, hji]
+  ring
+
+/-- **The quadratic Hamiltonian as a Clifford bivector**: if the skew-symmetric complex matrix
+`X` is the complexification of `A`, then `H_A` is `i` times the Clifford bivector of the exterior
+bivector that `CliffordAlgebra.bivectorEquivSo` assigns to `X`. -/
+theorem quadraticHamiltonian_eq_bivectorExterior {m : ℕ} {A : Matrix (Fin m) (Fin m) ℝ}
+    (X : LieAlgebra.Orthogonal.so (Fin m) ℂ) (hX : (X : Matrix (Fin m) (Fin m) ℂ) = A.map (↑)) :
+    let Q := QuadraticMap.weightedSumSquares ℂ (1 : Fin m → ℂ)
+    letI := CliffordAlgebra.bivectorLieRing Q
+    letI := CliffordAlgebra.bivectorLieAlgebra Q
+    quadraticHamiltonian A = Complex.I •
+      CliffordAlgebra.bivectorExterior (cliffordForm m)
+        ((CliffordAlgebra.bivectorEquivSo m ℂ).symm X) := by
+  intro Q
+  let _ := CliffordAlgebra.bivectorLieRing Q
+  let _ := CliffordAlgebra.bivectorLieAlgebra Q
+  have hskew (l k : Fin m) : (A k l : ℂ) = -A l k := by
+    have hXT := (LieAlgebra.Orthogonal.mem_so _ _ _).1 X.property
+    simpa [hX] using congrFun (congrFun hXT l) k
+  rw [bivectorEquivSo_symm_eq_sum, hX, quadraticHamiltonian_def]
+  simp only [map_sum, map_smul, CliffordAlgebra.bivectorExterior_apply_ιMulti,
+    CliffordAlgebra.bivector_def, ← majorana_def, Matrix.map_apply, smul_sub,
+    Finset.sum_sub_distrib]
+  have hswap : ∑ l, ∑ k, ((A l k : ℂ) / 4) • ⅟(2 : ℂ) • (majorana m k * majorana m l) =
+      -∑ l, ∑ k, ((A l k : ℂ) / 4) • ⅟(2 : ℂ) • (majorana m l * majorana m k) := by
+    rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    rw [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [hskew, neg_div, neg_smul]
+  rw [hswap, smul_neg, sub_neg_eq_add, ← two_smul ℂ]
+  simp only [Finset.smul_sum, smul_smul, invOf_eq_inv]
+  refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+  congr 1
+  ring
+
+/-- For skew-symmetric `A`, the commutator of `H_A` with the Clifford generator of a complex
+vector `y` is `i` times the generator of `A y`. -/
+private theorem quadraticHamiltonian_lie_ι {m : ℕ} {A : Matrix (Fin m) (Fin m) ℝ}
+    (hA : Aᵀ = -A) (y : Fin m → ℂ) :
+    quadraticHamiltonian A * CliffordAlgebra.ι (cliffordForm m) y -
+        CliffordAlgebra.ι (cliffordForm m) y * quadraticHamiltonian A =
+      Complex.I • CliffordAlgebra.ι (cliffordForm m) (A.map (↑) *ᵥ y) := by
+  let Q := QuadraticMap.weightedSumSquares ℂ (1 : Fin m → ℂ)
+  let _ := CliffordAlgebra.bivectorLieRing Q
+  let _ := CliffordAlgebra.bivectorLieAlgebra Q
+  let X : LieAlgebra.Orthogonal.so (Fin m) ℂ :=
+    ⟨A.map (↑), (LieAlgebra.Orthogonal.mem_so _ _ _).2 (by
+      rw [← Matrix.transpose_map, hA, Matrix.map_neg _ Complex.ofReal_neg])⟩
+  have hpolar (a b : Fin m → ℂ) :
+      QuadraticMap.polar (cliffordForm m) a b = 2 * ∑ i, a i * b i := by
+    rw [QuadraticMap.polar, cliffordForm_apply, cliffordForm_apply, cliffordForm_apply,
+      Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    simp only [Pi.add_apply]
+    ring
+  have h := CliffordAlgebra.ι_bivectorEquivSo_mulVec_of_polar m ℂ (cliffordForm m) hpolar
+    ((CliffordAlgebra.bivectorEquivSo m ℂ).symm X) y
+  rw [LieEquiv.apply_symm_apply,
+    CliffordAlgebra.coe_bivectorExteriorEquivQuadraticLieSubalgebra_apply, Ring.lie_def] at h
+  rw [quadraticHamiltonian_eq_bivectorExterior X rfl, smul_mul_assoc, mul_smul_comm, ← smul_sub,
+    h]
+
 /-- For skew-symmetric `A`, the commutator of `H_A` with a generator `c_l` is `i c(A e_l)`. -/
 private theorem quadraticHamiltonian_lie_majorana {m : ℕ} {A : Matrix (Fin m) (Fin m) ℝ}
     (hA : Aᵀ = -A) (l : Fin m) :
     quadraticHamiltonian A * majorana m l - majorana m l * quadraticHamiltonian A =
       Complex.I • ∑ a, (A a l : ℂ) • majorana m a := by
-  have hskew (a : Fin m) : A l a = -A a l := by
-    simpa using congrFun (congrFun hA a) l
-  rw [quadraticHamiltonian_eq_quadraticElement, smul_mul_assoc, mul_smul_comm, ← smul_sub,
-    quadraticElement_lie_majorana]
-  simp only [Finset.smul_sum, smul_smul, Matrix.map_apply, hskew, Complex.ofReal_neg]
-  refine Finset.sum_congr rfl fun a _ ↦ congrArg (· • majorana m a) ?_
-  ring
+  rw [majorana_def, quadraticHamiltonian_lie_ι hA, Matrix.mulVec_single_one,
+    ι_cliffordForm_eq_sum_majorana]
+  simp
 
 /-- **The commutator of a quadratic Hamiltonian with a generator**: for skew-symmetric `A`,
 `[H_A, c(v)] = i c(A v)`. -/
@@ -326,17 +374,10 @@ theorem quadraticHamiltonian_lie_majoranaVector {m : ℕ} {A : Matrix (Fin m) (F
     (hA : Aᵀ = -A) (v : Fin m → ℝ) :
     quadraticHamiltonian A * majoranaVector v - majoranaVector v * quadraticHamiltonian A =
       Complex.I • majoranaVector (A *ᵥ v) := by
-  rw [mul_sub_mul_eq_mulLeft_sub_mulRight, majoranaVector_def]
-  simp only [map_sum, map_smul, LinearMap.sub_apply, LinearMap.mulRight_apply,
-    LinearMap.mulLeft_apply, quadraticHamiltonian_lie_majorana hA, majoranaVector_def,
-    Finset.smul_sum, smul_smul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  simp only [Matrix.mulVec, dotProduct, Complex.ofReal_sum, Complex.ofReal_mul, Finset.mul_sum,
-    Finset.sum_smul]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  congr 1
-  ring
+  rw [majoranaVector_eq_ι, majoranaVector_eq_ι, quadraticHamiltonian_lie_ι hA]
+  congr 2
+  funext l
+  exact (RingHom.map_mulVec Complex.ofRealHom A v l).symm
 
 /-- **The commutator of two quadratic Hamiltonians**: for skew-symmetric `A` and any real `B`,
 `[H_A, H_B] = i H_{AB - BA}`. -/
@@ -345,20 +386,20 @@ theorem quadraticHamiltonian_lie {m : ℕ} {A : Matrix (Fin m) (Fin m) ℝ} (hA 
     quadraticHamiltonian A * quadraticHamiltonian B -
         quadraticHamiltonian B * quadraticHamiltonian A =
       Complex.I • quadraticHamiltonian (A * B - B * A) := by
-  have hmap : 2 • (A.map ((↑) : ℝ → ℂ) - (A.map (↑))ᵀ) = (4 : ℂ) • A.map (↑) := by
+  have hS (l : Fin m) :
+      quadraticHamiltonian A * majorana m l - majorana m l * quadraticHamiltonian A =
+        ∑ a, (Complex.I • A.map ((↑) : ℝ → ℂ)) a l • majorana m a := by
+    simp only [quadraticHamiltonian_lie_majorana hA, Finset.smul_sum, smul_smul, Matrix.smul_apply,
+      Matrix.map_apply, smul_eq_mul]
+  have hM : Complex.I • A.map ((↑) : ℝ → ℂ) * B.map (↑) +
+      B.map (↑) * (Complex.I • A.map ((↑) : ℝ → ℂ))ᵀ =
+        Complex.I • (A * B - B * A).map (↑) := by
+    rw [Matrix.transpose_smul, ← Matrix.transpose_map, hA, Matrix.map_neg _ Complex.ofReal_neg]
     ext a b
-    have := congrFun (congrFun hA b) a
-    simp only [Matrix.transpose_apply, Matrix.neg_apply] at this
-    simp [this]
-    ring
-  simp only [quadraticHamiltonian_eq_quadraticElement, smul_mul_smul_comm, ← smul_sub,
-    quadraticElement_lie_quadraticElement, hmap, Matrix.smul_mul, Matrix.mul_smul, ← smul_sub,
-    quadraticElement_smul, smul_smul]
-  congr 1
-  · ring
-  · congr 1
-    ext a b
-    simp [Matrix.mul_apply]
+    simp [Matrix.mul_apply, Finset.mul_sum, sub_eq_add_neg, mul_add]
+  rw [quadraticHamiltonian_eq_quadraticElement B, mul_smul_comm, smul_mul_assoc, ← smul_sub,
+    lie_quadraticElement_of_lie_majorana hS, ← quadraticElement_add, hM, quadraticElement_smul,
+    quadraticHamiltonian_eq_quadraticElement, smul_comm]
 
 /-- `A ↦ H_A` is injective on skew-symmetric matrices. -/
 theorem quadraticHamiltonian_injOn {m : ℕ} :
