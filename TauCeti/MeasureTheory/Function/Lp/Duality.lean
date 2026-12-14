@@ -140,10 +140,12 @@ is `∞` outside the almost everywhere strongly measurable functions.
   `h ∈ L^q`.
 * `MeasureTheory.MemLp.eLpNorm_le_of_forall_enorm_integral_apply_le_of_ne_top`,
   `MeasureTheory.AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_apply_le`,
-  `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le`: the duality
+  `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le`,
+  `MeasureTheory.AEFinStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le`: the duality
   bound for functions with values in a normed space `X`, against simple test functions with values
-  in a norming subspace of `X⋆`, for `h ∈ L^q` with `q < ∞` on any measure space, and on a
-  σ-finite measure space for `q = ∞` and for every `1 ≤ q ≤ ∞` without assuming `h ∈ L^q`.
+  in a norming subspace of `X⋆`, for `h ∈ L^q` with `q < ∞` on any measure space, on a σ-finite
+  measure space for `q = ∞` and for every `1 ≤ q ≤ ∞` without assuming `h ∈ L^q`, and for every
+  `1 ≤ q ≤ ∞` on any measure space when `h` is almost everywhere finitely strongly measurable.
 * `MeasureTheory.MemLp.exists_simpleFunc_lt_enorm_integral_apply_of_lt_eLpNorm`: on any measure
   space, the `Y`-valued integrable simple functions of essential norm at most one norm
   `L¹(μ; X)`.
