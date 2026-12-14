@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Algebra.Order.BigOperators.Indicator
 
 /-!
 # Bochner integrals of finite sums
@@ -17,7 +18,9 @@ Opposite integrals of integrable functions remain opposite after taking finite s
 integral of a real linear combination `∑ wᵢ Yᵢ` is the dot product of `w` with the vector of
 integrals, as is the mean of the affine error `ψ − c − ∑ wᵢ Yᵢ` under a probability measure.
 The step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ` integrates to
-`c μ(univ) + ∑ aⱼ μ(Sⱼ)` under a finite measure.
+`c μ(univ) + ∑ aⱼ μ(Sⱼ)` under a finite measure; in particular, under a probability measure the
+lower layer-cake step function `a + ∑_{j < k} h μ(a + (j + 1) h ≤ g)` of an integrable `g ≥ a` is
+at most `∫ g dμ`.
 -/
 
 public section
@@ -71,5 +74,22 @@ theorem integral_const_add_sum_mul_indicator {Ω ι : Type*} [MeasurableSpace Ω
   congr 1
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   rw [integral_const_mul, integral_indicator_one (hS j hj)]
+
+/-- Under a probability measure, the lower layer-cake step function of a measurable integrable
+`g ≥ a` at the levels `a + (j + 1) h` integrates to at most `∫ g dμ`:
+`a + ∑_{j < k} h μ(a + (j + 1) h ≤ g) ≤ ∫ g dμ`. -/
+theorem add_sum_mul_measureReal_le_integral {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsProbabilityMeasure μ] {g : Ω → ℝ} (hgm : Measurable g) (hgi : Integrable g μ) {a h : ℝ}
+    (ha : ∀ᵐ ω ∂μ, a ≤ g ω) (hh : 0 < h) (k : ℕ) :
+    a + ∑ j ∈ Finset.range k, h * μ.real (g ⁻¹' Set.Ici (a + (j + 1) * h)) ≤ ∫ ω, g ω ∂μ := by
+  have hS (j : ℕ) : MeasurableSet (g ⁻¹' Set.Ici (a + (j + 1) * h)) := hgm measurableSet_Ici
+  have := integral_const_add_sum_mul_indicator μ a (Finset.range k) (fun _ ↦ h)
+    fun j _ ↦ hS j
+  rw [probReal_univ, mul_one] at this
+  rw [← this]
+  refine integral_mono_ae ((integrable_const _).add (integrable_finsetSum _ fun j _ ↦
+    ((integrable_const (1 : ℝ)).indicator (hS j)).const_mul h)) hgi (ha.mono fun ω hω ↦ ?_)
+  have := TauCeti.add_sum_mul_indicator_preimage_Ici_le g ω hh k a
+  rwa [max_eq_left hω] at this
 
 end MeasureTheory

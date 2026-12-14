@@ -733,6 +733,20 @@ theorem outerIntegral_le_of_le_add_sum_indicator {ι : Type*} {μ : Measure α} 
         rw [integral_const_add_sum_mul_indicator μ c s a hS]
         simp only [measureReal_def, measure_toMeasurable]
 
+/-- Under a finite measure, the constant `‖f‖` is a measurable integrable upper envelope of
+`f ∘ Z` for a bounded continuous `f` and an arbitrary (not necessarily measurable) map `Z`. -/
+theorem _root_.BoundedContinuousFunction.exists_comp_le {E : Type*} [TopologicalSpace E]
+    (f : E →ᵇ ℝ) (μ : Measure α) [IsFiniteMeasure μ] (Z : α → E) :
+    ∃ u, Measurable u ∧ Integrable u μ ∧ (fun ω ↦ f (Z ω)) ≤ u :=
+  ⟨fun _ ↦ ‖f‖, measurable_const, integrable_const _, fun _ ↦ f.apply_le_norm _⟩
+
+/-- Under a finite measure, the constant `-‖f‖` is a measurable integrable lower envelope of
+`f ∘ Z` for a bounded continuous `f` and an arbitrary (not necessarily measurable) map `Z`. -/
+theorem _root_.BoundedContinuousFunction.exists_le_comp {E : Type*} [TopologicalSpace E]
+    (f : E →ᵇ ℝ) (μ : Measure α) [IsFiniteMeasure μ] (Z : α → E) :
+    ∃ l, Measurable l ∧ Integrable l μ ∧ l ≤ (fun ω ↦ f (Z ω)) :=
+  ⟨fun _ ↦ -‖f‖, measurable_const, integrable_const _, fun _ ↦ f.neg_norm_le_apply _⟩
+
 /-- **Lipschitz coupling estimate for outer integrals.** For a bounded `K`-Lipschitz `f` and
 arbitrary (not necessarily measurable) maps `X Y` under a probability measure, the outer integrals
 of `f ∘ Y` and `f ∘ X` differ by at most `K η + 2 ‖f‖ μ(η ≤ dist Y X)` for every `η ≥ 0`, where
@@ -742,11 +756,8 @@ theorem abs_outerIntegral_sub_outerIntegral_le_of_lipschitzWith {E : Type*} [Pse
     (X Y : α → E) {η : ℝ} (hη : 0 ≤ η) :
     |outerIntegral μ (fun ω ↦ f (Y ω)) - outerIntegral μ (fun ω ↦ f (X ω))| ≤
       K * η + 2 * ‖f‖ * μ.real {ω | η ≤ dist (Y ω) (X ω)} := by
-  have hu (Z : α → E) : ∃ u, Measurable u ∧ Integrable u μ ∧ (fun ω ↦ f (Z ω)) ≤ u :=
-    ⟨fun _ ↦ ‖f‖, measurable_const, integrable_const _, fun ω ↦ f.apply_le_norm _⟩
-  have hl (Z : α → E) : ∃ u, Measurable u ∧ Integrable u μ ∧ u ≤ (fun ω ↦ f (Z ω)) :=
-    ⟨fun _ ↦ -‖f‖, measurable_const, integrable_const _, fun ω ↦ f.neg_norm_le_apply _⟩
-  refine (abs_outerIntegral_sub_le (hu Y) (hl Y) (hu X) (hl X)).trans ?_
+  refine (abs_outerIntegral_sub_le (f.exists_comp_le μ Y) (f.exists_le_comp μ Y)
+    (f.exists_comp_le μ X) (f.exists_le_comp μ X)).trans ?_
   -- Off the set where `Y` and `X` are `η`-apart the integrand is at most `K η`, and on it at most
   -- the oscillation `2 ‖f‖` of `f`.
   have := outerIntegral_le_of_le_add_sum_indicator (μ := μ)

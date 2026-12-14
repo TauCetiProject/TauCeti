@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Tight
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.Basic
 
+import TauCeti.Algebra.Order.BigOperators.Indicator
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 
 /-!
@@ -241,70 +242,6 @@ theorem TendstoInOuterDistribution.limsup_measure_preimage_le [HasOuterApproxClo
     (HasOuterApproxClosed.tendsto_lintegral_apprSeq hF L)
     fun n ↦ h ((hF.apprSeq n).comp _ NNReal.isometry_coe.lipschitzWith)
 
-private theorem sum_range_succ_mul_indicator_preimage_Ici {β : Type*} (g : β → ℝ) (x : β) (h a : ℝ)
-    (k : ℕ) :
-    ∑ j ∈ Finset.range (k + 1), h * (g ⁻¹' Ici (a + (j + 1) * h)).indicator 1 x =
-      ∑ j ∈ Finset.range k, h * (g ⁻¹' Ici (a + h + (j + 1) * h)).indicator 1 x +
-        h * (g ⁻¹' Ici (a + h)).indicator 1 x := by
-  rw [Finset.sum_range_succ']
-  congr 1
-  · refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [show a + (((j + 1 : ℕ) : ℝ) + 1) * h = a + h + (j + 1) * h by push_cast; ring]
-  · simp
-
-/-- Upper layer-cake bound: below `a + (k + 1) h`, a value `g x` lies strictly below the step
-function `a + h + ∑_{j < k} h 1{a + (j + 1) h ≤ g x}`. -/
-private theorem lt_add_sum_mul_indicator_preimage_Ici {β : Type*} (g : β → ℝ) (x : β) {h : ℝ}
-    (hh : 0 < h) : ∀ (k : ℕ) (a : ℝ), g x < a + (k + 1) * h →
-      g x < a + h + ∑ j ∈ Finset.range k, h * (g ⁻¹' Ici (a + (j + 1) * h)).indicator 1 x
-  | 0, a, hv => by simpa using hv
-  | k + 1, a, hv => by
-    rw [sum_range_succ_mul_indicator_preimage_Ici]
-    by_cases hav : a + h ≤ g x
-    · have := lt_add_sum_mul_indicator_preimage_Ici g x hh k (a + h)
-        (by push_cast at hv; linarith)
-      rw [indicator_of_mem (mem_preimage.2 (mem_Ici.2 hav)), Pi.one_apply, mul_one]
-      linarith
-    · have : 0 ≤ ∑ j ∈ Finset.range k, h * (g ⁻¹' Ici (a + h + (j + 1) * h)).indicator 1 x :=
-        Finset.sum_nonneg fun j _ ↦ mul_nonneg hh.le (indicator_nonneg (fun _ _ ↦ zero_le_one) _)
-      rw [indicator_of_notMem (fun hv' ↦ hav (mem_Ici.1 (mem_preimage.1 hv'))), mul_zero]
-      linarith
-
-/-- Lower layer-cake bound: the step function `a + ∑_{j < k} h 1{a + (j + 1) h ≤ g x}` is at most
-`max (g x) a`. -/
-private theorem add_sum_mul_indicator_preimage_Ici_le {β : Type*} (g : β → ℝ) (x : β) {h : ℝ}
-    (hh : 0 < h) : ∀ (k : ℕ) (a : ℝ),
-      a + ∑ j ∈ Finset.range k, h * (g ⁻¹' Ici (a + (j + 1) * h)).indicator 1 x ≤ max (g x) a
-  | 0, a => by simp
-  | k + 1, a => by
-    have := add_sum_mul_indicator_preimage_Ici_le g x hh k (a + h)
-    rw [sum_range_succ_mul_indicator_preimage_Ici]
-    by_cases hav : a + h ≤ g x
-    · rw [indicator_of_mem (mem_preimage.2 (mem_Ici.2 hav)), Pi.one_apply, mul_one]
-      rw [max_eq_left hav] at this
-      rw [max_eq_left (by linarith)]
-      linarith
-    · rw [indicator_of_notMem (fun hv' ↦ hav (mem_Ici.1 (mem_preimage.1 hv'))), mul_zero]
-      rw [max_eq_right (by linarith)] at this
-      linarith [le_max_right (g x) a]
-
-/-- The lower step function of a bounded continuous `f` below its superlevel sets at the levels
-`-‖f‖ + (j + 1) h` integrates to at most `∫ f dL`. -/
-private theorem add_sum_mul_measureReal_le_integral [OpensMeasurableSpace E] (L : Measure E)
-    [IsProbabilityMeasure L] (f : E →ᵇ ℝ) {h : ℝ} (hh : 0 < h) (k : ℕ) :
-    -‖f‖ + ∑ j ∈ Finset.range k, h * L.real (f ⁻¹' Ici (-‖f‖ + (j + 1) * h)) ≤
-      ∫ x, f x ∂L := by
-  have hF (j : ℕ) : MeasurableSet (f ⁻¹' Ici (-‖f‖ + (j + 1) * h)) :=
-    (isClosed_Ici.preimage f.continuous).measurableSet
-  have := integral_const_add_sum_mul_indicator L (-‖f‖) (Finset.range k) (fun _ ↦ h)
-    (fun j _ ↦ hF j)
-  rw [probReal_univ, mul_one] at this
-  rw [← this]
-  refine integral_mono ((integrable_const _).add (integrable_finsetSum (Finset.range k) fun j _ ↦
-    ((integrable_const (1 : ℝ)).indicator (hF j)).const_mul h)) (f.integrable L) fun x ↦ ?_
-  have := add_sum_mul_indicator_preimage_Ici_le f x hh k (-‖f‖)
-  rwa [max_eq_left (f.neg_norm_le_apply x)] at this
-
 /-- The upper half of the converse portmanteau theorem: if the outer probabilities of closed sets
 satisfy `limsup μ i (X i ⁻¹' F) ≤ L F`, then for every bounded continuous `f` the outer integrals of
 `f ∘ X i` are eventually below `∫ f dL + ε`. -/
@@ -331,7 +268,8 @@ private theorem eventually_outerIntegral_lt_of_forall_limsup_le [OpensMeasurable
   have hev : ∀ᶠ i in l, ∀ j ∈ Finset.range k, μ i (X i ⁻¹' F j) < L (F j) + ENNReal.ofReal δ :=
     (Filter.eventually_all_finset _).2 fun j _ ↦ eventually_lt_of_limsup_lt
       ((hX _ (hF j)).trans_lt (ENNReal.lt_add_right (measure_ne_top L _) (by simp [hδ])))
-  have hlow := add_sum_mul_measureReal_le_integral L f hh k
+  have hlow := add_sum_mul_measureReal_le_integral L f.continuous.measurable (f.integrable L)
+    (ae_of_all _ f.neg_norm_le_apply) hh k
   filter_upwards [hev] with i hi
   have hreal (j : ℕ) (hj : j ∈ Finset.range k) :
       (μ i).real (X i ⁻¹' F j) ≤ L.real (F j) + δ := by
@@ -342,7 +280,7 @@ private theorem eventually_outerIntegral_lt_of_forall_limsup_le [OpensMeasurable
   have hup : outerIntegral (μ i) (fun ω ↦ f (X i ω)) ≤
       -‖f‖ + h + ∑ j ∈ Finset.range k, h * (μ i).real (X i ⁻¹' F j) := by
     have := outerIntegral_le_of_le_add_sum_indicator (μ := μ i) (f := fun ω ↦ f (X i ω))
-      ⟨fun _ ↦ -‖f‖, integrable_const _, ae_of_all _ fun ω ↦ f.neg_norm_le_apply _⟩
+      ((f.exists_le_comp (μ i) (X i)).imp fun _ hu ↦ ⟨hu.2.1, ae_of_all _ hu.2.2⟩)
       (-‖f‖ + h) (Finset.range k) (fun _ _ ↦ hh.le) (fun j ↦ X i ⁻¹' F j) fun ω ↦ by
         simp only [hF_def, preimage_preimage]
         exact (lt_add_sum_mul_indicator_preimage_Ici (fun ω ↦ f (X i ω)) ω hh k (-‖f‖)
@@ -377,9 +315,8 @@ theorem tendstoInOuterDistribution_of_forall_limsup_le [OpensMeasurableSpace E]
       rw [innerIntegral_def, Pi.neg_def]
       simp only [FunLike.coe_neg, Pi.neg_apply, integral_neg] at hi
       linarith
-    exact hinner.trans_le (innerIntegral_le_outerIntegral
-      ⟨fun _ ↦ ‖f‖, measurable_const, integrable_const _, fun ω ↦ f.apply_le_norm _⟩
-      ⟨fun _ ↦ -‖f‖, measurable_const, integrable_const _, fun ω ↦ f.neg_norm_le_apply _⟩)
+    exact hinner.trans_le (innerIntegral_le_outerIntegral (f.exists_comp_le (μ i) (X i))
+      (f.exists_le_comp (μ i) (X i)))
   · simpa using eventually_outerIntegral_lt_of_forall_limsup_le hX f (sub_pos.2 hb)
 
 /-- **Portmanteau theorem, closed sets**: weak convergence in the sense of Hoffmann-Jørgensen is
