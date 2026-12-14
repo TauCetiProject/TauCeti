@@ -44,6 +44,12 @@ of the product differ.
   parameter changes, which are commuting involutions.
 * `TauCeti.heunFHomotopicComp_comp` composes the eight composites by componentwise exclusive or,
   and `TauCeti.heunFHomotopicComp_injective` shows that they are pairwise distinct.
+* `TauCeti.isHeunSolutionOn_fHomotopicComp_iff`: the eight composite transformations, multiplying
+  by the powers `z ^ (1 - γ)`, `(z - 1) ^ (1 - δ)`, `(z - a) ^ (1 - ε)` selected by
+  `b : Bool × Bool × Bool`, with the parameter changes `TauCeti.heunFHomotopicComp a b`.
+* `TauCeti.heunFHomotopicComp_snd_fst`, `TauCeti.heunFHomotopicComp_snd_snd_fst`: the composite
+  selected by `b` adds to `α` and to `β` the sum of the exponents `1 - γ`, `1 - δ`, `1 - ε` that
+  `b` selects.
 
 ## References
 
@@ -400,5 +406,104 @@ theorem heunFHomotopicComp_injective (a : ℂ) : Function.Injective (heunFHomoto
   have h' := congrFun h (0, -1, 0, 0, 0)
   cases b₀ <;> cases b₁ <;> cases b₂ <;> cases c₀ <;> cases c₁ <;> cases c₂ <;>
     first | rfl | norm_num [heunFHomotopicComp_def, heunEps] at h'
+
+/-! ### The composite transformations -/
+
+/-- A set on which `z`, `z - 1` and `z - a` lie in the slit plane avoids `0`, `1` and `a`. -/
+theorem notMem_of_forall_mem_slitPlane
+    (hU' : ∀ z ∈ U, z ∈ slitPlane ∧ z - 1 ∈ slitPlane ∧ z - a ∈ slitPlane) :
+    0 ∉ U ∧ 1 ∉ U ∧ a ∉ U :=
+  ⟨fun h ↦ slitPlane_ne_zero (hU' 0 h).1 rfl, fun h ↦ slitPlane_ne_zero (hU' 1 h).2.1 (sub_self 1),
+    fun h ↦ slitPlane_ne_zero (hU' a h).2.2 (sub_self a)⟩
+
+/-- The F-homotopic transformation at `0`, applied if `b`. -/
+private theorem isHeunSolutionOn_ite_cpow_mul_iff_zero (b : Bool) (hU : IsOpen U)
+    (hU' : ∀ z ∈ U, z ∈ slitPlane ∧ z - 1 ∈ slitPlane ∧ z - a ∈ slitPlane) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ (if b then z ^ (1 - γ) else 1) * w z) U ↔
+      IsHeunSolutionOn a ((if b then heunFHomotopicZero a else id) (q, α, β, γ, δ)).1
+        ((if b then heunFHomotopicZero a else id) (q, α, β, γ, δ)).2.1
+        ((if b then heunFHomotopicZero a else id) (q, α, β, γ, δ)).2.2.1
+        ((if b then heunFHomotopicZero a else id) (q, α, β, γ, δ)).2.2.2.1
+        ((if b then heunFHomotopicZero a else id) (q, α, β, γ, δ)).2.2.2.2 w U := by
+  cases b
+  · simp
+  · exact heun_fHomotopic_zero hU (notMem_of_forall_mem_slitPlane hU').2.1
+      (notMem_of_forall_mem_slitPlane hU').2.2 fun z hz ↦ (hU' z hz).1
+
+/-- The F-homotopic transformation at `1`, applied if `b`. -/
+private theorem isHeunSolutionOn_ite_cpow_mul_iff_one (b : Bool) (hU : IsOpen U)
+    (hU' : ∀ z ∈ U, z ∈ slitPlane ∧ z - 1 ∈ slitPlane ∧ z - a ∈ slitPlane) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ (if b then (z - 1) ^ (1 - δ) else 1) * w z) U ↔
+      IsHeunSolutionOn a ((if b then heunFHomotopicOne a else id) (q, α, β, γ, δ)).1
+        ((if b then heunFHomotopicOne a else id) (q, α, β, γ, δ)).2.1
+        ((if b then heunFHomotopicOne a else id) (q, α, β, γ, δ)).2.2.1
+        ((if b then heunFHomotopicOne a else id) (q, α, β, γ, δ)).2.2.2.1
+        ((if b then heunFHomotopicOne a else id) (q, α, β, γ, δ)).2.2.2.2 w U := by
+  cases b
+  · simp
+  · exact heun_fHomotopic_one hU (notMem_of_forall_mem_slitPlane hU').2.2
+      fun z hz ↦ (hU' z hz).2.1
+
+/-- The F-homotopic transformation at `a`, applied if `b`. -/
+private theorem isHeunSolutionOn_ite_cpow_mul_iff_a (b : Bool) (hU : IsOpen U)
+    (hU' : ∀ z ∈ U, z ∈ slitPlane ∧ z - 1 ∈ slitPlane ∧ z - a ∈ slitPlane) :
+    IsHeunSolutionOn a q α β γ δ
+        (fun z ↦ (if b then (z - a) ^ (1 - heunEps α β γ δ) else 1) * w z) U ↔
+      IsHeunSolutionOn a ((if b then heunFHomotopicA else id) (q, α, β, γ, δ)).1
+        ((if b then heunFHomotopicA else id) (q, α, β, γ, δ)).2.1
+        ((if b then heunFHomotopicA else id) (q, α, β, γ, δ)).2.2.1
+        ((if b then heunFHomotopicA else id) (q, α, β, γ, δ)).2.2.2.1
+        ((if b then heunFHomotopicA else id) (q, α, β, γ, δ)).2.2.2.2 w U := by
+  cases b
+  · simp
+  · exact heun_fHomotopic_a hU (notMem_of_forall_mem_slitPlane hU').1
+      (notMem_of_forall_mem_slitPlane hU').2.1 fun z hz ↦ (hU' z hz).2.2
+
+/-- **The composite F-homotopic transformations** (Ronveaux Part A, (2.2.4)–(2.2.5)): on an open
+set `U` on which `z`, `z - 1` and `z - a` lie in the slit plane, the product of `w` with the powers
+`z ^ (1 - γ)` (if `b₀`), `(z - 1) ^ (1 - δ)` (if `b₁`) and `(z - a) ^ (1 - ε)` (if `b_a`) solves
+Heun's equation with `(a, q; α, β, γ, δ)` if and only if `w` solves it with the parameters
+`TauCeti.heunFHomotopicComp a (b₀, b₁, b_a) (q, α, β, γ, δ)`. These are the eight
+transformations of Ronveaux's table, from the identity (`b = (false, false, false)`) to the product
+of all three powers. -/
+theorem isHeunSolutionOn_fHomotopicComp_iff (b : Bool × Bool × Bool) (hU : IsOpen U)
+    (hU' : ∀ z ∈ U, z ∈ slitPlane ∧ z - 1 ∈ slitPlane ∧ z - a ∈ slitPlane) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ (if b.1 then z ^ (1 - γ) else 1)
+        * (if b.2.1 then (z - 1) ^ (1 - δ) else 1)
+        * (if b.2.2 then (z - a) ^ (1 - heunEps α β γ δ) else 1) * w z) U ↔
+      IsHeunSolutionOn a (heunFHomotopicComp a b (q, α, β, γ, δ)).1
+        (heunFHomotopicComp a b (q, α, β, γ, δ)).2.1
+        (heunFHomotopicComp a b (q, α, β, γ, δ)).2.2.1
+        (heunFHomotopicComp a b (q, α, β, γ, δ)).2.2.2.1
+        (heunFHomotopicComp a b (q, α, β, γ, δ)).2.2.2.2 w U := by
+  obtain ⟨b₀, b₁, b₂⟩ := b
+  -- Peel off the power at `a`, then the one at `1`, then the one at `0`: this is the order of the
+  -- composite in `heunFHomotopicComp_def`. The other two exponents are unchanged at each stage
+  -- once `b₁` and `b_a` are known.
+  have hfun : (fun z ↦ (if b₀ then z ^ (1 - γ) else 1) * (if b₁ then (z - 1) ^ (1 - δ) else 1)
+      * (if b₂ then (z - a) ^ (1 - heunEps α β γ δ) else 1) * w z) =
+      fun z ↦ (if b₂ then (z - a) ^ (1 - heunEps α β γ δ) else 1)
+        * ((if b₁ then (z - 1) ^ (1 - δ) else 1) * ((if b₀ then z ^ (1 - γ) else 1) * w z)) := by
+    funext z
+    ring
+  rw [hfun]
+  refine (isHeunSolutionOn_ite_cpow_mul_iff_a b₂ hU hU').trans ?_
+  cases b₁ <;> cases b₂ <;>
+    exact (isHeunSolutionOn_ite_cpow_mul_iff_one _ hU hU').trans
+      (isHeunSolutionOn_ite_cpow_mul_iff_zero b₀ hU hU')
+
+/-- The exponent parameter `α` of the F-homotopic transformation selected by `b` is `α + σ`, where
+`σ` is the sum of the exponents `1 - γ`, `1 - δ`, `1 - ε` selected by `b`. -/
+theorem heunFHomotopicComp_snd_fst (b : Bool × Bool × Bool) :
+    (heunFHomotopicComp a b (q, α, β, γ, δ)).2.1 = α + ((if b.1 then 1 - γ else 0)
+      + (if b.2.1 then 1 - δ else 0) + (if b.2.2 then 1 - heunEps α β γ δ else 0)) := by
+  obtain ⟨_ | _, _ | _, _ | _⟩ := b <;> simp [heunFHomotopicComp_def, heunEps] <;> ring
+
+/-- The exponent parameter `β` of the F-homotopic transformation selected by `b` is `β + σ`, where
+`σ` is the sum of the exponents `1 - γ`, `1 - δ`, `1 - ε` selected by `b`. -/
+theorem heunFHomotopicComp_snd_snd_fst (b : Bool × Bool × Bool) :
+    (heunFHomotopicComp a b (q, α, β, γ, δ)).2.2.1 = β + ((if b.1 then 1 - γ else 0)
+      + (if b.2.1 then 1 - δ else 0) + (if b.2.2 then 1 - heunEps α β γ δ else 0)) := by
+  obtain ⟨_ | _, _ | _, _ | _⟩ := b <;> simp [heunFHomotopicComp_def, heunEps] <;> ring
 
 end TauCeti
