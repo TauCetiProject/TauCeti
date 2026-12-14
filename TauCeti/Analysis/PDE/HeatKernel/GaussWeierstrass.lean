@@ -229,7 +229,7 @@ private theorem isOpen_setOf_fst_pos : IsOpen {q : ℝ × ℝ | 0 < q.1} :=
   isOpen_lt continuous_const continuous_fst
 
 /-- The open region `0 < t`, `4ct < 1` of space-time. -/
-private theorem isOpen_setOf_pos_and_lt :
+theorem isOpen_setOf_pos_and_lt :
     IsOpen {p : ℝ × ℝ | 0 < p.1 ∧ 4 * c * p.1 < 1} :=
   isOpen_setOf_fst_pos.inter
     (isOpen_lt (continuous_const.mul continuous_fst) continuous_const)
