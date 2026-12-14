@@ -142,8 +142,10 @@ theorem IsPLOn.concat {f g : ℝ × E → F} {R : Set E} (hf : IsPLOn f (Icc 0 1
   -- The two halves are cut out by the half-spaces `t ≤ 1/2` and `1/2 ≤ t`.
   let t : ℝ × E →ᴬ[ℝ] ℝ := (ContinuousLinearMap.fst ℝ ℝ E).toContinuousAffineMap
   let c : ℝ × E →ᴬ[ℝ] ℝ := ContinuousAffineMap.const ℝ (ℝ × E) (1 / 2 : ℝ)
-  have hP : IsConvexPolyhedron {p : ℝ × E | p.1 ≤ 1 / 2} := isConvexPolyhedron_le t c
-  have hQ : IsConvexPolyhedron {p : ℝ × E | 1 / 2 ≤ p.1} := isConvexPolyhedron_le c t
+  have hP : IsConvexPolyhedron {p : ℝ × E | p.1 ≤ 1 / 2} :=
+    isConvexPolyhedron_setOf_apply_le_apply t c
+  have hQ : IsConvexPolyhedron {p : ℝ × E | 1 / 2 ≤ p.1} :=
+    isConvexPolyhedron_setOf_apply_le_apply c t
   refine isPLOn_of_inter_of_inter hP hQ (fun p _ => le_total p.1 (1 / 2)) ?_ ?_
   · refine (hf.comp_affine_fst (s := Icc 0 1 ×ˢ R ∩ {p | p.1 ≤ 1 / 2}) 2 0
       fun p hp => ⟨⟨?_, ?_⟩, hp.1.2⟩).congr fun p hp => ?_

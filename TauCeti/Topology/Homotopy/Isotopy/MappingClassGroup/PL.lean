@@ -55,8 +55,8 @@ is isotopic to a PL homeomorphism, injective because isotopic PL homeomorphisms 
 * `TauCeti.PLStructure.IsPLIsotopic.isotopic`: a PL isotopy is an isotopy.
 * `TauCeti.MappingClassGroupPL.mk_eq_mk_iff`: two PL homeomorphisms have the same PL mapping
   class exactly when they are PL isotopic.
-* `TauCeti.MappingClassGroupPL.lift_mk`, `TauCeti.MappingClassGroupPL.hom_ext`: the universal
-  property of the quotient.
+* `TauCeti.MappingClassGroupPL.lift_mk`, `TauCeti.MappingClassGroupPL.hom_ext`,
+  `TauCeti.MappingClassGroupPL.eq_lift_iff`: the universal property of the quotient.
 * `TauCeti.MappingClassGroupPL.toMappingClassGroupFull_mk`: the forgetful homomorphism sends the
   PL class of `f` to its topological class.
 
@@ -322,6 +322,12 @@ equal. -/
 theorem hom_ext {ψ ψ' : MappingClassGroupPL s →* G} (h : ψ.comp (mk s) = ψ'.comp (mk s)) :
     ψ = ψ' :=
   QuotientGroup.monoidHom_ext _ h
+
+/-- The descended homomorphism is the only one whose composite with `mk` is `φ`. -/
+theorem eq_lift_iff {φ : s.plHomeomorphSubgroup →* G}
+    {hφ : ∀ f : s.plHomeomorphSubgroup, s.IsPLIsotopic f 1 → φ f = 1}
+    {ψ : MappingClassGroupPL s →* G} : ψ = lift φ hφ ↔ ψ.comp (mk s) = φ :=
+  ⟨fun h => h ▸ lift_comp_mk φ hφ, fun h => hom_ext (h.trans (lift_comp_mk φ hφ).symm)⟩
 
 end Lift
 
