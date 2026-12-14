@@ -57,9 +57,7 @@ public section
 
 namespace TauCeti.Sporadic
 
-/-- The permutation model of the third Janko group `J₃` on `6156` points is simple: its action is
-primitive, the square of the prime `19`, which divides `6156`, does not divide its order, and the
-product `J3.a * J3.b` of its two generators, of order `19`, normally generates it. -/
+/-- The permutation model of the third Janko group `J₃` on `6156` points is simple. -/
 instance isSimpleGroup_J3 : IsSimpleGroup J3 :=
   isSimpleGroup_of_normalClosure_eq_top_of_prime_dvd_card (X := Fin 6156) (p := 19)
     (by decide) (by rw [Nat.card_fin]; norm_num) not_nineteen_sq_dvd_natCard_J3
