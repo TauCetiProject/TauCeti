@@ -240,7 +240,7 @@ variable
       (fun ζ ↦ (J (Φ.chart ζ) (u (Φ.chart ζ))).toLinearMap.toContinuousLinearMap)
       StripSobolev.stripMeasure)
     {B : ℝ} (hJB : ∀ ζ, ‖(J (Φ.chart ζ) (u (Φ.chart ζ))).toLinearMap.toContinuousLinearMap‖ ≤ B)
-    (hKs : ∀ z, ContDiff ℝ 2 (Ks z)) (hKt : ∀ z, ContDiff ℝ 2 (Kt z))
+    (hKs : ∀ ζ, ContDiff ℝ 2 (Ks (Φ.chart ζ))) (hKt : ∀ ζ, ContDiff ℝ 2 (Kt (Φ.chart ζ)))
     (hu : ∀ ζ, DifferentiableAt ℝ u (Φ.chart ζ))
     (hF : ∀ ζ, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
       (Φ.chart ζ) = 0)
@@ -331,8 +331,9 @@ include hψ hU hN hρ hφ hend hc hrc hM hJm hJB hKs hKt hu hF in
 the data read on the cylinder is.** Let `Φ` be a conformal band chart of `U` satisfying the
 hypotheses of `TauCeti.ConformalBandChart.h1Equiv` for the weight `ρ`, so that `U` is a plane with
 one puncture read through the cylinder coordinates of the puncture. Let `u` solve the Floer
-equation at every point of the chart, for structures `J` bounded along `u` and `C²` Hamiltonians,
-with an essentially bounded coefficient field on conformal jets. Then the realization
+equation at every point of the chart, for structures `J` bounded along `u` and Hamiltonians `C²` in
+the target point at every point of the chart, with an essentially bounded coefficient field on
+conformal jets. Then the realization
 `D_u : W^{1,2}_0(U, V) → L²(U, V)` is Fredholm exactly when the realization
 `W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` of the linearized operator along `u ∘ φ` of the data read
 through the chart, the structures `J(φ(·), ·)` and the pulled-back perturbation `φ^*K`, is. -/

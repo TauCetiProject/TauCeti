@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.ConcreteCategory
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.RingTheory.Bialgebra.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Complex
 public import TauCeti.Algebra.Coalgebra.Comodule.Hom
 
@@ -61,7 +61,7 @@ The naturality of the differential in the comodule is proved by recursion on the
 through the differential in degree `n` and the reduced comultiplication
 `h ↦ Δ h - 1 ⊗ h - h ⊗ 1` of the last factor, which is natural in the other factors.
 
-Here `H` and `M` live in the same universe.
+The coefficient universe may be larger than the universe of `H`.
 
 ## References
 
@@ -74,10 +74,13 @@ open CategoryTheory TensorProduct
 
 namespace TauCeti.Comodule.Cohomology
 
-universe u v
+universe u v w
 
-variable (R : Type u) [CommRing R] (H : Type v) [Ring H] [Bialgebra R H]
-variable (M : Type v) [AddCommGroup M] [Module R M] [Comodule R H M]
+-- Instantiate the recursive cochain API at the carrier universe `max v w`, so that the
+-- cohomology functor and the cofree vanishing theorem use the same universe parameters.
+
+variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
+variable (M : Type (max v w)) [AddCommGroup M] [Module R M] [Comodule R H M]
 
 /-! ### The reduced comultiplication of the last factor -/
 
@@ -85,31 +88,23 @@ section LastFactor
 
 variable {X Y : Type*} [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
 
-/-- The reduced comultiplication `h ↦ Δ h - 1 ⊗ h - h ⊗ 1`. -/
-private noncomputable def reducedComul : H →ₗ[R] H ⊗[R] H :=
-  (Coalgebra.comul : H →ₗ[R] H ⊗[R] H) - TensorProduct.mk R H H 1 - (TensorProduct.mk R H H).flip 1
-
-private theorem reducedComul_apply (h : H) :
-    reducedComul R H h = Coalgebra.comul h - 1 ⊗ₜ h - h ⊗ₜ 1 :=
-  rfl
-
 variable (X) in
 /-- The reduced comultiplication of the last tensor factor of `X ⊗ H`. -/
 private noncomputable def lastComul : X ⊗[R] H →ₗ[R] (X ⊗[R] H) ⊗[R] H :=
-  (TensorProduct.assoc R X H H).symm.toLinearMap ∘ₗ (reducedComul R H).lTensor X
+  cofreeCoact R H X - ((TensorProduct.mk R X H).flip 1).rTensor H -
+    (TensorProduct.mk R (X ⊗[R] H) H).flip 1
 
 private theorem lastComul_tmul (x : X) (h : H) :
     lastComul R H X (x ⊗ₜ h) =
       (TensorProduct.assoc R X H H).symm (x ⊗ₜ Coalgebra.comul h) - (x ⊗ₜ 1) ⊗ₜ h -
         (x ⊗ₜ h) ⊗ₜ 1 := by
-  simp [lastComul, reducedComul_apply, TensorProduct.tmul_sub]
+  simp [lastComul, cofreeCoact_tmul]
 
 /-- The reduced comultiplication of the last factor is natural in the other factors. -/
 private theorem lastComul_comp_rTensor (f : X →ₗ[R] Y) :
     lastComul R H Y ∘ₗ f.rTensor H = (f.rTensor H).rTensor H ∘ₗ lastComul R H X := by
   refine TensorProduct.ext' fun x h ↦ ?_
-  simp only [lastComul, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
-    LinearEquiv.coe_toLinearMap]
+  simp only [LinearMap.comp_apply, lastComul_tmul, LinearMap.rTensor_tmul, map_sub]
   rw [LinearMap.rTensor_def, LinearMap.rTensor_def, TensorProduct.map_map_assoc_symm]
   simp
 
@@ -118,8 +113,9 @@ end LastFactor
 /-- The Hochschild differential in degree `n + 1` is the differential in degree `n` tensored
 with `H`, plus `(-1)ⁿ⁺¹` times the reduced comultiplication of the last factor. -/
 private theorem hochschildDifferential_succ_eq (n : ℕ) :
-    hochschildDifferential R H M (n + 1) = (hochschildDifferential R H M n).rTensor H +
-      ((-1 : R) ^ (n + 1)) • lastComul R H (hochschildCochains R H M n) :=
+    hochschildDifferential.{u, v, max v w} R H M (n + 1) = (hochschildDifferential.{u, v, max v w} R
+      H M n).rTensor H +
+      ((-1 : R) ^ (n + 1)) • lastComul R H (hochschildCochains.{u, v, max v w} R H M n) :=
   TensorProduct.ext' fun x h ↦ by
     rw [hochschildDifferential_succ_tmul]
     simp [lastComul_tmul]
@@ -127,20 +123,21 @@ private theorem hochschildDifferential_succ_eq (n : ℕ) :
 /-! ### The cohomology of the Hochschild complex -/
 
 /-- The `n`-th cohomology `Hⁿ(H, M)` of the Hochschild complex of `M`. -/
-noncomputable abbrev cohomology (n : ℕ) : ModuleCat.{v} R :=
-  (hochschildComplex R H M).homology n
+noncomputable abbrev cohomology (n : ℕ) : ModuleCat.{max v w} R :=
+  (hochschildComplex.{u, v, max v w} R H M).homology n
 
 /-- The kernel of the differential `M → M ⊗ H` of the complex is the module of invariants. The
 kernels agree since `(hochschildComplex R H M).d 0 1` is
 `ModuleCat.ofHom (hochschildDifferential R H M 0)` (`hochschildComplex_d`). -/
 private noncomputable def kernelEquivFixed :
-    LinearMap.ker ((hochschildComplex R H M).d 0 (0 + 1)).hom ≃ₗ[R] fixedSubcomodule R H M :=
+    LinearMap.ker ((hochschildComplex.{u, v, max v w} R H M).d 0 (0 + 1)).hom ≃ₗ[R] fixedSubcomodule
+      R H M :=
   LinearEquiv.ofEq _ _ <| by
     -- After `hochschildComplex_d`, the map is
     -- `(ModuleCat.ofHom (hochschildDifferential R H M 0)).hom`, which is
-    -- `hochschildDifferential R H M 0` by `ModuleCat.hom_ofHom`; the lemma cannot be rewritten
-    -- here because the source and target are spelled `(hochschildComplex R H M).X n`, so `exact`
-    -- applies it by unfolding.
+    -- `hochschildDifferential R H M 0` by `ModuleCat.hom_ofHom`.
+    -- The source and target are spelled `(hochschildComplex R H M).X n`, so the
+    -- lemma cannot be rewritten here; `exact` applies it by unfolding.
     rw [hochschildComplex_d]
     exact ker_hochschildDifferential_zero R H M
 
@@ -148,34 +145,37 @@ private noncomputable def kernelEquivFixed :
 `Mᴴ = {m | ρ m = m ⊗ 1}`. -/
 noncomputable def cohomologyZeroIso :
     cohomology R H M 0 ≅ ModuleCat.of R (fixedSubcomodule R H M) :=
-  (hochschildComplex R H M).isoHomologyπ₀.symm ≪≫
+  (hochschildComplex.{u, v, max v w} R H M).isoHomologyπ₀.symm ≪≫
     Limits.IsLimit.conePointUniqueUpToIso
-      ((hochschildComplex R H M).cyclesIsKernel 0 (0 + 1) (by simp))
+      ((hochschildComplex.{u, v, max v w} R H M).cyclesIsKernel 0 (0 + 1) (by simp))
       (ModuleCat.kernelIsLimit _) ≪≫
     (kernelEquivFixed R H M).toModuleIso
 
 /-- A degree-zero cocycle, viewed in cohomology, is sent by `cohomologyZeroIso` to itself as an
 invariant vector. -/
 @[simp]
-theorem coe_cohomologyZeroIso_hom_homologyπ (x : (hochschildComplex R H M).cycles 0) :
-    ((cohomologyZeroIso R H M).hom.hom (((hochschildComplex R H M).homologyπ 0).hom x) : M) =
-      ((hochschildComplex R H M).iCycles 0).hom x := by
+theorem coe_cohomologyZeroIso_hom_homologyπ (x : (hochschildComplex.{u, v, max v w} R H M).cycles 0)
+  :
+    ((cohomologyZeroIso R H M).hom.hom (((hochschildComplex.{u, v, max v w} R H M).homologyπ 0).hom
+      x) : M) =
+      ((hochschildComplex.{u, v, max v w} R H M).iCycles 0).hom x := by
   have h := Limits.IsLimit.conePointUniqueUpToIso_hom_comp
-    ((hochschildComplex R H M).cyclesIsKernel 0 (0 + 1) (by simp)) (ModuleCat.kernelIsLimit _)
+    ((hochschildComplex.{u, v, max v w} R H M).cyclesIsKernel 0 (0 + 1) (by simp))
+      (ModuleCat.kernelIsLimit _)
     Limits.WalkingParallelPair.zero
   have hx := congr(ModuleCat.Hom.hom $h x)
-  have hπ : (hochschildComplex R H M).isoHomologyπ₀.inv.hom
-      (((hochschildComplex R H M).homologyπ 0).hom x) = x :=
-    (hochschildComplex R H M).isoHomologyπ₀.hom_inv_id_apply x
+  have hπ : (hochschildComplex.{u, v, max v w} R H M).isoHomologyπ₀.inv.hom
+      (((hochschildComplex.{u, v, max v w} R H M).homologyπ 0).hom x) = x :=
+    (hochschildComplex.{u, v, max v w} R H M).isoHomologyπ₀.hom_inv_id_apply x
   simp only [ModuleCat.kernelCone, Limits.Fork.app_zero_eq_ι, Limits.Fork.ι_ofι,
     ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply] at hx
   simp only [cohomologyZeroIso, Iso.trans_hom, Iso.symm_hom, ModuleCat.hom_comp,
     LinearMap.comp_apply, hπ]
   -- The remaining step is `(kernelEquivFixed R H M).toModuleIso`, which is `LinearEquiv.ofEq`
   -- and so the identity on elements (`LinearEquiv.coe_ofEq_apply`). That lemma cannot be
-  -- rewritten here: the kernel lives in `(hochschildComplex R H M).X 0`, which is `M` only by
-  -- unfolding (`hochschildComplex_X`), so `exact` closes the goal with `hx` up to that
-  -- identification.
+  -- rewritten here: the kernel lives in `(hochschildComplex R H M).X 0`, which is
+  -- `M` only by unfolding (`hochschildComplex_X`), so `exact` closes the goal with
+  -- `hx` up to that identification.
   exact hx
 
 section Cocycles
@@ -183,36 +183,38 @@ section Cocycles
 variable {R H M}
 
 /-- An `n`-cochain whose differential vanishes, as an `n`-cocycle of the Hochschild complex. -/
-noncomputable def cocyclesMk {n : ℕ} (x : hochschildCochains R H M n)
-    (hx : hochschildDifferential R H M n x = 0) : (hochschildComplex R H M).cycles n :=
-  (hochschildComplex R H M).cyclesMk x (n + 1) (by simp) (by
+noncomputable def cocyclesMk {n : ℕ} (x : hochschildCochains.{u, v, max v w} R H M n)
+    (hx : hochschildDifferential.{u, v, max v w} R H M n x = 0) : (hochschildComplex.{u, v, max v w}
+      R H M).cycles n :=
+  (hochschildComplex.{u, v, max v w} R H M).cyclesMk x (n + 1) (by simp) (by
     rw [hochschildComplex_d]
     exact hx)
 
 /-- `cocyclesMk` is Mathlib's cycle constructor `HomologicalComplex.cyclesMk` for the Hochschild
 complex. -/
-theorem cocyclesMk_eq_cyclesMk {n : ℕ} (x : hochschildCochains R H M n)
-    (hx : hochschildDifferential R H M n x = 0) :
-    cocyclesMk x hx = (hochschildComplex R H M).cyclesMk x (n + 1) (by simp) (by
+theorem cocyclesMk_eq_cyclesMk {n : ℕ} (x : hochschildCochains.{u, v, max v w} R H M n)
+    (hx : hochschildDifferential.{u, v, max v w} R H M n x = 0) :
+    cocyclesMk x hx = (hochschildComplex.{u, v, max v w} R H M).cyclesMk x (n + 1) (by simp) (by
       rw [hochschildComplex_d]
       exact hx) :=
   (rfl)
 
 /-- The cocycle `cocyclesMk x hx` is the cochain `x`. -/
 @[simp]
-theorem iCycles_cocyclesMk {n : ℕ} (x : hochschildCochains R H M n)
-    (hx : hochschildDifferential R H M n x = 0) :
-    ((hochschildComplex R H M).iCycles n).hom (cocyclesMk x hx) = x :=
-  (hochschildComplex R H M).i_cyclesMk x (n + 1) (by simp) _
+theorem iCycles_cocyclesMk {n : ℕ} (x : hochschildCochains.{u, v, max v w} R H M n)
+    (hx : hochschildDifferential.{u, v, max v w} R H M n x = 0) :
+    ((hochschildComplex.{u, v, max v w} R H M).iCycles n).hom (cocyclesMk x hx) = x :=
+  (hochschildComplex.{u, v, max v w} R H M).i_cyclesMk x (n + 1) (by simp) _
 
 /-- In degree zero, the class of an invariant vector, as a cocycle, is its preimage under
 `cohomologyZeroIso`. -/
 theorem homologyπ_cocyclesMk_zero (m : fixedSubcomodule R H M) :
-    ((hochschildComplex R H M).homologyπ 0).hom
+    ((hochschildComplex.{u, v, max v w} R H M).homologyπ 0).hom
         (cocyclesMk (n := 0) (m : M)
           (hochschildDifferential_zero_eq_zero_of_mem_fixedSubcomodule m.property)) =
       (cohomologyZeroIso R H M).inv.hom m := by
-  have h : (cohomologyZeroIso R H M).hom.hom (((hochschildComplex R H M).homologyπ 0).hom
+  have h : (cohomologyZeroIso R H M).hom.hom (((hochschildComplex.{u, v, max v w} R H M).homologyπ
+    0).hom
       (cocyclesMk (n := 0) (m : M)
         (hochschildDifferential_zero_eq_zero_of_mem_fixedSubcomodule m.property))) = m :=
     Subtype.ext ((coe_cohomologyZeroIso_hom_homologyπ R H M _).trans (iCycles_cocyclesMk _ _))
@@ -225,13 +227,14 @@ end Cocycles
 
 section Functoriality
 
-variable {R H M} {N P : Type v} [AddCommGroup N] [Module R N] [Comodule R H N]
+variable {R H M} {N P : Type (max v w)} [AddCommGroup N] [Module R N] [Comodule R H N]
   [AddCommGroup P] [Module R P] [Comodule R H P]
 
 /-- The map `f ⊗ id : M ⊗ H^⊗n → N ⊗ H^⊗n` induced on Hochschild cochains by a comodule morphism
 `f : M → N`, which acts on the first tensor factor. -/
 noncomputable def cochainsMap (f : Hom R H M N) :
-    (n : ℕ) → (hochschildCochains R H M n →ₗ[R] hochschildCochains R H N n)
+    (n : ℕ) → (hochschildCochains.{u, v, max v w} R H M n →ₗ[R] hochschildCochains.{u, v, max v w} R
+      H N n)
   | 0 => f.toLinearMap
   | n + 1 => (cochainsMap f n).rTensor H
 
@@ -253,8 +256,10 @@ theorem cochainsMap_zero_apply (f : Hom R H M N) (m : M) : cochainsMap f 0 m = f
 /-- In degree `n + 1`, the induced map on cochains is the map in degree `n` tensored with the
 identity of `H`. -/
 @[simp]
-theorem cochainsMap_succ_tmul (f : Hom R H M N) (n : ℕ) (x : hochschildCochains R H M n) (h : H) :
-    cochainsMap f (n + 1) (x ⊗ₜ h) = (cochainsMap f n x ⊗ₜ h : hochschildCochains R H N (n + 1)) :=
+theorem cochainsMap_succ_tmul (f : Hom R H M N) (n : ℕ) (x : hochschildCochains.{u, v, max v w} R H
+  M n) (h : H) :
+    cochainsMap f (n + 1) (x ⊗ₜ h) = (cochainsMap f n x ⊗ₜ h : hochschildCochains.{u, v, max v w} R
+      H N (n + 1)) :=
   (rfl)
 
 /-- The identity comodule morphism induces the identity on cochains. -/
@@ -291,8 +296,8 @@ theorem cochainsMap_add (f f' : Hom R H M N) (n : ℕ) :
 
 /-- The map induced by a comodule morphism commutes with the Hochschild differential. -/
 theorem hochschildDifferential_comp_cochainsMap (f : Hom R H M N) (n : ℕ) :
-    hochschildDifferential R H N n ∘ₗ cochainsMap f n =
-      cochainsMap f (n + 1) ∘ₗ hochschildDifferential R H M n := by
+    hochschildDifferential.{u, v, max v w} R H N n ∘ₗ cochainsMap f n =
+      cochainsMap f (n + 1) ∘ₗ hochschildDifferential.{u, v, max v w} R H M n := by
   induction n with
   | zero =>
     refine LinearMap.ext fun (m : M) ↦ ?_
@@ -300,18 +305,18 @@ theorem hochschildDifferential_comp_cochainsMap (f : Hom R H M N) (n : ℕ) :
       hochschildDifferential_zero_apply, cochainsMap_succ, cochainsMap_zero]
     simp [LinearMap.rTensor_def]
   | succ n ih =>
-    have h₁ : (hochschildDifferential R H N n).rTensor H ∘ₗ cochainsMap f (n + 1) =
-        cochainsMap f (n + 2) ∘ₗ (hochschildDifferential R H M n).rTensor H :=
+    have h₁ : (hochschildDifferential.{u, v, max v w} R H N n).rTensor H ∘ₗ cochainsMap f (n + 1) =
+        cochainsMap f (n + 2) ∘ₗ (hochschildDifferential.{u, v, max v w} R H M n).rTensor H :=
       by simpa only [cochainsMap_succ, LinearMap.rTensor_comp] using congrArg (·.rTensor H) ih
-    have h₂ : lastComul R H (hochschildCochains R H N n) ∘ₗ cochainsMap f (n + 1) =
-        cochainsMap f (n + 2) ∘ₗ lastComul R H (hochschildCochains R H M n) :=
+    have h₂ : lastComul R H (hochschildCochains.{u, v, max v w} R H N n) ∘ₗ cochainsMap f (n + 1) =
+        cochainsMap f (n + 2) ∘ₗ lastComul R H (hochschildCochains.{u, v, max v w} R H M n) :=
       lastComul_comp_rTensor R H (cochainsMap f n)
     rw [hochschildDifferential_succ_eq, hochschildDifferential_succ_eq, LinearMap.add_comp,
       LinearMap.comp_add, LinearMap.smul_comp, LinearMap.comp_smul, h₁, h₂]
 
 /-- The cochain map between Hochschild complexes induced by a comodule morphism. -/
 noncomputable def cochainComplexMap (f : Hom R H M N) :
-    hochschildComplex R H M ⟶ hochschildComplex R H N where
+    hochschildComplex.{u, v, max v w} R H M ⟶ hochschildComplex.{u, v, max v w} R H N where
   f n := ModuleCat.ofHom (cochainsMap f n)
   comm' n _ h := by
     obtain rfl : n + 1 = _ := h
@@ -331,9 +336,9 @@ theorem cochainComplexMap_f (f : Hom R H M N) (n : ℕ) :
 theorem cochainComplexMap_id : cochainComplexMap (Hom.id R H M) = 𝟙 _ := by
   ext n : 1
   rw [cochainComplexMap_f, cochainsMap_id, HomologicalComplex.id_f]
-  -- `𝟙 ((hochschildComplex R H M).X n)` is `𝟙 (ModuleCat.of R (hochschildCochains R H M n))` only
-  -- by unfolding the complex (`hochschildComplex_X`), so `exact` closes the goal up to that
-  -- identification.
+  -- The identity on `(hochschildComplex R H M).X n` is the module identity on
+  -- `hochschildCochains R H M n` only by unfolding `hochschildComplex_X`.
+  -- Thus `exact` closes the goal up to that identification.
   exact ModuleCat.ofHom_id
 
 /-- The cochain map induced by a composite is the composite of the induced cochain maps. -/
@@ -368,7 +373,7 @@ coefficients: a comodule morphism acts on invariant vectors by restriction. -/
 theorem homologyMap_comp_cohomologyZeroIso_hom (f : Hom R H M N) :
     HomologicalComplex.homologyMap (cochainComplexMap f) 0 ≫ (cohomologyZeroIso R H N).hom =
       (cohomologyZeroIso R H M).hom ≫ ModuleCat.ofHom f.fixedMap := by
-  rw [← cancel_epi ((hochschildComplex R H M).homologyπ 0),
+  rw [← cancel_epi ((hochschildComplex.{u, v, max v w} R H M).homologyπ 0),
     HomologicalComplex.homologyπ_naturality_assoc]
   ext x
   have hx := congr(ModuleCat.Hom.hom $(HomologicalComplex.cyclesMap_i (cochainComplexMap f) 0) x)
@@ -376,7 +381,8 @@ theorem homologyMap_comp_cohomologyZeroIso_hom (f : Hom R H M N) :
   rw [coe_cohomologyZeroIso_hom_homologyπ, ModuleCat.hom_ofHom, Hom.fixedMap_apply,
     coe_cohomologyZeroIso_hom_homologyπ]
   -- `hx`, with `(cochainComplexMap f).f 0` unfolded to `f` (`cochainComplexMap_f`,
-  -- `cochainsMap_zero_apply`) up to the identification of `(hochschildComplex R H M).X 0` with `M`.
+  -- `cochainsMap_zero_apply`) up to the identification of
+  -- `(hochschildComplex R H M).X 0` with `M`.
   exact hx
 
 end Functoriality

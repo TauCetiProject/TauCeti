@@ -211,13 +211,8 @@ theorem exists_mem_open_lineMaps_avoid_set {ι κ α : Type*}
     · exact (S k).affineSpan_insert_ne_top_of_finrank (hS k) (x a)
     · exact hA i
   obtain ⟨z, hzU, hz⟩ := exists_mem_open_genericLocus B hB hU hne
-  refine ⟨z, hzU, fun i => hz (.inr i), fun a t => ?_⟩
-  by_cases ht : t = 0
-  · simpa only [ht, AffineMap.lineMap_apply_zero] using hx a
-  · intro htE
-    obtain ⟨k, htk⟩ := Set.mem_iUnion.mp (hE htE)
-    exact (S k).lineMap_not_mem_of_not_mem_affineSpan_insert_of_ne_zero
-      (hz (.inl (a, k))) ht htk
+  exact ⟨z, hzU, fun i => hz (.inr i), fun a t =>
+    TauCeti.lineMap_notMem_of_subset_iUnion S hE (hx a) (fun k => hz (.inl (a, k))) t⟩
 
 end Topology
 
