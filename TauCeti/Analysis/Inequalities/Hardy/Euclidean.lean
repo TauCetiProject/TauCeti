@@ -92,13 +92,16 @@ private theorem hardy_of_forall_ray [Nontrivial E] {p s C : ℝ} (hu : ContDiff 
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_mono fun ω ↦ ?_
   have hω := norm_eq_of_mem_sphere ω
+  have hweight {r : ℝ} (hr : 0 < r) (A : ℝ≥0∞) (a : ℝ) :
+      ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * (A * ENNReal.ofReal (‖r • (ω : E)‖ ^ a)) =
+        A * ENNReal.ofReal (r ^ ((finrank ℝ E : ℝ) - 1 + a)) := by
+    have hnorm : ‖r • (ω : E)‖ = r := by simp [norm_smul, hω, Real.norm_of_nonneg hr.le]
+    rw [hnorm, mul_left_comm, ← Real.rpow_natCast, ← ENNReal.ofReal_rpow_add hr, hcast]
   refine le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_)
     ((hray ω hω).trans_eq (congrArg _ (setLIntegral_congr_fun measurableSet_Ioi
       fun r (hr : 0 < r) ↦ ?_)))
-  all_goals
-    rw [norm_smul, hω, mul_one, Real.norm_of_nonneg hr.le, mul_left_comm, ← Real.rpow_natCast,
-      ← ENNReal.ofReal_rpow_add hr, hcast]
-  rw [← add_sub_assoc]
+  · rw [hweight hr, ← add_sub_assoc]
+  · exact (hweight hr _ s).symm
 
 /-- **Hardy's inequality with power weights.** Let `E` be a finite-dimensional real normed space
 of dimension `n` with an additive Haar measure, `p ≥ 1` and `s` real. For a `C¹` function `u`,
