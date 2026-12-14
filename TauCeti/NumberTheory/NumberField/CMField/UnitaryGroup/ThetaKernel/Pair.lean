@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 
 /-!
 # The theta kernel of a pair of unitary groups, and kernels modulo an ideal
