@@ -17,6 +17,8 @@ arbitrary index type and proves its basic properties:
 * `TauCeti.l2Norm_coe_lp`: for an element of Mathlib's space `ℓ²(ι, ℝ)` it is the norm there;
 * `TauCeti.l2Norm_smul`, `TauCeti.l2Norm_neg` and `TauCeti.l2Norm_eq_zero_iff`: it is absolutely
   homogeneous, and for functions with summable squares it vanishes only at `0`;
+* `TauCeti.l2Norm_add_le`: the triangle inequality `‖f + g‖₂ ≤ ‖f‖₂ + ‖g‖₂` for functions with
+  summable squares, whose sum again has summable squares (`TauCeti.summable_add_sq`);
 * `TauCeti.abs_tsum_mul_le_l2Norm_mul_l2Norm`: the Cauchy–Schwarz inequality
   `|∑' x, f x * g x| ≤ ‖f‖₂ ‖g‖₂`, and its squared form `TauCeti.sq_tsum_mul_le`.
 
@@ -59,6 +61,7 @@ theorem l2Norm_zero : l2Norm (0 : ι → ℝ) = 0 := by
   simp [l2Norm_def]
 
 /-- The `ℓ²` norm is absolutely homogeneous: `‖c • f‖₂ = |c| ‖f‖₂`. -/
+@[simp]
 theorem l2Norm_smul (c : ℝ) (f : ι → ℝ) : l2Norm (c • f) = |c| * l2Norm f := by
   simp only [l2Norm_def, Pi.smul_apply, smul_eq_mul, mul_pow, tsum_mul_left]
   rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs]
@@ -78,6 +81,25 @@ theorem l2Norm_eq_zero_iff {f : ι → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
 theorem l2Norm_pos_iff {f : ι → ℝ} (hf : Summable fun x ↦ f x ^ 2) : 0 < l2Norm f ↔ f ≠ 0 := by
   rw [(l2Norm_nonneg f).lt_iff_ne', Ne, Ne, l2Norm_eq_zero_iff hf]
 
+/-- A function with summable squares is an element of `ℓ²(ι, ℝ)`. -/
+private theorem memℓp_two_of_summable_sq {u : ι → ℝ} (hu : Summable fun x ↦ u x ^ 2) :
+    Memℓp u 2 :=
+  memℓp_gen (by simpa using hu)
+
+/-- The sum of two functions with summable squares has summable squares. -/
+theorem summable_add_sq {f g : ι → ℝ} (hf : Summable fun x ↦ f x ^ 2)
+    (hg : Summable fun x ↦ g x ^ 2) : Summable fun x ↦ (f x + g x) ^ 2 :=
+  ((hf.add hg).mul_left 2).of_nonneg_of_le (fun _ ↦ sq_nonneg _) fun _ ↦ add_sq_le
+
+/-- **The triangle inequality** for the `ℓ²` norm of functions with summable squares:
+`‖f + g‖₂ ≤ ‖f‖₂ + ‖g‖₂`. -/
+theorem l2Norm_add_le {f g : ι → ℝ} (hf : Summable fun x ↦ f x ^ 2)
+    (hg : Summable fun x ↦ g x ^ 2) : l2Norm (f + g) ≤ l2Norm f + l2Norm g := by
+  -- This is the triangle inequality in the normed space `ℓ²(ι, ℝ)`.
+  have h := norm_add_le (⟨f, memℓp_two_of_summable_sq hf⟩ : lp (fun _ : ι ↦ ℝ) 2)
+    ⟨g, memℓp_two_of_summable_sq hg⟩
+  rwa [← l2Norm_coe_lp, ← l2Norm_coe_lp, ← l2Norm_coe_lp, lp.coeFn_add] at h
+
 /-- Reindexing a function by a bijection does not change its `ℓ²` norm. -/
 theorem l2Norm_comp_equiv {κ : Type*} (f : ι → ℝ) (e : κ ≃ ι) : l2Norm (f ∘ e) = l2Norm f := by
   simp only [l2Norm_def, Function.comp_apply, e.tsum_eq fun x ↦ f x ^ 2]
@@ -92,9 +114,8 @@ theorem abs_le_l2Norm {f : ι → ℝ} (hf : Summable fun x ↦ f x ^ 2) (x : ι
 theorem abs_tsum_mul_le_l2Norm_mul_l2Norm {f g : ι → ℝ} (hf : Summable fun x ↦ f x ^ 2)
     (hg : Summable fun x ↦ g x ^ 2) : |∑' x, f x * g x| ≤ l2Norm f * l2Norm g := by
   -- This is the Cauchy–Schwarz inequality in the Hilbert space `ℓ²(ι, ℝ)`.
-  have hmem {u : ι → ℝ} (hu : Summable fun x ↦ u x ^ 2) : Memℓp u 2 :=
-    memℓp_gen (by simpa using hu)
-  have h := abs_real_inner_le_norm (⟨f, hmem hf⟩ : lp (fun _ : ι ↦ ℝ) 2) ⟨g, hmem hg⟩
+  have h := abs_real_inner_le_norm (⟨f, memℓp_two_of_summable_sq hf⟩ : lp (fun _ : ι ↦ ℝ) 2)
+    ⟨g, memℓp_two_of_summable_sq hg⟩
   rw [lp.inner_eq_tsum, ← l2Norm_coe_lp, ← l2Norm_coe_lp] at h
   simpa [Real.inner_apply, mul_comm] using h
 
