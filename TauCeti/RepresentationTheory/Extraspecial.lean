@@ -77,7 +77,7 @@ variable {p : ℕ} {G k V W : Type*} [Group G] [Field k] [AddCommGroup V] [Modul
 /-- **Nontrivial central characters of an extraspecial group are fully ramified.** The centre of
 an extraspecial group contains every commutator, and a noncentral element `g` has a nontrivial
 commutator `g x g⁻¹ x⁻¹`; this commutator generates the centre, so a nontrivial character of the
-centre does not vanish on it. -/
+centre is not `1` on it. -/
 theorem isFullyRamified (h : IsExtraspecial p G) {θ : center G →* kˣ} (hθ : θ ≠ 1) :
     θ.IsFullyRamified where
   commutator_mem g x := by
