@@ -24,10 +24,10 @@ This is the last step of Habiro's evaluation uniqueness theorem for cyclotomic c
 
 ## Main results
 
-* `TauCeti.eq_zero_of_forall_prod_dvd_of_isAlgebraic`: an element divisible by the products of
-  all finite subfamilies of an infinite family of natural numbers `P i`, with the ring
+* `Set.Infinite.eq_zero_of_forall_prod_dvd_of_isAlgebraic`: an element divisible by the products
+  of all finite subfamilies of an infinite family of natural numbers `P i`, with the ring
   `P i`-adically separated, vanishes.
-* `TauCeti.eq_zero_of_forall_prod_nsmul_of_isAlgebraic`: the same in a free module.
+* `Set.Infinite.eq_zero_of_forall_prod_nsmul_of_isAlgebraic`: the same in a free module.
 
 ## References
 
@@ -37,7 +37,7 @@ This is the last step of Habiro's evaluation uniqueness theorem for cyclotomic c
 
 public section
 
-namespace TauCeti
+namespace Set.Infinite
 
 variable {R : Type*} [CommRing R] [IsDomain R] [Algebra.IsAlgebraic ℤ R]
 
@@ -97,8 +97,8 @@ theorem eq_zero_of_forall_prod_nsmul_of_isAlgebraic {M : Type*} [AddCommMonoid M
   let b := Module.Free.chooseBasis R M
   refine b.repr.injective (Finsupp.ext fun j ↦ ?_)
   rw [map_zero, Finsupp.zero_apply]
-  refine eq_zero_of_forall_prod_dvd_of_isAlgebraic hs hsep fun t hts ↦ ?_
+  refine hs.eq_zero_of_forall_prod_dvd_of_isAlgebraic hsep fun t hts ↦ ?_
   obtain ⟨w, rfl⟩ := hz t hts
   exact ⟨b.repr w j, by rw [map_nsmul, Finsupp.smul_apply, nsmul_eq_mul]⟩
 
-end TauCeti
+end Set.Infinite

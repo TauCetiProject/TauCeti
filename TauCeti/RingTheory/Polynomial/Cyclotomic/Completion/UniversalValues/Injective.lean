@@ -39,7 +39,8 @@ adjacency index, and modulo `Φ_n` the polynomial `Φ_m` is a multiple of `p`
 over the fraction field, so `g = Φ_n ^ k ∏ Φ_m h`, and modulo `Φ_n ^ (k + 1)` the residue of `x`
 is divisible by the product of the primes `p` (`TauCeti.natCast_prod_dvd_mk_of_cyclotomic_dvd`).
 The residue lies in a free `R`-module, and over a domain algebraic over `ℤ` an element divisible
-by arbitrarily long such products vanishes (`TauCeti.eq_zero_of_forall_prod_nsmul_of_isAlgebraic`).
+by arbitrarily long such products vanishes
+(`Set.Infinite.eq_zero_of_forall_prod_nsmul_of_isAlgebraic`).
 So `Φ_n ^ (k + 1)` divides `x`.
 
 The three facts about cyclotomic polynomials cited above are in
@@ -99,8 +100,8 @@ private theorem cyclotomic_pow_dvd_of_universalValues_eq_zero [IsDomain R]
   refine (proj_eq_zero_iff_dvd f x).1 ?_
   have : Module.Free R (AdjoinRoot (cyclotomic n R ^ (k + 1))) :=
     .of_basis (AdjoinRoot.powerBasis' ((cyclotomic.monic n R).pow (k + 1))).basis
-  refine eq_zero_of_forall_prod_nsmul_of_isAlgebraic (s := s) (P := cycloAdjIndex n)
-    (hadj.sdiff (Finset.finite_toSet _)) (fun m hm ↦ cycloAdjacent_iff_isHausdorff.1 hm.1.2)
+  refine (hadj.sdiff (Finset.finite_toSet _)).eq_zero_of_forall_prod_nsmul_of_isAlgebraic
+    (s := s) (P := cycloAdjIndex n) (fun m hm ↦ cycloAdjacent_iff_isHausdorff.1 hm.1.2)
     fun t hts ↦ ?_
   -- A representative `g` of `x` modulo `Φ_n ^ (k + 1) ∏_{m ∈ t} Φ_m`.
   have hg : cyclotomic n R ^ (k + 1) * ∏ m ∈ t, cyclotomic m R ∈ cycloIndex R S :=
