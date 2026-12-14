@@ -152,6 +152,15 @@ private theorem dunfordLinftyCLM_mem_range [CompleteSpace X] (hP : PettisIntegra
     obtain ⟨y, hy⟩ := hψ
     exact ⟨x + y, by rw [map_add, map_add, map_add, hx, hy]⟩
 
+/-- If `f` is Pettis integrable, the values of the Dunford integration operator
+`TauCeti.dunfordLpCLM` at `p = 1`, `q = ∞` are represented by vectors of `X`. -/
+private theorem dunfordLpCLM_one_mem_range [CompleteSpace X] (hP : PettisIntegrable 𝕜 f μ)
+    (g : Lp 𝕜 ∞ μ) :
+    dunfordLpCLM f (fun x' ↦ memLp_one_iff_integrable.2 (hP.weaklyIntegrable.integrable_apply x'))
+      g ∈ range (inclusionInDoubleDual 𝕜 X) := by
+  rw [← dunfordLinftyCLM_eq_dunfordLpCLM (hf := hP.weaklyIntegrable)]
+  exact dunfordLinftyCLM_mem_range hP g
+
 end Dunford
 
 /-- **Adjoint characterization of Pettis integrability.** A weakly integrable function `f` with
@@ -178,9 +187,7 @@ It is defined as the lift to `X` of the Dunford integration operator `TauCeti.du
 def pettisLinftyCLM (hf : PettisIntegrable 𝕜 f μ) : Lp 𝕜 ∞ μ →L[𝕜] X :=
   ContinuousLinearMap.liftDoubleDual
     (dunfordLpCLM f fun x' ↦ memLp_one_iff_integrable.2 (hf.weaklyIntegrable.integrable_apply x'))
-    fun g ↦ by
-      rw [← dunfordLinftyCLM_eq_dunfordLpCLM (hf := hf.weaklyIntegrable)]
-      exact dunfordLinftyCLM_mem_range hf g
+    (dunfordLpCLM_one_mem_range hf)
 
 /-- The canonical image of the Pettis integral `(P)∫ g • f` in the bidual is the functional
 `x' ↦ ∫ g * x' ∘ f`. -/
@@ -227,9 +234,7 @@ integrable function `f` with values in a Banach space and an essentially bounded
 `φ` is Pettis integrable. -/
 theorem PettisIntegrable.smul_of_top_right (hf : PettisIntegrable 𝕜 f μ) {φ : S → 𝕜}
     (hφ : MemLp φ ∞ μ) : PettisIntegrable 𝕜 (φ • f) μ :=
-  pettisIntegrable_smul_of_dunfordLpCLM_mem_range (p := 1)
-    (fun g ↦ ⟨pettisLinftyCLM f hf g, by
-      rw [inclusionInDoubleDual_pettisLinftyCLM, dunfordLinftyCLM_eq_dunfordLpCLM]⟩) hφ
+  pettisIntegrable_smul_of_dunfordLpCLM_mem_range (dunfordLpCLM_one_mem_range hf) hφ
 
 /-- The Pettis integral of `φ • f`, for an essentially bounded scalar function `φ`, is the value of
 the Pettis integration operator of `f` at the class of `φ`. -/

@@ -202,7 +202,8 @@ theorem pettisLpCLM_apply_eq_iff (φ : Lp 𝕜 q μ) (x : X) :
 `φ ∈ L^q(μ)`, computed with `φ` itself. -/
 theorem strongDual_apply_pettisLpCLM_toLp {φ : S → 𝕜} (hφ : MemLp φ q μ) (x' : StrongDual 𝕜 X) :
     x' (pettisLpCLM f hf hfp hq (hφ.toLp φ)) = ∫ s, φ s * x' (f s) ∂μ := by
-  rw [← dual_def 𝕜 X, inclusionInDoubleDual_pettisLpCLM, dunfordLpCLM_toLp]
+  rw [pettisLpCLM]
+  exact strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp hφ x'
 
 /-- The scalar pairings of the value of the Pettis integration operator at the class of `𝟙_A φ`,
 for a null-measurable set `A` and `φ ∈ L^q(μ|_A)`, are the set integrals
@@ -334,8 +335,8 @@ theorem pettisLpCLM_apply (φ : Lp 𝕜 q μ) :
 `T ((P)∫ φ • f)`. -/
 theorem _root_.ContinuousLinearMap.pettisLpCLM_comp_comm {Y : Type*} [NormedAddCommGroup Y]
     [NormedSpace 𝕜 Y] [CompleteSpace Y] (T : X →L[𝕜] Y) (φ : Lp 𝕜 q μ) :
-    pettisLpCLM (fun s ↦ T (f s)) (T.continuous.comp_aestronglyMeasurable hf)
-        (fun y' ↦ hfp (y'.comp T)) hq φ =
+    pettisLpCLM (p := p) (fun s ↦ T (f s)) (T.continuous.comp_aestronglyMeasurable hf)
+        (fun y' ↦ by simpa only [ContinuousLinearMap.comp_apply] using hfp (y'.comp T)) hq φ =
       T (pettisLpCLM f hf hfp hq φ) :=
   (pettisLpCLM_apply φ).trans <| by
     rw [pettisLpCLM_apply, ← T.pettisIntegral_comp_comm
