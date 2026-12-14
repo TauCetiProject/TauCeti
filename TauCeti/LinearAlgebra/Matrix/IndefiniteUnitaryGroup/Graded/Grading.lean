@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
+public import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # Gradings of a Gram matrix
@@ -37,6 +39,8 @@ those of `TauCeti.gradedStringGram m N`.
 * `Matrix.Grading.grade`, `Matrix.Grading.shift`: the grade of an index and the shift.
 * `Matrix.Grading.stringIncl`: the matrix of the string inclusion, with columns the `e_a`.
 * `Matrix.Grading.map`: the image of a grading under a ring homomorphism.
+* `Matrix.Grading.unitaryGroupEquiv`: `U(J)` read in the coordinates of the grading, as the
+  unitary group of the graded Gram matrix.
 
 ## Main results
 
@@ -257,6 +261,35 @@ end NonAssocRing
 @[simp] theorem shift_map [Ring R] {S : Type*} [Ring S] {J : Matrix ι ι R} {N c : R}
     (Y : J.Grading X m N c) (f : R →+* S) : (Y.map f).shift = Y.shift.map f := by
   rw [shift_def, shift_def, map_indexEquiv, ← submatrix_map, gradedShift_map]
+
+/-! ### The unitary group in the coordinates of a grading -/
+
+section Unitary
+
+variable [Ring R] [StarRing R] [Fintype ι] [DecidableEq ι] [Fintype X] {J : Matrix ι ι R}
+  {N c : R} (Y : J.Grading X m N c)
+
+/-- The **unitary group in graded coordinates**: reindexing along the identification of a grading
+`Y` of `J` is an isomorphism from `U(J)` onto the unitary group of the graded Gram matrix. -/
+def unitaryGroupEquiv : unitaryGroupOf J ≃* unitaryGroupOf (gradedGram X m N) :=
+  TauCeti.Subgroup.congrOfMapEq (Y.indexEquiv.reindexGL R) <| by
+    rw [Equiv.map_reindexGL_unitaryGroupOf, reindex_apply, Y.submatrix_gram]
+
+/-- In graded coordinates the matrix of `g` is reindexed along the identification. -/
+@[simp] theorem coe_unitaryGroupEquiv (g : unitaryGroupOf J) :
+    ((Y.unitaryGroupEquiv g : GL (X ⊕ Fin m) R) : Matrix (X ⊕ Fin m) (X ⊕ Fin m) R) =
+      ((g : GL ι R) : Matrix ι ι R).submatrix Y.indexEquiv.symm Y.indexEquiv.symm := by
+  rw [unitaryGroupEquiv, TauCeti.Subgroup.coe_congrOfMapEq_apply, Equiv.coe_reindexGL]
+
+/-- Back from graded coordinates, the matrix of `h` is reindexed along the identification. -/
+@[simp] theorem coe_unitaryGroupEquiv_symm (h : unitaryGroupOf (gradedGram X m N)) :
+    ((Y.unitaryGroupEquiv.symm h : GL ι R) : Matrix ι ι R) =
+      ((h : GL (X ⊕ Fin m) R) : Matrix (X ⊕ Fin m) (X ⊕ Fin m) R).submatrix Y.indexEquiv
+        Y.indexEquiv := by
+  rw [unitaryGroupEquiv, TauCeti.Subgroup.coe_congrOfMapEq_symm_apply, Equiv.reindexGL_symm,
+    Equiv.coe_reindexGL, Equiv.symm_symm]
+
+end Unitary
 
 end Grading
 
