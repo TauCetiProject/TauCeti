@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.CharacterLimit
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 
 /-!
@@ -35,7 +35,9 @@ series with independent Gaussian coefficients, are shown to be Gaussian processe
 The variances are recovered from the modulus `exp (-vₙ u² / 2)` of the characteristic functions
 at a point `u ≠ 0` where the limit does not vanish. Dividing out this factor, `exp (i u mₙ)`
 converges for every `u`; averaging over `u ∈ [0, a]` for small `a` bounds the means, and the limit
-of the characteristic functions identifies every cluster point of `(mₙ)` as the mean of `μ`.
+of the characteristic functions identifies every cluster point of `(mₙ)` as the mean of `μ`. These
+two steps are `TauCeti.exists_eventually_abs_le_of_tendsto_cexp` and
+`TauCeti.eq_cexp_of_mapClusterPt`.
 
 ## References
 
@@ -45,85 +47,11 @@ of the characteristic functions identifies every cluster point of `(mₙ)` as th
 public section
 
 open MeasureTheory Filter Topology Complex
-open scoped NNReal Interval
+open scoped NNReal
 
 namespace ProbabilityTheory
 
 variable {ι : Type*} {l : Filter ι}
-
-/-- The average of `u ↦ exp (i u x)` over `[0, a]` is small when `x` is large:
-`‖∫ u in 0..a, exp (i u x)‖ ≤ 2 / |x|` for `x ≠ 0`. -/
-private lemma norm_intervalIntegral_cexp_mul_I_le {x : ℝ} (hx : x ≠ 0) (a : ℝ) :
-    ‖∫ u in (0 : ℝ)..a, cexp (u * x * I)‖ ≤ 2 / |x| := by
-  have hc : (x : ℂ) * I ≠ 0 := mul_ne_zero (ofReal_ne_zero.2 hx) I_ne_zero
-  have h := integral_exp_mul_complex (a := 0) (b := a) hc
-  simp_rw [show ∀ u : ℝ, (u : ℂ) * x * I = x * I * u from fun u ↦ by ring, h]
-  rw [norm_div, norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs]
-  gcongr
-  calc ‖cexp (x * I * a) - cexp (x * I * (0 : ℝ))‖
-      ≤ ‖cexp (x * I * a)‖ + ‖cexp (x * I * (0 : ℝ))‖ := norm_sub_le _ _
-    _ = 2 := by
-      rw [show (x : ℂ) * I * a = ((x * a : ℝ) : ℂ) * I by push_cast; ring,
-        norm_exp_ofReal_mul_I]
-      norm_num
-
-/-- If `exp (i u mₙ)` converges for every `u` to a limit `ψ u` with `ψ` continuous and
-`ψ 0 = 1`, then the sequence `mₙ` is eventually bounded. -/
-private lemma exists_eventually_abs_le_of_tendsto_cexp [l.IsCountablyGenerated] {m : ι → ℝ}
-    {ψ : ℝ → ℂ} (hψ : Continuous ψ) (hψ0 : ψ 0 = 1)
-    (h : ∀ u : ℝ, Tendsto (fun n ↦ cexp (u * m n * I)) l (𝓝 (ψ u))) :
-    ∃ R, ∀ᶠ n in l, |m n| ≤ R := by
-  -- Choose `a > 0` with `‖ψ u - 1‖ ≤ 1 / 2` on `[0, a]`.
-  obtain ⟨δ, hδ, hψδ⟩ := Metric.continuousAt_iff.1 (hψ.continuousAt (x := 0)) (1 / 2) (by norm_num)
-  set a := δ / 2 with ha
-  have ha0 : 0 < a := by positivity
-  have hψa : ∀ u ∈ Ι (0 : ℝ) a, ‖ψ u - 1‖ ≤ 1 / 2 := by
-    intro u hu
-    rw [Set.uIoc_of_le ha0.le] at hu
-    have hu' : dist u 0 < δ := by
-      rw [Real.dist_eq, sub_zero, abs_of_pos hu.1]
-      linarith [hu.2]
-    simpa [hψ0, dist_eq_norm] using (hψδ hu').le
-  -- The average of `ψ` over `[0, a]` has norm at least `a / 2`.
-  have hJ : a / 2 ≤ ‖∫ u in (0 : ℝ)..a, ψ u‖ := by
-    have hsub : ‖(∫ u in (0 : ℝ)..a, ψ u) - a‖ ≤ 1 / 2 * a := by
-      have h1 := intervalIntegral.norm_integral_le_of_norm_le_const hψa
-      rw [intervalIntegral.integral_sub (hψ.intervalIntegrable _ _) intervalIntegrable_const,
-        intervalIntegral.integral_const, sub_zero, real_smul, mul_one] at h1
-      rwa [abs_of_pos ha0] at h1
-    have := norm_sub_norm_le (a : ℂ) (∫ u in (0 : ℝ)..a, ψ u)
-    rw [norm_sub_rev, norm_real, Real.norm_eq_abs, abs_of_pos ha0] at this
-    linarith
-  -- The averages of `u ↦ exp (i u mₙ)` converge to the average of `ψ`.
-  have hI : Tendsto (fun n ↦ ∫ u in (0 : ℝ)..a, cexp (u * m n * I)) l
-      (𝓝 (∫ u in (0 : ℝ)..a, ψ u)) :=
-    intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ ↦ 1)
-      (Eventually.of_forall fun n ↦ (by fun_prop : Continuous fun u : ℝ ↦
-        cexp (u * m n * I)).aestronglyMeasurable)
-      (Eventually.of_forall fun n ↦ Eventually.of_forall fun u _ ↦ by
-        rw [show (u : ℂ) * m n * I = ((u * m n : ℝ) : ℂ) * I by push_cast; ring,
-          norm_exp_ofReal_mul_I])
-      intervalIntegrable_const (Eventually.of_forall fun u _ ↦ h u)
-  have hev : ∀ᶠ n in l, a / 4 < ‖∫ u in (0 : ℝ)..a, cexp (u * m n * I)‖ :=
-    hI.norm.eventually (lt_mem_nhds (by linarith))
-  refine ⟨8 / a, hev.mono fun n hn ↦ ?_⟩
-  rcases eq_or_ne (m n) 0 with h0 | h0
-  · rw [h0, abs_zero]
-    positivity
-  · have hle := (hn.trans_le (norm_intervalIntegral_cexp_mul_I_le h0 a))
-    have hpos : 0 < |m n| := abs_pos.2 h0
-    rw [lt_div_iff₀ hpos] at hle
-    rw [le_div_iff₀ ha0]
-    linarith
-
-/-- If `exp (i u mₙ)` converges to `ψ u`, then `ψ u = exp (i u m')` for every cluster point `m'`
-of `(mₙ)`. -/
-private lemma eq_cexp_of_mapClusterPt {m : ι → ℝ} {ψ : ℝ → ℂ} {m' : ℝ}
-    (h : ∀ u : ℝ, Tendsto (fun n ↦ cexp (u * m n * I)) l (𝓝 (ψ u))) (hm' : MapClusterPt m' l m)
-    (u : ℝ) : ψ u = cexp (u * m' * I) :=
-  (eq_of_nhds_neBot <| (hm'.tendsto_comp
-    ((by fun_prop : Continuous fun x : ℝ ↦ cexp (u * x * I)).tendsto m')).neBot.mono
-      (inf_le_inf_left _ (h u))).symm
 
 /-- If the characteristic functions of `N(mₙ, vₙ)` converge at a point `u₀ ≠ 0` to a nonzero
 limit `z`, then the variances `vₙ` converge, to `-2 log ‖z‖ / u₀²`. -/
@@ -181,13 +109,13 @@ theorem exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun [l.NeBot] [l.IsCou
   have hcluster : ∀ m', MapClusterPt m' l m → μ = gaussianReal m' V.toNNReal := by
     intro m' hm'
     refine Measure.ext_of_charFun (funext fun u ↦ ?_)
-    have hψu := eq_cexp_of_mapClusterPt hψ hm' u
+    have hψu := TauCeti.eq_cexp_of_mapClusterPt hψ hm' u
     have hφ : charFun μ u = ψ u * cexp (-(V * u ^ 2 / 2)) := by
       simp only [ψ, mul_assoc, ← exp_add, add_neg_cancel, exp_zero, mul_one]
     rw [hφ, hψu, charFun_gaussianReal, ← exp_add, Real.coe_toNNReal _ hV]
     ring_nf
   -- The means are eventually bounded, and all their cluster points equal the mean of `μ`.
-  obtain ⟨R, hR⟩ := exists_eventually_abs_le_of_tendsto_cexp hψc
+  obtain ⟨R, hR⟩ := TauCeti.exists_eventually_abs_le_of_tendsto_cexp hψc
     (by simp [ψ, hμ0]) hψ
   have hm : Tendsto m l (𝓝 (∫ x, x ∂μ)) := by
     refine (isCompact_Icc (a := -R) (b := R)).tendsto_nhds_of_unique_mapClusterPt
@@ -225,8 +153,7 @@ theorem hasGaussianLaw_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {F : Typ
           cexp (u * L x * I)).measurable.comp_aemeasurable
             (hX n).aemeasurable).aestronglyMeasurable) ⟨1, Eventually.of_forall fun n ↦
           Eventually.of_forall fun ω ↦ ?_⟩ ?_
-      · rw [show (u : ℂ) * L (X n ω) * I = ((u * L (X n ω) : ℝ) : ℂ) * I by push_cast; ring,
-          norm_exp_ofReal_mul_I]
+      · rw [← ofReal_mul, norm_exp_ofReal_mul_I]
       · filter_upwards [hlim] with ω hω
         exact ((by fun_prop : Continuous fun x : ℝ ↦ cexp (u * x * I)).tendsto _).comp
           ((L.continuous.tendsto _).comp hω)
