@@ -20,10 +20,13 @@ exponential growth rate of the `k`-dimensional volumes along the orbit of `x` is
 
 and the `i`-th Lyapunov exponent at `x` is the increment
 `lyapunovExponent A T i x = lyapunovSum A T (i + 1) x - lyapunovSum A T i x`, so that
-`lyapunovSum A T k x` is the sum of the first `k` exponents. Since `‖⋀ᵏ B‖` is the product of
-the `k` largest singular values of `B`, the exponent of index `i` is the growth rate of the
-`i`-th singular value of `A_n(x)`: the exponents are listed with multiplicity, from the top
-exponent at `i = 0` downwards.
+`lyapunovSum A T k x` is the sum of the first `k` exponents. The exponent of index `0` is
+unconditionally the degree-one rate, that of `‖A_n(x)‖`. Since `‖⋀ᵏ B‖` is the product of the
+`k` largest singular values of `B`, where the relevant exterior norms are eventually positive and
+their normalised logarithms converge the exponent of index `i` is the growth rate of the `i`-th
+singular value of `A_n(x)`, and the exponents so obtained are listed with multiplicity from the
+top exponent downwards. For singular cocycles, or where a limit does not exist, no singular-value
+interpretation and no ordering of the increments is claimed.
 
 This file gives the two definitions and the facts that hold at a single point, with no measure:
 the characterisation of `lyapunovSum` by its defining limit, the degrees `0` and beyond the
@@ -37,9 +40,10 @@ of the exponents are not proved here.
 * The limit is Mathlib's `limUnder`. Where the limit does not exist `lyapunovSum A T k x` is an
   unspecified real number; `tendsto_lyapunovSum_iff` and `lyapunovSum_eq_of_tendsto` are the
   interface to the limit.
-* Exponents are indexed from `0`: `lyapunovExponent A T 0 x` is the top exponent. Only the
-  indices `i < finrank ℝ E` are exponents of the cocycle. For `d = finrank ℝ E` the value at
-  `i = d` is `-lyapunovSum A T d x`, and for `d < i` it is `0`.
+* Exponents are indexed from `0`: `lyapunovExponent A T 0 x` is the degree-one rate, the top
+  exponent whenever the exponents are ordered. Only the indices `i < finrank ℝ E` are exponents
+  of the cocycle. For `d = finrank ℝ E` the value at `i = d` is `-lyapunovSum A T d x`, and for
+  `d < i` it is `0`.
 * `Real.log 0 = 0`, so a degree `k` in which `‖⋀ᵏ A_n(x)‖` vanishes from some time on has
   `lyapunovSum A T k x = 0`. For invertible operators and `k ≤ finrank ℝ E` this does not occur.
 
@@ -126,10 +130,34 @@ theorem lyapunovSum_const_finrank (B : E →L[ℝ] E) (T : Ω → Ω) (x : Ω) :
     lyapunovSum (fun _ ↦ B) T (finrank ℝ E) x = Real.log |LinearMap.det (B : E →ₗ[ℝ] E)| := by
   refine lyapunovSum_eq_of_tendsto (tendsto_const_nhds.congr' ?_)
   filter_upwards [eventually_ne_atTop 0] with n hn
-  rw [cocycle_const, wedgeNorm_finrank, toLinearMap_pow, map_pow, abs_pow, Real.log_pow,
-    inv_mul_cancel_left₀ (Nat.cast_ne_zero.2 hn)]
+  simp [cocycle_const, wedgeNorm_finrank, toLinearMap_pow, Real.log_pow, hn]
 
 /-! ### Invariance along an orbit -/
+
+/-- Two real sequences `b n` and `a (n + 1)` whose difference is bounded have the same averaged
+limits: `b n / n → l` exactly when `a n / n → l`. -/
+theorem tendsto_inv_mul_iff_of_abs_sub_succ_le {a b : ℕ → ℝ} {C : ℝ}
+    (h : ∀ n, |a (n + 1) - b n| ≤ C) {l : ℝ} :
+    Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * b n) atTop (𝓝 l) ↔
+      Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * a n) atTop (𝓝 l) := by
+  -- `(1 / n) b n` and `(1 / n) a (n + 1)` have distance at most `C / n`.
+  have hdist : Tendsto (fun n : ℕ ↦ dist ((n : ℝ)⁻¹ * b n) ((n : ℝ)⁻¹ * a (n + 1))) atTop
+      (𝓝 0) := by
+    refine squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) (tendsto_const_div_atTop_nhds_zero_nat C)
+    rw [Real.dist_eq, ← mul_sub, abs_mul, abs_inv, Nat.abs_cast, abs_sub_comm, div_eq_inv_mul]
+    exact mul_le_mul_of_nonneg_left (h n) (by positivity)
+  -- Then `1 / n` may be replaced by `1 / (n + 1)`, their ratio tending to `1`, and the
+  -- sequence `a` shifted by one step.
+  have hratio : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) / n) atTop (𝓝 1) := by
+    simpa using (tendsto_natCast_div_add_atTop (1 : ℝ)).inv₀ one_ne_zero
+  have hmul := Filter.tendsto_mul_iff_of_ne_zero (x := l) (f := fun n : ℕ ↦
+    ((n + 1 : ℕ) : ℝ)⁻¹ * a (n + 1)) hratio one_ne_zero
+  rw [mul_one] at hmul
+  rw [tendsto_iff_of_dist hdist, ← tendsto_add_atTop_iff_nat 1
+    (f := fun n : ℕ ↦ (n : ℝ)⁻¹ * a n), ← hmul]
+  refine iff_of_eq (congrArg (Tendsto · atTop (𝓝 l)) (funext fun n ↦ ?_))
+  rw [Nat.cast_succ, mul_right_comm, div_eq_mul_inv,
+    inv_mul_cancel_left₀ (Nat.cast_add_one_ne_zero n)]
 
 /-- If `A x` is invertible, then `(1 / n) log ‖⋀ᵏ A_n(T x)‖` and `(1 / n) log ‖⋀ᵏ A_n(x)‖`
 have the same limits: one converges to `l` exactly when the other does. -/
@@ -140,58 +168,34 @@ theorem tendsto_inv_mul_log_wedgeNorm_cocycle_apply_iff (hx : IsUnit (A x)) {l :
         (𝓝 l) := by
   obtain ⟨u, hu⟩ := hx
   -- `A_{n+1}(x) = A_n(T x) ∘ A(x)`, so the two logarithms differ by a bounded amount.
-  have hbound (n : ℕ) :
-      |Real.log (wedgeNorm k (cocycle A T (n + 1) x)) -
-        Real.log (wedgeNorm k (cocycle A T n (T x)))| ≤
-      max |Real.log (wedgeNorm k (u : E →L[ℝ] E))|
-        |Real.log (wedgeNorm k ((u⁻¹ : (E →L[ℝ] E)ˣ) : E →L[ℝ] E))| := by
-    rw [add_comm n 1, cocycle_add, Function.iterate_one, cocycle_one, ← hu, mul_def]
-    exact abs_log_wedgeNorm_comp_sub_log_wedgeNorm_le k _
-      (by rw [← mul_def, u.mul_inv, one_def])
-  -- Hence `(1 / n) log ‖⋀ᵏ A_n(T x)‖` and `(1 / n) log ‖⋀ᵏ A_{n+1}(x)‖` have the same limits.
-  have hdist : Tendsto (fun n : ℕ ↦
-      dist ((n : ℝ)⁻¹ * Real.log (wedgeNorm k (cocycle A T n (T x))))
-        ((n : ℝ)⁻¹ * Real.log (wedgeNorm k (cocycle A T (n + 1) x)))) atTop (𝓝 0) := by
-    refine squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_)
-      (tendsto_const_div_atTop_nhds_zero_nat
-        (max |Real.log (wedgeNorm k (u : E →L[ℝ] E))|
-          |Real.log (wedgeNorm k ((u⁻¹ : (E →L[ℝ] E)ˣ) : E →L[ℝ] E))|))
-    rw [Real.dist_eq, ← mul_sub, abs_mul, abs_inv, Nat.abs_cast, abs_sub_comm, div_eq_inv_mul]
-    exact mul_le_mul_of_nonneg_left (hbound n) (by positivity)
-  -- Finally `1 / n` may be replaced by `1 / (n + 1)`, their ratio tending to `1`, and the
-  -- sequence at `x` shifted by one step.
-  have hratio : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) / n) atTop (𝓝 1) := by
-    simpa using (tendsto_natCast_div_add_atTop (1 : ℝ)).inv₀ one_ne_zero
-  have hmul := Filter.tendsto_mul_iff_of_ne_zero (x := l) (f := fun n : ℕ ↦
-    ((n + 1 : ℕ) : ℝ)⁻¹ * Real.log (wedgeNorm k (cocycle A T (n + 1) x))) hratio one_ne_zero
-  rw [mul_one] at hmul
-  rw [tendsto_iff_of_dist hdist, ← tendsto_add_atTop_iff_nat 1
-    (f := fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (wedgeNorm k (cocycle A T n x))), ← hmul]
-  refine iff_of_eq (congrArg (Tendsto · atTop (𝓝 l)) (funext fun n ↦ ?_))
-  rw [Nat.cast_succ, mul_right_comm, div_eq_mul_inv,
-    inv_mul_cancel_left₀ (Nat.cast_add_one_ne_zero n)]
+  refine tendsto_inv_mul_iff_of_abs_sub_succ_le (C := max |Real.log (wedgeNorm k (u : E →L[ℝ] E))|
+    |Real.log (wedgeNorm k ((u⁻¹ : (E →L[ℝ] E)ˣ) : E →L[ℝ] E))|) (fun n ↦ ?_)
+  rw [cocycle_succ', ← hu, mul_def]
+  exact abs_log_wedgeNorm_comp_sub_log_wedgeNorm_le k _ (by rw [← mul_def, u.mul_inv, one_def])
+
+/-- If `f` and `g` converge to the same limits, then `limUnder F f = limUnder F g`. -/
+theorem _root_.Filter.limUnder_congr_of_tendsto_iff {α X : Type*} [TopologicalSpace X]
+    [T2Space X] [Nonempty X] {F : Filter α} [F.NeBot] {f g : α → X}
+    (h : ∀ l, Tendsto f F (𝓝 l) ↔ Tendsto g F (𝓝 l)) : limUnder F f = limUnder F g := by
+  by_cases hf : ∃ l, Tendsto f F (𝓝 l)
+  · obtain ⟨l, hl⟩ := hf
+    rw [hl.limUnder_eq, ((h l).1 hl).limUnder_eq]
+  · rw [limUnder_of_not_tendsto hf, limUnder_of_not_tendsto fun ⟨l, hl⟩ ↦ hf ⟨l, (h l).2 hl⟩]
 
 /-- If `A x` is invertible, the growth rate of `k`-volumes is the same at `T x` and at `x`.
 No convergence is assumed: the two defining limits exist together, and where neither exists
 `limUnder` gives both the same value. -/
 theorem lyapunovSum_apply (hx : IsUnit (A x)) :
-    lyapunovSum A T k (T x) = lyapunovSum A T k x := by
-  by_cases h : ∃ l, Tendsto
-      (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (wedgeNorm k (cocycle A T n x))) atTop (𝓝 l)
-  · obtain ⟨l, hl⟩ := h
-    rw [lyapunovSum_eq_of_tendsto hl, lyapunovSum_eq_of_tendsto
-      ((tendsto_inv_mul_log_wedgeNorm_cocycle_apply_iff hx).2 hl)]
-  · have h' : ¬∃ l, Tendsto
-        (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (wedgeNorm k (cocycle A T n (T x)))) atTop (𝓝 l) :=
-      fun ⟨l, hl⟩ ↦ h ⟨l, (tendsto_inv_mul_log_wedgeNorm_cocycle_apply_iff hx).1 hl⟩
-    rw [lyapunovSum_def, lyapunovSum_def, limUnder_of_not_tendsto h, limUnder_of_not_tendsto h']
+    lyapunovSum A T k (T x) = lyapunovSum A T k x :=
+  limUnder_congr_of_tendsto_iff fun _ ↦ tendsto_inv_mul_log_wedgeNorm_cocycle_apply_iff hx
 
 /-! ### Exponents -/
 
 /-- The `i`-th Lyapunov exponent at `x` of the cocycle generated by `A` over `T`: the increment
 `lyapunovSum A T (i + 1) x - lyapunovSum A T i x` of the growth rates of volumes. Exponents are
-indexed from `0`, the top exponent, and listed with multiplicity; only the indices
-`i < finrank ℝ E` are exponents of the cocycle. -/
+indexed from `0`; where the limits exist and the exterior norms are eventually positive they are
+listed with multiplicity, the top exponent first. Only the indices `i < finrank ℝ E` are
+exponents of the cocycle. -/
 def lyapunovExponent (A : Ω → E →L[ℝ] E) (T : Ω → Ω) (i : ℕ) (x : Ω) : ℝ :=
   lyapunovSum A T (i + 1) x - lyapunovSum A T i x
 
@@ -200,7 +204,8 @@ theorem lyapunovExponent_def (A : Ω → E →L[ℝ] E) (T : Ω → Ω) (i : ℕ
     lyapunovExponent A T i x = lyapunovSum A T (i + 1) x - lyapunovSum A T i x :=
   (rfl)
 
-/-- The top exponent is the growth rate in degree one, that of the operator norm `‖A_n(x)‖`. -/
+/-- The exponent of index `0` is the growth rate in degree one, that of the operator norm
+`‖A_n(x)‖`. -/
 @[simp]
 theorem lyapunovExponent_zero (A : Ω → E →L[ℝ] E) (T : Ω → Ω) (x : Ω) :
     lyapunovExponent A T 0 x = lyapunovSum A T 1 x := by
