@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.IntegralOrder.Ideles.Basic
 public import TauCeti.RingTheory.IntegralOrder.LeftOrder
 public import TauCeti.RingTheory.IntegralOrder.Toral
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.LatticeSupport
@@ -89,8 +90,8 @@ theorem toralOrder_mul_of_mem_unitIdeles {u : FiniteIdeles F O} (hu : u ∈ unit
 theorem toralOrder_one (hA : ¬IsField A) :
     toralOrder F O ι 1 = O.comap ι := by
   ext x
-  change _ ↔ ι x ∈ O.toSubmodule
-  rw [← glueCompletions_baseChange (K := F) hA O.toSubmodule]
+  rw [Subalgebra.mem_comap, ← Subalgebra.mem_toSubmodule (S := O),
+    ← glueCompletions_baseChange (K := F) hA O.toSubmodule]
   simp [← Subalgebra.toSubmodule_baseChange]
 
 variable [Algebra F B] [IsScalarTower A F B]
@@ -182,19 +183,20 @@ noncomputable def toralOrderTensorEquiv (hO : span F (O : Set B) = ⊤)
     v.adicCompletionIntegers F ⊗[A] toralOrder F O ι g ≃ₐ[v.adicCompletionIntegers F]
       (O.baseChange (v.adicCompletionIntegers F)).toralOrder
         (Algebra.TensorProduct.map (AlgHom.id _ _) ι) (g v) :=
-  (AlgEquiv.ofInjective
-    (Algebra.TensorProduct.map (AlgHom.id _ _) (toralOrder F O ι g).val) (by
+  (Algebra.TensorProduct.map (AlgHom.id _ _) (toralOrder F O ι g).val).equivOfRangeEq
+    (by
       rw [Subalgebra.coe_lTensor_val_eq_lTensor_subtype]
-      exact Module.Flat.lTensor_preserves_injective_linearMap _ Subtype.val_injective)).trans
-    (Subalgebra.equivOfEq _ _ (baseChange_toralOrder hO v))
+      exact Module.Flat.lTensor_preserves_injective_linearMap _ Subtype.val_injective)
+    (baseChange_toralOrder hO v)
 
 /-- The comparison sends a pure tensor to the same tensor in the ambient algebra. -/
 @[simp]
 theorem toralOrderTensorEquiv_tmul (hO : span F (O : Set B) = ⊤) (v : HeightOneSpectrum A)
     (a : v.adicCompletionIntegers F) (x : toralOrder F O ι g) :
     (toralOrderTensorEquiv ι g hO v (a ⊗ₜ[A] x) : v.adicCompletionIntegers F ⊗[A] E) =
-      a ⊗ₜ[A] (x : E) :=
-  (rfl)
+      a ⊗ₜ[A] (x : E) := by
+  unfold toralOrderTensorEquiv
+  exact (AlgHom.coe_equivOfRangeEq_apply _ _ _ _).trans (Algebra.TensorProduct.map_tmul _ _ a x)
 
 end TauCeti.OrderIdeles
 
@@ -228,7 +230,7 @@ variable [Module.Finite A (integralClosure A E)]
 
 /-- The exceptional places are exactly the primes containing the conductor of the
 transported order in the base ring. -/
-theorem local_toralOrder_eq_integralClosure_iff (hO : IsOrder F O)
+theorem toralOrder_baseChange_eq_integralClosure_iff (hO : IsOrder F O)
     (hι : Function.Injective ι) (v : HeightOneSpectrum A) :
     (O.baseChange (v.adicCompletionIntegers F)).toralOrder
         (Algebra.TensorProduct.map (AlgHom.id _ _) ι) (g v) =
@@ -244,7 +246,7 @@ theorem local_toralOrder_eq_integralClosure_iff (hO : IsOrder F O)
 
 /-- Local toral orders for a fixed embedding and a restricted idele are maximal away
 from finitely many places. -/
-theorem eventually_toralOrder_eq_integralClosure (hO : IsOrder F O)
+theorem eventually_toralOrder_baseChange_eq_integralClosure (hO : IsOrder F O)
     (hι : Function.Injective ι) (g : FiniteIdeles F O) :
     ∀ᶠ v : HeightOneSpectrum A in Filter.cofinite,
       (O.baseChange (v.adicCompletionIntegers F)).toralOrder
@@ -253,7 +255,7 @@ theorem eventually_toralOrder_eq_integralClosure (hO : IsOrder F O)
   have hfg : (integralClosure A E).toSubmodule.FG := Module.Finite.iff_fg.mp inferInstance
   filter_upwards [eventually_baseChange_le hfg (N := (toralOrder F O ι g).toSubmodule)
     (span_toralOrder hO.span_eq_top)] with v hv
-  exact (local_toralOrder_eq_integralClosure_iff hO hι v).mpr
+  exact (toralOrder_baseChange_eq_integralClosure_iff hO hι v).mpr
     ((baseChange_adicCompletionIntegers_le_iff_not_colon_le hfg v).mp hv)
 
 end TauCeti.OrderIdeles
