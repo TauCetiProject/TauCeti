@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
-public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential.Gaussian
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -39,10 +39,8 @@ negative times.
 
 * `TauCeti.heatPolynomial`: the heat polynomial `vₙ(t, x)`.
 * `TauCeti.hasDerivAt_heatPolynomial_succ_space`: `∂ₓvₙ₊₁ = (n + 1) vₙ`.
-* `TauCeti.hasDerivAt_heatPolynomial_add_two`: `∂ₜvₙ₊₂ = (n + 2)(n + 1) vₙ`.
+* `TauCeti.hasDerivAt_heatPolynomial_add_two_time`: `∂ₜvₙ₊₂ = (n + 2)(n + 1) vₙ`.
 * `TauCeti.hasDerivAt_heatPolynomial`: every heat polynomial solves the heat equation on `ℝ²`.
-* `TauCeti.heatCauchyPotential_eq_integral_gaussianReal`: on the line the Cauchy heat potential
-  is the expectation `E g(x - √t Y)` for `Y` with law `N(0, 2)`.
 * `TauCeti.heatCauchyPotential_pow`: for `t ≥ 0` the heat flow of `y ↦ yⁿ` is `vₙ`.
 * `TauCeti.heatPolynomial_eq_pow_mul_aeval_hermite`, `TauCeti.heatPolynomial_neg_one_div_two`:
   the heat polynomials are rescaled Hermite polynomials.
@@ -147,7 +145,7 @@ theorem hasDerivAt_heatPolynomial_succ_space (n : ℕ) (t x : ℝ) :
   linear_combination (-(x ^ (n - 2 * k) * t ^ k / k !)) * hd
 
 /-- **The time derivative.** `∂ₜvₙ₊₂ = (n + 2)(n + 1) vₙ`. -/
-theorem hasDerivAt_heatPolynomial_add_two (n : ℕ) (t x : ℝ) :
+theorem hasDerivAt_heatPolynomial_add_two_time (n : ℕ) (t x : ℝ) :
     HasDerivAt (fun s ↦ heatPolynomial (n + 2) s x)
       ((n + 2) * (n + 1) * heatPolynomial n t x) t := by
   have h : (fun s ↦ heatPolynomial (n + 2) s x) = fun s ↦ ∑ k ∈ range (n + 2),
@@ -194,7 +192,7 @@ theorem hasDerivAt_heatPolynomial (n : ℕ) (t x : ℝ) :
     simpa [h, iteratedDeriv_succ] using hasDerivAt_const t x
   | n + 2 =>
     rw [iteratedDeriv_two_heatPolynomial_add_two]
-    exact hasDerivAt_heatPolynomial_add_two n t x
+    exact hasDerivAt_heatPolynomial_add_two_time n t x
 
 /-- The heat polynomials are smooth functions of `(t, x)`. -/
 theorem contDiff_heatPolynomial (n : ℕ) {m : WithTop ℕ∞} :
@@ -206,25 +204,6 @@ theorem contDiff_heatPolynomial (n : ℕ) {m : WithTop ℕ∞} :
   fun_prop
 
 /-! ## The heat flow of the monomials -/
-
-/-- On the line the Cauchy heat potential is a Gaussian expectation:
-`u(t, x) = E g(x - √t Y)` for `Y` with law `N(0, 2)`, whose density is the heat kernel `K₁`. -/
-theorem heatCauchyPotential_eq_integral_gaussianReal {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (g : ℝ → F) (t x : ℝ) :
-    heatCauchyPotential g t x = ∫ y, g (x - √t * y) ∂gaussianReal 0 2 := by
-  rw [heatCauchyPotential_def, integral_gaussianReal_eq_integral_smul two_ne_zero]
-  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-  have hc : (4 * π * 1) ^ (-(1 : ℝ) / 2) = (√(2 * π * ((2 : ℝ≥0) : ℝ)))⁻¹ := by
-    rw [show -(1 : ℝ) / 2 = -(1 / 2) by ring, rpow_neg (by positivity), ← sqrt_eq_rpow]
-    congr 2
-    push_cast
-    ring
-  have hK : heatKernel 1 y = gaussianPDFReal 0 2 y := by
-    rw [heatKernel_real_apply, gaussianPDFReal, hc]
-    congr 2
-    push_cast
-    ring
-  simp only [hK, smul_eq_mul]
 
 /-- **The heat flow of the monomials.** For `t ≥ 0` the Cauchy heat potential of `y ↦ yⁿ` is
 the heat polynomial `vₙ(t, ·)`; equivalently `∫ K_t(x - y) yⁿ dy = vₙ(t, x)` for `t > 0`. -/
