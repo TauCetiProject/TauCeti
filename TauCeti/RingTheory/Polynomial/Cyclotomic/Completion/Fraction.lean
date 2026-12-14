@@ -35,11 +35,12 @@ at the cyclotomic denominators, such as Mathlib's `Localization` carriers.
 
 To compare the two sides inside one ring, both localizations map to a total ring of fractions `K`
 of `R[q]^S`, such as the fraction field of the Habiro ring: `A` by Mathlib's
-`Localization.mapToFractionRing`, which is injective, and `B` through the Laurent map, injectively
-exactly when the Laurent map is injective, that is when `S` contains a positive order or `R` is
-the zero ring. The image of `A` consists of the `z ∈ K` with `f z ∈ R[q]^S` for an index `f`, the
-image of `B` of those with `f z ∈ R[q, q⁻¹]`, and the two propositions become the identities
-`im A = R[q]^S + im B` and `R[q]^S ∩ im B = R[q, q⁻¹]` of subsets of `K`.
+`Localization.mapToFractionRing`, which is injective (`Localization.mapToFractionRing_injective`),
+and `B` through the Laurent map, injectively exactly when the Laurent map is injective, that is
+when `S` contains a positive order or `R` is the zero ring. The image of `A` consists of the
+`z ∈ K` with `f z ∈ R[q]^S` for an index `f`, the image of `B` of those with `f z ∈ R[q, q⁻¹]`,
+and the two propositions become the identities `im A = R[q]^S + im B` and
+`R[q]^S ∩ im B = R[q, q⁻¹]` of subsets of `K`.
 
 ## Main definitions
 
@@ -101,18 +102,22 @@ noncomputable def laurentCycloDenominators : Submonoid R[T;T⁻¹] :=
 
 variable {R S}
 
+/-- The cyclotomic denominators of `R[q]^S` are the images of the indices. -/
 theorem mem_cycloDenominators {y : CycloCompletion R S} :
     y ∈ cycloDenominators R S ↔ ∃ f ∈ cycloIndex R S, fromPoly R S f = y :=
   Submonoid.mem_map
 
+/-- The cyclotomic denominators of `R[q, q⁻¹]` are the images of the indices. -/
 theorem mem_laurentCycloDenominators {g : R[T;T⁻¹]} :
     g ∈ laurentCycloDenominators R S ↔ ∃ f ∈ cycloIndex R S, toLaurent f = g :=
   Submonoid.mem_map
 
+/-- The image of an index of `R[q]^S` is a cyclotomic denominator of `R[q]^S`. -/
 theorem fromPoly_mem_cycloDenominators {f : R[X]} (hf : f ∈ cycloIndex R S) :
     fromPoly R S f ∈ cycloDenominators R S :=
   mem_cycloDenominators.2 ⟨f, hf, rfl⟩
 
+/-- The image of an index of `R[q]^S` is a cyclotomic denominator of `R[q, q⁻¹]`. -/
 theorem toLaurent_mem_laurentCycloDenominators {f : R[X]} (hf : f ∈ cycloIndex R S) :
     toLaurent f ∈ laurentCycloDenominators R S :=
   mem_laurentCycloDenominators.2 ⟨f, hf, rfl⟩
@@ -167,11 +172,13 @@ noncomputable def laurentLocalizationMap : B →+* A :=
   IsLocalization.map A (fromLaurent R S : R[T;T⁻¹] →+* CycloCompletion R S)
     laurentCycloDenominators_le_comap
 
+/-- On a Laurent polynomial, the map `R[q, q⁻¹][Φ⁻¹] → R[q]^S[Φ⁻¹]` is the Laurent map. -/
 @[simp]
 theorem laurentLocalizationMap_algebraMap (g : R[T;T⁻¹]) :
     laurentLocalizationMap R S A B (algebraMap _ _ g) = algebraMap _ _ (fromLaurent R S g) := by
   rw [laurentLocalizationMap, IsLocalization.map_eq, RingHom.coe_coe]
 
+/-- The map `R[q, q⁻¹][Φ⁻¹] → R[q]^S[Φ⁻¹]` sends the Laurent fraction `g / f` to `g / f`. -/
 theorem laurentLocalizationMap_mk' (g : R[T;T⁻¹]) {f : R[X]} (hf : f ∈ cycloIndex R S) :
     laurentLocalizationMap R S A B
         (IsLocalization.mk' B g ⟨toLaurent f, toLaurent_mem_laurentCycloDenominators hf⟩) =
@@ -222,6 +229,8 @@ noncomputable def laurentLocalizationToFractionRing : B →+* K :=
     fun s ↦ IsLocalization.map_units K (⟨_, cycloDenominators_le_nonZeroDivisors
       (laurentCycloDenominators_le_comap s.property)⟩ : nonZeroDivisors (CycloCompletion R S))
 
+/-- On a Laurent polynomial, the map `R[q, q⁻¹][Φ⁻¹] → K` is the Laurent map followed by
+`R[q]^S → K`. -/
 @[simp]
 theorem laurentLocalizationToFractionRing_algebraMap (g : R[T;T⁻¹]) :
     laurentLocalizationToFractionRing R S B K (algebraMap _ B g) =
@@ -245,6 +254,18 @@ theorem laurentLocalizationToFractionRing_mk'_spec (g : R[T;T⁻¹]) {f : R[X]}
     (IsLocalization.mk'_spec' B g ⟨toLaurent f, toLaurent_mem_laurentCycloDenominators hf⟩)
   rwa [map_mul, laurentLocalizationToFractionRing_algebraMap,
     laurentLocalizationToFractionRing_algebraMap, fromLaurent_toLaurent] at h
+
+/-- The map `R[q, q⁻¹][Φ⁻¹] → K` sends the Laurent fraction `g / f` to the fraction `g / f`
+of `K`. -/
+theorem laurentLocalizationToFractionRing_mk' (g : R[T;T⁻¹]) {f : R[X]}
+    (hf : f ∈ cycloIndex R S) :
+    laurentLocalizationToFractionRing R S B K
+        (IsLocalization.mk' B g ⟨toLaurent f, toLaurent_mem_laurentCycloDenominators hf⟩) =
+      IsLocalization.mk' K (fromLaurent R S g)
+        (⟨fromPoly R S f, cycloDenominators_le_nonZeroDivisors
+          (fromPoly_mem_cycloDenominators hf)⟩ : nonZeroDivisors (CycloCompletion R S)) := by
+  rw [IsLocalization.eq_mk'_iff_mul_eq, mul_comm]
+  exact laurentLocalizationToFractionRing_mk'_spec g hf
 
 /-- The map `R[q, q⁻¹][Φ⁻¹] → K` is injective exactly when the Laurent map is, that is when `S`
 contains a positive order or `R` is the zero ring
@@ -281,21 +302,14 @@ theorem mem_range_mapToFractionRing_iff {z : K} :
       cycloDenominators_le_nonZeroDivisors) ↔
       ∃ x : CycloCompletion R S, ∃ f ∈ cycloIndex R S,
         algebraMap _ K (fromPoly R S f) * z = algebraMap _ K x := by
-  constructor
-  · rintro ⟨a, rfl⟩
-    obtain ⟨x, ⟨s, hs⟩, rfl⟩ := IsLocalization.exists_mk'_eq (cycloDenominators R S) a
-    obtain ⟨f, hf, rfl⟩ := mem_cycloDenominators.1 hs
-    refine ⟨x, f, hf, ?_⟩
-    have h := congrArg (Localization.mapToFractionRing K (cycloDenominators R S) A
-      cycloDenominators_le_nonZeroDivisors) (IsLocalization.mk'_spec' A x ⟨fromPoly R S f, hs⟩)
-    rwa [map_mul, AlgHom.commutes, AlgHom.commutes] at h
-  · rintro ⟨x, f, hf, h⟩
-    refine ⟨IsLocalization.mk' A x ⟨_, fromPoly_mem_cycloDenominators hf⟩, ?_⟩
-    have h' := congrArg (Localization.mapToFractionRing K (cycloDenominators R S) A
-      cycloDenominators_le_nonZeroDivisors)
-      (IsLocalization.mk'_spec' A x ⟨_, fromPoly_mem_cycloDenominators hf⟩)
-    rw [map_mul, AlgHom.commutes, AlgHom.commutes, ← h] at h'
-    exact (isUnit_algebraMap_fromPoly hf).mul_left_cancel h'
+  rw [← AlgHom.coe_range, SetLike.mem_coe, Localization.mem_range_mapToFractionRing_iff]
+  refine exists_congr fun x ↦ ⟨fun ⟨_, hs, h⟩ ↦ ?_,
+    fun ⟨f, hf, h⟩ ↦ ⟨_, fromPoly_mem_cycloDenominators hf, ?_⟩⟩
+  · obtain ⟨f, hf, rfl⟩ := mem_cycloDenominators.1 hs
+    exact ⟨f, hf, h ▸ IsLocalization.mk'_spec' K x
+      ⟨fromPoly R S f, cycloDenominators_le_nonZeroDivisors hs⟩⟩
+  · rw [IsLocalization.eq_mk'_iff_mul_eq, mul_comm]
+    exact h
 
 /-- The image of `R[q, q⁻¹][Φ⁻¹]` in `K` consists of the `z` with `f z ∈ R[q, q⁻¹]` for an index
 `f`. -/
