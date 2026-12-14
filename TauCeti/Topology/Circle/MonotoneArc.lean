@@ -13,8 +13,8 @@ import Mathlib.Analysis.Convex.PathConnected
 # Arcs of the circle along which the real part is monotone
 
 Every point `z` of the unit circle is joined to `-1` by an arc on which the real part is at most
-`Re z` (`Circle.joinedIn_setOf_re_le_neg_one`), and to `1` by an arc on which the real part is at
-least `Re z` (`Circle.joinedIn_setOf_le_re_one`). Writing `z = exp (i θ)` with
+`Re z` (`Circle.joinedIn_setOf_re_le_re_neg_one`), and to `1` by an arc on which the real part is at
+least `Re z` (`Circle.joinedIn_setOf_re_le_re_one`). Writing `z = exp (i θ)` with
 `θ = arg z ∈ (-π, π]`, the arcs turn the angle `|θ|` monotonically to `π`, respectively to `0`, on
 the side of `θ`; the real part is `cos` of that angle (`Circle.re_eq_cos_abs_arg`), which is
 antitone on `[0, π]`.
@@ -63,7 +63,7 @@ private theorem re_exp_sign_mul {ε : ℝ} (hε : ε = 1 ∨ ε = -1) (t : ℝ) 
 
 /-- **A point of the circle is joined to `-1` along an arc on which the real part decreases**: the
 arc stays in `{w | Re w ≤ Re z}`. -/
-theorem joinedIn_setOf_re_le_neg_one (z : Circle) :
+theorem joinedIn_setOf_re_le_re_neg_one (z : Circle) :
     JoinedIn {w : Circle | (w : ℂ).re ≤ (z : ℂ).re} z (-1) := by
   obtain ⟨ε, hε, hεz⟩ := exists_sign_mul_abs_arg z
   have ha := Complex.abs_arg_le_pi (z : ℂ)
@@ -78,7 +78,7 @@ theorem joinedIn_setOf_re_le_neg_one (z : Circle) :
 
 /-- **A point of the circle is joined to `1` along an arc on which the real part increases**: the
 arc stays in `{w | Re z ≤ Re w}`. -/
-theorem joinedIn_setOf_le_re_one (z : Circle) :
+theorem joinedIn_setOf_re_le_re_one (z : Circle) :
     JoinedIn {w : Circle | (z : ℂ).re ≤ (w : ℂ).re} z 1 := by
   obtain ⟨ε, hε, hεz⟩ := exists_sign_mul_abs_arg z
   have h := joinedIn_exp_sign_mul z hεz 0

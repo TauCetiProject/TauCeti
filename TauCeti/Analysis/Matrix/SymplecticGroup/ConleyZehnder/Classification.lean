@@ -54,7 +54,7 @@ The proof has three steps.
   `det (1 - A) < 0` are joined to each other by turning `z` to `1` and moving the positive factor
   in a punctured disc (`TauCeti.GLSymplectic.isPathConnected_setOf_det_one_sub_neg`).
 * **Paths.** Paths `γ₀`, `γ₁` with the same index end in the same one of these two sets, because
-  the parity of the index is the sign of `det (1 - B)`
+  the sign of `det (1 - B)` is `(-1)^(1 - k)`, determined by the parity of the index `k`
   (`TauCeti.GLSymplectic.sign_det_one_sub_eq_negOnePow`). Sliding the endpoint of `γ₀` to that of
   `γ₁` inside this set (`Path.exists_homotopy_trans`) does not change the index, by the homotopy
   axiom, and then the two paths are homotopic relative to their endpoints.
@@ -201,7 +201,7 @@ theorem isPathConnected_setOf_det_one_sub_pos :
     (f := fun w ↦ Φ.symm (w, -1))
     (Φ.symm.continuous.comp (continuous_id.prodMk continuous_const)).continuousOn
   -- Turn the circle coordinate to `-1`.
-  have h₂ := (Circle.joinedIn_setOf_re_le_neg_one z).symm.map (f := fun w ↦ Φ.symm (v, w))
+  have h₂ := (Circle.joinedIn_setOf_re_le_re_neg_one z).symm.map (f := fun w ↦ Φ.symm (v, w))
     (Φ.symm.continuous.comp (continuous_const.prodMk continuous_id)).continuousOn
   refine (h₁.mono ?_).trans (h₂.mono ?_)
   · rintro _ ⟨w, -, rfl⟩
@@ -255,7 +255,7 @@ theorem isPathConnected_setOf_det_one_sub_neg :
   have h₁ := (hS.joinedIn _ hv₀ _ hv).map (f := fun w ↦ Φ.symm (w, 1))
     (Φ.symm.continuous.comp (continuous_id.prodMk continuous_const)).continuousOn
   -- Turn the circle coordinate to `1`.
-  have h₂ := (Circle.joinedIn_setOf_le_re_one z).symm.map (f := fun w ↦ Φ.symm (v, w))
+  have h₂ := (Circle.joinedIn_setOf_re_le_re_one z).symm.map (f := fun w ↦ Φ.symm (v, w))
     (Φ.symm.continuous.comp (continuous_const.prodMk continuous_id)).continuousOn
   refine (h₁.mono ?_).trans (h₂.mono ?_)
   · rintro _ ⟨w, hw, rfl⟩

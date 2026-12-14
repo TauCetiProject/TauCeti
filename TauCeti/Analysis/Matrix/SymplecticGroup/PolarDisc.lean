@@ -342,6 +342,7 @@ disc: a positive semidefinite `2 × 2` matrix of determinant one has trace at le
 equality only for the identity. -/
 private theorem two_le_polarTrace_and_eq_center (v : ball (0 : EuclideanSpace ℝ (Fin 2)) 1) :
     2 ≤ polarTrace ι v ∧ (polarTrace ι v = 2 → v = ⟨0, mem_ball_self one_pos⟩) := by
+  rw [polarTrace]
   set A := (polarDiscHomeomorph ι).symm (v, 1)
   have hP := posSemidef_polarDiscHomeomorph_symm_one (ι := ι) v
   have hdet : ((A : GL (ι ⊕ ι) ℝ) : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ).det = 1 :=
@@ -352,7 +353,6 @@ private theorem two_le_polarTrace_and_eq_center (v : ball (0 : EuclideanSpace �
   have hp : 0 ≤ P (.inl default) (.inl default) := hP.diag_nonneg
   have hs : 0 ≤ P (.inr default) (.inr default) := hP.diag_nonneg
   rw [det_sum_unique, hsymm] at hdet
-  change 2 ≤ P.trace ∧ (P.trace = 2 → _)
   rw [trace_sum_unique]
   refine ⟨by nlinarith [sq_nonneg (P (.inl default) (.inl default) -
     P (.inr default) (.inr default)), sq_nonneg (P (.inl default) (.inr default))], fun h ↦ ?_⟩
