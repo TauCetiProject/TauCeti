@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Isogeny
 public import TauCeti.NumberTheory.ComplexMultiplication.IdealClass.Picard
 import TauCeti.Algebra.Algebra.Operations
 
@@ -30,7 +29,8 @@ complex elliptic curves:
 * on `j`-invariants, `[𝔞]` sends `j(Λ)` to `j(σ(𝔞) Λ)`: if `j(Λ)` is the `j`-invariant of
   `d ∈ Pic(O)`, then `j(σ(𝔞) Λ)` is that of `[𝔞] d`
   (`NumberFieldOrder.weierstrassCurve_j_eq_picJInvariant_mkPic_mul`);
-* for a nonzero integral ideal `𝔫`, the lattice `σ(𝔫) Λ` lies in `Λ`
+* in the separate module `TauCeti.NumberTheory.ComplexMultiplication.Ideal.Isogeny`, for a nonzero
+  integral ideal `𝔫`, the lattice `σ(𝔫) Λ` lies in `Λ`
   (`NumberFieldOrder.lattice_mul_le_lattice`), and the identity of `ℂ` induces an isogeny
   `ℂ / σ(𝔫) Λ → ℂ / Λ` whose kernel has `#(O / 𝔫)` points
   (`NumberFieldOrder.natCard_ker_scalarPointHom_one_of_lattice_eq_mul`). So the action of the class
@@ -56,8 +56,6 @@ the convention `[𝔞] • [Λ] = [σ(𝔞) Λ]`; Silverman uses the inverse con
   transitive.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.weierstrassCurve_j_eq_picJInvariant_mkPic_mul`: the
   action on `j`-invariants.
-* `TauCeti.GlobalNumberFields.NumberFieldOrder.natCard_ker_scalarPointHom_one_of_lattice_eq_mul`:
-  the isogeny `ℂ / σ(𝔫) Λ → ℂ / Λ` has degree `#(O / 𝔫)`.
 
 ## References
 
