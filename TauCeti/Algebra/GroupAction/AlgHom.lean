@@ -13,17 +13,17 @@ public import Mathlib.Algebra.Algebra.Equiv
 For algebras `L` and `M` over a commutative semiring `K`, the group `M ≃ₐ[K] M` acts on the set
 of algebra maps `L →ₐ[K] M` by postcomposition, `σ • φ = σ ∘ φ`.
 
-Dually, a monoid `G` acting on `L` by `K`-algebra automorphisms acts on `L →ₐ[K] M` on the right
-by precomposition, `φ • g = φ ∘ (g • ·)`; as a left action this is an action of the opposite
-monoid `Gᵐᵒᵖ`. For `M = K` this is the right action of `G` on the `K`-points of `L`: for a
-finite-dimensional commutative algebra `L` over a field `K` with an action of a Galois group `G`,
-the finite set `L →ₐ[K] K` is a right `G`-set, and the stabilizer of a point `ψ` is the group
-through which `G` acts on the fibre of `L` at `ψ`.
-
 Only semiring structure is involved, so the action is defined here rather than alongside the
 field-theoretic facts about it. The orbits and the kernel of this action are what turn a set of
 embeddings into a group-theoretic object; those statements need fields and live in
 `TauCeti/FieldTheory/Normal/Embeddings.lean`.
+
+Dually, a monoid `G` acting on `L` by `K`-algebra endomorphisms (by automorphisms when `G` is a
+group) acts on `L →ₐ[K] M` on the right by precomposition, `φ • g = φ ∘ (g • ·)`; as a left
+action this is an action of the opposite monoid `Gᵐᵒᵖ`. For `M = K` this is the right action of
+`G` on the `K`-points of `L`: for a finite-dimensional commutative algebra `L` over a field `K`
+with an action of a Galois group `G`, the finite set `L →ₐ[K] K` is a right `G`-set, and the
+stabilizer of a point `ψ` is the group through which `G` acts on the fibre of `L` at `ψ`.
 
 ## Main results
 
@@ -69,7 +69,7 @@ namespace AlgHom
 variable {K L M G : Type*} [CommSemiring K] [Semiring L] [Semiring M] [Algebra K L] [Algebra K M]
   [Monoid G] [MulSemiringAction G L] [SMulCommClass G K L]
 
-/-- Precomposition with the action of a monoid `G` on `L` by `K`-algebra automorphisms is a right
+/-- Precomposition with the action of a monoid `G` on `L` by `K`-algebra endomorphisms is a right
 action of `G` on `L →ₐ[K] M`, that is, an action of `Gᵐᵒᵖ`: `op g • φ = φ ∘ (g • ·)`. -/
 instance mulActionMulOpposite : MulAction Gᵐᵒᵖ (L →ₐ[K] M) where
   smul g φ := φ.comp (MulSemiringAction.toAlgHom K L g.unop)

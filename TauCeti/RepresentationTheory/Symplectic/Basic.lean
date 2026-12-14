@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Algebra.Group.Action.MulDistribMulAction
 public import TauCeti.Algebra.Group.Action.Pi
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
 # Equivariant symplectic modules and symplectic pairs
@@ -85,10 +86,11 @@ public section
 namespace TauCeti
 
 /-- A **`G`-equivariant symplectic `A`-module** structure on `V` with similitude line `L`, for a
-monoid `G` acting on the commutative ring `A` by ring automorphisms and semilinearly on `V` and
-`L`: an alternating `A`-bilinear pairing `form : V → V → L` that is perfect (`x ↦ form x` is
-bijective onto `V →ₗ[A] L`) and `G`-equivariant, with `V` finite projective and `L` free of rank
-one over `A`. Together with `A` it is a *symplectic pair* of Betts–Stix. -/
+monoid `G` acting on the commutative ring `A` by ring endomorphisms (by automorphisms when `G` is
+a group) and semilinearly on `V` and `L`: an alternating `A`-bilinear pairing
+`form : V → V → L` that is perfect (`x ↦ form x` is bijective onto `V →ₗ[A] L`) and
+`G`-equivariant, with `V` finite projective and `L` free of rank one over `A`. Together with `A`
+it is a *symplectic pair* of Betts–Stix. -/
 @[ext]
 structure EquivariantSymplecticModule (G A V L : Type*) [Monoid G] [CommRing A]
     [MulSemiringAction G A] [AddCommGroup V] [Module A V] [DistribMulAction G V]
@@ -141,6 +143,14 @@ noncomputable def formEquiv : V ≃ₗ[A] (V →ₗ[A] L) :=
 theorem formEquiv_apply (x : V) : M.formEquiv x = M.form x :=
   (rfl)
 
+@[simp]
+theorem form_formEquiv_symm_apply (φ : V →ₗ[A] L) : M.form (M.formEquiv.symm φ) = φ :=
+  M.formEquiv.apply_symm_apply φ
+
+@[simp]
+theorem formEquiv_symm_form (x : V) : M.formEquiv.symm (M.form x) = x :=
+  M.formEquiv.symm_apply_apply x
+
 end Basic
 
 section Restrict
@@ -172,11 +182,6 @@ end Restrict
 
 section StandardPlane
 
-private theorem toLinearMap₂'_apply_fin_two (x y : Fin 2 → A) :
-    Matrix.toLinearMap₂' A !![0, 1; -1, 0] x y = x 0 * y 1 - x 1 * y 0 := by
-  simp [Matrix.toLinearMap₂'_apply', Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-  ring
-
 variable (G A)
 
 /-- The **standard symplectic plane** over `A`: the free module `A²` with the pairing
@@ -184,20 +189,20 @@ variable (G A)
 each coordinate. -/
 noncomputable def standardPlane : EquivariantSymplecticModule G A (Fin 2 → A) A where
   form := Matrix.toLinearMap₂' A !![0, 1; -1, 0]
-  isAlt x := by rw [toLinearMap₂'_apply_fin_two, mul_comm, sub_self]
+  isAlt x := by simp [Matrix.toLinearMap₂'_apply_fin_two, mul_comm]
   form_bijective := by
     -- A functional `f` on `A²` is the pairing with `(f e₁, -f e₀)`.
     refine ⟨fun x x' h ↦ funext fun i ↦ ?_,
       fun f ↦ ⟨![f (Pi.single 1 1), -f (Pi.single 0 1)], LinearMap.ext fun y ↦ ?_⟩⟩
     · fin_cases i
-      · simpa [toLinearMap₂'_apply_fin_two] using LinearMap.congr_fun h (Pi.single 1 1)
-      · simpa [toLinearMap₂'_apply_fin_two] using LinearMap.congr_fun h (Pi.single 0 1)
+      · simpa [Matrix.toLinearMap₂'_apply_fin_two] using LinearMap.congr_fun h (Pi.single 1 1)
+      · simpa [Matrix.toLinearMap₂'_apply_fin_two] using LinearMap.congr_fun h (Pi.single 0 1)
     · have hy : y = y 0 • Pi.single 0 1 + y 1 • Pi.single 1 1 := by
         ext i; fin_cases i <;> simp
       conv_rhs => rw [hy]
-      simp [toLinearMap₂'_apply_fin_two]
+      simp [Matrix.toLinearMap₂'_apply_fin_two]
       ring
-  smul_form g x y := by simp [toLinearMap₂'_apply_fin_two, smul_sub, smul_mul']
+  smul_form g x y := by simp [Matrix.toLinearMap₂'_apply_fin_two, smul_mul']
   finite := inferInstance
   projective := inferInstance
   nonempty_linearEquiv_self := ⟨LinearEquiv.refl A A⟩
@@ -208,14 +213,14 @@ theorem standardPlane_form : (standardPlane G A).form = Matrix.toLinearMap₂' A
 variable {G A} in
 @[simp]
 theorem standardPlane_form_apply (x y : Fin 2 → A) :
-    (standardPlane G A).form x y = x 0 * y 1 - x 1 * y 0 :=
-  toLinearMap₂'_apply_fin_two x y
+    (standardPlane G A).form x y = x 0 * y 1 - x 1 * y 0 := by
+  simp [standardPlane_form, Matrix.toLinearMap₂'_apply_fin_two, sub_eq_add_neg]
 
 end StandardPlane
 
 section Hom
 
-variable (k : Type*) [CommRing k] [Algebra k A]
+variable (k : Type*) [CommSemiring k] [Algebra k A]
   {A' V' L' : Type*} [CommRing A'] [MulSemiringAction G A'] [Algebra k A']
   [AddCommGroup V'] [Module A' V'] [DistribMulAction G V'] [SMulDistribClass G A' V']
   [AddCommGroup L'] [Module A' L'] [DistribMulAction G L'] [SMulDistribClass G A' L']
@@ -330,47 +335,41 @@ theorem comp_assoc {A''' V''' L''' : Type*} [CommRing A'''] [MulSemiringAction G
 
 section Inverse
 
+/-- The ring map underlying a bijective algebra map and that of its inverse are mutually inverse:
+Mathlib's `RingHomInvPair.of_ringEquiv`, with both maps written as coerced algebra maps, the
+form in which they appear in `invOfBijective`. -/
+private theorem ringHomInvPair_ofBijective {R B B' : Type*} [CommSemiring R] [Semiring B]
+    [Semiring B'] [Algebra R B] [Algebra R B'] (φ : B →ₐ[R] B') (hφ : Function.Bijective φ) :
+    RingHomInvPair (φ : B →+* B') (((AlgEquiv.ofBijective φ hφ).symm : B' →ₐ[R] B) : B' →+* B) :=
+  RingHomInvPair.of_ringEquiv (AlgEquiv.ofBijective φ hφ).toRingEquiv
+
+/-- The mirror of `ringHomInvPair_ofBijective`: Mathlib's `RingHomInvPair.of_ringEquiv_symm`. -/
+private theorem ringHomInvPair_ofBijective_symm {R B B' : Type*} [CommSemiring R] [Semiring B]
+    [Semiring B'] [Algebra R B] [Algebra R B'] (φ : B →ₐ[R] B') (hφ : Function.Bijective φ) :
+    RingHomInvPair (((AlgEquiv.ofBijective φ hφ).symm : B' →ₐ[R] B) : B' →+* B) (φ : B →+* B') :=
+  RingHomInvPair.of_ringEquiv_symm (AlgEquiv.ofBijective φ hφ).toRingEquiv
+
 variable (f : Hom k M M') (hA : Function.Bijective f.algHom)
-
-/-- The ring map underlying `f.algHom` and that of its inverse are mutually inverse. -/
-theorem ringHomInvPair_ofBijective_symm : RingHomInvPair (f.algHom : A →+* A')
-    (((AlgEquiv.ofBijective f.algHom hA).symm : A' →ₐ[k] A) : A' →+* A) :=
-  ⟨RingHom.ext <| AlgEquiv.ofBijective_symm_apply_apply f.algHom hA,
-    RingHom.ext <| AlgEquiv.ofBijective_apply_symm_apply f.algHom hA⟩
-
-/-- The ring map underlying the inverse of `f.algHom` and that of `f.algHom` are mutually
-inverse. -/
-theorem ringHomInvPair_ofBijective_symm' : RingHomInvPair
-    (((AlgEquiv.ofBijective f.algHom hA).symm : A' →ₐ[k] A) : A' →+* A)
-    (f.algHom : A →+* A') :=
-  ⟨RingHom.ext <| AlgEquiv.ofBijective_apply_symm_apply f.algHom hA,
-    RingHom.ext <| AlgEquiv.ofBijective_symm_apply_apply f.algHom hA⟩
-
-variable (hV : Function.Bijective f.moduleHom) (hL : Function.Bijective f.lineHom)
+  (hV : Function.Bijective f.moduleHom) (hL : Function.Bijective f.lineHom)
 
 /-- The **inverse** of a morphism of symplectic pairs whose algebra, module and line components are
 bijective: the componentwise inverse maps. -/
 noncomputable def invOfBijective : Hom k M' M :=
-  letI := f.ringHomInvPair_ofBijective_symm hA
-  letI := f.ringHomInvPair_ofBijective_symm' hA
+  letI := ringHomInvPair_ofBijective f.algHom hA
+  letI := ringHomInvPair_ofBijective_symm f.algHom hA
   { algHom := (AlgEquiv.ofBijective f.algHom hA).symm
     algHom_smul g a := hA.1 <| by simp [AlgEquiv.ofBijective_apply_symm_apply, f.algHom_smul]
     moduleHom := (LinearEquiv.ofBijective f.moduleHom hV).symm.toLinearMap
     lineHom := (LinearEquiv.ofBijective f.lineHom hL).symm.toLinearMap
     moduleHom_smul g x := hV.1 <| by
-      rw [f.moduleHom_smul]
-      exact (LinearEquiv.apply_ofBijective_symm_apply f.moduleHom (g • x)).trans
-        (congrArg (g • ·) (LinearEquiv.apply_ofBijective_symm_apply f.moduleHom x).symm)
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_ofBijective_symm_apply,
+        f.moduleHom_smul]
     lineHom_smul g l := hL.1 <| by
-      rw [f.lineHom_smul]
-      exact (LinearEquiv.apply_ofBijective_symm_apply f.lineHom (g • l)).trans
-        (congrArg (g • ·) (LinearEquiv.apply_ofBijective_symm_apply f.lineHom l).symm)
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_ofBijective_symm_apply,
+        f.lineHom_smul]
     lineHom_form x y := hL.1 <| by
-      rw [f.lineHom_form]
-      exact (LinearEquiv.apply_ofBijective_symm_apply f.lineHom _).trans
-        (congrArg₂ (fun a b ↦ M'.form a b)
-          (LinearEquiv.apply_ofBijective_symm_apply f.moduleHom x).symm
-          (LinearEquiv.apply_ofBijective_symm_apply f.moduleHom y).symm) }
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_ofBijective_symm_apply,
+        f.lineHom_form] }
 
 @[simp]
 theorem algHom_invOfBijective_algHom_apply (a : A') :
@@ -378,18 +377,37 @@ theorem algHom_invOfBijective_algHom_apply (a : A') :
   AlgEquiv.ofBijective_apply_symm_apply f.algHom hA a
 
 @[simp]
+theorem invOfBijective_algHom_algHom_apply (a : A) :
+    (f.invOfBijective hA hV hL).algHom (f.algHom a) = a :=
+  AlgEquiv.ofBijective_symm_apply_apply f.algHom hA a
+
+@[simp]
 theorem moduleHom_invOfBijective_moduleHom_apply (x : V') :
     f.moduleHom ((f.invOfBijective hA hV hL).moduleHom x) = x :=
-  letI := f.ringHomInvPair_ofBijective_symm hA
-  letI := f.ringHomInvPair_ofBijective_symm' hA
+  letI := ringHomInvPair_ofBijective f.algHom hA
+  letI := ringHomInvPair_ofBijective_symm f.algHom hA
   LinearEquiv.apply_ofBijective_symm_apply f.moduleHom x
+
+@[simp]
+theorem invOfBijective_moduleHom_moduleHom_apply (x : V) :
+    (f.invOfBijective hA hV hL).moduleHom (f.moduleHom x) = x :=
+  letI := ringHomInvPair_ofBijective f.algHom hA
+  letI := ringHomInvPair_ofBijective_symm f.algHom hA
+  LinearEquiv.ofBijective_symm_apply_apply f.moduleHom x
 
 @[simp]
 theorem lineHom_invOfBijective_lineHom_apply (l : L') :
     f.lineHom ((f.invOfBijective hA hV hL).lineHom l) = l :=
-  letI := f.ringHomInvPair_ofBijective_symm hA
-  letI := f.ringHomInvPair_ofBijective_symm' hA
+  letI := ringHomInvPair_ofBijective f.algHom hA
+  letI := ringHomInvPair_ofBijective_symm f.algHom hA
   LinearEquiv.apply_ofBijective_symm_apply f.lineHom l
+
+@[simp]
+theorem invOfBijective_lineHom_lineHom_apply (l : L) :
+    (f.invOfBijective hA hV hL).lineHom (f.lineHom l) = l :=
+  letI := ringHomInvPair_ofBijective f.algHom hA
+  letI := ringHomInvPair_ofBijective_symm f.algHom hA
+  LinearEquiv.ofBijective_symm_apply_apply f.lineHom l
 
 @[simp]
 theorem comp_invOfBijective : f.comp (f.invOfBijective hA hV hL) = id M' := by
@@ -397,10 +415,7 @@ theorem comp_invOfBijective : f.comp (f.invOfBijective hA hV hL) = id M' := by
 
 @[simp]
 theorem invOfBijective_comp : (f.invOfBijective hA hV hL).comp f = id M := by
-  ext
-  · exact hA.1 (by simp)
-  · exact hV.1 (by simp)
-  · exact hL.1 (by simp)
+  ext <;> simp
 
 end Inverse
 
@@ -410,17 +425,14 @@ theorem exists_comp_eq_id_and_comp_eq_id_iff (f : Hom k M M') :
     (∃ f' : Hom k M' M, f'.comp f = id M ∧ f.comp f' = id M') ↔
       Function.Bijective f.algHom ∧ Function.Bijective f.moduleHom ∧
         Function.Bijective f.lineHom := by
-  refine ⟨fun ⟨f', h, h'⟩ ↦ ⟨?_, ?_, ?_⟩, fun ⟨hA, hV, hL⟩ ↦
+  refine ⟨fun ⟨f', h, h'⟩ ↦ ?_, fun ⟨hA, hV, hL⟩ ↦
     ⟨f.invOfBijective hA hV hL, invOfBijective_comp f hA hV hL, comp_invOfBijective f hA hV hL⟩⟩
-  · exact Function.bijective_iff_has_inverse.2 ⟨f'.algHom,
-      fun a ↦ congrArg (fun φ : Hom k M M ↦ φ.algHom a) h,
-      fun a ↦ congrArg (fun φ : Hom k M' M' ↦ φ.algHom a) h'⟩
-  · exact Function.bijective_iff_has_inverse.2 ⟨f'.moduleHom,
-      fun x ↦ congrArg (fun φ : Hom k M M ↦ φ.moduleHom x) h,
-      fun x ↦ congrArg (fun φ : Hom k M' M' ↦ φ.moduleHom x) h'⟩
-  · exact Function.bijective_iff_has_inverse.2 ⟨f'.lineHom,
-      fun l ↦ congrArg (fun φ : Hom k M M ↦ φ.lineHom l) h,
-      fun l ↦ congrArg (fun φ : Hom k M' M' ↦ φ.lineHom l) h'⟩
+  simp only [Hom.ext_iff, AlgHom.ext_iff, comp_algHom, AlgHom.comp_apply, id_algHom,
+    AlgHom.id_apply, comp_moduleHom_apply, id_moduleHom_apply, comp_lineHom_apply,
+    id_lineHom_apply] at h h'
+  exact ⟨Function.bijective_iff_has_inverse.2 ⟨_, h.1, h'.1⟩,
+    Function.bijective_iff_has_inverse.2 ⟨_, h.2.1, h'.2.1⟩,
+    Function.bijective_iff_has_inverse.2 ⟨_, h.2.2, h'.2.2⟩⟩
 
 end Hom
 

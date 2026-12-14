@@ -14,7 +14,7 @@ Mathlib's `Pi.smulCommClass'` makes a constant scalar `M` and a family `∀ i, �
 on `∀ i, β i` commute, in that order. This file adds the mirrored instance, with the family acting
 first, so that for instance the torus `ι → Circle` and the complex scalars commute on `ι → ℂ`.
 It also adds the pointwise instance of `SMulDistribClass`, so that a monoid acting on a ring `A`
-by ring automorphisms acts semilinearly, coordinate by coordinate, on the free module `ι → A`.
+by ring endomorphisms acts semilinearly, coordinate by coordinate, on the free module `ι → A`.
 
 ## Main results
 
