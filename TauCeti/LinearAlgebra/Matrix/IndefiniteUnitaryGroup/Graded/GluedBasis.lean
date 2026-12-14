@@ -93,13 +93,15 @@ theorem gradedGram_submatrix_gradedGluedEvenEquiv [Zero R] [One R] [Neg R] (hs :
 
 /-- For odd `s`, the graded Gram matrix is the split Gram matrix with middle block
 `diag(1, -N, 1)`, read along `gradedGluedOddEquiv`. -/
-theorem gradedGram_submatrix_gradedGluedOddEquiv [Zero R] [One R] [Neg R] (hs : ¬ Even s)
+theorem splitGram_submatrix_gradedGluedOddEquiv [Zero R] [One R] [Neg R] (hs : ¬ Even s)
     (N : R) :
     (splitGram (s / 2) (fromBlocks (1 : Matrix X X R) 0 0 !![-N, 0; 0, 1])).submatrix
         (gradedGluedOddEquiv X s hs) (gradedGluedOddEquiv X s hs) = gradedGram (X ⊕ Unit) s N := by
-  rw [← reindex_gradedGram_oddGlued, reindex_apply, submatrix_submatrix, gradedGluedOddEquiv,
-    Equiv.coe_trans, ← Function.comp_assoc, Equiv.symm_comp_self, Function.id_comp,
-    gradedGram_submatrix_finCongr]
+  rw [← reindex_gradedGram_oddGlued]
+  simp only [gradedGluedOddEquiv, reindex_apply, submatrix_submatrix, Equiv.coe_trans,
+    Function.comp_def, Equiv.symm_apply_apply]
+  -- `Equiv.sumCongr` and `finCongr` act by `Sum.map` and `Fin.cast`.
+  exact gradedGram_submatrix_finCongr _ N
 
 variable (X s)
 
@@ -176,7 +178,7 @@ theorem conjTranspose_gradedGluedBasis_mul_gradedGram_mul [Fintype X] [CommRing 
   · -- In the split layout the graded Gram matrix has middle block `diag(1, -N, 1)`, which the
     -- odd glued basis carries to `oddGluedGram`.
     rw [gradedGluedBasis_of_not_even hs, gradedGluedGram_of_not_even hs,
-      ← gradedGram_submatrix_gradedGluedOddEquiv hs N, conjTranspose_submatrix,
+      ← splitGram_submatrix_gradedGluedOddEquiv hs N, conjTranspose_submatrix,
       submatrix_mul_equiv, submatrix_mul_equiv, ← hN, conjTranspose_oddGluedBasis_mul_mul]
 
 /-- The glued Gram matrix is compatible with ring homomorphisms. -/

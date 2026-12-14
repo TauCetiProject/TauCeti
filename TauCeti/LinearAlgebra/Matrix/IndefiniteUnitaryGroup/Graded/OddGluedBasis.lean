@@ -215,11 +215,13 @@ theorem oddGluedGram_apply [Zero R] [One R] [Neg R] [DecidableEq X]
 theorem oddGluedGram_map {S : Type*} [NonAssocRing R] [NonAssocRing S] [DecidableEq X]
     (f : R →+* S) (r : ℕ) (N : R) :
     (oddGluedGram (X := X) r N).map f = oddGluedGram (X := X) r (f N) := by
-  rw [oddGluedGram_def, oddGluedGram_def, map_splitGram, fromBlocks_map, Matrix.map_one f
-    (map_zero f) (map_one f), Matrix.map_zero _ (map_zero f), Matrix.map_zero _ (map_zero f)]
-  congr 2
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
+  rw [oddGluedGram_def, oddGluedGram_def, map_splitGram]
+  congr 1
+  ext (x | i) (y | j)
+  · simp [Matrix.one_apply, apply_ite f]
+  · simp
+  · simp
+  · fin_cases i <;> fin_cases j <;> simp
 
 /-- For original middle string norm `-(π * star π)`, the normalized definite vector `y′`
 is isotropic and pairs to `-1` with the scaled middle string vector. -/
