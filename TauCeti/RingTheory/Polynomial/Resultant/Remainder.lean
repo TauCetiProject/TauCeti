@@ -210,6 +210,52 @@ theorem det_remainderMatrix (hf : f.Monic) (hg : g.Monic) :
 
 variable {ι : Type*} {F : ι → R[X]} {d : ι → ℕ}
 
+/-- **Factorization of the simultaneous remainder matrix.** For monic `F b`, `b ∈ L`, of degrees
+`d b`, the remainders modulo the `F b` factor through the remainder modulo their product: the
+simultaneous remainder matrix of `a :: L` is, after reindexing, the block matrix of the identity on
+the first `d a` rows and the matrix of `L`, times the remainder matrix of `F a` and `∏_{b ∈ L} F b`.
+The polynomial `F a` is arbitrary. -/
+theorem reindex_listRemainderMatrix_cons {a : ι} {L : List ι} (hF : ∀ b ∈ L, (F b).Monic)
+    (hd : ∀ b ∈ L, (F b).natDegree = d b) :
+    reindex (finCongr (by simp)) (finCongr (by simp)) (listRemainderMatrix F d (a :: L)) =
+      reindex finSumFinEquiv finSumFinEquiv (fromBlocks 1 0 0 (listRemainderMatrix F d L)) *
+        remainderMatrix (F a) (L.map F).prod (d a) (L.map d).sum := by
+  have hP : (L.map F).prod.Monic := by
+    simpa using monic_multiset_prod_of_monic (L : Multiset ι) F hF
+  have hPd : (L.map F).prod.natDegree = (L.map d).sum := by
+    simpa [Function.comp_def, List.map_congr_left hd] using
+      natDegree_multiset_prod_of_monic (L.map F : Multiset R[X]) (by simpa using hF)
+  have hsum : ((a :: L).map d).sum = d a + (L.map d).sum := by simp
+  ext r k
+  rw [reindex_apply, submatrix_apply, finCongr_symm]
+  induction r using Fin.addCases with
+  | left j =>
+    have hl : (listRemainderLabels d (a :: L))[(finCongr hsum.symm
+        (Fin.castAdd (L.map d).sum j) : ℕ)]? = some (a, (j : ℕ)) := by
+      simp [List.getElem?_append_left]
+    rw [listRemainderMatrix_apply F d hl]
+    simp [Matrix.mul_apply, Fin.sum_univ_add, Matrix.one_apply]
+  | right r =>
+    obtain ⟨⟨b, j⟩, h⟩ : ∃ p, (listRemainderLabels d L)[(r : ℕ)]? = some p :=
+      ⟨_, List.getElem?_eq_getElem (by simp)⟩
+    have hb : b ∈ L := (mem_listRemainderLabels.1 (List.mem_of_getElem? h)).1
+    have hl : (listRemainderLabels d (a :: L))[(finCongr hsum.symm
+        (Fin.natAdd (d a) r) : ℕ)]? = some (b, j) := by
+      simpa [List.getElem?_append_right] using h
+    have hk := modByMonic_mem_degreeLT hP (X ^ (k : ℕ))
+    rw [hPd] at hk
+    rw [listRemainderMatrix_apply F d hl]
+    simp only [Matrix.mul_apply, Fin.sum_univ_add, reindex_apply, submatrix_apply,
+      finSumFinEquiv_symm_apply_natAdd, finSumFinEquiv_symm_apply_castAdd, fromBlocks_apply₂₁,
+      fromBlocks_apply₂₂, Matrix.zero_apply, zero_mul, Finset.sum_const_zero, zero_add,
+      remainderMatrix_natAdd, listRemainderMatrix_apply F d h, finCongr_apply, Fin.val_cast]
+    have hdvd : F b ∣ X ^ (k : ℕ) %ₘ (L.map F).prod - X ^ (k : ℕ) :=
+      (List.dvd_prod (List.mem_map_of_mem hb)).trans (dvd_modByMonic_sub _ _)
+    rw [← modByMonic_eq_of_dvd_sub (hF b hb) hdvd, coeff_modByMonic_eq_sum hk,
+      ← Fin.sum_univ_eq_sum_range (fun l ↦
+        (X ^ (k : ℕ) %ₘ (L.map F).prod).coeff l * (X ^ l %ₘ F b).coeff j)]
+    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+
 /-- **Adjoining a polynomial to the simultaneous remainder matrix.** For monic polynomials `F a`
 and `F b`, `b ∈ L`, of degrees `d a` and `d b`, the simultaneous remainder matrix of `a :: L` has
 the determinant of that of `L` times the resultant `Res(∏_{b ∈ L} F b, F a)`. -/
@@ -225,38 +271,7 @@ theorem det_listRemainderMatrix_cons {a : ι} {L : List ι} (ha : (F a).Monic)
       natDegree_multiset_prod_of_monic (L.map F : Multiset R[X]) (by simpa using hF)
   have hsum : ((a :: L).map d).sum = d a + (L.map d).sum := by simp
   -- The remainders modulo the `F b`, `b ∈ L`, factor through the remainder modulo their product.
-  have key : reindex (finCongr hsum) (finCongr hsum) (listRemainderMatrix F d (a :: L)) =
-      reindex finSumFinEquiv finSumFinEquiv (fromBlocks 1 0 0 (listRemainderMatrix F d L)) *
-        remainderMatrix (F a) (L.map F).prod (d a) (L.map d).sum := by
-    ext r k
-    rw [reindex_apply, submatrix_apply, finCongr_symm]
-    induction r using Fin.addCases with
-    | left j =>
-      have hl : (listRemainderLabels d (a :: L))[(finCongr hsum.symm
-          (Fin.castAdd (L.map d).sum j) : ℕ)]? = some (a, (j : ℕ)) := by
-        simp [List.getElem?_append_left]
-      rw [listRemainderMatrix_apply F d hl]
-      simp [Matrix.mul_apply, Fin.sum_univ_add, Matrix.one_apply]
-    | right r =>
-      obtain ⟨⟨b, j⟩, h⟩ : ∃ p, (listRemainderLabels d L)[(r : ℕ)]? = some p :=
-        ⟨_, List.getElem?_eq_getElem (by simp)⟩
-      have hb : b ∈ L := (mem_listRemainderLabels.1 (List.mem_of_getElem? h)).1
-      have hl : (listRemainderLabels d (a :: L))[(finCongr hsum.symm
-          (Fin.natAdd (d a) r) : ℕ)]? = some (b, j) := by
-        simpa [List.getElem?_append_right] using h
-      have hk := modByMonic_mem_degreeLT hP (X ^ (k : ℕ))
-      rw [hPd] at hk
-      rw [listRemainderMatrix_apply F d hl]
-      simp only [Matrix.mul_apply, Fin.sum_univ_add, reindex_apply, submatrix_apply,
-        finSumFinEquiv_symm_apply_natAdd, finSumFinEquiv_symm_apply_castAdd, fromBlocks_apply₂₁,
-        fromBlocks_apply₂₂, Matrix.zero_apply, zero_mul, Finset.sum_const_zero, zero_add,
-        remainderMatrix_natAdd, listRemainderMatrix_apply F d h, finCongr_apply, Fin.val_cast]
-      have hdvd : F b ∣ X ^ (k : ℕ) %ₘ (L.map F).prod - X ^ (k : ℕ) :=
-        (List.dvd_prod (List.mem_map_of_mem hb)).trans (dvd_modByMonic_sub _ _)
-      rw [← modByMonic_eq_of_dvd_sub (hF b hb) hdvd, coeff_modByMonic_eq_sum hk,
-        ← Fin.sum_univ_eq_sum_range (fun l ↦
-          (X ^ (k : ℕ) %ₘ (L.map F).prod).coeff l * (X ^ l %ₘ F b).coeff j)]
-      exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+  have key := reindex_listRemainderMatrix_cons (a := a) hF hd
   have hRM : ∀ {m n : ℕ}, (F a).natDegree = m → (L.map F).prod.natDegree = n →
       (remainderMatrix (F a) (L.map F).prod m n).det = (L.map F).prod.resultant (F a) := by
     rintro _ _ rfl rfl
@@ -267,31 +282,26 @@ theorem det_listRemainderMatrix_cons {a : ι} {L : List ι} (ha : (F a).Monic)
 /-- **The determinant of the simultaneous remainder matrix.** For a strictly increasing list `L`
 of indices and monic polynomials `F a` of degrees `d a`, the simultaneous remainder matrix of `L`
 has determinant the product of the resultants `Res(F b, F a)` over the pairs `a < b` of `L`. -/
-theorem det_listRemainderMatrix [LinearOrder ι] {L : List ι} (hL : L.SortedLT)
-    (hF : ∀ a ∈ L, (F a).Monic) (hd : ∀ a ∈ L, (F a).natDegree = d a) :
+theorem det_listRemainderMatrix [Preorder ι] [DecidableEq ι] [DecidableLT ι] {L : List ι}
+    (hL : L.SortedLT) (hF : ∀ a ∈ L, (F a).Monic) (hd : ∀ a ∈ L, (F a).natDegree = d a) :
     (listRemainderMatrix F d L).det =
       ∏ a ∈ L.toFinset, ∏ b ∈ L.toFinset with a < b, (F b).resultant (F a) := by
-  classical
   induction L with
   | nil => simp
   | cons a L ih =>
-    obtain ⟨ha, hL⟩ := List.sortedLT_cons.1 hL
+    obtain ⟨ha, hL'⟩ := List.pairwise_cons.mp hL.pairwise
     have hF' : ∀ b ∈ L, (F b).Monic := fun b hb ↦ hF b (List.mem_cons_of_mem _ hb)
     have hd' : ∀ b ∈ L, (F b).natDegree = d b := fun b hb ↦ hd b (List.mem_cons_of_mem _ hb)
     have haL : a ∉ L.toFinset := fun h ↦ lt_irrefl a (ha a (List.mem_toFinset.1 h))
     rw [det_listRemainderMatrix_cons (hF a List.mem_cons_self) (hd a List.mem_cons_self) hF' hd',
-      ih hL hF' hd', ← List.prod_toFinset _ hL.nodup,
+      ih hL'.sortedLT hF' hd', ← List.prod_toFinset _ hL'.sortedLT.nodup,
       resultant_prod_left_of_monic _ (fun b hb ↦ hF' b (List.mem_toFinset.1 hb)),
       List.toFinset_cons, Finset.prod_insert haL]
     congr 1
     · refine Finset.prod_congr ?_ fun _ _ ↦ rfl
-      ext b
-      simp only [Finset.mem_filter, Finset.mem_insert, List.mem_toFinset]
-      exact ⟨fun hb ↦ ⟨.inr hb, ha b hb⟩, fun ⟨hb, hab⟩ ↦ hb.resolve_left (ne_of_gt hab)⟩
+      rw [Finset.filter_insert, ite_eq_right (lt_irrefl a),
+        Finset.filter_true_of_mem fun b hb ↦ ha b (List.mem_toFinset.1 hb)]
     · refine Finset.prod_congr rfl fun c hc ↦ Finset.prod_congr ?_ fun _ _ ↦ rfl
-      ext b
-      simp only [Finset.mem_filter, Finset.mem_insert, List.mem_toFinset] at hc ⊢
-      exact ⟨fun ⟨hb, hcb⟩ ↦ ⟨.inr hb, hcb⟩, fun ⟨hb, hcb⟩ ↦
-        ⟨hb.resolve_left fun h ↦ lt_asymm (ha c hc) (h ▸ hcb), hcb⟩⟩
+      rw [Finset.filter_insert, ite_eq_right (lt_asymm (ha c (List.mem_toFinset.1 hc)))]
 
 end Polynomial

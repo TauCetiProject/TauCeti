@@ -139,44 +139,44 @@ example {R : Type*} [CommRing R] [Algebra ℚ R] (N : ℕ) [NeZero N] :
 /-- At order one the remainder matrix has the single row `(1, 0)`. -/
 theorem listRemainderLabels_divisors_one :
     listRemainderLabels Nat.totient (Nat.divisors 1).sort = [(1, 0)] := by
-  rw [show Nat.divisors 1 = {1} by decide, Finset.sort_singleton]
+  rw [Nat.divisors_one, Finset.sort_singleton]
   simp
 
 /-- At order two the rows of the remainder matrix are `(1, 0)` and `(2, 0)`. -/
 theorem listRemainderLabels_divisors_two :
     listRemainderLabels Nat.totient (Nat.divisors 2).sort = [(1, 0), (2, 0)] := by
-  rw [show Nat.divisors 2 = {1, 2} by decide]
+  rw [Nat.prime_two.divisors]
   simp [Finset.sort_insert]
 
 /-- At order three the rows of the remainder matrix are `(1, 0)`, `(3, 0)` and `(3, 1)`. -/
 theorem listRemainderLabels_divisors_three :
     listRemainderLabels Nat.totient (Nat.divisors 3).sort = [(1, 0), (3, 0), (3, 1)] := by
-  rw [show Nat.divisors 3 = {1, 3} by decide]
+  rw [Nat.prime_three.divisors]
   simp [Finset.sort_insert, Nat.totient_prime Nat.prime_three, List.range_succ]
+
+/-- The remainder of a polynomial modulo `X - 1` is its value at `1`. -/
+theorem modByMonic_X_sub_one_int (p : ℤ[X]) : p %ₘ (X - 1) = C (p.eval 1) := by
+  simpa using modByMonic_X_sub_C_eq_C_eval p 1
 
 /-- The remainder matrix of `E_1` is `[1]`. -/
 example : simultaneousRemainderMatrix ℤ 1 = !![1] := by
-  have h₁ (p : ℤ[X]) : p %ₘ (X - 1) = C (p.eval 1) := by
-    simpa using modByMonic_X_sub_C_eq_C_eval p 1
   ext r k
   fin_cases r
   fin_cases k
   rw [simultaneousRemainderMatrix_apply (m := 1) (j := 0)
     (by rw [listRemainderLabels_divisors_one]; rfl)]
-  simp [h₁]
+  simp [modByMonic_X_sub_one_int]
 
 /-- The remainder matrix of `E_2` has rows `[1, 1]` and `[1, -1]`. -/
 example : simultaneousRemainderMatrix ℤ 2 = !![1, 1; 1, -1] := by
   have e (r k : Fin 2) : simultaneousRemainderMatrix ℤ 2 r k =
       (X ^ (k : ℕ) %ₘ cyclotomic ([(1, 0), (2, 0)][r]).1 ℤ).coeff ([(1, 0), (2, 0)][r]).2 :=
     simultaneousRemainderMatrix_apply (by rw [listRemainderLabels_divisors_two]; simp) k
-  have h₁ (p : ℤ[X]) : p %ₘ (X - 1) = C (p.eval 1) := by
-    simpa using modByMonic_X_sub_C_eq_C_eval p 1
   have h₂ (p : ℤ[X]) : p %ₘ (X + 1) = C (p.eval (-1)) := by
     simpa using modByMonic_X_sub_C_eq_C_eval p (-1)
   ext r k
   rw [e]
-  fin_cases r <;> fin_cases k <;> simp [h₁, h₂]
+  fin_cases r <;> fin_cases k <;> simp [modByMonic_X_sub_one_int, h₂]
 
 /-- The remainder matrix of `E_3` has rows `[1, 1, 1]`, `[1, 0, -1]` and `[0, 1, -1]`. -/
 example : simultaneousRemainderMatrix ℤ 3 = !![1, 1, 1; 1, 0, -1; 0, 1, -1] := by
@@ -184,23 +184,18 @@ example : simultaneousRemainderMatrix ℤ 3 = !![1, 1, 1; 1, 0, -1; 0, 1, -1] :=
       (X ^ (k : ℕ) %ₘ cyclotomic ([(1, 0), (3, 0), (3, 1)][r]).1 ℤ).coeff
         ([(1, 0), (3, 0), (3, 1)][r]).2 :=
     simultaneousRemainderMatrix_apply (by rw [listRemainderLabels_divisors_three]; simp) k
-  have h3 : cyclotomic 3 ℤ = X ^ 2 + X + 1 := by
-    rw [cyclotomic_prime ℤ 3]
-    simp [Finset.sum_range_succ]
-    ring
   have hm : (X ^ 2 + X + 1 : ℤ[X]).Monic := by monicity!
   have hn : (X ^ 2 + X + 1 : ℤ[X]).natDegree = 2 := by compute_degree!
   have hdeg {p : ℤ[X]} (hp : p.natDegree ≤ 1) : p.degree < (X ^ 2 + X + 1).degree :=
     degree_lt_degree (by omega)
   have hlt {p : ℤ[X]} (hp : p.natDegree ≤ 1) : p %ₘ (X ^ 2 + X + 1) = p :=
     (modByMonic_eq_self_iff hm).2 (hdeg hp)
-  have h₁ (p : ℤ[X]) : p %ₘ (X - 1) = C (p.eval 1) := by
-    simpa using modByMonic_X_sub_C_eq_C_eval p 1
   have h₂ : (X ^ 2 : ℤ[X]) %ₘ (X ^ 2 + X + 1) = -X - 1 :=
     (div_modByMonic_unique 1 _ hm ⟨by ring, hdeg (by compute_degree!)⟩).2
   ext r k
   rw [e]
-  fin_cases r <;> fin_cases k <;> simp [h3, h₁, h₂, hlt, coeff_one]
+  fin_cases r <;> fin_cases k <;>
+    simp [cyclotomic_three, modByMonic_X_sub_one_int, h₂, hlt, coeff_one]
 
 /-- The second determinant factor `D_2(N) = |det E_N|` for `N = 1, …, 8` is
 `1, 2, 3, 8, 5, 72, 7, 128`. -/
