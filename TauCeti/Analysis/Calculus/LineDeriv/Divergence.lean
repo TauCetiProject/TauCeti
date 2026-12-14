@@ -31,16 +31,12 @@ For the radial field `‖x‖ ^ s x` on an inner product space of dimension `n`,
 `∫ ‖x‖ ^ s Dw(x) x = -(n + s) ∫ ‖x‖ ^ s w(x)`
 
 (`TauCeti.integral_norm_rpow_mul_fderiv_apply_self`), the identity behind the ground state
-representation of Hardy's inequality. More generally, for a scalar weight `φ` that is `C¹` near
-the support of `w`, the field `φ(x) ‖x‖ ^ s x` has divergence `‖x‖ ^ s ((n + s) φ + Dφ(x) x)`
-(`TauCeti.integral_norm_rpow_mul_mul_fderiv_apply_self`).
+representation of Hardy's inequality.
 
 ## Main results
 
 * `TauCeti.integral_fderiv_apply_eq_neg_integral_trace_mul`: integration by parts against a
   vector field.
-* `TauCeti.integral_norm_rpow_mul_mul_fderiv_apply_self`: its form for the weighted radial
-  fields `φ(x) ‖x‖ ^ s x`.
 * `TauCeti.integral_norm_rpow_mul_fderiv_apply_self`: its form for the radial fields
   `‖x‖ ^ s x`.
 -/
@@ -110,36 +106,6 @@ section InnerProductSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
-/-- **Integration by parts against a weighted radial field.** For a compactly supported `C¹`
-function `w` vanishing near the origin, a real `s` and a scalar weight `φ` that is `C¹` at every
-point of the support of `w`,
-`∫ ‖x‖ ^ s φ(x) Dw(x) x = -∫ ‖x‖ ^ s ((n + s) φ(x) + Dφ(x) x) w(x)` with `n = dim E`: the
-divergence of the field `φ(x) ‖x‖ ^ s x` is `‖x‖ ^ s ((n + s) φ(x) + Dφ(x) x)` away from the
-origin. Nothing is assumed about `φ` away from the support of `w`. -/
-theorem integral_norm_rpow_mul_mul_fderiv_apply_self (s : ℝ) {w φ : E → ℝ}
-    (hw : ContDiff ℝ 1 w) (hc : HasCompactSupport w) (h0 : (0 : E) ∉ tsupport w)
-    (hφ : ∀ x ∈ tsupport w, ContDiffAt ℝ 1 φ x) :
-    ∫ x, ‖x‖ ^ s * φ x * fderiv ℝ w x x ∂μ =
-      -∫ x, ‖x‖ ^ s * ((finrank ℝ E + s) * φ x + fderiv ℝ φ x x) * w x ∂μ := by
-  have hne {x : E} (hx : x ∈ tsupport w) : x ≠ 0 := fun h ↦ h0 (h ▸ hx)
-  have hrad {x : E} (hx : x ∈ tsupport w) : ContDiffAt ℝ 1 (fun y : E ↦ ‖y‖ ^ s • y) x :=
-    (contDiffAt_norm_rpow_of_ne s (hne hx)).smul contDiffAt_id
-  have h := integral_fderiv_apply_eq_neg_integral_trace_mul (μ := μ) hw hc
-    (F := fun y : E ↦ φ y • ‖y‖ ^ s • y) fun x hx ↦ (hφ x hx).smul (hrad hx)
-  calc ∫ x, ‖x‖ ^ s * φ x * fderiv ℝ w x x ∂μ
-      = ∫ x, fderiv ℝ w x (φ x • ‖x‖ ^ s • x) ∂μ :=
-        integral_congr_ae (.of_forall fun x ↦ by simp only [map_smul, smul_eq_mul]; ring)
-    _ = _ := by
-      rw [h]
-      congr 1
-      refine integral_congr_ae (.of_forall fun x ↦ ?_)
-      by_cases hx : x ∈ tsupport w
-      · simp only [trace_fderiv_smul ((hφ x hx).differentiableAt one_ne_zero)
-          ((hrad hx).differentiableAt one_ne_zero), fderiv_norm_rpow_smul_self_of_ne s (hne hx),
-          trace_rpow_smul_id_add_smulRight, map_smul, smul_eq_mul]
-        ring
-      · simp [image_eq_zero_of_notMem_tsupport hx]
-
 /-- **Integration by parts against a radial field.** For a compactly supported `C¹` function `w`
 vanishing near the origin and every real `s`,
 `∫ ‖x‖ ^ s Dw(x) x = -(n + s) ∫ ‖x‖ ^ s w(x)` with `n = dim E`: the divergence of the field
@@ -147,13 +113,18 @@ vanishing near the origin and every real `s`,
 theorem integral_norm_rpow_mul_fderiv_apply_self (s : ℝ) {w : E → ℝ} (hw : ContDiff ℝ 1 w)
     (hc : HasCompactSupport w) (h0 : (0 : E) ∉ tsupport w) :
     ∫ x, ‖x‖ ^ s * fderiv ℝ w x x ∂μ = -((finrank ℝ E + s) * ∫ x, ‖x‖ ^ s * w x ∂μ) := by
-  have h := integral_norm_rpow_mul_mul_fderiv_apply_self (μ := μ) s hw hc h0
-    (φ := fun _ ↦ 1) fun _ _ ↦ contDiffAt_const
-  simp only [mul_one, fderiv_const_apply, zero_apply,
-    add_zero] at h
+  have hne {x : E} (hx : x ∈ tsupport w) : x ≠ 0 := fun h ↦ h0 (h ▸ hx)
+  have h := integral_fderiv_apply_eq_neg_integral_trace_mul (μ := μ) hw hc
+    (F := fun y : E ↦ ‖y‖ ^ s • y) fun x hx ↦
+      (contDiffAt_norm_rpow_of_ne s (hne hx)).smul contDiffAt_id
+  simp only [map_smul, smul_eq_mul] at h
   rw [h, ← integral_const_mul]
   congr 1
-  exact integral_congr_ae (.of_forall fun x ↦ by ring)
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  by_cases hx : x ∈ tsupport w
+  · simp only [fderiv_norm_rpow_smul_self_of_ne s (hne hx), trace_rpow_smul_id_add_smulRight]
+    ring
+  · simp [image_eq_zero_of_notMem_tsupport hx]
 
 end InnerProductSpace
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import TauCeti.Analysis.CStarAlgebra.Category.Basic
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
@@ -21,6 +22,10 @@ partial order `CStarAlgebra.spectralOrder (End X)`. This file proves:
   `CategoryTheory.End.dagger_comp_self_comp_le` in `End X` (whose specializations
   `self_comp_dagger_comp_le f (dagger g)` and `dagger_comp_self_comp_le (dagger f) g` give the
   categorical Cauchy–Schwarz inequalities);
+* `TauCeti.CStarCategory.self_comp_dagger_eq_norm_sq_smul_id` and
+  `TauCeti.CStarCategory.dagger_comp_self_eq_norm_sq_smul_id`: when the source (respectively
+  target) of `f` has scalar endomorphisms, `f ≫ dagger f` (respectively `dagger f ≫ f`) is
+  `‖f‖ ^ 2` times the identity;
 * `TauCeti.CStarCategory.ofSpectrumNonneg`: constructing a `TauCeti.CStarCategory` instance from
   spectral nonnegativity of `End.of (f ≫ dagger f)` over `ℂ` instead of explicit square-root
   witnesses `exists_self_comp_dagger_eq`.
@@ -84,6 +89,33 @@ theorem dagger_comp_self_comp_le (f : X ⟶ Y) (g : Y ⟶ Z) :
 end CategoryTheory.End
 
 namespace TauCeti.CStarCategory
+
+section ScalarEnd
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear ℂ C]
+  [DaggerCategory C] [DaggerPreadditive C] [DaggerLinear ℂ C]
+  [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C]
+variable {X Y : C}
+
+/-- If `X` has scalar endomorphisms, then `f ≫ dagger f = ‖f‖ ^ 2 • 𝟙 X` for every
+`f : X ⟶ Y`. -/
+theorem self_comp_dagger_eq_norm_sq_smul_id (f : X ⟶ Y)
+    (hX : Function.Surjective (algebraMap ℂ (End X))) :
+    f ≫ dagger f = (‖f‖ : ℂ) ^ 2 • 𝟙 X := by
+  have h := congrArg End.asHom
+    (eq_algebraMap_norm_of_nonneg (End.self_comp_dagger_nonneg f) (hX _))
+  simpa only [End.algebraMap_asHom, End.norm_of, CStarCategory.norm_self_comp_dagger,
+    Complex.ofReal_pow] using h
+
+/-- If `Y` has scalar endomorphisms, then `dagger f ≫ f = ‖f‖ ^ 2 • 𝟙 Y` for every
+`f : X ⟶ Y`. -/
+theorem dagger_comp_self_eq_norm_sq_smul_id (f : X ⟶ Y)
+    (hY : Function.Surjective (algebraMap ℂ (End Y))) :
+    dagger f ≫ f = (‖f‖ : ℂ) ^ 2 • 𝟙 Y := by
+  simpa only [dagger_dagger, CStarCategory.norm_dagger] using
+    self_comp_dagger_eq_norm_sq_smul_id (dagger f) hY
+
+end ScalarEnd
 
 /-- Construct a `CStarCategory` from spectral nonnegativity of `End.of (f ≫ dagger f)` over `ℂ`
 instead of providing explicit square-root witnesses `exists_self_comp_dagger_eq`. -/
