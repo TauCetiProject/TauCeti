@@ -156,8 +156,8 @@ theorem norm_pow_padicUnitsDepth_mul_le (s : ℤ_[p]) :
 of the exponential: `‖pᵐ‖ < r₀ = p ^ (-1 / (p - 1))`. -/
 theorem norm_pow_add_padicUnitsDepth_lt_amiceRadius (h : ℕ) :
     ‖(p : ℚ_[p]) ^ (h + padicUnitsDepth p)‖ < amiceRadius p 0 := by
-  rw [Padic.norm_p_pow, add_comm]
-  exact zpow_neg_lt_amiceRadius_zero (one_lt_sub_one_mul_padicUnitsDepth_add h)
+  rw [add_comm]
+  exact norm_p_pow_lt_amiceRadius_zero (one_lt_sub_one_mul_padicUnitsDepth_add h)
 
 /-- Conversely, an element of the disc `‖y‖ ≤ p ^ (-k)` is `q` times an element of `ℤ_p`. -/
 theorem div_pow_padicUnitsDepth_mem_subring {y : ℚ_[p]}

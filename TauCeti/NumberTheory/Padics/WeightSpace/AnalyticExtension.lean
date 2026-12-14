@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Padics.Exp.Disc
 public import TauCeti.NumberTheory.Padics.WeightSpace.Basic
-import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Naturality
 import TauCeti.Analysis.Normed.Ring.Ultra
 
@@ -106,18 +105,8 @@ theorem principalChar_pow_mul_eq_exp (κ : WeightSpace p A) {h : ℕ}
   -- The binomial characters need a `ℤ_p`-algebra structure, the restriction of scalars.
   let _ : Algebra ℤ_[p] A := Algebra.compHom A (algebraMap ℤ_[p] ℚ_[p])
   have : IsBoundedSMul ℤ_[p] A := .of_norm_smul_le fun r x ↦ norm_smul_le (r : ℚ_[p]) x
-  set u : A := (κ (padicUnitsGenerator p ^ p ^ h) : A)
-  have ht' : ‖u - 1‖ < 1 := ht.trans (amiceRadius_lt_one 0)
-  let ψ : AddChar ℤ_[p] A :=
-    κ.principalChar.compAddMonoidHom (AddMonoidHom.mulLeft ((p : ℤ_[p]) ^ h))
-  have hψ : Continuous ψ := κ.continuous_principalChar.comp (continuous_const_mul _)
-  have hψ1 : ψ 1 = 1 + (u - 1) := by
-    simpa only [ψ, AddChar.compAddMonoidHom_apply, AddMonoidHom.coe_mulLeft, mul_one,
-      add_sub_cancel] using principalChar_pow κ h
-  have hψs := congrArg (· s) (PadicInt.eq_addChar_of_value_at_one
-    (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ht') hψ hψ1)
-  simp only [ψ, AddChar.compAddMonoidHom_apply, AddMonoidHom.coe_mulLeft] at hψs
-  rw [hψs, addChar_of_value_at_one_eq_exp_smul_log (by simpa using ht), add_sub_cancel]
+  rw [principalChar_pow_mul_eq_addChar_of_value_at_one, addChar_of_value_at_one_eq_exp_smul_log ht,
+    add_sub_cancel]
 
 /-- **The analytic extension agrees with the weight** on the principal units `1 + pᵐℤ_p`, at the
 unit level `m = h + k`, where `q = p ^ k`, provided `‖κ(exp (pᵐ)) - 1‖ < r₀`. -/
@@ -171,6 +160,17 @@ private theorem norm_exponent_le (κ : WeightSpace p A) {h : ℕ}
   rw [norm_smul, norm_log_of_norm_sub_one_lt hy, norm_log_of_norm_sub_one_lt ht, norm_inv]
   ring
 
+/-- For a multiplicative norm, the bound of `norm_exponent_le` is an equality. -/
+private theorem norm_exponent_eq [NormMulClass A] (κ : WeightSpace p A) {h : ℕ}
+    (ht : ‖(κ (padicUnitsGenerator p ^ p ^ h) : A) - 1‖ < amiceRadius p 0) {y : A}
+    (hy : ‖y - 1‖ < amiceRadius p 0) :
+    ‖((p : ℚ_[p]) ^ (h + padicUnitsDepth p))⁻¹ • log y *
+        log (κ (padicUnitsGenerator p ^ p ^ h) : A)‖ =
+      ‖y - 1‖ * ‖(κ (padicUnitsGenerator p ^ p ^ h) : A) - 1‖ /
+        ‖(p : ℚ_[p]) ^ (h + padicUnitsDepth p)‖ := by
+  rw [norm_mul, norm_smul, norm_log_of_norm_sub_one_lt hy, norm_log_of_norm_sub_one_lt ht, norm_inv]
+  ring
+
 /-- **The analytic extension stays near `1`.** If `‖κ(exp (pᵐ)) - 1‖ = ‖t‖ < r₀`,
 `‖y - 1‖ < r₀` and `‖y - 1‖ ‖t‖ < ‖pᵐ‖ r₀`, then `‖κ'(y) - 1‖ ≤ ‖y - 1‖ ‖t‖ / ‖pᵐ‖`. -/
 theorem norm_analyticExtension_sub_one_le (κ : WeightSpace p A) {h : ℕ}
@@ -220,13 +220,7 @@ theorem norm_analyticExtension_sub_one [NormMulClass A] (κ : WeightSpace p A) {
     ‖κ.analyticExtension h y - 1‖ =
       ‖y - 1‖ * ‖(κ (padicUnitsGenerator p ^ p ^ h) : A) - 1‖ /
         ‖(p : ℚ_[p]) ^ (h + padicUnitsDepth p)‖ := by
-  have hE : ‖((p : ℚ_[p]) ^ (h + padicUnitsDepth p))⁻¹ • log y *
-      log (κ (padicUnitsGenerator p ^ p ^ h) : A)‖ =
-      ‖y - 1‖ * ‖(κ (padicUnitsGenerator p ^ p ^ h) : A) - 1‖ /
-        ‖(p : ℚ_[p]) ^ (h + padicUnitsDepth p)‖ := by
-    rw [norm_mul, norm_smul, norm_log_of_norm_sub_one_lt hy, norm_log_of_norm_sub_one_lt ht,
-      norm_inv]
-    ring
+  have hE := norm_exponent_eq κ ht hy
   rw [analyticExtension_def, norm_exp_sub_one_of_norm_lt
     (hE.trans_lt ((div_lt_iff₀' (norm_pow_add_padicUnitsDepth_pos h)).mpr hyt)), hE]
 
@@ -266,8 +260,8 @@ theorem apply_mul_analyticExtension_eq_of_mul_eq (κ : WeightSpace p A) {h : ℕ
     (norm_pow_add_padicUnitsDepth_lt_amiceRadius h).trans (amiceRadius_lt_one 0)
   -- The quotient `w = x'⁻¹ x` carries `y` to `y'`, so it lies in `1 + pᵐℤ_p`.
   have ha : padicIntAlgebraMap p A ↑(x'⁻¹ * x) * y = y' := by
-    rw [Units.val_mul, map_mul, mul_assoc, hxy, ← mul_assoc, ← map_mul, ← Units.val_mul,
-      inv_mul_cancel, Units.val_one, map_one, one_mul]
+    simp only [Units.val_mul, map_mul, mul_assoc, hxy]
+    simp [← mul_assoc, ← map_mul, ← PadicInt.coe_mul]
   have hnorm : ‖padicIntAlgebraMap p A ↑(x'⁻¹ * x) - 1‖ ≤
       ‖(p : ℚ_[p]) ^ (h + padicUnitsDepth p)‖ := by
     have hy1 : ‖y - 1‖ < 1 := hy.trans_lt hc1
@@ -275,8 +269,9 @@ theorem apply_mul_analyticExtension_eq_of_mul_eq (κ : WeightSpace p A) {h : ℕ
         = ‖(1 + (y - 1)) * (padicIntAlgebraMap p A ↑(x'⁻¹ * x) - 1)‖ :=
           (norm_one_add_mul_of_norm_lt_one hy1 _).symm
       _ = ‖y' - 1 + -(y - 1)‖ := by
-          rw [add_sub_cancel, mul_comm, sub_mul, ha, one_mul, ← sub_eq_add_neg,
-            sub_sub_sub_cancel_right]
+          rw [add_sub_cancel, mul_sub_one, mul_comm, ha]
+          congr 1
+          abel
       _ ≤ max ‖y' - 1‖ ‖-(y - 1)‖ := IsUltrametricDist.norm_add_le_max _ _
       _ ≤ _ := by rw [norm_neg]; exact max_le hy' hy
   have hw : x'⁻¹ * x ∈ unitsPrincipal p (h + padicUnitsDepth p) := by
@@ -305,9 +300,9 @@ theorem analyticExtension_inclusion_pow (n h : ℕ) {y : A}
   -- In `ℚ_p`, `κ(exp (pᵐ)) = exp (pᵐ) ^ n = exp (n pᵐ)`, with logarithm `n pᵐ`.
   have hu : ((inclusion A ^ n) (padicUnitsGenerator p ^ p ^ h) : A) =
       algebraMap ℚ_[p] A (exp ((n : ℚ_[p]) * c)) := by
-    rw [ContinuousMonoidHom.pow_apply, Units.val_pow_eq_pow_val, coe_inclusion_apply,
-      padicIntAlgebraMap_apply, coe_padicUnitsGenerator_pow_prime_pow, ← map_pow,
-      ← nsmul_eq_mul, exp_nsmul_of_norm_lt n hc, add_comm]
+    rw [← nsmul_eq_mul, exp_nsmul_of_norm_lt n hc, add_comm,
+      ← coe_padicUnitsGenerator_pow_prime_pow]
+    simp [coe_inclusion_apply, padicIntAlgebraMap_apply]
   have hL : log ((inclusion A ^ n) (padicUnitsGenerator p ^ p ^ h) : A) =
       algebraMap ℚ_[p] A ((n : ℚ_[p]) * c) := by
     rw [hu, ← algebraMap_log_comm_of_mem_ball, log_exp_of_norm_lt hnc]
@@ -316,9 +311,10 @@ theorem analyticExtension_inclusion_pow (n h : ℕ) {y : A}
   have hlog : ‖log y‖ < amiceRadius p 0 := by
     rw [norm_log_of_norm_sub_one_lt (hy.trans_lt hc)]
     exact hy.trans_lt hc
-  rw [analyticExtension_def, ← hc_def, hL, mul_comm, ← Algebra.smul_def, smul_comm, smul_smul,
-    show c⁻¹ * ((n : ℚ_[p]) * c) = n by field_simp, Nat.cast_smul_eq_nsmul,
-    exp_nsmul_of_norm_lt n hlog,
+  -- The exponent is `(log y / pᵐ) · n pᵐ = n log y`.
+  have hE : c⁻¹ • log y * algebraMap ℚ_[p] A ((n : ℚ_[p]) * c) = n • log y := by
+    rw [mul_comm, ← Algebra.smul_def, smul_smul, mul_inv_cancel_right₀ hc0, Nat.cast_smul_eq_nsmul]
+  rw [analyticExtension_def, ← hc_def, hL, hE, exp_nsmul_of_norm_lt n hlog,
     exp_log_of_norm_sub_one_lt (hy.trans_lt hc)]
 
 end NormedCommRing
