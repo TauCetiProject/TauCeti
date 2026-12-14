@@ -59,13 +59,13 @@ private theorem exists_prod_det_mul_eq_sum_unitary_fin.{u} {Φ : Type*} [Fintype
     ∏ τ : Φ, ∏ j : Ω τ, ((ξ τ j).map C * Xmat τ).det
   have hmem (ξ) : P ξ ∈ multiDualWeylModule ℂ N (fun τ s ↦
       (YoungDiagram.rect (Fintype.card (p τ)) (Fintype.card (Ω τ))).rowLen s) := by
-    simpa [YoungDiagram.rowLen_rect, Fin.is_lt] using prod_det_mul_X_mem_multiDualWeylModule ξ
+    simpa [YoungDiagram.rowLen_rect, Fin.is_lt] using
+      prod_det_mul_X_mem_multiDualWeylModule (fun τ ↦ Fintype.equivFin (p τ)) ξ
   have hP_factor (ξ : ∀ τ, Ω τ → Matrix (p τ) (Fin (N τ)) ℂ) (τ) (j) :
       ((ξ τ j).map C * Xmat τ).det =
       rename (Sigma.mk τ) (mvPolynomialMulLeft (ξ τ j)
         (mvPolynomialMinor ℂ (id : p τ → p τ) (Fintype.equivFin (p τ)))) := by
-    rw [mvPolynomialMulLeft_def, aeval_mvPolynomialMinor,
-      submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id, map_det_map_C_mul]
+    rw [mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det, map_det_map_C_mul]
     congr 2; ext i l; simp [Xmat, mvPolynomialX_apply]
   have hP0_ne : P η₀ ≠ 0 := nonZeroDivisors.ne_zero <|
     Submonoid.prod_mem _ fun τ _ ↦ Submonoid.prod_mem _ fun j _ ↦ by

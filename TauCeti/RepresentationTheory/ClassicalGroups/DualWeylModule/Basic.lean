@@ -498,12 +498,7 @@ theorem det_map_mul_mvPolynomialX_mem_dualWeylModule {R : Type*} [CommRing R] {N
     (hk : k ≤ n) (c : Matrix (Fin k) (Fin N) R) :
     (c.map C * (Matrix.mvPolynomialX (Fin N) (Fin n) R).submatrix id (Fin.castLE hk)).det ∈
       dualWeylModule R N (initialColumns n k) := by
-  have hEq : Matrix.mvPolynomialMulLeft c (Matrix.mvPolynomialMinor R (id : Fin k → Fin k)
-      (Fin.castLE hk)) =
-      (c.map C * (Matrix.mvPolynomialX (Fin N) (Fin n) R).submatrix id (Fin.castLE hk)).det := by
-    rw [Matrix.mvPolynomialMulLeft_def, Matrix.aeval_mvPolynomialMinor,
-      Matrix.submatrix_mul _ _ _ id _ Function.bijective_id, Matrix.submatrix_id_id]
-  rw [← hEq]
+  rw [← Matrix.mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det]
   exact mvPolynomialMulLeft_mem_dualWeylModule c (mvPolynomialMinor_mem_dualWeylModule R hk id)
 
 /-- The weight `w_a` counting the variables of the row `a`: a monomial is weighted homogeneous of

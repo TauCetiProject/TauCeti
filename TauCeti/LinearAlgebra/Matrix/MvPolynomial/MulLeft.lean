@@ -41,8 +41,10 @@ This is the action of matrices on the rows of the polynomial model of the dual W
 * `Matrix.pderiv_mvPolynomialMulLeft`: the chain rule, summed over the rows in the
   differentiated column.
 * `Matrix.mvPolynomialMulLeft_diagonal`: a diagonal matrix rescales the rows.
-* `Matrix.mvPolynomialMulLeft_mvPolynomialMinor`: a square `g` multiplies a maximal minor by
-  `det g`.
+* `Matrix.mvPolynomialMulLeft_mvPolynomialMinor` and
+  `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det`: a square `g` multiplies a maximal minor
+  by `det g`, and a rectangular `g` sends the all-rows minor on columns `c` to the determinant of
+  `g` times the columns `c` of the generic matrix.
 * `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_eq_sum`: by the Cauchy–Binet formula, a
   rectangular `g` sends a minor to a combination of minors, with the minors of `g` as coefficients.
 * `Matrix.prodMvPolynomialMulLeft_def`, `Matrix.prodMvPolynomialMulLeft_X`,
@@ -166,6 +168,16 @@ theorem mvPolynomialMulLeft_mvPolynomialMinor {R : Type*} [CommRing R] [Decidabl
   rw [mvPolynomialMulLeft_def, aeval_mvPolynomialMinor,
     submatrix_mul _ _ _ id _ Function.bijective_id, det_mul]
   simp [mvPolynomialMinor_eq_det_submatrix, RingHom.map_det]
+
+/-- Substituting `g * X` for a rectangular matrix `g : Matrix m' m R` sends the minor of the
+generic `m' × n` matrix on all rows and the columns `c` to the determinant of `g` times the columns
+`c` of the generic `m × n` matrix. -/
+theorem mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det {R : Type*} [CommRing R]
+    [Fintype m'] [DecidableEq m'] (g : Matrix m' m R) (c : m' → n) :
+    mvPolynomialMulLeft g (mvPolynomialMinor R id c) =
+      (g.map C * (mvPolynomialX m n R).submatrix id c).det := by
+  rw [mvPolynomialMulLeft_def, aeval_mvPolynomialMinor,
+    submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id]
 
 /-- **Substitution in a minor, by the Cauchy–Binet formula.** Substituting `g * X` for a rectangular
 matrix `g : Matrix m' m R` sends the minor of the generic `m' × n` matrix on the rows `row` and the
