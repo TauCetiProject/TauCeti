@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Submonoid.Defs
 public import Mathlib.Algebra.Order.Hom.Monoid
 public import Mathlib.Algebra.Order.UpperLower
 
+import Mathlib.Algebra.Group.Submonoid.Pointwise
 import TauCeti.Order.UpperLower
 
 /-!
@@ -79,10 +80,7 @@ theorem mul_mem_mul (ha : a ∈ s) (hb : b ∈ t) : a * b ∈ s * t := by
 /-- The lower closure of a submonoid is an idempotent lower set. -/
 theorem isIdempotentElem_lowerClosure {S : Type*} [SetLike S α] [SubmonoidClass S α] (H : S) :
     IsIdempotentElem (lowerClosure (H : Set α)) := by
-  have hH : (H : Set α) * H = H := by
-    refine (Set.mul_subset_iff.2 fun x hx y hy ↦ mul_mem hx hy).antisymm fun x hx ↦ ?_
-    exact ⟨x, hx, 1, one_mem H, mul_one x⟩
-  rw [IsIdempotentElem, ← lowerClosure_mul_distrib, hH]
+  rw [IsIdempotentElem, ← lowerClosure_mul_distrib, coe_mul_coe]
 
 end OrderedCommGroup
 

@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Support
 public import Mathlib.Algebra.Order.Archimedean.Class
 public import Mathlib.Algebra.Order.Hom.MonoidWithZero
 public import Mathlib.GroupTheory.QuotientGroup.Basic
@@ -316,10 +317,7 @@ variable {Γ : Type*} [Group Γ] [PartialOrder Γ] [MulLeftMono Γ] [MulRightMon
 /-- The convex subgroup `{x | x ∈ S ∧ x⁻¹ ∈ S}` of the elements of an order-connected submonoid
 `S` whose inverses are also in `S`. -/
 def ofSubmonoid (S : Submonoid Γ) (hS : (S : Set Γ).OrdConnected) : ConvexSubgroup Γ where
-  carrier := {x | x ∈ S ∧ x⁻¹ ∈ S}
-  mul_mem' ha hb := ⟨mul_mem ha.1 hb.1, by rw [mul_inv_rev]; exact mul_mem hb.2 ha.2⟩
-  one_mem' := ⟨one_mem S, by rw [inv_one]; exact one_mem S⟩
-  inv_mem' ha := ⟨ha.2, by rw [inv_inv]; exact ha.1⟩
+  toSubgroup := S.mulSupport
   ordConnected' := ⟨fun _ ha _ hb _ hx ↦
     ⟨hS.out ha.1 hb.1 hx, hS.out hb.2 ha.2 ⟨inv_le_inv_iff.2 hx.2, inv_le_inv_iff.2 hx.1⟩⟩⟩
 
