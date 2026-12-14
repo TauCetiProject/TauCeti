@@ -84,16 +84,14 @@ theorem point_apply (B : Neighbourhood R Ω) (x : B.obj.left) :
 theorem ext {B C : Neighbourhood R Ω}
     (hleft : B.obj.left = C.obj.left)
     (hpoint : HEq B.point C.point) : B = C := by
-  rcases B with ⟨⟨Bleft, ⟨⟨⟩⟩, Bhom⟩, Bprop⟩
-  rcases C with ⟨⟨Cleft, ⟨⟨⟩⟩, Chom⟩, Cprop⟩
+  rcases B with ⟨⟨_, ⟨⟨⟩⟩, Bhom⟩, _⟩
+  rcases C with ⟨⟨_, ⟨⟨⟩⟩, Chom⟩, _⟩
   cases hleft
   have hhom : Bhom = Chom := by
     apply CommAlgCat.hom_ext
-    apply AlgHom.ext
-    intro x
-    exact ULift.ext <| (point_apply ⟨⟨Bleft, ⟨⟨⟩⟩, Bhom⟩, Bprop⟩ x).symm.trans <|
-      (DFunLike.congr_fun (eq_of_heq hpoint) x).trans
-        (point_apply ⟨⟨Bleft, ⟨⟨⟩⟩, Chom⟩, Cprop⟩ x)
+    unfold point at hpoint
+    let e : ULift.{u} Ω ≃ₐ[R] Ω := ULift.algEquiv
+    exact (AlgHom.cancel_left (f := e.toAlgHom) e.injective).mp (eq_of_heq hpoint)
   cases hhom
   rfl
 
