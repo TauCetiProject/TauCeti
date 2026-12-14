@@ -60,23 +60,25 @@ element of `I₁ · diag(s) · I₁` lies in `I₁ · diag(t * s) · I₁`. -/
 theorem mul_mem_doubleCoset_diagGL_mul {A : ValuationSubring K} {t s : m → Kˣ}
     (ht : t ∈ dominantTorus m A.valuation) (hs : s ∈ dominantTorus m A.valuation)
     {g g' : GL m K}
-    (hg : g ∈ doubleCoset (diagGL t)
+    (hg : g ∈ doubleCoset (GeneralLinearGroup.diagonal t)
       ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))
       ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))))
-    (hg' : g' ∈ doubleCoset (diagGL s)
+    (hg' : g' ∈ doubleCoset (GeneralLinearGroup.diagonal s)
       ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))
       ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))) :
-    g * g' ∈ doubleCoset (diagGL (t * s))
+    g * g' ∈ doubleCoset (GeneralLinearGroup.diagonal (t * s))
       ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))
       ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) := by
   obtain ⟨k, hk, l, hl, rfl⟩ := mem_doubleCoset.mp hg
   obtain ⟨k', hk', l', hl', rfl⟩ := mem_doubleCoset.mp hg'
   obtain ⟨a, b, hab, ha, hb⟩ := A.exists_map_iwahoriOne_split (mul_mem hl hk')
-  refine mem_doubleCoset.mpr ⟨k * (diagGL t * a * (diagGL t)⁻¹),
+  refine mem_doubleCoset.mpr
+    ⟨k * (GeneralLinearGroup.diagonal t * a * (GeneralLinearGroup.diagonal t)⁻¹),
     mul_mem hk (ha t ((mem_dominantTorus_iff m A.valuation).mp ht)),
-    (diagGL s)⁻¹ * b * diagGL s * l',
+    (GeneralLinearGroup.diagonal s)⁻¹ * b * GeneralLinearGroup.diagonal s * l',
     mul_mem (hb s ((mem_dominantTorus_iff m A.valuation).mp hs)) hl', ?_⟩
-  calc k * diagGL t * l * (k' * diagGL s * l') = k * diagGL t * (l * k') * diagGL s * l' := by
+  calc k * GeneralLinearGroup.diagonal t * l * (k' * GeneralLinearGroup.diagonal s * l')
+      = k * GeneralLinearGroup.diagonal t * (l * k') * GeneralLinearGroup.diagonal s * l' := by
         group
     _ = _ := by rw [hab, map_mul]; group
 
@@ -86,7 +88,8 @@ variable (m) (A : ValuationSubring K) in
 subsemigroup by `TauCeti.mul_mem_doubleCoset_diagGL_mul`. -/
 def strictlyDominant : Subsemigroup (GL m K) where
   carrier := {g | ∃ s : m → Kˣ, StrictMono (fun i ↦ A.valuation (s i : K)) ∧
-    g ∈ doubleCoset (diagGL s) ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))
+    g ∈ doubleCoset (GeneralLinearGroup.diagonal s)
+      ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))
       ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))}
   mul_mem' := by
     rintro g g' ⟨s, hs, hg⟩ ⟨s', hs', hg'⟩
@@ -101,7 +104,8 @@ def strictlyDominant : Subsemigroup (GL m K) where
 @[simp]
 theorem mem_strictlyDominant_iff {A : ValuationSubring K} {g : GL m K} :
     g ∈ strictlyDominant m A ↔ ∃ s : m → Kˣ, StrictMono (fun i ↦ A.valuation (s i : K)) ∧
-      g ∈ doubleCoset (diagGL s) ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))
+      g ∈ doubleCoset (GeneralLinearGroup.diagonal s)
+        ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))
         ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) :=
   Iff.rfl
 
@@ -128,10 +132,10 @@ theorem separable_charpoly_of_mem_strictlyDominant [MulArchimedean Γ₀ˣ]
   obtain ⟨k, -, d, hd, hk⟩ := exists_inv_mul_mul_map_eq_diagGL_mul hs' (RingHom.id K)
     (fun _ ↦ rfl) Function.surjective_id hg
   rw [GeneralLinearGroup.map_id, MonoidHom.id_apply] at hk
-  have hk' : g * k = k * diagGL (s * d) := by rw [← hk]; group
+  have hk' : g * k = k * GeneralLinearGroup.diagonal (s * d) := by rw [← hk]; group
   have hconj : (g : Matrix m m K) * (k : Matrix m m K) =
       k * diagonal fun i ↦ ((s * d) i : K) := by
-    simpa [diagGL_coe] using congrArg Units.val hk'
+    simpa [GeneralLinearGroup.coe_diagonal_apply] using congrArg Units.val hk'
   rw [charpoly_eq_prod_of_mul_eq_mul_diagonal hconj, separable_prod_X_sub_C_iff]
   have hv (i : m) : Valued.v ((s * d) i : K) = Valued.v (s i : K) := by
     have hdi : Valued.v (d i : K) = 1 :=
