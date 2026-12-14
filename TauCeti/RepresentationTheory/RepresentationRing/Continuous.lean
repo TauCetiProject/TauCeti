@@ -27,9 +27,9 @@ underlying monoid. For a discrete `G` every representation is continuous and it 
 character of every class in its image is continuous
 (`TauCeti.continuous_repRingCharacter_contRepRingToRepRing`), so a representation with a
 discontinuous character has a class outside the image
-(`TauCeti.of_notMem_range_contRepRingToRepRing`). The circle group has discontinuous characters
-as an abstract group, so forgetting continuity is not surjective for it
-(`TauCeti.not_surjective_contRepRingToRepRing_addCircle`).
+(`TauCeti.splitK0Of_notMem_range_contRepRingToRepRing_of_not_continuous_character`).
+The circle group has discontinuous characters as an abstract group, so forgetting continuity is
+not surjective for it (`TauCeti.not_surjective_contRepRingToRepRing_addCircle`).
 
 ## Main definitions
 
@@ -42,8 +42,8 @@ as an abstract group, so forgetting continuity is not surjective for it
 
 * `TauCeti.continuous_repRingCharacter_contRepRingToRepRing`: virtual continuous representations
   have continuous characters.
-* `TauCeti.of_notMem_range_contRepRingToRepRing`: a representation with a discontinuous character
-  is not in the image of forgetting continuity.
+* `TauCeti.splitK0Of_notMem_range_contRepRingToRepRing_of_not_continuous_character`: a
+  representation with a discontinuous character is not in the image of forgetting continuity.
 
 ## References
 
@@ -99,8 +99,9 @@ theorem continuous_repRingCharacter_contRepRingToRepRing [ContinuousSub k]
 /-- **A representation with a discontinuous character is not a virtual continuous one.** If the
 character of a finite-dimensional representation `V` of `G` is not continuous, then the class of
 `V` in `repRing k G` is not the image of any class of `R(G)` under forgetting continuity. -/
-theorem of_notMem_range_contRepRingToRepRing [ContinuousSub k] {V : FDRep k G}
-    (hV : ¬Continuous V.character) : SplitK0.of V ∉ Set.range (contRepRingToRepRing k G) := by
+theorem splitK0Of_notMem_range_contRepRingToRepRing_of_not_continuous_character
+    [ContinuousSub k] {V : FDRep k G} (hV : ¬Continuous V.character) :
+    SplitK0.of V ∉ Set.range (contRepRingToRepRing k G) := by
   rintro ⟨x, hx⟩
   apply hV
   simpa [hx] using continuous_repRingCharacter_contRepRingToRepRing x

@@ -184,14 +184,15 @@ theorem contRepRingAddCircleEquiv_of_fourierRep (n : ℤ) :
 `Multiplicative (AddCircle T)` has a character `χ` that is not continuous
 (`AddCircle.exists_monoidHom_circle_not_continuous`). The class of its one-dimensional
 representation in `repRing ℂ` has the discontinuous character `χ`, so it is not the image of a
-class of `R(S¹)` (`TauCeti.of_notMem_range_contRepRingToRepRing`). Unlike for a discrete group
-(`TauCeti.contRepRingEquivRepRing`), `R(S¹)` is a proper part of the representation ring of the
-abstract circle group. -/
+class of `R(S¹)`
+(`TauCeti.splitK0Of_notMem_range_contRepRingToRepRing_of_not_continuous_character`).
+Unlike for a discrete group (`TauCeti.contRepRingEquivRepRing`), `R(S¹)` is a proper part of the
+representation ring of the abstract circle group. -/
 theorem not_surjective_contRepRingToRepRing_addCircle :
     ¬Function.Surjective (contRepRingToRepRing ℂ (Multiplicative (AddCircle T))) := by
   obtain ⟨χ, hχ⟩ := AddCircle.exists_monoidHom_circle_not_continuous T
-  refine fun h ↦ of_notMem_range_contRepRingToRepRing (fun hc ↦ hχ ?_)
-    (h (SplitK0.of (FDRep.ofLinearCharacter (Circle.toUnits.comp χ))))
+  refine fun h ↦ splitK0Of_notMem_range_contRepRingToRepRing_of_not_continuous_character
+    (fun hc ↦ hχ ?_) (h (SplitK0.of (FDRep.ofLinearCharacter (Circle.toUnits.comp χ))))
   have hc' : Continuous fun x ↦ (χ x : ℂ) := by
     simpa [funext (FDRep.char_ofLinearCharacter (Circle.toUnits.comp χ))] using hc
   -- `Circle` carries the subspace topology of `ℂ`.
