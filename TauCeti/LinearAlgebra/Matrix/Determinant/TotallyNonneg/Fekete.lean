@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Algebra.Order.Ring.Defs
 
 import Mathlib.Order.Fin.InsertNth
+import TauCeti.Data.Fin.Cast
 import TauCeti.LinearAlgebra.Matrix.Determinant.DesnanotJacobi
 
 /-!
@@ -54,21 +55,6 @@ namespace Matrix
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {n : ℕ}
 
-/-- A family of indices whose successive values differ by one lists consecutive indices. -/
-private theorem exists_eq_castLE_natAdd {m : ℕ} {rows : Fin (m + 1) → Fin n}
-    (h : ∀ i : Fin m, (rows i.succ : ℕ) = rows i.castSucc + 1) :
-    ∃ (i₀ : ℕ) (hi : i₀ + (m + 1) ≤ n), rows = fun r ↦ Fin.castLE hi (Fin.natAdd i₀ r) := by
-  have key (r : Fin (m + 1)) : (rows r : ℕ) = rows 0 + r := by
-    induction r using Fin.induction with
-    | zero => simp
-    | succ i ih => rw [h i, ih, Fin.val_succ, Fin.val_castSucc, add_assoc]
-  refine ⟨rows 0, ?_, funext fun r ↦ Fin.ext ?_⟩
-  · have := (rows (Fin.last m)).isLt
-    rw [key, Fin.val_last] at this
-    omega
-  · rw [key r]
-    simp
-
 /-- A strictly increasing family of indices with a gap after position `i` extends to a strictly
 increasing family `γ` with one more index, inserted at position `i + 1`. -/
 private theorem exists_strictMono_insertNth {k : ℕ} {rows : Fin (k + 2) → Fin n}
@@ -107,7 +93,7 @@ private theorem det_submatrix_pos_of_castLE_natAdd {k : ℕ} (B : Matrix (Fin n)
   | _ d ih =>
   intro rows hrows hd
   by_cases hgap : ∀ i : Fin (k + 1), (rows i.succ : ℕ) = rows i.castSucc + 1
-  · obtain ⟨i₀, hi, rfl⟩ := exists_eq_castLE_natAdd hgap
+  · obtain ⟨i₀, hi, rfl⟩ := Fin.exists_eq_castLE_natAdd_of_succ_eq hgap
     exact hcons i₀ hi hcols hP
   -- Otherwise insert a missing row: `γ` has the same first and last entries as `rows`.
   obtain ⟨i, γ, hγ, rfl⟩ := exists_strictMono_insertNth hrows hgap
@@ -162,8 +148,8 @@ theorem forall_minor_pos_iff_forall_solidMinor_pos (A : Matrix (Fin n) (Fin n) R
     cases m with
     | zero =>
       -- Minors of order one are entries, which are solid minors.
-      obtain ⟨i₀, hi, rfl⟩ := exists_eq_castLE_natAdd (rows := rows) finZeroElim
-      obtain ⟨j₀, hj, rfl⟩ := exists_eq_castLE_natAdd (rows := cols) finZeroElim
+      obtain ⟨i₀, hi, rfl⟩ := Fin.exists_eq_castLE_natAdd_of_succ_eq (f := rows) finZeroElim
+      obtain ⟨j₀, hj, rfl⟩ := Fin.exists_eq_castLE_natAdd_of_succ_eq (f := cols) finZeroElim
       exact h hm i₀ j₀ hi hj
     | succ m =>
       have hlow := ih (by omega)

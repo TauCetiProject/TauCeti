@@ -141,21 +141,6 @@ theorem det_mul_det_submatrix_eq_sub {R : Type*} [CommRing R] {n : ℕ}
   exact mul_left_cancel₀ (det_mvPolynomialX_ne_zero (Fin (n + 2)) ℤ)
     (det_mul_desnanot_jacobi A' hi hj)
 
-/-- The determinant of a matrix whose last column is the standard basis vector at `r` is its
-cofactor at `(r, last)`. -/
-private theorem det_eq_neg_one_pow_mul_of_col_last_eq_single {R : Type*} [CommRing R] {n : ℕ}
-    (C : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (r : Fin (n + 1))
-    (h : ∀ i, C i (Fin.last n) = if i = r then 1 else 0) :
-    C.det = (-1) ^ ((r : ℕ) + n) * (C.submatrix r.succAbove Fin.castSucc).det := by
-  have hC : C.updateCol (Fin.last n) (Pi.single r 1) = C := by
-    ext i j
-    rcases eq_or_ne j (Fin.last n) with rfl | hj
-    · simp [h, Pi.single_apply]
-    · simp [updateCol_ne hj]
-  conv_lhs => rw [← hC]
-  rw [det_updateCol_single_one, adjugate_fin_succ_eq_det_submatrix, Fin.succAbove_last,
-    Fin.val_last]
-
 /-- **Sylvester's three-term identity** for the maximal minors of a `(k + 3) × (k + 2)` matrix `N`.
 Let `b = q.castSucc.succ` be a row strictly between the first and the last one. Write `N_X` for
 the minor of `N` without the rows `X`, and `N'_X` for the minor without the rows `X` and the last
@@ -174,14 +159,13 @@ theorem det_submatrix_succAbove_mul_det_submatrix_eq_add {R : Type*} [CommRing R
   let M : Matrix (Fin (k + 3)) (Fin (k + 3)) R :=
     of fun i => Fin.snoc (α := fun _ => R) (N i) (if i = q.castSucc.succ then 1 else 0)
   have hM (i : Fin (k + 3)) (j : Fin (k + 2)) : M i j.castSucc = N i j := by simp [M]
-  have hMl (i : Fin (k + 3)) : M i (Fin.last _) = if i = q.castSucc.succ then 1 else 0 := by
-    simp [M]
   have hDJ := det_mul_det_submatrix_eq_sub M
     (show (0 : Fin (k + 3)) < Fin.last (k + 2) from Fin.last_pos (n := k + 1))
     (Fin.castSucc_lt_last (Fin.last (k + 1)))
   have h₁ : M.det = (-1) ^ ((q : ℕ) + 1 + (k + 2)) *
       (N.submatrix q.castSucc.succ.succAbove id).det := by
-    rw [det_eq_neg_one_pow_mul_of_col_last_eq_single M q.castSucc.succ hMl]
+    rw [det_eq_neg_one_pow_mul_det_submatrix_of_col_eq_single M q.castSucc.succ (Fin.last _)
+      (funext fun i => by simp [M, Pi.single_apply])]
     congr 2
     ext i j
     simp [hM]
@@ -195,7 +179,8 @@ theorem det_submatrix_succAbove_mul_det_submatrix_eq_add {R : Type*} [CommRing R
   have h₃ : (M.submatrix (Fin.succAbove 0) (Fin.last (k + 1)).castSucc.succAbove).det =
       (-1) ^ ((q : ℕ) + (k + 1)) *
         (N.submatrix (Fin.succ ∘ q.castSucc.succAbove) Fin.castSucc).det := by
-    rw [det_eq_neg_one_pow_mul_of_col_last_eq_single _ q.castSucc (fun i => by simp [hMl])]
+    rw [det_eq_neg_one_pow_mul_det_submatrix_of_col_eq_single _ q.castSucc (Fin.last _)
+      (funext fun i => by simp [M, Pi.single_apply])]
     congr 2
     ext i j
     simp [hM, Fin.succAbove_castSucc_of_lt]
@@ -212,8 +197,8 @@ theorem det_submatrix_succAbove_mul_det_submatrix_eq_add {R : Type*} [CommRing R
   have h₆ : (M.submatrix (Fin.last (k + 2)).succAbove (Fin.last (k + 1)).castSucc.succAbove).det =
       (-1) ^ ((q : ℕ) + 1 + (k + 1)) *
         (N.submatrix (Fin.castSucc ∘ q.succ.succAbove) Fin.castSucc).det := by
-    rw [det_eq_neg_one_pow_mul_of_col_last_eq_single _ q.succ
-      (fun i => by simp [hMl, ← Fin.castSucc_succ])]
+    rw [det_eq_neg_one_pow_mul_det_submatrix_of_col_eq_single _ q.succ (Fin.last _)
+      (funext fun i => by simp [M, Pi.single_apply, ← Fin.castSucc_succ])]
     congr 2
     ext i j
     simp [hM, Fin.succAbove_castSucc_of_lt]
