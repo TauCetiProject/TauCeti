@@ -90,12 +90,8 @@ theorem reflTransGen_of_tendsto_flow {hX : IsAdaptedPseudoGradient f X}
     rcases eq_or_ne a b with rfl | hab
     · exact .refl
     -- The ends do not converge to `a`, which is a rest point and the backward limit of `z₀ = a`.
-    have hza : z₀ ≠ a := by
-      rintro rfl
-      have hlim := Flow.mem_unstableSet.1 hz₀
-      simp only [hX.flow_apply_of_mfderiv_eq_zero (hX.mfderiv_eq_zero_of_mem_stableSet hy₀)]
-        at hlim
-      exact hab (tendsto_nhds_unique tendsto_const_nhds hlim)
+    have hza : z₀ ≠ a := fun h ↦ hab (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero
+      (hX.mfderiv_eq_zero_of_mem_stableSet hy₀) (h ▸ hz₀))
     obtain ⟨U, V, hUo, hVo, haU, hzV, hUV⟩ := t2_separation hza.symm
     rcases hX.frequently_mem_or_exists_tendsto_mem_unstableSet hf hy₀ hy hT (hUo.mem_nhds haU)
       with hfreq | ⟨w, hwa, hwne, n, t, hn, -, htT, hw⟩
@@ -120,14 +116,9 @@ theorem reflTransGen_of_tendsto_flow {hX : IsAdaptedPseudoGradient f X}
       have hza' : z₀ ∈ hX.flow.unstableSet a := hσ ▸ (Flow.apply_mem_unstableSet_iff _ σ).2 hwa
       exact tendsto_nhds_unique (Flow.mem_unstableSet.1 hza') (Flow.mem_unstableSet.1 hz₀)
     -- So the segments from the exit points converge to a chain from `c`, below `a`.
-    have hlt : {c' ∈ criticalPoints 𝓘(ℝ, E) f | f c' < f c}.ncard < m := by
-      rw [← hm]
-      refine ncard_lt_ncard ((ssubset_iff_of_subset fun c' hc' ↦ ?_).2 ?_)
-        (hf.finite_criticalPoints.subset (sep_subset _ _))
-      · exact ⟨hc'.1, hc'.2.trans (hwIoo.1.trans hwIoo.2)⟩
-      · exact ⟨c, ⟨mem_criticalPoints_iff_mfderiv_eq_zero.2 hc, hwIoo.1.trans hwIoo.2⟩,
-          fun hc' ↦ lt_irrefl _ hc'.2⟩
-    exact .head (flowsTo_iff.2 ⟨w, hwa, hwc⟩) (ih _ hlt hwc hw hd hzk rfl)
+    have hlt := hf.ncard_criticalPoints_lt_lt (mem_criticalPoints_iff_mfderiv_eq_zero.2 hc)
+      (hwIoo.1.trans hwIoo.2)
+    exact .head (flowsTo_iff.2 ⟨w, hwa, hwc⟩) (ih _ (hm ▸ hlt) hwc hw hd hzk rfl)
 
 /-- **The Morse index does not increase along long orbit segments.** Under the Morse–Smale
 condition, let `y n` converge to a point of `W^s(a)`, let `T n → +∞`, and let `flow (T n) (y n)`
