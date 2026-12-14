@@ -104,14 +104,10 @@ private theorem exists_cycle_partition_deleteEdges {C : Set (Set (Sym2 V))}
       rw [edgeSet_deleteEdges]
       exact ⟨d.edges_subset_edgeSet he, Set.disjoint_left.mp (hdisj hD hcC hne) he⟩
     exact ⟨v, d.transfer _ hE, hd.transfer hE, Walk.edgeSet_transfer _ hE⟩
-  · rw [edgeSet_deleteEdges, ← hU]
-    ext e
-    simp only [Set.mem_sUnion, Set.mem_sdiff, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨D, ⟨hD, hne⟩, he⟩
-      exact ⟨⟨D, hD, he⟩, Set.disjoint_left.mp (hdisj hD hcC hne) he⟩
-    · rintro ⟨⟨D, hD, he⟩, hec⟩
-      exact ⟨D, ⟨hD, by rintro rfl; exact hec he⟩, he⟩
+  · rw [edgeSet_deleteEdges, ← hU, Set.sUnion_eq_biUnion, Set.sUnion_eq_biUnion]
+    have h := Set.biUnion_sdiff_biUnion_eq (s := C) (t := {c.edgeSet}) (f := id)
+      (by rwa [Set.union_singleton, Set.insert_eq_of_mem hcC])
+    simpa using h.symm
 
 /-- **Veblen's theorem.** Every degree of a finite simple graph is even if and only if its edge set
 is the union of a set of pairwise disjoint edge sets of cycles. -/
