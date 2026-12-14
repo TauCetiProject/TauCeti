@@ -133,20 +133,18 @@ private theorem sum_eval_derivative_mul_integral_basis_range {k m : ℕ} {P : �
     · exact (degree_derivative_lt hP0).trans_le (degree_le_of_natDegree_le hP)
   exact Lagrange.sum_eval_derivative_mul_integral_basis Nat.cast_injective.injOn hdeg _ _
 
-/-- A method whose state coefficients take the difference of the last two values and whose field
-coefficients are the interpolatory rule of the nodes `0, ..., m - 1` over `[k - 1, k]` does not
-satisfy the order condition for `m + 1` when the node polynomial has a nonzero integral over
+/-- If a method whose state coefficients take the difference of the last two values and whose
+field coefficients are the interpolatory rule of the nodes `0, ..., m - 1` over `[k - 1, k]`
+satisfies the order conditions up to `m + 1`, then the node polynomial has integral `0` over
 `[k - 1, k]`. -/
-private theorem not_orderConditions_succ_of_integral_nodal_ne_zero {k m : ℕ}
+private theorem integral_nodal_eq_zero_of_orderConditions_succ {k m : ℕ}
     {M : LinearMultistepMethod k}
     (hα : ∀ f : ℝ → ℝ, ∑ j : Fin (k + 1), M.α j * f ((j : ℕ) : ℝ) = f k - f (k - 1))
     (hβ : ∀ f : ℝ → ℝ, ∑ j : Fin (k + 1), M.β j * f ((j : ℕ) : ℝ) =
       ∑ i ∈ range m, f i * ∫ t in ((k : ℝ) - 1)..(k : ℝ),
         (Lagrange.basis (range m) (fun i : ℕ ↦ (i : ℝ)) i).eval t)
-    (hω : ∫ t in ((k : ℝ) - 1)..(k : ℝ),
-      (Lagrange.nodal (range m) (fun i : ℕ ↦ (i : ℝ))).eval t ≠ 0) :
-    ¬ M.OrderConditions (m + 1) := by
-  intro h
+    (h : M.OrderConditions (m + 1)) :
+    ∫ t in ((k : ℝ) - 1)..(k : ℝ), (Lagrange.nodal (range m) (fun i : ℕ ↦ (i : ℝ))).eval t = 0 := by
   have hq := (LinearMultistepMethod.orderConditions_iff _).1 h (m + 1) le_rfl
   have hsum := Lagrange.sum_pow_card_mul_integral_basis
     (s := range m) (v := fun i : ℕ ↦ (i : ℝ)) Nat.cast_injective.injOn ((k : ℝ) - 1) k
@@ -155,7 +153,7 @@ private theorem not_orderConditions_succ_of_integral_nodal_ne_zero {k m : ℕ}
   have hm : (m : ℝ) + 1 ≠ 0 := by positivity
   push_cast at hq
   field_simp at hq
-  exact hω (mul_left_cancel₀ hm (by linarith))
+  exact mul_left_cancel₀ hm (by linarith)
 
 /-- The Adams-Bashforth method satisfies the order conditions up to `k`. -/
 private theorem adamsBashforth_orderConditions_self {k : ℕ} (hk : 0 < k) :
@@ -170,8 +168,8 @@ private theorem not_adamsBashforth_orderConditions_succ {k : ℕ} (hk : 0 < k) :
   -- the node polynomial is nonnegative on `[k - 1, k]`, so its integral is positive
   have hpos := Polynomial.integral_eval_pos Lagrange.nodal_ne_zero (by linarith : (k : ℝ) - 1 < k)
     fun x hx ↦ eval_nodal_range_nonneg (k := k) hx.1
-  exact not_orderConditions_succ_of_integral_nodal_ne_zero (sum_adamsBashforth_α_mul hk)
-    (sum_adamsBashforth_β_mul k) hpos.ne'
+  exact fun h ↦ hpos.ne' (integral_nodal_eq_zero_of_orderConditions_succ
+    (sum_adamsBashforth_α_mul hk) (sum_adamsBashforth_β_mul k) h)
 
 /-- **The order of the Adams-Bashforth method.** For `0 < k`, the `k`-step Adams-Bashforth method
 satisfies the order conditions up to `k` and not up to `k + 1`: its order is exactly `k`. -/
@@ -231,9 +229,9 @@ private theorem not_adamsMoulton_orderConditions_add_two {k : ℕ} (hk : 0 < k) 
       rw [eval_neg, neg_nonneg, Lagrange.eval_nodal, prod_range_succ, ← Lagrange.eval_nodal]
       exact mul_nonpos_of_nonneg_of_nonpos (eval_nodal_range_nonneg hx.1) (sub_nonpos.2 hx.2)
   simp only [eval_neg, intervalIntegral.integral_neg] at hneg
-  exact not_orderConditions_succ_of_integral_nodal_ne_zero
+  exact fun h ↦ (neg_pos.1 hneg).ne (integral_nodal_eq_zero_of_orderConditions_succ
     (fun f ↦ by rw [adamsMoulton_α]; exact sum_adamsBashforth_α_mul hk f)
-    (sum_adamsMoulton_β_mul k) (neg_pos.1 hneg).ne
+    (sum_adamsMoulton_β_mul k) h)
 
 /-- **The order of the Adams-Moulton method.** For `0 < k`, the `k`-step Adams-Moulton method
 satisfies the order conditions up to `k + 1` and not up to `k + 2`: its order is exactly
