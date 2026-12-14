@@ -204,7 +204,8 @@ theorem integrable_and_eq_withDensityᵥ_of_tendsto_eLpNorm_dyadicMartingale [Co
   obtain ⟨N, hN⟩ := (h.eventually (gt_mem_nhds zero_lt_one)).exists
   have hg : Integrable g := by
     have hdiff : Integrable (m.dyadicMartingale N - g) :=
-      memLp_one_iff_integrable.1 (hN.trans ENNReal.one_lt_top)
+      memLp_one_iff_integrable.1
+        ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (hN.trans ENNReal.one_lt_top))
     simpa using (m.integrable_dyadicMartingale N).sub hdiff
   refine ⟨hg, ?_⟩
   -- The two vector measures agree on every set measurable at some step.

@@ -112,7 +112,7 @@ theorem not_alternatingGroup_le_range_toPermHom [Fintype F] [DecidableEq F]
 prime, the transitive group `AGL(1, F)` contains a cycle moving every point. -/
 theorem exists_isCycle_mem_range_toPermHom_support_eq_univ [Fintype F] [DecidableEq F]
     (hp : (Nat.card F).Prime) :
-    ∃ g ∈ (toPermHom (AffineGroup F) F).range, g.IsCycle ∧ g.support = univ :=
+    ∃ g ∈ (toPermHom (AffineGroup F) F).range, g.IsCycle ∧ g.supportFinset = univ :=
   exists_isCycle_mem_of_isPretransitive_of_prime_card
     ((isPretransitive_range_toPermHom_iff _ _).2 inferInstance)
     (Nat.card_eq_fintype_card (α := F) ▸ hp)
@@ -127,7 +127,7 @@ variable {F : Type*} [Field F] [Fintype F] [DecidableEq F]
 elements, multiplication by a generator of the cyclic group `Fˣ` is a single cycle moving every
 nonzero element and fixing `0`. -/
 theorem exists_isCycle_mem_range_toPermHom_support_eq_compl_zero (hF : 2 < Nat.card F) :
-    ∃ g ∈ (toPermHom (AffineGroup F) F).range, g.IsCycle ∧ g.support = {0}ᶜ := by
+    ∃ g ∈ (toPermHom (AffineGroup F) F).range, g.IsCycle ∧ g.supportFinset = {0}ᶜ := by
   obtain ⟨u, hu⟩ := IsCyclic.exists_generator (α := Fˣ)
   have hu1 : u ≠ 1 := by
     rintro rfl
@@ -151,7 +151,7 @@ theorem exists_isCycle_mem_range_toPermHom_support_eq_compl_zero (hF : 2 < Nat.c
     obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (hu (Units.mk0 y hy0))
     exact ⟨k, by rw [hpow, hk, Units.val_mk0, mul_one]⟩
   · ext x
-    simp [mem_support, hfix]
+    simp [mem_supportFinset_iff, hfix]
 
 end Field
 

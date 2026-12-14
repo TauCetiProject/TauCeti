@@ -14,9 +14,11 @@ This file records `SkewMonoidAlgebra.liftNCRingHom_single`, the value of the rin
 `SkewMonoidAlgebra.liftNCRingHom f g h : SkewMonoidAlgebra k G →+* R` on `single a b`. It is the
 skew counterpart of Mathlib's `MonoidAlgebra.liftNCRingHom_single`.
 
-It also provides ring-homomorphism extensionality with an arbitrary target semiring, and the
-instances saying that scalars `R` acting on the coefficients commute with, and form a scalar tower
-over, multiplication in `SkewMonoidAlgebra k G` (`SkewMonoidAlgebra.smulCommClass_self` and
+It also provides ring-homomorphism extensionality with an arbitrary target semiring,
+coefficient-support filtering (`SkewMonoidAlgebra.filter`,
+`SkewMonoidAlgebra.filter_add_filter_not`), and the instances saying that scalars `R` acting on the
+coefficients commute with, and form a scalar tower over, multiplication in
+`SkewMonoidAlgebra k G` (`SkewMonoidAlgebra.smulCommClass_self` and
 `SkewMonoidAlgebra.isScalarTower_self_of_isScalarTower`), generalizing Mathlib's
 `SkewMonoidAlgebra.isScalarTower_self` from `R = k`. For a `k`-algebra `A` with an action of `G`
 commuting with scalars, they are the hypotheses on the module structure of `A ⋊ G` under which a
@@ -47,6 +49,28 @@ theorem liftNCRingHom_single (f : k →+* R) (g : G →* R)
     (h_comm : ∀ {x y}, f (y • x) * g y = g y * f x) (a : G) (b : k) :
     liftNCRingHom f g h_comm (single a b) = f b * g a :=
   liftNC_single _ _ _ _
+
+/-- Restrict a skew monoid algebra element to the exponents satisfying `p`. -/
+def filter {k G : Type*} [Zero k] (p : G → Prop) [DecidablePred p]
+    (f : SkewMonoidAlgebra k G) : SkewMonoidAlgebra k G :=
+  ofCoeff (f.coeff.filter p)
+
+/-- The coefficient of a filtered skew monoid algebra element agrees with `f.coeff` where `p`
+holds and vanishes elsewhere. -/
+@[simp]
+theorem coeff_filter {k G : Type*} [Zero k] (p : G → Prop) [DecidablePred p]
+    (f : SkewMonoidAlgebra k G) (a : G) :
+    (f.filter p).coeff a = if p a then f.coeff a else 0 :=
+  Finsupp.filter_apply p f.coeff a
+
+/-- Splitting a skew monoid algebra element along a predicate `p` and its negation recovers the
+original element. -/
+theorem filter_add_filter_not {k G : Type*} [AddCommMonoid k] (p : G → Prop) [DecidablePred p]
+    (f : SkewMonoidAlgebra k G) :
+    f.filter p + f.filter (fun a ↦ ¬ p a) = f := by
+  apply coeffAddEquiv.injective
+  rw [map_add, coeffAddEquiv_apply, coeffAddEquiv_apply, coeffAddEquiv_apply]
+  exact Finsupp.filter_add_filter_not f.coeff p
 
 section ScalarTower
 

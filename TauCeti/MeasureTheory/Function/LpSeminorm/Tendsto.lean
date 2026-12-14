@@ -233,6 +233,7 @@ theorem exists_eventually_memLp_and_toReal_eLpNorm_le {g : ι → ℝ} {C : ℝ}
   refine ⟨max C 0, (hf.and hg).mono fun i ⟨hi, hgi⟩ p hp ↦ ?_⟩
   have hle := (hi p hp).trans
     (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (le_max_left C 0) hgi))
-  exact ⟨hle.trans_lt ENNReal.ofReal_lt_top, ENNReal.toReal_le_of_le_ofReal (by positivity) hle⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2
+    (hle.trans_lt ENNReal.ofReal_lt_top), ENNReal.toReal_le_of_le_ofReal (by positivity) hle⟩
 
 end TauCeti
