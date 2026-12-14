@@ -121,6 +121,15 @@ theorem map_blockSucc {l : Type*} [Semiring l] {F : Type*} [FunLike F k l] [Ring
     | last => simp
     | cast j => simp
 
+/-- Applying a ring homomorphism entrywise to `diagonal (Fin.snoc 1 s)` maps only the last
+diagonal entry `s`. -/
+@[simp]
+theorem map_diagonal_snoc_one {l : Type*} [Semiring l] {F : Type*} [FunLike F k l]
+    [RingHomClass F k l] (f : F) (s : k) :
+    (diagonal (Fin.snoc (1 : Fin n → k) s)).map f = diagonal (Fin.snoc 1 (f s)) := by
+  rw [Matrix.diagonal_map (map_zero f)]
+  exact congrArg diagonal ((Fin.comp_snoc f 1 s).trans (by rw [map_comp_one]))
+
 /-- **Extending a matrix commutes with transposing it**: the last row and the last column of
 `Matrix.blockSucc M` are those of the identity matrix, so transposing exchanges them with each
 other and transposes the upper-left block.  This is what carries orthogonality of a matrix to
