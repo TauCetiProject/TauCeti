@@ -33,7 +33,7 @@ open relativeCellComplexOfMono
 
 /-- An extension over a relative skeleton extends to the next stage as soon as the
 attaching map of each new cell extends across its simplex. -/
-lemma extends_skeleton_succ (i : A ⟶ B) (d : ℕ)
+lemma exists_extension_skeleton_succ (i : A ⟶ B) (d : ℕ)
     (g : (skeletonOfMono i d : SSet) ⟶ C)
     (h : ∀ c : Cell i d, ∃ σ : Δ[d] ⟶ C,
       c.ιSigmaBoundary ≫ t i d ≫ g = ∂Δ[d].ι ≫ σ) :
@@ -51,27 +51,35 @@ abbrev relativeCellComplexOfMono.stageInclusion (i : A ⟶ B) (d : ℕ) :
     A ⟶ (skeletonOfMono i d : SSet) :=
   Subcomplex.lift i le_sup_left
 
+/-- The factorization through a relative skeleton agrees with the original map. -/
+@[reassoc (attr := simp)]
+lemma relativeCellComplexOfMono.stageInclusion_ι (i : A ⟶ B) (d : ℕ) :
+    stageInclusion i d ≫ (skeletonOfMono i d).ι = i :=
+  Subcomplex.lift_ι i _
+
+/-- The factorizations through two successive relative skeleta are compatible. -/
+@[reassoc (attr := simp)]
+lemma relativeCellComplexOfMono.stageInclusion_comp_r (i : A ⟶ B) (d : ℕ) :
+    stageInclusion i d ≫ r i d = stageInclusion i (d + 1) := by
+  rw [← cancel_mono (skeletonOfMono i (d + 1)).ι, Category.assoc, r,
+    Subcomplex.homOfLE_ι, stageInclusion_ι, stageInclusion_ι]
+
 /-- Compatible extensions over successive relative skeleta give an extension over a mono. -/
-lemma extends_of_extends_skeleton_succ (i : A ⟶ B) [Mono i] (f : A ⟶ C)
+lemma exists_extension_of_skeleton_succ (i : A ⟶ B) [Mono i] (f : A ⟶ C)
     (h : ∀ (d : ℕ) (g : (skeletonOfMono i d : SSet) ⟶ C),
       stageInclusion i d ≫ g = f →
         ∃ g' : (skeletonOfMono i (d + 1) : SSet) ⟶ C, r i d ≫ g' = g) :
     ∃ g : B ⟶ C, i ≫ g = f := by
   let T := relativeCellComplexOfMono i
-  let j (d : ℕ) : A ⟶ (skeletonOfMono i d : SSet) := stageInclusion i d
-  let S (d : ℕ) := { g : (skeletonOfMono i d : SSet) ⟶ C // j d ≫ g = f }
+  let S (d : ℕ) := { g : (skeletonOfMono i d : SSet) ⟶ C // stageInclusion i d ≫ g = f }
   let e : (skeletonOfMono i 0 : SSet) ≅ A := T.isoBot
-  have hj : j 0 = e.inv := by
+  have hj : stageInclusion i 0 = e.inv := by
     apply (cancel_mono (skeletonOfMono i 0).ι).1
-    exact (Subcomplex.lift_ι i _).trans T.fac.symm
+    exact (stageInclusion_ι i 0).trans T.fac.symm
   let base : S 0 := ⟨e.hom ≫ f, by rw [hj, Iso.inv_hom_id_assoc]⟩
   have step (d : ℕ) (g : S d) : ∃ g' : S (d + 1), r i d ≫ g'.val = g.val := by
     obtain ⟨g', hg'⟩ := h d _ g.property
-    have e : j (d + 1) = j d ≫ r i d := by
-      rw [← cancel_mono (skeletonOfMono i (d + 1)).ι]
-      rw [Category.assoc]
-      exact (Subcomplex.lift_ι i _).trans (Subcomplex.lift_ι i _).symm
-    exact ⟨⟨g', by rw [e, Category.assoc, hg', g.property]⟩, hg'⟩
+    exact ⟨⟨g', by rw [← stageInclusion_comp_r, Category.assoc, hg', g.property]⟩, hg'⟩
   let s (d : ℕ) : S d := Nat.rec (motive := S) base (fun n g ↦ (step n g).choose) d
   let cocone : Cocone T.F := ⟨C, NatTrans.ofSequence (fun n ↦ (s n).val) fun n ↦ by
     exact (step n (s n)).choose_spec.trans (Category.comp_id _).symm⟩
@@ -79,8 +87,7 @@ lemma extends_of_extends_skeleton_succ (i : A ⟶ B) [Mono i] (f : A ⟶ C)
   have hc : (skeletonOfMono i 0).ι ≫ T.isColimit.desc cocone = (s 0).val :=
     T.isColimit.fac cocone 0
   have h0 := (s 0).property
-  have hi : j 0 ≫ (skeletonOfMono i 0).ι = i := Subcomplex.lift_ι i _
-  rw [← hc, ← Category.assoc, hi] at h0
+  rw [← hc, ← Category.assoc, stageInclusion_ι] at h0
   exact h0
 
 /-- The vertex of a cell obtained by restricting its attaching map and then
@@ -92,6 +99,7 @@ lemma relativeCellComplexOfMono.Cell.vertex_eq {i : A ⟶ B} {n : ℕ} (c : Cell
   rw [Category.assoc, c.ι_t_ι_eq_ι_l_b_ι, c.ι_b_ι]
   have hv : stdSimplex.objEquiv (stdSimplex.obj₀Equiv.{u}.symm k) =
       SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ k := by
+    -- The inverse vertex equivalence sends k to the constant order map on [0].
     ext j
     rfl
   rw [NatTrans.comp_app, ConcreteCategory.comp_apply, Cell.map, yonedaEquiv_symm_app]
@@ -110,9 +118,9 @@ lemma exists_extension_of_boundary_at_vertex (i : A ⟶ B) [Mono i] (f : A ⟶ C
     (h : ∀ d (c : Cell i d), ∃ x : A _⦋0⦌,
       i.app _ x = B.map (SimplexCategory.const ⦋0⦌ ⦋d⦌ (v d)).op c.simplex ∧ P (f.app _ x)) :
     ∃ g : B ⟶ C, i ≫ g = f := by
-  apply extends_of_extends_skeleton_succ i f
+  apply exists_extension_of_skeleton_succ i f
   intro d g hg
-  refine extends_skeleton_succ i d g fun c ↦ ?_
+  refine exists_extension_skeleton_succ i d g fun c ↦ ?_
   obtain ⟨x, hx, hfx⟩ := h d c
   cases d with
   | zero =>
@@ -125,8 +133,7 @@ lemma exists_extension_of_boundary_at_vertex (i : A ⟶ B) [Mono i] (f : A ⟶ C
     let a := boundary.vertex.{u} n (v (n + 1))
     have he : (c.ιSigmaBoundary ≫ t i _).app _ a =
         (stageInclusion i (n + 1)).app _ x := by
-      have hi : stageInclusion i (n + 1) ≫ (skeletonOfMono i (n + 1)).ι = i :=
-        Subcomplex.lift_ι i _
+      have hi := stageInclusion_ι i (n + 1)
       apply (mono_iff_injective ((skeletonOfMono i (n + 1)).ι.app _)).1 (by infer_instance)
       exact (c.vertex_eq _).trans ((congr($(hi).app _ x)).trans hx).symm
     rw [← hg, NatTrans.comp_app, ConcreteCategory.comp_apply, ← he] at hfx
@@ -137,7 +144,7 @@ open Subcomplex
 /-- Fill a family of boundaries relative to a prescribed subfamily. A simplex outside
 the union projects onto the whole simplex, so the hypothesis only concerns surjective
 simplices. -/
-lemma extends_unionProd_boundary {n : ℕ} (S : K.Subcomplex)
+lemma exists_extension_unionProd_boundary {n : ℕ} (S : K.Subcomplex)
     (f : (unionProd ∂Δ[n + 1] S : SSet) ⟶ C)
     (v : ∀ d : ℕ, Fin (d + 1)) (P : C _⦋0⦌ → Prop)
     (hp : ∀ d (σ₀ : (∂Δ[d + 1] : SSet) ⟶ C),
@@ -164,15 +171,6 @@ lemma extends_unionProd_boundary {n : ℕ} (S : K.Subcomplex)
     simp [y]
   · simp [k, y]
 
-/-- Evaluating a family of maps at two vertices agrees with evaluating its
-uncurried map at the corresponding pair of vertices. -/
-lemma ihomObj₀Equiv_app_vertex (b : K ⟶ (ihom A).obj C) (k : K _⦋0⦌) (a : A _⦋0⦌) :
-    (ihomObj₀Equiv A C (b.app _ k)).app _ a = (uncurry b).app _ (a, k) := by
-  rw [ihomObj₀Equiv_app, NatTrans.comp_app, ConcreteCategory.comp_apply]
-  -- The cartesian pairing evaluates componentwise on vertices.
-  change (uncurry b).app _ (a, (const k : A ⟶ K).app _ a) = _
-  simp
-
 /-- Relative lifting for families of boundaries with the marked vertex property. -/
 lemma exists_lift_pre_boundary {n : ℕ} (i : A ⟶ K) [Mono i]
     (t : A ⟶ (ihom Δ[n + 1]).obj C)
@@ -196,7 +194,7 @@ lemma exists_lift_pre_boundary {n : ℕ} (i : A ⟶ K) [Mono i]
       (∂Δ[n + 1] : SSet) ◁ S.ι ≫ uncurry b := by
     rw [← uncurry_pre_app, Category.assoc, w, ← Category.assoc, he, uncurry_natural_left]
   let f := push.desc (uncurry (e ≫ t)) (uncurry b) hw
-  obtain ⟨g, hg⟩ := extends_unionProd_boundary S f v P hp (by
+  obtain ⟨g, hg⟩ := exists_extension_unionProd_boundary S f v P hp (by
     intro d s hs k
     have hf : unionProd.ι₂ _ _ ≫ f = uncurry b := push.inr_desc _ _ _
     rw [hf, ← ihomObj₀Equiv_app_vertex]

@@ -52,10 +52,7 @@ theorem exists_lift_pre_boundary_of_isTerminalVertex
       ((ihomObj₀Equiv _ C (b.app _ k)).app _ (boundary.vertex n (Fin.last (n + 1))))) :
     ∃ l : K ⟶ (ihom Δ[n + 1]).obj C, i ≫ l = t ∧ l ≫ (pre ∂Δ[n + 1].ι).app C = b := by
   refine exists_lift_pre_boundary i t b w Fin.last C.IsTerminalVertex ?_ ?_
-  · intro d σ₀ hσ₀
-    apply (isTerminalVertex_iff _).1 hσ₀ σ₀
-    rw [yonedaEquiv_comp, ← NatTrans.naturality_apply, boundary.map_const_yonedaEquiv_ι]
-    simp
+  · exact fun _ σ₀ hσ₀ ↦ (isTerminalVertex_iff_last_vertex _).1 hσ₀ σ₀ rfl
   · intro d s hs k
     obtain ⟨j, hj⟩ := hs (Fin.last (n + 1))
     have hlast : s (Fin.last d) = Fin.last (n + 1) :=
@@ -81,24 +78,29 @@ theorem exists_lift_pre_boundary_of_isInitialVertex
 
 end
 
+/-- Exchanging simplex and parameter turns a family of fillers into a filler
+for the original boundary of diagrams. -/
+private lemma boundary_ihomSwapEquiv_eq {n : ℕ} {σ₀ : (∂Δ[n + 1] : SSet) ⟶ (ihom K).obj C}
+    {l : K ⟶ (ihom Δ[n + 1]).obj C}
+    (hl : l ≫ (pre ∂Δ[n + 1].ι).app C = ihomSwapEquiv _ _ _ σ₀) :
+    ∂Δ[n + 1].ι ≫ ihomSwapEquiv _ _ _ l = σ₀ := by
+  rw [← ihomSwapEquiv_comp_pre_app, hl, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
+
 variable {F : ((ihom K).obj C) _⦋0⦌}
 
 /-- A pointwise terminal diagram is terminal in the functor simplicial set. -/
 theorem isTerminalVertex_of_forall_evalAt
     (h : ∀ k : K _⦋0⦌, C.IsTerminalVertex ((evalAt k C).app _ F)) :
     ((ihom K).obj C).IsTerminalVertex F := by
-  rw [isTerminalVertex_iff]
-  intro n σ₀ hσ₀
-  rw [yonedaEquiv_comp, ← NatTrans.naturality_apply, boundary.map_const_yonedaEquiv_ι] at hσ₀
-  have hlast : σ₀.app _ (boundary.vertex n (Fin.last (n + 1))) = F := by simpa using hσ₀
+  rw [isTerminalVertex_iff_last_vertex]
+  intro n σ₀ hlast
   let b := ihomSwapEquiv _ _ _ σ₀
   obtain ⟨l, -, hl⟩ := exists_lift_pre_boundary_of_isTerminalVertex
     (initial.to K) (initial.to _) b (initial.hom_ext _ _) fun k ↦ by
       rw [ihomObj₀Equiv_ihomSwapEquiv_app, NatTrans.comp_app, ConcreteCategory.comp_apply]
       rw [hlast]
       exact h k
-  refine ⟨ihomSwapEquiv _ _ _ l, ?_⟩
-  rw [← ihomSwapEquiv_comp_pre_app, hl, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
+  exact ⟨ihomSwapEquiv _ _ _ l, (boundary_ihomSwapEquiv_eq (σ₀ := σ₀) hl).symm⟩
 
 /-- A pointwise initial diagram is initial in the functor simplicial set. -/
 theorem isInitialVertex_of_forall_evalAt
@@ -111,8 +113,7 @@ theorem isInitialVertex_of_forall_evalAt
     (initial.to K) (initial.to _) b (initial.hom_ext _ _) fun k ↦ by
       rw [ihomObj₀Equiv_ihomSwapEquiv_app, NatTrans.comp_app, ConcreteCategory.comp_apply, hσ₀]
       exact h k
-  refine ⟨ihomSwapEquiv _ _ _ l, ?_⟩
-  rw [← ihomSwapEquiv_comp_pre_app, hl, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
+  exact ⟨ihomSwapEquiv _ _ _ l, (boundary_ihomSwapEquiv_eq (σ₀ := σ₀) hl).symm⟩
 
 /-- A pointwise zero diagram is a zero object in the functor simplicial set. -/
 theorem isZeroVertex_of_forall_evalAt
@@ -151,8 +152,8 @@ private lemma extends_fiber_pre {n : ℕ} (D : (fiber ((pre i).app C) G : SSet) 
     rw [← ihomSwapEquiv_comp, hi', ihomSwapEquiv_comp, ← ihomSwapEquiv_symm,
       Equiv.symm_apply_apply, const_comp, fiber.app_coe_obj₀]
   refine ⟨fiber.lift _ _ _ he, ?_⟩
-  rw [← cancel_mono (fiber _ G).ι, Category.assoc, fiber.lift_ι,
-    ← ihomSwapEquiv_comp_pre_app, hl, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
+  rw [← cancel_mono (fiber _ G).ι, Category.assoc, fiber.lift_ι]
+  exact (boundary_ihomSwapEquiv_eq hl).symm
 
 variable {D : (fiber ((pre i).app C) G : SSet) _⦋0⦌}
 
@@ -161,10 +162,8 @@ restriction along an arbitrary map. -/
 theorem isTerminalVertex_fiber_pre_of_forall_evalAt
     (h : ∀ k : K _⦋0⦌, C.IsTerminalVertex ((evalAt k C).app _ D.val)) :
     (fiber ((pre i).app C) G : SSet).IsTerminalVertex D := by
-  rw [isTerminalVertex_iff]
-  intro n σ₀ hσ₀
-  rw [yonedaEquiv_comp, ← NatTrans.naturality_apply, boundary.map_const_yonedaEquiv_ι] at hσ₀
-  have hlast : σ₀.app _ (boundary.vertex n (Fin.last (n + 1))) = D := by simpa using hσ₀
+  rw [isTerminalVertex_iff_last_vertex]
+  intro n σ₀ hlast
   apply extends_fiber_pre D
   refine exists_lift_pre_boundary_of_isTerminalVertex _ _ _ (pre_range_const_square D σ₀)
     fun k ↦ ?_
@@ -203,10 +202,10 @@ theorem isTerminalVertex_constMaps_iff (K : SSet.{u}) (x : C _⦋0⦌) :
       (K.Nonempty → C.IsTerminalVertex x) := by
   constructor
   · rintro h ⟨k⟩
-    rw [isTerminalVertex_iff] at h ⊢
+    rw [isTerminalVertex_iff_last_vertex] at h ⊢
     intro n σ₀ hσ₀
     obtain ⟨σ, hσ⟩ := h (σ₀ ≫ constMaps K C) (by
-      rw [← Category.assoc, yonedaEquiv_comp, ← NatTrans.naturality_apply, hσ₀])
+      rw [NatTrans.comp_app, ConcreteCategory.comp_apply, hσ₀])
     refine ⟨σ ≫ evalAt k C, ?_⟩
     rw [← Category.assoc, ← hσ, Category.assoc, constMaps_evalAt, Category.comp_id]
   · intro h

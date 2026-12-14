@@ -192,6 +192,17 @@ lemma ihomObj₀Equiv_app {Y : SSet.{u}} (b : Y ⟶ (ihom X).obj Z) (y : Y _⦋0
     ihomObj₀Equiv X Z (b.app _ y) = lift (𝟙 X) (const y) ≫ uncurry b := by
   rw [ihomObj₀Equiv_apply, uncurry_eq, lift_whiskerLeft_assoc, const_comp]
 
+/-- Evaluating a family of maps at two vertices agrees with evaluating its
+uncurried map at the corresponding pair of vertices. -/
+@[simp]
+lemma ihomObj₀Equiv_app_vertex {Y : SSet.{u}} (b : Y ⟶ (ihom X).obj Z)
+    (y : Y _⦋0⦌) (x : X _⦋0⦌) :
+    (ihomObj₀Equiv X Z (b.app _ y)).app _ x = (uncurry b).app _ (x, y) := by
+  rw [ihomObj₀Equiv_app, NatTrans.comp_app, ConcreteCategory.comp_apply]
+  -- The cartesian pairing evaluates componentwise on vertices.
+  change (uncurry b).app _ (x, (const y : X ⟶ Y).app _ x) = _
+  simp
+
 /-- The vertex of `Fun(X, Z)` corresponding to a map `f : X ⟶ Z` is adjoint to
 `X ⊗ Δ[0] ⟶ X ⟶ Z`. -/
 lemma yonedaEquiv_symm_ihomObj₀Equiv_symm (f : X ⟶ Z) :

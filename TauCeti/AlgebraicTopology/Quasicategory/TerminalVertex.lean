@@ -66,6 +66,16 @@ lemma isTerminalVertex_iff (x : X _⦋0⦌) :
         ∃ σ : Δ[n + 1] ⟶ X, σ₀ = ∂Δ[n + 1].ι ≫ σ :=
   Iff.rfl
 
+/-- A vertex is terminal exactly when every simplex boundary whose last vertex is
+that vertex extends across the simplex. -/
+lemma isTerminalVertex_iff_last_vertex (x : X _⦋0⦌) :
+    X.IsTerminalVertex x ↔ ∀ ⦃n : ℕ⦄ (σ₀ : (∂Δ[n + 1] : SSet) ⟶ X),
+      σ₀.app _ (boundary.vertex n (Fin.last (n + 1))) = x →
+        ∃ σ : Δ[n + 1] ⟶ X, σ₀ = ∂Δ[n + 1].ι ≫ σ := by
+  rw [isTerminalVertex_iff]
+  simp only [yonedaEquiv_comp, ← NatTrans.naturality_apply,
+    boundary.map_const_yonedaEquiv_ι, Fin.succAbove_zero, Fin.succ_last]
+
 namespace IsTerminalVertex
 
 variable {x : X _⦋0⦌}
