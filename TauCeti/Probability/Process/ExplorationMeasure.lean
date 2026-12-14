@@ -125,10 +125,7 @@ theorem topHeight_le_iff {μ : Measure ℝ} (hμ : ∃ h, μ (Ioi h) = 0) {x : �
 /-- Scaling a measure by a nonzero constant preserves its `topHeight`. -/
 theorem topHeight_smul {c : ℝ≥0∞} (hc : c ≠ 0) (μ : Measure ℝ) :
     topHeight (c • μ) = topHeight μ := by
-  have hae : ae (c • μ) = ae μ := by
-    ext s
-    simp [mem_ae_iff, hc]
-  rw [topHeight_def, topHeight_def, essSup, essSup, hae]
+  simp only [topHeight_def, essSup_ennreal_smul_measure hc]
 
 /-- The top height of a Dirac mass at `x` is `max x 0`. -/
 @[simp]
@@ -222,15 +219,9 @@ theorem killTop_eq_zero_of_measureReal_univ_le {a : ℝ} {μ : Measure ℝ}
     killTop a μ = 0 := by
   rw [killTop_def, ite_eq_right ha.not_ge, ite_eq_left (sub_nonpos.mpr h)]
 
-private lemma isProbabilityMeasure_normalize {μ : Measure ℝ} [IsFiniteMeasure μ]
-    (h0 : μ univ ≠ 0) :
-    IsProbabilityMeasure ((μ univ)⁻¹ • μ) :=
-  ⟨by rw [smul_apply, smul_eq_mul, ENNReal.inv_mul_cancel h0 (measure_ne_top μ univ)]⟩
-
 private lemma normalize_real_apply {μ : Measure ℝ} (s : Set ℝ) :
     ((μ univ)⁻¹ • μ).real s = μ.real s / μ.real univ := by
-  rw [measureReal_def, smul_apply, smul_eq_mul, ENNReal.toReal_mul, ENNReal.toReal_inv,
-    div_eq_inv_mul, measureReal_def, measureReal_def]
+  rw [measureReal_ennreal_smul_apply, ENNReal.toReal_inv, div_eq_inv_mul, ← measureReal_def]
 
 private lemma killTop_cut_bounds {μ : Measure ℝ} [IsFiniteMeasure μ] {m : ℝ}
     (hm0 : 0 < m) (hm1 : m < μ.real univ) :
@@ -239,7 +230,8 @@ private lemma killTop_cut_bounds {μ : Measure ℝ} [IsFiniteMeasure μ] {m : �
     μ.real (Iio r) ≤ m ∧ m ≤ μ.real (Iic r) ∧ ∀ x < r, μ.real (Iic x) < m := by
   have htot_pos : 0 < μ.real univ := hm0.trans hm1
   have hμ0 : μ univ ≠ 0 := fun h ↦ by simp [measureReal_def, h] at htot_pos
-  have : IsProbabilityMeasure ((μ univ)⁻¹ • μ) := isProbabilityMeasure_normalize hμ0
+  have : NeZero μ := ⟨measure_univ_ne_zero.mp hμ0⟩
+  have : IsProbabilityMeasure ((μ univ)⁻¹ • μ) := inferInstance
   set ν := (μ univ)⁻¹ • μ
   set t := m / μ.real univ
   have ht0 : 0 < t := div_pos hm0 htot_pos
@@ -320,12 +312,9 @@ theorem killTop_le (a : ℝ) (μ : Measure ℝ) : killTop a μ ≤ μ := by
   obtain ⟨_, hIic, _⟩ := killTop_cut_bounds (not_le.mp hm) (by linarith)
   set r := ((μ univ)⁻¹ • μ).quantile (m / μ.real univ)
   have hatom : ENNReal.ofReal (m - μ.real (Iio r)) ≤ μ {r} := by
-    have hsplit : μ (Iic r) = μ (Iio r) + μ {r} := by
-      have hdisj : Disjoint (Iio r) {r} := disjoint_singleton_right.mpr (lt_irrefl r)
-      rw [← measure_union hdisj (measurableSet_singleton r), Iio_union_right]
     have hsplit_real : μ.real (Iic r) = μ.real (Iio r) + μ.real {r} := by
-      simp only [measureReal_def, hsplit,
-        ENNReal.toReal_add (measure_ne_top μ _) (measure_ne_top μ _)]
+      rw [← measureReal_union (disjoint_singleton_right.mpr (lt_irrefl r))
+        (measurableSet_singleton r), Iio_union_right]
     rw [← ENNReal.ofReal_toReal (measure_ne_top μ {r}), ← measureReal_def]
     exact ENNReal.ofReal_le_ofReal (by linarith)
   rw [killTop_def, ite_eq_right ha, ite_eq_right hm]
@@ -427,22 +416,22 @@ theorem measure_Ioi_concatMeasure_topHeight {μ ν : Measure ℝ}
 theorem topHeight_concatMeasure {μ ν : Measure ℝ}
     (hμ : ∃ r, μ (Ioi r) = 0) (hν : ∃ r, ν (Ioi r) = 0) :
     topHeight (concatMeasure μ ν) = topHeight μ + topHeight ν := by
-  have hν_map : ∃ s, ν.map (· + topHeight μ) (Ioi s) = 0 :=
-    ⟨topHeight ν + topHeight μ, by
-      rw [map_add_const_apply_Ioi, add_sub_cancel_right]
-      exact measure_Ioi_topHeight hν⟩
-  rw [concatMeasure_def, topHeight_add hμ hν_map]
+  have hle : topHeight (concatMeasure μ ν) ≤ topHeight μ + topHeight ν :=
+    topHeight_le (add_nonneg (topHeight_nonneg μ) (topHeight_nonneg ν))
+      (measure_Ioi_concatMeasure_topHeight hμ hν)
+  have htail : ∃ r, concatMeasure μ ν (Ioi r) = 0 :=
+    ⟨topHeight μ + topHeight ν, measure_Ioi_concatMeasure_topHeight hμ hν⟩
+  refine le_antisymm hle ?_
   by_cases hν0 : ν (Ici 0) = 0
   · have hν_zero : topHeight ν = 0 :=
       le_antisymm (topHeight_le le_rfl (measure_mono_null Ioi_subset_Ici_self hν0))
         (topHeight_nonneg ν)
-    have hle : topHeight (ν.map (· + topHeight μ)) ≤ topHeight μ := by
-      refine topHeight_le (topHeight_nonneg μ) ?_
-      rw [map_add_const_apply_Ioi, sub_self]
-      exact measure_mono_null Ioi_subset_Ici_self hν0
-    rw [hν_zero, add_zero, max_eq_left hle]
-  · rw [topHeight_map_add_const hν hν0 (topHeight_nonneg μ), add_comm (topHeight ν),
-      max_eq_right (le_add_of_nonneg_right (topHeight_nonneg ν))]
+    rw [hν_zero, add_zero]
+    exact topHeight_mono (concatMeasure_def μ ν ▸ Measure.le_add_right le_rfl) htail
+  · have hmap : topHeight (ν.map (· + topHeight μ)) = topHeight μ + topHeight ν := by
+      rw [topHeight_map_add_const hν hν0 (topHeight_nonneg μ), add_comm]
+    rw [← hmap]
+    exact topHeight_mono (concatMeasure_def μ ν ▸ Measure.le_add_left le_rfl) htail
 
 /-- Concatenation is associative when `μ` and `ν` have null upper tails (for arbitrary `ρ`). -/
 theorem concatMeasure_assoc {μ ν : Measure ℝ}
@@ -472,12 +461,8 @@ theorem killTop_concatMeasure_of_le {μ ν : Measure ℝ} [IsFiniteMeasure μ] [
     {a : ℝ} (ha : ENNReal.ofReal a ≤ ν univ) :
     killTop a (concatMeasure μ ν) = concatMeasure μ (killTop a ν) := by
   refine Measure.ext_of_Iic _ _ fun x ↦ ?_
-  have hsub : μ univ + ν univ - ENNReal.ofReal a = μ univ + (ν univ - ENNReal.ofReal a) := by
-    calc μ univ + ν univ - ENNReal.ofReal a
-        = μ univ + (ν univ - ENNReal.ofReal a) + ENNReal.ofReal a - ENNReal.ofReal a := by
-          rw [add_assoc, tsub_add_cancel_of_le ha]
-      _ = μ univ + (ν univ - ENNReal.ofReal a) :=
-          ENNReal.add_sub_cancel_right ENNReal.ofReal_ne_top
+  have hsub : μ univ + ν univ - ENNReal.ofReal a = μ univ + (ν univ - ENNReal.ofReal a) :=
+    (ENNReal.addLECancellable_iff_ne_top.mpr ENNReal.ofReal_ne_top).add_tsub_assoc_of_le ha (μ univ)
   rw [killTop_apply_Iic, concatMeasure_apply_univ, concatMeasure_apply_Iic,
     concatMeasure_apply_Iic, killTop_apply_Iic, hsub]
   rcases lt_or_ge x (topHeight μ) with hlt | hge
@@ -489,7 +474,7 @@ theorem killTop_concatMeasure_of_le {μ ν : Measure ℝ} [IsFiniteMeasure μ] [
       have hcompl : μ (Iic x)ᶜ = 0 := by
         rw [compl_Iic]
         exact measure_mono_null (Ioi_subset_Ioi hge) (measure_Ioi_topHeight hμ)
-      rw [← measure_add_measure_compl measurableSet_Iic, hcompl, add_zero]
+      exact measure_of_measure_compl_eq_zero hcompl
     rw [hμx, min_add_add_left]
 
 /-- Erasing at least `ν univ` from `concatMeasure μ ν` removes `ν` completely and erases the
@@ -502,14 +487,10 @@ theorem killTop_concatMeasure_of_ge {μ ν : Measure ℝ} [IsFiniteMeasure μ] [
   refine Measure.ext_of_Iic _ _ fun x ↦ ?_
   rw [killTop_apply_Iic, concatMeasure_apply_univ, concatMeasure_apply_Iic, killTop_apply_Iic]
   have hsub : μ univ + ν univ - ENNReal.ofReal a = μ univ - ENNReal.ofReal (a - ν.real univ) := by
-    rcases le_or_gt 0 a with _ | ha0
-    · have heq : ENNReal.ofReal a = ν univ + ENNReal.ofReal (a - ν.real univ) := by
-        rw [measureReal_def, ENNReal.ofReal_sub a ENNReal.toReal_nonneg,
-          ENNReal.ofReal_toReal (measure_ne_top ν univ), add_tsub_cancel_of_le ha]
-      rw [heq, ← tsub_tsub, ENNReal.add_sub_cancel_right (measure_ne_top ν univ)]
-    · have hνzero : ν univ = 0 :=
-        le_antisymm (ha.trans_eq (ENNReal.ofReal_eq_zero.mpr ha0.le)) zero_le
-      simp [measureReal_def, hνzero, ENNReal.ofReal_eq_zero.mpr ha0.le]
+    have heq : ENNReal.ofReal a = ν univ + ENNReal.ofReal (a - ν.real univ) := by
+      rw [measureReal_def, ENNReal.ofReal_sub a ENNReal.toReal_nonneg,
+        ENNReal.ofReal_toReal (measure_ne_top ν univ), add_tsub_cancel_of_le ha]
+    rw [heq, ← tsub_tsub, ENNReal.add_sub_cancel_right (measure_ne_top ν univ)]
   rw [hsub]
   rcases lt_or_ge x (topHeight μ) with hlt | hge
   · have hνx : ν (Iic (x - topHeight μ)) = 0 :=
@@ -519,7 +500,7 @@ theorem killTop_concatMeasure_of_ge {μ ν : Measure ℝ} [IsFiniteMeasure μ] [
       have hcompl : μ (Iic x)ᶜ = 0 := by
         rw [compl_Iic]
         exact measure_mono_null (Ioi_subset_Ioi hge) (measure_Ioi_topHeight hμ)
-      rw [← measure_add_measure_compl measurableSet_Iic, hcompl, add_zero]
+      exact measure_of_measure_compl_eq_zero hcompl
     rw [hμx, min_eq_right (tsub_le_self.trans le_self_add), min_eq_right tsub_le_self]
 
 end MeasureTheory.Measure
