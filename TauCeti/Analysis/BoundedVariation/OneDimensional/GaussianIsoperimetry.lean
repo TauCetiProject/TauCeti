@@ -11,6 +11,7 @@ import TauCeti.Analysis.BoundedVariation.OneDimensional.Structure
 import TauCeti.Analysis.BoundedVariation.Weighted.HalfSpace
 import TauCeti.Probability.Distributions.Gaussian.IntervalShift
 import TauCeti.Probability.Distributions.Gaussian.Smooth
+import TauCeti.MeasureTheory.Measure.ConnectedComponents
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.Order.OpenInterval
 
@@ -74,7 +75,7 @@ variable {s W : Set ℝ}
 private theorem ofReal_gaussianIsoperimetricProfile_lt_tsum_frontier_Ioo {a b : ℝ} (hab : a < b) :
     ENNReal.ofReal (gaussianIsoperimetricProfile ((gaussianReal 0 1).real (Ioo a b))) <
       ∑' t : frontier (Ioo a b), ENNReal.ofReal (gaussianPDFReal 0 1 t) := by
-  rw [frontier_Ioo hab, show ({a, b} : Set ℝ) = ((({a, b} : Finset ℝ)) : Set ℝ) by simp,
+  rw [frontier_Ioo hab, ← Finset.coe_pair,
     Finset.tsum_subtype' ({a, b} : Finset ℝ) fun t => ENNReal.ofReal (gaussianPDFReal 0 1 t),
     Finset.sum_pair hab.ne, ← ENNReal.ofReal_add (gaussianPDFReal_nonneg _ _ _)
       (gaussianPDFReal_nonneg _ _ _),
@@ -100,42 +101,22 @@ private theorem ofReal_gaussianIsoperimetricProfile_le_tsum_frontier_of_isPrecon
     exact ⟨hlt.le, fun _ _ => hlt⟩
   · refine ⟨le_of_eq ?_, fun _ h => absurd h ha⟩
     rw [hc.eq_Ioi_csInf_of_isOpen ho hb ha, frontier_Ioi, tsum_singleton (f := fun t =>
-      ENNReal.ofReal (gaussianPDFReal 0 1 t)), measureReal_Ioi_gaussianReal_eq_cdf 0 one_ne_zero]
-    simp [gaussianPDFReal_zero_neg]
+      ENNReal.ofReal (gaussianPDFReal 0 1 t)), gaussianIsoperimetricProfile_measureReal_Ioi]
   · refine ⟨le_of_eq ?_, fun h _ => absurd h hb⟩
-    have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
     rw [hc.eq_Iio_csSup_of_isOpen ho hb ha, frontier_Iio, tsum_singleton (f := fun t =>
-      ENNReal.ofReal (gaussianPDFReal 0 1 t)), measureReal_congr Iio_ae_eq_Iic, ← cdf_eq_real,
-      gaussianIsoperimetricProfile_cdf]
+      ENNReal.ofReal (gaussianPDFReal 0 1 t)), gaussianIsoperimetricProfile_measureReal_Iio]
   · refine ⟨?_, fun h _ => absurd h hb⟩
     simp [hc.eq_univ_of_unbounded hb ha]
 
-/-- The Gaussian measure of an open set `W ⊆ ℝ` is the sum of the Gaussian measures of its
-components, which are open, and if distinct components have disjoint closures, the sum of `f`
-over the frontier of `W` is at least the sum over the frontiers of the components. -/
-private theorem measure_eq_tsum_and_tsum_frontier_le (ho : IsOpen W)
+/-- If distinct components of an open set `W ⊆ ℝ` have disjoint closures, the sum of `f` over the
+frontier of `W` is at least the sum over the frontiers of the components. -/
+private theorem tsum_tsum_frontier_carrierIn_le (ho : IsOpen W)
     (hd : Pairwise fun c d : ConnectedComponents W =>
       Disjoint (closure c.carrierIn) (closure d.carrierIn)) (f : ℝ → ℝ≥0∞) :
-    (∀ c : ConnectedComponents W, IsOpen c.carrierIn) ∧
-      gaussianReal 0 1 W = ∑' c : ConnectedComponents W, gaussianReal 0 1 c.carrierIn ∧
-      ∑' c : ConnectedComponents W, ∑' t : frontier c.carrierIn, f t ≤ ∑' t : frontier W, f t := by
-  have hco (c : ConnectedComponents W) : IsOpen c.carrierIn := by
-    obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
-    rw [carrierIn_mk]
-    exact ho.connectedComponentIn
-  have hfr (c : ConnectedComponents W) : frontier c.carrierIn ⊆ frontier W := by
-    obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
-    rw [carrierIn_mk, ho.frontier_eq]
-    exact fun t ht => ⟨closure_mono (connectedComponentIn_subset _ _) ht.1,
-      frontier_connectedComponentIn_subset_compl ho x ht⟩
-  have : Countable (ConnectedComponents W) :=
-    pairwise_disjoint_carrierIn.countable_of_isOpen_disjoint hco carrierIn_nonempty
-  refine ⟨hco, ?_, ?_⟩
-  · conv_lhs => rw [← iUnion_carrierIn (s := W)]
-    exact measure_iUnion pairwise_disjoint_carrierIn fun c => (hco c).measurableSet
-  · rw [← tsum_iUnion fun c _ d _ hcd =>
-      (hd hcd).mono frontier_subset_closure frontier_subset_closure]
-    exact tsum_mono_subtype f (iUnion_subset hfr)
+    ∑' c : ConnectedComponents W, ∑' t : frontier c.carrierIn, f t ≤ ∑' t : frontier W, f t := by
+  rw [← tsum_iUnion fun c _ d _ hcd =>
+    (hd hcd).mono frontier_subset_closure frontier_subset_closure]
+  exact tsum_mono_subtype f (iUnion_subset ho.frontier_carrierIn_subset)
 
 /-- **The Gaussian isoperimetric inequality for open subsets of the line.** If distinct
 components of an open set `W ⊆ ℝ` have disjoint closures, then `I(γ(W)) ≤ Σ_{t ∈ ∂W} φ(t)`. -/
@@ -144,13 +125,12 @@ private theorem ofReal_gaussianIsoperimetricProfile_le_tsum_frontier (ho : IsOpe
       Disjoint (closure c.carrierIn) (closure d.carrierIn)) :
     ENNReal.ofReal (gaussianIsoperimetricProfile ((gaussianReal 0 1).real W)) ≤
       ∑' t : frontier W, ENNReal.ofReal (gaussianPDFReal 0 1 t) := by
-  obtain ⟨hco, hmeas, hfr⟩ :=
-    measure_eq_tsum_and_tsum_frontier_le ho hd fun t => ENNReal.ofReal (gaussianPDFReal 0 1 t)
-  rw [measureReal_def, hmeas]
+  rw [measureReal_def, ho.measure_eq_tsum_carrierIn]
   refine ((ofReal_gaussianIsoperimetricProfile_tsum_le _).trans
-    (tsum_le_tsum fun c => ?_)).trans hfr
-  exact (ofReal_gaussianIsoperimetricProfile_le_tsum_frontier_of_isPreconnected (hco c)
-    (isPreconnected_carrierIn c) (carrierIn_nonempty c)).1
+    (tsum_le_tsum fun c => ?_)).trans
+    (tsum_tsum_frontier_carrierIn_le ho hd fun t => ENNReal.ofReal (gaussianPDFReal 0 1 t))
+  exact (ofReal_gaussianIsoperimetricProfile_le_tsum_frontier_of_isPreconnected
+    (ho.isOpen_carrierIn c) (isPreconnected_carrierIn c) (carrierIn_nonempty c)).1
 
 /-- **Equality for open subsets of the line.** If distinct components of an open set `W ⊆ ℝ` have
 disjoint closures, `0 < γ(W) < 1` and `I(γ(W)) = Σ_{t ∈ ∂W} φ(t)`, then `W` is a half-line. -/
@@ -161,10 +141,10 @@ private theorem exists_eq_Iio_or_eq_Ioi_of_tsum_frontier_eq (ho : IsOpen W)
     (heq : ∑' t : frontier W, ENNReal.ofReal (gaussianPDFReal 0 1 t) =
       ENNReal.ofReal (gaussianIsoperimetricProfile ((gaussianReal 0 1).real W))) :
     ∃ c, W = Iio c ∨ W = Ioi c := by
-  obtain ⟨hco, hmeas, hfr⟩ :=
-    measure_eq_tsum_and_tsum_frontier_le ho hd fun t => ENNReal.ofReal (gaussianPDFReal 0 1 t)
+  have hmeas := ho.measure_eq_tsum_carrierIn (gaussianReal 0 1)
+  have hfr := tsum_tsum_frontier_carrierIn_le ho hd fun t => ENNReal.ofReal (gaussianPDFReal 0 1 t)
   have hcomp (c : ConnectedComponents W) :=
-    ofReal_gaussianIsoperimetricProfile_le_tsum_frontier_of_isPreconnected (hco c)
+    ofReal_gaussianIsoperimetricProfile_le_tsum_frontier_of_isPreconnected (ho.isOpen_carrierIn c)
       (isPreconnected_carrierIn c) (carrierIn_nonempty c)
   -- The chain `I(γ(W)) ≤ Σ_C I(γ(C)) ≤ Σ_C Σ_{∂C} φ ≤ Σ_{∂W} φ` has equal ends.
   have hA := ofReal_gaussianIsoperimetricProfile_tsum_le fun c : ConnectedComponents W =>
@@ -182,7 +162,7 @@ private theorem exists_eq_Iio_or_eq_Ioi_of_tsum_frontier_eq (ho : IsOpen W)
   have hone (c d : ConnectedComponents W) : c = d := by
     by_contra hcd
     have hpos (c : ConnectedComponents W) : gaussianReal 0 1 c.carrierIn ≠ 0 := fun h =>
-      (hco c).measure_ne_zero volume (carrierIn_nonempty c)
+      (ho.isOpen_carrierIn c).measure_ne_zero volume (carrierIn_nonempty c)
         (gaussianReal_absolutelyContinuous' 0 one_ne_zero h)
     have hlt := ofReal_gaussianIsoperimetricProfile_tsum_lt (hmeas ▸ prob_le_one) hcd (hpos c)
       (hpos d)
@@ -278,16 +258,14 @@ theorem gaussianPerimeter_eq_ofReal_gaussianIsoperimetricProfile_iff (hs : NullM
     · have hIio : {x : ℝ | inner ℝ x (1 : ℝ) < c} = Iio c := by
         ext x
         simp
-      have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
       rw [gaussianPerimeter_congr_ae hc, measureReal_congr (hac.ae_le hc), ← hIio,
-        gaussianPerimeter_setOf_inner_lt (by simp) c, hIio, measureReal_congr Iio_ae_eq_Iic,
-        ← cdf_eq_real, gaussianIsoperimetricProfile_cdf]
+        gaussianPerimeter_setOf_inner_lt (by simp) c, hIio,
+        gaussianIsoperimetricProfile_measureReal_Iio]
     · have hIoi : {x : ℝ | c < inner ℝ x (1 : ℝ)} = Ioi c := by
         ext x
         simp
       rw [gaussianPerimeter_congr_ae hc, measureReal_congr (hac.ae_le hc), ← hIoi,
         gaussianPerimeter_setOf_lt_inner (by simp) c, hIoi,
-        measureReal_Ioi_gaussianReal_eq_cdf 0 one_ne_zero]
-      simp [gaussianPDFReal_zero_neg]
+        gaussianIsoperimetricProfile_measureReal_Ioi]
 
 end TauCeti.Real

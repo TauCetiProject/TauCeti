@@ -29,6 +29,9 @@ the junk value `0` at the levels `0` and `1`, where `φ` would give `φ(0)` inst
 * `TauCeti.Probability.gaussianIsoperimetricProfile` — the function `I`;
 * `TauCeti.Probability.gaussianIsoperimetricProfile_cdf` — `I(Φ(x)) = φ(x)`;
 * `TauCeti.Probability.gaussianIsoperimetricProfile_one_sub` — `I(1 - u) = I(u)`;
+* `TauCeti.Probability.gaussianIsoperimetricProfile_measureReal_Iio`,
+  `TauCeti.Probability.gaussianIsoperimetricProfile_measureReal_Ioi` — `I(γ(-∞, c)) = φ(c)` and
+  `I(γ(c, ∞)) = φ(c)` for the half-lines;
 * `TauCeti.Probability.continuous_gaussianIsoperimetricProfile` — `I` is continuous on `ℝ`;
 * `TauCeti.Probability.gaussianIsoperimetricProfile_pos_iff`,
   `TauCeti.Probability.gaussianIsoperimetricProfile_le`,
@@ -125,6 +128,20 @@ theorem gaussianIsoperimetricProfile_one_sub (u : ℝ) :
       gaussianIsoperimetricProfile_cdf, gaussianPDFReal_zero_neg]
   · rw [gaussianIsoperimetricProfile_of_notMem_Ioo hu,
       gaussianIsoperimetricProfile_of_notMem_Ioo fun h => hu ⟨by linarith [h.2], by linarith [h.1]⟩]
+
+/-- The half-line `(-∞, c)` has `I(γ(-∞, c)) = φ(c)`: its Gaussian perimeter is the value of `I`
+at its Gaussian measure. -/
+theorem gaussianIsoperimetricProfile_measureReal_Iio (c : ℝ) :
+    gaussianIsoperimetricProfile ((gaussianReal 0 1).real (Iio c)) = gaussianPDFReal 0 1 c := by
+  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+  rw [measureReal_congr Iio_ae_eq_Iic, ← cdf_eq_real, gaussianIsoperimetricProfile_cdf]
+
+/-- The half-line `(c, ∞)` has `I(γ(c, ∞)) = φ(c)`: its Gaussian perimeter is the value of `I` at
+its Gaussian measure. -/
+theorem gaussianIsoperimetricProfile_measureReal_Ioi (c : ℝ) :
+    gaussianIsoperimetricProfile ((gaussianReal 0 1).real (Ioi c)) = gaussianPDFReal 0 1 c := by
+  rw [measureReal_Ioi_gaussianReal_eq_cdf 0 one_ne_zero]
+  simp [gaussianPDFReal_zero_neg]
 
 /-- The Gaussian isoperimetric function is nonnegative. -/
 theorem gaussianIsoperimetricProfile_nonneg (u : ℝ) : 0 ≤ gaussianIsoperimetricProfile u := by

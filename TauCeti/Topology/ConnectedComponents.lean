@@ -35,6 +35,10 @@ space by them.
   exactly when it has at most one connected component.
 * `ConnectedComponents.carrierIn`: the ambient carrier of a connected component of a subtype,
   together with its characterization, connectedness, and partition properties.
+* `IsOpen.isOpen_carrierIn`, `IsOpen.frontier_carrierIn_subset`,
+  `IsOpen.countable_connectedComponents`: in a locally connected space, the components of an open
+  set are open, have frontier in the frontier of the set, and are countably many if the space is
+  separable.
 * `TauCeti.finite_connectedComponents_iff_finite_image_connectedComponentIn`: a subspace has
   finitely many components exactly when there are finitely many distinct ambient carriers.
 
@@ -296,6 +300,19 @@ theorem iUnion_carrierIn : (⋃ c : ConnectedComponents s, c.carrierIn) = s := b
   · intro hx
     exact ⟨ConnectedComponents.mk ⟨x, hx⟩, hx, rfl⟩
 
+/-- In a locally connected space, the connected components of an open set are open. -/
+theorem _root_.IsOpen.isOpen_carrierIn [LocallyConnectedSpace X] (hs : IsOpen s)
+    (c : ConnectedComponents s) : IsOpen c.carrierIn := by
+  obtain ⟨x, rfl⟩ := surjective_coe c
+  rw [carrierIn_mk]
+  exact hs.connectedComponentIn
+
+/-- In a separable locally connected space, an open set has countably many connected
+components. -/
+theorem _root_.IsOpen.countable_connectedComponents [LocallyConnectedSpace X]
+    [TopologicalSpace.SeparableSpace X] (hs : IsOpen s) : Countable (ConnectedComponents s) :=
+  pairwise_disjoint_carrierIn.countable_of_isOpen_disjoint hs.isOpen_carrierIn carrierIn_nonempty
+
 end Carrier
 
 /-- A subspace has finitely many connected components exactly when its points determine
@@ -494,6 +511,15 @@ theorem frontier_connectedComponentIn_subset_compl_interior [LocallyConnectedSpa
 theorem frontier_connectedComponentIn_subset_compl [LocallyConnectedSpace X] {F : Set X}
     (hF : IsOpen F) (x : X) : frontier (connectedComponentIn F x) ⊆ Fᶜ := by
   simpa only [hF.interior_eq] using frontier_connectedComponentIn_subset_compl_interior (F := F) x
+
+/-- In a locally connected space, the frontier of a connected component of an open set lies in the
+frontier of the set. -/
+theorem _root_.IsOpen.frontier_carrierIn_subset [LocallyConnectedSpace X] {s : Set X}
+    (hs : IsOpen s) (c : ConnectedComponents s) : frontier c.carrierIn ⊆ frontier s := by
+  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
+  rw [ConnectedComponents.carrierIn_mk, hs.frontier_eq]
+  exact fun t ht => ⟨closure_mono (connectedComponentIn_subset _ _) ht.1,
+    frontier_connectedComponentIn_subset_compl hs x ht⟩
 
 /-- In a locally connected space, the frontier of a component in the complement of a set lies
 in that set's frontier. -/
