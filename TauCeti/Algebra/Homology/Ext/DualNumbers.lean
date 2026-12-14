@@ -402,7 +402,7 @@ theorem exact_dualNumberResidueToFree_dualNumberProj :
   · rw [dualNumberResidueToFree_apply, LinearEquiv.apply_symm_apply]
     exact ext (by rw [fst_inr, hy]) (snd_inr k _)
   · rintro ⟨x, rfl⟩
-    exact fst_inr k _
+    rw [dualNumberResidueToFree_apply, fst_inr]
 
 /-- A linear map from the residue module to the dual numbers takes values in `ε k[ε]`. -/
 theorem fst_homDualNumberResidue_eq_zero

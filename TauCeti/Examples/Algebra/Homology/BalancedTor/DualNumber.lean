@@ -75,6 +75,11 @@ attribute [local instance] TrivSqZeroExt.algebraBase
 private def intTensorAddEquiv : BalancedTensorProduct ℤ k[ε] k (dualNumberResidue k) ≃+ k :=
   haveI := isCentralScalar_base k k
   haveI : TensorProduct.CompatibleSMul k[ε] k k k := .of_algebraMap_surjective _ _ fst_surjective
+  -- First identify the residue module with `k` acted on through `TrivSqZeroExt.algebraBase`.
+  (BalancedTensorProduct.congr (.refl ℤ k) ((dualNumberResidueEquiv k).restrictScalars ℤ)
+    (fun _ _ ↦ by simp only [LinearEquiv.refl_apply]) fun a x ↦ by
+      rw [LinearEquiv.restrictScalars_apply, LinearEquiv.restrictScalars_apply,
+        dualNumberResidueEquiv_smul, algebraBase_smul]).toAddEquiv.trans <|
   (tensorProductEquiv ℤ k[ε] k k).toAddEquiv.trans
     (Algebra.TensorProduct.lmulEquiv k[ε] k).toAddEquiv
 
