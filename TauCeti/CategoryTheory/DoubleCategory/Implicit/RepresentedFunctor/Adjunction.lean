@@ -54,11 +54,11 @@ theorem map_singletonAdjunction {a b : Adj R₁.GeneratorBicategory} (A : a ⟶ 
   have hl : F.toStrictDoubleFunctor.mapHorizontalBicategory.map
       (R₁.singletonPseudofunctor.map A.l) =
       R₂.singletonPseudofunctor.map (hF.generatorPseudofunctor.map A.l) :=
-    hF.map_singletonPseudofunctor_map A.l
+    F.map_singletonPseudofunctor_map R₂ A.l
   have hr : F.toStrictDoubleFunctor.mapHorizontalBicategory.map
       (R₁.singletonPseudofunctor.map A.r) =
       R₂.singletonPseudofunctor.map (hF.generatorPseudofunctor.map A.r) :=
-    hF.map_singletonPseudofunctor_map A.r
+    F.map_singletonPseudofunctor_map R₂ A.r
   have hadj := Pseudofunctor.mapAdjunction_mapAdjunction_heq_of_comp_eq
     hF.singletonPseudofunctor_naturality A.adj
   exact Adj.Hom.ext_of_adj_heq hl hr hadj
@@ -74,7 +74,7 @@ theorem map_singletonAdjunctionIdIso_heq (a : R₁.GeneratorBicategory) :
   let G := hF.generatorPseudofunctor
   have hl : M.map (R₁.singletonPseudofunctor.map (𝟙 a)) =
       R₂.singletonPseudofunctor.map (𝟙 (G.obj a)) :=
-    (hF.map_singletonPseudofunctor_map (𝟙 a)).trans
+    (F.map_singletonPseudofunctor_map R₂ (𝟙 a)).trans
       (congrArg R₂.singletonPseudofunctor.map (G.map_id a))
   have hsrc' := (hF.map_singletonAdjunction (𝟙 (Adj.mk a))).trans
     (congrArg R₂.singletonPseudofunctor.mapAdj.map
@@ -109,7 +109,7 @@ theorem map_singletonAdjunctionCompIso_heq {a b c : R₁.GeneratorBicategory}
   let G := hF.generatorPseudofunctor
   have hl : M.map (R₁.singletonPseudofunctor.map (f₁ ≫ f₂)) =
       R₂.singletonPseudofunctor.map (G.map f₁ ≫ G.map f₂) :=
-    (hF.map_singletonPseudofunctor_map (f₁ ≫ f₂)).trans
+    (F.map_singletonPseudofunctor_map R₂ (f₁ ≫ f₂)).trans
       (congrArg R₂.singletonPseudofunctor.map (G.map_comp f₁ f₂))
   have hsrc := (hF.map_singletonAdjunction
       (Adj.Hom.mk adj₁ ≫ Adj.Hom.mk adj₂)).trans
@@ -123,7 +123,7 @@ theorem map_singletonAdjunctionCompIso_heq {a b c : R₁.GeneratorBicategory}
   have hl' : M.map (R₁.singletonPseudofunctor.map f₁ ≫ R₁.singletonPseudofunctor.map f₂) =
       R₂.singletonPseudofunctor.map (G.map f₁) ≫ R₂.singletonPseudofunctor.map (G.map f₂) :=
     (M.map_comp _ _).trans (congrArg₂ (· ≫ ·)
-      (hF.map_singletonPseudofunctor_map f₁) (hF.map_singletonPseudofunctor_map f₂))
+      (F.map_singletonPseudofunctor_map R₂ f₁) (F.map_singletonPseudofunctor_map R₂ f₂))
   refine Adj.iso₂_hext (by
     simp only [Equiv.apply_symm_apply]
     simp only [Pseudofunctor.mapAdj_map_mk,

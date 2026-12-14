@@ -33,7 +33,7 @@ public section
 
 universe s₁ s₂ s₃ u₁ u₂ u₃ h₁ h₂ h₃ v₁ v₂ v₃
 
-namespace TauCeti.ImplicitDoubleFunctor.PreservesHorizontalRepresentation
+namespace TauCeti.ImplicitDoubleFunctor
 
 open CategoryTheory StrictDoubleCategory DoubleCategoryStruct
 open scoped Bicategory
@@ -42,7 +42,18 @@ variable {O₁ : Type u₁} {H₁ : Quiver.{h₁} O₁} {V₁ : Quiver.{v₁} O�
   {O₂ : Type u₂} {H₂ : Quiver.{h₂} O₂} {V₂ : Quiver.{v₂} O₂}
   {D₁ : ImplicitDoubleCategory.{s₁} O₁ H₁ V₁}
   {D₂ : ImplicitDoubleCategory.{s₂} O₂ H₂ V₂}
-  {F : ImplicitDoubleFunctor D₁ D₂}
+
+/-- Mapping a singleton generator commutes with an implicit double functor. -/
+theorem map_singletonPseudofunctor_map (F : ImplicitDoubleFunctor D₁ D₂)
+    {R₁ : D₁.HorizontalRepresentation} (R₂ : D₂.HorizontalRepresentation)
+    {a b : R₁.GeneratorBicategory} (f : a ⟶ b) :
+    F.toStrictDoubleFunctor.mapHorizontalBicategory.map (R₁.singletonPseudofunctor.map f) =
+      R₂.singletonPseudofunctor.map (X := ⟨F.obj a.obj⟩) (Y := ⟨F.obj b.obj⟩) (F.hGenerator f) :=
+  HorizontalGlobular.ext (F.hMap_toPath f)
+
+namespace PreservesHorizontalRepresentation
+
+variable {F : ImplicitDoubleFunctor D₁ D₂}
   {R₁ : D₁.HorizontalRepresentation} {R₂ : D₂.HorizontalRepresentation}
   (hF : F.PreservesHorizontalRepresentation R₁ R₂)
 
@@ -77,32 +88,15 @@ private abbrev pathComposite :
     F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor
 
 include hF in
-private theorem generatorPrelax_map_unit (a : R₁.GeneratorBicategory) :
-    (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (𝟙 a) =
-      𝟙 ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).obj a) :=
-  hF.map_unit a.obj
-
-include hF in
-private theorem generatorPrelax_map_mul {a b c : R₁.GeneratorBicategory}
-    (f : a ⟶ b) (g : b ⟶ c) :
-    (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (f ≫ g) =
-      (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
-        (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g :=
-  hF.map_mul f g
-
-private theorem pathComposite_map_eq {a b : R₁.GeneratorBicategory} (f : a ⟶ b) :
-    (pathComposite (F := F) (R₁ := R₁)).map f =
-      R₂.singletonPseudofunctor.map
-        ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f) :=
-  HorizontalGlobular.ext (F.hMap_toPath f)
-
-include hF in
 private theorem pathComposite_map_id_eq (a : R₁.GeneratorBicategory) :
     (pathComposite (F := F) (R₁ := R₁)).map (𝟙 a) =
       R₂.singletonPseudofunctor.map
         (𝟙 ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).obj a)) :=
-  (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) (𝟙 a)).trans
-    (congrArg R₂.singletonPseudofunctor.map (generatorPrelax_map_unit (hF := hF) a))
+  (F.map_singletonPseudofunctor_map R₂ (𝟙 a)).trans
+    (congrArg R₂.singletonPseudofunctor.map
+      (hF.map_unit a.obj :
+        (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (𝟙 a) =
+          𝟙 ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).obj a)))
 
 include hF in
 private theorem pathComposite_map_comp_eq {a b c : R₁.GeneratorBicategory}
@@ -111,16 +105,32 @@ private theorem pathComposite_map_comp_eq {a b c : R₁.GeneratorBicategory}
       R₂.singletonPseudofunctor.map
         ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
           (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g) :=
-  (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) (f ≫ g)).trans
-    (congrArg R₂.singletonPseudofunctor.map (generatorPrelax_map_mul (hF := hF) f g))
+  (F.map_singletonPseudofunctor_map R₂ (f ≫ g)).trans
+    (congrArg R₂.singletonPseudofunctor.map
+      (hF.map_mul f g :
+        (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (f ≫ g) =
+          (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
+            (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g))
 
 private theorem pathComposite_map₂_heq {a b : R₁.GeneratorBicategory} {f g : a ⟶ b} (α : f ⟶ g) :
     (pathComposite (F := F) (R₁ := R₁)).map₂ α ≍
       R₂.singletonPseudofunctor.map₂
-        ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ α) :=
-  (F.toStrictDoubleFunctor.mapHorizontalBicategory_map₂_heq_iff
-    (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f)
-    (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) g)).2 (Cell.cast_heq ..).symm
+        ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ α) := by
+  rw [Pseudofunctor.comp_map₂]
+  refine (F.toStrictDoubleFunctor.mapHorizontalBicategory_map₂_heq_iff
+    (F.map_singletonPseudofunctor_map R₂ f) (F.map_singletonPseudofunctor_map R₂ g)).2 ?_
+  have hL : (R₁.singletonPseudofunctor.map₂ α).cell = α.hom.cell :=
+    congrArg HorizontalGlobular.Hom.cell (BicategoryInductionData.inclusion_map₂ R₁.inductionData α)
+  have hR : (R₂.singletonPseudofunctor.map₂
+      ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ α)).cell =
+      (F.map α.hom.cell).cast (F.hMap_toPath f) (F.hMap_toPath g)
+        (F.vMap_id a.obj) (F.vMap_id b.obj) :=
+    (congrArg HorizontalGlobular.Hom.cell
+      (BicategoryInductionData.inclusion_map₂ R₂.inductionData
+        ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ α))).trans
+      (F.horizontalGeneratorFunctor_map_hom_cell α)
+  exact (heq_of_eq (congrArg F.map hL)).trans
+    ((Cell.cast_heq ..).symm.trans (heq_of_eq hR.symm))
 
 include hF in
 private theorem pathComposite_mapId_heq (a : R₁.GeneratorBicategory) :
@@ -158,8 +168,7 @@ private theorem pathComposite_mapComp_heq {a b c : R₁.GeneratorBicategory}
         R₂.singletonPseudofunctor.map ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g) :=
     (F.toStrictDoubleFunctor.mapHorizontalBicategory.map_comp _ _).trans
       (congrArg₂ (· ≫ ·)
-        (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f)
-        (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) g))
+        (F.map_singletonPseudofunctor_map R₂ f) (F.map_singletonPseudofunctor_map R₂ g))
   refine (Iso.trans_eqToIso_heq _ _).trans (Iso.hext _ _ hp hq ?_)
   exact (F.toStrictDoubleFunctor.mapHorizontalBicategory_map₂_heq_iff hp hq).2
     (hF.map_mulIso_inv_heq f g)
@@ -173,8 +182,7 @@ private theorem pathComposite_mapComp_hom_heq {a b c : R₁.GeneratorBicategory}
         ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g)).hom :=
   Iso.hom_heq_of_heq (pathComposite_map_comp_eq (hF := hF) f g)
     (congrArg₂ (· ≫ ·)
-      (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f)
-      (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) g))
+      (F.map_singletonPseudofunctor_map R₂ f) (F.map_singletonPseudofunctor_map R₂ g))
     (pathComposite_mapComp_heq (hF := hF) f g)
 
 include hF in
@@ -187,8 +195,7 @@ private theorem pathComposite_mapComp_inv_heq {a b c : R₁.GeneratorBicategory}
   Iso.inv_heq_of_hom_heq _ _ rfl
     (heq_of_eq (pathComposite_map_comp_eq (hF := hF) f g))
     (heq_of_eq (congrArg₂ (· ≫ ·)
-      (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f)
-      (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) g)))
+      (F.map_singletonPseudofunctor_map R₂ f) (F.map_singletonPseudofunctor_map R₂ g)))
     (pathComposite_mapComp_hom_heq (hF := hF) f g)
 
 private theorem generatorPrelax_map₂_eq_of_heq {a b : R₁.GeneratorBicategory}
@@ -204,7 +211,9 @@ private theorem generatorPrelax_map₂_eq_of_heq {a b : R₁.GeneratorBicategory
   subst hf hg
   simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
   apply InducedCategory.hom_ext
-  exact eq_of_heq ((pathComposite_map₂_heq (F := F) (R₁ := R₁) (R₂ := R₂) α).symm.trans h)
+  have h' := eq_of_heq ((pathComposite_map₂_heq (F := F) (R₁ := R₁) (R₂ := R₂) α).symm.trans h)
+  rw [BicategoryInductionData.inclusion_map₂, BicategoryInductionData.inclusion_map₂] at h'
+  exact h'
 
 include hF in
 private theorem pathComposite_conj_mapComp_heq {a b c : R₁.GeneratorBicategory}
@@ -231,11 +240,9 @@ private theorem pathComposite_conj_mapComp_heq {a b c : R₁.GeneratorBicategory
           ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f')
           ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g')).inv := by
   have hsrc := congrArg₂ (· ≫ ·)
-    (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f)
-    (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) g)
+    (F.map_singletonPseudofunctor_map R₂ f) (F.map_singletonPseudofunctor_map R₂ g)
   have htgt := congrArg₂ (· ≫ ·)
-    (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f')
-    (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) g')
+    (F.map_singletonPseudofunctor_map R₂ f') (F.map_singletonPseudofunctor_map R₂ g')
   refine heq_comp (pathComposite_map_comp_eq (hF := hF) f g) hsrc
     (pathComposite_map_comp_eq (hF := hF) f' g')
     (pathComposite_mapComp_hom_heq (hF := hF) f g) ?_
@@ -246,115 +253,138 @@ include hF in
 private theorem generatorPrelax_whiskerLeft {a b c : R₁.GeneratorBicategory}
     (f : a ⟶ b) {g g' : b ⟶ c} (α : g ⟶ g') :
     (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ (f ◁ α) =
-      eqToHom (generatorPrelax_map_mul (hF := hF) f g) ≫
+      eqToHom (X := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (f ≫ g))
+        (Y := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
+          (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g) (hF.map_mul f g) ≫
         (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ◁
         (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ α ≫
-        eqToHom (generatorPrelax_map_mul (hF := hF) f g').symm := by
+        eqToHom (X := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
+            (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g')
+          (Y := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (f ≫ g'))
+          (hF.map_mul f g').symm := by
   apply generatorPrelax_map₂_eq_of_heq (F := F) (R₁ := R₁) (R₂ := R₂)
-    (generatorPrelax_map_mul (hF := hF) f g) (generatorPrelax_map_mul (hF := hF) f g')
+    (by exact hF.map_mul f g) (by exact hF.map_mul f g')
   rw [Pseudofunctor.map₂_whisker_left, Pseudofunctor.map₂_whisker_left]
   exact pathComposite_conj_mapComp_heq (hF := hF) _ _
     (Bicategory.whiskerLeft_heq rfl rfl rfl
-      (heq_of_eq (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f))
-      (heq_of_eq (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) g))
-      (heq_of_eq (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) g'))
+      (heq_of_eq (F.map_singletonPseudofunctor_map R₂ f))
+      (heq_of_eq (F.map_singletonPseudofunctor_map R₂ g))
+      (heq_of_eq (F.map_singletonPseudofunctor_map R₂ g'))
       (pathComposite_map₂_heq (F := F) (R₁ := R₁) (R₂ := R₂) α))
 
 include hF in
 private theorem generatorPrelax_whiskerRight {a b c : R₁.GeneratorBicategory}
     {f f' : a ⟶ b} (α : f ⟶ f') (g : b ⟶ c) :
     (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ (α ▷ g) =
-      eqToHom (generatorPrelax_map_mul (hF := hF) f g) ≫
+      eqToHom (X := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (f ≫ g))
+        (Y := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
+          (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g) (hF.map_mul f g) ≫
         (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ α ▷
         (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g ≫
-        eqToHom (generatorPrelax_map_mul (hF := hF) f' g).symm := by
+        eqToHom (X := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f' ≫
+            (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g)
+          (Y := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (f' ≫ g))
+          (hF.map_mul f' g).symm := by
   apply generatorPrelax_map₂_eq_of_heq (F := F) (R₁ := R₁) (R₂ := R₂)
-    (generatorPrelax_map_mul (hF := hF) f g) (generatorPrelax_map_mul (hF := hF) f' g)
+    (by exact hF.map_mul f g) (by exact hF.map_mul f' g)
   rw [Pseudofunctor.map₂_whisker_right, Pseudofunctor.map₂_whisker_right]
   exact pathComposite_conj_mapComp_heq (hF := hF) _ _
     (Bicategory.whiskerRight_heq rfl rfl rfl
-      (heq_of_eq (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f))
-      (heq_of_eq (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f'))
-      (heq_of_eq (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) g))
+      (heq_of_eq (F.map_singletonPseudofunctor_map R₂ f))
+      (heq_of_eq (F.map_singletonPseudofunctor_map R₂ f'))
+      (heq_of_eq (F.map_singletonPseudofunctor_map R₂ g))
       (pathComposite_map₂_heq (F := F) (R₁ := R₁) (R₂ := R₂) α))
+
+include hF in
+private theorem generatorPrelax_map₂_unitor_eq {a b c : R₁.GeneratorBicategory}
+    {u : a ⟶ b} {v : b ⟶ c} {w : a ⟶ c}
+    {u' : (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).obj a ⟶
+      (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).obj b}
+    {v' : (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).obj b ⟶
+      (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).obj c}
+    (hu : (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map u = u')
+    (hv : (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map v = v')
+    {α : u ≫ v ⟶ w}
+    {β : u' ≫ v' ⟶ (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map w}
+    {m₁ m₂ : (pathComposite (F := F) (R₁ := R₁)).obj a ⟶
+      (pathComposite (F := F) (R₁ := R₁)).obj c}
+    (hm : m₁ = m₂)
+    {ψ₁ : (pathComposite (F := F) (R₁ := R₁)).map u ≫
+      (pathComposite (F := F) (R₁ := R₁)).map v ⟶ m₁}
+    {ψ₂ : R₂.singletonPseudofunctor.map u' ≫ R₂.singletonPseudofunctor.map v' ⟶ m₂}
+    {υ₁ : m₁ ⟶ (pathComposite (F := F) (R₁ := R₁)).map w}
+    {υ₂ : m₂ ⟶ R₂.singletonPseudofunctor.map
+      ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map w)}
+    (hα : (pathComposite (F := F) (R₁ := R₁)).map₂ α =
+      ((pathComposite (F := F) (R₁ := R₁)).mapComp u v).hom ≫ ψ₁ ≫ υ₁)
+    (hβ : R₂.singletonPseudofunctor.map₂ β =
+      (R₂.singletonPseudofunctor.mapComp u' v').hom ≫ ψ₂ ≫ υ₂)
+    (hψ : ψ₁ ≍ ψ₂) (hυ : υ₁ ≍ υ₂) :
+    (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ α =
+      eqToHom (X := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (u ≫ v))
+        (Y := u' ≫ v')
+        ((hF.map_mul u v :
+          (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (u ≫ v) =
+            (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map u ≫
+              (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map v).trans
+          (congrArg₂ (· ≫ ·) hu hv)) ≫ β := by
+  subst hu hv
+  have hmid := congrArg₂ (· ≫ ·)
+    (F.map_singletonPseudofunctor_map R₂ u) (F.map_singletonPseudofunctor_map R₂ v)
+  have hw := F.map_singletonPseudofunctor_map R₂ w
+  have heq : (pathComposite (F := F) (R₁ := R₁)).map₂ α ≍
+      R₂.singletonPseudofunctor.map₂ β := by
+    rw [hα, hβ]
+    exact heq_comp (pathComposite_map_comp_eq (hF := hF) u v) hmid hw
+      (pathComposite_mapComp_hom_heq (hF := hF) u v)
+      (heq_comp hmid hm hw hψ hυ)
+  have h := generatorPrelax_map₂_eq_of_heq (F := F) (R₁ := R₁) (R₂ := R₂)
+    (by exact hF.map_mul u v) rfl heq
+  rwa [eqToHom_refl, Category.comp_id] at h
 
 include hF in
 private theorem generatorPrelax_leftUnitor {a b : R₁.GeneratorBicategory} (f : a ⟶ b) :
     (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ (λ_ f).hom =
-      eqToHom ((generatorPrelax_map_mul (hF := hF) (𝟙 a) f).trans
+      eqToHom (X := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (𝟙 a ≫ f))
+        (Y := 𝟙 ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).obj a) ≫
+          (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f)
+        ((hF.map_mul (𝟙 a) f :
+          (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (𝟙 a ≫ f) =
+            (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (𝟙 a) ≫
+              (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f).trans
           (congrArg (· ≫ (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f)
-            (generatorPrelax_map_unit (hF := hF) a))) ≫
-        (λ_ ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f)).hom := by
-  simpa only [eqToHom_refl, Category.comp_id] using
-    generatorPrelax_map₂_eq_of_heq (F := F) (R₁ := R₁) (R₂ := R₂)
-      ((generatorPrelax_map_mul (hF := hF) (𝟙 a) f).trans
-        (congrArg (· ≫ (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f)
-          (generatorPrelax_map_unit (hF := hF) a))) rfl (by
-        rw [Pseudofunctor.map₂_left_unitor, Pseudofunctor.map₂_left_unitor]
-        have hcomp : (pathComposite (F := F) (R₁ := R₁)).map (𝟙 a ≫ f) =
-            R₂.singletonPseudofunctor.map
-              (𝟙 ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).obj a) ≫
-                (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f) := by
-          rw [← generatorPrelax_map_unit (hF := hF) a]
-          exact pathComposite_map_comp_eq (hF := hF) (𝟙 a) f
-        have hid := pathComposite_map_id_eq (hF := hF) a
-        have hmul_comp : ((pathComposite (F := F) (R₁ := R₁)).mapComp (𝟙 a) f).hom ≍
-            (R₂.singletonPseudofunctor.mapComp
-              (𝟙 ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).obj a))
-              ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f)).hom := by
-          rw [← generatorPrelax_map_unit (hF := hF) a]
-          exact pathComposite_mapComp_hom_heq (hF := hF) (𝟙 a) f
-        refine heq_comp hcomp
-          (congrArg₂ (· ≫ ·) hid (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f))
-          (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f) hmul_comp ?_
-        refine heq_comp
-          (congrArg₂ (· ≫ ·) hid (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f))
-          (congrArg₂ (· ≫ ·) rfl (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f))
-          (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f) ?_
-          (Bicategory.leftUnitor_hom_heq rfl rfl
-            (heq_of_eq (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f)))
-        exact Bicategory.whiskerRight_heq rfl rfl rfl (heq_of_eq hid) HEq.rfl
-          (heq_of_eq (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f))
-          (pathComposite_mapId_hom_heq (hF := hF) a))
+            (hF.map_unit a.obj))) ≫
+        (λ_ ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f)).hom :=
+  generatorPrelax_map₂_unitor_eq (hF := hF) (hF.map_unit a.obj) rfl
+    (congrArg₂ (· ≫ ·) rfl (F.map_singletonPseudofunctor_map R₂ f))
+    (Pseudofunctor.map₂_left_unitor _ f) (Pseudofunctor.map₂_left_unitor _ _)
+    (Bicategory.whiskerRight_heq rfl rfl rfl
+      (heq_of_eq (pathComposite_map_id_eq (hF := hF) a)) HEq.rfl
+      (heq_of_eq (F.map_singletonPseudofunctor_map R₂ f))
+      (pathComposite_mapId_hom_heq (hF := hF) a))
+    (Bicategory.leftUnitor_hom_heq rfl rfl (heq_of_eq (F.map_singletonPseudofunctor_map R₂ f)))
 
 include hF in
 private theorem generatorPrelax_rightUnitor {a b : R₁.GeneratorBicategory} (f : a ⟶ b) :
     (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ (ρ_ f).hom =
-      eqToHom ((generatorPrelax_map_mul (hF := hF) f (𝟙 b)).trans
+      eqToHom (X := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (f ≫ 𝟙 b))
+        (Y := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
+          𝟙 ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).obj b))
+        ((hF.map_mul f (𝟙 b) :
+          (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (f ≫ 𝟙 b) =
+            (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
+              (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (𝟙 b)).trans
           (congrArg ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫ ·)
-            (generatorPrelax_map_unit (hF := hF) b))) ≫
-        (ρ_ ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f)).hom := by
-  simpa only [eqToHom_refl, Category.comp_id] using
-    generatorPrelax_map₂_eq_of_heq (F := F) (R₁ := R₁) (R₂ := R₂)
-      ((generatorPrelax_map_mul (hF := hF) f (𝟙 b)).trans
-        (congrArg ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫ ·)
-          (generatorPrelax_map_unit (hF := hF) b))) rfl (by
-        rw [Pseudofunctor.map₂_right_unitor, Pseudofunctor.map₂_right_unitor]
-        have hcomp : (pathComposite (F := F) (R₁ := R₁)).map (f ≫ 𝟙 b) =
-            R₂.singletonPseudofunctor.map
-              ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
-                𝟙 ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).obj b)) := by
-          rw [← generatorPrelax_map_unit (hF := hF) b]
-          exact pathComposite_map_comp_eq (hF := hF) f (𝟙 b)
-        have hid := pathComposite_map_id_eq (hF := hF) b
-        have hmul_comp : ((pathComposite (F := F) (R₁ := R₁)).mapComp f (𝟙 b)).hom ≍
-            (R₂.singletonPseudofunctor.mapComp
-              ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f)
-              (𝟙 ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).obj b))).hom := by
-          rw [← generatorPrelax_map_unit (hF := hF) b]
-          exact pathComposite_mapComp_hom_heq (hF := hF) f (𝟙 b)
-        refine heq_comp hcomp
-          (congrArg₂ (· ≫ ·) (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f) hid)
-          (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f) hmul_comp ?_
-        refine heq_comp
-          (congrArg₂ (· ≫ ·) (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f) hid)
-          (congrArg₂ (· ≫ ·) (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f) rfl)
-          (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f) ?_
-          (Bicategory.rightUnitor_hom_heq rfl rfl
-            (heq_of_eq (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f)))
-        exact Bicategory.whiskerLeft_heq rfl rfl rfl
-          (heq_of_eq (pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f))
-          (heq_of_eq hid) HEq.rfl (pathComposite_mapId_hom_heq (hF := hF) b))
+            (hF.map_unit b.obj))) ≫
+        (ρ_ ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f)).hom :=
+  generatorPrelax_map₂_unitor_eq (hF := hF) rfl (hF.map_unit b.obj)
+    (congrArg₂ (· ≫ ·) (F.map_singletonPseudofunctor_map R₂ f) rfl)
+    (Pseudofunctor.map₂_right_unitor _ f) (Pseudofunctor.map₂_right_unitor _ _)
+    (Bicategory.whiskerLeft_heq rfl rfl rfl
+      (heq_of_eq (F.map_singletonPseudofunctor_map R₂ f))
+      (heq_of_eq (pathComposite_map_id_eq (hF := hF) b)) HEq.rfl
+      (pathComposite_mapId_hom_heq (hF := hF) b))
+    (Bicategory.rightUnitor_hom_heq rfl rfl (heq_of_eq (F.map_singletonPseudofunctor_map R₂ f)))
 
 include hF in
 private theorem generatorPrelax_associator_heq {a b c d : R₁.GeneratorBicategory}
@@ -365,30 +395,33 @@ private theorem generatorPrelax_associator_heq {a b c d : R₁.GeneratorBicatego
           ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g)
           ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map h)).hom := by
   rw [Pseudofunctor.map₂_associator, Pseudofunctor.map₂_associator]
-  have hf := pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f
-  have hg := pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) g
-  have hh := pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) h
+  have hf := F.map_singletonPseudofunctor_map R₂ f
+  have hg := F.map_singletonPseudofunctor_map R₂ g
+  have hh := F.map_singletonPseudofunctor_map R₂ h
   have hfg := pathComposite_map_comp_eq (hF := hF) f g
   have hgh := pathComposite_map_comp_eq (hF := hF) g h
+  have hfg_mul : (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (f ≫ g) =
+      (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
+        (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g := hF.map_mul f g
+  have hgh_mul : (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (g ≫ h) =
+      (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g ≫
+        (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map h := hF.map_mul g h
   have hlhs : (pathComposite (F := F) (R₁ := R₁)).map ((f ≫ g) ≫ h) =
       R₂.singletonPseudofunctor.map
         (((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
           (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g) ≫
           (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map h) :=
     (pathComposite_map_comp_eq (hF := hF) (f ≫ g) h).trans (congrArg R₂.singletonPseudofunctor.map
-      (congrArg (· ≫ (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map h)
-        (generatorPrelax_map_mul (hF := hF) f g)))
+      (congrArg (· ≫ (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map h) hfg_mul))
   have hrhs : (pathComposite (F := F) (R₁ := R₁)).map (f ≫ (g ≫ h)) =
       R₂.singletonPseudofunctor.map
         ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
           ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g ≫
             (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map h)) :=
     (pathComposite_map_comp_eq (hF := hF) f (g ≫ h)).trans (congrArg R₂.singletonPseudofunctor.map
-      (congrArg ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫ ·)
-        (generatorPrelax_map_mul (hF := hF) g h)))
-  refine heq_comp hlhs (congrArg₂ (· ≫ ·) hfg hh) hrhs ?_ ?_
-  · rw [← generatorPrelax_map_mul (hF := hF) f g]
-    exact pathComposite_mapComp_hom_heq (hF := hF) (f ≫ g) h
+      (congrArg ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫ ·) hgh_mul))
+  refine heq_comp hlhs (congrArg₂ (· ≫ ·) hfg hh) hrhs
+    (by rw [← hfg_mul]; exact pathComposite_mapComp_hom_heq (hF := hF) (f ≫ g) h) ?_
   refine heq_comp (congrArg₂ (· ≫ ·) hfg hh)
     (congrArg₂ (· ≫ ·) (congrArg₂ (· ≫ ·) hf hg) hh) hrhs ?_ ?_
   · exact Bicategory.whiskerRight_heq rfl rfl rfl (heq_of_eq hfg)
@@ -398,33 +431,44 @@ private theorem generatorPrelax_associator_heq {a b c d : R₁.GeneratorBicatego
     (congrArg₂ (· ≫ ·) hf (congrArg₂ (· ≫ ·) hg hh)) hrhs
     (Bicategory.associator_hom_heq rfl rfl rfl rfl (heq_of_eq hf) (heq_of_eq hg) (heq_of_eq hh)) ?_
   refine heq_comp (congrArg₂ (· ≫ ·) hf (congrArg₂ (· ≫ ·) hg hh))
-    (congrArg₂ (· ≫ ·) hf hgh) hrhs ?_ ?_
-  · exact Bicategory.whiskerLeft_heq rfl rfl rfl (heq_of_eq hf)
-      (heq_of_eq (congrArg₂ (· ≫ ·) hg hh)) (heq_of_eq hgh)
-      (pathComposite_mapComp_inv_heq (hF := hF) g h)
-  · rw [← generatorPrelax_map_mul (hF := hF) g h]
-    exact pathComposite_mapComp_inv_heq (hF := hF) f (g ≫ h)
+    (congrArg₂ (· ≫ ·) hf hgh) hrhs ?_
+    (by rw [← hgh_mul]; exact pathComposite_mapComp_inv_heq (hF := hF) f (g ≫ h))
+  exact Bicategory.whiskerLeft_heq rfl rfl rfl (heq_of_eq hf)
+    (heq_of_eq (congrArg₂ (· ≫ ·) hg hh)) (heq_of_eq hgh)
+    (pathComposite_mapComp_inv_heq (hF := hF) g h)
 
 include hF in
 private theorem generatorPrelax_associator {a b c d : R₁.GeneratorBicategory}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ (α_ f g h).hom =
-      eqToHom ((generatorPrelax_map_mul (hF := hF) (f ≫ g) h).trans
+      eqToHom (X := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map ((f ≫ g) ≫ h))
+        (Y := ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
+            (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g) ≫
+          (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map h)
+        ((hF.map_mul (f ≫ g : a ⟶ c) h :
+          (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map ((f ≫ g) ≫ h) =
+            (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (f ≫ g) ≫
+              (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map h).trans
           (congrArg (· ≫ (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map h)
-            (generatorPrelax_map_mul (hF := hF) f g))) ≫
+            (hF.map_mul f g))) ≫
         (α_ ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f)
           ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g)
           ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map h)).hom ≫
-        eqToHom ((generatorPrelax_map_mul (hF := hF) f (g ≫ h)).trans
-          (congrArg ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫ ·)
-            (generatorPrelax_map_mul (hF := hF) g h))).symm :=
+        eqToHom (X := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
+            ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g ≫
+              (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map h))
+          (Y := (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (f ≫ (g ≫ h)))
+          ((hF.map_mul f (g ≫ h : b ⟶ d) :
+            (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (f ≫ (g ≫ h)) =
+              (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫
+                (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map (g ≫ h)).trans
+            (congrArg ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫ ·)
+              (hF.map_mul g h))).symm :=
   generatorPrelax_map₂_eq_of_heq (F := F) (R₁ := R₁) (R₂ := R₂)
-    ((generatorPrelax_map_mul (hF := hF) (f ≫ g) h).trans
-      (congrArg (· ≫ (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map h)
-        (generatorPrelax_map_mul (hF := hF) f g)))
-    ((generatorPrelax_map_mul (hF := hF) f (g ≫ h)).trans
-      (congrArg ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫ ·)
-        (generatorPrelax_map_mul (hF := hF) g h)))
+    ((hF.map_mul (f ≫ g : a ⟶ c) h : _).trans
+      (congrArg (· ≫ (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map h) (hF.map_mul f g)))
+    ((hF.map_mul f (g ≫ h : b ⟶ d) : _).trans
+      (congrArg ((generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ≫ ·) (hF.map_mul g h)))
     (generatorPrelax_associator_heq (hF := hF) f g h)
 
 include hF in
@@ -513,6 +557,24 @@ theorem generatorPseudofunctor_obj (a : R₁.GeneratorBicategory) :
 theorem generatorPseudofunctor_map {a b : R₁.GeneratorBicategory} (f : a ⟶ b) :
     hF.generatorPseudofunctor.map f = F.hGenerator f := (rfl)
 
+/-- The induced cell map is the existing functor on singleton globular hom-categories. -/
+@[simp]
+theorem generatorPseudofunctor_map₂ {a b : R₁.GeneratorBicategory} {f g : a ⟶ b} (α : f ⟶ g) :
+    hF.generatorPseudofunctor.map₂ α = (F.horizontalGeneratorFunctor a.obj b.obj).map α := (rfl)
+
+/-- The underlying square is mapped by the original double functor, with its singleton
+and empty boundaries identified. -/
+theorem generatorPseudofunctor_map₂_cell {a b : R₁.GeneratorBicategory}
+    {f g : a ⟶ b} (α : f ⟶ g) :
+    (hF.generatorPseudofunctor.map₂ α).hom.cell =
+      (F.map α.hom.cell).cast (F.hMap_toPath f) (F.hMap_toPath g)
+        (F.vMap_id a.obj) (F.vMap_id b.obj) := (rfl)
+
+/-- Its hom-functor is precisely the pre-existing generator hom-functor. -/
+@[simp]
+theorem generatorPseudofunctor_mapFunctor (a b : R₁.GeneratorBicategory) :
+    hF.generatorPseudofunctor.mapFunctor a b = F.horizontalGeneratorFunctor a.obj b.obj := (rfl)
+
 private theorem map_cell_heq_of_generatorPseudofunctor_map₂_heq {a b : R₁.GeneratorBicategory}
     {f g : a ⟶ b}
     {f' g' : hF.generatorPseudofunctor.obj a ⟶ hF.generatorPseudofunctor.obj b}
@@ -522,7 +584,7 @@ private theorem map_cell_heq_of_generatorPseudofunctor_map₂_heq {a b : R₁.Ge
     F.map α.hom.cell ≍ β.hom.cell := by
   subst hf hg
   obtain rfl := eq_of_heq h
-  exact (Cell.cast_heq ..).symm
+  exact ((heq_of_eq (hF.generatorPseudofunctor_map₂_cell α)).trans (Cell.cast_heq ..)).symm
 
 include hF in
 /-- A representation-preserving double functor preserves the generator left unitor square,
@@ -572,24 +634,6 @@ theorem map_generator_associator_heq {a b c d : O₁}
     (hF.generatorPseudofunctor.map₂_associator_hom_heq
       (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) f g h)
 
-/-- The induced cell map is the existing functor on singleton globular hom-categories. -/
-@[simp]
-theorem generatorPseudofunctor_map₂ {a b : R₁.GeneratorBicategory} {f g : a ⟶ b} (α : f ⟶ g) :
-    hF.generatorPseudofunctor.map₂ α = (F.horizontalGeneratorFunctor a.obj b.obj).map α := (rfl)
-
-/-- The underlying square is mapped by the original double functor, with its singleton
-and empty boundaries identified. -/
-theorem generatorPseudofunctor_map₂_cell {a b : R₁.GeneratorBicategory}
-    {f g : a ⟶ b} (α : f ⟶ g) :
-    (hF.generatorPseudofunctor.map₂ α).hom.cell =
-      (F.map α.hom.cell).cast (F.hMap_toPath f) (F.hMap_toPath g)
-        (F.vMap_id a.obj) (F.vMap_id b.obj) := (rfl)
-
-/-- Its hom-functor is precisely the pre-existing generator hom-functor. -/
-@[simp]
-theorem generatorPseudofunctor_mapFunctor (a b : R₁.GeneratorBicategory) :
-    hF.generatorPseudofunctor.mapFunctor a b = F.horizontalGeneratorFunctor a.obj b.obj := (rfl)
-
 /-- The identity double functor induces the identity strict pseudofunctor, including its
 specified coherence comparisons. -/
 @[simp]
@@ -614,12 +658,6 @@ theorem comp_generatorPseudofunctor
   · intro a b f g α
     exact congr_arg_heq (fun K ↦ K.map α) (F.comp_horizontalGeneratorFunctor G a.obj b.obj)
 
-/-- Mapping a singleton generator commutes with a representation-preserving double functor. -/
-theorem map_singletonPseudofunctor_map {a b : R₁.GeneratorBicategory} (f : a ⟶ b) :
-    F.toStrictDoubleFunctor.mapHorizontalBicategory.map (R₁.singletonPseudofunctor.map f) =
-      R₂.singletonPseudofunctor.map (hF.generatorPseudofunctor.map f) :=
-  pathComposite_map_eq (F := F) (R₁ := R₁) (R₂ := R₂) f
-
 /-- Singleton inclusion commutes with a representation-preserving double functor,
 including the nullary and binary comparison isomorphisms. -/
 theorem singletonPseudofunctor_naturality :
@@ -629,7 +667,7 @@ theorem singletonPseudofunctor_naturality :
   refine Pseudofunctor.hext ?_ ?_ ?_
   · rw [Pseudofunctor.comp_toPrelaxFunctor, Pseudofunctor.comp_toPrelaxFunctor]
     exact PrelaxFunctor.hext (fun _ ↦ rfl)
-      (fun f ↦ heq_of_eq (hF.map_singletonPseudofunctor_map f))
+      (fun f ↦ heq_of_eq (F.map_singletonPseudofunctor_map R₂ f))
       (fun α ↦ pathComposite_map₂_heq (F := F) (R₁ := R₁) (R₂ := R₂) α)
   · intro a
     rw [Pseudofunctor.comp_mapId (F := hF.generatorPseudofunctor.toPseudofunctor),
@@ -648,7 +686,9 @@ theorem singletonPseudofunctor_naturality :
     exact eqToHom_comp_heq _
       (congrArg R₂.singletonPseudofunctor.map (hF.generatorPseudofunctor.map_comp f g))
 
-end TauCeti.ImplicitDoubleFunctor.PreservesHorizontalRepresentation
+end PreservesHorizontalRepresentation
+
+end TauCeti.ImplicitDoubleFunctor
 
 namespace TauCeti.RepresentedImplicitDoubleFunctor
 
