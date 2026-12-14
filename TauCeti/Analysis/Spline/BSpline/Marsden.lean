@@ -182,27 +182,6 @@ theorem deBoorFix_sub_pow (t : ℕ → ℝ) (k i : ℕ) (ξ y : ℝ) :
   field_simp
   ring
 
-/-- The polynomials `ψ_{j,k} = (X - t (j + 1)) ⋯ (X - t (j + k))` with `l - k ≤ j ≤ l` are linearly
-independent when `t l < t (l + 1)`. -/
-private theorem eq_zero_of_sum_C_mul_prod_Icc_eq_zero {t : ℕ → ℝ} (ht : Monotone t) {k l : ℕ}
-    (hkl : k ≤ l) (hl : t l < t (l + 1)) (c : ℕ → ℝ)
-    (h : ∑ r ∈ Finset.range (k + 1),
-      C (c r) * ∏ j ∈ Finset.Icc 1 k, (X - C (t (l - k + r + j))) = 0) :
-    ∀ r < k + 1, c r = 0 := by
-  refine Polynomial.eq_zero_of_sum_C_mul_prod_eq_zero k (fun p => t (l - k + 1 + p))
-    (fun m => t (l + 1 + m)) (fun p hp m => ?_) c ?_
-  · exact ((ht (by omega)).trans_lt (hl.trans_le (ht (by omega)))).ne
-  · rw [← h]
-    refine Finset.sum_congr rfl fun r hr => ?_
-    have hr' : r ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hr)
-    rw [Finset.prod_Icc_one_eq_prod_range, ← Nat.sub_add_cancel hr', Finset.prod_range_add,
-      Nat.sub_add_cancel hr']
-    congr 2
-    · exact Finset.prod_congr rfl fun m _ => by rw [show l - k + r + (m + 1) = l - k + 1 + (r + m)
-        by omega]
-    · exact Finset.prod_congr rfl fun m _ => by rw [show l - k + r + (k - r + m + 1) = l + 1 + m
-        by omega]
-
 /-- **Marsden's identity for the polynomial pieces**: on a knot interval `[t l, t (l + 1))` with
 `t l < t (l + 1)` and `k ≤ l`, the polynomial `(y - X) ^ k` is the combination of the pieces
 `bSplinePoly t k j l`, `j ≤ l`, with the coefficients `ψ_{j,k}(y)`. -/
@@ -272,7 +251,7 @@ private theorem deBoorFix_bSpline_of_le {t : ℕ → ℝ} (ht : Monotone t) {k l
     · intro h
       simp only [Finset.mem_range] at h
       omega
-  have hc := eq_zero_of_sum_C_mul_prod_Icc_eq_zero ht hkl (hξ.1.trans hξ.2)
+  have hc := Polynomial.eq_zero_of_sum_C_mul_prod_Icc_eq_zero ht hkl (hξ.1.trans hξ.2)
     (fun r => deBoorFix t k i ξ (bSpline t k (l - k + r)) - if l - k + r = i then 1 else 0) (by
       simp_rw [map_sub, sub_mul, Finset.sum_sub_distrib, ← hpsi, ← hi, sub_self])
   by_cases hj : l - k ≤ j ∧ j ≤ l

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.Eval.Coeff
 import Mathlib.Algebra.Polynomial.FieldDivision
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # Linear independence of products of linear factors
@@ -24,6 +26,8 @@ the polynomials `(X - t (j + 1)) ⋯ (X - t (j + k))` of Marsden's identity for 
 ## Main results
 
 * `Polynomial.eq_zero_of_sum_C_mul_prod_eq_zero`: the linear independence above.
+* `Polynomial.eq_zero_of_sum_C_mul_prod_Icc_eq_zero`: consecutive products across a strict
+  increase in a monotone sequence.
 -/
 
 public section
@@ -66,5 +70,26 @@ theorem eq_zero_of_sum_C_mul_prod_eq_zero (k : ℕ) (a b : ℕ → R)
     rcases r with _ | r
     · exact h0
     · exact hrest r (by omega)
+
+/-- For a monotone sequence `t`, the products `(X - t (j + 1)) ⋯ (X - t (j + k))` with
+`l - k ≤ j ≤ l` are linearly independent when `t l < t (l + 1)`. -/
+theorem eq_zero_of_sum_C_mul_prod_Icc_eq_zero [Preorder R] {t : ℕ → R} (ht : Monotone t)
+    {k l : ℕ} (hkl : k ≤ l) (hl : t l < t (l + 1)) (c : ℕ → R)
+    (h : ∑ r ∈ Finset.range (k + 1),
+      C (c r) * ∏ j ∈ Finset.Icc 1 k, (X - C (t (l - k + r + j))) = 0) :
+    ∀ r < k + 1, c r = 0 := by
+  refine eq_zero_of_sum_C_mul_prod_eq_zero k (fun p => t (l - k + 1 + p))
+    (fun m => t (l + 1 + m)) (fun p hp m => ?_) c ?_
+  · exact ((ht (by omega)).trans_lt (hl.trans_le (ht (by omega)))).ne
+  · rw [← h]
+    refine Finset.sum_congr rfl fun r hr => ?_
+    have hr' : r ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hr)
+    rw [Finset.prod_Icc_one_eq_prod_range, ← Nat.sub_add_cancel hr', Finset.prod_range_add,
+      Nat.sub_add_cancel hr']
+    congr 2
+    · exact Finset.prod_congr rfl fun m _ => by rw [show l - k + r + (m + 1) = l - k + 1 + (r + m)
+        by omega]
+    · exact Finset.prod_congr rfl fun m _ => by rw [show l - k + r + (k - r + m + 1) = l + 1 + m
+        by omega]
 
 end Polynomial
