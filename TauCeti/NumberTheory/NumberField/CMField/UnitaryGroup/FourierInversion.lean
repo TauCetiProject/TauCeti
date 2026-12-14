@@ -346,18 +346,12 @@ theorem relIndex_idealLattice_inv_smul {δ : E} {N : ℕ}
     (star δ • W.idealLattice n).toAddSubgroup.addSubgroupOf (W.idealLattice n).toAddSubgroup
   let : Fintype Q₁ := AddSubgroup.fintypeOfIndexNeZero (right_ne_zero_of_mul h_ne)
   let : Fintype Q₂ := AddSubgroup.fintypeOfIndexNeZero (left_ne_zero_of_mul h_ne)
-  have hbij (K H : AddSubgroup (n → E)) : Function.Bijective
-      (QuotientAddGroup.mk (s := H.addSubgroupOf K) ∘
-        (Quotient.out : K ⧸ H.addSubgroupOf K → K)) := by
-    have hcomp : QuotientAddGroup.mk (s := H.addSubgroupOf K) ∘
-        (Quotient.out : K ⧸ H.addSubgroupOf K → K) = id := funext QuotientAddGroup.out_eq'
-    rw [hcomp]
-    exact Function.bijective_id
   have h_eq : (W.idealLattice n).toAddSubgroup.relIndex (δ⁻¹ • W.idealLattice n).toAddSubgroup =
       (star δ • W.idealLattice n).toAddSubgroup.relIndex (W.idealLattice n).toAddSubgroup := by
     rw [AddSubgroup.relIndex, AddSubgroup.index, AddSubgroup.relIndex, AddSubgroup.index,
       Nat.card_eq_fintype_card (α := Q₁), Nat.card_eq_fintype_card (α := Q₂)]
-    exact W.card_eq_card_of_bijective_quotient_idealLattice (hbij _ _) (hbij _ _)
+    exact W.card_eq_card_of_bijective_quotient_idealLattice
+      (QuotientAddGroup.bijective_mk_comp_out _) (QuotientAddGroup.bijective_mk_comp_out _)
   exact Nat.mul_self_inj.1 (by rw [← pow_add, ← two_mul, ← h_prod, h_eq])
 
 /-- For `δ ∈ E` integral at every finite place with `δ * star δ = N`, the quotient
