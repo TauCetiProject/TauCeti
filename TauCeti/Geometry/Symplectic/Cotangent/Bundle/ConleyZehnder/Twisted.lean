@@ -243,7 +243,7 @@ omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- **The correction of a frame twisted by the half-turn is periodic**: the frame
 `t ↦ χ(t) ∘ stdRotation u (π t)` takes the same value at both ends when
 `χ 1 = χ 0 ∘ stdRotation u π`. -/
-theorem stdRotation_pi_mul_trans_apply_zero {u : F} (hu : ‖u‖ = 1)
+theorem stdRotation_pi_mul_trans_apply_zero_eq_apply_one {u : F} (hu : ‖u‖ = 1)
     {χ : ∀ t, (F × F) ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)}
     (hχT : ∀ v, χ 1 v = χ 0 (stdRotation hu Real.pi v)) (v : F × F) :
     ((stdRotation hu (Real.pi * ((0 : unitInterval) : ℝ))).trans (χ 0)) v =
@@ -405,8 +405,8 @@ theorem exists_int_twistedVerticalConleyZehnderIndex_eq_and_negOnePow_eq
   obtain ⟨hχ, hχT, -⟩ := (exists_twisted_frame_std hι hγ hγ₀₁ hw).choose_spec
   obtain ⟨k, hk, hpar⟩ := SmoothTwoForm.exists_int_frameConleyZehnderIndex_eq_and_negOnePow_eq
     (hχ.trans_of_continuous (continuous_stdRotation_pi_mul _)
-      fun _ ↦ stdSymplecticForm_stdRotation _ _) (stdRotation_pi_mul_trans_apply_zero _ hχT) hΦ hΦσ
-    hΦ₀ hP hPdet
+      fun _ ↦ stdSymplecticForm_stdRotation _ _)
+    (stdRotation_pi_mul_trans_apply_zero_eq_apply_one _ hχT) hΦ hΦσ hΦ₀ hP hPdet
   refine ⟨k, hk, ?_⟩
   rw [← hpar, Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq, ← two_mul,
     Nat.mul_div_cancel_left _ two_pos]
@@ -519,7 +519,7 @@ theorem _root_.TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_twistedVerticalCon
     hu.conleyZehnderIndex isSymplectic_symplecticForm.isNondegenerate
         (hχ₀.trans_of_continuous (continuous_stdRotation_pi_mul ha)
           fun _ ↦ stdSymplecticForm_stdRotation ha _)
-        (stdRotation_pi_mul_trans_apply_zero ha hχ₀T) hΦ hΦσ =
+        (stdRotation_pi_mul_trans_apply_zero_eq_apply_one ha hχ₀T) hΦ hΦσ =
       twistedVerticalConleyZehnderIndex (γ := fun t : unitInterval ↦ γ t) hι hγ hγ₀₁
         (hu.orientationCharacter_ne_one_of_twisted ha hχ₀ hχ₀T hχ₀L hι hγ hγ₀₁) hΦ hΦσ := by
   obtain ⟨Ξ, hΞ, hΞT, hΞ₁, hΞL⟩ := exists_twisted_cylinder_frame hu ha hχ₀ hχ₀T hχ₀L
@@ -580,18 +580,18 @@ theorem _root_.TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_twistedVerticalCon
               fun _ ↦ stdSymplecticForm_stdRotation ha _).continuous hφ₀'.continuous
             (SmoothTwoForm.trans_symm_zero_eq_trans_symm_one (γ := fun t : unitInterval ↦ γ₀ t)
               (χ := fun t ↦ (stdRotation ha (Real.pi * t)).trans (χ₀ t))
-              (stdRotation_pi_mul_trans_apply_zero ha hχ₀T) hφ₀₁'))
+              (stdRotation_pi_mul_trans_apply_zero_eq_apply_one ha hχ₀T) hφ₀₁'))
           (SmoothTwoForm.apply_transitionLoop_apply
             (χ := fun t ↦ (stdRotation ha (Real.pi * t)).trans (χ₀ t))
             (hχ₀.trans_of_continuous (continuous_stdRotation_pi_mul ha)
               fun _ ↦ stdSymplecticForm_stdRotation ha _) hφ₀'
             (SmoothTwoForm.trans_symm_zero_eq_trans_symm_one (γ := fun t : unitInterval ↦ γ₀ t)
               (χ := fun t ↦ (stdRotation ha (Real.pi * t)).trans (χ₀ t))
-              (stdRotation_pi_mul_trans_apply_zero ha hχ₀T) hφ₀₁')) := by
+              (stdRotation_pi_mul_trans_apply_zero_eq_apply_one ha hχ₀T) hφ₀₁')) := by
   rw [hu.conleyZehnderIndex_eq_add_maslovIndex _
       (hχ₀.trans_of_continuous (continuous_stdRotation_pi_mul ha)
         fun _ ↦ stdSymplecticForm_stdRotation ha _)
-      (stdRotation_pi_mul_trans_apply_zero ha hχ₀T) hφ₀' hφ₀₁' hΦ hΦσ,
+      (stdRotation_pi_mul_trans_apply_zero_eq_apply_one ha hχ₀T) hφ₀' hφ₀₁' hΦ hΦσ,
     hu.conleyZehnderIndex_eq_twistedVerticalConleyZehnderIndex ha hχ₀ hχ₀T hχ₀L hι hγ hγ₀₁ hΦ hΦσ]
 
 end CylinderGrading
