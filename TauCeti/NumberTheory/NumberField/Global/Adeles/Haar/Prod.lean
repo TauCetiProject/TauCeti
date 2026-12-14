@@ -22,8 +22,8 @@ divides it by the idele norm of the idele `(det a_∞, det a_f)`, as for adelic 
 
 * `Matrix.GeneralLinearGroup.det_prodEquivGL_symm_adeleRing`: the determinant of the adelic
   matrix `(a_∞, a_f)` is the idele `(det a_∞, det a_f)`, over any Dedekind domain.
-* `TauCeti.adelicVectorEquiv_symm_mulVec`: an adelic matrix `g` acts on the pairs by its
-  components `(g_∞, g_f)`, over any Dedekind domain.
+* `TauCeti.adelicVectorEquiv_symm_mulVec`: a matrix `M` over the adeles acts on the pairs by its
+  components `(M_∞, M_f)`, over any Dedekind domain.
 * `MeasureTheory.Measure.map_adelicMulVec_addHaar`: `ν ∘ (a_∞, a_f)⁻¹ = |det a|⁻¹ ν`.
 * `MeasureTheory.Measure.integral_comp_adelicMulVec`:
   `∫ f(a_∞ x_∞, a_f x_f) dν(x) = |det a|⁻¹ ∫ f dν` for every `f`.
@@ -70,30 +70,25 @@ end Matrix.GeneralLinearGroup
 
 namespace TauCeti
 
-variable {R K ι : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
-  [IsFractionRing R K] [Fintype ι] [DecidableEq ι]
+variable {R K m n : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [Fintype m]
 
-/-- Identifying adelic vectors with pairs of infinite and finite vectors, an adelic matrix `g`
-acts by its infinite and finite components: `(g v)_∞ = g_∞ v_∞` and `(g v)_f = g_f v_f`. -/
-theorem adelicVectorEquiv_symm_mulVec (g : GL ι (InfiniteAdeleRing K × FiniteAdeleRing R K))
-    (v : ι → AdeleRing R K) :
-    (adelicVectorEquiv R K ι).symm
-        ((g : Matrix ι ι (InfiniteAdeleRing K × FiniteAdeleRing R K)) *ᵥ v) =
-      Prod.map (((Units.map ((RingHom.fst (InfiniteAdeleRing K) (FiniteAdeleRing R K)).mapMatrix
-          (m := ι)) g : GL ι (InfiniteAdeleRing K)) : Matrix ι ι (InfiniteAdeleRing K)) *ᵥ ·)
-        (((Units.map ((RingHom.snd (InfiniteAdeleRing K) (FiniteAdeleRing R K)).mapMatrix
-          (m := ι)) g : GL ι (FiniteAdeleRing R K)) : Matrix ι ι (FiniteAdeleRing R K)) *ᵥ ·)
-        ((adelicVectorEquiv R K ι).symm v) := by
-  have h₁ : ((adelicVectorEquiv R K ι).symm v).1 = Prod.fst ∘ v :=
+/-- Identifying adelic vectors with pairs of infinite and finite vectors, a matrix `M` over the
+adeles acts by its infinite and finite components: `(M v)_∞ = M_∞ v_∞` and `(M v)_f = M_f v_f`. -/
+theorem adelicVectorEquiv_symm_mulVec
+    (M : Matrix n m (InfiniteAdeleRing K × FiniteAdeleRing R K)) (v : m → AdeleRing R K) :
+    (adelicVectorEquiv R K n).symm (M *ᵥ v) =
+      Prod.map (M.map Prod.fst *ᵥ ·) (M.map Prod.snd *ᵥ ·) ((adelicVectorEquiv R K m).symm v) := by
+  have h₁ : ((adelicVectorEquiv R K m).symm v).1 = Prod.fst ∘ v :=
     funext (adelicVectorEquiv_symm_apply_fst v)
-  have h₂ : ((adelicVectorEquiv R K ι).symm v).2 = Prod.snd ∘ v :=
+  have h₂ : ((adelicVectorEquiv R K m).symm v).2 = Prod.snd ∘ v :=
     funext (adelicVectorEquiv_symm_apply_snd v)
   -- Each component is `RingHom.map_mulVec` for the projection of `AdeleRing R K` onto it.
   refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_)
-  · simpa [h₁] using RingHom.map_mulVec (RingHom.fst (InfiniteAdeleRing K) (FiniteAdeleRing R K))
-      (g : Matrix ι ι (InfiniteAdeleRing K × FiniteAdeleRing R K)) v i
-  · simpa [h₂] using RingHom.map_mulVec (RingHom.snd (InfiniteAdeleRing K) (FiniteAdeleRing R K))
-      (g : Matrix ι ι (InfiniteAdeleRing K × FiniteAdeleRing R K)) v i
+  · simpa [h₁] using
+      RingHom.map_mulVec (RingHom.fst (InfiniteAdeleRing K) (FiniteAdeleRing R K)) M v i
+  · simpa [h₂] using
+      RingHom.map_mulVec (RingHom.snd (InfiniteAdeleRing K) (FiniteAdeleRing R K)) M v i
 
 end TauCeti
 
@@ -119,8 +114,14 @@ theorem map_adelicMulVec_addHaar (ν : Measure ((ι → K∞) × (ι → 𝔸ᶠ
   have hcomp : Prod.map ((a.1 : Matrix ι ι K∞) *ᵥ ·) ((a.2 : Matrix ι ι 𝔸ᶠ[K]) *ᵥ ·) =
       e.symm ∘ ((g : Matrix ι ι (K∞ × 𝔸ᶠ[K])) *ᵥ ·) ∘ e := by
     ext1 v
-    rw [Function.comp_apply, Function.comp_apply, TauCeti.adelicVectorEquiv_symm_mulVec,
-      hg_def, TauCeti.unitsMap_fst_prodEquivGL_symm, TauCeti.unitsMap_snd_prodEquivGL_symm,
+    -- The entrywise projections of `g` are `a.1` and `a.2`.
+    have h₁ : (g : Matrix ι ι (K∞ × 𝔸ᶠ[K])).map Prod.fst = a.1 := by
+      ext i j
+      simp [hg_def, TauCeti.coe_prodEquivGL_symm_apply]
+    have h₂ : (g : Matrix ι ι (K∞ × 𝔸ᶠ[K])).map Prod.snd = a.2 := by
+      ext i j
+      simp [hg_def, TauCeti.coe_prodEquivGL_symm_apply]
+    rw [Function.comp_apply, Function.comp_apply, TauCeti.adelicVectorEquiv_symm_mulVec, h₁, h₂,
       e.symm_apply_apply]
   have hg : Measurable ((g : Matrix ι ι (K∞ × 𝔸ᶠ[K])) *ᵥ · : (ι → 𝔸[K]) → ι → 𝔸[K]) :=
     (continuous_const (y := (g : Matrix ι ι (K∞ × 𝔸ᶠ[K])))).matrix_mulVec continuous_id
