@@ -7,7 +7,6 @@ module
 
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.NumberTheory.Modular.SpecialLinearPresentation
-import Mathlib.Algebra.Group.Subgroup.Ker
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
@@ -29,7 +28,10 @@ matters: the relation is about `A B`, the image of `R = S T`, not `B A`.
 
 A word in `S^{±1}`, `T^{±1}`, encoded as an element of `FreeGroup (Fin 2)` with `0 ↦ S` and
 `1 ↦ T`, is sent by `ρ` to the same word evaluated in `A^{±1}`, `B^{±1}`, in the same order; every
-element of `SL(2, ℤ)` is such a word.
+element of `SL(2, ℤ)` is such a word (`TauCeti.ModularGroup.freeGroupLift_S_T_surjective`).
+Uniqueness uses `TauCeti.ModularGroup.monoidHom_ext`: homomorphisms agreeing on `S` and `T` are
+equal. Both generation facts live in
+`TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup`.
 
 Projective data are corrected by scalars: if `A⁴ = a • 1` and `(A B)³ = b • A²` for scalars `a`,
 `b` of a commutative monoid `k` acting on `M`, then any `λ`, `μ` with `λ⁴ a = 1` and `λ μ³ b = 1`
@@ -38,8 +40,6 @@ make `(λ • A, μ • B)` satisfy the exact relations. The central element `-1
 
 ## Main declarations
 
-* `TauCeti.ModularGroup.monoidHom_ext`: homomorphisms out of `SL(2, ℤ)` agreeing on `S` and `T`
-  are equal.
 * `TauCeti.ModularGroup.slLiftST`: the homomorphism `SL(2, ℤ) →* M` with `S ↦ A` and `T ↦ B`,
   for `A⁴ = 1` and `(A B)³ = A²` in a monoid `M`.
 * `TauCeti.ModularGroup.monoidHomEquiv`: homomorphisms `SL(2, ℤ) →* M` correspond to pairs
@@ -64,13 +64,6 @@ namespace TauCeti.ModularGroup
 section Monoid
 
 variable {M : Type*} [Monoid M]
-
-/-- Two monoid homomorphisms out of `SL(2, ℤ)` that agree on `S` and on `T` are equal, since `S`
-and `T` generate `SL(2, ℤ)`. -/
-@[ext]
-theorem monoidHom_ext {f g : SL(2, ℤ) →* M} (hS : f S = g S) (hT : f T = g T) : f = g :=
-  MonoidHom.eq_of_eqOn_dense SpecialLinearGroup.SL2Z_generators <| by
-    rintro _ (rfl | rfl) <;> assumption
 
 /-- The image of `S` under a homomorphism out of `SL(2, ℤ)` has order dividing `4`. -/
 theorem map_S_pow_four (f : SL(2, ℤ) →* M) : f S ^ 4 = 1 := by
@@ -165,13 +158,6 @@ theorem monoidHomEquiv_symm_apply (p : {p : M × M // p.1 ^ 4 = 1 ∧ (p.1 * p.2
 end Equiv
 
 section Words
-
-/-- Every element of `SL(2, ℤ)` is a word in `S^{±1}` and `T^{±1}`: evaluating words of the free
-group on `Fin 2` at `0 ↦ S`, `1 ↦ T` is surjective. -/
-theorem freeGroupLift_S_T_surjective :
-    Function.Surjective (FreeGroup.lift ![S, T]) := by
-  rw [FreeGroup.lift_surjective_iff_closure_range_eq_top, Matrix.range_cons_cons_empty,
-    ← SpecialLinearGroup.SL2Z_generators]
 
 variable {M : Type*} [Monoid M]
 
