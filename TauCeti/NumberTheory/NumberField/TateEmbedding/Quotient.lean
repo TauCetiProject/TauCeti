@@ -149,6 +149,7 @@ def tateEmbeddingQuotientEquiv : tateEmbeddingQuotientSpace F k ≃ₗ[ℝ] tate
 
 variable {F k}
 
+@[simp]
 theorem tateEmbeddingQuotientEquiv_apply (v : tateEmbeddingQuotientSpace F k) (σ : F →+* ℂ) :
     (tateEmbeddingQuotientEquiv F k v : (F →+* ℂ) → ℂ) σ =
       (realTateLine (k + 1)).quotientEquivOfIsCompl (realTateLine k)
@@ -275,7 +276,7 @@ theorem tateEmbeddingQuotientEquiv_tateEmbeddingQuotientRestrict
     tateEmbeddingQuotientEquiv E k (tateEmbeddingQuotientRestrict f k v) =
       tateEmbeddingRestrict f k (tateEmbeddingQuotientEquiv F k v) := by
   ext τ
-  simp [tateEmbeddingQuotientEquiv_apply]
+  simp
 
 variable (k) in
 /-- Restriction of the quotient model along the identity is the identity. -/
@@ -331,7 +332,7 @@ theorem tateEmbeddingQuotientEquiv_tateEmbeddingQuotientTrace
       tateEmbeddingTrace F E k (tateEmbeddingQuotientEquiv E k w) := by
   classical
   ext σ
-  simp [tateEmbeddingQuotientEquiv_apply]
+  simp
 
 end Trace
 
