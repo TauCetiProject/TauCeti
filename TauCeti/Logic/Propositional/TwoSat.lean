@@ -31,6 +31,8 @@ most two entails.
 
 ## Main statements
 
+* `TauCeti.Propositional.Models.majority_of_card_le_two`: coordinatewise majority preserves
+  models of clause sets of width at most two.
 * `TauCeti.Propositional.implies_negate_negate_iff`,
   `TauCeti.Propositional.reflTransGen_implies_negate_negate_iff`: contraposition, for one
   implication and for chains.
@@ -67,6 +69,28 @@ open Std.Sat (Literal)
 open Relation
 
 namespace TauCeti.Propositional
+
+/-- A width-two clause set is closed under coordinatewise majority of three models.
+Each model supplies a satisfied literal, so two models must supply the same one. -/
+theorem Models.majority_of_card_le_two {V : Type*} {S : Set (Clause V)}
+    {σ τ ρ : V → Bool} (hσ : Models σ S) (hτ : Models τ S) (hρ : Models ρ S)
+    (hw : ∀ C ∈ S, C.card ≤ 2) :
+    Models (fun v ↦ if σ v = τ v then σ v else ρ v) S := by
+  refine models_iff.mpr fun C hC ↦ satisfies_iff.mpr ?_
+  obtain ⟨a, ha, h₁⟩ := satisfies_iff.mp (hσ.satisfies hC)
+  obtain ⟨b, hb, h₂⟩ := satisfies_iff.mp (hτ.satisfies hC)
+  obtain ⟨c, hc, h₃⟩ := satisfies_iff.mp (hρ.satisfies hC)
+  by_cases hab : a = b
+  · subst b
+    exact ⟨a, ha, by simp [h₁, h₂]⟩
+  by_cases hac : a = c
+  · subst c
+    exact ⟨a, ha, by simp [h₁, h₃]⟩
+  have hbc : b = c := by
+    by_contra hne
+    exact (hw C hC).not_gt (Finset.two_lt_card_iff.mpr ⟨a, b, c, ha, hb, hc, hab, hac, hne⟩)
+  subst c
+  exact ⟨b, hb, by simp [h₂, h₃]⟩
 
 variable {V : Type*} [DecidableEq V] {S : Set (Clause V)} {C : Clause V} {τ : V → Bool}
   {a b x : Literal V}
