@@ -61,6 +61,15 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V} {k : ℕ}
 
+/-- In a preconnected graph whose degrees are at most `k`, a nonempty finite set of vertices that
+misses some vertex contains a vertex with fewer than `k` neighbours in the set. -/
+theorem Preconnected.exists_card_filter_adj_lt_of_notMem [DecidableRel G.Adj] [G.LocallyFinite]
+    (hG : G.Preconnected) (hk : ∀ v, G.degree v ≤ k) {r : Finset V} (hr : r.Nonempty) {c : V}
+    (hc : c ∉ r) : ∃ x ∈ r, #{z ∈ r | G.Adj x z} < k := by
+  obtain ⟨a, ha⟩ := hr
+  obtain ⟨v, hv, w, hw, hvw⟩ := hG.exists_adj_of_mem_of_notMem (s := (r : Set V)) ha hc
+  exact ⟨v, hv, (card_filter_adj_lt_degree hvw hw).trans_le (hk v)⟩
+
 /-- A preconnected graph whose degrees are at most `k`, with some vertex of degree less than `k`,
 is `k`-colourable. The vertex set may be infinite. -/
 theorem colorable_of_preconnected_of_degree_lt [G.LocallyFinite] (hG : G.Preconnected)
@@ -70,9 +79,8 @@ theorem colorable_of_preconnected_of_degree_lt [G.LocallyFinite] (hG : G.Preconn
   refine colorable_succ_of_forall_exists_card_le fun s hs ↦ ?_
   by_cases hb : ∃ b, b ∉ s
   · obtain ⟨b, hb⟩ := hb
-    obtain ⟨a, ha⟩ := hs
-    obtain ⟨v, hv, w, hw, hvw⟩ := hG.exists_adj_of_mem_of_notMem (s := (s : Set V)) ha hb
-    exact ⟨v, hv, Nat.le_of_lt_succ <| (card_filter_adj_lt_degree hvw hw).trans_le (hk v)⟩
+    obtain ⟨v, hv, hlt⟩ := hG.exists_card_filter_adj_lt_of_notMem hk hs hb
+    exact ⟨v, hv, Nat.le_of_lt_succ hlt⟩
   · push Not at hb
     exact ⟨v₀, hb v₀, Nat.le_of_lt_succ <| (card_filter_adj_le_degree v₀ s).trans_lt hv₀⟩
 
@@ -146,6 +154,18 @@ theorem colorable_of_adj_of_adj_of_not_adj [Fintype V] [DecidableRel G.Adj]
     hgreedy
   exact ⟨Coloring.mk f fun {a b} hab ↦ hf (by simp) (by simp) hab⟩
 
+/-- In a preconnected graph whose degrees are at most `k`, with `k` positive, every finite set of
+vertices that misses some vertex can be coloured properly with `k` colours. -/
+private theorem Preconnected.exists_coloring_on_of_notMem [G.LocallyFinite]
+    (hG : G.Preconnected) (hk : ∀ v, G.degree v ≤ k) (hk0 : 0 < k) {s : Finset V} {c : V}
+    (hc : c ∉ s) : ∃ f : V → Fin k, ∀ ⦃v w⦄, v ∈ s → w ∈ s → G.Adj v w → f v ≠ f w := by
+  classical
+  obtain ⟨f, -, hf⟩ := exists_extend_of_forall_exists_card_add_card_lt (t := ∅)
+    (f₀ := fun _ ↦ (⟨0, hk0⟩ : Fin k)) (s := s) (by simp) fun r hrs hr ↦ by
+      obtain ⟨v, hv, hlt⟩ := hG.exists_card_filter_adj_lt_of_notMem hk hr fun h ↦ hc (hrs h)
+      exact ⟨v, hv, by simpa using hlt⟩
+  exact ⟨f, fun v w hv hw ↦ hf (by simpa using hv) (by simpa using hw)⟩
+
 /-- A preconnected finite graph whose degrees are at most `k` and which has a cut vertex is
 `k`-colourable. -/
 theorem colorable_of_isCutVertex [Fintype V] [DecidableRel G.Adj] (hG : G.Preconnected)
@@ -156,17 +176,6 @@ theorem colorable_of_isCutVertex [Fintype V] [DecidableRel G.Adj] (hG : G.Precon
   have hk0 : 0 < k := by
     obtain ⟨y, hxy⟩ := not_forall.1 hx.not_isIsolated
     exact (G.degree_pos_iff_exists_adj x).2 ⟨y, not_not.1 hxy⟩ |>.trans_le (hk x)
-  -- Every finite set missing a vertex can be coloured with `k` colours.
-  have hcol : ∀ (s : Finset V) (c : V), c ∉ s →
-      ∃ f : V → Fin k, ∀ ⦃v w⦄, v ∈ s → w ∈ s → G.Adj v w → f v ≠ f w := by
-    intro s c hc
-    obtain ⟨f, -, hf⟩ := exists_extend_of_forall_exists_card_add_card_lt (t := ∅)
-      (f₀ := fun _ ↦ (⟨0, hk0⟩ : Fin k)) (s := s) (by simp) fun r hrs hr ↦ by
-        obtain ⟨a, ha⟩ := hr
-        obtain ⟨v, hv, w, hw, hvw⟩ :=
-          hG.exists_adj_of_mem_of_notMem (s := (r : Set V)) ha fun h ↦ hc (hrs h)
-        exact ⟨v, hv, by simpa using (card_filter_adj_lt_degree hvw hw).trans_le (hk v)⟩
-    exact ⟨f, fun v w hv hw ↦ hf (by simpa using hv) (by simpa using hw)⟩
   -- The side `A` of `x` containing `a`: the vertices joined to `a` by a walk avoiding `x`.
   set A : Finset V := {z | ∃ p : G.Walk a z, x ∉ p.support}
   have hbA : b ∉ A := by simpa [A] using hab
@@ -176,8 +185,9 @@ theorem colorable_of_isCutVertex [Fintype V] [DecidableRel G.Adj] (hG : G.Precon
     by_contra hwx
     obtain ⟨p, hp⟩ := by simpa [A] using hv
     exact hw (by simpa [A] using ⟨p.concat hvw, by simp [Walk.support_concat, hp, Ne.symm hwx]⟩)
-  obtain ⟨f₁, hf₁⟩ := hcol (insert x A) b (by simp [hbA, hbx])
-  obtain ⟨f₂, hf₂⟩ := hcol Aᶜ a (by simp [haA])
+  obtain ⟨f₁, hf₁⟩ := hG.exists_coloring_on_of_notMem hk hk0 (s := insert x A) (c := b)
+    (by simp [hbA, hbx])
+  obtain ⟨f₂, hf₂⟩ := hG.exists_coloring_on_of_notMem hk hk0 (s := Aᶜ) (c := a) (by simp [haA])
   -- Glue `f₁` on `A ∪ {x}` to `f₂` on the rest, renamed to agree with `f₁` at `x`.
   let σ := Equiv.swap (f₂ x) (f₁ x)
   have hσx : σ (f₂ x) = f₁ x := Equiv.swap_apply_left _ _
