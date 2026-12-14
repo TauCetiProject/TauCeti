@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Algebra.Spectrum
-public import Mathlib.LinearAlgebra.Eigenspace.Basic
-public import TauCeti.Analysis.Normed.Operator.Basic
+public import TauCeti.Analysis.Normed.Operator.ApproximatePointSpectrum
 import TauCeti.Analysis.Normed.Operator.DistanceToNonunits
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
 
@@ -24,9 +22,9 @@ This is the operator pseudospectrum of Trefethen and Embree: it is the set where
 norm exceeds `ε⁻¹`, with the convention that this norm is infinite on the spectrum
 (`ContinuousLinearMap.mem_pseudospectrum_iff_resolvent`), and on a Banach space it is the union
 of the spectra of the perturbations `T + Δ` with `‖Δ‖ < ε`
-(`ContinuousLinearMap.mem_pseudospectrum_iff_exists_mem_spectrum_add`). In finite dimension every
-point of the spectrum is an eigenvalue, so the pseudospectrum is the set of `z` with a unit vector
-of residual below `ε`, the definition of Trefethen and Embree for matrices
+(`ContinuousLinearMap.mem_pseudospectrum_iff_exists_mem_spectrum_add`). In finite dimension over
+`ℝ` or `ℂ` every point of the spectrum is an eigenvalue, so the pseudospectrum is the set of `z`
+with a unit vector of residual below `ε`, the definition of Trefethen and Embree for matrices
 (`ContinuousLinearMap.pseudospectrum_eq_setOf_exists_norm_eq_one`). In infinite dimension
 a point of the spectrum need not be an approximate eigenvalue: for the unilateral shift on `ℓ²`,
 `0` is in the spectrum, but every unit vector has residual `1` at `0`.
@@ -87,10 +85,17 @@ section Seminormed
 
 variable {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
+/-- A scalar is outside the spectrum of an operator exactly when `z - T` is invertible, with the
+scalar acting by `z • 1`. -/
+theorem notMem_spectrum_iff_isUnit_smul_one_sub {T : E →L[𝕜] E} {z : 𝕜} :
+    z ∉ spectrum 𝕜 T ↔ IsUnit (z • (1 : E →L[𝕜] E) - T) := by
+  rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one]
+
 /-- The open `ε`-pseudospectrum of a bounded operator `T`: for `ε > 0`, the spectrum of `T`
 together with the scalars `z` with a unit vector `v` whose residual `‖z • v - T v‖` is less than
-`ε`. It is empty for `ε ≤ 0`, and on the zero space. In finite dimension the spectrum lies in the
-second set, which is then the whole pseudospectrum; in infinite dimension it need not. -/
+`ε`. It is empty for `ε ≤ 0`, and on the zero space. For a finite-dimensional normed space over `ℝ`
+or `ℂ` the spectrum lies in the second set, which is then the whole pseudospectrum
+(`pseudospectrum_eq_setOf_exists_norm_eq_one`); in infinite dimension it need not. -/
 def pseudospectrum (T : E →L[𝕜] E) (ε : ℝ) : Set 𝕜 :=
   {z | 0 < ε ∧ z ∈ spectrum 𝕜 T ∨ ∃ v : E, ‖v‖ = 1 ∧ ‖z • v - T v‖ < ε}
 
@@ -136,7 +141,7 @@ theorem iInter_pseudospectrum (T : E →L[𝕜] E) :
   simp only [Set.mem_iInter] at hz
   by_contra hzσ
   have hu : IsUnit (z • (1 : E →L[𝕜] E) - T) := by
-    simpa only [spectrum.mem_iff, not_not, Algebra.algebraMap_eq_smul_one] using hzσ
+    exact notMem_spectrum_iff_isUnit_smul_one_sub.1 hzσ
   set R := Ring.inverse (z • (1 : E →L[𝕜] E) - T)
   -- `R` maps the vectors of norm below some `δ` into the open unit ball.
   obtain ⟨δ, hδ, hR⟩ := Metric.continuousAt_iff.1 (R.continuous.continuousAt (x := 0)) 1 one_pos
@@ -193,11 +198,9 @@ theorem pseudospectrum_eq_setOf_exists_norm_eq_one [FiniteDimensional 𝕜 E] (T
     (ε : ℝ) : T.pseudospectrum ε = {z | ∃ v : E, ‖v‖ = 1 ∧ ‖z • v - T v‖ < ε} := by
   refine Set.Subset.antisymm (fun z hz ↦ hz.elim (fun ⟨hε, hz⟩ ↦ ?_) id) fun _ ↦ .inr
   rw [spectrum_eq_of_finiteDimensional, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hz
-  obtain ⟨v, hv⟩ := hz.exists_hasEigenvector
-  have hpos : 0 < ‖v‖ := norm_pos_iff.2 hv.2
-  have hTv : T v = z • v := hv.apply_eq_smul
-  refine ⟨(‖v‖⁻¹ : 𝕜) • v, by simp [norm_smul, hpos.ne'], ?_⟩
-  rwa [map_smul, hTv, smul_comm z, sub_self, norm_zero]
+  obtain ⟨x, hx, hlt⟩ := (T.mem_approximatePointSpectrum_iff_forall_pos z).1
+    (T.mem_approximatePointSpectrum_of_hasEigenvalue hz) ε hε
+  exact ⟨x, hx, by rwa [norm_sub_rev]⟩
 
 /-- **Pseudospectra and resolvents.** For `ε > 0` and `z` outside the spectrum of `T`, the scalar
 `z` is in the `ε`-pseudospectrum exactly when the resolvent `(z - T)⁻¹` has norm greater than
@@ -206,7 +209,7 @@ theorem mem_pseudospectrum_iff_inv_lt_norm_inverse (T : E →L[𝕜] E) {ε : �
     (hz : z ∉ spectrum 𝕜 T) :
     z ∈ T.pseudospectrum ε ↔ ε⁻¹ < ‖Ring.inverse (z • (1 : E →L[𝕜] E) - T)‖ := by
   rw [mem_pseudospectrum_iff_exists_ne_zero, or_iff_right fun h ↦ hz h.2]
-  rw [spectrum.mem_iff, not_not, Algebra.algebraMap_eq_smul_one] at hz
+  replace hz := notMem_spectrum_iff_isUnit_smul_one_sub.1 hz
   set R := Ring.inverse (z • (1 : E →L[𝕜] E) - T)
   rw [inv_lt_iff_one_lt_mul₀ hε]
   constructor
@@ -255,11 +258,10 @@ theorem pseudospectrum_add_subset [CompleteSpace E] (T Δ : E →L[𝕜] E) (δ 
       rw [not_nontrivial_iff_subsingleton] at h
       simp [spectrum.of_subsingleton] at hz
     -- `z - T` is invertible and `(z - T) - Δ` is not.
-    have hu : IsUnit (z • (1 : E →L[𝕜] E) - T) := by
-      simpa only [spectrum.mem_iff, not_not, Algebra.algebraMap_eq_smul_one] using hzT
+    have hu := notMem_spectrum_iff_isUnit_smul_one_sub.1 hzT
     have hnu : ¬IsUnit (z • (1 : E →L[𝕜] E) - T + -Δ) := by
       rw [← sub_eq_add_neg, ← sub_add_eq_sub_sub]
-      simpa only [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one] using hz
+      exact fun h ↦ notMem_spectrum_iff_isUnit_smul_one_sub.2 h hz
     have hle := NormedRing.inv_norm_inverse_le_norm_of_not_isUnit_add hu hnu
     rw [norm_neg] at hle
     rw [T.mem_pseudospectrum_iff_inv_lt_norm_inverse hε hzT,
@@ -283,12 +285,12 @@ theorem mem_pseudospectrum_iff_exists_mem_spectrum_add [CompleteSpace E] (T : E 
     have hv0 : v ≠ 0 := ne_zero_of_norm_ne_zero (hv ▸ one_ne_zero)
     -- A rank-one `Δ` of norm `‖T v - z • v‖` (Hahn–Banach) makes `v` a zero of `T - z + Δ`.
     obtain ⟨Δ, hΔ, hΔv⟩ := (T - z • (1 : E →L[𝕜] E)).exists_norm_eq_and_add_apply_eq_zero hv0
-    refine ⟨Δ, by simpa [hΔ, hv, norm_sub_rev] using hlt, fun hu ↦ hv0 ?_⟩
-    rw [spectrum.mem_resolventSet_iff, Algebra.algebraMap_eq_smul_one] at hu
-    have h0 : (z • (1 : E →L[𝕜] E) - (T + Δ)) v = 0 := by
-      rw [show z • (1 : E →L[𝕜] E) - (T + Δ) = -(T - z • 1 + Δ) by abel, neg_apply, hΔv,
-        neg_zero]
-    rw [← ringInverse_apply_apply hu v, h0, map_zero]
+    refine ⟨Δ, by simpa [hΔ, hv, norm_sub_rev] using hlt, ?_⟩
+    have hev : Module.End.HasEigenvalue (T + Δ).toLinearMap z :=
+      Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.mpr
+        (by simpa [sub_add_eq_add_sub, sub_eq_zero] using hΔv), hv0⟩
+    exact (T + Δ).approximatePointSpectrum_subset_spectrum
+      ((T + Δ).mem_approximatePointSpectrum_of_hasEigenvalue hev)
   · rintro ⟨Δ, hΔ, hz⟩
     simpa only [sub_add_cancel] using
       pseudospectrum_add_subset T Δ _ ((T + Δ).spectrum_subset_pseudospectrum (sub_pos.2 hΔ) hz)
@@ -316,9 +318,7 @@ theorem iUnion_ball_subset_pseudospectrum [CompleteSpace E] (T : E →L[𝕜] E)
     refine ((norm_smul_le (z - μ) (1 : E →L[𝕜] E)).trans ?_).trans_lt hzμ
     exact mul_le_of_le_one_right (norm_nonneg _) norm_id_le
   refine (T.mem_pseudospectrum_iff_exists_mem_spectrum_add ε z).2 ⟨_, hΔ, ?_⟩
-  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one] at hμ ⊢
-  convert hμ using 2
-  rw [sub_smul]
-  abel
+  have h := (spectrum.add_mem_add_iff (s := z - μ)).2 hμ
+  rwa [add_sub_cancel, Algebra.algebraMap_eq_smul_one, add_comm] at h
 
 end ContinuousLinearMap
