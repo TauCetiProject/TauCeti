@@ -104,6 +104,7 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   its embedding and the conjugate one.
 * `NumberField.InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply`: the norms of `τ x` over these
   embeddings multiply to `w x ^ w.mult`.
+* `NumberField.InfinitePlace.map_ofNat`: an infinite place takes the value `n` at the numeral `n`.
 * `NumberField.InfinitePlace.not_isNonarchimedean`: an infinite place is archimedean.
 * `NumberField.InfinitePlace.under_rat`: an infinite place restricts to the real absolute value
   on `ℚ`.
@@ -439,6 +440,12 @@ theorem InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply (w : InfinitePlace K) (
       norm_embedding_eq, hw.mult_eq_one, pow_one]
   · rw [finprod_mem_pair fun h ↦ isComplex_iff.1 hw (ComplexEmbedding.isReal_iff.2 h.symm),
       ComplexEmbedding.conjugate_coe_eq, Complex.norm_conj, norm_embedding_eq, hw.mult_eq_two, sq]
+
+/-- Every infinite place takes the value `n` at the numeral `n`. -/
+@[simp]
+protected theorem InfinitePlace.map_ofNat (w : InfinitePlace K) (n : ℕ) [n.AtLeastTwo] :
+    w ofNat(n) = ofNat(n) := by
+  simpa using w.map_natCast ofNat(n)
 
 /-- An infinite place is archimedean: it takes the value `2` at `2`. -/
 theorem InfinitePlace.not_isNonarchimedean (v : InfinitePlace K) : ¬IsNonarchimedean v.val := by

@@ -39,7 +39,6 @@ The same grouping applies to the complex embeddings of a single number field: an
 
 ## Main results
 
-* `NumberField.InfinitePlace.map_ofNat`: an infinite place takes the value `n` at the numeral `n`.
 * `NumberField.InfinitePlace.mem_placesOver`: `w ∈ v.placesOver L ↔ w.LiesOver v`.
 * `NumberField.InfinitePlace.mult_dvd_mult_of_liesOver`: `m_v ∣ m_w` for `w ∣ v`.
 * `NumberField.InfinitePlace.prod_placesOver_pow_mult_eq_apply_norm`:
@@ -66,12 +65,6 @@ open Module
 namespace NumberField.InfinitePlace
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
-
-/-- Every infinite place takes the value `n` at the numeral `n`. -/
-@[simp]
-protected theorem map_ofNat (w : InfinitePlace K) (n : ℕ) [n.AtLeastTwo] :
-    w ofNat(n) = ofNat(n) := by
-  simpa using w.map_natCast ofNat(n)
 
 /-- An infinite place of `L` belongs to `v.placesOver L` exactly when it lies over `v`. -/
 @[simp]
