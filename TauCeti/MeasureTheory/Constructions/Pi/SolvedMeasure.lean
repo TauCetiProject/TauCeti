@@ -25,11 +25,10 @@ measure `dx` of `A` enters their definition, so it is stated for any measure spa
 
 * `TauCeti.IsSolvedIn`: the measure `ρ` is solved in the block `blk` with bound `M` on the box
   of `R`.
+* `TauCeti.isSolvedIn_iff`: the defining property, for building and using solved measures.
 * `TauCeti.IsSolvedIn.mono`: the bound may be enlarged.
 * `TauCeti.IsSolvedIn.injective`: the block of a solved measure is injective.
 * `TauCeti.IsSolvedIn.sFinite`: a solved measure is s-finite.
-* `TauCeti.exists_equiv_comp_inr_eq`: an injective map to a finite type is the right leg of a
-  bijection from a sum, the splitting of coordinates that a solved measure uses.
 * `TauCeti.isSolvedIn_volume`: Haar measure of `A^κ` is solved in every injective block, with any
   bound `M ≥ vol(R)^|B|`.
 
@@ -38,8 +37,8 @@ measure `dx` of `A` enters their definition, so it is stated for any measure spa
 * Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), folder
   `grh`, file `src/Lib/DiscreteSeries/Bruhat/QuadricBlocks.lean` (`New.Floors.Place.IsSolvedIn`,
-  `New.Floors.Place.isSolvedIn_volume`, `New.Floors.exists_equiv_comp_inr_eq`). Generalized
-  from a place to any measure space `A`; the box is Mathlib's `Set.pi`.
+  `New.Floors.Place.isSolvedIn_volume`). Generalized from a place to any measure
+  space `A`; the box is Mathlib's `Set.pi`.
 -/
 
 public section
@@ -67,6 +66,19 @@ def IsSolvedIn (blk : B → κ) (ρ : Measure (κ → A)) (R : Set A) (M : ℝ�
 
 variable {blk : B → κ} {ρ : Measure (κ → A)} {R : Set A} {M : ℝ≥0∞}
 
+/-- Unfolding `IsSolvedIn`: the measure `ρ` is solved in the block `blk` with bound `M` on the box
+of `R` iff for some finite `η`, bijection `e : η ⊕ B ≃ κ` with `e ∘ Sum.inr = blk` and s-finite
+kernel `ζ` with `ζ_w(univ.pi fun _ ↦ R) ≤ M` for all `w`, joining the coordinates along `e`
+carries `dw ⊗ ζ` to `ρ`. -/
+theorem isSolvedIn_iff :
+    IsSolvedIn blk ρ R M ↔
+      ∃ (η : Type u) (_ : Fintype η) (e : η ⊕ B ≃ κ) (ζ : Kernel (η → A) (B → A)),
+        e ∘ Sum.inr = blk ∧ IsSFiniteKernel ζ ∧
+        MeasurePreserving (fun p : (η → A) × (B → A) ↦ Sum.elim p.1 p.2 ∘ e.symm)
+          ((volume : Measure (η → A)) ⊗ₘ ζ) ρ ∧
+        ∀ w, ζ w (univ.pi fun _ ↦ R) ≤ M :=
+  Iff.rfl
+
 /-- The bound of a solved measure may be enlarged. -/
 theorem IsSolvedIn.mono {M' : ℝ≥0∞} (h : IsSolvedIn blk ρ R M) (hM : M ≤ M') :
     IsSolvedIn blk ρ R M' := by
@@ -85,25 +97,12 @@ theorem IsSolvedIn.sFinite (h : IsSolvedIn blk ρ R M) : SFinite ρ := by
   rw [← hρ.map_eq]
   infer_instance
 
-/-- An injective map `j : α → κ` to a finite type `κ` is the right leg of a bijection: there are
-a finite type `η` in the universe of `κ` and an equivalence `e : η ⊕ α ≃ κ` with
-`e ∘ Sum.inr = j`. This is the splitting of the coordinates of `κ` into those outside and those
-inside a block that `TauCeti.IsSolvedIn` asks for. It is
-`Function.Embedding.exists_equiv_sum_fin` with the summands swapped and `Fin l` lifted to the
-universe of `κ`. -/
-theorem exists_equiv_comp_inr_eq {α : Type*} [Finite κ] {j : α → κ}
-    (hj : Function.Injective j) :
-    ∃ (η : Type u) (_ : Fintype η) (e : η ⊕ α ≃ κ), e ∘ Sum.inr = j := by
-  obtain ⟨l, e, he⟩ := Function.Embedding.exists_equiv_sum_fin ⟨j, hj⟩
-  exact ⟨ULift (Fin l), inferInstance,
-    ((Equiv.ulift.sumCongr (.refl α)).trans (.sumComm _ _)).trans e, funext fun a ↦ he a⟩
-
 /-- Haar measure of `A^κ` is solved in every injective block `blk : B → κ`, with any bound
 `M ≥ vol(R)^|B|` on the box of `R`: it is `dw ⊗ dy` for the constant kernel `dy`. -/
 theorem isSolvedIn_volume [Fintype κ] [Fintype B] [SigmaFinite (volume : Measure A)]
     (hblk : Function.Injective blk) (hM : volume R ^ Fintype.card B ≤ M) :
     IsSolvedIn blk (volume : Measure (κ → A)) R M := by
-  obtain ⟨η, _, e, he⟩ := exists_equiv_comp_inr_eq hblk
+  obtain ⟨η, _, e, he⟩ := hblk.exists_equiv_comp_inr_eq
   refine ⟨η, inferInstance, e, .const _ volume, he, inferInstance, ?_, fun _ ↦ ?_⟩
   · rw [Measure.compProd_const]
     exact (volume_measurePreserving_piCongrLeft (fun _ ↦ A) e.symm).symm.comp
