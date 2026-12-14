@@ -10,9 +10,10 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.PicZero
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 public import TauCeti.CategoryTheory.Sites.Whiskering
+import TauCeti.AlgebraicGeometry.Pullback.FieldValued
 
 /-!
 # Degree components of the relative Picard fppf sheaf
@@ -617,6 +618,7 @@ theorem relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff
   rw [relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff]
   exact forall_relativePicardFiberDegree_mk_eq_iff_eulerDegree_eq f g a
 
+open scoped FieldValuedPullback in
 /-- **The degree of the section attached to a line bundle.** For a quasi-compact quasi-separated
 scheme `X` over a field `k`, the section `ofLineBundleClass` of `Pic_{X/k}` attached to a
 line-bundle class `a` on `X` lies in `Picᵈ_{X/k}(k)` exactly when the Euler-characteristic degree
@@ -627,13 +629,9 @@ theorem picardSheafPoints.ofLineBundleClass_mem_relativePicardDegreeFppfSubfunct
     picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k)) (Additive.ofMul a) ∈
         (relativePicardDegreeFppfSubfunctor (X ↘ Spec (.of k)) d).obj (op (Over.mk (𝟙 _))) ↔
       a.eulerDegree k = d := by
-  let _ : (pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))).Over (Spec (.of k)) :=
-    ⟨pullback.fst _ _⟩
-  -- The fibre `Spec k ×_k X` is quasi-compact and quasi-separated, as a base change of `X`.
+  -- The fibre `Spec k ×_k X` is quasi-compact, as a base change of `X`.
   have : CompactSpace ↥(pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))) :=
     (quasiCompact_iff_compactSpace (pullback.fst _ _)).mp inferInstance
-  have : QuasiSeparatedSpace ↥(pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))) :=
-    quasiSeparatedSpace_of_quasiSeparated (pullback.fst (𝟙 (Spec (.of k))) (X ↘ Spec (.of k)))
   rw [picardSheafPoints.ofLineBundleClass_apply, toMul_ofMul]
   -- `ofLineBundleClass` lands in `picardSheafPoints`, which is the sheaf's value at `𝟙 Spec k`.
   exact (relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff_eulerDegree_eq
