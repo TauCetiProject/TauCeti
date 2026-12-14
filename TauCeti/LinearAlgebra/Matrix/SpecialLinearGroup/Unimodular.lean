@@ -35,8 +35,8 @@ zero. Through reduction modulo `N`, these two facts identify the cosets of `Γ�
   unimodular vectors and on `ℙ¹(R)`.
 * `Matrix.SpecialLinearGroup.smul_mk_unimodularOneZero_eq_iff`: a matrix of `SL(2, R)` fixes
   `(1 : 0)` exactly when its lower-left entry vanishes.
-* `Matrix.SpecialLinearGroup.neg_one_smul_projectiveLine`: `-1` acts trivially on `ℙ¹(R)`, so
-  the action of `SL(2, R)` on `ℙ¹(R)` is one of `SL(2, R) / {±1}`.
+* `Matrix.SpecialLinearGroup.neg_one_smul_orbitQuotient_unimodular`: `-1` acts trivially on
+  `ℙ¹(R)`, so the action of `SL(2, R)` on `ℙ¹(R)` is one of `SL(2, R) / {±1}`.
 
 ## References
 
@@ -48,19 +48,6 @@ zero. Through reduction modulo `N`, these two facts identify the cosets of `Γ�
 public section
 
 open TauCeti.Module
-
-namespace TauCeti.Module
-
-/-- The unimodular vector `(1, 0)` of `R²`, representing the point `(1 : 0)` of `ℙ¹(R)`. -/
-def unimodularOneZero (R : Type*) [CommRing R] : unimodularSubMulAction R (Fin 2 → R) :=
-  ⟨![1, 0], mem_unimodularSubMulAction.mpr (IsUnit.isUnimodular_pi (i := 0) (by simp))⟩
-
-@[simp]
-theorem coe_unimodularOneZero {R : Type*} [CommRing R] :
-    (unimodularOneZero R : Fin 2 → R) = ![1, 0] :=
-  (rfl)
-
-end TauCeti.Module
 
 namespace Matrix.SpecialLinearGroup
 
@@ -135,7 +122,7 @@ instance instIsPretransitiveUnimodular :
     exact ⟨B * A⁻¹, by rw [mul_smul, inv_smul_smul]⟩
 
 /-- `SL(2, R)` acts transitively on `ℙ¹(R)`, the unimodular vectors of `R²` up to a unit. -/
-instance instIsPretransitiveProjectiveLine :
+instance instIsPretransitiveOrbitQuotientUnimodular :
     MulAction.IsPretransitive (SpecialLinearGroup (Fin 2) R)
       (MulAction.orbitRel.Quotient Rˣ (unimodularSubMulAction R (Fin 2 → R))) where
   exists_smul_eq x y := by
@@ -164,7 +151,7 @@ theorem smul_mk_unimodularOneZero_eq_iff (A : SpecialLinearGroup (Fin 2) R) :
 
 /-- The matrix `-1` of `SL(2, R)` acts trivially on `ℙ¹(R)`: it multiplies by the unit `-1`. -/
 @[simp]
-theorem neg_one_smul_projectiveLine
+theorem neg_one_smul_orbitQuotient_unimodular
     (x : MulAction.orbitRel.Quotient Rˣ (unimodularSubMulAction R (Fin 2 → R))) :
     (-1 : SpecialLinearGroup (Fin 2) R) • x = x := by
   induction x using Quotient.inductionOn with | h v => ?_
