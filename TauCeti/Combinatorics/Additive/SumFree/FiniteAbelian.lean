@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Combinatorics.Additive.SumFree.Erdos
 public import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.GroupTheory.Index.Ker
+import TauCeti.GroupTheory.Index.PrimeQuotient
 
 /-!
 # Large sum-free sets in finite abelian groups
@@ -17,8 +17,8 @@ Every finite abelian group `G` with at least two elements has a sum-free subset 
 `2 * Nat.card G ≤ 7 * #A`, that is, with at least `2/7` of the elements of `G`. (For infinite `G`
 the bound holds trivially, as `Nat.card G = 0`.)
 
-The route follows Green–Ruzsa. By the structure theorem, `G` maps onto `ZMod p` for some prime
-`p`. In `ZMod p` the residues of a suitable interval `a, …, b` form a sum-free set with at least
+The route follows Green–Ruzsa. For a prime `p` dividing `Nat.card G`, `G` maps onto `ZMod p`,
+as every finite commutative group is nilpotent (`exists_surjective_hom_zmod_of_prime_dvd_card`). In `ZMod p` the residues of a suitable interval `a, …, b` form a sum-free set with at least
 `2p/7` elements, and its preimage is sum-free (`Set.IsSumFree.preimage`) with `Nat.card G / p`
 times as many elements (`AddMonoidHom.card_filter_mem_mul_card_eq_of_surjective`).
 
@@ -64,24 +64,16 @@ theorem exists_isSumFree_two_mul_card_le {G : Type*} [AddCommGroup G] [Nontrivia
   · exact ⟨∅, by simp, by simp [Nat.card_eq_zero_of_infinite]⟩
   have : Finite G := not_infinite_iff_finite.1 hG
   have := Fintype.ofFinite G
-  obtain ⟨ι, _, n, hn, ⟨e⟩⟩ := AddCommGroup.equiv_directSum_zmod_of_finite' G
-  obtain ⟨i⟩ : Nonempty ι := by
-    by_contra h
-    rw [not_nonempty_iff] at h
-    exact not_subsingleton G e.toEquiv.subsingleton
-  obtain ⟨p, hp, hpn⟩ := Nat.exists_prime_and_dvd (hn i).ne'
-  -- The composite `G ≃ ⨁ ZMod (n j) → ZMod (n i) → ZMod p` is onto.
-  let f : G →+ ZMod p := (ZMod.castHom hpn (ZMod p)).toAddMonoidHom.comp
-    ((DirectSum.component ℤ ι _ i).toAddMonoidHom.comp e.toAddMonoidHom)
-  have hc : Function.Surjective (DirectSum.component ℤ ι (fun j ↦ ZMod (n j)) i) :=
-    fun x ↦ ⟨DirectSum.lof ℤ ι _ i x, DirectSum.component.lof_self ..⟩
-  have hf : Function.Surjective f := (ZMod.castHom_surjective hpn).comp (hc.comp e.surjective)
+  -- A prime `p` dividing `Nat.card G`, and a surjection `G →+ ZMod p` obtained from the nilpotent
+  -- group `Multiplicative G`.
+  obtain ⟨p, hp, hpG⟩ := Nat.exists_prime_and_dvd (Finite.one_lt_card (α := G)).ne'
+  obtain ⟨χ, hχ⟩ := exists_surjective_hom_zmod_of_prime_dvd_card (A := Multiplicative G) hp hpG
+  let f : G →+ ZMod p := MonoidHom.toAdditive χ
+  have hf : Function.Surjective f := hχ
   -- In `ZMod p` the residues of a suitable interval form a sum-free set `S` with `2p ≤ 7 #S`.
   obtain ⟨a, b, hba, hb, hcard⟩ := exists_Icc_of_prime hp
-  have hlt : (Icc a b : Set ℕ) ⊆ Set.Iio p := fun u hu ↦
-    Set.mem_Iio.2 (by rw [mem_coe, mem_Icc] at hu; omega)
   have hSp : 2 * p ≤ 7 * #((Icc a b).image ((↑) : ℕ → ZMod p)) := by
-    rwa [card_image_of_injOn ((CharP.natCast_injOn_Iio (ZMod p) p).mono hlt), Nat.card_Icc]
+    rwa [card_image_natCast_Icc (by omega)]
   set S := (Icc a b).image ((↑) : ℕ → ZMod p)
   have hAc := AddMonoidHom.card_filter_mem_mul_card_eq_of_surjective hf S
   refine ⟨({g | f g ∈ S} : Finset G), ?_, Nat.le_of_mul_le_mul_right ?_ hp.pos⟩
