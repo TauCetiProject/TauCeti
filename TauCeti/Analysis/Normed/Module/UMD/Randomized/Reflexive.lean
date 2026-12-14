@@ -92,14 +92,13 @@ private theorem RandomBound.betaCubeRandom_sup_le_of_bounded_martingale
           exact_mod_cast hj i i.isLt ω)
     exact_mod_cast (ENNReal.toReal_mono (MemLp.eLpNorm_ne_top MemLp.of_discrete) he)
   let T := rademacherSynthesis p x
-  have hlow (a) : ‖a‖ ≤ (θ⁻¹ : ℝ≥0) * ‖T a‖ := by
-    have ha := mul_norm_le_norm_rademacherSynthesis_apply hp x hx a
-    simpa only [div_eq_inv_mul, NNReal.coe_inv] using
-      (le_div_iff₀ (NNReal.coe_pos.mpr hθ)).2 (by simpa only [mul_comm] using ha)
+  have hlow (a) : ‖a‖ ≤ (θ⁻¹ : ℝ≥0) * ‖T a‖ :=
+    (antilipschitzWith_rademacherSynthesis hp x hθ hx).le_mul_norm (map_zero T) a
   have hhigh (a) : ‖T a‖ ≤ (2 * C : ℝ≥0) * ‖a‖ :=
     (T.le_opNorm a).trans (mul_le_mul_of_nonneg_right
       (h.norm_synthesis_jumps_le hp hf h0 hn) (norm_nonneg a))
-  have hB := ((h.lp hp).lp hp).cubeRandomBound.of_norm_bounds T.toLinearMap hlow hhigh
+  have hB := ((h.lp hp).lp hp).cubeRandomBound.of_norm_bounds
+    T.toLinearMap.toAddMonoidHom hlow hhigh
   exact (hB.of_linearIsometry
     (PiLp.equivₗᵢ (𝕜 := ℝ) (fun _ : Fin n ↦ ℝ)).symm.toLinearIsometry).betaCubeRandom_le
 

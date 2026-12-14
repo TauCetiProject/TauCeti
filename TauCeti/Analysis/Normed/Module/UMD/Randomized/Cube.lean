@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import TauCeti.Probability.Martingale.PaleyWalsh.Randomized
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Optimal randomized bounds on finite sign cubes
@@ -185,12 +184,11 @@ theorem one_le_betaCubeRandom [NontrivialTopology E] (hp : p ≠ 0) (upper : Boo
     1 ≤ betaCubeRandom E upper p :=
   le_betaCubeRandom_iff.mpr fun _ h ↦ by exact_mod_cast h.one_le hp
 
-/-- A linear map with two-sided norm bounds pulls either dyadic randomized bound back
+/-- An additive map with two-sided norm bounds pulls either dyadic randomized bound back
 with loss at most the product of the comparison constants. -/
 theorem CubeRandomBound.of_norm_bounds {F G : Type*}
-    [SeminormedAddCommGroup F] [NormedSpace ℝ F]
-    [SeminormedAddCommGroup G] [NormedSpace ℝ G] {A B : ℝ≥0}
-    (h : CubeRandomBound G upper p C) (T : F →ₗ[ℝ] G)
+    [SeminormedAddCommGroup F] [SeminormedAddCommGroup G] {A B : ℝ≥0}
+    (h : CubeRandomBound G upper p C) (T : F →+ G)
     (hlo : ∀ x, ‖x‖ ≤ A * ‖T x‖) (hhi : ∀ x, ‖T x‖ ≤ B * ‖x‖) :
     CubeRandomBound F upper p (A * C * B) := by
   intro n v
@@ -244,23 +242,8 @@ theorem CubeRandomBound.of_linearIsometry {𝕜 F G : Type*} [NormedField 𝕜]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
     (h : CubeRandomBound G upper p C) (T : F →ₗᵢ[𝕜] G) :
     CubeRandomBound F upper p C := by
-  intro n v
-  have hmap (i : Fin n) :
-      paleyWalshIncrement (finiteWordBits n) (fun k a ↦ T (v k a)) i =
-        (fun ω ↦ T (paleyWalshIncrement (finiteWordBits n) v i ω)) := by
-    funext ω
-    simp only [paleyWalshIncrement_apply]
-    split <;> simp
-  have hsum : (fun ω ↦ ∑ i : Fin n,
-      T (paleyWalshIncrement (finiteWordBits n) v i ω)) =
-      (fun ω ↦ T (∑ i : Fin n, paleyWalshIncrement (finiteWordBits n) v i ω)) := by
-    funext ω
-    simp only [map_sum]
-  have ht := h n (fun k a ↦ T (v k a))
-  dsimp only at ht ⊢
-  simp_rw [hmap] at ht
-  rw [T.rademacherELpNorm_comp, hsum, T.eLpNorm_comp] at ht
-  exact ht
+  simpa using h.of_norm_bounds (A := 1) (B := 1) T.toAddMonoidHom
+    (fun x ↦ by simp) (fun x ↦ by simp)
 
 section Scalar
 
