@@ -195,14 +195,12 @@ theorem subgroupConjClassEquiv_forget [NeZero n] (c : MarkedIsoClass n) :
       Quotient.mk'' ⟨c.subgroup, Subgroup.mem_ofIndex.2 c.index_subgroup⟩ := by
   set C := ConnectedPointedCoverClass.markedClassEquiv.symm c
   have hC : C.markedClass = c := ConnectedPointedCoverClass.markedClass_markedClassEquiv_symm c
-  have hforget : c.forget = C.forgetPoint.isoClass := by
-    rw [ConnectedPointedCoverClass.isoClass_forgetPoint, hC]
-  rw [subgroupConjClassEquiv, Equiv.trans_apply, hforget, ← ConnectedCoverClass.isoClassEquiv_apply,
-    Equiv.symm_apply_apply, ConnectedCoverClass.subgroupConjClassEquiv_apply,
-    ConnectedCoverClass.subgroupConjClass_forgetPoint,
-    ConnectedPointedCoverClass.subgroupConjClass_def]
-  exact congrArg Quotient.mk'' <| Subtype.ext <| by
-    rw [← ConnectedPointedCoverClass.subgroup_markedClass, hC]
+  have hforget : ConnectedCoverClass.isoClassEquiv.symm c.forget = C.forgetPoint := by
+    simp [Equiv.symm_apply_eq, hC]
+  rw [subgroupConjClassEquiv, Equiv.trans_apply, hforget,
+    ConnectedCoverClass.subgroupConjClassEquiv_apply]
+  simp [ConnectedPointedCoverClass.subgroupConjClass_def,
+    ← ConnectedPointedCoverClass.subgroup_markedClass, hC]
 
 end ConnectedIsoClass
 
