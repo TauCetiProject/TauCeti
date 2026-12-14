@@ -87,8 +87,7 @@ omit [BoundarylessManifold I M] in
 theorem IsRegularValue.closure_setOfPred_lt (hreg : IsRegularValue I 𝓘(ℝ) f c)
     (hclosed : IsClosed {x | f x ≤ c}) (hint : ∀ x, f x = c → I.IsInteriorPoint x) :
     closure {x | f x < c} = {x | f x ≤ c} := by
-  refine (closure_setOfPred_lt_eq_iff (u := OrderDual.toDual ∘ f) (t := OrderDual.toDual c)).2
-    ⟨hclosed, fun x hxc hmin ↦ ?_⟩
+  refine closure_setOfPred_gt_eq_iff.2 ⟨hclosed, fun x hxc hmin ↦ ?_⟩
   exact isRegularPoint_iff_notMem_criticalPoints.1 (hreg.isRegularPoint hxc)
     (IsLocalMin.mem_criticalPoints hmin (hint x hxc))
 
