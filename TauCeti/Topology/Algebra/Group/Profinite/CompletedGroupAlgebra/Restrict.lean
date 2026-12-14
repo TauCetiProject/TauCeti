@@ -332,12 +332,12 @@ theorem sum_of_mul_map_restrict {S : Set Γ} (hS : Subgroup.IsComplement S (H : 
         Subgroup.isComplement_iff_existsUnique_inv_mul_mem.mp hS g
 
 /-- **Restriction commutes with functorial maps** when the map `e : Γ →* Γ'` restricts to `eH`
-between open subgroups `H` and `H'` of finite index and satisfies `e γ ∈ H' ↔ γ ∈ H`. -/
+between open subgroups `H` and `H'` of finite index and satisfies `e γ ∈ H' → γ ∈ H`. -/
 theorem restrict_map_eq_map_restrict
     {Γ' : Type*} [Group Γ'] [TopologicalSpace Γ'] [SeparatelyContinuousMul Γ']
     {H' : Subgroup Γ'} (hH' : IsOpen (H' : Set Γ')) [H'.FiniteIndex]
     (e : Γ →* Γ') (he : Continuous e) (eH : H →* H') (heH : Continuous eH)
-    (hcomm : ∀ k : H, (eH k : Γ') = e k) (hmem : ∀ γ : Γ, e γ ∈ H' ↔ γ ∈ H)
+    (hcomm : ∀ k : H, (eH k : Γ') = e k) (hmem : ∀ γ : Γ, e γ ∈ H' → γ ∈ H)
     (x : completedGroupAlgebra R Γ) :
     restrict R hH' (map R e he x) = map R eH heH (restrict R hH x) := by
   classical
@@ -362,6 +362,6 @@ theorem restrict_map_eq_map_restrict
       obtain ⟨_, -, hu⟩ := Subgroup.isComplement_iff_existsUnique_inv_mul_mem.mp hS 1
       exact (hu s (by simpa using H.inv_mem hs_mem)).trans (hu ⟨1, h1S⟩ (by simp)).symm
     rw [map_mul, map_of, hmap, restrict_mul_map,
-      restrict_of_notMem R hH' ((hmem _).not.mpr hsH), zero_mul]
+      restrict_of_notMem R hH' (mt (hmem _) hsH), zero_mul]
 
 end TauCeti.completedGroupAlgebra

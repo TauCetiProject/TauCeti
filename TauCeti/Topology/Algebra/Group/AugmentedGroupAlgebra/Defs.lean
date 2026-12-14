@@ -42,8 +42,9 @@ additive lift `liftAddMonoidHom`. The associative `R`-algebra structure and `R`-
 
 ## References
 
+* J. Kohlhaase, *Smooth duality in natural characteristic*, Adv. Math. 317 (2017), 1–49.
 * J. Shotton, *The category of finitely presented smooth mod p representations of GL₂(F)*,
-  Documenta Mathematica 25 (2020), 143–157, §3.
+  Documenta Mathematica 25 (2020), 143–157, §3 (Proposition 3.2, due to Kohlhaase).
 * P. Colmez, G. Dospinescu and W. Nizioł, *Factorisation de la cohomologie étale p-adique de la
   tour de Drinfeld*, Forum Math. Pi 11 (2023), e16, §1.1.1, p. 10.
 -/
@@ -276,6 +277,22 @@ theorem coeff_tmul_of_notMem {g h : G} (hh : h⁻¹ * g ∉ U)
   classical
   simp [coeff_tmul, hh]
 
+/-- Shifting the group element in `tmul` on the left by `h` shifts the evaluation point by
+`h⁻¹`. -/
+theorem coeff_tmul_mul_left (h g k : G) (x : completedGroupAlgebra R U.toSubgroup) :
+    coeff (tmul R U (h * g) x) k = coeff (tmul R U g x) (h⁻¹ * k) := by
+  classical
+  simp only [coeff_tmul]
+  have hmem : k⁻¹ * (h * g) ∈ U ↔ (h⁻¹ * k)⁻¹ * g ∈ U := by
+    have : k⁻¹ * (h * g) = (h⁻¹ * k)⁻¹ * g := by group
+    rw [this]
+  split_ifs with h1 h2 h2
+  · congr 2
+    exact Subtype.ext (by group)
+  · exact (h2 (hmem.mp h1)).elim
+  · exact (h1 (hmem.mpr h2)).elim
+  · rfl
+
 @[simp]
 theorem tmul_zero (g : G) : tmul R U g (0 : completedGroupAlgebra R U.toSubgroup) = 0 := by
   classical
@@ -308,11 +325,11 @@ theorem tmul_mul_mem (g : G) (u : U.toSubgroup) (x : completedGroupAlgebra R U.t
 
 /-! ### Additive lift and finite coset decomposition -/
 
-/-- Additive universal property of `R⟨G, U⟩`: any `U`-balanced family of `R`-linear maps
-`φ g : R[[U]] →ₗ[R] M` lifts to an additive homomorphism `R⟨G, U⟩ →+ M` sending `tmul R U g x`
+/-- Additive universal property of `R⟨G, U⟩`: any `U`-balanced family of additive homomorphisms
+`φ g : R[[U]] →+ M` lifts to an additive homomorphism `R⟨G, U⟩ →+ M` sending `tmul R U g x`
 to `φ g x` (`liftAddMonoidHom_tmul`). -/
-noncomputable def liftAddMonoidHom {M : Type*} [AddCommMonoid M] [Module R M]
-    (φ : G → completedGroupAlgebra R U.toSubgroup →ₗ[R] M)
+noncomputable def liftAddMonoidHom {M : Type*} [AddCommMonoid M]
+    (φ : G → completedGroupAlgebra R U.toSubgroup →+ M)
     (hφ : ∀ (g : G) (u : U.toSubgroup) (x : completedGroupAlgebra R U.toSubgroup),
       φ (g * u) x = φ g (completedGroupAlgebra.of R U.toSubgroup u * x)) :
     augmentedGroupAlgebra R U →+ M :=
@@ -346,8 +363,8 @@ noncomputable def liftAddMonoidHom {M : Type*} [AddCommMonoid M] [Module R M]
 
 /-- Evaluating `liftAddMonoidHom` on an elementary tensor `tmul R U g x`. -/
 @[simp]
-theorem liftAddMonoidHom_tmul {M : Type*} [AddCommMonoid M] [Module R M]
-    (φ : G → completedGroupAlgebra R U.toSubgroup →ₗ[R] M)
+theorem liftAddMonoidHom_tmul {M : Type*} [AddCommMonoid M]
+    (φ : G → completedGroupAlgebra R U.toSubgroup →+ M)
     (hφ : ∀ (g : G) (u : U.toSubgroup) (x : completedGroupAlgebra R U.toSubgroup),
       φ (g * u) x = φ g (completedGroupAlgebra.of R U.toSubgroup u * x))
     (g : G) (x : completedGroupAlgebra R U.toSubgroup) :

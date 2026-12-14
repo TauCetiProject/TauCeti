@@ -169,6 +169,20 @@ theorem map_comp {E : Type*} [Group E] [TopologicalSpace E] (g : Δ →* E) (hg 
     congr 2
     exact (QuotientGroup.map_comp_map _ _ _ f g _ _ h).symm
 
+/-- Applying `map R f hf` and then `map R g hg` agrees with applying `map R (g.comp f)`. -/
+theorem map_map {E : Type*} [Group E] [TopologicalSpace E] (g : Δ →* E) (hg : Continuous g)
+    (x : completedGroupAlgebra R Γ) :
+    map R g hg (map R f hf x) = map R (g.comp f) (hg.comp hf) x := by
+  rw [← AlgHom.comp_apply, ← map_comp]
+
+omit f hf in
+/-- Two continuous homomorphisms that agree pointwise induce the same map on completed group
+algebras. -/
+theorem map_congr {f₁ f₂ : Γ →* Δ} {hf₁ : Continuous f₁} {hf₂ : Continuous f₂}
+    (h : ∀ γ, f₁ γ = f₂ γ) : map R f₁ hf₁ = map R f₂ hf₂ := by
+  obtain rfl : f₁ = f₂ := MonoidHom.ext h
+  rfl
+
 /-- **The completed group algebra of a central subgroup is central.** If `f` takes values in the
 centre of `Δ`, the image of `R[[Γ]]` lies in the centre of `R[[Δ]]`: at every level `V` the map
 `R[Γ ⧸ f⁻¹(V)] → R[Δ ⧸ V]` lands in the group algebra of a central subgroup of `Δ ⧸ V`. -/
