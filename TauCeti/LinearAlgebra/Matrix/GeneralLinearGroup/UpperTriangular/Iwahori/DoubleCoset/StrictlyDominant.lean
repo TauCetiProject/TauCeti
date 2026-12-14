@@ -20,9 +20,12 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.TwistedCo
 
 Let `K` be a field with a valuation subring `A`, and let `I₁ ⊆ GL_m(K)` be the image of the
 pro-`p` Iwahori subgroup `TauCeti.iwahoriOne m A` of `GL_m(A)`. Double cosets `I₁ · diag(t) · I₁`
-of dominant diagonal elements multiply like the diagonal elements themselves, and an element of a
-double coset `I₁ · diag(s) · I₁` with strictly increasing entry valuations is regular: its
-characteristic polynomial is separable.
+of dominant diagonal elements multiply like the diagonal elements themselves.
+
+Now let `K` carry `[Valued K Γ₀]`, take `A = Valued.v.valuationSubring`, and assume
+`[CompactSpace A]` and `[MulArchimedean Γ₀ˣ]`. Then an element of a double coset
+`I₁ · diag(s) · I₁` with strictly increasing entry valuations is regular: its characteristic
+polynomial is separable. The case of a general valuation subring is not treated here.
 
 ## Main results
 
@@ -30,9 +33,9 @@ characteristic polynomial is separable.
   `(I₁ · diag(t) · I₁) · (I₁ · diag(s) · I₁) ⊆ I₁ · diag(t * s) · I₁`.
 * `TauCeti.strictlyDominant`: the subsemigroup of `GL_m(K)` of the elements lying in some
   `I₁ · diag(s) · I₁` with `i ↦ A.valuation (s i)` strictly increasing.
-* `TauCeti.separable_charpoly_of_mem_strictlyDominant`: over a valued field with compact
-  valuation subring and rank-one value group, every strictly dominant element has separable
-  characteristic polynomial.
+* `TauCeti.separable_charpoly_of_mem_strictlyDominant`: for `[Valued K Γ₀]` with
+  `A = Valued.v.valuationSubring`, `[CompactSpace A]` and `[MulArchimedean Γ₀ˣ]`, every element of
+  `TauCeti.strictlyDominant m A` has separable characteristic polynomial.
 
 ## References
 
@@ -116,15 +119,15 @@ section Valued
 variable {K Γ₀ m : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
   [Fintype m] [LinearOrder m]
 
-/-- **Strictly dominant elements are regular.** Over a valued field with compact valuation subring
-and rank-one value group, every strictly dominant element `g` of `GL_m(K)` has separable
-characteristic polynomial: if `g ∈ I₁ · diag(s) · I₁` with `i ↦ v (s i)` strictly increasing, then
-`g` is `I₁`-conjugate to `diag(s * d)` with `v (d i) = 1`, whose entries have pairwise distinct
-valuations. -/
+/-- **Strictly dominant elements are regular.** Let `[Valued K Γ₀]` with `[MulArchimedean Γ₀ˣ]`,
+and let `A = Valued.v.valuationSubring` with `[CompactSpace A]`. Every element `g` of
+`TauCeti.strictlyDominant m A` has separable characteristic polynomial. -/
 theorem separable_charpoly_of_mem_strictlyDominant [MulArchimedean Γ₀ˣ]
     [CompactSpace (Valued.v (R := K)).valuationSubring] {g : GL m K}
     (hg : g ∈ strictlyDominant m (Valued.v (R := K)).valuationSubring) :
     (g : Matrix m m K).charpoly.Separable := by
+  -- `g` is `I₁`-conjugate to `diag(s * d)` with `v (d i) = 1`, whose entries have pairwise
+  -- distinct valuations.
   obtain ⟨s, hs, hg⟩ := mem_strictlyDominant_iff.mp hg
   have hequiv := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
   have hs' : StrictMono fun i : m ↦ Valued.v (s i : K) :=
