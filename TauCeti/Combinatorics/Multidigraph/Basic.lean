@@ -31,11 +31,11 @@ per dart. Finally we define vertex expansion and bipartite vertex expansion.
 * `MultiDiGraph.OutDegree`, `MultiDiGraph.InDegree`, `MultiDiGraph.isRegularOfDegree`,
   `MultiDiGraph.regular`.
 * `MultiDiGraph.neighbourhood`, `MultiDiGraph.neighbourhoodOfSet`,
-  `MultiDiGraph.neighbourhood_as_multiset`, `MultiDiGraph.neighbourhoodOfSet_as_multiset`,
+  `MultiDiGraph.neighbourhoodAsMultiset`, `MultiDiGraph.neighbourhoodOfSetAsMultiset`,
   `MultiDiGraph.cut`, `MultiDiGraph.eST`.
 * `MultiDiGraph.adjacencyMatrix`, `MultiDiGraph.randomWalkMatrix`.
 * `TauCeti.SimpleGraphtoMultiDiGraph`: a simple graph as a multidigraph, one edge per dart.
-* `TauCeti.vertexExpander`, `TauCeti.isBipartite_vleft`, `TauCeti.isBipartite_n_r_vleft`,
+* `TauCeti.vertexExpander`, `TauCeti.isBipartiteWithLeft`, `TauCeti.isBalancedLeftRegularBipartite`,
   `TauCeti.isBipartiteVertexExpander`.
 
 ## Main results
@@ -48,7 +48,7 @@ per dart. Finally we define vertex expansion and bipartite vertex expansion.
   `MultiDiGraph.randomWalkMatrix_mem_colStochastic`: for a regular multidigraph it is also column
   stochastic, and `MultiDiGraph.randomWalkMatrix_apply_of_isRegularOfDegree` gives its rows at
   the vertices as the adjacency rows divided by the degree.
-* `MultiDiGraph.card_neighbourhoodOfSet_as_multiset`: the multiset neighbourhood of a set has the
+* `MultiDiGraph.card_neighbourhoodOfSetAsMultiset`: the multiset neighbourhood of a set has the
   sum of the out-degrees as its size, and `MultiDiGraph.card_neighbourhoodOfSet_le` bounds the
   neighbourhood by it.
 * `SimpleGraphtoMultiDiGraph_adjacencyMatrix`, `SimpleGraphtoMultiDiGraph_outDegree`,
@@ -195,13 +195,13 @@ def eST (S : Finset V) (T : Finset V) : ℕ :=
 
 /-- The neighbourhood of a vertex as a multiset: the second endpoints of its outgoing edges,
 each with its multiplicity. -/
-def neighbourhood_as_multiset (v : V) : Multiset V :=
+def neighbourhoodAsMultiset (v : V) : Multiset V :=
   (G.incidentOutEdges v).val.map fun e ↦ (G.edgeMap e).snd
 
 /-- The neighbourhood of a set of vertices as a multiset: the sum of the multiset neighbourhoods
 of its vertices. -/
-def neighbourhoodOfSet_as_multiset (vs : Finset V) : Multiset V :=
-  vs.val.bind G.neighbourhood_as_multiset
+def neighbourhoodOfSetAsMultiset (vs : Finset V) : Multiset V :=
+  vs.val.bind G.neighbourhoodAsMultiset
 
 variable {G}
 
@@ -236,15 +236,15 @@ theorem neighbourhoodOfSet_mono {vs ws : Finset V} (h : vs ⊆ ws) :
 
 /-- The multiset neighbourhood of `v` has the out-degree of `v` as its size. -/
 @[simp]
-theorem card_neighbourhood_as_multiset (v : V) :
-    Multiset.card (G.neighbourhood_as_multiset v) = G.OutDegree v :=
+theorem card_neighbourhoodAsMultiset (v : V) :
+    Multiset.card (G.neighbourhoodAsMultiset v) = G.OutDegree v :=
   Multiset.card_map _ _
 
 /-- The distinct members of the multiset neighbourhood form the neighbourhood. -/
 @[simp]
-theorem toFinset_neighbourhood_as_multiset (v : V) :
-    (G.neighbourhood_as_multiset v).toFinset = G.neighbourhood v := by
-  simp [neighbourhood_as_multiset, neighbourhood, Finset.image]
+theorem toFinset_neighbourhoodAsMultiset (v : V) :
+    (G.neighbourhoodAsMultiset v).toFinset = G.neighbourhood v := by
+  simp [neighbourhoodAsMultiset, neighbourhood, Finset.image]
 
 /-- A vertex has at most as many distinct neighbours as outgoing edges. -/
 theorem card_neighbourhood_le_outDegree (v : V) : #(G.neighbourhood v) ≤ G.OutDegree v :=
@@ -252,18 +252,18 @@ theorem card_neighbourhood_le_outDegree (v : V) : #(G.neighbourhood v) ≤ G.Out
 
 /-- The multiset neighbourhood of a vertex set has the sum of the out-degrees as its size. -/
 @[simp]
-theorem card_neighbourhoodOfSet_as_multiset (vs : Finset V) :
-    Multiset.card (G.neighbourhoodOfSet_as_multiset vs) = ∑ v ∈ vs, G.OutDegree v := by
-  rw [neighbourhoodOfSet_as_multiset, Multiset.card_bind, Finset.sum_eq_multiset_sum]
-  simp only [Function.comp_def, card_neighbourhood_as_multiset]
+theorem card_neighbourhoodOfSetAsMultiset (vs : Finset V) :
+    Multiset.card (G.neighbourhoodOfSetAsMultiset vs) = ∑ v ∈ vs, G.OutDegree v := by
+  rw [neighbourhoodOfSetAsMultiset, Multiset.card_bind, Finset.sum_eq_multiset_sum]
+  simp only [Function.comp_def, card_neighbourhoodAsMultiset]
 
 /-- The distinct members of the multiset neighbourhood of a vertex set form its
 neighbourhood. -/
 @[simp]
-theorem toFinset_neighbourhoodOfSet_as_multiset (vs : Finset V) :
-    (G.neighbourhoodOfSet_as_multiset vs).toFinset = G.neighbourhoodOfSet vs := by
+theorem toFinset_neighbourhoodOfSetAsMultiset (vs : Finset V) :
+    (G.neighbourhoodOfSetAsMultiset vs).toFinset = G.neighbourhoodOfSet vs := by
   ext w
-  simp [neighbourhoodOfSet_as_multiset, ← toFinset_neighbourhood_as_multiset]
+  simp [neighbourhoodOfSetAsMultiset, ← toFinset_neighbourhoodAsMultiset]
 
 /-- A vertex set has at most as many distinct neighbours as outgoing edges. -/
 theorem card_neighbourhoodOfSet_le (vs : Finset V) :
@@ -507,7 +507,7 @@ def vertexExpander (K : ℝ) (A : ℝ) (G : MultiDiGraph V E) : Prop :=
 
 /-- A multidigraph is bipartite with left part `vleft` if `vleft` is a set of vertices and no
 edge joins two vertices both in `vleft` or both outside it. -/
-def isBipartite_vleft (G : MultiDiGraph V E) (vleft : Finset V) : Prop :=
+def isBipartiteWithLeft (G : MultiDiGraph V E) (vleft : Finset V) : Prop :=
   vleft ⊆ G.vertices
   ∧ (∀ u ∈ vleft, ∀ v ∈ vleft,
   ¬ (∃ e ∈ G.edges, (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v ))
@@ -516,17 +516,18 @@ def isBipartite_vleft (G : MultiDiGraph V E) (vleft : Finset V) : Prop :=
 
 /-- A multidigraph is in the class `Bip(n, r)` with left part `vleft`: it is bipartite with left
 part `vleft` of `n` vertices out of `2 n`, and every left vertex has out-degree `r`. -/
-def isBipartite_n_r_vleft (G : MultiDiGraph V E) (n : ℕ) (r : ℕ) (vleft : Finset V) : Prop :=
+def isBalancedLeftRegularBipartite (G : MultiDiGraph V E) (n : ℕ) (r : ℕ)
+    (vleft : Finset V) : Prop :=
   #vleft = n
   ∧ #G.vertices = 2 * n
-  ∧ isBipartite_vleft G vleft
+  ∧ isBipartiteWithLeft G vleft
   ∧ ∀ u ∈ vleft, G.OutDegree u = r
 
 /-- A multidigraph is a `(K, A)` bipartite vertex expander with left part `vleft` if it lies in
 some `Bip(n, r)` with that left part and every set `s` of at most `K` left vertices has at least
 `A * #s` neighbours. -/
 def isBipartiteVertexExpander (G : MultiDiGraph V E) (K : ℝ) (A : ℝ) (vleft : Finset V) : Prop :=
-  ∃ n : ℕ, ∃ r : ℕ, (isBipartite_n_r_vleft G n r vleft) ∧
+  ∃ n : ℕ, ∃ r : ℕ, (isBalancedLeftRegularBipartite G n r vleft) ∧
       ∀ s ⊆ vleft, (A * #s ≤ #(MultiDiGraph.neighbourhoodOfSet G s)) ∨ K < #s
 
 variable {G : MultiDiGraph V E}
@@ -544,22 +545,23 @@ theorem vertexExpander.mono {K K' A A' : ℝ} (h : vertexExpander K A G) (hK : K
   (h s hs).imp (le_trans (mul_le_mul_of_nonneg_right hA (Nat.cast_nonneg _))) hK.trans_lt
 
 omit [DecidableEq V] in
-/-- Unfolding `isBipartite_vleft`. -/
-theorem isBipartite_vleft_iff {vleft : Finset V} :
-    isBipartite_vleft G vleft ↔ vleft ⊆ G.vertices ∧
+/-- Unfolding `isBipartiteWithLeft`. -/
+theorem isBipartiteWithLeft_iff {vleft : Finset V} :
+    isBipartiteWithLeft G vleft ↔ vleft ⊆ G.vertices ∧
       (∀ u ∈ vleft, ∀ v ∈ vleft, ¬ ∃ e ∈ G.edges, (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v) ∧
       ∀ u ∉ vleft, ∀ v ∉ vleft, ¬ ∃ e ∈ G.edges, (G.edgeMap e).fst = u ∧ (G.edgeMap e).snd = v :=
   Iff.rfl
 
-/-- Unfolding `isBipartite_n_r_vleft`. -/
-theorem isBipartite_n_r_vleft_iff {n r : ℕ} {vleft : Finset V} :
-    isBipartite_n_r_vleft G n r vleft ↔ #vleft = n ∧ #G.vertices = 2 * n ∧
-      isBipartite_vleft G vleft ∧ ∀ u ∈ vleft, G.OutDegree u = r :=
+/-- Unfolding `isBalancedLeftRegularBipartite`. -/
+theorem isBalancedLeftRegularBipartite_iff {n r : ℕ} {vleft : Finset V} :
+    isBalancedLeftRegularBipartite G n r vleft ↔ #vleft = n ∧ #G.vertices = 2 * n ∧
+      isBipartiteWithLeft G vleft ∧ ∀ u ∈ vleft, G.OutDegree u = r :=
   Iff.rfl
 
 /-- Unfolding `isBipartiteVertexExpander`. -/
 theorem isBipartiteVertexExpander_iff {K A : ℝ} {vleft : Finset V} :
-    isBipartiteVertexExpander G K A vleft ↔ ∃ n r : ℕ, isBipartite_n_r_vleft G n r vleft ∧
+    isBipartiteVertexExpander G K A vleft ↔
+      ∃ n r : ℕ, isBalancedLeftRegularBipartite G n r vleft ∧
       ∀ s ⊆ vleft, A * #s ≤ #(G.neighbourhoodOfSet s) ∨ K < #s :=
   Iff.rfl
 
