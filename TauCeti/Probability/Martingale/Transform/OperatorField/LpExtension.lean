@@ -46,7 +46,7 @@ The truncation of the transform of `u` to a window `[a, b]` is the transform of 
 `TauCeti.martingaleTransform_add_sub_min`), whose terminal value `c + (f b - f a)` tends to `u` in
 `Lᵖ` (`MeasureTheory.MemLp.exists_martingaleOnCover_tendsto_eLpNorm_add_sub_sub`). Uniqueness
 follows from the density of the terminal values of finite tests
-(`MeasureTheory.MemLp.exists_martingaleOnCover_eLpNorm_sub_lt`). The difference
+(`TauCeti.dense_setOf_ae_eq_martingaleOnCover`). The difference
 of two such tests is a finite test on a window containing both, so the bound on finite tests
 makes the truncations a Cauchy net in `Lᵖ`. Their limit does not depend on the choice of `f` and
 `c`, which are unique almost everywhere, and it is additive and homogeneous in `u` because the
@@ -363,22 +363,6 @@ private theorem finiteTest_truncation_ae_eq {a b : ℤ} {g : ℤ → Ω → E}
         (martingaleTransform_ae_eq_of_constant_after (n := t.2) ht.2
           fun j hj ↦ hgb j (mem_Icc.1 hj).1))
 
-/-- The terminal values of finite tests are dense in `Lᵖ` for a generating filtration. -/
-private theorem dense_finiteTest [SigmaFiniteFiltration μ ℱ] [Fact (1 ≤ p)]
-    (hgen : ⨆ j, ℱ j = m) (hp : 1 < p) (hp_top : p ≠ ∞) :
-    Dense {w : Lp E p μ | ∃ a b : ℤ, a ≤ b ∧ ∃ g : ℤ → Ω → E, MartingaleOnCover g ℱ μ ∧
-      (∀ j ≤ a, g j = g a) ∧ (∀ j, b ≤ j → g j = g b) ∧ w =ᵐ[μ] g b} := by
-  refine Metric.dense_iff.2 fun u r hr ↦ ?_
-  have hum : AEStronglyMeasurable[⨆ j, ℱ j] u μ := by
-    rw [hgen]
-    exact Lp.aestronglyMeasurable u
-  obtain ⟨a, b, hab, g, hg, hga, hgb, hgp, hlt⟩ :=
-    (Lp.memLp u).exists_martingaleOnCover_eLpNorm_sub_lt hp hp_top hum (ENNReal.ofReal_pos.2 hr)
-  refine ⟨hgp.toLp _, ?_, a, b, hab, g, hg, hga, hgb, hgp.coeFn_toLp⟩
-  rw [Metric.mem_ball, dist_comm, Lp.dist_def,
-    eLpNorm_congr_ae (EventuallyEq.rfl.sub hgp.coeFn_toLp)]
-  exact ENNReal.toReal_lt_of_lt_ofReal hlt
-
 /-- **Extension of a martingale transform to `Lᵖ`.** Let the measure be σ-finite on every level
 of a filtration `ℱ` indexed by `ℤ` that generates the σ-algebra of `Ω`, let `1 < p < ∞`, and let
 `z`, `v` be coefficient fields whose martingale transform satisfies `‖T g‖_p ≤ K ‖g b‖_p` on every
@@ -440,8 +424,8 @@ theorem exists_Lp_extension_martingaleTransform [SigmaFiniteFiltration μ ℱ] [
   refine ⟨T, hagree, fun S hS ↦ ?_, LinearMap.mkContinuous_norm_le _ K.coe_nonneg _,
     fun u f hf c hc ↦ ?_⟩
   · -- Uniqueness: finite tests are dense in `Lᵖ`.
-    refine DFunLike.coe_injective (S.continuous.ext_on (dense_finiteTest hgen hp hp_top)
-      T.continuous ?_)
+    refine DFunLike.coe_injective (S.continuous.ext_on
+      (dense_setOf_ae_eq_martingaleOnCover hgen hp hp_top) T.continuous ?_)
     rintro w ⟨a, b, hab, g, hg, hga, hgb, hw⟩
     exact Lp.ext ((hS hab hg hga hgb w hw).trans (hagree hab hg (fun j hj ↦ .of_eq (hga j hj))
       (fun j hj ↦ .of_eq (hgb j hj)) w hw).symm)
