@@ -49,6 +49,8 @@ is their common value on the cut plane, and `0` off it; `Complex.gaussHypergeome
 
 ## References
 
+* N. N. Lebedev, *Special Functions and Their Applications*, (9.1.7)–(9.1.8), pp. 240–241,
+  and §9.4, pp. 245–246.
 * NIST *Digital Library of Mathematical Functions*, §15.2 and 15.6.1,
   <https://dlmf.nist.gov/15.2>, <https://dlmf.nist.gov/15.6.E1>.
 
@@ -70,6 +72,14 @@ def IsEulerContinuation (G : ℂ → ℂ → ℂ → ℂ → ℂ) : Prop :=
   (∀ a c z, 1 - z ∈ slitPlane → Differentiable ℂ fun b => G a b c z) ∧
   (∀ a b z, 1 - z ∈ slitPlane → Differentiable ℂ fun c => G a b c z) ∧
   (∀ a b c z, 1 - z ∈ slitPlane → 0 < b.re → b.re < c.re → G a b c z = eulerIntegral a b c z)
+
+/-- The two differentiability conditions and integral identity characterizing a continuation. -/
+theorem isEulerContinuation_iff (G : ℂ → ℂ → ℂ → ℂ → ℂ) :
+    IsEulerContinuation G ↔
+      (∀ a c z, 1 - z ∈ slitPlane → Differentiable ℂ fun b => G a b c z) ∧
+      (∀ a b z, 1 - z ∈ slitPlane → Differentiable ℂ fun c => G a b c z) ∧
+      (∀ a b c z, 1 - z ∈ slitPlane → 0 < b.re → b.re < c.re →
+        G a b c z = eulerIntegral a b c z) := (Iff.rfl)
 
 open scoped Classical in
 /-- The principal branch of Olver's regularized hypergeometric function `𝐅(a, b; c; z)`
@@ -104,15 +114,17 @@ theorem IsEulerContinuation.eq {G₁ G₂ : ℂ → ℂ → ℂ → ℂ → ℂ}
       (fun b _ => (h₂.1 a c z hz).analyticAt b) (z₀ := c / 2) ?_
     have hU : IsOpen {b : ℂ | 0 < b.re ∧ b.re < c.re} :=
       (isOpen_lt continuous_const continuous_re).inter (isOpen_lt continuous_re continuous_const)
-    filter_upwards [hU.mem_nhds (show 0 < (c / 2).re ∧ (c / 2).re < c.re by
-      simp only [div_ofNat_re]; constructor <;> linarith)] with b hb'
+    have hmid : 0 < (c / 2).re ∧ (c / 2).re < c.re := by
+      simp only [div_ofNat_re]
+      constructor <;> linarith
+    filter_upwards [hU.mem_nhds hmid] with b hb'
     rw [h₁.2.2 a b c z hz hb'.1 hb'.2, h₂.2.2 a b c z hz hb'.1 hb'.2]
   -- for every `b`, both sides are entire in `c` and agree where `re c > max 0 (re b)`
   have hc : (fun c => G₁ a b c z) = fun c => G₂ a b c z := by
     refine AnalyticOnNhd.eq_of_eventuallyEq (fun c _ => (h₁.2.1 a b z hz).analyticAt c)
       (fun c _ => (h₂.2.1 a b z hz).analyticAt c) (z₀ := (max 0 b.re + 1 : ℝ)) ?_
-    filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds
-      (show max 0 b.re < ((max 0 b.re + 1 : ℝ) : ℂ).re by simp)] with c hc'
+    have hbase : max 0 b.re < ((max 0 b.re + 1 : ℝ) : ℂ).re := by simp
+    filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds hbase] with c hc'
     exact congrFun (hb c (lt_of_le_of_lt (le_max_left _ _) hc')) b
   exact congrFun hc c
 
@@ -168,7 +180,7 @@ theorem IsEulerContinuation.regularizedGaussHypergeometric_eq {G : ℂ → ℂ �
   exact h.choose_spec.eq hG hz
 
 /-- Off the cut plane, `𝐅` has the junk value `0`. -/
-theorem regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane {a b c z : ℂ}
+@[simp] theorem regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane {a b c z : ℂ}
     (hz : 1 - z ∉ slitPlane) : regularizedGaussHypergeometric a b c z = 0 := by
   simp [regularizedGaussHypergeometric, hz]
 
@@ -286,9 +298,8 @@ theorem regularizedGaussHypergeometric_comm (a b c z : ℂ) :
       (analyticOnNhd_regularizedGaussHypergeometric a b c)
       (analyticOnNhd_regularizedGaussHypergeometric b a c) (fun w hw => ?_) hz
     rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun a b c (mem_ball_zero_iff.mp hw),
-      regularizedGaussHypergeometric_eq_regularizedGaussHGFun b a c (mem_ball_zero_iff.mp hw),
-      regularizedGaussHGFun, regularizedGaussHGFun, regularizedGaussHGFunSeries,
-      regularizedGaussHGFunSeries, Multiset.pair_comm]
+      regularizedGaussHypergeometric_eq_regularizedGaussHGFun b a c (mem_ball_zero_iff.mp hw)]
+    exact congrFun (regularizedGaussHGFun_symm a b c) w
   · rw [regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz,
       regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz]
 
@@ -297,7 +308,7 @@ theorem regularizedGaussHypergeometric_conj (a b c z : ℂ) :
     regularizedGaussHypergeometric (conj a) (conj b) (conj c) (conj z) =
       conj (regularizedGaussHypergeometric a b c z) := by
   have hiff (w : ℂ) : 1 - conj w ∈ slitPlane ↔ 1 - w ∈ slitPlane := by
-    rw [show 1 - conj w = conj (1 - w) by simp, conj_mem_slitPlane]
+    simpa using conj_mem_slitPlane (z := 1 - w)
   by_cases hz : 1 - z ∈ slitPlane
   · -- `z ↦ conj 𝐅(conj a, conj b; conj c; conj z)` is holomorphic on the cut plane and is
     -- `𝐅(a, b; c; z)` on the unit disk, where both are series
@@ -306,12 +317,6 @@ theorem regularizedGaussHypergeometric_conj (a b c z : ℂ) :
         {w | 1 - w ∈ slitPlane} := fun w hw =>
       TauCeti.analyticAt_conj_conj_iff.mpr
         (analyticOnNhd_regularizedGaussHypergeometric _ _ _ (conj w) ((hiff w).mpr hw))
-    have hs (w : ℂ) : regularizedGaussHGFun (conj a) (conj b) (conj c) (conj w) =
-        conj (regularizedGaussHGFun a b c w) := by
-      have h := regularizedHGFun_map_conj {a, b} {c} w
-      rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun,
-        regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun, ← h]
-      simp
     have h := eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
       (analyticOnNhd_regularizedGaussHypergeometric a b c) hg (fun w hw => ?_) hz
     · simp only [Function.comp_apply] at h
@@ -319,7 +324,10 @@ theorem regularizedGaussHypergeometric_conj (a b c z : ℂ) :
     · have hw' : ‖conj w‖ < 1 := by rwa [norm_conj, ← mem_ball_zero_iff]
       simp only [Function.comp_apply]
       rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ (mem_ball_zero_iff.mp hw),
-        regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw', hs, conj_conj]
+        regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw']
+      -- Specialize the multiset conjugation identity to the Gauss parameters.
+      simpa [regularizedGaussHGFun, regularizedGaussHGFunSeries, regularizedHGFun] using
+        (congrArg conj (regularizedHGFun_map_conj {a, b} {c} w)).symm
   · rw [regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz,
       regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane (mt (hiff z).mp hz), map_zero]
 
