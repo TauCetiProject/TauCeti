@@ -28,8 +28,10 @@ adapted from the open Tau Ceti pull request #48599 by sqrt-of-2.
 
 ## Main results
 
-* `TauCeti.besselNormalizedFrame`: the frame for given coefficients, with cross Gram the identity,
-  and its decomposition `besselNormalizedFrame_eq`.
+* `TauCeti.besselNormalizedFrame`: the frame for given coefficients, with cross Gram the identity
+  (`besselNormalizedFrame_cross`), self-Gram `-(ā_i a_j)` when `|t|² = 1 - |a_r|²`
+  (`besselNormalizedFrame_gram`), joint continuity in the coefficients
+  (`continuous_besselNormalizedFrame`) and its decomposition `besselNormalizedFrame_eq`.
 * `TauCeti.besselGramFrame` (`besselGramFrame_def`), with cross Gram `Z`
   (`besselGramFrame_crossGram`), the self-Gram of the standard frame (`besselGramFrame_selfGram`)
   and continuity (`continuousOn_besselGramFrame`).
@@ -63,7 +65,9 @@ noncomputable def besselNormalizedFrame (k : κ) (a : Fin (r + 1) → ℂ) (t : 
 
 local notation "J" => splitGram r (middleGram (κ := κ) (1 : ℂ))
 
-private theorem besselNormalizedFrame_cross [Fintype κ] (k : κ) (a : Fin (r + 1) → ℂ)
+/-- The normalized frame has cross Gram the identity with the standard Bessel frame, for all
+coefficients `a` and `t`. -/
+theorem besselNormalizedFrame_cross [Fintype κ] (k : κ) (a : Fin (r + 1) → ℂ)
     (t : ℂ) :
     (J * besselNormalizedFrame k a t).submatrix besselFrame id = 1 := by
   ext i j
@@ -71,7 +75,8 @@ private theorem besselNormalizedFrame_cross [Fintype κ] (k : κ) (a : Fin (r + 
     simp [Matrix.mul_apply, Fintype.sum_sum_type, besselNormalizedFrame, Matrix.one_apply,
       Pi.single_apply, Fin.castSucc_ne_last, Fin.castSucc_inj, eq_comm]
 
-private theorem besselNormalizedFrame_gram [Fintype κ] (k : κ) (a : Fin (r + 1) → ℂ) (t : ℂ)
+/-- If `|t|² = 1 - |a_r|²`, the self-Gram of the normalized frame is the matrix `-(ā_i a_j)`. -/
+theorem besselNormalizedFrame_gram [Fintype κ] (k : κ) (a : Fin (r + 1) → ℂ) (t : ℂ)
     (ht : star t * t = 1 - star (a (last r)) * a (last r)) :
     (besselNormalizedFrame k a t)ᴴ * J * besselNormalizedFrame k a t = -vecMulVec (star a) a := by
   have ht' : starRingEnd ℂ t * t = 1 - star (a (last r)) * a (last r) := by
@@ -92,7 +97,8 @@ private theorem besselNormalizedFrame_gram [Fintype κ] (k : κ) (a : Fin (r + 1
       splitGram_eStar_middle, splitGram_eStar_eStar, Matrix.neg_apply, vecMulVec_apply,
       Pi.star_apply, castSucc_inj, neg_inj, star_div₀, star_ofNat] <;> ring
 
-private theorem continuous_besselNormalizedFrame (k : κ) :
+/-- The normalized frame depends continuously on the coefficients `(a, t)`. -/
+theorem continuous_besselNormalizedFrame (k : κ) :
     Continuous (fun p : (Fin (r + 1) → ℂ) × ℂ ↦ besselNormalizedFrame k p.1 p.2) := by
   refine continuous_matrix fun i j ↦ ?_
   induction j using Fin.lastCases <;> rcases i with i | ((i | i) | i) <;>
@@ -173,9 +179,12 @@ local notation "S" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselInd
   (snoc (α := fun _ ↦ BesselIndex r κ) (fun j ↦ Sum.inr (Sum.inr j)) (BesselIndex.z r κ))
 
 /-- **Decomposition of the normalized frame**: `TauCeti.besselNormalizedFrame k a t` is `t` at
-`(x_k, r)`, plus the column selection `S` sending the basis vector of index `j < r` to `e*_j`
-and the last one to `-z`, plus the rank-one part `-ā_j a_l w_l` in the rows `e_j` through the
-standard frame `E`, with `w_l = 1/2` for `l < r` and `w_r = 1`. -/
+`(x_k, r)`, plus the column selection `S`, which sends the basis vector of index `j < r` to `e*_j`
+and the last one to `z`, times `diagonal (snoc 1 (-1))`, which negates the last column. It then
+subtracts the rank-one part `ā_j a_l w_l` in the rows `e_j`, with `w_l = 1/2` for `l < r` and
+`w_r = 1`: the standard frame `E` (sending `j < r` to `e_j` and the last index to `z`) times
+`diagonal (snoc 1 0)`, which drops the `z` column, times `vecMulVec (star a) a`, times
+`diagonal (snoc (1/2) 1)`. -/
 theorem besselNormalizedFrame_eq (k : κ) (a : Fin (r + 1) → ℂ) (t : ℂ) :
     besselNormalizedFrame k a t =
       single (Sum.inr (Sum.inl (Sum.inl k)) : BesselIndex r κ) (last r) t +

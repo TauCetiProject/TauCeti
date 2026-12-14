@@ -16,18 +16,17 @@ Let `J = TauCeti.splitGram r (TauCeti.middleGram 1)` be the split form on the ba
 `e₀, …, e_{r-1}, x_i (i ∈ κ), z, e*₀, …, e*_{r-1}`. The normalized frame
 `N = TauCeti.besselNormalizedFrame k a t` is the sum of `t` at `(x_k, r)`, the matrix sending the
 basis vector of index `j < r` to `e*_j` and the last one to `-z`, and the rank-one part
-`-ā_j a_l w_l` in the rows `e_j`, with `w_l = 1/2` for `l < r` and `w_r = 1`. Each piece has
-operator norm at most `1` or `‖a‖₂²`, so `‖N‖ ≤ 2 + ‖a‖₂²` when `|t| ≤ 1`. The Bessel Gram frame
+`-ā_j a_l w_l` in the rows `e_j`, with `w_l = 1/2` for `l < r` and `w_r = 1`. These pieces have
+operator norms at most `|t|`, `1` and `‖a‖₂²`, so `‖N‖ ≤ 1 + |t| + ‖a‖₂²`. The Bessel Gram frame
 `TauCeti.besselGramFrame k Z` is `N Z` for `a` the last row of `Z⁻¹` and
-`t = (1 - |a_r|²) ^ (1/2)`, so `‖besselGramFrame k Z‖ ≤ (2 + ‖Z⁻¹‖²) ‖Z‖`.
+`t = (1 - |a_r|²) ^ (1/2)`, so `|t| ≤ 1` and `‖besselGramFrame k Z‖ ≤ (2 + ‖Z⁻¹‖²) ‖Z‖`.
 
 Norms of matrices are `ℓ²` operator norms: the results are stated in the scope
 `Matrix.Norms.L2Operator`, which users must open.
 
 ## Main results
 
-* `TauCeti.norm_besselNormalizedFrame_le`: `‖besselNormalizedFrame k a t‖ ≤ 2 + ‖a‖₂²` if
-  `‖t‖ ≤ 1`.
+* `TauCeti.norm_besselNormalizedFrame_le`: `‖besselNormalizedFrame k a t‖ ≤ 1 + ‖t‖ + ‖a‖₂²`.
 * `TauCeti.norm_besselGramFrame_le`: `‖besselGramFrame k Z‖ ≤ (2 + ‖Z⁻¹‖²) ‖Z‖`, for every `Z`.
 
 ## References
@@ -47,10 +46,10 @@ namespace TauCeti
 
 variable {r : ℕ} {κ : Type*} [DecidableEq κ]
 
-/-- **The normalized Bessel frame is bounded**: if `‖t‖ ≤ 1`, then
-`‖besselNormalizedFrame k a t‖ ≤ 2 + ‖a‖₂²` in the `ℓ²` operator norm, for every `a`. -/
-theorem norm_besselNormalizedFrame_le [Fintype κ] (k : κ) (a : Fin (r + 1) → ℂ) {t : ℂ}
-    (ht : ‖t‖ ≤ 1) : ‖besselNormalizedFrame k a t‖ ≤ 2 + ‖WithLp.toLp 2 a‖ ^ 2 := by
+/-- **The normalized Bessel frame is bounded**:
+`‖besselNormalizedFrame k a t‖ ≤ 1 + ‖t‖ + ‖a‖₂²` in the `ℓ²` operator norm, for all `a`, `t`. -/
+theorem norm_besselNormalizedFrame_le [Fintype κ] (k : κ) (a : Fin (r + 1) → ℂ) (t : ℂ) :
+    ‖besselNormalizedFrame k a t‖ ≤ 1 + ‖t‖ + ‖WithLp.toLp 2 a‖ ^ 2 := by
   have hsel {f : Fin (r + 1) → BesselIndex r κ} (hf : Function.Injective f) :
       ‖(1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix (Equiv.refl _) f‖ ≤ 1 :=
     (l2_opNorm_submatrix_le _ (Equiv.refl _).injective hf).trans l2_opNorm_one_le
@@ -67,7 +66,7 @@ theorem norm_besselNormalizedFrame_le [Fintype κ] (k : κ) (a : Fin (r + 1) →
   have hstar : ‖WithLp.toLp 2 (star a)‖ = ‖WithLp.toLp 2 a‖ := by
     simp [EuclideanSpace.norm_eq]
   rw [besselNormalizedFrame_eq]
-  grw [norm_sub_le, norm_add_le, l2_opNorm_single, ht, l2_opNorm_mul, hsel hg, h₁, l2_opNorm_mul,
+  grw [norm_sub_le, norm_add_le, l2_opNorm_single, l2_opNorm_mul, hsel hg, h₁, l2_opNorm_mul,
     l2_opNorm_mul, l2_opNorm_mul, h₃, hsel besselFrame_injective, h₂, l2_opNorm_vecMulVec, hstar]
   linarith
 
@@ -78,14 +77,9 @@ theorem norm_besselGramFrame_le [Fintype κ] (k : κ) (Z : Matrix (Fin (r + 1)) 
   have ht : ‖((Real.sqrt (1 - ‖Z⁻¹ (last r) (last r)‖ ^ 2) : ℝ) : ℂ)‖ ≤ 1 := by
     rw [Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
     exact Real.sqrt_le_one.2 (by linarith [sq_nonneg ‖Z⁻¹ (last r) (last r)‖])
-  have hrow : ‖WithLp.toLp 2 (Z⁻¹ (last r))‖ ≤ ‖Z⁻¹‖ := by
-    have hrep : replicateRow Unit (Z⁻¹ (last r)) = Z⁻¹.submatrix (fun _ ↦ last r) id := by
-      ext; rfl
-    rw [← l2_opNorm_replicateRow (ι := Unit), hrep]
-    exact l2_opNorm_submatrix_le Z⁻¹ (Function.injective_of_subsingleton _)
-      Function.injective_id
   rw [besselGramFrame_def]
-  grw [l2_opNorm_mul, norm_besselNormalizedFrame_le k _ ht,
-    pow_le_pow_left₀ (norm_nonneg _) hrow 2]
+  grw [l2_opNorm_mul, norm_besselNormalizedFrame_le, ht,
+    pow_le_pow_left₀ (norm_nonneg _) (norm_toLp_row_le_l2_opNorm Z⁻¹ (last r)) 2]
+  norm_num
 
 end TauCeti
