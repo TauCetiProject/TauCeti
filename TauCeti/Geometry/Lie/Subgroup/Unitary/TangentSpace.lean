@@ -11,8 +11,8 @@ public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Calculus.TangentCone.Seq
+import Mathlib.Analysis.Calculus.TangentCone.Deriv
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
@@ -225,7 +225,7 @@ theorem mem_posTangentConeAt_of_mem_matrixTangentSpace {g : G} {V : Matrix n n �
   have h : (g : Matrix n n 𝕜) * X ∈ posTangentConeAt
       (((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G)
       ((g : Matrix n n 𝕜) * NormedSpace.exp ((0 : ℝ) • X)) :=
-    hγ.hasDerivWithinAt.mem_posTangentConeAt hmem.frequently
+    hγ.hasDerivWithinAt.mem_posTangentConeAt rfl hmem
   simpa using h
 
 /-- **The tangent space of a closed subgroup of `U(n)`.** The tangent cone of `G` at `g ∈ G`, as a
