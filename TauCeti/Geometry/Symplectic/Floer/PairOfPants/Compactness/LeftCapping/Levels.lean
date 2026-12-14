@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Leve
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.Breaking
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # The chains of levels breaking off along the ends of the left capping family
@@ -35,8 +34,8 @@ both ends at once.
   and this chart maps into `S₁` (`TauCeti.Floer.equivRealProdCLM_symm_endChart_ne_endCenter`). The
   end at `1` is the end of sign `+1`, so `φ_1` is its positive end chart, read through the identity
   `w ↦ 0 + 1 w`. So the chain of levels along ends read through affine maps
-  (`exists_pos_forall_exists_strictMono_levels_realChart_add_mul_positiveEndChart`) applies to the
-  solutions on `S₁`
+  (`exists_pos_forall_exists_strictMono_forall_levels_realChart_add_mul_positiveEndChart`) applies
+  to the solutions on `S₁`
   (`exists_pos_forall_exists_strictMono_forall_levels_endChart_one_cappedExchange`).
 * **The output end recentred at `cₖ`.** Read the output end through its end chart moved by `cₖ`,
   `(s, t) ↦ φ_∞(-s, t) + (cₖ, 0)`, in which `s → ∞` along the end. Beyond the height `2`, every
@@ -209,8 +208,8 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_endChart_one_cappedExc
   -- The chain of levels along the input end at `1`, of sign `+1`, read through `w ↦ 0 + 1 w`; its
   -- positive end chart and Hamiltonian are `φ_1` and `H_1`.
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, h⟩ :=
-    hω.exists_pos_forall_exists_strictMono_levels_realChart_add_mul_positiveEndChart (q := one)
-      hH hHs hJq hJqt hJqp he he_inj hde
+    hω.exists_pos_forall_exists_strictMono_forall_levels_realChart_add_mul_positiveEndChart
+      (q := one) hH hHs hJq hJqt hJqp he he_inj hde
       (by simpa only [positiveEndHamiltonian_of_endSign_eq_one H endSign_one] using hnd)
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T₀ L c u J E₀ hL hc₀ hc₁ hJe hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
   -- Beyond `max T₀ 2` the data are `H_1(t) dt` on the input end, whatever `Lₖ` and `cₖ`, the
@@ -234,15 +233,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_endChart_one_cappedExc
   simp only [Function.comp_def, realChart_zero_add_one_mul,
     positiveEndChart_of_endSign_eq_one endSign_one,
     positiveEndHamiltonian_of_endSign_eq_one H endSign_one] at h'
-  obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev, hbase⟩ := h'
-  -- The chain persists along every further subsequence `ψ`, at the heights `σ i (ψ n)`.
-  refine ⟨φ, hφ, fun ψ hψ ↦ ⟨m, fun i n ↦ σ i (ψ n),
-    fun i j hij ↦ (hσ i j hij).comp hψ.tendsto_atTop, fun i ↦ (htop i).comp hψ.tendsto_atTop,
-    fun i n ↦ hb i (ψ n), fun i n ↦ hheavy i (ψ n), hlight.imp fun D hD n s ↦ hD (ψ n) s,
-    γ, Z, v, hγm, hγ, fun i ↦ ?_, fun χ hχ g hg x hx hgx ↦ hbase (hψ.comp hχ) hg hx hgx⟩⟩
-  obtain ⟨hZ, hcard, hv, hper, hconv, hfloer, hint, hle, hbot, hbot', htop, htop'⟩ := hlev i
-  exact ⟨hZ, hcard, hv, hper, hconv.comp_tendsto hψ.tendsto_atTop, hfloer, hint, hle, hbot, hbot',
-    htop, htop'⟩
+  exact h'
 
 end Input
 
@@ -364,7 +355,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_endChart_inf_cappedExc
   -- The chain of levels along the output end read through the translations `w ↦ cₖ + 1 w`, in its
   -- positive end chart `ζ ↦ φ_∞(-ζ)`, whose end data are `-H_∞(-t)` and `J_∞(-t)`.
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, h⟩ :=
-    hω.exists_pos_forall_exists_strictMono_levels_realChart_add_mul_positiveEndChart
+    hω.exists_pos_forall_exists_strictMono_forall_levels_realChart_add_mul_positiveEndChart
       (q := inf) (Jq := fun t ↦ Jq (-t)) hH hHs
       (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
         fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
@@ -385,15 +376,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_endChart_inf_cappedExc
     (by simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hux₁)
   simp only [Function.comp_def, realChart_ofReal_add_one_mul_positiveEndChart_inf,
     positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] at h'
-  obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev, hbase⟩ := h'
-  -- The chain persists along every further subsequence `ψ`, at the heights `σ i (ψ n)`.
-  refine ⟨φ, hφ, fun ψ hψ ↦ ⟨m, fun i n ↦ σ i (ψ n),
-    fun i j hij ↦ (hσ i j hij).comp hψ.tendsto_atTop, fun i ↦ (htop i).comp hψ.tendsto_atTop,
-    fun i n ↦ hb i (ψ n), fun i n ↦ hheavy i (ψ n), hlight.imp fun D hD n s ↦ hD (ψ n) s,
-    γ, Z, v, hγm, hγ, fun i ↦ ?_, fun χ hχ g hg x hx hgx ↦ hbase (hψ.comp hχ) hg hx hgx⟩⟩
-  obtain ⟨hZ, hcard, hv, hper, hconv, hfloer, hint, hle, hbot, hbot', htop, htop'⟩ := hlev i
-  exact ⟨hZ, hcard, hv, hper, hconv.comp_tendsto hψ.tendsto_atTop, hfloer, hint, hle, hbot, hbot',
-    htop, htop'⟩
+  exact h'
 
 end Output
 
