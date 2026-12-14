@@ -40,8 +40,8 @@ The local derived categories `D(𝒪_U)` are Mathlib's standard model
   be tested on open immersions into `X` (`isPseudoCoherentComplex_iff_exists_isOpenImmersion`).
 * `IsPseudoCoherentComplex.shift`: pseudo-coherence is preserved by shifts.
 * `isPseudoCoherentComplex_singleFunctor_obj`: a pseudo-coherent module sheaf `F` placed in any
-  degree `n` is a pseudo-coherent complex: its local finite free resolutions represent `F[n]`.
-  For instance `𝒪_X^m[n]` is pseudo-coherent.
+  degree `n` is a pseudo-coherent complex: its local finite free resolutions represent `F[-n]`.
+  For instance `𝒪_X^m[-n]` is pseudo-coherent.
 * `TauCeti.AlgebraicGeometry.Coherent.DQCoh.of_isPseudoCoherentComplex`: a pseudo-coherent
   complex lies in `D_QCoh(𝒪_X)`, that is, all its cohomology sheaves are quasi-coherent.
 
@@ -200,7 +200,8 @@ theorem isPseudoCoherentComplex_iff_of_isOpenCover {ι : Type*} {U : ι → X.Op
 
 /-- A pseudo-coherent module sheaf placed in degree `0` is a pseudo-coherent complex: on an open
 where `F` has a finite free resolution `P ⟶ F`, the resolution, reindexed in nonpositive degrees,
-represents `F[0]`. -/
+represents `F[0]`. The construction follows Mathlib's `ProjectiveResolution.cochainComplex` and
+`ProjectiveResolution.π'`. -/
 private theorem isPseudoCoherentComplex_singleFunctor_obj_zero {F : X.Modules}
     (hF : F.IsPseudoCoherent) : IsPseudoCoherentComplex ((singleFunctor X.Modules 0).obj F) := by
   intro x
@@ -223,7 +224,7 @@ private theorem isPseudoCoherentComplex_singleFunctor_obj_zero {F : X.Modules}
       (singleFunctorIsoCompQ _ 0).app _ ≪≫ (asIso (Q.map π')).symm
 
 /-- A pseudo-coherent module sheaf placed in any degree `n` is a pseudo-coherent complex: locally,
-its finite free resolutions, shifted to end in degree `n`, represent `F[n]`. -/
+its finite free resolutions, shifted to end in degree `n`, represent `F[-n]`. -/
 theorem isPseudoCoherentComplex_singleFunctor_obj {F : X.Modules} (hF : F.IsPseudoCoherent)
     (n : ℤ) : IsPseudoCoherentComplex ((singleFunctor X.Modules n).obj F) :=
   ((isPseudoCoherentComplex_singleFunctor_obj_zero hF).shift (-n)).of_iso

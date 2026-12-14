@@ -35,7 +35,7 @@ cannot be dropped from `AlgebraicGeometry.Scheme.Modules.isPseudoCoherent_iff_fo
 the subsheaf of `𝒪_{Spec R}` vanishing on `⊤` and agreeing with `𝒪_{Spec R}` on proper opens has
 pseudo-coherent sections over every affine open, yet fails to be quasi-coherent or pseudo-coherent.
 
-For complexes, in any model of the derived category `D(𝒪_X)`: `𝒪_X^n[0]`, `𝒪_X[n]` and the zero
+For complexes, in any model of the derived category `D(𝒪_X)`: `𝒪_X^n[0]`, `𝒪_X[-n]` and the zero
 object are pseudo-coherent, and pseudo-coherent complexes have quasi-coherent cohomology sheaves.
 The negative control above, placed in degree zero, is neither a pseudo-coherent complex nor in
 `D_QCoh`.
@@ -278,7 +278,7 @@ example (n : ℕ) : IsPseudoCoherentComplex ((singleFunctor X.Modules 0).obj
     (SheafOfModules.free (R := X.ringCatSheaf) (ULift.{u} (Fin n)))) :=
   isPseudoCoherentComplex_singleFunctor_obj (isPseudoCoherent_free _) 0
 
-/-- `𝒪_X[n]` is a pseudo-coherent complex in every degree `n`. -/
+/-- `𝒪_X[-n]`, the structure sheaf placed in degree `n`, is a pseudo-coherent complex. -/
 example (n : ℤ) : IsPseudoCoherentComplex
     ((singleFunctor X.Modules n).obj (SheafOfModules.unit X.ringCatSheaf)) :=
   isPseudoCoherentComplex_singleFunctor_obj
@@ -295,8 +295,7 @@ example {K : DerivedCategory X.Modules} (h : IsPseudoCoherentComplex K) (n : ℤ
   DQCoh.mem_iff.1 (DQCoh.of_isPseudoCoherentComplex h) n
 
 /-- On the spectrum of a discrete valuation ring there is an `𝒪`-module `F` such that `F[0]` is
-neither a pseudo-coherent complex nor in `D_QCoh`, although its sections over every affine open
-are pseudo-coherent modules. -/
+neither a pseudo-coherent complex nor in `D_QCoh`. -/
 example (R : Type u) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     [HasDerivedCategory.{w} (Spec (.of R)).Modules] :
     ∃ F : (Spec (.of R)).Modules,
