@@ -35,7 +35,7 @@ a spherical category, the double braiding of `Xᘁ ⊗ Yᘁ` is the mate of that
   the dimension;
 * `CategoryTheory.Iso.leftTrace_braiding_comp_braiding_congr`: the trace depends only on
   the isomorphism classes, so any representatives give the same S-matrix and dimensions
-  (`CategoryTheory.Iso.sMatrix_eq_of_iso`, `TauCeti.simpleDim_eq_of_iso`);
+  (`CategoryTheory.Iso.sMatrix_eq_of_iso`, `CategoryTheory.Iso.simpleDim_eq_of_iso`);
 * `TauCeti.sMatrix_comm`, `TauCeti.sMatrix_transpose`: the S-matrix is symmetric;
 * `CategoryTheory.Iso.sMatrix_eq_simpleDim_of_iso_unit`, `TauCeti.sMatrix_classOf_unit`,
   `TauCeti.sMatrix_classOf_unit_right`: the unit row and column are the dimensions;
@@ -56,7 +56,11 @@ universe v u
 
 namespace TauCeti
 
-variable (C : Type u) [Category.{v} C] [Preadditive C] [MonoidalCategory C] [RigidCategory C]
+variable (C : Type u) [Category.{v} C]
+
+section Duality
+
+variable [Limits.HasZeroMorphisms C] [MonoidalCategory C] [RightRigidCategory C]
 
 /-- The duality matrix: `E_ij = 1` if `Sᵢ ≅ Sⱼᘁ` and `E_ij = 0` otherwise. -/
 noncomputable def dualMatrix : Matrix (SimpleClasses C) (SimpleClasses C) ℂ := by
@@ -79,6 +83,9 @@ theorem dualMatrix_apply (i j : SimpleClasses C) :
     (h : ¬ Nonempty (i.repr ≅ (j.repr)ᘁ)) : dualMatrix C i j = 0 := by
   rw [dualMatrix_apply, ite_eq_right h]
 
+end Duality
+
+variable [Preadditive C] [MonoidalCategory C] [RigidCategory C]
 variable [Limits.HasKernels C] [Linear ℂ C] [PivotalCategory C]
 
 section Twist
@@ -119,8 +126,10 @@ complex number. -/
 noncomputable def simpleDim (i : SimpleClasses C) : ℂ :=
   endAlgEquivOfSimple ℂ (𝟙_ C) (End.of (leftDim i.repr))
 
+variable {C} in
 /-- The dimension of a simple class can be computed with any representative. -/
-theorem simpleDim_eq_of_iso {i : SimpleClasses C} {X : C} (e : i.repr ≅ X) :
+theorem _root_.CategoryTheory.Iso.simpleDim_eq_of_iso
+    {i : SimpleClasses C} {X : C} (e : i.repr ≅ X) :
     simpleDim C i = endAlgEquivOfSimple ℂ (𝟙_ C) (End.of (leftDim X)) := by
   rw [simpleDim, leftDim_congr e]
 
