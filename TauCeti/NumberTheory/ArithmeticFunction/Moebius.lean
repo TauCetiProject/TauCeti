@@ -43,6 +43,9 @@ divisor-count inversion equivalences closely adapt the statement pattern and pro
 `ArithmeticFunction.sum_eq_iff_sum_smul_moebius_eq`..`sum_eq_iff_sum_mul_moebius_eq_on` in
 `Mathlib.NumberTheory.ArithmeticFunction.Moebius`.
 
+For squarefree `n`, `μ(n) = (-1) ^ #n.primeFactors`
+(`ArithmeticFunction.moebius_eq_neg_one_pow_card_primeFactors`).
+
 For squarefree `m`, the Möbius function summed over the divisors of `m` that are multiples
 of `l` vanishes unless `l = m`, when the sum is `μ l` (`ArithmeticFunction.sum_moebius_upper`).
 
@@ -306,6 +309,14 @@ theorem eq_sum_divisors_moebius_mul_moebius_mul_of_dvd [NonAssocRing R] {N : ℕ
   ((sum_card_divisors_mul_eq_iff_sum_moebius_mul_moebius_mul_eq_on {m | m ∣ N}
     fun _ _ hmn hmN ↦ hmn.trans hmN).mp (fun m _ hmN ↦ h m hmN) N (Nat.pos_of_ne_zero hN)
       dvd_rfl).symm
+
+/-! ### Squarefree values -/
+
+/-- For squarefree `n`, `μ(n)` is `-1` raised to the number of prime factors of `n`. -/
+theorem moebius_eq_neg_one_pow_card_primeFactors {n : ℕ} (h : Squarefree n) :
+    μ n = (-1) ^ #n.primeFactors := by
+  rw [moebius_apply_of_squarefree h, ← cardDistinctFactors_eq_card_primeFactors,
+    (cardDistinctFactors_eq_cardFactors_iff_squarefree h.ne_zero).2 h]
 
 /-! ### Upper-divisor sums -/
 
