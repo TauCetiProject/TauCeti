@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 import Mathlib.MeasureTheory.Constructions.Pi
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The volume on the unit torus
@@ -153,10 +152,11 @@ private theorem dilation_cube_coefficient_le (A : ℕ) {R : ℝ} (hR : 1 ≤ R) 
   rw [inv_mul_eq_div, div_le_iff₀ (by linarith)]
   nlinarith [Nat.cast_nonneg (α := ℝ) A]
 
-/-- Dilating a fixed cube by a factor at least one and projecting onto the unit torus
-pushes Lebesgue measure to at most a fixed multiple of Haar probability, independently of
-the dilation factor. This bound permits localization of measurable periodic functions. -/
-theorem map_dilate_coe_restrict_pi_Ioc_le (A : ℕ) {R : ℝ} (hR : 1 ≤ R) :
+/-- Lebesgue measure restricted to the original fixed cube, pushed forward by dilation
+by a factor at least one followed by projection onto the unit torus, is bounded by a fixed
+multiple of Haar probability independently of the dilation factor. This bound permits localization
+of measurable periodic functions. -/
+theorem map_coe_smul_restrict_pi_Ioc_le (A : ℕ) {R : ℝ} (hR : 1 ≤ R) :
     ((volume : Measure (d → ℝ)).restrict (univ.pi fun _ ↦ Ioc (-(A : ℝ)) A)).map
         (fun x i ↦ ((R * x i : ℝ) : UnitAddCircle)) ≤
       ENNReal.ofReal ((4 * (A : ℝ)) ^ Fintype.card d) • (volume : Measure (UnitAddTorus d)) := by
@@ -164,7 +164,8 @@ theorem map_dilate_coe_restrict_pi_Ioc_le (A : ℕ) {R : ℝ} (hR : 1 ≤ R) :
   let S : Set (d → ℝ) := univ.pi fun _ ↦ Ioc (-(A : ℝ) * n) (-(A : ℝ) * n + (2 * A * n : ℕ))
   let e : (d → ℝ) ≃L[ℝ] (d → ℝ) := ContinuousLinearEquiv.smulLeft (Units.mk0 R (by linarith))
   let q : (d → ℝ) → UnitAddTorus d := fun x i ↦ (x i : UnitAddCircle)
-  have he (x : d → ℝ) (i : d) : e x i = R * x i := by simp [e]
+  have he (x : d → ℝ) (i : d) : e x i = R * x i := by
+    simp [e, Pi.smul_apply, smul_eq_mul]
   have hq : Measurable q := by fun_prop
   have hsub : (univ.pi fun _ : d ↦ Ioc (-(A : ℝ)) A) ⊆ e ⁻¹' S := by
     intro x hx
@@ -183,7 +184,7 @@ theorem map_dilate_coe_restrict_pi_Ioc_le (A : ℕ) {R : ℝ} (hR : 1 ≤ R) :
     simpa only [ContinuousLinearEquiv.coe_toHomeomorph] using e.toHomeomorph.measurableEmbedding
   have hecoe : (e : (d → ℝ) → (d → ℝ)) = fun x ↦ R • x := by
     ext x i
-    exact he x i
+    simpa only [Pi.smul_apply, smul_eq_mul] using he x i
   have hmap : ((volume : Measure (d → ℝ)).restrict (e ⁻¹' S)).map (q ∘ e) =
       ENNReal.ofReal (R⁻¹ ^ Fintype.card d) •
         ((2 * A * n : ℕ) : ℝ≥0∞) ^ Fintype.card d • (volume : Measure (UnitAddTorus d)) := by
