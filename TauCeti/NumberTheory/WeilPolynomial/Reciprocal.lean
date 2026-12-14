@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 import TauCeti.Algebra.BigOperators.Multiset.DivStable
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.Splits
 
 /-!
 # Reciprocal roots of symmetric Weil polynomials
@@ -72,25 +73,14 @@ theorem IsWeilSymmetric.reflect_comp_C_mul_X (hP : IsWeilSymmetric q g P) :
 theorem isWeilSymmetric_iff_scaleRoots_reverse (h0 : P.coeff 0 ≠ 0) :
     IsWeilSymmetric q g P ↔
       P.natDegree = 2 * g ∧ P.reverse.scaleRoots (q : ℤ) = C ((q : ℤ) ^ g) * P := by
-  rw [isWeilSymmetric_iff]
-  refine and_congr_right fun hd ↦ ?_
-  -- the coefficient of `X ^ k` in `P.reverse.scaleRoots q` is `P.coeff (2 g - k) * q ^ (2 g - k)`
-  have hcoeff (k : ℕ) : (P.reverse.scaleRoots (q : ℤ)).coeff k =
-      P.coeff (revAt (2 * g) k) * (q : ℤ) ^ (2 * g - k) := by
-    rw [coeff_scaleRoots, coeff_reverse, reverse_natDegree,
-      natTrailingDegree_eq_zero.2 (.inr h0), Nat.sub_zero, hd]
-  constructor
-  · intro h
-    -- in degree `2 g`, `P.reverse.scaleRoots q` is the reflection of `P(q T)`
-    rw [← IsWeilSymmetric.reflect_comp_C_mul_X (isWeilSymmetric_iff.2 ⟨hd, h⟩)]
-    ext k
-    rw [hcoeff, coeff_reflect, comp_C_mul_X_coeff]
-    rcases le_or_gt k (2 * g) with hk | hk
-    · rw [revAt_le hk, mul_comm]
-    · rw [revAt_eq_self_of_lt hk, coeff_eq_zero_of_natDegree_lt (hd ▸ hk), zero_mul, zero_mul]
-  · intro h j hj
+  rw [isWeilSymmetric_iff, scaleRoots_reverse_eq_reflect_comp_C_mul_X _ _ h0]
+  refine and_congr_right fun hd ↦ ⟨fun h ↦ ?_, fun h j hj ↦ ?_⟩
+  · rw [hd]
+    exact (isWeilSymmetric_iff.2 ⟨hd, h⟩).reflect_comp_C_mul_X
+  · -- compare the coefficients of `X ^ (2 g - j)`
     have hj' := congrArg (fun p : ℤ[X] ↦ p.coeff (2 * g - j)) h
-    simp only [hcoeff, coeff_C_mul, revAt_le (Nat.sub_le _ _), Nat.sub_sub_self hj] at hj'
+    simp only [hd, coeff_reflect, comp_C_mul_X_coeff, coeff_C_mul, revAt_le (Nat.sub_le _ _),
+      Nat.sub_sub_self hj] at hj'
     rw [mul_comm, hj']
 
 /-- **The roots of a symmetric polynomial come in pairs `α`, `q / α`.** Over a field `K` in which
@@ -134,33 +124,22 @@ theorem isWeilSymmetric_iff_aroots_map_div {K : Type*} [Field K] [IsAlgClosed K]
   have hc0 : P.coeff 0 ≠ 0 := hc ▸ mul_ne_zero (by positivity) (leadingCoeff_ne_zero.2 hP0)
   refine (isWeilSymmetric_iff_scaleRoots_reverse hc0).2 ⟨hd, map_injective (algebraMap ℤ K)
     (RingHom.injective_int _) ?_⟩
-  -- reduction to `K` keeps the degree and constant term, so it commutes with reversal and rescaling
-  have hR : (P.reverse.scaleRoots (q : ℤ)).map (algebraMap ℤ K) =
-      (P.map (algebraMap ℤ K)).reverse.scaleRoots (q : K) := by
-    have hlc : algebraMap ℤ K P.leadingCoeff ≠ 0 := by
-      simpa using leadingCoeff_ne_zero.2 hP0
-    have hlc' : algebraMap ℤ K P.reverse.leadingCoeff ≠ 0 := by
-      simpa [reverse_leadingCoeff, trailingCoeff_eq_coeff_zero hc0] using hc0
-    rw [map_scaleRoots _ _ _ hlc', ← reverse_map_of_leadingCoeff_ne_zero _ hlc, map_natCast]
-  -- over `K`, both sides split, with leading coefficient `q ^ g * lc P` and the same roots
-  set R := (P.reverse.scaleRoots (q : ℤ)).map (algebraMap ℤ K)
-  have hr' (a : K) : (P.map (algebraMap ℤ K)).rootMultiplicity ((q : K) / a) =
-      (P.map (algebraMap ℤ K)).rootMultiplicity a := by
-    simpa only [aroots_def, count_roots] using (Multiset.map_div_eq_self_iff hqK).1 hr a
-  have hroots : R.roots = (C ((q : K) ^ g) * P.map (algebraMap ℤ K)).roots := by
-    ext a
-    rw [count_roots, count_roots, rootMultiplicity_C_mul (pow_ne_zero _ hqK), hR,
-      rootMultiplicity_scaleRoots_reverse_of_coeff_zero_ne_zero _ hqK (by simpa using hc0), hr']
-  have hlcR : R.leadingCoeff = (C ((q : K) ^ g) * P.map (algebraMap ℤ K)).leadingCoeff := by
-    rw [leadingCoeff_C_mul_of_isUnit (pow_ne_zero _ hqK).isUnit]
-    simp [R, leadingCoeff_map_of_injective (Int.castRingHom K).injective_int, reverse_leadingCoeff,
-      trailingCoeff_eq_coeff_zero hc0, hc]
-  have hmap : (C ((q : ℤ) ^ g) * P).map (algebraMap ℤ K) =
-      C ((q : K) ^ g) * P.map (algebraMap ℤ K) := by
-    simp
-  rw [hmap,
-    ← C_leadingCoeff_mul_prod_multiset_X_sub_C (IsAlgClosed.card_roots_eq_natDegree (p := R)),
-    ← C_leadingCoeff_mul_prod_multiset_X_sub_C (IsAlgClosed.card_roots_eq_natDegree
-      (p := C ((q : K) ^ g) * P.map (algebraMap ℤ K))), hroots, hlcR]
+  have hinj := RingHom.injective_int (algebraMap ℤ K)
+  have hc0K : (P.map (algebraMap ℤ K)).coeff 0 ≠ 0 := by
+    rwa [coeff_map, map_ne_zero_iff _ hinj]
+  -- reduction to `K` keeps the leading and constant coefficients, so it commutes with reversal and
+  -- rescaling; both sides then split over `K`, with the same roots and leading coefficient
+  rw [map_scaleRoots_reverse _ _ ((map_ne_zero_iff _ hinj).2 (leadingCoeff_ne_zero.2 hP0))
+    ((map_ne_zero_iff _ hinj).2 (trailingCoeff_ne_zero.2 hP0)), map_natCast, Polynomial.map_mul,
+    map_C, map_pow, map_natCast]
+  refine (IsAlgClosed.splits _).eq_of_roots_eq_of_leadingCoeff_eq (IsAlgClosed.splits _) ?_ ?_
+  · ext a
+    have hr' := (Multiset.map_div_eq_self_iff hqK).1 hr a
+    rw [aroots_def, count_roots, count_roots] at hr'
+    rw [count_roots, count_roots, rootMultiplicity_C_mul (pow_ne_zero _ hqK),
+      rootMultiplicity_scaleRoots_reverse_of_coeff_zero_ne_zero _ hqK hc0K, hr']
+  · rw [leadingCoeff_scaleRoots, reverse_leadingCoeff, trailingCoeff_eq_coeff_zero hc0K,
+      leadingCoeff_C_mul_of_isUnit (pow_ne_zero _ hqK).isUnit,
+      leadingCoeff_map_of_injective hinj, coeff_map, hc, map_mul, map_pow, map_natCast]
 
 end TauCeti
