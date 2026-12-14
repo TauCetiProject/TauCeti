@@ -19,8 +19,9 @@ Gaussian elimination on a matrix `A` can create nonzero entries where `A` has ze
 Symmetric elimination is modelled by elimination on the graph `Matrix.matrixGraph A`: stage `k`
 of elimination creates a nonzero entry `(i, j)` only where the elimination of the vertex `k`
 creates an edge `{i, j}`. Hence every nonzero entry off the diagonal of the factors of an LU
-factorization, and of the Cholesky factor of a positive definite matrix, is an edge of the filled
-graph `SimpleGraph.filledGraph (Matrix.matrixGraph A)`. No pivot condition is needed for the
+factorization over an integral domain whose proper leading principal minors are nonzero, and of
+the Cholesky factor of a positive definite matrix, is an edge of the filled graph
+`SimpleGraph.filledGraph (Matrix.matrixGraph A)`. No pivot condition is needed for the
 reduced matrices: a stage with a zero pivot changes nothing.
 
 The inclusion is not an equality for every matrix, since terms may cancel: the matrix
