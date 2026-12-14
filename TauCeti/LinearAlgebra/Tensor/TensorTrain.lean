@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Tensor.Tucker
 import Mathlib.Algebra.BigOperators.Fin
-import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank.Closed
 import TauCeti.LinearAlgebra.Matrix.Rank.Factorization
 
@@ -56,6 +55,11 @@ Frobenius distance `sqDist` (`TauCeti.exists_isMinOn_sqDist_hasTensorTrain`).
 * `TauCeti.isClosed_setOf_hasTensorTrain`: the tensor-train format is closed.
 * `TauCeti.exists_isMinOn_sqDist_hasTensorTrain`: every tensor has a best approximation in the
   tensor-train format.
+
+The names and statements of `cutUnfold`, `HasTensorTrain` and `hasTensorTrain_iff_cutRank_le`
+are adapted from B. Braams, `lean-NASC` (<https://github.com/bjbraams/lean-NASC>),
+`NASC/LowRankApproximation`, which leaves the theorem as `sorry`. The proofs here are independent,
+and the scalar factor of its tensor trains is dropped, so the characterization assumes `d ≥ 1`.
 
 ## References
 
