@@ -289,6 +289,18 @@ theorem formCurrentSection_add (F' : RoughForm I M ℝ j) (x : M) :
   simp [formCurrentSection_apply, ContinuousAlternatingMap.pairedWedge_add_left,
     AlternatingMap.toDensity_add]
 
+variable {F} in
+include o in
+/-- On an oriented manifold, the top form `F ∧ ζ` of a continuous form `F` and a test form `ζ` is
+integrable. -/
+theorem integrableTopForm_wedge_formEquiv
+    (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin j]→L[ℝ] ℝ) x (F x)) (s : TestForm I M l) :
+    IntegrableTopForm (F.wedge ⇑(TestForm.formEquiv s)) := by
+  borelize E
+  have h := ((o.continuous_formCurrentSection hF).locallyIntegrableSection I).integrableDensity s
+  simp_rw [← TestForm.apply_formEquiv_apply, formCurrentSection_apply_apply_eq] at h
+  rwa [integrableDensity_cast_iff, integrableDensity_toDensity_iff] at h
+
 /-! ### The current of a form -/
 
 variable [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
@@ -333,17 +345,6 @@ theorem formCurrent_apply (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin 
     integralTopForm_eq_integralDensity, ← integralDensity_cast o.add_eq_finrank]
   refine congrArg integralDensity (funext fun x ↦ ?_)
   rw [← TestForm.apply_formEquiv_apply, formCurrentSection_apply_apply_eq]
-
-include o in
-/-- On an oriented manifold, the top form `F ∧ ζ` of a continuous form `F` and a test form `ζ` is
-integrable. -/
-theorem integrableTopForm_wedge_formEquiv
-    (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin j]→L[ℝ] ℝ) x (F x)) (s : TestForm I M l) :
-    IntegrableTopForm (F.wedge ⇑(TestForm.formEquiv s)) := by
-  borelize E
-  have h := ((o.continuous_formCurrentSection hF).locallyIntegrableSection I).integrableDensity s
-  simp_rw [← TestForm.apply_formEquiv_apply, formCurrentSection_apply_apply_eq] at h
-  rwa [integrableDensity_cast_iff, integrableDensity_toDensity_iff] at h
 
 variable (F) in
 /-- The current of a form is homogeneous in the form. -/
