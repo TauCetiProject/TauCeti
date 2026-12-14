@@ -128,8 +128,10 @@ grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`); here it is obtaine
 transvection.
 
 `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair` is adapted from
-`New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
-of grh-lean (https://github.com/lsernau/grh-lean, commit
+`New.isLocalRetraction_ofSplitPlace`, and `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction`
+(together with `comp_eq_cut`, `of_comp_eq_cut`, and `range_eq_supportedOn`) is adapted from the
+local-retraction predicate in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` of
+grh-lean (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 `TauCeti.finiteAdelicUnitaryGroup.mem_integralAdelicUnitaryGroup_iff_of_mem_supportedOn_iUnion_pair`

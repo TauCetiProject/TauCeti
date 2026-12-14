@@ -103,8 +103,9 @@ lift `TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_integralProj_eq`
 `New.exists_reduceFamily_eq` in `src/Lib/Adelic/Unitary/CongruenceLevels.lean` of grh-lean; the
 formalization here, through the factorisation `ι_w(g) = y (y*)⁻¹`, is independent of that code.
 
-`TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn` is adapted
-from `New.isLocalRetraction_ofSplitPlace` in
+`TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn` and
+`TauCeti.finiteAdelicUnitaryGroup.isLocalRetraction_ofSplitPlace` are adapted from
+`New.isLocalRetraction_ofSplitPlace` in
 `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
