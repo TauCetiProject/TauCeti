@@ -69,6 +69,28 @@ theorem isFourierSymbol_integral {ν : Measure V}
 variable [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [BorelSpace V]
 
+omit [SFinite μ] in
+/-- The inverse Fourier transforms of a jointly operator-norm strongly measurable symbol
+family applied to a.e. strongly measurable data are jointly a.e. strongly measurable in
+the spatial variable and the parameter. -/
+theorem aestronglyMeasurable_uncurry_fourierInv_symbol_apply
+    (hm : StronglyMeasurable (Function.uncurry m)) {g : V → X}
+    (hg : AEStronglyMeasurable g) :
+    AEStronglyMeasurable
+      (fun z : V × α ↦ 𝓕⁻ (fun ξ ↦ m z.2 ξ (g ξ)) z.1) (volume.prod μ) := by
+  simp only [Real.fourierInv_eq]
+  apply AEStronglyMeasurable.integral_prod_right'
+    (f := fun z : (V × α) × V ↦ 𝐞 ⟪z.2, z.1.1⟫ • m z.1.2 z.2 (g z.2))
+  have hm' : StronglyMeasurable (fun z : (V × α) × V ↦ m z.1.2 z.2) :=
+    hm.comp_measurable (measurable_fst.snd.prodMk measurable_snd)
+  have hchar : Continuous (fun z : V × V ↦ (𝐞 ⟪z.1, z.2⟫ : ℂ)) := by fun_prop
+  have he : StronglyMeasurable (fun z : (V × α) × V ↦ (𝐞 ⟪z.2, z.1.1⟫ : ℂ)) :=
+    (hchar.measurable.comp (measurable_snd.prodMk measurable_fst.fst)).stronglyMeasurable
+  simp only [Circle.smul_def]
+  exact he.aestronglyMeasurable.smul
+    (aestronglyMeasurable_uncurry_symbol_apply (μ := volume.prod μ)
+      (m := fun z ξ ↦ m z.2 ξ) hm' hg)
+
 /-- Inverse Fourier transformation commutes with integration of a dominated family of
 operator-valued symbols applied to integrable frequency data. -/
 theorem fourierInv_integral_symbol_apply
@@ -78,18 +100,18 @@ theorem fourierInv_integral_symbol_apply
       ∫ t, 𝓕⁻ (fun ξ ↦ m t ξ (g ξ)) x ∂μ := by
   have hmi (ξ : V) : Integrable (fun t ↦ m t ξ) μ :=
     hB.mono' hm.of_uncurry_right.aestronglyMeasurable (.of_forall fun t ↦ hb t ξ)
-  simp only [Real.fourierInv_eq, Circle.smul_def]
-  simp_rw [ContinuousLinearMap.integral_apply (hmi _)]
-  simp_rw [← integral_smul]
-  apply integral_integral_swap
   have hi : Integrable (fun z : α × V ↦ m z.1 z.2 (g z.2)) (μ.prod volume) := by
     refine (hB.mul_prod hg.norm).mono'
       (aestronglyMeasurable_uncurry_symbol_apply hm hg.aestronglyMeasurable) ?_
     exact .of_forall fun z ↦ (m z.1 z.2).le_of_opNorm_le (hb z.1 z.2) _
-  simpa only [Circle.smul_def, Function.comp_def, Function.uncurry_def,
-    Prod.fst_swap, Prod.snd_swap] using
-    (hi.fourierChar_smul (φ := fun z : α × V ↦ ⟪z.2, x⟫)
-      (by fun_prop)).swap
+  have hswap : Integrable
+      (fun z : V × α ↦ (𝐞 ⟪z.1, x⟫ : ℂ) • m z.2 z.1 (g z.1)) (volume.prod μ) := by
+    simpa only [Circle.smul_def, Function.comp_def, Prod.fst_swap, Prod.snd_swap] using
+      (hi.fourierChar_smul (φ := fun z : α × V ↦ ⟪z.2, x⟫) (by fun_prop)).swap
+  simp only [Real.fourierInv_eq, Circle.smul_def]
+  simp_rw [ContinuousLinearMap.integral_apply (hmi _)]
+  simp_rw [← integral_smul]
+  exact integral_integral_swap hswap
 
 variable [CompleteSpace X] [CompleteSpace Y]
 
@@ -105,20 +127,8 @@ theorem FourierMultiplierBound.integral {p : ℝ≥0∞} (hp : 1 ≤ p)
   apply FourierMultiplierBound.of_eLpNorm_le (zero_lt_one.trans_le hp).ne'
     (isFourierSymbol_integral hm hB hb)
   intro g hg hgp
-  have hmeas : AEStronglyMeasurable
-      (fun z : V × α ↦ 𝓕⁻ (fun ξ ↦ m z.2 ξ (g ξ)) z.1) (volume.prod μ) := by
-    simp only [Real.fourierInv_eq]
-    apply AEStronglyMeasurable.integral_prod_right'
-      (f := fun z : (V × α) × V ↦ 𝐞 ⟪z.2, z.1.1⟫ • m z.1.2 z.2 (g z.2))
-    have hm' : StronglyMeasurable (fun z : (V × α) × V ↦ m z.1.2 z.2) :=
-      hm.comp_measurable (measurable_fst.snd.prodMk measurable_snd)
-    have hchar : Continuous (fun z : V × V ↦ (𝐞 ⟪z.1, z.2⟫ : ℂ)) := by fun_prop
-    have he : StronglyMeasurable (fun z : (V × α) × V ↦ (𝐞 ⟪z.2, z.1.1⟫ : ℂ)) :=
-      (hchar.measurable.comp (measurable_snd.prodMk measurable_fst.fst)).stronglyMeasurable
-    simp only [Circle.smul_def]
-    exact he.aestronglyMeasurable.smul
-      (aestronglyMeasurable_uncurry_symbol_apply (μ := volume.prod μ)
-        (m := fun z ξ ↦ m z.2 ξ) hm' hg.aestronglyMeasurable)
+  have hmeas := aestronglyMeasurable_uncurry_fourierInv_symbol_apply
+    (μ := μ) hm hg.aestronglyMeasurable
   have hc (t : α) : Continuous (𝓕⁻ fun ξ ↦ m t ξ (g ξ)) := by
     have hmt : IsFourierSymbol volume (m t) := isFourierSymbol_of_uncurry hm (hb t)
     exact (hmt.integrable_apply hg).continuous_fourierInv
