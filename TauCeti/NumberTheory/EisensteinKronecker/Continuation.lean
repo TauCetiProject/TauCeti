@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.EisensteinKronecker.Dual
 
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import TauCeti.Analysis.Meromorphic.NormalForm
 import TauCeti.NumberTheory.EisensteinKronecker.ThetaTransformation
 import TauCeti.NumberTheory.LSeries.AbstractFuncEq
 
@@ -153,17 +154,6 @@ private theorem ne_zero_and_ne_card_of_lt_re {s : ℂ} (hs : (Fintype.card ι : 
     exact (Nat.cast_nonneg _).not_gt hs
   · rw [hd, natCast_re] at hs
     exact lt_irrefl _ hs
-
-/-- A function with a simple pole at `s` is not analytic there. -/
-private theorem not_analyticAt_of_meromorphicOrderAt_eq_neg_one {f : ℂ → ℂ} {s : ℂ}
-    (hf : meromorphicOrderAt f s = (-1 : ℤ)) : ¬ AnalyticAt ℂ f s := fun han ↦
-  absurd (WithTop.coe_le_coe.mp (hf ▸ han.meromorphicOrderAt_nonneg)) (by decide)
-
-/-- A function in meromorphic normal form vanishes at a simple pole. -/
-private theorem apply_eq_zero_of_meromorphicOrderAt_eq_neg_one {f : ℂ → ℂ} {s : ℂ}
-    (hNF : MeromorphicNFAt f s) (hf : meromorphicOrderAt f s = (-1 : ℤ)) : f s = 0 :=
-  ((meromorphicNFAt_iff_analyticAt_or.1 hNF).resolve_left
-    (not_analyticAt_of_meromorphicOrderAt_eq_neg_one hf)).2.2
 
 /-- The alternating dual of a lattice for a positive definite form is again a lattice. -/
 private theorem discreteTopology_and_isZLattice_alternatingDual {h : ι → ℝ}
@@ -336,7 +326,8 @@ theorem analyticAt_completedKroneckerContinuation_zero_iff {s : ℂ} :
     hM.meromorphicOrderAt_nonneg_iff_analyticAt.1 (hord ▸ han.meromorphicOrderAt_nonneg)⟩
   by_contra hP
   rw [P.analyticAt_Λ_iff, not_and_or] at hP
-  refine not_analyticAt_of_meromorphicOrderAt_eq_neg_one (hord.trans ?_) han
+  refine not_analyticAt_of_meromorphicOrderAt_neg
+    ((hord.trans (c := ((-1 : ℤ) : WithTop ℤ)) ?_).trans_lt (by decide)) han
   rcases hP with h0 | hk
   · rw [not_or, not_not] at h0
     exact h0.1 ▸ P.meromorphicOrderAt_Λ_zero h0.2
@@ -532,8 +523,8 @@ theorem analyticAt_kroneckerContinuation_zero_iff {s : ℂ} :
   · by_contra hs
     rw [not_or, not_not, not_not] at hs
     obtain ⟨rfl, hw⟩ := hs
-    exact not_analyticAt_of_meromorphicOrderAt_eq_neg_one
-      (meromorphicOrderAt_kroneckerContinuation_zero_card hh Λ z w hw) han
+    exact not_analyticAt_of_meromorphicOrderAt_neg
+      ((meromorphicOrderAt_kroneckerContinuation_zero_card hh Λ z w hw).trans_lt (by decide)) han
   · filter_upwards [(analyticAt_kroneckerRep hh Λ z w hs).eventually_analyticAt] with t ht using
       (kroneckerContinuation_zero_eq_kroneckerRep hh Λ z w ht).symm
 
@@ -551,11 +542,13 @@ theorem completedKroneckerContinuation_zero_eq_mul {s : ℂ} (hs : ∀ n : ℕ, 
     have hPk := P.meromorphicOrderAt_Λ_k hg₀
     rw [kroneckerFEPair_k, ofReal_natCast, ← meromorphicOrderAt_congr
       (completedKroneckerContinuation_zero_eventuallyEq_nhdsNE hh Λ z w _)] at hPk
-    rw [apply_eq_zero_of_meromorphicOrderAt_eq_neg_one
-        (meromorphicNFOn_completedKroneckerContinuation h Λ 0 z w (mem_univ _)) hPk,
-      apply_eq_zero_of_meromorphicOrderAt_eq_neg_one
+    rw [MeromorphicNFAt.apply_eq_zero_of_meromorphicOrderAt_neg
+        (meromorphicNFOn_completedKroneckerContinuation h Λ 0 z w (mem_univ _))
+        (hPk.trans_lt (by decide)),
+      MeromorphicNFAt.apply_eq_zero_of_meromorphicOrderAt_neg
         (meromorphicNFOn_kroneckerContinuation h Λ 0 z w (mem_univ _))
-        (meromorphicOrderAt_kroneckerContinuation_zero_card hh Λ z w hw), mul_zero]
+        ((meromorphicOrderAt_kroneckerContinuation_zero_card hh Λ z w hw).trans_lt (by decide)),
+      mul_zero]
   have hsd' : s ≠ Fintype.card ι ∨ w ∉ alternatingDual h Λ := by tauto
   have hP : AnalyticAt ℂ P.Λ s := (P.analyticAt_Λ_iff s).2
     ⟨Or.inl hs0, by simpa [P] using hsd'⟩
