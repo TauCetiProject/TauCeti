@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.BasicOpen
 public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.Completion
+public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.PolynomialMap
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Lift
 
 import TauCeti.Geometry.ComplexAnalyticSpace.Noetherian
-import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.RingTheory.AdicCompletion.RingHom
-import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 
 /-!
@@ -140,79 +139,8 @@ end Ideal
 
 namespace TauCeti.ComplexAnalyticSpace
 
-open holomorphicStructureSheaf
-
-variable {m : ℕ} (P : Fin m → MvPolynomial (Fin n) ℂ)
-
-/-- The polynomial map `ℂⁿ → ℂᵐ` with coordinate functions `P`, on the top open subsets, the
-carriers of the affine analytic models. -/
-def polynomialMapTop : (⊤ : Opens (Fin n → ℂ)) → (⊤ : Opens (Fin m → ℂ)) :=
-  fun x ↦ ⟨fun j ↦ MvPolynomial.eval x.val (P j), trivial⟩
-
-/-- `polynomialMapTop P` evaluates the polynomials `P j`. -/
-@[simp]
-theorem coe_polynomialMapTop (x : (⊤ : Opens (Fin n → ℂ))) :
-    (polynomialMapTop P x : Fin m → ℂ) = fun j ↦ MvPolynomial.eval x.val (P j) :=
-  (rfl)
-
-/-- A polynomial map is holomorphic. -/
-theorem contMDiff_polynomialMapTop :
-    ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω (polynomialMapTop P) :=
-  (ContMDiff.subtypeVal_comp_iff ⊤ _).mp
-    ((contDiff_pi.mpr fun j ↦ (AnalyticOnNhd.eval_mvPolynomial (P j)).contDiff).contMDiff.comp
-      contMDiff_subtypeVal)
-
-/-- Pulling back the holomorphic function of a polynomial `q` along the polynomial map with
-coordinates `P` gives the holomorphic function of the substitution `q(P)`. -/
-@[simp]
-theorem precompTop_polynomialMapTop_polynomialToHolomorphic (q : MvPolynomial (Fin m) ℂ) :
-    precompTop _ _ (polynomialMapTop P) (contMDiff_polynomialMapTop P)
-        (polynomialToHolomorphic m q) =
-      polynomialToHolomorphic n (MvPolynomial.aeval P q) :=
-  holomorphicStructureSheaf.ext fun x ↦
-    (precompTop_apply _ _ _ (contMDiff_polynomialMapTop P) _ x).trans <|
-      (q.polynomialToHolomorphic_apply _).trans <|
-        ((MvPolynomial.comp_aeval_apply (f := P) (MvPolynomial.aeval x.val.val) q).symm :
-          MvPolynomial.eval (polynomialMapTop P x.val).val q =
-            MvPolynomial.eval x.val.val (MvPolynomial.aeval P q)).trans
-          ((MvPolynomial.aeval P q).polynomialToHolomorphic_apply x.val).symm
-
-variable {P} {I : Ideal (MvPolynomial (Fin n) ℂ)} {J : Ideal (MvPolynomial (Fin m) ℂ)}
-
-/-- If substituting `P` maps `J` into `I`, the extension of `J`, pulled back along the polynomial
-map with coordinates `P`, lies in the extension of `I`, so that this map induces a morphism between
-the closed analytic subspaces they define. -/
-theorem map_toHolomorphic_le_toHolomorphic (h : J ≤ I.comap (MvPolynomial.aeval P)) :
-    (Ideal.toHolomorphic J).map (precompTop _ _ (polynomialMapTop P) (contMDiff_polynomialMapTop P))
-      ≤ Ideal.toHolomorphic I := by
-  have hcomp : (precompTop _ _ (polynomialMapTop P) (contMDiff_polynomialMapTop P)).comp
-      (polynomialToHolomorphic m).toRingHom =
-        (polynomialToHolomorphic n).toRingHom.comp (MvPolynomial.aeval P).toRingHom :=
-    RingHom.ext (precompTop_polynomialMapTop_polynomialToHolomorphic P)
-  rw [Ideal.toHolomorphic_def, Ideal.toHolomorphic_def, Ideal.map_map, hcomp, ← Ideal.map_map]
-  exact Ideal.map_mono (Ideal.map_le_iff_le_comap.mpr h)
-
-variable (P) in
-/-- On global sections, the morphism of closed analytic subspaces induced by the polynomial map
-with coordinates `P` pulls the class of a polynomial `q` back to the class of `q(P)`. -/
-private theorem Γ_map_polynomialMapTop_polynomialQuotientToSections
-    (h : J ≤ I.comap (MvPolynomial.aeval P)) (q : MvPolynomial (Fin m) ℂ) :
-    (LocallyRingedSpace.Γ.map (closedAnalyticSubspace.map (contMDiff_polynomialMapTop P)
-        (map_toHolomorphic_le_toHolomorphic h)).op).hom
-        (Ideal.polynomialQuotientToSections J (Ideal.Quotient.mk J q)) =
-      Ideal.polynomialQuotientToSections I (Ideal.Quotient.mk I (MvPolynomial.aeval P q)) := by
-  -- `precomp … (op ⊤)` and `precompTop` agree pointwise.
-  have hq : precomp _ _ (polynomialMapTop P) (contMDiff_polynomialMapTop P) (op ⊤)
-      (polynomialToHolomorphic m q) = polynomialToHolomorphic n (MvPolynomial.aeval P q) :=
-    (holomorphicStructureSheaf.ext fun z ↦
-      (precomp_apply _ _ _ (contMDiff_polynomialMapTop P) _ _ z).trans
-        (precompTop_apply _ _ _ (contMDiff_polynomialMapTop P) _ ⟨z.val, trivial⟩).symm).trans
-      (precompTop_polynomialMapTop_polynomialToHolomorphic P q)
-  rw [Ideal.polynomialQuotientToSections_mk, Ideal.polynomialQuotientToSections_mk]
-  -- `Γ.map` of the morphism is its component on the top open subset, which pulls sections back
-  -- along the polynomial map (`map_c_app_restrictRingHom`).
-  exact (closedAnalyticSubspace.map_c_app_restrictRingHom (contMDiff_polynomialMapTop P)
-    (map_toHolomorphic_le_toHolomorphic h) ⊤ _).trans (congrArg _ hq)
+variable {m : ℕ} {P : Fin m → MvPolynomial (Fin n) ℂ} {I : Ideal (MvPolynomial (Fin n) ℂ)}
+  {J : Ideal (MvPolynomial (Fin m) ℂ)}
 
 variable (P) in
 /-- The morphism of affine analytic models induced by polynomials `P` mapping `J` into `I`. -/
@@ -246,28 +174,10 @@ private theorem polynomialModelMap_comp_toSpecQuotient (h : J ≤ I.comap (MvPol
     (polynomialModelMap.{u} P h).hom.left ≫ (Ideal.toSpecQuotient.{u} J).left =
       (Ideal.toSpecQuotient.{u} I).left ≫
         Spec.locallyRingedSpaceMap (CommRingCat.ofHom φ.toRingHom.ulift) := by
-  rw [polynomialModelMap_hom_left, Ideal.toSpecQuotient_left, Ideal.toSpecQuotient_left]
-  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  have hΓ : CommRingCat.ofHom (Ideal.polynomialQuotientToSections J) ≫
-      LocallyRingedSpace.Γ.map (closedAnalyticSubspace.map (contMDiff_polynomialMapTop P)
-        (map_toHolomorphic_le_toHolomorphic h)).op =
-      CommRingCat.ofHom φ.toRingHom ≫ CommRingCat.ofHom (Ideal.polynomialQuotientToSections I) := by
-    refine CommRingCat.hom_ext (RingHom.ext fun x ↦ ?_)
-    obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective x
-    exact (Γ_map_polynomialMapTop_polynomialQuotientToSections P h q).trans
-      (congrArg _ (hφ q).symm)
-  have key := LocallyRingedSpace.uliftMap_comp_toΓSpec_comp_locallyRingedSpaceMap.{u, 0}
-    (closedAnalyticSubspace.map (contMDiff_polynomialMapTop P)
-      (map_toHolomorphic_le_toHolomorphic h)) _ _ hΓ
-  rw [← Spec.locallyRingedSpaceMap_comp]
-  congr 1
-  rw [Ideal.polynomialQuotientToLiftedSections_def, Ideal.polynomialQuotientToLiftedSections_def]
-  -- `key` holds with the spectrum written as `Spec.locallyRingedSpaceObj` rather than as the
-  -- underlying object of `Over.mk`, which agree by definition, so it is applied up to unfolding.
-  refine key.trans ?_
-  -- The remaining ring maps agree: the universe lift of a composite is the composite of the
-  -- universe lifts (`CommRingCat.uliftFunctor_map_hom`).
-  congr 2
+  rw [polynomialModelMap_hom_left, Category.assoc, Category.assoc]
+  exact uliftMap_comp_toSpecQuotient _ _ (polynomialQuotientToSections_comp_Γ_map_map
+    (contMDiff_polynomialMapTop P) _ (MvPolynomial.aeval P).toRingHom
+    (precompTop_polynomialMapTop_polynomialToHolomorphic P) _ hφ)
 
 end TauCeti.ComplexAnalyticSpace
 
@@ -365,8 +275,8 @@ theorem toComplexAnalyticSpaceMap_id :
     (AlgHom.id ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).toComplexAnalyticSpaceMap.{u} = 𝟙 _ :=
   ((AlgHom.id ℂ _).eq_toComplexAnalyticSpaceMap (by
     have : CommRingCat.ofHom (RingHom.id (MvPolynomial (Fin n) ℂ ⧸ I)).ulift.{u} = 𝟙 _ := by
-      ext
-      rfl
+      ext x
+      simp only [CommRingCat.hom_ofHom, RingHom.ulift_apply, RingHom.id_apply, CommRingCat.hom_id]
     simp only [ObjectProperty.FullSubcategory.id_hom, Over.id_left, Category.id_comp,
       AlgHom.toRingHom_eq_coe, AlgHom.id_toRingHom, this, Spec.locallyRingedSpaceMap_id]
     exact (Category.comp_id _).symm)).symm
@@ -382,8 +292,13 @@ theorem toComplexAnalyticSpaceMap_comp {k : ℕ} {K : Ideal (MvPolynomial (Fin k
     simp only [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, Category.assoc,
       toComplexAnalyticSpaceMap_hom_left_comp_toSpecQuotient,
       toComplexAnalyticSpaceMap_hom_left_comp_toSpecQuotient_assoc]
-    rw [← Spec.locallyRingedSpaceMap_comp]
-    rfl)).symm
+    -- The universe lift of `φ.comp ψ` is the composite of the universe lifts.
+    have : CommRingCat.ofHom ψ.toRingHom.ulift.{u} ≫ CommRingCat.ofHom φ.toRingHom.ulift.{u} =
+        CommRingCat.ofHom (φ.comp ψ).toRingHom.ulift.{u} := by
+      ext x
+      simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply,
+        RingHom.ulift_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.comp_apply]
+    rw [← Spec.locallyRingedSpaceMap_comp, this])).symm
 
 end AlgHom
 
@@ -429,7 +344,7 @@ end AlgEquiv
 namespace Ideal
 
 /-- The projection from the model of the standard presentation of a basic open subset `D(p)` is
-the morphism induced by the inclusion `ℂ[X] ⧸ I → (ℂ[X] ⧸ I)[1/p]`. -/
+the morphism induced by the localization map `ℂ[X] ⧸ I → (ℂ[X] ⧸ I)[1/p]`. -/
 theorem basicOpenProjection_eq_toComplexAnalyticSpaceMap (I : Ideal (MvPolynomial (Fin n) ℂ))
     (p : MvPolynomial (Fin n) ℂ) :
     basicOpenProjection.{u} I p = (basicOpenQuotientMap I p).toComplexAnalyticSpaceMap :=

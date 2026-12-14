@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
+import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
@@ -204,9 +205,8 @@ theorem ringHom_ext {T : Type*} [CommRing T] {J : Ideal T} [IsHausdorff J T] (fg
     (hh : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap h)
     (H : g.comp (algebraMap R (AdicCompletion I R)) = h.comp (algebraMap R (AdicCompletion I R))) :
     g = h :=
-  RingHom.ext fun x ↦ by
-    simpa only [one_mul] using mul_eq_of_comp_mul_eq fg hg hh 1
-      (fun y ↦ by simpa only [one_mul, RingHom.comp_apply] using RingHom.congr_fun H y) x
+  IsHausdorff.ringHom_ext_of_forall_exists_sub_mem_pow
+    (fun n z ↦ by simpa only [Ideal.map_pow] using exists_sub_algebraMap_mem_map_pow fg n z) hg hh H
 
 /-- Any ring homomorphism `φ : R →+* T` into a `J`-adically complete ring `T` with `I.map φ ≤ J`
 extends to a ring homomorphism `AdicCompletion I R →+* T`. -/
