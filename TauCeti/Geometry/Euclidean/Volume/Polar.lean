@@ -477,4 +477,30 @@ theorem integral_Ioi_pow_smul_comp_add_sq {m : ℕ} (hm : m ≠ 0) {k : ℝ} (hk
     setIntegral_congr_fun measurableSet_Ioi hpt, integral_smul, inv_smul_smul₀]
   positivity
 
+/-- For a function `φ` continuous on a closed spherical shell `r₁ ≤ ‖x‖ ≤ r₂` with `0 < r₁`,
+the sphere integral `s ↦ ∫ x in sphere 0 s, φ x ∂μHE[finrank ℝ E - 1]` is continuous on
+`[r₁, r₂]`. -/
+theorem continuousOn_setIntegral_sphere {φ : E → F} {r₁ r₂ : ℝ} (hr₁ : 0 < r₁)
+    (hφ : ContinuousOn φ (closedBall (0 : E) r₂ \ ball 0 r₁)) :
+    ContinuousOn (fun s : ℝ ↦ ∫ x in sphere (0 : E) s, φ x ∂μHE[finrank ℝ E - 1])
+      (Icc r₁ r₂) := by
+  have hI : ContinuousOn (fun s : ℝ ↦ ∫ θ : sphere (0 : E) 1,
+      φ (s • (θ : E)) ∂(volume : Measure E).toSphere) (Icc r₁ r₂) :=
+    ContinuousOn.integral_toSphere_smul_uncurry hr₁.le (g := fun x _ ↦ φ x)
+      (hφ.comp continuousOn_fst fun _ hp ↦ hp.1)
+  refine ((continuousOn_id.pow (finrank ℝ E - 1)).smul hI).congr fun s hs ↦ ?_
+  have hs0 : 0 < s := hr₁.trans_le hs.1
+  simpa using setIntegral_sphere_eq_smul_integral_toSphere (0 : E) hs0 φ
+
+/-- On a spherical shell `r₁ < ‖x‖ < r₂` with `0 < r₁`, the integral of an integrable function `φ`
+is the interval integral over `(r₁, r₂)` of its sphere integrals against `(n - 1)`-dimensional
+Hausdorff measure. -/
+theorem setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo_sphere [Nontrivial E] {φ : E → F}
+    {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hφ : IntegrableOn φ (ball (0 : E) r₂ \ closedBall 0 r₁)) :
+    ∫ x in ball (0 : E) r₂ \ closedBall 0 r₁, φ x =
+      ∫ s in Ioo r₁ r₂, ∫ y in sphere (0 : E) s, φ y ∂μHE[finrank ℝ E - 1] := by
+  rw [setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo hr₁.le hφ]
+  refine setIntegral_congr_fun measurableSet_Ioo fun s hs ↦ ?_
+  simpa using (setIntegral_sphere_eq_smul_integral_toSphere (0 : E) (hr₁.trans hs.1) φ).symm
+
 end TauCeti

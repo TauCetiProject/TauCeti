@@ -43,6 +43,7 @@ continuous there, the repeated integral `∫_a^x ∫_a^v f` is `x • ∫_a^x f 
 * `TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le_of_nonneg`
 * `TauCeti.intervalIntegral.tendsto_sub_inv_smul_integral_nhdsGT`
 * `TauCeti.intervalIntegral.hasDerivWithinAt_integral`
+* `TauCeti.eq_zero_of_continuousOn_of_setIntegral_Ioo_eq_zero`
 * `TauCeti.intervalIntegral.integral_integral_eq_smul_integral_sub_add`
 * `ContinuousOn.integral_hasDerivAt_of_mem_Ioo`
 * `ContinuousOn.hasDerivAt_of_eq_add_integral`
@@ -190,3 +191,29 @@ theorem intervalIntegral_apply_apply_eq_sub_const {V G : Type*} [NormedAddCommGr
     rw [intervalIntegral.integral_undef hint, intervalIntegral.integral_undef hfint]
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- A function continuous on `[r - δ, r + δ]` (`δ > 0`) whose integral over every open subinterval
+vanishes must vanish at `r`. -/
+theorem eq_zero_of_continuousOn_of_setIntegral_Ioo_eq_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {r δ : ℝ} (hδ : 0 < δ)
+    (hf : ContinuousOn f (Set.Icc (r - δ) (r + δ)))
+    (hzero : ∀ r₁ r₂, r - δ < r₁ → r₁ ≤ r₂ → r₂ < r + δ → ∫ s in Set.Ioo r₁ r₂, f s = 0) :
+    f r = 0 := by
+  have hnhds : Set.Icc (r - δ) (r + δ) ∈ nhds r := Icc_mem_nhds (by linarith) (by linarith)
+  have hint : IntervalIntegrable f MeasureTheory.volume r r := IntervalIntegrable.refl
+  have hderiv : HasDerivAt (fun x ↦ ∫ s in r..x, f s) (f r) r :=
+    intervalIntegral.integral_hasDerivAt_right hint
+      ((hf.mono Set.Ioo_subset_Icc_self).stronglyMeasurableAtFilter isOpen_Ioo r
+        ⟨by linarith, by linarith⟩) (hf.continuousAt hnhds)
+  have hconst : (fun x ↦ ∫ s in r..x, f s) =ᶠ[nhds r] fun _ ↦ 0 := by
+    filter_upwards [Ioo_mem_nhds (by linarith : r - δ < r) (by linarith : r < r + δ)] with x hx
+    rcases le_total r x with hrx | hxr
+    · rw [intervalIntegral.integral_of_le hrx, MeasureTheory.integral_Ioc_eq_integral_Ioo]
+      exact hzero r x (by linarith) hrx hx.2
+    · rw [intervalIntegral.integral_symm, intervalIntegral.integral_of_le hxr,
+        MeasureTheory.integral_Ioc_eq_integral_Ioo, hzero x r hx.1 hxr (by linarith), neg_zero]
+  exact hderiv.unique ((hasDerivAt_const r (0 : E)).congr_of_eventuallyEq hconst)
+
+end TauCeti

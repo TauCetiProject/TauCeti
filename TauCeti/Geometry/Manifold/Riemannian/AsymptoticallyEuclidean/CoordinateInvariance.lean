@@ -10,11 +10,11 @@ public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Exhau
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Mass
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Perturbation
 import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.Analysis.Matrix.Hermitian
-import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Add
+import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Decay
-import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Divergence
+import TauCeti.MeasureTheory.Integral.BallRadius
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -31,14 +31,17 @@ rigid motion plus a lower-order error: `ψ(x) = A x + c + e(x)` with `A` a linea
 translation, and `e = O₂(|x| ^ (1 - t + ε))` for every `ε > 0`. Writing `ψ = T_c ∘ A ∘ ψ₀` with
 `ψ₀(x) = x + A⁻¹ e(x)`, invariance of the ADM mass reduces to three steps:
 
-1. **Orthogonal invariance** (`TauCeti.normalizedCoordinateFlux_pullback_linearIsometryEquiv`):
+1. **Orthogonal invariance** (`LinearIsometryEquiv.normalizedCoordinateFlux_pullback`):
    pulling back the metric coefficients by a linear isometry `A` rotates `coordinateFluxIntegrand`
-   by `A` and leaves `normalizedCoordinateFlux` unchanged at every radius.
-2. **Translation invariance** (`TauCeti.tendsto_normalizedCoordinateFlux_comp_add_iff`): when the
-   linearized scalar curvature is integrable at infinity, the non-concentric divergence identity
-   `TauCeti.normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature` bounds
-   the difference between the translated flux at radius `r` and the original flux at radius
-   `r + ‖c‖` by the tail integral of the linearized scalar curvature, which vanishes as `r → ∞`.
+   by `A` and leaves `normalizedCoordinateFlux` unchanged at every radius on whose sphere the
+   coefficients are differentiable.
+2. **Translation invariance** (`EuclideanSpace.tendsto_normalizedCoordinateFlux_comp_add_iff`):
+   when the linearized scalar curvature is integrable at infinity, the non-concentric divergence
+   identity
+   `EuclideanSpace.normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature`
+   bounds the absolute difference between the translated flux at radius `r` and the original flux
+   at radius `r + ‖c‖` by the normalized tail integral of the absolute linearized scalar curvature
+   outside radius `r - ‖c‖`, which vanishes as `r → ∞`.
 3. **Asymptotic perturbations of the identity**
    (`TauCeti.tendsto_normalizedCoordinateFlux_pullback_id_add_sub` from `Perturbation.lean`).
 
@@ -66,34 +69,16 @@ noncomputable section
 open Asymptotics Bornology Bundle Filter Manifold MeasureTheory Measure Metric Module Set
 open scoped ContDiff InnerProductSpace Manifold Topology
 
-namespace TauCeti
+namespace LinearIsometryEquiv
+
+open TauCeti
 
 variable {n : ℕ}
 
 /-! ### Orthogonal invariance of the ADM flux -/
 
-/-- Row orthogonality of the matrix of a linear isometric equivalence on `EuclideanSpace`. -/
-private lemma sum_linearIsometryEquiv_single_mul
-    (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) (k q : Fin n) :
-    ∑ i, A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single i 1) q =
-      if k = q then 1 else 0 := by
-  have h := ((EuclideanSpace.basisFun (Fin n) ℝ).map A).sum_inner_mul_inner
-    (EuclideanSpace.single k 1) (EuclideanSpace.single q 1)
-  simpa [EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right,
-    EuclideanSpace.single, eq_comm] using h
-
-/-- Matrix-vector evaluation of a linear isometric equivalence on `EuclideanSpace`. -/
-private lemma sum_linearIsometryEquiv_single_mul_apply
-    (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
-    (x : EuclideanSpace ℝ (Fin n)) (l : Fin n) :
-    ∑ j, A (EuclideanSpace.single j 1) l * x j = (A x) l := by
-  have hx : x = ∑ j, x j • EuclideanSpace.single j (1 : ℝ) := by
-    simpa using ((EuclideanSpace.basisFun (Fin n) ℝ).sum_repr x).symm
-  conv_rhs => rw [hx, _root_.map_sum]
-  simp [mul_comm]
-
 /-- Partial derivative of orthogonally pulled-back metric coefficients. -/
-private lemma fderiv_pullback_linearIsometryEquiv
+private lemma fderiv_pullback
     (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
     {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {x : EuclideanSpace ℝ (Fin n)}
     (hg : ∀ k l, DifferentiableAt ℝ (fun y ↦ g y k l) (A x)) (i j p : Fin n) :
@@ -123,7 +108,7 @@ private lemma fderiv_pullback_linearIsometryEquiv
     rw [((h0.mul_const _).mul_const _).fderiv]
     simp [mul_comm, mul_left_comm]
   conv_lhs => rw [hf1, hAe, _root_.map_sum, Finset.sum_mul, Finset.sum_mul]
-  exact Finset.sum_congr rfl fun q _ ↦ by simp only [map_smul, smul_eq_mul]; ring
+  exact Finset.sum_congr rfl fun q _ ↦ by simp only [_root_.map_smul, smul_eq_mul]; ring
 
 /-- Reindexing identity for a 5-fold contraction over `Fin n`. -/
 private lemma sum_five_contraction (f : Fin n → Fin n → Fin n → Fin n → Fin n → ℝ) :
@@ -144,7 +129,7 @@ private lemma sum_five_contraction (f : Fin n → Fin n → Fin n → Fin n → 
 
 /-- **Orthogonal invariance of the flux density.** Pulling back metric coefficients `g` by a
 linear isometric equivalence `A` evaluates `coordinateFluxIntegrand` at `A x`. -/
-theorem coordinateFluxIntegrand_pullback_linearIsometryEquiv
+theorem coordinateFluxIntegrand_pullback
     (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
     {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {x : EuclideanSpace ℝ (Fin n)}
     (hg : ∀ k l, DifferentiableAt ℝ (fun y ↦ g y k l) (A x)) :
@@ -165,7 +150,7 @@ theorem coordinateFluxIntegrand_pullback_linearIsometryEquiv
           D q k l * (a q i * a k i) * (a l j * x j / ‖x‖) := fun i j ↦ by ring
       simp_rw [hfac, ← Finset.mul_sum, ← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_div]
       dsimp only [a]
-      rw [sum_linearIsometryEquiv_single_mul, sum_linearIsometryEquiv_single_mul_apply]
+      rw [A.sum_single_mul, A.sum_single_mul_apply]
       split_ifs <;> ring
     simp_rw [hstep, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     rw [Finset.sum_comm]
@@ -180,21 +165,21 @@ theorem coordinateFluxIntegrand_pullback_linearIsometryEquiv
           D q k l * (a k i * a l i) * (a q j * x j / ‖x‖) := fun i j ↦ by ring
       simp_rw [hfac, ← Finset.mul_sum, ← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_div]
       dsimp only [a]
-      rw [sum_linearIsometryEquiv_single_mul, sum_linearIsometryEquiv_single_mul_apply]
+      rw [A.sum_single_mul, A.sum_single_mul_apply]
       split_ifs <;> ring
     simp_rw [hstep]
     conv_lhs => arg 2; ext k; rw [Finset.sum_comm]
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun q _ ↦ Finset.sum_congr rfl fun k _ ↦ by simp
   rw [coordinateFluxIntegrand_def, coordinateFluxIntegrand_def, A.norm_map]
-  simp_rw [fderiv_pullback_linearIsometryEquiv A hg, Finset.sum_sub_distrib, sub_mul]
+  simp_rw [A.fderiv_pullback hg, Finset.sum_sub_distrib, sub_mul]
   rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib]
   exact congrArg₂ (· - ·) h1 h2
 
 /-- **Orthogonal invariance of the normalized ADM flux.** Pulling back metric coefficients `g` by
 a linear isometric equivalence `A` preserves the normalized ADM flux at every radius `r` on whose
 sphere `g` is differentiable. -/
-theorem normalizedCoordinateFlux_pullback_linearIsometryEquiv
+theorem normalizedCoordinateFlux_pullback
     (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
     {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {r : ℝ}
     (hg : ∀ x ∈ sphere (0 : EuclideanSpace ℝ (Fin n)) r, ∀ k l,
@@ -208,28 +193,21 @@ theorem normalizedCoordinateFlux_pullback_linearIsometryEquiv
     ext x; simp
   rw [normalizedCoordinateFlux_def, normalizedCoordinateFlux_def,
     setIntegral_congr_fun isClosed_sphere.measurableSet fun x hx ↦
-      coordinateFluxIntegrand_pullback_linearIsometryEquiv A (hg x hx),
+      A.coordinateFluxIntegrand_pullback (hg x hx),
     ← hpre]
   congr 1
   simpa using hmp.setIntegral_preimage_emb A.toIsometryEquiv.toHomeomorph.measurableEmbedding
     (coordinateFluxIntegrand g) (sphere 0 r)
 
+end LinearIsometryEquiv
+
 /-! ### Translation invariance of the ADM mass -/
 
-/-- The integral of an integrable function on the exterior `(closedBall 0 s)ᶜ` tends to `0` as
-`s → ∞`. -/
-private lemma tendsto_setIntegral_compl_closedBall_zero
-    {f : EuclideanSpace ℝ (Fin n) → ℝ} {R₀ : ℝ}
-    (hf : IntegrableOn f (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₀)ᶜ) :
-    Tendsto (fun s : ℝ ↦ ∫ x in (closedBall (0 : EuclideanSpace ℝ (Fin n)) s)ᶜ, f x)
-      atTop (𝓝 0) := by
-  have hI : (⋂ s : ℝ, (closedBall (0 : EuclideanSpace ℝ (Fin n)) s)ᶜ) = ∅ := by
-    ext x
-    simp only [mem_iInter, mem_compl_iff, mem_closedBall_zero_iff, mem_empty_iff_false, iff_false,
-      not_forall, not_not]
-    exact ⟨‖x‖, le_rfl⟩
-  simpa [hI] using tendsto_setIntegral_of_antitone (fun _ ↦ measurableSet_closedBall.compl)
-    (fun _ _ h ↦ compl_subset_compl.2 (closedBall_subset_closedBall h)) ⟨R₀, hf⟩
+namespace EuclideanSpace
+
+open TauCeti
+
+variable {n : ℕ}
 
 /-- **Translation invariance of the ADM flux difference.** If metric coefficients `g` are `C²` near
 infinity and their linearized scalar curvature is integrable at infinity, then for any translation
@@ -258,8 +236,9 @@ theorem tendsto_normalizedCoordinateFlux_comp_add_sub
     positivity
   have htail : Tendsto (fun r : ℝ ↦ (∫ x in (closedBall (0 : EuclideanSpace ℝ (Fin n))
       (r - ‖c‖))ᶜ, ‖linearizedScalarCurvature g x‖) / K) atTop (𝓝 0) := by
-    simpa [zero_div, sub_eq_add_neg] using ((tendsto_setIntegral_compl_closedBall_zero hInt).comp
-      (tendsto_atTop_add_const_right atTop (-‖c‖) tendsto_id)).div_const K
+    simpa [zero_div, sub_eq_add_neg] using
+      ((tendsto_setIntegral_compl_closedBall (0 : EuclideanSpace ℝ (Fin n)) hInt).comp
+        (tendsto_atTop_add_const_right atTop (-‖c‖) tendsto_id)).div_const K
   refine squeeze_zero_norm' ?_ htail
   filter_upwards [eventually_gt_atTop (max R₀ 0 + ‖c‖)] with r hr
   have hr0 : 0 ≤ r := by linarith [le_max_right R₀ 0, norm_nonneg c]
@@ -274,7 +253,7 @@ theorem tendsto_normalizedCoordinateFlux_comp_add_sub
     rw [mem_compl_iff, mem_closedBall_zero_iff, not_le]
     have hxc : r < ‖x - c‖ := not_le.1 fun hle ↦ hx.2 (by simpa [dist_eq_norm] using hle)
     linarith [norm_sub_le x c]
-  have hid := normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature c hr0
+  have hid := c.normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature hr0
     le_rfl fun x hx ↦ (hR₀ (hshell hx)).1
   rw [← neg_sub, norm_neg, hid, norm_div, Real.norm_of_nonneg hK.le]
   gcongr
@@ -293,36 +272,39 @@ theorem tendsto_normalizedCoordinateFlux_comp_add_iff
       Tendsto (normalizedCoordinateFlux g) atTop (𝓝 m) := by
   have hdist : Tendsto (fun r ↦ dist (normalizedCoordinateFlux (fun x ↦ g (x + c)) r)
       (normalizedCoordinateFlux g (r + ‖c‖))) atTop (𝓝 0) := by
-    simpa [dist_eq_norm] using (tendsto_normalizedCoordinateFlux_comp_add_sub c hg hL).norm
-  rw [tendsto_iff_of_dist hdist]
-  change Tendsto (normalizedCoordinateFlux g ∘ (· + ‖c‖)) atTop (𝓝 m) ↔ _
-  rw [← tendsto_map'_iff, Filter.map_add_atTop_eq]
+    simpa [dist_eq_norm] using (c.tendsto_normalizedCoordinateFlux_comp_add_sub hg hL).norm
+  rw [tendsto_iff_of_dist hdist, ← Function.comp_def (normalizedCoordinateFlux g),
+    ← tendsto_map'_iff, Filter.map_add_atTop_eq]
+
+end EuclideanSpace
 
 /-! ### Coordinate invariance of the ADM mass -/
+
+namespace TauCeti
+
+variable {n : ℕ}
 
 section Matrix
 
 open scoped Matrix.Norms.Operator
 
-/-- Turning matrix coefficients `g - 1 = O₂(‖x‖ ^ (-t))` into a field of operators
-`G x = Matrix.toEuclideanCLM (g x)` gives `G - 1 = O₁(‖x‖ ^ (-t))`. -/
-private lemma isSymbolAtInfinity_toEuclideanCLM_sub_one {t : ℝ}
+/-- Turning matrix coefficients `g - 1 = O_k(‖x‖ ^ (-t))` into a field of operators
+`G x = Matrix.toEuclideanCLM (g x)` gives `G - 1 = O_k(‖x‖ ^ (-t))`. -/
+private lemma isSymbolAtInfinity_toEuclideanCLM_sub_one {k : ℕ} {t : ℝ}
     {g : EuclideanSpace ℝ (Fin n) → Matrix (Fin n) (Fin n) ℝ}
-    (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j) :
-    IsSymbolAtInfinity 1 (-t) fun x ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (g x) - 1 := by
+    (hg : ∀ i j, IsSymbolAtInfinity k (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j) :
+    IsSymbolAtInfinity k (-t) fun x ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (g x) - 1 := by
   let L : Matrix (Fin n) (Fin n) ℝ →L[ℝ]
       (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)) :=
     (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ)).toLinearMap.toContinuousLinearMap
-  have hmat : IsSymbolAtInfinity 2 (-t) fun x ↦ g x - (1 : Matrix (Fin n) (Fin n) ℝ) :=
+  have hmat : IsSymbolAtInfinity k (-t) fun x ↦ g x - (1 : Matrix (Fin n) (Fin n) ℝ) :=
     isSymbolAlong_matrix_iff.2 hg
-  refine IsSymbolAtInfinity.congr
-    ((hmat.of_le (by norm_num : (1 : ℕ∞) ≤ 2)).continuousLinearMap_comp L)
+  refine IsSymbolAtInfinity.congr (hmat.continuousLinearMap_comp L)
     (Eventually.of_forall fun x ↦ ?_)
-  change Matrix.toEuclideanCLM (𝕜 := ℝ) (g x - 1) = Matrix.toEuclideanCLM (𝕜 := ℝ) (g x) - 1
-  rw [map_sub, map_one]
+  exact (map_sub (Matrix.toEuclideanCLM (𝕜 := ℝ)) (g x) 1).trans (by rw [map_one])
 
 /-- Pulling back `g - δ = O₂(‖x‖ ^ (-t))` by a linear isometry `A` preserves `O₂(‖x‖ ^ (-t))`. -/
-private lemma isSymbolAtInfinity_pullback_linearIsometryEquiv_sub_one {t : ℝ}
+private lemma _root_.LinearIsometryEquiv.isSymbolAtInfinity_pullback_sub_one {t : ℝ}
     (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
     {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
     (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
@@ -351,81 +333,9 @@ private lemma isSymbolAtInfinity_pullback_linearIsometryEquiv_sub_one {t : ℝ}
 
 end Matrix
 
-/-- Symmetry of matrix entries implies self-adjointness of `Matrix.toEuclideanCLM`. -/
-private lemma isSelfAdjoint_toEuclideanCLM {M : Matrix (Fin n) (Fin n) ℝ}
-    (hM : ∀ i j, M i j = M j i) :
-    IsSelfAdjoint (Matrix.toEuclideanCLM (𝕜 := ℝ) M) := by
-  rw [ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric,
-    Matrix.coe_toEuclideanCLM_eq_toEuclideanLin, Matrix.isSymmetric_toEuclideanLin_iff]
-  ext i j
-  exact hM j i
-
-/-- Reindexing identity for a 4-fold sum over `Fin n`. -/
-private lemma sum_four_swap (F : Fin n → Fin n → Fin n → Fin n → ℝ) :
-    ∑ a, ∑ b, ∑ c, ∑ d, F a b c d = ∑ c, ∑ d, ∑ a, ∑ b, F a b c d := by
-  have h1 : ∀ a, ∑ b, ∑ c, ∑ d, F a b c d = ∑ c, ∑ d, ∑ b, F a b c d := fun a ↦ by
-    rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-  simp_rw [h1]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-
-/-- Algebraic helper: if `M₁ i j = ∑ k, ∑ l, M₂ k l * L (eᵢ) k * L (eⱼ) l`, then
-`⟪M₁ u, v⟫ = ⟪M₂ (L u), L v⟫` for all vectors `u, v`. -/
-private lemma inner_toEuclideanCLM_eq_of_pullback
-    {M₁ M₂ : Matrix (Fin n) (Fin n) ℝ} {L : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)}
-    (h : ∀ i j, M₁ i j =
-      ∑ k, ∑ l, M₂ k l * L (EuclideanSpace.single i 1) k * L (EuclideanSpace.single j 1) l)
-    (u v : EuclideanSpace ℝ (Fin n)) :
-    ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) M₁ u, v⟫_ℝ =
-      ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) M₂ (L u), L v⟫_ℝ := by
-  have hL (w : EuclideanSpace ℝ (Fin n)) (k : Fin n) :
-      (L w) k = ∑ i, w i * L (EuclideanSpace.single i 1) k := by
-    have hw : w = ∑ i, w i • EuclideanSpace.single i (1 : ℝ) := by
-      simpa using ((EuclideanSpace.basisFun (Fin n) ℝ).sum_repr w).symm
-    conv_lhs => rw [hw, _root_.map_sum]
-    simp
-  simp only [PiLp.inner_apply, Matrix.ofLp_toEuclideanCLM, RCLike.inner_apply, conj_trivial,
-    Matrix.mulVec, dotProduct]
-  have hLHS : ∑ i, v i * ∑ j, M₁ i j * u j =
-      ∑ i, ∑ j, ∑ k, ∑ l, M₂ k l * L (EuclideanSpace.single i 1) k *
-        L (EuclideanSpace.single j 1) l * u j * v i := by
-    simp only [h, Finset.mul_sum, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
-      Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
-  have hRHS : ∑ k, (L v) k * ∑ l, M₂ k l * (L u) l =
-      ∑ k, ∑ l, ∑ i, ∑ j, M₂ k l * L (EuclideanSpace.single i 1) k *
-        L (EuclideanSpace.single j 1) l * u j * v i := by
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [hL v k]
-    simp_rw [hL u, Finset.mul_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-  rw [hLHS, hRHS, sum_four_swap]
-
-/-- Composition of matrix pullbacks along `A ∘ L`: pulling back `M` by `A` and then by `L` equals
-pulling back `M` by `A ∘ L`. -/
-private lemma pullback_matrix_comp
-    (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
-    (M : Fin n → Fin n → ℝ) (v w : EuclideanSpace ℝ (Fin n)) :
-    ∑ k, ∑ l, M k l * (A v) k * (A w) l =
-      ∑ p, ∑ q, (∑ k, ∑ l, M k l * A (EuclideanSpace.single p 1) k *
-        A (EuclideanSpace.single q 1) l) * v p * w q := by
-  have hA (u : EuclideanSpace ℝ (Fin n)) (k : Fin n) :
-      (A u) k = ∑ p, u p * A (EuclideanSpace.single p 1) k := by
-    simpa [mul_comm] using (sum_linearIsometryEquiv_single_mul_apply A u k).symm
-  have h1 : ∀ k l, M k l * (A v) k * (A w) l =
-      ∑ p, ∑ q, M k l * A (EuclideanSpace.single p 1) k *
-        A (EuclideanSpace.single q 1) l * v p * w q := fun k l ↦ by
-    rw [hA v k, hA w l]; simp only [Finset.mul_sum, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by ring
-  simp_rw [h1, Finset.sum_mul]
-  exact sum_four_swap _
-
 /-- Factoring the coordinate pullback of `g₂` along `ψ` through the rigid motion `y ↦ A y + c` and
 the perturbation `id + e₀` where `e₀ x = A.symm (ψ x - A x - c)`. -/
-private lemma pullback_eq_pullback_id_add_of_rigid
+private lemma _root_.LinearIsometryEquiv.pullback_eq_pullback_id_add_of_rigid
     (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
     (c : EuclideanSpace ℝ (Fin n))
     {g₁ g₂ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
@@ -442,8 +352,9 @@ private lemma pullback_eq_pullback_id_add_of_rigid
       fderiv ℝ (fun z ↦ z + e₀ z) x (EuclideanSpace.single j 1) l := by
   intro e₀
   have hψeq : (fun z ↦ A (z + e₀ z) + c) = ψ := funext fun z ↦ by
-    change A (z + A.symm (ψ z - A z - c)) + c = ψ z
-    rw [map_add, A.apply_symm_apply]; abel
+    have he₀ : e₀ z = A.symm (ψ z - A z - c) := rfl
+    rw [map_add, he₀, A.apply_symm_apply]
+    abel
   have hDψ (v : EuclideanSpace ℝ (Fin n)) :
       fderiv ℝ ψ x v = A (fderiv ℝ (fun z ↦ z + e₀ z) x v) := by
     have he₀d : DifferentiableAt ℝ (fun z ↦ z + e₀ z) x :=
@@ -456,18 +367,18 @@ private lemma pullback_eq_pullback_id_add_of_rigid
   ext i j
   rw [hpx i j, congrFun hψeq x]
   simp only [hDψ]
-  exact pullback_matrix_comp A (g₂ (ψ x)) _ _
+  exact A.pullback_matrix_comp (g₂ (ψ x)) _ _
 
 /-- **Coordinate invariance of the ADM mass (forward direction).** Let `g₁` and `g₂` be metric
-coefficients with `g₁ - δ, g₂ - δ = O₂(‖x‖ ^ (-t))`, `t > 0`, `2 t + 2 > n`, `g₂` symmetric near
-infinity, and `linearizedScalarCurvature g₂` integrable at infinity. Let `ψ` be a `C²` map near
-infinity with `‖x‖ = O(‖ψ x‖)` pulling `g₂` back to `g₁`. If the normalized ADM flux of `g₂`
-converges to `m`, then so does that of `g₁`. -/
+coefficients with `g₁ - δ = O₁(‖x‖ ^ (-t))`, `g₂ - δ = O₂(‖x‖ ^ (-t))`, `t > 0`, `2 t + 2 > n`,
+`g₂` symmetric near infinity, and `linearizedScalarCurvature g₂` integrable at infinity. Let `ψ`
+be a `C²` map near infinity with `‖x‖ = O(‖ψ x‖)` pulling `g₂` back to `g₁`. If the normalized
+ADM flux of `g₂` converges to `m`, then so does that of `g₁`. -/
 theorem tendsto_normalizedCoordinateFlux_of_pullback {t m : ℝ}
     {g₁ g₂ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
     {ψ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} (ht : 0 < t)
     (htn : (n : ℝ) < 2 * t + 2)
-    (hg₁ : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g₁ x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
+    (hg₁ : ∀ i j, IsSymbolAtInfinity 1 (-t) fun x ↦ g₁ x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
     (hg₂ : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g₂ x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
     (hg₂s : ∀ᶠ y in cobounded _, ∀ i j, g₂ y i j = g₂ y j i)
     (hψ : ∀ᶠ x in cobounded _, ContDiffAt ℝ 2 ψ x)
@@ -485,18 +396,19 @@ theorem tendsto_normalizedCoordinateFlux_of_pullback {t m : ℝ}
         normalizedCoordinateFlux_eq_zero_of_lt_two _ hn]
   have hE : 1 < finrank ℝ (EuclideanSpace ℝ (Fin n)) := by rw [finrank_euclideanSpace_fin]; omega
   obtain ⟨A, hA⟩ := exists_isSymbolAtInfinity_sub_of_pullback hE ht
-    (isSymbolAtInfinity_toEuclideanCLM_sub_one hg₁) (isSymbolAtInfinity_toEuclideanCLM_sub_one hg₂)
-    (hg₂s.mono fun y hy ↦ isSelfAdjoint_toEuclideanCLM hy) hψ hψx
-    (hpull.mono fun x hx u v ↦ inner_toEuclideanCLM_eq_of_pullback hx u v)
+    (isSymbolAtInfinity_toEuclideanCLM_sub_one hg₁)
+    ((isSymbolAtInfinity_toEuclideanCLM_sub_one hg₂).of_le one_le_two)
+    (hg₂s.mono fun y hy ↦ (Matrix.isSelfAdjoint_toEuclideanCLM_iff (g₂ y)).2 (by
+      ext i j; exact hy j i))
+    hψ hψx (hpull.mono fun x hx u v ↦ Matrix.inner_toEuclideanCLM_eq_of_pullback hx u v)
   set ε : ℝ := min (t / 2) ((2 * t + 2 - n) / 3)
   obtain ⟨c, hc⟩ := hA ε (lt_min (by linarith) (by linarith))
   let g_A : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ := fun y i j ↦
     ∑ k, ∑ l, g₂ (A y + c) k l * A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single j 1) l
   have hgc_sym (i j : Fin n) := (hg₂ i j).comp_add_right c
-  have hgA_sym (i j : Fin n) :=
-    isSymbolAtInfinity_pullback_linearIsometryEquiv_sub_one A hgc_sym i j
+  have hgA_sym (i j : Fin n) := A.isSymbolAtInfinity_pullback_sub_one hgc_sym i j
   have hmc : Tendsto (normalizedCoordinateFlux fun y ↦ g₂ (y + c)) atTop (𝓝 m) :=
-    (tendsto_normalizedCoordinateFlux_comp_add_iff c
+    (c.tendsto_normalizedCoordinateFlux_comp_add_iff
       (eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ (hg₂ i j).eventually_contDiffAt_of_sub)
       hL₂).2 hm
   have hmA : Tendsto (normalizedCoordinateFlux g_A) atTop (𝓝 m) := by
@@ -508,7 +420,7 @@ theorem tendsto_normalizedCoordinateFlux_of_pullback {t m : ℝ}
           (hgc_sym k l).eventually_contDiffAt_of_sub.mono fun _ hx ↦
             hx.differentiableAt two_ne_zero))
     refine hmc.congr' ((eventually_gt_atTop R₁).mono fun r hr ↦ ?_)
-    exact (normalizedCoordinateFlux_pullback_linearIsometryEquiv A fun x hx ↦
+    exact (A.normalizedCoordinateFlux_pullback fun x hx ↦
       hR₁ (by rw [mem_compl_iff, mem_closedBall_zero_iff, mem_sphere_zero_iff_norm.1 hx, not_le]
               exact hr)).symm
   have hpert := tendsto_normalizedCoordinateFlux_pullback_id_add_sub ht
@@ -517,7 +429,7 @@ theorem tendsto_normalizedCoordinateFlux_of_pullback {t m : ℝ}
     (by linarith [min_le_right (t / 2) ((2 * t + 2 - n) / 3)]) hgA_sym
     (hc.continuousLinearMap_comp A.symm.toContinuousLinearMap)
   have hgp_eq := (hpull.and hψ).mono fun x ⟨hpx, hψx'⟩ ↦
-    pullback_eq_pullback_id_add_of_rigid A c (hψx'.differentiableAt two_ne_zero) hpx
+    A.pullback_eq_pullback_id_add_of_rigid c (hψx'.differentiableAt two_ne_zero) hpx
   obtain ⟨R₂, -, hR₂⟩ :=
     (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).mem_iff.1 hgp_eq
   have hsum := (hpert.add hmA).congr fun r ↦ sub_add_cancel _ _
@@ -532,7 +444,7 @@ theorem tendsto_normalizedCoordinateFlux_iff_of_pullback {t m : ℝ}
     {g₁ g₂ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
     {ψ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} (ht : 0 < t)
     (htn : (n : ℝ) < 2 * t + 2)
-    (hg₁ : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g₁ x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
+    (hg₁ : ∀ i j, IsSymbolAtInfinity 1 (-t) fun x ↦ g₁ x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
     (hg₂ : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g₂ x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
     (hg₂s : ∀ᶠ y in cobounded _, ∀ i j, g₂ y i j = g₂ y j i)
     (hψ : ∀ᶠ x in cobounded _, ContDiffAt ℝ 2 ψ x)
@@ -630,14 +542,14 @@ private lemma transition_contDiffAt_and_isBigO {t R₁ R₂ : ℝ}
     exact (contMDiffAt_iff_contDiffAt.1 (hφ₂inv.comp x hφ₁)).of_le (by simp)
   exact ⟨hψsmooth, hψx⟩
 
-omit [FiniteDimensional ℝ E] in
+omit [FiniteDimensional ℝ E] [IsRiemannianManifold I M] in
 /-- The transition map `ψ = φ₂⁻¹ ∘ φ₁` pulls back the metric coefficients of `φ₂` to those of
 `φ₁` near infinity. -/
-private lemma transition_pullbackMetricCoeff {t R₁ R₂ : ℝ}
+private lemma transition_pullbackMetricCoeff {t R₂ : ℝ}
     {φ₁ φ₂ : EuclideanSpace ℝ (Fin n) → M}
-    (h₁ : IsAsymptoticallyEuclideanEnd I t R₁ φ₁) (h₂ : IsAsymptoticallyEuclideanEnd I t R₂ φ₂)
-    (ht : 0 < t)
-    (hsub : ∀ᶠ x in cobounded _, φ₁ x ∈ φ₂ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ) :
+    (h₂ : IsAsymptoticallyEuclideanEnd I t R₂ φ₂)
+    (hsub : ∀ᶠ x in cobounded _, φ₁ x ∈ φ₂ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ)
+    (hψsmooth : ∀ᶠ x in cobounded _, ContDiffAt ℝ 2 (h₂.toPartialDiffeomorph.symm ∘ φ₁) x) :
     let ψ := h₂.toPartialDiffeomorph.symm ∘ φ₁
     ∀ᶠ x in cobounded _, ∀ i j, pullbackMetricCoeff I φ₁ x i j =
       ∑ k, ∑ l, pullbackMetricCoeff I φ₂ (ψ x) k l *
@@ -646,7 +558,6 @@ private lemma transition_pullbackMetricCoeff {t R₁ R₂ : ℝ}
   intro ψ
   have hmem : ∀ᶠ x in cobounded _, ψ x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ ∧
       φ₂ (ψ x) = φ₁ x := eventually_transition_mem h₂ hsub
-  obtain ⟨hψsmooth, _⟩ := transition_contDiffAt_and_isBigO h₁ h₂ ht hsub
   filter_upwards [Metric.eventually_cobounded_eventually_nhds.2 hmem, hψsmooth] with x hnhds hψ2 i j
   have hcomp : φ₂ ∘ ψ =ᶠ[𝓝 x] φ₁ := hnhds.mono fun y hy ↦ hy.2
   have hxR₂ : ψ x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ := hnhds.self_of_nhds.1
@@ -667,6 +578,8 @@ private lemma transition_pullbackMetricCoeff {t R₁ R₂ : ℝ}
     let L : EuclideanSpace ℝ (Fin n) →L[ℝ] TangentSpace I (φ₂ (ψ x)) :=
       mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ₂ (ψ x)
     rw [hmd, EuclideanSpace.basisFun_apply]
+    -- Identify `TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (ψ x)` with `EuclideanSpace ℝ (Fin n)`
+    -- so `map_sum` and `map_smul` apply to `L`.
     change L (fderiv ℝ ψ x (EuclideanSpace.single p 1)) = _
     conv_lhs => rw [hrepr, _root_.map_sum]
     exact Finset.sum_congr rfl fun k _ ↦ map_smul L _ _
@@ -681,25 +594,28 @@ private lemma transition_pullbackMetricCoeff {t R₁ R₂ : ℝ}
 omit [FiniteDimensional ℝ E] in
 /-- **Coordinate rigidity between two parametrizations of an end** (Lee–Parker, Theorem 9.5).
 Let `φ₁` and `φ₂` be two asymptotically Euclidean ends of order `t > 0` in dimension `n ≥ 2` such
-that `φ₁ x` eventually lies in the image of `φ₂`. Then the transition map `φ₂⁻¹ ∘ φ₁` differs from
-a Euclidean rigid motion `x ↦ A x + c` by a symbol of order `1 - t + ε` and regularity `2` at
-infinity for every `ε > 0`. -/
+that `φ₁ x` eventually lies in the image of `φ₂`. Then there is a linear isometry `A` such that
+for every `σ ≥ 1 - t` (with `σ > 0` when `t = 1`), the transition map `φ₂⁻¹ ∘ φ₁` differs from a
+Euclidean rigid motion `x ↦ A x + c` by a symbol of order `σ` and regularity `2` at infinity. -/
 theorem exists_isSymbolAtInfinity_sub_comp_symm {t R₁ R₂ : ℝ}
     {φ₁ φ₂ : EuclideanSpace ℝ (Fin n) → M} (hn : 1 < n) (ht : 0 < t)
     (h₁ : IsAsymptoticallyEuclideanEnd I t R₁ φ₁) (h₂ : IsAsymptoticallyEuclideanEnd I t R₂ φ₂)
     (hsub : ∀ᶠ x in cobounded _, φ₁ x ∈ φ₂ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ) :
-    ∃ A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n), ∀ ε > 0,
-      ∃ c : EuclideanSpace ℝ (Fin n), IsSymbolAtInfinity 2 (1 - t + ε) fun x ↦
-        h₂.toPartialDiffeomorph.symm (φ₁ x) - A x - c := by
+    ∃ A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n),
+      ∀ σ, 1 - t ≤ σ → (t = 1 → 0 < σ) → ∃ c : EuclideanSpace ℝ (Fin n),
+        IsSymbolAtInfinity 2 σ fun x ↦ h₂.toPartialDiffeomorph.symm (φ₁ x) - A x - c := by
   obtain ⟨hψ, hψx⟩ := transition_contDiffAt_and_isBigO h₁ h₂ ht hsub
-  have hpull := transition_pullbackMetricCoeff h₁ h₂ ht hsub
+  have hpull := transition_pullbackMetricCoeff h₂ hsub hψ
   have hE : 1 < finrank ℝ (EuclideanSpace ℝ (Fin n)) := by rw [finrank_euclideanSpace_fin]; exact hn
-  exact exists_isSymbolAtInfinity_sub_of_pullback hE ht
-    (isSymbolAtInfinity_toEuclideanCLM_sub_one h₁.isSymbolAtInfinity_pullbackMetricCoeff_sub_one)
-    (isSymbolAtInfinity_toEuclideanCLM_sub_one h₂.isSymbolAtInfinity_pullbackMetricCoeff_sub_one)
-    (Eventually.of_forall fun y ↦ isSelfAdjoint_toEuclideanCLM fun i j ↦ by
-      rw [pullbackMetricCoeff_apply, pullbackMetricCoeff_apply, real_inner_comm])
-    hψ hψx (hpull.mono fun x hx u v ↦ inner_toEuclideanCLM_eq_of_pullback hx u v)
+  exact exists_forall_isSymbolAtInfinity_sub_of_pullback hE ht
+    ((isSymbolAtInfinity_toEuclideanCLM_sub_one
+      h₁.isSymbolAtInfinity_pullbackMetricCoeff_sub_one).of_le one_le_two)
+    ((isSymbolAtInfinity_toEuclideanCLM_sub_one
+      h₂.isSymbolAtInfinity_pullbackMetricCoeff_sub_one).of_le one_le_two)
+    (Eventually.of_forall fun y ↦ (Matrix.isSelfAdjoint_toEuclideanCLM_iff _).2 (by
+      ext i j
+      simp [Matrix.conjTranspose_apply, pullbackMetricCoeff_apply, real_inner_comm]))
+    hψ hψx (hpull.mono fun x hx u v ↦ Matrix.inner_toEuclideanCLM_eq_of_pullback hx u v)
 
 /-- **Chart independence of the ADM mass** (Bartnik; Lee–Parker, Theorem 9.6). Let `φ₁` and `φ₂`
 be asymptotically Euclidean ends of orders `t₁, t₂ > (n - 2) / 2` (with `t₁, t₂ > 0`) on a smooth
@@ -727,7 +643,7 @@ theorem tendsto_normalizedCoordinateFlux_iff_of_eventually_mem_image [Measurable
   have h₁' := h₁.mono_order (min_le_left t₁ t₂)
   have h₂' := h₂.mono_order (min_le_right t₁ t₂)
   obtain ⟨hψ, hψx⟩ := transition_contDiffAt_and_isBigO h₁' h₂' ht hsub
-  have hpull := transition_pullbackMetricCoeff h₁' h₂' ht hsub
+  have hpull := transition_pullbackMetricCoeff h₂' hsub hψ
   have hL₂ : IntegrableAtFilter (linearizedScalarCurvature (pullbackMetricCoeff I φ₂))
       (cobounded _) := by
     have hS₂ := h₂'.integrableAtFilter_coordinateScalarCurvature ht hint
@@ -735,7 +651,7 @@ theorem tendsto_normalizedCoordinateFlux_iff_of_eventually_mem_image [Measurable
       h₂'.isSymbolAtInfinity_pullbackMetricCoeff_sub_one
     exact (hS₂.sub hrem).congr (Eventually.of_forall fun x ↦ by simp only [Pi.sub_apply]; ring)
   exact tendsto_normalizedCoordinateFlux_iff_of_pullback ht htn
-    h₁'.isSymbolAtInfinity_pullbackMetricCoeff_sub_one
+    (fun i j ↦ (h₁'.isSymbolAtInfinity_pullbackMetricCoeff_sub_one i j).of_le one_le_two)
     h₂'.isSymbolAtInfinity_pullbackMetricCoeff_sub_one
     (Eventually.of_forall fun y i j ↦ by
       rw [pullbackMetricCoeff_apply, pullbackMetricCoeff_apply, real_inner_comm])

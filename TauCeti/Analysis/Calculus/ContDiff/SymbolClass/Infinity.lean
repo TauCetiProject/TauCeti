@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Basic
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
@@ -360,5 +361,133 @@ theorem IsSymbolAtInfinity.comp_linearIsometryEquiv {k : ℕ} {ℓ : ℝ} {f : E
     (Eventually.of_forall fun x ↦ ?_)).of_norm_left
   · exact (A.norm_iteratedFDeriv_comp_right f x j).symm
   · simp [A.norm_map]
+
+/-! ### Directional derivatives, perturbations, and product derivative bounds -/
+
+/-- Directional derivatives of a symbol of order `ℓ` and regularity `k + 1` at infinity are symbols
+of order `ℓ - 1` and regularity `k`. -/
+theorem IsSymbolAtInfinity.fderiv_apply {k : ℕ} {ℓ : ℝ} {f : E → F}
+    (hf : IsSymbolAtInfinity (k + 1 : ℕ) ℓ f) (v : E) :
+    IsSymbolAtInfinity k (ℓ - 1) fun x ↦ fderiv ℝ f x v :=
+  hf.fderiv.continuousLinearMap_comp (ContinuousLinearMap.apply ℝ F v)
+
+/-- If `e` is a symbol of order `σ < 1` at infinity, then `ψ(x) = x + e(x)` satisfies
+`‖e x‖ ≤ ‖x‖ / 2` near infinity, `‖x + e x‖ =Θ ‖x‖`, and `x ↦ x + e x` tends to `cobounded`. -/
+theorem IsSymbolAtInfinity.eventually_id_add_bounds {k : ℕ} {σ : ℝ} {e : E → E}
+    (he : IsSymbolAtInfinity k σ e) (hσ1 : σ < 1) :
+    (∀ᶠ x in cobounded E, ‖e x‖ ≤ ‖x‖ / 2) ∧
+      ((fun x ↦ ‖x + e x‖) =Θ[cobounded E] fun x ↦ ‖x‖) ∧
+      Tendsto (fun x ↦ x + e x) (cobounded E) (cobounded E) := by
+  have he_o : e =o[cobounded E] fun x ↦ x :=
+    he.isBigO.trans_isLittleO
+      (((isLittleO_norm_rpow_norm_rpow_cobounded (E := E) hσ1).congr_right
+        fun x ↦ Real.rpow_one ‖x‖).of_norm_right)
+  have hhalf : ∀ᶠ x in cobounded E, ‖e x‖ ≤ ‖x‖ / 2 := by
+    simpa [div_eq_inv_mul] using he_o.def (c := (2 : ℝ)⁻¹) (by positivity)
+  have hΘ : (fun x ↦ ‖x + e x‖) =Θ[cobounded E] fun x ↦ ‖x‖ :=
+    he_o.right_isTheta_add'.symm.norm_left.norm_right
+  exact ⟨hhalf, hΘ, tendsto_cobounded_of_isBigO_id hΘ.2.of_norm_left.of_norm_right⟩
+
+/-- Mean-value bound on `fderiv ℝ f (x + e x) - fderiv ℝ f x` for a symbol `f - c = O₂(‖x‖ ^ (-t))`
+and a perturbation `e = O₂(‖x‖ ^ σ)` with `t > 0` and `σ < 1`. -/
+theorem IsSymbolAtInfinity.isBigO_fderiv_apply_id_add_sub {t σ : ℝ} {c : F} {f : E → F} {e : E → E}
+    (ht : 0 < t) (hf : IsSymbolAtInfinity 2 (-t) fun x ↦ f x - c)
+    (he : IsSymbolAtInfinity 2 σ e) (hσ1 : σ < 1) :
+    (fun x ↦ fderiv ℝ f (x + e x) - fderiv ℝ f x) =O[cobounded E]
+      fun x ↦ ‖x‖ ^ (σ - t - 2) := by
+  obtain ⟨hhalf, _, _⟩ := he.eventually_id_add_bounds hσ1
+  have hDf : IsSymbolAtInfinity 1 (-t - 1) (fderiv ℝ f) := hf.fderiv_of_sub
+  have hD2f : fderiv ℝ (fderiv ℝ f) =O[cobounded E] fun x ↦ ‖x‖ ^ (-t - 2) := by
+    simpa [sub_sub, one_add_one_eq_two] using hDf.fderiv.isBigO
+  obtain ⟨C₂, hC₂⟩ := hD2f.bound
+  obtain ⟨Ce, hCe⟩ := he.isBigO.bound
+  obtain ⟨R₀, -, hR₀⟩ :=
+    (Metric.hasBasis_cobounded_compl_closedBall (0 : E)).mem_iff.1
+      ((hDf.eventually_differentiableAt le_rfl).and hC₂)
+  refine IsBigO.of_bound (|C₂| * (2 : ℝ) ^ (t + 2) * Ce) ?_
+  filter_upwards [hhalf, hCe, eventually_cobounded_le_norm (E := E) (max (2 * R₀ + 1) 1)]
+    with x hxh hxe hxR
+  have hx0 : 0 < ‖x‖ := by linarith [le_max_right (2 * R₀ + 1) 1]
+  have hseg : ∀ y ∈ segment ℝ x (x + e x),
+      y ∈ (Metric.closedBall (0 : E) R₀)ᶜ ∧ ‖x‖ / 2 ≤ ‖y‖ := fun y hy ↦ by
+    have hdist : ‖y - x‖ ≤ ‖e x‖ := by
+      simpa [dist_eq_norm, add_sub_cancel_left] using
+        Metric.mem_closedBall.mp (segment_subset_closedBall_left x (x + e x) hy)
+    have hylow : ‖x‖ / 2 ≤ ‖y‖ := by linarith [norm_sub_norm_le x y, norm_sub_rev x y]
+    exact ⟨by rw [mem_compl_iff, mem_closedBall_zero_iff, not_le]
+              linarith [le_max_left (2 * R₀ + 1) 1], hylow⟩
+  have hmvt := (convex_segment x (x + e x)).norm_image_sub_le_of_norm_fderiv_le
+    (f := fderiv ℝ f) (C := |C₂| * (2 : ℝ) ^ (t + 2) * ‖x‖ ^ (-t - 2))
+    (fun y hy ↦ (hR₀ (hseg y hy).1).1) (fun y hy ↦ ?_)
+    (left_mem_segment ℝ x (x + e x)) (right_mem_segment ℝ x (x + e x))
+  · rw [add_sub_cancel_left] at hmvt
+    have hpow : ‖x‖ ^ (-t - 2) * ‖x‖ ^ σ = ‖x‖ ^ (σ - t - 2) := by
+      rw [← Real.rpow_add hx0]; congr 1; ring
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg hx0.le _)] at hxe ⊢
+    calc ‖fderiv ℝ f (x + e x) - fderiv ℝ f x‖
+        ≤ |C₂| * (2 : ℝ) ^ (t + 2) * ‖x‖ ^ (-t - 2) * ‖e x‖ := hmvt
+      _ ≤ |C₂| * (2 : ℝ) ^ (t + 2) * ‖x‖ ^ (-t - 2) * (Ce * ‖x‖ ^ σ) := by gcongr
+      _ = |C₂| * (2 : ℝ) ^ (t + 2) * Ce * ‖x‖ ^ (σ - t - 2) := by rw [← hpow]; ring
+  · have hy0 : 0 < ‖y‖ := by linarith [(hseg y hy).2]
+    have hbd := (hR₀ (hseg y hy).1).2
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg hy0.le _)] at hbd
+    have hdiv : (‖x‖ / 2) ^ (-t - 2) = (2 : ℝ) ^ (t + 2) * ‖x‖ ^ (-t - 2) := by
+      rw [Real.div_rpow hx0.le zero_le_two, div_eq_mul_inv, ← Real.rpow_neg zero_le_two, mul_comm]
+      congr 1; ring_nf
+    calc ‖fderiv ℝ (fderiv ℝ f) y‖ ≤ C₂ * ‖y‖ ^ (-t - 2) := hbd
+      _ ≤ |C₂| * (‖x‖ / 2) ^ (-t - 2) := mul_le_mul (le_abs_self C₂)
+          (Real.rpow_le_rpow_of_nonpos (by positivity) (hseg y hy).2 (by linarith))
+          (Real.rpow_nonneg hy0.le _) (abs_nonneg C₂)
+      _ = |C₂| * (2 : ℝ) ^ (t + 2) * ‖x‖ ^ (-t - 2) := by rw [hdiv]; ring
+
+/-- For a symbol `f - c = O₂(‖x‖ ^ (-t))` (`t > 0`) and a perturbation `e = O₂(‖x‖ ^ σ)` with
+`σ < 1`, the derivative of `y ↦ f (y + e y)` differs from that of `f` by
+`O(‖x‖ ^ (σ - t - 2))`. -/
+theorem IsSymbolAtInfinity.isBigO_fderiv_comp_id_add_sub {t σ : ℝ} {c : F} {f : E → F} {e : E → E}
+    (ht : 0 < t) (hf : IsSymbolAtInfinity 2 (-t) fun x ↦ f x - c)
+    (he : IsSymbolAtInfinity 2 σ e) (hσ1 : σ < 1) :
+    (fun x ↦ fderiv ℝ (fun y ↦ f (y + e y)) x - fderiv ℝ f x) =O[cobounded E]
+      fun x ↦ ‖x‖ ^ (σ - t - 2) := by
+  obtain ⟨_, hΘ, hlim⟩ := he.eventually_id_add_bounds hσ1
+  have h1 : (fun x ↦ fderiv ℝ f (x + e x)) =O[cobounded E] fun x ↦ ‖x‖ ^ (-t - 1) :=
+    (hf.fderiv_of_sub.isBigO.comp_tendsto hlim).trans
+      (hΘ.rpow (r := -t - 1) (.of_forall fun _ ↦ norm_nonneg _)
+        (.of_forall fun _ ↦ norm_nonneg _)).isBigO
+  have hterm2 : (fun x ↦ (fderiv ℝ f (x + e x)).comp (fderiv ℝ e x)) =O[cobounded E]
+      fun x ↦ ‖x‖ ^ (σ - t - 2) := by
+    refine (isBoundedBilinearMap_comp.isBigO_comp.trans
+      (h1.norm_left.mul he.fderiv.isBigO.norm_left)).trans_eventuallyEq ?_
+    filter_upwards [eventually_cobounded_le_norm (E := E) 1] with x hx
+    rw [← Real.rpow_add (one_pos.trans_le hx)]; congr 1; ring
+  refine ((hf.isBigO_fderiv_apply_id_add_sub ht he hσ1).add hterm2).congr' ?_ EventuallyEq.rfl
+  filter_upwards [hlim.eventually (hf.eventually_differentiableAt one_le_two),
+    he.eventually_differentiableAt one_le_two] with x hfx hex
+  have hfx' : DifferentiableAt ℝ f (x + e x) := by simpa using hfx.add_const c
+  have hcomp : HasFDerivAt (fun y ↦ f (y + e y))
+      ((fderiv ℝ f (x + e x)).comp (ContinuousLinearMap.id ℝ _ + fderiv ℝ e x)) x :=
+    hfx'.hasFDerivAt.comp x ((hasFDerivAt_id x).add hex.hasFDerivAt)
+  rw [hcomp.fderiv, ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_id]
+  abel
+
+/-- Product-rule derivative estimate at infinity for two real-valued functions. -/
+theorem isBigO_fderiv_mul_rpow {u v : E → ℝ} {α β : ℝ}
+    (hud : ∀ᶠ x in cobounded E, DifferentiableAt ℝ u x)
+    (hvd : ∀ᶠ x in cobounded E, DifferentiableAt ℝ v x)
+    (hu0 : u =O[cobounded E] fun x ↦ ‖x‖ ^ α)
+    (hu1 : fderiv ℝ u =O[cobounded E] fun x ↦ ‖x‖ ^ (α - 1))
+    (hv0 : v =O[cobounded E] fun x ↦ ‖x‖ ^ β)
+    (hv1 : fderiv ℝ v =O[cobounded E] fun x ↦ ‖x‖ ^ (β - 1)) :
+    fderiv ℝ (fun x ↦ u x * v x) =O[cobounded E] fun x ↦ ‖x‖ ^ (α + β - 1) := by
+  have h1 : (fun x ↦ u x • fderiv ℝ v x) =O[cobounded E] fun x ↦ ‖x‖ ^ (α + β - 1) := by
+    refine (hu0.smul hv1).trans_eventuallyEq ?_
+    filter_upwards [eventually_cobounded_le_norm (E := E) 1] with x hx
+    rw [smul_eq_mul, ← Real.rpow_add (one_pos.trans_le hx)]; congr 1; ring
+  have h2 : (fun x ↦ v x • fderiv ℝ u x) =O[cobounded E] fun x ↦ ‖x‖ ^ (α + β - 1) := by
+    refine (hv0.smul hu1).trans_eventuallyEq ?_
+    filter_upwards [eventually_cobounded_le_norm (E := E) 1] with x hx
+    rw [smul_eq_mul, ← Real.rpow_add (one_pos.trans_le hx)]; congr 1; ring
+  refine (h1.add h2).congr' ?_ EventuallyEq.rfl
+  filter_upwards [hud, hvd] with x hu hv
+  exact (fderiv_fun_mul hu hv).symm
 
 end TauCeti

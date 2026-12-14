@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.Compactness.Compact
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Normed.Group.Bounded
+import Mathlib.Topology.MetricSpace.Thickening
 
 /-!
 # Differentiability on compact sets
@@ -61,3 +62,32 @@ theorem IsCompact.exists_norm_fderiv_le {f : E → F} {K : Set E}
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn fun x hx ↦
     ((hf x hx).continuousAt_fderiv (zero_lt_one.trans_le hn).ne').continuousWithinAt
   exact ⟨M.toNNReal, fun x hx ↦ (hM x hx).trans (Real.le_coe_toNNReal M)⟩
+
+/-- A map that is `C^n` at every point of `Metric.sphere 0 r` (`r > 0`) in a proper real normed
+space is `C^n` on a closed spherical shell `r - δ ≤ ‖x‖ ≤ r + δ` with `0 < δ ≤ r / 2`. -/
+theorem TauCeti.exists_shell_contDiffAt_of_sphere {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [ProperSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {k : WithTop ℕ∞} (hk : k ≠ (⊤ : ℕ∞)) {f : E → F} {r : ℝ} (hr : 0 < r)
+    (hf : ∀ x ∈ Metric.sphere (0 : E) r, ContDiffAt ℝ k f x) :
+    ∃ δ > 0, δ ≤ r / 2 ∧ ∀ x, r - δ ≤ ‖x‖ → ‖x‖ ≤ r + δ → ContDiffAt ℝ k f x := by
+  have hU : IsOpen {x : E | ContDiffAt ℝ k f x} :=
+    isOpen_iff_mem_nhds.2 fun x hx ↦ hx.eventually hk
+  obtain ⟨δ₀, hδ₀, hthick⟩ := (isCompact_sphere (0 : E) r).exists_thickening_subset_open hU hf
+  refine ⟨min (δ₀ / 2) (r / 2), lt_min (by positivity) (by positivity), min_le_right _ _,
+    fun x h1 h2 ↦ ?_⟩
+  have hδr : min (δ₀ / 2) (r / 2) ≤ r / 2 := min_le_right _ _
+  have hx0 : 0 < ‖x‖ := by linarith
+  let y : E := (r / ‖x‖) • x
+  have hy : y ∈ Metric.sphere (0 : E) r := by
+    rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (by positivity),
+      div_mul_cancel₀ _ hx0.ne']
+  have hxy : dist x y < δ₀ := by
+    have hsub : x - y = (1 - r / ‖x‖) • x := by simp [y, sub_smul]
+    have hprod : |1 - r / ‖x‖| * ‖x‖ = |‖x‖ - r| := by
+      calc |1 - r / ‖x‖| * ‖x‖ = |1 - r / ‖x‖| * |‖x‖| := by rw [abs_of_pos hx0]
+        _ = |(1 - r / ‖x‖) * ‖x‖| := (abs_mul _ _).symm
+        _ = |‖x‖ - r| := by rw [sub_mul, one_mul, div_mul_cancel₀ _ hx0.ne']
+    rw [dist_eq_norm, hsub, norm_smul, Real.norm_eq_abs, hprod, abs_lt]
+    have : min (δ₀ / 2) (r / 2) < δ₀ := (min_le_left _ _).trans_lt (half_lt_self hδ₀)
+    constructor <;> linarith
+  exact hthick (Metric.mem_thickening_iff.2 ⟨y, hy, hxy⟩)

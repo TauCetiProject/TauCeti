@@ -1301,6 +1301,25 @@ theorem mem_orthogonal_iff_forall_mem_orthogonal {M : Submodule 𝕜 X} {N : ∀
   · rw [← e.inner_map_map, PiLp.inner_apply]
     exact Finset.sum_eq_zero fun i _ ↦ (Submodule.mem_orthogonal _ _).mp (hx i) _ ((hMN y).mp hy i)
 
+/-- Row orthogonality of the matrix of a real linear isometric equivalence on `EuclideanSpace`. -/
+theorem sum_single_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (A : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι) (k q : ι) :
+    ∑ i, A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single i 1) q =
+      if k = q then 1 else 0 := by
+  have h := ((EuclideanSpace.basisFun ι ℝ).map A).sum_inner_mul_inner
+    (EuclideanSpace.single k 1) (EuclideanSpace.single q 1)
+  simpa [EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right,
+    EuclideanSpace.single, eq_comm] using h
+
+/-- Matrix-vector evaluation of a real linear isometric equivalence on `EuclideanSpace`. -/
+theorem sum_single_mul_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (A : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι) (x : EuclideanSpace ℝ ι) (l : ι) :
+    ∑ j, A (EuclideanSpace.single j 1) l * x j = (A x) l := by
+  have hx : x = ∑ j, x j • EuclideanSpace.single j (1 : ℝ) := by
+    simpa using ((EuclideanSpace.basisFun ι ℝ).sum_repr x).symm
+  conv_rhs => rw [hx, _root_.map_sum]
+  simp [mul_comm]
+
 end LinearIsometryEquiv
 
 namespace LinearIsometry

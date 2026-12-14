@@ -23,6 +23,8 @@ the continuity of the measure of a ball in its radius
 
 * `TauCeti.continuous_setIntegral_ball_inter`: for null spheres and `g` integrable on `s`,
   `∫_{B_r(x) ∩ s} g` is continuous in `(r, x)`.
+* `TauCeti.tendsto_setIntegral_compl_closedBall`: for `g` integrable outside some closed ball
+  `closedBall c R₀`, the exterior integral `∫_{(closedBall c s)ᶜ} g` tends to `0` as `s → ∞`.
 -/
 
 public section
@@ -60,5 +62,18 @@ theorem continuous_setIntegral_ball_inter {G : Type*} [NormedAddCommGroup G] [No
   · refine ContinuousAt.congr (f := fun _ ↦ (0 : G)) continuousAt_const ?_
     filter_upwards [continuous_fst.continuousAt.eventually_lt hdist.continuousAt h] with p hp
     exact (indicator_of_notMem (fun h' ↦ (mem_ball.1 h').not_gt hp) g).symm
+
+/-- **Exterior integral tails vanish.** If `g` is integrable on the complement `(closedBall c R₀)ᶜ`
+of some closed ball, then `∫ y in (closedBall c s)ᶜ, g y ∂μ` tends to `0` as `s → ∞`. -/
+theorem tendsto_setIntegral_compl_closedBall {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (c : X) {g : X → G} {R₀ : ℝ} (hg : IntegrableOn g (closedBall c R₀)ᶜ μ) :
+    Tendsto (fun s : ℝ ↦ ∫ y in (closedBall c s)ᶜ, g y ∂μ) atTop (nhds 0) := by
+  have hI : (⋂ s : ℝ, (closedBall c s)ᶜ) = ∅ := by
+    ext y
+    simp only [mem_iInter, mem_compl_iff, mem_closedBall, mem_empty_iff_false, iff_false,
+      not_forall, not_not]
+    exact ⟨dist y c, le_rfl⟩
+  simpa [hI] using tendsto_setIntegral_of_antitone (fun _ ↦ measurableSet_closedBall.compl)
+    (fun _ _ h ↦ compl_subset_compl.2 (closedBall_subset_closedBall h)) ⟨R₀, hg⟩
 
 end TauCeti

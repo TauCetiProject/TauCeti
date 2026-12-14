@@ -48,10 +48,11 @@ scalar curvature gives integrability of the linearized scalar curvature. That co
   (`TauCeti.linearizedScalarCurvature_congr_of_eventuallyEq`) and linear in the coefficients
   (`TauCeti.linearizedScalarCurvature_smul`, `TauCeti.linearizedScalarCurvature_add`).
 * `TauCeti.normalizedCoordinateFlux_sub_eq_setIntegral_linearizedScalarCurvature`: the flux
-  difference between two radii is the integral of the linearized scalar curvature over the shell.
-* `TauCeti.normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature`: the
-  flux at radius `r₂` minus the translated flux at radius `r₁` is the integral of the linearized
-  scalar curvature over `ball 0 r₂ \ closedBall c r₁`.
+  difference between two radii is the integral of the linearized scalar curvature over the shell,
+  divided by `2 (n - 1) |Sⁿ⁻¹|`.
+* `EuclideanSpace.normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature`:
+  the flux at radius `r₂` minus the translated flux at radius `r₁` is the integral of the
+  linearized scalar curvature over `ball 0 r₂ \ closedBall c r₁`, divided by `2 (n - 1) |Sⁿ⁻¹|`.
 * `TauCeti.tendsto_normalizedCoordinateFlux_of_integrableOn`,
   `TauCeti.exists_tendsto_normalizedCoordinateFlux_of_integrableOn`: integrability of the
   linearized scalar curvature on an exterior region gives convergence of the flux.
@@ -231,27 +232,13 @@ private lemma trace_fderiv_coordinateFluxField
   exact Finset.sum_congr rfl fun i _ ↦ by
     rw [fderiv_fun_sub (hD i j i) (hD i i j), _root_.sub_apply]
 
-/-- **The flux identity.** For metric coefficients of class `C²` near the closed shell
-`r₁ ≤ ‖x‖ ≤ r₂`, `0 ≤ r₁ ≤ r₂`, the normalized ADM flux at radius `r₂` minus that at radius `r₁`
-is the integral of the linearized scalar curvature over the open shell between them, divided by
-`2 (n - 1) |Sⁿ⁻¹|`. -/
-theorem normalizedCoordinateFlux_sub_eq_setIntegral_linearizedScalarCurvature
-    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁) (hr : r₁ ≤ r₂)
-    (hg : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r₂ \ ball 0 r₁, ∀ i j,
-      ContDiffAt ℝ 2 (fun y ↦ g y i j) x) :
-    normalizedCoordinateFlux g r₂ - normalizedCoordinateFlux g r₁ =
-      (∫ x in ball (0 : EuclideanSpace ℝ (Fin n)) r₂ \ closedBall 0 r₁,
-          linearizedScalarCurvature g x) /
-        (2 * ((n : ℝ) - 1) * roundSphereVolume (n - 1)) := by
-  have hdiv := integral_divergence_ball_sdiff_closedBall (c := 0) hr₁ hr
-    fun x hx ↦ contDiffAt_coordinateFluxField (hg x hx)
-  simp only [finrank_euclideanSpace_fin, sub_zero] at hdiv
-  rw [normalizedCoordinateFlux_def, normalizedCoordinateFlux_def, ← sub_div,
-    ← setIntegral_congr_fun (measurableSet_ball.diff measurableSet_closedBall) fun x hx ↦
-      trace_fderiv_coordinateFluxField
-        (hg x (sdiff_subset_sdiff ball_subset_closedBall ball_subset_closedBall hx)),
-    hdiv]
-  simp only [coordinateFluxIntegrand_eq_inner_div_norm]
+end TauCeti
+
+namespace EuclideanSpace
+
+open TauCeti
+
+variable {n : ℕ}
 
 /-- **The translated flux identity.** For a translation vector `c` and radii `0 ≤ r₁` and `r₂`
 with `r₁ + ‖c‖ ≤ r₂`, if the metric coefficients `g` are `C²` near the closed shell
@@ -294,6 +281,27 @@ theorem normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCur
         (hg x (sdiff_subset_sdiff ball_subset_closedBall ball_subset_closedBall hx)),
     hdiv, htrans]
   simp only [coordinateFluxIntegrand_eq_inner_div_norm]
+
+end EuclideanSpace
+
+namespace TauCeti
+
+/-- **The flux identity.** For metric coefficients of class `C²` near the closed shell
+`r₁ ≤ ‖x‖ ≤ r₂`, `0 ≤ r₁ ≤ r₂`, the normalized ADM flux at radius `r₂` minus that at radius `r₁`
+is the integral of the linearized scalar curvature over the open shell between them, divided by
+`2 (n - 1) |Sⁿ⁻¹|`. -/
+theorem normalizedCoordinateFlux_sub_eq_setIntegral_linearizedScalarCurvature
+    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁) (hr : r₁ ≤ r₂)
+    (hg : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r₂ \ ball 0 r₁, ∀ i j,
+      ContDiffAt ℝ 2 (fun y ↦ g y i j) x) :
+    normalizedCoordinateFlux g r₂ - normalizedCoordinateFlux g r₁ =
+      (∫ x in ball (0 : EuclideanSpace ℝ (Fin n)) r₂ \ closedBall 0 r₁,
+          linearizedScalarCurvature g x) /
+        (2 * ((n : ℝ) - 1) * roundSphereVolume (n - 1)) := by
+  have h :=
+    EuclideanSpace.normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature
+      (0 : EuclideanSpace ℝ (Fin n)) hr₁ (by simpa using hr) hg
+  simpa using h
 
 /-- **Convergence of the flux.** If the metric coefficients are `C²` on the exterior `‖x‖ > R`
 and their linearized scalar curvature is integrable there, then for every radius `r > R`, `r ≥ 0`,

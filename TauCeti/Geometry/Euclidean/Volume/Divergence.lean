@@ -7,9 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Geometry.Euclidean.Volume.Polar
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
-import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Ball
 
 /-!
@@ -94,57 +92,6 @@ theorem integral_divergence_ball_sdiff_closedBall {V : E → E} (hr₁ : 0 ≤ r
   rw [setIntegral_ball_sdiff_closedBall_trace_fderiv c hr₁ hr hV,
     setIntegral_sphere_inner_div_norm (hr₁.trans hr), setIntegral_sphere_inner_div_norm hr₁]
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- Extend a vector field `V` of class `C¹` on the closed shell `closedBall c₂ r₂ \ ball c₁ r₁`
-(with `0 < r₁` and `r₁ + dist c₁ c₂ ≤ r₂`) to a vector field `W` of class `C¹` on `closedBall c₂ r₂`
-that agrees with `V` on a neighbourhood of `{x | r₁ ≤ dist x c₁}`. -/
-private lemma exists_contDiffAt_closedBall_of_sdiff {c₁ c₂ : E} {r₁ r₂ : ℝ} {V : E → E}
-    (hr₁ : 0 < r₁) (hsub : r₁ + dist c₁ c₂ ≤ r₂)
-    (hV : ∀ x ∈ closedBall c₂ r₂ \ ball c₁ r₁, ContDiffAt ℝ 1 V x) :
-    ∃ W : E → E, (∀ x ∈ closedBall c₂ r₂, ContDiffAt ℝ 1 W x) ∧
-      ∀ x, r₁ ≤ dist x c₁ → W =ᶠ[𝓝 x] V := by
-  have hK : IsCompact (closedBall c₂ r₂ \ ball c₁ r₁) :=
-    (isCompact_closedBall c₂ r₂).diff isOpen_ball
-  have hU : IsOpen {x : E | ContDiffAt ℝ 1 V x} :=
-    isOpen_iff_mem_nhds.2 fun x hx ↦ hx.eventually (by simp)
-  obtain ⟨δ, hδ, hthick⟩ := hK.exists_thickening_subset_open hU hV
-  set ε : ℝ := min (δ / 3) (r₁ / 3)
-  have hε : 0 < ε := lt_min (by positivity) (by positivity)
-  have hεr : 2 * ε < r₁ := by linarith [min_le_right (δ / 3) (r₁ / 3)]
-  have hεδ : 2 * ε < δ := by linarith [min_le_left (δ / 3) (r₁ / 3)]
-  let b : ContDiffBump c₁ := ⟨r₁ - 2 * ε, r₁ - ε, by linarith, by linarith⟩
-  refine ⟨fun x ↦ (1 - b x) • V x, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · by_cases hxb : dist x c₁ < r₁ - 2 * ε
-    · refine contDiffAt_const (c := (0 : E)) |>.congr_of_eventuallyEq ?_
-      filter_upwards [isOpen_ball.mem_nhds (mem_ball.2 hxb)] with y hy
-      simp [b.one_of_mem_closedBall (ball_subset_closedBall hy)]
-    · push Not at hxb
-      have hxU : ContDiffAt ℝ 1 V x := by
-        by_cases hxr : r₁ ≤ dist x c₁
-        · exact hV x ⟨hx, by rwa [mem_ball, not_lt]⟩
-        · push Not at hxr
-          have hxpos : 0 < dist x c₁ := by linarith
-          let y : E := c₁ + (r₁ / dist x c₁) • (x - c₁)
-          have hyc₁ : dist y c₁ = r₁ := by
-            rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (by positivity),
-              ← dist_eq_norm, div_mul_cancel₀ _ hxpos.ne']
-          have hyK : y ∈ closedBall c₂ r₂ \ ball c₁ r₁ :=
-            ⟨mem_closedBall.2 ((dist_triangle y c₁ c₂).trans (by rw [hyc₁]; exact hsub)),
-              by rw [mem_ball, hyc₁]; exact lt_irrefl _⟩
-          have hxy : dist x y < δ := by
-            have : x - y = (1 - r₁ / dist x c₁) • (x - c₁) := by
-              simp only [y, sub_smul, one_smul]; abel
-            rw [dist_eq_norm, this, norm_smul, Real.norm_eq_abs, ← dist_eq_norm,
-              abs_of_nonpos (sub_nonpos.2 ((one_le_div hxpos).2 hxr.le))]
-            have h1 : -(1 - r₁ / dist x c₁) * dist x c₁ = r₁ - dist x c₁ := by field_simp; ring
-            linarith
-          exact hthick (mem_thickening_iff.2 ⟨y, hyK, hxy⟩)
-      exact (contDiffAt_const.sub b.contDiffAt).smul hxU
-  · filter_upwards [(isOpen_lt continuous_const (continuous_id.dist continuous_const)).mem_nhds
-      (show r₁ - ε < dist x c₁ by linarith)] with y hy
-    have hb0 : b y = 0 := b.zero_of_le_dist (le_of_lt hy)
-    simp [hb0]
-
 /-- **The divergence theorem on a non-concentric spherical shell.** Let `c₁, c₂ : E` and
 `0 ≤ r₁` satisfy `r₁ + dist c₁ c₂ ≤ r₂`, so that `closedBall c₁ r₁ ⊆ closedBall c₂ r₂`. For a
 vector field `V` of class `C¹` near the closed shell `closedBall c₂ r₂ \ ball c₁ r₁`, the integral
@@ -172,7 +119,7 @@ theorem integral_divergence_ball_sdiff_closedBall_of_add_dist_le {c₁ c₂ : E}
     rw [closedBall_zero, setIntegral_congr_set (sdiff_null_ae_eq_self (measure_singleton c₁)),
       hzero, sub_zero, setIntegral_ball_trace_fderiv c₂ hr₂ fun x hx ↦ hV x ⟨hx, by simp⟩,
       setIntegral_sphere_inner_div_norm hr₂]
-  obtain ⟨W, hW, hWV⟩ := exists_contDiffAt_closedBall_of_sdiff hr₁pos hsub hV
+  obtain ⟨W, hW, hWV⟩ := exists_contDiffAt_closedBall_of_sdiff (k := 1) (by simp) hV
   have hint₂ : IntegrableOn (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E))
       (ball c₂ r₂) :=
     (ContinuousOn.integrableOn_compact (isCompact_closedBall c₂ r₂) fun x hx ↦
