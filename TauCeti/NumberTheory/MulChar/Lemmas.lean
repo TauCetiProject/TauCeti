@@ -70,7 +70,6 @@ theorem domRestrict_inv {R R' S : Type*} [CommMonoid R] [CommMonoidWithZero R'] 
   (map_inv (domRestrictHom T R') χ).symm
 
 /-- Restricting a character of a ring to the top subring does not change its values. -/
-@[simp]
 theorem domRestrict_top_apply {A R' : Type*} [CommRing A] [CommMonoidWithZero R']
     (χ : MulChar A R') (x : (⊤ : Subring A)) : χ.domRestrict ⊤ x = χ x := by
   rw [domRestrict_apply]
