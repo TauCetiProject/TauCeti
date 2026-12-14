@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.AdjoinRoot.Module
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Inverse limits of module quotients along a family of polynomials
@@ -23,9 +24,13 @@ When `R` is commutative, the limit ring `TauCeti.PolyFamilyLimit g = lim_i R[X]/
 `lim_i N/(g i)N` coordinatewise: each `R[X]/(g i)` acts on `N/(g i)N`. This action extends that
 of `R[X]` through `TauCeti.PolyFamilyLimit.fromPoly`.
 
+An `R[X]`-linear map `φ : N → N'` induces maps `N/(g i)N → N'/(g i)N'` that commute with the
+reductions, hence a map `lim_i N/(g i)N → lim_i N'/(g i)N'`. It is linear over the limit ring,
+sends identities to identities and composites to composites.
+
 For an `R`-module `M`, Mathlib's polynomial module `M[q] = PolynomialModule R M` and the family of
 products of cyclotomic polynomials of orders in a set `S`, this is Habiro's completion `M[q]^S` of
-the polynomial module.
+the polynomial module, `TauCeti.CycloCompletionModule R S M`.
 
 ## Main definitions
 
@@ -41,6 +46,8 @@ the polynomial module.
   `N/(g i)N`.
 * `TauCeti.PolyFamilyLimitModule.projSemilinearMap i`: the projection to `N/(g i)N`, semilinear
   over the projection `TauCeti.PolyFamilyLimit.proj i` of the limit ring.
+* `TauCeti.PolyFamilyLimitModule.map g φ`: the map of limits induced by an `R[X]`-linear map `φ`,
+  linear over `TauCeti.PolyFamilyLimit g`.
 
 ## Main results
 
@@ -52,6 +59,13 @@ the polynomial module.
 * `TauCeti.PolyFamilyLimitModule.proj_surjective`: every projection is surjective.
 * `TauCeti.PolyFamilyLimitModule.proj_smul`: the polynomial-family limit acts coordinatewise.
 * `TauCeti.PolyFamilyLimitModule.fromPoly_smul`: its action extends that of `R[X]`.
+* `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular`,
+  `TauCeti.PolyFamilyLimitModule.proj_eq_zero_iff_of_isSMulRegular`: if `g i` acts injectively on
+  `N` and every product `g i * g j` is a member of the family, the kernel of the projection to
+  `N/(g i)N` is `g i` times the limit.
+* `TauCeti.PolyFamilyLimitModule.proj_map`, `TauCeti.PolyFamilyLimitModule.map_of`,
+  `TauCeti.PolyFamilyLimitModule.map_id`, `TauCeti.PolyFamilyLimitModule.map_comp`: the coordinates
+  of the induced map, its compatibility with `TauCeti.PolyFamilyLimitModule.of`, and functoriality.
 
 ## References
 
@@ -239,6 +253,114 @@ theorem projSemilinearMap_apply (i : ι) (x : PolyFamilyLimitModule g N) :
 theorem fromPoly_smul (p : R[X]) (x : PolyFamilyLimitModule g N) :
     PolyFamilyLimit.fromPoly g p • x = p • x :=
   ext fun i ↦ by simp only [proj_smul, PolyFamilyLimit.proj_fromPoly, AdjoinRoot.mk_smul, map_smul]
+
+/-! ### Kernels of the projections -/
+
+section Kernel
+
+variable {i : ι}
+
+/-- **The kernel of a projection.** If `g i` acts injectively on `N` and every product
+`g i * g j` is a member `g k` of the family, the kernel of the projection to `N/(g i)N` is `g i`
+times the limit. -/
+theorem ker_proj_of_isSMulRegular (hmul : ∀ j, ∃ k, g k = g i * g j)
+    (hreg : IsSMulRegular N (g i)) :
+    LinearMap.ker (proj i) =
+      Ideal.span {g i} • (⊤ : Submodule R[X] (PolyFamilyLimitModule g N)) := by
+  choose k hk using hmul
+  refine le_antisymm (fun x hx ↦ ?_) (Submodule.smul_le.2 fun r hr y _ ↦ ?_)
+  · rw [LinearMap.mem_ker] at hx
+    -- For each index `j`, the coordinate of `x` at `k j` is the class of some `g i • b j`.
+    have hb (j : ι) : ∃ b : N, proj (k j) x = Submodule.Quotient.mk (g i • b) := by
+      obtain ⟨p, hp⟩ := Submodule.Quotient.mk_surjective _ (proj (k j) x)
+      have hp' : p ∈ Ideal.span {g i} • (⊤ : Submodule R[X] N) := by
+        rw [← Submodule.Quotient.mk_eq_zero, ← hx,
+          ← factor_proj (i := i) (j := k j) (by rw [hk]; exact dvd_mul_right _ _) x, ← hp,
+          Submodule.mapQ_apply, LinearMap.id_apply]
+      obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.1 hp'
+      exact ⟨b, hp.symm⟩
+    choose b hb using hb
+    -- The residues of the `b j` are compatible, as `g i` acts injectively on `N`.
+    have hc : (fun j ↦ Submodule.Quotient.mk (p := Ideal.span {g j} • ⊤) (b j)) ∈
+        polyFamilyModuleCompat g N := by
+      refine mem_polyFamilyModuleCompat.2 fun j j' h ↦ ?_
+      rw [Submodule.mapQ_apply, LinearMap.id_apply, Submodule.Quotient.eq]
+      have hgb : g i • (b j' - b j) ∈ Ideal.span {g (k j)} • (⊤ : Submodule R[X] N) := by
+        rw [smul_sub, ← Submodule.Quotient.eq, ← hb j,
+          ← factor_proj (i := k j) (j := k j') (by rw [hk, hk]; exact mul_dvd_mul_left _ h) x,
+          hb j', Submodule.mapQ_apply, LinearMap.id_apply]
+      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton_smul_top_iff.1 hgb
+      rw [hk, mul_smul] at hc
+      exact Submodule.mem_span_singleton_smul_top_iff.2 ⟨c, hreg hc⟩
+    refine Submodule.mem_span_singleton_smul_top_iff.2 ⟨⟨_, hc⟩, ext fun j ↦ ?_⟩
+    rw [map_smul, proj_mk, ← Submodule.Quotient.mk_smul,
+      ← factor_proj (i := j) (j := k j) (by rw [hk]; exact dvd_mul_left _ _) x, hb j,
+      Submodule.mapQ_apply, LinearMap.id_apply]
+  · obtain ⟨p, hp⟩ := Submodule.Quotient.mk_surjective _ (proj i y)
+    rw [LinearMap.mem_ker, map_smul, ← hp, ← Submodule.Quotient.mk_smul,
+      Submodule.Quotient.mk_eq_zero]
+    exact Submodule.smul_mem_smul hr Submodule.mem_top
+
+/-- Under the hypotheses of `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular`, an element
+of the limit projects to zero modulo `g i` exactly when it is `g i` times an element. -/
+theorem proj_eq_zero_iff_of_isSMulRegular (hmul : ∀ j, ∃ k, g k = g i * g j)
+    (hreg : IsSMulRegular N (g i)) (x : PolyFamilyLimitModule g N) :
+    proj i x = 0 ↔ ∃ y, g i • y = x := by
+  rw [← LinearMap.mem_ker, ker_proj_of_isSMulRegular hmul hreg,
+    Submodule.mem_span_singleton_smul_top_iff]
+
+end Kernel
+
+/-! ### Induced maps -/
+
+section Map
+
+variable {N' N'' : Type*} [AddCommGroup N'] [Module R[X] N'] [AddCommGroup N''] [Module R[X] N'']
+
+variable (g) in
+/-- The map `lim_i N/(g i)N → lim_i N'/(g i)N'` induced by an `R[X]`-linear map `φ : N → N'`. Its
+coordinate at `i` is the map `N/(g i)N → N'/(g i)N'` that `φ` induces, and it is linear over the
+limit ring `TauCeti.PolyFamilyLimit g`. -/
+noncomputable def map (φ : N →ₗ[R[X]] N') :
+    PolyFamilyLimitModule g N →ₗ[PolyFamilyLimit g] PolyFamilyLimitModule g N' where
+  toFun := liftCompatLinearMap
+    (fun i ↦ (Submodule.mapQ _ _ φ (Submodule.smul_top_le_comap_smul_top _ φ)).comp (proj i))
+    fun i j h ↦ LinearMap.ext fun x ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, ← factor_proj h x]
+      induction proj j x using Submodule.Quotient.induction_on with
+      | H n => simp only [Submodule.mapQ_apply, LinearMap.id_apply]
+  map_add' := map_add _
+  map_smul' a x := ext fun i ↦ by
+    obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (PolyFamilyLimit.proj i a)
+    simp only [proj_liftCompatLinearMap, LinearMap.comp_apply, proj_smul, RingHom.id_apply, ← hp,
+      AdjoinRoot.mk_smul, map_smul]
+
+/-- The coordinate at `i` of the induced map is the map `N/(g i)N → N'/(g i)N'` induced by `φ`. -/
+@[simp]
+theorem proj_map (φ : N →ₗ[R[X]] N') (i : ι) (x : PolyFamilyLimitModule g N) :
+    proj i (map g φ x) =
+      Submodule.mapQ _ _ φ (Submodule.smul_top_le_comap_smul_top _ φ) (proj i x) := by
+  simp [map]
+
+/-- The induced map extends `φ`. -/
+@[simp]
+theorem map_of (φ : N →ₗ[R[X]] N') (n : N) : map g φ (of g N n) = of g N' (φ n) :=
+  ext fun i ↦ by simp only [proj_map, proj_of, Submodule.mapQ_apply]
+
+/-- The identity induces the identity. -/
+@[simp]
+theorem map_id : map g (LinearMap.id : N →ₗ[R[X]] N) = LinearMap.id :=
+  LinearMap.ext fun x ↦ ext fun i ↦ by
+    rw [proj_map, Submodule.mapQ_id, LinearMap.id_apply, LinearMap.id_apply]
+
+/-- A composite induces the composite of the induced maps. -/
+theorem map_comp (ψ : N' →ₗ[R[X]] N'') (φ : N →ₗ[R[X]] N') :
+    map g (ψ.comp φ) = (map g ψ).comp (map g φ) :=
+  LinearMap.ext fun x ↦ ext fun i ↦ by
+    rw [LinearMap.comp_apply, proj_map, proj_map, proj_map,
+      ← LinearMap.comp_apply (Submodule.mapQ _ _ ψ _), ← Submodule.mapQ_comp]
+
+end Map
 
 end PolyFamilyLimitModule
 
