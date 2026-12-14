@@ -33,10 +33,12 @@ most `r`, in which each vertex at depth `r` becomes a leaf.
 
 ## References
 
-* B. Haas and G. Miermont, *Scaling limits of Markov branching trees with applications to
-  Galton–Watson and random unordered trees*, arXiv:1003.3632v3.
-* C. Pagnard, *Local limits of Markov Branching trees and their volume growth*,
-  arXiv:1608.06968v1.
+* [HM] B. Haas and G. Miermont, [*Scaling limits of Markov branching trees with applications to
+  Galton–Watson and random unordered trees*](https://arxiv.org/pdf/1003.3632v3),
+  arXiv:1003.3632v3, §1.1.
+* [P] C. Pagnard,
+  [*Local limits of Markov Branching trees and their volume growth*](https://arxiv.org/pdf/1608.06968v1),
+  arXiv:1608.06968v1, §2.1.
 -/
 
 public section
@@ -52,9 +54,11 @@ the children otherwise. -/
 def orderedLeaves : OrderedTree → ℕ
   | .node m c => if m = 0 then 1 else ∑ i, orderedLeaves (c i)
 
+/-- The defining equation of `TauCeti.OrderedTree.orderedLeaves`. -/
 @[simp] theorem orderedLeaves_node (m : ℕ) (ch : Fin m → OrderedTree) :
     (node m ch).orderedLeaves = if m = 0 then 1 else ∑ i, (ch i).orderedLeaves := (rfl)
 
+/-- An ordered tree has at least one leaf. -/
 theorem one_le_orderedLeaves (τ : OrderedTree) : 1 ≤ τ.orderedLeaves := by
   induction τ with
   | node m ch ih =>
@@ -65,6 +69,7 @@ theorem one_le_orderedLeaves (τ : OrderedTree) : 1 ≤ τ.orderedLeaves := by
       exact (ih i).trans (Finset.single_le_sum (f := fun k ↦ (ch k).orderedLeaves)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i))
 
+/-- An ordered tree has at most as many leaves as vertices. -/
 theorem orderedLeaves_le_order (τ : OrderedTree) : τ.orderedLeaves ≤ τ.order := by
   induction τ with
   | node m ch ih =>
@@ -73,6 +78,7 @@ theorem orderedLeaves_le_order (τ : OrderedTree) : τ.orderedLeaves ≤ τ.orde
     · omega
     · exact (Finset.sum_le_sum fun i _ ↦ ih i).trans (Nat.le_add_left _ _)
 
+/-- A reordering step does not change the number of leaves. -/
 theorem Swap.orderedLeaves_eq {τ τ' : OrderedTree} (h : Swap τ τ') :
     τ.orderedLeaves = τ'.orderedLeaves := by
   induction h with
@@ -114,6 +120,7 @@ theorem leafCount_node_of_ne_zero {s : Multiset ButcherTree} (hs : s ≠ 0) :
     (node s).leafCount = (s.map leafCount).sum := by
   simp [leafCount_node, hs]
 
+/-- A rooted tree has at least one leaf. -/
 theorem one_le_leafCount (t : ButcherTree) : 1 ≤ t.leafCount := t.out.one_le_orderedLeaves
 
 /-- A rooted tree has at most as many leaves as vertices. -/
@@ -125,8 +132,11 @@ noncomputable def trunc : ℕ → ButcherTree → ButcherTree
   | 0, _ => node 0
   | r + 1, t => node (t.children.map (trunc r))
 
+/-- The truncation at depth zero is the single vertex. -/
 @[simp] theorem trunc_zero (t : ButcherTree) : trunc 0 t = node 0 := (rfl)
 
+/-- The truncation at depth `r + 1` of `t` grafts the truncations at depth `r` of the children
+of `t`. -/
 theorem trunc_succ (r : ℕ) (t : ButcherTree) :
     trunc (r + 1) t = node (t.children.map (trunc r)) := (rfl)
 
