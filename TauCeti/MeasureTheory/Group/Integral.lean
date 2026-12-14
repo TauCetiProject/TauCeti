@@ -437,10 +437,13 @@ variable {G E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G] [NormedAd
   [NormedSpace ℝ E] {μ : Measure G}
 
 /-- If right translation by each `m i` preserves `μ`, and the right translates `g ↦ F (g * m i)`
-of an integrable function `F` add up to zero, then the integral of `F` is zero. -/
+of a function `F` add up to zero, then the integral of `F` is zero. -/
 theorem integral_eq_zero_of_sum_comp_mul_right_eq_zero {ι : Type*} [Fintype ι] [Nonempty ι]
     {m : ι → G} (hpres : ∀ i, MeasurePreserving (· * m i) μ μ) {F : G → E}
-    (hF : Integrable F μ) (hsum : ∀ g, ∑ i, F (g * m i) = 0) : ∫ g, F g ∂μ = 0 := by
+    (hsum : ∀ g, ∑ i, F (g * m i) = 0) : ∫ g, F g ∂μ = 0 := by
+  by_cases hF : Integrable F μ
+  swap
+  · exact integral_undef hF
   have h : (Fintype.card ι : ℝ) • ∫ g, F g ∂μ = 0 :=
     calc _ = ∑ i, ∫ g, F (g * m i) ∂μ := by
           simp [(hpres _).integral_comp (measurableEmbedding_mulRight _) F, Finset.card_univ,

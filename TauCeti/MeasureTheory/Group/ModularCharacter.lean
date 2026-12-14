@@ -193,7 +193,8 @@ takes values in a commutative group, where `Δ(m) = Δ(m)²` forces `Δ(m) = 1`.
 theorem modularCharacter_eq_one_of_isConj_mul_self {m : G} (h : IsConj m (m * m)) :
     Measure.modularCharacter m = 1 := by
   have h' := isConj_iff_eq.1 (Measure.modularCharacter.map_isConj h)
-  rw [map_mul] at h'
+  rw [map_mul, modularCharacter_apply] at h'
+  rw [modularCharacter_apply]
   exact mul_left_cancel₀ (Measure.modularCharacterFun_pos m).ne' (h'.symm.trans (mul_one _).symm)
 
 section Integral

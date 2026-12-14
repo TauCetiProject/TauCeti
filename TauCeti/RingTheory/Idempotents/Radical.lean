@@ -68,8 +68,7 @@ does `h`.
   `IsIdempotentElem.semiconjBy_radicalHom_sub`: if the idempotents `e` and `f` have the same image
   (`e f = f`, `f e = e`), then the unit `1 + e - f` of `TauCeti.idempotentConjUnit` lies in the
   range of `radicalHom` and conjugates `e` to `f`.
-* `IsIdempotentElem.isConj_mul_self_of_mem_range_radicalHom` and its algebra variant
-  `IsIdempotentElem.isConj_mul_self_of_mem_range_radicalHom'`: if `2` is invertible, every element
+* `IsIdempotentElem.isConj_mul_self_of_mem_range_radicalHom`: if `2` is invertible, every element
   of the range of `radicalHom` is conjugate to its square.
 
 ## References
@@ -403,14 +402,6 @@ theorem isConj_mul_self_of_mem_range_radicalHom [Invertible (2 : A)] (he : IsIde
     linear_combination (norm := noncomm_ring) h_left - h_sq - ((m : A) + 1) * h_right
   exact isConj_iff.2 ⟨⟨1 + e, 1 - c * e, h_inv, h_inv'⟩,
     mul_inv_eq_iff_eq_mul.2 (Units.ext h_semiconj)⟩
-
-/-- `IsIdempotentElem.isConj_mul_self_of_mem_range_radicalHom` for an algebra over a ring `K` in
-which `2` is invertible, such as a matrix algebra over a field of characteristic not `2`. -/
-theorem isConj_mul_self_of_mem_range_radicalHom' {K : Type*} [CommSemiring K] [Algebra K A]
-    [Invertible (2 : K)] (he : IsIdempotentElem e) {m : Aˣ} (hm : m ∈ he.radicalHom.range) :
-    IsConj m (m * m) :=
-  have : Invertible (2 : A) := (Invertible.map (algebraMap K A) 2).copy 2 (map_ofNat _ 2).symm
-  he.isConj_mul_self_of_mem_range_radicalHom hm
 
 end Centralizer
 
