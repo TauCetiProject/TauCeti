@@ -231,8 +231,7 @@ theorem _root_.RingHom.exists_mem_unitriangularSubgroup_mul_map_apply_mem {S : T
   split_ifs with h
   · -- On and below the diagonal blocks `(N - 1) * r` vanishes and `r` agrees with `1`.
     have h_zero : ((N - 1) * (r : Matrix n n R).map f) i k = 0 :=
-      hN.mul_blockTriangular
-        (fun _ _ h ↦ by rw [Matrix.map_apply, hZ_tri.blockTriangular h, map_zero]) h
+      hN.mul_blockTriangular (hZ_tri.blockTriangular.map f) h
     rw [h_zero, add_zero]
     by_cases hik : i = k
     · exact .inr (.inl (by rw [hik, one_apply_eq, map_one]))
