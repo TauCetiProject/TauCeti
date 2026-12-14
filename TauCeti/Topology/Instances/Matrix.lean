@@ -506,6 +506,7 @@ theorem exists_tendsto_of_forall_tendsto_dotProduct_mulVec {α n R : Type*} [Fin
   let f (i : n) := (↑u⁻¹ : R) • e i
   refine ⟨Matrix.of fun i j => c (f i + e j) - c (f i) - c (e j),
     tendsto_iff_tendsto_apply.mpr fun i j => ?_⟩
+  rw [Matrix.of_apply]
   have ht := ((hc (f i + e j)).sub (hc (f i))).sub (hc (e j))
   refine ht.congr' (Eventually.of_forall fun k => ?_)
   dsimp only

@@ -13,9 +13,9 @@ import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.Matrix.DiscreteLyapunov
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
@@ -90,31 +90,6 @@ theorem eq_of_stabilizing_riccatiMap (hS : S.IsSymm) (hR : R.IsSymm)
 
 variable [Fintype p] {C : Matrix p n ℝ}
 
-omit [DecidableEq m] [DecidableEq n] in
-private theorem vanishing_of_stein {D X : Matrix n n ℂ} {H : Matrix m m ℂ}
-    {K : Matrix m n ℂ} {E : Matrix p n ℂ} {v : n → ℂ} {μ : ℂ}
-    (hX : X.PosSemidef) (hH : H.PosDef)
-    (he : X = Dᴴ * X * D + Kᴴ * H * K + Eᴴ * E)
-    (hv : D *ᵥ v = μ • v) (hm : 1 ≤ ‖μ‖) : K *ᵥ v = 0 ∧ E *ᵥ v = 0 := by
-  have h := congrArg (fun M : Matrix n n ℂ => star v ⬝ᵥ M *ᵥ v) he
-  simp only [add_mulVec, dotProduct_add, star_dotProduct_conjTranspose_mul_mul_mulVec,
-    star_dotProduct_conjTranspose_mul_mulVec, hv, star_smul, mulVec_smul, smul_dotProduct,
-    dotProduct_smul, smul_eq_mul] at h
-  rw [← mul_assoc, mul_comm μ (star μ), Complex.star_def, Complex.conj_mul',
-    ← Complex.ofReal_pow] at h
-  have hle : star v ⬝ᵥ X *ᵥ v ≤ ((‖μ‖ ^ 2 : ℝ) : ℂ) * (star v ⬝ᵥ X *ᵥ v) :=
-    le_mul_of_one_le_left (hX.dotProduct_mulVec_nonneg v)
-      (by exact_mod_cast one_le_pow₀ hm)
-  have hk := hH.posSemidef.dotProduct_mulVec_nonneg (K *ᵥ v)
-  have hc := dotProduct_star_self_nonneg (E *ᵥ v)
-  constructor
-  · by_contra hn
-    exact (hle.trans_lt ((lt_add_of_pos_right _ (hH.dotProduct_mulVec_pos hn)).trans_le
-      (le_add_of_nonneg_right hc))).ne h
-  · by_contra hn
-    exact ((hle.trans (le_add_of_nonneg_right hk)).trans_lt
-      (lt_add_of_pos_right _ (dotProduct_star_self_pos_iff.mpr hn))).ne h
-
 omit [DecidableEq n] [DecidableEq m] in
 private theorem complex_stein {D : Matrix n n ℝ} {K : Matrix m n ℝ}
     (he : P = Dᵀ * P * D + Kᵀ * R * K + Cᵀ * C) :
@@ -155,7 +130,8 @@ theorem norm_lt_one_of_mem_spectrum_add_mul_lqrGain (hP : P.PosSemidef) (hR : R.
   intro μ hμ
   by_contra! hm
   obtain ⟨v, hv, h⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ
-  obtain ⟨hk, hz⟩ := vanishing_of_stein hP.map_ofReal hR.map_ofReal (complex_stein he) h hm
+  obtain ⟨hk, hz⟩ := mulVec_eq_zero_of_stein_of_one_le_norm hP.map_ofReal hR.map_ofReal
+    (complex_stein he) h hm
   exact hm.not_gt (hspec μ (observer_spectrum hv h hk hz))
 
 /-- For state weight `Cᵀ C` and positive definite input weight `R`, a stable observer
