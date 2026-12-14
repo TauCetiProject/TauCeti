@@ -31,8 +31,9 @@ characteristic: multiplication by `q` is injective on such torsion.
   `X² + X + 1` is not `𝔽₂`, and one with a root of `X² + 1` is not `𝔽₃`.
 * `TauCeti.FiniteField.card_sub_one_dvd_card_sub_one`: in a finite extension `F'/F` of finite
   fields, `#F - 1 ∣ #F' - 1`.
-* `TauCeti.FiniteField.dvd_natCard_units_of_natCard_modEq`: if a cancellative monoid with zero has
-  `Nat.card ≡ 1 (mod m)`, then `m` divides the order of its unit group.
+* `TauCeti.FiniteField.dvd_natCard_units_of_natCard_modEq`: if a nontrivial monoid with zero with
+  left cancellation (`IsLeftCancelMulZero`) has `Nat.card ≡ 1 (mod m)`, then `m` divides the order
+  of its unit group.
 * `TauCeti.FiniteField.card_div_two_eq_mul_card_div_two`: in a finite extension `F'/F` of finite
   fields of odd order, `#F' / 2 = ((#F' - 1) / (#F - 1)) * (#F / 2)`.
 -/
@@ -137,8 +138,9 @@ end Extension
 
 section Units
 
-/-- If a monoid with zero without zero divisors on the left has `Nat.card ≡ 1 (mod m)`, then `m`
-divides the order of its unit group. `Nat.card` is `0` on an infinite type, where `m = 1`. -/
+/-- If a nontrivial monoid with zero with left cancellation (`IsLeftCancelMulZero`) has
+`Nat.card ≡ 1 (mod m)`, then `m` divides the order of its unit group. `Nat.card` is `0` on an
+infinite type, where `m = 1`. -/
 theorem dvd_natCard_units_of_natCard_modEq {A : Type*} [MonoidWithZero A] [IsLeftCancelMulZero A]
     [Nontrivial A] {m : ℕ} (h : Nat.card A ≡ 1 [MOD m]) : m ∣ Nat.card Aˣ := by
   rcases Nat.eq_zero_or_pos (Nat.card A) with h0 | h0

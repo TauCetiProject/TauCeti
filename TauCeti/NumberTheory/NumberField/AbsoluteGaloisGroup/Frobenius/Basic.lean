@@ -8,9 +8,8 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 public import TauCeti.RingTheory.Invariant.Profinite.Frobenius
-import Mathlib.Algebra.Algebra.ZMod
-import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 /-!
@@ -179,34 +178,12 @@ theorem mem_frobeniusSet :
       Q.IsMaximal ∧ Q.under (𝓞 F) = v.asIdeal ∧ IsArithFrobAtIntegralPrime σ Q :=
   Iff.rfl
 
-/-- A field with a height-one prime in its ring of integers has characteristic zero: in positive
-characteristic every integral element is algebraic over the prime field, so `𝓞 F` is a field. -/
-private theorem charZero_of_heightOneSpectrum (v : HeightOneSpectrum (𝓞 F)) : CharZero F := by
-  by_contra hF
-  obtain ⟨p, hp⟩ : ∃ p, CharP F p := CharP.exists F
-  have hp0 : p ≠ 0 := by
-    rintro rfl
-    exact hF (CharP.charP_to_charZero F)
-  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero F p).resolve_right hp0⟩
-  let _ : Algebra (ZMod p) F := ZMod.algebra F p
-  have hfield : IsField (𝓞 F) := by
-    refine ⟨⟨0, 1, zero_ne_one⟩, mul_comm, fun {x} hx ↦ ?_⟩
-    have hxF : (x : F) ≠ 0 := fun h ↦ hx (Subtype.ext h)
-    have hint : IsIntegral (ZMod p) (x : F) := (x.property : IsIntegral ℤ (x : F)).tower_top
-    have halg : IsAlgebraic (ZMod p) (x : F) := hint.isAlgebraic
-    have hinv : IsIntegral (ZMod p) (x : F)⁻¹ := halg.inv.isIntegral
-    exact ⟨⟨(x : F)⁻¹, isIntegral_trans (R := ℤ) (A := ZMod p) _ hinv⟩,
-      Subtype.ext (mul_inv_cancel₀ hxF)⟩
-  obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot v.ne_bot
-  obtain ⟨b, hb⟩ := hfield.mul_inv_cancel ha0
-  exact v.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 (hb ▸ v.asIdeal.mul_mem_right b ha))
-
 /-- **A Frobenius lift exists above every place with finite residue ring.** If the residue ring of
 a finite place `v` is finite, some `σ ∈ G_F` is an arithmetic Frobenius at some maximal ideal of
 `O` above `v`, that is, `frobeniusSet {v}` is nonempty. -/
 theorem exists_mem_frobeniusSet_singleton (v : HeightOneSpectrum (𝓞 F))
     [Finite (𝓞 F ⧸ v.asIdeal)] : ∃ σ, σ ∈ frobeniusSet {v} := by
-  have := charZero_of_heightOneSpectrum v
+  have := RingOfIntegers.charZero_of_heightOneSpectrum v
   have := v.isPrime
   have : v.asIdeal.IsMaximal :=
     Ideal.Quotient.maximal_of_isField _ (Finite.isField_of_domain (𝓞 F ⧸ v.asIdeal))

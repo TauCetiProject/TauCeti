@@ -102,7 +102,7 @@ variable {F : Type*} [Field F] {k : Type*} [Field k]
 outside `S`, and for each `v ∈ places` an element `eigenvalue v` of `k`, such that for every
 `v ∈ places`
 
-* the residue ring of `v` has `Nv ≡ 1 (mod p ^ N)` elements;
+* the residue ring of `v` has `Nat.card ≡ 1 (mod p ^ N)` (the norm `Nv` over a number field);
 * `ρbar` is unramified at `v`;
 * for every arithmetic Frobenius `σ ∈ G_F` at a prime above `v`, that is, every
   `σ ∈ frobeniusSet {v}`, the matrix `ρbar σ` has two distinct eigenvalues in `k`, one of which is
