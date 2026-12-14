@@ -37,7 +37,9 @@ variable {K Φ c : Type*} [NormedField K] [IsUltrametricDist K] [Fintype Φ] [Fi
   {p : ℕ} {S : Set ℕ} {pr : ℕ → Φ → Φ} {l : ℕ → ℕ → Subring.unitClosedBall K}
 
 /-- After setting the unselected source variables to zero and reducing modulo the maximal
-ideal, the derivative at a selected partner has the selected pure power as its lowest term. -/
+ideal, the derivative at a selected partner has the selected pure power, with the residue of
+`l (e i) 0` as its coefficient, as a lowest-term witness. This is a genuine leading term exactly
+when that residue is nonzero. -/
 theorem isLowestTerm_rescale_map_pderiv_couplingSum
     (hp : 1 < p) (hpK : ‖(p : K)‖ < 1) (hS : 0 ∉ S)
     (s : Finset Φ) {e : s → ℕ}
