@@ -22,6 +22,10 @@ The numerical invariant records exactly the natural thresholds on a nonempty act
 It is zero on empty and singleton actual vertex sets, and finite whenever the actual vertex set
 is finite. The simple-graph comparison uses Mathlib's `Graph.toSimpleGraphOfSimpleGraphIso`.
 
+Deleting at most one vertex leaves every remaining vertex of a path joined to one of the path's
+ends. Consequently the graph traced by a cycle is `2`-vertex-connected exactly when the cycle has
+at least three edges; this is the base case for open ear decompositions.
+
 The conventions follow R. Diestel, *Graph Theory*, 5th ed., Section 1.4, and the existing
 `SimpleGraph.IsVertexConnected` and `SimpleGraph.vertexConnectivity` interfaces.
 -/
@@ -94,6 +98,22 @@ theorem isVertexReachable_one {s t : V(G)} :
 theorem IsVertexReachable.reachable (hk : k ≠ 0) {s t : V(G)}
     (h : G.IsVertexReachable k s t) : G.Reachable s t :=
   isVertexReachable_one.mp (h.anti (Nat.one_le_iff_ne_zero.mpr hk))
+
+/-- A multigraph is `k`-vertex-connected exactly when it has more than `k` actual vertices and any
+two actual vertices outside a set of fewer than `k` points remain reachable once that set is
+deleted. The deleted set may contain points outside the actual vertex set. -/
+theorem isVertexConnected_iff : G.IsVertexConnected k ↔
+    (k : ℕ∞) + 1 ≤ V(G).encard ∧ ∀ ⦃X : Set α⦄, X.encard < k → ∀ ⦃x y : α⦄, x ∈ V(G) →
+      y ∈ V(G) → x ∉ X → y ∉ X → (G.deleteVerts X).Reachable x y := by
+  rw [IsVertexConnected, SimpleGraph.isVertexConnected_def, ENat.card_coe_set_eq]
+  refine and_congr_right fun _ ↦ ⟨fun h X hX x y hx hy hxX hyX ↦ ?_, fun h u v ↦ ?_⟩
+  · exact isVertexReachable_iff.mp (h ⟨x, hx⟩ ⟨y, hy⟩) hX hxX hyX
+  · exact isVertexReachable_iff.mpr fun X hX hu hv ↦ h hX u.property v.property hu hv
+
+/-- A `k`-vertex-connected multigraph has more than `k` actual vertices. -/
+theorem IsVertexConnected.add_one_le_encard (h : G.IsVertexConnected k) :
+    (k : ℕ∞) + 1 ≤ V(G).encard :=
+  (isVertexConnected_iff.mp h).1
 
 @[simp]
 theorem isVertexConnected_zero : G.IsVertexConnected 0 ↔ V(G).Nonempty :=
@@ -188,6 +208,88 @@ theorem vertexConnectivity_banana {u w : α} {F : Set β} (huw : u ≠ w) (hF : 
   apply vertexConnectivity_eq_one_of_connected_of_encard_eq_two
   · exact componentCount_eq_one_iff.mp (componentCount_banana hF)
   · simpa only [vertexSet_banana] using Set.encard_pair huw
+
+/-! ### Paths and cycles -/
+
+/-- After deleting at most one point, every remaining vertex of a path is still joined to one of
+the two ends of the path: the deleted point cannot lie both before and after it. -/
+theorem Walk.IsPath.reachable_deleteVerts_or_reachable_deleteVerts {x y a : α}
+    {p : G.Walk x y} (hp : p.IsPath) (hx : x ∈ V(G)) (ha : a ∈ p.support) {X : Set α}
+    (hX : X.Subsingleton) (haX : a ∉ X) :
+    (G.deleteVerts X).Reachable a x ∨ (G.deleteVerts X).Reachable a y := by
+  classical
+  have haV : a ∈ V(G) := p.support_subset_vertexSet hx a ha
+  by_cases h : ∃ z ∈ (p.takeUntil a ha).support, z ∈ X
+  · obtain ⟨z, hz, hzX⟩ := h
+    refine .inr (reachable_deleteVerts_iff_exists_walk.mpr
+      ⟨p.dropUntil a ha, haV, fun w hw hwX ↦ ?_⟩)
+    -- The deleted point `w = z` would occur before `a` and strictly after it on the path.
+    have hw' : w ∈ (p.dropUntil a ha).support.tail := by
+      rw [← (p.dropUntil a ha).cons_tail_support] at hw
+      exact (List.mem_cons.mp hw).resolve_left fun h ↦ haX (h ▸ hwX)
+    have hnodup := (Walk.isPath_def p).mp hp
+    rw [← p.takeUntil_append_dropUntil ha, Walk.support_append] at hnodup
+    exact List.disjoint_of_nodup_append hnodup hz (hX hwX hzX ▸ hw')
+  · refine .inl (reachable_deleteVerts_iff_exists_walk.mpr
+      ⟨(p.takeUntil a ha).reverse, haV, fun z hz hzX ↦ h ⟨z, ?_, hzX⟩⟩)
+    simpa only [Walk.support_reverse, List.mem_reverse] using hz
+
+/-- The graph traced by a cycle has exactly as many actual vertices as the cycle has edges. -/
+theorem Walk.IsCycle.encard_vertexSet_walkGraph {x : α} {c : G.Walk x x} (hc : c.IsCycle) :
+    V(G.walkGraph c).encard = c.length := by
+  classical
+  cases c with
+  | nil => exact absurd hc.length_pos (by simp)
+  | cons e h q =>
+    have hq : q.support.Nodup := by simpa using hc.support_tail_nodup
+    have hV : V(G.walkGraph (.cons e h q)) = (q.support.toFinset : Set α) := by
+      ext z
+      simp only [Walk.vertexSet_walkGraph, Walk.support_cons, List.mem_cons, Set.mem_ofPred_eq,
+        List.coe_toFinset, or_iff_right_iff_imp]
+      rintro rfl
+      exact q.end_mem_support
+    rw [hV, Set.encard_coe_eq_coe_finsetCard, List.toFinset_card_of_nodup hq,
+      Walk.length_support, Walk.length_cons]
+
+/-- The graph traced by a cycle is `2`-vertex-connected exactly when the cycle has at least three
+edges. A loop and two parallel edges trace cycles on fewer than three vertices. -/
+theorem Walk.IsCycle.isVertexConnected_two_walkGraph_iff {x : α} {c : G.Walk x x}
+    (hc : c.IsCycle) : (G.walkGraph c).IsVertexConnected 2 ↔ 3 ≤ c.length := by
+  rw [isVertexConnected_iff, hc.encard_vertexSet_walkGraph]
+  refine ⟨fun h ↦ by exact_mod_cast h.1, fun h3 ↦ ⟨by exact_mod_cast h3, ?_⟩⟩
+  intro X hX u v hu hv huX hvX
+  have hXs : X.Subsingleton :=
+    Set.encard_le_one_iff_subsingleton.mp (ENat.lt_two_iff.mp (by exact_mod_cast hX))
+  cases c with
+  | nil => exact absurd hc.length_pos (by simp)
+  | @cons x y z e h q =>
+    set K := G.walkGraph (.cons e h q)
+    have hq : q.IsPath := by simpa [Walk.isPath_def] using hc.support_tail_nodup
+    let qK : K.Walk y x := q.transfer hc.walkGraph_le fun f hf ↦
+      (Walk.mem_edgeSet_walkGraph _ f).mpr (by simp [hf])
+    have hqK : qK.IsPath := (Walk.isPath_transfer _ q _).mpr hq
+    have hyK : y ∈ V(K) := by simp [K, q.start_mem_support]
+    -- Every remaining vertex reaches one of the two ends `x` and `y` of the first edge.
+    have key : ∀ w ∈ V(K), w ∉ X →
+        (K.deleteVerts X).Reachable w y ∨ (K.deleteVerts X).Reachable w x := by
+      intro w hw hwX
+      have hw' : w ∈ qK.support := by
+        simp only [K, Walk.vertexSet_walkGraph, Walk.support_cons, List.mem_cons,
+          Set.mem_ofPred_eq] at hw
+        rw [Walk.support_transfer]
+        exact hw.elim (fun h ↦ h ▸ q.end_mem_support) id
+      exact hqK.reachable_deleteVerts_or_reachable_deleteVerts hyK hw' hXs hwX
+    -- If neither end of the first edge is deleted, that edge joins them.
+    have hxy : ∀ {a b : α}, (K.deleteVerts X).Reachable a y → (K.deleteVerts X).Reachable b x →
+        (K.deleteVerts X).Reachable y x := fun hay hbx ↦
+      IsLink.reachable ((deleteVerts_isLink K X).mpr
+        ⟨(Walk.walkGraph_isLink _ e y x).mpr ⟨h.symm, by simp⟩,
+          (notMem_of_reachable_deleteVerts hay).2, (notMem_of_reachable_deleteVerts hbx).2⟩)
+    rcases key u hu huX with hu' | hu' <;> rcases key v hv hvX with hv' | hv'
+    · exact hu'.trans hv'.symm
+    · exact hu'.trans ((hxy hu' hv').trans hv'.symm)
+    · exact hu'.trans ((hxy hv' hu').symm.trans hv'.symm)
+    · exact hu'.trans hv'.symm
 
 /-- Local vertex reachability agrees with the simple-graph predicate on
 `Graph.ofSimpleGraph`. -/

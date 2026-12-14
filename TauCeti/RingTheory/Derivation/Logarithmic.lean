@@ -152,15 +152,15 @@ logarithmic along the image of `I` exactly when `D` is logarithmic along `I`. -/
 @[simp]
 theorem conjAlgEquiv_mem_logarithmic_iff {B : Type*} [CommSemiring B] [Algebra R B] (e : A ≃ₐ[R] B)
     {I : Ideal A} {D : Derivation R A A} :
-    D.conjAlgEquiv e ∈ logarithmic R (I.map e) ↔ D ∈ logarithmic R I := by
+    D.conjAlgEquiv e ∈ logarithmic R (I.map (e : A →+* B)) ↔ D ∈ logarithmic R I := by
   refine ⟨fun hD a ha ↦ ?_, fun hD b hb ↦ ?_⟩
-  · have h := hD (e a) (Ideal.mem_map_of_mem e ha)
+  · have h := hD (e a) (Ideal.mem_map_of_mem (e : A →+* B) ha)
     rw [conjAlgEquiv_apply, AlgEquiv.symm_apply_apply] at h
-    obtain ⟨a', ha', he⟩ := (Ideal.mem_map_of_equiv e _).mp h
+    obtain ⟨a', ha', he⟩ := (Ideal.mem_map_iff_of_surjective _ e.surjective).mp h
     rwa [← e.injective he]
-  · obtain ⟨a, ha, rfl⟩ := (Ideal.mem_map_of_equiv e b).mp hb
-    rw [conjAlgEquiv_apply, AlgEquiv.symm_apply_apply]
-    exact Ideal.mem_map_of_mem e (hD a ha)
+  · obtain ⟨a, ha, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ e.surjective).mp hb
+    rw [RingHom.coe_coe, conjAlgEquiv_apply, AlgEquiv.symm_apply_apply]
+    exact Ideal.mem_map_of_mem (e : A →+* B) (hD a ha)
 
 /-! ### Products, intersections and powers -/
 

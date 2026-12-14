@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Convex.Jensen
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 
 /-!
@@ -41,10 +42,15 @@ When `∑ a = ∑ b` the log-sum inequality is the Gibbs inequality.
   `-log (∑ a, w a) ≤ ∑ a, y a * log (y a / w a)`, with equality exactly at the normalized weights
   `TauCeti.normalizeWeights w`. This is the variational characterization of the Gibbs
   distribution `w / ∑ w`.
+* `TauCeti.sum_mul_le_log_sum_mul_exp`, `TauCeti.log_sum_mul_exp_le_sum_normalizeWeights_mul`:
+  for a point `p` of the probability simplex and a function `x`, the `p`-mean of `x` is at most
+  `log (∑ i, p i * exp (x i))` (Jensen's inequality for `exp`), and this logarithm is at most the
+  mean of `x` under the Gibbs distribution `normalizeWeights fun i ↦ p i * exp (x i)`.
 
-The proofs are Jensen's inequality for the strictly convex function `x ↦ x * log x`
-(`Real.strictConvexOn_mul_log`) with weights `b i / ∑ b` at the points `a i / b i`, and its
-equality case `StrictConvexOn.eq_of_le_map_sum`.
+The proofs of the log-sum inequality are Jensen's inequality for the strictly convex function
+`x ↦ x * log x` (`Real.strictConvexOn_mul_log`) with weights `b i / ∑ b` at the points
+`a i / b i`, and its equality case `StrictConvexOn.eq_of_le_map_sum`. The bound by the Gibbs
+mean is the log-sum inequality for the Gibbs distribution against `p`.
 
 ## References
 
@@ -176,5 +182,48 @@ theorem sum_mul_log_div_eq_neg_log_sum_iff [Fintype κ] {w : κ → ℝ} (hw : �
     rw [normalizeWeights_apply, hy'.2, div_one]
   · rintro rfl
     exact ⟨(∑ b, w b)⁻¹, fun a _ ↦ by rw [normalizeWeights_apply, div_eq_inv_mul]⟩
+
+/-- A sum `∑ i, p i * exp (x i)` with nonnegative weights `p` of nonzero total is positive. -/
+theorem sum_mul_exp_pos [Fintype κ] {p : κ → ℝ} (hp : ∀ i, 0 ≤ p i) (hsum : ∑ i, p i ≠ 0)
+    (x : κ → ℝ) : 0 < ∑ i, p i * exp (x i) := by
+  obtain ⟨i, -, hi⟩ := exists_ne_zero_of_sum_ne_zero hsum
+  exact sum_pos' (fun j _ ↦ mul_nonneg (hp j) (exp_pos _).le)
+    ⟨i, mem_univ i, mul_pos ((hp i).lt_of_ne' hi) (exp_pos _)⟩
+
+/-- **Jensen's inequality for the exponential**, in logarithmic form: for a point `p` of the
+probability simplex, the `p`-mean of `x` is at most `log (∑ i, p i * exp (x i))`. -/
+theorem sum_mul_le_log_sum_mul_exp [Fintype κ] {p : κ → ℝ} (hp : p ∈ simplex κ) (x : κ → ℝ) :
+    ∑ i, p i * x i ≤ log (∑ i, p i * exp (x i)) := by
+  have hp' := mem_simplex_iff.1 hp
+  have h := convexOn_exp.map_sum_le (t := univ) (w := p) (p := x) (fun i _ ↦ hp'.1 i) hp'.2
+    fun i _ ↦ Set.mem_univ _
+  simp only [smul_eq_mul] at h
+  exact (le_log_iff_exp_le ((exp_pos _).trans_le h)).2 h
+
+/-- For a point `p` of the probability simplex,
+`log (∑ i, p i * exp (x i))` is at most the mean of `x` under the Gibbs distribution
+`normalizeWeights fun i ↦ p i * exp (x i)`. -/
+theorem log_sum_mul_exp_le_sum_normalizeWeights_mul [Fintype κ] {p : κ → ℝ}
+    (hp : p ∈ simplex κ) (x : κ → ℝ) :
+    log (∑ i, p i * exp (x i)) ≤ ∑ i, normalizeWeights (fun j ↦ p j * exp (x j)) i * x i := by
+  have hp' := mem_simplex_iff.1 hp
+  have hZ := sum_mul_exp_pos hp'.1 (by rw [hp'.2]; exact one_ne_zero) x
+  set q := normalizeWeights fun j ↦ p j * exp (x j) with hq
+  have hq' := mem_simplex_iff.1 <|
+    normalizeWeights_mem_simplex (fun j ↦ mul_nonneg (hp'.1 j) (exp_pos _).le) hZ.ne'
+  -- The log-sum inequality for `q` against `p`: both have total mass `1`.
+  have h := sum_mul_log_div_le_of_nonneg (s := univ) (a := q) (b := p) (fun i _ ↦ hq'.1 i)
+    (fun i _ ↦ hp'.1 i) fun i _ hi ↦ by simp [hq, hi]
+  rw [hq'.2, hp'.2, div_one, log_one, mul_zero] at h
+  -- Termwise, `q i * log (q i / p i) = q i * x i - q i * log Z`; a zero `p i` gives `0 = 0`.
+  have hterm (i : κ) :
+      q i * log (q i / p i) = q i * x i - q i * log (∑ j, p j * exp (x j)) := by
+    rcases eq_or_ne (p i) 0 with hpi | hpi
+    · simp [hq, hpi]
+    have hdiv : q i / p i = exp (x i) / ∑ j, p j * exp (x j) := by
+      rw [hq, normalizeWeights_apply, mul_div_assoc, mul_div_cancel_left₀ _ hpi]
+    rw [hdiv, log_div (exp_ne_zero _) hZ.ne', log_exp, mul_sub]
+  rw [sum_congr rfl fun i _ ↦ hterm i, sum_sub_distrib, ← sum_mul, hq'.2, one_mul] at h
+  linarith
 
 end TauCeti

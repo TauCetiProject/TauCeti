@@ -56,7 +56,7 @@ theorem tendsto_iff_forall_integral_fourier_tendsto :
       intro f g
       rw [dist_eq_norm, ← integral_sub (hint f ρ) (hint g ρ)]
       simpa only [NNReal.coe_one, one_mul, dist_eq_norm, probReal_univ, mul_one,
-        ContinuousMap.sub_apply] using
+        sub_apply] using
         norm_integral_le_of_norm_le_const (μ := (ρ : Measure (AddCircle T)))
           (ae_of_all _ fun x ↦ (f - g).norm_coe_le_norm x)
     -- The test functions with convergent integrals form a closed linear subspace.
@@ -66,11 +66,11 @@ theorem tendsto_iff_forall_integral_fourier_tendsto :
         zero_mem' := by simpa using (tendsto_const_nhds : Tendsto (fun _ : ι ↦ (0 : ℂ)) L (𝓝 0))
         add_mem' := by
           intro f g hf hg
-          simpa only [mem_ofPred_eq, ContinuousMap.coe_add, Pi.add_apply,
+          simpa only [mem_ofPred_eq, FunLike.coe_add, Pi.add_apply,
             integral_add (hint f _) (hint g _)] using hf.add hg
         smul_mem' := by
           intro c f hf
-          simpa only [mem_ofPred_eq, ContinuousMap.coe_smul, Pi.smul_apply, integral_smul] using
+          simpa only [mem_ofPred_eq, FunLike.coe_smul, Pi.smul_apply, integral_smul] using
             hf.const_smul c }
     have hclosed : IsClosed (S : Set C(AddCircle T, ℂ)) :=
       (LipschitzWith.uniformEquicontinuous _ 1 (fun i ↦ hLip (μs i))).equicontinuous
