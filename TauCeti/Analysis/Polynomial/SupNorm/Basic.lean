@@ -107,15 +107,12 @@ theorem Monic.natDegree_eq_of_supNorm_sub_lt_one {R : Type*} [SeminormedRing R] 
     {p q : R[X]} (hp : p.Monic) (hq : q.Monic) (h : (p - q).supNorm < 1) :
     p.natDegree = q.natDegree := by
   by_contra hne
-  rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have h1 : (1 : ℝ) ≤ (p - q).supNorm := by
-      simpa [coeff_eq_zero_of_natDegree_lt hlt, hq.coeff_natDegree] using
-        (p - q).le_supNorm q.natDegree
-    exact h.not_ge h1
-  · have h1 : (1 : ℝ) ≤ (p - q).supNorm := by
-      simpa [coeff_eq_zero_of_natDegree_lt hgt, hp.coeff_natDegree] using
-        (p - q).le_supNorm p.natDegree
-    exact h.not_ge h1
+  wlog hlt : p.natDegree < q.natDegree generalizing p q
+  · exact this hq hp (by simpa [supNorm_eq_iSup, norm_sub_rev] using h) (Ne.symm hne) (by omega)
+  have h1 : (1 : ℝ) ≤ (p - q).supNorm := by
+    simpa [coeff_eq_zero_of_natDegree_lt hlt, hq.coeff_natDegree] using
+      (p - q).le_supNorm q.natDegree
+  exact h.not_ge h1
 
 /-- A nonzero integer polynomial has coefficient sup norm at least `1`. -/
 theorem one_le_supNorm_of_ne_zero_int {p : ℤ[X]} (hp : p ≠ 0) : 1 ≤ p.supNorm := by
