@@ -93,6 +93,16 @@ theorem isZero_setFiltrationModule_obj {F : ℝ → Set X} (hF : Monotone F) (p 
   have : IsEmpty (F t) := Set.isEmpty_coe_sort.2 ht
   isZero_singularHomology_of_isEmpty _ (TopCat.of (F t)) p
 
+/-- The sublevel functor of `f` is the diagram of subspaces of its sublevel filtration: both send
+a level `b` to the sublevel `{x | f x ≤ b}`, and `a ≤ b` to the inclusion of sublevels. -/
+theorem sublevelFunctor_eq_subsetDiagram {Y : Type*} [TopologicalSpace Y] {β : Type*}
+    [Preorder β] (f : Y → β) :
+    sublevelFunctor f = subsetDiagram (X := TopCat.of Y) (sublevel_mono f) :=
+  CategoryTheory.Functor.ext (fun _ ↦ rfl) fun _ _ h ↦ by
+    -- both maps are inclusions of sublevels, which are the identity on points
+    ext
+    rfl
+
 /-- The persistent homology of the sublevel sets of `f`: the persistence module
 `t ↦ H_p({x | f x ≤ t}; R)`, the sublevel functor `TauCeti.sublevelFunctor f` followed by
 singular homology, so its structure maps are induced by the inclusions of sublevel sets. -/
@@ -103,8 +113,8 @@ def sublevelModule (f : X → ℝ) (p : ℕ) : PersistenceModule R :=
 /-- The sublevel module is the persistent homology of the sublevel filtration. -/
 theorem sublevelModule_eq_setFiltrationModule (f : X → ℝ) (p : ℕ) :
     sublevelModule R f p =
-      setFiltrationModule R (fun t ↦ {x | f x ≤ t}) (sublevel_mono f) p :=
-  (rfl)
+      setFiltrationModule R (fun t ↦ {x | f x ≤ t}) (sublevel_mono f) p := by
+  rw [sublevelModule, sublevelFunctor_eq_subsetDiagram, setFiltrationModule]
 
 @[simp]
 theorem sublevelModule_obj (f : X → ℝ) (p : ℕ) (t : ℝ) :
@@ -118,15 +128,18 @@ theorem sublevelModule_map (f : X → ℝ) (p : ℕ) {s t : ℝ} (h : s ⟶ t) :
     (sublevelModule R f p).map h =
       ((singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R)).map
         (TopCat.ofHom (sublevelInclusion f s t h.le)) := by
-  rw [sublevelInclusion_eq_inclusion]
-  rfl
+  rw [sublevelInclusion_eq_inclusion, ← setFiltrationModule_map R _ (sublevel_mono f)]
+  -- the two modules have the same objects, so the `eqToHom`s are identities
+  exact (Functor.congr_hom (sublevelModule_eq_setFiltrationModule R f p) h).trans
+    ((Category.id_comp _).trans (Category.comp_id _))
 
 /-- Below the values of `f` the sublevel set is empty, so the sublevel module vanishes there in
 every degree. -/
 theorem isZero_sublevelModule_obj {f : X → ℝ} (p : ℕ) {t : ℝ} (ht : ∀ x, t < f x) :
-    IsZero ((sublevelModule R f p).obj t) :=
-  isZero_setFiltrationModule_obj R (sublevel_mono f) p (Set.eq_empty_of_forall_notMem fun x hx ↦
-    (ht x).not_ge hx)
+    IsZero ((sublevelModule R f p).obj t) := by
+  rw [sublevelModule_eq_setFiltrationModule]
+  exact isZero_setFiltrationModule_obj R (sublevel_mono f) p
+    (Set.eq_empty_of_forall_notMem fun x hx ↦ (ht x).not_ge hx)
 
 /-- The persistent homology of the offsets of a set `A` in a pseudometric space: the sublevel
 module of the distance function `x ↦ infDist x A`. For `r ≥ 0` the sublevel set at `r` is the
@@ -151,17 +164,22 @@ theorem isZero_offsetModule_obj {E : Type} [PseudoMetricSpace E] (A : Set E) (p 
 `δ`-interleaved in every degree, by the maps induced by these inclusions. -/
 theorem isInterleaved_setFiltrationModule {F G : ℝ → Set X} (hF : Monotone F) (hG : Monotone G)
     {δ : ℝ≥0} (hFG : ∀ t, F t ⊆ G (t + δ)) (hGF : ∀ t, G t ⊆ F (t + δ)) (p : ℕ) :
-    IsInterleaved (setFiltrationModule R F hF p) (setFiltrationModule R G hG p) δ :=
-  Interleaving.isInterleaved <| .ofMonotone (subsetDiagram (X := TopCat.of X) (U := id)
+    IsInterleaved (setFiltrationModule R F hF p) (setFiltrationModule R G hG p) δ := by
+  have I := Interleaving.ofMonotone (subsetDiagram (X := TopCat.of X) (U := id)
     monotone_id ⋙ (singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R))
     hF hG hFG hGF
+  rw [← Functor.assoc, ← Functor.assoc, hF.functor_comp_subsetDiagram,
+    hG.functor_comp_subsetDiagram] at I
+  -- `I` interleaves the homology of `subsetDiagram` of `id ∘ F` and `id ∘ G`
+  exact I.isInterleaved
 
 /-- **Sublevel interleaving.** If `|f x - g x| ≤ δ` for every `x`, the inclusions
 `{f ≤ t} ⊆ {g ≤ t + δ}` and `{g ≤ t} ⊆ {f ≤ t + δ}` give a `δ`-interleaving of the sublevel
 modules of `f` and `g` in every degree (Chazal–de Silva–Glisse–Oudot, Example 4.3, p. 69). -/
 theorem isInterleaved_sublevelModule {f g : X → ℝ} {δ : ℝ≥0} (h : ∀ x, |f x - g x| ≤ δ)
-    (p : ℕ) : IsInterleaved (sublevelModule R f p) (sublevelModule R g p) δ :=
-  isInterleaved_setFiltrationModule R (sublevel_mono f) (sublevel_mono g)
+    (p : ℕ) : IsInterleaved (sublevelModule R f p) (sublevelModule R g p) δ := by
+  rw [sublevelModule_eq_setFiltrationModule, sublevelModule_eq_setFiltrationModule]
+  exact isInterleaved_setFiltrationModule R (sublevel_mono f) (sublevel_mono g)
     (fun _ x hx ↦ by have := (abs_le.1 (h x)).1; simp only [Set.mem_ofPred_eq] at hx ⊢; linarith)
     (fun _ x hx ↦ by have := (abs_le.1 (h x)).2; simp only [Set.mem_ofPred_eq] at hx ⊢; linarith)
     p
