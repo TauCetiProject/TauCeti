@@ -129,6 +129,15 @@ def relativePicardDegreeZeroAddPresheafι :
     Functor.whiskerRight (relativePicardDegreeZeroFunctorι f) CommGrpCat.toAddCommGrp ≫
     eqToHom (relativePicardAddPresheaf_eq f).symm
 
+/-- The additive inclusion is the degree-zero inclusion under the additive presheaf
+identifications. -/
+theorem relativePicardDegreeZeroAddPresheafι_def :
+    relativePicardDegreeZeroAddPresheafι f =
+      eqToHom (relativePicardDegreeZeroAddPresheaf_eq f) ≫
+        Functor.whiskerRight (relativePicardDegreeZeroFunctorι f) CommGrpCat.toAddCommGrp ≫
+        eqToHom (relativePicardAddPresheaf_eq f).symm :=
+  (rfl)
+
 /-- The inclusion of additive presheaves sends a degree-zero section to the section of the
 additive relative Picard presheaf represented by the same line-bundle class. -/
 lemma relativePicardDegreeZeroAddPresheafι_app_addEquiv_ofMul {T : (Over S)ᵒᵖ}
