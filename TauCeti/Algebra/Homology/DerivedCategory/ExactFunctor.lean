@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TExact
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
 # Homology of the functor induced by an exact functor on derived categories
@@ -83,15 +84,14 @@ instance tExact_mapDerivedCategory : F.mapDerivedCategory.TExact TStructure.t TS
 
 /-- The homology of `F.mapDerivedCategory.obj K` vanishes exactly where that of `K` does, for a
 faithful exact functor `F`. -/
+@[simp]
 lemma isZero_homologyFunctor_obj_mapDerivedCategory_obj_iff [F.Faithful]
     (K : DerivedCategory C₁) (i : ℤ) :
     IsZero ((homologyFunctor C₂ i).obj (F.mapDerivedCategory.obj K)) ↔
       IsZero ((homologyFunctor C₁ i).obj K) := by
   refine ⟨fun h ↦ ?_, F.isZero_homologyFunctor_obj_mapDerivedCategory_obj⟩
-  -- a faithful functor preserving zero morphisms reflects zero objects
   replace h := h.of_iso ((F.mapDerivedCategoryCompHomologyFunctorIso i).app K).symm
-  rw [IsZero.iff_id_eq_zero]
-  exact F.map_injective (by rw [F.map_id, F.map_zero]; exact h.eq_of_src _ _)
+  exact F.isZero_of_isZero_obj h
 
 /-- A faithful exact functor `F` preserves and reflects complexes whose homology vanishes in
 degrees `> n`: `F.mapDerivedCategory.obj K` is `≤ n` for the canonical `t`-structure if and only if

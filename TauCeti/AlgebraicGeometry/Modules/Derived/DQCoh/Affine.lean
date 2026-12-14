@@ -356,6 +356,7 @@ lemma DQCoh.homologyDerivedModuleSpecΓIso_hom_app (n : ℤ) (K : (DQCoh (Spec A
 /-- **Derived global sections on `D_QCoh` are `t`-exact**: for a complex `K` of
 `𝒪_{Spec A}`-modules with quasi-coherent cohomology, `RΓ(Spec A, K)` has cohomology concentrated
 in degrees `≤ n` if and only if `K` does. -/
+@[simp]
 lemma DQCoh.isLE_derivedModuleSpecΓFunctor_obj_iff {K : DerivedCategory (Spec A).Modules}
     (hK : DQCoh (Spec A) K) (n : ℤ) :
     ((derivedModuleSpecΓFunctor A).obj K).IsLE n ↔ K.IsLE n := by
@@ -368,6 +369,7 @@ lemma DQCoh.isLE_derivedModuleSpecΓFunctor_obj_iff {K : DerivedCategory (Spec A
 /-- **Derived global sections on `D_QCoh` are `t`-exact**: for a complex `K` of
 `𝒪_{Spec A}`-modules with quasi-coherent cohomology, `RΓ(Spec A, K)` has cohomology concentrated
 in degrees `≥ n` if and only if `K` does. -/
+@[simp]
 lemma DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff {K : DerivedCategory (Spec A).Modules}
     (hK : DQCoh (Spec A) K) (n : ℤ) :
     ((derivedModuleSpecΓFunctor A).obj K).IsGE n ↔ K.IsGE n := by
