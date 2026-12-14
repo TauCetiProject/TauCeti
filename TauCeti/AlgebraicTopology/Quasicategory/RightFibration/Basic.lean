@@ -81,6 +81,22 @@ lemma exists_compStruct_of_hasLiftingProperty_horn₂₂ (q : X ⟶ Y)
   exact ⟨Edge.mk (X.δ 2 σ) hsrc htgt, ⟨CompStruct.mk σ rfl hσ₀ hσ₁⟩,
     (δ_naturality_apply q 2 σ).trans (by rw [hqσ])⟩
 
+/-- Lifting edges with prescribed target suffices to lift against `Λ[1, 1] ⟶ Δ[1]`. -/
+lemma hasLiftingProperty_horn₁₁_of_exists_edge (q : X ⟶ Y)
+    (lift : ∀ (x : X _⦋0⦌) (e : Y _⦋1⦌), Y.δ 0 e = q.app _ x →
+      ∃ g : X _⦋1⦌, X.δ 0 g = x ∧ q.app _ g = e) :
+    HasLiftingProperty Λ[1, 1].ι q where
+  sq_hasLift {a b} sq := by
+    let x := yonedaEquiv (horn.ι 1 0 (by decide) ≫ a)
+    have hx : Y.δ 0 (yonedaEquiv b) = q.app _ x := by
+      simpa only [x, ← Category.assoc, yonedaEquiv_comp] using
+        (horn.δ_yonedaEquiv_eq_iff_one (i := 1) (j := 0) (by decide)).2 sq.w.symm
+    obtain ⟨g, hg, hqg⟩ := lift x _ hx
+    refine ⟨⟨{ l := yonedaEquiv.symm g, fac_left := ?_, fac_right := ?_ }⟩⟩
+    · apply (horn.δ_yonedaEquiv_eq_iff_one (i := 1) (j := 0) (by decide)).1
+      simpa only [Equiv.apply_symm_apply] using hg
+    · rw [yonedaEquiv_symm_comp, hqg, Equiv.symm_apply_apply]
+
 /-- If `q : X ⟶ Y` has the right lifting property with respect to `Λ[1, 1] ⟶ Δ[1]`, every edge
 of `Y` ending at the image of a vertex `x` of `X` is the image of an edge of `X` ending at `x`. -/
 lemma exists_edge_of_hasLiftingProperty_horn₁₁ (q : X ⟶ Y) [HasLiftingProperty Λ[1, 1].ι q]
