@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.NumberTheory.GrossStark.ArtinAlgebra.CaseThree.Basic
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.MvPolynomial.Monomial.Quadratic
+import TauCeti.RingTheory.MvPolynomial.Ideal
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 
@@ -673,8 +674,8 @@ private lemma basis_repr_sub_pow_inl (hts : t ≤ s) {n : ℕ} (hn : n < s) :
 theorem sub_pow_notMem_pow_succ [Nontrivial R] [NeZero s] (hts : t ≤ s) {n : ℕ} (hn : n < s) :
     (pi R ι s t a c - y R ι s t a c) ^ n ∉ RingHom.ker (augmentation R ι s t a c) ^ (n + 1) := by
   intro hmem
-  rw [ker_augmentation_eq_map, ← Ideal.map_pow,
-    Ideal.mem_map_iff_of_surjective _ (mk_surjective R ι s t a c)] at hmem
+  rw [ker_eq_map_idealOfVars (mk_surjective R ι s t a c) (augmentation_mk R ι s t a c),
+    ← Ideal.map_pow, Ideal.mem_map_iff_of_surjective _ (mk_surjective R ι s t a c)] at hmem
   obtain ⟨p, hp, hpx⟩ := hmem
   have hdeg := (mem_pow_idealOfVars_iff _ p).mp hp
   -- The coordinate along `π^n` is `1` for `z^n` and `0` on `𝔪^(n+1)`.
