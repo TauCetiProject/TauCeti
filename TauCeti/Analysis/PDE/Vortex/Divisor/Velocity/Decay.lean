@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Vortex.Divisor.Velocity
+public import TauCeti.Analysis.PDE.Vortex.Divisor.Velocity.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.FDeriv.Pi.LpProd
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
@@ -50,7 +51,9 @@ and its forcing `Φ = -d₀* ∂_v y_c` is computed from the velocity field
 field is the derivative of `(c, z) ↦ y_c(z) - x_ref(z)` in the direction `(v, 0)`, whose joint
 derivatives all decay like `exp (-κ |z|)` uniformly over bounded windows
 (`TauCeti.Vortex.`
-`exists_norm_iteratedFDeriv_uncurry_gaugeTransform_sub_referenceField_le_mul_exp_of_isBounded`).
+`exists_norm_iteratedFDeriv_uncurry_gaugeTransform_sub_referenceField_le_mul_exp_of_isBounded`),
+so the velocity field decays in the same way
+(`TauCeti.Vortex.exists_norm_iteratedFDeriv_uncurry_fderiv_normalizedVortex_le_mul_exp`).
 The coordinates of `y_c` have bounded joint derivatives
 (`TauCeti.Vortex.exists_norm_iteratedFDeriv_uncurry_normalizedVortex_le_of_isBounded`), so every
 joint derivative of `V` is bounded and every joint derivative of `Φ` decays.
@@ -63,13 +66,16 @@ supremum of `u` on a sphere bounded by compactness and `u → 0` at infinity
 (`TauCeti.Vortex.tendsto_gaugeVelocity`), makes `u` itself decay uniformly. The estimate for all
 joint derivatives of families of solutions of linear screened equations
 (`TauCeti.exists_forall_norm_iteratedFDeriv_le_mul_exp_of_laplacian_eq_smul_add`) then gives the
-decay of every joint derivative outside the disc, and smoothness bounds them on the compact rest.
+decay of every joint derivative outside the disc, and smoothness bounds them on the compact rest
+(`TauCeti.exists_forall_norm_iteratedFDeriv_le_mul_exp_of_le_norm`).
 
 ## Main results
 
 * `TauCeti.Vortex.exists_norm_iteratedFDeriv_uncurry_gaugeVelocity_le_mul_exp`: uniform
   exponential decay of all joint derivatives of the gauge velocity of the normalized vortices
   over bounded windows.
+* `TauCeti.Vortex.exists_norm_iteratedFDeriv_uncurry_fderiv_normalizedVortex_le_mul_exp`: the
+  same for the velocity `∂_v y_c` of the normalized vortices.
 
 ## References
 
@@ -160,16 +166,6 @@ private theorem fderiv_normalizedVortex_eq_velocityField (c v : Fin m → ℂ) (
   rw [hsplit, fderiv_add_const, fderiv_slice_left hd]
   simp [velocityField]
 
-/-- The `z`-derivatives of a coordinate of a jointly differentiable family `f` are its joint
-derivative in the direction `(0, e)`. -/
-private theorem fderiv_slice_apply {f : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ → EuclideanSpace ℝ (Fin 4)}
-    (hf : Differentiable ℝ f) (p : (Fin m → ℂ) × (Fin m → ℂ)) (z e : ℂ) (i : Fin 4) :
-    fderiv ℝ (fun y ↦ f (p, y) i) z e = fderiv ℝ f (p, z) (0, e) i := by
-  set π : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ := EuclideanSpace.proj i
-  have h := π.hasFDerivAt.comp z ((hf (p, z)).hasFDerivAt.comp z (hasFDerivAt_prodMk_right p z))
-  rw [show (fun y ↦ f (p, y) i) = π ∘ f ∘ Prod.mk p from rfl, h.fderiv]
-  simp [π]
-
 /-! ### The gauge Laplacian equation of the gauge velocity -/
 
 /-- The gauge velocity as a function of `((c, v), z)`. -/
@@ -207,8 +203,11 @@ private theorem laplacian_gaugeVelocityField (hm : 0 < m)
     funext y
     exact fderiv_normalizedVortex_eq_velocityField c v y
   have hd : Differentiable ℝ (velocityField m) := contDiff_velocityField.differentiable (by simp)
+  have hslice (i : Fin 4) (e : ℂ) : fderiv ℝ (fun y ↦ velocityField m ((c, v), y) i) z e =
+      fderiv ℝ (velocityField m) ((c, v), z) (0, e) i :=
+    (hd ((c, v), z)).fderiv_slice_snd_piLp_apply i e
   rw [hvel] at h₁
-  rw [gaugeAdjoint_def, fderiv_slice_apply hd, fderiv_slice_apply hd] at h₁
+  rw [gaugeAdjoint_def, hslice, hslice] at h₁
   simp only [gaugeVelocityField, potentialField, forcingField, smul_eq_mul]
   linarith
 
@@ -282,6 +281,30 @@ private theorem isBigO_iteratedFDeriv_velocityField (hm : 0 < m) (s : ℝ) {κ :
   rw [hΨ]
   exact h.trans (isBigO_of_le _ fun y ↦ by rw [mul_one])
 
+/-- **Uniform exponential decay of all joint derivatives of the velocity.** Let `m ≥ 1`. For every
+radius `r`, order `n` and rate `κ < 1 / 2` there is a constant `K` such that the joint derivative of
+order `n` in `(c, v, z)` of the velocity `∂_v y_c(z)` of the normalized plane vortices satisfies
+`‖Dⁿ ∂_v y_c(z)‖ ≤ K exp (-κ |z|)` for all `‖(c, v)‖ ≤ r` and all `z ∈ ℂ`. -/
+theorem exists_norm_iteratedFDeriv_uncurry_fderiv_normalizedVortex_le_mul_exp (hm : 0 < m)
+    (r : ℝ) (n : ℕ) {κ : ℝ} (hκ : κ < 1 / 2) :
+    ∃ K, ∀ p : (Fin m → ℂ) × (Fin m → ℂ), ‖p‖ ≤ r → ∀ z : ℂ,
+      ‖iteratedFDeriv ℝ n (fun w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ ↦
+        fderiv ℝ (fun c' ↦ normalizedVortex c' w.2) w.1.1 w.1.2) (p, z)‖ ≤
+          K * Real.exp (-(κ * ‖z‖)) := by
+  have hfun : (fun w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ ↦
+      fderiv ℝ (fun c' ↦ normalizedVortex c' w.2) w.1.1 w.1.2) = velocityField m :=
+    funext fun w ↦ fderiv_normalizedVortex_eq_velocityField w.1.1 w.1.2 w.2
+  obtain ⟨K, hK⟩ := (isBigO_iteratedFDeriv_velocityField hm r (le_max_right κ 0)
+    (max_lt hκ (by norm_num)) n).bound
+  refine ⟨max K 0, fun p hp z ↦ ?_⟩
+  have h := eventually_principal.1 hK (p, z) hp
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le] at h
+  rw [hfun]
+  -- The rate `κ ≤ max κ 0`.
+  exact h.trans (mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))) (Real.exp_pos _).le
+    (le_max_right _ _))
+
 /-- A coordinate of the normalized vortices has bounded joint derivatives. -/
 private theorem isBigO_iteratedFDeriv_normalizedVortex_coord (hm : 0 < m) (s : ℝ) (k : Fin 4)
     (i : ℕ) :
@@ -289,7 +312,7 @@ private theorem isBigO_iteratedFDeriv_normalizedVortex_coord (hm : 0 < m) (s : �
       =O[𝓟 {w | ‖w.1‖ ≤ s}] fun _ ↦ (1 : ℝ) := by
   obtain ⟨B, hB⟩ := exists_norm_iteratedFDeriv_uncurry_normalizedVortex_le_of_isBounded hm
     (isBounded_closedBall (x := (0 : Fin m → ℂ)) (r := s)) i
-  set π : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ := EuclideanSpace.proj k
+  set π : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ := EuclideanSpace.proj k with hπ
   have hY : ContDiff ℝ ∞ (π ∘ fun q : (Fin m → ℂ) × ℂ ↦ normalizedVortex q.1 q.2) :=
     π.contDiff.comp contDiff_normalizedVortex_uncurry
   have h := isBigO_iteratedFDeriv_comp_coeffPointL hY (K := ‖π‖ * B) (s := s) (i := i)
@@ -298,12 +321,13 @@ private theorem isBigO_iteratedFDeriv_normalizedVortex_coord (hm : 0 < m) (s : �
       exact (π.norm_iteratedFDeriv_comp_left contDiff_normalizedVortex_uncurry.contDiffAt
         (mod_cast le_top)).trans
           (mul_le_mul_of_nonneg_left (hB a (mem_closedBall_zero_iff.2 ha) z) (norm_nonneg _))
-  exact h
+  simpa only [hπ, Function.comp_def, coeffPointL_apply, PiLp.proj_apply] using h
 
 private theorem contDiff_normalizedVortex_coord (k : Fin 4) :
-    ContDiff ℝ ∞ (fun w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ ↦ normalizedVortex w.1.1 w.2 k) :=
-  ((EuclideanSpace.proj k : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).contDiff.comp
-    contDiff_normalizedVortex_uncurry).comp (coeffPointL m).contDiff
+    ContDiff ℝ ∞ (fun w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ ↦ normalizedVortex w.1.1 w.2 k) := by
+  simpa only [Function.comp_def, coeffPointL_apply, PiLp.proj_apply] using
+    ((EuclideanSpace.proj k : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).contDiff.comp
+      contDiff_normalizedVortex_uncurry).comp (coeffPointL m).contDiff
 
 private theorem contDiff_potentialField : ContDiff ℝ ∞ (potentialField m) :=
   ((contDiff_normalizedVortex_coord 2).pow 2).add ((contDiff_normalizedVortex_coord 3).pow 2)
@@ -333,9 +357,10 @@ private theorem isBigO_iteratedFDeriv_potentialField (hm : 0 < m) (s : ℝ) (i :
 private theorem isBigO_iteratedFDeriv_velocityField_coord (hm : 0 < m) (s : ℝ) {κ : ℝ}
     (hκ₀ : 0 ≤ κ) (hκ : κ < 1 / 2) (k : Fin 4) (i : ℕ) :
     iteratedFDeriv ℝ i (fun w ↦ velocityField m w k) =O[𝓟 {w | ‖w.1‖ ≤ s}]
-      fun w ↦ Real.exp (-(κ * ‖w.2‖)) :=
-  (EuclideanSpace.proj k : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).isBigO_iteratedFDeriv_comp_left
-    contDiff_velocityField (mod_cast le_top) (isBigO_iteratedFDeriv_velocityField hm s hκ₀ hκ i)
+      fun w ↦ Real.exp (-(κ * ‖w.2‖)) := by
+  simpa only [PiLp.proj_apply] using
+    (EuclideanSpace.proj k : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).isBigO_iteratedFDeriv_comp_left
+      contDiff_velocityField (mod_cast le_top) (isBigO_iteratedFDeriv_velocityField hm s hκ₀ hκ i)
 
 /-- A coordinate of the derivative of the velocity field in a fixed direction decays with its
 derivatives. -/
@@ -345,19 +370,23 @@ private theorem isBigO_iteratedFDeriv_fderiv_velocityField_apply (hm : 0 < m) (s
       fun w ↦ Real.exp (-(κ * ‖w.2‖)) := by
   set L : (((Fin m → ℂ) × (Fin m → ℂ)) × ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4)) →L[ℝ] ℝ :=
     (EuclideanSpace.proj k : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).comp
-      (ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ (Fin 4)) e)
-  exact L.isBigO_iteratedFDeriv_comp_left (contDiff_velocityField.fderiv_right (m := ∞) le_rfl)
-    (mod_cast le_top) ((isBigO_of_le _ fun w ↦ norm_iteratedFDeriv_fderiv.le).trans
-      (isBigO_iteratedFDeriv_velocityField hm s hκ₀ hκ (i + 1)))
+      (ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ (Fin 4)) e) with hL
+  simpa only [hL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+    PiLp.proj_apply] using
+    L.isBigO_iteratedFDeriv_comp_left (contDiff_velocityField.fderiv_right (m := ∞) le_rfl)
+      (mod_cast le_top) ((isBigO_of_le _ fun w ↦ norm_iteratedFDeriv_fderiv.le).trans
+        (isBigO_iteratedFDeriv_velocityField hm s hκ₀ hκ (i + 1)))
 
 private theorem contDiff_fderiv_velocityField_apply (e : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ)
-    (k : Fin 4) : ContDiff ℝ ∞ (fun w ↦ fderiv ℝ (velocityField m) w e k) :=
-  ((EuclideanSpace.proj k : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).contDiff.comp
-    ((contDiff_velocityField.fderiv_right (m := ∞) le_rfl).clm_apply contDiff_const))
+    (k : Fin 4) : ContDiff ℝ ∞ (fun w ↦ fderiv ℝ (velocityField m) w e k) := by
+  simpa only [Function.comp_def, PiLp.proj_apply] using
+    (EuclideanSpace.proj k : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).contDiff.comp
+      ((contDiff_velocityField.fderiv_right (m := ∞) le_rfl).clm_apply contDiff_const)
 
 private theorem contDiff_velocityField_coord (k : Fin 4) :
-    ContDiff ℝ ∞ (fun w ↦ velocityField m w k) :=
-  (EuclideanSpace.proj k : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).contDiff.comp contDiff_velocityField
+    ContDiff ℝ ∞ (fun w ↦ velocityField m w k) := by
+  simpa only [Function.comp_def, PiLp.proj_apply] using
+    (EuclideanSpace.proj k : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).contDiff.comp contDiff_velocityField
 
 /-- The direction `(0, 1)` of the point. -/
 private abbrev pointDir₁ (m : ℕ) : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ := (0, 1)
@@ -478,36 +507,6 @@ private theorem exists_forall_sq_le_potentialField (hm : 0 < m) (s : ℝ) {a : �
   have := norm_lt_of_isRoot_monicOfCoeff w.1.1 (_root_.Polynomial.isRoot_of_mem_roots hb)
   linarith [norm_fst_le w.1]
 
-/-- **A bound outside a disc extends to the whole window.** If the `n`-th derivative of a smooth
-function is at most `C exp (-κ |z|)` for `‖(c, v)‖ ≤ r` and `|z| ≥ R'`, then it is at most a
-constant times `exp (-κ |z|)` for `‖(c, v)‖ ≤ r` and all `z`, since it is bounded on the compact
-rest of the window. -/
-private theorem exists_norm_iteratedFDeriv_le_mul_exp_of_le_norm {F' : Type*}
-    [NormedAddCommGroup F'] [NormedSpace ℝ F'] {f : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ → F'}
-    (hf : ContDiff ℝ ∞ f) {n : ℕ} {r κ C R' : ℝ} (hκ : 0 ≤ κ)
-    (h : ∀ w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ, ‖w.1‖ ≤ r → R' ≤ ‖w.2‖ →
-      ‖iteratedFDeriv ℝ n f w‖ ≤ C * Real.exp (-(κ * ‖w.2‖))) :
-    ∃ K, ∀ w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ, ‖w.1‖ ≤ r →
-      ‖iteratedFDeriv ℝ n f w‖ ≤ K * Real.exp (-(κ * ‖w.2‖)) := by
-  have hcpt : IsCompact (closedBall (0 : (Fin m → ℂ) × (Fin m → ℂ)) r ×ˢ closedBall (0 : ℂ) R') :=
-    (isCompact_closedBall _ _).prod (isCompact_closedBall _ _)
-  obtain ⟨M, hM⟩ := hcpt.exists_bound_of_continuousOn
-    ((hf.continuous_iteratedFDeriv (m := n) (mod_cast le_top)).continuousOn)
-  refine ⟨max C 0 + max M 0 * Real.exp (κ * R'), fun w hw ↦ ?_⟩
-  rcases le_or_gt R' ‖w.2‖ with hz | hz
-  · exact (h w hw hz).trans (mul_le_mul_of_nonneg_right
-      ((le_max_left C 0).trans (le_add_of_nonneg_right (by positivity))) (Real.exp_pos _).le)
-  · have hMz := hM w ⟨mem_closedBall_zero_iff.2 hw, mem_closedBall_zero_iff.2 hz.le⟩
-    have h1 : 1 ≤ Real.exp (κ * R') * Real.exp (-(κ * ‖w.2‖)) := by
-      rw [← Real.exp_add, Real.one_le_exp_iff]
-      nlinarith [hz.le]
-    calc ‖iteratedFDeriv ℝ n f w‖ ≤ max M 0 * 1 := by
-          rw [mul_one]; exact hMz.trans (le_max_left _ _)
-      _ ≤ max M 0 * (Real.exp (κ * R') * Real.exp (-(κ * ‖w.2‖))) := by gcongr
-      _ ≤ _ := by
-          rw [← mul_assoc, add_mul]
-          exact le_add_of_nonneg_left (by positivity)
-
 /-- **Uniform exponential decay of all joint derivatives of the gauge velocity.** Let `m ≥ 1`.
 For every radius `r`, order `n` and rate `κ < 1 / 2` there is a constant `K` such that the joint
 derivative of order `n` in `(c, v, z)` of the gauge velocity `u_c(v)(z)` of the normalized plane
@@ -523,8 +522,7 @@ theorem exists_norm_iteratedFDeriv_uncurry_gaugeVelocity_le_mul_exp (hm : 0 < m)
   have hκ'₀ : 0 < κ' := lt_max_of_lt_right (by norm_num)
   have hκ' : κ' < 1 / 2 := max_lt hκ (by norm_num)
   set a := (κ' + 1 / 2) / 2
-  have hκa : κ' < a := by simp only [a]; linarith
-  have ha : a < 1 / 2 := by simp only [a]; linarith
+  obtain ⟨hκa, ha⟩ : κ' < a ∧ a < 1 / 2 := by simp only [a]; constructor <;> linarith
   -- Outside the disc of radius `R₀` the potential exceeds `a²` over the window `‖(c, v)‖ ≤ r + 1`.
   obtain ⟨R, hR⟩ := exists_forall_sq_le_potentialField hm (r + 1) (hκ'₀.trans hκa).le ha
   set R₀ := max R 1
@@ -562,8 +560,9 @@ theorem exists_norm_iteratedFDeriv_uncurry_gaugeVelocity_le_mul_exp (hm : 0 < m)
       exact ⟨K, fun w hw₁ _ ↦ by simpa [hρ] using hK w hw₁.le⟩)
     ⟨Kg, fun w hw₁ hw₂ ↦ hKg w hw₁.le hw₂.le⟩ n
   -- The compact part of the window, and the rate `κ ≤ κ'`.
-  obtain ⟨K, hK⟩ := exists_norm_iteratedFDeriv_le_mul_exp_of_le_norm
-    (contDiff_gaugeVelocityField hm) hκ'₀.le fun w hw₁ hw₂ ↦ hCR w hw₁ hw₂ n le_rfl
+  obtain ⟨K, hK⟩ := exists_forall_norm_iteratedFDeriv_le_mul_exp_of_le_norm
+    ((contDiff_gaugeVelocityField hm).of_le (mod_cast le_top)) hκ'₀.le
+    fun w hw₁ hw₂ ↦ hCR w hw₁ hw₂ n le_rfl
   refine ⟨max K 0, fun p hp z ↦ (hK (p, z) hp).trans ?_⟩
   exact mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 (neg_le_neg
     (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))) (Real.exp_pos _).le

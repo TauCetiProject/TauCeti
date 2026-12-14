@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.DerivativeDecay
+import TauCeti.Algebra.Order.Field.Step
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
@@ -73,85 +74,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 section Commutator
 
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-
-/-- The commutator `Dᵏ (V • g) - V • Dᵏ g`. It involves only derivatives of `g` of order below `k`
-(`isBigO_iteratedFDeriv_smulCommutator`). -/
-private def smulCommutator (V : W → ℝ) (g : W → G) (k : ℕ) (x : W) : W [×k]→L[ℝ] G :=
-  iteratedFDeriv ℝ k (fun y ↦ V y • g y) x - V x • iteratedFDeriv ℝ k g x
-
-private theorem contDiff_smulCommutator {V : W → ℝ} {g : W → G} (hV : ContDiff ℝ ∞ V)
-    (hg : ContDiff ℝ ∞ g) (k : ℕ) : ContDiff ℝ ∞ (smulCommutator V g k) :=
-  ((hV.smul hg).iteratedFDeriv_right (by simp)).sub (hV.smul (hg.iteratedFDeriv_right (by simp)))
-
-private theorem smulCommutator_zero (V : W → ℝ) (g : W → G) : smulCommutator V g 0 = 0 := by
-  funext x
-  ext m
-  simp [smulCommutator]
-
-/-- The recursion `Cₖ₊₁ = D Cₖ + D V ⊗ Dᵏ g`, up to the currying isometry. -/
-private theorem smulCommutator_succ {V : W → ℝ} {g : W → G} (hV : ContDiff ℝ ∞ V)
-    (hg : ContDiff ℝ ∞ g) (k : ℕ) :
-    smulCommutator V g (k + 1) = (continuousMultilinearCurryLeftEquiv ℝ
-      (fun _ : Fin (k + 1) ↦ W) G).symm ∘ fun y ↦ fderiv ℝ (smulCommutator V g k) y +
-        (fderiv ℝ V y).smulRight (iteratedFDeriv ℝ k g y) := by
-  funext y
-  have hdC : DifferentiableAt ℝ (smulCommutator V g k) y :=
-    (contDiff_smulCommutator hV hg k).differentiable (by simp) y
-  have hdg : DifferentiableAt ℝ (iteratedFDeriv ℝ k g) y :=
-    (hg.iteratedFDeriv_right (m := 1) (by simp)).differentiable (by simp) y
-  have hdV : DifferentiableAt ℝ V y := hV.differentiable (by simp) y
-  -- Differentiate `Dᵏ (V • g) = Cₖ + V • Dᵏ g`.
-  have hD : fderiv ℝ (iteratedFDeriv ℝ k fun y ↦ V y • g y) y =
-      fderiv ℝ (smulCommutator V g k) y + (V y • fderiv ℝ (iteratedFDeriv ℝ k g) y +
-        (fderiv ℝ V y).smulRight (iteratedFDeriv ℝ k g y)) := by
-    have hsplit : (iteratedFDeriv ℝ k fun y ↦ V y • g y) =
-        fun x ↦ smulCommutator V g k x + V x • iteratedFDeriv ℝ k g x := by
-      funext x
-      simp [smulCommutator]
-    rw [hsplit]
-    exact (hdC.hasFDerivAt.add (hdV.hasFDerivAt.smul hdg.hasFDerivAt)).fderiv
-  simp only [smulCommutator, iteratedFDeriv_succ_eq_comp_left, Function.comp_apply, hD, map_add,
-    map_smul]
-  abel
-
-/-- Along any filter, the commutators `Cₖ` are `O(ρ)` with their derivatives, as long as the
-derivatives of `g` of order at most `n` are `O(ρ)` and those of `V` of order at most `n + 1` are
-bounded, where `j + k ≤ n + 1`. -/
-private theorem isBigO_iteratedFDeriv_smulCommutator {V : W → ℝ} {g : W → G} {l : Filter W}
-    {ρ : W → ℝ} (hV : ContDiff ℝ ∞ V) (hg : ContDiff ℝ ∞ g) {n : ℕ}
-    (hgn : ∀ i ≤ n, iteratedFDeriv ℝ i g =O[l] ρ)
-    (hVn : ∀ i ≤ n + 1, iteratedFDeriv ℝ i V =O[l] fun _ ↦ (1 : ℝ)) {k j : ℕ}
-    (hjk : j + k ≤ n + 1) :
-    iteratedFDeriv ℝ j (smulCommutator V g k) =O[l] ρ := by
-  induction k generalizing j with
-  | zero =>
-    rw [smulCommutator_zero, iteratedFDeriv_zero]
-    exact isBigO_zero _ _
-  | succ k ih =>
-    -- The term `D V ⊗ Dᵏ g`.
-    have hT := (hV.fderiv_right (m := ∞) le_rfl).isBigO_iteratedFDeriv_smulRight
-      (hg.iteratedFDeriv_right (m := ∞) (i := k) le_rfl) (n := j) (mod_cast le_top)
-      (fun i hi ↦ (isBigO_of_le _ fun y ↦ norm_iteratedFDeriv_fderiv.le).trans
-        (hVn (i + 1) (by omega)))
-      (fun i hi ↦ (isBigO_of_le _ fun y ↦ (norm_iteratedFDeriv_iteratedFDeriv g i k y).le).trans
-        (hgn (i + k) (by omega)))
-    simp only [one_mul] at hT
-    have hF : iteratedFDeriv ℝ j (fderiv ℝ (smulCommutator V g k)) =O[l] ρ :=
-      (isBigO_of_le _ fun y ↦ norm_iteratedFDeriv_fderiv.le).trans (ih (j := j + 1) (by omega))
-    have hsum : iteratedFDeriv ℝ j (fun y ↦ fderiv ℝ (smulCommutator V g k) y +
-        (fderiv ℝ V y).smulRight (iteratedFDeriv ℝ k g y)) =O[l] ρ :=
-      ((contDiff_smulCommutator hV hg k).fderiv_right (m := ∞) le_rfl).isBigO_iteratedFDeriv_add
-        ((hV.fderiv_right (m := ∞) le_rfl).smulRight
-          (hg.iteratedFDeriv_right (m := ∞) (i := k) le_rfl)) (mod_cast le_top) hF hT
-    -- The spaces are given explicitly: unifying them against the instances carried by the
-    -- currying isometry otherwise fails.
-    have hiso : ∀ (f : W → W →L[ℝ] W [×k]→L[ℝ] G) (y : W),
-        ‖iteratedFDeriv ℝ j ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 1) ↦ W)
-          G).symm ∘ f) y‖ = ‖iteratedFDeriv ℝ j f y‖ := fun f y ↦
-      LinearIsometryEquiv.norm_iteratedFDeriv_comp_left (𝕜 := ℝ) (E := W)
-        (F := W →L[ℝ] W [×k]→L[ℝ] G) (G := W [×k + 1]→L[ℝ] G) _ f y j
-    rw [smulCommutator_succ hV hg k]
-    exact (isBigO_of_le _ fun y ↦ (hiso _ y).le).trans hsum
 
 /-- The forcing `Cₙ + Dⁿ Φ` of the equation for `Dⁿ g` has a derivative that is `O(ρ)`, as long
 as the derivatives of `g` of order at most `n` and that of `Φ` of order `n + 1` are `O(ρ)` and
@@ -346,29 +268,27 @@ theorem exists_forall_norm_iteratedFDeriv_le_mul_exp_of_laplacian_eq_smul_add
     rw [laplacian_comp_prodMk_congr (hg' w hw₁ hw₂), (hg' w hw₁ hw₂).eq_of_nhds,
       (hV' w hw₁ hw₂).eq_of_nhds, (hΦ' w hw₁ hw₂).eq_of_nhds]
     exact heq w (hR₀ w hw₁ hw₂).1 (hR₀ w hw₁ hw₂).2
-  have hVa' : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → a ^ 2 ≤ V' w := fun w hw₁ hw₂ ↦ by
-    rw [(hV' w hw₁ hw₂).eq_of_nhds]
-    exact hVa w (hR₀ w hw₁ hw₂).1 (hR₀ w hw₁ hw₂).2
+  have hVa' : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → a ^ 2 ≤ V' w := fun w hw₁ hw₂ ↦
+    (hV' w hw₁ hw₂).eq_of_nhds ▸ hVa w (hR₀ w hw₁ hw₂).1 (hR₀ w hw₁ hw₂).2
   -- Bounds on the region, read on the smoothed triple near each of its points.
   have hVb' : ∀ s < r₂, ∀ i, iteratedFDeriv ℝ i V'
-      =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E] fun _ ↦ (1 : ℝ) := fun s hs i ↦ by
-    obtain ⟨B, hB⟩ := hVb i
-    exact isBigO_of_forall_eq_of_forall_norm_le (fun _ ↦ zero_le_one) (K := B) hs
+      =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E] fun _ ↦ (1 : ℝ) := fun s hs i ↦
+    isBigO_principal_closedBall_prod_cocompact_of_forall_eq_of_forall_norm_le
+      (fun _ ↦ zero_le_one) (K := (hVb i).choose) hs
       (fun w h₁ h₂ ↦ ((hV' w h₁ h₂).iteratedFDeriv ℝ i).eq_of_nhds)
-      fun w h₁ h₂ ↦ by rw [mul_one]; exact hB w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
+      fun w h₁ h₂ ↦ by rw [mul_one]; exact (hVb i).choose_spec w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
   have hΦd' : ∀ s < r₂, ∀ i, iteratedFDeriv ℝ i Φ'
       =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E] fun w ↦ Real.exp (-(c * ‖w.2‖)) :=
-    fun s hs i ↦ by
-      obtain ⟨K, hK⟩ := hΦd i
-      exact isBigO_of_forall_eq_of_forall_norm_le (fun _ ↦ (Real.exp_pos _).le) (K := K) hs
-        (fun w h₁ h₂ ↦ ((hΦ' w h₁ h₂).iteratedFDeriv ℝ i).eq_of_nhds)
-        fun w h₁ h₂ ↦ hK w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
+    fun s hs i ↦ isBigO_principal_closedBall_prod_cocompact_of_forall_eq_of_forall_norm_le
+      (fun _ ↦ (Real.exp_pos _).le) hs
+      (fun w h₁ h₂ ↦ ((hΦ' w h₁ h₂).iteratedFDeriv ℝ i).eq_of_nhds)
+      fun w h₁ h₂ ↦ (hΦd i).choose_spec w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
   have hgd' : ∀ s < r₂, g' =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E]
-      fun w ↦ Real.exp (-(c * ‖w.2‖)) := fun s hs ↦ by
-    obtain ⟨K, hK⟩ := hgd
-    exact isBigO_of_forall_eq_of_forall_norm_le (fun _ ↦ (Real.exp_pos _).le) (K := K) hs
-      (fun w h₁ h₂ ↦ (hg' w h₁ h₂).eq_of_nhds) fun w h₁ h₂ ↦ hK w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
-  exact exists_forall_norm_iteratedFDeriv_le_of_isBigO hr₂ hg'
+      fun w ↦ Real.exp (-(c * ‖w.2‖)) := fun s hs ↦
+    isBigO_principal_closedBall_prod_cocompact_of_forall_eq_of_forall_norm_le
+      (fun _ ↦ (Real.exp_pos _).le) hs (fun w h₁ h₂ ↦ (hg' w h₁ h₂).eq_of_nhds)
+      fun w h₁ h₂ ↦ hgd.choose_spec w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
+  exact exists_forall_norm_iteratedFDeriv_le_mul_exp_of_isBigO hr₂ hg'
     (isBigO_iteratedFDeriv_of_laplacian_eq_smul_add_prod hc hca (hT.comp contDiff_id).fst
       ((hT.comp contDiff_id).snd.fst) ((hT.comp contDiff_id).snd.snd) heq' hVa' hVb' hΦd' hgd'
       n r hr₂)
