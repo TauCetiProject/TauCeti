@@ -47,7 +47,9 @@ of `L` it is the real form at the corresponding real place of `K`.
 * `GlobalFormInvariants.discrAtFinitePlace_mapRingEquiv`,
   `GlobalFormInvariants.discrAtRealPlace_mapRingEquiv`: the local discriminant of the reindexed
   system at a finite place of `L` is that of `I` at a finite place of `K` whose valuation `e`
-  carries to it, moved by `adicCompletionCongr`, and at `ρ w` it is that of `I` at `w`.
+  carries to it, moved by `adicCompletionCongr`, and at `ρ w` it is that of `I` at `w`;
+  `GlobalFormInvariants.discrAtFinitePlace_eq_squareClassMap_symm` reads the finite-place
+  statement backwards.
 * `GlobalFormInvariants.hasseProduct_mapRingEquiv`: reindexing preserves the Hasse product.
 * `GlobalFormInvariants.isAdmissible_mapRingEquiv_iff`: reindexing preserves admissibility.
 * `QuadraticForm.equivalent_atRealPlace_transport`, `QuadraticForm.realSignature_transport`: at
@@ -107,7 +109,7 @@ def mapRingEquiv (e : K ≃+* L) : GlobalFormInvariants K ≃ GlobalFormInvarian
   right_inv J := by
     ext : 1
     · rfl
-    · simpa using RingEquiv.squareClassMap_symm_squareClassMap e.symm J.discr
+    · exact RingEquiv.squareClassMap_squareClassMap_symm e J.discr
     · exact funext fun w ↦ congrArg J.finiteHasse (Equiv.apply_symm_apply _ w)
     · exact funext fun w ↦ congrArg J.realPositiveIndex (Equiv.apply_symm_apply _ w)
 
@@ -173,34 +175,27 @@ theorem realHasse_mapRingEquiv (w : {w : InfinitePlace K // w.IsReal}) :
 /-- The identity reindexes every system to itself. -/
 @[simp]
 theorem mapRingEquiv_refl : mapRingEquiv (RingEquiv.refl K) = Equiv.refl _ := by
-  ext I : 1
-  rw [Equiv.refl_apply]
-  ext : 1
-  · exact rank_mapRingEquiv _ I
-  · rw [discr_mapRingEquiv, RingEquiv.toRingHom_refl, RingHom.squareClassMap_id, LinearMap.id_apply]
+  ext I : 2
+  · rfl
+  · simp
   · funext v
-    rw [finiteHasse_mapRingEquiv_def, RingOfIntegers.mapRingEquiv_refl,
+    simp only [finiteHasse_mapRingEquiv_def, RingOfIntegers.mapRingEquiv_refl,
       HeightOneSpectrum.equivOfRingEquiv_refl, Equiv.refl_symm, Equiv.refl_apply]
   · funext w
-    rw [realPositiveIndex_mapRingEquiv_def, realEquivOfRingEquiv_refl, Equiv.refl_symm,
-      Equiv.refl_apply]
+    simp [realPositiveIndex_mapRingEquiv_def]
 
 /-- Reindexing along a composite of field isomorphisms is the composite of the reindexings. -/
 theorem mapRingEquiv_trans (e' : L ≃+* M) :
     mapRingEquiv (e.trans e') = (mapRingEquiv e).trans (mapRingEquiv e') := by
-  ext I : 1
-  rw [Equiv.trans_apply]
-  ext : 1
-  · simp only [rank_mapRingEquiv]
-  · rw [discr_mapRingEquiv, discr_mapRingEquiv, discr_mapRingEquiv, RingEquiv.toRingHom_trans,
-      RingHom.squareClassMap_comp, LinearMap.comp_apply]
+  ext I : 2
+  · rfl
+  · simp [RingEquiv.toRingHom_trans, RingHom.squareClassMap_comp]
   · funext w
-    rw [finiteHasse_mapRingEquiv_def, finiteHasse_mapRingEquiv_def, finiteHasse_mapRingEquiv_def,
-      RingOfIntegers.mapRingEquiv_trans, HeightOneSpectrum.equivOfRingEquiv_trans,
+    simp only [Equiv.trans_apply, finiteHasse_mapRingEquiv_def, RingOfIntegers.mapRingEquiv_trans,
+      HeightOneSpectrum.equivOfRingEquiv_trans, Equiv.symm_trans_apply]
+  · funext w
+    simp only [Equiv.trans_apply, realPositiveIndex_mapRingEquiv_def, realEquivOfRingEquiv_trans,
       Equiv.symm_trans_apply]
-  · funext w
-    rw [realPositiveIndex_mapRingEquiv_def, realPositiveIndex_mapRingEquiv_def,
-      realPositiveIndex_mapRingEquiv_def, realEquivOfRingEquiv_trans, Equiv.symm_trans_apply]
 
 /-- Reindexing along `e.symm` inverts reindexing along `e`. -/
 @[simp]
@@ -221,6 +216,17 @@ theorem discrAtFinitePlace_mapRingEquiv {v : HeightOneSpectrum (𝓞 K)}
     ← RingHom.squareClassMap_comp, ← LinearMap.comp_apply, ← RingHom.squareClassMap_comp]
   congr 2
   exact RingHom.ext fun x ↦ (adicCompletionCongr_algebraMap he x).symm
+
+/-- The discriminant of the system at a finite place `v` of `K` is the discriminant of the
+reindexed system at a finite place `w` of `L` whose valuation `e` carries to that of `v`, moved back
+to `K_v` by the inverse of the isomorphism of completions extending `e`. -/
+theorem discrAtFinitePlace_eq_squareClassMap_symm {v : HeightOneSpectrum (𝓞 K)}
+    {w : HeightOneSpectrum (𝓞 L)} (he : ∀ x, w.valuation L (e x) = v.valuation K x) :
+    I.discrAtFinitePlace v =
+      ((adicCompletionCongr v w e he).symm :
+          w.adicCompletion L →+* v.adicCompletion K).squareClassMap
+        ((mapRingEquiv e I).discrAtFinitePlace w) := by
+  rw [discrAtFinitePlace_mapRingEquiv e I he, RingEquiv.squareClassMap_symm_squareClassMap]
 
 -- Not `@[simp]`: simp proves it by unfolding `discrAtRealPlace_def` and composing the square-class
 -- maps.
@@ -260,14 +266,9 @@ theorem IsAdmissible.mapRingEquiv {I : GlobalFormInvariants K} (hI : I.IsAdmissi
   · obtain ⟨v, rfl⟩ := σ.surjective w
     rw [finiteHasse_mapRingEquiv]
     refine hI.finiteHasse_eq_one_of_rank_eq_two hn v ?_
-    rw [discrAtFinitePlace_mapRingEquiv e I (e.valuation_equivOfRingEquiv v)] at hd
-    have := congrArg (RingEquiv.symm (adicCompletionCongr v _ e
-      (e.valuation_equivOfRingEquiv v)) : _ →+* v.adicCompletion K).squareClassMap hd
-    rw [RingEquiv.squareClassMap_symm_squareClassMap] at this
-    rw [this, RingHom.squareClassMap_apply]
-    congr 1
-    ext
-    simp
+    rw [discrAtFinitePlace_eq_squareClassMap_symm e I (e.valuation_equivOfRingEquiv v), hd,
+      RingHom.squareClassMap_apply]
+    exact congrArg squareClass (Units.ext (by simp))
   · rw [hasseProduct_mapRingEquiv]
     exact hI.hasseProduct_eq_one
 
