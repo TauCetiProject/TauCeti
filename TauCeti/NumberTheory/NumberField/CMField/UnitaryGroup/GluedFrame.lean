@@ -71,20 +71,22 @@ theorem exists_conjTranspose_mul_gradedGram_mul_eq_one_and_integralGLResiduePi_e
       (isHermitian_gradedGluedGram (X := X) (s := s) hN) h₄ h₇
       (isUnit_det_gradedGluedGram (X := X) (s := s) N) hw hconj
   refine ⟨k, ?_, hred⟩
-  let φ : integralAdeles (𝓞 E) E →+* 𝔸ᶠ[E] := (integralAdeles (𝓞 E) E).subtype
-  have hφ : Function.Semiconj φ star star := coe_star_integralAdeles
+  let φ : integralAdeles (𝓞 E) E →+* 𝔸ᶠ[E] := (integralAdeles (𝓞 E) E).val.toRingHom
+  have hφx (x : integralAdeles (𝓞 E) E) : φ x = (x : 𝔸ᶠ[E]) := by
+    simp only [φ, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Subalgebra.coe_val]
+  have hφ : Function.Semiconj φ star star := fun x ↦ by
+    rw [hφx, hφx, coe_star_integralAdeles]
   set B := gradedGluedBasis X s u a π
   -- The image of `k` in `GL_n(𝔸_f)` is `k` with its entries read in `𝔸_f`.
   have hK : (integralGL E _ k).val = k.val.map φ :=
-    Matrix.ext fun i j ↦ integralGL_apply k i j
+    Matrix.ext fun i j ↦ by rw [Matrix.map_apply, integralGL_apply, hφx]
   rw [hK, conjTranspose_mul, ← conjTranspose_map _ hφ]
   calc (k.valᴴ.map φ * Bᴴ * gradedGram (X ⊕ Unit) s (N : 𝔸ᶠ[E]) * (B * k.val.map φ))
       = k.valᴴ.map φ * (Bᴴ * gradedGram (X ⊕ Unit) s (N : 𝔸ᶠ[E]) * B) * k.val.map φ := by
         simp only [Matrix.mul_assoc]
     _ = (k.valᴴ * gradedGluedGram X s N * k.val).map φ := by
-      -- `N` read in `𝔸_f` is its image under the inclusion `φ`.
       rw [conjTranspose_gradedGluedBasis_mul_gradedGram_mul hπ,
-        show (N : 𝔸ᶠ[E]) = φ N from rfl, ← gradedGluedGram_map, Matrix.map_mul, Matrix.map_mul]
+        ← hφx N, ← gradedGluedGram_map, Matrix.map_mul, Matrix.map_mul]
     _ = 1 := by rw [hk, Matrix.map_one _ φ.map_zero φ.map_one]
 
 end TauCeti
