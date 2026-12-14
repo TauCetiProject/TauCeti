@@ -128,6 +128,7 @@ theorem exists_equiv_on_inf {N₀ N₁ : Subgroup (Field.absoluteGaloisGroup F)}
         (x' := Subgroup.inclusion inf_le_right x)
         (by simp only [Subgroup.coe_subtype, Subgroup.coe_inclusion])
 
+open Subgroup in
 /-- **Gluing attached representations on open normal subgroups.** Over a Hausdorff topological
 field `K`, let `M` be a finite-dimensional `K`-vector space carrying the `K`-module topology, and
 let `ρ₀` on a normal subgroup `N₀ ≤ G_F` and `ρ t` on normal subgroups `N t ≤ G_F` be attached to
@@ -152,20 +153,24 @@ theorem exists_isAttached_of_open_subgroups {ι : Type*}
   let Ksub := (⨅ t : ι, (ρ t).toRepresentation.ker.map (N t).subtype).normalCore
   let e (t : ι) := Classical.choice (hρ₀.exists_equiv_on_inf (hρ t))
   have hKsub (t : ι) {x} (hx : x ∈ Ksub) : ∃ h : x ∈ N t, (ρ t) ⟨x, h⟩ = 1 :=
-    let ⟨y', hy', h⟩ := Subgroup.mem_map.mp (Subgroup.mem_iInf.mp (Subgroup.normalCore_le _ hx) t)
+    let ⟨y', hy', h⟩ := mem_map.mp (mem_iInf.mp (normalCore_le _ hx) t)
     h ▸ ⟨y'.property, MonoidHom.mem_ker.mp hy'⟩
   -- Show `N₀ ⊔ Ksub = ⊤` using `h_kill` and `h_gen`.
-  have hIK : I ⊆ Ksub := fun s hs c ↦ Subgroup.mem_iInf.mpr fun t ↦
-    let ⟨hm, h1⟩ := h_kill s hs c t
-    Subgroup.mem_map.mpr ⟨⟨c * s * c⁻¹, hm⟩, MonoidHom.mem_ker.mpr h1, rfl⟩
+  have hIK : I ⊆ Ksub := fun s hs c ↦ mem_iInf.mpr fun t ↦ let ⟨hm, h1⟩ := h_kill s hs c t
+    mem_map.mpr ⟨⟨c * s * c⁻¹, hm⟩, MonoidHom.mem_ker.mp h1, rfl⟩
   have hsup : N₀ ⊔ Ksub = ⊤ :=
-    eq_top_iff.mpr (h_gen.symm.le.trans (sup_le_sup_left ((Subgroup.closure_le Ksub).mpr hIK) _))
+    eq_top_iff.mpr (h_gen.symm.le.trans (sup_le_sup_left ((closure_le Ksub).mpr hIK) _))
   -- Show `ρ₀` vanishes on `N₀ ⊓ Ksub` via `e t₀` on `N₀ ⊓ N t₀`.
   have h_ker (y : N₀) (hy : (y : Field.absoluteGaloisGroup F) ∈ Ksub) : ρ₀ y = 1 := by
     obtain ⟨y₀, -, -⟩ := isOpen_univ.exists_frobeniusDatum_mem (F := F) Set.univ_nonempty
       (Eventually.of_forall fun _ ↦ _root_.trivial)
     obtain ⟨t₀, -⟩ := h_frob y₀; obtain ⟨hm, h1⟩ := hKsub t₀ hy
-    exact (SetLike.ext_iff.mp (e t₀).ker_eq ⟨y, y.property, hm⟩).mpr h1
+    let z : ↥(N₀ ⊓ N t₀) := ⟨y, y.property, hm⟩
+    have hz_l : inclusion inf_le_left z = y := Subtype.ext (coe_inclusion _ _)
+    have hz_r : inclusion inf_le_right z = ⟨y, hm⟩ := Subtype.ext (coe_inclusion _ _)
+    have hker := SetLike.ext_iff.mp (e t₀).ker_eq z
+    simp only [MonoidHom.mem_ker, MonoidHom.comp_apply, ContinuousRep.coe_toRepresentation,
+      hz_l, hz_r] at hker; exact hker.mpr h1
   -- Extend `ρ₀` to `G_F` killing `Ksub`, and lift semisimplicity and continuity.
   obtain ⟨R_rep, ⟨hR_comp, hR_ker⟩, -⟩ :=
     ρ₀.toRepresentation.existsUnique_extend_of_sup_eq_top hsup h_ker
@@ -176,22 +181,18 @@ theorem exists_isAttached_of_open_subgroups {ι : Type*}
   refine ⟨R, of_locally_equiv hρ (by rwa [toRepresentation_ofEqOnOpenSubgroup]) (fun t ↦
     ⟨Representation.Equiv.mk (e t).toLinearEquiv fun g ↦ ?_⟩) h_frob,
     by rwa [toRepresentation_ofEqOnOpenSubgroup]⟩
-  obtain ⟨x, hx, k, hk, hxk⟩ := Subgroup.mem_sup_of_normal_right.mp
-    (hsup.symm ▸ Subgroup.mem_top (g : Field.absoluteGaloisGroup F))
+  obtain ⟨x, hx, k, hk, hxk⟩ := mem_sup_of_normal_right.mp (hsup.symm ▸ mem_top g.val)
   obtain ⟨hk_mem, hk_triv⟩ := hKsub t (Ksub.inv_mem hk)
   have hx_eq : x = (g : Field.absoluteGaloisGroup F) * k⁻¹ := by rw [← hxk, mul_inv_cancel_right]
   let z : ↥(N₀ ⊓ N t) := ⟨x, hx, hx_eq ▸ mul_mem g.property hk_mem⟩
-  have hz_l : Subgroup.inclusion inf_le_left z = ⟨x, hx⟩ := Subtype.ext (Subgroup.coe_inclusion _ _)
-  have hz_r : Subgroup.inclusion inf_le_right z = g * ⟨k⁻¹, hk_mem⟩ := Subtype.ext
-    ((Subgroup.coe_inclusion _ _).trans (hx_eq.trans (Subgroup.coe_mul (N t) g ⟨k⁻¹, hk_mem⟩).symm))
-  have hR_x : R_rep x = ρ₀ ⟨x, hx⟩ := by
-    simpa [MonoidHom.comp_apply] using DFunLike.congr_fun hR_comp ⟨x, hx⟩
-  have hRg : R g = ρ₀ (Subgroup.inclusion inf_le_left z) := by
-    rw [coe_ofEqOnOpenSubgroup]
-    simp only [hz_l, ← hxk, map_mul, MonoidHom.mem_ker.mp (hR_ker hk), mul_one, hR_x]
-  have hρg : ρ t (Subgroup.inclusion inf_le_right z) = ρ t g := by
-    rw [hz_r, map_mul, hk_triv, mul_one]
-  simpa only [MonoidHom.comp_apply, Subgroup.coe_subtype, ContinuousRep.coe_toRepresentation,
+  have hz_l : inclusion inf_le_left z = ⟨x, hx⟩ := Subtype.ext (coe_inclusion _ _)
+  have hz_r : inclusion inf_le_right z = g * ⟨k⁻¹, hk_mem⟩ := Subtype.ext
+    ((coe_inclusion _ _).trans (hx_eq.trans (coe_mul (N t) g ⟨k⁻¹, hk_mem⟩).symm))
+  have hR_x : R_rep x = ρ₀ ⟨x, hx⟩ := by simpa using DFunLike.congr_fun hR_comp ⟨x, hx⟩
+  have hRg : R g = ρ₀ (inclusion inf_le_left z) := by
+    rw [coe_ofEqOnOpenSubgroup]; simp [hz_l, ← hxk, MonoidHom.mem_ker.mp (hR_ker hk), hR_x]
+  have hρg : ρ t (inclusion inf_le_right z) = ρ t g := by rw [hz_r, map_mul, hk_triv, mul_one]
+  simpa only [MonoidHom.comp_apply, coe_subtype, ContinuousRep.coe_toRepresentation,
     ← hRg, hρg] using (e t).isIntertwining' z
 
 end TauCeti.ContinuousRep.IsAttached
