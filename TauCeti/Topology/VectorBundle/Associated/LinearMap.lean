@@ -26,7 +26,8 @@ the associated bundles it is the model map `L` itself
 (`Continuous.associatedBundleContinuousLinearMap`) and is a continuous section of the Hom bundle
 (`TauCeti.AssociatedBundle.continuous_continuousLinearMap`). By functoriality, an equivariant
 continuous linear equivalence descends to a continuous linear equivalence of the fibres
-(`TauCeti.AssociatedBundle.continuousLinearEquiv`).
+(`TauCeti.AssociatedBundle.continuousLinearEquiv`), given with its inverse in a frame by
+`TauCeti.AssociatedBundle.continuousLinearEquiv_symm_mk`.
 
 This is the one-variable counterpart of `TauCeti.AssociatedBundle.bilinearMap`. It descends
 fibrewise operators built from the frames of a principal bundle, such as the Hodge star of the
@@ -153,6 +154,14 @@ theorem continuousLinearEquiv_mk (e : F₁ ≃L[𝕜] F₂) (he : ∀ (g : G) v,
     {b : B} (p : P b) (v : F₁) :
     continuousLinearEquiv e he b (mk G p v) = mk G p (e v) :=
   continuousLinearMap_mk (e : F₁ →L[𝕜] F₂) he p v
+
+/-- **The inverse of the descended equivalence in a frame**: `[p, w] ↦ [p, e⁻¹ w]` for every
+point `p` of the principal fibre. -/
+@[simp]
+theorem continuousLinearEquiv_symm_mk (e : F₁ ≃L[𝕜] F₂) (he : ∀ (g : G) v, e (g • v) = g • e v)
+    {b : B} (p : P b) (w : F₂) :
+    (continuousLinearEquiv e he b).symm (mk G p w) = mk G p (e.symm w) :=
+  continuousLinearMap_mk (e.symm : F₂ →L[𝕜] F₁) _ p w
 
 section Hom
 
