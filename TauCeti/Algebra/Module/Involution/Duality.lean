@@ -452,6 +452,20 @@ theorem dualTranspose_dualTranspose (h : Function.Bijective J.secondAction) [Mod
     (φ : J.DualModule P →ₗ[R] Q) : J.dualTranspose h (J.dualTranspose h φ) = φ :=
   (J.dualTranspose h).symm_apply_apply φ
 
+/-- Transposition of maps out of the dual is natural: `(g ∘ φ ∘ D k)ᵗ = k ∘ φᵗ ∘ D g`. -/
+theorem dualTranspose_comp_comp_dualModuleMap (h : Function.Bijective J.secondAction)
+    [Module.Finite R P] [Module.Projective R P] [Module.Finite R Q] [Module.Projective R Q]
+    [Module.Finite R P'] [Module.Projective R P'] [Module.Finite R Q'] [Module.Projective R Q']
+    (g : Q →ₗ[R] Q') (φ : J.DualModule P →ₗ[R] Q) (k : P →ₗ[R] P') :
+    J.dualTranspose h (g ∘ₗ φ ∘ₗ J.dualModuleMap k) =
+      k ∘ₗ J.dualTranspose h φ ∘ₗ J.dualModuleMap g := by
+  ext x
+  apply (J.dualDualEquiv P' h).injective
+  ext f
+  simp only [dualDualEquiv_apply, dualDualEval_apply, LinearMap.comp_apply]
+  rw [← dualModuleMap_apply J k f, apply_dualTranspose_apply, apply_dualTranspose_apply]
+  rfl
+
 /-- Under evaluation `Q ≃ D D Q`, the transpose of `φ : D P → Q` is the transpose of the pairing
 `ev_Q ∘ φ : D P → D (D Q)`, followed by the inverse of evaluation on `P`. -/
 theorem dualTranspose_eq_transpose (h : Function.Bijective J.secondAction) [Module.Finite R P]
@@ -468,8 +482,8 @@ end Semiring
 
 section Ring
 
-variable {R M P : Type*} [Ring R] [AddCommGroup M] [Module R M] (J : ModuleWithInvolution R M)
-  [AddCommMonoid P] [Module R P]
+variable {R M P Q : Type*} [Ring R] [AddCommGroup M] [Module R M] (J : ModuleWithInvolution R M)
+  [AddCommMonoid P] [Module R P] [AddCommGroup Q] [Module R Q]
 
 instance DualModule.instAddCommGroup : AddCommGroup (J.DualModule P) :=
   inferInstanceAs (AddCommGroup (P →ₗ[R] M))
@@ -481,6 +495,15 @@ theorem DualModule.neg_apply (f : J.DualModule P) (p : P) : (-f) p = -f p :=
 @[simp]
 theorem DualModule.sub_apply (f g : J.DualModule P) (p : P) : (f - g) p = f p - g p :=
   (rfl)
+
+@[simp]
+theorem dualModuleMap_neg (g : P →ₗ[R] Q) : J.dualModuleMap (-g) = -J.dualModuleMap g := by
+  ext; simp
+
+@[simp]
+theorem dualModuleMap_sub (g h : P →ₗ[R] Q) :
+    J.dualModuleMap (g - h) = J.dualModuleMap g - J.dualModuleMap h := by
+  ext; simp
 
 end Ring
 
