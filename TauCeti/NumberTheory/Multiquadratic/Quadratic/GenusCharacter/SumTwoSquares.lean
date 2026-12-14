@@ -36,11 +36,11 @@ is twice the class number.
   `J` is a square exactly when no prime `p ≡ 3 (mod 4)` divides `D`.
 * `TauCeti.Multiquadratic.isSquare_mkPrincipal_gen_iff_exists_eq_sq_add_sq`: `J` is a square
   exactly when `D` is a sum of two integer squares.
-* `mkPrincipal_gen_ne_one_of_prime_dvd_of_mod_four_eq_three`,
-  `norm_ne_neg_one_of_prime_dvd_of_mod_four_eq_three` and
-  `card_narrowClassGroup_eq_two_mul_card_classGroup_of_prime_dvd_of_mod_four_eq_three`, all in
-  `TauCeti.Multiquadratic`: a prime `p ≡ 3 (mod 4)` dividing `D` forces `J ≠ 1`, rules out units
-  of norm `-1`, and gives `h⁺ = 2 h`.
+* `mkPrincipal_gen_ne_one_of_prime_dvd_of_mod_four_eq_three` and
+  `card_narrowClassGroup_eq_two_mul_card_classGroup_of_dvd_of_mod_four_eq_three`, both in
+  `TauCeti.Multiquadratic`: a prime `p ≡ 3 (mod 4)` dividing `D` forces `J ≠ 1` and
+  `h⁺ = 2 h`. That no unit then has norm `-1` is
+  `TauCeti.NumberField.norm_ne_neg_one_of_mod_four_eq_three_of_dvd`.
 
 ## References
 
@@ -99,27 +99,20 @@ theorem mkPrincipal_gen_ne_one_of_prime_dvd_of_mod_four_eq_three
   (isSquare_mkPrincipal_gen_iff_forall_prime_dvd_mod_four_ne_three hmin hgen hsf hd).mp
     (h ▸ IsSquare.one) p hp hpD hp3
 
-/-- **A prime `p ≡ 3 (mod 4)` dividing the discriminant rules out units of norm `-1`.** For a real
-quadratic field `K = ℚ(√d)`, `d > 0` squarefree, presented by `θ² = d`, if such a prime divides
-the fundamental discriminant then no unit of `𝓞 K` has norm `-1`. -/
-theorem norm_ne_neg_one_of_prime_dvd_of_mod_four_eq_three
+/-- **A divisor `p ≡ 3 (mod 4)` of the discriminant doubles the class number.** For a real
+quadratic field `K = ℚ(√d)`, `d > 0` squarefree, presented by `θ² = d`, if some natural number
+`p ≡ 3 (mod 4)` divides the fundamental discriminant then no unit has norm `-1`
+(`TauCeti.NumberField.norm_ne_neg_one_of_mod_four_eq_three_of_dvd`), so the narrow class number
+is twice the class number. -/
+theorem card_narrowClassGroup_eq_two_mul_card_classGroup_of_dvd_of_mod_four_eq_three
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
-    (hsf : Squarefree d) (hd : 0 < d) {p : ℕ} (hp : p.Prime)
-    (hpD : (p : ℤ) ∣ fundamentalDiscriminant d) (hp3 : p % 4 = 3) (u : (𝓞 K)ˣ) :
-    Algebra.norm ℚ ((u : 𝓞 K) : K) ≠ -1 := fun hu =>
-  mkPrincipal_gen_ne_one_of_prime_dvd_of_mod_four_eq_three hmin hgen hsf hd hp hpD hp3
-    ((NarrowClassGroup.mkPrincipal_gen_eq_one_iff_exists_norm_eq_neg_one hmin hgen hd).mpr
-      ⟨u, hu⟩)
-
-/-- **A prime `p ≡ 3 (mod 4)` dividing the discriminant doubles the class number.** For a real
-quadratic field `K = ℚ(√d)`, `d > 0` squarefree, presented by `θ² = d`, if such a prime divides
-the fundamental discriminant then the narrow class number is twice the class number. -/
-theorem card_narrowClassGroup_eq_two_mul_card_classGroup_of_prime_dvd_of_mod_four_eq_three
-    (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
-    (hsf : Squarefree d) (hd : 0 < d) {p : ℕ} (hp : p.Prime)
+    (hsf : Squarefree d) (hd : 0 < d) {p : ℕ}
     (hpD : (p : ℤ) ∣ fundamentalDiscriminant d) (hp3 : p % 4 = 3) :
     Nat.card (NarrowClassGroup K) = 2 * Nat.card (ClassGroup (𝓞 K)) :=
+  have hcop : IsCoprime (p : ℤ) 2 :=
+    Nat.isCoprime_iff_coprime.mpr (Nat.coprime_two_right.mpr (Nat.odd_iff.mpr (by omega)))
   TauCeti.NumberField.NarrowClassGroup.card_eq_two_mul_card_classGroup_of_forall_norm_ne_neg_one
-    hmin hgen hd (norm_ne_neg_one_of_prime_dvd_of_mod_four_eq_three hmin hgen hsf hd hp hpD hp3)
+    hmin hgen hd fun u => TauCeti.NumberField.norm_ne_neg_one_of_mod_four_eq_three_of_dvd hmin hgen
+      hsf hp3 ((dvd_fundamentalDiscriminant_iff hcop).mp hpD) u
 
 end TauCeti.Multiquadratic
