@@ -9,7 +9,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Data.Fintype.Card
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Data.Finset.Laminar
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.DeleteEdges
 import TauCeti.Data.Sym.Sym2
 
 /-!
@@ -68,12 +67,13 @@ end Walk
 `u` or from `v`. -/
 theorem Reachable.reachable_deleteEdges_or_reachable_deleteEdges (h : G.Reachable u x) :
     (G.deleteEdges {s(u, v)}).Reachable u x ∨ (G.deleteEdges {s(u, v)}).Reachable v x := by
-  rcases h.reachable_deleteEdges_or_exists_reachable_deleteEdges (s := {s(u, v)}) with
-    h | ⟨_, rfl, y, hy, h⟩
-  · exact .inl h
-  · rcases Sym2.mem_iff.1 hy with rfl | rfl
-    · exact .inl h
-    · exact .inr h
+  -- An edge of `G` at a vertex other than `u` and `v` is not the deleted edge.
+  obtain ⟨w, hw, hxw⟩ := h.symm.exists_mem_reachable_of_adj (W := {u, v})
+    (H := G.deleteEdges {s(u, v)}) (fun y z hyz hy => deleteEdges_adj.2 ⟨hyz, fun he => hy <| by
+      rcases Sym2.eq_iff.1 he with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> simp⟩) (Set.mem_insert u _)
+  rcases hw with rfl | rfl
+  · exact .inl hxw.symm
+  · exact .inr hxw.symm
 
 /-- **Exchanging a separating edge.** If `u` and `v` are joined in `G` but no longer once the edge
 `f` is deleted, then deleting `f` and adding the edge `uv` does not change which vertices are

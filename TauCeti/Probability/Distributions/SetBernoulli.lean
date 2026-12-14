@@ -28,9 +28,9 @@ of independent uniform random variables on `[0, 1]` indexed by `ι`, then `{i �
 for the stochastic order `TauCeti.StochasticLE`: the probability of every measurable increasing
 event, an upper set of `Set ι`, is nondecreasing in `p`.
 
-An event that does not change when finitely many elements are removed from the random set is a tail
-event of the independent coordinates, so by Kolmogorov's zero–one law it has probability `0` or
-`1`. In percolation this applies to the existence of an infinite open cluster.
+The membership events of distinct elements are independent, so Kolmogorov's zero–one law applies:
+a measurable event that does not change when the random set is modified at finitely many elements
+has probability `0` or `1`.
 
 ## Main results
 
@@ -45,11 +45,11 @@ event of the independent coordinates, so by Kolmogorov's zero–one law it has p
   `p ^ #A * (1 - p) ^ #B`;
 * `ProbabilityTheory.map_infinitePi_volume_eq_setBernoulli` — the monotone coupling: the image of
   the product of uniform laws on `[0, 1]` under `U ↦ {i | i ∈ u ∧ U i < p}` is `setBer(u, p)`;
+* `ProbabilityTheory.setBernoulli_eq_zero_or_one` — Kolmogorov's zero–one law: an event
+  insensitive to finitely many elements has probability `0` or `1`;
 * `ProbabilityTheory.stochasticLE_setBernoulli` — for `p ≤ q`, `setBer(u, p)` is stochastically
   dominated by `setBer(u, q)`: a measurable upper set of `Set ι` has probability nondecreasing in
-  `p`;
-* `ProbabilityTheory.setBernoulli_eq_zero_or_one_of_diff_mem_iff` — Kolmogorov's zero–one law: an
-  event insensitive to removing finitely many elements has probability `0` or `1`.
+  `p`.
 
 ## References
 
@@ -220,28 +220,20 @@ theorem stochasticLE_setBernoulli {p q : I} (hpq : p ≤ q) :
     (measurable_setOf_mem_and_lt u q).aemeasurable
     (.of_forall fun _ _ hi => ⟨hi.1, hi.2.trans_le hpq⟩)
 
-/-- **Kolmogorov's zero–one law for Bernoulli random sets.** A measurable event `S` that does not
-change when finitely many elements are removed from the random set, so that it depends only on the
-membership of the elements outside any given finite set, has probability `0` or `1` under
-`setBer(u, p)`. -/
-theorem setBernoulli_eq_zero_or_one_of_diff_mem_iff {S : Set (Set ι)} (hS : MeasurableSet S)
-    (hSt : ∀ (s : Set ι) (t : Finset ι), s \ t ∈ S ↔ s ∈ S) (p : I) :
+/-- **Kolmogorov's zero–one law for Bernoulli random sets.** A measurable event `S` that is
+insensitive to finitely many elements, so that `t ∈ S` whenever `s ∈ S` and `s` and `t` differ
+only at finitely many elements, has probability `0` or `1` under `setBer(u, p)`. -/
+theorem setBernoulli_eq_zero_or_one {S : Set (Set ι)} (hS : MeasurableSet S)
+    (hfin : ∀ s t, (symmDiff s t).Finite → s ∈ S → t ∈ S) (p : I) :
     setBer(u, p) S = 0 ∨ setBer(u, p) S = 1 := by
   rw [setBernoulli_apply']
   refine TauCeti.Probability.infinitePi_eq_zero_or_one_of_measurableSet_tailEvents <|
-    TauCeti.Probability.measurableSet_tailEvents_iff.2 fun t => ?_
-  -- Removing `t` first does not change the event, and the result reads no coordinate in `t`.
-  have ht : (fun P : ι → Prop => {i | P i}) ⁻¹' S =
-      (fun P : ι → Prop => {i | P i} \ t) ⁻¹' S := by
-    ext P
-    simp [hSt]
-  rw [ht]
-  -- The source σ-algebra `cylinderEvents tᶜ` is not the instance, so it is supplied explicitly.
-  refine hS.preimage ((@measurable_set_iff ι (ι → Prop) (cylinderEvents (t : Set ι)ᶜ) _).2
-    fun i => ?_)
-  by_cases hi : i ∈ t
-  · simp [hi]
-  · simpa [hi] using measurable_cylinderEvent_apply (X := fun _ : ι => Prop)
-      (Δ := (t : Set ι)ᶜ) (by simpa using hi)
+    TauCeti.Probability.measurableSet_tailEvents_iff_dependsOn.2
+      ⟨MeasurableEquiv.setOfPred.measurable hS, fun Λ P Q hPQ => ?_⟩
+  -- The sets `{i | P i}` and `{i | Q i}` differ only inside the finite set `Λ`.
+  have h : (symmDiff {i | P i} {i | Q i}).Finite := Λ.finite_toSet.subset fun i hi => by
+    by_contra hiΛ
+    simp [Set.mem_symmDiff, hPQ i hiΛ] at hi
+  exact propext ⟨hfin _ _ h, hfin _ _ (symmDiff_comm (α := Set ι) _ _ ▸ h)⟩
 
 end ProbabilityTheory
