@@ -31,9 +31,9 @@ sheet is the subgroup recovered by the pointed cover.
 Forgetting the marked sheet is passing to the conjugacy class of the subgroup
 (`TauCeti.MarkedIsoClass.forget_eq_forget_iff`). So for nonzero `n` the isomorphism classes of
 connected triples are the conjugacy classes of index-`n` subgroups
-(`TauCeti.ConnectedIsoClass.subgroupClassEquiv`): this is the classification of connected covers
-by conjugacy classes of subgroups (`TauCeti.ConnectedCoverClass.subgroupClassEquiv`), read through
-the bijection of connected covers with isomorphism classes of triples
+(`TauCeti.ConnectedIsoClass.subgroupConjClassEquiv`): this is the classification of connected
+covers by conjugacy classes of subgroups (`TauCeti.ConnectedCoverClass.subgroupConjClassEquiv`),
+read through the bijection of connected covers with isomorphism classes of triples
 (`TauCeti.ConnectedCoverClass.isoClassEquiv`).
 
 ## References
@@ -178,27 +178,29 @@ namespace ConnectedIsoClass
 /-- **Isomorphism classes of connected triples of nonzero degree `n` classify the conjugacy classes
 of index-`n` subgroups of the fundamental group of the thrice-punctured sphere**: this is the
 classification of connected covers by conjugacy classes of subgroups
-(`TauCeti.ConnectedCoverClass.subgroupClassEquiv`), read through the bijection of connected covers
-with isomorphism classes of connected triples (`TauCeti.ConnectedCoverClass.isoClassEquiv`). -/
-noncomputable def subgroupClassEquiv [NeZero n] :
+(`TauCeti.ConnectedCoverClass.subgroupConjClassEquiv`), read through the bijection of connected
+covers with isomorphism classes of connected triples
+(`TauCeti.ConnectedCoverClass.isoClassEquiv`). -/
+noncomputable def subgroupConjClassEquiv [NeZero n] :
     ConnectedIsoClass n ≃
       MulAction.orbitRel.Quotient (ConjAct (FundamentalGroup ThricePuncturedSphere basePt))
         (Subgroup.ofIndex (FundamentalGroup ThricePuncturedSphere basePt) n) :=
-  ConnectedCoverClass.isoClassEquiv.symm.trans ConnectedCoverClass.subgroupClassEquiv
+  ConnectedCoverClass.isoClassEquiv.symm.trans ConnectedCoverClass.subgroupConjClassEquiv
 
 /-- The classification sends the class of a triple to the conjugacy class of the subgroup of loops
 fixing any one of its sheets. -/
 @[simp]
-theorem subgroupClassEquiv_forget [NeZero n] (c : MarkedIsoClass n) :
-    subgroupClassEquiv c.forget =
+theorem subgroupConjClassEquiv_forget [NeZero n] (c : MarkedIsoClass n) :
+    subgroupConjClassEquiv c.forget =
       Quotient.mk'' ⟨c.subgroup, Subgroup.mem_ofIndex.2 c.index_subgroup⟩ := by
   set C := ConnectedPointedCoverClass.markedClassEquiv.symm c
   have hC : C.markedClass = c := ConnectedPointedCoverClass.markedClass_markedClassEquiv_symm c
   have hforget : c.forget = C.forgetPoint.isoClass := by
     rw [ConnectedPointedCoverClass.isoClass_forgetPoint, hC]
-  rw [subgroupClassEquiv, Equiv.trans_apply, hforget, ← ConnectedCoverClass.isoClassEquiv_apply,
-    Equiv.symm_apply_apply, ConnectedCoverClass.subgroupClassEquiv_apply,
-    ConnectedCoverClass.subgroupClass_forgetPoint, ConnectedPointedCoverClass.subgroupClass_def]
+  rw [subgroupConjClassEquiv, Equiv.trans_apply, hforget, ← ConnectedCoverClass.isoClassEquiv_apply,
+    Equiv.symm_apply_apply, ConnectedCoverClass.subgroupConjClassEquiv_apply,
+    ConnectedCoverClass.subgroupConjClass_forgetPoint,
+    ConnectedPointedCoverClass.subgroupConjClass_def]
   exact congrArg Quotient.mk'' <| Subtype.ext <| by
     rw [← ConnectedPointedCoverClass.subgroup_markedClass, hC]
 
@@ -216,8 +218,9 @@ theorem forget_eq_forget_iff {c c' : MarkedIsoClass n} :
   obtain _ | n := n
   · obtain ⟨_, i, -⟩ := mk_surjective c
     exact i.elim0
-  rw [← ConnectedIsoClass.subgroupClassEquiv.apply_eq_iff_eq,
-    ConnectedIsoClass.subgroupClassEquiv_forget, ConnectedIsoClass.subgroupClassEquiv_forget]
+  rw [← ConnectedIsoClass.subgroupConjClassEquiv.apply_eq_iff_eq,
+    ConnectedIsoClass.subgroupConjClassEquiv_forget,
+    ConnectedIsoClass.subgroupConjClassEquiv_forget]
   exact Subgroup.ofIndex_mk_eq_mk_iff
 
 end MarkedIsoClass

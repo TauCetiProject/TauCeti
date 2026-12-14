@@ -102,7 +102,7 @@ theorem ofIndex_mk_eq_mk_iff {n : ℕ} {H K : ofIndex G n} :
       ∃ g : G, H.val.map (MulAut.conj g).toMonoidHom = K.val := by
   rw [eq_comm, Quotient.eq'', MulAction.orbitRel_apply, SubMulAction.mem_orbit_subMul_iff,
     TauCeti.mem_orbit_conjAct_iff]
-  rfl
+  simp only [MulEquiv.toMonoidHom_eq_coe]
 
 /-! ### Equivariant coset bijections for conjugate subgroups -/
 
