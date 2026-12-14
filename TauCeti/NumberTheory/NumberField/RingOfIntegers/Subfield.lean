@@ -20,7 +20,7 @@ whose expansions at every cusp lie in the integers of `ℚ(ζ_N)`.
 
 ## Main results
 
-* `TauCeti.instModuleFiniteIntIntegralClosureInfToSubfield`: the algebraic integers of an
+* `IntermediateField.instModuleFiniteIntIntegralClosureInfToSubfield`: the algebraic integers of an
   intermediate field finite over `ℚ` form a finitely generated `ℤ`-module.
 -/
 
@@ -28,7 +28,7 @@ public section
 
 open NumberField
 
-namespace TauCeti
+namespace IntermediateField
 
 variable {L : Type*} [Field L] [CharZero L]
 
@@ -49,4 +49,4 @@ instance instModuleFiniteIntIntegralClosureInfToSubfield (K : IntermediateField 
   refine Module.Finite.of_surjective f fun ⟨y, hyO, hyK⟩ ↦ ?_
   exact ⟨⟨⟨y, hyK⟩, (isIntegral_algHom_iff ι hι).mp hyO⟩, rfl⟩
 
-end TauCeti
+end IntermediateField

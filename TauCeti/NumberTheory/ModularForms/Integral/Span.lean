@@ -35,21 +35,16 @@ has all of them integral (`ModularForm.exists_nsmul_mem_integralAtCusps`). Then 
 while the trace of a restriction is the form times the index.
 
 When `K` is finite over `ℚ`, for instance `K = ℚ(ζ_N)`, the ring `𝓞` is a finitely generated
-`ℤ`-module (`TauCeti.instModuleFiniteIntIntegralClosureInfToSubfield`, stated for `K` given as an
-intermediate field of `ℂ / ℚ`), so the forms integral at every cusp make up a finite free
-`ℤ`-module (`TauCeti.ModularForm.instFreeIntegralAtCusps`). On `Γ₁(N)` it is stable under the
-diamond operators (`TauCeti.ModularForm.diamondOp_mem_integralAtCusps`) and under `Tₚ` for primes
-`p ∤ N` in weight `k ≥ 1` (`TauCeti.ModularForm.heckeTNat_mem_integralAtCusps`), and by this file
-its cusp forms span `S_k(Γ₁(N))`: in weight one this is the Hecke-stable lattice of forms integral
-at every cusp from Deligne–Serre's Proposition 2.7.
+`ℤ`-module (`IntermediateField.instModuleFiniteIntIntegralClosureInfToSubfield`, stated for `K`
+given as an intermediate field of `ℂ / ℚ`), so the forms integral at every cusp make up a finite
+free `ℤ`-module (`TauCeti.ModularForm.instFreeIntegralAtCusps`). On `Γ₁(N)` it is stable under
+the diamond operators (`TauCeti.ModularForm.diamondOp_mem_integralAtCusps`) and under `Tₚ` for
+primes `p ∤ N` in weight `k ≥ 1` (`TauCeti.ModularForm.heckeTNat_mem_integralAtCusps`), and by
+this file its cusp forms span `S_k(Γ₁(N))`: in weight one this is the Hecke-stable lattice of
+forms integral at every cusp from Deligne–Serre's Proposition 2.7.
 
 ## Main results
 
-* `TauCeti.ModularForm.integralAtCusps_inf`: integrality at every cusp over an intersection of
-  subrings is integrality over each of them.
-* `TauCeti.ModularForm.exists_nsmul_mem_integralAtCusps_inf`: a form on a group containing `Γ(N)`
-  with algebraic coefficients at `∞` lying in `K` has a nonzero integer multiple with all its cusp
-  expansions in `𝓞`.
 * `TauCeti.ModularForm.span_setOf_forall_exists_ratCast_eq_eq_top_Gamma`,
   `TauCeti.CuspForm.span_setOf_forall_exists_ratCast_eq_eq_top_Gamma`: the modular forms,
   respectively cusp forms, on `Γ(N)` with rational coefficients at `∞` span `M_k(Γ(N))`,
@@ -77,46 +72,7 @@ open scoped MatrixGroups
 
 namespace TauCeti.ModularForm
 
-/-- Integrality at every cusp over the intersection of two subrings of `ℂ` is integrality over
-each of them. -/
-theorem integralAtCusps_inf (R S : Subring ℂ) (Γ : Subgroup (GL (Fin 2) ℝ)) [Γ.HasDetOne]
-    [Γ.IsArithmetic] (k : ℤ) :
-    integralAtCusps (R ⊓ S) Γ k = integralAtCusps R Γ k ⊓ integralAtCusps S Γ k := by
-  ext f
-  simp only [Submodule.mem_inf, mem_integralAtCusps_iff, Subring.mem_inf, forall_and]
-
 variable {N : ℕ} [NeZero N] {K : Subfield ℂ} {k : ℤ}
-
-/-- **Clearing denominators inside a coefficient field.** Let `K ⊆ ℂ` be a subfield containing the
-standard primitive `N`-th root of unity. A form on a group containing `Γ(N)` whose coefficients at
-`∞`, read at the period `N`, are algebraic and lie in `K` has a nonzero integer multiple whose
-expansions at every cusp have coefficients algebraic integers in `K`. -/
-theorem exists_nsmul_mem_integralAtCusps_inf {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetOne]
-    [Γ.IsArithmetic] (hΓ : (Gamma N : Subgroup (GL (Fin 2) ℝ)) ≤ Γ)
-    (hζ : ZMod.stdAddChar (1 : ZMod N) ∈ K) {f : _root_.ModularForm Γ k}
-    (hfK : ∀ n, (qExpansion N f).coeff n ∈ K)
-    (hfa : ∀ n, IsAlgebraic ℚ ((qExpansion N f).coeff n)) :
-    ∃ D : ℕ, D ≠ 0 ∧
-      D • f ∈ integralAtCusps ((integralClosure ℤ ℂ).toSubring ⊓ K.toSubring) Γ k := by
-  obtain ⟨D, hD, hDf⟩ := _root_.ModularForm.exists_nsmul_mem_integralAtCusps f hΓ hfa
-  refine ⟨D, hD, ?_⟩
-  rw [integralAtCusps_inf]
-  exact ⟨hDf, nsmul_mem ((mem_integralAtCusps_subfield_iff hΓ hζ).mpr hfK) D⟩
-
-/-- A form on `Γ ⊇ Γ(N)` whose coefficients at `∞`, read at the period `N`, are rational has a
-nonzero integer multiple with all its cusp expansions in the algebraic integers of `K`. -/
-private theorem exists_nsmul_mem_integralAtCusps_inf_of_ratCast {Γ : Subgroup (GL (Fin 2) ℝ)}
-    [Γ.HasDetOne] [Γ.IsArithmetic] (hΓ : (Gamma N : Subgroup (GL (Fin 2) ℝ)) ≤ Γ)
-    (hζ : ZMod.stdAddChar (1 : ZMod N) ∈ K) {f : _root_.ModularForm Γ k}
-    (hf : ∀ n : ℕ, ∃ r : ℚ, (r : ℂ) = (qExpansion N f).coeff n) :
-    ∃ D : ℕ, D ≠ 0 ∧
-      D • f ∈ integralAtCusps ((integralClosure ℤ ℂ).toSubring ⊓ K.toSubring) Γ k := by
-  refine exists_nsmul_mem_integralAtCusps_inf hΓ hζ (fun n ↦ ?_) fun n ↦ ?_
-  · obtain ⟨r, hr⟩ := hf n
-    exact hr ▸ SubfieldClass.ratCast_mem K r
-  · obtain ⟨r, hr⟩ := hf n
-    rw [← hr, ← eq_ratCast (algebraMap ℚ ℂ)]
-    exact isAlgebraic_algebraMap r
 
 variable (N k) in
 /-- **Rational spanning on `Γ(N)`.** The modular forms on `Γ(N)` whose `q`-expansion
