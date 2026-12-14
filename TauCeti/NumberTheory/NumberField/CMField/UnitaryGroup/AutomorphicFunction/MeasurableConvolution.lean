@@ -126,7 +126,8 @@ theorem infiniteConv_infiniteConv_of_measurable [SFinite μ]
     infiniteConv μ e (infiniteConv μ e F) g = infiniteConv μ e F g := by
   have h := integral_mul_integral_mul_apply_mul he.integrable he.integrable
     (f := fun z ↦ F (g * ofInfinite E s z))
-    (hF.comp (continuous_const.mul (continuous_ofInfinite s)).measurable) fun _ ↦ hC _
+    (hF.comp (continuous_const.mul (continuous_ofInfinite s)).measurable).aestronglyMeasurable
+    (.of_forall fun _ ↦ hC _)
   simp only [map_mul, ← mul_assoc] at h
   simp_rw [infiniteConv_apply, h, he.integral_mul_inv_mul]
 
