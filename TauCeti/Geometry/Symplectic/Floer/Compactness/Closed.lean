@@ -272,7 +272,7 @@ private theorem two_mul_sqrt_add_mul_div_lt {c N B l : ℝ} (hc : 0 < c) (hN : 0
   rw [hsq]
   nlinarith
 
-omit [FiniteDimensional ℝ E] [CompactSpace M] [FiniteDimensional ℝ P] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ P] in
 /-- The Floer energy density of a `C³` map for one member `K_p` of a family is continuous on an
 open set `Ω` with `{p} × Ω ⊆ W`, where the Hamiltonian vector fields of the family, read in every
 chart, are `C²` jointly in the parameter. -/
@@ -290,7 +290,7 @@ theorem continuousOn_floerEnergyDensity_of_parametric {W : Set (P × (ℝ × ℝ
     (fun α ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXt α).continuousOn
       fun y hy ↦ ⟨hpΩ y.1 hy.1, hy.2⟩)
 
-omit [FiniteDimensional ℝ E] [CompactSpace M] [FiniteDimensional ℝ P] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ P] in
 /-- The energy density `ε² ρ(z + ε v)` of the rescaling `v ↦ u(z + ε v)` of a `C³` map `u` on an
 open set `Ω`, for one member `K_p` of a family as in
 `continuousOn_floerEnergyDensity_of_parametric`, is continuous on every set `s` whose rescaled
