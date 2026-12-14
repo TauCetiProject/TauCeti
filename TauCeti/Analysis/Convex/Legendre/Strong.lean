@@ -19,7 +19,8 @@ Let `H` be a real-valued `θ`-strongly convex function on a real inner product s
 Its Fenchel conjugate is either finite everywhere or identically `⊤`. In both cases its real
 Legendre transform is semiconcave with constant `θ⁻¹` (in the second case the transform is zero).
 `StrongConvexOn.strongConcaveOn_legendreTransformToReal` gives the estimate used in Lemma 4
-for the Hopf–Lax formula.
+for the Hopf–Lax formula. At the midpoint of `p` and `q`, the gap between the average of the
+endpoint values and the value at the midpoint is at most `‖p - q‖² / (8θ)`.
 
 In finite dimensions, `H` is continuous and superlinear. Its real Legendre transform has
 `θ⁻¹`-Lipschitz gradient and lies below its tangent paraboloids of curvature `θ⁻¹`.
@@ -107,6 +108,16 @@ theorem _root_.StrongConvexOn.strongConcaveOn_legendreTransformToReal
   simp only [smul_eq_mul] at hconv ⊢
   linarith [mul_le_mul_of_nonneg_left hp₁.le ha, mul_le_mul_of_nonneg_left hp₂.le hb,
     mul_le_mul_of_nonneg_left hy (mul_nonneg ha hb)]
+
+/-- The midpoint gap of the real Legendre transform of a `θ`-strongly convex Hamiltonian is at
+most `‖p - q‖² / (8θ)` (Evans, §3.3.3, proof of Lemma 4). -/
+theorem _root_.StrongConvexOn.add_div_two_legendreTransformToReal_le
+    (hH : StrongConvexOn univ θ H) (hθ : 0 < θ) (p q : E) :
+    legendreTransformToReal H p / 2 + legendreTransformToReal H q / 2 ≤
+      legendreTransformToReal H ((1 / 2 : ℝ) • (p + q)) + ‖p - q‖ ^ 2 / (8 * θ) := by
+  rw [smul_add]
+  linear_combination (hH.strongConcaveOn_legendreTransformToReal hθ).2 (mem_univ p) (mem_univ q)
+    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
 
 variable [FiniteDimensional ℝ E]
 
