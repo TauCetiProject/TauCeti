@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
+public import TauCeti.Analysis.PositiveDefinite.Kernel.Stationary
 public import TauCeti.Probability.Determinantal.PointProcess
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.Fourier.Continuous
@@ -13,24 +14,22 @@ import TauCeti.Analysis.Fourier.Continuous
 /-!
 # Stationary determinantal kernels and the Gaussian model
 
-A *stationary kernel* on an additive group `S` is a kernel of the form `(x, y) ↦ C₀ (x - y)`
-(`TauCeti.stationaryKernel`), where `C₀` is the covariance function. It is invariant under the
-simultaneous translation of both points, and its diagonal is the constant `C₀ 0`; so a
-determinantal point process with a stationary kernel has intensity `C₀(0)` times the reference
-measure.
+A *stationary kernel* `(x, y) ↦ C₀ (x - y)` (`TauCeti.stationaryKernel`) has the constant
+diagonal `C₀ 0`; so a determinantal point process whose kernel is stationary has intensity
+`C₀(0)` times the reference measure.
 
-The Gaussian covariance `ρ exp (-(‖x‖ / α)²)` (`TauCeti.gaussianCovariance`) on a real inner
-product space of dimension `d` has the spectral density, the Fourier transform in Mathlib's
-convention `e^{-2πi⟨x, ξ⟩}`, `ρ (√π α)^d exp (-(π α ‖ξ‖)²)` for `α > 0`.
+The Gaussian covariance `ρ exp (-(‖x‖ / α)²)` (`TauCeti.gaussianCovariance`), with amplitude `ρ`,
+on a real inner product space of dimension `d` has, for `α > 0`, the Fourier transform (in
+Mathlib's convention `e^{-2πi⟨x, ξ⟩}`) `ρ (√π α)^d exp (-(π α ‖ξ‖)²)`. When `ρ ≥ 0` this is the
+spectral density of the covariance, and when the Gaussian covariance is the kernel of a
+determinantal point process, `ρ` is its intensity.
 
 ## Main declarations
 
-* `TauCeti.stationaryKernel`: the kernel `(x, y) ↦ C₀ (x - y)`, with `stationaryKernel_apply`
-  and the translation invariance `stationaryKernel_add_add`.
 * `TauCeti.IsDeterminantal.intensity_stationary`: a determinantal point process with stationary
   kernel `C₀ (x - y)` with respect to `μ` has intensity measure `Re C₀(0) • μ`.
 * `TauCeti.gaussianCovariance`: the Gaussian covariance `ρ exp (-(‖x‖ / α)²)`, with its value
-  `ρ` at the origin.
+  `ρ` (the amplitude) at the origin.
 * `TauCeti.fourier_gaussianCovariance`: its Fourier transform is
   `ρ (√π α)^d exp (-(π α ‖ξ‖)²)`.
 
@@ -38,9 +37,8 @@ convention `e^{-2πi⟨x, ξ⟩}`, `ρ (√π α)^d exp (-(π α ‖ξ‖)²)` f
 
 * F. Lavancier, J. Møller and E. Rubak, *Determinantal point process models and statistical
   inference*, J. R. Stat. Soc. Ser. B 77 (2015), 853–877, (3.1), p. 861, and Table 2, p. 863.
-* J. Ben Hough, M. Krishnapur, Y. Peres and B. Virág, *Zeros of Gaussian Analytic Functions and
-  Determinantal Point Processes*, University Lecture Series 51, AMS, 2009, Example 5.6.11,
-  p. 281.
+* F. Baccelli, B. Błaszczyszyn and M. Karray, *Random Measures, Point Processes, and Stochastic
+  Geometry*, Inria, 2024 (hal-02460214v2), Example 5.6.11, p. 281.
 -/
 
 public section
@@ -50,34 +48,10 @@ open scoped FourierTransform Real
 
 namespace TauCeti
 
-/-! ### Stationary kernels -/
-
-section StationaryKernel
-
-variable {G 𝕜 : Type*}
-
-/-- The **stationary kernel** `(x, y) ↦ C₀ (x - y)` of a function `C₀` on a type with
-subtraction; `C₀` is its covariance function. -/
-def stationaryKernel [Sub G] (C₀ : G → 𝕜) (x y : G) : 𝕜 :=
-  C₀ (x - y)
-
-/-- The stationary kernel of `C₀` at `(x, y)` is `C₀ (x - y)`. -/
-@[simp]
-theorem stationaryKernel_apply [Sub G] (C₀ : G → 𝕜) (x y : G) :
-    stationaryKernel C₀ x y = C₀ (x - y) :=
-  (rfl)
-
-/-- A stationary kernel is invariant under the translation of both points by the same `t`. -/
-theorem stationaryKernel_add_add [AddGroup G] (C₀ : G → 𝕜) (x y t : G) :
-    stationaryKernel C₀ (x + t) (y + t) = stationaryKernel C₀ x y := by
-  rw [stationaryKernel_apply, stationaryKernel_apply, add_sub_add_right_eq_sub]
-
-end StationaryKernel
-
-/-- **The intensity of a stationary determinantal point process**: if `N` is determinantal with
-the stationary kernel `C₀ (x - y)` with respect to a σ-finite measure `μ`, its intensity measure
-is `Re C₀(0) • μ`, where `Re C₀(0)` is read through `ENNReal.ofReal` (so a negative real part
-gives the zero measure). -/
+/-- **The intensity of a determinantal point process with a stationary kernel**: if `N` is
+determinantal with the stationary kernel `C₀ (x - y)` with respect to a σ-finite measure `μ`, its
+intensity measure is `Re C₀(0) • μ`, where `Re C₀(0)` is read through `ENNReal.ofReal` (so a
+negative real part gives the zero measure). -/
 theorem IsDeterminantal.intensity_stationary {Ω S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω]
     [TopologicalSpace S] [MeasurableSpace S] [AddGroup S] [R1Space S] [SigmaCompactSpace S]
     [OpensMeasurableSpace S] {P : Measure Ω} {N : Ω → PointMeasure S} {C₀ : S → 𝕜}
@@ -93,7 +67,7 @@ section Gaussian
 
 variable {V : Type*}
 
-/-- The **Gaussian covariance** `ρ exp (-(‖x‖ / α)²)` with intensity `ρ` and scale `α`. -/
+/-- The **Gaussian covariance** `ρ exp (-(‖x‖ / α)²)` with amplitude `ρ` and scale `α`. -/
 noncomputable def gaussianCovariance [Norm V] (ρ α : ℝ) (x : V) : ℂ :=
   ρ * Real.exp (-(‖x‖ / α) ^ 2)
 
@@ -102,15 +76,15 @@ theorem gaussianCovariance_def [Norm V] (ρ α : ℝ) (x : V) :
     gaussianCovariance ρ α x = ρ * Real.exp (-(‖x‖ / α) ^ 2) :=
   (rfl)
 
-/-- The Gaussian covariance at the origin is the intensity `ρ`. -/
+/-- The Gaussian covariance at the origin is the amplitude `ρ`. -/
 @[simp]
 theorem gaussianCovariance_zero [SeminormedAddGroup V] (ρ α : ℝ) :
     gaussianCovariance ρ α (0 : V) = ρ := by
   simp [gaussianCovariance_def]
 
-/-- **The Gaussian spectral density**: for `α > 0`, the Fourier transform of the Gaussian
-covariance `ρ exp (-(‖x‖ / α)²)` on a real inner product space of dimension `d` is
-`ρ (√π α)^d exp (-(π α ‖ξ‖)²)`. -/
+/-- **The Fourier transform of the Gaussian covariance**: for `α > 0`, the Fourier transform of
+the Gaussian covariance `ρ exp (-(‖x‖ / α)²)` on a real inner product space of dimension `d` is
+`ρ (√π α)^d exp (-(π α ‖ξ‖)²)`; for `ρ ≥ 0` this is the Gaussian spectral density. -/
 theorem fourier_gaussianCovariance [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] (ρ : ℝ) {α : ℝ} (hα : 0 < α)
     (ξ : V) :
@@ -138,11 +112,8 @@ theorem fourier_gaussianCovariance [NormedAddCommGroup V] [InnerProductSpace ℝ
       push_cast
       rfl
     rw [hπb, hd, ← Complex.ofReal_cpow (by positivity),
-      ← Real.rpow_natCast (√π * α) 2, ← Real.rpow_mul (by positivity),
-      ← Real.rpow_natCast (√π * α)]
-    congr 2
-    push_cast
-    ring
+      Real.rpow_div_two_eq_sqrt _ (by positivity), Real.sqrt_sq (by positivity),
+      Real.rpow_natCast]
   rw [hfun, Real.fourier_const_smul, Pi.smul_apply, smul_eq_mul,
     fourier_gaussian_innerProductSpace hb, hpow, Complex.ofReal_exp, mul_assoc]
   push_cast
