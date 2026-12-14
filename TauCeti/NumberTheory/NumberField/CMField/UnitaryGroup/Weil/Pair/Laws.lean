@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant.Weight
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.RealPair
@@ -35,8 +36,6 @@ by `ω_{a,b}(k, k′)` for `k`, `k′` in open subgroups of the finite unitary g
 
 * `TauCeti.fockBlockUnitary_infinitePart_onHom`: the Fock element of the real part of
   `x ↦ h x g⁻¹` is the block diagonal element of the actions `x ↦ h_w x g_w⁻¹` at the places.
-* `TauCeti.CMType.coe_normOneWeightCharacter_det_ofInfinite`: the weight character of `γ` at the
-  determinant of a real point `y` is `∏_w det(Φ_w y_w)^{γ_w}`.
 * `TauCeti.WeilData.pairWeilRep_ofFinite_realIntegrated`,
   `TauCeti.WeilData.pairWeilRep_ofInfinite_realIntegrated`: finite points act on `f`, and real
   points act on `v` by `ω_∞`.
@@ -97,18 +96,6 @@ theorem fockBlockUnitary_infinitePart_onHom (Φ : CMType E)
         fun w ↦ fockUnitaryAt Φ w s (infinitePart E s p.1)) := by
   rw [fockBlockUnitary_apply, Fock.piPairHom_apply]
   exact congrArg _ (funext fun w ↦ fockUnitaryAt_infinitePart_onHom Φ w p)
-
-/-- The weight character of `γ` at the determinant of a real point `y = (y, 1)` of `G(s)` is
-`∏_w det(Φ_w y_w)^{γ_w}`. -/
-theorem CMType.coe_normOneWeightCharacter_det_ofInfinite (Φ : CMType E)
-    (γ : InfinitePlace E → ℤ) (y : infiniteAdelicUnitaryGroup E s) :
-    (Φ.normOneWeightCharacter γ (det E s (ofInfinite E s y)) : ℂ) =
-      ∏ w : InfinitePlace E, (((fockUnitaryAt Φ w s y : GL n ℂ) : Matrix n n ℂ).det) ^ γ w := by
-  rw [Φ.coe_normOneWeightCharacter_apply]
-  refine Finset.prod_congr rfl fun w _ ↦ congrArg (· ^ γ w) ?_
-  rw [coe_fockUnitaryAt, CMType.coe_unitaryAt, InfinitePlace.coe_ideleInfiniteCoord,
-    coe_det_ofInfinite, IdeleGroup.coe_ofInfiniteIdele, ← CMType.infiniteAdeleToComplex_apply,
-    GeneralLinearGroup.val_det_apply, RingHom.map_det, RingHom.mapMatrix_apply]
 
 end Components
 
@@ -171,7 +158,7 @@ theorem pairWeilRep_ofInfinite_realIntegrated
       ha _ (by simp), hb _ (by simp),
       CMType.coe_normOneWeightCharacter_det_ofInfinite,
       CMType.coe_normOneWeightCharacter_det_ofInfinite]
-    simp [Fock.piPairCharacter_apply, Fock.pairCharacter_apply, _root_.zpow_neg,
+    simp [Fock.piPairCharacter_apply, Fock.pairCharacter_apply, coe_fockUnitaryAt, _root_.zpow_neg,
       Finset.prod_mul_distrib]
   -- The finite part of `x ↦ h x g⁻¹` is `1`, so `ω_{a,b}` acts on `v` alone.
   rw [pairWeilRep_apply, dataWeilRep_realIntegrated, hop, hχ, realPairWeil_apply,
@@ -234,9 +221,8 @@ theorem exists_openSubgroup_pairWeilRep_ofFinite_eq_self {f : W.spaceOfData (pai
         rwa [ofFinite_finitePart_onHom_ofFinite] at hq
   -- A product of principal levels lies in both neighbourhoods.
   obtain ⟨⟨M, M'⟩, ⟨hM, hM'⟩, hMM'⟩ :=
-    ((hasBasis_nhds_one_principalUnitaryLevel E n).prod
-      (hasBasis_nhds_one_principalUnitaryLevel E n')).mem_iff.1
-      (by rw [← nhds_prod_eq]; exact Filter.inter_mem hN hfix)
+    ((hasBasis_nhds_one_principalUnitaryLevel E n).prod_nhds
+      (hasBasis_nhds_one_principalUnitaryLevel E n')).mem_iff.1 (Filter.inter_mem hN hfix)
   refine ⟨⟨_, isOpen_principalUnitaryLevel hM⟩, ⟨_, isOpen_principalUnitaryLevel hM'⟩,
     fun k hk k' hk' ↦ ?_⟩
   have hkk' : (k, k') ∈ (principalUnitaryLevel E n M).prod (principalUnitaryLevel E n' M') :=
