@@ -20,31 +20,28 @@ decomposition `G(s) = P K_max`
 (`TauCeti.IsotropicSplitting.exists_mem_maxCompact_mul_eq_adelicUnipotent_mul_adelicLevi`)
 writes every `g ∈ G(s)` as `n(c, z) m(a, g₀) κ` with `κ` in the standard compact subgroup
 `K_max`. This file replaces the
-compact factor by a point adapted to `D` and `1` (`TauCeti.IsotropicSplitting.IsAdapted`): the
-frames of `D` seen from it are orthonormal at the infinite places and integral at the finite
-places.
+compact factor by a point adapted to `D` and any `t ∈ GL_p(𝔸)`
+(`TauCeti.IsotropicSplitting.IsAdapted`): the frames of `D` seen from it and scaled by `t` are
+orthonormal at the infinite places and integral at the finite places.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.IsAdapted.mul_of_mem_maxCompact`: adapted points stay adapted under
-  right multiplication by `K_max`, since the elements of `K_max` are orthonormal and integral
-  (`TauCeti.adelicUnitaryGroup.mem_maxCompact_iff_isOrthoIntegral`).
-* `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_mul_adelicLevi_mul_isAdapted`: every
-  `g ∈ G(s)` is `n(c, z) m(a, g₀) h` with `h` adapted to `D` and `1`.
+* `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_mul_adelicLevi_mul_isAdapted`: for every
+  `t ∈ GL_p(𝔸)`, every `g ∈ G(s)` is `n(c, z) m(a, g₀) h` with `h` adapted to `D` and `t`.
 
 ## Method
 
-Write `g κ = n m` and `h₁ κ₁ = n₁ m₁` for an adapted point `h₁`
+Write `g κ = n m` and `h₁ κ₁ = n₁ m₁` for a point `h₁` adapted to `t`
 (`TauCeti.IsotropicSplitting.exists_isAdapted`). Then
 `g = n (m m₁⁻¹) n₁⁻¹ (m m₁⁻¹)⁻¹ (m m₁⁻¹) h₁ κ₁ κ⁻¹`, and the Levi elements normalize the
-unipotent ones. The integral finite adeles `c` with `conj c · c = −1` and `ε` with
-`ε + conj ε = 1` that build the adapted point come from the roots of unity: `ε` is the Gauss
-period `−(ζ₇ + ζ₇² + ζ₇⁴)`.
+unipotent ones; right multiplication by `κ₁ κ⁻¹ ∈ K_max` keeps `h₁` adapted
+(`TauCeti.IsotropicSplitting.IsAdapted.mul_of_mem_maxCompact`). The integral finite adeles `c`
+with `conj c · c = −1` and `ε` with `ε + conj ε = 1` that build the adapted point come from the
+roots of unity: `ε` is the Gauss period `−(ζ₇ + ζ₇² + ζ₇⁴)`.
 
 ## Provenance
 
-`New.Space.Splitting.exists_eq_radicalElement_mul_levi_mul_isAdapted` and
-`New.Space.Splitting.IsAdapted.mul_of_mem_maxCompact` in
+`New.Space.Splitting.exists_eq_radicalElement_mul_levi_mul_isAdapted` in
 `src/Lib/Adelic/Witt/IwasawaDecomposition.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
 PBC), where the adele ring is a single ring; here the archimedean and finite components are
@@ -63,30 +60,20 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s}
   {V₀ : FramedHermitianSpace E s₀}
 
-/-- A point adapted to `D` and `t` stays adapted to `D` and `t` after right multiplication by an
-element of the standard compact subgroup `K_max`. -/
-theorem IsAdapted.mul_of_mem_maxCompact {D : IsotropicSplitting V.gram V₀.gram p}
-    {g κ : adelicUnitaryGroup E s} {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
-    (hg : D.IsAdapted g t) (hκ : κ ∈ adelicUnitaryGroup.maxCompact E s) :
-    D.IsAdapted (g * κ) t := by
-  rw [isAdapted_iff, adelicFramesAt_mul_left]
-  exact (adelicUnitaryGroup.mem_maxCompact_iff_isOrthoIntegral.mp (inv_mem hκ)).mul
-    (isAdapted_iff.mp hg)
-
 /-- **The Iwasawa decomposition with an adapted factor.** Let `E` contain a primitive fourth and a
 primitive seventh root of unity, let `D` be a rational isotropic splitting of `V` over `V₀` along
-`p`, and let `j` be a unit of `E` with `star j = -j`. Every `g ∈ G(s)` is a product
-`n(c, z) m(a, g₀) h` of an adelic unipotent element, an adelic Levi element and a point `h`
-adapted to `D` and `1`. -/
+`p`, let `j` be a unit of `E` with `star j = -j`, and let `t ∈ GL_p(𝔸)`. Every `g ∈ G(s)` is a
+product `n(c, z) m(a, g₀) h` of an adelic unipotent element, an adelic Levi element and a point
+`h` adapted to `D` and `t`. -/
 theorem exists_eq_adelicUnipotent_mul_adelicLevi_mul_isAdapted {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
     (D : IsotropicSplitting V.gram V₀.gram p) {j : Eˣ} (hj : star (j : E) = -j)
-    (g : adelicUnitaryGroup E s) :
+    (t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) (g : adelicUnitaryGroup E s) :
     ∃ (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
       (z : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
       (a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) (g₀ : adelicUnitaryGroup E s₀)
       (h : adelicUnitaryGroup E s),
-      D.IsAdapted h 1 ∧ g = D.adelicUnipotent hj c z * D.adelicLevi (a, g₀) * h := by
+      D.IsAdapted h t ∧ g = D.adelicUnipotent hj c z * D.adelicLevi (a, g₀) * h := by
   -- An adapted point `h₁`, from `c` with `conj c · c = −1` and the Gauss period `ε`.
   obtain ⟨u, hu⟩ := exists_star_mul_self_eq_neg_one h₄ h₇
   obtain ⟨η, rfl⟩ : ∃ η : 𝓞 E, (η : E) = ζ₇ := ⟨⟨ζ₇, h₇.isIntegral (by norm_num)⟩, rfl⟩
@@ -98,7 +85,7 @@ theorem exists_eq_adelicUnipotent_mul_adelicLevi_mul_isAdapted {ζ₄ ζ₇ : E}
     rw [← coe_star_integralAdeles, ← AddMemClass.coe_add, star_algebraMap_integralAdeles, ← map_add,
       hα, map_one, OneMemClass.coe_one]
   obtain ⟨h₁, hh₁, -⟩ := D.exists_isAdapted (coe_star_mul_self_eq_neg_one hu) hε
-    (u : FiniteAdeleRing.integralAdeles (𝓞 E) E).property ε.property 1
+    (u : FiniteAdeleRing.integralAdeles (𝓞 E) E).property ε.property t
   -- Both `g` and `h₁` are unipotent times Levi times compact.
   obtain ⟨κ, hκ, b, -, -, c, z, g₀, hg⟩ :=
     exists_mem_maxCompact_mul_eq_adelicUnipotent_mul_adelicLevi h₄ h₇ D hj (0 : p → ℕ) g
