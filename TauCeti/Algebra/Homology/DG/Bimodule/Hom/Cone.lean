@@ -86,20 +86,17 @@ private theorem cone_units_smul (u : ℤˣ) (z : cone f) :
     u • z = ((u • z.1 : M.shift 1), u • z.2) :=
   (rfl)
 
-/-- The inclusion `y ↦ (0, y)` of the target summand into the cone, a cochain of degree `0`. -/
+/-- The inclusion `y ↦ (0, y)` of the target summand into the cone, the closed degree-`0` cochain
+of the morphism `TauCeti.DGBimoduleCat.coneInclusion`. -/
 private noncomputable def coneInrCochain :
     dgBimoduleCochains (B := B) (𝒜 := 𝒜) (ℳ := N.grading) (𝒩 := (cone f).grading) 0 :=
-  cochainMk (Y := cone f) (fun y ↦ ((0 : M.shift 1), y))
-    (fun y y' ↦ Prod.ext (add_zero 0).symm rfl)
-    (fun b y ↦ Prod.ext (smul_zero b).symm rfl)
-    (fun {q} {y} hy ↦ (mem_cone_grading_iff f).2 ⟨Submodule.zero_mem _, by rwa [add_zero]⟩)
-    (fun {r} {a} _ y ↦ by
-      rw [zero_mul, Int.negOnePow_zero, one_smul, cone_smul_left]
-      exact Prod.ext (smul_zero a).symm rfl)
+  (dgBimoduleHomLinearEquivZeroCocycles N.isDGBimodule (cone f).isDGBimodule
+    (coneInclusion f)).val
 
 private theorem coneInrCochain_apply (y : N) :
     (coneInrCochain f).val.val y = ((0 : M.shift 1), y) :=
-  (rfl)
+  (dgBimoduleHomLinearEquivZeroCocycles_apply N.isDGBimodule (cone f).isDGBimodule
+    (coneInclusion f) y).trans (coneInclusion_apply f y)
 
 /-- The inclusion `x ↦ (x, 0)` of the source summand into the cone, a cochain of degree `-1`:
 its source is not shifted. -/
@@ -155,6 +152,24 @@ private theorem coneFstCochain_apply (z : cone f) :
 
 variable (P : DGBimoduleCat.{uR, uA, uB, uP} hA hB)
 
+/-- The cochain `(x, y) ↦ g x + h y` out of the cone with coordinates `(h, g)`; the inverse of
+`TauCeti.DGBimoduleCat.coneCochainsEquiv`. -/
+private noncomputable def coneCochainsOfPair (p : ℤ)
+    (hg : dgBimoduleCochains (B := B) (𝒜 := 𝒜) (ℳ := N.grading) (𝒩 := P.grading) p ×
+      dgBimoduleCochains (B := B) (𝒜 := 𝒜) (ℳ := M.grading) (𝒩 := P.grading) (p - 1)) :
+    dgBimoduleCochains (B := B) (𝒜 := 𝒜) (ℳ := (cone f).grading) (𝒩 := P.grading) p :=
+  dgBimoduleCochains.comp hg.1 (coneSndCochain f) (add_zero p) +
+    dgBimoduleCochains.comp hg.2 (coneFstCochain f) (by ring)
+
+private theorem coneCochainsOfPair_apply (p : ℤ)
+    (hg : dgBimoduleCochains (B := B) (𝒜 := 𝒜) (ℳ := N.grading) (𝒩 := P.grading) p ×
+      dgBimoduleCochains (B := B) (𝒜 := 𝒜) (ℳ := M.grading) (𝒩 := P.grading) (p - 1))
+    (z : cone f) :
+    (coneCochainsOfPair f P p hg).val.val z =
+      hg.2.val.val (M.shiftEquiv 1 z.1) + hg.1.val.val z.2 := by
+  simp only [coneCochainsOfPair, Submodule.coe_add, LinearMap.add_apply,
+    dgBimoduleCochains.comp_apply, coneSndCochain_apply, coneFstCochain_apply, add_comm]
+
 /-- **Cochains out of a mapping cone.** Restriction to the two summands identifies the degree-`p`
 cochains from the cone of `f : M ⟶ N` to `P` with the pairs `(h, g)` of a degree-`p` cochain
 `h : N → P` and a degree-`(p - 1)` cochain `g : M → P`; the pair `(h, g)` corresponds to the
@@ -169,22 +184,16 @@ noncomputable def coneCochainsEquiv (p : ℤ) :
     dgBimoduleCochains.comp F (coneInlCochain f) (by ring))
   map_add' F F' := by simp only [dgBimoduleCochains.add_comp, Prod.mk_add_mk]
   map_smul' c F := by simp only [dgBimoduleCochains.smul_comp, RingHom.id_apply, Prod.smul_mk]
-  invFun hg := dgBimoduleCochains.comp hg.1 (coneSndCochain f) (add_zero p) +
-    dgBimoduleCochains.comp hg.2 (coneFstCochain f) (by ring)
+  invFun := coneCochainsOfPair f P p
   left_inv F := by
     ext z
-    rw [Submodule.coe_add, Submodule.coe_add, LinearMap.add_apply,
-      dgBimoduleCochains.comp_apply, dgBimoduleCochains.comp_apply,
-      dgBimoduleCochains.comp_apply, dgBimoduleCochains.comp_apply, ← map_add,
-      coneSndCochain_apply, coneFstCochain_apply, coneInrCochain_apply, coneInlCochain_apply,
-      LinearEquiv.symm_apply_apply]
-    congr 1
-    exact Prod.ext (zero_add _) (add_zero _)
+    simp only [coneCochainsOfPair_apply, dgBimoduleCochains.comp_apply, coneInrCochain_apply,
+      coneInlCochain_apply, LinearEquiv.symm_apply_apply, ← map_add]
+    exact congrArg F.val.val (Prod.fst_add_snd z)
   right_inv hg := by
     refine Prod.ext ?_ ?_ <;> ext x <;>
-      simp only [Submodule.coe_add, LinearMap.add_apply, dgBimoduleCochains.comp_apply,
-        coneSndCochain_apply, coneFstCochain_apply, coneInrCochain_apply, coneInlCochain_apply,
-        LinearEquiv.apply_symm_apply, map_zero, add_zero, zero_add]
+      simp only [coneCochainsOfPair_apply, dgBimoduleCochains.comp_apply, coneInrCochain_apply,
+        coneInlCochain_apply, LinearEquiv.apply_symm_apply, map_zero, add_zero, zero_add]
 
 variable {f P}
 
@@ -214,10 +223,8 @@ theorem coneCochainsEquiv_symm_apply_apply {p : ℤ}
       dgBimoduleCochains (B := B) (𝒜 := 𝒜) (ℳ := M.grading) (𝒩 := P.grading) (p - 1))
     (z : cone f) :
     ((coneCochainsEquiv f P p).symm hg).val.val z =
-      hg.2.val.val (M.shiftEquiv 1 z.1) + hg.1.val.val z.2 := by
-  rw [coneCochainsEquiv, LinearEquiv.coe_symm_mk, Submodule.coe_add, Submodule.coe_add,
-    LinearMap.add_apply, dgBimoduleCochains.comp_apply, dgBimoduleCochains.comp_apply,
-    coneSndCochain_apply, coneFstCochain_apply, add_comm]
+      hg.2.val.val (M.shiftEquiv 1 z.1) + hg.1.val.val z.2 :=
+  coneCochainsOfPair_apply f P p hg z
 
 /-! ### The differential -/
 

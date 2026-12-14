@@ -19,8 +19,8 @@ boundary from the arrow term `⨁_{b : i ⟶ j} kQ eⱼ ⊗_k eᵢ kQ` to the ve
 `kQ ⊗_{kQ₀} kQ`. Both terms are free on explicit generators: `∑ᵥ eᵥ ⊗ eᵥ` in degree zero, and the
 universal derivative `∂b` of each arrow `b` in degree `wt b`. This file computes the bimodule
 cochains out of the two terms and assembles them into the Hom complex out of the small
-resolution: the small complex computing the Hochschild cohomology of a semifree DG path algebra
-such as the two-dimensional Ginzburg algebra `Π₂(Q)`.
+resolution: the small complex used to compute the Hochschild cohomology of a semifree DG path
+algebra such as the two-dimensional Ginzburg algebra `Π₂(Q)`.
 
 * **The vertex term.** Evaluation at `∑ᵥ eᵥ ⊗ eᵥ` identifies the degree-`p` cochains with the
   vertex corner `⨁ᵥ eᵥ Nₚ eᵥ` (`TauCeti.PathAlgebra.vertexTensorCochainsEquiv`). Since the
@@ -43,8 +43,10 @@ such as the two-dimensional Ginzburg algebra `Π₂(Q)`.
 
 The sign `(-1)^(p |x|)` is that of the Koszul sign rule for bimodule cochains: the cochains
 intertwine the action of the enveloping algebra with its Koszul-twisted action
-`TauCeti.DGBimoduleCat.envelopeTwistAction`. Both identifications are the graded, Koszul-signed
-form of the evaluation `Hom(Ae, M) ≃ eM` of `IsIdempotentElem.spanSingletonHomEquivSMulTop`.
+`TauCeti.DGBimoduleCat.envelopeTwistAction`. The vertex and arrow identifications are the graded,
+Koszul-signed form of the evaluation `Hom(Ae, M) ≃ eM` of
+`IsIdempotentElem.spanSingletonHomEquivSMulTop`. Identifying the cohomology of the complex out of
+the resolution with Hochschild cohomology is not treated here.
 
 ## Main definitions
 
