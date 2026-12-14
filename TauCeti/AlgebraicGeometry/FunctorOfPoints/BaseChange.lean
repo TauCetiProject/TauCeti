@@ -14,8 +14,8 @@ public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 
+import Mathlib.Algebra.Category.Ring.Instances
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
-import Mathlib.RingTheory.Localization.Defs
 import TauCeti.CategoryTheory.Subfunctor.Representable
 import TauCeti.CategoryTheory.Yoneda
 
@@ -180,8 +180,7 @@ theorem relativelyRepresentable_unitLocus_ι (I : Set R) :
   refine Subfunctor.relativelyRepresentable_ι_of_forall_exists_epi _ fun A y ↦ ?_
   let M : Submonoid A := Submonoid.closure (CommRingCat.Hom.hom (s.app A y).down '' I)
   refine ⟨.of (Localization M), CommRingCat.ofHom (algebraMap A (Localization M)),
-    ⟨fun f₁ f₂ h ↦ CommRingCat.hom_ext (IsLocalization.ringHom_ext M
-      (congrArg CommRingCat.Hom.hom h))⟩, fun D g ↦ ?_⟩
+    Localization.epi' M, fun D g ↦ ?_⟩
   simp only [mem_unitLocus_obj_iff, uliftCoyoneda_naturality_down, CommRingCat.hom_comp,
     RingHom.comp_apply]
   refine ⟨fun h ↦ ?_, ?_⟩
