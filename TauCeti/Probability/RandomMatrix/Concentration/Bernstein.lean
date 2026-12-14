@@ -311,19 +311,6 @@ theorem measureReal_le_norm_sum_le_bernstein (hind : iIndepFun X μ)
 
 omit [IsProbabilityMeasure μ] in
 open scoped Matrix in
-/-- The Gram product `Mᴴ M` of an almost surely bounded random rectangular matrix is integrable. -/
-private theorem integrable_conjTranspose_mul_self [IsFiniteMeasure μ] {k l : Type*} [Fintype k]
-    [Fintype l] [DecidableEq l] {M : Ω → Matrix k l ℂ} (hM : AEMeasurable M μ) {L : ℝ}
-    (hML : ∀ᵐ ω ∂μ, ‖M ω‖ ≤ L) : Integrable (fun ω ↦ (M ω)ᴴ * M ω) μ :=
-  Integrable.of_bound (C := L * L)
-    ((continuous_id.matrix_conjTranspose.matrix_mul continuous_id).comp_aestronglyMeasurable
-      hM.aestronglyMeasurable)
-    (hML.mono fun ω hω ↦ by
-      rw [Matrix.l2_opNorm_conjTranspose_mul_self]
-      exact mul_self_le_mul_self (norm_nonneg _) hω)
-
-omit [IsProbabilityMeasure μ] in
-open scoped Matrix in
 /-- The second moments of the Hermitian dilations `[[0, Zᵢᴴ], [Zᵢ, 0]]` of bounded random
 rectangular matrices are block diagonal with the Gram moments `E Zᵢᴴ Zᵢ` and `E Zᵢ Zᵢᴴ`, so their
 sum is at most `max ‖∑ᵢ E Zᵢ Zᵢᴴ‖ ‖∑ᵢ E Zᵢᴴ Zᵢ‖` times the identity. -/
@@ -335,13 +322,14 @@ private theorem sum_integral_fromBlocks_zero_conjTranspose_mul_self_le [IsFinite
       max ‖∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᴴ ∂μ‖ ‖∑ i ∈ s, ∫ ω, (Z i ω)ᴴ * Z i ω ∂μ‖ •
         (1 : Matrix (n ⊕ m) (n ⊕ m) ℂ) := by
   have hZ₁ (i : ι) : Integrable (fun ω ↦ (Z i ω)ᴴ * Z i ω) μ :=
-    integrable_conjTranspose_mul_self (hZm i) (hZL i)
+    (MemLp.of_bound (hZm i).aestronglyMeasurable L (hZL i)).integrable_conjTranspose_mul_self
   -- `Z Zᴴ` is the Gram product of `Zᴴ`, which has the same norm.
   have hZ₂ (i : ι) : Integrable (fun ω ↦ Z i ω * (Z i ω)ᴴ) μ := by
-    simpa only [Matrix.conjTranspose_conjTranspose] using
-      integrable_conjTranspose_mul_self (M := fun ω ↦ (Z i ω)ᴴ)
-        (continuous_id.matrix_conjTranspose.measurable.comp_aemeasurable (hZm i))
+    have hZ : MemLp (fun ω ↦ (Z i ω)ᴴ) 2 μ :=
+      .of_bound (continuous_id.matrix_conjTranspose.comp_aestronglyMeasurable
+        (hZm i).aestronglyMeasurable) L
         ((hZL i).mono fun ω hω ↦ by simpa only [Matrix.l2_opNorm_conjTranspose] using hω)
+    simpa only [Matrix.conjTranspose_conjTranspose] using hZ.integrable_conjTranspose_mul_self
   have hV : ∑ i ∈ s, ∫ ω, Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 *
       Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0 ∂μ = Matrix.fromBlocks
         (∑ i ∈ s, ∫ ω, (Z i ω)ᴴ * Z i ω ∂μ) 0 0 (∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᴴ ∂μ) := by

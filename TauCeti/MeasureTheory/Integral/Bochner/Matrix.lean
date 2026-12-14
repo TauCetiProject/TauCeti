@@ -25,6 +25,8 @@ the Bochner integral of an integrable matrix-valued function is computed entry b
   entries are.
 * `MeasureTheory.integral_fromBlocks`: the integral of a block matrix-valued function is the block
   matrix of the integrals of its blocks.
+* `MeasureTheory.MemLp.integrable_conjTranspose_mul_self`: the Gram product `Mᴴ M` of a
+  square-integrable random matrix is integrable.
 * `MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_self`: integrability of a
   random Hermitian matrix from that of its square, under a finite measure.
 * `MeasureTheory.integral_mul_self_nonneg`: the second moment of a random Hermitian matrix
@@ -88,6 +90,16 @@ theorem integral_fromBlocks {l o : Type*} [Fintype l] [Fintype o] [DecidableEq l
     simp only [integral_matrix_apply hF, integral_matrix_apply hA, integral_matrix_apply hB,
       integral_matrix_apply hC, integral_matrix_apply hD, Matrix.fromBlocks_apply₁₁,
       Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂]
+
+open scoped Matrix in
+/-- The Gram product `Mᴴ M` of a square-integrable random matrix is integrable, since
+`‖Mᴴ M‖ = ‖M‖²`. -/
+theorem MemLp.integrable_conjTranspose_mul_self {M : Ω → Matrix m n 𝕜} (hM : MemLp M 2 μ) :
+    Integrable (fun ω ↦ (M ω)ᴴ * M ω) μ :=
+  (hM.integrable_norm_pow two_ne_zero).mono'
+    ((continuous_id.matrix_conjTranspose.matrix_mul continuous_id).comp_aestronglyMeasurable
+      hM.aestronglyMeasurable)
+    (ae_of_all _ fun ω ↦ ((Matrix.l2_opNorm_conjTranspose_mul_self (M ω)).trans (sq _).symm).le)
 
 variable {X : Ω → Matrix n n 𝕜}
 
