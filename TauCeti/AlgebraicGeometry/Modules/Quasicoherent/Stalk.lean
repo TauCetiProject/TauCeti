@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
 public import Mathlib.RingTheory.Finiteness.Basic
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 
 /-!
@@ -34,9 +34,8 @@ This is the affine computation of the stalks of a quasi-coherent module, and so 
   `Γ(X, U) ⟶ 𝒪_{X,x}`.
 * `AlgebraicGeometry.Scheme.Modules.finite_stalk`: every stalk of a quasi-coherent finite-type
   `𝒪_X`-module is finite over `𝒪_{X,x}`.
-* `AlgebraicGeometry.Scheme.Modules.isLocalization_stalk_and_isLocalizedModule_germₗ_fromSpec`:
-  for an affine open `U` and a prime `p` of `Γ(X, U)`, identifies the stalk `𝒪_{X,y}` and germ map
-  `Γ(M, U) → M_y` at `y = hU.fromSpec p` with localizations at `p`.
+* `AlgebraicGeometry.Scheme.Modules.isLocalizedModule_germₗ_fromSpec`:
+  for a prime `p` of `Γ(X, U)`, the germ at the point corresponding to `p` localizes at `p`.
 
 ## References
 
@@ -122,22 +121,16 @@ theorem finite_stalk {X : Scheme.{u}} (M : X.Modules) [M.IsQuasicoherent] [M.IsF
   have := M.isLocalizedModule_germₗ x' hU
   exact Module.Finite.of_isLocalizedModule (hU.primeIdealOf x').asIdeal.primeCompl (M.germₗ x')
 
-/-- For an affine open `U` and a prime `p` of `Γ(X, U)`, at the image point
-`y = hU.fromSpec p ∈ U` the stalk `𝒪_{X,y}` is the localization at `p` and the germ map
-`Γ(M, U) → M_y` of a quasi-coherent `𝒪_X`-module `M` is the localization of `Γ(M, U)` at `p`. -/
-theorem isLocalization_stalk_and_isLocalizedModule_germₗ_fromSpec {X : Scheme.{u}}
-    {U : X.Opens} (hU : IsAffineOpen U) (M : X.Modules) [M.IsQuasicoherent]
-    (p : PrimeSpectrum Γ(X, U)) :
-    let y : U := ⟨hU.fromSpec p, hU.range_fromSpec.le ⟨p, rfl⟩⟩
+/-- For an affine open `U` and a prime `p` of `Γ(X, U)`, the germ of a quasi-coherent module
+at the corresponding point of `U` localizes its sections at `p`. -/
+theorem isLocalizedModule_germₗ_fromSpec {X : Scheme.{u}} {U : X.Opens} (M : X.Modules)
+    [M.IsQuasicoherent] (hU : IsAffineOpen U) (p : PrimeSpectrum Γ(X, U)) :
+    let y : U := ⟨hU.fromSpec p, hU.fromSpec_mem p⟩
     letI := X.presheaf.algebra_section_stalk y
     letI := M.moduleSectionStalk y
     letI := M.isScalarTower_sectionStalk y
-    IsLocalization.AtPrime (X.presheaf.stalk y.val) p.asIdeal ∧
-      IsLocalizedModule p.asIdeal.primeCompl (M.germₗ y) := by
+    IsLocalizedModule p.asIdeal.primeCompl (M.germₗ y) := by
   intro y
-  have hp : hU.primeIdealOf y = p :=
-    PrimeSpectrum.ext (congrArg PrimeSpectrum.asIdeal
-      (hU.isOpenImmersion_fromSpec.base_open.injective (hU.fromSpec_primeIdealOf y)))
-  exact hp ▸ ⟨hU.isLocalization_stalk y, M.isLocalizedModule_germₗ y hU⟩
+  exact hU.primeIdealOf_fromSpec p _ ▸ M.isLocalizedModule_germₗ y hU
 
 end AlgebraicGeometry.Scheme.Modules

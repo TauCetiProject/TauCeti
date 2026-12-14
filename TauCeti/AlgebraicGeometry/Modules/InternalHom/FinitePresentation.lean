@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.InternalHom.FinitePresent
 public import TauCeti.AlgebraicGeometry.Modules.DepthAtPoint
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
+public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Instances
 public import TauCeti.AlgebraicGeometry.Modules.InternalHom.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Closed
@@ -105,48 +106,16 @@ instance isFinitePresentation_ihom [IsLocallyNoetherian X] (M N : X.Modules)
   exact (SheafOfModules.isFinitePresentation U.val.toScheme.ringCatSheaf).prop_of_iso
     (asIso (((restrictFunctor U.val.ι).ihomComparison M).app N)).symm hfp
 
-/-- On a locally Noetherian scheme, internal Hom between coherent `𝒪_X`-modules is
-quasi-coherent. -/
-instance isQuasicoherent_ihom_of_isLocallyNoetherian [IsLocallyNoetherian X] (M N : X.Modules)
-    [M.IsQuasicoherent] [M.IsFiniteType] [N.IsQuasicoherent] [N.IsFiniteType] :
-    ((ihom M).obj N).IsQuasicoherent :=
-  SheafOfModules.instIsQuasicoherentOfIsFinitePresentation ((ihom M).obj N)
-
-/-- On a locally Noetherian scheme, internal Hom between coherent `𝒪_X`-modules is of finite
-type. -/
-instance isFiniteType_ihom_of_isLocallyNoetherian [IsLocallyNoetherian X] (M N : X.Modules)
-    [M.IsQuasicoherent] [M.IsFiniteType] [N.IsQuasicoherent] [N.IsFiniteType] :
-    ((ihom M).obj N).IsFiniteType :=
-  SheafOfModules.instIsFiniteTypeOfIsFinitePresentation ((ihom M).obj N)
-
-/-- For a finitely presented `𝒪_X`-module `M`, the stalk of `𝓗om(M, N)` at `x` is canonically
-linearly equivalent to `M_x →ₗ[𝒪_{X,x}] N_x`. -/
-def ihomStalkLinearEquiv (M N : X.Modules) [M.IsFinitePresentation] (x : X) :
-    ((ihom M).obj N).presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
-      (M.presheaf.stalk x →ₗ[X.presheaf.stalk x] N.presheaf.stalk x) :=
-  SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) M N x
-
-/-- Evaluating `ihomStalkLinearEquiv` on a germ `s` of `𝓗om(M, N)` and a germ `m` of `M`
-over a common open `U` yields the germ of `s(m)` in `N_x`. -/
-@[simp]
-theorem ihomStalkLinearEquiv_germ_apply (M N : X.Modules) [M.IsFinitePresentation] (x : X)
-    (U : X.Opens) (hx : x ∈ U) (s : Γ((ihom M).obj N, U)) (m : Γ(M, U)) :
-    ihomStalkLinearEquiv M N x (((ihom M).obj N).presheaf.germ U x hx s)
-        (M.presheaf.germ U x hx m) =
-      N.presheaf.germ U x hx (((M.ihomObjEquiv N U s).val.app (op (Over.mk (𝟙 U)))) m) :=
-  (congrArg (fun φ ↦ φ (M.presheaf.germ U x hx m))
-    (SheafOfModules.ihomStalkEquiv_apply (X := X.toTopCat) (R := X.sheaf) M N x _)).trans
-    (SheafOfModules.ihomStalkComparison_germ_apply (X := X.toTopCat) (R := X.sheaf) M N
-      x U hx s U (𝟙 U) hx m)
-
 /-- For a finitely presented `𝒪_X`-module `M`, the stalk of its dual `𝓗om(M, 𝒪_X)` at `x` is
 canonically linearly equivalent to `Module.Dual 𝒪_{X,x} M_x`. -/
 def dualStalkLinearEquiv (M : X.Modules) [M.IsFinitePresentation] (x : X) :
     ((ihom M).obj (𝟙_ X.Modules)).presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
       Module.Dual (X.presheaf.stalk x) (M.presheaf.stalk x) :=
   letI := stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) x
-  (ihomStalkLinearEquiv M (𝟙_ X.Modules) x).trans
-    (LinearEquiv.congrRight (unitStalkLinearEquiv x).symm)
+  let e : ((ihom M).obj (𝟙_ X.Modules)).presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
+      (M.presheaf.stalk x →ₗ[X.presheaf.stalk x] (𝟙_ X.Modules).presheaf.stalk x) :=
+    SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) M (𝟙_ X.Modules) x
+  e.trans (LinearEquiv.congrRight (unitStalkLinearEquiv x).symm)
 
 /-- Evaluating `dualStalkLinearEquiv` on a germ `s` of `𝓗om(M, 𝒪_X)` and a germ `m` of `M`
 over a common open `U` yields the germ of `s(m)` in `𝒪_{X,x}`. -/
@@ -158,12 +127,12 @@ theorem dualStalkLinearEquiv_germ_apply (M : X.Modules) [M.IsFinitePresentation]
       X.presheaf.germ U x hx
         (((M.ihomObjEquiv (𝟙_ X.Modules) U s).val.app (op (Over.mk (𝟙 U)))) m) := by
   let := stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) x
-  -- Rewrite the dual of the unit stalk in terms of `unitStalkLinearEquiv`.
-  change (unitStalkLinearEquiv x).symm
-      (ihomStalkLinearEquiv M (𝟙_ X.Modules) x
-        (((ihom M).obj (𝟙_ X.Modules)).presheaf.germ U x hx s) (M.presheaf.germ U x hx m)) = _
-  rw [ihomStalkLinearEquiv_germ_apply]
-  exact unitStalkLinearEquiv_symm_germ x U hx _
+  have h := (congrArg (fun φ ↦ φ (M.presheaf.germ U x hx m))
+    (SheafOfModules.ihomStalkEquiv_apply (X := X.toTopCat) (R := X.sheaf)
+      M (𝟙_ X.Modules) x (((ihom M).obj (𝟙_ X.Modules)).presheaf.germ U x hx s))).trans
+    (SheafOfModules.ihomStalkComparison_germ_apply (X := X.toTopCat) (R := X.sheaf)
+      M (𝟙_ X.Modules) x U hx s U (𝟙 U) hx m)
+  exact (congrArg (unitStalkLinearEquiv x).symm h).trans (unitStalkLinearEquiv_symm_germ x U hx _)
 
 /-- On a locally Noetherian scheme, a depth bound `n ≤ 2` on the stalk `N_x` of a coherent module
 passes to `𝓗om(M, N)_x` for any coherent module `M`. -/
@@ -173,7 +142,10 @@ theorem le_stalkDepth_ihom [IsLocallyNoetherian X] (M N : X.Modules)
     (n : ℕ∞) ≤ ((ihom M).obj N).stalkDepth x := by
   have := (isPseudoCoherent_of_isLocallyNoetherian M).isFinitePresentation
   have := finite_stalk M x; have := finite_stalk N x
-  rw [stalkDepth_def, IsLocalRing.depth_eq_of_linearEquiv (ihomStalkLinearEquiv M N x)]
+  have e : ((ihom M).obj N).presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
+      (M.presheaf.stalk x →ₗ[X.presheaf.stalk x] N.presheaf.stalk x) :=
+    SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) M N x
+  rw [stalkDepth_def, IsLocalRing.depth_eq_of_linearEquiv e]
   rw [stalkDepth_def] at hdepth
   exact IsLocalRing.depth_hom_ge hn hdepth
 

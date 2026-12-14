@@ -31,11 +31,15 @@ is a section of the dual of the double-dual map of `M`.
   isomorphism `Scheme.Modules.IsReflexive.doubleDualIso`;
 * `Scheme.Modules.IsReflexive.of_iso`: reflexivity transports along isomorphisms;
 * `Scheme.Modules.IsReflexive.locallyFree`: locally free modules of finite type are reflexive;
-* `Scheme.Modules.IsReflexive.dual`: the dual of a reflexive module is reflexive.
+* `Scheme.Modules.IsReflexive.dual`: the dual of a reflexive module is reflexive;
+* `Scheme.Modules.reflexiveHull`: the double dual, which is reflexive when the first dual is;
+* `Scheme.Modules.reflexiveHullLift`: a lift into a reflexive module along evaluation,
+  unique when the first dual is reflexive (Stacks, Remark 31.13.9 (0EBH)).
 
 ## References
 
 * [Stacks Project, Definition 0AVU](https://stacks.math.columbia.edu/tag/0AVU)
+* [Stacks Project, Remark 31.13.9](https://stacks.math.columbia.edu/tag/0EBH)
 -/
 
 public section
@@ -108,3 +112,69 @@ end
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+open TauCeti
+
+noncomputable section
+
+variable {X : Scheme.{u}}
+
+/-- The double dual `F^∨∨` of an `𝒪_X`-module `F`. When `F^∨` is reflexive,
+`IsReflexive.dual` makes `F^∨∨` reflexive, and `doubleDualMap F` is the unit of the
+reflexive hull. -/
+abbrev reflexiveHull (F : X.Modules) : X.Modules :=
+  (ihom ((ihom F).obj (𝟙_ X.Modules))).obj (𝟙_ X.Modules)
+
+/-- Lift `F^∨∨ ⟶ G` of `f : F ⟶ G` into a reflexive module `G`, unique when `F^∨` is reflexive
+(Stacks, Remark 31.13.9 (0EBH)). -/
+@[stacks 0EBH]
+def reflexiveHullLift {F G : X.Modules} [G.IsReflexive] (f : F ⟶ G) : reflexiveHull F ⟶ G :=
+  (pre ((pre f).app (𝟙_ X.Modules))).app (𝟙_ X.Modules) ≫ (IsReflexive.doubleDualIso G).inv
+
+/-- Precomposing the lift `reflexiveHullLift f : F^∨∨ ⟶ G` with the unit `F ⟶ F^∨∨` recovers
+`f`. -/
+@[reassoc (attr := simp)]
+theorem doubleDualMap_comp_reflexiveHullLift {F G : X.Modules} [G.IsReflexive] (f : F ⟶ G) :
+    doubleDualMap F ≫ reflexiveHullLift f = f := by
+  rw [reflexiveHullLift, ← Category.assoc, ← doubleDualMap_naturality, Category.assoc,
+    ← IsReflexive.doubleDualIso_hom G, Iso.hom_inv_id, Category.comp_id]
+
+/-- Uniqueness of the lift `reflexiveHullLift f` out of the reflexive hull when `F^∨` is
+reflexive. -/
+theorem reflexiveHullLift_unique {F G : X.Modules} [((ihom F).obj (𝟙_ X.Modules)).IsReflexive]
+    [G.IsReflexive] (f : F ⟶ G) (g : reflexiveHull F ⟶ G) (hg : doubleDualMap F ≫ g = f) :
+    g = reflexiveHullLift f := by
+  have hiso : IsIso ((pre (doubleDualMap F)).app (𝟙_ X.Modules)) := by
+    have : IsIso (doubleDualMap ((ihom F).obj (𝟙_ X.Modules)) ≫
+        (pre (doubleDualMap F)).app (𝟙_ X.Modules)) := by
+      rw [doubleDualMap_comp_pre_doubleDualMap]; infer_instance
+    exact IsIso.of_isIso_comp_left (doubleDualMap ((ihom F).obj (𝟙_ X.Modules))) _
+  have hpre : (pre (doubleDualMap F ≫ g)).app (𝟙_ X.Modules) =
+      (pre (doubleDualMap F ≫ reflexiveHullLift f)).app (𝟙_ X.Modules) := by
+    rw [hg, doubleDualMap_comp_reflexiveHullLift]
+  simp only [pre_map, NatTrans.comp_app] at hpre
+  have hdd := congrArg (fun k ↦ (pre k).app (𝟙_ X.Modules))
+    ((cancel_mono ((pre (doubleDualMap F)).app (𝟙_ X.Modules))).mp hpre)
+  have hnat := doubleDualMap_naturality g
+  rw [hdd, ← doubleDualMap_naturality (reflexiveHullLift f)] at hnat
+  exact (cancel_mono (doubleDualMap G)).mp hnat
+
+/-- Lifting the unit `F ⟶ F^∨∨` gives the identity of `F^∨∨`. -/
+@[simp]
+theorem reflexiveHullLift_doubleDualMap (F : X.Modules)
+    [((ihom F).obj (𝟙_ X.Modules)).IsReflexive] :
+    reflexiveHullLift (doubleDualMap F) = 𝟙 (reflexiveHull F) :=
+  (reflexiveHullLift_unique _ _ (Category.comp_id _)).symm
+
+/-- The lift `reflexiveHullLift` is compatible with postcomposition by a morphism of reflexive
+modules. -/
+theorem reflexiveHullLift_comp {F G H : X.Modules} [((ihom F).obj (𝟙_ X.Modules)).IsReflexive]
+    [G.IsReflexive] [H.IsReflexive] (f : F ⟶ G) (g : G ⟶ H) :
+    reflexiveHullLift f ≫ g = reflexiveHullLift (f ≫ g) :=
+  reflexiveHullLift_unique (f ≫ g) (reflexiveHullLift f ≫ g) (by simp)
+
+end
+
+end AlgebraicGeometry.Scheme.Modules
