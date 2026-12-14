@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
-import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
@@ -487,22 +486,18 @@ theorem exists_apply_ne_zero_and_polar_eq_one_of_four_lt_rank {Q : QuadraticForm
     obtain ⟨φ, huφ, hP⟩ := Submodule.exists_le_ker_of_notMem hu
     refine ⟨φ, fun a ha h ↦ ?_⟩
     obtain ⟨c, z, hz, rfl⟩ := Submodule.mem_span_insert.mp ha
-    rw [map_add, map_smul, show φ z = 0 from hP hz, add_zero, smul_eq_mul] at h
+    have hφz := LinearMap.mem_ker.mp (hP hz)
+    rw [map_add, map_smul, hφz, add_zero, smul_eq_mul] at h
     rwa [(mul_eq_zero.mp h).resolve_right huφ, zero_smul, zero_add]
   have hT : (Q.restrict T).polarBilin ≠ 0 := by
     intro h
-    -- Otherwise T lies in its own left orthogonal, which is S.
+    -- If the restriction vanishes, its whole domain lies in the polar kernel.
     have : Module.Finite K S := Module.Finite.span_of_finite K (by simp)
     have hTS : T ≤ S := by
-      have heq := S.orthogonalBilin_flip_orthogonalBilin Q.polarBilin
-      rw [LinearMap.separatingLeft_iff_ker_eq_bot.mp hQ.1, sup_bot_eq] at heq
-      intro a ha
-      rw [← heq, Submodule.mem_orthogonalBilin]
-      intro b hb
-      rw [LinearMap.flip_apply]
-      rw [polarBilin_restrict] at h
-      simpa only [LinearMap.domRestrict₁₂_apply, LinearMap.zero_apply] using
-        DFunLike.congr_fun (DFunLike.congr_fun h ⟨a, ha⟩) ⟨b, hb⟩
+      have hker := Q.ker_polarBilin_restrict_orthogonal S
+      rw [h, LinearMap.ker_zero, LinearMap.separatingLeft_iff_ker_eq_bot.mp hQ.1,
+        sup_bot_eq] at hker
+      exact Submodule.comap_subtype_eq_top.mp hker.symm
     -- The four equations have a nonzero solution, but P meets T trivially.
     let F : V →ₗ[K] Fin 4 → K := LinearMap.pi ![Q.polarBilin u, Q.polarBilin x, Q.polarBilin y, φ]
     obtain ⟨a, -, ha, ha₀⟩ := Submodule.exists_mem_ker_ne_zero_of_rank_lt (V := ⊤) (f := F)
@@ -519,7 +514,9 @@ theorem exists_apply_ne_zero_and_polar_eq_one_of_four_lt_rank {Q : QuadraticForm
   obtain ⟨a, b, ha, hab⟩ := exists_apply_ne_zero_and_polar_eq_one hT
   obtain ⟨hua, hxa, hya⟩ := (mem a).mp a.property
   obtain ⟨hub, hxb, hyb⟩ := (mem b).mp b.property
-  -- Restriction evaluates Q and its polar form on the underlying vectors of T.
+  rw [QuadraticMap.restrict_apply] at ha
+  rw [← polarBilin_apply_apply, polarBilin_restrict, LinearMap.domRestrict₁₂_apply,
+    polarBilin_apply_apply] at hab
   exact ⟨a, b, hua, hub, hxa, hxb, hya, hyb, ha, hab⟩
 
 /-- **Prescribed polar pairings for an isotropic vector.** Suppose the polar form is

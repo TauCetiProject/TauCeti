@@ -503,17 +503,16 @@ theorem IsTotallyIsotropic.exists_singular_pair_of_le_orthogonal_span_pair
   refine ⟨s₁, hu₁, s₂, hu₂, hes₁, hfs₁, hes₂, hfs₂, hU.apply_eq_zero hu₁, hU.apply_eq_zero hu₂,
     hU.polar_eq_zero hu₁ hu₂, ?_⟩
   have hne : Q.polarBilin e f ≠ 0 := by rwa [polarBilin_apply_apply]
-  have hd := mem_nonZeroDivisors_of_ne_zero hne
   have htuple : ![e, f, s₁, s₂] = Fin.append ![e, f] ![s₁, s₂] := by
     funext i
     fin_cases i <;> rfl
   rw [htuple]
   refine linearIndependent_fin_append.mpr
     ⟨LinearMap.BilinForm.IsAlt.linearIndependent_pair_of_mem_nonZeroDivisors
-      Q.isAlt_polarBilin hd, hli₂, ?_⟩
+      Q.isAlt_polarBilin hne.isUnit.mem_nonZeroDivisors, hli₂, ?_⟩
   rw [Matrix.range_cons_cons_empty, Matrix.range_cons_cons_empty]
-  have hcompl := LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal_of_dvd
-    Q.isAlt_polarBilin hd fun _ ↦ ⟨hne.isUnit.dvd, hne.isUnit.dvd⟩
+  have hcompl := LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal_of_isUnit
+    Q.isAlt_polarBilin hne.isUnit
   have hspan : Submodule.span K {s₁, s₂} ≤ U :=
     Submodule.span_le.mpr (Set.insert_subset hu₁ (Set.singleton_subset_iff.mpr hu₂))
   exact hcompl.disjoint.mono_right (hspan.trans hUW)

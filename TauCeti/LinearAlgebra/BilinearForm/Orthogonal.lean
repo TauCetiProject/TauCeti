@@ -109,6 +109,8 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
 * `LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal_of_dvd`: a pair `e, f` whose value
   `B e f` is a non-zero-divisor dividing every `B e u` and `B f u` spans an orthogonal direct
   summand.
+* `LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal_of_isUnit`: the span of a pair with
+  unit pairing splits off orthogonally over a commutative ring.
 * `LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal`: a hyperbolic pair of an alternating
   form spans a complement of its orthogonal complement over a commutative ring.
 * `LinearMap.BilinForm.IsAlt.finrank_orthogonal_span_pair_add_two`: over a field, two vectors
@@ -148,14 +150,8 @@ submodule meets its orthogonal complement only in zero. No reflexivity is needed
 theorem restrict_separatingRight_iff_disjoint_orthogonal {B : LinearMap.BilinForm K V}
     {W : Submodule K V} :
     (B.restrict W).SeparatingRight ↔ Disjoint W (B.orthogonal W) := by
-  rw [Submodule.disjoint_def]
-  constructor
-  · intro h x hx hx'
-    have hzero := mem_orthogonal_iff.mp hx'
-    exact congrArg Subtype.val (h ⟨x, hx⟩ fun y ↦ by simpa using hzero y y.property)
-  · intro h x hx
-    refine Subtype.ext (h x x.property (mem_orthogonal_iff.mpr fun y hy ↦ ?_))
-    simpa using hx ⟨y, hy⟩
+  simp only [LinearMap.SeparatingRight, Subtype.forall, restrict_apply, LinearMap.domRestrict_apply,
+    Submodule.mk_eq_zero, Submodule.disjoint_def, mem_orthogonal_iff]
 
 /-- For a reflexive form, the restriction to a submodule is nondegenerate exactly when the
 submodule meets its orthogonal complement only in zero. Unlike
@@ -163,10 +159,12 @@ submodule meets its orthogonal complement only in zero. Unlike
 finite-dimensionality, and holds over an arbitrary commutative semiring. -/
 theorem restrict_nondegenerate_iff_disjoint_orthogonal {B : LinearMap.BilinForm K V}
     (hB : B.IsRefl) {W : Submodule K V} :
-    (B.restrict W).Nondegenerate ↔ Disjoint W (B.orthogonal W) :=
-  ⟨fun h ↦ restrict_separatingRight_iff_disjoint_orthogonal.mp h.2, fun h ↦
-    have hR := restrict_separatingRight_iff_disjoint_orthogonal.mpr h
-    ⟨fun x hx ↦ hR x fun y ↦ (hB.domRestrict W).eq_zero (hx y), hR⟩⟩
+    (B.restrict W).Nondegenerate ↔ Disjoint W (B.orthogonal W) := by
+  refine ⟨fun h ↦ restrict_separatingRight_iff_disjoint_orthogonal.mp h.2, fun h ↦ ?_⟩
+  have hR := restrict_separatingRight_iff_disjoint_orthogonal.mpr h
+  refine ⟨fun x hx ↦ hR x fun y ↦ ?_, hR⟩
+  rw [restrict_apply, LinearMap.domRestrict_apply, hB.eq_iff]
+  simpa only [restrict_apply, LinearMap.domRestrict_apply] using hx y
 
 /-- A family of pairwise orthogonal submodules, on each of which the form is right-separating, is
 independent. -/
@@ -213,8 +211,9 @@ theorem apply_eq_zero_of_mem_biSup (B : LinearMap.BilinForm K V) {ι : Type*}
     (hy : y ∈ ⨆ j ∈ t, N j) : B x y = 0 := by
   have hle : ⨆ j ∈ t, N j ≤ B.orthogonal (⨆ i ∈ s, N i) := by
     simp only [orthogonal, Submodule.orthogonalBilin_iSup, le_iInf_iff, iSup_le_iff]
-    exact fun i hi j hj y hy x hx ↦ hO i j (hst.ne_of_mem hi hj) x hx y hy
-  exact hle hy x hx
+    intro i hi j hj y hy
+    exact Submodule.mem_orthogonalBilin.mpr fun x hx ↦ hO i j (hst.ne_of_mem hi hj) x hx y hy
+  exact mem_orthogonal_iff.mp (hle hy) x hx
 
 /-- In a pairwise orthogonal decomposition, projecting either argument to the same summand gives
 the same pairing. -/
@@ -424,6 +423,7 @@ theorem map_subtype_ker_restrict_sup {B : LinearMap.BilinForm K V} {A C : Submod
   · rintro ⟨hx, h⟩
     obtain ⟨a, ha, c, hc, rfl⟩ := Submodule.mem_sup.mp hx
     have hc0 : c = 0 := congrArg Subtype.val <| hC ⟨c, hc⟩ fun c' ↦ by
+      rw [restrict_apply, LinearMap.domRestrict_apply]
       simpa [hAC a ha c' c'.property] using h c' (Submodule.mem_sup_right c'.property)
     rw [hc0, add_zero] at h ⊢
     exact ⟨ha, fun y hy ↦ h y (Submodule.mem_sup_left hy)⟩
@@ -466,22 +466,20 @@ theorem restrict_nondegenerate_sup_span_singleton
     (hW : (B.restrict W).SeparatingLeft) (x : V) (hxx : B x x ∈ nonZeroDivisorsRight K)
     (hx : x ∈ B.orthogonal W) :
     (B.restrict (W ⊔ Submodule.span K {x})).Nondegenerate := by
-  refine (restrict_nondegenerate_iff_disjoint_orthogonal hB).mpr ?_
-  rw [Submodule.disjoint_def]
-  intro y hy hy'
-  obtain ⟨w, hw, z, hz, rfl⟩ := Submodule.mem_sup.mp hy
+  have hcross : ∀ z ∈ Submodule.span K {x}, ∀ w ∈ W, B z w = 0 := by
+    intro z hz w hw
+    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hz
+    simp [hB.eq_zero (mem_orthogonal_iff.mp hx w hw)]
+  -- Nullity reduction leaves only the kernel on the line through x.
+  rw [sup_comm, restrict_nondegenerate_iff_disjoint_orthogonal hB, disjoint_iff,
+    ← map_subtype_ker_restrict_eq_inf_orthogonal hB, map_subtype_ker_restrict_sup hcross hW]
+  refine eq_bot_iff.mpr fun z hz ↦ ?_
+  obtain ⟨hz, h⟩ := mem_map_subtype_ker_restrict_iff.mp hz
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hz
-  have hw0 : w = 0 := congrArg Subtype.val <| hW ⟨w, hw⟩ fun w' ↦ by
-    have hyw' := mem_orthogonal_iff.mp hy' w' (Submodule.mem_sup_left w'.property)
-    have hxw' := hB.eq_zero (mem_orthogonal_iff.mp hx w' w'.property)
-    have hw'y := hB.eq_zero hyw'
-    simpa [hxw'] using hw'y
-  have ha : a = 0 := by
-    have hyx := mem_orthogonal_iff.mp hy' x
-      (Submodule.mem_sup_right (Submodule.mem_span_singleton_self x))
-    rw [hw0, zero_add, map_smul, smul_eq_mul] at hyx
-    exact hxx a hyx
-  simp [hw0, ha]
+  have ha := h x (Submodule.mem_span_singleton_self x)
+  rw [map_smul, LinearMap.smul_apply, smul_eq_mul] at ha
+  rw [hxx a ha, zero_smul]
+  exact Submodule.zero_mem _
 
 /-- If a submodule and its orthogonal complement span the ambient module of a right-separating
 reflexive form, the restriction to the orthogonal complement is nondegenerate. -/
@@ -504,6 +502,7 @@ theorem orthogonal_orthogonal_of_sup_eq_top (B : LinearMap.BilinForm K V)
   obtain ⟨s, hs, t, ht, rfl⟩ := Submodule.mem_sup.mp (hS ▸ Submodule.mem_top (x := x))
   have ht0 : t = 0 := congrArg Subtype.val <| hnd.2 ⟨t, ht⟩ fun u ↦ by
     have hus := hB.eq_zero (mem_orthogonal_iff.mp u.property s hs)
+    rw [restrict_apply, LinearMap.domRestrict_apply]
     simpa [hus] using mem_orthogonal_iff.mp hx u u.property
   simpa [ht0] using hs
 
@@ -798,6 +797,12 @@ theorem IsAlt.isCompl_span_pair_orthogonal_of_dvd (hB : B.IsAlt) {e f : M}
       smul_eq_mul, hB.self_eq_zero, hfe, ha, hb]
     ring
 
+/-- If two vectors pair to a unit under an alternating form, their span and its orthogonal
+complement are complementary. -/
+theorem IsAlt.isCompl_span_pair_orthogonal_of_isUnit (hB : B.IsAlt) {e f : M}
+    (hef : IsUnit (B e f)) : IsCompl (span R {e, f}) (B.orthogonal (span R {e, f})) :=
+  hB.isCompl_span_pair_orthogonal_of_dvd hef.mem_nonZeroDivisors fun _ ↦ ⟨hef.dvd, hef.dvd⟩
+
 variable (hB : B.IsAlt) {e f : M} (hfe : B f e = 1)
 include hB hfe
 
@@ -828,10 +833,9 @@ theorem IsAlt.sub_smul_add_smul_mem_orthogonal_span_pair (u : M) :
 span carries a nondegenerate form, so no nondegeneracy of the ambient form is needed. -/
 theorem IsAlt.isCompl_span_pair_orthogonal :
     IsCompl (span R {e, f}) (B.orthogonal (span R {e, f})) := by
-  have hu : IsUnit (B e f) := by
-    rw [hB.apply_eq_neg_one_of_apply_eq_one hfe]
-    exact isUnit_neg_one
-  exact hB.isCompl_span_pair_orthogonal_of_dvd hu.mem_nonZeroDivisors fun _ => ⟨hu.dvd, hu.dvd⟩
+  apply hB.isCompl_span_pair_orthogonal_of_isUnit
+  rw [hB.apply_eq_neg_one_of_apply_eq_one hfe]
+  exact isUnit_neg_one
 
 end HyperbolicPair
 
@@ -920,12 +924,12 @@ theorem two_mul_finrank_le_finrank_of_le_orthogonal (hB : B.Nondegenerate) {W : 
 form has codimension two. -/
 theorem IsAlt.finrank_orthogonal_span_pair_add_two (hB : B.IsAlt) {e f : V} (hef : B e f ≠ 0) :
     finrank K (B.orthogonal (Submodule.span K {e, f})) + 2 = finrank K V := by
-  have hd := mem_nonZeroDivisors_of_ne_zero hef
   have h := Submodule.finrank_add_eq_of_isCompl
-    (hB.isCompl_span_pair_orthogonal_of_dvd hd fun _ ↦ ⟨hef.isUnit.dvd, hef.isUnit.dvd⟩)
+    (hB.isCompl_span_pair_orthogonal_of_isUnit hef.isUnit)
   have hU : finrank K (Submodule.span K {e, f}) = 2 := by
     rw [← Matrix.range_cons_cons_empty e f ![], finrank_span_eq_card
-      (hB.linearIndependent_pair_of_mem_nonZeroDivisors hd), Fintype.card_fin]
+      (hB.linearIndependent_pair_of_mem_nonZeroDivisors hef.isUnit.mem_nonZeroDivisors),
+      Fintype.card_fin]
   omega
 
 variable [Invertible (2 : K)]
