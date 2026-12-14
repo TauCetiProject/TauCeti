@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Contraction
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Instances.Icc
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The homotopy operator along a family of maps
@@ -106,19 +107,13 @@ theorem homotopyOperator_mpullback_apply_eq_integral_contractionAlongMap
   refine intervalIntegral.integral_congr (E := E [⋀^Fin k]→L[ℝ] F) fun t _ ↦ ?_
   set s := projIcc (0 : ℝ) 1 zero_le_one t
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
-  -- The slices `Φ (·, s)` and `Φ (x, ·)` have derivatives `dΦ ∘ inl` and `dΦ ∘ inr`. The tangent
-  -- space of the cylinder is the product of tangent spaces only by definition, so `inl_apply` and
-  -- `inr_apply` do not fire, and `inl w = (w, 0)`, `inr 1 = (0, 1)` close by `rfl`.
+  -- The slices `Φ (·, s)` and `Φ (x, ·)` have derivatives `w ↦ dΦ (w, 0)` and `v ↦ dΦ (0, v)`.
   have hl : ∀ w : E, mfderiv I I' (fun y ↦ Φ (y, s)) x w =
       mfderiv (I.prod (𝓡∂ 1)) I' Φ (x, s) (w, 0) := fun w ↦
-    (mfderiv_comp_apply (g := Φ) (f := fun y ↦ (y, s)) x (hΦ s)
-      (mdifferentiableAt_id.prodMk mdifferentiableAt_const) w).trans
-        (by rw [mfderiv_prod_left]; rfl)
+    ((hΦ s).mfderiv_apply_inl_eq_of_eventuallyEq .rfl w).symm
   have hr : mfderiv (𝓡∂ 1) I' (fun r ↦ Φ (x, r)) s 1 =
       mfderiv (I.prod (𝓡∂ 1)) I' Φ (x, s) ((0 : E), (1 : TangentSpace (𝓡∂ 1) s)) :=
-    (mfderiv_comp_apply (g := Φ) (f := fun r ↦ (x, r)) s (hΦ s)
-      (mdifferentiableAt_const.prodMk mdifferentiableAt_id) 1).trans
-        (by rw [mfderiv_prod_right]; rfl)
+    ((hΦ s).mfderiv_uncurry_apply_zero_mk (f := Function.curry Φ) 1).symm
   -- The homotopy integrand evaluates `Φ^* ω` on `∂ₜ` followed by the included vectors; the
   -- tangent spaces of the cylinder are the model spaces only by definition, so state this
   -- evaluation explicitly.
@@ -185,11 +180,9 @@ theorem homotopyOperator_mpullback_apply_eq_familyHomotopyOperator_apply {p : �
       familyHomotopyOperator I I' p ω x := by
   rw [homotopyOperator_mpullback_apply_eq_integral_contractionAlongMap hp,
     familyHomotopyOperator_apply]
-  -- The integrands agree at every time of `(0, 1)`, which has full measure in `(0, 1]`.
-  refine intervalIntegral.integral_congr_ae (E := E [⋀^Fin k]→L[ℝ] F)
-    (((countable_singleton (1 : ℝ)).ae_notMem volume).mono fun t hne ht ↦ ?_)
-  rw [uIoc_of_le zero_le_one] at ht
-  have ht' : t ∈ Ioo (0 : ℝ) 1 := ⟨ht.1, lt_of_le_of_ne ht.2 hne⟩
+  -- The integrands agree at every time of `(0, 1)`; the endpoints are null.
+  refine intervalIntegral.integral_congr_Ioo_of_le (E := E [⋀^Fin k]→L[ℝ] F) zero_le_one
+    fun t ht' ↦ ?_
   have htI : t ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self ht'
   rw [projIcc_of_mem zero_le_one htI]
   -- Near the interior time `t`, the curve `u ↦ p u x` is its time slice on `[0, 1]` read through
@@ -197,7 +190,7 @@ theorem homotopyOperator_mpullback_apply_eq_familyHomotopyOperator_apply {p : �
   have hs : MDifferentiableAt (𝓡∂ 1) I' (fun r : Icc (0 : ℝ) 1 ↦ p r x)
       (projIcc 0 1 zero_le_one t) := by
     rw [projIcc_of_mem zero_le_one htI]
-    exact (hp ⟨t, htI⟩).comp _ (mdifferentiableAt_const.prodMk mdifferentiableAt_id)
+    exact (hp ⟨t, htI⟩).curry_right (f := fun y (r : Icc (0 : ℝ) 1) ↦ p r y) (x := x)
   have hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I' (fun u ↦ p u x) t := by
     refine (hs.comp t (mdifferentiableAt_projIcc ht')).congr_of_eventuallyEq ?_
     filter_upwards [Icc_mem_nhds ht'.1 ht'.2] with u hu
