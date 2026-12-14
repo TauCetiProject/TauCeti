@@ -124,19 +124,15 @@ private theorem coeff_sum_charCoeff_mul_rename {n : ℕ} (y : R) (P : MvPolynomi
   have hterm (i : ℕ) : (algebraMap A _ (D.charCoeff i y) * X (Fin.last n) ^ i *
       rename Fin.castSucc P).coeff (Finsupp.equivFunOnFinite.symm 1) =
         if i = 1 then D.charCoeff i y * P.coeff (Finsupp.equivFunOnFinite.symm 1) else 0 := by
+    have hzero : (rename Fin.castSucc P).coeff (Finsupp.equivFunOnFinite.symm 1) = 0 :=
+      coeff_rename_eq_zero _ _ _ fun u hu ↦ by
+        simpa [Finsupp.mapDomain_of_notMem_range] using DFunLike.congr_fun hu (Fin.last n)
     rw [MvPolynomial.algebraMap_eq, mul_assoc, coeff_C_mul, X_pow_eq_monomial,
       coeff_monomial_mul']
-    rcases Nat.lt_trichotomy i 1 with hi | rfl | hi
-    · obtain rfl : i = 0 := by omega
-      rw [ite_eq_left (by simp), Finsupp.single_zero, tsub_zero, one_mul,
-        coeff_rename_eq_zero _ _ _ fun u hu ↦ ?_, mul_zero, ite_eq_right zero_ne_one]
-      have h := DFunLike.congr_fun hu (Fin.last n)
-      rw [Finsupp.mapDomain_of_notMem_range _ _ (by simp)] at h
-      simp at h
-    · rw [ite_eq_left (Finsupp.single_le_iff.mpr (by simp)), one_mul, hones,
-        coeff_rename_mapDomain _ (Fin.castSucc_injective n), ite_eq_left rfl]
-    · rw [ite_eq_right fun h ↦ by simpa [hi.not_ge] using Finsupp.single_le_iff.mp h,
-        ite_eq_right hi.ne', mul_zero]
+    rcases i with _ | _ | i
+    · simp [hzero]
+    · simp [hones, coeff_rename_mapDomain _ (Fin.castSucc_injective n)]
+    · simp [Finsupp.single_le_iff, -Finsupp.single_add]
   rw [Finset.sum_mul, coeff_sum, Finset.sum_congr rfl fun i _ ↦ hterm i, Finset.sum_ite_eq',
     D.trace_apply]
   split_ifs with hd
@@ -218,6 +214,17 @@ private theorem eq_mapDomain_crossEmb_iff {n : ℕ} (l : Fin (n + 1) ⊕ Fin n �
     Sum.elim_inl, Sum.elim_inr, Fin.lastCases_last, Fin.lastCases_castSucc]
   tauto
 
+/-- A family of natural numbers summing to `1` is `1` at one index and `0` elsewhere. -/
+private theorem exists_eq_ite_of_sum_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] {f : ι → ℕ}
+    (h : ∑ i, f i = 1) : ∃ k, ∀ i, f i = if i = k then 1 else 0 := by
+  obtain ⟨k, hk⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h.symm ▸ one_ne_zero)
+  have hrest := Finset.add_sum_erase _ f hk.1
+  refine ⟨k, fun i ↦ ?_⟩
+  split_ifs with hik
+  · subst hik
+    omega
+  · exact Finset.sum_eq_zero_iff.mp (by omega) i (Finset.mem_erase.mpr ⟨hik, Finset.mem_univ i⟩)
+
 /-- The exponents `l` whose image under `Xᵤ ↦ Xᵤ`, `Yᵢ ↦ X_last Xᵢ` is the product of all
 variables: the monomial `∏ᵤ Xᵤ`, and the monomials `Yₖ ∏_{i ≠ k} Xᵢ`. -/
 private theorem crossExp_eq_one_iff {n : ℕ} (l : Fin (n + 1) ⊕ Fin n →₀ ℕ) :
@@ -239,12 +246,7 @@ private theorem crossExp_eq_one_iff {n : ℕ} (l : Fin (n + 1) ⊕ Fin n →₀ 
       induction u using Fin.lastCases with
       | last => exact h1
       | cast i => simpa [hr i] using hcs i
-    · obtain ⟨k, hk⟩ := (Finsupp.sum_eq_one_iff
-        (Finsupp.equivFunOnFinite.symm fun i ↦ l (Sum.inr i))).mp
-          (by rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl]; simpa using (by omega :
-            ∑ i, l (Sum.inr i) = 1))
-      have hk' (i : Fin n) : l (Sum.inr i) = if i = k then 1 else 0 := by
-        simpa [Finsupp.single_apply, eq_comm] using DFunLike.congr_fun hk i
+    · obtain ⟨k, hk'⟩ := exists_eq_ite_of_sum_eq_one (f := fun i ↦ l (Sum.inr i)) (by omega)
       rw [Finset.sum_congr rfl fun i _ ↦ hk' i, Finset.sum_ite_eq'] at hlast
       refine Or.inr ⟨k, (eq_mapDomain_crossEmb_iff l k).mpr
         ⟨by simpa using hlast, fun i ↦ ?_, hk'⟩⟩

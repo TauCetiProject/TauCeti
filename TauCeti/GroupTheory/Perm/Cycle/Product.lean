@@ -55,6 +55,18 @@ namespace Equiv.Perm
 
 variable {R : Type*} [Monoid R] {n : ℕ}
 
+/-- The minimal period of a point under a permutation of `Fin n` is a successor. -/
+private theorem exists_minimalPeriod_eq_succ (σ : Perm (Fin n)) (i : Fin n) :
+    ∃ p, minimalPeriod σ i = p + 1 :=
+  Nat.exists_eq_add_one_of_ne_zero
+    (minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts i)).ne'
+
+/-- A point does not return to itself before its minimal period. -/
+private theorem pow_apply_ne_self_of_pos_of_lt_minimalPeriod {σ : Perm (Fin n)} {i : Fin n}
+    {j : ℕ} (hj : j ≠ 0) (hjp : j < minimalPeriod σ i) : (σ ^ j) i ≠ i := fun h ↦
+  not_isPeriodicPt_of_pos_of_lt_minimalPeriod hj hjp <| by
+    rwa [IsPeriodicPt, IsFixedPt, iterate_eq_pow]
+
 /-- The product `x_i x_{σ i} ⋯ x_{σ^(k-1) i}` of the entries of `x` along the cycle of `σ`
 through `i`, read starting at `i`, where `k` is the minimal period of `i` under `σ`. -/
 def cycleProduct (σ : Perm (Fin n)) (x : Fin n → R) (i : Fin n) : R :=
@@ -108,8 +120,7 @@ theorem map_cycleProduct_apply {β : Type*} {T : R → β} (hT : ∀ a b, T (a *
     (σ : Perm (Fin n)) (x : Fin n → R) (i : Fin n) :
     T (σ.cycleProduct x (σ i)) = T (σ.cycleProduct x i) := by
   have hi : i ∈ periodicPts σ := σ.injective.mem_periodicPts i
-  obtain ⟨m, hm⟩ :=
-    Nat.exists_eq_add_one_of_ne_zero (minimalPeriod_pos_of_mem_periodicPts hi).ne'
+  obtain ⟨m, hm⟩ := σ.exists_minimalPeriod_eq_succ i
   have hm' : minimalPeriod σ (σ i) = m + 1 := (minimalPeriod_apply hi).trans hm
   have hper : (σ ^ (m + 1)) i = i := by
     rw [← hm, ← iterate_eq_pow]
@@ -143,14 +154,11 @@ theorem cycleProduct_congr {σ : Perm (Fin n)} {x x' : Fin n → R} {i : Fin n}
 `a` on the left. -/
 theorem cycleProduct_update_mul_self (σ : Perm (Fin n)) (x : Fin n → R) (a : R) (i : Fin n) :
     σ.cycleProduct (update x i (a * x i)) i = a * σ.cycleProduct x i := by
-  obtain ⟨p, hp⟩ := Nat.exists_eq_add_one_of_ne_zero
-    (minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts i)).ne'
+  obtain ⟨p, hp⟩ := σ.exists_minimalPeriod_eq_succ i
   have htail (j : Fin p) :
-      update x i (a * x i) ((σ ^ (j + 1 : ℕ)) i) = x ((σ ^ (j + 1 : ℕ)) i) := by
-    refine update_of_ne (fun h ↦ ?_) _ _
-    refine not_isPeriodicPt_of_pos_of_lt_minimalPeriod (x := i) (n := j + 1)
-      (Nat.succ_ne_zero _) (by rw [hp]; omega) ?_
-    rwa [IsPeriodicPt, IsFixedPt, iterate_eq_pow]
+      update x i (a * x i) ((σ ^ (j + 1 : ℕ)) i) = x ((σ ^ (j + 1 : ℕ)) i) :=
+    update_of_ne (pow_apply_ne_self_of_pos_of_lt_minimalPeriod (Nat.succ_ne_zero _)
+      (by rw [hp]; omega)) _ _
   rw [cycleProduct_def, cycleProduct_def, List.ofFn_congr hp, List.ofFn_congr hp,
     List.ofFn_succ, List.ofFn_succ, List.prod_cons, List.prod_cons, ← mul_assoc]
   simp only [Fin.val_cast, Fin.val_succ, htail, Fin.coe_ofNat_eq_mod, Nat.zero_mod]
@@ -273,17 +281,13 @@ private theorem pow_succ_apply_last_of_insert
   | zero => simp [hl]
   | succ j ih =>
     rw [pow_succ', Perm.mul_apply, ih (by omega), hc, ← Perm.mul_apply, ← pow_succ',
-      ite_eq_right_iff.mpr]
-    intro h
-    refine (not_isPeriodicPt_of_pos_of_lt_minimalPeriod j.succ_ne_zero hj ?_).elim
-    rwa [IsPeriodicPt, IsFixedPt, Perm.iterate_eq_pow]
+      ite_eq_right (Perm.pow_apply_ne_self_of_pos_of_lt_minimalPeriod j.succ_ne_zero hj)]
 
 private theorem pow_minimalPeriod_add_one_apply_last_of_insert
     (hc : ∀ i, τ i.castSucc = if σ i = k then Fin.last n else (σ i).castSucc)
     (hl : τ (Fin.last n) = k.castSucc) :
     (τ ^ (minimalPeriod σ k + 1)) (Fin.last n) = Fin.last n := by
-  obtain ⟨p, hp⟩ := Nat.exists_eq_add_one_of_ne_zero
-    (minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts k)).ne'
+  obtain ⟨p, hp⟩ := σ.exists_minimalPeriod_eq_succ k
   have h : (σ ^ (p + 1)) k = k := by
     rw [← hp, ← Perm.iterate_eq_pow]
     exact isPeriodicPt_minimalPeriod σ k
@@ -301,8 +305,7 @@ private theorem minimalPeriod_last_of_insert
   refine le_antisymm (hper.minimalPeriod_le (Nat.succ_pos _)) ?_
   by_contra hlt
   push Not at hlt
-  have hpos := minimalPeriod_pos_of_mem_periodicPts (τ.injective.mem_periodicPts (Fin.last n))
-  obtain ⟨j, hj⟩ := Nat.exists_eq_add_one_of_ne_zero hpos.ne'
+  obtain ⟨j, hj⟩ := τ.exists_minimalPeriod_eq_succ (Fin.last n)
   have h := isPeriodicPt_minimalPeriod τ (Fin.last n)
   rw [hj, IsPeriodicPt, IsFixedPt, Perm.iterate_eq_pow,
     pow_succ_apply_last_of_insert hc hl (by omega)] at h
@@ -393,12 +396,14 @@ private theorem filter_isCycleMin_of_insert
   | cast i =>
     simp [isCycleMin_castSucc_iff (sameCycle_castSucc_castSucc_iff_of_insert hc hl)]
 
+private theorem forall_of_fix (hc : ∀ i, τ i.castSucc = (σ i).castSucc) (i : Fin n) (j : ℕ) :
+    τ ((σ ^ j) i).castSucc = ((σ ^ (j + 1)) i).castSucc := by
+  rw [hc, pow_succ', Perm.mul_apply]
+
 private theorem filter_isCycleMin_of_fix
     (hc : ∀ i, τ i.castSucc = (σ i).castSucc) (hl : τ (Fin.last n) = Fin.last n) :
     Finset.univ.filter τ.IsCycleMin =
       insert (Fin.last n) ((Finset.univ.filter σ.IsCycleMin).map Fin.castSuccEmb) := by
-  have hf (i : Fin n) (j : ℕ) : τ ((σ ^ j) i).castSucc = ((σ ^ (j + 1)) i).castSucc := by
-    rw [hc, pow_succ', Perm.mul_apply]
   ext u
   induction u using Fin.lastCases with
   | last =>
@@ -407,8 +412,8 @@ private theorem filter_isCycleMin_of_fix
     intro u hu
     rw [← hu.eq_of_left hl]
   | cast i =>
-    simp [isCycleMin_castSucc_iff fun i j ↦ sameCycle_castSucc_castSucc_iff_of_forall (hf i) j,
-      (Fin.castSucc_ne_last i)]
+    simp [isCycleMin_castSucc_iff fun i j ↦
+      sameCycle_castSucc_castSucc_iff_of_forall (forall_of_fix hc i) j, (Fin.castSucc_ne_last i)]
 
 /-- Inserting a new last point into `σ` just before `k`: the cycle term at `Fin.snoc x y`
 is the cycle term of `σ` at the tuple in which `x k` is replaced by `y * x k`. -/
@@ -435,11 +440,9 @@ theorem cycleTerm_snoc_eq_mul_cycleTerm (T : R → A)
     (hc : ∀ i, τ i.castSucc = (σ i).castSucc) (hl : τ (Fin.last n) = Fin.last n)
     (x : Fin n → R) (y : R) :
     cycleTerm T τ (Fin.snoc x y) = T y * cycleTerm T σ x := by
-  have hf (i : Fin n) (j : ℕ) : τ ((σ ^ j) i).castSucc = ((σ ^ (j + 1)) i).castSucc := by
-    rw [hc, pow_succ', Perm.mul_apply]
   rw [cycleTerm_def, filter_isCycleMin_of_fix hc hl, Finset.prod_insert (by simp),
     Finset.prod_map, Perm.cycleProduct_of_isFixedPt _ hl, Fin.snoc_last, cycleTerm_def]
-  simp [cycleProduct_castSucc_of_forall _ (hf _)]
+  simp [cycleProduct_castSucc_of_forall _ (forall_of_fix hc _)]
 
 end Insert
 
