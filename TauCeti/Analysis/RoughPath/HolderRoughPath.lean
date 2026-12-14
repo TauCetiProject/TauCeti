@@ -230,6 +230,15 @@ def roughPathDist (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d)
     ⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
       ‖XX s t - YY s t‖ₑ / ENNReal.ofReal ((t - s) ^ (2 * α))
 
+theorem roughPathDist_def (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d)
+    (Y : ℝ → Vec d) (YY : ℝ → ℝ → Ten2 d) :
+    roughPathDist α T X XX Y YY =
+      (⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
+          ‖(X t - X s) - (Y t - Y s)‖ₑ / ENNReal.ofReal ((t - s) ^ α)) +
+        ⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
+          ‖XX s t - YY s t‖ₑ / ENNReal.ofReal ((t - s) ^ (2 * α)) :=
+  (rfl)
+
 @[simp]
 theorem roughPathDist_self (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) :
     roughPathDist α T X XX X XX = 0 := by
