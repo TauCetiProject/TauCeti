@@ -1,0 +1,105 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+public import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.Analysis.InnerProductSpace.Projection.Nested
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+
+/-!
+# A basis for the orthogonal difference of two coordinate subspaces
+
+For finite sets of indices `I ⊆ J` of a basis `b`, the subspace spanned by `J` and orthogonal
+to the span of `I` has a basis indexed by `J \ I`. Its basis vectors are the projections of
+the corresponding vectors of `b`, and its coordinates are the restrictions of the corresponding
+coordinates of `b`. This works for oblique bases in an arbitrary inner product space.
+
+For a simple coroot basis, this gives the relative coroots and their dual weights for
+an interval of standard parabolics.
+-/
+
+public noncomputable section
+
+open Finset Submodule
+open scoped InnerProductSpace
+
+namespace Module.Basis
+
+variable {ι 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  (b : Basis ι 𝕜 E) {I J : Finset ι}
+
+/-- The orthogonal complement of the span of `I` inside the span of `J`. -/
+abbrev relativeSpan (I J : Finset ι) : Submodule 𝕜 E :=
+  (span 𝕜 (b '' (I : Set ι)))ᗮ ⊓ span 𝕜 (b '' (J : Set ι))
+
+/-- For an index outside `I`, subtracting the projection onto the span of `I` leaves the
+coordinate of the projection onto the span of `J` unchanged. -/
+theorem repr_starProjection_relativeSpan (h : I ⊆ J) (x : E) {i : ι} (hi : i ∉ I) :
+    b.repr ((b.relativeSpan I J).starProjection x) i =
+      b.repr ((span 𝕜 (b '' (J : Set ι))).starProjection x) i := by
+  have hle : span 𝕜 (b '' (I : Set ι)) ≤ span 𝕜 (b '' (J : Set ι)) :=
+    span_mono (Set.image_mono h)
+  rw [← starProjection_sub_starProjection_of_le hle,
+    sub_apply, map_sub, Finsupp.sub_apply]
+  exact sub_eq_self.mpr (b.mem_span_image_iff_repr_eq_zero.mp (starProjection_apply_mem _ _) i hi)
+
+variable [DecidableEq ι]
+
+/-- The dimension of the orthogonal difference is the number of new indices. -/
+theorem finrank_relativeSpan (h : I ⊆ J) :
+    finrank 𝕜 (b.relativeSpan I J) = #(J \ I) := by
+  apply finrank_add_inf_finrank_orthogonal' (span_mono (Set.image_mono h))
+  simp [b.linearIndependent.finrank_span_image, card_sdiff_of_subset h,
+    Nat.add_sub_of_le (card_le_card h)]
+
+/-- The basis of the orthogonal difference given by projecting the new basis vectors. -/
+def relativeBasis (h : I ⊆ J) : Basis ↥(J \ I) 𝕜 (b.relativeSpan I J) :=
+  let f : b.relativeSpan I J →ₗ[𝕜] (↥(J \ I) → 𝕜) :=
+    LinearMap.pi fun i ↦ (b.coord i.val).comp (b.relativeSpan I J).subtype
+  .ofEquivFun (f.linearEquivOfInjective (by
+    refine (injective_iff_map_eq_zero f).mpr fun x hx ↦ Subtype.ext ?_
+    refine Submodule.disjoint_def.mp (orthogonal_disjoint _) x.val ?_ x.property.1
+    refine b.mem_span_image_iff_repr_eq_zero.mpr fun i hi ↦ ?_
+    by_cases hj : i ∈ J
+    · simpa [f] using congrFun hx ⟨i, mem_sdiff.mpr ⟨hj, hi⟩⟩
+    · exact b.mem_span_image_iff_repr_eq_zero.mp x.property.2 i hj)
+    (by simp [b.finrank_relativeSpan h]))
+
+/-- Relative coordinates are ambient coordinates restricted to `J \ I`. -/
+@[simp]
+theorem relativeBasis_repr (h : I ⊆ J) (x : b.relativeSpan I J) (i : ↥(J \ I)) :
+    (b.relativeBasis h).repr x i = b.repr (x : E) i.val := by
+  simp [relativeBasis, ofEquivFun_repr_apply]
+
+/-- Each relative basis vector is the projection of the original basis vector. -/
+@[simp]
+theorem relativeBasis_apply (h : I ⊆ J) (i : ↥(J \ I)) :
+    b.relativeBasis h i = (b.relativeSpan I J).orthogonalProjectionOnto (b i.val) := by
+  refine (b.relativeBasis h).ext_elem_iff.mpr fun j ↦ ?_
+  have hi : b i.val ∈ span 𝕜 (b '' (J : Set ι)) :=
+    b.self_mem_span_image.mpr (mem_sdiff.mp i.property).1
+  rw [repr_self_apply, relativeBasis_repr, ← starProjection_apply,
+    b.repr_starProjection_relativeSpan h _ (mem_sdiff.mp j.property).2,
+    starProjection_eq_self_iff.mpr hi, repr_self_apply]
+  simp only [Subtype.val_inj]
+
+/-- Pairing with a relative basis vector first removes the component in the smaller span.
+Only indices in `J` are tested, so no projection onto the larger span is needed. -/
+theorem inner_orthogonalProjectionOnto_relativeBasis (h : I ⊆ J) (x : E) (i : ↥(J \ I)) :
+    ⟪(b.relativeSpan I J).orthogonalProjectionOnto x, b.relativeBasis h i⟫_𝕜 =
+      ⟪x - (span 𝕜 (b '' (I : Set ι))).starProjection x, b i.val⟫_𝕜 := by
+  have hle : span 𝕜 (b '' (I : Set ι)) ≤ span 𝕜 (b '' (J : Set ι)) :=
+    span_mono (Set.image_mono h)
+  have hi : b i.val ∈ span 𝕜 (b '' (J : Set ι)) :=
+    b.self_mem_span_image.mpr (mem_sdiff.mp i.property).1
+  rw [relativeBasis_apply, inner_orthogonalProjectionOnto_eq_of_mem_left,
+    ← starProjection_apply, ← starProjection_sub_starProjection_of_le hle,
+    sub_apply, inner_sub_left, inner_sub_left,
+    inner_starProjection_left_eq_right, starProjection_eq_self_iff.mpr hi]
+
+end Module.Basis
