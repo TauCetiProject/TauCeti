@@ -918,7 +918,8 @@ theorem integratedDecreasingRearrangement_eq_lintegral_sub (hf : AEMeasurable f 
     rw [← setLIntegral_congr_fun measurableSet_Ioc
       fun s (hs : s ∈ Ioc 0 t) ↦ tsub_add_cancel_of_le (hanti hs.2),
       setLIntegral_Ioc_add_const, sub_zero]
-  rw [integratedDecreasingRearrangement_apply, hhead, ← μ.lintegral_decreasingRearrangement (hf.sub_const c), ← Ioc_union_Ioi_eq_Ioi ht.le,
+  rw [integratedDecreasingRearrangement_apply, hhead,
+    ← μ.lintegral_decreasingRearrangement (hf.sub_const c), ← Ioc_union_Ioi_eq_Ioi ht.le,
     lintegral_union measurableSet_Ioi (Ioc_disjoint_Ioi le_rfl)]
   simp_rw [μ.decreasingRearrangement_sub_const f c, htail, add_zero]
 
