@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Isolation
-import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.SingleCrossing
+import TauCeti.Combinatorics.Quiver.Vertices
 
 /-!
 # Path products from local crossing formulas
@@ -35,44 +36,6 @@ namespace TauCeti.FinitePolyhedralComplex
 variable {N V G : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : Toric.IsIntegralLattice i} (C : FinitePolyhedralComplex h)
   {x y : WallComplement (fun P : C.walls => (P : Set V))}
-
-/-- If an admissible segment crosses two walls at different times, it can be split
-at an allowed vertex between those times, with fewer crossings on each piece. -/
-theorem exists_subdivide_orderedCrossings_length_lt (e : x ⟶ y)
-    {P Q : C.walls} {s t : ℝ} (hs : (P, s) ∈ crossings x y) (ht : (Q, t) ∈ crossings x y)
-    (hst : s < t) :
-    ∃ (r : ℝ) (z : WallComplement (fun P : C.walls => (P : Set V))) (e₁ : x ⟶ z) (e₂ : z ⟶ y),
-      r ∈ Ioo s t ∧ z.val = AffineMap.lineMap x.val y.val r ∧
-        (C.orderedCrossings e₁).length < (C.orderedCrossings e).length ∧
-        (C.orderedCrossings e₂).length < (C.orderedCrossings e).length := by
-  let T := Prod.snd '' crossings x y
-  have hd : Dense Tᶜ := (e.down.finite_crossings.image Prod.snd).countable.dense_compl ℝ
-  obtain ⟨r, hrT, hr⟩ := hd.exists_mem_open isOpen_Ioo (nonempty_Ioo.mpr hst)
-  have hrI : r ∈ Ioo (0 : ℝ) 1 :=
-    ⟨(mem_Ioo_of_mem_crossings hs).1.trans hr.1, hr.2.trans (mem_Ioo_of_mem_crossings ht).2⟩
-  let z : WallComplement (fun P : C.walls => (P : Set V)) :=
-    ⟨AffineMap.lineMap x.val y.val r, fun W hW =>
-      hrT ⟨(W, r), (mem_crossings x y W r).mpr ⟨Ioo_subset_Icc_self hrI, hW⟩, rfl⟩⟩
-  let e₁ : x ⟶ z := ⟨e.down.subdivide_left ⟨hrI.1, hrI.2.le⟩ rfl⟩
-  let e₂ : z ⟶ y := ⟨e.down.subdivide_right ⟨hrI.1.le, hrI.2⟩ rfl⟩
-  have hs₁ : (P, s / r) ∈ C.orderedCrossings e₁ := by
-    rw [C.mem_orderedCrossings, mem_crossings_subdivide_left rfl ⟨hrI.1, hrI.2.le⟩]
-    exact ⟨by simpa only [div_mul_cancel₀ _ hrI.1.ne'] using hs,
-      (div_le_one hrI.1).mpr hr.1.le⟩
-  have ht₂ : (Q, (t - r) / (1 - r)) ∈ C.orderedCrossings e₂ := by
-    have hr' : 0 < 1 - r := sub_pos.mpr hrI.2
-    have htime : 1 - (1 - (t - r) / (1 - r)) * (1 - r) = t := by
-      field_simp [hr'.ne']
-      ring
-    rw [C.mem_orderedCrossings, mem_crossings_subdivide_right rfl ⟨hrI.1.le, hrI.2⟩, htime]
-    exact ⟨ht, div_nonneg (sub_nonneg.mpr hr.2.le) hr'.le⟩
-  have hlen : (C.orderedCrossings e).length =
-      (C.orderedCrossings e₁).length + (C.orderedCrossings e₂).length := by
-    rw [C.orderedCrossings_subdivide e e₁ e₂ hrI rfl, List.length_append, List.length_map,
-      List.length_map]
-  have hl₁ := List.length_pos_of_mem hs₁
-  have hl₂ := List.length_pos_of_mem ht₂
-  exact ⟨r, z, e₁, e₂, hr, rfl, by omega, by omega⟩
 
 variable (p : AdmissiblePLPath x y)
 variable [Group G] (ν : C.walls → V →ₗ[ℝ] ℝ) (label : C.walls → G) {F : V → G}
@@ -131,37 +94,23 @@ value if the function is locally constant off the walls and has the prescribed j
 short crossing near a regular wall point. -/
 theorem lift_segmentCrossingWord_eq_mul_inv_of_local (e : x ⟶ y) :
     FreeGroup.lift label (C.segmentCrossingWord ν e) = F y.val * (F x.val)⁻¹ := by
-  generalize hn : (C.orderedCrossings e).length = n
-  induction n using Nat.strong_induction_on generalizing x y with
-  | ind n ih =>
-    cases hc : C.orderedCrossings e with
-    | nil =>
-      have hnone : crossings x y = ∅ := by
-        apply eq_empty_iff_forall_notMem.mpr
-        intro a ha
-        simpa only [hc, List.not_mem_nil] using (C.mem_orderedCrossings e a).mpr ha
-      rw [C.segmentCrossingWord_eq_one_of_crossings_eq_empty ν e hnone, map_one,
-        apply_eq_of_crossings_eq_empty hF hnone, mul_inv_cancel]
-    | cons a l =>
-      obtain ⟨P, s⟩ := a
-      cases l with
-      | nil => exact C.lift_segmentCrossingWord_eq_mul_inv_of_singleton ν label hF hcross e hc
-      | cons b l =>
-        obtain ⟨Q, t⟩ := b
-        have hst : s < t := by
-          have hp := C.pairwise_orderedCrossings e
-          rw [hc, List.pairwise_cons] at hp
-          exact hp.1 _ List.mem_cons_self
-        have hs : (P, s) ∈ crossings x y := (C.mem_orderedCrossings e _).mp (by simp [hc])
-        have ht : (Q, t) ∈ crossings x y := (C.mem_orderedCrossings e _).mp (by simp [hc])
-        obtain ⟨r, z, e₁, e₂, hr, hz, hl, hr'⟩ :=
-          C.exists_subdivide_orderedCrossings_length_lt e hs ht hst
-        have hrI : r ∈ Icc (0 : ℝ) 1 :=
-          ⟨((mem_Ioo_of_mem_crossings hs).1.trans hr.1).le,
-            (hr.2.trans (mem_Ioo_of_mem_crossings ht).2).le⟩
-        rw [C.segmentCrossingWord_subdivide ν e e₁ e₂ hrI hz, map_mul,
-          ih _ (hn ▸ hl) e₁ rfl, ih _ (hn ▸ hr') e₂ rfl]
-        group
+  obtain ⟨q, hq, hsmall⟩ := C.exists_segment_subdivision_subsingleton_crossings e
+  rw [← Quiver.Path.crossingWord_toPath, ← hq.crossingWord_eq ν]
+  clear hq e
+  induction q with
+  | nil => simp
+  | @cons u v q f ih =>
+    rw [← Quiver.Path.comp_toPath_eq_cons, Quiver.Path.isChain_vertices_comp,
+      Quiver.Path.vertices_toPath, List.isChain_pair] at hsmall
+    have hf : FreeGroup.lift label (C.segmentCrossingWord ν f) = F v.val * (F u.val)⁻¹ := by
+      obtain hnone | ⟨⟨P, t⟩, hsingle⟩ := hsmall.2.eq_empty_or_singleton
+      · rw [C.segmentCrossingWord_eq_one_of_crossings_eq_empty ν f hnone, map_one,
+          apply_eq_of_crossings_eq_empty hF hnone, mul_inv_cancel]
+      · apply C.lift_segmentCrossingWord_eq_mul_inv_of_singleton ν label hF hcross f
+        exact (C.orderedCrossings_eq_iff f [(P, t)]).mpr
+          ⟨by simp, by simp [hsingle]⟩
+    rw [Quiver.Path.crossingWord_cons, map_mul, hf, ih hsmall.1]
+    group
 
 variable {C} in
 include hF hcross in

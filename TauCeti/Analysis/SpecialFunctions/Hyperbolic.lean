@@ -44,7 +44,8 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 * `Real.sqrt_one_sub_tanh_sq` — `√(1 - tanh x ^ 2) = (cosh x)⁻¹`, the hyperbolic secant.
 * `Real.hasDerivAt_tanh`, `Real.deriv_tanh` and `Real.one_sub_tanh_sq` — the derivative of
   `Real.tanh` is `1 / cosh x ^ 2 = 1 - tanh x ^ 2`.
-* `Real.lipschitzWith_tanh`: `Real.tanh` is `1`-Lipschitz, because that derivative is at most `1`.
+* `Real.lipschitzWith_tanh` and `Real.abs_tanh_sub_tanh_le`: `Real.tanh` is `1`-Lipschitz,
+  because that derivative is at most `1`.
 * `Real.tendsto_tanh_atTop` and `Real.tendsto_tanh_atBot` — `Real.tanh` tends to `±1` at `±∞`.
 * `Real.hasDerivAt_inv_cosh` — the derivative of `(cosh x)⁻¹` is `-tanh x * (cosh x)⁻¹`.
 * `Real.one_add_exp_two_mul`, `Real.one_add_tanh`, `Real.one_sub_tanh`,
@@ -93,8 +94,6 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
   Mathlib's `Real.cosh_le_exp_half_sq`, which bounds Laplace-type integrals of `exp (-c cosh x)`
   by Gaussian ones.
 * `Real.one_le_sinh_div_self` — `1 ≤ sinh u / u` for `u ≠ 0`.
-* `Real.coth_eq_cosh_div_sinh` — `coth x = cosh x / sinh x`, the real counterpart of Mathlib's
-  `Complex.coth_eq_cosh_div_sinh`.
 * `Real.one_lt_cosh_div_sinh` — `1 < cosh x / sinh x`, the hyperbolic cotangent, for `x > 0`.
 * `Real.sinh_le_mul_exp_sq_div_six` — `sinh x ≤ x * exp (x ^ 2 / 6)` for `0 ≤ x`. It bounds the
   exponential moment `∫₀¹ exp (-λ x) dx = 2 exp (-λ / 2) sinh (λ / 2) / λ` of the uniform
@@ -213,6 +212,10 @@ theorem lipschitzWith_tanh : LipschitzWith 1 tanh := by
   rw [← NNReal.coe_le_coe, coe_nnNorm, deriv_tanh, Real.norm_eq_abs, NNReal.coe_one,
     abs_of_pos (by positivity)]
   exact div_le_one_of_le₀ (one_le_pow₀ (one_le_cosh x)) (by positivity)
+
+/-- The hyperbolic tangent is `1`-Lipschitz, in the form `|tanh a - tanh b| ≤ |a - b|`. -/
+theorem abs_tanh_sub_tanh_le (a b : ℝ) : |tanh a - tanh b| ≤ |a - b| := by
+  simpa [Real.dist_eq] using lipschitzWith_tanh.dist_le_mul a b
 
 /-- The derivative of `(cosh x)⁻¹` is `-tanh x * (cosh x)⁻¹`, so `(cosh x)⁻¹` solves
 `v' = -tanh(x) v`. -/
@@ -355,13 +358,6 @@ theorem one_le_sinh_div_self {u : ℝ} (hu : u ≠ 0) : 1 ≤ sinh u / u := by
     exact sinh_le_self_iff.2 h.le
   · rw [le_div_iff₀ h, one_mul]
     exact self_le_sinh_iff.2 h.le
-
-/-- The real hyperbolic cotangent is `cosh x / sinh x`, the real counterpart of
-`Complex.coth_eq_cosh_div_sinh`. -/
-theorem coth_eq_cosh_div_sinh (x : ℝ) : coth x = cosh x / sinh x :=
-  Complex.ofReal_injective <| by
-    rw [Complex.ofReal_coth, Complex.coth_eq_cosh_div_sinh, Complex.ofReal_div,
-      Complex.ofReal_cosh, Complex.ofReal_sinh]
 
 /-- `coth x = cosh x / sinh x > 1` for `x > 0`, since `sinh x < cosh x`. -/
 theorem one_lt_cosh_div_sinh {x : ℝ} (hx : 0 < x) : 1 < cosh x / sinh x :=

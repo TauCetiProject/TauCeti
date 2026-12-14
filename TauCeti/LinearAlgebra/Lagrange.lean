@@ -33,7 +33,8 @@ For the nodes `Q ^ i`, `0 ≤ i < n`, in a commutative ring it computes `p(0)` a
 values that give the order of `GL_n` over a field with `Q` elements.
 For nodes `v 0, …, v n` symmetric about `0` the nodal polynomial is even or odd according to the
 parity of the number `n + 1` of nodes.
-Mapping coefficients along a ring homomorphism maps the nodes of nodal and Lagrange basis
+Over a field a Lagrange basis polynomial vanishes exactly when another label names the same
+node. Mapping coefficients along a ring homomorphism maps the nodes of nodal and Lagrange basis
 polynomials, so interpolation at real nodes can be computed over `ℂ`. Over a field the
 interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z` satisfies
 `(X - z) q = 1 - p / p(z)`, which gives its interpolation error exactly.
@@ -78,6 +79,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   `Lagrange.abs_eval_derivative_nodal_mul_eval_nodal_of_antitone` combines the first with the
   sign of a second nodal polynomial `q` whose nodes lie at or above `x i`, as a formula for
   `|p'(x i) q(x i)|`.
+* `Lagrange.basis_eq_zero_iff`: over a field, `basis s v i = 0` exactly when some `j ∈ s`,
+  `j ≠ i`, has `v j = v i`.
 * `Lagrange.map_nodal` and `Lagrange.map_basis`: mapping coefficients along a ring homomorphism
   maps the nodes.
 * `Lagrange.eval_map_nodal` and `Lagrange.eval_map_basis`: with the nodes mapped, the value at
@@ -100,7 +103,9 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
 * `Lagrange.sum_aeval_basis_mul_algebraMap_eval` and `Lagrange.sum_aeval_basis_mul_algebraMap_pow`:
   evaluating the Lagrange interpolation identity at an element `t` of a `K`-algebra `A`, and its
   monomial specialization `∑ i ∈ s, aeval t (basis s x i) * algebraMap K A (x i) ^ j = t ^ j`
-  for `j < #s`.
+  for `j < #s`, and its coefficients `Lagrange.sum_coeff_basis_mul_pow`: the coefficients of the
+  Lagrange basis invert the Vandermonde matrix of the nodes, on both sides
+  (`Lagrange.sum_range_coeff_basis_mul_pow`).
 * `Lagrange.coeff_basis_card_sub_one` and `Lagrange.coeff_interpolate_card_sub_one`: the
   coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight, and that of
   the interpolant is `∑ i ∈ s, r i * nodalWeight s v i`; no injectivity of the nodes is needed.
@@ -471,17 +476,31 @@ theorem eval_map_basis {ι : Type*} [DecidableEq ι] (s : Finset ι) (v : ι →
 
 end Map
 
+section Basis
+
+variable {ι F : Type*} [Field F] [DecidableEq ι] {s : Finset ι} {v : ι → F} {i : ι}
+
+/-- A Lagrange basis polynomial `Lagrange.basis s v i` vanishes exactly when another label of `s`
+names the same point as `i`. -/
+theorem basis_eq_zero_iff : Lagrange.basis s v i = 0 ↔ ∃ j ∈ s, j ≠ i ∧ v j = v i := by
+  simp only [Lagrange.basis, Finset.prod_eq_zero_iff, mem_erase, basisDivisor_eq_zero_iff]
+  exact ⟨fun ⟨j, ⟨hji, hj⟩, h⟩ ↦ ⟨j, hj, hji, h.symm⟩, fun ⟨j, hj, hji, h⟩ ↦ ⟨j, ⟨hji, hj⟩, h.symm⟩⟩
+
+end Basis
+
 section IdNodes
 
 variable {F : Type*} [Field F] [DecidableEq F] {s : Finset F} {μ ν : F}
 
 /-- The Lagrange basis polynomial of a node takes the value `1` there: `Lagrange.eval_basis_self`
 for the identity node map, stated at `μ` rather than `id μ` so that it rewrites. -/
+@[simp]
 theorem eval_basis_id_self (hμ : μ ∈ s) : (Lagrange.basis s id μ).eval μ = 1 :=
   eval_basis_self (Set.injOn_id _) hμ
 
 /-- The Lagrange basis polynomial of a node vanishes at the other nodes: `Lagrange.eval_basis_of_ne`
 for the identity node map, stated at `ν` rather than `id ν` so that it rewrites. -/
+@[simp]
 theorem eval_basis_id_of_ne (h : μ ≠ ν) (hν : ν ∈ s) : (Lagrange.basis s id μ).eval ν = 0 :=
   eval_basis_of_ne (v := id) h hν
 
@@ -554,6 +573,31 @@ theorem sum_aeval_basis_mul_algebraMap_pow {ι K A : Type*} [DecidableEq ι] [Fi
   have h := sum_aeval_basis_mul_algebraMap_eval (A := A) (f := (X : K[X]) ^ j)
     hx (by simpa [degree_X_pow] using hj) t
   simpa [map_pow] using h
+
+/-- **The Lagrange coefficients invert the Vandermonde matrix.** For nodes distinct on `s` and
+`m < #s`, `∑ i ∈ s, (basis s x i).coeff n * x i ^ m` is `1` if `n = m` and `0` otherwise: these
+are the coefficients of `∑ i ∈ s, basis s x i * C (x i) ^ m = X ^ m`. -/
+theorem sum_coeff_basis_mul_pow {ι K : Type*} [DecidableEq ι] [Field K] {s : Finset ι}
+    {x : ι → K} (hx : Set.InjOn x s) {m : ℕ} (hm : m < #s) (n : ℕ) :
+    ∑ i ∈ s, (Lagrange.basis s x i).coeff n * x i ^ m = if n = m then 1 else 0 := by
+  have h := congrArg (fun q : K[X] ↦ q.coeff n) (sum_aeval_basis_mul_algebraMap_pow hx X hm)
+  simp only [aeval_X_left_apply, algebraMap_eq, ← C_pow, finsetSum_coeff, coeff_mul_C,
+    coeff_X_pow] at h
+  exact h
+
+/-- **The Lagrange coefficients are a right inverse of the Vandermonde matrix.** For nodes
+distinct on `s` and `i, j ∈ s`, `∑_{n < #s} (basis s x j).coeff n * x i ^ n` is `1` if `i = j`
+and `0` otherwise: it is the value of `basis s x j` at `x i`. -/
+theorem sum_range_coeff_basis_mul_pow {ι K : Type*} [DecidableEq ι] [Field K] {s : Finset ι}
+    {x : ι → K} (hx : Set.InjOn x s) {i j : ι} (hi : i ∈ s) (hj : j ∈ s) :
+    ∑ n ∈ range #s, (Lagrange.basis s x j).coeff n * x i ^ n = if i = j then 1 else 0 := by
+  have hdeg : (Lagrange.basis s x j).natDegree < #s := by
+    rw [natDegree_basis hx hj]
+    exact Nat.sub_lt (card_pos.2 ⟨j, hj⟩) one_pos
+  rw [← eval_eq_sum_range' hdeg]
+  split_ifs with hij
+  · rw [hij, eval_basis_self hx hj]
+  · exact eval_basis_of_ne (Ne.symm hij) hi
 
 end Aeval
 

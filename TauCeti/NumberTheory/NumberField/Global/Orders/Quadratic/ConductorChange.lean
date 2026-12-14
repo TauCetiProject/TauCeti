@@ -63,7 +63,8 @@ public section
 noncomputable section
 
 open NumberField
-open TauCeti.Multiquadratic (fundamentalDiscriminantChar isFundamentalDiscr_discr)
+open TauCeti.Multiquadratic (fundamentalDiscriminantChar)
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.GlobalNumberFields.NumberFieldOrder
 
@@ -84,12 +85,13 @@ theorem card_ker_mapPic_intAddMulOrder_mul_relIndex_mul_prod (hK : Module.finran
             (intAddMulOrder K g).toRingOfIntegers →* 𝓞 K)).range *
         ∏ p ∈ (g * m).primeFactors \ g.primeFactors, (p : ℤ) =
       m * ∏ p ∈ (g * m).primeFactors \ g.primeFactors,
-        ((p : ℤ) - fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK)
+        ((p : ℤ) - fundamentalDiscriminantChar (NumberField.discr K)
+          (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)
           p) := by
   classical
   have hF := card_pic_intAddMulOrder_mul_index_mul_prod hK (g * m)
   have hG := card_pic_intAddMulOrder_mul_index_mul_prod hK g
-  set χ := fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK)
+  set χ := fundamentalDiscriminantChar (NumberField.discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)
   set S := (g * m).primeFactors \ g.primeFactors
   have hsub : g.primeFactors ⊆ (g * m).primeFactors :=
     Nat.primeFactors_mono (dvd_mul_right g m) (NeZero.ne _)
@@ -126,7 +128,8 @@ theorem card_ker_mapPic_intAddMulOrder_mul_relIndex_of_not_dvd (hK : Module.finr
           (intAddMulOrder K (c * ℓ)).toRingOfIntegers →* 𝓞 K)).range.relIndex
           (Units.map ((intAddMulOrder K c).toRingOfIntegers.val :
             (intAddMulOrder K c).toRingOfIntegers →* 𝓞 K)).range =
-      ℓ - fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) ℓ := by
+      ℓ - fundamentalDiscriminantChar (NumberField.discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) ℓ := by
   have hℓ := Fact.out (p := ℓ.Prime)
   have hS : (c * ℓ).primeFactors \ c.primeFactors = {ℓ} := by
     rw [Nat.primeFactors_mul (NeZero.ne c) hℓ.ne_zero, hℓ.primeFactors, Finset.union_sdiff_left,

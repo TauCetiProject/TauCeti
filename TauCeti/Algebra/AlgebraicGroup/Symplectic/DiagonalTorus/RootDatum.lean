@@ -714,14 +714,14 @@ theorem charOfPoint_ofAdd_diagonalRootDatum_root (r : RootSubgroupIndex m)
   classical
   rw [← SplitTorus.weightCharacter_coe, SplitTorus.charOfPoint_weightCharacter]
   cases r with
-  | positiveLong i => simp [Finsupp.single_eq_pi_single, sq]
+  | positiveLong i => simp [Finsupp.coe_single, sq]
   | negativeLong i =>
-      simp [Finsupp.single_eq_pi_single, torusCharacter_neg, sq]
+      simp [Finsupp.coe_single, torusCharacter_neg, sq]
   | difference i j hij =>
-      simp [Finsupp.single_eq_pi_single, torusCharacter_sub, div_eq_mul_inv]
-  | positiveSum i j hij => simp [Finsupp.single_eq_pi_single, torusCharacter_add]
+      simp [Finsupp.coe_single, torusCharacter_sub, div_eq_mul_inv]
+  | positiveSum i j hij => simp [Finsupp.coe_single, torusCharacter_add]
   | negativeSum i j hij =>
-      simp [Finsupp.single_eq_pi_single, torusCharacter_neg, torusCharacter_add]
+      simp [Finsupp.coe_single, torusCharacter_neg, torusCharacter_add]
 
 /-- **The symplectic pinning equation, with the roots of `diagonalRootDatum`.** Conjugation by a
 point of the diagonal torus scales the parameter of each root subgroup by the value of its root. -/

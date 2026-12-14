@@ -247,9 +247,10 @@ private theorem aeval_mk_X_eq_zero_iff {p : K[X]} :
 
 /-- The minimal polynomial generates the ideal of polynomials vanishing at `x`. -/
 theorem annIdeal_eq_span_minpoly : annIdeal K x = Ideal.span {minpoly K x} := by
-  have h : RingHom.ker (aeval (Ideal.Quotient.mk (annIdeal K x) X)) = annIdeal K x := by
+  have h : RingHom.ker (aeval (R := K) (Ideal.Quotient.mk (annIdeal K x) X) :
+      K[X] →+* K[X] ⧸ annIdeal K x) = annIdeal K x := by
     ext p
-    rw [RingHom.mem_ker, aeval_mk_X_eq_zero_iff]
+    rw [RingHom.mem_ker, RingHom.coe_coe, aeval_mk_X_eq_zero_iff]
   rw [← h, _root_.minpoly.ker_aeval_eq_span_minpoly, minpoly_def]
 
 variable {K}
@@ -286,10 +287,6 @@ theorem minpoly_map_dvd {S' F : Type*} [NonAssocSemiring S'] [Pow S' ℕ] [NatPo
     [RingHomClass F S S'] [MulActionHomClass F K S S'] (f : F) :
     minpoly K (f x) ∣ minpoly K x :=
   (minpoly_dvd_iff (f x)).mpr (by rw [← map_smevalRingHom, smevalRingHom_minpoly, map_zero])
-
-/-- A nonzero minimal polynomial is monic. -/
-theorem monic_minpoly_of_ne_zero (h : minpoly K x ≠ 0) : (minpoly K x).Monic :=
-  _root_.minpoly.monic (of_not_not fun hx => h (_root_.minpoly.eq_zero hx))
 
 end Field
 

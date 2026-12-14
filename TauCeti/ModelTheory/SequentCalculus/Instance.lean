@@ -51,8 +51,9 @@ to state the subformula property of cut-free LK derivations.
   the formula.
 * `FirstOrder.Language.BoundedFormula.depth_inst`: an instance has the depth of the formula.
 * `FirstOrder.Language.BoundedFormula.IsAtomic.inst`,
-  `FirstOrder.Language.BoundedFormula.IsQF.inst`: instances of atomic and quantifier-free formulas
-  are atomic and quantifier-free.
+  `FirstOrder.Language.BoundedFormula.IsQF.inst`,
+  `FirstOrder.Language.BoundedFormula.IsEqualityFree.inst`: instances of atomic, quantifier-free
+  and equality-free formulas are atomic, quantifier-free and equality-free.
 * `FirstOrder.Language.LHom.onFormula_inst`, `FirstOrder.Language.LHom.onFormula_inst_single`,
   `FirstOrder.Language.LHom.depth_onBoundedFormula` and `FirstOrder.Language.LHom.depth_onFormula`:
   a language map commutes with instances and keeps the depth.
@@ -343,6 +344,11 @@ theorem IsAtomic.inst {φ : L.BoundedFormula α k} (h : φ.IsAtomic) (ts : Fin k
 /-- An instance of a quantifier-free formula is quantifier-free. -/
 theorem IsQF.inst {φ : L.BoundedFormula α k} (h : φ.IsQF) (ts : Fin k → L.Term α) :
     (φ.inst ts).IsQF :=
+  h.toFormula.subst _
+
+/-- An instance of an equality-free formula is equality-free. -/
+theorem IsEqualityFree.inst {φ : L.BoundedFormula α k} (h : φ.IsEqualityFree)
+    (ts : Fin k → L.Term α) : (φ.inst ts).IsEqualityFree :=
   h.toFormula.subst _
 
 end FirstOrder.Language.BoundedFormula
