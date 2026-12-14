@@ -311,7 +311,7 @@ theorem Fan.card_raySlice {J : Finset Φ.Ray} {σ : Φ.cones} [Fintype (ToricRay
     (fun ρ hρ ↦ Φ.rayEquiv σ ⟨ρ, h ρ hρ⟩)
     (fun τ hτ ↦ by simpa [Fan.rayEquiv_symm_apply] using (Φ.mem_raySlice).mp hτ)
     (fun ρ hρ ↦ (Φ.mem_raySlice).mpr (by simpa [Fan.rayEquiv_apply] using hρ))
-    (fun τ _ ↦ by simpa using (Φ.rayEquiv σ).apply_symm_apply τ)
+    (fun τ _ ↦ by simp)
     (fun ρ hρ ↦ congrArg Subtype.val ((Φ.rayEquiv σ).symm_apply_apply ⟨ρ, h ρ hρ⟩))
 
 /-- On a cone containing every ray of `J`, `boundaryStratum R J` restricts to the supremum of
@@ -333,9 +333,8 @@ theorem Fan.comap_affineChartι_boundaryStratum_of_forall_le (J : Finset Φ.Ray)
   · have hρ : Fan.Ray.ofToricRay Φ σ τ ∈ J := (Φ.mem_raySlice).mp hτ
     have hle : (Fan.Ray.ofToricRay Φ σ τ).toCone ≤ σ := Fan.Ray.toCone_ofToricRay_le Φ σ τ
     have hstep := le_biSup (fun ρ' ↦ (Φ.rayIdealSheaf R ρ').comap (Φ.affineChartι R σ)) hρ
-    have hinv : (Fan.Ray.ofToricRay Φ σ τ).toToricRay Φ σ hle = τ := by
-      simpa [Fan.rayEquiv_apply, Fan.rayEquiv_symm_apply] using (Φ.rayEquiv σ).apply_symm_apply τ
-    rwa [Φ.comap_affineChartι_rayIdealSheaf_of_le R _ σ hle, hinv] at hstep
+    rwa [Φ.comap_affineChartι_rayIdealSheaf_of_le R _ σ hle,
+      Fan.Ray.toToricRay_ofToricRay Φ σ τ hle] at hstep
 
 /-- On a cone omitting some ray of `J`, `boundaryStratum R J` restricts to `⊤`. -/
 theorem Fan.comap_affineChartι_boundaryStratum_of_exists_not_le (J : Finset Φ.Ray) (σ : Φ.cones)
@@ -356,39 +355,20 @@ theorem Fan.comap_affineChartι_boundaryIdealSheaf (σ : Φ.cones) :
           rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R ρ).map
             (Scheme.ΓSpecIso (.of _)).inv.hom) := by
   classical
-  have hcomap_iInf : (Φ.boundaryIdealSheaf R).comap (Φ.affineChartι R σ) =
-      ⨅ ρ : Φ.Ray, (Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R σ) := by
-    ext U : 2
-    simp only [Fan.boundaryIdealSheaf_def, Scheme.IdealSheafData.ideal_comap_of_isOpenImmersion,
-      Scheme.IdealSheafData.ideal_iInf, iInf_apply, Ideal.comap_iInf]
   let e :=
     (Scheme.ΓSpecIso (.of (affineChartRing R Φ.lattice σ.val))).symm.commRingCatIsoToRingEquiv
-  let φ : Ideal (affineChartRing R Φ.lattice σ.val) ≃o
-      (affineChart R Φ.lattice σ.val).IdealSheafData :=
-    e.idealComapOrderIso.symm.trans
-      (Scheme.IdealSheafData.equivOfIsAffine (X := affineChart R Φ.lattice σ.val)).toOrderIso.symm
-  have hφ (I : Ideal (affineChartRing R Φ.lattice σ.val)) :
-      φ I = Scheme.IdealSheafData.ofIdealTop (I.map (Scheme.ΓSpecIso (.of _)).inv.hom) := by
-    simp only [φ, e, OrderIso.trans_apply, RingEquiv.idealComapOrderIso_symm_apply]
-    change Scheme.IdealSheafData.equivOfIsAffine.symm _ = _
-    rw [Scheme.IdealSheafData.equivOfIsAffine_symm_apply]
-    rfl
-  have hrhs : Scheme.IdealSheafData.ofIdealTop
-        ((⨅ ρ : ToricRay σ.val,
-          rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R ρ).map
-            (Scheme.ΓSpecIso (.of _)).inv.hom) =
-      ⨅ τ : ToricRay σ.val, Scheme.IdealSheafData.ofIdealTop
-        ((rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R τ).map
-          (Scheme.ΓSpecIso (.of _)).inv.hom) := by
-    rw [← hφ, OrderIso.map_iInf]
-    simp_rw [hφ]
-  rw [hcomap_iInf, hrhs]
+  have he : (e : affineChartRing R Φ.lattice σ.val →+* _) =
+      (Scheme.ΓSpecIso (.of _)).inv.hom := by
+    rw [Iso.commRingCatIsoToRingEquiv_toRingHom, Iso.symm_hom]
+  rw [Fan.boundaryIdealSheaf_def, Scheme.IdealSheafData.comap_iInf_of_isOpenImmersion,
+    ← he, ← Ideal.comap_symm e, Ideal.comap_iInf,
+    Scheme.IdealSheafData.ofIdealTop_iInf]
+  simp_rw [Ideal.comap_symm e, he]
   refine le_antisymm (le_iInf fun τ ↦ ?_) (le_iInf fun ρ ↦ ?_)
   · have hle : (Fan.Ray.ofToricRay Φ σ τ).toCone ≤ σ := Fan.Ray.toCone_ofToricRay_le Φ σ τ
-    have hinv : (Fan.Ray.ofToricRay Φ σ τ).toToricRay Φ σ hle = τ := by
-      simpa [Fan.rayEquiv_apply, Fan.rayEquiv_symm_apply] using (Φ.rayEquiv σ).apply_symm_apply τ
     exact (iInf_le _ (Fan.Ray.ofToricRay Φ σ τ)).trans_eq
-      (by rw [Φ.comap_affineChartι_rayIdealSheaf_of_le R _ σ hle, hinv])
+      (by rw [Φ.comap_affineChartι_rayIdealSheaf_of_le R _ σ hle,
+        Fan.Ray.toToricRay_ofToricRay Φ σ τ hle])
   · by_cases h : ρ.toCone ≤ σ
     · rw [Φ.comap_affineChartι_rayIdealSheaf_of_le R ρ σ h]
       exact iInf_le _ (ρ.toToricRay Φ σ h)
