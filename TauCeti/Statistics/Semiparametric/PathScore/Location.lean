@@ -8,7 +8,6 @@ module
 public import TauCeti.Statistics.Semiparametric.PathScore.Basic
 public import TauCeti.Statistics.Experiments.Location
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Sqrt
 import TauCeti.MeasureTheory.Function.Lp.Convolution.Interval
 import TauCeti.MeasureTheory.Function.Lp.Translation
@@ -19,8 +18,8 @@ import TauCeti.MeasureTheory.Function.Lp.Translation
 A translate of a density `η` has location score `-η' / η` in the centred coordinate.
 Absolute continuity of `η` and finite Fisher information suffice, so the result applies
 to the Laplace density and also allows densities with zeros. The path score needs no
-normalization. The probability measure result and the squared Hellinger bound both
-assume that `η` has integral one.
+normalization. Both `Filter.EventuallyLE.isProbabilityMeasure_locationLaw` and the
+squared Hellinger bound assume that `η` has integral one.
 
 * `TauCeti.hasPathScore_location` identifies the score. The backward difference quotient of
   the square root is a moving average of its derivative, which converges in `L²` by

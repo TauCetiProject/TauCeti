@@ -20,17 +20,25 @@ the location score is the same Fisher integral at every location.
 
 For a density `f` on `ℝ`, the location family has the densities `f (· - θ)`, and a sample
 `x : ι → ℝ` indexed by a finite type has the likelihood `L(x, u) = ∏ i, f (x i - u)` at the
-location `u`. This file records the elementary facts about this likelihood used by
-location-equivariant estimation: for measurable `f` it is jointly measurable in the sample and
-the location; shifting the sample by `a` shifts the likelihood by `a`, and the first-moment
-integrand `u * L(x, u)` correspondingly (pointwise identities, not identities between integrals);
-it changes only on a Lebesgue-null set of locations when `f` is changed on a null set; and it is
-almost everywhere nonnegative when `f` is. For a density `f` of `P`, the lower integral of any loss
+location `u`. This file describes the translated laws and the likelihood identities used in
+location-equivariant estimation. For measurable `f` the likelihood is jointly measurable in
+the sample and the location. Shifting the sample by `a` shifts the likelihood by `a` and changes
+the first-moment integrand `u * L(x, u)` correspondingly. Changing `f` on a null set changes the
+likelihood only on a Lebesgue-null set of locations, and the likelihood is almost everywhere
+nonnegative when `f` is. For a density `f` of `P`, the lower integral of any loss
 against the i.i.d. law `Pⁿ` decomposes along the diagonal lines `u ↦ z - u·1`, as the integral of
 the likelihood-weighted loss on each line.
 
 ## Main results
 
+* `TauCeti.locationLaw_apply` and `AEMeasurable.lintegral_locationLaw` evaluate sets and
+  lower integrals under `TauCeti.locationLaw`.
+* `TauCeti.map_add_right_locationLaw` identifies the translate by `t` with the law at `θ + t`.
+* `Filter.EventuallyLE.isProbabilityMeasure_locationLaw` gives a probability measure at
+  every location for an a.e. nonnegative density of integral one.
+* `AEMeasurable.toReal_rnDeriv_locationLaw` recovers the translated density a.e., and
+  `AEMeasurable.integral_sq_locationScore` identifies the score's second moment with the
+  Fisher integral.
 * `TauCeti.measurable_prod_apply_sub`: for measurable `f`, `(x, u) ↦ ∏ i, f (x i - u)` is
   measurable.
 * `TauCeti.prod_apply_add_sub`, `TauCeti.mul_prod_apply_add_sub`: the likelihood and the
@@ -68,14 +76,29 @@ noncomputable def locationLaw (η : ℝ → ℝ) (θ : ℝ) : Measure ℝ :=
 theorem locationLaw_def (η : ℝ → ℝ) (θ : ℝ) :
     locationLaw η θ = volume.withDensity fun x ↦ ENNReal.ofReal (η (x - θ)) := (rfl)
 
+/-- The mass of a set under the location law is the lower integral of the translated
+density over that set. -/
+theorem locationLaw_apply (η : ℝ → ℝ) (θ : ℝ) (s : Set ℝ) :
+    locationLaw η θ s = ∫⁻ x in s, ENNReal.ofReal (η (x - θ)) := by
+  rw [locationLaw_def, withDensity_apply']
+
+/-- Integration against the location law weights the integrand by the translated density.
+The integrand need not be measurable. -/
+theorem _root_.AEMeasurable.lintegral_locationLaw (hm : AEMeasurable η volume)
+    (θ : ℝ) (g : ℝ → ℝ≥0∞) :
+    ∫⁻ x, g x ∂locationLaw η θ = ∫⁻ x, ENNReal.ofReal (η (x - θ)) * g x := by
+  have hθ := (measurePreserving_sub_right volume θ).quasiMeasurePreserving
+  rw [locationLaw_def]
+  exact lintegral_withDensity_eq_lintegral_mul_non_measurable₀ volume
+    (hm.comp_quasiMeasurePreserving hθ).ennreal_ofReal (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) g
+
 /-- At location zero the law has the original density. -/
-@[simp]
 theorem locationLaw_zero (η : ℝ → ℝ) :
     locationLaw η 0 = volume.withDensity fun x ↦ ENNReal.ofReal (η x) := by
   simp [locationLaw_def]
 
 /-- Translating the observations adds the shift to the location parameter. -/
-@[simp↓]
+@[simp]
 theorem map_add_right_locationLaw (η : ℝ → ℝ) (θ t : ℝ) :
     (locationLaw η θ).map (· + t) = locationLaw η (θ + t) := by
   simp only [locationLaw_def, map_add_right_withDensity, sub_sub, add_comm t θ]

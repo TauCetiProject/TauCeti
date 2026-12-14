@@ -35,7 +35,9 @@ namespace AbsolutelyContinuousOnInterval
 
 variable {a b : ℝ} {f g : ℝ → ℝ}
 
-private theorem integral_div_two_mul_sqrt_add (hf : AbsolutelyContinuousOnInterval f a b)
+/-- The fundamental theorem of calculus for `√(f + ε)` when `f` is nonnegative and absolutely
+continuous with a.e. derivative `g` and `ε` is positive. -/
+theorem integral_div_two_mul_sqrt_add (hf : AbsolutelyContinuousOnInterval f a b)
     (h₀ : ∀ x ∈ uIcc a b, 0 ≤ f x) (hg : ∀ᵐ x, x ∈ uIoc a b → HasDerivAt f (g x) x)
     {ε : ℝ} (hε : 0 < ε) :
     ∫ x in a..b, g x / (2 * √(f x + ε)) = √(f b + ε) - √(f a + ε) := by
