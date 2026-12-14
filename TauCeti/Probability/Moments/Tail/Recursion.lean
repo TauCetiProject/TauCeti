@@ -18,12 +18,12 @@ import TauCeti.MeasureTheory.Integral.LayerCake
 Let `X` be a real function on a finite measure space and write `N x = μ.real {ω | x ≤ |X ω|}`
 for its tail. Suppose that for some `C` and for every `q ∈ (0, 1)` the recursion
 `N (C * x) ≤ q * N x` holds for all large `x`. Then `N x = O(x ^ (-a))` at infinity for every
-real `a`, and `X` has finite moments of every finite order.
+real `a`. If `AEMeasurable X μ` holds, then `X` has finite moments of every finite order.
 
 For `C > 1`, fix `a` and choose `q` with `q * C ^ a ≤ 1`. Then `x ^ a * N x` does not increase
 under the dilation `x ↦ C * x` for large `x`, so it is bounded. For `C ≤ 1` the recursion
 forces `N x = 0` for large `x`. The layer-cake formula turns the tail bound into the
-integrability of `|X| ^ p`.
+integrability of `|X| ^ p` when `AEMeasurable X μ` holds.
 
 ## Main statements
 
@@ -31,7 +31,8 @@ integrability of `|X| ^ p`.
   recursion with `q < 1` makes the tail vanish for large `x`.
 * `TauCeti.isBigO_measureReal_le_abs_of_tail_le_mul`: the tail is `O(x ^ (-a))` at
   infinity for every real `a`.
-* `TauCeti.memLp_of_tail_le_mul`: `X` is in `Lp` for every `p ≠ ∞`.
+* `TauCeti.memLp_of_tail_le_mul`: if `AEMeasurable X μ` holds, then `X` is in `Lp` for every
+  `p ≠ ∞`.
 
 ## References
 
