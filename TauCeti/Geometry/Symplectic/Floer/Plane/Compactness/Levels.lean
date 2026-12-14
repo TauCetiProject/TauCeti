@@ -28,7 +28,7 @@ perturbation is `ε H(ε t) dt` far out on the end for both signs `ε`
 (`TauCeti.Floer.PSSPlane.perturbation_eq_positive`). Beyond the height `max T₀ 2`, where the
 structures are a family `J_∞(t)`, the readings `uₖ ∘ ℓ` are Floer half-cylinders of these end
 data, with energy at most that of `uₖ` (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-`isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_add`). The multi-level breaking
+`isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive`). The multi-level breaking
 of Floer half-cylinders along their end,
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi`,
 therefore applies to the readings, with constants that depend only on the end data. Along a
@@ -200,24 +200,10 @@ theorem exists_pos_forall_exists_strictMono_levels_comp_realChart_positive
   refine ⟨δ, hδ, L, hL, κ, hκ, fun u E hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
   rw [perturbation_eq_positive p H] at hfl hE
   -- The readings `uₖ ∘ ℓ` solve the Floer equation of the end data on the half-cylinder
-  -- `s ≥ max T₀ 2 + 1`, with energy at most `E` over the half-strip. The translated end at the
-  -- height `0` is the reading, which is substituted for it as a whole function, since the
-  -- structures at a point depend on the value of the map there.
-  have hend (k : ℕ) := isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_add hω
-    (p.periodic_endSign_mul hH) (hHs'.of_le (by norm_num)) hJ hJt (R := 0)
+  -- `s ≥ max T₀ 2 + 1`, with energy at most `E` over the half-strip.
+  have hend (k : ℕ) := isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive hω
+    (p.periodic_endSign_mul hH) (hHs'.of_le (by norm_num)) hJ hJt
     ((hu k).of_le (WithTop.coe_le_coe.2 le_top)) (hfl k) hE0 (hE k)
-  rw [sub_zero] at hend
-  have hshift (k : ℕ) : (fun z ↦ u k (realChart positive.cylindricalEndLift (z + (0, 0)))) =
-      fun z ↦ u k (realChart positive.cylindricalEndLift z) :=
-    funext fun z ↦ by rw [Prod.mk_zero_zero, add_zero]
-  replace hend (k : ℕ) := Eq.subst (motive := fun f : ℝ × ℝ → M ↦
-    (∀ z : ℝ × ℝ, max T₀ 2 + 1 ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (Jend z.2 (f z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0)
-        (fun w x ↦ p.endSign * H (p.endSign * w.2) x) f z).toLinearMap) ∧
-    IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
-      (fun w x ↦ p.endSign * H (p.endSign * w.2) x) f) (Ici (max T₀ 2 + 1) ×ˢ Ico 0 1) ∧
-    ∫ z in Ici (max T₀ 2 + 1) ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
-      (fun w x ↦ p.endSign * H (p.endSign * w.2) x) f z ≤ E) (hshift k) (hend k)
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hv, hstart⟩ :=
     hlev (a := max T₀ 2) (b := max T₀ 2 + 1)
       (u := fun k z ↦ u k (realChart positive.cylindricalEndLift z)) (lt_add_one _)
