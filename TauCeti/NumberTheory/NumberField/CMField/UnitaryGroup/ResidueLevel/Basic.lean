@@ -52,6 +52,8 @@ also contains every element of `K₀` that is trivial at all the `wᵢ`.
 
 ## Main results
 
+* `TauCeti.integralAdelicUnitaryGroup.residuePi_integralAdelicUnitaryGroupEquiv`: the reduction
+  of an integral unitary matrix in `K₀` is its reduction as a matrix over `Ô`.
 * `TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_residuePi_eq`,
   `TauCeti.integralAdelicUnitaryGroup.residuePi_surjective`: for any family of places pairwise
   distinct and pairwise non-conjugate, the reduction is surjective, already on the elements

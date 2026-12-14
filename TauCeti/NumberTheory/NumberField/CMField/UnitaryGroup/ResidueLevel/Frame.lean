@@ -22,8 +22,6 @@ the `wᵢ`.
 
 ## Main results
 
-* `TauCeti.integralAdelicUnitaryGroup.residuePi_integralAdelicUnitaryGroupEquiv`: the reduction
-  of an integral unitary matrix in `K₀` is its reduction as a matrix over `Ô`.
 * `TauCeti.exists_conjTranspose_mul_mul_eq_one_and_integralGLResiduePi_eq_one`: an orthonormal
   frame over `Ô` can be corrected to be trivial at the places `wᵢ`.
 * `Matrix.IsHermitian.exists_conjTranspose_mul_mul_eq_one_and_integralGLResiduePi_eq_one`: the
@@ -49,30 +47,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 
 namespace TauCeti
 
-/-- The case of `exists_conjTranspose_mul_mul_eq_one_and_integralGLResiduePi_eq_one` with pairwise
-distinct places. -/
-private theorem exists_conjTranspose_mul_mul_eq_one_and_integralGLResiduePi_eq_one_of_injective
-    {b : Matrix ι ι (integralAdeles (𝓞 E) E)} {l : GL ι (integralAdeles (𝓞 E) E)}
-    (hl : l.valᴴ * b * l.val = 1) {σ : Type*} {w : σ → HeightOneSpectrum (𝓞 E)}
-    (hw : Function.Injective w) (hconj : ∀ i j, (w i).conjPlace ≠ w j) :
-    ∃ k : GL ι (integralAdeles (𝓞 E) E), k.valᴴ * b * k.val = 1 ∧
-      integralGLResiduePi E ι w k = 1 := by
-  -- An integral unitary matrix `a` whose reductions are the inverses of those of `l`.
-  obtain ⟨g, hg⟩ := integralAdelicUnitaryGroup.residuePi_surjective hw hconj
-    (integralGLResiduePi E ι w l)⁻¹
-  obtain ⟨⟨a, ha⟩, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective g
-  have hred : integralGLResiduePi E ι w a = (integralGLResiduePi E ι w l)⁻¹ := by
-    rw [← hg, integralAdelicUnitaryGroup.residuePi_integralAdelicUnitaryGroupEquiv]
-  refine ⟨l * a, ?_, by rw [map_mul, hred, mul_inv_cancel]⟩
-  -- `a` is unitary, and `l` is an orthonormal frame of `b`.
-  have ha' : a.valᴴ * a.val = 1 := by
-    rw [← star_eq_conjTranspose, ← Units.coe_star, ← Units.val_mul, Unitary.star_mul_self_of_mem ha,
-      Units.val_one]
-  calc (l * a).valᴴ * b * (l * a).val = a.valᴴ * (l.valᴴ * b * l.val) * a.val := by
-        rw [Units.val_mul, conjTranspose_mul]
-        simp only [Matrix.mul_assoc]
-    _ = 1 := by rw [hl, Matrix.mul_one, ha']
-
 /-- **Correcting an orthonormal frame at given places.** Let `w` be a family of finite places of
 the CM field `E`, with no `wᵢ` conjugate to any `wⱼ` (so every `wᵢ` is split). If
 `lᴴ * b * l = 1` for some `l ∈ GL_n(Ô)`, then `kᴴ * b * k = 1` for some `k ∈ GL_n(Ô)` whose
@@ -83,15 +57,32 @@ theorem exists_conjTranspose_mul_mul_eq_one_and_integralGLResiduePi_eq_one
     (hconj : ∀ i j, (w i).conjPlace ≠ w j) :
     ∃ k : GL ι (integralAdeles (𝓞 E) E), k.valᴴ * b * k.val = 1 ∧
       integralGLResiduePi E ι w k = 1 := by
-  -- Correct the frame at the distinct places in the range of `w`.
-  obtain ⟨k, hk, hred⟩ :=
-    exists_conjTranspose_mul_mul_eq_one_and_integralGLResiduePi_eq_one_of_injective hl
-      (w := ((↑) : Set.range w → HeightOneSpectrum (𝓞 E))) Subtype.val_injective
-      (by rintro ⟨_, i, rfl⟩ ⟨_, j, rfl⟩; exact hconj i j)
-  refine ⟨k, hk, funext fun i ↦ ?_⟩
-  have hi := congrFun hred ⟨w i, i, rfl⟩
-  rw [integralGLResiduePi_apply, Pi.one_apply] at hi ⊢
-  exact hi
+  -- The distinct places in the range of `w`; none is conjugate to another.
+  let w' : Set.range w → HeightOneSpectrum (𝓞 E) := (↑)
+  have hconj' : ∀ i j, (w' i).conjPlace ≠ w' j := by
+    rintro ⟨_, i, rfl⟩ ⟨_, j, rfl⟩
+    exact hconj i j
+  -- An integral unitary matrix `a` whose reductions at the `w'` are the inverses of those of `l`.
+  obtain ⟨g, hg⟩ := integralAdelicUnitaryGroup.residuePi_surjective Subtype.val_injective hconj'
+    (integralGLResiduePi E ι w' l)⁻¹
+  obtain ⟨⟨a, hau⟩, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective g
+  have ha : integralGLResiduePi E ι w' a = (integralGLResiduePi E ι w' l)⁻¹ := by
+    rw [← hg, integralAdelicUnitaryGroup.residuePi_integralAdelicUnitaryGroupEquiv]
+  have hred : integralGLResiduePi E ι w' (l * a) = 1 := by
+    rw [map_mul, ha, mul_inv_cancel]
+  refine ⟨l * a, ?_, funext fun i ↦ ?_⟩
+  · -- `a` is unitary, and `l` is an orthonormal frame of `b`.
+    have ha' : a.valᴴ * a.val = 1 := by
+      rw [← star_eq_conjTranspose, ← Units.coe_star, ← Units.val_mul,
+        Unitary.star_mul_self_of_mem hau, Units.val_one]
+    calc (l * a).valᴴ * b * (l * a).val = a.valᴴ * (l.valᴴ * b * l.val) * a.val := by
+          rw [Units.val_mul, conjTranspose_mul]
+          simp only [Matrix.mul_assoc]
+      _ = 1 := by rw [hl, Matrix.mul_one, ha']
+  · -- The reduction at `wᵢ` is the reduction at the place `wᵢ` of the range.
+    have hi := congrFun hred ⟨w i, i, rfl⟩
+    rw [integralGLResiduePi_apply, Pi.one_apply] at hi ⊢
+    exact hi
 
 end TauCeti
 
