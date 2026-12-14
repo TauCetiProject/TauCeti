@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.KanComplex
-public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
-public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
-import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
 
 /-!
 # Mapping spaces into left and right fibrations
@@ -29,8 +26,7 @@ be a quasicategory.
 
 public section
 
-open CategoryTheory MonoidalCategory MonoidalClosed MorphismProperty Simplicial
-  HomotopicalAlgebra Opposite
+open CategoryTheory MonoidalClosed MorphismProperty Simplicial HomotopicalAlgebra
 
 universe u
 
@@ -67,29 +63,6 @@ instance fibration_pre_of_rightFibration (i : L ⟶ K) [Mono i] [RightFibration 
   have : RightFibration (pre (p := p) (f := f) i) :=
     ⟨rightFibrations.of_isPullback (isPullback_pre sq) (rightFibration_pullbackObjObjπ sq).mem⟩
   exact RightFibration.fibration_of_kanComplex _
-
-/-- If every pushout-product of `i` with a monomorphism has the left lifting property
-against `p`, then restriction `pre i` over any diagram `f : K ⟶ S` has the right lifting
-property against all monomorphisms. -/
-lemma rlp_pre_of_pushoutObjObjι {i : L ⟶ K}
-    (h : ∀ ⦃A B : SSet.{u}⦄ {j : A ⟶ B} [Mono j]
-      (t : (curriedTensor SSet).PushoutObjObj i j), HasLiftingProperty t.ι p) :
-    (monomorphisms SSet.{u}).rlp (pre (p := p) (f := f) i) := by
-  let sq := Functor.PullbackObjObj.ofHasPullback internalHom i p
-  refine (monomorphisms SSet.{u}).rlp.of_isPullback (isPullback_pre sq) ?_
-  intro A B j (_ : Mono j)
-  let t := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i j
-  exact (internalHomAdjunction₂.hasLiftingProperty_iff t sq).mp (h t)
-
-/-- If restriction along `i` is surjective on vertices over every diagram `f : K ⟶ S`,
-then `i` has the left lifting property against `p`. -/
-lemma hasLiftingProperty_of_surjective_pre {i : L ⟶ K}
-    (h : ∀ f : K ⟶ S, Function.Surjective ((pre (p := p) (f := f) i).app (op ⦋0⦌))) :
-    HasLiftingProperty i p where
-  sq_hasLift {a b} sq := by
-    obtain ⟨x, hx⟩ := h b (obj₀Equiv.symm ⟨a, sq.w⟩)
-    refine ⟨⟨{ l := (obj₀Equiv x).val, fac_left := ?_, fac_right := (obj₀Equiv x).property }⟩⟩
-    rw [← obj₀Equiv_pre_app_coe, hx, Equiv.apply_symm_apply]
 
 end ihomOver
 
