@@ -481,8 +481,8 @@ theorem mem_homogeneousCotangentSymbols_of_forall_exists
   have hΦp : Φ p ∈ e'.target ×ˢ {η | η ≠ 0} := by
     refine ⟨(τ.map_source hz).1, fun h ↦ hp.2 ?_⟩
     have hc := innerSL_adjoint_ringInverse_comp_mvfderiv he₁ he₁' hz p.2
-    rw [show ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ τ p.1)) p.2 = 0 from h,
-      map_zero, ContinuousLinearMap.zero_comp] at hc
+    dsimp only [Φ] at h
+    rw [h, map_zero, ContinuousLinearMap.zero_comp] at hc
     exact (innerSL_comp_mvfderiv_eq_zero_iff he₁ (e.map_target hp.1)).1 hc.symm
   have hev : chartCotangentSymbol s e =ᶠ[𝓝 p] chartCotangentSymbol s e' ∘ Φ := by
     filter_upwards [(τ.open_source.prod isOpen_univ).mem_nhds (mk_mem_prod hz (mem_univ p.2))]
