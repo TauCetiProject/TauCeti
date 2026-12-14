@@ -37,8 +37,7 @@ This is the first of the bounds that the order of the presented group is assembl
 `U = ⟨a, b, c, d, e⟩`, `D = ⟨U, s⟩` and `H = ⟨D, t⟩`, the source bounds the index of `U` in `D`
 by `17472`, that of `D` in `H` by `3` and that of `H` in the whole group by `143127000`. The
 index of `D` in `H` is bounded in the module
-`TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.Thompson.Tower.Seven`; the other
-two indices are not bounded yet.
+`TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.Thompson.Tower.Seven`.
 
 The layout of the tower, one module for each level and this module for the product, follows the
 tower for the Suzuki group in
