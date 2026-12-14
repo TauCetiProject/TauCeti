@@ -87,7 +87,9 @@ closure inside `Ω` containing all closed balls of small enough radius about its
 (`IsCompact.exists_isOpen_closedBall_subset`).
 Under a `K`-Lipschitz map, the `R / K`-thickening of a preimage lies in the preimage of the
 `R`-thickening (`LipschitzWith.thickening_preimage_subset_preimage_thickening`), and likewise for
-closed thickenings (`LipschitzWith.cthickening_preimage_subset_preimage_cthickening`).
+closed thickenings (`LipschitzWith.cthickening_preimage_subset_preimage_cthickening`). A map that
+is `K`-Lipschitz with `K ≤ 1` sends the `δ`-thickening of a set into the `δ`-thickening of its image
+(`LipschitzWith.image_thickening_subset`).
 -/
 
 public section
@@ -251,6 +253,19 @@ theorem _root_.LipschitzWith.cthickening_preimage_subset_preimage_cthickening
   refine hle.trans ((mul_le_mul' le_rfl hx).trans ?_)
   rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul K.coe_nonneg,
     mul_div_cancel₀ _ (by simpa using hK)]
+
+/-- A `K`-Lipschitz map with `K ≤ 1` sends the `δ`-thickening of a set into the `δ`-thickening of
+its image. -/
+theorem _root_.LipschitzWith.image_thickening_subset
+    {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y] {f : X → Y} {K : ℝ≥0}
+    (hf : LipschitzWith K f) (hK : K ≤ 1) (δ : ℝ) (A : Set X) :
+    f '' thickening δ A ⊆ thickening δ (f '' A) := by
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨a, ha, hxa⟩ := mem_thickening_iff.1 hx
+  refine mem_thickening_iff.2 ⟨f a, mem_image_of_mem f ha, ?_⟩
+  calc dist (f x) (f a) ≤ K * dist x a := hf.dist_le_mul x a
+    _ ≤ 1 * dist x a := by gcongr; exact_mod_cast hK
+    _ < δ := by rwa [one_mul]
 
 end TauCeti
 

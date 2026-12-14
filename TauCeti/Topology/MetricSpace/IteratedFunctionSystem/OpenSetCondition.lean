@@ -22,8 +22,8 @@ dimension (the theorem of Moran and Hutchinson).
 
 This file proves the facts about the condition that hold in every metric space.
 
-* Each map sends the `δ`-thickening of a set into the `δ`-thickening of its image
-  (`TauCeti.IFS.image_thickening_subset`), since the maps are `1`-Lipschitz.
+* Each map sends every thickening of an attractor into itself
+  (`TauCeti.IFS.IsAttractor.mapsTo_thickening`), since the maps are `1`-Lipschitz.
 * A nonempty set `U` that each map sends into itself has an attractor in its closure
   (`TauCeti.IFS.IsAttractor.subset_closure_of_mapsTo`): along every sequence of indices, the images
   of a point of `U` stay in `U` and converge to the point of the attractor that the sequence codes.
@@ -68,18 +68,6 @@ theorem openSetCondition_iff :
       Pairwise (Disjoint on fun i ↦ F i '' U) :=
   Iff.rfl
 
-variable (F) in
-/-- Each map sends the `δ`-thickening of a set `A` into the `δ`-thickening of the image of `A`,
-since it is `1`-Lipschitz. -/
-theorem image_thickening_subset (i : ι) (δ : ℝ) (A : Set X) :
-    F i '' thickening δ A ⊆ thickening δ (F i '' A) := by
-  rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨a, ha, hxa⟩ := mem_thickening_iff.1 hx
-  refine mem_thickening_iff.2 ⟨F i a, mem_image_of_mem _ ha, ?_⟩
-  calc dist (F i x) (F i a) ≤ F.ratio i * dist x a := (F.lipschitz i).dist_le_mul x a
-    _ ≤ 1 * dist x a := by gcongr; exact_mod_cast F.ratio_le_one i
-    _ < δ := by rwa [one_mul]
-
 /-- If every map is injective on `U` and sends it into itself, with pairwise disjoint images
 `F i '' U`, then the images of `U` under two words neither of which is a prefix of the other are
 disjoint. -/
@@ -112,6 +100,13 @@ theorem pairwiseDisjoint_stoppingWords_wordMap_image (hinj : ∀ i, InjOn (F i) 
 
 namespace IsAttractor
 
+/-- Each map sends every thickening of an attractor into itself, since it is `1`-Lipschitz. -/
+theorem mapsTo_thickening (hK : F.IsAttractor K) (i : ι) (δ : ℝ) :
+    MapsTo (F i) (thickening δ K) (thickening δ K) :=
+  mapsTo_iff_image_subset.2 <|
+    ((F.lipschitz i).image_thickening_subset (F.ratio_le_one i) δ K).trans
+      (thickening_subset_of_subset δ (hK.image_subset i))
+
 /-- **An attractor lies in the closure of every nonempty invariant set.** If every map of a system
 with finitely many maps sends a nonempty set `U` into itself, then every attractor lies in the
 closure of `U`. -/
@@ -136,11 +131,8 @@ theorem exists_isBounded_of_openSetCondition [Finite ι] (hK : F.IsAttractor K)
       Pairwise (Disjoint on fun i ↦ F i '' U) := by
   obtain ⟨U, hUo, hU₀, hU, hdisj⟩ := h
   -- The neighbourhood `thickening 1 K` of the attractor is sent into itself by every map.
-  have hT (i : ι) : MapsTo (F i) (thickening 1 K) (thickening 1 K) :=
-    mapsTo_iff_image_subset.2 <|
-      (F.image_thickening_subset i 1 K).trans (thickening_subset_of_subset 1 (hK.image_subset i))
   have hV (i : ι) : MapsTo (F i) (U ∩ thickening 1 K) (U ∩ thickening 1 K) :=
-    (hU i).inter_inter (hT i)
+    (hU i).inter_inter (hK.mapsTo_thickening i 1)
   -- `U` meets the neighbourhood, since `K` is nonempty and lies in the closure of `U`.
   have hV₀ : (U ∩ thickening 1 K).Nonempty := by
     obtain ⟨k, hk⟩ := hK.nonempty
@@ -164,9 +156,9 @@ theorem openSetCondition_of_pairwise_disjoint [Finite ι] (hK : F.IsAttractor K)
     (fun i ↦ hK.isCompact.image (F.continuous i)) hdisj
   obtain ⟨k, hk⟩ := hK.nonempty
   exact ⟨thickening δ K, isOpen_thickening, ⟨k, self_subset_thickening hδ₀ K hk⟩,
-    fun i ↦ mapsTo_iff_image_subset.2 <|
-      (F.image_thickening_subset i δ K).trans (thickening_subset_of_subset δ (hK.image_subset i)),
-    fun i j hij ↦ (hδ hij).mono (F.image_thickening_subset i δ K) (F.image_thickening_subset j δ K)⟩
+    fun i ↦ hK.mapsTo_thickening i δ, fun i j hij ↦ (hδ hij).mono
+      ((F.lipschitz i).image_thickening_subset (F.ratio_le_one i) δ K)
+      ((F.lipschitz j).image_thickening_subset (F.ratio_le_one j) δ K)⟩
 
 end IsAttractor
 

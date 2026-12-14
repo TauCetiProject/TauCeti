@@ -89,16 +89,16 @@ variable [MeasurableSpace ι] {s : ℝ} {P : Measure ι}
   [IsProbabilityMeasure P]
 
 /-- Under the product of a probability measure on `ι` giving each `i` mass `F.ratio i ^ s`, the
-sequences beginning with a word `w` have mass at most `F.wordRatio w ^ s`. -/
-private theorem infinitePi_wordCylinder_le (hP : ∀ i, P {i} = (F.ratio i ^ s : ℝ≥0))
+sequences beginning with a word `w` have mass `F.wordRatio w ^ s`. -/
+private theorem infinitePi_wordCylinder_eq_wordRatio_rpow (hP : ∀ i, P {i} = (F.ratio i ^ s : ℝ≥0))
     (w : List ι) :
-    Measure.infinitePi (fun _ : ℕ ↦ P) (PiNat.wordCylinder w) ≤ (F.wordRatio w ^ s : ℝ≥0) := by
+    Measure.infinitePi (fun _ : ℕ ↦ P) (PiNat.wordCylinder w) = (F.wordRatio w ^ s : ℝ≥0) := by
   rw [infinitePi_wordCylinder]
-  refine le_of_eq ?_
   induction w with
   | nil => simp
   | cons i w ih =>
-    rw [List.map_cons, List.prod_cons, ih, hP, wordRatio_cons, NNReal.mul_rpow, ENNReal.coe_mul]
+    rw [List.map_cons, List.prod_cons, ih]
+    simp [hP, wordRatio_cons, NNReal.mul_rpow]
 
 /-- Let `π` be a coding map and `P` the probability measure on `ι` giving each `i` mass
 `F.ratio i ^ s`. If at most `C` stopping words at each scale `ρ` send a point of the attractor
@@ -139,7 +139,7 @@ private theorem IsCodingMap.map_infinitePi_closedBall_le [Finite ι] [Topologica
     _ ≤ ∑ w ∈ hSfin.toFinset, Measure.infinitePi (fun _ : ℕ ↦ P) (PiNat.wordCylinder w) :=
         (measure_mono hcover).trans (measure_biUnion_finset_le _ _)
     _ ≤ ∑ _w ∈ hSfin.toFinset, ((ρ ^ s : ℝ≥0) : ℝ≥0∞) := Finset.sum_le_sum fun w hw ↦
-        (infinitePi_wordCylinder_le hP w).trans (ENNReal.coe_le_coe.2
+        (infinitePi_wordCylinder_eq_wordRatio_rpow hP w).le.trans (ENNReal.coe_le_coe.2
           (NNReal.rpow_le_rpow (mem_stoppingWords.1 (hSfin.mem_toFinset.1 hw).1).1 hs₀))
     _ = hSfin.toFinset.card * ENNReal.ofReal r ^ s := by
         rw [Finset.sum_const, nsmul_eq_mul, ENNReal.coe_rpow_of_nonneg _ hs₀, hρe]
@@ -201,9 +201,8 @@ private theorem exists_card_le_of_openSetCondition [Nonempty ι] [Finite ι] (hF
           obtain ⟨hwρ, k, hk, hkx⟩ := hT w hw
           exact hF.wordMap_image_subset_closedBall hUb (mem_stoppingWords.1 hwρ).1 (hKU hk) hkx
       _ = (ρ : ℝ≥0∞) ^ n * (ENNReal.ofReal ((1 + diam U) ^ n) * μH[n] (ball (0 : E) 1)) := by
-          rw [Measure.addHaar_closedBall _ _ (by positivity), mul_pow,
-            ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow ρ.coe_nonneg,
-            ENNReal.ofReal_coe_nnreal, mul_assoc]
+          rw [Measure.addHaar_closedBall _ _ (by positivity)]
+          simp [n, mul_pow, ENNReal.ofReal_mul, ENNReal.ofReal_pow, mul_assoc]
   exact (ENNReal.mul_le_mul_iff_right (by simp [hρ.ne']) (by simp)).1 key
 
 /-- The ball estimate behind the theorem of Moran and Hutchinson: under its hypotheses there is a
