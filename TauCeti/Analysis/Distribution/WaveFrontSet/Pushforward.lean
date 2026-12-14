@@ -384,9 +384,6 @@ theorem IsMicrolocallySmoothAt.exists_nhds_cone_forall_decay_fourierChar {T : �
       ∀ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ V → ∀ N : ℕ, ∃ C, ∀ η' ∈ Γ', ∀ ψ : 𝓓(Ω, ℂ),
         (∀ y, ψ y = φ y * 𝐞 (-⟪Φ y, η'⟫)) → (1 + ‖η'‖) ^ N * ‖T.complexPairing ψ‖ ≤ C := by
   set ξ := ((fderiv ℝ Φ x)†) η
-  have hx : x ∈ Ω := by
-    obtain ⟨φ, hφ, -⟩ := isMicrolocallySmoothAt_iff.1 h
-    exact φ.tsupport_subset (subset_tsupport _ hφ)
   obtain ⟨U, hU, Γ, hΓ, hξΓ, hcone, hdec⟩ := h.exists_nhds_cone
   obtain ⟨Γ₁, hΓ₁, hξΓ₁, hcone₁, c₁, hc₁, hball⟩ := hΓ.exists_cone_closedBall_subset hcone hξΓ
   have hη : 0 < ‖η‖ := norm_pos_iff.2 fun h0 ↦ hξ (by simp [ξ, h0])
@@ -405,7 +402,8 @@ theorem IsMicrolocallySmoothAt.exists_nhds_cone_forall_decay_fourierChar {T : �
     (hΓ₁.preimage continuous_fst).inter
       (isOpen_lt (continuous_const.mul continuous_snd.norm) continuous_fst.norm)
   have hmem : (x, η) ∈ (Ω ×ˢ univ : Set (E × E')) ∩ (fun p ↦ (G p, p.2)) ⁻¹' S := by
-    refine ⟨⟨hx, mem_univ _⟩, hξΓ₁, ?_⟩
+    obtain ⟨φ, hφ, -⟩ := isMicrolocallySmoothAt_iff.1 h
+    refine ⟨⟨φ.tsupport_subset (subset_tsupport _ hφ), mem_univ _⟩, hξΓ₁, ?_⟩
     simp only [c₂]
     rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
     nlinarith
