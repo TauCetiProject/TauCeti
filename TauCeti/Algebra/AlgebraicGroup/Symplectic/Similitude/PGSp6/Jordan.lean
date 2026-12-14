@@ -132,13 +132,12 @@ theorem pfaffian_jordanDiagonal (a b c : R) : (jordanDiagonal a b c).pfaffian = 
 `TauCeti.JAntidiag 3`, pairing `e₁, e₂, e₃` with `e₆, e₅, e₄`. -/
 theorem jordanDiagonal_one_one_one : jordanDiagonal (1 : R) 1 1 = JAntidiag 3 R := by
   -- compare entries over the index type `Fin (3 + 3)` of `JAntidiag 3`, split into its halves
-  have h : JAntidiag 3 R = jordanDiagonal 1 1 1 := by
-    ext i j
-    induction i using Fin.addCases <;> induction j using Fin.addCases <;>
-      simp only [Fin.natAdd_eq_addNat, JAntidiag_castAdd_castAdd, JAntidiag_castAdd_addNat,
-        JAntidiag_addNat_castAdd, JAntidiag_addNat_addNat] <;>
-      rename_i a b <;> fin_cases a <;> fin_cases b <;> simp [jordanDiagonal, Fin.rev]
-  exact h.symm
+  ext i j
+  refine Fin.addCases (m := 3) (n := 3) (fun a ↦ ?_) (fun a ↦ ?_) i <;>
+    refine Fin.addCases (m := 3) (n := 3) (fun b ↦ ?_) (fun b ↦ ?_) j <;>
+    simp only [Fin.natAdd_eq_addNat, JAntidiag_castAdd_castAdd, JAntidiag_castAdd_addNat,
+      JAntidiag_addNat_castAdd, JAntidiag_addNat_addNat] <;>
+    fin_cases a <;> fin_cases b <;> simp [jordanDiagonal, Fin.rev]
 
 /-- The Pfaffian is normalized at the unit: `Pf(e) = 1`. -/
 @[simp]
@@ -167,6 +166,12 @@ theorem jordanRep_apply (p : GL (Fin 6) R × Rˣ) (x : Matrix (Fin 6) (Fin 6) R)
     jordanRep p x =
       ((p.2⁻¹ : Rˣ) : R) • ((p.1 : Matrix (Fin 6) (Fin 6) R) * x * (p.1 : Matrix _ _ R)ᵀ) :=
   (rfl)
+
+/-- The twisted action of `(h, r)` sends `x` to `y` exactly when `h x hᵀ = r y`. -/
+theorem jordanRep_apply_eq_iff {p : GL (Fin 6) R × Rˣ} {x y : Matrix (Fin 6) (Fin 6) R} :
+    jordanRep p x = y ↔
+      (p.1 : Matrix (Fin 6) (Fin 6) R) * x * (p.1 : Matrix _ _ R)ᵀ = (p.2 : R) • y := by
+  rw [jordanRep_apply, ← Units.smul_def, inv_smul_eq_iff, Units.smul_def]
 
 /-- **The Jordan model** `∧²F⁶ ⊗ ν⁻¹`: the alternating matrices (`xᵀ = -x` with zero diagonal),
 as a subrepresentation of the twisted action `TauCeti.PGSp6.jordanRep`. -/
@@ -231,7 +236,7 @@ every alternating matrix. -/
 theorem mem_jordanStructureGroup_iff_forall_pfaffian {p : GL (Fin 6) R × Rˣ} :
     p ∈ jordanStructureGroup ↔ ∀ x ∈ jordanSubrep, (jordanRep p x).pfaffian = x.pfaffian := by
   have hr : ((p.2⁻¹ : Rˣ) : R) ^ 3 * (p.2 : R) ^ 3 = 1 := by
-    rw [← mul_pow, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_pow]
+    rw [← mul_pow, Units.inv_mul, one_pow]
   rw [mem_jordanStructureGroup_iff]
   refine ⟨fun h x hx ↦ by rw [pfaffian_jordanRep p hx, h, hr, one_mul], fun h ↦ ?_⟩
   have h₁ := h _ JAntidiag_three_mem_jordanSubrep
@@ -253,8 +258,7 @@ the twisted action of `(h, r)` fixes `e` exactly when `h e hᵀ = r e`. -/
 theorem jordanRep_JAntidiag_three_eq_iff {p : GL (Fin 6) R × Rˣ} :
     jordanRep p (JAntidiag 3 R) = JAntidiag 3 R ↔
       p ∈ ConstantFormSimilitude.pointsSubgroup R 6 (JAntidiag 3 R) R := by
-  rw [mem_pointsSubgroup_JAntidiag_three_iff, jordanRep_apply, ← Units.smul_def, inv_smul_eq_iff,
-    Units.smul_def]
+  rw [mem_pointsSubgroup_JAntidiag_three_iff, jordanRep_apply_eq_iff]
 
 /-- A similitude `(h, r)` of `e` has determinant `det h = r³`. -/
 theorem det_eq_pow_three_of_mem_pointsSubgroup {p : GL (Fin 6) R × Rˣ}
@@ -277,7 +281,7 @@ theorem pointsSubgroup_le_jordanStructureGroup :
 @[simp]
 theorem jordanRep_scalar (z : Rˣ) : jordanRep (GeneralLinearGroup.scalar (Fin 6) z, z ^ 2) = 1 := by
   have hz : ((z⁻¹ : Rˣ) : R) ^ 2 * ((z : R) * z) = 1 := by
-    rw [← sq, ← mul_pow, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_pow]
+    rw [← sq, ← mul_pow, Units.inv_mul, one_pow]
   ext x : 1
   simp [← smul_one_eq_diagonal, smul_smul, hz]
 
@@ -301,7 +305,7 @@ theorem forall_jordanRep_eq_self_iff {p : GL (Fin 6) R × Rˣ} :
     have hx := hp (Matrix.single i j 1 - Matrix.single j i 1)
       ⟨transpose_single_sub_single i j 1,
         fun a ↦ by by_cases ha : i = a <;> by_cases hb : j = a <;> simp [ha, hb]⟩
-    rw [jordanRep_apply, ← Units.smul_def, inv_smul_eq_iff, Units.smul_def] at hx
+    rw [jordanRep_apply_eq_iff] at hx
     rw [← mul_single_sub_single_mul_transpose_apply, hx, Matrix.smul_apply, smul_eq_mul]
   have hr : IsUnit r := p.2.isUnit
   have hne : ∀ i k : Fin 6, ∃ j, j ≠ i ∧ j ≠ k := by decide
