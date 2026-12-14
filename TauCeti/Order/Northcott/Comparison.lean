@@ -39,13 +39,24 @@ variable {α β : Type*}
 
 namespace Northcott
 
+/-- A monotone change of scale and finitely many exceptional points are allowed
+when transferring the Northcott property. -/
+theorem of_le_comp_outside_finite {γ : Type*} [Preorder β] [Preorder γ]
+    {h : α → β} {g : α → γ} [Northcott h] {φ : γ → β} (hφ : Monotone φ)
+    {S : Set α} (hS : S.Finite) (hcmp : ∀ a ∉ S, h a ≤ φ (g a)) : Northcott g where
+  finite_le b := by
+    refine (hS.union (finite_le (h := h) (φ b))).subset fun a ha ↦ ?_
+    by_cases hs : a ∈ S
+    · exact .inl hs
+    · exact .inr ((hcmp a hs).trans (hφ ha))
+
 /-- **Northcott transfers along a lower comparison.** If `h a ≤ g a + C` for every `a` and `h` is
 Northcott, then `g` is Northcott: the sublevel set `{g ≤ b}` lies inside `{h ≤ b + C}`.
 The comparison cannot be reversed: `0 ≤ n` on `ℕ`, yet the zero function is not Northcott. -/
 theorem of_le_add [Preorder β] [Add β] [AddRightMono β] {h g : α → β} [Northcott h] (C : β)
-    (hle : ∀ a, h a ≤ g a + C) : Northcott g where
-  finite_le b := (finite_le (h := h) (b + C)).subset fun a (ha : g a ≤ b) ↦
-    (hle a).trans (add_le_add_left ha C)
+    (hle : ∀ a, h a ≤ g a + C) : Northcott g := by
+  exact of_le_comp_outside_finite (h := h) (φ := fun b ↦ b + C)
+    (fun _ _ hab ↦ add_le_add_left hab C) Set.finite_empty (fun a _ ↦ hle a)
 
 /-- The pointwise minimum of two Northcott functions into a linear order is Northcott: its
 sublevel set at `b` is the union of the sublevel sets of `h` and `g` at `b`. -/
