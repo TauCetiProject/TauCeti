@@ -37,8 +37,9 @@ weak `(1, 1)` estimate for the terminal transform that Hytönen, van Neerven, Ve
 deduce from Gundy's decomposition. No bound on the coefficients is assumed, and no separability of
 `E`: the coefficients enter through the transform alone.
 
-A weak-type `(p, p)` bound on the finite tests on `[a, b]` extends with the same constant to every
-martingale on a cover that is almost everywhere constant up to time `a`
+For arbitrary exponents `p` and `r`, an `L^{p,r}` bound `‖T g‖_{p,r} ≤ K ‖g b‖_p` on the finite
+tests `g` on `[a, b]` extends with the same constant to every martingale on a cover that is almost
+everywhere constant up to time `a`
 (`TauCeti.MartingaleOnCover.eLorentzNorm_transform_le_of_ae_eq`).
 
 ## Implementation notes
@@ -191,11 +192,10 @@ private theorem eLorentzNorm_shift_transform_le {z : Ω → E →L[ℝ] Y} {v v'
     _ ≤ K * eLpNorm (G b) (ENNReal.ofReal q) μ := hK hab hG hGa hGb' (hGb ▸ hgn)
     _ = K * eLpNorm (g n) (ENNReal.ofReal q) μ := by rw [hGb]
 
-/-- A weak-type `(p, p)` bound for the transform on the finite tests on the window `[a, b]` extends
-to every martingale on a cover `f` that is almost everywhere constant up to time `a`, with
-`f b ∈ Lᵖ`: the finite test of `TauCeti.MartingaleOnCover.exists_ae_eq_window` agrees with `f`
-almost everywhere on `[a, b]`, so it has almost everywhere the same transform and terminal
-value. -/
+/-- For arbitrary exponents `p` and `r`, an `L^{p,r}` bound `‖T g‖_{p,r} ≤ K ‖g b‖_p` for the
+transform on the finite tests `g` on the window `[a, b]` extends with the same constant `K` to
+every martingale on a cover `f` that is almost everywhere constant up to time `a`, with
+`f b ∈ Lᵖ`. -/
 theorem eLorentzNorm_transform_le_of_ae_eq {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ)
     {a b : ℤ} (hab : a ≤ b) (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) {p r : ℝ≥0∞} (hfb : MemLp (f b) p μ)
     {z : Ω → E →L[ℝ] Y} {v : ℤ → Ω → E →L[ℝ] Y} {K : ℝ≥0}
@@ -205,6 +205,8 @@ theorem eLorentzNorm_transform_le_of_ae_eq {f : ℤ → Ω → E} (hf : Martinga
         K * eLpNorm (g b) p μ) :
     eLorentzNorm (fun ω ↦ z ω (f a ω) + ∑ j ∈ Ioc a b, v j ω (f j ω - f (j - 1) ω)) p r μ ≤
       K * eLpNorm (f b) p μ := by
+  -- The finite test `G` agrees with `f` a.e. on `[a, b]`, so it has a.e. the same transform and
+  -- terminal value.
   obtain ⟨G, hG, hGa, hGb, hfG⟩ := exists_ae_eq_window hf hab hfa
   calc eLorentzNorm (fun ω ↦ z ω (f a ω) + ∑ j ∈ Ioc a b, v j ω (f j ω - f (j - 1) ω)) p r μ
       = eLorentzNorm (fun ω ↦ z ω (G a ω) + ∑ j ∈ Ioc a b, v j ω (G j ω - G (j - 1) ω)) p r μ := by
