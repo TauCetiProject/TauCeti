@@ -193,7 +193,7 @@ theorem mem_jordanSubrep_iff {x : Matrix (Fin 6) (Fin 6) R} :
   Iff.rfl
 
 theorem jordanDiagonal_mem_jordanSubrep (a b c : R) : jordanDiagonal a b c ∈ jordanSubrep :=
-  ⟨transpose_jordanDiagonal a b c, jordanDiagonal_apply_self a b c⟩
+  mem_jordanSubrep_iff.mpr ⟨transpose_jordanDiagonal a b c, jordanDiagonal_apply_self a b c⟩
 
 /-- The unit `e` lies in the Jordan model. -/
 theorem JAntidiag_three_mem_jordanSubrep : JAntidiag 3 R ∈ jordanSubrep := by
@@ -206,7 +206,8 @@ theorem pfaffian_jordanRep (p : GL (Fin 6) R × Rˣ) {x : Matrix (Fin 6) (Fin 6)
     (hx : x ∈ jordanSubrep) :
     (jordanRep p x).pfaffian =
       ((p.2⁻¹ : Rˣ) : R) ^ 3 * (p.1 : Matrix (Fin 6) (Fin 6) R).det * x.pfaffian := by
-  rw [jordanRep_apply, pfaffian_smul, pfaffian_mul_mul_transpose _ _ hx.1 hx.2, Fintype.card_fin,
+  obtain ⟨hxt, hxd⟩ := mem_jordanSubrep_iff.mp hx
+  rw [jordanRep_apply, pfaffian_smul, pfaffian_mul_mul_transpose _ _ hxt hxd, Fintype.card_fin,
     mul_assoc]
 
 /-! ### The structure group -/
@@ -264,8 +265,9 @@ theorem jordanRep_JAntidiag_three_eq_iff {p : GL (Fin 6) R × Rˣ} :
 theorem det_eq_pow_three_of_mem_pointsSubgroup {p : GL (Fin 6) R × Rˣ}
     (hp : p ∈ ConstantFormSimilitude.pointsSubgroup R 6 (JAntidiag 3 R) R) :
     (p.1 : Matrix (Fin 6) (Fin 6) R).det = (p.2 : R) ^ 3 :=
-  det_eq_pow_of_mul_mul_transpose_eq_smul JAntidiag_three_mem_jordanSubrep.1
-    JAntidiag_three_mem_jordanSubrep.2 (by rw [pfaffian_JAntidiag_three]; exact one_mem _)
+  have he := mem_jordanSubrep_iff.mp (JAntidiag_three_mem_jordanSubrep (R := R))
+  det_eq_pow_of_mul_mul_transpose_eq_smul he.1 he.2
+    (by rw [pfaffian_JAntidiag_three]; exact one_mem _)
     (mem_pointsSubgroup_JAntidiag_three_iff.mp hp)
 
 /-- **The stabilizer of the unit preserves the Pfaffian**: the similitude group of `e` lies in
@@ -303,8 +305,8 @@ theorem forall_jordanRep_eq_self_iff {p : GL (Fin 6) R × Rˣ} :
   have hm (i j k l : Fin 6) : h k i * h l j - h k j * h l i =
       r * (Matrix.single i j (1 : R) - Matrix.single j i 1 : Matrix (Fin 6) (Fin 6) R) k l := by
     have hx := hp (Matrix.single i j 1 - Matrix.single j i 1)
-      ⟨transpose_single_sub_single i j 1,
-        fun a ↦ by by_cases ha : i = a <;> by_cases hb : j = a <;> simp [ha, hb]⟩
+      (mem_jordanSubrep_iff.mpr ⟨transpose_single_sub_single i j 1,
+        fun a ↦ by by_cases ha : i = a <;> by_cases hb : j = a <;> simp [ha, hb]⟩)
     rw [jordanRep_apply_eq_iff] at hx
     rw [← mul_single_sub_single_mul_transpose_apply, hx, Matrix.smul_apply, smul_eq_mul]
   have hr : IsUnit r := p.2.isUnit
@@ -312,10 +314,12 @@ theorem forall_jordanRep_eq_self_iff {p : GL (Fin 6) R × Rˣ} :
   -- `h` is diagonal
   have hoff (k i : Fin 6) (hki : k ≠ i) : h k i = 0 := by
     obtain ⟨j, hji, hjk⟩ := hne i k
-    have h₁ := hm i j k j
-    have h₂ := hm i j i j
-    have h₃ := hm i j k i
-    simp [hji, hjk, hji.symm, hki.symm] at h₁ h₂ h₃
+    have h₁ : h k i * h j j - h k j * h j i = 0 := by
+      simpa [hjk, hki.symm] using hm i j k j
+    have h₂ : h i i * h j j - h i j * h j i = r := by
+      simpa [hji.symm] using hm i j i j
+    have h₃ : h k i * h i j - h k j * h i i = 0 := by
+      simpa [hjk, hki.symm] using hm i j k i
     refine hr.mul_left_eq_zero.mp ?_
     linear_combination h i i * h₁ - h k i * h₂ - h j i * h₃
   -- its diagonal entries are all equal, with product `r`
