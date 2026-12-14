@@ -380,14 +380,10 @@ theorem eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoin
     (hpos : 0 < ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
         (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M)
-    (hη : η ∈ hD.kerFormalAdjoint cov) : η = 0 := by
-  -- A nonzero kernel element has finitely many zeros, at most `-(c₁(L)[M] + χ(M)) < 0` of them.
-  by_contra hne
-  obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
-  have hZ := hD.finite_setOf_eq_zero_of_mem_kerFormalAdjoint cov hJ hDs hV hη ⟨x, hx⟩
-  have := ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint hD cov hDs hJ hV
-    hη hZ
-  omega
+    (hη : η ∈ hD.kerFormalAdjoint cov) : η = 0 :=
+  -- This is the case `S = ∅`: then `-(c₁(L)[M] + χ(M)) < 0 = ∅.ncard`.
+  eq_zero_of_mem_kerFormalAdjoint_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard hD cov hDs hJ
+    hV hη (S := ∅) (fun _ h ↦ h.elim) (by rw [Set.ncard_empty]; omega)
 
 end IsRealCauchyRiemannOperator
 
