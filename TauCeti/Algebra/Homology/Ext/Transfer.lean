@@ -19,10 +19,12 @@ import TauCeti.Algebra.Module.Torsion.Field
 In an abelian category `C` with `HasExt.{w} C`, pulling back Mathlib's `End Y`-action along a ring
 homomorphism `ρ : k →+* End Y` from a characteristic-zero division semiring `k` (via
 `HasUniqueDiv.of_ringHom`) shows that `Extⁿ(X, Y)` and `TotalExt X Y` have unique division.
-Combined with additivity of `Ext.mk₀`, we obtain transfer injectivity for `Ext` and `TotalExt`:
-if `ν ≫ α = n • l`, precomposition by `l` is injective, and `n • ·` is injective on `Extᵐ(N, F)`
-(for instance under unique division from an endomorphism action on `F`), then precomposition by
-`α` is injective.
+Combined with additivity of `Ext.mk₀`, we obtain transfer injectivity on `Ext` and `TotalExt`:
+for `Ext`, if `ν ≫ α = n • l`, precomposition by `l` is injective, and `n • ·` is injective on
+`Extᵐ(N, F)` (for instance when `n ≠ 0` under unique division from an endomorphism action on
+`F`), then precomposition by `α` is injective; for `TotalExt`, if `ν ≫ α = n • l` with `n ≠ 0`,
+precomposition by `l` is injective, and `TotalExt Q F` has unique division, then precomposition
+by `α` is injective.
 
 ## Main results
 
