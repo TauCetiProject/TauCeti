@@ -85,7 +85,7 @@ theorem IsMorseSmale.exists_entranceFace_graph (h : hX.IsMorseSmale)
       (w ∈ hX.flow.stableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0)) :
     ∃ δ > 0, ∃ (K : NNReal) (g : ({i // ¬φ.weight i = 1} → ℝ) → ({i // φ.weight i = 1} → ℝ)),
       LipschitzOnWith K g (Metric.closedBall 0 δ) ∧
-      g 0 = (φ.splitCoord (φ.coord (φ.toChart y₁))).fst ∧
+      φ.splitCoord (φ.coord (φ.toChart y₁)) = WithLp.toLp 2 (g 0, 0) ∧
       (∀ v ∈ Metric.closedBall 0 δ, ‖g v‖ = ε ∧
         φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (g v, v)))) ∈
           hX.flow.unstableSet p) ∧
@@ -112,7 +112,7 @@ theorem IsMorseSmale.exists_entranceFace_graph (h : hX.IsMorseSmale)
     filter_upwards [h₁, hι₁s] with z hz hz' using ⟨hz, hz'.1⟩
   obtain ⟨δ, hδ, K, g, hg, hg₀, hgpts, hgexh⟩ :=
     exists_splitQuadraticFlow_splitEntryTime_eq_graph hψ hψ' hψ₀ hy₁f hε hU₁
-  refine ⟨δ, hδ, K, g, hg, hg₀, fun v hv ↦ ?_, ?_⟩
+  refine ⟨δ, hδ, K, g, hg, by rw [hg₀, ← hψ₀, hι₁0], fun v hv ↦ ?_, ?_⟩
   · -- A point of the graph is the entry point of the orbit of a point of `W^u(p)`.
     obtain ⟨hgv, z, ⟨⟨hzs, -, hzf, hzn, -⟩, hzu⟩, hz⟩ := hgpts v hv
     refine ⟨hgv, ?_⟩
@@ -240,8 +240,7 @@ theorem exists_tendsto_toChart_symm_graph {p q y₁ : M} (φ : MorseChart E f q)
       φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (g v, v)))) ∈
         hX.flow.unstableSet p)
     (hy₁φ : y₁ ∈ φ.toChart.source)
-    (hy₁ : φ.splitCoord (φ.coord (φ.toChart y₁)) = WithLp.toLp 2 (g 0, 0))
-    (hy₁u : y₁ ∈ hX.flow.unstableSet p) :
+    (hy₁ : φ.splitCoord (φ.coord (φ.toChart y₁)) = WithLp.toLp 2 (g 0, 0)) :
     ∃ e : ℝ × ({i // ¬φ.weight i = 1} → ℝ) → M, (∀ s, e s ∈ hX.flow.unstableSet p) ∧
       Tendsto e (𝓝[{s | 0 < s.1}] 0) (𝓝 q) ∧
       Tendsto (fun s ↦ hX.flow (Real.log s.1) (e s)) (𝓝[{s | 0 < s.1}] 0) (𝓝 y₁) ∧
@@ -278,6 +277,12 @@ theorem exists_tendsto_toChart_symm_graph {p q y₁ : M} (φ : MorseChart E f q)
     have hgv := (hgpts _ (mem_closedBall_zero_iff.2 hv)).1
     simp only [WithLp.fst, norm_smul, Real.norm_of_nonneg hσ.le, hgv]
     exact mul_le_of_le_one_left hε.le hσ₁
+  -- The point `y₁` is the point of the graph over `0`, so it lies on `W^u(p)`.
+  have hy₁Ψ :
+      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (g 0, 0)))) = y₁ := by
+    rw [← hy₁]; exact φ.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart hy₁φ
+  have hy₁u : y₁ ∈ hX.flow.unstableSet p :=
+    hy₁Ψ ▸ (hgpts 0 (Metric.mem_closedBall_self hδ.le)).2
   classical
   refine ⟨fun s ↦ if C s then Ψ (WithLp.toLp 2 (s.1 • g (s.1 • s.2), s.2)) else y₁,
     fun s ↦ ?_, ?_, ?_, hC.mono fun s hs ↦ ?_⟩
@@ -329,9 +334,6 @@ theorem exists_tendsto_toChart_symm_graph {p q y₁ : M} (φ : MorseChart E f q)
       (hgc.prodMk_nhds (tendsto_nhdsWithin_iff.1 hv).1)
     have hΨc := φ.continuousAt_toChart_symm_coord_symm_splitCoord_symm
       (z := WithLp.toLp 2 (g 0, 0)) (by rw [← hy₁]; simpa using φ.toChart.map_source hy₁φ)
-    have hy₁Ψ :
-        φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (g 0, 0)))) = y₁ := by
-      rw [← hy₁]; exact φ.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart hy₁φ
     have hlim := hΨc.tendsto.comp hY
     rw [hy₁Ψ] at hlim
     refine hlim.congr' (hC.mono fun s hs ↦ ?_)

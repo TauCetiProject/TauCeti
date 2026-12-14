@@ -167,8 +167,8 @@ theorem flow_toChart_symm_splitCoord_symm_of_abs_le (hX : IsAdaptedPseudoGradien
 
 /-- **Flowing out of the entrance face towards the centre.** Let `X` be linear in the Morse chart
 `φ` at `x`, whose coordinate cube of radius `ε` lies in the chart. From the point `(x₀, σ v)` of
-the entrance face `‖x₀‖ = ε`, with `0 < σ ≤ 1` and `‖v‖ ≤ ε`, the flow for the time `-log σ` stays
-in the box and reaches the point `(σ x₀, v)`. -/
+the entrance face `‖x₀‖ = ε`, with `0 < σ ≤ 1` and `‖v‖ ≤ ε`, the flow for the time `-log σ`
+carries it to the point `(σ x₀, v)`. -/
 theorem flow_neg_log_toChart_symm_splitCoord_symm (hX : IsAdaptedPseudoGradient f X)
     (φ : MorseChart E f x)
     (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =

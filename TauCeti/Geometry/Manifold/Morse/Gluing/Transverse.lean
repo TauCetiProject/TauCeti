@@ -1129,9 +1129,8 @@ private theorem IsMorseSmale.exists_centerGluingArc {hX : IsAdaptedPseudoGradien
     (by rw [mul_comm]; exact hKk.le) (by rw [mul_comm]; exact hK)
   have hbr : ((WithLp.toLp 2 (g 0, 0), 0) : WithLp 2 (({i // φ.weight i = 1} → ℝ) ×
       ({i // ¬φ.weight i = 1} → ℝ)) × _) = (Φ y₁, Φ q) := by
-    rw [hg₀, hΦq]
-    exact congrArg (·, 0) (WithLp.ofLp_injective 2 (Prod.ext (by simp [hΦdef])
-      (by simpa using hy₁s.symm)))
+    rw [hΦq]
+    exact congrArg (·, 0) hg₀.symm
   rw [hbr] at he₀ hcl
   -- The pairs, read on `M`.
   have hpair (z) (hz : z ∈ splitCenterBallGluingPairs ε r₀ g k) :=

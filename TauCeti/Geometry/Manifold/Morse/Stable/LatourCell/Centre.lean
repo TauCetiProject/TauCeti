@@ -247,13 +247,6 @@ private theorem injOn_reading {x z : criticalPoints 𝓘(ℝ, E) f}
       ‖(φ.splitCoord (φ.coord (φ.toChart (ρ' : M × (c ⁻¹' Iio (f x) → M)).1))).fst‖ :=
     (div_left_inj₀ hε.ne').1 (congrArg Prod.fst hΞ)
   have h₂ := congrArg Prod.snd hΞ
-  -- Two points with the same end are equal, if their last factors are unbroken.
-  have hrec {p : M} {σ σ' : hX.morseLatourCell c p} (hb : σ ∉ hX.morseLatourCellBoundary c p)
-      (hb' : σ' ∉ hX.morseLatourCellBoundary c p)
-      (he : (σ : M × (c ⁻¹' Iio (f p) → M)).1 = (σ' : M × (c ⁻¹' Iio (f p) → M)).1) : σ = σ' := by
-    have h₁ := hX.mem_morseUnstableRecords.1 (notMem_morseLatourCellBoundary.1 hb)
-    have h₂ := hX.mem_morseUnstableRecords.1 (notMem_morseLatourCellBoundary.1 hb')
-    exact Subtype.ext (Prod.ext he (funext fun i ↦ by rw [h₁.2 i, h₂.2 i, he]))
   by_cases hb : ρ ∈ hX.morseLatourCellBoundary c x <;>
     by_cases hb' : ρ' ∈ hX.morseLatourCellBoundary c x
   · -- Two boundary points `a ⋆ b`, `a ⋆ b'` with the same end on the unstable set of `z`.
@@ -265,13 +258,16 @@ private theorem injOn_reading {x z : criticalPoints 𝓘(ℝ, E) f}
         φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm v))) hΦ).trans
       (φ.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart (hsrc _ hρ'))))
     rw [coe_morseLatourCellComp_apply, coe_morseLatourCellComp_apply] at he
-    rw [hrec hbz hbz' he]
+    -- Two points with the same end are equal, if they are unbroken.
+    rw [Subtype.ext (hX.injOn_fst_morseUnstableRecords _ _ (notMem_morseLatourCellBoundary.1 hbz)
+      (notMem_morseLatourCellBoundary.1 hbz') he)]
   · exact absurd (norm_eq_zero.1 (h₁.symm.trans (by rw [(hbd ρ hρ hb).1, norm_zero])))
       (hint ρ' hρ' hb').1
   · exact absurd (norm_eq_zero.1 (h₁.trans (by rw [(hbd ρ' hρ' hb').1, norm_zero])))
       (hint ρ hρ hb).1
-  · exact hrec hb hb' (φ.eq_of_splitEntryTime_mem_graph (hsrc _ hρ) (hsrc _ hρ')
-      (hint ρ hρ hb).2 (hint ρ' hρ' hb').2 h₁ h₂)
+  · exact Subtype.ext (hX.injOn_fst_morseUnstableRecords _ _ (notMem_morseLatourCellBoundary.1 hb)
+      (notMem_morseLatourCellBoundary.1 hb') (φ.eq_of_splitEntryTime_mem_graph (hsrc _ hρ)
+        (hsrc _ hρ') (hint ρ hρ hb).2 (hint ρ' hρ' hb').2 h₁ h₂))
 
 include hc in
 /-- **The boundary of a Latour cell is locally collared at the half-trajectories stopping at a
@@ -323,8 +319,6 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase [Co
   -- The trace of `W^u(x)` on the entrance face, a graph over the expanding factor.
   obtain ⟨δ, hδ, K, g, hg, hg₀, hgpts, hgraph⟩ :=
     h.exists_entranceFace_graph hf hxz φ hφ hε hε₂ hy₁ hy₁φ hy₁s hy₁f hnear₁
-  have hy₁g : φ.splitCoord (φ.coord (φ.toChart (hX.flow T₁ p₁))) = WithLp.toLp 2 (g 0, 0) :=
-    WithLp.ofLp_injective 2 (Prod.ext (by simpa using hg₀.symm) (by simpa using hy₁s))
   -- A radius `r` of a cube around `z` in which the ends are read.
   obtain ⟨r, hr0, hrε, hr⟩ : ∃ r : ℝ, 0 < r ∧ r < ε ∧ Module.finrank ℝ E * r ^ 2 < ε ^ 2 := by
     have h₂ : ∀ᶠ r in 𝓝 (0 : ℝ), r < ε ∧ Module.finrank ℝ E * r ^ 2 < ε ^ 2 :=
@@ -337,9 +331,7 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase [Co
   have hrρ : r < ρb := by linarith
   have h2θ : 2 * (r / 2) = r := by ring
   -- The points near `y₁` on its level where the entry points of `W^u(x)` lie on the graph.
-  have hsnd := (WithLp.continuous_snd 2 _ _).norm.continuousAt.comp
-    (φ.continuousAt_splitCoord_coord_toChart hy₁φ)
-  have hV : ∀ᶠ w in 𝓝 (hX.flow T₁ p₁), w ∈ φ.toChart.source ∧
+  set V : Set M := {w | w ∈ φ.toChart.source ∧
       0 < ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ ∧
       ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < 2 * ε ∧
       ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < r / 2 ∧
@@ -347,7 +339,10 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase [Co
         (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w))))
           (φ.splitCoord (φ.coord (φ.toChart w)))).fst =
         g (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w))))
-          (φ.splitCoord (φ.coord (φ.toChart w)))).snd) := by
+          (φ.splitCoord (φ.coord (φ.toChart w)))).snd)}
+  have hsnd := (WithLp.continuous_snd 2 _ _).norm.continuousAt.comp
+    (φ.continuousAt_splitCoord_coord_toChart hy₁φ)
+  have hV : ∀ᶠ w in 𝓝 (hX.flow T₁ p₁), w ∈ V := by
     have h₀ : ((fun v ↦ ‖v.snd‖) ∘ fun w ↦ φ.splitCoord (φ.coord (φ.toChart w)))
         (hX.flow T₁ p₁) < r / 2 := by
       simpa [Function.comp_apply, hy₁s] using half_pos hr0
@@ -377,20 +372,12 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase [Co
   have hΦc := (φ.continuousAt_splitCoord_coord_toChart φ.mem_source).tendsto.comp hend
   rw [hΦz] at hΦc
   have hP : ∀ᶠ ρ : hX.morseLatourCell c x in 𝓝 w,
-      ((((ρ : M × (c ⁻¹' Iio (f x) → M)).1 ∈ φ.toChart.source ∧
+      (ρ : M × (c ⁻¹' Iio (f x) → M)).1 ∈ φ.toChart.source ∧
       ‖(φ.splitCoord (φ.coord (φ.toChart (ρ : M × (c ⁻¹' Iio (f x) → M)).1))).fst‖ < r ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart (ρ : M × (c ⁻¹' Iio (f x) → M)).1))).snd‖ < r) ∧
-      f (ρ : M × (c ⁻¹' Iio (f x) → M)).1 < f (hX.flow T₁ p₁)) ∧ ρ ∉ B) ∧
+      ‖(φ.splitCoord (φ.coord (φ.toChart (ρ : M × (c ⁻¹' Iio (f x) → M)).1))).snd‖ < r ∧
+      f (ρ : M × (c ⁻¹' Iio (f x) → M)).1 < f (hX.flow T₁ p₁) ∧ ρ ∉ B ∧
       (ρ ∉ hX.morseLatourCellBoundary c x →
-        hX.upperLevelPoint (f (hX.flow T₁ p₁)) (ρ : M × (c ⁻¹' Iio (f x) → M)).1 ∈
-          {w | w ∈ φ.toChart.source ∧ 0 < ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ ∧
-            ‖(φ.splitCoord (φ.coord (φ.toChart w))).fst‖ < 2 * ε ∧
-            ‖(φ.splitCoord (φ.coord (φ.toChart w))).snd‖ < r / 2 ∧
-            (w ∈ hX.flow.unstableSet x → f w = f (hX.flow T₁ p₁) →
-              (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w))))
-                (φ.splitCoord (φ.coord (φ.toChart w)))).fst =
-              g (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w))))
-                (φ.splitCoord (φ.coord (φ.toChart w)))).snd)}) := by
+        hX.upperLevelPoint (f (hX.flow T₁ p₁)) (ρ : M × (c ⁻¹' Iio (f x) → M)).1 ∈ V) := by
     have e₆ := Filter.eventually_comap.1 (hread.eventually hV)
     filter_upwards [hend.eventually (φ.toChart.open_source.mem_nhds φ.mem_source),
       (((WithLp.continuous_fst 2 _ _).norm.tendsto _).comp hΦc).eventually
@@ -399,45 +386,47 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase [Co
         (gt_mem_nhds (by simpa using hr0)),
       ((hX.mdifferentiable.continuous.tendsto _).comp hend).eventually (gt_mem_nhds hfy₁.1),
       hBc.isOpen_compl.mem_nhds hwB, e₆] with ρ h₁ h₂ h₃ h₄ h₅ h₆
-    exact ⟨⟨⟨⟨h₁, h₂, h₃⟩, h₄⟩, h₅⟩, fun hρ ↦ h₆ ⟨ρ, hρ⟩ rfl⟩
+    exact ⟨h₁, h₂, h₃, h₄, h₅, fun hρ ↦ h₆ ⟨ρ, hρ⟩ rfl⟩
   obtain ⟨O₁, hO₁P, hO₁, hwO₁⟩ := eventually_nhds_iff.1 hP
   -- On `O₁`, the boundary points end on the unstable set of `z`, the others off it, on orbits
   -- entering the box along the graph of `g`.
   have hcoord (ρ : hX.morseLatourCell c x) (hρ : ρ ∈ O₁) :
       ‖φ.coord (φ.toChart (ρ : M × (c ⁻¹' Iio (f x) → M)).1)‖ < ρb := by
+    obtain ⟨-, hfst, hsnd, -⟩ := hO₁P ρ hρ
     rw [← φ.max_norm_fst_norm_snd_splitCoord]
-    exact max_lt ((hO₁P ρ hρ).1.1.1.2.1.trans hrρ) ((hO₁P ρ hρ).1.1.1.2.2.trans hrρ)
+    exact max_lt (hfst.trans hrρ) (hsnd.trans hrρ)
   have hbd (ρ : hX.morseLatourCell c x) (hρ : ρ ∈ O₁) (hb : ρ ∈ hX.morseLatourCellBoundary c x) :
       (φ.splitCoord (φ.coord (φ.toChart (ρ : M × (c ⁻¹' Iio (f x) → M)).1))).fst = 0 ∧
         ∃ b ∉ hX.morseLatourCellBoundary c z, hX.morseLatourCellComp hc x z (a, b) = ρ := by
-    obtain ⟨b, hb', rfl⟩ := hBρ ρ hb (hO₁P _ hρ).1.2
-    refine ⟨(hloc _ (hO₁P _ hρ).1.1.1.1 (hcoord _ hρ)).2.1 ?_, b, hb', rfl⟩
+    obtain ⟨hsrc, -, -, -, hρB, -⟩ := hO₁P ρ hρ
+    obtain ⟨b, hb', rfl⟩ := hBρ ρ hb hρB
+    refine ⟨(hloc _ hsrc (hcoord _ hρ)).2.1 ?_, b, hb', rfl⟩
     rw [coe_morseLatourCellComp_apply]
     exact (hX.mem_morseUnstableRecords.1 (notMem_morseLatourCellBoundary.1 hb')).1
   have hint (ρ : hX.morseLatourCell c x) (hρ : ρ ∈ O₁) (hb : ρ ∉ hX.morseLatourCellBoundary c x) :=
+    have ⟨hsrc, hfst, hsnd, hlev, _, hgr⟩ := hO₁P ρ hρ
     fst_ne_zero_and_splitEntryTime_mem_graph hX hxz' φ hφ hε hε₂ hrε hr (by rw [h2θ]; exact hrε.le)
       (by rw [h2θ]; exact hr) hrρ (fun w hw hwρ ↦ (hloc w hw hwρ).2)
       (hX.mem_morseUnstableRecords.1 (notMem_morseLatourCellBoundary.1 hb)).1
-      (hO₁P _ hρ).1.1.1.1 (hO₁P _ hρ).1.1.1.2.1 (hO₁P _ hρ).1.1.1.2.2 (hO₁P _ hρ).1.1.2 hfy₁.2
-      ((hO₁P _ hρ).2 hb)
+      hsrc hfst hsnd hlev hfy₁.2 (hgr hb)
   -- The reading of the cell by the end, at depth `‖u‖ / ε` and position `v`.
   set Ξ : hX.morseLatourCell c x → ℝ × ({i // ¬φ.weight i = 1} → ℝ) := fun ρ ↦
     (‖(φ.splitCoord (φ.coord (φ.toChart (ρ : M × (c ⁻¹' Iio (f x) → M)).1))).fst‖ / ε,
       (φ.splitCoord (φ.coord (φ.toChart (ρ : M × (c ⁻¹' Iio (f x) → M)).1))).snd) with hΞdef
   have hcont : ContinuousOn Ξ O₁ := fun ρ hρ ↦ by
-    have hΦ := (φ.continuousAt_splitCoord_coord_toChart (hO₁P ρ hρ).1.1.1.1).comp
+    have hΦ := (φ.continuousAt_splitCoord_coord_toChart (hO₁P ρ hρ).1).comp
       (f := fun ρ : hX.morseLatourCell c x ↦ (ρ : M × (c ⁻¹' Iio (f x) → M)).1)
       (continuous_fst.comp continuous_subtypeVal).continuousAt
     exact ((((WithLp.continuous_fst 2 _ _).norm.continuousAt.comp hΦ).div_const ε).prodMk
       ((WithLp.continuous_snd 2 _ _).continuousAt.comp hΦ)).continuousWithinAt
-  have hinj : InjOn Ξ O₁ := injOn_reading hc a φ hε (fun ρ hρ ↦ (hO₁P ρ hρ).1.1.1.1)
+  have hinj : InjOn Ξ O₁ := injOn_reading hc a φ hε (fun ρ hρ ↦ (hO₁P ρ hρ).1)
     hbd fun ρ hρ hb ↦ hint ρ hρ hb
   have hw0 : Ξ w = 0 := by
     simp only [hΞdef, hwz, hΦz, WithLp.zero_fst, WithLp.zero_snd, norm_zero, zero_div,
       Prod.mk_zero_zero]
   -- Points of `W^u(x)` with the prescribed reading, converging to `w`.
   obtain ⟨e, heu, hez, heT, hes⟩ :=
-    hX.exists_tendsto_toChart_symm_graph φ hφ hε hε₁ hδ hg hgpts hy₁φ hy₁g hy₁.1
+    hX.exists_tendsto_toChart_symm_graph φ hφ hε hε₁ hδ hg hgpts hy₁φ hg₀
   have hΛ := hX.tendsto_morseUnstableRecords_morseLatourCellComp_base hc a hp₁ hap heu hez heT
   set Λ : ℝ × ({i // ¬φ.weight i = 1} → ℝ) → hX.morseLatourCell c x := fun s ↦
     ⟨(e s, fun i ↦ hX.upperLevelPoint (c i) (e s)),
