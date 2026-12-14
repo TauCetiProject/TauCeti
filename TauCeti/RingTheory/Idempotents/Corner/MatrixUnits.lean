@@ -17,7 +17,8 @@ matrix algebra over each of its diagonal corners: for every index `b`, the map
 `(cᵢⱼ) ↦ ∑ E_{ib} cᵢⱼ E_{bj}`. Consequently, in an algebra `R` over a commutative semiring `A`, the
 map `(aᵢⱼ) ↦ ∑ aᵢⱼ Eᵢⱼ` is an isomorphism `Mₙ(A) ≃ R` exactly when the diagonal corner has rank
 one, in the sense that `a ↦ a E_{bb}` is a bijection of `A` onto `E_{bb} R E_{bb}`: every element
-of the corner is a scalar multiple of `E_{bb}`, and only `0` kills `E_{bb}`.
+of the corner is a scalar multiple of `E_{bb}`, and distinct scalars give distinct multiples of
+`E_{bb}`.
 
 This is how an algebra is recognised as a matrix algebra over its coefficient ring once it is
 known to contain matrix units with rank-one diagonal corners. For a Cayley–Hamilton algebra over a
@@ -157,8 +158,8 @@ theorem algEquivMatrixCorner_liftAlgHom (b : n) (M : Matrix n n A) :
 /-- **Reconstruction from rank-one corners.** For a complete system of matrix units `E` in an
 `A`-algebra `R` and any index `b`, the map `Mₙ(A) → R`, `(aᵢⱼ) ↦ ∑ aᵢⱼ Eᵢⱼ`, is bijective, hence
 an isomorphism of `A`-algebras, if and only if `a ↦ a E_{bb}` is a bijection of `A` onto the
-corner `E_{bb} R E_{bb}`: every element of the corner is a scalar multiple of `E_{bb}`, and only
-`0` kills `E_{bb}`. -/
+corner `E_{bb} R E_{bb}`: every element of the corner is a scalar multiple of `E_{bb}`, and
+distinct scalars give distinct multiples of `E_{bb}`. -/
 theorem liftAlgHom_bijective_iff (b : n) :
     Function.Bijective (hE.liftAlgHom A) ↔
       Function.Bijective (algebraMap A (hE.isIdempotentElem b).Corner) := by
