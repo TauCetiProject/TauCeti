@@ -230,9 +230,6 @@ of order `q³`, and the Borel subgroup. -/
 theorem natCard_fixedPoints :
     Nat.card d.FixedPoints =
       d.val.fieldOrder ^ 3 * (d.val.fieldOrder ^ 3 + 1) * (d.val.fieldOrder - 1) := by
-  have : Finite d.fixedUnipotentSubgroup := Nat.finite_of_card_ne_zero <| by
-    rw [natCard_fixedUnipotentSubgroup]
-    exact pow_ne_zero _ d.val.fieldOrder_pos.ne'
   -- The Bruhat decomposition with unique factors: `G = B ⊔ U n B`.
   have h (g : d.FixedPoints) : g ∈ d.fixedBorelSubgroup ∨
       g ∈ DoubleCoset.doubleCoset d.fixedWeylRepresentative

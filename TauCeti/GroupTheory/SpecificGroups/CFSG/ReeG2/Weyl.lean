@@ -29,10 +29,13 @@ element `n` is an involution of the fixed-point group, it normalizes the torus o
 `TauCeti.ReeG2LieIndex.fixedTorus` and inverts each of its elements, it does not lie in that
 torus, and in the ambient group it exchanges each simple root subgroup with its opposite.
 
-An involution of the fixed-point group that moves the upper triangular subgroup off itself is
-what the rank-one construction `TauCeti.TitsSystem.ofRankOneOfSqEqOne` takes as its Weyl element.
-The Bruhat decomposition and the Tits system themselves are not constructed here, and no
-comparison with a different realization of the Ree groups is used.
+An element of the fixed-point group that normalizes the torus, has its square in the torus and
+conjugates some element of the upper triangular subgroup out of that subgroup is what the
+rank-one construction `TauCeti.TitsSystem.ofRankOneOfTorus` takes as its Weyl element. The Bruhat
+decomposition and the Tits system themselves are not constructed here: they are in
+`TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.Bruhat` and
+`TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.TitsSystem`. No comparison with a different
+realization of the Ree groups is used.
 
 ## Main declarations
 

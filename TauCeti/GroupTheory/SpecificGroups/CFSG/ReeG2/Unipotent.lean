@@ -27,7 +27,9 @@ where `s = 3^(m+1)`. In particular the fixed upper-unitriangular points form a s
 the positive simple-root subgroups. This is the twisted root group of the Ree group: together
 with the torus of `TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.Torus` it is the input for the
 Borel subgroup and the Bruhat cells of the rank-one twisted BN-pair, none of which is constructed
-here.
+here: they are in `TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.Borel`,
+`TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.Bruhat` and
+`TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.TitsSystem`.
 
 The matrix of the point with parameters `(x, y, z)` is the three-parameter normal form
 `TauCeti.G2ShortRoot.reeUnipotentMatrix` for the `3^m`-power endomorphism of the algebraic
@@ -276,11 +278,14 @@ theorem isPGroup_fixedUnipotentSubgroup : IsPGroup 3 d.fixedUnipotentSubgroup :=
   IsPGroup.of_card (n := d.val.fieldExponent * 3) <| by
     rw [natCard_fixedUnipotentSubgroup, d.fieldOrder_eq_three_pow, pow_mul]
 
-/-- The unipotent subgroup of the Ree fixed-point group is solvable, being a finite `3`-group. -/
-instance isSolvable_fixedUnipotentSubgroup : Group.IsSolvable d.fixedUnipotentSubgroup := by
-  have : Finite d.fixedUnipotentSubgroup := Nat.finite_of_card_ne_zero <| by
+/-- The unipotent subgroup of the Ree fixed-point group is finite, being of order `q³`. -/
+instance finite_fixedUnipotentSubgroup : Finite d.fixedUnipotentSubgroup :=
+  Nat.finite_of_card_ne_zero <| by
     rw [natCard_fixedUnipotentSubgroup]
     exact pow_ne_zero _ d.val.fieldOrder_pos.ne'
+
+/-- The unipotent subgroup of the Ree fixed-point group is solvable, being a finite `3`-group. -/
+instance isSolvable_fixedUnipotentSubgroup : Group.IsSolvable d.fixedUnipotentSubgroup := by
   have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   have := d.isPGroup_fixedUnipotentSubgroup.isNilpotent
   infer_instance
