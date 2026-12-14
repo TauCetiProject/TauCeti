@@ -140,35 +140,18 @@ variable {V W : Type} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensio
 /-- **Isomorphic representations have associated bundles with the same Euler class.** For a
 `G`-equivariant complex-linear isomorphism `L : V ≃ W` of complex representations of `G` of complex
 dimension `r + 1`, the Euler classes of `P ×_G V` and `P ×_G W` agree: `L` descends to the
-fibrewise isomorphism `[p, v] ↦ [p, L v]`. -/
+fibrewise isomorphism `[p, v] ↦ [p, L v]` (`TauCeti.AssociatedBundle.continuousLinearEquiv`). -/
 theorem complexEulerClass_associatedBundle_congr (L : V ≃L[ℂ] W)
     (hL : ∀ (g : G) v, L (g • v) = g • L v) (hV : finrank ℂ V = r + 1)
     (hW : finrank ℂ W = r + 1) :
     complexEulerClass V (AssociatedBundle G P V) hV =
       complexEulerClass W (AssociatedBundle G P W) hW := by
   have hL₀ : ∀ (g : G) v, (L : V →L[ℂ] W) (g • v) = g • (L : V →L[ℂ] W) v := hL
-  have hL' : ∀ (g : G) w, (L.symm : W →L[ℂ] V) (g • w) = g • (L.symm : W →L[ℂ] V) w :=
-    fun g w ↦ by
-      rw [ContinuousLinearEquiv.coe_coe, L.symm_apply_eq, hL, L.apply_symm_apply]
-  -- The descended maps of `L` and `L⁻¹` are mutually inverse in every frame.
-  let φ : ∀ b, AssociatedBundle G P V b ≃L[ℂ] AssociatedBundle G P W b := fun b ↦
-    .ofContinuousLinearMap (AssociatedBundle.continuousLinearMap (L : V →L[ℂ] W) hL₀ b)
-      (AssociatedBundle.continuousLinearMap (L.symm : W →L[ℂ] V) hL' b)
-      (by
-        ext w
-        obtain ⟨p, v, rfl⟩ := AssociatedBundle.exists_mk w
-        rw [ContinuousLinearMap.comp_apply, AssociatedBundle.continuousLinearMap_mk,
-          AssociatedBundle.continuousLinearMap_mk]
-        simp)
-      (by
-        ext v
-        obtain ⟨p, w, rfl⟩ := AssociatedBundle.exists_mk v
-        rw [ContinuousLinearMap.comp_apply, AssociatedBundle.continuousLinearMap_mk,
-          AssociatedBundle.continuousLinearMap_mk]
-        simp)
-  refine complexEulerClass_eq_of_fiberwise hW hV (φ := φ) ?_
+  refine complexEulerClass_eq_of_fiberwise hW hV
+    (φ := AssociatedBundle.continuousLinearEquiv L hL) ?_
   refine (AssociatedBundle.continuous_totalSpaceMap (P := P)
     (⟨(L : V →L[ℂ] W), hL₀⟩ : V →[G] W) L.continuous).congr fun v ↦ ?_
+  rw [← ContinuousLinearEquiv.coe_coe, AssociatedBundle.coe_continuousLinearEquiv]
   exact AssociatedBundle.totalSpaceMap_eq_continuousLinearMap (L : V →L[ℂ] W) hL₀ v.snd
 
 end Congr

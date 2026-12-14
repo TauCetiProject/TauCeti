@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Multilinear.Curry
+public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Basic
 
@@ -60,29 +60,12 @@ def degreeTwoCupMultilinear : (r : ℕ) → MultilinearMap (RingHom.id ℤ)
     (X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ))
       (2 * r + 2))
   | 0 => MultilinearMap.ofSubsingleton (ι := Fin 1) (RingHom.id ℤ) _ _ 0 LinearMap.id
-  | r + 1 =>
-    { toFun := fun c ↦
-        X.singularCup ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv (ModuleCat.uliftTensorSelfIso ℤ).hom
-          2 (2 * r + 2) (2 * (r + 1) + 2) (by omega) (c 0)
-          (degreeTwoCupMultilinear r (Fin.tail c))
-      map_update_add' := @fun _ c i a b ↦ by
-        obtain rfl := Subsingleton.elim ‹DecidableEq (Fin (r + 2))› (instDecidableEqFin _)
-        cases i using Fin.cases with
-        | zero =>
-          simp only [Function.update_self, Fin.tail_update_zero, LinearMap.map_add₂]
-        | succ j =>
-          simp only [Function.update_of_ne (Fin.succ_ne_zero j).symm, Fin.tail_update_succ,
-            MultilinearMap.map_update_add, map_add]
-      map_update_smul' := @fun _ c i k a ↦ by
-        obtain rfl := Subsingleton.elim ‹DecidableEq (Fin (r + 2))› (instDecidableEqFin _)
-        cases i using Fin.cases with
-        | zero =>
-          simp only [Function.update_self, Fin.tail_update_zero, LinearMap.map_smul₂,
-            RingHom.id_apply]
-        | succ j =>
-          simp only [Function.update_of_ne (Fin.succ_ne_zero j).symm, Fin.tail_update_succ,
-            MultilinearMap.map_update_smul, RingHom.id_apply]
-          exact LinearMap.map_smul _ k _ }
+  | r + 1 => MultilinearMap.mk'
+      (fun c ↦ X.singularCup ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
+        (ModuleCat.uliftTensorSelfIso ℤ).hom 2 (2 * r + 2) (2 * (r + 1) + 2) (by omega) (c 0)
+        (degreeTwoCupMultilinear r (Fin.tail c)))
+      (fun c i a b ↦ by cases i using Fin.cases <;> simp [Ne.symm])
+      (fun c i k a ↦ by cases i using Fin.cases <;> simp [Ne.symm])
 
 /-- The iterated cup product of a single class is that class. -/
 @[simp]
