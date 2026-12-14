@@ -70,6 +70,8 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
 * `TauCeti.mul_mem_positivePart_of_left`, `TauCeti.mul_mem_positivePart_of_right`: when `A`
   vanishes in negative degrees, `A⁺` is a two-sided ideal, and so is `A⁺ · A⁺`
   (`TauCeti.mul_mem_positivePart_mul_positivePart_of_left` and its mirror).
+* `TauCeti.exists_sub_algebraMap_mem_positivePart`: when `A` vanishes in negative degrees and
+  `A⁰ = R · 1`, every element is a scalar modulo `A⁺`.
 * `TauCeti.Indecomposables.map_id`, `TauCeti.Indecomposables.map_comp`: functoriality of the
   induced maps.
 * `TauCeti.Indecomposables.map_eq_zero_iff`: the induced map vanishes exactly when it carries
@@ -234,6 +236,27 @@ theorem mul_mem_positivePart_mul_positivePart_of_right (h𝒜 : ∀ p < 0, 𝒜 
   · simpa [mul_add] using add_mem hb hb'
 
 end GradedAlgebra
+
+section Connected
+
+variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {𝒜 : ℤ → Submodule R A}
+  [GradedAlgebra 𝒜]
+
+/-- **Over a connected grading every element is a scalar modulo `A⁺`**: if `A` vanishes in
+negative degrees and its degree-zero piece is `R · 1`, then `a - c · 1` lies in the positive part
+for the scalar `c` of the degree-zero component of `a`. -/
+theorem exists_sub_algebraMap_mem_positivePart (hneg : ∀ p < 0, 𝒜 p = ⊥)
+    (h₀ : 𝒜 0 ≤ R ∙ (1 : A)) (a : A) : ∃ c : R, a - algebraMap R A c ∈ positivePart 𝒜 := by
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (h₀ (DirectSum.decompose 𝒜 a 0).property)
+  refine ⟨c, mem_positivePart_iff.2 fun p hp => ?_⟩
+  have hc1 := SetLike.algebraMap_mem_graded 𝒜 c
+  rw [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub]
+  rcases hp.lt_or_eq with hp | rfl
+  · rw [DirectSum.decompose_of_mem_ne 𝒜 hc1 hp.ne', sub_zero]
+    simpa [hneg p hp] using (DirectSum.decompose 𝒜 a p).property
+  · rw [DirectSum.decompose_of_mem_same 𝒜 hc1, Algebra.algebraMap_eq_smul_one, hc, sub_self]
+
+end Connected
 
 section Indecomposables
 

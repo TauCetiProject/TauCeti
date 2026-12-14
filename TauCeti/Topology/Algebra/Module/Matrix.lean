@@ -18,6 +18,7 @@ public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
+public import Mathlib.LinearAlgebra.Matrix.Bilinear
 
 /-!
 # Continuous matrix actions and block maps over a topological module
@@ -32,7 +33,10 @@ vector `w` is pairing with `w ᵥ* A` (`Matrix.sum_smul_smulVecHom_apply`). For 
 `Matrix.mulVec` (`Matrix.smulVecHom_self_apply`); over a topological commutative semiring, bundling
 linearity as well gives `Matrix.mulVecCLM : (ι → R) →L[R] (κ → R)`, which varies continuously with
 the matrix entries over any normed field (`Matrix.continuous_mulVecCLM`,
-`Matrix.continuousOn_mulVecCLM`).
+`Matrix.continuousOn_mulVecCLM`). Similarly, over a topological commutative semiring, left
+multiplication by `A : Matrix κ ι R` and right multiplication by `B : Matrix ι κ R` on rectangular
+matrix spaces induce continuous linear maps `Matrix.mulLeftCLM` and `Matrix.mulRightCLM`,
+preserving units (`Matrix.isUnit_mulLeftCLM`, `Matrix.isUnit_mulRightCLM`).
 
 The motivating case for `Matrix.smulVecHom` is `R = ℤ` and `M = AddCircle p`, where an integer
 matrix induces a map of tori `(ι → AddCircle p) → (κ → AddCircle p)`.
@@ -51,6 +55,9 @@ equivalence with the product of the two coordinate spaces.
 * `Matrix.mulVecCLM`: `Matrix.mulVec` as a continuous linear map `(ι → R) →L[R] (κ → R)`, with
   continuity in families over a normed field (`Matrix.continuous_mulVecCLM`,
   `Matrix.continuousOn_mulVecCLM`).
+* `Matrix.mulLeftCLM` and `Matrix.mulRightCLM`: left and right matrix multiplication on function
+  matrices as continuous linear maps, with unit preservation (`Matrix.isUnit_mulLeftCLM`,
+  `Matrix.isUnit_mulRightCLM`).
 * `TauCeti.schurMatrixCLE`: continuous linear assembly from upper and strict lower entries.
 * `TauCeti.dotProductCLM`: the covector `v ↦ c ⬝ᵥ v` as a continuous linear functional on `ι → R`.
 * `Matrix.toBlocks₁₂CLM`: projection onto the upper-right block as a continuous linear map.
@@ -291,6 +298,104 @@ theorem continuousOn_mulVecCLM {X : Type*} [TopologicalSpace X] {s : Set X}
 end NormedField
 
 end MulVecCLM
+
+section MulLeftCLM
+
+variable [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R] [ContinuousMul R]
+
+/-- Left multiplication by `A : Matrix κ ι R` as a continuous `R`-linear map
+`(ι → n → R) →L[R] (κ → n → R)`. -/
+def mulLeftCLM (A : Matrix κ ι R) (n : Type*) : (ι → n → R) →L[R] (κ → n → R) where
+  toLinearMap :=
+    (ofLinearEquiv R).symm.toLinearMap ∘ₗ mulLeftLinearMap n R A ∘ₗ
+      (ofLinearEquiv R).toLinearMap
+  cont := continuous_pi fun i ↦ continuous_pi fun j ↦ by
+    simp only [LinearMap.toFun_eq_coe, LinearMap.coe_comp, Function.comp_apply,
+      LinearEquiv.coe_toLinearMap, coe_ofLinearEquiv, coe_ofLinearEquiv_symm,
+      mulLeftLinearMap_apply, of_symm_apply, Matrix.mul_apply, of_apply]
+    fun_prop
+
+/-- Applying `A.mulLeftCLM n` to `X` computes left multiplication `of.symm (A * of X)`. -/
+@[simp]
+theorem mulLeftCLM_apply (A : Matrix κ ι R) (n : Type*) (X : ι → n → R) :
+    A.mulLeftCLM n X = of.symm (A * of X) :=
+  (rfl)
+
+/-- The identity matrix acts as the identity continuous linear map under `Matrix.mulLeftCLM`. -/
+@[simp]
+theorem mulLeftCLM_one [DecidableEq ι] (n : Type*) :
+    (1 : Matrix ι ι R).mulLeftCLM n = ContinuousLinearMap.id R (ι → n → R) := by
+  apply ContinuousLinearMap.coe_injective
+  simp [mulLeftCLM, mulLeftLinearMap_one]
+
+/-- Left multiplication by a product of matrices is the composition of the induced continuous
+linear maps. -/
+@[simp]
+theorem mulLeftCLM_mul [Fintype κ] (A : Matrix μ κ R) (B : Matrix κ ι R) (n : Type*) :
+    (A * B).mulLeftCLM n = (A.mulLeftCLM n).comp (B.mulLeftCLM n) := by
+  apply ContinuousLinearMap.coe_injective
+  simp [mulLeftCLM, mulLeftLinearMap_mul, LinearMap.comp_assoc]
+
+/-- Left multiplication by a unit matrix is a unit in the endomorphism ring of continuous linear
+maps. -/
+theorem isUnit_mulLeftCLM [DecidableEq ι] {A : Matrix ι ι R} (hA : IsUnit A) (n : Type*) :
+    IsUnit (A.mulLeftCLM n) :=
+  isUnit_iff_exists.mpr ⟨((hA.unit⁻¹ : (Matrix ι ι R)ˣ) : Matrix ι ι R).mulLeftCLM n,
+    by rw [ContinuousLinearMap.mul_def, ← mulLeftCLM_mul, hA.mul_val_inv, mulLeftCLM_one,
+      ContinuousLinearMap.one_def],
+    by rw [ContinuousLinearMap.mul_def, ← mulLeftCLM_mul, hA.val_inv_mul, mulLeftCLM_one,
+      ContinuousLinearMap.one_def]⟩
+
+end MulLeftCLM
+
+section MulRightCLM
+
+variable [Semiring R] [TopologicalSpace R] [ContinuousAdd R] [ContinuousMul R]
+
+/-- Right multiplication by `B : Matrix ι κ R` as a continuous `R`-linear map
+`(l → ι → R) →L[R] (l → κ → R)`. -/
+def mulRightCLM (B : Matrix ι κ R) (l : Type*) : (l → ι → R) →L[R] (l → κ → R) where
+  toLinearMap :=
+    (ofLinearEquiv R).symm.toLinearMap ∘ₗ mulRightLinearMap l R B ∘ₗ
+      (ofLinearEquiv R).toLinearMap
+  cont := continuous_pi fun i ↦ continuous_pi fun j ↦ by
+    simp only [LinearMap.toFun_eq_coe, LinearMap.coe_comp, Function.comp_apply,
+      LinearEquiv.coe_toLinearMap, coe_ofLinearEquiv, coe_ofLinearEquiv_symm,
+      mulRightLinearMap_apply, of_symm_apply, Matrix.mul_apply, of_apply]
+    fun_prop
+
+/-- Applying `B.mulRightCLM l` to `X` computes right multiplication `of.symm (of X * B)`. -/
+@[simp]
+theorem mulRightCLM_apply (B : Matrix ι κ R) (l : Type*) (X : l → ι → R) :
+    B.mulRightCLM l X = of.symm (of X * B) :=
+  (rfl)
+
+/-- The identity matrix acts as the identity continuous linear map under `Matrix.mulRightCLM`. -/
+@[simp]
+theorem mulRightCLM_one [DecidableEq ι] (l : Type*) :
+    (1 : Matrix ι ι R).mulRightCLM l = ContinuousLinearMap.id R (l → ι → R) := by
+  apply ContinuousLinearMap.coe_injective
+  simp [mulRightCLM, mulRightLinearMap_one]
+
+/-- Right multiplication by a product of matrices is the reverse composition of the induced
+continuous linear maps. -/
+@[simp]
+theorem mulRightCLM_mul [Fintype κ] (A : Matrix ι κ R) (B : Matrix κ μ R) (l : Type*) :
+    (A * B).mulRightCLM l = (B.mulRightCLM l).comp (A.mulRightCLM l) := by
+  apply ContinuousLinearMap.coe_injective
+  simp [mulRightCLM, mulRightLinearMap_mul, LinearMap.comp_assoc]
+
+/-- Right multiplication by a unit matrix is a unit in the endomorphism ring of continuous linear
+maps. -/
+theorem isUnit_mulRightCLM [DecidableEq ι] {B : Matrix ι ι R} (hB : IsUnit B) (l : Type*) :
+    IsUnit (B.mulRightCLM l) :=
+  isUnit_iff_exists.mpr ⟨((hB.unit⁻¹ : (Matrix ι ι R)ˣ) : Matrix ι ι R).mulRightCLM l,
+    by rw [ContinuousLinearMap.mul_def, ← mulRightCLM_mul, hB.val_inv_mul, mulRightCLM_one,
+      ContinuousLinearMap.one_def],
+    by rw [ContinuousLinearMap.mul_def, ← mulRightCLM_mul, hB.mul_val_inv, mulRightCLM_one,
+      ContinuousLinearMap.one_def]⟩
+
+end MulRightCLM
 
 end Matrix
 

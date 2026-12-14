@@ -26,7 +26,9 @@ a level are listed in increasing order of the points `x`, and `TauCeti.sortedTra
 verifies both conditions by evaluating every word at the points of the sequence and comparing
 consecutive images. The words of a level thus lie in the corresponding member of the stabilizer
 chain and move `p` to distinct points, and `Subgroup.prod_length_le_natCard_of_transversalCheck`
-bounds the order below by the product of their numbers.
+bounds the order below by the product of their numbers. The first level has `4060` words, which
+send the point `0` to every point; this is the transitivity of the model, by
+`Subgroup.isPretransitive_of_transversalCheck`.
 
 The words are products of the three elements `Ru.a * Ru.b`, `Ru.a * Ru.b ^ 2` and
 `Ru.a * Ru.b⁻¹`, and a word is stored as the sequence of its factors, one digit in base four for
@@ -46,6 +48,7 @@ infinite group is `0`.
 
 ## Main declarations
 
+* `TauCeti.Sporadic.Ru.instIsPretransitive`: the model is transitive on its `4060` points.
 * `TauCeti.Sporadic.le_natCard_Ru`: the model has at least `145926144000` elements.
 * `TauCeti.Sporadic.le_natCard_group_Ru`: the presented group, when finite, has at least
   `145926144000` elements.
@@ -59,6 +62,8 @@ infinite group is `0`.
 -/
 
 public section
+
+open MulAction
 
 namespace TauCeti.Sporadic
 
@@ -96,6 +101,9 @@ private theorem word_mem (w : ℕ) : word w ∈ Ru :=
 `0`. -/
 private def basePoint (i : ℕ) : Fin 4060 :=
   Fin.ofNat 4060 ([0, 1, 2, 4].getD i 0)
+
+private theorem basePoint_zero : basePoint 0 = 0 :=
+  rfl
 
 /-- The words of the first level for the points `0, …, 2031`: field `x` of width `22`, that is
 eleven digits in base four, encodes a word sending the point `0` to the point `x`. As for the
@@ -714,6 +722,25 @@ private theorem sortedTransversalCheck_eq_true :
 private theorem length_transversal :
     ∀ i < 4, (transversal i).length = [4060, 1755, 1024, 20].getD i 0 := by
   decide +kernel
+
+/-! ### Transitivity and the second level -/
+
+/-- The permutation model of the Rudvalis group is transitive on its `4060` points. -/
+instance instIsPretransitive : IsPretransitive Ru (Fin 4060) :=
+  Subgroup.isPretransitive_of_transversalCheck (by decide) (fun _ hr ↦ mem_of_mem_transversal hr)
+    (transversalCheck_eq_true_of_sortedTransversalCheck sortedTransversalCheck_eq_true)
+    (by simp [length_transversal 0 (by decide)])
+
+/-- An element of the second level fixes the point `0`, so it sends the point `1` to a point of
+the orbit of `1` under the stabilizer of `0`. -/
+private theorem apply_one_mem_orbit_stabilizer_zero {r : Equiv.Perm (Fin 4060)}
+    (hr : r ∈ transversal 1) : r 1 ∈ orbit (stabilizer Ru (0 : Fin 4060)) 1 := by
+  have hfix := (sortedTransversalCheck_eq_true_iff.1 sortedTransversalCheck_eq_true 1
+    (by decide)).2.1 r hr 0 Nat.zero_lt_one
+  refine mem_orbit_iff.mpr
+    ⟨⟨⟨r, mem_of_mem_transversal hr⟩, mem_stabilizer_iff.mpr ?_⟩, ?_⟩
+  · simpa only [Subgroup.mk_smul, basePoint_zero] using hfix
+  · simp only [Subgroup.mk_smul, Equiv.Perm.smul_def]
 
 end Ru
 
