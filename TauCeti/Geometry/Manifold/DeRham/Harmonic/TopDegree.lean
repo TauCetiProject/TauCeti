@@ -574,7 +574,7 @@ theorem toL2Form_greenOperatorTop_mem_graph_adjointComp_weakCodifferential
         (φ - harmonicProjectionTop o hk φ) :=
     Subtype.ext (by simp)
   rw [← compactlySupportedForms.toL2Form_ofCompactSpace_sub, ← hΔ]
-  exact L2Form.toL2Form_mem_graph_adjointComp_weakCodifferential o hk _
+  exact L2Form.toL2Form_mem_graph_adjointComp_weakCodifferential_top o hk _
 
 end L2
 

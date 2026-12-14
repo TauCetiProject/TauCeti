@@ -58,10 +58,12 @@ In the top degree `m = k + 1` there are no `(k + 2)`-forms, and the Hodge Laplac
 forms is `Δ = d d*`. Its `L²` realization is `(d*_w)† d*_w`, for the weak codifferential `d*_w` of
 `(k + 1)`-forms, whose adjoint is the closure of `d`. On an oriented boundaryless manifold it is
 self-adjoint (`TauCeti.L2Form.isSelfAdjoint_adjointComp_weakCodifferential`), its kernel consists
-of the weakly coclosed forms (`TauCeti.L2Form.ker_adjointComp_weakCodifferential`), and in the top
-degree it extends the Hodge Laplacian of compactly supported smooth forms
-(`TauCeti.L2Form.toL2Form_mem_graph_adjointComp_weakCodifferential`). The first two statements
-hold in every degree, for the operator `(d*_w)† d*_w`.
+of the weakly coclosed forms (`TauCeti.L2Form.ker_adjointComp_weakCodifferential`), and it extends
+`d d*` on compactly supported smooth forms
+(`TauCeti.L2Form.toL2Form_mem_graph_adjointComp_weakCodifferential`). These statements hold in
+every degree, for the operator `(d*_w)† d*_w`; in the top degree the last one says that it extends
+the Hodge Laplacian of compactly supported smooth top forms
+(`TauCeti.L2Form.toL2Form_mem_graph_adjointComp_weakCodifferential_top`).
 
 ## Main definitions
 
@@ -265,19 +267,30 @@ theorem ker_adjointComp_weakCodifferential (o : Manifold.Orientation I M (Fin m)
     (weakCodifferential I M k).adjointComp.ker = (weakCodifferential I M k).ker :=
   LinearPMap.ker_adjointComp (dense_domain_weakCodifferential o hkl)
 
+/-- On an oriented boundaryless Riemannian manifold, `(d*_w)† d*_w` extends `d d*` on compactly
+supported smooth `(k + 1)`-forms: `(α, dd*α)` lies on its graph. -/
+theorem toL2Form_mem_graph_adjointComp_weakCodifferential (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) (α : compactlySupportedForms I M (k + 1)) :
+    (toL2Form I M (k + 1) α,
+      toL2Form I M (k + 1) (compactlySupportedForms.mextDerivₗ I M k (codifferential o hkl α))) ∈
+      (weakCodifferential I M k).adjointComp.graph := by
+  rw [weakCodifferential_def]
+  exact toL2Form_mem_graph_adjointComp_adjoint_toL2Operator
+    (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl) α
+
 /-- On an oriented boundaryless Riemannian manifold of dimension `m = k + 1`, the Hodge Laplacian
 `(d*_w)† d*_w` on `L²` top forms extends the Hodge Laplacian `d d*` of compactly supported smooth
 top forms: `(α, Δα)` lies on its graph. -/
-theorem toL2Form_mem_graph_adjointComp_weakCodifferential (o : Manifold.Orientation I M (Fin m))
-    (hk : k + 1 + 0 = m) (α : compactlySupportedForms I M (k + 1)) :
+theorem toL2Form_mem_graph_adjointComp_weakCodifferential_top
+    (o : Manifold.Orientation I M (Fin m)) (hk : k + 1 + 0 = m)
+    (α : compactlySupportedForms I M (k + 1)) :
     (toL2Form I M (k + 1) α, toL2Form I M (k + 1) (compactlySupportedForms.hodgeLaplacian o hk α))
       ∈ (weakCodifferential I M k).adjointComp.graph := by
   have h : compactlySupportedForms.hodgeLaplacian o hk α =
       compactlySupportedForms.mextDerivₗ I M k (codifferential o hk α) :=
     Subtype.ext (by simp [SmoothForm.hodgeLaplacian_add_one_zero o hk])
-  rw [h, weakCodifferential_def]
-  exact toL2Form_mem_graph_adjointComp_adjoint_toL2Operator
-    (isFormalAdjoint_toL2Operator_mextDerivₗ o hk) α
+  rw [h]
+  exact toL2Form_mem_graph_adjointComp_weakCodifferential o hk α
 
 end L2Form
 

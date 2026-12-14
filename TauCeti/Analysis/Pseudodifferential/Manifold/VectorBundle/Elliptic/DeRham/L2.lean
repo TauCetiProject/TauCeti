@@ -251,7 +251,7 @@ theorem toLp_mem_graph_adjointComp_weakCodifferential
       WithFiberMetric.toLp (riemannianVolume I₀ M) 2 (formMetric I₀ M (k + 1))
         (hodgeLaplacianSection o hk s)) ∈
       (weakCodifferential I₀ M k).adjointComp.graph := by
-  have h := toL2Form_mem_graph_adjointComp_weakCodifferential o hk
+  have h := toL2Form_mem_graph_adjointComp_weakCodifferential_top o hk
     (compactlySupportedForms.ofCompactSpace I₀ M (k + 1) (SmoothBundleForm.ofContMDiffSection s))
   have hΔ : compactlySupportedForms.hodgeLaplacian o hk
       (compactlySupportedForms.ofCompactSpace I₀ M (k + 1)
