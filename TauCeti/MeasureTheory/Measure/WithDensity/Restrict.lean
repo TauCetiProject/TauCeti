@@ -28,4 +28,12 @@ theorem withDensity_apply_of_ne_top {α : Type*} [MeasurableSpace α] {μ : Meas
   refine le_antisymm ((measure_mono (subset_toMeasurable μ s)).trans ?_) (withDensity_apply_le f s)
   rw [withDensity_apply _ (measurableSet_toMeasurable μ s), Measure.restrict_toMeasurable hs]
 
+/-- Weighting commutes with restriction to any set of finite reference measure. -/
+theorem restrict_withDensity_of_ne_top {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    (f : α → ℝ≥0∞) {s : Set α} (hs : μ s ≠ ∞) :
+    (μ.withDensity f).restrict s = (μ.restrict s).withDensity f := by
+  ext t ht
+  rw [Measure.restrict_apply ht, withDensity_apply _ ht, Measure.restrict_restrict ht,
+    withDensity_apply_of_ne_top _ (ne_top_of_le_ne_top hs (measure_mono Set.inter_subset_right))]
+
 end MeasureTheory

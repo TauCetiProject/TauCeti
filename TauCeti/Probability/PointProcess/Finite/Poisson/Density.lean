@@ -126,13 +126,9 @@ theorem poissonConfigLaw_withDensity_eq [MeasurableEq S] (μ : Measure S) {W : S
   have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
   have : IsFiniteMeasure ((μ.restrict W).withDensity ρ') := isFiniteMeasure_withDensity hρW
   -- The tuple measures of the left side are the tuple measures of `μ` weighted by `∏ ρ(xᵢ)`.
-  have hr : (μ.withDensity ρ').restrict W = (μ.restrict W).withDensity ρ' := by
-    ext t ht
-    rw [Measure.restrict_apply ht, withDensity_apply _ ht, Measure.restrict_restrict ht,
-      withDensity_apply_of_ne_top _ (ne_top_of_le_ne_top hW (measure_mono Set.inter_subset_right))]
   have hpi (n : ℕ) : (Measure.pi fun _ : Fin n ↦ (μ.withDensity ρ').restrict W) =
       (Measure.pi fun _ : Fin n ↦ μ.restrict W).withDensity fun x ↦ ∏ i, ρ' (x i) := by
-    simp_rw [hr]
+    simp_rw [restrict_withDensity_of_ne_top ρ' hW]
     exact pi_withDensity _ fun _ ↦ hρ'
   -- The normalising constants cancel against the Poisson weights.
   have hexp := ENNReal.ofReal_exp_toReal_mul_expNeg_self hW
