@@ -361,12 +361,6 @@ variable {ι β : Type*} [LinearOrder ι] [LinearOrder β] {K : AbstractSimplici
   (hG : ∀ z : W, G z = fun i ↦
     (a.realizationMap (h.symm ((openSimplexChart hσ).symm z))).val (c.vertexEmbedding i.succ))
 
-/-- The coordinates of the barycentre of the open `q`-simplex sum to `1`. -/
-private theorem one_sub_sum_inv_succ : 1 - ∑ _i : Fin q, ((q : ℝ) + 1)⁻¹ = ((q : ℝ) + 1)⁻¹ := by
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  field_simp
-  ring
-
 include hh hW hG in
 /-- **The fibre of the barycentre.** Let `d` be a `q`-cell of `L` whose vertices `h` maps into the
 closed simplex of `c` and `a` maps onto the vertices of `c`. Then the chart barycentre of `d` lies
@@ -439,12 +433,11 @@ private theorem exists_eq_chartBarycenter (z : W) (hz : G z = fun _ ↦ ((q : �
     have hsucc (k : Fin q) : (a.realizationMap x).val (c.vertexEmbedding k.succ) =
         ((q : ℝ) + 1)⁻¹ := by
       rw [← congrFun ((hG z).symm.trans hz) k]
-    induction j using Fin.cases with
-    | zero =>
-      rw [Realization.apply_zero_eq_one_sub_sum (by
-          rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap, himg,
-            c.map_vertexEmbedding]), Finset.sum_congr rfl fun k _ ↦ hsucc k, one_sub_sum_inv_succ]
-    | succ k => exact hsucc k
+    have hS : (a.realizationMap x).val.support ⊆ Finset.univ.map c.vertexEmbedding := by
+      rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap, himg,
+        c.map_vertexEmbedding]
+    simpa using Realization.apply_eq_of_forall_apply_succ_eq (t := 0) hS hS
+      (fun k ↦ by simpa using hsucc k) j
   have hxd : x = d.barycenter := by
     refine Subtype.ext (Finsupp.ext fun v ↦ ?_)
     by_cases hv : v ∈ d.val.val
