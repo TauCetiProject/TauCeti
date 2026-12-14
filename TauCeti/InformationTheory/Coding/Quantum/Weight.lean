@@ -8,7 +8,6 @@ module
 public import Mathlib.InformationTheory.Hamming
 public import TauCeti.InformationTheory.Coding.Quantum.Pauli
 import TauCeti.InformationTheory.Hamming
-import TauCeti.InformationTheory.Hamming.Split
 
 /-!
 # The weight of a Pauli operator
