@@ -221,18 +221,21 @@ private theorem lintegral_rpow_sub_one_mul_mul_rpow_le_of_ne_top {h φ w : β �
   have hf : ∀ i ∈ Finset.univ, AEMeasurable (f i) ν := by
     intro i _
     fin_cases i
-    · simpa only [f, Matrix.cons_val_zero'] using hh.pow_const P
-    · simpa only [f, Matrix.cons_val_succ', Matrix.cons_val_zero'] using hφ.pow_const P
-    · simpa only [f, Matrix.cons_val_succ', Matrix.cons_val_zero'] using hw.pow_const q.toReal
+    · simpa only [f, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val] using
+        hh.pow_const P
+    · simpa only [f, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val] using
+        hφ.pow_const P
+    · simpa only [f, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val] using
+        hw.pow_const q.toReal
   have he : ∑ i, e i = 1 := by
     rw [ENNReal.toReal_inv] at hQP
-    simp only [e, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
+    simp only [e, Fin.sum_univ_three, Matrix.cons_val]
     linear_combination hQP
   have he0 : ∀ i ∈ Finset.univ, 0 ≤ e i := by
     intro i _
     have : 0 ≤ Q - 1 := by linarith
-    fin_cases i <;> simp only [e, Matrix.cons_val_zero', Matrix.cons_val_succ'] <;> positivity
+    fin_cases i <;>
+      simp only [e, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val] <;> positivity
   convert ENNReal.lintegral_prod_norm_pow_le Finset.univ hf he he0 using 1
   · refine lintegral_congr fun y ↦ ?_
     simp [f, e, Fin.prod_univ_three, ← ENNReal.rpow_mul, mul_div_cancel₀, hP.ne', hR.ne']
@@ -242,8 +245,7 @@ private theorem lintegral_rpow_sub_one_mul_mul_rpow_le_of_ne_top {h φ w : β �
     have hΦ : ∫⁻ y, φ y ^ P ∂ν = eLpNorm φ (ENNReal.ofReal P) ν ^ P := by
       simpa only [ENNReal.toReal_ofReal hP.le] using
         (eLpNorm_rpow_eq_lintegral hp0 ENNReal.ofReal_ne_top hφ).symm
-    simp only [f, e, Fin.prod_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
+    simp only [f, e, Fin.prod_univ_three, Matrix.cons_val]
     rw [hH, hΦ, ← eLpNorm_rpow_eq_lintegral hq hqtop hw]
     simp only [← ENNReal.rpow_mul, mul_div_cancel₀ _ hP.ne',
       mul_div_cancel₀ _ hR.ne', ENNReal.rpow_one]

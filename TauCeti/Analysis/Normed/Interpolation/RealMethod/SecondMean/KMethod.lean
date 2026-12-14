@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.ExponentialPartition
+import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Swap
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -31,8 +32,9 @@ continuous linear isomorphism between the second mean space and the real interpo
 (`TauCeti.CompatibleCouple.MeanSpace.equivKMethodSpace`).
 
 For unequal exponents let `0 < θ < 1`, `1 ≤ p₀ < ∞`, `1 ≤ p₁ ≤ ∞` and
-`1 / p = (1 - θ) / p₀ + θ / p₁`, and suppose that `(1 - θ) p ≥ 1`; this holds for every `p₀` when
-`p₁ = ∞`, and whenever `p ≥ (1 - θ)⁻¹`. A mean representation `u` of `x` then gives
+`1 / p = (1 - θ) / p₀ + θ / p₁`, and suppose that `(1 - θ) p ≥ 1` or `θ p ≥ 1`; the first holds
+for every `p₀` when `p₁ = ∞`, and their union includes every finite `p ≥ 2`.
+A mean representation `u` of `x` then gives
 `‖x‖_{θ,p} ≤ 2 θ ^ (θ - 1) (1 - θ) ^ (-θ) ‖t ^ (-θ) u‖_{L^{p₀}(X₀)} ^ (1 - θ)
 ‖t ^ (1 - θ) u‖_{L^{p₁}(X₁)} ^ θ`
 (`TauCeti.CompatibleCouple.IsMeanRepresentation.kMethodENorm_le_mul_rpow_mul_rpow`), so the
@@ -60,8 +62,8 @@ with `Q = (1 - θ) p`. Since `Q / p₀ + θ p / p₁ = 1`, Hölder's inequality 
 bound this integral
 (`TauCeti.lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_mul_setLIntegral_Ici_rpow_le`); the
 condition `Q ≥ 1` is what lets Hölder's inequality treat the power of
-`r ^ (-θ) a(r)`. The case `(1 - θ) p < 1`, which occurs for instance for `p₀ = 1 < p₁ < ∞`, is
-not covered here.
+`r ^ (-θ) a(r)`. Endpoint reversal supplies the same bound when `θ p ≥ 1`. The case where
+both `(1 - θ) p < 1` and `θ p < 1` is not covered here.
 
 ## References
 
@@ -365,7 +367,8 @@ then
 `‖x‖_{θ,p} ≤ 2 θ ^ (θ - 1) (1 - θ) ^ (-θ) ‖t ^ (-θ) u‖_{L^{p₀}(X₀)} ^ (1 - θ)
 ‖t ^ (1 - θ) u‖_{L^{p₁}(X₁)} ^ θ`.
 The condition `(1 - θ) p ≥ 1` holds for instance when `p₁ = ∞`, or when `p ≥ (1 - θ)⁻¹`. -/
-theorem IsMeanRepresentation.kMethodENorm_le_mul_rpow_mul_rpow (hu : C.IsMeanRepresentation u x)
+private theorem IsMeanRepresentation.kMethodENorm_le_mul_rpow_mul_rpow_of_one_le_mul
+    (hu : C.IsMeanRepresentation u x)
     {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p₁ p : ℝ≥0∞} (hp₀ : 1 ≤ p₀) (hp₀top : p₀ ≠ ⊤) (hp₁ : 1 ≤ p₁)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (hpθ : 1 ≤ (1 - θ) * p.toReal) :
@@ -406,14 +409,50 @@ theorem IsMeanRepresentation.kMethodENorm_le_mul_rpow_mul_rpow (hu : C.IsMeanRep
   rw [← ENNReal.rpow_le_rpow_iff hP, hAα, hBβ]
   exact h.trans_eq (two_rpow_mul_mul_eq_rpow ⟨hθ0, hθ1⟩ hα hβ hP rfl)
 
+/-- **The K-method norm against a mean representation.** For `0 < θ < 1`, `1 ≤ p₀ < ∞`,
+`1 ≤ p₁ ≤ ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁`, either `(1 - θ) p ≥ 1` or `θ p ≥ 1`
+suffices for the bound
+`‖x‖_{θ,p} ≤ 2 θ ^ (θ - 1) (1 - θ) ^ (-θ) ‖t ^ (-θ) u‖_{L^{p₀}(X₀)} ^ (1 - θ)
+‖t ^ (1 - θ) u‖_{L^{p₁}(X₁)} ^ θ` for a mean representation `u` of `x`. -/
+theorem IsMeanRepresentation.kMethodENorm_le_mul_rpow_mul_rpow (hu : C.IsMeanRepresentation u x)
+    {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p₁ p : ℝ≥0∞} (hp₀ : 1 ≤ p₀) (hp₀top : p₀ ≠ ⊤) (hp₁ : 1 ≤ p₁)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (hpθ : 1 ≤ (1 - θ) * p.toReal ∨ 1 ≤ θ * p.toReal) :
+    C.kMethodENorm θ p x ≤ ENNReal.ofReal (2 * θ ^ (θ - 1) * (1 - θ) ^ (-θ)) *
+      C.meanENormFst θ p₀ u ^ (1 - θ) * C.meanENormSnd θ p₁ u ^ θ := by
+  rcases hpθ with hpθ | hpθ
+  · exact hu.kMethodENorm_le_mul_rpow_mul_rpow_of_one_le_mul hθ hp₀ hp₀top hp₁ hp hpθ
+  rcases eq_or_ne p₁ ⊤ with rfl | hp₁top
+  · have hpexp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ := by simpa using hp
+    have hpθ' : 1 ≤ (1 - θ) * p.toReal := by
+      rw [eq_ofReal_toReal_div_of_inv_eq_mul_inv hp₀top hθ.2 hpexp,
+        ENNReal.toReal_ofReal (div_nonneg ENNReal.toReal_nonneg (sub_pos.2 hθ.2).le),
+        mul_div_cancel₀ _ (sub_pos.2 hθ.2).ne']
+      simpa using ENNReal.toReal_mono hp₀top hp₀
+    exact hu.kMethodENorm_le_mul_rpow_mul_rpow_of_one_le_mul hθ hp₀ hp₀top le_top hp hpθ'
+  have hθ' : 1 - θ ∈ Ioo (0 : ℝ) 1 := ⟨sub_pos.2 hθ.2, by linarith [hθ.1]⟩
+  have hp' : p⁻¹ = ENNReal.ofReal (1 - (1 - θ)) * p₁⁻¹ +
+      ENNReal.ofReal (1 - θ) * p₀⁻¹ := by simpa only [sub_sub_cancel, add_comm] using hp
+  have h := hu.interSwap_comp_inv.kMethodENorm_le_mul_rpow_mul_rpow_of_one_le_mul
+    hθ' hp₁ hp₁top hp₀ hp' (by simpa only [sub_sub_cancel] using hpθ)
+  have hconst : 2 * (1 - θ) ^ (1 - θ - 1) * (1 - (1 - θ)) ^ (-(1 - θ)) =
+      2 * θ ^ (θ - 1) * (1 - θ) ^ (-θ) := by
+    have he₀ : 1 - θ - 1 = -θ := by ring
+    have he₁ : -(1 - θ) = θ - 1 := by ring
+    rw [sub_sub_cancel, he₀, he₁]
+    ring
+  rw [hconst] at h
+  simpa only [kMethodENorm_swap, meanENormFst_interSwap_comp_inv,
+    meanENormSnd_interSwap_comp_inv, sub_sub_cancel, mul_right_comm] using h
+
 /-- **The K-method norm is controlled by the second mean.** For `0 < θ < 1`, `1 ≤ p₀ < ∞`,
-`1 ≤ p₁ ≤ ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁` with `(1 - θ) p ≥ 1`, the `K`-method norm of
-`(X₀, X₁)_{θ,p}` is at most `2 max(θ⁻¹, (1 - θ)⁻¹)` times the second mean with exponents `p₀`
-and `p₁`. -/
+`1 ≤ p₁ ≤ ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁` with `(1 - θ) p ≥ 1` or `θ p ≥ 1`, the
+`K`-method norm of `(X₀, X₁)_{θ,p}` is at most `2 max(θ⁻¹, (1 - θ)⁻¹)` times the second mean
+with exponents `p₀` and `p₁`. -/
 theorem kMethodENorm_le_secondMean_of_one_le_mul {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p₁ p : ℝ≥0∞}
     (hp₀ : 1 ≤ p₀) (hp₀top : p₀ ≠ ⊤) (hp₁ : 1 ≤ p₁)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
-    (hpθ : 1 ≤ (1 - θ) * p.toReal) (x : C.SumSpace) :
+    (hpθ : 1 ≤ (1 - θ) * p.toReal ∨ 1 ≤ θ * p.toReal) (x : C.SumSpace) :
     C.kMethodENorm θ p x ≤ ENNReal.ofReal (2 * max θ⁻¹ (1 - θ)⁻¹) * C.secondMean θ p₀ p₁ x := by
   obtain ⟨hθ0, hθ1⟩ := hθ
   have hθ1' : 0 < 1 - θ := sub_pos.2 hθ1
@@ -436,12 +475,13 @@ theorem kMethodENorm_le_secondMean_of_one_le_mul {θ : ℝ} (hθ : θ ∈ Ioo 0 
   exact mul_le_mul_left (ENNReal.ofReal_le_ofReal hconst) _
 
 /-- For `0 < θ < 1`, `1 ≤ p₀ < ∞`, `1 ≤ p₁ ≤ ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁` with
-`(1 - θ) p ≥ 1`, an element with finite second mean for the exponents `p₀` and `p₁` lies in the
-real interpolation space `(X₀, X₁)_{θ,p}`. -/
+`(1 - θ) p ≥ 1` or `θ p ≥ 1`, an element with finite second mean for the exponents `p₀` and `p₁`
+lies in the real interpolation space `(X₀, X₁)_{θ,p}`. -/
 theorem mem_kMethod_of_secondMean_lt_top_of_one_le_mul {θ : ℝ} (hθ : θ ∈ Ioo 0 1)
     {p₀ p₁ p : ℝ≥0∞} (hp₀ : 1 ≤ p₀) (hp₀top : p₀ ≠ ⊤) (hp₁ : 1 ≤ p₁)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
-    (hpθ : 1 ≤ (1 - θ) * p.toReal) (hx : C.secondMean θ p₀ p₁ x < ⊤) : x ∈ C.kMethod θ p :=
+    (hpθ : 1 ≤ (1 - θ) * p.toReal ∨ 1 ≤ θ * p.toReal) (hx : C.secondMean θ p₀ p₁ x < ⊤) :
+    x ∈ C.kMethod θ p :=
   mem_kMethod_iff.2 ((kMethodENorm_le_secondMean_of_one_le_mul hθ hp₀ hp₀top hp₁ hp hpθ x).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hx))
 
@@ -460,7 +500,7 @@ theorem kMethodENorm_le_secondMean_top {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p
     linarith [le_max_left θ⁻¹ (1 - θ)⁻¹, le_max_right θ⁻¹ (1 - θ)⁻¹]
   -- Otherwise `(1 - θ) p = p₀ ≥ 1`.
   refine kMethodENorm_le_secondMean_of_one_le_mul ⟨hθ0, hθ1⟩ hp₀ hp₀top le_top
-    (by rw [ENNReal.inv_top, mul_zero, add_zero]; exact hp) ?_ x
+    (by rw [ENNReal.inv_top, mul_zero, add_zero]; exact hp) (Or.inl ?_) x
   rw [eq_ofReal_toReal_div_of_inv_eq_mul_inv hp₀top hθ1 hp,
     ENNReal.toReal_ofReal (div_nonneg ENNReal.toReal_nonneg (sub_pos.2 hθ1).le),
     mul_div_cancel₀ _ (sub_pos.2 hθ1).ne']

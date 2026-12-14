@@ -702,8 +702,8 @@ theorem essSup_multHaar_eq_iSup_Ioi {f : ℝ → ℝ≥0∞}
   obtain ⟨u, htu, hu⟩ := mem_nhdsGE_iff_exists_Ico_subset.1
     ((hf t ht).eventually (IsOpen.mem_nhds isOpen_Ioi hlt))
   have hpos : 0 < multHaar (Ico t u) := by
-    rw [multHaar_Ico ht htu.le, ENNReal.ofReal_pos, sub_pos]
-    exact Real.log_lt_log ht htu
+    simpa only [measure_congr (Ico_ae_eq_Icc (μ := multHaar))] using
+      multHaar_Icc_pos ht htu
   exact hpos.ne' (measure_mono_null hu (meas_essSup_lt (f := f)))
 
 /-- A function `f : ℝ → ℝ≥0∞` is almost everywhere strongly measurable on `(0, ∞)` if and only
@@ -719,6 +719,26 @@ theorem aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul (γ : ℝ) {f : �
   refine ⟨hmul γ, fun hf ↦ (hmul (-γ) hf).congr ?_⟩
   filter_upwards [ae_pos_multHaar] with t ht
   simp [← mul_assoc, ← ENNReal.ofReal_mul (Real.rpow_nonneg ht.le _), ← Real.rpow_add ht]
+
+/-- If `t ^ c f(t)` is finite for almost every `t` with respect to `dt / t`, then each interval
+`[a, b]` with `0 < a < b` contains a point where `f` is finite, since it has positive mass. -/
+theorem exists_mem_Icc_ne_top_of_ae_ofReal_rpow_mul_lt_top {a b c : ℝ} (ha : 0 < a)
+    (hab : a < b) {f : ℝ → ℝ≥0∞} (h : ∀ᵐ t ∂multHaar, ENNReal.ofReal (t ^ c) * f t < ⊤) :
+    ∃ t ∈ Icc a b, f t ≠ ⊤ := by
+  obtain ⟨t, ht_mem, ht⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
+    (multHaar_Icc_pos ha hab).ne' (ae_restrict_of_ae h)
+  refine ⟨t, ht_mem, fun hft ↦ ?_⟩
+  simp only [hft, ENNReal.mul_top (ENNReal.ofReal_pos.2
+    (Real.rpow_pos_of_pos (ha.trans_le ht_mem.1) _)).ne', lt_self_iff_false] at ht
+
+/-- A function `ψ` is almost everywhere measurable for `dt / t` when the `Lᵖ(dt / t)` seminorm of
+`t ↦ t ^ c ψ(t)` is finite. -/
+theorem aemeasurable_of_eLpNorm_ofReal_rpow_mul_ne_top {c : ℝ} {ψ : ℝ → ℝ≥0∞}
+    {p : ℝ≥0∞} (h : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ c) * ψ r) p multHaar ≠ ⊤) :
+    AEMeasurable ψ multHaar :=
+  (aestronglyMeasurable_volume_Ioi_iff_multHaar.1
+    ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul c).2
+      (aestronglyMeasurable_of_eLpNorm_ne_top h))).aemeasurable
 
 /-- The `Lᵖ(0, ∞)` seminorm of `f : ℝ → ℝ≥0∞` is the `Lᵖ(dt / t)` seminorm of
 `t ↦ t ^ (1 / p) * f t`. -/
@@ -825,6 +845,38 @@ theorem lintegral_indicator_le_ofReal_mul_rpow_neg_multHaar {c γ : ℝ} (hc : 0
   rw [sub_add_cancel, neg_neg] at hint
   rw [← hint, lintegral_indicator hT, setLIntegral_multHaar_rpow hT, lintegral_indicator hT,
     Measure.restrict_restrict hT]
+
+/-- The integral of `t ^ (-γ)` over the heights with `y < t c` is at most
+`γ⁻¹ c ^ γ y ^ (-γ)` for `γ > 0`, including zero and infinite `y` and `c`. -/
+theorem lintegral_indicator_lt_mul_rpow_neg_multHaar_le {γ : ℝ} (hγ : 0 < γ)
+    (y c : ℝ≥0∞) :
+    ∫⁻ t, {t : ℝ | y < ENNReal.ofReal t * c}.indicator
+      (fun t ↦ ENNReal.ofReal (t ^ (-γ))) t ∂multHaar ≤
+        ENNReal.ofReal γ⁻¹ * c ^ γ * y ^ (-γ) := by
+  rcases eq_or_ne y ⊤ with rfl | hy
+  · simp [ENNReal.top_rpow_of_neg (neg_neg_of_pos hγ)]
+  rcases eq_or_ne c ⊤ with rfl | hc
+  · have hy0 : y ^ (-γ) ≠ 0 := by
+      intro h
+      rcases ENNReal.rpow_eq_zero_iff.1 h with h | h
+      · exact (not_lt.2 (neg_nonpos.2 hγ.le)) h.2
+      · exact hy h.1
+    rw [ENNReal.top_rpow_of_pos hγ,
+      ENNReal.mul_top (ENNReal.ofReal_pos.2 (inv_pos.2 hγ)).ne', ENNReal.top_mul hy0]
+    exact le_top
+  obtain ⟨d, hd, rfl⟩ : ∃ d : ℝ, 0 ≤ d ∧ c = ENNReal.ofReal d :=
+    ⟨c.toReal, ENNReal.toReal_nonneg, (ENNReal.ofReal_toReal hc).symm⟩
+  rcases hd.eq_or_lt with rfl | hd
+  · simp [ENNReal.zero_rpow_of_pos hγ]
+  have hset : {t : ℝ | y < ENNReal.ofReal t * ENNReal.ofReal d} ⊆
+      {t | y ≤ ENNReal.ofReal (d * t)} := fun t ht ↦ by
+    rw [mem_ofPred_eq, ← ENNReal.ofReal_mul' hd.le, mul_comm] at ht
+    exact ht.le
+  refine (lintegral_mono (indicator_le_indicator_of_subset hset fun _ ↦ zero_le)).trans_eq ?_
+  rw [lintegral_indicator_le_ofReal_mul_rpow_neg_multHaar hd hγ, div_eq_mul_inv,
+    ENNReal.ofReal_mul (Real.rpow_nonneg hd.le _),
+    ENNReal.ofReal_rpow_of_nonneg hd.le hγ.le]
+  ring
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 

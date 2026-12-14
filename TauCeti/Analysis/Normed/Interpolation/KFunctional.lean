@@ -149,6 +149,27 @@ theorem exists_add_eq_and_norm_interFst_add_mul_norm_interSnd_lt (ht : 0 ≤ t) 
   · ext <;> simp [interFst_apply, interSnd_apply]
   · simpa [interFst_apply, interSnd_apply] using hlt
 
+/-- At a positive scale `t`, reversing the endpoints gives `K_swap(t, x) = t K(t⁻¹, x)`. -/
+theorem kFunctional_swap [T1Space V] {t : ℝ} (ht : 0 < t) (u : C.SumSpace) :
+    C.swap.kFunctional t (C.sumSwap u) = t * C.kFunctional t⁻¹ u := by
+  refine le_antisymm ?_ ?_
+  · apply (div_le_iff₀' ht).1
+    refine (le_kFunctional_iff (inv_pos.2 ht).le).2 fun x₀ x₁ hx ↦ ?_
+    have hx' : C.swap.fstToSum x₁ + C.swap.sndToSum x₀ = C.sumSwap u := by
+      simpa only [map_add, sumSwap_fstToSum, sumSwap_sndToSum, add_comm] using
+        congrArg C.sumSwap hx
+    apply (div_le_iff₀ ht).2
+    convert kFunctional_le ht.le hx' using 1
+    field_simp
+    ring
+  · refine (le_kFunctional_iff ht.le).2 fun x₁ x₀ hx ↦ ?_
+    have hx' : C.fstToSum x₀ + C.sndToSum x₁ = u := by
+      apply C.sumSwap.injective
+      simpa only [map_add, sumSwap_fstToSum, sumSwap_sndToSum, add_comm] using hx
+    convert mul_le_mul_of_nonneg_left (kFunctional_le (inv_pos.2 ht).le hx') ht.le using 1
+    field_simp
+    ring
+
 /-- `t ↦ K(t, u)` is monotone on `[0, ∞)`. -/
 theorem kFunctional_mono (hs : 0 ≤ s) (hst : s ≤ t) (u : C.SumSpace) :
     C.kFunctional s u ≤ C.kFunctional t u :=

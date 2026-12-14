@@ -923,6 +923,40 @@ theorem rpow_le_rpow_tsum_rpow_div {ι : Type*} (a : ι → ℝ≥0∞) (j : ι)
   gcongr
   exact le_tsum (fun i => a i ^ r) j
 
+/-- A scalar weighted-power comparison. If `Q = P - γ` and the powers of `r` cancel,
+`α Q + β γ = 0`, moving the weights onto `y`, `z` and `c` bounds
+`γ⁻¹ * c ^ γ * y ^ (-γ) * y ^ (P - 1) * z`. The inequality includes `y = 0` and `y = ∞`. -/
+theorem ofReal_mul_rpow_neg_mul_le {r α β γ P Q : ℝ} (hr : 0 < r) (hγ : 0 < γ)
+    (hQP : Q = P - γ) (hcancel : α * Q + β * γ = 0) (y z c : ℝ≥0∞) :
+    ENNReal.ofReal γ⁻¹ * c ^ γ * y ^ (-γ) * (y ^ (P - 1) * z) ≤
+      ENNReal.ofReal γ⁻¹ * ((ENNReal.ofReal (r ^ α) * y) ^ (Q - 1) * (ENNReal.ofReal (r ^ α) * z) *
+        (ENNReal.ofReal (r ^ β) * c) ^ γ) := by
+  have hr0 : ENNReal.ofReal r ≠ 0 := (ENNReal.ofReal_pos.2 hr).ne'
+  have hra0 : ENNReal.ofReal (r ^ α) ≠ 0 := (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos hr _)).ne'
+  have hexp : -γ + (P - 1) = Q - 1 := by rw [hQP]; ring
+  have hrpow : ENNReal.ofReal r ^ (α * (Q - 1)) * ENNReal.ofReal r ^ α *
+      ENNReal.ofReal r ^ (β * γ) = 1 := by
+    rw [← ENNReal.rpow_add _ _ hr0 ENNReal.ofReal_ne_top,
+      ← ENNReal.rpow_add _ _ hr0 ENNReal.ofReal_ne_top]
+    have he : α * (Q - 1) + α + β * γ = 0 := by linear_combination hcancel
+    simp only [he, ENNReal.rpow_zero]
+  have hy : y ^ (-γ) * y ^ (P - 1) ≤ y ^ (Q - 1) :=
+    hexp ▸ ENNReal.le_rpow_add y (-γ) (P - 1)
+  have hsplit : (ENNReal.ofReal (r ^ α) * y) ^ (Q - 1) =
+      ENNReal.ofReal (r ^ α) ^ (Q - 1) * y ^ (Q - 1) := by
+    simpa only [mul_comm] using
+      ENNReal.mul_rpow_of_ne_zero_of_ne_top y hra0 ENNReal.ofReal_ne_top (Q - 1)
+  rw [hsplit]
+  simp only [ENNReal.mul_rpow_of_nonneg _ _ hγ.le, ← ENNReal.ofReal_rpow_of_pos hr,
+    ← ENNReal.rpow_mul]
+  calc _ = ENNReal.ofReal γ⁻¹ * c ^ γ * (y ^ (-γ) * y ^ (P - 1)) * z := by ring
+    _ ≤ ENNReal.ofReal γ⁻¹ * c ^ γ * y ^ (Q - 1) * z :=
+      mul_le_mul' (mul_le_mul_right hy _) le_rfl
+    _ = ENNReal.ofReal γ⁻¹ * c ^ γ * y ^ (Q - 1) * z *
+        (ENNReal.ofReal r ^ (α * (Q - 1)) * ENNReal.ofReal r ^ α * ENNReal.ofReal r ^ (β * γ)) := by
+      rw [hrpow, mul_one]
+    _ = _ := by ring
+
 end ENNReal
 
 namespace NNReal

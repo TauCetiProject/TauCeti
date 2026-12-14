@@ -239,6 +239,21 @@ theorem kMethodENorm_def (θ : ℝ) (q : ℝ≥0∞) (u : C.SumSpace) :
     C.kMethodENorm θ q u = eLpNorm (fun t => t ^ (-θ) * C.kFunctional t u) q multHaar :=
   (rfl)
 
+/-- Reversing the endpoints and replacing `θ` by `1 - θ` preserves the K-method norm. -/
+@[simp]
+theorem kMethodENorm_swap [T1Space V] (θ : ℝ) (p : ℝ≥0∞) (u : C.SumSpace) :
+    C.swap.kMethodENorm (1 - θ) p (C.sumSwap u) = C.kMethodENorm θ p u := by
+  rw [kMethodENorm_def, kMethodENorm_def]
+  calc eLpNorm (fun t ↦ t ^ (-(1 - θ)) * C.swap.kFunctional t (C.sumSwap u)) p multHaar
+      = eLpNorm (fun t ↦ t ^ θ * C.kFunctional t⁻¹ u) p multHaar := by
+        refine eLpNorm_congr_ae ?_
+        filter_upwards [ae_pos_multHaar] with t ht
+        have hw : t ^ (-(1 - θ)) * t = t ^ θ := by
+          calc t ^ (-(1 - θ)) * t = t ^ (-(1 - θ)) * t ^ (1 : ℝ) := by rw [Real.rpow_one]
+            _ = t ^ θ := by rw [← Real.rpow_add ht]; congr 1; ring
+        rw [kFunctional_swap ht, ← mul_assoc, hw]
+    _ = _ := eLpNorm_rpow_mul_comp_inv_multHaar (fun t ↦ C.kFunctional t u)
+
 variable {C} {θ : ℝ} {q : ℝ≥0∞}
 
 /-- The integrand `t ↦ t ^ (-θ) K(t, u)` of the `K`-method norm is continuous on `(0, ∞)`, hence

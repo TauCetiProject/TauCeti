@@ -29,8 +29,8 @@ integral of `a ^ (P - 1) ψ` over the scales where `a < t b`
 
 * `TauCeti.setLIntegral_Ioc_multHaar_rpow_add_one`: `a(s) ^ (q + 1) = (q + 1) ∫₀ˢ a ^ q ψ dr / r`.
 * `TauCeti.rpow_le_mul_setLIntegral_of_le_two_mul`: if `k ≤ 2 a(s)` whenever `t b(s) ≤ a(s)`, for an
-  antitone `b` tending to `0`, then `k ^ P ≤ 2 ^ P P ∫ a ^ (P - 1) ψ dr / r` over the `r > 0` with
-  `a(r) < t b(r)`.
+  antitone `b`, `P ≥ 1`, and a positive scale `S` with finite `a(S)` and `t b(S) ≤ a(S)`, then
+  `k ^ P ≤ 2 ^ P P ∫ a ^ (P - 1) ψ dr / r` over the `r > 0` with `a(r) < t b(r)`.
 -/
 
 public section

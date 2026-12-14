@@ -130,10 +130,11 @@ theorem _root_.MeasureTheory.Measure.tendsto_setLIntegral_Ici_atTop {ι : Type*}
   have hν (s : ι) : μ.withDensity f (Ici s) = ∫⁻ r in Ici s, f r ∂μ :=
     withDensity_apply _ (hIci s)
   simp only [← hν] at hf ⊢
-  have hempty : (⋂ s : ι, Ici s) = ∅ :=
-    eq_empty_of_forall_notMem fun x hx ↦ by
-      obtain ⟨y, hy⟩ := exists_not_le x
-      exact hy (mem_iInter.1 hx y)
+  have hempty : (⋂ s : ι, Ici s) = ∅ := by
+    have h : (⋂ s : ι, Ici s) = upperBounds (univ : Set ι) := by
+      ext x
+      simp only [mem_iInter, mem_Ici, mem_upperBounds, mem_univ, forall_true_left]
+    rw [h, NoTopOrder.upperBounds_univ]
   simpa [Function.comp_def, hempty] using tendsto_measure_iInter_atTop
     (fun s ↦ (hIci s).nullMeasurableSet) (fun _ _ hst ↦ Ici_subset_Ici.2 hst) hf
 
