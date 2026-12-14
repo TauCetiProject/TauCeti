@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Quantitative
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # The Hardy averaging operator: the weak Marcinkiewicz constant `p'` is attained
@@ -89,12 +90,6 @@ theorem hardyAverage_add_le (hg : AEMeasurable g (volume.restrict (Ioi 0))) (x :
         lintegral_mono fun t => eNorm_add_le (g t) (h t)
     _ = _ := lintegral_add_left' (aemeasurable_restrict_Ioc hg x).eNorm _
 
-/-- For `0 < y`, `ENNReal.ofReal y⁻¹ * ENNReal.ofReal y = 1`. -/
-private theorem ofReal_inv_mul_ofReal {y : ℝ} (hy : 0 < y) :
-    ENNReal.ofReal y⁻¹ * ENNReal.ofReal y = 1 := by
-  rw [ENNReal.ofReal_inv_of_pos hy]
-  exact ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 hy).ne' ENNReal.ofReal_ne_top
-
 /-- On `(0, ∞)`, the Hardy average at `x` is at most `x⁻¹ ‖g‖₁`. -/
 private theorem hardyAverage_le_mul_lintegral (g : ℝ → ℝ) (x : ℝ) :
     hardyAverage g x ≤ ENNReal.ofReal x⁻¹ * ∫⁻ t in Ioi 0, ‖g t‖ₑ := by
@@ -122,7 +117,7 @@ theorem mul_meas_lt_hardyAverage_le_lintegral (g : ℝ → ℝ) (c : ℝ≥0∞)
           gcongr
           exact (mem_ofPred_eq ▸ hy).le.trans (hardyAverage_le_mul_lintegral g y)
       _ = I := by
-          rw [mul_right_comm, ofReal_inv_mul_ofReal hy0, one_mul]
+          rw [mul_right_comm, ENNReal.ofReal_inv_mul_ofReal hy0, one_mul]
   calc c * volume.restrict (Ioi 0) {y | c < hardyAverage g y}
       ≤ c * volume (Ioc 0 (I / c).toReal) := by
         rw [Measure.restrict_apply' measurableSet_Ioi]
@@ -146,7 +141,7 @@ theorem hardyAverage_ae_le_eLpNormEssSup (g : ℝ → ℝ) :
         rw [hardyAverage_def]
         gcongr
     _ = M := by
-        rw [mul_left_comm, ofReal_inv_mul_ofReal hy, mul_one]
+        rw [mul_left_comm, ENNReal.ofReal_inv_mul_ofReal hy, mul_one]
 
 /-- **The weak Marcinkiewicz bound for the Hardy averaging operator.** For `1 < p < ∞` and
 `g ∈ L^{p, ∞}(0, ∞)`, `‖hardyAverage g‖_{p, ∞} ≤ p' ‖g‖_{p, ∞}` with `p' = p / (p - 1)`: the
@@ -180,6 +175,13 @@ theorem hardyAverage_rpow_neg_inv (hp : 1 < p) {x : ℝ} (hx : 0 < x) :
   rw [hp1]
   field_simp
 
+/-- The power `t ↦ t ^ (-1 / p)` has weak `Lᵖ` gauge `1` on `(0, ∞)`: the real-exponent form of
+`TauCeti.eLorentzNorm_rpow_neg_inv_Ioi`. -/
+private theorem eLorentzNorm_rpow_neg_inv_Ioi_ofReal (hp0 : 0 < p) :
+    eLorentzNorm (fun t : ℝ => t ^ (-p⁻¹)) (ENNReal.ofReal p) ∞ (volume.restrict (Ioi 0)) = 1 := by
+  simpa only [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le] using
+    eLorentzNorm_rpow_neg_inv_Ioi (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top
+
 /-- **The Hardy average of `t ↦ t ^ (-1 / p)` has weak `Lᵖ` gauge exactly `p'`**, while the power
 itself has weak gauge `1`: the weak Marcinkiewicz bound `eLorentzNorm_hardyAverage_le` is an
 equality for it. -/
@@ -194,12 +196,8 @@ theorem eLorentzNorm_hardyAverage_rpow_neg_inv (hp : 1 < p) :
       ENNReal.ofReal_mul (div_pos hp0 (sub_pos.2 hp)).le]
   have hmeas : AEStronglyMeasurable (fun t : ℝ => t ^ (-p⁻¹)) (volume.restrict (Ioi 0)) :=
     (measurable_id.pow_const _).aestronglyMeasurable
-  have h : eLorentzNorm (fun t : ℝ => t ^ (-p⁻¹)) (ENNReal.ofReal p) ∞
-      (volume.restrict (Ioi 0)) = 1 := by
-    simpa only [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le] using
-      eLorentzNorm_rpow_neg_inv_Ioi (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top
   rw [eLorentzNorm_congr_ae hae, eLorentzNorm_const_mul_ennreal _ hmeas.eNorm.aestronglyMeasurable,
-    eLorentzNorm_eNorm hmeas, h, mul_one]
+    eLorentzNorm_eNorm hmeas, eLorentzNorm_rpow_neg_inv_Ioi_ofReal hp0, mul_one]
 
 /-- **The weak Marcinkiewicz constant is attained.** For `1 < p < ∞`, `p' = p / (p - 1)` is the
 least constant `C` with `‖hardyAverage f‖_{p, ∞} ≤ C ‖f‖_{p, ∞}` for every `f ∈ L^{p, ∞}(0, ∞)`.
@@ -214,11 +212,7 @@ theorem isLeast_eLorentzNorm_hardyAverage_le (hp : 1 < p) :
           C * eLorentzNorm f (ENNReal.ofReal p) ∞ (volume.restrict (Ioi 0))}
       (ENNReal.ofReal (p / (p - 1))) := by
   refine ⟨fun f hf => eLorentzNorm_hardyAverage_le hp hf, fun C hC => ?_⟩
-  have hp0 : 0 < p := one_pos.trans hp
-  have h : eLorentzNorm (fun t : ℝ => t ^ (-p⁻¹)) (ENNReal.ofReal p) ∞
-      (volume.restrict (Ioi 0)) = 1 := by
-    simpa only [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le] using
-      eLorentzNorm_rpow_neg_inv_Ioi (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top
+  have h := eLorentzNorm_rpow_neg_inv_Ioi_ofReal (one_pos.trans hp)
   have hf : MemLorentz (fun t : ℝ => t ^ (-p⁻¹)) (ENNReal.ofReal p) ∞
       (volume.restrict (Ioi 0)) := by
     rw [memLorentz_iff, h]

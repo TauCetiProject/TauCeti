@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Calculus.SegmentIncrement
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Dilation
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -97,13 +98,10 @@ theorem lintegral_comp_add_smul_sub_mul_ite (μ : Measure E) [μ.IsAddHaarMeasur
       rw [sub_add_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg ht.le, norm_sub_rev]
     simp only [f, hw, hnorm, mul_le_mul_iff_right₀ ht]
     split_ifs
-    · have h1 : ENNReal.ofReal t⁻¹ * ENNReal.ofReal t = 1 := by
-        rw [← ENNReal.ofReal_mul (inv_nonneg.2 ht.le), inv_mul_cancel₀ ht.ne',
-          ENNReal.ofReal_one]
-      rw [ENNReal.ofReal_mul ht.le]
+    · rw [ENNReal.ofReal_mul ht.le]
       calc
         _ = ENNReal.ofReal t⁻¹ * ENNReal.ofReal t * (g (x + t • (y - x)) *
-            ENNReal.ofReal ‖x - y‖) := by rw [h1, one_mul]
+            ENNReal.ofReal ‖x - y‖) := by rw [ENNReal.ofReal_inv_mul_ofReal ht, one_mul]
         _ = _ := by ring
     · simp
   calc

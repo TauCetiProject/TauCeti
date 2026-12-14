@@ -67,6 +67,7 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `a ≤ t ≤ 1` and `ν < t < b + ν`.
 * `ENNReal.le_mul_two_of_le_add_div_two`: the absorption step `a ≤ b + a / 2 → a ≤ 2 b` for
   finite `a`, as used in elliptic estimates.
+* `ENNReal.ofReal_inv_mul_ofReal`: the cancellation `ofReal y⁻¹ * ofReal y = 1` for `0 < y`.
 * `ENNReal.ofReal_pow_div_natCast_div_mul_ofReal_natCast_mul`: the cancellation
   `ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)` for `m` finite and
   nonzero.
@@ -388,6 +389,12 @@ theorem inv_lt_inv_add_inv_of_le {a b c : ℝ≥0∞} (hab : a ≤ b) (ha : a �
     b⁻¹ < c⁻¹ + a⁻¹ :=
   (ENNReal.inv_le_inv.2 hab).trans_lt
     (add_comm a⁻¹ c⁻¹ ▸ ENNReal.lt_add_right (ENNReal.inv_ne_top.2 ha) (ENNReal.inv_ne_zero.2 hc))
+
+/-- For `0 < y`, `ENNReal.ofReal y⁻¹ * ENNReal.ofReal y = 1`. -/
+theorem ofReal_inv_mul_ofReal {y : ℝ} (hy : 0 < y) :
+    ENNReal.ofReal y⁻¹ * ENNReal.ofReal y = 1 := by
+  rw [ofReal_inv_of_pos hy]
+  exact ENNReal.inv_mul_cancel (ofReal_pos.2 hy).ne' ofReal_ne_top
 
 /-- Cancelling a finite nonzero denominator `m` against the factor `n` of a product:
 `ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m)`. -/
