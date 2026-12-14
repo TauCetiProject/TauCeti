@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.MulExpNegSqrtLog
 import TauCeti.Combinatorics.Additive.AP.Three.Behrend
 import TauCeti.Combinatorics.Additive.LinearEquation.Convex.Bound
 
@@ -97,18 +98,6 @@ private theorem forall_eq_of_sum_lt_two {k : ℕ} {a : Fin k → ℕ} (ha : ∀ 
     Fintype.sum_eq_single i fun j hj => (hsub j hj).elim] at h
   exact Nat.eq_of_mul_eq_mul_left (ha i) h
 
-/-- If `log N < C²` with `0 ≤ C`, then `N exp (-C √(log N)) ≤ 1`. -/
-private theorem mul_exp_neg_mul_sqrt_log_le_one {C : ℝ} {N : ℕ} (hC : 0 ≤ C)
-    (hN : Real.log N < C ^ 2) : (N : ℝ) * Real.exp (-C * √(Real.log N)) ≤ 1 := by
-  rcases N.eq_zero_or_pos with rfl | hN0
-  · simp
-  have hL : 0 ≤ Real.log N := Real.log_nonneg (by exact_mod_cast hN0)
-  have hs : √(Real.log N) ≤ C := by
-    simpa only [Real.sqrt_sq hC] using Real.sqrt_le_sqrt hN.le
-  nth_rw 1 [← Real.exp_log (by exact_mod_cast hN0 : (0 : ℝ) < N)]
-  rw [← Real.exp_add, Real.exp_le_one_iff]
-  nlinarith [Real.sq_sqrt hL, Real.sqrt_nonneg (Real.log N)]
-
 /-- **Behrend's construction for convex equations.** Let `a₁, …, a_k` be positive integers with
 sum `b`. For every `N` there is `A ⊆ [0, N)` in which `a₁ x₁ + ⋯ + a_k x_k = b y` forces
 `x₁ = ⋯ = x_k = y`, with `|A| ≥ N exp (-3 √(2 log (2 b)) √(log N))`. -/
@@ -132,7 +121,7 @@ theorem exists_forall_eq_of_sum_mul_eq {k : ℕ} (a : Fin k → ℕ) (ha : ∀ i
     · simp only [mem_singleton]
       intro x y hy hx _ i
       rw [hx i, hy]
-    · simpa only [card_singleton, Nat.cast_one] using mul_exp_neg_mul_sqrt_log_le_one hC hN
+    · simpa only [card_singleton, Nat.cast_one] using Real.mul_exp_neg_mul_sqrt_log_le_one hC hN
   have hk : k ≠ 0 := by
     rintro rfl
     simp at hb
