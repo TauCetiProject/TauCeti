@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Data.Matrix.Reflection
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Basic
-import TauCeti.RepresentationTheory.SU2.RotationTorus
+public import TauCeti.RepresentationTheory.SU2.RotationTorus
 
 /-!
 # Coordinate rotations in three dimensions
@@ -32,6 +32,10 @@ namespace TauCeti
 /-- The counterclockwise rotation about the third coordinate axis through the angle `θ`. -/
 noncomputable def rotationZ (θ : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   SU2.rotationTorusHom (Circle.exp (-θ))
+
+/-- Unfolding lemma for `TauCeti.rotationZ`: it is the underlying matrix of
+`TauCeti.SU2.rotationTorusHom (Circle.exp (-θ))`. -/
+theorem rotationZ_def (θ : ℝ) : rotationZ θ = SU2.rotationTorusHom (Circle.exp (-θ)) := (rfl)
 
 /-- The counterclockwise rotation about the second coordinate axis through the angle `θ`. -/
 noncomputable def rotationY (θ : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=

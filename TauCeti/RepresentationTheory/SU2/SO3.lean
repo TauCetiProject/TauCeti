@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.SU2.Euler
 public import TauCeti.RepresentationTheory.SU2.Rotations
 public import TauCeti.RepresentationTheory.SU2.RotationTorus
-import all TauCeti.RepresentationTheory.SU2.Rotations
 
 /-!
 # Euler angles for SO(3)
@@ -36,7 +35,7 @@ namespace SU2
 /-- The diagonal spinor with phase `θ` rotates about the third axis by `-2θ`. -/
 theorem coe_toSO3_torusExp (θ : ℝ) :
     (toSO3 (torusExp θ) : Matrix (Fin 3) (Fin 3) ℝ) = rotationZ (-(2 * θ)) := by
-  rw [torusExp_def, toSO3_torusHom, rotationZ, neg_neg, two_mul, Circle.exp_add, sq]
+  rw [torusExp_def, toSO3_torusHom, rotationZ_def, neg_neg, two_mul, Circle.exp_add, sq]
 
 /-- The middle Euler factor rotates about the second axis by the negative middle angle. -/
 theorem coe_toSO3_eulerMiddle (β : ℝ) :
