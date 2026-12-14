@@ -48,7 +48,7 @@ private abbrev equation :=
 
 private def polynomialQuotientEquiv :
     (MvPolynomial (Fin 2) R ⧸ Ideal.span {equation a}) ≃ₐ[R] NodeAlgebra R a :=
-  (Ideal.quotientEquivAlgOfEq R ((AlgHom.ker_coe (mk a)).trans (ker_mk a)).symm).trans
+  (Ideal.quotientEquivAlgOfEq R (ker_mk a).symm).trans
     (Ideal.quotientKerAlgEquivOfSurjective (mk_surjective a))
 
 @[simp]
@@ -85,7 +85,7 @@ private def completedPolynomialQuotientEquiv :
 private theorem map_polynomialVariableIdeal_quotient :
     ((MvPolynomial.idealOfVars (Fin 2) R).map (Ideal.Quotient.mk (Ideal.span {equation a}))).map
       (polynomialQuotientEquiv a) = jacobianIdeal a := by
-  rw [← Ideal.map_coe (f := polynomialQuotientEquiv a), Ideal.map_map]
+  rw [Ideal.map_map]
   have h : ((polynomialQuotientEquiv a :
       (MvPolynomial (Fin 2) R ⧸ Ideal.span {equation a}) →+* NodeAlgebra R a).comp
       (Ideal.Quotient.mk _)) = (mk a).toRingHom :=
@@ -134,8 +134,7 @@ variable (A : Type*) [CommRing A] [IsLocalRing A]
 private theorem map_refl_origin :
     (RingHom.ker (origin k).toRingHom).map
       (AlgEquiv.refl : NodeAlgebra k 0 ≃ₐ[k] NodeAlgebra k 0) = jacobianIdeal (0 : k) := by
-  rw [← Ideal.map_coe (f := (AlgEquiv.refl : NodeAlgebra k 0 ≃ₐ[k] NodeAlgebra k 0)),
-    AlgEquiv.refl_toRingHom, Ideal.map_id, ker_origin]
+  rw [AlgEquiv.refl_toRingHom, Ideal.map_id, ker_origin]
 
 /-- The completed local ring at the origin of the split node is the power series quotient
 `k⟦x,y⟧ / (xy)`. The comparison applies to any localization at the origin, including the

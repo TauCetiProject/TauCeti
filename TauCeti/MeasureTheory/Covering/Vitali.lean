@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Covering.Vitali
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+public import Mathlib.MeasureTheory.Measure.OpenPos
 -- `Mathlib.MeasureTheory.Constructions.BorelSpace.Metric` is imported privately: it supplies only
 -- the measurability of balls inside the proofs.
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
@@ -29,12 +30,18 @@ at most the `μ`-integral of `g` over the original ball, then `t * ν S ≤ ∫�
 an additive Haar measure gives the weak-type `(1, 1)` Hardy–Littlewood maximal inequality, and a
 weight `ν = μ.withDensity w` gives its weighted form of Fefferman and Stein.
 
+Vitali's lemma also shows that a pseudometric space carrying a measure that is positive on
+nonempty open sets and finite on balls is second countable: a disjoint family of balls of radius
+`ε / 2` with `ε`-dense centres is countable.
+
 ## Main statements
 
 * `TauCeti.exists_superset_setLIntegral_le`: summing ball-wise integral estimates over a disjoint
   Vitali subfamily.
 * `TauCeti.mul_measure_le_lintegral_of_forall_exists_ball`: the Vitali covering estimate for two
   measures.
+* `TauCeti.secondCountableTopology_of_measure_ball_ne_top`: a measure positive on nonempty open
+  sets and finite on balls makes a pseudometric space second countable.
 -/
 
 public section
@@ -127,5 +134,46 @@ theorem mul_measure_le_lintegral_of_forall_exists_ball {S : Set X} {R : ℝ} {g 
     _ ≤ ∫⁻ y, g y ∂μ := setLIntegral_le_lintegral _ _
 
 end TwoMeasures
+
+section Separability
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
+
+/-- **Separability from a measure.** A pseudometric space with a measure that is positive on
+nonempty open sets and finite on every ball is second countable. -/
+theorem secondCountableTopology_of_measure_ball_ne_top [OpensMeasurableSpace X]
+    [μ.IsOpenPosMeasure] (h : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) :
+    SecondCountableTopology X := by
+  -- For `ε > 0`, Vitali's lemma gives disjoint balls of radius `ε / 2` with `ε`-dense centres;
+  -- the centres in each ball `B(x₀, n)` are countable, since their balls have positive measure
+  -- and lie in a ball of finite measure.
+  refine Metric.secondCountable_of_almost_dense_set fun ε hε ↦ ?_
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
+  · exact ⟨∅, countable_empty, fun x ↦ isEmptyElim x⟩
+  have hε2 : 0 < ε / 2 := half_pos hε
+  obtain ⟨u, -, hdisj, hcov⟩ := Vitali.exists_disjoint_subfamily_covering_enlargement
+    (fun y : X ↦ ball y (ε / 2)) univ (fun _ ↦ ε / 2) 2 one_lt_two (fun _ _ ↦ hε2.le) (ε / 2)
+    (fun _ _ ↦ le_rfl) (fun y _ ↦ nonempty_ball.2 hε2)
+  refine ⟨u, ?_, fun y ↦ ?_⟩
+  · have hu : u = ⋃ n : ℕ, u ∩ ball x₀ n := by
+      ext y
+      simp only [mem_iUnion, mem_inter_iff, mem_ball, exists_and_left, iff_self_and]
+      exact fun _ ↦ exists_nat_gt _
+    rw [hu]
+    refine countable_iUnion fun n ↦ ?_
+    have hc := Measure.countable_meas_pos_of_disjoint_of_meas_iUnion_ne_top μ
+      (As := fun i : ↥(u ∩ ball x₀ n) ↦ ball (i : X) (ε / 2)) (fun _ ↦ measurableSet_ball)
+      (fun i j hij ↦ hdisj i.property.1 j.property.1 (Subtype.coe_injective.ne hij))
+      (ne_top_of_le_ne_top (h x₀ (n + ε / 2)) (measure_mono (iUnion_subset fun i z hz ↦
+        mem_ball.2 ((dist_triangle z i x₀).trans_lt
+          (add_comm (n : ℝ) _ ▸ add_lt_add hz (mem_ball.1 i.property.2))))))
+    simp only [measure_ball_pos μ _ hε2, ofPred_true] at hc
+    exact countable_coe_iff.1 (countable_univ_iff.1 hc)
+  · obtain ⟨z, hz, ⟨w, hw₁, hw₂⟩, -⟩ := hcov y (mem_univ y)
+    refine ⟨z, hz, (dist_triangle y w z).trans ?_⟩
+    rw [mem_ball] at hw₁ hw₂
+    linarith [dist_comm y w]
+
+end Separability
 
 end TauCeti

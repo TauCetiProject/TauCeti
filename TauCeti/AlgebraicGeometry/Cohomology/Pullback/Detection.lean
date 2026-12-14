@@ -374,10 +374,7 @@ theorem eq_zero_of_cohomologyOnRes_eq_zero_of_section_of_cohomologyPullback_eq_z
     rwa [Iso.inv_hom_id_apply, map_zero] at h
   refine s.eq_zero_of_cohomologyOnRes_eq_zero_of_section_of_cohomologyOnPullback_eq_zero hs
     (U := ⊤) V (fun _ ↦ le_top) hV.ge hπ _ hx
-    ((ConcreteCategory.bijective_of_isIso
-      (cohomologyOnTopIso ((Scheme.Modules.pullback s).obj (𝟙_ P.Modules)) 1).hom).1 ?_)
-  -- `erw`: the class lives over `π ⁻¹ᵁ ⊤`, which is `⊤` by definition.
-  erw [cohomologyOnTopIso_hom_cohomologyOnPullback, Iso.inv_hom_id_apply, hsx, map_zero]
+    ((s.cohomologyOnPullback_cohomologyOnTopIso_inv_eq_zero_iff _ 1 x).2 hsx)
 
 end Section
 

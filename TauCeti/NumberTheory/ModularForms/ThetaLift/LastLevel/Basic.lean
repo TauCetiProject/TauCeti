@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
@@ -19,6 +20,11 @@ this product: supply them as a finite set, omitting the initial block. The chara
 trivial on the principal level of the product of all the chosen and twist primes.
 At a chosen place the last level lies in the residue level of that place with trivial residue
 (`TauCeti.ThetaLift.lastLevel_le_residueLevel_of_mem`).
+
+Both are stated for a more general level, `ThetaLift.columnFixingLevel C Q P b`: at the chosen
+places the reductions need only fix the standard basis vectors indexed by a set `P`. The last
+level is the case where `P` is the whole basis, and the level of a descent pair is the case
+where `b` is the indicator of `P`.
 
 The level and character follow `New.Data.lastLevel` and `New.Data.lastLevelChar` in
 `grh/src/New/UpperBound/Objects/RowChain.lean` of [lsernau/grh-lean][short-proof].
@@ -36,15 +42,143 @@ namespace TauCeti.ThetaLift
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι β : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder β]
 
-/-- The last level in a theta-lift chain. Its points are integral, with identity reduction
-at the chosen places `C` and block upper triangular reduction for `b` at the twist places `Q`. -/
-def lastLevel (C Q : Finset (HeightOneSpectrum (𝓞 E))) (b : ι → β) :
+/-! ### Fixing columns at the chosen places -/
+
+/-- The level of integral points whose reductions fix the standard basis vectors indexed by `P`
+at the chosen places `C` and are block upper triangular for `b` at the twist places `Q`. -/
+def columnFixingLevel (C Q : Finset (HeightOneSpectrum (𝓞 E))) (P : Set ι) (b : ι → β) :
     Subgroup (finiteAdelicUnitaryGroup E ι) :=
   residueLevel E ι (Sum.elim (fun w : C ↦ w.val) (fun w : Q ↦ w.val))
     (Subgroup.pi Set.univ fun
-      | .inl _ => ⊥
+      | .inl w => columnRowFixingSubgroup
+          (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) P ∅
       | .inr w =>
         blockTriangularGroup (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) b)
+
+/-- For an integral point, no choice of a lift to integral coordinates is needed to test
+membership in the level. -/
+@[simp] theorem coe_mem_columnFixingLevel_iff {C Q : Finset (HeightOneSpectrum (𝓞 E))}
+    {P : Set ι} {b : ι → β} {g : integralAdelicUnitaryGroup E ι} :
+    (g : finiteAdelicUnitaryGroup E ι) ∈ columnFixingLevel C Q P b ↔
+      (∀ w ∈ C, residueProj E ι w g ∈ columnRowFixingSubgroup _ P ∅) ∧
+      ∀ w ∈ Q, (residueProj E ι w g).val.BlockTriangular b := by
+  rw [columnFixingLevel, coe_mem_residueLevel_iff, Subgroup.mem_pi]
+  simp only [Set.mem_univ, true_implies, Sum.forall, residuePi_apply]
+  -- Reduce each place and its dependent subgroup together so the membership simp lemmas match.
+  change ((∀ w : C, residueProj E ι w.val g ∈ columnRowFixingSubgroup _ P ∅) ∧
+    ∀ w : Q, residueProj E ι w.val g ∈ blockTriangularGroup _ b) ↔ _
+  simp only [mem_blockTriangularGroup_iff, Subtype.forall]
+
+/-- Membership in the level is equivalent to the two conditions on the reductions of an
+integral lift. -/
+theorem mem_columnFixingLevel_iff {C Q : Finset (HeightOneSpectrum (𝓞 E))} {P : Set ι}
+    {b : ι → β} {g : finiteAdelicUnitaryGroup E ι} :
+    g ∈ columnFixingLevel C Q P b ↔ ∃ h : integralAdelicUnitaryGroup E ι,
+      (h : finiteAdelicUnitaryGroup E ι) = g ∧
+      (∀ w ∈ C, residueProj E ι w h ∈ columnRowFixingSubgroup _ P ∅) ∧
+      ∀ w ∈ Q, (residueProj E ι w h).val.BlockTriangular b := by
+  constructor
+  · intro hg
+    obtain ⟨hg₀, _⟩ := mem_residueLevel_iff.mp (by simpa only [columnFixingLevel] using hg)
+    exact ⟨⟨g, hg₀⟩, rfl, coe_mem_columnFixingLevel_iff.mp hg⟩
+  · rintro ⟨h, rfl, hC, hQ⟩
+    exact coe_mem_columnFixingLevel_iff.mpr ⟨hC, hQ⟩
+
+/-- Fixing more columns at the chosen places gives a smaller level. -/
+theorem columnFixingLevel_anti {C Q : Finset (HeightOneSpectrum (𝓞 E))} {P P' : Set ι}
+    (b : ι → β) (hP : P ⊆ P') : columnFixingLevel C Q P' b ≤ columnFixingLevel C Q P b := by
+  apply residueLevel_mono
+  intro x hx
+  rw [Subgroup.mem_pi] at hx ⊢
+  rintro (w | w) hw
+  · exact columnRowFixingSubgroup_le hP le_rfl (hx (.inl w) hw)
+  · exact hx (.inr w) hw
+
+/-- Any principal level divisible by each chosen and twist prime is contained in the level. -/
+theorem principalUnitaryLevel_le_columnFixingLevel {C Q : Finset (HeightOneSpectrum (𝓞 E))}
+    (P : Set ι) (b : ι → β) {N : Ideal (𝓞 E)} (hC : ∀ w ∈ C, N ≤ w.asIdeal)
+    (hQ : ∀ w ∈ Q, N ≤ w.asIdeal) : principalUnitaryLevel E ι N ≤ columnFixingLevel C Q P b := by
+  rw [columnFixingLevel]
+  exact principalUnitaryLevel_le_residueLevel fun
+    | .inl w => hC w.val w.property
+    | .inr w => hQ w.val w.property
+
+/-- The level is an open subgroup of the integral adelic unitary group. -/
+theorem isUnitaryLevel_columnFixingLevel (C Q : Finset (HeightOneSpectrum (𝓞 E))) (P : Set ι)
+    (b : ι → β) : IsUnitaryLevel (columnFixingLevel C Q P b) := by
+  rw [columnFixingLevel]
+  exact isUnitaryLevel_residueLevel (Set.finite_range _)
+
+/-- At a twist place, reduction of a point of the level lands in the block upper triangular
+subgroup. -/
+def columnFixingLevelResidue {C Q : Finset (HeightOneSpectrum (𝓞 E))} {P : Set ι} {b : ι → β}
+    (w : Q) : columnFixingLevel C Q P b →* blockTriangularGroup (IsLocalRing.ResidueField
+      (w.val.adicCompletionIntegers E)) b :=
+  ((residueProj E ι w.val).comp (Subgroup.inclusion
+    (isUnitaryLevel_columnFixingLevel C Q P b).le_integralAdelicUnitaryGroup)).codRestrict _
+      fun g ↦ mem_blockTriangularGroup_iff.mpr
+        ((coe_mem_columnFixingLevel_iff.mp g.property).2 w.val w.property)
+
+/-- The underlying general linear matrix is the ordinary residue matrix at the twist place. -/
+@[simp] theorem coe_columnFixingLevelResidue_apply {C Q : Finset (HeightOneSpectrum (𝓞 E))}
+    {P : Set ι} {b : ι → β} (w : Q) (g : columnFixingLevel C Q P b) :
+    (columnFixingLevelResidue w g : GL ι _) = residueProj E ι w.val
+      (Subgroup.inclusion (isUnitaryLevel_columnFixingLevel C Q P b).le_integralAdelicUnitaryGroup
+        g) :=
+  (rfl)
+
+/-- The character of the level evaluates the supplied residue characters on the diagonal block
+unit determinants at the twist places. Only blocks in `s` are used. -/
+def columnFixingLevelChar {A : Type*} [CommMonoid A]
+    {C Q : Finset (HeightOneSpectrum (𝓞 E))} {P : Set ι} {b : ι → β} (s : Finset β)
+    (χ : ∀ w : Q, s → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* A) :
+    columnFixingLevel C Q P b →* A :=
+  ∏ w : Q, (BlockTriangularGroup.detProdCharOn b s (χ w)).comp (columnFixingLevelResidue w)
+
+/-- The value of the character is a product over the twist places and selected blocks. -/
+@[simp] theorem columnFixingLevelChar_apply {A : Type*} [CommMonoid A]
+    {C Q : Finset (HeightOneSpectrum (𝓞 E))} {P : Set ι} {b : ι → β} (s : Finset β)
+    (χ : ∀ w : Q, s → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* A)
+    (g : columnFixingLevel C Q P b) :
+    columnFixingLevelChar s χ g = ∏ w : Q, ∏ a : s, χ w a (GeneralLinearGroup.det
+      (BlockTriangularGroup.diagBlock b a.val (columnFixingLevelResidue w g))) := by
+  simp only [columnFixingLevelChar, MonoidHom.finsetProd_apply, MonoidHom.comp_apply,
+    BlockTriangularGroup.detProdCharOn_apply]
+
+/-- A point of the level that is principal at every twist prime has character value one. -/
+theorem columnFixingLevelChar_eq_one_of_mem_principalUnitaryLevel {A : Type*} [CommMonoid A]
+    {C Q : Finset (HeightOneSpectrum (𝓞 E))} {P : Set ι} {b : ι → β} (s : Finset β)
+    (χ : ∀ w : Q, s → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* A)
+    {N : Ideal (𝓞 E)} (hN : ∀ w ∈ Q, N ≤ w.asIdeal) (g : columnFixingLevel C Q P b)
+    (hg : (g : finiteAdelicUnitaryGroup E ι) ∈ principalUnitaryLevel E ι N) :
+    columnFixingLevelChar s χ g = 1 := by
+  have hgQ : (g : finiteAdelicUnitaryGroup E ι) ∈
+      residueLevel E ι (fun w : Q ↦ w.val) ⊥ :=
+    principalUnitaryLevel_le_residueLevel (w := fun w : Q ↦ w.val)
+      (fun w ↦ hN w.val w.property) hg
+  have hred : residuePi E ι (fun w : Q ↦ w.val) (Subgroup.inclusion
+      (isUnitaryLevel_columnFixingLevel C Q P b).le_integralAdelicUnitaryGroup g) ∈
+        (⊥ : Subgroup _) :=
+    coe_mem_residueLevel_iff.mp (by simpa only [Subgroup.coe_inclusion] using hgQ)
+  have hw (w : Q) : columnFixingLevelResidue w g = 1 := by
+    apply Subtype.ext
+    rw [coe_columnFixingLevelResidue_apply, OneMemClass.coe_one]
+    simpa only [residuePi_apply, Pi.one_apply] using congrFun (Subgroup.mem_bot.mp hred) w
+  simp [hw]
+
+/-! ### The last level -/
+
+/-- The last level in a theta-lift chain. Its points are integral, with identity reduction
+at the chosen places `C` and block upper triangular reduction for `b` at the twist places `Q`:
+the level fixing every standard basis vector at the chosen places. -/
+def lastLevel (C Q : Finset (HeightOneSpectrum (𝓞 E))) (b : ι → β) :
+    Subgroup (finiteAdelicUnitaryGroup E ι) :=
+  columnFixingLevel C Q Set.univ b
+
+/-- The last level is the column-fixing level for the whole basis. -/
+theorem lastLevel_eq_columnFixingLevel (C Q : Finset (HeightOneSpectrum (𝓞 E))) (b : ι → β) :
+    lastLevel C Q b = columnFixingLevel C Q Set.univ b := by
+  rw [lastLevel]
 
 /-- For an integral point, no choice of a lift to integral coordinates is needed to test
 membership in the last level. -/
@@ -53,12 +187,8 @@ membership in the last level. -/
     (g : finiteAdelicUnitaryGroup E ι) ∈ lastLevel C Q b ↔
       (∀ w ∈ C, residueProj E ι w g = 1) ∧
       ∀ w ∈ Q, (residueProj E ι w g).val.BlockTriangular b := by
-  rw [lastLevel, coe_mem_residueLevel_iff, Subgroup.mem_pi]
-  simp only [Set.mem_univ, true_implies, Sum.forall, residuePi_apply]
-  -- Reduce each place and its dependent subgroup together so the membership simp lemmas match.
-  change ((∀ w : C, residueProj E ι w.val g ∈ (⊥ : Subgroup _)) ∧
-    ∀ w : Q, residueProj E ι w.val g ∈ blockTriangularGroup _ b) ↔ _
-  simp only [Subgroup.mem_bot, mem_blockTriangularGroup_iff, Subtype.forall]
+  simp only [lastLevel, coe_mem_columnFixingLevel_iff, columnRowFixingSubgroup_univ_left,
+    Subgroup.mem_bot]
 
 /-- Membership in the last level is equivalent to the two conditions on the reductions of the
 integral point. -/
@@ -67,12 +197,8 @@ theorem mem_lastLevel_iff {C Q : Finset (HeightOneSpectrum (𝓞 E))} {b : ι �
     g ∈ lastLevel C Q b ↔ ∃ h : integralAdelicUnitaryGroup E ι,
       (h : finiteAdelicUnitaryGroup E ι) = g ∧ (∀ w ∈ C, residueProj E ι w h = 1) ∧
       ∀ w ∈ Q, (residueProj E ι w h).val.BlockTriangular b := by
-  constructor
-  · intro hg
-    obtain ⟨hg₀, _⟩ := mem_residueLevel_iff.mp (by simpa only [lastLevel] using hg)
-    exact ⟨⟨g, hg₀⟩, rfl, coe_mem_lastLevel_iff.mp hg⟩
-  · rintro ⟨h, rfl, hC, hQ⟩
-    exact coe_mem_lastLevel_iff.mpr ⟨hC, hQ⟩
+  simp only [lastLevel, mem_columnFixingLevel_iff, columnRowFixingSubgroup_univ_left,
+    Subgroup.mem_bot]
 
 /-- At a chosen place `w ∈ C`, the last level lies in the residue level of `w` with trivial
 residue: its points reduce to `1` at `w`. -/
@@ -87,26 +213,25 @@ theorem lastLevel_le_residueLevel_of_mem {C Q : Finset (HeightOneSpectrum (𝓞 
 /-- Any principal level divisible by each chosen and twist prime is contained in the last level. -/
 theorem principalUnitaryLevel_le_lastLevel {C Q : Finset (HeightOneSpectrum (𝓞 E))}
     (b : ι → β) {N : Ideal (𝓞 E)} (hC : ∀ w ∈ C, N ≤ w.asIdeal)
-    (hQ : ∀ w ∈ Q, N ≤ w.asIdeal) : principalUnitaryLevel E ι N ≤ lastLevel C Q b := by
-  rw [lastLevel]
-  exact principalUnitaryLevel_le_residueLevel fun
-    | .inl w => hC w.val w.property
-    | .inr w => hQ w.val w.property
+    (hQ : ∀ w ∈ Q, N ≤ w.asIdeal) : principalUnitaryLevel E ι N ≤ lastLevel C Q b :=
+  principalUnitaryLevel_le_columnFixingLevel _ b hC hQ
 
 /-- The last level is an open subgroup of the integral adelic unitary group. -/
 theorem isUnitaryLevel_lastLevel (C Q : Finset (HeightOneSpectrum (𝓞 E))) (b : ι → β) :
-    IsUnitaryLevel (lastLevel C Q b) := by
-  rw [lastLevel]
-  exact isUnitaryLevel_residueLevel (Set.finite_range _)
+    IsUnitaryLevel (lastLevel C Q b) :=
+  isUnitaryLevel_columnFixingLevel C Q _ b
+
+/-- Every column-fixing level contains the last level. -/
+theorem lastLevel_le_columnFixingLevel {C Q : Finset (HeightOneSpectrum (𝓞 E))} (P : Set ι)
+    (b : ι → β) : lastLevel C Q b ≤ columnFixingLevel C Q P b :=
+  columnFixingLevel_anti b (Set.subset_univ P)
 
 /-- At a twist place, reduction of a last-level point lands in the block upper triangular
 subgroup. -/
 def lastLevelResidue {C Q : Finset (HeightOneSpectrum (𝓞 E))} {b : ι → β} (w : Q) :
     lastLevel C Q b →* blockTriangularGroup (IsLocalRing.ResidueField
       (w.val.adicCompletionIntegers E)) b :=
-  ((residueProj E ι w.val).comp (Subgroup.inclusion
-    (isUnitaryLevel_lastLevel C Q b).le_integralAdelicUnitaryGroup)).codRestrict _ fun g ↦
-      mem_blockTriangularGroup_iff.mpr ((coe_mem_lastLevel_iff.mp g.property).2 w.val w.property)
+  columnFixingLevelResidue w
 
 /-- The underlying general linear matrix is the ordinary residue matrix at the twist place. -/
 @[simp] theorem coe_lastLevelResidue_apply {C Q : Finset (HeightOneSpectrum (𝓞 E))} {b : ι → β}
@@ -122,7 +247,7 @@ def lastLevelChar {A : Type*} [CommMonoid A]
     {C Q : Finset (HeightOneSpectrum (𝓞 E))} {b : ι → β} (s : Finset β)
     (χ : ∀ w : Q, s → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* A) :
     lastLevel C Q b →* A :=
-  ∏ w : Q, (BlockTriangularGroup.detProdCharOn b s (χ w)).comp (lastLevelResidue w)
+  columnFixingLevelChar s χ
 
 /-- The value of the last-level character is a product over the twist places and selected blocks. -/
 @[simp] theorem lastLevelChar_apply {A : Type*} [CommMonoid A]
@@ -130,9 +255,19 @@ def lastLevelChar {A : Type*} [CommMonoid A]
     (χ : ∀ w : Q, s → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* A)
     (g : lastLevel C Q b) :
     lastLevelChar s χ g = ∏ w : Q, ∏ a : s, χ w a
-      (GeneralLinearGroup.det (BlockTriangularGroup.diagBlock b a.val (lastLevelResidue w g))) := by
-  simp only [lastLevelChar, MonoidHom.finsetProd_apply, MonoidHom.comp_apply,
-    BlockTriangularGroup.detProdCharOn_apply]
+      (GeneralLinearGroup.det (BlockTriangularGroup.diagBlock b a.val (lastLevelResidue w g))) :=
+  columnFixingLevelChar_apply s χ g
+
+/-- On the last level, the character of a column-fixing level is the last-level character. -/
+theorem columnFixingLevelChar_inclusion_lastLevel {A : Type*} [CommMonoid A]
+    {C Q : Finset (HeightOneSpectrum (𝓞 E))} {P : Set ι} {b : ι → β} (s : Finset β)
+    (χ : ∀ w : Q, s → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* A)
+    (g : lastLevel C Q b) :
+    columnFixingLevelChar s χ (Subgroup.inclusion (lastLevel_le_columnFixingLevel P b) g) =
+      lastLevelChar s χ g := by
+  simp only [columnFixingLevelChar_apply, lastLevelChar_apply]
+  -- both residues are the reduction of the same integral point
+  rfl
 
 /-- With no twist places, the last-level character is trivial. -/
 @[simp] theorem lastLevelChar_empty_twist {A : Type*} [CommMonoid A]
@@ -149,19 +284,7 @@ theorem lastLevelChar_eq_one_of_mem_principalUnitaryLevel {A : Type*} [CommMonoi
     (χ : ∀ w : Q, s → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* A)
     {N : Ideal (𝓞 E)} (hN : ∀ w ∈ Q, N ≤ w.asIdeal) (g : lastLevel C Q b)
     (hg : (g : finiteAdelicUnitaryGroup E ι) ∈ principalUnitaryLevel E ι N) :
-    lastLevelChar s χ g = 1 := by
-  have hgQ : (g : finiteAdelicUnitaryGroup E ι) ∈
-      residueLevel E ι (fun w : Q ↦ w.val) ⊥ :=
-    principalUnitaryLevel_le_residueLevel (w := fun w : Q ↦ w.val)
-      (fun w ↦ hN w.val w.property) hg
-  have hred : residuePi E ι (fun w : Q ↦ w.val)
-      (Subgroup.inclusion (isUnitaryLevel_lastLevel C Q b).le_integralAdelicUnitaryGroup g) ∈
-        (⊥ : Subgroup _) :=
-    coe_mem_residueLevel_iff.mp (by simpa only [Subgroup.coe_inclusion] using hgQ)
-  have hw (w : Q) : lastLevelResidue w g = 1 := by
-    apply Subtype.ext
-    rw [coe_lastLevelResidue_apply, OneMemClass.coe_one]
-    simpa only [residuePi_apply, Pi.one_apply] using congrFun (Subgroup.mem_bot.mp hred) w
-  simp [hw]
+    lastLevelChar s χ g = 1 :=
+  columnFixingLevelChar_eq_one_of_mem_principalUnitaryLevel s χ hN g hg
 
 end TauCeti.ThetaLift
