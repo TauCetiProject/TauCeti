@@ -377,23 +377,6 @@ theorem linearEquivFunOnFinite_coefficientMap [Fintype P] [Finite Q] (f : P →�
     rw [continuationMap_single_apply]
     exact coefficientMap_single_apply ν x α y
 
-/-- A row-finite continuation cocycle with no entries strictly increasing the index sends
-coefficient vectors carried by generators of index at most `p` to coefficient vectors carried by
-generators of index at most `p`. -/
-theorem coefficientMap_mem_rowFiniteIndexFiltration (hν : ∀ x y, indP x < indQ y → ν.ν x y = 0)
-    {p : ℤ} {f : P →₀ M} (hf : f ∈ rowFiniteIndexFiltration (R := R) indP p) :
-    ν.coefficientMap f ∈ rowFiniteIndexFiltration (R := R) indQ p := by
-  rw [mem_rowFiniteIndexFiltration_iff] at hf ⊢
-  intro y hy
-  conv_lhs => rw [← Finsupp.sum_single f]
-  rw [map_finsuppSum, Finsupp.sum_apply]
-  refine Finset.sum_eq_zero fun x _ ↦ ?_
-  dsimp only
-  rw [coefficientMap_single_apply]
-  by_cases hx : p < indP x
-  · rw [hf x hx, smul_zero]
-  · rw [hν x y (by omega), MulOpposite.op_zero, zero_smul]
-
 /-- A row-finite continuation cocycle whose rows at the generators of `s` are carried by `t` sends
 coefficient vectors carried by `s` to coefficient vectors carried by `t`. -/
 theorem coefficientMap_mem_supported {s : Set P} {t : Set Q}
@@ -405,6 +388,16 @@ theorem coefficientMap_mem_supported {s : Set P} {t : Set Q}
   rw [coefficientMap_single]
   exact Submodule.sum_mem _ fun y hy ↦ Finsupp.single_mem_supported R _
     ((Finsupp.mem_supported A _).1 (hν x ((Finsupp.mem_supported R f).1 hf hx)) hy)
+
+/-- A row-finite continuation cocycle with no entries strictly increasing the index sends
+coefficient vectors carried by generators of index at most `p` to coefficient vectors carried by
+generators of index at most `p`. -/
+theorem coefficientMap_mem_rowFiniteIndexFiltration (hν : ∀ x y, indP x < indQ y → ν.ν x y = 0)
+    {p : ℤ} {f : P →₀ M} (hf : f ∈ rowFiniteIndexFiltration (R := R) indP p) :
+    ν.coefficientMap f ∈ rowFiniteIndexFiltration (R := R) indQ p := by
+  rw [rowFiniteIndexFiltration_eq_supported] at hf ⊢
+  exact ν.coefficientMap_mem_supported (fun x hx ↦ (Finsupp.mem_supported' A _).2 fun y hy ↦
+    hν x y (lt_of_le_of_lt hx (not_le.1 hy))) hf
 
 variable {ℳ : ℤ → Submodule R M}
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
