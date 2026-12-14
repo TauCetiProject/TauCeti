@@ -40,8 +40,6 @@ modified derivatives satisfy `∇'_i (m ⊗ n) = ∇'_i m ⊗ Γ_i n + m ⊗ ∇
 
 ## Main definitions
 
-* `TauCeti.LaurentRing.qShift q i`: the `q`-shift `x_i ↦ q x_i` as a ring automorphism of the
-  Laurent ring.
 * `TauCeti.LaurentRing.ModifiedQConnection K q M`: commuting invertible `σ_i`-semilinear operators
   `Γ_i` on a module `M` over the Laurent ring.
 * `TauCeti.LaurentRing.ModifiedQConnection.nabla`: the modified derivatives
@@ -82,83 +80,6 @@ namespace TauCeti
 namespace LaurentRing
 
 variable {B : Type*} {K : Type*} [DecidableEq K]
-
-/-! ### The coordinate `q`-shifts -/
-
-section CommSemiring
-
-variable [CommSemiring B]
-
-/-- The **`q`-shift of the `i`-th coordinate**, `σ_i : x_i ↦ q x_i`, fixing the other
-coordinates and the coefficients, as a ring automorphism of the Laurent ring. It is the integer
-coordinate scaling `TauCeti.LaurentRing.torusScale q` by the `i`-th standard basis vector,
-regarded as a ring automorphism so that it can twist the scalars of a semilinear map. -/
-def qShift (q : Bˣ) (i : K) : LaurentRing B K ≃+* LaurentRing B K :=
-  (torusScale q (Pi.single i 1)).toRingEquiv
-
-instance (q : Bˣ) (i : K) :
-    RingHomInvPair (qShift q i : LaurentRing B K →+* LaurentRing B K) (qShift q i).symm :=
-  RingHomInvPair.of_ringEquiv _
-
-instance (q : Bˣ) (i : K) :
-    RingHomInvPair ((qShift q i).symm : LaurentRing B K →+* LaurentRing B K) (qShift q i) :=
-  RingHomInvPair.of_ringEquiv_symm _
-
-/-- The `q`-shift of the `i`-th coordinate is the integer coordinate scaling by the `i`-th
-standard basis vector. -/
-theorem qShift_apply (q : Bˣ) (i : K) (f : LaurentRing B K) :
-    qShift q i f = torusScale q (Pi.single i 1) f :=
-  (rfl)
-
-/-- The `q`-shift of the `i`-th coordinate multiplies the monomial with exponent `m` by
-`q ^ m i`. -/
-@[simp]
-theorem qShift_single (q : Bˣ) (i : K) (m : K →₀ ℤ) (r : B) :
-    qShift q i (single m r) = single m (((q ^ m i : Bˣ) : B) * r) := by
-  rw [qShift_apply, torusScale_single]
-  congr 4
-  simp +contextual [Pi.single_apply]
-
-/-- The `q`-shift of the `i`-th coordinate fixes the coefficients. -/
-theorem qShift_algebraMap (q : Bˣ) (i : K) (b : B) :
-    qShift q i (algebraMap B (LaurentRing B K) b) = algebraMap B (LaurentRing B K) b :=
-  (torusScale q (Pi.single i 1)).commutes b
-
-/-- The `q`-shift of the `i`-th coordinate sends `x_i` to `q x_i`. -/
-@[simp]
-theorem qShift_X_self (q : Bˣ) (i : K) : qShift q i (X i : LaurentRing B K) = (q : B) • X i := by
-  simp [qShift_apply]
-
-/-- The `q`-shift of the `i`-th coordinate fixes the other variables. -/
-@[simp]
-theorem qShift_X_of_ne (q : Bˣ) {i j : K} (h : j ≠ i) :
-    qShift q i (X j : LaurentRing B K) = X j := by
-  simp [qShift_apply, h]
-
-/-- The `q`-shift of the `i`-th coordinate fixes the inverse of every other variable. -/
-theorem qShift_inv_unitX_of_ne (q : Bˣ) {i j : K} (h : j ≠ i) :
-    qShift q i ((unitX j)⁻¹ : (LaurentRing B K)ˣ) = ((unitX j)⁻¹ : (LaurentRing B K)ˣ) := by
-  simp [h]
-
-/-- The `q`-shifts of two coordinates commute. -/
-theorem qShift_qShift_comm (q : Bˣ) (i j : K) (f : LaurentRing B K) :
-    qShift q i (qShift q j f) = qShift q j (qShift q i f) := by
-  simp only [qShift_apply, torusScale_torusScale, add_comm]
-
-/-- The inverse of the `q`-shift by `q` is the `q`-shift by `q⁻¹`. -/
-@[simp]
-theorem qShift_symm (q : Bˣ) (i : K) :
-    (qShift q i).symm = (qShift q⁻¹ i : LaurentRing B K ≃+* LaurentRing B K) := by
-  ext f
-  simp [qShift, torusScale_inv_left]
-
-/-- At the parameter `q = 1` the coordinate shifts are the identity. -/
-@[simp]
-theorem qShift_one (i : K) : qShift (1 : Bˣ) i = RingEquiv.refl (LaurentRing B K) := by
-  ext f
-  simp [qShift_apply]
-
-end CommSemiring
 
 /-! ### Modified `q`-connections -/
 
