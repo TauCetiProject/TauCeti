@@ -14,9 +14,11 @@ import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, whose structure group is
 modelled on a complete space without boundary. Parallel transport along a `C²` path `γ` of the base
-is the horizontal lift `TauCeti.PrincipalBundle.horizontalLift A γ s p₀`, and it is smooth in the
-time. This file proves that it is also smooth in the path: for a family of paths `Γ c` depending
-smoothly on a parameter `c` in a normed space `F` with smooth bump functions, and starting points
+is the horizontal lift `TauCeti.PrincipalBundle.horizontalLift A γ s p₀`. For `1 ≤ n` it is
+`C^n` in the time when `γ` is `C^(n + 1)`, so it is smooth in the time when `γ` is smooth
+(`TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalLift`). This file proves that along
+smooth paths it is also smooth in the path: for a family of paths `Γ c` depending smoothly on a
+parameter `c` in a normed space `F` with smooth bump functions, and starting points
 `S c` over `Γ c s` depending smoothly on `c`, the transports `horizontalLift A (Γ c) s (S c) t`
 depend smoothly on `(c, t)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiffOn_horizontalLift_param`). The statement is

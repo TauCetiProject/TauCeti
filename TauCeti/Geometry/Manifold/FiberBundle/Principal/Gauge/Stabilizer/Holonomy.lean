@@ -43,11 +43,6 @@ smooth. Finally `u` is constant along horizontal lifts, whose velocities exhaust
 vectors, so its derivative vanishes on horizontal vectors and `u` fixes `A`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mem_gaugeStabilizer_iff_forall_mfderiv_apply_eq_zero`).
 
-## Main definitions
-
-* `TauCeti.PrincipalBundle.holonomySet A x₀`: the set of holonomies of `A` along `C²` loops,
-  based at `x₀`.
-
 ## Main results
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.range_evalGaugeStabilizer`: the values at `x₀` of the
@@ -89,26 +84,6 @@ variable {B G : Type*}
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
-
-omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PrincipalBundle G P] in
-/-- The set of **based holonomies** of `A` at a point `x₀` of the total space: the holonomies
-`hol_(x₀)(γ)` (`TauCeti.PrincipalBundle.holonomy`) of `A` along the `C²` loops `γ` of the base at
-the base point of `x₀`, from any time `s` to any time `t` with `γ t = γ s`. Only the set is defined
-here; no group structure on it is claimed. -/
-def holonomySet (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
-    (x₀ : ManifoldTotalSpace G P) : Set G :=
-  {h | ∃ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ γ s = proj G P x₀ ∧
-      γ t = γ s ∧ holonomy A γ s t x₀ = h}
-
-omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PrincipalBundle G P] in
-/-- An element of `G` is a based holonomy of `A` at `x₀` when it is the holonomy based at `x₀` of
-a `C²` loop at the base point of `x₀`. -/
-@[simp]
-theorem mem_holonomySet {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-    {x₀ : ManifoldTotalSpace G P} {h : G} :
-    h ∈ holonomySet A x₀ ↔ ∃ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧
-      γ s = proj G P x₀ ∧ γ t = γ s ∧ holonomy A γ s t x₀ = h :=
-  Iff.rfl
 
 namespace IsConnectionForm
 
@@ -368,12 +343,13 @@ theorem range_evalGaugeStabilizer (hA : IsConnectionForm A) (x₀ : ManifoldTota
   ext g
   rw [MonoidHom.mem_range, Subgroup.mem_centralizer_iff]
   constructor
-  · rintro ⟨u, rfl⟩ _ ⟨γ, s, t, hγ, hs, hts, rfl⟩
+  · rintro ⟨u, rfl⟩ _ hh
+    obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
     rw [evalGaugeStabilizer_apply]
     exact (hA.commute_holonomy_of_mem_gaugeStabilizer u.property hγ hs.symm hts).eq.symm
   · intro hg
     obtain ⟨u, hu, hux₀⟩ := exists_mem_gaugeStabilizer_apply_eq hA
-      (fun γ s t hγ hs hts ↦ hg _ ⟨γ, s, t, hγ, hs, hts, rfl⟩)
+      (fun γ s t hγ hs hts ↦ hg _ (mem_holonomySet.2 ⟨γ, s, t, hγ, hs, hts, rfl⟩))
     exact ⟨⟨u, hu⟩, by rw [evalGaugeStabilizer_apply]; exact hux₀⟩
 
 /-- **Evaluation identifies the stabilizer of a connection with the centralizer of its
