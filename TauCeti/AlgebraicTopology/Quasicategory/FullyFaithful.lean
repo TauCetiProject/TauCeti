@@ -315,26 +315,6 @@ open MonoidalCategory CartesianMonoidalCategory MonoidalClosed
 
 variable {F G : ((ihom X).obj Y) _⦋0⦌}
 
-/-- The endpoints of a natural equivalence factor through a common map to
-the quasicategory of equivalences in `Y`, followed by the two evaluations.
-Both evaluations are trivial fibrations by `SSet.isom.rlp_evalAt`. -/
-lemma exists_isom_factorization_of_isEquivalence [Y.Quasicategory]
-    (α : Edge F G) (hα : α.IsEquivalence) :
-    ∃ (H : X ⟶ (isom Y : SSet.{u})),
-      ihomObj₀Equiv X Y F = H ≫ (isom Y).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm 0) Y ∧
-      ihomObj₀Equiv X Y G = H ≫ (isom Y).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm 1) Y := by
-  -- The family of components of `α`, indexed by `X`.
-  let H := ihomSwapEquiv X Δ[1] Y (yonedaEquiv.symm α.edge)
-  have hH (v : Δ[1] _⦋0⦌) :
-      H ≫ evalAt v Y = ihomObj₀Equiv X Y ((yonedaEquiv.symm α.edge).app _ v) := by
-    exact ihomSwapEquiv_evalAt _ v
-  have hr : Subcomplex.range H ≤ isom Y := by
-    rw [range_ihomSwapEquiv_le_isom_iff, Equiv.apply_symm_apply]
-    exact (Edge.isEquivalence_mk'_edge_iff α).2 hα
-  refine ⟨Subcomplex.lift H hr, ?_, ?_⟩
-  · rw [← Category.assoc, Subcomplex.lift_ι, hH, α.yonedaEquiv_symm_edge_app_zero]
-  · rw [← Category.assoc, Subcomplex.lift_ι, hH, α.yonedaEquiv_symm_edge_app_one]
-
 /-- For a natural transformation `α : F ⟶ G` of maps `X ⟶ Y` into a quasicategory which is an
 equivalence of `Fun(X, Y)`, the maps of right mapping spaces induced by `F` and `G` satisfy together
 any property `P` of maps which is invariant under postcomposition with trivial fibrations: by

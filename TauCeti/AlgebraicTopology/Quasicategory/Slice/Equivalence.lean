@@ -24,8 +24,7 @@ public section
 
 universe u
 
-open CategoryTheory MorphismProperty Simplicial MonoidalCategory MonoidalClosed
-  CartesianMonoidalCategory
+open CategoryTheory MorphismProperty
 
 namespace SSet
 
@@ -36,7 +35,6 @@ variable {K : SSet.{u}}
 namespace slice
 
 /-- Slices are covariant in the ambient quasicategory under a fixed diagram. -/
-@[expose, simps! obj_obj map_hom]
 noncomputable def underDiagramFunctor (K : SSet.{u}) : UnderDiagram K ⥤ QCat.{u} where
   obj p := ⟨slice p.hom, by
     have : Quasicategory ((ObjectProperty.ι Quasicategory).obj p.right) := p.right.property
@@ -53,18 +51,22 @@ noncomputable def underDiagramFunctor (K : SSet.{u}) : UnderDiagram K ⥤ QCat.{
     rw [map_comp]
     simp
 
-/-- Postcomposition with a trivial fibration induces a trivial fibration of slices,
-for arbitrary simplicial sets and any fixed diagram shape. -/
-lemma rlp_postcomp {X Y : SSet.{u}} (p : K ⟶ X) (f : X ⟶ Y)
-    (hf : (monomorphisms SSet.{u}).rlp f) {q : K ⟶ Y} (h : 𝟙 K ≫ p ≫ f = q) :
-    (monomorphisms SSet.{u}).rlp
-      (map (𝟙 K) f h : slice p ⟶ slice q) := by
-  rw [Category.id_comp] at h
-  subst q
-  intro A B i hi
-  have : Mono i := hi
-  exact (forall_hasLiftingProperty_map_id_iff i f).mpr
-    (hf _ (monomorphisms.infer_property _)) p
+/-- The underlying simplicial set of the slice of a diagram is its join slice. -/
+@[simp]
+lemma underDiagramFunctor_obj_obj (K : SSet.{u}) (p : UnderDiagram K) :
+    ((underDiagramFunctor K).obj p).obj = slice p.hom := by
+  rfl
+
+/-- After identifying the endpoints, a morphism of diagrams acts on slices by
+postcomposition with its underlying map. -/
+@[simp]
+lemma underDiagramFunctor_map_hom (K : SSet.{u}) {p q : UnderDiagram K} (f : p ⟶ q) :
+    ((underDiagramFunctor K).map f).hom =
+      eqToHom (underDiagramFunctor_obj_obj K p) ≫
+        map (𝟙 K) f.right.hom (by rw [Category.id_comp]; exact StructuredArrow.w f) ≫
+          eqToHom (underDiagramFunctor_obj_obj K q).symm := by
+  -- The endpoint identifications hold by definition, so both transports are identities.
+  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 /-- Postcomposition by a categorical equivalence of quasicategories induces
 a categorical equivalence on slices over every fixed diagram (HTT Proposition 1.2.9.3). -/
@@ -80,7 +82,8 @@ theorem isCategoricalEquivalence_postcomp {X Y : QCat.{u}} (p : K ⟶ X.obj) (f 
     (StructuredArrow.homMk' a f) hf
   intro u v g hg
   apply IsCategoricalEquivalence.of_rlp_monomorphisms
-  rw [underDiagramFunctor_map_hom]
+  rw [underDiagramFunctor_map_hom, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp,
+    cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp]
   exact rlp_postcomp _ _ hg _
 
 end slice
@@ -88,7 +91,6 @@ end slice
 namespace coslice
 
 /-- Coslices are covariant in the ambient quasicategory under a fixed diagram. -/
-@[expose, simps! obj_obj map_hom]
 noncomputable def underDiagramFunctor (K : SSet.{u}) : UnderDiagram K ⥤ QCat.{u} where
   obj p := ⟨coslice p.hom, by
     have : Quasicategory ((ObjectProperty.ι Quasicategory).obj p.right) := p.right.property
@@ -105,18 +107,22 @@ noncomputable def underDiagramFunctor (K : SSet.{u}) : UnderDiagram K ⥤ QCat.{
     rw [map_comp]
     simp
 
-/-- Postcomposition with a trivial fibration induces a trivial fibration of coslices,
-for arbitrary simplicial sets and any fixed diagram shape. -/
-lemma rlp_postcomp {X Y : SSet.{u}} (p : K ⟶ X) (f : X ⟶ Y)
-    (hf : (monomorphisms SSet.{u}).rlp f) {q : K ⟶ Y} (h : 𝟙 K ≫ p ≫ f = q) :
-    (monomorphisms SSet.{u}).rlp
-      (map (𝟙 K) f h : coslice p ⟶ coslice q) := by
-  rw [Category.id_comp] at h
-  subst q
-  intro A B i hi
-  have : Mono i := hi
-  exact (forall_hasLiftingProperty_map_id_iff i f).mpr
-    (hf _ (monomorphisms.infer_property _)) p
+/-- The underlying simplicial set of the coslice of a diagram is its join coslice. -/
+@[simp]
+lemma underDiagramFunctor_obj_obj (K : SSet.{u}) (p : UnderDiagram K) :
+    ((underDiagramFunctor K).obj p).obj = coslice p.hom := by
+  rfl
+
+/-- After identifying the endpoints, a morphism of diagrams acts on coslices by
+postcomposition with its underlying map. -/
+@[simp]
+lemma underDiagramFunctor_map_hom (K : SSet.{u}) {p q : UnderDiagram K} (f : p ⟶ q) :
+    ((underDiagramFunctor K).map f).hom =
+      eqToHom (underDiagramFunctor_obj_obj K p) ≫
+        map (𝟙 K) f.right.hom (by rw [Category.id_comp]; exact StructuredArrow.w f) ≫
+          eqToHom (underDiagramFunctor_obj_obj K q).symm := by
+  -- The endpoint identifications hold by definition, so both transports are identities.
+  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 /-- Postcomposition by a categorical equivalence of quasicategories induces
 a categorical equivalence on coslices over every fixed diagram (HTT Proposition 1.2.9.3). -/
@@ -132,7 +138,8 @@ theorem isCategoricalEquivalence_postcomp {X Y : QCat.{u}} (p : K ⟶ X.obj) (f 
     (StructuredArrow.homMk' a f) hf
   intro u v g hg
   apply IsCategoricalEquivalence.of_rlp_monomorphisms
-  rw [underDiagramFunctor_map_hom]
+  rw [underDiagramFunctor_map_hom, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp,
+    cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp]
   exact rlp_postcomp _ _ hg _
 
 end coslice
