@@ -43,6 +43,14 @@ def functors : (ihomOver q p : SSet).Subcomplex :=
     ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p → FinPointed.inert (e.map p).edge.hom →
       (e.map (ihomOver.obj₀Equiv f).val).IsCoCartesian q
 
+/-- The full-subcategory presentation of the relative functors of infinity-operads. -/
+lemma functors_eq_fullEnhancedSubcategory :
+    functors p q = (ihomOver q p : SSet).fullEnhancedSubcategory
+      (fun f ↦ ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p →
+        FinPointed.inert (e.map p).edge.hom →
+        (e.map (ihomOver.obj₀Equiv f).val).IsCoCartesian q) :=
+  (rfl)
+
 namespace functors
 
 variable {p q r s}
@@ -53,8 +61,19 @@ coCartesian lifts of inert morphisms. -/
 lemma mem_obj₀_iff (f : (ihomOver q p : SSet) _⦋0⦌) :
     f ∈ (functors p q).obj (op ⦋0⦌) ↔
       ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p → FinPointed.inert (e.map p).edge.hom →
-        (e.map (ihomOver.obj₀Equiv f).val).IsCoCartesian q :=
-  mem_fullEnhancedSubcategory_obj_zero_iff _ _
+        (e.map (ihomOver.obj₀Equiv f).val).IsCoCartesian q := by
+  rw [functors_eq_fullEnhancedSubcategory, mem_fullEnhancedSubcategory_obj_zero_iff]
+
+/-- An arbitrary simplex belongs exactly when each vertex preserves coCartesian
+lifts of inert morphisms. -/
+@[simp low]
+lemma mem_obj_iff {n : ℕ} (f : (ihomOver q p : SSet) _⦋n⦌) :
+    f ∈ (functors p q).obj (op ⦋n⦌) ↔
+      ∀ (i : Fin (n + 1)) ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian p →
+        FinPointed.inert (e.map p).edge.hom →
+        (e.map (ihomOver.obj₀Equiv ((ihomOver q p : SSet).map
+          (SimplexCategory.const ⦋0⦌ ⦋n⦌ i).op f)).val).IsCoCartesian q := by
+  rw [functors_eq_fullEnhancedSubcategory, mem_fullEnhancedSubcategory_obj_iff_forall_fin]
 
 /-- Identify the vertices with the existing bundled maps of infinity-operads. -/
 def obj₀Equiv : (functors p q : SSet) _⦋0⦌ ≃ Hom p q where
@@ -209,6 +228,11 @@ def underlying : (functors p q : SSet) ⟶
     (ihom (fiber p (FinPointed.mk 1).vertex : SSet)).obj (fiber q (FinPointed.mk 1).vertex) :=
   (functors p q).ι ≫ ihomOver.evalFiber p q (FinPointed.mk 1).vertex
 
+/-- Evaluate a family of operad maps on the fiber of colors in every simplicial degree. -/
+lemma underlying_def :
+    underlying p q = (functors p q).ι ≫ ihomOver.evalFiber p q (FinPointed.mk 1).vertex :=
+  (rfl)
+
 @[simp]
 lemma ihomObj₀Equiv_underlying_app (f : (functors p q : SSet) _⦋0⦌) :
     dsimp% ihomObj₀Equiv _ _ ((underlying p q).app _ f) = (obj₀Equiv f).underlying :=
@@ -218,7 +242,7 @@ lemma ihomObj₀Equiv_underlying_app (f : (functors p q : SSet) _⦋0⦌) :
 @[reassoc (attr := simp)]
 lemma id_underlying :
     id p ≫ underlying p p = MonoidalClosed.id (fiber p (FinPointed.mk 1).vertex : SSet) := by
-  rw [underlying, id_ι_assoc, ihomOver.id_evalFiber]
+  rw [underlying_def, id_ι_assoc, ihomOver.id_evalFiber]
 
 /-- Underlying functors respect simplicial composition. -/
 @[reassoc (attr := simp)]
@@ -227,7 +251,7 @@ lemma comp_underlying :
       (underlying p q ⊗ₘ underlying q r) ≫ MonoidalClosed.comp
         (fiber p (FinPointed.mk 1).vertex : SSet) (fiber q (FinPointed.mk 1).vertex : SSet)
         (fiber r (FinPointed.mk 1).vertex : SSet) := by
-  simp only [underlying, comp_ι_assoc, ihomOver.comp_evalFiber, tensorHom_comp_tensorHom_assoc]
+  simp only [underlying_def, comp_ι_assoc, ihomOver.comp_evalFiber, tensorHom_comp_tensorHom_assoc]
 
 end functors
 
