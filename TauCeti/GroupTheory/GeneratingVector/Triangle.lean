@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.GeneratingVector.SurfaceKernel
 public import TauCeti.GroupTheory.TriangleGroup.PermutationRepresentation
 public import TauCeti.Combinatorics.PermutationTriple.GeometryType
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # The triangle case of generating vectors
@@ -259,11 +260,9 @@ variable (v : GenVector G σ)
 vector, read through `TauCeti.SignatureGroup.triangleEquiv`, does not change its range. -/
 private theorem range_comp_surfaceKernelHomEquiv_comp_triangleEquiv_symm :
     (ρ.comp ((surfaceKernelHomEquiv v).val.comp
-      (SignatureGroup.triangleEquiv hh hp).symm.toMonoidHom)).range = ρ.range := by
-  have hs : Function.Surjective ((surfaceKernelHomEquiv v).val.comp
-      (SignatureGroup.triangleEquiv hh hp).symm.toMonoidHom) :=
+      (SignatureGroup.triangleEquiv hh hp).symm.toMonoidHom)).range = ρ.range :=
+  MonoidHom.range_comp_of_surjective _ _ <|
     (surfaceKernelHomEquiv v).surjective.comp (SignatureGroup.triangleEquiv hh hp).symm.surjective
-  rw [MonoidHom.range_comp, MonoidHom.range_eq_top.mpr hs, ← MonoidHom.range_eq_map]
 
 /-- The first component `σ0` of the permutation triple is the image of the third branch entry. -/
 @[simp]
