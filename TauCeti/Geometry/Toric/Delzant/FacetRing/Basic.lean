@@ -465,13 +465,14 @@ private def simplexGeneratorHom :
 /-- The relations of the facet ring of the simplex hold in `k[x] ⧸ (x ^ (#κ + 1))`. -/
 private theorem facetIdeal_simplex_le_ker (ha : 0 < a) :
     facetIdeal ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a) k ≤
-      RingHom.ker (simplexGeneratorHom k) := by
+      RingHom.ker (simplexGeneratorHom (κ := κ) k).toRingHom := by
   rw [facetIdeal_le_iff, stanleyReisnerIdeal_simplex ha, linearRelationIdeal_simplex,
     Ideal.span_le, Ideal.span_le]
   constructor
   · rintro _ rfl
-    simp only [SetLike.mem_coe, RingHom.mem_ker, map_prod, simplexGeneratorHom, AlgHom.comp_apply,
-      aeval_X, Finset.prod_const, Finset.card_univ, Fintype.card_option]
+    simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      map_prod, simplexGeneratorHom, AlgHom.comp_apply, aeval_X, Finset.prod_const,
+      Finset.card_univ, Fintype.card_option]
     rw [Ideal.Quotient.mkₐ_eq_mk, ← map_pow, Ideal.Quotient.eq_zero_iff_mem]
     exact Ideal.mem_span_singleton_self _
   · rintro _ ⟨m, rfl⟩
@@ -511,7 +512,7 @@ private def simplexFacetRingHom (ha : 0 < a) :
       FacetRing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a) k :=
   Ideal.Quotient.liftₐ _ ((Ideal.Quotient.mkₐ k _).comp (Polynomial.aeval (X none))) fun p hp ↦ by
     obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton'.1 hp
-    simp [Ideal.Quotient.mkₐ_eq_mk, mk_X_none_pow_simplex ha]
+    simp [mk_X_none_pow_simplex ha]
 
 /-- `simplexFacetRingHom` on the class of a polynomial. -/
 private theorem simplexFacetRingHom_mk (ha : 0 < a) (p : Polynomial k) :
@@ -525,7 +526,7 @@ omit [DecidableEq κ] in
 /-- `simplexGeneratorHom` sends every generator to `x`. -/
 private theorem simplexGeneratorHom_X (o : Option κ) :
     simplexGeneratorHom k (X o) = Ideal.Quotient.mk _ Polynomial.X := by
-  simp [simplexGeneratorHom, Ideal.Quotient.mkₐ_eq_mk]
+  simp [simplexGeneratorHom]
 
 /-- **The facet ring of the simplex.** For `a > 0` the facet presentation ring of the standard
 simplex of size `a` in `ℝ^κ` is the truncated polynomial ring `k[x] ⧸ (x ^ (#κ + 1))`, the
@@ -535,10 +536,10 @@ def facetRingSimplexEquiv (ha : 0 < a) :
       Polynomial k ⧸ Ideal.span {(Polynomial.X : Polynomial k) ^ (Fintype.card κ + 1)} :=
   AlgEquiv.ofAlgHom (facetRingSimplexHom ha) (simplexFacetRingHom ha)
     (Ideal.Quotient.algHom_ext _ (Polynomial.algHom_ext (by
-      simp [Ideal.Quotient.mkₐ_eq_mk, simplexFacetRingHom_mk, facetRingSimplexHom_mk,
+      simp [simplexFacetRingHom_mk, facetRingSimplexHom_mk,
         simplexGeneratorHom_X])))
     (Ideal.Quotient.algHom_ext _ (MvPolynomial.algHom_ext fun o ↦ by
-      simp [Ideal.Quotient.mkₐ_eq_mk, simplexFacetRingHom_mk, facetRingSimplexHom_mk,
+      simp [simplexFacetRingHom_mk, facetRingSimplexHom_mk,
         simplexGeneratorHom_X, mk_X_simplex k (simplexSupport a) o]))
 
 /-- The isomorphism `facetRingSimplexEquiv` sends every generator `D o` to `x`. -/

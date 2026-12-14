@@ -67,9 +67,9 @@ private theorem posZeroEmbedding_of_toFractionRing_eq_algebraMap (hs : s.IsGener
     {x : PosZero P I} {p : LaurentRing (MonoidAlgebra ℤ P) I}
     (h : PosZero.toFractionRing P I x = algebraMap _ _ p) :
     hs.posZeroEmbedding x = s.laurentChart p := by
-  simp only [IsGenerating.posZeroEmbedding, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, h]
+  simp only [IsGenerating.posZeroEmbedding, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, h]
   let L := LaurentRing (MonoidAlgebra ℤ P) I
+  change hs.equivTotalQuotient (FractionRing.algEquiv L (TotalQuotient L) (algebraMap L _ p)) = _
   rw [AlgEquiv.commutes (R := L) (A₁ := FractionRing L) (A₂ := TotalQuotient L)
     (FractionRing.algEquiv L (TotalQuotient L)) p,
     hs.equivTotalQuotient_algebraMap]
