@@ -42,7 +42,9 @@ marginal, which is the one-dimensional standard Gaussian, so it is at least `1` 
 * `TauCeti.Probability.logSobolevInequality_multivariateGaussian`: the Gaussian with covariance
   matrix `S` satisfies the inequality with constant the `L²` operator norm of `S`, by
   `MeasureTheory.Measure.LogSobolevInequality.map_continuousLinearMap`: the law is the image of
-  the standard Gaussian under `x ↦ m + √S x`, and `‖√S‖² = ‖S‖` by the C⋆-identity.
+  the standard Gaussian under `x ↦ m + √S x`, and `‖√S‖² ≤ ‖S‖`. When `S` is positive
+  semidefinite this is the equality `‖√S‖² = ‖S‖` given by the C⋆-identity; otherwise `√S = 0`,
+  the law is the Dirac mass at `m`, and `‖√S‖² = 0`.
 
 ## References
 
