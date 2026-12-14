@@ -22,7 +22,7 @@ applies to two-forms such as an exterior derivative `dθ`.
 ## Main results
 
 * `TauCeti.SmoothForm.contMDiffAt_bilinearField_of_eq`: a field of bilinear forms given by a
-  smooth two-form is `C^n` for every order `n`.
+  smooth two-form is `C^n` for every order `n ≤ ∞`.
 * `TauCeti.SmoothForm.mdifferentiableAt_bilinearField_of_eq`: in particular, it is
   differentiable.
 -/
@@ -39,8 +39,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
 
 /-- **A field of bilinear forms given by a smooth two-form is smooth.** If `B(u, w) = φ(u, w)`
-for a smooth two-form `φ`, then `B` is `C^n` as a section of the bundle of bilinear forms on the
-tangent spaces. -/
+for a smooth two-form `φ`, then `B` is `C^n`, for every order `n ≤ ∞`, as a section of the bundle of
+bilinear forms on the tangent spaces. -/
 theorem contMDiffAt_bilinearField_of_eq {n : WithTop ℕ∞} [ENat.LEInfty n]
     (φ : SmoothForm I M ℝ 2)
     {B : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ}
