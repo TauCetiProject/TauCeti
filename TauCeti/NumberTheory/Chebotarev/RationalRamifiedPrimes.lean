@@ -17,13 +17,11 @@ API records them as height-one primes of `𝓞 ℚ`, `NumberField.Chebotarev.ram
 unramifiedness over the base ring `𝓞 ℚ`. The quadratic and multiquadratic API records them as
 natural numbers, `NumberField.ramifiedPrimes L`, with unramifiedness over `ℤ`. The two agree under
 the bijection `v ↦ N(v)` between the places of `ℚ` and the rational primes, because `ℤ → 𝓞 ℚ` is
-an isomorphism, so ramification indices over `ℤ` and over `𝓞 ℚ` coincide
-(`Ideal.ramificationIdx_ringOfIntegers_rat_eq_int`).
+an isomorphism, so unramifiedness over `ℤ` and over `𝓞 ℚ` coincide
+(`Ideal.isUnramifiedAt_ringOfIntegers_rat_iff`).
 
 ## Main results
 
-* `Ideal.isUnramifiedAt_ringOfIntegers_rat_iff`: a prime of `𝓞 L` is unramified over `𝓞 ℚ`
-  exactly when it is unramified over `ℤ`.
 * `NumberField.Chebotarev.mem_ramifiedPrimes_rat_iff`: a place `v` of `ℚ` ramifies in `L` exactly
   when its rational prime `N(v)` does.
 -/
@@ -34,18 +32,6 @@ open IsDedekindDomain
 open scoped NumberField
 
 variable {L : Type*} [Field L] [NumberField L]
-
-namespace Ideal
-
-/-- **Unramifiedness over `𝓞 ℚ` is unramifiedness over `ℤ`.** A prime of `𝓞 L` is unramified over
-`𝓞 ℚ` exactly when it is unramified over `ℤ`: both mean ramification index one, and the two
-ramification indices agree. -/
-theorem isUnramifiedAt_ringOfIntegers_rat_iff (P : Ideal (𝓞 L)) [P.IsPrime] :
-    Algebra.IsUnramifiedAt (𝓞 ℚ) P ↔ Algebra.IsUnramifiedAt ℤ P := by
-  rw [← Ideal.ramificationIdx_eq_one_iff, ← Ideal.ramificationIdx_eq_one_iff,
-    ramificationIdx_ringOfIntegers_rat_eq_int]
-
-end Ideal
 
 namespace NumberField.Chebotarev
 
