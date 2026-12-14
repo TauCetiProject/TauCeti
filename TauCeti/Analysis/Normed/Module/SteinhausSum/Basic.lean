@@ -34,7 +34,7 @@ for every finite choice of operators `T j ∈ S` and vectors `x j : X`.
 Because rotating each coordinate by a point of `Circle` translates the torus and leaves Haar
 measure invariant, the general rotation-invariance and contraction principles of
 `TauCeti.Probability.Distributions.Steinhaus.Basic` yield unimodular phase invariance
-(`TauCeti.steinhausMoment_mul_unit_eq`) and complex phase contraction for `1 ≤ p`
+(`TauCeti.steinhausMoment_circle_smul`) and complex phase contraction for `1 ≤ p`
 (`TauCeti.steinhausMoment_smul_le`, `TauCeti.steinhausMoment_update_smul_le`). Together with
 Minkowski's inequality and Lipschitz continuity (`TauCeti.lipschitzWith_steinhausMoment`), this
 shows that for fixed other coordinates the sublevel set
@@ -52,7 +52,7 @@ preservation of `RadBound` under pointwise closed absolutely convex hulls
   definiteness for `0 < p` / `1 ≤ p`.
 * `TauCeti.lipschitzWith_steinhausMoment`, `TauCeti.continuous_steinhausMoment`: Lipschitz
   continuity on `Fin n → E` for `1 ≤ p`.
-* `TauCeti.steinhausMoment_mul_unit_eq`: `@[simp]` invariance under coordinatewise `Circle`
+* `TauCeti.steinhausMoment_circle_smul`: `@[simp]` invariance under coordinatewise `Circle`
   scalings.
 * `TauCeti.steinhausMoment_smul_le`: complex phase contraction for `1 ≤ p` and `‖c j‖ ≤ 1`.
 * `TauCeti.RadBound`, `TauCeti.radBound_iff`: finite Rademacher `p`-bound for a family of bounded
@@ -247,7 +247,7 @@ theorem continuous_steinhausMoment {p : ℝ} (hp : 1 ≤ p) (n : ℕ) :
 /-- Multiplying each coordinate by a point of the unit circle leaves the Steinhaus moment
 unchanged. -/
 @[simp]
-theorem steinhausMoment_mul_unit_eq (p : ℝ) {n : ℕ} (u : Fin n → Circle) (x : Fin n → E) :
+theorem steinhausMoment_circle_smul (p : ℝ) {n : ℕ} (u : Fin n → Circle) (x : Fin n → E) :
     steinhausMoment p (fun j => (u j : ℂ) • x j) = steinhausMoment p x := by
   have heq := (independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_mul_smul_eq u x
     (ENNReal.ofReal p)
