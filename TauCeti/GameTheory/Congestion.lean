@@ -20,7 +20,8 @@ resources, and every user of a resource pays the cost of that resource at its lo
 players using it. A player's cost is the sum of the costs of the resources it uses. Rosenthal's
 potential, the sum over the resources of the costs at the loads `1, …, load`, follows every
 unilateral deviation exactly, with no hypothesis on the resource costs. So every congestion game
-is an exact potential game, and one with finitely many profiles has a pure Nash equilibrium.
+with finitely many resources is an exact potential game, and one that also has finitely many
+profiles and costs in a linearly ordered additive group has a pure Nash equilibrium.
 
 ## Main definitions
 
@@ -34,10 +35,11 @@ is an exact potential game, and one with finitely many profiles has a pure Nash 
 ## Main statements
 
 * `TauCeti.CongestionGame.isExactPotential_rosenthalPotential`: Rosenthal's potential is an exact
-  potential of the cost game `G.playerCost`, for arbitrary resource costs and arbitrary strategy
-  sets.
+  potential of the cost game `G.playerCost` when there are finitely many resources, for
+  arbitrary resource costs and arbitrary strategy sets.
 * `TauCeti.CongestionGame.exists_isPureNashEquilibrium`: a congestion game with finitely many
-  profiles and at least one profile has a pure Nash equilibrium.
+  resources, finitely many profiles, at least one profile and costs in a linearly ordered
+  additive group has a pure Nash equilibrium.
 * `TauCeti.CongestionGame.sum_playerCost`: the sum of the players' costs is
   `Σ_e load a e • resourceCost e (load a e)`.
 * `TauCeti.CongestionGame.load_update_le`: a unilateral deviation raises each load by at most one.
@@ -171,7 +173,8 @@ theorem isExactPotential_rosenthalPotential [AddCommGroup R] :
 end Potential
 
 /-- **Rosenthal's theorem**: a congestion game with finitely many resources, finitely many
-profiles and at least one profile has a pure Nash equilibrium. -/
+profiles, at least one profile and costs in a linearly ordered additive group has a pure Nash
+equilibrium. -/
 theorem exists_isPureNashEquilibrium [DecidableEq N] [Finite E] [AddCommGroup R] [LinearOrder R]
     [IsOrderedAddMonoid R] [Finite (∀ i, A i)] [Nonempty (∀ i, A i)] :
     ∃ a, IsPureNashEquilibrium (fun _ ↦ Set.univ)
