@@ -50,6 +50,9 @@ leanprover-community/riemann-hypothesis (https://github.com/leanprover-community
 commit `bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean), whose proof
 lets matrices act on `n → K` and applies Witt's theorem for signed hermitian spaces. Here that
 action is the isomorphism `equivIsometryGroup`.
+
+`orbit_eq_gramFiber_of_isUnit` follows `New.Space.gram_eq_iff_mem_orbit` in
+`Lib/Weil/Periods/DescentVanishing.lean` of lsernau/grh-lean at `72fead1`.
 -/
 
 public section

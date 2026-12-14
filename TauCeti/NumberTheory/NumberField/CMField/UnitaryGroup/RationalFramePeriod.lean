@@ -22,9 +22,10 @@ fibre has finite integral against the rational-points cutoff measure, or the dis
 is integrable against the cutoff measure of its rational stabilizer; the measurability of the other
 summands follows by translation.
 
-The frame stabilizer and the Gram-orbit argument follow `New.Space.ratStabilizer` and
-`New.Space.gram_eq_iff_mem_orbit` in `Lib/Weil/Periods/DescentVanishing.lean` of
-lsernau/grh-lean at `72fead1`. The period calculation uses the orbit cutoff measure.
+The frame stabilizer follows `New.Space.ratStabilizer` in `Lib/Weil/Periods/DescentVanishing.lean`
+of lsernau/grh-lean at `72fead1`; the Gram-orbit argument is credited at
+`Matrix.unitaryGroupOf.orbit_eq_gramFiber_of_isUnit`. The period calculation uses the orbit cutoff
+measure.
 
 The mathematical source of the unfolding is the calculation of the Fourier coefficient of a theta
 lift as a period over a stabilizer: the sum over the rational frames with a nondegenerate Gram
