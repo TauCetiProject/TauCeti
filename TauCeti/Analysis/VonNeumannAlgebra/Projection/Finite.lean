@@ -31,9 +31,9 @@ Taking `z` to be the supremum of all finite central projections of `M` gives the
 **finite/properly infinite decomposition**
 (`VonNeumannAlgebra.existsUnique_isCentralProjection_isFiniteProjection`): there is a unique
 central projection `z` such that `z` is finite, so that the summand `zM` is a finite von Neumann
-algebra, and `1 - z` is properly infinite (`VonNeumannAlgebra.IsProperlyInfiniteProjection`),
-meaning that no nonzero central cut-down `w (1 - z)` of it is finite. No countability assumption is
-made.
+algebra, and `1 - z` is properly infinite
+(`VonNeumannAlgebra.IsCentrallyProperlyInfiniteProjection`), meaning that no nonzero central
+cut-down `w (1 - z)` of it is finite. No countability assumption is made.
 
 ## Main declarations
 
@@ -49,7 +49,8 @@ made.
 * `VonNeumannAlgebra.IsFiniteProjection.mul_left`, `VonNeumannAlgebra.IsFiniteProjection.mul_right`:
   central cut-downs of finite projections.
 * `VonNeumannAlgebra.isFiniteProjection_iSup`: suprema of finite central projections.
-* `VonNeumannAlgebra.IsProperlyInfiniteProjection`: properly infinite projections of `M`.
+* `VonNeumannAlgebra.IsCentrallyProperlyInfiniteProjection`: properly infinite projections of `M`,
+  in the central sense of Kadison–Ringrose.
 * `VonNeumannAlgebra.existsUnique_isCentralProjection_isFiniteProjection`: the finite/properly
   infinite decomposition.
 
@@ -228,35 +229,35 @@ theorem isFiniteProjection_iSup {ι : Sort*} (z : ι → M.Projection)
 
 /-- A projection `p` of `M` is **properly infinite** (in the sense of Murray and von Neumann) if
 none of its nonzero central cut-downs is finite: every central projection `z` of `M` with `z * p`
-finite has `z * p = 0`. This is the central notion of Kadison–Ringrose, distinct as a
-definition from the C⋆-algebraic `TauCeti.IsProperlyInfiniteProjection`, which asks for two
-orthogonal subprojections equivalent to `p`. -/
-def IsProperlyInfiniteProjection (M : VonNeumannAlgebra H) (p : H →L[ℂ] H) : Prop :=
+finite has `z * p = 0`. This is the central notion of Kadison–Ringrose, hence the name: it is
+distinct as a definition from the C⋆-algebraic `TauCeti.IsProperlyInfiniteProjection`, which asks
+for two orthogonal subprojections equivalent to `p`. -/
+def IsCentrallyProperlyInfiniteProjection (M : VonNeumannAlgebra H) (p : H →L[ℂ] H) : Prop :=
   IsStarProjection p ∧ p ∈ M ∧
     ∀ z, M.IsCentralProjection z → M.IsFiniteProjection (z * p) → z * p = 0
 
 /-- Unfold the definition of a properly infinite projection. -/
-theorem isProperlyInfiniteProjection_iff :
-    M.IsProperlyInfiniteProjection p ↔ IsStarProjection p ∧ p ∈ M ∧
+theorem isCentrallyProperlyInfiniteProjection_iff :
+    M.IsCentrallyProperlyInfiniteProjection p ↔ IsStarProjection p ∧ p ∈ M ∧
       ∀ z, M.IsCentralProjection z → M.IsFiniteProjection (z * p) → z * p = 0 :=
   Iff.rfl
 
-namespace IsProperlyInfiniteProjection
+namespace IsCentrallyProperlyInfiniteProjection
 
 /-- A properly infinite projection is a star projection. -/
-theorem isStarProjection (hp : M.IsProperlyInfiniteProjection p) : IsStarProjection p :=
+theorem isStarProjection (hp : M.IsCentrallyProperlyInfiniteProjection p) : IsStarProjection p :=
   hp.1
 
 /-- A properly infinite projection of `M` belongs to `M`. -/
-theorem mem (hp : M.IsProperlyInfiniteProjection p) : p ∈ M :=
+theorem mem (hp : M.IsCentrallyProperlyInfiniteProjection p) : p ∈ M :=
   hp.2.1
 
 /-- A finite central cut-down of a properly infinite projection is zero. -/
-theorem mul_left_eq_zero (hp : M.IsProperlyInfiniteProjection p) {z : H →L[ℂ] H}
+theorem mul_left_eq_zero (hp : M.IsCentrallyProperlyInfiniteProjection p) {z : H →L[ℂ] H}
     (hz : M.IsCentralProjection z) (hzp : M.IsFiniteProjection (z * p)) : z * p = 0 :=
   hp.2.2 z hz hzp
 
-end IsProperlyInfiniteProjection
+end IsCentrallyProperlyInfiniteProjection
 
 /-- **The finite/properly infinite decomposition.** A von Neumann algebra `M` has a unique central
 projection `z` such that `z` is a finite projection and `1 - z` is properly infinite: every central
@@ -264,7 +265,7 @@ cut-down `w * (1 - z)` that is finite is zero. In other words, the central summa
 and `(1 - z)M` has no nonzero finite central summand. -/
 theorem existsUnique_isCentralProjection_isFiniteProjection (M : VonNeumannAlgebra H) :
     ∃! z, M.IsCentralProjection z ∧ M.IsFiniteProjection z ∧
-      M.IsProperlyInfiniteProjection (1 - z) := by
+      M.IsCentrallyProperlyInfiniteProjection (1 - z) := by
   have hle : M ⊓ M.commutant ≤ M := inf_le_left
   -- `z` is the supremum, in the projection lattice of the center, of the finite central
   -- projections.
@@ -278,7 +279,7 @@ theorem existsUnique_isCentralProjection_isFiniteProjection (M : VonNeumannAlgeb
         w.val.isCentralProjection)
       fun w ↦ by simpa only [Projection.coe_inclusion] using w.property
     rwa [← Projection.inclusion_iSup, Projection.coe_inclusion] at this
-  have hzinf : M.IsProperlyInfiniteProjection (1 - z) := by
+  have hzinf : M.IsCentrallyProperlyInfiniteProjection (1 - z) := by
     refine ⟨hzc.one_sub.isStarProjection, hzc.one_sub.mem, fun w hw hwf ↦ ?_⟩
     have hwz := hw.mul hzc.one_sub
     obtain ⟨c, hc⟩ := isCentralProjection_iff_exists_projection.1 hwz
