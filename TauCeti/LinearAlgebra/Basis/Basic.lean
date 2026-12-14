@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Finsupp.Pi
 import Mathlib.LinearAlgebra.StdBasis
 
 /-!
@@ -58,17 +59,18 @@ vectors indexed by `ι`.
   bijection.
 * `Module.Basis.linearIndependent_of_repr_eq_single`: a family whose `k`-th member has the
   Kronecker-delta coordinates at indices `j l` is linearly independent.
-* `Module.Basis.sum_repr_smul_eq_of_forall_notMem`: suppose the restriction of `u` to `s` is a
-  basis `b`. If the finset `t` contains the basis index `k` and `θ j = 0` for every `j ∈ t`
-  outside `s`, then `∑ j ∈ t, b.repr (u j) k • θ j = θ k`.
+* `Module.Basis.sum_repr_smul_eq_of_forall_notMem`: let `b` be a basis indexed by `s` and `t` a
+  finset containing the basis index `k`. If `u` agrees with `b` on `s ∩ t` and `θ` vanishes on
+  `t` outside `s`, then `∑ j ∈ t, b.repr (u j) k • θ j = θ k`.
 * `Module.Basis.linearIndependent_coe_basis`: the vectors of a basis of a submodule `U`, viewed in
   the ambient module, are linearly independent.
 * `Module.Basis.span_range_coe`: the vectors of a basis of a submodule `U`, viewed in the ambient
   module, span `U`.
 * `Module.Basis.span_range_map_coe`: under a semilinear map `f` with surjective scalar
   homomorphism, the images of the basis vectors of `U` span `U.map f`.
-* `Module.Basis.linearIndependent_map_coe_basis`: if a linear map `f` is injective on `U`,
-  the images of the basis vectors of `U` are linearly independent.
+* `Module.Basis.linearIndependent_map_coe_basis`: if a semilinear map `f` with surjective scalar
+  homomorphism is injective on `U`, the images of the basis vectors of `U` are linearly
+  independent over the target semiring.
 * `Module.Basis.range_eq_span_comp`: the range of a semilinear map with surjective ring
   homomorphism is spanned by its values on a basis.
 * `Module.Basis.ofSpanEq`: a linearly independent family spanning a submodule `U` is a basis of `U`.
@@ -212,8 +214,7 @@ theorem repr_equiv_apply {ι' N : Type*} [AddCommMonoid N] [Module R N]
 bijective, since it is the only coordinate. -/
 theorem coord_bijective_of_subsingleton [Subsingleton ι] (b : Basis ι R M) (i : ι) :
     Function.Bijective (b.coord i) :=
-  ⟨fun _ _ h ↦ b.ext_elem fun j ↦ by simpa [Subsingleton.elim j i] using h,
-    fun r ↦ ⟨r • b i, by simp⟩⟩
+  (b.repr.trans (Finsupp.uniqueLinearEquiv R R i)).bijective
 
 /-- Reindexing a basis along `e` and then along `e'` is reindexing it along `e.trans e'`. -/
 @[simp]
@@ -234,20 +235,21 @@ theorem linearIndependent_of_repr_eq_single {κ : Type*} (b : Basis ι R M) {j :
       Finsupp.single_apply, Pi.single_apply, eq_comm]
   exact LinearIndependent.of_comp π (hπ ▸ Pi.linearIndependent_single_one κ R)
 
-/-- Let `b` be a basis indexed by a set `s` of indices of a family `u` with `b j = u j`. For `θ`
-vanishing outside `s` on a finset `t` containing `k`, the `k`-th coordinate sum
+/-- Let `b` be a basis indexed by `s` and `t` a finset containing the basis index `k`.
+If `u` agrees with `b` on `s ∩ t` and `θ` vanishes on `t` outside `s`, the coordinate sum
 `∑ j ∈ t, b.repr (u j) k • θ j` is `θ k`. The action on `N` need not distribute over addition. -/
 theorem sum_repr_smul_eq_of_forall_notMem {κ N : Type*} [AddCommMonoid N] [MulActionWithZero R N]
-    {s : Set κ} (b : Basis s R M) (t : Finset κ) {u : κ → M} (hb : ∀ j, b j = u j)
+    {s : Set κ} (b : Basis s R M) (t : Finset κ) {u : κ → M}
+    (hb : ∀ j : s, (j : κ) ∈ t → b j = u j)
     {θ : κ → N} (hθ : ∀ j ∈ t, j ∉ s → θ j = 0) {k : s} (hk : (k : κ) ∈ t) :
     ∑ j ∈ t, b.repr (u j) k • θ j = θ k := by
   rw [Finset.sum_eq_single_of_mem (k : κ) hk]
-  · rw [← hb k, b.repr_self, Finsupp.single_eq_same, one_smul]
+  · rw [← hb k hk, b.repr_self, Finsupp.single_eq_same, one_smul]
   · intro j hjt hjk
     by_cases hj : j ∈ s
     · -- Distinct members of `s` index distinct basis vectors.
       have hne : (⟨j, hj⟩ : s) ≠ k := fun h ↦ hjk (by rw [← h])
-      rw [← hb ⟨j, hj⟩, b.repr_self, Finsupp.single_eq_of_ne' hne, zero_smul]
+      rw [← hb ⟨j, hj⟩ hjt, b.repr_self, Finsupp.single_eq_of_ne' hne, zero_smul]
     · rw [hθ j hjt hj, smul_zero]
 
 end Semiring
@@ -288,12 +290,14 @@ theorem span_range_map_coe {S N : Type*} [Semiring S] {σ : R →+* S} [RingHomS
   have h := congrArg (Submodule.map f) b.span_range_coe
   rwa [Submodule.map_span, ← Set.range_comp] at h
 
-/-- The images under a linear map `f`, injective on a submodule `U`, of the vectors of a basis of
-`U`, viewed in the ambient module, are linearly independent. -/
-theorem linearIndependent_map_coe_basis {N : Type*} [AddCommMonoid N] [Module R N]
-    (b : Basis ι R U) {f : M →ₗ[R] N} (hf : Set.InjOn f U) :
-    LinearIndependent R fun i ↦ f (b i) :=
-  b.linearIndependent_coe_basis.map_injOn f (by rwa [b.span_range_coe])
+/-- A semilinear map with surjective scalar homomorphism that is injective on a submodule `U`
+sends a basis of `U` to a linearly independent family over the target semiring. -/
+theorem linearIndependent_map_coe_basis {S N : Type*} [Semiring S] {σ : R →+* S}
+    [RingHomSurjective σ] [AddCommMonoid N] [Module S N] (b : Basis ι R U)
+    {f : M →ₛₗ[σ] N} (hf : Set.InjOn f U) :
+    LinearIndependent S fun i ↦ f (b i) :=
+  b.linearIndependent.map_of_surjective_injectiveₛ σ (f.domRestrict U).toAddMonoidHom
+    σ.surjective (Set.injOn_iff_injective.mp hf) (f.domRestrict U).map_smulₛₗ
 
 /-- The range of a semilinear map (with surjective ring homomorphism) is spanned by its values on a
 basis. -/
@@ -328,10 +332,7 @@ theorem mem_iff_forall_repr_inr_eq_zero {κ : Type*} (b : Basis (ι ⊕ κ) R M)
     rw [← e.span_range_coe, ← Set.range_comp]
     congr 1; ext y; simp [Function.comp_def, hbe]
   rw [hU, b.mem_span_image_iff_repr_eq_zero]
-  exact ⟨fun h j ↦ h (.inr j) (by simp), fun h k hk ↦ by
-    rcases k with i | j
-    · exact (hk ⟨i, rfl⟩).elim
-    · exact h j⟩
+  simp only [← Set.mem_compl_iff, Set.compl_range_inl, Set.forall_mem_range]
 
 end Submodule
 
@@ -478,10 +479,9 @@ theorem algebraMap_mul_constr_eq_algebraMap_sum
     (ha : ∀ j, algebraMap T F (a j) = s • b.repr y j) :
     algebraMap T F s * b.constr S (fun j ↦ algebraMap T F (g j)) y =
       algebraMap T F (∑ j, a j * g j) := by
-  conv_lhs => rw [← b.sum_repr y]
-  rw [map_sum, Finset.mul_sum, map_sum]
+  rw [b.constr_apply_fintype S, b.equivFun_apply, Finset.mul_sum, map_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [map_smul, b.constr_basis, smul_eq_mul, ← mul_assoc,
+  rw [smul_eq_mul, ← mul_assoc,
     ← Algebra.smul_def s (b.repr y j), ← ha j, ← map_mul]
 
 /-- The mirror image of `Module.Basis.repr_smul'`, for multiplication by a scalar on the right. -/
