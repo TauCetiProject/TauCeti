@@ -45,8 +45,6 @@ instantiate this structure to obtain their skewness theorems.
   identity, separation and faithfulness explicitly — multiplicativity and nondegeneracy
   of the norm are unnecessary. The separation and faithfulness axioms are
   model-specific: each concrete algebra supplies its own proof.
-* The generic proof chain was extracted from the split-octonion derivation skewness
-  argument originally in `TauCeti.Algebra.Octonion.Derivation`.
 -/
 
 public section

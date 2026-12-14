@@ -18,9 +18,9 @@ Over any commutative ring `R`, a derivation `D` of `CayleyDickson ℍ[R]` has im
 Both this file and `TauCeti.Algebra.Octonion.Derivation` (the split-octonion counterpart)
 instantiate the generic `DegreeTwoAlgebraData` from
 `TauCeti.Algebra.Lie.Derivation.Skewness`, which proves the full derivation skewness chain
-over any degree-two algebra with the separation property. The only difference between the two
-models is the separation axiom: the compact double uses the second Cayley–Dickson component
-of `⟨0, 1⟩`, where the split model uses the diagonal idempotent `⟨1, 0, 0, 0⟩`.
+over any degree-two algebra with the separation property. The two models share the
+generic proof chain but each provides its own `degreeTwoAlgebraData` instance with
+model-specific field projections and separation proof.
 
 ### Strategy
 
