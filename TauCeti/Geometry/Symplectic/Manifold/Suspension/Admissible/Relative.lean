@@ -45,8 +45,8 @@ The homotopy statement concerns families that are continuous into the `C^n` topo
 constructions with parameters, such as the cutoff construction
 (`TauCeti.SmoothMappingTorus.exists_suspensionAlmostComplexStructure_eqOn`), produce instead
 families `J p` of smooth almost complex structures that are jointly smooth in the parameter and
-the point of `X_φ`. Such a family, if each `J p` sends `∂_s` to `T`, preserves `V` and is
-compatible with `Ω`, consists of block structures with `ω_v`-compatible vertical part
+the point of `X_φ`. Such a family, if each `J p` sends `∂_s` to `T` and is compatible with `Ω`,
+consists of block structures with `ω_v`-compatible vertical part
 (`TauCeti.SmoothMappingTorus.toContMDiff_mem_compatibleBlockStructures`), and joint `C^n`
 regularity makes it continuous into the `C^n` topology
 (`TauCeti.SmoothMappingTorus.continuous_toContMDiff_compatibleBlockStructures`), by the continuity
@@ -183,10 +183,9 @@ variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [Topolog
 /-- **Jointly `C^n` families of block structures are continuous.** Let `σ` be nondegenerate and
 `n ≤ ∞`. Let `J p` be smooth almost complex structures on `X_φ`, indexed by a `C^n` manifold `P`,
 such that `(p, y) ↦ J p y` is `C^n` from `P × X_φ` to the total space of the tangent endomorphism
-bundle, and such that each `J p` sends `∂_s` to the suspension vector field `T`, preserves the
-vertical bundle `V` and is compatible with `Ω = ds ∧ dt + σ_v`. Then, viewed as block `C^n`
-structures with `ω_v`-compatible vertical part, they depend continuously on `p` for the `C^n`
-topology of any frame system. -/
+bundle, and such that each `J p` sends `∂_s` to the suspension vector field `T` and is compatible
+with `Ω = ds ∧ dt + σ_v`. Then, viewed as block `C^n` structures with `ω_v`-compatible vertical
+part, they depend continuously on `p` for the `C^n` topology of any frame system. -/
 theorem continuous_toContMDiff_compatibleBlockStructures (hσn : σ.IsNondegenerate)
     {J : P → SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
       (UnitAddCircle × SmoothMappingTorus φ)}
@@ -200,11 +199,10 @@ theorem continuous_toContMDiff_compatibleBlockStructures (hσn : σ.IsNondegener
           ((J z.1).toEndomorphism z.2)))
     (hs : ∀ p q, J p q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
       (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
-    (hV : ∀ p q ξ, ξ ∈ suspensionVerticalSubspace φ q → J p q ξ ∈ suspensionVerticalSubspace φ q)
     (hc : ∀ p, (suspensionForm φ σ hσ).Compatible (J p)) :
     let _ := ContMDiffAlmostComplexStructure.frameTopology (n := n) e' U' hU'
     Continuous fun p ↦ (⟨(J p).toContMDiff n,
-      toContMDiff_mem_compatibleBlockStructures hσn (hs p) (hV p) (hc p)⟩ :
+      toContMDiff_mem_compatibleBlockStructures hσn (hs p) (hc p)⟩ :
         compatibleBlockStructures (hσ := hσ) φ n hσn) := by
   intro _
   refine Continuous.subtype_mk ?_ _
@@ -215,13 +213,13 @@ theorem continuous_toContMDiff_compatibleBlockStructures (hσn : σ.IsNondegener
 /-- **Jointly `C^n` families of block structures are homotopic relative to faces and regions.**
 Let `σ` be nondegenerate and `n ≤ ∞`, and let `J₀ p` and `J₁ p` be two families of smooth almost
 complex structures on `X_φ` over a `C^n` manifold `P`, each jointly `C^n` on `P × X_φ`, sending
-`∂_s` to the suspension vector field `T`, preserving the vertical bundle `V` and compatible with
-`Ω = ds ∧ dt + σ_v`. For the `C^n` topology of any covering frame system, there is a homotopy
-`H (t, p)` from `J₀` to `J₁` through block `C^n` structures with `ω_v`-compatible vertical part
-which, at every time and parameter `p`, agrees with `J₀ p` at each point of `X_φ` where `J₀ p` and
-`J₁ p` agree. In particular it is stationary at every parameter where the two families agree, for
-instance on a closed face of `P` on which both take prescribed values, and it keeps the common
-value on any region of `X_φ` where they agree. -/
+`∂_s` to the suspension vector field `T` and compatible with `Ω = ds ∧ dt + σ_v`. For the `C^n`
+topology of any covering frame system, there is a homotopy `H (t, p)` from `J₀` to `J₁` through
+block `C^n` structures with `ω_v`-compatible vertical part which, at every time and parameter
+`p`, agrees with `J₀ p` at each point of `X_φ` where `J₀ p` and `J₁ p` agree. In particular it
+is stationary at every parameter where the two families agree, for instance on a closed face of
+`P` on which both take prescribed values, and it keeps the common value on any region of `X_φ`
+where they agree. -/
 theorem exists_homotopy_compatibleBlockStructures_of_contMDiff (hσn : σ.IsNondegenerate)
     (hcover' : ∀ q, ∃ j, q ∈ U' j)
     {J₀ J₁ : P → SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
@@ -246,10 +244,6 @@ theorem exists_homotopy_compatibleBlockStructures_of_contMDiff (hσn : σ.IsNond
       (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
     (hs₁ : ∀ p q, J₁ p q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
       (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
-    (hV₀ : ∀ p q ξ, ξ ∈ suspensionVerticalSubspace φ q →
-      J₀ p q ξ ∈ suspensionVerticalSubspace φ q)
-    (hV₁ : ∀ p q ξ, ξ ∈ suspensionVerticalSubspace φ q →
-      J₁ p q ξ ∈ suspensionVerticalSubspace φ q)
     (hc₀ : ∀ p, (suspensionForm φ σ hσ).Compatible (J₀ p))
     (hc₁ : ∀ p, (suspensionForm φ σ hσ).Compatible (J₁ p)) :
     let _ := ContMDiffAlmostComplexStructure.frameTopology (n := n) e' U' hU'
@@ -263,8 +257,8 @@ theorem exists_homotopy_compatibleBlockStructures_of_contMDiff (hσn : σ.IsNond
           (UnitAddCircle × SmoothMappingTorus φ)) q = J₀ p q := by
   intro _
   obtain ⟨H, hH⟩ := exists_homotopyRel_compatibleBlockStructures e' U' hU' hσn hcover'
-    ⟨_, continuous_toContMDiff_compatibleBlockStructures e' U' hU' hσn hJ₀ hs₀ hV₀ hc₀⟩
-    ⟨_, continuous_toContMDiff_compatibleBlockStructures e' U' hU' hσn hJ₁ hs₁ hV₁ hc₁⟩
+    ⟨_, continuous_toContMDiff_compatibleBlockStructures e' U' hU' hσn hJ₀ hs₀ hc₀⟩
+    ⟨_, continuous_toContMDiff_compatibleBlockStructures e' U' hU' hσn hJ₁ hs₁ hc₁⟩
   refine ⟨H.toContinuousMap, fun p ↦ congrArg Subtype.val (H.apply_zero p),
     fun p ↦ congrArg Subtype.val (H.apply_one p), fun t p q h ↦ ?_⟩
   -- Viewing a smooth structure at regularity `n` leaves its values unchanged.
