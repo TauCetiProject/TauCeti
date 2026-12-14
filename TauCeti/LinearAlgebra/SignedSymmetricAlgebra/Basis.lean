@@ -99,8 +99,8 @@ theorem monomialBasis_eq_symm_tmul (J : ι₀ →₀ ℕ) (s : Finset ι₁) :
 bases. -/
 theorem monomialBasis_repr (a : SignedSym G) :
     (monomialBasis G b₀ b₁).repr a =
-      (b₀.symmetricAlgebra.tensorProduct b₁.ExteriorAlgebra).repr (symTensorExteriorEquiv G a) :=
-  (rfl)
+      (b₀.symmetricAlgebra.tensorProduct b₁.ExteriorAlgebra).repr (symTensorExteriorEquiv G a) := by
+  simp [monomialBasis]
 
 omit [Invertible (2 : R)] in
 private theorem fromSymmetricEven_symmetricAlgebra [LinearOrder ι₀] (J : ι₀ →₀ ℕ) :
@@ -153,22 +153,29 @@ theorem monomialBasis_mul_monomialBasis_of_not_disjoint (J K : ι₀ →₀ ℕ)
     monomialBasis G b₀ b₁ (J, s) * monomialBasis G b₀ b₁ (K, t) = 0 := by
   have h' := ExteriorAlgebra.basis_mul_of_not_disjoint b₁ (Set.powersetCard.ofCard (s := s) rfl)
     (Set.powersetCard.ofCard (s := t) rfl) h
-  rw [Set.powersetCard.val_ofCard, Set.powersetCard.val_ofCard] at h'
+  simp only [Set.powersetCard.val_ofCard] at h'
   rw [monomialBasis_eq_symm_tmul, monomialBasis_eq_symm_tmul, ← map_mul,
-    Algebra.TensorProduct.tmul_mul_tmul, h', TensorProduct.tmul_zero, map_zero]
+    Algebra.TensorProduct.tmul_mul_tmul]
+  simp [h']
 
 /-- **The signed product of monomials.** For monomials whose odd parts `s` and `t` are disjoint,
 the product is the monomial with added even exponents and odd part `s ∪ t`, multiplied by the sign
-of the permutation `Set.powersetCard.permOfDisjoint` that sorts the concatenation of the
-increasing enumerations of `s` and `t`. -/
-theorem monomialBasis_mul_monomialBasis_of_disjoint {m n : ℕ} (J K : ι₀ →₀ ℕ)
-    {s : Set.powersetCard ι₁ m} {t : Set.powersetCard ι₁ n} (h : Disjoint s.val t.val) :
+of the permutation `Set.powersetCard.permOfDisjoint` (of `s` and `t` as elements of
+`Set.powersetCard`) that sorts the concatenation of the increasing enumerations of `s` and `t`. -/
+theorem monomialBasis_mul_monomialBasis_of_disjoint (J K : ι₀ →₀ ℕ) {s t : Finset ι₁}
+    (h : Disjoint s t) :
     monomialBasis G b₀ b₁ (J, s) * monomialBasis G b₀ b₁ (K, t) =
-      (Set.powersetCard.permOfDisjoint h).sign • monomialBasis G b₀ b₁ (J + K, s.val ∪ t.val) := by
+      (Set.powersetCard.permOfDisjoint (s := Set.powersetCard.ofCard (s := s) rfl)
+        (t := Set.powersetCard.ofCard (s := t) rfl) h).sign •
+        monomialBasis G b₀ b₁ (J + K, s ∪ t) := by
+  have h' :
+      b₁.ExteriorAlgebra s * b₁.ExteriorAlgebra t = _ • b₁.ExteriorAlgebra (s.disjUnion t h) :=
+    ExteriorAlgebra.basis_mul_of_disjoint b₁ (Set.powersetCard.ofCard (s := s) rfl)
+      (Set.powersetCard.ofCard (s := t) rfl) h
+  rw [Finset.disjUnion_eq_union] at h'
   rw [monomialBasis_eq_symm_tmul, monomialBasis_eq_symm_tmul, ← map_mul,
-    Algebra.TensorProduct.tmul_mul_tmul, ExteriorAlgebra.basis_mul_of_disjoint b₁ s t h,
-    ← b₀.symmetricAlgebra_add, Units.smul_def, TensorProduct.tmul_smul, map_zsmul, Units.smul_def,
-    monomialBasis_eq_symm_tmul, Set.powersetCard.coe_disjUnion, Finset.disjUnion_eq_union]
+    Algebra.TensorProduct.tmul_mul_tmul, h', ← b₀.symmetricAlgebra_add]
+  simp only [monomialBasis_eq_symm_tmul, Units.smul_def, TensorProduct.tmul_smul, map_zsmul]
 
 /-- **Homogeneity of the monomials.** For any grading `𝒜` of `SignedSym G` by a commutative
 monoid in which the generator of each `b₀ i` has degree `d₀ i` and the generator of each `b₁ i`
