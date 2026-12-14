@@ -38,6 +38,13 @@ open Matrix MvPolynomial TauCeti.DualWeylModule
 
 namespace TauCeti
 
+/-- Left-multiplying by a row-selected identity matrix selects those rows of `M`. -/
+private theorem one_submatrix_id_mul {m n l R : Type*} [Fintype m] [DecidableEq m] [Semiring R]
+    (e : l → m) (M : Matrix m n R) :
+    (1 : Matrix m m R).submatrix e id * M = M.submatrix e id := by
+  simpa only [Equiv.coe_refl, Equiv.refl_symm, Function.id_comp] using
+    Matrix.one_submatrix_mul e (Equiv.refl m) M
+
 /-- Unitary polarization of determinant products for `Fin`-indexed row types. -/
 private theorem exists_prod_det_mul_eq_sum_unitary_fin.{u} {Φ : Type*} [Fintype Φ]
     {N : Φ → ℕ} {p : Φ → Type*} [∀ τ, Fintype (p τ)] [∀ τ, DecidableEq (p τ)]
@@ -71,8 +78,8 @@ private theorem exists_prod_det_mul_eq_sum_unitary_fin.{u} {Φ : Type*} [Fintype
           mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det, mvPolynomialMinor_eq_det_submatrix]
         congr 2
         rw [← Matrix.submatrix_map, Matrix.map_one C (map_zero C) (map_one C),
-          ← Equiv.coe_refl, Matrix.one_submatrix_mul _ (Equiv.refl _)]
-        simp [Matrix.submatrix_submatrix]
+          one_submatrix_id_mul, Matrix.submatrix_submatrix]
+        simp only [Function.id_comp, Function.comp_id]
       exact hminor ▸ MvPolynomial.rename_mem_nonZeroDivisors sigma_mk_injective
         (mvPolynomialMinor_mem_nonZeroDivisors (r τ).injective (Fintype.equivFin (p τ)).injective)
   have hμ : ∀ τ, (YoungDiagram.rect (Fintype.card (p τ)) (Fintype.card (Ω τ))).colLen 0 ≤
@@ -138,9 +145,8 @@ theorem exists_prod_det_mul_eq_sum_unitary.{u} {Φ : Type*} [Fintype Φ]
   have hmat : (1 : Matrix (Fin (Fintype.card (n τ))) (Fin (Fintype.card (n τ))) ℂ).submatrix
         ((r τ).trans (eN τ).toEmbedding) id * (u τ : Matrix _ _ ℂ)ᵀ =
       (((reindexU u τ : Matrix (n τ) (n τ) ℂ).submatrix id (r τ))ᵀ).submatrix id (eN τ).symm := by
-    rw [← Equiv.coe_refl, Matrix.one_submatrix_mul _ (Equiv.refl _)]
-    simp [reindexU, Matrix.transpose_submatrix, Matrix.submatrix_submatrix, Function.comp_def,
-      Function.id_def]
+    rw [one_submatrix_id_mul]
+    simp [reindexU, Matrix.transpose_submatrix, Matrix.submatrix_submatrix, Equiv.self_comp_symm]
   rw [hmat, ← submatrix_map, ← submatrix_mul _ _ id (eN τ).symm id (eN τ).symm.bijective,
     submatrix_id_id]
 
