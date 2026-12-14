@@ -55,6 +55,8 @@ Schwartz–Bruhat above `S`.
 * `TauCeti.integralBoxResidueLift_zero`, `TauCeti.integralBoxResidueLift_add`,
   `TauCeti.integralBoxResidueLift_neg`, `TauCeti.integralBoxResidueLift_sub` and
   `TauCeti.integralBoxResidueLift_smul`: the lift is additive and `ℂ`-linear.
+* `TauCeti.integralBoxResidueLift_comp_swap`: transposing a matrix transposes its residue, so
+  the lift of `r ↦ Ψ(r ∘ swap)` at `y ∘ swap` is the lift of `Ψ` at `y`.
 * `TauCeti.integralBoxResidueLift_integralBoxResidue_add`: translating `Ψ` by the residue of a
   vector `z` of `B_S` translates the lift by `z`.
 * `TauCeti.integralBoxResidue_coe_eq_mk` and `TauCeti.integralBoxResidueLift_mk_add`: when `S`
@@ -212,6 +214,27 @@ theorem integralBoxResidueLift_projectPlaces (S : Set (HeightOneSpectrum R)) (N 
   refine integralBoxResidueLift_congr S N Ψ (projectPlaces_mem_integralBox S x) fun _ _ ↦ ?_
   funext i
   simp [projectPlaces_projectPlaces]
+
+/-- **Transposing the lift.** The lift of `r ↦ Ψ(r ∘ swap)` at `y ∘ swap` is the lift of `Ψ` at
+`y`: transposing a finite adelic matrix transposes its residue. -/
+theorem integralBoxResidueLift_comp_swap {S : Set (HeightOneSpectrum R)} {N : Ideal R}
+    {m k : Type*} [Finite m] [Finite k] (Ψ : (m × k → integralAdeles R K ⧸ completedIdeal K N) → ℂ)
+    (y : m × k → FiniteAdeleRing R K) :
+    integralBoxResidueLift S N (fun r ↦ Ψ (r ∘ Prod.swap)) (y ∘ Prod.swap) =
+      integralBoxResidueLift S N Ψ y := by
+  have h_proj (p : k × m) : projectPlaces S (y ∘ Prod.swap) p = projectPlaces S y p.swap := by
+    simp only [projectPlaces_eq_smul, Pi.smul_apply, Function.comp_apply]
+  have h_box : y ∘ Prod.swap ∈ integralBox S ↔ y ∈ integralBox S := by
+    simp only [mem_integralBox_iff, h_proj]
+    exact (Equiv.prodComm k m).forall_congr_left
+  by_cases hy : y ∈ integralBox S
+  · rw [integralBoxResidueLift_of_mem _ _ _ hy, integralBoxResidueLift_of_mem _ _ _ (h_box.2 hy)]
+    congr 1
+    ext p
+    simp only [Function.comp_apply, integralBoxResidue_apply]
+    exact congrArg _ (Subtype.ext (h_proj p.swap))
+  · rw [integralBoxResidueLift_of_notMem _ _ _ hy,
+      integralBoxResidueLift_of_notMem _ _ _ (h_box.not.2 hy)]
 
 /-- The lift is constant on the cosets of the open subgroup `r B_S`, for any `r ∈ N` with nonzero
 image in `K`. -/

@@ -22,6 +22,7 @@ invertible, `C = X c` a column and `ψ(U)` left invertible, are nonzero.
 * `Matrix.conjTranspose_mul_mul_ne_zero_of_transpose`: `(X d)* U C ≠ 0` when `ψ(U)ᵀ` has a left
   inverse.
 * `Matrix.conjTranspose_mul_mul_ne_zero`: `D* U (X c) ≠ 0` when `ψ(U)` has a left inverse.
+* `Matrix.exists_mul_eq_one_of_map`: left inverses lift along surjective local homomorphisms.
 
 ## Attribution
 
@@ -98,5 +99,26 @@ theorem conjTranspose_mul_mul_ne_zero (ψ : A →+* R) (D : GL n' A) (X : GL n A
       Matrix.map_zero _ (map_zero ψ), Matrix.mul_zero]
   exact comp_mulVec_algebraMap_ne_zero ψ X hc (funext fun k ↦ by
     simpa [C] using congrFun (congrFun h₂ k) ())
+
+omit [Fintype n] in
+/-- **Lifting left inverses along a local homomorphism.** Let `f : R₁ → R₂` be a surjective
+local ring homomorphism of commutative rings, for instance the residue map of a local ring. If
+`f(Y)` has a left inverse, then so does `Y`. -/
+theorem exists_mul_eq_one_of_map [Finite n] {R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂]
+    {m : Type*} [Fintype m] (f : R₁ →+* R₂) [IsLocalHom f] (hf : Function.Surjective f)
+    {Y : Matrix m n R₁} (hY : ∃ L : Matrix n m R₂, L * Y.map f = 1) :
+    ∃ L : Matrix n m R₁, L * Y = 1 := by
+  -- For a lift `L` of the left inverse, `f(det (L Y)) = det 1 = 1`, so `L Y` is invertible.
+  have := Fintype.ofFinite n
+  obtain ⟨L, hL⟩ := hY
+  set L' := L.map (Function.surjInv hf)
+  have hL' : L'.map f = L := by
+    ext i j
+    exact Function.surjInv_eq hf _
+  have h_det : IsUnit (L' * Y).det := by
+    refine isUnit_of_map_unit f _ ?_
+    rw [RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_mul, hL', hL, det_one]
+    exact isUnit_one
+  exact ⟨(L' * Y)⁻¹ * L', by rw [Matrix.mul_assoc, nonsing_inv_mul _ h_det]⟩
 
 end Matrix
