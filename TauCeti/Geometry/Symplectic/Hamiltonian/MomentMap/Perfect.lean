@@ -39,7 +39,8 @@ are the fixed points of `G`. If moreover every fixed point is isolated, it has n
 vector fixed by `G` (`TauCeti.eq_zero_of_forall_mfderiv_smul_eq_of_compactSpace`), so `μ^ξ` is a
 Morse function (`TauCeti.SmoothTwoForm.IsMomentMap.isMorse_of_eq_top`), and the Betti number
 `bⱼ(M; k)` is the number of fixed points at which `μ^ξ` has index `j`
-(`TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_ncard`), of which there are finitely many
+(`TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_ncard`). There are finitely many fixed points
+(`TauCeti.SmoothTwoForm.IsMomentMap.finite_fixedPoints_of_eq_top`), so finitely many of each index
 (`TauCeti.SmoothTwoForm.IsMomentMap.finite_fixedPoints_manifoldMorseIndex_eq`).
 
 For a torus, that is a compact connected abelian Lie group, such `ξ` exist, and the Betti numbers
@@ -223,16 +224,25 @@ theorem bettiNumber_eq_ncard (hξ : Lie.closedOneParameterSubgroup ξ = ⊤)
     h.criticalPoints_eq_fixedPoints_of_eq_top hσ hξ]
 
 omit hσG in
+/-- **Isolated fixed points are finite in number.** If all fixed points are isolated and the
+closure of `{exp (t ξ) | t ∈ ℝ}` is the whole group, there are finitely many fixed points: they
+are the critical points of the Morse function `μ^ξ` on a compact manifold. -/
+theorem finite_fixedPoints_of_eq_top (hξ : Lie.closedOneParameterSubgroup ξ = ⊤)
+    (hiso : ∀ p ∈ MulAction.fixedPoints G M, ∀ᶠ q in 𝓝 p, q ∈ MulAction.fixedPoints G M → q = p) :
+    (MulAction.fixedPoints G M).Finite := by
+  rw [← h.criticalPoints_eq_fixedPoints_of_eq_top hσ hξ]
+  exact (h.isMorse_of_eq_top hσ hξ hiso).finite_criticalPoints
+
+omit hσG in
 /-- **Finitely many fixed points of each index.** If all fixed points are isolated and the closure
 of `{exp (t ξ) | t ∈ ℝ}` is the whole group, there are finitely many fixed points at which `μ^ξ` has
-a given Morse index: they are critical points of a Morse function on a compact manifold. -/
+a given Morse index. -/
 theorem finite_fixedPoints_manifoldMorseIndex_eq
     (hξ : Lie.closedOneParameterSubgroup ξ = ⊤)
     (hiso : ∀ p ∈ MulAction.fixedPoints G M, ∀ᶠ q in 𝓝 p, q ∈ MulAction.fixedPoints G M → q = p)
     (d : ℕ) :
-    Finite ↥{p ∈ MulAction.fixedPoints G M | manifoldMorseIndex I' (fun y ↦ μ y ξ) p = d} := by
-  rw [← h.criticalPoints_eq_fixedPoints_of_eq_top hσ hξ]
-  exact ((h.isMorse_of_eq_top hσ hξ hiso).finite_criticalPoints.subset (sep_subset _ _)).to_subtype
+    Finite ↥{p ∈ MulAction.fixedPoints G M | manifoldMorseIndex I' (fun y ↦ μ y ξ) p = d} :=
+  ((h.finite_fixedPoints_of_eq_top hσ hξ hiso).subset (sep_subset _ _)).to_subtype
 
 section Torus
 
@@ -246,8 +256,7 @@ theorem finite_fixedPoints
     (hiso : ∀ p ∈ MulAction.fixedPoints G M, ∀ᶠ q in 𝓝 p, q ∈ MulAction.fixedPoints G M → q = p) :
     (MulAction.fixedPoints G M).Finite := by
   obtain ⟨ξ, hξ⟩ := (Lie.dense_setOf_closedOneParameterSubgroup_eq_top I G).nonempty
-  rw [← h.criticalPoints_eq_fixedPoints_of_eq_top hσ hξ]
-  exact (h.isMorse_of_eq_top hσ hξ hiso).finite_criticalPoints
+  exact h.finite_fixedPoints_of_eq_top hσ hξ hiso
 
 /-- **Odd Betti numbers vanish.** For a torus acting smoothly by symplectomorphisms of a compact
 manifold, with a moment map and isolated fixed points, the odd Betti numbers of the manifold
