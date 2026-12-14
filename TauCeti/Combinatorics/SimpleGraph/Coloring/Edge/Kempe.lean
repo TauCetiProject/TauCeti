@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Mathlib.Data.Set.Card
 public import Mathlib.Logic.Equiv.Basic
-public import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge
+public import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge.Basic
 
 /-!
 # Kempe chains of edge-colourings
@@ -22,7 +22,7 @@ maximum degree at most `2`, and at most `1` at a vertex missing `a` or `b`.
 Exchanging `a` and `b` on the edges of one connected component of the Kempe graph, the Kempe swap,
 gives another proper edge-colouring. It fixes every other colour, and it changes nothing at the
 vertices outside the component. A colour missing at both ends of an edge can be put on that edge.
-These are the recolouring steps of the proof of Vizing's theorem (GraphColouring, target 5.1).
+These are the recolouring steps of the proof of Vizing's theorem.
 
 The definitions and proofs are adapted from the Vizing's-theorem stack of Mathlib pull requests
 [#43128](https://github.com/leanprover-community/mathlib4/pull/43128) and
@@ -55,6 +55,10 @@ variable {V : Type*} {G H : SimpleGraph V} {α : Type*}
 /-- The colours of the edges at `v`. -/
 def incidentColors (c : G.EdgeColoring α) (v : V) : Set α :=
   {a | ∃ e : G.edgeSet, v ∈ (e : Sym2 V) ∧ c e = a}
+
+theorem mem_incidentColors {c : G.EdgeColoring α} {v : V} {a : α} :
+    a ∈ incidentColors c v ↔ ∃ e : G.edgeSet, v ∈ (e : Sym2 V) ∧ c e = a :=
+  Iff.rfl
 
 /-- The colours missing at `v`: the colours of no edge at `v`. -/
 def missingColors (c : G.EdgeColoring α) (v : V) : Set α :=
@@ -167,6 +171,12 @@ end in the component of `v` in the Kempe graph. -/
 def kempeEdges (c : G.EdgeColoring α) (a b : α) (v : V) : Set G.edgeSet :=
   {e | (c e = a ∨ c e = b) ∧ ∃ x ∈ (e : Sym2 V), (kempeGraph c a b).Reachable v x}
 
+/-- Membership in the set of edges exchanged by a Kempe swap. -/
+theorem mem_kempeEdges {c : G.EdgeColoring α} {a b : α} {v : V} {e : G.edgeSet} :
+    e ∈ kempeEdges c a b v ↔
+      (c e = a ∨ c e = b) ∧ ∃ x ∈ (e : Sym2 V), (kempeGraph c a b).Reachable v x :=
+  Iff.rfl
+
 /-- Both ends of an edge exchanged by a Kempe swap lie in the component of `v`. -/
 theorem reachable_of_mem_kempeEdges {c : G.EdgeColoring α} {a b : α} {v : V} {e : G.edgeSet}
     (h : e ∈ kempeEdges c a b v) {y : V} (hy : y ∈ (e : Sym2 V)) :
@@ -177,16 +187,16 @@ theorem reachable_of_mem_kempeEdges {c : G.EdgeColoring α} {a b : α} {v : V} {
   · exact hreach.trans (Adj.reachable ⟨e, (Sym2.mem_and_mem_iff hxy).1 ⟨hx, hy⟩, hc⟩)
 
 /-- The colour of an edge after the Kempe swap of `a` and `b` at `v`. -/
-noncomputable def kempeSwapColor [DecidableEq α] (c : G.EdgeColoring α) (a b : α) (v : V)
+private noncomputable def kempeSwapColor [DecidableEq α] (c : G.EdgeColoring α) (a b : α) (v : V)
     (e : G.edgeSet) : α :=
   open Classical in if e ∈ kempeEdges c a b v then Equiv.swap a b (c e) else c e
 
-theorem kempeSwapColor_of_mem [DecidableEq α] {c : G.EdgeColoring α} {a b : α} {v : V}
+private theorem kempeSwapColor_of_mem [DecidableEq α] {c : G.EdgeColoring α} {a b : α} {v : V}
     {e : G.edgeSet} (he : e ∈ kempeEdges c a b v) :
     kempeSwapColor c a b v e = Equiv.swap a b (c e) := by
   simp [kempeSwapColor, he]
 
-theorem kempeSwapColor_of_notMem [DecidableEq α] {c : G.EdgeColoring α} {a b : α} {v : V}
+private theorem kempeSwapColor_of_notMem [DecidableEq α] {c : G.EdgeColoring α} {a b : α} {v : V}
     {e : G.edgeSet} (he : e ∉ kempeEdges c a b v) : kempeSwapColor c a b v e = c e := by
   simp [kempeSwapColor, he]
 
@@ -219,9 +229,29 @@ noncomputable def kempeSwap [DecidableEq α] (c : G.EdgeColoring α) (a b : α) 
     · rw [kempeSwapColor_of_notMem h₁, kempeSwapColor_of_notMem h₂]
       exact ne_of_mem c hne hy₁ hy₂
 
-theorem kempeSwap_apply [DecidableEq α] (c : G.EdgeColoring α) (a b : α) (v : V)
+private theorem kempeSwap_apply [DecidableEq α] (c : G.EdgeColoring α) (a b : α) (v : V)
     (e : G.edgeSet) : kempeSwap c a b v e = kempeSwapColor c a b v e := by
   simp [kempeSwap]
+
+/-- The Kempe swap exchanges `a` and `b` on the edges of the component of `v`. -/
+@[simp]
+theorem kempeSwap_apply_of_mem [DecidableEq α] {c : G.EdgeColoring α} {a b : α} {v : V}
+    {e : G.edgeSet} (he : e ∈ kempeEdges c a b v) :
+    kempeSwap c a b v e = Equiv.swap a b (c e) := by
+  rw [kempeSwap_apply, kempeSwapColor_of_mem he]
+
+/-- The Kempe swap keeps the colour of every edge it does not exchange. -/
+@[simp]
+theorem kempeSwap_apply_of_notMem [DecidableEq α] {c : G.EdgeColoring α} {a b : α} {v : V}
+    {e : G.edgeSet} (he : e ∉ kempeEdges c a b v) : kempeSwap c a b v e = c e := by
+  rw [kempeSwap_apply, kempeSwapColor_of_notMem he]
+
+/-- The Kempe swap at `v` keeps the colour of an edge with an end outside the component of
+`v`. -/
+theorem kempeSwap_apply_of_not_reachable [DecidableEq α] (c : G.EdgeColoring α) {a b : α}
+    {v x : V} {e : G.edgeSet} (hx : x ∈ (e : Sym2 V)) (h : ¬ (kempeGraph c a b).Reachable v x) :
+    kempeSwap c a b v e = c e := by
+  rw [kempeSwap_apply, kempeSwapColor_of_notMem fun he ↦ h (reachable_of_mem_kempeEdges he hx)]
 
 /-- The Kempe swap fixes every colour other than `a` and `b`. -/
 theorem kempeSwap_apply_eq_iff_of_ne [DecidableEq α] (c : G.EdgeColoring α) {a b d : α} (v : V)
@@ -250,8 +280,7 @@ theorem missingColors_kempeSwap_of_not_reachable [DecidableEq α] (c : G.EdgeCol
   ext d
   simp only [mem_missingColors]
   refine forall_congr' fun e ↦ forall_congr' fun hw ↦ ?_
-  rw [kempeSwap_apply,
-    kempeSwapColor_of_notMem fun he ↦ h (reachable_of_mem_kempeEdges he hw)]
+  rw [kempeSwap_apply_of_not_reachable c hw h]
 
 /-! ### Colouring one more edge -/
 
@@ -298,6 +327,7 @@ theorem extendOfMissing_apply_of_ne {u v : V} (c : (G.deleteEdges {s(u, v)}).Edg
   simp [extendOfMissing, extendColor, h]
 
 /-- The extension gives the edge `s(u, v)` the colour `d`. -/
+@[simp]
 theorem extendOfMissing_apply_self {u v : V} (c : (G.deleteEdges {s(u, v)}).EdgeColoring α)
     {d : α} (hu : d ∈ missingColors c u) (hv : d ∈ missingColors c v) (huv : G.Adj u v) :
     extendOfMissing c hu hv ⟨s(u, v), huv⟩ = d := by
@@ -311,12 +341,6 @@ theorem edgeColorableWith_of_mem_missingColors {u v : V}
   ⟨extendOfMissing c hu hv⟩
 
 /-! ### Missing colours under recolouring -/
-
-/-- Membership in the set of edges exchanged by a Kempe swap. -/
-theorem mem_kempeEdges {c : G.EdgeColoring α} {a b : α} {v : V} {e : G.edgeSet} :
-    e ∈ kempeEdges c a b v ↔
-      (c e = a ∨ c e = b) ∧ ∃ x ∈ (e : Sym2 V), (kempeGraph c a b).Reachable v x :=
-  Iff.rfl
 
 /-- A colour missing at `x` for `c` is missing at `x` for `c'` when every edge at `x` that `c'`
 gives this colour is matched by an edge at `x` that `c` gives this colour. -/
@@ -333,13 +357,6 @@ theorem mem_missingColors_ofLE (hGH : G ≤ H) {c : H.EdgeColoring α} {x : V} {
     (hd : d ∈ missingColors c x) : d ∈ missingColors (c.ofLE hGH) x :=
   mem_missingColors_of_forall (c := c) (c' := c.ofLE hGH)
     (fun e hx he ↦ ⟨_, hx, (ofLE_apply hGH c e).symm.trans he⟩) hd
-
-/-- The Kempe swap at `v` keeps the colour of an edge with an end outside the component of
-`v`. -/
-theorem kempeSwap_apply_of_not_reachable [DecidableEq α] (c : G.EdgeColoring α) {a b : α}
-    {v x : V} {e : G.edgeSet} (hx : x ∈ (e : Sym2 V)) (h : ¬ (kempeGraph c a b).Reachable v x) :
-    kempeSwap c a b v e = c e := by
-  rw [kempeSwap_apply, kempeSwapColor_of_notMem fun he ↦ h (reachable_of_mem_kempeEdges he hx)]
 
 /-- If `a` is missing at `v`, then `b` is missing at `v` after the Kempe swap of `a` and `b` at
 `v`. -/
