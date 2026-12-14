@@ -28,7 +28,8 @@ Here `K` is Peetre's `K`-functional `CompatibleCouple.kFunctional` and `dt / t` 
 ## Main declarations
 
 * `CompatibleCouple.kMethodENorm θ q u`: the norm `‖t ^ (-θ) K(t, u)‖_{L^q(dt / t)}` in `[0, ∞]`
-  of an element of the sum space.
+  of an element of the sum space. For finite `q ≠ 0`, its `q`-th power is the Lebesgue integral
+  of `(e ^ (-θ v) K(e ^ v, u)) ^ q` (`CompatibleCouple.kMethodENorm_rpow_eq_lintegral`).
 * `CompatibleCouple.kMethod θ q`: the space `(X₀, X₁)_{θ,q}` as a submodule of the sum space.
 * `CompatibleCouple.KMethodSpace θ q`: the same space as a type, normed by `‖·‖_{θ,q}`. It is a
   normed space for `1 ≤ q` and a `T₁` ambient space, and a Banach space when `X₀` and `X₁` are.
@@ -39,7 +40,8 @@ Here `K` is Peetre's `K`-functional `CompatibleCouple.kFunctional` and `dt / t` 
   `‖x‖_{θ,q} ≤ c_{θ,q} ‖x‖`, where `c_{θ,q} = ‖t ^ (-θ) min 1 t‖_{L^q(dt / t)}` is
   `CompatibleCouple.kMethodConst θ q`.
 * `CompatibleCouple.kMethodENorm_fstToSum_le_rpow_mul_rpow`: the interpolation inequality
-  `‖x‖_{θ,q} ≤ c_{θ,q} ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` for `x ∈ X₀ ∩ X₁`.
+  `‖x‖_{θ,q} ≤ c_{θ,q} ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` for `x ∈ X₀ ∩ X₁`
+  (`KMethodSpace.norm_ofInter_le_rpow_mul_rpow` in `KMethodSpace`).
 * `KMethodSpace.map`: over a nontrivially normed field, a linear map `T` of sum spaces
   restricting to continuous linear maps `X₀ →L[𝕜] Y₀` and `X₁ →L[𝕜] Y₁` induces a continuous
   linear map of the real interpolation spaces. For any endpoint bounds `M₀`, `M₁` it multiplies
@@ -263,6 +265,20 @@ theorem kMethodENorm_le_eLpNorm_of_le {u : C.SumSpace} {g : ℝ → ℝ}
   rw [Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _) (kFunctional_nonneg ht.le))]
   exact h t ht
 
+/-- For a finite nonzero exponent `q`, the `q`-th power of the `K`-method norm in logarithmic
+variables `t = e ^ v`: `‖u‖_{θ,q} ^ q = ∫ (e ^ (-θ v) K(e ^ v, u)) ^ q dv`. -/
+theorem kMethodENorm_rpow_eq_lintegral (hq0 : q ≠ 0) (hq : q ≠ ∞) (u : C.SumSpace) :
+    C.kMethodENorm θ q u ^ q.toReal =
+      ∫⁻ v, ENNReal.ofReal ((Real.exp v ^ (-θ) * C.kFunctional (Real.exp v) u) ^ q.toReal) := by
+  rw [kMethodENorm_def,
+    eLpNorm_eq_eLpNorm' hq0 hq (aestronglyMeasurable_rpow_neg_mul_kFunctional θ u),
+    ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' (ENNReal.toReal_pos hq0 hq),
+    lintegral_multHaar_eq_lintegral_exp]
+  refine lintegral_congr fun v => ?_
+  have h0 : 0 ≤ Real.exp v ^ (-θ) * C.kFunctional (Real.exp v) u :=
+    mul_nonneg (Real.rpow_nonneg (Real.exp_pos v).le _) (kFunctional_nonneg (Real.exp_pos v).le)
+  rw [Real.eNorm_of_nonneg h0, ENNReal.ofReal_rpow_of_nonneg h0 ENNReal.toReal_nonneg]
+
 private theorem kMethodENorm_add_le_eLpNorm (u v : C.SumSpace) :
     C.kMethodENorm θ q (u + v) ≤
       eLpNorm ((fun t => t ^ (-θ) * C.kFunctional t u) + fun t => t ^ (-θ) * C.kFunctional t v)
@@ -396,9 +412,9 @@ def kMethod (θ : ℝ) (q : ℝ≥0∞) : Submodule 𝕜 C.SumSpace where
 theorem mem_kMethod_iff {u : C.SumSpace} : u ∈ C.kMethod θ q ↔ C.kMethodENorm θ q u < ∞ :=
   Iff.rfl
 
-theorem mem_kMethod_iff_memLp {u : C.SumSpace} :
+theorem mem_kMethod_iff_memLp {u : C.SumSpace} (hq : q ≠ 0) :
     u ∈ C.kMethod θ q ↔ MemLp (fun t => t ^ (-θ) * C.kFunctional t u) q multHaar := by
-  rw [mem_kMethod_iff, kMethodENorm_def, memLp_iff]
+  rw [mem_kMethod_iff, kMethodENorm_def, memLp_iff_eLpNorm_of_ne_zero hq]
 
 /-- For `0 < θ < 1` the intersection lies in the real interpolation space. -/
 theorem fstToSum_interFst_mem_kMethod (hθ : θ ∈ Ioo 0 1) (x : C.inter) :
@@ -589,6 +605,17 @@ theorem toSumₗ_ofInter (hθ : θ ∈ Ioo 0 1) (x : C.inter) :
 theorem norm_ofInter_le (hθ : θ ∈ Ioo 0 1) (x : C.inter) :
     ‖ofInter θ q hθ x‖ ≤ (kMethodConst θ q).toReal * ‖x‖ :=
   norm_mk_fstToSum_interFst_le hθ x
+
+/-- **The interpolation inequality on the intersection.** The norm of `x ∈ X₀ ∩ X₁` in the real
+interpolation space is at most `c_{θ,q} ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ`. -/
+theorem norm_ofInter_le_rpow_mul_rpow (hθ : θ ∈ Ioo 0 1) (x : C.inter) :
+    ‖ofInter θ q hθ x‖ ≤
+      (kMethodConst θ q).toReal * (‖C.interFst x‖ ^ (1 - θ) * ‖C.interSnd x‖ ^ θ) := by
+  rw [norm_def, toSumₗ_ofInter, ← ENNReal.toReal_ofReal (by positivity :
+    0 ≤ ‖C.interFst x‖ ^ (1 - θ) * ‖C.interSnd x‖ ^ θ), ← ENNReal.toReal_mul]
+  exact ENNReal.toReal_mono
+    (ENNReal.mul_ne_top (kMethodConst_lt_top hθ q).ne ENNReal.ofReal_ne_top)
+    (kMethodENorm_fstToSum_le_rpow_mul_rpow (C.fstToSum_interFst x))
 
 /-- For the couple `(X, X)`, `‖u‖_{θ,q} = c_{θ,q} ‖u‖`. -/
 theorem norm_refl {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]

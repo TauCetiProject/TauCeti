@@ -110,9 +110,9 @@ noncomputable def pairExchangePow (s : Seed c row u B) {k : K} (hne : i ≠ j)
       simpa only [d, pairDegree_single_left hab, one_mul] using
         s.chart.monomial_mem_grade d (single (row a) 1)
     exact (grade_pair_zero s a b 1 1 one_ne_zero one_ne_zero).1 (by
-      simpa [d, Prod.mk_zero_zero] using s.chart.mul_mem_grade d
-        (s.chart.pow_mem_grade d (s.exchangeElement_mem_pairGrade_left hab hba) n)
-        (s.chart.pow_mem_grade d hx n))
+      simpa [d, Prod.mk_zero_zero] using SetLike.mul_mem_graded
+        (SetLike.pow_mem_graded n (s.exchangeElement_mem_pairGrade_left hab hba))
+        (SetLike.pow_mem_graded n hx))
   rcases hk with hk | hk <;> subst k
   · exact hleft hne (s.state.exchange.isSkewSymmetrizer.apply_eq_zero_iff.1 hzero)
   · exact (s.pairCoefficientAlgebra_comm j i).le (hleft hne.symm hzero)
@@ -198,7 +198,7 @@ private theorem mem_pairCoefficientAlgebra_of_mem_grade (s : Seed c row u B) (hn
     f * (((s.chart.monomial (single (row j) 1) ^ (-(δ * n))) : Bˣ) : B) *
         (((s.chart.monomial (single (row i) 1) ^ (-(ε * m))) : Bˣ) : B) ∈
       s.pairCoefficientAlgebra i j := by
-  have h := s.chart.mul_mem_grade _ (s.chart.mul_mem_grade _ hf
+  have h := SetLike.mul_mem_graded (SetLike.mul_mem_graded hf
     (s.zpow_coordinate_mem_pairGrade_right hne ε δ (-(δ * n))))
     (s.zpow_coordinate_mem_pairGrade_left hne ε δ (-(ε * m)))
   have hε₀ : ε ≠ 0 := by rcases hε with rfl | rfl <;> decide

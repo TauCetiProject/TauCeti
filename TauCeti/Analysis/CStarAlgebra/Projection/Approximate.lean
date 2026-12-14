@@ -209,14 +209,10 @@ theorem norm_compress_sub_le {v y : A} (hp : IsStarProjection p) (hv₁ : star v
     (hv₂ : v * star v = q) {η : ℝ} (hy : ‖y - v‖ ≤ η) (hη : η ≤ 1) :
     ‖star (q * y * p) * (q * y * p) - p‖ ≤ 3 * η ∧
       ‖q * y * p * star (q * y * p) - q‖ ≤ 3 * η := by
-  have hv := TauCeti.IsPartialIsometry.of_star_mul_self_eq hp hv₁
+  have hv := IsStarPartialIsometry.of_star_mul_self_eq hp hv₁
   have hv₃ : v * star v * v = v := hv.mul_star_mul_self
   have hq : IsStarProjection q := hv₂ ▸ hv.isStarProjection_mul_star_self
-  have hv1 : ‖v‖ ≤ 1 := by
-    have h1 : ‖v‖ * ‖v‖ ≤ 1 := by
-      rw [← CStarRing.norm_star_mul_self, hv₁]
-      exact hp.norm_le
-    nlinarith [norm_nonneg v]
+  have hv1 : ‖v‖ ≤ 1 := hv.norm_le
   have hη0 : 0 ≤ η := (norm_nonneg _).trans hy
   have hqv : q * v = v := by rw [← hv₂, hv₃]
   have hvp : v * p = v := by rw [← hv₁, ← mul_assoc, hv₃]
