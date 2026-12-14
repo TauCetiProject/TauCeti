@@ -20,14 +20,15 @@ the grand mean splits into a part between the groups and a part within the group
 * `TauCeti.groupMean g y j`: the mean of the `y i` with `g i = j`. It is `0` for an empty group.
 * `TauCeti.withinSS g y`: the within-group sum of squares `∑ i, (y i - groupMean g y (g i)) ^ 2`.
 * `TauCeti.betweenSS g y`: the between-group sum of squares
-  `∑ i, (groupMean g y (g i) - ȳ) ^ 2`, with `ȳ = (∑ l, y l) / card ι` the grand mean.
+  `∑ i, (groupMean g y (g i) - ybar) ^ 2`, with `ybar = (∑ l, y l) / card ι` the grand mean.
 
 ## Main statements
 
 * `TauCeti.sum_sq_sub_mean_eq_betweenSS_add_withinSS`: over a field of characteristic zero,
-  `∑ i, (y i - ȳ) ^ 2 = betweenSS g y + withinSS g y`.
-* `TauCeti.betweenSS_eq_sum_image`: `betweenSS g y` is the sum of `nⱼ * (groupMean g y j - ȳ) ^ 2`
-  over the nonempty groups `j`, with `nⱼ` the size of group `j`.
+  `∑ i, (y i - ybar) ^ 2 = betweenSS g y + withinSS g y`.
+* `TauCeti.betweenSS_eq_sum_image`: `betweenSS g y` is the sum of
+  `nⱼ * (groupMean g y j - ybar) ^ 2` over the nonempty groups `j`, with `nⱼ` the size of group
+  `j`.
 * `TauCeti.withinSS_eq_sum_image`: `withinSS g y` is the sum over the nonempty groups of the
   squared deviations from the group mean.
 * `TauCeti.groupMean_comp_eq_fiberAverage`: over `ℝ`, `groupMean g y ∘ g` is the fibre average
@@ -82,8 +83,8 @@ theorem withinSS_def (g : ι → G) (y : ι → K) :
     withinSS g y = ∑ i, (y i - groupMean g y (g i)) ^ 2 := by
   rw [withinSS]
 
-/-- The between-group sum of squares `∑ i, (groupMean g y (g i) - ȳ) ^ 2` of the one-way layout
-`g`, with `ȳ = (∑ l, y l) / card ι` the grand mean. -/
+/-- The between-group sum of squares `∑ i, (groupMean g y (g i) - ybar) ^ 2` of the one-way layout
+`g`, with `ybar = (∑ l, y l) / card ι` the grand mean. -/
 def betweenSS (g : ι → G) (y : ι → K) : K :=
   ∑ i, (groupMean g y (g i) - (∑ l, y l) / Fintype.card ι) ^ 2
 
@@ -110,8 +111,8 @@ theorem withinSS_eq_sum_image (g : ι → G) (y : ι → K) :
   refine sum_congr rfl fun j _ ↦ sum_congr rfl fun i hi ↦ ?_
   rw [(mem_filter.1 hi).2]
 
-/-- The between-group sum of squares is `∑ⱼ nⱼ (groupMean g y j - ȳ) ^ 2` over the nonempty
-groups `j`, with `nⱼ = #{i | g i = j}` the size of group `j` and `ȳ` the grand mean. -/
+/-- The between-group sum of squares is `∑ⱼ nⱼ (groupMean g y j - ybar) ^ 2` over the nonempty
+groups `j`, with `nⱼ = #{i | g i = j}` the size of group `j` and `ybar` the grand mean. -/
 theorem betweenSS_eq_sum_image (g : ι → G) (y : ι → K) :
     betweenSS g y = ∑ j ∈ univ.image g,
       #{i | g i = j} * (groupMean g y j - (∑ l, y l) / Fintype.card ι) ^ 2 := by
@@ -121,15 +122,15 @@ theorem betweenSS_eq_sum_image (g : ι → G) (y : ι → K) :
 end DivisionRing
 
 /-- The one-way analysis of variance decomposition: over a field of characteristic zero, the
-total sum of squares `∑ i, (y i - ȳ) ^ 2` about the grand mean `ȳ = (∑ l, y l) / card ι` is the
-between-group sum of squares plus the within-group sum of squares. -/
+total sum of squares `∑ i, (y i - ybar) ^ 2` about the grand mean `ybar = (∑ l, y l) / card ι`
+is the between-group sum of squares plus the within-group sum of squares. -/
 theorem sum_sq_sub_mean_eq_betweenSS_add_withinSS [Field K] [CharZero K] (g : ι → G)
     (y : ι → K) :
     ∑ i, (y i - (∑ l, y l) / Fintype.card ι) ^ 2 = betweenSS g y + withinSS g y := by
   rw [betweenSS_eq_sum_image, withinSS_eq_sum_image, ← sum_add_distrib]
   refine (sum_fiberwise_of_maps_to (fun i _ ↦ mem_image_of_mem g (mem_univ i)) _).symm.trans
     (sum_congr rfl fun j _ ↦ ?_)
-  -- In group `j`, split the squared deviations from `ȳ` at the group mean.
+  -- In group `j`, split the squared deviations from `ybar` at the group mean.
   rw [sum_sq_sub_mean, ← groupMean_def, sub_sq_comm ((∑ l, y l) / Fintype.card ι), add_comm]
 
 /-- Over `ℝ`, the group mean read at the group of each observation is the fibre average of the
