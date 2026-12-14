@@ -236,7 +236,7 @@ private theorem integral_fderiv_mehler_eq_ouSemigroup_ouGenerator {f : Euclidean
   rw [← integral_ouKernel_fderiv_eq_ouSemigroup_ouGenerator hf hf₁ hf₂ ht x,
     integral_congr_ae (.of_forall hH)]
   set H := fun y ↦ -ρ * fderiv ℝ f y x + e / v * fderiv ℝ f y (y - ρ • x)
-  exact ((ouSemigroup_def t H x).symm.trans (ouSemigroup_eq_integral_stdGaussian t H x)).symm
+  exact (integral_ouKernel_eq_integral_stdGaussian t H x).symm
 
 /-- A polynomial growth bound on `D²f` gives one on `Df`, with one more power. -/
 private theorem norm_fderiv_le_of_norm_iteratedFDeriv_two_le {f : EuclideanSpace ℝ ι → ℝ}
@@ -255,7 +255,7 @@ theorem hasDerivAt_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDif
     HasDerivAt (fun s ↦ ouSemigroup s f x) (ouSemigroup t (ouGenerator f) x) t := by
   have hf₁ := norm_fderiv_le_of_norm_iteratedFDeriv_two_le hf hf₂
   rw [← integral_fderiv_mehler_eq_ouSemigroup_ouGenerator hf hf₁ hf₂ ht x]
-  simp_rw [ouSemigroup_eq_integral_stdGaussian]
+  simp_rw [ouSemigroup_def, integral_ouKernel_eq_integral_stdGaussian]
   exact hasDerivAt_integral_mehler (hf.differentiable two_ne_zero)
     (hf.continuous_fderiv two_ne_zero) hf₁ ht x
 
