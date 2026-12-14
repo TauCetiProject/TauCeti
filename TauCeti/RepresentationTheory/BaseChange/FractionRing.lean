@@ -21,10 +21,10 @@ Let `O` be a discrete valuation ring and `K` a fraction field of `O`. A
 torsion-free `O`-module `W` embeds in its generic fibre `K ⊗_O W` under
 `x ↦ 1 ⊗ x` (`Module.IsTorsionFree.mk_one_injective_of_isFractionRing`, in
 `TauCeti.Algebra.Module.Torsion.Localization`), and every vector of the
-generic fibre has a nonzero multiple in the image of `W`, so a subspace of
-`K ⊗_O W` whose lattice in `W` is zero is itself zero
-(`TauCeti.eq_bot_of_comap_tensorProductMk_eq_bot`, in the same
-file).
+generic fibre has a nonzero multiple in the image of `W`, and Mathlib's
+lattice correspondence for submodules of a localization
+(`Submodule.localized'gi`) identifies every subspace of `K ⊗_O W` with the
+localization of its lattice in `W`.
 
 These two facts give a criterion for irreducibility after base change: if `ρ`
 is a representation of a monoid `H` on a nonzero finitely generated
@@ -92,24 +92,26 @@ theorem _root_.Representation.isIrreducible_baseChange_of_isFractionRing [Module
       exact (memL _).mp hy
     have := N.toSubmodule.smul_mem (algebraMap O K ϖ)⁻¹ h1
     rwa [inv_smul_smul₀ (hK hϖ.ne_zero)] at this
+  have hN := (Submodule.localized'gi K (nonZeroDivisors O)
+    (TensorProduct.mk O K W 1)).l_u_eq N.toSubmodule
   rcases h L hL with hle | htop
   · -- `L = ϖ L`, so `L = 0` by Nakayama, and then `N = 0`.
     have hL0 : L = ⊥ := Submodule.eq_bot_of_le_smul_of_le_jacobson _ L
       (IsNoetherian.noetherian L) (fun x hx ↦ by
         obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.mp (hle hx)
         exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self ϖ) (hsat y hx)) hJ
-    exact Or.inl (Subrepresentation.toSubmodule_injective
-      (eq_bot_of_comap_tensorProductMk_eq_bot K hL0))
-  · -- `L + ϖ W = W`, so `L = W` by Nakayama, and `1 ⊗ W` spans the generic fibre.
+    have hL0' : (N.toSubmodule.restrictScalars O).comap (TensorProduct.mk O K W 1) = ⊥ :=
+      hL0
+    refine Or.inl (Subrepresentation.toSubmodule_injective ?_)
+    rw [← hN, hL0', Submodule.localized'_bot, Subrepresentation.toSubmodule_bot]
+  · -- `L + ϖ W = W`, so `L = W` by Nakayama, and then `N = ⊤` by the lattice
+    -- correspondence.
     have hWL : (⊤ : Submodule O W) ≤ L :=
       Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top hJ htop.ge
-    refine Or.inr (Subrepresentation.toSubmodule_injective
-      (Submodule.eq_top_iff'.mpr fun v ↦ ?_))
-    induction v using TensorProduct.inductionOn with
-    | tmul a x =>
-      rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul']
-      exact N.toSubmodule.smul_mem a ((memL x).mp (hWL Submodule.mem_top))
-    | add v w hv hw => exact N.toSubmodule.add_mem hv hw
+    have hLtop : (N.toSubmodule.restrictScalars O).comap (TensorProduct.mk O K W 1) = ⊤ :=
+      top_le_iff.mp hWL
+    refine Or.inr (Subrepresentation.toSubmodule_injective ?_)
+    rw [← hN, hLtop, Submodule.localized'_top, Subrepresentation.toSubmodule_top]
 
 end GenericFibreIrreducible
 
