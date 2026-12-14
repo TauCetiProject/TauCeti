@@ -88,17 +88,14 @@ Chebyshev nodes `Polynomial.Chebyshev.node (n + 1) (j + 1)`, whose ordering is
 `SimpleGraph.largestEigenvalue_pathGraph`. -/
 theorem strictAntiOn_two_mul_cos_pi_mul_add_one_div (n : ℕ) :
     StrictAntiOn (fun j : ℕ => 2 * cos (π * ((j : ℝ) + 1) / (n + 1))) {j | j ≤ n} := by
-  intro a ha b hb hab
-  simp only [Set.mem_ofPred_eq] at ha hb
+  intro a - b hb hab
+  simp only [Set.mem_ofPred_eq] at hb
   have hnode := Polynomial.Chebyshev.node_lt (n := n + 1) (i := a + 1) (j := b + 1)
     (Nat.succ_le_succ hb) (Nat.succ_lt_succ hab)
   simp only [Polynomial.Chebyshev.node] at hnode
   push_cast at hnode
-  have e : ∀ j : ℕ, π * ((j : ℝ) + 1) / (n + 1) = ((j : ℝ) + 1) * π / (n + 1) := by
-    intro j
-    ring
-  dsimp only
-  rw [e a, e b]
+    dsimp only
+  simp only [mul_comm π]
   exact mul_lt_mul_of_pos_left hnode (by norm_num)
 
 end TauCeti
