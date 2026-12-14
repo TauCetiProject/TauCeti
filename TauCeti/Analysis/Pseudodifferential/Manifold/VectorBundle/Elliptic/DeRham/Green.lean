@@ -20,13 +20,13 @@ self-adjoint with compact resolvent. It therefore has an orthogonal projection `
 kernel and a Green operator `G_A` (`LinearPMap.greenOperator`), which vanishes on `ker A` and
 inverts `A` on `(ker A)ᗮ`.
 
-The Hodge theory of real forms has the same two objects, built without pseudodifferential
-operators: the orthogonal projection onto the `L²` harmonic space `ℋᵏ⁺¹` of weakly closed and
-weakly coclosed forms (`TauCeti.L2Form.harmonicSpace`), and, on smooth forms, the harmonic
-projection `H` (`TauCeti.harmonicProjection`) and the Green operator `G` (`TauCeti.greenOperator`),
-for which `G φ` is the smooth form with `H (G φ) = 0` and `Δ (G φ) = φ - H φ`. This file shows that
-`Π_A` and `G_A` restrict to these on real forms, a real form `u` being the complex form `1 ⊗ u`
-(`Bundle.ContMDiffRiemannianMetric.oneTmulLp`):
+For `0 < k + 1 < m`, the Hodge theory of real forms has the same two objects, built without
+pseudodifferential operators: the orthogonal projection onto the `L²` harmonic space `ℋᵏ⁺¹` of
+weakly closed and weakly coclosed forms (`TauCeti.L2Form.harmonicSpace`), and, on smooth forms, the
+harmonic projection `H` (`TauCeti.harmonicProjection`) and the Green operator `G`
+(`TauCeti.greenOperator`), for which `G φ` is the smooth form with `H (G φ) = 0` and
+`Δ (G φ) = φ - H φ`. This file shows that `Π_A` and `G_A` restrict to these on real forms, a real
+form `u` being the complex form `1 ⊗ u` (`Bundle.ContMDiffRiemannianMetric.oneTmulLp`):
 
 * `Π_A (1 ⊗ u) = 1 ⊗ Π u` for every real `L²` form `u`, where `Π` is the orthogonal projection
   onto `ℋᵏ⁺¹` (`TauCeti.L2Form.starProjection_ker_complexifiedRealization_oneTmulLp`), and so
@@ -39,12 +39,12 @@ for which `G φ` is the smooth form with `H (G φ) = 0` and `Δ (G φ) = φ - H 
   `G_A (1 ⊗ φ) = 1 ⊗ G φ` for every smooth form `φ`
   (`TauCeti.L2Form.greenOperator_complexifiedRealization_oneTmulLp_toL2Form`).
 
-The kernel of `A` contains `1 ⊗ φ`, for a smooth form `φ`, exactly when `φ` is harmonic
-(`TauCeti.L2Form.oneTmulLp_toL2Form_mem_ker_complexifiedRealization_iff`). So the elliptic theory
-of `Δ_ℂ` and the Hodge theory of real forms have the same harmonic forms, harmonic projection and
-Green operator.
+In these degrees, the kernel of `A` contains `1 ⊗ φ`, for a smooth form `φ`, exactly when `φ` is
+harmonic (`TauCeti.L2Form.oneTmulLp_toL2Form_mem_ker_complexifiedRealization_iff`). So the elliptic
+theory of `Δ_ℂ` and the Hodge theory of real forms have the same harmonic forms, harmonic projection
+and Green operator.
 
-The proofs apply the transfer lemmas
+In these degrees, the proofs apply the transfer lemmas
 `TauCeti.starProjection_ker_complexifiedRealization_oneTmulLp_of_mem` and
 `TauCeti.greenOperator_complexifiedRealization_oneTmulLp` to the `L²` Hodge Laplacian, which is the
 restriction of `A` to real forms
