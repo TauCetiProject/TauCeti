@@ -230,7 +230,6 @@ theorem exists_models_forall_apply_eq (hS : ∀ C ∈ S, C.card ≤ 2) (h₀ : �
     {T : Set (Literal V)}
     (hT : (∀ a ∈ T, ∀ b, ReflTransGen (Implies S) a b → b ∈ T) ∧ ∀ a ∈ T, a.negate ∉ T) :
     ∃ τ : V → Bool, Models τ S ∧ ∀ a ∈ T, τ a.1 = a.2 := by
-  classical
   let P : Set (Set (Literal V)) := {M | IsClosedConsistent S M}
   -- The union of a chain of members of `P` is a member of `P`.
   have hP : ∀ c ⊆ P, IsChain (· ⊆ ·) c → c.Nonempty → ∃ ub ∈ P, ∀ s ∈ c, s ⊆ ub := by
@@ -245,13 +244,8 @@ theorem exists_models_forall_apply_eq (hS : ∀ C ∈ S, C.card ≤ 2) (h₀ : �
   obtain ⟨M, hTM, hM⟩ := zorn_subset_nonempty P hP T (Set.mem_ofPred_eq ▸ ⟨hT.1, hT.2⟩)
   simp only [P, Set.mem_ofPred_eq] at hM
   obtain ⟨hMc, hMn⟩ := hM.prop
-  -- The assignment makes `v` true exactly when the positive literal of `v` belongs to `M`.
-  have hlit : ∀ a ∈ M, decide ((a.1, true) ∈ M) = a.2 := by
-    rintro ⟨v, _ | _⟩ ha
-    · simpa using hMn _ ha
-    · simpa using ha
-  refine ⟨fun v ↦ decide ((v, true) ∈ M), models_iff.2 fun C hC ↦ ?_,
-    fun a ha ↦ hlit a (hTM ha)⟩
+  obtain ⟨τ, hlit⟩ := exists_assignment_of_negate_notMem hMn
+  refine ⟨τ, models_iff.2 fun C hC ↦ ?_, fun a ha ↦ hlit a (hTM ha)⟩
   have hC₀ : C ≠ ∅ := by
     rintro rfl
     exact h₀ hC

@@ -160,6 +160,18 @@ theorem Fan.comap_affineChartι_rayIdealSheaf_of_not_le (ρ : Φ.Ray) (σ : Φ.c
   ext U : 2
   simp [rayChartIdealSheafData, rayChartIdealOnCone, h, Ideal.map_top]
 
+/-- Pulling back the ideal sheaf of a chart ideal along coefficient change extends that ideal. -/
+private theorem comap_chartIdealSheafData_algebraMap (S : Type u) [CommRing S] [Algebra R S]
+    (σ : Φ.cones) (I : Ideal (affineChartRing R Φ.lattice σ.val)) :
+    (Scheme.IdealSheafData.ofIdealTop (I.map (Scheme.ΓSpecIso (.of _)).inv.hom)).comap
+        (Spec.algebraMap (affineChartRing R Φ.lattice σ.val)
+          (affineChartRing S Φ.lattice σ.val)) =
+      Scheme.IdealSheafData.ofIdealTop
+        ((I.map (algebraMap (affineChartRing R Φ.lattice σ.val)
+          (affineChartRing S Φ.lattice σ.val))).map (Scheme.ΓSpecIso (.of _)).inv.hom) := by
+  rw [Spec.algebraMap, Scheme.IdealSheafData.comap_ofIdealTop_map_ΓSpecIso_inv,
+    CommRingCat.hom_ofHom]
+
 /-- Pulling back a ray ideal sheaf along a ring base change `R →+* S` yields the ray ideal sheaf
 over `S`. -/
 @[simp]
@@ -173,10 +185,9 @@ theorem Fan.comap_finiteFanSchemeMap_rayIdealSheaf (S : Type u) [CommRing S] [Al
     rw [← Scheme.IdealSheafData.comap_comp,
       Φ.affineChartι_finiteFanSchemeMap R S σ, Scheme.IdealSheafData.comap_comp]
     by_cases h : ρ.toCone ≤ σ
-    · rw [Φ.comap_affineChartι_rayIdealSheaf_of_le R ρ σ h, Spec.algebraMap,
-        Scheme.IdealSheafData.comap_ofIdealTop_map_ΓSpecIso_inv, CommRingCat.hom_ofHom,
-        AddMonoidAlgebra.algebraMap_def,
-        map_mapRingHom_rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R (algebraMap R S) _]
+    · rw [Φ.comap_affineChartι_rayIdealSheaf_of_le R ρ σ h,
+        comap_chartIdealSheafData_algebraMap Φ R S σ,
+        rayChartIdeal_map_algebraMap]
       simp only [rayChartIdealSheafData, rayChartIdealOnCone, h, ↓reduceDIte]
     · rw [Φ.comap_affineChartι_rayIdealSheaf_of_not_le R ρ σ h, Scheme.IdealSheafData.comap_top]
       ext U : 2
@@ -405,8 +416,7 @@ theorem Fan.comap_finiteFanSchemeMap_boundaryIdealSheaf (S : Type u) [CommRing S
     rw [← Scheme.IdealSheafData.comap_comp,
       Φ.affineChartι_finiteFanSchemeMap R S σ, Scheme.IdealSheafData.comap_comp,
       Φ.comap_affineChartι_boundaryIdealSheaf R σ, Φ.comap_affineChartι_boundaryIdealSheaf S σ,
-      Spec.algebraMap, Scheme.IdealSheafData.comap_ofIdealTop_map_ΓSpecIso_inv,
-      CommRingCat.hom_ofHom, AddMonoidAlgebra.algebraMap_def,
+      comap_chartIdealSheafData_algebraMap Φ R S σ, AddMonoidAlgebra.algebraMap_def,
       map_mapRingHom_iInf_rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R (algebraMap R S)]
   refine Scheme.IdealSheafData.ext_of_comap_openCover (Φ.affineChartOpenCover S)
     fun (σ : Φ.cones) ↦ ?_

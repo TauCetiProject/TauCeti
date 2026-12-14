@@ -13,6 +13,7 @@ import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.Decay
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
+import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
 
 /-!
 # Transference of Schwartz Fourier multipliers from `ℝᵈ` to the torus
@@ -157,32 +158,21 @@ private theorem integrable_fourierInv : Integrable (𝓕⁻ (σ : EuclideanSpace
   rw [← SchwartzMap.fourierInv_coe]
   exact (𝓕⁻ σ).integrable
 
-private theorem integrable_fourierInv_mul (f : C(UnitAddTorus d, ℂ)) (x : EuclideanSpace ℝ d) :
-    Integrable fun y ↦
-      𝓕⁻ (σ : EuclideanSpace ℝ d → ℂ) y * f (fun i ↦ ((x - y) i : UnitAddCircle)) :=
-  (integrable_fourierInv σ).mul_bdd (c := ‖f‖)
-    ((f.continuous.comp (continuous_euclidean_coe.comp
-      (continuous_const.sub continuous_id))).aestronglyMeasurable)
-    (Eventually.of_forall fun _ ↦ f.norm_coe_le_norm _)
-
 /-- Convolution of the lift of `f` with `𝓕⁻ σ`, evaluated at `x`, as a continuous linear
 functional of `f` for the supremum norm. -/
 private def convolutionCLM (x : EuclideanSpace ℝ d) : C(UnitAddTorus d, ℂ) →L[ℂ] ℂ :=
-  LinearMap.mkContinuous
-    { toFun f := ∫ y, 𝓕⁻ (σ : EuclideanSpace ℝ d → ℂ) y * f (fun i ↦ ((x - y) i : UnitAddCircle))
-      map_add' f g := by
-        simp only [add_apply, mul_add]
-        exact integral_add (integrable_fourierInv_mul σ f x) (integrable_fourierInv_mul σ g x)
-      map_smul' a f := by
-        simp only [smul_apply, smul_eq_mul, RingHom.id_apply, mul_left_comm _ a]
-        exact integral_const_mul a _ }
-    (∫ y, ‖𝓕⁻ (σ : EuclideanSpace ℝ d → ℂ) y‖) fun f ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk]
-      rw [← integral_mul_const]
-      refine norm_integral_le_of_norm_le ((integrable_fourierInv σ).norm.mul_const _)
-        (Eventually.of_forall fun y ↦ ?_)
-      rw [norm_mul]
-      exact mul_le_mul_of_nonneg_left (f.norm_coe_le_norm _) (norm_nonneg _)
+  ((ContinuousLinearMap.lsmul ℂ ℂ).flip.boundedContinuousFunctionIntegralCLM
+    (integrable_fourierInv σ)).comp
+      ((BoundedContinuousFunction.compContinuousCLM ℂ ℂ
+        ⟨fun y ↦ fun i ↦ ((x - y) i : UnitAddCircle),
+          continuous_euclidean_coe.comp (continuous_const.sub continuous_id)⟩).comp
+        (ContinuousMap.linearIsometryBoundedOfCompact
+          (UnitAddTorus d) ℂ ℂ).toLinearIsometry.toContinuousLinearMap)
+
+private theorem convolutionCLM_apply (x : EuclideanSpace ℝ d) (f : C(UnitAddTorus d, ℂ)) :
+    convolutionCLM σ x f = ∫ y, 𝓕⁻ (σ : EuclideanSpace ℝ d → ℂ) y *
+      f (fun i ↦ ((x - y) i : UnitAddCircle)) := by
+  simp [convolutionCLM]
 
 private theorem summable_multiplierCLM (x : EuclideanSpace ℝ d) :
     Summable fun n : d → ℤ ↦ (σ (latticePoint n) * mFourier n (fun i ↦ (x i : UnitAddCircle))) •
@@ -217,10 +207,9 @@ theorem integral_fourierInv_mul_eq_tsum (f : C(UnitAddTorus d, ℂ)) (x : Euclid
       ?_
     rintro _ ⟨m, rfl⟩
     rw [tsum_multiplierCLM_apply, tsum_eq_single m fun n hn ↦ by simp [hn]]
-    simp only [convolutionCLM, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
-      integral_fourierInv_mul_mFourier_sub, mFourierCoeff_mFourier, Pi.single_eq_same, mul_one]
-  simpa only [convolutionCLM, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
-    tsum_multiplierCLM_apply] using congr($h f)
+    simp only [convolutionCLM_apply, integral_fourierInv_mul_mFourier_sub,
+      mFourierCoeff_mFourier, Pi.single_eq_same, mul_one]
+  simpa only [convolutionCLM_apply, tsum_multiplierCLM_apply] using congr($h f)
 
 open TemperedDistribution ContinuousLinearMap in
 open scoped Convolution in

@@ -20,7 +20,7 @@ import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Homology.Embedding.TruncGEHomology
 import TauCeti.Algebra.Homology.Embedding.DownFin
 import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Cycles
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Restriction
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor

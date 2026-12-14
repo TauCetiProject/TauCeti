@@ -15,11 +15,12 @@ import TauCeti.Probability.Kernel.Posterior
 With the prior `Beta(a, b)` on a success probability `p` and the binomial likelihood of `n` trials,
 the posterior after `k ≤ n` successes is `Beta(a + k, b + n - k)`. On `(0, 1)` the beta density
 times the binomial mass `C(n, k) p ^ k (1 - p) ^ (n - k)` is the constant
-`c = C(n, k) B(a + k, b + n - k) / B(a, b)` times the beta density with the updated shapes, so the
-beta law reweighted by the binomial mass of `k` is `c • Beta(a + k, b + n - k)`. Its total mass
-`c` is the marginal mass of `k`, the beta-binomial mass, and Bayes' formula at the atom `k`
-(`ProbabilityTheory.posterior_apply_eq_setLIntegral_div`) identifies Mathlib's posterior kernel
-at every `k ≤ n`.
+`c = C(n, k) B(a + k, b + n - k) / B(a, b)` times the beta density with the updated shapes
+(`TauCeti.Probability.withDensity_rpow_mul_one_sub_rpow_betaMeasure`), so the beta law reweighted
+by the binomial mass of `k` is `c • Beta(a + k, b + n - k)`. Its total mass `c` is the marginal
+mass of `k`, the beta-binomial mass, and Bayes' formula at the atom `k`
+(`ProbabilityTheory.posterior_apply_eq_of_withDensity_eq_smul`) identifies Mathlib's posterior
+kernel at every `k ≤ n`.
 
 ## Main results
 
@@ -51,26 +52,16 @@ theorem withDensity_binomial_betaMeasure {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (
         betaMeasure (a + k) (b + (n - k : ℕ)) := by
   have hak : 0 < a + k := by positivity
   have hbk : 0 < b + (n - k : ℕ) := by positivity
-  have hg : Measurable fun p : ℝ => binomial n (projIcc 0 1 zero_le_one p) {k} :=
-    (Measure.measurable_coe (measurableSet_singleton k)).comp (by fun_prop)
-  rw [betaMeasure_eq_withDensity_ofReal a b, betaMeasure_eq_withDensity_ofReal,
-    ← withDensity_mul _ (measurable_betaPDFReal a b).ennreal_ofReal hg,
-    ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
-  congr 1
-  funext p
-  simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
-  by_cases hp : 0 < p ∧ p < 1
-  · rw [binomial_singleton, projIcc_of_mem zero_le_one ⟨hp.1.le, hp.2.le⟩,
-      ← ENNReal.ofReal_mul (betaPDFReal_nonneg ha hb p),
-      ← ENNReal.ofReal_mul (by have := beta_pos ha hb; have := beta_pos hak hbk; positivity)]
-    congr 1
-    simp only [betaPDFReal, ite_eq_left hp]
-    rw [add_sub_right_comm a, Real.rpow_add hp.1, Real.rpow_natCast, add_sub_right_comm b,
-      Real.rpow_add (sub_pos.2 hp.2), Real.rpow_natCast]
-    have := (beta_pos ha hb).ne'
-    have := (beta_pos hak hbk).ne'
-    field_simp
-  · simp [betaPDFReal, hp]
+  -- On `(0, 1)` the binomial mass of `k` is `C(n, k) p ^ k (1 - p) ^ (n - k)`.
+  have hlik : (fun p => binomial n (projIcc 0 1 zero_le_one p) {k}) =ᵐ[betaMeasure a b]
+      ENNReal.ofReal (n.choose k) •
+        fun p => ENNReal.ofReal (p ^ (k : ℝ) * (1 - p) ^ ((n - k : ℕ) : ℝ)) := by
+    filter_upwards [ae_mem_Ioo_betaMeasure a b] with p hp
+    simp [binomial_singleton, projIcc_of_mem zero_le_one ⟨hp.1.le, hp.2.le⟩, ENNReal.ofReal_mul,
+      mul_assoc]
+  rw [withDensity_congr_ae hlik, withDensity_smul' _ _ ENNReal.ofReal_ne_top,
+    withDensity_rpow_mul_one_sub_rpow_betaMeasure hak hbk, smul_smul,
+    ← ENNReal.ofReal_mul (Nat.cast_nonneg _), mul_div_assoc]
 
 /-- **Beta–binomial conjugacy.** With the prior `Beta(a, b)` on the success probability, `a`,
 `b > 0`, and the binomial kernel of `n` trials (with the probability clamped to `[0, 1]`), the
@@ -85,27 +76,14 @@ theorem posterior_binomial_betaMeasure {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n 
   subst hπ
   have hak : 0 < a + k := by positivity
   have hbk : 0 < b + (n - k : ℕ) := by positivity
-  set c := (n.choose k : ℝ) * beta (a + k) (b + (n - k : ℕ)) / beta a b
-  have hc : 0 < c := by
+  have := isProbabilityMeasureBeta hak hbk
+  have hc : ENNReal.ofReal (n.choose k * beta (a + k) (b + (n - k : ℕ)) / beta a b) ≠ 0 := by
     have := beta_pos ha hb
     have := beta_pos hak hbk
     have : (0 : ℝ) < n.choose k := by exact_mod_cast Nat.choose_pos hk
-    positivity
-  have hdens : (betaMeasure a b).withDensity (fun p => κ p {k}) =
-      ENNReal.ofReal c • betaMeasure (a + k) (b + (n - k : ℕ)) := by
-    simp only [hκ]
-    exact withDensity_binomial_betaMeasure ha hb n k
-  have hset (s : Set ℝ) (hs : MeasurableSet s) :
-      ∫⁻ p in s, κ p {k} ∂betaMeasure a b =
-        ENNReal.ofReal c * betaMeasure (a + k) (b + (n - k : ℕ)) s := by
-    rw [← withDensity_apply _ hs, hdens, smul_apply, smul_eq_mul]
-  have hmarg : (κ ∘ₘ betaMeasure a b) {k} = ENNReal.ofReal c := by
-    have := isProbabilityMeasureBeta hak hbk
-    rw [Measure.bind_apply (measurableSet_singleton k) κ.measurable.aemeasurable,
-      ← setLIntegral_univ, hset _ MeasurableSet.univ, measure_univ, mul_one]
-  have hc0 : ENNReal.ofReal c ≠ 0 := (ENNReal.ofReal_pos.2 hc).ne'
-  ext s hs
-  rw [posterior_apply_eq_setLIntegral_div (hmarg ▸ hc0) hs, hset s hs, hmarg,
-    mul_comm, ENNReal.mul_div_cancel_right hc0 ENNReal.ofReal_ne_top]
+    exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
+  refine posterior_apply_eq_of_withDensity_eq_smul hc ?_
+  simp only [hκ]
+  exact withDensity_binomial_betaMeasure ha hb n k
 
 end TauCeti.Probability
