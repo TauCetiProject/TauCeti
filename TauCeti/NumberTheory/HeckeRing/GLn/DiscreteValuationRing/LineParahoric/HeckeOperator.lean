@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.LineParahoric.Basic
 public import TauCeti.RepresentationTheory.HeckeOperator.Adjoint
 public import TauCeti.RepresentationTheory.RelativeNorm
+import TauCeti.RepresentationTheory.HeckeOperator.Retraction
 
 /-!
 # The Hecke relation for the stabiliser of a line

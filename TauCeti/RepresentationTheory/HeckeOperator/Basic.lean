@@ -472,17 +472,6 @@ theorem heckeOperator_indicator_apply {K' : Subgroup G} (hKK' : K ≤ K')
       (Set.mem_mul.mpr ⟨g, Set.mem_of_indicator_ne_zero hg, 1, K.one_mem, mul_one g⟩)
     exact ⟨q, Finset.mem_univ q, QuotientGroup.eq.mpr hq⟩
 
-/-- On `K`-invariant vectors, the Hecke operator of the indicator of `K` is the identity: the case
-`K' = K` of `Representation.heckeOperator_indicator_apply`. -/
-theorem heckeOperator_indicator_self_apply (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
-    ρ.heckeOperator K ((K : Set G).indicator 1) v = v := by
-  have : Subsingleton (K ⧸ K.subgroupOf K) := by
-    rw [Subgroup.subgroupOf_self]
-    exact QuotientGroup.subsingleton_quotient_top
-  rw [heckeOperator_indicator_apply le_rfl hv,
-    finsum_eq_single _ ((1 : K) : K ⧸ K.subgroupOf K) fun q hq ↦ (hq (Subsingleton.elim _ _)).elim]
-  simpa using mem_weightSpace.1 hv ((1 : K) : K ⧸ K.subgroupOf K).out
-
 /-! ### Products of double coset operators -/
 
 open scoped Pointwise in
