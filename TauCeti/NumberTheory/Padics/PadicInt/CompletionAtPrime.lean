@@ -76,12 +76,9 @@ theorem toZModPow_adicCompletionAtPrimeEquivPadicInt (n : ℕ)
     PadicInt.toZModPow n (adicCompletionAtPrimeEquivPadicInt p R x) =
       quotientMaximalIdealPowEquivZMod p R n (evalₐ _ n x) := by
   obtain ⟨y, rfl⟩ := (equivMaximalIdealOfAtPrime (Ideal.span {(p : ℤ)}) R).surjective x
-  rw [adicCompletionAtPrimeEquivPadicInt, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
-    AlgEquiv.symm_apply_apply, PadicInt.toZModPow_adicCompletionRingEquiv_symm,
-    equivMaximalIdealOfAtPrime_apply, evalₐ_mapₐ]
+  simp [adicCompletionAtPrimeEquivPadicInt, -equivMaximalIdealOfAtPrime_apply]
   obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (evalₐ _ n y)
-  rw [← ha, Int.quotientSpanNatPowEquivZMod_mk, Ideal.quotientMap_mk]
-  simp
+  simp [← ha]
 
 /-- Evaluation of the completed scalar corresponding to a `p`-adic integer. -/
 @[simp]
