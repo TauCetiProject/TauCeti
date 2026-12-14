@@ -158,7 +158,7 @@ theorem cutoffCurrent_connectionForm_apply_one_I (hx : ContDiff ℝ 2 x) (hsol :
   have hpd := (hc 2).differentiable (by norm_num) z
   have hqd := (hc 3).differentiable (by norm_num) z
   have h := SeibergWitten.cutoffCurrent_apply_pair_apply (AlmostComplexStructure.ofComplexModule ℂ)
-    (contDiff_sectionValue (hc 2) (hc 3)).contDiffAt
+    (contDiff_sectionValue_of_contDiff hx).contDiffAt
     ((contDiff_connectionForm hx).differentiable (by norm_num) z)
     (by rwa [normSq_sectionValue]) hχ₀ 1
   rw [AlmostComplexStructure.ofComplexModule_apply, smul_eq_mul, mul_one,
@@ -210,7 +210,7 @@ theorem cutoffCurrent_connectionForm_apply_one_I_eq_add_laplacian (hx : ContDiff
   set J := AlmostComplexStructure.ofComplexModule ℂ
   set F : ℂ → ℝ := fun w ↦ SeibergWitten.modulusPotential χ (normSq (sectionValue x w))
   have hc (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := (contDiff_piLp 2).1 hx i
-  have hα : ContDiff ℝ 2 (sectionValue x) := contDiff_sectionValue (hc 2) (hc 3)
+  have hα : ContDiff ℝ 2 (sectionValue x) := contDiff_sectionValue_of_contDiff hx
   have hF : ContDiff ℝ 2 F := contDiff_modulusPotential_normSq_sectionValue hx hχ hχ₀
   -- Since `∂bar_a α = 0`, the cutoff phase form is the twisted differential of `H ∘ s`.
   have hτ : SeibergWitten.cutoffPhaseForm χ (connectionForm x) (sectionValue x) =
@@ -245,9 +245,8 @@ theorem cutoffCurrent_connectionForm_apply_one_I_eq_add_laplacian (hx : ContDiff
 theorem cutoffCurrent_connectionForm_eq_zero_of_lt (hx : ContDiff ℝ 2 x) (hχ₀ : χ =ᶠ[𝓝 0] 0)
     {c : ℝ} (hχ₁ : EqOn χ 1 (Ioi c)) (hz : c < 4 * (x z 2 ^ 2 + x z 3 ^ 2)) :
     SeibergWitten.cutoffCurrent χ (connectionForm x) (sectionValue x) z = 0 := by
-  have hc (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := (contDiff_piLp 2).1 hx i
   rw [← normSq_sectionValue] at hz
-  refine SeibergWitten.cutoffCurrent_eq_zero (contDiff_sectionValue (hc 2) (hc 3)).contDiffAt
+  refine SeibergWitten.cutoffCurrent_eq_zero (contDiff_sectionValue_of_contDiff hx).contDiffAt
     (fun h ↦ ?_) (eventuallyEq_of_mem (Ioi_mem_nhds hz) hχ₁)
   rw [h, map_zero] at hz
   exact (nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁).not_gt hz
@@ -296,9 +295,8 @@ theorem continuous_cutoffCurrent_connectionForm_apply_one_I (hx : ContDiff ℝ 2
     (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) :
     Continuous fun z ↦
       SeibergWitten.cutoffCurrent χ (connectionForm x) (sectionValue x) z ![1, I] :=
-  have hc (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := (contDiff_piLp 2).1 hx i
   (continuous_eval_const _).comp (SeibergWitten.contDiff_cutoffCurrent (m := 0) (n := 1)
-    (contDiff_sectionValue (hc 2) (hc 3)) (contDiff_connectionForm (hx.of_le one_le_two)) hχ hχ₀
+    (contDiff_sectionValue_of_contDiff hx) (contDiff_connectionForm (hx.of_le one_le_two)) hχ hχ₀
     le_rfl).continuous
 
 /-- The cutoff current of a `C²` vortex field on `(1, i)` is integrable, for a `C¹` cutoff vanishing

@@ -42,7 +42,9 @@ of the curvature current `i F_a`; the slices of `Θ` differ from those by the ex
   So once `ε |a| ≤ R₀` for the zeros and `R₀ + ε ρ ≤ R`, the dilated slice lies in `B_R`.
 * **Moments.** Its moments are then the power sums of `ε D`, by the moments of the cutoff current
   of a vortex (`TauCeti.Vortex.integral_cutoffCurrent_connectionForm_smul_eval_eq`) and a change of
-  variables (`TauCeti.SeibergWitten.exists_moment_vortexCutoffSliceDensity_eq`).
+  variables (`TauCeti.SeibergWitten.exists_moment_vortexCutoffSliceDensity_eq`). In particular
+  its total mass is the number of zeros
+  (`TauCeti.SeibergWitten.measureReal_posSliceMeasure_vortexCutoffSliceDensity`).
 * **Newton variance.** On the support one factor of `∏_{a ∈ D} (W - ε a)` is at most `ε ρ` and the
   others are bounded, which bounds the Newton variance by `C ε²`
   (`exists_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCutoffSliceDensity_le`).
@@ -108,9 +110,8 @@ theorem vortexCutoffSliceDensity_smul (hε : ε ≠ 0) (w : ℂ) :
 
 /-- The dilated cutoff-current slice density is continuous. -/
 theorem continuous_vortexCutoffSliceDensity (hx : ContDiff ℝ 2 x) (hχ : ContDiff ℝ 1 χ)
-    (hχ₀ : χ =ᶠ[𝓝 0] 0) (ε : ℝ) : Continuous (vortexCutoffSliceDensity χ x ε) := by
-  have hc (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := (contDiff_piLp 2).1 hx i
-  exact continuous_sliceDensity (contDiff_sectionValue (hc 2) (hc 3))
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (ε : ℝ) : Continuous (vortexCutoffSliceDensity χ x ε) :=
+  continuous_sliceDensity (contDiff_sectionValue_of_contDiff hx)
     (contDiff_connectionForm (hx.of_le one_le_two)) hχ hχ₀ (contDiff_id.const_smul ε⁻¹)
 
 /-- The dilated cutoff-current slice density of a vortex with `|α| → 1` at infinity is
@@ -183,6 +184,24 @@ private theorem integral_posSliceMeasure_vortexCutoffSliceDensity {E : Type*}
   rw [integral_posSliceMeasure (continuous_vortexCutoffSliceDensity hx hχ hχ₀ ε).aemeasurable,
     integral_congr_ae (.of_forall hpos), integral_smul,
     setIntegral_vortexCutoffSliceDensity_smul_eq hε hsupp]
+
+/-- **The total mass of a dilated cutoff-current slice.** If the dilated support of the cutoff
+current of a vortex with zero divisor `D` lies in `B_R`, the positive slice measure of its dilated
+density has total mass `|D|`: it is `(2π)⁻¹ ∫ Θ(1, i) = |D|`. -/
+theorem measureReal_posSliceMeasure_vortexCutoffSliceDensity (hx : ContDiff ℝ 2 x)
+    (hsol : ∀ z, equation x z = 0)
+    (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) {D : Multiset ℂ}
+    (hD : IsZeroMultiplicity (sectionValue x) (D.count ·)) (hχ : ContDiff ℝ 1 χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχm : Monotone χ) {c : ℝ} (hc : c < 1) (hχ₁ : EqOn χ 1 (Ioi c))
+    (hε : 0 < ε)
+    (hsupp : ∀ w, cutoffCurrent χ (connectionForm x) (sectionValue x) w ![1, I] ≠ 0 →
+      ε • w ∈ closedBall (0 : ℂ) R) :
+    (posSliceMeasure (vortexCutoffSliceDensity χ x ε) R).real univ = Multiset.card D := by
+  have h := integral_posSliceMeasure_vortexCutoffSliceDensity hx hsol hlim hχ hχ₀ hχm hχ₁ hε hsupp
+    fun _ ↦ (1 : ℝ)
+  simp only [integral_const, smul_eq_mul, mul_one] at h
+  rw [h, integral_cutoffCurrent_connectionForm_apply_one_I hx hsol hlim hD hχ hχ₀ hc hχ₁]
+  field_simp
 
 /-- With `ρ = √(m (16 m + 1) / (1 - c))`, for dilations `0 ≤ ε ≤ (R - R₀) / (ρ + 1)` the
 dilated cutoff-current slice of a vortex whose dilated zeros lie in `B_{R₀}` lies in `B_R`. -/
@@ -386,7 +405,8 @@ exists_forall_abs_setIntegral_mul_sub_sum_roots_le_of_integral_abs_sub_vortexCut
   obtain ⟨ε₁, hε₁, C, hC₀, hC⟩ :=
     exists_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCutoffSliceDensity_le m hR
       hc
-  obtain ⟨ε₂, hε₂, hmom⟩ := exists_moment_vortexCutoffSliceDensity_eq (R := R) m hR hc
+  obtain ⟨ε₂, hε₂, hε₂R⟩ : ∃ ε₂ > 0, ε₂ ≤ (R - R₀) / (√(m * (16 * m + 1) / (1 - c)) + 1) :=
+    ⟨_, div_pos (sub_pos.2 hR) (by positivity), le_rfl⟩
   refine ⟨min (min ε₁ ε₂) (min 1 (δ / (C + 1))), by positivity, δ, hδ,
     fun χ hχ hχ₀ hχm hχ₁ x D hx hsol hframe hD ε hε₀ hε hRD f hf hmass hneg hfg φ hφ hφb ↦ ?_⟩
   have hε₁' : ε ≤ ε₁ := hε.trans ((min_le_left _ _).trans (min_le_left _ _))
@@ -405,17 +425,14 @@ exists_forall_abs_setIntegral_mul_sub_sum_roots_le_of_integral_abs_sub_vortexCut
     nlinarith [mul_le_mul_of_nonneg_left (pow_le_of_le_one hε₀.le hε1 two_ne_zero) hC₀]
   -- The model has no negative part and total mass `m`.
   have hneg₀ := negSliceMeasure_vortexCutoffSliceDensity hx₂ hsol hlim hχd hχ₀ hχm hχ₁ hε₀.ne' R
+  have hsupp (w : ℂ) (hw : cutoffCurrent χ (connectionForm x) (sectionValue x) w ![1, I] ≠ 0) :
+      ε • w ∈ closedBall (0 : ℂ) R :=
+    smul_mem_closedBall_of_cutoffCurrent_ne_zero hx hsol hframe hD hχ₀ hc hχ₁ hε₀.le hRD
+      (hε₂'.trans hε₂R) hw
   have hV : (2 * π)⁻¹ * ∫ w in closedBall 0 R, |vortexCutoffSliceDensity χ x ε w| ≤ m := by
-    have h0 := hmom χ hχ hχ₀ hχ₁ x D hx hsol hframe hD ε hε₀ hε₂' hRD 0
-    have hm : Multiset.card D = m := hD.card_eq_of_tendsto_mul_inv_pow hframe
-    simp only [pow_zero, integral_const, hneg₀, measureReal_zero_apply, zero_smul, sub_zero,
-      Multiset.map_map, Function.comp_def, Multiset.map_const', Multiset.sum_replicate,
-      hm, nsmul_eq_mul, mul_one, Complex.real_smul] at h0
     rw [← measureReal_posSliceMeasure_add_measureReal_negSliceMeasure hg, hneg₀,
-      measureReal_zero_apply, add_zero]
-    have h0' : (posSliceMeasure (vortexCutoffSliceDensity χ x ε) R).real univ = m := by
-      exact_mod_cast h0
-    exact h0'.le
+      measureReal_zero_apply, add_zero, measureReal_posSliceMeasure_vortexCutoffSliceDensity hx₂
+        hsol hlim hD hχ hχ₀ hχm hc hχ₁ hε₀ hsupp, hD.card_eq_of_tendsto_mul_inv_pow hframe]
   exact h f (vortexCutoffSliceDensity χ x ε) hf hg hmass hneg hV
     ((hC χ hχ hχ₀ hχm hχ₁ x D hx hsol hframe hD ε hε₀ hε₁' hRD).trans hvar) hfg φ hφ hφb
 
