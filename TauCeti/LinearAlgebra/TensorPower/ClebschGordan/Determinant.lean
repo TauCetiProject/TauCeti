@@ -174,12 +174,12 @@ theorem symmetricDeterminantInsertion_one (z : ⋀[R]^2 M) :
     determinantInsertionAmbient_of_le_one le_rfl, determinantInsertionUnrestricted,
     TensorProduct.map_map, coe_symmetricTensorsOneEquiv_symm_apply, map_tprod]
   generalize exteriorPower.antisymmetrizeTwo z = w
+  simp_rw [← TauCeti.TensorPower.oneEquiv_symm_apply]
   induction w using TensorProduct.inductionOn with
   | tmul u v =>
     simp [tensorDistribEquiv_tprod]
   | add u v hu hv =>
-    rw [← TauCeti.TensorPower.oneEquiv_symm_apply, map_add, map_add, map_add]
-    rw [TauCeti.TensorPower.oneEquiv_symm_apply, TauCeti.TensorPower.oneEquiv_symm_apply, hu, hv]
+    simp only [map_add, hu, hv]
 
 omit [Module.Free R M] in
 private theorem determinantInsertionUnrestricted_map (f : M →ₗ[R] N)
