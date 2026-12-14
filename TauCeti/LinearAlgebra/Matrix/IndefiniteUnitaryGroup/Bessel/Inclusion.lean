@@ -320,12 +320,6 @@ private theorem star_leviMatrix_mul_mul_eq {J₀ : Matrix (κ ⊕ Unit) (κ ⊕ 
   simp [leviMatrix, fromBlocks_conjTranspose, fromBlocks_multiply, fromCols_mul_fromBlocks,
     fromBlocks_mul_fromRows, h₁, h₂]
 
-private theorem leviMatrix_mul_eq_one {A B : Matrix (Fin ϱ) (Fin ϱ) R}
-    (hAB : A * B = 1) (hBA' : B⁻¹ * A⁻¹ = 1) :
-    leviMatrix (κ := κ) A * leviMatrix B = 1 := by
-  have h₂ : (A⁻¹)ᴴ * (B⁻¹)ᴴ = 1 := by rw [← conjTranspose_mul, hBA', conjTranspose_one]
-  simp [leviMatrix, fromBlocks_multiply, hAB, h₂]
-
 omit [Fintype κ] in
 /-- The matrix `diag(A, 1, (A⁻¹)ᴴ)` is block upper unitriangular for the levels when `A` is
 upper unitriangular. -/
@@ -387,6 +381,28 @@ private theorem mul_inv_add_star_add_star_single_z_dotProduct_eq_zero {τ : R}
   simp only [dotProduct, mulVec, Fintype.sum_sum_type]
   simp [hn, ← add_mul, hτ]
 
+omit [StarRing R] in
+/-- Restricting an upper unitriangular `(ϱ + 1) × (ϱ + 1)` matrix to its leading `ϱ × ϱ` block
+preserves upper unitriangularity. -/
+private theorem blockUnitriangular_castSucc {M : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) R}
+    (hM : M.BlockUnitriangular id) :
+    (M.submatrix Fin.castSucc Fin.castSucc).BlockUnitriangular fun a ↦ (a : ℕ) := by
+  have h := hM.submatrix (Fin.castSucc_injective ϱ)
+  exact blockUnitriangular_iff.2
+    ⟨fun i j hij ↦ h.blockTriangular (Fin.castSucc_lt_castSucc_iff.2 hij),
+      fun i j hij ↦ h.apply_of_eq (congrArg _ (Fin.ext hij))⟩
+
+/-- Lift an upper unitriangular `ϱ × ϱ` matrix `A` to the Levi element `diag(A, 1, (A⁻¹)ᴴ)` in
+`besselU ϱ J₀`, for any middle Gram matrix `J₀`. -/
+private noncomputable def leviBesselU (J₀ : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R)
+    {A : Matrix (Fin ϱ) (Fin ϱ) R} (hA : A.BlockUnitriangular fun a ↦ (a : ℕ)) :
+    besselU ϱ J₀ :=
+  have hL : (leviMatrix (κ := κ) A).BlockUnitriangular splitLevel :=
+    blockUnitriangular_leviMatrix hA
+  ⟨⟨GeneralLinearGroup.mk'' (leviMatrix A) hL.isUnit_det,
+    mem_unitaryGroupOf_iff.mpr (star_leviMatrix_mul_mul_eq hA.isUnit_det)⟩,
+    (mem_besselU ϱ _).mpr hL⟩
+
 /-- **Every upper unitriangular matrix is the frame block of an element of the unipotent Bessel
 group.** Let `R` have an element `τ` with `τ + star τ = 1`, and let `N` be a self-adjoint unit. For
 every upper unitriangular `(ϱ + 1) × (ϱ + 1)` matrix `M` there is `u` in the unipotent Bessel
@@ -403,11 +419,7 @@ theorem exists_mem_besselU_submatrix_besselFrame_eq {τ : R} (hτ : τ + star τ
   -- transformation moving `z` by `Σ y_a e_a`, where `A y = c`.
   set A : Matrix (Fin ϱ) (Fin ϱ) R := M.submatrix Fin.castSucc Fin.castSucc
   set c : Fin ϱ → R := fun a ↦ M a.castSucc (Fin.last ϱ)
-  have hA : A.BlockUnitriangular fun a ↦ (a : ℕ) := by
-    have h := hM.submatrix (Fin.castSucc_injective ϱ)
-    exact blockUnitriangular_iff.2
-      ⟨fun i j hij ↦ h.blockTriangular (Fin.castSucc_lt_castSucc_iff.2 hij),
-        fun i j hij ↦ h.apply_of_eq (congrArg _ (Fin.ext hij))⟩
+  have hA : A.BlockUnitriangular fun a ↦ (a : ℕ) := blockUnitriangular_castSucc hM
   set y : Fin ϱ → R := A⁻¹ *ᵥ c
   have hAy : A *ᵥ y = c := by
     rw [mulVec_mulVec, mul_nonsing_inv A hA.isUnit_det, one_mulVec]
@@ -419,30 +431,28 @@ theorem exists_mem_besselU_submatrix_besselFrame_eq {τ : R} (hτ : τ + star τ
   have hxw := star_elim_dotProduct_splitGram_mulVec_single_z_eq_zero (κ := κ) (N := (n : R)) y
     ((n⁻¹ : Rˣ) : R)
   have hc := mul_inv_add_star_add_star_single_z_dotProduct_eq_zero (ϱ := ϱ) (κ := κ) hτ n hn
-  refine ⟨unitaryGroupOf.ofMatrix (isUnit_splitGram ϱ (isUnit_middleGram n.isUnit))
-      (leviMatrix A) (star_leviMatrix_mul_mul_eq hA.isUnit_det) *
-        unitaryGroupOf.siegelTransvection hJ hx hxw hc,
-    mul_mem ((mem_besselU ϱ _).2 (by
-      rw [unitaryGroupOf.val_ofMatrix]; exact blockUnitriangular_leviMatrix hA))
-      ((mem_besselU ϱ _).2 (by
-        rw [unitaryGroupOf.val_siegelTransvection]
-        exact blockUnitriangular_siegelTransvection _ _ _)), ?_⟩
+  let L := leviBesselU (middleGram (κ := κ) (n : R)) hA
+  refine ⟨L.val * unitaryGroupOf.siegelTransvection hJ hx hxw hc,
+    mul_mem L.property ((mem_besselU ϱ _).2 (by
+      rw [unitaryGroupOf.val_siegelTransvection]
+      exact blockUnitriangular_siegelTransvection _ _ _)), ?_⟩
   have hcancel : (starRingEnd R) ((n⁻¹ : Rˣ) : R) * n = 1 := by
     rw [starRingEnd_apply, hn, Units.inv_mul]
   -- The four blocks of the frame: `A`, the column `A y = c`, and the last row of `1`.
   ext a b
   induction a using Fin.lastCases <;> induction b using Fin.lastCases
-  · simp [leviMatrix, siegelTransvection_def, Matrix.mul_apply, Fintype.sum_sum_type,
-      vecMulVec_apply, vecMul, dotProduct, hM.apply_of_eq (rfl : id (Fin.last ϱ) = _)]
+  · simp [L, leviBesselU, leviMatrix, siegelTransvection_def, Matrix.mul_apply,
+      Fintype.sum_sum_type, vecMulVec_apply, vecMul, dotProduct,
+      hM.apply_of_eq (rfl : id (Fin.last ϱ) = _)]
   · rename_i b
     have h0 : M (Fin.last ϱ) b.castSucc = 0 := hM.blockTriangular (Fin.castSucc_lt_last b)
-    simp [leviMatrix, siegelTransvection_def, Matrix.mul_apply, Fintype.sum_sum_type,
-      vecMulVec_apply, vecMul, dotProduct, h0]
-  · simpa [leviMatrix, siegelTransvection_def, Matrix.mul_apply, Fintype.sum_sum_type,
-      vecMulVec_apply, vecMul, dotProduct, Matrix.one_apply, hcancel, mulVec] using
-      congrFun hAy _
-  · simp [leviMatrix, siegelTransvection_def, Matrix.mul_apply, Fintype.sum_sum_type,
-      vecMulVec_apply, vecMul, dotProduct, Matrix.one_apply, A]
+    simp [L, leviBesselU, leviMatrix, siegelTransvection_def, Matrix.mul_apply,
+      Fintype.sum_sum_type, vecMulVec_apply, vecMul, dotProduct, h0]
+  · simpa [L, leviBesselU, leviMatrix, siegelTransvection_def, Matrix.mul_apply,
+      Fintype.sum_sum_type, vecMulVec_apply, vecMul, dotProduct, Matrix.one_apply, hcancel,
+      mulVec] using congrFun hAy _
+  · simp [L, leviBesselU, leviMatrix, siegelTransvection_def, Matrix.mul_apply,
+      Fintype.sum_sum_type, vecMulVec_apply, vecMul, dotProduct, Matrix.one_apply, A]
 
 /-- Every upper unitriangular matrix `M` on `Fin (ϱ + 1)` whose off-diagonal entries in the last
 column vanish is the frame block of an element of `besselU ϱ J₀`, for any middle Gram matrix
@@ -453,31 +463,16 @@ theorem exists_mem_besselU_submatrix_besselFrame_eq_of_castSucc_last_eq_zero
     ∃ u ∈ besselU ϱ J₀,
       ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
         besselFrame besselFrame = M := by
-  set A : Matrix (Fin ϱ) (Fin ϱ) R := M.submatrix Fin.castSucc Fin.castSucc
-  have hA : A.BlockUnitriangular fun a ↦ (a : ℕ) := by
-    have h := hM.submatrix (Fin.castSucc_injective ϱ)
-    exact blockUnitriangular_iff.2
-      ⟨fun i j hij ↦ h.blockTriangular (Fin.castSucc_lt_castSucc_iff.2 hij),
-        fun i j hij ↦ h.apply_of_eq (congrArg _ (Fin.ext hij))⟩
-  have hL : (leviMatrix (κ := κ) A).BlockUnitriangular splitLevel :=
-    blockUnitriangular_leviMatrix hA
-  have h1 : A * A⁻¹ = 1 := mul_nonsing_inv A hA.isUnit_det
-  have h2 : A⁻¹ * A = 1 := nonsing_inv_mul A hA.isUnit_det
-  have hmul : leviMatrix (κ := κ) A * leviMatrix A⁻¹ = 1 :=
-    leviMatrix_mul_eq_one h1 (by rw [nonsing_inv_nonsing_inv A hA.isUnit_det, h1])
-  have hmul' : leviMatrix (κ := κ) A⁻¹ * leviMatrix A = 1 :=
-    leviMatrix_mul_eq_one h2 (by rw [nonsing_inv_nonsing_inv A hA.isUnit_det, h2])
-  refine ⟨⟨⟨leviMatrix A, leviMatrix A⁻¹, hmul, hmul'⟩,
-      mem_unitaryGroupOf_iff.mpr (star_leviMatrix_mul_mul_eq hA.isUnit_det)⟩,
-    (mem_besselU ϱ _).mpr hL, ?_⟩
+  let L := leviBesselU J₀ (blockUnitriangular_castSucc hM)
+  refine ⟨L.val, L.property, ?_⟩
   ext i j
   induction i using Fin.lastCases <;> induction j using Fin.lastCases
-  · simp [leviMatrix, hM.apply_of_eq (rfl : id (Fin.last ϱ) = _)]
+  · simp [L, leviBesselU, leviMatrix, hM.apply_of_eq (rfl : id (Fin.last ϱ) = _)]
   · rename_i b
     have h0 : M (Fin.last ϱ) b.castSucc = 0 := hM.blockTriangular (Fin.castSucc_lt_last b)
-    simp [leviMatrix, h0]
-  · simp [leviMatrix, hcol]
-  · simp [A, leviMatrix]
+    simp [L, leviBesselU, leviMatrix, h0]
+  · simp [L, leviBesselU, leviMatrix, hcol]
+  · simp [L, leviBesselU, leviMatrix]
 
 end FrameBlock
 

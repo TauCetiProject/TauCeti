@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 
 /-!
@@ -98,17 +99,21 @@ theorem gradedBesselFrameVector_eq_sum_of_mem_gradedBesselGroup (y : G)
     exact congrArg (fun g : G ↦ ((g : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜)) this
   have hzero (a : X ⊕ Fin s) (ha : a ∉ (Iio j).map e) : (U - 1) a (e j) = 0 :=
     gradedBesselGroup.sub_one_apply_gradedBesselFrameIndex_eq_zero u.property ha
+  have hsub := Matrix.submatrix_mul_of_injective_right A (U - 1) id
+    (fun i : Iio j ↦ e i.val) (fun _ : Unit ↦ e j)
+    (e.injective.comp Subtype.val_injective) fun k _ hk ↦ by
+      have hmem : k ∈ (Iio j).map e := by_contra fun h ↦ hk (hzero k h)
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hmem
+      exact ⟨⟨i, hi⟩, rfl⟩
   ext a
   have hsum : (A * (U - 1)) a (e j) = ∑ i ∈ Iio j, U (e i) (e j) * A a (e i) := by
-    rw [Matrix.mul_apply]
-    calc ∑ k, A a k * (U - 1) k (e j)
-        = ∑ k, (U - 1) k (e j) * A a k := sum_congr rfl fun _ _ ↦ mul_comm _ _
-      _ = ∑ k ∈ (Iio j).map e, (U - 1) k (e j) * A a k :=
-          (sum_subset (subset_univ _) fun k _ hk ↦ by rw [hzero k hk, zero_mul]).symm
-      _ = ∑ i ∈ Iio j, (U - 1) (e i) (e j) * A a (e i) := sum_map ..
-      _ = ∑ i ∈ Iio j, U (e i) (e j) * A a (e i) := sum_congr rfl fun i hi ↦ by
-          have hne : e i ≠ e j := fun h ↦ (mem_Iio.mp hi).ne (e.injective h)
-          rw [Matrix.sub_apply, Matrix.one_apply_ne hne, sub_zero]
+    have h := congrFun (congrFun hsub a) ()
+    simp only [Matrix.submatrix_apply, id_eq] at h
+    rw [h, Matrix.mul_apply, ← Finset.sum_coe_sort (Iio j) (fun i ↦ U (e i) (e j) * A a (e i))]
+    refine sum_congr rfl fun i _ ↦ ?_
+    have hne : e i.val ≠ e j := fun h' ↦ (mem_Iio.mp i.property).ne (e.injective h')
+    simp only [Matrix.submatrix_apply, id_eq, Matrix.sub_apply, Matrix.one_apply_ne hne,
+      sub_zero, mul_comm]
   rw [Matrix.mul_sub, mul_one, Matrix.sub_apply, hmul] at hsum
   have hrec : ((y⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜) a (e j) =
       (∑ i ∈ Iio j, U (e i) (e j) * A a (e i)) + A a (e j) := eq_add_of_sub_eq hsum
@@ -153,15 +158,10 @@ private theorem inner_gramSchmidt_last_eq_zero_of_star_ne {ϱ : ℕ} (hNs : star
       simp only [gradedBesselFrameVector_apply, gradedBesselFrameIndex_apply, Fin.castLE_mk,
         ← Subgroup.coe_inv]
       rw [h0, zero_mul]
-  have hle : Submodule.span 𝕜
-      (gradedBesselFrameVector y '' Set.Iic (⟨a, by omega⟩ : Fin ((2 * ϱ + 1 + 1) / 2))) ≤
-      (𝕜 ∙ gradedBesselFrameVector y ⟨ϱ, by omega⟩)ᗮ := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨j, hj, rfl⟩
-    exact Submodule.mem_orthogonal_singleton_iff_inner_left.mpr
-      (hv j (lt_of_le_of_lt (Fin.le_def.mp hj) a.isLt))
-  exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp
-    (hle (gramSchmidt_mem_span 𝕜 (gradedBesselFrameVector y) le_rfl))
+  refine inner_eq_zero_symm.mp ?_
+  rw [TauCeti.inner_gramSchmidt_eq_inner_of_inner_eq_zero
+    (fun j hj ↦ inner_eq_zero_symm.mpr (hv j (lt_trans hj a.isLt)))]
+  exact inner_eq_zero_symm.mpr (hv ⟨a, by omega⟩ a.isLt)
 
 /-- For an odd string of length `2 * ϱ + 1` with `N ≠ 0`, some element of the unipotent Bessel
 group carries the Bessel frame of `y` to its unnormalized Gram–Schmidt residuals. -/
@@ -187,13 +187,14 @@ theorem exists_gradedBesselFrameVector_mul_eq_gramSchmidt {ϱ : ℕ} (hN : N ≠
     · refine exists_mem_besselU_submatrix_besselFrame_eq_of_castSucc_last_eq_zero hM_tri fun a ↦ ?_
       simp [M, Fin.castSucc_lt_last, f, v, inner_gramSchmidt_last_eq_zero_of_star_ne hNs y a]
   let u : gradedUnipotent X (2 * ϱ + 1) N :=
-    ⟨(gradedSplitUnitaryEquiv X ϱ N).symm u₀,
-      gradedSplitUnitaryEquiv_symm_mem_gradedUnipotent_iff.mpr hu₀⟩
+    ⟨(splitGramGrading X ϱ N).unitaryGroupEquiv u₀,
+      splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff.mpr hu₀⟩
   have hentry (i j : Fin ((2 * ϱ + 1 + 1) / 2)) :
       ((u.val : GL (X ⊕ Fin (2 * ϱ + 1)) 𝕜) : Matrix _ _ 𝕜)
         (gradedBesselFrameIndex X (2 * ϱ + 1) i) (gradedBesselFrameIndex X (2 * ϱ + 1) j) =
       M ⟨i, by omega⟩ ⟨j, by omega⟩ := by
-    simpa only [u, coe_gradedSplitUnitaryEquiv_symm, Matrix.submatrix_apply,
+    simpa only [u, Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv,
+      Equiv.symm_symm, Matrix.submatrix_apply,
       gradedSplitEquiv_gradedBesselFrameIndex (X := X) (ϱ := ϱ) ⟨i, by omega⟩,
       gradedSplitEquiv_gradedBesselFrameIndex (X := X) (ϱ := ϱ) ⟨j, by omega⟩] using
       congrFun (congrFun hsub ⟨i, by omega⟩) ⟨j, by omega⟩
