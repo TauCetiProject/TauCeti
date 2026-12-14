@@ -35,6 +35,8 @@ system works with probability `reliability W p`.
 
 * `TauCeti.Reliability.reliability_eq_mul_update_one_add_mul_update_zero`: the pivotal
   decomposition `h p = p i * h (update p i 1) + (1 - p i) * h (update p i 0)`, for every real `p`.
+* `TauCeti.Reliability.reliability_nonneg`, `TauCeti.Reliability.reliability_le_one`: the
+  reliability function takes values in `[0, 1]` on `[0, 1]^ι`.
 * `TauCeti.Reliability.reliability_mono`: for a system closed upwards, the reliability function
   is monotone on `[0, 1]^ι`.
 * `TauCeti.Reliability.reliability_update_zero_lt_one_of_isUpperSet`: for a system closed
@@ -86,6 +88,27 @@ theorem IsCoherent.isUpperSet [DecidableEq ι] {W : Finset (Finset ι)} (hW : Is
     IsUpperSet (W : Set (Finset ι)) :=
   hW.1
 
+/-- In a coherent system every component `i` is relevant: some set without `i` fails and works
+once `i` is added. -/
+theorem IsCoherent.exists_notMem_insert_mem [DecidableEq ι] {W : Finset (Finset ι)}
+    (hW : IsCoherent W) (i : ι) : ∃ s, i ∉ s ∧ s ∉ W ∧ insert i s ∈ W :=
+  hW.2 i
+
+/-- The family of working sets of a monotone system is closed upwards. -/
+theorem IsMonotoneSystem.isUpperSet [Fintype ι] {W : Finset (Finset ι)}
+    (hW : IsMonotoneSystem W) : IsUpperSet (W : Set (Finset ι)) :=
+  hW.1
+
+/-- In a monotone system the empty set fails. -/
+theorem IsMonotoneSystem.empty_notMem [Fintype ι] {W : Finset (Finset ι)}
+    (hW : IsMonotoneSystem W) : ∅ ∉ W :=
+  hW.2.1
+
+/-- In a monotone system the full set works. -/
+theorem IsMonotoneSystem.univ_mem [Fintype ι] {W : Finset (Finset ι)}
+    (hW : IsMonotoneSystem W) : Finset.univ ∈ W :=
+  hW.2.2
+
 /-- A coherent system on a nonempty type of components is a monotone system. -/
 theorem IsCoherent.isMonotoneSystem [Fintype ι] [DecidableEq ι] [Nonempty ι]
     {W : Finset (Finset ι)} (hW : IsCoherent W) : IsMonotoneSystem W := by
@@ -117,17 +140,52 @@ theorem reliability_univ (p : ι → ℝ) : reliability (Finset.univ : Finset (F
   rw [reliability_def, ← Fintype.prod_add]
   simp
 
+/-- The term of `s` in the reliability function is nonnegative when `p` lies in `[0, 1]^ι`. -/
+private theorem term_nonneg {p : ι → ℝ} (hp : ∀ i, p i ∈ Icc 0 1) (s : Finset ι) :
+    0 ≤ (∏ i ∈ s, p i) * ∏ i ∈ sᶜ, (1 - p i) :=
+  mul_nonneg (Finset.prod_nonneg fun i _ ↦ (hp i).1)
+    (Finset.prod_nonneg fun i _ ↦ sub_nonneg.2 (hp i).2)
+
+/-- The reliability function is nonnegative on `[0, 1]^ι`. -/
+theorem reliability_nonneg (W : Finset (Finset ι)) {p : ι → ℝ} (hp : ∀ i, p i ∈ Icc 0 1) :
+    0 ≤ reliability W p :=
+  Finset.sum_nonneg fun s _ ↦ term_nonneg hp s
+
+/-- The reliability function is at most `1` on `[0, 1]^ι`. -/
+theorem reliability_le_one (W : Finset (Finset ι)) {p : ι → ℝ} (hp : ∀ i, p i ∈ Icc 0 1) :
+    reliability W p ≤ 1 := by
+  rw [← reliability_univ p, reliability_def, reliability_def]
+  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ W) fun s _ _ ↦ term_nonneg hp s
+
 /-- The term of `s` in the reliability function is a product over all components. -/
 theorem reliability_eq_sum_prod_ite (W : Finset (Finset ι)) (p : ι → ℝ) :
     reliability W p = ∑ s ∈ W, ∏ j, if j ∈ s then p j else 1 - p j := by
   rw [reliability_def]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [Finset.prod_ite, Finset.filter_mem_eq_inter, Finset.univ_inter, ← Finset.compl_filter,
-    Finset.filter_mem_eq_inter, Finset.univ_inter]
+  rw [Finset.prod_ite]
+  simp [← Finset.compl_filter]
 
 /-- The factors of the term of `s` at the coordinates other than `i`. -/
 private noncomputable def offWeight (p : ι → ℝ) (i : ι) (s : Finset ι) : ℝ :=
   ∏ j ∈ univ.erase i, if j ∈ s then p j else 1 - p j
+
+/-- The weight `offWeight p i s` is nonnegative when the other coordinates lie in `[0, 1]`. -/
+private theorem offWeight_nonneg {p : ι → ℝ} {i : ι} (hp : ∀ j ≠ i, p j ∈ Icc 0 1)
+    {s : Finset ι} : 0 ≤ offWeight p i s := by
+  refine Finset.prod_nonneg fun j hj ↦ ?_
+  have := hp j (Finset.ne_of_mem_erase hj)
+  split_ifs
+  · exact this.1
+  · exact sub_nonneg.2 this.2
+
+/-- The weight `offWeight p i s` is positive when the other coordinates lie in `(0, 1)`. -/
+private theorem offWeight_pos {p : ι → ℝ} {i : ι} (hp : ∀ j ≠ i, p j ∈ Ioo 0 1)
+    {s : Finset ι} : 0 < offWeight p i s := by
+  refine Finset.prod_pos fun j hj ↦ ?_
+  have := hp j (Finset.ne_of_mem_erase hj)
+  split_ifs
+  · exact this.1
+  · exact sub_pos.2 this.2
 
 /-- The term of `s` at `update p i a` is the factor of coordinate `i` times `offWeight p i s`. -/
 private theorem prod_ite_update (s : Finset ι) (p : ι → ℝ) (i : ι) (a : ℝ) :
@@ -194,12 +252,7 @@ theorem reliability_update_zero_le_one {W : Finset (Finset ι)}
     reliability W (update p i 0) ≤ reliability W (update p i 1) := by
   obtain ⟨hsub, hsum⟩ := sum_offWeight_notMem_eq hW p i
   rw [← sub_nonneg, reliability_update_one_sub_update_zero, sub_nonneg, hsum]
-  refine Finset.sum_le_sum_of_subset_of_nonneg hsub fun s _ _ ↦ ?_
-  refine Finset.prod_nonneg fun j hj ↦ ?_
-  have := hp j (Finset.ne_of_mem_erase hj)
-  split_ifs
-  · exact this.1
-  · exact sub_nonneg.2 this.2
+  exact Finset.sum_le_sum_of_subset_of_nonneg hsub fun s _ _ ↦ offWeight_nonneg hp
 
 /-- For a system closed upwards, the reliability function is monotone in coordinate `i` when the
 other coordinates lie in `[0, 1]`. -/
@@ -245,29 +298,20 @@ theorem reliability_update_zero_lt_one_of_isUpperSet {W : Finset (Finset ι)}
   obtain ⟨hsub, hsum⟩ := sum_offWeight_notMem_eq hW p i
   rw [← sub_pos, reliability_update_one_sub_update_zero, sub_pos, hsum]
   refine Finset.sum_lt_sum_of_subset hsub (i := insert i u)
-    (Finset.mem_filter.2 ⟨hiuW, Finset.mem_insert_self i u⟩) ?_ ?_ fun s _ _ ↦ ?_
-  · intro h
-    obtain ⟨v, hv, hvu⟩ := Finset.mem_image.1 h
-    obtain ⟨hvW, hiv⟩ := Finset.mem_filter.1 hv
-    rw [Finset.insert_erase_invOn.2.injOn hiv hiu hvu] at hvW
-    exact huW hvW
-  · refine Finset.prod_pos fun j hj ↦ ?_
-    have := hp j (Finset.ne_of_mem_erase hj)
-    split_ifs
-    · exact this.1
-    · exact sub_pos.2 this.2
-  · refine Finset.prod_nonneg fun j hj ↦ ?_
-    have := hp j (Finset.ne_of_mem_erase hj)
-    split_ifs
-    · exact this.1.le
-    · exact sub_nonneg.2 this.2.le
+    (Finset.mem_filter.2 ⟨hiuW, Finset.mem_insert_self i u⟩) ?_ (offWeight_pos hp)
+    fun s _ _ ↦ (offWeight_pos hp).le
+  intro h
+  obtain ⟨v, hv, hvu⟩ := Finset.mem_image.1 h
+  obtain ⟨hvW, hiv⟩ := Finset.mem_filter.1 hv
+  rw [Finset.insert_erase_invOn.2.injOn hiv hiu hvu] at hvW
+  exact huW hvW
 
 /-- For a coherent system, setting coordinate `i` to `1` strictly increases the reliability
 function over setting it to `0`, when the other coordinates lie in `(0, 1)`. -/
 theorem reliability_update_zero_lt_one {W : Finset (Finset ι)} (hW : IsCoherent W) {p : ι → ℝ}
     {i : ι} (hp : ∀ j ≠ i, p j ∈ Ioo 0 1) :
     reliability W (update p i 0) < reliability W (update p i 1) := by
-  obtain ⟨u, -, huW, hiuW⟩ := hW.2 i
+  obtain ⟨u, -, huW, hiuW⟩ := hW.exists_notMem_insert_mem i
   exact reliability_update_zero_lt_one_of_isUpperSet hW.isUpperSet huW hiuW hp
 
 end TauCeti.Reliability
