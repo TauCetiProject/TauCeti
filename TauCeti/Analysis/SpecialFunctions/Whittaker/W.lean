@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Equation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Transformation
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The Whittaker function `W_{κ,μ}`
@@ -197,8 +198,7 @@ theorem whittakerW_eq_integral_Ioi_one {κ μ z : ℂ} (h : 0 < (1 / 2 + μ - κ
     (t : ℂ) ^ (μ + κ - 1 / 2) * ((t : ℂ) - 1) ^ (μ - κ - 1 / 2) * cexp (-(z * t))
   -- translate `(1, ∞)` to `(0, ∞)`
   have htr : ∫ t : ℝ in Ioi 1, g t = ∫ t : ℝ in Ioi 0, g (t + 1) := by
-    rw [← (measurePreserving_add_right volume (1 : ℝ)).setIntegral_preimage_emb
-      (MeasurableEquiv.addRight (1 : ℝ)).measurableEmbedding, preimage_add_const_Ioi, sub_self]
+    rw [TauCeti.integral_comp_add_right_Ioi, zero_add]
   have hg : ∀ t : ℝ, g (t + 1) = cexp (-z) *
       (cexp (-(z * t)) * (t : ℂ) ^ (μ - κ - 1 / 2) * (1 + (t : ℂ)) ^ (μ + κ - 1 / 2)) := by
     intro t
