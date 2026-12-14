@@ -18,8 +18,8 @@ import TauCeti.Geometry.Manifold.Corners.Collar
 Let `X` be a compact Hausdorff charted space modelled on the quadrant `[0, ∞)^(n + 1)`, a compact
 topological manifold with corners of dimension `n + 1`, with boundary `∂X`, the points read with a
 vanishing coordinate in a chart. No smoothness of the transition maps is assumed. Let `k` be a
-commutative ring whose only unit is `1`, such as `ZMod 2`. This file proves the lemma of Barraud
-and Cornea on fundamental chains of manifolds with corners in this setting.
+commutative ring whose only unit is `1`, such as `ZMod 2`. This file proves the inductive step of
+the lemma of Barraud and Cornea on fundamental chains of manifolds with corners in this setting.
 
 * Exactly one class `[X, ∂X]` of the relative cubical homology `Hₙ₊₁(X, ∂X; k)` is a fundamental
   class relative to the boundary (`TauCeti.existsUnique_isFundamentalClassRel_euclideanQuadrant`):
@@ -83,29 +83,24 @@ open scoped Manifold
 
 namespace TauCeti
 
-variable (k : Type) [CommRing k] [Subsingleton kˣ] {n : ℕ} {X : Type} [TopologicalSpace X]
-  [T2Space X] [CompactSpace X] [ChartedSpace (EuclideanQuadrant (n + 1)) X]
-
-omit [T2Space X] [CompactSpace X] in
-/-- The boundary of a manifold with corners is the complement of the range of the inclusion of its
-interior. -/
-private theorem compl_range_subtypeVal_interior_euclideanQuadrant :
-    (range (Subtype.val : (𝓡c (n + 1)).interior X → X))ᶜ = (𝓡c (n + 1)).boundary X := by
-  rw [Subtype.range_coe, ModelWithCorners.compl_interior]
+variable {n : ℕ} {X : Type} [TopologicalSpace X] [T2Space X] [CompactSpace X]
+  [ChartedSpace (EuclideanQuadrant (n + 1)) X]
 
 /-- **The fundamental class of a compact manifold with corners relative to its boundary.** Let `X`
-be a compact Hausdorff charted space modelled on the quadrant `[0, ∞)^(n + 1)`, and `k` a
-commutative ring whose only unit is `1`, such as `ZMod 2`. Then exactly one class of the relative
-cubical homology `Hₙ₊₁(X, ∂X; k)` is a fundamental class relative to the boundary `∂X`: its image in
-the local homology `Hₙ₊₁(X, X ∖ {r}; k)` generates it at every interior point `r`. -/
-theorem existsUnique_isFundamentalClassRel_euclideanQuadrant :
+be a compact Hausdorff charted space modelled on the quadrant `[0, ∞)^(n + 1)`, and `k` a ring
+whose only unit is `1` and in which one-sided inverses are inverses, such as `ZMod 2`. Then exactly
+one class of the relative cubical homology `Hₙ₊₁(X, ∂X; k)` is a fundamental class relative to the
+boundary `∂X`: its image in the local homology `Hₙ₊₁(X, X ∖ {r}; k)` generates it at every interior
+point `r`. -/
+theorem existsUnique_isFundamentalClassRel_euclideanQuadrant (k : Type) [Ring k]
+    [IsDedekindFiniteMonoid k] [Subsingleton kˣ] :
     ∃! ν : ((TopPair.ofSubset (X := TopCat.of X) ((𝓡c (n + 1)).boundary X)).cubicalChainComplex
       k).homology (n + 1), IsFundamentalClassRel ν :=
   existsUnique_isFundamentalClassRel k (E := EuclideanSpace ℝ (Fin (n + 1)))
     finrank_euclideanSpace_fin
     (ModelWithCorners.isOpen_interior_of_finiteDimensional (𝓡c (n + 1))
       X).isOpenEmbedding_subtypeVal
-    (by rw [← compl_range_subtypeVal_interior_euclideanQuadrant, compl_compl])
+    (by rw [← ModelWithCorners.compl_range_subtypeVal_interior, compl_compl])
     isCollared_subtypeVal_boundary_modelWithCornersEuclideanQuadrant_of_compactSpace
 
 /-- The boundary of a manifold with corners is collared, written as the complement of the range of
@@ -113,7 +108,7 @@ the inclusion of the interior. -/
 private theorem isCollared_compl_range_subtypeVal_interior_euclideanQuadrant :
     IsCollared (Subtype.val :
       ↥(range (Subtype.val : (𝓡c (n + 1)).interior X → X))ᶜ → X) := by
-  rw [compl_range_subtypeVal_interior_euclideanQuadrant]
+  rw [ModelWithCorners.compl_range_subtypeVal_interior]
   exact isCollared_subtypeVal_boundary_modelWithCornersEuclideanQuadrant_of_compactSpace
 
 /-- `TauCeti.span_homologyMap_cubicalHomologyδ_eq_top_euclideanQuadrant` for any set `B` equal to
@@ -144,20 +139,19 @@ theorem span_homologyMap_cubicalHomologyδ_eq_top_euclideanQuadrant {k : Type} [
         (((TopPair.ofSubset (X := TopCat.of X) ((𝓡c (n + 1)).boundary X)).cubicalHomologyδ k
           (n + 1) n rfl).hom ν)) = ⊤ :=
   span_homologyMap_cubicalHomologyδ_eq_top_of_compl_range_eq
-    compl_range_subtypeVal_interior_euclideanQuadrant hν a
+    (𝓡c (n + 1)).compl_range_subtypeVal_interior hν a
 
-variable {k} in
-/-- **Fundamental chains of a compact manifold with corners, glued from its faces** (Barraud and
-Cornea, Lemma 2.2). Let `X` be a compact Hausdorff charted space modelled on the quadrant
-`[0, ∞)^(n + 1)`, and `k` a commutative ring whose only unit is `1`, such as `ZMod 2`. Let `cᵢ`,
-for `i` in a finite type, be `n`-chains of the boundary `∂X` whose sum is a cycle, each supported
-in a set `Fᵢ` (a face of `X`), and let `Uᵢ` be sets (the interiors of the faces) with dense union
-in `∂X`, `Uᵢ` meeting no other face `Fⱼ`. Suppose that at every point `a` of `Uᵢ` the chain `cᵢ`
-is a relative cycle of `(∂X, ∂X ∖ {a})` whose class generates the local homology
-`Hₙ(∂X, ∂X ∖ {a}; k)`. Then some `(n + 1)`-chain `s` of `X` represents a fundamental class of `X`
-relative to its boundary and has differential `∑ᵢ cᵢ`. -/
+/-- **Fundamental chains of a compact manifold with corners, glued from its faces** (the inductive
+step of Barraud and Cornea, Lemma 2.2). Let `X` be a compact Hausdorff charted space modelled on
+the quadrant `[0, ∞)^(n + 1)`, and `k` a commutative ring whose only unit is `1`, such as
+`ZMod 2`. Let `cᵢ`, for `i` in a finite type, be `n`-chains of the boundary `∂X` whose sum is a
+cycle, each supported in a set `Fᵢ` (a face of `X`), and let `Uᵢ` be sets (the interiors of the
+faces) with dense union in `∂X`, `Uᵢ` meeting no other face `Fⱼ`. Suppose that at every point `a`
+of `Uᵢ` the chain `cᵢ` is a relative cycle of `(∂X, ∂X ∖ {a})` whose class generates the local
+homology `Hₙ(∂X, ∂X ∖ {a}; k)`. Then some `(n + 1)`-chain `s` of `X` represents a fundamental class
+of `X` relative to its boundary and has differential `∑ᵢ cᵢ`. -/
 theorem exists_isFundamentalClassRel_isRepresentingChain_of_faces_euclideanQuadrant
-    {ι : Type*} [Fintype ι]
+    {k : Type} [CommRing k] [Subsingleton kˣ] {ι : Type*} [Fintype ι]
     (c : ι → NormalizedCubicalChain
       (TopPair.ofSubset (X := TopCat.of X) ((𝓡c (n + 1)).boundary X)).snd k n)
     (hcyc : cubicalChainDifferential (TopCat.of X) k (cubicalChainLof _ k n
