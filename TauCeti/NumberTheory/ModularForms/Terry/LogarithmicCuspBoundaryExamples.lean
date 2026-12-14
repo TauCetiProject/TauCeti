@@ -44,7 +44,7 @@ theorem constantGerm_hasNoNegativeCoefficients {V : Type*} [NormedAddCommGroup V
 @[expose] noncomputable def jordanN : ℂ × ℂ →L[ℂ] ℂ × ℂ :=
   (ContinuousLinearMap.snd ℂ ℂ ℂ).prod 0
 
-@[simp] theorem jordanN_apply (x : ℂ × ℂ) : jordanN x = (x.2, 0) := rfl
+@[simp] theorem jordanN_apply (x : ℂ × ℂ) : jordanN x = (x.snd, 0) := rfl
 
 theorem jordanN_sq : jordanN ^ 2 = 0 := by
   apply ContinuousLinearMap.ext
@@ -62,7 +62,7 @@ theorem unipotent_block_not_isBounded {w : ℝ} (hw : 0 < w) :
 theorem coordinate_unipotent_block_apply (w : ℝ) (z : ℍ) :
     logarithmicCuspBlock w 0
         ((2 * Real.pi * Complex.I : ℂ)⁻¹ • jordanN) (constantGerm (0, 1)) z =
-      (z.1 / w, (1 : ℂ)) := by
+      (z.coe / w, (1 : ℂ)) := by
   have hN : (((2 * Real.pi * Complex.I : ℂ)⁻¹ • jordanN) ^ 2) = 0 := by
     apply ContinuousLinearMap.ext
     rintro ⟨x, y⟩
@@ -78,12 +78,12 @@ theorem coordinate_unipotent_block_apply (w : ℝ) (z : ℍ) :
 
 /-- The actual coordinate function `(z / w, 1)` on the fundamental strip is unbounded. -/
 theorem linear_pair_not_isBounded {w : ℝ} (hw : 0 < w) :
-    ¬ IsBoundedOnFundamentalStrip w (fun z : ℍ ↦ (z.1 / w, (1 : ℂ))) := by
+    ¬ IsBoundedOnFundamentalStrip w (fun z : ℍ ↦ (z.coe / w, (1 : ℂ))) := by
   have hN : (((2 * Real.pi * Complex.I : ℂ)⁻¹ • jordanN) ^ 2) = 0 := by
     apply ContinuousLinearMap.ext
     rintro ⟨x, y⟩
     simp [pow_two, jordanN]
-  rw [show (fun z : ℍ ↦ (z.1 / w, (1 : ℂ))) = logarithmicCuspBlock w 0
+  rw [show (fun z : ℍ ↦ (z.coe / w, (1 : ℂ))) = logarithmicCuspBlock w 0
       ((2 * Real.pi * Complex.I : ℂ)⁻¹ • jordanN) (constantGerm (0, 1)) by
     funext z
     exact (coordinate_unipotent_block_apply w z).symm]

@@ -196,7 +196,7 @@ substitution of the cusp parameter on the fundamental strip. -/
 theorem VectorLaurentGerm.tendsto_onFundamentalStrip {w : ℝ} (hw : 0 < w)
     (g : VectorLaurentGerm V) (hg : g.HasNoNegativeCoefficients) :
     TendstoOnFundamentalStrip w
-      (fun z ↦ g.toFun (Function.Periodic.qParam w z.1)) g.constantCoeff :=
+      (fun z ↦ g.toFun (Function.Periodic.qParam w z.coe)) g.constantCoeff :=
   (g.tendsto_toFun_zero_of_hasNoNegativeCoefficients hg).comp
     ((tendsto_qParam_atImInfty hw).mono_left inf_le_left)
 
@@ -204,21 +204,21 @@ theorem VectorLaurentGerm.tendsto_onFundamentalStrip {w : ℝ} (hw : 0 < w)
 by one full exponential order in the height. -/
 theorem VectorLaurentGerm.toFun_sub_constantCoeff_isBigO {w : ℝ} (hw : 0 < w)
     (g : VectorLaurentGerm V) (hg : g.HasNoNegativeCoefficients) :
-    (fun z : ℍ ↦ g.toFun (Function.Periodic.qParam w z.1) - g.constantCoeff)
+    (fun z : ℍ ↦ g.toFun (Function.Periodic.qParam w z.coe) - g.constantCoeff)
       =O[fundamentalStripFilter w] fun z ↦ Real.exp (-(2 * Real.pi / w) * z.im) := by
-  have hq : Tendsto (fun z : ℍ ↦ Function.Periodic.qParam w z.1)
+  have hq : Tendsto (fun z : ℍ ↦ Function.Periodic.qParam w z.coe)
       (fundamentalStripFilter w) (𝓝[≠] 0) :=
     (tendsto_qParam_atImInfty hw).mono_left inf_le_left
   have h := g.numerator_sub_zero_isBigO.comp_tendsto
     (hq.mono_right nhdsWithin_le_nhds)
   rw [VectorLaurentGerm.HasNoNegativeCoefficients] at hg
   have hbase :
-      (fun z : ℍ ↦ g.numerator (Function.Periodic.qParam w z.1) - g.numerator 0)
-        =O[fundamentalStripFilter w] fun z ↦ ‖Function.Periodic.qParam w z.1‖ := by
+      (fun z : ℍ ↦ g.numerator (Function.Periodic.qParam w z.coe) - g.numerator 0)
+        =O[fundamentalStripFilter w] fun z ↦ ‖Function.Periodic.qParam w z.coe‖ := by
     exact h.congr (fun _ ↦ rfl) (fun _ ↦ rfl)
   have h' :
-      (fun z : ℍ ↦ g.toFun (Function.Periodic.qParam w z.1) - g.constantCoeff)
-        =O[fundamentalStripFilter w] fun z ↦ ‖Function.Periodic.qParam w z.1‖ := by
+      (fun z : ℍ ↦ g.toFun (Function.Periodic.qParam w z.coe) - g.constantCoeff)
+        =O[fundamentalStripFilter w] fun z ↦ ‖Function.Periodic.qParam w z.coe‖ := by
     refine hbase.congr_left fun z ↦ ?_
     simp [VectorLaurentGerm.toFun, VectorLaurentGerm.constantCoeff, hg,
       VectorLaurentGerm.series_coeff_zero]
@@ -230,7 +230,7 @@ theorem VectorLaurentGerm.toFun_sub_constantCoeff_isBigO {w : ℝ} (hw : 0 < w)
 
 /-- The exact norm of the scalar exponential shift on the upper half-plane. -/
 theorem norm_cuspScalarShift (w : ℝ) (r : ℂ) (z : ℍ) :
-    ‖Complex.exp (2 * Real.pi * Complex.I * r * z.1 / w)‖ =
+    ‖Complex.exp (2 * Real.pi * Complex.I * r * z.coe / w)‖ =
       Real.exp (-2 * Real.pi * (r.re * z.im + r.im * z.re) / w) := by
   rw [Complex.norm_exp]
   congr 1
@@ -243,7 +243,7 @@ theorem norm_cuspScalarShift (w : ℝ) (r : ℂ) (z : ℍ) :
 /-- On the fundamental strip, the imaginary part of the shift contributes only a bounded
 factor, while the real part gives the exact exponential height rate. -/
 theorem cuspScalarShift_isBigO {w : ℝ} (hw : 0 < w) (r : ℂ) :
-    (fun z : ℍ ↦ Complex.exp (2 * Real.pi * Complex.I * r * z.1 / w))
+    (fun z : ℍ ↦ Complex.exp (2 * Real.pi * Complex.I * r * z.coe / w))
       =O[fundamentalStripFilter w]
         fun z ↦ Real.exp (-(2 * Real.pi * r.re / w) * z.im) := by
   let d : ℝ := 2 * Real.pi * r.im
@@ -269,7 +269,7 @@ theorem cuspScalarShift_isBigO {w : ℝ} (hw : 0 < w) (r : ℂ) :
 
 /-- Powers of the cusp parameter have their exact exponential decay rate. -/
 theorem qParam_pow_isBigO {w : ℝ} (m : ℕ) :
-    (fun z : ℍ ↦ Function.Periodic.qParam w z.1 ^ m)
+    (fun z : ℍ ↦ Function.Periodic.qParam w z.coe ^ m)
       =O[fundamentalStripFilter w]
         fun z ↦ Real.exp (-(2 * Real.pi * m / w) * z.im) := by
   refine Asymptotics.IsBigO.of_bound 1 (Filter.Eventually.of_forall fun z ↦ ?_)
@@ -324,7 +324,7 @@ theorem nilpotentOrbitPolynomial_eval {N : V →L[ℂ] V} {k : ℕ} (hN : N ^ k 
   change (Polynomial.evalRingHom x) (nilpotentOrbitPolynomial φ N a c k) = _
   rw [nilpotentOrbitPolynomial, map_sum]
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _
   simp [smul_eq_mul]
   ring
 
@@ -334,12 +334,12 @@ height. -/
 theorem nilpotentExponential_isBigO_fundamentalStrip {w : ℝ} {N : V →L[ℂ] V}
     {k : ℕ} (hN : N ^ k = 0) :
     (fun z : ℍ ↦ nilpotentExponential N
-      ((2 * Real.pi * Complex.I / w) * z.1)) =O[fundamentalStripFilter w]
+      ((2 * Real.pi * Complex.I / w) * z.coe)) =O[fundamentalStripFilter w]
         fun z ↦ z.im ^ k := by
   let c : ℂ := 2 * Real.pi * Complex.I / w
-  have hs : (fun z : ℍ ↦ c * z.1) =O[fundamentalStripFilter w] fun z ↦ z.im :=
+  have hs : (fun z : ℍ ↦ c * z.coe) =O[fundamentalStripFilter w] fun z ↦ z.im :=
     (isBigO_coe_im_strip 0 w).const_mul_left c
-  have hsN : (fun z : ℍ ↦ (c * z.1) • N) =O[fundamentalStripFilter w] fun z ↦ z.im :=
+  have hsN : (fun z : ℍ ↦ (c * z.coe) • N) =O[fundamentalStripFilter w] fun z ↦ z.im :=
     ((ContinuousLinearMap.toSpanSingleton ℂ N).isBigOTVS_fun_comp.isBigO.trans hs).congr_left
       (fun _ ↦ rfl)
   have him0 : ∀ᶠ z : ℍ in _root_.UpperHalfPlane.atImInfty, 1 ≤ z.im :=
@@ -347,14 +347,14 @@ theorem nilpotentExponential_isBigO_fundamentalStrip {w : ℝ} {N : V →L[ℂ] 
       ⟨1, fun _ hz ↦ hz⟩
   have him : ∀ᶠ z : ℍ in fundamentalStripFilter w, 1 ≤ z.im :=
     him0.filter_mono inf_le_left
-  rw [show (fun z : ℍ ↦ nilpotentExponential N (c * z.1)) =
+  rw [show (fun z : ℍ ↦ nilpotentExponential N (c * z.coe)) =
       fun z ↦ ∑ j ∈ Finset.range k,
-        ((j.factorial : ℕ) : ℂ)⁻¹ • ((c * z.1) • N) ^ j by
+        ((j.factorial : ℕ) : ℂ)⁻¹ • ((c * z.coe) • N) ^ j by
     funext z
     exact nilpotentExponential_eq_sum hN _]
   have hsum :
       (∑ j ∈ Finset.range k, (((j.factorial : ℕ) : ℂ)⁻¹) •
-        (fun z : ℍ ↦ ((c * z.1) • N) ^ j)) =O[fundamentalStripFilter w]
+        (fun z : ℍ ↦ ((c * z.coe) • N) ^ j)) =O[fundamentalStripFilter w]
           fun z ↦ z.im ^ k :=
     Asymptotics.IsBigO.sum fun j hj ↦
       ((hsN.pow j).trans (Asymptotics.IsBigO.pow_of_le_right him
@@ -370,7 +370,7 @@ theorem nilpotentExponential_apply_isBigO_fundamentalStrip {w : ℝ} {N : V →L
     {k : ℕ} (hN : N ^ k = 0) {f : ℍ → V} {a : V}
     (hf : Tendsto f (fundamentalStripFilter w) (𝓝 a)) :
     (fun z : ℍ ↦ nilpotentExponential N
-      ((2 * Real.pi * Complex.I / w) * z.1) (f z)) =O[fundamentalStripFilter w]
+      ((2 * Real.pi * Complex.I / w) * z.coe) (f z)) =O[fundamentalStripFilter w]
         fun z ↦ z.im ^ k := by
   obtain ⟨C, hC⟩ := (nilpotentExponential_isBigO_fundamentalStrip hN).isBigOWith
   obtain ⟨D, hD⟩ := (hf.isBigO_one ℝ).isBigOWith
@@ -378,8 +378,8 @@ theorem nilpotentExponential_apply_isBigO_fundamentalStrip {w : ℝ} {N : V →L
   refine Asymptotics.IsBigO.of_bound (C * D) ?_
   filter_upwards [hC, hD] with z hzC hzD
   calc
-    ‖nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1) (f z)‖
-        ≤ ‖nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)‖ * ‖f z‖ :=
+    ‖nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe) (f z)‖
+        ≤ ‖nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)‖ * ‖f z‖ :=
           ContinuousLinearMap.le_opNorm _ _
     _ ≤ (C * ‖z.im ^ k‖) * (D * ‖(1 : ℝ)‖) :=
       mul_le_mul hzC hzD (norm_nonneg _) ((norm_nonneg _).trans hzC)
@@ -432,8 +432,8 @@ theorem nilpotentExponential_toFun_sub_constantCoeff_tendsto_zero {w : ℝ} (hw 
     {N : V →L[ℂ] V} {k : ℕ} (hN : N ^ k = 0) (g : VectorLaurentGerm V)
     (hg : g.HasNoNegativeCoefficients) :
     Tendsto (fun z : ℍ ↦ nilpotentExponential N
-      ((2 * Real.pi * Complex.I / w) * z.1)
-        (g.toFun (Function.Periodic.qParam w z.1) - g.constantCoeff))
+      ((2 * Real.pi * Complex.I / w) * z.coe)
+        (g.toFun (Function.Periodic.qParam w z.coe) - g.constantCoeff))
       (fundamentalStripFilter w) (𝓝 0) := by
   let l := fundamentalStripFilter w
   let c : ℝ := 2 * Real.pi / w
@@ -454,33 +454,33 @@ theorem nilpotentExponential_toFun_tendsto_constantCoeff {w : ℝ} (hw : 0 < w)
     {N : V →L[ℂ] V} {k : ℕ} (hN : N ^ k = 0) (g : VectorLaurentGerm V)
     (hg : g.HasNoNegativeCoefficients) (hker : N g.constantCoeff = 0) :
     Tendsto (fun z : ℍ ↦ nilpotentExponential N
-      ((2 * Real.pi * Complex.I / w) * z.1)
-        (g.toFun (Function.Periodic.qParam w z.1)))
+      ((2 * Real.pi * Complex.I / w) * z.coe)
+        (g.toFun (Function.Periodic.qParam w z.coe)))
       (fundamentalStripFilter w) (𝓝 g.constantCoeff) := by
   let l := fundamentalStripFilter w
   have hzero : Tendsto (fun z : ℍ ↦ nilpotentExponential N
-      ((2 * Real.pi * Complex.I / w) * z.1)
-        (g.toFun (Function.Periodic.qParam w z.1) - g.constantCoeff)) l (𝓝 0) :=
+      ((2 * Real.pi * Complex.I / w) * z.coe)
+        (g.toFun (Function.Periodic.qParam w z.coe) - g.constantCoeff)) l (𝓝 0) :=
     nilpotentExponential_toFun_sub_constantCoeff_tendsto_zero hw hN g hg
   have hlim : Tendsto (fun z : ℍ ↦ nilpotentExponential N
-      ((2 * Real.pi * Complex.I / w) * z.1)
-        (g.toFun (Function.Periodic.qParam w z.1) - g.constantCoeff) + g.constantCoeff)
+      ((2 * Real.pi * Complex.I / w) * z.coe)
+        (g.toFun (Function.Periodic.qParam w z.coe) - g.constantCoeff) + g.constantCoeff)
       l (𝓝 g.constantCoeff) := by
     simpa only [zero_add] using hzero.add_const g.constantCoeff
   refine hlim.congr fun z ↦ ?_
   calc
-    nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)
-          (g.toFun (Function.Periodic.qParam w z.1) - g.constantCoeff) +
+    nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)
+          (g.toFun (Function.Periodic.qParam w z.coe) - g.constantCoeff) +
             g.constantCoeff =
-        nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)
-          (g.toFun (Function.Periodic.qParam w z.1) - g.constantCoeff) +
-            nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)
+        nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)
+          (g.toFun (Function.Periodic.qParam w z.coe) - g.constantCoeff) +
+            nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)
               g.constantCoeff := by rw [nilpotentExponential_apply_of_apply_eq_zero hN hker]
-    _ = nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)
-          ((g.toFun (Function.Periodic.qParam w z.1) - g.constantCoeff) +
+    _ = nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)
+          ((g.toFun (Function.Periodic.qParam w z.coe) - g.constantCoeff) +
             g.constantCoeff) := (map_add _ _ _).symm
-    _ = nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)
-        (g.toFun (Function.Periodic.qParam w z.1)) := by congr 2; abel
+    _ = nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)
+        (g.toFun (Function.Periodic.qParam w z.coe)) := by congr 2; abel
 
 /-- Nilpotent exponentials at opposite parameters are two-sided inverses. -/
 theorem nilpotentExponential_neg_mul_self (N : V →L[ℂ] V) (s : ℂ) :
@@ -503,32 +503,32 @@ theorem nilpotentExponential_mul_neg_self (N : V →L[ℂ] V) (s : ℂ) :
 nilpotent logarithmic monodromy operator. -/
 @[expose] noncomputable def logarithmicCuspBlock (w : ℝ) (r : ℂ) (N : V →L[ℂ] V)
     (g : VectorLaurentGerm V) (z : ℍ) : V :=
-  Complex.exp (2 * Real.pi * Complex.I * r * z.1 / w) •
-    nilpotentExponential N (2 * Real.pi * Complex.I * z.1 / w)
-      (g.toFun (Function.Periodic.qParam w z.1))
+  Complex.exp (2 * Real.pi * Complex.I * r * z.coe / w) •
+    nilpotentExponential N (2 * Real.pi * Complex.I * z.coe / w)
+      (g.toFun (Function.Periodic.qParam w z.coe))
 
 /-- The definition is the required scalar-shift times nilpotent-exponential factorization. -/
 theorem logarithmicCuspBlock_factorization (w : ℝ) (r : ℂ) (N : V →L[ℂ] V)
     (g : VectorLaurentGerm V) (z : ℍ) :
     logarithmicCuspBlock w r N g z =
-      Complex.exp (2 * Real.pi * Complex.I * r * z.1 / w) •
-        nilpotentExponential N (2 * Real.pi * Complex.I * z.1 / w)
-          (g.toFun (Function.Periodic.qParam w z.1)) := rfl
+      Complex.exp (2 * Real.pi * Complex.I * r * z.coe / w) •
+        nilpotentExponential N (2 * Real.pi * Complex.I * z.coe / w)
+          (g.toFun (Function.Periodic.qParam w z.coe)) := rfl
 
 /-- Applying the opposite scalar and nilpotent exponentials recovers the Laurent germ exactly. -/
 theorem logarithmicCuspBlock_recover_germ (w : ℝ) (r : ℂ) (N : V →L[ℂ] V)
     (g : VectorLaurentGerm V) (z : ℍ) :
-    nilpotentExponential N (-(2 * Real.pi * Complex.I * z.1 / w))
-        (Complex.exp (-(2 * Real.pi * Complex.I * r * z.1 / w)) •
+    nilpotentExponential N (-(2 * Real.pi * Complex.I * z.coe / w))
+        (Complex.exp (-(2 * Real.pi * Complex.I * r * z.coe / w)) •
           logarithmicCuspBlock w r N g z) =
-      g.toFun (Function.Periodic.qParam w z.1) := by
+      g.toFun (Function.Periodic.qParam w z.coe) := by
   rw [logarithmicCuspBlock_factorization, map_smul, map_smul, smul_smul,
     ← Complex.exp_add]
-  have hexp : -(2 * Real.pi * Complex.I * r * z.1 / w) +
-      2 * Real.pi * Complex.I * r * z.1 / w = 0 := by ring
+  have hexp : -(2 * Real.pi * Complex.I * r * z.coe / w) +
+      2 * Real.pi * Complex.I * r * z.coe / w = 0 := by ring
   rw [hexp, Complex.exp_zero, one_smul]
-  change (nilpotentExponential N (-(2 * Real.pi * Complex.I * z.1 / w)) *
-    nilpotentExponential N (2 * Real.pi * Complex.I * z.1 / w)) _ = _
+  change (nilpotentExponential N (-(2 * Real.pi * Complex.I * z.coe / w)) *
+    nilpotentExponential N (2 * Real.pi * Complex.I * z.coe / w)) _ = _
   rw [nilpotentExponential_neg_mul_self]
   rfl
 
@@ -537,7 +537,7 @@ omit [CompleteSpace V] in
 theorem nilpotentExponential_neg_isBigO_fundamentalStrip {w : ℝ} {N : V →L[ℂ] V}
     {k : ℕ} (hN : N ^ k = 0) :
     (fun z : ℍ ↦ nilpotentExponential N
-      (-((2 * Real.pi * Complex.I / w) * z.1))) =O[fundamentalStripFilter w]
+      (-((2 * Real.pi * Complex.I / w) * z.coe))) =O[fundamentalStripFilter w]
         fun z ↦ z.im ^ k := by
   have hneg : (-N) ^ k = 0 := by
     rw [neg_pow, hN]
@@ -661,16 +661,16 @@ theorem logarithmicCuspBlock_hasNoNegativeCoefficients_of_isBounded {w : ℝ} (h
   have hinv := nilpotentExponential_neg_isBigO_fundamentalStrip (w := w) hN
   have hrecover := continuousLinearMap_apply_isBigO hinv hscaled
   have hgrowth0 :
-      (fun z : ℍ ↦ g.toFun (Function.Periodic.qParam w z.1)) =O[l]
+      (fun z : ℍ ↦ g.toFun (Function.Periodic.qParam w z.coe)) =O[l]
         fun z ↦ z.im ^ k * Real.exp (-(2 * Real.pi * (-r).re / w) * z.im) • 1 := by
     refine hrecover.congr_left fun z ↦ ?_
-    rw [show -(2 * Real.pi * Complex.I / w * z.1) =
-        -(2 * Real.pi * Complex.I * z.1 / w) by ring,
-      show 2 * Real.pi * Complex.I * -r * z.1 / w =
-        -(2 * Real.pi * Complex.I * r * z.1 / w) by ring,
+    rw [show -(2 * Real.pi * Complex.I / w * z.coe) =
+        -(2 * Real.pi * Complex.I * z.coe / w) by ring,
+      show 2 * Real.pi * Complex.I * -r * z.coe / w =
+        -(2 * Real.pi * Complex.I * r * z.coe / w) by ring,
       logarithmicCuspBlock_recover_germ]
   have hgrowth :
-      (fun z : ℍ ↦ g.toFun (Function.Periodic.qParam w z.1)) =O[l]
+      (fun z : ℍ ↦ g.toFun (Function.Periodic.qParam w z.coe)) =O[l]
         fun z ↦ z.im ^ k * Real.exp ((2 * Real.pi * r.re / w) * z.im) := by
     refine hgrowth0.congr_right fun z ↦ ?_
     rw [smul_eq_mul, mul_one]
@@ -679,13 +679,13 @@ theorem logarithmicCuspBlock_hasNoNegativeCoefficients_of_isBounded {w : ℝ} (h
     ring_nf
   have hnum := (qParam_pow_isBigO (w := w) g.poleOrder).smul hgrowth
   have hnum' :
-      (fun z : ℍ ↦ g.numerator (Function.Periodic.qParam w z.1)) =O[l]
+      (fun z : ℍ ↦ g.numerator (Function.Periodic.qParam w z.coe)) =O[l]
         fun z ↦ Real.exp (-(2 * Real.pi * (g.poleOrder - r.re) / w) * z.im) *
           z.im ^ k := by
     refine hnum.congr ?_ ?_
     · intro z
       simp only [VectorLaurentGerm.toFun, smul_smul]
-      have hq : Function.Periodic.qParam w z.1 ≠ 0 := Complex.exp_ne_zero _
+      have hq : Function.Periodic.qParam w z.coe ≠ 0 := Complex.exp_ne_zero _
       rw [← mul_pow]
       rw [mul_inv_cancel₀ hq, one_pow, one_smul]
     · intro z
@@ -703,11 +703,11 @@ theorem logarithmicCuspBlock_hasNoNegativeCoefficients_of_isBounded {w : ℝ} (h
   have hrate : 0 < 2 * Real.pi * (g.poleOrder - r.re) / w := by
     have : r.re < g.poleOrder := lt_of_lt_of_le hr (by exact_mod_cast hpolepos)
     positivity
-  have hzero : Tendsto (fun z : ℍ ↦ g.numerator (Function.Periodic.qParam w z.1)) l
+  have hzero : Tendsto (fun z : ℍ ↦ g.numerator (Function.Periodic.qParam w z.coe)) l
       (𝓝 0) :=
     hnum'.trans_tendsto (tendsto_mul_of_isBigO_exp inf_le_left hrate
       (Asymptotics.isBigO_refl _ _) (Asymptotics.isBigO_refl _ _))
-  have hlead : Tendsto (fun z : ℍ ↦ g.numerator (Function.Periodic.qParam w z.1)) l
+  have hlead : Tendsto (fun z : ℍ ↦ g.numerator (Function.Periodic.qParam w z.coe)) l
       (𝓝 (g.numerator 0)) :=
     g.hasFPowerSeries.continuousAt.tendsto.comp
       (((tendsto_qParam_atImInfty hw).mono_left inf_le_left).mono_right
@@ -731,24 +731,24 @@ theorem logarithmicCuspBlock_constantCoeff_mem_ker_of_isBounded {w : ℝ} (hw : 
     exact hF
   have hcore0 := (cuspScalarShift_isBigO hw (-r)).smul hF'
   have hcore1 :
-      (fun z : ℍ ↦ nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)
-        (g.toFun (Function.Periodic.qParam w z.1))) =O[l]
+      (fun z : ℍ ↦ nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)
+        (g.toFun (Function.Periodic.qParam w z.coe))) =O[l]
           fun z ↦ Real.exp (-(2 * Real.pi * (-r).re / w) * z.im) • (1 : ℝ) := by
     refine hcore0.congr_left fun z ↦ ?_
     rw [logarithmicCuspBlock_factorization, smul_smul, ← Complex.exp_add]
-    have : 2 * Real.pi * Complex.I * -r * z.1 / w +
-        2 * Real.pi * Complex.I * r * z.1 / w = 0 := by ring
+    have : 2 * Real.pi * Complex.I * -r * z.coe / w +
+        2 * Real.pi * Complex.I * r * z.coe / w = 0 := by ring
     rw [this, Complex.exp_zero, one_smul]
     congr 2
     ring
   have hcore :
-      (fun z : ℍ ↦ nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)
-        (g.toFun (Function.Periodic.qParam w z.1))) =O[l] fun _ ↦ (1 : ℝ) := by
+      (fun z : ℍ ↦ nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)
+        (g.toFun (Function.Periodic.qParam w z.coe))) =O[l] fun _ ↦ (1 : ℝ) := by
     simpa [hr] using hcore1
   have hrem := (nilpotentExponential_toFun_sub_constantCoeff_tendsto_zero hw hN g hg).isBigO_one ℝ
   have horbit0 := hcore.sub hrem
   have horbit :
-      (fun z : ℍ ↦ nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)
+      (fun z : ℍ ↦ nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)
         g.constantCoeff) =O[l] fun _ ↦ (1 : ℝ) := by
     refine horbit0.congr_left fun z ↦ ?_
     rw [← map_sub]
@@ -760,11 +760,11 @@ theorem logarithmicCuspBlock_constantCoeff_mem_ker_of_isBounded {w : ℝ} (hw : 
         g.constantCoeff) =O[atTop] fun _ ↦ (1 : ℝ) := by
     refine hseq.congr' ?_ (Eventually.of_forall fun _ ↦ rfl)
     filter_upwards [eventually_ge_atTop (1 : ℝ)] with x hx
-    have hs : (2 * Real.pi * Complex.I / w) * (verticalRay x).1 =
+    have hs : (2 * Real.pi * Complex.I / w) * (verticalRay x).coe =
         (-(2 * Real.pi / w) : ℂ) * x := by
       apply Complex.ext <;>
         simp [verticalRay, max_eq_left hx, div_eq_mul_inv]
-    change nilpotentExponential N ((2 * Real.pi * Complex.I / w) * (verticalRay x).1)
+    change nilpotentExponential N ((2 * Real.pi * Complex.I / w) * (verticalRay x).coe)
       g.constantCoeff = _
     rw [hs]
   have hc : (-(2 * Real.pi / w) : ℂ) ≠ 0 := by
@@ -808,14 +808,14 @@ theorem logarithmicCuspBlock_tendsto_zero_of_re_pos {w : ℝ} (hw : 0 < w) {r : 
   let l := fundamentalStripFilter w
   let c : ℝ := 2 * Real.pi * r.re / w
   have hc : 0 < c := div_pos (mul_pos (mul_pos (by norm_num) Real.pi_pos) hr) hw
-  have hg' : Tendsto (fun z : ℍ ↦ g.toFun (Function.Periodic.qParam w z.1)) l
+  have hg' : Tendsto (fun z : ℍ ↦ g.toFun (Function.Periodic.qParam w z.coe)) l
       (𝓝 g.constantCoeff) := g.tendsto_onFundamentalStrip hw hg
   have hnil := nilpotentExponential_apply_isBigO_fundamentalStrip hN hg'
   have hshift := cuspScalarShift_isBigO hw r
   have hblock :
-      (fun z : ℍ ↦ Complex.exp (2 * Real.pi * Complex.I * r * z.1 / w) •
-        nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)
-          (g.toFun (Function.Periodic.qParam w z.1))) =O[l]
+      (fun z : ℍ ↦ Complex.exp (2 * Real.pi * Complex.I * r * z.coe / w) •
+        nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)
+          (g.toFun (Function.Periodic.qParam w z.coe))) =O[l]
         fun z ↦ Real.exp (-c * z.im) * z.im ^ k := by
     simpa only [smul_eq_mul] using hshift.smul hnil
   have hdecay : Tendsto (fun z : ℍ ↦ Real.exp (-c * z.im) * z.im ^ k) l (𝓝 0) :=
@@ -855,31 +855,31 @@ theorem logarithmicCuspBlock_shift_eq_zero_of_tendsto_of_constantCoeff_ne_zero
   have hker := logarithmicCuspBlock_constantCoeff_mem_ker_of_isBounded hw hr hN g hbounded
   have hcore := nilpotentExponential_toFun_tendsto_constantCoeff hw hN g hg hker
   have hcoreSub : Tendsto (fun z : ℍ ↦
-      nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)
-          (g.toFun (Function.Periodic.qParam w z.1)) - g.constantCoeff)
+      nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)
+          (g.toFun (Function.Periodic.qParam w z.coe)) - g.constantCoeff)
       l (nhds 0) := by
     simpa only [sub_self] using hcore.sub_const g.constantCoeff
   have hphaseSub : Tendsto (fun z : ℍ ↦
-      Complex.exp (2 * Real.pi * Complex.I * r * z.1 / w) •
-        (nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)
-          (g.toFun (Function.Periodic.qParam w z.1)) - g.constantCoeff))
+      Complex.exp (2 * Real.pi * Complex.I * r * z.coe / w) •
+        (nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)
+          (g.toFun (Function.Periodic.qParam w z.coe)) - g.constantCoeff))
       l (nhds 0) := by
     apply (Asymptotics.isLittleO_one_iff ℝ).mp
     simpa [hr] using (cuspScalarShift_isBigO hw r).smul_isLittleO
       ((Asymptotics.isLittleO_one_iff ℝ).mpr hcoreSub)
   have hphaseConst : Tendsto (fun z : ℍ ↦
-      Complex.exp (2 * Real.pi * Complex.I * r * z.1 / w) • g.constantCoeff)
+      Complex.exp (2 * Real.pi * Complex.I * r * z.coe / w) • g.constantCoeff)
       l (nhds L) := by
     have hsub := hF.sub hphaseSub
     have hsub' : Tendsto (fun z : ℍ ↦ logarithmicCuspBlock w r N g z -
-        Complex.exp (2 * Real.pi * Complex.I * r * z.1 / w) •
-          (nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)
-            (g.toFun (Function.Periodic.qParam w z.1)) - g.constantCoeff))
+        Complex.exp (2 * Real.pi * Complex.I * r * z.coe / w) •
+          (nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)
+            (g.toFun (Function.Periodic.qParam w z.coe)) - g.constantCoeff))
         l (nhds L) := by simpa only [sub_zero] using hsub
     refine hsub'.congr fun z ↦ ?_
     rw [logarithmicCuspBlock_factorization, smul_sub]
-    rw [show (2 * Real.pi * Complex.I / w) * z.1 =
-      2 * Real.pi * Complex.I * z.1 / w by ring]
+    rw [show (2 * Real.pi * Complex.I / w) * z.coe =
+      2 * Real.pi * Complex.I * z.coe / w by ring]
     abel
   let b : ℝ := -(2 * Real.pi * r.im / w)
   have hosc : Tendsto (fun x : ℝ ↦
@@ -916,16 +916,16 @@ theorem logarithmicCuspBlock_tendsto_zero_of_re_eq_zero {w : ℝ} (hw : 0 < w) {
     TendstoOnFundamentalStrip w (logarithmicCuspBlock w r N g) 0 := by
   let l := fundamentalStripFilter w
   have hcore : Tendsto (fun z : ℍ ↦ nilpotentExponential N
-      ((2 * Real.pi * Complex.I / w) * z.1)
-        (g.toFun (Function.Periodic.qParam w z.1))) l (𝓝 0) := by
+      ((2 * Real.pi * Complex.I / w) * z.coe)
+        (g.toFun (Function.Periodic.qParam w z.coe))) l (𝓝 0) := by
     simpa [hzero] using nilpotentExponential_toFun_tendsto_constantCoeff hw hN g hg
       (by simp [hzero])
   have hshift := cuspScalarShift_isBigO hw r
   have hproduct := hshift.smul_isLittleO ((Asymptotics.isLittleO_one_iff ℝ).mpr hcore)
   have hlim : Tendsto (fun z : ℍ ↦
-      Complex.exp (2 * Real.pi * Complex.I * r * z.1 / w) •
-        nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)
-          (g.toFun (Function.Periodic.qParam w z.1))) l (𝓝 0) := by
+      Complex.exp (2 * Real.pi * Complex.I * r * z.coe / w) •
+        nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)
+          (g.toFun (Function.Periodic.qParam w z.coe))) l (𝓝 0) := by
     apply (Asymptotics.isLittleO_one_iff ℝ).mp
     simpa [hr] using hproduct
   change Tendsto (logarithmicCuspBlock w r N g) l (𝓝 0)
@@ -974,9 +974,9 @@ theorem logarithmicCuspBlock_isBounded_of_re_eq_zero {w : ℝ} (hw : 0 < w) {r :
   change BoundedAtFilter l (logarithmicCuspBlock w r N g)
   rw [BoundedAtFilter]
   have hproduct' :
-      (fun z : ℍ ↦ Complex.exp (2 * Real.pi * Complex.I * r * z.1 / w) •
-        nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.1)
-          (g.toFun (Function.Periodic.qParam w z.1))) =O[l] fun _ ↦ (1 : ℝ) := by
+      (fun z : ℍ ↦ Complex.exp (2 * Real.pi * Complex.I * r * z.coe / w) •
+        nilpotentExponential N ((2 * Real.pi * Complex.I / w) * z.coe)
+          (g.toFun (Function.Periodic.qParam w z.coe))) =O[l] fun _ ↦ (1 : ℝ) := by
     simpa [hr] using hproduct
   refine hproduct'.congr_left fun z ↦ ?_
   rw [logarithmicCuspBlock_factorization]
