@@ -453,7 +453,7 @@ theorem norm_eq_spectralNorm (K : Type*) {L : Type*} [NormedField K] [IsUltramet
     have hle : ∀ {y : L}, IsAlgebraic K y → ‖y‖ ≤ spectralNorm K L y := fun hy ↦ by
       simpa only [MulAlgebraNorm.coe_AlgebraNorm, NormedAlgebra.toMulAlgebraNorm_apply] using
         norm_le_spectralNorm (f := (NormedAlgebra.toMulAlgebraNorm K L).toAlgebraNorm)
-          (MulRingNorm.isPowMul (NormedAlgebra.toMulAlgebraNorm K L).toMulRingNorm) hna hy
+          (IsPowMul.ofHom (NormedAlgebra.toMulAlgebraNorm K L).toMulRingNorm) hna hy
     have hxinv : IsAlgebraic K x⁻¹ := hx.inv
     have hspec : spectralNorm K L x = 1 :=
       spectralNorm_eq_one_of_forall_norm_le_one h hx.isIntegral hx0

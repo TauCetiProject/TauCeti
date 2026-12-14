@@ -28,12 +28,15 @@ finrank k V`, `P (1) ≠ 0` and `N ∘ (c A - c) = t • c A - c` for `N : End V
 * `TauCeti.FunctorOfPoints.IsTangentPoly`, `isTangentPoly_iff`: tangent polynomials of rank `d`.
 * `isTangentPoly_C_mul_projectiveCharpolyRev`: tangent data give the tangent polynomials of `A`.
 * `isTangentPoly_forgetSMul`: on the affine line, `(id, λ •)` has `C a * (1 - C λ * X)` at `0`.
+* `eq_zero_of_app_tangentFamily_eq`, `tangentFamily_eq_of_app_eq`: if `det (1 - A) ≠ 0` (for
+  instance `P (1) ≠ 0`), the only tangent vector `f x` with `c (f x) = u (f x)` is `f 0`.
 
 ## Attribution
 
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
 Anthropic, PBC), commit 72fead102f663d5c7a407964a13dc0cf9d977207, file
-`grh/src/Lib/Cohomology/Etale/Basic.lean` (`New.Variety.IsTangentPoly`):
+`grh/src/Lib/Cohomology/Etale/Basic.lean` (`New.Variety.IsTangentPoly`; the coincidence lemmas
+adapt the linear step of `New.Variety.constIfCoincident`):
 https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Cohomology/Etale/Basic.lean
 -/
 
@@ -96,5 +99,32 @@ theorem isTangentPoly_forgetSMul (l a : k) :
     (fun x y h ↦ TrivSqZeroExt.inr_injective (R := k) (by simpa [hf] using h))
     (fun x ↦ by simp [hf, smul_smul]) a
   rwa [LinearMap.projectiveCharpolyRev_smul_id, finrank_self, pow_one] at h
+
+/-- **Coincident tangent vectors are trivial.** For tangent data `(T, v, A)` with
+`det (1 - A) ≠ 0` (implied by `P (1) ≠ 0` for a tangent polynomial `P` with these tangent data),
+a tangent vector `f x` with `c (f x) = u (f x)` has `x = 0`. -/
+theorem eq_zero_of_app_tangentFamily_eq {T : Type u} [AddCommGroup T] [Module k T]
+    [FiniteDimensional k T] {v : W.obj (sqZeroExt (.of k k) (Dual k T))} {A : Module.End k T}
+    (hc : Function.Injective (c.app _ ∘ W.tangentFamily v))
+    (hu : ∀ x, u.app _ (W.tangentFamily v x) = c.app _ (W.tangentFamily v (A x)))
+    (hA : (1 - A).det ≠ 0) {x : T}
+    (hx : c.app _ (W.tangentFamily v x) = u.app _ (W.tangentFamily v x)) : x = 0 := by
+  -- a coincidence is fixed by `A`, and `1 - A` is injective
+  have hxA : x = A x := hc (hx.trans (hu x))
+  have hinj : Function.Injective (1 - A : Module.End k T) :=
+    Module.End.isUnit_iff _ |>.1 ((LinearMap.isUnit_iff_isUnit_det _).2 hA.isUnit) |>.1
+  exact hinj (by simp [← hxA])
+
+/-- **Coincident tangent vectors are constant.** Under the hypotheses of
+`eq_zero_of_app_tangentFamily_eq`, a tangent vector `f x` with `c (f x) = u (f x)` is the image of
+the base point of `v` in `W(k)`, included back into `W(k[ε])`. -/
+theorem tangentFamily_eq_of_app_eq {T : Type u} [AddCommGroup T] [Module k T]
+    [FiniteDimensional k T] {v : W.obj (sqZeroExt (.of k k) (Dual k T))} {A : Module.End k T}
+    (hc : Function.Injective (c.app _ ∘ W.tangentFamily v))
+    (hu : ∀ x, u.app _ (W.tangentFamily v x) = c.app _ (W.tangentFamily v (A x)))
+    (hA : (1 - A).det ≠ 0) {x : T}
+    (hx : c.app _ (W.tangentFamily v x) = u.app _ (W.tangentFamily v x)) :
+    W.tangentFamily v x = W.map (sqZeroExtInl _ _) (W.map (sqZeroExtFst _ _) v) := by
+  rw [eq_zero_of_app_tangentFamily_eq hc hu hA hx, Functor.tangentFamily_zero]
 
 end TauCeti.FunctorOfPoints
