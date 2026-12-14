@@ -561,7 +561,7 @@ theorem nilpotentExponential_apply_isBounded_atTop_iff {N : V →L[ℂ] V} {k : 
         have ha : a = 0 := by simpa using congrArg (fun f : V →L[ℂ] V ↦ f a) hone
         exact hNa (by simp [ha])
       · exact hNa (by simpa using congrArg (fun f : V →L[ℂ] V ↦ f a) hN)
-    obtain ⟨φ, hφnorm, hφ⟩ := exists_dual_vector ℂ (N a) (norm_ne_zero_iff.mpr hNa)
+    obtain ⟨φ, _, hφ⟩ := exists_dual_vector ℂ (N a) (norm_ne_zero_iff.mpr hNa)
     let P := nilpotentOrbitPolynomial φ N a c k
     have hcoeff : P.coeff 1 ≠ 0 := by
       dsimp [P]
@@ -569,7 +569,7 @@ theorem nilpotentExponential_apply_isBounded_atTop_iff {N : V →L[ℂ] V} {k : 
       simp_rw [Polynomial.coeff_C_mul_X_pow]
       rw [Finset.sum_eq_single 1]
       · simp [hφ, hc, hNa]
-      · intro j hj hj1
+      · intro j _ hj1
         simp [Ne.symm hj1]
       · simp [hk]
     have hdeg : 0 < P.degree := by
