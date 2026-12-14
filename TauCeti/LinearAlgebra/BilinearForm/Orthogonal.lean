@@ -62,6 +62,9 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
 * `LinearMap.BilinForm.iIsOrtho.isSymm`: a form with an orthogonal basis is symmetric.
 * `LinearMap.BilinForm.iIsOrtho.apply_eq_zero_of_mem_span_image_fiber`: the spans of the members
   of an orthogonal family in distinct fibers of a map are orthogonal.
+* `LinearMap.BilinForm.exists_linearEquiv_of_mulVec_injective`: in a module with cancellative
+  addition, pairings that recover the coefficients of a finite family split its span off from
+  a submodule they annihilate.
 * `LinearMap.BilinForm.equivalent_of_isInternal`: orthogonal internal direct sums of isometric
   forms are isometric.
 * `LinearMap.BilinForm.exists_forall_restrict_eq_of_isInternal`: forms on the summands of an
@@ -314,6 +317,37 @@ theorem iIsOrtho.apply_eq_zero_of_mem_span_image_fiber {B : LinearMap.BilinForm 
   apply_eq_zero_of_mem_span (s := v '' {i | w i = c}) (t := v '' {i | w i = c'}) (by
     rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩
     exact hv fun hij ↦ hc (hi.symm.trans (hij ▸ hj))) hx hy
+
+/-- Suppose addition in `V` is cancellative. Let the pairings of a finite family `v` with test
+vectors `u` give a matrix `G` whose multiplication on column vectors is injective. If each
+`B (u i)` vanishes on `T`, every element of `span (range v) ⊔ T` has unique coordinates along
+`v` and a unique remainder in `T`.
+
+In particular, one can take `u = v` over a commutative ring when the Gram determinant is a
+non-zero-divisor. The submodule `T` need not be free or finitely generated. -/
+theorem exists_linearEquiv_of_mulVec_injective [IsLeftCancelAdd V] (B : LinearMap.BilinForm K V)
+    {ι κ : Type*} [Fintype ι] {u : κ → V} {v : ι → V} {G : Matrix κ ι K}
+    (hG : ∀ i j, B (u i) (v j) = G i j) (hinjG : Function.Injective G.mulVec)
+    {T P : Submodule K V} (hut : ∀ i, ∀ x ∈ T, B (u i) x = 0)
+    (hP : P = Submodule.span K (Set.range v) ⊔ T) :
+    ∃ e : ((ι → K) × ↥T) ≃ₗ[K] ↥P,
+      ∀ z, (e z).val = Fintype.linearCombination K v z.1 + z.2.val := by
+  let f := Fintype.linearCombination K v
+  have hf : LinearMap.range f = Submodule.span K (Set.range v) := Fintype.range_linearCombination ..
+  have hinj : Function.Injective (f.coprod T.subtype) := by
+    rintro ⟨x, t⟩ ⟨y, s⟩ he
+    simp only [LinearMap.coprod_apply, Submodule.subtype_apply] at he
+    have hpair (i : κ) (w : ι → K) : B (u i) (f w) = G.mulVec w i := by
+      simp [f, Fintype.linearCombination_apply, hG, Matrix.mulVec_apply_eq_sum, mul_comm]
+    have hxy : x = y := hinjG <| funext fun i ↦ by
+      simpa [map_add, hut i _ t.property, hut i _ s.property, hpair] using congrArg (B (u i)) he
+    subst y
+    exact Prod.ext rfl (Subtype.ext (add_left_cancel he))
+  have hrange : LinearMap.range (f.coprod T.subtype) = P := by
+    rw [LinearMap.range_coprod, Submodule.range_subtype, hf, hP]
+  refine ⟨(LinearEquiv.ofInjective _ hinj).trans (LinearEquiv.ofEq _ _ hrange), fun z ↦ ?_⟩
+  simp only [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply,
+    LinearMap.coprod_apply, Submodule.subtype_apply, f]
 
 /-- **Orthogonal sums of isometric forms are isometric.** If two modules are internal direct sums
 of pairwise orthogonal families of submodules indexed by the same type, and the restrictions of the
