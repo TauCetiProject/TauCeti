@@ -144,12 +144,8 @@ theorem exists_flag_separating {ι : Type*} [Nontrivial R] [IsDedekindFiniteMono
     {a b : ι} (hab : a ≠ b) :
     ∃ r, ¬ (cb a ∈ bas.flag r ↔ cb b ∈ bas.flag r) := by
   by_contra! hsame
-  -- Membership changes from false to true across one step of the flag.
-  obtain ⟨i, ha, har⟩ : ∃ i : Fin n, cb a ∉ bas.flag i.castSucc ∧ cb a ∈ bas.flag i.succ := by
-    let := Prop.linearOrder
-    simpa only [lt_iff_not_ge, le_Prop_eq, imp_false, not_not] using
-      Fin.exists_castSucc_le_and_lt_succ (fun r ↦ cb a ∈ bas.flag r) (c := False)
-        (by simp [cb.ne_zero a]) (by simp [lt_iff_not_ge, le_Prop_eq])
+  obtain ⟨i, ha, har⟩ := Fin.exists_not_castSucc_and_succ (fun r ↦ cb a ∈ bas.flag r)
+    (by simp [cb.ne_zero a]) (by simp)
   have hb : cb b ∉ bas.flag i.castSucc := fun h ↦ ha ((hsame _).mpr h)
   have hbr : cb b ∈ bas.flag i.succ := (hsame _).mp har
   have hzero {j : ι} (hj : cb j ∉ bas.flag i.castSucc) {z : M} (hz : z ∈ bas.flag i.castSucc) :
