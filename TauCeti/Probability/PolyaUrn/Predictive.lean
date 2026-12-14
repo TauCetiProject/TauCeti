@@ -19,8 +19,9 @@ For a process `X : ℕ → Ω → ι` with measurable draws, `drawFiltration X h
 
 For a Pólya urn, given the first `n` draws, the next draw has colour `c` with conditional
 probability `urnProportion a X c n` (the predictive rule). Conversely, a process under a
-probability measure whose one-step predictive probabilities, for some filtration to which the
-draws are adapted with one step of delay, are these proportions is a Pólya urn. The proportion of
+probability measure, with positive initial weights `a`, whose one-step predictive probabilities,
+for some filtration to which the draws are adapted with one step of delay, are these proportions
+is a Pólya urn. The proportion of
 each colour is a martingale for the filtration of past draws.
 
 ## Main definitions
@@ -40,7 +41,7 @@ each colour is a martingale for the filtration of past draws.
 ## References
 
 * R. Pemantle, *A survey of random processes with reinforcement*, Probability Surveys 4 (2007),
-  §2.2.
+  §2.1, the construction before Theorem 2.1, pp. 4–5.
 * R. Durrett, *Probability: Theory and Examples*, 5th edition, Cambridge University Press,
   2019, §4.3.2, p. 226.
 -/
@@ -109,6 +110,33 @@ def urnProportion (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) (n : ℕ) (�
 theorem urnProportion_def (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) (n : ℕ) (ω : Ω) :
     urnProportion a X c n ω = (a c + (#{i ∈ range n | X i ω = c} : ℕ)) / (∑ j, a j + (n : ℝ)) :=
   (rfl)
+
+/-- Before any draw, the proportion of colour `c` is its initial share `a c / ∑ j, a j`. -/
+@[simp]
+theorem urnProportion_zero (a : ι → ℝ) (X : ℕ → Ω → ι) (c : ι) (ω : Ω) :
+    urnProportion a X c 0 ω = a c / ∑ j, a j := by
+  simp [urnProportion_def]
+
+/-- The proportions are nonnegative for nonnegative weights. -/
+theorem urnProportion_nonneg {a : ι → ℝ} (ha : ∀ j, 0 ≤ a j) (X : ℕ → Ω → ι) (c : ι) (n : ℕ)
+    (ω : Ω) : 0 ≤ urnProportion a X c n ω :=
+  div_nonneg (add_nonneg (ha c) (Nat.cast_nonneg _))
+    (add_nonneg (sum_nonneg fun j _ => ha j) n.cast_nonneg)
+
+/-- The proportions are at most `1` for nonnegative weights. -/
+theorem urnProportion_le_one {a : ι → ℝ} (ha : ∀ j, 0 ≤ a j) (X : ℕ → Ω → ι) (c : ι) (n : ℕ)
+    (ω : Ω) : urnProportion a X c n ω ≤ 1 := by
+  refine div_le_one_of_le₀ (add_le_add (single_le_sum (fun j _ => ha j) (mem_univ c)) ?_)
+    (add_nonneg (sum_nonneg fun j _ => ha j) n.cast_nonneg)
+  exact_mod_cast (card_filter_le _ _).trans (card_range n).le
+
+/-- The proportions of all colours sum to `1`, provided the total weight `∑ j, a j + n` is
+nonzero. -/
+theorem sum_urnProportion (a : ι → ℝ) (X : ℕ → Ω → ι) {n : ℕ} (hn : ∑ j, a j + (n : ℝ) ≠ 0)
+    (ω : Ω) : ∑ c, urnProportion a X c n ω = 1 := by
+  simp_rw [urnProportion_def, ← sum_div, sum_add_distrib]
+  rw [← Nat.cast_sum, ← card_eq_sum_card_fiberwise fun i _ => mem_univ (X i ω), card_range,
+    div_self hn]
 
 /-- If the first `n` draws spell the word `w`, the proportion of colour `c` after them is
 `(a c + #{i | w i = c}) / (∑ j, a j + n)`. -/
@@ -225,21 +253,17 @@ theorem IsPolyaUrn.condExp_indicator_eq (h : IsPolyaUrn μ X a) (c : ι) (n : �
   rw [drawFiltration_eq_comap] at hs
   obtain ⟨S, -, rfl⟩ := hs
   classical
-  have hS : (fun ω (i : Fin n) => X i ω) ⁻¹' S =
-      ⋃ w ∈ S.toFinset, {ω | ∀ i : Fin n, X i ω = w i} := by
+  have hpre (w : Fin n → ι) :
+      (fun ω (i : Fin n) => X i ω) ⁻¹' {w} = {ω | ∀ i : Fin n, X i ω = w i} := by
     ext ω
-    simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_toFinset, Set.mem_ofPred_eq,
-      exists_prop]
-    exact ⟨fun hω => ⟨_, hω, fun _ => rfl⟩, fun ⟨w, hw, hω⟩ => (funext hω : _ = w) ▸ hw⟩
-  have hdisj : Set.PairwiseDisjoint (↑S.toFinset : Set (Fin n → ι))
-      fun w => {ω | ∀ i : Fin n, X i ω = w i} := fun v _ w _ hvw => by
-    refine Set.disjoint_left.2 fun ω hv hw => hvw (funext fun i => ?_)
-    rw [← hv i, ← hw i]
-  rw [hS, integral_biUnion_finset _ (fun w _ => hE w) hdisj
+    simp [funext_iff]
+  have hdisj := Set.pairwiseDisjoint_fiber (fun ω (i : Fin n) => X i ω) ↑S.toFinset
+  rw [← Set.biUnion_preimage_singleton, ← Set.coe_toFinset S, Finset.set_biUnion_coe,
+    integral_biUnion_finset _ (fun w _ => hpre w ▸ hE w) hdisj
       fun w _ => (integrable_urnProportion a h.measurable c n).integrableOn,
-    integral_biUnion_finset _ (fun w _ => hE w) hdisj fun w _ => hint.integrableOn]
+    integral_biUnion_finset _ (fun w _ => hpre w ▸ hE w) hdisj fun w _ => hint.integrableOn]
   refine sum_congr rfl fun w _ => ?_
-  rw [setIntegral_urnProportion_prefix (hE w), setIntegral_indicator_prefix (h.measurable n),
+  rw [hpre, setIntegral_urnProportion_prefix (hE w), setIntegral_indicator_prefix (h.measurable n),
     h.word, h.word, polyaWordProb_snoc]
 
 /-- **Recognition of a Pólya urn from its predictive probabilities.** Let `μ` be a probability
