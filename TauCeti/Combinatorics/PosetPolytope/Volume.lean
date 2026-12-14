@@ -131,6 +131,15 @@ private theorem volume_sortingCell_eq [Fintype ι] (e e' : ι ≃ Fin n) :
     simpa [hσe] using comp_mem_sortingCell_trans_iff σ e' (f := f)
   rw [← hpre, hσ.measure_preimage (measurableSet_sortingCell e).nullMeasurableSet]
 
+/-- Finitely many distinct sorting cells overlap only in null sets and have equal volumes, so the
+volume of their union is their number times the volume of any one sorting cell. -/
+private theorem volume_iUnion_sortingCell_eq_card_mul [Fintype ι] {S : Type*} [Fintype S]
+    {e : S → ι ≃ Fin n} (he : Function.Injective e) (e₀ : ι ≃ Fin n) :
+    volume (⋃ s, sortingCell (e s)) = Fintype.card S * volume (sortingCell e₀) := by
+  rw [measure_iUnion₀ (fun _ _ h ↦ aedisjoint_sortingCell (he.ne h))
+    (fun s ↦ (measurableSet_sortingCell _).nullMeasurableSet), tsum_fintype]
+  simp [volume_sortingCell_eq _ e₀]
+
 /-- **The volume of a sorting cell is `1 / n!`**: the `n!` cells of the listings of `ι` have equal
 volumes, overlap in null sets and cover the unit cube of volume one. -/
 theorem volume_sortingCell [Fintype ι] (e : ι ≃ Fin n) :
@@ -138,10 +147,9 @@ theorem volume_sortingCell [Fintype ι] (e : ι ≃ Fin n) :
   classical
   obtain rfl : Fintype.card ι = n := by simpa using Fintype.card_congr e
   have hcube : volume (Icc (0 : ι → ℝ) 1) = 1 := by simp [Real.volume_Icc_pi]
-  rw [← iUnion_sortingCell, measure_iUnion₀ (fun _ _ h ↦ aedisjoint_sortingCell h)
-    (fun e' ↦ (measurableSet_sortingCell e').nullMeasurableSet), tsum_fintype] at hcube
-  simp_rw [volume_sortingCell_eq _ e, Finset.sum_const, Finset.card_univ,
-    Fintype.card_equiv (Fintype.equivFin ι), nsmul_eq_mul] at hcube
+  rw [← iUnion_sortingCell,
+    volume_iUnion_sortingCell_eq_card_mul (e := fun e' ↦ e') (fun _ _ ↦ id) e,
+    Fintype.card_equiv (Fintype.equivFin ι)] at hcube
   exact ENNReal.eq_inv_of_mul_eq_one_left (by rwa [mul_comm])
 
 section PartialOrder
@@ -167,13 +175,10 @@ theorem volume_Icc_inter_setOf_monotone :
       ENNReal.ofReal ((Nat.card {e : P ≃ Fin (Fintype.card P) // Monotone e} : ℝ) /
         (Fintype.card P)!) := by
   classical
-  rw [← iUnion_sortingCell_subtype_monotone, measure_iUnion₀
-    (fun _ _ h ↦ aedisjoint_sortingCell (Subtype.coe_injective.ne h))
-    (fun e ↦ (measurableSet_sortingCell _).nullMeasurableSet), tsum_fintype]
-  simp_rw [volume_sortingCell, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-    Fintype.card_eq_nat_card]
-  rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast,
-    div_eq_mul_inv]
+  rw [← iUnion_sortingCell_subtype_monotone,
+    volume_iUnion_sortingCell_eq_card_mul Subtype.coe_injective (Fintype.equivFin P),
+    volume_sortingCell, ENNReal.ofReal_div_of_pos (by positivity)]
+  simp [div_eq_mul_inv, Nat.card_eq_fintype_card]
 
 end PartialOrder
 
