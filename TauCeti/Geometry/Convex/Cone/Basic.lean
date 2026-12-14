@@ -38,6 +38,8 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
   therefore salient; `PointedCone.eq_zero_of_add_eq_zero_of_mem_hull` is the additive form.
 * `PointedCone.hull_image_le_hull_insert`: the cone hull of the image of a set lies in the cone hull
   of the image of one index together with the image of the other members of the set.
+* `PointedCone.finrank_span_coe_eq_zero_iff`: in a finite-dimensional space, a pointed cone
+  spans a zero-dimensional subspace exactly when it is the zero cone.
 * `PointedCone.finrank_span_coe_hull_singleton`: the cone hull of a nonzero vector spans a line.
 * `PointedCone.finrank_span_coe_prod_bot` and `PointedCone.finrank_span_coe_bot_prod`:
   multiplying a pointed cone by the zero cone leaves the dimension of the span of the cone

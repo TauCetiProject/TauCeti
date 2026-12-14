@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Subdivision.Basic
-public import TauCeti.Geometry.Toric.Algebraic.Ray.Face
 
 import Mathlib.LinearAlgebra.Transvection.Basic
 

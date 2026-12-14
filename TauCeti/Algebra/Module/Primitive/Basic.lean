@@ -52,7 +52,12 @@ coordinate taking a nontorsion class to its positive divisibility.
   positive integer multiple of a primitive vector.
 * `TauCeti.exists_integral_coordinate_of_notMem_torsion`: a nontorsion class in a finitely
   generated abelian group has a surjective integral coordinate taking its divisibility as value.
+* `TauCeti.isPrimitive_prod_iff`: over `ℤ × ℤ`, a vector is primitive exactly when its two
+  coordinates are coprime.
 * `Module.Basis.isPrimitive`: a vector of an integral basis is primitive.
+* `Module.Basis.isPrimitive_iff_isCoprime_repr` and
+  `Module.Basis.isPrimitive_iff_coprime_toNat_repr`: in a rank-two integer module, primitivity is
+  coprimality of the coordinates in an integral basis.
 * `TauCeti.IsPrimitive.exists_basis`: conversely, a primitive vector of a finite free integer
   module belongs to some integral basis of it.
 * `Module.Basis.exists_basis_eq_iff`: the relative version. The vectors `b 0, …, b (i - 1)` of a
@@ -172,6 +177,18 @@ theorem IsPrimitive.neg {v : M} (h : IsPrimitive v) : IsPrimitive (-v) := by
 theorem isPrimitive_neg {v : M} : IsPrimitive (-v) ↔ IsPrimitive v :=
   ⟨fun h ↦ by simpa using h.neg, IsPrimitive.neg⟩
 
+/-- Over `ℤ × ℤ`, a vector is primitive exactly when its two coordinates are coprime. -/
+theorem isPrimitive_prod_iff {v : ℤ × ℤ} : IsPrimitive v ↔ IsCoprime v.1 v.2 := by
+  rw [isPrimitive_def]
+  constructor
+  · rintro ⟨f, hf⟩
+    have hv : v = v.1 • ((1 : ℤ), (0 : ℤ)) + v.2 • ((0 : ℤ), (1 : ℤ)) := by simp
+    rw [hv, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul] at hf
+    exact ⟨f (1, 0), f (0, 1), by rw [mul_comm (f (1, 0)), mul_comm (f (0, 1))]; exact hf⟩
+  · rintro ⟨a, b, hab⟩
+    refine ⟨a • LinearMap.fst ℤ ℤ ℤ + b • LinearMap.snd ℤ ℤ ℤ, ?_⟩
+    simpa [smul_eq_mul] using hab
+
 end TauCeti
 
 namespace Module.Basis
@@ -182,27 +199,6 @@ variable {ι M : Type*} [AddCommGroup M] [Module ℤ M]
 one: all of them agree with the canonical structure, through which primitivity is defined. -/
 theorem isPrimitive (b : Module.Basis ι ℤ M) (j : ι) : TauCeti.IsPrimitive (b j) :=
   TauCeti.isPrimitive_def.2 ⟨(b.coord j).toAddMonoidHom.toIntLinearMap, by simp⟩
-
-end Module.Basis
-
-namespace Module.Basis
-
-variable {M : Type*} [AddCommGroup M]
-
-/-- A vector in a rank-two integer module is primitive exactly when its coordinates in an
-integral basis are coprime. -/
-theorem isPrimitive_iff_isCoprime_repr (b : Basis (Fin 2) ℤ M) {v : M} :
-    TauCeti.IsPrimitive v ↔ IsCoprime (b.repr v 0) (b.repr v 1) := by
-  rw [TauCeti.isPrimitive_def]
-  constructor
-  · rintro ⟨f, hf⟩
-    refine ⟨f (b 0), f (b 1), ?_⟩
-    have h := congrArg f (b.sum_repr v)
-    rw [Fin.sum_univ_two] at h
-    simpa [map_add, map_zsmul, smul_eq_mul, mul_comm, hf] using h
-  · rintro ⟨x, y, hxy⟩
-    refine ⟨(x • b.coord 0 + y • b.coord 1).toAddMonoidHom.toIntLinearMap, ?_⟩
-    simpa [LinearMap.add_apply, LinearMap.smul_apply, Basis.coord_apply, smul_eq_mul] using hxy
 
 end Module.Basis
 
@@ -223,6 +219,29 @@ theorem isPrimitive_iff (φ : M ≃ₗ[ℤ] N) {v : M} :
     exact ⟨f.comp (φ.symm : N →+ M).toIntLinearMap, by simpa using hf⟩
 
 end LinearEquiv
+
+namespace Module.Basis
+
+variable {M : Type*} [AddCommGroup M] [Module ℤ M]
+
+/-- A vector in a rank-two integer module is primitive exactly when its coordinates in an
+integral basis are coprime. -/
+theorem isPrimitive_iff_isCoprime_repr (b : Basis (Fin 2) ℤ M) {v : M} :
+    TauCeti.IsPrimitive v ↔ IsCoprime (b.repr v 0) (b.repr v 1) := by
+  simpa [LinearEquiv.finTwoArrow] using
+    ((b.equivFun.trans (LinearEquiv.finTwoArrow ℤ ℤ)).isPrimitive_iff (v := v)).symm.trans
+      TauCeti.isPrimitive_prod_iff
+
+/-- A vector with nonnegative coordinates in a rank-two integral basis is primitive exactly
+when the natural-number values of its coordinates are coprime. -/
+theorem isPrimitive_iff_coprime_toNat_repr (b : Basis (Fin 2) ℤ M) {v : M}
+    (hv0 : 0 ≤ b.repr v 0) (hv1 : 0 ≤ b.repr v 1) :
+    TauCeti.IsPrimitive v ↔ Nat.Coprime (b.repr v 0).toNat (b.repr v 1).toNat := by
+  have h0 : (b.repr v 0).natAbs = (b.repr v 0).toNat := by omega
+  have h1 : (b.repr v 1).natAbs = (b.repr v 1).toNat := by omega
+  rw [b.isPrimitive_iff_isCoprime_repr, Int.isCoprime_iff_nat_coprime, h0, h1]
+
+end Module.Basis
 
 namespace Units
 

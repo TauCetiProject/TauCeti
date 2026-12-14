@@ -32,9 +32,11 @@ subdivisions are subdivisions.
 * `TauCeti.Toric.Fan.IsSubdivision.refl` and `TauCeti.Toric.Fan.IsSubdivision.trans`: subdivision
   is a preorder relation.
 * `TauCeti.Toric.Fan.IsSubdivision.ray_mem_cones`,
-  `TauCeti.Toric.Fan.IsSubdivision.rayEmbedding`, and
+  `TauCeti.Toric.Fan.IsSubdivision.rayEmbedding`,
+  `TauCeti.Toric.Fan.IsSubdivision.rayEmbedding_refl`,
+  `TauCeti.Toric.Fan.IsSubdivision.rayEmbedding_trans`, and
   `TauCeti.Toric.Fan.IsSubdivision.card_ray_le`: every ray of the original fan belongs to a
-  subdividing fan, giving a canonical embedding of rays.
+  subdividing fan, giving a canonical embedding of rays compatible with identity and composition.
 * `TauCeti.Toric.Fan.IsSubdivision.prod`: products preserve subdivisions.
 
 ## References
@@ -183,6 +185,22 @@ theorem primitiveGenerator_rayEmbedding (h : Φ.IsSubdivision Ψ) (ρ : Ψ.Ray) 
     (h.rayEmbedding ρ).primitiveGenerator = ρ.primitiveGenerator := by
   rw [Fan.Ray.primitiveGenerator_eq_iff, toCone_rayEmbedding]
   exact ⟨ρ.primitiveGenerator_mem, ρ.primitiveGenerator_isPrimitive⟩
+
+/-- The ray embedding of the reflexive subdivision is the identity embedding. -/
+@[simp]
+theorem rayEmbedding_refl (Φ : Fan i) :
+    (IsSubdivision.refl Φ).rayEmbedding = Function.Embedding.refl Φ.Ray := by
+  ext ρ
+  rfl
+
+/-- The ray embedding of a composite subdivision is the composite of the ray embeddings.
+
+This is not a `simp` lemma: the intermediate fan `Ψ` occurs only in the hypotheses, so the
+left-hand side never determines it. Use `toCone_rayEmbedding` to simplify the underlying cones. -/
+theorem rayEmbedding_trans (hΦΨ : Φ.IsSubdivision Ψ) (hΨΩ : Ψ.IsSubdivision Ω) :
+    (hΦΨ.trans hΨΩ).rayEmbedding = hΨΩ.rayEmbedding.trans hΦΨ.rayEmbedding := by
+  ext ρ
+  rfl
 
 /-- A subdividing fan has at least as many rays as the original fan. -/
 theorem card_ray_le (h : Φ.IsSubdivision Ψ) : Nat.card Ψ.Ray ≤ Nat.card Φ.Ray :=
