@@ -110,6 +110,18 @@ theorem mem_antiSelfDualClasses {x : deRhamCohomology I M k} :
       ∃ φ : closedForms I M k, φ.val ∈ SmoothForm.antiSelfDualForms o ∧ mk I k φ = x := by
   simp [antiSelfDualClasses]
 
+omit [CompactSpace M] [BoundarylessManifold I M] [T2Space M] in
+/-- Reversing the orientation exchanges `H⁺` and `H⁻`. -/
+@[simp]
+theorem selfDualClasses_neg_orientation : selfDualClasses (-o) = antiSelfDualClasses o := by
+  rw [selfDualClasses, SmoothForm.selfDualForms_neg_orientation, antiSelfDualClasses]
+
+omit [CompactSpace M] [BoundarylessManifold I M] [T2Space M] in
+/-- Reversing the orientation exchanges `H⁻` and `H⁺`. -/
+@[simp]
+theorem antiSelfDualClasses_neg_orientation : antiSelfDualClasses (-o) = selfDualClasses o := by
+  rw [← selfDualClasses_neg_orientation, neg_neg]
+
 /-- **The energy identity in cohomology**: the intersection form of the class of a closed form `φ`
 with itself is `∫_M |φ⁺|² vol - ∫_M |φ⁻|² vol`. -/
 theorem intersectionForm_mk_self (φ : closedForms I M k) :
@@ -297,13 +309,9 @@ theorem finrank_selfDualClasses :
 theorem finrank_antiSelfDualClasses :
     finrank ℝ (antiSelfDualClasses o) =
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.antiSelfDualForms o).subtype) := by
-  have hS : SmoothForm.selfDualForms (-o) = SmoothForm.antiSelfDualForms o := by
-    ext α
-    rw [SmoothForm.mem_selfDualForms, SmoothForm.mem_antiSelfDualForms,
-      SmoothForm.hodgeStar_neg_orientation, neg_eq_iff_eq_neg]
   have h := finrank_selfDualClasses (-o)
-  rw [selfDualClasses, hS, harmonicForms_neg_orientation] at h
-  rw [antiSelfDualClasses, h]
+  rwa [selfDualClasses_neg_orientation, SmoothForm.selfDualForms_neg_orientation,
+    harmonicForms_neg_orientation] at h
 
 /-- **`b₂⁺` is the positive index of inertia of the intersection form.** In even middle degree,
 the positive index of the intersection form on `H^p_dR(M)` is the dimension of the self-dual

@@ -45,7 +45,9 @@ for even `k` project onto the smooth self-dual and anti-self-dual forms
 `TauCeti.SmoothForm.selfDualForms` and `TauCeti.SmoothForm.antiSelfDualForms`. Reversing the
 orientation negates `⋆` and so exchanges the two parts
 (`TauCeti.RoughForm.selfDualPart_neg_orientation`,
-`TauCeti.RoughForm.antiSelfDualPart_neg_orientation`).
+`TauCeti.RoughForm.antiSelfDualPart_neg_orientation`) and the smooth self-dual and anti-self-dual
+forms (`TauCeti.SmoothForm.selfDualForms_neg_orientation`,
+`TauCeti.SmoothForm.antiSelfDualForms_neg_orientation`).
 
 The integrated energy identities and their applications to closed and exact forms are in
 `TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy`.
@@ -1085,6 +1087,17 @@ theorem coe_mem_antiSelfDualForms_iff {α : SmoothForm I M ℝ k} :
     (α : RoughForm I M ℝ k) ∈ RoughForm.antiSelfDualForms o ↔ α ∈ antiSelfDualForms o := by
   rw [RoughForm.mem_antiSelfDualForms, mem_antiSelfDualForms, ← coe_hodgeStar,
     ← Submodule.coe_neg, SetLike.coe_eq_coe]
+
+/-- Reversing the orientation exchanges the smooth self-dual and anti-self-dual forms. -/
+@[simp]
+theorem selfDualForms_neg_orientation : selfDualForms (-o) = antiSelfDualForms o := by
+  ext α
+  rw [mem_selfDualForms, mem_antiSelfDualForms, hodgeStar_neg_orientation, neg_eq_iff_eq_neg]
+
+/-- Reversing the orientation exchanges the smooth anti-self-dual and self-dual forms. -/
+@[simp]
+theorem antiSelfDualForms_neg_orientation : antiSelfDualForms (-o) = selfDualForms o := by
+  rw [← selfDualForms_neg_orientation, neg_neg]
 
 /-- The self-dual part of a smooth form is self-dual. -/
 theorem selfDualPart_mem_selfDualForms (hk : Even k) (α : SmoothForm I M ℝ k) :
