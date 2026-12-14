@@ -60,9 +60,49 @@ def fourierSobolevNorm (l : ℕ) (u : ℝ → ℂ) : ℝ≥0∞ :=
   (∑' k : ℤ, ((1 + (‖(k : ℂ)‖₊ : ℝ≥0∞) ^ (2 * l)) *
     (‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖₊ : ℝ≥0∞) ^ 2)) ^ (1 / 2 : ℝ)
 
-private theorem rpow_half_sq (x : ℝ≥0∞) : (x ^ (1 / 2 : ℝ)) ^ 2 = x := by
-  rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-  norm_num
+/-- The squared periodic Sobolev seminorm as a weighted sum of squared coefficients. -/
+theorem fourierSobolevSeminorm_sq (m : ℕ) (u : ℝ → ℂ) :
+    fourierSobolevSeminorm m u ^ 2 =
+      ∑' k : ℤ, ((‖(k : ℂ)‖₊ : ℝ≥0∞) ^ (2 * m) *
+        (‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖₊ : ℝ≥0∞) ^ 2) := by
+  unfold fourierSobolevSeminorm
+  simpa [one_div] using ENNReal.rpow_inv_natCast_pow two_ne_zero _
+
+/-- The squared periodic Sobolev norm as a weighted sum of squared coefficients. -/
+theorem fourierSobolevNorm_sq (l : ℕ) (u : ℝ → ℂ) :
+    fourierSobolevNorm l u ^ 2 =
+      ∑' k : ℤ, ((1 + (‖(k : ℂ)‖₊ : ℝ≥0∞) ^ (2 * l)) *
+        (‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖₊ : ℝ≥0∞) ^ 2) := by
+  unfold fourierSobolevNorm
+  simpa [one_div] using ENNReal.rpow_inv_natCast_pow two_ne_zero _
+
+private theorem coe_mul_nnnorm_sq (a : ℝ≥0) (z : ℂ) :
+    (a : ℝ≥0∞) * (‖z‖₊ : ℝ≥0∞) ^ 2 = ENNReal.ofReal ((a : ℝ) * ‖z‖ ^ 2) := by
+  rw [← ENNReal.coe_pow, ← ENNReal.coe_mul, ← ENNReal.ofReal_coe_nnreal]
+  push_cast
+  rfl
+
+/-- The periodic Sobolev seminorm with real summands embedded in `ℝ≥0∞`. -/
+theorem fourierSobolevSeminorm_eq_rpow_tsum (m : ℕ) (u : ℝ → ℂ) :
+    fourierSobolevSeminorm m u = (∑' k : ℤ, ENNReal.ofReal (|(k : ℝ)| ^ (2 * m) *
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖ ^ 2)) ^ (1 / 2 : ℝ) := by
+  unfold fourierSobolevSeminorm
+  congr 1
+  refine tsum_congr fun k ↦ ?_
+  rw [← ENNReal.coe_pow, coe_mul_nnnorm_sq]
+  push_cast
+  rw [Complex.norm_intCast]
+
+/-- The periodic Sobolev norm with real summands embedded in `ℝ≥0∞`. -/
+theorem fourierSobolevNorm_eq_rpow_tsum (l : ℕ) (u : ℝ → ℂ) :
+    fourierSobolevNorm l u = (∑' k : ℤ, ENNReal.ofReal ((1 + |(k : ℝ)| ^ (2 * l)) *
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖ ^ 2)) ^ (1 / 2 : ℝ) := by
+  unfold fourierSobolevNorm
+  congr 1
+  refine tsum_congr fun k ↦ ?_
+  rw [← ENNReal.coe_pow, ← ENNReal.coe_one, ← ENNReal.coe_add, coe_mul_nnnorm_sq]
+  push_cast
+  rw [Complex.norm_intCast]
 
 private theorem fourierCoeffOn_iteratedDeriv_two_pi {m : ℕ} {u : ℝ → ℂ} (hu : ContDiff ℝ m u)
     (hper : Periodic u (2 * π)) (k : ℤ) :
@@ -92,46 +132,13 @@ theorem fourierSobolevSeminorm_sq_eq_integral (m : ℕ) (u : ℝ → ℂ) (hu : 
       (Filter.Eventually.of_forall fun x hx ↦ hC x (Ioc_subset_Icc_self hx))
   have hP := AddCircle.hasSum_sq_fourierCoeffOn Real.two_pi_pos hL2
   rw [sub_zero, smul_eq_mul] at hP
-  rw [fourierSobolevSeminorm, rpow_half_sq, ← hP.tsum_eq, ENNReal.ofReal_tsum_of_nonneg
+  rw [fourierSobolevSeminorm_sq, ← hP.tsum_eq, ENNReal.ofReal_tsum_of_nonneg
     (fun _ ↦ by positivity) hP.summable]
   refine tsum_congr fun k ↦ ?_
-  rw [fourierCoeffOn_iteratedDeriv_two_pi hu hper, ← ENNReal.coe_pow, ← ENNReal.coe_pow,
-    ← ENNReal.coe_mul, ← ENNReal.ofReal_coe_nnreal]
-  congr 1
+  rw [fourierCoeffOn_iteratedDeriv_two_pi hu hper, ← ENNReal.coe_pow, coe_mul_nnnorm_sq]
   push_cast
-  rw [norm_mul, norm_pow, norm_mul, Complex.norm_I, one_mul, mul_pow, ← pow_mul, mul_comm m]
-
-private theorem one_add_pow_le_two_mul {x : ℝ} (hx : 0 ≤ x) (l : ℕ) :
-    1 + x ^ (2 * l) ≤ 2 * ((1 + x) ^ l) ^ 2 := by
-  rw [← pow_mul, mul_comm l]
-  have h1 : 1 ≤ (1 + x) ^ (2 * l) := one_le_pow₀ (by linarith)
-  have h2 : x ^ (2 * l) ≤ (1 + x) ^ (2 * l) := pow_le_pow_left₀ hx (by linarith) _
-  linarith
-
-private theorem one_add_pow_sq_le {x : ℝ} (hx : 0 ≤ x) (l : ℕ) :
-    ((1 + x) ^ l) ^ 2 ≤ 4 ^ l * (1 + x ^ (2 * l)) := by
-  rw [← pow_mul, mul_comm l]
-  calc (1 + x) ^ (2 * l) ≤ 2 ^ (2 * l - 1) * (1 ^ (2 * l) + x ^ (2 * l)) :=
-        add_pow_le zero_le_one hx _
-    _ ≤ 2 ^ (2 * l) * (1 + x ^ (2 * l)) := by
-        rw [one_pow]
-        gcongr
-        · norm_num
-        · omega
-    _ = 4 ^ l * (1 + x ^ (2 * l)) := by rw [pow_mul]; norm_num
-
-/-- The periodic Sobolev norm with real terms. -/
-private theorem fourierSobolevNorm_eq_rpow_tsum (l : ℕ) (u : ℝ → ℂ) :
-    fourierSobolevNorm l u = (∑' k : ℤ, ENNReal.ofReal ((1 + |(k : ℝ)| ^ (2 * l)) *
-      ‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖ ^ 2)) ^ (1 / 2 : ℝ) := by
-  rw [fourierSobolevNorm]
   congr 1
-  refine tsum_congr fun k ↦ ?_
-  rw [← ENNReal.coe_pow, ← ENNReal.coe_pow, ← ENNReal.coe_one, ← ENNReal.coe_add,
-    ← ENNReal.coe_mul, ← ENNReal.ofReal_coe_nnreal]
-  congr 1
-  push_cast
-  rw [Complex.norm_intCast]
+  simp [norm_pow, mul_pow, ← pow_mul, mul_comm m]
 
 /-- **Comparison with the Sobolev space on the circle.** The norm `‖u‖_l` is finite exactly when
 the Fourier coefficients of `u` form an element `a` of `CircleSobolev l ℂ`, and then
@@ -146,14 +153,20 @@ theorem fourierSobolevNorm_comparable_circleSobolev (l : ℕ) (u : ℝ → ℂ) 
   set w : ℤ → ℝ := fun k ↦ (1 + |(k : ℝ)| ^ (2 * l)) * ‖c k‖ ^ 2
   set W : ℤ → ℝ := fun k ↦ (CircleSobolev.weight l k * ‖c k‖) ^ 2
   have hw0 : ∀ k, 0 ≤ w k := fun k ↦ by positivity
-  have hW : ∀ k, W k = ((1 + |(k : ℝ)|) ^ l) ^ 2 * ‖c k‖ ^ 2 := fun k ↦ by
-    simp only [W, CircleSobolev.weight_natCast, mul_pow]
+  have hW : ∀ k, W k = (1 + |(k : ℝ)|) ^ (2 * l) * ‖c k‖ ^ 2 := fun k ↦ by
+    simp only [W, CircleSobolev.weight_natCast, mul_pow, ← pow_mul, mul_comm l]
   have hwW : ∀ k, w k ≤ 2 * W k := fun k ↦ by
     rw [hW, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right (one_add_pow_le_two_mul (abs_nonneg _) l) (by positivity)
+    refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+    simpa only [one_pow] using pow_add_pow_le' (n := 2 * l) zero_le_one (abs_nonneg (k : ℝ))
   have hWw : ∀ k, W k ≤ 4 ^ l * w k := fun k ↦ by
     rw [hW, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right (one_add_pow_sq_le (abs_nonneg _) l) (by positivity)
+    refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+    refine (add_pow_le zero_le_one (abs_nonneg (k : ℝ)) (2 * l)).trans ?_
+    rw [one_pow, show (4 : ℝ) ^ l = 2 ^ (2 * l) by rw [pow_mul]; norm_num]
+    gcongr
+    · norm_num
+    · omega
   have hsum : Summable w ↔ Summable W :=
     ⟨fun h ↦ (h.mul_left (4 ^ l)).of_nonneg_of_le (fun k ↦ by positivity) hWw,
       fun h ↦ (h.mul_left 2).of_nonneg_of_le hw0 hwW⟩
