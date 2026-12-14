@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Velocity.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Calculus.FDeriv.Pi.LpProd
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
@@ -301,9 +301,8 @@ theorem exists_norm_iteratedFDeriv_uncurry_fderiv_normalizedVortex_le_mul_exp (h
   rw [Real.norm_of_nonneg (Real.exp_pos _).le] at h
   rw [hfun]
   -- The rate `κ ≤ max κ 0`.
-  exact h.trans (mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 (neg_le_neg
-    (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))) (Real.exp_pos _).le
-    (le_max_right _ _))
+  refine h.trans ?_
+  gcongr <;> exact le_max_left _ _
 
 /-- A coordinate of the normalized vortices has bounded joint derivatives. -/
 private theorem isBigO_iteratedFDeriv_normalizedVortex_coord (hm : 0 < m) (s : ℝ) (k : Fin 4)
@@ -564,8 +563,6 @@ theorem exists_norm_iteratedFDeriv_uncurry_gaugeVelocity_le_mul_exp (hm : 0 < m)
     ((contDiff_gaugeVelocityField hm).of_le (mod_cast le_top)) hκ'₀.le
     fun w hw₁ hw₂ ↦ hCR w hw₁ hw₂ n le_rfl
   refine ⟨max K 0, fun p hp z ↦ (hK (p, z) hp).trans ?_⟩
-  exact mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 (neg_le_neg
-    (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))) (Real.exp_pos _).le
-    (le_max_right _ _)
+  gcongr <;> exact le_max_left _ _
 
 end TauCeti.Vortex

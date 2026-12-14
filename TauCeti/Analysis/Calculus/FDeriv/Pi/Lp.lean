@@ -10,13 +10,16 @@ public import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # Derivatives of coordinates on finite `L^p` products
 
 The derivative of a coordinate of a function into a finite `L^p` product is the corresponding
 coordinate of its derivative (`DifferentiableAt.fderiv_piLp_apply`); likewise for curves
-(`HasDerivWithinAt.piLp_apply`).
+(`HasDerivWithinAt.piLp_apply`). For a function on a product `G × H`, the derivative in the second
+variable of a coordinate is that coordinate of the joint derivative in the directions `(0, v)`
+(`DifferentiableAt.fderiv_slice_snd_piLp_apply`).
 
 Freezing all but one coordinate of a scalar function on `PiLp 2 E` gives a function on
 that factor. At a differentiability point, its derivative norm equals the norm of the
@@ -56,6 +59,26 @@ theorem HasDerivWithinAt.piLp_apply {n : ℕ} {F : Fin n → Type*} [∀ i, Norm
   (PiLp.hasFDerivAt_apply (𝕜 := 𝕜) p (c t) i).comp_hasDerivWithinAt t hc
 
 end Coordinate
+
+section Slice
+
+variable {𝕜 G H : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  [NormedAddCommGroup H] [NormedSpace 𝕜 H] {p : ENNReal} [Fact (1 ≤ p)]
+
+/-- The partial derivatives in the second variable of a coordinate of a function on a product
+into a finite `L^p` product, at a point where the function is differentiable, are the coordinates
+of its joint derivative in the directions `(0, v)`. The factors are indexed by `Fin n`, as in
+`HasDerivWithinAt.piLp_apply`: the composition of derivatives needs `ContinuousAdd (PiLp p F)`,
+which Mathlib provides only for a `Fintype` index. -/
+theorem DifferentiableAt.fderiv_slice_snd_piLp_apply {n : ℕ} {F : Fin n → Type*}
+    [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace 𝕜 (F i)] {f : G × H → PiLp p F}
+    {q : G × H} (hf : DifferentiableAt 𝕜 f q) (i : Fin n) (v : H) :
+    fderiv 𝕜 (fun y ↦ f (q.1, y) i) q.2 v = fderiv 𝕜 f q (0, v) i := by
+  rw [hf.hasFDerivAt_slice_snd.differentiableAt.fderiv_piLp_apply,
+    hf.hasFDerivAt_slice_snd.fderiv]
+  rfl
+
+end Slice
 
 namespace PiLp
 

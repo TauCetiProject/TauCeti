@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.Vortex.Kernel.Coercivity
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
-import TauCeti.Analysis.Calculus.FDeriv.Pi.LpProd
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.PDE.Vortex.Gauge.ComplexStructure

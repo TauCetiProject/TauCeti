@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.ExponentialDecay
 import Mathlib.Analysis.Calculus.MeanValue
-import TauCeti.Algebra.Order.Field.Step
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.FDeriv.Basic
@@ -50,9 +50,10 @@ the scalar equation of the plane vortex: if `ℓ` is smooth near infinity and de
 involves only derivatives of order below `n`, so each step of the induction is an instance of the
 derivative estimate above. Since `D (exp ℓ) = exp ℓ • D ℓ`, this commutator is a case of the
 commutator `Dᵏ (V • g) - V • Dᵏ g` of a derivative with multiplication by a scalar function
-(`TauCeti.smulCommutator`), whose derivatives are `O(ρ)` along any filter once those of `g` are
-`O(ρ)` and those of `V` bounded (`TauCeti.isBigO_iteratedFDeriv_smulCommutator`). The rate is not
-lost along the induction.
+(`TauCeti.iteratedFDerivSmulCommutator`), whose derivatives are `O(ρ)` along any filter once those
+of `g` are `O(ρ)` and those of `V` bounded
+(`TauCeti.isBigO_iteratedFDeriv_iteratedFDerivSmulCommutator`). The rate is not lost along the
+induction.
 
 Two solutions `ℓ₁`, `ℓ₂` of `Δ ℓ = κ (exp ℓ - 1)` outside a ball, tending to `0` at infinity,
 approach each other at the rate `c` wherever `κ exp ℓᵢ ≥ c²`: their difference solves
@@ -391,58 +392,69 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
 /-- The commutator `Dᵏ (V • g) - V • Dᵏ g` of the derivative of order `k` with multiplication by
 a scalar function `V`. It involves only derivatives of `g` of order below `k`
-(`TauCeti.isBigO_iteratedFDeriv_smulCommutator`). -/
-@[expose] def smulCommutator (V : W → ℝ) (g : W → G) (k : ℕ) (x : W) : W [×k]→L[ℝ] G :=
+(`TauCeti.isBigO_iteratedFDeriv_iteratedFDerivSmulCommutator`). -/
+def iteratedFDerivSmulCommutator (V : W → ℝ) (g : W → G) (k : ℕ) (x : W) :
+    W [×k]→L[ℝ] G :=
   iteratedFDeriv ℝ k (fun y ↦ V y • g y) x - V x • iteratedFDeriv ℝ k g x
 
+/-- The value of the commutator `Dᵏ (V • g) - V • Dᵏ g` at a point. -/
+theorem iteratedFDerivSmulCommutator_apply (V : W → ℝ) (g : W → G) (k : ℕ) (x : W) :
+    iteratedFDerivSmulCommutator V g k x =
+      iteratedFDeriv ℝ k (fun y ↦ V y • g y) x - V x • iteratedFDeriv ℝ k g x :=
+  (rfl)
+
 /-- The commutators of smooth functions are smooth. -/
-theorem contDiff_smulCommutator {V : W → ℝ} {g : W → G} (hV : ContDiff ℝ ∞ V)
-    (hg : ContDiff ℝ ∞ g) (k : ℕ) : ContDiff ℝ ∞ (smulCommutator V g k) :=
+theorem contDiff_iteratedFDerivSmulCommutator {V : W → ℝ} {g : W → G} (hV : ContDiff ℝ ∞ V)
+    (hg : ContDiff ℝ ∞ g) (k : ℕ) : ContDiff ℝ ∞ (iteratedFDerivSmulCommutator V g k) :=
   ((hV.smul hg).iteratedFDeriv_right (by simp)).sub (hV.smul (hg.iteratedFDeriv_right (by simp)))
 
-private theorem smulCommutator_zero (V : W → ℝ) (g : W → G) : smulCommutator V g 0 = 0 := by
+/-- The commutator of order zero vanishes. -/
+@[simp] theorem iteratedFDerivSmulCommutator_zero (V : W → ℝ) (g : W → G) :
+    iteratedFDerivSmulCommutator V g 0 = 0 := by
   funext x
   ext m
-  simp [smulCommutator]
+  simp [iteratedFDerivSmulCommutator]
 
 /-- The recursion `Cₖ₊₁ = D Cₖ + D V ⊗ Dᵏ g`, up to the currying isometry. -/
-private theorem smulCommutator_succ {V : W → ℝ} {g : W → G} (hV : ContDiff ℝ ∞ V)
-    (hg : ContDiff ℝ ∞ g) (k : ℕ) :
-    smulCommutator V g (k + 1) = (continuousMultilinearCurryLeftEquiv ℝ
-      (fun _ : Fin (k + 1) ↦ W) G).symm ∘ fun y ↦ fderiv ℝ (smulCommutator V g k) y +
-        (fderiv ℝ V y).smulRight (iteratedFDeriv ℝ k g y) := by
+private theorem iteratedFDerivSmulCommutator_succ {V : W → ℝ} {g : W → G}
+    (hV : ContDiff ℝ ∞ V) (hg : ContDiff ℝ ∞ g) (k : ℕ) :
+    iteratedFDerivSmulCommutator V g (k + 1) = (continuousMultilinearCurryLeftEquiv ℝ
+      (fun _ : Fin (k + 1) ↦ W) G).symm ∘ fun y ↦
+        fderiv ℝ (iteratedFDerivSmulCommutator V g k) y +
+          (fderiv ℝ V y).smulRight (iteratedFDeriv ℝ k g y) := by
   funext y
-  have hdC : DifferentiableAt ℝ (smulCommutator V g k) y :=
-    (contDiff_smulCommutator hV hg k).differentiable (by simp) y
+  have hdC : DifferentiableAt ℝ (iteratedFDerivSmulCommutator V g k) y :=
+    (contDiff_iteratedFDerivSmulCommutator hV hg k).differentiable (by simp) y
   have hdg : DifferentiableAt ℝ (iteratedFDeriv ℝ k g) y :=
     (hg.iteratedFDeriv_right (m := 1) (by simp)).differentiable (by simp) y
   have hdV : DifferentiableAt ℝ V y := hV.differentiable (by simp) y
   -- Differentiate `Dᵏ (V • g) = Cₖ + V • Dᵏ g`.
   have hD : fderiv ℝ (iteratedFDeriv ℝ k fun y ↦ V y • g y) y =
-      fderiv ℝ (smulCommutator V g k) y + (V y • fderiv ℝ (iteratedFDeriv ℝ k g) y +
-        (fderiv ℝ V y).smulRight (iteratedFDeriv ℝ k g y)) := by
+      fderiv ℝ (iteratedFDerivSmulCommutator V g k) y +
+        (V y • fderiv ℝ (iteratedFDeriv ℝ k g) y +
+          (fderiv ℝ V y).smulRight (iteratedFDeriv ℝ k g y)) := by
     have hsplit : (iteratedFDeriv ℝ k fun y ↦ V y • g y) =
-        fun x ↦ smulCommutator V g k x + V x • iteratedFDeriv ℝ k g x := by
+        fun x ↦ iteratedFDerivSmulCommutator V g k x + V x • iteratedFDeriv ℝ k g x := by
       funext x
-      simp [smulCommutator]
+      simp [iteratedFDerivSmulCommutator]
     rw [hsplit]
     exact (hdC.hasFDerivAt.add (hdV.hasFDerivAt.smul hdg.hasFDerivAt)).fderiv
-  simp only [smulCommutator, iteratedFDeriv_succ_eq_comp_left, Function.comp_apply, hD, map_add,
-    map_smul]
+  simp only [iteratedFDerivSmulCommutator, iteratedFDeriv_succ_eq_comp_left, Function.comp_apply,
+    hD, map_add, map_smul]
   abel
 
 /-- Along any filter, the commutators `Cₖ` are `O(ρ)` with their derivatives, as long as the
 derivatives of `g` of order at most `n` are `O(ρ)` and those of `V` of order at most `n + 1` are
 bounded, where `j + k ≤ n + 1`. -/
-theorem isBigO_iteratedFDeriv_smulCommutator {V : W → ℝ} {g : W → G} {l : Filter W}
-    {ρ : W → ℝ} (hV : ContDiff ℝ ∞ V) (hg : ContDiff ℝ ∞ g) {n : ℕ}
+theorem isBigO_iteratedFDeriv_iteratedFDerivSmulCommutator {V : W → ℝ} {g : W → G}
+    {l : Filter W} {ρ : W → ℝ} (hV : ContDiff ℝ ∞ V) (hg : ContDiff ℝ ∞ g) {n : ℕ}
     (hgn : ∀ i ≤ n, iteratedFDeriv ℝ i g =O[l] ρ)
     (hVn : ∀ i ≤ n + 1, iteratedFDeriv ℝ i V =O[l] fun _ ↦ (1 : ℝ)) {k j : ℕ}
     (hjk : j + k ≤ n + 1) :
-    iteratedFDeriv ℝ j (smulCommutator V g k) =O[l] ρ := by
+    iteratedFDeriv ℝ j (iteratedFDerivSmulCommutator V g k) =O[l] ρ := by
   induction k generalizing j with
   | zero =>
-    rw [smulCommutator_zero, iteratedFDeriv_zero]
+    rw [iteratedFDerivSmulCommutator_zero, iteratedFDeriv_zero]
     exact isBigO_zero _ _
   | succ k ih =>
     -- The term `D V ⊗ Dᵏ g`.
@@ -453,11 +465,12 @@ theorem isBigO_iteratedFDeriv_smulCommutator {V : W → ℝ} {g : W → G} {l : 
       (fun i hi ↦ (isBigO_of_le _ fun y ↦ (norm_iteratedFDeriv_iteratedFDeriv g i k y).le).trans
         (hgn (i + k) (by omega)))
     simp only [one_mul] at hT
-    have hF : iteratedFDeriv ℝ j (fderiv ℝ (smulCommutator V g k)) =O[l] ρ :=
+    have hF : iteratedFDeriv ℝ j (fderiv ℝ (iteratedFDerivSmulCommutator V g k)) =O[l] ρ :=
       (isBigO_of_le _ fun y ↦ norm_iteratedFDeriv_fderiv.le).trans (ih (j := j + 1) (by omega))
-    have hsum : iteratedFDeriv ℝ j (fun y ↦ fderiv ℝ (smulCommutator V g k) y +
+    have hsum : iteratedFDeriv ℝ j (fun y ↦ fderiv ℝ (iteratedFDerivSmulCommutator V g k) y +
         (fderiv ℝ V y).smulRight (iteratedFDeriv ℝ k g y)) =O[l] ρ :=
-      ((contDiff_smulCommutator hV hg k).fderiv_right (m := ∞) le_rfl).isBigO_iteratedFDeriv_add
+      ((contDiff_iteratedFDerivSmulCommutator hV hg k).fderiv_right (m := ∞)
+        le_rfl).isBigO_iteratedFDeriv_add
         ((hV.fderiv_right (m := ∞) le_rfl).smulRight
           (hg.iteratedFDeriv_right (m := ∞) (i := k) le_rfl)) (mod_cast le_top) hF hT
     -- The spaces are given explicitly: unifying them against the instances carried by the
@@ -467,7 +480,7 @@ theorem isBigO_iteratedFDeriv_smulCommutator {V : W → ℝ} {g : W → G} {l : 
           G).symm ∘ f) y‖ = ‖iteratedFDeriv ℝ j f y‖ := fun f y ↦
       LinearIsometryEquiv.norm_iteratedFDeriv_comp_left (𝕜 := ℝ) (E := W)
         (F := W →L[ℝ] W [×k]→L[ℝ] G) (G := W [×k + 1]→L[ℝ] G) _ f y j
-    rw [smulCommutator_succ hV hg k]
+    rw [iteratedFDerivSmulCommutator_succ hV hg k]
     exact (isBigO_of_le _ fun y ↦ (hiso _ y).le).trans hsum
 
 /-- The commutator `Dᵏ (exp ℓ) - exp ℓ • Dᵏ ℓ`. It involves only derivatives of `ℓ` of order
@@ -484,11 +497,11 @@ private theorem contDiff_expCommutator {ℓ : W → ℝ} (hℓ : ContDiff ℝ �
 `exp ℓ` and `D ℓ`, up to the currying isometry. -/
 private theorem expCommutator_succ {ℓ : W → ℝ} (hℓ : ContDiff ℝ ∞ ℓ) (k : ℕ) :
     expCommutator ℓ (k + 1) = (continuousMultilinearCurryRightEquiv' ℝ k W ℝ).symm ∘
-      smulCommutator (fun y ↦ Real.exp (ℓ y)) (fderiv ℝ ℓ) k := by
+      iteratedFDerivSmulCommutator (fun y ↦ Real.exp (ℓ y)) (fderiv ℝ ℓ) k := by
   have hD : fderiv ℝ (fun y ↦ Real.exp (ℓ y)) = fun y ↦ Real.exp (ℓ y) • fderiv ℝ ℓ y :=
     funext fun y ↦ fderiv_exp (hℓ.differentiable (by simp) y)
   funext x
-  simp only [expCommutator, smulCommutator, iteratedFDeriv_succ_eq_comp_right,
+  simp only [expCommutator, iteratedFDerivSmulCommutator, iteratedFDeriv_succ_eq_comp_right,
     Function.comp_apply, hD]
   rw [LinearIsometryEquiv.map_sub, LinearIsometryEquiv.map_smul]
 
@@ -502,18 +515,20 @@ private theorem isBigO_iteratedFDeriv_expCommutator {ℓ : W → ℝ} {l : Filte
     {k : ℕ} (hk : 1 ≤ k) {j : ℕ} (hjk : j + k ≤ n + 1) :
     iteratedFDeriv ℝ j (expCommutator ℓ k) =O[l] ρ := by
   obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-  -- The spaces are given explicitly, as in `isBigO_iteratedFDeriv_smulCommutator`.
+  -- The spaces are given explicitly, as in
+  -- `isBigO_iteratedFDeriv_iteratedFDerivSmulCommutator`.
   have hiso (y : W) : ‖iteratedFDeriv ℝ j (expCommutator ℓ (k + 1)) y‖ =
-      ‖iteratedFDeriv ℝ j (smulCommutator (fun y ↦ Real.exp (ℓ y)) (fderiv ℝ ℓ) k) y‖ := by
+      ‖iteratedFDeriv ℝ j
+        (iteratedFDerivSmulCommutator (fun y ↦ Real.exp (ℓ y)) (fderiv ℝ ℓ) k) y‖ := by
     rw [expCommutator_succ hℓ k]
     exact LinearIsometryEquiv.norm_iteratedFDeriv_comp_left (𝕜 := ℝ) (E := W)
       (F := W [×k]→L[ℝ] W →L[ℝ] ℝ) (G := W [×k + 1]→L[ℝ] ℝ) _ _ y j
   refine (isBigO_of_le _ fun y ↦ (hiso y).le).trans ?_
   rcases k with _ | k
-  · rw [smulCommutator_zero, iteratedFDeriv_zero]
+  · rw [iteratedFDerivSmulCommutator_zero, iteratedFDeriv_zero]
     exact isBigO_zero _ _
   obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
-  exact isBigO_iteratedFDeriv_smulCommutator (Real.contDiff_exp.comp hℓ)
+  exact isBigO_iteratedFDeriv_iteratedFDerivSmulCommutator (Real.contDiff_exp.comp hℓ)
     (hℓ.fderiv_right (m := ∞) le_rfl)
     (fun i hi ↦ (isBigO_of_le _ fun y ↦ norm_iteratedFDeriv_fderiv.le).trans
       (hℓn (i + 1) (by omega))) hen (by omega)

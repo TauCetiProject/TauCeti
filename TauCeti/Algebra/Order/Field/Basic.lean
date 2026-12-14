@@ -61,6 +61,10 @@ multiplied by a constant `C₀` times a ratio `Lam / lam` of ellipticity bounds.
 It records that a quotient `p / q` with `0 < q` is bounded by `c` in absolute value once
 `|p| ≤ c q` (`TauCeti.abs_div_le_of_abs_le`).
 
+It also gives, for `s < r`, a step `0 < δ ≤ 1` with `s + δ < r`
+(`TauCeti.exists_pos_le_one_add_lt`): inductions that shrink a window by a step at each order, with
+constants that need the step to be at most one, take their steps this way.
+
 It further records the power inequality `L * r ^ (n - 1) ≤ 2 ^ (n + 1) * ((m + 1) * (r / 2) ^ n)`
 from `L / (2 r) < m + 1`, which bounds the volume of a convex set containing a ball and a point.
 
@@ -719,6 +723,12 @@ theorem abs_div_le_of_abs_le {α : Type*} [Field α] [LinearOrder α] [IsStrictO
     {p q c : α} (hq : 0 < q) (h : |p| ≤ c * q) : |p / q| ≤ c := by
   rw [abs_div, abs_of_pos hq, div_le_iff₀ hq]
   exact h
+
+/-- A step `0 < δ ≤ 1` with `s + δ < r`, for `s < r`. -/
+theorem exists_pos_le_one_add_lt {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {s r : α} (hs : s < r) : ∃ δ, 0 < δ ∧ δ ≤ 1 ∧ s + δ < r :=
+  ⟨min 1 ((r - s) / 2), lt_min one_pos (by linarith), min_le_left _ _,
+    by linarith [min_le_right 1 ((r - s) / 2)]⟩
 
 end TauCeti
 

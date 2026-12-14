@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.DerivativeDecay
-import TauCeti.Algebra.Order.Field.Step
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
@@ -78,15 +78,17 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 /-- The forcing `Cₙ + Dⁿ Φ` of the equation for `Dⁿ g` has a derivative that is `O(ρ)`, as long
 as the derivatives of `g` of order at most `n` and that of `Φ` of order `n + 1` are `O(ρ)` and
 those of `V` of order at most `n + 1` are bounded. -/
-private theorem isBigO_iteratedFDeriv_one_smulCommutator_add {V : W → ℝ} {g Φ : W → G}
-    {l : Filter W} {ρ : W → ℝ} (hV : ContDiff ℝ ∞ V) (hg : ContDiff ℝ ∞ g)
+private theorem isBigO_iteratedFDeriv_one_iteratedFDerivSmulCommutator_add {V : W → ℝ}
+    {g Φ : W → G} {l : Filter W} {ρ : W → ℝ} (hV : ContDiff ℝ ∞ V) (hg : ContDiff ℝ ∞ g)
     (hΦ : ContDiff ℝ ∞ Φ) {n : ℕ} (hgn : ∀ i ≤ n, iteratedFDeriv ℝ i g =O[l] ρ)
     (hVn : ∀ i ≤ n + 1, iteratedFDeriv ℝ i V =O[l] fun _ ↦ (1 : ℝ))
     (hΦn : iteratedFDeriv ℝ (n + 1) Φ =O[l] ρ) :
-    iteratedFDeriv ℝ 1 (fun w ↦ smulCommutator V g n w + iteratedFDeriv ℝ n Φ w) =O[l] ρ :=
-  (contDiff_smulCommutator hV hg n).isBigO_iteratedFDeriv_add
+    iteratedFDeriv ℝ 1
+      (fun w ↦ iteratedFDerivSmulCommutator V g n w + iteratedFDeriv ℝ n Φ w) =O[l] ρ :=
+  (contDiff_iteratedFDerivSmulCommutator hV hg n).isBigO_iteratedFDeriv_add
     (hΦ.iteratedFDeriv_right (m := ∞) (i := n) le_rfl) (mod_cast le_top)
-    (isBigO_iteratedFDeriv_smulCommutator hV hg hgn hVn (j := 1) (k := n) (by omega))
+    (isBigO_iteratedFDeriv_iteratedFDerivSmulCommutator hV hg hgn hVn (j := 1) (k := n)
+      (by omega))
     ((isBigO_of_le _ fun y ↦ (norm_iteratedFDeriv_iteratedFDeriv Φ 1 n y).le).trans
       (by rwa [Nat.add_comm 1 n]))
 
@@ -107,7 +109,8 @@ private theorem laplacian_iteratedFDeriv_eq_of_laplacian_eq_smul_add_prod {g Φ 
       Δ (fun y ↦ g (w.1, y)) w.2 = V w • g w + Φ w)
     (n : ℕ) {w : P × E} (hw₁ : ‖w.1‖ < r₂) (hw₂ : R₁ < ‖w.2‖) :
     Δ (fun y ↦ iteratedFDeriv ℝ n g (w.1, y)) w.2 =
-      V w • iteratedFDeriv ℝ n g w + (smulCommutator V g n w + iteratedFDeriv ℝ n Φ w) := by
+      V w • iteratedFDeriv ℝ n g w +
+        (iteratedFDerivSmulCommutator V g n w + iteratedFDeriv ℝ n Φ w) := by
   have hloc : (fun w : P × E ↦ Δ (fun y ↦ g (w.1, y)) w.2) =ᶠ[𝓝 w]
       fun w ↦ V w • g w + Φ w := by
     filter_upwards [(isOpen_setOf_norm_fst_lt_and_lt_norm_snd r₂ R₁).mem_nhds ⟨hw₁, hw₂⟩]
@@ -117,7 +120,7 @@ private theorem laplacian_iteratedFDeriv_eq_of_laplacian_eq_smul_add_prod {g Φ 
     (hloc.iteratedFDeriv ℝ n).eq_of_nhds,
     fun_iteratedFDeriv_add_apply (f := fun w ↦ V w • g w) (g := Φ)
       ((hV.smul hg).contDiffAt.of_le (by simp)) (hΦ.contDiffAt.of_le (by simp))]
-  simp only [smulCommutator]
+  simp only [iteratedFDerivSmulCommutator_apply]
   abel
 
 /-- **The inductive step.** For a smooth family solving `Δ_z g = V • g + Φ` on the region
@@ -141,12 +144,13 @@ private theorem isBigO_iteratedFDeriv_succ_of_laplacian_eq_smul_add_prod {g Φ :
     iteratedFDeriv ℝ (n + 1) g =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E]
       fun w ↦ Real.exp (-(c * ‖w.2‖)) := by
   -- The forcing `Cₙ + Dⁿ Φ` of the equation for `Dⁿ g` has a decaying derivative.
-  set F : P × E → P × E [×n]→L[ℝ] G := fun w ↦ smulCommutator V g n w + iteratedFDeriv ℝ n Φ w
+  set F : P × E → P × E [×n]→L[ℝ] G :=
+    fun w ↦ iteratedFDerivSmulCommutator V g n w + iteratedFDeriv ℝ n Φ w
   have hFc : ContDiff ℝ ∞ F :=
-    (contDiff_smulCommutator hV hg n).add (hΦ.iteratedFDeriv_right (by simp))
+    (contDiff_iteratedFDerivSmulCommutator hV hg n).add (hΦ.iteratedFDeriv_right (by simp))
   have hF1 : iteratedFDeriv ℝ 1 F =O[𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E]
       fun w ↦ Real.exp (-(c * ‖w.2‖)) :=
-    isBigO_iteratedFDeriv_one_smulCommutator_add hV hg hΦ hgn hVn hΦn
+    isBigO_iteratedFDeriv_one_iteratedFDerivSmulCommutator_add hV hg hΦ hgn hVn hΦn
   -- Explicit bounds on the region `‖p‖ ≤ s + δ`, `‖z‖ ≥ R`.
   obtain ⟨Kg, hKg⟩ := (hgn n le_rfl).bound
   obtain ⟨L, hL⟩ := (hVn 1 (by omega)).bound
