@@ -45,7 +45,7 @@ open scoped Pointwise RealInnerProductSpace
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The linear span of the ridge functions `x ↦ h ⟪a, x⟫` with direction `a ∈ Ω` and continuous
 profile `h : ℝ → ℝ`. -/
