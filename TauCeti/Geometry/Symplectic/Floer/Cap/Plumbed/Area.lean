@@ -279,66 +279,6 @@ private theorem eqOn_plumbedInsertedMap (hq : q ≠ inf) (hL : 4 < L) :
 
 end Away
 
-
-
-/-! ### Convergence of the ends of the two halves -/
-
-section Convergence
-
-variable {E H M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] {n : WithTop ℕ∞}
-  {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V n} {ξ : ℝ → V} {v w : ℝ × ℝ → M}
-
-/-- The convergence of the loops of an end in `C¹` through a chart only depends on the end at
-positive heights. -/
-private theorem source_and_conv_of_eqOn (h : EqOn v w {z | 0 < z.1})
-    (hsrc : ∀ᶠ s in atTop, ∀ t, w (s, t) ∈ Φ.source)
-    (hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (w (s, t)) - ξ t‖ +
-      ‖fderiv ℝ (Φ ∘ w) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε) :
-    (∀ᶠ s in atTop, ∀ t, v (s, t) ∈ Φ.source) ∧
-      ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (v (s, t)) - ξ t‖ +
-        ‖fderiv ℝ (Φ ∘ v) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε := by
-  have hO : IsOpen {z : ℝ × ℝ | 0 < z.1} := isOpen_lt continuous_const continuous_fst
-  refine ⟨(hsrc.and (eventually_gt_atTop 0)).mono fun s hs t ↦ ?_, fun ε hε ↦
-    ((hconv ε hε).and (eventually_gt_atTop 0)).mono fun s hs t ↦ ?_⟩
-  · rw [h (show 0 < (s, t).1 from hs.2)]
-    exact hs.1 t
-  · have he : Φ ∘ v =ᶠ[𝓝 (s, t)] Φ ∘ w :=
-      Filter.eventuallyEq_of_mem (hO.mem_nhds (show 0 < (s, t).1 from hs.2))
-        fun z hz ↦ congrArg Φ (h hz)
-    rw [h (show 0 < (s, t).1 from hs.2), he.fderiv_eq]
-    exact hs.1 t
-
-/-- **An end which is eventually constant in the height converges in `C¹`**: if beyond the height
-`L/2` the end is the loop `ℓ`, which lies in the source of the chart `Φ` and is differentiable read
-through it, then its loops converge to `ℓ` in `C¹` through `Φ`. -/
-private theorem source_and_conv_of_eq {L : ℝ} {ℓ : ℝ → M} (hℓ : ∀ t, ℓ t ∈ Φ.source)
-    (hv : ∀ s t, L / 2 ≤ s → v (s, t) = ℓ t) (hd : Differentiable ℝ fun t ↦ Φ (ℓ t)) :
-    (∀ᶠ s in atTop, ∀ t, v (s, t) ∈ Φ.source) ∧
-      ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (v (s, t)) - Φ (ℓ t)‖ +
-        ‖fderiv ℝ (Φ ∘ v) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-          (deriv (fun t ↦ Φ (ℓ t)) t)‖ ≤ ε := by
-  refine ⟨(eventually_ge_atTop (L / 2)).mono fun s hs t ↦ by rw [hv s t hs]; exact hℓ t,
-    fun ε hε ↦ (eventually_gt_atTop (L / 2)).mono fun s hs t ↦ ?_⟩
-  -- Beyond `L/2` the end read through `Φ` is the loop read through `Φ`, constant in the height.
-  have he : Φ ∘ v =ᶠ[𝓝 (s, t)] fun z ↦ Φ (ℓ z.2) :=
-    Filter.eventuallyEq_of_mem ((continuous_fst.isOpen_preimage _ isOpen_Ioi).mem_nhds
-      (show (s, t).1 ∈ Ioi (L / 2) from hs)) fun z hz ↦ by simp [hv z.1 z.2 (le_of_lt hz)]
-  have hD : HasFDerivAt (fun z : ℝ × ℝ ↦ Φ (ℓ z.2))
-      ((ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (fun t ↦ Φ (ℓ t)) t)) (s, t) := by
-    have h₁ : HasFDerivAt (fun t ↦ Φ (ℓ t))
-        ((1 : ℝ →L[ℝ] ℝ).smulRight (deriv (fun t ↦ Φ (ℓ t)) t)) t := (hd t).hasDerivAt.hasFDerivAt
-    have h₂ : HasFDerivAt (Prod.snd : ℝ × ℝ → ℝ) (ContinuousLinearMap.snd ℝ ℝ ℝ) (s, t) :=
-      hasFDerivAt_snd
-    refine (h₁.comp (s, t) h₂).congr_fderiv ?_
-    ext <;> simp
-  rw [hv s t hs.le, sub_self, norm_zero, he.fderiv_eq, hD.fderiv, sub_self, norm_zero, add_zero]
-  exact hε.le
-
-end Convergence
-
-
 /-! ### The area of the glued cap classes -/
 
 section Neck
@@ -433,7 +373,7 @@ private theorem plumbedReceivingMap_neck_output_core (hσ : IsSmoothForm I 0 σ)
       ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0,
         σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
   have hξn := contDiff_neckLoop hq (by linarith) hu hneck
-  obtain ⟨hsrcn, hconvn⟩ := source_and_conv_of_eq (L := L)
+  obtain ⟨hsrcn, hconvn⟩ := ConvergentEnd.source_and_conv_of_forall_ge_eq (a := L / 2)
     (v := plumbedReceivingMap q L u ∘ endChart q) hneck
     (fun s t hs ↦ plumbedReceivingMap_endChart_of_le hs t) (hξn.differentiable (by simp))
   -- On the output end, at positive heights, the receiving half is `u`.
@@ -441,7 +381,7 @@ private theorem plumbedReceivingMap_neck_output_core (hσ : IsSmoothForm I 0 σ)
       (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) {z | 0 < z.1} := fun z (hz : 0 < z.1) ↦
     plumbedReceivingMap_endChart_inf
       (le_min (by linarith) (by linarith) : -z.1 ≤ min 0 (L / 2 - 1))
-  obtain ⟨hsrc', hconv'⟩ := source_and_conv_of_eqOn hEq hsrc hconv
+  obtain ⟨hsrc', hconv'⟩ := ConvergentEnd.source_and_conv_of_eqOn hEq hsrc hconv
   have hE := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
     hEq.eventuallyEq_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz.1)
   obtain ⟨O, hO, hSO, hEO⟩ := eqOn_plumbedReceivingMap (u := u) hq hL
@@ -556,9 +496,9 @@ private theorem area_pantsGlue_plumbedInsertedHom {q : Puncture} (hq : q ≠ inf
   have hEq₁ : EqOn (plumbedInsertedMap q L u ∘ endChart one)
       ((u ∘ realChart (q.plumbingMap L)) ∘ endChart one) {z | 0 < z.1} := fun z hz ↦
     plumbedInsertedMap_endChart hq (by linarith) (by decide) (le_of_lt hz)
-  obtain ⟨hsrc₁', hconv₁'⟩ := source_and_conv_of_eqOn hEq₀ hsrc₁ hconv₁
-  obtain ⟨hsrc₂', hconv₂'⟩ := source_and_conv_of_eqOn hEq₁ hsrc₂ hconv₂
-  obtain ⟨hsrcn, hconvn⟩ := source_and_conv_of_eq (L := L)
+  obtain ⟨hsrc₁', hconv₁'⟩ := ConvergentEnd.source_and_conv_of_eqOn hEq₀ hsrc₁ hconv₁
+  obtain ⟨hsrc₂', hconv₂'⟩ := ConvergentEnd.source_and_conv_of_eqOn hEq₁ hsrc₂ hconv₂
+  obtain ⟨hsrcn, hconvn⟩ := ConvergentEnd.source_and_conv_of_forall_ge_eq (a := L / 2)
     (v := fun z : ℝ × ℝ ↦ plumbedInsertedMap q L u (endChart inf (-z.1, z.2))) hneck
     (fun s t _ ↦ plumbedInsertedMap_endChart_of_le (s := -s) (by linarith) t)
     (hξn.differentiable (by simp))
@@ -731,7 +671,7 @@ theorem area_glue₃_plumbedSphereHomLeft (hL : 4 < L)
   have hEq₁ : EqOn (plumbedReceivingMap zero L u ∘ endChart one) (u ∘ endChart one)
       {z | 0 < z.1} := fun z hz ↦ plumbedReceivingMap_endChart_of_ne (by decide) (by linarith)
     (by decide) (by decide) (le_of_lt hz)
-  obtain ⟨hsrc₃', hconv₃'⟩ := source_and_conv_of_eqOn hEq₁ hsrc₃ hconv₃
+  obtain ⟨hsrc₃', hconv₃'⟩ := ConvergentEnd.source_and_conv_of_eqOn hEq₁ hsrc₃ hconv₃
   have hE₁ := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
     hEq₁.eventuallyEq_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz.1)
   have hA := area_pantsGlue_pairOfPantsHom
@@ -893,7 +833,7 @@ theorem area_glue₃_plumbedSphereHomRight (hL : 4 < L)
   have hEq₀ : EqOn (plumbedReceivingMap one L u ∘ endChart zero) (u ∘ endChart zero)
       {z | 0 < z.1} := fun z hz ↦ plumbedReceivingMap_endChart_of_ne (by decide) (by linarith)
     (by decide) (by decide) (le_of_lt hz)
-  obtain ⟨hsrc₁', hconv₁'⟩ := source_and_conv_of_eqOn hEq₀ hsrc₁ hconv₁
+  obtain ⟨hsrc₁', hconv₁'⟩ := ConvergentEnd.source_and_conv_of_eqOn hEq₀ hsrc₁ hconv₁
   have hE₀ := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
     hEq₀.eventuallyEq_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz.1)
   have hA := area_pantsGlue_pairOfPantsHom

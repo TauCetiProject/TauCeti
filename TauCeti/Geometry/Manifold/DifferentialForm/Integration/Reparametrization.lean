@@ -119,7 +119,7 @@ theorem integrableOn_Ici_prod_Icc_and_setIntegral_comp_prodMap {φ : RoughForm I
   exact rectangleIntegral_comp_prodMap_of_contMDiffOn (u := w) (a := (0, 0)) (b := (S, 1)) hφ hU hw
     (fun s _ ↦ (hg.differentiable one_ne_zero s).hasDerivAt)
     (hg.continuous_deriv le_rfl).continuousOn
-    (fun s hs ↦ hgI s (show s ∈ Icc 0 S by simpa [uIcc_of_le hS] using hs).1)
+    (fun s hs ↦ hgI s ((uIcc_of_le hS).subset hs).1)
     fun z hz ↦ hcd ⟨hz.1, mem_univ _⟩
 
 omit [IsManifold I 1 M] in
