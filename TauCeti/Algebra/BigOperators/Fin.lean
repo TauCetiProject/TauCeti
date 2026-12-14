@@ -106,9 +106,8 @@ For a multi-index `α : Fin n → ℕ`, the blocks of lengths `αᵢ` give the w
 `∏ᵢ gᵢ ^ αᵢ` (`TauCeti.prod_multiIndexWord`), and a sum over its letters is `∑ᵢ αᵢ • gᵢ`
 (`TauCeti.sum_multiIndexWord`).
 
-A filtered count over `S : Finset (Fin (n + 1))` splits at the index `0`
-(`Fin.card_filter_eq_ite_add_card_filter_succ`), and the tuples `ω : Fin (n + 1) → α` with `P ω`
-are counted by their first entry (`Fin.card_filter_eq_sum_card_filter_cons`).
+The tuples `ω : ∀ i : Fin (n + 1), α i` with `P ω` are counted by their first entry
+(`Fin.card_filter_eq_sum_card_filter_cons`).
 -/
 
 public section
@@ -395,15 +394,6 @@ theorem card_filter_append {α : Type*} {m n : ℕ} (x : Fin m → α) (y : Fin 
         (Finset.univ.filter fun i : Fin n ↦ p (y i)).card := by
   simp only [Finset.card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
 
-open Finset in
-/-- Split a filtered count over `S : Finset (Fin (n + 1))` at the index `0`. -/
-theorem card_filter_eq_ite_add_card_filter_succ {n : ℕ} (S : Finset (Fin (n + 1)))
-    (P : Fin (n + 1) → Prop) [DecidablePred P] :
-    #{t ∈ S | P t} =
-      (if 0 ∈ S ∧ P 0 then 1 else 0) + #{t ∈ ({t | t.succ ∈ S} : Finset (Fin n)) | P t.succ} := by
-  conv_lhs => rw [← filter_univ_mem S]
-  rw [filter_filter, card_filter_univ_succ', filter_filter]
-
 /-- Appending `k` zero columns to the rows `v p` of a nonempty family leaves the sum of the
 products of the columns unchanged: each new column contributes the product `0`. -/
 theorem sum_prod_append_zero {ι R : Type*} [Fintype ι] [Nonempty ι] [CommSemiring R] {r k : ℕ}
@@ -559,10 +549,10 @@ theorem prod_piFinSucc {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, Fintype (�
   simp [Fin.consEquiv_apply]
 
 open Finset in
-/-- Count the tuples `ω : Fin (n + 1) → α` with `P ω` by their first entry. -/
-theorem _root_.Fin.card_filter_eq_sum_card_filter_cons {n : ℕ} {α : Type*} [Fintype α]
-    (P : (Fin (n + 1) → α) → Prop) [DecidablePred P] :
-    #{ω | P ω} = ∑ a, #{ω' : Fin n → α | P (Fin.cons a ω')} := by
+/-- Count the tuples `ω : ∀ i : Fin (n + 1), α i` with `P ω` by their first entry. -/
+theorem _root_.Fin.card_filter_eq_sum_card_filter_cons {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, Fintype (α i)] (P : (∀ i, α i) → Prop) [DecidablePred P] :
+    #{ω | P ω} = ∑ a, #{ω' : ∀ i : Fin n, α i.succ | P (Fin.cons a ω')} := by
   simp only [card_filter]
   exact sum_piFinSucc _
 

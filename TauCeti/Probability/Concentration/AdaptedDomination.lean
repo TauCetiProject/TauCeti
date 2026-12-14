@@ -9,6 +9,7 @@ public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.Probability.Distributions.Binomial
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.Sum.Filter
+import TauCeti.Data.Fintype.Fin
 import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.Distributions.Binomial.Complement
 
@@ -32,8 +33,8 @@ nonempty and all outcomes are equally likely, they give `P(C ≥ k) ≤ P(B ≥ 
 
 ## Main statements
 
-* `TauCeti.Probability.card_card_filter_ge_le_binomial_of_adapted`: the upper tails.
-* `TauCeti.Probability.card_card_filter_le_le_binomial_of_adapted`: the lower tails.
+* `Finset.card_card_filter_ge_le_binomial_of_adapted`: the upper tails.
+* `Finset.card_card_filter_le_le_binomial_of_adapted`: the lower tails.
 
 ## Implementation notes
 
@@ -77,7 +78,7 @@ private lemma card_filter_le_add_eq_sum {N : ℕ} {S : Finset (Fin (N + 1))}
       (0 ∈ S ∧ Y 0 (Fin.cons a ω')) ↔ (0 ∈ S ∧ Y 0 fun _ => a) :=
     and_congr_right fun h => by rw [h0 h (Fin.cons a ω'), Fin.cons_zero]
   rw [Fin.card_filter_eq_sum_card_filter_cons]
-  simp_rw [Fin.card_filter_eq_ite_add_card_filter_succ S, hZ, ← add_assoc]
+  simp_rw [Finset.card_filter_eq_ite_add_card_filter_succ S, hZ, ← add_assoc]
 
 /-- At most a proportion `p` of the first draws make an event `Q` occur on the constant outcome,
 if `Q` depends only on the first draw. -/
@@ -124,7 +125,7 @@ private theorem card_le_add_card_filter_le_binomial (p : unitInterval) : ∀ {N 
         Fintype.card α * Fintype.card (Fin N → α) := by
       simp only [Fintype.card_pi_const, pow_succ', Nat.cast_mul]
     have hS : #S = (if 0 ∈ S then 1 else 0) + #({t | t.succ ∈ S} : Finset (Fin N)) := by
-      simpa using Fin.card_filter_eq_ite_add_card_filter_succ S fun _ => True
+      simpa using Finset.card_filter_eq_ite_add_card_filter_succ S fun _ => True
     rw [← sum_mul, hcard, ← mul_assoc]
     refine mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _)
     by_cases h0S : 0 ∈ S
@@ -151,7 +152,7 @@ on the draws up to time `t`, for each `t ∈ S`. If, for each `t ∈ S` and each
 most a proportion `p` of the values `a` of the draw `t` make `Y t (Function.update ω t a)` hold,
 then the number of outcomes with at least `k` times `t ∈ S` where `Y t` holds is at most
 `P(B ≥ k)` times the number of outcomes, for `B ~ Bin(#S, p)`. -/
-theorem card_card_filter_ge_le_binomial_of_adapted {N : ℕ} (S : Finset (Fin N))
+theorem _root_.Finset.card_card_filter_ge_le_binomial_of_adapted {N : ℕ} (S : Finset (Fin N))
     (Y : Fin N → (Fin N → α) → Prop) [∀ t, DecidablePred (Y t)]
     (hY : ∀ t ∈ S, DependsOn (Y t) (Set.Iic t)) (p : unitInterval)
     (hp : ∀ t ∈ S, ∀ ω, (#{a | Y t (Function.update ω t a)} : ℝ) ≤ p * Fintype.card α)
@@ -165,7 +166,7 @@ on the draws up to time `t`, for each `t ∈ S`. If, for each `t ∈ S` and each
 least a proportion `p` of the values `a` of the draw `t` make `Y t (Function.update ω t a)` hold,
 then the number of outcomes with at most `k` times `t ∈ S` where `Y t` holds is at most
 `P(B ≤ k)` times the number of outcomes, for `B ~ Bin(#S, p)`. -/
-theorem card_card_filter_le_le_binomial_of_adapted {N : ℕ} (S : Finset (Fin N))
+theorem _root_.Finset.card_card_filter_le_le_binomial_of_adapted {N : ℕ} (S : Finset (Fin N))
     (Y : Fin N → (Fin N → α) → Prop) [∀ t, DecidablePred (Y t)]
     (hY : ∀ t ∈ S, DependsOn (Y t) (Set.Iic t)) (p : unitInterval)
     (hp : ∀ t ∈ S, ∀ ω, (p : ℝ) * Fintype.card α ≤ #{a | Y t (Function.update ω t a)})
@@ -178,7 +179,7 @@ theorem card_card_filter_le_le_binomial_of_adapted {N : ℕ} (S : Finset (Fin N)
     have := card_filter_add_card_filter_not (s := S) fun t => Y t ω
     omega
   rw [hset, Set.Iic_def, binomial_real_Iic_eq_binomial_symm_real_Ici]
-  refine card_card_filter_ge_le_binomial_of_adapted S (fun t ω => ¬Y t ω)
+  refine S.card_card_filter_ge_le_binomial_of_adapted (fun t ω => ¬Y t ω)
     (fun t ht _ _ h => congrArg Not (hY t ht h)) (σ p) (fun t ht ω => ?_) _
   have hc : (#{a | Y t (Function.update ω t a)} : ℝ) + #{a | ¬Y t (Function.update ω t a)} =
       Fintype.card α := by
