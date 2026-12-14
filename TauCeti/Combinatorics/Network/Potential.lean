@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Defs
 public import Mathlib.Algebra.Order.Group.Defs
 public import TauCeti.Combinatorics.Network.WeightedDistance.Basic
 
 import Mathlib.Algebra.Order.Group.Unbundled.Basic
+import Mathlib.Algebra.Order.Monoid.Submonoid
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Order.Bounds.Basic
 import Mathlib.Tactic.Abel
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Potentials of arrow weights
@@ -48,6 +51,8 @@ shortest walks with nonnegative weights.
   walk `p` from `s` to `t`.
 * `TauCeti.exists_isPotential_iff`: on finitely many arrows, a potential exists if and only if
   the weight is conservative.
+* `TauCeti.IsConservative.exists_isPotential_mem`: a conservative weight with values in an
+  additive submonoid has a potential with values in that submonoid.
 * `TauCeti.isGreatest_isPotential_sub`: for a conservative weight in a linearly ordered
   commutative group on finitely many arrows, the weight of a shortest walk from `s` to `t` is the
   greatest rise `y t - y s` of a potential.
@@ -145,6 +150,29 @@ theorem exists_isPotential_iff [Finite (Σ x y, Q x y)] [LinearOrder R] [AddLeft
     hw.exists_isPotential⟩
 
 end Potential
+
+section AddCommMonoid
+
+variable [AddCommMonoid R] {w : Assignment Q R}
+
+/-- On finitely many arrows, a conservative weight in a linearly ordered commutative monoid whose
+values lie in an additive submonoid `H` (for instance an additive subgroup) has a potential with
+values in `H`. -/
+theorem IsConservative.exists_isPotential_mem {S : Type*} [SetLike S R] [AddSubmonoidClass S R]
+    [Finite (Σ x y, Q x y)] [LinearOrder R] [IsOrderedAddMonoid R] (H : S)
+    (hw : IsConservative w) (hH : ∀ ⦃u v : V⦄ (e : Q u v), w e ∈ H) :
+    ∃ y : V → R, IsPotential w y ∧ ∀ v, y v ∈ H := by
+  -- Apply the existence of potentials to the weight with values in the ordered monoid `H`.
+  let wH : Assignment Q H := fun _ _ e ↦ ⟨w e, hH e⟩
+  have hwH : IsConservative wH := isConservative_def.2 fun v c ↦ by
+    rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero, ← AddSubmonoidClass.coe_subtype,
+      @Quiver.Path.map_addWeight V ⟨Q⟩]
+    exact isConservative_def.1 hw c
+  obtain ⟨y, hy⟩ := hwH.exists_isPotential
+  exact ⟨fun v ↦ y v, fun u v e ↦ Subtype.coe_le_coe.2 (isPotential_def.1 hy e),
+    fun v ↦ (y v).property⟩
+
+end AddCommMonoid
 
 section AddCommGroup
 

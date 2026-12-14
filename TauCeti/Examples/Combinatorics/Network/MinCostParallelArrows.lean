@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Network.MinCost.ReducedCost
 
 import Mathlib.Algebra.Order.Ring.Int
+import TauCeti.Combinatorics.Network.MinCost.Duality
 
 /-!
 # Minimum-cost flows on two parallel arrows
@@ -29,6 +30,11 @@ unit is sent from `false` to `true`, so the prescribed excess is `-1` at `false`
 * By reduced-cost optimality, `potential` is a potential for the residual costs on the residual
   network of `cheap`: the forward copy of the expensive arrow gives `1 ≤ 0 + 3` and the reverse
   copy of the cheap arrow gives `0 ≤ 1 - 1`. The residual network of `expensive` has no potential.
+* With `t = p true - p false`, the dual value of `p` is `t + min 0 (1 - t) + min 0 (3 - t)`. It
+  equals `1`, the least cost, exactly when `1 ≤ t ≤ 3`, as strong duality predicts, and is smaller
+  otherwise.
+* Feasibility is needed for strong duality: with excess `0` at `false` and `1` at `true` there is
+  no feasible assignment, and the dual values are unbounded above.
 -/
 
 public section
@@ -164,5 +170,41 @@ theorem not_exists_isPotential_expensive :
     ¬∃ p, IsPotential (Q := PositiveHom (residualCapacity lower upper expensive.val))
       (fun _ _ a ↦ residualCost cost a.val) p :=
   fun h ↦ not_isMinCost_expensive ((isMinCost_iff_exists_isPotential cost expensive).2 h)
+
+/-! ## Duality -/
+
+/-- With `t = p true - p false`, the dual value of `p` is `t + min 0 (1 - t) + min 0 (3 - t)`. -/
+theorem dualValue_eq (p : Bool → ℤ) : dualValue lower upper cost demand p =
+    (p true - p false) + min 0 (1 - (p true - p false)) + min 0 (3 - (p true - p false)) := by
+  simp only [dualValue_def, Fintype.sum_bool, demand, reweight_apply, mk_false, mk_true, mul_zero,
+    mul_one, Fintype.sum_empty, add_zero, zero_add]
+  rw [show (1 : ℤ) + p false - p true = 1 - (p true - p false) by omega,
+    show (3 : ℤ) + p false - p true = 3 - (p true - p false) by omega]
+  omega
+
+/-- The dual value of `p` is the least cost `1` exactly when `1 ≤ p true - p false ≤ 3`. -/
+theorem dualValue_eq_one_iff (p : Bool → ℤ) :
+    dualValue lower upper cost demand p = 1 ↔ 1 ≤ p true - p false ∧ p true - p false ≤ 3 := by
+  rw [dualValue_eq, min_def, min_def]
+  split_ifs <;> omega
+
+/-- The excess `0` at `false` and `1` at `true`: one unit arrives at `true` but none leaves
+`false`. -/
+def unbalanced : Bool → ℤ
+  | false => 0
+  | true => 1
+
+/-- No assignment has excess `unbalanced`, since the excesses of every assignment sum to zero. -/
+theorem isEmpty_excessFlow_unbalanced : IsEmpty (ExcessFlow lower upper unbalanced) :=
+  ⟨fun f ↦ by simpa [f.property.2, unbalanced] using sum_excessAt f.val⟩
+
+/-- Without a feasible assignment strong duality fails: the dual values for the excess
+`unbalanced` are unbounded above, the constant function `t` having dual value `t`. -/
+theorem not_bddAbove_dualValue_unbalanced :
+    ¬BddAbove (Set.range (dualValue lower upper cost unbalanced)) := by
+  rintro ⟨M, hM⟩
+  have h := hM ⟨fun _ ↦ M + 1, rfl⟩
+  simp only [dualValue_def, Fintype.sum_bool] at h
+  simp [unbalanced] at h
 
 end TauCeti.Examples.MinCostParallelArrows
