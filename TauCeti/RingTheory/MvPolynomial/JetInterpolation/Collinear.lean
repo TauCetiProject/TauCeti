@@ -64,10 +64,10 @@ private noncomputable def axisRestrict : MvPolynomial (Fin 2) k →ₐ[k] MvPoly
 
 private theorem eval_axisRestrict (f : MvPolynomial (Fin 2) k) (t : k) :
     eval (fun _ ↦ t) (axisRestrict f) = eval ![t, 0] f := by
-  induction f using MvPolynomial.induction_on with
-  | C c => simp [axisRestrict]
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | mul_X p j hp => fin_cases j <;> simp [axisRestrict, ← hp]
+  have h : eval (fun _ ↦ t) ∘ ![X (), 0] = ![t, 0] := by
+    funext j
+    fin_cases j <;> simp
+  rw [axisRestrict, aeval_def, algebraMap_eq, ← eval_assoc, h]
 
 private theorem eval_uniqueAlgEquiv_axisRestrict (f : MvPolynomial (Fin 2) k) (t : k) :
     (uniqueAlgEquiv k Unit (axisRestrict f)).eval t = eval ![t, 0] f := by
@@ -86,26 +86,19 @@ private theorem totalDegree_axisRestrict_le (f : MvPolynomial (Fin 2) k) :
 
 /-- The first-jet rows of a univariate jet, placed in the value and `x`-derivative rows of a point
 of the plane, with zero `y`-derivative rows. -/
-private noncomputable def axisRows : (ι → Option Unit → k) →ₗ[k] ι → Option (Fin 2) → k where
-  toFun v i z := z.elim (v i none) fun j ↦ if j = 0 then v i (some ()) else 0
-  map_add' v w := by
-    funext i z
-    cases z with
-    | none => simp
-    | some j => by_cases hj : j = 0 <;> simp [hj]
-  map_smul' c v := by
-    funext i z
-    cases z with
-    | none => simp
-    | some j => by_cases hj : j = 0 <;> simp [hj]
+private noncomputable def axisRows : (ι → Option Unit → k) →ₗ[k] ι → Option (Fin 2) → k :=
+  (LinearMap.pi fun z : Option (Fin 2) ↦ z.elim (LinearMap.proj none)
+    fun j ↦ if j = 0 then LinearMap.proj (some ()) else 0).compLeft ι
 
 @[simp]
 private theorem axisRows_apply_none (v : ι → Option Unit → k) (i : ι) :
-    axisRows v i none = v i none := rfl
+    axisRows v i none = v i none := by
+  simp [axisRows]
 
 @[simp]
 private theorem axisRows_apply_some (v : ι → Option Unit → k) (i : ι) (j : Fin 2) :
-    axisRows v i (some j) = if j = 0 then v i (some ()) else 0 := rfl
+    axisRows v i (some j) = if j = 0 then v i (some ()) else 0 := by
+  by_cases hj : j = 0 <;> simp [axisRows, hj]
 
 private theorem axisRows_injective : Function.Injective (axisRows (ι := ι) (k := k)) := by
   intro v w h
@@ -116,26 +109,18 @@ private theorem axisRows_injective : Function.Injective (axisRows (ι := ι) (k 
 
 /-- A family of values, placed in the `y`-derivative rows of points of the plane, with zero value
 and `x`-derivative rows. -/
-private noncomputable def transverseRows : (ι → k) →ₗ[k] ι → Option (Fin 2) → k where
-  toFun w i z := z.elim 0 fun j ↦ if j = 1 then w i else 0
-  map_add' v w := by
-    funext i z
-    cases z with
-    | none => simp
-    | some j => by_cases hj : j = 1 <;> simp [hj]
-  map_smul' c v := by
-    funext i z
-    cases z with
-    | none => simp
-    | some j => by_cases hj : j = 1 <;> simp [hj]
+private noncomputable def transverseRows : (ι → k) →ₗ[k] ι → Option (Fin 2) → k :=
+  (LinearMap.single k (fun _ : Option (Fin 2) ↦ k) (some 1)).compLeft ι
 
 @[simp]
 private theorem transverseRows_apply_none (w : ι → k) (i : ι) :
-    transverseRows w i none = 0 := rfl
+    transverseRows w i none = 0 := by
+  simp [transverseRows]
 
 @[simp]
 private theorem transverseRows_apply_some (w : ι → k) (i : ι) (j : Fin 2) :
-    transverseRows w i (some j) = if j = 1 then w i else 0 := rfl
+    transverseRows w i (some j) = if j = 1 then w i else 0 := by
+  simp [transverseRows, Pi.single_apply]
 
 private theorem transverseRows_injective :
     Function.Injective (transverseRows (ι := ι) (k := k)) := by
@@ -169,25 +154,6 @@ private theorem uniqueAlgEquiv_axisRestrict_pderiv_one_mem_degreeLT {d : ℕ}
     rw [← map_restrictTotalDegree_uniqueAlgEquiv (σ := Unit)]
     refine Submodule.mem_map_of_mem ((mem_restrictTotalDegree _ _ _).2 ?_)
     refine (totalDegree_axisRestrict_le _).trans ((totalDegree_pderiv_le _ _).trans ?_)
-    omega
-
-/-- The polynomial `y h(x)` has degree at most `d` when `h` has degree less than `d`. -/
-private theorem X_one_mul_toMvPolynomial_mem_restrictTotalDegree {d : ℕ} {h : Polynomial k}
-    (hh : h ∈ Polynomial.degreeLT k d) :
-    X 1 * h.toMvPolynomial 0 ∈ restrictTotalDegree (Fin 2) k d := by
-  cases d with
-  | zero =>
-    have h0 : h = 0 := by simpa using Polynomial.mem_degreeLT.1 hh
-    simp [h0]
-  | succ e =>
-    rw [← map_restrictTotalDegree_uniqueAlgEquiv (σ := Unit)] at hh
-    obtain ⟨g, hg, rfl⟩ := Submodule.mem_map.1 hh
-    rw [mem_restrictTotalDegree] at hg ⊢
-    rw [Polynomial.toMvPolynomial_eq_rename_comp]
-    refine (totalDegree_mul _ _).trans ?_
-    simp only [totalDegree_X, AlgHom.coe_comp, Function.comp_apply, AlgEquiv.coe_toAlgHom,
-      AlgEquiv.toLinearMap_apply, AlgEquiv.symm_apply_apply]
-    have := totalDegree_rename_le (fun _ : Unit ↦ (0 : Fin 2)) g
     omega
 
 /-- Every jet at the points `(a i, 0)` splits into the jet of `f(x, 0)` and the jet of
@@ -229,7 +195,7 @@ private theorem range_firstJetMap_axis :
       · simp [axisJet, pderiv_rename_eq_zero_of_notMem_range
           (f := fun _ : Unit ↦ (0 : Fin 2)) (t := 1) (by simp)]
   · rintro _ ⟨h, rfl⟩
-    refine ⟨⟨_, X_one_mul_toMvPolynomial_mem_restrictTotalDegree h.property⟩, ?_⟩
+    refine ⟨⟨_, X_mul_toMvPolynomial_mem_restrictTotalDegree h.property 1 0⟩, ?_⟩
     funext i z
     rcases z with _ | j
     · simp [transverseJet]
