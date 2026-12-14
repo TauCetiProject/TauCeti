@@ -32,9 +32,10 @@ dual of the lattice `σ(𝔞𝔣)`, `τ(χ, ·)` is the Gauss sum of the residue
 which exists because `𝔞` is prime to `𝔣`.
 
 The proof is Hecke's. The constant `ε(χ)` is the residue character at the class of `0` times the
-harmonic polynomial at `0` (`heckeEpsilon_eq_residueCharacter_zero_mul_harmonicFactor_zero`), so
-the twisted series is the sum of `χ_f(a mod 𝔣) N(a ^ p) exp(-π ∑_w y_w |a_w|²)` over all `a ∈ 𝔞`,
-the element `0` included. As `𝔞` is prime to `𝔣`, the map `(r, ℓ) ↦ α r + ℓ` is a bijection from
+harmonic polynomial at `0`
+(`heckeEpsilon_eq_primitive_residueCharacter_zero_mul_harmonicFactor_zero`), so the twisted series
+is the sum of `χ_f(a mod 𝔣) N(a ^ p) exp(-π ∑_w y_w |a_w|²)` over all `a ∈ 𝔞`, the element `0`
+included. As `𝔞` is prime to `𝔣`, the map `(r, ℓ) ↦ α r + ℓ` is a bijection from
 `(𝓞 K ⧸ 𝔣) × 𝔞𝔣` onto `𝔞`, and on the coset of `r` the residue character is constant, equal to
 `χ_f(r)`. Poisson summation over the shifted lattice `σ(α r) + σ(𝔞𝔣)` with Hecke's Fourier
 eigenfunction lemma puts the Euclidean dual lattice on the other side with the phases
@@ -43,8 +44,8 @@ is the Gauss sum `τ(χ, α z)`.
 
 ## Main results
 
-* `heckeEpsilon_eq_residueCharacter_zero_mul_harmonicFactor_zero`: `ε(χ) = χ_f(0 mod 𝔣) N(0 ^ p)`.
-* `heckeTheta_eq_tsum_gaussSum`: the theta transformation.
+* `algebraMap_mul_mem_dual_finitePart`: `α z` lies in the trace dual of `𝔣` for `z ∈ (𝔞𝔣)^∨`.
+* `heckeTheta_eq_tsum_primitive_gaussSum`: the theta transformation.
 
 All names are in the namespace `TauCeti.LFunctions.Grossencharacter`.
 
@@ -69,40 +70,6 @@ namespace TauCeti.LFunctions.Grossencharacter
 open GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K] {𝔪 : Modulus K}
-
-/-! ### The theta constant -/
-
-/-- **The theta constant is the residue character at `0` times the harmonic polynomial at `0`**:
-`ε(χ) = χ_f(0 mod 𝔣) N(0 ^ p)`. The class of `0` is a unit of `𝓞 K ⧸ 𝔣` exactly when `𝔣 = 𝓞 K`,
-and the polynomial is nonzero at `0` exactly when it is constant. -/
-theorem heckeEpsilon_eq_residueCharacter_zero_mul_harmonicFactor_zero
-    (χ : Grossencharacter K 𝔪) :
-    χ.heckeEpsilon = χ.primitive.residueCharacter 0 * χ.harmonicFactor 0 := by
-  rw [heckeEpsilon_def, harmonicFactor_zero_right]
-  by_cases h : χ.conductor.finitePart = ⊤
-  · have : Subsingleton (𝓞 K ⧸ χ.conductor.finitePart) := Ideal.Quotient.subsingleton_iff.mpr h
-    rw [Subsingleton.elim (0 : 𝓞 K ⧸ χ.conductor.finitePart) 1, map_one, one_mul]
-    simp_all
-  · have : Nontrivial (𝓞 K ⧸ χ.conductor.finitePart) := Ideal.Quotient.nontrivial_iff.mpr h
-    rw [MulChar.map_nonunit _ not_isUnit_zero, zero_mul]
-    simp_all
-
-open scoped Classical in
-/-- On an algebraic integer `a`, the coefficient of the twisted theta series, completed by the
-theta constant at `a = 0`, is the residue character of `a` times the harmonic polynomial. -/
-private theorem finiteCharacterField_mul_harmonicFactor_add_ite (χ : Grossencharacter K 𝔪)
-    (a : 𝓞 K) :
-    χ.primitive.finiteCharacterField (algebraMap (𝓞 K) K a) *
-        χ.harmonicFactor (mixedEmbedding K (algebraMap (𝓞 K) K a)) +
-      (if a = 0 then χ.heckeEpsilon else 0) =
-      χ.primitive.residueCharacter (Ideal.Quotient.mk χ.conductor.finitePart a) *
-        χ.harmonicFactor (mixedEmbedding K (algebraMap (𝓞 K) K a)) := by
-  by_cases ha : a = 0
-  · subst ha
-    rw [heckeEpsilon_eq_residueCharacter_zero_mul_harmonicFactor_zero]
-    simp
-  · rw [ite_eq_right ha, add_zero, finiteCharacterField_algebraMap,
-      χ.primitive.finiteCharacter_eq_residueCharacter ha]
 
 /-! ### The cosets of `𝔞𝔣` in `𝔞` -/
 
@@ -249,7 +216,8 @@ private theorem term_cosetEquiv_add_ite (y : realSpace K)
   have hz : p = e.symm 0 ↔ α * residueRep χ p.1 + m = 0 := by
     rw [Equiv.eq_symm_apply, ← Subtype.coe_inj, he, Submodule.coe_zero,
       map_eq_zero_iff _ (IsFractionRing.injective (𝓞 K) K)]
-  have key := finiteCharacterField_mul_harmonicFactor_add_ite χ (α * residueRep χ p.1 + m)
+  have key :=
+    primitive_finiteCharacterField_mul_harmonicFactor_add_ite χ (α * residueRep χ p.1 + m)
   rw [mk_mul_residueRep_add χ hα₁ hm, ← he] at key
   rw [← key, add_mul, if_congr hz rfl rfl]
   congr 1
@@ -260,17 +228,17 @@ private theorem term_cosetEquiv_add_ite (y : realSpace K)
 
 /-- On an integral ideal `𝔞` prime to `𝔣`, the twisted theta series is the sum over the cosets
 `α r + 𝔞𝔣` of the residue character of `r` times the harmonic Gaussian. -/
-private theorem heckeTheta_eq_tsum_cosetEquiv {y : realSpace K} (hy : ∀ w, 0 < y w) :
-    χ.heckeTheta 𝔞 y = ∑' p, χ.primitive.residueCharacter p.1 *
+private theorem hasSum_cosetEquiv {y : realSpace K} (hy : ∀ w, 0 < y w) :
+    HasSum (fun p ↦ χ.primitive.residueCharacter p.1 *
       χ.harmonicFactor (mixedEmbedding K (cosetEquiv χ hI hF hα hα₁ p)) *
-      archGaussian y (mixedEmbedding K (cosetEquiv χ hI hF hα hα₁ p)) := by
+      archGaussian y (mixedEmbedding K (cosetEquiv χ hI hF hα hα₁ p))) (χ.heckeTheta 𝔞 y) := by
   classical
   set e := cosetEquiv χ hI hF hα hα₁
   have hf : Summable fun p ↦ χ.primitive.finiteCharacterField (e p) *
       χ.harmonicFactor (mixedEmbedding K (e p)) * archGaussian y (mixedEmbedding K (e p)) :=
     e.summable_iff.mpr (χ.summable_finiteCharacterField_mul_harmonicFactor_mul_archGaussian 𝔞 hy)
-  rw [heckeTheta_def, ← e.tsum_eq, ← tsum_congr (term_cosetEquiv_add_ite χ hI hF hα hα₁ y),
-    hf.tsum_add (hasSum_ite_eq _ _).summable, tsum_ite_eq, add_comm]
+  rw [heckeTheta_def, add_comm, ← e.tsum_eq, ← funext (term_cosetEquiv_add_ite χ hI hF hα hα₁ y)]
+  exact hf.hasSum.add (hasSum_ite_eq _ _)
 
 open scoped Classical in
 /-- Poisson summation over the coset `α r + 𝔞𝔣`: Hecke's Fourier eigenfunction lemma puts the
@@ -321,6 +289,23 @@ private theorem sum_residueCharacter_mul_cexp {J : (FractionalIdeal (𝓞 K)⁰ 
   ring
 
 include hF hα in
+/-- For `α ∈ 𝔞` and `z` in the trace dual `J = (𝔞𝔣)^∨`, the product `α z` lies in the trace dual
+of the finite conductor `𝔣`. This is the argument of the Gauss sums in
+`heckeTheta_eq_tsum_primitive_gaussSum`. -/
+theorem algebraMap_mul_mem_dual_finitePart {J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
+    (hJ : (J : FractionalIdeal (𝓞 K)⁰ K) = FractionalIdeal.dual ℤ ℚ (F : FractionalIdeal (𝓞 K)⁰ K))
+    (z : (J : Submodule (𝓞 K) K)) :
+    algebraMap (𝓞 K) K α * z ∈ (FractionalIdeal.dual ℤ ℚ
+      (χ.conductor.finitePart : FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K) := by
+  obtain ⟨x, hx⟩ := z
+  have hx' : x ∈ FractionalIdeal.dual ℤ ℚ
+      ((𝔞 : FractionalIdeal (𝓞 K)⁰ K) *
+        (χ.conductor.finitePart : FractionalIdeal (𝓞 K)⁰ K)) := by
+    rw [← hF, ← hJ]
+    exact FractionalIdeal.mem_coeToSubmodule.mp hx
+  exact FractionalIdeal.mem_coeToSubmodule.mpr (FractionalIdeal.mul_mem_dual_of_mem_dual_mul hα hx')
+
+include hF hα in
 open scoped Classical in
 /-- Summed against the residue character, the dual sums of the cosets combine into one sum over
 the trace dual `J = (𝔞𝔣)^∨`, with the Gauss sums `τ(χ, α z)` as coefficients. -/
@@ -332,9 +317,8 @@ private theorem sum_residueCharacter_mul_tsum_mixedDual {J : (FractionalIdeal (�
           cexp (2 * π * I *
             mixedInner K (mixedEmbedding K (algebraMap (𝓞 K) K (α * residueRep χ r))) m)) =
       c * ∑' z : (J : Submodule (𝓞 K) K),
-        χ.primitive.gaussSum ⟨algebraMap (𝓞 K) K α * z, FractionalIdeal.mem_coeToSubmodule.mpr
-          (FractionalIdeal.mul_mem_dual_of_mem_dual_mul hα
-            (hF ▸ hJ ▸ FractionalIdeal.mem_coeToSubmodule.mp z.property))⟩ *
+        χ.primitive.gaussSum
+          ⟨algebraMap (𝓞 K) K α * z, algebraMap_mul_mem_dual_finitePart χ hF hα hJ z⟩ *
         χ.harmonicFactor (traceToEuclidean K (mixedEmbedding K z)) *
         archGaussian y⁻¹ (traceToEuclidean K (mixedEmbedding K z)) := by
   -- Exchange the finite sum over the residue classes with the sum over the dual lattice.
@@ -360,14 +344,12 @@ private theorem sum_residueCharacter_mul_tsum_mixedDual {J : (FractionalIdeal (�
       (eJ z : mixedSpace K) = traceToEuclidean K (mixedEmbedding K z) := by
     simp [eJ]
   refine (eJ.tsum_eq _).symm.trans (tsum_congr fun z ↦ ?_)
-  rw [heJ, ← sum_residueCharacter_mul_cexp χ z (FractionalIdeal.mem_coeToSubmodule.mpr
-    (FractionalIdeal.mul_mem_dual_of_mem_dual_mul hα
-      (hF ▸ hJ ▸ FractionalIdeal.mem_coeToSubmodule.mp z.property))), Finset.sum_mul,
-    Finset.sum_mul]
+  rw [heJ, ← sum_residueCharacter_mul_cexp χ z (algebraMap_mul_mem_dual_finitePart χ hF hα hJ z),
+    Finset.sum_mul, Finset.sum_mul]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   ring
 
-include hI hα₁ in
+include hI hF hα hα₁ in
 open scoped Classical in
 /-- **The theta transformation of Hecke's twisted theta series** (Hecke; Neukirch VII §§7–8, at
 `z = i y`). Let `𝔞` be an integral ideal, `𝔣` the finite conductor of `χ`, `α ∈ 𝔞` with
@@ -381,7 +363,7 @@ with `τ(χ, ·)` the Gauss sum of the residue character of `χ` modulo `𝔣`
 (`TauCeti.LFunctions.Grossencharacter.gaussSum`), and `T = traceToEuclidean K`, which carries the
 trace dual `σ((𝔞𝔣)^∨)` onto the Euclidean dual of `σ(𝔞𝔣)`. The theta constant `ε(χ)` of the left
 side is absorbed: it is the term `a = 0` of the sum of the residue character over `𝔞`. -/
-theorem heckeTheta_eq_tsum_gaussSum {J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
+theorem heckeTheta_eq_tsum_primitive_gaussSum {J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
     (hJ : (J : FractionalIdeal (𝓞 K)⁰ K) = FractionalIdeal.dual ℤ ℚ (F : FractionalIdeal (𝓞 K)⁰ K))
     {y : realSpace K} (hy : ∀ w, 0 < y w) :
     χ.heckeTheta 𝔞 y =
@@ -389,20 +371,13 @@ theorem heckeTheta_eq_tsum_gaussSum {J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
         (((√(archNorm y))⁻¹ : ℝ) : ℂ) *
         ((∏ w : InfinitePlace K, (y w)⁻¹ ^ χ.harmonicExponent w : ℝ) : ℂ) *
         ∑' z : (J : Submodule (𝓞 K) K),
-          χ.primitive.gaussSum ⟨algebraMap (𝓞 K) K α * z, FractionalIdeal.mem_coeToSubmodule.mpr
-            (FractionalIdeal.mul_mem_dual_of_mem_dual_mul hα
-              (hF ▸ hJ ▸ FractionalIdeal.mem_coeToSubmodule.mp z.property))⟩ *
+          χ.primitive.gaussSum
+            ⟨algebraMap (𝓞 K) K α * z, algebraMap_mul_mem_dual_finitePart χ hF hα hJ z⟩ *
           χ.harmonicFactor (traceToEuclidean K (mixedEmbedding K z)) *
           archGaussian y⁻¹ (traceToEuclidean K (mixedEmbedding K z)) := by
   -- Split the sum over `𝔞` into the cosets of `𝔞𝔣` and apply Poisson summation on each coset.
-  have hg : Summable fun p ↦ χ.primitive.residueCharacter p.1 *
-      χ.harmonicFactor (mixedEmbedding K (cosetEquiv χ hI hF hα hα₁ p)) *
-        archGaussian y (mixedEmbedding K (cosetEquiv χ hI hF hα hα₁ p)) :=
-    (((cosetEquiv χ hI hF hα hα₁).summable_iff.mpr
-      (χ.summable_finiteCharacterField_mul_harmonicFactor_mul_archGaussian 𝔞 hy)).add
-        (hasSum_ite_eq ((cosetEquiv χ hI hF hα hα₁).symm 0) χ.heckeEpsilon).summable).congr
-      (term_cosetEquiv_add_ite χ hI hF hα hα₁ y)
-  rw [heckeTheta_eq_tsum_cosetEquiv χ hI hF hα hα₁ hy, hg.tsum_prod, tsum_fintype]
+  have hg := hasSum_cosetEquiv χ hI hF hα hα₁ hy
+  rw [← hg.tsum_eq, hg.summable.tsum_prod, tsum_fintype]
   simp_rw [tsum_cosetEquiv_eq_mixedDual χ hI hF hα hα₁ y]
   exact sum_residueCharacter_mul_tsum_mixedDual χ hF hα hJ hy _
 
