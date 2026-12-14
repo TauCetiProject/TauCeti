@@ -26,6 +26,8 @@ preconditioned residual `R (b - A x)`.
 
 ## Main results
 
+* `Matrix.mulVec_sub_mulVec_add_one_sub_mul_mulVec_sub`: over a ring, if `A y = b`, then
+  `R (b - A x) + (1 - R A) (y - x) = y - x` for every `x`.
 * `Matrix.norm_sub_le_of_norm_one_sub_mul_lt_one`: the residual bound for any solution, with no
   invertibility or completeness assumption.
 * `Matrix.det_ne_zero_of_spectralRadius_lt_one`: the spectral test.
@@ -72,6 +74,17 @@ theorem det_ne_zero_of_spectralRadius_lt_one {K 𝕜 n : Type*} [CommRing K] [No
   have hdet : R.det * A.det ≠ 0 := fun h0 ↦ by simp [h0] at hdet_unit
   exact ⟨right_ne_zero_of_mul hdet, left_ne_zero_of_mul hdet⟩
 
+/-- **Residual identity.** Let `A` be an `m × n` matrix and `R` an `n × m` matrix over a ring.
+If `A y = b`, then `R (b - A x) + (1 - R A) (y - x) = y - x` for every `x`, so the error `y - x`
+is a fixed point of the affine map `e ↦ R (b - A x) + (1 - R A) e`. -/
+theorem mulVec_sub_mulVec_add_one_sub_mul_mulVec_sub {α m n : Type*} [Ring α] [Fintype m]
+    [Fintype n] [DecidableEq n] (A : Matrix m n α) (R : Matrix n m α) {b : m → α}
+    {x y : n → α} (hy : A *ᵥ y = b) :
+    R *ᵥ (b - A *ᵥ x) + (1 - R * A) *ᵥ (y - x) = y - x := by
+  subst b
+  simp only [mulVec_sub, sub_mulVec, one_mulVec, mulVec_mulVec]
+  abel
+
 open scoped Matrix.Norms.Operator
 
 /-- **Residual bound for an approximate inverse, matrix form.** In the `∞`-operator norm, if
@@ -81,13 +94,9 @@ theorem norm_sub_le_of_norm_one_sub_mul_lt_one {α m n : Type*} [SeminormedRing 
     [Fintype n] [DecidableEq n] (A : Matrix m n α) (R : Matrix n m α) {b : m → α}
     {x y : n → α} (hy : A *ᵥ y = b) (h : ‖1 - R * A‖ < 1) :
     ‖y - x‖ ≤ ‖R *ᵥ (b - A *ᵥ x)‖ / (1 - ‖1 - R * A‖) := by
-  have hsplit : y - x = R *ᵥ (b - A *ᵥ x) + (1 - R * A) *ᵥ (y - x) := by
-    subst b
-    simp only [mulVec_sub, sub_mulVec, one_mulVec, mulVec_mulVec]
-    abel
   have hbound := linfty_opNorm_mulVec (1 - R * A) (y - x)
   have htri := norm_add_le (R *ᵥ (b - A *ᵥ x)) ((1 - R * A) *ᵥ (y - x))
-  rw [← hsplit] at htri
+  rw [mulVec_sub_mulVec_add_one_sub_mul_mulVec_sub A R hy] at htri
   rw [le_div_iff₀ (sub_pos.mpr h)]
   nlinarith only [htri, hbound]
 

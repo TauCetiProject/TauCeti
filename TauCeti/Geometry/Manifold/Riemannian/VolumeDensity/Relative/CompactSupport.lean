@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Deriv
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Volume
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -31,6 +32,8 @@ the derivatives of `J` being taken at `t = t₀`. The integrands vanish outside 
 
 * `Bundle.ContMDiffRiemannianMetric.continuousOn_integral_riemannianVolume_of_isCompact`:
   continuity of compactly supported integrals against an evolving volume.
+* `TauCeti.IsSmoothMetricFamilyOn.continuousOn_riemannianTotalVolume`: continuity of total volume
+  along a smooth metric family on a compact manifold.
 * `Bundle.ContMDiffRiemannianMetric.contDiffAt_relativeVolume_of_isCompact`: the relative volume
   of a compactly supported variation of a metric is `C^k`.
 * `Bundle.ContMDiffRiemannianMetric.hasDerivAt_relativeVolume_of_isCompact` and
@@ -60,14 +63,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {K : Set M}
 
 /-- Compactly supported integration against an evolving Riemannian volume is continuous
-when the integrand and the density relative to a fixed metric are jointly continuous. -/
+when the integrand weighted by the relative volume density is jointly continuous. -/
 theorem continuousOn_integral_riemannianVolume_of_isCompact
     (g₀ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
     {P : Type*} [TopologicalSpace P]
     {g : P → ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)}
     {u : P → M → ℝ} {s : Set P} (hK : IsCompact K)
-    (hρ : ContinuousOn (fun p : P × M ↦ relativeVolumeDensity g₀ (g p.1) p.2) (s ×ˢ univ))
-    (hu : ContinuousOn (uncurry u) (s ×ˢ univ))
+    (hweighted : ContinuousOn (fun p : P × M ↦
+      relativeVolumeDensity g₀ (g p.1) p.2 * u p.1 p.2) (s ×ˢ univ))
     (hzero : ∀ t ∈ s, ∀ x ∉ K, u t x = 0) :
     ContinuousOn (fun t ↦ ∫ x, u t x.ofWithMetric ∂riemannianVolume I (WithMetric (g t))) s := by
   let F (t : P) (x : WithMetric g₀) :=
@@ -77,7 +80,7 @@ theorem continuousOn_integral_riemannianVolume_of_isCompact
   have hp : Continuous (fun p : P × WithMetric g₀ ↦ (p.1, p.2.ofWithMetric)) :=
     continuous_fst.prodMk (WithMetric.continuous_ofWithMetric.comp continuous_snd)
   have hF : ContinuousOn (uncurry F) (s ×ˢ univ) :=
-    (hρ.mul hu).comp hp.continuousOn (fun _ hx ↦ ⟨hx.1, mem_univ _⟩)
+    hweighted.comp hp.continuousOn (fun _ hx ↦ ⟨hx.1, mem_univ _⟩)
   have hc := continuousOn_integral_of_compact_support
     (μ := riemannianVolume I (WithMetric g₀)) hK₀ hF
     (fun t x ht hx ↦ by simp only [F, hzero t ht x.ofWithMetric hx, mul_zero])
@@ -173,3 +176,34 @@ theorem hasDerivAt_deriv_relativeVolume_of_isCompact [T2Space M] [IsManifold I 3
       (eventually_relativeVolume_integrand_eq_zero hgK)
 
 end Bundle.ContMDiffRiemannianMetric
+
+namespace TauCeti
+
+open Bundle.ContMDiffRiemannianMetric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)} {J : Set ℝ}
+
+/-- Total Riemannian volume varies continuously along a smooth family of metrics on a
+compact manifold. -/
+theorem IsSmoothMetricFamilyOn.continuousOn_riemannianTotalVolume [CompactSpace M]
+    (h : IsSmoothMetricFamilyOn g J) :
+    ContinuousOn (fun q ↦ riemannianTotalVolume I (WithMetric (g q))) J := by
+  let g₀ := g 0
+  have : IsManifold I (1 + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  have hJ : ContinuousOn (fun p : ℝ × M ↦ relativeVolumeDensity g₀ (g p.1) p.2)
+      (J ×ˢ univ) := by
+    rintro ⟨q, x⟩ hqx
+    exact (contMDiffWithinAt_relativeVolumeDensity (k := 1) (b := Prod.snd)
+      (fun _ : ℝ × M ↦ g₀) (fun p : ℝ × M ↦ g p.1)
+      (((g₀.contMDiff x).of_le (by simp)).comp (q, x) contMDiffAt_snd).contMDiffWithinAt
+      ((h.contMDiffOn _ hqx).of_le (by simp))).continuousWithinAt
+  have hcont := g₀.continuousOn_integral_riemannianVolume_of_isCompact
+    (g := g) (u := fun _ _ ↦ 1) isCompact_univ
+    (by simpa only [mul_one] using hJ) (fun _ _ _ hx ↦ (hx (mem_univ _)).elim)
+  exact hcont.congr fun q _ ↦ by
+    simp only [integral_const, smul_eq_mul, mul_one, ← riemannianTotalVolume_def]
+
+end TauCeti

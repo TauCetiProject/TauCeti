@@ -123,7 +123,7 @@ private theorem mem_upperBounds_range_nnnorm_det_comp_comp (T : E →L[𝕜] F) 
   have hdet : ‖(B ∘L T ∘L A).det‖₊ ≤ ‖B ∘L T ∘L A‖₊ ^ n := by
     simpa only [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_pow, finrank_euclideanSpace_fin] using
       (B ∘L T ∘L A).norm_det_le_opNorm_pow
-  exact hdet.trans (pow_le_pow_left' hnorm n)
+  exact hdet.trans (pow_le_pow_left hnorm n)
 
 /-- For contractions `A : ℓ₂ⁿ → E` and `B : F → ℓ₂ⁿ`, `‖(B ∘L T ∘L A).det‖₊ ≤ Δₙ(T)`. -/
 theorem nnnorm_det_comp_comp_le_detNumber_of_norm_le_one (T : E →L[𝕜] F) {n : ℕ}
@@ -302,7 +302,7 @@ theorem detNumber_id_euclideanSpace (n : ℕ) :
   have hI : ‖I‖ ≤ 1 := norm_id_le
   have hI_nn : ‖I‖₊ ≤ 1 := mod_cast hI
   refine le_antisymm ((I.detNumber_le_pow_nnnorm n).trans
-    ((pow_le_pow_left' hI_nn n).trans_eq (one_pow n))) ?_
+    ((pow_le_pow_left hI_nn n).trans_eq (one_pow n))) ?_
   simpa [I] using I.nnnorm_det_comp_comp_le_detNumber_of_norm_le_one hI hI
 
 end Normalization

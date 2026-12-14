@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.NotAdic
+import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
@@ -17,6 +18,10 @@ from `R[q]^S`, and `R[q]^S` is adic for no ideal. Over every nonzero ring the fu
 neither the `q`-adic nor the `(q - 1)`-adic completion of `R[q]`. The orders must be nonzero in a
 domain over `R`: over `𝔽₂` every `Φ_{2 ^ k}` divides a power of `q - 1`, and the completion along
 the orders `2 ^ k` is adic, for the ideal of `q - 1`.
+
+Over `ℤ`, and equally over `𝔽₂`, the full Habiro ring receives no ring map from the `q`-adic or the
+`(q - 1)`-adic completion of `R[q]` extending the polynomial map: `q - 1` is a unit in the first and
+`Φ_6 = q ^ 2 - q + 1` in the second.
 -/
 
 public section
@@ -50,32 +55,54 @@ example (R : Type*) [CommRing R] [Nontrivial R] :
         .induced (fromPoly R {n | 0 < n}) inferInstance :=
   ⟨adicTopology_ne_induced_fromPoly_setOf_pos _, adicTopology_ne_induced_fromPoly_setOf_pos _⟩
 
-/-- Over `𝔽₂` every `Φ_{2 ^ k}` divides a power of `q - 1`, as `Φ_{2 ^ k} = (q - 1) ^ 2 ^ (k - 1)`
-for `k > 0`. So the orders in `Polynomial.finite_setOf_cyclotomic_dvd_pow` must be nonzero. -/
-theorem cyclotomic_two_pow_dvd_X_sub_one_pow (k : ℕ) :
-    cyclotomic (2 ^ k) (ZMod 2) ∣ (X - 1) ^ 2 ^ k := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · simp
-  · have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-    have h := cyclotomic_mul_prime_pow_eq (ZMod 2) (m := 1) (p := 2) (by norm_num) hk
-    rw [mul_one, cyclotomic_one] at h
-    rw [h]
-    exact pow_dvd_pow _ (Nat.sub_le _ _)
+/-- Over `ℤ` the full Habiro ring is adic for no ideal, as there are infinitely many orders. -/
+example : ¬∃ J : Ideal (CycloCompletion ℤ {n | 0 < n}), IsAdic J := by
+  rw [exists_isAdic_iff_finite]
+  exact Set.Ioi_infinite 0
+
+/-- No ring map from the `q`-adic completion of `ℤ[q]` to the full Habiro ring extends the
+polynomial map, since `q - 1` is a unit in the former. -/
+example (ψ : AdicCompletion (Ideal.span {(X : ℤ[X])}) ℤ[X] →+* CycloCompletion ℤ {n | 0 < n}) :
+    ψ.comp (algebraMap ℤ[X] _) ≠ (fromPoly ℤ {n | 0 < n}).toRingHom :=
+  ringHom_comp_algebraMap_ne_fromPoly_span_X (by simp) ψ
+
+/-- No ring map from the `(q - 1)`-adic completion of `ℤ[q]` to the full Habiro ring extends the
+polynomial map, since `Φ_6` is a unit in the former. -/
+example (ψ : AdicCompletion (Ideal.span {(X - 1 : ℤ[X])}) ℤ[X] →+*
+      CycloCompletion ℤ {n | 0 < n}) :
+    ψ.comp (algebraMap ℤ[X] _) ≠ (fromPoly ℤ {n | 0 < n}).toRingHom :=
+  ringHom_comp_algebraMap_ne_fromPoly_span_X_sub_one (by simp) ψ
+
+/-- The same holds over `𝔽₂`, where the full Habiro ring is still not adic. -/
+example (ψ : AdicCompletion (Ideal.span {(X - 1 : (ZMod 2)[X])}) (ZMod 2)[X] →+*
+      CycloCompletion (ZMod 2) {n | 0 < n}) :
+    ψ.comp (algebraMap (ZMod 2)[X] _) ≠ (fromPoly (ZMod 2) {n | 0 < n}).toRingHom :=
+  ringHom_comp_algebraMap_ne_fromPoly_span_X_sub_one (by simp) ψ
 
 /-- Over `𝔽₂` the completion along the infinitely many orders `2 ^ k` is adic, for the ideal of
-`q - 1`, since every index divides a power of `q - 1`. So the orders in
-`TauCeti.CycloCompletion.not_isAdic` must be nonzero in a domain over `R`. -/
+`q - 1`, since every index divides a power of `q - 1`: every `Φ_{2 ^ k}` does, as
+`Φ_{2 ^ k} = (q - 1) ^ 2 ^ (k - 1)` for `k > 0`. So the orders in
+`TauCeti.CycloCompletion.not_isAdic` must be nonzero in a domain over `R`, and those in
+`Polynomial.finite_setOf_cyclotomic_dvd_pow` must be nonzero. -/
 example : IsAdic (Ideal.span {fromPoly (ZMod 2) (Set.range fun k : ℕ ↦ 2 ^ k) (X - 1)}) := by
   have h1 : (X - 1 : (ZMod 2)[X]) ∈ cycloIndex (ZMod 2) (Set.range fun k : ℕ ↦ 2 ^ k) := by
     rw [← cyclotomic_one]
     exact cyclotomic_mem_cycloIndex ⟨0, pow_zero 2⟩
+  have h2 (k : ℕ) : cyclotomic (2 ^ k) (ZMod 2) ∣ (X - 1) ^ 2 ^ k := by
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · simp
+    · have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+      have h := cyclotomic_mul_prime_pow_eq (ZMod 2) (m := 1) (p := 2) (by norm_num) hk
+      rw [mul_one, cyclotomic_one] at h
+      rw [h]
+      exact pow_dvd_pow _ (Nat.sub_le _ _)
   have hdvd (f : (ZMod 2)[X]) (hf : f ∈ cycloIndex (ZMod 2) (Set.range fun k : ℕ ↦ 2 ^ k)) :
       ∃ N, f ∣ (X - 1) ^ N := by
     induction hf using cycloIndex_induction with
     | one => exact ⟨0, one_dvd _⟩
     | gen n hn =>
       obtain ⟨k, rfl⟩ := hn
-      exact ⟨_, cyclotomic_two_pow_dvd_X_sub_one_pow k⟩
+      exact ⟨_, h2 k⟩
     | mul f g _ _ hf hg =>
       obtain ⟨M, hM⟩ := hf
       obtain ⟨N, hN⟩ := hg
