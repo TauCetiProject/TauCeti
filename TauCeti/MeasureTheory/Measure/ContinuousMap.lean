@@ -8,9 +8,7 @@ module
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import TauCeti.Topology.CompactOpen
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.Probability.Process.FiniteDimensionalLaws
-import Mathlib.Topology.Metrizable.Urysohn
 
 /-!
 # Laws on spaces of continuous maps
@@ -112,14 +110,10 @@ theorem continuousMap_measure_ext_of_dense
   have hr : Measurable r := Measurable.of_eval fun d ↦ ContinuousMap.measurable_eval _
   have hm : ContinuousMap.measurableSpace (X := T) (Y := E) =
       MeasurableSpace.comap r MeasurableSpace.pi := by
-    refine le_antisymm ?_ hr.comap_le
-    rw [ContinuousMap.measurableSpace_eq_iSup_comap_eval]
-    refine iSup_le fun x ↦ measurable_iff_comap_le.1 ?_
-    obtain ⟨u, huD, hux⟩ := mem_closure_iff_seq_limit.1 (hD x)
-    refine @measurable_of_tendsto_metrizable C(T, E) E (MeasurableSpace.comap r MeasurableSpace.pi)
-      _ _ _ _ (fun n γ ↦ γ (u n)) _ (fun n ↦ ?_)
-      (tendsto_pi_nhds.2 fun γ ↦ (γ.continuous.tendsto x).comp hux)
-    exact (measurable_pi_apply (⟨u n, huD n⟩ : D)).comp (comap_measurable r)
+    simp_rw [BorelSpace.measurable_eq, ContinuousMap.borel_eq_iSup_comap_eval_of_dense hD,
+      ← BorelSpace.measurable_eq, ← iSup_subtype'' D]
+    simp [r, MeasurableSpace.pi, MeasurableSpace.comap_iSup, MeasurableSpace.comap_comp,
+      Function.comp_def]
   -- The laws of the restrictions to `D` have the same finite-dimensional laws.
   have hJ : ∀ J : Finset D,
       μ.map (fun γ : C(T, E) ↦ J.restrict (fun d : D ↦ γ d)) =
@@ -133,9 +127,10 @@ theorem continuousMap_measure_ext_of_dense
     let e : (J' → E) → (J → E) := fun f j ↦ f ⟨j.val.val, Finset.mem_map_of_mem _ j.property⟩
     have he : Measurable e := Measurable.of_eval fun j ↦ measurable_pi_apply _
     have hc : (fun γ : C(T, E) ↦ J.restrict (fun d : D ↦ γ d)) =
-        e ∘ fun γ : C(T, E) ↦ J'.restrict (γ : T → E) := rfl
-    have hres : Measurable fun γ : C(T, E) ↦ J'.restrict (γ : T → E) :=
-      (Finset.measurable_restrict _).comp ContinuousMap.measurable_coeFun
+        e ∘ fun γ : C(T, E) ↦ J'.restrict (γ : T → E) := by
+      funext γ j
+      simp [e]
+    have hres := ContinuousMap.measurable_finsetRestrict (Y := E) J'
     rw [hc, ← Measure.map_map he hres, h J' hJ', Measure.map_map he hres]
   have hμ := ProbabilityTheory.isProjectiveLimit_map (P := μ) (X := fun (d : D) γ ↦ γ d)
     hr.aemeasurable

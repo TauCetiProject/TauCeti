@@ -119,6 +119,11 @@ theorem excursionDensity_def {p : ℕ} (t x : Fin (p + 1) → ℝ) :
       hittingDensity (1 - t (Fin.last p)) (x (Fin.last p)) :=
   (rfl)
 
+/-- `√(t³) = t^(3/2)` for `t ≥ 0`. -/
+private theorem sqrt_pow_three {t : ℝ} (ht : 0 ≤ t) : √(t ^ 3) = t ^ (3 / 2 : ℝ) := by
+  rw [sqrt_eq_rpow, ← rpow_natCast, ← rpow_mul ht]
+  norm_num
+
 /-- For `x ≥ 0`, `q_t(x)` is the Lévy density of location `0` and scale `x²` at `t`, the law of
 the first time Brownian motion started at `x` hits `0`
 (`ProbabilityTheory.IsBrownianReal.hasLaw_hittingAfter_singleton`).
@@ -132,9 +137,7 @@ theorem hittingDensity_eq_levyPDFReal (t : ℝ) {x : ℝ} (hx : 0 ≤ x) :
   rcases hx.eq_or_lt with rfl | hx
   · rw [Probability.levyPDFReal_of_nonpos (by simp), hittingDensity, zero_div, zero_mul]
   rw [Probability.levyPDFReal_of_lt ht, sub_zero, hittingDensity, sqrt_div (sq_nonneg x),
-    sqrt_sq hx.le, sqrt_mul (by positivity), sqrt_eq_rpow (t ^ 3), ← rpow_natCast,
-    ← rpow_mul ht.le, rpow_neg ht.le]
-  norm_num
+    sqrt_sq hx.le, sqrt_mul (by positivity), sqrt_pow_three ht.le, rpow_neg ht.le]
   field_simp
 
 theorem hittingDensity_pos {t x : ℝ} (ht : 0 < t) (hx : 0 < x) : 0 < hittingDensity t x := by
@@ -180,6 +183,17 @@ theorem integrableOn_hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) 
   exact (integrableOn_rpow_mul_exp_neg_mul_rpow (by norm_num) two_pos
     (by positivity)).const_mul _
 
+/-- The Gaussian moment `∫_0^∞ x² exp(-b x²) dx = Γ(3/2) / (2 b^(3/2)) = √π / (4 b √b)`. -/
+private theorem integral_rpow_two_mul_exp_neg_mul_rpow_two {b : ℝ} (hb : 0 < b) :
+    ∫ x in Ioi 0, x ^ (2 : ℝ) * exp (-b * x ^ (2 : ℝ)) = √π / (4 * b * √b) := by
+  have h1 : ((2 : ℝ) + 1) / 2 = 1 / 2 + 1 := by norm_num
+  have h2 : -((2 : ℝ) + 1) / 2 = -(1 + 1 / 2) := by norm_num
+  rw [integral_rpow_mul_exp_neg_mul_rpow two_pos (by norm_num) hb, h1, h2,
+    Gamma_add_one (by norm_num), Gamma_one_half_eq, rpow_neg hb.le, rpow_add hb, rpow_one,
+    ← sqrt_eq_rpow]
+  field_simp
+  ring
+
 /-- `∫_0^∞ q_s(x) q_u(x) dx = (2 √(2π (s + u)³))⁻¹`. At `s + u = 1` this is the statement that the
 one-time marginal of the normalized excursion has total mass `1`. -/
 theorem integral_hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu : 0 < u) :
@@ -188,19 +202,15 @@ theorem integral_hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu 
   set b : ℝ := (s + u) / (2 * s * u) with hb_def
   have hb : 0 < b := by positivity
   simp_rw [hittingDensity_mul_hittingDensity hs hu]
-  -- The Gaussian moment `∫_0^∞ x² exp(-b x²) dx = b^(-3/2) Γ(3/2) / 2`, with `Γ(3/2) = √π / 2`.
-  rw [integral_const_mul, integral_rpow_mul_exp_neg_mul_rpow two_pos (by norm_num) hb,
-    show ((2 : ℝ) + 1) / 2 = 1 / 2 + 1 by norm_num, Gamma_add_one (by norm_num),
-    Gamma_one_half_eq, show -((2 : ℝ) + 1) / 2 = -(1 + 1 / 2) by norm_num, rpow_neg hb.le,
-    rpow_add hb, rpow_one, ← sqrt_eq_rpow]
+  rw [integral_const_mul, integral_rpow_two_mul_exp_neg_mul_rpow_two hb]
   -- Both sides are positive; compare their squares.
-  have hL : 0 < (√(2 * π * s ^ 3) * √(2 * π * u ^ 3))⁻¹ *
-      ((b * √b)⁻¹ * (1 / 2) * (1 / 2 * √π)) := by positivity
+  have hL : 0 < (√(2 * π * s ^ 3) * √(2 * π * u ^ 3))⁻¹ * (√π / (4 * b * √b)) := by positivity
   refine (sq_eq_sq₀ hL.le (by positivity)).1 ?_
-  simp only [mul_pow, inv_pow, div_pow, one_pow]
-  rw [sq_sqrt (by positivity), sq_sqrt (by positivity), sq_sqrt (by positivity),
+  simp only [mul_pow, inv_pow, div_pow]
+  rw [sq_sqrt (by positivity), sq_sqrt (by positivity), sq_sqrt hb.le,
     sq_sqrt (show (0 : ℝ) ≤ 2 * π * (s + u) ^ 3 by positivity), sq_sqrt pi_pos.le, hb_def]
   field_simp
+  norm_num
 
 /-- The one-time marginal density of the normalized excursion has total mass `1`:
 `∫_0^∞ 2 √(2π) q_s(x) q_{1-s}(x) dx = 1` for `0 < s < 1`. -/
@@ -321,8 +331,9 @@ theorem map_eq {Ω' : Type*} [MeasurableSpace Ω'] {e' : Ω' → C(I, ℝ)} {P' 
     congr 1
     funext γ j
     simp [t, ← Finset.coe_orderIsoOfFin_apply]
-  rw [hres, hres, h p t t.strictMono (hJ (hmem 0)).1 (hJ (hmem _)).2,
-    h' p t t.strictMono (hJ (hmem 0)).1 (hJ (hmem _)).2]
+  have h0 := unitInterval.coe_pos.2 (hJ (hmem 0)).1
+  have h1 := unitInterval.coe_lt_one.2 (hJ (hmem (Fin.last p))).2
+  rw [hres, hres, h p t t.strictMono h0 h1, h' p t t.strictMono h0 h1]
 
 end IsNormalizedExcursion
 
