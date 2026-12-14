@@ -20,23 +20,26 @@ complex structure `J` on `(ℝ × ℝ) × Σ` whose projection to the plane `ℝ
 boundaryless manifold `(ℝ × ℝ) × Σ`, while the curves are meant to lie in
 `W = [0, 1]_s × ℝ_t × Σ`. Their boundary is mapped into the cylinders `α × {1} × ℝ` and
 `β × {0} × ℝ`, and their ends are asymptotic to chords `x × [0, 1] × {±∞}`. This file shows that
-these boundary and end conditions force the whole curve into `W`.
+the whole curve lies in `W` as soon as its `s`-coordinate lies in `[0, 1]` at infinity of `S`; the
+boundary and end conditions themselves are not formalized here, and deriving that hypothesis from
+them is left to the user.
 
 The projection `w = π ∘ u` is a pseudoholomorphic map to the plane, so that `s ∘ w + i (t ∘ w)`
-is a holomorphic function on `S` (`TauCeti.isPseudoholomorphic_equivRealProdCLM_symm`), with real
-part the `s`-coordinate of `u`. The boundary and the punctures of the source are at infinity of its
-interior `S`, and the boundary and end conditions say that `s ∘ u` lies in `[0, 1]` at infinity:
-for every `ε > 0` it lies in `[-ε, 1 + ε]` outside a compact subset of `S`. If no connected
-component of `S` is compact, which holds as soon as every component of the source has nonempty
-boundary, the maximum principle at infinity
-(`MDifferentiable.re_mem_Icc_of_forall_eventually_cocompact`) gives `s ∘ u ∈ [0, 1]` everywhere
-(`TauCeti.IsPseudoholomorphic.range_subset_Icc_prod_univ_prod_univ`). The strong maximum principle
-puts `s ∘ u` in the open interval `(0, 1)` on every connected component on which it is not
-constant (`TauCeti.IsPseudoholomorphic.fst_fst_mem_Ioo_of_mem_connectedComponent`). The statements
-are for an arbitrary interval `[a, b]` in place of `[0, 1]`.
+is a holomorphic function on `S`
+(`TauCeti.isPseudoholomorphic_iff_mdifferentiable_equivRealProdCLM_symm_comp`), with real part the
+`s`-coordinate of `u`. The boundary and the punctures of the source are at infinity of its interior
+`S`, and the hypothesis is that `s ∘ u` lies in `[0, 1]` at infinity: for every `ε > 0` it lies in
+`[-ε, 1 + ε]` outside a compact subset of `S`. If no connected component of `S` is compact, which
+holds as soon as every component of the source has nonempty boundary, the maximum principle at
+infinity (`MDifferentiable.re_mem_Icc_of_forall_eventually_cocompact`) gives `s ∘ u ∈ [0, 1]`
+everywhere (`TauCeti.IsPseudoholomorphic.range_subset_Icc_prod_univ_prod_univ`). The strong
+maximum principle puts `s ∘ u` in the open interval `(0, 1)` on every connected component on which
+it is not constant (`TauCeti.IsPseudoholomorphic.fst_fst_mem_Ioo_of_mem_connectedComponent`). The
+statements are for an arbitrary interval `[a, b]` in place of `[0, 1]`.
 
-For Lipshitz's almost complex structures, `J ∂ₛ = ∂ₜ` and `J` preserves the tangent planes of `Σ`,
-which is exactly when the projection to the plane is pseudoholomorphic
+Lipshitz's almost complex structures satisfy `J ∂ₛ = ∂ₜ` and preserve the tangent planes of `Σ`.
+Given `J ∂ₛ = ∂ₜ`, the projection to the plane is pseudoholomorphic exactly when `J` preserves
+these vertical tangent planes
 (`TauCeti.SmoothAlmostComplexStructure.isPseudoholomorphic_fst_iff_of_apply_stripTangent`). Only
 the holomorphy of the projection is used here.
 
@@ -76,20 +79,14 @@ variable {w : S → ℝ × ℝ}
   (hab : ∀ ε > 0, ∀ᶠ x in cocompact S, (w x).1 ∈ Icc (a - ε) (b + ε))
 include hw hS hab
 
-omit hS hab in
-/-- The map `x ↦ w₁ x + i w₂ x`, for a pseudoholomorphic map `w` to the plane, is holomorphic. -/
-private theorem mdifferentiable_equivRealProdCLM_symm_comp :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun x ↦ Complex.equivRealProdCLM.symm (w x) :=
-  isPseudoholomorphic_ofComplexManifold_iff.1
-    (isPseudoholomorphic_equivRealProdCLM_symm.comp hw)
-
 /-- **Pseudoholomorphic maps to the plane obey the maximum principle at infinity.** Let `w` be a
 pseudoholomorphic map from a Riemann surface `S`, none of whose connected components is compact, to
 the plane `ℝ × ℝ` with its standard structure. If for every `ε > 0` the first coordinate of `w`
 lies in `[a - ε, b + ε]` outside a compact subset of `S`, then it lies in `[a, b]` everywhere. -/
 theorem fst_mem_Icc_of_forall_eventually_cocompact (x : S) : (w x).1 ∈ Icc a b := by
   simpa using MDifferentiable.re_mem_Icc_of_forall_eventually_cocompact
-    (mdifferentiable_equivRealProdCLM_symm_comp hw) hS (by simpa using hab) x
+    (isPseudoholomorphic_iff_mdifferentiable_equivRealProdCLM_symm_comp.1 hw) hS
+    (by simpa using hab) x
 
 /-- **Pseudoholomorphic maps to the plane obey the strong maximum principle at infinity.** Under
 the hypotheses of `TauCeti.IsPseudoholomorphic.fst_mem_Icc_of_forall_eventually_cocompact`, the
@@ -98,7 +95,8 @@ component contains a point `y` where the first coordinate of `w` takes a differe
 theorem fst_mem_Ioo_of_mem_connectedComponent {x y : S} (hy : y ∈ connectedComponent x)
     (hne : (w y).1 ≠ (w x).1) : (w x).1 ∈ Ioo a b := by
   simpa using MDifferentiable.re_mem_Ioo_of_mem_connectedComponent
-    (mdifferentiable_equivRealProdCLM_symm_comp hw) hS (by simpa using hab) hy
+    (isPseudoholomorphic_iff_mdifferentiable_equivRealProdCLM_symm_comp.1 hw) hS
+    (by simpa using hab) hy
     (by simpa using hne)
 
 end Plane

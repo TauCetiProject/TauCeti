@@ -76,6 +76,8 @@ apply to complex manifolds. Two properties tie it to the complex structure:
 * `TauCeti.isPseudoholomorphic_equivRealProdCLM`,
   `TauCeti.isPseudoholomorphic_equivRealProdCLM_symm`: the identification of `ℂ` with the
   standard complex line `ℝ × ℝ` and its inverse are pseudoholomorphic.
+* `TauCeti.isPseudoholomorphic_iff_mdifferentiable_equivRealProdCLM_symm_comp`: a map `w` to the
+  standard complex line `ℝ × ℝ` is pseudoholomorphic exactly when `w₁ + i w₂` is holomorphic.
 * `TauCeti.mfderiv_symm_apply_I_of_mem_maximalAtlas`: for a holomorphic chart of a complex curve,
   the coordinate vector `∂ₜ` is `j ∂ₛ`.
 * `TauCeti.mfderiv_symm_comp_apply_stdComplexLineImag_of_mem_maximalAtlas`: the inverse of a
@@ -453,6 +455,18 @@ theorem isPseudoholomorphic_equivRealProdCLM_symm :
           Complex.I • Complex.equivRealProdCLM.symm w := by
         apply Complex.ext <;> simp
       exact h₃ v
+
+/-- A map `w` from a complex manifold to the plane `ℝ × ℝ` with its standard structure
+`(a, b) ↦ (-b, a)` is pseudoholomorphic exactly when `x ↦ w₁ x + i w₂ x` is holomorphic. -/
+theorem isPseudoholomorphic_iff_mdifferentiable_equivRealProdCLM_symm_comp {w : M → ℝ × ℝ} :
+    IsPseudoholomorphic (ofComplexManifold E M) (AlmostComplexStructure.product ℝ).constSmooth w ↔
+      MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ) (Complex.equivRealProdCLM.symm ∘ w) := by
+  refine ⟨fun hw ↦ isPseudoholomorphic_ofComplexManifold_iff.1
+    (isPseudoholomorphic_equivRealProdCLM_symm.comp hw), fun hw ↦ ?_⟩
+  have h := isPseudoholomorphic_equivRealProdCLM.comp
+    (isPseudoholomorphic_ofComplexManifold_iff.2 hw)
+  rwa [SmoothAlmostComplexStructure.product_eq_constSmooth, ← Function.comp_assoc,
+    ContinuousLinearEquiv.self_comp_symm, Function.id_comp] at h
 
 /-- **Coordinate vectors of a holomorphic chart.** For a holomorphic chart `φ` of a complex curve
 `X` and a point `z` of its target, the coordinate vector `∂ₜ = dφ⁻¹ i` is `j ∂ₛ`, where

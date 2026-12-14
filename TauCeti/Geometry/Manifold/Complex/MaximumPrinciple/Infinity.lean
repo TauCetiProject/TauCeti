@@ -75,25 +75,21 @@ theorem norm_le_of_forall_lt_eventually_cocompact_norm_le {f : M → F}
   have : LocallyConnectedSpace M := ChartedSpace.locallyConnectedSpace H M
   by_contra! hx
   -- Outside a compact set `K`, `‖f‖` stays below a level `c'` strictly between `c` and `‖f x‖`.
-  obtain ⟨K, hK, hKc⟩ := mem_cocompact.1 (hc ((c + ‖f x‖) / 2) (by linarith))
-  have hlt : ∀ y ∉ K, ‖f y‖ < ‖f x‖ := fun y hy ↦
-    (show ‖f y‖ ≤ (c + ‖f x‖) / 2 from hKc hy).trans_lt (by linarith)
-  have hxK : x ∈ K := by_contra fun h ↦ (hlt x h).false
-  -- So `‖f‖` attains its maximum over `M` at a point `x₀` of `K`.
-  obtain ⟨x₀, -, hx₀⟩ := hK.exists_isMaxOn ⟨x, hxK⟩ hf.continuous.norm.continuousOn
-  have hmax : IsMaxOn (norm ∘ f) univ x₀ := fun y _ ↦ by
-    by_cases hy : y ∈ K
-    · exact hx₀ hy
-    · exact ((hlt y hy).trans_le (hx₀ hxK)).le
+  have hc' : c < (c + ‖f x‖) / 2 := by linarith
+  have hc'x : (c + ‖f x‖) / 2 < ‖f x‖ := by linarith
+  obtain ⟨K, hK, hKc⟩ := mem_cocompact.1 (hc _ hc')
+  -- So `‖f‖` attains its maximum over `M` at some point `x₀`.
+  obtain ⟨x₀, hx₀⟩ := hf.continuous.norm.exists_forall_ge' x
+    ((hc _ hc').mono fun _ hy ↦ hy.trans hc'x.le)
   -- By the maximum modulus principle `‖f‖` is constant on the component of `x₀`, which therefore
   -- lies in `K`, and is compact.
   have heq := hf.mdifferentiableOn.norm_eqOn_of_isPreconnected_of_isMaxOn
     (U := connectedComponent x₀) isPreconnected_connectedComponent isOpen_connectedComponent
-    mem_connectedComponent (hmax.of_subset (subset_univ _))
+    mem_connectedComponent fun y _ ↦ hx₀ y
   have hsub : connectedComponent x₀ ⊆ K := fun y hy ↦ by
     by_contra h
     have hy' : ‖f y‖ = ‖f x₀‖ := heq hy
-    exact (hlt y h).not_ge (hy' ▸ hx₀ hxK)
+    linarith [mem_ofPred.1 (hKc h), hx₀ x]
   exact hM x₀ (hK.of_isClosed_subset isClosed_connectedComponent hsub)
 
 /-- **Strong maximum principle at infinity.** Under the hypotheses of
@@ -121,6 +117,27 @@ private theorem forall_lt_eventually_norm_exp_le {f : M → ℂ} {c : ℝ}
   filter_upwards [hc (Real.log c') ((Real.lt_log_iff_exp_lt hpos).2 hc')] with x hx
   rw [Complex.norm_exp]
   exact (Real.exp_le_exp.2 hx).trans (Real.exp_log hpos).le
+
+/-- A bound `[a - ε, b + ε]` at infinity on the real part, for every `ε > 0`, gives the lower
+bounds `c' ≤ re f` at infinity for every `c' < a`. -/
+private theorem forall_lt_eventually_le_re_of_mem_Icc {f : M → ℂ} {a b : ℝ}
+    (hab : ∀ ε > 0, ∀ᶠ x in cocompact M, (f x).re ∈ Icc (a - ε) (b + ε)) :
+    ∀ c' < a, ∀ᶠ x in cocompact M, c' ≤ (f x).re := fun c' hc' ↦
+  (hab (a - c') (sub_pos.2 hc')).mono fun _ h ↦ by simpa using h.1
+
+/-- A bound `[a - ε, b + ε]` at infinity on the real part, for every `ε > 0`, gives the upper
+bounds `re f ≤ c'` at infinity for every `c' > b`. -/
+private theorem forall_lt_eventually_re_le_of_mem_Icc {f : M → ℂ} {a b : ℝ}
+    (hab : ∀ ε > 0, ∀ᶠ x in cocompact M, (f x).re ∈ Icc (a - ε) (b + ε)) :
+    ∀ c' > b, ∀ᶠ x in cocompact M, (f x).re ≤ c' := fun c' hc' ↦
+  (hab (c' - b) (sub_pos.2 hc')).mono fun _ h ↦ by simpa using h.2
+
+/-- Lower bounds `c' ≤ re f` at infinity for every `c' < c` are upper bounds `re (-f) ≤ c'` at
+infinity for every `c' > -c`. -/
+private theorem forall_lt_eventually_neg_re_le {f : M → ℂ} {c : ℝ}
+    (hc : ∀ c' < c, ∀ᶠ x in cocompact M, c' ≤ (f x).re) :
+    ∀ c' > -c, ∀ᶠ x in cocompact M, (-f x).re ≤ c' := fun c' hc' ↦
+  (hc (-c') (neg_lt.1 hc')).mono fun _ hx ↦ by simpa [neg_le] using hx
 
 /-- **Maximum principle at infinity for the real part.** Let `f` be a holomorphic function on a
 complex manifold without boundary, none of whose connected components is compact. If for every
@@ -150,8 +167,8 @@ complex manifold without boundary, none of whose connected components is compact
 theorem le_re_of_forall_lt_eventually_cocompact_le_re {f : M → ℂ}
     (hf : MDifferentiable I 𝓘(ℂ) f) (hM : ∀ x : M, ¬IsCompact (connectedComponent x)) {c : ℝ}
     (hc : ∀ c' < c, ∀ᶠ x in cocompact M, c' ≤ (f x).re) (x : M) : c ≤ (f x).re := by
-  have h := hf.neg.re_le_of_forall_lt_eventually_cocompact_re_le hM (c := -c)
-    (fun c' hc' ↦ (hc (-c') (neg_lt.1 hc')).mono fun _ hx ↦ by simpa [neg_le] using hx) x
+  have h := hf.neg.re_le_of_forall_lt_eventually_cocompact_re_le hM
+    (forall_lt_eventually_neg_re_le hc) x
   simpa [neg_le_neg_iff] using h
 
 /-- **Strong minimum principle at infinity for the real part.** Under the hypotheses of
@@ -161,9 +178,8 @@ theorem re_eq_of_mem_connectedComponent_of_eventually_le_re {f : M → ℂ}
     (hf : MDifferentiable I 𝓘(ℂ) f) (hM : ∀ x : M, ¬IsCompact (connectedComponent x)) {c : ℝ}
     (hc : ∀ c' < c, ∀ᶠ x in cocompact M, c' ≤ (f x).re) {x y : M} (hx : (f x).re = c)
     (hy : y ∈ connectedComponent x) : (f y).re = c := by
-  have h := hf.neg.re_eq_of_mem_connectedComponent_of_eventually_re_le hM (c := -c)
-    (fun c' hc' ↦ (hc (-c') (neg_lt.1 hc')).mono fun _ hx ↦ by simpa [neg_le] using hx)
-    (by simp [hx]) hy
+  have h := hf.neg.re_eq_of_mem_connectedComponent_of_eventually_re_le hM
+    (forall_lt_eventually_neg_re_le hc) (by simp [hx]) hy
   simpa using h
 
 /-- **Two-sided maximum principle at infinity for the real part.** Let `f` be a holomorphic
@@ -175,9 +191,9 @@ theorem re_mem_Icc_of_forall_eventually_cocompact {f : M → ℂ} (hf : MDiffere
     (hab : ∀ ε > 0, ∀ᶠ x in cocompact M, (f x).re ∈ Icc (a - ε) (b + ε)) (x : M) :
     (f x).re ∈ Icc a b :=
   ⟨hf.le_re_of_forall_lt_eventually_cocompact_le_re hM
-      (fun c' hc' ↦ (hab (a - c') (sub_pos.2 hc')).mono fun _ h ↦ by simpa using h.1) x,
+      (forall_lt_eventually_le_re_of_mem_Icc hab) x,
     hf.re_le_of_forall_lt_eventually_cocompact_re_le hM
-      (fun c' hc' ↦ (hab (c' - b) (sub_pos.2 hc')).mono fun _ h ↦ by simpa using h.2) x⟩
+      (forall_lt_eventually_re_le_of_mem_Icc hab) x⟩
 
 /-- **Two-sided strong maximum principle at infinity for the real part.** Under the hypotheses of
 `MDifferentiable.re_mem_Icc_of_forall_eventually_cocompact`, the real part of `f` lies in the open
@@ -190,9 +206,8 @@ theorem re_mem_Ioo_of_mem_connectedComponent {f : M → ℂ} (hf : MDifferentiab
   obtain ⟨hax, hxb⟩ := hf.re_mem_Icc_of_forall_eventually_cocompact hM hab x
   refine ⟨hax.lt_of_ne fun h ↦ hne ?_, hxb.lt_of_ne fun h ↦ hne ?_⟩
   · rw [hf.re_eq_of_mem_connectedComponent_of_eventually_le_re hM
-      (fun c' hc' ↦ (hab (a - c') (sub_pos.2 hc')).mono fun _ h ↦ by simpa using h.1) h.symm hy,
-      h]
+      (forall_lt_eventually_le_re_of_mem_Icc hab) h.symm hy, h]
   · rw [hf.re_eq_of_mem_connectedComponent_of_eventually_re_le hM
-      (fun c' hc' ↦ (hab (c' - b) (sub_pos.2 hc')).mono fun _ h ↦ by simpa using h.2) h hy, h]
+      (forall_lt_eventually_re_le_of_mem_Icc hab) h hy, h]
 
 end MDifferentiable
