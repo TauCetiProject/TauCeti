@@ -82,13 +82,6 @@ private theorem tendsto_of_eventually_eq_character {F K ι : Type*} [Field F] [M
   ((hψ l).continuousAt.tendsto.comp (tendsto_frob_mostFrobeniiAt g)).congr'
     (hc.mono fun _ hy ↦ (hy l).symm)
 
-private theorem nextCoeff_charpoly_mul_prod_X_sub_C {K V ι : Type*} [Field K] [AddCommGroup V]
-    [Module K V] [FiniteDimensional K V] [Fintype ι] (f : V →ₗ[K] V) (a : ι → K) :
-    (f.charpoly * ∏ l : ι, (X - C (a l))).nextCoeff = -LinearMap.trace K V f - ∑ l : ι, a l := by
-  rw [f.charpoly_monic.nextCoeff_mul (Polynomial.monic_prod_X_sub_C _ _),
-    Polynomial.prod_X_sub_C_nextCoeff, LinearMap.trace_eq_neg_charpoly_nextCoeff, neg_neg]
-  ring
-
 section Topological
 
 variable {F H H' K M N : Type*} [Field F] [Monoid H] [TopologicalSpace H] [Monoid H']
@@ -144,8 +137,8 @@ theorem trace_sub_sum_eq_of_tendsto {ι₀ ι₁ : Type*} [Fintype ι₀] [Finty
     LinearMap.trace K M (ρ x) - ∑ l : ι₀, a₀ l =
       LinearMap.trace K N (σ x') - ∑ l : ι₁, a₁ l := by
   have hnext := congrArg Polynomial.nextCoeff (charpoly_mul_prod_eq_of_tendsto hρ hσ hxx' hc₀ hc₁)
-  rw [nextCoeff_charpoly_mul_prod_X_sub_C (ρ x) a₁,
-    nextCoeff_charpoly_mul_prod_X_sub_C (σ x') a₀] at hnext
+  rw [LinearMap.nextCoeff_charpoly_mul_prod_X_sub_C (ρ x) Finset.univ a₁,
+    LinearMap.nextCoeff_charpoly_mul_prod_X_sub_C (σ x') Finset.univ a₀] at hnext
   linear_combination -hnext
 
 /-- Specialization of `trace_sub_sum_eq_of_tendsto` to `ι₁ = Empty`: if `r` is attached to `P`
