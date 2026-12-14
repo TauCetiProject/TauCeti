@@ -106,7 +106,7 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
   Hermitian matrices;
 * `TauCeti.tendsto_matrix_cfc_fun` — pointwise convergence of functions gives convergence of
   their functional calculi at every matrix;
-* `TauCeti.tendsto_matrix_cfc_smul_nhds_one` — for `f` continuous on `(0, ∞)` and a matrix
+* `ContinuousOn.tendsto_matrix_cfc_smul_nhds_one` — for `f` continuous on `(0, ∞)` and a matrix
   with spectrum in `[0, ∞)`, `cfc f (c • A) → cfc f A` as `c → 1`;
 * `TauCeti.measurable_matrix_cfc` — for continuous `f`, `A ↦ cfc f A` is measurable;
 * `TauCeti.measurable_matrix_cfc_of_tendsto` — the same for pointwise limits of continuous `f`;
@@ -506,7 +506,8 @@ theorem tendsto_matrix_cfc_fun {ι : Type*} {l : Filter ι} {F : ι → ℝ → 
 `[0, ∞)`, `cfc f (c • A) → cfc f A` as `c → 1`. No continuity at `0` is needed, since scaling
 fixes the eigenvalue `0`. (For a non-Hermitian `A` both sides are the junk value `0` near
 `c = 1`.) -/
-theorem tendsto_matrix_cfc_smul_nhds_one {f : ℝ → ℝ} (hc : ContinuousOn f (Set.Ioi 0))
+theorem _root_.ContinuousOn.tendsto_matrix_cfc_smul_nhds_one {f : ℝ → ℝ}
+    (hc : ContinuousOn f (Set.Ioi 0))
     {A : Matrix n n 𝕜} (hAI : spectrum ℝ A ⊆ Set.Ici 0) :
     Tendsto (fun c : ℝ ↦ cfc f (c • A)) (𝓝 1) (𝓝 (cfc f A)) := by
   by_cases hA : IsSelfAdjoint A
@@ -521,7 +522,7 @@ theorem tendsto_matrix_cfc_smul_nhds_one {f : ℝ → ℝ} (hc : ContinuousOn f 
     (cfc_comp_const_mul c f A ((A.finite_real_spectrum.image _).continuousOn _) hA).symm
   simp_rw [heq]
   refine tendsto_cfc_fun_of_finite_spectrum A.finite_real_spectrum fun t ht ↦ ?_
-  rcases (show (0 : ℝ) ≤ t from hAI ht).eq_or_lt with rfl | ht0
+  rcases (Set.mem_Ici.mp (hAI ht)).eq_or_lt with rfl | ht0
   · simp
   · exact (hc.continuousAt (Ioi_mem_nhds ht0)).tendsto.comp
       (by simpa using (tendsto_id (x := 𝓝 (1 : ℝ))).mul_const t)

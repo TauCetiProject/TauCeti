@@ -59,12 +59,18 @@ private theorem IsMatrixMonotoneOn.le_of_mul_eq_mul (hf : IsMatrixMonotoneOn 2 f
     (IsSelfAdjoint.algebraMap _ (.all r)).isHermitian
   have hw : (!![3; 4] : Matrix (Fin 2) (Fin 1) ℂ) = (3 : ℂ) • !![1; 0] + (4 : ℂ) • !![0; 1] := by
     ext i j; fin_cases i <;> fin_cases j <;> simp
+  have hwA : cfc f A * !![(3 : ℂ); 4] =
+      (3 : ℂ) • (!![(1 : ℂ); 0] * algebraMap ℝ (Matrix (Fin 1) (Fin 1) ℂ) (f a)) +
+      (4 : ℂ) • (!![(0 : ℂ); 1] * algebraMap ℝ (Matrix (Fin 1) (Fin 1) ℂ) (f a')) := by
+    rw [hw]
+    simp only [Matrix.mul_add, Matrix.mul_smul, hA.cfc_mul_eq_mul_cfc (hc a) hAe₁ f,
+      hA.cfc_mul_eq_mul_cfc (hc a') hAe₂ f, cfc_algebraMap]
+  have hwB : cfc f B * !![(3 : ℂ); 4] =
+      !![(3 : ℂ); 4] * algebraMap ℝ (Matrix (Fin 1) (Fin 1) ℂ) (f b) := by
+    rw [hB.cfc_mul_eq_mul_cfc (hc b) hBw f, cfc_algebraMap]
   have h := conjTranspose_mul_mul_le_conjTranspose_mul_mul !![(3 : ℂ); 4]
     (hf.cfc_le_cfc hAI hBI hAB)
-  rw [Matrix.mul_assoc, Matrix.mul_assoc, hB.cfc_mul_eq_mul_cfc (hc b) hBw f, hw, Matrix.mul_add,
-    Matrix.mul_smul, Matrix.mul_smul, hA.cfc_mul_eq_mul_cfc (hc a) hAe₁ f,
-    hA.cfc_mul_eq_mul_cfc (hc a') hAe₂ f, cfc_algebraMap, cfc_algebraMap, cfc_algebraMap,
-    ← hw, Matrix.le_iff] at h
+  simp only [Matrix.mul_assoc, hwA, hwB, Matrix.le_iff] at h
   have key : ((9 * f a + 16 * f a' : ℝ) : ℂ) ≤ ((25 * f b : ℝ) : ℂ) := sub_nonneg.1 <| by
     convert h.diag_nonneg (i := 0) using 1
     simp [Algebra.algebraMap_eq_smul_one, Matrix.mul_apply, Fin.sum_univ_two, map_ofNat]
@@ -94,12 +100,6 @@ private theorem IsMatrixMonotoneOn.test_le (hf : IsMatrixMonotoneOn 2 f I) {x δ
         simp [A, Algebra.algebraMap_eq_smul_one, vecMul, dotProduct]
       ring]
     exact (posSemidef_self_mul_conjTranspose _).smul (by positivity)
-  have hBlo : algebraMap ℝ _ (x - 5 * δ) ≤ B := by
-    rw [Matrix.le_iff, show B - algebraMap ℝ _ (x - 5 * δ) =
-        δ • (!![(4 : ℂ); -3] * !![(4 : ℂ); -3]ᴴ) by
-      ext i j; fin_cases i <;> fin_cases j <;>
-        simp [B, Algebra.algebraMap_eq_smul_one, vecMul, dotProduct] <;> ring]
-    exact (posSemidef_self_mul_conjTranspose _).smul hδ.le
   have hBhi : B ≤ algebraMap ℝ _ (x + 20 * δ) := by
     rw [Matrix.le_iff, show algebraMap ℝ _ (x + 20 * δ) - B =
         δ • (!![(3 : ℂ); 4] * !![(3 : ℂ); 4]ᴴ) by
@@ -109,7 +109,7 @@ private theorem IsMatrixMonotoneOn.test_le (hf : IsMatrixMonotoneOn 2 f I) {x δ
   refine hf.le_of_mul_eq_mul hA hB (fun t ht ↦ hI ?_) (fun t ht ↦ hI ?_) hAB ?_ ?_ ?_
   · exact ⟨(algebraMap_le_iff_le_spectrum (ha := hA.isSelfAdjoint)).1 hAlo t ht,
       (le_algebraMap_iff_spectrum_le (ha := hA.isSelfAdjoint)).1 (hAB.trans hBhi) t ht⟩
-  · exact ⟨by linarith [(algebraMap_le_iff_le_spectrum (ha := hB.isSelfAdjoint)).1 hBlo t ht],
+  · exact ⟨(algebraMap_le_iff_le_spectrum (ha := hB.isSelfAdjoint)).1 (hAlo.trans hAB) t ht,
       (le_algebraMap_iff_spectrum_le (ha := hB.isSelfAdjoint)).1 hBhi t ht⟩
   all_goals ext i j; fin_cases i <;> fin_cases j <;>
     simp [A, B, Algebra.algebraMap_eq_smul_one] <;> ring
@@ -124,13 +124,12 @@ theorem IsMatrixMonotoneOn.continuousAt (hf : IsMatrixMonotoneOn n f I) (hn : 2 
   have hIcc : Icc (x - r / 2) (x + r / 2) ⊆ I := fun t ht ↦ hrI <| by
     rw [Metric.mem_ball, Real.dist_eq, abs_lt]; constructor <;> linarith [ht.1, ht.2]
   -- A monotone function on `ℝ` that agrees with `f` on `[x - r / 2, x + r / 2]`.
-  set g : ℝ → ℝ := fun t ↦ f (max (x - r / 2) (min t (x + r / 2)))
-  have hclamp (t : ℝ) : max (x - r / 2) (min t (x + r / 2)) ∈ Icc (x - r / 2) (x + r / 2) :=
-    ⟨le_max_left _ _, max_le (by linarith) (min_le_right _ _)⟩
-  have hg : Monotone g := fun s t hst ↦ (hf.monotoneOn two_ne_zero) (hIcc (hclamp s))
-    (hIcc (hclamp t)) (max_le_max le_rfl (min_le_min hst le_rfl))
-  have hgf (t : ℝ) (ht : t ∈ Icc (x - r / 2) (x + r / 2)) : g t = f t := by
-    simp [g, min_eq_left ht.2, max_eq_right ht.1]
+  have hab : x - r / 2 ≤ x + r / 2 := by linarith
+  let g := IccExtend hab (fun t ↦ f t)
+  have hg : Monotone g := Monotone.IccExtend hab
+    (monotoneOn_iff_monotone.mp ((hf.monotoneOn two_ne_zero).mono hIcc))
+  have hgf (t : ℝ) (ht : t ∈ Icc (x - r / 2) (x + r / 2)) : g t = f t :=
+    IccExtend_of_mem hab (fun t ↦ f t) ht
   refine (hg.continuousAt_iff_leftLim_eq_rightLim.2 ?_).congr <| eventually_of_mem
     (Icc_mem_nhds (show x - r / 2 < x by linarith) (show x < x + r / 2 by linarith)) hgf
   -- Let `δ → 0⁺` in the test inequality.
