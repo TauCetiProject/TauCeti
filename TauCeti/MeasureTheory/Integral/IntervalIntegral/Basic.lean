@@ -140,6 +140,13 @@ namespace TauCeti
 
 namespace intervalIntegral
 
+/-- For ordered endpoints and a measure giving points zero mass, the closed interval integral
+agrees with the oriented interval integral. -/
+theorem integral_Icc_eq_intervalIntegral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} [NullSingletonClass μ] {a b : ℝ} (hab : a ≤ b) {f : ℝ → E} :
+    ∫ x in Icc a b, f x ∂μ = ∫ x in a..b, f x ∂μ :=
+  integral_Icc_eq_integral_Ioc.trans (intervalIntegral.integral_of_le hab).symm
+
 open Filter in
 /-- If `f` is not interval integrable on `a..b` with `a ≤ b`, then its primitive from `a`
 is eventually zero at positive infinity. -/

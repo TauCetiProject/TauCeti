@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # A lower bound for logarithmically weighted integrals
 
-For a nonnegative density bounded by `M`, replacing a weight bounded below by
-`log |x| - C` by the constant `log K - C` costs at most `2 K M` in the integral.
+For a nonnegative density bounded by `M` and a weight bounded below by `log |x| - C`,
+the weighted integral is at least `(log K - C)` times the mass minus `2 K M`.
 Indeed, only `[-K,K]` can contribute to the loss, and the integral there of
 `log K - log |x|` is exactly `2 K`. This gives a lower bound for logarithmic
 moments of densities with known mass and pointwise bound.
@@ -36,12 +37,12 @@ theorem log_sub_mul_integral_sub_le_integral_mul {w f : ℝ → ℝ} {C M K : �
     intervalIntegrable_const.sub intervalIntegrable_log'
   have hd : Integrable d := ((intervalIntegrable_iff_integrableOn_Icc_of_le hKK).mp
     hi).integrable_indicator measurableSet_Icc
-  have hmass : ∫ x, d x = 2 * K := by
-    rw [integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
-      ← intervalIntegral.integral_of_le hKK, intervalIntegral.integral_sub
-        intervalIntegrable_const intervalIntegrable_log', intervalIntegral.integral_const,
-      integral_log, log_neg_eq_log, smul_eq_mul]
+  have hloss : ∫ x in Icc (-K) K, log K - log x = 2 * K := by
+    rw [intervalIntegral.integral_Icc_eq_intervalIntegral hKK,
+      intervalIntegral.integral_sub intervalIntegrable_const intervalIntegrable_log']
+    simp only [intervalIntegral.integral_const, integral_log, log_neg_eq_log, smul_eq_mul]
     ring
+  have hmass : ∫ x, d x = 2 * K := (integral_indicator measurableSet_Icc).trans hloss
   rw [← hmass, ← integral_mul_const, ← integral_const_mul,
     ← integral_sub (hf.const_mul _) (hd.mul_const _)]
   refine integral_mono_ae ((hf.const_mul _).sub (hd.mul_const _)) hwf ?_
