@@ -22,8 +22,9 @@ with every holonomy `hol_(x₀)(γ)` of `A` along a `C²` loop `γ` at `b₀`
 (`TauCeti.PrincipalBundle.IsConnectionForm.commute_holonomy_of_mem_gaugeStabilizer`). This file
 proves the converse: every element of `G` commuting with all these holonomies is the value at `x₀`
 of a gauge transformation fixing `A`. So the image of the stabilizer under evaluation at `x₀` is
-exactly the centralizer of the holonomies based at `x₀`
-(`TauCeti.PrincipalBundle.IsConnectionForm.range_evalGaugeStabilizer`), and evaluation is an
+exactly the centralizer of the set of holonomies based at `x₀`
+(`TauCeti.PrincipalBundle.holonomySet`,
+`TauCeti.PrincipalBundle.IsConnectionForm.range_evalGaugeStabilizer`), and evaluation is an
 isomorphism of the stabilizer onto that centralizer
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizer`).
 
@@ -41,6 +42,11 @@ which `u` is constant; writing `y = σ(π y) · h(y)` with `h` smooth, `u(y) = h
 smooth. Finally `u` is constant along horizontal lifts, whose velocities exhaust the horizontal
 vectors, so its derivative vanishes on horizontal vectors and `u` fixes `A`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mem_gaugeStabilizer_iff_forall_mfderiv_apply_eq_zero`).
+
+## Main definitions
+
+* `TauCeti.PrincipalBundle.holonomySet A x₀`: the set of holonomies of `A` along `C²` loops,
+  based at `x₀`.
 
 ## Main results
 
@@ -83,6 +89,26 @@ variable {B G : Type*}
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
+
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PrincipalBundle G P] in
+/-- The set of **based holonomies** of `A` at a point `x₀` of the total space: the holonomies
+`hol_(x₀)(γ)` (`TauCeti.PrincipalBundle.holonomy`) of `A` along the `C²` loops `γ` of the base at
+the base point of `x₀`, from any time `s` to any time `t` with `γ t = γ s`. Only the set is defined
+here; no group structure on it is claimed. -/
+def holonomySet (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    (x₀ : ManifoldTotalSpace G P) : Set G :=
+  {h | ∃ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ γ s = proj G P x₀ ∧
+      γ t = γ s ∧ holonomy A γ s t x₀ = h}
+
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PrincipalBundle G P] in
+/-- An element of `G` is a based holonomy of `A` at `x₀` when it is the holonomy based at `x₀` of
+a `C²` loop at the base point of `x₀`. -/
+@[simp]
+theorem mem_holonomySet {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    {x₀ : ManifoldTotalSpace G P} {h : G} :
+    h ∈ holonomySet A x₀ ↔ ∃ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧
+      γ s = proj G P x₀ ∧ γ t = γ s ∧ holonomy A γ s t x₀ = h :=
+  Iff.rfl
 
 namespace IsConnectionForm
 
@@ -338,9 +364,7 @@ finite-dimensional base without boundary, the values at a point `x₀` of the to
 gauge transformations fixing a connection form `A` are exactly the elements of `G` commuting with
 every holonomy of `A` along a `C²` loop based at the base point of `x₀`. -/
 theorem range_evalGaugeStabilizer (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P) :
-    (evalGaugeStabilizer A x₀).range = Subgroup.centralizer
-      {h | ∃ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ γ s = proj G P x₀ ∧
-        γ t = γ s ∧ holonomy A γ s t x₀ = h} := by
+    (evalGaugeStabilizer A x₀).range = Subgroup.centralizer (holonomySet A x₀) := by
   ext g
   rw [MonoidHom.mem_range, Subgroup.mem_centralizer_iff]
   constructor
@@ -358,9 +382,7 @@ of the total space is an isomorphism from the stabilizer of a connection form `A
 group onto the centralizer in `G` of the holonomies of `A` along `C²` loops based at the base point
 of `x₀`. -/
 def gaugeStabilizerEquivCentralizer (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P) :
-    gaugeStabilizer A ≃* Subgroup.centralizer
-      {h | ∃ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ γ s = proj G P x₀ ∧
-        γ t = γ s ∧ holonomy A γ s t x₀ = h} :=
+    gaugeStabilizer A ≃* Subgroup.centralizer (holonomySet A x₀) :=
   (MonoidHom.ofInjective (hA.evalGaugeStabilizer_injective x₀)).trans
     (MulEquiv.subgroupCongr (hA.range_evalGaugeStabilizer x₀))
 
@@ -377,9 +399,7 @@ theorem gaugeStabilizerEquivCentralizer_apply (hA : IsConnectionForm A)
 holonomy takes the value `g` at `x₀`. -/
 @[simp]
 theorem gaugeStabilizerEquivCentralizer_symm_apply_apply (hA : IsConnectionForm A)
-    (x₀ : ManifoldTotalSpace G P) (g : Subgroup.centralizer
-      {h | ∃ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ γ s = proj G P x₀ ∧
-        γ t = γ s ∧ holonomy A γ s t x₀ = h}) :
+    (x₀ : ManifoldTotalSpace G P) (g : Subgroup.centralizer (holonomySet A x₀)) :
     (((hA.gaugeStabilizerEquivCentralizer x₀).symm g : gaugeGroup G P IB IG) :
       ManifoldTotalSpace G P → G) x₀ = g := by
   rw [← gaugeStabilizerEquivCentralizer_apply hA, MulEquiv.apply_symm_apply]

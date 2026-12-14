@@ -82,29 +82,6 @@ namespace IsConnectionForm
 
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-/-- **Horizontal lifts through a lift of the path.** If `σ` lies over a `C²` path `γ` and the
-coefficient `a` is `-A (σ')` at all times, then the horizontal lift of `γ` through `σ s · k` is
-`t ↦ σ t · (E t * k)`, for the right evolution `E` of `a` from time `s`. -/
-private theorem horizontalLift_op_smul_eq_op_rightEvolution_smul (hA : IsConnectionForm A)
-    {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {σ : ℝ → ManifoldTotalSpace G P}
-    (hσ : ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) 1 σ) (hσγ : ∀ t, proj G P (σ t) = γ t) {a : ℝ → EG}
-    (ha : ContDiff ℝ 1 a) (hat : ∀ t, a t = -A.val (σ t) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t 1])
-    (s : ℝ) (k : G) :
-    horizontalLift A γ s (op k • σ s) = fun t ↦ op (rightEvolution IG G a s t * k) • σ t := by
-  have : ContMDiffMul IG ((1 : ℕ∞) + 1) G := ContMDiffMul.of_le (n := ∞) (by norm_num)
-  have hE : ContMDiff 𝓘(ℝ, ℝ) IG 1 fun t ↦ rightEvolution IG G a s t :=
-    (contMDiff_rightEvolution le_rfl ha).comp (contMDiff_const.prodMk contMDiff_id)
-  have hLd : MDifferentiable 𝓘(ℝ, ℝ) (IB.prod IG)
-      fun t ↦ op (rightEvolution IG G a s t * k) • σ t :=
-    (contMDiff_op_smul.comp (hσ.prodMk (hE.mul contMDiff_const))).mdifferentiable one_ne_zero
-  have hLh : IsHorizontalMap 𝓘(ℝ, ℝ) (horizontalDistribution A)
-      fun t ↦ op (rightEvolution IG G a s t * k) • σ t :=
-    isHorizontalMap_iff.2 fun t v ↦ hA.mfderiv_op_smul_rightEvolution_mem_horizontalDistribution
-      ha s k ((hσ t).mdifferentiableAt one_ne_zero) (hat t) v
-  have h := hA.eq_horizontalLift hγ hLd hLh (fun t ↦ by rw [ManifoldTotalSpace.proj_smul, hσγ]) s
-  simp only [rightEvolution_self, one_mul] at h
-  exact h.symm
-
 /-- **Parallel transport depends smoothly on the path.** Let `Γ c` be a family of paths of the
 base, indexed by the points `c` of an open set `W` of a complete normed space `F` with smooth bump
 functions, which is jointly smooth in `(c, t)` and stays in the base set of the preferred

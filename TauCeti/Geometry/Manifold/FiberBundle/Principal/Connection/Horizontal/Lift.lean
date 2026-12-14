@@ -47,6 +47,11 @@ group equation, which the lifts of an arbitrary Ehresmann connection do not have
 unique differentiable horizontal curve over `γ` with value `p₀` at time `s`
 (`TauCeti.PrincipalBundle.IsConnectionForm.eq_horizontalLift`); it is `C^n` when `γ` is
 `C^(n + 1)`. Its value at time `t` is the parallel transport of `p₀` along `γ` from `s` to `t`.
+When `σ` lies over `γ` and `a = -A (σ')` at all times, the horizontal lift through `σ s · k` is
+`t ↦ σ t · (E t * k)`
+(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`).
+Lifts of two paths which agree on an open interval agree there once they agree at one time
+(`TauCeti.PrincipalBundle.IsConnectionForm.eqOn_horizontalLift_of_eqOn`).
 Transports compose and invert
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_horizontalLift`), commute with the right
 action (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul`) and with changes of time
@@ -72,6 +77,10 @@ concatenation `TauCeti.curveConcat γ₁ γ₂` of paths resting at their juncti
   curve over a `C²` path is its horizontal lift through any of its values.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalLift_self_apply_one`: a horizontal
   vector is the initial velocity of the horizontal lift of any path with velocity its projection.
+* `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`:
+  the horizontal lift through a lift `σ` of the path, by the right evolution of `-A (σ')`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.eqOn_horizontalLift_of_eqOn`: horizontal lifts of
+  paths agreeing on an open interval agree there once they agree at one time.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_horizontalLift`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp`,
@@ -472,6 +481,29 @@ theorem horizontalLift_op_smul (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(�
   rw [hA.horizontalLift_self hγ hp₀] at h
   exact h.symm
 
+/-- **Horizontal lifts through a lift of the path.** If `σ` lies over a `C²` path `γ` and the
+coefficient `a` is `-A (σ')` at all times, then the horizontal lift of `γ` through `σ s · k` is
+`t ↦ σ t · (E t * k)`, for the right evolution `E` of `a` from time `s`. -/
+theorem horizontalLift_op_smul_eq_op_rightEvolution_smul (hA : IsConnectionForm A)
+    {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {σ : ℝ → ManifoldTotalSpace G P}
+    (hσ : ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) 1 σ) (hσγ : ∀ t, proj G P (σ t) = γ t) {a : ℝ → EG}
+    (ha : ContDiff ℝ 1 a) (hat : ∀ t, a t = -A.val (σ t) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t 1])
+    (s : ℝ) (k : G) :
+    horizontalLift A γ s (op k • σ s) = fun t ↦ op (rightEvolution IG G a s t * k) • σ t := by
+  have : ContMDiffMul IG ((1 : ℕ∞) + 1) G := ContMDiffMul.of_le (n := ∞) (by norm_num)
+  have hE : ContMDiff 𝓘(ℝ, ℝ) IG 1 fun t ↦ rightEvolution IG G a s t :=
+    (contMDiff_rightEvolution le_rfl ha).comp (contMDiff_const.prodMk contMDiff_id)
+  have hLd : MDifferentiable 𝓘(ℝ, ℝ) (IB.prod IG)
+      fun t ↦ op (rightEvolution IG G a s t * k) • σ t :=
+    (contMDiff_op_smul.comp (hσ.prodMk (hE.mul contMDiff_const))).mdifferentiable one_ne_zero
+  have hLh : IsHorizontalMap 𝓘(ℝ, ℝ) (horizontalDistribution A)
+      fun t ↦ op (rightEvolution IG G a s t * k) • σ t :=
+    isHorizontalMap_iff.2 fun t v ↦ hA.mfderiv_op_smul_rightEvolution_mem_horizontalDistribution
+      ha s k ((hσ t).mdifferentiableAt one_ne_zero) (hat t) v
+  have h := hA.eq_horizontalLift hγ hLd hLh (fun t ↦ by rw [ManifoldTotalSpace.proj_smul, hσγ]) s
+  simp only [rightEvolution_self, one_mul] at h
+  exact h.symm
+
 /-- **Reparametrization.** For a `C²` change of time `φ : ℝ → ℝ`, the horizontal lift of `γ ∘ φ`
 through `p₀` at time `s` is the horizontal lift of `γ` through `p₀` at time `φ s`, composed with
 `φ`. For `φ t = c - t` this is the horizontal lift of the reversed path. -/
@@ -535,9 +567,10 @@ theorem horizontalLift_eq_of_forall_le (hA : IsConnectionForm A)
     (a + √(a - t))
   rwa [add_sub_cancel_left, Real.sq_sqrt (sub_nonneg.2 ht), sub_sub_cancel] at h
 
-/-- Horizontal lifts of two `C²` paths which agree on an open interval agree on that interval as
-soon as they agree at one of its times. -/
-private theorem eqOn_horizontalLift_of_eqOn (hA : IsConnectionForm A) {γ γ' : ℝ → B}
+/-- **Locality of parallel transport.** Horizontal lifts of two `C²` paths which agree on an open
+interval `S` (an open preconnected subset of `ℝ`) agree on `S` as soon as they agree at one of its
+times. -/
+theorem eqOn_horizontalLift_of_eqOn (hA : IsConnectionForm A) {γ γ' : ℝ → B}
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hγ' : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ') {S : Set ℝ}
     (hS : IsOpen S) (hS' : IsPreconnected S) (hγγ' : EqOn γ γ' S) {a a' : ℝ}
     {p p' : ManifoldTotalSpace G P} (hp : proj G P p = γ a) (hp' : proj G P p' = γ' a')
