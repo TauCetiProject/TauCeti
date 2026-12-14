@@ -41,9 +41,10 @@ induced by the product σ-algebra on `List ℕ → ℕ`.
 
 * J. Neveu, *Arbres et processus de Galton–Watson*, Ann. Inst. H. Poincaré Probab. Statist. 22
   (1986), 199–207, §3, proof of the Proposition, pp. 202–203.
-* J.-F. Le Gall, *Random trees and applications*, Probab. Surveys 2 (2005), Proposition 1.3.
+* J.-F. Le Gall, *Random trees and applications*, Probab. Surveys 2 (2005), Propositions 1.3
+  and 1.4.
 * R. Abraham, J.-F. Delmas, *An introduction to Galton–Watson trees and their local limits*,
-  arXiv:1506.05571, §2.2, (10), p. 6.
+  arXiv:1506.05571, §2.2, (10) and (11), p. 6.
 -/
 
 public section
@@ -123,7 +124,8 @@ theorem bgwLaw_truncate (ν : Measure ℕ) [IsProbabilityMeasure ν] {h : ℕ} {
     List.prod_toFinset _ (t.nodup_vertices.filter _)]
 
 /-- A finite plane tree `t` is the BGW tree with probability `∏_{u ∈ t} ν {k_u(t)}`, the product
-over the depth-first word `t.degrees` of numbers of children of its vertices. -/
+over the depth-first word `t.degrees` of numbers of children of its vertices (Le Gall, Proposition
+1.4; Abraham–Delmas, (11)). -/
 theorem bgwLaw_singleton (ν : Measure ℕ) [IsProbabilityMeasure ν] (t : PlaneTree Unit) :
     bgwLaw ν {t.toLocallyFinite} = (t.degrees.map fun k ↦ ν {k}).prod := by
   have hset : ({t.toLocallyFinite} : Set LocallyFiniteTree) =
