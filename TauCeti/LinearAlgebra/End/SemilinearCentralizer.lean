@@ -60,7 +60,7 @@ endomorphisms as the image of the endomorphism ring of `D`.
 
 ## Main results
 
-* `TauCeti.mem_centralizer_linearIterate_iff_conj_iterate`: the centralizer of a linear iterate
+* `LinearEquiv.mem_centralizer_linearIterate_iff_conj_iterate`: the centralizer of a linear iterate
   consists of the endomorphisms fixed by the same iterate of conjugation.
 * `TauCeti.semilinearCentralizer_liftBaseChange_injective`: injectivity of the scalar-extension
   map into endomorphisms for a surjective semilinear map.
@@ -243,8 +243,9 @@ theorem semilinearCentralizer_le_centralizer_iterate {σ : E →+* E}
 
 /-- An endomorphism centralizes a linear iterate of a semilinear equivalence exactly when
 the corresponding iterate of conjugation fixes it. -/
-theorem mem_centralizer_linearIterate_iff_conj_iterate {R M : Type*} [CommSemiring R]
-    [AddCommMonoid M] [Module R M] {σ τ : R →+* R} [RingHomInvPair σ τ] [RingHomInvPair τ σ]
+theorem _root_.LinearEquiv.mem_centralizer_linearIterate_iff_conj_iterate
+    {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {σ τ : R →+* R} [RingHomInvPair σ τ] [RingHomInvPair τ σ]
     (e : M ≃ₛₗ[σ] M) {n : ℕ} (hn : (σ : R → R)^[n] = id) (f : Module.End R M) :
     f ∈ Subalgebra.centralizer R {e.toLinearMap.linearIterate hn} ↔ e.conj^[n] f = f := by
   have hconj : (e.conjRingEquiv : Module.End R M → Module.End R M) = e.conj :=
@@ -316,7 +317,7 @@ local notation "Cφ" => iterateCentralizer(E, σ, φ)
 
 private theorem span_fixed_conj_eq_top (hσ : IsOfFinOrder σ) :
     Submodule.span E {f : Cφ | φ.conj (f : Module.End E V) = f} = ⊤ := by
-  have centralizes := mem_centralizer_linearIterate_iff_conj_iterate φ σ.iterate_orderOf_eq_id
+  have centralizes := φ.mem_centralizer_linearIterate_iff_conj_iterate σ.iterate_orderOf_eq_id
   have hstable (f : Module.End E V) (hf : f ∈ Cφ) : φ.conj f ∈ Cφ := by
     apply (centralizes _).mpr
     rw [← Function.Commute.self_iterate φ.conj (orderOf σ) f,
