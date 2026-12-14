@@ -21,12 +21,14 @@ simultaneous permutation of the strands gives invariance in each strand after su
 
 On a rank-two module this is the determinant factor of the Clebsch–Gordan construction of
 [Kings–Loeffler–Zerbes, §5.1](https://arxiv.org/abs/1501.03289v2).
-The pure tensor power of an ordered wedge `u ∧ v` goes to the divided shuffle power of
-`u ⊗ v − v ⊗ u`. The construction is integral: the full sum over permutations of both
-strands is `j!` times the single-strand sum, because the simultaneous permutations already
-fix the regrouped tensor. For an ordered basis wedge the coefficient of
-`u^[j] ⊗ v^[j]` is `j!`, in agreement in magnitude with the extreme coefficient of
-KLZ Proposition 5.1.2 at `k = k′ = j`, which reads the opposite strand order.
+In degree `n`, summing independently over permutations of both strands would give `n!`
+times the single-strand sum, since simultaneous permutations fix the regrouped tensor.
+For distinct basis indices `a` and `c`, the image of the pure tensor power of the ordered
+wedge `exteriorPower.ιMulti R 2 ![b a, b c]` has coefficient `n!` at the pair of constant
+multisets `(Sym.ofFn (fun _ ↦ a), Sym.ofFn (fun _ ↦ c))`, as proved in
+`repr_symmetricDeterminantInsertion_tprod_wedge_const`. This agrees in magnitude with
+the extreme coefficient of KLZ Proposition 5.1.2 at `k = k′ = j = n`, which reads
+the opposite strand order.
 -/
 
 public section
@@ -188,25 +190,11 @@ theorem repr_symmetricDeterminantInsertion_tprod_wedge {ι : Type*} [Finite ι]
   rw [← repr_map_symmetricTensors_subtype b b, map_subtype_symmetricDeterminantInsertion,
     map_sum, Finsupp.finsetSum_apply]
   simp only [map_tprod]
-  let B := (Basis.piTensorProduct fun _ : Fin n ↦ b).tensorProduct
-    (Basis.piTensorProduct fun _ : Fin n ↦ b)
-  have hrepr (s t : Fin n → ι) (z : ⨂[R] _ : Fin n, M ⊗[R] M) :
-      B.repr (tensorDistribEquiv R (fun _ : Fin n ↦ M) (fun _ ↦ M) z) (s, t) =
-        (Basis.piTensorProduct fun _ : Fin n ↦ b.tensorProduct b).repr z (fun i ↦ (s i, t i)) := by
-    let C := Basis.piTensorProduct fun _ : Fin n ↦ b.tensorProduct b
-    have h : B.coord (s, t) ∘ₗ
-          (tensorDistribEquiv R (fun _ : Fin n ↦ M) (fun _ ↦ M)).toLinearMap =
-        C.coord (fun i ↦ (s i, t i)) ∘ₗ LinearMap.id := by
-      apply PiTensorProduct.ext_tprod_tmul
-      intro x y
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorDistribEquiv_tprod,
-        Basis.coord_apply, LinearMap.id_apply, Basis.tensorProduct_repr_tmul_apply,
-        Basis.piTensorProduct_repr_tprod_apply, smul_eq_mul, B, C, Finset.prod_mul_distrib]
-    exact LinearMap.congr_fun h z
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   have hid : (reindex R (fun _ : Fin n ↦ M) (Equiv.refl (Fin n))).toLinearMap =
       LinearMap.id := by rw [reindex_refl, LinearEquiv.refl_toLinearMap]
-  rw [← hid, repr_map_reindex_tensorPower b b, hrepr, Basis.piTensorProduct_repr_tprod_apply]
+  rw [← hid, repr_map_reindex_tensorPower b b, Basis.repr_tensorDistribEquiv,
+    Basis.piTensorProduct_repr_tprod_apply]
   apply Finset.prod_congr rfl
   intro i _
   simp only [Function.comp_apply, Equiv.refl_apply, exteriorPower.antisymmetrizeTwo_ιMulti, map_sub,

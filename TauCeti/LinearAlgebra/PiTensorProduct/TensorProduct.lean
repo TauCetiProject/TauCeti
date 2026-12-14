@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
+public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.Data.Fintype.Option
 import TauCeti.LinearAlgebra.PiTensorProduct.Option
 
@@ -171,3 +173,32 @@ theorem tensorDistribEquiv_reindex {ι₂ : Type*} [Finite ι₂] (e : ι ≃ ι
   exact LinearMap.congr_fun H z
 
 end PiTensorProduct
+
+namespace Module.Basis
+
+open PiTensorProduct
+
+/-- The coordinate at a pair of words after distributing the tensor products is the coordinate
+at the word of pairs in the original tensor. -/
+theorem repr_tensorDistribEquiv {R ι : Type*} [CommSemiring R] [Finite ι]
+    {M N κ η : ι → Type*}
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+    (b : ∀ i, Basis (κ i) R (M i)) (c : ∀ i, Basis (η i) R (N i))
+    (z : ⨂[R] i, M i ⊗[R] N i) (s : ∀ i, κ i) (t : ∀ i, η i) :
+    ((Basis.piTensorProduct b).tensorProduct (Basis.piTensorProduct c)).repr
+        (tensorDistribEquiv R M N z) (s, t) =
+      (Basis.piTensorProduct fun i ↦ (b i).tensorProduct (c i)).repr z
+        (fun i ↦ (s i, t i)) := by
+  classical
+  let := Fintype.ofFinite ι
+  let B := (Basis.piTensorProduct b).tensorProduct (Basis.piTensorProduct c)
+  let C := Basis.piTensorProduct fun i ↦ (b i).tensorProduct (c i)
+  have h : B.coord (s, t) ∘ₗ (tensorDistribEquiv R M N).toLinearMap =
+      C.coord (fun i ↦ (s i, t i)) := by
+    apply ext_tprod_tmul
+    intro x y
+    simp [B, C, Finset.prod_mul_distrib]
+  exact LinearMap.congr_fun h z
+
+end Module.Basis
