@@ -215,23 +215,22 @@ theorem lintegral_cycleOccupation [MeasurableSingletonClass α] (κ : Kernel α 
         {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}.indicator
           (fun w => f (w n)) w
         ∂markovChainLaw (Measure.dirac x) κ := by
-  have hτ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => α))
-      (fun ω : ℕ → α ↦ Function.hittingAfter ω {x} 1) :=
-    Filtration.adapted_piLE.isStoppingTime_hittingAfter (measurableSet_singleton x)
-  have hE : ∀ n : ℕ, MeasurableSet
-      {w : ℕ → α | (n : WithTop ℕ) < Function.hittingAfter w {x} 1} :=
-    fun n => Filtration.le _ n _ (hτ.measurableSet_gt n)
   rw [cycleOccupation_eq_occupationMeasure]
   exact Measure.lintegral_occupationMeasure_eq_lintegral_tsum
-    (fun n => (measurable_pi_apply n).aemeasurable) hE hf.aemeasurable
+    (fun n => (measurable_pi_apply n).aemeasurable)
+    (fun n => (measurableSet_lt measurable_const
+      (measurable_hittingAfter_coord (measurableSet_singleton x) 1)).nullMeasurableSet)
+    hf.aemeasurable
 
 /-- The total mass of the cycle occupation measure is the mean return time. -/
 @[simp]
 theorem cycleOccupation_univ [MeasurableSingletonClass α] (κ : Kernel α α) [IsMarkovKernel κ]
     (x : α) :
     κ.cycleOccupation x Set.univ = κ.meanReturnTime x := by
-  rw [cycleOccupation_apply _ _ .univ, meanReturnTime_eq_tsum]
-  simp
+  rw [cycleOccupation_eq_occupationMeasure, meanReturnTime_def]
+  exact Measure.occupationMeasure_univ (fun n => (measurable_pi_apply n).aemeasurable)
+    fun n => (measurableSet_lt measurable_const
+      (measurable_hittingAfter_coord (measurableSet_singleton x) 1)).nullMeasurableSet
 
 /-- The total mass of the cycle occupation measure around `x` is at least `κ.meanReturnTime x`,
 even without measurable singletons. -/

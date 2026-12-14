@@ -38,6 +38,8 @@ On a finite type, the restriction of a measure to its points of finite mass is a
 Two functions agree almost everywhere on a null-measurable set `s` exactly when their indicators
 of `s` agree almost everywhere (`MeasureTheory.ae_eq_restrict_iff_indicator_ae_eq₀`, the
 null-measurable form of Mathlib's `MeasureTheory.ae_eq_restrict_iff_indicator_ae_eq`).
+A set that is null-measurable for the restriction of a measure to a null-measurable set `t` meets
+`t` in a null-measurable set (`MeasureTheory.NullMeasurableSet.inter_of_restrict`).
 
 Splitting a restriction along a second set `E` bounds it by the restriction to `s ∩ E` plus the
 mass of `Eᶜ` under the restriction to `s`, with no measurability assumption
@@ -200,6 +202,18 @@ theorem ae_eq_restrict_iff_indicator_ae_eq₀ {α β : Type*} [MeasurableSpace �
     · simp [hxs]
   · intro hxs
     simpa [hxs] using hx
+
+/-- A set that is null-measurable for the restriction of `μ` to a null-measurable set `t` meets `t`
+in a set that is null-measurable for `μ`. -/
+theorem NullMeasurableSet.inter_of_restrict {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {s t : Set α} (hs : NullMeasurableSet s (μ.restrict t)) (ht : NullMeasurableSet t μ) :
+    NullMeasurableSet (s ∩ t) μ := by
+  refine ((measurableSet_toMeasurable (μ.restrict t) s).nullMeasurableSet.inter ht).congr ?_
+  -- A measurable hull of `s` for the restriction agrees with `s` almost everywhere on `t`.
+  filter_upwards [(ae_restrict_iff'₀ ht).1 hs.toMeasurable_ae_eq] with x hx
+  by_cases hxt : x ∈ t
+  · simp [hxt, hx hxt]
+  · simp [hxt]
 
 /-- Summing the measures of the cells `S ∩ a ⁻¹' {i}` of a set `S` over a measurable label `a`
 into a countable type gives the measure of `S`. This is
