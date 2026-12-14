@@ -40,10 +40,10 @@ theorem coe_kroneckerHom (g : GL m R × GL n R) :
     (kroneckerHom g : Matrix (m × n) (m × n) R) =
       (g.1 : Matrix m m R) ⊗ₖ (g.2 : Matrix n n R) := (rfl)
 
-/-- The distributive action of a group `G` on `m × n → R` induced by a pair of matrix
+/-- The distributive action of a monoid `G` on `m × n → R` induced by a pair of matrix
 representations `σ : G →* GL m R` and `ρ : G →* GL n R` via `kroneckerHom`. -/
 @[instance_reducible]
-def kroneckerDistribMulAction {G : Type*} [Group G] (σ : G →* GL m R) (ρ : G →* GL n R) :
+def kroneckerDistribMulAction {G : Type*} [Monoid G] (σ : G →* GL m R) (ρ : G →* GL n R) :
     DistribMulAction G (m × n → R) :=
   DistribMulAction.compHom (m × n → R)
     (Matrix.mulVecModuleEnd.comp
@@ -51,7 +51,7 @@ def kroneckerDistribMulAction {G : Type*} [Group G] (σ : G →* GL m R) (ρ : G
 
 /-- Evaluating `kroneckerDistribMulAction` applies the Kronecker product matrix by `mulVec`. -/
 @[simp]
-theorem kroneckerDistribMulAction_smul {G : Type*} [Group G] (σ : G →* GL m R) (ρ : G →* GL n R)
+theorem kroneckerDistribMulAction_smul {G : Type*} [Monoid G] (σ : G →* GL m R) (ρ : G →* GL n R)
     (g : G) (w : m × n → R) :
     letI := kroneckerDistribMulAction σ ρ
     g • w = ((σ g : Matrix m m R) ⊗ₖ (ρ g : Matrix n n R)) *ᵥ w := by
@@ -59,7 +59,7 @@ theorem kroneckerDistribMulAction_smul {G : Type*} [Group G] (σ : G →* GL m R
 
 /-- The coordinate action `kroneckerDistribMulAction` commutes with scalar multiplication by
 `R`. -/
-theorem kroneckerDistribMulAction_smulCommClass {G : Type*} [Group G] (σ : G →* GL m R)
+theorem kroneckerDistribMulAction_smulCommClass {G : Type*} [Monoid G] (σ : G →* GL m R)
     (ρ : G →* GL n R) :
     letI := kroneckerDistribMulAction σ ρ
     SMulCommClass R G (m × n → R) := by

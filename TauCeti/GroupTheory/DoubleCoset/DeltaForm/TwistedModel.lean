@@ -342,8 +342,8 @@ theorem ofFun_twistedModel_mem_closure_span [Fintype ι₁] (Γ : Subgroup G)
     fun q ↦ Nat.finite_of_card_ne_zero fun h ↦ hcard q (by rw [h, Nat.cast_zero])
   let e : (G × (ι₁ × ι₂) → k) →ₗ[k] UniformFun (G × (ι₁ × ι₂)) k :=
     { toFun := UniformFun.ofFun
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
+      map_add' := UniformFun.ofFun_add
+      map_smul' := UniformFun.ofFun_smul }
   have he : ⇑e = UniformFun.ofFun := rfl
   let C : Submodule k (UniformFun (G × (ι₁ × ι₂)) k) :=
     ((Submodule.span k D).map e).topologicalClosure
