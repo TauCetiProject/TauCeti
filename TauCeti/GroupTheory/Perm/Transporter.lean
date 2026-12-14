@@ -52,9 +52,8 @@ theorem sum_sign_filter_forall_eq_det (r : ι → ι → Prop) [DecidableRel r]
   rw [Matrix.det_apply', Finset.sum_filter]
   exact Finset.sum_congr rfl fun τ _ => by simp [Fintype.prod_boole]
 
-/-- **A nonzero signed count forces injective labellings.** If two places share a label under `g`,
-or two places share a label under `f`, then the determinant computing the signed count has two
-equal columns, or two equal rows. -/
+/-- **A nonzero signed count forces injective labellings.** If the signed count of the
+permutations carrying `g` to `f` is nonzero, then `f` and `g` are both injective. -/
 theorem injective_of_sum_sign_filter_forall_apply_eq_ne_zero
     [DecidablePred fun τ : Perm ι => ∀ j, f (τ j) = g j]
     (h : ∑ τ : Perm ι with (∀ j, f (τ j) = g j), (Perm.sign τ : ℤ) ≠ 0) :

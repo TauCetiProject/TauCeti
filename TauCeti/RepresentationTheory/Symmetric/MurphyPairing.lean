@@ -154,10 +154,9 @@ theorem rowCount_le_of_sum_coeff_signedMurphyElement_ne_zero (μ : n.Partition)
   · refine Fin.cast_injective hlam (hd _ _ (by simpa using hr) ?_)
     simpa using hcol
 
-/-- **Murphy's pairing lemma, diagonal value**: `⟨x_{c′d′}, y_cd⟩ = 1`. The permutations
-carrying each row of the transpose `d′`, that is each column of `d`, onto the same column of `c`
-contribute the coefficients of `y_cd` summing to `1`. Only the relabelling from `d` to `c`
-contributes, and its sign cancels the global sign `sgn(d(c)) sgn(d(d))` of `y_cd`. -/
+/-- **Murphy's pairing lemma, diagonal value**: `⟨x_{c′d′}, y_cd⟩ = 1`. The coefficients of
+`y_cd` at the permutations carrying each row of the transpose `d′`, that is each column of `d`,
+onto the same column of `c` sum to `1`. -/
 theorem sum_coeff_signedMurphyElement_filter_colIndex_eq_one (μ : n.Partition)
     (c d : StandardYoungTableau (YoungDiagram.ofPartition μ)) :
     ∑ σ : Perm (Fin n) with

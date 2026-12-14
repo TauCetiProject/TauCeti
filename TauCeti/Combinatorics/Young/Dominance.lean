@@ -114,9 +114,8 @@ row of `s` occupy pairwise distinct columns of `t`, then for every `k` and `i`, 
 below `k`, at most as many lie in the first `i + 1` rows of `s` as in the first `i + 1` rows
 of `t`.
 
-The labels of `t` below `k` fill a Young diagram, since `t` is standard, and the bound is the
-counting of the dominance lemma inside that diagram. Thus for every `k` the shape filled by the
-labels below `k` in `t` dominates the row distribution of those labels in `s`. -/
+Thus for every `k` the shape filled by the labels below `k` in `t` dominates the row
+distribution of those labels in `s`. -/
 theorem rowCount_le_rowCount_of_injective (t : StandardYoungTableau lam) (s : YoungTableau m)
     (h : m.card = lam.card)
     (hst : ∀ x y, rowIndex s x = rowIndex s y →
