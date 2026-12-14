@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 public import Mathlib.RingTheory.Unramified.Locus
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
+import TauCeti.RingTheory.Ideal.Inertia
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.RingTheory.Ideal.Maps
 
@@ -95,27 +96,21 @@ theorem isUnramifiedAt_iff_sub_notMem_of_isPrimitiveRoot {n : ℕ} [NeZero n]
     [w.IsPrime] :
     Algebra.IsUnramifiedAt (𝓞 K⁺) w ↔
       ringOfIntegersComplexConj K hζ.toInteger - hζ.toInteger ∉ w := by
-  rw [isUnramifiedAt_iff_exists_sub_notMem]
-  refine ⟨fun ⟨x, hx⟩ hζw ↦ hx ?_, fun h ↦ ⟨_, h⟩⟩
-  clear hx
-  -- The integers `x` with `conj x - x ∈ w` form a subring containing `ζ`, which generates `𝓞 K`.
-  have hx : x ∈ Algebra.adjoin ℤ {hζ.toInteger} := by
-    rw [IsCyclotomicExtension.Rat.adjoin_singleton_eq_top hζ]
-    trivial
-  induction hx using Algebra.adjoin_induction with
-  | mem y hy => rwa [Set.mem_singleton_iff.mp hy]
-  | algebraMap r => simp
-  | add y z _ _ hy hz =>
-    rw [map_add, add_sub_add_comm]
-    exact add_mem hy hz
-  | mul y z _ _ hy hz =>
-    have : ringOfIntegersComplexConj K (y * z) - y * z =
-        ringOfIntegersComplexConj K y * (ringOfIntegersComplexConj K z - z) +
-          (ringOfIntegersComplexConj K y - y) * z := by
-      rw [map_mul]
-      ring
-    rw [this]
-    exact add_mem (Ideal.mul_mem_left _ _ hz) (Ideal.mul_mem_right _ _ hy)
+  have hconj (x : 𝓞 K) : complexConj K • x = ringOfIntegersComplexConj K x :=
+    RingOfIntegers.ext (by simp)
+  -- `Gal(K/K⁺)` acts on `𝓞 K` by ring automorphisms, which commute with integer multiples.
+  have : SMulCommClass (K ≃ₐ[K⁺] K) ℤ (𝓞 K) :=
+    ⟨fun σ n x ↦ map_zsmul (MulSemiringAction.toRingHom _ _ σ) n x⟩
+  -- `ζ` generates `𝓞 K`, so conjugation is in the inertia group exactly when it fixes `ζ` mod `w`.
+  have hmem : complexConj K ∈ w.inertia (K ≃ₐ[K⁺] K) ↔
+      ringOfIntegersComplexConj K hζ.toInteger - hζ.toInteger ∈ w := by
+    rw [TauCeti.Ideal.mem_inertia_iff_of_adjoin_singleton_eq_top (R := ℤ)
+      (IsCyclotomicExtension.Rat.adjoin_singleton_eq_top hζ), hconj]
+  rw [Ideal.isUnramifiedAt_iff_inertia_eq_bot (K := K⁺), Subgroup.eq_bot_iff_forall, ← hmem]
+  refine ⟨fun h hσ ↦ complexConj_ne_one K (h _ hσ), fun h σ hσ ↦ ?_⟩
+  refine (eq_one_or_eq_complexConj σ).resolve_right ?_
+  rintro rfl
+  exact h hσ
 
 /-- **A prime-power cyclotomic field ramifies over `K⁺` above `p`.** For a primitive
 `p ^ (k + 1)`-th root of unity `ζ` generating `K`, the prime `(ζ - 1)` of `𝓞 K` is ramified over

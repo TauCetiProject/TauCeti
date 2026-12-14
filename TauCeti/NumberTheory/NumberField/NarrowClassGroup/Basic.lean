@@ -439,7 +439,7 @@ theorem mk0_eq_mkPrincipal_iff {I : (Ideal (𝓞 K))⁰} {a : Kˣ} :
       simpa only [coe_toPrincipalIdeal, FractionalIdeal.coe_mk0] using congrArg Units.val hzeq
     obtain ⟨t, -, ht⟩ := (FractionalIdeal.mem_coeIdeal (𝓞 K)⁰).mp
       (hval ▸ mem_spanSingleton_self (𝓞 K)⁰ ((a * b : Kˣ) : K))
-    have ht' : (t : K) = a * b := ht
+    have ht' : (t : K) = a * b := by rw [RingOfIntegers.coe_eq_algebraMap, ht, Units.val_mul]
     refine ⟨t, FractionalIdeal.coeIdeal_injective (K := K) ?_, ?_⟩
     · dsimp only
       rw [coeIdeal_span_singleton, ← hval, ht]

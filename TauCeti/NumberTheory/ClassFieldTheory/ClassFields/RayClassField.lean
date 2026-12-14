@@ -459,6 +459,7 @@ theorem isArithFrobAt_narrowHilbertClassArtinEquiv_mk0 (I : (Ideal (𝓞 K))⁰)
     rw [idealClass_apply, narrowEquivNarrowClassGroup_rayClassMk, ← NarrowClassGroup.mk_mk0]
     exact congrArg NarrowClassGroup.mk (Units.ext (by
       rw [NumberFieldArithmetic.coe_integralIdealsAwayHom, FractionalIdeal.coe_mk0]))
+  -- The ideal underlying `J = ⟨I, hJ⟩` is that of `I` by definition.
   have : Q.LiesOver (J : Ideal (𝓞 K)) := ‹_›
   rw [hclass, narrowHilbertClassArtinEquiv_narrowEquivNarrowClassGroup, rayClassArtinEquiv_apply]
   exact isArithFrobAt_rayClassArtinMap_idealClass _ J Q

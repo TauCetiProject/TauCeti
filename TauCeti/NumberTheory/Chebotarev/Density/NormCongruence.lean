@@ -13,6 +13,7 @@ import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.Chebotarev.Crossing.CompositumFrobenius
 import TauCeti.NumberTheory.Cyclotomic.Aut
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Frobenius fibres with a prescribed norm residue
@@ -204,14 +205,8 @@ theorem infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_one {ζ : M}
           AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, hτL, mul_one, hρ₀]
       · rw [AlgEquiv.mul_apply, (hfix _).resolve_left hτ, map_inv₀, h, inv_inv]
   -- `ρ` fixes `ζ`, so its cyclotomic character is trivial.
-  have hρ : hζ.autToPow K ρ = 1 := by
-    have h : ζ ^ (hζ.autToPow K ρ : ZMod m).val = ζ ^ 1 := by
-      rw [hζ.autToPow_spec K ρ, hρζ, pow_one]
-    rw [(hζ.isOfFinOrder (NeZero.ne m)).pow_eq_pow_iff_modEq, ← hζ.eq_orderOf,
-      ← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val, Nat.cast_one] at h
-    exact Units.ext h
   have : Nonempty {ρ : Gal(M/K) | IsConj (ρ.restrictNormal L) σ ∧ hζ.autToPow K ρ = 1} :=
-    ⟨⟨ρ, hρL ▸ IsConj.refl _, hρ⟩⟩
+    ⟨⟨ρ, hρL ▸ IsConj.refl _, (hζ.autToPow_eq_one_iff ρ).mpr hρζ⟩⟩
   simpa using (hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq hζ σ 1).infinite
     (div_ne_zero (Nat.cast_ne_zero.mpr Nat.card_pos.ne') (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))
 

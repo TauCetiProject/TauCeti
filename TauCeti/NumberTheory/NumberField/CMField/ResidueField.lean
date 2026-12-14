@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.RingTheory.Frobenius.Involution
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 import TauCeti.RingTheory.RootsOfUnity.Seventh
+import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
 # Residue fields of a CM field at the primes fixed by complex conjugation
@@ -195,9 +196,8 @@ theorem map_ringOfIntegersComplexConj_ne_of_natCast_absNorm_eq_one {m : ℕ} (hm
   -- As a Frobenius, conjugation raises `ζ` to the power `q ≡ 1`, so it fixes `ζ`.
   have hF := (isArithFrobAt_ringOfIntegersComplexConj w h).apply_of_pow_eq_one hζ'.pow_eq_one hmw
   rw [← Ideal.absNorm_eq_natCard] at hF
-  have hpow : hζ.toInteger ^ Ideal.absNorm (w.under (𝓞 K⁺)) = hζ.toInteger ^ 1 := by
-    rw [(hζ'.isOfFinOrder hm0).pow_eq_pow_iff_modEq, ← hζ'.eq_orderOf,
-      ← ZMod.natCast_eq_natCast_iff, hN, Nat.cast_one]
+  have hpow : hζ.toInteger ^ Ideal.absNorm (w.under (𝓞 K⁺)) = hζ.toInteger ^ 1 :=
+    (hζ'.pow_eq_pow_iff_natCast_eq hm0 _ _).mpr (by rw [hN, Nat.cast_one])
   rw [hpow, pow_one, AlgEquiv.coe_toAlgHom] at hF
   -- Then `ζ` would be real, which a root of unity of order `m > 2` is not.
   refine hζ.notMem_maximalRealSubfield hm ((complexConj_eq_self_iff K ζ).mp ?_)

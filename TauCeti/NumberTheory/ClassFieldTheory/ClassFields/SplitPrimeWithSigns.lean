@@ -7,10 +7,9 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import Mathlib.NumberTheory.NumberField.CMField
-public import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
-import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.Chebotarev.Density.NormCongruence
+import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Splitting
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.NumberTheory.NumberField.CMField.Unramified
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
@@ -59,9 +58,6 @@ so choosing `x` with the prescribed signs by weak approximation gives the signs 
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.mem_frobeniusPrimeSet_narrowHilbertClassField_iff`: a prime has
-  Artin symbol `σ` in the narrow Hilbert class field exactly when `σ` is the Artin image of its
-  narrow class.
 * `TauCeti.NumberField.IsCMField.infinite_setOf_narrowClassGroup_mk0_eq_and_natCast_absNorm_eq_one`:
   every narrow class of `K⁺` contains infinitely many primes of norm `≡ 1 (mod m)`.
 * `TauCeti.NumberField.IsCMField.exists_split_prime_with_signs_of_isPrimitiveRoot`: every sign
@@ -72,8 +68,10 @@ so choosing `x` with the prescribed signs by weak approximation gives the signs 
 
 ## Implementation notes
 
-The class fields of Tau Ceti are constructed for fields in `Type`, so the fields here are in
-`Type` as well.
+The class fields of Tau Ceti are constructed for fields in `Type`, so the general CM results here
+are stated for fields in `Type`. The cyclotomic statement holds in every universe: it is proved for
+`CyclotomicField (p ^ n) ℚ` and transported along an isomorphism with `K`, which commutes with
+complex conjugation (`NumberField.IsCMField.map_complexConj`).
 
 ## References
 
@@ -87,44 +85,6 @@ open NumberField IntermediateField
 open scoped NumberField nonZeroDivisors
 open IsDedekindDomain (HeightOneSpectrum)
 
-namespace TauCeti.ClassFieldTheory
-
-open _root_.NumberField.Chebotarev
-
-variable {K : Type} [Field K] [NumberField K]
-
-/-- **The Frobenius fibres of the narrow Hilbert class field are the narrow classes.** A prime `v`
-of `𝓞 K` has Artin class `[σ]` in the narrow Hilbert class field exactly when `σ` is the Artin
-image of the narrow class of `v`. Every prime is unramified there, so every prime lies in exactly
-one fibre. -/
-theorem mem_frobeniusPrimeSet_narrowHilbertClassField_iff {v : HeightOneSpectrum (𝓞 K)}
-    {σ : Gal(narrowHilbertClassField K/K)} :
-    v ∈ frobeniusPrimeSet K (narrowHilbertClassField K) (ConjClasses.mk σ) ↔
-      narrowHilbertClassArtinEquiv K
-        (NarrowClassGroup.mk0 ⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩) = σ := by
-  set σ' := narrowHilbertClassArtinEquiv K
-    (NarrowClassGroup.mk0 ⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩)
-  -- `v` is unramified in the narrow Hilbert class field, with Frobenius `σ'`.
-  have hur : ∀ (Q : Ideal (𝓞 (narrowHilbertClassField K))) [Q.IsPrime] [Q.LiesOver v.asIdeal],
-      Algebra.IsUnramifiedAt (𝓞 K) Q := fun Q _ _ ↦
-    isUnramifiedAt_narrowHilbertClassField K
-      ⟨Q, inferInstance, Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q⟩
-  let Q : v.asIdeal.primesOver (𝓞 (narrowHilbertClassField K)) := Classical.choice inferInstance
-  have : Q.val.IsPrime := Q.property.1
-  have : Q.val.LiesOver v.asIdeal := Q.property.2
-  have hσ' : v ∈ frobeniusPrimeSet K (narrowHilbertClassField K) (ConjClasses.mk σ') :=
-    mem_frobeniusPrimeSet_mk_of_isArithFrobAt hur Q.val
-      (isArithFrobAt_narrowHilbertClassArtinEquiv_mk0 _ Q.val)
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ hσ'⟩
-  have hc : IsConj σ' σ := ConjClasses.mk_eq_mk_iff_isConj.mp <| by
-    by_contra hne
-    exact Set.disjoint_left.mp (disjoint_frobeniusPrimeSet hne) hσ' h
-  -- Conjugate elements of the Galois group, which is the narrow class group, are equal.
-  exact (narrowHilbertClassArtinEquiv K).symm.injective
-    (isConj_iff_eq.mp ((narrowHilbertClassArtinEquiv K).symm.toMonoidHom.map_isConj hc))
-
-end TauCeti.ClassFieldTheory
-
 namespace TauCeti.NumberField.IsCMField
 
 open _root_.NumberField.IsCMField _root_.TauCeti.ClassFieldTheory
@@ -132,16 +92,6 @@ open _root_.NumberField.IsCMField _root_.TauCeti.ClassFieldTheory
 variable {K : Type} [Field K] [NumberField K] [IsCMField K]
 
 local notation3 "K⁺" => maximalRealSubfield K
-
-/-- A primitive `m`-th root of unity, `m > 2`, generates `K` over `K⁺`: it is not real, and
-`K / K⁺` has prime degree `2`. -/
-private theorem adjoin_zeta_eq_top {m : ℕ} (hm : 2 < m) {ζ : K} (hζ : IsPrimitiveRoot ζ m) :
-    K⁺⟮ζ⟯ = ⊤ :=
-  TauCeti.IntermediateField.adjoin_simple_eq_top_of_finrank_prime
-    (by rw [Algebra.IsQuadraticExtension.finrank_eq_two]; exact Nat.prime_two)
-    fun h ↦ hζ.notMem_maximalRealSubfield hm <| by
-      obtain ⟨x, hx⟩ := IntermediateField.mem_bot.mp h
-      exact hx ▸ x.property
 
 /-- If `K / K⁺` ramifies at a finite prime, then no `K⁺`-embedding of `K` into an extension of the
 narrow Hilbert class field `L` of `K⁺` sends a primitive `m`-th root of unity, `m > 2`, into `L`:
@@ -165,7 +115,7 @@ private theorem algHom_apply_notMem_range_algebraMap_narrowHilbertClassField {m 
       minpoly.aeval, map_zero]
   let j : K →ₐ[K⁺] narrowHilbertClassField K⁺ :=
     ((algHomAdjoinIntegralEquiv K⁺ hint).symm ⟨y, hroot⟩).comp
-      ((equivOfEq (adjoin_zeta_eq_top hm hζ)).trans topEquiv).symm.toAlgHom
+      ((equivOfEq (hζ.adjoin_eq_top_maximalRealSubfield hm)).trans topEquiv).symm.toAlgHom
   exact (fieldRange_le_narrowHilbertClassField_iff ((narrowHilbertClassField K⁺).val.comp j)).mp
     (fun _ ⟨x, hx⟩ ↦ hx ▸ (j x).property) w
 
@@ -187,7 +137,7 @@ theorem infinite_setOf_narrowClassGroup_mk0_eq_and_natCast_absNorm_eq_one {m : �
   -- the minimal polynomial of `ζ` divides `X ^ m - 1`, which splits in `M`.
   obtain ⟨ι⟩ : Nonempty (K →ₐ[K⁺] CyclotomicField m (narrowHilbertClassField K⁺)) := by
     refine nonempty_algHom_of_adjoin_splits (S := {ζ}) (fun s hs ↦ ?_)
-      (adjoin_zeta_eq_top hm hζ)
+      (hζ.adjoin_eq_top_maximalRealSubfield hm)
     rw [Set.mem_singleton_iff.mp hs]
     refine ⟨Algebra.IsIntegral.isIntegral ζ, ?_⟩
     refine (IsCyclotomicExtension.splits_X_pow_sub_one (S := {m})
@@ -233,6 +183,7 @@ theorem exists_split_prime_with_signs_of_isPrimitiveRoot {m : ℕ} (hm : 2 < m) 
       (NarrowClassGroup.mkPrincipal (Units.mk0 x hx0))).sdiff
       (TauCeti.finite_setOf_mem_asIdeal (Nat.cast_ne_zero.mpr (NeZero.ne m)))).nonempty
   obtain ⟨t, ht, hpos⟩ := NarrowClassGroup.mk0_eq_mkPrincipal_iff.mp h𝔮c
+  -- The ideal underlying `⟨𝔮.asIdeal, _⟩ : (Ideal (𝓞 K⁺))⁰` is `𝔮.asIdeal` by definition.
   replace ht : 𝔮.asIdeal = Ideal.span {t} := ht
   have ht0 : t ≠ 0 := by
     rintro rfl
@@ -265,7 +216,7 @@ embeddings `τ` of its maximal real subfield `K⁺` is realized by a nonzero `t 
 `ε τ * τ t > 0`, generating a prime of `𝓞 K⁺` away from `p` that splits in `K` into two distinct
 conjugate primes: `t 𝓞 K = P · conj P` with `P ≠ conj P`. -/
 theorem exists_split_prime_with_signs (p n : ℕ) (hp : p.Prime) (hodd : p ≠ 2) (hn : 0 < n)
-    (K : Type) [Field K] [NumberField K]
+    (K : Type*) [Field K] [NumberField K]
     [IsCyclotomicExtension ({p ^ n} : Set ℕ) ℚ K] [IsCMField K]
     (ε : (maximalRealSubfield K →+* ℝ) → ℤˣ) :
     ∃ t : 𝓞 (maximalRealSubfield K),
@@ -282,17 +233,50 @@ theorem exists_split_prime_with_signs (p n : ℕ) (hp : p.Prime) (hodd : p ≠ 2
   have : Fact p.Prime := ⟨hp⟩
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hn
   rw [zero_add] at *
-  have hζ := IsCyclotomicExtension.zeta_spec (p ^ (k + 1)) ℚ K
   have hm : 2 < p ^ (k + 1) :=
     lt_of_lt_of_le (lt_of_le_of_ne hp.two_le (Ne.symm hodd)) (Nat.le_self_pow (by omega) p)
-  -- `K / K⁺` is ramified at the prime `(ζ - 1)` above `p`.
+  -- The class fields need a field in `Type`, so work in `F = ℚ(ζ_{p ^ (k + 1)})`, which is one,
+  -- and transport the result along an isomorphism `e : F ≃+* K`.
+  let F := CyclotomicField (p ^ (k + 1)) ℚ
+  have : NeZero (p ^ (k + 1)) := ⟨by omega⟩
+  have : IsCyclotomicExtension {p ^ (k + 1)} ℚ F := CyclotomicField.isCyclotomicExtension _ _
+  have : IsCMField F := IsCyclotomicExtension.Rat.isCMField F ⟨_, Set.mem_singleton _, hm⟩
+  let e : F ≃+* K := (IsCyclotomicExtension.algEquiv {p ^ (k + 1)} ℚ F K).toRingEquiv
+  let e₀ : maximalRealSubfield F ≃+* maximalRealSubfield K :=
+    (e.subringMap (s := (maximalRealSubfield F).toSubring)).trans
+      (RingEquiv.subfieldCongr (map_maximalRealSubfield e))
+  let eO := RingOfIntegers.mapRingEquiv e
+  let eO₀ := RingOfIntegers.mapRingEquiv e₀
+  have hζ := IsCyclotomicExtension.zeta_spec (p ^ (k + 1)) ℚ F
+  -- `F` is ramified over its maximal real subfield at the prime `(ζ - 1)` above `p`.
   obtain ⟨t, ht0, hsign, hprime, hm', P, hP0, hP, hne, hsplit⟩ :=
     exists_split_prime_with_signs_of_isPrimitiveRoot hm hζ
       ⟨⟨_, IsCyclotomicExtension.Rat.isPrime_span_zeta_sub_one p k hζ,
         IsCyclotomicExtension.Rat.span_zeta_sub_one_ne_bot p k hζ⟩,
-        not_isUnramifiedAt_span_zeta_sub_one hζ⟩ ε
-  refine ⟨t, ht0, hsign, hprime, fun hpt ↦ hm' ?_, P, hP0, hP, hne, hsplit⟩
-  rw [Nat.cast_pow]
-  exact Ideal.pow_mem_of_mem _ hpt _ (Nat.succ_pos k)
+        not_isUnramifiedAt_span_zeta_sub_one hζ⟩ (fun τ ↦ ε (τ.comp e₀.symm.toRingHom))
+  have hconj : (ringOfIntegersComplexConj K).toRingHom.comp (eO : 𝓞 F →+* 𝓞 K) =
+      (eO : 𝓞 F →+* 𝓞 K).comp (ringOfIntegersComplexConj F).toRingHom :=
+    RingHom.ext fun x ↦ RingOfIntegers.ext (map_complexConj e.toRingHom (x : F)).symm
+  -- `e₀` is the restriction of `e`, so it matches the inclusions of the real subfields.
+  have halg : (algebraMap (𝓞 (maximalRealSubfield K)) (𝓞 K)).comp (eO₀ : _ →+* _) =
+      (eO : 𝓞 F →+* 𝓞 K).comp (algebraMap (𝓞 (maximalRealSubfield F)) (𝓞 F)) := rfl
+  have hspan : Ideal.span {eO₀ t} = (Ideal.span {t}).map (eO₀ : _ →+* _) := by
+    rw [Ideal.map_span, Set.image_singleton]; rfl
+  have hmapconj : (P.map (eO : 𝓞 F →+* 𝓞 K)).map (ringOfIntegersComplexConj K).toRingHom =
+      (P.map (ringOfIntegersComplexConj F).toRingHom).map (eO : 𝓞 F →+* 𝓞 K) := by
+    rw [Ideal.map_map, Ideal.map_map, hconj]
+  refine ⟨eO₀ t, eO₀.map_ne_zero_iff.mpr ht0, fun τ ↦ ?_, hspan ▸ Ideal.map_isPrime_of_equiv _,
+    fun h ↦ hm' ?_, P.map (eO : 𝓞 F →+* 𝓞 K),
+    (Ideal.map_eq_bot_iff_of_injective eO.injective).not.mpr hP0, Ideal.map_isPrime_of_equiv _,
+    ?_, ?_⟩
+  · simpa [eO₀, RingHom.comp_assoc] using hsign (τ.comp e₀.toRingHom)
+  · rw [hspan, Ideal.map_comap_of_equiv, Ideal.mem_comap, map_natCast] at h
+    simpa only [Nat.cast_pow] using Ideal.pow_mem_of_mem _ h _ (Nat.succ_pos k)
+  · rw [hmapconj]
+    refine fun h ↦ hne ?_
+    have h' := congrArg (Ideal.map (eO.symm : 𝓞 K →+* 𝓞 F)) h
+    rwa [Ideal.map_of_equiv, Ideal.map_of_equiv] at h'
+  · rw [hspan, Ideal.map_map, halg, ← Ideal.map_map, hsplit, Ideal.map_mul, hmapconj]
+    rfl
 
 end TauCeti.NumberField.IsCMField
