@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
-import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Apply
 
 /-!
 # Weakly measurable functions into separable Hilbert spaces and separable duals
