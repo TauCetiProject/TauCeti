@@ -29,7 +29,7 @@ bracket of `𝔨` given by a continuous bilinear map `β`, and let
 * **the paired Leibniz rule**: for an `ad`-invariant real pairing `B`,
   `B ([a, u], w) + B (u, [a, w]) = 0`, the real form `B (α ∧ ψ)` has
   `d B (α ∧ ψ) = B (d_A α ∧ ψ) + (-1) ^ k B (α ∧ d_A ψ)`
-  (`TauCeti.mextDerivₗ_wedgeWith_eq_gaugeCovariantExtDeriv`);
+  (`TauCeti.mextDerivₗ_wedgeWith_of_invariant`);
 * **integration by parts**: on a closed oriented manifold of dimension `k + l + 1`,
   `∫ B (d_A α ∧ ψ) = (-1) ^ (k + 1) ∫ B (α ∧ d_A ψ)`
   (`TauCeti.integralTopFormₗ_wedgeWith_gaugeCovariantExtDeriv`). For a function `α` and an
@@ -118,7 +118,7 @@ theorem gaugeCovariantExtDeriv_wedgeWith
 `B ([a, u], w) + B (u, [a, w]) = 0`, the exterior derivative of the real form `B (α ∧ ψ)` of a
 `𝔨`-valued `k`-form `α` and `l`-form `ψ` is `B (d_A α ∧ ψ) + (-1) ^ k B (α ∧ d_A ψ)`, the terms
 transported from degrees `k + 1 + l` and `k + (l + 1)` to degree `k + l + 1`. -/
-theorem mextDerivₗ_wedgeWith_eq_gaugeCovariantExtDeriv (B : 𝔨 →L[ℝ] 𝔨 →L[ℝ] ℝ)
+theorem mextDerivₗ_wedgeWith_of_invariant (B : 𝔨 →L[ℝ] 𝔨 →L[ℝ] ℝ)
     (hB : ∀ a u w, B (β a u) w + B u (β a w) = 0) (A : SmoothForm I M 𝔨 1)
     (α : SmoothForm I M 𝔨 k) (ψ : SmoothForm I M 𝔨 l) :
     mextDerivₗ I (k + l) (SmoothForm.wedgeWith B α ψ) =
@@ -139,7 +139,7 @@ theorem mextDerivₗ_wedgeWith_eq_gaugeCovariantExtDeriv (B : 𝔨 →L[ℝ] �
 /-- **The covariant Leibniz rule for a pairing.** For an `ad`-invariant symmetric bilinear form
 `B` and a skew-symmetric bracket, `B(d_A b, ξ) = d B(b, ξ) + B(-d_A ξ ∧ b)` for a `𝔨`-valued
 one-form `b` and a `𝔨`-valued function `ξ`: the case `k = 1`, `l = 0` of
-`TauCeti.mextDerivₗ_wedgeWith_eq_gaugeCovariantExtDeriv`, with the last wedge swapped by the
+`TauCeti.mextDerivₗ_wedgeWith_of_invariant`, with the last wedge swapped by the
 symmetry of `B`. -/
 theorem wedgeWith_gaugeCovariantExtDeriv (B : 𝔨 →L[ℝ] 𝔨 →L[ℝ] ℝ) (hB : ∀ u v, B u v = B v u)
     (hBβ : ∀ u v w, B (β u v) w = B u (β v w)) (hβ : ∀ a b, β a b = -β b a)
@@ -147,7 +147,7 @@ theorem wedgeWith_gaugeCovariantExtDeriv (B : 𝔨 →L[ℝ] 𝔨 →L[ℝ] ℝ)
     SmoothForm.wedgeWith B (gaugeCovariantExtDeriv β A b) ξ =
       mextDerivₗ I 1 (SmoothForm.wedgeWith B b ξ) +
         SmoothForm.wedgeWith B (-gaugeCovariantDeriv β A ξ) b := by
-  have h := mextDerivₗ_wedgeWith_eq_gaugeCovariantExtDeriv β B
+  have h := mextDerivₗ_wedgeWith_of_invariant β B
     (fun a u w ↦ by rw [hβ a u, map_neg, neg_apply, hBβ, neg_add_cancel]) A b ξ
   rw [gaugeCovariantExtDeriv_eq_gaugeCovariantDeriv,
     SmoothForm.wedgeWith_comm_one_one B hB (gaugeCovariantDeriv β A ξ) b] at h
@@ -181,7 +181,7 @@ theorem integralTopFormₗ_wedgeWith_gaugeCovariantExtDeriv (B : 𝔨 →L[ℝ] 
           (SmoothForm.wedgeWith B α (gaugeCovariantExtDeriv β A ψ))) := by
   -- Stokes' theorem for `B (α ∧ ψ)`, expanded by the paired Leibniz rule.
   have h := SmoothForm.integralTopFormₗ_mextDerivₗ_eq_zero o (SmoothForm.wedgeWith B α ψ)
-  rw [mextDerivₗ_wedgeWith_eq_gaugeCovariantExtDeriv β B hB A, map_add, map_smul,
+  rw [mextDerivₗ_wedgeWith_of_invariant β B hB A, map_add, map_smul,
     smul_eq_mul] at h
   rw [pow_succ]
   linear_combination h
