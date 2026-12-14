@@ -34,8 +34,8 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
   `TauCeti.frechetHoeffding_bounds`: the Fréchet-Hoeffding bounds
   `W(F(x)) ≤ H(x) ≤ F i (x i)` for every law on `ι → ℝ`;
 * `TauCeti.map_eval_comonotoneLaw` and
-  `TauCeti.measureReal_comonotoneLaw_Iic`: the comonotone law has margins `μ i` and
-  joint distribution function `x ↦ min_i cdf (μ i) (x i)`;
+  `TauCeti.measureReal_comonotoneLaw_Iic`: the comonotone law has joint distribution function
+  `x ↦ min_i cdf (μ i) (x i)`, and its `i`-th margin is `μ i` when `μ i` is a probability measure;
 * `TauCeti.measureReal_map_quantile_one_sub_Iic`: the joint law of the quantiles of
   `U` and `1 - U` has joint distribution function `max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`;
 * `TauCeti.frechetHoeffding_attained`: the conjunction of the three attainment
@@ -69,44 +69,46 @@ variable {ι : Type*}
 /-- A **copula**: a probability measure on `ι → ℝ` every margin of which is the uniform law on
 `[0, 1]`. For nonempty `ι` the first condition follows from the second; for empty `ι` it makes
 the Dirac measure at the unique point the only copula. -/
-def IsCopula (C : Measure (ι → ℝ)) : Prop :=
+def IsCopula [_hι : Finite ι] (C : Measure (ι → ℝ)) : Prop :=
   IsProbabilityMeasure C ∧ ∀ i, C.map (fun u ↦ u i) = volume.restrict (Icc (0 : ℝ) 1)
 
 /-- Unfolding lemma for `TauCeti.IsCopula`. -/
-theorem isCopula_iff {C : Measure (ι → ℝ)} :
+theorem isCopula_iff [Finite ι] {C : Measure (ι → ℝ)} :
     IsCopula C ↔
       IsProbabilityMeasure C ∧ ∀ i, C.map (fun u ↦ u i) = volume.restrict (Icc (0 : ℝ) 1) :=
   Iff.rfl
 
 /-- A copula is a probability measure. -/
-theorem IsCopula.isProbabilityMeasure {C : Measure (ι → ℝ)} (hC : IsCopula C) :
+theorem IsCopula.isProbabilityMeasure [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCopula C) :
     IsProbabilityMeasure C :=
   hC.1
 
 /-- Every margin of a copula is the uniform law on `[0, 1]`. -/
-theorem IsCopula.map_eval {C : Measure (ι → ℝ)} (hC : IsCopula C) (i : ι) :
+theorem IsCopula.map_eval [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCopula C) (i : ι) :
     C.map (fun u ↦ u i) = volume.restrict (Icc (0 : ℝ) 1) :=
   hC.2 i
 
 /-- `C` is a **copula of the law** `ν` (Sklar's identity): `C` is a copula and the joint
 distribution function of `ν` at `x` is the distribution function of `C` at the vector of
 marginal distribution function values `cdf (ν.map (fun y ↦ y i)) (x i)`. -/
-def IsCopulaOf (C ν : Measure (ι → ℝ)) : Prop :=
+def IsCopulaOf [Finite ι] (C ν : Measure (ι → ℝ)) : Prop :=
   IsCopula C ∧ ∀ x : ι → ℝ,
     ν.real (Iic x) = C.real (Iic fun i ↦ cdf (ν.map fun y ↦ y i) (x i))
 
 /-- Unfolding lemma for `TauCeti.IsCopulaOf`. -/
-theorem isCopulaOf_iff {C ν : Measure (ι → ℝ)} :
+theorem isCopulaOf_iff [Finite ι] {C ν : Measure (ι → ℝ)} :
     IsCopulaOf C ν ↔ IsCopula C ∧ ∀ x : ι → ℝ,
       ν.real (Iic x) = C.real (Iic fun i ↦ cdf (ν.map fun y ↦ y i) (x i)) :=
   Iff.rfl
 
 /-- A copula of a law is a copula. -/
-theorem IsCopulaOf.isCopula {C ν : Measure (ι → ℝ)} (h : IsCopulaOf C ν) : IsCopula C :=
+theorem IsCopulaOf.isCopula [Finite ι] {C ν : Measure (ι → ℝ)} (h : IsCopulaOf C ν) :
+    IsCopula C :=
   h.1
 
 /-- Sklar's identity for a copula of a law. -/
-theorem IsCopulaOf.measureReal_Iic {C ν : Measure (ι → ℝ)} (h : IsCopulaOf C ν) (x : ι → ℝ) :
+theorem IsCopulaOf.measureReal_Iic [Finite ι] {C ν : Measure (ι → ℝ)} (h : IsCopulaOf C ν)
+    (x : ι → ℝ) :
     ν.real (Iic x) = C.real (Iic fun i ↦ cdf (ν.map fun y ↦ y i) (x i)) :=
   h.2 x
 
@@ -137,7 +139,7 @@ theorem map_eval_comonotoneLaw (μ : ι → Measure ℝ) (i : ι) [IsProbability
   exact (μ i).map_quantile_volume_Ioo
 
 /-- The comonotone law of the uniform law on `[0, 1]` in each coordinate is a copula. -/
-theorem isCopula_comonotoneLaw_uniform :
+theorem isCopula_comonotoneLaw_uniform [Finite ι] :
     IsCopula (comonotoneLaw fun _ : ι ↦ volume.restrict (Icc (0 : ℝ) 1)) := by
   have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
   exact ⟨inferInstance, fun i ↦ map_eval_comonotoneLaw _ i⟩
@@ -199,7 +201,8 @@ theorem frechetHoeffding_bounds (ν : Measure (ι → ℝ)) [IsProbabilityMeasur
 /-! ### Attainment of the bounds -/
 
 /-- **The comonotone law attains the upper bound.** For nonempty `ι`, the joint distribution
-function of the comonotone law with margins `μ i` is `x ↦ min_i cdf (μ i) (x i)`. -/
+function of the comonotone law of the laws `μ i` is `x ↦ min_i cdf (μ i) (x i)`. Its `i`-th
+coordinate has margin `μ i` when `μ i` is a probability measure (`map_eval_comonotoneLaw`). -/
 theorem measureReal_comonotoneLaw_Iic [Nonempty ι] (μ : ι → Measure ℝ) (x : ι → ℝ) :
     (comonotoneLaw μ).real (Iic x)
       = Finset.univ.inf' Finset.univ_nonempty fun i ↦ cdf (μ i) (x i) := by
@@ -218,6 +221,26 @@ theorem measureReal_comonotoneLaw_Iic [Nonempty ι] (μ : ι → Measure ℝ) (x
   rw [measureReal_def, comonotoneLaw_def, Measure.map_apply hmeas measurableSet_Iic,
     Measure.restrict_apply (measurableSet_Iic.preimage hmeas), hset,
     TauCeti.volume_Ioc_inter_Ioo_of_le_of_le le_rfl hm1, sub_zero, ENNReal.toReal_ofReal hm0]
+
+omit [Fintype ι] in
+/-- The comonotone copula with uniform margins on `[0, 1]` is a copula of its own law: on
+`[0, 1]` the distribution function of the uniform law is the identity. -/
+theorem isCopulaOf_comonotoneLaw_uniform [Finite ι] [Nonempty ι] :
+    IsCopulaOf (comonotoneLaw fun _ : ι ↦ volume.restrict (Icc (0 : ℝ) 1))
+      (comonotoneLaw fun _ : ι ↦ volume.restrict (Icc (0 : ℝ) 1)) := by
+  have := Fintype.ofFinite ι
+  have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
+  have hid : ∀ t ∈ Icc (0 : ℝ) 1, cdf (volume.restrict (Icc (0 : ℝ) 1)) t = t := by
+    intro t ht
+    have hset : Iic t ∩ Icc (0 : ℝ) 1 = Icc 0 t := by
+      ext y
+      simp only [mem_inter_iff, mem_Iic, mem_Icc]
+      exact ⟨fun h ↦ ⟨h.2.1, h.1⟩, fun h ↦ ⟨h.2, h.1, h.2.trans ht.2⟩⟩
+    rw [cdf_eq_real, measureReal_def, Measure.restrict_apply measurableSet_Iic, hset,
+      Real.volume_Icc, sub_zero, ENNReal.toReal_ofReal ht.1]
+  refine ⟨isCopula_comonotoneLaw_uniform, fun x ↦ ?_⟩
+  simp only [map_eval_comonotoneLaw, measureReal_comonotoneLaw_Iic,
+    hid _ ⟨cdf_nonneg _ _, cdf_le_one _ _⟩]
 
 /-- **The countermonotone law attains the lower bound in two coordinates.** The joint law of the
 quantiles of `U` and `1 - U`, for `U` uniform on the open unit interval, has joint distribution
