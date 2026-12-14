@@ -10,7 +10,6 @@ public import Mathlib.Probability.Distributions.Uniform
 public import TauCeti.Data.Fin.Tuple.Standardize
 import TauCeti.Data.Fin.ProdLex
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
-import TauCeti.Probability.Distributions.Uniform.Finite.Prod
 
 /-!
 # Riffle shuffles
@@ -30,6 +29,8 @@ The permutations `Equiv.Perm (Fin n)` carry a measurable structure given by inst
 
 * `TauCeti.Probability.isProbabilityMeasure_riffleShuffle`: for `q ≠ 0`, the `q`-shuffle is a
   probability measure.
+* `TauCeti.Probability.riffleShuffle_one_left`: the `1`-shuffle is the Dirac measure at the
+  identity, the unit of the convolution.
 * `TauCeti.Probability.riffleShuffle_mconv`: the convolution of the `a`-shuffle and the
   `b`-shuffle is the `a * b`-shuffle, for all `a` and `b`.
 
@@ -77,10 +78,25 @@ instance isProbabilityMeasure_riffleShuffle (q n : ℕ) [NeZero q]
 
 /-- For `n ≠ 0` there is no word of length `n` on the empty alphabet `Fin 0`, so the `0`-shuffle
 of `n` cards is the zero measure. -/
+@[simp]
 theorem riffleShuffle_zero_left [MeasurableSpace (Equiv.Perm (Fin n))] (hn : n ≠ 0) :
     riffleShuffle 0 n = 0 := by
   have : NeZero n := ⟨hn⟩
   rw [riffleShuffle_def, Measure.eq_zero_of_isEmpty (Measure.uniformOfFinset _), Measure.map_zero]
+
+/-- The `1`-shuffle is the Dirac measure at the identity: the only word on `Fin 1` has the
+identity as its standardization. -/
+@[simp]
+theorem riffleShuffle_one_left (n : ℕ) [MeasurableSpace (Equiv.Perm (Fin n))] :
+    riffleShuffle 1 n = Measure.dirac 1 := by
+  classical
+  have h1 : standardize (default : Fin n → Fin 1) = 1 :=
+    standardize_eq_iff.2 fun _ _ hxy ↦ Prod.Lex.toLex_lt_toLex.2 (.inr ⟨Subsingleton.elim _ _, hxy⟩)
+  rw [riffleShuffle_eq_map_uniformOn, ← h1, ← Measure.map_dirac' .of_discrete]
+  congr 1
+  ext s hs
+  rw [Set.univ_unique, uniformOn_singleton, Measure.dirac_apply' _ hs, Set.indicator_apply]
+  simp
 
 /-- The `q`-shuffle gives a measurable set `s` of permutations the mass
 `#{i | standardize i ∈ s} / q ^ n`. -/
@@ -94,14 +110,10 @@ theorem riffleShuffle_apply [MeasurableSpace (Equiv.Perm (Fin n))] (q : ℕ)
 sends `(i, j)` to the word `x ↦ (i (standardize j x), j x)`, read in `Fin (a * b)` through
 `finProdFinEquiv`. -/
 private def wordsProdEquiv (a b n : ℕ) :
-    (Fin n → Fin a) × (Fin n → Fin b) ≃ (Fin n → Fin (a * b)) where
-  toFun p x := finProdFinEquiv (p.1 (standardize p.2 x), p.2 x)
-  invFun m :=
-    let j : Fin n → Fin b := fun x ↦ (finProdFinEquiv.symm (m x)).2
-    (fun y ↦ (finProdFinEquiv.symm (m ((standardize j).symm y))).1, j)
-  left_inv p := by simp
-  right_inv m := funext fun x ↦ by
-    simp only [Equiv.symm_apply_apply, Prod.mk.eta, Equiv.apply_symm_apply]
+    (Fin n → Fin a) × (Fin n → Fin b) ≃ (Fin n → Fin (a * b)) :=
+  (Equiv.prodCongrLeft fun j ↦ Equiv.arrowCongr (standardize j).symm (Equiv.refl (Fin a))).trans
+    ((Equiv.arrowProdEquivProdArrow _ _ _).symm.trans
+      (Equiv.piCongrRight fun _ ↦ finProdFinEquiv))
 
 private theorem wordsProdEquiv_apply (a b : ℕ) (p : (Fin n → Fin a) × (Fin n → Fin b))
     (x : Fin n) : wordsProdEquiv a b n p x = finProdFinEquiv (p.1 (standardize p.2 x), p.2 x) :=
@@ -118,6 +130,7 @@ private theorem standardize_wordsProdEquiv (a b : ℕ) (p : (Fin n → Fin a) ×
 
 /-- **Shuffles compose by multiplying the number of piles.** The convolution of the `a`-shuffle
 and the `b`-shuffle is the `a * b`-shuffle. -/
+@[simp]
 theorem riffleShuffle_mconv (a b n : ℕ) [MeasurableSpace (Equiv.Perm (Fin n))]
     [MeasurableMul₂ (Equiv.Perm (Fin n))] :
     riffleShuffle a n ∗ₘ riffleShuffle b n = riffleShuffle (a * b) n := by
