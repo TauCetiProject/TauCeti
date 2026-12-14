@@ -85,12 +85,8 @@ theorem splitQuadraticFlow_snd_eq_iff {k : Eₛ → Eᵤ} {T : ℝ} {x : Eₛ} {
     (splitQuadraticFlow T (WithLp.toLp 2 (x, y))).snd =
         k (splitQuadraticFlow T (WithLp.toLp 2 (x, y))).fst ↔
       y = Real.exp (-T) • k (Real.exp (-T) • x) := by
-  simp only [splitQuadraticFlow_apply, WithLp.toLp_fst, WithLp.toLp_snd]
-  constructor
-  · intro h
-    rw [← h, smul_smul, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_smul]
-  · intro h
-    rw [h, smul_smul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_smul]
+  simp only [splitQuadraticFlow_apply, WithLp.toLp_fst, WithLp.toLp_snd, Real.exp_neg]
+  exact (eq_inv_smul_iff₀ (Real.exp_pos T).ne').symm
 
 /-- **Gluing in a fixed time through the split hyperbolic box.** Let `y ↦ (g y, y)` be a
 `Kg`-Lipschitz graph over the closed ball of radius `δ > 0` of the expanding factor, and
@@ -228,14 +224,9 @@ theorem eq_of_norm_sub_le_of_norm_splitQuadraticFlow_sub_le {KA KZ T : ℝ}
           gcongr
           exact (WithLp.norm_fst_le _ (z - z')).trans hz
   have hd' : Real.exp (2 * T) * d ≤ KA * KZ * d := by
-    have h₁ : Real.exp T * Real.exp T = Real.exp (2 * T) := by rw [← Real.exp_add]; ring_nf
-    have h₂ : Real.exp T * Real.exp (-T) = 1 := by
-      rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-    calc Real.exp (2 * T) * d = Real.exp T * (Real.exp T * d) := by rw [← h₁]; ring
-      _ ≤ Real.exp T * (KZ * (Real.exp (-T) * (KA * d))) :=
-          mul_le_mul_of_nonneg_left hd (Real.exp_pos T).le
-      _ = KA * KZ * d * (Real.exp T * Real.exp (-T)) := by ring
-      _ = KA * KZ * d := by rw [h₂, mul_one]
+    calc Real.exp (2 * T) * d = Real.exp T * (Real.exp T * d) := by rw [two_mul, Real.exp_add]; ring
+      _ ≤ Real.exp T * (KZ * (Real.exp (-T) * (KA * d))) := by gcongr
+      _ = KA * KZ * d := by rw [Real.exp_neg]; field_simp
   have hd0 : d = 0 := by
     by_contra hne
     have hdpos : 0 < d := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hne)

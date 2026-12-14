@@ -659,7 +659,8 @@ is the plane where the expanding split coordinate `v` vanishes, and let `A₁` b
 point `a₁` of `W^s(q)` in the cube of radius `ε < ρ`, flattened near `a₁` by a chart of the
 maximal atlas and transverse to `W^s(q)` at `a₁`. Near `a₁`, `A₁` contains a Lipschitz graph
 `v ↦ (g v, v)` over a closed ball of the expanding factor, read in the split coordinates, through
-the split coordinates `(g 0, 0)` of `a₁` and inside the box of radius `ε`. -/
+the split coordinates `(g 0, 0)` of `a₁`, whose contracting coordinate stays below `ε`
+(`‖g v‖ < ε`). -/
 theorem exists_graph_snd_of_isSliceChart (hX : IsAdaptedPseudoGradient f X) {q : M}
     (φ : MorseChart E f q) {ρ ε : ℝ} (hερ : ε < ρ)
     (hloc : ∀ w ∈ φ.toChart.source, ‖φ.coord (φ.toChart w)‖ < ρ →
@@ -686,7 +687,7 @@ theorem exists_graph_snd_of_isSliceChart (hX : IsAdaptedPseudoGradient f X) {q :
   obtain ⟨δ₀, hδ₀, K, g, hg, hg₀, hgpts⟩ :=
     exists_lipschitzOnWith_graph_snd_of_hasStrictFDerivAt hψ hψ' (by rw [hψ₀]; exact ha₁Φ) hψs
   rw [hψ₀] at hg₀
-  -- Shrink the ball so that the graph lies in the box of radius `ε`.
+  -- Shrink the ball so that the contracting coordinate stays below `ε`.
   obtain ⟨δ, hδ, hδs⟩ := exists_closedBall_subset_and_norm_lt hδ₀ hg (by
     rw [hg₀]
     exact (le_max_left _ _).trans_lt ((φ.max_norm_fst_norm_snd_splitCoord _).trans_lt ha₁ε))
@@ -703,8 +704,8 @@ unstable plane.** Let `φ` be a Morse chart at `q` on whose cube of radius `ρ` 
 a point `b₁` of `W^u(q)` in the cube of radius `ε < ρ`, flattened near `b₁` by a chart of the
 maximal atlas and transverse to `W^u(q)` at `b₁`. Near `b₁`, `Z₁` contains a Lipschitz graph
 `u ↦ (u, k u)` over a closed ball of the contracting factor, read in the split coordinates, through
-the split coordinates `(0, k 0)` of `b₁` and inside the box of radius `ε`. The point `b₁` may be
-`q`, and then `k 0 = 0`. -/
+the split coordinates `(0, k 0)` of `b₁`, whose expanding coordinate stays below `ε`
+(`‖k u‖ < ε`). The point `b₁` may be `q`, and then `k 0 = 0`. -/
 theorem exists_graph_fst_of_isSliceChart (hX : IsAdaptedPseudoGradient f X) {q : M}
     (φ : MorseChart E f q) {ρ ε : ℝ} (hερ : ε < ρ)
     (hloc : ∀ w ∈ φ.toChart.source, ‖φ.coord (φ.toChart w)‖ < ρ →
@@ -731,7 +732,7 @@ theorem exists_graph_fst_of_isSliceChart (hX : IsAdaptedPseudoGradient f X) {q :
   obtain ⟨η₀, hη₀, K, k, hk, hk₀, hkpts⟩ :=
     exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt hχ hχ' (by rw [hχ₀]; exact hb₁Φ) hχs
   rw [hχ₀] at hk₀
-  -- Shrink the ball so that the graph lies in the box of radius `ε`.
+  -- Shrink the ball so that the expanding coordinate stays below `ε`.
   obtain ⟨η, hη, hηs⟩ := exists_closedBall_subset_and_norm_lt hη₀ hk (by
     rw [hk₀]
     exact (le_max_right _ _).trans_lt ((φ.max_norm_fst_norm_snd_splitCoord _).trans_lt hb₁ε))

@@ -312,64 +312,30 @@ private theorem smul_comp_smul_conditions {ε δ η l₀ l : ℝ} {Kg Kk : ℝ�
   · calc l * (Kk * (l * Kg)) = (l * l) * (Kk * Kg) := by ring
       _ ≤ l₀ * (Kk * Kg) := by gcongr; nlinarith
 
-/-- For `l ∈ [0, l₀]` with `l₀ ≤ 1`, `l₀ ε ≤ η` and `l₀ Kk ε ≤ δ`, the map
-`y ↦ l • k (l • g y)` sends the closed ball of radius `δ` into itself, and is Lipschitz there with
-constant `l₀ Kk Kg`. -/
-private theorem smul_comp_smul_mem_closedBall_and_dist_le {ε δ η l₀ : ℝ} {Kg Kk : ℝ≥0}
-    {g : Eᵤ → Eₛ} {k : Eₛ → Eᵤ} (hg : LipschitzOnWith Kg g (closedBall 0 δ))
-    (hgε : ∀ y ∈ closedBall 0 δ, ‖g y‖ = ε)
-    (hk : LipschitzOnWith Kk k (closedBall 0 η)) (hk₀ : k 0 = 0) {l : ℝ} (hl : l ∈ Icc 0 l₀)
-    (hl₀₁ : l₀ ≤ 1) (h₁ : l₀ * ε ≤ η) (h₂ : l₀ * (Kk * ε) ≤ δ) {y y' : Eᵤ}
-    (hy : y ∈ closedBall 0 δ) (hy' : y' ∈ closedBall 0 δ) :
-    l • k (l • g y) ∈ closedBall (0 : Eᵤ) δ ∧
-      dist (l • k (l • g y)) (l • k (l • g y')) ≤ l₀ * (Kk * Kg) * dist y y' := by
-  obtain ⟨hlε, hlδ, hlK⟩ :=
-    smul_comp_smul_conditions (Kg := Kg) (hgε y hy ▸ norm_nonneg _) hk₀ hl hl₀₁ h₁ h₂
-  obtain ⟨-, hmaps, hdist⟩ := mapsTo_and_dist_smul_comp_smul_le hg (fun y hy ↦ (hgε y hy).le) hk
-    hl.1 hlε hlδ
-  exact ⟨hmaps hy, (hdist y hy y' hy').trans (mul_le_mul_of_nonneg_right hlK dist_nonneg)⟩
-
-/-- **The contraction of gluing at the centre.** Under the conditions of
-`smul_comp_smul_mem_closedBall_and_dist_le` and `l₀ Kk Kg < 1`, for `l ∈ [0, l₀]` the map
-`y ↦ l • k (l • g y)` restricts to a contraction of the closed ball of radius `δ`, with constant
-`l₀ Kk Kg`. -/
+/-- **The contraction of gluing at the centre.** For `l ∈ [0, l₀]` with `l₀ ≤ 1`, `l₀ ε ≤ η`,
+`l₀ Kk ε ≤ δ` and `l₀ Kk Kg < 1`, the map `y ↦ l • k (l • g y)` restricts to a contraction of the
+closed ball of radius `δ`, with constant `l₀ Kk Kg`. -/
 private theorem contractingWith_smul_comp_smul {ε δ η l₀ l : ℝ} {Kg Kk : ℝ≥0} {g : Eᵤ → Eₛ}
-    {k : Eₛ → Eᵤ} (hg : LipschitzOnWith Kg g (closedBall 0 δ))
+    {k : Eₛ → Eᵤ} (hε : 0 ≤ ε) (hg : LipschitzOnWith Kg g (closedBall 0 δ))
     (hgε : ∀ y ∈ closedBall 0 δ, ‖g y‖ = ε) (hk : LipschitzOnWith Kk k (closedBall 0 η))
     (hk₀ : k 0 = 0) (hl : l ∈ Icc 0 l₀) (hl₀₁ : l₀ ≤ 1) (h₁ : l₀ * ε ≤ η)
     (h₂ : l₀ * (Kk * ε) ≤ δ) (h₃ : l₀ * (Kk * Kg) < 1) :
     ∃ hmaps : MapsTo (fun y ↦ l • k (l • g y)) (closedBall (0 : Eᵤ) δ) (closedBall 0 δ),
       ContractingWith (l₀ * (Kk * Kg)).toNNReal (hmaps.restrict _ _ _) := by
-  have hF {y y' : Eᵤ} (hy : y ∈ closedBall 0 δ) (hy' : y' ∈ closedBall 0 δ) :=
-    smul_comp_smul_mem_closedBall_and_dist_le hg hgε hk hk₀ hl hl₀₁ h₁ h₂ hy hy'
+  obtain ⟨hlε, hlδ, hlK⟩ := smul_comp_smul_conditions (Kg := Kg) hε hk₀ hl hl₀₁ h₁ h₂
+  obtain ⟨-, hmaps, hdist⟩ :=
+    mapsTo_and_dist_smul_comp_smul_le hg (fun y hy ↦ (hgε y hy).le) hk hl.1 hlε hlδ
   have hc : 0 ≤ l₀ * (Kk * Kg) := mul_nonneg (hl.1.trans hl.2) (by positivity)
-  have hmaps : MapsTo (fun y ↦ l • k (l • g y)) (closedBall (0 : Eᵤ) δ) (closedBall 0 δ) :=
-    fun y hy ↦ (hF hy hy).1
   refine ⟨hmaps, by rw [← NNReal.coe_lt_coe]; push_cast [Real.coe_toNNReal _ hc]; exact h₃,
     LipschitzWith.of_dist_le_mul fun y y' ↦ ?_⟩
   rw [Subtype.dist_eq, Subtype.dist_eq, MapsTo.val_restrict_apply, MapsTo.val_restrict_apply,
     Real.coe_toNNReal _ hc]
-  exact (hF y.property y'.property).2
-
-/-- **The fixed-point equation of gluing at the centre.** Under the conditions of
-`contractingWith_smul_comp_smul`, the map `y ↦ l • k (l • g y)` has a fixed point in the closed
-ball of radius `δ`. -/
-private theorem exists_smul_comp_smul_eq_self [CompleteSpace Eᵤ] {ε δ η l₀ l : ℝ} {Kg Kk : ℝ≥0}
-    {g : Eᵤ → Eₛ} {k : Eₛ → Eᵤ} (hδ : 0 < δ)
-    (hg : LipschitzOnWith Kg g (closedBall 0 δ)) (hgε : ∀ y ∈ closedBall 0 δ, ‖g y‖ = ε)
-    (hk : LipschitzOnWith Kk k (closedBall 0 η)) (hk₀ : k 0 = 0) (hl : l ∈ Icc 0 l₀)
-    (hl₀₁ : l₀ ≤ 1) (h₁ : l₀ * ε ≤ η) (h₂ : l₀ * (Kk * ε) ≤ δ) (h₃ : l₀ * (Kk * Kg) < 1) :
-    ∃ y ∈ closedBall (0 : Eᵤ) δ, l • k (l • g y) = y := by
-  obtain ⟨hlε, hlδ, hlK⟩ := smul_comp_smul_conditions (Kg := Kg)
-    (hgε 0 (mem_closedBall_self hδ.le) ▸ norm_nonneg _) hk₀ hl hl₀₁ h₁ h₂
-  obtain ⟨y, ⟨hy, hfix⟩, -⟩ := existsUnique_smul_comp_smul_eq_self hδ.le hg
-    (fun y hy ↦ (hgε y hy).le) hk hl.1 hlε hlδ (hlK.trans_lt h₃)
-  exact ⟨y, hy, hfix⟩
+  exact (hdist _ y.property _ y'.property).trans (mul_le_mul_of_nonneg_right hlK dist_nonneg)
 
 /-- **The fixed points of gluing at the centre.** Under the conditions of
-`smul_comp_smul_mem_closedBall_and_dist_le` and `l₀ Kk Kg < 1`, for each `l ∈ [0, l₀]` the map
-`y ↦ l • k (l • g y)` has exactly one fixed point `w l` in the closed ball of radius `δ`. It
-vanishes at `l = 0`, and depends continuously on `l`. -/
+`contractingWith_smul_comp_smul`, for each `l ∈ [0, l₀]` the map `y ↦ l • k (l • g y)` has
+exactly one fixed point `w l` in the closed ball of radius `δ`. It vanishes at `l = 0`, and
+depends continuously on `l`. -/
 private theorem exists_continuousOn_smul_comp_smul_eq_self [CompleteSpace Eᵤ] {ε δ η l₀ : ℝ}
     {Kg Kk : ℝ≥0} {g : Eᵤ → Eₛ} {k : Eₛ → Eᵤ} (hδ : 0 < δ)
     (hg : LipschitzOnWith Kg g (closedBall 0 δ))
@@ -381,8 +347,9 @@ private theorem exists_continuousOn_smul_comp_smul_eq_self [CompleteSpace Eᵤ] 
         ∀ y ∈ closedBall (0 : Eᵤ) δ, l • k (l • g y) = y → y = w l := by
   set c := l₀ * (Kk * Kg)
   have hc : 0 ≤ c := mul_nonneg hl₀ (by positivity)
+  have hε : 0 ≤ ε := hgε 0 (mem_closedBall_self hδ.le) ▸ norm_nonneg _
   have hcontr {l : ℝ} (hl : l ∈ Icc 0 l₀) :=
-    contractingWith_smul_comp_smul hg hgε hk hk₀ hl hl₀₁ h₁ h₂ h₃
+    contractingWith_smul_comp_smul hε hg hgε hk hk₀ hl hl₀₁ h₁ h₂ h₃
   -- A fixed point is within `dist (F v) v / (1 - c)` of every point `v` of the ball.
   have hdist : ∀ l ∈ Icc 0 l₀, ∀ y ∈ closedBall (0 : Eᵤ) δ, ∀ v ∈ closedBall (0 : Eᵤ) δ,
       l • k (l • g y) = y → dist y v ≤ dist (l • k (l • g v)) v / (1 - c) := by
@@ -391,13 +358,15 @@ private theorem exists_continuousOn_smul_comp_smul_eq_self [CompleteSpace Eᵤ] 
     have h := hf.dist_le_of_fixedPoint ⟨v, hv⟩ (y := ⟨y, hy⟩) (Subtype.ext hfix)
     rw [Subtype.dist_eq, Subtype.dist_eq, Real.coe_toNNReal _ hc] at h
     simpa only [dist_comm, MapsTo.val_restrict_apply] using h
-  choose! w hwb hwfix using fun l (hl : l ∈ Icc 0 l₀) ↦
-    exists_smul_comp_smul_eq_self hδ hg hgε hk hk₀ hl hl₀₁ h₁ h₂ h₃
-  have huniq : ∀ l ∈ Icc 0 l₀, ∀ y ∈ closedBall (0 : Eᵤ) δ, l • k (l • g y) = y → y = w l := by
-    intro l hl y hy hfix
-    obtain ⟨_, hf⟩ := hcontr hl
-    exact Subtype.ext_iff.1 (hf.fixedPoint_unique' (x := ⟨y, hy⟩) (y := ⟨w l, hwb l hl⟩)
-      (Subtype.ext hfix) (Subtype.ext (hwfix l hl)))
+  have hex (l : ℝ) (hl : l ∈ Icc 0 l₀) : ∃! y : Eᵤ, y ∈ closedBall 0 δ ∧ l • k (l • g y) = y := by
+    obtain ⟨hlε, hlδ, hlK⟩ := smul_comp_smul_conditions (Kg := Kg) hε hk₀ hl hl₀₁ h₁ h₂
+    exact existsUnique_smul_comp_smul_eq_self hδ.le hg (fun y hy ↦ (hgε y hy).le) hk hl.1 hlε hlδ
+      (hlK.trans_lt h₃)
+  choose! w hw huniq using hex
+  have hwb (l : ℝ) (hl : l ∈ Icc 0 l₀) := (hw l hl).1
+  have hwfix (l : ℝ) (hl : l ∈ Icc 0 l₀) := (hw l hl).2
+  replace huniq : ∀ l ∈ Icc 0 l₀, ∀ y ∈ closedBall (0 : Eᵤ) δ, l • k (l • g y) = y → y = w l :=
+    fun l hl y hy hfix ↦ huniq l hl y ⟨hy, hfix⟩
   refine ⟨w, fun l' hl' ↦ ?_,
     (huniq 0 (left_mem_Icc.2 hl₀) 0 (mem_closedBall_self hδ.le) (by simp)).symm,
     fun l hl ↦ ⟨hwb l hl, hwfix l hl, huniq l hl⟩⟩
@@ -456,8 +425,10 @@ theorem eventually_exists_splitQuadraticFlow_snd_eq [CompleteSpace Eᵤ] {ε δ 
   have hexp : Real.exp T * l = 1 := by rw [hldef, ← Real.exp_add, add_neg_cancel, Real.exp_zero]
   -- The orbit through `(g y, y)` meets the graph of `k` at time `T` when `y` is a fixed point of
   -- `y ↦ e^{-T} k (e^{-T} g y)`.
-  obtain ⟨y, hy, hyF⟩ := exists_smul_comp_smul_eq_self hδ hg hgε hk hk₀
-    (right_mem_Icc.2 hl.le) hl₁ h₁.le h₂.le (by linarith)
+  obtain ⟨hlε, hlδ, hlK⟩ := smul_comp_smul_conditions (Kg := Kg) hε hk₀ (right_mem_Icc.2 hl.le)
+    hl₁ h₁.le h₂.le
+  obtain ⟨y, ⟨hy, hyF⟩, -⟩ := existsUnique_smul_comp_smul_eq_self hδ.le hg
+    (fun y hy ↦ (hgε y hy).le) hk hl.le hlε hlδ (hlK.trans_lt (by linarith))
   obtain ⟨hgη, hkg⟩ := smul_mem_closedBall_and_norm_le hgε hk hk₀ hl.le h₁.le hy
   have hky : Real.exp T • y = k (l • g y) := by
     calc Real.exp T • y = Real.exp T • (l • k (l • g y)) := by rw [hyF]
