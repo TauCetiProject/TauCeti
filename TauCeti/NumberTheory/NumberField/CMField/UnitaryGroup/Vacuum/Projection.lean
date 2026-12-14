@@ -264,9 +264,9 @@ theorem setIntegral_selfDualAddChar_star_dotProduct_projectPlaces
 
 omit [DecidableEq n] in
 open scoped Classical in
-/-- **The partial Fourier transform of a translated box.** For `z, c ∈ 𝔸_f^p`,
+/-- **The partial Fourier transform of a translated box.** For `z, c ∈ 𝔸_fⁿ`,
 `∫ ψ₀(e_S z* b) 1_{B_S}(b + c) db = ψ₀(−e_S z* c) 1_{B_{conj S}}(z)`, the integral running over
-the `b` integral at every place outside `S`, for the Haar measure giving `Ô^p` mass one. -/
+the `b` integral at every place outside `S`, for the Haar measure giving `Ôⁿ` mass one. -/
 theorem setIntegral_selfDualAddChar_mul_ite_add_mem_integralBox (z c : n → 𝔸ᶠ[E]) :
     ∫ b in (integralBox (K := E) (ι := n) Sᶜ : Set (n → 𝔸ᶠ[E])),
         (W.selfDualAddChar (indicatorOne S * (star z ⬝ᵥ b)) : ℂ) *
@@ -299,7 +299,7 @@ theorem setIntegral_selfDualAddChar_mul_ite_add_mem_integralBox (z c : n → �
   simp_rw [h_term]
   rw [integral_const_mul, setIntegral_indicator (integralBox S).isOpen.measurableSet,
     Set.inter_comm, coe_integralBox_inter_coe_integralBox_compl]
-  -- On `Ô^p` the phase is `ψ₀(z'* e_{S ∪ conj S} b)` with `z'` the part of `z` above `conj S`.
+  -- On `Ôⁿ` the phase is `ψ₀(z'* e_{S ∪ conj S} b)` with `z'` the part of `z` above `conj S`.
   have h_conj : conjPlace ⁻¹' (conjPlace ⁻¹' S) = S := by
     ext v
     simp [conjPlace_conjPlace]
