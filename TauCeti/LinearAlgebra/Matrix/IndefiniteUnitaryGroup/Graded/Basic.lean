@@ -728,6 +728,18 @@ theorem two_mul_splitLevel_gradedSplitEquiv (ϱ : ℕ) (k : X ⊕ Fin (2 * ϱ + 
       push_cast
       omega
 
+omit [Zero R] [One R] [Neg R] [DecidableEq X] in
+/-- Along `gradedSplitEquiv X ϱ`, the `i`-th Bessel frame index of the odd graded string maps to
+the `i`-th Bessel frame index `besselFrame i` of the split form. -/
+theorem gradedSplitEquiv_gradedBesselFrameIndex {ϱ : ℕ} (i : Fin (ϱ + 1)) :
+    gradedSplitEquiv X ϱ (gradedBesselFrameIndex X (2 * ϱ + 1) ⟨i, by omega⟩) =
+      besselFrame i := by
+  induction i using Fin.lastCases with
+  | last =>
+    simp [gradedBesselFrameIndex_apply, gradedSplitEquiv_inr, besselFrame_last, BesselIndex.z]
+  | cast a =>
+    simp [gradedBesselFrameIndex_apply, gradedSplitEquiv_inr, a.isLt]
+
 end Split
 
 /-! ### Grades -/

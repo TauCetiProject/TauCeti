@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # The unipotent group of the grades, the Bessel group and its projection to `U(X)`
@@ -57,11 +59,14 @@ raises the grade by at least `0` (`TauCeti.raisesDegree_of_mem_gradedBesselGroup
 column indexed by `X`, `J g` vanishes along the string vectors of grade `≥ 0`
 (`TauCeti.gradedGram_mul_apply_inr_inl_eq_zero_of_mem_gradedBesselGroup`).
 
-For a string of odd length, `U` is the unipotent Bessel group `TauCeti.besselU` of the split form,
-read through the reordering `TauCeti.gradedSplitEquiv`
-(`TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`). All objects are defined over any
-commutative ring with involution, so that for a hermitian space over a CM field `E` graded by `J`
-they give the subgroups of its points over any `E`-algebra with involution, such as the adeles.
+For a string of odd length, `TauCeti.gradedSplitUnitaryEquiv` reindexes the graded unitary group
+along `TauCeti.gradedSplitEquiv` onto the split unitary group (over any star ring), identifying `U`
+with the unipotent Bessel group `TauCeti.besselU` of the split form
+(`TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`,
+`TauCeti.gradedSplitUnitaryEquiv_mem_besselU_iff`). Except where noted, all objects are defined
+over any commutative ring with involution, so that for a hermitian space over a CM field `E` graded
+by `J` they give the subgroups of its points over any `E`-algebra with involution, such as the
+adeles.
 
 Reduction of matrix entries along a ring map preserves the factorization when the source
 parameter `N` is left-regular. The two images still intersect trivially since the unipotent
@@ -73,6 +78,8 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
 ## Main definitions
 
 * `TauCeti.gradedUnipotent X s N`: the unipotent group `U` of the flag of the grades.
+* `TauCeti.gradedSplitUnitaryEquiv X ϱ N`: the isomorphism from `U(gradedGram X (2ϱ + 1) N)` to
+  `U(splitGram ϱ (middleGram N))` along `gradedSplitEquiv`.
 * `TauCeti.gradedUnipotentFiltration X s N d`: its degree filtration.
 * `TauCeti.gradedBesselGroup X s N`: the Bessel group.
 * `TauCeti.gradedInclusion X s N`: the embedding of `U(X)` as the `X`-block.
@@ -95,7 +102,8 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
 * `TauCeti.continuous_gradedBesselProj`: the projection is continuous.
 * `TauCeti.raisesDegree_of_mem_gradedBesselGroup`: an element of the Bessel group raises the
   grade by at least `0`.
-* `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`: the comparison with `besselU`.
+* `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`,
+  `TauCeti.gradedSplitUnitaryEquiv_mem_besselU_iff`: the comparison with `besselU`.
 * `TauCeti.gradedUnipotentFiltration_two`: for a string of odd length, `U^{≥2} = U`.
 * `TauCeti.mul_mul_inv_mem_gradedUnipotentFiltration`,
   `TauCeti.gradedInclusion_mul_mul_inv_mem_gradedUnipotentFiltration`: conjugation by isometries
@@ -204,6 +212,165 @@ theorem mem_gradedUnipotent_iff_blockUnitriangular_reindex {ϱ : ℕ}
       rw [h0, one_apply_ne (by rintro rfl; exact hlt.false)]
     · have h1 := h.apply_of_eq heq.symm
       simpa only [reindex_apply, submatrix_apply, Equiv.symm_apply_apply, hone] using h1
+
+/-- For a string of odd length `2 * ϱ + 1`, reindexing along `gradedSplitEquiv X ϱ` is an
+isomorphism from the graded unitary group onto the split unitary group
+`unitaryGroupOf (splitGram ϱ (middleGram N))`. -/
+def gradedSplitUnitaryEquiv {R : Type*} [Ring R] [StarRing R] (X : Type*) [Fintype X]
+    [DecidableEq X] (ϱ : ℕ) (N : R) :
+    unitaryGroupOf (gradedGram X (2 * ϱ + 1) N) ≃*
+      unitaryGroupOf (splitGram ϱ (middleGram (κ := X) N)) :=
+  TauCeti.Subgroup.congrOfMapEq ((gradedSplitEquiv X ϱ).reindexGL R) <| by
+    rw [Equiv.map_reindexGL_unitaryGroupOf, reindex_gradedGram]
+
+/-- In split coordinates the matrix of `g` is reindexed along `gradedSplitEquiv X ϱ`. -/
+@[simp]
+theorem coe_gradedSplitUnitaryEquiv {R : Type*} [Ring R] [StarRing R] {X : Type*} [Fintype X]
+    [DecidableEq X] {ϱ : ℕ} {N : R} (g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) :
+    ((gradedSplitUnitaryEquiv X ϱ N g : GL (BesselIndex ϱ X) R) :
+        Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) R) =
+      ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) : Matrix _ _ R).submatrix
+        (gradedSplitEquiv X ϱ).symm (gradedSplitEquiv X ϱ).symm := by
+  rw [gradedSplitUnitaryEquiv, TauCeti.Subgroup.coe_congrOfMapEq_apply, Equiv.coe_reindexGL]
+
+/-- Back from split coordinates, the matrix of `u` is reindexed along `gradedSplitEquiv X ϱ`. -/
+@[simp]
+theorem coe_gradedSplitUnitaryEquiv_symm {R : Type*} [Ring R] [StarRing R] {X : Type*} [Fintype X]
+    [DecidableEq X] {ϱ : ℕ} {N : R}
+    (u : unitaryGroupOf (splitGram ϱ (middleGram (κ := X) N))) :
+    (((gradedSplitUnitaryEquiv X ϱ N).symm u : GL (X ⊕ Fin (2 * ϱ + 1)) R) : Matrix _ _ R) =
+      ((u : GL (BesselIndex ϱ X) R) : Matrix _ _ R).submatrix
+        (gradedSplitEquiv X ϱ) (gradedSplitEquiv X ϱ) := by
+  rw [gradedSplitUnitaryEquiv, TauCeti.Subgroup.coe_congrOfMapEq_symm_apply, Equiv.reindexGL_symm,
+    Equiv.coe_reindexGL, Equiv.symm_symm]
+
+/-- Under `gradedSplitUnitaryEquiv`, `besselU` corresponds to `gradedUnipotent`. -/
+theorem gradedSplitUnitaryEquiv_mem_besselU_iff {ϱ : ℕ}
+    {g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)} :
+    gradedSplitUnitaryEquiv X ϱ N g ∈ besselU ϱ (middleGram (κ := X) N) ↔
+      g ∈ gradedUnipotent X (2 * ϱ + 1) N := by
+  rw [mem_besselU, mem_gradedUnipotent_iff_blockUnitriangular_reindex,
+    coe_gradedSplitUnitaryEquiv, reindex_apply]
+
+/-- Under `(gradedSplitUnitaryEquiv).symm`, `gradedUnipotent` corresponds to `besselU`. -/
+theorem gradedSplitUnitaryEquiv_symm_mem_gradedUnipotent_iff {ϱ : ℕ}
+    {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := X) N))} :
+    (gradedSplitUnitaryEquiv X ϱ N).symm u ∈ gradedUnipotent X (2 * ϱ + 1) N ↔
+      u ∈ besselU ϱ (middleGram (κ := X) N) := by
+  rw [← gradedSplitUnitaryEquiv_mem_besselU_iff, MulEquiv.apply_symm_apply]
+
+private lemma rev_eq_self_iff_eq_mid {ϱ : ℕ} (b : Fin (2 * ϱ + 1)) :
+    b.rev = b ↔ b = ⟨ϱ, by omega⟩ :=
+  ⟨fun h ↦ Fin.ext (by
+      have _ := b.isLt; have h1 := congrArg Fin.val h; simp [Fin.val_rev] at h1; dsimp; omega),
+    fun h ↦ by subst h; exact Fin.ext (by simp [Fin.val_rev]; omega)⟩
+
+omit [Fintype X] in
+private lemma gradedGram_sub_conjTranspose_apply {ϱ : ℕ} (k l : X ⊕ Fin (2 * ϱ + 1)) :
+    (gradedGram X (2 * ϱ + 1) N - (gradedGram X (2 * ϱ + 1) N)ᴴ) k l =
+      if k = .inr ⟨ϱ, by omega⟩ ∧ l = .inr ⟨ϱ, by omega⟩ then star N - N else 0 := by
+  rcases k with x | a <;> rcases l with y | b
+  · by_cases hxy : x = y <;> simp [hxy, eq_comm]
+  · simp
+  · simp
+  · simp only [Matrix.sub_apply, Matrix.conjTranspose_apply, gradedGram_inr_inr, Sum.inr.injEq]
+    by_cases hab : a.rev = b
+    · subst hab; by_cases ha : a = ⟨ϱ, by omega⟩
+      · subst ha
+        have hmid : (⟨ϱ, by omega⟩ : Fin (2 * ϱ + 1)).rev = ⟨ϱ, by omega⟩ :=
+          (rev_eq_self_iff_eq_mid _).mpr rfl
+        simp [hmid, sub_eq_add_neg, add_comm]
+      · have hne : a.rev ≠ a := mt (rev_eq_self_iff_eq_mid a).mp ha
+        simp [hne, hne.symm, ha]
+    · have hba : b.rev ≠ a := fun h ↦ hab (by rw [← h, Fin.rev_rev])
+      have hnot : ¬ (a = ⟨ϱ, by omega⟩ ∧ b = ⟨ϱ, by omega⟩) := by
+        rintro ⟨rfl, rfl⟩; exact hab ((rev_eq_self_iff_eq_mid _).mpr rfl)
+      simp [hab, hba, hnot]
+
+private lemma conjTranspose_mul_gradedGram_conjTranspose_mul {ϱ : ℕ}
+    (g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) :
+    ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) : Matrix _ _ R)ᴴ * (gradedGram X (2 * ϱ + 1) N)ᴴ *
+      ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) : Matrix _ _ R) = (gradedGram X (2 * ϱ + 1) N)ᴴ := by
+  have h1 : ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) : Matrix _ _ R)ᴴ * gradedGram X (2 * ϱ + 1) N *
+      ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) : Matrix _ _ R) = gradedGram X (2 * ϱ + 1) N := by
+    simpa [Matrix.star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g.property
+  simpa [Matrix.conjTranspose_mul, Matrix.mul_assoc] using congrArg Matrix.conjTranspose h1
+
+/-- When `star N ≠ N` over a domain, every element of `unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)`
+has zero off-diagonal entries in the middle row `e_ϱ`. -/
+theorem unitaryGroupOf_gradedGram_apply_mid_eq_zero [IsDomain R] {ϱ : ℕ} (hNs : star N ≠ N)
+    (g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) {i : X ⊕ Fin (2 * ϱ + 1)}
+    (hi : i ≠ .inr ⟨ϱ, by omega⟩) :
+    ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) :
+        Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) (.inr ⟨ϱ, by omega⟩) i = 0 := by
+  let J := gradedGram X (2 * ϱ + 1) N
+  let B : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R :=
+    ↑(g : GL (X ⊕ Fin (2 * ϱ + 1)) R)
+  let z : X ⊕ Fin (2 * ϱ + 1) := .inr ⟨ϱ, by omega⟩
+  have hB : Bᴴ * (J - Jᴴ) * B = J - Jᴴ := by
+    have h1 : Bᴴ * J * B = J := by
+      simpa [B, J, Matrix.star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g.property
+    rw [Matrix.mul_sub, Matrix.sub_mul, h1, conjTranspose_mul_gradedGram_conjTranspose_mul g]
+  have h0 := congrFun (congrFun hB i) i
+  rw [Matrix.mul_apply, Finset.sum_eq_single z
+    (fun k _ hk ↦ by
+      rw [Matrix.mul_apply, Finset.sum_eq_zero fun l _ ↦ by
+        rw [gradedGram_sub_conjTranspose_apply]; simp [z, hk], zero_mul])
+    (by simp),
+    Matrix.mul_apply, Finset.sum_eq_single z
+      (fun l _ hl ↦ by rw [gradedGram_sub_conjTranspose_apply]; simp [z, hl]) (by simp),
+    gradedGram_sub_conjTranspose_apply, gradedGram_sub_conjTranspose_apply] at h0
+  simp only [z, and_self, ↓reduceIte, hi, Matrix.conjTranspose_apply] at h0
+  have hsq : star (B z i) * B z i = 0 :=
+    mul_left_cancel₀ (sub_ne_zero.mpr hNs) (by linear_combination h0)
+  exact (mul_eq_zero.mp hsq).elim star_eq_zero.mp id
+
+/-- When `star N ≠ N` over a domain, every element of `unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)`
+has zero off-diagonal entries in the middle column `e_ϱ`. -/
+theorem unitaryGroupOf_gradedGram_apply_col_mid_eq_zero [IsDomain R] {ϱ : ℕ}
+    (hNs : star N ≠ N) (g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N))
+    {k : X ⊕ Fin (2 * ϱ + 1)} (hk : k ≠ .inr ⟨ϱ, by omega⟩) :
+    ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) :
+        Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) k (.inr ⟨ϱ, by omega⟩) = 0 := by
+  let J := gradedGram X (2 * ϱ + 1) N
+  let A : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R :=
+    ↑(g : GL (X ⊕ Fin (2 * ϱ + 1)) R)
+  let Y : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R :=
+    ↑((g⁻¹ : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) : GL (X ⊕ Fin (2 * ϱ + 1)) R)
+  let z : X ⊕ Fin (2 * ϱ + 1) := .inr ⟨ϱ, by omega⟩
+  have hYA : J * A = Yᴴ * J := by
+    have h1 : Yᴴ * J * Y = J := by
+      simpa [Y, J, Matrix.star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g⁻¹.property
+    calc J * A = (Yᴴ * J * Y) * A := by rw [h1]
+      _ = Yᴴ * J * (Y * A) := by simp only [Matrix.mul_assoc]
+      _ = Yᴴ * J := by simp [Y, A]
+  have hmid : (⟨ϱ, by omega⟩ : Fin (2 * ϱ + 1)).rev = ⟨ϱ, by omega⟩ :=
+    (rev_eq_self_iff_eq_mid _).mpr rfl
+  have hpair (l : X ⊕ Fin (2 * ϱ + 1)) (hl : l ≠ z) : (J * A) l z = 0 := by
+    rw [hYA, Matrix.mul_apply, Finset.sum_eq_single z (fun m _ hm ↦ ?_) (by simp)]
+    · simp only [Y, z, Matrix.conjTranspose_apply,
+        unitaryGroupOf_gradedGram_apply_mid_eq_zero hNs g⁻¹ hl, star_zero, zero_mul]
+    · rcases m with x | b
+      · simp [J, z]
+      · have hne : b ≠ ⟨ϱ, by omega⟩ := fun h ↦ hm (by rw [h])
+        have hrev : b.rev ≠ ⟨ϱ, by omega⟩ := fun h ↦ hne (by rw [← Fin.rev_rev b, h, hmid])
+        simp [J, z, gradedGram_inr_inr, hrev]
+  rcases k with x | b
+  · have h0 := hpair (.inl x) (by simp [z])
+    rw [Matrix.mul_apply, Finset.sum_eq_single (.inl x) (fun m _ hm ↦ by
+      rcases m with x' | c
+      · have hne : x ≠ x' := fun h ↦ hm (by rw [h]); simp [J, hne]
+      · simp [J]) (by simp)] at h0
+    simpa [J] using h0
+  · have hne : b ≠ ⟨ϱ, by omega⟩ := fun h ↦ hk (by rw [h])
+    have hrev : b.rev ≠ ⟨ϱ, by omega⟩ := fun h ↦ hne (by rw [← Fin.rev_rev b, h, hmid])
+    have h0 := hpair (.inr b.rev) (by simp [z, hrev])
+    rw [Matrix.mul_apply, Finset.sum_eq_single (.inr b) (fun m _ hm ↦ by
+      rcases m with x' | c
+      · simp [J]
+      · have hcb : c ≠ b := fun h ↦ hm (by rw [h]); simp [J, hcb.symm]) (by simp)] at h0
+    have hne' : b.rev ≠ b := mt (rev_eq_self_iff_eq_mid b).mp hne
+    simpa [J, hne'] using h0
 
 /-- Change coefficients in the graded unipotent group along an involution-preserving ring map. -/
 def gradedUnipotent.map {S : Type*} [CommRing S] [StarRing S]

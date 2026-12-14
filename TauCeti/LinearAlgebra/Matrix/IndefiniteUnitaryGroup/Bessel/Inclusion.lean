@@ -309,15 +309,22 @@ private noncomputable def leviMatrix (A : Matrix (Fin ϱ) (Fin ϱ) R) :
     Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R :=
   fromBlocks A 0 0 (fromBlocks 1 0 0 (A⁻¹)ᴴ)
 
-/-- For invertible `A`, the matrix `diag(A, 1, (A⁻¹)ᴴ)` preserves the split form. -/
-private theorem star_leviMatrix_mul_mul_eq {A : Matrix (Fin ϱ) (Fin ϱ) R} (hA : IsUnit A.det) :
-    star (leviMatrix (κ := κ) A) * splitGram ϱ (middleGram (κ := κ) N) * leviMatrix A =
-      splitGram ϱ (middleGram N) := by
+/-- For invertible `A`, the matrix `diag(A, 1, (A⁻¹)ᴴ)` preserves the split form for any middle
+Gram matrix `J₀`. -/
+private theorem star_leviMatrix_mul_mul_eq {J₀ : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+    {A : Matrix (Fin ϱ) (Fin ϱ) R} (hA : IsUnit A.det) :
+    star (leviMatrix (κ := κ) A) * splitGram ϱ J₀ * leviMatrix A = splitGram ϱ J₀ := by
   have h₁ : A⁻¹ * A = 1 := nonsing_inv_mul A hA
   have h₂ : Aᴴ * (A⁻¹)ᴴ = 1 := by rw [← conjTranspose_mul, h₁, conjTranspose_one]
   rw [star_eq_conjTranspose, splitGram_eq_fromBlocks]
   simp [leviMatrix, fromBlocks_conjTranspose, fromBlocks_multiply, fromCols_mul_fromBlocks,
     fromBlocks_mul_fromRows, h₁, h₂]
+
+private theorem leviMatrix_mul_eq_one {A B : Matrix (Fin ϱ) (Fin ϱ) R}
+    (hAB : A * B = 1) (hBA' : B⁻¹ * A⁻¹ = 1) :
+    leviMatrix (κ := κ) A * leviMatrix B = 1 := by
+  have h₂ : (A⁻¹)ᴴ * (B⁻¹)ᴴ = 1 := by rw [← conjTranspose_mul, hBA', conjTranspose_one]
+  simp [leviMatrix, fromBlocks_multiply, hAB, h₂]
 
 omit [Fintype κ] in
 /-- The matrix `diag(A, 1, (A⁻¹)ᴴ)` is block upper unitriangular for the levels when `A` is
@@ -436,6 +443,41 @@ theorem exists_mem_besselU_submatrix_besselFrame_eq {τ : R} (hτ : τ + star τ
       congrFun hAy _
   · simp [leviMatrix, siegelTransvection_def, Matrix.mul_apply, Fintype.sum_sum_type,
       vecMulVec_apply, vecMul, dotProduct, Matrix.one_apply, A]
+
+/-- Every upper unitriangular matrix `M` on `Fin (ϱ + 1)` whose off-diagonal entries in the last
+column vanish is the frame block of an element of `besselU ϱ J₀`, for any middle Gram matrix
+`J₀`. -/
+theorem exists_mem_besselU_submatrix_besselFrame_eq_of_castSucc_last_eq_zero
+    {J₀ : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {M : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) R}
+    (hM : M.BlockUnitriangular id) (hcol : ∀ a : Fin ϱ, M a.castSucc (Fin.last ϱ) = 0) :
+    ∃ u ∈ besselU ϱ J₀,
+      ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
+        besselFrame besselFrame = M := by
+  set A : Matrix (Fin ϱ) (Fin ϱ) R := M.submatrix Fin.castSucc Fin.castSucc
+  have hA : A.BlockUnitriangular fun a ↦ (a : ℕ) := by
+    have h := hM.submatrix (Fin.castSucc_injective ϱ)
+    exact blockUnitriangular_iff.2
+      ⟨fun i j hij ↦ h.blockTriangular (Fin.castSucc_lt_castSucc_iff.2 hij),
+        fun i j hij ↦ h.apply_of_eq (congrArg _ (Fin.ext hij))⟩
+  have hL : (leviMatrix (κ := κ) A).BlockUnitriangular splitLevel :=
+    blockUnitriangular_leviMatrix hA
+  have h1 : A * A⁻¹ = 1 := mul_nonsing_inv A hA.isUnit_det
+  have h2 : A⁻¹ * A = 1 := nonsing_inv_mul A hA.isUnit_det
+  have hmul : leviMatrix (κ := κ) A * leviMatrix A⁻¹ = 1 :=
+    leviMatrix_mul_eq_one h1 (by rw [nonsing_inv_nonsing_inv A hA.isUnit_det, h1])
+  have hmul' : leviMatrix (κ := κ) A⁻¹ * leviMatrix A = 1 :=
+    leviMatrix_mul_eq_one h2 (by rw [nonsing_inv_nonsing_inv A hA.isUnit_det, h2])
+  refine ⟨⟨⟨leviMatrix A, leviMatrix A⁻¹, hmul, hmul'⟩,
+      mem_unitaryGroupOf_iff.mpr (star_leviMatrix_mul_mul_eq hA.isUnit_det)⟩,
+    (mem_besselU ϱ _).mpr hL, ?_⟩
+  ext i j
+  induction i using Fin.lastCases <;> induction j using Fin.lastCases
+  · simp [leviMatrix, hM.apply_of_eq (rfl : id (Fin.last ϱ) = _)]
+  · rename_i b
+    have h0 : M (Fin.last ϱ) b.castSucc = 0 := hM.blockTriangular (Fin.castSucc_lt_last b)
+    simp [leviMatrix, h0]
+  · simp [leviMatrix, hcol]
+  · simp [A, leviMatrix]
 
 end FrameBlock
 
