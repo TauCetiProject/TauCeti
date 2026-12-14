@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 import Mathlib.Basic.Finite.Sigma
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.RingTheory.PowerSeries.PiTopology
 import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.RingTheory.PowerSeries.Order
 
@@ -90,19 +91,34 @@ noncomputable def egf (R : Type*) [Semiring R] [Algebra ℚ R] : R⟦X⟧ :=
   TauCeti.egf fun n ↦ (A.count n : R)
 
 /-- The **disjoint union** of two labelled classes. -/
-@[expose] def sum : LabelledClass.{u} :=
+def sum : LabelledClass.{u} :=
   ⟨fun n ↦ A.obj n ⊕ B.obj n⟩
 
 /-- The **labelled product**: a subset `S` of the labels carries an `A`-object on `#S` labels
 (relabelled in increasing order) and its complement a `B`-object. -/
-@[expose] def prod : LabelledClass.{u} :=
+def prod : LabelledClass.{u} :=
   ⟨fun n ↦ Σ S : Finset (Fin n), A.obj #S × B.obj (n - #S)⟩
 
 /-- The **labelled sequence construction** `SEQ(A)`: an ordered partition of the labels into `k`
 nonempty blocks, given by a surjection onto `Fin k`, with an `A`-object on each block. -/
-@[expose] def seq : LabelledClass.{u} :=
+def seq : LabelledClass.{u} :=
   ⟨fun n ↦ Σ k : ℕ, Σ f : {f : Fin n → Fin k // Function.Surjective f},
     (i : Fin k) → A.obj #{j | f.val j = i}⟩
+
+/-- Objects of a disjoint union are tagged objects of either class. -/
+theorem sum_obj (n : ℕ) : (A.sum B).obj n = (A.obj n ⊕ B.obj n) :=
+  (rfl)
+
+/-- Objects of a labelled product choose a label subset and an object on each part. -/
+theorem prod_obj (n : ℕ) :
+    (A.prod B).obj n = (Σ S : Finset (Fin n), A.obj #S × B.obj (n - #S)) :=
+  (rfl)
+
+/-- Objects of a sequence decorate the fibres of a surjection onto an ordered label set. -/
+theorem seq_obj (n : ℕ) :
+    A.seq.obj n = (Σ k : ℕ, Σ f : {f : Fin n → Fin k // Function.Surjective f},
+      (i : Fin k) → A.obj #{j | f.val j = i}) :=
+  (rfl)
 
 /-- Unfolding `count`. -/
 theorem count_def (n : ℕ) : A.count n = Nat.card (A.obj n) :=
@@ -142,20 +158,38 @@ theorem FiniteSizes.prod (hA : A.FiniteSizes) (hB : B.FiniteSizes) : (A.prod B).
   inferInstanceAs (Finite (Σ S : Finset (Fin n), A.obj #S × B.obj (n - #S)))
 
 /-- The number of objects of a disjoint union is the sum of the numbers of objects. -/
+@[simp]
 theorem count_sum (hA : A.FiniteSizes) (hB : B.FiniteSizes) (n : ℕ) :
     (A.sum B).count n = A.count n + B.count n :=
   have := hA n; have := hB n; Nat.card_sum
 
 /-- The number of objects of a labelled product on `n` labels is
 `∑ₖ C(n, k) count_A(k) count_B(n - k)`. -/
+@[simp]
 theorem count_prod (hA : A.FiniteSizes) (hB : B.FiniteSizes) (n : ℕ) :
     (A.prod B).count n = hurwitzMul A.count B.count n := by
   have : ∀ m, Finite (A.obj m) := hA; have : ∀ m, Finite (B.obj m) := hB
   -- An object is a subset `S` of the labels and a pair of objects on `#S` and `n - #S` labels.
-  rw [count, prod, Nat.card_sigma]
+  rw [count, prod_obj, Nat.card_sigma]
   simp only [Nat.card_prod, ← count_def]
   rw [← powerset_univ, sum_powerset_apply_card (fun k ↦ A.count k * B.count (n - k)), card_univ,
     Fintype.card_fin, hurwitzMul_def]
+
+/-- The exponential generating function of a disjoint union is the sum of the two series. -/
+@[simp]
+theorem egf_sum (R : Type*) [Semiring R] [Algebra ℚ R] (hA : A.FiniteSizes)
+    (hB : B.FiniteSizes) : (A.sum B).egf R = A.egf R + B.egf R := by
+  simp_rw [egf, count_sum hA hB, Nat.cast_add]
+  exact egf_add (fun n ↦ (A.count n : R)) fun n ↦ (B.count n : R)
+
+/-- The exponential generating function of a labelled product is the product of the two series. -/
+@[simp]
+theorem egf_prod (R : Type*) [Semiring R] [Algebra ℚ R] (hA : A.FiniteSizes)
+    (hB : B.FiniteSizes) : (A.prod B).egf R = A.egf R * B.egf R := by
+  simp_rw [egf, count_prod hA hB, egf_mul_egf]
+  congr 1
+  funext n
+  exact map_hurwitzMul (Nat.castRingHom R) A.count B.count n
 
 /-- **The sum and labelled product rules** (Flajolet–Sedgewick, Theorem II.1; Stanley EC2,
 Proposition 5.1.1): for classes with finite sizes, the sum and the labelled product have finite
@@ -163,25 +197,23 @@ sizes, and their exponential generating functions are `A(x) + B(x)` and `A(x) B(
 theorem egf_sum_and_egf_prod (R : Type*) [Semiring R] [Algebra ℚ R] (hA : A.FiniteSizes)
     (hB : B.FiniteSizes) :
     (A.sum B).FiniteSizes ∧ (A.sum B).egf R = A.egf R + B.egf R ∧
-      (A.prod B).FiniteSizes ∧ (A.prod B).egf R = A.egf R * B.egf R := by
-  refine ⟨hA.sum hB, ?_, hA.prod hB, ?_⟩
-  · simp_rw [egf, count_sum hA hB, Nat.cast_add]
-    exact egf_add (fun n ↦ (A.count n : R)) fun n ↦ (B.count n : R)
-  · simp_rw [egf, count_prod hA hB, egf_mul_egf]
-    congr 1
-    funext n
-    exact map_hurwitzMul (Nat.castRingHom R) A.count B.count n
+      (A.prod B).FiniteSizes ∧ (A.prod B).egf R = A.egf R * B.egf R :=
+  ⟨hA.sum hB, egf_sum R hA hB, hA.prod hB, egf_prod R hA hB⟩
+
+/-- Surjectivity bounds the number of blocks of a sequence by the number of labels. -/
+private noncomputable def seqBoundedEquiv (A : LabelledClass.{u}) (n : ℕ) :
+    (Σ k : Fin (n + 1), Σ f : {f : Fin n → Fin k // Function.Surjective f},
+      (i : Fin k) → A.obj #{j | f.val j = i}) ≃ A.seq.obj n := by
+  rw [seq_obj]
+  refine Equiv.trans ?_ (Equiv.sigmaSubtypeEquivOfSubset _ (· < n + 1) ?_)
+  · exact Equiv.sigmaCongr Fin.equivSubtype fun _ ↦ Equiv.refl _
+  · rintro k ⟨f, _⟩
+    exact Nat.lt_succ_of_le (by simpa using Fintype.card_le_of_surjective _ f.property)
 
 /-- If `A` has finite sizes, so does `SEQ(A)`: on `n` labels there are at most `n` blocks. -/
 theorem FiniteSizes.seq (hA : A.FiniteSizes) : A.seq.FiniteSizes := fun n ↦ by
   have : ∀ m, Finite (A.obj m) := hA
-  -- Every object of `SEQ(A)` on `n` labels has at most `n` blocks.
-  refine Finite.of_surjective (α := Σ k : Fin (n + 1), Σ f : {f : Fin n → Fin k //
-      Function.Surjective f}, (i : Fin k) → A.obj #{j | f.val j = i})
-    (fun p ↦ ⟨p.1, p.2⟩) ?_
-  rintro ⟨k, f, x⟩
-  have hk : k ≤ n := by simpa using Fintype.card_le_of_surjective _ f.property
-  exact ⟨⟨⟨k, Nat.lt_succ_of_le hk⟩, f, x⟩, rfl⟩
+  exact Finite.of_equiv _ (seqBoundedEquiv A n)
 
 /-- The number of objects of `SEQ(A)` on `n` labels with `k` blocks, as a sum over all maps
 `Fin n → Fin k`: a map that is not surjective has an empty fibre, which carries no object. -/
@@ -205,19 +237,8 @@ private theorem coeff_egf_seq (R : Type*) [CommSemiring R] [Algebra ℚ R] (hA :
     (h0 : A.count 0 = 0) (n : ℕ) :
     coeff n (A.seq.egf R) = ∑ k ∈ range (n + 1), coeff n (A.egf R ^ k) := by
   have : ∀ m, Finite (A.obj m) := hA
-  -- Objects with more than `n` blocks do not exist, so the sum over `k` is finite.
-  have e : (Σ k : Fin (n + 1), Σ f : {f : Fin n → Fin k // Function.Surjective f},
-      (i : Fin k) → A.obj #{j | f.val j = i}) ≃ A.seq.obj n :=
-    Equiv.ofBijective (fun p ↦ ⟨p.1, p.2⟩)
-      ⟨fun p q h ↦ by
-        obtain ⟨⟨k, hk⟩, x⟩ := p
-        obtain ⟨⟨l, hl⟩, y⟩ := q
-        obtain ⟨rfl, h⟩ := Sigma.mk.inj_iff.1 h
-        exact Sigma.ext rfl h,
-      fun ⟨k, f, x⟩ ↦ ⟨⟨⟨k, Nat.lt_succ_of_le
-        (by simpa using Fintype.card_le_of_surjective _ f.property)⟩, f, x⟩, rfl⟩⟩
   have hc : (A.seq.count n : R) = n ! * ∑ k ∈ range (n + 1), coeff n (A.egf R ^ k) := by
-    rw [count, ← Nat.card_congr e, Nat.card_sigma,
+    rw [count, ← Nat.card_congr (seqBoundedEquiv A n), Nat.card_sigma,
       ← Fin.sum_univ_eq_sum_range (fun k ↦ coeff n (A.egf R ^ k)), Nat.cast_sum, mul_sum]
     refine sum_congr rfl fun k _ ↦ ?_
     have hp : A.egf R ^ (k : ℕ) = ∏ _i : Fin k, TauCeti.egf fun n ↦ (A.count n : R) := by
@@ -227,31 +248,22 @@ private theorem coeff_egf_seq (R : Type*) [CommSemiring R] [Algebra ℚ R] (hA :
     rfl
   rw [coeff_egf, hc, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
 
+open PowerSeries.WithPiTopology in
 /-- **The labelled sequence construction** (Flajolet–Sedgewick, Theorem II.1): if `A` has finite
 sizes and no object on the empty label set, then `SEQ(A)` has finite sizes and
 `SEQ(A)(x) · (1 - A(x)) = 1`. -/
 theorem egf_seq (R : Type*) [CommRing R] [Algebra ℚ R] (hA : A.FiniteSizes)
     (h0 : A.count 0 = 0) :
     A.seq.FiniteSizes ∧ (1 - A.egf R) * A.seq.egf R = 1 := by
-  refine ⟨hA.seq, ext fun m ↦ ?_⟩
+  let : TopologicalSpace R := ⊥
+  let : DiscreteTopology R := ⟨rfl⟩
   have hE : constantCoeff (A.egf R) = 0 := by rw [constantCoeff_egf, h0, Nat.cast_zero]
-  set G := ∑ k ∈ range (m + 1), A.egf R ^ k
-  -- `SEQ(A)(x)` agrees with the truncated geometric series `G` below degree `m + 1`.
-  have hG : X ^ (m + 1) ∣ A.seq.egf R - G := by
-    refine X_pow_dvd_iff.2 fun i hi ↦ ?_
-    have hz : ∑ k ∈ Ico (i + 1) (m + 1), coeff i (A.egf R ^ k) = 0 :=
-      sum_eq_zero fun k hk ↦ coeff_pow_eq_zero_of_lt hE (Nat.lt_of_succ_le (mem_Ico.1 hk).1)
-    rw [map_sub, coeff_egf_seq R hA h0, map_sum, sub_eq_zero, ← sum_range_add_sum_Ico _
-      (by omega : i + 1 ≤ m + 1), hz, add_zero]
-  have hX : X ^ (m + 1) ∣ (1 - A.egf R) * A.seq.egf R - 1 := by
-    have h : (1 - A.egf R) * A.seq.egf R - 1 =
-        (1 - A.egf R) * (A.seq.egf R - G) - A.egf R ^ (m + 1) := by
-      rw [mul_sub, mul_comm (1 - A.egf R) G, geom_sum_mul_neg]
-      ring
-    rw [h]
-    exact dvd_sub (dvd_mul_of_dvd_right hG _) (pow_dvd_pow_of_dvd (X_dvd_iff.2 hE) _)
-  have := X_pow_dvd_iff.1 hX m (Nat.lt_succ_self m)
-  rwa [map_sub, sub_eq_zero] at this
+  have hs : HasSum (fun k : ℕ ↦ A.egf R ^ k) (A.seq.egf R) := by
+    refine (hasSum_iff_hasSum_coeff R).2 fun n ↦ ?_
+    rw [coeff_egf_seq R hA h0]
+    refine hasSum_sum_of_ne_finset_zero fun k hk ↦ coeff_pow_eq_zero_of_lt hE ?_
+    exact Nat.lt_of_succ_le (not_lt.mp (mt mem_range.mpr hk))
+  exact ⟨hA.seq, hs.tsum_eq ▸ one_sub_mul_tsum_pow_of_constantCoeff_eq_zero hE⟩
 
 end LabelledClass
 
