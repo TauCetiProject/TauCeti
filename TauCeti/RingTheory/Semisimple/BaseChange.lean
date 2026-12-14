@@ -10,17 +10,18 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
--- Non-public: used only inside proofs. The Wedderburn–Artin presentation, the matrix and product
--- comparisons for tensor products, the simplicity of a tensor product with a central simple
--- algebra, the reducedness of a separable base change and the canonical action of
--- `L ⊗[k] B` on `L ⊗[k] M` are the steps of the arguments below.
+-- Non-public: used only inside proofs. The Wedderburn–Artin presentation, the separability of the
+-- centres of its coefficients, the matrix and product comparisons for tensor products, the
+-- simplicity of a tensor product with a central simple algebra, the reducedness of a separable
+-- base change and the canonical action of `L ⊗[k] B` on `L ⊗[k] M` are the steps of the arguments
+-- below.
 import Mathlib.RingTheory.MatrixAlgebra
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import Mathlib.RingTheory.TensorProduct.Pi
 import TauCeti.Algebra.CentralSimple.TensorProduct
+import TauCeti.Algebra.Matrix.Pi
 import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.Algebra.TensorProduct.Module
-import TauCeti.FieldTheory.Separable.AlgHom
 import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.SimpleModule.Subalgebra
 import TauCeti.RingTheory.Unramified.Field
@@ -148,37 +149,6 @@ private theorem isSemisimpleRing_tensorProduct_of_algEquiv_pi_matrix {B : Type*}
   exact ((Algebra.TensorProduct.congr AlgEquiv.refl e).trans
     (Algebra.TensorProduct.piRight k k L _)).symm.toRingEquiv.isSemisimpleRing
 
-/-- If `B` is a product of nonzero matrix algebras over division algebras `D i` and the centre of
-`B` is separable over `k`, then so is the centre of each `D i`. A central element `z` of `D i`
-gives the central element of `B` that is the scalar matrix `z` in the `i`-th factor and `0` in the
-others, and the minimal polynomial over `k` of this element annihilates its `i`-th component, the
-scalar matrix `z`. -/
-private theorem isSeparable_center_of_algEquiv_pi_matrix {B : Type*} [Ring B] [Algebra k B]
-    [Algebra.IsSeparable k (Subalgebra.center k B)] [∀ i, NeZero (d i)]
-    (e : B ≃ₐ[k] Π i, Matrix (Fin (d i)) (Fin (d i)) (D i)) (i : Fin n) :
-    Algebra.IsSeparable k (Subalgebra.center k (D i)) := by
-  classical
-  refine Subalgebra.isSeparable_iff.mpr fun z hz ↦ ?_
-  let x : Π j, Matrix (Fin (d j)) (Fin (d j)) (D j) := Pi.single i (Matrix.scalar _ z)
-  have hx : x ∈ Set.center (Π j, Matrix (Fin (d j)) (Fin (d j)) (D j)) := by
-    rw [Set.center_pi, Set.mem_univ_pi]
-    intro j
-    rcases eq_or_ne j i with rfl | hj
-    · simp only [x, Pi.single_eq_same]
-      rw [Matrix.center_eq_scalar_image]
-      exact ⟨z, Semigroup.mem_center_iff.mpr (Subalgebra.mem_center_iff.mp hz), rfl⟩
-    · simp only [x, Pi.single_eq_of_ne hj]
-      exact Set.zero_mem_center
-  have hsep : IsSeparable k x := e.symm.isSeparable_iff.mp <| Subalgebra.isSeparable_iff.mp ‹_› _ <|
-    Subalgebra.mem_center_iff.mpr <| Semigroup.mem_center_iff.mp <|
-      (MulEquivClass.apply_mem_center_iff e.symm).mpr hx
-  -- Projecting to the `i`-th factor keeps separability.
-  have hsep_i : IsSeparable k (Matrix.scalarAlgHom (Fin (d i)) k z) := by
-    have hxi : Pi.evalAlgHom k _ i x = Matrix.scalarAlgHom (Fin (d i)) k z := by simp [x]
-    rw [← hxi]
-    exact hsep.algHom _
-  exact (isSeparable_map_iff _ fun _ _ h ↦ Matrix.scalar_inj.mp h).mp hsep_i
-
 /-- **Base change of a finite-dimensional semisimple algebra with separable centre is
 semisimple.** For a field `k`, a finite-dimensional semisimple `k`-algebra `B` whose centre is a
 separable `k`-algebra and any field extension `L / k`, the ring `L ⊗[k] B` is semisimple.
@@ -191,7 +161,7 @@ instance isSemisimpleRing_tensorProduct_of_isSeparable_center (B : Type*) [Ring 
     IsSemisimpleRing (L ⊗[k] B) := by
   obtain ⟨n, D, d, _, _, _, _, ⟨e⟩⟩ :=
     IsSemisimpleRing.exists_algEquiv_pi_matrix_divisionRing_finite k B
-  have := isSeparable_center_of_algEquiv_pi_matrix e
+  have := isSeparable_center_of_algEquiv_pi_matrix k e
   exact isSemisimpleRing_tensorProduct_of_algEquiv_pi_matrix L e
 
 end SeparableCenter
