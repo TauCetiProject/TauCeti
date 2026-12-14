@@ -32,8 +32,11 @@ variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fint
   {𝕂' R' D : Type*} [CommMonoidWithZero 𝕂'] [CommSemiring R'] [Semiring D] [Algebra R' D]
   {c' : CoefficientSystem 𝕂' R'}
 
-/-- One-step pivot transport for classical Laurent representatives along a coefficient ring
-homomorphism. -/
+/-- Suppose `s₁` and `t₁` have corresponding exchange data under `μ` and `ψ` intertwines their
+scalar maps. In the chart of `s₀`, let `x i` represent the coordinates of `s₁` and `x'` the
+pivot coordinate of `s₂` after mutating at `k`. If mapping the coefficients of `x i` along `ψ`
+gives representatives of the coordinates of `t₁` in the chart of `t₀`, then mapping the
+coefficients of `x'` along `ψ` represents the pivot coordinate of `t₂` after the same mutation. -/
 theorem IsMutation.laurentChart_mapRingHom_pivot
     {s₀ s₁ s₂ : Seed c row 1 B} {t₀ t₁ t₂ : Seed c' row 1 D} {k : K}
     (hmut_s : s₁.IsMutation k s₂) (ψ : R →+* R') (μ : 𝕂 →*₀ 𝕂')
@@ -73,8 +76,11 @@ theorem IsMutation.laurentChart_mapRingHom_pivot
           ← t₁.exchangeElement_mul_coordinate_eq_laurentChart_toLaurent, hmut_t.coordinate_eq]
   exact (t₁.chart.monomial (Finsupp.single (row k) 1)).isUnit.mul_right_cancel hleft
 
-/-- Matching-word induction for classical Laurent representatives along a coefficient ring
-homomorphism. -/
+/-- Suppose `ψ` intertwines the scalar maps and the exchange data of seeds reached along
+matching mutation words from `s₀` and `t₀` correspond under `μ`. If `rep` gives Laurent
+representatives of the reached coordinates in the chart of `s₀`, then mapping the coefficients
+of `rep w hw_s i` along `ψ` and evaluating in the chart of `t₀` gives coordinate `i` of the seed
+reached from `t₀` along `w`. -/
 theorem IsMutationWord.laurentChart_mapRingHom_coordinate
     (ψ : R →+* R') (μ : 𝕂 →*₀ 𝕂')
     (hscalar : ψ.toMonoidWithZeroHom.comp c.toScalar = c'.toScalar.comp μ)

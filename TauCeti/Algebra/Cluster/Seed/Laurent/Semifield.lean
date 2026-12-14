@@ -12,12 +12,7 @@ public import TauCeti.Algebra.Cluster.Seed.Specialization.Semifield.Transport
 /-!
 # Laurent expansions over arbitrary coefficient semifields
 
-Let `P` be a coefficient semifield and `sP` a normalized binomial seed over the group ring `ℤ[P]`
-with initial data `(B, y)` in a semiring ambient algebra. By
-`Seed.clusterAlgebra_le_chartAlgebra_of_commRing`, `sP.clusterAlgebra S` lies in `sP.chartAlgebra S`
-for arbitrary frozen rows.
-
-*Formal representatives.* For seeds *without frozen variables*
+For normalized binomial seeds over the coefficient group ring `ℤ[P]` *without frozen variables*
 (`row = Function.Embedding.refl K`), the formal normalized Laurent polynomial
 `ExchangeMatrix.normalizedLaurent B y w j` over `ℤ[P]`, which specializes the principal
 coefficient variables of `B.principalLaurent w j` to `y` and divides by the realized F-polynomial
