@@ -224,45 +224,33 @@ theorem isIso_lift_hopfSpec_map {A B C : _root_.CommHopfAlgCat.{u} R} (a : A ⟶
       (Algebra.TensorProduct.lift a.hom.toAlgHom b.hom.toAlgHom fun _ _ ↦ .all _ _)) :
     IsIso (CartesianMonoidalCategory.lift ((hopfSpec (CommRingCat.of R)).map a.op)
       ((hopfSpec (CommRingCat.of R)).map b.op)) := by
-  set φ := Algebra.TensorProduct.lift a.hom.toAlgHom b.hom.toAlgHom fun _ _ ↦ .all _ _
-  have hφ : IsIso (CommRingCat.ofHom φ.toRingHom) :=
-    (RingEquiv.ofBijective φ h).toCommRingCatIso.isIso_hom
-  suffices h' : IsIso (CartesianMonoidalCategory.lift ((hopfSpec (CommRingCat.of R)).map a.op)
-      ((hopfSpec (CommRingCat.of R)).map b.op)).hom.hom.left by
-    have : IsIso ((Over.forget _).map ((Grp.forget _).map (CartesianMonoidalCategory.lift
-      ((hopfSpec (CommRingCat.of R)).map a.op) ((hopfSpec (CommRingCat.of R)).map b.op)))) := h'
-    have := isIso_of_reflects_iso ((Grp.forget _).map (CartesianMonoidalCategory.lift
-      ((hopfSpec (CommRingCat.of R)).map a.op) ((hopfSpec (CommRingCat.of R)).map b.op)))
-      (Over.forget _)
-    exact isIso_of_reflects_iso _ (Grp.forget _)
-  have hw : Spec.map (CommRingCat.ofHom a.hom.toAlgHom.toRingHom) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap R A)) =
-      Spec.map (CommRingCat.ofHom b.hom.toAlgHom.toRingHom) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap R B)) := by
-    rw [← Spec.map_comp, ← Spec.map_comp]
-    congr 1
-    ext x
+  -- Instance search does not find Mathlib's `braidedAlgSpec` at the base `CommRingCat.of R`.
+  let : (algSpec (CommRingCat.of R)).Braided := braidedAlgSpec
+  -- On underlying schemes over `Spec R`, `hopfSpec` is `algSpec` of the underlying algebra map.
+  have hspec {D : _root_.CommHopfAlgCat.{u} R} (d : D ⟶ C) :
+      ((hopfSpec (CommRingCat.of R)).map d.op).hom.hom =
+        (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom d.hom.toAlgHom).op := by
+    ext1
+    rw [hopfSpec_map_hom_hom_left, algSpec_map_left_ofAlgHom, AlgHom.toRingHom_eq_coe]
+  -- In `(CommAlgCat R)ᵒᵖ` the product is the tensor product, and the lift is the bijection.
+  have hlift : CartesianMonoidalCategory.lift (CommAlgCat.ofHom a.hom.toAlgHom).op
+      (CommAlgCat.ofHom b.hom.toAlgHom).op =
+        (CommAlgCat.isoMk (AlgEquiv.ofBijective _ h)).op.hom := by
+    apply Quiver.Hom.unop_inj
+    ext1
     simp
-  -- The underlying scheme map of the lift is the lift of the two spectrum maps into the affine
-  -- fibre product; the two agree by definition, but `rw` cannot see through `hopfSpec`.
-  change IsIso (Limits.pullback.lift (Spec.map (CommRingCat.ofHom a.hom.toAlgHom.toRingHom))
-    (Spec.map (CommRingCat.ofHom b.hom.toAlgHom.toRingHom)) hw :
-      Spec (.of C) ⟶ Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap R A)))
-        (Spec.map (CommRingCat.ofHom (algebraMap R B))))
-  have key : Limits.pullback.lift (Spec.map (CommRingCat.ofHom a.hom.toAlgHom.toRingHom))
-      (Spec.map (CommRingCat.ofHom b.hom.toAlgHom.toRingHom)) hw =
-      Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ (pullbackSpecIso R A B).inv := by
-    apply Limits.pullback.hom_ext
-    · rw [Limits.pullback.lift_fst, Category.assoc, pullbackSpecIso_inv_fst, ← Spec.map_comp]
-      congr 1
-      ext x
-      simp [φ]
-    · rw [Limits.pullback.lift_snd, Category.assoc, pullbackSpecIso_inv_snd, ← Spec.map_comp]
-      congr 1
-      ext x
-      simp [φ]
-  rw [key]
-  infer_instance
+  -- `algSpec` is monoidal, so it carries this lift to the lift of the two spectrum maps,
+  -- up to the comparison isomorphism `μ`.
+  have hℓ : IsIso (CartesianMonoidalCategory.lift
+      ((algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom a.hom.toAlgHom).op)
+      ((algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom b.hom.toAlgHom).op)) := by
+    rw [(IsIso.eq_comp_inv _).mpr (Functor.Monoidal.lift_μ _ _ _), hlift]
+    infer_instance
+  -- A homomorphism of group schemes is an isomorphism once its underlying morphism is.
+  suffices IsIso ((Grp.forget _).map (CartesianMonoidalCategory.lift
+      ((hopfSpec (CommRingCat.of R)).map a.op) ((hopfSpec (CommRingCat.of R)).map b.op))) from
+    isIso_of_reflects_iso _ (Grp.forget _)
+  rwa [Grp.forget_map, Grp.lift_hom, Mon.lift_hom, hspec, hspec]
 
 /-- Mathlib's `hopfSpec` object is the group object on the ordinary spectrum.
 
