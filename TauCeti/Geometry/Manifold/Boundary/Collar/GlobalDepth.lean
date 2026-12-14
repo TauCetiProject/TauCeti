@@ -29,8 +29,8 @@ Neat embeddings of a compact collared manifold use the global depth as their las
 
 ## Main definitions
 
-* `TauCeti.SmoothCollar.depthProfile`: the cut-off profile `[0, ∞) → [0, 1 / 2]`, the identity
-  on `[0, 1 / 4]` and constant `1 / 2` on `[1 / 2, ∞)`.
+* `TauCeti.SmoothCollar.depthProfile`: the smooth cut-off profile `ℝ → ℝ`, the identity on
+  `(-∞, 1 / 4]` and constant `1 / 2` on `[1 / 2, ∞)`; it maps `[0, ∞)` into `[0, 1 / 2]`.
 * `TauCeti.SmoothCollar.globalDepth`: the global depth, a function on `M`.
 
 ## Main results
@@ -206,9 +206,9 @@ theorem contMDiff_globalDepth (hk : k ≤ ∞) : ContMDiff (𝓡∂ (n + 1)) �
     filter_upwards [hK.isOpen_compl.mem_nhds hxK] with y hy
     exact c.globalDepth_eq_half fun ⟨p, hp, hpy⟩ ↦ hy ⟨p, le_of_lt (α := ℝ) hp, hpy⟩
 
-/-- **The global depth is a global boundary defining function.** Along the collar line
-`t ↦ c (y, t)` through a boundary point `y` the global depth is the normal coordinate `t`
-of the half-line near `0`, so its differential at `y` does not vanish. -/
+/-- **The global depth of a smooth collar is a global boundary defining function**, when the
+boundary is compact and `M` is Hausdorff: it is smooth, vanishes exactly on the boundary, and its
+differential does not vanish at any boundary point. -/
 theorem isBoundaryDefiningFunctionOn_globalDepth (c : SmoothCollar n ∞ M) :
     IsBoundaryDefiningFunctionOn n c.globalDepth univ where
   isOpen := isOpen_univ
