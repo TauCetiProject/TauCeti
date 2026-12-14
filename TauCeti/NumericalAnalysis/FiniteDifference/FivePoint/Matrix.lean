@@ -44,8 +44,8 @@ entries.
 
 ## References
 
-* W. Hackbusch, *Elliptic Differential Equations: Theory and Numerical Treatment*, 2nd ed.,
-  Springer, 2017, Theorem 3.1, pp. 35-36, and Lemma 3.2, p. 36.
+* W. Hackbusch, *Iterative Solution of Large Sparse Systems of Equations*, 2nd ed.,
+  Applied Mathematical Sciences 95, Springer, 2016, Theorem 3.1, pp. 35-36, and Lemma 3.2, p. 36.
 * A. Iserles, *A First Course in the Numerical Analysis of Differential Equations*, 2nd ed.,
   Cambridge University Press, 2008, Lemma 8.1, p. 151.
 -/
@@ -105,7 +105,7 @@ private theorem tridiagonalToeplitz_mulVec_sineVector' {N : ℕ} (j : Fin (N - 1
   ring
 
 /-- The eigenvalue of the five-point matrix at the grid sine `gridSine N (j, k)`. -/
-def fivePointEigenvalue (N : ℕ) (jk : Fin (N - 1) × Fin (N - 1)) : ℝ :=
+private def fivePointEigenvalue (N : ℕ) (jk : Fin (N - 1) × Fin (N - 1)) : ℝ :=
   4 * (N : ℝ) ^ 2 * (sin (π * ((jk.1 : ℝ) + 1) / (2 * N)) ^ 2 +
     sin (π * ((jk.2 : ℝ) + 1) / (2 * N)) ^ 2)
 
@@ -122,9 +122,9 @@ theorem fivePointMatrix_mulVec_gridSine (N : ℕ) (jk : Fin (N - 1) × Fin (N - 
     funext rs
     rw [gridSine_eq, Pi.smul_apply, smul_eq_mul, mul_assoc]
   refine ⟨?_, fun jk' ↦ ?_⟩
-  · rw [hg, mulVec_smul, fivePointMatrix_def, smul_mulVec, add_mulVec, kronecker,
-      kronecker_mulVec_mul, kronecker_mulVec_mul, one_mulVec, one_mulVec,
-      tridiagonalToeplitz_mulVec_sineVector', tridiagonalToeplitz_mulVec_sineVector']
+  · rw [hg, fivePointMatrix_def]
+    simp only [mulVec_smul, smul_mulVec, add_mulVec, kronecker, kronecker_mulVec_mul,
+      one_mulVec, tridiagonalToeplitz_mulVec_sineVector']
     funext rs
     simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
     ring
@@ -210,12 +210,8 @@ private theorem sin_mem_Icc {N : ℕ} (j : Fin (N - 1)) :
     have := j.isLt
     exact_mod_cast (show 2 ≤ N by omega)
   have hj : (j : ℝ) + 1 ≤ N - 1 := by
-    have h := j.isLt
-    have : (j : ℕ) + 1 ≤ N - 1 := h
-    have h2 : ((N - 1 : ℕ) : ℝ) = N - 1 := by
-      rw [Nat.cast_sub (by omega), Nat.cast_one]
-    rw [← h2]
-    exact_mod_cast this
+    rw [← eq_sub_of_add_eq (cast_sub_one_add_one j)]
+    exact_mod_cast Nat.succ_le_of_lt j.isLt
   have hpos : 0 < π / (2 * N) := by positivity
   have h1 : π / (2 * N) ≤ π * ((j : ℝ) + 1) / (2 * N) :=
     div_le_div_of_nonneg_right (by nlinarith [pi_pos, (j : ℕ).cast_nonneg (α := ℝ)])
@@ -248,17 +244,6 @@ private theorem fivePointEigenvalue_mem_Icc {N : ℕ} (jk : Fin (N - 1) × Fin (
   refine ⟨by positivity, ?_, ?_⟩ <;> rw [fivePointEigenvalue]
   · nlinarith [mul_le_mul_of_nonneg_left (add_le_add ha hb) hN.le]
   · nlinarith [mul_le_mul_of_nonneg_left (add_le_add hc hd) hN.le]
-
-/-- The sup norm of a real vector whose entries are bounded in absolute value by `c`, a bound
-attained at some entry, is `c`. -/
-private theorem norm_eq_of_forall_abs_le {ι : Type*} [Fintype ι] {d : ι → ℝ} {c : ℝ}
-    (h : ∀ i, |d i| ≤ c) (i₀ : ι) (h₀ : d i₀ = c) : ‖d‖ = c := by
-  have hc : 0 ≤ c := (abs_nonneg _).trans (h i₀)
-  refine le_antisymm ((pi_norm_le_iff_of_nonneg hc).2 fun i ↦ ?_) ?_
-  · rw [Real.norm_eq_abs]
-    exact h i
-  · calc c = ‖d i₀‖ := by rw [h₀, Real.norm_of_nonneg hc]
-      _ ≤ ‖d‖ := norm_le_pi_norm d i₀
 
 /-- The largest eigenvalue `8h⁻² cos² (π h / 2)` of the five-point matrix, at `(N - 2, N - 2)`. -/
 private theorem fivePointEigenvalue_last {N : ℕ} (hN : 2 ≤ N) :
@@ -304,15 +289,20 @@ theorem fivePointMatrix_posDef_and_norm (N : ℕ) (hN : 2 ≤ N) :
         = V * (diagonal d * (Vᵀ * V) * diagonal d⁻¹) * Vᵀ := by
           simp only [hA, Matrix.mul_assoc]
       _ = 1 := by rw [transpose_gridSineMatrix_mul, Matrix.mul_one, hD, Matrix.mul_one, hV]
+  have : Nonempty (Fin (N - 1)) := ⟨i₀⟩
   have hnorm : ‖fivePointMatrix N‖ = 8 * (N : ℝ) ^ 2 * cos (π / (2 * N)) ^ 2 := by
     rw [hA, norm_gridSineMatrix_mul_mul, l2_opNorm_diagonal]
-    refine norm_eq_of_forall_abs_le (fun jk ↦ ?_) (i₁, i₁) hd₁
-    rw [abs_of_pos (hpos jk)]
-    exact (fivePointEigenvalue_mem_Icc jk).2.2
+    refine (IsGreatest.pi_norm d).unique ⟨⟨(i₁, i₁), ?_⟩, ?_⟩
+    · exact (Real.norm_of_nonneg (hpos _).le).trans hd₁
+    rintro _ ⟨jk, rfl⟩
+    exact (Real.norm_of_nonneg (hpos jk).le).trans_le (fivePointEigenvalue_mem_Icc jk).2.2
   have hnorm' : ‖(fivePointMatrix N)⁻¹‖ = 1 / (8 * (N : ℝ) ^ 2 * sin (π / (2 * N)) ^ 2) := by
     rw [hinv, norm_gridSineMatrix_mul_mul, l2_opNorm_diagonal]
-    refine norm_eq_of_forall_abs_le (fun jk ↦ ?_) (i₀, i₀) (by rw [Pi.inv_apply, hd₀, one_div])
-    rw [Pi.inv_apply, abs_of_pos (inv_pos.2 (hpos jk)), ← one_div]
+    refine (IsGreatest.pi_norm d⁻¹).unique ⟨⟨(i₀, i₀), ?_⟩, ?_⟩
+    · exact (Real.norm_of_nonneg (inv_nonneg.2 (hpos (i₀, i₀)).le)).trans (by rw [hd₀, one_div])
+    rintro _ ⟨jk, rfl⟩
+    refine (Real.norm_of_nonneg (inv_nonneg.2 (hpos jk).le)).trans_le ?_
+    rw [← one_div]
     exact one_div_le_one_div_of_le (fivePointEigenvalue_mem_Icc jk).1
       (fivePointEigenvalue_mem_Icc jk).2.1
   refine ⟨?_, hnorm, hnorm', ?_⟩
@@ -320,12 +310,8 @@ theorem fivePointMatrix_posDef_and_norm (N : ℕ) (hN : 2 ≤ N) :
       simpa [vecMul_vecMul, hV] using congrArg (· ᵥ* Vᵀ) h
     have := (posDef_diagonal_iff.2 hpos).mul_mul_conjTranspose_same hinj
     rwa [conjTranspose_eq_transpose_of_trivial, ← hA] at this
-  · have hs := (fivePointEigenvalue_mem_Icc (i₀, i₀)).1
+  · have hsin := (fivePointEigenvalue_mem_Icc (i₀, i₀)).1.ne'
     have hN0 : (N : ℝ) ≠ 0 := by positivity
-    have hsin : sin (π / (2 * N)) ≠ 0 := by
-      rintro h
-      rw [h] at hs
-      simp at hs
     rw [conditionNumber_def, ← nonsing_inv_eq_ringInverse, hnorm, hnorm', cot_eq_cos_div_sin]
     field_simp [hsin]
 
