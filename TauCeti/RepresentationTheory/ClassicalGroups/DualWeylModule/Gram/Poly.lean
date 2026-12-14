@@ -158,14 +158,9 @@ theorem gramPoly_submatrix_schurMatrix_mulVec {ν : YoungDiagram} {d : ℕ}
 theorem gramPoly_injective [IsAddTorsionFree R] (hμ : μ.colLen 0 ≤ n) :
     Function.Injective (gramPoly R N μ hμ) := by
   classical
-  have hR : (gramMatrix R N μ).det ∈ nonZeroDivisors R := by
-    rw [mem_nonZeroDivisors_iff_left]
-    intro x hx
-    rw [det_gramMatrix_eq_intCast, ← zsmul_eq_mul] at hx
-    exact (IsAddTorsionFree.zsmul_eq_zero_iff_right (det_gramMatrix_ne_zero N μ)).mp hx
   have hli := linearIndependent_bideterminant_ssytFilling R N μ hμ
   exact hli.fintypeLinearCombination_injective.comp
-    (Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hR)
+    (Matrix.mulVec_injective_of_det_mem_nonZeroDivisors (det_gramMatrix_mem_nonZeroDivisors N μ))
 
 /-- Over any field of characteristic zero, the range of `gramPoly` is the entire dual Weyl
 module `dualWeylModule K N (fun s : Fin n ↦ μ.rowLen s)`. -/

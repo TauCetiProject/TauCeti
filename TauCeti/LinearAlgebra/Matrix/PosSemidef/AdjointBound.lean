@@ -21,8 +21,9 @@ Let `G₁ : Matrix m m R` and `G₂ : Matrix n n R` be Hermitian matrices, and s
 
 * `Matrix.IsHermitian.conjTranspose_mul_mul_eq_smul_conjTranspose`: `Cᴴ * G₂ * C = c • G₁ᴴ`
   whenever `G₂` is Hermitian, `G₂ * C = Tᴴ * G₁`, and `T * C = c • 1`.
-* `Matrix.IsHermitian.star_dotProduct_mulVec_eq_mul_of_mul_eq_smul_one`: `C` scales the Hermitian
-  form by `c`, i.e. `star (C *ᵥ y) ⬝ᵥ G₂ *ᵥ (C *ᵥ y) = c * (star y ⬝ᵥ G₁ *ᵥ y)`.
+* `Matrix.IsHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one` and
+  `Matrix.IsHermitian.star_dotProduct_mulVec_eq_mul_of_mul_eq_smul_one`: `C` pulls back the
+  Hermitian form `G₂` to `c` times `G₁ᴴ` (and to `c` times `G₁` when `G₁` is Hermitian).
 * `Matrix.PosSemidef.re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one`: over any `[RCLike 𝕜]`,
   for any matrix `G₁`, positive semidefinite `G₂`, and `max 0 (RCLike.re c) ≤ M`,
   Cauchy–Schwarz for the positive semidefinite form `G₂` yields
@@ -61,6 +62,19 @@ theorem IsHermitian.conjTranspose_mul_mul_eq_smul_conjTranspose
     simpa only [conjTranspose_mul, hG₂.eq, conjTranspose_conjTranspose] using congrArg (·ᴴ) hGC
   rw [hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
 
+/-- **Pullback of a Hermitian form under an adjoint with `T * C = c • 1`.**
+If `G₂` is Hermitian over a commutative star semiring, `G₂ * C = Tᴴ * G₁`, and `T * C = c • 1`,
+then `star (C *ᵥ y) ⬝ᵥ G₂ *ᵥ (C *ᵥ y) = c * (star y ⬝ᵥ G₁ᴴ *ᵥ y)`. -/
+theorem IsHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one
+    {R : Type*} [CommSemiring R] [StarRing R] [DecidableEq m]
+    {G₁ : Matrix m m R} {G₂ : Matrix n n R} (hG₂ : G₂.IsHermitian)
+    {T : Matrix m n R} {C : Matrix n m R} {c : R}
+    (hGC : G₂ * C = Tᴴ * G₁) (hTC : T * C = c • 1) (y : m → R) :
+    star (C *ᵥ y) ⬝ᵥ G₂ *ᵥ (C *ᵥ y) = c * (star y ⬝ᵥ G₁ᴴ *ᵥ y) := by
+  rw [← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec,
+    hG₂.conjTranspose_mul_mul_eq_smul_conjTranspose hGC hTC, smul_mulVec, dotProduct_smul,
+    smul_eq_mul]
+
 /-- **Scaling of a Hermitian form under an adjoint with `T * C = c • 1`.**
 If `G₁` and `G₂` are Hermitian over a commutative star semiring, `G₂ * C = Tᴴ * G₁`, and
 `T * C = c • 1`, then `C` scales the quadratic form by `c`. -/
@@ -70,9 +84,7 @@ theorem IsHermitian.star_dotProduct_mulVec_eq_mul_of_mul_eq_smul_one
     {T : Matrix m n R} {C : Matrix n m R} {c : R}
     (hGC : G₂ * C = Tᴴ * G₁) (hTC : T * C = c • 1) (y : m → R) :
     star (C *ᵥ y) ⬝ᵥ G₂ *ᵥ (C *ᵥ y) = c * (star y ⬝ᵥ G₁ *ᵥ y) := by
-  rw [← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec,
-    hG₂.conjTranspose_mul_mul_eq_smul_conjTranspose hGC hTC, hG₁.eq, smul_mulVec,
-    dotProduct_smul, smul_eq_mul]
+  rw [hG₂.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one hGC hTC, hG₁.eq]
 
 /-- **Operator norm bound for positive semidefinite forms when `G₂ * C = Tᴴ * G₁` and
 `T * C = c • 1`.** For any matrix `G₁`, positive semidefinite `G₂`, and
@@ -102,9 +114,7 @@ theorem PosSemidef.re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one
         ← Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq hGC.symm ξ (T *ᵥ ξ)]
     have h11 : (Vᴴ * G₂ * V) 1 1 = c * star z := by
       rw [hK_apply, Matrix.cons_val_one, Matrix.cons_val_zero,
-        ← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec,
-        hG₂.isHermitian.conjTranspose_mul_mul_eq_smul_conjTranspose hGC hTC,
-        smul_mulVec, dotProduct_smul, smul_eq_mul]
+        hG₂.isHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one hGC hTC]
       congr 1; symm
       dsimp only [z]; rw [star_dotProduct, star_star, star_mulVec, ← dotProduct_mulVec]
     have him : RCLike.im (c * star z) = 0 := by
