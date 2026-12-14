@@ -155,6 +155,16 @@ theorem framedFlatModuliQuotientEquiv_mk (hβ : ∀ a b : GroupLieAlgebra IG G, 
       (Quotient.mk'' A : flatModuli G P IB IG hβ) :=
   Subgroup.orbitRelQuotientEquiv_mk _ A
 
+/-- The inverse of `framedFlatModuliQuotientEquiv` sends the class of `A` to the class of the
+framed class of `A`. -/
+@[simp]
+theorem framedFlatModuliQuotientEquiv_symm_mk
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (x₀ : ManifoldTotalSpace G P)
+    (A : flatConnectionForms G P IB IG hβ) :
+    (framedFlatModuliQuotientEquiv IB IG hβ x₀).symm (Quotient.mk'' A : flatModuli G P IB IG hβ) =
+      Quotient.mk'' (Quotient.mk'' A : framedFlatModuli IB IG hβ x₀) :=
+  Subgroup.orbitRelQuotientEquiv_symm_mk _ A
+
 /-! ### Stabilizers of the framed and unbased moduli spaces -/
 
 /-- **The residual stabilizer of a framed flat connection** is the image in `𝒢 / 𝒢_{x₀}` of the
