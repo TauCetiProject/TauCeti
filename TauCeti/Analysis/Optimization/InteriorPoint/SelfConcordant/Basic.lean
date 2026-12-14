@@ -115,6 +115,13 @@ theorem fderiv_fderiv_self_nonneg (hf : SelfConcordantOn f U) {x : E} (hx : x �
   hf.convexOn.fderiv_fderiv_self_nonneg (hf.isOpen.mem_nhds hx)
     ((hf.contDiffOn.contDiffAt (hf.isOpen.mem_nhds hx)).eventually_differentiableAt (by norm_num)) v
 
+/-- The second iterated derivative of a self-concordant function is nonnegative on the diagonal
+`(v, v)`, for every direction `v`. -/
+theorem iteratedFDeriv_two_self_nonneg (hf : SelfConcordantOn f U) {x : E} (hx : x ∈ U) (v : E) :
+    0 ≤ iteratedFDeriv ℝ 2 f x (fun _ ↦ v) := by
+  rw [iteratedFDeriv_two_apply]
+  exact hf.fderiv_fderiv_self_nonneg hx v
+
 /-- A self-concordant function is self-concordant on every open convex subset of its domain. -/
 theorem mono {V : Set E} (hf : SelfConcordantOn f U) (hV : IsOpen V) (hVc : Convex ℝ V)
     (hVU : V ⊆ U) : SelfConcordantOn f V where
