@@ -216,7 +216,7 @@ theorem _root_.Homeomorph.exists_addCircle_lift_symm_leftInverse_rightInverse
   -- at one point, so uniqueness of lifts gives both inverse laws.
   obtain ⟨G, ⟨hG₀, hG⟩, -⟩ := (isCoveringMap_coe p).existsUnique_continuousMap_lifts
     ⟨fun y : ℝ ↦ φ.symm y, φ.symm.continuous.comp continuous_quotient_mk'⟩ (F 0) 0
-    (show ((0 : ℝ) : AddCircle p) = φ.symm (F 0) by rw [← hφ, φ.symm_apply_apply])
+    (by rw [ContinuousMap.coe_mk, ← hφ, φ.symm_apply_apply])
   have hψ : ∀ y : ℝ, φ.symm y = G y := fun y ↦ (congr_fun hG y).symm
   refine ⟨G, G.continuous, hψ, ?_, ?_⟩
   · exact congr_fun ((isCoveringMap_coe p).eq_of_comp_eq (G.continuous.comp hF) continuous_id

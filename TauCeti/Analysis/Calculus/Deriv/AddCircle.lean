@@ -201,20 +201,14 @@ theorem exists_inverse_of_lift {p q : ℝ} {φ : AddCircle p → AddCircle q} {c
     · linarith [hbound hr, le_abs_self (y - F 0)]
   obtain ⟨G, hGF, hFG, hperG, hG⟩ :=
     exists_lift_inverse_of_surjective hF hper (fun x ↦ (hpos x).ne') hs
-  obtain ⟨ψ, hψφ, hψ⟩ : ∃ ψ : AddCircle q → AddCircle p,
-      Function.LeftInverse ψ φ ∧ ∀ y : ℝ, ψ y = G y := by
-    rcases eq_or_ne q 0 with rfl | hq
-    · have h := Function.periodic_with_period_zero (fun y ↦ (G y : AddCircle p))
-      refine ⟨h.lift, ?_, fun _ ↦ rfl⟩
-      intro x
-      obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
-      rw [hφ]
-      exact congrArg (fun z : ℝ ↦ (z : AddCircle p)) (hGF x)
-    · exact ⟨(homeomorphOfLift φ hq hGF.injective hd.continuous hper hφ).symm,
-        homeomorphOfLift_symm_apply_apply hq hGF.injective hd.continuous hper hφ,
-        homeomorphOfLift_symm_apply_coe hq hGF.injective hd.continuous hper hφ hFG⟩
-  exact ⟨ψ, G, hψφ, hGF, hFG, hperG, hψ, hG, fun y ↦ inv_anti₀ (hpos _) (hMF _),
+  have h : Function.Periodic (fun y ↦ (G y : AddCircle p)) q := by
+    intro y
+    simp only [hperG, coe_add_period]
+  refine ⟨h.lift, G, ?_, hGF, hFG, hperG, h.lift_coe, hG, fun y ↦ inv_anti₀ (hpos _) (hMF _),
     fun y ↦ inv_anti₀ hc (hcF _)⟩
+  intro x
+  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
+  rw [hφ, h.lift_coe, hGF x]
 
 /-- **A bound on the derivative of a lift is a Lipschitz constant.** If a lift `F` of
 `φ : AddCircle p → AddCircle q` has derivative bounded by `C` in norm, then `φ` is `C`-Lipschitz

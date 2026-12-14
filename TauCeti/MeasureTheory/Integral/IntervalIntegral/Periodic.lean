@@ -171,8 +171,8 @@ theorem volume_le_smul_map_volume_of_lift {M : ℝ} (hMF : ∀ x, F' x ≤ M) :
   rw [Measure.restrict_apply hs, _root_.smul_apply, Measure.map_apply hFc.measurable hs,
     Measure.restrict_apply (hFc.measurable hs), smul_eq_mul]
   let A := (F ⁻¹' s ∩ Ioc 0 T) ∩ {x | 0 ≤ F' x}
-  have hm : Measurable F' := (show deriv F = F' from funext fun x ↦ (hF x).deriv) ▸
-    measurable_deriv F
+  have hderiv : deriv F = F' := funext fun x ↦ (hF x).deriv
+  have hm : Measurable F' := hderiv ▸ measurable_deriv F
   have hA : MeasurableSet A := ((hFc.measurable hs).inter measurableSet_Ioc).inter
     (measurableSet_le measurable_const hm)
   -- At the last crossing the right-hand slopes are nonnegative.
@@ -182,7 +182,7 @@ theorem volume_le_smul_map_volume_of_lift {M : ℝ} (hMF : ∀ x, F' x ≤ M) :
       hFc.continuousOn.exists_last_eq_of_le_of_lt hT.out.le h₀.le hT'
     have hx₀ := hx.1.lt_of_ne (by rintro rfl; exact h₀.ne hxy)
     have hxT := hx.2.lt_of_ne (by rintro rfl; exact hT'.ne hxy.symm)
-    refine ⟨x, ⟨⟨show F x ∈ s by rwa [hxy], hx₀, hx.2⟩, ?_⟩, hxy⟩
+    refine ⟨x, ⟨⟨by rwa [mem_preimage, hxy], hx₀, hx.2⟩, ?_⟩, hxy⟩
     apply ge_of_tendsto (hasDerivAt_iff_tendsto_slope_left_right.mp (hF x)).2
     filter_upwards [Ioc_mem_nhdsGT hxT] with z hz
     rw [slope_nonneg_iff_of_le hz.1.le, hxy]
@@ -193,8 +193,10 @@ theorem volume_le_smul_map_volume_of_lift {M : ℝ} (hMF : ∀ x, F' x ≤ M) :
       addHaar_image_le_lintegral_abs_det_fderiv volume hA
         fun x _ ↦ (hF x).hasFDerivAt.hasFDerivWithinAt
     _ ≤ ∫⁻ _ in A, ENNReal.ofReal M :=
-      setLIntegral_mono' hA fun x hx ↦ ENNReal.ofReal_le_ofReal (by
-        simpa [abs_of_nonneg (show 0 ≤ F' x from hx.2)] using hMF x)
+      setLIntegral_mono' hA fun x hx ↦ by
+        have hnonneg : 0 ≤ F' x := hx.2
+        apply ENNReal.ofReal_le_ofReal
+        simpa [abs_of_nonneg hnonneg] using hMF x
     _ = ENNReal.ofReal M * volume A := setLIntegral_const A _
     _ ≤ _ := by gcongr; exact inter_subset_left
 
