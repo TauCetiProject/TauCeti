@@ -165,17 +165,26 @@ theorem rademacherELpNorm_eq_eLpNorm_prod [SFinite μ]
   exact (eLpNorm_prod_eq_eLpNorm_eLpNorm
     (aestronglyMeasurable_sum_units_smul_prod d μ hd)).symm
 
+/-- Flipping the coefficients of a signed sum preserves the Lᵖ seminorm of any observable
+of that sum on the uniform sign cube. No topology on the summands or measurability of the
+observable is needed, since the sign cube is finite and discrete. -/
+theorem eLpNorm_sum_units_smul_units_smul {V F : Type*} [AddCommGroup V]
+    [TopologicalSpace F] [ContinuousENorm F] (δ : ι → ℤˣ) (g : V → F) (v : ι → V) :
+    eLpNorm (fun ε : ι → ℤˣ ↦ g (∑ i, ε i • δ i • v i)) p (uniformOn Set.univ) =
+      eLpNorm (fun ε : ι → ℤˣ ↦ g (∑ i, ε i • v i)) p (uniformOn Set.univ) := by
+  simpa only [Function.comp_def, Equiv.coe_mulRight, Pi.mul_apply, mul_smul] using
+    (eLpNorm_comp_measurePreserving
+      (.of_discrete : AEStronglyMeasurable
+        (fun ε : ι → ℤˣ ↦ g (∑ i, ε i • v i)) (uniformOn Set.univ))
+      ((Equiv.mulRight δ).measurePreserving_uniformOn_univ .of_discrete) (p := p))
+
 /-- Deterministic real sign changes leave the randomized Lᵖ seminorm unchanged. -/
 @[simp]
 theorem rademacherELpNorm_units_smul (δ : ι → ℤˣ) :
     rademacherELpNorm (fun i ω ↦ δ i • d i ω) p μ = rademacherELpNorm d p μ := by
   rw [rademacherELpNorm_def, rademacherELpNorm_def]
-  simpa only [Function.comp_def, Equiv.coe_mulRight, Pi.mul_apply, mul_smul] using
-    (eLpNorm_comp_measurePreserving
-      (StronglyMeasurable.of_discrete.aestronglyMeasurable :
-        AEStronglyMeasurable (fun ε : ι → ℤˣ ↦
-          eLpNorm (fun ω ↦ ∑ i, ε i • d i ω) p μ) (uniformOn Set.univ))
-      ((Equiv.mulRight δ).measurePreserving_uniformOn_univ .of_discrete) (p := p))
+  simpa only [Finset.sum_fn, Pi.smul_apply] using
+    eLpNorm_sum_units_smul_units_smul p δ (fun f : Ω → E ↦ eLpNorm f p μ) d
 
 /-- Changing each summand's sign separately at almost every spatial point preserves the
 randomized seminorm. The sign choices need not be independent of the spatial variable. -/
@@ -195,11 +204,7 @@ theorem rademacherELpNorm_eq_of_ae_eq_or_eq_neg [SFinite μ] {d' : ι → Ω →
   have he (i : ι) : d' i ω = δ i • d i ω := by
     rcases hω i with hi | hi <;> simp [δ, hi]
   simp_rw [he]
-  simpa only [Function.comp_def, Equiv.coe_mulRight, Pi.mul_apply, mul_smul] using
-    (eLpNorm_comp_measurePreserving
-      (.of_discrete : AEStronglyMeasurable
-        (fun ε : ι → ℤˣ ↦ ∑ i, ε i • d i ω) (uniformOn Set.univ))
-      ((Equiv.mulRight δ).measurePreserving_uniformOn_univ .of_discrete) (p := p))
+  exact eLpNorm_sum_units_smul_units_smul p δ id (fun i ↦ d i ω)
 
 /-- Extending a finite family by zero along a coordinate embedding preserves its randomized
 seminorm, at every extended exponent. -/
