@@ -31,7 +31,9 @@ Moving the reference lifts from `r` to `r'` rescales the basis vector of the orb
 monomial unit `e^(r' i -ᵥ r i)` (`TauCeti.NovikovModule.basis_eq_unitsSMul`,
 `TauCeti.NovikovModule.novikovComplexBasis_eq_unitsSMul`). So it conjugates the matrix of every
 Novikov-linear map by diagonal matrices of monomials
-(`TauCeti.NovikovModule.toMatrix_basis_basis_eq_diagonal_mul_mul_diagonal`), as Mathlib's
+(`TauCeti.NovikovModule.toMatrix_basis_basis_eq_diagonal_mul_mul_diagonal`, and
+`TauCeti.NovikovModule.toMatrix_novikovComplexBasis_eq_diagonal_mul_mul_diagonal` between terms of
+Novikov complexes), as Mathlib's
 `LinearMap.toMatrix` does under any rescaling of bases by units
 (`LinearMap.toMatrix_unitsSMul_unitsSMul`). These diagonal monomial maps shift the potential
 filtration by the periods of their exponents
@@ -48,8 +50,10 @@ the completed Floer complex.
 * `TauCeti.NovikovModule.basis_eq_unitsSMul`,
   `TauCeti.NovikovModule.novikovComplexBasis_eq_unitsSMul`: changing the reference lifts rescales
   the bases by monomial units.
-* `TauCeti.NovikovModule.toMatrix_basis_basis_eq_diagonal_mul_mul_diagonal`: the change of the
-  matrix of a Novikov-linear map under a change of reference lifts.
+* `TauCeti.NovikovModule.toMatrix_basis_basis_eq_diagonal_mul_mul_diagonal`,
+  `TauCeti.NovikovModule.toMatrix_novikovComplexBasis_eq_diagonal_mul_mul_diagonal`: the change of
+  the matrix of a Novikov-linear map, between completed modules or between terms of Novikov
+  complexes, under a change of reference lifts.
 * `TauCeti.NovikovModule.toMatrix_novikovMap`: the matrix of the map of a Laurent kernel.
 * `TauCeti.NovikovModule.toMatrix_novikovComplex_d`,
   `TauCeti.NovikovModule.toMatrix_novikovComplexHom_f`,
@@ -201,6 +205,45 @@ theorem novikovComplexBasis_eq_unitsSMul (r r' : ∀ i, P i) (a : A) :
   exact basis_eq_single_smul hF r r' i
 
 end ComplexBasis
+
+section ComplexMatrix
+
+variable {R : Type*} [CommRing R] {H A : Type*} [AddCommGroup H] {N : H →+ ℝ}
+  [AddRightCancelSemigroup A] [One A] [DecidableEq A] {ι₁ ι₀ : Type*} [Fintype ι₁]
+  [DecidableEq ι₁] [Fintype ι₀] [DecidableEq ι₀] {P₁ : ι₁ → Type*} {P₀ : ι₀ → Type*}
+  [∀ i, AddTorsor H (P₁ i)] [∀ k, AddTorsor H (P₀ k)] {F₁ : (Σ i, P₁ i) → ℝ}
+  {F₀ : (Σ k, P₀ k) → ℝ} {hF₁ : ∀ i h (p : P₁ i), F₁ ⟨i, h +ᵥ p⟩ = F₁ ⟨i, p⟩ - N h}
+  {hF₀ : ∀ k h (p : P₀ k), F₀ ⟨k, h +ᵥ p⟩ = F₀ ⟨k, p⟩ - N h}
+  {d₁ : (Σ i, P₁ i) → A} {hd₁ : ∀ i (g : H) (p : P₁ i), d₁ ⟨i, g +ᵥ p⟩ = d₁ ⟨i, p⟩}
+  {δ₁ : (Σ i, P₁ i) → (Σ i, P₁ i) → R} {hδ₁ : IsLaurentKernel d₁ d₁ 1 δ₁}
+  {hδδ₁ : ∀ p q, kernelComp δ₁ δ₁ p q = 0} {d₀ : (Σ k, P₀ k) → A}
+  {hd₀ : ∀ k (g : H) (q : P₀ k), d₀ ⟨k, g +ᵥ q⟩ = d₀ ⟨k, q⟩}
+  {δ₀ : (Σ k, P₀ k) → (Σ k, P₀ k) → R} {hδ₀ : IsLaurentKernel d₀ d₀ 1 δ₀}
+  {hδδ₀ : ∀ p q, kernelComp δ₀ δ₀ p q = 0}
+
+/-- **Change of reference lifts for matrices between Novikov complexes.** Moving the reference
+lifts from `r₁` and `r₀` to `r₁'` and `r₀'` multiplies the matrix of a linear map from the term of
+degree `a` of one Novikov complex to the term of degree `b` of another on the left by the diagonal
+matrix of the monomials `e^(r₀ k -ᵥ r₀' k)` and on the right by that of the monomials
+`e^(r₁' i -ᵥ r₁ i)`. -/
+theorem toMatrix_novikovComplexBasis_eq_diagonal_mul_mul_diagonal (r₁ r₁' : ∀ i, P₁ i)
+    (r₀ r₀' : ∀ k, P₀ k) (a b : A)
+    (f : (novikovComplex R hF₁ d₁ hd₁ δ₁ hδ₁ hδδ₁).X a →ₗ[NovikovSeries R H N]
+      (novikovComplex R hF₀ d₀ hd₀ δ₀ hδ₀ hδδ₀).X b) :
+    LinearMap.toMatrix (novikovComplexBasis R hF₁ d₁ hd₁ δ₁ hδ₁ hδδ₁ r₁' a)
+        (novikovComplexBasis R hF₀ d₀ hd₀ δ₀ hδ₀ hδδ₀ r₀' b) f =
+      diagonal (fun k : {k // orbitDegree d₀ k = b} ↦
+          (NovikovSeries.single (r₀ k -ᵥ r₀' k) 1 : NovikovSeries R H N)) *
+        LinearMap.toMatrix (novikovComplexBasis R hF₁ d₁ hd₁ δ₁ hδ₁ hδδ₁ r₁ a)
+          (novikovComplexBasis R hF₀ d₀ hd₀ δ₀ hδ₀ hδδ₀ r₀ b) f *
+        diagonal (fun i : {i // orbitDegree d₁ i = a} ↦
+          (NovikovSeries.single (r₁' i -ᵥ r₁ i) 1 : NovikovSeries R H N)) := by
+  rw [novikovComplexBasis_eq_unitsSMul r₁ r₁', novikovComplexBasis_eq_unitsSMul r₀ r₀',
+    LinearMap.toMatrix_unitsSMul_unitsSMul]
+  simp only [NovikovSeries.val_inv_unitsSingle, NovikovSeries.val_unitsSingle, inv_one,
+    Units.val_one, neg_vsub_eq_vsub_rev]
+
+end ComplexMatrix
 
 section Complex
 
