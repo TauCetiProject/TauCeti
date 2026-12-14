@@ -338,12 +338,9 @@ theorem eq_zero_of_forall_smul_self_eq_smul_one
     have h₁ := hsnd ⟨0, 1⟩
     simpa using congrArg QuaternionAlgebra.re h₁
   ext y
-  have h₁ := hsnd y
-  have h₂ := hsnd (y + ⟨0, 1⟩)
-  rw [map_add, hfz, add_zero, add_snd] at h₂
-  have : f y • (1 : ℍ[R]) = 0 := by
-    linear_combination (norm := module) h₂ - h₁
-  simpa using congrArg QuaternionAlgebra.re this
+  have hyz := hsnd (y + ⟨0, 1⟩)
+  rw [map_add, hfz, add_zero, add_snd, smul_add, hsnd y, zero_add] at hyz
+  simpa using congrArg QuaternionAlgebra.re hyz
 
 end CommRing
 

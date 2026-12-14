@@ -42,7 +42,8 @@ instantiate this structure to obtain their skewness theorems.
 * R. D. Schafer, *An Introduction to Nonassociative Algebras*, Ch. III, §8, pp. 79–80
   (Lemma 3.4: derivations of a composition algebra are skew for the norm form).
   The generic `DegreeTwoAlgebraData` here assumes the degree-two equation, the polar
-  identity, separation and faithfulness. The separation and faithfulness axioms are
+  identity, separation and faithfulness explicitly — multiplicativity and nondegeneracy
+  of the norm are unnecessary. The separation and faithfulness axioms are
   model-specific: each concrete algebra supplies its own proof.
 * The generic proof chain was extracted from the split-octonion derivation skewness
   argument originally in `TauCeti.Algebra.Octonion.Derivation`.
@@ -114,6 +115,7 @@ private theorem DegreeTwoAlgebraData.key_identity (x : A) :
 /-- `T(D x) = 0`: a derivation has trace-zero values.
 The key identity says `f(y) · y = c(y) · 1` for `f = T ∘ D`, and the separation
 property forces `f = 0`. -/
+@[simp]
 theorem DegreeTwoAlgebraData.trace_derivation_apply_eq_zero (x : A) :
     data.trace ((D : Module.End R A) x) = 0 := by
   have h := data.sep (data.trace ∘ₗ (D : Module.End R A))
@@ -124,6 +126,7 @@ theorem DegreeTwoAlgebraData.trace_derivation_apply_eq_zero (x : A) :
 /-- `D (σ x) = σ (D x)`: a derivation commutes with conjugation.
 Since `T(D x) = 0`, we have `σ(D x) = 0 · 1 − D x = −D x`, which matches
 `derivation_apply_conj_eq_neg`. -/
+@[simp]
 theorem DegreeTwoAlgebraData.derivation_apply_conj (x : A) :
     (D : Module.End R A) (data.conj x) = data.conj ((D : Module.End R A) x) := by
   rw [data.derivation_apply_conj_eq_neg, data.conj_eq,
@@ -132,6 +135,7 @@ theorem DegreeTwoAlgebraData.derivation_apply_conj (x : A) :
 /-- `T(x · σ(D x)) = 0`: the quadratic skewness.
 With `T(D x) = 0` the left side of the key identity vanishes; `T(x · σ(Dx)) · 1 = 0`
 and faithfulness gives the scalar. -/
+@[simp]
 theorem DegreeTwoAlgebraData.trace_mul_conj_derivation_apply_self_eq_zero (x : A) :
     data.trace (x * data.conj ((D : Module.End R A) x)) = 0 := by
   have h := data.key_identity D x
@@ -146,7 +150,7 @@ theorem DegreeTwoAlgebraData.trace_derivation_apply_mul_conj_eq_neg (x y : A) :
   have h := data.trace_derivation_apply_eq_zero D (x * data.conj y)
   rw [derivationLieAlgebra.leibniz D x (data.conj y),
     data.derivation_apply_conj D y, map_add] at h
-  linear_combination h
+  exact eq_neg_of_add_eq_zero_left h
 
 end TauCeti
 

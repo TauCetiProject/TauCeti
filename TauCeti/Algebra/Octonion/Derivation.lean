@@ -162,9 +162,10 @@ variable {R : Type*} [CommRing R] (D : derivationLieAlgebra R (Octonion R))
 
 /-- The split octonions as a degree-two algebra with the separation property, instantiating
 the generic derivation skewness chain from `TauCeti.Algebra.Lie.Derivation.Skewness`.
-The five axioms — `mul_self`, `conj_eq_trace_smul_one_sub`, `mul_conj_add_mul_conj`,
-`eq_zero_of_forall_smul_self_eq_smul_one`, and faithfulness of the scalar action on `1` —
-are all proved in `TauCeti.Algebra.Octonion.Basic`. -/
+The first four axioms — `mul_self`, `conj_eq_trace_smul_one_sub`, `mul_conj_add_mul_conj`,
+and `eq_zero_of_forall_smul_self_eq_smul_one` — are proved in
+`TauCeti.Algebra.Octonion.Basic`. Faithfulness (`r • 1 = 0 → r = 0`) is obtained
+directly from the first coordinate `a` of the Zorn vector matrix. -/
 def degreeTwoAlgebraData : DegreeTwoAlgebraData R (Octonion R) where
   trace := trace
   conj := conj
@@ -180,6 +181,9 @@ def degreeTwoAlgebraData : DegreeTwoAlgebraData R (Octonion R) where
   unfold degreeTwoAlgebraData; rfl
 @[simp] theorem degreeTwoAlgebraData_conj (x : Octonion R) :
     (degreeTwoAlgebraData (R := R)).conj x = conj x := by
+  unfold degreeTwoAlgebraData; rfl
+@[simp] theorem degreeTwoAlgebraData_normSq (x : Octonion R) :
+    (degreeTwoAlgebraData (R := R)).normSq x = norm x := by
   unfold degreeTwoAlgebraData; rfl
 
 /-! ### Derivations are imaginary-valued and skew -/
