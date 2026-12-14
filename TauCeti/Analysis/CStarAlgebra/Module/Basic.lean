@@ -434,7 +434,8 @@ private lemma inr_inner_unitization_smul {E : Type*} [AddCommGroup E] [Module �
   · simp only [Unitization.snd_inr, Unitization.snd_mul, Unitization.fst_mul, Unitization.fst_inr,
       Unitization.fst_star, Unitization.snd_star, zero_mul, zero_smul, zero_add, add_zero,
       inner_add_left, inner_add_right, inner_smul_left_complex, inner_smul_right_complex,
-      inner_op_smul_left, inner_op_smul_right, smul_add, smul_smul, mul_add, mul_smul_comm,
+      CStarModule.inner_smul_left, CStarModule.inner_smul_right, smul_add, smul_smul, mul_add,
+      mul_smul_comm,
       mul_assoc]
 
 /-- Regularized Paschke estimate: for any strictly positive majorant `b ≥ ⟪x, x⟫_A` in

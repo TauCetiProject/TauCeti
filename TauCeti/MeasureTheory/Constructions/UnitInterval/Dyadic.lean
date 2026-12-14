@@ -539,11 +539,12 @@ private theorem condExp_iSup_dyadicFiltration_ae_eq {E : Type*} [NormedAddCommGr
   rw [iSup_dyadicFiltration]
   exact condExp_of_aestronglyMeasurable' le_rfl hf.aestronglyMeasurable hf
 
-/-- **Dyadic conditional expectations converge in `Lᵖ`.** For `1 ≤ p < ∞` and a real or complex
-`f ∈ Lᵖ(I)`, the conditional expectations of `f` with respect to the dyadic filtration converge to
-`f` in `Lᵖ`. -/
-theorem tendsto_eLpNorm_condExp_dyadicFiltration {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} (hp1 : 1 ≤ p)
-    (hp : p ≠ ∞) {f : I → 𝕜} (hf : MemLp f p) :
+/-- **Dyadic conditional expectations converge in `Lᵖ`.** For `1 ≤ p < ∞` and a Banach-valued
+`f ∈ Lᵖ(I; E)`, the conditional expectations of `f` with respect to the dyadic filtration
+converge to `f` in `Lᵖ`. -/
+theorem tendsto_eLpNorm_condExp_dyadicFiltration {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {p : ℝ≥0∞} (hp1 : 1 ≤ p)
+    (hp : p ≠ ∞) {f : I → E} (hf : MemLp f p) :
     Tendsto (fun N => eLpNorm (volume[f | dyadicFiltration N] - f) p volume) atTop (𝓝 0) := by
   refine (hf.tendsto_eLpNorm_condExp (ℱ := dyadicFiltration) hp).congr fun N =>
     eLpNorm_congr_ae ?_

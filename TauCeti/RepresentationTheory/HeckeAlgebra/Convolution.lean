@@ -299,7 +299,7 @@ theorem convolution_toCompactlySupported (μ : TauCeti.HaarMeasureWithValues A G
   have hRHS : ∀ x : G, ((μ (U.toCompactOpens hU) • toCompactlySupported U hU (f * f') :
         LocallyConstant.compactlySupported A G A) : LocallyConstant G A) x =
       μ (U.toCompactOpens hU) * ((f * f') x) := fun x ↦ by
-      rw [SetLike.val_smul, LocallyConstant.coe_smul, Pi.smul_apply, smul_eq_mul,
+      rw [SetLike.val_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
         toCompactlySupported_apply]
   ext x
   rw [hRHS, μ.convolution_apply_eq_mul_heckeConv U hU _ _

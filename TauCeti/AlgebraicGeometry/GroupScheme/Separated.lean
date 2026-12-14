@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
+public import Mathlib.CategoryTheory.Monoidal.CommGrp_
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
@@ -22,7 +23,8 @@ Translation by the tautological point carries the base change of the identity se
 relative diagonal. The resulting pullback square identifies the diagonal with the inverse image
 of the identity section under `(x, y) ↦ y⁻¹x`. Over a base with at most one point, every section
 is closed, so every group scheme is separated. This includes spectra of fields and Artinian local
-rings. Neither finite type nor commutativity is needed.
+rings. Neither finite type nor commutativity is needed. A separated commutative group scheme is
+separated as a group scheme (`TauCeti.AlgebraicGeometry.isSeparated_forget₂Grp_obj`).
 
 ## References
 
@@ -94,5 +96,11 @@ instance isSeparated_of_grpObj {S : Scheme.{u}} [Subsingleton S]
   have : IsClosedImmersion η[G].left :=
     isClosedImmersion_of_comp_eq_id G.hom _ (Over.w η[G])
   exact isSeparated_of_isClosedImmersion_one G
+
+/-- The group scheme underlying a separated commutative group scheme is separated: it has the same
+underlying scheme over the base. -/
+instance isSeparated_forget₂Grp_obj {S : Scheme.{u}} (G : CommGrp (Over S)) [IsSeparated G.X.hom] :
+    IsSeparated ((CommGrp.forget₂Grp (Over S)).obj G).X.hom :=
+  inferInstanceAs (IsSeparated G.X.hom)
 
 end TauCeti.AlgebraicGeometry
