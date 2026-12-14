@@ -19,7 +19,8 @@ concatenated vector it evaluates as `(A ⊕ B)[(x, y)] = A[x] + B[y]`, its deter
 nonzero integer vector `(x, y)` has `x ≠ 0` or `y ≠ 0`, and the minimum of each block is
 attained at a vector `(x, 0)` or `(0, y)`. The minimal vectors of `A ⊕ B` are the vectors
 `(x, 0)` with `x` minimal for `A` and the vectors `(0, y)` with `y` minimal for `B` when
-`min A = min B`, and only those of the block with the smaller minimum when the minima differ.
+`min A = min B`, and, when both ranks are positive and the minima differ, only those of the block
+with the smaller minimum.
 
 ## Main definitions
 
@@ -90,14 +91,18 @@ theorem det_blockSum (A : PosDefForm n) (B : PosDefForm m) :
     (blockSum A B).val.det = A.val.det * B.val.det := by
   rw [coe_blockSum, det_reindex_self, det_fromBlocks_zero₂₁]
 
+/-- The real vector of a concatenated integer vector is the concatenation of the real vectors. -/
+@[simp]
+theorem intCast_append (u : Fin n → ℤ) (v : Fin m → ℤ) :
+    intCast (Fin.append u v) = Fin.append (intCast u) (intCast v) := by
+  ext i
+  induction i using Fin.addCases <;> simp [intCast_apply]
+
 /-- The value of `A ⊕ B` at the concatenation of two integer vectors. -/
 theorem eval_blockSum_intCast_append (A : PosDefForm n) (B : PosDefForm m) (u : Fin n → ℤ)
     (v : Fin m → ℤ) :
     (blockSum A B).eval (intCast (Fin.append u v)) = A.eval (intCast u) + B.eval (intCast v) := by
-  have h : intCast (Fin.append u v) = Fin.append (intCast u) (intCast v) := by
-    ext i
-    induction i using Fin.addCases <;> simp [intCast_apply]
-  rw [h, eval_blockSum]
+  rw [intCast_append, eval_blockSum]
 
 /-- In positive ranks, the minimum of an orthogonal sum is the smaller of the minima of its
 blocks. -/
@@ -154,8 +159,9 @@ theorem minimalVectors_blockSum_of_minimum_eq (A : PosDefForm n) (B : PosDefForm
       (fun x ↦ Fin.append x 0) '' A.minimalVectors ∪ Fin.append 0 '' B.minimalVectors := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · -- In rank zero the common minimum is `0`, so `B` has rank zero too.
-    obtain rfl : m = 0 := B.minimum_eq_zero_iff.1 (h ▸ A.minimum_fin_zero)
-    simp [(blockSum A B).minimalVectors_eq_empty_iff.2 rfl, A.minimalVectors_eq_empty_iff.2 rfl,
+    obtain rfl : m = 0 := B.minimum_eq_zero_iff.1 (h.symm.trans A.minimum_fin_zero)
+    simp [(blockSum A B).minimalVectors_eq_empty_iff.2 (add_zero 0),
+      A.minimalVectors_eq_empty_iff.2 rfl,
       B.minimalVectors_eq_empty_iff.2 rfl]
   have : NeZero n := ⟨hn.ne'⟩
   have : NeZero m := ⟨fun hm ↦ A.minimum_pos.ne' (h.trans (B.minimum_eq_zero_iff.2 hm))⟩
@@ -163,8 +169,8 @@ theorem minimalVectors_blockSum_of_minimum_eq (A : PosDefForm n) (B : PosDefForm
   rw [← Fin.append_castAdd_natAdd (f := z), append_mem_minimalVectors_blockSum_iff]
   simp [h, Fin.append_inj, eq_comm (b := (0 : Fin _ → ℤ)), and_comm]
 
-/-- If `min A < min B`, the minimal vectors of `A ⊕ B` are the vectors `(x, 0)` with `x` minimal
-for `A`. -/
+/-- If `A` has positive rank and `min A < min B`, the minimal vectors of `A ⊕ B` are the vectors
+`(x, 0)` with `x` minimal for `A`. -/
 theorem minimalVectors_blockSum_of_minimum_lt [NeZero n] (A : PosDefForm n) (B : PosDefForm m)
     (h : A.minimum < B.minimum) :
     (blockSum A B).minimalVectors = (fun x ↦ Fin.append x 0) '' A.minimalVectors := by
@@ -173,8 +179,8 @@ theorem minimalVectors_blockSum_of_minimum_lt [NeZero n] (A : PosDefForm n) (B :
   rw [← Fin.append_castAdd_natAdd (f := z), append_mem_minimalVectors_blockSum_iff]
   simp [h.le, h.not_ge, Fin.append_inj, eq_comm (b := (0 : Fin _ → ℤ)), and_comm]
 
-/-- If `min B < min A`, the minimal vectors of `A ⊕ B` are the vectors `(0, y)` with `y` minimal
-for `B`. -/
+/-- If `B` has positive rank and `min B < min A`, the minimal vectors of `A ⊕ B` are the vectors
+`(0, y)` with `y` minimal for `B`. -/
 theorem minimalVectors_blockSum_of_minimum_lt' [NeZero m] (A : PosDefForm n) (B : PosDefForm m)
     (h : B.minimum < A.minimum) :
     (blockSum A B).minimalVectors = Fin.append 0 '' B.minimalVectors := by

@@ -27,11 +27,11 @@ public section
 
 namespace Fin
 
-variable {α : Type*} {m n : ℕ}
+variable {m n : ℕ}
 
 /-- Two concatenated tuples are equal exactly when their left parts and their right parts are
 equal. -/
-theorem append_inj {u u' : Fin m → α} {v v' : Fin n → α} :
+theorem append_inj {α : Sort*} {u u' : Fin m → α} {v v' : Fin n → α} :
     append u v = append u' v' ↔ u = u' ∧ v = v' := by
   refine ⟨fun h ↦ ⟨funext fun i ↦ ?_, funext fun i ↦ ?_⟩, fun h ↦ by rw [h.1, h.2]⟩
   · simpa using congrFun h (castAdd n i)
@@ -39,12 +39,12 @@ theorem append_inj {u u' : Fin m → α} {v v' : Fin n → α} :
 
 /-- The concatenation of two zero tuples is zero. -/
 @[simp]
-theorem append_zero_zero [Zero α] : append (0 : Fin m → α) (0 : Fin n → α) = 0 :=
+theorem append_zero_zero {α : Type*} [Zero α] : append (0 : Fin m → α) (0 : Fin n → α) = 0 :=
   funext fun i ↦ addCases (fun _ ↦ by simp) (fun _ ↦ by simp) i
 
 /-- The concatenation of two tuples is zero exactly when both tuples are zero. -/
 @[simp]
-theorem append_eq_zero_iff [Zero α] {u : Fin m → α} {v : Fin n → α} :
+theorem append_eq_zero_iff {α : Type*} [Zero α] {u : Fin m → α} {v : Fin n → α} :
     append u v = 0 ↔ u = 0 ∧ v = 0 := by
   rw [← append_zero_zero (m := m) (n := n), append_inj]
 
