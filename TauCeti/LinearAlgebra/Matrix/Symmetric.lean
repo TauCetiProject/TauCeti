@@ -19,6 +19,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Quadratic forms, idempotents, and the number of symmetric matrices
@@ -146,7 +147,7 @@ theorem isSymm_mul_nonsing_inv_of_transpose_mul_eq {n R : Type*} [Fintype n] [De
 theorem IsSymm.add_dotProduct_mulVec_add {ι R : Type*} [Fintype ι] [CommSemiring R]
     {A : Matrix ι ι R} (hA : A.IsSymm) (x y : ι → R) :
     (x + y) ⬝ᵥ A *ᵥ (x + y) = x ⬝ᵥ A *ᵥ x + y ⬝ᵥ A *ᵥ y + 2 * (x ⬝ᵥ A *ᵥ y) := by
-  rw [mulVec_add, add_dotProduct, dotProduct_add, dotProduct_add,
+  rw [Matrix.add_dotProduct_mulVec_add, hA.eq, add_mulVec, dotProduct_add,
     hA.dotProduct_mulVec_comm (x := y) (y := x)]
   ring
 
