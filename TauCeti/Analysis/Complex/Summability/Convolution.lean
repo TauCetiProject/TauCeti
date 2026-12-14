@@ -170,12 +170,7 @@ theorem hasSum_borelConv {α β : ℕ → ℂ} {ϕ ψ : ℂ → ℂ} {R : ℝ}
       fun _ ↦ by positivity).mul_left ‖ξ‖)
   · refine .of_forall fun t ht ↦ ?_
     obtain ⟨h₁, h₂⟩ := hseg t ht
-    have hs := summable_mul_of_summable_norm (f := fun n ↦ α n * ((t : ℂ) * ξ) ^ n)
-      (g := fun n ↦ β n * ((1 - (t : ℂ)) * ξ) ^ n)
-      (.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ by
-        rw [norm_mul, norm_pow]; gcongr; exact h₁.2) hα)
-      (.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ by
-        rw [norm_mul, norm_pow]; gcongr; exact h₂.2) hβ)
+    have hs := summable_mul_of_summable_norm (hϕ _ h₁.1).summable.norm (hψ _ h₂.1).summable.norm
     exact ((hϕ _ h₁.1).mul (hψ _ h₂.1) hs).mul_left ξ
 
 /-- **The convolution of two power series, as a power series.** If `∑ αₙ ξⁿ` and `∑ βₙ ξⁿ`
