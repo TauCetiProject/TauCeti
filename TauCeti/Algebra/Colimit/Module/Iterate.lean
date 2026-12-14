@@ -14,8 +14,12 @@ For an endomorphism `T` of a module `M`, the *iterate colimit* `T.IterateColimit
 `M[T⁻¹]`, is the direct limit of `M → M → M → ⋯` whose transition maps are all `T`. Writing
 `mk T n x` for the class of `x` in the `n`-th copy of `M`, the canonical map `of T = mk T 0`
 intertwines `T` with a linear automorphism `linearEquiv T` of the colimit, whose inverse sends
-`mk T n x` to `mk T (n + 1) x`. So `mk T n x` is `T⁻ⁿ x`, and this is the universal way of making
-`T` invertible.
+`mk T n x` to `mk T (n + 1) x`. So `mk T n x` is `T⁻ⁿ x`: `T` becomes invertible on the colimit
+(`Module.End.IterateColimit.linearEquiv`), and linear maps out of it are given by compatible
+families of maps on the stages (`Module.End.IterateColimit.lift`,
+`Module.End.IterateColimit.hom_ext`). A linear map intertwining `T` with an endomorphism `S` of
+another module induces a linear map `M[T⁻¹] → N[S⁻¹]` (`Module.End.IterateColimit.map`),
+functorially and compatibly with the automorphisms induced by `T` and `S`.
 
 Two elements of one stage agree in the colimit exactly when they agree after applying a power of
 `T` (`Module.End.IterateColimit.mk_eq_mk_iff`), so the kernel of the canonical map is the stable
@@ -29,11 +33,16 @@ This is the module counterpart of the ring version `RingHom.IterateColimit`, whi
 * `Module.End.IterateColimit.mk T n`, `Module.End.IterateColimit.of T`: the maps from the stages.
 * `Module.End.IterateColimit.lift`: the universal property of the colimit.
 * `Module.End.IterateColimit.linearEquiv T`: the automorphism of the colimit induced by `T`.
+* `Module.End.IterateColimit.map`: the map of iterate colimits induced by an intertwining linear
+  map.
 
 ## Main results
 
 * `Module.End.IterateColimit.mk_eq_mk_iff`: `mk T n x = mk T n y` iff `Tᵏ x = Tᵏ y` for some `k`.
 * `Module.End.IterateColimit.ker_of`: the kernel of the canonical map is the stable kernel.
+* `Module.End.IterateColimit.map_id`, `Module.End.IterateColimit.map_comp`,
+  `Module.End.IterateColimit.map_linearEquiv`: functoriality of the induced maps, and their
+  compatibility with the induced automorphisms.
 -/
 
 public section
@@ -202,6 +211,51 @@ theorem linearEquiv_of (x : M) : linearEquiv T (of T x) = of T (T x) :=
 @[simp]
 theorem linearEquiv_symm_of (x : M) : (linearEquiv T).symm (of T x) = mk T 1 x :=
   linearEquiv_symm_mk 0 x
+
+/-! ### Functoriality -/
+
+section Map
+
+variable {N P : Type*} [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
+  {S : Module.End R N} {U : Module.End R P}
+
+variable (T S) in
+/-- The map of iterate colimits induced by a linear map `f : M →ₗ[R] N` intertwining `T` with `S`;
+it sends `mk T n x` to `mk S n (f x)`. -/
+noncomputable def map (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T) :
+    T.IterateColimit →ₗ[R] S.IterateColimit :=
+  lift T (fun n ↦ mk S n ∘ₗ f) fun n x ↦ by
+    rw [comp_apply, comp_apply, ← comp_apply (f := f) (g := T), ← hf, comp_apply, mk_succ_apply]
+
+@[simp]
+theorem map_mk (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T) (n : ℕ) (x : M) :
+    map T S f hf (mk T n x) = mk S n (f x) := by
+  rw [map, lift_mk, comp_apply]
+
+@[simp]
+theorem map_of (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T) (x : M) :
+    map T S f hf (of T x) = of S (f x) :=
+  map_mk f hf 0 x
+
+@[simp]
+theorem map_id : map T T LinearMap.id ((comp_id T).trans (id_comp T).symm) = LinearMap.id := by
+  ext n x
+  rw [comp_apply, map_mk, id_apply, comp_apply, id_apply]
+
+theorem map_comp (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T) (g : N →ₗ[R] P) (hg : U ∘ₗ g = g ∘ₗ S) :
+    map T U (g ∘ₗ f) (by rw [← comp_assoc, hg, comp_assoc, hf, comp_assoc]) =
+      map S U g hg ∘ₗ map T S f hf := by
+  ext n x
+  rw [comp_apply, map_mk, comp_apply, comp_apply, comp_apply, map_mk, map_mk]
+
+/-- The induced map of iterate colimits commutes with the automorphisms induced by `T` and `S`. -/
+theorem map_linearEquiv (f : M →ₗ[R] N) (hf : S ∘ₗ f = f ∘ₗ T) (z : T.IterateColimit) :
+    map T S f hf (linearEquiv T z) = linearEquiv S (map T S f hf z) := by
+  obtain ⟨n, x, rfl⟩ := exists_eq_mk z
+  rw [linearEquiv_mk, map_mk, map_mk, linearEquiv_mk, ← comp_apply (f := f) (g := T), ← hf,
+    comp_apply]
+
+end Map
 
 end IterateColimit
 

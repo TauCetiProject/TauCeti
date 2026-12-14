@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Artinian.Module
 public import TauCeti.Algebra.Colimit.Module.Iterate
 public import TauCeti.LinearAlgebra.End.Fitting.Basic
+import TauCeti.LinearAlgebra.End.RangePow
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.LinearAlgebra.Pi.Map
 
@@ -42,16 +43,19 @@ class of `x` to the stable-range component of `x`
 
 * `Module.End.isStable_iff_bijOn`, `Module.End.isStable_iff_eventually_isCompl`: characterizations
   of stability.
+* `Module.End.iSup_ker_pow_eq_of_isCompl`, `Module.End.iInf_range_pow_eq_of_isCompl`: once the
+  kernel and the range of `T ^ c`, `c ≠ 0`, are complementary, they are the stable kernel and the
+  stable range.
 * `Module.End.IsStable.isCompl_iSup_ker_pow_iInf_range_pow`,
   `Module.End.IsStable.bijOn_iInf_range_pow`: a stable endomorphism splits the module into its
   stable kernel and its stable range, and is a bijection of the latter.
 * `Module.End.isStable_zero`, `Module.End.isStable_of_isUnit`,
   `Module.End.isStable_of_isNilpotent`, `Module.End.isStable_of_isArtinian_of_isNoetherian`:
   examples of stable endomorphisms.
-* `Module.End.map_iSup_ker_pow_le`, `Module.End.map_iInf_range_pow_le`: equivariant maps preserve
-  stable kernels and stable ranges.
 * `Module.End.IsStable.restrict_ker`, `Module.End.IsStable.mapQ_range`: stability passes to the
-  kernel and the cokernel of an equivariant map between stable endomorphisms.
+  kernel and the cokernel of an equivariant map between stable endomorphisms. Their proofs use that
+  equivariant maps preserve stable kernels and stable ranges (`Module.End.map_iSup_ker_pow_le`,
+  `Module.End.map_iInf_range_pow_le`, in `TauCeti.LinearAlgebra.End.Fitting.Basic`).
 * `Module.End.isStable_piMap`: a product of endomorphisms with complementary kernels and ranges
   of their `c`-th powers, for a common `c ≠ 0`, is stable.
 * `Module.End.IsStable.lcomp`, `Module.End.IsStable.iSup_ker_pow_lcomp`,
@@ -90,42 +94,6 @@ def IsStable (T : Module.End R M) : Prop :=
 /-- Unfolds `Module.End.IsStable`. -/
 theorem isStable_iff : T.IsStable ↔ ∃ c ≠ 0, IsCompl (ker (T ^ c)) (range (T ^ c)) := by
   rw [IsStable]
-
-/-- If `T` maps a submodule onto itself, so does every power of `T`. -/
-theorem map_pow_eq_self (hI : I.map T = I) (n : ℕ) : I.map (T ^ n) = I := by
-  induction n with
-  | zero => rw [pow_zero, one_eq_id, Submodule.map_id]
-  | succ n ih => rw [pow_succ, mul_eq_comp, Submodule.map_comp, hI, ih]
-
-/-- If `T` maps a submodule `I` into itself and is injective on it, so is every power of `T`. -/
-theorem disjoint_ker_pow (hI : I.map T ≤ I) (hd : Disjoint I (ker T)) (n : ℕ) :
-    Disjoint I (ker (T ^ n)) := by
-  induction n with
-  | zero => simp [one_eq_id]
-  | succ n ih =>
-    refine Submodule.disjoint_def.2 fun x hx hTx ↦ ?_
-    have hTxI : T x ∈ I := hI (Submodule.mem_map_of_mem hx)
-    have hTx' : T x ∈ ker (T ^ n) := by
-      rwa [mem_ker, ← mul_apply_eq_comp, ← pow_succ]
-    exact Submodule.disjoint_def.1 hd x hx (Submodule.disjoint_def.1 ih _ hTxI hTx')
-
-/-- If `M = K + I` with `T ^ c` killing `K` and `T` mapping `I` onto itself, then `I` is the range
-of `T ^ c`. -/
-theorem range_pow_eq_of_codisjoint (hKI : Codisjoint K I) (hK : K ≤ ker (T ^ c))
-    (hI : I.map T = I) : range (T ^ c) = I := by
-  rw [range_eq_map, ← codisjoint_iff.1 hKI, Submodule.map_sup, map_pow_eq_self hI,
-    le_ker_iff_map.1 hK, bot_sup_eq]
-
-/-- If `M = K + I` with `T ^ c` killing `K` and `T` injective on the `T`-stable submodule `I`, then
-`K` is the kernel of `T ^ c`. -/
-theorem ker_pow_eq_of_codisjoint (hKI : Codisjoint K I) (hK : K ≤ ker (T ^ c))
-    (hI : I.map T ≤ I) (hd : Disjoint I (ker T)) : ker (T ^ c) = K := by
-  refine le_antisymm (fun x hx ↦ ?_) hK
-  obtain ⟨k, i, hk, hi, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hKI x
-  have hi' : i ∈ ker (T ^ c) := by
-    rwa [mem_ker, map_add, mem_ker.1 (hK hk), zero_add] at hx
-  rw [Submodule.disjoint_def.1 (disjoint_ker_pow hI hd c) i hi hi', add_zero]
-  exact hk
 
 /-- The stable kernel `⨆ k, ker (T ^ k)` of `T` is the summand `K` of a decomposition
 `M = K + I` with `T ^ c` killing `K` and `T` bijective on `I`. -/
@@ -177,67 +145,71 @@ theorem disjoint_range_pow_ker_of_isCompl (hc : c ≠ 0)
   h.symm.disjoint.mono_right fun _ hx ↦ pow_map_zero_of_le (Nat.one_le_iff_ne_zero.2 hc)
     (by rwa [pow_one])
 
-namespace IsStable
+/-- For `c ≠ 0`, once the kernel and the range of `T ^ c` are complementary, the kernel of `T ^ c`
+is the stable kernel. -/
+theorem iSup_ker_pow_eq_of_isCompl (hc : c ≠ 0) (h : IsCompl (ker (T ^ c)) (range (T ^ c))) :
+    ⨆ n, ker (T ^ n) = ker (T ^ c) :=
+  iSup_ker_pow_eq_of_codisjoint h.codisjoint le_rfl (map_range_pow_eq_of_isCompl hc h)
+    (disjoint_range_pow_ker_of_isCompl hc h)
 
-/-- A stable endomorphism splits the module, at every sufficiently large power `T ^ n`, into the
-kernel and the range of `T ^ n`. -/
-theorem eventually_isCompl (h : T.IsStable) :
-    ∀ᶠ n in atTop, IsCompl (ker (T ^ n)) (range (T ^ n)) := by
-  obtain ⟨c, hc, h⟩ := h
-  have hI := map_range_pow_eq_of_isCompl hc h
-  have hd := disjoint_range_pow_ker_of_isCompl hc h
-  refine Filter.eventually_atTop.2 ⟨c, fun n hn ↦ ?_⟩
-  have hK := T.iterateKer.monotone hn
-  rwa [ker_pow_eq_of_codisjoint h.codisjoint hK hI.le hd,
-    range_pow_eq_of_codisjoint h.codisjoint hK hI]
+/-- For `c ≠ 0`, once the kernel and the range of `T ^ c` are complementary, the range of `T ^ c`
+is the stable range. -/
+theorem iInf_range_pow_eq_of_isCompl (hc : c ≠ 0) (h : IsCompl (ker (T ^ c)) (range (T ^ c))) :
+    ⨅ n, range (T ^ n) = range (T ^ c) :=
+  iInf_range_pow_eq_of_codisjoint h.codisjoint le_rfl (map_range_pow_eq_of_isCompl hc h)
+
+namespace IsStable
 
 /-- For a stable endomorphism the kernels of the powers stabilise at the stable kernel. -/
 theorem eventually_iSup_ker_pow_eq (h : T.IsStable) :
     ∀ᶠ n in atTop, ⨆ m, ker (T ^ m) = ker (T ^ n) := by
   obtain ⟨c, hc, h⟩ := h
-  refine Filter.eventually_atTop.2 ⟨c, fun n hn ↦ ?_⟩
-  have hI := map_range_pow_eq_of_isCompl hc h
-  have hd := disjoint_range_pow_ker_of_isCompl hc h
-  rw [iSup_ker_pow_eq_of_codisjoint h.codisjoint le_rfl hI hd,
-    ker_pow_eq_of_codisjoint h.codisjoint (T.iterateKer.monotone hn) hI.le hd]
+  refine Filter.eventually_atTop.2 ⟨c, fun n hn ↦ le_antisymm ?_ (le_iSup (fun m ↦ ker (T ^ m)) n)⟩
+  rw [iSup_ker_pow_eq_of_isCompl hc h]
+  exact T.iterateKer.monotone hn
 
 /-- For a stable endomorphism the ranges of the powers stabilise at the stable range. -/
 theorem eventually_iInf_range_pow_eq (h : T.IsStable) :
     ∀ᶠ n in atTop, ⨅ m, range (T ^ m) = range (T ^ n) := by
   obtain ⟨c, hc, h⟩ := h
-  refine Filter.eventually_atTop.2 ⟨c, fun n hn ↦ ?_⟩
-  have hI := map_range_pow_eq_of_isCompl hc h
-  rw [iInf_range_pow_eq_of_codisjoint h.codisjoint le_rfl hI,
-    range_pow_eq_of_codisjoint h.codisjoint (T.iterateKer.monotone hn) hI]
+  refine Filter.eventually_atTop.2 ⟨c, fun n hn ↦ le_antisymm (iInf_le _ n) ?_⟩
+  rw [iInf_range_pow_eq_of_isCompl hc h]
+  exact T.iterateRange.monotone hn
 
 /-- A stable endomorphism has a power `T ^ c`, `c ≠ 0`, whose kernel is the stable kernel and
 whose range is the stable range. -/
 theorem exists_ker_pow_eq_iSup_and_range_pow_eq_iInf (h : T.IsStable) :
     ∃ c ≠ 0, ker (T ^ c) = ⨆ m, ker (T ^ m) ∧ range (T ^ c) = ⨅ m, range (T ^ m) := by
-  obtain ⟨c, hc⟩ := (h.eventually_iSup_ker_pow_eq.and h.eventually_iInf_range_pow_eq).and
-    (Filter.eventually_ne_atTop 0) |>.exists
-  exact ⟨c, hc.2, hc.1.1.symm, hc.1.2.symm⟩
+  obtain ⟨c, hc, h⟩ := h
+  exact ⟨c, hc, (iSup_ker_pow_eq_of_isCompl hc h).symm, (iInf_range_pow_eq_of_isCompl hc h).symm⟩
 
 /-- The **decomposition of a stable endomorphism**: the module is the direct sum of the stable
 kernel `⨆ n, ker (T ^ n)` and the stable range `⨅ n, range (T ^ n)`. -/
 theorem isCompl_iSup_ker_pow_iInf_range_pow (h : T.IsStable) :
     IsCompl (⨆ n, ker (T ^ n)) (⨅ n, range (T ^ n)) := by
-  obtain ⟨n, ⟨h₁, h₂⟩, h₃⟩ := ((h.eventually_iSup_ker_pow_eq.and
-    h.eventually_iInf_range_pow_eq).and h.eventually_isCompl).exists
-  rwa [h₁, h₂]
+  obtain ⟨c, hc, h⟩ := h
+  rwa [iSup_ker_pow_eq_of_isCompl hc h, iInf_range_pow_eq_of_isCompl hc h]
+
+/-- A stable endomorphism splits the module, at every sufficiently large power `T ^ n`, into the
+kernel and the range of `T ^ n`. -/
+theorem eventually_isCompl (h : T.IsStable) :
+    ∀ᶠ n in atTop, IsCompl (ker (T ^ n)) (range (T ^ n)) := by
+  filter_upwards [h.eventually_iSup_ker_pow_eq, h.eventually_iInf_range_pow_eq] with n h₁ h₂
+  rw [← h₁, ← h₂]
+  exact h.isCompl_iSup_ker_pow_iInf_range_pow
 
 /-- A stable endomorphism maps its stable range onto itself. -/
 theorem map_iInf_range_pow (h : T.IsStable) :
     (⨅ n, range (T ^ n)).map T = ⨅ n, range (T ^ n) := by
   obtain ⟨c, hc, h⟩ := h
-  rw [iInf_range_pow_eq_of_codisjoint h.codisjoint le_rfl (map_range_pow_eq_of_isCompl hc h)]
+  rw [iInf_range_pow_eq_of_isCompl hc h]
   exact map_range_pow_eq_of_isCompl hc h
 
 /-- A stable endomorphism is injective on its stable range. -/
 theorem disjoint_iInf_range_pow_ker (h : T.IsStable) :
     Disjoint (⨅ n, range (T ^ n)) (ker T) := by
   obtain ⟨c, hc, h⟩ := h
-  rw [iInf_range_pow_eq_of_codisjoint h.codisjoint le_rfl (map_range_pow_eq_of_isCompl hc h)]
+  rw [iInf_range_pow_eq_of_isCompl hc h]
   exact disjoint_range_pow_ker_of_isCompl hc h
 
 end IsStable
@@ -260,28 +232,17 @@ theorem isStable_of_isNilpotent (hT : IsNilpotent T) : T.IsStable := by
   rw [pow_succ, hn, zero_mul, ker_zero, range_zero]
   exact isCompl_top_bot
 
-/-! ### Equivariant maps -/
+/-- An automorphism is stable, with stable kernel `⊥`. -/
+theorem isStable_of_isUnit (hT : IsUnit T) : T.IsStable :=
+  ⟨1, one_ne_zero, by
+    rw [pow_one, ker_eq_bot_of_injective ((isUnit_iff _).1 hT).1,
+      range_eq_top_of_surjective _ ((isUnit_iff _).1 hT).2]
+    exact isCompl_bot_top⟩
 
-section Equivariant
-
-variable {f : M →ₗ[R] N}
-
-/-- A linear map intertwining `T` and `S` maps the stable kernel of `T` into that of `S`. -/
-theorem map_iSup_ker_pow_le (hf : S ∘ₗ f = f ∘ₗ T) :
-    (⨆ n, ker (T ^ n)).map f ≤ ⨆ n, ker (S ^ n) := by
-  rw [Submodule.map_iSup]
-  refine iSup_mono fun n x ⟨y, hy, hx⟩ ↦ ?_
-  rw [mem_ker, ← hx, ← comp_apply, commute_pow_left_of_commute hf, comp_apply, mem_ker.1 hy,
-    map_zero]
-
-/-- A linear map intertwining `T` and `S` maps the stable range of `T` into that of `S`. -/
-theorem map_iInf_range_pow_le (hf : S ∘ₗ f = f ∘ₗ T) :
-    (⨅ n, range (T ^ n)).map f ≤ ⨅ n, range (S ^ n) := by
-  refine le_iInf fun n ↦ (Submodule.map_mono (iInf_le _ n)).trans ?_
-  rw [← range_comp, ← commute_pow_left_of_commute hf, range_comp]
-  exact map_le_range
-
-end Equivariant
+/-- The identity is stable, with stable kernel `⊥`. -/
+@[simp]
+theorem isStable_one : (1 : Module.End R M).IsStable :=
+  isStable_of_isUnit isUnit_one
 
 /-! ### Products -/
 
@@ -318,15 +279,6 @@ section Ring
 
 variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {T : Module.End R M} {S : Module.End R N} {K I : Submodule R M} {c : ℕ}
-
-/-- A submodule is mapped bijectively onto itself by `T` exactly when `T` maps it onto itself and
-is injective on it. -/
-theorem bijOn_iff_map_eq_and_disjoint :
-    Set.BijOn T I I ↔ I.map T = I ∧ Disjoint I (ker T) := by
-  refine ⟨fun h ↦ ⟨SetLike.coe_injective (by rw [Submodule.map_coe]; exact h.image_eq),
-    disjoint_ker_iff_injOn.2 h.injOn⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
-  have := (disjoint_ker_iff_injOn.1 h₂).bijOn_image
-  rwa [← Submodule.map_coe, h₁] at this
 
 /-- Stability in terms of an arbitrary decomposition `M = K ⊕ I` with `K` killed by a power of
 `T` and `T` bijective on `I`. -/
@@ -367,18 +319,6 @@ theorem bijective_restrict_iInf_range_pow (h : T.IsStable)
 
 end IsStable
 
-/-- An automorphism is stable, with stable kernel `⊥`. -/
-theorem isStable_of_isUnit (hT : IsUnit T) : T.IsStable :=
-  ⟨1, one_ne_zero, by
-    rw [pow_one, ker_eq_bot.2 ((isUnit_iff _).1 hT).1,
-      range_eq_top.2 ((isUnit_iff _).1 hT).2]
-    exact isCompl_bot_top⟩
-
-/-- The identity is stable, with stable kernel `⊥`. -/
-@[simp]
-theorem isStable_one : (1 : Module.End R M).IsStable :=
-  isStable_of_isUnit isUnit_one
-
 /-- Every endomorphism of a module of finite length is stable: this is the Fitting
 decomposition. -/
 theorem isStable_of_isArtinian_of_isNoetherian [IsArtinian R M] [IsNoetherian R M]
@@ -406,14 +346,14 @@ theorem IsStable.restrict_ker (hT : T.IsStable) (hS : S.IsStable) (hf : S ∘ₗ
   have hKI := hT.isCompl_iSup_ker_pow_iInf_range_pow
   have hfK := map_iSup_ker_pow_le hf
   have hfI := map_iInf_range_pow_le hf
-  have hcomm : ∀ x, S (f x) = f (T x) := fun x ↦ congr($hf x)
+  have hcomm : ∀ x, S (f x) = f (T x) := fun x ↦ by rw [← comp_apply, hf, comp_apply]
   refine isStable_of_codisjoint (K := K.comap (ker f).subtype) (I := I.comap (ker f).subtype) hc
     ?_ ?_ ?_ ?_
   · refine Submodule.codisjoint_iff_exists_add_eq.2 fun x ↦ ?_
     obtain ⟨k, i, hk, hi, hx⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hKI.codisjoint x
     have hsum : f k + f i = 0 := by
       rw [← map_add, hx]
-      exact x.property
+      exact mem_ker.1 x.property
     have hfk : f k = 0 := eq_zero_of_mem_iSup_of_mem_iInf hS (hfK (Submodule.mem_map_of_mem hk))
       (by
         rw [eq_neg_of_add_eq_zero_left hsum]
@@ -421,13 +361,16 @@ theorem IsStable.restrict_ker (hT : T.IsStable) (hS : S.IsStable) (hf : S ∘ₗ
     have hfi : f i = 0 := by rwa [hfk, zero_add] at hsum
     exact ⟨⟨k, hfk⟩, ⟨i, hfi⟩, hk, hi, Subtype.ext hx⟩
   · intro x hx
-    rw [mem_ker, pow_restrict]
-    exact Subtype.ext (hK ▸ hx : (x : M) ∈ ker (T ^ c))
+    rw [Submodule.mem_comap, Submodule.subtype_apply, ← hK] at hx
+    rw [mem_ker, pow_restrict, ← Subtype.coe_inj, coe_restrict_apply, ZeroMemClass.coe_zero]
+    exact mem_ker.1 hx
   · refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun x hx ↦ ?_) fun x hx ↦ ?_
     · exact hT.map_iInf_range_pow.le (Submodule.mem_map_of_mem hx)
     · obtain ⟨z, hz, hzx⟩ := hT.map_iInf_range_pow.ge hx
       have hfz : f z = 0 := Submodule.disjoint_def.1 hS.disjoint_iInf_range_pow_ker _
-        (hfI (Submodule.mem_map_of_mem hz)) (by rw [mem_ker, hcomm, hzx]; exact x.property)
+        (hfI (Submodule.mem_map_of_mem hz)) (by
+          rw [mem_ker, hcomm, hzx]
+          exact mem_ker.1 x.property)
       exact ⟨⟨z, hfz⟩, hz, Subtype.ext hzx⟩
   · refine Submodule.disjoint_def.2 fun x hx hx' ↦ Subtype.ext ?_
     exact Submodule.disjoint_def.1 hT.disjoint_iInf_range_pow_ker _ hx
@@ -442,7 +385,7 @@ theorem IsStable.mapQ_range (hT : T.IsStable) (hS : S.IsStable) (hf : S ∘ₗ f
   have hKIN := hS.isCompl_iSup_ker_pow_iInf_range_pow
   have hfK := map_iSup_ker_pow_le hf
   have hfI := map_iInf_range_pow_le hf
-  have hcomm : ∀ x, S (f x) = f (T x) := fun x ↦ congr($hf x)
+  have hcomm : ∀ x, S (f x) = f (T x) := fun x ↦ by rw [← comp_apply, hf, comp_apply]
   refine isStable_of_codisjoint (K := (⨆ n, ker (S ^ n)).map (range f).mkQ)
     (I := (⨅ n, range (S ^ n)).map (range f).mkQ) hc ?_ ?_ ?_ ?_
   · rw [codisjoint_iff, ← Submodule.map_sup, hKIN.sup_eq_top, Submodule.map_top,
@@ -494,70 +437,96 @@ private theorem IsStable.exists_comp_eq (hT : T.IsStable) {g : M →ₗ[R] D}
   obtain ⟨k, i, hk, hi, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hKI.codisjoint x
   have hTi : T i = (e ⟨i, hi⟩ : M) := by
     rw [LinearEquiv.ofBijective_apply, LinearMap.coe_restrict_apply]
-  rw [comp_apply, map_add, map_add, map_add, hg k hk, zero_add,
-    ofIsCompl_apply_left hKI ⟨T k, T.mapsTo_iSup_ker_pow hk⟩, LinearMap.zero_apply, zero_add,
-    hTi, ofIsCompl_apply_right hKI (e ⟨i, hi⟩)]
-  simp
+  simp [hg k hk, hTi, ofIsCompl_apply_left hKI ⟨T k, T.mapsTo_iSup_ker_pow hk⟩,
+    ofIsCompl_apply_right hKI (e ⟨i, hi⟩)]
 
-/-- For stable `T`, the maps `M →ₗ[R] D` vanishing on the stable range of `T` and those vanishing
-on the stable kernel of `T` satisfy the hypotheses of `Module.End.isStable_of_codisjoint` for
-precomposition by `T`. -/
-private theorem IsStable.lcomp_aux (hT : T.IsStable) :
-    ∃ c ≠ 0, Codisjoint (ker (lcomp S D (⨅ n, range (T ^ n)).subtype))
-      (ker (lcomp S D (⨆ n, ker (T ^ n)).subtype)) ∧
-      ker (lcomp S D (⨅ n, range (T ^ n)).subtype) ≤ ker (lcomp S D T ^ c) ∧
-      (ker (lcomp S D (⨆ n, ker (T ^ n)).subtype)).map (lcomp S D T) =
-        ker (lcomp S D (⨆ n, ker (T ^ n)).subtype) ∧
-      Disjoint (ker (lcomp S D (⨆ n, ker (T ^ n)).subtype)) (ker (lcomp S D T)) := by
-  obtain ⟨c, hc, -, hI⟩ := hT.exists_ker_pow_eq_iSup_and_range_pow_eq_iInf
-  set K := ⨆ n, ker (T ^ n)
-  set I := ⨅ n, range (T ^ n)
-  have hKI : IsCompl K I := hT.isCompl_iSup_ker_pow_iInf_range_pow
-  have mem_ker_lcomp_subtype {P : Submodule R M} {g : M →ₗ[R] D} :
-      g ∈ ker (lcomp S D P.subtype) ↔ ∀ x ∈ P, g x = 0 :=
-    ⟨fun hg x hx ↦ congr($hg ⟨x, hx⟩), fun hg ↦ LinearMap.ext fun x ↦ hg x x.property⟩
-  refine ⟨c, hc, Submodule.codisjoint_iff_exists_add_eq.2 fun g ↦
-      ⟨g ∘ₗ K.projection I hKI, g ∘ₗ I.projection K hKI.symm, mem_ker_lcomp_subtype.2 fun x hx ↦
-        ?_, mem_ker_lcomp_subtype.2 fun x hx ↦ ?_, LinearMap.ext fun x ↦ ?_⟩,
-    fun g hg ↦ ?_, le_antisymm (Submodule.map_le_iff_le_comap.2 fun g hg ↦
-      mem_ker_lcomp_subtype.2 fun x hx ↦ ?_) fun g hg ↦ ?_,
-    Submodule.disjoint_def.2 fun g hg hg' ↦ LinearMap.ext fun x ↦ ?_⟩
-  · rw [comp_apply, Submodule.projection_apply_of_mem_right hKI hx, map_zero]
-  · rw [comp_apply, Submodule.projection_apply_of_mem_right hKI.symm hx, map_zero]
-  · rw [LinearMap.add_apply, comp_apply, comp_apply, ← map_add,
+/-- A linear map lies in the kernel of precomposition by the inclusion of a submodule `P` exactly
+when it vanishes on `P`. -/
+private theorem mem_ker_lcomp_subtype {P : Submodule R M} {g : M →ₗ[R] D} :
+    g ∈ ker (lcomp S D P.subtype) ↔ ∀ x ∈ P, g x = 0 := by
+  simp only [mem_ker, lcomp_apply', LinearMap.ext_iff, comp_apply, Submodule.subtype_apply,
+    LinearMap.zero_apply, Subtype.forall]
+
+/-- For complementary submodules `K` and `I` of `M`, every linear map out of `M` is the sum of one
+vanishing on `I` and one vanishing on `K`. -/
+private theorem codisjoint_ker_lcomp_subtype {K I : Submodule R M} (hKI : IsCompl K I) :
+    Codisjoint (ker (lcomp S D I.subtype)) (ker (lcomp S D K.subtype)) := by
+  refine Submodule.codisjoint_iff_exists_add_eq.2 fun g ↦
+    ⟨g ∘ₗ K.projection I hKI, g ∘ₗ I.projection K hKI.symm, ?_, ?_, ?_⟩
+  · refine (mem_ker_lcomp_subtype S D).2 fun x hx ↦ ?_
+    rw [comp_apply, Submodule.projection_apply_of_mem_right hKI hx, map_zero]
+  · refine (mem_ker_lcomp_subtype S D).2 fun x hx ↦ ?_
+    rw [comp_apply, Submodule.projection_apply_of_mem_right hKI.symm hx, map_zero]
+  · ext x
+    rw [LinearMap.add_apply, comp_apply, comp_apply, ← map_add,
       Submodule.projection_add_projection_eq_self]
-  · rw [mem_ker, lcomp_pow, lcomp_apply']
-    exact LinearMap.ext fun x ↦ mem_ker_lcomp_subtype.1 hg _ (hI ▸ mem_range_self _ x)
-  · exact mem_ker_lcomp_subtype.1 hg _ (T.mapsTo_iSup_ker_pow hx)
-  · obtain ⟨h, hhK, hh⟩ := hT.exists_comp_eq D (mem_ker_lcomp_subtype.1 hg)
-    exact ⟨h, mem_ker_lcomp_subtype.2 hhK, hh⟩
-  · -- `g` vanishes on `K`, and on `I = T(I)` since `g ∘ T = 0`
-    obtain ⟨k, i, hk, hi, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hKI.codisjoint x
-    obtain ⟨z, -, rfl⟩ := hT.map_iInf_range_pow.ge hi
-    rw [map_add, mem_ker_lcomp_subtype.1 hg k hk, zero_add]
-    exact congr($hg' z)
+
+/-- A linear map vanishing on a submodule `I` containing the range of `T ^ c` is killed by the
+`c`-th power of precomposition by `T`. -/
+private theorem ker_lcomp_subtype_le_ker_lcomp_pow {I : Submodule R M} {c : ℕ}
+    (hI : range (T ^ c) ≤ I) : ker (lcomp S D I.subtype) ≤ ker (lcomp S D T ^ c) := by
+  intro g hg
+  rw [mem_ker, lcomp_pow, lcomp_apply']
+  ext x
+  rw [comp_apply, LinearMap.zero_apply]
+  exact (mem_ker_lcomp_subtype S D).1 hg _ (hI (mem_range_self _ x))
+
+/-- For stable `T`, precomposition by `T` maps the linear maps vanishing on the stable kernel of
+`T` onto themselves. -/
+private theorem IsStable.map_lcomp_ker_lcomp_subtype (hT : T.IsStable) :
+    (ker (lcomp S D (⨆ n, ker (T ^ n)).subtype)).map (lcomp S D T) =
+      ker (lcomp S D (⨆ n, ker (T ^ n)).subtype) := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun g hg ↦ ?_) fun g hg ↦ ?_
+  · rw [Submodule.mem_comap, mem_ker_lcomp_subtype, lcomp_apply']
+    intro x hx
+    rw [comp_apply]
+    exact (mem_ker_lcomp_subtype S D).1 hg _ (T.mapsTo_iSup_ker_pow hx)
+  · obtain ⟨h, hhK, hh⟩ := hT.exists_comp_eq D ((mem_ker_lcomp_subtype S D).1 hg)
+    exact ⟨h, (mem_ker_lcomp_subtype S D).2 hhK, by rw [lcomp_apply', hh]⟩
+
+/-- For stable `T`, precomposition by `T` is injective on the linear maps vanishing on the stable
+kernel of `T`. -/
+private theorem IsStable.disjoint_ker_lcomp_subtype_ker_lcomp (hT : T.IsStable) :
+    Disjoint (ker (lcomp S D (⨆ n, ker (T ^ n)).subtype)) (ker (lcomp S D T)) := by
+  refine Submodule.disjoint_def.2 fun g hg hg' ↦ ?_
+  rw [mem_ker, lcomp_apply'] at hg'
+  ext x
+  -- `g` vanishes on the stable kernel, and on the stable range `I = T(I)` since `g ∘ T = 0`
+  obtain ⟨k, i, hk, hi, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1
+    hT.isCompl_iSup_ker_pow_iInf_range_pow.codisjoint x
+  obtain ⟨z, -, rfl⟩ := hT.map_iInf_range_pow.ge hi
+  rw [LinearMap.zero_apply, map_add, (mem_ker_lcomp_subtype S D).1 hg k hk, zero_add,
+    ← comp_apply, hg', LinearMap.zero_apply]
 
 /-- **Stability of precomposition.** If `T` is stable, so is precomposition by `T` on the linear
 maps `M →ₗ[R] D`, for every module `D`, with scalars in any semiring `S` acting on `D`. -/
 theorem IsStable.lcomp (hT : T.IsStable) : IsStable (LinearMap.lcomp S D T) := by
-  obtain ⟨c, hc, hKI, hK, hI, hd⟩ := hT.lcomp_aux S D
-  exact isStable_of_codisjoint hc hKI hK hI hd
+  obtain ⟨c, hc, -, hI⟩ := hT.exists_ker_pow_eq_iSup_and_range_pow_eq_iInf
+  exact isStable_of_codisjoint hc
+    (codisjoint_ker_lcomp_subtype S D hT.isCompl_iSup_ker_pow_iInf_range_pow)
+    (ker_lcomp_subtype_le_ker_lcomp_pow S D hI.le) (hT.map_lcomp_ker_lcomp_subtype S D)
+    (hT.disjoint_ker_lcomp_subtype_ker_lcomp S D)
 
 /-- The stable kernel of precomposition by a stable `T` consists of the maps vanishing on the
 stable range of `T`. -/
 theorem IsStable.iSup_ker_pow_lcomp (hT : T.IsStable) :
     ⨆ n, ker (LinearMap.lcomp S D T ^ n) =
       ker (LinearMap.lcomp S D (⨅ n, range (T ^ n)).subtype) := by
-  obtain ⟨c, -, hKI, hK, hI, hd⟩ := hT.lcomp_aux S D
-  exact iSup_ker_pow_eq_of_codisjoint hKI hK hI hd
+  obtain ⟨c, -, -, hI⟩ := hT.exists_ker_pow_eq_iSup_and_range_pow_eq_iInf
+  exact iSup_ker_pow_eq_of_codisjoint
+    (codisjoint_ker_lcomp_subtype S D hT.isCompl_iSup_ker_pow_iInf_range_pow)
+    (ker_lcomp_subtype_le_ker_lcomp_pow S D hI.le) (hT.map_lcomp_ker_lcomp_subtype S D)
+    (hT.disjoint_ker_lcomp_subtype_ker_lcomp S D)
 
 /-- The stable range of precomposition by a stable `T` consists of the maps vanishing on the
 stable kernel of `T`. -/
 theorem IsStable.iInf_range_pow_lcomp (hT : T.IsStable) :
     ⨅ n, range (LinearMap.lcomp S D T ^ n) =
       ker (LinearMap.lcomp S D (⨆ n, ker (T ^ n)).subtype) := by
-  obtain ⟨c, -, hKI, hK, hI, -⟩ := hT.lcomp_aux S D
-  exact iInf_range_pow_eq_of_codisjoint hKI hK hI
+  obtain ⟨c, -, -, hI⟩ := hT.exists_ker_pow_eq_iSup_and_range_pow_eq_iInf
+  exact iInf_range_pow_eq_of_codisjoint
+    (codisjoint_ker_lcomp_subtype S D hT.isCompl_iSup_ker_pow_iInf_range_pow)
+    (ker_lcomp_subtype_le_ker_lcomp_pow S D hI.le) (hT.map_lcomp_ker_lcomp_subtype S D)
 
 end Lcomp
 
