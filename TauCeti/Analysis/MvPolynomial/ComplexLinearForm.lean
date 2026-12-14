@@ -23,6 +23,10 @@ For a vector `η ∈ ℂ^ι`, polynomials in the variables `zⱼ = X (Sum.inl j)
 These are the complex counterparts of `TauCeti.linearForm`. Each comes with its partial
 derivatives, its value at `(ξ, conj ξ)` and its bidegree.
 
+The proof of harmonicity of `TauCeti.diskHarmonic` uses the product rule to compute the
+complex Laplacian of each term `s^a w^b v^c`. We give the identities it needs for
+`L = MvPolynomial.complexLaplacian` and `Γ = MvPolynomial.complexGradientPairing`.
+
 ## Main results
 
 * `TauCeti.eval_complexLinearForm`, `TauCeti.eval_conjLinearForm`,
@@ -30,6 +34,20 @@ derivatives, its value at `(ξ, conj ξ)` and its bidegree.
 * `TauCeti.isWeightedHomogeneous_complexLinearForm`,
   `TauCeti.isWeightedHomogeneous_conjLinearForm`, `TauCeti.isWeightedHomogeneous_transverseNormSq`:
   the bidegrees `(1, 0)`, `(0, 1)` and `(1, 1)`.
+* `TauCeti.complexLaplacian_complexLinearForm`, `TauCeti.complexLaplacian_conjLinearForm`
+  and their `_pow` variants show that `L` vanishes on `w`, `v` and their powers for any `η`.
+
+For a unit axis `η` in dimension `n = Fintype.card ι`, we also prove
+
+* `TauCeti.complexLaplacian_transverseNormSq` and
+  `TauCeti.complexLaplacian_transverseNormSq_pow_succ` give `L(s) = n - 1` and
+  `L(s^(k+1)) = (k+1)(k+n-1)s^k`.
+* `TauCeti.complexGradientPairing_transverseNormSq_self` gives `Γ(s, s) = 2s`.
+* `TauCeti.complexGradientPairing_transverseNormSq_complexLinearForm` and
+  `TauCeti.complexGradientPairing_transverseNormSq_conjLinearForm` give
+  `Γ(s, w) = Γ(s, v) = 0`.
+* `TauCeti.complexGradientPairing_complexLinearForm_pow_conjLinearForm_pow` gives
+  `Γ(w^b, v^c) = b c w^(b-1) v^(c-1)`.
 
 Adapted from lean-SFVK (B. Braams, `lean-SFVK`, <https://github.com/bjbraams/lean-SFVK>), file
 `SFVK/Spheres/Basic/Disk.lean`.
@@ -277,7 +295,7 @@ theorem complexGradientPairing_complexLinearForm_pow_conjLinearForm_pow (b c : �
     add_zero]
   exact (Finset.sum_congr rfl fun _ _ ↦ by ring).trans (sum_mul_C_conj_mul_C hη _)
 
-/-- For a unit axis in dimension `n`, `L(s^(k+1)) = (k+1)(k+n-1)s^k`. -/
+/-- For a unit axis in dimension `n = Fintype.card ι`, `L(s^(k+1)) = (k+1)(k+n-1)s^k`. -/
 theorem complexLaplacian_transverseNormSq_pow_succ (k : ℕ) :
     complexLaplacian (transverseNormSq η ^ (k + 1)) =
       ((k + 1) * (k + Fintype.card ι - 1) : MvPolynomial (ι ⊕ ι) ℂ) *
