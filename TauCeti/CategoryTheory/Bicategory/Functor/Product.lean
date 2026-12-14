@@ -185,6 +185,8 @@ theorem sectL_comp_prod_id (F : A ⥤ᵖ B) (c : C) :
     rw [comp_mapId_inv, comp_mapId_inv, prod_map₂]
     simp only [prod_mapId_inv, Bicategory.Prod.sectL_map₂,
       Bicategory.Prod.sectL_mapId_inv, Pseudofunctor.id_mapId, Iso.refl_inv]
+    -- Evaluate in the product hom-category: the moving component is `F`'s inverse
+    -- identity comparison, while the fixed component is the identity at `c`.
     change
       ((F.mapId a).inv ≫ F.map₂ (𝟙 (𝟙 a)), 𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c)) =
         (𝟙 (𝟙 (F.obj a)) ≫ (F.mapId a).inv, 𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c))
@@ -195,6 +197,8 @@ theorem sectL_comp_prod_id (F : A ⥤ᵖ B) (c : C) :
     rw [comp_mapComp_inv, comp_mapComp_inv, prod_map₂]
     simp only [prod_mapComp_inv, Bicategory.Prod.sectL_map₂,
       Bicategory.Prod.sectL_mapComp_inv, Pseudofunctor.id_mapComp, Iso.refl_inv]
+    -- Component evaluation now exposes `F`'s inverse composition comparison in
+    -- the moving coordinate and the right unitor of the fixed identity arrow.
     change
       ((F.mapComp f g).inv ≫ F.map₂ (𝟙 (f ≫ g)),
           𝟙 (𝟙 c ≫ 𝟙 c) ≫ (ρ_ (𝟙 c)).hom) =
@@ -214,6 +218,8 @@ theorem sectR_comp_id_prod (F : A ⥤ᵖ B) (c : C) :
     rw [comp_mapId_inv, comp_mapId_inv, prod_map₂]
     simp only [prod_mapId_inv, Bicategory.Prod.sectR_map₂,
       Bicategory.Prod.sectR_mapId_inv, Pseudofunctor.id_mapId, Iso.refl_inv]
+    -- Evaluate in the product hom-category: the fixed component is the identity
+    -- at `c`, while the moving component is `F`'s inverse identity comparison.
     change
       (𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c), (F.mapId a).inv ≫ F.map₂ (𝟙 (𝟙 a))) =
         (𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c), 𝟙 (𝟙 (F.obj a)) ≫ (F.mapId a).inv)
@@ -224,6 +230,8 @@ theorem sectR_comp_id_prod (F : A ⥤ᵖ B) (c : C) :
     rw [comp_mapComp_inv, comp_mapComp_inv, prod_map₂]
     simp only [prod_mapComp_inv, Bicategory.Prod.sectR_map₂,
       Bicategory.Prod.sectR_mapComp_inv, Pseudofunctor.id_mapComp, Iso.refl_inv]
+    -- Component evaluation exposes the right unitor of the fixed identity arrow
+    -- first and `F`'s inverse composition comparison in the moving coordinate.
     change
       (𝟙 (𝟙 c ≫ 𝟙 c) ≫ (ρ_ (𝟙 c)).hom,
           (F.mapComp f g).inv ≫ F.map₂ (𝟙 (f ≫ g))) =

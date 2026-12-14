@@ -35,7 +35,8 @@ sides.
   and its derivative at `ζ` is a rotation followed by multiplication by the **conformal scale**
   `r(ζ) = 2π |φ'_q(ζ) - c_q|` (`TauCeti.Floer.positiveEndChartScale`), whose square is the
   Jacobian. The band coordinates read smooth sections of the cylinder as smooth maps away from
-  `c_q` (`TauCeti.Floer.contDiffAt_comp_endBandCoord`).
+  `c_q` (`TauCeti.Floer.contDiffAt_comp_endBandCoord`), and those of the output end moved by `v`
+  away from `v` (`TauCeti.Floer.contDiffAt_comp_endBandCoord_inf_sub`).
 * **Transfer of `W^{1,2}`.** If `|β|`, `|w - c_q| √ρ |β|` and `|w - c_q| ‖dβ‖` are bounded, the jet
   coefficient of the transfer with the cutoff `β` is bounded
   (`TauCeti.Floer.norm_transferCoeff_positiveEndBandChart_le_of_bound`), hence essentially bounded
@@ -190,6 +191,19 @@ theorem contDiffAt_comp_endBandCoord {E : Type*} [NormedAddCommGroup E] [NormedS
   (contDiffAt_comp_positiveEndCoord q hF (periodic_zero_prodMk_iff.2 hFp) hz).congr_of_eventuallyEq
     (.of_forall fun y ↦ (apply_positiveEndCoord_eq_apply_endBandCoord hFp q y).symm)
 
+/-- **Sections of the cylinder in the band coordinates of the output end moved by `v`.** A `Cⁿ` map
+of period one in the angular coordinate, read in the band coordinates `w ↦ ψ_∞(w - v)` of the
+output end moved by `v`, is `Cⁿ` at every point other than `v`. -/
+theorem contDiffAt_comp_endBandCoord_inf_sub {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {n : WithTop ℕ∞} {F : ℝ × ℝ → E} (hF : ContDiff ℝ n F)
+    (hFp : ∀ s t, F (s, t + 1) = F (s, t)) {v z : ℝ × ℝ} (hz : z ≠ v) :
+    ContDiffAt ℝ n (fun z ↦ F (endBandCoord inf (z - v))) z := by
+  have hz' : Complex.equivRealProdCLM.symm (z - v) ≠ inf.endCenter := by
+    rwa [endCenter_inf, ne_eq, map_eq_zero_iff _ Complex.equivRealProdCLM.symm.injective,
+      sub_eq_zero]
+  exact (contDiffAt_comp_endBandCoord inf hF hFp hz').comp (g := F ∘ endBandCoord inf) z
+    (contDiffAt_id.sub contDiffAt_const)
+
 /-- The part of `S` beyond the height `R` of the end `q`, the points whose longitudinal coordinate
 in the positive end coordinates of `q` is at least `R`, is measurable. -/
 theorem measurableSet_le_positiveEndCoord (q : Puncture) (R : ℝ) :
@@ -239,23 +253,6 @@ section Transfer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- For a band chart of `S` and a continuous cutoff `β` supported in `S` away from the center of the
-chart, `√ρ β` read along the chart is continuous, for the cylindrical weight `ρ`. -/
-theorem continuous_sqrt_cylindricalWeight_chart_mul
-    (Φ : ConformalBandChart thricePuncturedSphereReal) {β : ℝ × ℝ → ℝ} (hβ : Continuous β)
-    (hβS : ∀ z ∈ tsupport β, z ≠ Φ.center → z ∈ thricePuncturedSphereReal) :
-    Continuous fun ζ ↦ √(cylindricalWeight (Φ.chart ζ)) * β (Φ.chart ζ) := by
-  refine continuous_iff_continuousAt.2 fun ζ ↦
-    ContinuousAt.comp (g := fun w ↦ √(cylindricalWeight w) * β w) ?_ Φ.continuous_chart.continuousAt
-  by_cases hw : Φ.chart ζ ∈ thricePuncturedSphereReal
-  · exact (Real.continuous_sqrt.continuousAt.comp
-      (isWeight_cylindricalWeight.continuousOn.continuousAt
-        (isOpen_thricePuncturedSphereReal.mem_nhds hw))).mul hβ.continuousAt
-  · have hβw : Φ.chart ζ ∉ tsupport β := fun h ↦ hw (hβS _ h (Φ.chart_ne_center ζ))
-    refine (continuousAt_const (y := (0 : ℝ))).congr ?_
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hβw] with y hy
-    simp [hy]
-
 /-- Read along the end chart, a continuous cutoff `β` with `|β| ≤ B` away from the center `c_q` of
 the end is essentially bounded on the strip. -/
 theorem memLp_comp_positiveEndChart (q : Puncture) {β : ℝ × ℝ → ℝ} (hβ : Continuous β)
@@ -295,7 +292,8 @@ theorem memLp_transferCoeff_positiveEndBandChart (q : Puncture) {β : ℝ × ℝ
     MemLp ((positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight β) ∞
       StripSobolev.stripMeasure :=
   memLp_top_of_bound ((positiveEndBandChart q).continuous_transferCoeff hβ
-    (continuous_sqrt_cylindricalWeight_chart_mul (positiveEndBandChart q) hβ.continuous
+    ((positiveEndBandChart q).continuous_sqrt_chart_mul isOpen_thricePuncturedSphereReal
+      isWeight_cylindricalWeight.continuousOn hβ.continuous
       fun z hz hzc ↦ hβS z hz (ne_positiveEndBandChart_center_iff.1 hzc))).aestronglyMeasurable _
     (ae_of_all _ (norm_transferCoeff_positiveEndBandChart_le_of_bound q hB))
 

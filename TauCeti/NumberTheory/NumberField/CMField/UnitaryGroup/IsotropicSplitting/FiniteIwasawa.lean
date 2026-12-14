@@ -1,0 +1,164 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Iwasawa
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralWitt
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Primitive
+import TauCeti.Order.Preorder.Finite
+
+/-!
+# The Iwasawa decomposition of the finite adelic unitary group
+
+Let `E` be a CM field containing a primitive fourth and a primitive seventh root of unity, `Ô`
+its integral finite adeles, `G_f = U(1_n)(𝔸_f)` the finite adelic unitary group and
+`K₀ = G_f ∩ GL_n(Ô)` its integral subgroup (`TauCeti.integralAdelicUnitaryGroup`). Let `S` be an
+isotropic splitting (`TauCeti.IsotropicSplitting`) of the standard form `1_n` over `𝔸_f` along
+`p`, with isotropic frame `k` and core Gram matrix `A₀`, for instance the finite adelic frames
+`TauCeti.IsotropicSplitting.finiteSplitting` of a rational splitting. This file proves the finite
+component of the Iwasawa decomposition `G = P K_max`: for every ranking `wt` of the frame by a
+preorder and every `g ∈ G_f` there is `κ ∈ K₀` such that `g κ k = k b` with `b ∈ GL_p(𝔸_f)` block
+upper triangular for `wt`. Given moreover a unit `j` of `𝔸_f` with `star j = -j`, which the
+unipotent elements `n(c, z)` of `S` depend on, `g κ = n(c, z) m(b, g₀)` is a unipotent element
+times the Levi element `m(b, g₀)`, whose components are the same `b` and some `g₀` in the unitary
+group of the core form `A₀`.
+
+## Main results
+
+* `TauCeti.IsotropicSplitting.exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul`: the Iwasawa
+  decomposition at the finite places, `g κ k = k b` with `κ ∈ K₀` and `b` block triangular.
+* `TauCeti.IsotropicSplitting.exists_mem_integralAdelicUnitaryGroup_mul_eq_unipotent_mul_levi`:
+  for a unit `j` with `star j = -j`, the same with `g κ = n(c, z) m(b, g₀)`, where `b` is block
+  triangular for `wt` and `g₀` lies in the unitary group of `A₀`.
+
+## Method
+
+The first statement is the abstract Witt-to-Iwasawa factorization
+`TauCeti.IsotropicSplitting.exists_mul_mul_k_eq_k_mul_of_witt`, with the primitive frames as
+distinguished class and the block triangular group of a ranking `r : p → ℕ` that strictly
+increases along `wt` (`TauCeti.exists_injective_nat_lt_of_apply_lt`); triangularity for `r`
+implies it for `wt`. A left invertible frame is made primitive by a block triangular change of
+basis since `Ô ⊆ 𝔸_f` is a valuation pair
+(`Subring.IsValuationPair.exists_blockTriangular_mul_eq_map`), and two isotropic primitive frames
+are carried to each other by `K₀` by Witt's theorem over `Ô`
+(`TauCeti.exists_mem_integralAdelicUnitaryGroup_mul_eq`, Gram matrix `0`). The second is then the
+Levi decomposition `TauCeti.IsotropicSplitting.exists_eq_unipotent_mul_levi`.
+
+## Provenance
+
+The finite component of `New.Space.Splitting.exists_mem_maxCompact_actsOnFrame` and
+`New.Space.Splitting.iwasawa` in `src/Lib/Adelic/Witt/IwasawaDecomposition.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+PBC). Here the finite places are treated on their own, for any isotropic splitting of `1_n`
+over `𝔸_f`.
+
+## References
+
+* J. Tits, *Reductive groups over local fields*, Proc. Sympos. Pure Math. 33 (1979), part 1,
+  §§3.3.2, 3.8.1.
+* U. A. First, *Witt's extension theorem for quadratic spaces over semiperfect rings*, J. Pure
+  Appl. Algebra 219 (2015), Corollary 4.9.
+-/
+
+public section
+
+open Matrix NumberField
+open scoped NumberField.AdeleRing
+
+namespace TauCeti.IsotropicSplitting
+
+open IsDedekindDomain FiniteAdeleRing
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n n₀ p α : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] [Preorder α]
+  {A₀ : Matrix n₀ n₀ 𝔸ᶠ[E]}
+
+/-- **The Iwasawa decomposition at the finite places.** Let `E` contain a primitive fourth and a
+primitive seventh root of unity, and let `S` be an isotropic splitting of `1_n` over `𝔸_f` with
+isotropic frame `k`. For every ranking `wt` of the frame by a preorder and every `g ∈ G_f` there
+is `κ ∈ K₀` such that `g κ k = k b` for some `b ∈ GL_p(𝔸_f)` block upper triangular for `wt`. -/
+theorem exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+    (S : IsotropicSplitting (1 : Matrix n n 𝔸ᶠ[E]) A₀ p) (wt : p → α)
+    (g : finiteAdelicUnitaryGroup E n) :
+    ∃ κ ∈ integralAdelicUnitaryGroup E n,
+      ∃ b : GL p 𝔸ᶠ[E], (b : Matrix p p 𝔸ᶠ[E]).BlockTriangular wt ∧
+      (((g * κ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k =
+        S.k * (b : Matrix p p 𝔸ᶠ[E]) := by
+  set Ô := integralAdeles (𝓞 E) E
+  set e := MulEquiv.subgroupCongr (unitaryGroupOf_one (R := 𝔸ᶠ[E]) (n := n))
+  -- `e` and its inverse do not change the underlying element of `GL n 𝔸ᶠ[E]`.
+  have he (x) : ((e x : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) = x :=
+    MulEquiv.subgroupCongr_apply _ x
+  have he' (x) : ((e.symm x : unitaryGroupOf (1 : Matrix n n 𝔸ᶠ[E])) : GL n 𝔸ᶠ[E]) = x :=
+    MulEquiv.subgroupCongr_symm_apply _ x
+  -- The distinguished frames are the primitive ones, the compact set is `K₀`, and `b` is block
+  -- triangular for a refinement `r : p → ℕ` of `wt`.
+  obtain ⟨r, -, hr⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt wt
+  let P : Matrix n p 𝔸ᶠ[E] → Prop := fun X ↦ ∃ (Y : Matrix n p Ô) (M : Matrix p n Ô),
+    M * Y = 1 ∧ X = Y.map Subtype.val
+  let C : Set (unitaryGroupOf (1 : Matrix n n 𝔸ᶠ[E])) :=
+    {κ | e κ ∈ integralAdelicUnitaryGroup E n}
+  have hB {X : Matrix n p 𝔸ᶠ[E]} (hX : ∃ L : Matrix p n 𝔸ᶠ[E], L * X = 1) :
+      ∃ b ∈ blockTriangularGroup 𝔸ᶠ[E] r, P (X * (b : Matrix p p 𝔸ᶠ[E])) :=
+    let ⟨_, hL⟩ := hX
+    let ⟨b, hb, hP⟩ :=
+      (isValuationPair_integralAdeles (𝓞 E) E).exists_blockTriangular_mul_eq_map r hL
+    ⟨b, mem_blockTriangularGroup_iff.mpr hb, hP⟩
+  -- The Gram matrix of `Y` over `Ô`, mapped to `𝔸ᶠ[E]`, is that of the mapped frame.
+  -- The ring homomorphism `Ô.val` is `Subtype.val` on elements, by definition.
+  have hgram (Y : Matrix n p Ô) :
+      (Y.map Subtype.val)ᴴ * Y.map Subtype.val = (Yᴴ * Y).map Subtype.val := by
+    have h := conjTranspose_map_mul_mul (f := (Ô.val : Ô →+* 𝔸ᶠ[E]))
+      (fun a ↦ NumberField.IsCMField.coe_star_integralAdeles a) 1 Y Y
+    rw [Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one, Matrix.mul_one] at h
+    exact h
+  have hWitt {X Y : Matrix n p 𝔸ᶠ[E]} (hX : P X) (hY : P Y)
+      (hX₀ : Xᴴ * (1 : Matrix n n 𝔸ᶠ[E]) * X = 0) (hY₀ : Yᴴ * (1 : Matrix n n 𝔸ᶠ[E]) * Y = 0) :
+      ∃ κ ∈ C, ((κ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * X = Y := by
+    obtain ⟨X', M, hM, rfl⟩ := hX
+    obtain ⟨Y', N, hN, rfl⟩ := hY
+    rw [Matrix.mul_one, hgram] at hX₀ hY₀
+    have hmap : (X'ᴴ * X').map Subtype.val = (Y'ᴴ * Y').map Subtype.val := hX₀.trans hY₀.symm
+    obtain ⟨κ, hκ, hκX⟩ := exists_mem_integralAdelicUnitaryGroup_mul_eq h₄ h₇ hM hN
+      (Matrix.map_injective Subtype.val_injective hmap)
+    refine ⟨e.symm κ, ?_, ?_⟩
+    · simpa only [C, Set.mem_ofPred_eq, MulEquiv.apply_symm_apply] using hκ
+    · rwa [he']
+  obtain ⟨κ, hκ, b, hb, h⟩ :=
+    S.exists_mul_mul_k_eq_k_mul_of_witt (P := P) (C := C) (e.symm g) hB hWitt
+  rw [Subgroup.coe_mul, he'] at h
+  refine ⟨e κ, hκ, b, fun _ _ hij ↦ mem_blockTriangularGroup_iff.mp hb (hr _ _ hij), ?_⟩
+  rwa [Subgroup.coe_mul, he]
+
+/-- **The Iwasawa decomposition at the finite places, with the Levi decomposition.** Under the
+hypotheses of `exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul`, for a unit `j` of
+`𝔸_f` with `star j = -j`, every `g ∈ G_f` has a right translate `g κ`, `κ ∈ K₀`, that is the
+product `n(c, z) m(b, g₀)` of a unipotent element and the Levi element of some `b ∈ GL_p(𝔸_f)`
+block upper triangular for `wt` and some `g₀` in the unitary group of the core. -/
+theorem exists_mem_integralAdelicUnitaryGroup_mul_eq_unipotent_mul_levi {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+    (S : IsotropicSplitting (1 : Matrix n n 𝔸ᶠ[E]) A₀ p) {j : 𝔸ᶠ[E]ˣ}
+    (hj : star (j : 𝔸ᶠ[E]) = -j) (wt : p → α) (g : finiteAdelicUnitaryGroup E n) :
+    ∃ κ ∈ integralAdelicUnitaryGroup E n,
+      ∃ b : GL p 𝔸ᶠ[E], (b : Matrix p p 𝔸ᶠ[E]).BlockTriangular wt ∧
+      ∃ (c : Matrix n₀ p 𝔸ᶠ[E]) (z : Matrix p p 𝔸ᶠ[E]) (g₀ : unitaryGroupOf A₀),
+        ((g * κ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) =
+          ((S.unipotent hj c z * S.levi (b, g₀) : unitaryGroupOf _) : GL n 𝔸ᶠ[E]) := by
+  set e := MulEquiv.subgroupCongr (unitaryGroupOf_one (R := 𝔸ᶠ[E]) (n := n))
+  have he' (x) : ((e.symm x : unitaryGroupOf (1 : Matrix n n 𝔸ᶠ[E])) : GL n 𝔸ᶠ[E]) = x :=
+    MulEquiv.subgroupCongr_symm_apply _ x
+  obtain ⟨κ, hκ, b, hb, h⟩ := S.exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul h₄ h₇ wt g
+  obtain ⟨c, z, ⟨b', g₀⟩, hx, hb', -⟩ := S.exists_eq_unipotent_mul_levi hj (e.symm (g * κ))
+    (by rwa [he'])
+  obtain rfl : b' = b := Units.ext hb'
+  refine ⟨κ, hκ, b', hb, c, z, g₀, ?_⟩
+  rw [← he' (g * κ), hx]
+
+end TauCeti.IsotropicSplitting
