@@ -78,8 +78,6 @@ compact.
   for a left- and inversion-invariant measure, `x ↦ g / x` (or the point reflection `x ↦ g - x`)
   carries the restriction of the measure to a set `t` to its restriction to the image `s` of `t`;
   for `s = t` it preserves the restriction.
-* `TauCeti.div_mem_iff_symm`, `TauCeti.sub_mem_iff_symm`: if `x ↦ g / x` (or `x ↦ g - x`) maps
-  `t` onto `s`, then it maps `s` onto `t`, so the restricted measures can be exchanged back.
 * `Measure.isMulLeftInvariant_comap`, `Measure.isAddLeftInvariant_comap`,
   `Measure.isMulRightInvariant_comap`, `Measure.isAddRightInvariant_comap`: the pullback of a
   left- or right-invariant measure along a group homomorphism is left- or right-invariant, without
@@ -217,13 +215,6 @@ theorem _root_.MeasureTheory.Measure.measure_inter_addSubgroup_eq_zero_of_encard
   obtain ⟨s, rfl⟩ := Infinite.exists_subset_card_eq ι N
   exact ((ENNReal.le_div_iff_mul_le (Or.inl h0)
     (Or.inl (ne_top_of_le_ne_top hμH (measure_mono inter_subset_right)))).mpr (key s)).not_gt hN
-
-/-- If `x ↦ g / x` maps `t` onto `s`, then it maps `s` onto `t`, since it is an involution. -/
-@[to_additive /-- If the point reflection `x ↦ g - x` maps `t` onto `s`, then it maps `s` onto `t`,
-since it is an involution. -/]
-theorem div_mem_iff_symm {G : Type*} [CommGroup G] {g : G} {s t : Set G}
-    (hs : ∀ x, g / x ∈ s ↔ x ∈ t) (x : G) : g / x ∈ t ↔ x ∈ s := by
-  rw [← hs, div_div_cancel]
 
 end TauCeti
 

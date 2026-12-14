@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Basic
 public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
--- `TauCeti.sub_mem_iff_symm` appears in the statements of the inverse lemmas.
-public import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Point reflections of `Lᵖ`
