@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Contraction
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.Instances.Icc
 
 /-!
 # The homotopy operator along a family of maps
@@ -39,8 +40,8 @@ and the contraction slot first: `K_p ω = h (P^* ω)`
 `h (Φ^* ω)` at `x` for every map `Φ : M × [0, 1] → N` differentiable at the points `(x, t)`: it is
 the time integral of the contractions of `ω` along the slices `Φ (·, t)` and the sections `dΦ (∂ₜ)`
 (`TauCeti.homotopyOperator_mpullback_apply_eq_integral_contractionAlongMap`). Through this
-identification, the homotopy formula, its corollary for closed forms, its degree-zero case and the
-preservation of `C^r` regularity transfer from `h` to `K_p`.
+identification, the homotopy formula, its corollary for closed forms, its degree-zero case, the
+preservation of `C^r` regularity and naturality transfer from `h` to `K_p`.
 
 ## Main definitions
 
@@ -57,6 +58,9 @@ preservation of `C^r` regularity transfer from `h` to `K_p`.
 * `TauCeti.mextDeriv_familyHomotopyOperator`: for a closed form, `d (K_p ω) = p₁^* ω - p₀^* ω`.
 * `TauCeti.familyHomotopyOperator_mextDeriv_eq_sub`: in degree zero, `K_p (dθ) = p₁^* θ - p₀^* θ`.
 * `TauCeti.IsSmoothForm.familyHomotopyOperator`: `K_p` preserves `C^r` regularity.
+* `TauCeti.mpullback_familyHomotopyOperator`, `TauCeti.familyHomotopyOperator_mpullback`:
+  naturality of `K_p` in the source and in the target, `g^* (K_p ω) = K_(p_t ∘ g) ω` and
+  `K_p (q^* η) = K_(q ∘ p_t) η`.
 
 ## References
 
@@ -194,11 +198,8 @@ theorem homotopyOperator_mpullback_apply_eq_familyHomotopyOperator_apply {p : �
       (projIcc 0 1 zero_le_one t) := by
     rw [projIcc_of_mem zero_le_one htI]
     exact (hp ⟨t, htI⟩).comp _ (mdifferentiableAt_const.prodMk mdifferentiableAt_id)
-  have hproj : MDifferentiableAt 𝓘(ℝ, ℝ) (𝓡∂ 1) (projIcc (0 : ℝ) 1 zero_le_one) t :=
-    ((contMDiffOn_projIcc (n := 1) t htI).contMDiffAt
-      (Icc_mem_nhds ht'.1 ht'.2)).mdifferentiableAt one_ne_zero
   have hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I' (fun u ↦ p u x) t := by
-    refine (hs.comp t hproj).congr_of_eventuallyEq ?_
+    refine (hs.comp t (mdifferentiableAt_projIcc ht')).congr_of_eventuallyEq ?_
     filter_upwards [Icc_mem_nhds ht'.1 ht'.2] with u hu
     simp only [Function.comp_apply, projIcc_of_mem zero_le_one hu]
   have hV : mfderiv (𝓡∂ 1) I' (fun r : Icc (0 : ℝ) 1 ↦ p r x) ⟨t, htI⟩ 1 =
@@ -266,6 +267,40 @@ theorem IsSmoothForm.familyHomotopyOperator {r : ℕ∞} [IsManifold I 1 M] [IsM
     IsSmoothForm I r (TauCeti.familyHomotopyOperator I I' p ω) := by
   rw [← homotopyOperator_mpullback_eq_familyHomotopyOperator (hp.mdifferentiable (by simp))]
   exact (hω.mpullback hp).homotopyOperator
+
+/-- **Naturality of the homotopy operator along a family in the source.** For a family
+`p : ℝ → M → N` whose cylinder map `(x, t) ↦ p t x` on `M × [0, 1]` is `C¹`, a differentiable map
+`g : M'' → M` and a continuous form `ω` on `N` with values in a Banach space,
+`g^* (K_p ω) = K_(p_t ∘ g) ω`. -/
+theorem mpullback_familyHomotopyOperator {E'' H'' M'' : Type*} [NormedAddCommGroup E'']
+    [NormedSpace ℝ E''] [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''}
+    [TopologicalSpace M''] [ChartedSpace H'' M''] [IsManifold I 1 M] [IsManifold I' 1 N]
+    [CompleteSpace F] {g : M'' → M} (hg : MDifferentiable I'' I g) {p : ℝ → M → N}
+    (hp : ContMDiff (I.prod (𝓡∂ 1)) I' 1 (fun q : M × Icc (0 : ℝ) 1 ↦ p q.2 q.1))
+    {ω : RoughForm I' N F (k + 1)} (hω : IsSmoothForm I' 0 ω) :
+    mpullback I'' I g (TauCeti.familyHomotopyOperator I I' p ω) =
+      TauCeti.familyHomotopyOperator I'' I' (fun t ↦ p t ∘ g) ω := by
+  have hd := hp.mdifferentiable one_ne_zero
+  have hgid : MDifferentiable (I''.prod (𝓡∂ 1)) (I.prod (𝓡∂ 1))
+      (Prod.map g (id : Icc (0 : ℝ) 1 → Icc (0 : ℝ) 1)) := hg.prodMap mdifferentiable_id
+  rw [← homotopyOperator_mpullback_eq_familyHomotopyOperator hd,
+    ← homotopyOperator_mpullback_prodMap_id_of_isSmoothForm hg
+      (hω.mpullback (by simpa using hp)), ← mpullback_comp hgid hd]
+  exact homotopyOperator_mpullback_eq_familyHomotopyOperator (p := fun t ↦ p t ∘ g) (hd.comp hgid) ω
+
+/-- **Naturality of the homotopy operator along a family in the target.** For a family
+`p : ℝ → M → N` whose cylinder map `(x, t) ↦ p t x` on `M × [0, 1]` is differentiable and a
+differentiable map `q : N → N''`, `K_p (q^* η) = K_(q ∘ p_t) η` for every form `η` on `N''`. -/
+theorem familyHomotopyOperator_mpullback {E'' H'' N'' : Type*} [NormedAddCommGroup E'']
+    [NormedSpace ℝ E''] [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''}
+    [TopologicalSpace N''] [ChartedSpace H'' N''] {q : N → N''} (hq : MDifferentiable I' I'' q)
+    {p : ℝ → M → N}
+    (hp : MDifferentiable (I.prod (𝓡∂ 1)) I' (fun q : M × Icc (0 : ℝ) 1 ↦ p q.2 q.1))
+    (η : RoughForm I'' N'' F (k + 1)) :
+    TauCeti.familyHomotopyOperator I I' p (mpullback I' I'' q η) =
+      TauCeti.familyHomotopyOperator I I'' (fun t ↦ q ∘ p t) η := by
+  rw [← homotopyOperator_mpullback_eq_familyHomotopyOperator hp, ← mpullback_comp hp hq]
+  exact homotopyOperator_mpullback_eq_familyHomotopyOperator (p := fun t ↦ q ∘ p t) (hq.comp hp) η
 
 variable [IsManifold I 2 M] [IsManifold I' 2 N] [CompleteSpace F]
 
