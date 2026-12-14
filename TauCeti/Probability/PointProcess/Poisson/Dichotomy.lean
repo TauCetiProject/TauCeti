@@ -25,8 +25,6 @@ decreases to `0`, dominated convergence identifies the probability that `∫ ‖
 
 ## Main statements
 
-* `TauCeti.Probability.IsPoissonRandomMeasure.ae_ae_of_ae`: a property that holds
-  `Λ`-almost everywhere holds `N ω`-almost everywhere for almost every `ω`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_lintegral_lt_top`: for an almost everywhere
   measurable `g : X → ℝ≥0` with `∫ min (g, 1) dΛ < ∞`, almost surely `∫ g dN < ∞`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_lintegral_eq_top`: for any
@@ -59,12 +57,6 @@ private theorem IsPoissonRandomMeasure.lintegral_expNeg_mul_lintegral
   have hlap := h.laplaceFunctional_eq_expNeg (hg.const_mul u)
   rw [Measure.laplaceFunctional_def] at hlap
   simpa only [lintegral_const_mul u hg] using hlap
-
-/-- A property that holds `Λ`-almost everywhere holds `N ω`-almost everywhere for almost every
-`ω`: the set where it fails has intensity zero, so it almost surely receives no point. -/
-theorem IsPoissonRandomMeasure.ae_ae_of_ae (h : IsPoissonRandomMeasure P N Λ) {p : X → Prop}
-    (hp : ∀ᵐ x ∂Λ, p x) : ∀ᵐ ω ∂P, ∀ᵐ x ∂N ω, p x := by
-  filter_upwards [h.ae_eq_zero (ae_iff.mp hp)] with ω hω using ae_iff.mpr hω
 
 /-- The finite case of `IsPoissonRandomMeasure.ae_lintegral_lt_top` for a measurable test. -/
 private theorem IsPoissonRandomMeasure.ae_lintegral_lt_top_of_measurable
