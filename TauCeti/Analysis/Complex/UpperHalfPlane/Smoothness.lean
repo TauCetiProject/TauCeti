@@ -91,9 +91,9 @@ theorem ContDiffOn.contDiffAt_coe_upperHalfPlane {E : Type*} [NormedAddCommGroup
 namespace TauCeti.UpperHalfPlane
 
 /-- A smooth function on `ℍ` is, read through `ofComplex`, `Cⁿ` at every point of `ℍ`, for every
-finite order `n`. -/
+order `n ≤ ∞`. -/
 theorem IsSmoothOnUpperHalfPlane.contDiffAt {f : ℍ → ℂ} (hf : IsSmoothOnUpperHalfPlane f)
-    (n : ℕ) (z : ℍ) : ContDiffAt ℝ n (f ∘ ofComplex) z :=
+    (n : ℕ∞) (z : ℍ) : ContDiffAt ℝ n (f ∘ ofComplex) z :=
   (ContDiffOn.contDiffAt_coe_upperHalfPlane hf z).of_le (mod_cast le_top)
 
 /-- A smooth function on `ℍ` is continuous. -/

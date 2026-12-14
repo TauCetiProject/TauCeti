@@ -302,7 +302,7 @@ theorem IsAutomorphic.horizontalCuspIntegral_mul (hf : IsAutomorphic N χ f) (k 
     horizontalCuspIntegral (N * k) σ f y = k * horizontalCuspIntegral N σ f y := by
   have h := (hf.periodic_smul_pt σ y).intervalIntegral_add_zsmul_eq' k 0
   simp only [zero_add, natCast_zsmul] at h
-  rw [horizontalCuspIntegral_def, horizontalCuspIntegral_def, Nat.cast_mul, mul_comm,
+  rw [horizontalCuspIntegral_def, horizontalCuspIntegral_def, Nat.cast_mul, mul_comm (N : ℝ),
     ← nsmul_eq_mul, h, nsmul_eq_mul]
 
 /-- **Cuspidality persists under raising the level**: if `f` is automorphic of level `M` and

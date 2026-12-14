@@ -146,9 +146,10 @@ theorem isMaassForm_const [NeZero N] (c : ℂ) : IsMaassForm N 1 0 (fun _ ↦ c)
   isSquareIntegrable := isSquareIntegrable_const c
 
 /-- **A nonzero Maass form has a unique eigenvalue**: if `f ≠ 0` is a Maass form with eigenvalues
-`lam` and `μ`, then `lam = μ`, since `(lam - μ) f = Δ f - Δ f = 0`. -/
-theorem IsMaassForm.eigenvalue_eq (hf : IsMaassForm N χ lam f) (hf' : IsMaassForm N χ μ f)
-    (hf0 : f ≠ 0) : lam = μ := by
+`lam` and `μ`, possibly at different levels and nebentypen, then `lam = μ`, since
+`(lam - μ) f = Δ f - Δ f = 0`. -/
+theorem IsMaassForm.eigenvalue_eq {N' : ℕ} {χ' : DirichletCharacter ℂ N'}
+    (hf : IsMaassForm N χ lam f) (hf' : IsMaassForm N' χ' μ f) (hf0 : f ≠ 0) : lam = μ := by
   obtain ⟨z, hz⟩ := Function.ne_iff.mp hf0
   have h := hf.hyperbolicLaplacian_eq z
   rw [hf'.hyperbolicLaplacian_eq z] at h

@@ -214,9 +214,6 @@ theorem IsSquareIntegrable.of_dvd [NeZero N] {M : ℕ} {χ' : DirichletCharacter
   obtain ⟨F, hF, hint⟩ := hf
   let G := gamma0PSL M
   let H := (gamma0PSL N).subgroupOf G
-  have : MeasurableConstSMul G ℍ := ⟨fun g ↦ measurable_const_smul (g : PSL(2, ℝ))⟩
-  have : SMulInvariantMeasure G ℍ volume :=
-    ⟨fun g ↦ SMulInvariantMeasure.measure_preimage_smul (g : PSL(2, ℝ))⟩
   have hU := isFundamentalDomain_subgroupOf_iff.1
     ((hF : IsFundamentalDomain G F).subgroup_iUnion_out_inv_smul H)
   rw [inf_eq_left.mpr (gamma0PSL_le_of_dvd h)] at hU
