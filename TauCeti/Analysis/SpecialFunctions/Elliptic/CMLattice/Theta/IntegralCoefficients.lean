@@ -48,10 +48,9 @@ integral.
 
 * K. Bannai and S. Kobayashi, *Algebraic theta functions and the p-adic interpolation of
   Eisenstein–Kronecker numbers*, Duke Math. J. **153** (2010), 229–295: the informal origin of the
-  integrality principle (the Origin of §3.3 of the roadmap
-  `ShortGRH/ThetaFunctionsAndUnitsOfCMLattices`). They expand theta functions of CM elliptic curves
-  integrally at ordinary primes `p ≥ 5`; here the principle holds for any normalised pointed lattice
-  and any ultrametric place `ι` with `‖ι a₁ ^ 4 - 64‖ = 1`, ordinary or not.
+  integrality principle. They expand theta functions of CM elliptic curves integrally at ordinary
+  primes `p ≥ 5`; here the principle holds for any normalised pointed lattice and any ultrametric
+  place `ι` with `‖ι a₁ ^ 4 - 64‖ = 1`, ordinary or not.
 * The statements and proofs are adapted from `New.CMLattice.norm_coeff_le_one_of_hasIntegralValues`,
   `New.CMLattice.mem_span_monomialSection` and `New.CMLattice.exists_polynomial_of_even` (the
   source of `PeriodPair.IsNormalizedPointed.exists_integral_expansion_of_even`) in
@@ -89,7 +88,8 @@ private theorem norm_eval_add_mul_eval_le_one (ι : ℂ →+* K) {f : ℂ → �
     simpa [AppellHumbertData.torsionValue_eq] using hθu
   have hval := h_int u k hk hku
   rw [AppellHumbertData.torsionValue_nsmul,
-    h_eq u (L.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθu)] at hval
+    h_eq u (L.add_notMem_of_twistedTranslate_translatedTheta_ne_zero fun h0 ↦ by
+      simp [h0] at hθu)] at hval
   simpa [← mul_assoc, ← mul_pow, hθu'] using hval
 
 /-- **Integral coefficients.** If `‖ι a₁ ^ 4 - 64‖ = 1`, `f = θ ^ m (P₀(x) + y P₁(x))` off
@@ -131,7 +131,8 @@ theorem norm_coeff_le_one_of_eq_translatedTheta_pow_mul (h : L.IsNormalizedPoint
       (Fin.val_injective.ne hij)).ge)
     (fun i ↦ by
       rw [← map_sub, L.translatedY_sub_translatedY_neg a₁ h.two_mul_mem
-        (L.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι (hθ i))]
+        (L.add_notMem_of_twistedTranslate_translatedTheta_ne_zero <| (map_ne_zero ι).mp <|
+          norm_ne_zero_iff.mp <| ne_of_eq_of_ne (hθ i) one_ne_zero)]
       exact h.norm_deriv_translatedX_div_two_pow_succ ι hdisc i) 1).mpr (fun i ↦ ?_) n
   · simpa only [Polynomial.coeff_map, NNReal.coe_one] using key
   simp only [Polynomial.eval_map, Polynomial.eval₂_hom, ← map_mul, ← map_add, NNReal.coe_one]
