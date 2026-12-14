@@ -142,13 +142,6 @@ namespace TaylorWilesDatum
 variable {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k} {S : Set (HeightOneSpectrum (𝓞 F))}
   {p N : ℕ}
 
-/-- If the characteristic polynomial of a `2 × 2` matrix is `(X - a) (X - b)`, then its trace is
-`a + b`. -/
-private theorem trace_eq_add_of_charpoly_eq {M : Matrix (Fin 2) (Fin 2) k} {a b : k}
-    (h : M.charpoly = (X - C a) * (X - C b)) : M.trace = a + b := by
-  simpa [Fin.sum_univ_two] using
-    trace_eq_sum_of_charpoly_eq_prod (d := ![a, b]) (by simpa [Fin.prod_univ_two] using h)
-
 /-! ### The empty datum and change of level -/
 
 /-- The Taylor–Wiles datum with no places. It is a datum of every level. -/
@@ -258,14 +251,14 @@ theorem charpoly_apply (hv : v ∈ D.places) (hσ : σ ∈ frobeniusSet {v}) :
       (X - C (D.eigenvalue v)) *
         (X - C ((ρbar σ : Matrix (Fin 2) (Fin 2) k).trace - D.eigenvalue v)) := by
   obtain ⟨β, -, h⟩ := D.exists_charpoly_apply_eq hv hσ
-  rw [h, trace_eq_add_of_charpoly_eq h, add_sub_cancel_left]
+  rw [h, trace_eq_add_of_charpoly_eq_mul h, add_sub_cancel_left]
 
 /-- At an arithmetic Frobenius `σ` at a prime above a Taylor–Wiles place `v`, the two eigenvalues
 `α_v` and `tr (ρbar σ) - α_v` of `ρbar σ` are distinct. -/
 theorem trace_apply_sub_eigenvalue_ne (hv : v ∈ D.places) (hσ : σ ∈ frobeniusSet {v}) :
     (ρbar σ : Matrix (Fin 2) (Fin 2) k).trace - D.eigenvalue v ≠ D.eigenvalue v := by
   obtain ⟨β, hβ, h⟩ := D.exists_charpoly_apply_eq hv hσ
-  rwa [trace_eq_add_of_charpoly_eq h, add_sub_cancel_left]
+  rwa [trace_eq_add_of_charpoly_eq_mul h, add_sub_cancel_left]
 
 /-- The selected eigenvalue at a Taylor–Wiles place `v` is a root of the characteristic polynomial
 of `ρbar σ` for every arithmetic Frobenius `σ` at a prime above `v`. -/
