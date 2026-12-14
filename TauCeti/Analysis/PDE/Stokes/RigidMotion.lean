@@ -45,6 +45,9 @@ on `G`; for `G = F` this is a rigid motion of `F`. With the coordinate-free stre
 `TauCeti.Stokes.stressOperator`, and conjugation `A ↦ O A O⁻¹` written
 `LinearIsometryEquiv.conjStarAlgEquiv`:
 
+* `LinearIsometryEquiv.fderiv_rigidMotion` and `LinearIsometryEquiv.trace_fderiv_rigidMotion` (in
+  `TauCeti.Analysis.InnerProductSpace.Trace.FDeriv`): `Du' (T x) = O Du(x) O⁻¹`, and so
+  `div u' (T x) = div u x`, with no regularity assumption;
 * `LinearIsometryEquiv.stressOperator_rigidMotion`: `σ(u',p') (T x) = O σ(u,p)(x) O⁻¹`, with the
   traction law `LinearIsometryEquiv.stressOperator_rigidMotion_apply`;
 * `LinearIsometryEquiv.traceL_fderiv_rigidMotion` (in
@@ -218,11 +221,8 @@ theorem _root_.LinearIsometryEquiv.stressOperator_rigidMotion [CompleteSpace F] 
     (O : F ≃ₗᵢ[ℝ] G) (μ : ℝ) (u : F → F) (p : F → ℝ) (c : G) (x : F) :
     stressOperator μ (fun y => O (u (O.symm (y - c)))) (fun y => p (O.symm (y - c))) (O x + c) =
       O.conjStarAlgEquiv (stressOperator μ u p x) := by
-  have h := O.toContinuousLinearEquiv.fderiv_comp_comp_symm_sub O.toContinuousLinearEquiv u c x
-  simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    ← LinearIsometryEquiv.toContinuousLinearEquiv_symm] at h
-  rw [stressOperator_def, h, add_sub_cancel_right, O.symm_apply_apply, stressOperator_def,
-    ← O.newtonianStressOperator_conjStarAlgEquiv, LinearIsometryEquiv.conjStarAlgEquiv_apply]
+  rw [stressOperator_def, O.fderiv_rigidMotion, add_sub_cancel_right, O.symm_apply_apply,
+    stressOperator_def, ← O.newtonianStressOperator_conjStarAlgEquiv]
 
 /-- **Covariance of the coordinate-free traction.** At `O x + c`, the transported stress acting on
 the normal `O ν` is `O (σ(u,p)(x) ν)`. -/
