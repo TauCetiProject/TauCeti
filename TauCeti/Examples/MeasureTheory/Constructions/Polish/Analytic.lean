@@ -20,7 +20,7 @@ open MeasureTheory
 
 -- Equality on `ℝ` has an analytic graph, so `ℝ` is a continuous image of Baire space.
 example : ∃ f : (ℕ → ℕ) → ℝ, Continuous f ∧ Function.Surjective f :=
-  exists_continuous_surjective_of_analyticSet (R := (· = ·)) (fun _ => rfl)
+  exists_nat_nat_continuous_surjective_of_analyticSet (R := (· = ·)) (fun _ => rfl)
     (isClosed_diagonal (X := ℝ)).analyticSet
 
 -- Without a point the parametrization fails: equality on the empty type has an analytic graph, but
