@@ -27,10 +27,10 @@ When the action is jointly continuous, the component stabilizer contains the ide
 (`TauCeti.connectedComponent_one_subset_componentStabilizer`), and it is all of `G` when `X` is
 preconnected (`TauCeti.componentStabilizer_eq_top`).
 
-A locally constant function `ε : X → D` into a monoid which is equivariant along a homomorphism
-`χ : G →* D`, `ε(x · g) = ε(x) χ(g)`, bounds the component stabilizer: `χ` is trivial on it
-(`IsLocallyConstant.componentStabilizer_le_ker`), since `ε` is constant on the component
-of `x₀`. For instance, a principal bundle with structure group `O(n)` and an orientation
+A locally constant function `ε : X → D` into a left-cancellative monoid which is equivariant
+along a homomorphism `χ : G →* D`, `ε(x · g) = ε(x) χ(g)`, bounds the component stabilizer: `χ`
+is trivial on it (`IsLocallyConstant.componentStabilizer_le_ker`), since `ε` is constant on the
+component of `x₀`. For instance, a principal bundle with structure group `O(n)` and an orientation
 `ε(x · g) = ε(x) det g` has component stabilizers inside `SO(n)`.
 
 ## Main definitions
