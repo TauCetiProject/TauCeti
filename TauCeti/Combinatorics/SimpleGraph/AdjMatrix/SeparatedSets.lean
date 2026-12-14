@@ -60,8 +60,11 @@ private theorem exists_separated_compression
     simp only [col_apply', S, of_apply]
   refine ⟨S, ?_, ?_⟩
   · ext j k
-    simp only [Matrix.mul_apply, conjTranspose_apply, star_trivial, S, of_apply]
-    rw [← dotProduct, extend_zero_dotProduct Subtype.val_injective]
+    have hrow : Sᴴ j = S.col j := by
+      ext v
+      simp [col_apply]
+    rw [Matrix.mul_apply', hrow, ← col_apply' S k]
+    simp only [hcol, extend_zero_dotProduct Subtype.val_injective]
     by_cases hjk : j = k
     · subst k
       simpa only [Function.comp_def, Subtype.val_injective.extend_apply, one_apply_eq] using hunit j
@@ -71,7 +74,7 @@ private theorem exists_separated_compression
         Function.extend_val_apply' (Set.disjoint_left.mp (hdisj hjk) v.property),
         Pi.zero_apply, mul_zero]
   · ext j k
-    rw [conjTranspose_mul_mul_apply, star_trivial, hcol, hcol,
+    simp only [conjTranspose_mul_mul_apply, star_trivial, hcol,
       extend_zero_dotProduct Subtype.val_injective, mulVec_extend_zero Subtype.val_injective]
     -- Restricting the rows after multiplication is multiplication by the rectangular submatrix.
     have hrestrict : ((G.adjMatrix ℝ).submatrix id (Subtype.val : s k → V) *ᵥ x k) ∘
@@ -81,8 +84,8 @@ private theorem exists_separated_compression
     rw [hrestrict]
     by_cases hjk : j = k
     · subst k
-      rw [diagonal_apply_eq, submatrix_adjMatrix_induce, hx, largestEigenvalue_def,
-        dotProduct_smul, smul_eq_mul, hunit, mul_one]
+      rw [submatrix_adjMatrix_induce, hx]
+      simp [largestEigenvalue_def, dotProduct_smul, hunit]
     · have hzero : (G.adjMatrix ℝ).submatrix (Subtype.val : s j → V)
           (Subtype.val : s k → V) = 0 := by
         ext v w
