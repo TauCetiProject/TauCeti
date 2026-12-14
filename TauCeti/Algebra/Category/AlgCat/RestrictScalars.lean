@@ -15,8 +15,8 @@ Helper lemmas and the forgetful-functor comparison isomorphism for Mathlib's
 
 ## Main declarations
 
-* `RingHom.algCatRestrictScalars_smul`: scalar multiplication on `(AlgCat.restrictScalars f).obj A`
-  acts via `f`.
+* `RingHom.algCatRestrictScalars_algebraMap` and `RingHom.algCatRestrictScalars_smul`: scalar map
+  and scalar multiplication on `(AlgCat.restrictScalars f).obj A` act via `f`.
 * `RingHom.algCatRestrictScalarsForgetAddCommGrpIso`: natural isomorphism showing that restricting
   scalars on `AlgCat` along `f : E →+* k` does not change the underlying additive commutative group,
   together with `@[simp]` elementwise evaluation lemmas
@@ -33,6 +33,13 @@ universe u
 namespace RingHom
 
 variable {E k : Type u} [CommRing E] [CommRing k] (f : E →+* k)
+
+/-- The restricted `E`-algebra structure on `(AlgCat.restrictScalars f).obj A` has scalar map
+`algebraMap k A ∘ f`. -/
+@[simp]
+theorem algCatRestrictScalars_algebraMap (A : AlgCat.{u} k) (r : E) :
+    algebraMap E ((AlgCat.restrictScalars.{u} f).obj A) r = algebraMap k A (f r) :=
+  rfl
 
 /-- Scalar multiplication on `(AlgCat.restrictScalars f).obj A` acts via `f`. -/
 theorem algCatRestrictScalars_smul (A : AlgCat.{u} k) (c : E) (y : A) :

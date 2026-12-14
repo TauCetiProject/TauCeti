@@ -144,29 +144,31 @@ theorem hodgeCohomologyBaseChange_hodgeCohomologyScale
     (a' := a') (γ := γ) hnat (ExtWithAction.toExt _ x)).symm
 
 /-- Base change along the identity ring homomorphism agrees with pullback along
-`TauCeti.CommAlgCat.restrictScalarsId`. -/
+`RingHom.commAlgCatRestrictScalarsId`. -/
 @[simp]
 theorem hodgeCohomologyBaseChange_id
     (N : _root_.CommAlgCat.{u} E ⥤ AddCommGrpCat.{u}) (q : ℕ)
     (x : N.HodgeCohomology.{t} q) :
     N.hodgeCohomologyBaseChange.{t, t} (RingHom.id E) q x =
       NatTrans.hodgeCohomologyPullback
-        (whiskerRight (TauCeti.CommAlgCat.restrictScalarsId.{u} E).hom N) q x := by
+        (whiskerRight ((RingHom.id E).commAlgCatRestrictScalarsId.{u} rfl).hom N) q x := by
   have hα :
       whiskerRight (RingHom.id E).hodgePairRestrictScalarsSqZeroExtIso.inv N ≫
-        whiskerRight (HodgePair.restrictScalarsId E).hom (HodgePair.sqZeroExt ⋙ N) =
+        whiskerRight ((RingHom.id E).hodgePairRestrictScalarsId rfl).hom
+          (HodgePair.sqZeroExt ⋙ N) =
       HodgePair.sqZeroExt.whiskerLeft
-        (whiskerRight (TauCeti.CommAlgCat.restrictScalarsId.{u} E).hom N) := by
+        (whiskerRight ((RingHom.id E).commAlgCatRestrictScalarsId.{u} rfl).hom N) := by
     have h := congrArg (fun τ ↦ whiskerRight τ N)
-      (HodgePair.hodgePairRestrictScalarsSqZeroExtIso_inv_comp_whiskerRight_restrictScalarsId E)
+      ((RingHom.id E).hodgePairRestrictScalarsSqZeroExtIso_inv_comp_hodgePairRestrictScalarsId rfl)
     simp only [Functor.whiskerRight_comp] at h
     exact h
   apply (ExtWithAction.toExt _).injective
   simp only [toExt_hodgeCohomologyBaseChange, NatTrans.toExt_hodgeCohomologyPullback]
-  have hβ : Functor.whiskerRight (HodgePair.restrictScalarsId E).hom
+  have hβ : Functor.whiskerRight ((RingHom.id E).hodgePairRestrictScalarsId rfl).hom
       (HodgePair.exteriorAddCommGrp (k := E)) ≫ 𝟙 _ =
       (RingHom.id E).hodgePairRestrictScalarsExteriorAddCommGrpIso.hom := by
-    rw [Category.comp_id, HodgePair.whiskerRight_restrictScalarsId_exteriorAddCommGrp E]
+    rw [Category.comp_id,
+      (RingHom.id E).whiskerRight_hodgePairRestrictScalarsId_exteriorAddCommGrp rfl]
   rw [← hβ, extComparison_whiskerRight_comp, extComparison_id_apply, hα]
   exact congrArg (fun e ↦ (Ext.mk₀ _).comp e (zero_add q))
     (Ext.comp_mk₀_id (ExtWithAction.toExt _ x))
