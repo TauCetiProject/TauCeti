@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Sobolev.Local.Norm.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # `Cᵏ` sections are Sobolev sections
@@ -215,13 +216,9 @@ theorem exists_forall_norm_ofContMDiffSection_zero_le [IsManifold 𝓘(ℝ, E) (
         · rw [lpNorm_of_not_aestronglyMeasurable hfm]
           exact lpNorm_nonneg
     _ = K j * m i * δ := by
-        have h := lpNorm_const_smul (p := p) (K j * δ) (fun _ : E ↦ (1 : ℝ))
-          (μ.restrict (A.image i))
-        have he : ((K j * δ) • fun _ : E ↦ (1 : ℝ)) = fun _ ↦ K j * δ := by
-          funext
-          simp
-        rw [he, coe_nnNorm, Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) hδ)] at h
-        rw [h]
+        -- The constant `K j * δ` is `(K j * δ) • 1`.
+        rw [show (fun _ : E ↦ K j * δ) = (K j * δ) • fun _ : E ↦ (1 : ℝ) by ext; simp,
+          lpNorm_const_smul_of_nonneg (mul_nonneg (norm_nonneg _) hδ)]
         ring
 
 variable [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]

@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.TwistSign
+import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Geometry.Manifold.Algebra.Quotient.Tangent
 import TauCeti.Geometry.Manifold.ContMDiff.LineMap
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 
 /-!
 # The twisted determinant signs of a torus are locally constant in the coefficients
@@ -91,13 +91,7 @@ private theorem coord_tangentHom_eq {i : Fin A.n} {y : ℂ} (hy : y ∈ A.image 
     A.tangentHom.coord i θ y = θ ((A.chart i).symm y) := by
   have hx : (A.chart i).symm y ∈ (chartAt ℂ (A.center i)).source :=
     A.dom_subset_chart_source i (A.symm_mem_dom hy)
-  rw [A.coord_tangentHom]
-  simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
-    Trivial.continuousLinearMapAt_trivialization, AddSubgroup.symmL_trivializationAt_quotient hx,
-    ContinuousLinearMap.id_comp]
-  -- The identity acts on `TangentSpace 𝓘(ℝ, ℂ) x`, which is `ℂ` only by definition, so
-  -- `ContinuousLinearMap.comp_id` does not match syntactically; the composite is `θ x` by `rfl`.
-  rfl
+  rw [A.coord_tangentHom, AddSubgroup.inCoordinates_oneForm_quotient hx]
 
 /-- The zeroth-order terms of two normal operators of the torus differ by
 `((ν' - ν) ξ + (μ' - μ) conj ξ) dzbar`, which in each chart is bounded by the changes
@@ -178,9 +172,7 @@ theorem exists_pos_forall_detLineSign_torusCanonicalDetLineOrientation_eq (hp : 
   have hb : Function.Bijective (torusCauchyRiemannSobolevL A hν hμ p) := by
     by_contra hb
     exact h ((Module.Ray.detLineSign_eq_zero_iff _).2 hb)
-  have hD : (torusCauchyRiemannSobolevL A hν hμ p).IsInvertible :=
-    ⟨ContinuousLinearEquiv.ofBijective _ (LinearMap.ker_eq_bot.2 hb.1)
-      (LinearMap.range_eq_top.2 hb.2), ContinuousLinearEquiv.coe_ofBijective _ _ _⟩
+  have hD := ContinuousLinearMap.isInvertible_iff_bijective.2 hb
   obtain ⟨η, hη, hηD⟩ := Metric.eventually_nhds_iff.1 hD.eventually_nhds
   obtain ⟨C, hC, hCD⟩ := exists_forall_norm_torusCauchyRiemannSobolevL_sub_le A hp_top
   refine ⟨η / (2 * (C + 1)), by positivity, fun {ν' μ'} hν' hμ' hν'ν hμ'μ ↦ ?_⟩
