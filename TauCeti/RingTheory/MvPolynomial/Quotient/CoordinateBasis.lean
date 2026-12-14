@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Division
+import TauCeti.RingTheory.MvPolynomial.Basic
 
 /-!
 # Bases of quotients of polynomial rings from monomial coordinates
@@ -55,8 +56,7 @@ variable {M : Type*} [AddCommMonoid M] [Module R M]
 /-- The linear map sending each monomial `m` to `c m` sends `monomial m r` to `r • c m`. -/
 theorem constr_basisMonomials_monomial (c : (σ →₀ ℕ) → M) (m : σ →₀ ℕ) (r : R) :
     (basisMonomials σ R).constr R c (monomial m r) = r • c m := by
-  have hm : monomial m r = r • monomial m (1 : R) := by rw [smul_monomial, smul_eq_mul, mul_one]
-  rw [hm, map_smul]
+  rw [← smul_monomial_one m r, map_smul]
   exact congrArg (r • ·) ((basisMonomials σ R).constr_basis R c m)
 
 /-- A linear map out of `R[X_i : i ∈ σ]` that kills the product of every monomial with every
@@ -71,9 +71,7 @@ theorem linearMap_eq_zero_of_mem_span {f : MvPolynomial σ R →ₗ[R] M} {G : S
     induction q using MvPolynomial.induction_on' with
     | add p q hp hq => rw [add_mul, map_add, hp, hq, add_zero]
     | monomial m r =>
-      have hm : monomial m r = r • monomial m (1 : R) := by
-        rw [smul_monomial, smul_eq_mul, mul_one]
-      rw [hm, smul_mul_assoc, map_smul, h m g hg, smul_zero]
+      rw [← smul_monomial_one m r, smul_mul_assoc, map_smul, h m g hg, smul_zero]
   | zero => simp
   | add x y _ _ hx hy => exact fun q => by rw [mul_add, map_add, hx, hy, add_zero]
   | smul a x _ hx => exact fun q => by rw [smul_eq_mul, ← mul_assoc, hx]
@@ -111,8 +109,7 @@ theorem eq_linearCombination_constr_basisMonomials
   induction p using MvPolynomial.induction_on' with
   | add p q hp hq => rw [map_add, map_add, map_add, hp, hq]
   | monomial m r =>
-    have hm : monomial m r = r • monomial m (1 : R) := by rw [smul_monomial, smul_eq_mul, mul_one]
-    rw [constr_basisMonomials_monomial, map_smul, ← hc, hm, map_smul]
+    rw [constr_basisMonomials_monomial, map_smul, ← hc, ← smul_monomial_one m r, map_smul]
 
 variable {f c e}
 
@@ -122,17 +119,11 @@ theorem linearIndependent_of_monomialCoord
     (hker : ∀ p, f p = 0 → (basisMonomials σ R).constr R c p = 0)
     (he : ∀ k, c (e k) = Finsupp.single k 1) :
     LinearIndependent R fun k => f (monomial (e k) 1) := by
-  have hf (v : κ →₀ R) : f (Finsupp.linearCombination R (fun k => monomial (e k) (1 : R)) v) =
-      Finsupp.linearCombination R (fun k => f (monomial (e k) 1)) v := by
-    induction v using Finsupp.induction_linear with
-    | zero => simp
-    | add v₁ v₂ h₁ h₂ => rw [map_add, map_add, map_add, h₁, h₂]
-    | single k r =>
-      rw [Finsupp.linearCombination_single, Finsupp.linearCombination_single, map_smul]
   rw [linearIndependent_iff]
   intro v hv
   rw [← constr_basisMonomials_linearCombination c e he v]
-  exact hker _ ((hf v).trans hv)
+  exact hker _
+    ((Finsupp.apply_linearCombination R (f : MvPolynomial σ R →ₗ[R] M) _ v).trans hv)
 
 /-- Let `f` be a surjective linear map out of `R[X_i : i ∈ σ]`, `c m : κ →₀ R` proposed
 coordinates of the monomials and `e k` the monomial representing the `k`-th basis vector. If the

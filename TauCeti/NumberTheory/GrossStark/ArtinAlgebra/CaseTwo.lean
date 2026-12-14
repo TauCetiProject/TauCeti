@@ -817,18 +817,15 @@ private lemma coordOf_monomial_mul_relation [Nonempty ι] [NeZero s] (hw : IsUni
       coordOf_eq_zero_of_lt R a w (by simp; omega), smul_zero]
   · rw [X_pow_eq_monomial, monomial_mul_monomial, constr_basisMonomials_monomial,
       coordOf_eq_zero_of_lt R a w (by simp; omega), smul_zero]
-  · rw [mul_sub, X_mul_X, X_mul_X, mul_sub, monomial_mul_monomial, monomial_mul_monomial,
-      map_sub, constr_basisMonomials_monomial, constr_basisMonomials_monomial, coordOf_y_mul_sub,
-      sub_self]
-  · rw [X_pow_eq_monomial, X_pow_eq_monomial, C_mul_monomial, C_mul_monomial, mul_sub,
-      monomial_mul_monomial, monomial_mul_monomial, map_sub, constr_basisMonomials_monomial,
-      constr_basisMonomials_monomial, one_mul, one_mul, mul_one, mul_one,
-      coordOf_w_relation R a w hw, sub_self]
-  · rw [← monomial_epsExp, X_pow_eq_monomial, X_pow_eq_monomial, mul_sub, mul_sub (C _),
-      C_mul_monomial, C_mul_monomial, mul_sub, monomial_mul_monomial, monomial_mul_monomial,
-      monomial_mul_monomial, map_sub, map_sub, constr_basisMonomials_monomial,
-      constr_basisMonomials_monomial, constr_basisMonomials_monomial, coordOf_top_relation R a w hw]
-    simp only [one_mul, mul_one, one_smul, smul_sub, sub_self]
+  · simp only [mul_sub, X_mul_X, monomial_mul_monomial, map_sub, constr_basisMonomials_monomial,
+      mul_one]
+    rw [coordOf_y_mul_sub, sub_self]
+  · simp only [X_pow_eq_monomial, C_mul_monomial, mul_sub, monomial_mul_monomial, map_sub,
+      constr_basisMonomials_monomial, one_mul, mul_one]
+    rw [coordOf_w_relation R a w hw, sub_self]
+  · simp only [← monomial_epsExp, X_pow_eq_monomial, C_mul_monomial, mul_sub,
+      monomial_mul_monomial, map_sub, constr_basisMonomials_monomial, one_mul, mul_one, one_smul]
+    rw [coordOf_top_relation R a w hw, smul_sub, sub_self]
   · dsimp only
     rw [X_pow_eq_monomial, monomial_mul_monomial, constr_basisMonomials_monomial,
       coordOf_of_two_le R a w (i := i) (by simp), smul_zero]

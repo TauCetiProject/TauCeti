@@ -172,10 +172,10 @@ theorem aeval_eq_aeval_of_dvd_sub {R A : Type*} [CommRing R] [Ring A] [Algebra R
 /-- If `t * x = 0`, then `t * p(x)` only sees the constant term of `p`: `t * p(x) = p₀ • t`. -/
 theorem mul_aeval_eq_coeff_zero_smul {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {t x : A}
     (h : t * x = 0) (p : R[X]) : t * aeval x p = p.coeff 0 • t := by
-  obtain ⟨q, hq⟩ := X_dvd_sub_C (p := p)
-  rw [← sub_add_cancel p (C (p.coeff 0)), hq, map_add, map_mul, aeval_X, aeval_C, mul_add,
-    ← mul_assoc, h, zero_mul, zero_add, coeff_add, coeff_C_zero, coeff_X_mul_zero, zero_add,
-    Algebra.smul_def, Algebra.commutes]
+  have hp : aeval x p = x * aeval x p.divX + algebraMap R A (p.coeff 0) := by
+    conv_lhs => rw [← X_mul_divX_add p]
+    rw [map_add, map_mul, aeval_X, aeval_C]
+  simp [hp, mul_add, ← mul_assoc, h, Algebra.smul_def, Algebra.commutes]
 
 /-- Evaluating `1 - C c * P` at `u` satisfies `1 - aeval u (1 - C c * P) = c • aeval u P`. -/
 theorem one_sub_aeval_one_sub_C_mul {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
