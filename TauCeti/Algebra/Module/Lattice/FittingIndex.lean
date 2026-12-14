@@ -57,10 +57,12 @@ algebras `A` and `A'`, `deg G' - deg G = (2 / |G|) χ(A, f^* A')`, where `f^* A'
 * `AddValuation.fittingIndex_nonneg_of_le`, `AddValuation.fittingIndex_eq_zero_iff_of_le`,
   `AddValuation.fittingIndex_pos_of_lt`: for `B ≤ A` the index is nonnegative, and it vanishes
   only when `B = A`, if `v` vanishes only at units.
-* `AddValuation.fittingIndex_map_subtype_range`: if `φ` is an endomorphism of `A` with image `B`,
-  then `χ(A, B) = v(det φ)`, with `v(det φ)` read in `Γ` through `WithTop.untop₀`.
-* `AddValuation.fittingIndex_smul_right_self`: `χ(A, a A) = (dim V) • v(a)`, with `v(a)` read in `Γ`
-  through `WithTop.untop₀`.
+* `AddValuation.fittingIndex_map_subtype_range`: if `φ` is an endomorphism of a finite free `A`
+  with image `B`, then `χ(A, B) = v(det φ)`, with `v(det φ)` read in `Γ` through `WithTop.untop₀`;
+  this holds over any commutative ring.
+* `AddValuation.fittingIndex_smul_right_self`: `χ(A, a A) = (rank A) • v(a)` for a finite free `A`,
+  and `AddValuation.fittingIndex_smul_right_self_of_isFullLattice`: `χ(A, a A) = (dim V) • v(a)`
+  for a full lattice `A`, with `v(a)` read in `Γ` through `WithTop.untop₀`.
 
 ## References
 
@@ -128,6 +130,40 @@ theorem fittingIndex_nonneg_of_le (hv : ∀ x, 0 ≤ v x) {A B : Submodule R V} 
     [Module.Finite R B] (h : B ≤ A) : 0 ≤ v.fittingIndex A B := by
   rw [v.fittingIndex_of_le hv h, WithTop.untop₀_nonneg]
   exact v.fittingDegree_nonneg hv
+
+/-- **Fargues's index is a determinant.** If `φ` is an endomorphism of a finite free submodule
+`A` with image `B`, then `χ(A, B) = v(det φ)`, with `v(det φ)` read in `Γ` through
+`WithTop.untop₀`. When `det φ ≠ 0` this is the valuation of `det φ`; otherwise both sides are
+`0`. -/
+theorem fittingIndex_map_subtype_range (hv : ∀ x, 0 ≤ v x) {A : Submodule R V} [Module.Free R A]
+    [Module.Finite R A] (φ : Module.End R A) :
+    v.fittingIndex A ((LinearMap.range φ).map A.subtype) = (v (LinearMap.det φ)).untop₀ := by
+  have : Module.Finite R ↥((LinearMap.range φ).map A.subtype) :=
+    .of_fg ((LinearMap.range_eq_map φ ▸ Module.Finite.fg_top.map φ).map A.subtype)
+  rw [v.fittingIndex_of_le hv (Submodule.map_subtype_le _ _),
+    v.fittingDegree_congr (Submodule.quotEquivOfEq _ (LinearMap.range φ)
+      (Submodule.comap_map_eq_of_injective A.injective_subtype _)),
+    v.fittingDegree_eq_of_fittingIdeal_eq_span hv φ.fittingIdeal_coker_zero_eq_span_det]
+
+/-- **The index of a homothety.** For a finite free submodule `A` and `a ∈ R`,
+`χ(A, a A) = (rank A) • v(a)`, with `v(a)` read in `Γ` through `WithTop.untop₀`, so that both
+sides are `0` when `a = 0`. -/
+theorem fittingIndex_smul_right_self (hv : ∀ x, 0 ≤ v x) {A : Submodule R V} [Module.Free R A]
+    [Module.Finite R A] (a : R) :
+    v.fittingIndex A (a • A) = Module.finrank R A • (v a).untop₀ := by
+  have h : a • A = (LinearMap.range (a • LinearMap.id : Module.End R A)).map A.subtype := by
+    ext x
+    simp only [Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_map, LinearMap.mem_range]
+    constructor
+    · rintro ⟨y, hy, rfl⟩
+      exact ⟨_, ⟨⟨y, hy⟩, rfl⟩, rfl⟩
+    · rintro ⟨_, ⟨y, rfl⟩, rfl⟩
+      exact ⟨y, y.property, rfl⟩
+  rw [h, v.fittingIndex_map_subtype_range hv, LinearMap.det_smul, LinearMap.det_id, mul_one,
+    map_pow]
+  induction v a with
+  | top => cases Module.finrank R A <;> simp [succ_nsmul]
+  | coe g => rw [← WithTop.coe_nsmul, WithTop.untop₀_coe, WithTop.untop₀_coe]
 
 end Definition
 
@@ -259,39 +295,14 @@ theorem fittingIndex_pos_of_lt (hv : ∀ x, 0 ≤ v x) (hsupp : ∀ x, v x = ⊤
   refine (v.fittingIndex_nonneg_of_le hv h.le).lt_of_ne fun h0 ↦ h.ne ?_
   exact (v.fittingIndex_eq_zero_iff_of_le (K := K) hv hsupp hunit h.le).1 h0.symm
 
-/-- **Fargues's index is a determinant.** If `φ` is an endomorphism of a lattice `A` with image
-`B`, then `χ(A, B) = v(det φ)`, with `v(det φ)` read in `Γ` through `WithTop.untop₀`. When `φ` is
-injective, `det φ ≠ 0` and this is the valuation of `det φ`; otherwise both sides are `0`. -/
-theorem fittingIndex_map_subtype_range (hv : ∀ x, 0 ≤ v x) [A.IsLattice K] (φ : Module.End R A) :
-    v.fittingIndex A ((LinearMap.range φ).map A.subtype) = (v (LinearMap.det φ)).untop₀ := by
+/-- **The index of a homothety of a full lattice.** For a full lattice `A` and `a ∈ R`,
+`χ(A, a A) = (dim V) • v(a)`, with `v(a)` read in `Γ` through `WithTop.untop₀`, so that both sides
+are `0` when `a = 0`; with `v(p) = 1`, `χ(A, p^k A) = k · dim V`. -/
+theorem fittingIndex_smul_right_self_of_isFullLattice (hv : ∀ x, 0 ≤ v x) [A.IsFullLattice K]
+    (a : R) : v.fittingIndex A (a • A) = Module.finrank K V • (v a).untop₀ := by
+  have := Submodule.IsLattice.free_of_valuationRing K A
   have := Submodule.IsLattice.finite K A
-  have := Submodule.IsLattice.free_of_valuationRing K A
-  have : Module.Finite R ↥((LinearMap.range φ).map A.subtype) :=
-    .of_fg ((LinearMap.range_eq_map φ ▸ Module.Finite.fg_top.map φ).map A.subtype)
-  rw [v.fittingIndex_of_le hv (Submodule.map_subtype_le _ _),
-    v.fittingDegree_congr (Submodule.quotEquivOfEq _ (LinearMap.range φ)
-      (Submodule.comap_map_eq_of_injective A.injective_subtype _)),
-    v.fittingDegree_eq_of_fittingIdeal_eq_span hv φ.fittingIdeal_coker_zero_eq_span_det]
-
-/-- **The index of a homothety.** For a full lattice `A` and `a ∈ R`, `χ(A, a A) = (dim V) • v(a)`,
-with `v(a)` read in `Γ` through `WithTop.untop₀`, so that both sides are `0` when `a = 0`; with
-`v(p) = 1`, `χ(A, p^k A) = k · dim V`. -/
-theorem fittingIndex_smul_right_self (hv : ∀ x, 0 ≤ v x) [A.IsFullLattice K] (a : R) :
-    v.fittingIndex A (a • A) = Module.finrank K V • (v a).untop₀ := by
-  have := Submodule.IsLattice.free_of_valuationRing K A
-  have h : a • A = (LinearMap.range (a • LinearMap.id : Module.End R A)).map A.subtype := by
-    ext x
-    simp only [Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_map, LinearMap.mem_range]
-    constructor
-    · rintro ⟨y, hy, rfl⟩
-      exact ⟨_, ⟨⟨y, hy⟩, rfl⟩, rfl⟩
-    · rintro ⟨_, ⟨y, rfl⟩, rfl⟩
-      exact ⟨y, y.property, rfl⟩
-  rw [h, v.fittingIndex_map_subtype_range (K := K) hv, LinearMap.det_smul, LinearMap.det_id,
-    mul_one, map_pow, Submodule.IsFullLattice.finrank_eq K A]
-  induction v a with
-  | top => cases Module.finrank K V <;> simp [succ_nsmul]
-  | coe g => rw [← WithTop.coe_nsmul, WithTop.untop₀_coe, WithTop.untop₀_coe]
+  rw [v.fittingIndex_smul_right_self hv, Submodule.IsFullLattice.finrank_eq K A]
 
 end ValuationRing
 

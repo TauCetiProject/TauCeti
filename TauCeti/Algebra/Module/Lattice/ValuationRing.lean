@@ -96,18 +96,11 @@ theorem fg_inf_restrictScalars_of_valuationRing {S : Submodule R V} (hS : S.FG)
   exact (CoFG.fg_of_isCompl h.symm CoFG.of_finite).map S.subtype
 
 /-- Over a valuation ring `R` with fraction field `K`, the intersection of two full lattices is a
-full lattice. The rank count is that of Mathlib's `Submodule.IsFullLattice.inf` over a Noetherian
-domain; finite generation comes from `Submodule.FG.inf_of_valuationRing`. -/
+full lattice. -/
 instance IsFullLattice.inf_of_valuationRing [IsFractionRing R K] (S T : Submodule R V)
-    [S.IsFullLattice K] [T.IsFullLattice K] : (S ⊓ T).IsFullLattice K := by
+    [S.IsFullLattice K] [T.IsFullLattice K] : (S ⊓ T).IsFullLattice K :=
   have := Module.IsTorsionFree.trans_faithfulSMul R K V
-  have := IsLattice.of_fg K ((IsLattice.fg K S).inf_of_valuationRing (IsLattice.fg K T))
-  apply IsFullLattice.of_rank_le
-  have := IsLattice.finite K S
-  have h := rank_sup_add_rank_inf_eq S T
-  rw [IsFullLattice.rank_eq K (S ⊔ T), ← IsFullLattice.rank_eq K S,
-    IsFullLattice.rank_eq K T] at h
-  exact (Cardinal.eq_of_add_eq_add_left h (rank_lt_aleph0 R S)).ge
+  IsFullLattice.inf_of_fg S T ((IsLattice.fg K S).inf_of_valuationRing (IsLattice.fg K T))
 
 /-- Over a valuation ring `R` with fraction field `K`, the pullback of a full lattice `S` of `V`
 along an injective `K`-linear map `f : W → V` is a full lattice of `W`. -/
