@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.Idx
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import Mathlib.RingTheory.Valuation.Algebraic
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Algebraic.LinearIndependent
 import TauCeti.RingTheory.Valuation.LinearIndependent
@@ -32,10 +33,11 @@ pairwise distinct values and cannot cancel. This gives the **fundamental inequal
 `[Γ_L : Γ_K] · [k_L : k_K] ≤ [L : K]` for a finite extension, where `Γ_K` is the subgroup of values
 of elements of `K` in the value group `Γ_L` of `vL`.
 
-The same independence statements show that for an algebraic extension `L / K` the quotient
-`Γ_L / Γ_K` is a torsion group and `k_L / k_K` is algebraic: if the value of `x ∈ L` had infinite
-order modulo `Γ_K`, or the residue of `y ∈ L₀` were transcendental over `k_K`, then arbitrarily
-many powers of `x`, respectively `y`, would be linearly independent over `K`.
+For an algebraic extension `L / K` the quotient `Γ_L / Γ_K` is a torsion group, since some
+positive power of the value of an algebraic `x ∈ L` is the value of an element of `K`
+(`Valuation.exists_map_pow_eq_map_algebraMap_of_isAlgebraic`). The residue extension `k_L / k_K`
+is algebraic by the independence statements above: if the residue of `y ∈ L₀` were transcendental
+over `k_K`, then arbitrarily many powers of `y` would be linearly independent over `K`.
 
 ## Main results
 
@@ -200,14 +202,11 @@ theorem isOfFinOrder_mk_valueGroup_of_isAlgebraic [Ring L] [Algebra K L] (w : Va
     {x : L} (hx : IsAlgebraic K x) {g : w.valueGroup} (hg : w x = ((g : Γˣ) : Γ)) :
     IsOfFinOrder (QuotientGroup.mk
       (s := ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) g) := by
-  by_contra h
-  rw [← injective_pow_iff_not_isOfFinOrder] at h
-  -- The powers `x ^ i`, `i ≤ d`, have values in distinct cosets, so they are independent.
-  obtain ⟨d, hd⟩ := hx.exists_card_le_of_linearIndependent_pow
-  have hli : LinearIndependent K fun i : Fin (d + 1) ↦ x ^ (i : ℕ) :=
-    w.linearIndependent_of_quotient_valueGroup (g := fun i : Fin (d + 1) ↦ g ^ (i : ℕ))
-      (fun i ↦ by simp [hg]) fun i j hij ↦ Fin.ext (h (by simpa using hij))
-  simpa using hd (fun i : Fin (d + 1) ↦ (i : ℕ)) hli
+  -- Some positive power `w x ^ n` is the value of an element `r` of `K`.
+  obtain ⟨n, r, hn, -, hr⟩ := w.exists_map_pow_eq_map_algebraMap_of_isAlgebraic hx
+  refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, ?_⟩
+  rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
+  exact MonoidWithZeroHom.mem_valueGroup _ ⟨r, by simp [← hr, hg]⟩
 
 /-- **In an algebraic extension the value-group quotient is torsion**: `Γ_w / Γ_{w|_K}` is a
 torsion group. -/
