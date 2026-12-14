@@ -34,7 +34,7 @@ public section
 
 namespace TauCeti
 
-open CategoryTheory
+open CategoryTheory CategoryTheory.Limits
 
 /-- To test right orthogonality to a family it suffices to test maps from its members. -/
 theorem rightOrthogonal_ofObj_iff {C : Type*} [Category* C] [HasZeroMorphisms C]

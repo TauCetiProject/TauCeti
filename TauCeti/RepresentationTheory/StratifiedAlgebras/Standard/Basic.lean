@@ -215,7 +215,7 @@ theorem le_of_standardQuotient_hom_ne_zero (P : I → ModuleCat.{v} R) {i j : I}
     [Module.Projective R (P i)]
     {f : standardQuotient P i ⟶ standardQuotient P j} (hf : f ≠ 0) : i ≤ j := by
   by_contra hij
-  exact hf ((comp_eq_zero_iff_of_epi (standardQuotientπ P i)).1
+  exact hf ((Limits.comp_eq_zero_iff_of_epi (standardQuotientπ P i)).1
     (hom_standardQuotient_eq_zero P j i hij (standardQuotientπ P i ≫ f)))
 
 /-- A surjective map whose kernel is the standard kernel presents the standard quotient. -/

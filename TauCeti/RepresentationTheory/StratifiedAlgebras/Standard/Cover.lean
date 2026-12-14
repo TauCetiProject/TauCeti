@@ -131,7 +131,6 @@ theorem forall_isIso_of_ne_zero_iff_jordanHolderMultiplicity_eq_one :
   have hcount : jordanHolderMultiplicity R (standardQuotient D.P i) (D.L i) =
       jordanHolderMultiplicity R M (D.L i) + 1 := by
     rw [jordanHolderMultiplicity_standardQuotient, ← ker_standardHead]
-    rfl
   simp only [hcount, Nat.add_eq_right]
   rw [← not_ne_iff, jordanHolderMultiplicity_ne_zero_iff_exists_standardQuotient_hom D i hM]
   constructor
@@ -145,8 +144,11 @@ theorem forall_isIso_of_ne_zero_iff_jordanHolderMultiplicity_eq_one :
     apply (isIso_iff_comp_standardHead_ne_zero D i f).2
     intro e
     obtain ⟨g, hg⟩ := KernelFork.IsLimit.lift' (ModuleCat.kernelIsLimit (standardHead D i)) f e
-    refine h ⟨g, fun hz ↦ hf ?_⟩
-    rw [← hg, hz, Limits.zero_comp]
+    have hne : g ≠ 0 := by
+      intro hz
+      apply hf
+      rw [← hg, hz, Limits.zero_comp]
+    exact h ⟨g, hne⟩
 
 end Multiplicity
 

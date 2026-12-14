@@ -123,8 +123,8 @@ noncomputable def standardHeadEndEquiv
 theorem standardHeadEndEquiv_apply
     (h : jordanHolderMultiplicity R (standardQuotient D.P i) (D.L i) = 1)
     (f : End (standardQuotient D.P i)) :
-    standardHeadEndEquiv D i h f = standardHeadEndHom D i f := by
-  simp [standardHeadEndEquiv]
+    standardHeadEndEquiv D i h f = standardHeadEndHom D i f :=
+  (rfl)
 
 end Multiplicity
 

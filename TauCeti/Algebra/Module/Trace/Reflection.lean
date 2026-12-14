@@ -111,9 +111,12 @@ noncomputable def traceQuotientAdjunction :
           f ≫ g = f ≫ traceQuotientReflectorHomEquiv P M N lift := by
             simp only [lift, Equiv.apply_symm_apply]
           _ = traceQuotientReflectorHomEquiv P M' N ((traceQuotientReflector P).map f ≫ lift) := by
-            simp only [traceQuotientReflectorHomEquiv_apply, Functor.map_comp,
-              traceQuotientReflector, ι_obj_lift_map, traceQuotientFunctor_map,
-              traceQuotientπ_map_assoc]
+            have hmap : (ofObj P).rightOrthogonal.ι.map ((traceQuotientReflector P).map f) =
+                traceQuotientMap P f :=
+              ((ofObj P).rightOrthogonal.ι_obj_lift_map (traceQuotientFunctor P)
+                (rightOrthogonal_traceQuotient P) f).trans (traceQuotientFunctor_map P f)
+            rw [traceQuotientReflectorHomEquiv_apply, traceQuotientReflectorHomEquiv_apply,
+              CategoryTheory.Functor.map_comp, hmap, traceQuotientπ_map_assoc]
       homEquiv_naturality_right := by
         intro M N N' f g
         simp only [traceQuotientReflectorHomEquiv_apply, Functor.map_comp, Category.assoc] }
@@ -131,8 +134,9 @@ theorem traceQuotientAdjunction_homEquiv_apply (M : ModuleCat.{v} R)
 @[simp]
 theorem traceQuotientAdjunction_unit_app (M : ModuleCat.{v} R) :
     (traceQuotientAdjunction P).unit.app M = traceQuotientπ P M := by
-  rw [← Adjunction.homEquiv_id, traceQuotientAdjunction_homEquiv_apply, Functor.map_id,
-    Category.comp_id]
+  rw [← Adjunction.homEquiv_id, traceQuotientAdjunction_homEquiv_apply,
+    CategoryTheory.Functor.map_id]
+  exact Category.comp_id (traceQuotientπ P M)
 
 /-- The right orthogonal of a projective family is reflective in the module category. -/
 noncomputable instance instReflectiveRightOrthogonalOfObj :
