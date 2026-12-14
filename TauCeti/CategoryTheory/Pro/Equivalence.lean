@@ -109,9 +109,16 @@ private def mapProMkIso (F : I ⥤ C) :
 private theorem mapProMkIso_hom_π (F : I ⥤ C) (i : AsSmall.{max v w} I) :
     (mapProMkIso e F).hom ≫ Pro.π (AsSmall.down ⋙ F ⋙ e.functor) i =
       e.mapPro.map (Pro.π F (AsSmall.down.obj i)) ≫
-        (constCompMapProIso e).hom.app (F.obj (AsSmall.down.obj i)) :=
-  -- After `simp`, the sides differ only by unfolding `AsSmall.equiv.inverse` to `AsSmall.down`.
-  (IsLimit.conePointUniqueUpToIso_hom_comp _ _ i).trans (by simp; rfl)
+        (constCompMapProIso e).hom.app (F.obj (AsSmall.down.obj i)) := by
+  refine (IsLimit.conePointUniqueUpToIso_hom_comp _ _ i).trans ?_
+  simp only [Cone.whisker_π, Cone.postcompose_obj_π, Functor.whiskerLeft_app, NatTrans.comp_app,
+    Functor.mapCone_π_app, Pro.mkCone_π_app, Iso.trans_hom, Functor.isoWhiskerLeft_hom,
+    Iso.symm_hom, Functor.associator_hom_app, Functor.associator_inv_app, Category.comp_id,
+    Category.id_comp]
+  -- The sides now differ only in implicit arguments that `simp` cannot rewrite: the object
+  -- `AsSmall.equiv.inverse.obj i` versus `AsSmall.down.obj i`, the cone point `(Pro.mkCone F).pt`
+  -- versus `Pro.mk F`, and the instance path to `CategoryStruct (Pro C')`. They agree by unfolding.
+  rfl
 
 /-- The functor `e.mapPro` is computed levelwise: it sends the pro-object presented by a small
 cofiltered diagram `F : I ⥤ C` to the pro-object presented by `AsSmall.down ⋙ F ⋙ e.functor`,
