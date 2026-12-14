@@ -88,14 +88,6 @@ theorem contRepRingFinrankEquiv_contRepRingRes [Subsingleton H] (φ : H →ₜ* 
       repRingFinrank k G (contRepRingToRepRing k G x) := by
   simp [contRepRingToRepRing_contRepRingRes]
 
-/-- Forgetting continuity sends the class of the continuous linear character `χ` to the class of
-`FDRep.ofLinearCharacter χ`. -/
-theorem contRepRingToRepRing_of_ofLinearCharacter (χ : G →* kˣ)
-    (hχc : Continuous fun g => (χ g : k)) :
-    contRepRingToRepRing k G (SplitK0.of (ContFDRep.ofLinearCharacter χ hχc)) =
-      SplitK0.of (FDRep.ofLinearCharacter χ) := by
-  rw [contRepRingToRepRing_of, ContFDRep.ofLinearCharacter_obj]
-
 /-- **Restriction to the trivial group is not injective** in the presence of a nontrivial
 continuous linear character `χ` of `G`: the virtual representation `[χ] - 1` has virtual dimension
 zero, so it restricts to zero, but it is not zero. -/
@@ -103,7 +95,9 @@ theorem not_injective_contRepRingRes [Subsingleton H] (φ : H →ₜ* G) {χ : G
     (hχc : Continuous fun g => (χ g : k)) (hχ : χ ≠ 1) :
     ¬ Function.Injective (contRepRingRes k φ) := by
   intro h
-  have hV := contRepRingToRepRing_of_ofLinearCharacter χ hχc
+  have hV : contRepRingToRepRing k G (SplitK0.of (ContFDRep.ofLinearCharacter χ hχc)) =
+      SplitK0.of (FDRep.ofLinearCharacter χ) := by
+    rw [contRepRingToRepRing_of, ContFDRep.ofLinearCharacter_obj]
   have h1 : (SplitK0.of (ContFDRep.ofLinearCharacter χ hχc) : contRepRing k G) = 1 :=
     h <| (contRepRingFinrankEquiv k H).injective <| by
       rw [contRepRingFinrankEquiv_contRepRingRes, contRepRingFinrankEquiv_contRepRingRes, hV]
