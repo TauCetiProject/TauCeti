@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Uniform.Sphere.AbsInner
 public import TauCeti.MeasureTheory.Function.Sign
+public import TauCeti.Basic.Real.Sign
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 
 /-!
@@ -62,9 +63,6 @@ theorem integral_inner_mul_sign_inner_uniformSphereMeasure (v ξ : E) :
   have hinner (u : E) : ⟪ξ, R u⟫ = ⟪ξ, u⟫ := by
     conv_lhs => rw [← hfix]
     exact R.inner_map_map ξ u
-  have hprod (t : ℝ) : t * Real.sign t = |t| := by
-    rcases lt_trichotomy t 0 with ht | rfl | ht <;>
-      simp [Real.sign_of_neg, Real.sign_of_pos, abs_of_neg, abs_of_pos, *]
   let f : E → ℝ := fun u ↦ ⟪v, u⟫ * Real.sign ⟪ξ, u⟫
   have heq (u : E) : f (R u) =
       (2 * ⟪v, ξ⟫ / ‖ξ‖ ^ 2) * |⟪ξ, u⟫| - f u := by
@@ -76,7 +74,7 @@ theorem integral_inner_mul_sign_inner_uniformSphereMeasure (v ξ : E) :
       _ = (2 * ⟪v, ξ⟫ / ‖ξ‖ ^ 2) *
           (⟪ξ, u⟫ * Real.sign ⟪ξ, u⟫) -
           ⟪v, u⟫ * Real.sign ⟪ξ, u⟫ := by ring
-      _ = _ := by rw [hprod]
+      _ = _ := by rw [Real.self_mul_sign]
   have hi := integrable_inner_mul_sign_inner_uniformSphereMeasure v ξ
   have ha := (continuous_const.inner continuous_id).abs.integrable_uniformSphereMeasure
     (E := E) (g := fun u ↦ |⟪ξ, u⟫|)

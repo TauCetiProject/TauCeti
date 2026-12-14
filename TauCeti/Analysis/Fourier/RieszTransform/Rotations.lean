@@ -38,7 +38,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- The normalized weighted directional Hilbert symbols are Bochner integrable in the
 direction variable, at every frequency. -/
-theorem integrable_weighted_directionalHilbertSymbol (v ξ : E) :
+theorem integrable_inner_div_sphereAbsMean_smul_directionalHilbertSymbol (v ξ : E) :
     Integrable (fun u : sphere (0 : E) 1 ↦
       (⟪v, (u : E)⟫ / sphereAbsMean (Module.finrank ℝ E)) •
         rieszSymbol (1 : ℝ) ⟪ξ, (u : E)⟫) (uniformSphereMeasure E) := by
@@ -66,7 +66,7 @@ theorem integral_inner_smul_directionalHilbertSymbol (v ξ : E) :
 
 /-- The Riesz symbol is the spherical average of directional Hilbert symbols with weight
 `⟪v, u⟫ / sphereAbsMean d`. -/
-theorem integral_directionalHilbertSymbol_eq_rieszSymbol (v ξ : E) :
+theorem integral_inner_div_sphereAbsMean_smul_directionalHilbertSymbol (v ξ : E) :
     (∫ u : sphere (0 : E) 1,
       (⟪v, (u : E)⟫ / sphereAbsMean (Module.finrank ℝ E)) •
         rieszSymbol (1 : ℝ) ⟪ξ, (u : E)⟫ ∂uniformSphereMeasure E) = rieszSymbol v ξ := by
