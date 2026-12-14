@@ -38,6 +38,7 @@ logarithmic exterior-power norms of linear cocycles.
   `TauCeti.le_subadditiveRate_iff`, `TauCeti.subadditiveRate_lt_iff`,
   `TauCeti.subadditiveRate_lt_top`, `TauCeti.subadditiveRate_ne_top`,
   `TauCeti.coe_toReal_subadditiveRate`, `TauCeti.subadditiveRate_nonneg`,
+  `TauCeti.coe_toReal_subadditiveRate_of_nonneg`,
   `TauCeti.bot_lt_subadditiveRate_of_eventually_mul_le_integral`,
   `TauCeti.bot_lt_subadditiveRate_of_eventually_ae_mul_le`,
   `TauCeti.subadditiveRate_eq_of_forall_integral_div_eq`,
@@ -484,6 +485,12 @@ theorem subadditiveRate_nonneg {f : ℕ → Ω → ℝ} (hf : ∀ n, 0 < n → 0
     0 ≤ subadditiveRate μ f :=
   le_subadditiveRate_iff.2 fun n hn ↦ EReal.coe_nonneg.2
     (div_nonneg (integral_nonneg_of_ae (hf n hn)) n.cast_nonneg)
+
+/-- If each positive-time term is a.e. nonnegative, `subadditiveRate μ f` is the coercion of its
+`.toReal`. -/
+theorem coe_toReal_subadditiveRate_of_nonneg {f : ℕ → Ω → ℝ} (hf : ∀ n, 0 < n → 0 ≤ᵐ[μ] f n) :
+    ((subadditiveRate μ f).toReal : EReal) = subadditiveRate μ f :=
+  coe_toReal_subadditiveRate (EReal.bot_lt_zero.trans_le (subadditiveRate_nonneg hf))
 
 end SubadditiveProcess
 
