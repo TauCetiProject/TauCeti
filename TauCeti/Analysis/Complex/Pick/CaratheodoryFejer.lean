@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Order
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.Pick.InverseStep
+public import TauCeti.LinearAlgebra.Matrix.PosDef.MoebiusCongruence
 public import TauCeti.RingTheory.PowerSeries.Matrix.Toeplitz
 
 /-!
@@ -24,16 +25,22 @@ The proof runs the Schur algorithm on Taylor series. If `f = schurUnstep γ g`, 
 truncated power series. For `T (1 + conj γ X) = γ + X` with `‖γ‖ < 1`, the Möbius identity
 `(1 + conj γ X)ᴴ (1 - Tᴴ T) (1 + conj γ X) = (1 - ‖γ‖²) (1 - Xᴴ X)` shows that `1 - Tᴴ * T` and
 `1 - Xᴴ * X` are positive semidefinite together
-(`TauCeti.posSemidef_one_sub_conjTranspose_mul_self_iff_of_mul_eq`). For `X` the matrix of
-`z g`, the latter reduces to the criterion for `g` one order lower. When `‖c₀‖ = 1`, the first
+(`TauCeti.posSemidef_one_sub_conjTranspose_mul_self_iff_of_mul_eq`), and positive definite
+together. For `X` the matrix of `z g`, the latter reduces to the criterion for `g` one order lower
+(`TauCeti.posSemidef_one_sub_coeffToeplitzRingHom_iff_of_mul_eq`,
+`TauCeti.posDef_one_sub_coeffToeplitzRingHom_iff_of_mul_eq`). When `‖c₀‖ = 1`, the first
 diagonal entry `1 - ‖c₀‖² - ⋯ - ‖cₙ‖²` of `1 - Tᴴ * T` forces `c₁ = ⋯ = cₙ = 0`, the data of the
 constant `c₀`, and a Schur function of modulus one at the origin is constant.
 
 ## Main results
 
 * `TauCeti.taylorSeries_schurUnstep_mul`: the Taylor series identity of the inverse Schur step.
-* `TauCeti.posSemidef_one_sub_conjTranspose_mul_self_iff_of_mul_eq`: the Möbius congruence for
-  matrix contractions.
+* `TauCeti.exists_mul_eq_of_norm_constantCoeff_lt_one`: the Schur step of a power series.
+* `TauCeti.posSemidef_one_sub_coeffToeplitzRingHom_iff_of_mul_eq`,
+  `TauCeti.posDef_one_sub_coeffToeplitzRingHom_iff_of_mul_eq`: the Schur step preserves the
+  criterion, and its strict form.
+* `TauCeti.coeffToeplitzRingHom_taylorSeries_schurUnstep`: the inverse Schur step carries
+  approximate solutions to approximate solutions.
 * `TauCeti.sum_norm_sq_le_one_of_posSemidef_one_sub_coeffToeplitz`: if `1 - Tᴴ * T` is positive
   semidefinite, then `‖c₀‖² + ⋯ + ‖cₙ‖² ≤ 1`.
 * `TauCeti.exists_isSchurFunction_coeff_taylorSeries_iff`: the criterion for the coefficients of
@@ -101,48 +108,6 @@ theorem IsSchurFunction.taylorSeries_mul_eq_of_norm_apply_zero_lt_one {f : ℂ �
   rw [← taylorSeries_congr hev]
   exact taylorSeries_schurUnstep_mul _ (hf.schurStep.analyticAt (mem_ball_self one_pos))
 
-/-! ### The Möbius congruence for contractions -/
-
-/-- **Möbius congruence for matrix contractions.** If `T (1 + conj γ X) = γ + X` with `‖γ‖ < 1`,
-then `1 - Tᴴ * T` is positive semidefinite exactly when `1 - Xᴴ * X` is: the factor
-`U = 1 + conj γ X` is invertible and `Uᴴ (1 - Tᴴ T) U = (1 - ‖γ‖²) (1 - Xᴴ X)`. -/
-theorem posSemidef_one_sub_conjTranspose_mul_self_iff_of_mul_eq {𝕜 ι : Type*} [RCLike 𝕜]
-    [Fintype ι] [DecidableEq ι] {T X : Matrix ι ι 𝕜} {γ : 𝕜} (hγ : ‖γ‖ < 1)
-    (h : T * (1 + starRingEnd 𝕜 γ • X) = γ • 1 + X) :
-    (1 - Tᴴ * T).PosSemidef ↔ (1 - Xᴴ * X).PosSemidef := by
-  set U := 1 + starRingEnd 𝕜 γ • X
-  have hr : (0 : ℝ) < 1 - ‖γ‖ ^ 2 := by nlinarith [norm_nonneg γ]
-  have hγ' : ((1 - ‖γ‖ ^ 2 : ℝ) : 𝕜) = 1 - starRingEnd 𝕜 γ * γ := by
-    rw [RCLike.conj_mul]
-    push_cast
-    ring
-  have hr' : (1 - starRingEnd 𝕜 γ * γ) ≠ 0 := by
-    rw [← hγ']
-    exact_mod_cast hr.ne'
-  -- `U v = 0` forces `(γ + X) v = T U v = 0`, and together these give `(1 - ‖γ‖²) v = 0`.
-  have hU : IsUnit U := by
-    refine mulVec_injective_iff_isUnit.mp fun v w hvw ↦ sub_eq_zero.mp ?_
-    have hu : U *ᵥ (v - w) = 0 := by rw [mulVec_sub, hvw, sub_self]
-    have hγu : (γ • 1 + X) *ᵥ (v - w) = 0 := by rw [← h, ← mulVec_mulVec, hu, mulVec_zero]
-    simp only [U, add_mulVec, one_mulVec, smul_mulVec] at hu hγu
-    have : (1 - starRingEnd 𝕜 γ * γ) • (v - w) = 0 := by
-      linear_combination (norm := module) hu - starRingEnd 𝕜 γ • hγu
-    exact (smul_eq_zero.mp this).resolve_left hr'
-  have key : star U * (1 - Tᴴ * T) * U = ((1 - ‖γ‖ ^ 2 : ℝ) : 𝕜) • (1 - Xᴴ * X) := by
-    have hTU : star U * (1 - Tᴴ * T) * U = star U * U - star (T * U) * (T * U) := by
-      rw [star_mul, star_eq_conjTranspose T, mul_sub, sub_mul, mul_one, mul_assoc, mul_assoc,
-        mul_assoc]
-    rw [hTU, h]
-    simp only [U, star_add, star_one, star_smul, star_eq_conjTranspose, RCLike.star_def,
-      RCLike.conj_conj, add_mul, mul_add, one_mul, mul_one, smul_mul_assoc, mul_smul_comm]
-    rw [hγ']
-    module
-  rw [← hU.posSemidef_star_left_conjugate_iff, key]
-  refine ⟨fun hp ↦ ?_, fun hp ↦ hp.smul (RCLike.ofReal_nonneg (K := 𝕜).mpr hr.le)⟩
-  have := hp.smul (RCLike.ofReal_nonneg (K := 𝕜).mpr (inv_nonneg.mpr hr.le))
-  rwa [smul_smul, ← RCLike.ofReal_mul, inv_mul_cancel₀ hr.ne', RCLike.ofReal_one,
-    one_smul] at this
-
 /-! ### The coefficient criterion -/
 
 /-- The first diagonal entry of `1 - Tᴴ * T` for the Toeplitz matrix `T` of `c 0, …, c n` is
@@ -164,19 +129,26 @@ theorem sum_norm_sq_le_one_of_posSemidef_one_sub_coeffToeplitz {c : ℕ → ℂ}
 /-- Positive semidefiniteness of `1 - Tᴴ * T` survives the Schur step: if
 `F * (1 + conj γ X G) = γ + X G` with `‖γ‖ < 1`, the criterion for `F` at order `n` is the
 criterion for `X * G` at order `n`. -/
-private theorem posSemidef_one_sub_coeffToeplitz_iff_X_mul {F G : ℂ⟦X⟧} {γ : ℂ} (hγ : ‖γ‖ < 1)
-    (h : F * (1 + C (starRingEnd ℂ γ) * X * G) = C γ + X * G) (n : ℕ) :
+theorem posSemidef_one_sub_coeffToeplitzRingHom_iff_of_mul_eq {F G : ℂ⟦X⟧} {γ : ℂ}
+    (hγ : ‖γ‖ < 1) (h : F * (1 + C (starRingEnd ℂ γ) * X * G) = C γ + X * G) (n : ℕ) :
     (1 - (coeffToeplitzRingHom ℂ n F)ᴴ * coeffToeplitzRingHom ℂ n F).PosSemidef ↔
-      (1 - (coeffToeplitzRingHom ℂ n (X * G))ᴴ * coeffToeplitzRingHom ℂ n (X * G)).PosSemidef := by
-  have hmat := congrArg (coeffToeplitzRingHom ℂ n) h
-  rw [mul_assoc (C _), map_mul, map_add, map_add, map_one, map_mul, coeffToeplitzRingHom_C,
-    coeffToeplitzRingHom_C, scalar_apply, scalar_apply, ← smul_one_eq_diagonal,
-    ← smul_one_eq_diagonal, smul_one_mul] at hmat
-  exact posSemidef_one_sub_conjTranspose_mul_self_iff_of_mul_eq hγ hmat
+      (1 - (coeffToeplitzRingHom ℂ n (X * G))ᴴ * coeffToeplitzRingHom ℂ n (X * G)).PosSemidef :=
+  posSemidef_one_sub_conjTranspose_mul_self_iff_of_mul_eq hγ
+    (coeffToeplitzRingHom_mul_one_add_smul_of_mul_eq n h)
+
+/-- Positive definiteness of `1 - Tᴴ * T` survives the Schur step: if
+`F * (1 + conj γ X G) = γ + X G` with `‖γ‖ < 1`, the strict criterion for `F` at order `n` is the
+strict criterion for `X * G` at order `n`. -/
+theorem posDef_one_sub_coeffToeplitzRingHom_iff_of_mul_eq {F G : ℂ⟦X⟧} {γ : ℂ}
+    (hγ : ‖γ‖ < 1) (h : F * (1 + C (starRingEnd ℂ γ) * X * G) = C γ + X * G) (n : ℕ) :
+    (1 - (coeffToeplitzRingHom ℂ n F)ᴴ * coeffToeplitzRingHom ℂ n F).PosDef ↔
+      (1 - (coeffToeplitzRingHom ℂ n (X * G))ᴴ * coeffToeplitzRingHom ℂ n (X * G)).PosDef :=
+  posDef_one_sub_conjTranspose_mul_self_iff_of_mul_eq hγ
+    (coeffToeplitzRingHom_mul_one_add_smul_of_mul_eq n h)
 
 /-- The power series `G` of the Schur step: for `‖constantCoeff F‖ < 1`, the series `G` with
 `X * G = (F - γ) / (1 - conj γ F)` satisfies `F * (1 + conj γ X G) = γ + X G`. -/
-private theorem exists_mul_eq_of_norm_constantCoeff_lt_one {F : ℂ⟦X⟧}
+theorem exists_mul_eq_of_norm_constantCoeff_lt_one {F : ℂ⟦X⟧}
     (hF : ‖constantCoeff F‖ < 1) :
     ∃ G : ℂ⟦X⟧, F * (1 + C (starRingEnd ℂ (constantCoeff F)) * X * G) =
       C (constantCoeff F) + X * G := by
@@ -223,10 +195,10 @@ private theorem IsSchurFunction.posSemidef_one_sub_coeffToeplitz {f : ℂ → �
         (hf.eqOn_const_of_norm_apply_zero_eq_one h₀)
       rw [taylorSeries_congr hev, taylorSeries_const, one_sub_coeffToeplitz_C_eq_zero h₀]
       exact PosSemidef.zero
-    rw [posSemidef_one_sub_coeffToeplitz_iff_X_mul h₀
+    rw [posSemidef_one_sub_coeffToeplitzRingHom_iff_of_mul_eq h₀
       (hf.taylorSeries_mul_eq_of_norm_apply_zero_lt_one h₀)]
   · simpa using PosSemidef.one
-  · rw [posSemidef_one_sub_coeffToeplitz_X_mul_iff]
+  · rw [posSemidef_one_sub_coeffToeplitzRingHom_X_mul_iff]
     exact ih hf.schurStep
 
 /-- If `1 - Tᴴ * T` is positive semidefinite for the Toeplitz matrix `T` of `F`, then either
@@ -251,7 +223,7 @@ private theorem norm_constantCoeff_lt_one_or_of_posSemidef {F : ℂ⟦X⟧} {n :
 /-- The inverse Schur step carries approximate solutions to approximate solutions: if
 `F * (1 + conj γ X G) = γ + X G` and the Taylor series of `g` agrees with `G` up to order `m`,
 then the Taylor series of `schurUnstep γ g` agrees with `F` up to order `m + 1`. -/
-private theorem coeffToeplitzRingHom_taylorSeries_schurUnstep {F G : ℂ⟦X⟧} {γ : ℂ}
+theorem coeffToeplitzRingHom_taylorSeries_schurUnstep {F G : ℂ⟦X⟧} {γ : ℂ}
     (hG : F * (1 + C (starRingEnd ℂ γ) * X * G) = C γ + X * G) {g : ℂ → ℂ}
     (hg : AnalyticAt ℂ g 0) {m : ℕ}
     (hgG : coeffToeplitzRingHom ℂ m (taylorSeries g 0) = coeffToeplitzRingHom ℂ m G) :
@@ -259,20 +231,16 @@ private theorem coeffToeplitzRingHom_taylorSeries_schurUnstep {F G : ℂ⟦X⟧}
       coeffToeplitzRingHom ℂ (m + 1) F := by
   -- Both Toeplitz matrices `T` satisfy `T * (1 + conj γ M) = γ + M`, with `M` the matrix of
   -- `X * G`, and the factor `1 + conj γ M` is invertible.
-  set T := coeffToeplitzRingHom ℂ (m + 1)
-  have hXG : T (X * taylorSeries g 0) = T (X * G) := coeffToeplitzRingHom_X_mul_inj.mpr hgG
-  have hmat : ∀ A B : ℂ⟦X⟧, T (A * (1 + C (starRingEnd ℂ γ) * X * B)) =
-      T A * (1 + T (C (starRingEnd ℂ γ)) * T (X * B)) := fun A B ↦ by
-    rw [mul_assoc (C _), map_mul, map_add, map_one, map_mul]
-  have h₁ := congrArg T (taylorSeries_schurUnstep_mul γ hg)
-  have h₂ := congrArg T hG
-  rw [hmat, map_add, hXG] at h₁
-  rw [hmat, map_add, ← h₁] at h₂
-  have hunit : IsUnit (1 + T (C (starRingEnd ℂ γ)) * T (X * G)) := by
-    rw [← map_mul, ← map_one T, ← map_add]
+  have hXG : coeffToeplitzRingHom ℂ (m + 1) (X * taylorSeries g 0) =
+      coeffToeplitzRingHom ℂ (m + 1) (X * G) := coeffToeplitzRingHom_X_mul_inj.mpr hgG
+  have h := coeffToeplitzRingHom_mul_one_add_smul_of_mul_eq (m + 1)
+    (taylorSeries_schurUnstep_mul γ hg)
+  rw [hXG, ← coeffToeplitzRingHom_mul_one_add_smul_of_mul_eq (m + 1) hG] at h
+  have hunit : IsUnit (1 + starRingEnd ℂ γ • coeffToeplitzRingHom ℂ (m + 1) (X * G)) := by
+    rw [← coeffToeplitzRingHom_C_mul, ← map_one (coeffToeplitzRingHom ℂ (m + 1)), ← map_add]
     refine IsUnit.map _ (isUnit_iff_constantCoeff.mpr ?_)
     simp
-  exact (hunit.mul_left_inj.mp h₂).symm
+  exact hunit.mul_left_inj.mp h
 
 /-- Every finite section of a power series satisfying the Carathéodory–Fejér criterion is that
 of a Schur function. -/
@@ -283,7 +251,7 @@ private theorem exists_isSchurFunction_of_posSemidef_one_sub_coeffToeplitz {F : 
   have hconst : ∀ {F : ℂ⟦X⟧} {n : ℕ}, ‖constantCoeff F‖ ≤ 1 →
       (∀ k ≤ n, coeff k F = coeff k (C (constantCoeff F))) →
       ∃ f, IsSchurFunction f ∧ ∀ k ≤ n, coeff k (taylorSeries f 0) = coeff k F :=
-    fun h₁ h₂ ↦ ⟨fun _ ↦ _, IsSchurFunction.const h₁, fun k hk ↦ by
+    fun {F} {_} h₁ h₂ ↦ ⟨fun _ ↦ constantCoeff F, IsSchurFunction.const h₁, fun k hk ↦ by
       rw [taylorSeries_const, h₂ k hk]⟩
   induction n generalizing F with
   | zero =>
@@ -294,8 +262,8 @@ private theorem exists_isSchurFunction_of_posSemidef_one_sub_coeffToeplitz {F : 
   | succ m ih =>
     rcases norm_constantCoeff_lt_one_or_of_posSemidef h with hγ | ⟨hγ, hk⟩
     · obtain ⟨G, hG⟩ := exists_mul_eq_of_norm_constantCoeff_lt_one hγ
-      rw [posSemidef_one_sub_coeffToeplitz_iff_X_mul hγ hG,
-        posSemidef_one_sub_coeffToeplitz_X_mul_iff] at h
+      rw [posSemidef_one_sub_coeffToeplitzRingHom_iff_of_mul_eq hγ hG,
+        posSemidef_one_sub_coeffToeplitzRingHom_X_mul_iff] at h
       obtain ⟨g, hg, hgG⟩ := ih h
       refine ⟨schurUnstep _ g, hg.schurUnstep hγ, coeffToeplitzRingHom_eq_iff.mp ?_⟩
       exact coeffToeplitzRingHom_taylorSeries_schurUnstep hG
@@ -321,7 +289,7 @@ theorem exists_isSchurFunction_taylorCoeff_iff (c : ℕ → ℂ) (n : ℕ) :
     (∃ f, IsSchurFunction f ∧ ∀ k ≤ n, iteratedDeriv k f 0 / k ! = c k) ↔
       (1 - (coeffToeplitz c n)ᴴ * coeffToeplitz c n).PosSemidef := by
   have hT : coeffToeplitz c n = coeffToeplitzRingHom ℂ n (mk c) := by
-    rw [coeffToeplitzRingHom_apply, coeffToeplitz_inj]
+    rw [coeffToeplitzRingHom_apply, coeffToeplitz_eq_iff]
     simp
   rw [hT, ← exists_isSchurFunction_coeff_taylorSeries_iff]
   refine exists_congr fun f ↦ and_congr_right fun hf ↦ forall₂_congr fun k _ ↦ ?_

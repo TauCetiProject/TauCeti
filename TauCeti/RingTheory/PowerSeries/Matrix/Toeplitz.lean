@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.RingTheory.PowerSeries.Basic
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Lower triangular Toeplitz matrices of power series
@@ -25,7 +27,8 @@ triangular matrix here is defined over any ring and is studied for its multiplic
 Multiplication by `X` shifts the matrix down by one row. In consequence, for any `G`, the matrix
 `1 - Mᴴ * M` with `M` the Toeplitz matrix of order `n + 2` of `X * G` is block diagonal, with the
 blocks `1 - Tᴴ * T` for the Toeplitz matrix `T` of order `n + 1` of `G` and `[1]`
-(`TauCeti.posSemidef_one_sub_coeffToeplitz_X_mul_iff`). This is the inductive step of the
+(`TauCeti.submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks`), so the two are positive
+semidefinite together, and positive definite together. This is the inductive step of the
 Schur-algorithm proof of the Carathéodory–Fejér criterion for Schur functions.
 
 ## Main definitions
@@ -36,18 +39,24 @@ Schur-algorithm proof of the Carathéodory–Fejér criterion for Schur function
 
 ## Main results
 
-* `TauCeti.coeffToeplitz_inj`: `coeffToeplitz c n` determines and depends only on `c 0, …, c n`.
+* `TauCeti.coeffToeplitz_eq_iff`: `coeffToeplitz c n` determines and depends only on `c 0, …, c n`.
 * `TauCeti.coeffToeplitz_mul`: Toeplitz matrices of coefficients multiply as power series.
 * `TauCeti.coeffToeplitzRingHom_C`: a constant series goes to a scalar matrix.
-* `TauCeti.posSemidef_one_sub_coeffToeplitz_X_mul_iff`: positive semidefiniteness of `1 - Mᴴ * M`
-  for the Toeplitz matrix `M` of `X * G` reduces to the same property one order lower for `G`.
+* `TauCeti.coeffToeplitzRingHom_mul_one_add_smul_of_mul_eq`: the Schur-step identity
+  `F * (1 + a X G) = b + X G` carries over to Toeplitz matrices.
+* `TauCeti.submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks`: for the Toeplitz matrix
+  `M` of `X * G`, the matrix `1 - Mᴴ * M` is block diagonal up to reordering.
+* `TauCeti.posSemidef_one_sub_coeffToeplitzRingHom_X_mul_iff`,
+  `TauCeti.posDef_one_sub_coeffToeplitzRingHom_X_mul_iff`: positive semidefiniteness and positive
+  definiteness of `1 - Mᴴ * M` for the Toeplitz matrix `M` of `X * G` reduce to the same property
+  one order lower for `G`.
 -/
 
 public section
 
-namespace TauCeti
-
 open Finset Matrix PowerSeries
+
+namespace TauCeti
 
 variable {R : Type*}
 
@@ -69,7 +78,7 @@ theorem coeffToeplitz_apply_zero [Zero R] (c : ℕ → R) (n : ℕ) (i : Fin (n 
 
 /-- The lower triangular Toeplitz matrix of order `n + 1` of a sequence determines, and depends
 only on, its terms of index at most `n`. -/
-theorem coeffToeplitz_inj [Zero R] {c d : ℕ → R} {n : ℕ} :
+theorem coeffToeplitz_eq_iff [Zero R] {c d : ℕ → R} {n : ℕ} :
     coeffToeplitz c n = coeffToeplitz d n ↔ ∀ k ≤ n, c k = d k := by
   refine ⟨fun h k hk ↦ ?_, fun h ↦ ?_⟩
   · simpa using congr_fun (congr_fun h ⟨k, Nat.lt_succ_of_le hk⟩) 0
@@ -108,8 +117,9 @@ theorem coeffToeplitz_mul [Semiring R] (n : ℕ) (F G : R⟦X⟧) :
       · have h₁ : (⟨(j : ℕ) + q, hk⟩ : Fin (n + 1)) ≤ i := by rw [Fin.le_def, Fin.val_mk]; omega
         have h₂ : j ≤ (⟨(j : ℕ) + q, hk⟩ : Fin (n + 1)) :=
           Fin.le_iff_val_le_val.mpr (Nat.le_add_right _ _)
-        simp only [h₁, h₂, ite_true]
-        convert hne using 3 <;> congr 1 <;> omega
+        have hp : (i : ℕ) - (j + q) = p := by omega
+        have hq : (j : ℕ) + q - j = q := by omega
+        simpa only [h₁, h₂, ite_true, hp, hq] using hne
       · simp only [Prod.mk.injEq]
         omega
     · intro k _ hk
@@ -140,7 +150,7 @@ noncomputable def coeffToeplitzRingHom [Semiring R] (n : ℕ) :
 /-- `coeffToeplitzRingHom R n F` is the Toeplitz matrix of the coefficients of `F`. -/
 theorem coeffToeplitzRingHom_apply [Semiring R] (n : ℕ) (F : R⟦X⟧) :
     coeffToeplitzRingHom R n F = coeffToeplitz (fun k ↦ coeff k F) n := by
-  rw [coeffToeplitzRingHom, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
+  rfl
 
 /-- The Toeplitz matrix of a constant power series is a scalar matrix. -/
 @[simp]
@@ -151,11 +161,27 @@ theorem coeffToeplitzRingHom_C [Semiring R] (n : ℕ) (a : R) :
     Matrix.diagonal_apply, Fin.le_def, Fin.ext_iff]
   split_ifs <;> first | rfl | (exfalso; omega)
 
+/-- Multiplying a power series by a constant `a` multiplies its Toeplitz matrix by `a`. -/
+theorem coeffToeplitzRingHom_C_mul [Semiring R] (n : ℕ) (a : R) (F : R⟦X⟧) :
+    coeffToeplitzRingHom R n (C a * F) = a • coeffToeplitzRingHom R n F := by
+  rw [map_mul, coeffToeplitzRingHom_C, scalar_apply, ← smul_one_eq_diagonal, smul_one_mul]
+
+/-- An identity `F * (1 + a X G) = b + X G` of power series, the shape of a Schur step, becomes
+the identity `T * (1 + a • M) = b • 1 + M` between the Toeplitz matrices `T` of `F` and `M` of
+`X * G`. -/
+theorem coeffToeplitzRingHom_mul_one_add_smul_of_mul_eq [Semiring R] (n : ℕ) {a b : R}
+    {F G : R⟦X⟧} (h : F * (1 + C a * X * G) = C b + X * G) :
+    coeffToeplitzRingHom R n F * (1 + a • coeffToeplitzRingHom R n (X * G)) =
+      b • 1 + coeffToeplitzRingHom R n (X * G) := by
+  have h' := congrArg (coeffToeplitzRingHom R n) h
+  rwa [mul_assoc (C a), map_mul, map_add, map_add, map_one, coeffToeplitzRingHom_C_mul,
+    coeffToeplitzRingHom_C, scalar_apply, ← smul_one_eq_diagonal] at h'
+
 /-- The Toeplitz matrices of order `n + 1` of two power series agree exactly when the series have
 the same coefficients up to order `n`. -/
 theorem coeffToeplitzRingHom_eq_iff [Semiring R] {n : ℕ} {F G : R⟦X⟧} :
     coeffToeplitzRingHom R n F = coeffToeplitzRingHom R n G ↔ ∀ k ≤ n, coeff k F = coeff k G := by
-  rw [coeffToeplitzRingHom_apply, coeffToeplitzRingHom_apply, coeffToeplitz_inj]
+  rw [coeffToeplitzRingHom_apply, coeffToeplitzRingHom_apply, coeffToeplitz_eq_iff]
 
 /-- Multiplying a power series by `X` shifts its Toeplitz matrix down by one row: the matrix of
 `X * G` of order `n + 2` has first row `0` and last column `0`, and deleting them leaves the
@@ -205,15 +231,15 @@ theorem coeffToeplitzRingHom_X_mul_inj [Semiring R] {n : ℕ} {F G : R⟦X⟧} :
   · simp
   · simpa using h k (by omega)
 
-/-- **Toeplitz contractions and multiplication by `X`.** For the Toeplitz matrix `M` of order
-`n + 2` of `X * G` and the Toeplitz matrix `T` of order `n + 1` of `G`, the matrix `1 - Mᴴ * M` is
-positive semidefinite exactly when `1 - Tᴴ * T` is: up to reordering, `1 - Mᴴ * M` is block
-diagonal with blocks `1 - Tᴴ * T` and `[1]`. -/
-theorem posSemidef_one_sub_coeffToeplitz_X_mul_iff [CommRing R] [PartialOrder R] [StarRing R]
-    [StarOrderedRing R] [IsProperStar R] (n : ℕ) (G : R⟦X⟧) :
+/-- Multiplying a power series by `X` makes the identity defect of its Toeplitz matrix block
+diagonal: for the Toeplitz matrix `M` of order `n + 2` of `X * G` and the Toeplitz matrix `T` of
+order `n + 1` of `G`, reordering `1 - Mᴴ * M` gives the block diagonal matrix with blocks
+`1 - Tᴴ * T` and `[1]`. -/
+theorem submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks [CommRing R] [StarRing R]
+    (n : ℕ) (G : R⟦X⟧) :
     (1 - (coeffToeplitzRingHom R (n + 1) (X * G))ᴴ *
-        coeffToeplitzRingHom R (n + 1) (X * G)).PosSemidef ↔
-      (1 - (coeffToeplitzRingHom R n G)ᴴ * coeffToeplitzRingHom R n G).PosSemidef := by
+        coeffToeplitzRingHom R (n + 1) (X * G)).submatrix finSumFinEquiv finSumFinEquiv =
+      fromBlocks (1 - (coeffToeplitzRingHom R n G)ᴴ * coeffToeplitzRingHom R n G) 0 0 1 := by
   set M := coeffToeplitzRingHom R (n + 1) (X * G)
   set T := coeffToeplitzRingHom R n G
   have h₀ : ∀ j, M 0 j = 0 := coeffToeplitzRingHom_X_mul_apply_zero_left (n + 1) G
@@ -221,18 +247,34 @@ theorem posSemidef_one_sub_coeffToeplitz_X_mul_iff [CommRing R] [PartialOrder R]
     coeffToeplitzRingHom_X_mul_apply_succ_castSucc n G
   have hl : ∀ i, M i (Fin.last (n + 1)) = 0 := coeffToeplitzRingHom_X_mul_apply_last (n + 1) G
   clear_value M T
-  have hc : ∀ a : Fin (n + 1), Fin.castAdd 1 a = a.castSucc := fun _ ↦ rfl
-  have hn : ∀ a : Fin 1, Fin.natAdd (n + 1) a = Fin.last (n + 1) := fun a ↦ by
-    rw [Fin.fin_one_eq_zero a]
-    rfl
-  have hblock : (1 - Mᴴ * M).submatrix finSumFinEquiv finSumFinEquiv =
-      fromBlocks (1 - Tᴴ * T) 0 0ᴴ 1 := by
-    ext (a | a) (b | b) <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply, h₀, hs, hl, hc, hn,
-        Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm, Fin.fin_one_eq_zero]
-  let : Invertible (1 : Matrix (Fin 1) (Fin 1) R) := invertibleOne
-  rw [← posSemidef_submatrix_equiv finSumFinEquiv, hblock,
-    PosDef.fromBlocks₂₂ (1 - Tᴴ * T) 0 PosDef.one]
-  simp
+  have hc : ∀ a : Fin (n + 1), Fin.castAdd 1 a = a.castSucc := fun _ ↦ Fin.ext (by simp)
+  have hn : ∀ a : Fin 1, Fin.natAdd (n + 1) a = Fin.last (n + 1) := fun a ↦
+    Fin.ext (by simp [Fin.fin_one_eq_zero a])
+  ext (a | a) (b | b) <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply, h₀, hs, hl, hc, hn,
+      Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm, Fin.fin_one_eq_zero]
+
+/-- **Toeplitz contractions and multiplication by `X`.** For the Toeplitz matrix `M` of order
+`n + 2` of `X * G` and the Toeplitz matrix `T` of order `n + 1` of `G`, the matrix `1 - Mᴴ * M` is
+positive semidefinite exactly when `1 - Tᴴ * T` is. -/
+theorem posSemidef_one_sub_coeffToeplitzRingHom_X_mul_iff [CommRing R] [PartialOrder R]
+    [StarRing R] [StarOrderedRing R] (n : ℕ) (G : R⟦X⟧) :
+    (1 - (coeffToeplitzRingHom R (n + 1) (X * G))ᴴ *
+        coeffToeplitzRingHom R (n + 1) (X * G)).PosSemidef ↔
+      (1 - (coeffToeplitzRingHom R n G)ᴴ * coeffToeplitzRingHom R n G).PosSemidef := by
+  rw [← posSemidef_submatrix_equiv finSumFinEquiv,
+    submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks,
+    posSemidef_fromBlocks_zero₁₂_zero₂₁_iff, and_iff_left PosSemidef.one]
+
+/-- For the Toeplitz matrix `M` of order `n + 2` of `X * G` and the Toeplitz matrix `T` of order
+`n + 1` of `G`, the matrix `1 - Mᴴ * M` is positive definite exactly when `1 - Tᴴ * T` is. -/
+theorem posDef_one_sub_coeffToeplitzRingHom_X_mul_iff [CommRing R] [PartialOrder R]
+    [StarRing R] [StarOrderedRing R] [IsProperStar R] (n : ℕ) (G : R⟦X⟧) :
+    (1 - (coeffToeplitzRingHom R (n + 1) (X * G))ᴴ *
+        coeffToeplitzRingHom R (n + 1) (X * G)).PosDef ↔
+      (1 - (coeffToeplitzRingHom R n G)ᴴ * coeffToeplitzRingHom R n G).PosDef := by
+  rw [← posDef_submatrix_equiv finSumFinEquiv,
+    submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks,
+    posDef_fromBlocks_zero₁₂_zero₂₁_iff, and_iff_left PosDef.one]
 
 end TauCeti
