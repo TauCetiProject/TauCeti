@@ -433,12 +433,17 @@ theorem jetNormalizationHomotopy_mul_toSL (k : specialUnitaryGroup (Fin 2) ℂ)
     coe_jetNormalizationHomotopy_eq_normalizationMatrix, normalizationMatrix, normalizationMatrix,
     hNAB, hS, hM, e01, e11]
   ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hc₀, hb]
-  · linear_combination colShear t A * A 0 1 * conj (B 1 1) * hd
-  · ring
-  · linear_combination colShear t A * A 1 1 * conj (B 1 1) * hd
-  · ring
+  -- One case per entry `(i, j)`. In the first column the shear term `μ (A * B) * (A * B) i 1`
+  -- is `μ A * A i 1 * conj d ^ 2 * d`, which is `μ A * A i 1 * conj d` as `d * conj d = 1`.
+  fin_cases i <;> fin_cases j
+  · simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hc₀]
+    linear_combination colShear t A * A 0 1 * conj (B 1 1) * hd
+  · simp [Matrix.mul_apply, Fin.sum_univ_two, hb]
+    ring
+  · simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hc₀]
+    linear_combination colShear t A * A 1 1 * conj (B 1 1) * hd
+  · simp [Matrix.mul_apply, Fin.sum_univ_two, hb]
+    ring
 
 end Matrix.SpecialLinearGroup
 

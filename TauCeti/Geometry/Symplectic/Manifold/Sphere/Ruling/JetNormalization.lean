@@ -148,14 +148,13 @@ theorem coe_rulingIncidenceRotationsHomeomorph_symm_apply
           (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))) p₀) =
       pslProdHomeomorphRulingIncidence p₀
         ((SU2.psuEquivSO3.symm R : PSL(2, ℂ)), (SU2.psuEquivSO3.symm S : PSL(2, ℂ))) := by
-  -- `rulingIncidenceRotations p₀` is the image set of `Homeomorph.image`; unfolding it lets the
-  -- inverse be computed through the lemmas of each wrapper.
+  -- Unfolding `rulingIncidenceRotations` exposes the image set of `Homeomorph.image` in the
+  -- subtypes. `MonoidHom.coe_range` would rewrite the sets inside those subtypes and block the
+  -- `Homeomorph.trans` lemmas, and the `simps` lemma of `Homeomorph.Set.prod` is stated for
+  -- `{a // (fun x ↦ x ∈ s) a}`, which `simp` only matches once its argument is given.
   unfold rulingIncidenceRotationsHomeomorph rulingIncidenceRotations
-  rw [Homeomorph.symm_trans_apply, Homeomorph.symm_trans_apply,
-    Homeomorph.symm_symm, Homeomorph.image_apply_coe, Homeomorph.prodCongr_symm,
-    Homeomorph.coe_prodCongr, ContinuousMulEquiv.symm_toHomeomorph,
-    ContinuousMulEquiv.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass,
-    Homeomorph.Set.prod_symm_apply_coe, Prod.map_fst, Prod.map_snd]
+  simp [-MonoidHom.coe_range,
+    Homeomorph.Set.prod_symm_apply_coe _ _ (SU2.psuEquivSO3.symm R, SU2.psuEquivSO3.symm S)]
 
 /-! ### The deformation onto the rotated pairs -/
 
@@ -217,8 +216,10 @@ def rulingIncidenceJetNormalization :
       ContinuousMap.coe_mk, rulingIncidenceJetNormalizationRetraction]
   prop' t e he := by
     rw [mem_rulingIncidenceRotations_iff] at he
+    -- `jetNormalizationHomotopyAt` is relative to the simp-normal `Set.range toPSL`.
     simp only [ContinuousMap.coe_mk, ContinuousMap.id_apply,
-      (jetNormalizationHomotopyAt p₀).eq_fst t he.1, (jetNormalizationHomotopyAt p₀).eq_fst t he.2,
+      (jetNormalizationHomotopyAt p₀).eq_fst t (MonoidHom.mem_range.1 he.1),
+      (jetNormalizationHomotopyAt p₀).eq_fst t (MonoidHom.mem_range.1 he.2),
       Prod.mk.eta, Homeomorph.apply_symm_apply]
 
 private theorem rulingIncidenceJetNormalization_apply (t : I)
@@ -252,20 +253,6 @@ theorem coe_rulingIncidenceJetNormalization_fst_apply_self (t : I)
         C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)).1 p₀ := by
   obtain ⟨g, rfl⟩ := (pslProdHomeomorphRulingIncidence p₀).surjective e
   simp
-
-/-- The image of the horizontal sphere `z ↦ (a • z, b • p₀)` of `TauCeti.rulingLeafPair p₀ (a, b)`
-is the leaf `S² × {b • p₀}`, whatever `a`. -/
-private theorem range_coe_rulingLeafPair_fst (g : PSL(2, ℂ) × PSL(2, ℂ)) :
-    range (rulingLeafPair p₀ g).1 = range fun z : OnePoint ℂ ↦ (z, g.2 • p₀) := by
-  rw [coe_rulingLeafPair_fst]
-  exact (MulAction.surjective g.1).range_comp fun z ↦ (z, g.2 • p₀)
-
-/-- The image of the vertical sphere `w ↦ (a • p₀, b • w)` of `TauCeti.rulingLeafPair p₀ (a, b)`
-is the leaf `{a • p₀} × S²`, whatever `b`. -/
-private theorem range_coe_rulingLeafPair_snd (g : PSL(2, ℂ) × PSL(2, ℂ)) :
-    range (rulingLeafPair p₀ g).2 = range fun w : OnePoint ℂ ↦ (g.1 • p₀, w) := by
-  rw [coe_rulingLeafPair_snd]
-  exact (MulAction.surjective g.2).range_comp fun w ↦ (g.1 • p₀, w)
 
 /-- **The jet normalization of the incidence fibre keeps the image of the first sphere**, the
 horizontal leaf through the incidence point: it only reparametrizes the sphere. -/
