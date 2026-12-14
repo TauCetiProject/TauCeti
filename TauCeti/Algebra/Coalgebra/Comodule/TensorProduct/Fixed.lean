@@ -19,7 +19,7 @@ the familiar statement that an invariant vector of `M ⊗ N` is an equivariant m
 
 The construction composes three known facts: evaluation `M → Mᵛᵛ` is a morphism of comodules,
 because the antipode of a commutative Hopf algebra is an involution
-(`TauCeti.Comodule.contravariantDualEval`); the comodule of linear maps `Mᵛ → N` is the tensor
+(`TauCeti.Comodule.dualEval`); the comodule of linear maps `Mᵛ → N` is the tensor
 product `Mᵛᵛ ⊗ N` (`TauCeti.Comodule.linearHom`); and its fixed vectors are the morphisms of
 comodules (`TauCeti.Comodule.mem_fixedSubcomodule_linearHom_iff`).
 
@@ -56,23 +56,10 @@ noncomputable def ofFixedTensor (w : M ⊗[R] N) (hw : w ∈ fixedSubcomodule R 
   toLinearMap := dualTensorHom R (Module.Dual R M) N
     (TensorProduct.map (Module.Dual.eval R M) LinearMap.id w)
   map_coact := by
-    -- Evaluation is a morphism from `M` to its double dual, as the antipode is an involution.
-    have he : TensorProduct.map (Module.Dual.eval R M) LinearMap.id ∘ₗ
-          coact (R := R) (C := H) (M := M) =
-        coact (R := R) (C := H) (M := Module.Dual R (Module.Dual R M)) ∘ₗ
-          Module.Dual.eval R M := by
-      have happ := contravariantDualEval_apply (M := M) (CoalgHom.id R H) fun a ↦ by simp
-      -- The contravariant dual with respect to the identity is the dual, though not by `rfl`.
-      generalize contravariantDualEval (M := M) (CoalgHom.id R H) _ = E at happ
-      obtain ⟨f, hf⟩ := E
-      obtain rfl : f = Module.Dual.eval R M :=
-        LinearMap.ext fun m ↦ LinearMap.ext fun φ ↦ happ m φ
-      rw [contravariantDual_id R H M, contravariantDual_id R H (Module.Dual R M)] at hf
-      exact hf
-    let e : Hom R H M (Module.Dual R (Module.Dual R M)) := ⟨Module.Dual.eval R M, he⟩
-    -- So the image of `w` in the tensor product of the double dual of `M` and `N` is invariant,
-    have h := (tensorMap e (Hom.id R H N)).mem_fixedSubcomodule hw
-    rw [Comodule.mem_fixedSubcomodule, tensorMap_apply] at h
+    -- Evaluation is a morphism from `M` to its double dual, so the image of `w` in the tensor
+    -- product of the double dual of `M` and `N` is invariant,
+    have h := (tensorMap (dualEval R H M) (Hom.id R H N)).mem_fixedSubcomodule hw
+    rw [Comodule.mem_fixedSubcomodule, tensorMap_apply, dualEval_toLinearMap] at h
     -- and the corresponding linear map is a fixed vector of the comodule of linear maps.
     refine (mem_fixedSubcomodule_linearHom_iff _).mp ?_
     have hsymm (t : Module.Dual R (Module.Dual R M) ⊗[R] N) :
@@ -86,6 +73,7 @@ noncomputable def ofFixedTensor (w : M ⊗[R] N) (hw : w ∈ fixedSubcomodule R 
 
 /-- The morphism attached to an invariant tensor contracts a functional with the first factor of
 the tensor: it sends `φ` to `∑ φ(mᵢ) nᵢ` for the tensor `∑ mᵢ ⊗ nᵢ`. -/
+@[simp]
 theorem ofFixedTensor_apply (w : M ⊗[R] N) (hw : w ∈ fixedSubcomodule R H (M ⊗[R] N))
     (φ : Module.Dual R M) :
     ofFixedTensor w hw φ = TensorProduct.lid R N (φ.rTensor N w) := by
