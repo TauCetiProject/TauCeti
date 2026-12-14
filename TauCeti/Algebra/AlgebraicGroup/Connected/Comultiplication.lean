@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.IdentityComponent
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Basic
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
 import TauCeti.RingTheory.Idempotents.Connected.Geometric
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
@@ -36,6 +37,8 @@ identifies the kernel of `H ⊗ H → (H ⧸ I) ⊗ (H ⧸ I)` with `I ⊗ H + H
   is stable under comultiplication.
 * `TauCeti.HopfAlgebra.identityComponentHopfIdeal`: the Hopf ideal cutting out the identity
   component.
+* `TauCeti.HopfAlgebra.map_identityComponentHopfIdeal_le`: a homomorphism of affine groups maps
+  the identity component into the identity component.
 
 ## References
 
@@ -265,6 +268,29 @@ theorem identityComponentHopfIdeal_eq_bot_iff_connectedSpace :
       exists_const]
     exact ⟨Eq.symm, Eq.symm⟩
 
+/-- **The identity component is functorial.** A morphism `f : H → K` of commutative Hopf algebras
+of finite type over a field maps the Hopf ideal of the identity component of `H` into that of
+`K`. Contravariantly, a homomorphism of affine groups maps the identity component of its source
+into the identity component of its target. -/
+theorem apply_mem_identityComponentHopfIdeal {K : Type*} [CommRing K] [_root_.HopfAlgebra k K]
+    [Algebra.FiniteType k K] (f : H →ₐc[k] K) {x : H}
+    (hx : x ∈ identityComponentHopfIdeal (k := k) (H := H)) :
+    f x ∈ identityComponentHopfIdeal (k := k) (H := K) := by
+  let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
+  let _ : IsNoetherianRing K := Algebra.FiniteType.isNoetherianRing k K
+  rw [mem_identityComponentHopfIdeal] at hx ⊢
+  rw [← f.comap_augmentationPoint] at hx
+  exact PrimeSpectrum.connectedComponentIdeal_comap_le_comap _ _ hx
+
+/-- The image of the Hopf ideal of the identity component under a morphism of commutative Hopf
+algebras of finite type over a field lies in the Hopf ideal of the identity component of the
+target. -/
+theorem map_identityComponentHopfIdeal_le {K : Type*} [CommRing K] [_root_.HopfAlgebra k K]
+    [Algebra.FiniteType k K] (f : H →ₐc[k] K) :
+    (identityComponentHopfIdeal (k := k) (H := H)).map f ≤
+      identityComponentHopfIdeal (k := k) (H := K) :=
+  HopfIdeal.map_le_iff.mpr fun _ hx ↦ apply_mem_identityComponentHopfIdeal f hx
+
 end TauCeti.HopfAlgebra
 
 namespace TauCeti.CommHopfAlgCat
@@ -283,12 +309,7 @@ theorem identityComponentHopfIdeal_toIdeal_le_ker_of_connected
     (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal ≤
       RingHom.ker f.hom.toAlgHom.toRingHom := by
   let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  -- `f` pulls the augmentation point of `K` back to that of `H`, since it preserves counits.
-  have hz : PrimeSpectrum.comap f.hom.toAlgHom.toRingHom (Bialgebra.augmentationPoint k K) =
-      Bialgebra.augmentationPoint k H :=
-    (AlgHom.comap_kernelPoint (Bialgebra.counitAlgHom k K) f.hom.toAlgHom).trans
-      (congrArg AlgHom.kernelPoint (BialgHom.counitAlgHom_comp f.hom))
-  rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal, ← hz]
+  rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal, ← f.hom.comap_augmentationPoint]
   exact PrimeSpectrum.connectedComponentIdeal_comap_le_ker _ _
 
 end TauCeti.CommHopfAlgCat
