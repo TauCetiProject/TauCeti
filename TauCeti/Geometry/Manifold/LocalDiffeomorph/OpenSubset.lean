@@ -36,8 +36,8 @@ ambient manifold. An open subset equal to the whole manifold is diffeomorphic to
 inclusion. A partial diffeomorphism from a nonempty open subset `U` of `M` to an open subset `V`
 of `N` lifts to a partial diffeomorphism between the ambient manifolds. Its source and target are
 the images of the original source and target under the inclusions. The source may be empty.
-Correcting a partial diffeomorphism by a diffeomorphism onto an open subset of its source gives,
-on any open subset of the domain, a diffeomorphism onto an open subset of the target manifold.
+Composing a diffeomorphism between open subsets with a partial diffeomorphism gives a
+diffeomorphism onto an open subset wherever the first map lands in the source of the second.
 
 ## Main declarations
 
@@ -78,9 +78,9 @@ on any open subset of the domain, a diffeomorphism onto an open subset of the ta
   of the inclusion of an open subset gives the same subspace.
 * `IsLocalDiffeomorphAt.exists_partialDiffeomorph_eqOn`: a local diffeomorphism at `x` agrees with
   a partial diffeomorphism whose source contains `x` and lies in a prescribed neighbourhood of `x`.
-* `PartialDiffeomorph.exists_diffeomorph_opens_comp_eq`: a partial diffeomorphism corrected by a
-  diffeomorphism onto an open subset of its source is, on any open subset of the domain, a
-  diffeomorphism onto an open subset.
+* `PartialDiffeomorph.exists_diffeomorph_opens_comp_eq`: the composite of a diffeomorphism between
+  open subsets with a partial diffeomorphism is a diffeomorphism onto an open subset when
+  restricted to an open set mapped into the source of the partial diffeomorphism.
 -/
 
 public section
@@ -597,25 +597,26 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {P : Type*} [TopologicalSpace P] [ChartedSpace H' P]
 
 open TopologicalSpace in
-/-- **Correcting a partial diffeomorphism by a diffeomorphism onto an open subset of its source.**
+/-- **Correcting a partial diffeomorphism on an open subset.**
 Let `Ψ` be a `C^n` partial diffeomorphism from `M` to `N` and `Θ : W' ≃ₘ W` a `C^n` diffeomorphism
-from an open subset `W'` of `P` onto an open subset `W` of the source of `Ψ`. On any open subset
-`U₀` of `W'`, `Ψ ∘ Θ` is a `C^n` diffeomorphism onto an open subset of `N`. -/
+from an open subset `W'` of `P` onto an open subset `W` of `M`. If `Θ` maps an open subset `U₀`
+of `W'` into the source of `Ψ`, then `Ψ ∘ Θ` on `U₀` is a `C^n` diffeomorphism onto an open
+subset of `N`. -/
 theorem exists_diffeomorph_opens_comp_eq (Ψ : PartialDiffeomorph I J M N n) {W : Opens M}
-    (hW : (W : Set M) ⊆ Ψ.source) {W' : Opens P} (Θ : W' ≃ₘ^n⟮K, I⟯ W) {U₀ : Opens P}
-    (hU₀ : U₀ ≤ W') :
+    {W' : Opens P} (Θ : W' ≃ₘ^n⟮K, I⟯ W) {U₀ : Opens P} (hU₀ : U₀ ≤ W')
+    (hΘ : ∀ z : U₀, (Θ (Opens.inclusion hU₀ z) : M) ∈ Ψ.source) :
     ∃ (U₁ : Opens N) (φ : U₀ ≃ₘ^n⟮K, J⟯ U₁),
       Subtype.val ∘ ⇑φ = (Ψ ∘ Subtype.val) ∘ Θ ∘ Opens.inclusion hU₀ := by
   let ι := Opens.inclusion hU₀
   let Φ : U₀ → N := (Ψ ∘ Subtype.val) ∘ Θ ∘ ι
   have hinj : Function.Injective Φ := fun z z' h ↦ by
-    have h' := Ψ.toPartialEquiv.injOn (hW (Θ (ι z)).property) (hW (Θ (ι z')).property) h
+    have h' := Ψ.toPartialEquiv.injOn (hΘ z) (hΘ z') h
     have hv := congrArg Subtype.val (Θ.injective (Subtype.ext h') : ι z = ι z')
     exact Subtype.ext hv
   have hloc : IsLocalDiffeomorph K J n Φ := fun z ↦
     (TauCeti.isLocalDiffeomorph_inclusion hU₀ z).comp (hg := (Θ.isLocalDiffeomorph _).comp
       (hg := (TauCeti.isLocalDiffeomorph_subtype_val _).comp
-        (hg := Ψ.isLocalDiffeomorphAt I J n (hW (Θ (ι z)).property))))
+        (hg := Ψ.isLocalDiffeomorphAt I J n (hΘ z))))
   exact ⟨hloc.image, hloc.diffeomorphOfInjective hinj,
     funext (IsLocalDiffeomorph.coe_diffeomorphOfInjective_apply hloc hinj)⟩
 
