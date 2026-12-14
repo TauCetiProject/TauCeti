@@ -46,8 +46,13 @@ it is the direct map of the square
 Direct maps of Brown models correspond to maps of total spaces
 (`TauCeti.BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom`) when the
 continuation cocycle is compatible with the evaluated Latour cells of the two models up to a
-homotopy. With the identifications of this file, that theorem applies to the DG Morse direct map
-along `rowFiniteMorseDirectCocycle`, once such a homotopy is given.
+homotopy and the fibration comparisons of the two models are quasi-isomorphisms, for instance over
+CW bases (`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`). That theorem is stated
+for spaces and ground rings in `Type`. With the identifications of this file,
+`rowFiniteMorseDirectCocycle` is the continuation cocycle it takes for the DG Morse direct map,
+between the Morse Brown models (`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`) of `S₀` and
+`S₁`. So that theorem applies to the DG Morse direct map in `Type` once such a homotopy is given
+and the two fibration comparisons are quasi-isomorphisms.
 
 The statements take the manifolds, the target spaces and the ground ring in one universe, as the
 direct maps of Brown models do.
@@ -126,22 +131,17 @@ variable {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
       hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁)
 
 /-- **The continuation cocycle of the direct map, in row-finite form**: the row-finite form of
-`morseDirectCocycle`, as a row-finite continuation cocycle out of the image `C_*(Ωg) ∘ m₀` of the
-Barraud–Cornea cocycle `m₀` of `S₀` for `θ₀`, which is the Barraud–Cornea cocycle for `g ∘ θ₀`
-(`map_loopChainMap_barraudCorneaCocycle`), to the Barraud–Cornea cocycle of `S₁` for `θ`. Its
-source is the form that direct maps of row-finite cocycles, such as those of Brown models, take. -/
+`morseDirectCocycle` (`ContinuationCocycle.toRowFiniteOfMap`), as a row-finite continuation cocycle
+out of the image `C_*(Ωg) ∘ m₀` of the Barraud–Cornea cocycle `m₀` of `S₀` for `θ₀`, which is the
+Barraud–Cornea cocycle for `g ∘ θ₀` (`map_loopChainMap_barraudCorneaCocycle`), to the
+Barraud–Cornea cocycle of `S₁` for `θ`. Its source is the form that direct maps of row-finite
+cocycles, such as those of Brown models, take. -/
 def rowFiniteMorseDirectCocycle :
     RowFiniteContinuationCocycle
       ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).toRowFinite.map (loopChainMap R g hg))
-      (hX₁.barraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).toRowFinite where
-  ν := (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
-    T).toRowFinite.ν
-  mem_graded := (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg
-    H Tm T).toRowFinite.mem_graded
-  continuation x := by
-    rw [← TwistingCocycle.toRowFinite_map, map_loopChainMap_barraudCorneaCocycle]
-    exact (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
-      T).toRowFinite.continuation x
+      (hX₁.barraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).toRowFinite :=
+  (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+    T).toRowFiniteOfMap (hX₀.map_loopChainMap_barraudCorneaCocycle hf₀ hdense₀ hθ₀ g hg hc₀ S₀)
 
 /-- The entries of the row-finite continuation cocycle of the direct map are those of the
 continuation cocycle of the direct map. -/
@@ -151,8 +151,9 @@ theorem rowFiniteMorseDirectCocycle_ν (x : criticalPoints 𝓘(ℝ, E) f₀)
     (hX₀.rowFiniteMorseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
         Tm T).ν x z =
       (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
-        T).ν x z :=
-  ContinuationCocycle.toRowFinite_ν _ x z
+        T).ν x z := by
+  rw [rowFiniteMorseDirectCocycle, ContinuationCocycle.toRowFiniteOfMap_ν,
+    ContinuationCocycle.toRowFinite_ν]
 
 open TwistingCocycle in
 /-- The isomorphism with pulled-back coefficients, the identification with the row-finite twisted
@@ -197,7 +198,7 @@ private theorem dgMorseComplexPullbackIso_hom_comp_continuationHom_toRowFinite
       (hX₀.rowFiniteMorseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg
         H Tm T)
       (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
-        T).toRowFinite rfl, hiso, hiso₀,
+        T).toRowFinite (ContinuationCocycle.toRowFiniteOfMap_ν _ _), hiso, hiso₀,
     twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f]
   congr 1
   ext x
@@ -207,6 +208,7 @@ private theorem dgMorseComplexPullbackIso_hom_comp_continuationHom_toRowFinite
 of the DG Morse complexes of `M` and `M'` with the row-finite twisted complexes of their
 Barraud–Cornea cocycles, the direct map with coefficients in `g^* 𝓕` and `𝓕` is the direct map
 `RowFiniteContinuationCocycle.directMap` of `rowFiniteMorseDirectCocycle`. -/
+@[reassoc]
 theorem dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom
     (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
     hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
@@ -241,6 +243,7 @@ for a morphism `α : 𝓖 ⟶ g^* 𝓕` of DG local systems on `(Y₀, x₀)`, u
 the DG Morse complexes with the row-finite twisted complexes, the direct map with coefficient
 morphism `α` is the map induced by `α` followed by the direct map of
 `rowFiniteMorseDirectCocycle`. -/
+@[reassoc]
 theorem dgMorseComplexDirectMap_twistedCochainComplexIsoToRowFinite_hom
     {𝓖 : DGLocalSystem.{uM} Y₀ x₀ R} {𝓕 : DGLocalSystem.{uM} Y y₀ R}
     (α : 𝓖 ⟶ (DGLocalSystem.pullback R g hg).obj 𝓕) :
@@ -271,6 +274,7 @@ identifications of the DG Morse complexes with the row-finite twisted complexes,
 with the coefficient morphism `C_*(F'_p) → g^* C_*(F'_{p'})` induced by the square
 (`fibrationLocalSystemSquareMap`) is the direct map of the square
 `RowFiniteContinuationCocycle.fibrationDirectMap` of `rowFiniteMorseDirectCocycle`. -/
+@[reassoc]
 theorem dgMorseComplexDirectMap_fibrationLocalSystemSquareMap_isoToRowFinite_hom
     {Z Z' : Type u} [TopologicalSpace Z] [TopologicalSpace Z'] {p : C(Z, Y₀)} {p' : C(Z', Y)}
     (k : C(Z, Z')) (hsq : p'.comp k = g.comp p) :

@@ -40,7 +40,9 @@ generator sets; the two agree through `TauCeti.TwistingCocycle.toRowFinite`
 (`TauCeti.TwistingCocycle.toRowFinite_map`). Its use is the change of DG algebra under a twisted
 complex with infinitely many generators: the twisted complex of a pulled-back DG local system,
 restricted along the morphism of loop-chain algebras induced by a map of spaces, is the twisted
-complex of the pushed-forward cocycle.
+complex of the pushed-forward cocycle. Accordingly, a continuation cocycle on finite generator sets
+out of an image cocycle `f ∘ m` has a row-finite form out of the image `f ∘ m.toRowFinite`
+(`TauCeti.ContinuationCocycle.toRowFiniteOfMap`).
 
 ## Main definitions
 
@@ -49,6 +51,8 @@ complex of the pushed-forward cocycle.
 * `TauCeti.RowFiniteContinuationCocycle.map`, `TauCeti.RowFiniteParametrizedCocycle.map`,
   `TauCeti.RowFiniteHomologous.map`: the images of continuation cocycles, parametrized cocycles
   and homologous pairs.
+* `TauCeti.ContinuationCocycle.toRowFiniteOfMap`: the row-finite form of a continuation cocycle
+  on finite generator sets out of an image cocycle, out of the image of the row-finite cocycle.
 * `TauCeti.RowFiniteTwistingCocycle.coefficientCochainComplexRestrictScalarsIso`: the isomorphism
   between the twisted complex of a restricted module and the twisted complex of the image
   cocycle.
@@ -196,6 +200,34 @@ theorem TwistingCocycle.toRowFinite_map [Fintype P] (f : DGAlgHom hA hB)
     (m : TwistingCocycle 𝒜 dA P indP) : (m.map f).toRowFinite = m.toRowFinite.map f := by
   ext x y
   simp
+
+namespace ContinuationCocycle
+
+variable [Fintype P] [Fintype Q] {f : DGAlgHom hA hB} {mP : TwistingCocycle 𝒜 dA P indP}
+  {mP' : TwistingCocycle ℬ dB P indP} {mQ : TwistingCocycle ℬ dB Q indQ}
+
+/-- **The row-finite form of a continuation cocycle out of an image cocycle.** For a continuation
+cocycle `ν` on finite generator sets out of a twisting cocycle `mP'` that is the image `f ∘ mP` of
+a twisting cocycle `mP`, the row-finite form of `ν`, as a row-finite continuation cocycle out of
+the image `f ∘ mP.toRowFinite` of the row-finite form of `mP`
+(`TauCeti.TwistingCocycle.toRowFinite_map`). Direct maps of row-finite cocycles, such as those of
+Brown models, take continuation cocycles out of such images. -/
+def toRowFiniteOfMap (ν : ContinuationCocycle mP' mQ) (h : mP.map f = mP') :
+    RowFiniteContinuationCocycle (mP.toRowFinite.map f) mQ.toRowFinite where
+  ν := ν.toRowFinite.ν
+  mem_graded := ν.toRowFinite.mem_graded
+  continuation x := by
+    rw [← TwistingCocycle.toRowFinite_map, h]
+    exact ν.toRowFinite.continuation x
+
+/-- The rows of the row-finite form of a continuation cocycle out of an image cocycle are those of
+its row-finite form. -/
+@[simp]
+theorem toRowFiniteOfMap_ν (ν : ContinuationCocycle mP' mQ) (h : mP.map f = mP') :
+    (ν.toRowFiniteOfMap h).ν = ν.toRowFinite.ν :=
+  (rfl)
+
+end ContinuationCocycle
 
 namespace RowFiniteContinuationCocycle
 
