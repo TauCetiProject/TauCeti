@@ -372,11 +372,8 @@ theorem exists_euclideanMorseBox_of_broken (hX : IsAdaptedPseudoGradient f X)
   rw [hn₁] at hle₁
   rw [hn₂] at hle₂
   -- On the coordinate planes the `L²` norm of the pair is the Euclidean norm of one factor.
-  rw [WithLp.prod_norm_eq_of_L2, hy₁s] at hn₁
-  rw [WithLp.prod_norm_eq_of_L2, hy₂u] at hn₂
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd, WithLp.toLp_zero, norm_zero, ne_eq,
-    OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero, zero_add,
-    Real.sqrt_sq (norm_nonneg _)] at hn₁ hn₂
+  rw [hy₁s, WithLp.toLp_zero, WithLp.norm_toLp_fst] at hn₁
+  rw [hy₂u, WithLp.toLp_zero, WithLp.norm_toLp_snd] at hn₂
   exact ⟨φ, ε, ρ, T₁, T₂, _, _, hφ, hε, hερ, fun z hz ↦ hT z (by linarith), hloc, rfl, rfl, hy₁,
     hy₂, hy₁s, hn₁, hy₂u, hn₂, hle₁, hle₂⟩
 
