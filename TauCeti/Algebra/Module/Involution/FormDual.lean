@@ -189,9 +189,7 @@ private theorem exists_formDual_retract :
     ∑ j, J.formDualRankOne (ψ j) ∘ₗ LinearMap.proj j, ?_⟩
   apply LinearMap.ext
   intro f
-  simpa only [LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.proj_apply,
-    LinearMap.pi_apply, ofLinearMap_symm_apply, formDualEval_apply, LinearMap.id_apply]
-    using J.sum_formDualRankOne_eq hb f
+  simpa using J.sum_formDualRankOne_eq hb f
 
 /-- The coefficient dual of a finite projective is finite for any finite coefficient. -/
 instance FormDual.finite [Module.Finite R M] : Module.Finite R (J.FormDual P) :=
@@ -296,6 +294,11 @@ theorem formDualMap_bijective_of_bijective {u : P →ₗ[R] Q} (hu : Function.Bi
     Function.Bijective (J.formDualMap u) := by
   let e := LinearEquiv.ofBijective u hu
   let a : (Q →ₗ[R] M) ≃+ (P →ₗ[R] M) := e.symm.arrowCongrAddEquiv (LinearEquiv.refl R M)
+  have ha (f : J.FormDual Q) :
+      J.formDualMap u f = ofLinearMap J (a ((ofLinearMap J).symm f)) := by
+    ext
+    simp [a, e]
+  rw [funext ha]
   exact (ofLinearMap J).bijective.comp (a.bijective.comp (ofLinearMap J).symm.bijective)
 
 end TauCeti.ModuleWithInvolution
