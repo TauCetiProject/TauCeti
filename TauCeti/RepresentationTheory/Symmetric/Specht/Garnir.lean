@@ -87,10 +87,12 @@ over the other shuffles, with no division.
 * `TauCeti.YoungTableau.sum_garnirShuffleTerm_eq_zero`: the integral unscaled Garnir relation.
 * `TauCeti.YoungTableau.polytabloid_eq_neg_sum_garnirShuffleTerm`: the unscaled relation with
   the identity coset isolated.
-* `TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_relabel`: `e_t` lies in the span of the
-  polytabloids of relabelings supported in `X` that do not preserve the columns of `t`.
-* `TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_relabel_garnirSet`: the same span
-  statement at a Garnir set, using permutations that exchange labels between the two halves.
+* `TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_relabel`: if `X` has more than `r`
+  labels, each in a column of length at most `r`, then `e_t` lies in the span of the `e_{σt}`
+  for permutations `σ` supported in `X` that do not preserve the columns of `t`.
+* `TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_relabel_garnirSet`: when `(i, j + 1) ∈ μ`,
+  the same span statement holds for `garnirSet t i j`, using permutations that exchange labels
+  between its two halves.
 
 ## References
 
