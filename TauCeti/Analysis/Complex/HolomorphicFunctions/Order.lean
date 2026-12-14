@@ -74,8 +74,7 @@ theorem analyticOrderAt_extend_coordinate_sub_pow (ha : a ∈ U) (n : ℕ) :
   have h : extend ((coordinate U - algebraMap ℂ _ a) ^ n) =ᶠ[𝓝 a] (· - a) ^ n := by
     filter_upwards [U.isOpen.mem_nhds ha] with z hz
     simp [extend_apply _ ⟨z, hz⟩]
-  rw [analyticOrderAt_congr h, analyticOrderAt_pow (f := (· - a)) (by fun_prop),
-    analyticOrderAt_id_sub_const_self, nsmul_one]
+  rw [analyticOrderAt_congr h, analyticOrderAt_centeredMonomial]
 
 /-- On a connected domain, a holomorphic function vanishing to infinite order at a point is zero:
 this is the identity theorem. -/
@@ -150,6 +149,6 @@ theorem exists_eq_pow_mul_of_analyticOrderAt_extend_eq (ha : a ∈ U) {f : holom
   obtain ⟨g, rfl⟩ := (pow_dvd_iff_le_analyticOrderAt_extend ha f n).mpr hf.ge
   refine ⟨g, rfl, (analyticOrderAt_extend_eq_zero_iff ha g).mp ?_⟩
   rw [analyticOrderAt_extend_mul ha, analyticOrderAt_extend_coordinate_sub_pow ha] at hf
-  exact (WithTop.add_left_inj (ENat.natCast_ne_top n)).mp (hf.trans (add_zero _).symm)
+  exact ENat.add_right_injective_of_ne_top (ENat.natCast_ne_top n) (hf.trans (add_zero _).symm)
 
 end TauCeti.HolomorphicFunctions

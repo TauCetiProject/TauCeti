@@ -146,11 +146,10 @@ theorem extend_zero : extend (0 : holomorphicFunctions U) = 0 := by
   · simp [hz]
 
 /-- The zero extension of a product is the product of the zero extensions. -/
+@[simp]
 theorem extend_mul (f g : holomorphicFunctions U) : extend (f * g) = extend f * extend g := by
-  ext z
-  by_cases hz : z ∈ U
-  · simp [extend_apply _ ⟨z, hz⟩]
-  · simp [hz]
+  simpa [extend, ← Pi.zero_def] using
+    Function.extend_mul Subtype.val (f : C(U, ℂ)) g 0 0
 
 /-- The coordinate function `z ↦ z` on an open subset of the complex plane. -/
 def coordinate (U : Opens ℂ) : holomorphicFunctions U :=
