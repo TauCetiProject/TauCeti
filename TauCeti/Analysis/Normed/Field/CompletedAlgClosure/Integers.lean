@@ -139,16 +139,33 @@ def finiteSubextensionIntegerHom
   (separableClosureIntegerHom K).comp
     ((algebraMap E.val _).powerBoundedRestrict isometry_subtypeVal)
 
+/-- The finite-stage map restricts the composite field embedding through the separable
+closure to the integer rings. -/
+theorem finiteSubextensionIntegerHom_eq_powerBoundedRestrict
+    (E : FiniteSubextension K (separableClosure K (SpectralAlgClosure K))) :
+    finiteSubextensionIntegerHom E =
+      ((Completion.coeRingHom.comp (separableClosure K (SpectralAlgClosure K)).val.toRingHom).comp
+        (algebraMap E.val (separableClosure K (SpectralAlgClosure K)))).powerBoundedRestrict
+          ((Completion.coe_isometry.comp isometry_subtypeVal).comp isometry_subtypeVal) :=
+  (RingHom.powerBoundedRestrict_comp _ _ _ _).symm
+
 @[simp]
 theorem coe_finiteSubextensionIntegerHom
     (E : FiniteSubextension K (separableClosure K (SpectralAlgClosure K)))
     (x : powerBoundedSubring E.val) :
     (finiteSubextensionIntegerHom E x : CompletedAlgClosure K) =
       ((x.val.val : SpectralAlgClosure K) : CompletedAlgClosure K) := by
-  rw [finiteSubextensionIntegerHom, RingHom.comp_apply, coe_separableClosureIntegerHom]
-  exact congrArg (fun z : separableClosure K (SpectralAlgClosure K) ↦
-    ((z : SpectralAlgClosure K) : CompletedAlgClosure K))
-    (RingHom.coe_powerBoundedRestrict _ _ x)
+  rw [finiteSubextensionIntegerHom_eq_powerBoundedRestrict]
+  exact RingHom.coe_powerBoundedRestrict _ _ x
+
+/-- The inclusion into the integers of `C` reflects divisibility at the finite stage. -/
+@[simp]
+theorem finiteSubextensionIntegerHom_dvd_iff
+    (E : FiniteSubextension K (separableClosure K (SpectralAlgClosure K)))
+    {a b : powerBoundedSubring E.val} :
+    finiteSubextensionIntegerHom E a ∣ finiteSubextensionIntegerHom E b ↔ a ∣ b := by
+  rw [finiteSubextensionIntegerHom_eq_powerBoundedRestrict]
+  exact RingHom.powerBoundedRestrict_dvd_iff _ _
 
 /-- A principal ideal extended from a finite stage contracts back to that ideal.
 Taking the generator to be a power of a pseudouniformiser gives finite-stage detection. -/
@@ -159,10 +176,7 @@ theorem comap_span_singleton_finiteSubextensionIntegerHom
     (Ideal.span {finiteSubextensionIntegerHom E a}).comap (finiteSubextensionIntegerHom E) =
       Ideal.span {a} := by
   ext x
-  simp only [Ideal.mem_comap, Ideal.mem_span_singleton, finiteSubextensionIntegerHom,
-    RingHom.comp_apply, separableClosureIntegerHom]
-  exact (RingHom.powerBoundedRestrict_dvd_iff _ _).trans
-    (RingHom.powerBoundedRestrict_dvd_iff _ _)
+  simp only [Ideal.mem_comap, Ideal.mem_span_singleton, finiteSubextensionIntegerHom_dvd_iff]
 
 variable (K)
 
@@ -181,7 +195,9 @@ theorem exists_finiteSubextension_quotient_mk_eq
     (Completion.coe_isometry.comp isometry_subtypeVal) (denseRange_separableClosure K) z ha₀
   refine ⟨E, y, fun i ↦ ?_⟩
   rw [← hz i, eq_comm, Ideal.Quotient.eq]
-  rw [finiteSubextensionIntegerHom, RingHom.comp_apply, separableClosureIntegerHom]
+  rw [finiteSubextensionIntegerHom_eq_powerBoundedRestrict,
+    RingHom.powerBoundedRestrict_comp _ _ (Completion.coe_isometry.comp isometry_subtypeVal)
+      isometry_subtypeVal, RingHom.comp_apply]
   exact Ideal.mem_of_dvd I (hy i) ha
 
 end TauCeti.CompletedAlgClosure

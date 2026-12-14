@@ -82,11 +82,24 @@ theorem finiteSubextensionIntegerCocone_ι_app (E : FiniteSubextension K L) :
       CommRingCat.ofHom ((algebraMap E.val L).powerBoundedRestrict isometry_subtypeVal) := by
   rfl
 
+-- Inside this module the diagram and point reduce to their integer rings, so the
+-- transports in finiteSubextensionIntegerCocone_ι_app can be omitted.
+private theorem finiteSubextensionIntegerCocone_ι_app_apply (E : FiniteSubextension K L)
+    (x : powerBoundedSubring E.val) :
+    (finiteSubextensionIntegerCocone K L).ι.app E x =
+      (algebraMap E.val L).powerBoundedRestrict isometry_subtypeVal x :=
+  ConcreteCategory.congr_hom (finiteSubextensionIntegerCocone_ι_app K L E) x
+
 /-- The integer ring of an algebraic extension is the filtered colimit of the integer
 rings of its finite subextensions. -/
 def isColimitFiniteSubextensionIntegerCocone [Algebra.IsAlgebraic K L] :
     IsColimit (finiteSubextensionIntegerCocone K L) := by
   apply isColimitOfReflects (forget CommRingCat)
+  have leg (E : FiniteSubextension K L) (x : powerBoundedSubring E.val) :
+      ((forget CommRingCat).mapCocone (finiteSubextensionIntegerCocone K L)).ι.app E x =
+        (algebraMap E.val L).powerBoundedRestrict isometry_subtypeVal x := by
+    erw [Functor.mapCocone_ι_app, CommRingCat.forget_map_apply,
+      finiteSubextensionIntegerCocone_ι_app_apply]
   refine Types.FilteredColimit.isColimitOf' _ _ ?_ ?_
   · intro x
     -- Use the field colimit to locate the element, then reflect the unit ball.
@@ -99,15 +112,21 @@ def isColimitFiniteSubextensionIntegerCocone [Algebra.IsAlgebraic K L] :
     have h : (y : L) = a := by
       have he := ConcreteCategory.congr_hom (finiteSubextensionCocone_ι_app K L E) y
       simp only [y, ConcreteCategory.comp_apply] at he
+      -- We need the image of y in L to equal a. Recompose the inverse transports
+      -- on the stage so they cancel, then hz cancels the transports on the point.
       simpa [y, ← ConcreteCategory.comp_apply, hz] using he.symm
     have hy' : (y : E.val) ∈ powerBoundedSubring E.val := by
       rw [mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one]
       have ha := isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp a.property)
       rw [← h] at ha
       exact ha
-    exact ⟨E, ⟨y, hy'⟩, Subtype.ext (h.symm.trans
-      ((algebraMap E.val L).coe_powerBoundedRestrict isometry_subtypeVal ⟨y, hy'⟩).symm)⟩
+    refine ⟨E, ⟨y, hy'⟩, ?_⟩
+    erw [leg]
+    apply Subtype.ext
+    erw [RingHom.coe_powerBoundedRestrict]
+    exact h.symm
   · intro E x y hxy
+    erw [leg, leg] at hxy
     have h : x = y :=
       ((algebraMap E.val L).isometry_powerBoundedRestrict isometry_subtypeVal).injective hxy
     exact ⟨E, 𝟙 E, by rw [h]⟩
@@ -128,7 +147,8 @@ theorem exists_finiteSubextension_dvd_sub [Algebra.IsAlgebraic K L] (f : L →+*
   obtain ⟨E, y, hy⟩ := Concrete.isColimit_exists_rep_fin _
     (isColimitFiniteSubextensionIntegerCocone K L) z
   refine ⟨E, y, fun i ↦ ?_⟩
-  have he : (algebraMap E.val L).powerBoundedRestrict isometry_subtypeVal (y i) = z i := hy i
+  have he := hy i
+  erw [finiteSubextensionIntegerCocone_ι_app_apply] at he
   rw [he, powerBoundedSubring.dvd_iff_norm_le]
   have hi := hz i
   rw [dist_eq_norm] at hi
