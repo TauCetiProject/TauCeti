@@ -20,12 +20,14 @@ A Banach-valued martingale on a cover is a strongly adapted process whose later 
 relative conditional expectations on earlier levels, where they are σ-integrable. This allows
 martingales in `Lᵖ` on infinite measure spaces even when the levels are outside `L¹`.
 
-Martingales on a cover are closed under sums, negatives and constant scalar multiples, under
-restriction of the measure to an event measurable at every time, and under sampling along a
-monotone time map. They pull back along measure-preserving maps to any filtration whose levels are
-the pulled-back levels. In particular a martingale on a cover stays one after adjoining an
-independent probability factor to the underlying space. On a σ-finite filtration the definition
-agrees with Mathlib's martingales for integrable levels.
+A function measurable for `⨅ i, ℱ i` and σ-integrable at every level is a constant martingale on
+a cover (`TauCeti.MartingaleOnCover.const`). Martingales on a cover are closed under sums,
+negatives and constant scalar multiples, under restriction of the measure to an event measurable
+at every time, and under sampling along a monotone time map. They pull back along
+measure-preserving maps to any filtration whose levels are the pulled-back levels. In particular a
+martingale on a cover stays one after adjoining an independent probability factor to the
+underlying space. On a σ-finite filtration the definition agrees with Mathlib's martingales for
+integrable levels.
 Restricted by the indicator of an event measurable at every time on which the levels are
 integrable, a martingale on a cover becomes one of Mathlib's martingales.
 On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
@@ -96,6 +98,13 @@ theorem congr (hf : MartingaleOnCover f ℱ μ) (hg : StronglyAdapted ℱ g)
 theorem neg (hf : MartingaleOnCover f ℱ μ) : MartingaleOnCover (-f) ℱ μ :=
   ⟨hf.stronglyAdapted.neg, fun _ _ hij ↦ (hf.sigmaIntegrable hij).neg,
     fun _ _ hij ↦ (hf.isRelativeCondExp hij).neg⟩
+
+/-- A function that is strongly measurable for `⨅ i, ℱ i`, hence for every level of the
+filtration, and σ-integrable at every level is a constant martingale on a cover. -/
+theorem const {c : Ω → E} (hc : StronglyMeasurable[⨅ i, ℱ i] c)
+    (hcσ : ∀ i, SigmaIntegrable (ℱ i) c μ) : MartingaleOnCover (fun _ : ι ↦ c) ℱ μ :=
+  ⟨fun i ↦ hc.mono (iInf_le _ i), fun i _ _ ↦ hcσ i,
+    fun i _ _ ↦ (hcσ i).isRelativeCondExp_self (hc.mono (iInf_le _ i)).aestronglyMeasurable⟩
 
 /-- Constant scalar multiples of martingales on a cover are martingales on a cover. -/
 theorem smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
