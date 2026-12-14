@@ -214,23 +214,19 @@ noncomputable def hodgePairRestrictScalarsSqZeroExtIso :
           (A₁ := (f.hodgePairRestrictScalars ⋙ sqZeroExt).obj X)
           (A₂ := (sqZeroExt ⋙ _root_.CommAlgCat.restrictScalars f).obj X)
           (RingEquiv.refl _) fun r ↦ by
-            have h1 := TrivSqZeroExt.algebraMap_eq_inl' (S := E)
-              (R := _root_.CommAlgCat.restrictScalarsObj f X.baseAlg)
-              (M := X.Index → _root_.CommAlgCat.restrictScalarsObj f X.baseAlg) r
-            have h2 := TrivSqZeroExt.algebraMap_eq_inl' (S := k) (R := X.baseAlg)
-              (M := X.Index → X.baseAlg) (f r)
-            have h3 := _root_.CommAlgCat.algebraMap_restrictScalarsObj f (sqZeroExt.obj X) r
-            have h4 := _root_.CommAlgCat.algebraMap_restrictScalarsObj f X.baseAlg r
-            exact h1.trans ((congrArg TrivSqZeroExt.inl h4).trans (h2.symm.trans h3.symm)))
+            suffices algebraMap E (TrivSqZeroExt (_root_.CommAlgCat.restrictScalarsObj f X.baseAlg)
+                  (X.Index → _root_.CommAlgCat.restrictScalarsObj f X.baseAlg)) r =
+                algebraMap E (_root_.CommAlgCat.restrictScalarsObj f (sqZeroExt.obj X)) r from this
+            rw [_root_.CommAlgCat.algebraMap_restrictScalarsObj,
+              TrivSqZeroExt.algebraMap_eq_inl' (S := E),
+              _root_.CommAlgCat.algebraMap_restrictScalarsObj]
+            exact (TrivSqZeroExt.algebraMap_eq_inl' (S := k) (R := X.baseAlg)
+              (M := X.Index → X.baseAlg) (f r)).symm)
     fun g ↦ _root_.CommAlgCat.hom_ext (AlgHom.ext fun z ↦ by
       simp only [_root_.CommAlgCat.hom_comp, AlgHom.comp_apply, Functor.comp_map]
-      have h1 := sqZeroExt_map_hom_apply (f.hodgePairRestrictScalars.map g) z
-      have h2 := sqZeroExt_map_hom_apply g z
-      have h3 := _root_.CommAlgCat.restrictScalarsMap_hom_apply f (sqZeroExt.map g) z
-      exact h1.trans (by
-        simp only [hodgePairRestrictScalars_map_alg, hodgePairRestrictScalars_map_mod]
-        rw [_root_.CommAlgCat.restrictScalarsMap_hom_apply]
-        exact (h3.trans h2).symm))
+      refine (sqZeroExt_map_hom_apply (f.hodgePairRestrictScalars.map g) z).trans ?_
+      simp only [hodgePairRestrictScalars_map_alg, hodgePairRestrictScalars_map_mod]
+      exact (sqZeroExt_map_hom_apply g z).symm)
 
 /-- The forward component of `f.hodgePairRestrictScalarsSqZeroExtIso` acts as the identity on
 elements. -/
@@ -258,21 +254,19 @@ noncomputable def hodgePairRestrictScalarsExteriorAlgIso :
         (exteriorAlg.obj (f.hodgePairRestrictScalars.obj X)).isAlgebra
         ((AlgCat.restrictScalars.{u} f).obj (exteriorAlg.obj X)).isAlgebra
         (RingEquiv.refl _) fun r ↦ by
-          have h1 := IsScalarTower.algebraMap_apply E
-            (_root_.CommAlgCat.restrictScalarsObj f X.baseAlg)
-            (ExteriorAlgebra (_root_.CommAlgCat.restrictScalarsObj f X.baseAlg)
-              (X.Index → _root_.CommAlgCat.restrictScalarsObj f X.baseAlg)) r
-          have h2 := IsScalarTower.algebraMap_apply k X.baseAlg
-            (ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) (f r)
-          have h3 := _root_.CommAlgCat.algebraMap_restrictScalarsObj f X.baseAlg r
-          have h4 := f.algCatRestrictScalars_algebraMap (exteriorAlg.obj X) r
-          exact h1.trans ((congrArg (algebraMap X.baseAlg _) h3).trans
-            (h2.symm.trans h4.symm))).toAlgebraIso)
+          suffices algebraMap E (ExteriorAlgebra (_root_.CommAlgCat.restrictScalarsObj f X.baseAlg)
+                (X.Index → _root_.CommAlgCat.restrictScalarsObj f X.baseAlg)) r =
+              algebraMap E ((AlgCat.restrictScalars.{u} f).obj (exteriorAlg.obj X)) r from this
+          rw [f.algCatRestrictScalars_algebraMap,
+            IsScalarTower.algebraMap_apply E (_root_.CommAlgCat.restrictScalarsObj f X.baseAlg),
+            _root_.CommAlgCat.algebraMap_restrictScalarsObj]
+          exact (IsScalarTower.algebraMap_apply k X.baseAlg
+            (ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) (f r)).symm).toAlgebraIso)
     fun g ↦ AlgCat.hom_ext _ (AlgHom.ext fun x ↦ by
       simp only [AlgCat.hom_comp, AlgHom.comp_apply, Functor.comp_map, AlgCat.restrictScalars_map]
-      have h1 := exteriorAlg_map_hom_apply (f.hodgePairRestrictScalars.map g) x
-      have h2 := exteriorAlg_map_hom_apply g x
-      exact h1.trans (by rw [hodgePairRestrictScalars_map_mod]; exact h2.symm))
+      refine (exteriorAlg_map_hom_apply (f.hodgePairRestrictScalars.map g) x).trans ?_
+      rw [hodgePairRestrictScalars_map_mod]
+      exact (exteriorAlg_map_hom_apply g x).symm)
 
 /-- The forward component of `f.hodgePairRestrictScalarsExteriorAlgIso` acts as the identity on
 elements. -/
@@ -293,7 +287,7 @@ theorem hodgePairRestrictScalarsExteriorAlgIso_inv_app_hom_apply (X : HodgePair.
 /-- Restriction of scalars preserves the exterior-algebra coefficient functor in `AddCommGrpCat`,
 obtained by whiskering `f.hodgePairRestrictScalarsExteriorAlgIso` by the forgetful functor to
 `AddCommGrpCat` and composing with `f.algCatRestrictScalarsForgetAddCommGrpIso`. -/
-@[expose] noncomputable def hodgePairRestrictScalarsExteriorAddCommGrpIso :
+noncomputable def hodgePairRestrictScalarsExteriorAddCommGrpIso :
     f.hodgePairRestrictScalars ⋙ exteriorAddCommGrp ≅ exteriorAddCommGrp :=
   (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight f.hodgePairRestrictScalarsExteriorAlgIso
@@ -360,10 +354,12 @@ theorem whiskerRight_scaleEnd_hodgePairRestrictScalars (c : E) :
       scaleEnd_app_alg]
     exact (_root_.CommAlgCat.restrictScalars f).map_id X.baseAlg
   · simp only [Functor.whiskerRight_app, Functor.whiskerLeft_app, hodgePairRestrictScalars_map_mod]
-    have h1 := scaleEnd_app_mod_apply (f c) X (Pi.single i 1)
-    have h2 := scaleEnd_app_mod_apply c (f.hodgePairRestrictScalars.obj X) (Pi.single i 1)
-    have h3 := _root_.CommAlgCat.algebraMap_restrictScalarsObj f X.baseAlg c
-    exact h1.trans ((congrArg (· • Pi.single i (1 : X.baseAlg)) h3.symm).trans h2.symm)
+    rw [scaleEnd_app_mod_apply c (f.hodgePairRestrictScalars.obj X)]
+    suffices ((scaleEnd (f c)).app X).mod (Pi.single (M := fun _ : X.Index ↦ X.baseAlg) i 1) =
+        algebraMap E (_root_.CommAlgCat.restrictScalarsObj f X.baseAlg) c •
+          Pi.single (M := fun _ : X.Index ↦ X.baseAlg) i 1 from this
+    rw [_root_.CommAlgCat.algebraMap_restrictScalarsObj]
+    exact scaleEnd_app_mod_apply (f c) X (Pi.single i 1)
 
 /-- Coherence of `hodgePairRestrictScalarsExteriorAddCommGrpIso` with
 `hodgePairRestrictScalarsComp`. -/

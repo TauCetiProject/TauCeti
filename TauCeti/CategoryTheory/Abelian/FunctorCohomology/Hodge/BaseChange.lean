@@ -92,9 +92,9 @@ theorem hodgeCohomologyBaseChange_toExt_symm
         (extComparison f.hodgePairRestrictScalars
           f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
           (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) q y) :=
-by
-  unfold hodgeCohomologyBaseChange
-  exact extComparisonSemilinearMap_toExt_symm (φ := f.hodgePairRestrictScalars) f
+  extComparisonSemilinearMap_toExt_symm (φ := f.hodgePairRestrictScalars)
+    (N := HodgePair.sqZeroExt ⋙ N)
+    (N' := HodgePair.sqZeroExt ⋙ _root_.CommAlgCat.restrictScalars f ⋙ N) f
     f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
     f.whiskerLeft_hodgePairRestrictScalars_exteriorAction
     (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) q y
@@ -198,24 +198,7 @@ theorem hodgeCohomologyBaseChange_comp {L : Type u} [CommRing L]
   simp only [toExt_hodgeCohomologyBaseChange, NatTrans.toExt_hodgeCohomologyPullback]
   rw [extComparison_extComparison,
     ← f.whiskerRight_hodgePairRestrictScalarsComp_exteriorAddCommGrp g (g.comp f) rfl,
-    extComparison_whiskerRight_comp, hα]
-  let a' : (HodgePair.sqZeroExt ⋙
-        (_root_.CommAlgCat.restrictScalars g ⋙ _root_.CommAlgCat.restrictScalars f) ⋙ N) ⟶
-      (HodgePair.sqZeroExt ⋙ _root_.CommAlgCat.restrictScalars (g.comp f) ⋙ N) :=
-    HodgePair.sqZeroExt.whiskerLeft
-      (whiskerRight (f.commAlgCatRestrictScalarsComp.{u} g (g.comp f) rfl).inv N)
-  let a : (HodgePair.sqZeroExt ⋙ _root_.CommAlgCat.restrictScalars (g.comp f) ⋙ N) ⟶
-      ((g.comp f).hodgePairRestrictScalars ⋙ HodgePair.sqZeroExt ⋙ N) :=
-    whiskerRight (g.comp f).hodgePairRestrictScalarsSqZeroExtIso.inv N
-  have hpull : a' ≫ a = (a' ≫ a) ≫
-      (g.comp f).hodgePairRestrictScalars.whiskerLeft (𝟙 (HodgePair.sqZeroExt ⋙ N)) := by
-    rw [Functor.whiskerLeft_id', Category.comp_id]
-  have hcomp := mk₀_comp_extComparison (g.comp f).hodgePairRestrictScalars
-    (g.comp f).hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
-    (a' := a') (a := a) (γ := 𝟙 (HodgePair.sqZeroExt ⋙ N)) (b := a' ≫ a)
-    hpull (ExtWithAction.toExt _ x)
-  rw [Ext.mk₀_id_comp] at hcomp
-  exact hcomp.symm
+    extComparison_whiskerRight_comp, hα, ← mk₀_comp_extComparison_comp]
 
 end Functor
 

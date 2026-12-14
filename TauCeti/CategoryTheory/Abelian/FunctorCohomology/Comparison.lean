@@ -180,6 +180,15 @@ lemma mk₀_comp_extComparison (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') {a' : M' �
     ← Ext.mk₀_comp_mk₀_assoc, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
     Ext.comp_assoc_of_third_deg_zero, whiskeringLeft_obj_map]
 
+/-- Pulling back an `Ext` comparison map along `a' : M' ⟶ N'` equals the comparison map along
+the composite `a' ≫ a`. -/
+lemma mk₀_comp_extComparison_comp (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
+    (a' : M' ⟶ N') (a : N' ⟶ φ ⋙ N) (x : Ext.{t} N F n) :
+    (Ext.mk₀ a').comp (extComparison φ β a n x) (zero_add n) =
+      extComparison φ β (a' ≫ a) n x := by
+  rw [mk₀_comp_extComparison φ β (γ := 𝟙 N) (b := a' ≫ a)
+    (by rw [Functor.whiskerLeft_id', Category.comp_id]) x, Ext.mk₀_id_comp]
+
 /-- Comparison maps are natural in the coefficients: if `γ : F ⟶ G` and `γ' : F' ⟶ G'` are
 compatible with `β` and `β'`, in the sense that `φ.whiskerLeft γ ≫ β' = β ≫ γ'`, then the
 comparison map for `β'` after pushing forward along `γ` is pushing forward along `γ'` after the
