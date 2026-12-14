@@ -14,12 +14,18 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
 Using Mathlib’s `UpperHalfPlane.ofComplex`, we express smoothness on `ℍ` in complex coordinates.
 `TauCeti.UpperHalfPlane.IsSmoothOnUpperHalfPlane` is real smoothness on the open half-plane;
 constant functions and functions with pointwise smooth coordinate expressions satisfy it.
+
+A function on `ℂ` that is `Cⁿ` on the open half-plane is `Cⁿ` at every point of `ℍ`
+(`ContDiffOn.contDiffAt_coe_upperHalfPlane`), and a function on `ℍ` whose coordinate expression
+is `Cⁿ` there is continuous (`TauCeti.UpperHalfPlane.continuous_of_contDiffOn_comp_ofComplex`).
+Functions on `ℍ` that agree near a point agree near it when read through `ofComplex`
+(`Filter.EventuallyEq.comp_ofComplex`).
 -/
 
 public section
 
 open UpperHalfPlane
-open scoped ContDiff
+open scoped ContDiff Topology
 
 namespace TauCeti.UpperHalfPlane
 
@@ -52,4 +58,24 @@ theorem isSmoothOnUpperHalfPlane_of_contDiffAt {f : ℍ → ℂ}
   have h : ContDiffAt ℝ ∞ (f ∘ ofComplex) z := hf ⟨z, hz⟩
   exact h.contDiffWithinAt
 
+/-- A function on `ℍ` that is `Cⁿ` on `ℍ`, read through `ofComplex`, is continuous. -/
+theorem continuous_of_contDiffOn_comp_ofComplex {f : ℍ → ℂ} {n : WithTop ℕ∞}
+    (hf : ContDiffOn ℝ n (f ∘ ofComplex) upperHalfPlaneSet) : Continuous f := by
+  have h := hf.continuousOn.comp_continuous continuous_coe fun z ↦ z.im_pos
+  simpa [Function.comp_def, ofComplex_apply] using h
+
 end TauCeti.UpperHalfPlane
+
+/-- A function on `ℂ` that is `Cⁿ` on the open upper half-plane is `Cⁿ` at every point of `ℍ`. -/
+theorem ContDiffOn.contDiffAt_coe_upperHalfPlane {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {n : WithTop ℕ∞} {g : ℂ → E} (hg : ContDiffOn ℝ n g upperHalfPlaneSet)
+    (w : ℍ) :
+    ContDiffAt ℝ n g w :=
+  hg.contDiffAt (isOpen_upperHalfPlaneSet.mem_nhds w.im_pos)
+
+/-- Functions on `ℍ` that agree near `z` agree near `z` when read through `ofComplex`. -/
+theorem Filter.EventuallyEq.comp_ofComplex {α : Type*} {f g : ℍ → α} {z : ℍ}
+    (h : f =ᶠ[𝓝 z] g) : f ∘ ofComplex =ᶠ[𝓝 (z : ℂ)] g ∘ ofComplex := by
+  rw [← isOpenEmbedding_coe.map_nhds_eq, Filter.eventuallyEq_map]
+  filter_upwards [h] with w hw
+  simp [ofComplex_apply, hw]

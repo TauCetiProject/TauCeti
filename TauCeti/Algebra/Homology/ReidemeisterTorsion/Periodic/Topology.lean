@@ -24,7 +24,9 @@ coefficients of the differentials. The bases and the underlying vector spaces ma
 coordinate matrices enter the convergence hypotheses.
 
 This is a local statement on a nonvanishing minor chart, not continuity of the torsion, which is
-`0` on complexes that are not acyclic, across a loss of acyclicity. It applies to nonarchimedean
+`0` on complexes that are not acyclic, across a loss of acyclicity. Since every acyclic complex has
+such a chart after its bases are reordered, the torsions converge at every acyclic limit
+(`HomologicalComplex.tendsto_parityTorsion_of_acyclic`). It applies to nonarchimedean
 fields, such as the fields of Novikov series in which the torsions of Floer–Novikov complexes take
 their values, as well as to real and complex fields; neither completeness nor a norm is needed.
 It is the two-periodic counterpart of
@@ -39,6 +41,8 @@ It is the two-periodic counterpart of
   eventually acyclic.
 * `HomologicalComplex.tendsto_parityTorsion_of_det_parityTorsionMinor_ne_zero`: the torsions
   converge.
+* `HomologicalComplex.tendsto_parityTorsion_of_acyclic`: the torsions converge at an acyclic
+  limit, with no chart given.
 * `HomologicalComplex.continuousAt_parityTorsion_of_det_parityTorsionMinor_ne_zero`: the torsion of
   a continuous family is continuous on a nonvanishing minor chart.
 
@@ -116,6 +120,24 @@ theorem tendsto_parityTorsion_of_det_parityTorsionMinor_ne_zero
     ((tendsto_det_parityTorsionMinor hd 0).inv₀ (hA 0))).congr' ?_
   filter_upwards [eventually_det_parityTorsionMinor_ne_zero hd hA] with a ha
   rw [parityTorsion_eq_det_parityTorsionMinor_mul_inv ha]
+
+/-- **The torsion of two-periodic complexes converges at an acyclic limit.** If the matrices of
+the two differentials of based two-periodic complexes converge to those of an acyclic complex
+`C₀`, then their torsions converge to the torsion of `C₀`. No square-minor chart is given: one
+exists after reordering the bases of `C₀`
+(`HomologicalComplex.acyclic_iff_exists_det_parityTorsionMinor_ne_zero`), and reordering all
+bases in the same way multiplies every torsion by the same sign. -/
+theorem tendsto_parityTorsion_of_acyclic
+    (hd : ∀ i r k, Tendsto
+      (fun a ↦ LinearMap.toMatrix (c a (i + 1)) (c a i) ((C a).d (i + 1) i).hom r k)
+      l (𝓝 (LinearMap.toMatrix (c₀ (i + 1)) (c₀ i) (C₀.d (i + 1) i).hom r k)))
+    (hC₀ : C₀.Acyclic) :
+    Tendsto (fun a ↦ (C a).parityTorsion (c a)) l (𝓝 (C₀.parityTorsion c₀)) := by
+  obtain ⟨q, p, hn, hpq, σ, hA⟩ := (acyclic_iff_exists_det_parityTorsionMinor_ne_zero c₀).1 hC₀
+  have hd' (i : ZMod 2) := tendsto_toMatrix_reindex σ (hd i)
+  rw [parityTorsion_eq_reindex_mul (C := C₀) (c := c₀) σ]
+  exact ((tendsto_parityTorsion_of_det_parityTorsionMinor_ne_zero hd' hA).mul_const _).congr
+    fun a ↦ (parityTorsion_eq_reindex_mul (C := C a) (c := c a) σ).symm
 
 /-- For a family with continuous differential coefficients, the torsion of a based two-periodic
 complex is continuous at any point where a fixed square-minor chart is nonvanishing. -/

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.KS.Basic
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
+import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
+import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Perturbation
 
 /-!
 # Path products of KS complexes
@@ -14,8 +16,9 @@ public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
 A path product evaluates the signed crossing word on a KS complex's wall labels, with the
 first crossing contributing the rightmost factor. An admissible path visits at most one wall
 at each crossing time. This permits arbitrary wall labels even on distinct coplanar cells.
-Path products commute with cutoff changes, so consistency at one order implies consistency
-at every lower order.
+Consistency means that loop products are trivial. A consistent complex has well-defined
+transport between off-wall points, with identity, composition, and reversal laws. Both path
+products and transport commute with cutoff changes.
 
 The transport is the group-valued path product in T. Bridgeland, *Scattering diagrams, Hall
 algebras and stability conditions*, Definition 2.2,
@@ -37,7 +40,7 @@ open WallComplement
 
 variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
+  [CommRing R] [SMul ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
   {s : KSSpace h} {d : PositiveDegrees N} {ℒ : N → Submodule R L}
@@ -48,14 +51,21 @@ variable {x y z : WallComplement (fun P : C.walls => (P : Set V))}
 
 /-- The product obtained by evaluating a path's signed crossing word in the order-`k`
 BCH group. The first crossing contributes the rightmost factor. -/
-def pathProduct (p : AdmissiblePLPath x y) :
-    BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) :=
+def pathProduct (p : AdmissiblePLPath x y) : BCHGroup (d.truncatedLie ℒ k) :=
   FreeGroup.lift D.label (p.crossingWord fun P => s.normal (D.degree P))
 
 /-- The path product is the free-group evaluation on the given labels and coorientations. -/
 theorem pathProduct_def (p : AdmissiblePLPath x y) :
     D.pathProduct p = FreeGroup.lift D.label (p.crossingWord fun P => s.normal (D.degree P)) :=
   (rfl)
+
+/-- The product along a single admissible segment evaluates its crossing letters in reverse
+time order. -/
+theorem pathProduct_toPath (e : x ⟶ y) :
+    D.pathProduct e.toPath = ((C.orderedCrossings e).reverse.map fun a =>
+      FreeGroup.lift D.label (C.crossingLetter (fun P => s.normal (D.degree P)) x y a.1)).prod := by
+  simp only [pathProduct_def, Quiver.Path.crossingWord_toPath, C.segmentCrossingWord_def,
+    map_list_prod, List.map_map, Function.comp_def]
 
 /-- Constant paths have trivial product. -/
 @[simp]
@@ -80,13 +90,25 @@ theorem pathProduct_eq_of_isSubdivision {p q : AdmissiblePLPath x y} (hpq : p.Is
     D.pathProduct q = D.pathProduct p := by
   rw [pathProduct_def, pathProduct_def, hpq.crossingWord_eq]
 
+/-- Sufficiently small changes to the vertices preserve the finite KS product if the new
+vertex list is also admissible. -/
+theorem exists_pos_pathProduct_eq_of_forall₂_dist_lt (p : AdmissiblePLPath x y) :
+    ∃ ε > 0, ∀ {x' y' : WallComplement (fun P : C.walls => (P : Set V))}
+      (q : AdmissiblePLPath x' y'),
+      List.Forall₂ (fun a b => dist a b < ε) (p.vertices.map WallComplement.val)
+        (q.vertices.map WallComplement.val) → D.pathProduct q = D.pathProduct p := by
+  obtain ⟨ε, hε, hq⟩ := p.exists_pos_crossingWord_eq_of_forall₂_dist_lt
+    (fun P => s.normal (D.degree P)) (fun P => (D.ker_normal P).le)
+  refine ⟨ε, hε, fun q hdist => ?_⟩
+  rw [pathProduct_def, pathProduct_def, hq q hdist]
+
 /-- Truncating a diagram projects its path products by the BCH transition homomorphism. -/
 @[simp]
 theorem pathProduct_truncate (D : KSComplex s d ℒ C l) (hkl : k ≤ l)
     (p : AdmissiblePLPath x y) :
     (D.truncate hkl).pathProduct p =
-      BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl (D.pathProduct p) := by
-  let f := BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl
+      BCHGroup.truncationMap d ℒ hkl (D.pathProduct p) := by
+  let f := BCHGroup.truncationMap d ℒ hkl
   have he : FreeGroup.lift (D.truncate hkl).label = f.comp (FreeGroup.lift D.label) := by
     ext P
     simp [f]
@@ -120,5 +142,54 @@ theorem IsConsistent.truncate {D : KSComplex s d ℒ C l}
     (hD : D.IsConsistent) (hkl : k ≤ l) : (D.truncate hkl).IsConsistent := by
   intro x y p q
   rw [pathProduct_truncate, pathProduct_truncate, hD.pathProduct_eq p q]
+
+variable {D} (hD : D.IsConsistent)
+
+include hD in
+/-- Between off-wall points of a consistent complex there is a unique common path product. -/
+theorem IsConsistent.existsUnique_pathProduct
+    (x y : WallComplement (fun P : C.walls => (P : Set V))) :
+    ∃! a, ∀ p : AdmissiblePLPath x y, D.pathProduct p = a := by
+  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
+  exact ⟨D.pathProduct p, fun q => hD.pathProduct_eq q p, fun _ ha => (ha p).symm⟩
+
+/-- Transport between off-wall points of a consistent complex is their common path product. -/
+def IsConsistent.transport (x y : WallComplement (fun P : C.walls => (P : Set V))) :
+    BCHGroup (d.truncatedLie ℒ k) :=
+  (hD.existsUnique_pathProduct x y).exists.choose
+
+/-- Every admissible path computes transport between its endpoints. -/
+theorem IsConsistent.pathProduct_eq_transport (p : AdmissiblePLPath x y) :
+    D.pathProduct p = hD.transport x y :=
+  (hD.existsUnique_pathProduct x y).exists.choose_spec p
+
+/-- Transport from a point to itself is the identity. -/
+@[simp]
+theorem IsConsistent.transport_self : hD.transport x x = 1 :=
+  (hD.pathProduct_eq_transport Quiver.Path.nil).symm.trans D.pathProduct_nil
+
+/-- Successive transports compose with the later transport on the left. -/
+@[simp]
+theorem IsConsistent.transport_mul_transport :
+    hD.transport y z * hD.transport x y = hD.transport x z := by
+  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
+  obtain ⟨q⟩ := C.nonempty_admissiblePLPath y z
+  rw [← hD.pathProduct_eq_transport q, ← hD.pathProduct_eq_transport p,
+    ← D.pathProduct_comp, hD.pathProduct_eq_transport]
+
+/-- Reversing the endpoints inverts transport. -/
+theorem IsConsistent.transport_symm : hD.transport y x = (hD.transport x y)⁻¹ := by
+  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
+  rw [← hD.pathProduct_eq_transport p.reverse, D.pathProduct_reverse, hD.pathProduct_eq_transport]
+
+/-- Truncating a consistent complex projects transport by the BCH transition homomorphism. -/
+@[simp]
+theorem IsConsistent.transport_truncate (hkl : l ≤ k)
+    (x y : WallComplement (fun P : C.walls => (P : Set V))) :
+    (hD.truncate hkl).transport x y =
+      BCHGroup.truncationMap d ℒ hkl (hD.transport x y) := by
+  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
+  rw [← (hD.truncate hkl).pathProduct_eq_transport p, ← hD.pathProduct_eq_transport p,
+    pathProduct_truncate]
 
 end TauCeti.KSComplex

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.IndexOne
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedChainComplex
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Saddle
+import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 import TauCeti.Analysis.Calculus.Deriv.SignChange
 import TauCeti.Geometry.Manifold.Morse.Stable.OneDimensional
 
@@ -256,10 +257,10 @@ private theorem isMax_and_pos_of_mem_unstableSet_inter_stableSet
   -- `k s = hᵤ (φ_s y) hᵤ m` is at most `0` at `s = 0` and tends to `hᵤ m² > 0` as `s → -∞`.
   set k : ℝ → ℝ := fun s ↦ sphereHeight u (hX.flow s y) * sphereHeight u m
   have hcont : Continuous k :=
-    (((contMDiff_sphereHeight (n := n) (m := 0) u).continuous.comp
+    (((continuous_sphereHeight u).comp
       (hX.flow.continuous continuous_id continuous_const))).mul continuous_const
   have hlim : Tendsto k atBot (𝓝 (sphereHeight u m * sphereHeight u m)) :=
-    (((contMDiff_sphereHeight (n := n) (m := 0) u).continuous.tendsto m).comp
+    (((continuous_sphereHeight u).tendsto m).comp
       (Flow.mem_unstableSet.1 hy.1)).mul_const _
   obtain ⟨S, hkS, hS⟩ := ((hlim.eventually (lt_mem_nhds hm0)).and (eventually_le_atBot 0)).exists
   obtain ⟨s, hs, hks⟩ := isPreconnected_Iic.intermediate_value (a := (0 : ℝ)) (b := S)
@@ -779,11 +780,10 @@ theorem nonempty_linearEquiv_homology_signedMorseComplex_sphereHeight_sq_add_smu
     LinearMap.ext (hMS.signedMorseComplex_d_apply (j + 1))
   rw [← hd] at hP
   -- Nothing has index `n + 1`, so the homology in degree `n` is the kernel of `K.d n (n - 1)`.
-  exact ⟨((K.isoHomologyπ _ _ (ChainComplex.prev ℕ _)
-      ((hMS.isZero_signedMorseComplex_X_of_finrank_lt (by simp)).eq_of_src _ _)).symm ≪≫
-        K.cyclesIsoSc' _ _ _ (ChainComplex.prev ℕ _) (ChainComplex.next_nat_succ _) ≪≫
-          (K.sc' _ (j + 1 + 1) (j + 1)).moduleCatCyclesIso).toLinearEquiv.trans
-            (LinearEquiv.ofBijective _ hP)⟩
+  exact ⟨(K.homologyLinearEquivKerOfIncomingDEqZero (ChainComplex.prev ℕ _)
+      (ChainComplex.next_nat_succ _)
+      ((hMS.isZero_signedMorseComplex_X_of_finrank_lt (by simp)).eq_of_src _ _)).trans
+    (LinearEquiv.ofBijective _ hP)⟩
 
 /-- **The other integral homology groups of the sphere with two maxima vanish.** For `n ≥ 2`,
 the integral Morse homology of `hᵤ² + t hᵥ`, with coefficients in any ring, vanishes in every
