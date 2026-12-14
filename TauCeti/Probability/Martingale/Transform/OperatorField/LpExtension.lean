@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Basic
-import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Probability.Martingale.Convergence.Generated
 import TauCeti.Probability.Martingale.OnCover.Stopping
 
