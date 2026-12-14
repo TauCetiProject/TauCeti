@@ -27,10 +27,11 @@ by its theta values `θ₀(ϱ(y) ev_D f) = ∫ θ(ϱ(x⁻¹ ι x₀ y + x⁻¹ k
 over `b ∈ 𝔸^p / E^p`. Its translates `f[ξ] = ev_D(ϱ(x⁻¹ l ξ) f)`, `ξ ∈ 𝔸^p`, along the frame `l`
 are the **slices** of `f`.
 
-The zero term exists when `μ` is finite, `ν₀` is a right-invariant probability measure and `E`
-contains primitive fourth and seventh roots of unity. Its uniqueness, its equivariance along the
-core and, for a right-invariant `μ`, its invariance along `k` hold whenever `ν₀` is finite and
-right-invariant, without the roots of unity and without `μ` finite.
+The zero term exists when `θ` is invariant under the rational vectors of `V`, `μ` is finite, `ν₀`
+is a right-invariant probability measure and `E` contains primitive fourth and seventh roots of
+unity. Its uniqueness, its equivariance along the core and, for a right-invariant `μ` and `θ`
+invariant under the rational vectors of `V`, its invariance along `k` hold whenever `ν₀` is finite
+and right-invariant, without the roots of unity and without `μ` finite.
 
 The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the splitting
 (`TauCeti.IsotropicSplitting.lVec`, `TauCeti.IsotropicSplitting.kVec`,
@@ -60,10 +61,10 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
   stated theta values whenever some bounded map has them, and is `0` otherwise.
 * `TauCeti.IsotropicSplitting.zeroTerm_dataHeisenbergRep_coreVec`,
   `TauCeti.IsotropicSplitting.zeroTerm_dataHeisenbergRep_kVec`: for a finite right-invariant
-  `ν₀`, `ev_D` is equivariant along the core and, for a right-invariant `μ` and lattice invariant
-  `θ`, invariant along `k`.
-* `TauCeti.IsotropicSplitting.isMixedLaw_slice`: for a right-invariant `μ` and a finite
-  right-invariant `ν₀`, the slices satisfy the mixed law.
+  `ν₀`, `ev_D` is equivariant along the core and, for a right-invariant `μ` and `θ` invariant
+  under the rational vectors of `V`, invariant along `k`.
+* `TauCeti.IsotropicSplitting.isMixedLaw_slice`: for a right-invariant `μ`, `θ` invariant under
+  the rational vectors of `V` and a finite right-invariant `ν₀`, the slices satisfy the mixed law.
 
 ## References
 
@@ -207,9 +208,9 @@ theorem isMixedLaw_iff {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) 
 
 variable [IsFiniteMeasure μ]
 
-/-- The **mean along the frame `k`** of a form `θ` invariant under the rational vectors of `V`:
-the bounded form `ℓ_D(f) = ∫ θ(ϱ(x⁻¹ k b) f) dμ(b)` over `b ∈ 𝔸^p / E^p`, the integrand being
-evaluated at a representative `b` of each class. -/
+/-- The **mean along the frame `k`** of a form `θ` invariant under the rational vectors of `V`,
+for a finite measure `μ`: the bounded form `ℓ_D(f) = ∫ θ(ϱ(x⁻¹ k b) f) dμ(b)` over
+`b ∈ 𝔸^p / E^p`, the integrand being evaluated at a representative `b` of each class. -/
 def kMean (hθ : IsLatticeInvariant V.rationalVectors θ) : W.spaceOfData s →L[ℂ] ℂ :=
   (W.dataHeisenbergRep s).isotropicMean μ (D.adelicHeisenbergDatum_kVec_kVec _ _)
     (D.apply_dataHeisenbergRep_kVec_of_mem W hθ)
@@ -241,7 +242,7 @@ theorem kMean_dataHeisenbergRep_coreVec_rationalVectors (γ : n₀ → E) (f : W
     one_pow, one_smul, coreVec_rationalVectors, dataHeisenbergRep_eq]
   exact hθ.apply_heisenbergRep _ _
 
-/-- For a right-invariant measure, the mean along the frame `k` is invariant along `k`:
+/-- For a finite right-invariant measure `μ`, the mean along the frame `k` is invariant along `k`:
 `ℓ_D(ϱ(x⁻¹ k b) f) = ℓ_D(f)`. -/
 theorem kMean_dataHeisenbergRep_kVec [μ.IsAddRightInvariant]
     (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
@@ -291,8 +292,8 @@ theorem zeroTerm_dataHeisenbergRep_coreVec [IsFiniteMeasure ν₀]
 omit [IsFiniteMeasure μ] in
 include hθ hθ₀ in
 /-- The zero term is invariant along the frame `k`: `ev_D(ϱ(x⁻¹ k b) f) = ev_D f`, for a
-right-invariant measure `μ` and `θ₀` a theta functional of `V₀` for a finite right-invariant
-measure `ν₀` on the core quotient. -/
+right-invariant measure `μ`, `θ` invariant under the rational vectors of `V` and `θ₀` a theta
+functional of `V₀` for a finite right-invariant measure `ν₀` on the core quotient. -/
 theorem zeroTerm_dataHeisenbergRep_kVec [μ.IsAddRightInvariant] [IsFiniteMeasure ν₀]
     (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
     D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (D.kVec b) f) = D.zeroTerm W μ θ θ₀ f := by
@@ -310,8 +311,9 @@ theorem zeroTerm_dataHeisenbergRep_kVec [μ.IsAddRightInvariant] [IsFiniteMeasur
 
 omit [IsFiniteMeasure μ] in
 include hθ hθ₀ in
-/-- **The slices have the mixed law**: for a right-invariant measure `μ` and `θ₀` a theta
-functional of `V₀` for a finite right-invariant measure `ν₀` on the core quotient,
+/-- **The slices have the mixed law**: for a right-invariant measure `μ`, `θ` invariant under the
+rational vectors of `V` and `θ₀` a theta functional of `V₀` for a finite right-invariant measure
+`ν₀` on the core quotient,
 `(ϱ(x⁻¹(l a + ι x₀ w + k b)) f)[ξ] = ψ(½ j · b*(2ξ + a)) · ϱ(w) f[ξ + a]`. -/
 theorem isMixedLaw_slice [μ.IsAddRightInvariant] [IsFiniteMeasure ν₀] :
     D.IsMixedLaw W (D.slice W μ θ θ₀) := by
@@ -350,11 +352,13 @@ theorem isMixedLaw_slice [μ.IsAddRightInvariant] [IsFiniteMeasure ν₀] :
 variable [IsProbabilityMeasure ν₀]
 
 include hθ₀ in
-/-- **The mean along `k` factors over products.** Let `θ₀` be a theta functional of `V₀` for a
-right-invariant probability measure `ν₀` on the core quotient, let `e : n₁ ⊕ n₀ ≃ n` split the
-signs `s` into `s₁` and `s₀`, and let `g ∈ G(s)` carry the core coordinates `(0, y)` of `e` to
-`x⁻¹ ι x₀ y`, that is `g • (0, y) = x⁻¹ ι x₀ y`. Then there is a bounded form `c` on the space of
-data of `s₁` with `ℓ_D(ω(g)(w ⊠ v)) = c(w) · θ₀(v)` for `w ∈ 𝒮(s₁)` and `v ∈ 𝒮(V₀)`. -/
+/-- **The mean along `k` factors over products.** Let `E` contain primitive fourth and seventh
+roots of unity, let `θ` be invariant under the rational vectors of `V` and `μ` be finite, let `θ₀`
+be a theta functional of `V₀` for a right-invariant probability measure `ν₀` on the core quotient,
+let `e : n₁ ⊕ n₀ ≃ n` split the signs `s` into `s₁` and `s₀`, and let `g ∈ G(s)` carry the core
+coordinates `(0, y)` of `e` to `x⁻¹ ι x₀ y`, that is `g • (0, y) = x⁻¹ ι x₀ y`. Then there is a
+bounded form `c` on the space of data of `s₁` with `ℓ_D(ω(g)(w ⊠ v)) = c(w) · θ₀(v)` for
+`w ∈ 𝒮(s₁)` and `v ∈ 𝒮(V₀)`. -/
 theorem exists_kMean_dataWeilRep_boxProd_eq_mul {n₁ : Type*} [Fintype n₁] [DecidableEq n₁]
     {s₁ : n₁ → ℤˣ} {e : n₁ ⊕ n₀ ≃ n} (hs : s ∘ e = Sum.elim s₁ s₀) {g : adelicUnitaryGroup E s}
     (hg : ∀ y, g • adelicSplitEquiv E e (0, y) = D.coreVec y) :
