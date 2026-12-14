@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
-public import TauCeti.Analysis.SpecialFunctions.Mathieu.Floquet
+public import TauCeti.Analysis.SpecialFunctions.Mathieu.Floquet.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import TauCeti.Analysis.Complex.QuasiPeriodic.Fourier
@@ -26,8 +26,8 @@ the equation gives the three-term recurrence (DLMF 28.2.19)
 
   `(a - (ν + 2n)²) c_{2n} - q (c_{2n-2} + c_{2n+2}) = 0`.
 
-Conversely (DLMF 28.2.20), every nontrivial absolutely summable solution of the recurrence is the
-coefficient sequence of a Floquet solution with exponent `ν`. Absolute summability already forces
+Conversely (DLMF 28.2.20), every nontrivial bounded solution of the recurrence is the
+coefficient sequence of a Floquet solution with exponent `ν`. Boundedness and the recurrence force
 the coefficients to decay faster than every exponential, so the series can be differentiated
 termwise on all of `ℂ`.
 
@@ -47,6 +47,8 @@ We index the coefficient `c_{2n}` by `n : ℤ`.
 * `TauCeti.hasSumLocallyUniformlyOn_mathieuFloquetCoeff`,
   `TauCeti.summable_norm_mathieuFloquetCoeff_mul_cexp`: locally uniform and absolute
   convergence of the expansion.
+* `TauCeti.mathieuFloquetCoeff_eq_of_hasSum`: recovery of coefficients from a real-line expansion.
+* `TauCeti.summable_norm_mul_exp_of_mathieu_recurrence`: decay of bounded recurrence solutions.
 * `TauCeti.mathieuFloquetCoeff_recurrence`: the recurrence DLMF 28.2.19.
 * `TauCeti.exists_mathieuFloquet_of_recurrence`: the converse DLMF 28.2.20.
 
@@ -79,6 +81,23 @@ noncomputable def mathieuFloquetCoeff (ν : ℂ) (w : ℂ → ℂ) (n : ℤ) : �
 @[simp]
 theorem mathieuFloquetCoeff_zero (ν : ℂ) (n : ℤ) : mathieuFloquetCoeff ν 0 n = 0 := by
   simp [mathieuFloquetCoeff]
+
+/-- Scaling a function scales each Floquet coefficient by the same factor. -/
+@[simp]
+theorem mathieuFloquetCoeff_smul (ν b : ℂ) (w : ℂ → ℂ) (n : ℤ) :
+    mathieuFloquetCoeff ν (b • w) n = b * mathieuFloquetCoeff ν w n := by
+  simp only [mathieuFloquetCoeff, Pi.smul_apply, smul_eq_mul, mul_left_comm _ b,
+    intervalIntegral.integral_const_mul]
+
+/-- Floquet coefficients are additive on functions interval-integrable on `[0, π]`. -/
+theorem mathieuFloquetCoeff_add {v : ℂ → ℂ}
+    (hw : IntervalIntegrable (fun x : ℝ => w x) MeasureTheory.volume 0 π)
+    (hv : IntervalIntegrable (fun x : ℝ => v x) MeasureTheory.volume 0 π) (n : ℤ) :
+    mathieuFloquetCoeff ν (w + v) n = mathieuFloquetCoeff ν w n + mathieuFloquetCoeff ν v n := by
+  have he : ContinuousOn (fun x : ℝ => cexp (-(I * (ν + 2 * n) * x))) (uIcc (0 : ℝ) π) :=
+    ((continuous_const.mul continuous_ofReal).neg.cexp).continuousOn
+  simp only [mathieuFloquetCoeff, Pi.add_apply, mul_add (cexp _)]
+  rw [intervalIntegral.integral_add (hw.continuousOn_mul he) (hv.continuousOn_mul he), mul_add]
 
 private theorem pi_ne_zero' : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
 
@@ -161,14 +180,17 @@ section Series
 
 variable {c : ℤ → ℂ}
 
+private theorem norm_floquetFrequency_le (ν : ℂ) (n : ℤ) :
+    ‖ν + 2 * n‖ ≤ ‖ν‖ + 2 * |(n : ℝ)| :=
+  (norm_add_le _ _).trans (by simp)
+
 private theorem norm_mul_cexp_le (n : ℤ) {z : ℂ} {R : ℝ} (hz : ‖z‖ ≤ R) :
     ‖c n * cexp (I * (ν + 2 * n) * z)‖ ≤
       Real.exp (‖ν‖ * R) * (‖c n‖ * Real.exp (2 * |(n : ℝ)| * R)) := by
   have h : ‖cexp (I * (ν + 2 * n) * z)‖ ≤ Real.exp (‖ν‖ * R) * Real.exp (2 * |(n : ℝ)| * R) := by
     rw [← Real.exp_add]
     refine (norm_exp_le_exp_norm _).trans (Real.exp_le_exp.mpr ?_)
-    have hn : ‖ν + 2 * n‖ ≤ ‖ν‖ + 2 * |(n : ℝ)| :=
-      (norm_add_le _ _).trans (by simp)
+    have hn := norm_floquetFrequency_le ν n
     calc ‖I * (ν + 2 * n) * z‖ = ‖ν + 2 * n‖ * ‖z‖ := by simp
       _ ≤ (‖ν‖ + 2 * |(n : ℝ)|) * R := by gcongr
       _ = _ := by ring
@@ -216,20 +238,19 @@ private theorem hasSum_deriv_mul_cexp
 private theorem differentiable_tsum_mul_cexp
     (hc : ∀ R : ℝ, Summable fun n : ℤ => ‖c n‖ * Real.exp (2 * |(n : ℝ)| * R)) :
     Differentiable ℂ fun z => ∑' n : ℤ, c n * cexp (I * (ν + 2 * n) * z) := by
-  intro z
-  refine (differentiableOn_tsum_of_summable_norm
-    ((hc (‖z‖ + 1)).mul_left (Real.exp (‖ν‖ * (‖z‖ + 1))))
-    (fun n => fun x _ => (hasDerivAt_mul_cexp (c := c) (ν := ν) n x).differentiableAt
-      |>.differentiableWithinAt) isOpen_ball
-    (fun n x hx => norm_mul_cexp_le n (mem_ball_zero_iff.mp hx).le)).differentiableAt
-    (isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr (lt_add_one _)))
+  have h := hasSumLocallyUniformlyOn_mul_cexp (ν := ν) hc
+  rw [hasSumLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn] at h
+  refine differentiableOn_univ.mp
+    (h.differentiableOn (Eventually.of_forall fun s => ?_) isOpen_univ)
+  exact DifferentiableOn.fun_sum fun n _ x _ =>
+    (hasDerivAt_mul_cexp n x).differentiableAt.differentiableWithinAt
 
 private theorem summable_mul_factor
     (hc : ∀ R : ℝ, Summable fun n : ℤ => ‖c n‖ * Real.exp (2 * |(n : ℝ)| * R)) (R : ℝ) :
     Summable fun n : ℤ => ‖c n * (I * (ν + 2 * n))‖ * Real.exp (2 * |(n : ℝ)| * R) := by
   refine ((hc (R + 1)).mul_left (‖ν‖ + 1)).of_nonneg_of_le (fun _ => by positivity) fun n => ?_
   have hn : ‖ν + 2 * n‖ ≤ (‖ν‖ + 1) * Real.exp (2 * |(n : ℝ)|) := by
-    have h1 : ‖ν + 2 * n‖ ≤ ‖ν‖ + 2 * |(n : ℝ)| := (norm_add_le _ _).trans (by simp)
+    have h1 := norm_floquetFrequency_le ν n
     have h2 := Real.add_one_le_exp (2 * |(n : ℝ)|)
     have h3 : 1 ≤ Real.exp (2 * |(n : ℝ)|) := Real.one_le_exp (by positivity)
     nlinarith [norm_nonneg ν]
@@ -287,24 +308,31 @@ private theorem hasSum_mathieu_tsum_mul_cexp
     simp only [he]
     ring
 
-/-- Uniqueness of the coefficients: if `∑ d n e^{i(ν+2n)x}` vanishes on the real line, then
-`d = 0`. -/
-private theorem eq_zero_of_hasSum_mul_cexp {d : ℤ → ℂ}
-    (h : ∀ x : ℝ, HasSum (fun n : ℤ => d n * cexp (I * (ν + 2 * n) * x)) 0) : d = 0 := by
+/-- A Floquet expansion on the real line determines the coefficients of `w`. -/
+theorem mathieuFloquetCoeff_eq_of_hasSum
+    (h : ∀ x : ℝ, HasSum (fun n : ℤ => c n * cexp (I * (ν + 2 * n) * x)) (w x)) :
+    mathieuFloquetCoeff ν w = c := by
   have : Fact (0 < π) := ⟨Real.pi_pos⟩
-  have key : AddCircle.fourierCoeff (fun _ : AddCircle π => (0 : ℂ)) = d := by
-    refine AddCircle.fourierCoeff_eq_of_hasSum fun x => ?_
-    obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective x
-    have ht := (h t).mul_left (cexp (-(I * ν * t)))
-    rw [mul_zero] at ht
-    refine ht.congr_fun fun n => ?_
+  let f : AddCircle π → ℂ := fun x => ∑' n, AddCircle.fourier n x • c n
+  have hf (x : ℝ) : f x = cexp (-(I * ν * x)) * w x := by
+    refine HasSum.tsum_eq (((h x).mul_left (cexp (-(I * ν * x)))).congr_fun fun n => ?_)
     rw [AddCircle.fourier_coe_apply, smul_eq_mul, mul_left_comm, ← Complex.exp_add, mul_comm]
     congr 2
     field_simp
     ring
-  rw [← key]
-  ext n
-  simp [AddCircle.fourierCoeff]
+  have hc : Summable (‖c ·‖) := by simpa using (h 0).summable.norm
+  have key : AddCircle.fourierCoeff f = c := AddCircle.fourierCoeff_tsum_fourier_smul hc
+  refine Eq.trans ?_ key
+  funext n
+  rw [mathieuFloquetCoeff, AddCircle.fourierCoeff_eq_intervalIntegral _ _ 0, zero_add,
+    Complex.real_smul, one_div, ofReal_inv]
+  congr 1
+  refine intervalIntegral.integral_congr fun x _ => ?_
+  rw [hf, AddCircle.fourier_coe_apply, smul_eq_mul, ← mul_assoc, ← Complex.exp_add]
+  congr 2
+  push_cast
+  field_simp
+  ring
 
 end Series
 
@@ -335,7 +363,9 @@ theorem mathieuFloquetCoeff_recurrence (hw : IsMathieuSolution a q w)
       q * (mathieuFloquetCoeff ν w (n - 1) + mathieuFloquetCoeff ν w (n + 1)) = 0 := by
   have hc := summable_norm_mathieuFloquetCoeff_mul_exp hw.differentiable hper
   have hS := tsum_mathieuFloquetCoeff hw.differentiable hper
-  refine congrFun (eq_zero_of_hasSum_mul_cexp (ν := ν) (d := fun n =>
+  symm
+  rw [← mathieuFloquetCoeff_zero ν n]
+  refine congrFun (mathieuFloquetCoeff_eq_of_hasSum (ν := ν) (w := 0) (c := fun n =>
     (a - (ν + 2 * n) ^ 2) * mathieuFloquetCoeff ν w n -
       q * (mathieuFloquetCoeff ν w (n - 1) + mathieuFloquetCoeff ν w (n + 1))) fun x => ?_) n
   have h := hasSum_mathieu_tsum_mul_cexp (a := a) (q := q) (ν := ν) hc x
@@ -405,17 +435,17 @@ private theorem norm_mul_pow_le_of_recurrence {c : ℤ → ℂ}
       _ ≤ B * θ ^ n.natAbs :=
         mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hθ0.le hθ1 h.le) hB0
 
-/-- An absolutely summable solution of the recurrence DLMF 28.2.19 decays faster than every
+/-- A bounded solution of the recurrence DLMF 28.2.19 decays faster than every
 exponential. -/
-private theorem summable_norm_mul_exp_of_recurrence {c : ℤ → ℂ}
-    (hc : Summable fun n : ℤ => ‖c n‖)
+theorem summable_norm_mul_exp_of_mathieu_recurrence {c : ℤ → ℂ}
+    (hc : ∃ B, ∀ n, ‖c n‖ ≤ B)
     (hrec : ∀ n : ℤ, (a - (ν + 2 * n) ^ 2) * c n - q * (c (n - 1) + c (n + 1)) = 0) (R : ℝ) :
     Summable fun n : ℤ => ‖c n‖ * Real.exp (2 * |(n : ℝ)| * R) := by
   set θ := Real.exp (-(2 * |R| + 1)) with hθ
   have hθ0 : 0 < θ := Real.exp_pos _
   have hθ1 : θ ≤ 1 := Real.exp_le_one_iff.mpr (by linarith [abs_nonneg R])
-  set B := ∑' n : ℤ, ‖c n‖
-  have hB : ∀ n, ‖c n‖ ≤ B := fun n => hc.le_tsum n fun _ _ => norm_nonneg _
+  obtain ⟨B, hB⟩ := hc
+  have hB0 := (norm_nonneg _).trans (hB 0)
   obtain ⟨K, hK⟩ := exists_nat_ge (‖ν‖ + ‖a‖ + 2 * ‖q‖ / θ + 1)
   have hgeo : Summable fun n : ℤ => Real.exp (-1) ^ n.natAbs :=
     Summable.of_nat_of_neg (by simp) (by simp)
@@ -433,17 +463,17 @@ private theorem summable_norm_mul_exp_of_recurrence {c : ℤ → ℂ}
     _ = B / θ ^ K * (θ ^ n.natAbs * Real.exp (2 * |(n : ℝ)| * R)) := by ring
     _ ≤ _ := by gcongr
 
-/-- **Converse to the recurrence** (DLMF 28.2.20). A nontrivial absolutely summable solution `c` of
+/-- **Converse to the recurrence** (DLMF 28.2.20). A nontrivial bounded solution `c` of
 the recurrence `(a - (ν + 2n)²) c_{2n} - q (c_{2n-2} + c_{2n+2}) = 0` is the coefficient sequence
 of a nontrivial Floquet solution `w z = ∑ c_{2n} e^{i(ν+2n)z}` of Mathieu's equation with
 exponent `ν`. -/
-theorem exists_mathieuFloquet_of_recurrence {c : ℤ → ℂ} (hc : Summable fun n : ℤ => ‖c n‖)
+theorem exists_mathieuFloquet_of_recurrence {c : ℤ → ℂ} (hc : ∃ B, ∀ n, ‖c n‖ ≤ B)
     (hrec : ∀ n : ℤ, (a - (ν + 2 * n) ^ 2) * c n - q * (c (n - 1) + c (n + 1)) = 0)
     (hc0 : c ≠ 0) :
     ∃ w, IsMathieuSolution a q w ∧ w ≠ 0 ∧ (∀ z, w (z + π) = cexp (π * I * ν) * w z) ∧
       mathieuFloquetCoeff ν w = c ∧
       ∀ z, HasSum (fun n : ℤ => c n * cexp (I * (ν + 2 * n) * z)) (w z) := by
-  have hc' := summable_norm_mul_exp_of_recurrence hc hrec
+  have hc' := summable_norm_mul_exp_of_mathieu_recurrence hc hrec
   set S : ℂ → ℂ := fun z => ∑' n : ℤ, c n * cexp (I * (ν + 2 * n) * z) with hS_def
   have hS : ∀ z, HasSum (fun n : ℤ => c n * cexp (I * (ν + 2 * n) * z)) (S z) :=
     fun z => (summable_mul_cexp hc' z).of_norm.hasSum
@@ -455,9 +485,8 @@ theorem exists_mathieuFloquet_of_recurrence {c : ℤ → ℂ} (hc : Summable fun
     rw [mul_left_comm, ← Complex.exp_add,
       show I * (ν + 2 * n) * (z + π) = π * I * ν + I * (ν + 2 * n) * z + n * (2 * π * I) by
         ring, Complex.exp_add _ (n * (2 * π * I)), Complex.exp_int_mul_two_pi_mul_I, mul_one]
-  have hcoeff : mathieuFloquetCoeff ν S = c := by
-    refine sub_eq_zero.mp (eq_zero_of_hasSum_mul_cexp (ν := ν) fun x => ?_)
-    simpa [sub_mul] using (hasSum_mathieuFloquetCoeff hSd hper x).sub (hS x)
+  have hcoeff : mathieuFloquetCoeff ν S = c :=
+    mathieuFloquetCoeff_eq_of_hasSum fun x => hS x
   refine ⟨S, IsMathieuSolution.mk hSd fun z => ?_, fun h0 => hc0 ?_, hper, hcoeff, hS⟩
   · have h := hasSum_mathieu_tsum_mul_cexp (a := a) (q := q) (ν := ν) hc' z
     simp only [hrec, zero_mul] at h
