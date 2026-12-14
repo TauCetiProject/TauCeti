@@ -11,7 +11,10 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.Analysis.Normed.Module.Basic
 
 /-!
-# The absolute value of an embedding into a `p`-adic normed field, on `ℚ`
+# Absolute values lying over the `p`-adic absolute value on `ℚ`
+
+An absolute value `w` on a division algebra over `ℚ` satisfies
+`w.LiesOver (Rat.AbsoluteValue.padic p)` exactly when it agrees with `padicNorm p` on `ℚ`.
 
 Let `F` be a normed division ring (such as a normed field) which is a normed algebra over `ℚ_[p]`,
 not necessarily complete, such as `ℂ_[p]` or an algebraic closure of `ℚ_[p]`. For a ring
@@ -23,6 +26,7 @@ read through `p`-adic embeddings, and the input of their classification by the p
 
 ## Main results
 
+* `AbsoluteValue.liesOver_padic_iff` characterizes lying over `p` by restriction to `ℚ`.
 * `RingHom.place_liesOver_padic`: `x ↦ ‖σ x‖` lies over the `p`-adic absolute value of `ℚ`.
 -/
 

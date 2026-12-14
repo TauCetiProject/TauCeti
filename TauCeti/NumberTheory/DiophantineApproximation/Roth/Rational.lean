@@ -35,13 +35,14 @@ variable {F : Type*} [Field F] [NumberField F]
 
 /-- Roth's theorem for rational approximants with one target at the real place and one
 at each prime in `S`. The absolute values on the coefficient field must restrict to the
-usual p-adic norms, and any target may be infinity. -/
+usual p-adic norms, and any target may be infinity. The height bound allows an arbitrary
+real factor `C`. -/
 theorem Rat.finite_setOfPred_mul_prod_onePointApprox_le (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime)
     (v : InfinitePlace F) (w : ℕ → AbsoluteValue F ℝ)
     (hw : ∀ p ∈ S, ∀ x : ℚ, w p x = padicNorm p x)
-    (a : OnePoint F) (b : ℕ → OnePoint F) {κ : ℝ} (hκ : 2 < κ) :
+    (a : OnePoint F) (b : ℕ → OnePoint F) {κ : ℝ} (hκ : 2 < κ) (C : ℝ) :
     {x : ℚ | v.val.onePointApprox x a * ∏ p ∈ S, (w p).onePointApprox x (b p) ≤
-      mulHeight₁ x ^ (-κ)}.Finite := by
+      C * mulHeight₁ x ^ (-κ)}.Finite := by
   classical
   let P (p : S) : Nat.Primes := ⟨p.val, hS p p.property⟩
   let u (p : S) := FinitePlace.mk ((HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm (P p))
@@ -68,7 +69,7 @@ theorem Rat.finite_setOfPred_mul_prod_onePointApprox_le (S : Finset ℕ) (hS : �
     rw [hW, Nat.Primes.finitePlace_mk_val_eq_padic]
     exact ((w p).liesOver_padic_iff p).mpr (hw p p.property)
   refine (finite_setOf_prod_onePointApprox_le_const {infinitePlace} (S.attach.image u)
-    W hinf hfin α hκ 1).subset fun x hx ↦ ?_
+    W hinf hfin α hκ C).subset fun x hx ↦ ?_
   rw [Set.mem_ofPred_eq, prod_image hu.injOn]
   simp only [hW, hα, eq_ratCast]
   rw [prod_attach S (fun p ↦ (w p).onePointApprox x (b p))]
@@ -86,7 +87,7 @@ theorem AbsoluteValue.finite_setOfPred_apply_sub_intCast_le_rpow (w : AbsoluteVa
     simp only [mem_singleton, forall_eq]
     exact (w.liesOver_padic_iff p).mp inferInstance
   have h := Rat.finite_setOfPred_mul_prod_onePointApprox_le {p} (by simpa using Fact.out)
-    v (fun _ ↦ w) hw ∞ (fun _ ↦ a) (κ := 2 + ε) (by linarith)
+    v (fun _ ↦ w) hw ∞ (fun _ ↦ a) (κ := 2 + ε) (by linarith) 1
   refine ((h.preimage (Int.cast_injective (α := ℚ)).injOn).insert 0).subset ?_
   intro n hn
   rw [Set.mem_ofPred_eq] at hn

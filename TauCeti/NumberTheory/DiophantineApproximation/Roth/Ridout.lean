@@ -63,9 +63,9 @@ private theorem finite_setOfPred_min_one_mul_prod_ite_le (S T : Finset ℕ) (hS 
   choose! w hw using hex
   let b (p : ℕ) : OnePoint F := if p ∈ T then ↑(0 : F) else ∞
   refine (Rat.finite_setOfPred_mul_prod_onePointApprox_le S hS v w hw
-    (AdjoinSimple.gen ℚ α) b hκ).subset ?_
+    (AdjoinSimple.gen ℚ α) b hκ 1).subset ?_
   intro x hx
-  rw [Set.mem_ofPred_eq, AbsoluteValue.onePointApprox_coe, hv]
+  rw [Set.mem_ofPred_eq, AbsoluteValue.onePointApprox_coe, hv, one_mul]
   refine le_trans (le_of_eq (congrArg (min 1 |α - x| * ·) (prod_congr rfl ?_))) hx
   intro p hp
   have : Fact p.Prime := ⟨hS p hp⟩
