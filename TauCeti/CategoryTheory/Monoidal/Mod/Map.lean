@@ -5,25 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Mod.Limits
-import Mathlib.CategoryTheory.Adjunction.Limits
-import TauCeti.CategoryTheory.Monoidal.Mod.Free.Basic
+public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 
 /-!
 # Transporting categories of internal actions
 
 A lax monoidal functor acts on modules over a fixed monoid, over the given functor
-on the underlying categories. Limit preservation lifts along this construction.
+on the underlying categories. The functor bundles `Functor.modObjObj` on
+objects and `Functor.modObjObj_isModHom` on morphisms. The tensorator's naturality identifies
+the two orders of transport and restriction of scalars.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory MonObj Limits
+open CategoryTheory MonoidalCategory MonObj
 open scoped CategoryTheory.Obj
 
-universe v₁ v₂ v₃ u₁ u₂ u₃
+universe v₁ v₂ u₁ u₂
 
 namespace CategoryTheory.Functor
 
@@ -47,34 +47,33 @@ theorem mapMod_comp_forget :
 lemma mapMod_map_hom {X Y : Mod C M} (f : X ⟶ Y) :
     ((F.mapMod M).map f).hom = F.map f.hom := rfl
 
-/-- Limits preserved by the given functor are also preserved on modules. -/
-instance mapMod_preservesLimitsOfSize
-    [PreservesLimitsOfSize.{v₃, u₃} F] :
-    PreservesLimitsOfSize.{v₃, u₃} (F.mapMod M) := by
-  have : PreservesLimitsOfSize.{v₃, u₃} (Mod.forget (D := C) M) :=
-    (TauCeti.freeModAdjunction M).rightAdjoint_preservesLimits
-  have : PreservesLimitsOfSize.{v₃, u₃} (F.mapMod M ⋙ Mod.forget (F.obj M)) := by
-    rw [mapMod_comp_forget]
-    infer_instance
-  exact preservesLimits_of_reflects_of_preserves (F.mapMod M) (Mod.forget (F.obj M))
+/-- The transported action is the tensorator followed by the image of the action. -/
+lemma mapMod_obj_smul (X : Mod C M) :
+    ((F.mapMod M).obj X).mod.smul = LaxMonoidal.μ F M X.X ≫ F.map X.mod.smul :=
+  F.modObjObj_smul M X.X
 
 variable {M} {N : C} [MonObj N] (f : M ⟶ N) [IsMonHom f]
 
 /-- Restricting scalars and transporting modules commute, by naturality of the tensorator. -/
 def comapMapModIso :
     Mod.comap f ⋙ F.mapMod M ≅ F.mapMod N ⋙ Mod.comap (F.map f) :=
-  NatIso.ofComponents (fun X ↦
+  let e (X : Mod C N) :
+      (Mod.comap f ⋙ F.mapMod M).obj X ≅ (F.mapMod N ⋙ Mod.comap (F.map f)).obj X :=
     Mod.isoOfSmulEq ((F.mapMod M).obj ((Mod.comap f).obj X)).mod
       ((Mod.comap (F.map f)).obj ((F.mapMod N).obj X)).mod (by
-        erw [F.modObjObj_smul M ((Mod.comap f).obj X).X, Mod.comap_obj_smul,
-          Mod.comap_obj_smul, F.modObjObj_smul N X.X]
+        -- Both restricted modules have the original underlying objects,
+        -- so the component equations apply after reducing those projections.
+        erw [Mod.comap_obj_smul (F.map f)]
+        simp only [mapMod_obj_smul, Mod.comap_obj_smul, selfLeftAction_actionHomLeft]
         erw [F.map_comp]
-        exact (LaxMonoidal.μ_natural_left_assoc F f X.X (F.map X.mod.smul)).symm)) (by
-      intro X Y g
-      apply Mod.hom_ext
-      erw [Mod.comp_hom', Mod.comp_hom', Mod.isoOfSmulEq_hom_hom, Mod.isoOfSmulEq_hom_hom]
-      erw [Category.comp_id, Category.id_comp]
-      rfl)
+        exact (LaxMonoidal.μ_natural_left_assoc F f X.X (F.map X.mod.smul)).symm)
+  have he (X : Mod C N) : (e X).hom.hom = 𝟙 (F.obj X.X) :=
+    Mod.isoOfSmulEq_hom_hom _ _ _
+  NatIso.ofComponents e (by
+    intro X Y g
+    apply Mod.hom_ext
+    simp only [Mod.comp_hom', he]
+    exact (Category.comp_id (F.map g.hom)).trans (Category.id_comp _).symm)
 
 /-- The comparison has identity components on the underlying objects. -/
 @[simp]

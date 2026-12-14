@@ -5,29 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.ContinuousMap.Algebra
+public import TauCeti.AlgebraicTopology.Singular.Monoid
+public import TauCeti.CategoryTheory.Monoidal.Mod.Limits
 public import TauCeti.Topology.Category.TopCat.InternalAction
-public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.SimplicialGroup.Internal
-public import TauCeti.CategoryTheory.Monoidal.Mod.Map
-public import TauCeti.AlgebraicTopology.TopologicalSimplex
 
 /-!
 # The singular complex of a continuous action
 
 A continuous action of a topological monoid gives an internal action on singular
 simplicial sets. The acting element is itself a singular simplex and may vary over
-the domain. The functor preserves limits and intertwines restriction of scalars.
+the domain. The functor intertwines restriction of scalars. As a composite of an equivalence
+and module transport by a right adjoint, it preserves limits of every size by
+`Limits.comp_preservesLimits`.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory MonObj Limits Functor
+open CategoryTheory MonoidalCategory MonObj Functor
 open scoped CategoryTheory.Obj
 open TauCeti.TopCat
 
-attribute [local instance] TauCeti.topCatIdentityForget TauCeti.topCatGrpObj
+attribute [local instance] TauCeti.topCatIdentityForget
 
 universe u
 
@@ -36,96 +36,47 @@ namespace ContAction
 variable (T : Type u) [Monoid T] [TopologicalSpace T] [ContinuousMul T]
 
 /-- Take the singular complex of a continuous action with the action of the singular monoid. -/
-abbrev toSSet : ContAction TopCat.{u} T ⥤ Mod SSet (TopCat.toSSet.obj (TopCat.of T)) :=
+abbrev toSSetMod : ContAction TopCat.{u} T ⥤ Mod SSet (TopCat.toSSet.obj (TopCat.of T)) :=
   toMod T ⋙ TopCat.toSSet.mapMod (TopCat.of T)
 
 /-- The underlying simplicial set is the singular complex of the underlying space. -/
-theorem toSSet_comp_forget :
-    toSSet T ⋙ Mod.forget _ = forget₂ (ContAction TopCat.{u} T) TopCat ⋙ TopCat.toSSet :=
+theorem toSSetMod_comp_forget :
+    toSSetMod T ⋙ Mod.forget _ = forget₂ (ContAction TopCat.{u} T) TopCat ⋙ TopCat.toSSet :=
   rfl
-
-/-- On equivariant maps the underlying simplicial map is postcomposition. -/
-lemma toSSet_map_hom {X Y : ContAction TopCat.{u} T} (f : X ⟶ Y) :
-    ((toSSet T).map f).hom = TopCat.toSSet.map f.hom.hom := rfl
-
-instance : PreservesLimitsOfSize.{u, u} (toSSet T) := by
-  unfold toSSet
-  infer_instance
 
 variable {n : SimplexCategoryᵒᵖ}
 
 /-- The induced action on singular simplices is pointwise evaluation of the original action. -/
-theorem simplexMap_toSSet_smul_apply (X : ContAction TopCat.{u} T)
+@[simp↓]
+theorem simplexMap_toSSetMod_smul_apply (X : ContAction TopCat.{u} T)
     (g : (TopCat.toSSet.obj (TopCat.of T)).obj n)
     (x : (TopCat.toSSet.obj X.obj.V).obj n)
     (t : SimplexCategory.toTop.{u}.obj n.unop) :
-    simplexMap (((toSSet T).obj X).mod.smul.app n (g, x)) t =
+    simplexMap (((toSSetMod T).obj X).mod.smul.app n (g, x)) t =
       (X.obj.ρ (simplexMap g t)).asHom (simplexMap x t) := by
-  change simplexMap (((TopCat.toSSet.mapMod (TopCat.of T)).obj
-    ((toMod T).obj X)).mod.smul.app n (g, x)) t = _
-  let := ((toMod T).obj X).mod
-  erw [TopCat.toSSet.modObjObj_smul (TopCat.of T) ((toMod T).obj X).X]
-  exact congrArg (fun z : T × X.obj.V ↦ (X.obj.ρ z.1).asHom z.2)
-    (simplexMap_μ_apply g x t)
+  -- The product in TopCat and the underlying objects of the composite functor
+  -- reduce to the corresponding spaces in the two evaluation lemmas.
+  erw [TopCat.toSSet.mapMod_obj_smul (TopCat.of T) ((toMod T).obj X)]
+  simp only [NatTrans.comp_app, types_comp_apply]
+  erw [simplexMap_app, ContinuousMap.comp_apply, simplexMap_μ_apply]
+  exact toMod_smul_apply T X (simplexMap g t) (simplexMap x t)
 
 variable {T} {U : Type u} [Monoid U] [TopologicalSpace U] [ContinuousMul U] (f : T →ₜ* U)
 
 /-- Singular complexes of continuous actions commute with restriction of the acting monoid. -/
-def resToSSetIso :
-    res TopCat f ⋙ toSSet T ≅
-      toSSet U ⋙ Mod.comap (TopCat.toSSet.map (TopCat.ofHom f.toContinuousMap)) :=
+def resToSSetModIso :
+    res TopCat f ⋙ toSSetMod T ≅
+      toSSetMod U ⋙ Mod.comap (TopCat.toSSet.map (TopCat.ofHom f.toContinuousMap)) :=
   isoWhiskerRight (resToModIso f) (TopCat.toSSet.mapMod (TopCat.of T)) ≪≫
     isoWhiskerLeft (toMod U) (TopCat.toSSet.comapMapModIso (TopCat.ofHom f.toContinuousMap))
 
 /-- The restriction comparison is the identity on the underlying singular complexes. -/
 @[simp]
-lemma resToSSetIso_hom_app_hom (X : ContAction TopCat.{u} U) :
-    ((resToSSetIso f).hom.app X).hom = 𝟙 (TopCat.toSSet.obj X.obj.V) := by
-  unfold resToSSetIso
-  erw [Iso.trans_hom, NatTrans.comp_app, Mod.comp_hom', isoWhiskerRight_hom,
-    isoWhiskerLeft_hom, whiskerRight_app, whiskerLeft_app, Functor.mapMod_map_hom,
-    resToModIso_hom_app_hom, Functor.comapMapModIso_hom_app_hom]
-  rfl
+lemma resToSSetModIso_hom_app_hom (X : ContAction TopCat.{u} U) :
+    ((resToSSetModIso f).hom.app X).hom = 𝟙 (TopCat.toSSet.obj X.obj.V) := by
+  simp only [comp_obj, resToSSetModIso, Iso.trans_hom, isoWhiskerRight_hom,
+    isoWhiskerLeft_hom, NatTrans.comp_app, whiskerRight_app, resToModIso_hom_app_hom,
+    whiskerLeft_app, Mod.comp_hom', comapMapModIso_hom_app_hom]
+  exact (Category.comp_id (TopCat.toSSet.map (𝟙 X.obj.V))).trans (TopCat.toSSet.map_id _)
 
 end ContAction
-
-namespace TauCeti.TopCat
-
-variable {T : Type u} [Monoid T] [TopologicalSpace T] [ContinuousMul T]
-  {n : SimplexCategoryᵒᵖ}
-
-/-- The singular monoid unit is constant with value the identity. -/
-theorem simplexMap_toSSet_one_apply (t : SimplexCategory.toTop.{u}.obj n.unop) :
-    simplexMap (η[TopCat.toSSet.obj (TopCat.of T)].app n PUnit.unit) t = (1 : T) := by
-  rfl
-
-/-- Multiplication of singular simplices in a topological monoid is pointwise. -/
-theorem simplexMap_toSSet_mul_apply
-    (g h : (TopCat.toSSet.obj (TopCat.of T)).obj n)
-    (t : SimplexCategory.toTop.{u}.obj n.unop) :
-    simplexMap (μ[TopCat.toSSet.obj (TopCat.of T)].app n (g, h)) t =
-      (simplexMap g t : T) * simplexMap h t := by
-  exact congrArg (fun z : T × T ↦ z.1 * z.2) (simplexMap_μ_apply g h t)
-
-/-- Inversion of singular simplices in a topological group is pointwise. -/
-theorem simplexMap_toSSet_inv_apply {G : Type u} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] (g : (TopCat.toSSet.obj (TopCat.of G)).obj n)
-    (t : SimplexCategory.toTop.{u}.obj n.unop) :
-    simplexMap (ι[TopCat.toSSet.obj (TopCat.of G)].app n g) t = (simplexMap g t : G)⁻¹ := by
-  rfl
-
-attribute [local instance] SSet.monObjMonoid
-
-/-- The degreewise monoid of the singular complex is the pointwise monoid of continuous maps
-from the corresponding topological simplex. -/
-@[expose]
-def simplexMapMulEquiv (T : Type u) [Monoid T] [TopologicalSpace T] [ContinuousMul T]
-    (n : SimplexCategoryᵒᵖ) :
-    (TopCat.toSSet.obj (TopCat.of T)).obj n ≃* C(SimplexCategory.toTop.{u}.obj n.unop, T) where
-  toFun := simplexMap
-  invFun f := ULift.up (TopCat.ofHom f)
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' g h := ContinuousMap.ext fun t ↦ simplexMap_toSSet_mul_apply g h t
-
-end TauCeti.TopCat
