@@ -145,6 +145,12 @@ theorem plumbingMap_apply (q : Puncture) (L : ℝ) (w : ℂ) :
     q.plumbingMap L w = q.endCenter + q.plumbingFactor L * w :=
   (rfl)
 
+/-- The plumbing map as a function, the affine map `w ↦ c_q + f_L w`; rewriting backwards turns
+this affine map, as results along ends read through affine maps state it, into `ψ_L`. -/
+theorem plumbingMap_eq_endCenter_add_mul (q : Puncture) (L : ℝ) :
+    q.plumbingMap L = fun w ↦ q.endCenter + q.plumbingFactor L * w :=
+  (rfl)
+
 /-- The second input of the inserted sphere sits at offset `f` from the center of the end it is
 plumbed into, where `f` is the plumbing factor. -/
 theorem plumbingMap_one_sub_endCenter (q : Puncture) (L : ℝ) :

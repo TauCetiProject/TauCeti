@@ -66,7 +66,8 @@ namespace IsIsonormal
 theorem memLp_exp (hW : IsIsonormal W P) (h : H) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp (fun ω ↦ exp (W h ω)) p P := by
   rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 (hW.measurable h).exp.aestronglyMeasurable
+  · have := hW.isProbabilityMeasure
+    exact memLp_zero_iff.2 ⟨(hW.measurable h).exp.aestronglyMeasurable, measure_lt_top _ _⟩
   rw [← ENNReal.ofReal_toReal hp, memLp_exp_iff_integrable_exp_mul (ENNReal.toReal_pos hp0 hp)]
   exact (hW.hasLaw h).integrable_comp (integrable_exp_mul_gaussianReal p.toReal)
 

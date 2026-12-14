@@ -54,7 +54,9 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
   `E₁(x) = ∫_x^∞ e^{−t}/t dt` on the real axis.
 * `TauCeti.hasDerivAt_expIntegralE_one`, `TauCeti.expIntegralE_one_conj`: `E₁′(z) = −e^{−z}/z` on
   `slitPlane`, and `E₁(conj z)` is the conjugate of `E₁(z)`.
-* `TauCeti.norm_expIntegralE_one_le`: `‖E₁(z)‖ ≤ e^{−Re z}/|Im z|` off the real axis.
+* `TauCeti.norm_expIntegralE_one_le`: `‖E₁(z)‖ ≤ 1/‖z‖` for `Re z ≥ 0`.
+* `TauCeti.norm_expIntegralE_one_le_exp_div_abs_im`: `‖E₁(z)‖ ≤ e^{−Re z}/|Im z|` off the real
+  axis.
 * `TauCeti.tendsto_expIntegralE_one_atTop`: `E₁(x) → 0` as `x → +∞`.
 
 The integral representations of `E₁` hold for every `z`, as identities between Bochner integrals;
@@ -269,6 +271,11 @@ theorem expIntegralE_zero_left (z : ℂ) : expIntegralE 0 z = cexp (-z) / z := b
 theorem expIntegralE_one_left (z : ℂ) : expIntegralE 1 z = upperIncompleteGamma 0 z := by
   rw [expIntegralE_def, sub_self, cpow_zero, one_mul]
 
+/-- `E₁(e^w) = Γ(0, e^w)` on the whole logarithmic plane. -/
+theorem expIntegralELog_one_left (w : ℂ) :
+    expIntegralELog 1 w = upperIncompleteGammaLog 0 w := by
+  rw [expIntegralELog_def, sub_self, zero_mul, Complex.exp_zero, one_mul]
+
 /-- The junk value `E_p(0) = 0`, for every `p`. DLMF's value `1/(p − 1)` for `Re p > 1` is the
 limit of `E_p` at `0`, not its value there. -/
 @[simp]
@@ -316,6 +323,44 @@ theorem expIntegralE_one_eq_exp_neg_mul_integral (z : ℂ) :
   refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
   rw [neg_add, Complex.exp_add, add_comm z, mul_div_assoc]
 
+/-- `‖E₁(z)‖ ≤ 1/‖z‖` on the closed right half-plane. At `z = 0` both sides are `0`. -/
+theorem norm_expIntegralE_one_le {z : ℂ} (hz : 0 ≤ z.re) : ‖expIntegralE 1 z‖ ≤ ‖z‖⁻¹ := by
+  rcases eq_or_ne z 0 with rfl | hz0
+  · simp [expIntegralE_zero_right]
+  have hnorm (t : ℝ) (ht : 0 ≤ t) : ‖z‖ ≤ ‖(t : ℂ) + z‖ := by
+    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
+    simp only [Complex.sq_norm, Complex.normSq_apply, add_re, add_im, ofReal_re, ofReal_im,
+      zero_add]
+    nlinarith
+  have hI : ‖∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ)) / (t + z)‖ ≤ ‖z‖⁻¹ := by
+    rw [← mul_one ‖z‖⁻¹, ← integral_exp_neg_Ioi_zero, ← integral_const_mul]
+    refine norm_integral_le_of_norm_le ((integrableOn_exp_neg_Ioi 0).const_mul _) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    rw [norm_div, ← Complex.ofReal_neg, Complex.norm_exp_ofReal, div_eq_mul_inv, mul_comm]
+    gcongr
+    exact hnorm t (le_of_lt ht)
+  rw [expIntegralE_one_eq_exp_neg_mul_integral, norm_mul, Complex.norm_exp, neg_re]
+  calc Real.exp (-z.re) * _ ≤ 1 * ‖z‖⁻¹ := by
+        gcongr
+        exact Real.exp_le_one_iff.2 (neg_nonpos.2 hz)
+    _ = ‖z‖⁻¹ := one_mul _
+
+/-- Off the real axis `‖E₁(z)‖ ≤ e^{−Re z}/|Im z|`: in DLMF 6.2.2 every point `t + z` of the ray
+is at distance at least `|Im z|` from `0`. -/
+theorem norm_expIntegralE_one_le_exp_div_abs_im {z : ℂ} (hz : z.im ≠ 0) :
+    ‖expIntegralE 1 z‖ ≤ Real.exp (-z.re) / |z.im| := by
+  have him : 0 < |z.im| := abs_pos.2 hz
+  have hint : ‖∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ)) / (t + z)‖ ≤ 1 / |z.im| := by
+    rw [← integral_exp_neg_Ioi_zero, ← integral_div]
+    refine norm_integral_le_of_norm_le ((integrableOn_exp_neg_Ioi 0).div_const _) ?_
+    filter_upwards with t
+    rw [norm_div, Complex.norm_exp, Complex.neg_re, Complex.ofReal_re]
+    refine div_le_div_of_nonneg_left (Real.exp_pos _).le him ?_
+    simpa using Complex.abs_im_le_norm ((t : ℂ) + z)
+  rw [expIntegralE_one_eq_exp_neg_mul_integral, norm_mul, Complex.norm_exp, Complex.neg_re,
+    div_eq_mul_one_div]
+  gcongr
+
 /-- On the real axis `E₁(x) = ∫_x^∞ e^{−t}/t dt`, a real integral. The identity also holds at the
 junk values of both sides; the integral converges for `x > 0`. -/
 theorem expIntegralE_one_ofReal (x : ℝ) :
@@ -334,22 +379,6 @@ theorem hasDerivAt_expIntegralE_one {z : ℂ} (hz : z ∈ slitPlane) :
 theorem expIntegralE_one_conj (z : ℂ) : expIntegralE 1 (conj z) = conj (expIntegralE 1 z) := by
   simp only [expIntegralE_one_eq_integral, ← integral_conj, map_div₀, ← Complex.exp_conj, map_neg,
     map_add, Complex.conj_ofReal]
-
-/-- Off the real axis `‖E₁(z)‖ ≤ e^{−Re z}/|Im z|`: in DLMF 6.2.2 every point `t + z` of the ray
-is at distance at least `|Im z|` from `0`. -/
-theorem norm_expIntegralE_one_le {z : ℂ} (hz : z.im ≠ 0) :
-    ‖expIntegralE 1 z‖ ≤ Real.exp (-z.re) / |z.im| := by
-  have him : 0 < |z.im| := abs_pos.2 hz
-  have hint : ‖∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ)) / (t + z)‖ ≤ 1 / |z.im| := by
-    rw [← integral_exp_neg_Ioi_zero, ← integral_div]
-    refine norm_integral_le_of_norm_le ((integrableOn_exp_neg_Ioi 0).div_const _) ?_
-    filter_upwards with t
-    rw [norm_div, Complex.norm_exp, Complex.neg_re, Complex.ofReal_re]
-    refine div_le_div_of_nonneg_left (Real.exp_pos _).le him ?_
-    simpa using Complex.abs_im_le_norm ((t : ℂ) + z)
-  rw [expIntegralE_one_eq_exp_neg_mul_integral, norm_mul, Complex.norm_exp, Complex.neg_re,
-    div_eq_mul_one_div]
-  gcongr
 
 /-- `E₁(x) → 0` as `x → +∞` along the real axis. -/
 theorem tendsto_expIntegralE_one_atTop :

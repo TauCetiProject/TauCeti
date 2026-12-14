@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.SecondMoment
+import TauCeti.MeasureTheory.Integral.Lebesgue.Radial
 
 /-!
 # Second moments under Steiner symmetrization
@@ -41,7 +42,7 @@ private theorem lintegral_norm_sq_steinerSymmetrization_le_and_eq_iff
   let S := steinerSymmetrization e he s
   let m (u : Set E) (y : (ℝ ∙ e)ᗮ) :=
     ∫⁻ t : ℝ, u.indicator (fun x ↦ ENNReal.ofReal (‖x‖ ^ 2)) ((y : E) + t • e)
-  -- Tonelli transports the ambient moment and its finiteness to almost every line.
+  -- Tonelli expresses the ambient moment as an integral of moments along lines.
   have hS := nullMeasurableSet_steinerSymmetrization e he hs
   have hg (u : Set E) (hu : NullMeasurableSet u volume) :
       AEMeasurable (u.indicator fun x : E ↦ ENNReal.ofReal (‖x‖ ^ 2)) volume :=
@@ -57,17 +58,17 @@ private theorem lintegral_norm_sq_steinerSymmetrization_le_and_eq_iff
       m u y = ∫⁻ t in {t : ℝ | (y : E) + t • e ∈ u}, ENNReal.ofReal (‖y‖ ^ 2 + t ^ 2) :=
     lintegral_line_indicator_norm_sq_eq e he y hu
   have hmoment' : (∫⁻ y, m s y) ≠ ∞ := by rwa [← hformula s hs]
-  have hfinite := ae_lt_top' (hmeas s hs) hmoment'
+  have hfinite := ae_volume_lineSection_lt_top e he hs
+    (measure_ne_top_of_lintegral_norm_pow_ne_top hmoment)
   have hcomp : ∀ᵐ y : (ℝ ∙ e)ᗮ ∂volume,
       m S y ≤ m s y ∧
         (m S y = m s y ↔ {t : ℝ | (y : E) + t • e ∈ s} =ᵐ[volume]
           {t : ℝ | (y : E) + t • e ∈ S}) := by
     filter_upwards [ae_nullMeasurableSet_lineSection e he hs,
-      ae_nullMeasurableSet_lineSection e he hS, hfinite] with y hy hyS hymoment
-    rw [hsection s y hy] at hymoment
+      ae_nullMeasurableSet_lineSection e he hS, hfinite] with y hy hyS hyfin
     rw [hsection s y hy, hsection S y hyS, lineSection_steinerSymmetrization]
-    exact ⟨lintegral_eball_add_sq_le hy _ (sq_nonneg _),
-      lintegral_eball_add_sq_eq_iff hy _ (sq_nonneg _) hymoment.ne⟩
+    exact ⟨lintegral_eball_add_sq_le _ _,
+      lintegral_eball_add_sq_eq_iff hy hyfin.ne _ (sq_nonneg _)⟩
   have hle := lintegral_mono_ae (hcomp.mono fun _ h ↦ h.1)
   rw [hformula S hS, hformula s hs]
   refine ⟨hle, ⟨fun heq ↦ ?_, fun heq ↦ ?_⟩⟩
