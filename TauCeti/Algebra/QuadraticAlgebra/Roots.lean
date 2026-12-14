@@ -10,6 +10,7 @@ public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.Algebra.Ring.Semireal
 import Mathlib.RingTheory.Polynomial.Tower
 import TauCeti.Algebra.QuadraticAlgebra.Star
+import TauCeti.Data.Finset.Card
 
 /-!
 # Real and conjugate-pair root counts in a quadratic algebra
@@ -36,8 +37,8 @@ namespace Polynomial
 
 variable {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
 
-/-- The real roots of `f` in `R[i]` at which `g` does not vanish are the images of the roots of
-`f` in `R` at which `g` does not vanish. -/
+/-- The number of distinct roots of `f` in `R[i]` with zero imaginary part at which `g` does not
+vanish equals the number of distinct roots of `f` in `R` at which `g` does not vanish. -/
 theorem card_filter_roots_map_im_eq_zero (f g : R[X]) :
     ((f.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots.toFinset.filter fun β ↦
         aeval β g ≠ 0 ∧ β.im = 0).card =
@@ -60,8 +61,8 @@ theorem card_filter_roots_map_im_eq_zero (f g : R[X]) :
     refine ⟨mem_aroots.2 ⟨hf, by rw [hι, hfa.eq_zero, map_zero]⟩, ?_, algebraMap_im a⟩
     rwa [hι, ne_eq, map_eq_zero_iff ι hinj]
 
-/-- Conjugation exchanges the roots of `f` in `R[i]` in the lower half plane at which `g` does not
-vanish with those in the upper half plane. -/
+/-- The number of distinct roots of `f` in `R[i]` in the lower half plane at which `g` does not
+vanish equals the number of those in the upper half plane, since conjugation exchanges them. -/
 theorem card_filter_roots_map_im_neg (f g : R[X]) :
     ((f.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots.toFinset.filter fun β ↦
         β.im < 0 ∧ aeval β g ≠ 0).card =
@@ -86,9 +87,9 @@ theorem card_filter_roots_map_im_neg (f g : R[X]) :
     obtain ⟨hroot', hg'⟩ := Finset.mem_filter.1 (hmem (Finset.mem_filter.2 ⟨hroot, hg⟩))
     exact ⟨hroot', by rwa [im_star, neg_lt_zero], hg'⟩
 
-/-- **Real and non-real roots.** The distinct roots of `f` in `R[i]` at which `g` does not
-vanish are the images of the distinct roots `a` of `f` in `R` with `g(a) ≠ 0`, together with the
-roots `β` with `Im β > 0` and `g(β) ≠ 0` and their conjugates. -/
+/-- **Real and non-real roots.** The number of distinct roots of `f` in `R[i]` at which `g` does
+not vanish is the number of distinct roots `a` of `f` in `R` with `g(a) ≠ 0` plus twice the number
+of distinct roots `β` of `f` in `R[i]` with `Im β > 0` and `g(β) ≠ 0`. -/
 theorem card_filter_roots_map_quadraticAlgebra (f g : R[X]) :
     ((f.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots.toFinset.filter fun β ↦
         aeval β g ≠ 0).card =
@@ -100,17 +101,10 @@ theorem card_filter_roots_map_quadraticAlgebra (f g : R[X]) :
   set S := (f.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots.toFinset
   -- Split the roots by the sign of the imaginary part.
   have h₁ := (S.filter fun β ↦ aeval β g ≠ 0).card_filter_add_card_filter_not fun β ↦ β.im = 0
-  have h₂ := ((S.filter fun β ↦ aeval β g ≠ 0).filter
-    fun β ↦ ¬β.im = 0).card_filter_add_card_filter_not fun β ↦ 0 < β.im
-  have hpos : (S.filter fun β ↦ (aeval β g ≠ 0 ∧ ¬β.im = 0) ∧ 0 < β.im) =
-      S.filter fun β ↦ 0 < β.im ∧ aeval β g ≠ 0 :=
-    Finset.filter_congr fun β _ ↦ ⟨fun h ↦ ⟨h.2, h.1.1⟩, fun h ↦ ⟨⟨h.2, h.1.ne'⟩, h.1⟩⟩
-  have hneg : (S.filter fun β ↦ (aeval β g ≠ 0 ∧ ¬β.im = 0) ∧ ¬0 < β.im) =
-      S.filter fun β ↦ β.im < 0 ∧ aeval β g ≠ 0 :=
-    Finset.filter_congr fun β _ ↦ ⟨fun h ↦ ⟨lt_of_le_of_ne (not_lt.1 h.2) h.1.2, h.1.1⟩,
-      fun h ↦ ⟨⟨h.2, h.1.ne⟩, not_lt.2 h.1.le⟩⟩
-  simp only [Finset.filter_filter] at h₁ h₂
-  rw [hpos, hneg] at h₂
+  have h₂ := (S.filter fun β ↦ aeval β g ≠ 0).card_filter_ne_eq_card_filter_lt_add_card_filter_lt
+    (·.im) 0
+  -- Order the conjuncts of every filter the same way, so that `omega` sees common atoms.
+  simp only [Finset.filter_filter, ne_eq, and_comm] at h₁ h₂ h₃ h₄ ⊢
   omega
 
 end Polynomial

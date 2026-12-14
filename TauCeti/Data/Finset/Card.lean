@@ -48,6 +48,8 @@ import Mathlib.Data.Rat.Cast.Order
   `S.image f` and `B` are disjoint and `f` is injective on `S`.
 * `Finset.card_filter_lt_lt_of_lt`: lowering the threshold of `{i ∈ s | x < f i}` below `f k`
   (`k ∈ s`) strictly increases its cardinality.
+* `Finset.card_filter_ne_eq_card_filter_lt_add_card_filter_lt`: the number of elements at which
+  `f` differs from `x` is the number above `x` plus the number below `x`.
 * `Finset.card_filter_le_card_filter_of_subset_union`: trading elements of `s` for elements of a
   set `u` lying below all of `s` leaves at least as many elements in every lower set.
 * `Finset.card_filter_mul_right_eq` and `Finset.card_filter_add_right_eq`: right multiplication
@@ -89,6 +91,15 @@ theorem card_filter_lt_lt_of_lt {α β : Type*} [Preorder β] {s : Finset α} {f
   card_lt_card <| ssubset_iff_of_subset
     (fun _ hi ↦ mem_filter.mpr ⟨(mem_filter.mp hi).1, h.trans (mem_filter.mp hi).2⟩)
     |>.mpr ⟨k, mem_filter.mpr ⟨hk, h⟩, by simp⟩
+
+/-- The number of elements of `s` at which `f` differs from `x` is the number at which it lies
+above `x` plus the number at which it lies below `x`. -/
+theorem card_filter_ne_eq_card_filter_lt_add_card_filter_lt {α β : Type*} [LinearOrder β]
+    (s : Finset α) (f : α → β) (x : β) :
+    #{i ∈ s | f i ≠ x} = #{i ∈ s | x < f i} + #{i ∈ s | f i < x} := by
+  classical
+  rw [← card_union_of_disjoint (disjoint_filter.2 fun _ _ h ↦ (lt_asymm h).elim), ← filter_or]
+  exact congrArg card (filter_congr fun _ _ ↦ ne_iff_gt_or_lt)
 
 variable {ι : Type*} [DecidableEq ι]
 

@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Ring.Semireal
 public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Defs
 import TauCeti.Algebra.QuadraticAlgebra.Roots
 import TauCeti.Algebra.QuadraticAlgebra.Star
+import TauCeti.Data.Finset.Card
 import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 import TauCeti.RingTheory.AdjoinRoot.Basic
@@ -88,8 +89,8 @@ theorem sigPos_sub_sigNeg_hermiteMatrix (f g : R[X]) :
   · have hfin : Module.finrank R (Fin (natDegree (0 : R[X])) → R) = 0 := by
       rw [Module.finrank_fin_fun, natDegree_zero]
     rw [QuadraticForm.sigPos_eq_zero_of_finrank_eq_zero _ hfin,
-      QuadraticForm.sigNeg_eq_zero_of_finrank_eq_zero _ hfin, tarskiQuery_zero_left]
-    rfl
+      QuadraticForm.sigNeg_eq_zero_of_finrank_eq_zero _ hfin, tarskiQuery_zero_left, Nat.cast_zero,
+      sub_self]
   have : Module.Finite R (AdjoinRoot f) := (AdjoinRoot.powerBasis hf).finite
   -- The power basis is indexed by `Fin (powerBasis hf).dim`, which is `Fin f.natDegree` by
   -- definition, so the Gram matrix lemmas are applied by unification rather than by rewriting.
@@ -136,19 +137,22 @@ theorem sigPos_sigNeg_hermiteMatrix (f g : R[X]) :
   have hadd := sigPos_add_sigNeg_hermiteMatrix f g
   rw [tarskiQuery_eq_card_sub_card] at hsub
   -- The real roots at which `g` does not vanish are those where it is positive or negative.
-  have hreal := (f.roots.toFinset.filter fun a ↦ g.eval a ≠ 0).card_filter_add_card_filter_not
-    fun a ↦ 0 < g.eval a
-  have hpos : ((f.roots.toFinset.filter fun a ↦ g.eval a ≠ 0).filter fun a ↦ 0 < g.eval a) =
-      f.roots.toFinset.filter fun a ↦ 0 < g.eval a := by
-    rw [Finset.filter_filter]
-    exact Finset.filter_congr fun a _ ↦ ⟨fun h ↦ h.2, fun h ↦ ⟨h.ne', h⟩⟩
-  have hneg : ((f.roots.toFinset.filter fun a ↦ g.eval a ≠ 0).filter fun a ↦ ¬0 < g.eval a) =
-      f.roots.toFinset.filter fun a ↦ g.eval a < 0 := by
-    rw [Finset.filter_filter]
-    exact Finset.filter_congr fun a _ ↦
-      ⟨fun h ↦ lt_of_le_of_ne (not_lt.1 h.2) h.1, fun h ↦ ⟨h.ne, not_lt.2 h.le⟩⟩
-  rw [hpos, hneg] at hreal
+  have hreal := f.roots.toFinset.card_filter_ne_eq_card_filter_lt_add_card_filter_lt
+    (fun a ↦ g.eval a) 0
   omega
+
+/-- Hermite's theorem for `g = 1`: the positive index of inertia of `Her(f, 1)` is the number of
+distinct roots of `f` in `R` plus the number of distinct roots `β ∈ R[i]` with `Im β > 0`, and its
+negative index is the latter number. -/
+private theorem sigPos_sigNeg_hermiteMatrix_one (f : R[X]) :
+    sigPos (hermiteMatrix f 1).toQuadraticForm' =
+        f.roots.toFinset.card +
+          ((f.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots.toFinset.filter fun β ↦
+            0 < β.im).card ∧
+      sigNeg (hermiteMatrix f 1).toQuadraticForm' =
+        ((f.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots.toFinset.filter fun β ↦
+          0 < β.im).card := by
+  simpa [not_lt.2 (zero_le_one (α := R))] using sigPos_sigNeg_hermiteMatrix f 1
 
 /-- **Real-rootedness** (Bochnak–Coste–Roy, Corollary 6.2.7, p. 109). Over a real closed field
 `R`, Hermite's matrix `Her(f, 1)` is positive semidefinite exactly when all roots of `f` in
@@ -156,15 +160,8 @@ theorem sigPos_sigNeg_hermiteMatrix (f g : R[X]) :
 theorem forall_nonneg_toQuadraticForm'_hermiteMatrix_one_iff (f : R[X]) :
     (∀ x, 0 ≤ (hermiteMatrix f 1).toQuadraticForm' x) ↔
       ∀ β ∈ (f.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots, β.im = 0 := by
-  have hneg : (f.roots.toFinset.filter fun a ↦ (1 : R[X]).eval a < 0) = ∅ :=
-    Finset.filter_false_of_mem fun a _ ↦ by simp
-  have him : ((f.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots.toFinset.filter fun β ↦
-      0 < β.im ∧ aeval β (1 : R[X]) ≠ 0) =
-        (f.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots.toFinset.filter fun β ↦
-          0 < β.im :=
-    Finset.filter_congr fun β _ ↦ by simp
-  rw [QuadraticForm.forall_nonneg_iff_sigNeg_eq_zero, (sigPos_sigNeg_hermiteMatrix f 1).2, hneg,
-    him, Finset.card_empty, zero_add, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  rw [QuadraticForm.forall_nonneg_iff_sigNeg_eq_zero, (sigPos_sigNeg_hermiteMatrix_one f).2,
+    Finset.card_eq_zero, Finset.filter_eq_empty_iff]
   -- A root with negative imaginary part has a conjugate root with positive imaginary part.
   refine ⟨fun h β hβ ↦ le_antisymm (not_lt.1 (h (Multiset.mem_toFinset.2 hβ))) ?_,
     fun h β hβ ↦ by simp [h β (Multiset.mem_toFinset.1 hβ)]⟩
@@ -175,16 +172,10 @@ Hermite's matrix `Her(f, 1)` is positive definite exactly when `f` has `deg f` d
 `R`. For `f = 0` and for constants both sides hold: the matrix is empty and there is no root. -/
 theorem posDef_toQuadraticForm'_hermiteMatrix_one_iff (f : R[X]) :
     (hermiteMatrix f 1).toQuadraticForm'.PosDef ↔ f.roots.toFinset.card = f.natDegree := by
-  obtain ⟨hpos, hneg⟩ := sigPos_sigNeg_hermiteMatrix f 1
+  obtain ⟨hpos, hneg⟩ := sigPos_sigNeg_hermiteMatrix_one f
   have hdim := QuadraticForm.sigPos_add_sigNeg_add_radical
     (Q := (hermiteMatrix f 1).toQuadraticForm')
   rw [Module.finrank_fin_fun] at hdim
-  have hpos' : (f.roots.toFinset.filter fun a ↦ 0 < (1 : R[X]).eval a) = f.roots.toFinset :=
-    Finset.filter_true_of_mem fun a _ ↦ by simp
-  have hneg' : (f.roots.toFinset.filter fun a ↦ (1 : R[X]).eval a < 0) = ∅ :=
-    Finset.filter_false_of_mem fun a _ ↦ by simp
-  rw [hpos'] at hpos
-  rw [hneg', Finset.card_empty, zero_add] at hneg
   rw [QuadraticForm.posDef_iff_sigNeg_eq_zero_and_radical_eq_bot, ← Submodule.finrank_eq_zero]
   omega
 
