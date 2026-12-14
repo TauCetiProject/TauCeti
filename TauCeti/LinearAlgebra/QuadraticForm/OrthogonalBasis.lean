@@ -10,9 +10,13 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 -- between the vanishing of the associated bilinear form and orthogonality for the quadratic form
 -- is likewise a proof step.
 import Mathlib.Data.List.OfFn
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
-# An anisotropic orthogonal basis of a nondegenerate quadratic form
+# Polar coordinates and orthogonal bases of quadratic forms
+
+In any characteristic, `QuadraticMap.eq_sum_polar_smul_add_polar_smul` recovers a vector
+from its polar pairings with the two halves of a hyperbolic basis of the polar form.
 
 Over a field in which `2` is invertible, every symmetric bilinear form on a finite-dimensional
 space admits an orthogonal basis (`LinearMap.BilinForm.exists_orthogonal_basis`). This file records
@@ -23,10 +27,10 @@ radical; nondegeneracy makes it zero, which a basis vector is not.
 The refinement is what turns an orthogonal basis into a *usable* one: the volume element
 `v₁ ⋯ vₙ` of an orthogonal family in a Clifford algebra squares to the scalar
 `(-1) ^ (n.choose 2) ∏ᵢ Q vᵢ` (`CliffordAlgebra.prod_map_ι_sq_scalar`), which is invertible exactly
-when no `Q vᵢ` vanishes. The second statement below packages the basis as the spanning list of
-pairwise orthogonal vectors that the Clifford-algebra API asks for.
+when no `Q vᵢ` vanishes. `QuadraticMap.Nondegenerate.exists_list_pairwise_isOrtho` packages
+the basis as a spanning list of pairwise orthogonal vectors for the Clifford-algebra API.
 
-## Main results
+## Orthogonal bases when 2 is invertible
 
 * `QuadraticMap.exists_list_pairwise_isOrtho`: every quadratic form on a finite-dimensional space
   has a spanning list of pairwise orthogonal vectors.
@@ -50,6 +54,28 @@ namespace QuadraticMap
 open Module
 
 variable {F V : Type*} [Field F] [AddCommGroup V] [Module F V] {Q : QuadraticForm F V}
+
+/-- In a finite-dimensional space, a full set of hyperbolic pairs for the polar form
+gives coordinates by pairing against the opposite half. This works in any characteristic.
+In characteristic two the vectors need not be isotropic for `Q`. -/
+theorem eq_sum_polar_smul_add_polar_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    [FiniteDimensional F V] {x y : ι → V}
+    (hxy : ∀ i j, polar Q (x i) (y j) = if i = j then 1 else 0)
+    (hxx : ∀ i j, polar Q (x i) (x j) = 0) (hyy : ∀ i j, polar Q (y i) (y j) = 0)
+    (hn : Module.finrank F V = 2 * Fintype.card ι) (u : V) :
+    u = ∑ i, (polar Q u (y i) • x i + polar Q u (x i) • y i) := by
+  have h := LinearMap.eq_sum_apply_smul (B := Q.polarBilin) (v := Sum.elim x y)
+    (w := Sum.elim y x) (fun a b ↦ by
+      rw [polarBilin_apply_apply]
+      rcases a with i | i <;> rcases b with j | j
+      · simp [hxy]
+      · simp [hxx]
+      · simp [hyy]
+      · rw [Sum.elim_inr, Sum.elim_inr, polar_comm, hxy]
+        simp [eq_comm])
+    (by simp [hn, two_mul]) u
+  simp only [polarBilin_apply_apply] at h
+  rwa [Fintype.sum_sum_type, ← Finset.sum_add_distrib] at h
 
 section FiniteDimensional
 

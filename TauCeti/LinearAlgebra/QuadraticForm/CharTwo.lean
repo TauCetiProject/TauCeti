@@ -21,7 +21,6 @@ import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Dimension.Basis
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
-import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
@@ -90,8 +89,6 @@ structure that underpins the Arf invariant:
   alternating bilinear forms on a projective module are exactly the polar forms of quadratic forms,
   so two bilinear forms have the same diagonal quadratic form exactly when they differ by a polar
   form.
-* `QuadraticMap.eq_sum_polar_smul_add_polar_smul`: in any characteristic, dual families that
-  are each polar-orthogonal give a coordinate expansion when their sizes sum to the dimension.
 * `QuadraticMap.IsTotallyIsotropic.exists_singular_pair_of_le_orthogonal_span_pair`: in
   characteristic two, a totally isotropic subspace in the orthogonal complement of a pair
   with nonzero polar pairing supplies two more independent vectors if its rank is at least two.
@@ -480,28 +477,6 @@ theorem isometryEquivPiBinaryQuadraticForm_symm_apply (Q : QuadraticForm R M)
     (Q.isometryEquivPiBinaryQuadraticForm b hb).symm c =
       b.equivFun.symm (Sum.elim (fun i ↦ c i 0) (fun i ↦ c i 1)) :=
   (rfl)
-
-/-- In a finite-dimensional space, a full set of hyperbolic pairs for the polar form
-gives coordinates by pairing against the opposite half. This works in any characteristic.
-In characteristic two the vectors need not be isotropic for `Q`. -/
-theorem eq_sum_polar_smul_add_polar_smul {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] {Q : QuadraticForm K V} {x y : ι → V}
-    (hxy : ∀ i j, polar Q (x i) (y j) = if i = j then 1 else 0)
-    (hxx : ∀ i j, polar Q (x i) (x j) = 0) (hyy : ∀ i j, polar Q (y i) (y j) = 0)
-    (hn : Module.finrank K V = 2 * Fintype.card ι) (u : V) :
-    u = ∑ i, (polar Q u (y i) • x i + polar Q u (x i) • y i) := by
-  have h := LinearMap.eq_sum_apply_smul (B := Q.polarBilin) (v := Sum.elim x y)
-    (w := Sum.elim y x) (fun a b ↦ by
-      rw [polarBilin_apply_apply]
-      rcases a with i | i <;> rcases b with j | j
-      · simp [hxy]
-      · simp [hxx]
-      · simp [hyy]
-      · rw [Sum.elim_inr, Sum.elim_inr, polar_comm, hxy]
-        simp [eq_comm])
-    (by simp [hn, two_mul]) u
-  simp only [polarBilin_apply_apply] at h
-  rwa [Fintype.sum_sum_type, ← Finset.sum_add_distrib] at h
 
 end SymplecticDecomposition
 

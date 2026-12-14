@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
+import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
@@ -36,7 +38,10 @@ bridge from value questions to isotropy questions, following Lam, *Introduction 
 over Fields*, I.2.3 and I.3.5.
 
 A nonzero polar form admits a pair `e, f` with `Q e ≠ 0` and `polar Q e f = 1`
-(`QuadraticMap.exists_apply_ne_zero_and_polar_eq_one`). For a nondegenerate polar form,
+(`QuadraticMap.exists_apply_ne_zero_and_polar_eq_one`). In dimension at least five,
+`QuadraticMap.exists_apply_ne_zero_and_polar_eq_one_of_four_lt_rank` finds such a pair
+orthogonal to a hyperbolic plane for the nondegenerate polar form and any extra vector.
+For a nondegenerate polar form,
 `QuadraticMap.exists_isotropic_forall_polar_eq` constructs an isotropic vector with prescribed
 pairings against a finite independent family. The family must contain an isotropic member
 orthogonal to the whole family whose prescribed pairing is nonzero. Taking the values `1, 0`
@@ -455,6 +460,59 @@ theorem exists_apply_ne_zero_and_polar_eq_one {Q : QuadraticForm K V} (hB : Q.po
       rw [polar_add_left, hxy, polar_self, hQy, smul_zero, add_zero]
     · exact ⟨y, x, hQy, by rw [polar_comm, hxy]⟩
   · exact ⟨x, y, hQx, hxy⟩
+
+/-- In dimension greater than four, suppose the polar form is nondegenerate and
+`x` is self-orthogonal but not orthogonal to `y`. In the common orthogonal complement
+of `x`, `y` and any third vector `u`, there is a pair with polar pairing one whose first
+member is nonsingular. No finite-dimensionality or characteristic assumption is needed. -/
+theorem exists_apply_ne_zero_and_polar_eq_one_of_four_lt_rank {Q : QuadraticForm K V}
+    (hQ : Q.polarBilin.Nondegenerate) (hV : 4 < Module.rank K V) (u : V) {x y : V}
+    (hxx : polar Q x x = 0) (hxy : polar Q x y ≠ 0) :
+    ∃ a b : V, polar Q u a = 0 ∧ polar Q u b = 0 ∧ polar Q x a = 0 ∧ polar Q x b = 0 ∧
+      polar Q y a = 0 ∧ polar Q y b = 0 ∧ Q a ≠ 0 ∧ polar Q a b = 1 := by
+  let P := Submodule.span K {x, y}
+  let S := Submodule.span K {u, x, y}
+  let T := S.orthogonalBilin Q.polarBilin
+  have mem (a : V) : a ∈ T ↔ polar Q u a = 0 ∧ polar Q x a = 0 ∧ polar Q y a = 0 := by
+    simp [T, S, Submodule.mem_orthogonalBilin_span]
+  -- A fourth equation cuts S down to the nondegenerate plane P.
+  obtain ⟨φ, hφ⟩ : ∃ φ : V →ₗ[K] K, ∀ a ∈ S, φ a = 0 → a ∈ P := by
+    by_cases hu : u ∈ P
+    · refine ⟨0, fun a ha _ ↦ ?_⟩
+      obtain ⟨c, z, hz, rfl⟩ := Submodule.mem_span_insert.mp ha
+      exact P.add_mem (P.smul_mem c hu) hz
+    obtain ⟨φ, huφ, hP⟩ := Submodule.exists_le_ker_of_notMem hu
+    refine ⟨φ, fun a ha h ↦ ?_⟩
+    obtain ⟨c, z, hz, rfl⟩ := Submodule.mem_span_insert.mp ha
+    rw [map_add, map_smul, show φ z = 0 from hP hz, add_zero, smul_eq_mul] at h
+    rwa [(mul_eq_zero.mp h).resolve_right huφ, zero_smul, zero_add]
+  have hT : (Q.restrict T).polarBilin ≠ 0 := by
+    intro h
+    -- Otherwise T lies in its own left orthogonal, which is S.
+    have : Module.Finite K S := Module.Finite.span_of_finite K (by simp)
+    have hTS : T ≤ S := by
+      have heq := S.orthogonalBilin_flip_orthogonalBilin Q.polarBilin
+      rw [LinearMap.separatingLeft_iff_ker_eq_bot.mp hQ.1, sup_bot_eq] at heq
+      intro a ha
+      rw [← heq]
+      intro b hb
+      exact DFunLike.congr_fun (DFunLike.congr_fun h ⟨a, ha⟩) ⟨b, hb⟩
+    -- The four equations have a nonzero solution, but P meets T trivially.
+    let F : V →ₗ[K] Fin 4 → K := LinearMap.pi ![Q.polarBilin u, Q.polarBilin x, Q.polarBilin y, φ]
+    obtain ⟨a, -, ha, ha₀⟩ := Submodule.exists_mem_ker_ne_zero_of_rank_lt (V := ⊤) (f := F)
+      (n := 4) (by simpa using hV) (F.rank_le_range.trans (by simp))
+    have hF : F a = 0 := ha
+    have hx : polar Q x a = 0 := congrFun hF 1
+    have hy : polar Q y a = 0 := congrFun hF 2
+    have haT := (mem a).mpr ⟨congrFun hF 0, hx, hy⟩
+    obtain ⟨c, d, rfl⟩ := Submodule.mem_span_pair.mp (hφ a (hTS haT) (congrFun hF 3))
+    have hd : d = 0 := by simpa [polar_add_right, polar_smul_right, hxx, hxy] using hx
+    have hc : c = 0 := by simpa [hd, polar_smul_right, polar_comm Q y x, hxy] using hy
+    exact ha₀ (by simp [hc, hd])
+  obtain ⟨a, b, ha, hab⟩ := exists_apply_ne_zero_and_polar_eq_one hT
+  obtain ⟨hua, hxa, hya⟩ := (mem a).mp a.property
+  obtain ⟨hub, hxb, hyb⟩ := (mem b).mp b.property
+  exact ⟨a, b, hua, hub, hxa, hxb, hya, hyb, ha, hab⟩
 
 /-- **Prescribed polar pairings for an isotropic vector.** Suppose the polar form is
 nondegenerate and `v` is a finite independent family. If `v i` is isotropic and orthogonal to
