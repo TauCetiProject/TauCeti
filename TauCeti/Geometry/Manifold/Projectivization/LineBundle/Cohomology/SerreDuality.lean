@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Cohomology.Sum
-import TauCeti.LinearAlgebra.Pi
 
 /-!
 # The residue pairing for split bundles on the projective line
