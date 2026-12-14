@@ -29,6 +29,10 @@ sending `algebraMap R[X] A X` to `algebraMap R C a` induces an `R`-algebra homom
 maps `A →ₐ[R] C` sending `algebraMap R[X] A X` to `algebraMap R C a`. This map is an isomorphism
 when `φ` is surjective and its kernel is contained in
 `Ideal.span {algebraMap R[X] A X - algebraMap R A a}` (`AlgHom.baseChangeEvalEquivOfSurjective`).
+
+The file also records root evaluation through a base-changed algebra map: for
+`φ : k' ⊗[k] L →ₐ[k'] K`, the image `φ (1 ⊗ₜ α)` is a root of every `P : k[X]` that vanishes at
+`α : L` (`AlgHom.aeval_map_one_tmul_eq_zero`).
 -/
 
 public section
