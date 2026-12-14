@@ -68,8 +68,8 @@ The following are in the namespace `TauCeti.BinaryCode.CodeLoop.DiagonalExtensio
 * `representation_single`: the action on the basis functions.
 * `representation_ofLoop_neg_one`: the central element `x_{-1}` acts by `-1`.
 * `representation_dotProduct_representation`: the standard bilinear form is invariant.
-* `trace_representation_ofLoop_neg_one`, `trace_representation_of_notMem_center`: the character
-  is minus the number of codewords at `x_{-1}`, and vanishes off the centre.
+* `trace_representation_ofLoop_neg_one`, `trace_representation_eq_zero_of_notMem_center`: the
+  character is minus the number of codewords at `x_{-1}`, and vanishes off the centre.
 * `representation_injective`: the representation is faithful when `2 ≠ 0`.
 * `exists_smul_one_eq_of_forall_commute_representation`: an endomorphism commuting with the
   representation is a scalar when `2` is not a zero divisor.
@@ -208,7 +208,7 @@ variable {θ} in
 /-- **The character of the monomial representation of the diagonal extension of a code loop
 vanishes off the centre**: an element that is not a sign `x_{±1}` has trace zero on the
 functions on the code. -/
-theorem trace_representation_of_notMem_center {g : DiagonalExtension θ}
+theorem trace_representation_eq_zero_of_notMem_center {g : DiagonalExtension θ}
     (hg : g ∉ Subgroup.center (DiagonalExtension θ)) :
     LinearMap.trace R (C → R) (representation R θ g) = 0 := by
   classical
