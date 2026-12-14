@@ -41,7 +41,7 @@ variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype 
 level dilation with parameter `t`, is the image of the simple-root sum of `u` times `t⁻¹`. The
 parameter `t` need not be self-adjoint. -/
 theorem sum_inv_levelDilation_mul_mul_apply_besselFrame (u : unitaryGroupOf (splitGram ϱ T))
-    {S : Type*} [CommRing S] (f : R →+* S) (t : Sˣ) :
+    {S : Type*} [CommSemiring S] (f : R →+* S) (t : Sˣ) :
     ∑ a : Fin ϱ,
       ((((levelDilation ϱ (κ ⊕ Unit) t)⁻¹ : GL (BesselIndex ϱ κ) S) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) S) *

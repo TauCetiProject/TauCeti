@@ -45,11 +45,11 @@ open scoped ComplexConjugate NumberField.AdeleRing nonZeroDivisors
 namespace RingHom
 
 /-- The unit `φ(x)/(2πi)` of `ℂ`, the parameter of the archimedean level dilation at `φ`. -/
-noncomputable def levelScale {E : Type*} [Field E] (φ : E →+* ℂ) (x : Eˣ) : ℂˣ :=
+noncomputable def levelScale {E : Type*} [Semiring E] (φ : E →+* ℂ) (x : Eˣ) : ℂˣ :=
   Units.map (φ : E →* ℂ) x / Units.mk0 (2 * Real.pi * I) two_pi_I_ne_zero
 
 @[simp]
-theorem coe_levelScale {E : Type*} [Field E] (φ : E →+* ℂ) (x : Eˣ) :
+theorem coe_levelScale {E : Type*} [Semiring E] (φ : E →+* ℂ) (x : Eˣ) :
     (levelScale φ x : ℂ) = φ x / (2 * Real.pi * I) := by
   simp [levelScale]
 
