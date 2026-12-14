@@ -22,6 +22,10 @@ of `d₀` over `S`.
 
 * `TauCeti.MatrixFactorization.quotientCokernelπ`: the surjection `y ↦ [1 ⊗ y]` from the odd
   component onto the cokernel of the reduction modulo `w`.
+* `TauCeti.MatrixFactorization.quotientCokernelLift`: an `S`-linear map on the odd component
+  killing the image of `d₀` descends to the cokernel of the reduction modulo `w`; conversely
+  `TauCeti.MatrixFactorization.compQuotientCokernelπ` composes a map on the cokernel with
+  `quotientCokernelπ`.
 
 ## Main results
 
@@ -94,6 +98,66 @@ theorem exact_d₀_quotientCokernelπ (X : MatrixFactorization S w) :
   · rintro ⟨x, rfl⟩
     exact (exact_d₀_cokernelπ _ _).2
       ⟨(1 : S ⧸ Ideal.span {w}) ⊗ₜ[S, Ideal.Quotient.mk (Ideal.span {w})] x, rfl⟩
+
+section Lift
+
+variable {N : Type*} [AddCommGroup N] [Module (S ⧸ Ideal.span {w}) N] [Module S N]
+  [IsScalarTower S (S ⧸ Ideal.span {w}) N]
+
+/-- An `S/(w)`-linear map out of the cokernel of the reduction modulo `w`, composed with
+`y ↦ [1 ⊗ y]`, as an `S`-linear map on the odd component. -/
+def compQuotientCokernelπ (X : MatrixFactorization S w)
+    (φ : (cokernelFunctor.obj ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj
+      X)).obj →ₗ[S ⧸ Ideal.span {w}] N) :
+    X.obj.X₁ →ₗ[S] N where
+  toFun y := φ (quotientCokernelπ X y)
+  map_add' y y' := (congrArg φ ((quotientCokernelπ X).hom.map_add y y')).trans (φ.map_add _ _)
+  -- Over `S`, the action of `s` on the cokernel is that of its class `[s]`.
+  map_smul' s y := (congrArg φ ((quotientCokernelπ X).hom.map_smul s y)).trans <|
+    (congrArg φ (ModuleCat.restrictScalars.smul_def _ s _)).trans <|
+      (φ.map_smul _ _).trans (algebraMap_smul (S ⧸ Ideal.span {w}) s _)
+
+/-- On elements, `compQuotientCokernelπ X φ` sends `y` to `φ [1 ⊗ y]`. -/
+@[simp]
+theorem compQuotientCokernelπ_apply (X : MatrixFactorization S w)
+    (φ : (cokernelFunctor.obj ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj
+      X)).obj →ₗ[S ⧸ Ideal.span {w}] N) (y : X.obj.X₁) :
+    compQuotientCokernelπ X φ y = φ (quotientCokernelπ X y) :=
+  (rfl)
+
+/-- **The universal property of the cokernel of the reduction.** An `S`-linear map from the odd
+component to an `S/(w)`-module that kills the image of `d₀` descends along `y ↦ [1 ⊗ y]` to an
+`S/(w)`-linear map on the cokernel of the reduction modulo `w`
+(`TauCeti.MatrixFactorization.quotientCokernelLift_apply`). -/
+def quotientCokernelLift (X : MatrixFactorization S w) (g : X.obj.X₁ →ₗ[S] N)
+    (hg : ∀ x, g (X.obj.d₀.hom.hom x) = 0) :
+    (cokernelFunctor.obj ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj
+      X)).obj →ₗ[S ⧸ Ideal.span {w}] N :=
+  -- The `S`-linear map on the cokernel, seen over `S` through restriction of scalars.
+  let F : (ModuleCat.restrictScalars (Ideal.Quotient.mk (Ideal.span {w}))).obj
+      (cokernelFunctor.obj ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj
+        X)).obj →ₗ[S] N :=
+    (LinearMap.range X.obj.d₀.hom.hom).liftQ g (by rintro _ ⟨x, rfl⟩; exact hg x) ∘ₗ
+      ((exact_d₀_quotientCokernelπ X).linearEquivOfSurjective
+        (quotientCokernelπ_surjective X)).symm.toLinearMap
+  { toFun := F
+    map_add' := F.map_add
+    map_smul' := fun r m ↦ by
+      obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective r
+      -- Over `S`, the class `[s] • m` is `s • m` in the restriction of scalars.
+      exact (congrArg F (ModuleCat.restrictScalars.smul_def' _ s m).symm).trans
+        ((F.map_smul s m).trans (algebraMap_smul (S ⧸ Ideal.span {w}) s (F m)).symm) }
+
+/-- The descended map sends the class `[1 ⊗ y]` to `g y`. -/
+@[simp]
+theorem quotientCokernelLift_apply (X : MatrixFactorization S w) (g : X.obj.X₁ →ₗ[S] N)
+    (hg : ∀ x, g (X.obj.d₀.hom.hom x) = 0) (y : X.obj.X₁) :
+    quotientCokernelLift X g hg (quotientCokernelπ X y) = g y :=
+  (congrArg ((LinearMap.range X.obj.d₀.hom.hom).liftQ g (by rintro _ ⟨x, rfl⟩; exact hg x))
+    ((exact_d₀_quotientCokernelπ X).linearEquivOfSurjective_symm_apply
+      (quotientCokernelπ_surjective X) y)).trans (Submodule.liftQ_apply _ _ _)
+
+end Lift
 
 /-- `y ↦ [1 ⊗ y]` is natural with respect to morphisms of matrix factorizations. -/
 @[simp]

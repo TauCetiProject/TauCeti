@@ -55,7 +55,9 @@ the reduction map over an `(r)`-adically complete base, without requiring the ke
 * `Ideal.isUnit_of_endMapQ_eq_one`: for a nilpotent ideal, an endomorphism reducing to the
   identity is invertible.
 * `Ideal.isUnit_of_endMapQ_eq_one_of_le_jacobson`: the same for an ideal inside the Jacobson
-  radical of a commutative ring, when the module is finitely generated (Nakayama's lemma).
+  radical of a commutative ring, when the module is finitely generated (Nakayama's lemma);
+  `Ideal.isUnit_of_sub_one_eq_add_of_le_jacobson` is the form `f - 1 = b ∘ a + d ∘ c` with `a`, `d`
+  taking values in `I` times their targets.
 * `Ideal.bijective_of_mapQ_bijective`: a map to a projective module is bijective if its
   reduction modulo a nilpotent ideal is bijective.
 * `Ideal.exists_isIdempotentElem_endMapQ_eq`: for a projective module and a nilpotent ideal, every
@@ -255,7 +257,8 @@ section Jacobson
 variable {R : Type u} [CommRing R] (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
   [Module.Finite R M]
 
-/-- **Units lift along reduction modulo a radical ideal**: over a commutative ring, if `I` lies in
+/-- **Units lift along reduction modulo an ideal inside the Jacobson radical**: over a commutative
+ring, if `I` lies in
 the Jacobson radical and `M` is finitely generated, an endomorphism of `M` reducing to the identity
 of `M ⧸ I • M` is invertible. Compare `Ideal.isUnit_of_endMapQ_eq_one`, for a nilpotent ideal and
 any module. -/
@@ -265,6 +268,22 @@ theorem isUnit_of_endMapQ_eq_one_of_le_jacobson (hI : I ≤ Ring.jacobson R)
   refine LinearMap.surjective_of_surjective_comp_mkQ f I hI fun y ↦ ?_
   obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ y
   exact ⟨x, (endMapQ_mk I M f x).symm.trans (LinearMap.congr_fun hf _)⟩
+
+/-- **Nakayama for perturbations of the identity through other modules**: over a commutative ring,
+let `I` lie in the Jacobson radical and `M` be finitely generated. If an endomorphism `f` of `M`
+satisfies `f - 1 = b ∘ a + d ∘ c`, where `a : M → N` and `d : N' → M` take values in `I` times their
+targets, then `f` reduces to the identity modulo `I` and so is invertible. -/
+theorem isUnit_of_sub_one_eq_add_of_le_jacobson (hI : I ≤ Ring.jacobson R) {N N' : Type*}
+    [AddCommGroup N] [Module R N] [AddCommGroup N'] [Module R N'] {f : Module.End R M}
+    {a : M →ₗ[R] N} {b : N →ₗ[R] M} {c : M →ₗ[R] N'} {d : N' →ₗ[R] M}
+    (ha : LinearMap.range a ≤ I • (⊤ : Submodule R N))
+    (hd : LinearMap.range d ≤ I • (⊤ : Submodule R M)) (h : f - 1 = b ∘ₗ a + d ∘ₗ c) :
+    IsUnit f := by
+  refine isUnit_of_endMapQ_eq_one_of_le_jacobson I M hI ?_
+  rw [← sub_eq_zero, ← map_one (endMapQ I M), ← map_sub, ← RingHom.mem_ker, mem_ker_endMapQ_iff,
+    h]
+  rintro _ ⟨x, rfl⟩
+  exact add_mem (Submodule.smul_top_le_comap_smul_top I b (ha ⟨x, rfl⟩)) (hd ⟨c x, rfl⟩)
 
 end Jacobson
 

@@ -10,6 +10,8 @@ public import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.MaximalCoh
 public import Mathlib.LinearAlgebra.Unimodular
 import TauCeti.Algebra.Module.LinearMap.EndQuotient
 import TauCeti.RingTheory.LocalRing.Module
+import TauCeti.CategoryTheory.EpiMono
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 
 /-!
 # Reduced matrix factorizations and modules without free summands
@@ -49,7 +51,9 @@ unimodular.
 ## Main definitions
 
 * `TauCeti.MatrixFactorization.IsReduced`: both differentials take values in `𝔪` times their
-  targets. It is invariant under isomorphism (`TauCeti.MatrixFactorization.IsReduced.of_iso`).
+  targets. It is invariant under isomorphism (`TauCeti.MatrixFactorization.IsReduced.of_iso`), and
+  in bases of the components it says that both matrices have entries in `𝔪`
+  (`TauCeti.MatrixFactorization.isReduced_iff_forall_toMatrix_mem`).
 
 ## Main results
 
@@ -63,9 +67,9 @@ In the namespace `TauCeti.MatrixFactorization`:
   reduced matrix factorizations are those without a nonzero free summand.
 * `IsReduced.nonempty_iso_of_quotientCokernel_iso`: reduced matrix factorizations with
   isomorphic cokernels are isomorphic.
-* `exists_isReduced_quotientCokernel_iso_iff_ringKrullDim_le_depth`: over a regular local ring,
-  the cokernels of reduced matrix factorizations are the maximal Cohen–Macaulay `R`-modules
-  without a nonzero free summand.
+* `exists_isReduced_quotientCokernel_iso_iff_ringKrullDim_le_depth_and_forall_not_isUnimodular`:
+  over a regular local ring, the cokernels of reduced matrix factorizations are the maximal
+  Cohen–Macaulay `R`-modules without a nonzero free summand.
 
 ## References
 
@@ -86,40 +90,6 @@ open CategoryTheory Limits IsLocalRing
 namespace TauCeti.MatrixFactorization
 
 variable {S : Type u} [CommRing S] {w : S}
-
-/-! ### Functionals on the cokernel of the reduction -/
-
-/-- An `S/(w)`-linear functional on the cokernel of the reduction of `X`, composed with
-`y ↦ [1 ⊗ y]`, as an `S`-linear map on the odd component. -/
-private def quotientCokernelπComp (X : MatrixFactorization S w)
-    (φ : (cokernelFunctor.obj ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj
-      X)).obj →ₗ[S ⧸ Ideal.span {w}] S ⧸ Ideal.span {w}) :
-    X.obj.X₁ →ₗ[S] S ⧸ Ideal.span {w} where
-  toFun y := φ (quotientCokernelπ X y)
-  map_add' y y' := (congrArg φ ((quotientCokernelπ X).hom.map_add y y')).trans (φ.map_add _ _)
-  map_smul' s y := by
-    rw [RingHom.id_apply, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← smul_eq_mul]
-    exact (congrArg φ ((quotientCokernelπ X).hom.map_smul s y)).trans
-      (φ.map_smul (Ideal.Quotient.mk _ s) _)
-
-/-- An `S`-linear map `X₁ → S/(w)` killing the image of `d₀` descends to an `S/(w)`-linear
-functional on the cokernel of the reduction of `X`. -/
-private theorem exists_linearMap_quotientCokernelπ_eq (X : MatrixFactorization S w)
-    (g : X.obj.X₁ →ₗ[S] S ⧸ Ideal.span {w}) (hg : ∀ x, g (X.obj.d₀.hom.hom x) = 0) :
-    ∃ φ : (cokernelFunctor.obj ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj
-        X)).obj →ₗ[S ⧸ Ideal.span {w}] S ⧸ Ideal.span {w},
-      ∀ y, φ (quotientCokernelπ X y) = g y := by
-  let e := (exact_d₀_quotientCokernelπ X).linearEquivOfSurjective (quotientCokernelπ_surjective X)
-  let φ := (LinearMap.range X.obj.d₀.hom.hom).liftQ g (by rintro _ ⟨x, rfl⟩; exact hg x) ∘ₗ
-    e.symm.toLinearMap
-  have hφ (y : X.obj.X₁) : φ (quotientCokernelπ X y) = g y := by
-    simp only [φ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-    rw [show (quotientCokernelπ X y) = (quotientCokernelπ X).hom y from rfl,
-      Function.Exact.linearEquivOfSurjective_symm_apply, Submodule.liftQ_apply]
-  refine ⟨{ toFun := φ, map_add' := φ.map_add, map_smul' := fun r m ↦ ?_ }, hφ⟩
-  obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective r
-  refine (φ.map_smul s m).trans ?_
-  rw [RingHom.id_apply, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, smul_eq_mul]
 
 /-! ### Reduced matrix factorizations -/
 
@@ -155,6 +125,17 @@ theorem IsReduced.of_iso {X Y : MatrixFactorization S w} (hX : X.IsReduced) (e :
     rw [comm₁_apply]
     exact Submodule.smul_top_le_comap_smul_top _ _ (hX.range_d₁_le ⟨x, rfl⟩)
 
+/-- **Reducedness in bases.** For bases `b₀` of `X₀` and `b₁` of `X₁`, a matrix factorization is
+reduced exactly when the matrices of `d₀` and `d₁` have all their entries in the maximal ideal. -/
+theorem isReduced_iff_forall_toMatrix_mem {X : MatrixFactorization S w} {ι₀ ι₁ : Type*}
+    [Fintype ι₀] [DecidableEq ι₀] [Fintype ι₁] [DecidableEq ι₁] (b₀ : Module.Basis ι₀ S X.obj.X₀)
+    (b₁ : Module.Basis ι₁ S X.obj.X₁) :
+    X.IsReduced ↔ (∀ i j, LinearMap.toMatrix b₀ b₁ X.obj.d₀.hom.hom i j ∈ maximalIdeal S) ∧
+      ∀ i j, LinearMap.toMatrix b₁ b₀ X.obj.d₁.hom.hom i j ∈ maximalIdeal S := by
+  rw [← LinearMap.range_le_smul_top_iff_forall_toMatrix_mem,
+    ← LinearMap.range_le_smul_top_iff_forall_toMatrix_mem]
+  exact ⟨fun h ↦ ⟨h.range_d₀_le, h.range_d₁_le⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+
 /-- If the cokernel of the reduction modulo `w` of a matrix factorization has no unimodular
 element, that is, no nonzero free direct summand over `S/(w)`, then the odd differential `d₁` takes
 values in `𝔪 X₀`. -/
@@ -168,15 +149,14 @@ theorem range_d₁_le_of_forall_not_isUnimodular (X : MatrixFactorization S w)
   -- image of `d₀` into `(w)`, so it descends to the cokernel of the reduction.
   obtain ⟨χ, hχ⟩ := Module.isUnimodular_iff.1
     (Module.isUnimodular_iff_notMem_maximalIdeal_smul_top.2 hy)
-  obtain ⟨φ, hφ⟩ := exists_linearMap_quotientCokernelπ_eq X
-    ((Ideal.Quotient.mkₐ S (Ideal.span {w})).toLinearMap ∘ₗ χ ∘ₗ X.obj.d₁.hom.hom)
-    fun x ↦ by
-      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
-        d₀_comp_d₁_apply, map_smul, smul_eq_mul, Ideal.Quotient.eq_zero_iff_mem]
-      exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self w)
-  refine h (quotientCokernelπ X y) (Module.isUnimodular_of_apply_eq_one (f := φ) ?_)
-  rw [hφ]
-  simp [hχ]
+  let g := (Ideal.Quotient.mkₐ S (Ideal.span {w})).toLinearMap ∘ₗ χ ∘ₗ X.obj.d₁.hom.hom
+  have hg (x : X.obj.X₀) : g (X.obj.d₀.hom.hom x) = 0 := by
+    simp only [g, LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
+      d₀_comp_d₁_apply, map_smul, smul_eq_mul, Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self w)
+  refine h (quotientCokernelπ X y)
+    (Module.isUnimodular_of_apply_eq_one (f := quotientCokernelLift X g hg) ?_)
+  simp [g, hχ]
 
 /-- **The odd differential and free summands.** Let `w ∈ 𝔪` be a non-zero-divisor. The odd
 differential `d₁` of a matrix factorization takes values in `𝔪 X₀` exactly when no element of the
@@ -193,10 +173,10 @@ theorem range_d₁_le_iff_forall_not_isUnimodular (hw : w ∈ nonZeroDivisors S)
     obtain ⟨y, rfl⟩ := quotientCokernelπ_surjective X m
     -- Lift `φ ∘ [1 ⊗ -]` to `ψ : X₁ → S`; then `ψ ∘ d₀` takes values in `(w)`.
     obtain ⟨ψ, hψ⟩ := Module.projective_lifting_property
-      (Ideal.Quotient.mkₐ S (Ideal.span {w})).toLinearMap (quotientCokernelπComp X φ)
+      (Ideal.Quotient.mkₐ S (Ideal.span {w})).toLinearMap (compQuotientCokernelπ X φ)
       (Ideal.Quotient.mkₐ_surjective S _)
-    have hψ' (y : X.obj.X₁) : Ideal.Quotient.mk _ (ψ y) = φ (quotientCokernelπ X y) :=
-      LinearMap.congr_fun hψ y
+    have hψ' (y : X.obj.X₁) : Ideal.Quotient.mk _ (ψ y) = φ (quotientCokernelπ X y) := by
+      simpa using LinearMap.congr_fun hψ y
     have hrange : LinearMap.range (ψ ∘ₗ X.obj.d₀.hom.hom) ≤ Ideal.span {w} := by
       rintro _ ⟨x, rfl⟩
       rw [← Ideal.Quotient.eq_zero_iff_mem, LinearMap.comp_apply, hψ']
@@ -278,29 +258,6 @@ theorem exists_isReduced_quotientCokernel_iso_iff_forall_not_isUnimodular
 
 /-! ### Uniqueness -/
 
-/-- An endomorphism `u` of a finite module with `u - 1 = b ∘ a + d ∘ c`, where `a` and `d` take
-values in `𝔪` times their targets, reduces to the identity modulo `𝔪` and so is bijective by
-Nakayama's lemma. -/
-private theorem bijective_of_sub_id_eq_add {M N N' : FGModuleCat.{u} S} (u : M ⟶ M) (a : M ⟶ N)
-    (b : N ⟶ M) (c : M ⟶ N') (d : N' ⟶ M)
-    (ha : LinearMap.range a.hom.hom ≤ maximalIdeal S • (⊤ : Submodule S N))
-    (hd : LinearMap.range d.hom.hom ≤ maximalIdeal S • (⊤ : Submodule S M))
-    (h : u - 𝟙 M = a ≫ b + c ≫ d) : Function.Bijective u.hom.hom := by
-  have hu : Ideal.endMapQ (maximalIdeal S) M u.hom.hom = 1 := by
-    rw [← sub_eq_zero, ← map_one (Ideal.endMapQ (maximalIdeal S) M), ← map_sub, ← RingHom.mem_ker,
-      Ideal.mem_ker_endMapQ_iff]
-    rintro _ ⟨x, rfl⟩
-    have hx := congrArg (fun k : M ⟶ M ↦ k.hom.hom x) h
-    simp only [ObjectProperty.sub_hom, ObjectProperty.FullSubcategory.id_hom,
-      ObjectProperty.add_hom, ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_add,
-      ModuleCat.hom_comp, ModuleCat.hom_sub, ModuleCat.hom_id, LinearMap.add_apply,
-      LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.id_apply] at hx
-    rw [LinearMap.sub_apply, one_apply_eq_self, hx]
-    exact add_mem (Submodule.smul_top_le_comap_smul_top _ b.hom.hom (ha ⟨x, rfl⟩))
-      (hd ⟨_, rfl⟩)
-  exact (Module.End.isUnit_iff _).1 (Ideal.isUnit_of_endMapQ_eq_one_of_le_jacobson _ _
-    (ringJacobson_eq_maximalIdeal S).ge hu)
-
 /-- A self-map of a reduced matrix factorization inducing the identity on the cokernel of the
 reduction is an isomorphism: it is the identity up to homotopy, and on a reduced factorization
 the boundary `d h + h d` of an odd map takes values in `𝔪` times the target. -/
@@ -318,10 +275,16 @@ private theorem IsReduced.isIso_of_cokernelFunctor_map_eq_id (hw : w ∈ nonZero
   rw [← ObjectProperty.isIso_hom_iff, CurvedDuplex.isIso_iff, ← ObjectProperty.isIso_hom_iff,
     ← ObjectProperty.isIso_hom_iff, ConcreteCategory.isIso_iff_bijective,
     ConcreteCategory.isIso_iff_bijective]
-  refine ⟨bijective_of_sub_id_eq_add _ X.obj.d₀ h₁ h₀ X.obj.d₁ hX.range_d₀_le hX.range_d₁_le ?_,
-    bijective_of_sub_id_eq_add _ X.obj.d₁ h₀ h₁ X.obj.d₀ hX.range_d₁_le hX.range_d₀_le ?_⟩
-  · simpa using (congrArg CurvedDuplex.Hom.f₀ hh).symm
-  · simpa using (congrArg CurvedDuplex.Hom.f₁ hh).symm
+  refine ⟨(Module.End.isUnit_iff _).1 (Ideal.isUnit_of_sub_one_eq_add_of_le_jacobson _ _
+      (ringJacobson_eq_maximalIdeal S).ge hX.range_d₀_le hX.range_d₁_le
+      (b := h₁.hom.hom) (c := h₀.hom.hom) ?_),
+    (Module.End.isUnit_iff _).1 (Ideal.isUnit_of_sub_one_eq_add_of_le_jacobson _ _
+      (ringJacobson_eq_maximalIdeal S).ge hX.range_d₁_le hX.range_d₀_le
+      (b := h₀.hom.hom) (c := h₁.hom.hom) ?_)⟩
+  · simpa [Module.End.one_eq_id] using
+      congrArg (fun k ↦ k.hom.hom) (congrArg CurvedDuplex.Hom.f₀ hh).symm
+  · simpa [Module.End.one_eq_id] using
+      congrArg (fun k ↦ k.hom.hom) (congrArg CurvedDuplex.Hom.f₁ hh).symm
 
 /-- **Uniqueness of reduced matrix factorizations.** For a non-zero-divisor `w`, two reduced matrix
 factorizations whose reductions modulo `w` have isomorphic cokernels are isomorphic. -/
@@ -343,9 +306,7 @@ theorem IsReduced.nonempty_iso_of_quotientCokernel_iso (hw : w ∈ nonZeroDiviso
     rw [Functor.map_comp, Functor.map_comp, hf, hg]
     ext1
     simp
-  have : Mono f := mono_of_mono f g
-  have : IsSplitEpi f := IsSplitEpi.mk' { section_ := inv (g ≫ f) ≫ g, id := by simp }
-  have : IsIso f := isIso_of_mono_of_isSplitEpi f
+  have : IsIso f := IsIso.of_isIso_comp_of_isIso_comp (f := g) (h := g) ‹_› ‹_›
   exact ⟨asIso f⟩
 
 end IsLocalRing
@@ -358,8 +319,8 @@ the cokernel of the reduction modulo `w` of a reduced matrix factorization of `w
 is maximal Cohen–Macaulay, `dim R ≤ depth M`, and has no unimodular element, that is, no nonzero
 free direct summand. The reduced factorization is then unique up to isomorphism
 (`TauCeti.MatrixFactorization.IsReduced.nonempty_iso_of_quotientCokernel_iso`). -/
-theorem exists_isReduced_quotientCokernel_iso_iff_ringKrullDim_le_depth {S : Type u} [CommRing S]
-    [IsRegularLocalRing S] {w : S} [IsLocalRing (S ⧸ Ideal.span {w})]
+theorem exists_isReduced_quotientCokernel_iso_iff_ringKrullDim_le_depth_and_forall_not_isUnimodular
+    {S : Type u} [CommRing S] [IsRegularLocalRing S] {w : S} [IsLocalRing (S ⧸ Ideal.span {w})]
     (hw : w ∈ nonZeroDivisors S) (M : ModuleCat.{u} (S ⧸ Ideal.span {w}))
     [Module.Finite (S ⧸ Ideal.span {w}) M] :
     (∃ X : MatrixFactorization S w, X.IsReduced ∧ Nonempty
