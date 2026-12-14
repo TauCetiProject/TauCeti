@@ -9,7 +9,6 @@ public import TauCeti.Probability.Distributions.BetaGas.LargeDeviation.Normalize
 public import Mathlib.Probability.HasLaw
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Separable
-import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.LargeDeviations.RateFunction
 import TauCeti.Topology.Instances.EReal.Affine
 
@@ -47,9 +46,13 @@ Throughout, `N = n + 1` particles are indexed by `n : ℕ` and the inverse speed
 * `TauCeti.Probability.exists_eventually_betaGasMeasure_compl_le`: the empirical measure leaves
   every weakly open set containing the energy minimizers with probability at most
   `exp (-c N²)`, without a free-energy hypothesis.
-* `TauCeti.Probability.ae_tendsto_empiricalMeasureOfFintype_of_hasLaw`: if the energy has a unique
-  minimizer, the empirical measures of beta gases of `N = 1, 2, …` particles on one probability
-  space converge almost surely to it.
+* `TauCeti.Probability.ae_tendsto_of_hasLaw_map_empiricalMeasureOfFintype`: if the energy has a
+  unique minimizer, random probability measures on one probability space with the laws of the
+  beta-gas empirical measures of `N = 1, 2, …` particles converge almost surely to it, whatever
+  their joint law.
+* `TauCeti.Probability.ae_tendsto_empiricalMeasureOfFintype_of_hasLaw`: in particular the empirical
+  measures of beta-gas configurations of `N = 1, 2, …` particles on one probability space converge
+  almost surely to it.
 * `TauCeti.Probability.ae_tendsto_empiricalMeasureOfFintype_of_hasLaw_sq_div_two`: for the
   Gaussian potential they converge almost surely to the standard semicircle law.
 
@@ -153,41 +156,46 @@ theorem exists_eventually_betaGasMeasure_compl_le (hV : Continuous V)
 
 /-- **Almost sure convergence to the equilibrium measure.** Let `V` be a continuous potential whose
 confinement term tends to infinity, with `exp (-(β / 2) V)` integrable, and let `μV` be the only
-minimizer of the energy. If, on one probability space, `X n` is a configuration of `N = n + 1`
+minimizer of the energy. If, on one probability space, the random probability measure `Y n` has the
+law of the empirical measure of the beta gas of `N = n + 1` particles, then almost surely `Y n`
+converges weakly to `μV`, whatever the joint law of the `Y n`. The probabilities of leaving a
+neighbourhood of `μV` are eventually at most `exp (-c N²)`, which is summable, so the Borel–Cantelli
+lemma applies along a countable neighbourhood basis (Anderson–Guionnet–Zeitouni, §2.6.1). -/
+theorem ae_tendsto_of_hasLaw_map_empiricalMeasureOfFintype {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} (hV : Continuous V)
+    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop)
+    (hint : Integrable fun y ↦ exp (-(β / 2) * V y)) {μV : ProbabilityMeasure ℝ}
+    (hmin : ∀ μ, IsMinOn (logarithmicEnergy V) univ μ → μ = μV) {Y : ℕ → Ω → ProbabilityMeasure ℝ}
+    (hY : ∀ n, HasLaw (Y n) ((betaGasMeasure (n + 1) β V).map empiricalMeasureOfFintype) P) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ Y n ω) atTop (𝓝 μV) := by
+  have hβ := pos_of_integrable_of_tendsto_logarithmicConfinement hconf hint
+  refine (hasLDP_betaGasMeasure hV hconf hint).ae_tendsto_of_hasLaw
+    (isGoodRateFunction_ofReal_mul_logarithmicEnergyRate hβ hV.lowerSemicontinuous hconf)
+    (fun μ h0 ↦ hmin μ (logarithmicEnergyRate_eq_zero_iff.1 ((mul_eq_zero.1 h0).resolve_left
+      (ENNReal.ofReal_pos.2 (half_pos hβ)).ne'))) (fun c hc ↦ ?_) hY
+  -- At inverse speed `N⁻²` the bounds `exp (-c N²)` are dominated by a geometric series.
+  refine (summable_geometric_of_lt_one (exp_nonneg (-c))
+    (exp_lt_one_iff.2 (neg_neg_of_pos hc))).of_nonneg_of_le (fun _ ↦ exp_nonneg _) fun n ↦ ?_
+  rw [← exp_natCast_mul, exp_le_exp]
+  push_cast
+  rw [div_inv_eq_mul]
+  have hn : (n : ℝ) ≤ (n + 1) ^ 2 := by nlinarith
+  nlinarith
+
+/-- **Almost sure convergence of beta-gas empirical measures.** Let `V` be a continuous potential
+whose confinement term tends to infinity, with `exp (-(β / 2) V)` integrable, and let `μV` be the
+only minimizer of the energy. If, on one probability space, `X n` is a configuration of `N = n + 1`
 particles with the law of the beta gas, then almost surely the empirical measures of the `X n`
-converge weakly to `μV`. The probabilities of leaving a neighbourhood of `μV` are eventually at
-most `exp (-c N²)`, which is summable, so the Borel–Cantelli lemma applies along a countable
-neighbourhood basis (Anderson–Guionnet–Zeitouni, §2.6.1). -/
+converge weakly to `μV`. -/
 theorem ae_tendsto_empiricalMeasureOfFintype_of_hasLaw {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} (hV : Continuous V)
     (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop)
     (hint : Integrable fun y ↦ exp (-(β / 2) * V y)) {μV : ProbabilityMeasure ℝ}
     (hmin : ∀ μ, IsMinOn (logarithmicEnergy V) univ μ → μ = μV)
     {X : ∀ n : ℕ, Ω → Fin (n + 1) → ℝ} (hX : ∀ n, HasLaw (X n) (betaGasMeasure (n + 1) β V) P) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦ empiricalMeasureOfFintype (X n ω)) atTop (𝓝 μV) := by
-  obtain ⟨u, hu⟩ := (𝓝 μV).exists_antitone_basis
-  -- Along each basic neighbourhood, the Borel–Cantelli lemma applies to its interior.
-  have hk (k : ℕ) : ∀ᵐ ω ∂P, ∀ᶠ n in atTop,
-      empiricalMeasureOfFintype (X n ω) ∉ (interior (u k))ᶜ := by
-    obtain ⟨c, hc, h⟩ := exists_eventually_betaGasMeasure_compl_le hV hconf hint isOpen_interior
-      fun μ hμ ↦ hmin μ hμ ▸ mem_interior_iff_mem_nhds.2 (hu.mem k)
-    have hsum : Summable fun n : ℕ ↦ exp (-c * ((n + 1 : ℝ) ^ 2)) := by
-      refine (summable_geometric_of_lt_one (exp_nonneg (-c))
-        (exp_lt_one_iff.2 (neg_neg_of_pos hc))).of_nonneg_of_le (fun _ ↦ exp_nonneg _)
-        fun n ↦ ?_
-      rw [← exp_natCast_mul, exp_le_exp]
-      have hn : (n : ℝ) ≤ (n + 1) ^ 2 := by nlinarith
-      nlinarith
-    refine TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measure_le
-      (s := fun n ↦ (empiricalMeasureOfFintype ∘ X n) ⁻¹' (interior (u k))ᶜ)
-      hsum.tsum_ofReal_lt_top (h.mono fun n hn ↦ le_of_eq_of_le ?_ hn)
-    -- The empirical measure of `X n` has the law of the empirical measure under the gas.
-    exact ((hasLaw_map measurable_empiricalMeasureOfFintype.aemeasurable).comp
-      (hX n)).measure_eq (p := (· ∈ (interior (u k))ᶜ))
-      isOpen_interior.isClosed_compl.measurableSet
-  filter_upwards [ae_all_iff.2 hk] with ω hω
-  refine hu.tendsto_right_iff.2 fun k _ ↦ (hω k).mono fun n hn ↦ ?_
-  exact interior_subset (not_not.1 hn)
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ empiricalMeasureOfFintype (X n ω)) atTop (𝓝 μV) :=
+  ae_tendsto_of_hasLaw_map_empiricalMeasureOfFintype hV hconf hint hmin fun n ↦
+    (hasLaw_map measurable_empiricalMeasureOfFintype.aemeasurable).comp (hX n)
 
 /-- **Almost sure semicircle law for Gaussian beta gases.** For the quadratic potential
 `V x = x ^ 2 / 2` and `0 < β`, if, on one probability space, `X n` is a configuration of `n + 1`
