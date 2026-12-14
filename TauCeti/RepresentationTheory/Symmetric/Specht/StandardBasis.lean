@@ -48,8 +48,8 @@ coefficient is the coefficient of that tabloid in the combination, hence zero.
 The second half is the straightening algorithm
 `TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_standard` of
 `TauCeti/RepresentationTheory/Symmetric/Specht/Straightening.lean`, which rewrites an arbitrary
-polytabloid as a rational combination of standard ones.  The polytabloids span `S^μ` by
-definition, so the standard ones already do.
+polytabloid as a linear combination of standard ones over any commutative ring. The polytabloids
+span `S^μ` by definition, so the standard ones already do.
 
 ## Main results
 
@@ -59,7 +59,7 @@ definition, so the standard ones already do.
 * `TauCeti.linearIndependent_polytabloid`: the standard polytabloids are linearly independent over
   any commutative ring.
 * `TauCeti.spechtSubrepresentation_eq_span_standard`: the standard polytabloids span the Specht
-  module.
+  module over any commutative ring.
 * `TauCeti.standardPolytabloidBasis`: **the standard basis** of the Specht module, with
   `TauCeti.spechtModuleStandardBasis` its partition-indexed form.
 * `TauCeti.finrank_spechtSubrepresentation` and `TauCeti.finrank_spechtModule`: **`dim S^μ = f^μ`.**
@@ -259,15 +259,15 @@ open YoungTableau
 /-- **The standard polytabloids span the Specht module.**  The polytabloids span `S^μ` by
 definition, and every one of them is a combination of the standard ones by
 `TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_standard`. -/
-theorem spechtSubrepresentation_eq_span_standard (μ : YoungDiagram) :
-    (spechtSubrepresentation (R := ℚ) μ).toSubmodule =
-      Submodule.span ℚ (Set.range fun T : StandardYoungTableau μ ↦ polytabloid (R := ℚ)
-        T.toTableau) := by
+theorem spechtSubrepresentation_eq_span_standard {R : Type*} [CommRing R] (μ : YoungDiagram) :
+    (spechtSubrepresentation (R := R) μ).toSubmodule =
+      Submodule.span R (Set.range fun T : StandardYoungTableau μ ↦
+        polytabloid (R := R) T.toTableau) := by
   refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
   · rw [spechtSubrepresentation_toSubmodule]
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨t, rfl⟩
-    exact polytabloid_mem_span_polytabloid_standard t
+    exact polytabloid_mem_span_polytabloid_standard (R := R) t
   · rintro _ ⟨T, rfl⟩
     exact polytabloid_mem_spechtSubrepresentation _
 
@@ -278,7 +278,7 @@ the Specht module `S^μ`: they are linearly independent by
 noncomputable def standardPolytabloidBasis (μ : YoungDiagram) :
     Module.Basis (StandardYoungTableau μ) ℚ (spechtSubrepresentation (R := ℚ) μ).toSubmodule :=
   (Module.Basis.span (linearIndependent_polytabloid (R := ℚ) μ)).map
-    (LinearEquiv.ofEq _ _ (spechtSubrepresentation_eq_span_standard μ).symm)
+    (LinearEquiv.ofEq _ _ (spechtSubrepresentation_eq_span_standard (R := ℚ) μ).symm)
 
 -- The `simp` lemmas below state their left-hand sides through `dsimp% only` (#8315): the carrier
 -- `(permutationModule _).V` of the coercion and of the submodule is indexed unreduced, as

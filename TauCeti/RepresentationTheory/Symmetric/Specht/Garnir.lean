@@ -61,8 +61,8 @@ representative: for `h ∈ H`, the sign of `h` in `sgn(gh)` cancels its sign on 
 The full sum is therefore `|H|` times the shuffle sum. Over `ℤ`, the tabloid module is free
 and `|H|` is positive, so the shuffle sum vanishes. Mapping the integer tabloid coefficients
 into any commutative ring preserves this unscaled relation, even when `|H|` becomes zero.
-The identity coset contributes exactly `e_t`: at a Garnir set this writes `e_t` as the negative
-sum over the other shuffles, with no division.
+The identity coset contributes exactly `e_t`, so the relation writes `e_t` as the negative sum
+over the other shuffles, with no division.
 
 ## Main definitions
 
@@ -85,8 +85,8 @@ sum over the other shuffles, with no division.
 * `TauCeti.YoungTableau.mem_colSubgroup_iff_image_garnirSetLeft_eq`: the permutations of a Garnir
   set internal to its halves are those preserving its left half.
 * `TauCeti.YoungTableau.sum_garnirShuffleTerm_eq_zero`: the integral unscaled Garnir relation.
-* `TauCeti.YoungTableau.polytabloid_eq_neg_sum_garnirShuffleTerm`: the relation at a Garnir set,
-  with the identity coset isolated.
+* `TauCeti.YoungTableau.polytabloid_eq_neg_sum_garnirShuffleTerm`: the unscaled relation with
+  the identity coset isolated.
 
 ## References
 
@@ -424,19 +424,17 @@ theorem sum_garnirShuffleTerm_eq_zero (t : YoungTableau μ) {X : Finset (Fin μ.
         monoidAlgebraScalarMap_polytabloid]
   simpa only [map_sum, hmap, map_zero] using congrArg (monoidAlgebraScalarMap ℤ R _) hℤ
 
-/-- At a Garnir set the identity coset has coefficient one, so the polytabloid is the negative
-sum of the remaining shuffles, with integral coefficients. -/
-theorem polytabloid_eq_neg_sum_garnirShuffleTerm (t : YoungTableau μ) {i j : ℕ}
-    (h : (i, j + 1) ∈ μ) [Fintype (GarnirShuffle t (garnirSet t i j))]
-    [DecidableEq (GarnirShuffle t (garnirSet t i j))] :
+/-- If `X` has more labels than the rows available to them, the identity coset contributes
+`e_t` once, so `e_t` is the negative sum of the remaining signed shuffle terms. -/
+theorem polytabloid_eq_neg_sum_garnirShuffleTerm (t : YoungTableau μ) {X : Finset (Fin μ.card)}
+    {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r) (hcard : r < X.card)
+    [Fintype (GarnirShuffle t X)] [DecidableEq (GarnirShuffle t X)] :
     polytabloid (R := R) t =
-      -∑ q ∈ Finset.univ.erase (QuotientGroup.mk 1 : GarnirShuffle t (garnirSet t i j)),
-        garnirShuffleTerm (R := R) t (garnirSet t i j) q := by
-  have hsum := sum_garnirShuffleTerm_eq_zero (R := R) t (X := garnirSet t i j)
-    (fun _ hk => colLen_colIndex_le_colLen_of_mem_garnirSet hk)
-    (by rw [card_garnirSet t h]; exact Nat.lt_succ_self _)
+      -∑ q ∈ Finset.univ.erase (QuotientGroup.mk 1 : GarnirShuffle t X),
+        garnirShuffleTerm (R := R) t X q := by
+  have hsum := sum_garnirShuffleTerm_eq_zero (R := R) t hX hcard
   rw [← Finset.add_sum_erase _ _
-    (Finset.mem_univ (QuotientGroup.mk 1 : GarnirShuffle t (garnirSet t i j)))] at hsum
+    (Finset.mem_univ (QuotientGroup.mk 1 : GarnirShuffle t X))] at hsum
   simpa only [garnirShuffleTerm_mk, Subgroup.coe_one, map_one, Units.val_one, Int.cast_one,
     relabel_one, one_smul] using (eq_neg_of_add_eq_zero_left hsum)
 
