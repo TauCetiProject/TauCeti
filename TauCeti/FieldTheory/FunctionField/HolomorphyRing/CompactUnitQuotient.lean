@@ -52,11 +52,13 @@ finite union of products of translates of the compact groups `𝒪_Pˣ`.
 
 The same compactness holds over a finite extension `F' / F`, for the places of `F'` lying over
 `S` and over `T`, whose holomorphy ring is the integral closure of `𝒪_S` in `F'`. Taking a family
-`(F'ᵢ)` of finite extensions and dividing further by the diagonal image of `∏_{P ∈ T} F_Pˣ` gives
-the compactness of the unit quotient of a boundary algebra: for the coordinate ring `R` of an
-affine curve and a finite `R`-algebra `R_Z = ∏ᵢ R'ᵢ`, a product of integral closures of `R` in
-finite extensions of `F`, the group `(R_Z ⊗_R ∏_{P ∈ T} F_P)ˣ / (R_Zˣ · ∏_{P ∈ T} F_Pˣ)` is
-compact.
+`(F'ᵢ)` of finite extensions, the quotient of `∏ᵢ ∏_{P' ∣ T} F'_{i, P'}ˣ` by the product of the
+units of these holomorphy rings, together with the diagonal image of `∏_{P ∈ T} F_Pˣ`, is again
+compact. The intended reading is the unit quotient of a boundary algebra: for the coordinate ring
+`R` of an affine curve and `R_Z = ∏ᵢ R'ᵢ` a product of integral closures of `R` in finite
+extensions of `F`, the product of completions should be `(R_Z ⊗_R ∏_{P ∈ T} F_P)ˣ`, and the
+result then says that `(R_Z ⊗_R ∏_{P ∈ T} F_P)ˣ / (R_Zˣ · ∏_{P ∈ T} F_Pˣ)` is compact. That
+identification is not formalized here.
 
 ## Main definitions
 
@@ -71,8 +73,10 @@ compact.
   `∏_{P ∈ T} F_Pˣ` by the units of `𝒪_S` is compact.**
 * `TauCeti.compactSpace_quotient_range_holomorphyRingUnitsToPiCompletion_setOf_restrict_mem`: the
   same over a finite extension `F' / F`, for the places lying over `S` and `T`.
-* `TauCeti.compactSpace_quotient_pi_range_sup_range_piCompletionUnitsExtension`: **the unit
-  quotient of the boundary algebra is compact.**
+* `TauCeti.compactSpace_quotient_pi_range_sup_range_piCompletionUnitsExtension`: **the quotient
+  of `∏ᵢ ∏_{P' ∣ T} F'_{i, P'}ˣ` by the units of the holomorphy rings over `S` and the diagonal
+  image of `∏_{P ∈ T} F_Pˣ` is compact**, the product-of-completions form of the boundary-algebra
+  unit quotient.
 
 ## References
 
@@ -239,7 +243,7 @@ theorem compactSpace_quotient_range_holomorphyRingUnitsToPiCompletion_setOf_rest
 
 end Extension
 
-/-- **The unit quotient of the boundary algebra is compact.** Let `F / k` be an algebraic
+/-- **The unit quotient over a family of extensions is compact.** Let `F / k` be an algebraic
 function field over a finite field, `S` a set of places and `T` a finite set of places disjoint
 from `S`, such that some place lies in neither, and let `(F'ᵢ)` be a family of finite extensions
 of `F`. Then the quotient of
@@ -249,11 +253,12 @@ of `F`. Then the quotient of
 by the product of the units of the holomorphy rings of the places of `F'ᵢ` over `S`, together with
 the diagonal image of `∏_{P ∈ T} F_Pˣ`, is compact.
 
-For a finite family, with `𝒪_S` the coordinate ring `R` of an affine curve and `R_Z = ∏ᵢ R'ᵢ` the
-product of the integral closures `R'ᵢ` of `R` in the `F'ᵢ`
-(`TauCeti.coe_holomorphyRing_setOf_restrict_mem`), the product of completions identifies with the
-unit group of `R_Z ⊗_R ∏_{P ∈ T} F_P` (`TauCeti.Place.completionSemilocalEquiv`), so this is the
-compactness of `(R_Z ⊗_R ∏_{P ∈ T} F_P)ˣ / (R_Zˣ · ∏_{P ∈ T} F_Pˣ)`. -/
+Mathematically, for a finite family, with `𝒪_S` the coordinate ring `R` of an affine curve and
+`R_Z = ∏ᵢ R'ᵢ` the product of the integral closures `R'ᵢ` of `R` in the `F'ᵢ`
+(`TauCeti.coe_holomorphyRing_setOf_restrict_mem`), this corresponds to the compactness of
+`(R_Z ⊗_R ∏_{P ∈ T} F_P)ˣ / (R_Zˣ · ∏_{P ∈ T} F_Pˣ)`, under an identification of
+`R_Z ⊗_R ∏_{P ∈ T} F_P` with `∏ᵢ ∏_{P' ∣ T} F'_{i, P'}` that is not formalized here. Its per-place
+ingredient is `F_P ⊗_F F' ≃ ∏_{P' ∣ P} F'_{P'}` (`TauCeti.Place.completionSemilocalEquiv`). -/
 theorem compactSpace_quotient_pi_range_sup_range_piCompletionUnitsExtension {ι : Type*}
     {k' F' : ι → Type*} [∀ i, Field (k' i)] [∀ i, Field (F' i)] [∀ i, Algebra k (k' i)]
     [∀ i, Algebra (k' i) (F' i)] [∀ i, Algebra k (F' i)] [∀ i, Algebra F (F' i)]
