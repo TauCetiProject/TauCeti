@@ -505,10 +505,8 @@ theorem eLpNorm_iSup_eNorm_le {𝒢 : Filtration ℕ m0} [SigmaFiniteFiltration 
     eLpNorm (fun ω ↦ ⨆ n, ‖g n ω‖ₑ) (ENNReal.ofReal p) μ ≤
       ENNReal.ofReal (p / (p - 1)) * ⨆ n, eLpNorm (g n) (ENNReal.ofReal p) μ := by
   -- Exhaust the times by the initial segments and apply monotone convergence.
-  have hsup : (fun ω ↦ ⨆ n, ‖g n ω‖ₑ) = fun ω ↦ ⨆ N, ⨆ j ≤ N, ‖g j ω‖ₑ :=
-    funext fun ω ↦ le_antisymm (iSup_le fun j ↦ le_iSup_of_le j (le_iSup₂_of_le j le_rfl le_rfl))
-      (iSup_le fun N ↦ iSup₂_le fun j _ ↦ le_iSup (fun j ↦ ‖g j ω‖ₑ) j)
-  rw [hsup, eLpNorm_iSup_eq_iSup_eLpNorm (f := fun N ω ↦ ⨆ j ≤ N, ‖g j ω‖ₑ)
+  simp_rw [← biSup_le_eq_iSup (f := fun j ↦ ‖g j _‖ₑ)]
+  rw [eLpNorm_iSup_eq_iSup_eLpNorm (f := fun N ω ↦ ⨆ j ≤ N, ‖g j ω‖ₑ)
     (fun N ↦ ((measurable_biSup_le fun j _ ↦ (hg.stronglyAdapted j).eNorm).mono
       (𝒢.le N) le_rfl).aemeasurable)
     (ae_of_all _ fun ω N N' h ↦ biSup_mono fun j hj ↦ hj.trans h), ENNReal.mul_iSup]

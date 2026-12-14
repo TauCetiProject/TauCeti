@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.DyadicMar
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Trim
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.UnifTight
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.Probability.Martingale.Basic
@@ -213,39 +214,6 @@ private theorem ae_exists_tendsto_of_hasRNPWith_of_isFiniteMeasure {μ : Measure
   obtain ⟨c', hc'⟩ := hst k
   exact ⟨c', hc'.congr fun n => stoppedProcess_eq_of_le (by rw [htop]; exact le_top)⟩
 
-/-- **Almost everywhere convergence of locally `L¹`-bounded martingales under the Radon–Nikodým
-property.** Let the measure be σ-finite on every level of the filtration `F`, and let `E` have the
-Radon–Nikodým property with respect to the trim of `μ` to `⨆ n, F n`. If the integrals of `‖f n‖`
-over each `F 0`-measurable set of finite measure are bounded in `n`, then the martingale `f`
-converges almost everywhere to a function that is strongly measurable for `⨆ n, F n`. -/
-theorem exists_ae_tendsto_of_hasRNPWith
-    (hE : @HasRNPWith Ω (⨆ n, F n) E _ _ (μ.trim (iSup_le F.le)))
-    (hf : Martingale f F μ)
-    (hbdd : ∀ s, MeasurableSet[F 0] s → μ s ≠ ∞ → ⨆ n, ∫⁻ ω in s, ‖f n ω‖ₑ ∂μ < ∞) :
-    ∃ g : Ω → E, StronglyMeasurable[⨆ n, F n] g ∧
-      ∀ᵐ ω ∂μ, Tendsto (fun n => f n ω) atTop (𝓝 (g ω)) := by
-  have hle : ⨆ n, F n ≤ m := iSup_le F.le
-  -- The limit along the convergent paths is strongly measurable for `⨆ n, F n`.
-  refine ⟨fun ω => limUnder atTop (f · ω),
-    @StronglyMeasurable.limUnder ℕ Ω E (⨆ n, F n) _ _ atTop _ _ _ _
-      fun n => (hf.stronglyAdapted n).mono (le_iSup F n), ?_⟩
-  suffices h : ∀ᵐ ω ∂μ, ∃ c, Tendsto (fun n => f n ω) atTop (𝓝 c) from
-    h.mono fun ω hω => tendsto_nhds_limUnder hω
-  -- Cover the space by `F 0`-measurable sets of finite measure and restrict the measure to each.
-  set S := spanningSets (μ.trim (F.le 0))
-  have hS (k : ℕ) : MeasurableSet[F 0] (S k) := measurableSet_spanningSets _ k
-  have hconv (k : ℕ) : ∀ᵐ ω ∂μ, ω ∈ S k → ∃ c, Tendsto (fun n => f n ω) atTop (𝓝 c) := by
-    have hSm : MeasurableSet[⨆ n, F n] (S k) := le_iSup F 0 _ (hS k)
-    have hE' : @HasRNPWith Ω (⨆ n, F n) E _ _ ((μ.restrict (S k)).trim hle) := by
-      rw [← restrict_trim hle μ hSm]
-      exact @HasRNPWith.restrict Ω (⨆ n, F n) E _ _ _ hE _ hSm
-    refine (ae_restrict_iff' (F.le 0 _ (hS k))).1
-      (ae_exists_tendsto_of_hasRNPWith_of_isFiniteMeasure hE'
-        (hf.restrict fun n => F.mono (Nat.zero_le n) _ (hS k)) ?_)
-    exact hbdd _ (hS k) (measure_spanningSets_trim_lt_top (F.le 0) μ k).ne
-  filter_upwards [ae_all_iff.2 hconv] with ω hω
-  exact hω _ (mem_spanningSetsIndex _ ω)
-
 end MeasureTheory.Martingale
 
 namespace TauCeti.MartingaleOnCover
@@ -266,13 +234,15 @@ theorem exists_ae_tendsto_of_hasRNPWith
     (hbdd : ∀ s, MeasurableSet[F 0] s → μ s ≠ ∞ → ⨆ n, ∫⁻ ω in s, ‖f n ω‖ₑ ∂μ < ∞) :
     ∃ g : Ω → E, StronglyMeasurable[⨆ n, F n] g ∧
       ∀ᵐ ω ∂μ, Tendsto (fun n => f n ω) atTop (𝓝 (g ω)) := by
+  have hle : ⨆ n, F n ≤ m := iSup_le F.le
+  -- The limit along the convergent paths is strongly measurable for `⨆ n, F n`.
   refine ⟨fun ω => limUnder atTop (f · ω),
     @StronglyMeasurable.limUnder ℕ Ω E (⨆ n, F n) _ _ atTop _ _ _ _
       fun n => (hf.stronglyAdapted n).mono (le_iSup F n), ?_⟩
   suffices h : ∀ᵐ ω ∂μ, ∃ c, Tendsto (fun n => f n ω) atTop (𝓝 c) from
     h.mono fun ω hω => tendsto_nhds_limUnder hω
-  -- On an `F 0`-measurable set of finite measure the levels are integrable, so the restriction of
-  -- `f` by its indicator is a martingale, which converges almost everywhere.
+  -- Cover the space by `F 0`-measurable sets of finite measure. On each the levels are integrable,
+  -- so the restriction of `f` by its indicator is a martingale for the restricted measure.
   set S := spanningSets (μ.trim (F.le 0))
   have hS (k n : ℕ) : MeasurableSet[F n] (S k) :=
     F.mono (Nat.zero_le n) _ (measurableSet_spanningSets _ k)
@@ -281,11 +251,18 @@ theorem exists_ae_tendsto_of_hasRNPWith
     have hint (n : ℕ) : IntegrableOn (f n) (S k) μ :=
       ⟨((hf.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable,
         (le_iSup (fun n => ∫⁻ ω in S k, ‖f n ω‖ₑ ∂μ) n).trans_lt hfin⟩
-    obtain ⟨g, -, hg⟩ := (hf.martingale_indicator (hS k) hint).exists_ae_tendsto_of_hasRNPWith hE
-      fun s hs hμs => (iSup_mono fun n => lintegral_mono fun ω =>
-        eNorm_indicator_le_eNorm_self _ _).trans_lt (hbdd s hs hμs)
+    have hSm : MeasurableSet[⨆ n, F n] (S k) := le_iSup F 0 _ (hS k 0)
+    have hE' : @HasRNPWith Ω (⨆ n, F n) E _ _ ((μ.restrict (S k)).trim hle) := by
+      rw [← restrict_trim hle μ hSm]
+      exact @HasRNPWith.restrict Ω (⨆ n, F n) E _ _ _ hE _ hSm
+    have hg := (ae_restrict_iff' (F.le 0 _ (hS k 0))).1
+      (Martingale.ae_exists_tendsto_of_hasRNPWith_of_isFiniteMeasure hE'
+        ((hf.martingale_indicator (hS k) hint).restrict (hS k))
+        ((iSup_mono fun n => lintegral_mono fun ω =>
+          eNorm_indicator_le_eNorm_self _ _).trans_lt hfin))
     filter_upwards [hg] with ω hω hωS
-    exact ⟨g ω, hω.congr fun n => Set.indicator_of_mem hωS (f n)⟩
+    obtain ⟨c, hc⟩ := hω hωS
+    exact ⟨c, hc.congr fun n => Set.indicator_of_mem hωS (f n)⟩
   filter_upwards [ae_all_iff.2 hconv] with ω hω
   exact hω _ (mem_spanningSetsIndex _ ω)
 
@@ -388,16 +365,9 @@ theorem exists_tendsto_eLpNorm_of_hasRNPWith
     rw [Real.eNorm_eq_ofReal ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hω.ne]
     exact le_iSup (fun n => ‖f n ω‖ₑ) n
   -- A family dominated by a single function in `Lᵖ` is uniformly integrable and tight.
-  refine hf.exists_tendsto_eLpNorm_of_hasRNPWith_of_uniformIntegrable hE hp.le hp_top
-    (hD.uniformIntegrable_of_eNorm_le hp.le hp_top hmeas hle) fun ε hε => ?_
-  obtain ⟨s, hs, hsμ, hsD⟩ :=
-    (unifTight_const (ι := ℕ) hp_top hD).exists_measurableSet_indicator hε.ne'
-  refine ⟨s, hsμ.ne, fun n => (eLpNorm_mono_eNorm_ae ((hmeas n).indicator hs.compl) ?_).trans
-    (hsD n)⟩
-  filter_upwards [hle n] with ω hω
-  by_cases hωs : ω ∈ sᶜ
-  · simpa [Set.indicator_of_mem hωs] using hω
-  · simp [Set.indicator_of_notMem hωs]
+  exact hf.exists_tendsto_eLpNorm_of_hasRNPWith_of_uniformIntegrable hE hp.le hp_top
+    (hD.uniformIntegrable_of_eNorm_le hp.le hp_top hmeas hle)
+    ((unifTight_const (ι := ℕ) hp_top hD).ae_mono hmeas hle)
 
 end TauCeti.MartingaleOnCover
 
@@ -406,6 +376,19 @@ namespace MeasureTheory.Martingale
 variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup E]
   [NormedSpace ℝ E] [CompleteSpace E] {F : Filtration ℕ m} {f : ℕ → Ω → E}
   [SigmaFiniteFiltration μ F]
+
+/-- **Almost everywhere convergence of locally `L¹`-bounded martingales under the Radon–Nikodým
+property.** Let the measure be σ-finite on every level of the filtration `F`, and let `E` have the
+Radon–Nikodým property with respect to the trim of `μ` to `⨆ n, F n`. If the integrals of `‖f n‖`
+over each `F 0`-measurable set of finite measure are bounded in `n`, then the martingale `f`
+converges almost everywhere to a function that is strongly measurable for `⨆ n, F n`. -/
+theorem exists_ae_tendsto_of_hasRNPWith
+    (hE : @HasRNPWith Ω (⨆ n, F n) E _ _ (μ.trim (iSup_le F.le)))
+    (hf : Martingale f F μ)
+    (hbdd : ∀ s, MeasurableSet[F 0] s → μ s ≠ ∞ → ⨆ n, ∫⁻ ω in s, ‖f n ω‖ₑ ∂μ < ∞) :
+    ∃ g : Ω → E, StronglyMeasurable[⨆ n, F n] g ∧
+      ∀ᵐ ω ∂μ, Tendsto (fun n => f n ω) atTop (𝓝 (g ω)) :=
+  hf.martingaleOnCover.exists_ae_tendsto_of_hasRNPWith hE hbdd
 
 /-- **Almost everywhere convergence of `Lᵖ`-bounded martingales under the Radon–Nikodým
 property.** Let the measure be σ-finite on every level of the filtration `F`, let `1 ≤ p ≤ ∞`, and
