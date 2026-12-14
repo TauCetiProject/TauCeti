@@ -784,6 +784,9 @@ theorem hasFPowerSeriesOnBall_frobeniusHolomorphicFactor {s : ℕ}
   exact hasFPowerSeriesOnBall_tsum_mul_pow _ hr
     (le_radius_ofScalars_normalizedFrobeniusCoeff hu i)
 
+end TauCeti
+open TauCeti
+
 /-- Applying the Euler derivative `q d/dq` repeatedly multiplies the `n`th coefficient by
 `n^d`, on the same convergence disc. -/
 theorem HasFPowerSeriesOnBall.iteratedEulerDeriv_ofScalars {f : ℂ → ℂ} {c : ℕ → ℂ}
@@ -818,7 +821,7 @@ theorem HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars {f : ℂ → �
   induction d with
   | zero => simpa [shiftedIteratedEulerDeriv] using hf
   | succ d ih =>
-    have hθ := TauCeti.HasFPowerSeriesOnBall.iteratedEulerDeriv_ofScalars ih 1
+    have hθ := HasFPowerSeriesOnBall.iteratedEulerDeriv_ofScalars ih 1
     have h := ih.const_smul (c := α) |>.add hθ
     convert h using 1
     · ext q
@@ -829,6 +832,8 @@ theorem HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars {f : ℂ → �
       funext n
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, pow_succ]
       ring
+
+namespace TauCeti
 
 /-- The normalized holomorphic Frobenius factor solves the shifted Euler equation on the common
 coefficient disc.  This is the analytic, rather than merely formal, form of the full collection
@@ -850,7 +855,7 @@ theorem shiftedEulerOperator_frobeniusHolomorphicFactor_eq_zero {s : ℕ}
   have hshift (d : ℕ) : HasFPowerSeriesOnBall
       (shiftedIteratedEulerDeriv (a i) d (frobeniusHolomorphicFactor s u (a i)))
       (ofScalars ℂ fun n ↦ (a i + n) ^ d * c n) 0 r :=
-    TauCeti.HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars hfactor (a i) d
+    HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars hfactor (a i) d
   have hleading := (hshift s).hasSum_ofScalars hq
   have hproduct (j : Fin s) : HasSum
       (fun n : ℕ ↦ (∑ k ∈ range (n + 1),
@@ -907,7 +912,7 @@ theorem iteratedEulerDeriv_cpow_mul_eq_cpow_mul_shifted {a q : ℂ} {f : ℂ →
       q ^ a * shiftedIteratedEulerDeriv a d f q := by
   have hshift (e : ℕ) : HasFPowerSeriesOnBall (shiftedIteratedEulerDeriv a e f)
       (ofScalars ℂ fun n ↦ (a + n) ^ e * c n) 0 r :=
-    TauCeti.HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars hf a e
+    HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars hf a e
   induction d generalizing q with
   | zero => simp [iteratedEulerDeriv, shiftedIteratedEulerDeriv]
   | succ d ih =>
@@ -981,7 +986,7 @@ theorem differentiableOn_iteratedEulerDeriv_frobeniusSlitSolution {s : ℕ}
   have hshift (e : ℕ) : HasFPowerSeriesOnBall
       (shiftedIteratedEulerDeriv (a i) e (frobeniusHolomorphicFactor s u (a i)))
       (ofScalars ℂ fun n ↦ (a i + n) ^ e * normalizedFrobeniusCoeff s u (a i) n) 0 r :=
-    TauCeti.HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars hfactor (a i) e
+    HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars hfactor (a i) e
   intro q hq
   have hqS := hΩS hq
   have hqr := hΩr q hq
@@ -1059,7 +1064,7 @@ theorem continuousAt_det_normalizedEulerJetMatrix {s : ℕ}
         (frobeniusHolomorphicFactor s u (a i)) q) 0 := by
     have hf := hasFPowerSeriesOnBall_frobeniusHolomorphicFactor (α := a) (hU i).r_pos
       (fun j ↦ (hU j).r_le) i
-    have hd := TauCeti.HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars
+    have hd := HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars
       hf (a i) (d : ℕ)
     exact (hd.differentiableOn.differentiableAt
       (Metric.isOpen_eball.mem_nhds (by simpa using hd.r_pos))).continuousAt
