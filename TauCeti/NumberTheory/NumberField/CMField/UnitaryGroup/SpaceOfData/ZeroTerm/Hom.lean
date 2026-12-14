@@ -26,7 +26,7 @@ slice of the induced splitting at the vector `x_T X`, that is the zero term of `
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.zeroTerm_swap_homSource`: the zero term of `Hom(V, T)` for the
+* `TauCeti.IsotropicSplitting.zeroTerm_homSource_swap`: the zero term of `Hom(V, T)` for the
   splitting of `V` with `k` and `l` exchanged is the zero term of the induced splitting with `k`
   and `l` exchanged.
 * `TauCeti.IsotropicSplitting.homSlice_dataHeisenbergRep`: the law of the matrix slices under the
@@ -123,7 +123,7 @@ for the splitting of `V` with `k` and `l` exchanged is the zero term of the indu
 invariant under the rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)`
 for a right-invariant probability measure on its core quotient, and the zero terms are taken
 against a right-invariant probability measure `μ` on `𝔸^{n′ × p} / E^{n′ × p}`. -/
-theorem zeroTerm_swap_homSource :
+theorem zeroTerm_homSource_swap :
     (D.swap.homSource T).zeroTerm W μ θ θ₀ = (D.homSource T).swap.zeroTerm W μ θ θ₀ := by
   refine (D.homSource T).swap.zeroTerm_eq_of_ι_eq W μ μ hθ h₄ h₇ hθ₀ ?_ ?_
   · rw [homSource_ι, swap_ι, homSource_ι, swap_ιCoord]
