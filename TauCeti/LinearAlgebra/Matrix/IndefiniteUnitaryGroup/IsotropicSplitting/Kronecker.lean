@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import Mathlib.LinearAlgebra.Matrix.Invertible
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 
 /-!
@@ -68,8 +69,10 @@ def kroneckerSource (hB : B.IsHermitian) (hB' : IsUnit B) :
   k := B⁻¹ ⊗ₖ D.lCoordᵀ
   l := 1 ⊗ₖ D.kCoordᵀ
   ι := 1 ⊗ₖ D.ιCoordᵀ
-  isHermitian := isHermitian_kronecker_transpose_inv hB D.isHermitian
-  isUnit_core := isUnit_kronecker_transpose_inv hB' D.isUnit_core
+  isHermitian := hB.kronecker D.isHermitian.inv.transpose
+  isUnit_core :=
+    Matrix.IsUnit.kronecker hB'
+      ((isUnit_transpose _).mpr (isUnit_nonsing_inv_iff.mpr D.isUnit_core))
   -- Each Gram block is `conjTranspose_kronecker_mul_kronecker_mul_kronecker` with the frames
   -- written as `kCoord = lᴴ A`, `lCoord = kᴴ A`, `ιCoord = A₀⁻¹ ιᴴ A`, followed by the Gram block
   -- of `D`.
@@ -134,8 +137,8 @@ variable (hB : B.IsHermitian) (hB' : IsUnit B)
       ← mul_kronecker_mul, ← transpose_mul]
     simp [conjTranspose_nonsing_inv, D.isHermitian_core.eq]
   rw [ιCoord_def, kroneckerSource_ι, Matrix.mul_assoc, h, ← Matrix.mul_assoc,
-    nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp (isUnit_kronecker_transpose_inv hB'
-      D.isUnit_core)), Matrix.one_mul]
+    nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp (D.kroneckerSource hB hB').isUnit_core),
+    Matrix.one_mul]
 
 end Source
 

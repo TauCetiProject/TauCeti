@@ -80,6 +80,12 @@ def homSlice (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]) :
   (D.homSource T).slice W μ θ θ₀ (adelicUncurry E n' p
     ((T.frame.1 : Matrix n' n' _) * X.1, (T.frame.2 : Matrix n' n' _) * X.2))
 
+/-- The matrix slice at `X` is the slice of the induced splitting at the vector `x_T X`. -/
+theorem homSlice_def (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]) :
+    D.homSlice T W μ θ θ₀ X = (D.homSource T).slice W μ θ θ₀ (adelicUncurry E n' p
+      ((T.frame.1 : Matrix n' n' _) * X.1, (T.frame.2 : Matrix n' n' _) * X.2)) :=
+  (rfl)
+
 /-- The matrix slice at `X` is the zero term of `ϱ(X kCoord x) f`. -/
 theorem homSlice_apply (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
     (f : W.spaceOfData (pairSigns s' s)) :
@@ -87,7 +93,7 @@ theorem homSlice_apply (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p �
       (W.dataHeisenbergRep (pairSigns s' s) (adelicUncurry E n' n
         (X.1 * (D.kCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n _)),
           X.2 * (D.kCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n _)))) f) := by
-  rw [homSlice, slice_apply, homSource_lVec]
+  rw [homSlice_def, slice_apply, homSource_lVec]
 
 /-- The matrix slice at `x_T⁻¹ ξ`, for a rational matrix `ξ`, is the slice of the induced
 splitting at the rational vector of `ξ`. -/
@@ -96,7 +102,7 @@ theorem homSlice_inv_frame_mul_map (ξ : Matrix n' p E) :
         ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) =
       (D.homSource T).slice W μ θ θ₀
         ((FramedHermitianSpace.standard E (n' × p)).rationalVectors (vec ξᵀ)) := by
-  rw [homSlice, rationalVectors_standard]
+  rw [homSlice_def, rationalVectors_standard]
   simp only [← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul, adelicUncurry_map]
 
 variable {θ θ₀}
@@ -185,7 +191,7 @@ theorem homSlice_dataHeisenbergRep (X : Matrix n' p (InfiniteAdeleRing E) × Mat
     · exact D.eq_mul_k_mul_kCoord_add_mul_ι_mul_ιCoord_add_mul_l_mul_lCoord _ V.frame.2 V₀.frame.2 _
   have hT := (D.homSource T).isMixedLaw_slice W μ hθ hθ₀
   rw [isMixedLaw_iff] at hT
-  rw [homSlice, h_dec, hT]
+  rw [homSlice_def, h_dec, hT]
   -- Collect the vectors `x_T X + x_T X + x_T yk = x_T (2X + yk)`.
   simp only [← map_add, Prod.mk_add_mk, ← Matrix.mul_add]
   rw [adelicHeisenbergDatum_adelicUncurry_frame_mul T _ _
@@ -195,7 +201,7 @@ theorem homSlice_dataHeisenbergRep (X : Matrix n' p (InfiniteAdeleRing E) × Mat
       (X.1 + (X.1 + Y.1 * D.infiniteSplitting.k), X.2 + (X.2 + Y.2 * D.finiteSplitting.k)) =
         X + (X + (Y.1 * D.infiniteSplitting.k, Y.2 * D.finiteSplitting.k)) :=
     Prod.ext (by simp only [Prod.fst_add]) (by simp only [Prod.snd_add])
-  simp only [h_two, homSlice, Prod.fst_add, Prod.snd_add]
+  simp only [h_two, homSlice_def, Prod.fst_add, Prod.snd_add]
 
 end Law
 

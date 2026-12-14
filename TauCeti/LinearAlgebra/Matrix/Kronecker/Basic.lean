@@ -41,8 +41,7 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute.
 * `Matrix.conjTranspose_kronecker_mul_kronecker_mul_kronecker`: the form `B ⊗ (A⁻¹)ᵀ`, for an
   invertible hermitian `A`, on Kronecker products `X ⊗ (U A)ᵀ` and `Y ⊗ (W A)ᵀ` is
   `(Xᴴ B Y) ⊗ (W A Uᴴ)ᵀ`; `B ⊗ (A⁻¹)ᵀ` is the Gram matrix of the maps from `A` to `B`.
-* `Matrix.isHermitian_kronecker_transpose_inv`, `Matrix.isUnit_kronecker_transpose_inv`: the
-  matrix `B ⊗ (C⁻¹)ᵀ` is hermitian, respectively invertible, when `B` and `C` are.
+* `Matrix.IsHermitian.kronecker`: the Kronecker product of hermitian matrices is hermitian.
 * `Matrix.mul_dotProduct_kronecker_mulVec_mul`: the dot product of `A ⊗ₖ B` on pure coordinate
   tensors `p ↦ a p.fst * b p.snd` factors.
 * `Matrix.commute_kronecker_one_one_kronecker`: over a commutative semiring, `A ⊗ₖ 1` and `1 ⊗ₖ B`
@@ -162,6 +161,11 @@ theorem mul_dotProduct_kronecker_mulVec_mul {R l m n p : Type*} [CommSemiring R]
   refine Finset.sum_congr rfl fun i₁ _ ↦ Finset.sum_congr rfl fun i₂ _ ↦ ?_
   exact mul_mul_mul_comm ..
 
+/-- The Kronecker product of hermitian matrices is hermitian. -/
+theorem IsHermitian.kronecker {R m n : Type*} [CommSemiring R] [StarRing R] {B : Matrix m m R}
+    {C : Matrix n n R} (hB : B.IsHermitian) (hC : C.IsHermitian) : (B ⊗ₖ C).IsHermitian := by
+  rw [IsHermitian, conjTranspose_kronecker, hB.eq, hC.eq]
+
 section Gram
 
 variable {R n n' : Type*} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n]
@@ -185,21 +189,6 @@ theorem conjTranspose_kronecker_mul_kronecker_mul_kronecker [Fintype n'] (hA : A
     (U : Matrix m₁ n R) (W : Matrix m₂ n R) :
     (X ⊗ₖ (U * A)ᵀ)ᴴ * (B ⊗ₖ A⁻¹ᵀ) * (Y ⊗ₖ (W * A)ᵀ) = (Xᴴ * B * Y) ⊗ₖ (W * A * Uᴴ)ᵀ := by
   rw [conjTranspose_kronecker_mul_kronecker hA hA', ← mul_kronecker_mul, ← transpose_mul]
-
-omit [Fintype n] [DecidableEq n] in
-/-- The matrix `B ⊗ (C⁻¹)ᵀ` is hermitian for hermitian `B` and `C`. -/
-theorem isHermitian_kronecker_transpose_inv {m : Type*} [Fintype m] [DecidableEq m]
-    {C : Matrix m m R} (hB : B.IsHermitian) (hC : C.IsHermitian) : (B ⊗ₖ C⁻¹ᵀ).IsHermitian := by
-  rw [IsHermitian, conjTranspose_kronecker, hB.eq,
-    conjTranspose_transpose_eq_transpose_conjTranspose, conjTranspose_nonsing_inv, hC.eq]
-
-omit [StarRing R] [Fintype n] [DecidableEq n] in
-/-- The matrix `B ⊗ (C⁻¹)ᵀ` is invertible for invertible `B` and `C`. -/
-theorem isUnit_kronecker_transpose_inv [Fintype n'] [DecidableEq n'] {m : Type*} [Fintype m]
-    [DecidableEq m] {C : Matrix m m R} (hB : IsUnit B) (hC : IsUnit C) : IsUnit (B ⊗ₖ C⁻¹ᵀ) := by
-  rw [isUnit_iff_isUnit_det, det_kronecker, det_transpose]
-  exact ((isUnit_iff_isUnit_det B).mp hB).pow _ |>.mul
-    (((isUnit_iff_isUnit_det C⁻¹).mp (isUnit_nonsing_inv_iff.mpr hC)).pow _)
 
 end Gram
 
