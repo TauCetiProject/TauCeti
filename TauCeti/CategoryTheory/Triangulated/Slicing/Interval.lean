@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Shift
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Uniqueness
-public import Mathlib.Order.Interval.Set.OrdConnected
 
 /-!
 # Interval subcategories of a slicing
@@ -122,7 +121,7 @@ theorem interval_shift (c : ℝ) (I : Set ℝ) :
   rw [(s.shift c).interval_iff_forall_phase_mem (F.mapPhase (· - c) hf hQ),
     s.interval_iff_forall_phase_mem F]
   simp only [HNFiltration.mapPhase_phase, mem_preimage, sub_eq_add_neg]
-  exact ⟨fun h i ↦ by simpa using h (i.cast (F.mapPhase_n _ hf hQ).symm), fun h i ↦ h _⟩
+  exact (finCongr (F.mapPhase_n _ hf hQ)).forall_congr_right (q := fun i ↦ F.phase i + -c ∈ I)
 
 /-- Nested translation preimages on `s.interval` combine by adding their offsets. -/
 @[simp]
@@ -138,13 +137,9 @@ theorem shift_interval (I : Set ℝ) (n : ℤ) :
   rw [prop_shift_iff, s.interval_iff_forall_phase_mem (s.hnFiltration (E⟦n⟧)),
     s.interval_iff_forall_phase_mem (s.hnFiltration E)]
   have hn := s.hnFiltration_n_shift (E := E) n
-  constructor
-  · intro h i
-    simpa only [s.hnFiltration_phase_shift n (i := i) (j := i.cast hn.symm) rfl,
-      mem_preimage] using h (i.cast hn.symm)
-  · intro h j
+  exact (finCongr hn).forall_congr fun j ↦ by
     rw [s.hnFiltration_phase_shift n (i := j.cast hn) rfl]
-    exact h _
+    rfl
 
 /-- Test membership of a shifted object by pulling back the phase set along translation. -/
 @[simp]
