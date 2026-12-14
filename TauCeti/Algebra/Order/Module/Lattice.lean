@@ -21,6 +21,7 @@ namespace TauCeti
 variable {E : Type*} [AddCommGroup E] [Lattice E] [Module ℝ E] [PosSMulMono ℝ E]
 
 /-- Absolute value of a scalar multiple in a real lattice-ordered module. -/
+@[simp]
 theorem abs_smul_lattice (c : ℝ) (x : E) : |c • x| = |c| • |x| := by
   have hnonneg (r : ℝ) (hr : 0 ≤ r) : |r • x| = r • |x| := by
     rcases hr.eq_or_lt with rfl | hr

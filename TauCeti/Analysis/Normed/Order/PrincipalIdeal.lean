@@ -74,6 +74,7 @@ theorem mem_principalOrderIdealSubmodule {v : E} :
   (mem_principalOrderIdealSubmodule_iff_mem_closure u).trans
     (mem_orderIdeal_closure_singleton_iff u)
 
+variable {u} in
 /-- The submodule contains every vector whose absolute value is bounded by that of a member. -/
 theorem mem_principalOrderIdealSubmodule_of_abs_le {x v : E} (h : |x| ≤ |v|)
     (hv : v ∈ principalOrderIdealSubmodule u) : x ∈ principalOrderIdealSubmodule u := by
@@ -276,6 +277,11 @@ noncomputable def inclusion : PrincipalOrderIdeal u →L[ℝ] E :=
   rw [inclusion, LinearMap.mkContinuous_apply]
   simp only [LinearMap.coe_mk, AddHom.coe_mk]
 
+/-- The norm of the principal ideal inclusion is bounded by the norm of its generator. -/
+theorem opNorm_inclusion_le : ‖(inclusion : PrincipalOrderIdeal u →L[ℝ] E)‖ ≤ ‖u‖ := by
+  unfold inclusion
+  exact LinearMap.mkContinuous_norm_le _ (norm_nonneg u) _
+
 /-- The inclusion maps each positive order interval onto the corresponding ambient interval. -/
 theorem image_inclusion_Icc (v : PrincipalOrderIdeal u) :
     inclusion '' Set.Icc 0 v = Set.Icc 0 v.val := by
@@ -286,7 +292,7 @@ theorem image_inclusion_Icc (v : PrincipalOrderIdeal u) :
     exact ⟨val_nonneg.2 hy.1, val_le_val.2 hy.2⟩
   · intro hx
     have hmem : x ∈ principalOrderIdealSubmodule u :=
-      mem_principalOrderIdealSubmodule_of_abs_le u
+      mem_principalOrderIdealSubmodule_of_abs_le
         ((abs_of_nonneg hx.1).trans_le (hx.2.trans (le_abs_self _))) v.val_mem
     refine ⟨mk x hmem, ⟨?_, ?_⟩, by rw [inclusion_apply, val_mk]⟩
     · exact val_nonneg.1 (by simpa only [val_mk] using hx.1)
