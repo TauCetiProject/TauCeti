@@ -90,7 +90,7 @@ theorem chromaticNumber_top_eq_maxDegree_add_one [Fintype V] [Nonempty V]
     [DecidableRel (⊤ : SimpleGraph V).Adj] :
     (⊤ : SimpleGraph V).chromaticNumber = (⊤ : SimpleGraph V).maxDegree + 1 := by
   classical
-  obtain rfl : ‹DecidableRel (⊤ : SimpleGraph V).Adj› = Top.adjDecidable V :=
+  obtain rfl : ‹DecidableRel (⊤ : SimpleGraph V).Adj› = Top.adjDecidable (V := V) :=
     Subsingleton.elim _ _
   rw [chromaticNumber_top, maxDegree_top]
   norm_cast
