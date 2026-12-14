@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Homology
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Alternating.Append
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -431,8 +432,7 @@ theorem parityTorsionWithHomology_eq_of_toMatrix_eq_transpose
       (-1) ^ ((q + p) * (m 0 + m 1)) := by
     rw [← inv_pow, inv_neg, inv_one, ← pow_add,
       show q * m 1 + q * p + m 1 * p + (p * m 0 + p * q + m 0 * q) =
-        (q + p) * (m 0 + m 1) + 2 * (p * q) by ring, pow_add, pow_mul (-1 : F) 2, neg_one_sq,
-      one_pow, mul_one]
+        (q + p) * (m 0 + m 1) + 2 * (p * q) by ring, TauCeti.neg_one_pow_add_two_mul]
   rw [← hsign]
   ring
 
