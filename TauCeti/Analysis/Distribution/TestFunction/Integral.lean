@@ -422,10 +422,9 @@ theorem ext_of_forall_integral_smul_eq {φ ψ : 𝓓^{n}(Ω, F)}
     (φ.continuous.sub ψ.continuous).continuousOn fun g hg hgc hgΩ ↦ by
       simp_rw [Pi.sub_apply, smul_sub]
       rw [integral_sub (hint φ hg.continuous) (hint ψ hg.continuous), h g hg hgc hgΩ, sub_self]
+  apply toCompactlySupportedContinuousMap_injective
   ext x
-  by_cases hx : x ∈ (Ω : Set E)
-  · simpa [sub_eq_zero] using hEq hx
-  · rw [φ.zero_on_compl hx, ψ.zero_on_compl hx]
+  simpa [sub_eq_zero] using hEq x.property
 
 end Determination
 
