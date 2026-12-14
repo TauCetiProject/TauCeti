@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.LinearMap.Polynomial
-public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.RingTheory.Semisimple.Charpoly
 import TauCeti.Algebra.Algebra.Tower
-import TauCeti.RingTheory.Semisimple.BaseChange
 
 /-!
 # Determinant polynomials classify semisimple modules
@@ -24,13 +22,15 @@ the centre of `A` (`IsSemisimpleModule.nonempty_linearEquiv_iff_detPoly_eq`). In
 finite-dimensional representations `C →ₐ[k] Module.End k M` of a semisimple `k`-algebra `C` are
 isomorphic exactly when their determinant polynomials agree (`AlgHom.detPoly_toLinearMap_eq_iff`).
 
-After a field extension `K / k` the same holds for finite-dimensional modules over `K ⊗[k] C`,
-provided the centre of `C` is separable over `k`, with determinant polynomials computed in the
-coordinates of a basis of `C` (`TauCeti.nonempty_linearEquiv_tensorProduct_iff_detPoly_eq`).
-Separability makes `K ⊗[k] C` semisimple
-(`TauCeti.isSemisimpleRing_tensorProduct_of_isSeparable_center`), so the same-field theorem
-applies to it. This is the classification behind Kottwitz's determinant condition on the Lie
-algebra of an abelian scheme with an action of an order.
+After a field extension `K / k` the same holds for finite-dimensional modules over `K ⊗[k] C`
+whenever `K ⊗[k] C` is semisimple, with determinant polynomials computed in the coordinates of a
+basis of `C` (`TauCeti.nonempty_linearEquiv_tensorProduct_iff_detPoly_eq`). By the instances
+`TauCeti.isSemisimpleRing_tensorProduct_of_isSeparable_center` and
+`TauCeti.isSemisimpleRing_tensorProduct_of_perfectField` (in
+`TauCeti.RingTheory.Semisimple.BaseChange`), this is the case when `C` is finite-dimensional and
+semisimple and either its centre is separable over `k` or `k` is perfect. This is the
+classification behind Kottwitz's determinant condition on the Lie algebra of an abelian scheme
+with an action of an order.
 
 In characteristic zero the trace function `a ↦ tr (a | M)` determines the representation as well
 (`AlgHom.forall_trace_eq_iff`, in `TauCeti.RingTheory.Semisimple.Trace.Basic`). In characteristic
@@ -51,10 +51,10 @@ field (`IsSemisimpleModule.nonempty_linearEquiv_of_forall_charpoly_eq`).
 * `AlgHom.detPoly_toLinearMap_eq_iff`: two finite-dimensional representations of a semisimple
   algebra with a finite basis have the same determinant polynomial if and only if a linear
   equivalence intertwines them.
-* `TauCeti.nonempty_linearEquiv_tensorProduct_iff_detPoly_eq`: for a semisimple algebra `C` over
-  `k` with separable centre and a field extension `K / k`, finite-dimensional
-  `K ⊗[k] C`-modules are isomorphic if and only if their determinant polynomials, in the
-  coordinates of a basis of `C`, agree.
+* `TauCeti.nonempty_linearEquiv_tensorProduct_iff_detPoly_eq`: for a `k`-algebra `C` with a finite
+  basis and a field extension `K / k` such that `K ⊗[k] C` is semisimple (for instance when `C` is
+  semisimple with separable centre), finite-dimensional `K ⊗[k] C`-modules are isomorphic if and
+  only if their determinant polynomials, in the coordinates of a basis of `C`, agree.
 
 ## References
 
@@ -125,23 +125,27 @@ namespace TauCeti
 
 open scoped TensorProduct
 
-variable {k C K : Type*} [Field k] [Ring C] [Algebra k C] [IsSemisimpleRing C]
-  [Algebra.IsSeparable k (Subalgebra.center k C)] [Field K] [Algebra k K]
+variable {k C K : Type*} [Field k] [Ring C] [Algebra k C] [Field K] [Algebra k K]
+  [IsSemisimpleRing (K ⊗[k] C)]
   {M N : Type*} [AddCommGroup M] [Module K M] [Module (K ⊗[k] C) M]
   [IsScalarTower K (K ⊗[k] C) M] [FiniteDimensional K M] [AddCommGroup N] [Module K N]
   [Module (K ⊗[k] C) N] [IsScalarTower K (K ⊗[k] C) N] [FiniteDimensional K N]
 
-/-- **Determinant polynomials classify modules over a scalar extension.** Let `C` be a semisimple
-algebra over a field `k` with a finite basis `b`, whose centre is separable over `k`, and let
-`K / k` be a field extension. Two finite-dimensional modules over `K ⊗[k] C` are isomorphic if and
+/-- **Determinant polynomials classify modules over a scalar extension.** Let `C` be an algebra
+over a field `k` with a finite basis `b`, and let `K / k` be a field extension such that
+`K ⊗[k] C` is semisimple. Two finite-dimensional modules over `K ⊗[k] C` are isomorphic if and
 only if their determinant polynomials agree, as polynomials over `K` in the coordinates of `b`
-(that is, with respect to the basis `1 ⊗ b` of `K ⊗[k] C` over `K`). -/
+(that is, with respect to the basis `1 ⊗ b` of `K ⊗[k] C` over `K`).
+
+The semisimplicity hypothesis is discharged by
+`TauCeti.isSemisimpleRing_tensorProduct_of_isSeparable_center` when `C` is finite-dimensional and
+semisimple with separable centre, and by `TauCeti.isSemisimpleRing_tensorProduct_of_perfectField`
+when `C` is finite-dimensional and semisimple and `k` is perfect. -/
 theorem nonempty_linearEquiv_tensorProduct_iff_detPoly_eq {ι : Type*} [Fintype ι]
     [DecidableEq ι] (b : Basis ι k C) :
     Nonempty (M ≃ₗ[K ⊗[k] C] N) ↔
       (Algebra.lsmul K K M).toLinearMap.detPoly (Algebra.TensorProduct.basis K b) =
-        (Algebra.lsmul K K N).toLinearMap.detPoly (Algebra.TensorProduct.basis K b) := by
-  have := Module.Finite.of_basis b
-  exact IsSemisimpleModule.nonempty_linearEquiv_iff_detPoly_eq _
+        (Algebra.lsmul K K N).toLinearMap.detPoly (Algebra.TensorProduct.basis K b) :=
+  IsSemisimpleModule.nonempty_linearEquiv_iff_detPoly_eq _
 
 end TauCeti
