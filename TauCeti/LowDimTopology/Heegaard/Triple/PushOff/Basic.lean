@@ -331,12 +331,8 @@ private theorem sameCycle_pushOffBetaNext_inl (q : Point) :
       sameCycle_apply_right]
   · rw [← pushOffBetaNext_inl_of_ne hp hq, sameCycle_apply_right]
 
-/-- The successor along the `β`-curves of the push-off triple is one cycle on every `β`-curve. -/
-theorem pushOffBetaNext_isCycleOn (j : Fin n) :
-    (H.pushOffBetaNext p hp).IsCycleOn {x | Sum.elim H.beta Prod.fst x = j} := by
-  refine isCycleOn_fiber_of_forall_sameCycle_apply (e := Sum.inl) (f := H.beta)
-    H.betaNext_isCycleOn (sumElim_pushOffBetaNext hp) (fun q => rfl)
-    (sameCycle_pushOffBetaNext_inl hp) (fun x => ?_) j
+private theorem exists_sameCycle_pushOffBetaNext_inl (x : Point ⊕ Fin n × Fin 2) :
+    ∃ q, (H.pushOffBetaNext p hp).SameCycle (.inl q) x := by
   rcases x with q | ⟨j, k⟩
   · exact ⟨q, SameCycle.refl _ _⟩
   · refine ⟨p j, ?_⟩
@@ -344,6 +340,13 @@ theorem pushOffBetaNext_isCycleOn (j : Fin n) :
     · rw [← pushOffBetaNext_inl_self hp, sameCycle_apply_right]
     · rw [← pushOffBetaNext_inr_zero hp, ← pushOffBetaNext_inl_self hp, sameCycle_apply_right,
         sameCycle_apply_right]
+
+/-- The successor along the `β`-curves of the push-off triple is one cycle on every `β`-curve. -/
+theorem pushOffBetaNext_isCycleOn (j : Fin n) :
+    (H.pushOffBetaNext p hp).IsCycleOn {x | Sum.elim H.beta Prod.fst x = j} :=
+  isCycleOn_fiber_of_forall_sameCycle_apply (e := Sum.inl) (f := H.beta)
+    H.betaNext_isCycleOn (sumElim_pushOffBetaNext hp) (fun _ => rfl)
+    (sameCycle_pushOffBetaNext_inl hp) (exists_sameCycle_pushOffBetaNext_inl hp) j
 
 variable (H p)
 
@@ -406,25 +409,25 @@ private theorem sumElim_pushOffGammaNext (y : Fin n × Fin 2 ⊕ Point) :
   generalize H.pushOffBetaNext p hp y.swap = z at h
   rcases y with x | q <;> rcases z with z | z <;> simpa using h
 
+/-- Two points in one cycle of the successor along the `β`-curves give, with the summands
+swapped, two points in one cycle of the successor along the `γ`-curves. -/
+private theorem sameCycle_pushOffGammaNext_swap {x x' : Point ⊕ Fin n × Fin 2}
+    (h : (H.pushOffBetaNext p hp).SameCycle x x') :
+    (H.pushOffGammaNext p hp).SameCycle x.swap x'.swap := by
+  obtain ⟨m, rfl⟩ := h
+  refine ⟨m, ?_⟩
+  rw [pushOffGammaNext, ← permCongrHom_coe, ← map_zpow, permCongrHom_coe, permCongr_apply]
+  simp
+
 /-- The successor along the `γ`-curves of the push-off triple is one cycle on every `γ`-curve. -/
 theorem pushOffGammaNext_isCycleOn (j : Fin n) :
     (H.pushOffGammaNext p hp).IsCycleOn {y | Sum.elim Prod.fst H.beta y = j} := by
   refine isCycleOn_fiber_of_forall_sameCycle_apply (e := Sum.inr) (f := H.beta)
-    H.betaNext_isCycleOn (sumElim_pushOffGammaNext hp) (fun q => rfl) (fun q => ?_)
+    H.betaNext_isCycleOn (sumElim_pushOffGammaNext hp) (fun q => rfl)
+    (fun q => sameCycle_pushOffGammaNext_swap hp (sameCycle_pushOffBetaNext_inl hp q))
     (fun y => ?_) j
-  · by_cases hq : p (H.beta q) = q
-    · obtain ⟨j, rfl⟩ : ∃ j, q = p j := ⟨_, hq.symm⟩
-      rw [← pushOffGammaNext_inl_one hp, ← pushOffGammaNext_inl_zero hp,
-        ← pushOffGammaNext_inr_self hp, sameCycle_apply_right, sameCycle_apply_right,
-        sameCycle_apply_right]
-    · rw [← pushOffGammaNext_inr_of_ne hp hq, sameCycle_apply_right]
-  · rcases y with ⟨j, k⟩ | q
-    · refine ⟨p j, ?_⟩
-      rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl
-      · rw [← pushOffGammaNext_inr_self hp, sameCycle_apply_right]
-      · rw [← pushOffGammaNext_inl_zero hp, ← pushOffGammaNext_inr_self hp, sameCycle_apply_right,
-          sameCycle_apply_right]
-    · exact ⟨q, SameCycle.refl _ _⟩
+  obtain ⟨q, hq⟩ := exists_sameCycle_pushOffBetaNext_inl hp y.swap
+  exact ⟨q, by simpa using sameCycle_pushOffGammaNext_swap hp hq⟩
 
 end Beta
 
@@ -1047,19 +1050,20 @@ private theorem isBetaGammaDomainBetween_pushOffTheta_update {a : Fin n → Fin 
     (hsecond : ∀ i, D (.inr (.inr (i, 0))) + D (.inr (.inr (i, 1))) = if i = j then 1 else 0) :
     (H.pushOffTriple p hp).IsBetaGammaDomainBetween (H.pushOffTheta p hp a)
       (H.pushOffTheta p hp (Function.update a j 1)) D := by
+  have h₀ (i : Fin n) :
+      D (.inr (.inr (i, 0))) = (if i = j then 1 else 0) - D (.inr (.inl (p i))) := by
+    linarith [hfirst i]
+  have h₁ (i : Fin n) : D (.inr (.inr (i, 1))) = D (.inr (.inl (p i))) := by
+    linarith [hfirst i, hsecond i]
   refine HeegaardTripleRegionSystem.isBetaGammaDomainBetween_iff.2
     ⟨pushOffTriple_alphaBoundary_eq_zero hinl hprev, funext fun y => ?_, funext fun y => ?_⟩
   · rcases y with q | ⟨i, k⟩
     · simp [hinl, hprev]
-    · have h₁ := hfirst i
-      have h₂ := hsecond i
-      rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> by_cases hi : i = j <;>
-        simp [hinl, hi, ha] at h₁ h₂ ⊢ <;> linarith
+    · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> by_cases hi : i = j <;>
+        simp [hinl, hi, ha, h₀, h₁, sub_sub_eq_add_sub]
   · rcases y with ⟨i, k⟩ | q
-    · have h₁ := hfirst i
-      have h₂ := hsecond i
-      rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> by_cases hi : i = j <;>
-        simp [hinl, hi, ha] at h₁ h₂ ⊢ <;> linarith
+    · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> by_cases hi : i = j <;>
+        simp [hinl, hi, ha, h₀, h₁]
     · simp [hinl, hprev]
 
 /-- **The bigon of the push-off triple** is a domain of `(β, γ)` from every generator through
