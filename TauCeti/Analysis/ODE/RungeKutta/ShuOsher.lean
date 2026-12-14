@@ -75,7 +75,8 @@ structure IsStages {V : Type*} [AddCommGroup V] [Module ℝ V] (F : V → V) (h 
   succ : ∀ i : Fin s, Y (i + 1) = ∑ j : Fin (i + 1), (m.α i j • Y j + (h * m.β i j) • F (Y j))
 
 /-- The stages of one step of size `h` from `u` for the equation `u' = F u`, defined by the stage
-equations (`TauCeti.ShuOsherForm.isStages_stages`); the values past `s` are `0`. Any stage
+equations (`TauCeti.ShuOsherForm.isStages_stages`); the values past `s` are `0`
+(`TauCeti.ShuOsherForm.stages_eq_zero_of_lt`). Any stage
 sequence agrees with it at every `i ≤ s` (`TauCeti.ShuOsherForm.IsStages.eq_stages`). -/
 noncomputable def stages {V : Type*} [AddCommGroup V] [Module ℝ V] (F : V → V) (h : ℝ) (u : V) :
     ℕ → V
@@ -136,10 +137,36 @@ theorem isStages_stages : m.IsStages F h u (m.stages F h u) where
   zero := by rw [stages]
   succ i := by rw [stages, dite_eq_left i.isLt]
 
+variable (m F h u) in
+/-- The first canonical stage is the starting value. -/
+@[simp] theorem stages_zero : m.stages F h u 0 = u :=
+  (m.isStages_stages F h u).zero
+
+variable (m F h u) in
+/-- The stage equations for the canonical stages. -/
+theorem stages_succ (i : Fin s) : m.stages F h u (i + 1) =
+    ∑ j : Fin (i + 1), (m.α i j • m.stages F h u j + (h * m.β i j) • F (m.stages F h u j)) :=
+  (m.isStages_stages F h u).succ i
+
+variable (m F h u) in
+/-- The canonical stages vanish past `s`. -/
+theorem stages_eq_zero_of_lt {i : ℕ} (hi : s < i) : m.stages F h u i = 0 := by
+  obtain ⟨k, rfl⟩ : ∃ k, i = k + 1 := ⟨i - 1, by omega⟩
+  rw [stages, dite_eq_right (by omega)]
+
 /-- Every stage sequence agrees with the canonical stages at every `i ≤ s`. -/
 theorem IsStages.eq_stages (hY : m.IsStages F h u Y) {i : ℕ} (hi : i ≤ s) :
     Y i = m.stages F h u i :=
   hY.eq (m.isStages_stages F h u) hi
+
+/-- A sequence is a stage sequence exactly when it agrees with the canonical stages at every
+`i ≤ s`. -/
+theorem isStages_iff : m.IsStages F h u Y ↔ ∀ i ≤ s, Y i = m.stages F h u i := by
+  refine ⟨fun hY _ hi ↦ hY.eq_stages hi, fun hY ↦ ⟨?_, fun i ↦ ?_⟩⟩
+  · rw [hY 0 (Nat.zero_le s), stages_zero]
+  · rw [hY _ i.isLt, stages_succ]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [hY j (by have := j.isLt; omega)]
 
 /-- One stage of the Shu–Osher theorem: if a forward Euler step of size `σ` with `r * σ = h` does
 not increase the convex function `φ`, and `φ ≤ c` at the stages `Y j` with `j ≤ i`, then `φ ≤ c`
