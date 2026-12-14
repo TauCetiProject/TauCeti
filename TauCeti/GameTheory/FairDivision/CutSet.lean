@@ -39,8 +39,9 @@ limits of cut-sets, which needs the set of cut-sets to be compact, as it is by
 * `TauCeti.FairDivision.cutPoint_eq_partialSum`: at the indices `k ≤ m` the cut points are the
   partial sums `Fin.partialSum x`; indexing by `ℕ` lets `cutPoint x (k + 1)` be written for
   `k : Fin m` with the successor taken in `ℕ`.
-* `TauCeti.FairDivision.cutPoint_mono`, `TauCeti.FairDivision.cutPoint_mem_Icc`: for nonnegative
-  lengths the cut points increase with `k`, and for a cut-set they run from `0` to `1`.
+* `TauCeti.FairDivision.cutPoint_monotone`, `TauCeti.FairDivision.cutPoint_mem_Icc`: for
+  nonnegative lengths the cut points increase with `k`, and for a cut-set they run from `0` to
+  `1`.
 * `TauCeti.FairDivision.pairwise_disjoint_piece`,
   `TauCeti.FairDivision.iUnion_piece_of_mem_simplex`: the pieces of a cut-set are pairwise
   disjoint and their union is `[0, 1)`.
@@ -91,10 +92,11 @@ theorem cutPoint_zero : cutPoint x 0 = 0 := by
   simp [cutPoint_def]
 
 /-- From the `m`-th on, the cut points are the total length of all the pieces. -/
-theorem cutPoint_of_le {k : ℕ} (hk : m ≤ k) : cutPoint x k = ∑ j, x j := by
+theorem cutPoint_eq_sum_of_le {k : ℕ} (hk : m ≤ k) : cutPoint x k = ∑ j, x j := by
   rw [cutPoint_def, Finset.filter_true_of_mem fun j _ ↦ j.isLt.trans_le hk]
 
 /-- Consecutive cut points differ by the length of the piece between them. -/
+@[simp]
 theorem cutPoint_succ (k : Fin m) : cutPoint x ((k : ℕ) + 1) = cutPoint x k + x k := by
   have h : (Finset.univ.filter fun j : Fin m ↦ (j : ℕ) < k + 1) =
       insert k (Finset.univ.filter fun j : Fin m ↦ (j : ℕ) < k) := by
@@ -134,10 +136,12 @@ theorem measurableSet_piece (k : Fin m) : MeasurableSet (piece x k) := by
   exact measurableSet_Ico
 
 /-- A piece is empty exactly when its length is nonpositive. -/
+@[simp]
 theorem piece_eq_empty_iff {k : Fin m} : piece x k = ∅ ↔ x k ≤ 0 := by
   rw [piece_eq_Ico_add, Ico_eq_empty_iff, not_lt, add_le_iff_nonpos_right]
 
 /-- A piece is nonempty exactly when its length is positive. -/
+@[simp]
 theorem piece_nonempty_iff {k : Fin m} : (piece x k).Nonempty ↔ 0 < x k := by
   rw [piece_eq_Ico_add, nonempty_Ico, lt_add_iff_pos_right]
 
@@ -148,7 +152,7 @@ theorem cutPoint_nonneg (hx : ∀ j, 0 ≤ x j) (k : ℕ) : 0 ≤ cutPoint x k :
   Finset.sum_nonneg fun j _ ↦ hx j
 
 /-- For nonnegative piece lengths the cut points increase with `k`. -/
-theorem cutPoint_mono (hx : ∀ j, 0 ≤ x j) : Monotone (cutPoint x) := by
+theorem cutPoint_monotone (hx : ∀ j, 0 ≤ x j) : Monotone (cutPoint x) := by
   intro k l hkl
   refine Finset.sum_le_sum_of_subset_of_nonneg (fun j ↦ ?_) fun j _ _ ↦ hx j
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -165,12 +169,12 @@ theorem cutPoint_mem_Icc (hx : x ∈ simplex (Fin m)) (k : ℕ) : cutPoint x k �
 
 /-- From the `m`-th on, the cut points of a cut-set are `1`. -/
 theorem cutPoint_eq_one (hx : x ∈ simplex (Fin m)) {k : ℕ} (hk : m ≤ k) : cutPoint x k = 1 :=
-  (cutPoint_of_le x hk).trans (mem_simplex_iff.1 hx).2
+  (cutPoint_eq_sum_of_le x hk).trans (mem_simplex_iff.1 hx).2
 
 /-- For nonnegative piece lengths the pieces are pairwise disjoint. -/
 theorem pairwise_disjoint_piece (hx : ∀ j, 0 ≤ x j) : Pairwise (Disjoint on piece x) := by
   intro j k hjk
-  have h := (cutPoint_mono hx).pairwise_disjoint_on_Ico_succ (Fin.val_injective.ne hjk)
+  have h := (cutPoint_monotone hx).pairwise_disjoint_on_Ico_succ (Fin.val_injective.ne hjk)
   simp only [Function.onFun, Order.succ_eq_add_one] at h
   simpa only [Function.onFun, piece_def] using h
 
@@ -180,7 +184,7 @@ theorem iUnion_piece (hx : ∀ j, 0 ≤ x j) : ⋃ k, piece x k = Ico 0 (∑ j, 
   · rw [piece_def]
     exact Ico_subset_Ico (cutPoint_nonneg hx k) (cutPoint_le_sum hx _)
   · have h := Ico_subset_biUnion_Ico m (cutPoint x)
-    rw [cutPoint_zero, cutPoint_of_le x le_rfl] at h
+    rw [cutPoint_zero, cutPoint_eq_sum_of_le x le_rfl] at h
     refine h.trans (iUnion₂_subset fun i hi ↦ ?_)
     have hi : i < m := Finset.mem_range.1 hi
     exact (piece_def x ⟨i, hi⟩).symm.subset.trans (subset_iUnion (piece x) ⟨i, hi⟩)
@@ -210,7 +214,7 @@ points. -/
 theorem measure_Ico_cutPoint_succ (μ : Measure ℝ) (hx : ∀ j, 0 ≤ x j) (k : Fin m) :
     μ (Ico 0 (cutPoint x ((k : ℕ) + 1))) = μ (Ico 0 (cutPoint x k)) + μ (piece x k) := by
   rw [piece_def, ← measure_union Ico_disjoint_Ico_same measurableSet_Ico,
-    Ico_union_Ico_eq_Ico (cutPoint_nonneg hx k) (cutPoint_mono hx (Nat.le_succ _))]
+    Ico_union_Ico_eq_Ico (cutPoint_nonneg hx k) (cutPoint_monotone hx (Nat.le_succ _))]
 
 /-- For a measure that is finite on the cake `[0, 1)` and gives no point of it positive mass, the
 value of each piece is a continuous function of the cut-set. -/
