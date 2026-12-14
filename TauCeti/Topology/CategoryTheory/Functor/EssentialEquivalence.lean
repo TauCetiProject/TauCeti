@@ -179,9 +179,8 @@ theorem IsTopologicallyEssSurj.comp [IsGroupoid E] [TauCeti.IsTopologicalGroupoi
   · -- Near `z` the chosen arrow is the composite, continuous because composition is.
     exact hu.dite_totalComp hα₂ hK
   · filter_upwards [hK, h₁', h₂] with z' hz' h₁z' h₂z'
-    rw [dite_eq_left_of_eq_true (eq_true hz'), Quiver.Total.comp_left, Quiver.Total.comp_right,
-      Prefunctor.mapTotal_left, h₁z'.1, h₂z'.2, Functor.toPrefunctor_obj, Functor.comp_obj]
-    exact ⟨rfl, rfl⟩
+    simp only [hz', ↓reduceDIte]
+    simp [u, h₁z'.1, h₂z'.2]
 
 /-- **Topological essential equivalences compose**, into a topological groupoid. -/
 theorem IsTopologicalEssentialEquivalence.comp [IsGroupoid E] [TauCeti.IsTopologicalGroupoid E]
