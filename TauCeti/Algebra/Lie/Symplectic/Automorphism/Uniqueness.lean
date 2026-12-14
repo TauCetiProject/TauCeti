@@ -46,8 +46,8 @@ theorem lieConj_eq_on_skewAdjoint_iff (f g : B.IsometryEquiv C) (hB : B.IsAlt) (
       apply g.injective
       have hN : f.toLinearEquiv.lieConj ((B.flip v).smulRight v) =
           g.toLinearEquiv.lieConj ((B.flip v).smulRight v) := by
-        rw [← coe_transvectionGenerator hB v]
-        exact h (transvectionGenerator hB v)
+        rw [← IsAlt.coe_transvectionGenerator hB v]
+        exact h (IsAlt.transvectionGenerator hB v)
       have he := LinearMap.congr_fun hN (f.toLinearEquiv z)
       simp only [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply_apply,
         LinearEquiv.symm_apply_apply] at he

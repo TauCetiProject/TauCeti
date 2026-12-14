@@ -133,13 +133,13 @@ theorem apply_smul_add_smul_det {R M N : Type*} [CommRing R] [AddCommMonoid M] [
 
 end LinearMap.IsAlt
 
-namespace LinearMap.BilinForm
-
 /-- The right functional at a vector of a right-separating form vanishes exactly at zero. -/
-theorem flip_apply_eq_zero_iff_of_separatingRight {R M : Type*} [CommSemiring R]
+theorem LinearMap.SeparatingRight.flip_apply_eq_zero_iff {R M : Type*} [CommSemiring R]
     [AddCommMonoid M] [Module R M] {B : LinearMap.BilinForm R M} (hB : B.SeparatingRight) (v : M) :
     B.flip v = 0 ↔ v = 0 :=
-  ⟨separatingRight_iff_linear_flip_nontrivial.mp hB v, fun h ↦ by simp [h]⟩
+  ⟨LinearMap.separatingRight_iff_linear_flip_nontrivial.mp hB v, fun h ↦ by simp [h]⟩
+
+namespace LinearMap.BilinForm
 
 /-- A vector is orthogonal to its image under the square of a skew-adjoint operator. -/
 theorem IsAlt.apply_apply_apply_eq_zero_of_mem_skewAdjoint {R M : Type*} [CommRing R]
@@ -524,8 +524,9 @@ namespace LinearMap.BilinForm
 
 open LinearMap (BilinForm)
 
-/-- A nonzero bilinear form over a field attains the value one. -/
-theorem exists_apply_eq_one_of_ne_zero {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+/-- A nonzero bilinear form over a semifield attains the value one. -/
+theorem exists_apply_eq_one_of_ne_zero {K V : Type*} [Semifield K] [AddCommMonoid V]
+    [Module K V]
     {B : BilinForm K V} (hB : B ≠ 0) : ∃ p q, B p q = 1 := by
   obtain ⟨p, hp⟩ : ∃ p, B p ≠ 0 := DFunLike.ne_iff.mp hB
   obtain ⟨q, hq⟩ := (LinearMap.surjective_iff_ne_zero.mpr hp) 1

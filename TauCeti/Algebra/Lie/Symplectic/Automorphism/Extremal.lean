@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Symplectic.Transvection
 import TauCeti.LinearAlgebra.BilinearForm.Basic
-import Mathlib.LinearAlgebra.QuadraticForm.Basic
 
 /-!
 # Extremal elements of the symplectic Lie algebra
@@ -36,12 +35,12 @@ private theorem double_bracket_eq_pairing_smul (hB : B.IsAlt) {X : Module.End K 
     (h : ∃ c : K, ⁅X, ⁅X, (B.flip v).smulRight v⁆⁆ = c • X) :
     ⁅X, ⁅X, (B.flip v).smulRight v⁆⁆ = (2 * B v (X v)) • X := by
   by_cases hv : X v = 0
-  · rw [lie_lie_smulRight_flip_of_apply_apply_eq_zero X hX v (by simp [hv]), hv]
+  · rw [B.lie_lie_smulRight_flip_of_apply_apply_eq_zero X hX v (by simp [hv]), hv]
     simp
   obtain ⟨c, hc⟩ := h
   refine hc.trans (congrArg (· • X) (hcancel hv ?_))
   have hval := (LinearMap.congr_fun hc v).symm
-  rw [lie_lie_smulRight_flip_apply X hX, hB.apply_apply_apply_eq_zero_of_mem_skewAdjoint hX,
+  rw [B.lie_lie_smulRight_flip_apply X hX, hB.apply_apply_apply_eq_zero_of_mem_skewAdjoint hX,
     hB.self_eq_zero] at hval
   simpa only [LinearMap.smul_apply, zero_smul, zero_add, add_zero, two_mul, add_smul] using hval
 
@@ -65,7 +64,7 @@ private theorem apply_apply_eq_zero_of_extremal (hB : B.IsAlt) (hnd : B.Nondegen
   have huωw : B u w = 0 := hB.apply_apply_apply_eq_zero_of_mem_skewAdjoint hX u
   have hval (v : V) :
       B v w • u + B v y • y + (B v y • y + B v u • w) = (2 * t) • X v := by
-    simpa only [lie_lie_smulRight_flip_apply X hX, LinearMap.smul_apply] using
+    simpa only [B.lie_lie_smulRight_flip_apply X hX, LinearMap.smul_apply] using
       LinearMap.congr_fun (h u) v
   have hw : (3 * t) • w = s • u := by
     have he : s • u + -t • w = (2 * t) • w := by
@@ -85,18 +84,18 @@ private theorem apply_apply_eq_zero_of_extremal (hB : B.IsAlt) (hnd : B.Nondegen
     simp only [hB.self_eq_zero w, hwω, hs, neg_zero, hwu, zero_smul, zero_add] at he
     exact (smul_eq_zero.mp he.symm).resolve_left (mul_ne_zero (NeZero.ne _) ht)
   have he : (2 : K) • (B.flip w).smulRight w = (2 * s) • X := by
-    simpa only [lie_lie_smulRight_flip_of_apply_apply_eq_zero X hX y hXw] using h y
+    simpa only [B.lie_lie_smulRight_flip_of_apply_apply_eq_zero X hX y hXw] using h y
   rw [hs, mul_zero, zero_smul] at he
   have hN := (smul_eq_zero.mp he).resolve_left (NeZero.ne (2 : K))
   exact (smulRight_apply_eq_zero_iff.mp hN).elim
-    (flip_apply_eq_zero_iff_of_separatingRight hnd.2 w).mp (fun hw ↦ hw)
+    (hnd.2.flip_apply_eq_zero_iff w).mp (fun hw ↦ hw)
 
 /-- A nonzero symplectic endomorphism is extremal exactly when it is a nonzero scalar multiple
 of the infinitesimal transvection associated to a nonzero vector. -/
-theorem extremal_iff_exists_smul_transvectionGenerator (hB : B.IsAlt) (hnd : B.Nondegenerate)
+theorem IsAlt.extremal_iff_exists_smul_transvectionGenerator (hB : B.IsAlt) (hnd : B.Nondegenerate)
     (X : skewAdjointLieSubalgebra B) (h0 : X ≠ 0) :
     (∀ Y : skewAdjointLieSubalgebra B, ∃ c : K, ⁅X, ⁅X, Y⁆⁆ = c • X) ↔
-      ∃ (c : K) (u : V), c ≠ 0 ∧ u ≠ 0 ∧ X = c • transvectionGenerator hB u := by
+      ∃ (c : K) (u : V), c ≠ 0 ∧ u ≠ 0 ∧ X = c • hB.transvectionGenerator u := by
   constructor
   · intro hX
     let _ : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne _)
@@ -117,20 +116,20 @@ theorem extremal_iff_exists_smul_transvectionGenerator (hB : B.IsAlt) (hnd : B.N
     have hu : B u (X.val u) ≠ 0 := by
       simpa only [compLeft_apply, ← hB.neg_eq (X.val u) u, neg_ne_zero] using hu'
     have h (v : V) := double_bracket_eq_pairing_smul hB X.property v (smul_left_injective K) (by
-      obtain ⟨c, hc⟩ := hX (transvectionGenerator hB v)
-      exact ⟨c, by simpa only [LieSubalgebra.coe_bracket, coe_transvectionGenerator,
+      obtain ⟨c, hc⟩ := hX (hB.transvectionGenerator v)
+      exact ⟨c, by simpa only [LieSubalgebra.coe_bracket, IsAlt.coe_transvectionGenerator,
         SetLike.val_smul] using congrArg Subtype.val hc⟩)
     have he := h u
-    rw [lie_lie_smulRight_flip_of_apply_apply_eq_zero X.val X.property u
+    rw [B.lie_lie_smulRight_flip_of_apply_apply_eq_zero X.val X.property u
       (apply_apply_eq_zero_of_extremal hB hnd X.property hu h), mul_smul] at he
     have hN := smul_right_injective (Module.End K V) (NeZero.ne (2 : K)) he
     refine ⟨(B u (X.val u))⁻¹, X.val u, inv_ne_zero hu, fun hz ↦ hu (by simp [hz]), ?_⟩
     apply Subtype.ext
-    rw [SetLike.val_smul, coe_transvectionGenerator]
+    rw [SetLike.val_smul, IsAlt.coe_transvectionGenerator]
     rw [hN, inv_smul_smul₀ hu]
   · rintro ⟨c, u, -, -, rfl⟩ Y
     refine ⟨c * (-(2 : K) * B (Y.val u) u), Subtype.ext ?_⟩
-    simp only [LieSubalgebra.coe_bracket, SetLike.val_smul, coe_transvectionGenerator]
+    simp only [LieSubalgebra.coe_bracket, SetLike.val_smul, IsAlt.coe_transvectionGenerator]
     simp only [smul_lie, lie_smul, lie_lie_smulRight_flip_eq_smul (hB.self_eq_zero u), smul_smul]
     congr 1
     ring
@@ -138,38 +137,39 @@ theorem extremal_iff_exists_smul_transvectionGenerator (hB : B.IsAlt) (hnd : B.N
 variable {W : Type*} [AddCommGroup W] [Module K W] {C : BilinForm K W}
 
 /-- A Lie equivalence sends each nonzero transvection generator to a nonzero multiple of one. -/
-theorem exists_map_transvectionGenerator_eq_smul (hB : B.IsAlt) (hC : C.IsAlt)
+theorem IsAlt.exists_map_transvectionGenerator_eq_smul (hB : B.IsAlt) (hC : C.IsAlt)
     (hndC : C.Nondegenerate)
     (f : skewAdjointLieSubalgebra B ≃ₗ⁅K⁆ skewAdjointLieSubalgebra C)
     {v : V} (hv : B.flip v ≠ 0) :
     ∃ (d : K) (w : W), d ≠ 0 ∧ w ≠ 0 ∧
-      f (transvectionGenerator hB v) = d • transvectionGenerator hC w := by
-  have hN := (transvectionGenerator_eq_zero_iff hB v).not.mpr hv
-  apply (extremal_iff_exists_smul_transvectionGenerator hC hndC (f (transvectionGenerator hB v))
+      f (hB.transvectionGenerator v) = d • hC.transvectionGenerator w := by
+  have hN := (hB.transvectionGenerator_eq_zero_iff v).not.mpr hv
+  apply (hC.extremal_iff_exists_smul_transvectionGenerator hndC (f (hB.transvectionGenerator v))
     ((map_ne_zero_iff f f.injective).mpr hN)).mp
   intro Y
   let Z := f.symm Y
   let c := -(2 : K) * B (Z.val v) v
-  have h : ⁅transvectionGenerator hB v, ⁅transvectionGenerator hB v, Z⁆⁆ =
-      c • transvectionGenerator hB v := by
+  have h : ⁅hB.transvectionGenerator v, ⁅hB.transvectionGenerator v, Z⁆⁆ =
+      c • hB.transvectionGenerator v := by
     apply Subtype.ext
-    simpa only [LieSubalgebra.coe_bracket, SetLike.val_smul, coe_transvectionGenerator, c] using
+    simpa only [LieSubalgebra.coe_bracket, SetLike.val_smul,
+      IsAlt.coe_transvectionGenerator, c] using
       lie_lie_smulRight_flip_eq_smul (hB.self_eq_zero v) Z.val
   refine ⟨c, ?_⟩
   simpa only [LieEquiv.map_lie, map_smul, Z, LieEquiv.apply_symm_apply] using congrArg f h
 
 /-- The transported endomorphism of any scalar multiple of a transvection generator squares to
 zero. This also covers generators in the radical of the source form. -/
-theorem map_smul_transvectionGenerator_mul_self (hB : B.IsAlt) (hC : C.IsAlt)
+theorem IsAlt.map_smul_transvectionGenerator_mul_self (hB : B.IsAlt) (hC : C.IsAlt)
     (hndC : C.Nondegenerate)
     (f : skewAdjointLieSubalgebra B ≃ₗ⁅K⁆ skewAdjointLieSubalgebra C)
     (c : K) (v : V) :
-    (f (c • transvectionGenerator hB v)).val * (f (c • transvectionGenerator hB v)).val = 0 := by
+    (f (c • hB.transvectionGenerator v)).val * (f (c • hB.transvectionGenerator v)).val = 0 := by
   by_cases hv : B.flip v = 0
-  · have hN : transvectionGenerator hB v = 0 := (transvectionGenerator_eq_zero_iff hB v).mpr hv
+  · have hN : hB.transvectionGenerator v = 0 := (hB.transvectionGenerator_eq_zero_iff v).mpr hv
     simp [hN]
-  obtain ⟨d, w, -, -, H⟩ := exists_map_transvectionGenerator_eq_smul hB hC hndC f hv
+  obtain ⟨d, w, -, -, H⟩ := hB.exists_map_transvectionGenerator_eq_smul hC hndC f hv
   rw [map_smul, H, smul_smul]
-  exact smul_transvectionGenerator_mul_self hC _ _
+  exact hC.smul_transvectionGenerator_mul_self _ _
 
 end LinearMap.BilinForm
