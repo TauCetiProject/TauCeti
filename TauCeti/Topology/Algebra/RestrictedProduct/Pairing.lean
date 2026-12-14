@@ -315,12 +315,10 @@ theorem mem_of_forall_restrictedProductPairing_eq_zero {n : ℕ} [NeZero n]
     (a := (x : Πʳ i, [M i, (A i : Set (M i))] ⧸ (H ⊔ V)))
     (by rwa [ne_eq, QuotientAddGroup.eq_zero_iff])
   let χ := ψ.comp (QuotientAddGroup.mk' (H ⊔ V))
-  have hχ : Continuous χ := by
-    refine continuous_of_continuousAt_zero χ ?_
-    rw [ContinuousAt, map_zero, nhds_discrete (ZMod n), tendsto_pure]
-    filter_upwards [hVopen.mem_nhds (zero_mem V)] with z hz
-    rw [AddMonoidHom.comp_apply, QuotientAddGroup.mk'_apply,
-      (QuotientAddGroup.eq_zero_iff z).mpr (AddSubgroup.mem_sup_right hz), map_zero]
+  have := QuotientAddGroup.discreteTopology (N := H ⊔ V)
+    (AddSubgroup.isOpen_mono le_sup_right hVopen)
+  have hχ : Continuous χ :=
+    (continuous_of_discreteTopology (f := ψ)).comp QuotientAddGroup.continuous_mk
   -- `χ` is pairing with an element `y` orthogonal to `H`, so `χ x = 0`, a contradiction.
   obtain ⟨y, hy⟩ := exists_restrictedProductPairing_eq_of_continuous (fun i ↦ (e i).flip)
     (h.mono fun i hi y hy x hx ↦ hi x hx y hy) hsurj hB χ hχ
