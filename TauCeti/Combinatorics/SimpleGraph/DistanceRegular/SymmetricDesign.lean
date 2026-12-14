@@ -20,18 +20,6 @@ diameter `3`, with intersection array `{k, k - 1, k - ℓ; 1, ℓ, k}`.
 
 ## Main results
 
-* `TauCeti.Design.IsTwoDesign.nontrivial_points`, `TauCeti.Design.IsTwoDesign.exists_inc_inc`,
-  `TauCeti.Design.IsTwoDesign.exists_inc`, `TauCeti.Design.IsTwoDesign.exists_not_inc`: a
-  `2`-design has two points, any two points lie on a common block, and every block has a point
-  and misses a point.
-* `TauCeti.Design.IsTwoDesign.dist_incidenceGraph_inl_inl`: two distinct points of a `2`-design
-  are at distance `2`.
-* `TauCeti.Design.IsTwoDesign.dist_incidenceGraph_inl_inr`: a point and a block not through it are
-  at distance `3`.
-* `TauCeti.Design.IsSymmetricDesign.dist_incidenceGraph_inr_inr`: two distinct blocks of a
-  symmetric design are at distance `2`.
-* `TauCeti.Design.IsTwoDesign.connected_incidenceGraph`: the incidence graph of a `2`-design is
-  connected.
 * `TauCeti.Design.IsSymmetricDesign.isDistanceRegular_incidenceGraph`: the incidence graph of a
   symmetric design is distance-regular of diameter `3` with intersection array
   `{k, k - 1, k - ℓ; 1, ℓ, k}`.
@@ -53,115 +41,6 @@ open Finset SimpleGraph
 namespace TauCeti.Design
 
 variable {P L : Type*} {inc : P → L → Prop} {v k ℓ : ℕ}
-
-/-- A `2`-design has at least two points. -/
-theorem IsTwoDesign.nontrivial_points (h : IsTwoDesign inc v k ℓ) : Nontrivial P := by
-  have := h.finite_points
-  rw [← Finite.one_lt_card_iff_nontrivial, h.card_points]
-  have := h.two_le
-  have := h.lt_card
-  omega
-
-/-- Any two points of a `2`-design have a common block. -/
-theorem IsTwoDesign.exists_inc_inc (h : IsTwoDesign inc v k ℓ) (p q : P) :
-    ∃ l, inc p l ∧ inc q l := by
-  wlog hpq : p ≠ q generalizing p q with H
-  · -- a point lies on the common block of itself and another point
-    obtain rfl := not_not.1 hpq
-    have := h.nontrivial_points
-    obtain ⟨q', hq'⟩ := exists_ne p
-    obtain ⟨l, hl, -⟩ := H p q' hq'.symm
-    exact ⟨l, hl, hl⟩
-  have hpos : 0 < Nat.card {l // inc p l ∧ inc q l} := h.card_pair p q hpq ▸ h.pos
-  obtain ⟨⟨l, hl⟩⟩ := (Nat.card_pos_iff.1 hpos).1
-  exact ⟨l, hl⟩
-
-/-- Every block of a `2`-design has a point. -/
-theorem IsTwoDesign.exists_inc (h : IsTwoDesign inc v k ℓ) (l : L) : ∃ p, inc p l := by
-  have hpos : 0 < Nat.card {p // inc p l} := by
-    rw [h.card_points_of_block l]
-    have := h.two_le
-    omega
-  obtain ⟨⟨p, hp⟩⟩ := (Nat.card_pos_iff.1 hpos).1
-  exact ⟨p, hp⟩
-
-/-- Every block of a `2`-design misses a point. -/
-theorem IsTwoDesign.exists_not_inc (h : IsTwoDesign inc v k ℓ) (l : L) :
-    ∃ p, ¬inc p l := by
-  by_contra! hall
-  have hk := h.card_points_of_block l
-  rw [Nat.card_congr (Equiv.subtypeUnivEquiv hall), h.card_points] at hk
-  exact h.lt_card.ne' hk
-
-/-- In the incidence graph of a `2`-design, two distinct points are at distance `2`. -/
-theorem IsTwoDesign.dist_incidenceGraph_inl_inl (h : IsTwoDesign inc v k ℓ) {p q : P}
-    (hpq : p ≠ q) : (incidenceGraph inc).dist (.inl p) (.inl q) = 2 := by
-  obtain ⟨l, hp, hq⟩ := h.exists_inc_inc p q
-  have hw := (incidenceGraph_adj_inl_inr (inc := inc) p l).2 hp
-  have hw' := (incidenceGraph_adj_inr_inl (inc := inc) l q).2 hq
-  have hle := dist_le (.cons hw (.cons hw' .nil))
-  have h0 : (incidenceGraph inc).dist (.inl p) (.inl q) ≠ 0 :=
-    dist_ne_zero_iff_ne_and_reachable.2 ⟨by simpa using hpq, (hw.reachable.trans hw'.reachable)⟩
-  have h1 : (incidenceGraph inc).dist (.inl p) (.inl q) ≠ 1 := by
-    rw [Ne, dist_eq_one_iff_adj]
-    exact incidenceGraph_not_adj_inl_inl p q
-  simp only [Walk.length_cons, Walk.length_nil] at hle
-  omega
-
-/-- In the incidence graph of a `2`-design, a point and a block not through it are at
-distance `3`. -/
-theorem IsTwoDesign.dist_incidenceGraph_inl_inr (h : IsTwoDesign inc v k ℓ) {p : P} {l : L}
-    (hpl : ¬inc p l) : (incidenceGraph inc).dist (.inl p) (.inr l) = 3 := by
-  obtain ⟨q, hq⟩ := h.exists_inc l
-  obtain ⟨m, hpm, hqm⟩ := h.exists_inc_inc p q
-  have h1 := (incidenceGraph_adj_inl_inr (inc := inc) p m).2 hpm
-  have h2 := (incidenceGraph_adj_inr_inl (inc := inc) m q).2 hqm
-  have h3 := (incidenceGraph_adj_inl_inr (inc := inc) q l).2 hq
-  have hle := dist_le (.cons h1 (.cons h2 (.cons h3 .nil)))
-  simp only [Walk.length_cons, Walk.length_nil] at hle
-  have h0 : (incidenceGraph inc).dist (.inl p) (.inr l) ≠ 0 :=
-    dist_ne_zero_iff_ne_and_reachable.2
-      ⟨Sum.inl_ne_inr, h1.reachable.trans (h2.reachable.trans h3.reachable)⟩
-  have h1' : (incidenceGraph inc).dist (.inl p) (.inr l) ≠ 1 := by
-    rw [Ne, dist_eq_one_iff_adj, incidenceGraph_adj_inl_inr]
-    exact hpl
-  -- a walk of length `2` from a point ends at a point
-  have h2' : (incidenceGraph inc).dist (.inl p) (.inr l) ≠ 2 := by
-    intro hd
-    obtain ⟨w, hw⟩ := exists_walk_of_dist_ne_zero h0
-    rw [hd] at hw
-    match w, hw with
-    | .cons (v := .inl _) ha _, _ => exact incidenceGraph_not_adj_inl_inl _ _ ha
-    | .cons (v := .inr _) _ (.cons hb .nil), _ => exact incidenceGraph_not_adj_inr_inr _ _ hb
-    | .cons (v := .inr _) _ .nil, hw => simp at hw
-    | .cons (v := .inr _) _ (.cons _ (.cons _ _)), hw => simp at hw
-  omega
-
-/-- In the incidence graph of a symmetric design, two distinct blocks are at distance `2`. -/
-theorem IsSymmetricDesign.dist_incidenceGraph_inr_inr (h : IsSymmetricDesign inc v k ℓ)
-    {l m : L} (hlm : l ≠ m) : (incidenceGraph inc).dist (.inr l) (.inr m) = 2 := by
-  have he := (incidenceGraphFlipIso inc).dist_eq (.inl l) (.inl m)
-  rw [incidenceGraphFlipIso_inl, incidenceGraphFlipIso_inl] at he
-  rw [he]
-  exact h.flip.toIsTwoDesign.dist_incidenceGraph_inl_inl hlm
-
-/-- The incidence graph of a `2`-design is connected. -/
-theorem IsTwoDesign.connected_incidenceGraph (h : IsTwoDesign inc v k ℓ) :
-    (incidenceGraph inc).Connected := by
-  have hP : 0 < Nat.card P := by
-    rw [h.card_points]
-    have := h.two_le
-    have := h.lt_card
-    omega
-  obtain ⟨p₀⟩ := (Nat.card_pos_iff.1 hP).1
-  refine (connected_iff_exists_forall_reachable _).2 ⟨.inl p₀, ?_⟩
-  rintro (q | l)
-  · rcases eq_or_ne p₀ q with rfl | hpq
-    · exact Reachable.refl _
-    · exact Reachable.of_dist_ne_zero (by rw [h.dist_incidenceGraph_inl_inl hpq]; omega)
-  · by_cases hpl : inc p₀ l
-    · exact ((incidenceGraph_adj_inl_inr p₀ l).2 hpl).reachable
-    · exact Reachable.of_dist_ne_zero (by rw [h.dist_incidenceGraph_inl_inr hpl]; omega)
 
 /-- Every point of a symmetric design lies on `k` blocks. -/
 private theorem IsSymmetricDesign.card_filter_inc [Fintype L] [DecidableRel inc]
