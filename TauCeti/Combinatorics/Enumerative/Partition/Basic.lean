@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
-public import Mathlib.Data.Nat.Choose.Basic
+import TauCeti.Data.Multiset.Replicate
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Data.Nat.Pow
 
@@ -200,12 +200,8 @@ theorem eq_ones_iff {n : ℕ} (p : n.Partition) :
   refine ⟨fun h x hx => ?_, fun h => Nat.Partition.ext ?_⟩
   · rw [h, TauCeti.Nat.Partition.ones_parts] at hx
     exact Multiset.eq_of_mem_replicate hx
-  · have hrep := Multiset.eq_replicate_card.mpr h
-    have hcard : p.parts.card = n := by
-      have hsum := p.parts_sum
-      rw [hrep] at hsum
-      simpa using hsum
-    rw [hrep, hcard, TauCeti.Nat.Partition.ones_parts]
+  · simpa only [p.parts_sum, Nat.div_one, TauCeti.Nat.Partition.ones_parts] using
+      Multiset.eq_replicate_sum_div_of_forall_eq h (Multiset.count_eq_zero.mp p.count_parts_zero)
 
 /-- For every positive exponent `k`, the sum of the `k`-th powers of the parts of a partition of
 `n` is at least `n`. -/
