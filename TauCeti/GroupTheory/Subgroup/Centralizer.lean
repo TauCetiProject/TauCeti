@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 
@@ -20,6 +21,7 @@ isomorphism `e : G ≃* G'` maps `C_G(s)` onto `C_{G'}(e(s))`, so restricts to a
 elements, `C_G(g⁻¹ x g) = g⁻¹ C_G(x) g`. In pointwise form, an automorphism `e` of `G` gives
 `C_G(e • s) = e • C_G(s)`, so conjugate subsets have conjugate centralizers,
 `C_G(gsg⁻¹) = g C_G(s) g⁻¹`. The centralizer of a generating set of `G` is the centre of `G`.
+Consequently, conjugation on surjective homomorphisms into a centre-free group is free.
 
 ## Main definitions
 
@@ -53,6 +55,22 @@ open Subgroup
 namespace MonoidHom
 
 variable {G G' : Type*} [Group G] [Group G']
+
+/-- Conjugation by an element of a centre-free group fixes a surjective homomorphism only
+for the identity element. -/
+theorem conj_eq_self_iff_of_surjective {Γ : Type*} [MulOne Γ]
+    (φ : Γ →* G') (hφ : Function.Surjective φ) (hZ : center G' = ⊥) (a : G') :
+    (∀ γ, a * φ γ * a⁻¹ = φ γ) ↔ a = 1 := by
+  constructor
+  · intro h
+    have ha : a ∈ center G' := by
+      rw [mem_center_iff]
+      intro g
+      obtain ⟨γ, rfl⟩ := hφ g
+      exact (mul_inv_eq_iff_eq_mul.mp (h γ)).symm
+    simpa only [hZ, mem_bot] using ha
+  · rintro rfl
+    simp
 
 /-- The restriction of `f : G →* G'` to a homomorphism `C_G(s) →* C_{G'}(t)` of centralizers, for
 any subset `t` of the image `f(s)`. -/
@@ -219,5 +237,27 @@ theorem centralizer_pointwise_smul (e : MulAut G) (s : Set G) :
     centralizer (e • s) = e • centralizer s := by
   rw [← Set.image_smul]
   exact (e.map_centralizer s).symm
+
+variable {γ : G}
+
+/-- Conjugating a subgroup centralizing `γ` gives a subgroup centralizing the conjugate of `γ`. -/
+theorem map_conj_le_centralizer {H : Subgroup G} (hH : H ≤ centralizer {γ}) (y : G) :
+    H.map (MulAut.conj y).toMonoidHom ≤ centralizer {y * γ * y⁻¹} := by
+  refine (map_mono hH).trans ?_
+  simpa using map_centralizer_le_centralizer_image {γ} (MulAut.conj y).toMonoidHom
+
+/-- Left translation by a member of a subgroup centralizing `γ` preserves `x⁻¹ γ x`. -/
+theorem conj_smul_eq_of_le_centralizer {H : Subgroup G} (hH : H ≤ centralizer {γ})
+    (h : H) (x : G) : (h • x)⁻¹ * γ * (h • x) = x⁻¹ * γ * x := by
+  calc
+    _ = x⁻¹ * ((h : G)⁻¹ * γ * h) * x := by simp [Subgroup.smul_def, mul_assoc]
+    _ = _ := by rw [(mem_centralizer_singleton_iff.mp (hH h.property)).inv_mul_cancel]
+
+/-- The product `x * y` centralizes `γ` exactly when conjugation by `x⁻¹` and `y` agree on `γ`. -/
+theorem mul_mem_centralizer_singleton_iff {x y : G} :
+    x * y ∈ centralizer {γ} ↔ x⁻¹ * γ * x = y * γ * y⁻¹ := by
+  rw [mem_centralizer_singleton_iff, commute_iff_eq, eq_mul_inv_iff_mul_eq]
+  simp only [mul_assoc, inv_mul_eq_iff_eq_mul]
+  exact eq_comm
 
 end Subgroup

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.Sobolev.Circle.Laurent
 import Mathlib.Analysis.Analytic.ChangeOrigin
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import TauCeti.Analysis.Analytic.Constructions
 
 /-!
 # The neck transfer of a plumbing node on the circle Sobolev spaces
@@ -588,9 +589,7 @@ theorem analyticAt_neckPoint [CompleteSpace E] {X : Type*} [NormedAddCommGroup X
     ((supported s E (Set.Ici 0)).subtypeL.analyticAt _).comp hk
   have happ (k : X → supported s E (Set.Ici 0)) (hk : AnalyticAt ℂ k x) :
       AnalyticAt ℂ (fun y ↦ neckTransfer (g y) (k y : CircleSobolev s E)) x := by
-    simpa [Function.comp_def] using
-      ((ContinuousLinearMap.apply ℂ (CircleSobolev s E)).analyticAt_bilinear _).comp
-        ((hι k hk).prod hT)
+    simpa [Function.comp_def] using hT.clm_apply (hι k hk)
   have h₁ : AnalyticAt ℂ (fun y ↦ (h y).1) x := analyticAt_fst.comp hh
   have h₂ : AnalyticAt ℂ (fun y ↦ (h y).2) x := analyticAt_snd.comp hh
   exact ((hι _ h₁).sub (happ _ h₂)).prod ((hι _ h₂).sub (happ _ h₁))
@@ -612,7 +611,7 @@ theorem toContinuousMap_eq_diskFunction_sub_of_mem_neckGraph (hs : 1 / 2 < s)
         toContinuousMap T hs (indicator (Set.Ici 0) p.1 - neckTransfer a p.2) x :=
       congrArg (fun u ↦ toContinuousMap T hs u x) he
     _ = _ := by
-      rw [map_sub, ContinuousMap.sub_apply,
+      rw [map_sub, sub_apply,
         toContinuousMap_apply_eq_diskFunction T hs (indicator_mem_supported _ _),
         diskFunction_indicator_Ici, toContinuousMap_neckTransfer hs ha]
       abel

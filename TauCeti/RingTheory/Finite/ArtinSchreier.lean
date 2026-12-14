@@ -69,7 +69,12 @@ theorem add_mem_range_sq_add_self {R : Type*} [CommRing R] [IsLocalRing R] [Fini
     a + b ∈ Set.range (fun t : R => t ^ 2 + t) := by
   have h := AddSubgroup.add_mem_iff_of_index_two (index_range_frobenius_two_add_id R)
     (a := a) (b := b)
-  simpa [AddMonoidHom.mem_range, frobenius_def, ← Set.mem_range, ha, hb] using h
+  have hfun : (⇑((frobenius R 2).toAddMonoidHom + AddMonoidHom.id R) : R → R) =
+      fun t => t ^ 2 + t := by
+    funext t
+    simp [frobenius_def]
+  simp only [← SetLike.mem_coe, AddMonoidHom.coe_range, hfun] at h
+  tauto
 
 /-- **Artin–Schreier over a finite field of characteristic two.** For `s` in a finite field `k`
 of characteristic two, the equation `t ^ 2 + t = s` has a solution in `k` if and only if the

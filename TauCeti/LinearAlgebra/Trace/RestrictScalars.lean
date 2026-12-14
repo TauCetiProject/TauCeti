@@ -22,6 +22,8 @@ first. This is the module version of the transitivity of the algebra trace
 
 * `TauCeti.Algebra.trace_eq_zero_of_not_finite`: the algebra trace vanishes when the extension is
   not finite as a module.
+* `TauCeti.Algebra.finite_of_trace_ne_zero`: over a finite base ring, an element of nonzero trace
+  forces the algebra to be finite.
 * `TauCeti.Algebra.trace_one_smul`: scalar multiplication by `Tr_{A/R}(1)` on any `R`-module is
   multiplication by `finrank R A`.
 * `LinearMap.trace_restrictScalars`: `tr_R(f) = Tr_{A/R}(tr_A(f))`.
@@ -39,6 +41,13 @@ namespace TauCeti.Algebra
 theorem trace_eq_zero_of_not_finite {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
     (h : ¬Module.Finite R A) : _root_.Algebra.trace R A = 0 :=
   _root_.Algebra.trace_eq_zero_of_not_exists_basis R fun ⟨_, ⟨b⟩⟩ ↦ h (.of_basis b)
+
+/-- Over a finite base ring, an element of nonzero algebra trace forces the algebra to be finite. -/
+theorem finite_of_trace_ne_zero {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] [Finite R]
+    {x : A} (hx : _root_.Algebra.trace R A x ≠ 0) : Finite A := by
+  by_contra hA
+  exact hx (by rw [trace_eq_zero_of_not_finite fun _ ↦ hA (Module.finite_of_finite R),
+    LinearMap.zero_apply])
 
 /-- Scalar multiplication by `Tr_{A/R}(1)` on any `R`-module is multiplication by `finrank R A`,
 without nontriviality or finiteness assumptions on `R` or `A`. -/

@@ -13,7 +13,6 @@ public import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
 import TauCeti.MeasureTheory.Measure.SmallPartition
-import TauCeti.Topology.Semicontinuity.Approximation
 
 /-!
 # Continuity sets, null-boundary thickenings and finite partitions
@@ -28,11 +27,6 @@ of arbitrarily small probability.
 Weak convergence of finite measures also implies convergence of their masses on sets with
 null boundary, including when the limit measure is zero. This extends the probability-measure
 portmanteau API and is useful when localizing locally finite measures.
-
-On a pseudometric space, bounded Lipschitz test functions determine weak convergence of
-probability measures along every filter, not only along the countably generated ones covered by
-Mathlib's `MeasureTheory.tendsto_iff_forall_lipschitz_integral_tendsto`. This is what convergence
-in distribution along a general index filter needs.
 
 ## Main statements
 
@@ -52,10 +46,6 @@ in distribution along a general index filter needs.
 * `MeasureTheory.ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support` — along a
   weakly convergent family of probability measures, every neighbourhood of a point of the support
   of the limit eventually has positive mass.
-* `MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto` — on a
-  pseudometric space, bounded Lipschitz test functions determine weak convergence of probability
-  measures along an arbitrary filter. The nontrivial half approximates a bounded continuous
-  function from below by its inf-convolutions `TauCeti.lscApproxAux`.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_forall_tendsto_integral_contDiff_hasCompactSupport`
   — on a finite-dimensional real normed space, smooth compactly supported test functions determine
   weak convergence of probability measures.
@@ -68,7 +58,7 @@ in distribution along a general index filter needs.
 public section
 
 open Filter Function MeasureTheory Set
-open scoped BoundedContinuousFunction ContDiff ENNReal NNReal Topology
+open scoped ContDiff ENNReal NNReal Topology
 
 namespace MeasureTheory.Measure
 
@@ -238,80 +228,6 @@ theorem exists_measure_nndist_ge_le_of_tendsto (h : Tendsto μs L (𝓝 μ)) (x 
   have hlt := lt_of_le_of_lt
     (ProbabilityMeasure.limsup_measure_closed_le_of_tendsto h (hS n)) hn
   filter_upwards [Filter.eventually_lt_of_limsup_lt hlt] with i hi using hi.le
-
-/-- **The lower half of the Lipschitz portmanteau theorem, along any filter.** On a pseudometric
-space, if the integrals of every bounded Lipschitz function converge along a filter `L`, then every
-strict lower bound for the integral of a bounded continuous `g` against the limit is eventually a
-lower bound for its integrals along `L`. -/
-theorem eventually_lt_integral_of_forall_lipschitz_integral_tendsto
-    (h : ∀ f : X → ℝ, (∃ C : ℝ, ∀ x y, dist (f x) (f y) ≤ C) → (∃ K, LipschitzWith K f) →
-      Tendsto (fun i ↦ ∫ x, f x ∂(μs i : Measure X)) L (𝓝 (∫ x, f x ∂(μ : Measure X))))
-    (g : X →ᵇ ℝ) {a : ℝ} (ha : a < ∫ x, g x ∂(μ : Measure X)) :
-    ∀ᶠ i in L, a < ∫ x, g x ∂(μs i : Measure X) := by
-  -- The inf-convolutions `φ n` of `g + ‖g‖` are bounded Lipschitz minorants of `g + ‖g‖`
-  -- increasing to it, so one of them already has integral above `a + ‖g‖`.
-  set M := ‖g‖
-  have hgM (x : X) : 0 ≤ g x + M ∧ g x + M ≤ 2 * M := by
-    have := abs_le.1 ((Real.norm_eq_abs _).symm.trans_le (g.norm_coe_le_norm x))
-    constructor <;> linarith
-  let F : X → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (g x + M)
-  have hF : Continuous F := ENNReal.continuous_ofReal.comp (g.continuous.add continuous_const)
-  let φ : ℕ → X → ℝ := TauCeti.lscApproxAux F
-  have hφle (n : ℕ) (x : X) : φ n x ≤ g x + M := by
-    refine (TauCeti.lscApproxAux_le_toReal_inf F n x).trans ?_
-    rw [← ENNReal.toReal_ofReal (hgM x).1]
-    exact ENNReal.toReal_mono ENNReal.ofReal_ne_top inf_le_left
-  have hφlim (x : X) : Tendsto (fun n ↦ φ n x) atTop (𝓝 (g x + M)) := by
-    have h := tendsto_atTop_iSup fun m n hmn ↦
-      ENNReal.ofReal_le_ofReal (TauCeti.monotone_lscApproxAux F x hmn)
-    rw [TauCeti.iSup_ofReal_lscApproxAux (hF.lowerSemicontinuous x)] at h
-    simpa [Function.comp_def, φ, F, ENNReal.toReal_ofReal (TauCeti.lscApproxAux_nonneg F _ x),
-      ENNReal.toReal_ofReal (hgM x).1] using (ENNReal.tendsto_toReal ENNReal.ofReal_ne_top).comp h
-  have hint (ν : ProbabilityMeasure X) :
-      ∫ x, g x + M ∂(ν : Measure X) = ∫ x, g x ∂(ν : Measure X) + M := by
-    rw [integral_add (g.integrable _) (integrable_const _)]
-    simp
-  have hlim : Tendsto (fun n ↦ ∫ x, φ n x ∂(μ : Measure X)) atTop
-      (𝓝 (∫ x, g x + M ∂(μ : Measure X))) :=
-    tendsto_integral_of_dominated_convergence (fun _ ↦ 2 * M)
-      (fun n ↦ (TauCeti.continuous_lscApproxAux F n).aestronglyMeasurable) (integrable_const _)
-      (fun n ↦ ae_of_all _ fun x ↦ by
-        rw [Real.norm_of_nonneg (TauCeti.lscApproxAux_nonneg F n x)]
-        exact (hφle n x).trans (hgM x).2)
-      (ae_of_all _ hφlim)
-  rw [hint] at hlim
-  obtain ⟨n, hn⟩ := (hlim.eventually (lt_mem_nhds (by linarith : a + M < _))).exists
-  have hφ := h (φ n) ⟨n, fun x y ↦ by
-      have := TauCeti.lscApproxAux_nonneg F n x
-      have := TauCeti.lscApproxAux_nonneg F n y
-      have := TauCeti.lscApproxAux_le_natCast F n x
-      have := TauCeti.lscApproxAux_le_natCast F n y
-      rw [Real.dist_eq, abs_le]
-      constructor <;> linarith⟩
-    ⟨n, TauCeti.lipschitzWith_lscApproxAux F n⟩
-  filter_upwards [hφ.eventually (lt_mem_nhds hn)] with i hi
-  have hmono : ∫ x, φ n x ∂(μs i : Measure X) ≤ ∫ x, g x + M ∂(μs i : Measure X) :=
-    integral_mono_of_nonneg (ae_of_all _ (TauCeti.lscApproxAux_nonneg F n))
-      ((g.integrable _).add (integrable_const _)) (ae_of_all _ (hφle n))
-  linarith [hint (μs i)]
-
-/-- **Bounded Lipschitz test functions determine weak convergence, along any filter.** On a
-pseudometric space, probability measures converge weakly along a filter `L` if and only if the
-integrals of every bounded Lipschitz function converge. Mathlib's
-`MeasureTheory.tendsto_iff_forall_lipschitz_integral_tendsto` proves this for countably generated
-filters on pseudoemetric spaces; here `L` is arbitrary. -/
-theorem tendsto_iff_forall_lipschitz_integral_tendsto :
-    Tendsto μs L (𝓝 μ) ↔
-      ∀ f : X → ℝ, (∃ C : ℝ, ∀ x y, dist (f x) (f y) ≤ C) → (∃ K, LipschitzWith K f) →
-        Tendsto (fun i ↦ ∫ x, f x ∂(μs i : Measure X)) L (𝓝 (∫ x, f x ∂(μ : Measure X))) := by
-  refine ⟨fun h f ⟨C, hC⟩ ⟨K, hK⟩ ↦ ?_, fun h ↦ ?_⟩
-  · simpa using (tendsto_iff_forall_integral_tendsto.1 h) ⟨⟨f, hK.continuous⟩, ⟨C, hC⟩⟩
-  -- The upper half is the lower half for `-g`.
-  refine tendsto_iff_forall_integral_tendsto.2 fun g ↦ tendsto_order.2
-    ⟨fun a ↦ eventually_lt_integral_of_forall_lipschitz_integral_tendsto h g, fun a ha ↦ ?_⟩
-  filter_upwards [eventually_lt_integral_of_forall_lipschitz_integral_tendsto h (-g)
-    (a := -a) (by simpa [integral_neg] using ha)] with i hi
-  simpa [integral_neg] using hi
 
 /-- Smooth compactly supported test functions determine weak convergence of probability measures
 on a finite-dimensional real normed space. -/
