@@ -119,6 +119,13 @@ theorem one_mem_associativeNucleus {R : Type*} [MulOneClass R] :
   intro x y
   simp [one_mul, mul_one]
 
+/-- Scalar multiples of `1` lie in the associative nucleus. -/
+theorem smul_one_mem_associativeNucleus {R A : Type*} [SMul R A] [MulOneClass A]
+    [IsScalarTower R A A] [SMulCommClass R A A] (r : R) :
+    r • (1 : A) ∈ associativeNucleus A := by
+  intro x y
+  simp only [smul_mul_assoc, mul_smul_comm, one_mul, mul_one, and_self]
+
 /-- The associative nucleus is closed under negation. -/
 theorem neg_mem_associativeNucleus {R : Type*} [Mul R] [HasDistribNeg R] {n : R}
     (hn : n ∈ associativeNucleus R) : -n ∈ associativeNucleus R := by

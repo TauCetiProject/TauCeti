@@ -286,14 +286,15 @@ theorem artin_subring {R : Type*} [NonAssocRing R] (hR : AlternativeLaws R) (a b
     (hz : z ∈ Subring.closure (associativeNucleus R ∪ {a, b})) :
     x * y * z = x * (y * z) := by
   let S := associativeNucleus R ∪ {a, b}
-  let B : Subring R :=
-    { NonUnitalSubring.closure S with
-      one_mem' := NonUnitalSubring.subset_closure (Or.inl one_mem_associativeNucleus) }
-  have hB : (B : Set R) = NonUnitalSubring.closure S := rfl
-  have hle : (Subring.closure S : Set R) ⊆ NonUnitalSubring.closure S := by
-    rw [← hB]
-    exact SetLike.coe_subset_coe.2
-      (Subring.closure_le.2 fun w hw => NonUnitalSubring.subset_closure hw)
+  have hle : ∀ {w : R}, w ∈ Subring.closure S → w ∈ NonUnitalSubring.closure S := by
+    intro w hw
+    induction hw using Subring.closure_induction with
+    | mem u hu => exact NonUnitalSubring.subset_closure hu
+    | one => exact NonUnitalSubring.subset_closure (Or.inl one_mem_associativeNucleus)
+    | zero => exact (NonUnitalSubring.closure S).zero_mem
+    | mul u v _ _ hu hv => exact (NonUnitalSubring.closure S).mul_mem hu hv
+    | add u v _ _ hu hv => exact (NonUnitalSubring.closure S).add_mem hu hv
+    | neg u _ hu => exact (NonUnitalSubring.closure S).neg_mem hu
   exact artin hR a b (hle hx) (hle hy) (hle hz)
 
 end Artin

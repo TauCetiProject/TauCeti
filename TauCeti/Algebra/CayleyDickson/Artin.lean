@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Ring.Associator
 public import TauCeti.Algebra.CayleyDickson.Quaternion
 public import TauCeti.Algebra.Ring.Alternative
 import Mathlib.Tactic.Module
-import TauCeti.Algebra.Ring.Associator
 import TauCeti.RingTheory.Alternative.Artin
 
 /-!
@@ -183,26 +182,24 @@ theorem adjoin_toSubmodule_eq_span :
 theorem mul_assoc_of_mem_adjoin {a b c : CayleyDickson ℍ[R]}
     (ha : a ∈ NonUnitalAlgebra.adjoin R {1, x, y}) (hb : b ∈ NonUnitalAlgebra.adjoin R {1, x, y})
     (hc : c ∈ NonUnitalAlgebra.adjoin R {1, x, y}) : a * b * c = a * (b * c) := by
-  have hsmul : ∀ r : R, r • (1 : CayleyDickson ℍ[R]) ∈ associativeNucleus (CayleyDickson ℍ[R]) :=
-    fun r => mem_associativeNucleus_iff_associator.2 fun u v =>
-      ⟨by rw [associator_smul_left, associator_one_left, smul_zero],
-       by rw [associator_smul_middle, associator_one_middle, smul_zero],
-       by rw [associator_smul_right, associator_one_right, smul_zero]⟩
   let S : Set (CayleyDickson ℍ[R]) := associativeNucleus (CayleyDickson ℍ[R]) ∪ {x, y}
-  let A : NonUnitalSubalgebra R (CayleyDickson ℍ[R]) :=
-    { Subring.closure S with
-      smul_mem' := fun r {w} hw => by
-        rw [← one_mul w, ← smul_mul_assoc]
-        exact (Subring.closure S).mul_mem (Subring.subset_closure (Or.inl (hsmul r))) hw }
-  have hA : (A : Set (CayleyDickson ℍ[R])) = Subring.closure S := rfl
-  have hle : (NonUnitalAlgebra.adjoin R {1, x, y} : Set (CayleyDickson ℍ[R])) ⊆
-      Subring.closure S := by
-    rw [← hA]
-    refine SetLike.coe_subset_coe.2 (NonUnitalAlgebra.adjoin_le fun z hz => ?_)
-    rcases hz with rfl | rfl | rfl
-    · exact Subring.subset_closure (Or.inl one_mem_associativeNucleus)
-    · exact Subring.subset_closure (Or.inr (by simp))
-    · exact Subring.subset_closure (Or.inr (by simp))
+  have hle : ∀ {w : CayleyDickson ℍ[R]},
+      w ∈ NonUnitalAlgebra.adjoin R ({1, x, y} : Set (CayleyDickson ℍ[R])) →
+      w ∈ Subring.closure S := by
+    intro w hw
+    induction hw using NonUnitalAlgebra.adjoin_induction with
+    | mem z hz =>
+      rcases hz with rfl | rfl | rfl
+      · exact Subring.subset_closure (Or.inl one_mem_associativeNucleus)
+      · exact Subring.subset_closure (Or.inr (by simp))
+      · exact Subring.subset_closure (Or.inr (by simp))
+    | zero => exact (Subring.closure S).zero_mem
+    | add u v _ _ hu hv => exact (Subring.closure S).add_mem hu hv
+    | mul u v _ _ hu hv => exact (Subring.closure S).mul_mem hu hv
+    | smul r u _ hu =>
+      rw [← one_mul u, ← smul_mul_assoc]
+      exact (Subring.closure S).mul_mem
+        (Subring.subset_closure (Or.inl (smul_one_mem_associativeNucleus r))) hu
   exact artin_subring alternativeLaws x y (hle ha) (hle hb) (hle hc)
 
 end Artin
