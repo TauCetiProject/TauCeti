@@ -811,8 +811,8 @@ theorem prod_det_mul_X_mem_multiDualWeylModule {R Φ : Type*} [CommRing R] [Fint
         (X ⟨τ, i, e τ l⟩ :
           MvPolynomial (Σ τ, Fin (N τ) × Fin (k τ)) R)).det) ∈
       multiDualWeylModule R N (fun τ (_ : Fin (k τ)) ↦ Fintype.card (Ω τ)) := by
-  simp_rw [Matrix.det_map_C_mul_of_eq_rename_mvPolynomialMulLeft (m := fun τ ↦ Fin (N τ))
-    (n := fun τ ↦ Fin (k τ)), ← map_prod]
+  simp_rw [← Matrix.rename_sigmaMk_mvPolynomialMulLeft_mvPolynomialMinor_id
+    (m := fun τ ↦ Fin (N τ)) (n := fun τ ↦ Fin (k τ)), ← map_prod]
   refine prod_rename_mem_multiDualWeylModule fun τ ↦ ?_
   have hdeg : (∑ _ : Ω τ, initialColumns (k τ) (k τ)) =
       fun (_ : Fin (k τ)) ↦ Fintype.card (Ω τ) := by

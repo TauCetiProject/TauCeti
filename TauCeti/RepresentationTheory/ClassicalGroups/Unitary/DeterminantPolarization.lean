@@ -25,7 +25,8 @@ arbitrary rectangular test matrices may be
 replaced by unitary translates of a single coordinate frame.
 
 The proof deduces the identity from the polynomial-module unitary irreducibility of multi-place
-dual Weyl modules (`TauCeti.DualWeylModule.span_range_prodMvPolynomialMulLeft_unitary`) after
+dual Weyl modules
+(`TauCeti.DualWeylModule.span_range_prodMvPolynomialMulLeft_eq_multiDualWeylModule`) after
 reindexing each place via `Fintype.equivFin`.
 
 The statement is `New.exists_pairedDetProd_eq_sum_unitary` of grh-lean
@@ -83,7 +84,7 @@ private theorem exists_prod_det_mul_eq_sum_unitary_fin.{u} {Φ : Type*} [Fintype
   have hμ : ∀ τ, (YoungDiagram.rect (Fintype.card (p τ)) (Fintype.card (Ω τ))).colLen 0 ≤
       Fintype.card (p τ) := fun τ ↦ by simp only [YoungDiagram.colLen_rect]; split_ifs <;> omega
   obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp
-    (span_range_prodMvPolynomialMulLeft_unitary hμ (hmem η₀) hP0_ne ▸ hmem η)
+    (span_range_prodMvPolynomialMulLeft_eq_multiDualWeylModule hμ (hmem η₀) hP0_ne ▸ hmem η)
   refine ⟨c, fun {S} _ _ Y ↦ ?_⟩
   let φ : MvPolynomial (Σ τ, Fin (N τ) × Fin (Fintype.card (p τ))) ℂ →ₐ[ℂ] S :=
     aeval fun q ↦ Y q.fst q.snd.fst ((Fintype.equivFin (p q.fst)).symm q.snd.snd)
@@ -97,7 +98,7 @@ private theorem exists_prod_det_mul_eq_sum_unitary_fin.{u} {Φ : Type*} [Fintype
   have hsubst : prodMvPolynomialMulLeft (fun τ ↦ (u τ : Matrix _ _ ℂ)ᵀ) (P η₀) =
       P fun τ j ↦ η₀ τ j * (u τ : Matrix _ _ ℂ)ᵀ := by
     simp only [P, Xmat, map_prod,
-      det_map_C_mul_of_eq_rename_mvPolynomialMulLeft (m := fun τ ↦ Fin (N τ))
+      ← rename_sigmaMk_mvPolynomialMulLeft_mvPolynomialMinor_id (m := fun τ ↦ Fin (N τ))
         (n := fun τ ↦ Fin (Fintype.card (p τ))),
       prodMvPolynomialMulLeft_rename, mvPolynomialMulLeft_mul, AlgHom.comp_apply]
   rw [map_smul, hsubst, hφ]; simp [η₀, Finset.prod_const]

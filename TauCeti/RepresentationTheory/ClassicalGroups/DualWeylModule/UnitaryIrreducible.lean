@@ -61,9 +61,9 @@ is irreducible whenever `(μ τ).colLen 0 ≤ N τ` for all `τ`
   `TauCeti.DualWeylModule.span_range_kroneckerPi_schurRep_conj_mulVec_eq_top`: spanning of
   translates of any nonzero vector under `∏_τ U(N_τ)` (for `schurRep`, untwisted `schurMatrix`,
   and entrywise complex conjugation).
-* `TauCeti.DualWeylModule.span_range_prodMvPolynomialMulLeft_unitary` and
-  `TauCeti.DualWeylModule.span_range_mvPolynomialMulLeft_unitary`: polynomial-module form of unitary
-  irreducibility for multi-place and single-place dual Weyl modules.
+* `TauCeti.DualWeylModule.span_range_prodMvPolynomialMulLeft_eq_multiDualWeylModule` and
+  `TauCeti.DualWeylModule.span_range_mvPolynomialMulLeft_eq_dualWeylModule`: polynomial-module form
+  of unitary irreducibility for multi-place and single-place dual Weyl modules.
 
 ## References
 
@@ -296,8 +296,8 @@ at every place `τ`, for every nonzero polynomial
 `f ∈ multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)`, the `ℂ`-span of the translates
 `prodMvPolynomialMulLeft (fun τ ↦ (u τ)ᵀ) f` as `u` ranges over `∏ τ, U(N τ)` equals
 `multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)`. -/
-theorem span_range_prodMvPolynomialMulLeft_unitary {Φ : Type*} [Finite Φ] [DecidableEq Φ]
-    {N n : Φ → ℕ} {μ : Φ → YoungDiagram} (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+theorem span_range_prodMvPolynomialMulLeft_eq_multiDualWeylModule {Φ : Type*} [Finite Φ]
+    [DecidableEq Φ] {N n : Φ → ℕ} {μ : Φ → YoungDiagram} (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
     {f : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) ℂ}
     (hf : f ∈ multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)) (hf_ne : f ≠ 0) :
     Submodule.span ℂ (Set.range fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
@@ -341,8 +341,8 @@ theorem span_range_prodMvPolynomialMulLeft_unitary {Φ : Type*} [Finite Φ] [Dec
 every nonzero polynomial `f ∈ dualWeylModule ℂ N (fun s ↦ μ.rowLen s)`, the `ℂ`-span of the
 translates `mvPolynomialMulLeft (u : Matrix _ _ ℂ)ᵀ f` as `u` ranges over `U(N)` equals
 `dualWeylModule ℂ N (fun s ↦ μ.rowLen s)`. -/
-theorem span_range_mvPolynomialMulLeft_unitary {N n : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
-    {f : MvPolynomial (Fin N × Fin n) ℂ}
+theorem span_range_mvPolynomialMulLeft_eq_dualWeylModule {N n : ℕ} {μ : YoungDiagram}
+    (hμ : μ.colLen 0 ≤ n) {f : MvPolynomial (Fin N × Fin n) ℂ}
     (hf : f ∈ dualWeylModule ℂ N (fun s ↦ μ.rowLen s)) (hf_ne : f ≠ 0) :
     Submodule.span ℂ (Set.range fun u : unitaryGroup (Fin N) ℂ ↦
       mvPolynomialMulLeft (u : Matrix (Fin N) (Fin N) ℂ)ᵀ f) =
@@ -356,7 +356,7 @@ theorem span_range_mvPolynomialMulLeft_unitary {N n : ℕ} {μ : YoungDiagram} (
       simp only [e, MvPolynomial.renameEquiv_symm, MvPolynomial.renameEquiv_apply]
       refine congrArg (fun k ↦ rename k h) (funext fun x ↦ ?_)
       rw [Equiv.uniqueSigma_symm_apply, Subsingleton.elim default ()]
-    have hspan := span_range_prodMvPolynomialMulLeft_unitary (Φ := Unit)
+    have hspan := span_range_prodMvPolynomialMulLeft_eq_multiDualWeylModule (Φ := Unit)
       (N := fun _ ↦ N) (n := fun _ ↦ n) (μ := fun _ ↦ μ) (fun _ ↦ hμ)
       (he_symm f ▸ rename_mem_multiDualWeylModule () hf)
       ((map_ne_zero_iff e.symm e.symm.injective).mpr hf_ne)
