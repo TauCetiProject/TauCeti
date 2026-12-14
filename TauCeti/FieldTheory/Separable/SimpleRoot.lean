@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.Separable
 import Mathlib.FieldTheory.SeparableDegree
+-- Proof-only: a polynomial coprime to one vanishing at `x` is a unit at `x`.
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # Simple roots and separability
@@ -97,12 +99,8 @@ namespace Polynomial.Separable
 `b`. -/
 theorem isUnit_aeval_derivative {R B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
     {p : R[X]} (hp : p.Separable) {x : B} (hx : aeval x p = 0) :
-    IsUnit (aeval x (derivative p)) := by
-  obtain ⟨a, b, hab⟩ := hp
-  have h : aeval x b * aeval x (derivative p) = 1 := by
-    simpa [hx] using congrArg (aeval x) hab
-  refine isUnit_iff_exists.2 ⟨aeval x b, ?_, h⟩
-  rw [← map_mul, mul_comm, map_mul, h]
+    IsUnit (aeval x (derivative p)) :=
+  isUnit_aeval_of_isCoprime hx hp
 
 end Polynomial.Separable
 
