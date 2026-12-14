@@ -20,8 +20,9 @@ and if the zero term vanished, every such function would vanish, and with it `θ
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.apply_slice_rationalVectors`: `θ₀(f[ξ])` is the Fourier coefficient
-  of `b ↦ θ(ϱ(x⁻¹ k b) f)` at the character of `-ξ`.
+* `TauCeti.IsotropicSplitting.apply_slice_rationalVectors`: `θ₀(f[ξ])` is the integral against `μ`
+  of `b ↦ θ(ϱ(x⁻¹ k b) f)` times the character of `-ξ`, so for invariant probability `μ` the
+  Fourier coefficient of that function at the character of `-ξ`.
 * `TauCeti.IsotropicSplitting.hasSum_apply_slice`: if the family `θ₀(f[ξ])` is summable, its sum
   is `θ(f)`.
 * `TauCeti.IsotropicSplitting.zeroTerm_ne_zero`: for `θ ≠ 0` the zero term is not `0`.
@@ -64,12 +65,13 @@ variable {Φ : CMType E} (W : WeilData Φ)
   (hθ₀ : IsThetaFunctional V₀.rationalVectors ν₀ θ₀)
 
 include hθ h₄ h₇ hθ₀ in
-/-- **The rational slices are Fourier coefficients**: `θ₀(f[ξ])` is the mean over
-`b ∈ 𝔸^p / E^p` of `χ_{-ξ}(b) · θ(ϱ(x⁻¹ k b) f)`, where `χ_ξ(b) = β₁(ξ, b)²` for the datum `β₁`
-of the standard signs on `𝔸^p`. Here `E` contains primitive fourth and seventh roots of unity, `θ`
-is invariant under the rational vectors of `V`, `θ₀` is a theta functional of `V₀` for a
-right-invariant probability measure on the core quotient, and `μ` is a finite measure on
-`𝔸^p / E^p`. -/
+/-- **The rational slices are Fourier coefficients**: `θ₀(f[ξ])` is the integral against `μ`
+over `b ∈ 𝔸^p / E^p` of `χ_{-ξ}(b) · θ(ϱ(x⁻¹ k b) f)`, where `χ_ξ(b) = β₁(ξ, b)²` for the datum
+`β₁` of the standard signs on `𝔸^p`. When `μ` is the invariant probability measure this is the
+Fourier coefficient of `b ↦ θ(ϱ(x⁻¹ k b) f)` at `χ_{-ξ}`. Here `E` contains primitive fourth and
+seventh roots of unity, `θ` is invariant under the rational vectors of `V`, `θ₀` is a theta
+functional of `V₀` for a right-invariant probability measure on the core quotient, and `μ` is a
+finite measure on `𝔸^p / E^p`. -/
 theorem apply_slice_rationalVectors (f : W.spaceOfData s) (ξ : p → E) :
     θ₀ (D.slice W μ θ θ₀ ((FramedHermitianSpace.standard E p).rationalVectors ξ) f) =
       ∫ q, ((W.isSelfDualLattice_rationalVectors

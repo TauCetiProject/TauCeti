@@ -31,9 +31,10 @@ and `l` and `k` are dual, `β_s(x⁻¹ l a, x⁻¹ k b) = β_1(a, b)`.
 
 * `TauCeti.IsotropicSplitting.adelicHeisenbergDatum_lVec_kVec` and its seven companions: the
   Heisenberg datum of `V` on the vectors of the splitting.
-* `TauCeti.IsotropicSplitting.kVec_swap`, `TauCeti.IsotropicSplitting.lVec_rationalVectors`: the
-  frame `l` is the frame `k` of the swapped splitting, so it carries rational vectors to rational
-  vectors.
+* `TauCeti.IsotropicSplitting.swap_kVec`, `TauCeti.IsotropicSplitting.swap_lVec`: exchanging the
+  frames exchanges the vectors `x⁻¹ k a` and `x⁻¹ l a`.
+* `TauCeti.IsotropicSplitting.lVec_rationalVectors`: the frame `l` is the frame `k` of the swapped
+  splitting, so it carries rational vectors to rational vectors.
 * `TauCeti.IsotropicSplitting.kVec_rationalVectors`,
   `TauCeti.IsotropicSplitting.coreVec_rationalVectors`: the frame `k` and the core carry rational
   vectors to rational vectors.
@@ -94,9 +95,16 @@ theorem coreVec_apply (w : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E
     D.coreVec w = (D.infiniteSplitting.ι *ᵥ w.1, D.finiteSplitting.ι *ᵥ w.2) :=
   Prod.adelicMulVec_apply _ _
 
-/-- The vectors `x⁻¹ l a` of a splitting are the vectors `x⁻¹ k a` of the splitting with the
-frames exchanged. -/
-theorem kVec_swap : D.swap.kVec = D.lVec := by
+/-- The vectors `x⁻¹ k a` of the splitting with the frames exchanged are the vectors `x⁻¹ l a` of
+the splitting. -/
+@[simp]
+theorem swap_kVec : D.swap.kVec = D.lVec := by
+  ext a <;> simp [kVec_apply, lVec_apply]
+
+/-- The vectors `x⁻¹ l a` of the splitting with the frames exchanged are the vectors `x⁻¹ k a` of
+the splitting. -/
+@[simp]
+theorem swap_lVec : D.swap.lVec = D.kVec := by
   ext a <;> simp [kVec_apply, lVec_apply]
 
 variable (t : E) (ht : t ∈ skewAdjoint E)
@@ -208,7 +216,7 @@ theorem kVec_rationalVectors (γ : p → E) :
 theorem lVec_rationalVectors (γ : p → E) :
     D.lVec ((FramedHermitianSpace.standard E p).rationalVectors γ) =
       V.rationalVectors (D.l *ᵥ γ) := by
-  rw [← kVec_swap, kVec_rationalVectors, swap_k]
+  rw [← swap_kVec, kVec_rationalVectors, swap_k]
 
 /-- The core carries rational vectors to rational vectors: `x⁻¹ ι x₀ (x₀⁻¹ γ) = x⁻¹ (ι γ)`. -/
 @[simp]
