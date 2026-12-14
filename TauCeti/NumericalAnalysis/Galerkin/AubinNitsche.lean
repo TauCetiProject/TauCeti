@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 
 /-!
@@ -26,8 +26,14 @@ linear like `v ↦ a(v, z)`; over `ℝ` the order does not matter.
 ## Main results
 
 * `ContinuousLinearMap.norm_le_of_dualApproximation`: the **abstract Aubin–Nitsche lemma**.
+* `ContinuousLinearMap.norm_map_sub_starProjection_le`,
+  `ContinuousLinearMap.norm_map_sub_starProjection_le_sq_mul`: constructive bounds for
+  orthogonal projection with a nonnegative approximation constant.
 
 ## References
+
+* M. T. Nakao, M. Plum and Y. Watanabe, *Numerical Verification Methods and Computer-Assisted
+  Proofs for Partial Differential Equations*, Springer, 2019, Lemma 1.1, p. 7.
 
 * Prior formalization: [lean-NASC](https://github.com/bjbraams/lean-NASC), commit `8efdbf7`,
   `NASC/Galerkin.lean`, `NASC.norm_weak_galerkinError_le_of_dualApproximation`. The proof here
@@ -87,5 +93,49 @@ theorem norm_le_of_dualApproximation (A : V →L[𝕜] StrongDual 𝕜 V) (J : V
     positivity
   · rw [sq] at hsq
     exact le_of_mul_le_mul_right hsq hpos
+
+section AubinNitsche
+
+variable {X Y : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [NormedAddCommGroup Y]
+  [InnerProductSpace ℝ Y]
+
+/-- **Constructive Aubin–Nitsche bound.** Let `J : X → Y` be continuous linear between real inner
+product spaces, `A : D → Y` linear and onto with `⟪u, v⟫ = ⟪A u, J v⟫` for `u ∈ D`, `v ∈ X`, and
+let `P` be the orthogonal projection onto a subspace `V` with `‖v - P v‖ ≤ C ‖A v‖` on `D` and
+`C ≥ 0`. Then `‖J (v - P v)‖ ≤ C ‖v - P v‖` for every `v ∈ X`. -/
+theorem norm_map_sub_starProjection_le (J : X →L[ℝ] Y) (D : Submodule ℝ X) (A : D →ₗ[ℝ] Y)
+    (hA : Function.Surjective A) (hAJ : ∀ (u : D) (v : X), inner ℝ (u : X) v = inner ℝ (A u) (J v))
+    (V : Submodule ℝ X) [V.HasOrthogonalProjection] {C : ℝ} (hC : 0 ≤ C)
+    (hP : ∀ v : D, ‖(v : X) - V.starProjection v‖ ≤ C * ‖A v‖) (v : X) :
+    ‖J (v - V.starProjection v)‖ ≤ C * ‖v - V.starProjection v‖ := by
+  have h := ContinuousLinearMap.norm_le_of_dualApproximation (innerSL ℝ) J V
+    (e := v - V.starProjection v) (fun w ↦ ?_) hC fun g ↦ ?_
+  · refine h.trans ?_
+    rw [mul_assoc]
+    exact mul_le_of_le_one_left (mul_nonneg hC (norm_nonneg _)) (norm_innerSL_le ℝ)
+  · rw [innerSL_apply_apply]
+    exact V.starProjection_inner_eq_zero v w w.property
+  · obtain ⟨z, rfl⟩ := hA g
+    refine ⟨z, fun w ↦ ?_, ?_⟩
+    · rw [innerSL_apply_apply, real_inner_comm, hAJ]
+    · refine (Metric.infDist_le_dist_of_mem (V.starProjection_apply_mem (z : X))).trans ?_
+      rw [dist_eq_norm]
+      exact hP z
+
+/-- **Constructive Aubin–Nitsche bound, squared constant.** In the setting of
+`ContinuousLinearMap.norm_map_sub_starProjection_le`,
+`‖J (v - P v)‖ ≤ C² ‖A v‖` for every `v ∈ D`. -/
+theorem norm_map_sub_starProjection_le_sq_mul (J : X →L[ℝ] Y) (D : Submodule ℝ X)
+    (A : D →ₗ[ℝ] Y) (hA : Function.Surjective A)
+    (hAJ : ∀ (u : D) (v : X), inner ℝ (u : X) v = inner ℝ (A u) (J v))
+    (V : Submodule ℝ X) [V.HasOrthogonalProjection] {C : ℝ} (hC : 0 ≤ C)
+    (hP : ∀ v : D, ‖(v : X) - V.starProjection v‖ ≤ C * ‖A v‖) (v : D) :
+    ‖J ((v : X) - V.starProjection v)‖ ≤ C ^ 2 * ‖A v‖ :=
+  calc ‖J ((v : X) - V.starProjection v)‖
+    _ ≤ C * ‖(v : X) - V.starProjection v‖ := norm_map_sub_starProjection_le J D A hA hAJ V hC hP v
+    _ ≤ C * (C * ‖A v‖) := by gcongr; exact hP v
+    _ = C ^ 2 * ‖A v‖ := by ring
+
+end AubinNitsche
 
 end ContinuousLinearMap

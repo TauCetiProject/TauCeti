@@ -158,8 +158,8 @@ theorem coeff_eq_coeff_zero_mul_of_gaussEquation {a b c : K} (hc : ∀ k : ℕ, 
     rw [hr, coeff_zero, ih] at hk
     have hk₁ : (k : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero k
     have hk₂ : c + k ≠ 0 := fun h ↦ hc k (by linear_combination h)
-    rw [ordinaryHypergeometricCoefficient_add_one]
-    field_simp
+    rw [ordinaryHypergeometricCoefficient_add_one, mul_left_comm, div_mul_eq_mul_div,
+      eq_div_iff (mul_ne_zero hk₁ hk₂)]
     linear_combination -hk
 
 /-- **Gauss's equation for the hypergeometric coefficients.** If `c` is not a nonpositive integer

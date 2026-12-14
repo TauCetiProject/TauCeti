@@ -251,6 +251,15 @@ theorem image_naturalParameterization_Icc (hγ : BoundedVariationOn γ (Icc a b)
   rw [← hγ.image_variationOnFromTo_Icc hcont hab]
   exact hγ.locallyBoundedVariationOn.image_naturalParameterization (left_mem_Icc.2 hab)
 
+/-- The natural parameterization of a continuous rectifiable curve traces, on its length
+interval written as `[[0, L]]`, the same set as the curve on `[[a, b]]`. -/
+theorem image_naturalParameterization_uIcc (hγ : BoundedVariationOn γ (Icc a b))
+    (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
+    naturalParameterization γ (Icc a b) a '' uIcc 0 (eVariationOn γ (Icc a b)).toReal =
+      γ '' uIcc a b := by
+  rw [uIcc_of_le ENNReal.toReal_nonneg, uIcc_of_le hab]
+  exact hγ.image_naturalParameterization_Icc hcont hab
+
 /-- The natural parameterization of a continuous rectifiable curve has unit speed on its length
 interval. -/
 theorem hasUnitSpeedOn_naturalParameterization (hγ : BoundedVariationOn γ (Icc a b))

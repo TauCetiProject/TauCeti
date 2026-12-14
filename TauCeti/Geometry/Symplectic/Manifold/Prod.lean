@@ -32,6 +32,7 @@ Neither nondegeneracy nor finite dimensionality is needed.
 ## Main declarations
 
 * `TauCeti.SmoothTwoForm.prod`: the product form `pr₁*σ + pr₂*τ` on `M × N`.
+* `TauCeti.SmoothTwoForm.smul_prod_smul`: scaling both factors scales the product form.
 * `TauCeti.SmoothTwoForm.prod_apply`, `TauCeti.SmoothTwoForm.eval₂_prod`,
   `TauCeti.SmoothTwoForm.eval₂_prod_mk`: its evaluation on the components of tangent vectors.
 * `TauCeti.SmoothTwoForm.prod_inj`: on nonempty factors, the product form determines its two
@@ -83,6 +84,11 @@ theorem prod_def (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
     prod σ τ =
       SmoothForm.mpullback Prod.fst contMDiff_fst σ +
         SmoothForm.mpullback Prod.snd contMDiff_snd τ := (rfl)
+
+/-- Scaling both factors of a product form by `c` scales the product form by `c`. -/
+theorem smul_prod_smul (c : ℝ) (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
+    prod (c • σ) (c • τ) = c • prod σ τ := by
+  rw [prod_def, prod_def, map_smul, map_smul, smul_add]
 
 /-- Evaluation of the product form on a family of two tangent vectors. -/
 @[simp]

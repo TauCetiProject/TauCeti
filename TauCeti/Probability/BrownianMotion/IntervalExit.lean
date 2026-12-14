@@ -24,7 +24,8 @@ import TauCeti.Probability.Process.Stopping
 This file solves the one-dimensional Dirichlet exit-probability and Poisson mean exit-time problems
 on bounded open intervals `(a, b)` directly for native `ProbabilityTheory.IsBrownianReal`
 (unwrapping finite exit times via `WithTop.untopA`, without filtration or completeness hypotheses).
-For `B` a real Brownian motion, `x : ℝ`, and `τ := hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0`:
+For `B` a real Brownian motion, `x : ℝ`, and
+`τ := fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0`:
 * `ProbabilityTheory.IsBrownianReal.hittingAfter_compl_Icc_ae_eq_compl_Ioo`: exit times from
   `[a, b]` and `(a, b)` agree almost surely.
 * `ProbabilityTheory.IsBrownianReal.aemeasurable_eval_hittingAfter_compl_Ioo`,
@@ -48,7 +49,7 @@ open scoped NNReal ENNReal Topology Pointwise
 surely. -/
 theorem ProbabilityTheory.IsBrownianReal.ae_hittingAfter_compl_Ioo_ne_top {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P) (x a b : ℝ) :
-    ∀ᵐ ω ∂P, hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω ≠ ⊤ :=
+    ∀ᵐ ω ∂P, Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0 ≠ ⊤ :=
   hB.ae_hittingAfter_compl_ne_top x fun h ↦ (h ▸ mem_univ a : a ∈ Ioo a b).1.false
 
 namespace TauCeti.Probability
@@ -59,7 +60,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : ℝ≥0 �
 
 include hW hWm hWc in
 private theorem martingale_stoppedProcess_intervalExit (a b : ℝ) :
-    Martingale (stoppedProcess W (hittingAfter W (Ioo a b)ᶜ 0)) (Filtration.natural W hWm) P :=
+    Martingale (stoppedProcess W (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0))
+      (Filtration.natural W hWm) P :=
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   (hW.toIsPreBrownianReal.isFilteredPreBrownianReal_natural hWm).martingale
     |>.stoppedProcess_of_continuous hWc
@@ -70,10 +72,11 @@ section
 include hW hWm hWc hW0
 
 private theorem integral_min_intervalExit_eq_integral_sq (a b : ℝ) (T : ℝ≥0) :
-    ∫ ω, ((min (T : WithTop ℝ≥0) (hittingAfter W (Ioo a b)ᶜ 0 ω)).untopA : ℝ) ∂P =
-      ∫ ω, stoppedProcess W (hittingAfter W (Ioo a b)ᶜ 0) T ω ^ 2 ∂P := by
+    ∫ ω, ((min (T : WithTop ℝ≥0) (Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0)).untopA : ℝ) ∂P =
+      ∫ ω, stoppedProcess W (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0) T ω ^ 2 ∂P := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let τ := hittingAfter W (Ioo a b)ᶜ 0; let M : ℝ≥0 → Ω → ℝ := fun t ω ↦ W t ω ^ 2 - (t : ℝ)
+  let τ := fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0
+  let M : ℝ≥0 → Ω → ℝ := fun t ω ↦ W t ω ^ 2 - (t : ℝ)
   have hWF := hW.toIsPreBrownianReal.isFilteredPreBrownianReal_natural hWm
   have hτ : IsStoppingTime (Filtration.natural W hWm) τ :=
     (Filtration.stronglyAdapted_natural hWm).adapted.isStoppingTime_hittingAfter_compl_of_isOpen
@@ -88,9 +91,9 @@ private theorem integral_min_intervalExit_eq_integral_sq (a b : ℝ) (T : ℝ≥
       (.of_forall fun ω ↦ by simp [hW0 ω]) hτ T, zero_add]
 
 private theorem integral_stoppedValue_intervalExit_eq_zero {a b : ℝ} (h0 : (0 : ℝ) ∈ Icc a b) :
-    ∫ ω, stoppedValue W (hittingAfter W (Ioo a b)ᶜ 0) ω ∂P = 0 := by
+    ∫ ω, stoppedValue W (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0) ω ∂P = 0 := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let τ := hittingAfter W (Ioo a b)ᶜ 0
+  let τ := (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0)
   have hτ : IsStoppingTime (Filtration.natural W hWm) τ :=
     (Filtration.stronglyAdapted_natural hWm).adapted.isStoppingTime_hittingAfter_compl_of_isOpen
       hWc isOpen_Ioo 0
@@ -112,9 +115,9 @@ private theorem integral_stoppedValue_intervalExit_eq_zero {a b : ℝ} (h0 : (0 
         hτ (n : ℝ≥0)).symm)
 
 private theorem integrable_intervalExit_of_mem_Icc {a b : ℝ} (h0 : (0 : ℝ) ∈ Icc a b) :
-    Integrable (fun ω ↦ ((hittingAfter W (Ioo a b)ᶜ 0 ω).untopA : ℝ)) P := by
+    Integrable (fun ω ↦ ((Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0).untopA : ℝ)) P := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let τ := hittingAfter W (Ioo a b)ᶜ 0; let C : ℝ := max |a| |b|
+  let τ := (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0); let C : ℝ := max |a| |b|
   have hτ_meas : Measurable τ := measurable_hittingAfter_of_isClosed (fun t ↦ (hWm t).measurable)
     hWc isOpen_Ioo.isClosed_compl 0
   have hfin_ae := hW.ae_hittingAfter_compl_Ioo_ne_top 0 a b; simp only [zero_add] at hfin_ae
@@ -144,7 +147,7 @@ private theorem integrable_intervalExit_of_mem_Icc {a b : ℝ} (h0 : (0 : ℝ) �
   exact (le_of_tendsto hlin_tend (.of_forall hlin_le)).trans_lt ENNReal.ofReal_lt_top
 
 private theorem integrable_stoppedValue_intervalExit {a b : ℝ} (h0 : (0 : ℝ) ∈ Icc a b) :
-    Integrable (stoppedValue W (hittingAfter W (Ioo a b)ᶜ 0)) P := by
+    Integrable (stoppedValue W (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0)) P := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   have hfin_ae := hW.ae_hittingAfter_compl_Ioo_ne_top 0 a b; simp only [zero_add] at hfin_ae
   refine .of_bound (stronglyMeasurable_stoppedValue_of_continuous hWm hWc
@@ -155,9 +158,9 @@ private theorem integrable_stoppedValue_intervalExit {a b : ℝ} (h0 : (0 : ℝ)
     with h | h <;> simp [stoppedValue, h]
 
 private theorem integral_intervalExit_eq_of_mem_Icc {a b : ℝ} (h0 : (0 : ℝ) ∈ Icc a b) :
-    ∫ ω, ((hittingAfter W (Ioo a b)ᶜ 0 ω).untopA : ℝ) ∂P = -a * b := by
+    ∫ ω, ((Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0).untopA : ℝ) ∂P = -a * b := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let τ := hittingAfter W (Ioo a b)ᶜ 0
+  let τ := (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0)
   have hτ_meas : Measurable τ := measurable_hittingAfter_of_isClosed (fun t ↦ (hWm t).measurable)
     hWc isOpen_Ioo.isClosed_compl 0
   have hfin_ae := hW.ae_hittingAfter_compl_Ioo_ne_top 0 a b; simp only [zero_add] at hfin_ae
@@ -202,8 +205,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 �
 /-- **Open- versus closed-interval exit for Brownian motion**: for all `x, a, b : ℝ`, the first
 exit time of `x + B` from `[a, b]` agrees almost surely with its first exit time from `(a, b)`. -/
 theorem hittingAfter_compl_Icc_ae_eq_compl_Ioo (hB : IsBrownianReal B P) (x a b : ℝ) :
-    hittingAfter (fun t ω ↦ x + B t ω) (Icc a b)ᶜ 0 =ᵐ[P]
-      hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 := by
+    (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) (Icc a b)ᶜ 0) =ᵐ[P]
+      (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0) := by
   rw [← Ici_inter_Iic, compl_inter, compl_Ici, compl_Iic, ← Ioi_inter_Iio, compl_inter, compl_Ioi,
     compl_Iio, hittingAfter_union, hittingAfter_union, hittingAfter_comp (f := (x + ·)),
     hittingAfter_comp (f := (x + ·)), hittingAfter_comp (f := (x + ·)),
@@ -214,29 +217,31 @@ theorem hittingAfter_compl_Icc_ae_eq_compl_Ioo (hB : IsBrownianReal B P) (x a b 
 
 /-- When `x ∉ (a, b)`, the first exit time of `x + B` from `(a, b)` is almost surely `0`. -/
 theorem hittingAfter_compl_Ioo_ae_eq_zero_of_notMem (hB : IsBrownianReal B P) {x a b : ℝ}
-    (hx : x ∉ Ioo a b) : hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 =ᵐ[P] 0 := by
+    (hx : x ∉ Ioo a b) :
+    (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0) =ᵐ[P] 0 := by
   obtain ⟨W, _, _, hW0, _, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
   exact ((hWB.symm.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0).trans (.of_forall fun ω ↦
-    le_antisymm (hittingAfter_le_of_mem le_rfl (by simpa [hW0 ω] using hx)) bot_le)
+    le_antisymm (Function.hittingAfter_le_of_mem le_rfl (by simpa [hW0 ω] using hx)) bot_le)
 
-/-- Evaluating `B` at `(hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA` is almost
+/-- Evaluating `B` at `(Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA` is almost
 everywhere measurable, without assuming completeness of the ambient measurable space. -/
 theorem aemeasurable_eval_hittingAfter_compl_Ioo (hB : IsBrownianReal B P) (x a b : ℝ) :
-    AEMeasurable (fun ω ↦ B (hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA ω) P := by
+    AEMeasurable (fun ω ↦ B (Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA ω)
+      P := by
   obtain ⟨W, hWm, hWc, _, _, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
-  have hτ_meas : Measurable (hittingAfter (fun t ω ↦ x + W t ω) (Ioo a b)ᶜ 0) :=
+  have hτ_meas : Measurable (fun ω ↦ Function.hittingAfter (fun t ↦ x + W t ω) (Ioo a b)ᶜ 0) :=
     measurable_hittingAfter_of_isClosed (fun t ↦ (measurable_const_add x).comp (hWm t).measurable)
       (fun ω ↦ (continuous_const_add x).comp (hWc ω)) isOpen_Ioo.isClosed_compl 0
   exact (stronglyMeasurable_stoppedValue_of_continuous hWm hWc hτ_meas).measurable.aemeasurable
     |>.congr ((hWB.and ((hWB.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0)).mono
-      fun _ ⟨hω, hτ⟩ ↦ by simp only [stoppedValue, hτ, hω])
+      fun _ ⟨hω, _⟩ ↦ by simp only [stoppedValue, hω])
 
 /-- Starting from `x ∈ [a, b]`, the position of `x + B` at its first exit from `(a, b)` equals
 either `a` or `b` almost surely. -/
 theorem ae_eval_hittingAfter_compl_Ioo_eq_or_eq (hB : IsBrownianReal B P) {x a b : ℝ}
     (hx : x ∈ Icc a b) : ∀ᵐ ω ∂P,
-      x + B (hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA ω = a ∨
-        x + B (hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA ω = b := by
+      x + B (Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA ω = a ∨
+        x + B (Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA ω = b := by
   obtain ⟨W, _, hWc, hW0, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
   filter_upwards [hWB, (hWB.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0,
     hW.ae_hittingAfter_compl_Ioo_ne_top x a b] with ω hω hτ hfin
@@ -248,25 +253,28 @@ theorem ae_eval_hittingAfter_compl_Ioo_eq_or_eq (hB : IsBrownianReal B P) {x a b
 probability that `x + B` exits `(a, b)` through `b` equals `(x - a) / (b - a)`. -/
 theorem measureReal_eval_hittingAfter_compl_Ioo_eq_right (hB : IsBrownianReal B P) {x a b : ℝ}
     (hab : a < b) (hx : x ∈ Icc a b) :
-    P.real {ω | x + B (hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA ω = b} =
+    P.real {ω | x + B (Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA ω = b} =
       (x - a) / (b - a) := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨W, hWm, hWc, hW0, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
   have h0 : (0 : ℝ) ∈ Icc (a - x) (b - x) := ⟨sub_nonpos.mpr hx.1, sub_nonneg.mpr hx.2⟩
-  have hτ_eq := (hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
-    rw [preimage_compl, preimage_const_add_Ioo]
-  let Z : Ω → ℝ := fun ω ↦ x + stoppedValue W (hittingAfter W (Ioo (a - x) (b - x))ᶜ 0) ω
+  have hτ_eq : ∀ ω, Function.hittingAfter (fun t ↦ x + W t ω) (Ioo a b)ᶜ 0 =
+      Function.hittingAfter (W · ω) (Ioo (a - x) (b - x))ᶜ 0 := fun ω ↦ congrFun
+    ((hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
+      rw [preimage_compl, preimage_const_add_Ioo]) ω
+  let Z : Ω → ℝ := fun ω ↦
+    x + stoppedValue W (fun ω ↦ Function.hittingAfter (W · ω) (Ioo (a - x) (b - x))ᶜ 0) ω
   have hZ_meas : Measurable Z := (measurable_const_add x).comp
     (stronglyMeasurable_stoppedValue_of_continuous hWm hWc
       (measurable_hittingAfter_of_isClosed (fun t ↦ (hWm t).measurable) hWc
         isOpen_Ioo.isClosed_compl 0)).measurable
-  have hset_ae : {ω | x + B (hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA ω = b}
+  have hset_ae : {ω | x + B (Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA ω = b}
       =ᵐ[P] Z ⁻¹' {b} := eventuallyEqSet_iff.mpr <|
-    (hWB.and ((hWB.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0)).mono fun _ ⟨hω, hτ⟩ ↦ by
-      simp only [mem_ofPred_eq, mem_preimage, mem_singleton_iff, Z, stoppedValue, ← hτ_eq, hτ, hω]
+    (hWB.and ((hWB.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0)).mono fun _ ⟨hω, _⟩ ↦ by
+      simp only [mem_ofPred_eq, mem_preimage, mem_singleton_iff, Z, stoppedValue, ← hτ_eq, hω]
   have hind_eq : (fun ω ↦ Z ω - a) =ᵐ[P] fun ω ↦ (b - a) * (Z ⁻¹' {b}).indicator 1 ω := by
     filter_upwards [hW.ae_eval_hittingAfter_compl_Ioo_eq_or_eq hx] with ω hω
-    dsimp only [Z, stoppedValue]; rw [← hτ_eq]; rcases hω with hZa | hZb
+    dsimp only [Z, stoppedValue]; simp only [← hτ_eq]; rcases hω with hZa | hZb
     · rw [indicator_of_notMem (fun h ↦ hab.ne (hZa.symm.trans h)), mul_zero, sub_eq_zero.mpr hZa]
     · rw [indicator_of_mem hZb, Pi.one_apply, mul_one]; exact congrArg (· - a) hZb
   have hS_int := integrable_stoppedValue_intervalExit hW hWm hWc hW0 h0
@@ -281,7 +289,7 @@ theorem measureReal_eval_hittingAfter_compl_Ioo_eq_right (hB : IsBrownianReal B 
 /-- `ℝ≥0∞`-valued upper exit probability for Brownian motion on `(a, b)`. -/
 theorem measure_eval_hittingAfter_compl_Ioo_eq_right (hB : IsBrownianReal B P) {x a b : ℝ}
     (hab : a < b) (hx : x ∈ Icc a b) :
-    P {ω | x + B (hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA ω = b} =
+    P {ω | x + B (Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA ω = b} =
       ENNReal.ofReal ((x - a) / (b - a)) := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   rw [← ENNReal.ofReal_toReal (measure_ne_top P _), ← measureReal_def,
@@ -291,32 +299,32 @@ theorem measure_eval_hittingAfter_compl_Ioo_eq_right (hB : IsBrownianReal B P) {
 probability that `x + B` exits `(a, b)` through `a` equals `(b - x) / (b - a)`. -/
 theorem measureReal_eval_hittingAfter_compl_Ioo_eq_left (hB : IsBrownianReal B P) {x a b : ℝ}
     (hab : a < b) (hx : x ∈ Icc a b) :
-    P.real {ω | x + B (hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA ω = a} =
+    P.real {ω | x + B (Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA ω = a} =
       (b - x) / (b - a) := by
   have hneg := hB.neg.measureReal_eval_hittingAfter_compl_Ioo_eq_right (neg_lt_neg hab)
     ⟨neg_le_neg hx.2, neg_le_neg hx.1⟩
-  have hτ : hittingAfter (fun t ω ↦ -x + (-B) t ω) (Ioo (-b) (-a))ᶜ 0 =
-      hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 := by
+  have hτ : (fun ω ↦ Function.hittingAfter (fun t ↦ -x + (-B) t ω) (Ioo (-b) (-a))ᶜ 0) =
+      (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0) := by
     rw [hittingAfter_neg_const_add_neg, neg_preimage, compl_neg, neg_Ioo, neg_neg, neg_neg]
-  rw [hτ] at hneg
+  simp only [fun ω ↦ congrFun hτ ω] at hneg
   refine (congrArg P.real ?_).trans (hneg.trans (by ring))
   ext ω; simp only [mem_ofPred_eq, Pi.neg_apply]; constructor <;> intro <;> linarith
 
 /-- `ℝ≥0∞`-valued lower exit probability for Brownian motion on `(a, b)`. -/
 theorem measure_eval_hittingAfter_compl_Ioo_eq_left (hB : IsBrownianReal B P) {x a b : ℝ}
     (hab : a < b) (hx : x ∈ Icc a b) :
-    P {ω | x + B (hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA ω = a} =
+    P {ω | x + B (Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA ω = a} =
       ENNReal.ofReal ((b - x) / (b - a)) := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   rw [← ENNReal.ofReal_toReal (measure_ne_top P _), ← measureReal_def,
     hB.measureReal_eval_hittingAfter_compl_Ioo_eq_left hab hx]
 
 /-- **Exit-position law of Brownian motion on `(a, b)`**: for `a < b` and `x ∈ [a, b]`, the exit
-position `x + B (hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA ω` has the two-point
+position `x + B (Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA ω` has the two-point
 law `((b - x) / (b - a)) • δ_a + ((x - a) / (b - a)) • δ_b`. -/
 theorem hasLaw_eval_hittingAfter_compl_Ioo (hB : IsBrownianReal B P) {x a b : ℝ} (hab : a < b)
     (hx : x ∈ Icc a b) :
-    HasLaw (fun ω ↦ x + B (hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA ω)
+    HasLaw (fun ω ↦ x + B (Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA ω)
       (ENNReal.ofReal ((b - x) / (b - a)) • Measure.dirac a +
         ENNReal.ofReal ((x - a) / (b - a)) • Measure.dirac b) P := by
   have hm := (hB.aemeasurable_eval_hittingAfter_compl_Ioo x a b).const_add x
@@ -329,15 +337,18 @@ theorem hasLaw_eval_hittingAfter_compl_Ioo (hB : IsBrownianReal B P) {x a b : �
   exact congrArg₂ (· + ·) (congrArg (· • _) (hB.measure_eval_hittingAfter_compl_Ioo_eq_left hab hx))
     (congrArg (· • _) (hB.measure_eval_hittingAfter_compl_Ioo_eq_right hab hx))
 
-/-- The first exit time `(hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA` of `x + B`
+/-- The first exit time `(Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA` of `x + B`
 from any open interval `(a, b)` is integrable. -/
 theorem integrable_hittingAfter_compl_Ioo (hB : IsBrownianReal B P) (x a b : ℝ) :
-    Integrable (fun ω ↦ ((hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA : ℝ)) P := by
+    Integrable (fun ω ↦ ((Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA : ℝ))
+      P := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   by_cases hx : x ∈ Ioo a b
   · obtain ⟨W, hWm, hWc, hW0, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
-    have hτ_eq := (hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
-      rw [preimage_compl, preimage_const_add_Ioo]
+    have hτ_eq : ∀ ω, Function.hittingAfter (fun t ↦ x + W t ω) (Ioo a b)ᶜ 0 =
+        Function.hittingAfter (W · ω) (Ioo (a - x) (b - x))ᶜ 0 := fun ω ↦ congrFun
+      ((hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
+        rw [preimage_compl, preimage_const_add_Ioo]) ω
     exact (integrable_intervalExit_of_mem_Icc hW hWm hWc hW0
         ⟨sub_nonpos.mpr hx.1.le, sub_nonneg.mpr hx.2.le⟩).congr
       (((hWB.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0).mono fun _ hω ↦ by
@@ -346,17 +357,19 @@ theorem integrable_hittingAfter_compl_Ioo (hB : IsBrownianReal B P) (x a b : ℝ
       ((hB.hittingAfter_compl_Ioo_ae_eq_zero_of_notMem hx).mono fun _ hω ↦ by simp [hω])
 
 /-- **Mean exit time of Brownian motion from `(a, b)`**: for `a ≤ b` and all `x : ℝ`,
-`∫ ω, ((hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA : ℝ) ∂P =`
+`∫ ω, ((Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA : ℝ) ∂P =`
 `max 0 ((x - a) * (b - x))`. -/
 theorem integral_hittingAfter_compl_Ioo (hB : IsBrownianReal B P) (x : ℝ) {a b : ℝ} (hab : a ≤ b) :
-    ∫ ω, ((hittingAfter (fun t ω ↦ x + B t ω) (Ioo a b)ᶜ 0 ω).untopA : ℝ) ∂P =
+    ∫ ω, ((Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA : ℝ) ∂P =
       max 0 ((x - a) * (b - x)) := by
   by_cases hx : x ∈ Ioo a b
   · obtain ⟨W, hWm, hWc, hW0, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
-    have hτ_eq := (hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
-      rw [preimage_compl, preimage_const_add_Ioo]
+    have hτ_eq : ∀ ω, Function.hittingAfter (fun t ↦ x + W t ω) (Ioo a b)ᶜ 0 =
+        Function.hittingAfter (W · ω) (Ioo (a - x) (b - x))ᶜ 0 := fun ω ↦ congrFun
+      ((hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
+        rw [preimage_compl, preimage_const_add_Ioo]) ω
     rw [integral_congr_ae (((hWB.symm.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0).mono
-        fun _ hω ↦ congrArg (fun q : WithTop ℝ≥0 ↦ (q.untopA : ℝ)) (hω.trans (congrFun hτ_eq _))),
+        fun _ hω ↦ congrArg (fun q : WithTop ℝ≥0 ↦ (q.untopA : ℝ)) (hω.trans (hτ_eq _))),
       integral_intervalExit_eq_of_mem_Icc hW hWm hWc hW0
         ⟨sub_nonpos.mpr hx.1.le, sub_nonneg.mpr hx.2.le⟩,
       neg_sub, max_eq_right (mul_nonneg (sub_nonneg.mpr hx.1.le) (sub_nonneg.mpr hx.2.le))]
@@ -366,10 +379,10 @@ theorem integral_hittingAfter_compl_Ioo (hB : IsBrownianReal B P) (x : ℝ) {a b
       max_eq_left ((not_and_or.mp hx).elim (fun h ↦ by nlinarith) fun h ↦ by nlinarith)]
 
 /-- **Mean exit time of Brownian motion from `(-K, K)`**: for `K ≥ 0` and all `x : ℝ`,
-`∫ ω, ((hittingAfter (fun t ω ↦ x + B t ω) (Ioo (-K) K)ᶜ 0 ω).untopA : ℝ) ∂P =`
+`∫ ω, ((Function.hittingAfter (fun t ↦ x + B t ω) (Ioo (-K) K)ᶜ 0).untopA : ℝ) ∂P =`
 `max 0 (K ^ 2 - x ^ 2)`. -/
 theorem integral_hittingAfter_compl_Ioo_neg (hB : IsBrownianReal B P) (x : ℝ) {K : ℝ} (hK : 0 ≤ K) :
-    ∫ ω, ((hittingAfter (fun t ω ↦ x + B t ω) (Ioo (-K) K)ᶜ 0 ω).untopA : ℝ) ∂P =
+    ∫ ω, ((Function.hittingAfter (fun t ↦ x + B t ω) (Ioo (-K) K)ᶜ 0).untopA : ℝ) ∂P =
       max 0 (K ^ 2 - x ^ 2) := by
   rw [hB.integral_hittingAfter_compl_Ioo x (neg_le_self hK)]; congr 1; ring
 

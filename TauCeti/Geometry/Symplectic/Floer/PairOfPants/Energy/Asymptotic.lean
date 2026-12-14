@@ -56,12 +56,13 @@ specializations to the constant form `SymplecticForm.constSmooth`.
   `TauCeti.Floer.tendsto_setIntegral_preimage_truncation_inter`,
   `TauCeti.Floer.tendsto_intervalIntegral_endLoop`,
   `TauCeti.Floer.tendsto_intervalIntegral_endChart`,
-  `TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact`: integrals over `S` are limits of
+  `TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact`,
+  `TauCeti.Floer.tendsto_intervalIntegral_endChart_puncture_rec`: integrals over `S` are limits of
   integrals over its truncations, with the output end recentred at any `c` or not, and so are
   integrals over the part of `S` in a measurable set, such as the part beyond a given height on
   one end; integrals of a Hamiltonian along the end loops converge to its integral along their
   pointwise limits, either when the Hamiltonian is globally bounded or when the map takes values
-  in a compact set.
+  in a compact set, and then on all three ends at once.
 * `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_ne_top_of_isCompact`: when `u` maps
   `S` into a compact set `B`, a nonnegative Floer energy density has finite integral as soon as the
   area density and curvature term are integrable, without assuming convergence of the end integrals
@@ -184,14 +185,15 @@ theorem tendsto_intervalIntegral_endChart {M : Type*} [TopologicalSpace M]
       (by simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using hx)
 
 /-- If `u` maps `S` into a compact set `B`, `H_q` is continuous, and the end loops
-`t ↦ u(φ_q(±s, t))` converge pointwise to `x` as `s → ∞`, then the integrals
+`t ↦ u(φ_q(±s, t))` converge pointwise on `[0, 1]` to `x` as `s → ∞`, then the integrals
 `∫₀¹ H_q(t, u(φ_q(±s, t))) dt` converge to `∫₀¹ H_q(t, x(t)) dt`. Unlike
 `TauCeti.Floer.tendsto_intervalIntegral_endLoop`, no global bound on `H_q` is needed. -/
 theorem tendsto_intervalIntegral_endChart_of_isCompact {M : Type*} [TopologicalSpace M]
     {H : Puncture → ℝ → M → ℝ} {q : Puncture} (hHc : Continuous (uncurry (H q))) {B : Set M}
     (hB : IsCompact B) {u : ℝ × ℝ → M} (hu : ContinuousOn u thricePuncturedSphereReal)
     (huB : ∀ z ∈ thricePuncturedSphereReal, u z ∈ B) {x : ℝ → M}
-    (hx : ∀ t, Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (x t))) :
+    (hx : ∀ t ∈ Icc (0 : ℝ) 1,
+      Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (x t))) :
     Tendsto (fun s : ℝ ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * s, t))))
       atTop (𝓝 (∫ t in (0 : ℝ)..1, H q t (x t))) := by
   have hmem {s : ℝ} (hs : 0 < s) (t : ℝ) :
@@ -207,9 +209,44 @@ theorem tendsto_intervalIntegral_endChart_of_isCompact {M : Type*} [TopologicalS
         (continuous_const.prodMk continuous_id))
         (hmem (lt_max_of_lt_right zero_lt_one))).continuousOn)
       (fun s t _ ↦ huB _ (hmem (lt_max_of_lt_right zero_lt_one) t))
-      fun t _ ↦ (hx t).congr' ((eventually_ge_atTop (1 : ℝ)).mono fun s hs ↦ by
-        simp only [max_eq_left hs])
+      fun t ht ↦ (hx t (by simpa using ht)).congr'
+        ((eventually_ge_atTop (1 : ℝ)).mono fun s hs ↦ by simp only [max_eq_left hs])
   exact hlim.congr' ((eventually_ge_atTop (1 : ℝ)).mono fun s hs ↦ by simp only [max_eq_left hs])
+
+/-- The Hamiltonian terms along the circles of the three ends of `u` converge to the Hamiltonian
+terms at the asymptotic loops `γ₀`, `γ₁` and `γ`, for continuous Hamiltonians on a compact
+space (`TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact` on each end). -/
+theorem tendsto_intervalIntegral_endChart_puncture_rec {M : Type*} [TopologicalSpace M]
+    [CompactSpace M] {u : ℝ × ℝ → M} {H : Puncture → ℝ → M → ℝ}
+    (hu : ContinuousOn u thricePuncturedSphereReal) (hHc : ∀ q, Continuous (uncurry (H q)))
+    {y₀ y₁ y : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y}
+    (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (q : Puncture) :
+    Tendsto (fun s ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * s, t)))) atTop
+      (𝓝 (Puncture.rec (∫ t in (0 : ℝ)..1, H .zero t (γ₀.extend t))
+        (∫ t in (0 : ℝ)..1, H .one t (γ₁.extend t)) (∫ t in (0 : ℝ)..1, H .inf t (γ.extend t))
+        q)) := by
+  have hext (q : Puncture) {x : M} {δ : Path x x}
+      (hδ : ∀ t : unitInterval,
+        Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (δ t))) :
+      Tendsto (fun s ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * s, t)))) atTop
+        (𝓝 (∫ t in (0 : ℝ)..1, H q t (δ.extend t))) :=
+    tendsto_intervalIntegral_endChart_of_isCompact (hHc q) isCompact_univ hu
+      (fun _ _ ↦ mem_univ _) fun t ht ↦ by simpa only [Path.extend_apply δ ht] using hδ ⟨t, ht⟩
+  have hin (q : Puncture) (hq : q.endSign = 1) {x : M} {δ : Path x x}
+      (hδ : ∀ t : unitInterval, Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (δ t)))
+      (t : unitInterval) :
+      Tendsto (fun s : ℝ ↦ u (endChart q (q.endSign * s, t))) atTop (𝓝 (δ t)) := by
+    simpa only [hq, one_mul, Function.comp_def, id] using
+      (hδ t).comp (tendsto_id.prodMk tendsto_const_nhds)
+  cases q
+  · exact hext _ (hin _ Puncture.endSign_zero hγ₀)
+  · exact hext _ (hin _ Puncture.endSign_one hγ₁)
+  · refine hext _ fun t ↦ ?_
+    simpa only [Puncture.endSign_inf, neg_one_mul, Function.comp_def] using
+      (hγ t).comp (tendsto_neg_atTop_atBot.prodMk tendsto_const_nhds)
 
 end Floer
 

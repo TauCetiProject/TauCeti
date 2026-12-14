@@ -36,6 +36,10 @@ those fibres.
 * `TauCeti.IsSmoothForm.contMDiff_alternatingFormInner`,
   `TauCeti.IsSmoothForm.continuous_alternatingFormInner`: the Gram pairing of `C^n` forms is `C^n`,
   and that of continuous forms is continuous for a continuous metric.
+* `TauCeti.continuous_alternatingFormInner_of_continuous`: for a continuous metric, the Gram
+  pairing of continuous families of forms over a parameter space is continuous.
+* `TauCeti.formMetric_eq_toContinuousRiemannianMetric`: for a `C^n` metric, `TauCeti.formMetric`
+  is the `C^n` Riemannian metric `TauCeti.alternatingFormRiemannianMetric` on the bundle of forms.
 * `TauCeti.IsSmoothForm.exists_bound_norm_of_isCompact`: for a continuous metric, the comass of a
   continuous form is bounded on compact sets.
 * `TauCeti.RoughForm.norm_wedge_apply_le`: pointwise, the comass of `φ ∧ ψ` for a one-form `φ` is
@@ -93,6 +97,25 @@ theorem formMetric_inner (x : M) (v w : TangentSpace I x [⋀^Fin k]→L[ℝ] �
     IsContinuousRiemannianBundle.toIsContMDiffZero
   exact alternatingFormRiemannianMetric_inner (I := I) (V := (TangentSpace I : M → Type _)) x v w
 
+/-- The Gram pairing of two families of forms over the same base points, continuous as maps to the
+total space of the bundle of `k`-forms, is continuous when the Riemannian metric is continuous. The
+parameter space `X` is any topological space, so the families may depend jointly on a point of `M`
+and on further parameters. -/
+theorem continuous_alternatingFormInner_of_continuous {X : Type*} [TopologicalSpace X]
+    {b : X → M} {α β : ∀ p, TangentSpace I (b p) [⋀^Fin k]→L[ℝ] ℝ}
+    (hα : Continuous fun p ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) (b p) (α p))
+    (hβ : Continuous fun p ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) (b p) (β p)) :
+    Continuous fun p ↦ alternatingFormInner (TangentSpace I (b p)) k (α p) (β p) := by
+  have hb : Continuous b := (FiberBundle.continuous_proj _ _).comp hα
+  have h : Continuous fun p ↦ TotalSpace.mk' ℝ (E := Bundle.Trivial M ℝ) (b p)
+      ((formMetric I M k).inner (b p) (α p) (β p)) :=
+    ((formMetric I M k).continuous.comp hb).clm_bundle_apply₂ (F₁ := E [⋀^Fin k]→L[ℝ] ℝ)
+      (F₂ := E [⋀^Fin k]→L[ℝ] ℝ) hα hβ
+  exact (continuous_snd.comp ((Trivial.homeomorphProd M ℝ).continuous.comp h)).congr
+    fun p ↦ formMetric_inner (b p) (α p) (β p)
+
 end Continuous
 
 variable {n : ℕ∞ω} [IsManifold I (n + 1) M]
@@ -107,6 +130,23 @@ theorem IsSmoothForm.contMDiff_alternatingFormInner {α β : RoughForm I M ℝ k
   let : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
     TangentBundle.contMDiffVectorBundle
   exact hα.contMDiff.alternatingFormInner_bundle hβ.contMDiff
+
+/-- For a `C^n` Riemannian metric, the continuous fibre metric `TauCeti.formMetric` on `k`-forms is
+the underlying continuous metric of the `C^n` Riemannian metric
+`TauCeti.alternatingFormRiemannianMetric` of the bundle of `k`-forms: both are the Gram inner
+product. -/
+theorem formMetric_eq_toContinuousRiemannianMetric
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] :
+    letI : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
+      TangentBundle.contMDiffVectorBundle
+    formMetric I M k = (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) n
+      k).toContinuousRiemannianMetric := by
+  let : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
+    TangentBundle.contMDiffVectorBundle
+  ext x v w
+  rw [formMetric_inner]
+  exact (alternatingFormRiemannianMetric_inner (I := I) (n := n)
+    (V := (TangentSpace I : M → Type _)) x v w).symm
 
 /-- The Gram pairing of continuous real forms on a manifold with a continuous Riemannian metric is
 continuous, without requiring orientability. -/

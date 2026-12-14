@@ -135,7 +135,7 @@ private theorem radialFunction_hypotheses (h : IsLiouvilleCompletion ω α W)
       IsClosed {y | y ∈ {y | R < liouvilleRadialCoordinate Z W y} ∧
         liouvilleRadialCoordinate Z W y = liouvilleRadialCoordinate Z W (γ t₀)} := by
   have hW : ∀ y, R < liouvilleRadialCoordinate Z W y → y ∉ W := fun _ hy ↦
-    (h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt hy)
+    h.notMem_of_lt_liouvilleRadialCoordinate hZ hR hy
   exact ⟨isOpen_lt continuous_const (h.continuous_liouvilleRadialCoordinate hZ),
     fun y hy ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ (hW y hy)).mdifferentiableAt (by simp),
     fun y hy ↦ h.mvfderiv_liouvilleRadialCoordinate_apply hZ (hW y hy), fun y hy ↦ hF y hy,

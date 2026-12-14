@@ -544,7 +544,8 @@ same topology on the ordinary tensor product as the tensor ideal built from the 
 theorem isAdic_tensorIdeal :
     letI := (tensorIdeal A B C).adicTopology
     IsAdic (J.map (Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] C) ⊔
-      K.map (Algebra.TensorProduct.includeRight : C →ₐ[A] B ⊗[A] C)) := by
+      (K.map (Algebra.TensorProduct.includeRight : C →ₐ[A] B ⊗[A] C) :
+        Ideal (B ⊗[A] C))) := by
   let := (tensorIdeal A B C).adicTopology
   exact IsAdic.of_radical_eq rfl (tensorIdeal_fg A B C)
     (Submodule.FG.sup (hJfg.map _) (hKfg.map _)) (tensorIdeal_radical_eq A B C J K hJ hK)
@@ -554,7 +555,8 @@ ideals of definition of the factors. It fixes the ordinary tensor product. -/
 noncomputable def idealEquiv :
     CompletedTensorProduct A B C ≃ₐ[B ⊗[A] C]
       AdicCompletion (J.map (Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] C) ⊔
-        K.map (Algebra.TensorProduct.includeRight : C →ₐ[A] B ⊗[A] C)) (B ⊗[A] C) := by
+        (K.map (Algebra.TensorProduct.includeRight : C →ₐ[A] B ⊗[A] C) :
+          Ideal (B ⊗[A] C))) (B ⊗[A] C) := by
   letI : WithIdeal (B ⊗[A] C) := ⟨tensorIdeal A B C⟩
   exact IsAdic.adicCompletionEquiv rfl (isAdic_tensorIdeal A B C J K hJ hK hJfg hKfg)
     (tensorIdeal_fg A B C) (Submodule.FG.sup (hJfg.map _) (hKfg.map _))
@@ -575,8 +577,8 @@ theorem idealEquiv_inr (c : C) :
 
 /-- The comparison is bicontinuous for the adic topologies of the extended tensor ideals. -/
 theorem isHomeomorph_idealEquiv :
-    let L := J.map (Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] C) ⊔
-      K.map (Algebra.TensorProduct.includeRight : C →ₐ[A] B ⊗[A] C)
+    let L := J.map (Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] C).toRingHom ⊔
+      K.map (Algebra.TensorProduct.includeRight : C →ₐ[A] B ⊗[A] C).toRingHom
     @IsHomeomorph _ _ _ (L.map (algebraMap (B ⊗[A] C) (AdicCompletion L (B ⊗[A] C)))).adicTopology
       (idealEquiv A B C J K hJ hK hJfg hKfg) := by
   let : WithIdeal (B ⊗[A] C) := ⟨tensorIdeal A B C⟩

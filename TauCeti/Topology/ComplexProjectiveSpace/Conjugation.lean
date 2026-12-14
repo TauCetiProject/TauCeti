@@ -43,8 +43,9 @@ smoothness and its effect on the Fubini–Study form are in
 ## Main results
 
 * `TauCeti.ComplexProjectiveSpace.conjugation_mk`,
-  `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization_conjugation_mk`: conjugation on the
-  class of a unit vector and in homogeneous coordinates.
+  `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization_conjugation_mk`,
+  `TauCeti.ComplexProjectiveSpace.conjugation_homeomorphProjectivization_symm_mk`: conjugation on
+  the class of a unit vector and in homogeneous coordinates.
 * `TauCeti.ComplexProjectiveSpace.conjugation_conjugation`: conjugation is an involution.
 * `TauCeti.ComplexProjectiveSpace.conjugation_basePoint`: it fixes the base point `[e₀]`.
 * `TauCeti.ComplexProjectiveSpace.orthogonal_homeomorphProjectivization_conjugation_mk_iff`: the
@@ -100,6 +101,17 @@ theorem homeomorphProjectivization_conjugation_mk
   ext i
   rw [← EuclideanSpace.basisFun_inner, OrthonormalBasis.inner_conjugation,
     EuclideanSpace.basisFun_inner, starRingEnd_apply, Pi.star_apply]
+
+/-- **Conjugation of a point in homogeneous coordinates**: the point `[v]` of `CPⁿ`, read through
+the homeomorphism `CPⁿ ≃ₜ ℙ ℂ (Fin (n + 1) → ℂ)`, goes to `[conj v]`. -/
+@[simp]
+theorem conjugation_homeomorphProjectivization_symm_mk (v : Fin (n + 1) → ℂ) (hv : v ≠ 0) :
+    conjugation n ((homeomorphProjectivization n).symm (Projectivization.mk ℂ v hv)) =
+      (homeomorphProjectivization n).symm
+        (Projectivization.mk ℂ (star v) (star_ne_zero.2 hv)) := by
+  rw [Homeomorph.eq_symm_apply, homeomorphProjectivization_symm_mk_eq_mk_inv_norm_smul,
+    homeomorphProjectivization_conjugation_mk, Projectivization.mk_eq_mk_iff']
+  exact ⟨(‖WithLp.toLp 2 v‖⁻¹ : ℂ), by simp [star_smul]⟩
 
 /-- **Conjugation is an involution** of `CPⁿ`. -/
 @[simp]

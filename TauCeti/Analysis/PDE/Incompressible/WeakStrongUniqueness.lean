@@ -28,9 +28,12 @@ weak solution with the same force and initial value `v₀` that lies in the Prod
 `‖u(t) - v(t)‖₂² ≤ ‖u₀ - v₀‖₂² exp (C ν^{1 - q} ∫ₐᵗ ‖v‖_r^q)`
 
 for almost every `t ∈ (a, b)`, with a constant `C` that depends only on `E`, `r` and `q`
-(`TauCeti.exists_ae_norm_sub_sq_le_mul_exp_of_memLp`). In particular a Leray–Hopf solution with the
-same data as a weak solution in the Prodi–Serrin class agrees with it at almost every time in
-`(a, b)` (`TauCeti.IsLerayHopfSolution.ae_eq_of_memLp`): weak–strong uniqueness. It suffices that
+(`TauCeti.exists_ae_norm_sub_sq_le_mul_exp_of_memLp`). The same bound, with another constant,
+holds for `‖u(t) - v(t)‖₂² + ν ∫ₐᵗ ‖∇(u - v)‖₂²`
+(`TauCeti.exists_ae_norm_sub_sq_add_integral_le_mul_exp_of_memLp`). In particular a Leray–Hopf
+solution with the same data as a weak solution in the Prodi–Serrin class agrees with it at almost
+every time in `(a, b)` (`TauCeti.IsLerayHopfSolution.ae_eq_of_memLp`): weak–strong uniqueness. It
+suffices that
 on every `(a, b')` with `b' < b` the weak solution agrees almost everywhere with a function in
 `L^q(a, b'; Lʳ)` (`TauCeti.IsLerayHopfSolution.ae_eq_of_forall_lt_memLp`). A strong solution in
 dimension three lies in the class `(q, r) = (4, 6)`, so every Leray–Hopf solution with its data
@@ -61,7 +64,9 @@ derivative of `⟪z, v⟫`; its initial value comes from the strong attainment o
 and the absorbed Prodi–Serrin bound
 (`TauCeti.SolenoidalW1p.exists_norm_convectiveFormL_apply_le_add`)
 `|b(z, v, z)| ≤ ν ‖∇z‖² + C ν^{1-q} ‖v‖_r^q ‖z‖²` and Grönwall's inequality
-(`TauCeti.le_mul_exp_integral_of_le_add_integral_mul`) finish the proof.
+(`TauCeti.le_mul_exp_integral_of_le_add_integral_mul`) finish the proof. Absorbing with `ν / 2` in
+place of `ν` keeps `ν ∫ₐᵗ ‖∇z‖²` on the left, and Grönwall's inequality for
+`‖z(t)‖² + ν ∫ₐᵗ ‖∇z‖²` gives the bound with dissipation.
 
 ## References
 
@@ -253,13 +258,14 @@ private theorem ae_inner_sub_eq_add_integral (hd : finrank ℝ E ∈ Icc 2 4)
 omit [Fact (1 ≤ r)] in
 /-- The pointwise estimate in the energy balance of `U - V`: the integrand
 `2 ⟪F, U⟫ - 2ν ‖∇U‖² - (2 ⟪F, V⟫ - 2ν ‖∇V‖²) - 2 TauCeti.crossDeriv` equals
-`-2ν ‖∇(U - V)‖² - 2 b(U - V, V, U - V)`, which is at most `2C ν^{1-q} ‖W‖^q ‖U - V‖²` by the
-absorbed Prodi–Serrin bound. -/
-private theorem two_mul_inner_sub_crossDeriv_le (hd : finrank ℝ E ∈ Icc 2 4) {C : ℝ}
+`-2ν ‖∇(U - V)‖² - 2 b(U - V, V, U - V)`. By an absorbed Prodi–Serrin bound
+`|b(z, V, z)| ≤ κ ‖∇z‖² + C ‖W‖^q ‖z‖²`, it is at most
+`2C ‖W‖^q ‖U - V‖² - 2(ν - κ) ‖∇(U - V)‖²`. -/
+private theorem two_mul_inner_sub_crossDeriv_le (hd : finrank ℝ E ∈ Icc 2 4) {κ C : ℝ}
     (hC : ∀ (z v : SolenoidalW1p E 2 (volume : Measure E)) (W : Lp E r (volume : Measure E)),
       ⇑(toLpL E 2 volume v : Lp E 2 (volume : Measure E)) =ᵐ[volume] ⇑W →
-      ‖convectiveFormL hd z v z‖ ≤ ν * gradientForm volume z z +
-        C * ν ^ (1 - (q : ℝ)) * ‖W‖ ^ (q : ℝ) * ‖toLpL E 2 volume z‖ ^ 2)
+      ‖convectiveFormL hd z v z‖ ≤ κ * gradientForm volume z z +
+        C * ‖W‖ ^ (q : ℝ) * ‖toLpL E 2 volume z‖ ^ 2)
     (U V : SolenoidalW1p E 2 (volume : Measure E)) (F : Lp E 2 (volume : Measure E))
     (W : Lp E r (volume : Measure E))
     (hVW : ⇑(toLpL E 2 volume V : Lp E 2 (volume : Measure E)) =ᵐ[volume] ⇑W) :
@@ -267,8 +273,8 @@ private theorem two_mul_inner_sub_crossDeriv_le (hd : finrank ℝ E ∈ Icc 2 4)
         2 * ν * gradientForm volume U U -
         (2 * ⟪F, (toLpL E 2 volume V : Lp E 2 (volume : Measure E))⟫_ℝ -
           2 * ν * gradientForm volume V V) - 2 * crossDeriv hd ν U V F ≤
-      2 * C * ν ^ (1 - (q : ℝ)) * ‖W‖ ^ (q : ℝ) *
-        ‖toLpL E 2 volume U - toLpL E 2 volume V‖ ^ 2 := by
+      2 * C * ‖W‖ ^ (q : ℝ) * ‖toLpL E 2 volume U - toLpL E 2 volume V‖ ^ 2 -
+        2 * (ν - κ) * gradientForm volume (U - V) (U - V) := by
   obtain ⟨z, rfl⟩ : ∃ z, U = z + V := ⟨U - V, (sub_add_cancel U V).symm⟩
   -- The force pairs with `z` only through its Leray projection.
   have hP : ⟪solenoidalProjection volume F, toLpL E 2 volume z⟫_ℝ =
@@ -297,7 +303,7 @@ private theorem two_mul_inner_sub_crossDeriv_le (hd : finrank ℝ E ∈ Icc 2 4)
     rw [← map_sub, add_sub_cancel_right]
   have hb := hC z V W hVW
   rw [Real.norm_eq_abs] at hb
-  rw [hF, hA, hX, hz]
+  rw [hF, hA, hX, hz, add_sub_cancel_right]
   linarith [neg_abs_le (convectiveFormL hd z V z)]
 
 /-- **The integrated pointwise estimate.** For weak solutions `u` and `v` with the same force, `v`
@@ -305,16 +311,16 @@ in the Prodi–Serrin class, and `t ∈ (a, b)`: the integral over `(a, t)` of t
 `TauCeti.two_mul_inner_sub_crossDeriv_le`, with the left side split into the terms of the energy
 balances of `u`, `v` and `⟪u - v, v⟫`. -/
 private theorem integral_two_mul_inner_sub_crossDeriv_le (hd : finrank ℝ E ∈ Icc 2 4)
-    (hr : (finrank ℝ E : ℝ≥0∞) < r) (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) {C : ℝ}
+    (hr : (finrank ℝ E : ℝ≥0∞) < r) (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) {κ C : ℝ}
     (hC : ∀ (z v : SolenoidalW1p E 2 (volume : Measure E)) (W : Lp E r (volume : Measure E)),
       ⇑(toLpL E 2 volume v : Lp E 2 (volume : Measure E)) =ᵐ[volume] ⇑W →
-      ‖convectiveFormL hd z v z‖ ≤ ν * gradientForm volume z z +
-        C * ν ^ (1 - (q : ℝ)) * ‖W‖ ^ (q : ℝ) * ‖toLpL E 2 volume z‖ ^ 2)
+      ‖convectiveFormL hd z v z‖ ≤ κ * gradientForm volume z z +
+        C * ‖W‖ ^ (q : ℝ) * ‖toLpL E 2 volume z‖ ^ 2)
     (hu : IsNavierStokesWeakSolution ν f u₀ a b u) (hv : IsNavierStokesWeakSolution ν f v₀ a b v)
     (hf : IntegrableOn f (Ioo a b)) (hw : MemLp w q (volume.restrict (Ioo a b)))
     (hvw : ∀ᵐ t ∂volume.restrict (Ioo a b),
       ⇑(toLpL E 2 volume (v t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] w t)
-    (hβy : IntegrableOn (fun s ↦ 2 * C * ν ^ (1 - (q : ℝ)) * ‖w s‖ ^ (q : ℝ) *
+    (hβy : IntegrableOn (fun s ↦ 2 * C * ‖w s‖ ^ (q : ℝ) *
       ‖toLpL E 2 volume (u s) - toLpL E 2 volume (v s)‖ ^ 2) (Ioo a b)) {t : ℝ}
     (ht : t ∈ Ioo a b) :
     2 * (∫ s in a..t, ⟪f s, (toLpL E 2 volume (u s) : Lp E 2 (volume : Measure E))⟫_ℝ) -
@@ -322,8 +328,9 @@ private theorem integral_two_mul_inner_sub_crossDeriv_le (hd : finrank ℝ E ∈
         (2 * (∫ s in a..t, ⟪f s, (toLpL E 2 volume (v s) : Lp E 2 (volume : Measure E))⟫_ℝ) -
           2 * ν * (∫ s in a..t, gradientForm volume (v s) (v s))) -
         2 * (∫ s in a..t, crossDeriv hd ν (u s) (v s) (f s)) ≤
-      ∫ s in a..t, 2 * C * ν ^ (1 - (q : ℝ)) * ‖w s‖ ^ (q : ℝ) *
-        ‖toLpL E 2 volume (u s) - toLpL E 2 volume (v s)‖ ^ 2 := by
+      (∫ s in a..t, 2 * C * ‖w s‖ ^ (q : ℝ) *
+        ‖toLpL E 2 volume (u s) - toLpL E 2 volume (v s)‖ ^ 2) -
+        2 * (ν - κ) * ∫ s in a..t, gradientForm volume (u s - v s) (u s - v s) := by
   obtain ⟨-, hP'⟩ := hasWeakLineDerivOn_inner_sub hd hr hqr hu hv hf hw hvw
   have hat : a ∈ Icc a b := left_mem_Icc.2 (ht.1.trans ht.2).le
   have htI : t ∈ Icc a b := Ioo_subset_Icc_self ht
@@ -332,17 +339,21 @@ private theorem integral_two_mul_inner_sub_crossDeriv_le (hd : finrank ℝ E ∈
       (fun s ↦ ⟪f s, (toLpL E 2 volume (u s) : Lp E 2 (volume : Measure E))⟫_ℝ) (Ioo a b) :=
     (memLp_one_iff_integrable.2 hf).integrable_inner_of_holderConjugate (𝕜 := ℝ) hu.memLp_top
   have h₂ : IntegrableOn (fun s ↦ gradientForm volume (u s) (u s)) (Ioo a b) :=
-    ((gradientForm volume).comp_memLp' hu.memLp).integrable_apply hu.memLp
+    hu.memLp.integrable_gradientForm_self
   have h₃ : IntegrableOn
       (fun s ↦ ⟪f s, (toLpL E 2 volume (v s) : Lp E 2 (volume : Measure E))⟫_ℝ) (Ioo a b) :=
     (memLp_one_iff_integrable.2 hf).integrable_inner_of_holderConjugate (𝕜 := ℝ) hv.memLp_top
   have h₄ : IntegrableOn (fun s ↦ gradientForm volume (v s) (v s)) (Ioo a b) :=
-    ((gradientForm volume).comp_memLp' hv.memLp).integrable_apply hv.memLp
+    hv.memLp.integrable_gradientForm_self
   have i₁ := h₁.intervalIntegrable_of_mem_Icc hat htI
   have i₂ := h₂.intervalIntegrable_of_mem_Icc hat htI
   have i₃ := h₃.intervalIntegrable_of_mem_Icc hat htI
   have i₄ := h₄.intervalIntegrable_of_mem_Icc hat htI
   have i₅ := hP'.intervalIntegrable_of_mem_Icc hat htI
+  have h₆ : IntegrableOn (fun s ↦ gradientForm volume (u s - v s) (u s - v s)) (Ioo a b) :=
+    (hu.memLp.sub hv.memLp).integrable_gradientForm_self
+  have i₆ := hβy.intervalIntegrable_of_mem_Icc hat htI
+  have i₇ := (h₆.intervalIntegrable_of_mem_Icc hat htI).const_mul (2 * (ν - κ))
   -- Split the integral of the combined integrand, then integrate the pointwise estimate.
   have k₁ := intervalIntegral.integral_sub (i₁.const_mul 2) (i₂.const_mul (2 * ν))
   have k₂ := intervalIntegral.integral_sub (i₃.const_mul 2) (i₄.const_mul (2 * ν))
@@ -350,10 +361,11 @@ private theorem integral_two_mul_inner_sub_crossDeriv_le (hd : finrank ℝ E ∈
     ((i₃.const_mul 2).sub (i₄.const_mul (2 * ν)))
   have k₄ := intervalIntegral.integral_sub (((i₁.const_mul 2).sub (i₂.const_mul (2 * ν))).sub
     ((i₃.const_mul 2).sub (i₄.const_mul (2 * ν)))) (i₅.const_mul 2)
-  simp only [intervalIntegral.integral_const_mul] at k₁ k₂ k₃ k₄
-  refine le_trans (le_of_eq ?_) (intervalIntegral.integral_mono_ae_restrict ht.1.le
+  have k₅ := intervalIntegral.integral_sub i₆ i₇
+  simp only [intervalIntegral.integral_const_mul] at k₁ k₂ k₃ k₄ k₅
+  refine le_trans (le_of_eq ?_) ((intervalIntegral.integral_mono_ae_restrict ht.1.le
     ((((i₁.const_mul 2).sub (i₂.const_mul (2 * ν))).sub ((i₃.const_mul 2).sub
-      (i₄.const_mul (2 * ν)))).sub (i₅.const_mul 2)) (hβy.intervalIntegrable_of_mem_Icc hat htI) ?_)
+      (i₄.const_mul (2 * ν)))).sub (i₅.const_mul 2)) (i₆.sub i₇) ?_).trans k₅.le)
   · linarith
   rw [Measure.restrict_congr_set Ioo_ae_eq_Icc.symm]
   filter_upwards [ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right ht.2.le) hvw]
@@ -362,24 +374,26 @@ private theorem integral_two_mul_inner_sub_crossDeriv_le (hd : finrank ℝ E ∈
 
 /-- **The energy inequality for the difference.** For a Leray–Hopf solution `u` and a weak solution
 `v` in the Prodi–Serrin class with the same force, for almost every `t ∈ (a, b)`,
-`‖u t - v t‖² ≤ ‖u₀ - v₀‖² + ∫ₐᵗ 2C ν^{1-q} ‖w‖^q ‖u - v‖²`: the energy inequality of `u`, the
-energy equality of `v` and the identity for the cross term, combined with the integrated pointwise
+`‖u t - v t‖² + 2(ν - κ) ∫ₐᵗ ‖∇(u - v)‖² ≤ ‖u₀ - v₀‖² + ∫ₐᵗ 2C ‖w‖^q ‖u - v‖²`: the energy
+inequality of `u`, the energy equality of `v` and the identity for the cross term, combined with
+the integrated pointwise
 estimate `TauCeti.integral_two_mul_inner_sub_crossDeriv_le`. -/
-private theorem ae_norm_sub_sq_le_add_integral (hd : finrank ℝ E ∈ Icc 2 4)
-    (hr : (finrank ℝ E : ℝ≥0∞) < r) (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) {C : ℝ}
+private theorem ae_norm_sub_sq_add_dissipation_le_add_integral (hd : finrank ℝ E ∈ Icc 2 4)
+    (hr : (finrank ℝ E : ℝ≥0∞) < r) (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) {κ C : ℝ}
     (hC : ∀ (z v : SolenoidalW1p E 2 (volume : Measure E)) (W : Lp E r (volume : Measure E)),
       ⇑(toLpL E 2 volume v : Lp E 2 (volume : Measure E)) =ᵐ[volume] ⇑W →
-      ‖convectiveFormL hd z v z‖ ≤ ν * gradientForm volume z z +
-        C * ν ^ (1 - (q : ℝ)) * ‖W‖ ^ (q : ℝ) * ‖toLpL E 2 volume z‖ ^ 2)
+      ‖convectiveFormL hd z v z‖ ≤ κ * gradientForm volume z z +
+        C * ‖W‖ ^ (q : ℝ) * ‖toLpL E 2 volume z‖ ^ 2)
     (hab : a < b) (hu : IsLerayHopfSolution ν f u₀ a b u)
     (hv : IsNavierStokesWeakSolution ν f v₀ a b v) (hf : IntegrableOn f (Ioo a b))
     (hw : MemLp w q (volume.restrict (Ioo a b)))
     (hvw : ∀ᵐ t ∂volume.restrict (Ioo a b),
       ⇑(toLpL E 2 volume (v t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] w t)
-    (hβy : IntegrableOn (fun s ↦ 2 * C * ν ^ (1 - (q : ℝ)) * ‖w s‖ ^ (q : ℝ) *
+    (hβy : IntegrableOn (fun s ↦ 2 * C * ‖w s‖ ^ (q : ℝ) *
       ‖toLpL E 2 volume (u s) - toLpL E 2 volume (v s)‖ ^ 2) (Ioo a b)) :
-    ∀ᵐ t ∂volume.restrict (Ioo a b), ‖toLpL E 2 volume (u t) - toLpL E 2 volume (v t)‖ ^ 2 ≤
-      ‖u₀ - v₀‖ ^ 2 + ∫ s in a..t, 2 * C * ν ^ (1 - (q : ℝ)) * ‖w s‖ ^ (q : ℝ) *
+    ∀ᵐ t ∂volume.restrict (Ioo a b), ‖toLpL E 2 volume (u t) - toLpL E 2 volume (v t)‖ ^ 2 +
+        2 * (ν - κ) * ∫ s in a..t, gradientForm volume (u s - v s) (u s - v s) ≤
+      ‖u₀ - v₀‖ ^ 2 + ∫ s in a..t, 2 * C * ‖w s‖ ^ (q : ℝ) *
         ‖toLpL E 2 volume (u s) - toLpL E 2 volume (v s)‖ ^ 2 := by
   filter_upwards [ae_restrict_mem measurableSet_Ioo, hu.energy_le,
     ae_inner_sub_eq_add_integral hd hr hqr hab hu hv hf hw hvw,
@@ -406,6 +420,73 @@ variable {ν a b : ℝ} {f : ℝ → Lp E 2 (volume : Measure E)}
   {u v : ℝ → SolenoidalW1p E 2 (volume : Measure E)}
   {r : ℝ≥0∞} [Fact (1 ≤ r)] {q : ℝ≥0} {w : ℝ → Lp E r (volume : Measure E)}
 
+/-- **Weak–strong stability with dissipation.** In dimension `d ∈ {2, 3, 4}`, let `d < r ≤ ∞` and
+`2 / q + d / r = 1`. There is a constant `C ≥ 0`, depending only on `E`, `r` and `q`, such that the
+following holds. Let `u` be a Leray–Hopf solution and `v` a weak solution with viscosity `ν > 0`,
+the same force `f ∈ L¹(a, b; L²)` and initial values `u₀` and `v₀`, and let `v` agree almost
+everywhere on `(a, b)` with a function `w ∈ L^q(a, b; Lʳ)`. Then for almost every `t ∈ (a, b)`,
+`‖u t - v t‖² + ν ∫ₐᵗ ‖∇(u - v)‖² ≤ ‖u₀ - v₀‖² exp (C ν^{1-q} ∫ₐᵗ ‖w‖_r^q)`
+in `L²`. -/
+theorem exists_ae_norm_sub_sq_add_integral_le_mul_exp_of_memLp (hd : finrank ℝ E ∈ Icc 2 4)
+    (hr : (finrank ℝ E : ℝ≥0∞) < r) (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {ν a b : ℝ} {f : ℝ → Lp E 2 (volume : Measure E)}
+      {u₀ v₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
+      {u v : ℝ → SolenoidalW1p E 2 (volume : Measure E)} {w : ℝ → Lp E r (volume : Measure E)},
+      0 < ν → IsLerayHopfSolution ν f u₀ a b u → IsNavierStokesWeakSolution ν f v₀ a b v →
+      IntegrableOn f (Ioo a b) → MemLp w q (volume.restrict (Ioo a b)) →
+      (∀ᵐ t ∂volume.restrict (Ioo a b),
+        ⇑(toLpL E 2 volume (v t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] w t) →
+      ∀ᵐ t ∂volume.restrict (Ioo a b), ‖toLpL E 2 volume (u t) - toLpL E 2 volume (v t)‖ ^ 2 +
+          ν * ∫ s in a..t, gradientForm volume (u s - v s) (u s - v s) ≤
+        ‖u₀ - v₀‖ ^ 2 * Real.exp (C * ν ^ (1 - (q : ℝ)) * ∫ s in a..t, ‖w s‖ ^ (q : ℝ)) := by
+  obtain ⟨C, hC₀, hC⟩ := exists_norm_convectiveFormL_apply_le_add hd hr hqr
+  refine ⟨2 * C * 2 ^ ((q : ℝ) - 1), mul_nonneg (mul_nonneg zero_le_two hC₀)
+    (Real.rpow_nonneg zero_le_two _), fun {ν a b f u₀ v₀ u v w} hν hu hv hf hw hvw ↦ ?_⟩
+  rcases le_or_gt b a with hba | hab
+  · filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
+    exact absurd (ht.1.trans ht.2) (not_lt.2 hba)
+  have hq : (q : ℝ≥0∞) ≠ 0 := by exact_mod_cast ne_zero_of_prodiSerrin hr hqr
+  -- Absorb with `ν / 2`, so that `ν ∫ ‖∇(u - v)‖²` stays on the left. The rate is `2K ‖w‖^q`.
+  set K := C * (ν / 2) ^ (1 - (q : ℝ)) with hKdef
+  have hK : 2 * K = 2 * C * 2 ^ ((q : ℝ) - 1) * ν ^ (1 - (q : ℝ)) := by
+    rw [hKdef, Real.div_rpow hν.le zero_le_two, div_eq_mul_inv, ← Real.rpow_neg zero_le_two,
+      neg_sub]
+    ring
+  have hβ₀ (s : ℝ) : 0 ≤ 2 * K * ‖w s‖ ^ (q : ℝ) := mul_nonneg (mul_nonneg zero_le_two
+    (mul_nonneg hC₀ (Real.rpow_nonneg (half_pos hν).le _))) (Real.rpow_nonneg (norm_nonneg _) _)
+  have hβ : IntegrableOn (fun s ↦ 2 * K * ‖w s‖ ^ (q : ℝ)) (Icc a b) := by
+    rw [integrableOn_Icc_iff_integrableOn_Ioo]
+    exact (hw.integrable_norm_rpow hq ENNReal.coe_ne_top).const_mul (2 * K)
+  have hιz := memLp_toLpL_sub_top hu.toIsNavierStokesWeakSolution hv
+  have hβy : IntegrableOn (fun s ↦ 2 * K * ‖w s‖ ^ (q : ℝ) *
+      ‖toLpL E 2 volume (u s) - toLpL E 2 volume (v s)‖ ^ 2) (Ioo a b) := by
+    refine (hβ.mono_set Ioo_subset_Icc_self).mul_bdd
+      (hιz.aestronglyMeasurable.norm.pow 2)
+      (c := lpNorm (fun t ↦ toLpL E 2 volume (u t) - toLpL E 2 volume (v t)) ∞
+        (volume.restrict (Ioo a b)) ^ 2) ?_
+    filter_upwards [ae_le_lpNorm_exponent_top hιz] with s hs
+    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+    exact pow_le_pow_left₀ (norm_nonneg _) hs 2
+  have hgr := ae_norm_sub_sq_add_dissipation_le_add_integral hd hr hqr (κ := ν / 2) (C := K)
+    (fun z v W h ↦ hC (half_pos hν) z v W h) hab hu hv hf hw hvw hβy
+  have hκ : 2 * (ν - ν / 2) = ν := by ring
+  rw [hκ] at hgr
+  -- The dissipation `∫ₐᵗ ‖∇(u - v)‖²` is nonnegative and continuous on `[a, b]`; Grönwall.
+  have hDi : IntegrableOn (fun s ↦ gradientForm volume (u s - v s) (u s - v s)) (uIcc a b) := by
+    rw [uIcc_of_le hab.le, integrableOn_Icc_iff_integrableOn_Ioo]
+    exact (hu.memLp.sub hv.memLp).integrable_gradientForm_self
+  have hDc : ContinuousOn (fun t ↦ ∫ s in a..t, gradientForm volume (u s - v s) (u s - v s))
+      (Icc a b) := by
+    simpa only [uIcc_of_le hab.le] using intervalIntegral.continuousOn_primitive_interval hDi
+  filter_upwards [ae_add_le_mul_exp
+    (y := fun t ↦ ‖toLpL E 2 volume (u t) - toLpL E 2 volume (v t)‖ ^ 2)
+    (D := fun t ↦ ν * ∫ s in a..t, gradientForm volume (u s - v s) (u s - v s))
+    (β := fun s ↦ 2 * K * ‖w s‖ ^ (q : ℝ)) hab (.of_forall hβ₀) hβ hβy
+    (continuousOn_const.mul hDc) (fun t ht ↦ mul_nonneg hν.le
+      (intervalIntegral.integral_nonneg ht.1 fun s _ ↦ gradientForm_self_nonneg _))
+    hgr] with t h
+  simpa only [intervalIntegral.integral_const_mul, hK] using h
+
 /-- **Weak–strong stability for the Navier–Stokes equations.** In dimension `d ∈ {2, 3, 4}`, let
 `d < r ≤ ∞` and `2 / q + d / r = 1`. There is a constant `C ≥ 0`, depending only on `E`, `r` and
 `q`, such that the following holds. Let `u` be a Leray–Hopf solution and `v` a weak solution with
@@ -425,37 +506,11 @@ theorem exists_ae_norm_sub_sq_le_mul_exp_of_memLp (hd : finrank ℝ E ∈ Icc 2 
         ⇑(toLpL E 2 volume (v t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] w t) →
       ∀ᵐ t ∂volume.restrict (Ioo a b), ‖toLpL E 2 volume (u t) - toLpL E 2 volume (v t)‖ ^ 2 ≤
         ‖u₀ - v₀‖ ^ 2 * Real.exp (C * ν ^ (1 - (q : ℝ)) * ∫ s in a..t, ‖w s‖ ^ (q : ℝ)) := by
-  obtain ⟨C, hC₀, hC⟩ := exists_norm_convectiveFormL_apply_le_add hd hr hqr
-  refine ⟨2 * C, mul_nonneg zero_le_two hC₀, fun {ν a b f u₀ v₀ u v w} hν hu hv hf hw hvw ↦ ?_⟩
-  rcases le_or_gt b a with hba | hab
-  · filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-    exact absurd (ht.1.trans ht.2) (not_lt.2 hba)
-  have hq : (q : ℝ≥0∞) ≠ 0 := by exact_mod_cast ne_zero_of_prodiSerrin hr hqr
-  -- The rate `β = 2C ν^{1-q} ‖w‖^q` is integrable, and `‖u - v‖²` is essentially bounded.
-  have hβ : IntegrableOn (fun s ↦ 2 * C * ν ^ (1 - (q : ℝ)) * ‖w s‖ ^ (q : ℝ)) (Icc a b) := by
-    rw [integrableOn_Icc_iff_integrableOn_Ioo]
-    exact
-      (hw.integrable_norm_rpow hq ENNReal.coe_ne_top).const_mul (2 * C * ν ^ (1 - (q : ℝ)))
-  have hιz := memLp_toLpL_sub_top hu.toIsNavierStokesWeakSolution hv
-  have hβy : IntegrableOn (fun s ↦ 2 * C * ν ^ (1 - (q : ℝ)) * ‖w s‖ ^ (q : ℝ) *
-      ‖toLpL E 2 volume (u s) - toLpL E 2 volume (v s)‖ ^ 2) (Ioo a b) := by
-    refine (hβ.mono_set Ioo_subset_Icc_self).mul_bdd
-      (hιz.aestronglyMeasurable.norm.pow 2)
-      (c := lpNorm (fun t ↦ toLpL E 2 volume (u t) - toLpL E 2 volume (v t)) ∞
-        (volume.restrict (Ioo a b)) ^ 2) ?_
-    filter_upwards [ae_le_lpNorm_exponent_top hιz] with s hs
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-    exact pow_le_pow_left₀ (norm_nonneg _) hs 2
-  have hgr := ae_norm_sub_sq_le_add_integral hd hr hqr (fun z v W h ↦ hC hν z v W h) hab hu hv
-    hf hw hvw hβy
-  filter_upwards [ae_restrict_mem measurableSet_Ioo, hgr] with t ht h
-  have hG := le_mul_exp_integral_of_le_add_integral_mul
-    (u := fun s ↦ ‖toLpL E 2 volume (u s) - toLpL E 2 volume (v s)‖ ^ 2) hβ
-    (ae_restrict_of_forall_mem measurableSet_Icc fun s _ ↦ mul_nonneg (mul_nonneg
-      (mul_nonneg zero_le_two hC₀) (Real.rpow_nonneg hν.le _)) (Real.rpow_nonneg (norm_nonneg _) _))
-    (by rw [integrableOn_Icc_iff_integrableOn_Ioo]; exact hβy)
-    (by rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc]; exact hgr) (Ioo_subset_Icc_self ht) h
-  rwa [intervalIntegral.integral_const_mul] at hG
+  obtain ⟨C, hC₀, hC⟩ := exists_ae_norm_sub_sq_add_integral_le_mul_exp_of_memLp hd hr hqr
+  refine ⟨C, hC₀, fun {ν a b f u₀ v₀ u v w} hν hu hv hf hw hvw ↦ ?_⟩
+  filter_upwards [ae_restrict_mem measurableSet_Ioo, hC hν hu hv hf hw hvw] with t ht h
+  exact le_trans (le_add_of_nonneg_right (mul_nonneg hν.le
+    (intervalIntegral.integral_nonneg ht.1.le fun s _ ↦ gradientForm_self_nonneg _))) h
 
 /-- **Weak–strong uniqueness for the Navier–Stokes equations.** In dimension `d ∈ {2, 3, 4}`, let
 `d < r ≤ ∞` and `2 / q + d / r = 1`. A Leray–Hopf solution and a weak solution with viscosity

@@ -24,6 +24,9 @@ rather than by passing to the subtype.
 
 * `IsPreconnected.apply_eq_of_eventually_eq`: a function whose value is locally constant along a
   preconnected set is constant along it.
+* `Dense.rel_of_forall_mem_nhds`: on a preconnected space, a transitive relation that holds
+  between the values of a function at the points of a dense set near every point holds between
+  its values at any two points of the dense set.
 * `TauCeti.apply_eq_of_forall_sub_lt`: a function on `[a, b] ⊆ ℝ` that agrees at the ends of every
   short subinterval agrees at `a` and `b`.
 
@@ -52,6 +55,37 @@ theorem apply_eq_of_eventually_eq {Y : Type*} {f : X → Y} (hs : IsPreconnected
     (fun _ _ _ _ => Eq.symm) hb ha
 
 end IsPreconnected
+
+namespace Dense
+
+variable {X Y : Type*} [TopologicalSpace X] {S : Set X}
+
+/-- **A relation that holds locally on a dense set holds globally on a preconnected space.** Let
+`S` be dense in a preconnected space `X`, `r` a transitive relation and `f : X → Y`. Suppose that
+every point of `X`, whether or not it lies in `S`, has a neighbourhood `W` such that
+`r (f y) (f z)` for all `y, z ∈ S ∩ W`. Then `r (f a) (f b)` for all `a, b ∈ S`.
+
+Typically `S` is a dense set of regular parameters, on which `f` is defined by a construction
+that does not extend to the other parameters, and the hypothesis at a point outside `S` compares
+the regular parameters on the two sides of an event. Density cannot be dropped: on `[0, 1]` with
+`S = {0, 1}`, the hypothesis for equality holds near every point for every `f`. -/
+theorem rel_of_forall_mem_nhds [PreconnectedSpace X] (hS : Dense S) {r : Y → Y → Prop}
+    [IsTrans Y r] {f : X → Y} (h : ∀ x, ∃ W ∈ 𝓝 x, ∀ y ∈ S ∩ W, ∀ z ∈ S ∩ W, r (f y) (f z))
+    {a b : X} (ha : a ∈ S) (hb : b ∈ S) : r (f a) (f b) := by
+  choose W hW hr using h
+  -- Points `x, x'` are related when `f` relates the points of `S` near `x` to those near `x'`.
+  suffices H : ∀ x x', ∀ y ∈ S ∩ W x, ∀ z ∈ S ∩ W x', r (f y) (f z) from
+    H a b a ⟨ha, mem_of_mem_nhds (hW a)⟩ b ⟨hb, mem_of_mem_nhds (hW b)⟩
+  refine PreconnectedSpace.induction₂' _ (fun x ↦ ?_) ⟨fun x x' x'' h₁ h₂ y hy z hz ↦ ?_⟩
+  · filter_upwards [eventually_mem_nhds_iff.2 (hW x)] with x' hx'
+    -- Near `x`, the points of `S` near both `x` and `x'` link the two neighbourhoods.
+    obtain ⟨w, hwS, hw, hw'⟩ := hS.inter_nhds_nonempty (inter_mem hx' (hW x'))
+    exact ⟨fun y hy z hz ↦ _root_.trans (hr x y hy w ⟨hwS, hw⟩) (hr x' w ⟨hwS, hw'⟩ z hz),
+      fun y hy z hz ↦ _root_.trans (hr x' y hy w ⟨hwS, hw'⟩) (hr x w ⟨hwS, hw⟩ z hz)⟩
+  · obtain ⟨w, hw⟩ := hS.inter_nhds_nonempty (hW x')
+    exact _root_.trans (h₁ y hy w hw) (h₂ w hw z hz)
+
+end Dense
 
 namespace TauCeti
 

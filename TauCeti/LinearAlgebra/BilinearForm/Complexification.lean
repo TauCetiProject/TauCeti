@@ -49,6 +49,8 @@ complex conjugation, which carries its values on pure tensors and its Gram matri
   conjugate of `h (x, y)`.
 * `LinearMap.BilinForm.sesqComplexification_baseChange_baseChange`: complexified maps preserving
   `B` preserve `h`.
+* `LinearMap.BilinForm.IsometryEquiv.sesqComplexification_baseChange_map_app`: the same for the
+  complexification of an isometric equivalence.
 * `LinearMap.BilinForm.sesqComplexification_toLinearMap₂` and
   `LinearMap.BilinForm.sesqComplexification_toLinearMap₂_one`: the sesquilinear complexification
   of `Matrix.toLinearMap₂ b b M` is `Matrix.toLinearMapₛₗ₂ (starRingEnd ℂ)` in `b.baseChange ℂ`
@@ -62,6 +64,8 @@ complex conjugation, which carries its values on pure tensors and its Gram matri
 * `LinearMap.BilinForm.IsSymm.sesqComplexification`: `h` is Hermitian when `B` is symmetric.
 * `LinearMap.BilinForm.sesqComplexification_one_tmul_add_I_tmul_self`: for symmetric `B`,
   `h (a + i b, a + i b) = B (a, a) + B (b, b)`.
+* `LinearMap.BilinForm.baseChange_one_tmul_add_I_tmul_self`: for symmetric `B`,
+  `B_ℂ (a + i b, a + i b) = B (a, a) - B (b, b) + 2 i B (a, b)`.
 * `QuadraticForm.polar_baseChange_tmulConj_eq_two_mul_sesqComplexification`: for symmetric `B` and
   `Q v = B v v`, `polar (Q.baseChange ℂ) (conj x) y = 2 * B.sesqComplexification x y`.
 * `LinearMap.BilinForm.IsPosSemidef.sesqComplexification` and
@@ -154,6 +158,16 @@ theorem sesqComplexification_baseChange_baseChange {B' : BilinForm ℝ V'} {f : 
   rw [sesqComplexification_apply, sesqComplexification_apply, tmulConj_baseChange,
     baseChange_baseChange_baseChange hf]
 
+variable {B} in
+/-- **Complexified isometric equivalences preserve the sesquilinear complexification**, read
+through the complexification of the underlying linear equivalence. -/
+@[simp]
+theorem IsometryEquiv.sesqComplexification_baseChange_map_app {B' : BilinForm ℝ V'}
+    (e : B.IsometryEquiv B') (x y : ℂ ⊗[ℝ] V) :
+    B'.sesqComplexification ((e : V ≃ₗ[ℝ] V').baseChange ℝ ℂ V V' x)
+        ((e : V ≃ₗ[ℝ] V').baseChange ℝ ℂ V V' y) = B.sesqComplexification x y :=
+  sesqComplexification_baseChange_baseChange B (fun v w ↦ e.map_app w v) x y
+
 /-- **The sesquilinear complexification of a matrix-represented real bilinear form** is the
 complex sesquilinear form of the entrywise complexified matrix in the complexified basis. -/
 theorem sesqComplexification_toLinearMap₂ {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -240,6 +254,17 @@ theorem sesqComplexification_one_tmul_add_I_tmul_self (hB : B.IsSymm) (a b : V) 
   simp only [map_add, LinearMap.add_apply, sesqComplexification_tmul_tmul, map_one,
     Complex.conj_I, hba, Complex.ofReal_add]
   linear_combination (-(B b b : ℂ)) * Complex.I_mul_I
+
+/-- **The diagonal of the bilinear complexification of a symmetric form**: writing a vector of the
+complexification as `a + i b` with `a`, `b` real,
+`B_ℂ (a + i b, a + i b) = B (a, a) - B (b, b) + 2 i B (a, b)`. -/
+theorem baseChange_one_tmul_add_I_tmul_self (hB : B.IsSymm) (a b : V) :
+    B.baseChange ℂ ((1 : ℂ) ⊗ₜ a + Complex.I ⊗ₜ b) ((1 : ℂ) ⊗ₜ a + Complex.I ⊗ₜ b) =
+      ((B a a - B b b : ℝ) : ℂ) + ((2 * B a b : ℝ) : ℂ) * Complex.I := by
+  have hba : B b a = B a b := hB.eq b a
+  simp only [map_add, LinearMap.add_apply, baseChange_tmul, hba, Complex.real_smul]
+  push_cast
+  linear_combination (B b b : ℂ) * Complex.I_mul_I
 
 /-- **The polar form of a complexified quadratic form against complex conjugation**: for a
 symmetric real bilinear form `B` and a quadratic form `Q` with `Q v = B v v`,

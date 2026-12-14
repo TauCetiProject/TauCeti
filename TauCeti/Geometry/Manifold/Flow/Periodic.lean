@@ -127,8 +127,10 @@ orbit at that end.
   of the return map is defined for all time.
 * `TauCeti.mfderiv_timeDependentFlowOf_add_period_apply`: for a jointly `C¹` periodic field, the
   derivative of the flow over one more period factors through the derivative of the return map,
-  wherever both are defined. At a fixed point of the return map in its domain, a vector fixed by
-  the derivative of the return map therefore spreads to a periodic solution of the linearized flow
+  wherever both are defined. At a fixed point `x` of the return map in its domain, both
+  derivatives are taken at `x`: `dφ_{s, t + T}(x) = dφ_{s, t}(x) ∘ dφ_{s, s + T}(x)`
+  (`TauCeti.mfderiv_timeDependentFlowOf_add_period_apply_of_isFixedPt`), so a vector fixed by the
+  derivative of the return map spreads to a periodic solution of the linearized flow
   (`TauCeti.mfderiv_timeDependentFlowOf_add_period_apply_of_eq`).
 * `TauCeti.eventually_forall_mem_periodicSolutions_eq_of_eventually_not_isFixedPt`,
   `TauCeti.IsNondegenerateFixedPt.eventually_forall_mem_periodicSolutions_eq`: periodic solutions
@@ -661,17 +663,23 @@ theorem mfderiv_timeDependentFlowOf_add_period_apply (hT : Periodic X T)
   -- whereas rewriting with `comp_apply` fails on the mismatched codomain.
   rfl
 
-/-- **Periodic solutions of the linearized flow.** If `X` is jointly `C¹` and `T`-periodic, `x` is
-a fixed point of the return map `φ_{s, s + T}` in its domain, and `v` is fixed by its derivative,
-then `t ↦ dφ_{s, t} v` along the periodic orbit of `x` is `T`-periodic. -/
-theorem mfderiv_timeDependentFlowOf_add_period_apply_of_eq (hT : Periodic X T)
+/-- **The linearized flow along a periodic orbit over one more period.** If `X` is jointly `C¹` and
+`T`-periodic and `x` is a fixed point of the return map `φ_{s, s + T}` in its domain, then the
+derivative of the flow to time `t + T` at `x` is that of the return map followed by that of the
+flow to time `t`, both at `x`: `dφ_{s, t + T}(x) v = dφ_{s, t}(x) (dφ_{s, s + T}(x) v)`. -/
+theorem mfderiv_timeDependentFlowOf_add_period_apply_of_isFixedPt (hT : Periodic X T)
     (h : ((s, s + T), x) ∈ timeDependentFlowDomain X)
-    (hfix : IsFixedPt (timeDependentFlowOf X s (s + T)) x) {v : TangentSpace I x}
-    (hv : mfderiv I I (timeDependentFlowOf X s (s + T)) x v = v) (t : ℝ) :
+    (hfix : IsFixedPt (timeDependentFlowOf X s (s + T)) x) (v : TangentSpace I x) (t : ℝ) :
     mfderiv I I (timeDependentFlowOf X s (t + T)) x v =
-      mfderiv I I (timeDependentFlowOf X s t) x v := by
+      mfderiv I I (timeDependentFlowOf X s t) x
+        (mfderiv I I (timeDependentFlowOf X s (s + T)) x v) := by
   rcases eq_or_ne T 0 with rfl | hT0
-  · rw [add_zero]
+  · rw [add_zero, add_zero, mfderiv_timeDependentFlowOf_self]
+    -- The goal is `ContinuousLinearMap.id_apply`, except that the identity is coerced with the
+    -- codomain `TangentSpace I (φ_{s, s} x)` of the original derivative instead of
+    -- `TangentSpace I x`. Both unfold to `E`, so `rfl` closes it, whereas rewriting with
+    -- `id_apply` fails on the mismatched codomain.
+    rfl
   have hall := mem_timeDependentFlowDomain_of_isFixedPt hX hT hT0 h hfix t
   have hRt : ((s, t), timeDependentFlowOf X s (s + T) x) ∈ timeDependentFlowDomain X := by
     rw [hfix.eq]
@@ -686,9 +694,19 @@ theorem mfderiv_timeDependentFlowOf_add_period_apply_of_eq (hT : Periodic X T)
   -- Both chain rules compute the derivative of `φ_{s, t} ∘ φ_{s, s + T}` at `x`: the first at the
   -- image point, the second at `x`, which it equals.
   exact (mfderiv_timeDependentFlowOf_add_period_apply hX hT h hRt v).trans
-    ((mfderiv_comp_apply x hφR hR v).symm.trans
-      ((mfderiv_comp_apply_of_eq x hφ hR hfix.eq v).trans
-        (congrArg (mfderiv I I (timeDependentFlowOf X s t) x) hv)))
+    ((mfderiv_comp_apply x hφR hR v).symm.trans (mfderiv_comp_apply_of_eq x hφ hR hfix.eq v))
+
+/-- **Periodic solutions of the linearized flow.** If `X` is jointly `C¹` and `T`-periodic, `x` is
+a fixed point of the return map `φ_{s, s + T}` in its domain, and `v` is fixed by its derivative,
+then `t ↦ dφ_{s, t} v` along the periodic orbit of `x` is `T`-periodic. -/
+theorem mfderiv_timeDependentFlowOf_add_period_apply_of_eq (hT : Periodic X T)
+    (h : ((s, s + T), x) ∈ timeDependentFlowDomain X)
+    (hfix : IsFixedPt (timeDependentFlowOf X s (s + T)) x) {v : TangentSpace I x}
+    (hv : mfderiv I I (timeDependentFlowOf X s (s + T)) x v = v) (t : ℝ) :
+    mfderiv I I (timeDependentFlowOf X s (t + T)) x v =
+      mfderiv I I (timeDependentFlowOf X s t) x v :=
+  (mfderiv_timeDependentFlowOf_add_period_apply_of_isFixedPt hX hT h hfix v t).trans
+    (congrArg (mfderiv I I (timeDependentFlowOf X s t) x) hv)
 
 /-- **Nondegeneracy of a periodic solution does not depend on the initial time.** If `X` is jointly
 `C¹` and `T`-periodic on a manifold modelled on a complete normed space and `γ` is a `T`-periodic
