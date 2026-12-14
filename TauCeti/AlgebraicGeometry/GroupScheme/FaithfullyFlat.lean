@@ -11,9 +11,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Geometrically.Reduced
 public import TauCeti.AlgebraicGeometry.GroupAction.LocallyClosed
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Equivariance
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Fiber
 import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.CategoryTheory.Comma.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.ComapRegular
@@ -134,10 +134,7 @@ the base. -/
 theorem flat_left_of_finite_of_surjective {S : Scheme.{u}} {G H : Over S} [GrpObj G] [GrpObj H]
     (f : G ⟶ H) [IsMonHom f] [Flat G.hom] [GeometricallyReduced H.hom] [LocallyOfFiniteType H.hom]
     [IsFinite f.left] [LocallyOfFinitePresentation f.left] [Surjective f.left] : Flat f.left := by
-  have : Flat (f.left ≫ H.hom) := by
-    rw [Over.w f]
-    infer_instance
-  refine f.left.flat_of_flat_pullback_fiberι H.hom fun s ↦ ?_
+  refine f.flat_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ ?_
   let p := S.fromSpecResidueField s
   let F := Over.pullback p
   let : IsFinite (F.map f).left := MorphismProperty.overPullbackMap p f ‹_›
@@ -145,13 +142,6 @@ theorem flat_left_of_finite_of_surjective {S : Scheme.{u}} {G H : Over S} [GrpOb
   have : GeometricallyReduced (F.obj H).hom := by
     simp only [F, Over.pullback_obj_hom]
     infer_instance
-  have hf : Flat (F.map f).left :=
-    TauCeti.GroupScheme.flat_of_surjective (k := S.residueField s) (F.map f)
-  have h := (Over.isPullback_pullback_map_left p f).flip
-  -- The fibre inclusion is the first projection of the pullback along the residue field.
-  have : Flat (pullback.snd f.left (pullback.fst H.hom p)) := by
-    rw [← h.isoPullback_inv_snd]
-    infer_instance
-  exact this
+  exact TauCeti.GroupScheme.flat_of_surjective (k := S.residueField s) (F.map f)
 
 end CategoryTheory.Over.Hom

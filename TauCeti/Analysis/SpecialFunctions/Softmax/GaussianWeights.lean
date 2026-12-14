@@ -38,6 +38,8 @@ The inequality is a statement about real vectors: for `z : ι → ℝ` with `z i
 * `TauCeti.sum_exp_neg_norm_sub_sq_div_mul_le`: the second-moment bound for points.
 * `TauCeti.isGreatest_range_sum_exp_neg_norm_sub_sq_div_mul`: its sharpness.
 * `TauCeti.sum_exp_neg_norm_sub_sq_div_mul_le_log_card`: the bound `log (card ι)`.
+* `TauCeti.nonneg_of_card_sub_one_le_mul_exp`: for nonempty `ι` the hypothesis
+  `card ι - 1 ≤ c * exp (c + 1)` forces `0 ≤ c`.
 
 ## References
 
@@ -53,6 +55,13 @@ open Real Finset
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
+
+/-- For a nonempty index type, the hypothesis `card ι - 1 ≤ c * exp (c + 1)` of the second-moment
+bounds forces `0 ≤ c`. -/
+theorem nonneg_of_card_sub_one_le_mul_exp [Nonempty ι] {c : ℝ}
+    (hc : (Fintype.card ι : ℝ) - 1 ≤ c * exp (c + 1)) : 0 ≤ c := by
+  have h1 : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
+  exact (mul_nonneg_iff_of_pos_right (exp_pos _)).1 (by linarith)
 
 /-- For a real vector `z` vanishing at some index `i`, the sum `∑ j, z j * exp (-z j)` is at most
 `c` times the partition function `∑ j, exp (-z j)` whenever `card ι - 1 ≤ c * exp (c + 1)`. -/
@@ -118,10 +127,7 @@ theorem isGreatest_range_sum_exp_neg_norm_sub_sq_div_mul [SeminormedAddCommGroup
   swap
   · rintro _ ⟨y, rfl⟩
     exact sum_exp_neg_norm_sub_sq_div_mul_le y i hc.ge
-  have hN : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos (α := ι)
-  have hc0 : 0 ≤ c := by
-    by_contra! h
-    nlinarith [exp_pos (c + 1)]
+  have hc0 : 0 ≤ c := nonneg_of_card_sub_one_le_mul_exp hc.ge
   -- `(card ι - 1) * exp (-(c + 1)) = c`, the identity that makes the extremal configuration work.
   have hw : ((Fintype.card ι : ℝ) - 1) * exp (-(c + 1)) = c := by
     rw [← hc, mul_assoc, ← exp_add, add_neg_cancel, exp_zero, mul_one]

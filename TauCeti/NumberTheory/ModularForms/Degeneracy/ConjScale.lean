@@ -47,12 +47,12 @@ variable {d : ℕ}
 /-- The diagonal element `!![d, 0; 0, 1]` of `GL(2, ℝ)`, for `d` a nonzero natural number. Slashing
 by it is, up to the normalizing scalar `d ^ (1 - k)`, the level-raising operator `V_d`. -/
 def scaleGL (d : ℕ) [NeZero d] : GL (Fin 2) ℝ :=
-  diagGL ![Units.mk0 (d : ℝ) (Nat.cast_ne_zero.mpr (NeZero.ne d)), 1]
+  GeneralLinearGroup.diagonal ![Units.mk0 (d : ℝ) (Nat.cast_ne_zero.mpr (NeZero.ne d)), 1]
 
 @[simp]
 lemma coe_scaleGL [NeZero d] :
     ((scaleGL d : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = !![(d : ℝ), 0; 0, 1] := by
-  rw [scaleGL, diagGL_coe, Matrix.diagonal_fin_two]
+  rw [scaleGL, GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_fin_two]
   simp
 
 /-- The determinant-fibre matrix with diagonal entries `d`, `1` maps to the scaling matrix. -/
@@ -67,7 +67,7 @@ theorem _root_.FixedDetMatrices.toGLReal_diagonal_one (d : ℕ) [NeZero d] :
 
 lemma coe_inv_scaleGL [NeZero d] :
     (((scaleGL d)⁻¹ : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = !![(d : ℝ)⁻¹, 0; 0, 1] := by
-  rw [scaleGL, ← map_inv, diagGL_coe, Matrix.diagonal_fin_two]
+  rw [scaleGL, ← map_inv, GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_fin_two]
   simp
 
 lemma val_det_scaleGL [NeZero d] : ((scaleGL d).det : ℝ) = d := by
@@ -124,14 +124,14 @@ lemma scaleGL_smul_vadd [NeZero d] (a : ℝ) (τ : ℍ) :
 
 @[simp]
 lemma scaleGL_one : scaleGL 1 = 1 := by
-  rw [scaleGL, ← map_one diagGL]
+  rw [scaleGL, ← map_one GeneralLinearGroup.diagonal]
   congr 1
   ext i
   fin_cases i <;> simp
 
 lemma scaleGL_mul (d e : ℕ) [NeZero d] [NeZero e] :
     scaleGL (d * e) = scaleGL d * scaleGL e := by
-  rw [scaleGL, scaleGL, scaleGL, ← map_mul diagGL]
+  rw [scaleGL, scaleGL, scaleGL, ← map_mul GeneralLinearGroup.diagonal]
   congr 1
   ext i
   fin_cases i <;> simp
