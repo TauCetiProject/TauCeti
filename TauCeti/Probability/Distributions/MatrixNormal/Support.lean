@@ -68,18 +68,12 @@ theorem support_matrixNormalMeasure (M : Matrix ι κ ℝ) {U : Matrix ι ι ℝ
         (LinearMap.range (Matrix.toEuclideanLin (V ⊗ₖ U))) :
           Set (EuclideanSpace ℝ (κ × ι)))} =
       Set.range fun B : Matrix ι κ ℝ => M + U * B * V := by
-    have h := Matrix.range_kronecker_mulVec U V
-    rw [hV.isHermitian.isSymm.eq] at h
     ext X
-    have key : (X - M).vec ∈ Set.range (fun v : κ × ι → ℝ ↦ (V ⊗ₖ U) *ᵥ v) ↔
-        X ∈ Set.range fun B : Matrix ι κ ℝ => M + U * B * V := by
-      rw [h]
-      simp [eq_sub_iff_add_eq', ← Matrix.vec_add, Matrix.vec_inj]
-    rw [← key]
-    simp only [Set.mem_ofPred_eq, SetLike.mem_coe, AffineSubspace.mem_mk', LinearMap.mem_range,
-      Set.mem_range, Matrix.toLpLin_apply, vsub_eq_sub, ← WithLp.toLp_sub,
-      (WithLp.toLp_injective 2).eq_iff, Matrix.vec_sub]
-    exact ⟨fun ⟨y, hy⟩ ↦ ⟨y.ofLp, hy⟩, fun ⟨v, hv⟩ ↦ ⟨WithLp.toLp 2 v, hv⟩⟩
+    rw [Set.mem_ofPred_eq, ← hV.isHermitian.isSymm.vec_sub_mem_range_kronecker_mulVec_iff U M X,
+      AffineSubspace.mem_coe, AffineSubspace.mem_mk', LinearMap.mem_range,
+      vsub_eq_sub, ← WithLp.toLp_sub, ← Matrix.vec_sub]
+    exact WithLp.toLp_surjective 2 |>.exists.trans <| by
+      simp only [Matrix.toLpLin_apply, (WithLp.toLp_injective 2).eq_iff, Set.mem_range]
   let e : EuclideanSpace ℝ (κ × ι) ≃ₜ Matrix ι κ ℝ :=
     { toFun := fun x ↦ Matrix.of fun i j ↦ x.ofLp (j, i)
       invFun := fun X ↦ WithLp.toLp 2 X.vec

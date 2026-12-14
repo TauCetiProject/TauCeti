@@ -27,6 +27,8 @@ For positive semidefinite `U` and `V`, this makes `trace (Tᵀ * U * T * V)` non
   without the transpose.
 * `Matrix.range_kronecker_mulVec`: the range of `B ⊗ₖ A` on vectorized matrices consists of the
   vectorizations of `A * X * Bᵀ`.
+* `Matrix.IsSymm.vec_sub_mem_range_kronecker_mulVec_iff`: for symmetric `V`, `vec (X - M)` lies in
+  the range of `V ⊗ₖ U` exactly when `X` lies in the affine set `{M + U * B * V}`.
 * `Matrix.PosSemidef.trace_transpose_mul_mul_mul_nonneg`: nonnegativity of
   `trace (Tᵀ * U * T * V)` for positive semidefinite `U` and `V`.
 * `Matrix.eq_of_star_vec_dotProduct_mulVec_vec`: a matrix acting on column-stacked matrices is
@@ -88,11 +90,21 @@ theorem IsSymm.vec_dotProduct_kronecker_mulVec_vec [NonUnitalCommSemiring R]
 omit [Fintype l] [Fintype p] in
 /-- The range of a Kronecker product `B ⊗ₖ A` acting on vectors indexed by `n × m` consists of the
 column-stacked matrices `A * X * Bᵀ`. -/
-theorem range_kronecker_mulVec [CommSemiring R] (A : Matrix l m R) (B : Matrix p n R) :
+theorem range_kronecker_mulVec [NonUnitalCommSemiring R] (A : Matrix l m R) (B : Matrix p n R) :
     Set.range (fun v : n × m → R ↦ (B ⊗ₖ A) *ᵥ v) =
       Set.range fun X : Matrix m n R ↦ (A * X * Bᵀ).vec := by
   rw [← vec_bijective.surjective.range_comp]
   exact congrArg Set.range (funext fun X ↦ kronecker_mulVec_vec A X B)
+
+omit [Fintype l] [Fintype p] in
+/-- For symmetric `V`, the difference `X - M` vectorizes into the range of `V ⊗ₖ U` exactly when
+`X` lies in the affine set `{M + U * B * V}`. -/
+theorem IsSymm.vec_sub_mem_range_kronecker_mulVec_iff [NonUnitalCommRing R] {V : Matrix n n R}
+    (hV : V.IsSymm) (U : Matrix m m R) (M X : Matrix m n R) :
+    (X - M).vec ∈ Set.range (fun v : n × m → R ↦ (V ⊗ₖ U) *ᵥ v) ↔
+      X ∈ Set.range fun B : Matrix m n R ↦ M + U * B * V := by
+  rw [range_kronecker_mulVec, hV.eq]
+  simp [eq_sub_iff_add_eq', ← vec_add, vec_inj]
 
 /-- For positive semidefinite `U` and `V`, the covariance quadratic form
 `trace (Tᵀ * U * T * V)` is nonnegative. It is the quadratic form of `V ⊗ₖ U` at `vec T`. -/

@@ -89,13 +89,11 @@ theorem PosDef.of_kronecker_left [Nonempty n] (h : (A ⊗ₖ B).PosDef) (hA : A.
 then the positive semidefinite right factor `B` is positive definite. -/
 theorem PosDef.of_kronecker_right [Nonempty m] (h : (A ⊗ₖ B).PosDef) (hB : B.PosSemidef) :
     B.PosDef := by
-  classical
-  cases nonempty_fintype m
-  cases nonempty_fintype n
-  have hdet := (isUnit_iff_isUnit_det _).mp h.isUnit
-  rw [det_kronecker, IsUnit.mul_iff] at hdet
-  rw [hB.posDef_iff_det_ne_zero]
-  exact (isUnit_pow_iff Fintype.card_ne_zero).mp hdet.2 |>.ne_zero
+  -- Swapping the two coordinates of `A ⊗ₖ B` gives `B ⊗ₖ A`.
+  have hswap : (A ⊗ₖ B).submatrix Prod.swap Prod.swap = B ⊗ₖ A := by
+    ext ⟨_, _⟩ ⟨_, _⟩
+    exact mul_comm _ _
+  exact (hswap ▸ h.submatrix Prod.swap_injective).of_kronecker_left hB
 
 end Field
 
