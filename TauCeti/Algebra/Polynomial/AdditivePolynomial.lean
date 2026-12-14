@@ -174,9 +174,8 @@ theorem aeval_C_X_add_Y_eq_iff_eq_C_mul_X [IsCancelAdd R] [HasUniqueDiv R] {f : 
     · simp
     · -- `(n + 2).choose 1 = n + 2` is cancellable since `R` has no additive torsion.
       have := h 1 (n + 1) one_ne_zero n.succ_ne_zero
-      rw [show 1 + (n + 1) = n + 2 by omega, Nat.choose_one_right, ← nsmul_eq_mul,
-        ← smul_zero (n + 2)] at this
-      simpa [coeff_X] using nsmul_right_injective (n + 1).succ_ne_zero this
+      rw [show 1 + (n + 1) = n + 2 by omega, Nat.choose_one_right, ← nsmul_eq_mul] at this
+      simpa [coeff_X] using (nsmul_eq_zero_iff_right (by omega)).1 this
   · rw [h]
     simp
   · rw [h, coeff_C_mul_X]
