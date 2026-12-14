@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TensorProduct.Subalgebra
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # Base change of Lusztig's integral form to the field of fractions
@@ -69,10 +70,7 @@ theorem span_integralForm_eq_top
     Submodule.span K
       (integralForm D K : Set (QuantizedEnvelopingAlgebra D (laurentParameter K))) = ⊤ := by
   -- `U_A` is closed under multiplication, so the subalgebra it generates is its `K`-span.
-  rw [← Algebra.adjoin_eq_span_of_subset, adjoin_integralForm_eq_top D K hv,
-    Algebra.top_toSubmodule]
-  exact fun x hx => Submodule.subset_span
-    ((Submonoid.closure_le (S := (integralForm D K).toSubmonoid)).mpr (fun _ h => h) hx)
+  rw [← Algebra.adjoin_coe_eq_span, adjoin_integralForm_eq_top D K hv, Algebra.top_toSubmodule]
 
 variable [IsFractionRing ℤ[T;T⁻¹] K]
 
