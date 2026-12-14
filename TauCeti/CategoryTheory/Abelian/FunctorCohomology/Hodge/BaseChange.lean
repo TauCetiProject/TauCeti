@@ -63,7 +63,7 @@ noncomputable def hodgeCohomologyBaseChange
     (N : _root_.CommAlgCat.{u} E ⥤ AddCommGrpCat.{u}) (f : E →+* k) (q : ℕ) :
     N.HodgeCohomology.{t} q →ₛₗ[f]
       (_root_.CommAlgCat.restrictScalars f ⋙ N).HodgeCohomology.{t'} q :=
-  extComparisonSemilinearMap (φ := f.hodgePairRestrictScalars) f
+  f.extComparisonSemilinearMap (φ := f.hodgePairRestrictScalars)
     f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
     f.whiskerLeft_hodgePairRestrictScalars_exteriorAction
     (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) q
@@ -78,7 +78,7 @@ theorem toExt_hodgeCohomologyBaseChange
         f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
         (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) q
         (ExtWithAction.toExt _ x) :=
-  toExt_extComparisonSemilinearMap f f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
+  f.toExt_extComparisonSemilinearMap f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
     f.whiskerLeft_hodgePairRestrictScalars_exteriorAction
     (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) q x
 
@@ -92,9 +92,9 @@ theorem hodgeCohomologyBaseChange_toExt_symm
         (extComparison f.hodgePairRestrictScalars
           f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
           (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) q y) :=
-  extComparisonSemilinearMap_toExt_symm (φ := f.hodgePairRestrictScalars)
+  f.extComparisonSemilinearMap_toExt_symm (φ := f.hodgePairRestrictScalars)
     (N := HodgePair.sqZeroExt ⋙ N)
-    (N' := HodgePair.sqZeroExt ⋙ _root_.CommAlgCat.restrictScalars f ⋙ N) f
+    (N' := HodgePair.sqZeroExt ⋙ _root_.CommAlgCat.restrictScalars f ⋙ N)
     f.hodgePairRestrictScalarsExteriorAddCommGrpIso.hom
     f.whiskerLeft_hodgePairRestrictScalars_exteriorAction
     (whiskerRight f.hodgePairRestrictScalarsSqZeroExtIso.inv N) q y
@@ -160,7 +160,7 @@ theorem hodgeCohomologyBaseChange_id
   apply (ExtWithAction.toExt _).injective
   simp only [toExt_hodgeCohomologyBaseChange, NatTrans.toExt_hodgeCohomologyPullback]
   rw [← (RingHom.id E).whiskerRight_hodgePairRestrictScalarsId_exteriorAddCommGrp rfl,
-    extComparison_whiskerRight, extComparison_id_apply, hα]
+    NatTrans.extComparison_whiskerRight, extComparison_id_apply, hα]
   exact congrArg (fun e ↦ (Ext.mk₀ _).comp e (zero_add q))
     (Ext.comp_mk₀_id (ExtWithAction.toExt _ x))
 

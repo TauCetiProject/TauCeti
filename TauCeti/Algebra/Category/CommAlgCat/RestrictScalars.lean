@@ -143,20 +143,18 @@ universe x u w
 variable {k : Type u} {K : Type w} [CommRing k] [CommRing K]
 
 /-- Restricting scalars along an endomorphism equal to `RingHom.id k` is naturally isomorphic to
-the identity functor. -/
+the identity functor, lifted from `AlgCat.restrictScalarsId'`. -/
 noncomputable def commAlgCatRestrictScalarsId (f : k →+* k) (hf : f = RingHom.id k) :
     CommAlgCat.restrictScalars.{x} f ≅ 𝟭 (CommAlgCat.{x} k) :=
   NatIso.ofComponents
     (fun A ↦
       CommAlgCat.isoMk <|
-        @AlgEquiv.ofCommutes k (CommAlgCat.restrictScalarsObj f A) A _ _ _
-          (CommAlgCat.restrictScalarsObj f A).algebra A.algebra
-          (RingEquiv.refl A) fun r ↦ by
-            subst hf
-            simp)
-    fun χ ↦ by
-      subst hf
-      exact CommAlgCat.hom_ext (AlgHom.ext fun a ↦ by simp)
+        ((AlgCat.restrictScalarsId'.{x} f hf).app
+          ((forget₂ (CommAlgCat.{x} k) (AlgCat.{x} k)).obj A)).toAlgEquiv)
+    fun χ ↦ CommAlgCat.hom_ext <|
+      congrArg AlgCat.Hom.hom <|
+        (AlgCat.restrictScalarsId'.{x} f hf).hom.naturality
+          ((forget₂ (CommAlgCat.{x} k) (AlgCat.{x} k)).map χ)
 
 /-- The forward component of `f.commAlgCatRestrictScalarsId hf` acts as the identity on
 elements. -/
@@ -175,7 +173,7 @@ lemma commAlgCatRestrictScalarsId_inv_app_hom_apply (f : k →+* k) (hf : f = Ri
   (rfl)
 
 /-- Restricting scalars along a homomorphism `gf` equal to `g.comp f` is naturally isomorphic
-to restricting along `g` and then along `f`. -/
+to restricting along `g` and then along `f`, lifted from `AlgCat.restrictScalarsComp'`. -/
 noncomputable def commAlgCatRestrictScalarsComp {L : Type*} [CommRing L] (f : k →+* K)
     (g : K →+* L) (gf : k →+* L) (hgf : gf = g.comp f) :
     CommAlgCat.restrictScalars.{x} gf ≅
@@ -183,16 +181,12 @@ noncomputable def commAlgCatRestrictScalarsComp {L : Type*} [CommRing L] (f : k 
   NatIso.ofComponents
     (fun A ↦
       CommAlgCat.isoMk <|
-        @AlgEquiv.ofCommutes k (CommAlgCat.restrictScalarsObj gf A)
-          (CommAlgCat.restrictScalarsObj f (CommAlgCat.restrictScalarsObj g A)) _ _ _
-          (CommAlgCat.restrictScalarsObj gf A).algebra
-          (CommAlgCat.restrictScalarsObj f (CommAlgCat.restrictScalarsObj g A)).algebra
-          (RingEquiv.refl A) fun r ↦ by
-            subst hgf
-            simp)
-    fun χ ↦ by
-      subst hgf
-      exact CommAlgCat.hom_ext (AlgHom.ext fun a ↦ by simp)
+        ((AlgCat.restrictScalarsComp'.{x} f g gf hgf).app
+          ((forget₂ (CommAlgCat.{x} L) (AlgCat.{x} L)).obj A)).toAlgEquiv)
+    fun χ ↦ CommAlgCat.hom_ext <|
+      congrArg AlgCat.Hom.hom <|
+        (AlgCat.restrictScalarsComp'.{x} f g gf hgf).hom.naturality
+          ((forget₂ (CommAlgCat.{x} L) (AlgCat.{x} L)).map χ)
 
 /-- The forward component of `f.commAlgCatRestrictScalarsComp g gf hgf` acts as the identity on
 elements. -/
