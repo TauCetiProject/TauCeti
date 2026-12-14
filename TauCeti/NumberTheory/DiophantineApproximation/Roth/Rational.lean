@@ -11,7 +11,7 @@ import TauCeti.NumberTheory.Height.Rat
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.InfinitePlace
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
-import TauCeti.NumberTheory.Padics.PadicNorm
+import TauCeti.NumberTheory.Padics.AbsoluteValue
 
 /-!
 # Rational approximation at the real and p-adic places

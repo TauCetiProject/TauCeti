@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Ostrowski
+public import Mathlib.NumberTheory.Padics.PadicNorm
 
 /-!
 # The `p`-adic norm of rational numbers
@@ -19,13 +19,6 @@ only the exponent at `p`, even when the product has a denominator.
 -/
 
 public section
-
-/-- An absolute value lies over the p-adic absolute value exactly when its restriction
-to rational numbers agrees with the p-adic norm. -/
-theorem AbsoluteValue.liesOver_padic_iff {K : Type*} [DivisionRing K] [Algebra ℚ K]
-    (w : AbsoluteValue K ℝ) (p : ℕ) [Fact p.Prime] :
-    w.LiesOver (Rat.AbsoluteValue.padic p) ↔ ∀ x : ℚ, w x = padicNorm p x := by
-  simp [AbsoluteValue.liesOver_iff, AbsoluteValue.ext_iff]
 
 namespace padicNorm
 

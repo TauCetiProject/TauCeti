@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Rational
 import TauCeti.NumberTheory.NumberField.PlacesOver.FinitePlace
+import TauCeti.NumberTheory.Padics.AbsoluteValue
 import TauCeti.NumberTheory.Padics.PadicNorm
 
 /-!

@@ -28,6 +28,13 @@ read through `p`-adic embeddings, and the input of their classification by the p
 
 public section
 
+/-- An absolute value lies over the p-adic absolute value exactly when its restriction
+to rational numbers agrees with the p-adic norm. -/
+theorem AbsoluteValue.liesOver_padic_iff {K : Type*} [DivisionRing K] [Algebra ℚ K]
+    (w : AbsoluteValue K ℝ) (p : ℕ) [Fact p.Prime] :
+    w.LiesOver (Rat.AbsoluteValue.padic p) ↔ ∀ x : ℚ, w x = padicNorm p x := by
+  simp [AbsoluteValue.liesOver_iff, AbsoluteValue.ext_iff]
+
 open NumberField
 
 namespace RingHom
