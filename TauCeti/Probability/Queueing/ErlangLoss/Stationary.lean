@@ -11,10 +11,11 @@ public import TauCeti.Probability.Queueing.ErlangLoss
 /-!
 # The stationary law of the Erlang loss system
 
-A loss system has `c` servers and no waiting room. Customers arrive at rate `λ`, a customer who
-finds every server busy is lost, and each busy server finishes at rate `μ`. The number of busy
-servers is a birth-death chain on `{0, 1, ..., c}` with birth rates `λ` and death rates `n μ`. Its
-stationary law is the truncated Poisson law `erlangLaw c (λ / μ)`.
+The Erlang loss system M/M/c/c has `c` servers and no waiting room. Customers arrive as a
+Poisson process of rate `λ`, a customer who finds every server busy is lost, and the service times
+are independent exponential times of rate `μ`, independent of the arrivals. The number of busy
+servers is a birth-death chain on `{0, 1, ..., c}` with birth rates `λ` and death rates `n μ`. For
+`λ ≥ 0` and `μ > 0`, its stationary law is the truncated Poisson law `erlangLaw c (λ / μ)`.
 
 ## Main results
 
@@ -29,6 +30,10 @@ stationary law is the truncated Poisson law `erlangLaw c (λ / μ)`.
   arXiv:1307.2968, §8.2 (the truncated Poisson law, equations (339)-(344)).
 * I. Adan and J. Resing, *Queueing Systems*, lecture notes, Eindhoven University of Technology,
   §11.2 (Example 11.2.1 and equation (11.2)).
+* The proofs follow the Engset precedents in `TauCeti.Probability.Queueing.Engset`:
+  `TauCeti.stationary_iff_eq_erlangLaw` follows `TauCeti.stationary_iff_eq_engsetLaw`, and
+  `TauCeti.productWeight_erlang` comes from `TauCeti.productWeight_linear_death`, as
+  `TauCeti.productWeight_engset` does.
 -/
 
 public noncomputable section
@@ -42,16 +47,10 @@ variable {c : ℕ}
 
 /-- The product weights of the Erlang birth-death generator, with birth rates `λ` and death rates
 `n μ`, are `(λ / μ)ⁿ / n!`; for `μ = 0` both sides vanish beyond the state `0`. -/
+@[simp]
 theorem productWeight_erlang (l μ : ℝ) (n : ℕ) :
     productWeight (fun _ ↦ l) (fun k ↦ (k : ℝ) * μ) n = (l / μ) ^ n / n ! := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rcases eq_or_ne μ 0 with rfl | hμ
-    · simp [productWeight_succ]
-    rw [productWeight_succ, ih, Nat.cast_add_one, Nat.factorial_succ, Nat.cast_mul,
-      Nat.cast_add_one, pow_succ]
-    field_simp
+  rw [productWeight_linear_death, Finset.prod_const, Finset.card_range]
 
 /-- **Stationary law of the Erlang loss system.** With arrivals at rate `λ ≥ 0` and `c` servers of
 rate `μ > 0`, the truncated Poisson law with load `λ / μ` is the unique stationary probability
@@ -64,8 +63,7 @@ theorem stationary_iff_eq_erlangLaw {l μ : ℝ} (hl : 0 ≤ l) (hμ : 0 < μ) (
   rw [stationary_iff_eq_birthDeathLaw (fun _ _ ↦ hl)
     (fun k hk _ ↦ mul_pos (by exact_mod_cast hk) hμ)]
   refine Eq.congr_right (funext fun i ↦ ?_)
-  rw [birthDeathLaw_apply, erlangLaw_of_le (Nat.lt_succ_iff.1 i.isLt), productWeight_erlang,
-    Fin.sum_univ_eq_sum_range (fun m ↦ productWeight (fun _ ↦ l) (fun k ↦ (k : ℝ) * μ) m) (c + 1)]
-  simp_rw [productWeight_erlang]
+  rw [birthDeathLaw_apply, erlangLaw_of_le (Nat.lt_succ_iff.1 i.isLt)]
+  simp only [productWeight_erlang, ← Fin.sum_univ_eq_sum_range]
 
 end TauCeti
