@@ -15,6 +15,8 @@ import TauCeti.LinearAlgebra.Determinant.Dual
 import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # The torsion of the transpose of a based two-periodic complex
@@ -139,11 +141,8 @@ private theorem dualBasis_det_mul_det_rev {p m q : ℕ} (b : Basis (Fin (q + m +
         Basis.dualBasis_apply_self, Fin.le_def, Fin.ext_iff, Fin.val_castAdd, Fin.val_natAdd]
         at hij ⊢
       first | omega | split_ifs <;> first | rfl | omega
-  rw [Basis.dualBasis_det_mul_det, Matrix.det_of_isLowerTriangular]
-  · exact Finset.prod_eq_one fun i _ ↦ by simp [hφ i i le_rfl]
-  · exact fun i j hij ↦ by
-      have hij := OrderDual.toDual_lt_toDual.1 hij
-      simp [hφ i j hij.le, hij.ne]
+  rw [Basis.dualBasis_det_mul_det]
+  exact Matrix.det_eq_one_of_apply_eq_ite_of_le (fun i ↦ i) hφ
 
 /-- The determinant, in a basis `e` identified with the dual basis of `c`, of the family
 `(σ, w, β)` is `(-1) ^ (p * m + p * q + m * q)` times the inverse of the determinant of `U` in `c`.
@@ -215,19 +214,22 @@ variable {V W V' W' : Type*}
   [AddCommGroup V'] [Module F V'] [AddCommGroup W'] [Module F W']
   {Ψ : W ≃ₗ[F] Dual F V} {Ψ' : W' ≃ₗ[F] Dual F V'} {f : V →ₗ[F] V'} {g : W' →ₗ[F] W}
 
-/-- The three-block form of `Module.Basis.span_eq_range_of_forall`: if `g` sends the first block of
-a basis `X` to `y` and kills its other two blocks, its image is spanned by `y`. -/
+/-- If `g` sends the first block of a basis `X` in three blocks to `y` and kills its other two
+blocks, its image is spanned by `y`. -/
 private theorem span_eq_range_blocks {r a b : ℕ} (X : Basis (Fin (r + a + b)) F W')
     (y : Fin r → W) (h₁ : ∀ l, g (X (Fin.castAdd b (Fin.castAdd a l))) = y l)
     (h₂ : ∀ l, g (X (Fin.castAdd b (Fin.natAdd r l))) = 0)
     (h₃ : ∀ l, g (X (Fin.natAdd (r + a) l)) = 0) :
-    Submodule.span F (Set.range y) = LinearMap.range g :=
-  X.span_eq_range_of_forall (fun l ↦ ⟨_, h₁ l⟩) fun k ↦ by
-    induction k using Fin.addCases with
+    Submodule.span F (Set.range y) = LinearMap.range g := by
+  -- The values of `g` on `X` outside the first block vanish, so they do not change the span.
+  rw [X.range_eq_span_comp g, Submodule.span_range_eq_span_range_comp_of_eq_zero
+    (Fin.castAdd b ∘ Fin.castAdd a) fun k hk ↦ ?_]
+  · exact congrArg _ (congrArg _ (funext fun l ↦ (h₁ l).symm))
+  · induction k using Fin.addCases with
     | left k => induction k using Fin.addCases with
-      | left l => exact .inr ⟨l, (h₁ l).symm⟩
-      | right l => exact .inl (h₂ l)
-    | right l => exact .inl (h₃ l)
+      | left l => exact absurd ⟨l, rfl⟩ hk
+      | right l => exact h₂ l
+    | right l => exact h₃ l
 
 /-- If `g` is the transpose of `f` under identifications `Ψ`, `Ψ'` with duals, a vector killed by
 `g` pairs to `0` with every vector in the image of `f`. -/

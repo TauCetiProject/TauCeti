@@ -73,8 +73,6 @@ vectors indexed by `ι`.
   independent over the target semiring.
 * `Module.Basis.range_eq_span_comp`: the range of a semilinear map with surjective ring
   homomorphism is spanned by its values on a basis.
-* `Module.Basis.span_eq_range_of_forall`: a linear map sending each basis vector to `0` or into a
-  family `y`, and reaching every member of `y`, has range spanned by `y`.
 * `Module.Basis.ofSpanEq`: a linearly independent family spanning a submodule `U` is a basis of `U`.
 * `Module.Basis.eq_sum_repr_smul_of_mem`: an ambient vector in a submodule `U` expands as the
   coordinate sum of any finite basis of `U`.
@@ -306,23 +304,6 @@ theorem range_eq_span_comp {S N : Type*} [Semiring S] {σ : R →+* S} [RingHomS
     [AddCommMonoid N] [Module S N] (b : Basis ι R M) (f : M →ₛₗ[σ] N) :
     LinearMap.range f = Submodule.span S (Set.range (f ∘ b)) := by
   rw [LinearMap.range_eq_map, ← b.span_eq, Submodule.map_span, ← Set.range_comp]
-
-/-- If a linear map `f` sends every vector of a basis `b` to `0` or into a family `y`, and every
-member of `y` is the value of `f` on a vector of `b`, then the range of `f` is spanned by `y`. -/
-theorem span_eq_range_of_forall {N ι' : Type*} [AddCommMonoid N] [Module R N]
-    (b : Basis ι R M) {f : M →ₗ[R] N} {y : ι' → N} (h₁ : ∀ a, ∃ k, f (b k) = y a)
-    (h₂ : ∀ k, f (b k) = 0 ∨ f (b k) ∈ Set.range y) :
-    Submodule.span R (Set.range y) = LinearMap.range f := by
-  rw [b.range_eq_span_comp f]
-  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
-  · rintro _ ⟨a, rfl⟩
-    obtain ⟨k, hk⟩ := h₁ a
-    exact Submodule.subset_span ⟨k, hk⟩
-  · rintro _ ⟨k, rfl⟩
-    rcases h₂ k with h | h
-    · rw [Function.comp_apply, h]
-      exact Submodule.zero_mem _
-    · exact Submodule.subset_span h
 
 /-- A linearly independent family `v` spanning a submodule `U` is a basis of `U`. -/
 noncomputable def ofSpanEq {v : ι → M} (hv : LinearIndependent R v)
