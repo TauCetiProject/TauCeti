@@ -12,7 +12,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Lp
 /-!
 # Logarithmic averages of dyadic convolutions
 
-For an integrable real kernel, a uniform bound on all finite sums of its dyadic dilates,
+For an integrable real or complex kernel, a uniform bound on all finite sums of its dyadic dilates,
 with the base dilation in `[1, 2)`, bounds every continuous scale average with the factor
 `log 2`. The cutoffs are arbitrary positive scales. The averages exist both as Bochner
 `Lᵖ` integrals and almost everywhere as ordinary integrals, and these agree.
@@ -34,10 +34,11 @@ open scoped ENNReal Convolution
 
 namespace MeasureTheory.Integrable
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure]
-  {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : E → ℝ} {a b : ℝ}
+  [RCLike 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
+  [IsScalarTower ℝ 𝕜 F] {μ : Measure E} [μ.IsAddHaarMeasure]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : E → 𝕜} {a b : ℝ}
 
 /-- The dilated convolution, weighted by inverse scale, is Bochner integrable on each
 compact interval of positive scales, for finite `p`. -/
@@ -73,11 +74,11 @@ theorem ae_integrableOn_and_coeFn_integral_inv_smul_addConvolutionL
     (hk : Integrable k μ) (hp : p ≠ ∞) (ha : 0 < a) (hab : a ≤ b)
     {f : E → F} (hf : MemLp f p μ) :
     (∀ᵐ x ∂μ, IntegrableOn (fun r : ℝ ↦ r⁻¹ •
-      ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul ℝ ℝ, μ] f) x) (Ioc a b)) ∧
+      ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul 𝕜 𝕜, μ] f) x) (Ioc a b)) ∧
     ⇑(∫ r in a..b, r⁻¹ • Lp.addConvolutionL μ p
       ((hk.inv_pow_finrank_smul_comp_inv_smul r).toL1 _) (hf.toLp f)) =ᵐ[μ]
       fun x ↦ ∫ r in a..b, r⁻¹ •
-        ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul ℝ ℝ, μ] f) x := by
+        ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul 𝕜 𝕜, μ] f) x := by
   have hi := (hk.intervalIntegrable_inv_smul_addConvolutionL_comp_inv_smul
     hp ha (ha.trans_le hab) (hf.toLp f)).1
   have hpos : ∀ᵐ r ∂(volume.restrict (Ioc a b)), 0 < r := by
@@ -89,7 +90,7 @@ theorem ae_integrableOn_and_coeFn_integral_inv_smul_addConvolutionL
   have heq : ∀ᵐ r ∂(volume.restrict (Ioc a b)),
       ⇑(r⁻¹ • Lp.addConvolutionL μ p
         ((hk.inv_pow_finrank_smul_comp_inv_smul r).toL1 _) (hf.toLp f)) =ᵐ[μ]
-      fun x ↦ r⁻¹ • ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul ℝ ℝ, μ] f) x := by
+      fun x ↦ r⁻¹ • ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul 𝕜 𝕜, μ] f) x := by
     apply Filter.Eventually.of_forall
     intro r
     exact (Lp.coeFn_smul _ _).trans
@@ -98,7 +99,7 @@ theorem ae_integrableOn_and_coeFn_integral_inv_smul_addConvolutionL
   refine ⟨hi.ae_integrable_of_ae_eq_Lp hm heq, ?_⟩
   simpa only [_root_.intervalIntegral.integral_of_le hab] using
     hi.coeFn_integral_Lp (X := fun r x ↦ r⁻¹ •
-      ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul ℝ ℝ, μ] f) x) hm heq
+      ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul 𝕜 𝕜, μ] f) x) hm heq
 
 /-- The ordinary logarithmic convolution average belongs to `Lᵖ` and inherits any uniform
 finite dyadic bound, with exactly the factor `log 2`. -/
@@ -109,9 +110,9 @@ theorem memLp_and_eLpNorm_integral_inv_smul_convolution_le_of_dyadic_sum_le
       ‖∑ j ∈ s, Lp.addConvolutionL μ p
         ((hk.inv_pow_finrank_smul_comp_inv_smul ((2 : ℝ) ^ j * r)).toL1 _) (hf.toLp f)‖ ≤ C) :
     MemLp (fun x ↦ ∫ r in a..b, r⁻¹ •
-      ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul ℝ ℝ, μ] f) x) p μ ∧
+      ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul 𝕜 𝕜, μ] f) x) p μ ∧
     eLpNorm (fun x ↦ ∫ r in a..b, r⁻¹ •
-      ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul ℝ ℝ, μ] f) x) p μ ≤
+      ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul 𝕜 𝕜, μ] f) x) p μ ≤
         ENNReal.ofReal (Real.log 2 * C) := by
   have heq := (hk.ae_integrableOn_and_coeFn_integral_inv_smul_addConvolutionL hp ha hab hf).2
   refine ⟨(memLp_congr_ae heq).mp (Lp.memLp _), ?_⟩
