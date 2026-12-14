@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.GroupTheory.FixedSubgroup
+import Mathlib.GroupTheory.GroupAction.Transitive
 import Mathlib.Tactic.Group
 
 /-!
@@ -203,14 +204,10 @@ points fixed by `φ`. -/
 theorem isPretransitive_fixedPoints [IsPretransitive H X] {x : X} (hx : φ x = x)
     (hLang : Set.SurjOn (fun s ↦ s⁻¹ * σ s) (stabilizer H x : Set H) (stabilizer H x)) :
     IsPretransitive (fixedSubgroup σ) φ.fixedPoints := by
-  have key (y : φ.fixedPoints) : ∃ k : fixedSubgroup σ, k • (⟨x, hx⟩ : φ.fixedPoints) = y := by
-    obtain ⟨k, hk, hky⟩ := φ.exists_mem_fixedSubgroup_smul_eq hx y.property
-      (by simp [orbit_eq_univ]) hLang
-    exact ⟨⟨k, hk⟩, by rw [Subtype.ext_iff, SubMulAction.val_smul, Subgroup.mk_smul, hky]⟩
-  refine ⟨fun y z ↦ ?_⟩
-  obtain ⟨k, rfl⟩ := key y
-  obtain ⟨l, rfl⟩ := key z
-  exact ⟨l * k⁻¹, by rw [mul_smul, inv_smul_smul]⟩
+  refine (isPretransitive_iff_base (⟨x, hx⟩ : φ.fixedPoints)).mpr fun y ↦ ?_
+  rw [← quotientMk_eq_quotientMk_iff_exists_smul_eq,
+    φ.fixedPoints.quotientMk_eq_quotientMk_iff_exists_mem_smul_eq]
+  exact φ.exists_mem_fixedSubgroup_smul_eq hx y.property (by simp [orbit_eq_univ]) hLang
 
 /-! ### Fixed orbits and orbits of fixed points -/
 
@@ -229,7 +226,7 @@ theorem mk_mem_range_orbitRelQuotientMap_fixedPoints_iff {x : X} :
   rw [SubMulAction.range_orbitRelQuotientMap]
   constructor
   · rintro ⟨y, hy, hyx⟩
-    obtain ⟨g, rfl⟩ := mem_orbit_iff.mp (orbitRel_apply.mp (Quotient.exact hyx))
+    obtain ⟨g, rfl⟩ := quotientMk_eq_quotientMk_iff_exists_smul_eq.mp hyx.symm
     exact ⟨g, hy⟩
   · rintro ⟨g, hg⟩
     exact ⟨g • x, hg, orbitRel.Quotient.quotient_smul_eq⟩
@@ -265,26 +262,24 @@ theorem orbitRelQuotientMap_fixedPoints_injective_iff :
   constructor
   · intro hinj x hx g hg
     have hgx : φ (g • x) = g • x := (φ.map_smul_eq_smul_iff_mem_stabilizer hx g).mpr hg
-    have h : Quotient.mk (orbitRel (fixedSubgroup σ) φ.fixedPoints) ⟨g • x, hgx⟩ =
-        Quotient.mk _ ⟨x, hx⟩ :=
+    have h : Quotient.mk (orbitRel (fixedSubgroup σ) φ.fixedPoints) ⟨x, hx⟩ =
+        Quotient.mk _ ⟨g • x, hgx⟩ :=
       hinj (by
         rw [SubMulAction.orbitRelQuotientMap_mk, SubMulAction.orbitRelQuotientMap_mk]
-        exact orbitRel.Quotient.quotient_smul_eq)
-    obtain ⟨k, hk⟩ := mem_orbit_iff.mp (orbitRel_apply.mp (Quotient.exact h))
-    rw [Subtype.ext_iff, SubMulAction.val_smul, Subgroup.smul_def] at hk
-    exact (σ.exists_mem_fixedSubgroup_smul_eq_iff x g).mp ⟨k, k.property, hk⟩
+        exact orbitRel.Quotient.quotient_smul_eq.symm)
+    exact (σ.exists_mem_fixedSubgroup_smul_eq_iff x g).mp
+      (φ.fixedPoints.quotientMk_eq_quotientMk_iff_exists_mem_smul_eq.mp h)
   · intro hstab q₁ q₂ h
-    induction q₁ using Quotient.inductionOn with | h y =>
-    induction q₂ using Quotient.inductionOn with | h x =>
+    induction q₁ using Quotient.inductionOn with | h x =>
+    induction q₂ using Quotient.inductionOn with | h y =>
     rw [SubMulAction.orbitRelQuotientMap_mk, SubMulAction.orbitRelQuotientMap_mk] at h
-    obtain ⟨g, hg⟩ := mem_orbit_iff.mp (orbitRel_apply.mp (Quotient.exact h))
+    obtain ⟨g, hg⟩ := quotientMk_eq_quotientMk_iff_exists_smul_eq.mp h
     have hgx : φ (g • (x : X)) = g • (x : X) := by
       rw [hg]
       exact φ.mem_fixedPoints.mp y.property
     obtain ⟨k, hk, hkx⟩ := (σ.exists_mem_fixedSubgroup_smul_eq_iff (x : X) g).mpr
       (hstab x x.property g ((φ.map_smul_eq_smul_iff_mem_stabilizer x.property g).mp hgx))
-    refine Quotient.sound (orbitRel_apply.mpr (mem_orbit_iff.mpr ⟨⟨k, hk⟩, ?_⟩))
-    rw [Subtype.ext_iff, SubMulAction.val_smul, Subgroup.mk_smul, hkx, hg]
+    exact φ.fixedPoints.quotientMk_eq_quotientMk_iff_exists_mem_smul_eq.mpr ⟨k, hk, hkx.trans hg⟩
 
 /-- If the Lang map `s ↦ s⁻¹ * σ s` sends the stabilizer of every point fixed by `φ` onto itself,
 points fixed by `φ` that lie in one orbit lie in one orbit of the fixed subgroup of `σ`. -/
