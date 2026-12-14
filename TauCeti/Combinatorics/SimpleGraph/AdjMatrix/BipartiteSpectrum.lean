@@ -306,4 +306,3 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
         rw [ite_eq_left hv, ite_eq_right (not_lt.2 hw.le)]
         decide
 end SimpleGraph
-
