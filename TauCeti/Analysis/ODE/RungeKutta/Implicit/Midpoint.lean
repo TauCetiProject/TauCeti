@@ -86,7 +86,9 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] {f : ℝ → E → E} {t h 
 /-- The stage equation of the implicit midpoint tableau is `k = f (t + h/2) (u + (h/2) • k)`. -/
 theorem implicitMidpoint_isStage_iff {k : Fin 1 → E} :
     implicitMidpoint.IsStage f t u h k ↔ k 0 = f (t + h / 2) (u + (h / 2) • k 0) := by
-  simp [ButcherTableau.isStage_iff, Fin.forall_fin_one, smul_smul, div_eq_inv_mul, mul_comm]
+  simp only [ButcherTableau.isStage_iff, Fin.forall_fin_one, implicitMidpoint_A, implicitMidpoint_c,
+    Matrix.cons_val_zero, Matrix.of_apply, Finset.univ_unique, Finset.sum_singleton,
+    Fin.default_eq_zero, smul_smul, one_div_mul_eq_div, mul_one_div]
 
 /-- If the stage equation of the implicit midpoint tableau has exactly one solution, the
 increment `Φ` solves `Φ = f (t + h/2) (u + (h/2) • Φ)`. -/

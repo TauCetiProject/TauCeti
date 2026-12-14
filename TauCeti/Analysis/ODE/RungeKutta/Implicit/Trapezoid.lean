@@ -178,8 +178,8 @@ theorem trapezoid_norm_increment_sub_le [CompleteSpace E] (hf : ∀ r, Lipschitz
         refine (norm_add_le _ _).trans (add_le_add h₀ (h₁.trans ?_))
         gcongr
       _ = L * ‖u - u'‖ + |h| * L / 2 * ‖Φ - Φ'‖ := by ring
-  rw [div_mul_eq_mul_div, le_div_iff₀ (by linarith)]
-  linarith
+  rw [div_mul_eq_mul_div]
+  exact le_div_of_le_add_mul (by linarith) hle
 
 /-- **The defect of the trapezoidal rule.** On a complete space, let `y` solve `y' = f (t, y)` on
 `[a, b]`, let `f` be `L`-Lipschitz in the state and let `y'` have a derivative `y₂` within
