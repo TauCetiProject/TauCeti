@@ -77,18 +77,11 @@ theorem twist_of_scaleRoots_eq (hρ : ρ.IsAttached Q j) (χ : H →ₜ* Kˣ)
     rw [toRepresentation_twist]
     exact (Representation.isSemisimpleRepresentation_charTwist_iff (χ : H →* Kˣ)
       ρ.toRepresentation).mpr hρ_ss, hρ_open, fun η hη ↦ ?_⟩
-  have htwist :=
-    eventually_norm_coeff_charpoly_twist_sub_le
-      (l := mostFrobenii F ⊓ 𝓟 {y : FrobeniusDatum F | ∃ x : H, j x = y.frob})
-      (R := fun y x ↦ j x = y.frob) (Q := fun y ↦ Q y.place) (P := fun y ↦ P y.place)
-      (z := fun y ↦ z y.place) ρ χ
-      (eventually_inf_principal.mpr <| (hρ_approx η hη).mono fun _ hy _ x hx ↦
-        Polynomial.supNorm_le_iff.mp (hy x hx))
-      (eventually_inf_principal.mpr <| hev.mono fun _ hy ⟨x₀, hx₀⟩ ↦
-        ⟨fun x hx ↦ (hy x hx).2.1, (hy x₀ hx₀).2.1 ▸ (hy x₀ hx₀).1,
-          (hy x₀ hx₀).2.2.1, (hy x₀ hx₀).2.2.2⟩)
-  exact (eventually_inf_principal.mp htwist).mono fun _ hy x hx ↦
-    Polynomial.supNorm_le_iff.mpr (hy ⟨x, hx⟩ x hx)
+  exact (eventually_norm_coeff_charpoly_twist_sub_le
+      (l := mostFrobenii F) (R := fun y x ↦ j x = y.frob)
+      (Q := fun y ↦ Q y.place) (P := fun y ↦ P y.place) (z := fun y ↦ z y.place) ρ χ
+      ((hρ_approx η hη).mono fun _ hy x hx ↦ Polynomial.supNorm_le_iff.mp (hy x hx))
+      hev).mono fun _ hy x hx ↦ Polynomial.supNorm_le_iff.mpr (hy x hx)
 
 /-- If `H` is compact, `ρ` is attached to `Q` through `j`, and `χ : H →ₜ* Kˣ` is a continuous
 character whose values along `mostFrobenii F` match `z` with
