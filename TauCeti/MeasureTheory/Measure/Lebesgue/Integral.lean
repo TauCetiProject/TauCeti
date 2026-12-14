@@ -29,6 +29,7 @@ theorem integral_comp_abs_eq_two_smul {E : Type*} [NormedAddCommGroup E] [Normed
   have h := setIntegral_halfSpace_of_even (μ := volume) (φ := fun x : ℝ => f |x|)
     (.of_forall fun x => by rw [abs_neg]) (L := ContinuousLinearMap.id ℝ ℝ)
     (by intro h; simpa using DFunLike.congr_fun h 1)
+  -- The identity map reduces the half-space predicate to 0 ≤ x, defining Ici 0.
   change ∫ x in Ici (0 : ℝ), f |x| = _ at h
   rw [integral_Ici_eq_integral_Ioi, setIntegral_congr_fun measurableSet_Ioi
     (g := f) fun x (hx : 0 < x) => by rw [abs_of_pos hx]] at h

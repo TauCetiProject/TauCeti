@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Series
 import TauCeti.MeasureTheory.Measure.Lebesgue.Integral
 
 /-!
@@ -21,9 +22,7 @@ Four transforms of Euler's integral `Γ(z) = ∫₀^∞ t^{z-1} e^{-t} dt` (DLMF
   `Re ν > 0`, `Re z > 0` (DLMF 5.9.1), from the complex-rate Gamma integral by `u = t^μ`;
 * the two-sided integral `∫_ℝ |t|^{2z-1} e^{-ct²} dt = c^{-z} Γ(z)` (DLMF 5.9.3);
 * Prym's decomposition `Γ(z) = ∫₁^∞ t^{z-1} e^{-t} dt + ∑ₖ (-1)ᵏ/((z + k) k!)` for `z` off the
-  poles (DLMF 5.9.4): for `Re z > 0` this is Euler's integral split at `1` with the exponential
-  series integrated termwise on `(0, 1]`; both terms satisfy `F(z + 1) = z F(z)` up to the
-  constant `e⁻¹` with opposite signs, so the sum obeys the recursion of `Γ`;
+  poles (DLMF 5.9.4), from the incomplete Gamma series at argument `1`;
 * the Cauchy–Saalschütz integral `Γ(z) = ∫₀^∞ t^{z-1} (e^{-t} - ∑_{k ≤ n} (-t)ᵏ/k!) dt` in the
   strip `-n - 1 < Re z < -n` (DLMF 5.9.5), from Prym's decomposition: on `(1, ∞)` each power
   `t^{z+k-1}`, `k ≤ n`, integrates to `-1/(z + k)`, and on `(0, 1]` the tail of the exponential
@@ -257,24 +256,6 @@ theorem hasSum_cpow_mul_exp_neg (z : ℂ) {t : ℝ} (ht : t ≠ 0) :
   convert hexp.mul_left ((t : ℂ) ^ (z - 1)) using 1
   exact funext (prym_term_eq z ht)
 
-/-- Prym's decomposition for `Re z > 0`: Euler's integral split at `1`. -/
-private theorem Gamma_eq_integral_Ioi_one_add_tsum_of_re_pos {z : ℂ} (hz : 0 < z.re) :
-    Gamma z = (∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) * Real.exp (-t)) +
-      ∑' k : ℕ, (-1) ^ k / ((z + k) * (k ! : ℂ)) := by
-  have hint := GammaIntegral_convergent hz
-  rw [Gamma_eq_integral hz, GammaIntegral, ← Ioc_union_Ioi_eq_Ioi zero_le_one,
-    setIntegral_union (Ioc_disjoint_Ioi le_rfl) measurableSet_Ioi
-      (hint.mono_set Ioc_subset_Ioi_self) (hint.mono_set (Ioi_subset_Ioi zero_le_one)), add_comm]
-  congr 1
-  · exact setIntegral_congr_fun measurableSet_Ioi fun t _ => by push_cast; ring
-  have h := integral_tsum_prym_term (z := z) (m := 0) (by simpa using hz)
-  simp only [add_zero] at h
-  rw [← h]
-  refine setIntegral_congr_fun measurableSet_Ioc fun t ht => ?_
-  rw [(hasSum_cpow_mul_exp_neg z ht.1.ne').tsum_eq]
-  push_cast
-  ring
-
 /-- **Prym's decomposition** (DLMF 5.9.4): for `z ∉ {0, -1, -2, …}`, `t ↦ t^{z-1} e^{-t}` is
 integrable on `(1, ∞)` and `Γ(z) = ∫₁^∞ t^{z-1} e^{-t} dt + ∑ₖ (-1)ᵏ/((z + k) k!)`. -/
 theorem Gamma_eq_integral_Ioi_one_add_tsum {z : ℂ} (hz : ∀ m : ℕ, z ≠ -m) :
@@ -283,18 +264,10 @@ theorem Gamma_eq_integral_Ioi_one_add_tsum {z : ℂ} (hz : ∀ m : ℕ, z ≠ -m
       (∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) * Real.exp (-t)) +
         ∑' k : ℕ, (-1) ^ k / ((z + k) * k.factorial) := by
   refine ⟨integrableOn_cpow_mul_exp_neg_Ioi_one z, ?_⟩
-  obtain ⟨n, hn⟩ := exists_nat_gt (-z.re)
-  induction n generalizing z with
-  | zero => exact Gamma_eq_integral_Ioi_one_add_tsum_of_re_pos (by simpa using hn)
-  | succ n ih =>
-    have hz1 (m : ℕ) : z + 1 ≠ -m := fun h => hz (m + 1) (by push_cast; linear_combination h)
-    have h1 := ih hz1 (by simp only [add_re, one_re]; push_cast at hn; linarith)
-    have hz0 : z ≠ 0 := by simpa using hz 0
-    have hG := Gamma_add_one z hz0
-    rw [h1, integral_Ioi_one_cpow_mul_exp_neg_add_one] at hG
-    refine mul_left_cancel₀ hz0 ?_
-    rw [← hG, mul_add, mul_tsum_neg_one_pow_div_add_mul_factorial hz]
-    ring
+  have h := (hasSum_Gamma_sub_upperIncompleteGamma hz (z := (1 : ℝ)) (by simp)).tsum_eq
+  rw [upperIncompleteGamma_ofReal] at h
+  simpa only [ofReal_one, one_cpow, mul_one, ofReal_exp, ofReal_neg,
+    mul_comm (↑(_ !) : ℂ)] using sub_eq_iff_eq_add'.mp h.symm
 
 /-- On `(0, 1]` the subtracted integrand `t^{z-1} (e^{-t} - ∑_{k ≤ n} (-t)ᵏ/k!)` is bounded by a
 multiple of `t^{Re z + n}`, hence integrable for `Re z > -n - 1`. -/
