@@ -292,13 +292,10 @@ theorem formDualMap_bijective (he : Function.Bijective (J.formDualEval Q)) :
 /-- Dualizing an isomorphism gives an isomorphism, for any coefficient. -/
 theorem formDualMap_bijective_of_bijective {u : P →ₗ[R] Q} (hu : Function.Bijective u) :
     Function.Bijective (J.formDualMap u) := by
-  let e := LinearEquiv.ofBijective u hu
-  let a : (Q →ₗ[R] M) ≃+ (P →ₗ[R] M) := e.symm.arrowCongrAddEquiv (LinearEquiv.refl R M)
-  have ha (f : J.FormDual Q) :
-      J.formDualMap u f = ofLinearMap J (a ((ofLinearMap J).symm f)) := by
-    ext
-    simp [a, e]
-  rw [funext ha]
-  exact (ofLinearMap J).bijective.comp (a.bijective.comp (ofLinearMap J).symm.bijective)
+  -- With the canonical ℕ-action, congrLeft gives precomposition on ordinary linear maps.
+  have hpre : Function.Bijective (fun f : Q →ₗ[R] M ↦ f ∘ₗ u) :=
+    ((LinearEquiv.ofBijective u hu).symm.congrLeft M ℕ).bijective
+  -- formDualMap wraps this precomposition between the two conversions of functionals.
+  exact (ofLinearMap J).bijective.comp (hpre.comp (ofLinearMap J).symm.bijective)
 
 end TauCeti.ModuleWithInvolution
