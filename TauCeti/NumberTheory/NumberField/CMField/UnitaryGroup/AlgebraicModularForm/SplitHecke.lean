@@ -16,17 +16,18 @@ Let `V` be a hermitian space with an adelic frame, `Γ_{V,f}` its finite rationa
 subgroup of `G_f` and `c` a family of representatives of the classes `Γ_{V,f} \ G_f / J`. Every
 point `g ∈ G_f` factors, not uniquely, as `g = γ_f · c(y) · η`, with `γ` a rational point, `y` the
 class of `g` and `η ∈ J` (`TauCeti.FramedHermitianSpace.classRationalPart`), and a form `φ` of
-level `J` has `φ(g) = ρ(γ_∞) φ(c(y))`.
+level `(J, 1)` (that is, `J`-invariant with trivial character) has `φ(g) = ρ(γ_∞) φ(c(y))`.
 
 At a split place `w`, write `T_{w,j}` for the Hecke operator of
-`GL_n(𝒪_w) η_j GL_n(𝒪_w)`, `η_j = diag(π 1_j, 1_{n-j})`. An **edge** `(x, b)` is a class `x` and
-a member `b` of a coset system `t` of this double coset chosen for `x`; its point is
-`c(x) · ι_w(t(b))`. The **origin** of the edge is the class of that point, and a chosen
-factorisation of the point gives a **rational part** `γ_{x,b}` and a **level part** `η_{x,b} ∈ J`.
-If `J` contains `K_w = ι_w(GL_n(𝒪_w))`, then
+`GL_n(𝒪_w) η_j GL_n(𝒪_w)`, `η_j = diag(π 1_j, 1_{n-j})` for a uniformizer `π`. An **edge**
+`(x, b)` is a class `x` and a member `b` of a coset system `t` of this double coset chosen for
+`x`; its point is `c(x) · ι_w(t(b))`. The **origin** of the edge is the class of that point, and
+a chosen factorisation of the point gives a **rational part** `γ_{x,b}` and a **level part**
+`η_{x,b} ∈ J`.
+If `J` contains `K_w = ι_w(GL_n(𝒪_w))`, then for a form `φ` of level `(J, 1)`,
 `(T_{w,j} φ)(c(x)) = Σ_b γ_{x,b} · φ(c(origin(x, b)))`, with `γ_{x,b}` acting in the weight.
 
-If `c(x)` is integral at `w`, the parahoric cosets `b` of `GL_n(𝒪_w)` with integral
+If moreover `c(x)` is integral at `w`, the parahoric cosets `b` of `GL_n(𝒪_w)` with integral
 representatives `β_b` give the coset system `t(b) = c(x)_w⁻¹ β_b η_j`: the point of `(x, b)` is
 `c(x)` with its component at `w` replaced by `β_b η_j` (and the component at `conj w`
 accordingly). If all representatives and `J` are integral at `w`, then `(γ_{x,b})_w⁻¹ β_b η_j` is
@@ -150,8 +151,9 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {A W : Type*} [Comm
   (t : β → GL (Fin n) (w.adicCompletion E))
 
 /-- **The split Hecke operator at a class representative.** Let `J` contain `K_w`, let `x` be a
-class and let `t` be a coset system of `GL_n(𝒪_w) η_j GL_n(𝒪_w)`, `η_j = diag(π 1_j, 1_{n-j})`.
-For a form `φ` of level `J`, `(T_{w,j} φ)(c(x)) = Σ_b γ_{x,b} · φ(c(origin(x, b)))`. -/
+class and let `t` be a coset system of `GL_n(𝒪_w) η_j GL_n(𝒪_w)`, `η_j = diag(π 1_j, 1_{n-j})`
+for a uniformizer `π`. For a form `φ` of level `(J, 1)`,
+`(T_{w,j} φ)(c(x)) = Σ_b γ_{x,b} · φ(c(origin(x, b)))`. -/
 theorem splitHeckeOperator_apply_rep_eq_finsum {ϖ : w.adicCompletionIntegers E}
     {π : (w.adicCompletion E)ˣ} (hϖ : Irreducible ϖ)
     (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {j : ℕ} {x : DoubleCoset.Quotient
@@ -180,12 +182,13 @@ theorem splitHeckeOperator_apply_rep_eq_finsum {ϖ : w.adicCompletionIntegers E}
   rw [coe_coind_apply]
   exact V.apply_eq_coefficientRep_classRationalPart ρ J hc hφ _
 
-/-- **The split Hecke operator at a class representative, over parahoric cosets.** Let the
-representative `c(x)` be integral at `w`, and let `β_b` be integral representatives of the cosets
-`b` of the two-block parahoric subgroup of `GL_n(𝒪_w)`. The point of the edge `(x, b)`, for the
-coset system `t(b) = c(x)_w⁻¹ β_b η_j`, is `c(x)` with its component at `w` replaced by `β_b η_j`
-(`TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlace_self`), and
-`(T_{w,j} φ)(c(x)) = Σ_b γ_{x,b} · φ(c(origin(x, b)))`. -/
+/-- **The split Hecke operator at a class representative, over parahoric cosets.** Let `J`
+contain `K_w`, let the representative `c(x)` be integral at `w`, let `π` be a uniformizer, and
+let `β_b` be integral representatives of the cosets `b` of the two-block parahoric subgroup of
+`GL_n(𝒪_w)`. The point of the edge `(x, b)`, for the coset system `t(b) = c(x)_w⁻¹ β_b η_j`, is
+`c(x)` with its component at `w` replaced by `β_b η_j`
+(`TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlace_self`), and for a form `φ` of level
+`(J, 1)`, `(T_{w,j} φ)(c(x)) = Σ_b γ_{x,b} · φ(c(origin(x, b)))`. -/
 theorem splitHeckeOperator_apply_rep_eq_finsum_parahoric {ϖ : w.adicCompletionIntegers E}
     {π : (w.adicCompletion E)ˣ} (hϖ : Irreducible ϖ)
     (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {j : ℕ}

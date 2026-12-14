@@ -69,8 +69,8 @@ compared with automorphic functions on `G(s)`.
 * `Representation.adelicFunction_rationalPoint_mul`, `Representation.adelicFunction_mul_ofFinite`,
   `Representation.adelicFunction_mul_ofInfinite`, `Representation.continuous_adelicFunction`,
   `Representation.forall_adelicFunction_eq_iff`: the properties of `φ_L`.
-* `TauCeti.FramedHermitianSpace.apply_eq_coefficientRep_classRationalPart`: a form of level `J`
-  satisfies `φ(g) = ρ(γ_∞) φ(c(y))`.
+* `TauCeti.FramedHermitianSpace.apply_eq_coefficientRep_classRationalPart`: a form of level
+  `(J, 1)` satisfies `φ(g) = ρ(γ_∞) φ(c(y))`.
 
 ## References
 
@@ -289,7 +289,8 @@ theorem finiteRationalEmbedding_classRationalPart_mul_rep_mul (g : finiteAdelicU
       g).choose_spec.symm
 
 /-- **A form at a point** is its value at the representative of the class of the point, acted on
-by the rational part: `φ(g) = ρ(γ_∞) φ(c(y))` for `g = γ_f · c(y) · η` and `φ` of level `J`. -/
+by the rational part: `φ(g) = ρ(γ_∞) φ(c(y))` for `g = γ_f · c(y) · η` and `φ` of level `(J, 1)`,
+that is `J`-invariant with trivial character. -/
 theorem apply_eq_coefficientRep_classRationalPart
     {φ : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)}
     (hφ : φ ∈ V.algebraicModularFormsOfLevel ρ J 1) (g : finiteAdelicUnitaryGroup E ι) :
