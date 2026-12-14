@@ -86,7 +86,7 @@ private theorem exists_presentation {ι K M : Type*} [AddCommGroup K] [Module A 
   have hgφ₁ (b : ι →₀ I) : g (φ₁ b) = c (incl b) := by
     simp [φ₁, LinearEquiv.ofInjective_symm_apply]
   refine ⟨c, φ₁.prod (-incl), fun m ↦ ?_, exact_iff.2 (le_antisymm ?_ (range_le_ker_iff.2 ?_)),
-    snd_prod _ _⟩
+    LinearMap.snd_comp_prod _ _⟩
   · obtain ⟨a, ha⟩ := Finsupp.mapRange_surjective (Ideal.Quotient.mk I) (map_zero _)
       Ideal.Quotient.mk_surjective (f m)
     obtain ⟨k, hk⟩ : m - c a ∈ range g := by
