@@ -106,6 +106,16 @@ theorem leftTranslation_mul (hΦ : (leftTranslation z).hom.left.IsSectionLift M 
   rw [← leftTranslation_hom_comp_leftTranslation_hom, Over.comp_left]
   exact hΦ.comp hΨ
 
+/-- **Powers of a lift of a translation**: the `k`-th iterate of a lift of the translation by `z`
+is a lift of the translation by `z ^ k`. -/
+theorem leftTranslation_iterate (hΦ : (leftTranslation z).hom.left.IsSectionLift M M Φ) (k : ℕ) :
+    (leftTranslation (z ^ k)).hom.left.IsSectionLift M M (Φ^[k]) := by
+  induction k with
+  | zero => simpa using leftTranslation_one
+  | succ k ih =>
+    rw [pow_succ', Function.iterate_succ]
+    exact hΦ.leftTranslation_mul ih
+
 end AlgebraicGeometry.Scheme.Hom.IsSectionLift
 
 namespace TauCeti.AlgebraicGeometry
