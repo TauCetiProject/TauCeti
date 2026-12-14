@@ -100,6 +100,8 @@ the generic point, and a dominant one by its pullback of rational functions.
   agree.
 * `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap_of_isOpenImmersion`: along a dominant open
   immersion of irreducible schemes, `functionFieldMap` is an isomorphism.
+* `AlgebraicGeometry.Scheme.Hom.fromBaseFunctionField`: a dominant morphism inducing an
+  isomorphism on generic stalks gives a map from the spectrum of the base's generic stalk.
 * `AlgebraicGeometry.Scheme.Hom.stalkClosedPointTo_comp_of_specMap_eq` and
   `AlgebraicGeometry.Scheme.Hom.functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_eq`:
   along a morphism from the spectrum of a local ring compatible with the generic-point pullback of
@@ -504,6 +506,40 @@ theorem functionFieldEquiv_comp [IrreducibleSpace Z] (f : X ⟶ Y) (g : Y ⟶ Z)
     (f ≫ g).functionFieldEquiv = g.functionFieldEquiv.trans f.functionFieldEquiv :=
   RingEquiv.ext fun a ↦ by simp
 
+/-- The morphism `Spec K(X) ⟶ Y` induced by a dominant `p : Y ⟶ X` that is an
+isomorphism on generic stalks. -/
+noncomputable def fromBaseFunctionField (p : Y ⟶ X) [IsDominant p]
+    [IsIso p.functionFieldMap] : Spec X.functionField ⟶ Y :=
+  Spec.map (inv p.functionFieldMap) ≫ Y.fromSpecStalk (genericPoint Y)
+
+/-- The generic-point map from the base is obtained using the inverse pullback on generic stalks. -/
+theorem fromBaseFunctionField_def (p : Y ⟶ X) [IsDominant p]
+    [IsIso p.functionFieldMap] :
+    p.fromBaseFunctionField = Spec.map (inv p.functionFieldMap) ≫
+      Y.fromSpecStalk (genericPoint Y) := (rfl)
+
+@[reassoc (attr := simp)]
+theorem fromBaseFunctionField_comp (p : Y ⟶ X) [IsDominant p]
+    [IsIso p.functionFieldMap] :
+    fromBaseFunctionField p ≫ p = X.fromSpecStalk (genericPoint X) := by
+  rw [fromBaseFunctionField, Category.assoc, ← p.SpecMap_functionFieldMap_fromSpecStalk,
+    ← Spec.map_comp_assoc, IsIso.hom_inv_id, Spec.map_id, Category.id_comp]
+
+@[reassoc (attr := simp)]
+theorem fromBaseFunctionField_comp_hom [IrreducibleSpace Z]
+    (q : Z ⟶ Y) (p : Y ⟶ X) [IsDominant q] [IsDominant p]
+    [IsIso q.functionFieldMap] [IsIso p.functionFieldMap] :
+    haveI : IsDominant (q ≫ p) := inferInstance
+    haveI : IsIso (q ≫ p).functionFieldMap := inferInstance
+    fromBaseFunctionField (q ≫ p) ≫ q = fromBaseFunctionField p := by
+  simp only [fromBaseFunctionField, Category.assoc, ← q.SpecMap_functionFieldMap_fromSpecStalk,
+    ← Spec.map_comp_assoc, Scheme.Hom.functionFieldMap_comp, IsIso.inv_comp, IsIso.hom_inv_id_assoc]
+
+@[simp]
+theorem fromBaseFunctionField_id : (𝟙 X : X ⟶ X).fromBaseFunctionField =
+    X.fromSpecStalk (genericPoint X) := by
+  simpa only [Category.comp_id] using fromBaseFunctionField_comp (𝟙 X : X ⟶ X)
+
 /-- Along a morphism `l : Spec R ⟶ X` from the spectrum of a local ring `R` compatible with
 `φ : R →+* K(Y)` and the generic-point pullback `Spec K(Y) ⟶ X` of a dominant morphism
 `f : X ⟶ Y` inducing an isomorphism on generic stalks, the stalk map `𝒪_{X,x} ⟶ R` at the
@@ -511,8 +547,7 @@ image `x` of the closed point followed by `φ` agrees with `𝒪_{X,x} ⟶ K(X) 
 theorem stalkClosedPointTo_comp_of_specMap_eq (f : X ⟶ Y) [IsDominant f]
     [IsIso f.functionFieldMap] {R : Type u} [CommRing R] [IsLocalRing R]
     (φ : R →+* Y.functionField) (l : Spec (.of R) ⟶ X)
-    (hl : Spec.map (CommRingCat.ofHom φ) ≫ l =
-      Spec.map (inv f.functionFieldMap) ≫ X.fromSpecStalk (genericPoint X)) :
+    (hl : Spec.map (CommRingCat.ofHom φ) ≫ l = f.fromBaseFunctionField) :
     Scheme.stalkClosedPointTo l ≫ CommRingCat.ofHom φ =
       CommRingCat.ofHom (algebraMap
         (X.presheaf.stalk (l (IsLocalRing.closedPoint (CommRingCat.of R))))
@@ -520,7 +555,7 @@ theorem stalkClosedPointTo_comp_of_specMap_eq (f : X ⟶ Y) [IsDominant f]
   let x : X := l (IsLocalRing.closedPoint (CommRingCat.of R))
   refine Spec.map_injective ?_
   rw [← cancel_mono (X.fromSpecStalk x), Spec.map_comp, Category.assoc,
-    Scheme.Spec_stalkClosedPointTo_fromSpecStalk, hl,
+    Scheme.Spec_stalkClosedPointTo_fromSpecStalk, hl, fromBaseFunctionField_def,
     ← X.SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes x),
     ← Spec.map_comp_assoc]
   congr 2
@@ -532,8 +567,7 @@ theorem stalkClosedPointTo_comp_of_specMap_eq (f : X ⟶ Y) [IsDominant f]
 theorem functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_eq (f : X ⟶ Y)
     [IsDominant f] [IsIso f.functionFieldMap] {R : Type u} [CommRing R] [IsLocalRing R]
     (φ : R →+* Y.functionField) (l : Spec (.of R) ⟶ X)
-    (hl : Spec.map (CommRingCat.ofHom φ) ≫ l =
-      Spec.map (inv f.functionFieldMap) ≫ X.fromSpecStalk (genericPoint X))
+    (hl : Spec.map (CommRingCat.ofHom φ) ≫ l = f.fromBaseFunctionField)
     (a : X.presheaf.stalk (l (IsLocalRing.closedPoint (CommRingCat.of R)))) :
     f.functionFieldEquiv.symm
         (algebraMap (X.presheaf.stalk (l (IsLocalRing.closedPoint (CommRingCat.of R))))

@@ -8,62 +8,22 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Subring.Basic
-import TauCeti.RingTheory.Valuation.FinsetDvd
 
 /-!
 # Blowup chains in valuation rings
-
-For a commutative ring `A`, a finitely generated ideal `I`, and `φ : A →+* V` into a valuation ring
-`V` sending some element of `I` to a nonzero element, `Ideal.exists_mem_forall_dvd_map_of_fg` picks
-`a ∈ I` dividing `φ '' I`.
 
 Along an increasing local chain `R : ℕ → Subring K` in a DVR `V` of `K` satisfying blowup division,
 if every element of `V` is a quotient of two elements of `R 0` with nonzero denominator,
 then `⨆ n, R n = V`
 (`ValuationSubring.iSup_eq_toSubring_of_blowup_chain`), stabilizing finitely if `V` is a
 localization of a subring finitely generated over `R 0` (`exists_eq_toSubring_of_blowup_chain`).
+
+## References
+
+* J. Kollár and S. Mori, *Birational Geometry of Algebraic Varieties*, proof of Lemma 2.45.
 -/
 
 public section
-
-namespace Ideal
-
-section ValuationRing
-
-variable {A V : Type*} [CommRing A] [CommRing V]
-
-/-- **Minimal generator in a valuation ring.** A finitely generated ideal `I` with `φ '' I ≠ {0}`
-has `a ∈ I` with `φ a ≠ 0` and `φ a ∣ φ x` for all `x ∈ I`. -/
-theorem exists_mem_forall_dvd_map_of_fg [PreValuationRing V] (φ : A →+* V) {I : Ideal A}
-    (hfg : I.FG) (hI : ∃ x ∈ I, φ x ≠ 0) : ∃ a ∈ I, φ a ≠ 0 ∧ ∀ x ∈ I, φ a ∣ φ x := by
-  classical
-  obtain ⟨s, hs⟩ := hfg
-  let t : Finset A := s.filter (fun x ↦ φ x ≠ 0)
-  have ht : t.Nonempty := by
-    by_contra h
-    rw [Finset.not_nonempty_iff_eq_empty] at h
-    obtain ⟨x, hxI, hx0⟩ := hI
-    have hle : I ≤ (⊥ : Ideal V).comap φ := by
-      rw [← hs, span_le]
-      intro z hz
-      by_contra hz0
-      exact (Finset.eq_empty_iff_forall_notMem.mp h z) (Finset.mem_filter.mpr ⟨hz, hz0⟩)
-    exact hx0 (hle hxI)
-  obtain ⟨a, hat, hadvd⟩ := TauCeti.PreValuationRing.exists_mem_forall_dvd ht φ
-  refine ⟨a, hs ▸ subset_span (Finset.mem_filter.mp hat).1, (Finset.mem_filter.mp hat).2, ?_⟩
-  have hle : I ≤ (span {φ a}).comap φ := by
-    rw [← hs, span_le]
-    intro y hy
-    change φ y ∈ span {φ a}
-    rw [mem_span_singleton]
-    by_cases hy0 : φ y = 0
-    · simp [hy0]
-    · exact hadvd y (Finset.mem_filter.mpr ⟨hy, hy0⟩)
-  exact fun x hx ↦ mem_span_singleton.mp (hle hx)
-
-end ValuationRing
-
-end Ideal
 
 namespace ValuationSubring
 

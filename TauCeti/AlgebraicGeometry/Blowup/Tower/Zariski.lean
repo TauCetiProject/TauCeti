@@ -9,7 +9,9 @@ public import TauCeti.AlgebraicGeometry.Blowup.Modification
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
-public import TauCeti.RingTheory.Ideal.AffineBlowup.Valuation
+public import TauCeti.AlgebraicGeometry.Scheme.Stalk.DivisorialValuation
+import TauCeti.RingTheory.Valuation.Discrete.BlowupChain
+import TauCeti.RingTheory.Valuation.Ideal.Map
 import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 import Mathlib.AlgebraicGeometry.OrderOfVanishing.DVR
 import Mathlib.RingTheory.DiscreteValuationRing.TFAE
@@ -38,130 +40,12 @@ open AlgebraicGeometry CategoryTheory IsLocalRing TopologicalSpace TauCeti.Local
 
 namespace TauCeti.AlgebraicGeometry
 
+open Scheme.Hom
+
 universe u
 
-section FunctionFieldSubring
-
-variable {X Y Z : Scheme.{u}} [IsIntegral X]
-
-/-- Morphism `Spec K(X) ⟶ Y` induced by a dominant birational `p : Y ⟶ X`. -/
-noncomputable def fromBaseFunctionField [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p]
-    [IsIso p.functionFieldMap] : Spec X.functionField ⟶ Y :=
-  Spec.map (inv p.functionFieldMap) ≫ Y.fromSpecStalk (genericPoint Y)
-
-@[reassoc (attr := simp)]
-theorem fromBaseFunctionField_comp [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p]
-    [IsIso p.functionFieldMap] :
-    fromBaseFunctionField p ≫ p = X.fromSpecStalk (genericPoint X) := by
-  rw [fromBaseFunctionField, Category.assoc, ← p.SpecMap_functionFieldMap_fromSpecStalk,
-    ← Spec.map_comp_assoc, IsIso.hom_inv_id, Spec.map_id, Category.id_comp]
-
-@[reassoc (attr := simp)]
-theorem fromBaseFunctionField_comp_hom [IrreducibleSpace Y] [IrreducibleSpace Z]
-    (q : Z ⟶ Y) (p : Y ⟶ X) [IsDominant q] [IsDominant p]
-    [IsIso q.functionFieldMap] [IsIso p.functionFieldMap] :
-    haveI : IsDominant (q ≫ p) := inferInstance
-    haveI : IsIso (q ≫ p).functionFieldMap := inferInstance
-    fromBaseFunctionField (q ≫ p) ≫ q = fromBaseFunctionField p := by
-  simp only [fromBaseFunctionField, Category.assoc, ← q.SpecMap_functionFieldMap_fromSpecStalk,
-    ← Spec.map_comp_assoc, Scheme.Hom.functionFieldMap_comp, IsIso.inv_comp, IsIso.hom_inv_id_assoc]
-
-/-- The canonical embedding of `𝒪_{Y,y}` into `X.functionField` along a birational `p : Y ⟶ X`. -/
-noncomputable def stalkToBaseFunctionField [IsIntegral Y] (p : Y ⟶ X) [IsDominant p]
-    [IsIso p.functionFieldMap] (y : Y) : Y.presheaf.stalk y →+* X.functionField :=
-  (CommRingCat.ofHom (algebraMap (Y.presheaf.stalk y) Y.functionField) ≫ inv p.functionFieldMap).hom
-
-@[simp]
-theorem stalkToBaseFunctionField_apply [IsIntegral Y] (p : Y ⟶ X) [IsDominant p]
-    [IsIso p.functionFieldMap] (y : Y) (a : Y.presheaf.stalk y) :
-    stalkToBaseFunctionField p y a =
-      (inv p.functionFieldMap).hom (algebraMap (Y.presheaf.stalk y) Y.functionField a) := by
-  rw [stalkToBaseFunctionField, CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom]
-
-theorem stalkToBaseFunctionField_injective [IsIntegral Y] (p : Y ⟶ X) [IsDominant p]
-    [IsIso p.functionFieldMap] (y : Y) : Function.Injective (stalkToBaseFunctionField p y) :=
-  (ConcreteCategory.bijective_of_isIso (inv p.functionFieldMap)).injective.comp
-    (IsFractionRing.injective (Y.presheaf.stalk y) Y.functionField)
-
-/-- The stalk `𝒪_{Y,y}` viewed as a subring of `X.functionField`. -/
-noncomputable def stalkSubringOver [IsIntegral Y] (p : Y ⟶ X) [IsDominant p]
-    [IsIso p.functionFieldMap] (y : Y) : Subring X.functionField :=
-  (stalkToBaseFunctionField p y).range
-
-/-- Compatibility of `stalkSubringOver` with composition along `q : Z ⟶ Y` sending `z ↦ y`. -/
-theorem stalkSubringOver_le_comp [IsIntegral Y] [IsIntegral Z] (p : Y ⟶ X) [IsDominant p]
-    [IsIso p.functionFieldMap] (q : Z ⟶ Y) [IsDominant q] [IsIso q.functionFieldMap]
-    {z : Z} {y : Y} (hqz : q z = y) : stalkSubringOver p y ≤ stalkSubringOver (q ≫ p) z := by
-  rintro _ ⟨a, rfl⟩
-  let e := Y.presheaf.stalkSpecializes (specializes_of_eq hqz)
-  refine ⟨q.stalkMap z (e a), ?_⟩
-  have hinv_q : (inv q.functionFieldMap).hom
-      (algebraMap (Z.presheaf.stalk z) Z.functionField (q.stalkMap z (e a))) =
-      algebraMap (Y.presheaf.stalk y) Y.functionField a := by
-    rw [← q.functionFieldMap_algebraMap_stalk z (e a),
-      ← Scheme.algebraMap_stalkSpecializes (specializes_of_eq hqz) a, ← RingHom.comp_apply,
-      ← CommRingCat.hom_comp, IsIso.hom_inv_id]; rfl
-  simp only [stalkToBaseFunctionField_apply, Scheme.Hom.functionFieldMap_comp, IsIso.inv_comp,
-    CommRingCat.hom_comp, RingHom.comp_apply, hinv_q]
-
-section Lift
-
-variable [IsIntegral Y] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
-  {V : ValuationSubring X.functionField} (l : Spec (.of V) ⟶ Y)
-  (hl : Spec.map (CommRingCat.ofHom (algebraMap V X.functionField)) ≫ l = fromBaseFunctionField p)
-
-include hl in
-/-- Along a valuative lift `l : Spec V ⟶ Y`, the stalk at the center maps into `V`. -/
-theorem stalkSubringOver_le_of_lift :
-    stalkSubringOver p (l (closedPoint (CommRingCat.of V))) ≤ V.toSubring := by
-  rintro _ ⟨a, rfl⟩
-  obtain ⟨v, hv⟩ := p.functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_eq
-    (algebraMap V X.functionField) l hl a
-  rw [stalkToBaseFunctionField_apply, ← p.functionFieldEquiv_symm_apply, ← hv]
-  exact v.property
-
-include hl in
-/-- Units in `V` lying in `stalkSubringOver` at the center are units in `stalkSubringOver`. -/
-theorem inv_mem_stalkSubringOver_of_isUnit {x : X.functionField}
-    (hx : x ∈ stalkSubringOver p (l (closedPoint (CommRingCat.of V))))
-    (hunit : IsUnit (⟨x, stalkSubringOver_le_of_lift p l hl hx⟩ : V)) :
-    x⁻¹ ∈ stalkSubringOver p (l (closedPoint (CommRingCat.of V))) := by
-  obtain ⟨a, rfl⟩ := hx
-  have haV : Scheme.stalkClosedPointTo l a =
-      ⟨_, stalkSubringOver_le_of_lift p l hl ⟨a, rfl⟩⟩ := Subtype.ext <|
-    congrArg (fun f : Y.presheaf.stalk (l (closedPoint (CommRingCat.of V))) ⟶ X.functionField ↦ f a)
-      (p.stalkClosedPointTo_comp_of_specMap_eq (algebraMap V X.functionField) l hl)
-  obtain ⟨u, hu⟩ := isUnit_of_map_unit (Scheme.stalkClosedPointTo l).hom a (haV ▸ hunit)
-  exact ⟨(u⁻¹ : _), (inv_eq_of_mul_eq_one_right (by rw [← map_mul, ← hu, u.mul_inv, map_one])).symm⟩
-
-include hl in
-/-- When `V` is a DVR, the center of `l : Spec V ⟶ Y` has positive Krull dimension. -/
-theorem ringKrullDim_pos_of_lift [IsDiscreteValuationRing V] :
-    0 < ringKrullDim (Y.presheaf.stalk (l (closedPoint (CommRingCat.of V)))) := by
-  by_contra h
-  have hle := not_lt.mp h
-  rw [ringKrullDim_stalk_eq_coheight, ← WithBot.coe_zero, WithBot.coe_le_coe] at hle
-  have hgen : l (closedPoint (CommRingCat.of V)) = genericPoint Y :=
-    Scheme.eq_genericPoint_of_isMax (Order.coheight_eq_zero.mp (le_antisymm hle bot_le))
-  have hsurj : stalkSubringOver p (l (closedPoint (CommRingCat.of V))) = ⊤ := by
-    refine eq_top_iff.mpr fun x _ ↦ ?_
-    have hfield : IsField (Y.presheaf.stalk (l (closedPoint (CommRingCat.of V)))) := by
-      rw [hgen]; exact Field.toIsField _
-    obtain ⟨a, ha⟩ := (IsFractionRing.surjective_iff_isField
-      (R := Y.presheaf.stalk (l (closedPoint (CommRingCat.of V))))
-      (K := Y.functionField)).mpr hfield (p.functionFieldMap.hom x)
-    refine ⟨a, ?_⟩
-    rw [stalkToBaseFunctionField_apply, ha, ← RingHom.comp_apply, ← CommRingCat.hom_comp,
-      IsIso.hom_inv_id, CommRingCat.hom_id, RingHom.id_apply]
-  exact IsDiscreteValuationRing.not_isField V <|
-    (eq_top_iff.mpr fun x _ ↦ stalkSubringOver_le_of_lift p l hl (hsurj.symm ▸ trivial) :
-      V = ⊤) ▸ Field.toIsField (⊤ : ValuationSubring X.functionField)
-
-end Lift
-
-end FunctionFieldSubring
-
-/-- A stage `n` of the Zariski center-blowup tower over `X` for `V ⊆ K(X)`. -/
+/-- A blowup tower of length `n` over `X` equipped with a compatible lift from `Spec V`.
+The Zariski sequence chooses each successive blowup using the center of this lift. -/
 structure ZariskiStage (X : Scheme.{u}) [IsIntegral X] (V : ValuationSubring X.functionField)
     (n : ℕ) where
   /-- The scheme at stage `n`. -/
@@ -186,17 +70,45 @@ namespace ZariskiStage
 variable {X : Scheme.{u}} [IsIntegral X] {V : ValuationSubring X.functionField} {n : ℕ}
 
 /-- The center of `V` at stage `S`: the image of the closed point of `Spec V`. -/
-@[expose] noncomputable def center (S : ZariskiStage X V n) : S.scheme :=
+noncomputable def center (S : ZariskiStage X V n) : S.scheme :=
   S.lift (closedPoint (CommRingCat.of V))
 
+/-- The center is the image of the closed point of the valuation ring. -/
+@[simp]
+theorem center_eq (S : ZariskiStage X V n) : S.center = S.lift (closedPoint (CommRingCat.of V)) :=
+  (rfl)
+
 /-- The vanishing ideal sheaf of the closure of the center at stage `S`. -/
-@[expose] noncomputable def centerIdeal (S : ZariskiStage X V n) : S.scheme.IdealSheafData :=
+noncomputable def centerIdeal (S : ZariskiStage X V n) : S.scheme.IdealSheafData :=
   Scheme.IdealSheafData.vanishingIdeal ⟨closure {S.center}, isClosed_closure⟩
+
+/-- The center ideal is the vanishing ideal of the closure of the center. -/
+theorem centerIdeal_eq (S : ZariskiStage X V n) :
+    S.centerIdeal = Scheme.IdealSheafData.vanishingIdeal ⟨closure {S.center}, isClosed_closure⟩ :=
+  (rfl)
+
+/-- The support of the center ideal is the closure of the center. -/
+@[simp]
+theorem centerIdeal_support (S : ZariskiStage X V n) :
+    S.centerIdeal.support = ⟨closure {S.center}, isClosed_closure⟩ := by
+  rw [centerIdeal_eq, Scheme.IdealSheafData.support_vanishingIdeal]
+
+/-- On an affine open containing the center, the center ideal is its corresponding prime ideal. -/
+theorem centerIdeal_ideal (S : ZariskiStage X V n) (U : S.scheme.affineOpens)
+    (h : S.center ∈ U.val) :
+    S.centerIdeal.ideal U = (U.property.primeIdealOf ⟨S.center, h⟩).asIdeal := by
+  rw [centerIdeal_eq, Scheme.IdealSheafData.vanishingIdeal_closure_singleton_ideal _ _ h]
 
 lemma centerIdeal_support_ne_top [IsDiscreteValuationRing V] (S : ZariskiStage X V n) :
     S.centerIdeal.support ≠ ⊤ :=
   Scheme.IdealSheafData.support_vanishingIdeal_closure_singleton_ne_top
     (ringKrullDim_pos_of_lift S.tower.toBase S.lift S.lift_fromBase)
+
+/-- At each stage the stalk at the center is a subring of the valuation ring. -/
+theorem stalkSubringOver_le (S : ZariskiStage X V n) :
+    S.tower.toBase.stalkSubringOver S.center ≤ V.toSubring := by
+  rw [center_eq]
+  exact stalkSubringOver_le_of_lift S.tower.toBase S.lift S.lift_fromBase
 
 end ZariskiStage
 
@@ -214,9 +126,9 @@ private theorem exists_ideal_ne_bot_of_lift [IsDiscreteValuationRing V] {n : ℕ
     have hdim : 0 < ringKrullDim (S.scheme.presheaf.stalk S.center) :=
       ringKrullDim_pos_of_lift S.tower.toBase S.lift S.lift_fromBase
     have hmax : maximalIdeal (S.scheme.presheaf.stalk S.center) = ⊥ := by
+      rw [S.centerIdeal_eq] at hbot
       rw [← Scheme.IdealSheafData.map_ideal_vanishingIdeal_closure_singleton_eq_maximalIdeal
-        (U := ⟨U, hU⟩) hyU, show Scheme.IdealSheafData.vanishingIdeal
-          ⟨closure {S.center}, isClosed_closure⟩ = S.centerIdeal from rfl, hbot, Ideal.map_bot]
+        (U := ⟨U, hU⟩) hyU, hbot, Ideal.map_bot]
     rw [ringKrullDim_eq_zero_of_isField (isField_iff_maximalIdeal_eq.mpr hmax)] at hdim
     exact lt_irrefl 0 hdim
   obtain ⟨a, haJ, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne_bot
@@ -247,17 +159,19 @@ private theorem exists_affineOpen_mem_and_fg_ideal [IsDiscreteValuationRing V] {
     rw [CommRingCat.ofHom_hom, Spec.map_comp, Category.assoc, ← IsAffineOpen.fromSpecStalk,
       hU.fromSpecStalk_eq_fromSpecStalk hyU', Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
   have hcoe (r : Γ(S.scheme, U)) : (φ r : X.functionField) =
-      stalkToBaseFunctionField S.tower.toBase S.center (S.scheme.presheaf.germ U S.center hyU r) :=
-    congrArg (fun f : S.scheme.presheaf.stalk S.center ⟶ X.functionField ↦ f _)
+      stalkToBaseFunctionField S.tower.toBase S.center
+        (S.scheme.presheaf.germ U S.center hyU r) := by
+    rw [stalkToBaseFunctionField_apply]
+    exact congrArg
+      (fun f : S.scheme.presheaf.stalk y ⟶ X.functionField ↦ f (S.scheme.presheaf.germ U y hyU' r))
       (S.tower.toBase.stalkClosedPointTo_comp_of_specMap_eq (algebraMap V X.functionField)
         S.lift S.lift_fromBase)
   have hcomap : (maximalIdeal V).comap φ = S.centerIdeal.ideal ⟨U, hU⟩ := by
     let _ := (S.scheme.presheaf.germ U y hyU').hom.toAlgebra
     have := hU.isLocalization_stalk ⟨y, hyU'⟩
-    have hci : S.centerIdeal.ideal ⟨U, hU⟩ = (Scheme.IdealSheafData.vanishingIdeal
-        ⟨closure {y}, isClosed_closure⟩).ideal ⟨U, hU⟩ := rfl
-    rw [hci, Scheme.IdealSheafData.vanishingIdeal_closure_singleton_ideal y ⟨U, hU⟩ hyU',
-      ← IsLocalization.AtPrime.under_maximalIdeal (S.scheme.presheaf.stalk y)
+    have hci : S.centerIdeal.ideal ⟨U, hU⟩ = (hU.primeIdealOf ⟨y, hyU'⟩).asIdeal :=
+      S.centerIdeal_ideal ⟨U, hU⟩ hyU
+    rw [hci, ← IsLocalization.AtPrime.under_maximalIdeal (S.scheme.presheaf.stalk y)
         (hU.primeIdealOf ⟨y, hyU'⟩).asIdeal]
     dsimp only [φ]
     rw [CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap]
@@ -265,39 +179,6 @@ private theorem exists_affineOpen_mem_and_fg_ideal [IsDiscreteValuationRing V] {
   refine ⟨U, hU, hyU, φ, hspec, hcoe, S.centerIdeal.fg_ideal ⟨U, hU⟩,
     exists_ideal_ne_bot_of_lift S hU hyU φ hcoe, fun r ↦ ?_⟩
   rw [← hcomap, Ideal.mem_comap, mem_maximalIdeal, mem_nonunits_iff]
-
-private theorem coe_algHom_mem_stalkSubringOver_of_specMap_comp {Y' : Scheme.{u}} [IsIntegral Y']
-    (p' : Y' ⟶ X) [IsDominant p'] [IsIso p'.functionFieldMap] {B : Type u} [CommRing B]
-    (c : Spec (.of B) ⟶ Y') [IsOpenImmersion c] (ψ : B →+* V)
-    (hl' : Spec.map (CommRingCat.ofHom (algebraMap V X.functionField)) ≫
-      (Spec.map (CommRingCat.ofHom ψ) ≫ c) = fromBaseFunctionField p') (z : B) :
-    (ψ z : X.functionField) ∈ stalkSubringOver p'
-      ((Spec.map (CommRingCat.ofHom ψ) ≫ c) (closedPoint (CommRingCat.of V))) := by
-  let w : Spec (.of B) := Spec.map (CommRingCat.ofHom ψ) (closedPoint (CommRingCat.of V))
-  have : IsIso (c.stalkMap w) :=
-    ((IsOpenImmersion.iff_isIso_stalkMap (f := c)).mp inferInstance).2 w
-  let x0 : (Spec (.of B)).presheaf.stalk w :=
-    ((Spec (.of B)).presheaf.germ ⊤ w trivial) ((Scheme.ΓSpecIso (.of B)).inv z)
-  let a := (inv (c.stalkMap w)) x0
-  refine ⟨a, ?_⟩
-  have hcomp := congrArg (fun f : Y'.presheaf.stalk _ ⟶ X.functionField ↦ (f a : X.functionField))
-    (p'.stalkClosedPointTo_comp_of_specMap_eq (algebraMap V X.functionField)
-      (Spec.map (CommRingCat.ofHom ψ) ≫ c) hl')
-  have hstalk := congrArg (fun g : Y'.presheaf.stalk (c w) ⟶ .of V ↦ g a)
-    (Scheme.stalkClosedPointTo_comp (Spec.map (CommRingCat.ofHom ψ)) c)
-  have hinv_x0 : c.stalkMap w a = x0 :=
-    congrArg (fun g : (Spec (.of B)).presheaf.stalk w ⟶ _ ↦ g x0) (IsIso.inv_hom_id (c.stalkMap w))
-  have hgerm := congrArg (fun g : Γ(Spec (.of B), ⊤) ⟶ CommRingCat.of V ↦
-      g ((Scheme.ΓSpecIso (.of B)).inv z))
-    (Scheme.germ_stalkClosedPointTo_Spec (CommRingCat.ofHom ψ))
-  have hB : ψ ((Scheme.ΓSpecIso (.of B)).hom ((Scheme.ΓSpecIso (.of B)).inv z)) = ψ z :=
-    congrArg (fun g : CommRingCat.of B ⟶ CommRingCat.of B ↦ ψ (g z))
-      (Scheme.ΓSpecIso (.of B)).inv_hom_id
-  exact hcomp.symm.trans <| congrArg Subtype.val <|
-    hstalk.trans <| (ConcreteCategory.comp_apply (c.stalkMap w) _ a).trans <|
-    (congrArg (Scheme.stalkClosedPointTo (Spec.map (CommRingCat.ofHom ψ))) hinv_x0).trans <|
-    (ConcreteCategory.comp_apply ((Spec (.of B)).presheaf.germ ⊤ w trivial) _ _).symm.trans <|
-      hgerm.trans <| (ConcreteCategory.comp_apply (Scheme.ΓSpecIso (.of B)).hom _ _).trans hB
 
 private theorem specMap_comp_blowupChartLift_eq_fromBase {Y : Scheme.{u}} [IsIntegral Y]
     [IsLocallyNoetherian Y] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
@@ -328,7 +209,9 @@ private theorem specMap_comp_blowupChartLift_eq_fromBase {Y : Scheme.{u}} [IsInt
   have hgen : genericPoint Y ∉ I.support := fun hg ↦ hI <| eq_top_iff.mpr fun z _ ↦
     I.support.isClosed.closure_subset_iff.mpr (Set.singleton_subset_iff.mpr hg) (by simp)
   have hrange : Set.range (fromBaseFunctionField p) ⊆ Set.range U₀.ι := by
-    rw [Scheme.Opens.range_ι]; rintro _ ⟨x, rfl⟩; rw [fromBaseFunctionField, Scheme.Hom.comp_apply]
+    rw [Scheme.Opens.range_ι]
+    rintro _ ⟨x, rfl⟩
+    rw [fromBaseFunctionField_def, Scheme.Hom.comp_apply]
     have hmem : Y.fromSpecStalk (genericPoint Y) (Spec.map (inv p.functionFieldMap) x) ∈
         Set.range (Y.fromSpecStalk (genericPoint Y)) := ⟨_, rfl⟩
     rwa [eq_genericPoint_of_mem_range_fromSpecStalk hmem]
@@ -351,18 +234,16 @@ private theorem exists_div_mem_stalkSubringOver_aux {n : ℕ} (S : ZariskiStage 
       (φ a₀ : X.functionField) ∈ stalkSubringOver (q ≫ S.tower.toBase)
         (l' (closedPoint (CommRingCat.of V))))
     (b : X.functionField) (hb : b ∈ stalkSubringOver S.tower.toBase S.center)
-    (hb_nu : ¬ IsUnit (⟨b, stalkSubringOver_le_of_lift S.tower.toBase S.lift
-      S.lift_fromBase hb⟩ : V)) :
+    (hb_nu : ¬ IsUnit (⟨b, S.stalkSubringOver_le hb⟩ : V)) :
     b / (φ a₀ : X.functionField) ∈
       stalkSubringOver (q ≫ S.tower.toBase) (l' (closedPoint (CommRingCat.of V))) := by
-  obtain ⟨g, rfl⟩ := hb
+  obtain ⟨g, rfl⟩ := S.tower.toBase.mem_stalkSubringOver_iff.mp hb
   let _ := (S.scheme.presheaf.germ U S.center hyU).hom.toAlgebra
   have := hU.isLocalization_stalk ⟨S.center, hyU⟩
   obtain ⟨⟨x, ⟨s, hs⟩⟩, hgs⟩ := IsLocalization.surj
     (hU.primeIdealOf ⟨S.center, hyU⟩).asIdeal.primeCompl g
   have hsJ : s ∉ S.centerIdeal.ideal ⟨U, hU⟩ := by
-    rw [ZariskiStage.centerIdeal,
-      Scheme.IdealSheafData.vanishingIdeal_closure_singleton_ideal S.center ⟨U, hU⟩ hyU]; exact hs
+    rwa [S.centerIdeal_ideal ⟨U, hU⟩ hyU]
   have hs_unit : IsUnit (φ s) := by_contra fun h ↦ hsJ ((hiff s).mpr h)
   have hmul : stalkToBaseFunctionField S.tower.toBase S.center g * (φ s : X.functionField) =
       (φ x : X.functionField) := by
@@ -371,13 +252,14 @@ private theorem exists_div_mem_stalkSubringOver_aux {n : ℕ} (S : ZariskiStage 
     rw [hcoe s, hcoe x, ← map_mul, hgs']
   have hx_nu : ¬ IsUnit (φ x) := fun hxu ↦ hb_nu <| isUnit_of_mul_isUnit_left
     ((Subtype.ext hmul : (⟨stalkToBaseFunctionField S.tower.toBase S.center g,
-      stalkSubringOver_le_of_lift S.tower.toBase S.lift S.lift_fromBase ⟨g, rfl⟩⟩ : V) *
+      S.stalkSubringOver_le
+        (S.tower.toBase.stalkToBaseFunctionField_mem_stalkSubringOver S.center g)⟩ : V) *
       φ s = φ x) ▸ hxu)
   have hqz : q (l' (closedPoint (CommRingCat.of V))) = S.center :=
     congrArg (fun f : Spec (.of V) ⟶ S.scheme ↦ f (closedPoint (CommRingCat.of V))) hl'_base
   have hs_inv := stalkSubringOver_le_comp S.tower.toBase q hqz
     (inv_mem_stalkSubringOver_of_isUnit S.tower.toBase S.lift S.lift_fromBase
-      ⟨_, (hcoe s).symm⟩ hs_unit)
+      (S.tower.toBase.mem_stalkSubringOver_iff.mpr ⟨_, (hcoe s).symm⟩) hs_unit)
   have ht0 : (φ a₀ : X.functionField) ≠ 0 := fun h ↦ ha₀_ne (Subtype.ext h)
   have hs0 : (φ s : X.functionField) ≠ 0 := fun h ↦ hs_unit.ne_zero (Subtype.ext h)
   have hdiv : stalkToBaseFunctionField S.tower.toBase S.center g / (φ a₀ : X.functionField) =
@@ -399,10 +281,9 @@ private theorem exists_next_with_spec [IsDiscreteValuationRing V] (S : ZariskiSt
       S'.lift ≫ eqToHom h ≫ S.centerIdeal.blowupToBase = S.lift ∧
       stalkSubringOver S.tower.toBase S.center ≤ stalkSubringOver S'.tower.toBase S'.center ∧
       ∃ (t : X.functionField) (ht : t ∈ stalkSubringOver S.tower.toBase S.center),
-        t ≠ 0 ∧ ¬ IsUnit (⟨t, stalkSubringOver_le_of_lift S.tower.toBase S.lift
-          S.lift_fromBase ht⟩ : V) ∧
+        t ≠ 0 ∧ ¬ IsUnit (⟨t, S.stalkSubringOver_le ht⟩ : V) ∧
         ∀ b (hb : b ∈ stalkSubringOver S.tower.toBase S.center),
-          ¬ IsUnit (⟨b, stalkSubringOver_le_of_lift S.tower.toBase S.lift S.lift_fromBase hb⟩ :
+          ¬ IsUnit (⟨b, S.stalkSubringOver_le hb⟩ :
             V) → b / t ∈ stalkSubringOver S'.tower.toBase S'.center := by
   let hI := S.centerIdeal_support_ne_top
   have : IsIntegral S.centerIdeal.blowup := S.centerIdeal.isIntegral_blowup hI
@@ -443,10 +324,11 @@ private theorem exists_next_with_spec [IsDiscreteValuationRing V] (S : ZariskiSt
       exact congrArg Subtype.val (Ideal.algebraMap_mul_algHom_divBy ψ hxJ)
     rw [← hval]
     simpa only [S', BlowupTower.toBase_snoc, center, m] using
-      coe_algHom_mem_stalkSubringOver_of_specMap_comp
+      coe_ringHom_mem_stalkSubringOver_of_specMap_comp
         (S.centerIdeal.blowupToBase ≫ S.tower.toBase) c ψ.toRingHom hm_from
         ⟨divBy x a₀, Ideal.divBy_mem_affineBlowup hxJ⟩
-  refine ⟨S', rfl, rfl, ?_, hle, (φ a₀ : X.functionField), ⟨_, (hcoe a₀).symm⟩,
+  refine ⟨S', rfl, rfl, ?_, hle, (φ a₀ : X.functionField),
+    S.tower.toBase.mem_stalkSubringOver_iff.mpr ⟨_, (hcoe a₀).symm⟩,
     fun h ↦ ha₀_ne (Subtype.ext h), (hiff a₀).mp ha₀, ?_⟩
   · simpa only [S', eqToHom_refl, Category.id_comp] using hm_base
   · simpa only [S', BlowupTower.toBase_snoc, center] using
@@ -483,11 +365,10 @@ theorem stalkSubringOver_le_next [IsDiscreteValuationRing V] (S : ZariskiStage X
 `t ∈ stalkSubringOver S.tower.toBase S.center` dividing all nonunits inside `S.next`. -/
 theorem exists_div_mem_stalkSubringOver_next [IsDiscreteValuationRing V] (S : ZariskiStage X V n) :
     ∃ (t : X.functionField) (ht : t ∈ stalkSubringOver S.tower.toBase S.center),
-      t ≠ 0 ∧ ¬ IsUnit (⟨t, stalkSubringOver_le_of_lift S.tower.toBase S.lift S.lift_fromBase
-        ht⟩ : V) ∧
+      t ≠ 0 ∧ ¬ IsUnit (⟨t, S.stalkSubringOver_le ht⟩ : V) ∧
       ∀ b (hb : b ∈ stalkSubringOver S.tower.toBase S.center),
-        ¬ IsUnit (⟨b, stalkSubringOver_le_of_lift S.tower.toBase S.lift S.lift_fromBase
-          hb⟩ : V) → b / t ∈ stalkSubringOver S.next.tower.toBase S.next.center :=
+        ¬ IsUnit (⟨b, S.stalkSubringOver_le hb⟩ : V) →
+          b / t ∈ stalkSubringOver S.next.tower.toBase S.next.center :=
   (exists_next_with_spec S).choose_spec.choose_spec.2.2.2
 
 end ZariskiStage
@@ -528,12 +409,16 @@ private theorem hfrac_zariskiStage : ∀ x ∈ V,
   intro x _
   obtain ⟨a, b, hb, hab⟩ :=
     IsFractionRing.div_surjective (A := X.presheaf.stalk (l₀ (closedPoint (CommRingCat.of V)))) x
-  refine ⟨stalkToBaseFunctionField (𝟙 X) (l₀ (closedPoint (CommRingCat.of V))) a, ⟨a, ?_⟩,
-    stalkToBaseFunctionField (𝟙 X) (l₀ (closedPoint (CommRingCat.of V))) b, ⟨b, ?_⟩, ?_, ?_⟩
-  · simp only [zariskiStage, BlowupTower.toBase_nil, ZariskiStage.center]; rfl
-  · simp only [zariskiStage, BlowupTower.toBase_nil, ZariskiStage.center]; rfl
-  · exact fun h ↦ nonZeroDivisors.ne_zero hb
-      ((stalkToBaseFunctionField_injective (𝟙 X) _) (h.trans (map_zero _).symm))
+  refine ⟨stalkToBaseFunctionField (𝟙 X) (l₀ (closedPoint (CommRingCat.of V))) a, ?_,
+    stalkToBaseFunctionField (𝟙 X) (l₀ (closedPoint (CommRingCat.of V))) b, ?_, ?_, ?_⟩
+  · simpa only [zariskiStage, BlowupTower.toBase_nil, ZariskiStage.center_eq] using
+      stalkToBaseFunctionField_mem_stalkSubringOver (𝟙 X) _ a
+  · simpa only [zariskiStage, BlowupTower.toBase_nil, ZariskiStage.center_eq] using
+      stalkToBaseFunctionField_mem_stalkSubringOver (𝟙 X) _ b
+  · intro h
+    apply nonZeroDivisors.ne_zero hb
+    apply stalkToBaseFunctionField_injective (𝟙 X) _
+    rwa [map_zero]
   · simp only [stalkToBaseFunctionField_apply, Scheme.Hom.functionFieldMap_id, IsIso.inv_id,
       CommRingCat.hom_id, RingHom.id_apply, hab]
 
@@ -559,69 +444,6 @@ section ZariskisLemma
 variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
   (f : Y ⟶ X) [IsDominant f] [IsIso f.functionFieldMap]
 
-/-- The discrete valuation subring of `X.functionField` attached to a DVR stalk `η : Y`. -/
-noncomputable def divisorialValuationSubring (η : Y)
-    [IsDiscreteValuationRing (Y.presheaf.stalk η)] : ValuationSubring X.functionField :=
-  ((IsDiscreteValuationRing.maximalIdeal (Y.presheaf.stalk η)).valuation
-    Y.functionField).valuationSubring.comap f.functionFieldMap.hom
-
-/-- The canonical ring isomorphism `Y.presheaf.stalk η ≃+* divisorialValuationSubring f η`. -/
-noncomputable def stalkEquivDivisorialValuationSubring (η : Y)
-    [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
-    Y.presheaf.stalk η ≃+* divisorialValuationSubring f η :=
-  IsDiscreteValuationRing.equivValuationSubring.trans
-    (f.functionFieldEquiv.restrict _ _ (fun _ ↦ by simp [divisorialValuationSubring])).symm
-
-@[simp]
-theorem coe_stalkEquivDivisorialValuationSubring (η : Y)
-    [IsDiscreteValuationRing (Y.presheaf.stalk η)] (a : Y.presheaf.stalk η) :
-    (stalkEquivDivisorialValuationSubring f η a : X.functionField) =
-      (inv f.functionFieldMap).hom (algebraMap (Y.presheaf.stalk η) Y.functionField a) := by
-  rw [stalkEquivDivisorialValuationSubring]
-  exact f.functionFieldEquiv_symm_apply _
-
-instance isDiscreteValuationRing_divisorialValuationSubring (η : Y)
-    [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
-    IsDiscreteValuationRing (divisorialValuationSubring f η) :=
-  IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing
-    (stalkEquivDivisorialValuationSubring f η)
-
-/-- The canonical initial morphism `Spec (divisorialValuationSubring f η) ⟶ X`. -/
-noncomputable def divisorialCenterLift (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
-    Spec (.of (divisorialValuationSubring f η)) ⟶ X :=
-  Spec.map (CommRingCat.ofHom (stalkEquivDivisorialValuationSubring f η).toRingHom) ≫
-    Y.fromSpecStalk η ≫ f
-
-theorem divisorialCenterLift_fromBase (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
-    Spec.map (CommRingCat.ofHom (algebraMap (divisorialValuationSubring f η) X.functionField)) ≫
-        divisorialCenterLift f η = fromBaseFunctionField (𝟙 X) := by
-  have hcomp : CommRingCat.ofHom (stalkEquivDivisorialValuationSubring f η).toRingHom ≫
-      CommRingCat.ofHom (algebraMap (divisorialValuationSubring f η) X.functionField) =
-      CommRingCat.ofHom (algebraMap (Y.presheaf.stalk η) Y.functionField) ≫
-        inv f.functionFieldMap :=
-    CommRingCat.hom_ext (RingHom.ext fun a ↦ coe_stalkEquivDivisorialValuationSubring f η a)
-  have hspec : Spec.map (CommRingCat.ofHom (algebraMap (Y.presheaf.stalk η) Y.functionField)) ≫
-      Y.fromSpecStalk η = Y.fromSpecStalk (genericPoint Y) :=
-    Y.SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes η)
-  rw [divisorialCenterLift, ← Category.assoc, ← Spec.map_comp, hcomp, Spec.map_comp_assoc,
-    reassoc_of% hspec, ← f.SpecMap_functionFieldMap_fromSpecStalk, ← Spec.map_comp_assoc,
-    IsIso.hom_inv_id, Spec.map_id, ← fromBaseFunctionField_comp (𝟙 X), Category.comp_id]
-  exact Category.id_comp _
-
-@[simp]
-theorem divisorialCenterLift_closedPoint (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
-    divisorialCenterLift f η (closedPoint (CommRingCat.of (divisorialValuationSubring f η))) =
-      f η := by
-  have : IsLocalHom (stalkEquivDivisorialValuationSubring f η).toRingHom :=
-    ⟨fun _ h ↦ by simpa using h.map (stalkEquivDivisorialValuationSubring f η).symm.toRingHom⟩
-  have h1 : divisorialCenterLift f η = (Spec.map (CommRingCat.ofHom
-      (stalkEquivDivisorialValuationSubring f η).toRingHom) ≫ Y.fromSpecStalk η) ≫ f := by
-    rw [divisorialCenterLift, Category.assoc]
-  rw [h1]
-  refine (Scheme.Hom.comp_apply _ f _).trans (congrArg f ?_)
-  exact (Scheme.Hom.comp_apply _ (Y.fromSpecStalk η) _).trans <| by
-    rw [Spec_closedPoint, Scheme.fromSpecStalk_closedPoint]
-
 private theorem exists_finset_closure_le_of_finiteType [LocallyOfFiniteType f] {η : Y}
     {U : X.Opens} (hU : IsAffineOpen U) (hηU : f η ∈ U) {W : Y.Opens} (hW : IsAffineOpen W)
     (hηW : η ∈ W) (hWU : W ≤ f ⁻¹ᵁ U) (V : ValuationSubring X.functionField) :
@@ -641,7 +463,7 @@ private theorem exists_finset_closure_le_of_finiteType [LocallyOfFiniteType f] {
   · rw [Finset.mem_coe, Finset.mem_image] at hx; obtain ⟨g, _, rfl⟩ := hx; exact hB_le g
   · have hgerm (r : Γ(X, U)) : ιW (algebraMap Γ(X, U) Γ(Y, W) r) ∈
         stalkSubringOver (𝟙 X) (f η) := by
-      refine ⟨X.presheaf.germ U (f η) hηU r, ?_⟩
+      refine (mem_stalkSubringOver_iff (𝟙 X)).mpr ⟨X.presheaf.germ U (f η) hηU r, ?_⟩
       have h1 : ιW (algebraMap Γ(X, U) Γ(Y, W) r) = X.germToFunctionField U r := by
         simpa [ιW, RingHom.algebraMap_toAlgebra] using
           congrArg (fun h : Γ(X, U) ⟶ X.functionField ↦ h r)
@@ -671,7 +493,8 @@ private theorem exists_div_mem_range_of_isAffineOpen {η : Y}
       ∃ (t : X.functionField) (ht : t ∈ ιW.range), IsUnit (⟨t, hB_le ht⟩ : V) ∧ x = b / t := by
   intro V _ _ ιW hB_le x hx
   obtain ⟨a, ha⟩ := (IsDiscreteValuationRing.equivValuationSubring
-    (A := Y.presheaf.stalk η) (K := Y.functionField)).surjective ⟨f.functionFieldMap.hom x, hx⟩
+    (A := Y.presheaf.stalk η) (K := Y.functionField)).surjective
+      ⟨f.functionFieldMap.hom x, (f.mem_divisorialValuationSubring_iff η).mp hx⟩
   let _ := (Y.presheaf.germ W η hηW).hom.toAlgebra; have := hW.isLocalization_stalk ⟨η, hηW⟩
   obtain ⟨⟨num, ⟨den, hden⟩⟩, hnum⟩ :=
     IsLocalization.surj (hW.primeIdealOf ⟨η, hηW⟩).asIdeal.primeCompl a
@@ -713,7 +536,8 @@ private theorem exists_zariskiStage_stalkSubringOver_eq [IsLocallyNoetherian X]
   let ιW : Γ(Y, W) →+* X.functionField :=
     f.functionFieldEquiv.symm.toRingHom.comp (Y.germToFunctionField W).hom
   have hB_le_fun (r : Γ(Y, W)) : ιW r ∈ V := by
-    dsimp only [V, divisorialValuationSubring]; rw [ValuationSubring.mem_comap]
+    dsimp only [V]
+    rw [f.mem_divisorialValuationSubring_iff η]
     simp only [ιW, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       ← f.functionFieldEquiv_apply, f.functionFieldEquiv.apply_symm_apply,
       ← Y.algebraMap_germ_eq_germToFunctionField hηW]
@@ -761,13 +585,16 @@ private theorem ord_eq_of_stalkSubringOver_eq [IsLocallyNoetherian Y] (η : Y)
     rw [RingEquiv.trans_apply, ← p.functionFieldEquiv_apply, p.functionFieldEquiv.symm_apply_apply,
       f.functionFieldEquiv_apply]
   rw [← hτ]
-  exact (Scheme.ord_eq_of_stalkRingEquiv hcoZ hcoY σ τ.toRingHom hcompat _).symm
+  exact (_root_.AlgebraicGeometry.Scheme.ord_eq_of_stalkRingEquiv
+    hcoZ hcoY σ τ.toRingHom hcompat _).symm
 
 /-- **Zariski's lemma (Kollár–Mori, Lemma 2.45).** For a dominant locally of finite type birational
-`f : Y ⟶ X` of locally Noetherian integral schemes and a DVR stalk `η : Y`, blowing up the center
-reaches a stage with codimension-one center, DVR stalk `V`, and matching order of vanishing. -/
-theorem zariskis_lemma [IsLocallyNoetherian X] [IsLocallyNoetherian Y] [LocallyOfFiniteType f]
+`f : Y ⟶ X` of integral schemes with `X` locally Noetherian, and a DVR stalk `η : Y`, blowing up
+the center reaches a stage with codimension-one center, DVR stalk `V`, and matching order of
+vanishing. -/
+theorem zariskis_lemma [IsLocallyNoetherian X] [LocallyOfFiniteType f]
     (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
+    letI : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian f
     let V := divisorialValuationSubring f η
     let S := zariskiStage X V (divisorialCenterLift f η) (divisorialCenterLift_fromBase f η)
     ∃ n : ℕ, stalkSubringOver (S n).tower.toBase (S n).center = V.toSubring ∧
@@ -775,15 +602,20 @@ theorem zariskis_lemma [IsLocallyNoetherian X] [IsLocallyNoetherian Y] [LocallyO
       Order.coheight (S n).center = 1 ∧ ∀ g : X.functionField,
         (S n).scheme.ord ((S n).tower.toBase.functionFieldMap g) (S n).center =
           Y.ord (f.functionFieldMap g) η := by
+  have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian f
   intro V S
   obtain ⟨n, hn⟩ := exists_zariskiStage_stalkSubringOver_eq f η
   let Sn := S n
   let φ : Sn.scheme.presheaf.stalk Sn.center →+* V :=
     (stalkToBaseFunctionField Sn.tower.toBase Sn.center).codRestrict V.toSubring
-      fun a ↦ hn ▸ ⟨a, rfl⟩
-  have hbij : Function.Bijective φ := ⟨fun _ _ h ↦ stalkToBaseFunctionField_injective _ _
-    (congrArg Subtype.val h), fun ⟨y, hy⟩ ↦
-      (hn.symm ▸ (hy : y ∈ V.toSubring) : y ∈ stalkSubringOver _ _).imp fun _ ha ↦ Subtype.ext ha⟩
+      fun a ↦ hn ▸ Sn.tower.toBase.stalkToBaseFunctionField_mem_stalkSubringOver Sn.center a
+  have hbij : Function.Bijective φ := by
+    refine ⟨fun _ _ h ↦ stalkToBaseFunctionField_injective _ _ (congrArg Subtype.val h), ?_⟩
+    rintro ⟨y, hy⟩
+    have hy' : y ∈ Sn.tower.toBase.stalkSubringOver Sn.center :=
+      hn.symm ▸ (hy : y ∈ V.toSubring)
+    obtain ⟨a, ha⟩ := Sn.tower.toBase.mem_stalkSubringOver_iff.mp hy'
+    exact ⟨a, Subtype.ext ha⟩
   let eS : Sn.scheme.presheaf.stalk Sn.center ≃+* V := RingEquiv.ofBijective φ hbij
   have hDVR := IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing eS.symm
   have hcoS := Scheme.coheight_eq_one_of_isDiscreteValuationRing (x := Sn.center)

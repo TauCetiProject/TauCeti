@@ -28,7 +28,7 @@ order at only finitely many codimension-one points; no finiteness assumption is 
 
 Elementary facts about `Scheme.ord` itself are recorded first, alongside Mathlib's
 `Scheme.ord_one` and `Scheme.ord_inv`: orders are invariant under compatible stalk isomorphisms
-(`Scheme.ord_eq_of_stalkRingEquiv`) and under dominant open immersions, in
+(`AlgebraicGeometry.Scheme.ord_eq_of_stalkRingEquiv`) and under dominant open immersions, in
 particular isomorphisms, of schemes (`Scheme.ord_functionFieldMap`). A rational function that
 restricts to a unit on an affine open has order zero there
 (`AlgebraicGeometry.Scheme.Hom.ord_eq_zero_of_functionFieldMap_eq_algebraMap`).
@@ -70,7 +70,8 @@ namespace Scheme
 points `x : X` and `y : Y` of locally Noetherian integral schemes, a ring isomorphism
 `σ : 𝒪_{X,x} ≃+* 𝒪_{Y,y}` compatible with a ring homomorphism `τ : K(X) →+* K(Y)` preserves
 orders of vanishing (`TauCeti.Ring.ordFrac_map_of_ringEquiv`). -/
-theorem ord_eq_of_stalkRingEquiv {Y : Scheme.{u}} [IsIntegral Y] [IsLocallyNoetherian Y]
+theorem _root_.AlgebraicGeometry.Scheme.ord_eq_of_stalkRingEquiv {Y : Scheme.{u}}
+    [IsIntegral Y] [IsLocallyNoetherian Y]
     {x : X} {y : Y} (hx : Order.coheight x = 1) (hy : Order.coheight y = 1)
     (σ : X.presheaf.stalk x ≃+* Y.presheaf.stalk y) (τ : X.functionField →+* Y.functionField)
     (hcompat : ∀ a : X.presheaf.stalk x,
@@ -97,7 +98,8 @@ lemma ord_functionFieldMap {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian 
     W.ord (f.functionFieldMap g) w = X.ord g (f w) := by
   by_cases hw : Order.coheight w = 1
   · have hfw : Order.coheight (f w) = 1 := (coheight_eq_of_isOpenImmersion f).trans hw
-    exact ord_eq_of_stalkRingEquiv hfw hw (asIso (f.stalkMap w)).commRingCatIsoToRingEquiv
+    exact _root_.AlgebraicGeometry.Scheme.ord_eq_of_stalkRingEquiv hfw hw
+      (asIso (f.stalkMap w)).commRingCatIsoToRingEquiv
       f.functionFieldMap.hom (f.functionFieldMap_algebraMap_stalk w) g
   · rw [AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one hw,
       AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one

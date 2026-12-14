@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
+import TauCeti.RingTheory.Valuation.FinsetDvd
 
 /-!
 # Extending a prime ideal along a map into a valuation ring
@@ -42,6 +43,8 @@ that this square remains a descent square after base change to a valuation ring.
 
 ## Main results
 
+* `Ideal.exists_mem_forall_dvd_map_of_fg`: a finitely generated ideal with nonzero image admits
+  an element whose image generates the extended ideal.
 * `Ideal.mem_map_iff_exists_dvd`: for a map into a valuation ring, an element lies in `I.map f`
   if and only if it is divisible by the image of an element of `I`.
 * `Ideal.isPrime_map_of_ne_top`: if `V` is absolutely integrally closed and `W` is a valuation
@@ -69,6 +72,40 @@ theorem mem_map_iff_exists_dvd {R S : Type*} [CommSemiring R] [CommSemiring S]
     [PreValuationRing S] (f : R →+* S) {I : Ideal R} {x : S} :
     x ∈ I.map f ↔ ∃ a ∈ I, f a ∣ x :=
   mem_map_iff_exists_dvd_of_dvd_total f fun _ _ _ _ ↦ ValuationRing.dvd_total _ _
+
+section ValuationRing
+
+variable {A V : Type*} [CommRing A] [CommRing V]
+
+/-- **Minimal generator in a valuation ring.** A finitely generated ideal `I` with `φ '' I ≠ {0}`
+has `a ∈ I` with `φ a ≠ 0` and `φ a ∣ φ x` for all `x ∈ I`. -/
+theorem exists_mem_forall_dvd_map_of_fg [PreValuationRing V] (φ : A →+* V) {I : Ideal A}
+    (hfg : I.FG) (hI : ∃ x ∈ I, φ x ≠ 0) : ∃ a ∈ I, φ a ≠ 0 ∧ ∀ x ∈ I, φ a ∣ φ x := by
+  classical
+  obtain ⟨s, hs⟩ := hfg
+  let t : Finset A := s.filter (fun x ↦ φ x ≠ 0)
+  have ht : t.Nonempty := by
+    by_contra h
+    rw [Finset.not_nonempty_iff_eq_empty] at h
+    obtain ⟨x, hxI, hx0⟩ := hI
+    have hle : I ≤ (⊥ : Ideal V).comap φ := by
+      rw [← hs, span_le]
+      intro z hz
+      by_contra hz0
+      exact (Finset.eq_empty_iff_forall_notMem.mp h z) (Finset.mem_filter.mpr ⟨hz, hz0⟩)
+    exact hx0 (hle hxI)
+  obtain ⟨a, hat, hadvd⟩ := TauCeti.PreValuationRing.exists_mem_forall_dvd ht φ
+  refine ⟨a, hs ▸ subset_span (Finset.mem_filter.mp hat).1, (Finset.mem_filter.mp hat).2, ?_⟩
+  have hle : I ≤ (span {φ a}).comap φ := by
+    rw [← hs, span_le]
+    intro y hy
+    rw [SetLike.mem_coe, Ideal.mem_comap, mem_span_singleton]
+    by_cases hy0 : φ y = 0
+    · simp [hy0]
+    · exact hadvd y (Finset.mem_filter.mpr ⟨hy, hy0⟩)
+  exact fun x hx ↦ mem_span_singleton.mp (hle hx)
+
+end ValuationRing
 
 variable {V W : Type*} [CommRing V] [CommRing W]
 
