@@ -148,7 +148,9 @@ def verticalPathEvaluation :
   map₂_whisker_left {a b c} f g h α := by
     have hw : f ◁ α =
         ((leftAdjointDoubleCategory B).transpose.hWhiskerLeft f.edge).map α :=
-      HorizontalGlobular.hom_ext rfl
+      HorizontalGlobular.hom_ext
+        ((HorizontalBicategory.whiskerLeft_cell f α).trans
+          ((leftAdjointDoubleCategory B).transpose.hWhiskerLeft_map_cell f.edge α).symm)
     apply Quiver.Hom.unop_inj
     rw [hw]
     exact (verticalEvaluation_hWhiskerLeft f α).trans
@@ -160,7 +162,9 @@ def verticalPathEvaluation :
   map₂_whisker_right {a b c} {f g} α h := by
     have hw : α ▷ h =
         ((leftAdjointDoubleCategory B).transpose.hWhiskerRight h.edge).map α :=
-      HorizontalGlobular.hom_ext rfl
+      HorizontalGlobular.hom_ext
+        ((HorizontalBicategory.whiskerRight_cell α h).trans
+          ((leftAdjointDoubleCategory B).transpose.hWhiskerRight_map_cell h.edge α).symm)
     apply Quiver.Hom.unop_inj
     rw [hw]
     exact (verticalEvaluation_hWhiskerRight α h).trans
