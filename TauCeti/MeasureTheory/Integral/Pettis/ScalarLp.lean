@@ -64,9 +64,10 @@ with counting measure, have integrable scalar tests, but the functional `x' ↦ 
   whenever the latter is integrable.
 * `TauCeti.pettisIntegrable_smul_of_weak_memLp`: `φ • f` is Pettis integrable for `φ ∈ L^q(μ)`.
 * `TauCeti.pettisIntegrable_of_weak_memLp`: on a finite measure space, `f` is Pettis integrable.
-* `TauCeti.pettisLpCLM_toLp`, `TauCeti.pettisLpCLM_toLp_indicator`,
-  `TauCeti.pettisLpCLM_indicatorConstLp`: its values at the class of `φ`, at the class of `𝟙_A φ`
-  and at the indicator of `A` are the Pettis integrals `pettisIntegral 𝕜 μ (φ • f)`,
+* `TauCeti.pettisLpCLM_apply`, `TauCeti.pettisLpCLM_toLp`, `TauCeti.pettisLpCLM_toLp_indicator`,
+  `TauCeti.pettisLpCLM_indicatorConstLp`: its values at `φ ∈ L^q(μ)` and at the class of a
+  function `φ` are the Pettis integral `pettisIntegral 𝕜 μ (φ • f)`, and its values at the class of
+  `𝟙_A φ` and at the indicator of `A` are
   `pettisIntegral 𝕜 (μ.restrict A) (φ • f)` and `pettisIntegral 𝕜 (μ.restrict A) f`.
 
 ## References
@@ -143,14 +144,17 @@ a closed subspace of `L^q(μ)` containing the indicators of all sets of finite m
 private theorem dunfordLpCLM_mem [CompleteSpace X] {f : S → X} (hf : AEStronglyMeasurable f μ)
     (hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ) (hq : q ≠ ∞) (φ : Lp 𝕜 q μ) :
     dunfordLpCLM f hfp φ ∈ range (NormedSpace.inclusionInDoubleDual 𝕜 X) := by
-  let L : Lp 𝕜 q μ →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 X) := (dunfordLpCLM f hfp).toLinearMap
-  have hV := Lp.eq_top_of_forall_indicatorConstLp_mem (𝕜 := 𝕜) hq (D := {(1 : 𝕜)})
-    (eq_top_iff.2 <|
-      (Ideal.span_singleton_one (α := 𝕜)).ge.trans (Submodule.le_topologicalClosure _))
-    (V := (LinearMap.range (inclusionInDoubleDual 𝕜 X).toLinearMap).comap L)
+  -- The scalar `1` spans `𝕜`, so its span is dense.
+  have hD : (Submodule.span 𝕜 {(1 : 𝕜)}).topologicalClosure = ⊤ :=
+    eq_top_mono (Submodule.le_topologicalClosure _)
+      ((Submodule.span_singleton_eq_top_iff 𝕜 (1 : 𝕜)).2 fun c ↦ ⟨c, mul_one c⟩)
+  have hV := Lp.eq_top_of_forall_indicatorConstLp_mem (𝕜 := 𝕜) hq hD
+    (V := (LinearMap.range (inclusionInDoubleDual 𝕜 X).toLinearMap).comap
+      (dunfordLpCLM f hfp).toLinearMap)
     (by
-      simpa only [Submodule.comap_coe, LinearMap.coe_range, L, ContinuousLinearMap.coe_coe] using
-        (isClosed_range_inclusionInDoubleDual 𝕜 X).preimage (dunfordLpCLM f hfp).continuous)
+      rw [Submodule.comap_coe, LinearMap.coe_range, ContinuousLinearMap.coe_coe,
+        ContinuousLinearMap.coe_coe]
+      exact (isClosed_range_inclusionInDoubleDual 𝕜 X).preimage (dunfordLpCLM f hfp).continuous)
     fun A hA hμA c hc ↦ by
       rw [mem_singleton_iff.1 hc]
       exact Submodule.mem_comap.2
@@ -320,28 +324,29 @@ theorem pettisLpCLM_toLp {φ : S → 𝕜} (hφ : MemLp φ q μ) :
   rw [pettisLpCLM]
   exact liftDoubleDual_dunfordLpCLM_toLp hφ
 
+/-- The value of the Pettis integration operator of `f` at `φ ∈ L^q(μ)` is the Pettis integral
+of `φ • f`. -/
+theorem pettisLpCLM_apply (φ : Lp 𝕜 q μ) :
+    pettisLpCLM f hf hfp hq φ = pettisIntegral 𝕜 μ (⇑φ • f) := by
+  rw [← pettisLpCLM_toLp (hf := hf) (hfp := hfp) (Lp.memLp φ), Lp.toLp_coeFn]
+
 /-- A bounded operator `T : X → Y` commutes with the Pettis integral: `(P)∫ φ • (T ∘ f)` is
 `T ((P)∫ φ • f)`. -/
 theorem _root_.ContinuousLinearMap.pettisLpCLM_comp_comm {Y : Type*} [NormedAddCommGroup Y]
     [NormedSpace 𝕜 Y] [CompleteSpace Y] (T : X →L[𝕜] Y) (φ : Lp 𝕜 q μ) :
     pettisLpCLM (fun s ↦ T (f s)) (T.continuous.comp_aestronglyMeasurable hf)
         (fun y' ↦ hfp (y'.comp T)) hq φ =
-      T (pettisLpCLM f hf hfp hq φ) := by
-  have hφ := Lp.memLp φ
-  calc _ = pettisIntegral 𝕜 μ (T ∘ (⇑φ • f)) :=
-        (congrArg _ (Lp.toLp_coeFn φ hφ).symm).trans <| (pettisLpCLM_toLp hφ).trans <|
-          congrArg _ (funext fun s ↦ (map_smul T (φ s) (f s)).symm)
-    _ = T (pettisLpCLM f hf hfp hq φ) := by
-      rw [T.pettisIntegral_comp_comm (f := ⇑φ • f)
-        (pettisIntegrable_smul_of_dunfordLpCLM_mem_range (dunfordLpCLM_mem hf hfp hq) hφ),
-        ← pettisLpCLM_toLp (hf := hf) (hfp := hfp) (hq := hq) hφ, Lp.toLp_coeFn]
+      T (pettisLpCLM f hf hfp hq φ) :=
+  (pettisLpCLM_apply φ).trans <| by
+    rw [pettisLpCLM_apply, ← T.pettisIntegral_comp_comm
+      (pettisIntegrable_smul_of_dunfordLpCLM_mem_range (dunfordLpCLM_mem hf hfp hq) (Lp.memLp φ))]
+    exact congrArg _ (funext fun s ↦ map_smul T (φ s) (f s)).symm
 
 /-- When `φ • f` is Bochner integrable, its Pettis integral is its Bochner integral. -/
 theorem pettisLpCLM_apply_eq_integral [NormedSpace ℝ X] (φ : Lp 𝕜 q μ)
     (hφf : Integrable (fun s ↦ φ s • f s) μ) :
     pettisLpCLM f hf hfp hq φ = ∫ s, φ s • f s ∂μ :=
-  (congrArg _ (Lp.toLp_coeFn φ (Lp.memLp φ)).symm).trans
-    ((pettisLpCLM_toLp (Lp.memLp φ)).trans hφf.pettisIntegral_eq_integral)
+  pettisLpCLM_apply φ |>.trans hφf.pettisIntegral_eq_integral
 
 /-- The value of the Pettis integration operator at the class of `𝟙_A φ`, for a null-measurable
 set `A` and `φ ∈ L^q(μ|_A)`, is the Pettis integral of `φ • f` over `A`. -/
