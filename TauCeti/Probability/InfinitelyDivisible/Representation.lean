@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Probability.InfinitelyDivisible.Existence
+import TauCeti.Probability.InfinitelyDivisible.Poisson
 import TauCeti.Probability.InfinitelyDivisible.Root
 
 /-!
@@ -36,7 +37,8 @@ The proof passes to the limit in the exponents through the finite measures
   (`TauCeti.LevyTriplet.exists_exponent_eq_of_tendstoLocallyUniformly`).
 * **Representation.** If `ν n` is the `n`-th root of an infinitely divisible law `μ`, then
   `n (φ_{ν n} - 1)` is the exponent of the compound Poisson triplet with jump measure
-  `n • ν n`, and it tends to `distLog (charFun μ)` locally uniformly
+  `n • ν n` (`TauCeti.LevyTriplet.exponent_compoundPoisson`), and it tends to
+  `distLog (charFun μ)` locally uniformly
   (`TauCeti.IsInfinitelyDivisible.tendstoLocallyUniformly_mul_charFun_root_sub_one`), so
   `distLog (charFun μ)` is an exponent (`TauCeti.IsInfinitelyDivisible.exists_hasLevyTriplet`).
 
@@ -250,6 +252,15 @@ private def ofSincMeasure (b : ℝ) (κ : Measure ℝ) [IsFiniteMeasure κ] : Le
     rw [inv_mul_le_iff₀ hpos]
     exact (Real.min_one_sq_le_mul_one_sub_sinc x).trans_eq (mul_comm _ _)
 
+private theorem ofSincMeasure_gaussVar (b : ℝ) (κ : Measure ℝ) [IsFiniteMeasure κ] :
+    (ofSincMeasure b κ).gaussVar = 6 * (κ {0}).toNNReal :=
+  (rfl)
+
+private theorem ofSincMeasure_levyMeasure (b : ℝ) (κ : Measure ℝ) [IsFiniteMeasure κ] :
+    (ofSincMeasure b κ).levyMeasure =
+      κ.withDensity fun x ↦ ENNReal.ofReal (1 - Real.sinc x)⁻¹ :=
+  (rfl)
+
 private theorem sincMeasure_ofSincMeasure (b : ℝ) (κ : Measure ℝ) [IsFiniteMeasure κ] :
     (ofSincMeasure b κ).sincMeasure = κ := by
   have hdens : (fun x ↦ ENNReal.ofReal (1 - Real.sinc x)⁻¹) * (fun x ↦
@@ -259,10 +270,8 @@ private theorem sincMeasure_ofSincMeasure (b : ℝ) (κ : Measure ℝ) [IsFinite
     · simp
     have hpos : 0 < 1 - Real.sinc x := sub_pos.2 (Real.sinc_lt_one hx)
     simp [hx, ← ENNReal.ofReal_mul (inv_nonneg.2 hpos.le), inv_mul_cancel₀ hpos.ne']
-  rw [sincMeasure_def]
-  change (6 * (κ {0}).toNNReal / 6 : ℝ≥0) • Measure.dirac 0 +
-    (κ.withDensity _).withDensity _ = κ
-  rw [← withDensity_mul _ (by fun_prop) (by fun_prop), hdens,
+  rw [sincMeasure_def, ofSincMeasure_gaussVar, ofSincMeasure_levyMeasure,
+    ← withDensity_mul _ (by fun_prop) (by fun_prop), hdens,
     withDensity_indicator_one (measurableSet_singleton 0).compl,
     mul_div_cancel_left₀ _ (by norm_num : (6 : ℝ≥0) ≠ 0)]
   conv_rhs => rw [← Measure.restrict_add_restrict_compl (μ := κ) (measurableSet_singleton 0)]
@@ -353,40 +362,6 @@ theorem exists_exponent_eq_of_tendstoLocallyUniformly {T : ℕ → LevyTriplet} 
 
 end LevyTriplet
 
-/-- The triplet `(∫ x 1_{|x| ≤ 1} dλ, 0, λ|_{ℝ ∖ {0}})` of the compound Poisson law with finite
-jump measure `λ`. -/
-private def compoundPoissonTriplet (l : Measure ℝ) [IsFiniteMeasure l] : LevyTriplet where
-  drift := ∫ x, Real.truncOne x ∂l
-  gaussVar := 0
-  levyMeasure := l.restrict {0}ᶜ
-  measure_zero := by simp
-  lintegral_min_lt_top := by
-    refine (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (min_le_left 1 (x ^ 2))).trans_lt ?_
-    simp [measure_lt_top]
-
-private theorem exponent_compoundPoissonTriplet (l : Measure ℝ) [IsFiniteMeasure l] (t : ℝ) :
-    (compoundPoissonTriplet l).exponent t = ∫ x, (cexp (t * x * I) - 1) ∂l := by
-  have hL : Integrable (levyIntegrand t) l :=
-    (integrable_const (t ^ 2 / 2 + 2)).mono' (by fun_prop) (ae_of_all _ fun x ↦
-      (norm_levyIntegrand_le t x).trans (mul_le_of_le_one_right (by positivity) (min_le_left _ _)))
-  have htrunc : Integrable (fun x ↦ (Real.truncOne x : ℂ)) l :=
-    (Integrable.of_bound Real.measurable_truncOne.aestronglyMeasurable 1
-      (ae_of_all _ fun x => by simp [Real.abs_truncOne_le_one x])).ofReal
-  rw [LevyTriplet.exponent_def]
-  change (∫ x, Real.truncOne x ∂l : ℝ) * t * I - ((0 : ℝ≥0) : ℂ) * t ^ 2 / 2 +
-    ∫ x in {0}ᶜ, levyIntegrand t x ∂l = _
-  rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
-    simp only [mem_compl_iff, mem_singleton_iff, not_not] at hx
-    rw [hx, levyIntegrand_zero_right]]
-  have hsplit : (fun x : ℝ ↦ cexp (t * x * I) - 1) =
-      fun x ↦ levyIntegrand t x + t * I * (Real.truncOne x : ℂ) := by
-    funext x
-    rw [levyIntegrand_def]
-    ring
-  rw [hsplit, integral_add hL (htrunc.const_mul _), integral_const_mul, integral_complex_ofReal]
-  push_cast
-  ring
-
 /-- **The Lévy–Khintchine representation.** Every infinitely divisible law on `ℝ` has a
 Lévy–Khintchine triplet. -/
 theorem IsInfinitelyDivisible.exists_hasLevyTriplet {μ : Measure ℝ} (h : IsInfinitelyDivisible μ) :
@@ -400,17 +375,17 @@ theorem IsInfinitelyDivisible.exists_hasLevyTriplet {μ : Measure ℝ} (h : IsIn
       exact ⟨ν, hν, fun _ ↦ hroot⟩
   choose ν hν hroot using hex
   -- The compound Poisson triplet with jump measure `n • ν n` has exponent `n (φ_{ν n} - 1)`.
-  have hexp (n : ℕ) : (compoundPoissonTriplet ((n : ℝ≥0) • ν n)).exponent =
+  have hexp (n : ℕ) : (LevyTriplet.compoundPoisson ((n : ℝ≥0) • ν n)).exponent =
       fun t ↦ n * (charFun (ν n) t - 1) := by
     funext t
     have hint : Integrable (fun x : ℝ ↦ cexp (t * x * I)) (ν n) :=
       (integrable_const (1 : ℝ)).mono' (by fun_prop) (ae_of_all _ fun x ↦ by
         rw [← ofReal_mul, norm_exp_ofReal_mul_I])
-    rw [exponent_compoundPoissonTriplet, integral_smul_nnreal_measure,
+    rw [LevyTriplet.exponent_compoundPoisson, integral_smul_nnreal_measure,
       integral_sub hint (integrable_const _), ← charFun_apply_real]
     simp [NNReal.smul_def, Complex.real_smul]
   obtain ⟨S, hS⟩ := LevyTriplet.exists_exponent_eq_of_tendstoLocallyUniformly
-    (T := fun n ↦ compoundPoissonTriplet ((n : ℝ≥0) • ν n)) (by
+    (T := fun n ↦ LevyTriplet.compoundPoisson ((n : ℝ≥0) • ν n)) (by
       simpa only [hexp] using tendstoLocallyUniformly_mul_charFun_root_sub_one hroot)
   refine ⟨S, hasLevyTriplet_iff.2 fun t ↦ ?_⟩
   rw [hS, cexp_distLog continuous_charFun_of_opensMeasurableSpace (by simp) h.charFun_ne_zero]

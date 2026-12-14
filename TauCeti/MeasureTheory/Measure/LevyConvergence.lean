@@ -87,17 +87,15 @@ private theorem exists_finiteMeasure_of_tendsto_charFun_of_pos {μ : ℕ → Fin
     simp [h0] at hn
   have hnorm {n : ℕ} (hn : μ n ≠ 0) (t : E) :
       charFun ((μ n).normalize : Measure E) t = ((μ n).mass : ℂ)⁻¹ * charFun (μ n) t := by
-    rw [FiniteMeasure.toMeasure_normalize_eq_of_ne_zero _ hn, charFun_smul_nnreal_measure]
-    push_cast
-    rfl
+    rw [FiniteMeasure.toMeasure_normalize_eq_of_ne_zero _ hn, charFun_smul_nnreal_measure,
+      NNReal.coe_inv, Complex.ofReal_inv]
   obtain ⟨P, ⟨hP, hlim⟩, -⟩ := exists_probabilityMeasure_of_tendsto_charFun
     (μ := fun n ↦ (μ n).normalize) (f := fun t ↦ (m : ℂ)⁻¹ * f t)
     (continuousAt_const.mul hf) fun t ↦ by
       refine (((((Complex.continuous_ofReal.comp NNReal.continuous_coe).tendsto _).comp
         hmass).inv₀ (by simpa using hm.ne')).mul (h t)).congr' ?_
       filter_upwards [hne] with n hn
-      rw [hnorm hn t]
-      rfl
+      rw [hnorm hn t, Function.comp_apply, Function.comp_apply]
   have hmassm : (m • P.toFiniteMeasure).mass = m := by
     apply ENNReal.coe_injective
     simp [FiniteMeasure.ennreal_mass]
