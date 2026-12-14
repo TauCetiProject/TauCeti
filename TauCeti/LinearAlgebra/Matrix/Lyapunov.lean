@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import TauCeti.LinearAlgebra.Matrix.OfReal
 public import TauCeti.LinearAlgebra.Matrix.SylvesterMap
 import Mathlib.Tactic.Abel
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The Lyapunov operator on matrices
@@ -34,6 +36,12 @@ transpose solves the same equation.
 * `Matrix.lyapunov_smul_one_sub_of_star_eq_neg`: if `star s = -s`, the shifted matrix
   `s • 1 - A` satisfies the control and observation identities.
 * `Matrix.lyapunov_submatrix_of_diagonal`: common diagonal solutions pass to principal submatrices.
+* `TauCeti.Matrix.map_ofReal_lyapunov_iff`: complexification preserves and reflects the
+  real equation `Aᵀ P + P A = -Q`.
+* `Matrix.re_star_dotProduct_lyapunov_mulVec`: for `D v = μ v`, the real part of
+  `vᴴ (Dᴴ X + X D) v` equals `2 Re(μ) Re(vᴴ X v)`.
+* `Matrix.PosSemidef.re_neg_of_lyapunov`: strict decrease of a positive semidefinite form
+  on an eigenvector forces the eigenvalue into the open left half-plane.
 
 ## References
 
@@ -107,6 +115,48 @@ theorem lyapunov_submatrix_of_diagonal {S m p r : Type*} [Semiring S] [StarRing 
     rw [Matrix.add_apply, Matrix.add_apply, mul_diagonal, diagonal_mul] at h ⊢ <;>
     simpa only [conjTranspose_apply, Matrix.mul_apply, submatrix_apply, Function.comp_apply,
       id_eq, Matrix.zero_apply] using h
+
+/-- Complexification takes the real Lyapunov equation to the adjoint equation and reflects
+solutions, with no symmetry or stability assumptions. -/
+theorem _root_.TauCeti.Matrix.map_ofReal_lyapunov_iff {A P Q : Matrix n n ℝ} :
+    Aᵀ * P + P * A = -Q ↔
+      (A.map ((↑) : ℝ → ℂ))ᴴ * P.map ((↑) : ℝ → ℂ) +
+        P.map ((↑) : ℝ → ℂ) * A.map ((↑) : ℝ → ℂ) + Q.map ((↑) : ℝ → ℂ) = 0 := by
+  have hinj : Function.Injective (fun M : Matrix n n ℝ ↦ M.map ((↑) : ℝ → ℂ)) :=
+    _root_.Matrix.map_injective Complex.ofReal_injective
+  rw [← add_eq_zero_iff_eq_neg, ← hinj.eq_iff]
+  simp only [_root_.Matrix.map_add _ Complex.ofReal_add,
+    _root_.Matrix.map_zero _ Complex.ofReal_zero, _root_.Matrix.map_ofReal_mul,
+    _root_.Matrix.conjTranspose_map_ofReal, _root_.Matrix.transpose_map]
+
+section RCLike
+
+open scoped ComplexOrder
+
+variable {𝕜 : Type*} [RCLike 𝕜] {D : Matrix n n 𝕜} {v : n → 𝕜} {μ : 𝕜}
+
+/-- On an eigenvector of `D` the Lyapunov form scales the real part of the quadratic form
+of `X` by `2 * RCLike.re μ`. The weight `X` need not be Hermitian. -/
+theorem re_star_dotProduct_lyapunov_mulVec (X : Matrix n n 𝕜) (hv : D *ᵥ v = μ • v) :
+    RCLike.re (star v ⬝ᵥ (Dᴴ * X + X * D) *ᵥ v) =
+      2 * RCLike.re μ * RCLike.re (star v ⬝ᵥ X *ᵥ v) := by
+  have he : star v ⬝ᵥ (Dᴴ * X + X * D) *ᵥ v = (μ + star μ) * (star v ⬝ᵥ X *ᵥ v) := by
+    rw [add_mulVec, dotProduct_add, star_dotProduct_conjTranspose_mul_mulVec,
+      ← mulVec_mulVec, add_comm, _root_.add_mul]
+    simp only [hv, star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul]
+  rw [he, RCLike.star_def, RCLike.add_conj, ← RCLike.ofReal_ofNat, ← RCLike.ofReal_mul,
+    RCLike.re_ofReal_mul]
+
+/-- If a positive semidefinite form decreases strictly on an eigenvector, the eigenvalue
+has negative real part. -/
+theorem PosSemidef.re_neg_of_lyapunov {X : Matrix n n 𝕜} (hX : X.PosSemidef)
+    (hv : D *ᵥ v = μ • v)
+    (h : RCLike.re (star v ⬝ᵥ (Dᴴ * X + X * D) *ᵥ v) < 0) : RCLike.re μ < 0 := by
+  rw [re_star_dotProduct_lyapunov_mulVec X hv] at h
+  have hx := (RCLike.nonneg_iff.mp (hX.dotProduct_mulVec_nonneg v)).1
+  exact lt_of_not_ge fun hμ ↦ h.not_ge (mul_nonneg (mul_nonneg zero_le_two hμ) hx)
+
+end RCLike
 
 variable {K : Type*} [Field K] [IsAlgClosed K] [StarRing K] [DecidableEq n]
 

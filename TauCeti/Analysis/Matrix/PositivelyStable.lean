@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.Accretive
 import TauCeti.LinearAlgebra.Matrix.OfReal
@@ -87,6 +88,11 @@ def IsHurwitz (A : Matrix n n ℝ) : Prop :=
 theorem isHurwitz_iff :
     A.IsHurwitz ↔ ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < 0 :=
   Iff.rfl
+
+/-- A real matrix and its transpose have the same complex spectrum. -/
+@[simp]
+theorem isHurwitz_transpose (A : Matrix n n ℝ) : Aᵀ.IsHurwitz ↔ A.IsHurwitz := by
+  rw [isHurwitz_iff, isHurwitz_iff, transpose_map, spectrum_transpose]
 
 /-- Every complex eigenvalue of a Hurwitz matrix has negative real part. -/
 theorem IsHurwitz.re_neg (hA : A.IsHurwitz) {μ : ℂ}

@@ -14,6 +14,7 @@ import Mathlib.Tactic.Module
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Normed.Algebra.Spectrum
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Lyapunov
 
 /-!
 # Strictly accretive complex matrices
@@ -134,11 +135,14 @@ theorem IsStrictlyAccretive.re_pos_of_mem_spectrum [Fintype ι] [DecidableEq ι]
   have hAv : A *ᵥ v = μ • v := by simpa using hv.apply_eq_smul
   have hpos : 0 < star v ⬝ᵥ (A + Aᴴ) *ᵥ v :=
     (isStrictlyAccretive_iff_posDef.mp hA).dotProduct_mulVec_pos hv.2
-  rw [star_dotProduct_add_conjTranspose_mulVec, hAv, dotProduct_smul, smul_eq_mul] at hpos
-  obtain ⟨hs_re, hs_im⟩ := Complex.pos_iff.mp (dotProduct_star_self_pos_iff.mpr hv.2)
+  have he : (star v ⬝ᵥ (A + Aᴴ) *ᵥ v).re = 2 * μ.re * (star v ⬝ᵥ v).re := by
+    simpa only [Matrix.mul_one, Matrix.one_mul, one_mulVec, add_comm Aᴴ A,
+      RCLike.re_eq_complex_re] using re_star_dotProduct_lyapunov_mulVec (1 : Matrix ι ι ℂ) hAv
   have hre := (Complex.pos_iff.mp hpos).1
-  rw [star_def, add_re, conj_re, mul_re, ← hs_im] at hre
-  nlinarith
+  rw [he] at hre
+  have hvpos := (Complex.pos_iff.mp (dotProduct_star_self_pos_iff.mpr hv.2)).1
+  exact lt_of_not_ge fun hle ↦ hre.not_ge
+    (mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos zero_le_two hle) hvpos.le)
 
 /-- The conjugate transpose of a strictly accretive matrix is strictly accretive. -/
 theorem IsStrictlyAccretive.conjTranspose (hA : A.IsStrictlyAccretive) :

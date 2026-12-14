@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Rank
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Matrix.Dual
 
@@ -36,6 +38,9 @@ Over an algebraically closed field the converses hold: a nonzero unobservable su
 * `Matrix.isObservable_iff_forall_mulVec_eq_smul`,
   `Matrix.isControllable_iff_forall_vecMul_eq_smul`: over an algebraically closed field these
   eigenvector conditions characterize observability and controllability.
+* `TauCeti.Matrix.isObservable_map_iff`, `TauCeti.Matrix.isObservable_map_ofReal_iff`: extending
+  scalars from a field to a nontrivial commutative algebra preserves and reflects observability,
+  even for infinite output families.
 * `Matrix.isControllable_iff_forall_rank_fromCols`: controllability is equivalent to full row
   rank of `[c I − A, B]` for every scalar `c` in an algebraically closed extension.
 * `Matrix.isObservable_iff_forall_rank_fromRows`: observability is equivalent to full column rank
@@ -157,6 +162,48 @@ theorem isObservable_iff_forall_rank_fromRows_of_isAlgClosed {C : Matrix p n K} 
   exact ⟨fun h c v hv => h c v hv.symm, fun h c v hv => h c v hv.symm⟩
 
 end IsAlgClosed
+
+/-- Extending scalars from a field to a nontrivial commutative algebra preserves and reflects
+observability, even with infinitely many outputs. The `K`-linear functionals on `L` separate
+points, so we can test the vanishing of each free output one functional at a time. -/
+theorem _root_.TauCeti.Matrix.isObservable_map_iff [Field K] {L : Type*}
+    [CommSemiring L] [Nontrivial L]
+    (f : K →+* L) {A : Matrix n n K} {C : Matrix p n K} :
+    IsObservable (A.map f) (C.map f) ↔ IsObservable A C := by
+  rw [isObservable_iff_free_outputs_eq_zero, isObservable_iff_free_outputs_eq_zero]
+  simp only [← Matrix.map_pow, ← Matrix.map_mul]
+  constructor
+  · intro h x hx
+    have hz : f ∘ x = 0 := by
+      apply h
+      intro k
+      funext i
+      rw [← RingHom.map_mulVec, hx]
+      exact map_zero f
+    funext j
+    exact f.injective ((congrFun hz j).trans (map_zero f).symm)
+  · intro h x hx
+    let _ := f.toAlgebra
+    let _ : AddCommGroup L := Module.addCommMonoidToAddCommGroup K
+    funext j
+    apply (Module.forall_dual_apply_eq_zero_iff K (x j)).mp
+    intro φ
+    have hmul (a : K) (b : L) : φ (f a * b) = a * φ b :=
+      φ.map_smul a b
+    have hz : φ ∘ x = 0 := by
+      apply h
+      intro k
+      funext i
+      simpa only [mulVec, dotProduct, Matrix.map_apply, Function.comp_apply, map_sum, hmul,
+        Pi.zero_apply, map_zero] using congrArg φ (congrFun (hx k) i)
+    exact congrFun hz j
+
+/-- A real pair is observable exactly when its complexification is observable. -/
+@[simp]
+theorem _root_.TauCeti.Matrix.isObservable_map_ofReal_iff
+    {A : Matrix n n ℝ} {C : Matrix p n ℝ} :
+    IsObservable (A.map ((↑) : ℝ → ℂ)) (C.map ((↑) : ℝ → ℂ)) ↔ IsObservable A C :=
+  TauCeti.Matrix.isObservable_map_iff Complex.ofRealHom (A := A) (C := C)
 
 section Field
 
