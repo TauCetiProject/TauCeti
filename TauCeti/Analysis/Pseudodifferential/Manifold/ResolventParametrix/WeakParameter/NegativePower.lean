@@ -399,7 +399,6 @@ the Sobolev scale (`TauCeti.chartSobolevResolventParametrix`) read in `L²(M, μ
 
 `c_k = (-1) ^ k T ^ (k + 1 - σ) / (k + 1 - σ)`. -/
 theorem exists_negPow_eq_integral_Ioi_chartSobolevResolventParametrix_add_sum_sub
-    (hP : P ∈ classicalPseudodifferentialOperators d)
     (hsymb : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       0 < classicalPrincipalSymbol d P x ξ)
     (hφψ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1)
@@ -433,6 +432,7 @@ theorem exists_negPow_eq_integral_Ioi_chartSobolevResolventParametrix_add_sum_su
           chartSobolevToLp μ he φ hμ hφ (mul_nonneg s.coe_nonneg hd) ∘L S := by
   have hPe : IsClassicalElliptic d P :=
     isClassicalElliptic_iff.2 fun x ↦ isClassicalEllipticAt_iff.2 fun ξ hξ ↦ (hsymb x ξ hξ).ne'
+  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   have hsd : d ≤ (s + 1) * d := le_mul_of_one_le_left hd (by linarith [s.coe_nonneg])
   have hdN : d ≤ N := (hsd.trans_lt hN).le
   have hN0 : N ≠ 0 := (Nat.cast_pos.1 (hd.trans_lt (hsd.trans_lt hN))).ne'
@@ -457,9 +457,8 @@ theorem exists_negPow_eq_integral_Ioi_chartSobolevResolventParametrix_add_sum_su
         Real.norm_of_nonneg ht0.le]
       refine (inv_lt_comm₀ ht0 (hr₀ i)).2 (lt_of_le_of_lt ?_ ht)
       exact Finset.single_le_sum (fun j _ ↦ (inv_pos.2 (hr₀ j)).le) (Finset.mem_univ i)
-  obtain ⟨S, hS⟩ := hPe.exists_negPow_eq_integral_Ioi_add_sum_sub_of_sub_smul_eq_add hA h hpos hP
-    hker s hsK hσ hσ1 hT le_rfl (sub_nonneg.2 hdN) (by linarith : d - 1 ≤ d)
-    (by linarith : d - 1 ≤ d) (by nlinarith) hΛ
+  obtain ⟨S, hS⟩ := hPe.exists_negPow_eq_integral_Ioi_add_sum_sub_of_sub_smul_eq_add hA h hpos
+    hker s hsK hσ hσ1 hT le_rfl (by linarith : d - 1 ≤ d) (by nlinarith) hΛ
     (G := chartSobolevResolventParametrix he φ ψ₁ θ hp N) (V := V)
     (fun z hz ↦ (hV z hz.1 hz.2).1) (C := C) (fun z hz ↦ (hV z hz.1 hz.2).2)
     (continuousOn_chartSobolevInclusion_comp_chartSobolevResolventParametrix he φ ψ₁ θ hp N hφ
