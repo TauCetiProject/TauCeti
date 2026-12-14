@@ -18,10 +18,11 @@ Lévy–Prokhorov edistance between the two measures, in the disjoint union `X �
 (Abraham–Delmas–Hoscheit, (6), p. 4). The infimum is taken in `[0, ∞]`; the real distance is its
 `toReal`. Points outside the supports of the measures count, through the Hausdorff term.
 
-* The distance is the infimum over all common spaces. Isometric embeddings into any common space
-  whose open sets are measurable bound it (`TauCeti.ghpEDist_le_of_isometry`), and for compact
-  spaces it is approached by compact metric common spaces in the universe of the two carriers
-  (`TauCeti.exists_isometry_of_ghpEDist_lt`) (Abraham–Delmas–Hoscheit, Lemma 4.1).
+* Common isometric embeddings bound the distance: embeddings into any common space whose open
+  sets are measurable bound it (`TauCeti.ghpEDist_le_of_isometry`). For compact spaces whose open
+  sets are measurable it is moreover approached by embeddings into compact Borel metric common
+  spaces in the universe of the two carriers (`TauCeti.exists_isometry_of_ghpEDist_lt`), so it is
+  the infimum over such compact common spaces (Abraham–Delmas–Hoscheit, Lemma 4.1).
 * It is symmetric (`TauCeti.ghpEDist_comm`) and satisfies the triangle inequality when the open
   sets of the middle space are measurable (`TauCeti.ghpEDist_triangle`), by gluing two metric
   couplings along the middle space (Abraham–Delmas–Hoscheit, Lemma 4.2).
