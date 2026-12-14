@@ -7,18 +7,18 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Points
 public import TauCeti.Algebra.Coalgebra.Comodule.LeftRegular
-public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
-public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 
 /-!
 # The cofree comodule under left translation
 
-Let `H` be a Hopf algebra over a commutative semiring `R` and `M` an `R`-module. Reading
-`M ⊗[R] H` as `M`-valued functions on the affine group of `H`, the cofree comodule
+Let `H` be a Hopf algebra over a commutative semiring `R` and `M` an `R`-module.
+When `H` is commutative,
+reading `M ⊗[R] H` as `M`-valued functions on the affine group of `H`, the cofree comodule
 `TauCeti.Comodule.cofree` is right translation, `(a • F)(g) = F(g a)`. This file puts the other
 translation action on the same module: with `H` coacting on the second factor by the left regular
 coaction `f ↦ ∑ f₍₂₎ ⊗ S(f₍₁₎)`, the tensor product `M ⊗[R] H` is a right `H`-comodule
-(`TauCeti.Comodule.leftCofree`), on which a point `a` acts by `(a • F)(g) = F(a⁻¹ g)`.
+(`TauCeti.Comodule.leftCofree`), on which a point `a` acts by
+`(a • F)(g) = F(a⁻¹ g)`.
 
 Applying the antipode to the second factor, `F ↦ F' = (id ⊗ S) F` with `F'(g) = F(g⁻¹)`, carries
 the left translation coaction to the cofree coaction for every Hopf algebra, and the cofree
@@ -81,7 +81,7 @@ theorem leftCofreeCoact_tmul (m : M) (f : H) :
 
 /-- `leftCofreeCoact` is the diagonal coaction on the tensor product of `M`, with the trivial
 coaction, and `H`, with the left regular coaction. -/
-private theorem leftCofreeCoact_eq_tensorCoact :
+theorem leftCofreeCoact_eq_tensorCoact :
     leftCofreeCoact R H M =
       letI := trivial (R := R) (C := H) (M := M)
       letI := leftRegular R H
@@ -96,8 +96,9 @@ private theorem leftCofreeCoact_eq_tensorCoact :
 
 variable (R H M) in
 /-- **The cofree comodule under left translation.** The right `H`-comodule structure on
-`M ⊗[R] H` with coaction `m ⊗ f ↦ ∑ (m ⊗ f₍₂₎) ⊗ S f₍₁₎`. Reading `M ⊗[R] H` as `M`-valued
-functions on the affine group of `H`, a point `a` acts by `(a • F)(g) = F(a⁻¹ g)`
+`M ⊗[R] H` with coaction `m ⊗ f ↦ ∑ (m ⊗ f₍₂₎) ⊗ S f₍₁₎`. When `H` is commutative,
+reading `M ⊗[R] H` as `M`-valued functions on the affine group of `H`, a point `a` acts by
+`(a • F)(g) = F(a⁻¹ g)`
 (`TauCeti.Comodule.liftBaseChange_pointCochain_comp_endOfPoint_leftCofree`), whereas the cofree
 comodule `TauCeti.Comodule.cofree` is right translation `(a • F)(g) = F(g a)`. It is the tensor
 product of the trivial comodule `M` with the left regular comodule `H`.
@@ -139,26 +140,6 @@ theorem cofreeCounit_lTensor_antipode (t : M ⊗[R] H) :
   | tmul m f => simp
   | add a b ha hb => rw [map_add, map_add, ha, hb, map_add]
 
-/-- **Left translation.** A point `a` acts on the comodule `leftCofree R H M` of `M`-valued
-functions by left translation by its inverse: evaluating at a point `g` after acting by `a` is
-evaluating at the product `a⁻¹ * g`. -/
-theorem liftBaseChange_pointCochain_comp_endOfPoint_leftCofree {A : Type*} [CommSemiring A]
-    [Algebra R A] (g a : WithConv (H →ₐ[R] A)) :
-    letI := leftCofree R H M
-    (pointCochain M g.ofConv).liftBaseChange A ∘ₗ endOfPoint (M ⊗[R] H) a.ofConv =
-      (pointCochain M (a⁻¹ * g).ofConv).liftBaseChange A := by
-  let _ := leftCofree R H M
-  refine TensorProduct.AlgebraTensorModule.ext fun r F ↦ ?_
-  rw [LinearMap.comp_apply, endOfPoint_tmul, map_smul, LinearMap.liftBaseChange_tmul,
-    pointCochain_convMul]
-  congr 1
-  induction F using TensorProduct.inductionOn with
-  | add F₁ F₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-  | tmul m c =>
-    rw [leftCofree_coact_tmul, LinearMap.lTensor_tmul, leftRegularCoact_apply]
-    induction Coalgebra.comul (R := R) c using TensorProduct.inductionOn with
-    | add x₁ x₂ h₁ h₂ => simp only [TensorProduct.tmul_add, map_add, h₁, h₂]
-    | tmul x y => simp [TensorProduct.smul_tmul', mul_comm, WithConv.algHom_inv_def]
 
 end LeftCofree
 
@@ -174,14 +155,17 @@ theorem cofreeCoact_lTensor_antipode [Semiring H] [HopfAlgebra R H]
     (t : M ⊗[R] H) :
     cofreeCoact R H M ((HopfAlgebra.antipode R (A := H)).lTensor M t) =
       ((HopfAlgebra.antipode R (A := H)).lTensor M).rTensor H (leftCofreeCoact R H M t) := by
-  induction t using TensorProduct.inductionOn with
-  | tmul m f =>
-    rw [LinearMap.lTensor_tmul, cofreeCoact_tmul, comul_antipode_eq_rTensor_leftRegularCoact,
-      leftCofreeCoact_tmul]
-    induction leftRegularCoact R H f using TensorProduct.inductionOn with
-    | tmul a b => simp
-    | add a b ha hb => simp only [TensorProduct.tmul_add, map_add, ha, hb]
-  | add a b ha hb => rw [map_add, map_add, ha, hb, map_add, map_add]
+  rw [cofreeCoact_def, leftCofreeCoact_def]
+  -- Expose the defining composite so tensor naturality applies to the two coactions.
+  change (TensorProduct.assoc R M H H).symm
+      ((Coalgebra.comul.lTensor M) ((HopfAlgebra.antipode R (A := H)).lTensor M t)) = _
+  rw [← LinearMap.lTensor_comp_apply,
+    show Coalgebra.comul ∘ₗ HopfAlgebra.antipode R =
+      (HopfAlgebra.antipode R (A := H)).rTensor H ∘ₗ leftRegularCoact R H from
+        LinearMap.ext comul_antipode_eq_rTensor_leftRegularCoact,
+    LinearMap.lTensor_comp_apply]
+  exact (LinearMap.congr_fun (LinearMap.rTensor_lTensor_comp_assoc_symm H
+    (HopfAlgebra.antipode R (A := H))) ((leftRegularCoact R H).lTensor M t)).symm
 
 /-- For commutative `H`, the antipode on the second factor turns the cofree coaction into the
 left translation coaction: inversion of the argument turns right translation into left
@@ -190,14 +174,50 @@ theorem leftCofreeCoact_lTensor_antipode [CommSemiring H] [HopfAlgebra R H]
     (t : M ⊗[R] H) :
     leftCofreeCoact R H M ((HopfAlgebra.antipode R (A := H)).lTensor M t) =
       ((HopfAlgebra.antipode R (A := H)).lTensor M).rTensor H (cofreeCoact R H M t) := by
-  induction t using TensorProduct.inductionOn with
-  | tmul m f =>
-    rw [LinearMap.lTensor_tmul, leftCofreeCoact_tmul, leftRegularCoact_antipode, cofreeCoact_tmul]
-    induction Coalgebra.comul (R := R) f using TensorProduct.inductionOn with
-    | tmul a b => simp
-    | add a b ha hb => simp only [TensorProduct.tmul_add, map_add, ha, hb]
-  | add a b ha hb => rw [map_add, map_add, ha, hb, map_add, map_add]
+  rw [leftCofreeCoact_def, cofreeCoact_def]
+  -- Expose the defining composite so tensor naturality applies to the two coactions.
+  change (TensorProduct.assoc R M H H).symm
+      (((leftRegularCoact R H).lTensor M) ((HopfAlgebra.antipode R (A := H)).lTensor M t)) = _
+  rw [← LinearMap.lTensor_comp_apply,
+    show leftRegularCoact R H ∘ₗ HopfAlgebra.antipode R =
+      (HopfAlgebra.antipode R (A := H)).rTensor H ∘ₗ Coalgebra.comul from
+        LinearMap.ext leftRegularCoact_antipode,
+    LinearMap.lTensor_comp_apply]
+  exact (LinearMap.congr_fun (LinearMap.rTensor_lTensor_comp_assoc_symm H
+    (HopfAlgebra.antipode R (A := H))) (Coalgebra.comul.lTensor M t)).symm
 
 end Antipode
+
+section Points
+
+variable [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+variable {M : Type x} [AddCommMonoid M] [Module R M]
+
+/-- **Left translation.** A point `a` acts on the comodule `leftCofree R H M` of `M`-valued
+functions by left translation by its inverse: evaluating at a point `g` after acting by `a` is
+evaluating at the product `a⁻¹ * g`. -/
+theorem liftBaseChange_pointCochain_comp_endOfPoint_leftCofree {A : Type*} [CommSemiring A]
+    [Algebra R A] (g a : WithConv (H →ₐ[R] A)) :
+    letI := leftCofree R H M
+    (pointCochain M g.ofConv).liftBaseChange A ∘ₗ endOfPoint (M ⊗[R] H) a.ofConv =
+      (pointCochain M (a⁻¹ * g).ofConv).liftBaseChange A := by
+  let _ := leftCofree R H M
+  -- Source and target share a tensor type but carry different comodule structures.
+  let ι : @Hom R H (M ⊗[R] H) (M ⊗[R] H) _ _ _ _ _ _
+      (leftCofree R H M) _ _ (cofree R H M) :=
+    @Hom.mk R H (M ⊗[R] H) (M ⊗[R] H) _ _ _ _ _ _
+      (leftCofree R H M) _ _ (cofree R H M)
+      ((HopfAlgebra.antipode R (A := H)).lTensor M)
+      (LinearMap.ext fun t ↦ (cofreeCoact_lTensor_antipode t).symm)
+  have key (p : WithConv (H →ₐ[R] A)) :
+      pointCochain M p.ofConv ∘ₗ (HopfAlgebra.antipode R (A := H)).lTensor M =
+        pointCochain M (p⁻¹).ofConv :=
+    LinearMap.ext (pointCochain_lTensor_antipode M p)
+  have h := @Hom.liftBaseChange_pointCochain_comp_endOfPoint R H A _ _ _ M _ _
+    (M ⊗[R] H) _ _ _ _ (leftCofree R H M) ι g⁻¹ a
+  rw [key, key, mul_inv_rev] at h
+  simpa only [inv_inv] using h
+
+end Points
 
 end TauCeti.Comodule

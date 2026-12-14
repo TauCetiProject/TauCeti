@@ -94,13 +94,6 @@ variable {M : Type x} [AddCommMonoid M] [Module R M] [Comodule R D M]
 
 attribute [local instance] cofree
 
-/-- The ambient tensor of the coaction of an element of the induced comodule is its cofree
-coaction. -/
-private theorem rTensor_subtype_coact_induced (t : induced f M) :
-    (SMulMemClass.subtype (induced f M)).rTensor H (coact (R := R) (C := H) t) =
-      cofreeCoact R H M t := by
-  rw [Subcomodule.subtype_rTensor_coact, cofree_coact, cofreeCoact_def]
-
 variable (M) in
 /-- The inversion `F ↦ (id ⊗ S) F` on the induced comodule, as a comodule morphism into the
 cofree comodule under left translation. -/
@@ -147,9 +140,10 @@ theorem mem_leftInduced_iff_lTensor_antipode_mem {t : M ⊗[R] H} :
 
 variable (M) in
 /-- **Inversion of the argument.** The comodule morphism `F ↦ F' = (id ⊗ S) F` from the induced
-comodule `Ind_f M`, functions with `F(b g) = b • F(g)` under right translation, to
-`leftInduced f M`, functions with `F'(g b) = b⁻¹ • F'(g)` under left translation. It is an
-isomorphism, with inverse `TauCeti.Comodule.leftInducedInversion`. -/
+comodule `Ind_f M` to `leftInduced f M`. It is an isomorphism, with inverse
+`TauCeti.Comodule.leftInducedInversion`. For a morphism of commutative Hopf algebras it sends
+functions with `F(b g) = b • F(g)` under right translation to functions with
+`F'(g b) = b⁻¹ • F'(g)` under left translation. -/
 noncomputable def inducedInversion : Hom R H (induced f M) (leftInduced f M) :=
   letI := leftCofree R H M
   (inducedInversionAux f M).codRestrict (leftInduced f M) (Hom.mem_range_self _)
@@ -159,26 +153,42 @@ noncomputable def inducedInversion : Hom R H (induced f M) (leftInduced f M) :=
 theorem coe_inducedInversion_apply (t : induced f M) :
     (inducedInversion f M t : M ⊗[R] H) = (HopfAlgebra.antipode R (A := H)).lTensor M t := by
   let _ := leftCofree R H M
-  exact Hom.codRestrict_apply (inducedInversionAux f M) (leftInduced f M) _ t
+  exact (Hom.codRestrict_apply (inducedInversionAux f M) (leftInduced f M) _ t).trans
+    (inducedInversionAux_apply f t)
 
 variable (M) in
-/-- The inverse `F' ↦ (id ⊗ S) F'` of `TauCeti.Comodule.inducedInversion`, from the functions
-with `F'(g b) = b⁻¹ • F'(g)` under left translation to the induced comodule. -/
-noncomputable def leftInducedInversion : Hom R H (leftInduced f M) (induced f M) where
-  toLinearMap := ((HopfAlgebra.antipode R (A := H)).lTensor M ∘ₗ
+/-- The underlying inverse linear map, obtained by restricting the tensor antipode. -/
+private noncomputable def leftInducedInversionLinear : leftInduced f M →ₗ[R] induced f M :=
+  ((HopfAlgebra.antipode R (A := H)).lTensor M ∘ₗ
     SMulMemClass.subtype (leftInduced f M)).codRestrict (induced f M).carrier fun t ↦
       (mem_leftInduced_iff_lTensor_antipode_mem f).mp t.property
+
+private theorem leftInducedInversionLinear_apply (t : leftInduced f M) :
+    (leftInducedInversionLinear f M t : M ⊗[R] H) =
+      (HopfAlgebra.antipode R (A := H)).lTensor M t :=
+  LinearMap.codRestrict_apply _ _ t
+
+variable (M) in
+/-- The inverse `F' ↦ (id ⊗ S) F'` of `TauCeti.Comodule.inducedInversion`.
+For a morphism of commutative Hopf algebras, this sends functions with
+`F'(g b) = b⁻¹ • F'(g)` under left translation to the induced comodule. -/
+noncomputable def leftInducedInversion : Hom R H (leftInduced f M) (induced f M) where
+  toLinearMap := leftInducedInversionLinear f M
   map_coact := Hom.map_coact_of_comp_eq_id (inducedInversion f M)
-    (LinearMap.ext fun t ↦ Subtype.ext <| (congrArg _ (coe_inducedInversion_apply f t)).trans
-      (lTensor_antipode_lTensor_antipode _))
-    (LinearMap.ext fun _ ↦ Subtype.ext <| (coe_inducedInversion_apply f _).trans
-      (lTensor_antipode_lTensor_antipode _))
+    (LinearMap.ext fun t ↦ Subtype.ext <| by
+      rw [LinearMap.comp_apply, Hom.coe_toLinearMap, LinearMap.id_apply,
+        leftInducedInversionLinear_apply, coe_inducedInversion_apply,
+        lTensor_antipode_lTensor_antipode])
+    (LinearMap.ext fun t ↦ Subtype.ext <| by
+      rw [LinearMap.comp_apply, Hom.coe_toLinearMap, LinearMap.id_apply]
+      rw [coe_inducedInversion_apply, leftInducedInversionLinear_apply,
+        lTensor_antipode_lTensor_antipode])
 
 /-- The inversion `leftInducedInversion` applies the antipode to the second factor. -/
 @[simp]
 theorem coe_leftInducedInversion_apply (t : leftInduced f M) :
     (leftInducedInversion f M t : M ⊗[R] H) = (HopfAlgebra.antipode R (A := H)).lTensor M t :=
-  (rfl)
+  leftInducedInversionLinear_apply f t
 
 /-- The two inversions are inverse to each other on the induced comodule. -/
 @[simp]
@@ -214,9 +224,10 @@ theorem leftInducedInversion_bijective : Function.Bijective (leftInducedInversio
 
 /-! ### Evaluation at the identity and Frobenius reciprocity -/
 
-/-- **Evaluation at the identity** on the functions with `F'(g b) = b⁻¹ • F'(g)`: the counit
+/-- **Evaluation at the identity** on `leftInduced f M`: the counit
 projection `F' ↦ (id ⊗ ε) F'`. After corestricting `leftInduced f M` along `f` it is a morphism
-of `D`-comodules, the counit of the reciprocity `TauCeti.Comodule.leftInducedEquiv`. -/
+of `D`-comodules, the counit of the reciprocity `TauCeti.Comodule.leftInducedEquiv`.
+For a morphism of commutative Hopf algebras these are functions with `F'(g b) = b⁻¹ • F'(g)`. -/
 noncomputable def leftInducedEval :
     letI := Corestrict (M := leftInduced f M) f
     Hom R D (leftInduced f M) M :=
@@ -260,11 +271,11 @@ private theorem leftInducedEval_comp_corestrictHom (φ : Hom R H N (leftInduced 
   let _ := Corestrict (M := induced f M) f
   simp only [leftInducedEval, inducedEquiv_apply, corestrictHom_comp, Hom.comp_assoc]
 
-/-- **Frobenius reciprocity for the functions with `F'(g b) = b⁻¹ • F'(g)`.** Morphisms of
+/-- **Frobenius reciprocity for `leftInduced f M`.** Morphisms of
 `H`-comodules from `N` into `leftInduced f M` are exactly morphisms of `D`-comodules from the
 corestriction of `N` to `M`. The forward map composes with evaluation at the identity
-(`TauCeti.Comodule.leftInducedEquiv_apply`); the inverse sends `u` to the family of functions
-`g ↦ u(g⁻¹ • n)`, the tensor `(u ⊗ S) (ρ n)`
+(`TauCeti.Comodule.leftInducedEquiv_apply`); the inverse sends `u` to the tensor `(u ⊗ S) (ρ n)`,
+interpreted as the family of functions `g ↦ u(g⁻¹ • n)` for a morphism of commutative Hopf algebras
 (`TauCeti.Comodule.coe_leftInducedEquiv_symm_apply`). -/
 noncomputable def leftInducedEquiv :
     Hom R H N (leftInduced f M) ≃ₗ[R] (letI := Corestrict (M := N) f; Hom R D N M) :=
@@ -366,13 +377,17 @@ private theorem inversionEquiv_rTensor_coact_lTensor_antipode (t : M ⊗[R] H) :
         ((HopfAlgebra.antipode R (A := H)).lTensor M t)) =
       (HopfAlgebra.antipode R (A := K)).lTensor (M ⊗[R] H)
         (TensorProduct.rightComm R M K H ((coact (R := R) (C := K) (M := M)).rTensor H t)) := by
-  induction t using TensorProduct.inductionOn with
-  | tmul m c =>
-    rw [LinearMap.lTensor_tmul, LinearMap.rTensor_tmul, LinearMap.rTensor_tmul]
-    induction coact (R := R) (C := K) (M := M) m using TensorProduct.inductionOn with
-    | tmul n k => simp [inversionEquiv_tmul, TauCeti.HopfAlgebra.antipode_antipode]
-    | add a b ha hb => simp only [TensorProduct.add_tmul, map_add, ha, hb]
-  | add a b ha hb => simp only [map_add, ha, hb]
+  have hH : (antipodeAlgEquiv (R := R) (A := H)).toLinearEquiv.toLinearMap =
+      HopfAlgebra.antipode R := LinearMap.ext antipodeAlgEquiv_apply
+  have hK : (antipodeAlgEquiv (R := R) (A := K)).toLinearEquiv.toLinearMap =
+      HopfAlgebra.antipode R := LinearMap.ext antipodeAlgEquiv_apply
+  -- Expose the defining composite of the private equivalence before rewriting its linear maps.
+  change ((antipodeAlgEquiv (R := R) (A := K)).toLinearEquiv.toLinearMap.lTensor (M ⊗[R] H))
+      (TensorProduct.rightComm R M K H
+        (((antipodeAlgEquiv (R := R) (A := H)).toLinearEquiv.toLinearMap.lTensor (M ⊗[R] K))
+          ((coact (R := R) (C := K) (M := M)).rTensor H
+            ((HopfAlgebra.antipode R (A := H)).lTensor M t)))) = _
+  rw [hH, hK, ← LinearMap.lTensor_rTensor_comm, lTensor_antipode_lTensor_antipode]
 
 variable [Module.Flat R H]
 

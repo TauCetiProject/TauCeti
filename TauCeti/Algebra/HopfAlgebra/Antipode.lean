@@ -164,6 +164,7 @@ theorem antipodeAlgEquiv_symm :
   by rw [antipodeAlgEquiv, AlgEquiv.ofAlgHom_symm]
 
 /-- Applying the antipode twice to the second factor of `M ⊗[R] A` is the identity. -/
+@[simp]
 theorem lTensor_antipode_comp_lTensor_antipode (M : Type*) [AddCommMonoid M] [Module R M] :
     (HopfAlgebraStruct.antipode R (A := A)).lTensor M ∘ₗ
         (HopfAlgebraStruct.antipode R (A := A)).lTensor M = LinearMap.id := by

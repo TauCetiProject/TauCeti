@@ -98,6 +98,13 @@ noncomputable def induced : Subcomodule R C (M ⊗[R] C) :=
   Hom.ker (Hom.cofreeMap (C := C) (coact (R := R) (C := D) (M := M)) -
     Hom.cofreeLift (C := C) ((f : C →ₗ[R] D).lTensor M))
 
+/-- The ambient tensor of the coaction of an element of the induced comodule is its cofree
+coaction. -/
+theorem rTensor_subtype_coact_induced (t : induced f M) :
+    (SMulMemClass.subtype (induced f M)).rTensor C (coact (R := R) (C := C) t) =
+      cofreeCoact R C M t := by
+  rw [Subcomodule.subtype_rTensor_coact, cofree_coact, cofreeCoact_def]
+
 /-- Membership in the induced comodule, with the second map of the equalizer written as the
 cofree lift of `id ⊗ f`. -/
 private theorem mem_induced_iff_cofreeLift {t : M ⊗[R] C} :
