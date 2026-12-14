@@ -295,14 +295,14 @@ theorem _root_.MeasurableSet.analyticSet_of_continuous_surjective {P : Type*}
 `α × β` is analytic. The product σ-algebra can be smaller than the Borel σ-algebra of the product
 topology. -/
 theorem _root_.MeasurableSet.analyticSet_of_continuous_surjective_prod {P Q : Type*}
-    [TopologicalSpace P] [PolishSpace P] [MeasurableSpace P] [BorelSpace P]
-    [TopologicalSpace Q] [PolishSpace Q] [MeasurableSpace Q] [BorelSpace Q]
+    [TopologicalSpace P] [PolishSpace P] [TopologicalSpace Q] [PolishSpace Q]
     [MeasurableSpace α] [BorelSpace α] [MeasurableSpace β] [BorelSpace β] {s : Set (α × β)}
     (hs : MeasurableSet s) {f : P → α} {g : Q → β} (hf : Continuous f)
     (hfs : Function.Surjective f) (hg : Continuous g) (hgs : Function.Surjective g) :
-    AnalyticSet s :=
-  -- through `Prod.map f g` from the Polish space `P × Q`
-  hs.analyticSet_of_continuous_surjective (hf.prodMap hg) (hf.measurable.prodMap hg.measurable)
-    (hfs.prodMap hgs)
+    AnalyticSet s := by
+  -- through `Prod.map f g` from the Polish space `P × Q`, with its Borel σ-algebra
+  borelize P Q
+  exact hs.analyticSet_of_continuous_surjective (hf.prodMap hg)
+    (hf.measurable.prodMap hg.measurable) (hfs.prodMap hgs)
 
 end MeasureTheory
