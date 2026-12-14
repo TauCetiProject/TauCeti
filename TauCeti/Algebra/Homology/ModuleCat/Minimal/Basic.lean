@@ -109,8 +109,7 @@ theorem IsMinimal.isIso_of_homotopy_id (hK : K.IsMinimal) [∀ i, Module.Finite 
   have (i : ι) : IsIso (f.f i) := by
     refine (ConcreteCategory.isIso_iff_bijective _).2 ((Module.End.isUnit_iff _).1
       (Ideal.isUnit_of_endMapQ_eq_one_of_le_jacobson _ _ le_rfl ?_))
-    rw [← sub_eq_zero, ← map_one (Ideal.endMapQ _ _), ← map_sub, ← RingHom.mem_ker,
-      Ideal.mem_ker_endMapQ_iff]
+    rw [Ideal.endMapQ_eq_one_iff]
     rintro _ ⟨x, rfl⟩
     simpa using hK.sub_mem_of_homotopy hK h i x
   exact Hom.isIso_of_components f

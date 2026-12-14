@@ -192,7 +192,7 @@ theorem range_d₁_le_iff_forall_not_isUnimodular (hw : w ∈ nonZeroDivisors S)
       exact Submodule.smul_mono le_rfl hrange h
     obtain ⟨z, hz, hwz⟩ := Ideal.mem_span_singleton_mul.1 hmem
     have hzy : z = ψ y := by
-      have h0 : (z - ψ y) * w = 0 := by rw [sub_mul, mul_comm z, hwz, mul_comm, sub_self]
+      have h0 : (z - ψ y) * w = 0 := by linear_combination hwz
       exact sub_eq_zero.1 (mem_nonZeroDivisors_iff.1 hw |>.2 _ h0)
     -- But `ψ(y) ≡ φ([1 ⊗ y]) = 1` modulo `(w) ⊆ 𝔪`, so `1 ∈ 𝔪`.
     have h1 : ψ y - 1 ∈ maximalIdeal S := by

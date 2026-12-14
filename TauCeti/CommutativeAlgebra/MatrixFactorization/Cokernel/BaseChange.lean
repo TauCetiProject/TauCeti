@@ -31,6 +31,9 @@ of `d₀` over `S`.
 
 * `TauCeti.MatrixFactorization.exact_d₀_quotientCokernelπ`: the kernel of `quotientCokernelπ` is
   the image of `d₀`.
+* `TauCeti.MatrixFactorization.quotientCokernel_hom_ext`: a map out of the cokernel of the
+  reduction is determined by its composite with `quotientCokernelπ`, so `quotientCokernelLift` and
+  `compQuotientCokernelπ` are mutually inverse.
 
 ## References
 
@@ -156,6 +159,34 @@ theorem quotientCokernelLift_apply (X : MatrixFactorization S w) (g : X.obj.X₁
   (congrArg ((LinearMap.range X.obj.d₀.hom.hom).liftQ g (by rintro _ ⟨x, rfl⟩; exact hg x))
     ((exact_d₀_quotientCokernelπ X).linearEquivOfSurjective_symm_apply
       (quotientCokernelπ_surjective X) y)).trans (Submodule.liftQ_apply _ _ _)
+
+/-- **Uniqueness in the universal property.** Two `S/(w)`-linear maps out of the cokernel of the
+reduction agree once they agree after composing with `y ↦ [1 ⊗ y]`. -/
+@[ext]
+theorem quotientCokernel_hom_ext (X : MatrixFactorization S w)
+    {φ ψ : (cokernelFunctor.obj ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj
+      X)).obj →ₗ[S ⧸ Ideal.span {w}] N}
+    (h : compQuotientCokernelπ X φ = compQuotientCokernelπ X ψ) : φ = ψ :=
+  LinearMap.ext fun m ↦ by
+    obtain ⟨y, rfl⟩ := quotientCokernelπ_surjective X m
+    exact LinearMap.congr_fun h y
+
+/-- Composing the descended map with `y ↦ [1 ⊗ y]` recovers the original map. -/
+@[simp]
+theorem compQuotientCokernelπ_quotientCokernelLift (X : MatrixFactorization S w)
+    (g : X.obj.X₁ →ₗ[S] N) (hg : ∀ x, g (X.obj.d₀.hom.hom x) = 0) :
+    compQuotientCokernelπ X (quotientCokernelLift X g hg) = g :=
+  LinearMap.ext (quotientCokernelLift_apply X g hg)
+
+/-- Descending the composite of a map out of the cokernel with `y ↦ [1 ⊗ y]` recovers the
+map. -/
+@[simp]
+theorem quotientCokernelLift_compQuotientCokernelπ (X : MatrixFactorization S w)
+    (φ : (cokernelFunctor.obj ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj
+      X)).obj →ₗ[S ⧸ Ideal.span {w}] N)
+    (h : ∀ x, compQuotientCokernelπ X φ (X.obj.d₀.hom.hom x) = 0) :
+    quotientCokernelLift X (compQuotientCokernelπ X φ) h = φ :=
+  quotientCokernel_hom_ext X (compQuotientCokernelπ_quotientCokernelLift X _ h)
 
 end Lift
 
