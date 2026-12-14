@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
 import TauCeti.Probability.Distributions.Gaussian.Transforms
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.SubExponential
 import TauCeti.Probability.Moments.SubGaussian.Vector
 
@@ -149,10 +150,7 @@ theorem integral_pow_four_le (h : HasSubgaussianMGF X c μ) :
 fourth moment of a centred Gaussian variable with variance `c`. -/
 theorem integral_pow_four_le_three_mul_sq [IsProbabilityMeasure μ] (h : HasSubgaussianMGF X c μ)
     (h2 : (c : ℝ) ≤ ∫ ω, X ω ^ 2 ∂μ) : ∫ ω, X ω ^ 4 ∂μ ≤ 3 * (c : ℝ) ^ 2 := by
-  have hX2 : Integrable (fun ω ↦ X ω ^ 2) μ := (h.memLp 2).integrable_sq
-  have hX4 : Integrable (fun ω ↦ X ω ^ 4) μ := by
-    simpa only [Real.norm_eq_abs, Even.pow_abs (n := 4) ⟨2, rfl⟩] using
-      (by exact_mod_cast h.memLp 4 : MemLp X (4 : ℕ) μ).integrable_norm_pow'
+  have hX : MemLp X 4 μ := by exact_mod_cast h.memLp 4
   have hc : (0 : ℝ) ≤ c := c.coe_nonneg
   -- For `0 < s` with `c s ≤ 1/8`, `1 + s E X ^ 2 + s ^ 2 E X ^ 4 / 2 ≤ E exp (s X ^ 2)`
   -- `≤ 1 + c s + 3 (c s) ^ 2 / 2 + 5 (c s) ^ 3`.
@@ -160,18 +158,12 @@ theorem integral_pow_four_le_three_mul_sq [IsProbabilityMeasure μ] (h : HasSubg
       ∫ ω, X ω ^ 4 ∂μ ≤ 3 * c ^ 2 + 10 * c ^ 3 * s := by
     have hexp : ∫ ω, exp (s * X ω ^ 2) ∂μ ≤ (1 - 2 * (c * s)) ^ (-1 / 2 : ℝ) :=
       (h.integral_exp_mul_sq_le hs0.le (by linarith)).trans_eq (by rw [mul_assoc])
-    have hint : Integrable (fun ω ↦ 1 + s * X ω ^ 2 + s ^ 2 / 2 * X ω ^ 4) μ :=
-      ((integrable_const 1).add (hX2.const_mul s)).add (hX4.const_mul _)
-    have hlow : ∫ ω, (1 + s * X ω ^ 2 + s ^ 2 / 2 * X ω ^ 4) ∂μ ≤ ∫ ω, exp (s * X ω ^ 2) ∂μ :=
-      integral_mono hint (h.integrable_exp_mul_sq (by linarith)) fun ω ↦
-        (Real.quadratic_le_exp_of_nonneg (by positivity)).trans_eq' (by ring)
-    have e1 : ∫ ω, (1 + s * X ω ^ 2 + s ^ 2 / 2 * X ω ^ 4) ∂μ =
-        ∫ ω, (1 + s * X ω ^ 2) ∂μ + ∫ ω, s ^ 2 / 2 * X ω ^ 4 ∂μ :=
-      integral_add ((integrable_const 1).add (hX2.const_mul s)) (hX4.const_mul _)
-    have e2 : ∫ ω, (1 + s * X ω ^ 2) ∂μ = ∫ _, (1 : ℝ) ∂μ + ∫ ω, s * X ω ^ 2 ∂μ :=
-      integral_add (integrable_const 1) (hX2.const_mul s)
-    rw [e1, e2, integral_const_mul, integral_const_mul, integral_const, probReal_univ,
-      one_smul] at hlow
+    have hlow : 1 + s * ∫ ω, X ω ^ 2 ∂μ + s ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ ≤
+        ∫ ω, exp (s * X ω ^ 2) ∂μ :=
+      (TauCeti.integral_one_add_mul_sq_add_mul_pow_four hX s).symm.trans_le <|
+        integral_mono (TauCeti.integrable_one_add_mul_sq_add_mul_pow_four hX s)
+          (h.integrable_exp_mul_sq (by linarith)) fun ω ↦
+            (Real.quadratic_le_exp_of_nonneg (by positivity)).trans_eq' (by ring)
     have := (hlow.trans hexp).trans
       (Real.one_sub_two_mul_rpow_neg_half_le (mul_nonneg hc hs0.le) hs)
     have hs2 : 0 < s ^ 2 := by positivity

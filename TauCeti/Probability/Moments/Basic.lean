@@ -81,6 +81,10 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `TauCeti.tendsto_mgf_sub_one_div_nhdsGT_zero` and `TauCeti.tendsto_cgf_div_nhdsGT_zero`: the
   right derivatives of the moment and cumulant generating functions at `0` are the mean, when
   `exp (t₀ X)` is integrable for some `t₀ > 0`, with no exponential moment at negative arguments.
+* `TauCeti.integral_one_add_mul_sq_add_mul_pow_four`: for `X` in `L⁴` under a probability measure,
+  `E (1 + t X ^ 2 + t ^ 2 / 2 X ^ 4) = 1 + t E X ^ 2 + t ^ 2 / 2 E X ^ 4`.
+* `TauCeti.mgf_sq_neg_le`: if `E X ^ 2 ≥ 1` and `E X ^ 4 ≤ 3`, then
+  `E exp (-h X ^ 2) ≤ 1 - h + 3 h ^ 2 / 2` for `h ≥ 0`.
 -/
 
 public section
@@ -494,6 +498,57 @@ theorem tendsto_cgf_div_nhdsGT_zero [IsProbabilityMeasure μ] (hX : Integrable X
   · exact div_le_div_of_nonneg_right (log_le_sub_one_of_pos (mgf_pos (hint t ht))) ht.1.le
 
 end RightDerivative
+
+section SquareMoments
+
+open Real
+
+/-- For `X` in `L⁴` under a finite measure, `X ^ 2` and `X ^ 4` are integrable. -/
+private theorem integrable_sq_and_pow_four [IsFiniteMeasure μ] (hX : MemLp X 4 μ) :
+    Integrable (fun ω ↦ X ω ^ 2) μ ∧ Integrable (fun ω ↦ X ω ^ 4) μ :=
+  ⟨(hX.mono_exponent (by norm_num)).integrable_sq, by
+    simpa only [Real.norm_eq_abs, Even.pow_abs (n := 4) ⟨2, rfl⟩] using
+      (by exact_mod_cast hX : MemLp X (4 : ℕ) μ).integrable_norm_pow'⟩
+
+/-- For `X` in `L⁴` under a finite measure, the polynomial `1 + t X ^ 2 + t ^ 2 / 2 X ^ 4` in
+`X ^ 2` is integrable. -/
+theorem integrable_one_add_mul_sq_add_mul_pow_four [IsFiniteMeasure μ] (hX : MemLp X 4 μ)
+    (t : ℝ) : Integrable (fun ω ↦ 1 + t * X ω ^ 2 + t ^ 2 / 2 * X ω ^ 4) μ :=
+  ((integrable_const 1).add ((integrable_sq_and_pow_four hX).1.const_mul t)).add
+    ((integrable_sq_and_pow_four hX).2.const_mul _)
+
+/-- For `X` in `L⁴` under a probability measure, the integral of the polynomial
+`1 + t X ^ 2 + t ^ 2 / 2 X ^ 4` is `1 + t E X ^ 2 + t ^ 2 / 2 E X ^ 4`. -/
+theorem integral_one_add_mul_sq_add_mul_pow_four [IsProbabilityMeasure μ] (hX : MemLp X 4 μ)
+    (t : ℝ) : ∫ ω, (1 + t * X ω ^ 2 + t ^ 2 / 2 * X ω ^ 4) ∂μ =
+      1 + t * ∫ ω, X ω ^ 2 ∂μ + t ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ := by
+  obtain ⟨hX2, hX4⟩ := integrable_sq_and_pow_four hX
+  have e1 : ∫ ω, (1 + t * X ω ^ 2 + t ^ 2 / 2 * X ω ^ 4) ∂μ =
+      ∫ ω, (1 + t * X ω ^ 2) ∂μ + ∫ ω, t ^ 2 / 2 * X ω ^ 4 ∂μ :=
+    integral_add ((integrable_const 1).add (hX2.const_mul t)) (hX4.const_mul _)
+  have e2 : ∫ ω, (1 + t * X ω ^ 2) ∂μ = ∫ _, (1 : ℝ) ∂μ + ∫ ω, t * X ω ^ 2 ∂μ :=
+    integral_add (integrable_const 1) (hX2.const_mul t)
+  rw [e1, e2, integral_const_mul, integral_const_mul, integral_const, probReal_univ, one_smul]
+
+/-- The exponential moment `E exp (-h X ^ 2)`, for `h ≥ 0`, is at most `1 - h + 3 h ^ 2 / 2` when
+`X` is in `L⁴` under a probability measure with `E X ^ 2 ≥ 1` and `E X ^ 4 ≤ 3`. -/
+theorem mgf_sq_neg_le [IsProbabilityMeasure μ] (hX : MemLp X 4 μ)
+    (h2 : 1 ≤ ∫ ω, X ω ^ 2 ∂μ) (h4 : ∫ ω, X ω ^ 4 ∂μ ≤ 3) {h : ℝ} (hh : 0 ≤ h) :
+    mgf (fun ω ↦ X ω ^ 2) μ (-h) ≤ 1 - h + 3 * h ^ 2 / 2 := by
+  have hpt (ω : Ω) : exp (-h * X ω ^ 2) ≤ 1 + -h * X ω ^ 2 + (-h) ^ 2 / 2 * X ω ^ 4 :=
+    (exp_le_one_add_add_sq_div_two_of_nonpos
+      (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hh) (sq_nonneg _))).trans_eq (by ring)
+  calc mgf (fun ω ↦ X ω ^ 2) μ (-h)
+      ≤ ∫ ω, (1 + -h * X ω ^ 2 + (-h) ^ 2 / 2 * X ω ^ 4) ∂μ :=
+        integral_mono_of_nonneg (ae_of_all _ fun _ ↦ (exp_pos _).le)
+          (integrable_one_add_mul_sq_add_mul_pow_four hX _) (ae_of_all _ hpt)
+    _ = 1 + -h * ∫ ω, X ω ^ 2 ∂μ + (-h) ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ :=
+        integral_one_add_mul_sq_add_mul_pow_four hX _
+    _ ≤ 1 - h + 3 * h ^ 2 / 2 := by
+        nlinarith [mul_le_mul_of_nonneg_left h4 (by positivity : 0 ≤ h ^ 2 / 2),
+          mul_le_mul_of_nonneg_left h2 hh]
+
+end SquareMoments
 
 end TauCeti
 

@@ -138,6 +138,7 @@ theorem integral_pow_sparseSignMeasure_of_odd {n : ℕ} (hn : Odd n) :
 
 /-- The even moment of order `2 m` of the sparse sign law is `3 ^ (m - 1)`. With natural
 subtraction, the case `m = 0` reads `∫ 1 = 1`. -/
+@[simp]
 theorem integral_pow_two_mul_sparseSignMeasure (m : ℕ) :
     ∫ x : ℝ, x ^ (2 * m) ∂sparseSignMeasure = 3 ^ (m - 1) := by
   rcases m with _ | m
@@ -172,6 +173,7 @@ theorem variance_id_sparseSignMeasure : variance id sparseSignMeasure = 1 := by
   simp
 
 /-- The moment generating function of the sparse sign law is `t ↦ 2 / 3 + cosh (√3 t) / 3`. -/
+@[simp]
 theorem mgf_id_sparseSignMeasure (t : ℝ) :
     mgf id sparseSignMeasure t = 2 / 3 + cosh (√3 * t) / 3 := by
   rw [mgf, integral_sparseSignMeasure, cosh_eq]

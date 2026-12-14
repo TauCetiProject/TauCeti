@@ -56,14 +56,17 @@ theorem isJLEntryLaw_iff {ν : Measure ℝ} :
   Iff.rfl
 
 /-- The standard Gaussian law is a Johnson-Lindenstrauss entry law. -/
+@[simp]
 theorem isJLEntryLaw_gaussianReal : IsJLEntryLaw (gaussianReal 0 1) :=
   Or.inl rfl
 
 /-- The Rademacher law is a Johnson-Lindenstrauss entry law. -/
+@[simp]
 theorem isJLEntryLaw_rademacherMeasure : IsJLEntryLaw rademacherMeasure :=
   Or.inr (Or.inl rfl)
 
 /-- The sparse sign law is a Johnson-Lindenstrauss entry law. -/
+@[simp]
 theorem isJLEntryLaw_sparseSignMeasure : IsJLEntryLaw sparseSignMeasure :=
   Or.inr (Or.inr rfl)
 
