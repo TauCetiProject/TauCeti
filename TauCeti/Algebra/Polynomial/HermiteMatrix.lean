@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Hankel
-public import TauCeti.RingTheory.Polynomial.Resultant.Bezout
+public import TauCeti.RingTheory.Polynomial.Resultant.Bezout.Basic
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.Algebra.Polynomial.DivX
