@@ -320,7 +320,7 @@ theorem completedTensor.map_plus_rationalRingEquiv :
     dsimp only [completedTensor.rationalRingEquiv]
     rw [RingEquiv.trans_apply, RingEquiv.trans_apply, completionLocBaseEquiv_inl,
       completionLocEquiv_inl_toCompletionLoc, ← toCompletionLoc_apply PD d₀.num d₀.den]
-    simpa only [RingHom.comp_apply, RingEquiv.coe_toRingHom, toCompletionLoc_apply] using
+    simpa only [RingHom.comp_apply, RingHom.coe_coe, toCompletionLoc_apply] using
       RingHom.congr_fun
         (presentationRingEquivOfEq_coe_comp_toCompletionLoc PD (UB.completedTensor A UC).plus _
           d₀.num d₀.den _ d₀.hasDenominatorPower d.num d.den _ d.hasDenominatorPower _) _
@@ -341,7 +341,7 @@ theorem completedTensor.map_plus_rationalRingEquiv :
     dsimp only [completedTensor.rationalRingEquiv]
     rw [RingEquiv.trans_apply, RingEquiv.trans_apply, completionLocBaseEquiv_inr,
       completionLocEquiv_inr_toCompletionLoc, ← toCompletionLoc_apply PD d₀.num d₀.den]
-    simpa only [RingHom.comp_apply, RingEquiv.coe_toRingHom, toCompletionLoc_apply] using
+    simpa only [RingHom.comp_apply, RingHom.coe_coe, toCompletionLoc_apply] using
       RingHom.congr_fun
         (presentationRingEquivOfEq_coe_comp_toCompletionLoc PD (UB.completedTensor A UC).plus _
           d₀.num d₀.den _ d₀.hasDenominatorPower d.num d.den _ d.hasDenominatorPower _) _
@@ -367,7 +367,7 @@ theorem completedTensor.map_plus_rationalRingEquiv :
         d₀.num d₀.den _ d₀.hasDenominatorPower d.num d.den _ d.hasDenominatorPower
         (completedTensor.rationalSubset_interPresentation_eq PB UB b hb PC UC c hc PD d hd))
       (CompletedTensor.inl A B C x)
-    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, toCompletionLoc_apply] at hpres
+    simp only [RingHom.comp_apply, RingHom.coe_coe, toCompletionLoc_apply] at hpres
     rw [hpres, completionLocEquiv_symm_toCompletionLoc_inl, completionLocBaseEquiv_symm_inl]
 
 /-- The inverse of `completedTensor.rationalRingEquiv` sends `ρ_D(inr(y))` to `inr(ρ_C(y))`. -/
@@ -391,7 +391,7 @@ theorem completedTensor.map_plus_rationalRingEquiv :
         d₀.num d₀.den _ d₀.hasDenominatorPower d.num d.den _ d.hasDenominatorPower
         (completedTensor.rationalSubset_interPresentation_eq PB UB b hb PC UC c hc PD d hd))
       (CompletedTensor.inr A B C y)
-    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, toCompletionLoc_apply] at hpres
+    simp only [RingHom.comp_apply, RingHom.coe_coe, toCompletionLoc_apply] at hpres
     rw [hpres, completionLocEquiv_symm_toCompletionLoc_inr, completionLocBaseEquiv_symm_inr]
 
 /-- **Pure-tensor coefficient formula for `completedTensor.rationalRingEquiv`**:

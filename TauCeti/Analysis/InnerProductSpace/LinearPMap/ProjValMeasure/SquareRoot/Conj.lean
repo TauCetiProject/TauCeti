@@ -44,7 +44,6 @@ theorem _root_.IsSelfAdjoint.sqrtPosPart_conj (hA : IsSelfAdjoint A)
 
 /-- The transported root admits exactly the unitary images of vectors in the original
 full first-moment domain, including vectors outside the domain of the original operator. -/
-@[simp]
 theorem _root_.IsSelfAdjoint.mem_sqrtPosPart_conj_domain_iff (hA : IsSelfAdjoint A)
     (U : H ≃ₗᵢ[ℂ] K) (y : K) :
     y ∈ ((A.conj ((U : H ≃L[ℂ] K) : H ≃ₗ[ℂ] K)).sqrtPosPart (hA.conj U)).domain ↔

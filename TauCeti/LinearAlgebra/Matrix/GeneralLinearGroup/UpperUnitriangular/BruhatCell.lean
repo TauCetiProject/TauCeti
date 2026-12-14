@@ -343,7 +343,7 @@ theorem mem_doubleCoset_permutationGL_iff (w : Equiv.Perm ι) {g : GL ι R} :
     obtain ⟨b₁, hb₁, b₂, hb₂, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hg
     -- Split off the diagonal of `b₁` and factor its unitriangular part as `j * h`.
     set t := UpperTriangularGroup.diag ⟨b₁, hb₁⟩
-    have hu : b₁ * (diagGL t)⁻¹ ∈ upperUnitriangularGroup ι R :=
+    have hu : b₁ * (GeneralLinearGroup.diagonal t)⁻¹ ∈ upperUnitriangularGroup ι R :=
       (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff ⟨b₁, hb₁⟩ t).mpr rfl
     rw [← SetLike.mem_coe,
       ← coe_unitriangularInversionGroup_mul_coe_unitriangularStabilizerGroup w] at hu
@@ -351,13 +351,13 @@ theorem mem_doubleCoset_permutationGL_iff (w : Equiv.Perm ι) {g : GL ι R} :
     -- Both `h` and the diagonal factor move across `P` into the upper-triangular group.
     have hhB : P⁻¹ * h * P ∈ upperTriangularGroup ι R := by
       simpa [P] using (Subgroup.mem_inf.mp hh).2
-    have htB : P⁻¹ * diagGL t * P ∈ upperTriangularGroup ι R := by
+    have htB : P⁻¹ * GeneralLinearGroup.diagonal t * P ∈ upperTriangularGroup ι R := by
       rw [UpperTriangularGroup.permutationGL_inv_mul_mul_permutationGL_mem_iff]
       intro a b hba
-      simp [diagGL_apply, w.injective.ne hba.ne']
-    refine ⟨j, hj, P⁻¹ * h * P * (P⁻¹ * diagGL t * P * b₂),
+      simp [GeneralLinearGroup.coe_diagonal_apply_apply, w.injective.ne hba.ne']
+    refine ⟨j, hj, P⁻¹ * h * P * (P⁻¹ * GeneralLinearGroup.diagonal t * P * b₂),
       mul_mem hhB (mul_mem htB hb₂), ?_⟩
-    have hb₁ : b₁ = j * h * diagGL t := by rw [hjh, inv_mul_cancel_right]
+    have hb₁ : b₁ = j * h * GeneralLinearGroup.diagonal t := by rw [hjh, inv_mul_cancel_right]
     rw [hb₁]
     group
   · rintro ⟨j, hj, b, hb, rfl⟩

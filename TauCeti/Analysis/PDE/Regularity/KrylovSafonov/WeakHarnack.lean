@@ -234,9 +234,8 @@ private theorem exists_lintegral_rpow_le_of_le [Nonempty ι] {κ : ℝ} (hκ : 0
     rw [hεp, one_mul, show m ^ (p - ε) * (C * m ^ ε * A ^ n) = C * A ^ n * (m ^ (p - ε) * m ^ ε)
       by ring, ← Real.rpow_add hm, sub_add_cancel]
     ring
-  refine (lintegral_rpow_le_of_measure_lt_le_rpow_mul _
-    ((hcont.mono hBR).aestronglyMeasurable measurableSet_ball).eNorm (by positivity)
-    (by linarith) hm htail).trans ?_
+  refine (lintegral_rpow_le_of_measure_lt_le_rpow_mul _ (by positivity) (by linarith) hm
+    htail).trans ?_
   rw [← ENNReal.ofReal_mul (by rw [hεp]; positivity), hmp, Measure.restrict_apply_univ]
   calc ENNReal.ofReal (m ^ p) * volume B + ENNReal.ofReal (m ^ p * (C * A ^ n)) ≤
       ENNReal.ofReal (m ^ p) * ENNReal.ofReal (A ^ n) + ENNReal.ofReal (m ^ p * (C * A ^ n)) := by

@@ -65,14 +65,16 @@ theorem mem_range_weightTorusPoints_iff_isDiag {A : Type v} [CommRing A] (g : po
       ((g : Matrix.GeneralLinearGroup (Fin 54) A) : Matrix (Fin 54) (Fin 54) A).IsDiag := by
   constructor
   · rintro ⟨s, rfl⟩
-    rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+    rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+        Matrix.GeneralLinearGroup.coe_diagonal_apply]
     exact Matrix.isDiag_diagonal _
   · intro hg
     obtain ⟨t, ht⟩ := mem_diagonalTorus_iff_exists_diagGL.mp (mem_diagonalTorus_iff.mpr hg)
-    have htmem : diagGL t ∈ points A := ht ▸ g.property
+    have htmem : Matrix.GeneralLinearGroup.diagonal t ∈ points A := ht ▸ g.property
     let τ : Fin 27 → Aˣ := fun a => t (matrixIndexEquiv (.inl a))
     let s := E6Minuscule.torusParameterOfSeedValues τ
-    -- The carrier point `diagGL t` and the torus point at `s` both preserve the cross product,
+    -- The carrier point `Matrix.GeneralLinearGroup.diagonal t` and the torus point at `s` both
+    -- preserve the cross product,
     -- whose nonzero structure constants are `±1`, so their diagonal entries are multiplicative
     -- along it.
     have hunit {k i j : Fin 54} (h : crossProductMatrix k i j ≠ 0) :
@@ -81,10 +83,10 @@ theorem mem_range_weightTorusPoints_iff_isDiag {A : Type v} [CommRing A] (g : po
         rcases crossProductMatrix_apply_eq_neg_one_or_eq_zero_or_eq_one k i j with hc | hc | hc <;>
           simp_all).map _
     have hpt := preserves_crossProductMatrix_of_mem_points htmem
-    rw [diagGL_coe] at hpt
+    rw [Matrix.GeneralLinearGroup.coe_diagonal_apply] at hpt
     have hps := preserves_crossProductMatrix_weightTorusPoints A s
     rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
-      diagGL_coe] at hps
+      Matrix.GeneralLinearGroup.coe_diagonal_apply] at hps
     have hchar : (fun a => torusCharacter s (matrixWeight a)) = t := by
       refine eq_of_eq_mul_of_crossProductMatrix_ne_zero
         (fun k i j h => Units.ext ?_) (fun k i j h => Units.ext ?_) ?_

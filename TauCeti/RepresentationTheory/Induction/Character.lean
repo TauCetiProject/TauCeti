@@ -39,8 +39,8 @@ subgroup order.
 * `TauCeti.character_indFDRep_mulEquiv`: induced characters are natural under a group isomorphism
   carrying one finite-index subgroup onto another; it is the specialization of
   `Subgroup.indClassFun_mulEquiv` to a character.
-* `FDRep.center_le_of_character_eq_indClassFun`: over an algebraically closed field of
-  characteristic zero, a subgroup from which the character of a simple representation is induced
+* `FDRep.center_le_of_character_eq_indClassFun`: over an algebraically closed field, a subgroup
+  from which the character of a simple representation of nonzero degree in the field is induced
   contains the centre.
 
 ## References
@@ -235,12 +235,13 @@ section Center
 variable {k : Type u} {G : Type v} [Field k] [Group G]
 
 /-- **An irreducible induced character forces its subgroup to contain the centre.** Over an
-algebraically closed field of characteristic zero, if the character of a simple representation `W`
-is induced from a finite-index subgroup `H`, then `H` contains the centre of `G`: by Schur's lemma
-a central element acts on `W` by a nonzero scalar, so the character does not vanish there, whereas
-an induced class function vanishes at every central element outside `H`. -/
-theorem _root_.FDRep.center_le_of_character_eq_indClassFun [IsAlgClosed k] [CharZero k]
-    (W : FDRep k G) [Simple W] {H : Subgroup G} [H.FiniteIndex] {f : H → k}
+algebraically closed field, if the degree of a simple representation `W` is nonzero in the field
+and its character is induced from a finite-index subgroup `H`, then `H` contains the centre of
+`G`: by Schur's lemma a central element acts on `W` by a nonzero scalar, so the character does not
+vanish there, whereas an induced class function vanishes at every central element outside `H`. -/
+theorem _root_.FDRep.center_le_of_character_eq_indClassFun [IsAlgClosed k]
+    (W : FDRep k G) [Simple W] (hdim : (Module.finrank k W : k) ≠ 0)
+    {H : Subgroup G} [H.FiniteIndex] {f : H → k}
     (hW : W.character = H.indClassFun f) : Subgroup.center G ≤ H := by
   intro z hz
   have hirr := FDRep.isIrreducible_of_simple W
@@ -257,7 +258,7 @@ theorem _root_.FDRep.center_le_of_character_eq_indClassFun [IsAlgClosed k] [Char
     -- `FDRep.character` is by definition the character of the underlying representation.
     have hρ : W.character z = Representation.character W.ρ z := rfl
     rw [hρ, Representation.character_eq_finrank_mul_of_apply_eq_smul W.ρ hc]
-    exact mul_ne_zero (Nat.cast_ne_zero.mpr (Module.finrank_pos (R := k) (M := W)).ne') hc0
+    exact mul_ne_zero hdim hc0
   by_contra h
   apply hchar
   rw [hW, H.indClassFun_apply]
