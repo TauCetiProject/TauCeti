@@ -39,8 +39,9 @@ annihilator of the subgroup of elements with every coordinate in `B' i`
 This is the restricted-product analogue of `AddMonoidHom.piPairing`, the sum of pairings over a
 finite product.
 
-With the restricted-product topologies, the pairing realises Pontryagin duality into a discrete
-group `P`. Pairing with a fixed element is continuous when the local pairings are
+With the restricted-product topologies, the pairing represents continuous characters with values
+in a discrete group `P`, and identifies closed subgroups with their double annihilators. Pairing
+with a fixed element is continuous when the local pairings are
 (`AddMonoidHom.continuous_restrictedProductPairing_apply`). Conversely, if every local pairing
 `e i : M i →+ (N i →+ P)` is surjective and `A i` contains the annihilator of `B i` at almost
 every index, every continuous homomorphism `Πʳ i, [N i, B i] →+ P` is pairing with an element of
@@ -151,6 +152,32 @@ theorem restrictedProductPairing_flip_injective (he : ∀ i, Function.Injective 
   simpa only [flip_apply, restrictedProductPairing_single_left] using
     DFunLike.congr_fun hy (RestrictedProduct.single A i x)
 
+/-- The restricted pairing with the factors exchanged is the restricted pairing of the flipped
+local pairings. -/
+theorem restrictedProductPairing_flip
+    (h' : ∀ᶠ i in cofinite, ∀ y ∈ B i, ∀ x ∈ A i, (e i).flip y x = 0) :
+    (restrictedProductPairing e h).flip = restrictedProductPairing (fun i ↦ (e i).flip) h' :=
+  (rfl)
+
+/-- **Pairing with a fixed element is continuous** on the restricted product, provided it is
+continuous on every factor. -/
+theorem continuous_restrictedProductPairing_apply [∀ i, TopologicalSpace (N i)]
+    [TopologicalSpace P] [ContinuousAdd P] (hcont : ∀ i x, Continuous (e i x))
+    (x : Πʳ i, [M i, (A i : Set (M i))]) :
+    Continuous (restrictedProductPairing e h x) := by
+  refine RestrictedProduct.continuous_dom.mpr fun U hU ↦ ?_
+  classical
+  -- Outside a finite set `T`, the coordinates of the stage lie in `B i`, those of `x` in `A i`,
+  -- and the two reference families are orthogonal.
+  have hcof : U ∈ (cofinite : Filter ι) := le_principal_iff.mp hU
+  have hT : {i | i ∈ U ∧ x i ∈ A i ∧ ∀ a ∈ A i, ∀ b ∈ B i, e i a b = 0}ᶜ.Finite :=
+    Filter.mem_cofinite.mp (Filter.Eventually.and hcof (x.eventually.and h))
+  refine (continuous_finsetSum hT.toFinset fun i _ ↦ (hcont i (x i)).comp
+    (RestrictedProduct.continuous_eval i)).congr fun y ↦ ?_
+  rw [Function.comp_apply, restrictedProductPairing_apply]
+  refine (finsum_eq_sum_of_support_subset _ fun i hi ↦ hT.mem_toFinset.mpr fun hiT ↦ hi ?_).symm
+  exact hiT.2.2 _ hiT.2.1 _ (eventually_principal.mp y.eventually i hiT.1)
+
 end AddCommMonoid
 
 section AddCommGroup
@@ -192,84 +219,6 @@ variable [∀ i, AddCommGroup (M i)] [∀ i, AddCommGroup (N i)] (e : ∀ i, M i
   {A : ∀ i, AddSubgroup (M i)} {B : ∀ i, AddSubgroup (N i)}
   (h : ∀ᶠ i in cofinite, ∀ x ∈ A i, ∀ y ∈ B i, e i x y = 0)
 
-/-- The restricted pairing with the factors exchanged is the restricted pairing of the flipped
-local pairings. -/
-theorem restrictedProductPairing_flip
-    (h' : ∀ᶠ i in cofinite, ∀ y ∈ B i, ∀ x ∈ A i, (e i).flip y x = 0) :
-    (restrictedProductPairing e h).flip = restrictedProductPairing (fun i ↦ (e i).flip) h' :=
-  (rfl)
-
-/-- Every neighbourhood of `0` in a restricted product contains the elements lying in the
-reference subgroups at every index and vanishing on some finite set of indices. -/
-private theorem exists_finset_forall_mem_of_mem_nhds_zero {R : ι → Type*}
-    [∀ i, AddCommGroup (R i)] [∀ i, TopologicalSpace (R i)] {C : ∀ i, AddSubgroup (R i)}
-    {s : Set (Πʳ i, [R i, (C i : Set (R i))])} (hs : s ∈ 𝓝 0) :
-    ∃ S : Finset ι, ∀ z : Πʳ i, [R i, (C i : Set (R i))],
-      (∀ i, z i ∈ C i) → (∀ i ∈ S, z i = 0) → z ∈ s := by
-  let f := RestrictedProduct.structureMap R (fun i ↦ (C i : Set (R i))) cofinite
-  have hf : Continuous f := RestrictedProduct.isEmbedding_structureMap.continuous
-  have hs' : f ⁻¹' s ∈ 𝓝 (0 : ∀ i, C i) := hf.continuousAt.preimage_mem_nhds hs
-  rw [nhds_pi, Filter.mem_pi'] at hs'
-  obtain ⟨S, V, hV, hSV⟩ := hs'
-  refine ⟨S, fun z hz hzS ↦ ?_⟩
-  have hmem : (fun i ↦ (⟨z i, hz i⟩ : C i)) ∈ f ⁻¹' s := hSV fun i hi ↦ by
-    have hzero : (⟨z i, hz i⟩ : C i) = 0 := Subtype.ext (hzS i hi)
-    rw [hzero]
-    exact mem_of_mem_nhds (hV i)
-  exact hmem
-
-/-- **Pairing with a fixed element is continuous** on the restricted product, provided it is
-continuous on every factor. -/
-theorem continuous_restrictedProductPairing_apply [∀ i, TopologicalSpace (N i)]
-    [TopologicalSpace P] [ContinuousAdd P] (hcont : ∀ i x, Continuous (e i x))
-    (x : Πʳ i, [M i, (A i : Set (M i))]) :
-    Continuous (restrictedProductPairing e h x) := by
-  refine RestrictedProduct.continuous_dom.mpr fun S hS ↦ ?_
-  classical
-  -- Outside a finite set `T`, the coordinates of the stage lie in `B i`, those of `x` in `A i`,
-  -- and the two reference subgroups are orthogonal.
-  have hcof : S ∈ (cofinite : Filter ι) := le_principal_iff.mp hS
-  have hT : {i | i ∈ S ∧ x i ∈ A i ∧ ∀ a ∈ A i, ∀ b ∈ B i, e i a b = 0}ᶜ.Finite :=
-    Filter.mem_cofinite.mp (Filter.Eventually.and hcof (x.eventually.and h))
-  refine (continuous_finsetSum hT.toFinset fun i _ ↦ (hcont i (x i)).comp
-    (RestrictedProduct.continuous_eval i)).congr fun y ↦ ?_
-  rw [Function.comp_apply, restrictedProductPairing_apply]
-  refine (finsum_eq_sum_of_support_subset _ fun i hi ↦ hT.mem_toFinset.mpr fun hiT ↦ hi ?_).symm
-  exact hiT.2.2 _ hiT.2.1 _ (eventually_principal.mp y.eventually i hiT.1)
-
-/-- A restricted product of discrete groups has arbitrarily small open subgroups: every
-neighbourhood of `0` contains the open subgroup of the elements lying in the reference subgroups
-at every index and vanishing on some finite set of indices. -/
-private theorem exists_isOpen_addSubgroup_subset_of_mem_nhds_zero {R : ι → Type*}
-    [∀ i, AddCommGroup (R i)] [∀ i, TopologicalSpace (R i)] [∀ i, DiscreteTopology (R i)]
-    {C : ∀ i, AddSubgroup (R i)} {s : Set (Πʳ i, [R i, (C i : Set (R i))])} (hs : s ∈ 𝓝 0) :
-    ∃ V : AddSubgroup (Πʳ i, [R i, (C i : Set (R i))]),
-      IsOpen (SetLike.coe V) ∧ SetLike.coe V ⊆ s := by
-  classical
-  obtain ⟨S, hS⟩ := exists_finset_forall_mem_of_mem_nhds_zero hs
-  refine ⟨integralAddSubgroupOf C fun i ↦ if i ∈ S then ⊥ else C i,
-    isOpen_integralAddSubgroupOf_of_eventually_le C _ (fun _ ↦ isOpen_discrete _)
-      (Filter.Eventually.mono (S.finite_toSet.compl_mem_cofinite : ∀ᶠ i in cofinite, i ∉ S)
-        fun i hi ↦ by split_ifs with h'; exacts [absurd h' hi, le_rfl]),
-    fun z hz ↦ hS z (fun i ↦ ?_) fun i hi ↦ ?_⟩
-  · have hzi := (mem_integralAddSubgroupOf _ _ z).mp hz i
-    split_ifs at hzi
-    · rw [AddSubgroup.mem_bot.mp hzi]
-      exact zero_mem _
-    · exact hzi
-  · simpa only [hi, ite_true, AddSubgroup.mem_bot] using (mem_integralAddSubgroupOf _ _ z).mp hz i
-
-/-- Subtracting from `y` its coordinates at a finite set `T` of indices leaves an element vanishing
-on `T` and agreeing with `y` off `T`. -/
-private theorem sub_sum_single_apply [DecidableEq ι] {R : ι → Type*} [∀ i, AddCommGroup (R i)]
-    {C : ∀ i, AddSubgroup (R i)} (y : Πʳ i, [R i, (C i : Set (R i))]) (T : Finset ι) (i : ι) :
-    (y - ∑ j ∈ T, RestrictedProduct.single C j (y j)) i = if i ∈ T then 0 else y i := by
-  have hsum : (∑ j ∈ T, RestrictedProduct.single C j (y j)) i = if i ∈ T then y i else 0 :=
-    (map_sum (RestrictedProduct.evalAddMonoidHom (B := C) (𝓕 := cofinite) R i) _ T).trans
-      (Finset.sum_pi_single i (fun j ↦ y j) T)
-  rw [RestrictedProduct.sub_apply, hsum]
-  split_ifs <;> simp
-
 /-- **Continuous characters of a restricted product.** Suppose that every homomorphism
 `N i →+ P` is pairing with an element of `M i` (the local pairing `e i` is surjective), and that
 at all but finitely many indices every element of `M i` orthogonal to `B i` lies in `A i`. Then
@@ -282,7 +231,7 @@ theorem exists_restrictedProductPairing_eq_of_continuous [∀ i, TopologicalSpac
     ∃ x : Πʳ i, [M i, (A i : Set (M i))], restrictedProductPairing e h x = χ := by
   classical
   -- `χ` kills the elements integral everywhere and vanishing on a finite set `S`.
-  obtain ⟨S, hS⟩ := exists_finset_forall_mem_of_mem_nhds_zero
+  obtain ⟨S, hS⟩ := RestrictedProduct.exists_finset_forall_mem_of_mem_nhds_zero
     (((isOpen_discrete ({0} : Set P)).preimage hχ).mem_nhds (by simp) : χ ⁻¹' {0} ∈ 𝓝 0)
   -- the local components of `χ`
   choose x hx using fun i ↦ hsurj i (χ.comp (RestrictedProduct.singleAddMonoidHom B i))
@@ -306,7 +255,8 @@ theorem exists_restrictedProductPairing_eq_of_continuous [∀ i, TopologicalSpac
     have hi' : i ∉ hfin.toFinset := fun h' ↦ hi (Finset.mem_union_right _ h')
     rwa [Set.Finite.mem_toFinset, Set.mem_compl_iff, not_not] at hi'
   set z := y - ∑ i ∈ T, RestrictedProduct.single B i (y i) with hz
-  have hzi (i : ι) : z i = if i ∈ T then 0 else y i := sub_sum_single_apply y T i
+  have hzi (i : ι) : z i = if i ∈ T then 0 else y i :=
+    RestrictedProduct.sub_sum_single_apply y T i
   have hχz : χ z = 0 := hS z (fun i ↦ ?_) fun i hi ↦ ?_
   · have hpz : restrictedProductPairing e h (.mk x hxA) z = 0 := by
       rw [restrictedProductPairing_apply]
@@ -347,7 +297,7 @@ theorem mem_of_forall_restrictedProductPairing_eq_zero {n : ℕ} [NeZero n]
   by_contra hxH
   -- An open subgroup `V` with `x ∉ H ⊔ V`, since the closed subgroup `H` avoids a neighbourhood
   -- of `x`.
-  obtain ⟨V, hVopen, hV⟩ := exists_isOpen_addSubgroup_subset_of_mem_nhds_zero
+  obtain ⟨V, hVopen, hV⟩ := RestrictedProduct.exists_isOpen_addSubgroup_subset_of_mem_nhds_zero
     ((continuous_const_add x).continuousAt.preimage_mem_nhds
       (by simpa using hH.isOpen_compl.mem_nhds hxH) :
       (x + ·) ⁻¹' (H : Set (Πʳ i, [M i, (A i : Set (M i))]))ᶜ ∈ 𝓝 0)

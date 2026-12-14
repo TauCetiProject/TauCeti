@@ -45,8 +45,8 @@ the global pairing of Poitou–Tate duality
   Weil cup product (`TauCeti.Isogeny.sum_placeTateKerWeilPairing_eq_zero` for a finite set of
   places).
 
-With the restricted-product topology of the discrete local groups, the pairing also realises
-Pontryagin duality:
+With the restricted-product topology of the discrete local groups, the pairing also represents
+continuous characters and identifies double annihilators:
 
 * every continuous homomorphism from one restricted product to `ℤ/n` is pairing with a unique
   element of the other, and pairing with a fixed element is continuous;
@@ -164,7 +164,7 @@ theorem integralAddSubgroup_eq_ker_compl₂_restrictedTateKerWeilPairing_subtype
   exact AddMonoidHom.integralAddSubgroupOf_eq_ker_compl₂_restrictedProductPairing_subtype _ _
     φ.localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_dual_subtype
 
-/-! ### Continuity and Pontryagin duality -/
+/-! ### Continuous characters and double annihilators -/
 
 /-- The global pairing with the two restricted products exchanged is the restricted pairing of
 the flipped local pairings. -/
@@ -198,9 +198,9 @@ theorem continuous_restrictedTateKerWeilPairing_flip_apply
   exact AddMonoidHom.continuous_restrictedProductPairing_apply _ _
     (fun _ _ ↦ continuous_of_discreteTopology) y
 
-/-- **`P¹(E₁[φ])` is the Pontryagin dual of `P¹(E₂[φ̂])`.** Every continuous homomorphism
-`P¹(E₂[φ̂]) → ℤ/deg φ` is pairing with an element of `P¹(E₁[φ])` under the global pairing; that
-element is unique by `restrictedTateKerWeilPairing_injective`. -/
+/-- **Continuous characters of `P¹(E₂[φ̂])` come from `P¹(E₁[φ])`.** Every continuous
+homomorphism `P¹(E₂[φ̂]) → ℤ/deg φ` is pairing with an element of `P¹(E₁[φ])` under the global
+pairing; that element is unique by `restrictedTateKerWeilPairing_injective`. -/
 theorem exists_restrictedTateKerWeilPairing_eq_of_continuous
     (χ : (Πʳ v : GlobalNumberFields.Place K,
       [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff,
@@ -214,9 +214,9 @@ theorem exists_restrictedTateKerWeilPairing_eq_of_continuous
     (.of_forall fun v ↦
       (φ.localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_dual_subtype v).ge) χ hχ
 
-/-- **`P¹(E₂[φ̂])` is the Pontryagin dual of `P¹(E₁[φ])`.** Every continuous homomorphism
-`P¹(E₁[φ]) → ℤ/deg φ` is pairing with an element of `P¹(E₂[φ̂])` under the global pairing; that
-element is unique by `restrictedTateKerWeilPairing_flip_injective`. -/
+/-- **Continuous characters of `P¹(E₁[φ])` come from `P¹(E₂[φ̂])`.** Every continuous
+homomorphism `P¹(E₁[φ]) → ℤ/deg φ` is pairing with an element of `P¹(E₂[φ̂])` under the global
+pairing; that element is unique by `restrictedTateKerWeilPairing_flip_injective`. -/
 theorem exists_restrictedTateKerWeilPairing_flip_eq_of_continuous
     (χ : (Πʳ v : GlobalNumberFields.Place K,
       [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff,
