@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PositiveDefinite.CircleMoment
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
-import Mathlib.Topology.Algebra.Polynomial
 
 /-!
 # Monic orthogonal polynomials on the unit circle
@@ -15,9 +13,10 @@ import Mathlib.Topology.Algebra.Polynomial
 For a measure `μ` on the unit circle, two complex polynomials have the inner product
 `polyInner μ p q = ∫ conj (p z) * q z dμ(z)` of `L²(μ)`, antilinear in the first argument.
 Gram-Schmidt applied to the monomials `1, X, X², ...` gives the monic orthogonal polynomials
-`monicOP μ n`. With the convention `x / 0 = 0` the definition needs no hypothesis on `μ`, and
-for a finite measure it needs no nontriviality either: a polynomial `monicOP μ k` of norm `0`
-vanishes `μ`-almost everywhere, so it is orthogonal to every polynomial.
+`monicOP μ n`. With the convention `x / 0 = 0` neither the definition nor the orthogonality
+needs a hypothesis on `μ`. For a finite measure, a polynomial `monicOP μ k` of norm `0` vanishes
+`μ`-almost everywhere, so it is orthogonal to every polynomial. For a measure of infinite mass,
+no monomial is square integrable, every Gram-Schmidt coefficient is `0` and `monicOP μ n = Xⁿ`.
 
 ## Main definitions
 
@@ -29,8 +28,8 @@ vanishes `μ`-almost everywhere, so it is orthogonal to every polynomial.
 
 * `TauCeti.polyInner_self_eq_integral_norm_sq`: `polyInner μ p p = ∫ ‖p z‖² dμ(z)`.
 * `TauCeti.polyInner_X_pow_X_pow`: `polyInner μ (Xʲ) (Xᵏ)` is the moment `circleMoment μ (k - j)`.
-* `TauCeti.monicOP_monic_and_orthogonal`: for a finite measure, `monicOP μ n` is monic of degree
-  `n` and orthogonal to `1, X, ..., Xⁿ⁻¹`.
+* `TauCeti.monicOP_monic_and_orthogonal`: `monicOP μ n` is monic of degree `n` and orthogonal
+  to `1, X, ..., Xⁿ⁻¹`.
 * `TauCeti.polyInner_monicOP_le`: the extremal property, `monicOP μ n` has the least norm in
   `L²(μ)` among the monic polynomials of degree `n`.
 
@@ -239,14 +238,35 @@ theorem natDegree_monicOP (μ : Measure Circle) (n : ℕ) : (monicOP μ n).natDe
 theorem degree_monicOP (μ : Measure Circle) (n : ℕ) : (monicOP μ n).degree = n := by
   rw [degree_eq_natDegree (monicOP_monic μ n).ne_zero, natDegree_monicOP]
 
-section Orthogonality
+/-! ## Measures of infinite mass -/
 
-variable [IsFiniteMeasure μ]
+/-- For a measure of infinite mass, the inner product of two monomials is `0`: the integrand has
+modulus `1`, so it is not integrable. -/
+theorem polyInner_X_pow_X_pow_eq_zero_of_not_isFiniteMeasure (h : ¬IsFiniteMeasure μ)
+    (j k : ℕ) : polyInner μ (X ^ j) (X ^ k) = 0 := by
+  rw [polyInner_X_pow_X_pow, Measure.circleMoment_eq_zero_of_not_isFiniteMeasure h]
 
-/-- For a finite measure, the monic orthogonal polynomials are pairwise orthogonal:
-`⟨monicOP μ m, monicOP μ n⟩ = 0` for `m < n`. -/
+/-- For a measure of infinite mass, every Gram-Schmidt coefficient is `0`, so `monicOP μ n` is
+the monomial `Xⁿ`. -/
+theorem monicOP_eq_X_pow_of_not_isFiniteMeasure (h : ¬IsFiniteMeasure μ) (n : ℕ) :
+    monicOP μ n = X ^ n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rw [monicOP_def, sub_eq_self]
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    rw [ih k k.isLt, polyInner_X_pow_X_pow_eq_zero_of_not_isFiniteMeasure h, zero_div, C_0,
+      zero_mul]
+
+/-! ## Orthogonality -/
+
+/-- The monic orthogonal polynomials are pairwise orthogonal: `⟨monicOP μ m, monicOP μ n⟩ = 0`
+for `m < n`. -/
 theorem polyInner_monicOP_monicOP_eq_zero {m n : ℕ} (hmn : m < n) :
     polyInner μ (monicOP μ m) (monicOP μ n) = 0 := by
+  by_cases hμ : IsFiniteMeasure μ
+  swap
+  · rw [monicOP_eq_X_pow_of_not_isFiniteMeasure hμ, monicOP_eq_X_pow_of_not_isFiniteMeasure hμ,
+      polyInner_X_pow_X_pow_eq_zero_of_not_isFiniteMeasure hμ]
   induction n using Nat.strong_induction_on generalizing m with
   | _ n ih =>
     -- The lower polynomials `monicOP μ k`, `k < n`, are pairwise orthogonal by induction.
@@ -263,6 +283,10 @@ theorem polyInner_monicOP_monicOP_eq_zero {m n : ℕ} (hmn : m < n) :
         (fun h ↦ absurd (Finset.mem_univ _) h),
       polyInner_C_mul_right, div_mul_cancel₀ _ h0, sub_self]
 
+section Orthogonality
+
+variable [IsFiniteMeasure μ]
+
 /-- For a finite measure, `monicOP μ n` is orthogonal to every polynomial of degree less
 than `n`. -/
 theorem polyInner_monicOP_eq_zero_of_degree_lt {q : ℂ[X]} {n : ℕ} (hq : q.degree < n) :
@@ -278,19 +302,29 @@ theorem polyInner_monicOP_eq_zero_of_degree_lt {q : ℂ[X]} {n : ℕ} (hq : q.de
       rw [polyInner_C_mul_left, polyInner_monicOP_monicOP_eq_zero (k.isLt.trans hjn), mul_zero],
     mul_zero]
 
-/-- **Orthogonality.** For a finite measure, `monicOP μ n` is monic of degree `n` and orthogonal
-to the monomials `Xᵏ` with `k < n`. -/
-theorem monicOP_monic_and_orthogonal (μ : Measure Circle) [IsFiniteMeasure μ] (n : ℕ) :
-    (monicOP μ n).Monic ∧ (monicOP μ n).natDegree = n ∧
-      ∀ k < n, polyInner μ (X ^ k) (monicOP μ n) = 0 :=
-  ⟨monicOP_monic μ n, natDegree_monicOP μ n, fun k hk ↦
-    polyInner_monicOP_eq_zero_of_degree_lt (by rw [degree_X_pow]; exact_mod_cast hk)⟩
+end Orthogonality
 
-/-- **The extremal property.** For a finite measure, among the monic polynomials of degree `n`,
-`monicOP μ n` has the least norm in `L²(μ)`. -/
-theorem polyInner_monicOP_le (μ : Measure Circle) [IsFiniteMeasure μ] {n : ℕ} {P : ℂ[X]}
+/-- **Orthogonality.** `monicOP μ n` is monic of degree `n` and orthogonal to the monomials `Xᵏ`
+with `k < n`. -/
+theorem monicOP_monic_and_orthogonal (μ : Measure Circle) (n : ℕ) :
+    (monicOP μ n).Monic ∧ (monicOP μ n).natDegree = n ∧
+      ∀ k < n, polyInner μ (X ^ k) (monicOP μ n) = 0 := by
+  refine ⟨monicOP_monic μ n, natDegree_monicOP μ n, fun k hk ↦ ?_⟩
+  by_cases hμ : IsFiniteMeasure μ
+  · exact polyInner_monicOP_eq_zero_of_degree_lt (by rw [degree_X_pow]; exact_mod_cast hk)
+  · rw [monicOP_eq_X_pow_of_not_isFiniteMeasure hμ,
+      polyInner_X_pow_X_pow_eq_zero_of_not_isFiniteMeasure hμ]
+
+/-- **The extremal property.** Among the monic polynomials of degree `n`, `monicOP μ n` has the
+least norm in `L²(μ)`. -/
+theorem polyInner_monicOP_le (μ : Measure Circle) {n : ℕ} {P : ℂ[X]}
     (hP : P.Monic) (hn : P.natDegree = n) :
     (polyInner μ (monicOP μ n) (monicOP μ n)).re ≤ (polyInner μ P P).re := by
+  by_cases hμ : IsFiniteMeasure μ
+  swap
+  · rw [monicOP_eq_X_pow_of_not_isFiniteMeasure hμ,
+      polyInner_X_pow_X_pow_eq_zero_of_not_isFiniteMeasure hμ, Complex.zero_re]
+    exact polyInner_self_nonneg μ P
   set R := P - monicOP μ n with hR
   have hdeg : P.degree = n := by rw [degree_eq_natDegree hP.ne_zero, hn]
   have hRlt : R.degree < n := by
@@ -303,7 +337,5 @@ theorem polyInner_monicOP_le (μ : Measure Circle) [IsFiniteMeasure μ] {n : ℕ
   rw [hPR, polyInner_add_left, polyInner_add_right, polyInner_add_right, h1, h2, add_zero,
     zero_add, Complex.add_re]
   exact le_add_of_nonneg_right (polyInner_self_nonneg μ R)
-
-end Orthogonality
 
 end TauCeti
