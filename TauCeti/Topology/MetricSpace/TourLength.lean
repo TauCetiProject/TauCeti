@@ -26,6 +26,7 @@ steps by one step that is not longer.
 
 ## Main statements
 
+* `List.tourLength_def`: the defining formula.
 * `List.tourLength_nil`, `List.tourLength_singleton`, `List.tourLength_pair`: a list with at
   most one entry has length `0`, and `[a, b]` has length `2 * dist a b`.
 * `List.tourLength_cons`: the length of `a :: l` as a sum along the route from `a` back to `a`.
@@ -57,20 +58,23 @@ from each entry to the next one and from the last entry to the first. -/
 noncomputable def tourLength (l : List V) : ℝ :=
   (zipWith dist l (l.rotate 1)).sum
 
+/-- The defining formula of `tourLength`. -/
+theorem tourLength_def (l : List V) : l.tourLength = (zipWith dist l (l.rotate 1)).sum := (rfl)
+
 /-- The empty list has tour length `0`. -/
 @[simp]
 theorem tourLength_nil : ([] : List V).tourLength = 0 := by
-  simp [tourLength]
+  simp [tourLength_def]
 
 /-- The length of `a :: l` is the sum of the distances along the route `a :: (l ++ [a])`. -/
 theorem tourLength_cons (a : V) (l : List V) :
     (a :: l).tourLength = ((a :: l).zipWith dist (l ++ [a])).sum := by
-  rw [tourLength, rotate_cons_succ, rotate_zero]
+  rw [tourLength_def, rotate_cons_succ, rotate_zero]
 
 /-- The tour length does not change under rotation of the list. -/
 @[simp]
 theorem tourLength_rotate (l : List V) (n : ℕ) : (l.rotate n).tourLength = l.tourLength := by
-  rw [tourLength, tourLength, rotate_rotate, add_comm, ← rotate_rotate,
+  rw [tourLength_def, tourLength_def, rotate_rotate, add_comm, ← rotate_rotate,
     ← zipWith_rotate_distrib _ _ _ _ (length_rotate l 1).symm, sum_rotate]
 
 /-- Two lists that are rotations of each other have the same tour length. -/
@@ -99,7 +103,7 @@ theorem tourLength_pair (a b : V) : [a, b].tourLength = 2 * dist a b := by
 @[simp]
 theorem tourLength_reverse (l : List V) : l.reverse.tourLength = l.tourLength := by
   cases l with
-  | nil => rfl
+  | nil => simp
   | cons a t =>
     have hlen : (a :: t).length = (t ++ [a]).length := by simp
     rw [reverse_cons, (isRotated_append (l := t.reverse) (l' := [a])).tourLength_eq,
