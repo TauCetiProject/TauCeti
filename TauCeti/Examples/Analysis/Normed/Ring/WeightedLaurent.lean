@@ -58,6 +58,11 @@ example : evalHalf ((T ℂ (1 / 2) : (WeightedLaurentSeries ℂ (1 / 2))ˣ) :
     WeightedLaurentSeries ℂ (1 / 2)) = 1 / 2 := by
   simp [evalHalf, half]
 
+/-- Evaluation at `1/2` sends `T⁻¹` to `2`. -/
+example : evalHalf (((T ℂ (1 / 2))⁻¹ : (WeightedLaurentSeries ℂ (1 / 2))ˣ) :
+    WeightedLaurentSeries ℂ (1 / 2)) = 2 := by
+  simp [evalHalf, half]
+
 /-- Evaluation at `1/2` is contractive. -/
 example (x : WeightedLaurentSeries ℂ (1 / 2)) : ‖evalHalf x‖ ≤ ‖x‖ :=
   norm_lift_le _ _ _ _ _ x

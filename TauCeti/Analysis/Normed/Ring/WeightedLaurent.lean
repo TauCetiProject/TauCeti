@@ -61,7 +61,8 @@ has supremum norm `1` while its square `1 + 4T + 4T²` has supremum norm `2`.
   `A` and on `T` are equal.
 * `TauCeti.WeightedLaurentSeries.lift_C`, `TauCeti.WeightedLaurentSeries.lift_T`,
   `TauCeti.WeightedLaurentSeries.norm_lift_le` and `TauCeti.WeightedLaurentSeries.eq_lift`: the
-  universal property.
+  universal property; `TauCeti.WeightedLaurentSeries.lift_T_zpow` and
+  `TauCeti.WeightedLaurentSeries.lift_T_inv` evaluate `lift` on `Tⁿ` and `T⁻¹`.
 * `TauCeti.WeightedLaurentSeries.norm_apply_T_le`,
   `TauCeti.WeightedLaurentSeries.norm_apply_T_inv_le` and
   `TauCeti.WeightedLaurentSeries.norm_apply_T_zpow_le`: conversely, if `‖1‖ ≤ 1` in `A`, a
@@ -546,6 +547,20 @@ theorem lift_T : lift g u hg hu hu' (T A r) = u := by
   rw [← ofLaurentPolynomial_T_one, lift_ofLaurentPolynomial, LaurentPolynomial.eval₂_T]
   simp
 
+/-- `TauCeti.WeightedLaurentSeries.lift` sends `Tⁿ` to `uⁿ`. -/
+@[simp]
+theorem lift_T_zpow (n : ℤ) :
+    lift g u hg hu hu' ((T A r ^ n : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r) =
+      ((u ^ n : Bˣ) : B) := by
+  rw [← ofLaurentPolynomial_T, lift_ofLaurentPolynomial, LaurentPolynomial.eval₂_T]
+
+/-- `TauCeti.WeightedLaurentSeries.lift` sends `T⁻¹` to `u⁻¹`. -/
+@[simp]
+theorem lift_T_inv :
+    lift g u hg hu hu' (((T A r)⁻¹ : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r) =
+      ((u⁻¹ : Bˣ) : B) := by
+  simpa using lift_T_zpow g u hg hu hu' (-1)
+
 /-- `TauCeti.WeightedLaurentSeries.lift` is contractive. -/
 theorem norm_lift_le (x : WeightedLaurentSeries A r) : ‖lift g u hg hu hu' x‖ ≤ ‖x‖ := by
   refine denseRange_ofLaurentPolynomial.induction_on x
@@ -625,6 +640,21 @@ theorem map_C (a : A) : map g hg (C A r a) = C B r (g a) := by
 theorem map_T : map g hg (T A r) = (T B r : WeightedLaurentSeries B r) := by
   rw [← ofLaurentPolynomial_T_one, map_ofLaurentPolynomial, LaurentPolynomial.mapRingHom_T,
     ofLaurentPolynomial_T_one]
+
+/-- `TauCeti.WeightedLaurentSeries.map` fixes the powers of `T`. -/
+@[simp]
+theorem map_T_zpow (n : ℤ) :
+    map g hg ((T A r ^ n : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r) =
+      ((T B r ^ n : (WeightedLaurentSeries B r)ˣ) : WeightedLaurentSeries B r) := by
+  rw [← ofLaurentPolynomial_T, map_ofLaurentPolynomial, LaurentPolynomial.mapRingHom_T,
+    ofLaurentPolynomial_T]
+
+/-- `TauCeti.WeightedLaurentSeries.map` fixes `T⁻¹`. -/
+@[simp]
+theorem map_T_inv :
+    map g hg (((T A r)⁻¹ : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r) =
+      (((T B r)⁻¹ : (WeightedLaurentSeries B r)ˣ) : WeightedLaurentSeries B r) := by
+  simpa using map_T_zpow g hg (-1)
 
 /-- `TauCeti.WeightedLaurentSeries.map` is contractive. -/
 theorem norm_map_le (x : WeightedLaurentSeries A r) : ‖map g hg x‖ ≤ ‖x‖ := by
