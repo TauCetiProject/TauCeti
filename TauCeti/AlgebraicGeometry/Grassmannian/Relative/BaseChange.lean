@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Tilde.PullbackSections
 For a module `M` over `R` and a morphism `f : X ⟶ Spec R`, the relative Grassmannian of
 `f^* M~` is the base change to `X` of the Grassmannian of `M`. The comparison is obtained by
 gluing the base-change morphisms of the modules of sections over the affine opens of `X`.
-The construction uses `AlgebraicGeometry.Scheme.Modules.isColimitGrassmannianCocone`, and the
+The construction uses `AlgebraicGeometry.Scheme.OpenCover.glueMorphismsOfLocallyDirected`, and the
 cartesian-square assertion follows from `IsBaseChange.isPullback_grassmannianSchemeHom` by
 `AlgebraicGeometry.Scheme.isPullback_of_openCover`.
 
@@ -82,25 +82,12 @@ private theorem grassmannianChartMap_pullbackTildeGrassmannianChartHom {U V : X.
   simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     Modules.sectionsRestrictionLinearMap_apply] using f.map_pullbackTildeSections M h m
 
-/-- The cocone of affine Grassmannian comparisons with vertex `G(k, M)`. -/
-private noncomputable def pullbackTildeGrassmannianCocone :
-    Cocone (Modules.grassmannianFunctor ((Modules.pullback f).obj (tilde M)) k) where
-  pt := scheme R M k
-  ι :=
-    { app U := eqToHom (Modules.grassmannianFunctor_obj _ k U) ≫
-        f.pullbackTildeGrassmannianChartHom M k U
-      naturality U V h := by
-        dsimp only [Functor.const_obj_obj, Functor.const_obj_map]
-        rw [Category.comp_id, Modules.grassmannianFunctor_map]
-        simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-        exact congrArg (eqToHom (Modules.grassmannianFunctor_obj _ k U) ≫ ·)
-          (f.grassmannianChartMap_pullbackTildeGrassmannianChartHom M k (leOfHom h)) }
-
 /-- The morphism `G(k, f^* M~) ⟶ G(k, M)` obtained by gluing base change of sections. -/
 noncomputable def pullbackTildeGrassmannianHom :
     Modules.grassmannian ((Modules.pullback f).obj (tilde M)) k ⟶ scheme R M k :=
-  eqToHom (Modules.grassmannianCocone_pt _ k).symm ≫
-    (Modules.isColimitGrassmannianCocone _ k).desc (f.pullbackTildeGrassmannianCocone M k)
+  (Modules.grassmannianOpenCover _ k).glueMorphismsOfLocallyDirected
+    (f.pullbackTildeGrassmannianChartHom M k)
+    (fun h ↦ f.grassmannianChartMap_pullbackTildeGrassmannianChartHom M k (leOfHom h))
 
 /-- The global comparison restricts to the comparison of the sections over each affine open. -/
 @[reassoc (attr := simp)]
@@ -111,11 +98,9 @@ theorem grassmannianι_pullbackTildeGrassmannianHom (U : X.affineOpens) :
     Modules.grassmannianι ((Modules.pullback f).obj (tilde M)) k U ≫
         f.pullbackTildeGrassmannianHom M k =
       (f.isBaseChange_pullbackTildeSections M U.property).grassmannianSchemeHom k := by
-  have h := (Modules.isColimitGrassmannianCocone _ k).fac
-    (f.pullbackTildeGrassmannianCocone M k) U
-  -- The cocone leg contains the equality identifying its chart with the affine Grassmannian.
-  erw [Modules.grassmannianCocone_ι_app] at h
-  exact (cancel_epi (eqToHom (Modules.grassmannianFunctor_obj _ k U))).mp h
+  exact (Modules.grassmannianOpenCover _ k).map_glueMorphismsOfLocallyDirected
+    (f.pullbackTildeGrassmannianChartHom M k)
+    (fun h ↦ f.grassmannianChartMap_pullbackTildeGrassmannianChartHom M k (leOfHom h)) U
 
 /-- The Grassmannian comparison lies over `f`. -/
 @[reassoc (attr := simp)]
