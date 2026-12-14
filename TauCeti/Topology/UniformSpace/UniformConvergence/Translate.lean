@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
-import Mathlib.Topology.MetricSpace.Pseudo.Basic
 import Mathlib.Topology.UniformSpace.UniformApproximation
 
 /-!
@@ -86,7 +85,7 @@ theorem apply_eq_apply_of_tendstoLocallyUniformlyOn_comp_add [l.NeBot] [T2Space 
 such that, for every `R ≥ T₀ + 1`, `M(s, t) = N(s - 2R, t)` whenever `T₀ < s < 2R`. Then `M(s, ·)`
 as `s → ∞` and `N(s, ·)` as `s → -∞` are eventually the field `N(-T₀ - 2, ·)`, so both converge
 to it uniformly. -/
-theorem tendstoUniformlyOn_of_eq_translate {E : Type*} [PseudoMetricSpace E] {T₀ : ℝ}
+theorem tendstoUniformlyOn_of_eq_translate {E : Type*} [UniformSpace E] {T₀ : ℝ}
     (hT₀ : 0 ≤ T₀) {M N : ℝ × ℝ → E}
     (h : ∀ R, T₀ + 1 ≤ R → ∀ ζ : ℝ × ℝ, T₀ < ζ.1 → ζ.1 < 2 * R → M ζ = N (ζ.1 - 2 * R, ζ.2)) :
     TendstoUniformlyOn (fun s t ↦ M (s, t)) (fun t ↦ N (-T₀ - 2, t)) atTop (Icc 0 1) ∧
@@ -98,14 +97,13 @@ theorem tendstoUniformlyOn_of_eq_translate {E : Type*} [PseudoMetricSpace E] {T�
     congr 2
     dsimp only
     ring
-  refine ⟨Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_,
-    Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_⟩
+  refine ⟨fun U hU ↦ ?_, fun U hU ↦ ?_⟩
   · filter_upwards [eventually_gt_atTop T₀] with s hs t _
     rw [h ((s + T₀ + 2) / 2) (by linarith) (s, t) hs (by dsimp only; linarith),
-      show (s, t).1 - 2 * ((s + T₀ + 2) / 2) = -T₀ - 2 by dsimp only; ring, dist_self]
-    exact hε
+      show (s, t).1 - 2 * ((s + T₀ + 2) / 2) = -T₀ - 2 by dsimp only; ring]
+    exact refl_mem_uniformity hU
   · filter_upwards [eventually_le_atBot (-T₀ - 2)] with σ hσ t _
-    rw [Function.curry_apply, hconst σ (by linarith), hconst (-T₀ - 2) (by linarith), dist_self]
-    exact hε
+    rw [Function.curry_apply, hconst σ (by linarith), hconst (-T₀ - 2) (by linarith)]
+    exact refl_mem_uniformity hU
 
 end TauCeti

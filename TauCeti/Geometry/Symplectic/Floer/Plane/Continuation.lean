@@ -389,30 +389,29 @@ theorem floerConformalJetCoeff_continuationPerturbation_preglueEnd_comp_transfer
 /-- **The rotated continuation cylinder is Fredholm of the same index.** For a field `L` of almost
 complex structures on the cylinder, the rotation `cos (2π t) + sin (2π t) L(s, t)` of the end lift
 is invertible, with inverse the rotation of `-L(s, t)`, so composing an essentially bounded
-coefficient field with it changes neither the Fredholm property nor the index. -/
-theorem isFredholm_and_index_jetOperator_endRotation_comp
+coefficient field with it changes neither the Fredholm property nor the index of its operator on a
+space of jets mapped in by `ι`. -/
+theorem isFredholm_and_index_jetOperator_endRotation_comp {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {μ : Measure (ℝ × ℝ)} {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     {L : ℝ × ℝ → AlmostComplexStructure V} {N : ℝ × ℝ → V × V × V →L[ℝ] V}
-    (hR : MemLp (fun ζ : ℝ × ℝ ↦ endRotation (L ζ) ζ.2) ∞ stripMeasure)
-    (hR' : MemLp (fun ζ : ℝ × ℝ ↦ endRotation (-L ζ) ζ.2) ∞ stripMeasure)
-    (hN : MemLp N ∞ stripMeasure)
-    (h : ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).IsFredholm) :
-    ((jetOperator 2 stripMeasure fun ζ ↦ (endRotation (L ζ) ζ.2).comp (N ζ)).comp
-        (CylinderSobolev.H1 V).subtypeL).IsFredholm ∧
-      ((jetOperator 2 stripMeasure fun ζ ↦ (endRotation (L ζ) ζ.2).comp (N ζ)).comp
-        (CylinderSobolev.H1 V).subtypeL).index =
-        ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).index := by
-  have h₁ : ∀ᵐ ζ ∂stripMeasure, (endRotation (L ζ) ζ.2).comp (endRotation (-L ζ) ζ.2) =
+    (hR : MemLp (fun ζ : ℝ × ℝ ↦ endRotation (L ζ) ζ.2) ∞ μ)
+    (hR' : MemLp (fun ζ : ℝ × ℝ ↦ endRotation (-L ζ) ζ.2) ∞ μ) (hN : MemLp N ∞ μ)
+    {ι : X →L[ℝ] Lp (V × V × V) p μ} (h : ((jetOperator p μ N).comp ι).IsFredholm) :
+    ((jetOperator p μ fun ζ ↦ (endRotation (L ζ) ζ.2).comp (N ζ)).comp ι).IsFredholm ∧
+      ((jetOperator p μ fun ζ ↦ (endRotation (L ζ) ζ.2).comp (N ζ)).comp ι).index =
+        ((jetOperator p μ N).comp ι).index := by
+  have h₁ : ∀ᵐ ζ ∂μ, (endRotation (L ζ) ζ.2).comp (endRotation (-L ζ) ζ.2) =
       ContinuousLinearMap.id ℝ V :=
     .of_forall fun ζ ↦ by
       simp only [endRotation_def]
       exact (L ζ).rotation_comp_rotation_neg (Real.cos_sq_add_sin_sq _)
-  have h₂ : ∀ᵐ ζ ∂stripMeasure, (endRotation (-L ζ) ζ.2).comp (endRotation (L ζ) ζ.2) =
+  have h₂ : ∀ᵐ ζ ∂μ, (endRotation (-L ζ) ζ.2).comp (endRotation (L ζ) ζ.2) =
       ContinuousLinearMap.id ℝ V :=
     .of_forall fun ζ ↦ by
       simp only [endRotation_def]
       exact (L ζ).rotation_neg_comp_rotation (Real.cos_sq_add_sin_sq _)
   exact ⟨isFredholm_jetOperator_comp_comp hR hR' hN h₁ h₂ h,
-    index_jetOperator_comp_comp hR hR' hN h₁ h₂ _⟩
+    index_jetOperator_comp_comp hR hR' hN h₁ h₂ ι⟩
 
 /-- **The coefficient field along the pre-glued plane is essentially bounded.** Let `G`, `H` be
 period-one, jointly `C²` Hamiltonians, let the structures `J` be `C¹` and, beyond the height
