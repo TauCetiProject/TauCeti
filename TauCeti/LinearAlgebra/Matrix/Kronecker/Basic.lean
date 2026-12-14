@@ -112,11 +112,8 @@ theorem vecMulVec_kronecker_one_mulVec_kronecker_mulVec_single {R ι₁ ι₂ ι
     ((vecMulVec (Pi.single y.fst 1) β ⊗ₖ (1 : Matrix ι₂ ι₂ R)) *ᵥ
       ((A ⊗ₖ B) *ᵥ (fun p ↦ ξ p.fst * Pi.single (M := fun _ : ι₂ ↦ R) y.snd 1 p.snd))) i =
       (if i.fst = y.fst then B i.snd y.snd else 0) * (β ⬝ᵥ (A *ᵥ ξ)) := by
-  rw [mulVec_mulVec, ← mul_kronecker_mul, Matrix.one_mul, Matrix.kronecker_mulVec_mul,
-    vecMulVec_mul, vecMulVec_mulVec, dotProduct_mulVec, mulVec_single_one]
-  by_cases hi : i.fst = y.fst
-  · simp [hi, mul_comm]
-  · simp [hi]
+  simp only [Matrix.kronecker_mulVec_mul, vecMulVec_mulVec, mulVec_single_one, Matrix.one_mulVec]
+  split_ifs with hi <;> simp [hi, mul_comm]
 
 /-- The sum of the entries of a Kronecker product is the product of the sums of the entries of
 the two factors. -/

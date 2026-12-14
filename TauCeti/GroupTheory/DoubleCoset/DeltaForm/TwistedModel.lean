@@ -134,6 +134,14 @@ end MonoidHom
 
 namespace Subgroup
 
+local instance {G : Type*} [Group G] {Γ K : Subgroup G} {c g : G}
+    [Finite (mackeySubgroup c K Γ)] : Finite {γ : Γ // c⁻¹ * γ * g ∈ K} :=
+  finite_inv_mul_mul_mem (s := c) (H := K) (K := Γ) g
+
+noncomputable local instance {G : Type*} [Group G] {Γ K : Subgroup G} {c g : G}
+    [Finite (mackeySubgroup c K Γ)] : Fintype {γ : Γ // c⁻¹ * γ * g ∈ K} :=
+  Fintype.ofFinite _
+
 section Algebra
 
 variable {G k ι₁ ι₂ ι' : Type*} [Group G] [CommRing k] [Fintype ι₂] [DecidableEq ι₂]
@@ -145,8 +153,6 @@ noncomputable def transporterLinearMap [DecidableEq ι₁] (Γ : Subgroup G) {K 
     (θ : K →* k) (ρ₂ : G →* GL ι₂ k) (c : G) [Finite (mackeySubgroup c K Γ)] (y : ι₁ × ι₂) :
     (K → k) →ₗ[k] (G × (ι₁ × ι₂) → k) :=
   LinearMap.pi fun p ↦
-    have := finite_inv_mul_mul_mem (s := c) (H := K) (K := Γ) p.fst
-    let := Fintype.ofFinite {γ : Γ // c⁻¹ * γ * p.fst ∈ K}
     ∑ γ : {γ : Γ // c⁻¹ * γ * p.fst ∈ K},
       (if p.snd.fst = y.fst then
         θ ⟨_, γ.property⟩ * (ρ₂ (c * (c⁻¹ * γ * p.fst))⁻¹).val p.snd.snd y.snd
@@ -161,8 +167,6 @@ theorem transporterLinearMap_apply [DecidableEq ι₁] (Γ : Subgroup G) {K : Su
         (if i.fst = y.fst then
           θ ⟨_, γ.property⟩ * (ρ₂ (c * (c⁻¹ * γ * g))⁻¹).val i.snd y.snd
         else 0) * ψ ⟨_, γ.property⟩ := by
-  have := finite_inv_mul_mul_mem (s := c) (H := K) (K := Γ) g
-  let := Fintype.ofFinite {γ : Γ // c⁻¹ * γ * g ∈ K}
   rw [transporterLinearMap, LinearMap.pi_apply, LinearMap.sum_apply, finsum_eq_sum_of_fintype]
   simp only [LinearMap.smul_apply, LinearMap.proj_apply, smul_eq_mul]
 
@@ -196,8 +200,6 @@ theorem twistedModel_deltaForm_eq_transporterLinearMap [DecidableEq ι₁] [Fint
   let := Matrix.GeneralLinearGroup.kroneckerDistribMulAction (σ.comp Γ.subtype)
     (ρ₂.comp Γ.subtype)
   funext ⟨g, i⟩
-  have := finite_inv_mul_mul_mem (s := c) (H := K) (K := Γ) g
-  let := Fintype.ofFinite {γ : Γ // c⁻¹ * γ * g ∈ K}
   simp only [MonoidHom.twistedModel_apply, transporterLinearMap_apply_eq_sum, deltaForm_def,
     finsum_eq_sum_of_fintype, mulVec_sum, Finset.sum_apply]
   refine Finset.sum_congr rfl fun γ _ ↦ ?_
@@ -264,8 +266,6 @@ theorem twistedModel_eq_finsum_transporterLinearMap (Γ : Subgroup G) {K : Subgr
     simp [finsum_of_isEmpty]]
   set q₀ := DoubleCoset.mk Γ K g
   have hx : DoubleCoset.mk Γ K (c q₀) = q₀ := hc q₀
-  have := finite_inv_mul_mul_mem (s := c q₀) (H := K) (K := Γ) g
-  let := Fintype.ofFinite {γ : Γ // (c q₀)⁻¹ * γ * g ∈ K}
   simp only [Pi.smul_apply, Finset.sum_apply, transporterLinearMap_apply_eq_sum, smul_eq_mul]
   rw [Finset.sum_comm]
   simp only [sum_transporter_term_eq_twistedModel θ ρ₁ ρ₂ f hf (c q₀) g i, Finset.sum_const,
@@ -290,8 +290,6 @@ theorem norm_transporterLinearMap_apply_le (Γ : Subgroup G) {K : Subgroup G}
     ‖Γ.transporterLinearMap θ ρ₂ c y ψ p‖ ≤ B * δ := by
   have hB : 0 ≤ B := (norm_nonneg _).trans (hbound 1 y.snd)
   have hδ : 0 ≤ δ := (norm_nonneg _).trans (hψ 1)
-  have := finite_inv_mul_mul_mem (s := c) (H := K) (K := Γ) p.fst
-  let := Fintype.ofFinite {γ : Γ // c⁻¹ * γ * p.fst ∈ K}
   rw [transporterLinearMap_apply_eq_sum]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (mul_nonneg hB hδ) fun γ _ ↦ ?_
   rw [norm_mul]
