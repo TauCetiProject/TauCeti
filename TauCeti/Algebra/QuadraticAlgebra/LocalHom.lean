@@ -10,6 +10,9 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.RingTheory.ZMod.LocalRing
+-- `QuadraticAlgebra.ker_mapRingHom` and `QuadraticAlgebra.mem_map_algebraMap_iff`, in one proof
+-- only.
+import TauCeti.Algebra.QuadraticAlgebra.Ideal
 -- `RingHom.natCard_units_eq_natCard_ker_mul`, in one proof only.
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 -- `ZMod.natCard_ker_castHom`, in one proof only.
@@ -56,21 +59,14 @@ instance isLocalHom_mapRingHom [IsLocalHom f] : IsLocalHom (mapRingHom f a b) wh
     rw [isUnit_iff_norm_isUnit, norm_mapRingHom, isUnit_map_iff] at hz
     exact isUnit_iff_norm_isUnit.mpr hz
 
-variable {f a b} in
-/-- An element lies in the kernel of `mapRingHom f a b` exactly when both of its coordinates lie in
-the kernel of `f`. -/
-theorem mem_ker_mapRingHom {z : QuadraticAlgebra R a b} :
-    z ∈ RingHom.ker (mapRingHom f a b) ↔ z.re ∈ RingHom.ker f ∧ z.im ∈ RingHom.ker f := by
-  simp [RingHom.mem_ker, QuadraticAlgebra.ext_iff]
-
 /-- The kernel of `mapRingHom f a b` has `|ker f|²` elements, through the coordinates. -/
 theorem natCard_ker_mapRingHom :
     Nat.card (RingHom.ker (mapRingHom f a b)) = Nat.card (RingHom.ker f) ^ 2 := by
-  rw [sq, ← Nat.card_prod]
+  rw [sq, ← Nat.card_prod, ker_mapRingHom]
   exact Nat.card_congr
-    { toFun z := (⟨z.val.re, (mem_ker_mapRingHom.1 z.property).1⟩,
-        ⟨z.val.im, (mem_ker_mapRingHom.1 z.property).2⟩)
-      invFun p := ⟨⟨p.1, p.2⟩, mem_ker_mapRingHom.2 ⟨p.1.property, p.2.property⟩⟩
+    { toFun z := (⟨z.val.re, (mem_map_algebraMap_iff.1 z.property).1⟩,
+        ⟨z.val.im, (mem_map_algebraMap_iff.1 z.property).2⟩)
+      invFun p := ⟨⟨p.1, p.2⟩, mem_map_algebraMap_iff.2 ⟨p.1.property, p.2.property⟩⟩
       left_inv _ := rfl
       right_inv _ := rfl }
 
