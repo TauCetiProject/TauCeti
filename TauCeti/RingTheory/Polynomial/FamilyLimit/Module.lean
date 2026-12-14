@@ -24,6 +24,10 @@ When `R` is commutative, the limit ring `TauCeti.PolyFamilyLimit g = lim_i R[X]/
 `lim_i N/(g i)N` coordinatewise: each `R[X]/(g i)` acts on `N/(g i)N`. This action extends that
 of `R[X]` through `TauCeti.PolyFamilyLimit.fromPoly`.
 
+An `R[X]`-linear map `φ : N → N'` induces maps `N/(g i)N → N'/(g i)N'` that commute with the
+reductions, hence a map `lim_i N/(g i)N → lim_i N'/(g i)N'`. It is linear over the limit ring,
+sends identities to identities and composites to composites.
+
 For an `R`-module `M`, Mathlib's polynomial module `M[q] = PolynomialModule R M` and the family of
 products of cyclotomic polynomials of orders in a set `S`, this is Habiro's completion `M[q]^S` of
 the polynomial module, `TauCeti.CycloCompletionModule R S M`.
@@ -42,6 +46,8 @@ the polynomial module, `TauCeti.CycloCompletionModule R S M`.
   `N/(g i)N`.
 * `TauCeti.PolyFamilyLimitModule.projSemilinearMap i`: the projection to `N/(g i)N`, semilinear
   over the projection `TauCeti.PolyFamilyLimit.proj i` of the limit ring.
+* `TauCeti.PolyFamilyLimitModule.map g φ`: the map of limits induced by an `R[X]`-linear map `φ`,
+  linear over `TauCeti.PolyFamilyLimit g`.
 
 ## Main results
 
@@ -57,6 +63,9 @@ the polynomial module, `TauCeti.CycloCompletionModule R S M`.
   `TauCeti.PolyFamilyLimitModule.proj_eq_zero_iff_of_isSMulRegular`: if `g i` acts injectively on
   `N` and every product `g i * g j` is a member of the family, the kernel of the projection to
   `N/(g i)N` is `g i` times the limit.
+* `TauCeti.PolyFamilyLimitModule.proj_map`, `TauCeti.PolyFamilyLimitModule.map_of`,
+  `TauCeti.PolyFamilyLimitModule.map_id`, `TauCeti.PolyFamilyLimitModule.map_comp`: the coordinates
+  of the induced map, its compatibility with `TauCeti.PolyFamilyLimitModule.of`, and functoriality.
 
 ## References
 
@@ -301,6 +310,57 @@ theorem proj_eq_zero_iff_of_isSMulRegular (hmul : ∀ j, ∃ k, g k = g i * g j)
     Submodule.mem_span_singleton_smul_top_iff]
 
 end Kernel
+
+/-! ### Induced maps -/
+
+section Map
+
+variable {N' N'' : Type*} [AddCommGroup N'] [Module R[X] N'] [AddCommGroup N''] [Module R[X] N'']
+
+variable (g) in
+/-- The map `lim_i N/(g i)N → lim_i N'/(g i)N'` induced by an `R[X]`-linear map `φ : N → N'`. Its
+coordinate at `i` is the map `N/(g i)N → N'/(g i)N'` that `φ` induces, and it is linear over the
+limit ring `TauCeti.PolyFamilyLimit g`. -/
+noncomputable def map (φ : N →ₗ[R[X]] N') :
+    PolyFamilyLimitModule g N →ₗ[PolyFamilyLimit g] PolyFamilyLimitModule g N' where
+  toFun := liftCompatLinearMap
+    (fun i ↦ (Submodule.mapQ _ _ φ (Submodule.smul_top_le_comap_smul_top _ φ)).comp (proj i))
+    fun i j h ↦ LinearMap.ext fun x ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, ← factor_proj h x]
+      induction proj j x using Submodule.Quotient.induction_on with
+      | H n => simp only [Submodule.mapQ_apply, LinearMap.id_apply]
+  map_add' := map_add _
+  map_smul' a x := ext fun i ↦ by
+    obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (PolyFamilyLimit.proj i a)
+    simp only [proj_liftCompatLinearMap, LinearMap.comp_apply, proj_smul, RingHom.id_apply, ← hp,
+      AdjoinRoot.mk_smul, map_smul]
+
+/-- The coordinate at `i` of the induced map is the map `N/(g i)N → N'/(g i)N'` induced by `φ`. -/
+@[simp]
+theorem proj_map (φ : N →ₗ[R[X]] N') (i : ι) (x : PolyFamilyLimitModule g N) :
+    proj i (map g φ x) =
+      Submodule.mapQ _ _ φ (Submodule.smul_top_le_comap_smul_top _ φ) (proj i x) := by
+  simp [map]
+
+/-- The induced map extends `φ`. -/
+@[simp]
+theorem map_of (φ : N →ₗ[R[X]] N') (n : N) : map g φ (of g N n) = of g N' (φ n) :=
+  ext fun i ↦ by simp only [proj_map, proj_of, Submodule.mapQ_apply]
+
+/-- The identity induces the identity. -/
+@[simp]
+theorem map_id : map g (LinearMap.id : N →ₗ[R[X]] N) = LinearMap.id :=
+  LinearMap.ext fun x ↦ ext fun i ↦ by
+    rw [proj_map, Submodule.mapQ_id, LinearMap.id_apply, LinearMap.id_apply]
+
+/-- A composite induces the composite of the induced maps. -/
+theorem map_comp (ψ : N' →ₗ[R[X]] N'') (φ : N →ₗ[R[X]] N') :
+    map g (ψ.comp φ) = (map g ψ).comp (map g φ) :=
+  LinearMap.ext fun x ↦ ext fun i ↦ by
+    rw [LinearMap.comp_apply, proj_map, proj_map, proj_map,
+      ← LinearMap.comp_apply (Submodule.mapQ _ _ ψ _), ← Submodule.mapQ_comp]
+
+end Map
 
 end PolyFamilyLimitModule
 
