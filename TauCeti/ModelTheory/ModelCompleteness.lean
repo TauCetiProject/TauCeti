@@ -192,6 +192,8 @@ private theorem exists_iExs_iff_of_realize {α : Type w} {φ : L.Formula α}
   refine ⟨Σ χ : s, Fin (k χ), inferInstance, Θ, IsQF.iSup fun χ => (hθ χ).relabel _,
     models_formula_iff.2 fun N y => Formula.realize_iff.2 ⟨fun hφy => ?_, fun hy => ?_⟩⟩
   · obtain ⟨χ, hχs, hχ⟩ := hsφ N y hφy
+    -- `hθeq ⟨χ, hχs⟩` equates the coercion `↑⟨χ, hχs⟩`, not `χ` itself, with the normal form;
+    -- `rw` matches syntactically, so the equation is restated with `χ` on the left.
     rw [show χ = _ from hθeq ⟨χ, hχs⟩, Formula.realize_iExs] at hχ
     obtain ⟨i, hi⟩ := hχ
     refine Formula.realize_iExs.2 ⟨Sigma.uncurry (Function.update (fun _ _ => Classical.arbitrary N)
