@@ -27,7 +27,7 @@ multiplied frequency data are integrable when the estimates are used for bounded
 
 Linear isometries also transport the full multiplier condition and its optimal norm between
 frequency spaces with different underlying types. This permits orthogonal decompositions of
-frequency space without choosing coordinates on the Banach fibres.
+frequency space without choosing a basis for its orthogonal complement.
 
 ## References
 
