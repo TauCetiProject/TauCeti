@@ -165,95 +165,6 @@ variable (p) in
 private abbrev red : ZMod (p ^ 2) →+* ZMod p :=
   ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)
 
-variable [Fact p.Prime]
-
-/-- The product of two multiples of `p` vanishes modulo `p²`. -/
-private theorem mul_eq_zero_of_red_eq_zero {x y : ZMod (p ^ 2)} (hx : red p x = 0)
-    (hy : red p y = 0) : x * y = 0 := by
-  have hdvd (z : ZMod (p ^ 2)) (hz : red p z = 0) : p ∣ z.val := by
-    rwa [← ZMod.natCast_eq_zero_iff, ← map_natCast (red p), ZMod.natCast_zmod_val]
-  obtain ⟨k, hk⟩ := hdvd x hx
-  obtain ⟨l, hl⟩ := hdvd y hy
-  rw [← ZMod.natCast_zmod_val x, ← ZMod.natCast_zmod_val y, hk, hl, ← Nat.cast_mul,
-    show p * k * (p * l) = p ^ 2 * (k * l) by ring, Nat.cast_mul, ZMod.natCast_self, zero_mul]
-
-/-- Each fibre of the reduction `ZMod (p ^ 2) → ZMod p` has `p` elements. -/
-private theorem card_red_eq (β : ZMod p) : #{x : ZMod (p ^ 2) | red p x = β} = p := by
-  have h := ZMod.mul_card_filter_natCast_val (m := p) (n := p ^ 2) (dvd_pow_self p two_ne_zero)
-    (· = β)
-  simp only [filter_eq', mem_univ, ite_true, card_singleton, mul_one] at h
-  refine Nat.eq_of_mul_eq_mul_left (Fact.out : p.Prime).pos ?_
-  calc p * #{x : ZMod (p ^ 2) | red p x = β}
-      _ = p * #{x : ZMod (p ^ 2) | (x.val : ZMod p) = β} := by
-        simp only [red, ZMod.castHom_apply, ZMod.cast_eq_val]
-      _ = p * p := by rw [h, sq]
-
-/-- There are `p² - p` elements of `ZMod (p ^ 2)` that are nonzero modulo `p`. -/
-private theorem card_red_ne_zero : #{x : ZMod (p ^ 2) | red p x ≠ 0} + p = p ^ 2 := by
-  have h := card_filter_add_card_filter_not (s := univ) (fun x : ZMod (p ^ 2) ↦ red p x = 0)
-  rw [card_red_eq, card_univ, ZMod.card] at h
-  simpa [add_comm] using h
-
-/-- A unit `u` of `ZMod (p ^ 2)` is a product `a c` in as many ways as there are units, one for
-each `a`. -/
-private theorem card_mul_eq_of_isUnit {u : ZMod (p ^ 2)} (hu : IsUnit u) :
-    #{x : ZMod (p ^ 2) × ZMod (p ^ 2) | x.1 * x.2 = u} = #{x : ZMod (p ^ 2) | red p x ≠ 0} := by
-  have hunit := ZMod.isUnit_prime_pow_iff_castHom_ne_zero p 2 two_ne_zero
-  refine card_bij' (fun x _ ↦ x.1) (fun a _ ↦ (a, a⁻¹ * u)) (fun x hx ↦ ?_) (fun a ha ↦ ?_)
-    (fun x hx ↦ ?_) (fun _ _ ↦ rfl)
-  · simp only [mem_filter, mem_univ, true_and] at hx ⊢
-    exact (hunit _).1 (isUnit_of_mul_isUnit_left (hx ▸ hu))
-  · simp only [mem_filter, mem_univ, true_and] at ha ⊢
-    rw [← mul_assoc, ZMod.mul_inv_of_unit a ((hunit a).2 ha), one_mul]
-  · simp only [mem_filter, mem_univ, true_and] at hx
-    refine Prod.ext_iff.2 ⟨rfl, ?_⟩
-    rw [← hx, ← mul_assoc, ZMod.inv_mul_of_unit _ (isUnit_of_mul_isUnit_left (hx ▸ hu)), one_mul]
-
-/-- Zero is a product `a c` in `ZMod (p ^ 2)` in `3p² - 2p` ways: both factors are multiples of
-`p`, or one of them is zero and the other a unit. -/
-private theorem card_mul_eq_zero :
-    #{x : ZMod (p ^ 2) × ZMod (p ^ 2) | x.1 * x.2 = 0} + 2 * p = 3 * p ^ 2 := by
-  have hunit := ZMod.isUnit_prime_pow_iff_castHom_ne_zero p 2 two_ne_zero
-  have hiff (x : ZMod (p ^ 2) × ZMod (p ^ 2)) : x.1 * x.2 = 0 ↔
-      (red p x.1 = 0 ∧ red p x.2 = 0) ∨ (red p x.1 ≠ 0 ∧ x.2 = 0) ∨
-        (x.1 = 0 ∧ red p x.2 ≠ 0) := by
-    refine ⟨fun h ↦ ?_, ?_⟩
-    · by_cases h1 : red p x.1 = 0
-      · by_cases h2 : red p x.2 = 0
-        · exact Or.inl ⟨h1, h2⟩
-        · exact Or.inr (Or.inr ⟨((hunit _).2 h2).mul_left_eq_zero.1 h, h2⟩)
-      · exact Or.inr (Or.inl ⟨h1, ((hunit _).2 h1).mul_right_eq_zero.1 h⟩)
-    · rintro (⟨h1, h2⟩ | ⟨-, h⟩ | ⟨h, -⟩)
-      · exact mul_eq_zero_of_red_eq_zero h1 h2
-      · simp [h]
-      · simp [h]
-  -- the multiples of `p`, the units and zero
-  let M : Finset (ZMod (p ^ 2)) := {a | red p a = 0}
-  let U : Finset (ZMod (p ^ 2)) := {a | red p a ≠ 0}
-  let Z : Finset (ZMod (p ^ 2)) := {0}
-  have hS : ({x | x.1 * x.2 = 0} : Finset (ZMod (p ^ 2) × ZMod (p ^ 2))) =
-      M ×ˢ M ∪ (U ×ˢ Z ∪ Z ×ˢ U) := by
-    ext x
-    simp only [M, U, Z, mem_filter, mem_univ, true_and, mem_union, mem_product, mem_singleton,
-      hiff]
-  have hd₁ : Disjoint (M ×ˢ M) (U ×ˢ Z ∪ Z ×ˢ U) := by
-    rw [disjoint_left]
-    rintro x h h'
-    simp only [M, U, Z, mem_filter, mem_univ, true_and, mem_union, mem_product,
-      mem_singleton] at h h'
-    rcases h' with ⟨h', -⟩ | ⟨-, h'⟩
-    exacts [h' h.1, h' h.2]
-  have hd₂ : Disjoint (U ×ˢ Z) (Z ×ˢ U) := by
-    rw [disjoint_left]
-    rintro x h h'
-    simp only [U, Z, mem_filter, mem_univ, true_and, mem_product, mem_singleton] at h h'
-    exact h.1 (by rw [h'.1, map_zero])
-  have hU := card_red_ne_zero (p := p)
-  rw [hS, card_union_of_disjoint hd₁, card_union_of_disjoint hd₂, card_product, card_product,
-    card_product, card_singleton, card_red_eq]
-  zify at hU ⊢
-  linear_combination 2 * hU
-
 end Reduction
 
 section Count
@@ -296,8 +207,8 @@ private theorem IsBadRoot.of_red_eq {f : BinaryQuadraticForm (ZMod (p ^ 2))}
       (r ^ 2 + f.b * r + f.a * f.c) + (s - r) * (2 * r + f.b) + (s - r) * (s - r) := by
     ring
   refine ⟨by rw [h₁, h.1, ht, mul_zero, add_zero], ?_⟩
-  rw [h₂, h.2, mul_eq_zero_of_red_eq_zero ht h.1, mul_eq_zero_of_red_eq_zero ht ht, add_zero,
-    add_zero]
+  rw [h₂, h.2, ZMod.mul_eq_zero_of_castHom_eq_zero ht h.1,
+    ZMod.mul_eq_zero_of_castHom_eq_zero ht ht, add_zero, add_zero]
 
 /-- A bad root is unique modulo `p`: if `r` and `s` are bad roots, then
 `(s - r)(2r + b + (s - r)) = 0`, and a unit `s - r` would force `p ∣ s - r`. -/
@@ -331,7 +242,9 @@ private theorem card_isBadRoot (r : ZMod (p ^ 2)) :
 /-- There are `p` middle coefficients `b` with `2r + b ≡ 0` modulo `p`. -/
 private theorem card_red_two_mul_add_eq_zero (r : ZMod (p ^ 2)) :
     #{b : ZMod (p ^ 2) | red p (2 * r + b) = 0} = p := by
-  refine Eq.trans (congrArg card (filter_congr fun b _ ↦ ?_)) (card_red_eq (-(2 * red p r)))
+  refine Eq.trans (congrArg card (filter_congr fun b _ ↦ ?_))
+    ((ZMod.card_filter_castHom_eq (dvd_pow_self p two_ne_zero) (-(2 * red p r))).trans
+      (by rw [sq, Nat.mul_div_cancel _ (Fact.out : p.Prime).pos]))
   simp only [map_add, map_mul, map_ofNat]
   exact ⟨fun h ↦ eq_neg_of_add_eq_zero_right h, fun h ↦ by rw [h, add_neg_cancel]⟩
 
@@ -344,15 +257,16 @@ private theorem card_isBadRoot_of_red_eq_zero {r : ZMod (p ^ 2)} (hr : red p r =
   have hb : red p (r + b) = 0 := by
     simp only [mem_filter, mem_univ, true_and] at hb
     rw [show r + b = 2 * r + b - r by ring, map_sub, hb, hr, sub_zero]
-  rw [show r ^ 2 + b * r = r * (r + b) by ring, mul_eq_zero_of_red_eq_zero hr hb, neg_zero]
+  rw [show r ^ 2 + b * r = r * (r + b) by ring, ZMod.mul_eq_zero_of_castHom_eq_zero hr hb, neg_zero]
 
 /-- For a bad root `r` that is a unit, `a c` is the unit `-(r² + b r)`, and there are
 `p (p² - p)` such forms. -/
 private theorem card_isBadRoot_of_red_ne_zero {r : ZMod (p ^ 2)} (hr : red p r ≠ 0) :
-    #{y | IsBadRoot (equivProd.symm y) r} = p * #{x : ZMod (p ^ 2) | red p x ≠ 0} := by
+    #{y | IsBadRoot (equivProd.symm y) r} = p * #{x : ZMod (p ^ 2) | IsUnit x} := by
   rw [card_isBadRoot, sum_congr rfl fun b hb ↦ ?_, sum_const, card_red_two_mul_add_eq_zero,
     smul_eq_mul]
-  refine card_mul_eq_of_isUnit ((ZMod.isUnit_prime_pow_iff_castHom_ne_zero p 2 two_ne_zero _).2 ?_)
+  refine ZMod.card_filter_mul_eq_of_isUnit
+    ((ZMod.isUnit_prime_pow_iff_castHom_ne_zero p 2 two_ne_zero _).2 ?_)
   simp only [mem_filter, mem_univ, true_and, map_add, map_mul, map_ofNat] at hb
   rw [map_neg, map_add, map_mul, map_pow, eq_neg_of_add_eq_zero_right hb,
     show red p r ^ 2 + -(2 * red p r) * red p r = -(red p r ^ 2) by ring, neg_neg]
@@ -381,19 +295,28 @@ private theorem card_not_isMaximalAt :
     simp only [mem_biUnion, mem_univ, mem_filter, true_and, Equiv.symm_apply_apply,
       not_isMaximalAt_iff_exists_isBadRoot, map_val_mk]
     exact ⟨fun ⟨r, hr⟩ ↦ ⟨red p r, hr.of_red_eq (hι _).symm⟩, fun ⟨ρ, hρ⟩ ↦ ⟨_, hρ⟩⟩
-  rw [hcard, card_biUnion fun ρ _ σ _ hρσ ↦ disjoint_filter.2 fun y _ hρ hσ ↦
-    hρσ (by rw [← hι ρ, ← hι σ]; exact hρ.red_eq hσ),
-    ← add_sum_erase _ _ (mem_univ (0 : ZMod p)),
-    card_isBadRoot_of_red_eq_zero (by rw [hι]),
-    sum_congr rfl fun ρ hρ ↦
-      card_isBadRoot_of_red_ne_zero (by rw [hι]; exact ne_of_mem_erase hρ),
-    sum_const, card_erase_of_mem (mem_univ _), card_univ, ZMod.card, smul_eq_mul]
-  have h0 := card_mul_eq_zero (p := p)
-  have hU := card_red_ne_zero (p := p)
+  -- bad roots in different residue classes modulo `p` give disjoint sets of forms
+  have hdisj : ((univ : Finset (ZMod p)) : Set (ZMod p)).PairwiseDisjoint
+      fun ρ ↦ ({y | IsBadRoot (equivProd.symm y) (ι ρ)} : Finset _) :=
+    fun ρ _ σ _ hρσ ↦ disjoint_filter.2 fun y _ hρ hσ ↦
+      hρσ (by rw [← hι ρ, ← hι σ]; exact hρ.red_eq hσ)
+  -- the class `0` contributes `p N₀`, each of the `p - 1` other classes `p U`
+  have hsplit : ∑ ρ : ZMod p, #{y | IsBadRoot (equivProd.symm y) (ι ρ)} =
+      p * #{x : ZMod (p ^ 2) × ZMod (p ^ 2) | x.1 * x.2 = 0} +
+        (p - 1) * (p * #{x : ZMod (p ^ 2) | IsUnit x}) := by
+    rw [← add_sum_erase _ _ (mem_univ (0 : ZMod p)), card_isBadRoot_of_red_eq_zero (by rw [hι]),
+      sum_congr rfl fun ρ hρ ↦
+        card_isBadRoot_of_red_ne_zero (by rw [hι]; exact ne_of_mem_erase hρ),
+      sum_const, card_erase_of_mem (mem_univ _), card_univ, ZMod.card, smul_eq_mul]
+  have h0 := ZMod.card_filter_mul_eq_zero_prime_sq p
+  have hU : #{x : ZMod (p ^ 2) | IsUnit x} = p * (p - 1) := by
+    rw [ZMod.card_filter_isUnit, Nat.totient_prime_pow Fact.out two_pos]
+    norm_num
   have hp := (Fact.out : p.Prime).one_le
-  -- with `N₀ = 3p² - 2p` and `U = p² - p`: `p N₀ + (p - 1) p U + p² = p⁴ + p³`
-  zify [hp] at h0 hU ⊢
-  linear_combination (p : ℤ) * h0 + ((p : ℤ) - 1) * p * hU
+  rw [hcard, card_biUnion hdisj, hsplit, hU]
+  -- with `N₀ = 3p² - 2p`: `p N₀ + (p - 1)² p² + p² = p⁴ + p³`
+  zify [hp] at h0 ⊢
+  linear_combination (p : ℤ) * h0
 
 end Count
 

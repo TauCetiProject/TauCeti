@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Int
 public import TauCeti.RingTheory.IntegralOrder.LocalMaximality
+import TauCeti.Data.Int.DivMod
 
 /-!
 # Maximality of quadratic orders at a prime
@@ -46,13 +47,6 @@ open TauCeti.IntegralOrder
 
 variable {a b : ℤ} {p : ℕ}
 
-/-- Multiplying by a square preserves the residues `0` and `1` modulo `4`. -/
-private theorem sq_mul_emod_four {s e : ℤ} (he : e % 4 = 0 ∨ e % 4 = 1) :
-    s ^ 2 * e % 4 = 0 ∨ s ^ 2 * e % 4 = 1 := by
-  rw [Int.mul_emod, Int.sq_emod_four]
-  rcases Int.emod_two_eq_zero_or_one s with hs | hs <;> rcases he with he | he <;>
-    simp [hs, he]
-
 /-- **Maximality of a quadratic order at a prime.** `QuadraticAlgebra ℤ a b` is maximal at the
 prime `p` exactly when its discriminant `b² + 4a` is not `p² e` with `e` congruent to `0` or `1`
 modulo `4`. -/
@@ -64,7 +58,9 @@ theorem isMaximalAt_iff (hp : p.Prime) :
   let e := AlgEquiv.ofInjective φ (FaithfulSMul.algebraMap_injective _ _)
   have : Module.Finite ℤ φ.range := .equiv e.toLinearEquiv
   have hmem (x : QuadraticAlgebra ℚ a b) :
-      x ∈ φ.range ↔ x ∈ Set.range (algebraMap (QuadraticAlgebra ℤ a b) _) := Iff.rfl
+      x ∈ φ.range ↔ x ∈ Set.range (algebraMap (QuadraticAlgebra ℤ a b) _) := by
+    rw [AlgHom.mem_range, Set.mem_range]
+    simp only [φ, IsScalarTower.toAlgHom_apply]
   rw [isMaximalAt_congr e, isMaximalAt_iff_forall_isIntegral hp.ne_zero]
   refine ⟨fun h ⟨e, he, he'⟩ ↦ ?_, fun h x hx k hk ↦ ?_⟩
   · obtain ⟨z, hz, hpz, hz'⟩ :=
@@ -88,7 +84,7 @@ theorem isMaximalAt_iff (hp : p.Prime) :
   obtain ⟨e, he, he'⟩ := exists_im_den_sq_mul hx
   rcases i with _ | i
   · exact ⟨x.im.num, by simp [(Rat.den_eq_one_iff _).1 (by simpa using hi)]⟩
-  · refine absurd ⟨((p : ℤ) ^ i) ^ 2 * e, ?_, sq_mul_emod_four he'⟩ h
+  · refine absurd ⟨((p : ℤ) ^ i) ^ 2 * e, ?_, Int.sq_mul_emod_four_eq_zero_or_one he' _⟩ h
     rw [he, hi]
     push_cast
     ring
