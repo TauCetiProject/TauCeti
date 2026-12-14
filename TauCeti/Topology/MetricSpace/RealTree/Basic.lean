@@ -35,8 +35,8 @@ file sets up real trees, their segments and the ancestral order of a rooted real
 * `TauCeti.IsRealTree.treeSegment_union_eq_of_inter_eq_singleton`: two segments `[[a, c]]` and
   `[[c, b]]` meeting only at `c` have union `[[a, b]]`.
 * `TauCeti.IsRealTree.pathConnectedSpace` and `TauCeti.IsRealTree.isGeodesicSpace`. Local path
-  connectedness follows from `TauCeti.IsGeodesicSpace.locallyPathConnectedSpace`; path connectedness
-  of balls follows from `TauCeti.IsGeodesicSpace.isPathConnected_ball`.
+  connectedness follows from `TauCeti.IsLengthSpace.locallyPathConnectedSpace`; path connectedness
+  of balls follows from `TauCeti.IsLengthSpace.isPathConnected_ball`.
 * `TauCeti.IsRealTree.treeSegment_subset_of_isPreconnected`: a preconnected set containing `a` and
   `b` contains `[[a, b]]`; hence `TauCeti.IsRealTree.subtype`, a nonempty preconnected subset is a
   real tree, and `TauCeti.IsRealTree.subtype_of_isClosed` for compact real trees.
