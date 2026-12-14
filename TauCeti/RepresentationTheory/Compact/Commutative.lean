@@ -82,9 +82,7 @@ theorem continuous_of_weightSpace_ne_bot [Monoid G] (ρ : Representation ℂ G V
     (hρ : ∀ (f : Module.Dual ℂ V) (v : V), Continuous fun g ↦ f (ρ g v)) {c : G →* ℂ}
     (hc : ρ.weightSpace c ≠ ⊥) : Continuous c := by
   obtain ⟨v, hv, hv0⟩ := Submodule.ne_bot_iff _ |>.mp hc
-  obtain ⟨f, hf⟩ : ∃ f : Module.Dual ℂ V, f v ≠ 0 := by
-    by_contra! h
-    exact hv0 ((forall_dual_apply_eq_zero_iff ℂ v).mp h)
+  obtain ⟨f, hf⟩ := Projective.exists_dual_ne_zero ℂ hv0
   convert (hρ f v).div_const (f v) using 1
   ext g
   rw [mem_weightSpace.mp hv g, map_smul, smul_eq_mul, mul_div_cancel_right₀ _ hf]
