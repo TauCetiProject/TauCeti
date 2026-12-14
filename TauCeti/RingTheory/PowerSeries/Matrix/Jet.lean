@@ -13,9 +13,9 @@ public import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 
 For a commutative ring `R`, an invertible matrix over `R⟦X⟧` has an `N`-jet in
 `GL n (R[X]/(X ^ N))` for every `N`, by `Matrix.GeneralLinearGroup.map (PowerSeries.jet R N)`.
-This file proves that `GL n R⟦X⟧` is the `X`-adic limit of these jets, in the form used to build
-an invertible matrix as a convergent infinite product: a sequence of invertible matrices, each
-congruent to the next modulo `X ^ (k + 1)`, has a limit.
+This file proves that a jet-compatible sequence in `GL n R⟦X⟧` has an `X`-adic limit, the form
+used to build an invertible matrix as a convergent infinite product: a sequence of invertible
+matrices, each congruent to the next modulo `X ^ (k + 1)`, has a limit.
 
 ## Main results
 
