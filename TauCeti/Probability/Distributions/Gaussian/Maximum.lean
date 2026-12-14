@@ -302,27 +302,16 @@ theorem measureReal_stdGaussian_forall_ne_lt (j : ι) :
     (stdGaussian (EuclideanSpace ℝ ι)).real {z | ∀ i ≠ j, z i < z j} =
       (Fintype.card ι : ℝ)⁻¹ := by
   have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
-  set n := Fintype.card ι
-  let e := Fintype.equivFin ι
-  set k := e j
-  let S := {y : Fin n → ℝ | ∀ i ≠ k, y i < y k}
+  let S := {y : ι → ℝ | ∀ i ≠ j, y i < y j}
   have hS : MeasurableSet S := by
     simp only [S, ofPred_forall]
     exact .iInter fun i ↦ .iInter fun _ ↦ measurableSet_lt (by fun_prop) (by fun_prop)
-  -- Relabel the coordinates by `Fin n` and read the standard Gaussian as a product measure.
-  have hpre : (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e.symm) ⁻¹' {z | ∀ i ≠ j, z i < z j} =
-      WithLp.ofLp ⁻¹' S := by
-    ext w
-    simp only [mem_preimage, mem_ofPred_eq, S, LinearIsometryEquiv.piLpCongrLeft_apply,
-      Equiv.piCongrLeft'_apply, Equiv.symm_symm]
-    exact e.forall_congr fun {i} ↦ by simp [k]
-  rw [← (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e.symm).measurePreserving_stdGaussian
-    |>.measureReal_preimage (s := {z | ∀ i ≠ j, z i < z j}) ?_, hpre,
-    ← map_pi_eq_stdGaussian, map_measureReal_apply (by fun_prop) (hS.preimage (by fun_prop)),
+  -- The event is the preimage of `S` under `WithLp.ofLp`, since `z i` is `WithLp.ofLp z i`;
+  -- read the standard Gaussian as the product of its coordinate laws.
+  have hpre : {z : EuclideanSpace ℝ ι | ∀ i ≠ j, z i < z j} = WithLp.ofLp ⁻¹' S := rfl
+  rw [hpre, ← map_pi_eq_stdGaussian,
+    map_measureReal_apply (by fun_prop) (hS.preimage (by fun_prop)),
     Function.LeftInverse.preimage_preimage (WithLp.ofLp_toLp (p := 2)) S]
-  · exact (gaussianReal 0 1).measureReal_pi_forall_ne_lt k
-  · simp only [ofPred_forall]
-    exact (MeasurableSet.iInter fun i ↦ .iInter fun _ ↦
-      measurableSet_lt (by fun_prop) (by fun_prop)).nullMeasurableSet
+  exact (gaussianReal 0 1).measureReal_pi_forall_ne_lt j
 
 end TauCeti.Probability
