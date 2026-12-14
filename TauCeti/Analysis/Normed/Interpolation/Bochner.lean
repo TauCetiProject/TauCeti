@@ -363,14 +363,15 @@ for `1 / p = (1 - θ) / p₀ + θ / p₁`, with `Lᵖ` seminorm at most
 `c ‖u‖_{L^{p₀}(X₀)} ^ (1 - θ) ‖u‖_{L^{p₁}(X₁)} ^ θ`, by Hölder's inequality. -/
 theorem exists_interFst_ae_eq_and_memLp_comp [T2Space V] (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (J : C.inter →L[𝕜] Y)
-    {c : ℝ≥0} (hJ : ∀ x, ‖J x‖ₑ ≤ c * ‖C.interFst x‖ₑ ^ (1 - θ) * ‖C.interSnd x‖ₑ ^ θ)
+    {c : ℝ}
+    (hJ : ∀ x, ‖J x‖ₑ ≤ ENNReal.ofReal c * (‖C.interFst x‖ₑ ^ (1 - θ) * ‖C.interSnd x‖ₑ ^ θ))
     (u : (C.bochnerCouple p₀ p₁ μ).inter) :
     ∃ v : α → C.inter,
       ((C.bochnerCouple p₀ p₁ μ).interFst u : α → X₀) =ᵐ[μ] (fun s ↦ C.interFst (v s)) ∧
       MemLp (fun s ↦ J (v s)) p μ ∧
       eLpNorm (fun s ↦ J (v s)) p μ ≤
-        c * eLpNorm ((C.bochnerCouple p₀ p₁ μ).interFst u) p₀ μ ^ (1 - θ) *
-          eLpNorm ((C.bochnerCouple p₀ p₁ μ).interSnd u).val p₁ μ ^ θ := by
+        ENNReal.ofReal c * (eLpNorm ((C.bochnerCouple p₀ p₁ μ).interFst u) p₀ μ ^ (1 - θ) *
+          eLpNorm ((C.bochnerCouple p₀ p₁ μ).interSnd u).val p₁ μ ^ θ) := by
   obtain ⟨v, hv, hvu⟩ := C.exists_stronglyMeasurable_inter
     (Lp.aestronglyMeasurable ((C.bochnerCouple p₀ p₁ μ).interFst u))
     (Lp.aestronglyMeasurable ((C.bochnerCouple p₀ p₁ μ).interSnd u).val)
@@ -382,17 +383,19 @@ theorem exists_interFst_ae_eq_and_memLp_comp [T2Space V] (hθ : θ ∈ Set.Icc (
     hvu.mono fun _ hs ↦ hs.2
   -- Hölder's inequality for the pointwise interpolation inequality
   have hvm : AEStronglyMeasurable v μ := hv.aestronglyMeasurable
-  have hle := eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le hθ hp
+  -- `ENNReal.ofReal c` is by definition the coercion of `c.toNNReal`, the form Hölder takes
+  have hle := eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (C := c.toNNReal) hθ hp
     (J.continuous.comp_aestronglyMeasurable hvm)
     (C.interFst.continuous.comp_aestronglyMeasurable hvm)
-    (C.interSnd.continuous.comp_aestronglyMeasurable hvm) (ae_of_all μ fun s ↦ hJ (v s))
-  rw [eLpNorm_congr_ae h₀, eLpNorm_congr_ae h₁] at hle
+    (C.interSnd.continuous.comp_aestronglyMeasurable hvm)
+    (ae_of_all μ fun s ↦ (hJ (v s)).trans_eq (mul_assoc _ _ _).symm)
+  rw [ENNReal.ofNNReal_toNNReal, mul_assoc, eLpNorm_congr_ae h₀, eLpNorm_congr_ae h₁] at hle
   refine ⟨v, h₀.symm, (memLp_iff_eLpNorm_of_ne_zero
     (zero_lt_one.trans_le (one_le_of_inv_eq Fact.out Fact.out hθ hp)).ne').2 (hle.trans_lt ?_),
     hle⟩
-  exact ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top
-    (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) (Lp.eLpNorm_ne_top _)))
-    (ENNReal.rpow_lt_top_of_nonneg hθ.1 (Lp.eLpNorm_ne_top _))
+  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.mul_lt_top
+    (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) (Lp.eLpNorm_ne_top _))
+    (ENNReal.rpow_lt_top_of_nonneg hθ.1 (Lp.eLpNorm_ne_top _)))
 
 end InterValued
 

@@ -372,10 +372,9 @@ theorem exists_lpToBochnerComplexMethod_eq_ofInter [T2Space V]
       ‖f‖ ≤ ‖(C.bochnerCouple p₀ p₁ μ).interFst u‖ ^ (1 - θ) *
         ‖(C.bochnerCouple p₀ p₁ μ).interSnd u‖ ^ θ := by
   obtain ⟨v, hvu, hmem, hle⟩ := C.exists_interFst_ae_eq_and_memLp_comp hθ hp
-    (ComplexMethodSpace.ofInter θ) (c := 1) (fun x ↦ by
-      simpa using (enorm_le_ofReal_mul_rpow_mul_rpow_iff zero_le_one hθ).2
-        (by simpa using ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow hθ x)) u
-  rw [ENNReal.coe_one, one_mul, ← eLpNorm_congr_ae hmem.coeFn_toLp] at hle
+    (ComplexMethodSpace.ofInter θ) (fun x ↦ (enorm_le_ofReal_mul_rpow_mul_rpow_iff zero_le_one hθ).2
+      ((ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow hθ x).trans_eq (one_mul _).symm)) u
+  rw [ENNReal.ofReal_one, one_mul, ← eLpNorm_congr_ae hmem.coeFn_toLp] at hle
   exact ⟨hmem.toLp _, (C.lpToBochnerComplexMethod_eq_ofInter_iff hθ hp hp_top _ u
     hvu).2 hmem.coeFn_toLp, Lp.norm_le_norm_rpow_mul_norm_rpow_of_eLpNorm_le hθ hle⟩
 

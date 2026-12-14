@@ -514,9 +514,7 @@ private theorem exists_lpToBochnerMeanSpace_eq_ofInter [T2Space V]
       C.lpToBochnerMeanSpace hp hp_top f = MeanSpace.ofInter θ p₀ p₁ u := by
   obtain ⟨v, hvu, hmem, -⟩ := C.exists_interFst_ae_eq_and_memLp_comp (p := p)
     (Ioo_subset_Icc_self hθ.out) hp (MeanSpace.ofInter θ p₀ p₁)
-    (c := (Real.exp θ).toNNReal) (fun x ↦ by
-      rw [mul_assoc, ENNReal.ofNNReal_toNNReal]
-      exact MeanSpace.enorm_ofInter_le_rpow_mul_rpow x) u
+    MeanSpace.enorm_ofInter_le_rpow_mul_rpow u
   exact ⟨hmem.toLp _, (C.lpToBochnerMeanSpace_eq_ofInter_iff hp hp_top _ u hvu).2
     hmem.coeFn_toLp⟩
 
