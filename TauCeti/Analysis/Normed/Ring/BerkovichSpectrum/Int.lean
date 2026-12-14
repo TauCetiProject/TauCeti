@@ -55,6 +55,7 @@ little theorem.
 * `TauCeti.Spectrum.Int.trivial`: the trivial absolute value of `ℤ`.
 * `TauCeti.Spectrum.Int.archimedean`: the archimedean branch `t ↦ |·| ^ t`, `t ∈ [0, 1]`.
 * `TauCeti.Spectrum.Int.padic`: the `p`-adic branch `c ↦ c ^ v_p(·)`, `c ∈ [0, 1]`.
+* `TauCeti.Spectrum.Int.padicParam`: the parameter `1 / p` of the `p`-adic branch.
 
 ## Main results
 
@@ -66,7 +67,8 @@ little theorem.
   `TauCeti.Spectrum.Int.archimedean_eq_padic_iff`, `TauCeti.Spectrum.Int.padic_eq_padic_iff`:
   the branches are injectively parametrized and meet only at the trivial point.
 * `TauCeti.Spectrum.Int.padic_apply_eq_padicNorm_rpow`: the `p`-adic branch consists of the
-  powers of the `p`-adic absolute value.
+  powers of the `p`-adic absolute value, and `TauCeti.Spectrum.Int.padic_padicParam_apply`: its
+  point with value `1 / p` at `p` is the `p`-adic absolute value.
 * `TauCeti.Spectrum.Int.isNonarchimedean_padic`: every point of a `p`-adic branch is
   nonarchimedean.
 * `TauCeti.Spectrum.Int.continuous_archimedean`, `TauCeti.Spectrum.Int.continuous_padic`,
@@ -281,6 +283,20 @@ theorem padic_apply_eq_padicNorm_rpow {c : I} {t : ℝ} (ht : 0 < t)
   congr 1
   push_cast
   ring
+
+/-- The parameter `1 / p` of the `p`-adic branch, whose point is the `p`-adic absolute value
+(`padic_padicParam_apply`). -/
+noncomputable def padicParam : I :=
+  ⟨(p : ℝ)⁻¹, inv_nonneg.mpr (Nat.cast_nonneg p),
+    inv_le_one_of_one_le₀ (by exact_mod_cast hp.out.one_lt.le)⟩
+
+@[simp]
+theorem coe_padicParam : (padicParam p : ℝ) = (p : ℝ)⁻¹ :=
+  (rfl)
+
+/-- The point of the `p`-adic branch with value `1 / p` at `p` is the `p`-adic absolute value. -/
+theorem padic_padicParam_apply (n : ℤ) : padic p (padicParam p) n = padicNorm p n := by
+  rw [padic_apply_eq_padicNorm_rpow p one_pos (by simp [Real.rpow_neg_one]), Real.rpow_one]
 
 /-- The `p`-adic branch is injectively parametrized by the value at `p`. -/
 theorem padic_injective : Function.Injective (padic p) := fun c d h ↦

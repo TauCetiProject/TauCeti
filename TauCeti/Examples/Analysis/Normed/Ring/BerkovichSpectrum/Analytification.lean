@@ -42,32 +42,23 @@ example (x : AffineAnalytification ℤ ℤ) :
 example : Subsingleton (AffineAnalytification ℚ ℚ) :=
   inferInstance
 
-variable (p : ℕ) [hp : Fact p.Prime]
-
-/-- The parameter `1 / p` of the `p`-adic branch, whose point is the `p`-adic absolute value. -/
-noncomputable def invPrime : I :=
-  ⟨(p : ℝ)⁻¹, inv_nonneg.mpr (Nat.cast_nonneg p),
-    inv_le_one_of_one_le₀ (by exact_mod_cast hp.out.one_lt.le)⟩
-
-/-- The point of the `p`-adic branch with value `1 / p` at `p` is the `p`-adic absolute value. -/
-theorem padic_invPrime_apply (n : ℤ) : padic p (invPrime p) n = padicNorm p n := by
-  rw [padic_apply_eq_padicNorm_rpow p one_pos (by simp [invPrime, Real.rpow_neg_one]),
-    Real.rpow_one]
+variable (p : ℕ) [Fact p.Prime]
 
 /-- The Gauss point of radius `r` of `(𝔸¹_ℤ / ℤ)^an` over the `p`-adic absolute value lies over
 it, gives the coordinate the value `r`, and has kernel zero; its image in `𝔸¹_ℤ`, the generic
 point, is not a closed point. -/
 example {r : ℝ} (hr : 0 < r) :
-    toSpectrum (gaussPoint _ (isNonarchimedean_padic p (invPrime p)) r hr) = padic p (invPrime p) ∧
-      gaussPoint _ (isNonarchimedean_padic p (invPrime p)) r hr X = r ∧
-      (toPrimeSpectrum (gaussPoint _ (isNonarchimedean_padic p (invPrime p)) r hr)).asIdeal = ⊥ ∧
+    toSpectrum (gaussPoint _ (isNonarchimedean_padic p (padicParam p)) r hr) =
+        padic p (padicParam p) ∧
+      gaussPoint _ (isNonarchimedean_padic p (padicParam p)) r hr X = r ∧
+      (toPrimeSpectrum (gaussPoint _ (isNonarchimedean_padic p (padicParam p)) r hr)).asIdeal = ⊥ ∧
       ¬(toPrimeSpectrum
-        (gaussPoint _ (isNonarchimedean_padic p (invPrime p)) r hr)).asIdeal.IsMaximal
+        (gaussPoint _ (isNonarchimedean_padic p (padicParam p)) r hr)).asIdeal.IsMaximal
     := by
   have hker : (toPrimeSpectrum
-      (gaussPoint _ (isNonarchimedean_padic p (invPrime p)) r hr)).asIdeal = ⊥ := by
+      (gaussPoint _ (isNonarchimedean_padic p (padicParam p)) r hr)).asIdeal = ⊥ := by
     ext f
-    simp only [mem_toPrimeSpectrum_gaussPoint_asIdeal, padic_invPrime_apply, Ideal.mem_bot,
+    simp only [mem_toPrimeSpectrum_gaussPoint_asIdeal, padic_padicParam_apply, Ideal.mem_bot,
       Rat.cast_eq_zero]
     refine ⟨fun h => ?_, fun h i => by simp [h]⟩
     ext i
