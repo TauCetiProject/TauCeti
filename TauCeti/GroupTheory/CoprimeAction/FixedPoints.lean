@@ -207,12 +207,10 @@ theorem exists_mem_fixedPoints_subgroup_isConj_of_coprime
     (hsolv : Group.IsSolvable S ∨ Group.IsSolvable Γ) {g : Γ} (hg : ∀ s : S, IsConj (s • g) g) :
     ∃ t ∈ FixedPoints.subgroup S Γ, IsConj t g := by
   obtain ⟨x, hx⟩ := exists_forall_inr_smul_inl_smul_eq_of_coprime hcop hsolv (ω := g) fun s => by
-    obtain ⟨c, hc⟩ := isConj_iff.1 (hg s)
-    refine ⟨c⁻¹, ?_⟩
-    rw [inr_smul_eq_smul, inl_smul_eq_conj, inv_inv]
-    conv_rhs => rw [← hc]
-    group
-  refine ⟨x * g * x⁻¹, (FixedPoints.mem_subgroup S Γ _).2 fun s => ?_, isConj_iff.2 ⟨x⁻¹, by group⟩⟩
+    obtain ⟨c, hc⟩ := isConj_iff.1 (hg s).symm
+    exact ⟨c, by rw [inr_smul_eq_smul, inl_smul_eq_conj, hc]⟩
+  refine ⟨x * g * x⁻¹, (FixedPoints.mem_subgroup S Γ _).2 fun s => ?_,
+    (isConj_iff.2 ⟨x, rfl⟩).symm⟩
   rw [← inl_smul_eq_conj (S := S), ← inr_smul_eq_smul (Γ := Γ)]
   exact hx s
 
