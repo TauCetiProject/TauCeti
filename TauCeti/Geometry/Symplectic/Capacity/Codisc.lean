@@ -20,12 +20,12 @@ Riemannian metric, with unit codisc bundle `D*M = {‖p‖ ≤ 1}`. This file co
 `π₁`-sensitive Hofer–Zehnder capacities `c°_HZ(U; W)` of subsets of `T*M`
 (`TauCeti.SmoothTwoForm.contractibleHZCapacity`) through two facts.
 
-* **Fibre dilation.** For `c > 0`, the fibre dilation `δ_c : p ↦ c • p` pulls `ω` back to `c • ω`
-  (`TauCeti.CotangentBundle.mpullback_vectorBundleScalarDiffeomorph_symplecticForm`), so by the
-  invariance and conformality of the capacity it multiplies every capacity by `c`:
+* **Fibre dilation.** For `c > 0`, the fibre dilation `δ_c : p ↦ c • p`
+  (`TauCeti.CotangentBundle.fiberDilation`) pulls `ω` back to `c • ω`
+  (`TauCeti.CotangentBundle.mpullback_fiberDilation_symplecticForm`), so by the invariance and
+  conformality of the capacity it multiplies every capacity by `c`:
   `c°_HZ(δ_c U; δ_c W) = c · c°_HZ(U; W)`
-  (`TauCeti.CotangentBundle.contractibleHZCapacity_image_vectorBundleScalarDiffeomorph`). This uses
-  no metric.
+  (`TauCeti.CotangentBundle.contractibleHZCapacity_image_fiberDilation`). This uses no metric.
 * **Contractibility in `T*M`.** The radial retraction `p ↦ p / max 1 ‖p‖` of `T*M` onto `D*M`
   (`TauCeti.gaugeDiscBundleHomotopyEquiv` for the fibre gauge `p ↦ ‖p‖`) carries a null-homotopy
   in `T*M` of a loop of `D*M` to one in `D*M`. So testing contractibility of fast periodic orbits
@@ -48,8 +48,8 @@ satisfy `‖p‖₁ ≤ c ‖p‖₂`, then `D*₂M ⊆ δ_c(D*₁M)` and `c°_H
 
 ## Main results
 
-* `TauCeti.CotangentBundle.contractibleHZCapacity_image_vectorBundleScalarDiffeomorph`: fibre
-  dilation by `c > 0` multiplies capacities by `c`.
+* `TauCeti.CotangentBundle.contractibleHZCapacity_image_fiberDilation`: fibre dilation by `c > 0`
+  multiplies capacities by `c`.
 * `TauCeti.CotangentBundle.contractibleHZCapacity_univ_codiscBundle`:
   `c°_HZ(D*M; T*M) = c°_HZ(D*M)`.
 * `TauCeti.CotangentBundle.contractibleHZCapacity_univ_le_ofReal_mul_of_forall_norm_le`: a set of
@@ -88,19 +88,14 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 /-- **Fibre dilation multiplies capacities.** The fibre dilation `p ↦ c • p` of the cotangent
 bundle by `c > 0` pulls the canonical symplectic form back to `c • ω`, so it multiplies the
 `π₁`-sensitive Hofer–Zehnder capacity of every set, in every ambient set, by `c`. -/
-theorem contractibleHZCapacity_image_vectorBundleScalarDiffeomorph {c : ℝ} (hc : 0 < c)
+theorem contractibleHZCapacity_image_fiberDilation {c : ℝ} (hc : 0 < c)
     (W U : Set (CotangentBundle I M)) :
-    (symplecticForm I M).contractibleHZCapacity
-        (vectorBundleScalarDiffeomorph (I := I) (F := E →L[ℝ] ℝ)
-          (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (fun _ ↦ c) (contMDiff_const (n := ∞))
-          (fun _ ↦ hc.ne') '' W)
-        (vectorBundleScalarDiffeomorph (I := I) (F := E →L[ℝ] ℝ)
-          (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (fun _ ↦ c) (contMDiff_const (n := ∞))
-          (fun _ ↦ hc.ne') '' U) =
+    (symplecticForm I M).contractibleHZCapacity (fiberDilation I M hc.ne' '' W)
+        (fiberDilation I M hc.ne' '' U) =
       ENNReal.ofReal c * (symplecticForm I M).contractibleHZCapacity W U := by
   have hω := isSymplectic_symplecticForm (I := I) (M := M) |>.isNondegenerate
-  rw [hω.contractibleHZCapacity_image _ (mpullback_vectorBundleScalarDiffeomorph_symplecticForm
-    hc.ne'), hω.contractibleHZCapacity_smul hc]
+  rw [hω.contractibleHZCapacity_image _ (mpullback_fiberDilation_symplecticForm hc.ne'),
+    hω.contractibleHZCapacity_smul hc]
 
 end Dilation
 
@@ -123,10 +118,8 @@ theorem contractibleHZCapacity_univ_codiscBundle :
       (symplecticForm I M).contractibleHZCapacity (codiscBundle I M) (codiscBundle I M) := by
   -- `D*M` is the disc bundle of the fibre gauge `z ↦ ‖z.2‖`, whose radial retraction is the
   -- homotopy inverse of the inclusion `D*M → T*M`.
-  have hD : gaugeDiscBundle (fun z : CotangentBundle I M ↦ ‖z.snd‖) = codiscBundle I M := by
-    ext; simp
   refine isSymplectic_symplecticForm.isNondegenerate.contractibleHZCapacity_univ_eq_of_retraction
-    ((Homeomorph.setCongr hD).toContinuousMap.comp
+    ((Homeomorph.setCongr (codiscBundle_eq_gaugeDiscBundle I M).symm).toContinuousMap.comp
       (gaugeDiscBundleHomotopyEquiv isFiberGauge_norm_snd).symm.toFun) (fun z ↦ ?_) subset_rfl
   ext1
   simp [max_eq_left (mem_codiscBundle.1 z.property)]
@@ -141,21 +134,18 @@ theorem contractibleHZCapacity_univ_le_ofReal_mul_of_forall_norm_le {c : ℝ} (h
     (symplecticForm I M).contractibleHZCapacity univ K ≤
       ENNReal.ofReal c *
         (symplecticForm I M).contractibleHZCapacity (codiscBundle I M) (codiscBundle I M) := by
-  set δ := vectorBundleScalarDiffeomorph (I := I) (F := E →L[ℝ] ℝ)
-    (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (fun _ ↦ c) (contMDiff_const (n := ∞))
-    fun _ ↦ hc.ne'
+  set δ := fiberDilation I M hc.ne'
   -- `K` lies in `δ(D*M)`: a covector `z` of norm at most `c` is `δ(z / c)`.
   have hKδ : K ⊆ δ '' codiscBundle I M := fun z hz ↦ by
     refine ⟨δ.symm z, ?_, δ.apply_symm_apply z⟩
-    simpa [δ, vectorBundleScalarDiffeomorph_symm, norm_smul_snd, abs_of_pos hc,
-      inv_mul_le_one₀ hc] using hK z hz
+    simpa [δ, norm_smul_snd, abs_of_pos hc, inv_mul_le_one₀ hc] using hK z hz
   calc (symplecticForm I M).contractibleHZCapacity univ K
       ≤ (symplecticForm I M).contractibleHZCapacity univ (δ '' codiscBundle I M) :=
         SmoothTwoForm.contractibleHZCapacity_mono subset_rfl hKδ
     _ = (symplecticForm I M).contractibleHZCapacity (δ '' univ) (δ '' codiscBundle I M) := by
         rw [image_univ, range_eq_univ.2 fun y ↦ ⟨δ.symm y, δ.apply_symm_apply y⟩]
     _ = _ := by
-        rw [contractibleHZCapacity_image_vectorBundleScalarDiffeomorph hc,
+        rw [contractibleHZCapacity_image_fiberDilation hc,
           contractibleHZCapacity_univ_codiscBundle]
 
 /-- **Every compact set of covectors has finite capacity if `D*M` has.** If `c°_HZ(D*M) < ∞`, then

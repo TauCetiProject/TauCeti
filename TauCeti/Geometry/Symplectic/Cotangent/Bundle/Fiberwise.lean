@@ -29,8 +29,9 @@ constructions.
   (`TauCeti.CotangentBundle.mpullback_vectorBundleTranslateDiffeomorph_liouvilleForm_eq_self_iff`).
   Pointwise, `τ_α` preserves `ω` at every covector over a point where `dα` vanishes:
   `TauCeti.CotangentBundle.mpullback_vectorBundleTranslateDiffeomorph_symplecticForm_apply_eq_self`
-* The **fibre dilation** by a nonzero real number `c`, `p ↦ c • p`: this is
-  `TauCeti.vectorBundleScalarDiffeomorph` for the constant function `c`. It satisfies
+* The **fibre dilation** by a nonzero real number `c`, `p ↦ c • p`
+  (`TauCeti.CotangentBundle.fiberDilation`): this is `TauCeti.vectorBundleScalarDiffeomorph` for
+  the constant function `c`. It satisfies
   `(c •)^*λ = c • λ` and `(c •)^*ω = c • ω`. For `c = -1` this is the fibre negation
   `TauCeti.CotangentBundle.fiberNeg`, which reverses both `λ` and `ω`; for `c = e^t` it is the
   time-`t` map of the radial Liouville flow.
@@ -60,6 +61,8 @@ convention, whereas `τ_α` translates by `+α`.
   `TauCeti.CotangentBundle.mpullback_vectorBundleTranslateDiffeomorph_symplecticForm`.
 * `TauCeti.CotangentBundle.mpullback_vectorBundleScalarDiffeomorph_liouvilleForm` and
   `TauCeti.CotangentBundle.mpullback_vectorBundleScalarDiffeomorph_symplecticForm`.
+* `TauCeti.CotangentBundle.fiberDilation`: the fibre dilation `p ↦ c • p` by a constant `c ≠ 0`,
+  and `TauCeti.CotangentBundle.mpullback_fiberDilation_symplecticForm`: it rescales `ω` by `c`.
 * `TauCeti.CotangentBundle.fiberNeg`: the fibre negation `ν(q, p) = (q, -p)`, and
   `TauCeti.CotangentBundle.mpullback_fiberNeg_symplecticForm`: it is anti-symplectic.
 * `Diffeomorph.mpullback_cotangent_trans_vectorBundleTranslateDiffeomorph_liouvilleForm` and
@@ -170,6 +173,33 @@ theorem mpullback_vectorBundleScalarDiffeomorph_symplecticForm {c : ℝ} (hc : c
       c • symplecticForm I M := by
   rw [symplecticForm_eq_neg_mextDerivₗ, map_neg, ← SmoothForm.mextDerivₗ_mpullback,
     mpullback_vectorBundleScalarDiffeomorph_liouvilleForm hc, map_smul, smul_neg]
+
+variable (I M) in
+/-- The fibre dilation `(q, p) ↦ (q, c • p)` of the cotangent bundle by a nonzero real number `c`:
+the fibre rescaling `TauCeti.vectorBundleScalarDiffeomorph` by the constant `c`. -/
+def fiberDilation {c : ℝ} (hc : c ≠ 0) :
+    CotangentBundle I M ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯ CotangentBundle I M :=
+  vectorBundleScalarDiffeomorph (I := I) (F := E →L[ℝ] ℝ)
+    (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (fun _ ↦ c) (contMDiff_const (n := ∞))
+    fun _ ↦ hc
+
+@[simp]
+theorem fiberDilation_apply {c : ℝ} (hc : c ≠ 0) (p : CotangentBundle I M) :
+    fiberDilation I M hc p = ⟨p.proj, c • p.snd⟩ := by
+  simp [fiberDilation]
+
+/-- The inverse of the fibre dilation by `c` is the fibre dilation by `c⁻¹`. -/
+@[simp]
+theorem fiberDilation_symm {c : ℝ} (hc : c ≠ 0) :
+    (fiberDilation I M hc).symm = fiberDilation I M (inv_ne_zero hc) :=
+  Diffeomorph.ext fun _ ↦ by simp [fiberDilation, vectorBundleScalarDiffeomorph_symm]
+
+/-- **Fibre dilation rescales the canonical symplectic form**, `(c •)^* ω = c • ω`
+(`TauCeti.CotangentBundle.mpullback_vectorBundleScalarDiffeomorph_symplecticForm`). -/
+theorem mpullback_fiberDilation_symplecticForm {c : ℝ} (hc : c ≠ 0) :
+    SmoothForm.mpullback _ (fiberDilation I M hc).contMDiff (symplecticForm I M) =
+      c • symplecticForm I M :=
+  mpullback_vectorBundleScalarDiffeomorph_symplecticForm hc
 
 variable (I M) in
 /-- The fibre negation `(q, p) ↦ (q, -p)` of the cotangent bundle, the fibre dilation by `-1`. -/
