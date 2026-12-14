@@ -414,23 +414,6 @@ theorem eqvGen_move_iff_of_isCanonical (hS : S.IsCanonical) (hT : T.IsCanonical)
 
 /-! ### Existence of the canonical form -/
 
-/-- The symbol with the ranks and types of `S`, and with the signs `s` and the oddities `t`. -/
-private def withSignOddity (S : TwoAdicSymbol) (s : ℕ → Bool) (t : ℕ → ZMod (2 ^ 3))
-    (hs : ∀ i, S.ranks i = 0 → s i = false) (ht : ∀ i, i ∉ S.typeI → t i = 0) :
-    TwoAdicSymbol where
-  toDyadicJordanProfile := S.toDyadicJordanProfile
-  sign := s
-  oddity := t
-  sign_eq_false_of_ranks_eq_zero := hs
-  oddity_eq_zero_of_notMem_typeI := ht
-
-/-- Changing the signs of two nonempty constituents keeps the empty constituents of sign `+1`. -/
-private theorem flip_eq_false {p l : ℕ} (hp : S.ranks p ≠ 0) (hl : S.ranks l ≠ 0) (i : ℕ)
-    (hi : S.ranks i = 0) : (if i = p ∨ i = l then !S.sign i else S.sign i) = false := by
-  rw [ite_eq_right (by rintro (rfl | rfl) <;> contradiction)]
-  exact S.sign_eq_false_of_ranks_eq_zero i hi
-
-
 /-- A sign walk between the nonempty constituents of scales `2 ^ p` and `2 ^ l` that adds `4` to
 the oddities at the scales satisfying `q`, among them every constituent of rank one of the two,
 leads to a symbol with oddities compatible with its signs. -/
@@ -442,37 +425,23 @@ private theorem exists_walk (hS : S.IsRankOneCompatible) {p l : ℕ} (q : ℕ �
       (∀ i, T.oddity i = S.oddity i + if q i then 4 else 0) → Move S T) :
     ∃ T, T.IsRankOneCompatible ∧ Relation.EqvGen Move S T ∧
       ∀ i, T.sign i = if i = p ∨ i = l then !S.sign i else S.sign i := by
-  refine ⟨S.withSignOddity (fun i ↦ if i = p ∨ i = l then !S.sign i else S.sign i)
-    (fun i ↦ S.oddity i + if q i then 4 else 0) (flip_eq_false hp hl) fun i hi ↦ ?_, fun i hi ↦ ?_,
-    .rel _ _ (hmove _ rfl (fun _ ↦ rfl) fun _ ↦ rfl), fun _ ↦ rfl⟩
-  · rw [ite_eq_right fun h ↦ hi (hqI i h), add_zero]
-    exact S.oddity_eq_zero_of_notMem_typeI i hi
-  · simp only [withSignOddity] at hi ⊢
-    by_cases hpl : i = p ∨ i = l
-    · simp only [hpl, hq₁ i hpl hi, ↓reduceIte]
-      rw [χ₈_add_four, hS i hi]
-      cases S.sign i <;> simp
-    · have hq : ¬q i := fun h ↦ hpl (hq₂ i h)
-      simp only [hpl, hq, ↓reduceIte, add_zero]
-      exact hS i hi
-
-/-- Symbols with the same ranks, types and signs are related by oddity fusion when their oddities
-differ only on a set `s` of scales that no scale `2 ^ (j + 1)` not of type I separates, and have
-the same sum on `s`. -/
-private theorem eqvGen_move_of_sum_oddity_eq {s : Finset ℕ}
-    (hprofile : T.toDyadicJordanProfile = S.toDyadicJordanProfile) (hsign : T.sign = S.sign)
-    (hs : ∀ j, j + 1 ∉ S.typeI → (∀ i ∈ s, i ≤ j) ∨ ∀ i ∈ s, j < i)
-    (hout : ∀ i ∉ s, T.oddity i = S.oddity i)
-    (hsum : ∑ i ∈ s, T.oddity i = ∑ i ∈ s, S.oddity i) : Relation.EqvGen Move S T := by
-  refine eqvGen_move_iff.mpr ⟨hprofile.symm, fun j hj ↦ ?_⟩
-  rw [← sub_eq_zero, partialSignedOddity_def, partialSignedOddity_def, hsign,
-    ← Finset.sum_sub_distrib]
-  simp only [add_sub_add_right_eq_sub]
-  rcases hs j hj with h | h
-  · rw [← Finset.sum_subset (fun i hi ↦ Finset.mem_Iic.mpr (h i hi))
-      fun i _ hi ↦ by rw [hout i hi, sub_self], Finset.sum_sub_distrib, hsum, sub_self]
-  · refine Finset.sum_eq_zero fun i hi ↦ ?_
-    rw [hout i fun his ↦ absurd (h i his) (not_lt.mpr (Finset.mem_Iic.mp hi)), sub_self]
+  let u := Finset.filter q {p, l}
+  have hu (i : ℕ) : i ∈ u ↔ q i := by
+    simp only [u, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+    exact ⟨And.right, fun hi ↦ ⟨hq₂ i hi, hi⟩⟩
+  refine ⟨S.walk p l u hp hl (fun i hi ↦ hqI i ((hu i).mp hi)), fun i hi ↦ ?_,
+    .rel _ _ (hmove _ (walk_toDyadicJordanProfile ..)
+      (fun i ↦ by simp only [walk_sign]) fun i ↦ by simp only [walk_oddity, hu]),
+    fun i ↦ by simp only [walk_sign]⟩
+  simp only [walk_toDyadicJordanProfile] at hi
+  simp only [walk_oddity, walk_sign]
+  by_cases hpl : i = p ∨ i = l
+  · simp only [hpl, hu, hq₁ i hpl hi, ↓reduceIte]
+    rw [χ₈_add_four, hS i hi]
+    cases S.sign i <;> simp
+  · have hq : ¬q i := fun h ↦ hpl (hq₂ i h)
+    simp only [hu, hpl, hq, ↓reduceIte, add_zero]
+    exact hS i hi
 
 /-- A sign walk between adjacent constituents of type I, followed by oddity fusion. Let `s` contain
 `p` and `p + 1`, consist of scales of type I, and not be separated by a scale `2 ^ (j + 1)` not of
@@ -492,37 +461,41 @@ private theorem exists_flip_of_sum (hS : S.IsRankOneCompatible) {p : ℕ} {s : F
   have hp := (S.rank_pos_of_mem_typeI hpI).ne'
   have hp₁ := (S.rank_pos_of_mem_typeI (hsI _ hps₁)).ne'
   -- The sign walk adds `4` to the oddity at `2 ^ p`; oddity fusion then gives the oddities `t`.
-  let W := S.withSignOddity (fun i ↦ if i = p ∨ i = p + 1 then !S.sign i else S.sign i)
-    (fun i ↦ S.oddity i + if i = p then 4 else 0) (flip_eq_false hp hp₁) fun i hi ↦ by
-      rw [ite_eq_right (by rintro rfl; exact hi hpI), add_zero]
-      exact S.oddity_eq_zero_of_notMem_typeI i hi
+  let W := S.walk p (p + 1) {p} hp hp₁ (by simpa using hpI)
+  have hsign : ∀ i, S.ranks i = 0 →
+      (if i = p ∨ i = p + 1 then !S.sign i else S.sign i) = false := by
+    intro i hi
+    simpa only [W, walk_toDyadicJordanProfile, walk_sign] using
+      W.sign_eq_false_of_ranks_eq_zero i (by simpa only [W, walk_toDyadicJordanProfile] using hi)
   let T := S.withSignOddity (fun i ↦ if i = p ∨ i = p + 1 then !S.sign i else S.sign i) t
-    (flip_eq_false hp hp₁) fun i hi ↦ by
+    hsign fun i hi ↦ by
       rw [hout i fun h ↦ hi (hsI i h)]
       exact S.oddity_eq_zero_of_notMem_typeI i hi
-  have hW : Move S W := .signWalkSucc p p (Or.inl rfl) hpI rfl (fun _ ↦ rfl) fun _ ↦ rfl
-  have hWT : Relation.EqvGen Move W T := eqvGen_move_of_sum_oddity_eq rfl rfl hs
+  have hW : Move S W := .signWalkSucc p p (Or.inl rfl) hpI
+    (walk_toDyadicJordanProfile ..) (fun i ↦ by simp only [W, walk_sign])
+    fun i ↦ by simp only [W, walk_oddity, Finset.mem_singleton]
+  have hWT : Relation.EqvGen Move W T := eqvGen_move_of_sum_oddity_eq
+    (by simp only [W, T, walk_toDyadicJordanProfile, withSignOddity_toDyadicJordanProfile])
+    (by simp only [W, T, walk_sign, withSignOddity_sign])
+    (by simpa only [W, walk_toDyadicJordanProfile] using hs)
     (fun i hi ↦ by
-      simp only [W, T, withSignOddity, hout i hi, show i ≠ p by rintro rfl; exact hi hps,
+      have hip : i ≠ p := by rintro rfl; exact hi hps
+      simp only [W, T, walk_oddity, withSignOddity_oddity, hout i hi, Finset.mem_singleton, hip,
         ↓reduceIte, add_zero])
-    (by simp only [W, T, withSignOddity]; rw [hsum, Finset.sum_add_distrib, Finset.sum_ite_eq',
-      ite_eq_left hps])
-  refine ⟨T, fun i hi ↦ ?_, .trans _ _ _ (.rel _ _ hW) hWT, fun _ ↦ rfl⟩
-  simp only [T, withSignOddity] at hi ⊢
+    (by
+      simp only [W, T, walk_oddity, withSignOddity_oddity, Finset.mem_singleton]
+      rw [hsum, Finset.sum_add_distrib, Finset.sum_ite_eq', ite_eq_left hps])
+  refine ⟨T, fun i hi ↦ ?_, .trans _ _ _ (.rel _ _ hW) hWT,
+    fun i ↦ by simp only [T, withSignOddity_sign]⟩
+  simp only [T, withSignOddity_toDyadicJordanProfile] at hi
+  simp only [T, withSignOddity_oddity, withSignOddity_sign]
   by_cases his : i ∈ s
   · rw [hχ i his hi, hS i hi]
-    by_cases hpl : i = p ∨ i = p + 1 <;> cases S.sign i <;> simp [hpl]
+    by_cases hpl : i = p ∨ i = p + 1 <;>
+      by_cases hsi : S.sign i = true <;> simp [hpl, hsi]
   · have hpl : ¬(i = p ∨ i = p + 1) := by rintro (rfl | rfl) <;> contradiction
     simp only [hout i his, hpl, ↓reduceIte]
     exact hS i hi
-
-/-- The finite computation behind sign walking between two adjacent constituents of rank one with
-a third constituent of type I next to them: up to changing the signs of the oddities, the three
-oddities can absorb the change of `4` of the walk. -/
-private theorem exists_bool_sum_eq : ∀ a b c : ZMod (2 ^ 3), χ₈ a ≠ 0 → χ₈ b ≠ 0 → χ₈ c ≠ 0 →
-    ∃ u v w : Bool, (if u then 4 - a else a + 4) + (if v then 4 - b else b + 4) +
-      (if w then -c else c) = a + b + c + 4 := by
-  decide
 
 /-- Sign walking between adjacent constituents of rank one, next to a further constituent of type
 I at the scale `2 ^ q`. -/
@@ -537,7 +510,8 @@ private theorem exists_flip_succ_of_mem_typeI (hS : S.IsRankOneCompatible) {p q 
       χ₈ y = -χ₈ (S.oddity (p + 1)) ∧ (S.ranks q = 1 → χ₈ z = χ₈ (S.oddity q)) ∧
       x + y + z = S.oddity p + S.oddity (p + 1) + S.oddity q + 4 := by
     by_cases hq₁ : S.ranks q = 1
-    · obtain ⟨u, v, w, h⟩ := exists_bool_sum_eq _ _ _ (hχ p hp) (hχ _ hp₁) (hχ q hq₁)
+    · obtain ⟨u, v, w, h⟩ :=
+        exists_sum_eq_add_four_of_χ₈_ne_zero _ _ _ (hχ p hp) (hχ _ hp₁) (hχ q hq₁)
       exact ⟨_, _, _, by cases u <;> first | exact χ₈_add_four _ | exact χ₈_four_sub _,
         by cases v <;> first | exact χ₈_add_four _ | exact χ₈_four_sub _,
         fun _ ↦ by cases w <;> first | rfl | exact χ₈_neg _, h⟩
@@ -584,7 +558,8 @@ private theorem exists_flip_succ_of_notMem_typeI (hS : S.IsRankOneCompatible) {p
   have hc : S.IsCompartment p (p + 1) := by
     refine (S.isCompartment_iff).mpr ⟨by omega, fun i hi ↦ ?_, ?_, hq (p + 2) (Or.inr rfl)⟩
     · obtain ⟨hi₁, hi₂⟩ := Finset.mem_Icc.mp hi
-      rcases (show i = p ∨ i = p + 1 by omega) with rfl | rfl
+      have hip : i = p ∨ i = p + 1 := by omega
+      rcases hip with rfl | rfl
       exacts [hpI, hp₁I]
     · rcases p with _ | p
       · exact Or.inl rfl
@@ -685,7 +660,8 @@ private theorem exists_walk_down (hS : S.IsRankOneCompatible) {k n : ℕ} (hkn :
         ∀ i, n < i → T.sign i = S.sign i :=
     ⟨T, hT, hST, by rw [hsign, ite_eq_left (Or.inr rfl)], fun i hi ↦ by
       rw [hsign, ite_eq_right (by omega)]⟩
-  rcases (show n = p + 1 ∨ n = p + 2 ∨ p + 3 ≤ n by omega) with rfl | rfl | h3
+  have hgap : n = p + 1 ∨ n = p + 2 ∨ p + 3 ≤ n := by omega
+  rcases hgap with rfl | rfl | h3
   · obtain ⟨T, hT, hST, hsign⟩ := exists_flip_succ hS hp hn (hbreak p hkp (by omega))
     exact hres T hT hST hsign
   · -- The constituent of scale `2 ^ (p + 1)` is empty, so both neighbours are of type I.
