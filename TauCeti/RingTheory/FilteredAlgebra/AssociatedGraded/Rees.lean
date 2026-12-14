@@ -43,6 +43,8 @@ an ideal of a commutative ring is `Ideal.extendedReesAlgebra`.
 
 * `TauCeti.laurentCoeffSubalgebra.AssociatedGraded F h1`: the quotient by `z`.
 * `TauCeti.laurentCoeffSubalgebra.symbol F h1 p`: the class of `b zᵖ`.
+* `TauCeti.laurentCoeffSubalgebra.totalSymbol F h1 p`: the symbol of an arbitrary element,
+  zero outside `F p`, so that degrees can be rewritten without transporting membership proofs.
 * `TauCeti.laurentCoeffSubalgebra.associatedGradedEquiv h1`: the `R`-linear identification of
   the associated graded algebra with `⨁ₚ Fₚ / Fₚ₋₁`, sending symbols to classes in the summands.
 * `TauCeti.laurentCoeffSubalgebra.gradedPiece F h1 p`: the degree `p` symbols, which grade the
@@ -139,7 +141,7 @@ theorem associatedGradedEquiv_symbol (p : ℤ) (b : F p) :
 theorem symbol_eq_zero_iff {p : ℤ} (b : F p) : symbol F h1 p b = 0 ↔ (b : B) ∈ F (p - 1) := by
   rw [← (associatedGradedEquiv h1).injective.eq_iff, map_zero, associatedGradedEquiv_symbol,
     ← map_zero (DirectSum.of (GradedPiece F) p),
-    (DirectSum.of_injective (β := GradedPiece F) p).eq_iff, GradedPiece.mk_eq_zero_iff]
+    (DirectSum.of_injective (β := GradedPiece F) p).eq_iff, Submodule.Subquotient.mk_eq_zero_iff]
 
 /-- Two degree `p` symbols agree exactly when their representatives agree modulo
 `F (p - 1)`. -/
@@ -159,6 +161,103 @@ theorem symbol_mul_symbol {p q : ℤ} (a : F p) (b : F q) :
 theorem symbol_zero_one : symbol F h1 0 ⟨1, SetLike.GradedOne.one_mem⟩ = 1 := by
   rw [symbol_apply, single_zero_one, map_one]
 
+section TotalSymbol
+
+open Classical in
+variable (F) in
+/-- The degree `p` symbol of an arbitrary element `b`: the symbol of `b` when `b ∈ F p`, and `0`
+otherwise. Unlike `TauCeti.laurentCoeffSubalgebra.symbol`, its argument carries no membership
+proof, so the degree can be rewritten freely. -/
+noncomputable def totalSymbol (p : ℤ) (b : B) : AssociatedGraded F h1 :=
+  if h : b ∈ F p then symbol F h1 p ⟨b, h⟩ else 0
+
+/-- On an element of `F p`, the total symbol is the symbol. -/
+theorem totalSymbol_of_mem {p : ℤ} {b : B} (h : b ∈ F p) :
+    totalSymbol F h1 p b = symbol F h1 p ⟨b, h⟩ := by
+  classical
+  simp only [totalSymbol, h, ↓reduceDIte]
+
+/-- On an element outside `F p`, the total symbol is zero. -/
+theorem totalSymbol_of_notMem {p : ℤ} {b : B} (h : b ∉ F p) : totalSymbol F h1 p b = 0 := by
+  classical
+  simp only [totalSymbol, h, ↓reduceDIte]
+
+/-- The total symbol of a symbol's representative is that symbol. -/
+@[simp]
+theorem totalSymbol_coe (p : ℤ) (b : F p) : totalSymbol F h1 p b = symbol F h1 p b :=
+  totalSymbol_of_mem h1 b.property
+
+/-- An element of `F (p - 1)` has total symbol zero in degree `p`. -/
+theorem totalSymbol_eq_zero_of_mem {p : ℤ} {b : B} (h : b ∈ F (p - 1)) :
+    totalSymbol F h1 p b = 0 := by
+  by_cases hb : b ∈ F p
+  · rw [totalSymbol_of_mem h1 hb, symbol_eq_zero_iff]
+    exact h
+  · exact totalSymbol_of_notMem h1 hb
+
+/-- The total symbol of zero vanishes. -/
+@[simp]
+theorem totalSymbol_zero (p : ℤ) : totalSymbol F h1 p (0 : B) = 0 :=
+  totalSymbol_eq_zero_of_mem h1 (zero_mem _)
+
+/-- Two elements that agree modulo `F (p - 1)` have the same total symbol in degree `p`. -/
+theorem totalSymbol_eq_of_sub_mem {p : ℤ} {a b : B} (h : a - b ∈ F (p - 1)) :
+    totalSymbol F h1 p a = totalSymbol F h1 p b := by
+  have hab : a - b ∈ F p :=
+    SetLike.GradedMonoid.monotone_of_one_mem_one F h1 (sub_le_self p zero_le_one) h
+  by_cases ha : a ∈ F p
+  · have hb : b ∈ F p := by simpa using sub_mem ha hab
+    rw [totalSymbol_of_mem h1 ha, totalSymbol_of_mem h1 hb, symbol_eq_symbol_iff]
+    exact h
+  · have hb : b ∉ F p := fun hb ↦ ha (by simpa using add_mem hab hb)
+    rw [totalSymbol_of_notMem h1 ha, totalSymbol_of_notMem h1 hb]
+
+/-- Total symbols are additive on `F p`. -/
+theorem totalSymbol_add {p : ℤ} {a b : B} (ha : a ∈ F p) (hb : b ∈ F p) :
+    totalSymbol F h1 p (a + b) = totalSymbol F h1 p a + totalSymbol F h1 p b := by
+  rw [totalSymbol_of_mem h1 ha, totalSymbol_of_mem h1 hb, totalSymbol_of_mem h1 (add_mem ha hb),
+    ← map_add]
+  exact congrArg _ (Subtype.ext (by simp))
+
+/-- Total symbols are compatible with subtraction on `F p`. -/
+theorem totalSymbol_sub {p : ℤ} {a b : B} (ha : a ∈ F p) (hb : b ∈ F p) :
+    totalSymbol F h1 p (a - b) = totalSymbol F h1 p a - totalSymbol F h1 p b := by
+  rw [totalSymbol_of_mem h1 ha, totalSymbol_of_mem h1 hb, totalSymbol_of_mem h1 (sub_mem ha hb),
+    ← map_sub]
+  exact congrArg _ (Subtype.ext (by simp))
+
+/-- Total symbols are additive over finite sums of elements of `F p`. -/
+theorem totalSymbol_sum {p : ℤ} {ι : Type*} (s : Finset ι) {a : ι → B}
+    (ha : ∀ i ∈ s, a i ∈ F p) :
+    totalSymbol F h1 p (∑ i ∈ s, a i) = ∑ i ∈ s, totalSymbol F h1 p (a i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih =>
+    rw [Finset.sum_insert hj, Finset.sum_insert hj,
+      totalSymbol_add h1 (ha j (Finset.mem_insert_self j s))
+        (sum_mem fun i hi ↦ ha i (Finset.mem_insert_of_mem hi)),
+      ih fun i hi ↦ ha i (Finset.mem_insert_of_mem hi)]
+
+/-- Total symbols are compatible with scalar multiplication. -/
+theorem totalSymbol_smul {p : ℤ} {b : B} (hb : b ∈ F p) (c : R) :
+    totalSymbol F h1 p (c • b) = c • totalSymbol F h1 p b := by
+  rw [totalSymbol_of_mem h1 hb, totalSymbol_of_mem h1 (Submodule.smul_mem _ c hb), ← map_smul]
+  exact congrArg _ (Subtype.ext (by simp))
+
+/-- Total symbols multiply by multiplying representatives and adding degrees. -/
+theorem totalSymbol_mul_totalSymbol {p q : ℤ} {a b : B} (ha : a ∈ F p) (hb : b ∈ F q) :
+    totalSymbol F h1 p a * totalSymbol F h1 q b = totalSymbol F h1 (p + q) (a * b) := by
+  rw [totalSymbol_of_mem h1 ha, totalSymbol_of_mem h1 hb,
+    totalSymbol_of_mem h1 (SetLike.mul_mem_graded ha hb), symbol_mul_symbol]
+
+/-- The degree zero total symbol of `1` is the unit. -/
+@[simp]
+theorem totalSymbol_zero_one : totalSymbol F h1 0 (1 : B) = 1 := by
+  rw [totalSymbol_of_mem h1 SetLike.GradedOne.one_mem, symbol_zero_one]
+
+end TotalSymbol
+
 variable (F) in
 /-- The degree `p` piece of the associated graded algebra: the range of the degree `p` symbol. -/
 noncomputable def gradedPiece (p : ℤ) : Submodule R (AssociatedGraded F h1) :=
@@ -168,6 +267,14 @@ noncomputable def gradedPiece (p : ℤ) : Submodule R (AssociatedGraded F h1) :=
 theorem mem_gradedPiece_iff {p : ℤ} {x : AssociatedGraded F h1} :
     x ∈ gradedPiece F h1 p ↔ ∃ b : F p, symbol F h1 p b = x :=
   Iff.rfl
+
+/-- A degree `p` total symbol lies in the degree `p` graded piece. -/
+theorem totalSymbol_mem_gradedPiece (p : ℤ) (b : B) :
+    totalSymbol F h1 p b ∈ gradedPiece F h1 p := by
+  by_cases h : b ∈ F p
+  · exact (mem_gradedPiece_iff h1).mpr ⟨⟨b, h⟩, (totalSymbol_of_mem h1 h).symm⟩
+  · rw [totalSymbol_of_notMem h1 h]
+    exact zero_mem _
 
 instance : SetLike.GradedMonoid (gradedPiece F h1) where
   one_mem := ⟨⟨1, SetLike.one_mem_graded F⟩, symbol_zero_one h1⟩
