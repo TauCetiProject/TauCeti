@@ -251,6 +251,14 @@ end Base
 
 end FixedSubmoduleBasis
 
+/-- An automorphism `g` commuting with `σ` carries each orbit sum of `σ` to the orbit sum at the
+image index. -/
+theorem smul_orbitSum_of_commute {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [Finite ι] {σ g : P.Aut}
+    (hg : g * σ = σ * g) (t : ι) : g • P.orbitSum σ t = P.orbitSum σ (g.indexEquiv t) := by
+  rw [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
+    weightMap_orbitSum g (Equiv.indexEquiv_comm_of_commute hg)]
+
 /-! ### Bundled orbit-sum realizations -/
 
 /-- An **orbit-sum realization** of `(P, b, σ)` bundles a reduced crystallographic root system on
@@ -366,9 +374,7 @@ theorem coroot_eq_of_commute (F : P.OrbitSumRealization b σ) (u : P.foldedIndic
     obtain ⟨t, ht⟩ := mem_foldedIndices.mp v.property
     refine ⟨⟨P.orbitSum σ (g.indexEquiv t), P.orbitSum_mem_foldedIndices σ _⟩, Subtype.ext ?_⟩
     rw [Module.preReflection_apply, Submodule.coe_sub, Submodule.coe_smul, F.coe_root u,
-      ← hgφ, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
-      F.coe_root, F.coe_root, ← ht]
-    exact (weightMap_orbitSum g (fun z ↦ congrArg (fun q : P.Aut ↦ q.indexEquiv z) hg) t).symm
+      ← hgφ, F.coe_root, F.coe_root, ← ht, smul_orbitSum_of_commute hg]
   exact Module.Dual.eq_of_preReflection_mapsTo (finite_range F.pairing.root)
     IsRootSystem.span_root_eq_top hf₁ hf₂ hφ hg₂
 

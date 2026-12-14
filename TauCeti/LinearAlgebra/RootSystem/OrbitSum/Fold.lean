@@ -61,12 +61,6 @@ section Coordinates
 
 variable [P.IsRootSystem] [Finite ι]
 
-/-- The coordinates of the orbit sum of a positive root are nonnegative. -/
-private theorem toWeightBasis_repr_orbitSum_nonneg
-    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {t : ι} (ht : b.IsPos t)
-    (j : b.support) : 0 ≤ b.toWeightBasis.repr (P.orbitSum σ t) j :=
-  toWeightBasis_repr_nonneg_of_mem_posRootCone (orbitSum_mem_posRootCone hσ ht) j
-
 /-- The coordinates of the orbit sum of a negative root are nonpositive. -/
 private theorem toWeightBasis_repr_orbitSum_nonpos
     (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) {t : ι} (ht : ¬ b.IsPos t)
@@ -186,9 +180,7 @@ private theorem exists_commute_smul_orbitSum_lt
   obtain ⟨w, hwσ, hwx⟩ := exists_weylGroup_commute_smul_eq_orbitSum hσ i
   have hk : 0 < 2 / P.coroot' i (P.orbitSum σ i) * P.coroot' i (P.orbitSum σ r) :=
     mul_pos (div_pos two_pos (zero_lt_coroot'_orbitSum_self (orbitSum_ne_zero hσ i))) hri
-  have hwr : (w : P.Aut) • P.orbitSum σ r = P.orbitSum σ ((w : P.Aut).indexEquiv r) := by
-    rw [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
-      weightMap_orbitSum (w : P.Aut) (Equiv.indexEquiv_comm_of_commute hwσ)]
+  have hwr := smul_orbitSum_of_commute hwσ r
   have hwr' := hwr.symm.trans ((Subgroup.smul_def w _).symm.trans (hwx _ hfix))
   refine ⟨w, hwσ, ?_, ?_, hwr⟩
   · -- The coordinate at `j` is unchanged, so it stays positive.
@@ -222,12 +214,15 @@ private theorem exists_commute_smul_orbitSum_eq_smul
     have heq := eq_smul_orbitSum_of_toWeightBasis_repr_eq_zero hσ hi
       (P.orbitSum_mem_fixedSubmodule σ r) hO
     refine ⟨1, by rw [one_mul, mul_one], i, hi, b.toWeightBasis.repr (P.orbitSum σ r) ⟨i, hi⟩,
-      lt_of_le_of_ne (toWeightBasis_repr_orbitSum_nonneg hσ hr _)
+      lt_of_le_of_ne
+        (toWeightBasis_repr_nonneg_of_mem_posRootCone (orbitSum_mem_posRootCone hσ hr) _)
         fun h0 ↦ orbitSum_ne_zero hσ r (by rw [heq, ← h0, zero_smul]), by rw [one_smul, ← heq]⟩
   obtain ⟨j, hj⟩ := not_forall.mp hO
   obtain ⟨hjO, hj0⟩ := not_imp.mp hj
   obtain ⟨w, hwσ, hr', hlt, hwr⟩ := exists_commute_smul_orbitSum_lt hσ hi hri hjO
-    (lt_of_le_of_ne (toWeightBasis_repr_orbitSum_nonneg hσ hr j) (Ne.symm hj0))
+    (lt_of_le_of_ne
+      (toWeightBasis_repr_nonneg_of_mem_posRootCone (orbitSum_mem_posRootCone hσ hr) j)
+      (Ne.symm hj0))
   obtain ⟨g, hg, i', hi', c, hc, hgr⟩ := ih _ (by have := sum_height_pos hσ hr'; omega) hr' rfl
   refine ⟨g * w, ?_, i', hi', c, hc, ?_⟩
   · rw [mul_assoc, hwσ, ← mul_assoc, hg, mul_assoc]
@@ -330,8 +325,7 @@ private theorem foldCoroot_mapsTo (hσ : ∀ j ∈ b.support, σ.indexEquiv j �
   simp only [coe_foldedRootEmb_apply, Submodule.coe_sub, Submodule.coe_smul]
   rw [← ht, ← orbitSum_foldRep P σ u,
     ← hwx _ (P.orbitSum_mem_fixedSubmodule σ t), Subgroup.smul_def,
-    ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
-    weightMap_orbitSum (w : P.Aut) (Equiv.indexEquiv_comm_of_commute hwσ)]
+    smul_orbitSum_of_commute hwσ]
 
 private theorem foldCoroot_exists_int (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
     (u v : P.foldedIndices σ) :
@@ -473,9 +467,7 @@ theorem eq_one_or_neg_one_of_orbitSum_eq_smul
   have key {r₁ r₂ : ι} {c : K} (hr₁ : b.IsPos r₁) (h : P.orbitSum σ r₂ = c • P.orbitSum σ r₁) :
       c = 1 ∨ c = -1 := by
     obtain ⟨g, hg, i, hi, d, hd, hgr⟩ := exists_commute_smul_orbitSum_eq_smul hσ hr₁
-    have hsmul (t : ι) : g • P.orbitSum σ t = P.orbitSum σ (g.indexEquiv t) := by
-      rw [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
-        weightMap_orbitSum g (Equiv.indexEquiv_comm_of_commute hg)]
+    have hsmul := smul_orbitSum_of_commute hg
     rw [hsmul] at hgr
     obtain rfl := eq_one_of_orbitSum_eq_smul hσ hi hd hgr
     have h2 : P.orbitSum σ (g.indexEquiv r₂) = c • P.orbitSum σ i := by
