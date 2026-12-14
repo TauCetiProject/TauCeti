@@ -174,12 +174,12 @@ theorem refl_symm : (refl G).symm = refl G :=
 /-- Composing with the identity isoclinism on the right does not change an isoclinism. -/
 @[simp]
 theorem trans_refl (e : Isoclinism G H) : e.trans (refl H) = e :=
-  ext_centralQuotient <| MulEquiv.ext fun _ ↦ rfl
+  ext_centralQuotient <| by ext; simp
 
 /-- Composing with the identity isoclinism on the left does not change an isoclinism. -/
 @[simp]
 theorem refl_trans (e : Isoclinism G H) : (refl G).trans e = e :=
-  ext_centralQuotient <| MulEquiv.ext fun _ ↦ rfl
+  ext_centralQuotient <| by ext; simp
 
 /-- An isoclinism composed with its inverse is the identity isoclinism. -/
 @[simp]

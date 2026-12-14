@@ -234,9 +234,11 @@ theorem _root_.Subgroup.eq_bot_iff_eq_bot_of_forall_mem_iff {A : Subgroup G} {B 
     Subgroup.map_equiv_eq_of_forall_mem_iff e fun x ↦ by
       rw [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf]
       exact h x
-  rw [← inf_eq_left.2 hL, ← inf_eq_left.2 hL', ← disjoint_iff, ← disjoint_iff,
-    ← Subgroup.subgroupOf_eq_bot, ← Subgroup.subgroupOf_eq_bot, ← hmap,
-    Subgroup.map_eq_bot_iff_of_injective (f := (e : A →* B)) _ e.injective]
+  have hbot := Subgroup.map_eq_bot_iff_of_injective (L.subgroupOf A) (f := (e : A →* B))
+    e.injective
+  rw [hmap] at hbot
+  simpa [Subgroup.subgroupOf_eq_bot, disjoint_iff, inf_eq_left.2 hL, inf_eq_left.2 hL'] using
+    hbot.symm
 
 /-- The isomorphism of subgroups restricted from an isomorphism of groups carrying the one onto the
 other. -/

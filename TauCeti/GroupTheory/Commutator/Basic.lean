@@ -551,8 +551,9 @@ theorem coe_commutatorInl_apply {A : Type*} [Group A] [IsMulCommutative A] (g : 
 /-- The inverse of `commutatorInl G A` sends `x` to its first coordinate. -/
 @[simp]
 theorem coe_commutatorInl_symm_apply {A : Type*} [Group A] [IsMulCommutative A]
-    (x : commutator (G × A)) : ((commutatorInl G A).symm x : G) = (x : G × A).1 :=
-  congrArg (fun y : commutator (G × A) ↦ (y : G × A).1) ((commutatorInl G A).apply_symm_apply x)
+    (x : commutator (G × A)) : ((commutatorInl G A).symm x : G) = (x : G × A).1 := by
+  conv_rhs => rw [← (commutatorInl G A).apply_symm_apply x]
+  rw [coe_commutatorInl_apply]
 
 /-- Two classes in `G ⧸ N` commute exactly when the commutator of representatives lies in `N`. -/
 theorem _root_.QuotientGroup.commute_mk_iff [N.Normal] {a b : G} :
