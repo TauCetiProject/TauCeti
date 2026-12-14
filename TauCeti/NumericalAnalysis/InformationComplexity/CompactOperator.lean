@@ -7,22 +7,22 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.NumericalAnalysis.InformationComplexity.MinimalError
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Attainment
 
 /-!
 # Optimal algorithms for compact operators
 
-Let `S : H → K` be a compact operator from a Hilbert space to a real inner product space, `F` the
+Let `S : H → K` be a compact operator from a real inner product space to a normed space, `F` the
 closed unit ball of `H`, and allow all continuous linear functionals as information. The minimal
 error `e(n)` is the approximation number `aₙ(S)` for every bounded `S`
 (`ContinuousLinearMap.minimalError_closedBall_eq_singularValue`). For compact `S` it is attained
 by a linear algorithm (`ContinuousLinearMap.exists_linear_algorithmError_eq_singularValue`), and
-the information complexity is `n(ε) = min {n | aₙ(S) ≤ ε}`
+the complexity is the least `n` with `aₙ(S) ≤ ε`, or `⊤` if no such `n` exists
 (`ContinuousLinearMap.informationComplexity_closedBall_eq`), with the zero-based approximation
 numbers of `ContinuousLinearMap.singularValue`.
 
-The optimal algorithm is a truncated Schmidt series: a compact `S` has an operator `R` of rank at
-most `n` with `‖S - R‖ = aₙ(S)` (`IsCompactOperator.exists_rank_le_nnnorm_sub_eq_singularValue`),
+A compact `S` has a bounded linear approximation `R` of rank at most `n` with
+`‖S - R‖ = aₙ(S)` (`IsCompactOperator.exists_rank_le_nnnorm_sub_eq_singularValue`),
 and an operator of rank at most `n` gives an algorithm with `n` functionals and a continuous
 linear decoder whose error is at most `‖S - R‖`
 (`ContinuousLinearMap.exists_algorithmError_closedBall_le_nnnorm_sub`). Its error is also at least
@@ -32,7 +32,8 @@ linear decoder whose error is at most `‖S - R‖`
 
 * `ContinuousLinearMap.exists_linear_algorithmError_eq_singularValue`: a linear algorithm with
   `n` functionals attains the error `aₙ(S)` on the unit ball.
-* `ContinuousLinearMap.informationComplexity_closedBall_eq`: `n(ε) = min {n | aₙ(S) ≤ ε}`.
+* `ContinuousLinearMap.informationComplexity_closedBall_eq`: the least `n` with
+  `aₙ(S) ≤ ε`, or `⊤` if there is none.
 
 ## References
 
@@ -50,11 +51,11 @@ open scoped ENNReal NNReal
 
 namespace ContinuousLinearMap
 
-variable {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-  [NormedAddCommGroup K] [InnerProductSpace ℝ K]
+variable {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [NormedAddCommGroup K] [NormedSpace ℝ K]
 
-/-- **The truncated Schmidt series is optimal.** For a compact operator `S` from a Hilbert space
-to an inner product space, some algorithm with `n` continuous linear functionals and a
+/-- **Optimal linear algorithm.** For a compact operator `S` from a real inner product space
+to a normed space, some algorithm with `n` continuous linear functionals and a
 continuous linear decoder has worst-case error `aₙ(S)` on the unit ball, the minimal error. -/
 theorem exists_linear_algorithmError_eq_singularValue (S : H →L[ℝ] K)
     (hS : IsCompactOperator S) (n : ℕ) :
@@ -66,8 +67,8 @@ theorem exists_linear_algorithmError_eq_singularValue (S : H →L[ℝ] K)
   rw [← minimalError_closedBall_eq_singularValue]
   exact minimalError_le_algorithmError (fun _ ↦ Set.mem_univ _) Φ
 
-/-- **Information complexity of a compact operator.** For a compact operator `S` from a Hilbert
-space to an inner product space, on the unit ball and with all continuous linear functionals,
+/-- **Information complexity of a compact operator.** For a compact operator `S` from an inner
+product space to a normed space, on the unit ball and with all continuous linear functionals,
 `n(ε)` is the least `n` with `aₙ(S) ≤ ε`, and `⊤` if there is none. -/
 theorem informationComplexity_closedBall_eq (S : H →L[ℝ] K) (hS : IsCompactOperator S)
     (ε : ℝ≥0∞) :

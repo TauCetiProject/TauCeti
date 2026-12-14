@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Schmidt
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 public import TauCeti.Topology.Order.DecreasingRearrangement
-import TauCeti.Analysis.InnerProductSpace.RankOne
 
 /-!
 # Approximation numbers from a Schmidt series
@@ -43,8 +42,6 @@ decreasing rearrangement is the sequence of approximation numbers of `T`.
   decreasing rearrangement of `i ↦ ‖T bᵢ‖`.
 * `IsCompactOperator.exists_orthonormal_hasSum_rankOne`: the singular value decomposition of a
   compact operator from a Hilbert space.
-* `IsCompactOperator.exists_rank_le_nnnorm_sub_eq_singularValue`: for a compact operator from a
-  Hilbert space, `aₙ(T)` is attained by a truncation of its Schmidt series of rank at most `n`.
 
 ## References
 
@@ -180,29 +177,5 @@ theorem IsCompactOperator.exists_orthonormal_hasSum_rankOne {T : E →L[𝕜] F}
   · rw [b.singularValue_eq_decreasingRearrangement hT n]
     exact (TauCeti.decreasingRearrangement_comp_subtypeVal
       (fun i hi ↦ norm_pos_iff.mp hi) n).symm
-
-/-- **Best approximation of a compact operator.** A compact operator `T` from a Hilbert space to
-an inner product space has a bounded map `R` of rank at most `n` with `‖T - R‖ = aₙ(T)`: a
-truncation of its Schmidt series. In particular, the infimum defining `aₙ(T)` is a minimum. -/
-theorem IsCompactOperator.exists_rank_le_nnnorm_sub_eq_singularValue {T : E →L[𝕜] F}
-    (hTc : IsCompactOperator T) (n : ℕ) :
-    ∃ R : E →L[𝕜] F, R.rank ≤ n ∧ ‖T - R‖₊ = T.singularValue n := by
-  classical
-  obtain ⟨s, b, -, hT⟩ := hTc.exists_hilbertBasis_pairwise_inner_eq_zero
-  set P := {i | (T.singularValue n : ℝ) < ‖T (b i)‖}
-  -- At most `n` images exceed `aₙ(T)`.
-  have hcard : ∀ u : Finset s, (u : Set s) ⊆ P → u.card ≤ n := fun u hu ↦ by
-    by_contra! hlt
-    obtain ⟨i, hi, hmin⟩ := u.exists_min_image (fun i ↦ ‖T (b i)‖)
-      (Finset.card_pos.1 (by omega))
-    exact (hu hi).not_ge (b.le_singularValue_of_pairwise_inner_eq_zero hT hlt hmin)
-  have hP : P.Finite := Set.not_infinite.1 fun h ↦ by
-    obtain ⟨u, hu, hcu⟩ := h.exists_subset_card_eq (n + 1)
-    exact absurd (hcard u hu) (by omega)
-  have hR : (∑ i ∈ hP.toFinset, rankOne 𝕜 (T (b i)) (b i)).rank ≤ n :=
-    (rank_sum_rankOne_le _ _ _).trans (by exact_mod_cast hcard _ (by simp))
-  refine ⟨_, hR, le_antisymm (NNReal.coe_le_coe.1 (b.norm_sub_sum_rankOne_le hT (by positivity)
-    fun i hi ↦ ?_)) (T.singularValue_le_nnnorm_sub hR)⟩
-  simpa [P] using hi
 
 end SingularValueDecomposition
