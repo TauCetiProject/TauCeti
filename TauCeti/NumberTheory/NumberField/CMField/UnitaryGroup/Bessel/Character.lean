@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.BesselFunction
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congruence
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.RootSum
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.AddChar
@@ -14,13 +13,15 @@ public import TauCeti.NumberTheory.NumberField.CMType.AddChar
 /-!
 # The finite and archimedean Bessel characters
 
-Let `γ` be a rational matrix, `u` a finite adelic Bessel element with the same simple-root sum,
-and let `k` have the same reduction as `h⁻¹ u h` at level `M`. At each embedding `φ` of a CM type,
+Let `γ` be a rational matrix, `u ∈ besselS` a finite adelic Bessel element with the same
+simple-root sum, and let `k ∈ besselS` have the same reduction as `h⁻¹ u h` at level `M`, for a
+conjugating element `h ∈ besselS`. At each embedding `φ` of a CM type,
 rescale `γ` by the level dilation with parameter `φ(Mδ)/(2πi)` (`RingHom.levelScale`), where `δ⁻¹`
 lies in the inverse different. The product of the phases `ψ(σ)` of the simple-root sums of these
 rescaled matrices is `ψ_f(σ(k)/(Mδ))`, the conjugate of `ψ_f(-σ(k)/(Mδ))`
 (`TauCeti.prod_besselAddChar_eq_finiteAdeleAddChar_of_conj_congruent`). Because of the inverse
-different, the finite character takes the same value at `u` and at `k`
+different, the finite character takes the same value at `u` and at `k` (all three of `u`, `k`, `h`
+in `besselS`)
 (`TauCeti.finiteAdeleAddChar_besselSimpleRootSum_eq_of_conj_congruent`).
 
 ## References
@@ -62,7 +63,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ϱ : ℕ} {κ : Ty
   [DecidableEq κ]
 
 /-- The finite Bessel character `ψ_f(c σ / g)`, with shift `c` in the inverse different and level
-`g`, takes the same value at two Bessel elements that agree modulo `g` after conjugation. -/
+`g`, takes the same value at two Bessel elements `u, k ∈ besselS` such that `k` agrees with
+`h⁻¹ u h` modulo `g` for some `h ∈ besselS`. -/
 theorem finiteAdeleAddChar_besselSimpleRootSum_eq_of_conj_congruent
     {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) 𝔸ᶠ[E]} {g : 𝔸ᶠ[E]ˣ}
     {u k h : unitaryGroupOf (splitGram ϱ T)} (hu : u ∈ besselS ϱ T) (hk : k ∈ besselS ϱ T)
@@ -82,8 +84,9 @@ theorem finiteAdeleAddChar_besselSimpleRootSum_eq_of_conj_congruent
 /-- **The Bessel character on a rational term.** Let `δ⁻¹` lie in the inverse different and let
 `M` be the level. For each `φ ∈ Φ`, conjugate the image of `γ` under `φ` by the level dilation
 with parameter `φ(Mδ)/(2πi)`. The product over `Φ` of `ψ(σ)`, for `σ` the simple-root sums of
-these matrices, is `ψ_f(σ(k)/(Mδ))`. Here `u` is a Bessel element with the simple-root sum of `γ`,
-and `k` agrees with `h⁻¹ u h` modulo the principal congruence subgroup of level `M`. For `u` the
+these matrices, is `ψ_f(σ(k)/(Mδ))`. Here `u ∈ besselS` has the simple-root sum of `γ`, and
+`k ∈ besselS` agrees with `h⁻¹ u h`, for some `h ∈ besselS`, modulo the principal congruence
+subgroup of level `M`. For `u` the
 finite adelic image of `γ`, `hσ` follows from `TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`; if
 moreover `γ ∈ besselS ϱ T`, then `hu` follows from
 `TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map`. -/
