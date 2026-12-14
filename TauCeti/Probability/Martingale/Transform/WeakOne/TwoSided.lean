@@ -102,78 +102,10 @@ private theorem transform_ae_eq {z : Ω → E →L[ℝ] Y} {v v' : ℤ → Ω �
 
 variable [SigmaFiniteFiltration μ ℱ]
 
-/-- **A single martingale difference.** For a real `ℱ j`-measurable integrable `d` with
-`E[d | ℱ (j - 1)] = 0` and a vector `x`, the process that vanishes before time `j` and equals
-`d • x` from time `j` on is a martingale on a cover. -/
-private theorem martingaleOnCover_ite_smul {j : ℤ} {d : Ω → ℝ} (hd : StronglyMeasurable[ℱ j] d)
-    (hdi : Integrable d μ) (hd0 : μ[d | ℱ (j - 1)] =ᵐ[μ] 0) (x : E) :
-    MartingaleOnCover (fun i ↦ if j ≤ i then fun ω ↦ d ω • x else 0) ℱ μ := by
-  have hint (i : ℤ) : Integrable (if j ≤ i then fun ω ↦ d ω • x else 0) μ := by
-    split_ifs
-    exacts [hdi.smul_const x, integrable_zero Ω E μ]
-  have had (i : ℤ) : StronglyMeasurable[ℱ i] (if j ≤ i then fun ω ↦ d ω • x else 0) := by
-    split_ifs with h
-    exacts [(hd.smul_const x).mono (ℱ.mono h), stronglyMeasurable_const]
-  refine of_succ had (fun _ i _ ↦ (hint i).sigmaIntegrable) fun i ↦ ?_
-  rw [Int.succ_eq_succ, Int.succ]
-  by_cases hij : i + 1 = j
-  · -- The step revealing `d • x`: its conditional expectation given `ℱ (j - 1)` vanishes.
-    subst hij
-    simp only [le_refl, ↓reduceIte, add_le_iff_nonpos_right, show ¬ (1 : ℤ) ≤ 0 by norm_num]
-    have hc : μ[fun ω ↦ d ω • x | ℱ i] =ᵐ[μ] 0 := by
-      have h := (ContinuousLinearMap.toSpanSingleton ℝ x).comp_condExp_comm (m := ℱ i) hdi
-      have hfun : ⇑(ContinuousLinearMap.toSpanSingleton ℝ x) ∘ d = fun ω ↦ d ω • x := by
-        funext ω
-        simp
-      have hi : i + 1 - 1 = i := by ring
-      rw [hi] at hd0
-      rw [hfun] at h
-      filter_upwards [h, hd0] with ω hω h0
-      simpa [h0] using hω.symm
-    exact (hdi.smul_const x).isRelativeCondExp_condExp.congr_right hc
-  · -- Every other step leaves the process unchanged.
-    have heq : (if j ≤ i + 1 then fun ω ↦ d ω • x else 0) =
-        (if j ≤ i then fun ω ↦ d ω • x else (0 : Ω → E)) := by
-      by_cases h : j ≤ i
-      · simp only [h, show j ≤ i + 1 by omega, ↓reduceIte]
-      · simp only [h, show ¬ j ≤ i + 1 by omega, ↓reduceIte]
-    rw [heq]
-    exact (hint i).sigmaIntegrable.isRelativeCondExp_self (had i).aestronglyMeasurable
-
-/-- **Extending a martingale from a window.** A martingale `g` for the shifted filtration
-`k ↦ ℱ (a + k)` indexed by `ℕ`, whose initial value is measurable for the tail σ-algebra, extends
-to a martingale on a cover for `ℱ` that is constant up to time `a` and from time `a + n` on. -/
-private theorem martingaleOnCover_extend {a : ℤ} (n : ℕ) {g : ℕ → Ω → E}
-    (hg : Martingale g (ℱ.comp (Nat.mono_cast.const_add a)) μ)
-    (hg₀ : StronglyMeasurable[⨅ j, ℱ j] (g 0)) :
-    MartingaleOnCover (fun j ↦ g (min (j - a).toNat n)) ℱ μ := by
-  have had (j : ℤ) : StronglyMeasurable[ℱ j] (g (min (j - a).toNat n)) := by
-    by_cases hj : j ≤ a
-    · rw [show (j - a).toNat = 0 by omega, Nat.zero_min]
-      exact hg₀.mono (iInf_le _ j)
-    · have h := hg.stronglyAdapted (min (j - a).toNat n)
-      rw [Filtration.comp_apply] at h
-      exact h.mono (ℱ.mono (by omega))
-  refine of_succ had (fun _ j _ ↦ (hg.integrable _).sigmaIntegrable) fun i ↦ ?_
-  rw [Int.succ_eq_succ, Int.succ]
-  by_cases hi : a ≤ i ∧ (i - a).toNat < n
-  · -- Inside the window the extension takes one step of `g`.
-    obtain ⟨k, rfl⟩ : ∃ k : ℕ, i = a + k := ⟨(i - a).toNat, by omega⟩
-    have hk : (a + k - a).toNat = k := by omega
-    rw [hk] at hi
-    rw [show (a + k + 1 - a).toNat = k + 1 by omega, hk, min_eq_left (by omega),
-      min_eq_left hi.2.le]
-    have h := hg.condExp_ae_eq k.le_succ
-    rw [Filtration.comp_apply] at h
-    exact (hg.integrable (k + 1)).isRelativeCondExp_condExp.congr_right h
-  · -- Outside the window the extension does not move.
-    have heq : min (i + 1 - a).toNat n = min (i - a).toNat n := by omega
-    rw [heq]
-    exact (hg.integrable _).sigmaIntegrable.isRelativeCondExp_self (had i).aestronglyMeasurable
-
 /-- The weak `(q, q)` bound on finite tests, applied to the single difference `d • x` revealed at
-time `j` (`martingaleOnCover_ite_smul`), bounds the transform of `d • x` by `v j`. These are the
-tests that control the normalized coefficients of `TauCeti.exists_normalized_coefficients`. -/
+time `j` (`TauCeti.martingaleOnCover_ite_smul`), bounds the transform of `d • x` by `v j`. These
+are the tests that control the normalized coefficients of
+`TauCeti.exists_normalized_coefficients`. -/
 private theorem eLorentzNorm_apply_smul_le {z : Ω → E →L[ℝ] Y} {v : ℤ → Ω → E →L[ℝ] Y}
     {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0}
     (hK : ∀ ⦃a' b' : ℤ⦄, a' ≤ b' → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
@@ -191,40 +123,20 @@ private theorem eLorentzNorm_apply_smul_le {z : Ω → E →L[ℝ] Y} {v : ℤ �
         rw [norm_smul]
         exact mul_le_of_le_one_left (norm_nonneg x) (by simpa using hd1 ω)))
       one_ne_zero (ENNReal.one_le_ofReal.2 hq) le_top
-  have h := hK (show j - 1 ≤ j by omega) (martingaleOnCover_ite_smul hd hdi hd0 x)
-    (fun i hi ↦ by simp [show ¬ j ≤ i by omega, show ¬ j ≤ j - 1 by omega])
-    (fun i hi ↦ by simp [hi]) (by simpa using hmem)
+  have hj1 : ¬ j ≤ j - 1 := by omega
+  have hlt (i : ℤ) (hi : i ≤ j - 1) : ¬ j ≤ i := by omega
+  have h := hK (sub_le_self j zero_le_one) (martingaleOnCover_ite_smul hd hdi hd0 x)
+    (fun i hi ↦ by simp [hlt i hi, hj1]) (fun i hi ↦ by simp [hi]) (by simpa using hmem)
   have hIoc : Ioc (j - 1) j = {j} := by
     ext i
     simp only [mem_Ioc, mem_singleton]
     omega
-  simpa [hIoc, show ¬ j ≤ j - 1 by omega] using h
-
-/-- A martingale on a cover with `f b ∈ L¹`, stopped at time `b` and shifted to start at time `a`,
-is a martingale for the shifted filtration `k ↦ ℱ (a + k)` indexed by `ℕ`. -/
-private theorem martingale_min_add_natCast {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ)
-    {b : ℤ} (hfb : Integrable (f b) μ) (a : ℤ) :
-    Martingale (fun k : ℕ ↦ f (min (a + k) b)) (ℱ.comp (Nat.mono_cast.const_add a)) μ := by
-  have hfst : MartingaleOnCover (fun i ↦ f (min i b)) ℱ μ := by
-    have hsp : MeasureTheory.stoppedProcess f (fun _ ↦ (b : WithTop ℤ)) =
-        fun i ↦ f (min i b) := by
-      funext i ω
-      rcases le_total i b with h | h
-      · rw [MeasureTheory.stoppedProcess_eq_of_le (τ := fun _ ↦ (b : WithTop ℤ)) (ω := ω)
-          (WithTop.coe_le_coe.2 h), min_eq_left h]
-      · rw [MeasureTheory.stoppedProcess_eq_of_ge (τ := fun _ ↦ (b : WithTop ℤ)) (ω := ω)
-          (WithTop.coe_le_coe.2 h), min_eq_right h]
-        simp
-    exact hsp ▸ hf.stoppedProcess (isStoppingTime_const ℱ b)
-  have hint (k : ℕ) : Integrable (f (min (a + k) b)) μ :=
-    MeasureTheory.memLp_one_iff_integrable.1 <| hf.memLp_of_le (i := min (a + k) b)
-      (min_le_right _ _) le_rfl (MeasureTheory.memLp_one_iff_integrable.2 hfb)
-  exact (martingaleOnCover_iff hint).1 (hfst.comp _)
+  simpa [hIoc, hj1] using h
 
 /-- The weak `(q, q)` bound on finite tests gives the weak `(q, q)` bound for the transform by
 `v'` of every martingale `g` for the shifted filtration `k ↦ ℱ (a + k)` with tail-measurable
 initial value, when `v'` agrees with `v` on martingale differences. The extension of `g` to a
-finite test on `[a, b]` (`martingaleOnCover_extend`) has the same transform. -/
+finite test on `[a, b]` (`TauCeti.martingaleOnCover_extend`) has the same transform. -/
 private theorem eLorentzNorm_shift_transform_le {z : Ω → E →L[ℝ] Y} {v v' : ℤ → Ω → E →L[ℝ] Y}
     (hv'v : ∀ f : ℤ → Ω → E, MartingaleOnCover f ℱ μ → ∀ j,
       (fun ω ↦ v' j ω (f j ω - f (j - 1) ω)) =ᵐ[μ] fun ω ↦ v j ω (f j ω - f (j - 1) ω))
@@ -243,15 +155,17 @@ private theorem eLorentzNorm_shift_transform_le {z : Ω → E →L[ℝ] Y} {v v'
   set n := (b - a).toNat with hndef
   have hn : a + n = b := by omega
   set G : ℤ → Ω → E := fun j ↦ g (min (j - a).toNat n)
-  have hG : MartingaleOnCover G ℱ μ := martingaleOnCover_extend n hg hg₀
+  have hG : MartingaleOnCover G ℱ μ := TauCeti.martingaleOnCover_extend n hg hg₀
   have hGb : G b = g n := by simp only [G, ← hndef, min_self]
   have hGk : ∀ k ≤ n, g k = G (a + k) := fun k hk ↦ by
     simp only [G, add_sub_cancel_left, Int.toNat_natCast, min_eq_left hk]
   have hGa : ∀ j ≤ a, G j = G a := fun j hj ↦ by
-    simp only [G, show (j - a).toNat = 0 by omega, sub_self, Int.toNat_zero]
+    have hj0 : (j - a).toNat = 0 := by omega
+    simp only [G, hj0, sub_self, Int.toNat_zero]
   have hGb' : ∀ j, b ≤ j → G j = G b := fun j hj ↦ by
+    have hnj : n ≤ (j - a).toNat := by omega
     rw [hGb]
-    simp only [G, min_eq_right (show n ≤ (j - a).toNat by omega)]
+    simp only [G, min_eq_right hnj]
   calc eLorentzNorm (fun ω ↦ z ω (g 0 ω) + ∑ k ∈ range n,
           v' (a + ((k + 1 : ℕ) : ℤ)) ω (g (k + 1) ω - g k ω)) (ENNReal.ofReal q) ∞ μ
       = eLorentzNorm (fun ω ↦ z ω (G a ω) + ∑ j ∈ Ioc a b, v' j ω (G j ω - G (j - 1) ω))
@@ -302,7 +216,8 @@ theorem eLorentzNorm_transform_le {f : ℤ → Ω → E} (hf : MartingaleOnCover
   have hn : a + n = b := by omega
   set f' : ℕ → Ω → E := fun k ↦ f (min (a + k) b)
   have hf'f : ∀ k ≤ n, f' k = f (a + k) := fun k hk ↦ by
-    simp only [f', min_eq_left (show a + (k : ℤ) ≤ b by omega)]
+    have hkb : a + (k : ℤ) ≤ b := by omega
+    simp only [f', min_eq_left hkb]
   have hf'₀ : StronglyMeasurable[⨅ j, ℱ j] (f' 0) := by
     have hlim (ω : Ω) : limUnder atBot (fun j ↦ f j ω) = f' 0 ω := by
       simp only [f', Nat.cast_zero, add_zero, min_eq_left hab]
