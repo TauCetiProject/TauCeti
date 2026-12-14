@@ -12,6 +12,7 @@ import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Alternating.Append
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Determinant.Dual
+import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -108,15 +109,6 @@ variable {ι V W : Type*} [Fintype ι] [DecidableEq ι]
 `c`. -/
 private abbrev pairingEquiv (c : Basis ι F V) (e : Basis ι F W) : W ≃ₗ[F] Dual F V :=
   e.equiv c.dualBasis (Equiv.refl ι)
-
-/-- The pairing of `W` with `V` that makes `e` dual to `c` is the dot product of coordinates. -/
-private theorem pairingEquiv_apply (c : Basis ι F V) (e : Basis ι F W) (x : W) (y : V) :
-    pairingEquiv c e x y = e.equivFun x ⬝ᵥ c.equivFun y := by
-  have hx : pairingEquiv c e x = ∑ k, e.repr x k • c.dualBasis k := by
-    conv_lhs => rw [← e.sum_repr x]
-    simp only [map_sum, map_smul, Basis.equiv_apply, Equiv.refl_apply]
-  rw [hx]
-  simp [dotProduct]
 
 /-- Let `U = (β, ζ, σ)` be a basis of `V` in three blocks of lengths `p`, `m` and `q`, and let `φ`
 be a family of functionals in three blocks: the dual functionals of the `σ`, then functionals
@@ -394,11 +386,15 @@ private theorem parityTorsionWithHomology_eq_det_mul_det
   rw [det_dualBasis_rev (c 0) (e 0) U₀ _ (fun k l ↦ by
       rw [← hs₁]
       exact apply_map_eq_zero_of_map_eq_zero (Ψ := Ψ₁) hΨ₀₁ (D.iCycles_d_apply 0 1 _) _)
-      (fun k l ↦ by rw [hz₀, pairingEquiv_apply]; exact hzz' 0 k l) hnD₀ hn₀,
+      (fun k l ↦ by
+        rw [hz₀, Basis.equiv_dualBasis_apply_apply, Equiv.coe_refl, Function.comp_id]
+        exact hzz' 0 k l) hnD₀ hn₀,
     det_dualBasis_rev (c 1) (e 1) U₁ _ (fun k l ↦ by
       rw [← hs₀]
       exact apply_map_eq_zero_of_map_eq_zero (Ψ := Ψ₀) hΨ₁₀ (D.iCycles_d_apply 1 0 _) _)
-      (fun k l ↦ by rw [hz₁, pairingEquiv_apply]; exact hzz' 1 k l) hnD₁ hn₁]
+      (fun k l ↦ by
+        rw [hz₁, Basis.equiv_dualBasis_apply_apply, Equiv.coe_refl, Function.comp_id]
+        exact hzz' 1 k l) hnD₁ hn₁]
 
 /-- **The torsion with based homology of the dual complex.** Let the differentials of a based
 two-periodic complex `(D, e)` have the transposes of the matrices of the differentials of `(C, c)`
