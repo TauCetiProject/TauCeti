@@ -11,7 +11,7 @@ public import TauCeti.Analysis.ODE.LyapunovStability.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.ODE.APrioriBound
-import TauCeti.Topology.Order.FirstExit
+import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Topology.Order.Sublevel
 
 /-!
@@ -28,12 +28,11 @@ Given `ε > 0`, pick a radius `ρ < ε` inside the ball. Since `x₀` is a stric
 every point `y` close enough to `x₀` has the following property: a preconnected set through `y`
 on which `V` stays at most `V y` lies in the ball of radius `ρ`
 (`TauCeti.eventually_forall_isPreconnected_subset_of_strictLocalMin`). A solution starting at such
-a `y` cannot leave that ball: up to its first exit time
-(`ContinuousOn.exists_mem_Ioc_mem_frontier_mapsTo_Ico`) it stays in the closed ball of radius `ρ`,
-along which `V` does not increase, so its path up to that time lies in the open ball. Hence every
-solution on a bounded interval `[0, T)` stays in the closed ball of radius `ρ`, and the a priori
-bound `ContDiff.exists_isIntegralCurveOn_Ici_of_isCompact` provides the forward solution that
-Lyapunov stability requires.
+a `y` cannot leave that ball: up to its first exit time (`IsOpen.exists_first_exit`) it stays in
+the closed ball of radius `ρ`, along which `V` does not increase, so its path up to that time lies
+in the open ball. Hence every solution on a bounded interval `[0, T)` stays in the closed ball of
+radius `ρ`, and the a priori bound `ContDiff.exists_isIntegralCurveOn_Ici_of_isCompact` provides
+the forward solution that Lyapunov stability requires.
 
 ## References
 
@@ -63,15 +62,14 @@ private theorem mem_ball_of_isIntegralCurveOn_Icc (hρr : ρ < r)
     γ t ∈ ball x₀ ρ := by
   by_contra hout
   -- `τ` is the first time in `[0, t]` at which `γ` leaves the open ball of radius `ρ`.
-  obtain ⟨τ, hτ, hfr, hbefore⟩ := hγ.continuousOn.exists_mem_Ioc_mem_frontier_mapsTo_Ico ht
-    isOpen_ball (htrap {γ 0} isPreconnected_singleton rfl (by simp) rfl) hout
-  rw [isOpen_ball.frontier_eq] at hfr
-  have hτt : Icc 0 τ ⊆ Icc 0 t := Icc_subset_Icc_right hτ.2
+  obtain ⟨τ, hτI, hτ0, hnot, hcl, hbefore⟩ := isOpen_ball.exists_first_exit hγ.continuousOn
+    (htrap {γ 0} isPreconnected_singleton rfl (by simp) rfl) ⟨t, right_mem_Icc.2 ht, hout⟩
+  have hτt : Icc 0 τ ⊆ Icc 0 t := Icc_subset_Icc_right hτI.2
   -- On `[0, τ]` the curve stays in the ball of radius `r`, where `V` does not increase along it.
   have hmaps : MapsTo γ (Icc 0 τ) (ball x₀ r) := fun u hu ↦ by
     rcases hu.2.lt_or_eq with hlt | rfl
-    · exact ball_subset_ball hρr.le (hbefore ⟨hu.1, hlt⟩)
-    · exact closedBall_subset_ball hρr (closure_ball_subset_closedBall hfr.1)
+    · exact ball_subset_ball hρr.le (hbefore u ⟨hu.1, hlt⟩)
+    · exact closedBall_subset_ball hρr (closure_ball_subset_closedBall hcl)
   have hd : ∀ u ∈ Icc 0 τ,
       HasDerivWithinAt (V ∘ γ) (fderiv ℝ V (γ u) (f (γ u))) (Icc 0 τ) u := fun u hu ↦
     (hV.differentiableAt (isOpen_ball.mem_nhds (hmaps hu))).hasFDerivAt.comp_hasDerivWithinAt u
@@ -81,10 +79,10 @@ private theorem mem_ball_of_isIntegralCurveOn_Icc (hρr : ρ < r)
       (fun u hu ↦ (hd u hu).continuousWithinAt)
       (fun u hu ↦ (hd u (interior_subset hu)).mono interior_subset)
       fun u hu ↦ hdec _ (hmaps (interior_subset hu))
-  -- So the path up to time `τ` lies in the open ball, and `γ τ` cannot be on its frontier.
-  have h₀ : (0 : ℝ) ∈ Icc 0 τ := left_mem_Icc.2 hτ.1.le
-  refine hfr.2 (htrap (γ '' Icc 0 τ) (isPreconnected_Icc.image γ (hγ.continuousOn.mono hτt))
-    (mem_image_of_mem γ h₀) ?_ (mem_image_of_mem γ (right_mem_Icc.2 hτ.1.le)))
+  -- So the path up to time `τ` lies in the open ball, and `γ τ` cannot be outside it.
+  have h₀ : (0 : ℝ) ∈ Icc 0 τ := left_mem_Icc.2 hτ0.le
+  refine hnot (htrap (γ '' Icc 0 τ) (isPreconnected_Icc.image γ (hγ.continuousOn.mono hτt))
+    (mem_image_of_mem γ h₀) ?_ (mem_image_of_mem γ (right_mem_Icc.2 hτ0.le)))
   rintro _ ⟨u, hu, rfl⟩
   exact hanti h₀ hu hu.1
 

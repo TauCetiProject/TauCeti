@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.NonlinearCaratheodory.Basic
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
-import TauCeti.Topology.Order.FirstExit
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # The nonlinear Carathéodory theorem on a ball
@@ -232,18 +232,17 @@ theorem mapsTo_closedBall_of_forall_mem_Icc_eq_picard
   have hr₀ : 0 < r := (integral_mul_exp_integral_nonneg hm hFm hL (ht₁.1.trans ht₁.2)).trans_lt hr
   have hx₀ : x t₀ = x₀ := by rw [h t₀ ht₀]; simp [ODE.picard_apply]
   -- The first time `b` at which `x` leaves the open ball, which puts it on the sphere.
-  obtain ⟨b, ⟨htb, hbt₁⟩, hb, hlt⟩ :=
-    (hx.mono (Icc_subset_Icc_right ht₁.2)).exists_mem_Ioc_mem_frontier_mapsTo_Ico ht₁.1
-      isOpen_ball (hx₀ ▸ mem_ball_self hr₀) fun h' ↦ ht₁B (ball_subset_closedBall h')
-  rw [isOpen_ball.frontier_eq] at hb
+  obtain ⟨b, ⟨-, hbt₁⟩, htb, hbB, hbcl, hlt⟩ :=
+    isOpen_ball.exists_first_exit (hx.mono (Icc_subset_Icc_right ht₁.2))
+      (hx₀ ▸ mem_ball_self hr₀) ⟨t₁, ⟨ht₁.1, le_rfl⟩, fun h' ↦ ht₁B (ball_subset_closedBall h')⟩
   have hbI : b ∈ Icc t₀ T := ⟨htb.le, hbt₁.trans ht₁.2⟩
-  have hbr : r ≤ dist (x b) x₀ := not_lt.1 (mt mem_ball.2 hb.2)
+  have hbr : r ≤ dist (x b) x₀ := not_lt.1 (mt mem_ball.2 hbB)
   -- On `[t₀, b]` the curve stays in the ball.
   have hsub : Icc t₀ b ⊆ Icc t₀ T := Icc_subset_Icc_right hbI.2
   have hBb : MapsTo x (Icc t₀ b) (closedBall x₀ r) := fun s hs ↦ by
     rcases hs.2.lt_or_eq with hs' | rfl
-    · exact ball_subset_closedBall (hlt ⟨hs.1, hs'⟩)
-    · exact closure_ball_subset_closedBall hb.1
+    · exact ball_subset_closedBall (hlt s ⟨hs.1, hs'⟩)
+    · exact closure_ball_subset_closedBall hbcl
   have htb' : t₀ ∈ Icc t₀ b := left_mem_Icc.2 htb.le
   have hbound := norm_sub_le_of_forall_mem_Icc_eq_picard_comp_centeredRadialRetraction hr₀.le
     htb' (hL.mono_set hsub) (ae_restrict_of_ae_restrict_of_subset hsub hLip) (hm.mono_set hsub)
