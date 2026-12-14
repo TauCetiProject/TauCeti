@@ -284,7 +284,7 @@ theorem localIndex_pos_of_cauchyRiemann (hV : finrank ℝ V = 4)
   have hJW := coprod_holomorphicNormalFrame_apply_I_smul (W := W) (hsq a₀ ha₀) (hCR₀ a₀ ha₀)
   have hA : 0 < (L.comp W).det := by
     rw [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp]
-    exact LinearMap.det_comp_pos_of_im_conj_mul_pos (Du := (fderiv ℝ u₀ a₀ : ℂ →ₗ[ℝ] V))
+    exact det_comp_pos_of_im_conj_mul_pos (Du := (fderiv ℝ u₀ a₀ : ℂ →ₗ[ℝ] V))
       (fun v ↦ by simpa using hbij.2 v) (fun p ↦ by simpa [hΘ] using hJW p)
       (by simpa using congr_arg ContinuousLinearMap.toLinearMap hL) hLn
   exact o.localIndex_pos_of_isLittleO_of_norm_le (b := fun z ↦ (e.symm (u z)).2)

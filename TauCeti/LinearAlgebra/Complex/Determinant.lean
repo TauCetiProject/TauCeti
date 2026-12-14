@@ -43,7 +43,7 @@ is negative for some `ξ` (`TauCeti.exists_im_conj_mul_apply_I_smul_neg`). For a
 (`LinearMap.im_conj_apply_mul_apply_I_mul`). Consequently, if `E` is split into two copies of `ℂ`
 by `Du` and `W` intertwining `I` with some `J₀`, a real-linear `L : E → ℂ` vanishing on the line
 `Du` whose oriented area at some vector is positive has positive determinant on the normal
-line `W` (`LinearMap.det_comp_pos_of_im_conj_mul_pos`).
+line `W` (`TauCeti.det_comp_pos_of_im_conj_mul_pos`).
 
 ## Provenance
 
@@ -228,6 +228,12 @@ theorem im_conj_apply_mul_apply_I_mul (L : ℂ →ₗ[ℝ] ℂ) (c : ℂ) :
   simp only [mul_im, conj_re, conj_im]
   ring
 
+end LinearMap
+
+namespace TauCeti
+
+open Complex ComplexConjugate
+
 /-- **The orientation of the normal part of a map vanishing on a line.** Let `Du, W : ℂ → E` be
 real-linear with `(s, c) ↦ Du s + W c` onto and carrying multiplication by `I` to `J₀`. If a
 real-linear `L : E → ℂ` vanishes on the line `Du` and carries `n` and `J₀ n` to a positive basis
@@ -240,10 +246,10 @@ theorem det_comp_pos_of_im_conj_mul_pos {E : Type*} [AddCommGroup E] [Module ℝ
   obtain ⟨⟨s, c⟩, rfl⟩ := hDuW n
   have hLDu (t : ℂ) : L (Du t) = 0 := by simpa using LinearMap.congr_fun hL t
   rw [← hJ] at hLn
-  simp only [coprod_apply, map_add, hLDu, zero_add, Prod.smul_snd, smul_eq_mul] at hLn
+  simp only [LinearMap.coprod_apply, map_add, hLDu, zero_add, Prod.smul_snd, smul_eq_mul] at hLn
   have h := (L ∘ₗ W).im_conj_apply_mul_apply_I_mul c
-  simp only [comp_apply] at h
+  simp only [LinearMap.comp_apply] at h
   rw [h] at hLn
   exact pos_of_mul_pos_left hLn (Complex.normSq_nonneg c)
 
-end LinearMap
+end TauCeti
