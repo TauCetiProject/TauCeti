@@ -149,16 +149,26 @@ variable {Φ : CMType E} {r : Type*} [Fintype r] [DecidableEq r] {n : ℕ} (O : 
 /-- The level places: the chosen places and the twist places. -/
 def levelPlaces : Finset (HeightOneSpectrum (𝓞 E)) := O.chosen.disjUnion O.twist O.disjoint
 
+/-- The level places are the disjoint union of the chosen places and the twist places, the
+index set of `tamePart`. -/
+theorem levelPlaces_def : O.levelPlaces = O.chosen.disjUnion O.twist O.disjoint :=
+  (rfl)
+
 /-- A level place is a chosen place or a twist place. -/
 @[simp]
 theorem mem_levelPlaces {w : HeightOneSpectrum (𝓞 E)} :
     w ∈ O.levelPlaces ↔ w ∈ O.chosen ∨ w ∈ O.twist :=
   Finset.mem_disjUnion
 
+/-- The conjugate of a level place is not a level place. -/
+theorem conjPlace_notMem_levelPlaces {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ O.levelPlaces) :
+    w.conjPlace ∉ O.levelPlaces :=
+  O.conjPlace_notMem w (O.levelPlaces_def ▸ hw)
+
 /-- A level place is split: it is not its own conjugate. -/
 theorem conjPlace_ne_of_mem_levelPlaces {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ O.levelPlaces) :
     w.conjPlace ≠ w :=
-  fun h ↦ O.conjPlace_notMem w hw (by rw [h]; exact hw)
+  fun h ↦ O.conjPlace_notMem_levelPlaces hw (by rwa [h])
 
 /-- The tame part `ψ_w` of `μ` at a twist place `w`. -/
 def twistTamePart (w : O.twist) : (𝔽ˣ w.val) →* Circle :=
@@ -211,8 +221,10 @@ indexed by the image of `r`. -/
 theorem residueLevelChar_apply (w : O.twist) (k : blockTriangularGroup (IsLocalRing.ResidueField
     (w.val.adicCompletionIntegers E)) (descentLabel (Set.range O.embedding))) :
     O.residueLevelChar w k = ((O.twistTamePart w)⁻¹ (GeneralLinearGroup.det
-      (BlockTriangularGroup.diagBlock (descentLabel (Set.range O.embedding)) true k)) : ℂ) :=
-  Circle.coeHom_apply _
+      (BlockTriangularGroup.diagBlock (descentLabel (Set.range O.embedding)) true k)) : ℂ) := by
+  rw [residueLevelChar, MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.comp_apply]
+  -- As in `levelChar_apply`, `Circle.coeHom_apply` applies by unification, not by `simp`.
+  exact Circle.coeHom_apply _
 
 /-- The level character is the pullback along reduction of the residue characters: its value is
 the product over the twist places of the residue characters of the reductions. -/
@@ -445,8 +457,7 @@ theorem HasLiftHeckePolynomial.apply_eq {D : WeilData Φ}
     (h : O.HasLiftHeckePolynomial D ϖ y z) (h' : O.HasLiftHeckePolynomial D ϖ y z') (hy : y ≠ 0)
     (w : O.liftPlaces) : z w = z' w := by
   set q : ℂ := ((Nat.card (𝓞 E ⧸ w.val.asIdeal) : ℕ) : ℂ)
-  have hq : q ≠ 0 := Nat.cast_ne_zero.mpr fun h0 ↦ Ideal.absNorm_eq_zero_iff.not.mpr w.val.ne_bot
-    (by rwa [Ideal.absNorm_apply, Submodule.cardQuot_apply])
+  have hq : q ≠ 0 := Nat.cast_ne_zero.mpr w.val.natCard_quotient_ne_zero
   set ν := D.frobeniusValue (O.charW D) (Fintype.card r) w.val (ϖ w.val)
   set a := q ^ (n - Fintype.card r) * ν / D.frobeniusValue (O.charV D) n w.val (ϖ w.val)
   have ha : a ≠ 0 := div_ne_zero

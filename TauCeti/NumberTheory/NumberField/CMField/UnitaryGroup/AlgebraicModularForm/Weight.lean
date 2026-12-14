@@ -80,6 +80,7 @@ def columnWeightRep (Φ : CMType E) (n : ℕ) (κ : InfinitePlace E → ℕ → 
 /-- `z` acts in `columnWeightRep` through `coefficientRep` on the Weyl modules: at each `τ`, the
 entrywise conjugate of the component of `z` read through `Φ_τ` acts on the Weyl module of highest
 weight `columnEmbeddingWeight n κ e τ`. -/
+@[simp]
 theorem columnWeightRep_apply (Φ : CMType E) (n : ℕ) (κ : InfinitePlace E → ℕ → ℕ)
     (e : InfinitePlace E → ℤ) (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) :
     Φ.columnWeightRep n κ e z = (columnEmbeddingWeight n κ e).coefficientRep

@@ -640,6 +640,13 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (D :
 
 /-! ### Frobenius values -/
 
+/-- The residue field at a finite place `w` of a number field is finite and nonempty: its
+cardinality `q = N(w)` is nonzero. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.natCard_quotient_ne_zero {K : Type*} [Field K]
+    [NumberField K] (w : HeightOneSpectrum (𝓞 K)) : Nat.card (𝓞 K ⧸ w.asIdeal) ≠ 0 := by
+  rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
+  exact Ideal.absNorm_eq_zero_iff.not.mpr w.ne_bot
+
 /-- The **Frobenius value** `χ(ϖ) q^{m/2}` at a uniformiser `ϖ` of the completion of `E` at a
 finite place `w`, for the character `χ(x) = ν(x / conj x) υ(x)^{-m}` of a space of rank `m` with
 character `ν` of the norm-one ideles; `q` is the norm of `w`. -/
@@ -666,12 +673,9 @@ theorem frobeniusValue_ne_zero (ν : normOneIdeles (maximalRealSubfield E) E →
     (w : HeightOneSpectrum (𝓞 E)) (ϖ : {u : (w.adicCompletion E)ˣ //
       (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (u : w.adicCompletion E)}) :
     D.frobeniusValue ν m w ϖ ≠ 0 := by
-  have hq : Nat.card (𝓞 E ⧸ w.asIdeal) ≠ 0 := by
-    rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
-    exact Ideal.absNorm_eq_zero_iff.not.mpr w.ne_bot
   rw [frobeniusValue_def]
   exact mul_ne_zero (mul_ne_zero (Circle.coe_ne_zero _)
     (pow_ne_zero _ (inv_ne_zero (Units.ne_zero _)))) (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr
-      (Real.sqrt_ne_zero'.mpr (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hq)))))
+      (Real.sqrt_ne_zero'.mpr (Nat.cast_pos.mpr (Nat.pos_of_ne_zero w.natCard_quotient_ne_zero)))))
 
 end TauCeti.WeilData
