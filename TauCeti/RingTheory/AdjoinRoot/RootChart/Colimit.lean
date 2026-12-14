@@ -609,9 +609,8 @@ theorem isCocomm_bialgebra :
     letI := bialgebra A
     Coalgebra.IsCocomm A (factorialRootChart A (1 : A)) :=
   letI := bialgebra A
-  ⟨by rw [← Algebra.TensorProduct.comm_toLinearEquiv, ← AlgEquiv.toAlgHom_toLinearMap,
-      ← Bialgebra.toLinearMap_comulAlgHom, ← AlgHom.comp_toLinearMap, bialgebra_comulAlgHom,
-      comm_comp_coaction]⟩
+  ⟨LinearMap.ext fun x => by
+    simpa [← Algebra.TensorProduct.comm_toLinearEquiv] using congr($(comm_comp_coaction A) x)⟩
 
 /-- For the bialgebra `TauCeti.factorialRootChart.bialgebra`, the convolution product of two
 `B`-points `p, q : C_A(1) → B` of `lim μ_n` multiplies their values on every root:
