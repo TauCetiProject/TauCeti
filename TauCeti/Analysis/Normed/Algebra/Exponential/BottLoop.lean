@@ -113,7 +113,7 @@ end Algebra
 variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸]
 
 /-- For an idempotent `e`, the Bott loop is the exponential `exp (2πit e)`. -/
-theorem exp_smul_eq_bottLoop [CompleteSpace 𝔸] {e : 𝔸} (he : IsIdempotentElem e) (t : ℝ) :
+theorem exp_smul_eq_bottLoop {e : 𝔸} (he : IsIdempotentElem e) (t : ℝ) :
     exp ((2 * π * I * t) • e) = bottLoop e t := by
   rw [he.exp_smul, bottLoop_def, Complex.exp_eq_exp_ℂ]
 
@@ -143,7 +143,7 @@ theorem bottHomotopy_zero_left (e p : 𝔸) (s : ℝ) :
   simp [bottHomotopy_def]
 
 /-- At `r = 1` the homotopy is the Bott loop `f_e(s) f_p(s)⁻¹ = f_e(s) f_p(−s)`. -/
-theorem bottHomotopy_one_left [CompleteSpace 𝔸] {e p : 𝔸} (he : IsIdempotentElem e)
+theorem bottHomotopy_one_left {e p : 𝔸} (he : IsIdempotentElem e)
     (hp : IsIdempotentElem p) (s : ℝ) : bottHomotopy e p 1 s = bottLoop e s * bottLoop p (-s) := by
   rw [← bottLoop_one_sub, ← exp_smul_eq_bottLoop he, ← exp_smul_eq_bottLoop hp, bottHomotopy_def]
   simp only [sub_self, zero_mul, zero_smul, add_zero, smul_smul, ofReal_one, mul_one,
@@ -160,7 +160,7 @@ theorem bottHomotopy_zero_right [CompleteSpace 𝔸] {e p : 𝔸} (hp : IsIdempo
 
 /-- At `s = 1` the homotopy is constantly `1`. -/
 @[simp]
-theorem bottHomotopy_one_right [CompleteSpace 𝔸] {e : 𝔸} (he : IsIdempotentElem e) (p : 𝔸) (r : ℝ) :
+theorem bottHomotopy_one_right {e : 𝔸} (he : IsIdempotentElem e) (p : 𝔸) (r : ℝ) :
     bottHomotopy e p r 1 = 1 := by
   simp [bottHomotopy_def, he.exp_two_pi_I_smul]
 

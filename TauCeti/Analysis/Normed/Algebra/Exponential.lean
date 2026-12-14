@@ -260,7 +260,7 @@ theorem _root_.NormedSpace.exp_smul_of_mul_self_eq_smul {𝕂 : Type*} [Nontrivi
   abel
 
 /-- The exponential of `2πi` times an idempotent is `1`. -/
-theorem _root_.IsIdempotentElem.exp_two_pi_I_smul [NormedAlgebra ℂ 𝔸] [CompleteSpace 𝔸] {e : 𝔸}
+theorem _root_.IsIdempotentElem.exp_two_pi_I_smul [NormedAlgebra ℂ 𝔸] {e : 𝔸}
     (he : IsIdempotentElem e) : exp ((2 * Real.pi * Complex.I) • e) = 1 := by
   rw [he.exp_smul, ← Complex.exp_eq_exp_ℂ, Complex.exp_two_pi_mul_I, one_smul, add_sub_cancel]
 
