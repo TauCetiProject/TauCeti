@@ -156,7 +156,8 @@ theorem assoc_symm_lTensor_lTensor_of_apply_eq {σ : N →ₗ[R] P} {φ : P →�
     {ψ : N →ₗ[R] N ⊗[R] Q} (h : ∀ x, φ (σ x) = σ.rTensor Q (ψ x)) (t : M ⊗[R] N) :
     (TensorProduct.assoc R M P Q).symm (φ.lTensor M (σ.lTensor M t)) =
       (σ.lTensor M).rTensor Q ((TensorProduct.assoc R M N Q).symm (ψ.lTensor M t)) := by
-  rw [← lTensor_comp_apply, show φ ∘ₗ σ = σ.rTensor Q ∘ₗ ψ from ext h, lTensor_comp_apply]
+  have hcomp : φ ∘ₗ σ = σ.rTensor Q ∘ₗ ψ := ext h
+  rw [← lTensor_comp_apply, hcomp, lTensor_comp_apply]
   exact (LinearMap.congr_fun (rTensor_lTensor_comp_assoc_symm N σ) _).symm
 
 /-- Tensoring maps on the two factors commutes, elementwise: `(𝟙 ⊗ g) ∘ (f ⊗ 𝟙)` and

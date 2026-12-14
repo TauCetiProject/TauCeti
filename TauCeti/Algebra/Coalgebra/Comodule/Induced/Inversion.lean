@@ -106,7 +106,7 @@ private noncomputable def inducedInversionAux :
     map_coact := by
       refine LinearMap.ext fun t ↦ ?_
       simp only [LinearMap.comp_apply, leftCofree_coact, SMulMemClass.subtype_apply,
-        ← LinearMap.rTensor_def, leftCofreeCoact_lTensor_antipode,
+        ← LinearMap.rTensor_def, leftTranslationCoact_lTensor_antipode,
         ← rTensor_subtype_coact_induced, LinearMap.rTensor_comp_apply] }
 
 variable (M) in
