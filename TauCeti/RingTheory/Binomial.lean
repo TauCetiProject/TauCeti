@@ -309,14 +309,16 @@ end Subring
 
 namespace Ring
 
-variable [Ring R] [BinomialRing R]
-
 /-- The successor binomial coefficient multiplied by its index equals the shifted product. -/
-theorem succ_mul_choose_succ (r : R) (k : ℕ) :
+theorem succ_mul_choose_succ {R : Type*}
+    [NonAssocRing R] [Pow R ℕ] [NatPowAssoc R] [BinomialRing R]
+    (r : R) (k : ℕ) :
     ((k : R) + 1) * _root_.Ring.choose r (k + 1) =
       r * _root_.Ring.choose (r - 1) k := by
   simpa [nsmul_eq_mul] using
     (_root_.Ring.choose_smul_choose r (n := k + 1) (k := 1) (by omega))
+
+variable [Ring R] [BinomialRing R]
 
 /-- **The second binomial coefficient of a sum**: for commuting `r` and `s`,
 `(r + s).choose 2 = r.choose 2 + s.choose 2 + r * s`, the case `n = 2` of Chu--Vandermonde. -/
@@ -539,9 +541,9 @@ theorem mul_weighted_choose_add_mul_choose (r c : R) (k : ℕ) :
         (k + 1) • _root_.Ring.choose r (k + 1) := by
   have hmul : r * _root_.Ring.choose (r - 1) k =
       (k + 1) • _root_.Ring.choose r (k + 1) := by
-    simpa only [Nat.choose_one_right, _root_.Ring.choose_one_right, Nat.cast_one,
-      Nat.add_sub_cancel] using
-      (_root_.Ring.choose_smul_choose r (n := k + 1) (k := 1) (by omega)).symm
+    rw [nsmul_eq_mul]
+    push_cast
+    exact (succ_mul_choose_succ r k).symm
   rw [add_mul, hmul]
   have hpascal : _root_.Ring.choose r (k + 1) =
       _root_.Ring.choose (r - 1) k + _root_.Ring.choose (r - 1) (k + 1) := by

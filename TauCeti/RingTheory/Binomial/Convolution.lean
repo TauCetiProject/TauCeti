@@ -117,4 +117,33 @@ theorem sum_range_choose_smul_single_nat_mul_shift
   congr 2
   ring
 
+/-- Combine a successor-weighted binomial sum with a scalar multiple of the unshifted sum. -/
+theorem sum_range_succ_mul_choose_succ_smul_single_add
+    {V : Type*} [AddCommGroup V] [Module R V]
+    (m k : ℤ) (f : ℕ → V) (N : ℕ) (hN : f N = 0) :
+    (∑ i ∈ Finset.range N, (((i : R) + 1) * _root_.Ring.choose (m : R) (i + 1)) •
+      Finsupp.single (m + k - i - 1) (f i)) +
+      (k : R) • (∑ i ∈ Finset.range (N + 1), _root_.Ring.choose (m : R) i •
+        Finsupp.single (m + k - i - 1) (f i)) =
+      ∑ i ∈ Finset.range (N + 1), _root_.Ring.choose (m : R) i •
+        ((m + k - i : ℤ) : R) • Finsupp.single (m + k - i - 1) (f i) := by
+  classical
+  rw [Finset.sum_range_succ, hN, Finsupp.single_zero, smul_zero, add_zero,
+    Finset.sum_range_succ, hN, Finsupp.single_zero, smul_zero, smul_zero, add_zero,
+    Finset.smul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [succ_mul_choose_succ, smul_smul, smul_smul, ← add_smul]
+  congr 1
+  push_cast
+  have hchoose := choose_mul_add_one_eq (m - 1 : R) i
+  simp only [sub_add_cancel] at hchoose
+  calc
+    (m : R) * _root_.Ring.choose ((m : R) - 1) i +
+        (k : R) * _root_.Ring.choose (m : R) i =
+      _root_.Ring.choose (m - 1 : R) i * (m : R) +
+        _root_.Ring.choose (m : R) i * (k : R) := by ring
+    _ = _root_.Ring.choose (m : R) i * ((m : R) - (i : R)) +
+        _root_.Ring.choose (m : R) i * (k : R) := by rw [hchoose]
+    _ = _root_.Ring.choose (m : R) i * ((m : R) + (k : R) - (i : R)) := by ring
+
 end TauCeti.Ring

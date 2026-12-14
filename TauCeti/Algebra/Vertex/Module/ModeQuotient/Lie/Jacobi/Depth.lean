@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Commutator
 public import TauCeti.RingTheory.Binomial.Convolution
-import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # The Leibniz identity at a fixed total depth

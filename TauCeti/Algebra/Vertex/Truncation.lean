@@ -6,7 +6,7 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Axioms
-import Mathlib.Data.Finset.Lattice.Fold
+import TauCeti.Data.Finset.JointCutoff
 
 /-!
 # Joint lower truncation of state-product families
@@ -21,24 +21,6 @@ public section
 noncomputable section
 
 open scoped VertexOperator
-
-private theorem exists_joint_cutoff {X : Type*} [Zero X] (f : ℕ → ℕ → X) {K : ℕ}
-    (hK : ∀ j, K ≤ j → ∀ i, f j i = 0)
-    (hrow : ∀ j, ∃ P : ℕ, ∀ i, P ≤ i → f j i = 0) :
-    ∃ N : ℕ, ∀ j i : ℕ, N ≤ j ∨ N ≤ i → f j i = 0 := by
-  classical
-  choose P hP using hrow
-  refine ⟨max K ((Finset.range K).sup P), ?_⟩
-  intro j i hji
-  by_cases hj : j < K
-  · have hjP : P j ≤ (Finset.range K).sup P :=
-      Finset.le_sup (f := P) (Finset.mem_range.mpr hj)
-    have hi : P j ≤ i := by
-      rcases hji with hj' | hi
-      · have := le_max_left K ((Finset.range K).sup P); omega
-      · exact le_trans hjP (le_trans (le_max_right _ _) hi)
-    exact hP j i hi
-  · exact hK j (le_of_not_gt hj) i
 
 namespace TauCeti.FormalVertexAxioms
 
@@ -75,7 +57,7 @@ theorem exists_nested_product_cutoff (a b c : V) :
     obtain ⟨P, hP⟩ :=
       (A.field a).exists_forall_ncoeff_apply_eq_zero (((A.field b)[[(j : ℤ)]]) c)
     exact ⟨P, fun i hi ↦ hP i (by exact_mod_cast hi)⟩
-  obtain ⟨N, hN⟩ := exists_joint_cutoff _ htail hrow
+  obtain ⟨N, hN⟩ := TauCeti.exists_joint_nat_cutoff_of_eventually_zero _ htail hrow
   exact ⟨N, fun i j hij ↦ hN j i hij.symm⟩
 
 /-- An iterated product has a joint cutoff in its inner and outer nonnegative indices. -/
@@ -84,7 +66,7 @@ theorem exists_iterated_product_cutoff (a b c : V) :
       ((A.field (((A.field a)[[(t : ℤ)]]) b))[[(p : ℤ)]]) c = 0 := by
   classical
   obtain ⟨K, hK⟩ := (A.field a).exists_forall_ncoeff_apply_eq_zero b
-  apply exists_joint_cutoff (K := K)
+  apply TauCeti.exists_joint_nat_cutoff_of_eventually_zero (K := K)
   · intro t ht p
     simp [hK t (by exact_mod_cast ht)]
   · intro t
