@@ -19,7 +19,8 @@ import Mathlib.Algebra.Order.Interval.Set.Monoid
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.ERealTruncation
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Kernel
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.MeasureTheory.OuterMeasure.Basic
 
@@ -97,30 +98,7 @@ noncomputable section
 open Set
 open scoped ENNReal NNReal Pointwise
 
-namespace TauCeti
-
-/-- On a bounded set `K`, `-Metric.diam K` is a uniform lower bound on the logarithmic kernel
-`-log (edist x y)` for all `x, y ∈ K`. -/
-theorem neg_diam_le_neg_log_edist {X : Type*} [PseudoMetricSpace X] {K : Set X}
-    (hK : Bornology.IsBounded K) {x y : X} (hx : x ∈ K) (hy : y ∈ K) :
-    ((-Metric.diam K : ℝ) : EReal) ≤ -ENNReal.log (edist x y) := by
-  rcases eq_or_ne (dist x y) 0 with h0 | h0
-  · simp [edist_dist, h0]
-  rw [edist_dist, ENNReal.log_ofReal_of_pos (dist_nonneg.lt_of_ne' h0), EReal.coe_neg,
-    EReal.neg_le_neg_iff, EReal.coe_le_coe_iff]
-  exact (Real.log_le_self dist_nonneg).trans (Metric.dist_le_diam_of_mem hK hx hy)
-
-end TauCeti
-
 namespace MeasureTheory.ProbabilityMeasure
-
-/-- If `μ`-almost every point lies in `K`, then `(μ.prod μ)`-almost every pair has both
-coordinates in `K`. -/
-theorem ae_prod_mem_of_ae_mem {α : Type*} [MeasurableSpace α] {μ : ProbabilityMeasure α}
-    {K : Set α} (hμ : ∀ᵐ x ∂μ.toMeasure, x ∈ K) :
-    ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ∈ K ∧ z.2 ∈ K := by
-  rw [toMeasure_prod]
-  exact Measure.ae_prod_fst_and_snd hμ hμ
 
 variable {α β : Type*} [PseudoEMetricSpace α] [MeasurableSpace α]
   [PseudoEMetricSpace β] [MeasurableSpace β]

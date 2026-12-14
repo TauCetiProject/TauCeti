@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Real.Cardinality
-public import Mathlib.MeasureTheory.Measure.DiracProba
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Measure.Support
 
@@ -52,8 +51,6 @@ portmanteau API and is useful when localizing locally finite measures.
 * `MeasureTheory.ProbabilityMeasure.tendsto_nhdsWithin_closure_of_eventually_compl_eq_zero` — weak
   convergence of probability measures eventually carried by `K` yields convergence within the
   closed set of probability measures carried by `closure K`.
-* `MeasureTheory.ProbabilityMeasure.diracProba_toMeasure` — the underlying measure of
-  `diracProba x` is `Measure.dirac x`.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_forall_tendsto_integral_contDiff_hasCompactSupport`
   — on a finite-dimensional real normed space, smooth compactly supported test functions determine
   weak convergence of probability measures.
@@ -315,11 +312,6 @@ theorem tendsto_integral_sub_integral_of_forall_contDiff_hasCompactSupport
     _ ≤ ε / 4 + ε / 4 + ε / 4 := (abs_sub _ _).trans
         (add_le_add ((abs_add_le _ _).trans (add_le_add hi.le (hclose _))) (hclose _))
     _ < ε := by linarith
-
-/-- The underlying measure of `diracProba x` is `Measure.dirac x`. -/
-@[simp]
-theorem diracProba_toMeasure {α : Type*} [MeasurableSpace α] (x : α) :
-    (diracProba x : Measure α) = Measure.dirac x := (rfl)
 
 section Support
 

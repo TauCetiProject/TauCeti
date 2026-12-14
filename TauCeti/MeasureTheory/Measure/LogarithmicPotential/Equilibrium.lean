@@ -11,8 +11,10 @@ public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Capacity
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.ERealTruncation
+import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Kernel
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -25,12 +27,13 @@ infimum over real levels `a` of the lower-truncated integrals
 `↑(∫⁻ y, (log (1 / d(x, y)) - a)⁺) + a`.
 Note the sign convention: on `ℂ`, when `log ‖x - ·‖` is integrable and `μ {x} = 0`,
 `μ.logPotential x` equals `-(μ : Measure ℂ).logarithmicPotential x`.
-When the kernel is almost surely bounded below (for instance when `μ` is carried by a bounded set),
-this reduces to a single shifted lower integral, and when `log d(x, ·)` is integrable with
+When the kernel is almost surely bounded below (for instance on a pseudometric space when `μ` is
+carried by a bounded set, or more generally when `edist x ·` is uniformly bounded on the support of
+`μ`), this reduces to a single shifted lower integral, and when `log d(x, ·)` is integrable with
 `dist x y ≠ 0` for `μ`-almost every `y`, it equals `-∫ log d(x, y) dμ(y)`.
 
-On a second-countable pseudometric space with its Borel σ-algebra, both the logarithmic potential
-`(μ, x) ↦ U^μ(x)` and the logarithmic energy `μ ↦ I(μ)` are lower semicontinuous for weak
+On a second-countable pseudometric space with an open-measurable σ-algebra, both the logarithmic
+potential `(μ, x) ↦ U^μ(x)` and the logarithmic energy `μ ↦ I(μ)` are lower semicontinuous for weak
 convergence of probability measures carried by a common bounded set. This yields the **principle of
 descent** for potentials and for energies along any weakly convergent filter, as well as lower
 semicontinuity of `x ↦ U^μ(x)`.
@@ -88,22 +91,6 @@ noncomputable section
 open Filter MeasureTheory Set Topology
 open scoped ENNReal NNReal
 
-namespace TauCeti
-
-/-- Continuity of the shifted nonnegative logarithmic kernel `(x, y) ↦ (-log (edist x y) - a)⁺`. -/
-theorem continuous_neg_log_edist_sub_toENNReal {α : Type*} [PseudoEMetricSpace α] (a : ℝ) :
-    Continuous fun p : α × α ↦ (-ENNReal.log (edist p.1 p.2) - (a : EReal)).toENNReal := by
-  have h1 : Continuous fun p : α × α ↦ -ENNReal.log (edist p.1 p.2) :=
-    (ENNReal.continuous_log.comp continuous_edist).neg
-  have h2 : Continuous fun p : α × α ↦ -ENNReal.log (edist p.1 p.2) - (a : EReal) := by
-    simp only [sub_eq_add_neg, ← EReal.coe_neg]
-    exact continuous_iff_continuousAt.mpr fun p ↦
-      (EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))).comp
-        ((h1.prodMk continuous_const).continuousAt (x := p))
-  exact EReal.continuous_toENNReal.comp h2
-
-end TauCeti
-
 namespace MeasureTheory.ProbabilityMeasure
 
 section PseudoEMetric
@@ -114,7 +101,8 @@ variable {α : Type*} [PseudoEMetricSpace α] [MeasurableSpace α]
 `μ` at `x`, with the kernel equal to `+∞` at distance zero. Defined via the infimum over real
 lower-truncation levels `a` of `↑(∫⁻ y, (log (1 / d(x, y)) - a)⁺ dμ(y)) + a`, matching
 `MeasureTheory.ProbabilityMeasure.logarithmicEnergy`. On `ℂ`, this is the negative of
-`MeasureTheory.Measure.logarithmicPotential` when the latter is integrable and `μ {x} = 0`. -/
+`MeasureTheory.Measure.logarithmicPotential` when `y ↦ Real.log ‖x - y‖` is `μ`-integrable and
+`μ {x} = 0`. -/
 def logPotential (μ : ProbabilityMeasure α) (x : α) : EReal :=
   ⨅ a : ℝ, ((∫⁻ y, (-ENNReal.log (edist x y) - a).toENNReal ∂(μ : Measure α) :
     ℝ≥0∞) : EReal) + a
@@ -147,24 +135,21 @@ theorem logPotential_eq_top_of_atom [MeasurableSingletonClass α]
     μ.logPotential x = ⊤ :=
   iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom hx (by simp)
 
-/-- When `μ` is carried by a set `K` on which `a ≤ -log (edist x y)` for `x, y ∈ K`, the
+/-- When the kernel `-log (edist x y)` is `(μ.prod μ)`-almost surely bounded below by `a`, the
 logarithmic energy is the shifted lower integral of `μ.logPotential`. -/
 theorem logarithmicEnergy_eq_lintegral_logPotential_sub_add [OpensMeasurableSpace α]
-    [SecondCountableTopology α] (μ : ProbabilityMeasure α) {K : Set α}
-    (hK : (μ : Measure α) Kᶜ = 0) {a : ℝ}
-    (ha : ∀ x ∈ K, ∀ y ∈ K, (a : EReal) ≤ -ENNReal.log (edist x y)) :
+    [SecondCountableTopology α] (μ : ProbabilityMeasure α) {a : ℝ}
+    (ha : ∀ᵐ z ∂(μ.prod μ).toMeasure, (a : EReal) ≤ -ENNReal.log (edist z.1 z.2)) :
     μ.logarithmicEnergy =
       ((∫⁻ x, (μ.logPotential x - a).toENNReal ∂(μ : Measure α) : ℝ≥0∞) : EReal) + a := by
-  have h1 : ∀ᵐ x ∂(μ : Measure α), x ∈ K := ae_iff.mpr hK
-  have ha_prod : ∀ᵐ z ∂(μ.prod μ).toMeasure, (a : EReal) ≤ -ENNReal.log (edist z.1 z.2) :=
-    (ae_prod_mem_of_ae_mem h1).mono fun _ h ↦ ha _ h.1 _ h.2
-  rw [μ.logarithmicEnergy_eq_lintegral_sub_add ha_prod, toMeasure_prod,
+  have ha_ae : ∀ᵐ x ∂(μ : Measure α), ∀ᵐ y ∂(μ : Measure α),
+      (a : EReal) ≤ -ENNReal.log (edist x y) :=
+    Measure.ae_ae_of_ae_prod (toMeasure_prod μ μ ▸ ha)
+  rw [μ.logarithmicEnergy_eq_lintegral_sub_add ha, toMeasure_prod,
     MeasureTheory.lintegral_prod _
       (TauCeti.continuous_neg_log_edist_sub_toENNReal (α := α) a).measurable.aemeasurable]
   congr 2
-  refine lintegral_congr_ae (h1.mono fun x hx ↦ ?_)
-  have hax : ∀ᵐ y ∂(μ : Measure α), (a : EReal) ≤ -ENNReal.log (edist x y) :=
-    h1.mono fun y hy ↦ ha x hx y hy
+  refine lintegral_congr_ae (ha_ae.mono fun x hax ↦ ?_)
   dsimp only
   rw [μ.logPotential_eq_lintegral_sub_add x hax, EReal.add_sub_cancel_right,
     EReal.toENNReal_coe]
@@ -204,7 +189,7 @@ end PseudoMetric
 
 section Descent
 
-variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [SecondCountableTopology X]
 
 /-- Lower semicontinuity of the shifted logarithmic-kernel integral composed with a continuous
@@ -256,14 +241,10 @@ theorem lowerSemicontinuousOn_logPotential {K : Set X} (hK : Bornology.IsBounded
 `x ↦ U^μ(x)` is lower semicontinuous on the whole space. -/
 theorem lowerSemicontinuous_logPotential {K : Set X} (hK : Bornology.IsBounded K)
     {μ : ProbabilityMeasure X} (hμ : (μ : Measure X) Kᶜ = 0) :
-    LowerSemicontinuous μ.logPotential := by
-  intro x y hy
-  have h := (lowerSemicontinuousOn_logPotential hK) (μ, x) ⟨hμ, mem_univ x⟩ y hy
-  have hmap : Tendsto (fun z : X ↦ (μ, z)) (𝓝 x)
-      (𝓝[{ν : ProbabilityMeasure X | (ν : Measure X) Kᶜ = 0} ×ˢ univ] (μ, x)) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      (continuous_const.prodMk continuous_id).continuousAt (.of_forall fun z ↦ ⟨hμ, mem_univ z⟩)
-  exact hmap.eventually h
+    LowerSemicontinuous μ.logPotential :=
+  lowerSemicontinuousOn_univ_iff.mp <|
+    (lowerSemicontinuousOn_logPotential hK).comp (g := fun z ↦ (μ, z))
+      (continuous_const.prodMk continuous_id).continuousOn fun z _ ↦ ⟨hμ, mem_univ z⟩
 
 /-- **Principle of descent for logarithmic potentials**: if probability measures `μᵢ` eventually
 carried by a bounded set `K` converge weakly to `μ` and `xᵢ → x`, then
@@ -329,8 +310,8 @@ theorem isEquilibriumMeasure_iff {K : Set α} {μ : ProbabilityMeasure α} :
     IsEquilibriumMeasure K μ ↔
       (μ : Measure α) Kᶜ = 0 ∧
         ∀ ν : ProbabilityMeasure α, (ν : Measure α) Kᶜ = 0 →
-          μ.logarithmicEnergy ≤ ν.logarithmicEnergy :=
-  Iff.rfl
+          μ.logarithmicEnergy ≤ ν.logarithmicEnergy := by
+  simp only [IsEquilibriumMeasure, isMinOn_iff, Set.mem_ofPred_eq]
 
 /-- An equilibrium measure of a compact set `K` satisfies `exp (-I(μ)) = logarithmicCapacity K`. -/
 theorem IsEquilibriumMeasure.exp_neg_logarithmicEnergy_eq_logarithmicCapacity {K : Set α}
@@ -342,7 +323,7 @@ theorem IsEquilibriumMeasure.exp_neg_logarithmicEnergy_eq_logarithmicCapacity {K
     intro ν L hLK _ hνL
     have hνK : (ν : Measure α) Kᶜ = 0 :=
       measure_mono_null (compl_subset_compl.mpr hLK) hνL
-    exact EReal.exp_monotone (EReal.neg_le_neg_iff.mpr (hμ.2 hνK))
+    exact EReal.exp_monotone (EReal.neg_le_neg_iff.mpr ((isEquilibriumMeasure_iff.mp hμ).2 ν hνK))
 
 variable {X : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
   [SecondCountableTopology X]
