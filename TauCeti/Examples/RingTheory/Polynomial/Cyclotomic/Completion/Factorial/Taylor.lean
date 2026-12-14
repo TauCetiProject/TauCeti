@@ -49,6 +49,27 @@ namespace TauCeti.Examples
 
 open CycloCompletion
 
+/-- Root values of Kontsevich's element from a finite polynomial identity: if the first `n` terms
+`P_0 + ⋯ + P_{n-1}` are `r` plus a multiple of `Φ_n` over `ℤ`, then `F(ζ) = r(ζ)` at every root `ζ`
+of `Φ_n` in any ring. -/
+theorem evalRoot_kontsevich_eq_aeval {B : Type*} [Ring B] {n : ℕ} (hn : 0 < n) (ζ : B)
+    (hζ : aeval ζ (cyclotomic n ℤ) = 0) {r c : ℤ[X]}
+    (h : ∑ m ∈ range n, factorialPoly ℤ m = r + c * cyclotomic n ℤ) :
+    evalRoot (S := {m | 0 < m}) hn ζ hζ (kontsevich ℤ) = aeval ζ r := by
+  rw [kontsevich_def, evalRoot_factorialSeries]
+  simp only [map_one, one_mul]
+  rw [← map_sum, h]
+  simp only [map_add, map_mul, hζ, mul_zero, add_zero]
+
+/-- Taylor coefficients of Kontsevich's element at an integer root of `Φ_n`: the `k`th coefficient
+is that of the Taylor shift of the truncation `P_0 + ⋯ + P_{N-1}`, for every `N ≥ n (k + 1)`. -/
+theorem coeff_taylorAt_kontsevich_eq_taylor {n : ℕ} (hn : 0 < n) (a : ℤ)
+    (ha : aeval a (cyclotomic n ℤ) = 0) {k N : ℕ} (hN : n * (k + 1) ≤ N) :
+    PowerSeries.coeff k (taylorAt (S := {m | 0 < m}) hn a ha (kontsevich ℤ)) =
+      (taylor a (∑ m ∈ range N, 1 * factorialPoly ℤ m)).coeff k := by
+  rw [kontsevich_def, coeff_taylorAt_factorialSeries_of_le hn a ha _ hN, taylor_coeff,
+    coe_aeval_eq_eval]
+
 /-- `F(1) = 1`, `F(-1) = 3` and `F(i) = 8 - 3i`. At `i`, where `i ^ 2 = -1` and `i ^ 3 = -i`, the
 sum `P_0 + P_1 + P_2 + P_3` is `1 + (1 - i) + 2 (1 - i) + 2 (1 - i) (1 + i)`, and
 `(1 - i) (1 + i) = 2`. -/
@@ -72,10 +93,8 @@ example {B : Type*} [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 3 ℤ) = 0) :
     simp only [sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero,
       cyclotomic_three]
     ring
-  rw [kontsevich_def, evalRoot_factorialSeries]
-  simp only [map_one, one_mul]
-  rw [← map_sum, h]
-  simp only [map_add, map_sub, map_mul, map_ofNat, aeval_X, hζ, mul_zero, add_zero]
+  rw [evalRoot_kontsevich_eq_aeval (by simp) ζ hζ h]
+  simp [map_ofNat]
 
 /-- `F(ζ) = 9 - 5ζ - 3ζ²` at every root `ζ` of `Φ_5` in any ring: over `ℤ`,
 `P_0 + ⋯ + P_4 = 9 - 5q - 3q² + (q⁶ - 2q⁵ + q³ - q² + 5q - 4) Φ_5`. -/
@@ -87,10 +106,8 @@ example {B : Type*} [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 5 ℤ) = 0) :
     simp only [sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero,
       cyclotomic_five]
     ring
-  rw [kontsevich_def, evalRoot_factorialSeries]
-  simp only [map_one, one_mul]
-  rw [← map_sum, h]
-  simp only [map_add, map_sub, map_mul, map_ofNat, map_pow, aeval_X, hζ, mul_zero, add_zero]
+  rw [evalRoot_kontsevich_eq_aeval (by simp) ζ hζ h]
+  simp [map_ofNat]
 
 /-- `F(ζ) = 17 - 13ζ` at every root `ζ` of `Φ_6` in any ring: over `ℤ`, `P_0 + ⋯ + P_5` is
 `17 - 13q` modulo `Φ_6 = q² - q + 1`. -/
@@ -102,10 +119,8 @@ example {B : Type*} [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 6 ℤ) = 0) :
     simp only [sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero,
       cyclotomic_six]
     ring
-  rw [kontsevich_def, evalRoot_factorialSeries]
-  simp only [map_one, one_mul]
-  rw [← map_sum, h]
-  simp only [map_add, map_sub, map_mul, map_ofNat, aeval_X, hζ, mul_zero, add_zero]
+  rw [evalRoot_kontsevich_eq_aeval (by simp) ζ hζ h]
+  simp [map_ofNat]
 
 /-- In characteristic two the cutoff `n ≤ N` is not needed: `Φ_2 = q + 1` divides `P_1 = 1 - q`
 over `𝔽_2`, so the value of a factorial series at a root of `Φ_2` is its first term. -/
@@ -124,8 +139,9 @@ example :
   simp [sum_range_succ]
 
 /-- The Taylor expansion of `F` at `1` continues `2 X ^ 2 - 5 X ^ 3 + 15 X ^ 4`: its coefficients
-are the alternating Fishburn numbers. The terms `P_m` with `m ≤ 4` give the first five, and
-`P_0 + ⋯ + P_4` is `1 - X + 2 X ^ 2 - 5 X ^ 3 + 15 X ^ 4 + X ^ 5 Q` at `q = X + 1`, with
+in degrees `2` through `4` agree with the corresponding signed Fishburn numbers. The terms `P_m`
+with `m ≤ 4` give the first five, and `P_0 + ⋯ + P_4` is
+`1 - X + 2 X ^ 2 - 5 X ^ 3 + 15 X ^ 4 + X ^ 5 Q` at `q = X + 1`, with
 `Q = X ^ 5 + 9 X ^ 4 + 35 X ^ 3 + 76 X ^ 2 + 97 X + 67`. -/
 example :
     PowerSeries.coeff 2
@@ -134,19 +150,15 @@ example :
         (taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ)) = -5 ∧
       PowerSeries.coeff 4
         (taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ)) = 15 := by
-  have hF (k : ℕ) (hk : k < 5) :
-      PowerSeries.coeff k
-          (taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ)) =
-        (taylor 1 (∑ m ∈ range 5, 1 * factorialPoly ℤ m)).coeff k := by
-    rw [kontsevich_def, coeff_taylorAt_factorialSeries_of_le _ _ _ _ (N := 5) (by omega),
-      taylor_coeff, coe_aeval_eq_eval]
   have hT : taylor 1 (∑ m ∈ range 5, 1 * factorialPoly ℤ m) =
       1 - X + 2 * X ^ 2 - 5 * X ^ 3 + 15 * X ^ 4 +
         X ^ 5 * (X ^ 5 + 9 * X ^ 4 + 35 * X ^ 3 + 76 * X ^ 2 + 97 * X + 67) := by
     simp only [sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero, one_mul,
       zero_add, map_add, map_sub, taylor_mul, taylor_one, taylor_X_pow, C_1]
     ring
-  rw [hF 2 (by norm_num), hF 3 (by norm_num), hF 4 (by norm_num), hT]
+  rw [coeff_taylorAt_kontsevich_eq_taylor (by simp) 1 (by simp) (N := 5) (by norm_num),
+    coeff_taylorAt_kontsevich_eq_taylor (by simp) 1 (by simp) (N := 5) (by norm_num),
+    coeff_taylorAt_kontsevich_eq_taylor (by simp) 1 (by simp) (N := 5) (by norm_num), hT]
   simp [coeff_X, coeff_one, coeff_X_pow, coeff_X_pow_mul']
 
 /-- The Taylor expansion of `F` at `-1` begins `3 + 11 X + 72 X ^ 2`. The truncation `∑_{n < 6} P_n`
@@ -161,15 +173,11 @@ example :
       PowerSeries.coeff 2
           (taylorAt (S := {n | 0 < n}) (n := 2) (by simp) (-1 : ℤ) (by simp) (kontsevich ℤ)) =
         72 := by
-  have hF (k : ℕ) (hk : k < 3) :
-      PowerSeries.coeff k
-          (taylorAt (S := {n | 0 < n}) (n := 2) (by simp) (-1 : ℤ) (by simp) (kontsevich ℤ)) =
-        (taylor (-1) (∑ m ∈ range 6, 1 * factorialPoly ℤ m)).coeff k := by
-    rw [kontsevich_def, coeff_taylorAt_factorialSeries_of_le _ _ _ _ (N := 6) (by omega),
-      taylor_coeff, coe_aeval_eq_eval]
   have hc (i k : ℕ) : ((X + -1 : ℤ[X]) ^ i).coeff k = (-1) ^ (i - k) * (i.choose k : ℤ) := by
     simpa using coeff_X_add_C_pow (-1 : ℤ) i k
-  rw [hF 0 (by norm_num), hF 1 (by norm_num), hF 2 (by norm_num)]
+  rw [coeff_taylorAt_kontsevich_eq_taylor (by simp) (-1) (by simp) (N := 6) (by norm_num),
+    coeff_taylorAt_kontsevich_eq_taylor (by simp) (-1) (by simp) (N := 6) (by norm_num),
+    coeff_taylorAt_kontsevich_eq_taylor (by simp) (-1) (by simp) (N := 6) (by norm_num)]
   simp only [sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero, one_mul,
     zero_add, map_add, taylor_mul, taylor_one, map_sub, taylor_X_pow, coeff_add]
   refine ⟨?_, ?_, ?_⟩ <;> simp [coeff_mul, Finset.Nat.antidiagonal_succ, hc, coeff_one, coeff_X]
