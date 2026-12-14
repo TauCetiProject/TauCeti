@@ -207,6 +207,7 @@ noncomputable def Injective.piExtend {σ τ : Type*} {G : τ → Sort*} {f : σ 
   exact fun j ↦ if hj : j ∈ Set.range f then
     Equiv.piCongrLeft (fun j : Set.range f ↦ G j) (Equiv.ofInjective f hf) k ⟨j, hj⟩ else g₀ j
 
+@[simp]
 theorem Injective.piExtend_apply {σ τ : Type*} {G : τ → Sort*} {f : σ → τ} (hf : Injective f)
     (k : ∀ i, G (f i)) (g₀ : ∀ j, G j) (i : σ) : hf.piExtend k g₀ (f i) = k i := by
   simp only [piExtend, Set.mem_range_self, ↓reduceDIte]

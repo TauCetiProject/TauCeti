@@ -29,8 +29,9 @@ In an abelian category `V`, homology in the functor category is computed objectw
 (`HomologicalComplex.asFunctorCompHomologyFunctorIso`).
 
 Conversely, a functor `F` from `T` to complexes gives the complex of functors
-`F.asHomologicalComplex`, whose term in degree `i` is `t ↦ (F.obj t).X i`; a natural
-transformation gives a chain map (`CategoryTheory.Functor.asHomologicalComplexMap`). A chain map of
+`F.asHomologicalComplex`, whose term in degree `i` is `t ↦ (F.obj t).X i`, inverse to
+`HomologicalComplex.asFunctor`; a natural transformation gives a chain map
+(`CategoryTheory.Functor.asHomologicalComplexMap`). A chain map of
 this form is a quasi-isomorphism exactly when each of its components is
 (`CategoryTheory.Functor.quasiIso_asHomologicalComplexMap_iff`).
 -/
@@ -135,6 +136,15 @@ lemma asHomologicalComplex_X_map (i : ι) {t t' : T} (g : t ⟶ t') :
 lemma asHomologicalComplex_d_app (i j : ι) (t : T) :
     (F.asHomologicalComplex.d i j).app t = (F.obj t).d i j := (rfl)
 
+/-- `F.asHomologicalComplex` is a right inverse of Mathlib's `HomologicalComplex.asFunctor`. -/
+@[simp]
+lemma asHomologicalComplex_asFunctor : F.asHomologicalComplex.asFunctor = F := (rfl)
+
+/-- `F.asHomologicalComplex` is a left inverse of Mathlib's `HomologicalComplex.asFunctor`. -/
+@[simp]
+lemma _root_.HomologicalComplex.asFunctor_asHomologicalComplex
+    (K : HomologicalComplex (T ⥤ V) c) : K.asFunctor.asHomologicalComplex = K := (rfl)
+
 /-- The chain map of complexes of functors given by a natural transformation of functors to
 complexes. -/
 -- Exposed for the same reason as `asHomologicalComplex`: its evaluation at `t` is `α.app t`.
@@ -148,6 +158,16 @@ complexes. -/
 @[simp]
 lemma asHomologicalComplexMap_f_app {F G : T ⥤ HomologicalComplex V c} (α : F ⟶ G) (i : ι)
     (t : T) : ((asHomologicalComplexMap α).f i).app t = (α.app t).f i := (rfl)
+
+@[simp]
+lemma asHomologicalComplexMap_id : asHomologicalComplexMap (𝟙 F) = 𝟙 F.asHomologicalComplex :=
+  (rfl)
+
+@[simp, reassoc]
+lemma asHomologicalComplexMap_comp {F G H : T ⥤ HomologicalComplex V c} (α : F ⟶ G)
+    (β : G ⟶ H) :
+    asHomologicalComplexMap (α ≫ β) = asHomologicalComplexMap α ≫ asHomologicalComplexMap β :=
+  (rfl)
 
 /-- Evaluating a chain map of complexes of functors given by a natural transformation `α` at an
 object `t` gives the component of `α` at `t`. -/

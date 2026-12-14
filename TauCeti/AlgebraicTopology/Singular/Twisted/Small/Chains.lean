@@ -734,6 +734,28 @@ lemma smallTwistedChainComplexι_f_comp_smallTwistedChainComplexRetraction (n : 
     ← Category.assoc (ModuleCat.ofHom _), ofHom_subtype_comp_smallTwistedChainsRetraction,
     Category.id_comp, eqToHom_trans, eqToHom_refl]
 
+/-- The projection onto the chains subordinate to `U` keeps the summand of a simplex lying in a
+member of `U`. -/
+@[reassoc (attr := simp)]
+lemma ιTwistedChainComplex_smallTwistedChainComplexRetraction_smallTwistedChainComplexι_f {n : ℕ}
+    {σ : (TopCat.toSSet.obj X) _⦋n⦌} (hσ : σ ∈ (X.smallSingularSubcomplex U).obj _) :
+    ιTwistedChainComplex L n σ ≫ smallTwistedChainComplexRetraction L U n ≫
+        (smallTwistedChainComplexι L U).f n =
+      ιTwistedChainComplex L n σ := by
+  rw [smallTwistedChainComplexRetraction, smallTwistedChainComplexι_f, Category.assoc,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, smallTwistedChainsRetraction,
+    ιTwistedChainComplex_twistedChainComplexDesc_assoc, dite_eq_left hσ, ← ModuleCat.ofHom_comp,
+    LinearMap.subtype_comp_codRestrict, ModuleCat.ofHom_hom]
+
+/-- The projection onto the chains subordinate to `U` kills the summand of a simplex lying in no
+member of `U`. -/
+@[simp]
+lemma ιTwistedChainComplex_smallTwistedChainComplexRetraction_of_notMem {n : ℕ}
+    {σ : (TopCat.toSSet.obj X) _⦋n⦌} (hσ : σ ∉ (X.smallSingularSubcomplex U).obj _) :
+    ιTwistedChainComplex L n σ ≫ smallTwistedChainComplexRetraction L U n = 0 := by
+  rw [smallTwistedChainComplexRetraction, smallTwistedChainsRetraction,
+    ιTwistedChainComplex_twistedChainComplexDesc_assoc, dite_eq_right hσ, zero_comp]
+
 /-- The projection onto the chains subordinate to `U` is natural in the local coefficient
 system. -/
 @[reassoc]

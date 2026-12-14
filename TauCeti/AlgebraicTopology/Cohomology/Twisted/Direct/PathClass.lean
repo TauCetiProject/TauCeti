@@ -174,6 +174,8 @@ lemma ιTwistedChainComplex_single_eq_map_pathChainGen {n : ℕ} {x : Fundamenta
   refine (congrArg (ιTwistedChainComplex _ n σ).hom (Finsupp.smul_single_one _ r).symm).trans
     ((map_smul _ r _).trans ?_)
   rw [pathChainGen, pathChainComplex_X_map_ι, Category.id_comp]
+  -- The two sides differ only in how the coefficient system is written: `F ⋙ pathClassSystem.obj _`
+  -- against the term of `pathChainComplex F` at `x`, which unfolds to it.
   rfl
 
 variable {F}
@@ -227,6 +229,8 @@ def pathChainDesc {n : ℕ} (M : FundamentalGroupoid X ⥤ ModuleCat.{max u v w}
     refine twistedChainComplex_hom_ext _ fun σ ↦
       ModuleCat.hom_ext (Finsupp.lhom_ext fun γ r ↦ ?_)
     obtain ⟨γ⟩ := γ
+    -- Evaluate both composites on the summand of `σ` with coefficient `γ`; the components of the
+    -- map being defined are `pathChainDescApp`, which `ModuleCat` composition does not expose.
     change pathChainDescApp F M c x' (((pathChainComplex F).X n).map g
         (ιTwistedChainComplex (F ⋙ (pathClassSystem.{u, v, w} (R := R)).obj x) n σ
           (Finsupp.single (ULift.up γ) r))) =
@@ -235,6 +239,10 @@ def pathChainDesc {n : ℕ} (M : FundamentalGroupoid X ⥤ ModuleCat.{max u v w}
           (Finsupp.single (ULift.up γ) r)))
     rw [pathChainComplex_X_map_ι, pathChainDescApp_ι, pathChainDescApp_ι, map_smul,
       Functor.map_comp, ModuleCat.comp_apply]
+
+private lemma pathChainDesc_app {n : ℕ} (M : FundamentalGroupoid X ⥤ ModuleCat.{max u v w} R)
+    (c : ∀ σ : (TopCat.toSSet.obj Y) _⦋n⦌, M.obj (F.obj (initialVertex σ)))
+    (x : FundamentalGroupoid X) : (pathChainDesc F M c).app x = pathChainDescApp F M c x := (rfl)
 
 /-- The map `TauCeti.LocalCoefficientSystem.pathChainDesc` takes the summand of `σ` with coefficient
 a path class `γ` to the image of `c σ` under `γ`. -/
@@ -245,8 +253,8 @@ lemma pathChainDesc_app_ι {n : ℕ} (M : FundamentalGroupoid X ⥤ ModuleCat.{m
     (pathChainDesc F M c).app x
         (ιTwistedChainComplex (F ⋙ (pathClassSystem.{u, v, w} (R := R)).obj x) n σ
           (Finsupp.single (ULift.up γ) r)) =
-      r • M.map γ (c σ) :=
-  pathChainDescApp_ι F M c σ γ r
+      r • M.map γ (c σ) := by
+  rw [pathChainDesc_app, pathChainDescApp_ι]
 
 /-- The map `TauCeti.LocalCoefficientSystem.pathChainDesc` takes the generator of `σ` to `c σ`. -/
 @[simp]
@@ -254,8 +262,7 @@ lemma pathChainDesc_app_pathChainGen {n : ℕ} (M : FundamentalGroupoid X ⥤ Mo
     (c : ∀ σ : (TopCat.toSSet.obj Y) _⦋n⦌, M.obj (F.obj (initialVertex σ)))
     (σ : (TopCat.toSSet.obj Y) _⦋n⦌) :
     (pathChainDesc F M c).app _ (pathChainGen F σ) = c σ := by
-  change pathChainDescApp F M c _ (pathChainGen F σ) = c σ
-  rw [pathChainGen, pathChainDescApp_ι, M.map_id, ModuleCat.id_apply, one_smul]
+  rw [pathChainDesc_app, pathChainGen, pathChainDescApp_ι, M.map_id, ModuleCat.id_apply, one_smul]
 
 /-- **Maps out of the path-class chains are families of elements**: a map out of the path-class
 chains of `Y` in degree `n` is determined by its values on the generators of the singular
@@ -279,8 +286,7 @@ lemma pathChainHomEquiv_symm_apply (n : ℕ) (M : FundamentalGroupoid X ⥤ Modu
     (c : ∀ σ : (TopCat.toSSet.obj Y) _⦋n⦌, M.obj (F.obj (initialVertex σ))) :
     (pathChainHomEquiv F n M).symm c = pathChainDesc F M c := (rfl)
 
-/-- Every term of the path-class chains is projective: a map out of it is a family of elements,
-which lifts along every epimorphism. -/
+/-- Every term of the path-class chains is projective. -/
 instance projective_pathChainComplex_X (n : ℕ) :
     Projective ((pathChainComplex.{u, v, w} (R := R) F).X n) where
   factors {E E'} f e _ := by
@@ -365,6 +371,8 @@ def pathChainLinearYonedaObjIso :
       rintro n _ rfl
       ext φ : 2
       refine cochainComplex_ext (F ⋙ L) fun σ ↦ ?_
+      -- The components are `pathChainHomCochain` by definition, restriction of scalars does not
+      -- change the underlying differential, and the differential of `Hom(-, L)` is precomposition.
       change cochainComplexEval (F ⋙ L) (n + 1) σ
           ((cochainComplex (F ⋙ L)).d n (n + 1) (pathChainHomCochain F L φ)) =
         cochainComplexEval (F ⋙ L) (n + 1) σ
@@ -388,27 +396,5 @@ lemma pathChainHomCochain_pathChainLinearYonedaObjIso_inv_f_apply (n : ℕ)
   (pathChainHomLinearEquiv F L n).apply_symm_apply c
 
 end Cochains
-
-section Identity
-
-variable (L : LocalCoefficientSystem.{u, v, max u v w} R X)
-
-/-- `TauCeti.LocalCoefficientSystem.pathChainLinearYonedaObjIso` for the identity of the fundamental
-groupoid of `X`: maps from the path-class chains of `X` to `L` are the cochains of `X` with values
-in `L`. -/
-def pathChainLinearYonedaObjIsoId :
-    (pathChainComplex.{u, v, w} (R := R) (𝟭 (FundamentalGroupoid X))).linearYonedaObj ℤ L ≅
-      ((ModuleCat.restrictScalars (algebraMap ℤ R)).mapHomologicalComplex _).obj
-        (cochainComplex L) :=
-  pathChainLinearYonedaObjIso (𝟭 _) L
-
-/-- `TauCeti.LocalCoefficientSystem.pathChainLinearYonedaObjIsoId` sends a map to its cochain of
-values on generators. -/
-lemma pathChainLinearYonedaObjIsoId_hom_f_apply (n : ℕ)
-    (φ : ((pathChainComplex.{u, v, w} (R := R) (𝟭 (FundamentalGroupoid X))).linearYonedaObj
-      ℤ L).X n) :
-    (pathChainLinearYonedaObjIsoId L).hom.f n φ = pathChainHomCochain (𝟭 _) L φ := (rfl)
-
-end Identity
 
 end TauCeti.LocalCoefficientSystem

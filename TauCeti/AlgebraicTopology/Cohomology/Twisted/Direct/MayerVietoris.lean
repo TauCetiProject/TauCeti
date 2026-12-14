@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import TauCeti.Algebra.Homology.DerivedCategory.KProjective
+public import TauCeti.Algebra.Homology.ModuleCat.Biprod
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.PathClass
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Pullback
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Small.QuasiIso
@@ -135,25 +136,15 @@ abbrev subspacePathChainHomCochain (L : LocalCoefficientSystem.{u, v, max u v w}
     ((pullback (X := TopCat.of ↥A) (ContinuousMap.subtypeVal A)).obj L).cochainComplex.X n :=
   pathChainHomCochain _ L φ
 
-/-- The cochain of a map out of the path-class chains of `A` takes the value of the map on the
-generator of each simplex. -/
-lemma cochainComplexEval_subspacePathChainHomCochain
+/-- `TauCeti.LocalCoefficientSystem.cochainComplexEval_pathChainHomCochain`, written with `L`
+restricted to `A`. -/
+private lemma cochainComplexEval_subspacePathChainHomCochain
     (L : LocalCoefficientSystem.{u, v, max u v w} R X) {n : ℕ}
     (φ : (pathChainComplex.{u, v, w} (R := R)
       (FundamentalGroupoid.map (X := TopCat.of ↥A) (ContinuousMap.subtypeVal A))).X n ⟶ L)
     (σ : (TopCat.toSSet.obj (TopCat.of ↥A)) _⦋n⦌) :
     cochainComplexEval _ n σ (subspacePathChainHomCochain A L φ) = φ.app _ (pathChainGen _ σ) :=
   cochainComplexEval_pathChainHomCochain _ L φ σ
-
-/-- The comparison `TauCeti.LocalCoefficientSystem.pathChainLinearYonedaObjIso` for a subspace `A`
-sends a map to its cochain, written with `L` restricted to `A`. -/
-lemma pathChainLinearYonedaObjIso_hom_f_apply_subspace
-    (L : LocalCoefficientSystem.{u, v, max u v w} R X) (n : ℕ)
-    (φ : ((pathChainComplex.{u, v, w} (R := R)
-      (FundamentalGroupoid.map (X := TopCat.of ↥A) (ContinuousMap.subtypeVal A))).linearYonedaObj
-        ℤ L).X n) :
-    (pathChainLinearYonedaObjIso _ L).hom.f n φ = subspacePathChainHomCochain A L φ :=
-  pathChainLinearYonedaObjIso_hom_f_apply _ L n φ
 
 end PathChains
 
@@ -212,8 +203,7 @@ def smallPathChainRetract (n : ℕ) :
     ext x : 2
     exact smallTwistedChainComplexι_f_comp_smallTwistedChainComplexRetraction _ U n
 
-/-- Every term of the small path-class chains is projective, as a retract of a term of the
-path-class chains. -/
+/-- Every term of the small path-class chains is projective. -/
 instance projective_smallPathChainComplex_X (n : ℕ) :
     Projective ((smallPathChainComplex.{u, v, w} (R := R) U).X n) :=
   (smallPathChainRetract U n).projective
@@ -257,7 +247,7 @@ variable (L : LocalCoefficientSystem.{u, v, w} R X) (U V : Set X)
 
 /-- The difference of the restrictions `C*(U; L) ⊞ C*(V; L) ⟶ C*(U ∩ V; L)` of cochains with
 values in `L`. -/
-def mayerVietorisCochainFromBiprod :
+def mayerVietorisCochainComplexFromBiprod :
     ((pullback (X := TopCat.of ↥U) (ContinuousMap.subtypeVal U)).obj L).cochainComplex ⊞
         ((pullback (X := TopCat.of ↥V) (ContinuousMap.subtypeVal V)).obj L).cochainComplex ⟶
       ((pullback (X := TopCat.of ↥(U ∩ V)) (ContinuousMap.subtypeVal (U ∩ V))).obj
@@ -266,13 +256,14 @@ def mayerVietorisCochainFromBiprod :
     (-subsetCochainComplexPullback L Set.inter_subset_right)
 
 /-- The difference of restrictions to `U ∩ V` is surjective, already on the cochains of `U`. -/
-instance epi_mayerVietorisCochainFromBiprod : Epi (mayerVietorisCochainFromBiprod L U V) :=
+instance epi_mayerVietorisCochainComplexFromBiprod :
+    Epi (mayerVietorisCochainComplexFromBiprod L U V) :=
   epi_of_epi_fac (biprod.inl_desc _ _)
 
 /-- **The cochains on the simplices subordinate to `{U, V}`**: the pairs of cochains on `U` and on
 `V` with values in `L` that agree on `U ∩ V`. -/
 def smallCochainComplex : CochainComplex (ModuleCat.{max v w} R) ℕ :=
-  kernel (mayerVietorisCochainFromBiprod L U V)
+  kernel (mayerVietorisCochainComplexFromBiprod L U V)
 
 /-- The inclusion of the cochains subordinate to `{U, V}` into the pairs of cochains on `U` and on
 `V`. -/
@@ -287,15 +278,15 @@ instance mono_smallCochainComplexι : Mono (smallCochainComplexι L U V) :=
 
 /-- A pair of cochains subordinate to `{U, V}` agrees on `U ∩ V`. -/
 @[reassoc (attr := simp)]
-lemma smallCochainComplexι_mayerVietorisCochainFromBiprod :
-    smallCochainComplexι L U V ≫ mayerVietorisCochainFromBiprod L U V = 0 :=
+lemma smallCochainComplexι_mayerVietorisCochainComplexFromBiprod :
+    smallCochainComplexι L U V ≫ mayerVietorisCochainComplexFromBiprod L U V = 0 :=
   kernel.condition _
 
 /-- The cochain sequence `C*_{U,V}(X; L) ⟶ C*(U; L) ⊞ C*(V; L) ⟶ C*(U ∩ V; L)` of a pair of
 subsets. -/
 abbrev mayerVietorisCochainShortComplex :
     ShortComplex (CochainComplex (ModuleCat.{max v w} R) ℕ) :=
-  ShortComplex.mk _ _ (smallCochainComplexι_mayerVietorisCochainFromBiprod L U V)
+  ShortComplex.mk _ _ (smallCochainComplexι_mayerVietorisCochainComplexFromBiprod L U V)
 
 /-- The cochain sequence `0 ⟶ C*_{U,V}(X; L) ⟶ C*(U; L) ⊞ C*(V; L) ⟶ C*(U ∩ V; L) ⟶ 0` is short
 exact. -/
@@ -307,7 +298,7 @@ lemma shortExact_mayerVietorisCochainShortComplex :
 def cochainComplexToSmall : L.cochainComplex ⟶ smallCochainComplex L U V :=
   kernel.lift _ (biprod.lift (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal U)) L)
     (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal V)) L)) (by
-      simp [mayerVietorisCochainFromBiprod])
+      simp [mayerVietorisCochainComplexFromBiprod])
 
 /-- The restriction to the cochains subordinate to `{U, V}` is the pair of restrictions to `U` and
 to `V`. -/
@@ -317,17 +308,6 @@ lemma cochainComplexToSmall_smallCochainComplexι :
       biprod.lift (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal U)) L)
         (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal V)) L) :=
   kernel.lift_ι _ _ _
-
-/-- Two elements of a biproduct of cochain complexes of modules agree as soon as their two
-components do. -/
-private lemma biprod_X_ext {P Q : CochainComplex (ModuleCat.{w} R) ℕ} {n : ℕ}
-    {x y : (P ⊞ Q).X n} (h₁ : (biprod.fst : P ⊞ Q ⟶ P).f n x = (biprod.fst : P ⊞ Q ⟶ P).f n y)
-    (h₂ : (biprod.snd : P ⊞ Q ⟶ Q).f n x = (biprod.snd : P ⊞ Q ⟶ Q).f n y) : x = y := by
-  have h (z : (P ⊞ Q).X n) := congrArg (fun f : P ⊞ Q ⟶ P ⊞ Q ↦ f.f n z)
-    (biprod.total (X := P) (Y := Q))
-  simp only [HomologicalComplex.add_f_apply, HomologicalComplex.comp_f, ModuleCat.hom_add,
-    LinearMap.add_apply, ModuleCat.comp_apply, HomologicalComplex.id_f, ModuleCat.id_apply] at h
-  rw [← h x, ← h y, h₁, h₂]
 
 /-- A singular simplex of `V` whose image in `X` comes from `U` comes from `U ∩ V`. -/
 private lemma mem_range_toSSet_map_inter_of_mem_range {n : ℕ}
@@ -348,9 +328,16 @@ private lemma mem_range_toSSet_map_inter_of_mem_range {n : ℕ}
   rw [hr] at h hτ ⊢
   exact Set.subset_inter h hτ
 
+/-- A singular simplex of `X` comes from at most one singular simplex of a subset `S`. -/
+private lemma injective_toSSet_map_subtypeVal_app (S : Set X) (n : ℕ) :
+    Function.Injective
+      ((TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal S))).app (Opposite.op ⦋n⦌)) := by
+  have : Mono (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal S))) :=
+    Functor.map_mono _ _
+  exact (mono_iff_injective _).1 inferInstance
+
 /-- **Gluing cochains**: a cochain on `U` and a cochain on `V` with values in `L` that agree on
-`U ∩ V` are the restrictions of a single cochain of `X`, equal to the first on the simplices of `U`,
-to the second on the other simplices of `V`, and to zero elsewhere. -/
+`U ∩ V` are the restrictions of a single cochain of `X`. -/
 theorem exists_cochainComplexPullback_eq_and_eq {n : ℕ}
     (a : ((pullback (X := TopCat.of ↥U) (ContinuousMap.subtypeVal U)).obj L).cochainComplex.X n)
     (b : ((pullback (X := TopCat.of ↥V) (ContinuousMap.subtypeVal V)).obj L).cochainComplex.X n)
@@ -359,16 +346,8 @@ theorem exists_cochainComplexPullback_eq_and_eq {n : ℕ}
     ∃ c : L.cochainComplex.X n,
       (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal U)) L).f n c = a ∧
       (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal V)) L).f n c = b := by
-  have : Mono (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal U))) :=
-    Functor.map_mono _ _
-  have : Mono (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal V))) :=
-    Functor.map_mono _ _
-  have hU := (mono_iff_injective ((TopCat.toSSet.map
-    (TopCat.ofHom (ContinuousMap.subtypeVal U))).app (Opposite.op ⦋n⦌))).1
-    inferInstance
-  have hV := (mono_iff_injective ((TopCat.toSSet.map
-    (TopCat.ofHom (ContinuousMap.subtypeVal V))).app (Opposite.op ⦋n⦌))).1
-    inferInstance
+  have hU := injective_toSSet_map_subtypeVal_app U n
+  have hV := injective_toSSet_map_subtypeVal_app V n
   let c : L.cochainComplex.X n := (cochainComplexXIso L n).inv
     (hU.piExtend (G := fun σ ↦ L.obj (initialVertex σ)) ((cochainComplexXIso _ n).hom a)
       (hV.piExtend (G := fun σ ↦ L.obj (initialVertex σ)) ((cochainComplexXIso _ n).hom b) 0))
@@ -385,7 +364,10 @@ theorem exists_cochainComplexPullback_eq_and_eq {n : ℕ}
     · obtain ⟨ρ, hρ⟩ := mem_range_toSSet_map_inter_of_mem_range U V h
       obtain rfl : (TopCat.toSSet.map (TopCat.ofHom
           (ContinuousMap.inclusion Set.inter_subset_right))).app _ ρ = τ := hV hρ
-      -- The images of `ρ` in `X` through `U` and through `V` are the same singular simplex.
+      -- The images of `ρ` in `X` through `V` and through `U` are the same singular simplex, by
+      -- definition: both composites are the inclusion of `U ∩ V` into `X`. A rewrite cannot
+      -- replace one by the other here, because the type of the value of the dependent function
+      -- `piExtend` at a simplex depends on that simplex.
       change hU.piExtend _ _ ((TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal U))).app _
         ((TopCat.toSSet.map
         (TopCat.ofHom (ContinuousMap.inclusion Set.inter_subset_left))).app _ ρ)) = _
@@ -399,7 +381,7 @@ theorem exists_cochainComplexPullback_eq_and_eq {n : ℕ}
   exact ⟨c, hcU, hcV⟩
 
 /-- Restriction of cochains from `X` to the cochains subordinate to `{U, V}` is surjective in every
-degree, by gluing (`TauCeti.LocalCoefficientSystem.exists_cochainComplexPullback_eq_and_eq`). -/
+degree. -/
 theorem cochainComplexToSmall_f_surjective (n : ℕ) :
     Function.Surjective ((cochainComplexToSmall L U V).f n) := by
   intro k
@@ -408,8 +390,8 @@ theorem cochainComplexToSmall_f_surjective (n : ℕ) :
   have hab : (subsetCochainComplexPullback L Set.inter_subset_left).f n a =
       (subsetCochainComplexPullback L Set.inter_subset_right).f n b := by
     have h := congrArg (fun f ↦ f.f n k)
-      (smallCochainComplexι_mayerVietorisCochainFromBiprod L U V)
-    simp only [mayerVietorisCochainFromBiprod, biprod.desc_eq, Preadditive.comp_add,
+      (smallCochainComplexι_mayerVietorisCochainComplexFromBiprod L U V)
+    simp only [mayerVietorisCochainComplexFromBiprod, biprod.desc_eq, Preadditive.comp_add,
       Preadditive.comp_neg, HomologicalComplex.add_f_apply, HomologicalComplex.neg_f_apply,
       HomologicalComplex.comp_f, ModuleCat.hom_add, ModuleCat.hom_neg, LinearMap.add_apply,
       LinearMap.neg_apply, ModuleCat.comp_apply, HomologicalComplex.zero_f_apply] at h
@@ -417,10 +399,8 @@ theorem cochainComplexToSmall_f_surjective (n : ℕ) :
   obtain ⟨c, hcU, hcV⟩ := exists_cochainComplexPullback_eq_and_eq L U V a b hab
   refine ⟨c, (ModuleCat.mono_iff_injective ((smallCochainComplexι L U V).f n)).1 inferInstance ?_⟩
   rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
-    cochainComplexToSmall_smallCochainComplexι]
-  refine biprod_X_ext ?_ ?_
-  · exact (congrArg (fun f : L.cochainComplex ⟶ _ ↦ (f.f n) c) (biprod.lift_fst _ _)).trans hcU
-  · exact (congrArg (fun f : L.cochainComplex ⟶ _ ↦ (f.f n) c) (biprod.lift_snd _ _)).trans hcV
+    cochainComplexToSmall_smallCochainComplexι, HomologicalComplex.biprod_lift_f_apply, hcU, hcV]
+  exact HomologicalComplex.biprod_inl_fst_add_inr_snd_f_apply _
 
 end SmallCochains
 
@@ -452,16 +432,24 @@ lemma smallPathChainComplex_X_hom_eq_zero_of_subspace {n : ℕ}
       congrArg (fun f ↦ (f.f n).app x a) (subspaceSmallPathChainMap_smallPathChainι U i)
     have e' : φ.app x (((subspaceSmallPathChainMap U i).f n).app x a) = 0 :=
       congrArg (fun f ↦ f.app x a) (h i)
+    -- Membership in the kernel of a composite, with the twisted chain of `a` read as its
+    -- push-forward in the path-class chains. `LinearMap.mem_ker` does not apply directly: the
+    -- terms of the path-class chains are the twisted chain modules only after unfolding
+    -- `twistedChainComplex`, which this module cannot see through.
     change φ.app x ((smallPathChainRetraction U n).app x
       (((subspacePathChainMap (U i)).f n).app x a)) = 0
     rw [← e, hr, e']
-  have hz := key ((range_smallTwistedChainComplexι_f.{u, v, max u w}
-    ((pathClassSystem.{u, v, w} (R := R)).obj x)
-    U n) ▸ LinearMap.mem_range_self _ z)
+  have hmem : ((smallTwistedChainComplexι ((pathClassSystem.{u, v, w} (R := R)).obj x) U).f n) z ∈
+      smallTwistedChains ((pathClassSystem.{u, v, w} (R := R)).obj x) U n := by
+    rw [← range_smallTwistedChainComplexι_f]
+    exact LinearMap.mem_range_self _ z
+  have hz := key hmem
+  -- As above, read membership in the kernel as the vanishing of the composite on the inclusion.
   change φ.app x ((smallPathChainRetraction U n).app x (((smallPathChainι U).f n).app x z)) = 0
     at hz
   rw [hr] at hz
-  simpa using hz
+  rw [NatTrans.app_zero, ModuleCat.hom_zero, LinearMap.zero_apply]
+  exact hz
 
 /-- Pushing the generator of a simplex `τ` of a member `U i` forward into the small path-class
 chains gives the small chain whose underlying chain is the generator of the image of `τ`. -/
@@ -526,19 +514,20 @@ private abbrev forgetCochains (R : Type u) [Ring R] :
 
 attribute [local instance] preservesBinaryBiproducts_of_preservesBiproducts
 
-/-- `TauCeti.LocalCoefficientSystem.pathChainLinearYonedaObjIsoId`, with source written through
-the functor `Hom(-, L)`. -/
+/-- `TauCeti.LocalCoefficientSystem.pathChainLinearYonedaObjIso` for the identity of the
+fundamental groupoid of `X`, with source written through the functor `Hom(-, L)` and target the
+cochains of `X` with values in `L`. -/
 private def pathChainHomIsoX :
     (TauCeti.ChainComplex.linearYonedaFunctor ℤ L).obj
         (Opposite.op (pathChainComplex.{u, v, w} (R := R) (𝟭 (FundamentalGroupoid X)))) ≅
       (forgetCochains R).obj L.cochainComplex :=
-  pathChainLinearYonedaObjIsoId L
+  pathChainLinearYonedaObjIso (𝟭 _) L
 
 private lemma pathChainHomIsoX_hom_f_apply (n : ℕ)
     (φ : ((TauCeti.ChainComplex.linearYonedaFunctor ℤ L).obj
       (Opposite.op (pathChainComplex.{u, v, w} (R := R) (𝟭 (FundamentalGroupoid X))))).X n) :
     (pathChainHomIsoX L).hom.f n φ = pathChainHomCochain (𝟭 _) L φ :=
-  pathChainLinearYonedaObjIsoId_hom_f_apply L n φ
+  pathChainLinearYonedaObjIso_hom_f_apply (𝟭 _) L n φ
 
 /-- `TauCeti.LocalCoefficientSystem.pathChainLinearYonedaObjIso` for a subspace `A`, with source
 written through the functor `Hom(-, L)` and target written with `L` restricted to `A`. -/
@@ -554,7 +543,7 @@ private lemma pathChainHomIsoSubspace_hom_f_apply (A : Set X) (n : ℕ)
       (pathChainComplex.{u, v, w} (R := R)
         (FundamentalGroupoid.map (X := TopCat.of ↥A) (ContinuousMap.subtypeVal A))))).X n) :
     (pathChainHomIsoSubspace L A).hom.f n φ = subspacePathChainHomCochain A L φ :=
-  pathChainLinearYonedaObjIso_hom_f_apply_subspace A L n φ
+  pathChainLinearYonedaObjIso_hom_f_apply _ L n φ
 
 /-- Maps out of the small path-class chains of `{U, V}`, read through the push-forwards from `U`
 and from `V` as pairs of cochains on `U` and on `V`. -/
@@ -577,13 +566,13 @@ private def smallPathChainHomToBiprod :
 private lemma smallPathChainHomToBiprod_comp_eq_zero :
     smallPathChainHomToBiprod L U V ≫
         ((forgetCochains R).mapBiprod _ _).inv ≫
-          (forgetCochains R).map (mayerVietorisCochainFromBiprod L U V) = 0 := by
+          (forgetCochains R).map (mayerVietorisCochainComplexFromBiprod L U V) = 0 := by
   have h : ((forgetCochains R).mapBiprod _ _).inv ≫
-      (forgetCochains R).map (mayerVietorisCochainFromBiprod L U V) =
+      (forgetCochains R).map (mayerVietorisCochainComplexFromBiprod L U V) =
         biprod.desc ((forgetCochains R).map (subsetCochainComplexPullback L Set.inter_subset_left))
           (-(forgetCochains R).map (subsetCochainComplexPullback L Set.inter_subset_right)) := by
     refine biprod.hom_ext' _ _ ?_ ?_ <;>
-      simp [mayerVietorisCochainFromBiprod, ← Functor.map_comp]
+      simp [mayerVietorisCochainComplexFromBiprod, ← Functor.map_comp]
   rw [h, smallPathChainHomToBiprod, biprod.lift_desc, Preadditive.comp_neg, add_neg_eq_zero]
   refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext (LinearMap.ext fun φ ↦ ?_)
   exact (congrArg (fun c ↦ (subsetCochainComplexPullback L
@@ -602,7 +591,7 @@ private def smallPathChainHomToSmall :
         (Opposite.op (smallPathChainComplex.{u, v, w} (R := R) (pairFamily U V))) ⟶
       (forgetCochains R).obj (smallCochainComplex L U V) :=
   (KernelFork.IsLimit.lift' (KernelFork.mapIsLimit _
-    (kernelIsKernel (mayerVietorisCochainFromBiprod L U V)) (forgetCochains R))
+    (kernelIsKernel (mayerVietorisCochainComplexFromBiprod L U V)) (forgetCochains R))
     (smallPathChainHomToBiprod L U V ≫ ((forgetCochains R).mapBiprod _ _).inv)
     (by rw [Category.assoc]
         exact smallPathChainHomToBiprod_comp_eq_zero L U V)).val
@@ -611,8 +600,24 @@ private lemma smallPathChainHomToSmall_comp :
     smallPathChainHomToSmall L U V ≫ (forgetCochains R).map (smallCochainComplexι L U V) =
       smallPathChainHomToBiprod L U V ≫ ((forgetCochains R).mapBiprod _ _).inv :=
   (KernelFork.IsLimit.lift' (KernelFork.mapIsLimit _
-    (kernelIsKernel (mayerVietorisCochainFromBiprod L U V)) (forgetCochains R))
+    (kernelIsKernel (mayerVietorisCochainComplexFromBiprod L U V)) (forgetCochains R))
     (smallPathChainHomToBiprod L U V ≫ ((forgetCochains R).mapBiprod _ _).inv) _).property
+
+/-- Restricting a map out of the path-class chains of `X` to the small path-class chains and reading
+its cochain on a member of `{U, V}` is restricting its cochain to that member. -/
+private lemma linearYonedaFunctor_map_smallPathChainι_subspaceSmallPathChainMap (b : Bool) :
+    (TauCeti.ChainComplex.linearYonedaFunctor ℤ L).map (smallPathChainι (pairFamily U V)).op ≫
+        (TauCeti.ChainComplex.linearYonedaFunctor ℤ L).map
+          (subspaceSmallPathChainMap (pairFamily U V) b).op ≫
+            (pathChainHomIsoSubspace L (pairFamily U V b)).hom =
+      (pathChainHomIsoX L).hom ≫ (forgetCochains R).map (cochainComplexPullback
+        (TopCat.ofHom (ContinuousMap.subtypeVal (pairFamily U V b))) L) := by
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext (LinearMap.ext fun φ ↦ ?_)
+  exact (pathChainHomIsoSubspace_hom_f_apply L (pairFamily U V b) n _).trans
+    ((pathChainHomCochain_smallPathChainι_subspaceSmallPathChainMap (U := pairFamily U V) L b
+      φ).trans (congrArg ((cochainComplexPullback (TopCat.ofHom
+        (ContinuousMap.subtypeVal (pairFamily U V b))) L).f n)
+          (pathChainHomIsoX_hom_f_apply L n φ).symm))
 
 /-- The comparison with the cochains subordinate to `{U, V}` is compatible with the restriction of
 cochains from `X`. -/
@@ -624,28 +629,19 @@ private lemma linearYonedaFunctor_map_smallPathChainι_comp_smallPathChainHomToS
     smallPathChainHomToSmall_comp, Category.assoc, ← Functor.map_comp,
     cochainComplexToSmall_smallCochainComplexι,
     ← cancel_mono ((forgetCochains R).mapBiprod _ _).hom, Category.assoc, Category.assoc,
-    Iso.inv_hom_id, Category.comp_id, Category.assoc, Functor.mapBiprod_hom]
+    Iso.inv_hom_id, Category.comp_id, Category.assoc, Functor.mapBiprod_hom,
+    smallPathChainHomToBiprod]
   refine biprod.hom_ext _ _ ?_ ?_
-  · rw [smallPathChainHomToBiprod, Category.assoc, biprod.lift_fst, Category.assoc,
-      Category.assoc, biprod.lift_fst, ← Functor.map_comp]
-    refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext (LinearMap.ext fun φ ↦ ?_)
-    exact (pathChainHomIsoSubspace_hom_f_apply L U n _).trans
-      ((pathChainHomCochain_smallPathChainι_subspaceSmallPathChainMap
-        (U := pairFamily U V) L false φ).trans
-        ((congrArg ((cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal U)) L).f n)
-          (pathChainHomIsoX_hom_f_apply L n φ).symm).trans
-          (congrArg (fun g : L.cochainComplex ⟶ _ ↦ g.f n ((pathChainHomIsoX L).hom.f n φ))
-            (biprod.lift_fst _ _)).symm))
-  · rw [smallPathChainHomToBiprod, Category.assoc, biprod.lift_snd, Category.assoc,
-      Category.assoc, biprod.lift_snd, ← Functor.map_comp]
-    refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext (LinearMap.ext fun φ ↦ ?_)
-    exact (pathChainHomIsoSubspace_hom_f_apply L V n _).trans
-      ((pathChainHomCochain_smallPathChainι_subspaceSmallPathChainMap
-        (U := pairFamily U V) L true φ).trans
-        ((congrArg ((cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal V)) L).f n)
-          (pathChainHomIsoX_hom_f_apply L n φ).symm).trans
-          (congrArg (fun g : L.cochainComplex ⟶ _ ↦ g.f n ((pathChainHomIsoX L).hom.f n φ))
-            (biprod.lift_snd _ _)).symm))
+  · rw [Category.assoc, biprod.lift_fst, Category.assoc, Category.assoc, biprod.lift_fst,
+      ← Functor.map_comp]
+    exact (linearYonedaFunctor_map_smallPathChainι_subspaceSmallPathChainMap L U V false).trans
+      (congrArg (fun g ↦ (pathChainHomIsoX L).hom ≫ (forgetCochains R).map g)
+        (biprod.lift_fst _ _)).symm
+  · rw [Category.assoc, biprod.lift_snd, Category.assoc, Category.assoc, biprod.lift_snd,
+      ← Functor.map_comp]
+    exact (linearYonedaFunctor_map_smallPathChainι_subspaceSmallPathChainMap L U V true).trans
+      (congrArg (fun g ↦ (pathChainHomIsoX L).hom ≫ (forgetCochains R).map g)
+        (biprod.lift_snd _ _)).symm
 
 /-- A map out of the small path-class chains of `{U, V}` whose cochains on `U` and on `V` vanish
 is zero. -/
@@ -658,16 +654,14 @@ private lemma eq_zero_of_smallPathChainHomToBiprod_f_apply_eq_zero {n : ℕ}
     simp only [HomologicalComplex.comp_f, ModuleCat.comp_apply, HomologicalComplex.id_f,
       ModuleCat.id_apply, hx, map_zero] at this
     exact this.symm
+  have h₁ := congrArg (fun g ↦ g.f n φ)
+    (show smallPathChainHomToBiprod L U V ≫ biprod.fst = _ from biprod.lift_fst _ _)
+  have h₂ := congrArg (fun g ↦ g.f n φ)
+    (show smallPathChainHomToBiprod L U V ≫ biprod.snd = _ from biprod.lift_snd _ _)
+  simp only [HomologicalComplex.comp_f, ModuleCat.comp_apply, h, map_zero] at h₁ h₂
   refine smallPathChainComplex_X_hom_eq_zero_of_subspace (U := pairFamily U V) fun b ↦ ?_
   cases b
-  · have e := congrArg (fun g ↦ g.f n φ)
-      (show smallPathChainHomToBiprod L U V ≫ biprod.fst = _ from biprod.lift_fst _ _)
-    simp only [HomologicalComplex.comp_f, ModuleCat.comp_apply, h, map_zero] at e
-    exact hinj U _ e.symm
-  · have e := congrArg (fun g ↦ g.f n φ)
-      (show smallPathChainHomToBiprod L U V ≫ biprod.snd = _ from biprod.lift_snd _ _)
-    simp only [HomologicalComplex.comp_f, ModuleCat.comp_apply, h, map_zero] at e
-    exact hinj V _ e.symm
+  exacts [hinj U _ h₁.symm, hinj V _ h₂.symm]
 
 /-- The comparison of the maps out of the small path-class chains of `{U, V}` with the cochains
 subordinate to `{U, V}` is an isomorphism: injective since the small path-class chains are sums
@@ -697,10 +691,7 @@ private lemma isIso_smallPathChainHomToSmall : IsIso (smallPathChainHomToSmall L
 variable {U V} in
 /-- **The small-cochain theorem with local coefficients**: for an open cover of `X` by `U` and `V`,
 restricting cochains with values in `L` to the cochains subordinate to `{U, V}` is a
-quasi-isomorphism. Maps out of the path-class chains of `X` and out of its small path-class
-chains are the cochains of `X` and the cochains subordinate to `{U, V}`, and the inclusion of the
-small path-class chains is a quasi-isomorphism of complexes of projective functors, by the
-small-chain theorem for twisted chains. -/
+quasi-isomorphism. -/
 theorem quasiIso_cochainComplexToSmall (hU : IsOpen U) (hV : IsOpen V)
     (hUV : U ∪ V = Set.univ) : QuasiIso (cochainComplexToSmall L U V) := by
   have hcov : ⋃ b, pairFamily U V b = Set.univ := by
@@ -726,18 +717,9 @@ theorem quasiIso_cochainComplexToSmall (hU : IsOpen U) (hV : IsOpen V)
 
 end SmallCochainsQuasiIso
 
+section MayerVietorisMaps
 
-
-
-
-
-
-
-section MayerVietorisSequence
-
-attribute [local instance] preservesBinaryBiproducts_of_preservesBiproducts
-
-variable (L : LocalCoefficientSystem.{u, v, max u v w} R X) (U V : Set X)
+variable (L : LocalCoefficientSystem.{u, v, w} R X) (U V : Set X)
 
 /-- The map `Hⁿ(X; L) ⟶ Hⁿ(U; L) ⊞ Hⁿ(V; L)` of the Mayer–Vietoris sequence: the restrictions to
 `U` and to `V`. -/
@@ -759,41 +741,23 @@ def directMayerVietorisFromBiprod (n : ℕ) :
     (HomologicalComplex.homologyMap (subsetCochainComplexPullback L Set.inter_subset_left) n)
     (-HomologicalComplex.homologyMap (subsetCochainComplexPullback L Set.inter_subset_right) n)
 
-/-- The cohomology of the pairs of cochains on `U` and on `V` is the sum of the cohomologies of `U`
-and of `V`. -/
-private def cohomologyBiprodIso (n : ℕ) :
-    (((pullback (X := TopCat.of ↥U) (ContinuousMap.subtypeVal U)).obj L).cochainComplex ⊞
-        ((pullback (X := TopCat.of ↥V) (ContinuousMap.subtypeVal V)).obj L).cochainComplex).homology
-          n ≅
-      ((pullback (X := TopCat.of ↥U) (ContinuousMap.subtypeVal U)).obj L).cohomology n ⊞
-        ((pullback (X := TopCat.of ↥V) (ContinuousMap.subtypeVal V)).obj L).cohomology n :=
-  (HomologicalComplex.homologyFunctor _ _ n).mapBiprod _ _
-
-private lemma homologyMap_comp_cohomologyBiprodIso_hom (n : ℕ) :
-    HomologicalComplex.homologyMap (cochainComplexToSmall L U V ≫ smallCochainComplexι L U V) n ≫
-        (cohomologyBiprodIso L U V n).hom = directMayerVietorisToBiprod L U V n := by
-  rw [cochainComplexToSmall_smallCochainComplexι, cohomologyBiprodIso, Functor.mapBiprod_hom]
-  apply biprod.hom_ext <;>
-    simp [directMayerVietorisToBiprod, cohomologyPullback_eq, ← HomologicalComplex.homologyMap_comp]
-
-private lemma cohomologyBiprodIso_hom_directMayerVietorisFromBiprod (n : ℕ) :
-    (cohomologyBiprodIso L U V n).hom ≫ directMayerVietorisFromBiprod L U V n =
-      HomologicalComplex.homologyMap (mayerVietorisCochainFromBiprod L U V) n := by
-  rw [cohomologyBiprodIso, Functor.mapBiprod_hom, directMayerVietorisFromBiprod,
-    biprod.lift_desc, mayerVietorisCochainFromBiprod, biprod.desc_eq]
-  simp [HomologicalComplex.homologyMap_comp, HomologicalComplex.homologyMap_neg,
-    HomologicalComplex.homologyMap_add]
-
 /-- The restrictions of a class of `X` to `U` and to `V` agree on `U ∩ V`. -/
 @[reassoc (attr := simp)]
 lemma directMayerVietorisToBiprod_fromBiprod (n : ℕ) :
     directMayerVietorisToBiprod L U V n ≫ directMayerVietorisFromBiprod L U V n = 0 := by
-  rw [← homologyMap_comp_cohomologyBiprodIso_hom, Category.assoc,
-    cohomologyBiprodIso_hom_directMayerVietorisFromBiprod, ← HomologicalComplex.homologyMap_comp,
-    Category.assoc, smallCochainComplexι_mayerVietorisCochainFromBiprod, Limits.comp_zero,
-    HomologicalComplex.homologyMap_zero]
+  rw [directMayerVietorisToBiprod, directMayerVietorisFromBiprod, cohomologyPullback_eq,
+    cohomologyPullback_eq, ← HomologicalComplex.homologyMap_neg]
+  refine HomologicalComplex.biprod_lift_homologyMap_comp_desc_homologyMap ?_ n
+  rw [← cochainComplexToSmall_smallCochainComplexι, Category.assoc,
+    ← mayerVietorisCochainComplexFromBiprod,
+    smallCochainComplexι_mayerVietorisCochainComplexFromBiprod, comp_zero]
 
-variable {U V} (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ)
+end MayerVietorisMaps
+
+section MayerVietorisSequence
+
+variable (L : LocalCoefficientSystem.{u, v, max u v w} R X) {U V : Set X}
+  (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ)
 
 /-- The cohomology of `X` is the cohomology of the cochains subordinate to an open cover
 `{U, V}`. -/
@@ -801,6 +765,10 @@ private def cohomologySmallIso (n : ℕ) :
     L.cohomology n ≅ (smallCochainComplex L U V).homology n :=
   have := quasiIso_cochainComplexToSmall L hU hV hUV
   asIso (HomologicalComplex.homologyMap (cochainComplexToSmall L U V) n)
+
+private lemma cohomologySmallIso_hom (n : ℕ) :
+    (cohomologySmallIso L hU hV hUV n).hom =
+      HomologicalComplex.homologyMap (cochainComplexToSmall L U V) n := (rfl)
 
 /-- The **Mayer–Vietoris connecting morphism** `Hⁿ(U ∩ V; L) ⟶ Hᵐ(X; L)`, `n + 1 = m`, for an open
 cover of `X` by `U` and `V`: the connecting morphism of the short exact sequence of cochains
@@ -816,27 +784,28 @@ def directMayerVietorisδ (n m : ℕ) (h : n + 1 = m := by lia) :
 @[reassoc (attr := simp)]
 lemma directMayerVietorisFromBiprod_δ (n m : ℕ) (h : n + 1 = m := by lia) :
     directMayerVietorisFromBiprod L U V n ≫ directMayerVietorisδ L hU hV hUV n m h = 0 := by
-  rw [directMayerVietorisδ, ← cancel_epi (cohomologyBiprodIso L U V n).hom, comp_zero,
-    ← Category.assoc, cohomologyBiprodIso_hom_directMayerVietorisFromBiprod,
-    ← Category.assoc, (shortExact_mayerVietorisCochainShortComplex L U V).comp_δ, zero_comp]
+  rw [directMayerVietorisδ, ← cancel_epi (HomologicalComplex.homologyBiprodIso _ _ n).hom,
+    comp_zero, directMayerVietorisFromBiprod, ← HomologicalComplex.homologyMap_neg,
+    HomologicalComplex.homologyBiprodIso_hom_comp_biprod_desc_homologyMap_assoc,
+    ← mayerVietorisCochainComplexFromBiprod,
+    (shortExact_mayerVietorisCochainShortComplex L U V).comp_δ_assoc, zero_comp]
+
+private lemma cohomologySmallIso_inv_comp_directMayerVietorisToBiprod (n : ℕ) :
+    (cohomologySmallIso L hU hV hUV n).inv ≫ directMayerVietorisToBiprod L U V n =
+      HomologicalComplex.homologyMap (smallCochainComplexι L U V) n ≫
+        (HomologicalComplex.homologyBiprodIso _ _ n).hom := by
+  rw [Iso.inv_comp_eq, cohomologySmallIso_hom, ← Category.assoc,
+    ← HomologicalComplex.homologyMap_comp, cochainComplexToSmall_smallCochainComplexι,
+    directMayerVietorisToBiprod, cohomologyPullback_eq, cohomologyPullback_eq]
+  exact (HomologicalComplex.homologyMap_biprod_lift_comp_homologyBiprodIso_hom n).symm
 
 /-- The image of the connecting morphism restricts to zero on `U` and on `V`. -/
 @[reassoc (attr := simp)]
 lemma directMayerVietorisδ_toBiprod (n m : ℕ) (h : n + 1 = m := by lia) :
     directMayerVietorisδ L hU hV hUV n m h ≫ directMayerVietorisToBiprod L U V m = 0 := by
-  rw [directMayerVietorisδ, ← homologyMap_comp_cohomologyBiprodIso_hom,
-    HomologicalComplex.homologyMap_comp, Category.assoc, Category.assoc]
-  change _ ≫ (cohomologySmallIso L hU hV hUV m).inv ≫ (cohomologySmallIso L hU hV hUV m).hom ≫ _ = 0
-  rw [Iso.inv_hom_id_assoc, (shortExact_mayerVietorisCochainShortComplex L U V).δ_comp_assoc,
-    zero_comp]
-
-private lemma cohomologySmallIso_inv_comp_directMayerVietorisToBiprod (n : ℕ) :
-    (cohomologySmallIso L hU hV hUV n).inv ≫ directMayerVietorisToBiprod L U V n =
-      HomologicalComplex.homologyMap (smallCochainComplexι L U V) n ≫
-        (cohomologyBiprodIso L U V n).hom := by
-  rw [Iso.inv_comp_eq, ← homologyMap_comp_cohomologyBiprodIso_hom,
-    HomologicalComplex.homologyMap_comp, Category.assoc]
-  rfl
+  rw [directMayerVietorisδ, Category.assoc,
+    cohomologySmallIso_inv_comp_directMayerVietorisToBiprod,
+    (shortExact_mayerVietorisCochainShortComplex L U V).δ_comp_assoc, zero_comp]
 
 /-- **Exactness of the Mayer–Vietoris sequence with local coefficients at `Hᵐ(X; L)`.** -/
 lemma directMayerVietoris_exact₁ (n m : ℕ) (h : n + 1 = m := by lia) :
@@ -844,7 +813,9 @@ lemma directMayerVietoris_exact₁ (n m : ℕ) (h : n + 1 = m := by lia) :
   refine (ShortComplex.exact_iff_of_iso ?_).1
     ((shortExact_mayerVietorisCochainShortComplex L U V).homology_exact₁ n m h)
   exact ShortComplex.isoMk (Iso.refl _) (cohomologySmallIso L hU hV hUV m).symm
-    (cohomologyBiprodIso L U V m) (by rw [Iso.refl_hom, Category.id_comp]; rfl)
+    (HomologicalComplex.homologyBiprodIso _ _ m)
+    (by dsimp only [Iso.refl_hom, Iso.symm_hom]
+        rw [Category.id_comp, directMayerVietorisδ])
     (cohomologySmallIso_inv_comp_directMayerVietorisToBiprod L hU hV hUV m)
 
 include hU hV hUV in
@@ -854,24 +825,30 @@ lemma directMayerVietoris_exact₂ (n : ℕ) :
     (ShortComplex.mk _ _ (directMayerVietorisToBiprod_fromBiprod L U V n)).Exact := by
   refine (ShortComplex.exact_iff_of_iso ?_).1
     ((shortExact_mayerVietorisCochainShortComplex L U V).homology_exact₂ n)
-  exact ShortComplex.isoMk (cohomologySmallIso L hU hV hUV n).symm (cohomologyBiprodIso L U V n)
-    (Iso.refl _) (cohomologySmallIso_inv_comp_directMayerVietorisToBiprod L hU hV hUV n)
-    (by rw [Iso.refl_hom, Category.comp_id]
-        exact cohomologyBiprodIso_hom_directMayerVietorisFromBiprod L U V n)
+  exact ShortComplex.isoMk (cohomologySmallIso L hU hV hUV n).symm
+    (HomologicalComplex.homologyBiprodIso _ _ n) (Iso.refl _)
+    (cohomologySmallIso_inv_comp_directMayerVietorisToBiprod L hU hV hUV n)
+    (by dsimp only [Iso.refl_hom]
+        rw [Category.comp_id, directMayerVietorisFromBiprod,
+          ← HomologicalComplex.homologyMap_neg,
+          HomologicalComplex.homologyBiprodIso_hom_comp_biprod_desc_homologyMap,
+          mayerVietorisCochainComplexFromBiprod])
 
 /-- **Exactness of the Mayer–Vietoris sequence with local coefficients at `Hⁿ(U ∩ V; L)`.** -/
 lemma directMayerVietoris_exact₃ (n m : ℕ) (h : n + 1 = m := by lia) :
     (ShortComplex.mk _ _ (directMayerVietorisFromBiprod_δ L hU hV hUV n m h)).Exact := by
   refine (ShortComplex.exact_iff_of_iso ?_).1
     ((shortExact_mayerVietorisCochainShortComplex L U V).homology_exact₃ n m h)
-  exact ShortComplex.isoMk (cohomologyBiprodIso L U V n) (Iso.refl _)
+  exact ShortComplex.isoMk (HomologicalComplex.homologyBiprodIso _ _ n) (Iso.refl _)
     (cohomologySmallIso L hU hV hUV m).symm
-    (by rw [Iso.refl_hom, Category.comp_id]
-        exact cohomologyBiprodIso_hom_directMayerVietorisFromBiprod L U V n)
-    (by rw [Iso.refl_hom, Category.id_comp]; rfl)
+    (by dsimp only [Iso.refl_hom]
+        rw [Category.comp_id, directMayerVietorisFromBiprod,
+          ← HomologicalComplex.homologyMap_neg,
+          HomologicalComplex.homologyBiprodIso_hom_comp_biprod_desc_homologyMap,
+          mayerVietorisCochainComplexFromBiprod])
+    (by dsimp only [Iso.refl_hom, Iso.symm_hom]
+        rw [Category.id_comp, directMayerVietorisδ])
 
 end MayerVietorisSequence
-
-
 
 end TauCeti.LocalCoefficientSystem
