@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.GaltonWatson.Extinction
 public import TauCeti.Probability.GaltonWatson.TiltedLaw
-public import TauCeti.Probability.HasLaw
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Probability.HasLaw
 import TauCeti.MeasureTheory.Group.Convolution.Nat
 
 /-!
@@ -18,14 +18,16 @@ Let `ν` be an offspring law with extinction probability `q = ν.extinctionProb 
 *duality principle* says that a Galton–Watson process with offspring law `ν`, conditioned to die
 out, is again a Galton–Watson process, whose offspring law `ν'` has masses
 
-  `ν'{k} = q ^ (k - 1) ν{k}`.
+  `ν'{k} = q ^ (k - 1) ν{k}`,
 
-These masses add up to `f(q) / q = 1`, where `f` is the generating function of `ν`, so `ν'` is a
-probability measure; it is the tilted law `tiltedLaw (fun k => ν {k}) q` of the masses of `ν`. For
-a supercritical law (`q < 1`) the dual law is subcritical, and it describes the families of a
-supercritical process that die out. Through the branching-process approximation of the
-exploration of a component, this is the law that governs the small components of a supercritical
-Erdős–Rényi random graph.
+where the exponent `k - 1` is an integer, so that `ν'{0} = ν{0} / q`. These masses add up to
+`f(q) / q = 1`, where `f` is the generating function of `ν`, so `ν'` is a probability measure; it
+is the tilted law `tiltedLaw (fun k => ν {k}) q` of the masses of `ν`. For a supercritical law
+(`q < 1`) the dual law is subcritical, and it describes the families of a supercritical process
+that die out. For example, for the Poisson law `Poisson(c)` with a fixed `c > 1`, the dual law is
+the branching-process approximation, in the limit `n → ∞`, of the exploration of the component
+of a vertex outside the giant component of the Erdős–Rényi graph `G(n, c / n)`. That limit
+statement about random graphs is not proved here.
 
 ## Main results
 
@@ -49,7 +51,7 @@ individuals of generation `n` start independent families that each die out with 
 Tilting commutes with convolution powers
 (`MeasureTheory.Measure.pow_mul_convolutionPower_singleton`), so
 `q ^ a ν'^{*a}{b} = q ^ b ν^{*a}{b}`, and the product of these factors telescopes
-(`Fin.mul_prod_univ_eq_prod_univ_mul`) to `q ^ j ∏ ν'^{*w i}{w (i + 1)}`. Dividing by the
+(`TauCeti.mul_prod_univ_eq_prod_univ_mul`) to `q ^ j ∏ ν'^{*w i}{w (i + 1)}`. Dividing by the
 extinction probability `q ^ j` gives the cylinder masses of the chain with offspring law `ν'`.
 
 ## References
@@ -66,17 +68,13 @@ noncomputable section
 open Filter MeasureTheory Set ProbabilityTheory TauCeti.Probability
 open scoped ENNReal
 
-/-- With an integer exponent, `q * q ^ (k - 1) = q ^ k` for `q ≠ 0`. -/
-private theorem mul_zpow_natCast_sub_one {q : ℝ} (hq : q ≠ 0) (k : ℕ) :
-    q * q ^ ((k : ℤ) - 1) = q ^ k := by
-  rw [← zpow_one_add₀ hq, add_sub_cancel, zpow_natCast]
-
 namespace MeasureTheory.Measure
 
 /-- **The duality principle, on path space.** Let `q = ν.extinctionProb > 0` and let `ν'` be a
-probability measure with masses `ν'{k} = q ^ (k - 1) ν{k}`. Then the path law of the Galton–Watson
-chain with offspring law `ν` started from `j` individuals, conditioned on extinction, is the path
-law of the chain with offspring law `ν'` started from `j` individuals. -/
+probability measure with masses `ν'{k} = q ^ (k - 1) ν{k}`, with an integer exponent, so that
+`ν'{0} = ν{0} / q`. Then the path law of the Galton–Watson chain with offspring law `ν` started
+from `j` individuals, conditioned on extinction, is the path law of the chain with offspring law
+`ν'` started from `j` individuals. -/
 theorem markovChainLaw_gwKernel_cond_extinct (ν : Measure ℕ) [IsProbabilityMeasure ν] (j : ℕ)
     (hq : 0 < ν.extinctionProb) {ν' : Measure ℕ} [IsProbabilityMeasure ν']
     (hν' : ∀ k : ℕ, ν'.real {k} = ν.extinctionProb ^ ((k : ℤ) - 1) * ν.real {k}) :
@@ -87,19 +85,19 @@ theorem markovChainLaw_gwKernel_cond_extinct (ν : Measure ℕ) [IsProbabilityMe
   have hQj : Q ^ j ≠ 0 := pow_ne_zero _ (by simpa [Q] using hq)
   -- the masses of `ν'` in multiplicative form, `q ν'{k} = q ^ k ν{k}`
   have hmass (k : ℕ) : Q * ν' {k} = Q ^ k * ν {k} := by
-    rw [← ofReal_measureReal, ← ofReal_measureReal (μ := ν), ← ENNReal.ofReal_pow hq.le,
-      ← ENNReal.ofReal_mul hq.le, ← ENNReal.ofReal_mul (by positivity), hν', ← mul_assoc,
-      mul_zpow_natCast_sub_one hq.ne']
+    have hreal : ν.extinctionProb * ν'.real {k} = ν.extinctionProb ^ k * ν.real {k} := by
+      rw [hν', ← mul_assoc, zpow_natCast_sub_one₀ hq.ne', mul_div_cancel₀ _ hq.ne']
+    have hofReal := congrArg ENNReal.ofReal hreal
+    rwa [ENNReal.ofReal_mul hq.le, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow hq.le,
+      ofReal_measureReal, ofReal_measureReal] at hofReal
   -- the transition weights of the two chains along a path telescope
   have htele (n : ℕ) (w : Fin (n + 1) → ℕ) :
       Q ^ w 0 * ∏ i : Fin n, ν'.gwKernel (w i.castSucc) {w i.succ} =
         (∏ i : Fin n, ν.gwKernel (w i.castSucc) {w i.succ}) * Q ^ w (Fin.last n) :=
-    Fin.mul_prod_univ_eq_prod_univ_mul (u := fun i => Q ^ w i) fun i => by
+    TauCeti.mul_prod_univ_eq_prod_univ_mul (u := fun i => Q ^ w i) fun i => by
       simp only [gwKernel_apply]
       rw [pow_mul_convolutionPower_singleton ν hmass, mul_comm]
-  have hext : P {x | ∃ n, x n = 0} = Q ^ j := by
-    rw [← ofReal_measureReal, measureReal_markovChainLaw_dirac_gwKernel_exists_eq_zero,
-      ENNReal.ofReal_pow hq.le]
+  have hext : P {x | ∃ n, x n = 0} = Q ^ j := markovChainLaw_dirac_gwKernel_exists_eq_zero j
   have hcoord (ρ : Measure (ℕ → ℕ)) (i : ℕ) : AEMeasurable (fun x : ℕ → ℕ => x i) ρ :=
     (measurable_pi_apply i).aemeasurable
   -- the cylinder masses of the unconditioned chain
@@ -132,8 +130,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] {Z : ℕ → Ω → ℕ} {μ : Measur
 
 /-- **The duality principle.** Let `Z` be a Galton–Watson process with offspring law `ν` and
 extinction probability `q = ν.extinctionProb > 0`, and let `ν'` be a probability measure with
-masses `ν'{k} = q ^ (k - 1) ν{k}`. Then, under `μ` conditioned on extinction, `Z` is a
-Galton–Watson process with offspring law `ν'`.
+masses `ν'{k} = q ^ (k - 1) ν{k}`, with an integer exponent, so that `ν'{0} = ν{0} / q`. Then,
+under `μ` conditioned on extinction, `Z` is a Galton–Watson process with offspring law `ν'`.
 
 The hypothesis `q > 0` is needed: if `q = 0`, the conditioning event is null and the conditioned
 measure is `0`. For `q > 0` such a `ν'` exists: the tilted law of the masses of `ν` at `q`
@@ -143,8 +141,8 @@ theorem IsGaltonWatson.cond_extinct (h : IsGaltonWatson ν Z μ) (hq : 0 < ν.ex
     {ν' : Measure ℕ} [IsProbabilityMeasure ν']
     (hν' : ∀ k : ℕ, ν'.real {k} = ν.extinctionProb ^ ((k : ℤ) - 1) * ν.real {k}) :
     IsGaltonWatson ν' Z μ[|{ω | ∃ n, Z n ω = 0}] := by
-  have hcond := (isGaltonWatson_iff.1 h).cond
-    (show MeasurableSet {x : ℕ → ℕ | ∃ n, x n = 0} by measurability)
+  have hext : MeasurableSet {x : ℕ → ℕ | ∃ n, x n = 0} := by measurability
+  have hcond := (isGaltonWatson_iff.1 h).cond hext
   rw [markovChainLaw_gwKernel_cond_extinct ν 1 hq hν'] at hcond
   exact isGaltonWatson_iff.2 (by simpa only [preimage_ofPred_eq] using hcond)
 
@@ -156,40 +154,30 @@ namespace TauCeti.Probability
 
 variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
 
-/-- The total mass `∑ ν{k} q ^ k` of the tilted masses at the extinction probability `q` is
-`f(q) = q`, where `f` is the generating function of `ν`. -/
-private theorem tsum_mul_ofReal_extinctionProb_pow :
-    ∑' k, ν {k} * ENNReal.ofReal ν.extinctionProb ^ k = ENNReal.ofReal ν.extinctionProb := by
-  have hq0 : 0 ≤ ν.extinctionProb := Measure.extinctionProb_nonneg
-  have hsum := hasSum_pgf ν (abs_le.2 ⟨by linarith, Measure.extinctionProb_le_one⟩)
-  rw [Measure.pgf_extinctionProb] at hsum
-  calc ∑' k, ν {k} * ENNReal.ofReal ν.extinctionProb ^ k
-      = ∑' k, ENNReal.ofReal (ν.real {k} * ν.extinctionProb ^ k) := tsum_congr fun k => by
-        rw [ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal, ENNReal.ofReal_pow hq0]
-    _ = ENNReal.ofReal (∑' k, ν.real {k} * ν.extinctionProb ^ k) :=
-        (ENNReal.ofReal_tsum_of_nonneg (fun k => by positivity) hsum.summable).symm
-    _ = ENNReal.ofReal ν.extinctionProb := by rw [hsum.tsum_eq]
-
 /-- **The dual offspring law is a probability measure.** If the extinction probability `q` is
-positive, the tilted law of the masses of `ν` at `q`, with masses `q ^ (k - 1) ν{k}`, is a
-probability measure. -/
+positive, the tilted law of the masses of `ν` at `q`, with masses `q ^ (k - 1) ν{k}` (an integer
+exponent, so the mass at `0` is `ν{0} / q`), is a probability measure. -/
 theorem isProbabilityMeasure_tiltedLaw_extinctionProb (hq : 0 < ν.extinctionProb) :
     IsProbabilityMeasure (tiltedLaw (fun k => ν {k}) (ENNReal.ofReal ν.extinctionProb)) :=
-  isProbabilityMeasure_tiltedLaw _ (by rw [tsum_mul_ofReal_extinctionProb_pow]; simpa using hq)
-    (by rw [tsum_mul_ofReal_extinctionProb_pow]; exact ENNReal.ofReal_ne_top)
+  isProbabilityMeasure_tiltedLaw _
+    (by rw [Measure.tsum_mul_ofReal_extinctionProb_pow]; simpa using hq)
+    (by rw [Measure.tsum_mul_ofReal_extinctionProb_pow]; exact ENNReal.ofReal_ne_top)
 
 /-- **The masses of the dual offspring law.** If the extinction probability `q` is positive, the
-tilted law of the masses of `ν` at `q` has masses `q ^ (k - 1) ν{k}`, as required by the duality
-principle `MeasureTheory.Measure.IsGaltonWatson.cond_extinct`. -/
+tilted law of the masses of `ν` at `q` has masses `q ^ (k - 1) ν{k}`, with an integer exponent (so
+the mass at `0` is `ν{0} / q`), as required by the duality principle
+`MeasureTheory.Measure.IsGaltonWatson.cond_extinct`. -/
 @[simp]
 theorem tiltedLaw_extinctionProb_real_singleton (hq : 0 < ν.extinctionProb) (k : ℕ) :
     (tiltedLaw (fun k => ν {k}) (ENNReal.ofReal ν.extinctionProb)).real {k} =
       ν.extinctionProb ^ ((k : ℤ) - 1) * ν.real {k} := by
-  have hQ : (ENNReal.ofReal ν.extinctionProb).toReal = ν.extinctionProb :=
-    ENNReal.toReal_ofReal Measure.extinctionProb_nonneg
-  rw [measureReal_def, tiltedLaw_singleton, tsum_mul_ofReal_extinctionProb_pow,
-    ENNReal.toReal_div, ENNReal.toReal_mul, ENNReal.toReal_pow, hQ, ← measureReal_def,
-    div_eq_iff hq.ne', ← mul_zpow_natCast_sub_one hq.ne']
-  ring
+  calc (tiltedLaw (fun k => ν {k}) (ENNReal.ofReal ν.extinctionProb)).real {k}
+      = ν.real {k} * ν.extinctionProb ^ k / ν.extinctionProb := by
+        rw [measureReal_def, tiltedLaw_singleton, Measure.tsum_mul_ofReal_extinctionProb_pow,
+          ENNReal.toReal_div, ENNReal.toReal_mul, ENNReal.toReal_pow,
+          ENNReal.toReal_ofReal Measure.extinctionProb_nonneg, ← measureReal_def]
+    _ = ν.extinctionProb ^ ((k : ℤ) - 1) * ν.real {k} := by
+        rw [zpow_natCast_sub_one₀ hq.ne']
+        ring
 
 end TauCeti.Probability

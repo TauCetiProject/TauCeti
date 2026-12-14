@@ -20,7 +20,8 @@ relation to pathwise arguments about closed sets and communicating classes.
 In particular almost every path that has reached an absorbing state stays there, so the measures
 of the events of being at that state at time `n` converge to the measure of the event of ever
 reaching it, and almost every path reaches it exactly when the path seen from any later time
-does.
+does. These statements about an absorbing state only need measurable singletons, not a countable
+state space.
 
 The initial measure can be arbitrary. The assertion also transfers to any realization
 with the same path law.
@@ -66,27 +67,48 @@ theorem ae_forall_reaches (κ : Kernel S S) [IsMarkovKernel κ]
   exact Measure.ae_comp_of_ae_ae (κ.measurableSet_forall_reaches) (ae_of_all _ fun x => by
     simpa only [markovChainKernel_apply] using hdirac x)
 
+omit [Countable S] in
 /-- Absorption is permanent: if one step of `κ` keeps the state `a` fixed, almost every chain path
 that is at `a` at some time stays at `a` at every later time. -/
 theorem ae_markovChainLaw_eq_of_le {κ : Kernel S S} [IsMarkovKernel κ] {a : S}
     (ha : κ a = Measure.dirac a) (ν : Measure S) :
     ∀ᵐ w ∂markovChainLaw ν κ, ∀ m n, m ≤ n → w m = a → w n = a := by
-  filter_upwards [κ.ae_forall_reaches ν] with w hw m n hmn hm
-  obtain ⟨k, hk⟩ := (reaches_def _ _).1 (hw m n hmn)
-  by_contra hne
-  rw [hm, pow_apply_eq_dirac_of_apply_eq_dirac ha,
-    Measure.dirac_apply' _ (measurableSet_singleton _), indicator_of_notMem (Ne.symm hne)] at hk
-  exact hk.false
+  have hset : MeasurableSet {w : ℕ → S | ∀ m n, m ≤ n → w m = a → w n = a} := by
+    simp only [ofPred_forall]
+    measurability
+  have hdirac (x : S) : ∀ᵐ w ∂markovChainLaw (Measure.dirac x) κ,
+      ∀ m n, m ≤ n → w m = a → w n = a := by
+    -- a single step never leaves `a`
+    have hstep : ∀ᵐ w ∂markovChainLaw (Measure.dirac x) κ, ∀ n, w n = a → w (n + 1) = a := by
+      refine ae_all_iff.2 fun n => ?_
+      have hp : MeasurableSet {p : S × S | p.1 = a → p.2 = a} := by measurability
+      apply (ae_map_iff (μ := markovChainLaw (Measure.dirac x) κ)
+        (p := fun p : S × S => p.1 = a → p.2 = a)
+        (f := fun w : ℕ → S => (w n, w (n + 1))) (by fun_prop) hp).1
+      rw [markovChainLaw_map_pair_succ, Measure.ae_compProd_iff hp]
+      refine ae_of_all _ fun y => ?_
+      by_cases hy : y = a
+      · simp [hy, ha, ae_dirac_eq]
+      · exact ae_of_all _ fun z h => absurd h hy
+    filter_upwards [hstep] with w hw m n hmn hm
+    induction n, hmn using Nat.le_induction with
+    | base => exact hm
+    | succ n _ ih => exact hw n ih
+  rw [Measure.markovChainLaw_eq_comp]
+  exact Measure.ae_comp_of_ae_ae hset (ae_of_all _ fun x => by
+    simpa only [markovChainKernel_apply] using hdirac x)
 
+omit [Countable S] in
 /-- If one step of `κ` keeps the state `a` fixed, almost every chain path reaches `a` exactly when
 the path seen from time `n` does. -/
-theorem setOf_exists_eq_ae_eq_preimage_shift_iterate {κ : Kernel S S} [IsMarkovKernel κ] {a : S}
+theorem setOf_exists_eq_ae_eq_preimage_shift_iterate (κ : Kernel S S) [IsMarkovKernel κ] {a : S}
     (ha : κ a = Measure.dirac a) (ν : Measure S) (n : ℕ) :
     {w : ℕ → S | ∃ m, w m = a} =ᵐ[markovChainLaw ν κ] (shift S)^[n] ⁻¹' {w | ∃ m, w m = a} := by
   filter_upwards [ae_markovChainLaw_eq_of_le ha ν] with w hw
   simp only [preimage_ofPred_eq, shift_iterate_apply]
   exact ⟨fun ⟨m, hm⟩ => ⟨m, hw m (m + n) (by omega) hm⟩, fun ⟨m, hm⟩ => ⟨m + n, hm⟩⟩
 
+omit [Countable S] in
 /-- If one step of `κ` keeps the state `a` fixed, the measures of the events of being at `a` at
 time `n` converge to the measure of the event of ever reaching `a`, for every initial measure. -/
 theorem tendsto_markovChainLaw_setOf_eq_of_absorbing {κ : Kernel S S} [IsMarkovKernel κ] {a : S}

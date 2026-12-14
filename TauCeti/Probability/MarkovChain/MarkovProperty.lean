@@ -24,7 +24,8 @@ This file proves it in the following forms.
   for an s-finite initial measure: the pair formed by the prefix `(X 0, …, X n)` and the future
   path has law `prefixLaw ⊗ₘ (u ↦ ℙ_{u n})`. This is the strongest form, and the one transported
   to processes on arbitrary probability spaces
-  (`ProbabilityTheory.HasLaw.prefix_processShift_markovChainLaw`). For a cylinder it reads
+  (`ProbabilityTheory.HasLaw.prefix_processShift_markovChainLaw`). For a cylinder, and for any
+  initial measure, it reads
   `ℙ(X 0 = w 0, …, X n = w n, (shift α)^[n] X ∈ B) = ℙ(X 0 = w 0, …, X n = w n) ℙ_{w n}(B)`
   (`MeasureTheory.Measure.markovChainLaw_setOf_forall_eq_inter_preimage_shift_iterate`).
 * As an identity of conditional expectations with respect to the natural filtration
@@ -219,26 +220,65 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_map_prefix_shift_iterate_eq_
   exact congrArg Measure.sum
     (funext fun i => markovChainLaw_map_prefix_shift_iterate_of_isFiniteMeasure _ κ n)
 
+/-- The Markov property at time `n` for a cylinder, for the chain started at a state `x`. -/
+private theorem markovChainLaw_dirac_setOf_forall_eq_inter_preimage_shift_iterate
+    [MeasurableSingletonClass α] (x : α) (n : ℕ) (w : Fin (n + 1) → α) {B : Set (ℕ → α)}
+    (hB : MeasurableSet B) :
+    markovChainLaw (Measure.dirac x) κ
+        ({y | ∀ i : Fin (n + 1), y i = w i} ∩ (shift α)^[n] ⁻¹' B) =
+      markovChainLaw (Measure.dirac x) κ {y | ∀ i : Fin (n + 1), y i = w i} *
+        markovChainLaw (Measure.dirac (w (Fin.last n))) κ B := by
+  have hpre : Measurable fun y : ℕ → α => fun i : Fin (n + 1) => y i.val := by fun_prop
+  have hC : {y : ℕ → α | ∀ i : Fin (n + 1), y i = w i} =
+      (fun y (i : Fin (n + 1)) => y i.val) ⁻¹' {w} := by
+    ext y
+    simp [funext_iff]
+  have hw : MeasurableSet ({w} : Set (Fin (n + 1) → α)) := measurableSet_singleton w
+  calc markovChainLaw (Measure.dirac x) κ
+        ({y | ∀ i : Fin (n + 1), y i = w i} ∩ (shift α)^[n] ⁻¹' B)
+      -- the event is a rectangle for the joint law of the prefix and the future path
+      = (markovChainLaw (Measure.dirac x) κ).map
+          (fun y => ((fun i : Fin (n + 1) => y i.val), (shift α)^[n] y)) ({w} ×ˢ B) := by
+        rw [Measure.map_apply (hpre.prodMk (measurable_shift_iterate n)) (hw.prod hB),
+          Set.mk_preimage_prod, hC]
+    _ = (((markovChainLaw (Measure.dirac x) κ).map fun y (i : Fin (n + 1)) => y i.val) ⊗ₘ
+          κ.markovChainKernel.comap (fun v : Fin (n + 1) → α => v (Fin.last n))
+            (measurable_pi_apply _)) ({w} ×ˢ B) := by
+        rw [Measure.markovChainLaw_map_prefix_shift_iterate_eq_compProd]
+    -- the integral over the singleton `{w}` evaluates the kernel at `w`
+    _ = ((markovChainLaw (Measure.dirac x) κ).map fun y (i : Fin (n + 1)) => y i.val) {w} *
+          markovChainLaw (Measure.dirac (w (Fin.last n))) κ B := by
+        rw [Measure.compProd_apply_prod hw hB, lintegral_singleton, Kernel.comap_apply,
+          Kernel.markovChainKernel_apply, mul_comm]
+    _ = markovChainLaw (Measure.dirac x) κ {y | ∀ i : Fin (n + 1), y i = w i} *
+          markovChainLaw (Measure.dirac (w (Fin.last n))) κ B := by
+        rw [Measure.map_apply hpre hw, hC]
+
 /-- **The Markov property at time `n`, for a cylinder.** The mass of the paths that follow
 `w 0, …, w n` and then continue in a measurable set `B` of paths is the mass of the cylinder of
-`w` times the probability `ℙ_{w n}(B)` for the chain started at `w n`. -/
+`w` times the probability `ℙ_{w n}(B)` for the chain started at `w n`. This holds for every
+initial measure `ν`. -/
 theorem _root_.MeasureTheory.Measure.markovChainLaw_setOf_forall_eq_inter_preimage_shift_iterate
-    [SFinite ν] [MeasurableSingletonClass α] (n : ℕ) (w : Fin (n + 1) → α) {B : Set (ℕ → α)}
+    [MeasurableSingletonClass α] (n : ℕ) (w : Fin (n + 1) → α) {B : Set (ℕ → α)}
     (hB : MeasurableSet B) :
     markovChainLaw ν κ ({x | ∀ i : Fin (n + 1), x i = w i} ∩ (shift α)^[n] ⁻¹' B) =
       markovChainLaw ν κ {x | ∀ i : Fin (n + 1), x i = w i} *
         markovChainLaw (Measure.dirac (w (Fin.last n))) κ B := by
-  have hpre : Measurable fun x : ℕ → α => fun i : Fin (n + 1) => x i.val := by fun_prop
-  have hC : {x : ℕ → α | ∀ i : Fin (n + 1), x i = w i} =
-      (fun x (i : Fin (n + 1)) => x i.val) ⁻¹' {w} := by
-    ext x
-    simp [funext_iff]
-  rw [hC, ← Set.mk_preimage_prod, ← Measure.map_apply (hpre.prodMk (measurable_shift_iterate n))
-      ((measurableSet_singleton w).prod hB),
-    Measure.markovChainLaw_map_prefix_shift_iterate_eq_compProd,
-    Measure.compProd_apply_prod (measurableSet_singleton w) hB, lintegral_singleton,
-    Kernel.comap_apply, Kernel.markovChainKernel_apply,
-    ← Measure.map_apply hpre (measurableSet_singleton w), mul_comm]
+  have hC : MeasurableSet {x : ℕ → α | ∀ i : Fin (n + 1), x i = w i} := by measurability
+  have hCB := hC.inter (measurable_shift_iterate n hB)
+  -- integrate the identity for the chains started at fixed states against `ν`
+  calc markovChainLaw ν κ ({x | ∀ i : Fin (n + 1), x i = w i} ∩ (shift α)^[n] ⁻¹' B)
+      = ∫⁻ x, κ.markovChainKernel x ({y | ∀ i : Fin (n + 1), y i = w i} ∩ (shift α)^[n] ⁻¹' B)
+          ∂ν := by
+        rw [Measure.markovChainLaw_eq_comp ν κ, Measure.bind_apply hCB (Kernel.aemeasurable _)]
+    _ = ∫⁻ x, κ.markovChainKernel x {y | ∀ i : Fin (n + 1), y i = w i} *
+          markovChainLaw (Measure.dirac (w (Fin.last n))) κ B ∂ν := by
+        simp only [Kernel.markovChainKernel_apply,
+          markovChainLaw_dirac_setOf_forall_eq_inter_preimage_shift_iterate κ _ n w hB]
+    _ = markovChainLaw ν κ {x | ∀ i : Fin (n + 1), x i = w i} *
+          markovChainLaw (Measure.dirac (w (Fin.last n))) κ B := by
+        rw [lintegral_mul_const _ (κ.markovChainKernel.measurable_coe hC),
+          Measure.markovChainLaw_eq_comp ν κ, Measure.bind_apply hC (Kernel.aemeasurable _)]
 
 /-- **The `k`-step Markov property of the chain.** The joint law of the prefix `(X 0, …, X n)` and
 of the state `X (n + k)` is the prefix law extended by the `k`-step kernel `κ ^ k` out of the last
