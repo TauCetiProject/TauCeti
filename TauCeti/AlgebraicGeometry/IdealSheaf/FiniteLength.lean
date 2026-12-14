@@ -20,9 +20,11 @@ Noetherian cuts out a locally Artinian closed subscheme. Its support consists of
 and if the support is quasi-compact it is finite. These criteria turn local colength bounds into
 finiteness of the centres needed for successive point blowups.
 
-Conversely, on a locally Noetherian scheme, an ideal sheaf whose support is a finite set of closed
-points has finite colength at every point: near each point of the support it is cosupported at
-that point alone, so its stalk there contains a power of the maximal ideal.
+Conversely, on a locally Noetherian scheme, an ideal sheaf whose support consists of closed points
+has finite colength at every point: its closed subscheme is then discrete, so near each point of
+the support the ideal sheaf is cosupported at that point alone, and its stalk there contains a
+power of the maximal ideal. At a point of positive local dimension, finite colength makes the
+order of the stalk ideal a positive natural number.
 -/
 
 public section
@@ -63,16 +65,61 @@ theorem isClosed_singleton_of_isLocallyArtinian [IsLocallyArtinian I.subscheme]
   simpa only [Set.image_singleton] using
     I.subschemeι.isClosedEmbedding.isClosedMap _ (isClosed_singleton (x := z))
 
-/-- **A finite support of closed points gives finite colength.** If the support of an ideal sheaf
-on a locally Noetherian scheme is a finite set of closed points, every stalk quotient of the ideal
-sheaf has finite length. -/
-theorem length_stalkIdeal_lt_top_of_finite_support [IsLocallyNoetherian X]
-    (hfin : (I.support : Set X).Finite) (hcl : ∀ x ∈ I.support, IsClosed ({x} : Set X)) (x : X) :
+/-- On a locally Noetherian scheme, finite colength at every point of the support makes these
+points closed. -/
+theorem isClosed_singleton_of_length_stalkIdeal_lt_top [IsLocallyNoetherian X]
+    (h : ∀ x ∈ I.support,
+      Module.length (X.presheaf.stalk x) (X.presheaf.stalk x ⧸ I.stalkIdeal x) < ⊤)
+    {x : X} (hx : x ∈ I.support) : IsClosed ({x} : Set X) := by
+  have := LocallyOfFiniteType.isLocallyNoetherian I.subschemeι
+  have := I.isLocallyArtinian_subscheme_of_length_stalkIdeal_lt_top h
+  exact I.isClosed_singleton_of_isLocallyArtinian hx
+
+/-- **The order at a point of finite colength.** At a point of the support where the ideal sheaf
+has finite colength and the Noetherian local ring has positive dimension, the order of the ideal
+sheaf is a positive natural number `r`: the stalk ideal lies in `𝔪ʳ` but not in `𝔪ʳ⁺¹`. -/
+theorem exists_le_maximalIdeal_pow_not_le_succ_of_length_stalkIdeal_lt_top {x : X}
+    [IsNoetherianRing (X.presheaf.stalk x)] (hx : x ∈ I.support)
+    (h : Module.length (X.presheaf.stalk x) (X.presheaf.stalk x ⧸ I.stalkIdeal x) < ⊤)
+    (hdim : 0 < ringKrullDim (X.presheaf.stalk x)) :
+    ∃ r : ℕ, r ≠ 0 ∧ I.stalkIdeal x ≤ IsLocalRing.maximalIdeal (X.presheaf.stalk x) ^ r ∧
+      ¬ I.stalkIdeal x ≤ IsLocalRing.maximalIdeal (X.presheaf.stalk x) ^ (r + 1) := by
+  -- A zero stalk ideal would leave the whole local ring, of infinite length, as the quotient.
+  have hne : I.stalkIdeal x ≠ ⊥ := fun h0 ↦ by
+    rw [(Submodule.quotEquivOfEqBot _ h0).length_eq,
+      TauCeti.length_self_eq_top_of_ringKrullDim_pos hdim] at h
+    exact lt_irrefl _ h
+  have htop : I.stalkOrder x ≠ ⊤ := by
+    rwa [stalkOrder_def, Ne, Ideal.localOrder_eq_top_iff_eq_bot]
+  obtain ⟨r, hr⟩ := ENat.ne_top_iff_exists.mp htop
+  have h1 := (I.one_le_stalkOrder_iff x).mpr hx
+  refine ⟨r, ?_, (I.natCast_le_stalkOrder_iff x r).mp hr.le, fun hle ↦ ?_⟩
+  · rintro rfl
+    simp [← hr] at h1
+  · have := (I.natCast_le_stalkOrder_iff x (r + 1)).mpr hle
+    rw [← hr, Nat.cast_le] at this
+    omega
+
+/-- **Closed points in the support give finite colength.** If every point of the support of an
+ideal sheaf on a locally Noetherian scheme is closed, every stalk quotient of the ideal sheaf has
+finite length. -/
+theorem length_stalkIdeal_lt_top_of_forall_isClosed_singleton [IsLocallyNoetherian X]
+    (hcl : ∀ x ∈ I.support, IsClosed ({x} : Set X)) (x : X) :
     Module.length (X.presheaf.stalk x) (X.presheaf.stalk x ⧸ I.stalkIdeal x) < ⊤ := by
-  -- On the complement `U` of the other points of the support, `I` is cosupported at `x` alone.
+  -- The closed subscheme is locally Noetherian with closed points, so it is discrete, and the
+  -- other points of the support form a closed set.
+  have := LocallyOfFiniteType.isLocallyNoetherian I.subschemeι
+  have : T1Space I.subscheme := ⟨fun z ↦ by
+    simpa only [← Set.image_singleton,
+      Set.preimage_image_eq _ I.subschemeι.isClosedEmbedding.injective] using
+      (hcl _ (I.range_subschemeι ▸ Set.mem_range_self z :)).preimage I.subschemeι.continuous⟩
+  have : IsLocallyArtinian I.subscheme := .of_topologicalKrullDim_le_zero <|
+    TauCeti.topologicalKrullDim_le_of_forall_coheight_le fun z ↦
+      (Order.coheight_eq_zero.mpr fun _ hb ↦ (Specializes.eq hb).le).le
   have hC : IsClosed ((I.support : Set X) \ {x}) := by
-    rw [← Set.biUnion_of_singleton ((I.support : Set X) \ {x})]
-    exact (hfin.subset Set.sdiff_subset).isClosed_biUnion fun y hy ↦ hcl y hy.1
+    rw [← I.range_subschemeι, ← Set.image_compl_preimage]
+    exact I.subschemeι.isClosedEmbedding.isClosedMap _ (isClosed_discrete _)
+  -- On the complement `U` of the other points of the support, `I` is cosupported at `x` alone.
   obtain ⟨U, hU⟩ : ∃ U : X.Opens, (U : Set X) = ((I.support : Set X) \ {x})ᶜ :=
     ⟨⟨_, hC.isOpen_compl⟩, rfl⟩
   obtain ⟨x', rfl⟩ : x ∈ Set.range U.ι := by

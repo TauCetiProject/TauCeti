@@ -35,8 +35,8 @@ by successive point blowups, as in the construction of common resolutions of reg
 The points of the support are closed, since a proper specialization would have larger local
 dimension (`TauCeti.AlgebraicGeometry.Scheme.isClosed_singleton_of_ringKrullDim_stalk_eq`), so
 `I` has finite colength `ℓ(𝒪_{X,x} ⧸ I_x)` at each of them
-(`AlgebraicGeometry.Scheme.IdealSheafData.length_stalkIdeal_lt_top_of_finite_support`). Blow up a
-point `p` of the support, where `I` has order `r ≥ 1`. The total transform factors as
+(`AlgebraicGeometry.Scheme.IdealSheafData.length_stalkIdeal_lt_top_of_forall_isClosed_singleton`).
+Blow up a point `p` of the support, where `I` has order `r ≥ 1`. The total transform factors as
 `I 𝒪 = Eʳ · I'` through the exceptional divisor `E`
 (`AlgebraicGeometry.Scheme.IdealSheafData.comap_blowupToBase_eq_pow_mul_blowupTransform`). Over the
 other points of the support the blowup is an isomorphism, and at every point over `p` the transform
@@ -93,43 +93,6 @@ private theorem one_le_colength {I : X.IdealSheafData} {x : X} (hx : x ∈ I.sup
     Ideal.Quotient.nontrivial_iff.mpr ((I.mem_support_iff_stalkIdeal_ne_top x).mp hx)
   exact Order.one_le_iff_pos.mpr Module.length_pos
 
-/-- Finite colength at every point of the support makes these points closed. -/
-private theorem isClosed_singleton_of_colength_lt_top [IsLocallyNoetherian X]
-    {I : X.IdealSheafData} (h : ∀ x ∈ I.support, colength I x < ⊤) {x : X}
-    (hx : x ∈ I.support) : IsClosed ({x} : Set X) := by
-  have := LocallyOfFiniteType.isLocallyNoetherian I.subschemeι
-  have := I.isLocallyArtinian_subscheme_of_length_stalkIdeal_lt_top h
-  exact I.isClosed_singleton_of_isLocallyArtinian hx
-
-/-- At a point of the support with finite colength and local dimension two, the order of
-the ideal is a positive natural number `r`: the stalk lies in `𝔪ʳ` and not in `𝔪ʳ⁺¹`. -/
-private theorem exists_order [IsLocallyNoetherian X] {I : X.IdealSheafData} {x : X}
-    (hx : x ∈ I.support) (h : colength I x < ⊤) (hdim : ringKrullDim (X.presheaf.stalk x) = 2) :
-    ∃ r : ℕ, r ≠ 0 ∧ I.stalkIdeal x ≤ maximalIdeal (X.presheaf.stalk x) ^ r ∧
-      ¬ I.stalkIdeal x ≤ maximalIdeal (X.presheaf.stalk x) ^ (r + 1) := by
-  obtain ⟨s, hs⟩ := TauCeti.exists_maximalIdeal_pow_le_of_length_quotient_ne_top h.ne
-  -- The stalk ideal is nonzero: otherwise every prime would contain `𝔪ˢ`, so the local ring
-  -- would have dimension zero.
-  have hne : I.stalkIdeal x ≠ ⊥ := by
-    intro h0
-    have : Ring.KrullDimLE 0 (X.presheaf.stalk x) := .mk₀ fun J hJ ↦ by
-      have hJm : maximalIdeal (X.presheaf.stalk x) ≤ J :=
-        hJ.le_of_pow_le (hs.trans (h0 ▸ bot_le))
-      exact (maximalIdeal.isMaximal _).eq_of_le hJ.ne_top hJm ▸ maximalIdeal.isMaximal _
-    have := Ring.krullDimLE_iff.mp this
-    rw [hdim] at this
-    exact absurd this (by decide)
-  have htop : I.stalkOrder x ≠ ⊤ := by
-    rwa [stalkOrder_def, Ne, Ideal.localOrder_eq_top_iff_eq_bot]
-  obtain ⟨r, hr⟩ := ENat.ne_top_iff_exists.mp htop
-  have h1 := (I.one_le_stalkOrder_iff x).mpr hx
-  refine ⟨r, ?_, (I.natCast_le_stalkOrder_iff x r).mp hr.le, fun hle ↦ ?_⟩
-  · rintro rfl
-    simp [← hr] at h1
-  · have := (I.natCast_le_stalkOrder_iff x (r + 1)).mpr hle
-    rw [← hr, Nat.cast_le] at this
-    omega
-
 /-- Over a closed point `p`, the stalk of the transform of `I` at a point off the centre is the
 image of the stalk of `I` under a ring isomorphism of local rings. -/
 private theorem exists_ringEquiv_stalkIdeal_blowupTransform {p : X} (hp : IsClosed ({p} : Set X))
@@ -165,7 +128,7 @@ private theorem blowupTransform_step [IsLocallyNoetherian X] {I : X.IdealSheafDa
         (P.blowupToBase z ∈ I.support → IsRegularLocalRing (P.blowup.presheaf.stalk z) ∧
           ringKrullDim (P.blowup.presheaf.stalk z) = 2)) := by
   obtain ⟨hpreg, hpdim, hpfin⟩ := hI.2 p hp
-  have hpcl := isClosed_singleton_of_colength_lt_top (fun x hx ↦ (hI.2 x hx).2.2) hp
+  have hpcl := I.isClosed_singleton_of_length_stalkIdeal_lt_top (fun x hx ↦ (hI.2 x hx).2.2) hp
   refine ⟨fun hzp ↦ ?_, fun hzp ↦ ?_⟩
   · obtain ⟨s, hs⟩ := TauCeti.exists_maximalIdeal_pow_le_of_length_quotient_ne_top hpfin.ne
     subst hP
@@ -216,7 +179,8 @@ private theorem isRegularSurfaceCosupported_blowupTransform [IsLocallyNoetherian
         J.support.isClosed (P.support_blowupTransform_le I r))
   by_cases hzp : P.blowupToBase z = p
   · exact ⟨isRegularLocalRing_stalk_blowup_vanishingIdeal_closure_singleton hpdim hzp,
-      ringKrullDim_stalk_eq_two hpdim (isClosed_singleton_of_colength_lt_top hJ hz) hzp, hJ z hz⟩
+      ringKrullDim_stalk_eq_two hpdim (J.isClosed_singleton_of_length_stalkIdeal_lt_top hJ hz) hzp,
+      hJ z hz⟩
   · exact ⟨(((hstep).2 hzp).2.2 (P.support_blowupTransform_le I r hz)).1,
       (((hstep).2 hzp).2.2 (P.support_blowupTransform_le I r hz)).2, hJ z hz⟩
 
@@ -280,7 +244,7 @@ private theorem isPrincipalizable_of_blowupTransform [IsLocallyNoetherian X]
       ((vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowupTransform I r)) :
     IsPrincipalizable I := by
   obtain ⟨hpreg, hpdim, -⟩ := hI.2 p hp
-  have hpcl := isClosed_singleton_of_colength_lt_top (fun x hx ↦ (hI.2 x hx).2.2) hp
+  have hpcl := I.isClosed_singleton_of_length_stalkIdeal_lt_top (fun x hx ↦ (hI.2 x hx).2.2) hp
   obtain ⟨n, Y, T, hT, hTI⟩ := h
   exact ⟨_, _, _, (BlowupTower.IsRegularPointTower.nil.snoc p hpcl hpreg hpdim).append hT,
     isEffectiveCartier_comap_toBase_append
@@ -317,7 +281,9 @@ private theorem isPrincipalizable_of_ncard_le (N : ℕ) : ∀ (c : ℕ) {X : Sch
       intro X _ I hI hN hc
       by_cases hp : ∃ p ∈ I.support, colength I p = (N + 1 : ℕ)
       · obtain ⟨p, hp, hpN⟩ := hp
-        obtain ⟨r, hr0, hr, hr'⟩ := exists_order hp (hI.2 p hp).2.2 (hI.2 p hp).2.1
+        obtain ⟨r, hr0, hr, hr'⟩ :=
+          I.exists_le_maximalIdeal_pow_not_le_succ_of_length_stalkIdeal_lt_top hp (hI.2 p hp).2.2
+            (by rw [(hI.2 p hp).2.1]; decide)
         obtain ⟨hN', hc'⟩ := ncard_lt_of_blowupTransform hI hN hp hpN hr0 hr hr' rfl
         have : IsLocallyNoetherian
             (vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowup :=
@@ -342,7 +308,7 @@ theorem exists_isRegularPointTower_isEffectiveCartier_comap [IsLocallyNoetherian
     ∃ (n : ℕ) (Y : Scheme.{u}) (T : BlowupTower X n Y),
       BlowupTower.IsRegularPointTower X T ∧ (I.comap T.toBase).IsEffectiveCartier := by
   have hlen (x : X) : colength I x < ⊤ :=
-    I.length_stalkIdeal_lt_top_of_finite_support hfin (fun _ hy ↦
+    I.length_stalkIdeal_lt_top_of_forall_isClosed_singleton (fun _ hy ↦
       Scheme.isClosed_singleton_of_ringKrullDim_stalk_eq I.support.isClosed (n := 2) (by decide)
         hdim hy) x
   have hI : IsRegularSurfaceCosupported I := ⟨hfin, fun x hx ↦ ⟨hreg x hx, hdim x hx, hlen x⟩⟩
