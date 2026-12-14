@@ -128,7 +128,7 @@ private theorem norm_shift_pow_le_order_sub_one {s : ℕ} (hs : 1 ≤ s) (ρ : �
     rw [Complex.norm_natCast] at htri
     nlinarith [norm_nonneg ρ]
   have hbase : 1 ≤ (‖ρ‖ + 1) * (n + 1 : ℝ) := by
-    have hn : 0 ≤ (n : ℝ) := by positivity
+    have _hn : 0 ≤ (n : ℝ) := by positivity
     nlinarith [norm_nonneg ρ]
   calc
     ‖ρ + k‖ ^ (j : ℕ) ≤ ((‖ρ‖ + 1) * (n + 1 : ℝ)) ^ (j : ℕ) := by gcongr
@@ -231,14 +231,14 @@ theorem norm_residual_mul_pow_le {s : ℕ} (hs : 1 ≤ s)
         ‖u j (n + 1 - k) * (ρ + k) ^ (j : ℕ) * c k‖ * t ^ (n + 1) := by
       rw [sum_mul]
       apply sum_congr rfl
-      intro k hk
+      intro k _hk
       rw [sum_mul]
     _ ≤ ∑ k ∈ range (n + 1), ∑ _j : Fin s,
         M * ((‖ρ‖ + 1) ^ s * (n + 1 : ℝ) ^ (s - 1)) * b k := by
       apply sum_le_sum
       intro k hk
       apply sum_le_sum
-      intro j hj
+      intro j _hj
       exact norm_euler_convolution_term_mul_pow_le hs ht hM hu
         (mem_range_succ_iff.mp hk) (hc k (mem_range_succ_iff.mp hk)) j
     _ = s * M * ((‖ρ‖ + 1) ^ s * (n + 1 : ℝ) ^ (s - 1)) *
@@ -250,7 +250,7 @@ theorem norm_residual_mul_pow_le {s : ℕ} (hs : 1 ≤ s)
             ∑ k ∈ range (n + 1),
               (s : ℝ) * M * ((‖ρ‖ + 1) ^ s * (n + 1 : ℝ) ^ (s - 1)) * b k := by
           apply sum_congr rfl
-          intro k hk
+          intro k _hk
           simp only [nsmul_eq_mul]
           ring
         _ = _ := by rw [← mul_sum]
@@ -372,7 +372,7 @@ theorem residual_congr_before {s : ℕ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
   apply sum_congr rfl
   intro k hk
   apply sum_congr rfl
-  intro j hj
+  intro j _hj
   rw [h k (mem_range.mp hk)]
 /-! ### The finite obstruction operator -/
 /-- The residual at an index represented inside a finite coefficient vector. -/
@@ -397,10 +397,10 @@ def obstructionMap (s : ℕ) (u : Fin s → ℕ → ℂ) (ρ : ℂ) (N : ℕ) :
     rw [mul_add, Finset.mul_sum]
     apply congrArg₂ (· + ·) (by ring)
     apply sum_congr rfl
-    intro k hk
+    intro k _hk
     rw [Finset.mul_sum]
     apply sum_congr rfl
-    intro j hj
+    intro j _hj
     ring
 @[simp]
 theorem obstructionMap_apply {s : ℕ} {u : Fin s → ℕ → ℂ} {ρ : ℂ} {N : ℕ}
@@ -463,7 +463,7 @@ theorem finiteResidual_eq_residual_extend {s : ℕ} {u : Fin s → ℕ → ℂ} 
       residual s u ρ (extendCoefficients s u ρ N head) n := by
   rw [finiteResidual, residual, ← Fin.sum_univ_eq_sum_range]
   apply sum_congr rfl
-  intro k hk
+  intro k _hk
   rw [extendCoefficients_of_lt head (k.isLt.trans n.isLt)]
 /-- Extending a sum of finite heads is the sum of their extensions. -/
 theorem extendCoefficients_add {s : ℕ} {u : Fin s → ℕ → ℂ} {ρ : ℂ} {N : ℕ}
@@ -488,7 +488,7 @@ theorem extendCoefficients_add {s : ℕ} {u : Fin s → ℕ → ℂ} {ρ : ℂ} 
           intro k hk
           rw [← Finset.sum_add_distrib]
           apply sum_congr rfl
-          intro j hj
+          intro j _hj
           rw [ih k (mem_range.mp hk)]
           ring
         rw [hr]
@@ -514,7 +514,7 @@ theorem extendCoefficients_smul {s : ℕ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
           intro k hk
           rw [Finset.mul_sum]
           apply sum_congr rfl
-          intro j hj
+          intro j _hj
           rw [ih k (mem_range.mp hk)]
           simp only [smul_eq_mul]
           ring
@@ -540,10 +540,10 @@ def coefficientOperator (s : ℕ) (u : Fin s → ℕ → ℂ) (ρ : ℂ) :
     rw [mul_add, Finset.mul_sum]
     apply congrArg₂ (· + ·) (by ring)
     apply sum_congr rfl
-    intro k hk
+    intro k _hk
     rw [Finset.mul_sum]
     apply sum_congr rfl
-    intro j hj
+    intro j _hj
     ring
 /-- All formal power-series solutions in the fixed exponent gauge. -/
 def FormalSolution (s : ℕ) (u : Fin s → ℕ → ℂ) (ρ : ℂ) : Submodule ℂ (ℕ → ℂ) :=
@@ -760,9 +760,9 @@ theorem resonantCoordinateMap_injective {s : ℕ} (u : Fin s → ℕ → ℂ) (�
               finiteResidual s u ρ (resonanceCutoff s u ρ hρ) d i := by
             unfold finiteResidual
             apply sum_congr rfl
-            intro k hk
+            intro k _hk
             apply sum_congr rfl
-            intro j hj
+            intro j _hj
             rw [ih k k.isLt (k.isLt.trans i.isLt)]
           have hc := congrFun c.property i
           have hd := congrFun d.property i
