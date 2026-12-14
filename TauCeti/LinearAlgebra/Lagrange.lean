@@ -504,6 +504,15 @@ for the identity node map, stated at `ν` rather than `id ν` so that it rewrite
 theorem eval_basis_id_of_ne (h : μ ≠ ν) (hν : ν ∈ s) : (Lagrange.basis s id μ).eval ν = 0 :=
   eval_basis_of_ne (v := id) h hν
 
+/-- The value of the Lagrange basis polynomial of `μ` at a node `ν`: `1` if `ν = μ` and `0`
+otherwise. -/
+theorem eval_basis_id_of_mem (hν : ν ∈ s) :
+    (Lagrange.basis s id μ).eval ν = if μ = ν then 1 else 0 := by
+  split_ifs with h
+  · subst h
+    exact eval_basis_id_self hν
+  · exact eval_basis_id_of_ne h hν
+
 end IdNodes
 
 section Interpolate

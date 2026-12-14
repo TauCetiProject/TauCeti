@@ -169,8 +169,11 @@ private theorem smevalRingHom_basis_eq_zero_iff (hs : (minpoly K x).Splits)
     smevalRingHom K x (Lagrange.basis s id μ) = 0 ↔ μ ∉ eigenvalues K x := by
   rw [← map_zero (smevalRingHom K x), smevalRingHom_eq_iff x hs hq]
   simp only [eval_zero, ← mem_eigenvalues]
-  refine ⟨fun h hμ ↦ one_ne_zero ((Lagrange.eval_basis_id_self (hsub hμ)).symm.trans (h μ hμ)),
-    fun hμ ν hν ↦ Lagrange.eval_basis_id_of_ne (fun h : μ = ν ↦ hμ (h ▸ hν)) (hsub hν)⟩
+  refine ⟨fun h hμ ↦ ?_, fun hμ ν hν ↦ ?_⟩
+  · simpa [Lagrange.eval_basis_id_of_mem (hsub hμ)] using h μ hμ
+  · rw [Lagrange.eval_basis_id_of_mem (hsub hν), ite_eq_right_iff]
+    rintro rfl
+    exact absurd hν hμ
 
 /-- When the minimal polynomial of `x` splits and is squarefree, the spectral idempotent of `x`
 at `μ` vanishes exactly when `μ` is not an eigenvalue of `x`. -/
@@ -194,19 +197,16 @@ theorem eigenvalues_map_subset (h : minpoly K x ≠ 0) : eigenvalues K (f x) ⊆
     (Multiset.subset_of_le (roots.le_of_dvd h (minpoly_map_dvd x f)))
 
 /-- A unital multiplicative `K`-linear map sends the spectral idempotents of `x` to those of its
-image, at the eigenvalues of the image. -/
+image. At a scalar `μ` that is not an eigenvalue of the image, both sides vanish. -/
 theorem map_spectralIdempotent (hs : (minpoly K x).Splits) (hq : Squarefree (minpoly K x))
-    {μ : K} (hμ : μ ∈ eigenvalues K (f x)) :
-    f (spectralIdempotent K x μ) = spectralIdempotent K (f x) μ := by
+    (μ : K) : f (spectralIdempotent K x μ) = spectralIdempotent K (f x) μ := by
   have hd := minpoly_map_dvd x f
   have hts := eigenvalues_map_subset f hq.ne_zero
   rw [spectralIdempotent_def, map_smevalRingHom, spectralIdempotent_def,
     smevalRingHom_eq_iff (f x) (hs.of_dvd hq.ne_zero hd) (hq.squarefree_of_dvd hd)]
   intro ν hν
   rw [← mem_eigenvalues] at hν
-  by_cases h : μ = ν
-  · rw [← h, Lagrange.eval_basis_id_self (hts hμ), Lagrange.eval_basis_id_self hμ]
-  · rw [Lagrange.eval_basis_id_of_ne h (hts hν), Lagrange.eval_basis_id_of_ne h hν]
+  rw [Lagrange.eval_basis_id_of_mem (hts hν), Lagrange.eval_basis_id_of_mem hν]
 
 /-- The eigenvalues of the image of `x` under a unital multiplicative `K`-linear map are the
 eigenvalues of `x` whose spectral idempotents have nonzero image: the map sends the spectral

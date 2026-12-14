@@ -19,11 +19,11 @@ A complete system consists of nonzero pairwise orthogonal idempotents summing to
 Unlike Mathlib's `CompleteOrthogonalIdempotents`, `TauCeti.Jordan.IsCompleteSystem` makes
 sense without associative multiplication and excludes zero members. The index type may be
 empty, as it must be in the zero algebra. In an associative semiring a complete system is a
-complete orthogonal family of nonzero idempotents (`TauCeti.Jordan.isCompleteSystem_iff`).
-Combinations of its members multiply coordinatewise
-(`TauCeti.Jordan.IsCompleteSystem.sum_smul_mul_sum_smul`), so their span is a copy of the
-product ring, and over a division ring the members are linearly independent
-(`TauCeti.Jordan.IsCompleteSystem.linearIndependent`).
+complete orthogonal family of nonzero idempotents
+(`TauCeti.Jordan.isCompleteSystem_iff_completeOrthogonalIdempotents`). Combinations of its
+members multiply coordinatewise (`TauCeti.Jordan.IsCompleteSystem.sum_smul_mul_sum_smul`), so
+their span is a copy of the product ring, and over a division ring the members are linearly
+independent (`TauCeti.Jordan.IsCompleteSystem.linearIndependent`).
 
 A linear combination of a complete system admits a polynomial calculus. Recursive powers
 act on the coefficients separately, so Lagrange interpolation recovers the idempotents
@@ -232,7 +232,7 @@ end IsCompleteSystem
 
 /-- In an associative semiring a complete system is a complete orthogonal family of nonzero
 idempotents in the sense of Mathlib's `CompleteOrthogonalIdempotents`. -/
-theorem isCompleteSystem_iff {S : Type*} [Semiring S] {e : ι → S} :
+theorem isCompleteSystem_iff_completeOrthogonalIdempotents {S : Type*} [Semiring S] {e : ι → S} :
     IsCompleteSystem e ↔ CompleteOrthogonalIdempotents e ∧ ∀ i, e i ≠ 0 :=
   ⟨fun h ↦ ⟨⟨⟨h.isIdempotentElem, h.orthogonal⟩, h.sum_eq_one⟩, h.nonzero⟩,
     fun h ↦ ⟨h.2, h.1.ortho, h.1.complete⟩⟩
@@ -368,10 +368,9 @@ theorem spectralIdempotent_sum_smul (he : IsCompleteSystem e) (c : ι → K) (i 
   rw [spectralIdempotent_def, he.smevalRingHom_sum_smul, he.eigenvalues_sum_smul,
     Finset.sum_filter]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hj := Finset.mem_image_of_mem c (Finset.mem_univ j)
-  split_ifs with h
-  · rw [← h, Lagrange.eval_basis_id_self hj, one_smul]
-  · rw [Lagrange.eval_basis_id_of_ne (Ne.symm h) hj, zero_smul]
+  rw [Lagrange.eval_basis_id_of_mem (Finset.mem_image_of_mem c (Finset.mem_univ j)), ite_smul,
+    one_smul, zero_smul]
+  exact if_congr eq_comm rfl rfl
 
 /-- When the coefficients are distinct, the spectral idempotents of a combination of a complete
 system are its members. -/
