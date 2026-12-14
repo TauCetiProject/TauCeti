@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # The elements of one ideal congruent to one modulo another
@@ -22,7 +23,9 @@ be enumerated by translating that subgroup once.
 * `Ideal.isCoprime_iff_exists_mem_and_sub_one_mem`: the set is nonempty exactly when `I`
   and `J` are coprime;
 * `Ideal.setOf_mem_and_sub_one_mem_eq_vadd_inf`: the set is a coset of `I ⊓ J`;
-* `Ideal.setOf_mem_and_sub_one_mem_eq_vadd_mul`: the same coset written over `I * J`.
+* `Ideal.setOf_mem_and_sub_one_mem_eq_vadd_mul`: the same coset written over `I * J`;
+* `Ideal.quotientProdMulEquivOfSection`: chosen representatives in `I` of all classes
+  modulo `J` identify `I` with the product of `R ⧸ J` and `I * J`.
 -/
 
 public section
@@ -70,6 +73,41 @@ theorem setOf_mem_and_sub_one_mem_eq_vadd_mul {ξ : R} (hξI : ξ ∈ I) (hξJ :
   -- the `Ideal R` ascription keeps `*` the ideal product: `open Pointwise` also gives `Set R` one
   rw [mul_eq_inf_of_isCoprime (isCoprime_iff_exists_mem_and_sub_one_mem.mpr ⟨ξ, hξI, hξJ⟩),
     setOf_mem_and_sub_one_mem_eq_vadd_inf hξI hξJ]
+
+variable (I) in
+/-- A section of reduction modulo `J` with values in `I` identifies `I` with the disjoint union
+of translates of `I * J`. The pair `(x, b)` maps to the chosen representative of `x` plus `b`. -/
+def quotientProdMulEquivOfSection (r : R ⧸ J → I)
+    (hr : ∀ x, Ideal.Quotient.mk J (r x) = x) : (R ⧸ J) × (I * J : Ideal R) ≃ I := by
+  have hcop : IsCoprime I J := isCoprime_iff_exists_mem_and_sub_one_mem.mpr
+    ⟨r 1, (r 1).property, (Ideal.Quotient.mk_eq_one_iff_sub_mem (r 1 : R)).mp (hr 1)⟩
+  exact
+    { toFun := fun (x, b) ↦ ⟨r x + b, I.add_mem (r x).property (Ideal.mul_le_left b.property)⟩
+      invFun := fun a ↦ (Ideal.Quotient.mk J a, ⟨a - r (Ideal.Quotient.mk J a), by
+        rw [Ideal.mul_eq_inf_of_isCoprime hcop]
+        exact ⟨I.sub_mem a.property (r _).property,
+          (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mp (hr _).symm⟩⟩)
+      left_inv := fun (x, b) ↦ by
+        have hb : Ideal.Quotient.mk J b = 0 :=
+          Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_le_right b.property)
+        have hx : Ideal.Quotient.mk J ((r x : R) + b) = x := by rw [map_add, hr, hb, add_zero]
+        have hsub : (r x : R) + b - r (Ideal.Quotient.mk J ((r x : R) + b)) = b := by
+          rw [hx, add_sub_cancel_left]
+        exact Prod.ext hx (Subtype.ext hsub)
+      right_inv := fun a ↦ Subtype.ext (add_sub_cancel _ _) }
+
+/-- The equivalence sends a residue class and an element of the product ideal to their translate. -/
+theorem coe_quotientProdMulEquivOfSection_apply (r : R ⧸ J → I)
+    (hr : ∀ x, Ideal.Quotient.mk J (r x) = x) (x : R ⧸ J) (b : (I * J : Ideal R)) :
+    (I.quotientProdMulEquivOfSection r hr (x, b) : R) = (r x : R) + b :=
+  (rfl)
+
+/-- Reducing the translated element modulo `J` recovers its residue coordinate. -/
+@[simp]
+theorem mk_quotientProdMulEquivOfSection_apply (r : R ⧸ J → I)
+    (hr : ∀ x, Ideal.Quotient.mk J (r x) = x) (x : R ⧸ J) (b : (I * J : Ideal R)) :
+    Ideal.Quotient.mk J (I.quotientProdMulEquivOfSection r hr (x, b) : R) = x :=
+  congrArg Prod.fst ((I.quotientProdMulEquivOfSection r hr).symm_apply_apply (x, b))
 
 end CommRing
 

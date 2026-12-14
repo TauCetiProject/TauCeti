@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
 public import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
+import TauCeti.RingTheory.Ideal.CoprimeCoset
 
 /-!
 # Poisson summation for Hecke's twisted theta series
@@ -79,6 +80,7 @@ private theorem hasSum_residueCharacter (χ : Grossencharacter K 𝔪)
       (Units.mk0 (𝔞 : FractionalIdeal (𝓞 K)⁰ K) (FractionalIdeal.coeIdeal_ne_zero.mpr h𝔞)) hy)
   have hsingle : HasSum (Pi.single (M := fun _ : 𝔞 ↦ ℂ) 0 χ.heckeEpsilon) χ.heckeEpsilon :=
     hasSum_pi_single 0 χ.heckeEpsilon
+  -- The reindexed theta series is the sum of `g` plus the origin correction.
   suffices HasSum F (χ.heckeEpsilon + ∑' a, g a) from this
   rw [funext hF]
   exact hsingle.add hs.hasSum
@@ -99,28 +101,7 @@ private theorem heckeTheta_eq_sum_shifted (χ : Grossencharacter K 𝔪)
   classical
   let := Fintype.ofFinite (𝓞 K ⧸ χ.conductor.finitePart)
   let c := Ideal.Quotient.mk χ.conductor.finitePart
-  have hcop : IsCoprime 𝔞 χ.conductor.finitePart := by
-    rw [Ideal.isCoprime_iff_sup_eq, Ideal.eq_top_iff_one]
-    have hm : 1 - (r 1 : 𝓞 K) ∈ χ.conductor.finitePart :=
-      (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mp ((map_one c).trans (hr 1).symm)
-    exact Submodule.mem_sup.mpr ⟨_, (r 1).property, _, hm, add_sub_cancel ..⟩
-  let e : (𝓞 K ⧸ χ.conductor.finitePart) × (𝔞 * χ.conductor.finitePart : Ideal (𝓞 K)) ≃ 𝔞 :=
-    { toFun := fun (x, b) ↦ ⟨r x + b, 𝔞.add_mem (r x).property (Ideal.mul_le_left b.property)⟩
-      invFun := fun a ↦ (c a, ⟨a - r (c a), by
-        rw [Ideal.mul_eq_inf_of_isCoprime hcop]
-        exact ⟨𝔞.sub_mem a.property (r (c a)).property, (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mp
-          (hr (c a)).symm⟩⟩)
-      left_inv := fun (x, b) ↦ by
-        have hb : c b = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_le_right b.property)
-        have hx : c ((r x : 𝓞 K) + b) = x := by rw [map_add, hr, hb, add_zero]
-        have hsub : (r x : 𝓞 K) + b - r (c ((r x : 𝓞 K) + b)) = b := by
-          rw [hx, add_sub_cancel_left]
-        exact Prod.ext hx (Subtype.ext hsub)
-      right_inv := fun a ↦ Subtype.ext (add_sub_cancel _ _) }
-  have hw (x : 𝓞 K ⧸ χ.conductor.finitePart)
-      (b : (𝔞 * χ.conductor.finitePart : Ideal (𝓞 K))) :
-      c ((r x : 𝓞 K) + b) = x := by
-    exact congrArg Prod.fst (e.symm_apply_apply (x, b))
+  let e := 𝔞.quotientProdMulEquivOfSection r hr
   let F : 𝔞 → ℂ := fun a ↦ χ.primitive.residueCharacter (c a) *
     χ.harmonicFactor (mixedEmbedding K (algebraMap (𝓞 K) K a)) *
       archGaussian y (mixedEmbedding K (algebraMap (𝓞 K) K a))
@@ -133,7 +114,9 @@ private theorem heckeTheta_eq_sum_shifted (χ : Grossencharacter K 𝔪)
     _ = _ := by
       rw [tsum_fintype]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
-      simp only [Function.comp_def, F, e, Equiv.coe_fn_mk, hw, mul_assoc, tsum_mul_left]
+      simp only [Function.comp_def, F, c, e, Ideal.mk_quotientProdMulEquivOfSection_apply,
+        mul_assoc, tsum_mul_left]
+      simp only [Ideal.coe_quotientProdMulEquivOfSection_apply]
 
 -- Read shifted Poisson summation in trace-pairing coordinates.
 open scoped Classical in
@@ -195,12 +178,30 @@ private theorem sum_mul_tsum_traceAddChar_eq_tsum_gaussSum (χ : Grossencharacte
   rw [gaussSum_def, _root_.gaussSum, Finset.sum_mul]
   exact Finset.sum_congr rfl fun x _ ↦ by ring
 
+-- Multiplying a frequency by an element of one factor leaves it dual to the other factor.
+private theorem mul_mem_dual_of_mem_dual_mul {𝔞 F : Ideal (𝓞 K)} (a : 𝔞)
+    (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
+    (hJ : (J : FractionalIdeal (𝓞 K)⁰ K) = (𝔞 : FractionalIdeal (𝓞 K)⁰ K) *
+      (F : FractionalIdeal (𝓞 K)⁰ K))
+    (z : (FractionalIdeal.dualEquiv ℤ ℚ J : Submodule (𝓞 K) K)) :
+    algebraMap (𝓞 K) K a * (z : K) ∈
+      (FractionalIdeal.dual ℤ ℚ (F : FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K) := by
+  have hF := right_ne_zero_of_mul (hJ ▸ J.ne_zero)
+  have hle : FractionalIdeal.dual ℤ ℚ (J : FractionalIdeal (𝓞 K)⁰ K) *
+      (𝔞 : FractionalIdeal (𝓞 K)⁰ K) ≤ FractionalIdeal.dual ℤ ℚ (F : FractionalIdeal (𝓞 K)⁰ K) := by
+    rw [FractionalIdeal.le_dual_iff ℤ ℚ hF, mul_assoc, ← hJ,
+      FractionalIdeal.dual_mul_self ℤ ℚ J.ne_zero]
+  have hz : (z : K) ∈ FractionalIdeal.dual ℤ ℚ (J : FractionalIdeal (𝓞 K)⁰ K) := by
+    simpa only [FractionalIdeal.coe_dualEquiv, FractionalIdeal.mem_coeToSubmodule] using z.property
+  rw [FractionalIdeal.mem_coeToSubmodule, mul_comm]
+  exact hle (FractionalIdeal.mul_mem_mul hz (FractionalIdeal.mem_coeIdeal_of_mem _ a.property))
+
 open scoped Classical in
 /-- Poisson summation for the theta series of an integral ideal `𝔞` prime to the finite
 conductor. The frequencies lie in the trace dual of `𝔞 𝔣₀`, where `𝔣₀` is the finite conductor.
 If `a₀ ∈ 𝔞` represents `1` modulo `𝔣₀`, the coefficient at frequency `z` is the trace Gauss
 sum at `a₀ z`, with the positive Fourier sign. -/
-theorem heckeTheta_eq_gaussSum (χ : Grossencharacter K 𝔪)
+theorem heckeTheta_eq_mul_tsum_traceDual_gaussSum (χ : Grossencharacter K 𝔪)
     (𝔞 : Ideal (𝓞 K)) (h𝔞 : 𝔞 ≠ ⊥) (a₀ : 𝔞)
     (ha₀ : Ideal.Quotient.mk χ.conductor.finitePart a₀ = 1)
     {y : realSpace K} (hy : ∀ w, 0 < y w) :
@@ -211,17 +212,8 @@ theorem heckeTheta_eq_gaussSum (χ : Grossencharacter K 𝔪)
     let scale (z : (D : Submodule (𝓞 K) K)) :
         (FractionalIdeal.dual ℤ ℚ (F : FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K) :=
       ⟨algebraMap (𝓞 K) K a₀ * z, by
-        rw [FractionalIdeal.mem_coeToSubmodule, FractionalIdeal.mem_dual
-          (FractionalIdeal.coeIdeal_ne_zero.mpr χ.conductor.finitePart_ne_bot)]
-        have hz : (z : K) ∈ FractionalIdeal.dual ℤ ℚ (J : FractionalIdeal (𝓞 K)⁰ K) := by
-          rw [← FractionalIdeal.coe_dualEquiv]
-          exact z.property
-        intro t ht
-        have hprod : algebraMap (𝓞 K) K a₀ * t ∈ (J : FractionalIdeal (𝓞 K)⁰ K) := by
-          rw [Units.val_mk0, FractionalIdeal.coeIdeal_mul]
-          exact FractionalIdeal.mul_mem_mul (FractionalIdeal.mem_coeIdeal_of_mem _ a₀.property) ht
-        simpa only [Algebra.traceForm_apply, mul_assoc, mul_left_comm] using
-          (FractionalIdeal.mem_dual J.ne_zero).mp hz _ hprod⟩
+        exact mul_mem_dual_of_mem_dual_mul (F := F) a₀ J
+          (by rw [Units.val_mk0, FractionalIdeal.coeIdeal_mul]) z⟩
     χ.heckeTheta (Units.mk0 (𝔞 : FractionalIdeal (𝓞 K)⁰ K)
         (FractionalIdeal.coeIdeal_ne_zero.mpr h𝔞)) y =
       (ZLattice.covolume (idealLattice K J) : ℂ)⁻¹ * (-I) ^ χ.harmonicDegree *
@@ -236,7 +228,7 @@ theorem heckeTheta_eq_gaussSum (χ : Grossencharacter K 𝔪)
   let c := Ideal.Quotient.mk F
   let r (x : 𝓞 K ⧸ F) : 𝔞 := ⟨x.out * a₀, 𝔞.mul_mem_left _ a₀.property⟩
   have hr (x : 𝓞 K ⧸ F) : c (r x) = x :=
-    (map_mul c _ _).trans (by rw [ha₀, mul_one]; exact Quotient.out_eq' x)
+    (map_mul c _ _).trans (by rw [ha₀, mul_one, Ideal.Quotient.mk_out])
   let C := (ZLattice.covolume (idealLattice K J) : ℂ)⁻¹ * (-I) ^ χ.harmonicDegree *
     (((√(archNorm y))⁻¹ : ℝ) : ℂ) * ((∏ w, (y w)⁻¹ ^ χ.harmonicExponent w : ℝ) : ℂ)
   let G (z : (D : Submodule (𝓞 K) K)) :=
@@ -246,7 +238,7 @@ theorem heckeTheta_eq_gaussSum (χ : Grossencharacter K 𝔪)
     (F.traceAddChar (scale z) x : ℂ)
   have hphase (x : 𝓞 K ⧸ F) (z : (D : Submodule (𝓞 K) K)) :
       phase x z = (numberFieldTraceChar K (algebraMap (𝓞 K) K (r x) * z) : ℂ) := by
-    have hx : c x.out = x := Quotient.out_eq' x
+    have hx : c x.out = x := Ideal.Quotient.mk_out x
     calc
       _ = F.traceAddChar (scale z) (c x.out) := by rw [hx]
       _ = _ := by
