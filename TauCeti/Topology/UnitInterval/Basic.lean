@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Order.Lattice
 public import Mathlib.Topology.UnitInterval
-import Mathlib.LinearAlgebra.AffineSpace.AffineMap
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 import TauCeti.Order.Interval.Set.Inclusion
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -78,9 +78,8 @@ theorem Set.Icc.convexComb_injective {a b : ℝ} {x y : Icc a b} (h : x ≠ y) :
 at distance `s * dist x y` from `x`. -/
 theorem Set.Icc.dist_convexComb_left {a b : ℝ} (x y : Icc a b) (s : I) :
     dist (Icc.convexComb x y s) x = s * dist x y := by
-  simp only [Subtype.dist_eq, Real.dist_eq, Icc.coe_convexComb]
-  rw [show (1 - (s : ℝ)) * x + s * y - x = s * (y - x) by ring, abs_mul, abs_of_nonneg s.property.1,
-    abs_sub_comm]
+  rw [Subtype.dist_eq, Subtype.dist_eq, Icc.coe_convexComb, ← AffineMap.lineMap_apply_ring,
+    dist_lineMap_left, Real.norm_eq_abs, abs_of_nonneg s.property.1]
 
 namespace TauCeti
 

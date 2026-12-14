@@ -22,11 +22,9 @@ compact. Then for every label `g`, the signed count of the nondegenerate fixed p
 is the same at both ends (`TauCeti.sum_fixedPointSign_eq_of_homotopy`), although fixed points may
 be created or cancelled at intermediate times.
 
-This is the comparison that the orbit zeta function of a perturbation of a surface map, indexed by
-the classes in `H₁` of the mapping torus rather than only by periods, needs along an isotopy: for
-the iterate `F_t = ψ_t^[n]` of an isotopy of perturbations `ψ_t`, the label of a fixed point is the
-class of the closed orbit of the suspension through it. That this label is continuous on the fixed
-set of the isotopy is not proved here.
+For example, for the iterate `F_t = ψ_t^[n]` of an isotopy of maps `ψ_t`, the label of a fixed
+point can be the class in `H₁` of the mapping torus of the closed orbit of the suspension through
+it.
 
 The proof restricts each `F_t` to the open set of the points that are not fixed points of another
 label. There the index is the signed count of the fixed points of label `g`
