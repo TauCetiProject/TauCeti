@@ -52,10 +52,12 @@ near its orbits: near a fixed point, in the weight normal form
 and near an orbit over the relative interior of a face of the moment polytope the model is the
 invariant set where the coordinates of the facets not containing that face do not vanish. Since
 this space is itself a manifold with a Hamiltonian action of `G`, whose equivariant moment map is
-part of the Hamiltonian torus data above, the orbit comparison theorem
+part of the Hamiltonian torus data above, it is a candidate for the orbit comparison theorem
 `exists_partialDiffeomorph_apply_eq_of_symplecticSlice`, in the namespace
-`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`, applies to it and a symplectic toric manifold once
-their stabilizers and symplectic slice representations match. Two local isomorphisms of toric
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`. That theorem has further hypotheses, not checked
+here: among them, `G` is compact (for instance a torus), both forms are closed and nondegenerate,
+the two points have equal moment values, and their stabilizers and symplectic slice
+representations match. Two local isomorphisms of toric
 manifolds over a face then differ by one of the automorphisms classified here, as in the
 uniqueness half of Delzant's classification.
 
@@ -72,7 +74,8 @@ uniqueness half of Delzant's classification.
 * `TauCeti.linearActionMomentMap_apply_eq_weightMomentMap_apply`: its moment map is the moment map
   `weightMomentMap α` of the weight model.
 * `TauCeti.hamiltonianTorusData_linearActionMomentMap_of_smul_eq_weightRotation`: for commutative
-  `G`, it is a Hamiltonian torus action with this moment map.
+  `G`, it is a Hamiltonian torus action whose moment map is the quadratic moment map of the
+  action.
 * `TauCeti.exists_hasFDerivAt_eq_momentTwist_linearActionMomentMap`: its automorphisms over open
   sets of `𝔤*` are, near every point, moment twists by gradients.
 
@@ -253,7 +256,46 @@ theorem linearActionMomentMap_apply_eq_weightMomentMap_apply
   simp only [weightGenerator_apply_fst, weightGenerator_apply_snd]
   ring
 
+variable [FiniteDimensional ℝ E] in
+/-- **The moment map of the action through characters is the moment map of the weight model**, as
+a continuous linear functional: the quadratic moment map of the linear action of `G` on `(ℂ^ι, ω)`
+through characters with real weights `α_k` is `weightMomentMap α` at every point. -/
+theorem toContinuousLinearMap_linearActionMomentMap
+    (hχ : ∀ (g : G) z, g • z = weightRotation (fun k ↦ arg (χ k g : ℂ)) z)
+    (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
+    (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E)
+      (SymplecticForm.linearActionMomentMap I G stdSymplecticForm z) = weightMomentMap α z :=
+  ContinuousLinearMap.ext (linearActionMomentMap_apply_eq_weightMomentMap_apply hχ hα z)
+
 end Hamiltonian
+
+/-! ### The action through characters is a Hamiltonian torus action -/
+
+section HamiltonianTorus
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G]
+  [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G]
+  [DistribMulAction G (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
+  [SMulCommClass G ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
+  [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ G
+    (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)] {F : Type*} [FunLike F G Circle] {χ : ι → F}
+
+/-- **The action through characters is a Hamiltonian torus action.** If a commutative Lie group
+`G` acts on `ℂ^ι` through characters, then it preserves the standard symplectic form, since it acts
+by rotations, and its quadratic moment map is the moment map of Hamiltonian torus data for the
+standard form. Under real weights `α_k`, this moment map is `weightMomentMap α`
+(`TauCeti.toContinuousLinearMap_linearActionMomentMap`). -/
+theorem hamiltonianTorusData_linearActionMomentMap_of_smul_eq_weightRotation
+    (hχ : ∀ (g : G) z, g • z = weightRotation (fun k ↦ arg (χ k g : ℂ)) z) :
+    stdSymplecticForm.constSmooth.HamiltonianTorusData
+      (SymplecticForm.linearActionMomentMap I G
+        (stdSymplecticForm : SymplecticForm (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι))) := by
+  refine SymplecticForm.hamiltonianTorusData_linearActionMomentMap _ fun g u w ↦ ?_
+  rw [hχ, hχ, stdSymplecticForm_weightRotation]
+
+end HamiltonianTorus
 
 /-! ### Automorphisms of the weight model are moment twists -/
 
@@ -267,30 +309,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ G
     (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)] {F : Type*} [FunLike F G Circle] {χ : ι → F}
   {α : ι → StrongDual ℝ E}
-
-/-- **The moment map of the action through characters is the moment map of the weight model**, as
-a continuous linear functional: the quadratic moment map of the linear action of `G` on `(ℂ^ι, ω)`
-through characters with real weights `α_k` is `weightMomentMap α` at every point. -/
-theorem toContinuousLinearMap_linearActionMomentMap
-    (hχ : ∀ (g : G) z, g • z = weightRotation (fun k ↦ arg (χ k g : ℂ)) z)
-    (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
-    (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E)
-      (SymplecticForm.linearActionMomentMap I G stdSymplecticForm z) = weightMomentMap α z :=
-  ContinuousLinearMap.ext (linearActionMomentMap_apply_eq_weightMomentMap_apply hχ hα z)
-
-omit [T2Space G] [I.Boundaryless] in
-/-- **The action through characters is a Hamiltonian torus action.** If a commutative Lie group
-`G` acts on `ℂ^ι` through characters, then it preserves the standard symplectic form, since it acts
-by rotations, and its quadratic moment map, which is `weightMomentMap α`, is the moment map of
-Hamiltonian torus data for the standard form. -/
-theorem hamiltonianTorusData_linearActionMomentMap_of_smul_eq_weightRotation
-    (hχ : ∀ (g : G) z, g • z = weightRotation (fun k ↦ arg (χ k g : ℂ)) z) :
-    stdSymplecticForm.constSmooth.HamiltonianTorusData
-      (SymplecticForm.linearActionMomentMap I G
-        (stdSymplecticForm : SymplecticForm (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι))) := by
-  refine SymplecticForm.hamiltonianTorusData_linearActionMomentMap _ fun g u w ↦ ?_
-  rw [hχ, hχ, stdSymplecticForm_weightRotation]
 
 variable {U : Set (StrongDual ℝ E)}
   {Φ : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
