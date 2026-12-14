@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.HoferNorm
 public import TauCeti.Geometry.Symplectic.Lagrangian.Hamiltonian
 public import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
 import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Integral
+import TauCeti.Geometry.Symplectic.Floer.CylinderAction
 
 /-!
 # Continuation strips with boundary on a Hamiltonian isotopy
@@ -245,13 +246,6 @@ theorem
 
 /-! ### Energy bounds -/
 
-omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] in
-/-- A `C¹` time-dependent Hamiltonian `H_t`, read as a Hamiltonian `H (s, t) = H_t` on the strip. -/
-private theorem contMDiff_uncurry_comp_snd {H : ℝ → M → ℝ}
-    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) :
-    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry fun (w : ℝ × ℝ) ↦ H w.2) :=
-  hH.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
-
 omit [FiniteDimensional ℝ E] in
 /-- Along a filter on which the time reparametrization `β` is eventually `t₀`, the actions of the
 paths `u(s, ·)` from `L₀` to the moving Lagrangian `φ_{β s}(L₁)`, computed with the primitives
@@ -398,7 +392,7 @@ theorem lagrangianPathAction_le_lagrangianPathAction_add_of_tendsto_of_movingPri
     prod_mono (subset_univ _) le_rfl
   have h :=
     integral_floerEnergyDensity_eq_lagrangianPathAction_sub_sub_integral_add_of_movingPrimitiveTerm
-      hσ hθ (contMDiff_uncurry_comp_snd hH) hu hi₀ hh₀ hL₀ hc₀ hf₁ hk hkL hβ hK hc₁
+      hσ hθ (Floer.contMDiff_uncurry_comp_snd hH) hu hi₀ hh₀ hL₀ hc₀ hf₁ hk hkL hβ hK hc₁
       (neg_le_self n.cast_nonneg)
       (fun s _ ↦ hu₀ s) fun s _ ↦ hu₁ s
   have hnonneg := setIntegral_nonneg (μ := volume) (measurableSet_Icc.prod measurableSet_Icc)
@@ -479,7 +473,7 @@ theorem lintegral_floerEnergyDensity_le_lagrangianPathAction_sub_add_of_movingPr
             (fun s hs ↦ by simp [hβ₁ s hs]) fun h ↦ hs (Ioo_subset_Icc_self h), zero_mul]
   have key :=
     hσ.lintegral_floerEnergyDensity_eq_of_tendsto_lagrangianPathAction_sub_integral_add hα
-      (contMDiff_uncurry_comp_snd hH) hu
+      (Floer.contMDiff_uncurry_comp_snd hH) hu
       (i₀ := fun _ ↦ i₀) (f₀ := fun _ y ↦ -h₀ y) (i₁ := fun s y ↦ Φ (β s, f₁ y))
       (f₁ := fun s y ↦ -k (y, β s)) (hi₀.comp mdifferentiable_snd) (hh₀.neg.comp contMDiff_snd)
       (fun _ ↦ mpullback_neg_eq_mextDeriv_ofFunction_neg hL₀) hc₀ hi₁ hk₁
