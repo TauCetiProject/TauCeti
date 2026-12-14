@@ -92,22 +92,24 @@ smooth and `Re ⟪i ψ, φ⟫` smooth (`TauCeti.SeibergWitten.smoothVariations`)
 coupling `t` is a linear map to the smooth functions (`TauCeti.SeibergWitten.gaugeRow`), and
 `d₀` is a linear map from the smooth functions
 (`TauCeti.SeibergWitten.gaugeDirectionLinearMap`). Their composite is the gauge-fixing Laplacian
-at coupling `t`, bijective for `t > 0` at an irreducible configuration
-(`TauCeti.SeibergWitten.bijective_gaugeRow_comp_gaugeDirectionLinearMap`). So for any linear map
-`d₁` on the smooth variations vanishing on the gauge directions, the kernel of the gauge-fixed
-operator `(d₀*_{t ψ}, d₁)` is `ker d₁ ⧸ range d₀` and its cokernel is the cokernel of `d₁`,
-whatever the coupling `t > 0`, and the determinant lines of the gauge-fixed operators in two slices
-are canonically isomorphic (`LinearMap.gaugeFixedDetLineEquiv`, in
+at coupling `t`, bijective for `t > 0` at an irreducible configuration, and this persists after
+restricting the gauge row and corestricting `d₀` to any space `V` of smooth variations containing
+the gauge directions (`TauCeti.SeibergWitten.bijective_gaugeRow_comp_gaugeDirectionLinearMap`). So
+for any linear map `d₁` on such a `V` vanishing on the gauge directions, the kernel of the
+gauge-fixed operator `(d₀*_{t ψ}, d₁)` is `ker d₁ ⧸ range d₀` and its cokernel is the cokernel
+of `d₁`, whatever the coupling `t > 0`, and the determinant lines of the gauge-fixed operators in
+two slices are canonically isomorphic (`LinearMap.gaugeFixedDetLineEquiv`, in
 `TauCeti.LinearAlgebra.Determinant.GaugeFixed`); they are lines when `ker d₁ ⧸ range d₀` and the
 cokernel of `d₁` are finite-dimensional. On kernels the isomorphism from coupling `s` to coupling
 `t` is `p ↦ p - d₀ f`, where `d₀*_{t ψ} d₀ f = (t - s) Re ⟪i ψ, φ⟫`
 (`TauCeti.SeibergWitten.coe_gaugeFixedKerEquiv_trans_symm_gaugeRow`).
 
-The linearization of the Seiberg–Witten map at a solution is not such a `d₁`: the smooth variations
-constrain `φ` only through `Re ⟪i ψ, φ⟫`, so the Dirac part of the linearization is not defined as
-a linear map on them. Applying the comparison to it needs a domain on which `φ` is smooth (or a
-Sobolev completion), and this, the inverse between Sobolev completions `H^(s-1) → H^(s+1)` and the
-nonlinear slice theorem built from it are not treated here.
+The linearization of the Seiberg–Witten map at a solution is not a linear map on all the smooth
+variations: they constrain `φ` only through `Re ⟪i ψ, φ⟫`, so the Dirac part of the linearization
+is not defined on them. The results above are stated for any `V ≤ smoothVariations I ψ` containing
+the gauge directions so that a domain on which `φ` is smooth can be used as `V`. Constructing the
+linearization on such a domain, the Sobolev completions with the inverse `H^(s-1) → H^(s+1)`, and
+the nonlinear slice theorem built from it are not treated here.
 
 ## Main definitions
 
@@ -141,8 +143,8 @@ nonlinear slice theorem built from it are not treated here.
 * `TauCeti.SeibergWitten.gaugeAdjoint_two_smul_smul_prodMk_two_smul_smul`: Taubes's charge-one
   gauge row is the row at coupling `2` in the determinant-connection variables.
 * `TauCeti.SeibergWitten.bijective_gaugeRow_comp_gaugeDirectionLinearMap`: for `t > 0` and
-  `ψ ≠ 0`, the gauge row at coupling `t` is a gauge row in the sense of
-  `LinearMap.gaugeFixedDetLineEquiv`.
+  `ψ ≠ 0`, the gauge row at coupling `t` on any space of smooth variations containing the gauge
+  directions is a gauge row in the sense of `LinearMap.gaugeFixedDetLineEquiv`.
 * `TauCeti.SeibergWitten.coe_gaugeFixedKerEquiv_trans_symm_gaugeRow`: the change of slice on the
   kernels of the gauge-fixed operators.
 
@@ -699,52 +701,66 @@ theorem gaugeRow_comp_gaugeDirectionLinearMap {t : ℝ} (ht : 0 < t) {ψ : (x : 
   LinearMap.ext fun f ↦ ContMDiffMap.ext fun x ↦ by simp
 
 /-- **The gauge rows at positive couplings are gauge rows.** On a closed connected manifold, for
-`t > 0` and a spinor field `ψ` that does not vanish identically with `|ψ|²` smooth, the gauge row
-at coupling `t` composed with the gauge action, `d₀*_{t ψ} d₀`, is bijective on the smooth
-functions. So for every linear map `d₁` on the smooth variations vanishing on the gauge
-directions, the gauge-fixed operators `(d₀*_{s ψ}, d₁)` and `(d₀*_{t ψ}, d₁)` at two positive
-couplings have canonically isomorphic determinant lines (`LinearMap.gaugeFixedDetLineEquiv`), which
-are lines when `ker d₁ ⧸ range d₀` and the cokernel of `d₁` are finite-dimensional. Taubes's
-charge-one slice is the slice at coupling `2` and the slice of the metric `|A'|² + Re ⟪Ψ', Ψ'⟫` on
-determinant connections and spinors is the slice at coupling `1`
-(`TauCeti.SeibergWitten.gaugeAdjoint_two_smul_smul_prodMk_two_smul_smul`). -/
+`t > 0` and a spinor field `ψ` that does not vanish identically with `|ψ|²` smooth, let `V` be a
+space of smooth variations containing the gauge directions (for instance all of them,
+`V = TauCeti.SeibergWitten.smoothVariations I ψ`). Then the gauge row at coupling `t` on `V`
+composed with the gauge action into `V`, `d₀*_{t ψ} d₀`, is bijective on the smooth functions. So
+for every linear map `d₁` on `V` vanishing on the gauge directions, the gauge-fixed operators
+`(d₀*_{s ψ}, d₁)` and `(d₀*_{t ψ}, d₁)` at two positive couplings have canonically isomorphic
+determinant lines (`LinearMap.gaugeFixedDetLineEquiv`), which are lines when `ker d₁ ⧸ range d₀`
+and the cokernel of `d₁` are finite-dimensional. Taubes's charge-one slice is the slice at coupling
+`2` and the slice of the metric `|A'|² + Re ⟪Ψ', Ψ'⟫` on determinant connections and spinors is
+the slice at coupling `1` (`TauCeti.SeibergWitten.gaugeAdjoint_two_smul_smul_prodMk_two_smul_smul`).
+-/
 theorem bijective_gaugeRow_comp_gaugeDirectionLinearMap {t : ℝ} (ht : 0 < t)
-    {ψ : (x : M) → W x} (hψ : ContMDiff I 𝓘(ℝ) ∞ fun x ↦ ‖ψ x‖ ^ 2) (hψ₀ : ∃ x, ψ x ≠ 0) :
-    Function.Bijective (gaugeRow I t ψ ∘ₗ gaugeDirectionLinearMap I ψ hψ) := by
-  rw [gaugeRow_comp_gaugeDirectionLinearMap ht hψ hψ₀]
+    {ψ : (x : M) → W x} (hψ : ContMDiff I 𝓘(ℝ) ∞ fun x ↦ ‖ψ x‖ ^ 2) (hψ₀ : ∃ x, ψ x ≠ 0)
+    {V : Submodule ℝ (((x : M) → TangentSpace I x) × ((x : M) → W x))}
+    (hV : V ≤ smoothVariations I ψ)
+    (hd₀ : ∀ f, (smoothVariations I ψ).subtype (gaugeDirectionLinearMap I ψ hψ f) ∈ V) :
+    Function.Bijective ((gaugeRow I t ψ ∘ₗ Submodule.inclusion hV) ∘ₗ
+      ((smoothVariations I ψ).subtype ∘ₗ gaugeDirectionLinearMap I ψ hψ).codRestrict V hd₀) := by
+  have hcomp : Submodule.inclusion hV ∘ₗ
+      ((smoothVariations I ψ).subtype ∘ₗ gaugeDirectionLinearMap I ψ hψ).codRestrict V hd₀ =
+      gaugeDirectionLinearMap I ψ hψ :=
+    LinearMap.ext fun f ↦ Subtype.ext (by simp)
+  rw [LinearMap.comp_assoc, hcomp, gaugeRow_comp_gaugeDirectionLinearMap ht hψ hψ₀]
   exact (gaugeLaplacianEquiv I M ht hψ hψ₀).bijective
 
 /-- **Changing the slice of the gauge-fixed operator.** Let `s, t > 0`, let `ψ` not vanish
-identically with `|ψ|²` smooth, and let `d₁` be a linear map on the smooth variations vanishing on
-the gauge directions. The isomorphism between the kernels of the gauge-fixed operators
-`(d₀*_{s ψ}, d₁)` and `(d₀*_{t ψ}, d₁)` underlying `LinearMap.gaugeFixedDetLineEquiv` sends
-`p = (X, φ)` to `p - d₀ f`, where `f` solves the gauge-fixing equation at coupling `t`,
-`d₀*_{t ψ} d₀ f = (t - s) Re ⟪i ψ, φ⟫`. -/
+identically with `|ψ|²` smooth, let `V` be a space of smooth variations containing the gauge
+directions, and let `d₁` be a linear map on `V` vanishing on the gauge directions. The isomorphism
+between the kernels of the gauge-fixed operators `(d₀*_{s ψ}, d₁)` and `(d₀*_{t ψ}, d₁)` underlying
+`LinearMap.gaugeFixedDetLineEquiv` sends `p = (X, φ)` to `p - d₀ f`, where `f` solves the
+gauge-fixing equation at coupling `t`, `d₀*_{t ψ} d₀ f = (t - s) Re ⟪i ψ, φ⟫`. -/
 theorem coe_gaugeFixedKerEquiv_trans_symm_gaugeRow {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
     {ψ : (x : M) → W x} (hψ : ContMDiff I 𝓘(ℝ) ∞ fun x ↦ ‖ψ x‖ ^ 2) (hψ₀ : ∃ x, ψ x ≠ 0)
-    {C : Type*} [AddCommGroup C] [Module ℝ C] {d₁ : smoothVariations I ψ →ₗ[ℝ] C}
-    (h : d₁ ∘ₗ gaugeDirectionLinearMap I ψ hψ = 0)
-    (p : LinearMap.ker ((gaugeRow I s ψ).prod d₁)) :
+    {V : Submodule ℝ (((x : M) → TangentSpace I x) × ((x : M) → W x))}
+    (hV : V ≤ smoothVariations I ψ)
+    (hd₀ : ∀ f, (smoothVariations I ψ).subtype (gaugeDirectionLinearMap I ψ hψ f) ∈ V)
+    {C : Type*} [AddCommGroup C] [Module ℝ C] {d₁ : V →ₗ[ℝ] C}
+    (h : d₁ ∘ₗ
+      ((smoothVariations I ψ).subtype ∘ₗ gaugeDirectionLinearMap I ψ hψ).codRestrict V hd₀ = 0)
+    (p : LinearMap.ker ((gaugeRow I s ψ ∘ₗ Submodule.inclusion hV).prod d₁)) :
     (((LinearMap.gaugeFixedKerEquiv h
-          (bijective_gaugeRow_comp_gaugeDirectionLinearMap hs hψ hψ₀)).trans
+          (bijective_gaugeRow_comp_gaugeDirectionLinearMap hs hψ hψ₀ hV hd₀)).trans
         (LinearMap.gaugeFixedKerEquiv h
-          (bijective_gaugeRow_comp_gaugeDirectionLinearMap ht hψ hψ₀)).symm) p :
-        smoothVariations I ψ).val =
-      (p : smoothVariations I ψ).val - gaugeDirection I ψ
+          (bijective_gaugeRow_comp_gaugeDirectionLinearMap ht hψ hψ₀ hV hd₀)).symm) p : V) =
+      (p : V) - gaugeDirection I ψ
         ((gaugeLaplacianEquiv I M ht hψ hψ₀).symm
-          ((t - s) • spinorPairing (p : smoothVariations I ψ))) := by
+          ((t - s) • spinorPairing (Submodule.inclusion hV (p : V)))) := by
   -- The row at coupling `t` of an element of the slice at coupling `s` is `(t - s) Re ⟪i ψ, φ⟫`.
-  have hrow : gaugeRow I t ψ (p : smoothVariations I ψ) =
-      (t - s) • spinorPairing (p : smoothVariations I ψ) := by
-    have hs₀ : gaugeRow I s ψ (p : smoothVariations I ψ) = 0 :=
+  have hrow : (gaugeRow I t ψ ∘ₗ Submodule.inclusion hV) (p : V) =
+      (t - s) • spinorPairing (Submodule.inclusion hV (p : V)) := by
+    have hs₀ : gaugeRow I s ψ (Submodule.inclusion hV (p : V)) = 0 :=
       congrArg Prod.fst (LinearMap.mem_ker.1 p.property)
-    rw [← gaugeRow_sub_gaugeRow s t, hs₀, sub_zero]
+    rw [LinearMap.comp_apply, ← gaugeRow_sub_gaugeRow s t, hs₀, sub_zero]
   have he : LinearEquiv.ofBijective _
-      (bijective_gaugeRow_comp_gaugeDirectionLinearMap ht hψ hψ₀) =
+      (bijective_gaugeRow_comp_gaugeDirectionLinearMap ht hψ hψ₀ hV hd₀) =
       gaugeLaplacianEquiv I M ht hψ hψ₀ :=
     LinearEquiv.ext fun f ↦
       LinearMap.congr_fun (gaugeRow_comp_gaugeDirectionLinearMap ht hψ hψ₀) f
   rw [LinearMap.coe_gaugeFixedKerEquiv_trans_symm_apply, he, hrow, Submodule.coe_sub,
+    LinearMap.codRestrict_apply, LinearMap.comp_apply, Submodule.subtype_apply,
     coe_gaugeDirectionLinearMap]
 
 end Slices
