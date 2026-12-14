@@ -268,7 +268,7 @@ theorem comap_affineChartι_vanishingIdeal_rayGenericPoint_of_le (ρ : Φ.Ray) (
   have hpt : (Φ.rayGenericPoint R ρ : Φ.finiteFanScheme R) = Φ.affineChartι R σ p :=
     Φ.coe_rayGenericPoint_eq_affineChartι R ρ σ hρσ
   rw [hpt, Scheme.IdealSheafData.comap_vanishingIdeal_closure_singleton_apply,
-    Scheme.IdealSheafData.vanishingIdeal_closure_singleton_spec p]
+    Scheme.IdealSheafData.vanishingIdeal_closure_singleton_eq_ofIdealTop p]
 
 /-- Restricting the vanishing ideal sheaf of the boundary divisor `D_ρ` to the affine chart of
 a cone `σ` not containing `ρ` gives the unit ideal sheaf. -/
