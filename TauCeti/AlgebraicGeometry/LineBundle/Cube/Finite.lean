@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Pullback
-import TauCeti.AlgebraicGeometry.LineBundle.FinitePullback
+import TauCeti.AlgebraicGeometry.LineBundle.Finite.Pullback
 import TauCeti.Data.Int.MulPred
 
 /-!

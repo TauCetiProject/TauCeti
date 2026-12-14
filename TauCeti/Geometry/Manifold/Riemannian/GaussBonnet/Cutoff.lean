@@ -12,6 +12,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.RankTwo
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ConnectionForm
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
@@ -104,21 +106,6 @@ private theorem continuous_mul_scalarCurvature_div_two (o : Manifold.Orientation
     filter_upwards [notMem_tsupport_iff_eventuallyEq.mp (fun h ↦ hx (hφu h))] with y hy
     simp [hy]
 
-variable [ContMDiffCovariantDerivative cov 1]
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
-  [ContMDiffCovariantDerivative cov ∞] in
-/-- The connection one-form `A¹₀` of a smooth frame, for a `C¹` connection, is a `C¹` form on the
-open frame domain. -/
-private theorem contMDiffAt_connectionForm_zero_one (hs : IsLocalFrameOn I E ∞ s u)
-    (hu : IsOpen u) {x : M} (hx : x ∈ u) :
-    ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (hs.connectionForm cov 0 1 y)) x :=
-  have : ContMDiffCovariantDerivativeOn E 1 cov.toFun u :=
-    cov.contMDiffCovariantDerivativeOn_of_isOpen (n := 1) hu
-  hs.contMDiffAt_connectionForm cov (by simp) hu hx 0 1
-
 /-- **The structure equation of an oriented surface.** For a metric connection and a smooth local
 frame `(e₀, e₁)`, orthonormal and positively oriented on its open domain, the connection one-form
 `ω = A¹₀`, `ω(X) = ⟪e₁, ∇_X e₀⟫`, satisfies `dω = -K vol` on the frame domain, where
@@ -132,6 +119,8 @@ theorem mextDeriv_connectionForm_eq_neg_smul_riemannianVolumeForm
     (hcov : IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov) {x : M} (hx : x ∈ u) :
     mextDeriv (hs.connectionForm cov 0 1) x =
       -(cov.scalarCurvature x / 2) • riemannianVolumeForm o x := by
+  have : ContMDiffCovariantDerivative cov 1 :=
+    (inferInstance : ContMDiffCovariantDerivative cov ∞).one_of_contMDiff
   let b := hs.toBasisAt hx
   have hb : (b : Fin 2 → TangentSpace I x) = ![s 0 x, s 1 x] := by
     funext i
@@ -164,6 +153,8 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_connectionForm
     integralTopForm o
         ((mextDeriv (RoughForm.ofFunction I φ)).wedge (hs.connectionForm cov 0 1)) =
       ∫ x, φ x * (cov.scalarCurvature x / 2) ∂riemannianVolume I M := by
+  have : ContMDiffCovariantDerivative cov 1 :=
+    (inferInstance : ContMDiffCovariantDerivative cov ∞).one_of_contMDiff
   let bE : Module.Basis (Fin 2) ℝ E :=
     Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)
   have hKc := continuous_mul_scalarCurvature_div_two o hs hu hcov hφ.continuous hφu
@@ -183,7 +174,7 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_connectionForm
   calc
     _ = -integralTopForm o (fun x ↦ φ x • mextDeriv (hs.connectionForm cov 0 1) x) :=
       TauCeti.integralTopForm_mextDeriv_ofFunction_wedge_eq_neg o
-        (fun _ hx ↦ contMDiffAt_connectionForm_zero_one (cov := cov) hs hu (hφu hx))
+        (fun _ hx ↦ hs.contMDiffAt_connectionForm_of_global (cov := cov) (by simp) hu (hφu hx) 0 1)
         hφ hφc (by rw [heq]; exact hi.neg)
     _ = _ := by
       rw [heq, ← neg_one_smul ℝ (fun x ↦
