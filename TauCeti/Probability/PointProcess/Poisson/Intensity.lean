@@ -9,7 +9,6 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.Probability.RandomMeasure.Intensity
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
-import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Distributions.Poisson.SizeBias
 
 /-!
@@ -84,15 +83,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 `ω ↦ ∫ f d(N ω)` is integrable. No σ-finiteness of `Λ` is needed. -/
 theorem IsPoissonRandomMeasure.integrable_integral (h : IsPoissonRandomMeasure P N Λ)
     {f : X → E} (hf : Integrable f Λ) : Integrable (fun ω ↦ ∫ x, f x ∂N ω) P := by
-  rw [← h.intensity_eq, Measure.intensity_def] at hf
-  exact Measure.integrable_integral_bind h.measurable.aemeasurable hf
+  rw [← h.intensity_eq] at hf
+  exact Measure.integrable_integral_intensity h.measurable.aemeasurable hf
 
 /-- **Campbell's formula** for the mean: for `f` integrable against the intensity `Λ` of a Poisson
 random measure `N`, `𝔼 ∫ f dN = ∫ f dΛ`. No σ-finiteness of `Λ` is needed. -/
 theorem IsPoissonRandomMeasure.integral_integral (h : IsPoissonRandomMeasure P N Λ)
     {f : X → E} (hf : Integrable f Λ) : ∫ ω, ∫ x, f x ∂N ω ∂P = ∫ x, f x ∂Λ := by
-  rw [← h.intensity_eq, Measure.intensity_def] at hf ⊢
-  exact (Measure.integral_bind h.measurable.aemeasurable hf).symm
+  rw [← h.intensity_eq] at hf ⊢
+  exact (Measure.integral_intensity h.measurable.aemeasurable hf).symm
 
 end Integral
 
