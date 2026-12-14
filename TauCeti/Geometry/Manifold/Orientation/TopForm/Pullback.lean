@@ -23,7 +23,8 @@ of `φ` at every point (`Diffeomorph.exists_pos_mpullback_eq_smul`).
 
 This is the form in which orientation preservation is used for differential forms: for instance a
 diffeomorphism of a connected symplectic manifold `(X, ω)` that pulls `ω` back to itself at one
-point pulls the volume form `ωⁿ / n!` back to a positive multiple of itself everywhere.
+point pulls the volume form `ωⁿ / n!` back to a positive multiple of itself everywhere
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_wedgePow_mpullback_eq_smul`).
 
 ## Main results
 
@@ -70,25 +71,22 @@ theorem exists_pos_mpullback_eq_smul [PreconnectedSpace M] (Φ : M ≃ₘ^n⟮I,
       fun hrev ↦ not_isOrientationPreservingAt_and_isOrientationReversingAt o o' Φ x₀
         ⟨isOrientationPreservingAt_ofTopForm_of_mpullback_eq_smul hk hk' hφ h0 hφ' h0' hc₀ hx₀,
           hrev x₀⟩
-  -- At `x`, the top form `Φ^* φ'` is the multiple `c • φ x` read off a basis `b`.
-  let b := Module.finBasisOfFinrankEq ℝ (TangentSpace I x) hk
-  have hb : φ x b ≠ 0 := ((φ x).map_basis_ne_zero_iff b).mpr (h0 x)
-  set c : ℝ := mpullback I I' Φ φ' x b / φ x b
-  have hc : mpullback I I' Φ φ' x = c • φ x := by
-    ext v
-    rw [ContinuousAlternatingMap.apply_eq_det_mul _ b v, _root_.smul_apply,
-      smul_eq_mul, ContinuousAlternatingMap.apply_eq_det_mul (φ x) b v, mul_left_comm,
-      div_mul_cancel₀ _ hb]
-  -- The derivative of `Φ` carries `b` to a basis, on which `φ'` does not vanish.
+  -- The derivative of `Φ` at `x` is an isomorphism, so `Φ^* φ'` does not vanish at `x`.
+  obtain ⟨e, he, -⟩ := (isOrientationPreservingAt_iff o o' Φ x).1 (hpres x)
+  have hne : mpullback I I' Φ φ' x ≠ 0 := by
+    have hpb : mpullback I I' Φ φ' x = (φ' (Φ x)).compContinuousLinearMap
+        (e : TangentSpace I x →L[ℝ] TangentSpace I' (Φ x)) := by
+      ext v
+      rw [mpullback_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply, he]
+      rfl
+    rw [hpb, Ne, ContinuousAlternatingMap.compContinuousLinearMap_continuousLinearEquiv_eq_zero_iff]
+    exact h0' (Φ x)
+  -- Hence it is a nonzero multiple of the top form `φ x`.
+  obtain ⟨c, hc⟩ := ContinuousAlternatingMap.exists_eq_smul_of_ne_zero
+    (hk.trans (Fintype.card_fin k).symm) (h0 x) (mpullback I I' Φ φ' x)
   have hc0 : c ≠ 0 := by
-    obtain ⟨e, he, -⟩ := (isOrientationPreservingAt_iff o o' Φ x).1 (hpres x)
-    refine div_ne_zero ?_ hb
-    have hmap : (fun i ↦ mfderiv I I' Φ x (b i)) = b.map e.toLinearEquiv := by
-      ext i
-      rw [Module.Basis.map_apply, ← he, ContinuousLinearEquiv.coe_coe,
-        ContinuousLinearEquiv.coe_toLinearEquiv]
-    rw [mpullback_apply, hmap]
-    exact ((φ' (Φ x)).map_basis_ne_zero_iff _).mpr (h0' (Φ x))
+    rintro rfl
+    exact hne (hc.trans (zero_smul ℝ (φ x)))
   refine ⟨c, hc0.lt_or_gt.resolve_left fun hneg ↦ ?_, hc⟩
   exact not_isOrientationPreservingAt_and_isOrientationReversingAt o o' Φ x
     ⟨hpres x, isOrientationReversingAt_ofTopForm_of_mpullback_eq_smul hk hk' hφ h0 hφ' h0' hneg hc⟩

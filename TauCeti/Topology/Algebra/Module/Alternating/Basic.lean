@@ -55,6 +55,8 @@ form a complex vector space, and these operations are complex-linear or conjugat
   its second argument, in a basis and in the standard basis of `ι → R`.
 * `ContinuousAlternatingMap.compContinuousLinearMap_compContinuousLinearMap`: pulling back along
   `A` and then along `B` is pulling back along `A.comp B`.
+* `ContinuousAlternatingMap.compContinuousLinearMap_continuousLinearEquiv_eq_zero_iff`: the
+  pullback along a continuous linear equivalence vanishes only for the zero map.
 * `ContinuousAlternatingMap.compContinuousLinearMap_fst_add_snd_apply`: the two-form
   `pr₁^* ω₁ + pr₂^* ω₂` on a product evaluated on two vectors.
 * `ContinuousAlternatingMap.map_linearDependent`: an alternating map vanishes on linearly
@@ -273,6 +275,15 @@ theorem compContinuousLinearMap_compContinuousLinearMap (a : M'' [⋀^ι]→L[R]
     (a.compContinuousLinearMap A).compContinuousLinearMap B =
       a.compContinuousLinearMap (A.comp B) :=
   rfl
+
+/-- Pulling a continuous alternating map back along a continuous linear equivalence gives zero
+exactly when the map is zero. -/
+@[simp]
+theorem compContinuousLinearMap_continuousLinearEquiv_eq_zero_iff (a : M [⋀^ι]→L[R] F)
+    (e : M' ≃L[R] M) : a.compContinuousLinearMap (e : M' →L[R] M) = 0 ↔ a = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  ext v
+  simpa [compContinuousLinearMap_apply, Function.comp_def] using congr($h (e.symm ∘ v))
 
 end CompComp
 

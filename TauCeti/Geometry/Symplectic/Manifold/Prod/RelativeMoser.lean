@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.ProdUnion
-public import TauCeti.Geometry.Manifold.Orientation.TopForm.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.Moser.Path
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 import TauCeti.Geometry.Symplectic.MixedWedge
@@ -40,9 +39,10 @@ diffeomorphism `φ` with `φ^* β = ω` which fixes every point near `K`
 
 **The square of a pullback.** For `β = F'^* ω` with `F'` a diffeomorphism, the condition on `β ∧ β`
 follows from the others when `M` and `N` are connected and `F'^* ω = ω` at a single point. Then `F'`
-preserves the symplectic orientation of `ω` at that point, hence at every point
-(`Diffeomorph.exists_pos_mpullback_eq_smul`), so `(F'^* ω)²` is a positive multiple of `ω²`
-everywhere, and `ω²` takes the value `2 σ(v, v') τ(w, w')` on the quadruples above
+preserves the symplectic orientation of `ω` at that point, hence at every point, so `(F'^* ω)²` is
+a positive multiple of `ω²` everywhere
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_wedgePow_mpullback_eq_smul`), and `ω²` takes
+the value `2 σ(v, v') τ(w, w')` on the quadruples above
 (`TauCeti.SmoothTwoForm.mpullback_prod_wedgePow_two_pos`).
 
 For the cap neighbourhood `U = (D × N) ∪ (M × D')` of simply connected open sets `D ⊆ M` and
@@ -196,18 +196,8 @@ theorem mpullback_prod_wedgePow_two_pos [PreconnectedSpace M] [PreconnectedSpace
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_eq_succ hF
   have h4 : finrank ℝ (E × F) = 2 * 2 :=
     (finrank_prod (R := ℝ) (M := E) (M' := F)).trans (by rw [hE, hF])
-  set β : SmoothTwoForm (I.prod J) (M × N) := SmoothForm.mpullback F' F'.contMDiff (σ.prod τ)
-  have hω := hσ.prod hτ
-  -- `F'` pulls the volume form of `ω` back to that of `β`, which is the volume form of `ω` at `p₀`.
-  have hpb : mpullback (I.prod J) (I.prod J) F' ((σ.prod τ).volumeForm 2).val =
-      (β.volumeForm 2).val := mpullback_volumeForm (SmoothForm.coe_mpullback ..).symm
-  have hΩ := ((σ.prod τ).volumeForm 2).isSmoothForm.of_le (bot_le : (0 : ℕ∞ω) ≤ ∞)
-  obtain ⟨c, hc, hcp⟩ := F'.exists_pos_mpullback_eq_smul (by simp) h4 h4 hΩ
-    (hω.volumeForm_apply_ne_zero h4) hΩ (hω.volumeForm_apply_ne_zero h4) one_pos
-    (x₀ := p₀) (by rw [hpb, one_smul, volumeForm_apply, volumeForm_apply, hp₀]) p
-  rw [hpb, volumeForm_apply, volumeForm_apply, smul_comm] at hcp
-  have hsq : (β.val p).wedgePow 2 = c • ((σ.prod τ).val p).wedgePow 2 :=
-    smul_right_injective _ (by positivity) hcp
+  -- `(F'^* ω)²` is a positive multiple of `ω²`.
+  obtain ⟨c, hc, hsq⟩ := (hσ.prod hτ).exists_pos_wedgePow_mpullback_eq_smul h4 F' hp₀ p
   -- The square of `ω` is `2 σ(v, v') τ(w, w')` on the quadruple.
   obtain ⟨hcross, hω₁, hω₂⟩ := prod_apply_cross_and_pos p hv hw
   rw [hsq, _root_.smul_apply, smul_eq_mul,
