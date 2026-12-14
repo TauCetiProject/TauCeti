@@ -6,9 +6,8 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.Contour.Residue.Basic
-public import TauCeti.Analysis.MellinTransform.Continued
+public import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinInversion
-import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.LineShift
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
@@ -22,10 +21,12 @@ into the truncations (DLMF 2.5.21–2.5.24)
 
 so that `I = I₁₁ + I₁₂ + I₂₁ + I₂₂` with `I_{jk}(x) = ∫₀^∞ f_j(t) h_k(xt) dt` (DLMF 2.5.29–2.5.30)
 for `x > 0`, and `I₂₁(x) = 0` for `x ≥ 1` (DLMF 2.5.31). Each truncation has a Mellin transform
-converging on a half-plane (DLMF Table 2.5.1), so the pair `𝓜f_j(1 - z)`, `𝓜h_k(z)` converges
-absolutely on a strip or half-plane `D_{jk}` (DLMF Table 2.5.2). The transforms of the truncations
-are continued by the continued transforms `TauCeti.mellinContAtZero` and `TauCeti.mellinContAtTop`
-with the complementary Mellin integral removed.
+converging on a half-plane (DLMF Table 2.5.1, `TauCeti.mellinConvergent_indicator_Ioc_of_isBigO`
+and `TauCeti.mellinConvergent_indicator_Ioi_of_isBigO`), so the pair `𝓜f_j(1 - z)`, `𝓜h_k(z)`
+converges absolutely on a strip or half-plane `D_{jk}` (DLMF Table 2.5.2). The transforms of the
+truncations are continued by the continued transforms `TauCeti.mellinContAtZero` and
+`TauCeti.mellinContAtTop` with the complementary Mellin integral removed (DLMF 2.5.25, 2.5.27;
+`TauCeti.mellinContAtZero_indicator_Ioc` and `TauCeti.mellinContAtTop_indicator_Ioi`).
 
 When `I_{jk}` is the Mellin inversion integral of a function `G` along a line `Re z = p`
 (DLMF 2.5.33), for instance by the Parseval formula `TauCeti.integral_mul_comp_mul_eq_mellinInv`
@@ -40,13 +41,8 @@ then shifting the line to `Re z = q` gives `I_{jk}(x) = -∑ Res(x^{-z} G(z)) + 
   2.5.29–2.5.30), for `x > 0` and `t ↦ f(t) h(xt)` integrable on `(0, ∞)`.
 * `TauCeti.integral_indicator_Ioi_mul_indicator_Ioc_comp_mul_eq_zero`: `I₂₁(x) = 0` for `x ≥ 1`
   (DLMF 2.5.31).
-* `TauCeti.mellinConvergent_indicator_Ioc_of_isBigO`,
-  `TauCeti.mellinConvergent_indicator_Ioi_of_isBigO`: the half-planes of convergence of DLMF
-  Table 2.5.1.
 * `TauCeti.mellinConvergent_indicator_pairs`: absolute convergence of each pair
   `𝓜f_j(1 - z)`, `𝓜h_k(z)` on its domain `D_{jk}` of DLMF Table 2.5.2.
-* `TauCeti.mellinContAtZero_indicator_Ioc`, `TauCeti.mellinContAtTop_indicator_Ioi`: the
-  continued transforms of the truncations (DLMF 2.5.25, 2.5.27).
 * `TauCeti.isLittleO_add_sum_residue_of_eventuallyEq_mellinInv`: the residue expansion with
   remainder `o(x^{-q})` for any function with the Mellin inversion representation 2.5.33, in
   particular for each `I_{jk}` (DLMF 2.5.35–2.5.36).
@@ -154,24 +150,6 @@ section Convergence
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F]
   [NormedSpace ℂ F]
 
-/-- **DLMF Table 2.5.1, first row.** If `f` is locally integrable on `(0, ∞)` and
-`f(t) = O(t^α)` as `t → 0+`, the Mellin transform of the truncation `f₁ = (Ioc 0 1).indicator f`
-converges absolutely on `Re z > -α`. -/
-theorem mellinConvergent_indicator_Ioc_of_isBigO {f : ℝ → E} (hf : LocallyIntegrableOn f (Ioi 0))
-    {α : ℝ} (hf0 : f =O[𝓝[>] 0] (· ^ α)) {z : ℂ} (hz : -α < z.re) :
-    MellinConvergent ((Ioc 0 1).indicator f) z :=
-  (mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ioc Ioc_subset_Ioi_self).mpr
-    (integrableOn_Ioc_cpow_smul_of_isBigO hf (by rwa [neg_neg]) hz)
-
-/-- **DLMF Table 2.5.1, second row.** If `f` is locally integrable on `(0, ∞)` and
-`f(t) = O(t^{-b})` as `t → +∞`, the Mellin transform of the truncation
-`f₂ = (Ioi 1).indicator f` converges absolutely on `Re z < b`. -/
-theorem mellinConvergent_indicator_Ioi_of_isBigO {f : ℝ → E} (hf : LocallyIntegrableOn f (Ioi 0))
-    {b : ℝ} (hf1 : f =O[atTop] (· ^ (-b))) {z : ℂ} (hz : z.re < b) :
-    MellinConvergent ((Ioi 1).indicator f) z :=
-  (mellinConvergent_indicator_Ioi_iff zero_le_one).mpr
-    (integrableOn_Ioi_cpow_smul_of_isBigO hf hf1 hz)
-
 /-- **DLMF Table 2.5.2.** Let `f`, `h` be locally integrable on `(0, ∞)` with `f(t) = O(t^α)`
 and `h(t) = O(t^c)` as `t → 0+`, and `f(t) = O(t^{-b})` and `h(t) = O(t^{-β})` as `t → +∞`.
 Then the pairs `𝓜f_j(1 - z)`, `𝓜h_k(z)` of the transforms of the truncations
@@ -202,48 +180,6 @@ theorem mellinConvergent_indicator_pairs {f : ℝ → E} {h : ℝ → F} {α b c
     fun h1 h2 ↦ ⟨hf₂ h2, hh₁ h1⟩, fun h1 h2 ↦ ⟨hf₂ h1, hh₂ h2⟩⟩
 
 end Convergence
-
-/-! ### The continued transforms of the truncations -/
-
-section Continuation
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- **DLMF 2.5.25.** The continuation of `𝓜f₁` through an expansion at `0+`, for the truncation
-`f₁ = (Ioc 0 1).indicator f`, is that of `𝓜f` with the Mellin integral over `(1, ∞)` removed:
-`∫₀¹ t^{z-1} (f(t) - ∑_{k<n} a_k t^{α_k}) dt + ∑_{k<n} a_k/(z + α_k)`. -/
-theorem mellinContAtZero_indicator_Ioc (f : ℝ → E) (a : ℕ → E) (α : ℕ → ℂ) (n : ℕ) (z : ℂ) :
-    mellinContAtZero ((Ioc 0 1).indicator f) a α n z =
-      mellinContAtZero f a α n z - ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • f t := by
-  have h₁ : (∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) •
-      ((Ioc 0 1).indicator f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k)) =
-      ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) •
-        (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k) :=
-    setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ by rw [indicator_of_mem ht]
-  have h₂ : (∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • (Ioc 0 1).indicator f t) = 0 :=
-    setIntegral_eq_zero_of_forall_eq_zero fun t (ht : 1 < t) ↦ by
-      rw [indicator_of_notMem (show t ∉ Ioc 0 1 from fun h ↦ ht.not_ge h.2), smul_zero]
-  rw [mellinContAtZero_def, mellinContAtZero_def, h₁, h₂]
-  abel
-
-/-- **DLMF 2.5.27.** The continuation of `𝓜f₂` through an expansion at `+∞`, for the truncation
-`f₂ = (Ioi 1).indicator f`, is that of `𝓜f` with the Mellin integral over `(0, 1]` removed:
-`∫₁^∞ t^{z-1} (f(t) - ∑_{k<n} b_k t^{-β_k}) dt - ∑_{k<n} b_k/(z - β_k)`. -/
-theorem mellinContAtTop_indicator_Ioi (f : ℝ → E) (b : ℕ → E) (β : ℕ → ℂ) (n : ℕ) (z : ℂ) :
-    mellinContAtTop ((Ioi 1).indicator f) b β n z =
-      mellinContAtTop f b β n z - ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) • f t := by
-  have h₁ : (∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) •
-      ((Ioi 1).indicator f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k)) =
-      ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) •
-        (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) :=
-    setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by rw [indicator_of_mem ht]
-  have h₂ : (∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) • (Ioi 1).indicator f t) = 0 :=
-    setIntegral_eq_zero_of_forall_eq_zero fun t ht ↦ by
-      rw [indicator_of_notMem (show t ∉ Ioi 1 from not_lt.mpr ht.2), smul_zero]
-  rw [mellinContAtTop_def, mellinContAtTop_def, h₁, h₂]
-  abel
-
-end Continuation
 
 /-! ### The residue expansion and its remainder -/
 
