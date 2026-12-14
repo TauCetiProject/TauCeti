@@ -169,7 +169,10 @@ theorem det_eq_one_or_eq_sign (x : RealWeilRepRing) : det x = 1 ∨ det x = sign
     suffices detBasis i ∈ Subgroup.zpowers signUnit by simpa [addHomOfBasis]
     rcases i with _ | _ | w
     exacts [one_mem _, Subgroup.mem_zpowers _, pow_mem (Subgroup.mem_zpowers _) _]
-  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (hspan (basis.mem_span x))
+  have hx := hspan (basis.mem_span x)
+  rw [Submodule.mem_comap, ← Submodule.mem_toAddSubgroup, AddSubgroup.toIntSubmodule_toAddSubgroup,
+    Additive.mem_toAddSubgroup] at hx
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 hx
   have hsq : signUnit ^ 2 = 1 := Units.ext (by simp [sq])
   rw [det, addCharOfBasis_apply, ← hk]
   rcases Int.even_or_odd' k with ⟨m, rfl | rfl⟩
@@ -270,8 +273,8 @@ formula `Γ(s, 1 + e) = Γ_ℝ(s) Γ_ℝ(s + 1) = Γ_ℂ(s)`. -/
 theorem gammaFactor_ind (s : ℂ) (w : ℤ) : gammaFactor s (ind w) = Gammaℂ (s + |w| / 2) := by
   rcases eq_or_ne w 0 with rfl | hw
   · simp
-  · rw [ind_eq_basis hw, gammaFactor_basis, gammaFactorBasis,
-      PNat.toPNat'_coe (Int.natAbs_pos.2 hw), ← Int.cast_natCast, Int.natCast_natAbs]
+  · rw [ind_eq_basis hw, gammaFactor_basis]
+    simp [gammaFactorBasis, PNat.toPNat'_coe (Int.natAbs_pos.2 hw)]
 
 /-! ### The epsilon factor -/
 
