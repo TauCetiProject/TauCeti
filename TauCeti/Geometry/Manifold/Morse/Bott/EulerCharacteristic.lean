@@ -77,7 +77,7 @@ namespace TauCeti.IsMorseBottFamily
 variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  [SecondCountableTopology M] [CompactSpace M]
+  [CompactSpace M]
   {ι : Type*} [Fintype ι] {E' H' : ι → Type*} {S : ι → Type u}
   [∀ j, NormedAddCommGroup (E' j)] [∀ j, NormedSpace ℝ (E' j)] [∀ j, FiniteDimensional ℝ (E' j)]
   [∀ j, TopologicalSpace (H' j)] {J : ∀ j, ModelWithCorners ℝ (E' j) (H' j)}
@@ -108,7 +108,7 @@ variable {P : ι → Type*} [∀ j, NormedAddCommGroup (P j)] [∀ j, NormedSpac
 
 include hV
 
-omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
+omit [T2Space M] [CompactSpace M] [Fintype ι]
   [∀ j, (J j).Boundaryless] in
 /-- **The twisted Betti numbers of a piece vanish in large degrees.** If the piece `S j` has finite
 CW type, as a compact manifold does, then `dim Hₖ(S j; o(ν⁻ j) ⊗ K) = 0` for all large `k`. -/
@@ -126,7 +126,7 @@ theorem eventually_twistedBettiNumber_eq_zero (j : ι) [FiniteCWType (S j)] :
   exact (eventually_isZero_twistedHomology_of_finiteCWType (S j) _).mono fun _ ↦
     ModuleCat.finrank_eq_zero_of_isZero
 
-omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
+omit [T2Space M] [CompactSpace M] [Fintype ι]
   [∀ j, (J j).Boundaryless] in
 /-- **The twisted Euler characteristic of a piece is its Euler characteristic.** If the piece
 `S j` has finite CW type, as a compact manifold does, then

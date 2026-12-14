@@ -391,6 +391,7 @@ variable [SecondCountableTopology M] [CompactSpace M] [Fintype ι] [∀ a, Finit
 
 include hi
 
+omit [SecondCountableTopology M] in
 /-- **The Euler characteristic of a Hamiltonian manifold is that of the critical set.** For a
 compact Lie group acting smoothly by symplectomorphisms of a compact manifold, with moment map `μ`,
 let `i a : S a → M` be a Morse–Bott family of a component `μ^ξ`. Then `χ(M) = ∑ₐ χ(S a)`. -/
