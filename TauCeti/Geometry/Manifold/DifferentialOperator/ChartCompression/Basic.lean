@@ -204,12 +204,13 @@ theorem tsupport_cutoffPullback_one (ψ : 𝓓(⟨e.target, e.open_target⟩, �
   rwa [Function.mem_support, cutoffPullback_one_apply_of_mem he _ (e.map_target hzt),
     e.right_inv hzt]
 
-/-- **A function on `M` equal to `1` over two chart cutoffs.** For cutoffs `φ` and `ψ` with compact
+/-- **A function equal to `1` over two tests.** For tests `φ` and `ψ` of any orders with compact
 supports in the target of the chart `e`, some smooth function `ρ` on `M`, supported in the chart
 source, equals `1` at `e⁻¹ y` for every `y` in the supports of `φ` and `ψ`. Such a `ρ` turns a
 trivialization over the chart source into cut-off frames which are frames over these supports. -/
-theorem exists_tsupport_subset_source_and_eq_one
-    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+theorem exists_tsupport_subset_source_and_eq_one {F G : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] {m n : ℕ∞}
+    (φ : 𝓓^{m}(⟨e.target, e.open_target⟩, F)) (ψ : 𝓓^{n}(⟨e.target, e.open_target⟩, G)) :
     ∃ ρ : C^∞⟮𝓘(ℝ, E), M; ℝ⟯, tsupport ρ ⊆ e.source ∧
       ∀ y ∈ tsupport φ ∪ tsupport ψ, ρ (e.symm y) = 1 := by
   obtain ⟨χ, hχ⟩ :=
@@ -303,7 +304,7 @@ theorem cutoffPushforward_eventuallyEq {θ : 𝓓(⟨e.target, e.open_target⟩,
 support in the chart source is the pullback `ρ ∘ e`, extended by `0`, of a cutoff `ρ` with compact
 support in the chart target. This turns a partition of unity subordinate to chart sources into
 cutoffs in the charts. -/
-theorem exists_cutoffPullback_one_eq [FiniteDimensional ℝ E] {g : C^∞⟮𝓘(ℝ, E), M; ℝ⟯}
+theorem exists_cutoffPullback_one_eq {g : C^∞⟮𝓘(ℝ, E), M; ℝ⟯}
     (hgc : HasCompactSupport g) (hg : tsupport g ⊆ e.source) :
     ∃ ρ : 𝓓(⟨e.target, e.open_target⟩, ℝ), e.cutoffPullback he ρ 1 = g := by
   obtain ⟨ρ, -, hρ⟩ :=
@@ -315,20 +316,21 @@ theorem exists_cutoffPullback_one_eq [FiniteDimensional ℝ E] {g : C^∞⟮𝓘
   · rw [cutoffPullback_apply_of_notMem he _ _ hp,
       image_eq_zero_of_notMem_tsupport fun h ↦ hp (hg h)]
 
-/-- **A cutoff around a chart region, localized in an open set.** If `ψ` is a cutoff with compact
-support in the target of the chart `e` and `O` is an open subset of `M` containing `e⁻¹(supp ψ)`,
-there is a smooth function `ρ` on `M`, supported in `O`, equal to `1` on `e⁻¹(supp ψ)`. It is read
-from a cutoff in the chart through `OpenPartialHomeomorph.cutoffPullback`. For instance, `O` may be
-the base set of a trivialization of a vector bundle, over which `ρ` cuts off its frames. -/
-theorem exists_tsupport_subset_eq_one
-    (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {O : Set M} (hO : IsOpen O)
-    (hψO : e.symm '' tsupport ψ ⊆ O) :
+/-- **A cutoff around a chart region.** Given a test `ψ` of any order on the chart target
+and a neighbourhood `O` of `e⁻¹(supp ψ)`, there is a smooth function `ρ` on `M` supported in `O`
+and equal to `1` on `e⁻¹(supp ψ)`. For instance, `O` may be the base set of a trivialization
+of a vector bundle, over which `ρ` cuts off its frames. -/
+theorem exists_tsupport_subset_eq_one {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {n : ℕ∞} (ψ : 𝓓^{n}(⟨e.target, e.open_target⟩, F)) {O : Set M}
+    (hO : O ∈ 𝓝ˢ (e.symm '' tsupport ψ)) :
     ∃ ρ : C^∞⟮𝓘(ℝ, E), M; ℝ⟯, tsupport ρ ⊆ O ∧ ∀ y ∈ tsupport ψ, ρ (e.symm y) = 1 := by
+  have hψO := subset_interior_iff_mem_nhdsSet.2 hO
   obtain ⟨χ, -, hχ, hχO⟩ := ψ.exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤)
-    ((e.isOpen_inter_preimage_symm hO).mem_nhdsSet.2 fun y hy ↦
+    ((e.isOpen_inter_preimage_symm isOpen_interior).mem_nhdsSet.2 fun y hy ↦
       ⟨ψ.tsupport_subset hy, hψO (mem_image_of_mem _ hy)⟩)
   refine ⟨e.cutoffPullback he χ 1, (e.tsupport_cutoffPullback_subset he χ 1).trans
-    (image_subset_iff.2 fun y hy ↦ (subset_of_mem_nhdsSet hχO hy).2), fun y hy ↦ ?_⟩
+    (image_subset_iff.2 fun _ hy ↦ (interior_subset (s := O)) (subset_of_mem_nhdsSet hχO hy).2),
+    fun y hy ↦ ?_⟩
   have hyt : y ∈ e.target := ψ.tsupport_subset hy
   rw [cutoffPullback_one_apply_of_mem he _ (e.map_target hyt), e.right_inv hyt]
   exact hχ.self_of_nhdsSet y hy
@@ -1208,10 +1210,10 @@ theorem exists_locallyFinite_finsum_complexCutoffPullback_eq_one_of_mem_source
   obtain ⟨κ, c, φ, W, hW, hWf, hφ⟩ :=
     exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source e he hx
   -- Cutoffs `ψᵢ` equal to `1` near the supports of the `φᵢ`, supported in the `Wᵢ`.
-  choose ψ _ hψ hψW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (φ i).hasCompactSupport.isCompact
-    ((hW i).1.mem_nhdsSet.2 (hW i).2.1) (φ i).tsupport_subset
-  refine ⟨κ, c, φ, ψ, hWf.subset fun i ↦ image_mono (union_subset (hW i).2.1 (hψW i)),
+  choose ψ _ hψ hψW using fun i ↦
+    (φ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) ((hW i).1.mem_nhdsSet.2 (hW i).2.1)
+  refine ⟨κ, c, φ, ψ, hWf.subset fun i ↦ image_mono
+    (union_subset (hW i).2.1 (subset_of_mem_nhdsSet (hψW i))),
     fun x ↦ ?_, hψ⟩
   rw [finsum_complexCutoffPullback_one_apply (fun i ↦ he (c i)), hφ x, Complex.ofReal_one]
 

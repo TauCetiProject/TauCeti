@@ -390,11 +390,11 @@ theorem exists_symm_image_tsupport_subset_eq_one_overlapCutoff
     (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ρ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)) :
     ∃ χ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ), e'.symm '' tsupport χ ⊆ e.source ∧
       ∀ y ∈ tsupport (overlapCutoff he he' ρ φ), χ y = 1 := by
-  obtain ⟨-, hΦc, hΦs⟩ := overlapCutoff_spec he he' ρ φ
-  obtain ⟨χ, -, hχ1, hχs⟩ := TestFunction.exists_cutoff_tsupport_subset
-    (Ω := ⟨e'.target, e'.open_target⟩) (n := ⊤) hΦc.isCompact
-    ((e'.symm.trans e).open_source.mem_nhdsSet.2 hΦs) (hΦs.trans fun _ hy ↦ hy.1)
-  exact ⟨χ, by rintro _ ⟨y, hy, rfl⟩; exact (hχs hy).2, fun y hy ↦ hχ1.self_of_nhdsSet y hy⟩
+  obtain ⟨-, -, hΦs⟩ := overlapCutoff_spec he he' ρ φ
+  obtain ⟨χ, -, hχ1, hχs⟩ :=
+    (overlapTestFunction he he' ρ φ).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤)
+      ((e'.symm.trans e).open_source.mem_nhdsSet.2 hΦs)
+  exact ⟨χ, image_subset_iff.2 fun _ hy ↦ (subset_of_mem_nhdsSet hχs hy).2, hχ1.self_of_nhdsSet⟩
 
 end Overlap
 

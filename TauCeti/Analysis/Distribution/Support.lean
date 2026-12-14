@@ -787,12 +787,13 @@ theorem subset_dsupport_ofFun_const {c : F} (hc : c ≠ 0) :
     (Ω : Set E) ⊆ dsupport (ofFun Ω (fun _ ↦ c) μ n) := by
   intro x hx
   refine (mem_dsupport_iff_forall_exists_ne x).2 fun s hxs hs ↦ ?_
-  obtain ⟨u, hus, hu, hud, hu01, hux⟩ := exists_contDiff_tsupport_subset (n := n)
-    ((hs.inter Ω.isOpen).mem_nhds ⟨hxs, hx⟩)
-  refine ⟨⟨u, hud, hu, hus.trans inter_subset_right⟩, hus.trans inter_subset_left, ?_⟩
+  obtain ⟨u, hu01, hu1, hus⟩ := TestFunction.exists_cutoff_tsupport_subset (n := n)
+    (isCompact_singleton (x := x)) (by rw [nhdsSet_singleton]; exact hs.mem_nhds hxs)
+    (singleton_subset_iff.2 hx)
+  refine ⟨u, hus, ?_⟩
   have hpos : 0 < ∫ y, u y ∂μ :=
-    hud.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hu
-      (x := x) (fun y ↦ (hu01 (mem_range_self y)).1) (by simp [hux])
+    u.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero u.hasCompactSupport
+      (x := x) (fun y ↦ (hu01 y).1) (by simp [hu1.self_of_nhdsSet x rfl])
   rw [ofFun_apply ((locallyIntegrable_const c).locallyIntegrableOn _), integral_smul_const]
   exact smul_ne_zero hpos.ne' hc
 

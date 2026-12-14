@@ -44,10 +44,11 @@ constructions give tests on `Ω` supported in `W`, even when `W` extends outside
 
 ## Dividing and multiplying tests
 
-If a `C^n` function `φ` is nonzero throughout the closed support of a test function `ψ`, then
-`ψ / φ` is itself a test function, even if `φ` has noncompact support
-(`TestFunction.exists_eq_mul_of_tsupport_subset_support`). The quotient vanishes near each zero
-of `φ`, so it is `C^n` even there (`ContDiff.mul_inv_of_forall_notMem_tsupport`). If `φ` is
+If `φ` is nonzero and `C^n` at each point of the closed support of a test `ψ`, there is a test
+`g` of the same order with `ψ = φ g` pointwise
+(`TestFunction.exists_eq_mul_of_tsupport_subset_support`). The proof takes `g = ψ / φ`.
+This quotient vanishes locally off the support of `ψ`, so no regularity of `φ` is needed there
+(`ContDiff.mul_inv_of_forall_notMem_tsupport`). If `φ` is
 itself a test function and `φ x ≠ 0`, applying this to a cutoff supported where `φ` is nonzero
 gives a test-function multiple of `φ` equal to one near `x`
 (`TestFunction.exists_eventually_eq_one_and_mul_eq`).
@@ -84,9 +85,8 @@ inside `U`, as a continuous `𝕜`-linear map from tests on `Ω` to tests on `U`
 this agrees with Mathlib's `TestFunction.smulLeftCLM`. -/
 noncomputable def cutoffCLM (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω ⊆ U) :
     𝓓^{n}(Ω, F) →L[𝕜] 𝓓^{n}(U, F) :=
-  -- The norm is nontrivial because the real scalars embed isometrically.
   letI : NontriviallyNormedField 𝕜 :=
-    { non_trivial := ⟨algebraMap ℝ 𝕜 2, by rw [norm_algebraMap]; norm_num⟩ }
+    { non_trivial := NormedSpace.exists_lt_norm ℝ 𝕜 1 }
   letI product (φ : 𝓓^{n}(Ω, F)) : 𝓓^{n}(U, F) :=
     ⟨fun x ↦ χ x • φ x, hχ.smul φ.contDiff, φ.hasCompactSupport.smul_left,
       (subset_inter (tsupport_smul_subset_left _ _) (tsupport_smul_subset_right _ _)).trans <|
@@ -342,10 +342,11 @@ theorem exists_forall_eq_one_of_mem_tsupport {ι : Type*} {Ω : ι → Opens E} 
     (ψ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := n) Filter.univ_mem
   exact ⟨χ, fun i ↦ (hχ i).self_of_nhdsSet⟩
 
-/-- A test function `ψ` is a test-function multiple of any `C^n` function `φ` that is nonzero
-on the closed support of `ψ`. The quotient `ψ / φ` vanishes near every zero of `φ`. -/
+/-- A test function `ψ` is a test-function multiple of any function `φ` that is nonzero and
+`C^n` at each point of the closed support of `ψ`. -/
 theorem exists_eq_mul_of_tsupport_subset_support {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
-    {φ : E → 𝕜} {ψ : 𝓓^{n}(Ω, 𝕜)} (hφ : ContDiff ℝ n φ) (h : tsupport ψ ⊆ Function.support φ) :
+    {φ : E → 𝕜} {ψ : 𝓓^{n}(Ω, 𝕜)} (hφ : ∀ y ∈ tsupport ψ, ContDiffAt ℝ n φ y)
+    (h : tsupport ψ ⊆ Function.support φ) :
     ∃ g : 𝓓^{n}(Ω, 𝕜), ∀ y, ψ y = φ y * g y := by
   have hzero (y : E) (hy : φ y = 0) : y ∉ tsupport ψ := fun hψ ↦ h hψ hy
   refine ⟨⟨fun y ↦ ψ y * (φ y)⁻¹, ψ.contDiff.mul_inv_of_forall_notMem_tsupport hφ hzero,
@@ -365,7 +366,7 @@ theorem exists_eventually_eq_one_and_mul_eq {𝕜 : Type*} [NormedField 𝕜] [N
     (isCompact_singleton (x := x))
     (χ.continuous.isOpen_support.mem_nhdsSet.2 (singleton_subset_iff.2 hχx))
     (singleton_subset_iff.2 (χ.tsupport_subset (subset_tsupport _ hχx)))
-  obtain ⟨g, hg⟩ := exists_eq_mul_of_tsupport_subset_support χ.contDiff hρ
+  obtain ⟨g, hg⟩ := exists_eq_mul_of_tsupport_subset_support (fun _ _ ↦ χ.contDiff.contDiffAt) hρ
   exact ⟨ρ, g, by rwa [nhdsSet_singleton] at hρ1, fun y ↦ (mul_comm _ _).trans (hg y).symm⟩
 
 end SupportCutoffs

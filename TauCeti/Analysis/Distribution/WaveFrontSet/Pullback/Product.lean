@@ -390,8 +390,8 @@ theorem pullback_diagonal_transportCLM_tensorProduct_eq_product
     ⟨hxU₀, mem_interior_iff_mem_nhds.2 (inter_mem hB₁ hB₂)⟩, hφU₀.mono inter_subset_left,
     fun ψ hψ ↦ ?_⟩
   -- A real cutoff `χ`, one near the support of `ψ` and supported where `φ = 1` and in `B₁ ∩ B₂`.
-  obtain ⟨χ, -, hχψ, hχU⟩ := exists_cutoff_tsupport_subset ψ.hasCompactSupport.isCompact
-    (hU'.mem_nhdsSet.2 hψ) ψ.tsupport_subset
+  obtain ⟨χ, -, hχψ, hχ⟩ := ψ.exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) (hU'.mem_nhdsSet.2 hψ)
+  have hχU := subset_of_mem_nhdsSet hχ
   have hχc : tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM χ) ⊆ tsupport χ :=
     tsupport_postcompCLM_subset _ χ
   have hχB (x : E) (hx : x ∈ tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM χ)) : x ∈ B₁ ∩ B₂ :=

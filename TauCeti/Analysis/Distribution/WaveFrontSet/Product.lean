@@ -643,13 +643,11 @@ theorem cutoffProduct_congr {φ φ' : 𝓓(Ω, ℂ)} (h : NoOppositeCovectorsOn 
     (h' : NoOppositeCovectorsOn S T (tsupport φ')) {ψ : 𝓓(Ω, ℝ)}
     (hφ : (φ : E → ℂ) =ᶠ[𝓝ˢ (tsupport ψ)] 1) (hφ' : (φ' : E → ℂ) =ᶠ[𝓝ˢ (tsupport ψ)] 1) :
     S.cutoffProduct T φ h ψ = S.cutoffProduct T φ' h' ψ := by
-  obtain ⟨U, hU, hψU, hUφ⟩ := mem_nhdsSet_iff_exists.1 (hφ.and hφ')
-  obtain ⟨χ, -, hχψ, hχU⟩ := exists_cutoff_tsupport_subset ψ.hasCompactSupport.isCompact
-    (hU.mem_nhdsSet.2 hψU) ψ.tsupport_subset
-  rw [cutoffProduct_apply_eq_integral h (fun x hx ↦ (hUφ (hχU hx)).1) fun x hx ↦
-      hχψ.self_of_nhdsSet x hx,
-    cutoffProduct_apply_eq_integral h' (fun x hx ↦ (hUφ (hχU hx)).2) fun x hx ↦
-      hχψ.self_of_nhdsSet x hx]
+  obtain ⟨χ, -, hχψ, hχ⟩ := ψ.exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) (hφ.and hφ')
+  rw [cutoffProduct_apply_eq_integral h (fun _ hx ↦ (subset_of_mem_nhdsSet hχ hx).1)
+      hχψ.self_of_nhdsSet,
+    cutoffProduct_apply_eq_integral h' (fun _ hx ↦ (subset_of_mem_nhdsSet hχ hx).2)
+      hχψ.self_of_nhdsSet]
 
 /-- **The cut-off product is commutative.** -/
 theorem cutoffProduct_comm {φ : 𝓓(Ω, ℂ)} (h : NoOppositeCovectorsOn S T (tsupport φ)) :
@@ -845,9 +843,9 @@ theorem dsupport_product_subset (h : ∀ x, NoOppositeCovectorsOn S T {x}) :
   -- support of `S`, where `S (χ e_η) = 0`.
   have hS : IsVanishingOn (S.product T h) (dsupport S)ᶜ :=
     isVanishingOn_product h isClosed_dsupport.isOpen_compl fun φ hφ U hU hφU ψ hψ ↦ by
-      obtain ⟨χ, -, hχψ, hχ⟩ := exists_cutoff_tsupport_subset (n := ⊤)
-        ψ.hasCompactSupport.isCompact ((hU.inter isClosed_dsupport.isOpen_compl).mem_nhdsSet.2 hψ)
-        ψ.tsupport_subset
+      obtain ⟨χ, -, hχψ, hχU⟩ := ψ.exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤)
+        ((hU.inter isClosed_dsupport.isOpen_compl).mem_nhdsSet.2 hψ)
+      have hχ := subset_of_mem_nhdsSet hχU
       have hdis : Disjoint (tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM χ)) (dsupport S) :=
         disjoint_compl_left.mono_left ((tsupport_postcompCLM_subset _ _).trans
           (hχ.trans inter_subset_right))
@@ -934,8 +932,7 @@ theorem smulLeftCLMOfContDiffOn_product {g : E → ℝ} (hg : ContDiffOn ℝ ∞
   obtain ⟨φ, hφ, U, hU, hxU, hφU, hPU⟩ := (eq_product_iff h).1 rfl x hx
   refine ⟨φ, hφ.smulLeftCLMOfContDiffOn_left hg, U, hU, hxU, hφU, fun ψ hψ ↦ ?_⟩
   -- A Schwartz function `a`, equal to `g` on the support of `φ`, carries `g` across the product.
-  obtain ⟨χ, hχ1, -⟩ := exists_eventually_eq_one (n := ⊤)
-    φ.hasCompactSupport.isCompact φ.tsupport_subset
+  obtain ⟨χ, -, hχ1, -⟩ := φ.exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) univ_mem
   set a : 𝓢(E, ℂ) := toSchwartzMapCLM ℂ
     (TestFunction.smulLeftCLMOfContDiffOn hg (postcompCLM (𝕜 := ℝ) ofRealCLM χ))
   have ha (y : E) (hy : φ y ≠ 0) : a y = g y := by

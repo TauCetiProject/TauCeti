@@ -1045,8 +1045,7 @@ private theorem exists_testOperator [SigmaCompactSpace M]
   obtain ⟨ψ₁, hψ₁1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     (Ω := ⟨c.target, c.open_target⟩) (isCompact_closedBall (c x) (2 * r))
     fun y hy ↦ (hδO (Metric.closedBall_subset_ball (by linarith) hy)).1
-  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨c.target, c.open_target⟩) ψ₁.hasCompactSupport.isCompact ψ₁.tsupport_subset
+  obtain ⟨χ, -, hχ1, -⟩ := ψ₁.exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) Filter.univ_mem
   obtain ⟨B₀, hB₀, hψB₀, hB₀1⟩ := mem_nhdsSet_iff_exists.1 hχ1
   set B : Opens (CoordinateSpace n) := ⟨B₀ ∩ c.target, hB₀.inter c.open_target⟩
   have hBt : B ≤ ⟨c.target, c.open_target⟩ := fun _ hy ↦ hy.2

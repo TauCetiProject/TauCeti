@@ -30,12 +30,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [T2Space M]
   {e : OpenPartialHomeomorph M E}
 
-/-- **A cutoff between two cutoffs.** If `ψ = 1` near the support of `φ`, some cutoff `χ` equals `1`
+/-- **A cutoff around a test of any order.** If `ψ = 1` near the support of `φ`, a cutoff `χ` is `1`
 near the support of `φ` while, read on `M` through the chart, `ψ = 1` on the support of `χ`
 (`χ ψ = χ`) and `1 - ψ` and `χ` have disjoint supports. -/
 theorem exists_complexCutoffPullback_mul_eq_and_disjoint
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
-    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) :
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞}
+    {φ : 𝓓^{n}(⟨e.target, e.open_target⟩, F)} {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    (hφψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) :
     ∃ χ : 𝓓(⟨e.target, e.open_target⟩, ℝ), (∀ᶠ y in 𝓝ˢ (tsupport φ), χ y = 1) ∧
       e.complexCutoffPullback he χ 1 * e.complexCutoffPullback he ψ 1 =
         e.complexCutoffPullback he χ 1 ∧
