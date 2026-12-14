@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
 import Mathlib.Analysis.SpecialFunctions.Exp
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Manifold.Riemannian.Distance.LocalComparison
+import TauCeti.Topology.Instances.ENNReal
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 
@@ -198,21 +200,18 @@ theorem continuousOn_riemannianEDist_of_le_exp_mul {S : Set ℝ} {U : Set (M × 
       continuous_toWithMetric.comp (continuous_snd.comp continuous_snd)
     -- The chosen metric-space structure identifies edist with the intrinsic distance.
     simpa only [IsRiemannianManifold.out (I := I)] using hx.edist hy
-  have he (k : ℝ) : Filter.Tendsto (fun p : ℝ × M × M ↦
-      ENNReal.ofReal (Real.exp (k * |p.1 - s|))) (𝓝 (s, x, y)) (𝓝 1) := by
-    have hc : Continuous (fun p : ℝ × M × M ↦
-        ENNReal.ofReal (Real.exp (k * |p.1 - s|))) :=
-      ENNReal.continuous_ofReal.comp (by fun_prop)
-    simpa using hc.tendsto (s, x, y)
-  have hlim (k : ℝ) := ENNReal.Tendsto.mul (he k) (Or.inl one_ne_zero)
-    (hd.tendsto (s, x, y)) (Or.inr ENNReal.one_ne_top)
-  simp only [one_mul] at hlim
-  apply (hlim (-K)).mono_left inf_le_left |>.squeeze' ((hlim K).mono_left inf_le_left)
-  · filter_upwards [self_mem_nhdsWithin] with p hp'
-    exact exp_mul_riemannianEDist_le_of_le_exp_mul g K
-      (hcompare p.1 hp'.1 s hp.1 p.2 hp'.2)
-  · filter_upwards [self_mem_nhdsWithin] with p hp'
-    exact hcompare s hp.1 p.1 hp'.1 p.2 hp'.2
+  have he : Filter.Tendsto (fun p : ℝ × M × M ↦
+      ENNReal.ofReal (Real.exp (K * |p.1 - s|))) (𝓝 (s, x, y)) (𝓝 1) := by
+    have ht := (Real.tendsto_exp_mul_abs_sub_nhds K s).comp (continuous_fst.tendsto (s, x, y))
+    simpa only [Function.comp_def, ENNReal.ofReal_one] using
+      (ENNReal.continuous_ofReal.tendsto 1).comp ht
+  refine ENNReal.tendsto_of_eventually_le_mul_and_le_mul
+    ((hd.tendsto (s, x, y)).mono_left nhdsWithin_le_nhds)
+    (he.mono_left nhdsWithin_le_nhds) ?_
+  filter_upwards [self_mem_nhdsWithin] with p hp'
+  have hreverse := hcompare p.1 hp'.1 s hp.1 p.2 hp'.2
+  rw [abs_sub_comm s p.1] at hreverse
+  exact ⟨hcompare s hp.1 p.1 hp'.1 p.2 hp'.2, hreverse⟩
 
 end MetricFamily
 
