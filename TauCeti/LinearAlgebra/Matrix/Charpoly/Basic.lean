@@ -101,9 +101,9 @@ theorem Matrix.trace_eq_sum_of_charpoly_eq_multiset_prod {R ι : Type*} [CommRin
 theorem Matrix.trace_eq_sum_of_charpoly_eq_prod {R ι : Type*} [CommRing R] [Fintype ι]
     [DecidableEq ι] {M : Matrix ι ι R} {d : ι → R}
     (h : M.charpoly = ∏ t, (X - C (d t))) : M.trace = ∑ t, d t := by
-  simpa [Finset.sum_eq_multiset_sum] using
-    trace_eq_sum_of_charpoly_eq_multiset_prod (M := M) (s := Finset.univ.val.map d)
-      (by simpa [Finset.prod_eq_multiset_prod, Multiset.map_map] using h)
+  rw [Finset.sum_eq_multiset_sum]
+  exact trace_eq_sum_of_charpoly_eq_multiset_prod (s := Finset.univ.val.map d)
+    (by rw [h, Finset.prod_eq_multiset_prod, Multiset.map_map]; rfl)
 
 /-- If the characteristic polynomial of a square matrix is `(X - a) (X - b)`, then its trace is
 `a + b`. -/
