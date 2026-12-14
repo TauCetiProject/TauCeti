@@ -105,8 +105,10 @@ theorem mul_sub_mem_numbers {x₁ x₂ : ℝ} (h : F.IsRounding mode rnd) (h₁ 
   obtain ⟨j, hj⟩ : ∃ j : ℕ, F.exponent (x₁ * x₂) = k + j :=
     ⟨(F.exponent (x₁ * x₂) - k).toNat, by omega⟩
   have ht : x₁ * x₂ - r = F.value (M - N * (F.radix : ℤ) ^ j) k := by
-    rw [hN, ← value_exponent, hj, ← value_mul_radix_pow, hxM, value_def, value_def,
-      Int.cast_sub, sub_mul]
+    have hrN : r = F.value (N * (F.radix : ℤ) ^ j) k := by
+      rw [value_mul_radix_pow, ← hj, value_exponent, hN]
+    rw [hrN, hxM]
+    simp only [value_def, Int.cast_sub, sub_mul]
   -- and `|x₁ x₂ - r| < quantum (x₁ x₂) ≤ β ^ (k + 1)`
   have hkp : F.exponent (x₁ * x₂) ≤ k + F.precision := by
     refine (exponent_mul_le hx0).trans (max_le (by omega) ?_)

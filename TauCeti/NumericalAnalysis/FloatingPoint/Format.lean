@@ -327,16 +327,28 @@ theorem minNormal_mul_radix_zpow :
   congr 1
   ring
 
+/-- Every radix power from the subnormal spacing through the top binade is representable. -/
+theorem radix_zpow_mem_numbers_of_spacing_exponent_le {e : ℤ}
+    (hlo : F.emin - (F.precision : ℤ) + 1 ≤ e) (hhi : e ≤ F.emax) :
+    (F.radix : ℝ) ^ e ∈ F.numbers := by
+  -- Clamp the exponent at emin and put the remaining power in the significand.
+  let k := max F.emin e
+  let j := (e - k + F.precision - 1).toNat
+  have := F.two_le_precision
+  refine F.mem_numbers_iff.2 ⟨(F.radix : ℤ) ^ j, k, F.valid_iff.2
+    ⟨?_, le_max_left _ _, max_le F.emin_lt_emax.le hhi⟩, ?_⟩
+  · rw [abs_of_nonneg (pow_nonneg (by positivity) _)]
+    exact pow_lt_pow_right₀ (by exact_mod_cast F.one_lt_radix_nat) (by omega)
+  · simp only [value_def, Int.cast_pow, Int.cast_natCast, ← zpow_natCast,
+      ← zpow_add₀ F.radix_pos.ne']
+    congr 1
+    omega
+
 /-- The least normal number is representable even when its exponent is the least one. -/
 @[simp] theorem minNormal_mem_numbers : F.minNormal ∈ F.numbers := by
-  have hp : F.precision - 1 < F.precision := by have := F.two_le_precision; omega
-  refine ⟨(F.radix : ℤ) ^ (F.precision - 1), F.emin, ⟨?_, le_rfl,
-    F.emin_lt_emax.le⟩, ?_⟩
-  · rw [abs_of_nonneg (pow_nonneg (by positivity) _)]
-    apply pow_lt_pow_right₀ _ hp
-    exact_mod_cast F.one_lt_radix
-  · simpa only [value_def, Int.cast_pow, Int.cast_natCast, spacing_def] using
-      F.minNormal_eq_mul_spacing.symm
+  rw [minNormal_def]
+  exact F.radix_zpow_mem_numbers_of_spacing_exponent_le
+    (by have := F.two_le_precision; omega) F.emin_lt_emax.le
 
 /-- The largest finite value in terms of the top binade and its spacing. -/
 theorem maxFinite_eq : F.maxFinite =
@@ -505,8 +517,7 @@ theorem exponent_mul_le {x₁ x₂ : ℝ} (hx0 : x₁ * x₂ ≠ 0) :
           exact mul_lt_mul'' (F.abs_lt_radix_pow_mul_quantum x₁)
             (F.abs_lt_radix_pow_mul_quantum x₂) (abs_nonneg _) (abs_nonneg _)
       _ = (F.radix : ℝ) ^ (F.exponent x₁ + F.exponent x₂ + 2) := by
-          rw [quantum_def, quantum_def, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne',
-            ← zpow_add₀ F.radix_pos.ne', ← zpow_add₀ F.radix_pos.ne']
+          simp only [quantum_def, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
           congr 1
           ring
   have := (Int.lt_zpow_iff_log_lt F.one_lt_radix_nat (abs_pos.2 hx0)).1 hlt
@@ -556,21 +567,6 @@ section
 
 variable {F}
 
-/-- The significand `β ^ (p - 1)` at the exponent `e` has the value `β ^ e`. -/
-theorem value_radix_pow_precision_sub_one (e : ℤ) :
-    F.value ((F.radix : ℤ) ^ (F.precision - 1)) e = (F.radix : ℝ) ^ e := by
-  rw [value_def, Int.cast_pow, Int.cast_natCast, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
-  congr 1
-  have := F.two_le_precision
-  omega
-
-/-- The significand `β ^ (p - 1)` is in range. -/
-theorem abs_radix_pow_precision_sub_one_lt :
-    |(F.radix : ℤ) ^ (F.precision - 1)| < (F.radix : ℤ) ^ F.precision := by
-  rw [abs_of_nonneg (pow_nonneg (by positivity) _)]
-  exact pow_lt_pow_right₀ (by exact_mod_cast F.one_lt_radix_nat)
-    (by have := F.two_le_precision; omega)
-
 /-- An integral multiple `m * quantum x` with `|m| ≤ β ^ p` of the quantum of a real `x` with
 exponent at most `emax` is a number of the format, unless it overflows. -/
 theorem intCast_mul_quantum_mem_numbers_or_maxFinite_lt {x : ℝ} (hx : F.exponent x ≤ F.emax)
@@ -579,28 +575,20 @@ theorem intCast_mul_quantum_mem_numbers_or_maxFinite_lt {x : ℝ} (hx : F.expone
   rw [← value_exponent]
   rcases hm.lt_or_eq with hm | hm
   · exact .inl (F.value_mem_numbers (F.valid_iff.2 ⟨hm, F.emin_le_exponent x, hx⟩))
-  -- `m = ± β ^ p` is `± β ^ (p - 1)` at the next exponent
-  obtain ⟨s, hs, rfl⟩ : ∃ s : ℤ, |s| = (F.radix : ℤ) ^ (F.precision - 1) ∧
-      m = s * (F.radix : ℤ) ^ 1 := by
-    have hpow : (F.radix : ℤ) ^ F.precision =
-        (F.radix : ℤ) ^ (F.precision - 1) * (F.radix : ℤ) ^ 1 := by
-      rw [← pow_add]
-      congr 1
-      have := F.two_le_precision
-      omega
-    rcases (abs_eq (by positivity)).1 hm with h | h
-    · exact ⟨(F.radix : ℤ) ^ (F.precision - 1), abs_of_nonneg (by positivity), by rw [h, hpow]⟩
-    · exact ⟨-(F.radix : ℤ) ^ (F.precision - 1), by rw [abs_neg, abs_of_nonneg (by positivity)],
-        by rw [h, hpow, neg_mul]⟩
-  rw [F.value_mul_radix_pow, Nat.cast_one]
-  rcases (show F.exponent x + 1 ≤ F.emax ∨ F.exponent x = F.emax by omega) with he | he
-  · refine .inl (F.value_mem_numbers (F.valid_iff.2
-      ⟨hs ▸ lt_of_abs_lt abs_radix_pow_precision_sub_one_lt, ?_, he⟩))
-    have := F.emin_le_exponent x
-    omega
-  · right
-    rw [abs_value, hs, value_radix_pow_precision_sub_one, he]
-    exact maxFinite_lt_radix_zpow_emax_add_one
+  -- At the boundary the magnitude is the first power of the next binade.
+  rw [← F.abs_mem_numbers_iff, abs_value, hm]
+  have hpow : F.value ((F.radix : ℤ) ^ F.precision) (F.exponent x) =
+      (F.radix : ℝ) ^ (F.exponent x + 1) := by
+    simp only [value_def, Int.cast_pow, Int.cast_natCast, ← zpow_natCast,
+      ← zpow_add₀ F.radix_pos.ne']
+    congr 1
+    ring
+  rw [hpow]
+  rcases hx.lt_or_eq with he | he
+  · have := F.emin_le_exponent x
+    exact .inl (F.radix_zpow_mem_numbers_of_spacing_exponent_le (by omega) (by omega))
+  · rw [he]
+    exact .inr maxFinite_lt_radix_zpow_emax_add_one
 
 /-- A real `x` with `|x| ≤ Ω` that is an integral multiple of `β ^ (k - p + 1)` but not a number
 of the format has exponent at least `k`. -/

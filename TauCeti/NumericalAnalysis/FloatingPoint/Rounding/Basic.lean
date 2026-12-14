@@ -604,10 +604,8 @@ theorem exponent_le_exponent_of_isGreatest_or_isLeast {x y : ℝ} (hx0 : x ≠ 0
     exact max_eq_right (lt_max_iff.1 hE |>.resolve_left (lt_irrefl _)).le
   have hβE : (F.radix : ℝ) ^ F.exponent x ≤ |x| :=
     hlog ▸ Int.zpow_log_le_self F.one_lt_radix_nat (abs_pos.2 hx0)
-  have hmem : (F.radix : ℝ) ^ F.exponent x ∈ F.numbers :=
-    value_radix_pow_precision_sub_one (F := F) _ ▸ F.value_mem_numbers (F.valid_iff.2
-      ⟨abs_radix_pow_precision_sub_one_lt, F.emin_le_exponent x,
-        exponent_le_emax_of_abs_le_maxFinite hx0 hx⟩)
+  have hmem := F.radix_zpow_mem_numbers_of_spacing_exponent_le
+    (by have := F.two_le_precision; omega) (exponent_le_emax_of_abs_le_maxFinite hx0 hx)
   suffices h : (F.radix : ℝ) ^ F.exponent x ≤ |y| by
     have hy0 : 0 < |y| := (zpow_pos F.radix_pos _).trans_le h
     exact ((Int.zpow_le_iff_le_log F.one_lt_radix_nat hy0).1 h).trans (F.log_le_exponent y)
