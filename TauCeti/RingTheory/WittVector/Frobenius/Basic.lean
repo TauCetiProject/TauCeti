@@ -239,13 +239,11 @@ theorem isFrobeniusLift_frobenius [PerfectRing R p] :
       constantCoeff_apply, coeff_frobenius_charP, sub_self]⟩
 
 /-- For a perfect ring of characteristic `p`, the Witt vector Frobenius carries every Witt vector
-`x` into the ideal `(p, x)`: `φ x ≡ x ^ p` modulo `p`, and `x ^ p` lies in `(x)`. -/
+`x` into the ideal `(p, x)`, as does every Frobenius lift
+(`TauCeti.DeltaRing.IsFrobeniusLift.mem_span_natCast_self`). -/
 theorem frobenius_mem_span_natCast_self [PerfectRing R p] (x : WittVector p R) :
-    frobenius x ∈ Ideal.span {(p : WittVector p R), x} := by
-  obtain ⟨y, hy⟩ := (isFrobeniusLift_frobenius p R).dvd_sub_pow x
-  refine Ideal.mem_span_pair.mpr ⟨y, x ^ (p - 1), ?_⟩
-  rw [← pow_succ, Nat.sub_add_cancel (Fact.out : p.Prime).one_le]
-  linear_combination -hy
+    frobenius x ∈ Ideal.span {(p : WittVector p R), x} :=
+  (isFrobeniusLift_frobenius p R).mem_span_natCast_self x
 
 /-- For a perfect ring of characteristic `p`, the Verschiebung is `p` times the inverse of the
 Frobenius: `V x = φ⁻¹ x * p`. -/
