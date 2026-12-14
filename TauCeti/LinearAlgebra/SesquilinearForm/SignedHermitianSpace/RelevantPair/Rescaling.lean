@@ -55,6 +55,10 @@ variable {K W V : Type*} [CommRing K] {σ : K →+* K}
   {HW HW' HW'' : SignedHermitianSpace K W σ 1} {HV HV' HV'' : SignedHermitianSpace K V σ 1}
   {i : W →ₗ[K] V} {r : ℕ}
 
+/-- The inverse of a unit fixed by `σ` is fixed by `σ`. -/
+private theorem map_units_inv_of_map_eq {c : Kˣ} (hc : σ c = c) : σ ↑c⁻¹ = ↑c⁻¹ :=
+  Units.eq_inv_of_mul_eq_one_left (by rw [← hc, ← map_mul, Units.mul_inv, map_one])
+
 /-! ### Rescaling frames -/
 
 /-- Replacing the dual hyperbolic vectors `y` by `a • y` for a unit `a` does not change the span
@@ -111,9 +115,7 @@ isotropic vectors with the vectors of `V`. -/
 theorem form_rescale_y (c : Kˣ) (hc : σ c = c) (hW : ∀ w w', HW'.form w w' = c * HW.form w w')
     (hV : ∀ v v', HV'.form v v' = c * HV.form v v') (j : Fin r) (v : V) :
     HV'.form ((f.rescale c hW hV).y j) v = HV.form (f.y j) v := by
-  have hc' : σ ↑c⁻¹ = ↑c⁻¹ := by
-    simpa using map_units_inv_eq_smul (ε := 1) (ε' := 1) (c := c) (by simpa using hc)
-  simp [hV, hc']
+  simp [hV, map_units_inv_of_map_eq hc]
 
 /-- The rescaled frame has the same line vector `e`. -/
 @[simp]
@@ -179,14 +181,8 @@ def IsometryEquiv.relevantComplementUnitsSMul (r : ℕ) (a : K) (ha : σ a = a) 
   { ((LinearEquiv.refl K _).prodCongr (DistribMulAction.toLinearEquiv K _ c)).prodCongr
       (LinearEquiv.refl K _) with
     map_app' := fun p q ↦ by
-      simp only [LinearEquiv.coe_prodCongr, LinearEquiv.refl_toLinearMap, AddHom.toFun_eq_coe,
-        LinearMap.coe_toAddHom, LinearMap.prodMap_apply, LinearMap.id_coe, id_eq,
-        LinearEquiv.coe_toLinearMap, DistribMulAction.toLinearEquiv_apply,
-        relevantComplement_form_apply, Pi.smul_apply, unitsSMul_form_apply, Units.smul_def,
-        smul_eq_mul, map_mul, hc, mul_add, Finset.mul_sum]
-      congr 1
-      · exact Finset.sum_congr rfl fun j _ ↦ by ring
-      · ring }
+      simp [relevantComplement_form_apply, Units.smul_def, hc, mul_add, Finset.mul_sum,
+        mul_assoc, mul_left_comm _ (c : K)] }
 
 variable (K σ) in
 /-- The rescaled relevant complement isometry sends `((u, v), t)` to `((u, c v), t)`. -/
@@ -196,6 +192,16 @@ theorem IsometryEquiv.relevantComplementUnitsSMul_apply (r : ℕ) (a : K) (ha : 
     IsometryEquiv.relevantComplementUnitsSMul K σ r a ha hu c hc p =
       ((p.1.1, (c : K) • p.1.2), p.2) :=
   (rfl)
+
+variable (K σ) in
+/-- The inverse of the rescaled relevant complement isometry sends `((u, v), t)` to
+`((u, c⁻¹ v), t)`. -/
+@[simp]
+theorem IsometryEquiv.relevantComplementUnitsSMul_symm_apply (r : ℕ) (a : K) (ha : σ a = a)
+    (hu : IsUnit a) (c : Kˣ) (hc : σ c = c) (p : ((Fin r → K) × (Fin r → K)) × (Fin 1 → K)) :
+    (IsometryEquiv.relevantComplementUnitsSMul K σ r a ha hu c hc).symm p =
+      ((p.1.1, (↑c⁻¹ : K) • p.1.2), p.2) := by
+  simp [IsometryEquiv.symm_apply_eq, smul_smul]
 
 /-- **Rescaling relevant pairs.** If `i` makes `(W, V)` a relevant pair of codimension `2 r + 1`,
 it does so for the forms of `W` and `V` multiplied by a unit `c` fixed by `σ`; the line `⟨a⟩` of
@@ -220,9 +226,7 @@ theorem isRelevantPair_unitsSMul_iff (c : Kˣ) (hc : σ c = c) :
     IsRelevantPair (HW.unitsSMul c (by simpa using hc)) (HV.unitsSMul c (by simpa using hc)) i r ↔
       IsRelevantPair HW HV i r := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.unitsSMul c hc⟩
-  have hc' : σ ↑c⁻¹ = ↑c⁻¹ := by
-    simpa using map_units_inv_eq_smul (ε := 1) (ε' := 1) (c := c) (by simpa using hc)
-  simpa only [unitsSMul_unitsSMul_inv] using h.unitsSMul c⁻¹ hc'
+  simpa only [unitsSMul_unitsSMul_inv] using h.unitsSMul c⁻¹ (map_units_inv_of_map_eq hc)
 
 end SignedHermitianSpace
 
