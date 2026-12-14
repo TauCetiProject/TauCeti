@@ -56,6 +56,9 @@ the rows of the kernel started at the least and the greatest state.
 * `TauCeti.IsCoupling.etvDist_le_two_mul_measure_ne` and
   `TauCeti.IsCoupling.tvDist_le_two_mul_measureReal_ne`: the **coupling inequality**, total
   variation is at most twice the probability of disagreement of any coupling;
+* `TauCeti.etvDist_map_le_two_mul_measure_ne` and `TauCeti.tvDist_map_le_two_mul_measureReal_ne`:
+  the same inequality for the laws of two random variables on a common space, with no
+  measurability assumption on the event where they differ;
 * `TauCeti.exists_isCoupling_etvDist_eq_two_mul_measure_ne`: on a countable space, an optimal
   coupling attains the bound;
 * `TauCeti.isLeast_measureReal_ne_of_isCoupling`: on a countable space, `tvDist μ ν / 2` is the
@@ -115,6 +118,44 @@ theorem tvDist_le_two_mul_measureReal_ne (hγ : IsCoupling γ μ ν) :
     positivity
 
 end IsCoupling
+
+section RandomVariables
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X Y : Ω → α}
+
+/-- **The coupling inequality for random variables, in `ℝ≥0∞`.** The total variation distance
+between the laws of two random variables on a finite measure space is at most twice the
+probability that they differ. Neither the event where they differ nor the diagonal of `α × α` has
+to be measurable. -/
+theorem etvDist_map_le_two_mul_measure_ne [IsFiniteMeasure P] (hX : AEMeasurable X P)
+    (hY : AEMeasurable Y P) : etvDist (P.map X) (P.map Y) ≤ 2 * P {ω | X ω ≠ Y ω} := by
+  have huniv : P.map X univ = P.map Y univ := by
+    rw [Measure.map_apply_of_aemeasurable hX .univ, Measure.map_apply_of_aemeasurable hY .univ,
+      preimage_univ, preimage_univ]
+  rw [etvDist_le_two_mul_iff huniv]
+  intro A hA
+  rw [Measure.map_apply_of_aemeasurable hX hA, Measure.map_apply_of_aemeasurable hY hA]
+  -- Where the two variables agree, the first lies in `A` exactly when the second does.
+  calc P (X ⁻¹' A)
+      ≤ P (Y ⁻¹' A ∪ {ω | X ω ≠ Y ω}) := measure_mono fun ω hω => by
+        by_cases h : X ω = Y ω
+        · exact Or.inl (by simpa only [mem_preimage, ← h] using hω)
+        · exact Or.inr h
+    _ ≤ P (Y ⁻¹' A) + P {ω | X ω ≠ Y ω} := measure_union_le _ _
+
+/-- **The coupling inequality for random variables.** The total variation distance between the
+laws of two random variables is at most twice the probability that they differ. For an infinite
+measure the left side is the junk value `0`. -/
+theorem tvDist_map_le_two_mul_measureReal_ne (hX : AEMeasurable X P) (hY : AEMeasurable Y P) :
+    tvDist (P.map X) (P.map Y) ≤ 2 * P.real {ω | X ω ≠ Y ω} := by
+  by_cases hP : IsFiniteMeasure P
+  · rw [tvDist, measureReal_def, ← ENNReal.toReal_ofNat 2, ← ENNReal.toReal_mul]
+    exact ENNReal.toReal_mono (by finiteness) (etvDist_map_le_two_mul_measure_ne hX hY)
+  · refine (tvDist_of_not_isFiniteMeasure_left fun h => hP ⟨?_⟩).trans_le (by positivity)
+    simpa only [Measure.map_apply_of_aemeasurable hX .univ, preimage_univ] using
+      h.measure_univ_lt_top
+
+end RandomVariables
 
 variable [Countable α] [MeasurableSingletonClass α]
 
