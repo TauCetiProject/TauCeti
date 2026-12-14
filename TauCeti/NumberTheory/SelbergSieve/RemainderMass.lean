@@ -14,8 +14,10 @@ For a Mathlib bounding sieve with sifting product `P`, approximate mass `X`, den
 remainders `R_d = A_d - ν(d) X`, the remainder mass below a real cutoff `D` is
 `∑_{d ∣ P, d < D} |R_d|`, the sum over the positive divisors of `P` strictly below `D`. It is the
 error term of a combinatorial sieve whose coefficients are bounded and supported on `d < D`, such
-as Brun's sieve: such a sieve bounds the sifted sum `S` by its main term up to a multiple of
-the remainder mass (`BoundingSieve.errSum_le_mul_remainderMass`).
+as Brun's sieve: for coefficients `c` with `|c(d)| ≤ L` the error `errSum c` is at most
+`L · remainderMass D` (`BoundingSieve.errSum_le_mul_remainderMass`). Combined with Mathlib's
+`BoundingSieve.siftedSum_le_mainSum_errSum_of_upperMoebius`, this bounds the sifted sum `S` above
+by its main term plus `L · remainderMass D` for upper bound coefficients.
 
 The cutoff is strict, every divisor including `d = 1` contributes once `D > 1`, and no
 normalization `X = A_1` is assumed, so the remainder `R_1 = A_1 - X` is retained. Signed

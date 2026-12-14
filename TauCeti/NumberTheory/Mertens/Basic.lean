@@ -89,6 +89,11 @@ bounds when any finite set of primes is removed from the product.
   `TauCeti.exists_abs_prod_primesLE_one_sub_inv_inv_sub_exp_mul_log_le`.
 * `TauCeti.exists_pos_prod_primesLE_filter_notMem_one_sub_inv_bounds`: two-sided `1 / log y`
   comparison for `∏_{p ≤ y, p ∉ T} (1 - p⁻¹)` on `y ≥ 2` for any finite set `T`.
+* `Nat.Prime.one_sub_inv_mem_Icc`, `TauCeti.prod_primesBelow_one_sub_inv_pos`,
+  `TauCeti.antitone_prod_primesBelow_one_sub_inv`,
+  `TauCeti.prod_primesBelow_one_sub_inv_le_two_mul`:
+  the Euler factors `1 - p⁻¹` lie in `[1 / 2, 1]`, so the partial products `∏_{p < n} (1 - p⁻¹)`
+  are positive, decrease in `n`, and at most halve when `n` grows by one.
 
 ## References
 
@@ -923,5 +928,40 @@ theorem exists_pos_prod_primesLE_one_sub_inv_bounds :
   obtain ⟨c₁, c₂, hc₁, hc₂, h⟩ := exists_pos_prod_primesLE_filter_notMem_one_sub_inv_bounds ∅
   refine ⟨c₁, c₂, hc₁, hc₂, fun y hy ↦ ?_⟩
   simpa using h y hy
+
+/-! ### Partial Euler products below a natural cutoff -/
+
+/-- For a prime `p`, the Euler factor `1 - 1 / p` lies in `[1 / 2, 1]`. -/
+theorem _root_.Nat.Prime.one_sub_inv_mem_Icc {p : ℕ} (hp : p.Prime) :
+    1 - (p : ℝ)⁻¹ ∈ Set.Icc (1 / 2) 1 := by
+  have h2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
+  have hinv : (p : ℝ)⁻¹ ≤ 1 / 2 := by
+    rw [one_div]
+    exact inv_anti₀ two_pos h2
+  exact ⟨by linarith, sub_le_self 1 (by positivity)⟩
+
+/-- The partial Euler products `∏_{p < n} (1 - 1 / p)` are positive. -/
+theorem prod_primesBelow_one_sub_inv_pos (n : ℕ) :
+    0 < ∏ p ∈ Nat.primesBelow n, (1 - (p : ℝ)⁻¹) :=
+  prod_pos fun p hp ↦ by linarith [(Nat.prime_of_mem_primesBelow hp).one_sub_inv_mem_Icc.1]
+
+/-- The partial Euler products `∏_{p < n} (1 - 1 / p)` decrease in `n`. -/
+theorem antitone_prod_primesBelow_one_sub_inv :
+    Antitone fun n : ℕ ↦ ∏ p ∈ Nat.primesBelow n, (1 - (p : ℝ)⁻¹) := fun _ _ hmn ↦
+  prod_le_prod_of_subset_of_le_one₀ (Nat.primesBelow_mono hmn)
+    (fun p hp ↦ by linarith [(Nat.prime_of_mem_primesBelow hp).one_sub_inv_mem_Icc.1])
+    fun p hp _ ↦ (Nat.prime_of_mem_primesBelow hp).one_sub_inv_mem_Icc.2
+
+/-- Adding one more integer to the range at most halves the partial Euler product
+`∏_{p < n} (1 - 1 / p)`. -/
+theorem prod_primesBelow_one_sub_inv_le_two_mul (n : ℕ) :
+    ∏ p ∈ Nat.primesBelow n, (1 - (p : ℝ)⁻¹) ≤
+      2 * ∏ p ∈ Nat.primesBelow (n + 1), (1 - (p : ℝ)⁻¹) := by
+  have hpos := (prod_primesBelow_one_sub_inv_pos n).le
+  rw [Nat.primesBelow_succ]
+  split_ifs with hn
+  · rw [prod_insert (Nat.notMem_primesBelow n)]
+    nlinarith [hn.one_sub_inv_mem_Icc.1]
+  · linarith
 
 end TauCeti

@@ -36,6 +36,9 @@ predicate (a factor with `g(p) = 1` is `0⁻¹ = 0`).
 
 ## Main results
 
+* `TauCeti.hasProductSieveDimension_primeFactors_iff`: on the prime factors of `n`, the predicate
+  is the bound over the prime factors `p` of `n` with `w ≤ p < z`. With `n = s.prodPrimes` and
+  `g = s.nu` it is the dimension hypothesis of a Mathlib `BoundingSieve` `s`.
 * `TauCeti.HasProductSieveDimension.one_le`: the constant is at least `1`, from the empty interval
   `w = z = 2`.
 * `TauCeti.HasProductSieveDimension.mono_const`, `TauCeti.HasProductSieveDimension.mono_dim`:
@@ -88,18 +91,35 @@ theorem HasProductSieveDimension.prod_le (h : HasProductSieveDimension P g κ K)
       K * (Real.log z / Real.log w) ^ κ :=
   h w z hw hwz
 
+/-- On the prime factors of a natural number `n`, an Euler-product sieve dimension is the bound
+over the prime factors `p` of `n` with `w ≤ p < z`. For a Mathlib `BoundingSieve` `s`, the
+specialization `n = s.prodPrimes`, `g = s.nu` is the dimension hypothesis of Brun's sieve. -/
+theorem hasProductSieveDimension_primeFactors_iff {n : ℕ} :
+    HasProductSieveDimension {p | p ∈ n.primeFactors} g κ K ↔ ∀ w z : ℝ, 2 ≤ w → w ≤ z →
+      ∏ p ∈ n.primeFactors.filter (fun p : ℕ ↦ w ≤ p ∧ (p : ℝ) < z), (1 - g p)⁻¹ ≤
+        K * (Real.log z / Real.log w) ^ κ := by
+  rw [hasProductSieveDimension_def]
+  refine forall₄_congr fun w z _ _ ↦ iff_of_eq <| congrArg (· ≤ _) <| prod_congr ?_ fun _ _ ↦ rfl
+  ext p
+  simp only [mem_filter, Nat.mem_primesBelow, Nat.lt_ceil, Set.mem_ofPred_eq]
+  exact ⟨fun ⟨⟨hpz, _⟩, hpn, hwp⟩ ↦ ⟨hpn, hwp, hpz⟩,
+    fun ⟨hpn, hwp, hpz⟩ ↦ ⟨⟨hpz, Nat.prime_of_mem_primeFactors hpn⟩, hpn, hwp⟩⟩
+
 /-- For `2 ≤ w ≤ z` the logarithmic ratio `log z / log w` is at least one. -/
 private theorem one_le_log_div_log (hw : 2 ≤ w) (hwz : w ≤ z) :
     1 ≤ Real.log z / Real.log w :=
   (one_le_div (Real.log_pos (by linarith))).2 (Real.log_le_log (by linarith) hwz)
+
+/-- A factor `(1 - a)⁻¹` with `0 ≤ a < 1` is at least one. -/
+private theorem one_le_inv_one_sub {a : ℝ} (h0 : 0 ≤ a) (h1 : a < 1) : 1 ≤ (1 - a)⁻¹ :=
+  (one_le_inv₀ (sub_pos.2 h1)).2 (sub_le_self 1 h0)
 
 /-- The constant of an Euler-product sieve dimension is at least one: on the empty interval
 `[2, 2)` the product is one and so is the logarithmic ratio. -/
 theorem HasProductSieveDimension.one_le (h : HasProductSieveDimension P g κ K) : 1 ≤ K := by
   have h2 := h.prod_le le_rfl le_rfl
   have hceil : ⌈(2 : ℝ)⌉₊ = 2 := by exact_mod_cast Nat.ceil_natCast 2
-  rwa [hceil, Nat.primesBelow_two, filter_empty, prod_empty,
-    div_self (Real.log_pos one_lt_two).ne', Real.one_rpow, mul_one] at h2
+  simpa [hceil, (Real.log_pos one_lt_two).ne'] using h2
 
 /-- The constant of an Euler-product sieve dimension can be increased. -/
 theorem HasProductSieveDimension.mono_const (h : HasProductSieveDimension P g κ K)
@@ -133,7 +153,7 @@ theorem HasProductSieveDimension.subset (h : HasProductSieveDimension P g κ K) 
     obtain ⟨hp, hpP, hwp⟩ := mem_filter.1 hpT
     obtain ⟨hg0, hg1⟩ := hg p hpP (Nat.prime_of_mem_primesBelow hp)
       fun hpQ ↦ hpS (mem_filter.2 ⟨hp, hpQ, hwp⟩)
-    exact one_le_inv₀ (sub_pos.2 hg1) |>.2 (sub_le_self 1 hg0)
+    exact one_le_inv_one_sub hg0 hg1
   have hbound : 0 ≤ K * (Real.log z / Real.log w) ^ κ := mul_nonneg (zero_le_one.trans h.one_le)
     (Real.rpow_nonneg (zero_le_one.trans (one_le_log_div_log hw hwz)) κ)
   rcases lt_or_ge (∏ p ∈ S, (1 - g p)⁻¹) 0 with hneg | hnonneg
@@ -164,10 +184,10 @@ theorem HasProductSieveDimension.dim_nonneg (h : HasProductSieveDimension P g κ
       (1 - g p)⁻¹ := one_le_prod₀ fun p hp ↦ by
     obtain ⟨hp, hpP, -⟩ := mem_filter.1 hp
     obtain ⟨hg0, hg1⟩ := hg p hpP (Nat.prime_of_mem_primesBelow hp)
-    exact one_le_inv₀ (sub_pos.2 hg1) |>.2 (sub_le_self 1 hg0)
+    exact one_le_inv_one_sub hg0 hg1
   have := hprod.trans (h.prod_le le_rfl hz)
-  rw [hratio, htκ, mul_inv, ← mul_assoc, mul_comm K, mul_assoc, mul_inv_cancel₀ (by linarith),
-    mul_one] at this
+  have hhalf : K * (2 * K)⁻¹ = 1 / 2 := by field_simp
+  rw [hratio, htκ, hhalf] at this
   linarith
 
 /-- The zero density has Euler-product sieve dimension `κ` with constant `K` exactly when `0 ≤ κ`
@@ -181,40 +201,6 @@ theorem hasProductSieveDimension_zero_iff (P : Set ℕ) :
     (Real.one_le_rpow (one_le_log_div_log hw hwz) hκ))
 
 /-! ### The density `1 / p` -/
-
-/-- For a prime `p`, the factor `1 - 1 / p` lies in `[1 / 2, 1]`. -/
-private theorem one_sub_inv_mem_Icc {p : ℕ} (hp : p.Prime) :
-    1 / 2 ≤ 1 - (p : ℝ)⁻¹ ∧ 1 - (p : ℝ)⁻¹ ≤ 1 := by
-  have h2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
-  have hinv : (p : ℝ)⁻¹ ≤ 1 / 2 := by
-    rw [one_div]
-    exact inv_anti₀ two_pos h2
-  exact ⟨by linarith, sub_le_self 1 (by positivity)⟩
-
-/-- The partial Euler products `∏_{p < n} (1 - 1 / p)` decrease in `n`. -/
-private theorem prod_primesBelow_one_sub_inv_anti {m n : ℕ} (hmn : m ≤ n) :
-    ∏ p ∈ Nat.primesBelow n, (1 - (p : ℝ)⁻¹) ≤ ∏ p ∈ Nat.primesBelow m, (1 - (p : ℝ)⁻¹) :=
-  prod_le_prod_of_subset_of_le_one₀ (Nat.primesBelow_mono hmn)
-    (fun p hp ↦ by linarith [(one_sub_inv_mem_Icc (Nat.prime_of_mem_primesBelow hp)).1])
-    fun p hp _ ↦ (one_sub_inv_mem_Icc (Nat.prime_of_mem_primesBelow hp)).2
-
-/-- Adding one more integer to the range at most halves the partial Euler product
-`∏_{p < n} (1 - 1 / p)`. -/
-private theorem prod_primesBelow_one_sub_inv_le_two_mul (n : ℕ) :
-    ∏ p ∈ Nat.primesBelow n, (1 - (p : ℝ)⁻¹) ≤
-      2 * ∏ p ∈ Nat.primesBelow (n + 1), (1 - (p : ℝ)⁻¹) := by
-  have hpos : 0 ≤ ∏ p ∈ Nat.primesBelow n, (1 - (p : ℝ)⁻¹) := prod_nonneg fun p hp ↦ by
-    linarith [(one_sub_inv_mem_Icc (Nat.prime_of_mem_primesBelow hp)).1]
-  rw [Nat.primesBelow_succ]
-  split_ifs with hn
-  · rw [prod_insert (Nat.notMem_primesBelow n)]
-    nlinarith [(one_sub_inv_mem_Icc hn).1]
-  · linarith
-
-/-- The partial Euler products `∏_{p < n} (1 - 1 / p)` are positive. -/
-private theorem prod_primesBelow_one_sub_inv_pos (n : ℕ) :
-    0 < ∏ p ∈ Nat.primesBelow n, (1 - (p : ℝ)⁻¹) :=
-  prod_pos fun p hp ↦ by linarith [(one_sub_inv_mem_Icc (Nat.prime_of_mem_primesBelow hp)).1]
 
 /-- **The density `1 / p` has Euler-product sieve dimension one.** There is a constant `K` such
 that `∏_{p ∈ P prime, w ≤ p < z} (1 - 1 / p)⁻¹ ≤ K log z / log w` for every set `P` and all reals
@@ -231,14 +217,14 @@ theorem exists_hasProductSieveDimension_inv :
       c₁ / Real.log y ≤ ∏ p ∈ Nat.primesBelow ⌈y⌉₊, (1 - (p : ℝ)⁻¹) := by
     refine (hM y hy).1.trans ?_
     rw [primesLE_eq]
-    exact prod_primesBelow_one_sub_inv_anti (Nat.ceil_le_floor_add_one y)
+    exact antitone_prod_primesBelow_one_sub_inv (Nat.ceil_le_floor_add_one y)
   have hhi (y : ℝ) (hy : 2 ≤ y) :
       ∏ p ∈ Nat.primesBelow ⌈y⌉₊, (1 - (p : ℝ)⁻¹) ≤ 2 * (c₂ / Real.log y) := by
     refine (prod_primesBelow_one_sub_inv_le_two_mul _).trans (mul_le_mul_of_nonneg_left ?_
       zero_le_two)
     refine le_trans ?_ (hM y hy).2
     rw [primesLE_eq]
-    exact prod_primesBelow_one_sub_inv_anti (Nat.add_le_add_right (Nat.floor_le_ceil y) 1)
+    exact antitone_prod_primesBelow_one_sub_inv (Nat.add_le_add_right (Nat.floor_le_ceil y) 1)
   refine ⟨2 * c₂ / c₁, fun P ↦ HasProductSieveDimension.subset (P := Set.univ) ?_
     (Set.subset_univ P) fun p _ hp _ ↦ ⟨by positivity,
       inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)⟩⟩
@@ -275,8 +261,7 @@ example : HasProductSieveDimension {2} (fun _ ↦ 1 / 2) 0 2 := by
   rw [Real.rpow_zero, mul_one]
   refine (prod_le_prod_of_subset_of_one_le₀ (t := {2}) (fun p hp ↦ ?_) (by norm_num)
     (by norm_num)).trans (by norm_num)
-  have hp' : p ∈ (Nat.primesBelow ⌈z⌉₊).filter (fun p : ℕ ↦ p ∈ ({2} : Set ℕ) ∧ w ≤ (p : ℝ)) := by
-    convert hp
-  simpa using (mem_filter.1 hp').2.1
+  simp only [mem_filter, Set.mem_singleton_iff] at hp
+  simp [hp.2.1]
 
 end TauCeti
