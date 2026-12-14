@@ -105,7 +105,7 @@ theorem fourierCoeffOn_eq_integral_exp (hab : a < b) (g : ℝ → E) (n : ℤ) :
 
 /-- **The `L¹` bound for Fourier coefficients on an interval**: the coefficients of `g` on
 `[a, b]` are bounded by the mean `(b - a)⁻¹ ∫_a^b ‖g‖` of its norm. No integrability is needed:
-for a function that is not integrable both integrals vanish. -/
+if `g` is not interval integrable, the coefficient vanishes. -/
 theorem norm_fourierCoeffOn_le_integral_norm (hab : a < b) (g : ℝ → E) (n : ℤ) :
     ‖AddCircle.fourierCoeffOn hab g n‖ ≤ (b - a)⁻¹ * ∫ x in a..b, ‖g x‖ := by
   rw [AddCircle.fourierCoeffOn_eq_integral, norm_smul, one_div, norm_inv,
@@ -114,19 +114,20 @@ theorem norm_fourierCoeffOn_le_integral_norm (hab : a < b) (g : ℝ → E) (n : 
   refine (intervalIntegral.norm_integral_le_integral_norm hab.le).trans_eq ?_
   simp only [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
 
-/-- An almost everywhere bound on a function over the interval `(a, b]` bounds its Fourier
-coefficients on `[a, b]`, through the `L¹` bound `norm_fourierCoeffOn_le_integral_norm`. -/
+/-- An almost everywhere bound `‖g‖ ≤ B` on `(a, b]` bounds the Fourier coefficients of `g` on
+`[a, b]` by `B`. -/
 theorem norm_fourierCoeffOn_le_of_ae_le (hab : a < b) {g : ℝ → E} {B : ℝ}
     (hB : ∀ᵐ x ∂volume.restrict (Ioc a b), ‖g x‖ ≤ B) (n : ℤ) :
     ‖AddCircle.fourierCoeffOn hab g n‖ ≤ B := by
   have hba := sub_pos.2 hab
   -- the mean of `‖g‖` is at most `B`
-  have h := intervalIntegral.norm_integral_le_of_norm_le hab.le (f := fun x ↦ ‖g x‖)
-    (g := fun _ ↦ B) ((ae_restrict_iff' measurableSet_Ioc).1 (hB.mono fun x hx ↦ by
-      rwa [norm_norm])) intervalIntegrable_const
-  rw [intervalIntegral.integral_const, smul_eq_mul, Real.norm_eq_abs] at h
+  have hB' : ∀ᵐ x, x ∈ Ι a b → ‖‖g x‖‖ ≤ B := by
+    rw [uIoc_of_le hab.le]
+    exact (ae_restrict_iff' measurableSet_Ioc).1 (hB.mono fun x hx ↦ by rwa [norm_norm])
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const_ae hB'
+  rw [Real.norm_eq_abs, abs_of_pos hba] at h
   calc _ ≤ (b - a)⁻¹ * ∫ x in a..b, ‖g x‖ := norm_fourierCoeffOn_le_integral_norm hab g n
-    _ ≤ (b - a)⁻¹ * ((b - a) * B) := by gcongr; exact (le_abs_self _).trans h
+    _ ≤ (b - a)⁻¹ * (B * (b - a)) := by gcongr; exact (le_abs_self _).trans h
     _ = B := by field_simp [hba.ne']
 
 /-- A pointwise bound on a function over the interval `(a, b]` bounds its Fourier coefficients
