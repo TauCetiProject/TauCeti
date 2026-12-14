@@ -54,8 +54,8 @@ defect ideal they assemble into, and its class in `ClassGroup O` are not defined
   variables, hence an invariant of the curve rather than of the equation.
 * `WeierstrassCurve.hasFiniteMulSupport_pow_localMinimalDiscriminantValuation` and
   `WeierstrassCurve.minimalDiscriminantIdeal_ne_bot`: the defining product is finite and nonzero.
-* `WeierstrassCurve.absNorm_minimalDiscriminantIdeal_pos`: over a ring finitely generated over
-  `ℤ`, such as the ring of integers of a number field, its absolute norm is positive.
+* `WeierstrassCurve.absNorm_minimalDiscriminantIdeal_pos`: when `O` has finite quotients, such
+  as the ring of integers of a number field, its absolute norm is positive.
 * `WeierstrassCurve.count_minimalDiscriminantIdeal_eq_localMinimalDiscriminantValuation`: the
   exponent of `𝔭ᵥ` in `𝔇_{E/K}` is `v (Δ_min,ᵥ)`, which recovers each local exponent from the
   ideal.
@@ -215,13 +215,12 @@ theorem minimalDiscriminantIdeal_ne_bot (W : WeierstrassCurve K) [W.IsElliptic] 
     finprod_eq_prod _ (hasFiniteMulSupport_pow_localMinimalDiscriminantValuation O W)]
   exact Finset.prod_ne_zero_iff.2 fun v _ => pow_ne_zero _ v.ne_bot
 
-/-- **The minimal discriminant ideal has positive absolute norm**, when `O` is a finitely generated
-`ℤ`-module, such as the ring of integers of a number field. -/
-theorem absNorm_minimalDiscriminantIdeal_pos [Module.Finite ℤ O]
+/-- **The minimal discriminant ideal has positive absolute norm**, when `O` has finite quotients,
+such as the ring of integers of a number field. -/
+theorem absNorm_minimalDiscriminantIdeal_pos [Ring.HasFiniteQuotients O]
     (W : WeierstrassCurve K) [W.IsElliptic] :
-    0 < Ideal.absNorm (minimalDiscriminantIdeal O W) := by
-  have : Ring.HasFiniteQuotients O := .of_module_finite ℤ O
-  exact Ideal.absNorm_pos_iff_mem_nonZeroDivisors.mpr
+    0 < Ideal.absNorm (minimalDiscriminantIdeal O W) :=
+  Ideal.absNorm_pos_iff_mem_nonZeroDivisors.mpr
     (mem_nonZeroDivisors_of_ne_zero (minimalDiscriminantIdeal_ne_bot O W))
 
 /-- **The exponent of `𝔭ᵥ` in the minimal discriminant ideal is `v (Δ_min,ᵥ)`.** This reads the

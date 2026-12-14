@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Algebra.Module.ZLattice.Complex
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # The covolume of a period lattice
@@ -50,8 +51,7 @@ theorem covolume_lattice_of_im_div_pos (h : 0 < (L.ω₂ / L.ω₁).im) :
     ZLattice.covolume L.lattice = (conj L.ω₁ * L.ω₂).im := by
   -- `Im (ω₂ / ω₁)` is the signed area divided by the positive real `‖ω₁‖²`.
   have him : (L.ω₂ / L.ω₁).im = (conj L.ω₁ * L.ω₂).im / Complex.normSq L.ω₁ := by
-    rw [Complex.div_im, Complex.mul_im, Complex.conj_re, Complex.conj_im]
-    ring
+    simpa [mul_comm] using Complex.div_im_eq_im_mul_conj_div_normSq L.ω₂ L.ω₁
   rw [him, div_pos_iff_of_pos_right (Complex.normSq_pos.mpr L.ω₁_ne_zero)] at h
   rw [covolume_lattice, abs_of_pos h]
 
