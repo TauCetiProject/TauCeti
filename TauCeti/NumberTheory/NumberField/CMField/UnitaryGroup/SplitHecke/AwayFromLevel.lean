@@ -30,8 +30,8 @@ which every `T_{v,j}` acts by `p (v, j)` (`TauCeti.splitHeckeEigenPart`).
   `j`, the restrictions of `T_{v,j}` to the `K_H`-fixed vectors of a family of representations
   lie in the simultaneous Hecke algebra `Subgroup.heckeAlgebraAwayFromLevel`.
 * `TauCeti.iSupIndep_splitHeckeEigenPart`, `TauCeti.finite_setOf_splitHeckeEigenPart_ne_bot`:
-  over a domain the eigenparts are independent, and only finitely many are nonzero on a noetherian
-  level space.
+  over a domain, on a torsion-free level space the eigenparts are independent, and only finitely
+  many are nonzero if the level space is moreover noetherian.
 * `TauCeti.iSup_splitHeckeEigenPart_eq_top`: over an algebraically closed field, the eigenparts
   span a finite-dimensional level space of a representation preserving a sesquilinear form
   anisotropic on it.
@@ -236,13 +236,15 @@ theorem mem_splitHeckeEigenPart_iff {k : κ} {p : HeightOneSpectrum (𝓞 E) × 
 
 variable [IsDomain R]
 
-/-- The eigenparts are independent. -/
-theorem iSupIndep_splitHeckeEigenPart (k : κ) [IsTorsionFree R (V k)] :
+/-- On a torsion-free level space the eigenparts are independent. -/
+theorem iSupIndep_splitHeckeEigenPart (k : κ)
+    [IsTorsionFree R (invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype))] :
     iSupIndep (splitHeckeEigenPart H ρ k) :=
   iSupIndep_iInf_eigenspace fun x ↦ (splitHeckeAwayFromLevel H ρ x).val k
 
-/-- On a noetherian level space only finitely many eigenparts are nonzero. -/
-theorem finite_setOf_splitHeckeEigenPart_ne_bot (k : κ) [IsTorsionFree R (V k)]
+/-- On a torsion-free noetherian level space only finitely many eigenparts are nonzero. -/
+theorem finite_setOf_splitHeckeEigenPart_ne_bot (k : κ)
+    [IsTorsionFree R (invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype))]
     [IsNoetherian R (invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype))] :
     {p | splitHeckeEigenPart H ρ k p ≠ ⊥}.Finite :=
   Submodule.finite_ne_bot_of_iSupIndep (iSupIndep_splitHeckeEigenPart H ρ k)
