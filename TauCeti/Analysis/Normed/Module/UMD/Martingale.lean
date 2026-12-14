@@ -58,11 +58,7 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_finite_range [IsFiniteMeasure μ
   · subst p
     have hm (j : ℕ) : AEStronglyMeasurable (f j) μ :=
       ((hf.stronglyAdapted j).mono (F.le j)).aestronglyMeasurable
-    have ht : AEStronglyMeasurable (scalarTransform (fun j _ ↦ c j) f n) μ := by
-      have hm' : AEStronglyMeasurable (fun ω ↦ c 0 • f 0 ω +
-          ∑ j ∈ range n, c (j + 1) • (f (j + 1) ω - f j ω)) μ := by fun_prop
-      exact hm'.congr (.of_forall fun ω ↦
-        (scalarTransform_apply (fun j _ ↦ c j) f n ω).symm)
+    have ht := aestronglyMeasurable_scalarTransform c (fun j _ ↦ hm j) (n := n)
     simp [eLpNorm_exponent_zero ht]
   have hpos := ENNReal.toReal_pos hp0 hp
   have hC' : CubeBound 𝕜 E (.ofReal p.toReal) C := by
@@ -83,7 +79,7 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_finite_range [IsFiniteMeasure μ
     rw [SimpleFunc.coe_predictableTransform]
     congr 1
     funext k
-    cases k <;> rfl
+    cases k <;> simp [a₀, a, SimpleFunc.coe_const, ← Function.const_def]
   have hU := hC'.zigzagConcave_burkholderEnvelope hpos
   have hbound := hU.eLpNorm_simple_martingale_transform_restrict_le hp C
       (hC'.le_burkholderEnvelope hpos)
@@ -119,12 +115,7 @@ private theorem CubeBound.approx_bound [SigmaFinite (μ.trim (F.le 0))]
   rw [eLpNorm_restrict_eq_of_support_subset (hgm n) (fun ω hω ↦ by
     by_contra hωA; exact hω ((hgfin n).2 ω hωA)),
     eLpNorm_restrict_eq_of_support_subset
-      (by
-        have hm : AEStronglyMeasurable (fun ω ↦ c 0 • g 0 ω +
-            ∑ j ∈ range n, c (j + 1) • (g (j + 1) ω - g j ω)) μ := by fun_prop
-        exact hm.congr (.of_forall fun ω ↦
-          (scalarTransform_apply (fun j _ ↦ c j) g n ω).symm) :
-        AEStronglyMeasurable (scalarTransform (fun j _ ↦ c j) g n) μ)
+      (aestronglyMeasurable_scalarTransform c (fun j _ ↦ hgm j))
       (fun ω hω ↦ by
         by_contra hωA
         exact hω (scalarTransform_apply_eq_zero _ (fun j ↦ (hgfin j).2 ω hωA) n))] at htest

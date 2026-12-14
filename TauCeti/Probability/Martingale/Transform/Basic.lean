@@ -224,6 +224,21 @@ theorem scalarTransform_apply_eq_zero [AddCommGroup E] [SMulZeroClass 𝕜 E] (v
     {f : ℕ → Ω → E} {ω : Ω} (hf : ∀ k, f k ω = 0) (n : ℕ) : scalarTransform v f n ω = 0 := by
   simp [scalarTransform_apply, hf]
 
+/-- A deterministic scalar transform is a.e. strongly measurable if the process is a.e.
+strongly measurable through the terminal time. -/
+theorem aestronglyMeasurable_scalarTransform [TopologicalSpace E] [AddCommGroup E]
+    [IsTopologicalAddGroup E] [SMul 𝕜 E] [ContinuousConstSMul 𝕜 E]
+    {m : MeasurableSpace Ω} {μ : Measure Ω} (c : ℕ → 𝕜) {f : ℕ → Ω → E} {n : ℕ}
+    (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ) :
+    AEStronglyMeasurable (scalarTransform (fun j _ ↦ c j) f n) μ := by
+  have hm : AEStronglyMeasurable (fun ω ↦ c 0 • f 0 ω +
+      ∑ j ∈ Finset.range n, c (j + 1) • (f (j + 1) ω - f j ω)) μ :=
+    ((hf 0 (Nat.zero_le n)).const_smul _).add <|
+      Finset.aestronglyMeasurable_fun_sum _ fun j hj ↦ by
+        have hjn := Finset.mem_range.mp hj
+        exact ((hf (j + 1) (by omega)).sub (hf j (by omega))).const_smul _
+  exact hm.congr (.of_forall fun ω ↦ (scalarTransform_apply (fun j _ ↦ c j) f n ω).symm)
+
 section Lp
 
 open scoped ENNReal
