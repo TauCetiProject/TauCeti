@@ -213,8 +213,8 @@ theorem mem_generalizedTangentSpace_iff_trivializationAt (hu : ContMDiff 𝓘(�
   have hux : u x ∈ (chartAt H (u x₀)).source := by
     have h := hs _ hxr
     rwa [φ.left_inv hx, extChartAt_source] at h
-  have hxa : φ x ≠ φ x₀ := fun h ↦ hxx (φ.injOn hx (mem_extChartAt_source x₀) h)
-  have hpow : (φ x - φ x₀) ^ k ≠ 0 := pow_ne_zero _ (sub_ne_zero.2 hxa)
+  have hpow : (φ x - φ x₀) ^ k ≠ 0 :=
+    pow_ne_zero _ (sub_ne_zero.2 fun h ↦ hxx (φ.injOn hx (mem_extChartAt_source x₀) h))
   -- The derivative of `g` at `φ x` is nonzero, and has the range of `F (φ x)`.
   have hF₁ : fderiv ℝ g (φ x) ((φ x - φ x₀) ^ k)⁻¹ ≠ 0 := by
     rw [hfac _ hxr, ContinuousLinearMap.comp_apply, lsmul_apply, smul_eq_mul,
@@ -224,8 +224,9 @@ theorem mem_generalizedTangentSpace_iff_trivializationAt (hu : ContMDiff 𝓘(�
     by_contra h
     rw [fderiv_zero_of_not_differentiableAt h] at hF₁
     exact hF₁ rfl
-  have hrange : (fderiv ℝ g (φ x)).range = (F (φ x)).range :=
-    (injective_iff_and_range_eq_of_eq_comp_lsmul_sub_pow (hfac _ hxr) hxa).2
+  have hrange : (fderiv ℝ g (φ x)).range = (F (φ x)).range := by
+    rw [hfac _ hxr]
+    exact range_comp_lsmul _ hpow
   -- In the trivialization at `u x₀`, `du_x` reads as `dg` after the invertible chart derivative.
   obtain ⟨P, hP⟩ := isInvertible_mfderiv_extChartAt hx
   have hCA (w' : TangentSpace 𝓘(ℝ, ℂ) x) :
