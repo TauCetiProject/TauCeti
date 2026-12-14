@@ -45,6 +45,11 @@ module when `N` is finitely generated.
 
 ## Main results
 
+* `PolynomialModule.coeff_single_mem`: for a family of submodules `P`, the coefficients of a
+  monomial `m tⁿ` with `m ∈ P n` lie in the corresponding members of the family.
+* `Ideal.Filtration.single_mem_submodule`, `Ideal.Filtration.submodule_induction` and
+  `Ideal.Filtration.sum_single_coeff`: monomials `m tⁿ` with `m ∈ F.N n` lie in the Rees module
+  and generate it additively, and every Rees polynomial is the sum of its monomials.
 * `Ideal.Filtration.toAssociatedGraded_smul`: the symbol map is semilinear over the symbol map
   `reesAlgebra.toAssociatedGraded I` of the Rees algebra.
 * `Ideal.Filtration.toAssociatedGraded_eq_zero_iff` and
@@ -94,18 +99,18 @@ universe u v
 
 variable {R : Type u} [CommRing R] {I : Ideal R} {M : Type v} [AddCommGroup M] [Module R M]
 
-namespace Ideal.Filtration
-
-variable (F : I.Filtration M)
-
 /-- For a family of submodules `P`, every coefficient of the monomial `m tⁿ` with `m ∈ P n` lies in
 the corresponding member of the family. -/
-private theorem coeff_single_mem {P : ℕ → Submodule R M} {n : ℕ} {m : M} (hm : m ∈ P n) (i : ℕ) :
-    (single R n m).coeff i ∈ P i := by
+theorem PolynomialModule.coeff_single_mem {P : ℕ → Submodule R M} {n : ℕ} {m : M} (hm : m ∈ P n)
+    (i : ℕ) : (single R n m).coeff i ∈ P i := by
   rw [coeff_single, Finsupp.single_apply]
   split_ifs with h
   · exact h ▸ hm
   · exact zero_mem _
+
+namespace Ideal.Filtration
+
+variable (F : I.Filtration M)
 
 variable {F} in
 /-- The monomial `m tⁿ` lies in the Rees module of `F` when `m ∈ F.N n`. -/
@@ -144,7 +149,7 @@ theorem submodule_induction {motive : F.submodule.restrictScalars R → Prop}
 
 variable {F} in
 /-- A Rees polynomial is the sum of its monomials over its support. -/
-private theorem sum_single_coeff (f : F.submodule.restrictScalars R) :
+theorem sum_single_coeff (f : F.submodule.restrictScalars R) :
     ∑ n ∈ (f : PolynomialModule R M).coeff.support,
       (⟨single R n ((f : PolynomialModule R M).coeff n), single_mem_submodule (f.property n)⟩ :
         F.submodule.restrictScalars R) = f := by
@@ -341,7 +346,7 @@ theorem quotientMk_eq_zero_iff (f : (I.stableFiltration N).submodule.restrictSca
 theorem mk_eq_zero_iff {n : ℕ} (x : ↥((I.stableFiltration N).N n)) :
     mk I N n x = 0 ↔ (x : M) ∈ (I.stableFiltration N).N (n + 1) := by
   rw [mk_apply, quotientMk_eq_zero_iff]
-  exact ⟨fun h ↦ by simpa using h n, Filtration.coeff_single_mem (P := fun i ↦ I ^ (i + 1) • N)⟩
+  exact ⟨fun h ↦ by simpa using h n, coeff_single_mem (P := fun i ↦ I ^ (i + 1) • N)⟩
 
 /-- The kernel of the degree-`n` class map is `Iⁿ⁺¹ N`, inside `Iⁿ N`. -/
 theorem ker_mk (n : ℕ) :
