@@ -112,8 +112,7 @@ index of `A` over `R`. -/
 theorem linearIndependent_pow {π : A} (hπ : Irreducible π) :
     LinearIndependent R fun i : Fin ((maximalIdeal A).ramificationIdx R) => π ^ (i : ℕ) := by
   obtain ⟨ϖ, hϖ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible R
-  have hϖA : algebraMap R A ϖ ≠ 0 :=
-    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective R A)).mpr hϖ.ne_zero
+  have hϖA : algebraMap R A ϖ ≠ 0 := (FaithfulSMul.algebraMap_eq_zero_iff R A).not.mpr hϖ.ne_zero
   -- The coefficients of a relation lie in every power of `𝔪_R`: they lie in `𝔪_R = (ϖ)` by
   -- orthogonality, and dividing them by `ϖ` gives another relation.
   have key (n : ℕ) : ∀ r : Fin ((maximalIdeal A).ramificationIdx R) → R,
@@ -137,6 +136,14 @@ theorem linearIndependent_pow {π : A} (hπ : Irreducible π) :
     Submodule.mem_iInf _ |>.mpr fun n => key n r (by simpa [Algebra.smul_def] using hr) i
   rwa [Ideal.iInf_pow_eq_bot_of_isLocalRing _ (maximalIdeal.isMaximal R).ne_top,
     Ideal.mem_bot] at hmem
+
+/-- If `a = u x` for a unit `u` and a nonzero `x`, then `a S = -(c x)` with `c` a unit makes `S` a
+unit: cancelling `x` gives `u S = -c`. -/
+private theorem isUnit_of_mul_eq_neg_mul {M : Type*} [CommRing M] [IsDomain M] {x a S c : M}
+    (hx : x ≠ 0) (u : Mˣ) (hu : a = u * x) (hc : IsUnit c) (h : a * S = -(c * x)) : IsUnit S := by
+  subst hu
+  have h1 : (u : M) * S = -c := mul_right_cancel₀ hx (by linear_combination h)
+  exact isUnit_of_mul_isUnit_right (h1 ▸ hc.neg)
 
 /-- **A polynomial of degree `e` vanishing at a uniformizer is Eisenstein.** If `f` is a
 polynomial over `R` with unit leading coefficient, of degree the ramification index `e` of `A`
@@ -162,23 +169,17 @@ theorem isEisensteinAt_of_aeval_eq_zero {π : A} (hπ : Irreducible π) {f : R[X
   -- Write `fᵢ = gᵢ ϖ`. Cancelling `π ^ e`, which is `ϖ` up to a unit, makes `∑ gᵢ π ^ i` a unit,
   -- whereas `f₀ ∈ 𝔪_R ^ 2` puts `g₀`, and so the whole sum, in `𝔪_A`.
   obtain ⟨ϖ, hϖ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible R
-  have hϖA : algebraMap R A ϖ ≠ 0 :=
-    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective R A)).mpr hϖ.ne_zero
+  have hϖA : algebraMap R A ϖ ≠ 0 := (FaithfulSMul.algebraMap_eq_zero_iff R A).not.mpr hϖ.ne_zero
   obtain ⟨u, hu⟩ := exists_unit_mul_pow_ramificationIdx hϖ hϖA hπ
   choose g hg using fun i : Fin e => Ideal.mem_span_singleton'.mp (hϖ.maximalIdeal_eq ▸ hmem i)
   set S := ∑ i, algebraMap R A (g i) * π ^ (i : ℕ)
   have hS : IsUnit S := by
-    have h : π ^ e * (u * S + algebraMap R A f.leadingCoeff) = 0 := by
-      have : algebraMap R A ϖ * S = -(algebraMap R A f.leadingCoeff * π ^ e) := by
-        rw [← hsum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [← hg i, map_mul]
-        ring
-      rw [hu] at this
-      linear_combination this
-    have h1 : (u : A) * S = -algebraMap R A f.leadingCoeff :=
-      eq_neg_of_add_eq_zero_left ((mul_eq_zero.mp h).resolve_left (pow_ne_zero _ hπ.ne_zero))
-    exact isUnit_of_mul_isUnit_right (h1 ▸ ((notMem_maximalIdeal.mp hf).map _).neg)
+    refine isUnit_of_mul_eq_neg_mul (pow_ne_zero _ hπ.ne_zero) u hu
+      ((notMem_maximalIdeal.mp hf).map (algebraMap R A)) ?_
+    rw [← hsum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← hg i, map_mul]
+    ring
   refine (mem_maximalIdeal S).mp ?_ hS
   refine Ideal.sum_mem _ fun i _ => ?_
   rcases Nat.eq_zero_or_pos i with hi | hi
@@ -253,9 +254,9 @@ theorem span_pow_eq_top {π : A} (hπ : Irreducible π) :
     obtain ⟨r, hr⟩ := exists_dvd_sub_sum_mul_pow hres hπ e le_rfl x
     refine ⟨r, ?_⟩
     rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq,
-      Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, mem_map_maximalIdeal_iff hπ,
-      Fintype.linearCombination_apply, ← dvd_neg, neg_sub]
-    simpa [Algebra.smul_def] using hr
+      Ideal.smul_top_eq_map]
+    simpa [Fintype.linearCombination_apply, Algebra.smul_def, mem_map_maximalIdeal_iff hπ,
+      dvd_sub_comm] using hr
   rw [← Fintype.range_linearCombination, LinearMap.range_eq_top.mpr hsurj]
 
 /-- **The power basis of a uniformizer.** If `R` is complete and `A` has the residue field of
@@ -277,8 +278,9 @@ theorem powerBasisOfIrreducible_dim {π : A} (hπ : Irreducible π) :
     (powerBasisOfIrreducible hres hπ).dim = (maximalIdeal A).ramificationIdx R :=
   (rfl)
 
-/-- If `R` is complete and `A` has the residue field of `R`, then `A` is free over `R` of rank the
-ramification index of `A` over `R`. -/
+/-- If `R` is complete and `A` has the residue field of `R`, then the `R`-rank of `A`
+(`Module.finrank`) is the ramification index of `A` over `R`; a basis is given by
+`TauCeti.IsDiscreteValuationRing.powerBasisOfIrreducible`. -/
 theorem finrank_eq_ramificationIdx : Module.finrank R A = (maximalIdeal A).ramificationIdx R := by
   obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible A
   rw [(powerBasisOfIrreducible hres hπ).finrank, powerBasisOfIrreducible_dim]
@@ -289,13 +291,18 @@ theorem natDegree_minpoly {π : A} (hπ : Irreducible π) :
     (minpoly R π).natDegree = (maximalIdeal A).ramificationIdx R := by
   simpa using (powerBasisOfIrreducible hres hπ).natDegree_minpoly
 
+/-- The minimal polynomial of a uniformizer is monic: the uniformizer is integral, being the
+generator of `TauCeti.IsDiscreteValuationRing.powerBasisOfIrreducible`. -/
+private theorem minpoly_monic {π : A} (hπ : Irreducible π) : (minpoly R π).Monic :=
+  minpoly.monic (by simpa using (powerBasisOfIrreducible hres hπ).isIntegral_gen)
+
 /-- **The minimal polynomial of a uniformizer is Eisenstein.** If `R` is complete and `A` has the
 residue field of `R`, the minimal polynomial over `R` of a uniformizer of `A` is Eisenstein at the
 maximal ideal of `R`. -/
 theorem isEisensteinAt_minpoly {π : A} (hπ : Irreducible π) :
     (minpoly R π).IsEisensteinAt (maximalIdeal R) :=
   isEisensteinAt_of_aeval_eq_zero hπ
-    (by simp [(minpoly.monic (by simpa using (powerBasisOfIrreducible hres hπ).isIntegral_gen))])
+    (by simp [minpoly_monic hres hπ])
     (natDegree_minpoly hres hπ) (minpoly.aeval R π)
 
 /-- **The Eisenstein presentation.** If `R` is complete and `A` has the residue field of `R`, then
@@ -314,7 +321,7 @@ theorem adjoinRootMinpolyEquiv_root {π : A} (hπ : Irreducible π) :
   exact (DFunLike.congr_fun (AdjoinRoot.equiv'_toAlgHom _ _ _ _) _).trans (by simp)
 
 @[simp]
-theorem adjoinRootMinpolyEquiv_symm_apply {π : A} (hπ : Irreducible π) :
+theorem adjoinRootMinpolyEquiv_symm_gen {π : A} (hπ : Irreducible π) :
     (adjoinRootMinpolyEquiv hres hπ).symm π = AdjoinRoot.root (minpoly R π) := by
   rw [AlgEquiv.symm_apply_eq, adjoinRootMinpolyEquiv_root]
 
@@ -329,11 +336,9 @@ theorem exists_minpoly_eq_X_pow_add_C_mul {π : A} (hπ : Irreducible π) {ϖ : 
       IsUnit (aeval π θ) ∧
       π ^ (maximalIdeal A).ramificationIdx R = -(algebraMap R A ϖ * aeval π θ) := by
   have hE := isEisensteinAt_minpoly hres hπ
-  have hmo : (minpoly R π).Monic :=
-    minpoly.monic (by simpa using (powerBasisOfIrreducible hres hπ).isIntegral_gen)
+  have hmo := minpoly_monic hres hπ
   have hdeg := natDegree_minpoly hres hπ
-  have hϖA : algebraMap R A ϖ ≠ 0 :=
-    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective R A)).mpr hϖ.ne_zero
+  have hϖA : algebraMap R A ϖ ≠ 0 := (FaithfulSMul.algebraMap_eq_zero_iff R A).not.mpr hϖ.ne_zero
   obtain ⟨u, hu⟩ := exists_unit_mul_pow_ramificationIdx hϖ hϖA hπ
   have he : 0 < (maximalIdeal A).ramificationIdx R := Nat.pos_of_ne_zero fun h => hϖ.not_isUnit <|
     (isUnit_map_iff (algebraMap R A) ϖ).mp (by simp [hu, h])
@@ -359,11 +364,8 @@ theorem exists_minpoly_eq_X_pow_add_C_mul {π : A} (hπ : Irreducible π) {ϖ : 
     have hsub : minpoly R π - X ^ e = C (ϖ * v) * g := by rw [hg]; ring
     rwa [hsub, degree_C_mul (mul_ne_zero hϖ.ne_zero v.ne_zero), ← degree_C_mul v.ne_zero] at hlt
   · -- Cancelling `π ^ e` in `π ^ e = -u π ^ e θ(π)` gives `u θ(π) = -1`.
-    rw [hu] at hπe
-    have h : π ^ e * (u * aeval π (C (v : R) * g) + 1) = 0 := by linear_combination hπe
-    have h1 : (u : A) * aeval π (C (v : R) * g) = -1 :=
-      eq_neg_of_add_eq_zero_left ((mul_eq_zero.mp h).resolve_left (pow_ne_zero _ hπ.ne_zero))
-    exact IsUnit.of_mul_eq_one (-(u : A)) (by linear_combination -h1)
+    exact isUnit_of_mul_eq_neg_mul (pow_ne_zero _ hπ.ne_zero) u hu isUnit_one
+      (by linear_combination hπe)
 
 end Complete
 
