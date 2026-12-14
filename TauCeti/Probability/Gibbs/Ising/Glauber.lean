@@ -107,9 +107,11 @@ theorem glauber_isingGibbs_apply [DecidableEq V] [MeasurableSpace (V → Bool)]
     rw [← exp_add, sub_add_cancel]
   have htrue : exp (-(β * U (Function.update x v true))) = E * exp (-t) := by
     rw [← exp_add, eq_add_of_sub_eq hU, ht]
-    ring_nf
+    congr 1
+    ring
   have hE : 0 < E := exp_pos _
-  rw [Fintype.sum_bool, Fintype.sum_bool, hfalse, htrue, add_comm, tanh_eq]
+  rw [Fintype.sum_bool, Fintype.sum_bool, hfalse, htrue,
+    add_comm (ENNReal.ofReal _ • Measure.dirac (Function.update x v true)), tanh_eq]
   congr 3 <;> field_simp <;> ring
 
 end SimpleGraph
