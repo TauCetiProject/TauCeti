@@ -34,9 +34,10 @@ In the other direction, `hasRankOneCoinvariants_one_iff` shows that the identity
 rank-one coinvariants only on a module that is itself free of rank one
 (`not_hasRankOneCoinvariants_one`), and `HasRankOneCoinvariants.mem_range_of_smul_mem_range`
 shows that free rank-one coinvariants are torsion-free over a ring without zero divisors. Hence
-the transvection `!![1, a; 0, 1]` with `a` a nonzero nonunit of a domain fails the property
-(`not_hasRankOneCoinvariants_toLin'_transvection`): residual nontriviality of a unipotent
-operator, not unipotence alone, is what gives free rank-one coinvariants.
+a transvection `Matrix.transvection i j a`, such as `!![1, a; 0, 1]`, with `a` a nonunit of a
+domain fails the property (`not_hasRankOneCoinvariants_toLin'_transvection`): residual
+nontriviality of a unipotent operator, not unipotence alone, is what gives free rank-one
+coinvariants.
 -/
 
 public section
@@ -159,24 +160,32 @@ theorem hasRankOneCoinvariants_of_primitive_unipotent [IsLocalRing O] [Free O T]
   exact hasRankOneCoinvariants_of_sq_eq_zero_of_isUnimodular hrank hsq
     (x := x) (isUnimodular_iff_notMem_maximalIdeal_smul_top.mpr hx)
 
-/-- Over a domain, the transvection `Matrix.transvection 0 1 a = !![1, a; 0, 1]` with `a` nonzero
-and not a unit does not have free rank-one coinvariants on `O²`: its coinvariants are
-`O ⧸ (a) ⊕ O`, and the first basis vector is a nonzero torsion class. For `a` a uniformiser of a
-discrete valuation ring, the range of `u - 1` lies in the maximal ideal times `O²`, so the
-primitivity hypothesis of `hasRankOneCoinvariants_of_primitive_unipotent` cannot be dropped. -/
-theorem not_hasRankOneCoinvariants_toLin'_transvection [IsDomain O] {a : O} (ha : a ≠ 0)
-    (hunit : ¬ IsUnit a) :
-    ¬ HasRankOneCoinvariants (Matrix.toLin' (Matrix.transvection 0 1 a) : End O (Fin 2 → O)) := by
+/-- Over a domain, a transvection `Matrix.transvection i j a` with `i ≠ j` and `a` not a unit does
+not have free rank-one coinvariants on `n → O`. For `a ≠ 0` the class of the basis vector
+`Pi.single i 1` is a nonzero torsion class, since `a • Pi.single i 1` is the image of
+`Pi.single j 1` under `u - 1`; for `a = 0` the transvection is the identity of a module of rank at
+least two. On `O²` the transvection `Matrix.transvection 0 1 a = !![1, a; 0, 1]` has coinvariants
+`O ⧸ (a) ⊕ O`; for `a` a uniformiser of a discrete valuation ring, the range of `u - 1` lies in the
+maximal ideal times `O²`, so the primitivity hypothesis of
+`hasRankOneCoinvariants_of_primitive_unipotent` cannot be dropped. -/
+theorem not_hasRankOneCoinvariants_toLin'_transvection [IsDomain O] {n : Type*} [Fintype n]
+    [DecidableEq n] {i j : n} (hij : i ≠ j) {a : O} (hunit : ¬ IsUnit a) :
+    ¬ HasRankOneCoinvariants (Matrix.toLin' (Matrix.transvection i j a) : End O (n → O)) := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · rw [Matrix.transvection_zero, Matrix.toLin'_apply', Matrix.mulVecLin_one, ← one_eq_id]
+    refine not_hasRankOneCoinvariants_one ?_
+    rw [finrank_fintype_fun_eq_card]
+    exact (Fintype.one_lt_card_iff.mpr ⟨i, j, hij⟩).ne'
   intro h
-  have hd (y : Fin 2 → O) :
-      (Matrix.toLin' (Matrix.transvection 0 1 a) - 1 : End O (Fin 2 → O)) y = ![a * y 1, 0] := by
-    ext i
-    fin_cases i <;> simp [Matrix.transvection, Matrix.single_mulVec]
-  have hmem : a • ![(1 : O), 0] ∈ LinearMap.range
-      (Matrix.toLin' (Matrix.transvection 0 1 a) - 1 : End O (Fin 2 → O)) :=
-    ⟨![0, 1], by rw [hd]; ext i; fin_cases i <;> simp⟩
+  have hd (y : n → O) :
+      (Matrix.toLin' (Matrix.transvection i j a) - 1 : End O (n → O)) y =
+        Pi.single i (a * y j) := by
+    simp [Matrix.transvection, Matrix.single_mulVec, Pi.single]
+  have hmem : a • Pi.single i (1 : O) ∈ LinearMap.range
+      (Matrix.toLin' (Matrix.transvection i j a) - 1 : End O (n → O)) :=
+    ⟨Pi.single j 1, by rw [hd, Pi.single_eq_same, ← smul_eq_mul, Pi.single_smul']⟩
   obtain ⟨y, hy⟩ := h.mem_range_of_smul_mem_range ha hmem
   rw [hd] at hy
-  exact hunit (.of_mul_eq_one (y 1) (by simpa using congrFun hy 0))
+  exact hunit (.of_mul_eq_one (y j) (by simpa using congrFun hy i))
 
 end Module.End
