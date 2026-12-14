@@ -193,6 +193,19 @@ noncomputable def EInftyToFirstPageX :
       ((pq.2 + 1 : ℤ) : EInt) ((pq.2 + 1 : ℤ) : EInt) (congrArg _ (by omega)) rfl rfl
       (congrArg _ (by omega)) (n - 1) n (n + 1) hn).inv
 
+/-- The inclusion from `E_∞` to the first page is the inverse top-index comparison followed by
+the bottom-index comparison and the page identification, assuming only `H^{n-1}(q + 1 ≤ ⊤) = 0`.
+-/
+lemma EInftyToFirstPageX_def :
+    X.EInftyToFirstPageX pq n hn h₀ =
+      (X.isoMapFourδ₄Toδ₃' ⊥ pq.2 ((pq.2 + 1 : ℤ) : EInt) ((pq.2 + 1 : ℤ) : EInt) ⊤
+        bot_le (coe_le_coe_add_one pq.2) le_rfl le_top (n - 1) n (n + 1) h₀).inv ≫
+        X.mapFourδ₁Toδ₀' ⊥ pq.2 pq.2 ((pq.2 + 1 : ℤ) : EInt) ((pq.2 + 1 : ℤ) : EInt)
+          bot_le le_rfl (coe_le_coe_add_one pq.2) le_rfl (n - 1) n (n + 1) ≫
+        (X.spectralSequencePageXIso coreE₂Cohomological 2 le_rfl pq pq.2 pq.2
+          ((pq.2 + 1 : ℤ) : EInt) ((pq.2 + 1 : ℤ) : EInt) (congrArg _ (by omega)) rfl rfl
+          (congrArg _ (by omega)) (n - 1) n (n + 1) hn).inv := (rfl)
+
 /-- The map `X.EInftyToFirstPageX` from `E_∞^{p,q}` to the first page is a monomorphism. -/
 instance mono_EInftyToFirstPageX : Mono (X.EInftyToFirstPageX pq n hn h₀) := by
   dsimp [EInftyToFirstPageX]
