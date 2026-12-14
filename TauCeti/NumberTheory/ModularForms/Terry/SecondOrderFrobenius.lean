@@ -210,7 +210,7 @@ theorem secondOrderSerreEuler_eq_sq_mul_ordinary (k : ℂ) {e b₁ b₀ y : ℂ 
     simp only [eulerDeriv, hEuler]
     field_simp [hq]
     ring
-  · show DifferentiableAt ℂ (fun z ↦ z * deriv y z) q
+  · change DifferentiableAt ℂ ((fun z : ℂ ↦ z) * deriv y) q
     exact differentiableAt_id.mul hy'
 
 /-- The indicial polynomial read from the modular Euler operator. -/
