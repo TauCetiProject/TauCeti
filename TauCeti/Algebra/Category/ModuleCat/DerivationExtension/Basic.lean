@@ -37,6 +37,8 @@ discrete, and the short exact sequence lives in the abelian category of discrete
 * `TauCeti.DerivationExtension.inlHom`, `TauCeti.DerivationExtension.sndHom`: the inclusion
   `u ↦ (u, 0)` and the projection `(u, v) ↦ v`.
 * `TauCeti.DerivationExtension.map`: functoriality in `M`.
+* `TauCeti.DerivationExtension.congr`: the coordinate identification when the values of two
+  derivations act identically on `M`.
 * `TauCeti.DerivationExtension.innerEquiv`: for `δ' = δ + innerDerivation R b`, the isomorphism
   `(u, v) ↦ (u + b • v, v)` from `E_δ(M)` to `E_δ'(M)`.
 * `TauCeti.DerivationExtension.shortComplex`: the short complex `M → E_δ(M) → M` in
@@ -271,6 +273,59 @@ theorem sndHom_comp_map (f : M →ₗ[A] N) : sndHom δ N ∘ₗ map f = f ∘�
   (rfl)
 
 end Maps
+
+section Congr
+
+variable {δ η θ : derivationLieAlgebra R A}
+  {M : Type*} [AddCommGroup M] [Module A M]
+  (h : ∀ (a : A) (m : M), (δ : Module.End R A) a • m = (η : Module.End R A) a • m)
+
+/-- When the two derivations act identically on `M`, the coordinate identification of their
+self-extensions is `A`-linear. The derivations themselves need not agree. -/
+def congr : DerivationExtension δ M ≃ₗ[A] DerivationExtension η M where
+  toEquiv := (equivProd δ M).trans (equivProd η M).symm
+  map_add' x y := by ext <;> simp
+  map_smul' a x := by ext <;> simp [h]
+
+@[simp]
+theorem congr_apply (x : DerivationExtension δ M) : congr h x = ⟨x.fst, x.snd⟩ := by
+  simp [congr]
+
+@[simp]
+theorem congr_symm : (congr h).symm = congr (fun a m => (h a m).symm) := by
+  simp [congr]
+
+@[simp]
+theorem congr_refl (δ : derivationLieAlgebra R A) :
+    congr (δ := δ) (η := δ) (fun _ (_ : M) => rfl) = LinearEquiv.refl A _ := by
+  ext <;> simp
+
+/-- Passing between three representatives is independent of the intermediate one. -/
+@[simp]
+theorem congr_trans
+    (h' : ∀ (a : A) (m : M), (η : Module.End R A) a • m = (θ : Module.End R A) a • m) :
+    (congr h).trans (congr h') = congr (fun a m => (h a m).trans (h' a m)) := by
+  ext <;> simp
+
+/-- Coordinate identification fixes the included submodule. -/
+@[simp]
+theorem congr_comp_inlHom : (congr h).toLinearMap ∘ₗ inlHom δ M = inlHom η M := by
+  ext <;> simp
+
+/-- Coordinate identification induces the identity on the quotient. -/
+@[simp]
+theorem sndHom_comp_congr : sndHom η M ∘ₗ (congr h).toLinearMap = sndHom δ M := by
+  ext
+  simp
+
+/-- Coordinate identifications commute with module maps when the two derivations act
+identically on both the source and the target. -/
+theorem map_comp_congr {N : Type*} [AddCommGroup N] [Module A N]
+    (h' : ∀ (a : A) (n : N), (δ : Module.End R A) a • n = (η : Module.End R A) a • n)
+    (f : M →ₗ[A] N) : map f ∘ₗ (congr h).toLinearMap = (congr h').toLinearMap ∘ₗ map f := by
+  ext <;> simp
+
+end Congr
 
 section Inner
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Inner
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Coinduction
+import TauCeti.Algebra.Homology.Ext.Realization
 
 /-!
 # Native extension classes of continuous derivations
@@ -29,6 +30,9 @@ a fixed central character, its self-extension need not have that same strict cha
 * The construction of the underlying self-extension and its inner comparison is
   `TauCeti.DerivationExtension` in `DerivationExtension.Basic`; extension classes and their
   naturality use Mathlib's `ShortComplex.ShortExact.extClass`.
+* `extClass_eq_of_smul_eq` follows the identity-endpoint comparison of `extClass_eq_of_inner`.
+  Both use `ShortComplex.ShortExact.exists_hom_iff_extClass_eq`, which packages Mathlib's
+  `ShortComplex.ShortExact.extClass_naturality` for identity endpoints.
 -/
 
 public section
@@ -79,11 +83,29 @@ theorem extClass_eq_of_inner (hδ : Continuous (δ : Module.End R A))
     (h : δ' = δ + innerDerivation R b)
     (M : (discreteModules.{max u w} A).FullSubcategory) :
     extClass hδ M = extClass hδ' M := by
-  let φ := (discreteInnerIso hδ hδ' h M).hom
-  have hn := (shortExact_discreteShortComplex hδ M).extClass_naturality
-    (shortExact_discreteShortComplex hδ' M) φ
-  simpa only [φ, discreteInnerIso_hom_τ₁, discreteInnerIso_hom_τ₃, discreteShortComplex,
-    Ext.comp_mk₀_id, Ext.mk₀_id_comp, extClass] using! hn
+  exact ((shortExact_discreteShortComplex hδ M).exists_hom_iff_extClass_eq
+    (shortExact_discreteShortComplex hδ' M)).mp
+    ⟨(discreteInnerIso hδ hδ' h M).hom, discreteInnerIso_hom_τ₁ hδ hδ' h M,
+      discreteInnerIso_hom_τ₃ hδ hδ' h M⟩
+
+/-- Two continuous derivations acting identically on a discrete module give the same
+extension class in the category of all discrete modules. -/
+theorem extClass_eq_of_smul_eq (hδ : Continuous (δ : Module.End R A))
+    (hδ' : Continuous (δ' : Module.End R A)) (M : (discreteModules.{max u w} A).FullSubcategory)
+    (h : ∀ (a : A) (m : M.obj), (δ : Module.End R A) a • m = (δ' : Module.End R A) a • m) :
+    extClass hδ M = extClass hδ' M := by
+  let φ : discreteShortComplex hδ M ⟶ discreteShortComplex hδ' M :=
+    { τ₁ := 𝟙 M
+      τ₂ := ObjectProperty.homMk (ModuleCat.ofHom (congr h).toLinearMap)
+      τ₃ := 𝟙 M
+      comm₁₂ := by
+        refine (Category.id_comp (discreteShortComplex hδ' M).f).trans ?_
+        exact InducedCategory.hom_ext (ModuleCat.hom_ext (congr_comp_inlHom h).symm)
+      comm₂₃ := by
+        refine Eq.trans ?_ (Category.comp_id (discreteShortComplex hδ M).g).symm
+        exact InducedCategory.hom_ext (ModuleCat.hom_ext (sndHom_comp_congr h)) }
+  exact ((shortExact_discreteShortComplex hδ M).exists_hom_iff_extClass_eq
+    (shortExact_discreteShortComplex hδ' M)).mp ⟨φ, rfl, rfl⟩
 
 /-- The class vanishes exactly when the projection of the self-extension admits an
 `A`-linear section. This is a splitting in the discrete module category, whose morphisms
