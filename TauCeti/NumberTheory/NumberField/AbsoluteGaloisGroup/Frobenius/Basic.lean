@@ -187,13 +187,10 @@ theorem exists_mem_frobeniusSet_singleton (v : HeightOneSpectrum (𝓞 F))
   have := v.isPrime
   have : v.asIdeal.IsMaximal :=
     Ideal.Quotient.maximal_of_isField _ (Finite.isField_of_domain (𝓞 F ⧸ v.asIdeal))
-  obtain ⟨Q, hQ, hQv⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral
-    (S := integralClosure (𝓞 F) (AlgebraicClosure F)) v.asIdeal
-  have hQv : Q.under (𝓞 F) = v.asIdeal := ((Ideal.liesOver_iff _ _).1 hQv).symm
-  have := hQ.isPrime
-  have : Finite (𝓞 F ⧸ Q.under (𝓞 F)) := hQv ▸ ‹Finite (𝓞 F ⧸ v.asIdeal)›
-  obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime Q
-  exact ⟨σ, mem_frobeniusSet.2 ⟨v, Set.mem_singleton v, Q, hQ, hQv, hσ⟩⟩
+  obtain ⟨Q, hQp, hQv, σ, hσ⟩ := exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
+  have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
+  exact ⟨σ, mem_frobeniusSet.2 ⟨v, Set.mem_singleton v, Q,
+    Ideal.IsMaximal.of_liesOver_isMaximal Q v.asIdeal, hQv, hσ⟩⟩
 
 /-- A larger set of places has a larger Frobenius set. -/
 theorem frobeniusSet_mono (h : Pl ⊆ Pl') : frobeniusSet Pl ⊆ frobeniusSet Pl' :=
