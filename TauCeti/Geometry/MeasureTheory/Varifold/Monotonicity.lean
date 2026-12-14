@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.Euclidean
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Basic
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import Mathlib.Analysis.Normed.Module.Ball.Pointwise
+import TauCeti.Analysis.Calculus.Deriv.Const
+import TauCeti.Analysis.Calculus.Deriv.RescaledProfile
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
 # The weighted monotonicity identity for Euclidean varifolds
@@ -54,7 +56,8 @@ a passage to the limit not carried out in this file.
   the radial cut-off field.
 * `Euclidean.firstVariation_radialCutoffField`: the first variation of the radial cut-off field.
 * `Euclidean.hasDerivAt_integral_comp_norm_sub_div_mul`: the derivative in the radius of
-  `ρ ↦ ∫ φ(‖y - x‖ / ρ) c(y, P) dV(y, P)` for a measurable `c` bounded near `x`.
+  `ρ ↦ ∫ φ(‖y - x‖ / ρ) c(y, P) dV(y, P)` for a measurable `c` bounded on a closed ball of
+  radius `R > ρ` about `x` contained in `W`.
 * `Euclidean.hasDerivAt_zpow_neg_mul_integral_comp_norm_sub_div_mul`: the weighted monotonicity
   identity.
 
@@ -78,30 +81,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-! ### The tangential divergence of a radial cut-off field -/
 
-omit [FiniteDimensional ℝ E] in
-/-- The derivative of the radial profile `z ↦ φ (‖z - x‖ / ρ)`, for `φ` constant near `0`. -/
-private theorem hasFDerivAt_comp_norm_sub_div (hφ : DifferentiableAt ℝ φ (‖y - x‖ / ρ))
-    (hφ0 : φ =ᶠ[𝓝 0] fun _ ↦ φ 0) :
-    HasFDerivAt (fun z ↦ φ (‖z - x‖ / ρ))
-      ((deriv φ (‖y - x‖ / ρ) / ρ / ‖y - x‖) • innerSL ℝ (y - x)) y := by
-  set ψ : ℝ → ℝ := fun t ↦ φ (t / ρ) - φ 0
-  have hψ0 : 0 ∉ tsupport ψ := by
-    rw [notMem_tsupport_iff_eventuallyEq]
-    have : Tendsto (fun t : ℝ ↦ t / ρ) (𝓝 0) (𝓝 0) := by
-      simpa using (continuous_id.div_const ρ).tendsto 0
-    filter_upwards [this.eventually hφ0] with t ht
-    simp [ψ, ht]
-  have hψd : HasDerivAt ψ (deriv φ (‖y - x‖ / ρ) * (1 / ρ)) ‖y - x‖ :=
-    (hφ.hasDerivAt.comp (‖y - x‖) ((hasDerivAt_id (‖y - x‖)).div_const ρ)).sub_const (φ 0)
-  have h := (hψd.differentiableAt.hasFDerivAt_comp_norm hψ0).comp y
-    ((hasFDerivAt_id y).sub_const x)
-  rw [hψd.deriv] at h
-  convert h.add_const (φ 0) using 1
-  · ext z
-    simp [ψ]
-  · ext v
-    simp [div_eq_mul_inv, mul_comm]
-
 /-- **The tangential divergence of a radial cut-off field.** For a profile `φ` constant near `0` and
 a weight `h`, differentiable at the relevant points, the field
 `X(z) = φ(‖z - x‖ / ρ) h(z) (z - x)` has, along a plane `P ∈ G(E, k)` and with `r = ‖y - x‖`,
@@ -119,47 +98,20 @@ theorem tangentialDivergence_comp_norm_sub_div_mul_smul_sub {P : E →L[ℝ] E}
           (1 - ‖y - x - P (y - x)‖ ^ 2 / ‖y - x‖ ^ 2) +
         φ (‖y - x‖ / ρ) * fderiv ℝ h y (P (y - x)) := by
   have hg : HasFDerivAt (fun z ↦ φ (‖z - x‖ / ρ) * h z) _ y :=
-    (hasFDerivAt_comp_norm_sub_div hφ hφ0).mul hh.hasFDerivAt
+    (hφ.hasFDerivAt_comp_norm_sub_div hφ0).mul hh.hasFDerivAt
   rw [tangentialDivergence_smul (X := fun z ↦ z - x) hg.differentiableAt
       ((differentiableAt_id).sub_const x),
     tangentialDivergence_sub_const hP, hg.fderiv]
-  -- `‖v - P v‖² = ‖v‖² - ⟪v, P v⟫` for the orthogonal projection `P`.
-  have hPv (v : E) : ‖v - P v‖ ^ 2 = ‖v‖ ^ 2 - ⟪v, P v⟫_ℝ := by
-    have hsp := grassmannian.isStarProjection hP
-    have hsa : ⟪P v, P v⟫_ℝ = ⟪v, P v⟫_ℝ := by
-      rw [← ContinuousLinearMap.adjoint_inner_right, hsp.isSelfAdjoint.adjoint_eq,
-        ← mul_apply_eq_comp, hsp.isIdempotentElem.eq]
-    rw [norm_sub_sq_real, ← real_inner_self_eq_norm_sq (P v), hsa]
-    ring
   rcases eq_or_ne y x with rfl | hyx
   · simp only [sub_self, norm_zero, zero_div, map_zero, mul_zero]
     ring
   have hr : ‖y - x‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hyx)
-  simp only [add_apply, smul_apply, innerSL_apply_apply, smul_eq_mul, hPv]
+  simp only [add_apply, smul_apply, innerSL_apply_apply, smul_eq_mul,
+    grassmannian.norm_sub_apply_sq hP, grassmannian.norm_apply_sq hP, RCLike.re_to_real]
   field_simp
   ring
 
 /-! ### The radial cut-off test field -/
-
-omit [FiniteDimensional ℝ E] in
-/-- A profile that vanishes on `[1, ∞)` has vanishing derivative there. -/
-private theorem deriv_eq_zero_of_one_le (hφ : Differentiable ℝ φ) (hφ1 : ∀ t, 1 ≤ t → φ t = 0)
-    {t : ℝ} (ht : 1 ≤ t) : deriv φ t = 0 := by
-  have h : HasDerivWithinAt φ 0 (Ici t) t :=
-    (hasDerivWithinAt_const t (Ici t) (0 : ℝ)).congr (fun s hs ↦ hφ1 s (ht.trans hs)) (hφ1 t ht)
-  rw [← (hφ t).derivWithin (uniqueDiffWithinAt_Ici t), h.derivWithin (uniqueDiffWithinAt_Ici t)]
-
-omit [FiniteDimensional ℝ E] in
-/-- The radial profile `z ↦ φ (‖z - x‖ / ρ)` of a `C¹` function `φ` constant near `0` is `C¹`. -/
-private theorem contDiff_comp_norm_sub_div (hφ : ContDiff ℝ 1 φ) (hφ0 : φ =ᶠ[𝓝 0] fun _ ↦ φ 0)
-    (x : E) (ρ : ℝ) : ContDiff ℝ 1 fun z : E ↦ φ (‖z - x‖ / ρ) := by
-  refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
-  rcases eq_or_ne z x with rfl | hz
-  · have ht : Tendsto (fun w : E ↦ ‖w - z‖ / ρ) (𝓝 z) (𝓝 0) := by
-      simpa using ((continuous_sub_right z).norm.div_const ρ).tendsto z
-    exact contDiffAt_const.congr_of_eventuallyEq (ht.eventually hφ0)
-  · exact hφ.contDiffAt.comp z (((contDiffAt_norm ℝ (sub_ne_zero.2 hz)).comp z
-      (contDiffAt_id.sub contDiffAt_const)).div_const ρ)
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- The radial profile `z ↦ φ (‖z - x‖ / ρ)` vanishes off the closed ball of radius `ρ`. -/
@@ -176,7 +128,7 @@ private theorem contDiff_comp_norm_sub_div_mul_smul_sub {W : Opens E} (hφ : Con
     ContDiff ℝ 1 fun z ↦ (φ (‖z - x‖ / ρ) * h z) • (z - x) := by
   refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
   by_cases hz : ‖z - x‖ ≤ ρ
-  · exact (((contDiff_comp_norm_sub_div hφ hφ0 x ρ).contDiffAt).mul (hh.contDiffAt
+  · exact (((hφ.comp_norm_sub_div hφ0 x ρ).contDiffAt).mul (hh.contDiffAt
       (W.isOpen.mem_nhds (hρW (mem_closedBall_iff_norm.2 hz))))).smul
       (contDiffAt_id.sub contDiffAt_const)
   · -- Outside the closed ball the field vanishes on a neighbourhood.
@@ -246,23 +198,10 @@ private theorem integrable_of_abs_le_of_eq_zero [IsFiniteMeasureOnCompacts V]
   have hK : IsCompact K := isProperMap_fst_of_compactSpace.isCompact_preimage
     (Topology.IsInducing.subtypeVal.isCompact_preimage' (isCompact_closedBall x R)
       (by simpa using hRW))
-  refine Integrable.mono' ((integrableOn_const (C := B) hK.measure_lt_top.ne).integrable_indicator
-    hK.isClosed.measurableSet) hf (Eventually.of_forall fun p ↦ ?_)
-  by_cases hp : ‖(p.1 : E) - x‖ ≤ R
-  · rw [indicator_of_mem (by simpa [K, dist_eq_norm] using hp), Real.norm_eq_abs]
-    exact hB p hp
-  · rw [h0 p (not_le.1 hp), norm_zero, indicator_of_notMem (by simpa [K, dist_eq_norm] using hp)]
-
-omit [FiniteDimensional ℝ E] in
-/-- The derivative in `s` of `φ(r / s) a` is `-s⁻¹ (r / s) φ'(r / s) a`. -/
-private theorem hasDerivAt_comp_div_mul (hφ : Differentiable ℝ φ) (r a : ℝ) {s : ℝ} (hs : s ≠ 0) :
-    HasDerivAt (fun s ↦ φ (r / s) * a) (-s⁻¹ * (r / s * deriv φ (r / s) * a)) s := by
-  have h := ((hφ (r / s)).hasDerivAt.comp s ((hasDerivAt_inv hs).const_mul r)).mul_const a
-  convert h using 1
-  · ext s
-    simp [div_eq_mul_inv]
-  · simp only [div_eq_mul_inv]
-    field_simp
+  exact integrable_of_forall_notMem_eq_zero_of_norm_le hK.isClosed.measurableSet hf.restrict
+    (integrableOn_const (C := B) hK.measure_lt_top.ne)
+    (fun p hp ↦ h0 p (not_le.1 (by simpa [K, dist_eq_norm] using hp)))
+    (fun p hp ↦ by rw [Real.norm_eq_abs]; exact hB p (by simpa [K, dist_eq_norm] using hp))
 
 /-- A radial cut-off `φ(‖y - x‖ / ρ) c(y, P)` of a function `c` bounded over a closed ball of
 radius at least `ρ` in `W` is integrable. -/
@@ -288,8 +227,8 @@ private theorem integrable_comp_norm_sub_div_mul [IsFiniteMeasureOnCompacts V]
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The derivative in the radius `s ∈ (ρ / 2, R)` of a radial cut-off is dominated by a constant
 over the closed ball of radius `R` and vanishes outside it. -/
-private theorem norm_deriv_comp_norm_sub_div_mul_le (hφ : Differentiable ℝ φ)
-    (hφ1 : ∀ t, 1 ≤ t → φ t = 0) {M R B s : ℝ} (hM : ∀ t ∈ Icc (0 : ℝ) 1, ‖deriv φ t‖ ≤ M)
+private theorem norm_deriv_comp_norm_sub_div_mul_le (hφ1 : ∀ t, 1 ≤ t → φ t = 0) {M R B s : ℝ}
+    (hM : ∀ t ∈ Icc (0 : ℝ) 1, ‖deriv φ t‖ ≤ M)
     (hρ : 0 < ρ) (hs : ρ / 2 < s) (hsR : s < R) {c : W × grassmannian ℝ E k → ℝ}
     (hcB : ∀ p : W × grassmannian ℝ E k, ‖(p.1 : E) - x‖ ≤ R → |c p| ≤ B)
     (p : W × grassmannian ℝ E k) :
@@ -300,20 +239,22 @@ private theorem norm_deriv_comp_norm_sub_div_mul_le (hφ : Differentiable ℝ φ
   by_cases hps : ‖(p.1 : E) - x‖ < s
   · have hpR : ‖(p.1 : E) - x‖ ≤ R := (hps.trans hsR).le
     have hq : ‖(p.1 : E) - x‖ / s ∈ Icc (0 : ℝ) 1 := ⟨by positivity, (div_le_one hs0).2 hps.le⟩
-    rw [indicator_of_mem (by exact hpR), norm_mul, norm_neg, norm_inv, Real.norm_of_nonneg hs0.le,
-      norm_mul, norm_mul, Real.norm_of_nonneg hq.1, Real.norm_eq_abs (c p)]
     have h1 : s⁻¹ ≤ 2 / ρ := by
       rw [inv_le_comm₀ hs0 (by positivity), inv_div]
       linarith
     have h2 := hM _ hq
     have h3 := hcB p hpR
-    calc s⁻¹ * (‖(p.1 : E) - x‖ / s * ‖deriv φ (‖(p.1 : E) - x‖ / s)‖ * |c p|)
-        ≤ 2 / ρ * (1 * M * B) := by
+    rw [indicator_of_mem (by exact hpR)]
+    calc ‖-s⁻¹ * (‖(p.1 : E) - x‖ / s * deriv φ (‖(p.1 : E) - x‖ / s) * c p)‖
+        = s⁻¹ * (‖(p.1 : E) - x‖ / s * ‖deriv φ (‖(p.1 : E) - x‖ / s)‖ * ‖c p‖) := by
+          simp only [norm_mul, norm_neg, norm_inv, norm_div, norm_norm, Real.norm_of_nonneg hs0.le]
+      _ ≤ 2 / ρ * (1 * M * B) := by
+          rw [Real.norm_eq_abs (c p)]
           gcongr
           exact hq.2
       _ = 2 / ρ * M * B := by ring
-  · rw [deriv_eq_zero_of_one_le hφ hφ1 ((one_le_div hs0).2 (not_lt.1 hps)), mul_zero, zero_mul,
-      mul_zero, norm_zero]
+  · rw [TauCeti.deriv_eq_zero_of_forall_le_eq hφ1 ((one_le_div hs0).2 (not_lt.1 hps)), mul_zero,
+      zero_mul, mul_zero, norm_zero]
     by_cases hpR : ‖(p.1 : E) - x‖ ≤ R
     · rw [indicator_of_mem (by exact hpR)]
       have : 0 ≤ B := (abs_nonneg _).trans (hcB p hpR)
@@ -355,13 +296,16 @@ private theorem integrable_and_hasDerivAt_integral_comp_norm_sub_div_mul
     (integrable_comp_norm_sub_div_mul hφ.continuous hφ1 hρ hρR.le hRW hc hcB)
     (continuous_const.aestronglyMeasurable.mul
       (((hr.div_const ρ).mul (hφ'c.comp (hr.div_const ρ))).aestronglyMeasurable.mul hc))
-    (Eventually.of_forall fun p s hs' ↦ norm_deriv_comp_norm_sub_div_mul_le hφd hφ1 hM hρ
+    (Eventually.of_forall fun p s hs' ↦ norm_deriv_comp_norm_sub_div_mul_le hφ1 hM hρ
       (hs hs').1 (hs hs').2 hcB p)
     (integrable_of_abs_le_of_eq_zero (aestronglyMeasurable_const.indicator hS) hRW
       (B := |2 / ρ * M * B|) (fun p hp ↦ by rw [indicator_of_mem (by exact hp)])
       fun p hp ↦ by rw [indicator_of_notMem (by exact not_le.2 hp)])
-    (Eventually.of_forall fun p s hs' ↦ hasDerivAt_comp_div_mul hφd _ _
-      ((half_pos hρ).trans (hs hs').1).ne')
+    (Eventually.of_forall fun p s hs' ↦ by
+      convert (TauCeti.hasDerivAt_comp_const_div (hφd _)
+        ((half_pos hρ).trans (hs hs').1).ne').mul_const (c p) using 1
+      rw [smul_eq_mul]
+      ring)
   refine ⟨integrable_comp_norm_sub_div_mul hφ.continuous hφ1 hρ hρR.le hRW hc hcB,
     (key.1.const_mul (-ρ)).congr (ae_of_all _ fun p ↦ ?_), ?_⟩
   · field_simp
@@ -382,24 +326,12 @@ theorem hasDerivAt_integral_comp_norm_sub_div_mul [IsFiniteMeasureOnCompacts V]
 /-! ### The weighted monotonicity identity -/
 
 omit [MeasurableSpace E] [BorelSpace E] in
-/-- A closed ball in the open set `W` lies in a closed ball of larger radius still in `W`. -/
-private theorem exists_lt_closedBall_subset (hρ : 0 < ρ) (hρW : closedBall x ρ ⊆ W) :
-    ∃ R, ρ < R ∧ closedBall x R ⊆ W := by
-  obtain ⟨δ, hδ, hδW⟩ :=
-    (isCompact_closedBall x ρ).exists_thickening_subset_open W.isOpen hρW
-  refine ⟨ρ + δ / 2, by linarith,
-    (closedBall_subset_ball (by linarith : ρ + δ / 2 < δ + ρ)).trans ?_⟩
-  rwa [← thickening_closedBall hδ hρ.le]
-
-omit [MeasurableSpace E] [BorelSpace E] in
 /-- For `P ∈ G(E, k)`, `0 ≤ ‖v - P v‖² / ‖v‖² ≤ 1`. -/
 private theorem abs_norm_sub_apply_sq_div_le_one {P : E →L[ℝ] E} (hP : P ∈ grassmannian ℝ E k)
     (v : E) : |‖v - P v‖ ^ 2 / ‖v‖ ^ 2| ≤ 1 := by
   rw [abs_of_nonneg (by positivity)]
   refine div_le_one_of_le₀ ?_ (by positivity)
-  have h : ‖v - P v‖ ≤ ‖v‖ := by
-    simpa using ((1 - P).le_opNorm v).trans (mul_le_of_le_one_left (norm_nonneg _)
-      (grassmannian.isStarProjection hP).one_sub.norm_le)
+  have h := grassmannian.norm_sub_apply_le hP v
   gcongr
 
 omit [MeasurableSpace E] [BorelSpace E] in
@@ -407,8 +339,8 @@ omit [MeasurableSpace E] [BorelSpace E] in
 private theorem abs_apply_apply_le (L : E →L[ℝ] ℝ) {P : E →L[ℝ] E} (hP : P ∈ grassmannian ℝ E k)
     (v : E) : |L (P v)| ≤ ‖L‖ * ‖v‖ := by
   rw [← Real.norm_eq_abs]
-  exact (L.le_opNorm _).trans (mul_le_mul_of_nonneg_left ((P.le_opNorm v).trans
-    (mul_le_of_le_one_left (norm_nonneg _) (grassmannian.norm_le_one hP))) (norm_nonneg _))
+  exact (L.le_opNorm _).trans
+    (mul_le_mul_of_nonneg_left (grassmannian.norm_apply_le hP v) (norm_nonneg _))
 
 /-- A radial cut-off integral against the weight `‖V‖` is the corresponding integral against `V`. -/
 private theorem integral_weight_comp_norm_sub_div_mul (hφ : Continuous φ) (hh : ContinuousOn h W)
@@ -455,13 +387,13 @@ theorem hasDerivAt_zpow_neg_mul_integral_comp_norm_sub_div_mul [IsFiniteMeasureO
     (hφ : ContDiff ℝ 1 φ) (hφ0 : φ =ᶠ[𝓝 0] fun _ ↦ φ 0) (hφ1 : ∀ t, 1 ≤ t → φ t = 0)
     (hh : ContDiffOn ℝ 1 h W) (hρ : 0 < ρ) (hρW : closedBall x ρ ⊆ W) :
     HasDerivAt (fun s ↦ s ^ (-(k : ℤ)) * ∫ y, φ (‖y - x‖ / s) * h y ∂weight V)
-      (ρ ^ (-(k : ℤ)) * deriv (fun s ↦ ∫ p, φ (‖(p.1 : E) - x‖ / s) * h p.1 *
-          (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2) ∂V) ρ +
+      (ρ ^ (-(k : ℤ)) * deriv (fun s ↦ ∫ p, φ (‖(p.1 : E) - x‖ / s) * (h p.1 *
+          (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2)) ∂V) ρ +
         ρ ^ (-(k : ℤ) - 1) *
           ((∫ p, φ (‖(p.1 : E) - x‖ / ρ) * fderiv ℝ h p.1 ((p.2 : E →L[ℝ] E) (p.1 - x)) ∂V) -
             firstVariation V (radialCutoffField φ h x ρ hφ hφ0 hφ1 hh hρ hρW))) ρ := by
   -- A slightly larger closed ball still lies in `W`; bound `h` and `Dh` over it.
-  obtain ⟨R, hρR, hRW⟩ := exists_lt_closedBall_subset hρ hρW
+  obtain ⟨R, hρR, hRW⟩ := W.isOpen.exists_gt_closedBall_subset hρW
   have hDh := hh.continuousOn_fderiv_of_isOpen W.isOpen le_rfl
   obtain ⟨Bh, hBh⟩ := (isCompact_closedBall x R).exists_bound_of_continuousOn
     (hh.continuousOn.mono hRW)
@@ -500,7 +432,6 @@ theorem hasDerivAt_zpow_neg_mul_integral_comp_norm_sub_div_mul [IsFiniteMeasureO
       fun s ↦ s ^ (-(k : ℤ)) * ∫ p, φ (‖(p.1 : E) - x‖ / s) * h p.1 ∂V :=
     funext fun s ↦ congrArg _
       (integral_weight_comp_norm_sub_div_mul hφ.continuous hh.continuousOn s)
-  simp only [mul_assoc]
   rw [hIw, hJ.deriv,
     firstVariation_radialCutoffField_eq_add hφ hφ0 hφ1 hh hρ hρW hI₁ hI₂ hJ₂ hD₁]
   convert ((hasDerivAt_zpow (-(k : ℤ)) ρ (Or.inl hρ.ne')).mul hI) using 1
