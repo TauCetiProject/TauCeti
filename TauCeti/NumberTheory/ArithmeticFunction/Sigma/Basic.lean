@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 import Mathlib.Algebra.Order.Group.Nat
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.NumberTheory.Divisors
 
 /-!
 # The divisor power sums and `ζ * ζ = σ 0`
@@ -15,6 +16,8 @@ import Mathlib.Algebra.Ring.GeomSum
 * `ArithmeticFunction.zeta_mul_zeta`, `ArithmeticFunction.coe_zeta_mul_coe_zeta`: the Dirichlet
   square of `ζ` is the divisor-count function `σ 0`.
 * `ArithmeticFunction.sigma_prime_pow_succ`: the recurrence `σ_j(p^{m+1}) = p^j σ_j(p^m) + 1`.
+* `ArithmeticFunction.sigma_one_eq_sum_odd_divisors_add`: `σ(n)` is the sum of the odd divisors of
+  `n` plus `2 σ(n / 2)` when `n` is even.
 -/
 
 public section
@@ -40,5 +43,18 @@ theorem sigma_prime_pow_succ {j p : ℕ} (hp : p.Prime) (m : ℕ) :
     exact sum_congr rfl fun i _ ↦ by rw [← pow_mul, mul_comm]
   rw [hsum, hsum]
   exact geom_sum_succ
+
+/-- The divisor sum `σ(n)` splits into the sum of the odd divisors of `n` and the sum of the even
+ones, which is `2 σ(n / 2)` when `n` is even and empty otherwise. -/
+theorem sigma_one_eq_sum_odd_divisors_add (n : ℕ) :
+    σ 1 n = (∑ d ∈ n.divisors with Odd d, d) + if 2 ∣ n then 2 * σ 1 (n / 2) else 0 := by
+  have heven : (∑ d ∈ n.divisors with 2 ∣ d, d) = if 2 ∣ n then 2 * σ 1 (n / 2) else 0 := by
+    split_ifs with h
+    · rw [Nat.sum_divisors_filter_dvd h, sigma_one_apply, mul_sum]
+    · exact sum_eq_zero fun d hd ↦ (h ((mem_filter.mp hd).2.trans
+        (Nat.dvd_of_mem_divisors (mem_filter.mp hd).1))).elim
+  rw [← heven, sigma_one_apply, add_comm]
+  simpa only [← even_iff_two_dvd, Nat.not_even_iff_odd] using
+    (sum_filter_add_sum_filter_not n.divisors (fun d ↦ 2 ∣ d) (fun d ↦ d)).symm
 
 end ArithmeticFunction

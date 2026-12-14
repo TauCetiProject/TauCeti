@@ -112,8 +112,6 @@ diffeomorphism of the model space read through it has explicit source and forwar
   diffeomorphism is itself one.
 * `IsLocalDiffeomorphAt.comp_iff_right`: the resulting characterisation of local
   diffeomorphisms out of the target of a local diffeomorphism.
-* `TauCeti.isLocalDiffeomorph_inclusion`: the inclusion between two open subsets is a local
-  diffeomorphism.
 * `IsLocalDiffeomorphAt.of_comp_left`: a continuous map followed by a local diffeomorphism is a
   local diffeomorphism if the composite is one.
 * `TauCeti.isLocalDiffeomorphAt_of_writtenInExtChartAt`: at an interior point with interior image,
@@ -453,15 +451,13 @@ theorem exists_mem_maximalAtlas_mfderiv_eq {m : WithTop ℕ∞} (hm : 1 ≤ m) [
 end ChartLift
 
 /-- An open partial homeomorphism between model spaces which is `C^n` in both directions is a
-partial diffeomorphism. -/
+partial diffeomorphism. This is the model-space case of
+`OpenPartialHomeomorph.toPartialDiffeomorphOfContMDiffOn`. -/
 def PartialDiffeomorph.ofOpenPartialHomeomorph {n : WithTop ℕ∞} (Θ : OpenPartialHomeomorph E F)
     (hΘ : ContDiffOn 𝕂 n Θ Θ.source) (hΘsymm : ContDiffOn 𝕂 n Θ.symm Θ.target) :
-    PartialDiffeomorph 𝓘(𝕂, E) 𝓘(𝕂, F) E F n where
-  toPartialEquiv := Θ.toPartialEquiv
-  open_source := Θ.open_source
-  open_target := Θ.open_target
-  contMDiffOn_toFun := contMDiffOn_iff_contDiffOn.2 hΘ
-  contMDiffOn_invFun := contMDiffOn_iff_contDiffOn.2 hΘsymm
+    PartialDiffeomorph 𝓘(𝕂, E) 𝓘(𝕂, F) E F n :=
+  Θ.toPartialDiffeomorphOfContMDiffOn (contMDiffOn_iff_contDiffOn.2 hΘ)
+    (contMDiffOn_iff_contDiffOn.2 hΘsymm)
 
 /-- The partial equivalence underlying `PartialDiffeomorph.ofOpenPartialHomeomorph Θ hΘ hΘsymm` is
 that of `Θ`. -/
@@ -470,7 +466,8 @@ theorem PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv {n : WithTop �
     (Θ : OpenPartialHomeomorph E F) (hΘ : ContDiffOn 𝕂 n Θ Θ.source)
     (hΘsymm : ContDiffOn 𝕂 n Θ.symm Θ.target) :
     (PartialDiffeomorph.ofOpenPartialHomeomorph Θ hΘ hΘsymm).toPartialEquiv =
-      Θ.toPartialEquiv := (rfl)
+      Θ.toPartialEquiv :=
+  Θ.toPartialDiffeomorphOfContMDiffOn_toPartialEquiv _ _
 
 section InverseLaws
 
@@ -691,14 +688,6 @@ theorem _root_.IsLocalDiffeomorphAt.of_comp_left {F' : Type*} [NormedAddCommGrou
   · obtain ⟨⟨hyΨ, hyt⟩, -⟩ : (y ∈ Ψ.source ∧ y ∈ t) ∧ _ := by simpa using hy
     simp [← hfeΨ hyΨ, hf.localInverse_left_inv (hte hyt)]
 
-/-- The inclusion of an open subset `U` into a larger open subset `V`, both charted by the
-restrictions of the charts of `M`, is a `C^n` local diffeomorphism. -/
-theorem isLocalDiffeomorph_inclusion {U V : TopologicalSpace.Opens M} (h : U ≤ V) :
-    IsLocalDiffeomorph I I n (TopologicalSpace.Opens.inclusion h) := fun x ↦
-  IsLocalDiffeomorphAt.of_comp_left (f := (Subtype.val : V → M))
-    (isLocalDiffeomorph_subtype_val x) (isLocalDiffeomorph_subtype_val _)
-    (continuous_inclusion h).continuousAt
-
 /-- The extended chart at `x` is a `C^n` local diffeomorphism to the model vector space at every
 point of its source whose chart image lies in the interior of the chart target. -/
 theorem isLocalDiffeomorphAt_extChartAt [IsManifold I n M] {x y : M}
@@ -819,10 +808,9 @@ theorem isLocalDiffeomorphAt_of_fderiv_eq {g : E → F} {t : Set E} {a : E}
     (hg : ContDiffOn 𝕂 n g t) (ht : IsOpen t) (ha : a ∈ t) (hn : 1 ≤ n) {e : E ≃L[𝕂] F}
     (he : (e : E →L[𝕂] F) = fderiv 𝕂 g a) :
     IsLocalDiffeomorphAt 𝓘(𝕂, E) 𝓘(𝕂, F) n g a := by
-  obtain ⟨Θ, hΘcoe, hΘmem, hΘsub, hΘsymm⟩ := ContDiffOn.exists_openPartialHomeomorph hg ht ha hn he
-  exact isLocalDiffeomorphAt_of_eqOn
-    (Φ := PartialDiffeomorph.ofOpenPartialHomeomorph Θ (hΘcoe ▸ hg.mono hΘsub) hΘsymm) hΘmem
-    fun _ _ ↦ by simp [hΘcoe]
+  obtain ⟨Θ, rfl, hΘmem, hΘsub, hΘsymm⟩ := ContDiffOn.exists_openPartialHomeomorph hg ht ha hn he
+  exact Θ.isLocalDiffeomorphAt_of_contMDiffOn (contMDiffOn_iff_contDiffOn.2 (hg.mono hΘsub))
+    (contMDiffOn_iff_contDiffOn.2 hΘsymm) hΘmem
 
 /-- **The inverse function theorem for manifolds.** If `f` is `C^n` on an open set `s` with
 `1 ≤ n`, `x` belongs to `s` and is an interior point, and the differential at `x` is a

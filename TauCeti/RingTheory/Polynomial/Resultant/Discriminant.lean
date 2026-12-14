@@ -561,16 +561,16 @@ theorem discr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq {r : Fin f.natDegree →
       ∏ i, ∏ j ∈ Ioi i, (r i - r j) ^ 2 := by
   classical
   by_cases hzero : f.map (algebraMap R L) = 0
-  · have hfdeg : f.natDegree = 0 := by simpa [hzero] using hr.natDegree_map.symm
+  · have hfdeg : f.natDegree = 0 := by simpa [hzero] using (hr.natDegree_map (by simp)).symm
     have hdiscr : f.discr = 1 := by rw [eq_C_of_natDegree_eq_zero hfdeg, discr_C]
     have : IsEmpty (Fin f.natDegree) := by simp [hfdeg]
     simp [hdiscr, hfdeg, Finset.prod_of_isEmpty]
   · have hnonzero : algebraMap R L f.leadingCoeff ≠ 0 := by
-      rw [← hr.leadingCoeff_map]
+      rw [← hr.leadingCoeff_map (by simp)]
       exact leadingCoeff_ne_zero.mpr hzero
     have hpdeg : (∏ i, (X - C (r i))).natDegree = f.natDegree := by simp
-    rw [← discr_map_of_natDegree_eq (algebraMap R L) hr.natDegree_map,
-      hr.map_eq_C_mul_prod_X_sub_C,
+    rw [← discr_map_of_natDegree_eq (algebraMap R L) (hr.natDegree_map (by simp)),
+      hr.map_eq_C_mul_prod_X_sub_C (by simp),
       TauCeti.discr_C_mul _ hnonzero, hpdeg, discr_prod_X_sub_C]
 
 end RootEnumeration

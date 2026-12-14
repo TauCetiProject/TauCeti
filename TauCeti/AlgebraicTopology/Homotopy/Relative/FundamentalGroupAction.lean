@@ -69,7 +69,6 @@ variable {N : Type v} [Fintype N] [DecidableEq N] [Nonempty N]
   {X : BasedTopPair.{u}}
 
 /-- A fundamental loop represented by a path acts by native base-point transport. -/
-@[simp]
 theorem fundamentalGroupMulAut_mk_apply (γ : Path X.basepoint X.basepoint)
     (a : RelHomotopyGroup N X) :
     RelHomotopyGroup.fundamentalGroupMulAut

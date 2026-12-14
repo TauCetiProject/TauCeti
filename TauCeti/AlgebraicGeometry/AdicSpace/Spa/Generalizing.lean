@@ -63,8 +63,7 @@ theorem generalizingMap_spaComap_of_isTateRing (f : Hom S T) : GeneralizingMap f
   have hxc : x.val.IsContinuous := ((mem_spa_iff _ _).mp x.property).1
   have hsupp := hxc.supp_eq_of_specializes (isAnalyticPoint_of_isTateRing _) hxy
   set v := y.val.valuation
-  have hy : ofValuation v.restrict = y.val :=
-    (ofValuation_eq_of_isEquiv v.isEquiv_restrict.symm).trans (ofValuation_valuation y.val)
+  have hy : ofValuation v.restrict = y.val := ofValuation_valuation_restrict y.val
   rw [← hy] at hxy hsupp
   obtain ⟨H, hH⟩ := comap_ofValuation_coarsenByUnits_eq hxy hsupp
   -- the convex subgroup is proper, since `x` takes a value strictly between `0` and `1`

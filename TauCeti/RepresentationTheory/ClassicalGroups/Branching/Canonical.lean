@@ -19,9 +19,8 @@ inside the given module. Iterating these unique summands is the construction of 
 lines underlying a Gelfand–Tsetlin basis; choosing vectors and their normalization is additional
 data.
 
-The multiplicity calculation is made in the space of intertwining maps: its dimension is one
-for an interlacing weight and zero otherwise. Consequently every nonzero intertwiner from a
-fixed `V_μ` has the same image.
+The intertwining spaces into and out of the restriction both have dimension one for an
+interlacing weight and zero otherwise.
 
 ## References
 
@@ -77,6 +76,29 @@ theorem finrank_intertwiningMap_rationalWeylRep_comp_glBlockSucc
   rw [Finset.sum_coe_sort (interlacingWeights l)
     (fun j : DominantWeight n => if m = j then (1 : ℕ) else 0)]
   simp only [Finset.sum_ite_eq]
+
+/-- The multiplicity of `V_μ` as a quotient of the restriction of `V_λ` to `GL n ℂ`
+is one exactly when `μ` interlaces `λ`, and zero otherwise. -/
+@[simp]
+theorem finrank_intertwiningMap_from_rationalWeylRep_comp_glBlockSucc
+    (l : DominantWeight (n + 1)) (m : DominantWeight n) :
+    finrank ℂ (IntertwiningMap ((rationalWeylRep ℂ (n + 1) l).comp (glBlockSucc ℂ n))
+      (rationalWeylRep ℂ n m)) = if m ∈ interlacingWeights l then 1 else 0 := by
+  -- Fix the additive groups on both carriers for the semisimplicity comparison.
+  let _ : AddCommGroup (weylModuleOfShape ℂ (n + 1) l.detShiftShape).toSubmodule := inferInstance
+  let _ : AddCommGroup (weylModuleOfShape ℂ n m.detShiftShape).toSubmodule := inferInstance
+  let ρ : Representation ℂ (GL (Fin n) ℂ)
+      (weylModuleOfShape ℂ (n + 1) l.detShiftShape).toSubmodule :=
+    (rationalWeylRep ℂ (n + 1) l).comp (glBlockSucc ℂ n)
+  let σ := rationalWeylRep ℂ n m
+  have hρ : IsRationalRep ρ := isRationalRep_rationalWeylRep_comp_glBlockSucc n l
+  have hσ : IsRationalRep σ := isRationalRep_rationalWeylRep n m
+  have := hρ.finite
+  have := hσ.finite
+  have := hρ.isSemisimpleRepresentation
+  have := hσ.isSemisimpleRepresentation
+  exact (ρ.finrank_intertwiningMap_comm_of_isSemisimpleRepresentation σ).trans
+    (finrank_intertwiningMap_rationalWeylRep_comp_glBlockSucc l m)
 
 /-- An interlacing dominant weight specifies a unique subrepresentation of the restricted Weyl
 module isomorphic to its Weyl module. The subspace is independent of any branching equivalence. -/

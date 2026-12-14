@@ -20,6 +20,11 @@ triangle inequality of effective resistance. Together with `R(a ↔ a) = 0` and
 the vertices of a connected network. Symmetry and the triangle inequality need no connectivity,
 since on a disconnected network every effective resistance is `0`.
 
+Combined with the reciprocity of voltages (`TauCeti.ElectricalNetwork.voltage_apply_comm`),
+superposition also expresses the voltage at every vertex `x` through three effective resistances,
+`v x = (R(a ↔ z) + R(x ↔ z) - R(a ↔ x)) / 2`. This is the form in which voltages enter Tetali's
+formula for mean hitting times.
+
 Dirichlet's principle describes the effective conductance `1 / R(a ↔ z)` as a least energy. The
 energy of a fixed potential does not decrease when the conductances increase, which gives
 **Rayleigh's monotonicity law**.
@@ -28,6 +33,8 @@ energy of a fixed potential does not decrease when the conductances increase, wh
 
 * `TauCeti.ElectricalNetwork.voltage_add_voltage`: superposition of voltages.
 * `TauCeti.ElectricalNetwork.effResistance_comm`: effective resistance is symmetric.
+* `TauCeti.ElectricalNetwork.voltage_eq_effResistance`: the voltage at a third vertex through
+  three effective resistances.
 * `TauCeti.ElectricalNetwork.effResistance_triangle`: the triangle inequality.
 * `TauCeti.ElectricalNetwork.effResistance_le_of_cond_le`: **Rayleigh's monotonicity law**.
 
@@ -36,7 +43,7 @@ energy of a fixed potential does not decrease when the conductances increase, wh
 * D. A. Levin and Y. Peres, *Markov chains and mixing times*, second edition, American
   Mathematical Society, 2017, Theorem 9.12 and Exercise 9.8.
 * R. Lyons and Y. Peres, *Probability on trees and networks*, Cambridge University Press, 2016,
-  §2.4, Rayleigh's Monotonicity Principle, and Exercise 2.67.
+  §2.4, Rayleigh's Monotonicity Principle, and Exercises 2.62 and 2.67.
 -/
 
 public section
@@ -75,6 +82,18 @@ every effective resistance is `0`. -/
 theorem effResistance_comm (a z : V) : N.effResistance a z = N.effResistance z a := by
   simpa [effResistance_def] using (N.voltage_add_voltage a z a z).symm
 
+/-- **The voltage at a third vertex through effective resistances**: the voltage at `x` of the unit
+current from `a` to `z` is `(R(a ↔ z) + R(x ↔ z) - R(a ↔ x)) / 2`. No connectivity is assumed: on
+a disconnected network both sides are `0`. -/
+theorem voltage_eq_effResistance (a z x : V) :
+    N.voltage a z x = (N.effResistance a z + N.effResistance x z - N.effResistance a x) / 2 := by
+  -- Superposition at `a` of the currents `a → z → x`, and of the currents `x → z → x`.
+  have h₁ := N.voltage_add_voltage a z x a
+  have h₂ := N.voltage_add_voltage x z x a
+  rw [voltage_self, Pi.zero_apply, N.voltage_apply_comm x z a] at h₂
+  simp only [effResistance_def]
+  linarith
+
 /-- **The triangle inequality for effective resistance.** No connectivity is assumed: on a
 disconnected network every effective resistance is `0`. -/
 theorem effResistance_triangle (x y z : V) :
@@ -92,8 +111,7 @@ theorem effResistance_le_of_cond_le {N N' : ElectricalNetwork V} (hN : N.graph.P
     N'.effResistance a z ≤ N.effResistance a z := by
   rcases eq_or_ne a z with rfl | ha
   · simp
-  have hN' : N'.graph.Preconnected := hN.mono fun x y hxy =>
-    N'.graph_adj.2 ⟨(N.graph_adj.1 hxy).1, (N.graph_adj.1 hxy).2.trans_le (h x y)⟩
+  have hN' : N'.graph.Preconnected := hN.mono (graph_le_of_cond_le h)
   -- The minimizer `f` of the energy for `N'` has energy at least `1 / R(a ↔ z)` for `N`.
   obtain ⟨⟨f, hf, hfE⟩, -⟩ := N'.isLeast_dirichletEnergy hN' ha
   have hle : N.dirichletEnergy f ≤ N'.dirichletEnergy f := by

@@ -119,16 +119,16 @@ theorem range_tetrahedralRep :
   have haEven : a ∈ alternatingGroup (Fin 4) :=
     Perm.mul_mem_alternatingGroup_of_isSwap
       (Perm.swap_isSwap_iff.mpr (by decide)) (Perm.swap_isSwap_iff.mpr (by decide))
-  have hbSupport : b.support.card = 3 := by
+  have hbSupport : b.supportFinset.card = 3 := by
     simp only [b]
-    rw [List.support_formPerm_of_nodup _ (by decide) (by decide)]
+    rw [List.supportFinset_formPerm_of_nodup _ (by decide) (by decide)]
     decide
-  have hbThree : b.IsThreeCycle := card_support_eq_three_iff.mp hbSupport
+  have hbThree : b.IsThreeCycle := card_supportFinset_eq_three_iff.mp hbSupport
   have htrans : IsPretransitive G (Fin 4) := isPretransitive_tetrahedralGenerators
   let _ : IsPretransitive G (Fin 4) := htrans
   have hprimitive : IsPreprimitive G (Fin 4) :=
     isPreprimitive_of_isCycle_mem_of_card_support_add_one_eq_card G hbThree.isCycle hb (by
-      rw [hbThree.card_support]
+      rw [hbThree.card_supportFinset]
       simp)
   apply le_antisymm
   · rw [Subgroup.closure_le]
@@ -185,8 +185,8 @@ private theorem isPretransitive_octahedralGenerators :
   have hgCycle : g.IsCycle := by
     rw [hg_eq]
     exact List.isCycle_formPerm (by decide) (by decide)
-  have hgSupport : g.support = Finset.univ := by
-    rw [hg_eq, List.support_formPerm_of_nodup _ (by decide) (by decide)]
+  have hgSupport : g.supportFinset = Finset.univ := by
+    rw [hg_eq, List.supportFinset_formPerm_of_nodup _ (by decide) (by decide)]
     decide
   exact isPretransitive_of_isCycle_mem_of_support_eq_univ hgCycle hg hgSupport
 
@@ -199,16 +199,16 @@ theorem range_octahedralRep : octahedralRep.range = ⊤ := by
   let G : Subgroup (Perm (Fin 4)) := Subgroup.closure {a, b}
   have ha : a ∈ G := Subgroup.subset_closure (Set.mem_insert a {b})
   have hb : b ∈ G := Subgroup.subset_closure (Set.mem_insert_of_mem a rfl)
-  have hbSupport : b.support.card = 3 := by
+  have hbSupport : b.supportFinset.card = 3 := by
     simp only [b]
-    rw [List.support_formPerm_of_nodup _ (by decide) (by decide)]
+    rw [List.supportFinset_formPerm_of_nodup _ (by decide) (by decide)]
     decide
-  have hbThree : b.IsThreeCycle := card_support_eq_three_iff.mp hbSupport
+  have hbThree : b.IsThreeCycle := card_supportFinset_eq_three_iff.mp hbSupport
   have htrans : IsPretransitive G (Fin 4) := isPretransitive_octahedralGenerators
   let _ : IsPretransitive G (Fin 4) := htrans
   have hprimitive : IsPreprimitive G (Fin 4) :=
     isPreprimitive_of_isCycle_mem_of_card_support_add_one_eq_card G hbThree.isCycle hb (by
-      rw [hbThree.card_support]
+      rw [hbThree.card_supportFinset]
       simp)
   exact subgroup_eq_top_of_isPreprimitive_of_isSwap_mem
     hprimitive a (Perm.swap_isSwap_iff.mpr (by decide)) ha
@@ -263,8 +263,8 @@ private theorem isPretransitive_icosahedralGenerators :
   have hgCycle : g.IsCycle := by
     rw [hg_eq]
     exact List.isCycle_formPerm (by decide) (by decide)
-  have hgSupport : g.support = Finset.univ := by
-    rw [hg_eq, List.support_formPerm_of_nodup _ (by decide) (by decide)]
+  have hgSupport : g.supportFinset = Finset.univ := by
+    rw [hg_eq, List.supportFinset_formPerm_of_nodup _ (by decide) (by decide)]
     decide
   exact isPretransitive_of_isCycle_mem_of_support_eq_univ hgCycle hg hgSupport
 
@@ -280,11 +280,11 @@ theorem range_icosahedralRep :
   have haEven : a ∈ alternatingGroup (Fin 5) :=
     Perm.mul_mem_alternatingGroup_of_isSwap
       (Perm.swap_isSwap_iff.mpr (by decide)) (Perm.swap_isSwap_iff.mpr (by decide))
-  have hbSupport : b.support.card = 3 := by
+  have hbSupport : b.supportFinset.card = 3 := by
     simp only [b]
-    rw [List.support_formPerm_of_nodup _ (by decide) (by decide)]
+    rw [List.supportFinset_formPerm_of_nodup _ (by decide) (by decide)]
     decide
-  have hbThree : b.IsThreeCycle := card_support_eq_three_iff.mp hbSupport
+  have hbThree : b.IsThreeCycle := card_supportFinset_eq_three_iff.mp hbSupport
   have htrans : IsPretransitive G (Fin 5) := isPretransitive_icosahedralGenerators
   apply le_antisymm
   · rw [Subgroup.closure_le]

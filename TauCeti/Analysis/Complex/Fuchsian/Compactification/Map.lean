@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Basic
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Maps between compactified Fuchsian quotients
@@ -14,9 +15,11 @@ An inclusion of discrete subgroups `Δ ≤ Γ ≤ PSL(2, ℝ)` induces a map fro
 quotient of `Δ` to that of `Γ`. On the coarse quotient it sends the orbit of `z` to its larger
 orbit; at a cusp it sends the orbit of a parabolic fixed point to its larger orbit. The map is
 continuous also at the adjoined cusp points, so compactness of `X(Δ)` descends to `X(Γ)`
-(`Subgroup.compactSpace_compactifiedQuotient_of_le`). The construction applies to arbitrary
-subgroup inclusions; finite index is needed only for subsequent finiteness and ramification
-results.
+(`Subgroup.compactSpace_compactifiedQuotient_of_le`). When `X(Δ)` is compact, the map
+`Y(Δ) → Y(Γ)` of coarse quotients is then proper, as the restriction of a map of compact
+Hausdorff spaces to a full preimage (`Subgroup.isProperMap_map_of_le`). The construction applies
+to arbitrary subgroup inclusions; finite index is needed only for subsequent finiteness and
+ramification results.
 
 Cusp data with the same representative and scaling define the same horodiscs, even when their
 groups have different primitive cusp widths.
@@ -169,5 +172,21 @@ theorem compactSpace_compactifiedQuotient_of_le [DiscreteTopology Γ] (h : Δ �
     rw [← hK.isClosed.closure_eq]
     exact (CompactifiedQuotient.dense_range_ofQuotient.mono hsub).closure_eq
   exact ⟨huniv ▸ hK⟩
+
+/-- **The coarse quotient map is proper.** If `Δ ≤ Γ` are discrete projective subgroups and
+`X(Δ)` is compact, then the map `Y(Δ) → Y(Γ)` of coarse quotients is proper: it is the restriction
+of the map `X(Δ) → X(Γ)` of compact Hausdorff spaces to `Y(Δ)`, which is the preimage of `Y(Γ)`
+since cusps map to cusps. -/
+theorem isProperMap_map_of_le [DiscreteTopology Γ] (h : Δ ≤ Γ)
+    [letI : DiscreteTopology Δ := DiscreteTopology.of_subset ‹DiscreteTopology Γ› h;
+      CompactSpace Δ.CompactifiedQuotient] :
+    IsProperMap (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := ℍ) h)) := by
+  let : DiscreteTopology Δ := DiscreteTopology.of_subset ‹DiscreteTopology Γ› h
+  refine (CompactifiedQuotient.continuous_compactifiedQuotientMap h).isProperMap
+    |>.of_isEmbedding_of_range_eq CompactifiedQuotient.isOpenEmbedding_ofQuotient.isInducing
+      CompactifiedQuotient.isOpenEmbedding_ofQuotient.isEmbedding
+      (compactifiedQuotientMap_comp_ofQuotient h) ?_
+  -- a point of `X(Δ)` lies in `Y(Δ)` exactly when its image lies in `Y(Γ)`
+  ext (p | C) <;> simp
 
 end Subgroup

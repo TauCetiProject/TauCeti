@@ -189,56 +189,6 @@ theorem isInvertible_iff_bijective {f : E →L[𝕜] F} : f.IsInvertible ↔ Bij
 
 end ContinuousLinearMap
 
-namespace ContinuousLinearMap
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E F G : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-  [CompleteSpace G]
-
-/-- **Bounded lift through an injective map.** Let `f : E →L[𝕜] F` and `g : G →L[𝕜] F` be
-continuous linear maps out of Banach spaces, with `g` injective and the range of `f` contained in
-the range of `g`. Then the induced linear map `g⁻¹ ∘ f : E → G` is bounded, by the closed graph
-theorem: there is a continuous linear map `h : E →L[𝕜] G` with `g ∘ h = f`. -/
-theorem exists_comp_eq_of_range_le_range (f : E →L[𝕜] F) (g : G →L[𝕜] F) (hg : Injective g)
-    (hfg : f.range ≤ g.range) : ∃ h : E →L[𝕜] G, g.comp h = f := by
-  let h : E →ₗ[𝕜] G := (LinearEquiv.ofInjective (g : G →ₗ[𝕜] F) hg).symm.toLinearMap ∘ₗ
-    (f : E →ₗ[𝕜] F).codRestrict (LinearMap.range (g : G →ₗ[𝕜] F)) fun x ↦ hfg ⟨x, rfl⟩
-  have hgh (x : E) : g (h x) = f x :=
-    LinearEquiv.ofInjective_symm_apply (f := (g : G →ₗ[𝕜] F)) (h := hg) _
-  have hcont : Continuous h := h.continuous_of_seq_closed_graph fun u x y hu hy ↦ hg <| by
-    have hy' : Tendsto (f ∘ u) atTop (𝓝 (g y)) := by
-      simpa only [comp_def, hgh] using (g.continuous.tendsto y).comp hy
-    rw [hgh, tendsto_nhds_unique ((f.continuous.tendsto x).comp hu) hy']
-  exact ⟨⟨h, hcont⟩, ext hgh⟩
-
-/-- **Bounded factorization through an injective map.** Let `f : E →L[𝕜] F` and `g : G →L[𝕜] F` be
-continuous linear maps out of Banach spaces, with `g` injective and the range of `f` contained in
-the range of `g`. Then the solutions `y` of `g y = f x` are bounded: there is a constant `C ≥ 0`
-with `‖y‖ ≤ C * ‖x‖` whenever `g y = f x`
-(`ContinuousLinearMap.exists_comp_eq_of_range_le_range`). -/
-theorem exists_norm_le_of_range_le_range (f : E →L[𝕜] F) (g : G →L[𝕜] F) (hg : Injective g)
-    (hfg : f.range ≤ g.range) : ∃ C ≥ 0, ∀ x y, g y = f x → ‖y‖ ≤ C * ‖x‖ := by
-  obtain ⟨h, hgh⟩ := exists_comp_eq_of_range_le_range f g hg hfg
-  refine ⟨‖h‖, norm_nonneg _, fun x y hxy ↦ ?_⟩
-  obtain rfl : y = h x := hg (hxy.trans (DFunLike.congr_fun hgh x).symm)
-  exact h.le_opNorm x
-
-/-- **Continuous linear equivalence from equal ranges.** Let `f : E →L[𝕜] F` and `g : G →L[𝕜] F`
-be injective continuous linear maps out of Banach spaces with the same range. Then `g⁻¹ ∘ f` is a
-continuous linear equivalence `e : E ≃L[𝕜] G` with `g ∘ e = f`, by the closed graph theorem
-applied in both directions (`ContinuousLinearMap.exists_comp_eq_of_range_le_range`). -/
-theorem exists_continuousLinearEquiv_comp_eq_of_range_eq (f : E →L[𝕜] F) (g : G →L[𝕜] F)
-    (hf : Injective f) (hg : Injective g) (hfg : f.range = g.range) :
-    ∃ e : E ≃L[𝕜] G, g.comp (e : E →L[𝕜] G) = f := by
-  obtain ⟨h, hgh⟩ := exists_comp_eq_of_range_le_range f g hg hfg.le
-  obtain ⟨h', hfh'⟩ := exists_comp_eq_of_range_le_range g f hf hfg.ge
-  refine ⟨.ofContinuousLinearMap h h' (ext fun y ↦ hg ?_) (ext fun x ↦ hf ?_), hgh⟩
-  · exact (DFunLike.congr_fun hgh (h' y)).trans (DFunLike.congr_fun hfh' y)
-  · exact (DFunLike.congr_fun hfh' (h x)).trans (DFunLike.congr_fun hgh x)
-
-end ContinuousLinearMap
-
 namespace LinearMap
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -260,6 +210,59 @@ theorem continuous_of_injective_comp_eq (e : E →ₗ[𝕜] G) {f : E → X} {g 
   exact isClosed_eq (hg.comp continuous_snd) (hf.comp continuous_fst)
 
 end LinearMap
+
+namespace ContinuousLinearMap
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E F G : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [T2Space F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [CompleteSpace G]
+
+/-- **Bounded lift through an injective map.** Let `f : E →L[𝕜] F` and `g : G →L[𝕜] F` be
+continuous linear maps from Banach spaces into a Hausdorff topological vector space, with `g`
+injective and the range of `f` contained in the range of `g`. Then the induced linear map
+`g⁻¹ ∘ f : E → G` is bounded, by the closed graph theorem: there is a continuous linear map
+`h : E →L[𝕜] G` with `g ∘ h = f`. -/
+theorem exists_comp_eq_of_range_le_range (f : E →L[𝕜] F) (g : G →L[𝕜] F) (hg : Injective g)
+    (hfg : f.range ≤ g.range) : ∃ h : E →L[𝕜] G, g.comp h = f := by
+  let h : E →ₗ[𝕜] G := (LinearEquiv.ofInjective (g : G →ₗ[𝕜] F) hg).symm.toLinearMap ∘ₗ
+    (f : E →ₗ[𝕜] F).codRestrict (LinearMap.range (g : G →ₗ[𝕜] F)) fun x ↦ hfg ⟨x, rfl⟩
+  have hgh (x : E) : g (h x) = f x := by
+    simpa only [h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearMap.codRestrict_apply, coe_coe] using LinearEquiv.ofInjective_symm_apply
+      (f := (g : G →ₗ[𝕜] F)) (h := hg)
+      ((f : E →ₗ[𝕜] F).codRestrict _ (fun x ↦ hfg ⟨x, rfl⟩) x)
+  have hcont : Continuous h :=
+    h.continuous_of_injective_comp_eq f.continuous g.continuous hg hgh
+  exact ⟨⟨h, hcont⟩, ext hgh⟩
+
+/-- **Bounded factorization through an injective map.** Let `f : E →L[𝕜] F` and `g : G →L[𝕜] F` be
+continuous linear maps from Banach spaces into a Hausdorff topological vector space, with `g`
+injective and the range of `f` contained in the range of `g`. Then the solutions `y` of
+`g y = f x` are bounded: there is a constant `C ≥ 0` with `‖y‖ ≤ C * ‖x‖` whenever `g y = f x`
+(`ContinuousLinearMap.exists_comp_eq_of_range_le_range`). -/
+theorem exists_norm_le_of_range_le_range (f : E →L[𝕜] F) (g : G →L[𝕜] F) (hg : Injective g)
+    (hfg : f.range ≤ g.range) : ∃ C ≥ 0, ∀ x y, g y = f x → ‖y‖ ≤ C * ‖x‖ := by
+  obtain ⟨h, hgh⟩ := exists_comp_eq_of_range_le_range f g hg hfg
+  refine ⟨‖h‖, norm_nonneg _, fun x y hxy ↦ ?_⟩
+  obtain rfl : y = h x := hg (hxy.trans (DFunLike.congr_fun hgh x).symm)
+  exact h.le_opNorm x
+
+/-- **Continuous linear equivalence from equal ranges.** Let `f : E →L[𝕜] F` and `g : G →L[𝕜] F`
+be injective continuous linear maps from Banach spaces into a Hausdorff topological vector space
+with the same range. Then `g⁻¹ ∘ f` is a continuous linear equivalence `e : E ≃L[𝕜] G` with
+`g ∘ e = f`, by the closed graph theorem applied in both directions
+(`ContinuousLinearMap.exists_comp_eq_of_range_le_range`). -/
+theorem exists_continuousLinearEquiv_comp_eq_of_range_eq (f : E →L[𝕜] F) (g : G →L[𝕜] F)
+    (hf : Injective f) (hg : Injective g) (hfg : f.range = g.range) :
+    ∃ e : E ≃L[𝕜] G, g.comp (e : E →L[𝕜] G) = f := by
+  obtain ⟨h, hgh⟩ := exists_comp_eq_of_range_le_range f g hg hfg.le
+  obtain ⟨h', hfh'⟩ := exists_comp_eq_of_range_le_range g f hf hfg.ge
+  refine ⟨.ofContinuousLinearMap h h' (ext fun y ↦ hg ?_) (ext fun x ↦ hf ?_), hgh⟩
+  · exact (DFunLike.congr_fun hgh (h' y)).trans (DFunLike.congr_fun hfh' y)
+  · exact (DFunLike.congr_fun hfh' (h x)).trans (DFunLike.congr_fun hgh x)
+
+end ContinuousLinearMap
 
 namespace ContinuousLinearMap
 

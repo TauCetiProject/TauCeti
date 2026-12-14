@@ -12,6 +12,7 @@ import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
+import Mathlib.Analysis.Analytic.IsolatedZeros
 
 /-!
 # The smoothed Mellin kernel `1 / (exp t - 1) - a / (exp (a t) - 1)`

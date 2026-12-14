@@ -53,6 +53,9 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   `N`.
 * `SMulCommClass.of_isScalarTower_of_isScalarTower`: consecutive scalar towers `R → S → N` and
   `S → K → N` with `K` a commutative monoid induce `SMulCommClass R K N`.
+* `IsScalarTower.pow_smul_eq_algebraMap_add_of_le`: scaling an equation
+  `r ^ j • z = algebraMap A B a + r ^ (j + m) • w` in a scalar tower `S → A → B` up to any
+  exponent `k ≥ j`.
 -/
 
 public section
@@ -191,3 +194,16 @@ theorem SMulCommClass.of_isScalarTower_of_isScalarTower {R : Type*} (S : Type*) 
   smul_comm r k n := by
     rw [← one_smul S (k • n), ← smul_assoc, ← one_smul K (k • n), ← smul_assoc, smul_comm,
       smul_assoc, one_smul, smul_assoc, one_smul]
+
+/-- Scaling an equation `r ^ j • z = algebraMap A B a + r ^ (j + m) • w` in a scalar tower
+`S → A → B` up to any exponent `k ≥ j`. -/
+theorem IsScalarTower.pow_smul_eq_algebraMap_add_of_le {S A B : Type*} [CommSemiring S]
+    [CommSemiring A] [Semiring B] [Algebra S A] [Algebra S B] [Algebra A B] [IsScalarTower S A B]
+    {r : S} {z w : B} {a : A} {j k m : ℕ} (hj : j ≤ k)
+    (hz : r ^ j • z = algebraMap A B a + r ^ (j + m) • w) :
+    r ^ k • z = algebraMap A B (r ^ (k - j) • a) + r ^ (k + m) • w := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hj
+  have hmap : algebraMap A B (r ^ d • a) = r ^ d • algebraMap A B a :=
+    map_smul (IsScalarTower.toAlgHom S A B) (r ^ d) a
+  simp only [add_tsub_cancel_left, hmap, pow_add, mul_comm (r ^ j), mul_smul, hz, smul_add,
+    add_assoc]

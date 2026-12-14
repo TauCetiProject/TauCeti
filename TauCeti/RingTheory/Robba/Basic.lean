@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.InfiniteSum.ConvolutionRing
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import Mathlib.Topology.Instances.Int
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
@@ -230,6 +231,38 @@ theorem laurentGaussNorm_smul_le [SeminormedRing R] {ρ : ℝ} (hρ : 0 ≤ ρ) 
           exact mul_le_mul_of_nonneg_right (norm_mul_le c (a n)) (zpow_nonneg hρ n)
       _ ≤ ‖c‖ * laurentGaussNorm ρ a :=
           mul_le_mul_of_nonneg_left (le_laurentGaussNorm ha n) (norm_nonneg c)
+
+section Interpolation
+
+variable {R : Type*} [SeminormedAddGroup R] {r s ρ : ℝ} {a : ℤ → R}
+
+/-- Between two positive radii every weighted coefficient is bounded by the larger endpoint
+weighted coefficient. -/
+theorem norm_mul_zpow_le_max_endpoints (hr : 0 < r) (hrρ : r ≤ ρ) (hρs : ρ ≤ s) (n : ℤ) :
+    ‖a n‖ * ρ ^ n ≤ max (‖a n‖ * r ^ n) (‖a n‖ * s ^ n) := by
+  rw [← mul_max_of_nonneg _ _ (norm_nonneg _)]
+  exact mul_le_mul_of_nonneg_left (zpow_le_max_endpoints hr hrρ hρs n) (norm_nonneg _)
+
+/-- Convergence at both endpoints implies convergence throughout a closed positive-radius
+annulus. -/
+theorem LaurentConvergesAt.of_endpoints (har : LaurentConvergesAt r a)
+    (has : LaurentConvergesAt s a) (hr : 0 < r) (hrρ : r ≤ ρ) (hρs : ρ ≤ s) :
+    LaurentConvergesAt ρ a := by
+  refine laurentConvergesAt_iff.2 <| squeeze_zero
+    (fun n ↦ mul_nonneg (norm_nonneg _) (zpow_nonneg (hr.trans_le hrρ).le n))
+    (norm_mul_zpow_le_max_endpoints hr hrρ hρs) ?_
+  simpa only [max_self] using (laurentConvergesAt_iff.1 har).max (laurentConvergesAt_iff.1 has)
+
+/-- If the weighted coefficients are bounded above at both positive endpoints, the Gauss norm
+at each intermediate radius is at most the maximum of the endpoint norms. -/
+theorem laurentGaussNorm_le_max_endpoints (har : BddAbove (Set.range fun n ↦ ‖a n‖ * r ^ n))
+    (has : BddAbove (Set.range fun n ↦ ‖a n‖ * s ^ n))
+    (hr : 0 < r) (hrρ : r ≤ ρ) (hρs : ρ ≤ s) :
+    laurentGaussNorm ρ a ≤ max (laurentGaussNorm r a) (laurentGaussNorm s a) :=
+  laurentGaussNorm_le fun n ↦ (norm_mul_zpow_le_max_endpoints hr hrρ hρs n).trans
+    (max_le_max (le_laurentGaussNorm har n) (le_laurentGaussNorm has n))
+
+end Interpolation
 
 /-! ### Convolution at one radius -/
 

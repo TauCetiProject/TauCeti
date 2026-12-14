@@ -23,6 +23,10 @@ the quotient map `R → R ⧸ J` gives `(R ⧸ J) ⊗[R] M ≃ M ⧸ J • M`, a
   along `R → R ⧸ J` is nonzero.
 * `Ideal.extendScalars_mk_map_ofHom_mulLeft_eq_zero`: for `r ∈ J`, multiplication by `r` on `R`
   reduces to zero along `R → R ⧸ J`.
+* `Ideal.oneTmul_mk_surjective`, `Ideal.oneTmul_mk_eq_zero_iff` and
+  `Ideal.oneTmul_mk_mem_map_smul_top`: the reduction map `m ↦ 1 ⊗ m`
+  (`ModuleCat.ExtendScalars.oneTmul`) along `R → R ⧸ J` is surjective, has kernel `J • M`, and
+  sends `I • M` into the multiples of the image of `I`.
 -/
 
 public section
@@ -80,5 +84,47 @@ theorem extendScalars_mk_map_ofHom_mulLeft_eq_zero {r : R} (hr : r ∈ J) :
   have h : ModuleCat.ofHom (LinearMap.mulLeft R r) = r • 𝟙 (ModuleCat.of R R) := by
     ext; simp
   rw [h, ModuleCat.extendScalars_map_smul_id, Ideal.Quotient.eq_zero_iff_mem.2 hr, zero_smul]
+
+section OneTmul
+
+variable {M' : ModuleCat.{v} R}
+
+/-- `Ideal.extendScalarsMkEquivQuotSMul` sends the reduction `1 ⊗ m` of `m` to the class of `m`. -/
+@[simp]
+theorem extendScalarsMkEquivQuotSMul_oneTmul (m : M') :
+    extendScalarsMkEquivQuotSMul J M' (ModuleCat.ExtendScalars.oneTmul (Ideal.Quotient.mk J) M' m) =
+      Submodule.Quotient.mk m := by
+  rw [ModuleCat.ExtendScalars.oneTmul_apply, ← (Ideal.Quotient.mk J).map_one]
+  exact (extendScalarsMkEquivQuotSMul_mk_tmul J M' 1 m).trans (congrArg _ (one_smul R m))
+
+/-- Every element of the extension of scalars of `M` along `R → R ⧸ J` is a reduction `1 ⊗ m`. -/
+theorem oneTmul_mk_surjective :
+    Function.Surjective (ModuleCat.ExtendScalars.oneTmul (Ideal.Quotient.mk J) M') := fun z ↦ by
+  obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _ (extendScalarsMkEquivQuotSMul J M' z)
+  exact ⟨m, (extendScalarsMkEquivQuotSMul J M').injective
+    ((extendScalarsMkEquivQuotSMul_oneTmul J m).trans hm)⟩
+
+/-- The reduction `1 ⊗ m` of `m` along `R → R ⧸ J` is zero exactly when `m ∈ J • M`. -/
+@[simp]
+theorem oneTmul_mk_eq_zero_iff (m : M') :
+    ModuleCat.ExtendScalars.oneTmul (Ideal.Quotient.mk J) M' m = 0 ↔
+      m ∈ (J • ⊤ : Submodule R M') := by
+  rw [← (extendScalarsMkEquivQuotSMul J M').map_eq_zero_iff, extendScalarsMkEquivQuotSMul_oneTmul,
+    Submodule.Quotient.mk_eq_zero]
+
+variable {J} in
+/-- For `m ∈ I • M`, the reduction `1 ⊗ m` of `m` along `R → R ⧸ J` is a multiple of the image of
+`I` in `R ⧸ J`. -/
+theorem oneTmul_mk_mem_map_smul_top {I : Ideal R} {m : M'} (hm : m ∈ (I • ⊤ : Submodule R M')) :
+    ModuleCat.ExtendScalars.oneTmul (Ideal.Quotient.mk J) M' m ∈
+      (I.map (Ideal.Quotient.mk J) • ⊤ :
+        Submodule (R ⧸ J) ((ModuleCat.extendScalars (Ideal.Quotient.mk J)).obj M')) := by
+  refine Submodule.smul_induction_on hm (fun a ha m _ ↦ ?_) fun m m' hm hm' ↦ ?_
+  · rw [map_smulₛₗ]
+    exact Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ ha) trivial
+  · rw [map_add]
+    exact add_mem hm hm'
+
+end OneTmul
 
 end Ideal
