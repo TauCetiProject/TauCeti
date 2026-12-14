@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Order.Hom.Monoid
 public import Mathlib.Algebra.Order.UpperLower
 
 import Mathlib.Algebra.Group.Submonoid.Pointwise
+import Mathlib.Algebra.Order.Monoid.Unbundled.MinMax
 import TauCeti.Order.UpperLower
 
 /-!
@@ -112,25 +113,19 @@ theorem mem_of_mul_self_mem_of_isIdempotentElem (hs : IsIdempotentElem s) (ha : 
     a ∈ s := by
   rw [← hs.eq, ← SetLike.mem_coe, coe_mul] at ha
   obtain ⟨b, hb, c, hc, hbc⟩ := ha
-  have hle : a * a ≤ max b c * max b c := by
-    rw [← hbc]
-    exact mul_le_mul' (le_max_left b c) (le_max_right b c)
-  have ha : a ≤ max b c := le_of_not_gt fun h ↦ hle.not_gt (mul_lt_mul_of_lt_of_lt h h)
-  rcases max_choice b c with h | h
-  · exact s.lower (ha.trans_eq h) hb
-  · exact s.lower (ha.trans_eq h) hc
+  rcases le_or_le_of_mul_le_mul hbc.ge with h | h
+  · exact s.lower h hb
+  · exact s.lower h hc
 
 /-- In a linearly ordered commutative group, the complement of an idempotent lower set is closed
 under products. -/
 theorem mul_notMem_of_isIdempotentElem (hs : IsIdempotentElem s) (ha : a ∉ s) (hb : b ∉ s) :
     a * b ∉ s := fun hab ↦ by
-  have hmin : min a b ∈ s := mem_of_mul_self_mem_of_isIdempotentElem hs <|
-    s.lower (mul_le_mul' (min_le_left a b) (min_le_right a b)) hab
-  rcases min_choice a b with h | h
-  · rw [h] at hmin
-    exact ha hmin
-  · rw [h] at hmin
-    exact hb hmin
+  rw [← hs.eq, ← SetLike.mem_coe, coe_mul] at hab
+  obtain ⟨x, hx, y, hy, hxy⟩ := hab
+  rcases le_or_le_of_mul_le_mul hxy.ge with h | h
+  · exact ha (s.lower h hx)
+  · exact hb (s.lower h hy)
 
 end LinearOrderedCommGroup
 
