@@ -7,13 +7,13 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
 # Arithmetic cost model for Fourier transforms
 
 `Matrix.mulVecCost` counts real multiplications and additions, in that order.
-`TauCeti.factorizationCost` adds these counts for a list of factors, so that one
+`List.factorizationCost` adds these counts for a list of factors, so that one
 can compare different factorizations of the same transform.
 
 ## References
@@ -46,27 +46,24 @@ theorem constMulCost_def (c : ℂ) :
 theorem constMulCost_eq_ite_fourth_root (c : ℂ) :
     c.constMulCost = if c = 1 ∨ c = -1 ∨ c = I ∨ c = -I then 0
       else if c ^ 4 = -1 then (2, 2) else (3, 3) := by
+  have h4 : c ^ 4 = (c ^ 2) ^ 2 := by ring
+  have h8 : c ^ 8 = (c ^ 4) ^ 2 := by ring
   have h : c ^ 4 = 1 ↔ c = 1 ∨ c = -1 ∨ c = I ∨ c = -I := by
-    rw [show c ^ 4 = (c ^ 2) ^ 2 by ring]
-    rw [sq_eq_one_iff, sq_eq_one_iff, ← I_sq, sq_eq_sq_iff_eq_or_eq_neg, or_assoc]
+    rw [h4, sq_eq_one_iff, sq_eq_one_iff, ← I_sq, sq_eq_sq_iff_eq_or_eq_neg, or_assoc]
   simp only [constMulCost, ← h]
   split
   · rfl
   · rename_i hn
-    simp [hn, sq_eq_one_iff, show c ^ 8 = (c ^ 4) ^ 2 by ring]
+    simp [hn, sq_eq_one_iff, h8]
 
 /-- The arithmetic cost of a Fourier phase can be read off from divisibility
 of its exponent, without evaluating the complex exponential. -/
 theorem constMulCost_exp_neg {N : ℕ} (hN : N ≠ 0) (j : ℕ) :
     (cexp (-(2 * π * I * j / N))).constMulCost =
       if N ∣ j * 4 then 0 else if N ∣ j * 8 then (2, 2) else (3, 3) := by
-  have he : cexp (2 * π * I * j / N) = cexp (2 * π * I / N) ^ j := by
-    rw [← Complex.exp_natCast_mul]
-    congr 1
-    ring
   have h (k : ℕ) : cexp (-(2 * π * I * j / N)) ^ k = 1 ↔ N ∣ j * k := by
-    rw [Complex.exp_neg, inv_pow, inv_eq_one, he, ← pow_mul,
-      (Complex.isPrimitiveRoot_exp N hN).pow_eq_one_iff_dvd]
+    rw [Complex.exp_neg, inv_pow, inv_eq_one, mul_div_assoc, ← TauCeti.exp_two_pi_I_div_pow,
+      ← pow_mul, (Complex.isPrimitiveRoot_exp N hN).pow_eq_one_iff_dvd]
   simp only [constMulCost_def, h]
 
 @[simp] theorem constMulCost_one : (1 : ℂ).constMulCost = 0 := by simp [constMulCost]
@@ -92,8 +89,11 @@ theorem mulVecCost_def (A : Matrix ι κ ℂ) :
       ∑ i, ((0, 2 * (#{j | A i j ≠ 0} - 1)) + ∑ j with A i j ≠ 0, (A i j).constMulCost) :=
   mulVecCost.eq_def A
 
+@[simp] theorem mulVecCost_zero : (0 : Matrix ι κ ℂ).mulVecCost = 0 := by
+  simp [mulVecCost_def]
+
 /-- A diagonal matrix only incurs the costs of its nonzero diagonal entries. -/
-theorem mulVecCost_diagonal [DecidableEq ι] (d : ι → ℂ) :
+@[simp] theorem mulVecCost_diagonal [DecidableEq ι] (d : ι → ℂ) :
     (diagonal d).mulVecCost = ∑ i with d i ≠ 0, (d i).constMulCost := by
   rw [mulVecCost_def, sum_filter]
   refine sum_congr rfl fun i _ => ?_
@@ -105,20 +105,33 @@ theorem mulVecCost_diagonal [DecidableEq ι] (d : ι → ℂ) :
     rw [hs]
     simp [h, Prod.ext_iff]
 
+@[simp] theorem mulVecCost_one [DecidableEq ι] : (1 : Matrix ι ι ℂ).mulVecCost = 0 := by
+  rw [← diagonal_one, mulVecCost_diagonal]
+  simp
+
+/-- Reindexing rows and columns by equivalences does not change the arithmetic cost. -/
+@[simp] theorem mulVecCost_submatrix_equiv {ι' κ' : Type*} [Fintype ι'] [Fintype κ']
+    (A : Matrix ι κ ℂ) (e : ι' ≃ ι) (e' : κ' ≃ κ) :
+    (A.submatrix e e').mulVecCost = A.mulVecCost := by
+  rw [mulVecCost_def, mulVecCost_def]
+  refine Fintype.sum_equiv e _ _ fun i => ?_
+  simp only [card_filter, sum_filter]
+  congr 1
+  · congr 3
+    exact Fintype.sum_equiv e' _ _ fun _ => by rw [submatrix_apply]
+  · exact Fintype.sum_equiv e' _ _ fun _ => by rw [submatrix_apply]
+
 /-- Reordering entries is free in the arithmetic cost model. -/
 @[simp] theorem mulVecCost_permMatrix [DecidableEq ι] (σ : Equiv.Perm ι) :
     (σ.permMatrix ℂ).mulVecCost = 0 := by
-  rw [mulVecCost_def]
-  refine sum_eq_zero fun i _ => ?_
-  have hs : {j ∈ (univ : Finset ι) | σ.permMatrix ℂ i j ≠ 0} = ({σ i} : Finset ι) := by
-    ext j
-    simp [Equiv.Perm.permMatrix, eq_comm]
-  rw [hs]
-  simp [Equiv.Perm.permMatrix]
+  have h : σ.permMatrix ℂ = (1 : Matrix ι ι ℂ).submatrix σ (Equiv.refl ι) := by
+    ext i j
+    simp [Equiv.Perm.permMatrix, Matrix.one_apply]
+  rw [h, mulVecCost_submatrix_equiv, mulVecCost_one]
 
 end Matrix
 
-namespace TauCeti
+namespace List
 
 variable {ι : Type*} [Fintype ι]
 
@@ -127,22 +140,22 @@ def factorizationCost (l : List (Matrix ι ι ℂ)) : ℕ × ℕ :=
   (l.map Matrix.mulVecCost).sum
 
 theorem factorizationCost_def (l : List (Matrix ι ι ℂ)) :
-    factorizationCost l = (l.map Matrix.mulVecCost).sum :=
+    l.factorizationCost = (l.map Matrix.mulVecCost).sum :=
   factorizationCost.eq_def l
 
-@[simp] theorem factorizationCost_nil : factorizationCost ([] : List (Matrix ι ι ℂ)) = 0 := by
+@[simp] theorem factorizationCost_nil : ([] : List (Matrix ι ι ℂ)).factorizationCost = 0 := by
   simp [factorizationCost]
 
 @[simp] theorem factorizationCost_cons (A : Matrix ι ι ℂ) (l : List (Matrix ι ι ℂ)) :
-    factorizationCost (A :: l) = A.mulVecCost + factorizationCost l := by
+    (A :: l).factorizationCost = A.mulVecCost + l.factorizationCost := by
   simp [factorizationCost]
 
 @[simp] theorem factorizationCost_append (l l' : List (Matrix ι ι ℂ)) :
-    factorizationCost (l ++ l') = factorizationCost l + factorizationCost l' := by
+    (l ++ l').factorizationCost = l.factorizationCost + l'.factorizationCost := by
   simp [factorizationCost]
 
 @[simp] theorem factorizationCost_reverse (l : List (Matrix ι ι ℂ)) :
-    factorizationCost l.reverse = factorizationCost l := by
+    l.reverse.factorizationCost = l.factorizationCost := by
   simp [factorizationCost]
 
-end TauCeti
+end List

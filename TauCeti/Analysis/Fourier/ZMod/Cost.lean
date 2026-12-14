@@ -73,7 +73,6 @@ of the block contributes. -/
 theorem mulVecCost_twiddleMatrix {t n : ℕ} (hn : n < t) :
     (twiddleMatrix t (n + 1)).mulVecCost = 2 ^ (t - (n + 1)) •
       ∑ j : ZMod (2 ^ n), (cexp (-(2 * π * I * j.val / (2 ^ (n + 1) : ℕ)))).constMulCost := by
-  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hn
   let f (j : ℕ) := cexp (-(2 * π * I * j / (2 ^ (n + 1) : ℕ)))
   let g (j : ℕ) := if 2 ^ n ≤ j then f (j - 2 ^ n) else 1
   have hg (j : ℕ) : g j ≠ 0 := by
@@ -86,31 +85,31 @@ theorem mulVecCost_twiddleMatrix {t n : ℕ} (hn : n < t) :
     rw [ZMod.sum_val_eq_sum_range (fun j => (g j).constMulCost),
       ZMod.sum_val_eq_sum_range (fun j => (f j).constMulCost),
       pow_succ 2 n, mul_two, sum_range_add]
-    have hz : ∑ j ∈ range (2 ^ n), (g j).constMulCost = 0 := by
-      exact sum_eq_zero fun j hj => by simp [g, not_le.mpr (mem_range.mp hj)]
+    have hz : ∑ j ∈ range (2 ^ n), (g j).constMulCost = 0 :=
+      sum_eq_zero fun j hj => by simp [g, not_le.mpr (mem_range.mp hj)]
     rw [hz, zero_add]
     simp [g]
-  rw [twiddleMatrix_eq_diagonal, mulVecCost_diagonal, Nat.add_sub_cancel_left]
+  have hsum := ZMod.sum_comp_natCast_val (Nat.pow_dvd_pow 2 hn)
+    (fun y : ZMod (2 ^ (n + 1)) => (g y.val).constMulCost)
+  simp only [ZMod.val_natCast, Nat.pow_div hn two_pos, hb] at hsum
+  rw [twiddleMatrix_eq_diagonal, mulVecCost_diagonal]
   simp only [Nat.add_sub_cancel]
-  -- Name the diagonal function so that the block sum applies before expanding the cases.
-  change (∑ i : ZMod (2 ^ (n + 1 + r)) with g (i.val % 2 ^ (n + 1)) ≠ 0,
-    (g (i.val % 2 ^ (n + 1))).constMulCost) = 2 ^ r • ∑ j : ZMod (2 ^ n), (f j.val).constMulCost
-  rw [filter_true_of_mem fun _ _ => hg _]
-  rw [← (bitReversalPack (n + 1) r).sum_comp, Fintype.sum_prod_type_right]
-  simp [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (ZMod.val_lt _), hb, ZMod.card]
+  rw [filter_true_of_mem fun i _ => hg (i.val % 2 ^ (n + 1))]
+  exact hsum
 
 /-- The first two stages only use fourth roots of unity. -/
 theorem mulVecCost_twiddleMatrix_eq_zero {t n : ℕ} (h : n ≤ 1) :
     (twiddleMatrix t (n + 1)).mulVecCost = 0 := by
-  have hd : 2 ^ (n + 1) ∣ 4 := pow_dvd_pow 2 (show n + 1 ≤ 2 by omega)
+  have hd : 2 ^ (n + 1) ∣ 4 := by simpa using Nat.pow_dvd_pow 2 (Nat.succ_le_succ h)
   rw [twiddleMatrix_eq_diagonal, mulVecCost_diagonal]
   refine sum_eq_zero fun i _ => ?_
   split
   · rw [constMulCost_exp_neg (by positivity), ite_eq_left (dvd_mul_of_dvd_right hd _)]
   · exact constMulCost_one
 
-/-- In a half-block of length `4d`, two fourth roots save three operations each
-and two more eighth roots save one each, compared with general constants. -/
+/-- In a half-block of length `4d`, two fourth roots save three multiplications and three
+additions each, and two primitive eighth roots save one multiplication and one addition each,
+compared with general constants. -/
 private theorem twiddle_half_cost (d : ℕ) {N : ℕ} [NeZero N] (hN : N = 4 * d) :
     (∑ j : ZMod N, (cexp (-(2 * π * I * j.val / (8 * d : ℕ)))).constMulCost) +
       (8, 8) = (3 * N, 3 * N) := by
@@ -120,17 +119,20 @@ private theorem twiddle_half_cost (d : ℕ) {N : ℕ} [NeZero N] (hN : N = 4 * d
     (fun _ => (2, 2) : ℕ → ℕ × ℕ)
   have h₄ := ZMod.sum_ite_dvd_val (m := 4) (n := 4 * d) (by omega)
     (fun _ => (1, 1) : ℕ → ℕ × ℕ)
-  rw [show 4 * d / 2 = 2 * d by omega, sum_const, card_univ, ZMod.card] at h₂
-  rw [show 4 * d / 4 = d by omega, sum_const, card_univ, ZMod.card] at h₄
+  have hd₂ : 4 * d / 2 = 2 * d := by omega
+  have hd₄ : 4 * d / 4 = d := by omega
+  rw [hd₂, sum_const, card_univ, ZMod.card] at h₂
+  rw [hd₄, sum_const, card_univ, ZMod.card] at h₄
   have h8 : ((8, 8) : ℕ × ℕ) = 2 • ((2, 2) : ℕ × ℕ) + 4 • ((1, 1) : ℕ × ℕ) := by decide
   rw [h8, ← h₂, ← h₄, ← sum_add_distrib, ← sum_add_distrib]
   calc
     _ = ∑ _j : ZMod (4 * d), ((3, 3) : ℕ × ℕ) := by
       refine sum_congr rfl fun j _ => ?_
+      have h8d : 8 * d = 2 * d * 4 := by ring
       have e₄ : 8 * d ∣ j.val * 4 ↔ 2 * d ∣ j.val := by
-        rw [show 8 * d = 2 * d * 4 by ring, Nat.mul_dvd_mul_iff_right (by decide : 0 < 4)]
+        rw [h8d, Nat.mul_dvd_mul_iff_right (by positivity)]
       have e₈ : 8 * d ∣ j.val * 8 ↔ d ∣ j.val := by
-        rw [mul_comm 8, Nat.mul_dvd_mul_iff_right (by decide : 0 < 8)]
+        rw [mul_comm 8, Nat.mul_dvd_mul_iff_right (by positivity)]
       simp only [constMulCost_exp_neg (NeZero.ne (8 * d)), e₄, e₈]
       by_cases h : 2 * d ∣ j.val
       · rw [ite_eq_left h, ite_eq_left h, ite_eq_left (dvd_of_mul_left_dvd h)]
@@ -150,25 +152,29 @@ theorem mulVecCost_twiddleMatrix_add {t n : ℕ} (hn : n + 3 ≤ t) :
   have h : (∑ j : ZMod (2 ^ (n + 2)),
       (cexp (-(2 * π * I * j.val / (2 ^ (n + 2 + 1) : ℕ)))).constMulCost) +
       (8, 8) = (3 * 2 ^ (n + 2), 3 * 2 ^ (n + 2)) := by
-    rw [show 2 ^ (n + 2 + 1) = 8 * 2 ^ n by ring]
+    have h8 : 2 ^ (n + 2 + 1) = 8 * 2 ^ n := by ring
+    rw [h8]
     exact twiddle_half_cost (2 ^ n) (by ring)
   have he : (8 * 2 ^ r, 8 * 2 ^ r) = (2 ^ r : ℕ) • ((8, 8) : ℕ × ℕ) := by
     simp [Prod.smul_mk, mul_comm]
-  rw [he, ← smul_add, h, show n + 3 + r - 1 = n + 2 + r by omega, pow_add 2 (n + 2)]
+  have hsub : n + 3 + r - 1 = n + 2 + r := by omega
+  rw [he, ← smul_add, h, hsub, pow_add 2 (n + 2)]
   simp [Prod.smul_mk, mul_assoc, mul_comm]
 
 /-- The arithmetic cost through stage `n` at fixed transform length `2 ^ t`. -/
 private def partialCost (t n : ℕ) : ℕ × ℕ :=
-  factorizationCost ((List.range n).flatMap fun i =>
-    [twiddleMatrix t (i + 1), butterflyMatrix t (i + 1)])
+  ((List.range n).flatMap fun i =>
+    [twiddleMatrix t (i + 1), butterflyMatrix t (i + 1)]).factorizationCost
 
 private theorem partialCost_succ {t n : ℕ} (hn : n < t) :
     partialCost t (n + 1) = partialCost t n + (twiddleMatrix t (n + 1)).mulVecCost +
       (0, 2 * 2 ^ t) := by
   simp [partialCost, List.range_succ, mulVecCost_butterflyMatrix hn, add_assoc]
 
-/-- The savings for the last included stage double when we step back one stage.
-Keep the subtraction on the left to avoid truncated natural subtraction. -/
+/-- Cumulative arithmetic cost through stage `n + 2` for `n + 2 ≤ t`, written in additive form in
+`ℕ`: relative to `(3 * 2 ^ (t - 1), 7 * 2 ^ (t - 1))` per stage, the total savings through stage
+`n + 2` are `5 * 2 ^ t - 8 * 2 ^ (t - (n + 2))` of each operation (for stages numbered at least
+three, the per-stage twiddle savings halve at each step). -/
 private theorem partialCost_add {t n : ℕ} (hn : n + 2 ≤ t) :
     partialCost t (n + 2) + (5 * 2 ^ t, 5 * 2 ^ t) =
       (3 * 2 ^ (t - 1) * (n + 2) + 8 * 2 ^ (t - (n + 2)),
@@ -177,20 +183,23 @@ private theorem partialCost_add {t n : ℕ} (hn : n + 2 ≤ t) :
     rw [← pow_succ, Nat.sub_add_cancel (by omega)]
   induction n with
   | zero =>
+    have hsub : t - 2 + 1 = t - 1 := by omega
     have h : 2 ^ (t - 1) = 2 ^ (t - 2) * 2 := by
-      rw [← pow_succ, show t - 2 + 1 = t - 1 by omega]
+      rw [← pow_succ, hsub]
     rw [partialCost_succ hn, partialCost_succ (by omega),
       mulVecCost_twiddleMatrix_eq_zero (by omega),
       mulVecCost_twiddleMatrix_eq_zero (by omega)]
     ext <;> simp [partialCost, ht, h] <;> ring
   | succ n ih =>
+    have hsub : t - (n + 3) + 1 = t - (n + 2) := by omega
     have h : 2 ^ (t - (n + 2)) = 2 ^ (t - (n + 3)) * 2 := by
-      rw [← pow_succ, show t - (n + 3) + 1 = t - (n + 2) by omega]
+      rw [← pow_succ, hsub]
     have hp := ih (by omega)
     have hw := mulVecCost_twiddleMatrix_add (n := n) hn
+    have hadd : n + 1 + 2 = n + 3 := by omega
     rw [partialCost_succ (n := n + 2) hn]
     rw [h] at hp
-    rw [show n + 1 + 2 = n + 3 by omega]
+    rw [hadd]
     apply Prod.ext
     · have h₁ := congrArg Prod.fst hp
       have h₂ := congrArg Prod.fst hw
@@ -204,11 +213,11 @@ private theorem partialCost_add {t n : ℕ} (hn : n + 2 ≤ t) :
 /-- For `t ≥ 2` the Sande–Tukey FFT of length `N = 2 ^ t` uses
 `3Nt/2 - 5N + 8` real multiplications and `7Nt/2 - 5N + 8` real additions. -/
 theorem factorizationCost_sandeTukeyFactors {t : ℕ} (ht : 2 ≤ t) :
-    ((factorizationCost (sandeTukeyFactors t)).1 : ℤ) = 3 * 2 ^ (t - 1) * t - 5 * 2 ^ t + 8 ∧
-    ((factorizationCost (sandeTukeyFactors t)).2 : ℤ) = 7 * 2 ^ (t - 1) * t - 5 * 2 ^ t + 8 := by
+    ((sandeTukeyFactors t).factorizationCost.1 : ℤ) = 3 * 2 ^ (t - 1) * t - 5 * 2 ^ t + 8 ∧
+    ((sandeTukeyFactors t).factorizationCost.2 : ℤ) = 7 * 2 ^ (t - 1) * t - 5 * 2 ^ t + 8 := by
   have hp := partialCost_add (n := t - 2) (t := t) (by omega)
   rw [Nat.sub_add_cancel ht, Nat.sub_self, pow_zero, mul_one] at hp
-  have he : factorizationCost (sandeTukeyFactors t) = partialCost t t := by
+  have he : (sandeTukeyFactors t).factorizationCost = partialCost t t := by
     simp [sandeTukeyFactors_def, partialCost]
   rw [he]
   have h₁ := congrArg Prod.fst hp
@@ -219,7 +228,7 @@ theorem factorizationCost_sandeTukeyFactors {t : ℕ} (ht : 2 ≤ t) :
 
 /-- Cooley–Tukey has the same cost as Sande–Tukey, including lengths one and two. -/
 @[simp] theorem factorizationCost_cooleyTukeyFactors (t : ℕ) :
-    factorizationCost (cooleyTukeyFactors t) = factorizationCost (sandeTukeyFactors t) := by
-  rw [cooleyTukeyFactors_eq_reverse, factorizationCost_reverse]
+    (cooleyTukeyFactors t).factorizationCost = (sandeTukeyFactors t).factorizationCost := by
+  rw [cooleyTukeyFactors_eq_reverse, List.factorizationCost_reverse]
 
 end TauCeti
