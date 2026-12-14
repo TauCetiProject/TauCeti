@@ -5,14 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permutation
-public import Mathlib.LinearAlgebra.UnitaryGroup
-public import TauCeti.LinearAlgebra.Matrix.BlockSucc
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Branching.Vector
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
-import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.AdjointBound
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.HighestCoefficient
@@ -34,8 +29,6 @@ submultiplicativity for the multiplication matrix yields `‖T *ᵥ ξ‖²_{G_{
 
 ## Main results
 
-* `TauCeti.DualWeylModule.schurMatrix_mul_of_gramMatrix_mul_eq_conjTranspose_mul`: a Gram-adjoint
-  `C` of an intertwiner `T` intertwines the corresponding Schur matrices with conjugate scalar.
 * `TauCeti.DualWeylModule.exists_gramMatrix_mul_eq_conjTranspose_mul_and_mul_eq_smul_one`: existence
   of the Hermitian Gram-adjoint `C` and scalar `m` with `G_ν * C = Tᴴ * G_{μ₀}` and `T * C = m • 1`.
 * `TauCeti.DualWeylModule.branchVector_eq_gramPoly_mul_gramPoly`: factorization of `branchVector`
@@ -68,37 +61,6 @@ open scoped ComplexOrder
 namespace TauCeti.DualWeylModule
 
 variable {N n : ℕ}
-
-/-- **Intertwining of a Gram-adjoint matrix.** Over any characteristic-zero star field `R`, if
-`G_ν * C = Tᴴ * G_{μ₀}` and `T * S_ν(Aᴴ) = a • (S_{μ₀}(Bᴴ) * T)`, then the Gram-adjoint `C`
-intertwines `S_ν(A)` and `S_{μ₀}(B)` with conjugate scalar `star a`. -/
-theorem schurMatrix_mul_of_gramMatrix_mul_eq_conjTranspose_mul {R : Type*} [Field R] [CharZero R]
-    [StarRing R] {N₁ N₂ : ℕ} {μ₀ ν : YoungDiagram}
-    {T : Matrix (BoundedSSYT N₂ μ₀) (BoundedSSYT N₁ ν) R}
-    {C : Matrix (BoundedSSYT N₁ ν) (BoundedSSYT N₂ μ₀) R}
-    {A : Matrix (Fin N₁) (Fin N₁) R} {B : Matrix (Fin N₂) (Fin N₂) R} {a : R}
-    (hGC : gramMatrix R N₁ ν * C = Tᴴ * gramMatrix R N₂ μ₀)
-    (hT : T * schurMatrix ν Aᴴ = a • (schurMatrix μ₀ Bᴴ * T)) :
-    schurMatrix ν A * C = star a • (C * schurMatrix μ₀ B) := by
-  classical
-  have hG_det : IsUnit (gramMatrix R N₁ ν).det :=
-    isUnit_iff_ne_zero.mpr (det_gramMatrix_ne_zero (R := R) N₁ ν)
-  have hGC_adj : gramMatrix R N₁ ν * (schurMatrix ν A * C) =
-      gramMatrix R N₁ ν * (star a • (C * schurMatrix μ₀ B)) := calc
-    gramMatrix R N₁ ν * (schurMatrix ν A * C)
-      = (T * schurMatrix ν Aᴴ)ᴴ * gramMatrix R N₂ μ₀ := by
-        rw [← Matrix.mul_assoc, ← conjTranspose_conjTranspose A,
-          ← conjTranspose_schurMatrix_mul_gramMatrix (R := R) (μ := ν) Aᴴ, Matrix.mul_assoc, hGC]
-        simp [conjTranspose_mul, Matrix.mul_assoc]
-    _ = star a • (Tᴴ * (gramMatrix R N₂ μ₀ * schurMatrix μ₀ B)) := by
-        rw [hT]
-        simp only [conjTranspose_smul, conjTranspose_mul, Matrix.smul_mul, Matrix.mul_assoc,
-          conjTranspose_schurMatrix_mul_gramMatrix (R := R) (μ := μ₀) Bᴴ,
-          conjTranspose_conjTranspose]
-    _ = gramMatrix R N₁ ν * (star a • (C * schurMatrix μ₀ B)) := by
-        rw [← Matrix.mul_assoc, ← hGC, Matrix.mul_smul, Matrix.mul_assoc]
-  exact Matrix.mul_right_injective_of_inv (gramMatrix R N₁ ν)⁻¹ (gramMatrix R N₁ ν)
-    (Matrix.nonsing_inv_mul _ hG_det) hGC_adj
 
 /-- **Hermitian Gram-adjoint and Schur scalar for a `U(N)`-equivariant branching matrix.** If
 `T : Matrix (BoundedSSYT N μ₀) (BoundedSSYT (N + 1) ν) ℂ` satisfies
@@ -151,9 +113,8 @@ theorem branchVector_eq_gramPoly_mul_gramPoly {R : Type*} [CommRing R] {γ κ : 
   classical
   have hP : (Equiv.Perm.permMatrix R (finRotate (N + 1)))ᵀ =
       (1 : Matrix _ _ R).submatrix (finRotate (N + 1)).symm id := by
-    rw [Matrix.transpose_permMatrix, ← Matrix.permMatrixHom_apply,
-      ← Matrix.mul_one (Matrix.permMatrixHom (R := R) (finRotate (N + 1))),
-      Matrix.permMatrixHom_mul]
+    rw [Matrix.transpose_permMatrix]
+    exact PEquiv.toMatrix_toPEquiv_eq _
   rw [branchVector_def, gramPoly_evalVector hγ, hP,
     evalVector_one_eq_single_highestWeight, gramPoly_single_highestWeight]
 
@@ -182,9 +143,8 @@ theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_branchVector {γ κ ν μ
   classical
   obtain ⟨C, m, hGC, hTC⟩ := exists_gramMatrix_mul_eq_conjTranspose_mul_and_mul_eq_smul_one hT_eq
   let v : BoundedSSYT N μ₀ → ℂ := evalVector μ₀ hμ₀ (1 : Matrix (Fin N) (Fin N) ℂ)
-  have hv : star v ⬝ᵥ gramMatrix ℂ N μ₀ *ᵥ v = 1 := by
-    simpa only [Matrix.permMatrix_one] using
-      star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self (R := ℂ) (hμ := hμ₀) 1
+  have hv : star v ⬝ᵥ gramMatrix ℂ N μ₀ *ᵥ v = 1 :=
+    star_evalVector_one_dotProduct_gramMatrix_mulVec_self hμ₀
   let σ : Equiv.Perm (Fin (N + 1)) := finRotate (N + 1)
   have hγn := (YoungDiagram.colLen_le_of_rowLen_eq_add_left hγκ 0).trans hνn
   have hκn := (YoungDiagram.colLen_le_of_rowLen_eq_add_right hγκ 0).trans hνn
@@ -211,11 +171,8 @@ theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_branchVector {γ κ ν μ
       (star c • evalVector γ hγ (σ.permMatrix ℂ)) (evalVector κ (hκ.trans (Nat.le_succ N)) 1)
       (C *ᵥ v) (by simpa only [gramPoly_apply] using hpoly)).trans_eq ?_
     have h1 := star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self (R := ℂ) (hμ := hγ) σ
-    have h2 : star (evalVector κ (hκ.trans (Nat.le_succ N)) 1) ⬝ᵥ
-        gramMatrix ℂ (N + 1) κ *ᵥ evalVector κ (hκ.trans (Nat.le_succ N)) 1 = 1 := by
-      simpa only [Matrix.permMatrix_one] using
-        star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self (R := ℂ)
-          (hμ := hκ.trans (Nat.le_succ N)) 1
+    have h2 := star_evalVector_one_dotProduct_gramMatrix_mulVec_self
+      (R := ℂ) (hκ.trans (Nat.le_succ N))
     simp only [star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, h1, h2,
       mul_one, Complex.one_re, Complex.star_def, Complex.conj_conj, Complex.conj_mul',
       ← Complex.ofReal_pow, Complex.ofReal_re]
