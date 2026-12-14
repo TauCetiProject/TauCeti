@@ -167,7 +167,6 @@ theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le [CompleteSpa
   obtain ⟨hvar, hmax⟩ := hbd hp
   have hga : g a = 0 := hg₀ a le_rfl
   have hha : h a = f a := by rw [← hgh, Pi.add_apply, hga, zero_add]
-  have hp' : p = ENNReal.ofReal p.toReal := (ENNReal.ofReal_toReal hp_top).symm
   calc eLpNorm (fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z v a f n ω‖ₑ) p μ
       = eLpNorm (fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z v a (g + h) n ω‖ₑ) p μ := by
         rw [hgh]
@@ -181,11 +180,8 @@ theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le [CompleteSpa
         exact (eLpNorm_iSup_eNorm_martingaleTransform_le_of_majorant hq₀ hq hp₀ hp_top hK hv hvL
           hg hga hw hgw).trans (by gcongr)
     _ = ENNReal.ofReal (C * (p.toReal + 2) + L * (p.toReal + 1)) * F := by
-        have h2 : (0 : ℝ) ≤ p.toReal + 2 := by positivity
-        rw [ENNReal.ofReal_add (mul_nonneg hC h2) (by positivity), ENNReal.ofReal_mul hC,
-          ENNReal.ofReal_mul L.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_add
-          ENNReal.toReal_nonneg zero_le_two, ENNReal.ofReal_add ENNReal.toReal_nonneg zero_le_one,
-          ← hp', ENNReal.ofReal_ofNat, ENNReal.ofReal_one]
+        rw [ENNReal.ofReal_add (by positivity) (by positivity)]
+        simp [ENNReal.ofReal_mul, ENNReal.ofReal_add, hC, hp_top]
         ring
 
 /-- The numerical estimate behind the normalized extrapolation constant: for `1 ≤ p`, `1 ≤ q` and
