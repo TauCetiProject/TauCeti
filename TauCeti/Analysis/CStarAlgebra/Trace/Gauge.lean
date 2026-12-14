@@ -150,7 +150,7 @@ include hmono
 theorem map_abs_nnrpow_le (hp : 0 < p) (hpq : p ≤ q) (b : B) :
     τ (CFC.abs b ^ q) ≤ (‖b‖₊ : ℝ≥0∞) ^ ((q : ℝ) - p) * τ (CFC.abs b ^ p) := by
   have hn : ‖CFC.abs b‖₊ = ‖b‖₊ := NNReal.eq (by rw [coe_nnNorm, coe_nnNorm, CFC.norm_abs])
-  rw [← ENNReal.coe_rpow_of_nonneg _ (sub_nonneg.mpr hpq : 0 ≤ (q : ℝ) - p),
+  rw [← ENNReal.coe_rpow_of_nonneg _ (sub_nonneg.mpr (NNReal.coe_le_coe.mpr hpq)),
     ← hsmul _ CFC.nnrpow_nonneg, ← NNReal.smul_def, ← hn]
   exact hmono CFC.nnrpow_nonneg (CFC.nnrpow_le_nnNorm_rpow_smul (CFC.abs_nonneg b) hp hpq)
 
@@ -160,14 +160,14 @@ theorem traceIdeal_mono (hp : 0 < p) (hpq : p ≤ q) :
   intro b hb
   rw [mem_traceIdeal]
   exact (map_abs_nnrpow_le hsmul hmono hp hpq b).trans_lt (ENNReal.mul_lt_top
-    (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.mpr hpq) ENNReal.coe_ne_top)
+    (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.mpr (NNReal.coe_le_coe.mpr hpq)) ENNReal.coe_ne_top)
     (mem_traceIdeal.mp hb))
 
 /-- Interpolation between a trace gauge and the ambient norm. -/
 theorem traceGauge_le_of_le (hp : 0 < p) (hpq : p ≤ q) (b : B) :
     traceGauge τ q b ≤ (‖b‖₊ : ℝ≥0∞) ^ (1 - (p : ℝ) / q) *
       traceGauge τ p b ^ ((p : ℝ) / q) := by
-  have hq' : 0 < (q : ℝ) := hp.trans_le hpq
+  have hq' : 0 < (q : ℝ) := NNReal.coe_pos.mpr (hp.trans_le hpq)
   have h := ENNReal.rpow_le_rpow (map_abs_nnrpow_le hsmul hmono hp hpq b) (inv_nonneg.mpr hq'.le)
   rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul] at h
   rw [traceGauge_def, traceGauge_def, ← ENNReal.rpow_mul (τ _)]
