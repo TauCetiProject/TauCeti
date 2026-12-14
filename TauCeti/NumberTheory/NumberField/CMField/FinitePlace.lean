@@ -56,6 +56,12 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
 * `IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_pair`,
   `IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_compl_pair`: `{w, w.conjPlace}` and its
   complement are stable under `conjPlace`.
+* `IsDedekindDomain.HeightOneSpectrum.natCast_mem_asIdeal_conjPlace_iff`: a place and its
+  conjugate lie over the same rational prime; so the places containing a natural number
+  (`IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_setOf_natCast_mem`) and the union
+  `S ∪ conj S` of a set of places with its conjugates
+  (`IsDedekindDomain.HeightOneSpectrum.preimage_conjPlace_union_image`) are stable under
+  `conjPlace`.
 * `Set.Finite.union_preimage_conjPlace`: if `S` is finite, then `S ∪ conjPlace ⁻¹' S` is finite.
 * `IsDedekindDomain.HeightOneSpectrum.asIdeal_conjPlace`: the prime ideal of `conj w` is
   `complexConj E • w.asIdeal`.
@@ -126,6 +132,12 @@ theorem coe_equivOfRingEquiv_complexConj :
       (conjPlace : HeightOneSpectrum (𝓞 E) → HeightOneSpectrum (𝓞 E)) :=
   (rfl)
 
+/-- A place and its conjugate lie over the same rational prime: a natural number lies in the ideal
+of `conj w` exactly when it lies in that of `w`. -/
+theorem natCast_mem_asIdeal_conjPlace_iff (w : HeightOneSpectrum (𝓞 E)) (n : ℕ) :
+    (n : 𝓞 E) ∈ w.conjPlace.asIdeal ↔ (n : 𝓞 E) ∈ w.asIdeal :=
+  natCast_mem_asIdeal_equivOfRingEquiv_iff _ w n
+
 /-- The conjugate place carries the valuation of `w` along conjugation:
 `|conj x|_{conj w} = |x|_w`. -/
 @[simp]
@@ -178,6 +190,21 @@ theorem preimage_conjPlace_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
     conjPlace ⁻¹' ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ =
       ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ := by
   rw [Set.preimage_compl, preimage_conjPlace_pair]
+
+/-- The union `S ∪ conj S` of a set of finite places with its conjugates is stable under
+`conjPlace`. -/
+theorem preimage_conjPlace_union_image (S : Set (HeightOneSpectrum (𝓞 E))) :
+    conjPlace ⁻¹' (S ∪ conjPlace '' S) = S ∪ conjPlace '' S := by
+  have hinv : Function.Involutive (conjPlace : HeightOneSpectrum (𝓞 E) → _) := conjPlace_conjPlace
+  rw [Set.preimage_union, hinv.injective.preimage_image, hinv.image_eq_preimage_symm,
+    Set.union_comm]
+
+/-- The finite places containing a natural number `n`, such as the places above a rational prime,
+are stable under `conjPlace`. -/
+theorem preimage_conjPlace_setOf_natCast_mem (n : ℕ) :
+    conjPlace ⁻¹' {w : HeightOneSpectrum (𝓞 E) | (n : 𝓞 E) ∈ w.asIdeal} =
+      {w | (n : 𝓞 E) ∈ w.asIdeal} :=
+  Set.ext fun w ↦ natCast_mem_asIdeal_conjPlace_iff w n
 
 /-- If `S` is a finite set of finite places of a CM field, then `S ∪ conjPlace ⁻¹' S` is finite. -/
 theorem _root_.Set.Finite.union_preimage_conjPlace {S : Set (HeightOneSpectrum (𝓞 E))}

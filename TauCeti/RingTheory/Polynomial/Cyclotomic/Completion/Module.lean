@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Basic
+public import TauCeti.Algebra.Polynomial.Module.Basic
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module
 import TauCeti.Algebra.Polynomial.Module.Regular
 
@@ -32,9 +33,19 @@ cyclotomic polynomials, which form a monoid of monic polynomials.
 
 The completion is zero when `M` is zero, and when `S` contains no positive order.
 
+The completion is functorial in `M` and in `S`. An `R`-linear map `φ : M → M'` induces an
+`R[q]^S`-linear map `M[q]^S → M'[q]^S`, which applies `φ` to every coefficient at each finite level.
+For `T ⊆ S`, order restriction `M[q]^S → M[q]^T` forgets the coordinates at the indices of `S`
+that are not indices of `T`; it is semilinear over the restriction `R[q]^S → R[q]^T` of the
+completed rings, `TauCeti.CycloCompletion.restrict`. Both send identities to identities, respect
+composites, and commute with each other.
+
 ## Main definitions
 
 * `TauCeti.CycloCompletionModule R S M`: the completion `M[q]^S`.
+* `TauCeti.CycloCompletionModule.map φ`: the map `M[q]^S → M'[q]^S` induced by an `R`-linear map
+  `φ : M → M'`.
+* `TauCeti.CycloCompletionModule.restrict hTS`: order restriction `M[q]^S → M[q]^T` for `T ⊆ S`.
 
 ## Main results
 
@@ -42,6 +53,11 @@ The completion is zero when `M` is zero, and when `S` contains no positive order
   completed kernel theorem.
 * `TauCeti.CycloCompletionModule.subsingleton_of_subset_zero`: without positive orders the
   completion is zero.
+* `TauCeti.CycloCompletionModule.map_id`, `TauCeti.CycloCompletionModule.map_comp`,
+  `TauCeti.CycloCompletionModule.map_map`: functoriality in the module.
+* `TauCeti.CycloCompletionModule.restrict_rfl_apply`,
+  `TauCeti.CycloCompletionModule.restrict_restrict`: functoriality in the order set.
+* `TauCeti.CycloCompletionModule.restrict_map`: restriction commutes with induced maps.
 
 ## References
 
@@ -94,6 +110,110 @@ instance : Subsingleton (CycloCompletionModule R ∅ M) :=
 
 instance : Subsingleton (CycloCompletionModule R {0} M) :=
   subsingleton_of_subset_zero subset_rfl
+
+/-! ### Induced maps -/
+
+section Map
+
+variable {M' M'' : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup M''] [Module R M'']
+
+/-- The map `M[q]^S → M'[q]^S` induced by an `R`-linear map `φ : M → M'`, linear over `R[q]^S`. Its
+coordinate at an index `f` is the map `M[q]/f M[q] → M'[q]/f M'[q]` induced by applying `φ` to
+every coefficient. -/
+noncomputable def map (φ : M →ₗ[R] M') :
+    CycloCompletionModule R S M →ₗ[CycloCompletion R S] CycloCompletionModule R S M' :=
+  PolyFamilyLimitModule.map _ (PolynomialModule.mapLinear φ)
+
+/-- The coordinate at an index `f` of the induced map is the map `M[q]/f M[q] → M'[q]/f M'[q]`
+induced by `φ`. -/
+@[simp]
+theorem proj_map (φ : M →ₗ[R] M') (f : cycloIndex R S) (x : CycloCompletionModule R S M) :
+    proj f (map φ x) = Submodule.mapQ _ _ (PolynomialModule.mapLinear φ)
+      (Submodule.smul_top_le_comap_smul_top _ _) (proj f x) :=
+  PolyFamilyLimitModule.proj_map _ f x
+
+/-- The induced map extends the map `M[q] → M'[q]` that applies `φ` to every coefficient. -/
+@[simp]
+theorem map_of (φ : M →ₗ[R] M') (v : PolynomialModule R M) :
+    map (S := S) φ (of _ _ v) = of _ _ (PolynomialModule.map R φ v) := by
+  rw [map, PolyFamilyLimitModule.map_of, PolynomialModule.mapLinear_apply]
+
+/-- The identity of `M` induces the identity of `M[q]^S`. -/
+@[simp]
+theorem map_id : map (S := S) (LinearMap.id : M →ₗ[R] M) = LinearMap.id := by
+  rw [map, PolynomialModule.mapLinear_id, PolyFamilyLimitModule.map_id]
+
+/-- A composite induces the composite of the induced maps. -/
+theorem map_comp (ψ : M' →ₗ[R] M'') (φ : M →ₗ[R] M') :
+    map (S := S) (ψ.comp φ) = (map ψ).comp (map φ) := by
+  rw [map, map, map, PolynomialModule.mapLinear_comp, PolyFamilyLimitModule.map_comp]
+
+/-- `map_comp`, evaluated at an element. -/
+@[simp]
+theorem map_map (ψ : M' →ₗ[R] M'') (φ : M →ₗ[R] M') (x : CycloCompletionModule R S M) :
+    map ψ (map φ x) = map (ψ.comp φ) x := by
+  rw [map_comp, LinearMap.comp_apply]
+
+end Map
+
+/-! ### Order restriction -/
+
+section Restrict
+
+variable {T U : Set ℕ}
+
+/-- Order restriction `M[q]^S → M[q]^T` for `T ⊆ S`, forgetting the coordinates at the indices of
+`S` that are not indices of `T`. It is semilinear over the restriction `R[q]^S → R[q]^T` of the
+completed rings, `TauCeti.CycloCompletion.restrict`. -/
+noncomputable def restrict (hTS : T ⊆ S) :
+    CycloCompletionModule R S M →ₛₗ[(CycloCompletion.restrict R hTS :
+      CycloCompletion R S →+* CycloCompletion R T)] CycloCompletionModule R T M where
+  -- The index `f` of `T` is sent to the index `⟨f, _⟩` of `S` rather than to its image under
+  -- `Submonoid.inclusion`, so that the two quotients modulo `f` agree up to reducible unfolding.
+  toFun := liftCompatLinearMap (g := fun f : cycloIndex R T ↦ (f : R[X]))
+    (fun f ↦ proj (g := fun f : cycloIndex R S ↦ (f : R[X]))
+      ⟨(f : R[X]), cycloIndex_mono hTS f.property⟩)
+    fun f f' h ↦ LinearMap.ext (factor_proj (g := fun f : cycloIndex R S ↦ (f : R[X]))
+      (i := ⟨(f : R[X]), cycloIndex_mono hTS f.property⟩)
+      (j := ⟨(f' : R[X]), cycloIndex_mono hTS f'.property⟩) h)
+  map_add' := map_add _
+  map_smul' a x := ext fun ⟨f, hf⟩ ↦ by
+    simp only [proj_liftCompatLinearMap, proj_smul, AlgHom.coe_toRingHom]
+    rw [CycloCompletion.proj_mk_restrict]
+
+/-- The coordinate of the restriction at an index `f` of `T` is the coordinate at `f` as an index of
+`S`. -/
+@[simp]
+theorem proj_restrict (hTS : T ⊆ S) (f : cycloIndex R T) (x : CycloCompletionModule R S M) :
+    proj f (restrict hTS x) = proj ⟨(f : R[X]), cycloIndex_mono hTS f.property⟩ x := by
+  simp only [restrict, LinearMap.coe_mk, AddHom.coe_mk, proj_liftCompatLinearMap]
+
+/-- Restriction extends the identity of `M[q]`. -/
+@[simp]
+theorem restrict_of (hTS : T ⊆ S) (v : PolynomialModule R M) :
+    restrict hTS (of _ _ v : CycloCompletionModule R S M) = of _ _ v :=
+  ext fun f ↦ by rw [proj_restrict, proj_of, proj_of]
+
+/-- Restriction from `S` to itself is the identity. -/
+@[simp]
+theorem restrict_rfl_apply (x : CycloCompletionModule R S M) :
+    restrict (Set.Subset.rfl : S ⊆ S) x = x :=
+  ext fun f ↦ by rw [proj_restrict]
+
+/-- Restrictions compose. -/
+@[simp]
+theorem restrict_restrict (hUT : U ⊆ T) (hTS : T ⊆ S) (x : CycloCompletionModule R S M) :
+    restrict hUT (restrict hTS x) = restrict (hUT.trans hTS) x :=
+  ext fun f ↦ by rw [proj_restrict, proj_restrict, proj_restrict]
+
+/-- Restriction commutes with induced maps. -/
+@[simp]
+theorem restrict_map {M' : Type*} [AddCommGroup M'] [Module R M'] (hTS : T ⊆ S)
+    (φ : M →ₗ[R] M') (x : CycloCompletionModule R S M) :
+    restrict hTS (map φ x) = map φ (restrict hTS x) :=
+  ext fun f ↦ by rw [proj_restrict, proj_map, proj_map, proj_restrict]
+
+end Restrict
 
 end CycloCompletionModule
 

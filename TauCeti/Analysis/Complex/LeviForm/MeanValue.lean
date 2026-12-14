@@ -13,6 +13,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.LeviForm.Laplacian
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Ball sub-mean inequality for holomorphic maps
@@ -81,13 +82,10 @@ theorem mul_norm_sq_le_setIntegral_ball {V : Type*} [NormedAddCommGroup V]
         _ ≤ ‖g x‖⁻¹ * (‖g x‖ * ‖g u‖) :=
           mul_le_mul_of_nonneg_left hinner (inv_nonneg.mpr hc.le)
         _ = ‖g u‖ := by field_simp [hc.ne']
-  have hint {φ : E → ℝ} (hφ : ContinuousOn φ (closedBall x r)) :
-      IntegrableOn φ (ball x r) μ :=
-    (hφ.integrableOn_compact (isCompact_closedBall x r)).mono_set ball_subset_closedBall
   have hcompare : (∫ u in ball x r, ‖ψ u‖ ^ 2 ∂μ) ≤
       ∫ u in ball x r, ‖g u‖ ^ 2 ∂μ := by
     have hgcont : ContinuousOn (fun u ↦ ‖g u‖ ^ 2) (closedBall x r) := by fun_prop
-    apply setIntegral_mono_on (hint hψcont) (hint hgcont) measurableSet_ball
+    apply setIntegral_mono_on hψcont.integrableOn_ball hgcont.integrableOn_ball measurableSet_ball
     intro u _
     exact pow_le_pow_left₀ (norm_nonneg _) (hψ_le u) 2
   rw [hψx] at hmean
