@@ -9,7 +9,8 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.Algebra.Ring.Semireal
 import Mathlib.Algebra.Polynomial.FieldDivision
-import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.QuadraticAlgebra.Basic
+import TauCeti.Algebra.QuadraticAlgebra.Star
 
 /-!
 # Polynomials over `R` and their roots in a quadratic algebra
@@ -17,11 +18,8 @@ import Mathlib.Tactic.Linarith
 For a polynomial `T` over a commutative ring `R`, viewed over `QuadraticAlgebra R a b`:
 
 * conjugation maps roots of `T` to roots (`QuadraticAlgebra.isRoot_map_star`);
-* an element with zero imaginary part is the image of its real part
-  (`QuadraticAlgebra.algebraMap_re_of_im_eq_zero`), so a root with zero imaginary part gives the
-  root `Re z` of `T` (`QuadraticAlgebra.isRoot_re_of_isRoot_map`);
-* over a strictly ordered ring, an element with nonzero imaginary part differs from its conjugate
-  (`QuadraticAlgebra.star_ne_self_of_im_ne_zero`).
+* a root with zero imaginary part gives the root `Re z` of `T`
+  (`QuadraticAlgebra.isRoot_re_of_isRoot_map`).
 
 For `R[i] = QuadraticAlgebra R (-1) 0`, the real polynomial `X² - 2 Re(z) X + |z|²` is
 `(X - z)(X - star z)` (`QuadraticAlgebra.map_X_sq_sub_C_mul_X_add_C_eq_mul_star`). Over an ordered
@@ -50,12 +48,6 @@ theorem isRoot_map_star {T : R[X]} {z : QuadraticAlgebra R a b}
   rw [IsRoot, eval_map_algebraMap] at hz ⊢
   rw [← starAlgEquiv_apply, aeval_algHom_apply, hz, map_zero]
 
-/-- An element of `QuadraticAlgebra R a b` with zero imaginary part is the image of its real
-part. -/
-theorem algebraMap_re_of_im_eq_zero {z : QuadraticAlgebra R a b} (h : z.im = 0) :
-    algebraMap R (QuadraticAlgebra R a b) z.re = z :=
-  QuadraticAlgebra.ext (by simp) (by simp [h])
-
 /-- A root in `QuadraticAlgebra R a b` with zero imaginary part of a polynomial over `R` gives
 the root `Re z` of the polynomial. -/
 theorem isRoot_re_of_isRoot_map {T : R[X]} {z : QuadraticAlgebra R a b}
@@ -81,20 +73,6 @@ theorem map_X_sq_sub_C_mul_X_add_C_eq_mul_star (z : QuadraticAlgebra R (-1) 0) :
   ring
 
 end CommRing
-
-section Ordered
-
-variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {a b : R}
-
-/-- Over a strictly ordered ring, an element of `QuadraticAlgebra R a b` with nonzero imaginary
-part differs from its conjugate. -/
-theorem star_ne_self_of_im_ne_zero {z : QuadraticAlgebra R a b} (h : z.im ≠ 0) : star z ≠ z :=
-  fun he ↦ h (by
-    have him := congrArg im he
-    rw [im_star] at him
-    linarith)
-
-end Ordered
 
 section Field
 

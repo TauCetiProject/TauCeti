@@ -13,6 +13,7 @@ import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Coeff.Basic
 import TauCeti.Algebra.Polynomial.Coeff.SignVariations
 import TauCeti.Algebra.Polynomial.Normalize
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.Algebra.QuadraticAlgebra.RealPolynomial
 import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
 
