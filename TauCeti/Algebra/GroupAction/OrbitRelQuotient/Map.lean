@@ -197,18 +197,25 @@ variable (S) in
 /-- **The inclusion into a larger invariant set.** For an `H`-invariant subset `S` of `X`
 contained in a `G`-invariant subset `T`, the inclusion `S → T`, equivariant along the inclusion
 `H → G`. -/
-@[expose, to_additive /-- **The inclusion into a larger invariant set.** For an `H`-invariant
+@[to_additive /-- **The inclusion into a larger invariant set.** For an `H`-invariant
 subset `S` of `X` contained in a `G`-invariant subset `T`, the inclusion `S → T`, equivariant along
 the inclusion `H → G`. -/]
 def inclusionOfSubset (hST : (S : Set X) ⊆ T) : S →ₑ[H.subtype] T where
   toFun s := ⟨s, hST s.property⟩
   map_smul' _ _ := rfl
 
+/-- The inclusion `S → T` sends `s` to the same point, regarded as a point of `T`. -/
+@[to_additive (attr := simp) /-- The inclusion `S → T` sends `s` to the same point, regarded as a
+point of `T`. -/]
+theorem inclusionOfSubset_apply (hST : (S : Set X) ⊆ T) (s : S) :
+    S.inclusionOfSubset hST s = ⟨s, hST s.property⟩ :=
+  (rfl)
+
 /-- The inclusion `S → T` does not change the underlying point. -/
-@[to_additive (attr := simp) /-- The inclusion `S → T` does not change the underlying point. -/]
+@[to_additive /-- The inclusion `S → T` does not change the underlying point. -/]
 theorem coe_inclusionOfSubset_apply (hST : (S : Set X) ⊆ T) (s : S) :
     (S.inclusionOfSubset hST s : X) = s :=
-  rfl
+  (rfl)
 
 /-- The map `S / H → T / G` induced by the inclusion, followed by the map `T / G → X / G`, is the
 orbit map `S / H → X / G` of `S`. -/
@@ -222,7 +229,7 @@ theorem orbitRelQuotientMap_subtype_comp_orbitRelQuotientMap_inclusionOfSubset
   induction q using Quotient.inductionOn with
   | h s =>
     rw [Function.comp_apply, MulActionHom.orbitRelQuotientMap_mk,
-      MulActionHom.orbitRelQuotientMap_mk, orbitRelQuotientMap_mk]
+      MulActionHom.orbitRelQuotientMap_mk, orbitRelQuotientMap_mk, inclusionOfSubset_apply]
     rfl
 
 end SubMulAction

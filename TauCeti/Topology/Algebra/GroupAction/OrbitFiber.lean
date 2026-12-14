@@ -87,7 +87,7 @@ private theorem surjective_orbitRelQuotientMap_inclusionOfSubset
   obtain ⟨q, hq⟩ := (hT t).1 t.property
   induction q using QuotientGroup.induction_on with | H g =>
   refine ⟨Quotient.mk _ ⟨g⁻¹ • (t : X), S.inv_smul_mem_of_apply_eq hfι hS hq.symm⟩, ?_⟩
-  rw [MulActionHom.orbitRelQuotientMap_mk]
+  rw [MulActionHom.orbitRelQuotientMap_mk, inclusionOfSubset_apply]
   exact Quotient.sound (orbitRel_apply.2 (mem_orbit_iff.2 ⟨g⁻¹, rfl⟩))
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [ContinuousSMul G X]
@@ -154,7 +154,7 @@ variable (S T) in
 theorem fiberOrbitRelQuotientHomeomorph_mk (s : S) :
     fiberOrbitRelQuotientHomeomorph S T hf hι hfι hS hT (Quotient.mk _ s) =
       Quotient.mk _ ⟨(s : X), (hT s).2 ⟨_, ((hS s).1 s.property).symm⟩⟩ :=
-  MulActionHom.orbitRelQuotientMap_mk _ s
+  (MulActionHom.orbitRelQuotientMap_mk _ s).trans (congrArg _ (inclusionOfSubset_apply _ s))
 
 variable (S T) in
 /-- The inverse of the homeomorphism `S / H ≃ₜ T / G` sends the `G`-orbit of a point `t` of `T`
