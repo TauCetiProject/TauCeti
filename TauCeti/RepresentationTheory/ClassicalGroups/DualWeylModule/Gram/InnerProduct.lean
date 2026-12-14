@@ -24,7 +24,7 @@ Its complexification makes the Weyl module a Hermitian inner product space.
   `(∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ` with `⟪x, y⟫ = xᴴ G y`.
 * `TauCeti.DualWeylModule.WeylCoord.toCoords`: the coordinates of a point of `WeylCoord N μ`, a
   linear equivalence with the function space.
-* `TauCeti.DualWeylModule.WeylCoord.innerCore`: the pulled-back inner product core.
+* `TauCeti.DualWeylModule.WeylCoord.innerCore`: the inner product core `xᴴ G y` in coordinates.
 
 ## Main results
 
@@ -35,12 +35,11 @@ Its complexification makes the Weyl module a Hermitian inner product space.
 
 ## Implementation notes
 
-The inner product is the core of Mathlib's `Matrix.toInnerProductSpace` of
-`G = prodGramMatrix ℂ N μ`, pulled back along the coordinates of the one-field structure
-`WeylCoord N μ` (as for `WithLp`), so that it does not clash with the sup norm of the function
-space. A type synonym would need `@[expose]` for the instances to unfold, and
-`InnerProductSpace.induced` does not unify with an induced norm here, since the check needs
-definitions that are not exposed.
+The inner product core is `xᴴ G y` for `G = prodGramMatrix ℂ N μ` on the coordinates of the
+one-field structure `WeylCoord N μ` (as for `WithLp`), so that it does not clash with the sup norm
+of the function space; its axioms come from the positive definiteness of `G`. A type synonym
+would need `@[expose]` for the instances to unfold, and `InnerProductSpace.induced` does not unify
+with an induced norm here, since the check needs definitions that are not exposed.
 
 ## Provenance
 
@@ -112,19 +111,22 @@ instance [Finite Φ] : FiniteDimensional ℂ (WeylCoord N μ) :=
 variable [Fintype Φ] [DecidableEq Φ]
 
 variable (N μ) in
-/-- The inner product core of `WeylCoord N μ`, pulled back along `toCoords` from the core of
-Mathlib's `Matrix.toInnerProductSpace` of `G = prodGramMatrix ℂ N μ`. -/
+/-- The inner product core `⟪x, y⟫ = star x ⬝ᵥ (G *ᵥ y)` of `WeylCoord N μ` in coordinates, for
+the positive definite Gram matrix `G = prodGramMatrix ℂ N μ`. -/
 @[instance_reducible]
-noncomputable def innerCore : InnerProductSpace.Core ℂ (WeylCoord N μ) :=
-  letI := (prodGramMatrix ℂ N μ).toNormedAddCommGroup (posDef_prodGramMatrix_complex μ)
-  letI := (prodGramMatrix ℂ N μ).toInnerProductSpace (posDef_prodGramMatrix_complex μ).posSemidef
-  let c : InnerProductSpace.Core ℂ _ := InnerProductSpace.toCore
-  { inner x y := c.inner (toCoords N μ x) (toCoords N μ y)
-    conj_inner_symm x y := c.conj_inner_symm _ _
-    re_inner_nonneg x := c.re_inner_nonneg _
-    add_left x y z := by rw [map_add]; exact c.add_left _ _ _
-    smul_left x y r := by rw [map_smul]; exact c.smul_left _ _ _
-    definite x hx := (toCoords N μ).map_eq_zero_iff.1 (c.definite _ hx) }
+noncomputable def innerCore : InnerProductSpace.Core ℂ (WeylCoord N μ) where
+  inner x y := star (toCoords N μ x) ⬝ᵥ (prodGramMatrix ℂ N μ *ᵥ toCoords N μ y)
+  conj_inner_symm x y :=
+    (posDef_prodGramMatrix_complex μ).isHermitian.star_dotProduct_mulVec_comm _ _
+  re_inner_nonneg x := (posDef_prodGramMatrix_complex μ).posSemidef.re_dotProduct_nonneg _
+  add_left x y z := by rw [map_add, star_add, add_dotProduct]
+  smul_left x y r := by rw [map_smul, star_smul, smul_dotProduct, smul_eq_mul, starRingEnd_apply]
+  definite x hx := by
+    by_contra h
+    have := (posDef_prodGramMatrix_complex μ).re_dotProduct_pos
+      ((toCoords N μ).map_ne_zero_iff.2 h)
+    rw [hx, map_zero] at this
+    exact lt_irrefl _ this
 
 /-- The norm `‖x‖ = √(re (xᴴ G x))` of `WeylCoord N μ`. -/
 noncomputable instance : NormedAddCommGroup (WeylCoord N μ) :=
@@ -137,9 +139,8 @@ noncomputable instance : InnerProductSpace ℂ (WeylCoord N μ) :=
 /-- The inner product of `WeylCoord N μ` is the Gram pairing `star x ⬝ᵥ (G *ᵥ y)` of the
 coordinates. -/
 theorem inner_eq (x y : WeylCoord N μ) :
-    ⟪x, y⟫_ℂ = star (toCoords N μ x) ⬝ᵥ (prodGramMatrix ℂ N μ *ᵥ toCoords N μ y) := by
-  rw [dotProduct_comm]
-  exact (rfl)
+    ⟪x, y⟫_ℂ = star (toCoords N μ x) ⬝ᵥ (prodGramMatrix ℂ N μ *ᵥ toCoords N μ y) :=
+  (rfl)
 
 /-- The inner product of `WeylCoord N μ` is the pairing of the coordinates by the rational Gram
 matrix mapped to `ℂ`. -/
