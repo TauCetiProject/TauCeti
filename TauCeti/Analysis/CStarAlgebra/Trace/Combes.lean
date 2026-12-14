@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Analysis.CStarAlgebra.Trace.LowerSemicontinuous
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import Mathlib.Analysis.LocallyConvex.Separation
-import Mathlib.Analysis.RCLike.Extend
+import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Cutdown
+import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.OfRealDual
 
 /-!
 # Combes's theorem for traces
@@ -29,7 +29,8 @@ implication (`TauCeti.IsTrace.eq_iSup_of_lowerSemicontinuousOn`), fix `x ∈ B�
 and separate `x` by Hahn–Banach from the closure of the convex set
 `C = {y : y ≤ z for some z ∈ B₊ with τ(z) ≤ r}`. As `C` contains `-B₊`, the separating real
 functional is positive, and as it is bounded on `{z ∈ B₊ : τ(z) ≤ r}`, a multiple of it lies below
-`τ`; its hermitian part, extended complex-linearly, is the required `ω`.
+`τ`; its hermitian part, extended complex-linearly (`PositiveContinuousLinearMap.ofRealDual`), is
+the required `ω`.
 
 That `x` lies outside the closure of `C` is where lower semicontinuity and the trace property
 enter (`TauCeti.IsTrace.exists_nonneg_norm_sub_le_map_le`): if `y ≤ z` with `z ∈ B₊` and
@@ -67,110 +68,6 @@ namespace TauCeti
 variable {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
   {τ : B → ℝ≥0∞}
 
-/-- The cut-off `t ↦ min 1 ((t - ε)₊ / ε)`; for `ε > 0` it vanishes on `(-∞, ε]` and equals `1`
-on `[2ε, ∞)`. -/
-private noncomputable def cutoff (ε : ℝ) (t : ℝ) : ℝ :=
-  min 1 (max (t - ε) 0 / ε)
-
-private theorem continuous_cutoff (ε : ℝ) : Continuous (cutoff ε) :=
-  continuous_const.min (((continuous_id.sub continuous_const).max continuous_const).div_const ε)
-
-/-- For `ε > 0` and `t ≥ 0`, the cut-off `k = cutoff ε` takes its value in `[0, 1]`, and
-`k(t)² (t - ε)` is nonnegative and lies between `t - 2ε` and `t`. -/
-private theorem cutoff_spec {ε : ℝ} (hε : 0 < ε) {t : ℝ} (ht : 0 ≤ t) :
-    0 ≤ cutoff ε t ∧ cutoff ε t ≤ 1 ∧ 0 ≤ cutoff ε t ^ 2 * (t - ε) ∧
-      t - 2 * ε ≤ cutoff ε t ^ 2 * (t - ε) ∧ cutoff ε t ^ 2 * (t - ε) ≤ t := by
-  have h0 : 0 ≤ cutoff ε t := le_min zero_le_one (div_nonneg (le_max_right _ _) hε.le)
-  have h1 : cutoff ε t ≤ 1 := min_le_left _ _
-  have hk2 : cutoff ε t ^ 2 ≤ 1 := pow_le_one₀ h0 h1
-  rcases le_total t ε with htε | htε
-  · -- Below `ε` the cut-off vanishes.
-    have hk : cutoff ε t = 0 := by
-      simp [cutoff, max_eq_right (sub_nonpos.2 htε)]
-    simp only [hk]
-    refine ⟨le_rfl, zero_le_one, by simp, by rw [zero_pow two_ne_zero, zero_mul]; linarith,
-      by simpa using ht⟩
-  · refine ⟨h0, h1, mul_nonneg (sq_nonneg _) (sub_nonneg.2 htε), ?_, ?_⟩
-    · rcases le_total t (2 * ε) with ht2 | ht2
-      · nlinarith [sq_nonneg (cutoff ε t)]
-      · -- Above `2ε` the cut-off is `1`.
-        have hk : cutoff ε t = 1 := by
-          refine min_eq_left ?_
-          rw [max_eq_left (sub_nonneg.2 htε), le_div_iff₀ hε]
-          linarith
-        simp only [hk]
-        linarith
-    · nlinarith [mul_le_of_le_one_left (sub_nonneg.2 htε) hk2]
-
-/-- For `x ∈ B₊` and `c = k(x)` with `k = cutoff ε`, the element `cxc - εc² = h(x)`, where
-`h(t) = k(t)² (t - ε)`, is positive and within `2ε` of `x`, and `‖c²‖ ≤ 1`. -/
-private theorem cfcₙ_cutoff_spec {x : B} (hx : 0 ≤ x) {ε : ℝ} (hε : 0 < ε) :
-    0 ≤ cfcₙ (cutoff ε) x * x * cfcₙ (cutoff ε) x - ε • (cfcₙ (cutoff ε) x * cfcₙ (cutoff ε) x) ∧
-      ‖cfcₙ (cutoff ε) x * x * cfcₙ (cutoff ε) x -
-        ε • (cfcₙ (cutoff ε) x * cfcₙ (cutoff ε) x) - x‖ ≤ 2 * ε ∧
-      ‖cfcₙ (cutoff ε) x * cfcₙ (cutoff ε) x‖ ≤ 1 := by
-  set k := cutoff ε
-  have hk : Continuous k := continuous_cutoff ε
-  have hk0 : k 0 = 0 := by simp [k, cutoff, hε.le]
-  have hσ : ∀ t ∈ quasispectrum ℝ x, 0 ≤ t := quasispectrum_nonneg_of_nonneg x hx
-  have hkx : cfcₙ (fun t ↦ k t * t * k t) x = cfcₙ k x * x * cfcₙ k x :=
-    cfcₙ_mul_id_mul k x hk.continuousOn hk0
-  have hkk : cfcₙ (fun t ↦ k t * k t) x = cfcₙ k x * cfcₙ k x :=
-    cfcₙ_mul k k x hk.continuousOn hk0 hk.continuousOn hk0
-  have hcont : Continuous fun t ↦ k t ^ 2 * (t - ε) := (hk.pow 2).mul (continuous_sub_right ε)
-  have hw : cfcₙ k x * x * cfcₙ k x - ε • (cfcₙ k x * cfcₙ k x) =
-      cfcₙ (fun t ↦ k t ^ 2 * (t - ε)) x := by
-    rw [← hkx, ← hkk, ← cfcₙ_const_mul ε (fun t ↦ k t * k t) x (hk.mul hk).continuousOn
-        (by simp [hk0]),
-      ← cfcₙ_sub (fun t ↦ k t * t * k t) (fun t ↦ ε * (k t * k t)) x
-        ((hk.mul continuous_id).mul hk).continuousOn (by simp [hk0])
-        (continuous_const.mul (hk.mul hk)).continuousOn (by simp [hk0])]
-    congr 1
-    ext t
-    ring
-  refine ⟨?_, ?_, ?_⟩
-  · rw [hw]
-    exact cfcₙ_nonneg fun t ht ↦ (cutoff_spec hε (hσ t ht)).2.2.1
-  · have hsub : cfcₙ (fun t ↦ k t ^ 2 * (t - ε)) x - x =
-        cfcₙ (fun t ↦ k t ^ 2 * (t - ε) - t) x := by
-      rw [cfcₙ_sub _ (fun t ↦ t) x hcont.continuousOn (by simp [hk0]), cfcₙ_id' ℝ x]
-    rw [hw, hsub]
-    refine norm_cfcₙ_le fun t ht ↦ ?_
-    obtain ⟨-, -, -, h₁, h₂⟩ := cutoff_spec hε (hσ t ht)
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith
-  · rw [← hkk]
-    refine norm_cfcₙ_le fun t ht ↦ ?_
-    obtain ⟨h₀, h₁, -⟩ := cutoff_spec hε (hσ t ht)
-    rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg h₀ h₀)]
-    nlinarith
-
-/-- A real functional `f` that is nonnegative on `B₊` is the real part of a positive complex
-functional `ω` agreeing with `f` on self-adjoint elements: `ω` is the complex-linear extension of
-the hermitian part `(f + f ∘ star) / 2` of `f`. -/
-private theorem exists_positiveContinuousLinearMap_of_real {f : StrongDual ℝ B}
-    (hf : ∀ p : B, 0 ≤ p → 0 ≤ f p) :
-    ∃ ω : B →P[ℂ] ℂ, ∀ p : B, IsSelfAdjoint p → ω p = (f p : ℂ) := by
-  set g : StrongDual ℝ B :=
-    (1 / 2 : ℝ) • (f + f.comp (starL' ℝ : B ≃L[ℝ] B).toContinuousLinearMap)
-  have hg : ∀ p : B, IsSelfAdjoint p → g p = f p := by
-    intro p hp
-    simp only [g, one_div, smul_add, add_apply, smul_apply, smul_eq_mul,
-      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, starL'_apply, hp.star_eq]
-    ring
-  have hgI : ∀ p : B, IsSelfAdjoint p → g ((RCLike.I : ℂ) • p) = 0 := by
-    intro p hp
-    simp [g, star_smul, hp.star_eq]
-  have hω₀ : ∀ p : B, IsSelfAdjoint p → StrongDual.extendRCLike (𝕜 := ℂ) g p = (f p : ℂ) := by
-    intro p hp
-    rw [StrongDual.extendRCLike_apply, hgI p hp, hg p hp]
-    simp
-  refine ⟨PositiveContinuousLinearMap.mk₀ (StrongDual.extendRCLike g) fun p hp ↦ ?_,
-    fun p hp ↦ ?_⟩
-  · rw [hω₀ p hp.isSelfAdjoint]
-    exact Complex.zero_le_real.2 (hf p hp)
-  · rw [PositiveContinuousLinearMap.mk₀_apply, hω₀ p hp]
-
 namespace IsTrace
 
 /-- **Approximate domination.** If `y ≤ z` with `z ∈ B₊` and `x ∈ B₊` lies within `ε` of `y`,
@@ -182,10 +79,15 @@ theorem exists_nonneg_norm_sub_le_map_le (hτ : IsTrace τ) {x y z : B} (hx : 0 
   · -- For `ε = 0`, `x = y` is itself below `z`.
     obtain rfl : x = y := sub_eq_zero.1 (norm_le_zero_iff.1 hxy)
     exact ⟨x, hx, by simp, hτ.mono hx hyz⟩
-  set c := cfcₙ (cutoff ε) x
-  obtain ⟨hw0, hwx, hc1⟩ := cfcₙ_cutoff_spec hx hε
+  -- A continuous cut-off `0 ≤ k ≤ 1` vanishing on `(-∞, ε]` and equal to `1` on `[2ε, ∞)`.
+  obtain ⟨k, hkε, hk2ε, hk01⟩ := exists_continuous_zero_one_of_isClosed isClosed_Iic isClosed_Ici
+    (Set.Iic_disjoint_Ici.2 (by linarith : ¬2 * ε ≤ ε))
+  set c := cfcₙ k x
+  obtain ⟨hw0, hwx, hc1⟩ := cfcₙ_mul_mul_sub_smul_mul_spec hx hε.le k.continuous.continuousOn
+    (fun t _ ↦ abs_le.2 ⟨by linarith [(hk01 t).1], (hk01 t).2⟩) (fun t _ ht ↦ hkε ht)
+    (fun t _ ht ↦ hk2ε ht)
   refine ⟨c * x * c - ε • (c * c), hw0, hwx, ?_⟩
-  have hc : IsSelfAdjoint c := cfcₙ_predicate (cutoff ε) x
+  have hc : IsSelfAdjoint c := cfcₙ_predicate k x
   have hcc : 0 ≤ c * c := by simpa [hc.star_eq] using star_mul_self_nonneg c
   -- `cxc - εc² ≤ czc`, since `c(x - z)c ≤ c(x - y)c ≤ ‖x - y‖ c² ≤ εc²`.
   have hd : IsSelfAdjoint (x - y) := by
@@ -296,10 +198,12 @@ private theorem exists_positiveFunctional_lt (hτ : IsTrace τ)
     rw [map_neg, map_smul, smul_eq_mul, key] at this
     exact this.false
   -- A positive complex functional agreeing with `(r / u) f` on self-adjoint elements.
-  obtain ⟨ω, hω⟩ := exists_positiveContinuousLinearMap_of_real (f := ((r : ℝ) / u) • f)
-    fun p hp ↦ by
-      rw [smul_apply, smul_eq_mul]
-      exact mul_nonneg (div_nonneg r.property hu.le) (hf₀ p hp)
+  have hf : ∀ p : B, 0 ≤ p → 0 ≤ (((r : ℝ) / u) • f) p := fun p hp ↦ by
+    rw [smul_apply, smul_eq_mul]
+    exact mul_nonneg (div_nonneg r.property hu.le) (hf₀ p hp)
+  set ω := PositiveContinuousLinearMap.ofRealDual _ hf
+  have hω : ∀ p : B, IsSelfAdjoint p → ω p = ((((r : ℝ) / u) • f) p : ℂ) :=
+    fun p hp ↦ PositiveContinuousLinearMap.ofRealDual_apply_of_isSelfAdjoint _ hf hp
   refine ⟨ω, fun p hp ↦ ?_, ?_⟩
   · simpa [hω p hp.isSelfAdjoint] using hτ.ofReal_div_mul_le hu hfC' hp
   · rw [hω x hx.isSelfAdjoint, Complex.ofReal_re, smul_apply, smul_eq_mul, div_mul_eq_mul_div,
