@@ -263,27 +263,28 @@ variable [SeminormedAddGroup 𝕜] [NormedAddCommGroup E] [DistribSMul 𝕜 E]
   {m : MeasurableSpace Ω} {μ : Measure Ω} {p : ℝ≥0∞}
 
 /-- If all path values through time `n` are within `δ` in Lᵖ, their transforms by the
-same a.e. strongly measurable coefficients of a.e. norm at most one are within
-`(1 + 2 * n) * δ`. No martingale or path measurability assumptions are needed. -/
-theorem eLpNorm_scalarTransform_sub_le_of_norm_le_one {f g : ℕ → Ω → E} (hp : 1 ≤ p)
+same a.e. strongly measurable coefficients of a.e. norm at most `B` are within
+`ENNReal.ofReal B * ((1 + 2 * n) * δ)`. No martingale or path measurability assumptions
+are needed. -/
+theorem eLpNorm_scalarTransform_sub_le_of_ae_norm_le {f g : ℕ → Ω → E} (hp : 1 ≤ p)
     (n : ℕ) (v : ℕ → Ω → 𝕜) (hv : ∀ j ≤ n, AEStronglyMeasurable (v j) μ)
-    (hc : ∀ j ≤ n, ∀ᵐ ω ∂μ, ‖v j ω‖ ≤ 1) {δ : ℝ≥0∞}
+    {B : ℝ} (hc : ∀ j ≤ n, ∀ᵐ ω ∂μ, ‖v j ω‖ ≤ B) {δ : ℝ≥0∞}
     (herr : ∀ j ≤ n, eLpNorm (f j - g j) p μ ≤ δ) :
-    eLpNorm (scalarTransform v f n - scalarTransform v g n) p μ ≤ (1 + 2 * n) * δ := by
+    eLpNorm (scalarTransform v f n - scalarTransform v g n) p μ ≤
+      ENNReal.ofReal B * ((1 + 2 * n) * δ) := by
   have hnorm (j : ℕ) (hj : j ≤ n) (u : Ω → E) :
-      eLpNorm (v j • u) p μ ≤ eLpNorm u p μ := by
+      eLpNorm (v j • u) p μ ≤ ENNReal.ofReal B * eLpNorm u p μ := by
     rw [Pi.smul_def']
-    simpa only [ENNReal.ofReal_one, one_mul] using
-      eLpNorm_smul_le_of_ae_norm_le (hv j hj) (hc j hj) u p
-  have hinit : eLpNorm (v 0 • f 0 - v 0 • g 0) p μ ≤ δ := by
+    exact eLpNorm_smul_le_of_ae_norm_le (hv j hj) (hc j hj) u p
+  have hinit : eLpNorm (v 0 • f 0 - v 0 • g 0) p μ ≤ ENNReal.ofReal B * δ := by
     have heq : v 0 • f 0 - v 0 • g 0 = v 0 • (f 0 - g 0) := by
       ext ω
       simp [smul_sub]
     rw [heq]
-    exact (hnorm 0 (Nat.zero_le n) _).trans (herr 0 (Nat.zero_le n))
+    exact (hnorm 0 (Nat.zero_le n) _).trans (mul_le_mul' le_rfl (herr 0 (Nat.zero_le n)))
   have hstep (j : ℕ) (hj : j ∈ Finset.range n) :
       eLpNorm (v (j + 1) • (f (j + 1) - f j) -
-        v (j + 1) • (g (j + 1) - g j)) p μ ≤ δ + δ := by
+        v (j + 1) • (g (j + 1) - g j)) p μ ≤ ENNReal.ofReal B * (δ + δ) := by
     have hjn := Finset.mem_range.mp hj
     have heq : v (j + 1) • (f (j + 1) - f j) - v (j + 1) • (g (j + 1) - g j) =
         v (j + 1) • (jumpDiff f (j + 1) - jumpDiff g (j + 1)) := by
@@ -291,10 +292,10 @@ theorem eLpNorm_scalarTransform_sub_le_of_norm_le_one {f g : ℕ → Ω → E} (
       simp only [Pi.sub_apply, Pi.smul_apply', smul_sub, jumpDiff_succ]
     rw [heq]
     exact (hnorm (j + 1) (by omega) _).trans
-      ((eLpNorm_jumpDiff_sub_jumpDiff_le hp (j + 1)).trans
-        (add_le_add (herr _ (by omega)) (herr _ (by omega))))
+      (mul_le_mul' le_rfl ((eLpNorm_jumpDiff_sub_jumpDiff_le hp (j + 1)).trans
+        (add_le_add (herr _ (by omega)) (herr _ (by omega)))))
   calc
-    _ ≤ δ + ∑ _j ∈ Finset.range n, (δ + δ) :=
+    _ ≤ ENNReal.ofReal B * δ + ∑ _j ∈ Finset.range n, ENNReal.ofReal B * (δ + δ) :=
       (eLpNorm_scalarTransform_sub_le hp _ _ f g n).trans
         (add_le_add hinit (Finset.sum_le_sum hstep))
     _ = _ := by simp [Finset.sum_const, nsmul_eq_mul]; ring

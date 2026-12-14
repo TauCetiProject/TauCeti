@@ -45,21 +45,22 @@ theorem jumpDiff_succ {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (j : ℕ) 
     jumpDiff f (j + 1) ω = f (j + 1) ω - f j ω := by
   simp [jumpDiff]
 
-/-- If the levels of a process through time `n` belong to `Lᵖ`, so do its differences,
-including the initial value. No martingale assumption is needed. -/
+/-- A difference belongs to `Lᵖ` if its current and preceding levels do, including
+the initial value. No martingale assumption is needed. -/
 theorem memLp_jumpDiff {E : Type*} [NormedAddCommGroup E] {m : MeasurableSpace Ω}
-    {μ : MeasureTheory.Measure Ω} {p : ℝ≥0∞} {f : ℕ → Ω → E} {n j : ℕ}
-    (hf : ∀ i ≤ n, MeasureTheory.MemLp (f i) p μ) (hj : j ≤ n) :
+    {μ : MeasureTheory.Measure Ω} {p : ℝ≥0∞} {f : ℕ → Ω → E} {j : ℕ}
+    (hfj : MeasureTheory.MemLp (f j) p μ)
+    (hfprev : MeasureTheory.MemLp (f (j - 1)) p μ) :
     MeasureTheory.MemLp (jumpDiff f j) p μ := by
   cases j with
   | zero =>
     have hz : jumpDiff f 0 = f 0 := funext (jumpDiff_zero f)
     rw [hz]
-    exact hf 0 hj
+    exact hfj
   | succ j =>
     have hs : jumpDiff f (j + 1) = f (j + 1) - f j := funext (jumpDiff_succ f j)
     rw [hs]
-    exact (hf (j + 1) hj).sub (hf j ((Nat.le_succ j).trans hj))
+    exact hfj.sub hfprev
 
 /-- The error of an initial-inclusive difference is at most the sum of the errors
 at its current and preceding levels. At time zero this bound repeats the initial error. -/

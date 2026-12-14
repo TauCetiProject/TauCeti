@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
 A finite cube bound controls deterministic phase transforms of Banach-valued martingales
 on a cover, with the same constant, for every finite exponent at least one. The initial
 value is included, and only the initial conditioning level needs to be sigma-finite.
-The terminal value alone is assumed to belong to Lᵖ.
+The bounds also hold when the terminal Lᵖ seminorm is infinite.
 
 The finite-tree Burkholder envelope and conditional Jensen give the estimate for simple
 martingales with arbitrary atom masses. Simple martingale approximation then gives the
@@ -107,17 +107,33 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_simple [SigmaFinite (μ.trim (F.
       hCp.burkholderEnvelope_smul_nonpos hp0 (f 0 ω) hω)
   simpa only [φ, StronglyMeasurable.coe_toSimpleFunc, min_self] using hbound
 
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+private theorem CubeBound.eLpNorm_le_of_not_memLp (hC : CubeBound 𝕜 E p C)
+    (hp : p ≠ 0) {u v : Ω → E} (hu : ¬ MemLp u p μ) :
+    eLpNorm v p μ ≤ C * eLpNorm u p μ := by
+  have : Nontrivial E := not_subsingleton_iff_nontrivial.mp fun hE ↦ by
+    have := hE
+    apply hu
+    simpa only [Subsingleton.elim u 0] using (MemLp.zero : MemLp (0 : Ω → E) p μ)
+  have htop : eLpNorm u p μ = ∞ := by
+    simpa only [memLp_iff_eLpNorm_of_ne_zero hp, not_lt, top_le_iff] using hu
+  have hC0 : (C : ℝ≥0∞) ≠ 0 := by
+    exact_mod_cast (zero_lt_one.trans_le (hC.one_le hp)).ne'
+  simp only [htop, ENNReal.mul_top hC0, le_top]
+
 /-- A cube bound controls every deterministic phase transform of a martingale on a cover,
-with the same constant, including the initial value. The terminal value must lie in Lᵖ,
-where `1 ≤ p < ∞`, and the initial conditioning level must be sigma-finite. -/
+with the same constant, including the initial value, for `1 ≤ p < ∞`. The initial
+conditioning level must be sigma-finite; the terminal Lᵖ seminorm may be infinite. -/
 theorem CubeBound.eLpNorm_scalarTransform_le
     (hC : CubeBound 𝕜 E p C) (hp : 1 ≤ p) (hp' : p ≠ ∞)
     {f : ℕ → Ω → E} (hf : MartingaleOnCover f F μ)
-    [SigmaFinite (μ.trim (F.le 0))] {n : ℕ} (hL : MemLp (f n) p μ)
+    [SigmaFinite (μ.trim (F.le 0))] {n : ℕ}
     (c : ℕ → 𝕜) (hc : ∀ j ≤ n, ‖c j‖ = 1) :
     eLpNorm (scalarTransform (fun j _ ↦ c j) f n) p μ ≤ C * eLpNorm (f n) p μ := by
-  have hlevels (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ :=
-    hf.memLp_of_le_of_sigmaFinite_bot hj hp hL
+  by_cases hL : MemLp (f n) p μ
+  swap
+  · exact hC.eLpNorm_le_of_not_memLp (zero_lt_one.trans_le hp).ne' hL
+  have hlevels := fun j hj ↦ hf.memLp_of_le_of_sigmaFinite_bot (i := j) hj hp hL
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
   obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_pos_mul_lt
     (a := (C : ℝ≥0∞) + (1 + 2 * n)) (by finiteness) (ENNReal.coe_pos.2 hε).ne'
@@ -142,9 +158,10 @@ theorem CubeBound.eLpNorm_scalarTransform_le
   rw [hcoeff] at htest
   rw [← hnorm _ (fun ω hω ↦ scalarTransform_apply_eq_zero _ (fun j ↦ (hfin j).2 ω hω) n),
     ← hnorm _ (hfin n).2] at htest
-  have hT := eLpNorm_scalarTransform_sub_le_of_norm_le_one hp n (fun j _ ↦ c j)
+  have hT := eLpNorm_scalarTransform_sub_le_of_ae_norm_le hp n (fun j _ ↦ c j)
     (fun _ _ ↦ aestronglyMeasurable_const) (fun j hj ↦ .of_forall fun _ ↦ (hc j hj).le)
     (fun j hj ↦ (herr j hj).le)
+  simp only [ENNReal.ofReal_one, one_mul] at hT
   calc
     _ ≤ eLpNorm (scalarTransform (fun j _ ↦ c j) f n -
           scalarTransform (fun j _ ↦ c j) g n) p μ +
@@ -172,7 +189,7 @@ theorem CubeBound.eLpNorm_sum_smul_le (hC : CubeBound 𝕜 E p C)
     eLpNorm (fun ω ↦ ∑ i, c i • d i ω) p μ ≤
       C * eLpNorm (fun ω ↦ ∑ i, d i ω) p μ := by
   let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
-  obtain ⟨f, hf, hzero, hmem, -, hdiff⟩ := hd.exists_martingaleOnCover hp
+  obtain ⟨f, hf, hzero, -, -, hdiff⟩ := hd.exists_martingaleOnCover hp
   let coeff (a : Fin n → 𝕜) (j : ℕ) : 𝕜 :=
     match j with
     | 0 => 1
@@ -185,7 +202,7 @@ theorem CubeBound.eLpNorm_sum_smul_le (hC : CubeBound 𝕜 E p C)
     exact Finset.sum_congr rfl fun i _ ↦ by
       simpa only [coeff, dite_eq_left i.isLt, Pi.sub_apply] using
         congrArg (fun x ↦ a i • x) (hω i)
-  have htest := hC.eLpNorm_scalarTransform_le hp hp' hf (hmem n) (coeff c) (fun j _ ↦ by
+  have htest := hC.eLpNorm_scalarTransform_le hp hp' hf (n := n) (coeff c) (fun j _ ↦ by
     cases j with
     | zero => simp [coeff]
     | succ k => simp only [coeff]; split_ifs <;> simp [hc])
@@ -210,13 +227,18 @@ the initial value or any differences, obey the same cube bound on a general filt
 theorem CubeBound.eLpNorm_scalarTransform_le_of_norm_le_one
     (hC : CubeBound 𝕜 E p C) (hp : 1 ≤ p) (hp' : p ≠ ∞)
     {f : ℕ → Ω → E} (hf : MartingaleOnCover f F μ)
-    [SigmaFinite (μ.trim (F.le 0))] {n : ℕ} (hL : MemLp (f n) p μ)
+    [SigmaFinite (μ.trim (F.le 0))] {n : ℕ}
     (c : ℕ → 𝕜) (hc : ∀ j ≤ n, ‖c j‖ ≤ 1) :
     eLpNorm (scalarTransform (fun j _ ↦ c j) f n) p μ ≤ C * eLpNorm (f n) p μ := by
+  by_cases hL : MemLp (f n) p μ
+  swap
+  · exact hC.eLpNorm_le_of_not_memLp (zero_lt_one.trans_le hp).ne' hL
   have hmem (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ :=
     hf.memLp_of_le_of_sigmaFinite_bot hj hp hL
   have hd (j : ℕ) (hj : j ∈ Finset.range (n + 1)) : MemLp (jumpDiff f j) p μ :=
-    memLp_jumpDiff hmem (by simpa using hj)
+    memLp_jumpDiff (hmem j (by simpa using hj)) (hmem (j - 1) (by
+      have := Finset.mem_range.mp hj
+      omega))
   have hsum (a : ℕ → 𝕜) : (∑ j ∈ Finset.range (n + 1), a j • jumpDiff f j) =
       scalarTransform (fun j _ ↦ a j) f n := by
     ext ω
@@ -224,7 +246,7 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_norm_le_one
   have htest := eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp hd
     (fun a ha ↦ by
       rw [hsum]
-      exact hC.eLpNorm_scalarTransform_le hp hp' hf hL a (fun j _ ↦ ha j))
+      exact hC.eLpNorm_scalarTransform_le hp hp' hf a (fun j _ ↦ ha j))
     (t := 1) (a := c) (fun j hj ↦ by
       simpa only [NNReal.coe_one] using hc j (by simpa using hj))
   simpa only [ENNReal.coe_one, one_mul, hsum] using htest
