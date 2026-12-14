@@ -12,18 +12,14 @@ import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 /-!
 # The standard position in the split unitary group
 
-Let `J` be the split form `TauCeti.splitGram ϱ (TauCeti.middleGram 1)` on the basis
-`e₀, …, e_{ϱ-1}, x_i (i ∈ κ), z, e*₀, …, e*_{ϱ-1}`: `ϱ` hyperbolic planes, the identity form on
-`X₀` (spanned by the `x_i`) and a line of norm `-1`. The standard frame `e₀, …, e_{ϱ-1}, z`
-(`TauCeti.besselFrameMatrix`) and the standard inclusion of `X₀`
-(`TauCeti.besselInclusionMatrix`) form a position of `U(κ)` in `U(J)`
-(`TauCeti.isUnitaryPosition_besselFrameMatrix`). Over a field whose involution is not the
-identity, Witt's theorem for positions then carries every position of `U(κ)` in `U(J)` whose last
-vector has norm `-1` to this standard one by an element of `U(J)`
-(`TauCeti.IsUnitaryPosition.exists_mul_eq_besselFrameMatrix`).
-
-Applied to a stationary position, this constructs the candidate point for a large Bessel period;
-that the period is large there needs further estimates, not part of this file.
+Let `J` be the split form `TauCeti.splitGram ϱ (TauCeti.middleGram 1)`: `ϱ` hyperbolic planes,
+the identity form on `X₀ = K^κ` and a line of norm `-1`. The standard frame
+(`TauCeti.besselFrameMatrix`) and inclusion of `X₀` (`TauCeti.besselInclusionMatrix`) form a
+position of `U(κ)` in `U(J)` (`TauCeti.isUnitaryPosition_besselFrameMatrix`). Over a field whose
+involution is not the identity, Witt's theorem carries every position whose last vector has norm
+`-1` to this one (`TauCeti.IsUnitaryPosition.exists_mul_eq_besselFrameMatrix`). For a stationary
+position for `J` with last-vector norm `-1`, this gives the candidate point for a large Bessel
+period; that the period is large there needs further estimates, not part of this file.
 
 Adapted from the first half of
 `New.DiscreteSeries.IsPosition.exists_mul_eq_frameCols_and_besselLength_le` in
@@ -37,29 +33,6 @@ public section
 open Matrix
 
 namespace TauCeti
-
-section InclusionMatrix
-
-variable {K : Type*} [Zero K] [One K] {ϱ : ℕ} {κ : Type*} [DecidableEq κ]
-
-/-- The standard inclusion of `X₀ = K^κ`: its column at `i` is the basis vector `x_i`. -/
-def besselInclusionMatrix : Matrix (BesselIndex ϱ κ) κ K :=
-  (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix (Equiv.refl _)
-    fun i ↦ Sum.inr (Sum.inl (Sum.inl i))
-
-/-- The column of the inclusion matrix at `i` is the coordinate vector at `x_i`. -/
-@[simp] theorem besselInclusionMatrix_apply (a : BesselIndex ϱ κ) (i : κ) :
-    besselInclusionMatrix (K := K) a i = if a = Sum.inr (Sum.inl (Sum.inl i)) then 1 else 0 := by
-  simp [besselInclusionMatrix, Matrix.one_apply]
-
-end InclusionMatrix
-
-/-- The inclusion places a vector of `K^κ` in the `x` coordinates and zeros elsewhere. -/
-@[simp] theorem besselInclusionMatrix_mulVec {K : Type*} [NonAssocSemiring K] {ϱ : ℕ}
-    {κ : Type*} [Fintype κ] [DecidableEq κ] (a : κ → K) :
-    besselInclusionMatrix *ᵥ a =
-      (Sum.elim 0 (Sum.elim (Sum.elim a 0) 0) : BesselIndex ϱ κ → K) := by
-  ext (i | (i | ⟨⟩) | i) <;> simp [mulVec, dotProduct, eq_comm]
 
 variable {K : Type*} [Field K] [StarRing K] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 
@@ -75,20 +48,15 @@ theorem isUnitaryPosition_besselFrameMatrix :
     exact Matrix.mulVec_injective_iff.mp
       (Matrix.mulVec_submatrix_one_injective K ⟨besselFrame, besselFrame_injective⟩)
   gram_eq_zero a b hab := by
-    rw [besselFrameMatrix_eq_submatrix, besselFrame_selfGram, single_apply_of_ne]
+    rw [besselFrameMatrix_selfGram, single_apply_of_ne]
     tauto
-  gram_last := Or.inr <| by rw [besselFrameMatrix_eq_submatrix, besselFrame_selfGram]; simp
+  gram_last := Or.inr <| by rw [besselFrameMatrix_selfGram]; simp
   isometry := by
-    simp only [besselInclusionMatrix, conjTranspose_submatrix, conjTranspose_one, Equiv.coe_refl,
-      Matrix.submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
     ext i j
-    simp [Matrix.one_apply]
+    simp [Matrix.mul_apply, Matrix.one_apply, apply_ite star]
   orthogonal := by
-    simp only [besselInclusionMatrix, besselFrameMatrix_eq_submatrix, conjTranspose_submatrix,
-      conjTranspose_one, Equiv.coe_refl, Matrix.submatrix_mul_mul_submatrix, Matrix.one_mul,
-      Matrix.mul_one]
     ext i a
-    induction a using Fin.lastCases <;> simp
+    induction a using Fin.lastCases <;> simp [Matrix.mul_apply]
 
 /-- **Carrying a position to the standard frame.** Over a field whose involution is not the
 identity, every position `(v, i₀)` of `U(κ)` in `U(splitGram ϱ (middleGram 1))` whose last vector
@@ -105,6 +73,6 @@ theorem IsUnitaryPosition.exists_mul_eq_besselFrameMatrix (hσ : ∃ z : K, star
   hP.exists_mul_eq_of_gram_last_eq hσ (isHermitian_splitGram (isHermitian_middleGram (by simp)))
     ((isUnit_iff_isUnit_det _).mp (isUnit_splitGram ϱ (isUnit_middleGram isUnit_one)))
     (mulVec_injective_iff_isUnit.mpr isUnit_one) (isUnitaryPosition_besselFrameMatrix K ϱ κ)
-    (by rw [h, besselFrameMatrix_eq_submatrix, besselFrame_selfGram]; simp)
+    (by rw [h, besselFrameMatrix_selfGram]; simp)
 
 end TauCeti

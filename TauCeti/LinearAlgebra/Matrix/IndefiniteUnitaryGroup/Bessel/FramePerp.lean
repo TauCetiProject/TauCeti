@@ -52,6 +52,12 @@ theorem besselFrameMatrix_eq_submatrix : besselFrameMatrix (ϱ := ϱ) (κ := κ)
 
 end FrameMatrix
 
+/-- `besselFrame_selfGram` for the frame matrix: its Gram matrix has the single entry `-N`. -/
+theorem besselFrameMatrix_selfGram {R : Type*} [Ring R] [StarRing R] [Fintype κ] {N : R} :
+    (besselFrameMatrix (ϱ := ϱ) (κ := κ))ᴴ * splitGram ϱ (middleGram N) * besselFrameMatrix =
+      single (Fin.last ϱ) (Fin.last ϱ) (-N) := by
+  rw [besselFrameMatrix_eq_submatrix, besselFrame_selfGram]
+
 /-- Multiplying by the standard frame places the coefficients in the `e` and `z` coordinates
 and fills the remaining coordinates with zeros. -/
 @[simp] theorem besselFrameMatrix_mulVec {K : Type*} [NonAssocSemiring K] (a : Fin (ϱ + 1) → K) :

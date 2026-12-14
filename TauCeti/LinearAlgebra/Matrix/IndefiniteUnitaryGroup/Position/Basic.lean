@@ -93,7 +93,10 @@ discrete series coefficients with a large gap.
   `src/New/Appendix/DiscreteSeries/Positions.lean`, and the Gram identity of the framing matrix
   from `New.DiscreteSeries.IsPosition.gram_fromCols` in
   `src/New/Appendix/DiscreteSeries/PositionGroup.lean`; they are stated here for arbitrary
-  invertible Hermitian Gram matrices and weights.
+  invertible Hermitian Gram matrices and weights. `TauCeti.IsUnitaryPosition.gram_eq_single`
+  follows the steps `h_entry` and `h_frame` of
+  `New.DiscreteSeries.IsPosition.exists_mul_eq_frameCols_and_besselLength_le` in
+  `src/New/Spanning/Bessel/LargeFunction.lean`.
 -/
 
 public section
@@ -198,11 +201,7 @@ theorem submatrix_conjTranspose_mul_mul_eq_zero (hP : IsUnitaryPosition J J' d v
   Matrix.ext fun a b ↦ hP.gram_eq_zero a.castSucc b (Or.inl a.castSucc_ne_last)
 
 /-- The Gram matrix `vᴴ J v` of the vectors of a position has the single nonzero entry
-`⟨v_{d+1}, v_{d+1}⟩_J` in the last position.
-
-The Gram computation follows the steps `h_entry` and `h_frame` of
-`New.DiscreteSeries.IsPosition.exists_mul_eq_frameCols_and_besselLength_le` in
-`src/New/Spanning/Bessel/LargeFunction.lean` of the shorter formal proof cited above. -/
+`⟨v_{d+1}, v_{d+1}⟩_J` in the last position. -/
 theorem gram_eq_single (hP : IsUnitaryPosition J J' d v i₀) :
     vᴴ * J * v = single (Fin.last d) (Fin.last d) ((vᴴ * J * v) (Fin.last d) (Fin.last d)) := by
   ext a b
