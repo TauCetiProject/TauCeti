@@ -224,7 +224,7 @@ theorem standardPolytabloidMatrix_apply (S T : StandardYoungTableau μ) :
     standardPolytabloidMatrix R μ S T = (polytabloid (R := R) T.toTableau).coeff
       (tabloid S.toTableau) := by
   rw [standardPolytabloidMatrix_def, Matrix.submatrix_apply, Module.Basis.toMatrix_apply,
-    permutationModuleBasis, MonoidAlgebra.basis_repr]
+    permutationModuleBasis, MonoidAlgebra.basis_repr, id_eq]
 
 /-- The `(S, T)` entry vanishes unless `T` dominates `S`. -/
 theorem standardPolytabloidMatrix_apply_eq_zero_of_not_le {S T : StandardYoungTableau μ}
