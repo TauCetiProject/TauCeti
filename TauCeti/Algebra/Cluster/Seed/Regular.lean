@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.Exchange
+public import TauCeti.Algebra.Cluster.Seed.Laurent.Chart
+public import TauCeti.Algebra.Cluster.Seed.Word
 public import TauCeti.Algebra.MvPolynomial.Laurent.Exchange
 
 import TauCeti.Algebra.Cluster.ExchangeData.Regular
@@ -34,28 +36,17 @@ variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fint
 
 local notation "T" => TotalQuotient (LaurentRing R I)
 
-/-- At unit parameter one, a based seed chart evaluates the ordinary Laurent ring. -/
-noncomputable def laurentChart (s : Seed c row 1 B) : LaurentRing R I →ₐ[R] B :=
-  (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).val
-
-/-- The Laurent chart evaluates a monomial at the corresponding based monomial. -/
-@[simp] theorem laurentChart_single (s : Seed c row 1 B) (a : I →₀ ℤ) (r : R) :
-    s.laurentChart (AddMonoidAlgebra.single a r) = r • (s.chart.monomial a : B) :=
-  BasedChart.untwistedEquiv_apply_single _ _ _ _
-
-/-- The Laurent chart sends each variable to the corresponding seed coordinate. -/
-@[simp] theorem laurentChart_X (s : Seed c row 1 B) (i : I) :
-    s.laurentChart (X i) = (s.chart.monomial (Finsupp.single i 1) : B) := by
-  simp [X_def]
-
-/-- The Laurent chart of a seed is injective. -/
-theorem laurentChart_injective (s : Seed c row 1 B) : Function.Injective s.laurentChart :=
-  (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).property
-
 /-- A seed chart generates its ambient semiring when it identifies that semiring with the
 total quotient of the Laurent ring via the chart embedding. -/
 def IsGenerating (s : Seed c row 1 B) : Prop :=
   ∃ e : T ≃ₐ[R] B, ∀ p : LaurentRing R I, e (algebraMap (LaurentRing R I) T p) = s.laurentChart p
+
+/-- A classical seed is generating when an `R`-algebra equivalence from the total quotient
+of the Laurent ring extends its Laurent chart. -/
+theorem isGenerating_iff (s : Seed c row 1 B) :
+    s.IsGenerating ↔ ∃ e : T ≃ₐ[R] B,
+      ∀ p : LaurentRing R I, e (algebraMap (LaurentRing R I) T p) = s.laurentChart p :=
+  (Iff.rfl)
 
 /-- A generating chart is the restriction of a unique equivalence from the total quotient. -/
 theorem isGenerating_iff_existsUnique (s : Seed c row 1 B) :
@@ -71,6 +62,68 @@ theorem isGenerating_iff_existsUnique (s : Seed c row 1 B) :
     simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Algebra.algHom,
       IsScalarTower.toAlgHom_apply] using (hf p).trans (he p).symm
   · exact ExistsUnique.exists
+
+/-- The canonical isomorphism from the total quotient of the Laurent ring onto a generating
+classical ambient semiring. -/
+noncomputable def IsGenerating.equivTotalQuotient {s : Seed c row 1 B} (hs : s.IsGenerating) :
+    T ≃ₐ[R] B :=
+  hs.choose
+
+/-- Evaluating a Laurent polynomial in the total quotient and applying `equivTotalQuotient`
+recovers the seed's Laurent chart. -/
+@[simp] theorem IsGenerating.equivTotalQuotient_algebraMap {s : Seed c row 1 B}
+    (hs : s.IsGenerating) (p : LaurentRing R I) :
+    hs.equivTotalQuotient (algebraMap (LaurentRing R I) T p) = s.laurentChart p :=
+  hs.choose_spec p
+
+/-- `equivTotalQuotient` is the unique `R`-algebra equivalence extending the seed's
+Laurent chart. -/
+theorem IsGenerating.equivTotalQuotient_unique {s : Seed c row 1 B} (hs : s.IsGenerating)
+    (e : T ≃ₐ[R] B) (he : ∀ p : LaurentRing R I,
+      e (algebraMap (LaurentRing R I) T p) = s.laurentChart p) :
+    e = hs.equivTotalQuotient :=
+  ((isGenerating_iff_existsUnique s).mp hs).unique he hs.equivTotalQuotient_algebraMap
+
+/-- The canonical isomorphism from the polynomial total quotient onto a generating classical
+ambient semiring. -/
+noncomputable def IsGenerating.equivPolynomialTotalQuotient {s : Seed c row 1 B}
+    (hs : s.IsGenerating) : TotalQuotient (MvPolynomial I R) ≃ₐ[R] B :=
+  (totalQuotientEquiv (R := R) (K := I)).symm.trans hs.equivTotalQuotient
+
+/-- The polynomial total-quotient equivalence recovers the seed chart on Laurent polynomials
+included via the Laurent total quotient. -/
+theorem IsGenerating.equivPolynomialTotalQuotient_laurentChart {s : Seed c row 1 B}
+    (hs : s.IsGenerating) (p : LaurentRing R I) :
+    hs.equivPolynomialTotalQuotient (aeval (TotalQuotient.polynomialX (R := R)) p) =
+      s.laurentChart p := by
+  rw [← totalQuotientEquiv_algebraMap, IsGenerating.equivPolynomialTotalQuotient,
+    AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply, hs.equivTotalQuotient_algebraMap]
+
+/-- Evaluating a polynomial in the total quotient and applying `equivPolynomialTotalQuotient`
+recovers the seed's Laurent chart on `MvPolynomial.toLaurent`. -/
+@[simp] theorem IsGenerating.equivPolynomialTotalQuotient_algebraMap {s : Seed c row 1 B}
+    (hs : s.IsGenerating) (p : MvPolynomial I R) :
+    hs.equivPolynomialTotalQuotient (algebraMap (MvPolynomial I R) _ p) =
+      s.laurentChart (MvPolynomial.toLaurent p) := by
+  rw [← hs.equivPolynomialTotalQuotient_laurentChart, ← AlgHom.comp_apply,
+    aeval_polynomialX_comp_toLaurent, IsScalarTower.toAlgHom_apply]
+
+/-- The generating polynomial total-quotient equivalence fixes base scalars. -/
+theorem IsGenerating.equivPolynomialTotalQuotient_algebraMap_scalar {s : Seed c row 1 B}
+    (hs : s.IsGenerating) (r : R) :
+    hs.equivPolynomialTotalQuotient (algebraMap R (TotalQuotient (MvPolynomial I R)) r) =
+      algebraMap R B r :=
+  hs.equivPolynomialTotalQuotient.commutes r
+
+/-- `equivPolynomialTotalQuotient` sends each polynomial coordinate unit to the corresponding
+seed coordinate. -/
+@[simp] theorem IsGenerating.equivPolynomialTotalQuotient_polynomialX {s : Seed c row 1 B}
+    (hs : s.IsGenerating) (i : I) :
+    hs.equivPolynomialTotalQuotient
+        (TotalQuotient.polynomialX (R := R) i : TotalQuotient (MvPolynomial I R)) =
+      (s.chart.monomial (Finsupp.single i 1) : B) := by
+  rw [TotalQuotient.val_polynomialX, IsGenerating.equivPolynomialTotalQuotient_algebraMap,
+    MvPolynomial.toLaurent_X, laurentChart_X]
 
 /-- Construct the classical seed on an injective Laurent chart, with zero form and weights. -/
 noncomputable def ofLaurentChart (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c)
@@ -105,7 +158,7 @@ noncomputable def ofLaurentChart (d : ExchangeData 𝕂 row) (hd : d.IsNormalize
 @[simp] theorem laurentChart_ofLaurentChart (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c)
     (f : LaurentRing R I →ₐ[R] B) (hf : Function.Injective f) :
     (ofLaurentChart d hd f hf).laurentChart = f := by
-  rw [laurentChart, ofLaurentChart]
+  rw [laurentChart_eq_eval_comp, ← BasedChart.untwistedEquiv_apply, ofLaurentChart]
   exact congrArg Subtype.val
     ((BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _)).apply_symm_apply ⟨f, hf⟩)
 
@@ -143,13 +196,13 @@ theorem isGenerating_ofTotalQuotient (d : ExchangeData 𝕂 row) (hd : d.IsNorma
   simp only [AlgEquiv.coe_refl, id_eq, laurentChart_ofTotalQuotient, Algebra.algHom,
     IsScalarTower.toAlgHom_apply]
 
-/-- The classical exchange element evaluates the formal numerator times the inverse variable. -/
-theorem exchangeElement_eq_laurentChart (s : Seed c row 1 B) (k : K) :
-    s.exchangeElement k = s.laurentChart
-      (rename Subtype.val (s.state.exchangeNumerator c k) *
-        (↑((unitX (row k) : (LaurentRing R I)ˣ)⁻¹))) := by
-  rw [ExchangeData.rename_exchangeNumerator_mul_inv_unitX, map_sum, exchangeElement_def]
-  simp only [laurentChart_single]
+/-- For the canonical seed in the total quotient, `equivTotalQuotient` is the identity. -/
+@[simp] theorem equivTotalQuotient_isGenerating_ofTotalQuotient (d : ExchangeData 𝕂 row)
+    (hd : d.IsNormalized c) :
+    (isGenerating_ofTotalQuotient d hd).equivTotalQuotient = AlgEquiv.refl := by
+  symm
+  refine (isGenerating_ofTotalQuotient d hd).equivTotalQuotient_unique AlgEquiv.refl fun p ↦ ?_
+  simp [Algebra.algHom]
 
 /-- In a generating chart, an exchange element is a unit exactly when its formal numerator is
 regular. -/
@@ -201,6 +254,31 @@ theorem IsMutation.isGenerating {s t : Seed c row 1 B} [DecidableEq K] {k : K}
   refine ⟨(exchangeEquiv (row k) (s.state.exchangeNumerator c k) hE).trans e, fun p ↦ ?_⟩
   exact (DFunLike.congr_fun (h.laurentChart_eq e he hE) p).symm
 
+/-- The total quotient isomorphism of a mutated generating seed twists the original isomorphism
+by the regular exchange involution. -/
+theorem IsMutation.equivTotalQuotient_eq {s t : Seed c row 1 B} [DecidableEq K] {k : K}
+    (h : s.IsMutation k t) (hs : s.IsGenerating) :
+    (h.isGenerating hs).equivTotalQuotient =
+      (exchangeEquiv (row k) (s.state.exchangeNumerator c k)
+        ((hs.isUnit_exchangeElement_iff k).mp h.isUnit_exchangeElement)).trans
+        hs.equivTotalQuotient := by
+  symm
+  refine (h.isGenerating hs).equivTotalQuotient_unique _ fun p ↦ ?_
+  exact (DFunLike.congr_fun
+    (h.laurentChart_eq hs.equivTotalQuotient hs.equivTotalQuotient_algebraMap
+      ((hs.isUnit_exchangeElement_iff k).mp h.isUnit_exchangeElement)) p).symm
+
+/-- Every seed reachable from a generating seed again generates the ambient semiring. -/
+theorem Reachable.isGenerating [DecidableEq K] {s t : Seed c row 1 B}
+    (h : s.Reachable t) (hs : s.IsGenerating) : t.IsGenerating :=
+  h.induction_on hs fun _ _ _ _ hab ha ↦ hab.isGenerating ha
+
+/-- Every seed reached by an admitted mutation word from a generating seed again generates
+the ambient semiring. -/
+theorem IsMutationWord.isGenerating [DecidableEq K] {s t : Seed c row 1 B} {w : List K}
+    (h : s.IsMutationWord w t) (hs : s.IsGenerating) : t.IsGenerating :=
+  h.reachable.isGenerating hs
+
 /-- For a generating seed, admissibility is equivalent to regularity of the scalar
 exchange values on zero columns. -/
 theorem IsGenerating.admissible_iff {s : Seed c row 1 B} (hs : s.IsGenerating) :
@@ -224,6 +302,22 @@ theorem IsGenerating.isUnit_exchangeElement {s : Seed cC row 1 B} (hs : s.IsGene
   · obtain ⟨i, hi⟩ := not_forall.mp hk
     exact (hs.isUnit_exchangeElement_iff k).mpr
       (s.state.isRegular_exchangeNumerator_of_matrix_ne_zero cC hi)
+
+/-- Over a commutative ring, generating admissible classical seeds are closed under mutation in
+every direction, so all mutation words succeed. -/
+theorem isTotal_isGenerating_admissible [DecidableEq K] :
+    IsTotal {s : Seed cC row 1 B | s.IsGenerating ∧ s.Admissible} where
+  isUnit_exchangeElement := fun {_} ⟨hs, ha⟩ k ↦ hs.isUnit_exchangeElement ha k
+  mem_of_isMutation := fun {_ _ _} ⟨hs, ha⟩ hmut ↦
+    ⟨hmut.isGenerating hs, hmut.admissible_iff.mpr ha⟩
+
+/-- Every finite mutation word starting at a generating admissible seed over a commutative ring
+defines a reachable seed. -/
+theorem IsGenerating.exists_isMutationWord [DecidableEq K] {s : Seed cC row 1 B}
+    (hs : s.IsGenerating)
+    (ha : s.Admissible) (w : List K) : ∃ t, s.IsMutationWord w t :=
+  ⟨(isTotal_isGenerating_admissible.mutationWord ⟨s, hs, ha⟩ w).val,
+    isTotal_isGenerating_admissible.isMutationWord_mutationWord ⟨s, hs, ha⟩ w⟩
 
 end CommRing
 
