@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Ring.Parity
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Descent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.TwoTorsion
+public import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
 # A half of `(0, 0)` on `y² = x³ - x`
@@ -52,31 +53,16 @@ open WeierstrassCurve WeierstrassCurve.Affine
 
 variable {K : Type*} [Field K] {i : K}
 
-private theorem ne_zero_of_sq_eq_neg_one (hi : i ^ 2 = -1) : i ≠ 0 := by
-  rintro rfl
-  simp at hi
-
-private theorem sub_one_ne_zero_of_sq_eq_neg_one (h2 : (2 : K) ≠ 0) (hi : i ^ 2 = -1) :
-    i - 1 ≠ 0 := by
-  intro h
-  rw [sub_eq_zero.mp h] at hi
-  exact h2 (by linear_combination hi)
-
-private theorem add_one_ne_zero_of_sq_eq_neg_one (h2 : (2 : K) ≠ 0) (hi : i ^ 2 = -1) :
-    i + 1 ≠ 0 := by
-  intro h
-  rw [eq_neg_of_add_eq_zero_left h] at hi
-  exact h2 (by linear_combination hi)
-
 /-- For `i² = -1` and `2 ≠ 0`, the pair `(i, 1 - i)` is nonsingular on
 `y² = x (x - 1) (x + 1)`. -/
 theorem nonsingular_scaledLegendreNegOneHalf (h2 : (2 : K) ≠ 0) (hi : i ^ 2 = -1) :
     (scaledLegendre (1 : K) (-1)).toAffine.Nonsingular i (1 - i) := by
   rw [nonsingular_iff', equation_scaledLegendre_iff]
-  refine ⟨by linear_combination (1 - i) * hi, Or.inr ?_⟩
+  refine ⟨by linear_combination (1 - i) * hi, Or.inr fun h ↦ ?_⟩
   -- The partial derivative in `y` is `2 (1 - i)`, and `i = 1` would force `2 = 0`.
-  simpa only [a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF, zero_mul, add_zero, ← neg_sub i] using
-    mul_ne_zero h2 (neg_ne_zero.mpr (sub_one_ne_zero_of_sq_eq_neg_one h2 hi))
+  have := NeZero.mk h2
+  simp only [a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF] at h
+  exact mul_ne_zero h2 (sub_one_ne_zero_of_sq_eq_neg_one hi) (by linear_combination -h)
 
 /-- The chosen half `(i, 1 - i)` of `(0, 0)` on `y² = x (x - 1) (x + 1)`, for `i² = -1` and
 `2 ≠ 0`. -/
@@ -109,13 +95,14 @@ theorem scaledLegendreSquareClassEquiv_μ₀_scaledLegendreNegOneHalf
         (neg_one_ne_one_of_two_ne_zero h2)
         ((scaledLegendre (1 : K) (-1)).toAffine.μ₀ (scaledLegendreNegOneHalf h2 hi)) =
       (QuotientGroup.mk (Units.mk0 i (by exact ne_zero_of_sq_eq_neg_one hi)),
-       QuotientGroup.mk (Units.mk0 (i - 1) (by exact sub_one_ne_zero_of_sq_eq_neg_one h2 hi)),
-       QuotientGroup.mk (Units.mk0 (i + 1) (by exact add_one_ne_zero_of_sq_eq_neg_one h2 hi))) := by
-  have hi₂ : i ≠ 1 * -1 := by
-    simpa only [one_mul, ← sub_eq_add_neg, sub_neg_eq_add, ne_eq, ← eq_neg_iff_add_eq_zero]
-      using add_one_ne_zero_of_sq_eq_neg_one h2 hi
+       QuotientGroup.mk (Units.mk0 (i - 1) (by
+         have := NeZero.mk h2; exact sub_one_ne_zero_of_sq_eq_neg_one hi)),
+       QuotientGroup.mk (Units.mk0 (i + 1) (by
+         have := NeZero.mk h2; exact add_one_ne_zero_of_sq_eq_neg_one hi))) := by
+  have := NeZero.mk h2
+  have hi₂ : i ≠ 1 * -1 := fun h ↦ add_one_ne_zero_of_sq_eq_neg_one hi (by linear_combination h)
   rw [scaledLegendreNegOneHalf_eq_some, μ₀_some, scaledLegendreSquareClassEquiv_μX_of_ne _ _ _
-    (ne_zero_of_sq_eq_neg_one hi) (sub_ne_zero.mp (sub_one_ne_zero_of_sq_eq_neg_one h2 hi)) hi₂]
+    (ne_zero_of_sq_eq_neg_one hi) (sub_ne_zero.mp (sub_one_ne_zero_of_sq_eq_neg_one hi)) hi₂]
   simp only [one_mul, sub_neg_eq_add]
 
 /-- Transport along a field embedding preserves the chosen half, with `i` mapped into the target
