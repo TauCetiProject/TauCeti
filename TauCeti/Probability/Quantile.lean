@@ -1020,16 +1020,6 @@ theorem integrableOn_quantile_iff (μ : Measure ℝ) [IsZeroOrProbabilityMeasure
     simp [IntegrableOn, h0]
   exact (measurePreserving_quantile μ).integrable_comp aestronglyMeasurable_id
 
-/-- **The mean as the average quantile.** The average over the levels
-`Ioo 0 1` of the quantile function of a real probability law (or the zero measure) is its mean.
-Both sides vanish when the law has no finite first moment. -/
-theorem setIntegral_quantile_eq_integral (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] :
-    ∫ t in Ioo 0 1, μ.quantile t = ∫ x, x ∂μ := by
-  rcases eq_zero_or_isProbabilityMeasure μ with rfl | h
-  · simp
-  rw [← integral_map (f := fun x ↦ x) (measurable_quantile μ).aemeasurable
-    aestronglyMeasurable_id, map_quantile_volume_Ioo]
-
 /-- **Integrals through the quantile function.** For a real probability law `μ` and a function `f`
 measurable with respect to `μ`, `∫_(0,1) f (Q(u)) du = ∫ f dμ`, where `Q` is the lower quantile
 function. -/
@@ -1038,6 +1028,15 @@ theorem setIntegral_comp_quantile (μ : Measure ℝ) [IsProbabilityMeasure μ] {
     ∫ u in Ioo 0 1, f (μ.quantile u) = ∫ x, f x ∂μ := by
   rw [← integral_map (measurable_quantile μ).aemeasurable (by rwa [map_quantile_volume_Ioo]),
     map_quantile_volume_Ioo]
+
+/-- **The mean as the average quantile.** The average over the levels
+`Ioo 0 1` of the quantile function of a real probability law (or the zero measure) is its mean.
+Both sides vanish when the law has no finite first moment. -/
+theorem setIntegral_quantile_eq_integral (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] :
+    ∫ t in Ioo 0 1, μ.quantile t = ∫ x, x ∂μ := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | h
+  · simp
+  exact setIntegral_comp_quantile μ aestronglyMeasurable_id
 
 /-- **The quantile of a monotone rearrangement.** The law of `f (U)`, for `U` uniform on the open
 unit interval and `f` monotone there, has quantile function `f` at almost every level: they can
