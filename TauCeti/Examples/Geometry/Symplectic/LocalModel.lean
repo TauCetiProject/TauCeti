@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.BalancedProduct
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Model
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Circle
-public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
-
-import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 
 /-!
 # Checks: the Marle–Guillemin–Sternberg model with trivial and with full stabilizer
@@ -32,36 +29,40 @@ identity, and on tangent vectors `(ξ, a)` and `(ζ, b)`
 (`TauCeti.Examples.LocalModel.eval₂_mextDerivₗ_inducedLiouvilleForm_id_one`), so at `(1, 0)` the
 form `Ω = -dλ` is `b(ξ) - a(ζ)`
 (`TauCeti.Examples.LocalModel.eval₂_inducedForm_id_one_zero`), the pairing of `𝔪 = 𝔤` with `𝔪*`.
-For a momentum value `ν ≠ 0` the fibre map is `η ↦ ν + η`, and the term `⟨ν, θ⟩` of the primitive
-adds the Kirillov–Kostant–Souriau term `ν ⁅ξ, ζ⁆`:
+Translating the fibre of `T*G` by a covector `ν`, that is taking the fibre map `η ↦ ν + η`, adds
+through the term `⟨ν, θ⟩` of the primitive the Kirillov–Kostant–Souriau term `ν ⁅ξ, ζ⁆`:
 
 `Ω((ξ, a), (ζ, b)) = b(ξ) - a(ζ) + ν ⁅ξ, ζ⁆` at `(1, 0)`
 
 (`TauCeti.Examples.LocalModel.eval₂_inducedForm_const_add_one_zero`, the case `η = 0` of
-`TauCeti.Examples.LocalModel.eval₂_inducedForm_const_add_one`).
+`TauCeti.Examples.LocalModel.eval₂_inducedForm_const_add_one`). For `ν ≠ 0` this translated
+cotangent bundle is not the model at the momentum value `ν`: there the coadjoint stabilizer of `ν`
+is `G_ν`, and the model is `G × (𝔤_ν* × V)`.
 
 **Full stabilizer, the quadratic model.** At a fixed point `p`, `H = K = G` and `𝔪 = 𝔮 = 0`. Let
 `G` act linearly on a symplectic vector space `(V, ω_V)` by linear symplectomorphisms, with
 quadratic momentum map `μ_V(v)(ξ) = ½ ω_V(ξ_V v, v)`
 (`TauCeti.SymplecticForm.linearActionMomentMap`), and let `ν ∈ 𝔤*` be fixed by the coadjoint
 action. The model is the balanced product `Y = G ×_G V` with fibre map `v ↦ ν + μ_V(v)`
-(`TauCeti.Examples.LocalModel.fixedPointMomentumMap`), for the subgroup `K` of `G` that is all of
+(`TauCeti.CotangentBundle.fixedPointModelMap`), for the subgroup `K` of `G` that is all of
 `G`, with any Lie group structure making it act smoothly on `G`. Then `Y = V`: the inclusion
 `v ↦ [1, v]` of the fibre is a diffeomorphism `V ≃ Y`, with inverse `[g, v] ↦ g • v`
 (`TauCeti.Examples.LocalModel.fixedPointModelDiffeomorph`). It carries `Ω` to `ω_V`
 (`TauCeti.Examples.LocalModel.mpullback_fixedPointModelDiffeomorph_balancedProductInducedForm`)
 and the momentum map `[g, v] ↦ Ad*_g (ν + μ_V(v))` of `Y` to `ν + μ_V`
-(`TauCeti.Examples.LocalModel.balancedProductInducedMomentumMap_fixedPointModelDiffeomorph`). No
+(`TauCeti.Examples.LocalModel.balancedProductInducedMomentMap_fixedPointModelDiffeomorph`). No
 compactness of `G` is used; at a fixed point of a proper action the stabilizer `G` is compact.
 
 For the circle acting on `V = ℂ` by `e^{it}`, with `ω(v, w) = Im (conj v w)`, the quadratic
 momentum map on the generator of `t ↦ e^{it}` is
 `μ_V(z) = ½ ω(i z, z) = -½ |z|²`
-(`TauCeti.Examples.LocalModel.linearActionMomentumMap_circle_complex`), the momentum map of the
+(`TauCeti.Examples.LocalModel.linearActionMomentMap_circle_complex`), the momentum map of the
 circle acting on `ℂ` (`TauCeti.imInnerSymplecticForm_linearActionMomentMap_circle`).
 
 ## References
 
+* C.-M. Marle, *Modèle d'action hamiltonienne d'un groupe de Lie sur une variété symplectique*,
+  Rend. Sem. Mat. Univ. Politec. Torino 43 (1985), 227–251.
 * L. Bates, E. Lerman, *Proper group actions and symplectic stratified spaces*, Pacific J. Math.
   181 (1997), 201–229, §2 (the local model `G ×_H (𝔪* × V)`, its form and its momentum map).
 * V. Guillemin, S. Sternberg, *A normal form for the moment map*, in *Differential Geometric
@@ -89,7 +90,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   [LieGroup I ∞ G]
 
-/-- The fibre map `η ↦ ν + η` of the model `G × 𝔤*` at the momentum value `ν` is smooth. -/
+/-- The fibre map `η ↦ ν + η`, which translates the fibre of `G × 𝔤*` by `ν`, is smooth. -/
 theorem contMDiff_const_add (ν : E →L[ℝ] ℝ) :
     ContMDiff 𝓘(ℝ, E →L[ℝ] ℝ) 𝓘(ℝ, E →L[ℝ] ℝ) ∞ fun η : E →L[ℝ] ℝ ↦ ν + η :=
   (contDiff_const.add contDiff_id).contMDiff
@@ -106,7 +107,10 @@ private theorem eval₂_inducedForm_one_of_mvfderiv {f : (E →L[ℝ] ℝ) → E
       (w.2 : E →L[ℝ] ℝ) v.1 - (v.2 : E →L[ℝ] ℝ) w.1 +
         f η (⁅show GroupLieAlgebra I G from v.1, show GroupLieAlgebra I G from w.1⁆ :
           GroupLieAlgebra I G) := by
-  -- The tangent space at `(1, η)` is a product only up to unfolding, so we avoid rewriting.
+  -- The tangent space at `(1, η)` is a product only up to unfolding, so we avoid rewriting. For
+  -- the same reason the components `v.1` and `w.1` are tangent vectors of `G` at `1`, which are
+  -- the elements of `𝔤 = T_1 G` by definition; the statement reads them in `𝔤` by `show`, to take
+  -- their bracket.
   refine (eval₂_inducedForm_one hf η v w).trans ?_
   refine (congrArg₂ (· + ·) rfl (SmoothBundleForm.eval₂_zero η v.2 w.2)).trans
     ((add_zero _).trans ?_)
@@ -114,9 +118,8 @@ private theorem eval₂_inducedForm_one_of_mvfderiv {f : (E →L[ℝ] ℝ) → E
     (congrArg₂ (· - ·) (congrArg (· v.1) (hd w.2)) (congrArg (· w.1) (hd v.2)))
     (Module.Dual.kirillovForm_apply _ _ _)
 
-/-- **The form of the model `G × 𝔤*` at the momentum value `ν`.** For the fibre map
-`η ↦ ν + η`, the induced form at `(1, η)` pairs `(ξ, a)` and `(ζ, b)` to
-`b(ξ) - a(ζ) + (ν + η) ⁅ξ, ζ⁆`. -/
+/-- **The translated cotangent bundle.** The induced form on `G × 𝔤*` for the fibre map
+`η ↦ ν + η` pairs `(ξ, a)` and `(ζ, b)` at `(1, η)` to `b(ξ) - a(ζ) + (ν + η) ⁅ξ, ζ⁆`. -/
 theorem eval₂_inducedForm_const_add_one (ν η : E →L[ℝ] ℝ) (ξ ζ : GroupLieAlgebra I G)
     (a b : E →L[ℝ] ℝ) :
     (inducedForm I G (0 : SmoothTwoForm 𝓘(ℝ, E →L[ℝ] ℝ) (E →L[ℝ] ℝ))
@@ -124,10 +127,10 @@ theorem eval₂_inducedForm_const_add_one (ν η : E →L[ℝ] ℝ) (ξ ζ : Gro
       b ξ - a ζ + (ν + η) (⁅ξ, ζ⁆ : GroupLieAlgebra I G) :=
   eval₂_inducedForm_one_of_mvfderiv _ η (fun u ↦ by
     rw [mvfderiv_const_add, mvfderiv_eq_fderiv_apply, fderiv_fun_id]
-    rfl) (ξ, a) (ζ, b)
+    exact ContinuousLinearMap.id_apply _) (ξ, a) (ζ, b)
 
-/-- **The KKS term of the model.** At `(1, 0)`, the form of the model `G × 𝔤*` at the momentum
-value `ν` is `b(ξ) - a(ζ) + ν ⁅ξ, ζ⁆`: the term `⟨ν, θ⟩` of the primitive contributes
+/-- **The KKS term of a translation.** At `(1, 0)`, the induced form on `G × 𝔤*` for the fibre map
+`η ↦ ν + η` is `b(ξ) - a(ζ) + ν ⁅ξ, ζ⁆`: the term `⟨ν, θ⟩` of the primitive contributes
 `ν ⁅ξ, ζ⁆`. -/
 theorem eval₂_inducedForm_const_add_one_zero (ν : E →L[ℝ] ℝ) (ξ ζ : GroupLieAlgebra I G)
     (a b : E →L[ℝ] ℝ) :
@@ -144,7 +147,7 @@ theorem eval₂_inducedForm_id_one (η : E →L[ℝ] ℝ) (ξ ζ : GroupLieAlgeb
       b ξ - a ζ + η (⁅ξ, ζ⁆ : GroupLieAlgebra I G) :=
   eval₂_inducedForm_one_of_mvfderiv _ η (fun u ↦ by
     rw [mvfderiv_eq_fderiv_apply, fderiv_id]
-    rfl) (ξ, a) (ζ, b)
+    exact ContinuousLinearMap.id_apply _) (ξ, a) (ζ, b)
 
 /-- **The differential of the primitive `λ = ⟨η, θ⟩`.** At `(1, η)` it pairs `(ξ, a)` and `(ζ, b)`
 to `a(ζ) - b(ξ) - η ⁅ξ, ζ⁆`: with `σ = 0` the induced form is `-dλ`. -/
@@ -184,87 +187,14 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [DistribMulAction G V] [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) ∞ G V]
   [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V]
-  (ωV : SymplecticForm V)
-
-variable (I G) in
-/-- The fibre momentum map `v ↦ ν + μ_V(v)` of the quadratic model at a fixed point with
-momentum value `ν`, where `μ_V(v)(ξ) = ½ ω_V(ξ_V v, v)` is the quadratic momentum map of the linear
-action of `G` on `V`. -/
-def fixedPointMomentumMap (ν : E →L[ℝ] ℝ) (v : V) : E →L[ℝ] ℝ :=
-  -- The composite with the identity of `E` reads `μ_V(v)`, a functional on `𝔤 = T_1 G`, on the
-  -- model space `E` of `G`.
-  ν + LinearMap.toContinuousLinearMap
-    ((SymplecticForm.linearActionMomentMap I G ωV v).comp (LinearMap.id : E →ₗ[ℝ] E))
-
-omit [I.Boundaryless] [LieGroup I ∞ G] [FiniteDimensional ℝ V] in
-/-- The fibre momentum map of the quadratic model is `ν + μ_V(v)`. -/
-@[simp]
-theorem fixedPointMomentumMap_apply (ν : E →L[ℝ] ℝ) (v : V) (ξ : E) :
-    fixedPointMomentumMap I G ωV ν v ξ =
-      ν ξ + SymplecticForm.linearActionMomentMap I G ωV v ξ :=
-  (rfl)
-
-variable {ωV} (hω : ∀ (g : G) (u w : V), ωV (g • u) (g • w) = ωV u w) (ν : E →L[ℝ] ℝ)
-
-omit [I.Boundaryless] [LieGroup I ∞ G] [IsClosed (K : Set G)] [FiniteDimensional ℝ F]
-  [LieGroup 𝓘(ℝ, F) ∞ K] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G]
-  [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] in
-/-- The fibre momentum map of the quadratic model is smooth: each component
-`v ↦ ν ξ + ½ ω_V(ξ_V v, v)` is a quadratic function of `v`, shifted by a constant. -/
-theorem contMDiff_fixedPointMomentumMap :
-    ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, E →L[ℝ] ℝ) ∞ (fixedPointMomentumMap I G ωV ν) := by
-  refine contMDiff_iff_contDiff.2 (contDiff_clm_apply_iff.2 fun ξ ↦ ?_)
-  let B := ωV.toBilinForm.toContinuousBilinearMap
-  let A := LinearMap.toContinuousLinearMap (fundamentalLinearMap I G V ξ)
-  have h : ContDiff ℝ ∞ fun v ↦ B (A v) v := (B.contDiff.comp A.contDiff).clm_apply contDiff_id
-  convert (contDiff_const (c := ν ξ)).add (h.div_const 2) using 1
-  funext v
-  simp only [B, A, fixedPointMomentumMap_apply, LinearMap.toContinuousBilinearMap_apply,
-    LinearMap.coe_toContinuousLinearMap']
-  exact congrArg (ν ξ + ·) (ωV.linearActionMomentMap_apply (I := I) (G := G) v ξ)
-
-include hω in
-omit [I.Boundaryless] [IsClosed (K : Set G)] [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K]
-  [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] in
-/-- **The fibre momentum map is equivariant**: `ν + μ_V(g • v) = Ad*_g (ν + μ_V(v))` for every
-`g` when `ν` is fixed by the coadjoint action. -/
-theorem fixedPointMomentumMap_smul
-    (hν : ∀ g : G, ν.comp (Lie.adjointContinuousLinearMap (I := I) g⁻¹) = ν) (g : G) (v : V) :
-    fixedPointMomentumMap I G ωV ν (g • v) =
-      (fixedPointMomentumMap I G ωV ν v).comp (Lie.adjointContinuousLinearMap (I := I) g⁻¹) := by
-  ext ξ
-  have hμ := (ωV.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).apply_smul g v
-  rw [fixedPointMomentumMap_apply, hμ]
-  exact congrArg₂ (· + ·) (DFunLike.congr_fun (hν g) ξ).symm
-    (Lie.coadjointRepresentation_apply g _ ξ)
-
-include hω in
-omit [I.Boundaryless] [IsClosed (K : Set G)] in
-/-- **The fibre momentum map restricts to the momentum map of `K`**: `v ↦ (ν + μ_V(v)) ∘ dι` is
-a momentum map of the action of `K` on `(V, ω_V)`, for the inclusion `ι : K → G`. -/
-theorem isMomentumMap_fixedPointMomentumMap :
-    ωV.constSmooth.IsMomentMap (InfinitesimalAction.fundamental 𝓘(ℝ, F) K 𝓘(ℝ, V) V)
-      fun v ↦ (fixedPointMomentumMap I G ωV ν v : E →ₗ[ℝ] ℝ) ∘ₗ
-        (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap := by
-  have h := ((ωV.isMomentMap_linearActionMomentMap (I := I) (G := G) hω).comp_monoidHom
-    K.subtype
-    ((SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I := I) (n := ∞) K).mdifferentiableAt
-      (by simp))
-    fun _ _ ↦ rfl).add_const
-    ((ν : E →ₗ[ℝ] ℝ) ∘ₗ (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
-  convert h using 1
-  funext v
-  ext κ
-  simp only [LinearMap.add_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
-  exact add_comm _ _
-
-variable {ν} {hf : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, E →L[ℝ] ℝ) ∞ (fixedPointMomentumMap I G ωV ν)}
-  {hfK : ∀ (k : K) (v : V), fixedPointMomentumMap I G ωV ν (k • v) =
-    fixedPointMomentumMap I G ωV ν v ∘L Lie.adjointContinuousLinearMap (I := I) (k : G)⁻¹}
+  {ωV : SymplecticForm V} {ν : E →L[ℝ] ℝ}
+  {hf : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, E →L[ℝ] ℝ) ∞ (fixedPointModelMap I G ωV ν)}
+  {hfK : ∀ (k : K) (v : V), fixedPointModelMap I G ωV ν (k • v) =
+    fixedPointModelMap I G ωV ν v ∘L Lie.adjointContinuousLinearMap (I := I) (k : G)⁻¹}
   {hσK : ∀ k : K, SmoothForm.mpullback (fun v : V ↦ k • v)
     (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) k) ωV.constSmooth = ωV.constSmooth}
   {hμ : ωV.constSmooth.IsMomentMap (InfinitesimalAction.fundamental 𝓘(ℝ, F) K 𝓘(ℝ, V) V)
-    fun v ↦ (fixedPointMomentumMap I G ωV ν v : E →ₗ[ℝ] ℝ) ∘ₗ
+    fun v ↦ (fixedPointModelMap I G ωV ν v : E →ₗ[ℝ] ℝ) ∘ₗ
       (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap}
 
 variable (K F) in
@@ -304,12 +234,12 @@ theorem mpullback_fixedPointModelDiffeomorph_balancedProductInducedForm (hK : �
 
 /-- **The quadratic model has the momentum map `ν + μ_V`.** Along the diffeomorphism
 `V ≃ G ×_G V`, the momentum map `[g, v] ↦ Ad*_g (ν + μ_V(v))` of the model is `ν + μ_V`. -/
-theorem balancedProductInducedMomentumMap_fixedPointModelDiffeomorph (hK : ∀ g : G, g ∈ K)
+theorem balancedProductInducedMomentMap_fixedPointModelDiffeomorph (hK : ∀ g : G, g ∈ K)
     (v : V) (ξ : E) :
     balancedProductInducedMomentMap G hfK (fixedPointModelDiffeomorph (I := I) K F hK v) ξ =
       ν ξ + SymplecticForm.linearActionMomentMap I G ωV v ξ := by
-  rw [fixedPointModelDiffeomorph_apply, balancedProductInducedMomentumMap_mk_one]
-  rfl
+  rw [fixedPointModelDiffeomorph_apply, balancedProductInducedMomentMap_mk_one]
+  exact fixedPointModelMap_apply ωV ν v ξ
 
 end FixedPoint
 
@@ -319,7 +249,7 @@ open Complex in
 /-- **The quadratic model of the circle acting on `ℂ`.** On the generator `ξ` of `t ↦ e^{it}`, the
 quadratic momentum map of the circle acting on `(ℂ, Im (conj v w))` is
 `μ_V(z)(ξ) = ½ ω(i z, z) = -½ |z|²`. -/
-theorem linearActionMomentumMap_circle_complex (z : ℂ) {ξ : GroupLieAlgebra (𝓡 1) Circle}
+theorem linearActionMomentMap_circle_complex (z : ℂ) {ξ : GroupLieAlgebra (𝓡 1) Circle}
     (hξ : mvfderiv (𝓡 1) (fun w : Circle ↦ (w : ℂ)) 1 ξ = I) :
     (imInnerSymplecticForm ℂ).linearActionMomentMap (𝓡 1) Circle z ξ =
         imInnerSymplecticForm ℂ (I * z) z / 2 ∧
@@ -327,7 +257,6 @@ theorem linearActionMomentumMap_circle_complex (z : ℂ) {ξ : GroupLieAlgebra (
   refine ⟨?_, ?_⟩
   · rw [SymplecticForm.linearActionMomentMap_apply, fundamentalLinearMap_circle_apply, hξ,
       smul_eq_mul]
-  · rw [imInnerSymplecticForm_linearActionMomentMap_circle, LinearMap.smul_apply,
-      imCircleLieAlgebra_apply, hξ, I_im, smul_eq_mul, mul_one]
+  · simp [imInnerSymplecticForm_linearActionMomentMap_circle, imCircleLieAlgebra_apply, hξ]
 
 end TauCeti.Examples.LocalModel

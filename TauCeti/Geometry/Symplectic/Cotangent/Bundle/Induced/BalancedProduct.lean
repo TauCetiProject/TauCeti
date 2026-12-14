@@ -85,7 +85,7 @@ the action near the orbit of `p`, with moment map `[g, η, v] ↦ Ad*_g (ν + η
 * `TauCeti.CotangentBundle.mpullback_smul_balancedProductInducedForm`: it is `G`-invariant.
 * `TauCeti.CotangentBundle.isEquivariantMomentMap_balancedProductInducedForm`: the momentum map
   `[g, n] ↦ Ad*_g (f n)` of the action of `G`, which is `f` on the fibre
-  (`TauCeti.CotangentBundle.balancedProductInducedMomentumMap_mk_one`).
+  (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_one`).
 
 ## References
 
@@ -329,21 +329,21 @@ theorem eval₂_balancedProductInducedForm_mfderiv_one (n : N)
   exact h v w
 
 /-- **The fibre of `G ×_K N` carries `σ`.** Along the inclusion `n ↦ [1, n]` of the fibre, the
-induced form on `G ×_K N` pulls back to `σ`: a tangent vector of the fibre has no component along
-`G`, so of the induced form `df_n u' v - df_n u w + f n ⁅v, w⁆ + σ(u, u')` at `[1, n]` only
-`σ(u, u')` remains. -/
+induced form on `G ×_K N` pulls back to `σ`. -/
 theorem mpullback_mk_one_balancedProductInducedForm :
     letI := BalancedProduct.rightTranslationChartedSpace K N I IN F
     haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
       (F := F)
     SmoothForm.mpullback (fun n : N ↦ BalancedProduct.mk K (K.toRightTranslation 1) n)
-        (BalancedProduct.contMDiff_mk_one_rightTranslation (I := I) (IZ := IN) (F := F))
+        (BalancedProduct.contMDiff_mk_rightTranslation (I := I) (IZ := IN) (F := F) 1)
         (balancedProductInducedForm I G σ hf hfK hσK hμ) = σ := by
   let _ := BalancedProduct.rightTranslationChartedSpace K N I IN F
   have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
     (F := F)
   have hq := (BalancedProduct.isSubmersion_quotientMk_rightTranslation (K := K) (Z := N) (I := I)
     (IZ := IN) (F := F)).contMDiff
+  -- A tangent vector of the fibre has no component along `G`, so of the induced form
+  -- `df_n u' v - df_n u w + f n ⁅v, w⁆ + σ(u, u')` at `[1, n]` only `σ(u, u')` remains.
   refine SmoothBundleForm.ext_eval₂ fun n u w ↦ ?_
   -- The differential of `n ↦ [1, n]` sends `u` to the image of `(0, u)` under the projection.
   have hd (u : TangentSpace IN n) :
@@ -357,7 +357,7 @@ theorem mpullback_mk_one_balancedProductInducedForm :
     refine (mfderiv_comp_apply (g := Quotient.mk (MulAction.orbitRel K (K.RightTranslation × N)))
       n ((hq _).mdifferentiableAt (by simp)) hi u).trans ?_
     rw [mfderiv_prod_right]
-    rfl
+    exact congrArg _ (ContinuousLinearMap.inr_apply u)
   rw [SmoothForm.eval₂_mpullback, hd, hd]
   refine (eval₂_balancedProductInducedForm_mfderiv_one (hf := hf) (hfK := hfK) (hσK := hσK)
     (hμ := hμ) n (0, u) (0, w)).trans ?_
@@ -470,11 +470,11 @@ omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (
   [T2Space N] in
 /-- **The momentum map on the fibre.** On the fibre `n ↦ [1, n]`, the momentum map
 `[g, n] ↦ Ad*_g (f n)` of `G ×_K N` is `f`. -/
-theorem balancedProductInducedMomentumMap_mk_one (n : N) :
+theorem balancedProductInducedMomentMap_mk_one (n : N) :
     balancedProductInducedMomentMap G hfK (BalancedProduct.mk K (K.toRightTranslation 1) n) =
       (f n : E →ₗ[ℝ] ℝ) := by
   rw [balancedProductInducedMomentMap_mk, map_one]
-  rfl
+  exact one_apply_eq_self _
 
 /-- **The moment map of the induced space** `G ×_K N`. For the left action `k • [g, n] = [k g, n]`
 of `G`, the map `[g, n] ↦ Ad*_g (f n)` is a coadjoint-equivariant moment map of the induced form
