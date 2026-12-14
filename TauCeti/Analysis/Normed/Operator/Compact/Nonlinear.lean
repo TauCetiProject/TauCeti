@@ -33,8 +33,13 @@ quotients `c⁻¹ (N (x + c v) - N x)`, so it is totally bounded.
 
 ## Main results
 
+* `TauCeti.isCompactMap_const`, `TauCeti.IsCompactMap.add`, `TauCeti.IsCompactMap.neg`,
+  `TauCeti.IsCompactMap.sub`, `TauCeti.IsCompactMap.comp_add_left`,
+  `TauCeti.IsCompactMap.clm_comp`, `Continuous.comp_isCompactMap`: compact maps are stable under
+  constants, sums, negation, differences, translation of the argument and composition on the left
+  with continuous maps.
 * `ContinuousLinearMap.isCompactMap_iff_isCompactOperator`: a continuous linear map is a compact
-  map exactly when it is a compact operator.
+  map exactly when it is a compact operator (one direction is `IsCompactOperator.isCompactMap`).
 * `HasFDerivAt.isCompactOperator`: the derivative of a map sending a neighbourhood of a point
   into a compact set is a compact operator.
 * `TauCeti.IsCompactMap.isCompactOperator_fderiv`: the derivative of a compact map into a Banach
@@ -67,12 +72,72 @@ theorem isCompactMap_iff {X Y : Type*} [TopologicalSpace X] [Bornology X] [Topol
     IsCompactMap f ↔ Continuous f ∧ ∀ s : Set X, IsBounded s → IsCompact (closure (f '' s)) :=
   ⟨fun h ↦ ⟨h.continuous, fun _ hs ↦ h.isCompact_closure_image hs⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
+section Operations
+
+variable {X Y Z : Type*} [TopologicalSpace X] [Bornology X] [TopologicalSpace Y]
+  [TopologicalSpace Z] {f : X → Y} {g : X → Z}
+
+/-- A constant map is a compact map. -/
+theorem isCompactMap_const [R1Space Y] (c : Y) : IsCompactMap fun _ : X ↦ c :=
+  ⟨continuous_const, fun _ _ ↦ isCompact_singleton.closure_of_subset
+    (image_subset_iff.2 fun _ _ ↦ rfl)⟩
+
+/-- The pairing of two compact maps is a compact map. -/
+theorem IsCompactMap.prodMk (hf : IsCompactMap f) (hg : IsCompactMap g) :
+    IsCompactMap fun x ↦ (f x, g x) := by
+  refine ⟨hf.continuous.prodMk hg.continuous, fun s hs ↦ ?_⟩
+  have hC := (hf.isCompact_closure_image hs).prod (hg.isCompact_closure_image hs)
+  refine hC.of_isClosed_subset isClosed_closure
+    (closure_minimal ?_ (isClosed_closure.prod isClosed_closure))
+  rintro _ ⟨x, hx, rfl⟩
+  exact ⟨subset_closure (mem_image_of_mem f hx), subset_closure (mem_image_of_mem g hx)⟩
+
+/-- A continuous map composed after a compact map is a compact map. -/
+theorem _root_.Continuous.comp_isCompactMap [R1Space Z] {h : Y → Z} (hh : Continuous h)
+    (hf : IsCompactMap f) : IsCompactMap (h ∘ f) := by
+  refine ⟨hh.comp hf.continuous, fun s hs ↦ ?_⟩
+  refine ((hf.isCompact_closure_image hs).image hh).closure_of_subset ?_
+  rw [image_comp]
+  exact image_mono subset_closure
+
+/-- The negation of a compact map is a compact map. -/
+theorem IsCompactMap.neg [R1Space Y] [Neg Y] [ContinuousNeg Y] (hf : IsCompactMap f) :
+    IsCompactMap fun x ↦ -f x :=
+  continuous_neg.comp_isCompactMap hf
+
+/-- The sum of two compact maps is a compact map. -/
+theorem IsCompactMap.add [R1Space Y] [Add Y] [ContinuousAdd Y] {f₁ f₂ : X → Y}
+    (hf₁ : IsCompactMap f₁) (hf₂ : IsCompactMap f₂) : IsCompactMap fun x ↦ f₁ x + f₂ x :=
+  continuous_add.comp_isCompactMap (hf₁.prodMk hf₂)
+
+/-- The difference of two compact maps is a compact map. -/
+theorem IsCompactMap.sub [R1Space Y] [Sub Y] [ContinuousSub Y] {f₁ f₂ : X → Y}
+    (hf₁ : IsCompactMap f₁) (hf₂ : IsCompactMap f₂) : IsCompactMap fun x ↦ f₁ x - f₂ x :=
+  continuous_sub.comp_isCompactMap (hf₁.prodMk hf₂)
+
+end Operations
+
+/-- A compact map precomposed with a translation of a seminormed group is a compact map. -/
+theorem IsCompactMap.comp_add_left {X Y : Type*} [SeminormedAddCommGroup X] [TopologicalSpace Y]
+    {f : X → Y} (hf : IsCompactMap f) (ω : X) : IsCompactMap fun v ↦ f (ω + v) := by
+  refine ⟨hf.continuous.comp (continuous_const_add ω), fun s hs ↦ ?_⟩
+  obtain ⟨r, hr⟩ := hs.subset_closedBall 0
+  refine (hf.isCompact_closure_image (isBounded_closedBall (x := ω) (r := r))).of_isClosed_subset
+    isClosed_closure (closure_mono ?_)
+  rintro _ ⟨v, hv, rfl⟩
+  exact mem_image_of_mem f (add_mem_closedBall_iff_norm.2 (mem_closedBall_zero_iff.1 (hr hv)))
+
 end TauCeti
 
 section Derivative
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- A compact continuous linear operator between normed spaces is a compact map. -/
+theorem IsCompactOperator.isCompactMap {f : E →L[𝕜] F} (hf : IsCompactOperator f) :
+    TauCeti.IsCompactMap f :=
+  ⟨f.continuous, fun _ hs ↦ hf.isCompact_closure_image_of_bounded hs⟩
 
 /-- A continuous linear map between normed spaces is a compact map exactly when it is a compact
 operator. -/
@@ -81,7 +146,12 @@ theorem ContinuousLinearMap.isCompactMap_iff_isCompactOperator (f : E →L[𝕜]
   ⟨fun h ↦ (isCompactOperator_iff_exists_mem_nhds_image_subset_compact _).2
       ⟨ball 0 1, ball_mem_nhds 0 one_pos, _, h.isCompact_closure_image isBounded_ball,
         subset_closure⟩,
-    fun h ↦ ⟨f.continuous, fun _ hs ↦ h.isCompact_closure_image_of_bounded hs⟩⟩
+    IsCompactOperator.isCompactMap⟩
+
+/-- A compact map followed by a continuous linear map is a compact map. -/
+theorem TauCeti.IsCompactMap.clm_comp {X : Type*} [TopologicalSpace X] [Bornology X] {f : X → E}
+    (hf : TauCeti.IsCompactMap f) (A : E →L[𝕜] F) : TauCeti.IsCompactMap fun x ↦ A (f x) :=
+  A.continuous.comp_isCompactMap hf
 
 /-- **Derivatives of maps that are compact near a point.** If `N` has derivative `N'` at `x` and
 maps a neighbourhood of `x` into a compact subset of a Banach space, then `N'` is a compact
@@ -105,7 +175,7 @@ theorem HasFDerivAt.isCompactOperator [CompleteSpace F] {N : E → F} {N' : E �
   rintro _ ⟨v, hv, rfl⟩
   have hv1 : ‖v‖ ≤ 1 := mem_closedBall_zero_iff.1 hv
   have hy : x + c • v ∈ ball x (min r₀ r₁) := by
-    rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul]
+    rw [add_mem_ball_iff_norm, norm_smul]
     exact (mul_le_of_le_one_right hc0.le hv1).trans_lt hc
   obtain ⟨y, hyt, hy'⟩ := mem_iUnion₂.1 (hSt ⟨_, hr₀K (ball_subset_ball (min_le_left _ _) hy),
     rfl⟩)

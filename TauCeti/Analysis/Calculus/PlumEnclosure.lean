@@ -243,25 +243,6 @@ theorem plum_zero_subsingleton (F : X → Y) (ω : X) (g : ℝ → ℝ) {K δ α
   by_contra hne
   nlinarith [norm_pos_iff.2 (sub_ne_zero.2 hne)]
 
-/-- The simplified Newton map `v ↦ -A (c + N (ω + v) - B v)` of a compact map `N` and a compact
-operator `B` is a compact map. -/
-private theorem isCompactMap_neg_apply_add_sub {N : X → Y} (hN : IsCompactMap N)
-    {B : X →L[ℝ] Y} (hB : IsCompactOperator B) (A : Y →L[ℝ] X) (c : Y) (ω : X) :
-    IsCompactMap fun v ↦ -A (c + N (ω + v) - B v) := by
-  refine ⟨by have := hN.continuous; fun_prop, fun s hs ↦ ?_⟩
-  obtain ⟨r, hr⟩ := hs.subset_closedBall 0
-  -- The image lies in the image of a product of two compact sets.
-  set Φ : Y × Y → X := fun p ↦ -A (c + p.1 - p.2)
-  have hC : IsCompact (Φ '' (closure (N '' closedBall ω r) ×ˢ closure (B '' closedBall 0 r))) :=
-    ((hN.isCompact_closure_image isBounded_closedBall).prod
-      (hB.isCompact_closure_image_of_bounded isBounded_closedBall)).image (by fun_prop)
-  refine hC.of_isClosed_subset isClosed_closure (closure_minimal ?_ hC.isClosed)
-  rintro _ ⟨v, hv, rfl⟩
-  refine ⟨(N (ω + v), B v), ⟨subset_closure ⟨ω + v, ?_, rfl⟩,
-    subset_closure ⟨v, hr hv, rfl⟩⟩, rfl⟩
-  rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, ← dist_zero_right]
-  exact hr hv
-
 section Compact
 
 variable [CompleteSpace X] [CompleteSpace Y]
@@ -306,7 +287,8 @@ theorem exists_zero_of_plum_remainder (L₀ : X →L[ℝ] Y) (N : X → Y) (ω :
   -- The simplified Newton map `v ↦ v - L⁻¹ (L₀ (ω + v) + N (ω + v))`.
   set T : X → X := fun v ↦ -(L₀ + N').inverse (L₀ ω + N (ω + v) - N' v)
   have hTc : IsCompactMap T :=
-    isCompactMap_neg_apply_add_sub hN (hN.isCompactOperator_fderiv ω) _ _ ω
+    (((isCompactMap_const _).add (hN.comp_add_left ω)).sub
+      (hN.isCompactOperator_fderiv ω).isCompactMap).clm_comp _ |>.neg
   -- On the sphere, `‖T v‖ ≤ K (δ + ρ) ≤ α`.
   have hT (v : X) (hv : ‖v‖ = α) : ‖T v‖ ≤ α := by
     have hsplit : L₀ ω + N (ω + v) - N' v = (L₀ ω + N ω) + (N (ω + v) - N ω - N' v) := by abel
@@ -323,7 +305,7 @@ theorem exists_zero_of_plum_remainder (L₀ : X →L[ℝ] Y) (N : X → Y) (ω :
       exact mul_le_mul_of_nonneg_left (hT u hu) hθ.1.le
     linarith [mul_lt_of_lt_one_left hα0 hθ.2]
   refine ⟨ω + v, ?_, ?_⟩
-  · rwa [mem_closedBall, dist_eq_norm, add_sub_cancel_left, ← dist_zero_right]
+  · exact add_mem_closedBall_iff_norm.2 (mem_closedBall_zero_iff.1 hv)
   -- A fixed point satisfies `L v = -(L₀ ω + N (ω + v) - N' v)`.
   have hLv := congrArg (L₀ + N') hTv
   simp only [T, map_neg, hLi.self_apply_inverse] at hLv
@@ -350,8 +332,7 @@ theorem exists_zero_of_plum_compact (L₀ : X →L[ℝ] Y) (N : X → Y) (ω : X
     rw [← hv]
     refine norm_add_sub_sub_fderiv_le_integral ω v (fun w hw ↦ hNd _ ?_) (hv ▸ hg)
       fun w hw ↦ hgN w (hw.trans_eq hv)
-    rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left]
-    exact hw.trans_eq hv
+    exact add_mem_closedBall_iff_norm.2 (hw.trans_eq hv)
   obtain ⟨u, hu, hFu⟩ := exists_zero_of_plum_remainder L₀ N ω hL₀ hN hα hδ hKL hrem hαδ
   refine ⟨u, hu, hFu, fun hKg ↦ ?_⟩
   -- `‖L₀ + N'(u) - L‖ = ‖N'(u) - N'(ω)‖ ≤ g(α)`, and `K g(α) < 1`.
