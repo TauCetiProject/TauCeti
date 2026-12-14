@@ -30,6 +30,8 @@ These are used to count the principal minors of an adjacency matrix.
 
 * `SimpleGraph.isIndepSet_fromRel_iff`: independence in `SimpleGraph.fromRel r` is pairwise
   avoidance of `r`.
+* `SimpleGraph.exists_isNIndepSet_induce_iff` relates independent sets of a given size in
+  an induced graph to those contained in its vertex set.
 * `SimpleGraph.isClique_range_iff_pairwise`: the range of an injective family is a clique exactly
   when its members are pairwise adjacent.
 * `SimpleGraph.sum_powersetCard_ite_isClique`: summing a constant over the `k`-sets of vertices
@@ -84,6 +86,15 @@ theorem isIndepSet_fromRel_iff (r : V → V → Prop) (S : Set V) :
     exact h hx hy hne ⟨hne, Or.inl hxy⟩
   · intro h x hx y hy hne hadj
     exact hadj.2.elim (h hx hy hne) (h hy hx hne.symm)
+
+/-- The graph induced on `u` has an independent set of size `n` exactly when the original
+graph has an independent set of size `n` contained in `u`. -/
+theorem exists_isNIndepSet_induce_iff (G : SimpleGraph V) (u : Set V) (n : ℕ) :
+    (∃ s : Finset u, (G.induce u).IsNIndepSet n s) ↔
+      ∃ s : Finset V, (s : Set V) ⊆ u ∧ G.IsNIndepSet n s := by
+  -- An independent set of size `n` witnesses failure of clique-freeness in the complement.
+  simpa only [CliqueFree, induce_compl, isNClique_compl, not_forall, not_not,
+    CliqueFreeOn, exists_prop] using not_congr (Gᶜ.cliqueFree_induce_iff u n)
 
 /-- A vertex lies in a triangle exactly when it has two adjacent neighbours. -/
 theorem exists_isNClique_three_mem_iff {v : V} :
@@ -150,6 +161,12 @@ theorem Copy.cliqueNum_le [Finite W] (f : Copy G G') : G.cliqueNum ≤ G'.clique
   obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
   have hs' := hs.map_copy f
   exact hs'.card_eq ▸ hs'.isClique.card_le_cliqueNum
+
+/-- An edge in a graph on a finite vertex type gives a clique number of at least two. -/
+theorem Adj.two_le_cliqueNum [Finite V] {u v : V} (h : G.Adj u v) : 2 ≤ G.cliqueNum := by
+  have hbot := ne_bot_iff_exists_adj.2 ⟨u, v, h⟩
+  obtain ⟨f⟩ := (not_cliqueFree_iff_top_isContained 2).1 (cliqueFree_two.not.2 hbot)
+  simpa only [completeGraph_eq_top, cliqueNum_top, Nat.card_fin] using f.cliqueNum_le
 
 /-- Isomorphic graphs have the same independence number: an isomorphism of graphs is also one of
 their complements, whose clique numbers are the independence numbers. -/
@@ -242,7 +259,7 @@ theorem card_cliqueFinset_two [Fintype V] [DecidableEq V] [DecidableRel G.Adj] :
   refine Finset.card_bij (fun e _ ↦ e.toFinset) (fun e he ↦ ?_)
     (fun e₁ _ e₂ _ h ↦ Sym2.ext fun a ↦ by rw [← Sym2.mem_toFinset, h, Sym2.mem_toFinset])
     (fun s hs ↦ ?_)
-  · induction e using Sym2.ind with | h x y =>
+  · induction e using Sym2.ind with | mk x y =>
     rw [mem_edgeFinset, mem_edgeSet] at he
     rw [Sym2.toFinset_mk_eq, mem_cliqueFinset_iff, isNClique_iff, Finset.coe_pair, isClique_pair,
       Finset.card_pair he.ne]

@@ -261,7 +261,7 @@ theorem isLocallyStable_straussDensity (W : Set S) (β : ℝ≥0) (R : ℝ) (hγ
     IsLocallyStable W (fun _ ↦ β) (straussDensity β γ R) :=
   isLocallyStable_def.2 fun x _ ξ _ hξ ↦ by
     rw [straussDensity_insert β γ R hξ]
-    exact mul_le_mul_left (mul_le_of_le_one_right' (pow_le_one' hγ _)) _
+    exact mul_le_mul_left (mul_le_of_le_one_right' (pow_le_one hγ _)) _
 
 end Insert
 
