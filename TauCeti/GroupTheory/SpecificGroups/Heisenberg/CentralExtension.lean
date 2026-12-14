@@ -87,55 +87,41 @@ section Central
 variable {V C E : Type*} [AddCommGroup V] [Module (ZMod 2) V] [AddCommGroup C]
   [Module (ZMod 2) C] [Group E] (S : GroupExtension (Multiplicative C) E (Multiplicative V))
 
-/-! ### Squares, commutators and powers of a lift -/
-
-omit [Module (ZMod 2) C] in
-/-- In an extension of an elementary abelian `2`-group, every square lies in the kernel. -/
-private theorem exists_mul_self_eq_inl (X : E) : ∃ c : C, X * X = S.inl (ofAdd c) := by
-  have h : X * X ∈ S.inl.range := by
-    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul]
-    apply toAdd.injective
-    rw [toAdd_mul, toAdd_one]
-    exact ZModModule.add_self _
-  obtain ⟨c, hc⟩ := h
-  exact ⟨c.toAdd, hc.symm⟩
-
-/-- In a central extension of an elementary abelian `2`-group by an elementary abelian `2`-group,
-the commutator of a lift of `x` with an element `Y` is a linear function of the image of `Y`. -/
-private theorem exists_linearMap_commutatorElement_eq (hS : S.inl.range ≤ Subgroup.center E)
-    (x : V) : ∃ κ : V →ₗ[ZMod 2] C, ∀ X Y : E, S.rightHom X = ofAdd x →
-      ⁅X, Y⁆ = S.inl (ofAdd (κ (S.rightHom Y).toAdd)) := by
-  let f : Multiplicative V →* Multiplicative C :=
-    MonoidHom.mk' (fun y ↦ S.liftCommutator (Commute.all (ofAdd x) y)) fun a b ↦
-      S.liftCommutator_mul_right hS _ _
-  refine ⟨(AddMonoidHom.toMultiplicative.symm f).toZModLinearMap 2, fun X Y hX ↦ ?_⟩
-  -- The linear map sends `v` to `toAdd (f (ofAdd v))`, by the definition of
-  -- `AddMonoidHom.toMultiplicative`.
-  change ⁅X, Y⁆ = S.inl (S.liftCommutator (Commute.all (ofAdd x) (S.rightHom Y)))
-  exact (S.inl_liftCommutator hS _ hX rfl).symm
-
-omit [Module (ZMod 2) V] in
-/-- The product of two powers of an element `g` whose square is the element `σ` of the kernel,
-with exponents read off from `ZMod 2`. -/
-private theorem pow_val_mul_pow_val {g : E} {σ : C} (hg : g * g = S.inl (ofAdd σ))
-    (a b : ZMod 2) :
-    g ^ a.val * g ^ b.val = S.inl (ofAdd ((a * b) • σ)) * g ^ (a + b).val := by
-  obtain rfl | rfl := ZMod.eq_zero_or_eq_one a <;> obtain rfl | rfl := ZMod.eq_zero_or_eq_one b
-  · simp
-  · simp
-  · simp
-  · simp [ZMod.val_one, hg, CharTwo.add_self_eq_zero]
-
-omit [Module (ZMod 2) V] in
-/-- Moving a power of `g`, with exponent read off from `ZMod 2`, past an element `h` with which
-`g` commutes up to the element `c` of the kernel. -/
-private theorem pow_val_mul_eq {g h : E} {c : C} (hgh : g * h = S.inl (ofAdd c) * (h * g))
-    (a : ZMod 2) : g ^ a.val * h = S.inl (ofAdd (a • c)) * (h * g ^ a.val) := by
-  obtain rfl | rfl := ZMod.eq_zero_or_eq_one a
-  · simp
-  · simp [ZMod.val_one, hgh]
-
 /-! ### Extending a section with bilinear factor set -/
+
+/-- **The factor set of the extended section**: if a map `s : V → E` has the bilinear factor set
+`B` at `v` and `w`, then the map `(w, a) ↦ s w * g ^ a` of
+`GroupExtension.exists_bilinMap_sup_span_singleton` has the factor set
+`a • k + (a * b) • σ + B v w` at `(v, a)` and `(w, b)`. Here the square of `g` is the element `σ`
+of the kernel, the commutator of `g` with `s w` is the element `k` of the kernel, and the
+exponents are read off from `ZMod 2`. -/
+private theorem mul_pow_val_mul_mul_pow_val (hS : S.inl.range ≤ Subgroup.center E) {s : V → E}
+    {B : LinearMap.BilinMap (ZMod 2) V C} {v w : V}
+    (hB : s v * s w = S.inl (ofAdd (B v w)) * s (v + w)) {g : E} {σ k : C}
+    (hσ : g * g = S.inl (ofAdd σ)) (hk : ⁅g, s w⁆ = S.inl (ofAdd k)) (a b : ZMod 2) :
+    s v * g ^ a.val * (s w * g ^ b.val) =
+      S.inl (ofAdd (a • k + (a * b) • σ + B v w)) * (s (v + w) * g ^ (a + b).val) := by
+  have hc (c : Multiplicative C) (Z : E) : Commute Z (S.inl c) :=
+    Subgroup.mem_center_iff.mp (hS ⟨c, rfl⟩) Z
+  -- The two relations between powers of `g`, checked on the exponents `0` and `1`.
+  have hgs : g ^ a.val * s w = S.inl (ofAdd (a • k)) * (s w * g ^ a.val) := by
+    obtain rfl | rfl := ZMod.eq_zero_or_eq_one a
+    · simp
+    · simp [ZMod.val_one, ← hk, commutatorElement_def, mul_assoc]
+  have hgg : g ^ a.val * g ^ b.val = S.inl (ofAdd ((a * b) • σ)) * g ^ (a + b).val := by
+    obtain rfl | rfl := ZMod.eq_zero_or_eq_one a <;>
+      obtain rfl | rfl := ZMod.eq_zero_or_eq_one b <;>
+      simp [ZMod.val_one, hσ, CharTwo.add_self_eq_zero]
+  -- Collect the three elements of the kernel on the left; they are central.
+  calc s v * g ^ a.val * (s w * g ^ b.val)
+      = s v * (g ^ a.val * s w) * g ^ b.val := by simp only [mul_assoc]
+    _ = S.inl (ofAdd (a • k)) * (s v * s w * (g ^ a.val * g ^ b.val)) := by
+      rw [hgs, (hc _ (s v)).left_comm]
+      simp only [mul_assoc]
+    _ = S.inl (ofAdd (a • k)) * (S.inl (ofAdd ((a * b) • σ)) *
+          (S.inl (ofAdd (B v w)) * s (v + w) * g ^ (a + b).val)) := by
+      rw [hgg, (hc _ (s v * s w)).left_comm, hB]
+    _ = _ := by simp only [ofAdd_add, map_mul, mul_assoc]
 
 /-- **Extending a section with bilinear factor set by one vector**: a section of a central
 extension over a subspace `W`, with bilinear factor set there, extends to such a section over
@@ -150,8 +136,17 @@ private theorem exists_bilinMap_sup_span_singleton (hS : S.inl.range ≤ Subgrou
         ∀ v ∈ W ⊔ Submodule.span (ZMod 2) {x}, ∀ w ∈ W ⊔ Submodule.span (ZMod 2) {x},
           s' v * s' w = S.inl (ofAdd (B' v w)) * s' (v + w) := by
   obtain ⟨g, hg⟩ := S.rightHom_surjective (ofAdd x)
-  obtain ⟨σ, hσ⟩ := exists_mul_self_eq_inl S g
-  obtain ⟨κ, hκ⟩ := exists_linearMap_commutatorElement_eq S hS x
+  -- The square of `g` is an element `σ` of the kernel: squares are trivial in the quotient.
+  obtain ⟨σ, hσ⟩ : ∃ σ : C, g * g = S.inl (ofAdd σ) := by
+    have h : g * g ∈ S.inl.range := by
+      simp [S.range_inl_eq_ker_rightHom, hg, ← ofAdd_add, ZModModule.add_self]
+    exact Multiplicative.exists.mp ((MonoidHom.mem_range.mp h).imp fun _ ↦ Eq.symm)
+  -- The commutator of `g` with an element of `E` is a linear form `κ` of its image in `V`.
+  let κ : V →ₗ[ZMod 2] C :=
+    (AddMonoidHom.toMultiplicative.symm (S.liftCommutatorHom hS (ofAdd x))).toZModLinearMap 2
+  have hκ (Y : E) : ⁅g, Y⁆ = S.inl (ofAdd (κ (S.rightHom Y).toAdd)) := by
+    rw [← S.inl_liftCommutatorHom hS, hg]
+    simp [κ]
   -- A linear form `l` with `l x = 1` vanishing on `W`, and the projection `ρ` of `W ⊔ span {x}`
   -- onto `W` along `x`.
   obtain ⟨l, hlx, hl⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hx inferInstance
@@ -168,28 +163,14 @@ private theorem exists_bilinMap_sup_span_singleton (hS : S.inl.range ≤ Subgrou
   have hρv (v : V) : ρ v + (l v).val • x = v := by
     rw [← Nat.cast_smul_eq_nsmul (ZMod 2), ZMod.natCast_zmod_val]
     simp [ρ, add_assoc, ZModModule.add_self]
-  have hc (c : Multiplicative C) (Y : E) : Y * S.inl c = S.inl c * Y :=
-    Subgroup.mem_center_iff.mp (hS ⟨c, rfl⟩) Y
-  have hgY (Y : E) (a : ZMod 2) :
-      g ^ a.val * Y = S.inl (ofAdd (a • κ (S.rightHom Y).toAdd)) * (Y * g ^ a.val) :=
-    pow_val_mul_eq S (by rw [← hκ g Y hg, commutatorElement_def]; group) a
   refine ⟨fun v ↦ s (ρ v) * g ^ (l v).val,
-    l.smulRight (κ ∘ₗ ρ) + B.compl₁₂ ρ ρ + l.smulRight (l.smulRight σ), fun v hv ↦ ?_,
+    l.smulRight (κ ∘ₗ ρ) + l.smulRight (l.smulRight σ) + B.compl₁₂ ρ ρ, fun v hv ↦ ?_,
     fun v hv w hw ↦ ?_⟩
   · rw [map_mul, hs _ (hρ v hv), map_pow, hg, ← ofAdd_nsmul, ← ofAdd_add, hρv]
-  · have hvw := hB _ (hρ v hv) _ (hρ w hw)
-    calc s (ρ v) * g ^ (l v).val * (s (ρ w) * g ^ (l w).val)
-        = s (ρ v) * (g ^ (l v).val * s (ρ w)) * g ^ (l w).val := by simp only [mul_assoc]
-      _ = S.inl (ofAdd (l v • κ (ρ w))) * (s (ρ v) * s (ρ w)) *
-            (g ^ (l v).val * g ^ (l w).val) := by
-        rw [hgY, hs _ (hρ w hw), toAdd_ofAdd, ← mul_assoc (s (ρ v)), hc]
-        simp only [mul_assoc]
-      _ = S.inl (ofAdd (l v • κ (ρ w) + B (ρ v) (ρ w) + (l v * l w) • σ)) *
-            (s (ρ v + ρ w) * g ^ (l v + l w).val) := by
-        rw [hvw, pow_val_mul_pow_val S hσ, ← mul_assoc (S.inl _), ← map_mul, ← ofAdd_add,
-          mul_assoc (S.inl _), ← mul_assoc (s _), hc, mul_assoc (S.inl _) (s _),
-          ← mul_assoc (S.inl _), ← map_mul, ← ofAdd_add]
-      _ = _ := by simp [mul_smul]
+  · have hk := hκ (s (ρ w))
+    rw [hs _ (hρ w hw), toAdd_ofAdd] at hk
+    rw [mul_pow_val_mul_mul_pow_val S hS (hB _ (hρ v hv) _ (hρ w hw)) hσ hk]
+    simp [mul_smul]
 
 /-- A central extension has, over the span of every finite set of vectors, a section with
 bilinear factor set. -/
@@ -244,9 +225,12 @@ theorem Equiv.mul_self_eq_inl {R W C E : Type*} [CommSemiring R] [CharP R 2] [Ad
     (F : B.bilinearFactorSet.groupExtension.Equiv S) (X : E) :
     X * X = S.inl (ofAdd (B (S.rightHom X).toAdd (S.rightHom X).toAdd)) := by
   obtain ⟨p, rfl⟩ := EquivLike.surjective F X
-  rw [← map_mul, ← sq, HeisenbergGroup.Bilinear.bilinearExtension_sq, F.rightHom_map,
-    ← FactorSet.groupExtension_inl, F.map_inl, FactorSet.groupExtension_rightHom,
-    FactorSet.rightHom_apply, LinearMap.BilinMap.toQuadraticMap_apply]
+  -- The square of `p` in the extension of `B`, written with the maps of that extension.
+  have hp : p * p = B.bilinearFactorSet.groupExtension.inl
+      (ofAdd (B (B.bilinearFactorSet.groupExtension.rightHom p).toAdd
+        (B.bilinearFactorSet.groupExtension.rightHom p).toAdd)) := by
+    simp [← sq, HeisenbergGroup.Bilinear.bilinearExtension_sq]
+  rw [← map_mul, hp, F.map_inl, F.rightHom_map]
 
 /-! ### Extensions by a group of order two -/
 
@@ -254,22 +238,6 @@ section ZModTwo
 
 variable {V E : Type*} [AddCommGroup V] [Module (ZMod 2) V] [Group E]
   (S : GroupExtension (Multiplicative (ZMod 2)) E (Multiplicative V))
-
-omit [Module (ZMod 2) V] in
-/-- An automorphism of an extension by a group of order two that maps the generator of the kernel
-into the kernel fixes the kernel pointwise. -/
-private theorem apply_inl_eq_of_rightHom_apply_inl_eq_one (α : MulAut E)
-    (hα : S.rightHom (α (S.inl (ofAdd 1))) = 1) (c : Multiplicative (ZMod 2)) :
-    α (S.inl c) = S.inl c := by
-  obtain rfl | rfl := Multiplicative.eq_one_or_eq_ofAdd_one c
-  · rw [map_one, map_one]
-  · rw [← MonoidHom.mem_ker, ← S.range_inl_eq_ker_rightHom] at hα
-    obtain ⟨c', hc'⟩ := hα
-    obtain rfl | rfl := Multiplicative.eq_one_or_eq_ofAdd_one c'
-    · rw [map_one, eq_comm, EmbeddingLike.map_eq_one_iff, S.inl_injective.eq_iff' (map_one _)]
-        at hc'
-      exact absurd hc'.symm one_ne_ofAdd_one
-    · exact hc'.symm
 
 variable {S} in
 /-- An extension by a group of order two that is equivalent to the extension of a bilinear form
@@ -334,20 +302,24 @@ theorem exists_mulAut_rightHom_eq_iff_mem_orthogonalGroup
     (∃ α : MulAut E, ∀ X, S.rightHom (α X) = ofAdd (γ (S.rightHom X).toAdd)) ↔
       γ ∈ QuadraticMap.orthogonalGroup Q := by
   refine ⟨fun ⟨α, hα⟩ ↦ QuadraticMap.mem_orthogonalGroup_iff.mpr fun v ↦ ?_, fun hγ ↦ ?_⟩
-  · obtain ⟨X, hX⟩ := S.rightHom_surjective (ofAdd v)
+  · -- `α` maps the kernel onto itself, so it fixes the kernel pointwise.
+    have hker : S.inl.range.map (α : E →* E) = S.inl.range := by
+      ext Y
+      obtain ⟨X, rfl⟩ := α.surjective Y
+      simp [S.range_inl_eq_ker_rightHom, hα]
+    obtain ⟨X, hX⟩ := S.rightHom_surjective (ofAdd v)
     have h := hQ (α X)
-    rw [← map_mul, hQ X, apply_inl_eq_of_rightHom_apply_inl_eq_one S α (by simp [hα]), hα, hX,
-      toAdd_ofAdd, toAdd_ofAdd] at h
-    exact (ofAdd.injective (S.inl_injective h)).symm
+    rw [← map_mul, hQ X, S.apply_inl_of_subsingleton_mulAut hker] at h
+    simpa [hα, hX] using (ofAdd.injective (S.inl_injective h)).symm
   · obtain ⟨B, ⟨F⟩⟩ := S.exists_bilinearFactorSet S.range_inl_le_center_of_subsingleton_mulAut
     obtain rfl := toQuadraticMap_eq_of_equiv F hQ
     obtain ⟨φ, -, hφ⟩ :=
       (LinearMap.BilinForm.exists_mulAut_extension_iff_mem_orthogonalGroup B γ).mpr hγ
     refine ⟨(F.symm : E ≃* _).trans (φ.trans F), fun X ↦ ?_⟩
-    have h := F.symm.rightHom_map X
-    rw [FactorSet.groupExtension_rightHom, FactorSet.rightHom_apply] at h
-    rw [MulEquiv.trans_apply, MulEquiv.trans_apply, Equiv.coe_toMulEquiv, Equiv.coe_toMulEquiv,
-      F.rightHom_map, FactorSet.groupExtension_rightHom, FactorSet.rightHom_apply, hφ, h]
+    -- The projection of the extension of `B`, compared with that of `S` along `F`.
+    have h : (F.symm X).right = S.rightHom X := by
+      rw [← FactorSet.rightHom_apply, ← FactorSet.groupExtension_rightHom, F.symm.rightHom_map]
+    simp [hφ, h]
 
 end ZModTwo
 
