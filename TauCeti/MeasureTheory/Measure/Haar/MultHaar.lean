@@ -650,6 +650,18 @@ theorem stronglyMeasurable_comp_floor_log {β : Type*} [TopologicalSpace β] (v 
     StronglyMeasurable fun t : ℝ ↦ v ⌊Real.log t⌋ :=
   StronglyMeasurable.of_discrete.comp_measurable Real.measurable_log.floor
 
+/-- A function bounded at every `t > 0` by `‖g ⌊log t⌋‖ₑ` has `L^q(dt / t)` seminorm at most the
+`L^q` seminorm of `g` for the counting measure on `ℤ`. -/
+theorem eLpNorm_multHaar_le_eLpNorm_count_of_le_floor_log {ε ε' : Type*} [TopologicalSpace ε]
+    [ENorm ε] [TopologicalSpace ε'] [ContinuousENorm ε'] {f : ℝ → ε}
+    (hf : AEStronglyMeasurable f multHaar) {g : ℤ → ε'}
+    (h : ∀ t, 0 < t → ‖f t‖ₑ ≤ ‖g ⌊Real.log t⌋‖ₑ) (q : ℝ≥0∞) :
+    eLpNorm f q multHaar ≤ eLpNorm g q Measure.count :=
+  calc eLpNorm f q multHaar ≤ eLpNorm (g ∘ fun t ↦ ⌊Real.log t⌋) q multHaar :=
+        eLpNorm_mono_eNorm_ae hf (ae_pos_multHaar.mono h)
+    _ = eLpNorm g q Measure.count :=
+        eLpNorm_comp_measurePreserving .of_discrete measurePreserving_floor_log
+
 end GeometricIntervals
 
 /-! ### Integrals against `dt / t` -/
