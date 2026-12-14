@@ -45,6 +45,14 @@ theorem deviation_le (hs : IsPureNashEquilibrium S u s) {i : ι} {t : E i} (ht :
     u i (Function.update s i t) ≤ u i s :=
   hs.2 i t ht
 
+/-- Restricting the strategy sets preserves an equilibrium exactly when the profile
+remains feasible. No assumption on the payoffs is required. -/
+theorem restrict_iff (hs : IsPureNashEquilibrium S u s) {T : ∀ i, Set (E i)}
+    (hT : ∀ i, T i ⊆ S i) :
+    IsPureNashEquilibrium T u s ↔ ∀ i, s i ∈ T i :=
+  ⟨fun ht ↦ ht.strategy_mem, fun h ↦
+    ⟨Set.mem_univ_pi.mpr h, fun i _ ht ↦ hs.deviation_le (hT i ht)⟩⟩
+
 end IsPureNashEquilibrium
 
 /-- A profile is a pure Nash equilibrium exactly when each strategy is feasible and each
