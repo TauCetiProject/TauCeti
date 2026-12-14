@@ -642,38 +642,6 @@ section BaseChange
 
 variable {X I} {Y : Scheme.{u}} {J : Y.IdealSheafData}
 
-/-- The comparisons of composite pullbacks around the squares `a₁ ≫ t₁ = s₁ ≫ f` and
-`a₀ ≫ t₀ = s₀ ≫ f` of two consecutive levels are compatible with the reduction isomorphisms
-`ι^* t₁^* M ≅ t₀^* M` and `ι'^* s₁^* f^* M ≅ s₀^* f^* M`, for `ι ≫ t₁ = t₀`, `ι' ≫ s₁ = s₀` and
-`ι' ≫ a₁ = a₀ ≫ ι`. Here `t` and `s` are the closed immersions of the levels of the formal
-completions of `Y` and `X`, and `a` the components of the induced morphism of formal completions. -/
-private lemma pullbackCompIsoOfCommSq_transition {X Y X₀ X₁ Y₀ Y₁ : Scheme.{u}} (f : X ⟶ Y)
-    {ι' : X₀ ⟶ X₁} {s₁ : X₁ ⟶ X} {s₀ : X₀ ⟶ X} (hs : ι' ≫ s₁ = s₀) {ι : Y₀ ⟶ Y₁}
-    {t₁ : Y₁ ⟶ Y} {t₀ : Y₀ ⟶ Y} (ht : ι ≫ t₁ = t₀) {a₁ : X₁ ⟶ Y₁} {a₀ : X₀ ⟶ Y₀}
-    (ha : ι' ≫ a₁ = a₀ ≫ ι) (h₁ : a₁ ≫ t₁ = s₁ ≫ f) (h₀ : a₀ ≫ t₀ = s₀ ≫ f) (M : Y.Modules) :
-    (Modules.pullback ι').map ((Modules.pullbackCompIsoOfCommSq ⟨h₁⟩).hom.app M) ≫
-        (Modules.pullbackComp ι' s₁ ≪≫ Modules.pullbackCongr hs).hom.app
-          ((Modules.pullback f).obj M) =
-      ((Modules.pullbackCompIsoOfCommSq ⟨ha⟩).hom.app ((Modules.pullback t₁).obj M) ≫
-        (Modules.pullback a₀).map
-          ((Modules.pullbackComp ι t₁ ≪≫ Modules.pullbackCongr ht).hom.app M)) ≫
-        (Modules.pullbackCompIsoOfCommSq ⟨h₀⟩).hom.app M := by
-  rw [← cancel_mono ((Modules.pullbackComp s₀ f).hom.app M)]
-  simp only [Modules.pullbackCompIsoOfCommSq_hom_app, Iso.trans_hom, NatTrans.comp_app,
-    Functor.map_comp, Category.assoc, Iso.inv_hom_id_app, Category.comp_id]
-  -- Both sides are `ι'^* a₁^* t₁^* M ⟶ (s₀ ≫ f)^* M` through the canonical composition
-  -- isomorphisms, up to `eqToHom`.
-  rw [Modules.pullbackCongr_hom_app_comp_pullbackComp_hom_app,
-    Modules.pullbackComp_hom_app_comp_pullbackComp_hom_app_assoc,
-    ← Functor.map_comp_assoc _ ((Modules.pullbackComp s₁ f).inv.app M), Iso.inv_hom_id_app,
-    CategoryTheory.Functor.map_id, Category.id_comp,
-    Modules.pullback_map_pullbackCongr_hom_app_comp_pullbackComp_hom_app_assoc,
-    Modules.pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app_assoc,
-    Modules.pullback_map_pullbackCongr_hom_app_comp_pullbackComp_hom_app_assoc,
-    Modules.pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app_assoc,
-    Iso.inv_hom_id_app_assoc, Modules.pullbackCongr_hom_app_comp_pullbackComp_hom_app_assoc]
-  simp [Modules.pullbackCongr]
-
 /-- **Completion commutes with base change.** For a morphism `f : X ⟶ Y` mapping `V(I)` into
 `V(J)`, the pullback of the completion of a finitely presented `𝒪_Y`-module `M` along the induced
 morphism `X/V(I) ⟶ Y/V(J)` of formal completions is the completion of `f^* M`: at level `n`, both
@@ -684,8 +652,9 @@ noncomputable def completionFunctorCompPullbackIso (f : X ⟶ Y) (hf : J.comap f
   NatIso.ofComponents
     (fun M ↦ CoherentFormalModule.isoMk
       (fun n ↦ (Modules.pullbackCompIsoOfCommSq ⟨map_app_toScheme f hf n⟩).app M.obj)
-      (fun n ↦ pullbackCompIsoOfCommSq_transition f (ι_toScheme X I n) (ι_toScheme Y J n)
-        ((map f hf).naturality n) (map_app_toScheme f hf (n + 1)) (map_app_toScheme f hf n) M.obj))
+      (fun n ↦ Modules.pullback_map_pullbackCompIsoOfCommSq_hom_app_comp_pullbackComp_hom_app f
+        (ι_toScheme X I n) (ι_toScheme Y J n) ⟨(map f hf).naturality n⟩
+        ⟨map_app_toScheme f hf (n + 1)⟩ ⟨map_app_toScheme f hf n⟩ M.obj))
     (fun φ ↦ CoherentFormalModule.hom_ext fun n ↦
       (Modules.pullbackCompIsoOfCommSq ⟨map_app_toScheme f hf n⟩).hom.naturality φ.hom)
 
