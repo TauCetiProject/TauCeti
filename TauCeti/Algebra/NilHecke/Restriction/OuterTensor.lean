@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.NilHecke.Restriction.Socle
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.TensorProduct
-public import TauCeti.Algebra.TensorProduct.External
-import Mathlib.LinearAlgebra.Contraction
+public import TauCeti.Algebra.TensorProduct.SimpleModule
 
 /-!
 # The head of a parabolic nilHecke restriction
@@ -77,7 +76,7 @@ private theorem toTensorProduct_blockMap_zero_smul (a : NilHeckeAlgebra R n)
     have h := congrArg (fun z ↦ coinvariantRepresentation R (n + m) z
       (mk R (Fin (n + m)) (rename (Fin.castAdd m) p₁))) hc
     simp only [map_mul, mul_apply_eq_comp,
-      coinvariantRepresentation_blockMap_polynomialMap, LinearMap.mulLeft_apply,
+      coinvariantRepresentation_blockMap_last_polynomialMap, LinearMap.mulLeft_apply,
       coinvariantRepresentation_blockMap_zero_mk_rename_castAdd] at h
     rw [smul_eq_coinvariantRepresentation, mul_comm, h]
     simp only [map_mul, toTensorProduct_mk_rename_castAdd, toTensorProduct_mk_rename_natAdd,
@@ -87,7 +86,7 @@ private theorem toTensorProduct_blockMap_zero_smul (a : NilHeckeAlgebra R n)
   | add x y hx hy => rw [smul_add, map_add, hx, hy, map_add, smul_add]
 
 /-- The last block of strands acts on the split coinvariants through the right factor. -/
-private theorem toTensorProduct_blockMap_smul (b : NilHeckeAlgebra R m)
+private theorem toTensorProduct_blockMap_last_smul (b : NilHeckeAlgebra R m)
     (q : PolynomialCoinvariant R (Fin (n + m))) :
     toTensorProduct R n m (blockMap n m (n + m) (by omega) b • q) =
       ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] b) • toTensorProduct R n m q := by
@@ -99,7 +98,7 @@ private theorem toTensorProduct_blockMap_smul (b : NilHeckeAlgebra R m)
       (mk R (Fin (n + m)) (rename (Fin.natAdd n) p₂))) hc
     simp only [map_mul, mul_apply_eq_comp,
       coinvariantRepresentation_blockMap_zero_polynomialMap, LinearMap.mulLeft_apply,
-      coinvariantRepresentation_blockMap_mk_rename_natAdd] at h
+      coinvariantRepresentation_blockMap_last_mk_rename_natAdd] at h
     rw [smul_eq_coinvariantRepresentation, ← h]
     simp only [map_mul, toTensorProduct_mk_rename_castAdd, toTensorProduct_mk_rename_natAdd,
       Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one,
@@ -119,7 +118,7 @@ theorem toTensorProduct_smul (z : NilHeckeAlgebra R n ⊗[R] NilHeckeAlgebra R m
         (a ⊗ₜ[R] (1 : NilHeckeAlgebra R m)) * ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] b) := by
       rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
     rw [tensorProduct_smul_eq_concat_smul, concat_tmul, mul_smul,
-      toTensorProduct_blockMap_zero_smul, toTensorProduct_blockMap_smul, ← mul_smul, ← hab]
+      toTensorProduct_blockMap_zero_smul, toTensorProduct_blockMap_last_smul, ← mul_smul, ← hab]
   | add z w hz hw => rw [add_smul, map_add, hz, hw, add_smul]
 
 variable (R n m) in
@@ -152,39 +151,17 @@ section Field
 
 variable {K : Type*} [Field K] {n m : ℕ}
 
-/-- Over a field, `NHₙ ⊗ NHₘ` acts on `L(n) ⊠ L(m)` through all of its linear endomorphisms. -/
-theorem tensorPairAction_surjective :
-    Function.Surjective (BialgebraModule.tensorPairAction (A := NilHeckeAlgebra K n)
-      (B := NilHeckeAlgebra K m) K (PolynomialCoinvariant K (Fin n))
-      (PolynomialCoinvariant K (Fin m))) := by
-  intro φ
-  obtain ⟨t, rfl⟩ := (homTensorHomEquiv K (PolynomialCoinvariant K (Fin n))
-    (PolynomialCoinvariant K (Fin m)) (PolynomialCoinvariant K (Fin n))
-    (PolynomialCoinvariant K (Fin m))).surjective φ
-  induction t using TensorProduct.inductionOn with
-  | tmul f g =>
-    obtain ⟨a, rfl⟩ := coinvariantRepresentation_surjective f
-    obtain ⟨b, rfl⟩ := coinvariantRepresentation_surjective g
-    exact ⟨a ⊗ₜ b, TensorProduct.ext' fun p q ↦ by simp⟩
-  | add s t hs ht =>
-    obtain ⟨a, ha⟩ := hs
-    obtain ⟨b, hb⟩ := ht
-    exact ⟨a + b, by rw [map_add, ha, hb, map_add]⟩
-
 /-- **The outer tensor product of coinvariant modules is simple.** Over a field, `L(n) ⊠ L(m)`
-is a simple `NHₙ ⊗ NHₘ`-module. -/
+is a simple `NHₙ ⊗ NHₘ`-module, because each factor acts through all of its linear
+endomorphisms. -/
 instance instIsSimpleModuleTensorProductPolynomialCoinvariant :
     IsSimpleModule (NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K m)
       (PolynomialCoinvariant K (Fin n) ⊗[K] PolynomialCoinvariant K (Fin m)) := by
   have : Nontrivial (PolynomialCoinvariant K (Fin n) ⊗[K] PolynomialCoinvariant K (Fin m)) :=
     Module.nontrivial_of_finrank_pos (R := K) (by
       simp [Module.finrank_tensorProduct, finrank_eq_factorial, Nat.factorial_pos])
-  -- Every vector is moved to every other by a linear endomorphism, hence by `NHₙ ⊗ NHₘ`.
-  refine isSimpleModule_iff_toSpanSingleton_surjective.mpr ⟨inferInstance, fun v hv w ↦ ?_⟩
-  obtain ⟨φ, hφ⟩ := IsSimpleModule.toSpanSingleton_surjective
-    (Module.End K (PolynomialCoinvariant K (Fin n) ⊗[K] PolynomialCoinvariant K (Fin m))) hv w
-  obtain ⟨z, rfl⟩ := tensorPairAction_surjective φ
-  exact ⟨z, hφ⟩
+  exact isSimpleModule_tensorProduct_of_surjective coinvariantRepresentation_surjective
+    coinvariantRepresentation_surjective
 
 /-- **The kernel of the splitting map is the radical.** Over a field, the kernel of the map from
 the restriction to `NHₙ ⊗ NHₘ` of the coinvariant module of `n + m` strands onto `L(n) ⊠ L(m)` is
@@ -216,8 +193,9 @@ def quotientJacobsonEquivTensorProduct :
 @[simp]
 theorem quotientJacobsonEquivTensorProduct_mk (q : PolynomialCoinvariant K (Fin (n + m))) :
     quotientJacobsonEquivTensorProduct K n m (Submodule.Quotient.mk q) =
-      toTensorProduct K n m q :=
-  (rfl)
+      toTensorProduct K n m q := by
+  simp [quotientJacobsonEquivTensorProduct, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 end Field
 

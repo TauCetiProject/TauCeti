@@ -87,7 +87,7 @@ theorem coinvariantRepresentation_blockMap_zero_mk_rename_castAdd (a : NilHeckeA
 
 /-- The last `m` strands act on the coinvariants of `n + m` variables through the polynomial
 representation of `NHₘ` on the last `m` variables. -/
-theorem coinvariantRepresentation_blockMap_mk_rename_natAdd (b : NilHeckeAlgebra R m)
+theorem coinvariantRepresentation_blockMap_last_mk_rename_natAdd (b : NilHeckeAlgebra R m)
     (p : MvPolynomial (Fin m) R) :
     coinvariantRepresentation R (n + m) (blockMap n m (n + m) (by omega) b)
         (mk R (Fin (n + m)) (rename (Fin.natAdd n) p)) =
@@ -107,7 +107,7 @@ theorem coinvariantRepresentation_blockMap_mk_rename_natAdd (b : NilHeckeAlgebra
 
 /-- Polynomials in the last `m` dots act on the coinvariants of `n + m` variables by
 multiplication. -/
-theorem coinvariantRepresentation_blockMap_polynomialMap
+theorem coinvariantRepresentation_blockMap_last_polynomialMap
     (p : MvPolynomial (Fin m) R) :
     coinvariantRepresentation R (n + m) (blockMap n m (n + m) (by omega) (polynomialMap R m p)) =
       LinearMap.mulLeft R (mk R (Fin (n + m)) (rename (Fin.natAdd n) p)) := by

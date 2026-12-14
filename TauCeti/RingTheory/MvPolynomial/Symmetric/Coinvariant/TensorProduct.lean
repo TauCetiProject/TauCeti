@@ -92,9 +92,7 @@ blocks. -/
 @[simp]
 theorem toTensorProduct_mk (p : MvPolynomial (Fin (n + m)) R) :
     toTensorProduct R n m (mk R (Fin (n + m)) p) = aeval (tensorProductVariables R n m) p := by
-  rw [mk_def, toTensorProduct]
-  -- The lift of a quotient map evaluates on classes by definition.
-  rfl
+  rw [mk_def, toTensorProduct, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
 
 /-- A polynomial in the first `n` variables goes to the left tensor factor. -/
 -- Simplify this composite before the general representative rule expands it.
@@ -145,6 +143,7 @@ theorem toTensorProduct_surjective : Function.Surjective (toTensorProduct R n m)
 coinvariant algebra of `n + m` variables that is stable under addition, it suffices to prove it
 for the products of a class of a polynomial in the first `n` variables and a class of a
 polynomial in the last `m` variables. -/
+@[elab_as_elim]
 theorem induction_on_mk_rename_castAdd_mul {motive : PolynomialCoinvariant R (Fin (n + m)) → Prop}
     (q : PolynomialCoinvariant R (Fin (n + m)))
     (mul : ∀ (p₁ : MvPolynomial (Fin n) R) (p₂ : MvPolynomial (Fin m) R),
