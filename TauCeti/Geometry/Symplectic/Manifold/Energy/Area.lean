@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.Energy.Surface
 public import TauCeti.Geometry.Symplectic.Wirtinger
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # The metric area of a map from a surface
@@ -134,6 +136,18 @@ theorem wedgeNorm_zero_right (v : TangentSpace I x) : form.wedgeNorm J x v 0 = 0
     map_zero]
   norm_num
 
+/-- The wedge of a vector with itself has norm zero. -/
+@[simp]
+theorem wedgeNorm_self (v : TangentSpace I x) : form.wedgeNorm J x v v = 0 := by
+  rw [wedgeNorm_def, show 2⁻¹ * (form.eval₂ x v (J x v) + form.eval₂ x v (J x v)) =
+    form.eval₂ x v (J x v) by ring, ← sq, sub_self, Real.sqrt_zero]
+
+/-- The wedge norm is symmetric in its two vectors. -/
+theorem wedgeNorm_comm (v w : TangentSpace I x) :
+    form.wedgeNorm J x v w = form.wedgeNorm J x w v := by
+  rw [wedgeNorm_def, wedgeNorm_def, mul_comm (form.eval₂ x v (J x v)),
+    add_comm (form.eval₂ x v (J x w))]
+
 /-- **Rotating a pair in its plane.** Replacing `(v, w)` by `(a v + b w, a w - b v)` multiplies the
 wedge norm by `a² + b²`, the determinant of the change of pair. -/
 theorem wedgeNorm_smul_add_smul_smul_sub_smul (a b : ℝ) (v w : TangentSpace I x) :
@@ -173,29 +187,6 @@ theorem Tames.two_mul_wedgeNorm_le (h : form.Tames J) (v w : TangentSpace I x) :
   nlinarith [sq_nonneg (form.eval₂ x v (J x v) - form.eval₂ x w (J x w)),
     sq_nonneg (2⁻¹ * (form.eval₂ x v (J x w) + form.eval₂ x w (J x v)))]
 
-/-- The real arithmetic behind the equality case of `2 |v ∧ w|_g ≤ |v|² + |w|²`: for `p, q ≥ 0`,
-`2 √(p q - (r / 2)²) = p + q` exactly when `p = q` and `r = 0`, provided `r` vanishes with `p`. -/
-private theorem two_mul_sqrt_eq_add_iff {p q r : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
-    (hr : p = 0 → r = 0) :
-    2 * √(p * q - (2⁻¹ * r) ^ 2) = p + q ↔ p = q ∧ r = 0 := by
-  constructor
-  · intro heq
-    -- A negative Gram determinant would force `p + q = 0`, hence `r = 0` and a determinant `0`.
-    have hG : 0 ≤ p * q - (2⁻¹ * r) ^ 2 := by
-      by_contra hneg
-      rw [Real.sqrt_eq_zero'.2 (le_of_not_ge hneg), mul_zero] at heq
-      have hp0 : p = 0 := by linarith
-      rw [hp0, hr hp0] at hneg
-      norm_num at hneg
-    have h4 : (2 * √(p * q - (2⁻¹ * r) ^ 2)) ^ 2 = 4 * (p * q - (2⁻¹ * r) ^ 2) := by
-      rw [mul_pow, Real.sq_sqrt hG]
-      norm_num
-    rw [heq] at h4
-    refine ⟨?_, ?_⟩ <;> nlinarith [sq_nonneg (p - q), sq_nonneg r]
-  · rintro ⟨rfl, rfl⟩
-    rw [show p * p - (2⁻¹ * 0 : ℝ) ^ 2 = p * p by ring, Real.sqrt_mul_self hp]
-    ring
-
 /-- The equality case of `2 |v ∧ w|_g ≤ |v|² + |w|²` under tameness: it holds exactly when `v`
 and `w` have the same length and are orthogonal for the symmetrized metric. -/
 theorem Tames.two_mul_wedgeNorm_eq_iff (h : form.Tames J) (v w : TangentSpace I x) :
@@ -203,7 +194,8 @@ theorem Tames.two_mul_wedgeNorm_eq_iff (h : form.Tames J) (v w : TangentSpace I 
       form.eval₂ x v (J x v) = form.eval₂ x w (J x w) ∧
         form.eval₂ x v (J x w) + form.eval₂ x w (J x v) = 0 := by
   rw [wedgeNorm_def]
-  refine two_mul_sqrt_eq_add_iff (h.eval₂_nonneg x v) (h.eval₂_nonneg x w) fun hp ↦ ?_
+  refine Real.two_mul_sqrt_mul_sub_sq_eq_add_iff (h.eval₂_nonneg x v) (h.eval₂_nonneg x w)
+    fun hp ↦ ?_
   -- A vector of length zero for a taming form vanishes.
   obtain rfl : v = 0 := by
     by_contra hv
@@ -327,33 +319,30 @@ private theorem areaForm_symmL_apply (h2 : finrank ℝ E' = 2)
     exact (congrArg (T.continuousLinearMapAt ℝ y) h0).trans (map_zero _)
   have hκ : T.symmL ℝ y κ = j y W := by
     rw [T.symmL_apply hy, T.symm_apply_apply_mk hy]
-  have hpair (f : TangentSpace I' y [⋀^Fin 2]→ₗ[ℝ] ℝ) (z : Fin 2 → E') :
-      f.compLinearMap (T.symmL ℝ y : E' →ₗ[ℝ] TangentSpace I' y) z = f (T.symmL ℝ y ∘ z) :=
-    AlternatingMap.compLinearMap_apply _ _ _
   have hfr : (T.symmL ℝ y : E' → TangentSpace I' y) ∘ ![bE 0, κ] = ![W, j y W] := by
     ext i
     fin_cases i
     · rfl
     · exact hκ
-  -- Every alternating form on the model plane is its value on `bE` times `det_{bE}`.
-  have hdet (f : TangentSpace I' y [⋀^Fin 2]→ₗ[ℝ] ℝ) (z : Fin 2 → E') :
-      f (T.symmL ℝ y ∘ z) = f (T.symmL ℝ y ∘ bE) * bE.det z := by
-    have h := congrArg (fun g ↦ g z)
-      ((f.compLinearMap (T.symmL ℝ y : E' →ₗ[ℝ] TangentSpace I' y)).eq_smul_basis_det bE)
-    simpa only [_root_.smul_apply, smul_eq_mul, hpair] using h
   -- The frame `(W, j W)` has determinant `1` in itself, so `det_{bE} (bE 0, κ) ≠ 0`.
   have hδ : bE.det ![bE 0, κ] ≠ 0 := by
     intro h0
-    have h1 := hdet (j.complexFrame hWne hc).det ![bE 0, κ]
-    rw [hfr, h0, mul_zero, show ![W, j y W] = ⇑(j.complexFrame hWne hc) from
-      (j.coe_complexFrame hWne hc).symm, Basis.det_self] at h1
+    have := Module.finite_of_finrank_eq_succ hc
+    have h1 := ((j.complexFrame hWne hc).det.toContinuousAlternatingMap.compContinuousLinearMap
+      (T.symmL ℝ y)).apply_eq_det_mul bE ![bE 0, κ]
+    rw [ContinuousAlternatingMap.compContinuousLinearMap_apply,
+      AlternatingMap.coe_toContinuousAlternatingMap, hfr, h0, zero_mul,
+      ← j.coe_complexFrame hWne hc, Basis.det_self] at h1
     exact one_ne_zero h1
   refine ⟨hδ, ?_⟩
-  have hframe := hdet (form.areaForm J j u y).toAlternatingMap ![bE 0, κ]
-  rw [ContinuousAlternatingMap.coe_toAlternatingMap, hfr, areaForm_apply_frame hc] at hframe
-  have hv := hdet (form.areaForm J j u y).toAlternatingMap v
-  rw [ContinuousAlternatingMap.coe_toAlternatingMap] at hv
-  rw [hv, hframe, mul_div_cancel_right₀ _ hδ]
+  -- Every top form on the model plane is `det_{bE}` times its value on `bE`.
+  have hframe := ((form.areaForm J j u y).compContinuousLinearMap (T.symmL ℝ y)).apply_eq_det_mul
+    bE ![bE 0, κ]
+  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, hfr, areaForm_apply_frame hc]
+    at hframe
+  have hv := ((form.areaForm J j u y).compContinuousLinearMap (T.symmL ℝ y)).apply_eq_det_mul bE v
+  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply] at hv
+  rw [hv, hframe, mul_div_cancel_left₀ _ hδ, mul_comm]
 
 /-- Along a `C¹` map `u`, the wedge norm `|du P ∧ du Q|_g` of the images of two tangent fields
 continuous at `x` is continuous at `x`. -/
@@ -498,9 +487,8 @@ theorem Tames.area_le_energy (htame : form.Tames J)
     (hu : ContMDiff I' I 1 u) :
     form.area J j o u ≤ form.energy J j o u := by
   rw [area_def, energy_def]
-  exact j.integralTopForm_le_of_forall_le ho (isSmoothForm_areaForm hu)
-    (isSmoothForm_energyForm hu le_rfl) (isClosed_tsupport _).isCompact
-    (isClosed_tsupport _).isCompact fun c ↦
+  exact j.integralTopForm_le_of_forall_le_of_compactSpace ho (isSmoothForm_areaForm hu)
+    (isSmoothForm_energyForm hu le_rfl) fun c ↦
       htame.areaForm_apply_frame_le_energyForm_apply_frame
         (o.fact_finrank_tangentSpace c).out
 
@@ -518,9 +506,8 @@ theorem Tames.area_eq_energy_iff (htame : form.Tames J)
         form.eval₂ (u c) (mfderiv I' I u c e) (J (u c) (mfderiv I' I u c (j c e))) +
           form.eval₂ (u c) (mfderiv I' I u c (j c e)) (J (u c) (mfderiv I' I u c e)) = 0 := by
   have hc (c : C) : finrank ℝ (TangentSpace I' c) = 2 := (o.fact_finrank_tangentSpace c).out
-  rw [area_def, energy_def, j.integralTopForm_eq_iff_of_forall_le ho (isSmoothForm_areaForm hu)
-    (isSmoothForm_energyForm hu le_rfl) (isClosed_tsupport _).isCompact
-    (isClosed_tsupport _).isCompact
+  rw [area_def, energy_def, j.integralTopForm_eq_iff_of_forall_le_of_compactSpace ho
+    (isSmoothForm_areaForm hu) (isSmoothForm_energyForm hu le_rfl)
     fun c ↦ htame.areaForm_apply_frame_le_energyForm_apply_frame (hc c)]
   exact forall_congr' fun c ↦ forall_congr' fun e ↦
     htame.areaForm_apply_frame_eq_energyForm_apply_frame_iff (hc c) e
@@ -534,8 +521,8 @@ theorem Compatible.integralTopForm_mpullback_le_area (hcompat : form.Compatible 
     (hu : ContMDiff I' I 1 u) :
     integralTopForm o (mpullback I' I u form.val) ≤ form.area J j o u := by
   rw [area_def]
-  exact j.integralTopForm_le_of_forall_le ho (isSmoothForm_mpullback hu) (isSmoothForm_areaForm hu)
-    (isClosed_tsupport _).isCompact (isClosed_tsupport _).isCompact fun c ↦
+  exact j.integralTopForm_le_of_forall_le_of_compactSpace ho (isSmoothForm_mpullback hu)
+    (isSmoothForm_areaForm hu) fun c ↦
       hcompat.mpullback_apply_frame_le_areaForm_apply_frame
         (o.fact_finrank_tangentSpace c).out
 
@@ -552,8 +539,8 @@ theorem Compatible.integralTopForm_mpullback_eq_area_iff (hcompat : form.Compati
       mfderiv I' I u c e = 0 ∨ ∃ a b : ℝ, 0 ≤ b ∧
         mfderiv I' I u c (j c e) = a • mfderiv I' I u c e + b • J (u c) (mfderiv I' I u c e) := by
   have hc (c : C) : finrank ℝ (TangentSpace I' c) = 2 := (o.fact_finrank_tangentSpace c).out
-  rw [area_def, j.integralTopForm_eq_iff_of_forall_le ho (isSmoothForm_mpullback hu)
-    (isSmoothForm_areaForm hu) (isClosed_tsupport _).isCompact (isClosed_tsupport _).isCompact
+  rw [area_def, j.integralTopForm_eq_iff_of_forall_le_of_compactSpace ho
+    (isSmoothForm_mpullback hu) (isSmoothForm_areaForm hu)
     fun c ↦ hcompat.mpullback_apply_frame_le_areaForm_apply_frame (hc c)]
   exact forall_congr' fun c ↦ forall_congr' fun e ↦
     hcompat.mpullback_apply_frame_eq_areaForm_apply_frame_iff (hc c) e

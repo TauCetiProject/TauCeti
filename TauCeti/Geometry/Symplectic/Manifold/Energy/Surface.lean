@@ -332,9 +332,8 @@ theorem Compatible.integralTopForm_mpullback_le_energy (hcompat : form.Compatibl
       b.orientation = o.orientationAt c)
     (hu : ContMDiff I' I 1 u) :
     integralTopForm o (mpullback I' I u form.val) ≤ form.energy J j o u :=
-  j.integralTopForm_le_of_forall_le ho (isSmoothForm_mpullback hu)
-    (isSmoothForm_energyForm hu le_rfl) (isClosed_tsupport _).isCompact
-    (isClosed_tsupport _).isCompact hcompat.mpullback_apply_frame_le_energyForm_apply_frame
+  j.integralTopForm_le_of_forall_le_of_compactSpace ho (isSmoothForm_mpullback hu)
+    (isSmoothForm_energyForm hu le_rfl) hcompat.mpullback_apply_frame_le_energyForm_apply_frame
 
 /-- **The equality case of the Wirtinger inequality.** For a compatible pair, a `C¹` map from a
 compact surface, oriented so that the frames `(e, j e)` are positive, has energy equal to its
@@ -348,9 +347,9 @@ theorem Compatible.energy_eq_integralTopForm_mpullback_iff (hcompat : form.Compa
   refine ⟨fun h c ↦ isPseudoholomorphicAt_iff_mfderiv.2
     ⟨(hu c).mdifferentiableAt one_ne_zero, fun e ↦ ?_⟩, energy_eq_integralTopForm_mpullback⟩
   -- Equal integrals force the energy form and `u^* form` to agree on every frame.
-  rw [energy_def, eq_comm, j.integralTopForm_eq_iff_of_forall_le ho (isSmoothForm_mpullback hu)
-    (isSmoothForm_energyForm hu le_rfl) (isClosed_tsupport _).isCompact
-    (isClosed_tsupport _).isCompact hcompat.mpullback_apply_frame_le_energyForm_apply_frame] at h
+  rw [energy_def, eq_comm, j.integralTopForm_eq_iff_of_forall_le_of_compactSpace ho
+    (isSmoothForm_mpullback hu) (isSmoothForm_energyForm hu le_rfl)
+    hcompat.mpullback_apply_frame_le_energyForm_apply_frame] at h
   exact (hcompat.energyForm_apply_frame_eq_mpullback_apply_frame_iff c e).1 (h c e).symm
 
 /-- **Zero energy.** Under tameness, a `C¹` map from a compact surface, oriented so that the frames
