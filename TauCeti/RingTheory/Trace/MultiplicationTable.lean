@@ -37,7 +37,7 @@ alone.
 * `TauCeti.weightedHermiteMatrix_apply`: the entries are `Tr_{A/K} (h * b i * b j)`.
 * `TauCeti.weightedHermiteMatrix_eq_toMatrix`: the weighted Hermite matrix is the matrix of
   `(traceForm K A).compl₂ (lmul K A h)`.
-* `TauCeti.weightedHermiteMatrix_basis_toMatrix`: the change-of-basis law `Pᵀ H P`.
+* `TauCeti.weightedHermiteMatrix_mul_basis_toMatrix`: the change-of-basis law `Pᵀ H P`.
 * `TauCeti.MultiplicationTable.mulCoords_eq_repr_mul`: on a represented table the coordinate
   product is the multiplication of `A`.
 * `TauCeti.MultiplicationTable.leftMulMatrix_eq`: the table multiplication matrix is
@@ -47,8 +47,10 @@ alone.
 
 ## References
 
-* S. Basu, R. Pollack, M.-F. Roy, *Algorithms in Real Algebraic Geometry*,
-  <https://doi.org/10.1007/3-540-33099-2>
+* S. Basu, R. Pollack, M.-F. Roy,
+  [*Algorithms in Real Algebraic Geometry*](https://doi.org/10.1007/3-540-33099-2),
+  2nd ed., Springer, 2006. §4.6, pp. 150-152, for the weighted Hermite matrix, and
+  Algorithms 12.4-12.5, pp. 453-454, for the computation from a multiplication table.
 -/
 
 public section
@@ -72,6 +74,7 @@ theorem weightedHermiteMatrix_def (b : Module.Basis ι K A) (h : A) :
   (rfl)
 
 /-- Each entry is the trace of multiplication by the weight and the two basis elements. -/
+@[simp]
 theorem weightedHermiteMatrix_apply (b : Module.Basis ι K A) (h : A) (i j : ι) :
     weightedHermiteMatrix b h i j = Algebra.trace K A (h * b i * b j) := by
   have entry := congrFun (Algebra.traceMatrix_of_basis_mulVec b (h * b j)) i
@@ -120,7 +123,7 @@ theorem weightedHermiteMatrix_smul (b : Module.Basis ι K A) (c : K) (h : A) :
 /-- The change-of-basis law: if the columns of `P = b.toMatrix c` are the vectors of `c` in the
 coordinates of `b`, then the weighted Hermite matrix in `c` is `Pᵀ H P`, with `H` the weighted
 Hermite matrix in `b`. -/
-theorem weightedHermiteMatrix_basis_toMatrix {ι' : Type*} [Fintype ι'] [DecidableEq ι']
+theorem weightedHermiteMatrix_mul_basis_toMatrix {ι' : Type*} [Fintype ι'] [DecidableEq ι']
     (b : Module.Basis ι K A) (c : Module.Basis ι' K A) (h : A) :
     (b.toMatrix c)ᵀ * weightedHermiteMatrix b h * b.toMatrix c = weightedHermiteMatrix c h := by
   rw [weightedHermiteMatrix_eq_toMatrix, weightedHermiteMatrix_eq_toMatrix,
