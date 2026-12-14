@@ -82,6 +82,11 @@ none of the further theory built on it.
 * `TauCeti.MonoidAlgebra.singleOneSMulLinearMap` and `LinearMap.toMonoidAlgebraLinearMap`:
   noncommutative (`Semiring`) generalizations of Mathlib's `MonoidAlgebra.GroupSMul.linearMap` and
   `MonoidAlgebra.equivariantOfLinearOfComm`.
+* `LinearMap.map_smul_of_mapRingHom`: a map semilinear along
+  `MonoidAlgebra.mapRingHom G φ` is semilinear along `φ` for the scalar actions of the
+  coefficient rings.
+* `LinearMap.map_single_one_smul`: such a map commutes with the action of a single
+  group element with coefficient `1`.
 * `MonoidAlgebra.lift_apply_eq_sum`: over a finite monoid, `lift F x` is the finite sum
   `∑ m, x_m • F m`.
 * `MonoidAlgebra.coeff_curryAlgEquiv_symm`, `AddMonoidAlgebra.coeff_curryAlgEquiv_symm`,
@@ -347,6 +352,42 @@ theorem _root_.LinearMap.toMonoidAlgebraLinearMap_apply (f : P →ₗ[Λ] Q)
 end Equivariant
 
 end ModuleAction
+
+section Semilinear
+
+open _root_.MonoidAlgebra
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] {G : Type*} [Monoid G]
+  {X : Type*} [AddCommMonoid X] [Module R X] [Module R[G] X] [IsScalarTower R R[G] X]
+  {Y : Type*} [AddCommMonoid Y] [Module S Y] [Module S[G] Y] [IsScalarTower S S[G] Y]
+  {φ : R →+* S} (f : X →ₛₗ[MonoidAlgebra.mapRingHom G φ] Y)
+
+/-- A map between modules over monoid algebras that is semilinear along the coefficientwise
+map `MonoidAlgebra.mapRingHom G φ` is semilinear along `φ` itself, for the scalar actions of
+the coefficient rings on the two modules. -/
+theorem _root_.LinearMap.map_smul_of_mapRingHom (r : R) (x : X) :
+    f (r • x) = φ r • f x := by
+  rw [← algebraMap_smul R[G] r x, f.map_smulₛₗ]
+  simpa using algebraMap_smul S[G] (φ r) (f x)
+
+end Semilinear
+
+section SemilinearSingle
+
+open _root_.MonoidAlgebra
+
+variable {R S : Type*} [Semiring R] [Semiring S] {G : Type*} [Monoid G]
+  {X Y : Type*} [AddCommMonoid X] [Module R[G] X] [AddCommMonoid Y] [Module S[G] Y]
+  {φ : R →+* S} (f : X →ₛₗ[MonoidAlgebra.mapRingHom G φ] Y)
+
+/-- A map between modules over monoid algebras that is semilinear along the coefficientwise
+map `MonoidAlgebra.mapRingHom G φ` commutes with the action of a single group element with
+coefficient `1`, since `φ` sends `1` to `1`. -/
+theorem _root_.LinearMap.map_single_one_smul (g : G) (x : X) :
+    f (MonoidAlgebra.single g (1 : R) • x) = MonoidAlgebra.single g (1 : S) • f x := by
+  rw [f.map_smulₛₗ, MonoidAlgebra.mapRingHom_single, map_one]
+
+end SemilinearSingle
 
 end MonoidAlgebra
 
