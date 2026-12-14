@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.SimpleModule.Basic
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
@@ -115,3 +116,38 @@ theorem LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule {R M N P : Typ
       (f.rangeRestrict.liftOfSurjective f.surjective_rangeRestrict ⟨g, by rwa [ker_rangeRestrict]⟩)
     refine ⟨g', LinearMap.ext fun x ↦ ?_⟩
     simpa using LinearMap.congr_fun hg' (f.rangeRestrict x)
+
+open Module in
+/-- Given a split projection `p` with section `E` on a finite-dimensional space, if `f` kills
+only vectors in the kernel of `p`, an injective change of coordinates after `f` recovers the
+projection and fixes the image of the section. -/
+theorem LinearMap.exists_injective_comp_of_ker_le {K V U : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] [Module.Finite K V] [AddCommGroup U] [Module K U]
+    (f : V →ₗ[K] V) (p : V →ₗ[K] U) (E : U →ₗ[K] V) (hs : p ∘ₗ E = LinearMap.id)
+    (hker : ker f ≤ ker p) :
+    ∃ R : V →ₗ[K] V, Function.Injective R ∧ (∀ z, p (R (f z)) = p z) ∧ ∀ a, R (f (E a)) = E a := by
+  have hpE (a) : p (E a) = a := LinearMap.congr_fun hs a
+  obtain ⟨Y, hY⟩ := (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule f p).2 hker
+  have hYf (z) : Y (f z) = p z := LinearMap.congr_fun hY z
+  have hYc (a) : Y (f (E a)) = a := by rw [hYf, hpE]
+  -- The kernels of `Y` and of `p` have the same dimension, since both maps are onto.
+  have hrank : finrank K (LinearMap.ker Y) = finrank K (LinearMap.ker p) := by
+    have h1 := LinearMap.finrank_range_add_finrank_ker Y
+    have h2 := LinearMap.finrank_range_add_finrank_ker p
+    rw [LinearMap.range_eq_top.2 fun a ↦ ⟨f (E a), hYc a⟩, finrank_top] at h1
+    rw [LinearMap.range_eq_top.2 fun a ↦ ⟨E a, hpE a⟩, finrank_top] at h2
+    omega
+  let L := LinearEquiv.ofFinrankEq _ _ hrank
+  let π : V →ₗ[K] LinearMap.ker Y :=
+    LinearMap.codRestrict _ (LinearMap.id - (f ∘ₗ E) ∘ₗ Y) fun x ↦ by simp [hYc]
+  have hπ (a) : π (f (E a)) = 0 := Subtype.ext (by simp [π, hYc])
+  have hpL (x) : p (L x) = 0 := (L x).property
+  refine ⟨E ∘ₗ Y + (LinearMap.ker p).subtype ∘ₗ L.toLinearMap ∘ₗ π, ?_, fun z ↦ ?_, fun a ↦ ?_⟩
+  · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+    have hY0 : Y x = 0 := by
+      simpa [hpE, hpL] using congr(p $hx)
+    have hπx : π x = ⟨x, hY0⟩ := Subtype.ext (by simp [π, hY0])
+    have h : (⟨x, hY0⟩ : LinearMap.ker Y) = 0 := by simpa [hY0, hπx] using hx
+    exact congr_arg Subtype.val h
+  · simp [hpE, hpL, hYf]
+  · simp [hπ, hYc]

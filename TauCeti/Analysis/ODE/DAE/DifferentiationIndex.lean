@@ -8,9 +8,6 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.Matrix.WeierstrassForm
-import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.Dimension.Free
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 
 /-!
@@ -65,7 +62,7 @@ public section
 
 noncomputable section
 
-open Matrix Module
+open Matrix
 
 variable {K : Type*} {n : ℕ}
 
@@ -222,45 +219,6 @@ private theorem firstBlock_firstBlockIncl (a : Fin n → K) :
   ext i
   simp [firstBlock, firstBlockIncl_apply]
 
-/-- The linear-algebra core of `Matrix.isOneFull_iff`: if `f z = 0` forces `z₀ = 0`, then some
-injective `R` sends `f z` to a vector with first block `z₀` and `f (a, 0, …, 0)` to
-`(a, 0, …, 0)`. -/
-private theorem exists_injective_of_ker
-    (f : (Fin (ℓ + 1) × Fin n → K) →ₗ[K] (Fin (ℓ + 1) × Fin n → K))
-    (hf : ∀ z, f z = 0 → ∀ i, z (0, i) = 0) :
-    ∃ R : (Fin (ℓ + 1) × Fin n → K) →ₗ[K] (Fin (ℓ + 1) × Fin n → K), Function.Injective R ∧
-      (∀ z, firstBlock K ℓ n (R (f z)) = firstBlock K ℓ n z) ∧
-      ∀ a, R (f (firstBlockIncl K ℓ n a)) = firstBlockIncl K ℓ n a := by
-  set p := firstBlock K ℓ n
-  set E := firstBlockIncl K ℓ n
-  have hpE (a) : p (E a) = a := firstBlock_firstBlockIncl a
-  -- A left inverse `Y` of `f` up to `p`: `Y (f z) = p z`.
-  have hker : LinearMap.ker f ≤ LinearMap.ker p := fun z hz ↦ funext (hf z hz)
-  obtain ⟨Y, hY⟩ := (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule f p).2 hker
-  have hYf (z) : Y (f z) = p z := LinearMap.congr_fun hY z
-  have hYc (a) : Y (f (E a)) = a := by rw [hYf, hpE]
-  -- The kernels of `Y` and of `p` have the same dimension, since both maps are onto.
-  have hrank : finrank K (LinearMap.ker Y) = finrank K (LinearMap.ker p) := by
-    have h1 := LinearMap.finrank_range_add_finrank_ker Y
-    have h2 := LinearMap.finrank_range_add_finrank_ker p
-    rw [LinearMap.range_eq_top.2 fun a ↦ ⟨f (E a), hYc a⟩, finrank_top] at h1
-    rw [LinearMap.range_eq_top.2 fun a ↦ ⟨E a, hpE a⟩, finrank_top] at h2
-    omega
-  let L := LinearEquiv.ofFinrankEq _ _ hrank
-  let π : (Fin (ℓ + 1) × Fin n → K) →ₗ[K] LinearMap.ker Y :=
-    LinearMap.codRestrict _ (LinearMap.id - (f ∘ₗ E) ∘ₗ Y) fun x ↦ by simp [hYc]
-  have hπ (a) : π (f (E a)) = 0 := Subtype.ext (by simp [π, hYc])
-  have hpL (x) : p (L x) = 0 := (L x).property
-  refine ⟨E ∘ₗ Y + (LinearMap.ker p).subtype ∘ₗ L.toLinearMap ∘ₗ π, ?_, fun z ↦ ?_, fun a ↦ ?_⟩
-  · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-    have hY0 : Y x = 0 := by
-      simpa [hpE, hpL] using congr(p $hx)
-    have hπx : π x = ⟨x, hY0⟩ := Subtype.ext (by simp [π, hY0])
-    have h : (⟨x, hY0⟩ : LinearMap.ker Y) = 0 := by simpa [hY0, hπx] using hx
-    exact congr_arg Subtype.val h
-  · simp [hpE, hpL, hYf]
-  · simp [hπ, hYc]
-
 /-- **1-fullness in terms of the kernel**: over a field, a block matrix `M` is 1-full exactly
 when `M z = 0` forces the first block `z₀` of `z` to vanish. -/
 theorem isOneFull_iff {M : Matrix (Fin (ℓ + 1) × Fin n) (Fin (ℓ + 1) × Fin n) K} :
@@ -272,7 +230,9 @@ theorem isOneFull_iff {M : Matrix (Fin (ℓ + 1) × Fin n) (Fin (ℓ + 1) × Fin
     rw [← h, mulVec, dotProduct]
     simp [hR (0, i) _ (Or.inl rfl), ite_mul]
   · intro hker
-    obtain ⟨R, hRinj, hR0, hRE⟩ := exists_injective_of_ker M.mulVecLin hker
+    obtain ⟨R, hRinj, hR0, hRE⟩ :=
+      M.mulVecLin.exists_injective_comp_of_ker_le (firstBlock K ℓ n) (firstBlockIncl K ℓ n)
+        (LinearMap.ext firstBlock_firstBlockIncl) (fun z hz ↦ funext (hker z hz))
     have hRm : (LinearMap.toMatrix' R).mulVec = R := funext (LinearMap.toMatrix'_mulVec R)
     refine ⟨LinearMap.toMatrix' R, (isUnit_iff_isUnit_det _).1
       (mulVec_injective_iff_isUnit.1 (hRm ▸ hRinj)), fun ⟨x1, x2⟩ ⟨y1, y2⟩ hxy ↦ ?_⟩
@@ -367,7 +327,7 @@ theorem exists_inflatedMatrix_mulVec_eq_zero (hℓ : ℓ < nilpotencyClass W.N) 
     ∃ z : Fin (ℓ + 1) × Fin n → K, inflatedMatrix B A ℓ *ᵥ z = 0 ∧ ∃ i, z (0, i) ≠ 0 := by
   set ν := nilpotencyClass W.N
   have hneg (k : ℕ) : (-W.N) ^ k = 0 ↔ W.N ^ k = 0 :=
-    ⟨fun h ↦ by rw [← neg_neg W.N, neg_pow, h, mul_zero], fun h ↦ by rw [neg_pow, h, mul_zero]⟩
+    by rw [neg_pow, (isUnit_neg_one.pow k).mul_right_eq_zero]
   have : Nontrivial (Matrix (Fin W.q) (Fin W.q) K) := by
     by_contra hc
     rw [not_nontrivial_iff_subsingleton] at hc
@@ -405,12 +365,11 @@ theorem exists_inflatedMatrix_mulVec_eq_zero (hℓ : ℓ < nilpotencyClass W.N) 
       simp only [h, Pi.neg_apply]
       exact neg_add_cancel _
   · by_contra! h
-    have hQ : Function.Injective W.Q.mulVec :=
-      mulVec_injective_of_isUnit ((isUnit_iff_isUnit_det _).2 W.isUnit_det_Q)
-    have h0 : Sum.elim (0 : Fin W.r → K) (w 0) ∘ W.e.symm = 0 :=
-      hQ (by rw [mulVec_zero]; exact funext h)
-    refine hv (funext fun j ↦ ?_)
-    simpa [w] using congrFun h0 (W.e (Sum.inr j))
+    have h0 : w 0 = 0 := by
+      apply W.mulVec_submatrix_Q_injective
+      rw [W.submatrix_Q_mulVec, mulVec_zero]
+      exact funext h
+    exact hv (by simpa [w] using h0)
 
 /-- **1-fullness of the inflated matrix**: for a pencil with a Weierstrass form, `M_ℓ` is 1-full
 exactly when `ℓ` is at least the nilpotency index of `N`. -/
