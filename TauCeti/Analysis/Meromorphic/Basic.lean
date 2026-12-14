@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Meromorphic.Basic
+public import Mathlib.Data.Matrix.Mul
 
 /-!
 # Basic properties of meromorphic functions
@@ -84,3 +85,12 @@ theorem MeromorphicOn.sphere_abs_of_closedBall
     MeromorphicOn f (Metric.sphere c |r|) := by
   rw [abs_of_nonneg hr]
   exact hf.mono_set Metric.sphere_subset_closedBall
+
+/-- The product of two matrix-valued functions with meromorphic entries has meromorphic entries. -/
+theorem MeromorphicAt.matrix_mul {𝕜 α β γ : Type*} [NontriviallyNormedField 𝕜] [Fintype β]
+    {a : 𝕜 → Matrix α β 𝕜} {b : 𝕜 → Matrix β γ 𝕜} {z : 𝕜}
+    (ha : ∀ i k, MeromorphicAt (fun w ↦ a w i k) z)
+    (hb : ∀ k j, MeromorphicAt (fun w ↦ b w k j) z) :
+    ∀ i j, MeromorphicAt (fun w ↦ (a w * b w) i j) z := fun i j ↦ by
+  simp only [Matrix.mul_apply]
+  exact MeromorphicAt.fun_sum fun k _ ↦ (ha i k).mul (hb k j)
