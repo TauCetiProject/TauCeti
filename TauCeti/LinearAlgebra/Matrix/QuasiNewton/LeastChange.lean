@@ -7,9 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.QuasiNewton.Basic
-import TauCeti.Analysis.Matrix.PosDef.Trace
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.Vec
 import TauCeti.Logic.Function.Basic
 
 /-!
@@ -24,7 +24,7 @@ The argument is a Pythagorean identity. With `M = W⁻¹`, so that `M y = s`, th
 `M (D - B) M` has the form `a sᵀ + s bᵀ`. Hence it is orthogonal, in the trace pairing, to every
 symmetric `Z` with `Z s = 0`, and these `Z` are the differences `X - D` of feasible matrices. So
 the objective at `X` exceeds the objective at `D` by `trace (M Z M Z)`, which is positive for
-`Z ≠ 0` (`Matrix.PosDef.trace_mul_mul_mul_pos`).
+`Z ≠ 0` (`Matrix.PosDef.trace_conjTranspose_mul_mul_mul_pos`).
 
 The inverse BFGS update is the DFP update with `s` and `y` interchanged, so it has the dual
 characterization: for a positive definite weight `M` with `M y = s`, `bfgsInvUpdate H s y` is the
@@ -71,28 +71,27 @@ theorem trace_mul_dfpUpdate_sub_mul_mul_eq_zero (B : Matrix ι ι 𝕜) {s y : �
   have hMyyM : M * vecMulVec y y * M = vecMulVec s s := by
     rw [mul_vecMulVec, vecMulVec_mul, hMy, hyM]
   have hMDM : M * dfpUpdate B s y * M = P * B * P + ρ • vecMulVec s s := by
-    have h : M * (Qᵀ * B * Q) * M = M * Qᵀ * B * (Q * M) := by simp only [Matrix.mul_assoc]
-    rw [dfpUpdate_eq_transpose_mul_mul_add, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
-      Matrix.smul_mul, hMyyM, h, hMQ, hQM]
+    calc M * dfpUpdate B s y * M = M * Qᵀ * B * (Q * M) + ρ • (M * vecMulVec y y * M) := by
+          rw [dfpUpdate_eq_transpose_mul_mul_add]
+          simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
+            Matrix.mul_assoc]
+          rfl
+      _ = P * B * P + ρ • vecMulVec s s := by rw [hMQ, hQM, hMyyM]
   -- `Z` absorbs the correction `ρ s sᵀ` on both sides: `P Z = M Z` and `Z P = Z M`.
   have hPZ : P * Z = M * Z := by
     simp [P, Matrix.sub_mul, vecMulVec_mul, hsZ]
   have hZP : Z * P = Z * M := by
     simp [P, Matrix.mul_sub, mul_vecMulVec, hZs]
+  have hPZP : P * Z * P = M * Z * M := by
+    rw [hPZ, Matrix.mul_assoc, hZP, Matrix.mul_assoc]
   have hssZ : (vecMulVec s s * Z).trace = 0 := by
-    rw [vecMulVec_mul, hsZ, trace_vecMulVec, dotProduct_zero]
-  have hPBPZ : (P * B * P * Z).trace = (M * B * M * Z).trace := calc
-    (P * B * P * Z).trace = (P * (B * M * Z)).trace := by
-      rw [Matrix.mul_assoc _ P Z, hPZ]
-      simp only [Matrix.mul_assoc]
-    _ = (B * M * (Z * P)).trace := by
-      rw [trace_mul_comm]
-      simp only [Matrix.mul_assoc]
-    _ = (M * B * M * Z).trace := by
-      rw [hZP, ← Matrix.mul_assoc, trace_mul_comm]
-      simp only [Matrix.mul_assoc]
-  rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.sub_mul, hMDM, Matrix.add_mul, trace_sub, trace_add,
-    Matrix.smul_mul, trace_smul, hssZ, smul_zero, add_zero, hPBPZ, sub_self]
+    simp [vecMulVec_mul, hsZ]
+  -- By cyclicity of the trace, `trace (A B A Z) = trace (B (A Z A))`, and `P Z P = M Z M`.
+  have hcyc (A : Matrix ι ι 𝕜) : (A * B * A * Z).trace = (B * (A * Z * A)).trace := by
+    simpa only [Matrix.mul_assoc] using trace_mul_comm A (B * A * Z)
+  have hPBPZ : (P * B * P * Z).trace = (M * B * M * Z).trace := by
+    rw [hcyc P, hcyc M, hPZP]
+  simp [Matrix.mul_sub, Matrix.sub_mul, Matrix.add_mul, hMDM, hssZ, hPBPZ]
 
 /-- The secant equation for the DFP update with a positive definite weight: if `W` is positive
 definite and `W s = y`, then `dfpUpdate B s y` sends `s` to `y`. For `s ≠ 0`, `sᵀ y = sᵀ W s` is
@@ -146,15 +145,18 @@ theorem dfpUpdate_least_change {B W X : Matrix ι ι ℝ} (hB : B.IsSymm) (hW : 
   have hZ0 : Z ≠ 0 := sub_ne_zero.2 hXD
   -- The objective at `X = D + Z` is the objective at `D` plus `trace (M Z M Z)`, since the
   -- cross term vanishes.
-  have hcyc (A C : Matrix ι ι ℝ) : (M * A * M * C).trace = (A * M * C * M).trace := by
-    simp only [Matrix.mul_assoc]
-    rw [trace_mul_comm]
-    simp only [Matrix.mul_assoc]
+  have hcyc (A : Matrix ι ι ℝ) : (M * A * M * A).trace = (A * M * A * M).trace := by
+    simpa only [Matrix.mul_assoc] using trace_mul_comm M (A * M * A)
   have hcross : ((D - B) * M * Z * M).trace = 0 := by
-    rw [← hcyc, trace_mul_dfpUpdate_sub_mul_mul_eq_zero B hMy hyM hZs hsZ]
-  have hpos := hM.trace_mul_mul_mul_pos (isHermitian_iff_isSymm.2 hZ) hZ0
-  rw [show X - B = (D - B) + Z by simp only [Z]; abel, hcyc, hcyc, trace_add_mul_add_mul, hcross,
-    ← hcyc Z Z]
+    rw [← trace_mul_dfpUpdate_sub_mul_mul_eq_zero B hMy hyM hZs hsZ]
+    simpa only [Matrix.mul_assoc] using trace_mul_comm ((D - B) * M * Z) M
+  have hpos := hM.trace_conjTranspose_mul_mul_mul_pos hM hZ0
+  rw [conjTranspose_eq_transpose_of_trivial, hZ.eq] at hpos
+  have hpyth : (M * (X - B) * M * (X - B)).trace =
+      (M * (D - B) * M * (D - B)).trace + (Z * M * Z * M).trace := by
+    rw [hcyc (X - B), hcyc (D - B), show X - B = (D - B) + Z by simp only [Z]; abel,
+      trace_add_mul_add_mul, hcross]
+    ring
   linarith
 
 /-- **The least-change characterization of the inverse BFGS update.** Let `H` be symmetric and
