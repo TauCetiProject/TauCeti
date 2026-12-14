@@ -12,7 +12,7 @@ import TauCeti.Analysis.Matrix.Accretive
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
-# Positively stable real matrices
+# Positive stability and Hurwitz stability of real matrices
 
 A real square matrix `A` is *positively stable* when every complex eigenvalue of `A`, that is
 every element of the spectrum of `A` viewed as a complex matrix, has strictly positive real part.
@@ -42,9 +42,11 @@ approximation.
 ## Main definitions
 
 * `Matrix.IsPositivelyStable`: every complex eigenvalue has positive real part.
+* `Matrix.IsHurwitz`: every complex eigenvalue has negative real part.
 
 ## Main results
 
+* `Matrix.isHurwitz_iff_isPositivelyStable_neg`: `A` is Hurwitz iff `-A` is positively stable.
 * `Matrix.IsPositivelyStable.det_ne_zero`, `Matrix.IsPositivelyStable.isUnit`: invertibility.
 * `Matrix.isPositivelyStable_of_posDef_add_transpose`, `Matrix.PosDef.isPositivelyStable`:
   positive definite symmetric part, or positive definiteness, implies positive stability.
@@ -76,6 +78,26 @@ def IsPositivelyStable (A : Matrix n n ℝ) : Prop :=
 theorem isPositivelyStable_iff :
     A.IsPositivelyStable ↔ ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), 0 < μ.re :=
   Iff.rfl
+
+/-- A real square matrix is *Hurwitz* if every complex eigenvalue has negative real part. -/
+def IsHurwitz (A : Matrix n n ℝ) : Prop :=
+  ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < 0
+
+/-- The spectral condition for a real matrix to be Hurwitz. -/
+theorem isHurwitz_iff :
+    A.IsHurwitz ↔ ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < 0 :=
+  Iff.rfl
+
+/-- Every complex eigenvalue of a Hurwitz matrix has negative real part. -/
+theorem IsHurwitz.re_neg (hA : A.IsHurwitz) {μ : ℂ}
+    (hμ : μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ))) : μ.re < 0 :=
+  hA μ hμ
+
+/-- A real matrix is Hurwitz precisely when its negative is positively stable. -/
+theorem isHurwitz_iff_isPositivelyStable_neg :
+    A.IsHurwitz ↔ (-A).IsPositivelyStable := by
+  rw [isHurwitz_iff, isPositivelyStable_iff, Matrix.map_neg _ (map_neg _), ← spectrum.neg_eq]
+  simp [Set.mem_neg]
 
 /-- Every complex eigenvalue of a positively stable matrix has positive real part. -/
 theorem IsPositivelyStable.re_pos (hA : A.IsPositivelyStable) {μ : ℂ}
