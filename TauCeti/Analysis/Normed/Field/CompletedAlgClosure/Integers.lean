@@ -139,6 +139,16 @@ def finiteSubextensionIntegerHom
   (separableClosureIntegerHom K).comp
     ((algebraMap E.val _).powerBoundedRestrict isometry_subtypeVal)
 
+/-- The finite-stage inclusion factors through the integers of the separable closure. -/
+-- Use this explicitly so that simp can first detect divisibility and contract ideals at E.
+theorem finiteSubextensionIntegerHom_apply
+    (E : FiniteSubextension K (separableClosure K (SpectralAlgClosure K)))
+    (x : powerBoundedSubring E.val) :
+    finiteSubextensionIntegerHom E x = separableClosureIntegerHom K
+      ((algebraMap E.val (separableClosure K (SpectralAlgClosure K))).powerBoundedRestrict
+        isometry_subtypeVal x) :=
+  (rfl)
+
 /-- The finite-stage map restricts the composite field embedding through the separable
 closure to the integer rings. -/
 theorem finiteSubextensionIntegerHom_eq_powerBoundedRestrict
@@ -194,10 +204,7 @@ theorem exists_finiteSubextension_quotient_mk_eq
     (Completion.coeRingHom.comp (separableClosure K (SpectralAlgClosure K)).val.toRingHom)
     (Completion.coe_isometry.comp isometry_subtypeVal) (denseRange_separableClosure K) z ha₀
   refine ⟨E, y, fun i ↦ ?_⟩
-  rw [← hz i, eq_comm, Ideal.Quotient.eq]
-  rw [finiteSubextensionIntegerHom_eq_powerBoundedRestrict,
-    RingHom.powerBoundedRestrict_comp _ _ (Completion.coe_isometry.comp isometry_subtypeVal)
-      isometry_subtypeVal, RingHom.comp_apply]
+  rw [← hz i, eq_comm, Ideal.Quotient.eq, finiteSubextensionIntegerHom_apply]
   exact Ideal.mem_of_dvd I (hy i) ha
 
 end TauCeti.CompletedAlgClosure
