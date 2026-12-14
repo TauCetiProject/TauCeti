@@ -470,18 +470,14 @@ noncomputable abbrev hyperbolic (hε : F.IsInvolutiveDual ε) (X : C) : Symmetri
       inv := biprod.lift (F.map biprod.inr.op ≫ ε.inv.app X) (F.map biprod.inl.op)
       hom_inv_id := by ext <;> simp [← Functor.map_comp, ← Functor.map_comp_assoc, ← op_comp]
       inv_hom_id := by
-        rw [biprod.lift_desc]
-        simp only [Category.assoc, Iso.inv_hom_id_app_assoc, ← Functor.map_comp, ← op_comp,
-          ← Functor.map_add, ← op_add]
-        rw [add_comm, biprod.total, op_id, F.map_id] }
+        simp [← Functor.map_comp, ← op_comp, ← Functor.map_add, ← op_add,
+          add_comm (biprod.snd ≫ biprod.inr), biprod.total] }
   app_comp_map_form := by
     -- Restricted to `X` in the second variable the form is the projection to `F X`; restricted to
     -- `F X` it is the projection to `X` followed by `ε`, and the triangle identity applies.
-    refine biprod.hom_ext' _ _ ?_ ?_ <;> rw [Functor.comp_app_comp_map] <;> dsimp only
-    · rw [hyperbolic_desc_comp_map_inl, biprod.inl_desc]
-    · rw [hyperbolic_desc_comp_map_inr, biprod.inr_desc, op_comp, F.map_comp,
+    refine biprod.hom_ext' _ _ ?_ ?_ <;>
+      simp [Functor.comp_app_comp_map, hyperbolic_desc_comp_map_inl, hyperbolic_desc_comp_map_inr,
         hε.hom_app_comp_map_hom_app_assoc]
-      simp
 
 variable (hε : F.IsInvolutiveDual ε) (X : C)
 
@@ -519,13 +515,9 @@ variable {X} in
 /-- An isomorphism `e : X ≅ Y` induces the isometry `e ⊞ F(e⁻¹)` of hyperbolic spaces. -/
 noncomputable def hyperbolicIso {Y : C} (e : X ≅ Y) : hyperbolic hε X ≅ hyperbolic hε Y :=
   isoMk (biprod.mapIso e (F.mapIso e.symm.op)) (by
-    ext
-    · -- Move `e` past the double-dual map by naturality, where it cancels against `F(F(e⁻¹))`.
-      simp only [biprod.mapIso_hom, biprod.inl_map_assoc, biprod.inl_desc_assoc,
-        biprod.inl_desc, Category.assoc]
-      rw [← F.map_comp, ← op_comp, Functor.comp_app_comp_map]
-      simp [← Functor.map_comp, ← op_comp]
-    · simp [← Functor.map_comp, ← op_comp])
+    -- On `X`, naturality of the double-dual map moves `e` past it, where it cancels against
+    -- `F(F(e⁻¹))`.
+    ext <;> simp [Functor.comp_app_comp_map, ← Functor.map_comp, ← op_comp])
 
 @[simp]
 theorem hyperbolicIso_hom_hom {X Y : C} (e : X ≅ Y) :
