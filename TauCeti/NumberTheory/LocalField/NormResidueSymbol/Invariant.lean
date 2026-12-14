@@ -113,15 +113,14 @@ private theorem isOpen_ker_kummerRatCharacter {b : Kˣ} {β : (SeparableClosure 
   have hc := (mem_Z1_iff.1 (kummerCocycle_mem_Z1 hβ)).1
   have : Continuous fun σ : Additive (AbsoluteGaloisGroup K) ↦ kummerCocycle hβ σ.toMul :=
     hc.comp continuous_toMul
-  exact (isOpen_discrete
-    {x : KummerCoeff K n | ZMod.toRatAddCircle n (kummerLog hζ x) = 0}).preimage this
-
-include hζ in
-/-- Two integer powers of `ζ` agree exactly when their exponents divided by `n` agree in `ℚ/ℤ`. -/
-private theorem zpow_eq_zpow_iff_ratAddCircle (a b : ℤ) :
-    ζ ^ a = ζ ^ b ↔ ((a / n : ℚ) : AddCircle (1 : ℚ)) = ((b / n : ℚ) : AddCircle (1 : ℚ)) := by
-  rw [hζ.zpow_eq_zpow_iff_intCast_eq (NeZero.ne n), ← (ZMod.toRatAddCircle_injective n).eq_iff,
-    ZMod.toRatAddCircle_intCast, ZMod.toRatAddCircle_intCast]
+  -- the character is the composite of the cocycle with `x ↦ log_ζ x / n`
+  have hχ : ⇑(kummerRatCharacter hζ hβ) =
+      (fun x : KummerCoeff K n ↦ ZMod.toRatAddCircle n (kummerLog hζ x)) ∘
+        fun σ : Additive (AbsoluteGaloisGroup K) ↦ kummerCocycle hβ σ.toMul := by
+    funext σ
+    rw [Function.comp_apply, ← kummerRatCharacter_apply, ofMul_toMul]
+  rw [AddMonoidHom.coe_ker, hχ, Set.preimage_comp]
+  exact (isOpen_discrete _).preimage this
 
 variable [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   [HasEnoughRootsOfUnity K n]
@@ -180,7 +179,7 @@ theorem invMap_kummerBrauerClass_of_normResidueSymbol_eq_zpow (a b : Kˣ) {k : �
     (normResidueSymbol_spec_separableClosure a b σ hσ hβ')
   rw [hk, ← zpow_natCast, ← map_zpow₀] at h
   rw [kummerRatCharacter_apply, ZMod.toRatAddCircle_natCast, ← Int.cast_natCast,
-    ← zpow_eq_zpow_iff_ratAddCircle hζ]
+    ← hζ.zpow_eq_zpow_iff_ratAddCircle (NeZero.ne n)]
   exact (algebraMap K (SeparableClosure K)).injective (mul_right_cancel₀ (Units.ne_zero β) h)
 
 /-- **The signed invariant formula in the normalized coordinate.** Through the normalized local
@@ -221,7 +220,7 @@ theorem normResidueHom_eq_zpow_neg_of_invMap_brauerSymbol (x : SymbolGroup K) {k
       · rw [map_add, map_add, hix, hjy, ← neg_add, ← AddCircle.coe_add, Int.cast_add, add_div]
   obtain ⟨j, hj, hjx⟩ := key x
   rw [hjx, neg_eq_iff_eq_neg, ← AddCircle.coe_neg, ← neg_div, ← Int.cast_neg] at hk
-  rw [hj, zpow_eq_zpow_iff_ratAddCircle hζ, hk]
+  rw [hj, hζ.zpow_eq_zpow_iff_ratAddCircle (NeZero.ne n), hk]
 
 end SymbolGroup
 
