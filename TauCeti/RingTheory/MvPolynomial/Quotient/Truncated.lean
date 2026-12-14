@@ -16,8 +16,8 @@ import Mathlib.RingTheory.MvPolynomial.Ideal
 For a finite set of variables `σ`, a commutative ring `R` and `q : ℕ`, the *truncated polynomial
 algebra* `R[X_i : i ∈ σ] ⧸ (X_i ^ q : i ∈ σ)` is a free `R`-module: the classes of the monomials
 `∏ i, X i ^ e i` with every exponent `e i < q` form a basis
-(`MvPolynomial.truncatedBasis`). Indexing the exponents by `σ → Fin q` makes the rank
-`q ^ card σ` (`MvPolynomial.finrank_truncated`).
+(`TauCeti.MvPolynomial.truncatedBasis`). Indexing the exponents by `σ → Fin q` makes the rank
+`q ^ card σ` (`TauCeti.MvPolynomial.finrank_truncated`).
 
 The ideal `(X_i ^ q)` is spanned by monomials, so a polynomial lies in it exactly when each
 monomial of its support is divisible by some `X_i ^ q`. Hence the monomials with all exponents
@@ -29,16 +29,20 @@ schemes and shows that the maps between them are faithfully flat.
 
 ## Main declarations
 
-* `MvPolynomial.truncatedBasis`: the monomial basis of `R[X_i : i ∈ σ] ⧸ (X_i ^ q)`, indexed by
-  the exponent functions `σ → Fin q`, with `MvPolynomial.truncatedBasis_apply`.
-* `MvPolynomial.finrank_truncated`: the truncated polynomial algebra has rank `q ^ card σ`.
+* `TauCeti.MvPolynomial.truncatedBasis`: the monomial basis of `R[X_i : i ∈ σ] ⧸ (X_i ^ q)`,
+  indexed by the exponent functions `σ → Fin q`, with
+  `TauCeti.MvPolynomial.truncatedBasis_apply`.
+* `TauCeti.MvPolynomial.finrank_truncated`: the truncated polynomial algebra has rank
+  `q ^ card σ`.
 -/
 
 public section
 
 open Function
 
-namespace MvPolynomial
+namespace TauCeti.MvPolynomial
+
+open _root_.MvPolynomial
 
 variable (σ R : Type*) [CommRing R] [Fintype σ] (q : ℕ)
 
@@ -137,8 +141,8 @@ noncomputable def truncatedBasis :
       (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R))) :=
   .mk (linearIndependent_mk_prod_X_pow q) (top_le_span_mk_prod_X_pow q)
 
-/-- The basis vector of `MvPolynomial.truncatedBasis` at the exponent `e` is the class of the
-monomial `∏ i, X i ^ e i`. -/
+/-- The basis vector of `TauCeti.MvPolynomial.truncatedBasis` at the exponent `e` is the class of
+the monomial `∏ i, X i ^ e i`. -/
 @[simp]
 theorem truncatedBasis_apply (e : σ → Fin q) :
     truncatedBasis σ R q e =
@@ -171,4 +175,4 @@ theorem finrank_truncated [StrongRankCondition R] :
   classical
   rw [Module.finrank_eq_card_basis (truncatedBasis σ R q), Fintype.card_fun, Fintype.card_fin]
 
-end MvPolynomial
+end TauCeti.MvPolynomial

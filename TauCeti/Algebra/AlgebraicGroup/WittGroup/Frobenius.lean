@@ -51,6 +51,8 @@ contravariant Dieudonné module of a finite unipotent group scheme.
 * `TauCeti.WittGroup.kernelHopfIdeal_iterateFrobenius_antitone`: the `W_n^m` increase with `m`.
 * `TauCeti.WittGroup.frobeniusKernelHopfAlgebra`: the coordinate Hopf algebra of `W_n^m`,
   a finite `R`-module (`TauCeti.WittGroup.finite_frobeniusKernelHopfAlgebra`).
+* `TauCeti.WittGroup.truncatedAlgEquivFrobeniusKernel`: the identification of this coordinate
+  algebra with the truncated polynomial algebra `R[X₀, …, X_{n-1}] / (X_i^{p^m})`.
 * `TauCeti.WittGroup.frobeniusKernelBasis`: its monomial basis, so that `W_n^m` has order
   `p^{nm}` (`TauCeti.WittGroup.finrank_frobeniusKernelHopfAlgebra`).
 * `TauCeti.WittGroup.mem_quotientPointsSubgroup_kernelHopfIdeal_iterateFrobenius_iff`: an
@@ -242,8 +244,8 @@ instance finite_frobeniusKernelHopfAlgebra (m : ℕ) :
   simpa [π, ← map_pow, Ideal.Quotient.eq_zero_iff_mem] using hi
 
 /-- The coordinate algebra of `W_n^m` is the truncated polynomial algebra
-`R[X₀, …, X_{n-1}] / (X₀^{p^m}, …, X_{n-1}^{p^m})`. -/
-private def truncatedAlgEquivFrobeniusKernel (m : ℕ) :
+`R[X₀, …, X_{n-1}] / (X₀^{p^m}, …, X_{n-1}^{p^m})`, through the coordinates `X_i` of `W_n`. -/
+def truncatedAlgEquivFrobeniusKernel (m : ℕ) :
     (MvPolynomial (Fin n) R ⧸
         Ideal.span (Set.range fun i : Fin n ↦ (X i ^ p ^ m : MvPolynomial (Fin n) R))) ≃ₐ[R]
       frobeniusKernelHopfAlgebra p n R m :=
@@ -251,6 +253,14 @@ private def truncatedAlgEquivFrobeniusKernel (m : ℕ) :
     (coordinateAlgEquiv p n R) <| by
     rw [kernelHopfIdeal_iterateFrobenius_toIdeal, Ideal.map_span, ← Set.range_comp]
     simp [Function.comp_def]
+
+/-- The identification of the truncated polynomial algebra with the coordinate algebra of
+`W_n^m` sends the class of a polynomial to the class of the corresponding function on `W_n`. -/
+theorem truncatedAlgEquivFrobeniusKernel_mk (m : ℕ) (f : MvPolynomial (Fin n) R) :
+    truncatedAlgEquivFrobeniusKernel p n R m (Ideal.Quotient.mk _ f) =
+      Ideal.Quotient.mk (CommHopfAlgCat.kernelHopfIdeal (iterateFrobenius p n R m)).toIdeal
+        (coordinateAlgEquiv p n R f) :=
+  Ideal.quotientEquivAlg_mk _ _ _ f
 
 /-- **The monomial basis of the finite Witt group `W_n^m`.** The classes of the monomials
 `∏ i, X_i ^ e_i` with all exponents `e_i < p^m` form a basis of the coordinate algebra of `W_n^m`
@@ -267,10 +277,7 @@ theorem frobeniusKernelBasis_apply (m : ℕ) (e : Fin n → Fin (p ^ m)) :
     frobeniusKernelBasis p n R m e =
       Ideal.Quotient.mk (CommHopfAlgCat.kernelHopfIdeal (iterateFrobenius p n R m)).toIdeal
         (∏ i, coordinateAlgEquiv p n R (X i) ^ (e i : ℕ)) := by
-  rw [frobeniusKernelBasis, Module.Basis.map_apply, MvPolynomial.truncatedBasis_apply,
-    AlgEquiv.toLinearEquiv_apply, truncatedAlgEquivFrobeniusKernel, Ideal.quotientEquivAlg_mk,
-    map_prod]
-  simp
+  simp [frobeniusKernelBasis, truncatedAlgEquivFrobeniusKernel_mk p n R m]
 
 /-- The coordinate algebra of the finite Witt group `W_n^m` is a free `R`-module. -/
 instance free_frobeniusKernelHopfAlgebra (m : ℕ) :

@@ -249,9 +249,7 @@ theorem kernelHopfIdeal_toIdeal_eq_map_of_mkQuotient_comp_eq {H K : _root_.CommH
     (kernelHopfIdeal f').toIdeal =
       Ideal.map (Ideal.Quotient.mk J.toIdeal) (kernelHopfIdeal f).toIdeal := by
   rw [← kernelHopfIdeal_comp_of_surjective _ (mkQuotient_surjective H I), hf, kernelHopfIdeal_comp,
-    HopfIdeal.map_toIdeal]
-  -- The ring map underlying `mkQuotient K J` is the ideal quotient map by `J`.
-  congr 1
+    HopfIdeal.map_toIdeal, mkQuotient_toRingHom]
 
 /-- A faithfully flat morphism and the quotient map onto its scheme-theoretic kernel form a
 short exact sequence. -/
