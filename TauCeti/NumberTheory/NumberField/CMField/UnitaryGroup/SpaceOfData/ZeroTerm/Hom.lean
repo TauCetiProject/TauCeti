@@ -95,7 +95,7 @@ theorem homSlice_inv_frame_mul_map (ξ : Matrix n' p E) :
     D.homSlice T W μ θ θ₀ (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
         ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) =
       (D.homSource T).slice W μ θ θ₀
-        ((FramedHermitianSpace.standard E (n' × p)).rationalVectors (Function.uncurry ξ)) := by
+        ((FramedHermitianSpace.standard E (n' × p)).rationalVectors (vec ξᵀ)) := by
   rw [homSlice, rationalVectors_standard]
   simp only [← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul, adelicUncurry_map]
 
@@ -185,14 +185,17 @@ theorem homSlice_dataHeisenbergRep (X : Matrix n' p (InfiniteAdeleRing E) × Mat
     · exact D.eq_mul_k_mul_kCoord_add_mul_ι_mul_ιCoord_add_mul_l_mul_lCoord _ V.frame.2 V₀.frame.2 _
   have hT := (D.homSource T).isMixedLaw_slice W μ hθ hθ₀
   rw [isMixedLaw_iff] at hT
-  rw [homSlice, h_dec, hT,
-    adelicUncurry_mul_add _ _ X (Y.1 * D.infiniteSplitting.k, Y.2 * D.finiteSplitting.k),
-    adelicUncurry_mul_add _ _ X,
-    adelicHeisenbergDatum_adelicUncurry_frame_mul T _ _
-      (X + (X + (Y.1 * D.infiniteSplitting.k, Y.2 * D.finiteSplitting.k)))
+  rw [homSlice, h_dec, hT]
+  -- Collect the vectors `x_T X + x_T X + x_T yk = x_T (2X + yk)`.
+  simp only [← map_add, Prod.mk_add_mk, ← Matrix.mul_add]
+  rw [adelicHeisenbergDatum_adelicUncurry_frame_mul T _ _
+      (X.1 + (X.1 + Y.1 * D.infiniteSplitting.k), X.2 + (X.2 + Y.2 * D.finiteSplitting.k))
       (Y.1 * D.infiniteSplitting.l, Y.2 * D.finiteSplitting.l)]
-  -- The remaining factor is `homSlice` at `X + yk`, unfolded.
-  rfl
+  have h_two :
+      (X.1 + (X.1 + Y.1 * D.infiniteSplitting.k), X.2 + (X.2 + Y.2 * D.finiteSplitting.k)) =
+        X + (X + (Y.1 * D.infiniteSplitting.k, Y.2 * D.finiteSplitting.k)) :=
+    Prod.ext (by simp only [Prod.fst_add]) (by simp only [Prod.snd_add])
+  simp only [h_two, homSlice, Prod.fst_add, Prod.snd_add]
 
 end Law
 

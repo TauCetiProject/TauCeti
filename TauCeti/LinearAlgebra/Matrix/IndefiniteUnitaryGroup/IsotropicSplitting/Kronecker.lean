@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 
 /-!
@@ -28,9 +28,9 @@ induces a splitting of them.
 * `TauCeti.IsotropicSplitting.kroneckerSource_kCoord`, `kroneckerSource_lCoord`,
   `kroneckerSource_ιCoord`: the coordinates of `kroneckerSource` are `B ⊗ lᵀ`, `1 ⊗ kᵀ` and
   `1 ⊗ ιᵀ`.
-* `TauCeti.IsotropicSplitting.conjTranspose_kronecker_mul_kronecker_mul_kronecker`: the Gram matrix
-  `B ⊗ (A⁻¹)ᵀ` on Kronecker products `X ⊗ (U A)ᵀ` and `Y ⊗ (W A)ᵀ` is `(Xᴴ B Y) ⊗ (W A Uᴴ)ᵀ`,
-  the computation behind the frames of `kroneckerSource`.
+
+The Gram computations behind the frames are `Matrix.conjTranspose_kronecker_mul_kronecker` and
+`Matrix.conjTranspose_kronecker_mul_kronecker_mul_kronecker`.
 
 ## References
 
@@ -57,48 +57,6 @@ variable {R : Type*} [CommRing R] [StarRing R]
   {n n₀ n' p : Type*} [Fintype n] [Fintype n₀] [Fintype p] [DecidableEq n] [DecidableEq n₀]
   [DecidableEq p] {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} {B : Matrix n' n' R}
 
-omit [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] in
-/-- The Gram matrix `B ⊗ (A⁻¹)ᵀ` of the maps from an invertible hermitian `A` to `B`, on the
-Kronecker products `X ⊗ (U A)ᵀ` and `Y ⊗ (W A)ᵀ`, is `(Xᴴ B Y) ⊗ (W A Uᴴ)ᵀ`. -/
-theorem conjTranspose_kronecker_mul_kronecker_mul_kronecker [Fintype n'] (hA : A.IsHermitian)
-    (hA' : IsUnit A) {a b m₁ m₂ : Type*} (X : Matrix n' a R) (Y : Matrix n' b R)
-    (U : Matrix m₁ n R) (W : Matrix m₂ n R) :
-    (X ⊗ₖ (U * A)ᵀ)ᴴ * (B ⊗ₖ A⁻¹ᵀ) * (Y ⊗ₖ (W * A)ᵀ) = (Xᴴ * B * Y) ⊗ₖ (W * A * Uᴴ)ᵀ := by
-  rw [conjTranspose_kronecker, ← mul_kronecker_mul, ← mul_kronecker_mul,
-    conjTranspose_transpose_eq_transpose_conjTranspose, ← transpose_mul, ← transpose_mul,
-    conjTranspose_mul, hA.eq, Matrix.mul_assoc W, ← Matrix.mul_assoc A,
-    mul_nonsing_inv _ ((isUnit_iff_isUnit_det A).mp hA'), Matrix.one_mul]
-  simp only [Matrix.mul_assoc]
-
-omit [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] in
-/-- The Gram matrix `B ⊗ (A⁻¹)ᵀ` of the maps from an invertible hermitian `A` to `B`, applied on
-the left to the Kronecker product `X ⊗ (U A)ᵀ`, is `(Xᴴ B) ⊗ (Uᴴ)ᵀ`. -/
-theorem conjTranspose_kronecker_mul_kronecker [Fintype n'] (hA : A.IsHermitian)
-    (hA' : IsUnit A) {a m₁ : Type*} (X : Matrix n' a R) (U : Matrix m₁ n R) :
-    (X ⊗ₖ (U * A)ᵀ)ᴴ * (B ⊗ₖ A⁻¹ᵀ) = (Xᴴ * B) ⊗ₖ Uᴴᵀ := by
-  rw [conjTranspose_kronecker, ← mul_kronecker_mul,
-    conjTranspose_transpose_eq_transpose_conjTranspose, ← transpose_mul, conjTranspose_mul, hA.eq,
-    ← Matrix.mul_assoc, nonsing_inv_mul _ ((isUnit_iff_isUnit_det A).mp hA'), Matrix.one_mul]
-
-omit [CommRing R] [StarRing R] [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀]
-  [Fintype p] [DecidableEq p] in
-/-- The Gram matrix `B ⊗ (C⁻¹)ᵀ` is hermitian for hermitian `B` and `C`. -/
-theorem isHermitian_kronecker_transpose_inv [CommRing R] [StarRing R] {m : Type*} [Fintype m]
-    [DecidableEq m] {C : Matrix m m R} (hB : B.IsHermitian) (hC : C.IsHermitian) :
-    (B ⊗ₖ C⁻¹ᵀ).IsHermitian := by
-  rw [IsHermitian, conjTranspose_kronecker, hB.eq,
-    conjTranspose_transpose_eq_transpose_conjTranspose, conjTranspose_nonsing_inv, hC.eq]
-
-omit [StarRing R] [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p]
-  [DecidableEq p] in
-/-- The Gram matrix `B ⊗ (C⁻¹)ᵀ` is invertible for invertible `B` and `C`. -/
-theorem isUnit_kronecker_transpose_inv [Fintype n'] [DecidableEq n'] {m : Type*} [Fintype m]
-    [DecidableEq m] {C : Matrix m m R} (hB : IsUnit B) (hC : IsUnit C) :
-    IsUnit (B ⊗ₖ C⁻¹ᵀ) := by
-  rw [isUnit_iff_isUnit_det, det_kronecker, det_transpose]
-  exact ((isUnit_iff_isUnit_det B).mp hB).pow _ |>.mul
-    (((isUnit_iff_isUnit_det C⁻¹).mp (isUnit_nonsing_inv_iff.mpr hC)).pow _)
-
 variable [Fintype n'] [DecidableEq n'] (D : IsotropicSplitting A A₀ p)
 
 /-- The **splitting of the maps out of `A`** induced by a splitting `D` of `A` over `A₀` along `p`,
@@ -112,32 +70,32 @@ def kroneckerSource (hB : B.IsHermitian) (hB' : IsUnit B) :
   ι := 1 ⊗ₖ D.ιCoordᵀ
   isHermitian := isHermitian_kronecker_transpose_inv hB D.isHermitian
   isUnit_core := isUnit_kronecker_transpose_inv hB' D.isUnit_core
+  -- Each Gram block is `conjTranspose_kronecker_mul_kronecker_mul_kronecker` with the frames
+  -- written as `kCoord = lᴴ A`, `lCoord = kᴴ A`, `ιCoord = A₀⁻¹ ιᴴ A`, followed by the Gram block
+  -- of `D`.
   gram_kk := by
-    rw [lCoord_def, conjTranspose_kronecker_mul_kronecker_mul_kronecker D.isHermitian D.isUnit,
-      conjTranspose_conjTranspose, D.gram_kk, transpose_zero, kronecker_zero]
+    rw [lCoord_def, conjTranspose_kronecker_mul_kronecker_mul_kronecker D.isHermitian D.isUnit]
+    simp
   gram_ll := by
-    rw [kCoord_def, conjTranspose_kronecker_mul_kronecker_mul_kronecker D.isHermitian D.isUnit,
-      conjTranspose_conjTranspose, D.gram_ll, transpose_zero, kronecker_zero]
+    rw [kCoord_def, conjTranspose_kronecker_mul_kronecker_mul_kronecker D.isHermitian D.isUnit]
+    simp
   gram_lk := by
     rw [kCoord_def, lCoord_def,
-      conjTranspose_kronecker_mul_kronecker_mul_kronecker D.isHermitian D.isUnit,
-      conjTranspose_conjTranspose, D.gram_kl, conjTranspose_one, Matrix.one_mul,
-      mul_nonsing_inv _ ((isUnit_iff_isUnit_det B).mp hB'), transpose_one, one_kronecker_one]
+      conjTranspose_kronecker_mul_kronecker_mul_kronecker D.isHermitian D.isUnit]
+    simp [mul_nonsing_inv _ ((isUnit_iff_isUnit_det B).mp hB')]
   gram_ιι := by
     rw [ιCoord_def, conjTranspose_kronecker_mul_kronecker_mul_kronecker D.isHermitian D.isUnit,
-      ← ιCoord_def, conjTranspose_one, Matrix.one_mul, Matrix.mul_one, conjTranspose_mul,
-      conjTranspose_conjTranspose, ← Matrix.mul_assoc, ιCoord_mul_ι, Matrix.one_mul,
-      conjTranspose_nonsing_inv, D.isHermitian_core.eq]
+      ← ιCoord_def]
+    -- `ιCoord ι = 1` and `(A₀⁻¹)ᴴ = A₀⁻¹`.
+    simp [← Matrix.mul_assoc, conjTranspose_nonsing_inv, D.isHermitian_core.eq]
   gram_ιk := by
     rw [ιCoord_def, lCoord_def,
-      conjTranspose_kronecker_mul_kronecker_mul_kronecker D.isHermitian D.isUnit,
-      conjTranspose_mul, conjTranspose_conjTranspose, ← Matrix.mul_assoc, D.gram_kι,
-      Matrix.zero_mul, transpose_zero, kronecker_zero]
+      conjTranspose_kronecker_mul_kronecker_mul_kronecker D.isHermitian D.isUnit]
+    simp [← Matrix.mul_assoc]
   gram_ιl := by
     rw [ιCoord_def, kCoord_def,
-      conjTranspose_kronecker_mul_kronecker_mul_kronecker D.isHermitian D.isUnit,
-      conjTranspose_mul, conjTranspose_conjTranspose, ← Matrix.mul_assoc, D.gram_lι,
-      Matrix.zero_mul, transpose_zero, kronecker_zero]
+      conjTranspose_kronecker_mul_kronecker_mul_kronecker D.isHermitian D.isUnit]
+    simp [← Matrix.mul_assoc]
   card_eq := by
     simp only [Fintype.card_prod, D.card_eq]
     ring
@@ -158,27 +116,26 @@ variable (hB : B.IsHermitian) (hB' : IsUnit B)
 /-- The coordinate `kCoord` of the splitting of the maps out of `A` is `B ⊗ lᵀ`. -/
 @[simp] theorem kroneckerSource_kCoord : (D.kroneckerSource hB hB').kCoord = B ⊗ₖ D.lᵀ := by
   rw [kCoord_def, kroneckerSource_l, kCoord_def,
-    conjTranspose_kronecker_mul_kronecker D.isHermitian D.isUnit, conjTranspose_one,
-    Matrix.one_mul, conjTranspose_conjTranspose]
+    conjTranspose_kronecker_mul_kronecker D.isHermitian D.isUnit]
+  simp
 
 /-- The coordinate `lCoord` of the splitting of the maps out of `A` is `1 ⊗ kᵀ`. -/
 @[simp] theorem kroneckerSource_lCoord : (D.kroneckerSource hB hB').lCoord = 1 ⊗ₖ D.kᵀ := by
   rw [lCoord_def, kroneckerSource_k, lCoord_def,
-    conjTranspose_kronecker_mul_kronecker D.isHermitian D.isUnit, conjTranspose_nonsing_inv,
-    hB.eq, nonsing_inv_mul _ ((isUnit_iff_isUnit_det B).mp hB'), conjTranspose_conjTranspose]
+    conjTranspose_kronecker_mul_kronecker D.isHermitian D.isUnit]
+  -- `(B⁻¹)ᴴ B = B⁻¹ B = 1`.
+  simp [conjTranspose_nonsing_inv, hB.eq, nonsing_inv_mul _ ((isUnit_iff_isUnit_det B).mp hB')]
 
 /-- The coordinate `ιCoord` of the splitting of the maps out of `A` is `1 ⊗ ιᵀ`. -/
 @[simp] theorem kroneckerSource_ιCoord : (D.kroneckerSource hB hB').ιCoord = 1 ⊗ₖ D.ιᵀ := by
-  have h₀ : IsUnit (A₀⁻¹ᵀ).det := by
-    rw [det_transpose]
-    exact isUnit_nonsing_inv_det _ ((isUnit_iff_isUnit_det A₀).mp D.isUnit_core)
-  -- `ιᴴ (B ⊗ (A⁻¹)ᵀ) = B ⊗ (A₀⁻¹)ᵀ ιᵀ`, as `ιCoordᴴ = A ι A₀⁻¹`.
-  rw [ιCoord_def, kroneckerSource_ι, ιCoord_def, Matrix.mul_assoc _ (1 ⊗ₖ _)ᴴ,
-    conjTranspose_kronecker_mul_kronecker D.isHermitian D.isUnit, conjTranspose_one,
-    Matrix.one_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_nonsing_inv,
-    D.isHermitian_core.eq, transpose_mul, inv_kronecker, ← mul_kronecker_mul,
-    nonsing_inv_mul _ ((isUnit_iff_isUnit_det B).mp hB'), ← Matrix.mul_assoc,
-    nonsing_inv_mul _ h₀, Matrix.one_mul]
+  -- `ιᴴ (B ⊗ (A⁻¹)ᵀ) = (B ⊗ (A₀⁻¹)ᵀ) (1 ⊗ ιᵀ)`, as `ιCoordᴴ = A ι A₀⁻¹`.
+  have h : (1 ⊗ₖ D.ιCoordᵀ)ᴴ * (B ⊗ₖ A⁻¹ᵀ) = (B ⊗ₖ A₀⁻¹ᵀ) * (1 ⊗ₖ D.ιᵀ) := by
+    rw [ιCoord_def, conjTranspose_kronecker_mul_kronecker D.isHermitian D.isUnit,
+      ← mul_kronecker_mul, ← transpose_mul]
+    simp [conjTranspose_nonsing_inv, D.isHermitian_core.eq]
+  rw [ιCoord_def, kroneckerSource_ι, Matrix.mul_assoc, h, ← Matrix.mul_assoc,
+    nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp (isUnit_kronecker_transpose_inv hB'
+      D.isUnit_core)), Matrix.one_mul]
 
 end Source
 

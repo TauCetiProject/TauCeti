@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicVectors
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
 
 /-!
 # The induced splitting of a space of maps
@@ -22,13 +23,12 @@ components, in the frame coordinates of `Hom(V, T)` (`TauCeti.adelicUncurry`).
 
 ## Main definitions
 
-* `TauCeti.adelicUncurry`: adelic matrices read as adelic vectors.
 * `TauCeti.IsotropicSplitting.homSource`: the induced splitting of `Hom(V, T)` over `Hom(V₀, T)`.
 
 ## Main results
 
-* `TauCeti.adelicUncurry_mul`: on adelic `m × q` matrices, left multiplication by `M` is the
-  Kronecker product `M ⊗ 1` acting on their vectors.
+* `TauCeti.FramedHermitianSpace.mulVec_inv_frame_hom_mul_kronecker`: the matrix `P ⊗ Qᵀ` read in
+  the frame of `Hom(V, T)` acts on adelic `n′ × n` matrices as `X ↦ x_T⁻¹ P X Q x`.
 * `TauCeti.IsotropicSplitting.homSource_lVec`, `TauCeti.IsotropicSplitting.homSource_kVec`,
   `TauCeti.IsotropicSplitting.homSource_coreVec`: the adelic vectors of the induced splitting are
   the maps `X kCoord x`, `Z lCoord x` and `W x₀⁻¹ ιCoord x`.
@@ -53,68 +53,40 @@ open scoped Kronecker NumberField.AdeleRing
 
 namespace TauCeti
 
-section Uncurry
-
-variable (E : Type*) [Field E] [NumberField E] (m q : Type*)
-
-/-- An adelic `m × q` matrix, by its archimedean and finite components, read as the adelic vector
-`(i, j) ↦ X i j` indexed by `m × q`. -/
-def adelicUncurry :
-    (Matrix m q (InfiniteAdeleRing E) × Matrix m q 𝔸ᶠ[E]) ≃+
-      ((m × q → InfiniteAdeleRing E) × (m × q → 𝔸ᶠ[E])) where
-  toFun X := (Function.uncurry X.1, Function.uncurry X.2)
-  invFun u := (Function.curry u.1, Function.curry u.2)
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-
-variable {E m q}
-
-/-- The adelic vector of an adelic matrix `X` is `(i, j) ↦ X i j` in each component. -/
-@[simp]
-theorem adelicUncurry_apply (X : Matrix m q (InfiniteAdeleRing E) × Matrix m q 𝔸ᶠ[E]) :
-    adelicUncurry E m q X = (Function.uncurry X.1, Function.uncurry X.2) :=
-  (rfl)
-
-/-- The adelic matrix of an adelic vector `u` indexed by `m × q` is `i j ↦ u (i, j)` in each
-component. -/
-@[simp]
-theorem adelicUncurry_symm_apply (u : (m × q → InfiniteAdeleRing E) × (m × q → 𝔸ᶠ[E])) :
-    (adelicUncurry E m q).symm u = (Function.curry u.1, Function.curry u.2) :=
-  (rfl)
-
-/-- The adelic vector of the diagonal image of a rational matrix `ξ` is the diagonal image of the
-vector `(i, j) ↦ ξ i j`. -/
-theorem adelicUncurry_map (ξ : Matrix m q E) :
-    adelicUncurry E m q (ξ.map (algebraMap E _), ξ.map (algebraMap E _)) =
-      (algebraMap E (InfiniteAdeleRing E) ∘ Function.uncurry ξ,
-        algebraMap E 𝔸ᶠ[E] ∘ Function.uncurry ξ) :=
-  (rfl)
-
-/-- The vectors of the left products `M X` add with `X`. -/
-theorem adelicUncurry_mul_add {m' : Type*} [Fintype m] (M₁ : Matrix m' m (InfiniteAdeleRing E))
-    (M₂ : Matrix m' m 𝔸ᶠ[E]) (X Z : Matrix m q (InfiniteAdeleRing E) × Matrix m q 𝔸ᶠ[E]) :
-    adelicUncurry E m' q (M₁ * X.1, M₂ * X.2) + adelicUncurry E m' q (M₁ * Z.1, M₂ * Z.2) =
-      adelicUncurry E m' q (M₁ * (X + Z).1, M₂ * (X + Z).2) := by
-  rw [← map_add, Prod.mk_add_mk, Prod.fst_add, Prod.snd_add, Matrix.mul_add, Matrix.mul_add]
-
-/-- On the adelic `m × q` matrices, the left multiplication `X ↦ M X` is the Kronecker product
-`M ⊗ 1` acting on their vectors. -/
-theorem adelicUncurry_mul [Fintype m] [Fintype q] [DecidableEq q]
-    (M₁ : Matrix m m (InfiniteAdeleRing E)) (M₂ : Matrix m m 𝔸ᶠ[E])
-    (X : Matrix m q (InfiniteAdeleRing E) × Matrix m q 𝔸ᶠ[E]) :
-    adelicUncurry E m q (M₁ * X.1, M₂ * X.2) =
-      Prod.adelicMulVec (M₁ ⊗ₖ (1 : Matrix q q _), M₂ ⊗ₖ (1 : Matrix q q _))
-        (adelicUncurry E m q X) := by
-  rw [Prod.adelicMulVec_apply]
-  simp only [adelicUncurry_apply, kronecker_mulVec_uncurry, transpose_one, Matrix.mul_one]
-
-end Uncurry
-
 namespace FramedHermitianSpace
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n' p : Type*} [Fintype n']
   [DecidableEq n'] [Fintype p] [DecidableEq p] {s' : n' → ℤˣ} (T : FramedHermitianSpace E s')
+
+/-- `M J_T⁻¹ J_T = M`, the Gram matrix of `T` and its inverse mapped by any ring map. -/
+theorem mul_inv_gram_map_mul_gram_map {R : Type*} [CommRing R] (φ : E →+* R) {a : Type*}
+    (M : Matrix a n' R) : M * T.gram⁻¹.map φ * T.gram.map φ = M := by
+  rw [Matrix.mul_assoc, ← Matrix.map_mul,
+    nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp T.isUnit_gram),
+    Matrix.map_one _ (map_zero φ) (map_one φ), Matrix.mul_one]
+
+/-- **The Kronecker product in the frame of `Hom(V, T)`**: read through the inverse frame
+`x_T⁻¹ ⊗ xᵀ` of `Hom(V, T)`, the matrix `P ⊗ Qᵀ` acts on adelic matrices as `X ↦ x_T⁻¹ P X Q x`. -/
+theorem mulVec_inv_frame_hom_mul_kronecker {n : Type*} [Fintype n] [DecidableEq n]
+    {s : n → ℤˣ} (V : FramedHermitianSpace E s) {a b : Type*} [Fintype a] [Fintype b]
+    (P₁ : Matrix n' a (InfiniteAdeleRing E)) (Q₁ : Matrix b n (InfiniteAdeleRing E))
+    (P₂ : Matrix n' a 𝔸ᶠ[E]) (Q₂ : Matrix b n 𝔸ᶠ[E])
+    (X : Matrix a b (InfiniteAdeleRing E) × Matrix a b 𝔸ᶠ[E]) :
+    (((((V.hom T).frame.1⁻¹ : GL (n' × n) _) : Matrix (n' × n) (n' × n) _) * (P₁ ⊗ₖ Q₁ᵀ)) *ᵥ
+        (adelicUncurry E a b X).1,
+      ((((V.hom T).frame.2⁻¹ : GL (n' × n) _) : Matrix (n' × n) (n' × n) _) * (P₂ ⊗ₖ Q₂ᵀ)) *ᵥ
+        (adelicUncurry E a b X).2) =
+      adelicUncurry E n' n
+        (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * P₁ * X.1 * (Q₁ * (V.frame.1 : Matrix n n _)),
+          ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * P₂ * X.2 *
+            (Q₂ * (V.frame.2 : Matrix n n _))) := by
+  have h := adelicMulVec_kronecker_adelicUncurry
+    (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * P₁) (Q₁ * (V.frame.1 : Matrix n n _))ᵀ
+    (((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * P₂) (Q₂ * (V.frame.2 : Matrix n n _))ᵀ X
+  simp only [Prod.adelicMulVec_apply, transpose_transpose] at h
+  -- `(x_T⁻¹ ⊗ xᵀ) (P ⊗ Qᵀ) = (x_T⁻¹ P) ⊗ (Q x)ᵀ`.
+  rw [coe_inv_frame_fst_hom, coe_inv_frame_snd_hom, ← mul_kronecker_mul, ← mul_kronecker_mul,
+    ← transpose_mul, ← transpose_mul, h]
 
 /-- **The Heisenberg datum on the vectors `x_T Z`**: the datum `β_1` of the standard signs on
 `𝔸^{n′ × p}` at `x_T Z` and `J_T x_T Z′` is the datum of the signs `(i, c) ↦ s′_i` at `Z` and
@@ -196,13 +168,12 @@ theorem homSource_lVec (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p �
         ((T.frame.1 : Matrix n' n' _) * X.1, (T.frame.2 : Matrix n' n' _) * X.2)) =
       adelicUncurry E n' n (X.1 * (D.kCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n _)),
         X.2 * (D.kCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n _))) := by
-  rw [lVec_apply]
-  refine Prod.ext ?_ ?_ <;>
-    simp only [adelicUncurry_apply, infiniteSplitting_l, finiteSplitting_l, homSource_l,
-      ← coe_units_inv, coe_inv_frame_fst_hom, coe_inv_frame_snd_hom, map_kronecker,
-      Matrix.map_one _ (map_zero _) (map_one _), transpose_map, ← mul_kronecker_mul,
-      kronecker_mulVec_uncurry, Matrix.mul_one, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul,
-      transpose_mul, transpose_transpose]
+  rw [lVec_apply, infiniteSplitting_l, finiteSplitting_l, homSource_l, map_kronecker,
+    map_kronecker, transpose_map, transpose_map, Matrix.map_one _ (map_zero _) (map_one _),
+    Matrix.map_one _ (map_zero _) (map_one _), ← coe_units_inv (V.hom T).frame.1,
+    ← coe_units_inv (V.hom T).frame.2, mulVec_inv_frame_hom_mul_kronecker]
+  -- `x_T⁻¹ (x_T X) = X`.
+  simp only [Matrix.mul_one, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
 
 /-- The vector `x⁻¹ k b` of the induced splitting of `Hom(V, T)` at `b = J_T x_T Z` is the map
 `Z lCoord x`. -/
@@ -212,16 +183,11 @@ theorem homSource_kVec (Z : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p �
           T.gram.map (algebraMap E _) * (T.frame.2 : Matrix n' n' _) * Z.2)) =
       adelicUncurry E n' n (Z.1 * (D.lCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n _)),
         Z.2 * (D.lCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n _))) := by
-  rw [kVec_apply]
-  -- After expanding the frames, `x_T⁻¹ J_T⁻¹ J_T x_T Z = Z`.
-  refine Prod.ext ?_ ?_ <;>
-    simp only [adelicUncurry_apply, infiniteSplitting_k, finiteSplitting_k, homSource_k,
-      ← coe_units_inv, coe_inv_frame_fst_hom, coe_inv_frame_snd_hom, map_kronecker,
-      transpose_map, ← mul_kronecker_mul, kronecker_mulVec_uncurry, ← Matrix.mul_assoc,
-      transpose_mul, transpose_transpose] <;>
-    rw [Matrix.mul_assoc _ (T.gram⁻¹.map _), ← Matrix.map_mul,
-      nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp T.isUnit_gram),
-      Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one, Units.inv_mul, Matrix.one_mul]
+  rw [kVec_apply, infiniteSplitting_k, finiteSplitting_k, homSource_k, map_kronecker,
+    map_kronecker, transpose_map, transpose_map, ← coe_units_inv (V.hom T).frame.1,
+    ← coe_units_inv (V.hom T).frame.2, mulVec_inv_frame_hom_mul_kronecker]
+  -- `x_T⁻¹ J_T⁻¹ (J_T x_T Z) = Z`.
+  simp only [← Matrix.mul_assoc, mul_inv_gram_map_mul_gram_map, Units.inv_mul, Matrix.one_mul]
 
 /-- The vector `x⁻¹ ι x₀ W` of the core of the induced splitting of `Hom(V, T)` is the map
 `W x₀⁻¹ ιCoord x`. -/
@@ -231,14 +197,16 @@ theorem homSource_coreVec (Y : Matrix n' n₀ (InfiniteAdeleRing E) × Matrix n'
           D.ιCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n _)),
         Y.2 * ((V₀.frame.2 : Matrix n₀ n₀ _)⁻¹ * D.ιCoord.map (algebraMap E _) *
           (V.frame.2 : Matrix n n _))) := by
-  rw [coreVec_apply]
-  refine Prod.ext ?_ ?_ <;>
-    simp only [adelicUncurry_apply, infiniteSplitting_ι, finiteSplitting_ι, homSource_ι,
-      ← coe_units_inv] <;>
-    simp only [coe_inv_frame_fst_hom, coe_inv_frame_snd_hom, coe_frame_fst_hom, coe_frame_snd_hom,
-      map_kronecker, Matrix.map_one _ (map_zero _) (map_one _), transpose_map, ← mul_kronecker_mul,
-      kronecker_mulVec_uncurry, Matrix.one_mul, ← Matrix.mul_assoc, Units.inv_mul, transpose_mul,
-      transpose_transpose]
+  rw [coreVec_apply, infiniteSplitting_ι, finiteSplitting_ι, homSource_ι,
+    ← coe_units_inv (V.hom T).frame.1, ← coe_units_inv (V.hom T).frame.2,
+    coe_frame_fst_hom V₀ T, coe_frame_snd_hom V₀ T, map_kronecker, map_kronecker, transpose_map,
+    transpose_map,
+    Matrix.map_one _ (map_zero _) (map_one _), Matrix.map_one _ (map_zero _) (map_one _)]
+  -- `(1 ⊗ ιCoordᵀ) (x_T ⊗ (x₀⁻¹)ᵀ) = x_T ⊗ (x₀⁻¹ ιCoord)ᵀ`.
+  rw [← mul_kronecker_mul, ← mul_kronecker_mul, ← transpose_mul, ← transpose_mul, Matrix.one_mul,
+    Matrix.one_mul]
+  rw [mulVec_inv_frame_hom_mul_kronecker]
+  simp only [← coe_units_inv, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
 
 end IsotropicSplitting
 
