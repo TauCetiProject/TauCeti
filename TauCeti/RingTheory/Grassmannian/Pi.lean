@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.Submodule.Pi.Coordinate
 public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 public import TauCeti.RingTheory.Grassmannian.Basic
 
+import TauCeti.LinearAlgebra.Quotient.Basic
+
 /-!
 # Finite direct sums of Grassmannian points
 
@@ -78,17 +80,19 @@ variable [DecidableEq ι] (T : G(∑ i, k i, (∀ i, M i); R))
     (M i ⧸ T.toSubmodule.comap (LinearMap.single R M i)) p = k i)
 
 /-- Recover the factor on axis `i` by restricting a coordinate-stable kernel to that axis. -/
-noncomputable def piComponent (i : ι) : G(k i, M i; R) := by
-  have he := (Submodule.pi_comap_single_eq_iff T.toSubmodule).2 hs
-  let K := fun i ↦ T.toSubmodule.comap (LinearMap.single R M i)
-  let Q := fun i ↦ M i ⧸ K i
-  let e : ((∀ i, M i) ⧸ T.toSubmodule) ≃ₗ[R] (∀ i, Q i) :=
-    (Submodule.quotEquivOfEq _ _ he.symm).trans (Submodule.quotientPi K)
-  have : Module.Finite R (∀ i, Q i) := Module.Finite.equiv e
-  have : Projective R (∀ i, Q i) := Projective.of_equiv' e
-  exact ⟨K i, Module.Finite.of_pi Q i,
-    Projective.of_split (LinearMap.single R Q i) (LinearMap.proj i)
-      (LinearMap.proj_comp_single_same ..), hr i⟩
+noncomputable def piComponent (i : ι) : G(k i, M i; R) where
+  toSubmodule := T.toSubmodule.comap (LinearMap.single R M i)
+  finite_quotient :=
+    Module.Finite.of_surjective
+      (T.toSubmodule.mapQ _ (LinearMap.proj i) fun x hx ↦ by simpa using hs x hx i)
+      (Submodule.mapQ_surjective _ _ _ _ (LinearMap.proj_surjective i))
+  projective_quotient :=
+    Projective.of_split
+      ((T.toSubmodule.comap (LinearMap.single R M i)).mapQ T.toSubmodule
+        (LinearMap.single R M i) le_rfl)
+      (T.toSubmodule.mapQ _ (LinearMap.proj i) fun x hx ↦ by simpa using hs x hx i)
+      (by rw [← Submodule.mapQ_comp]; ext x; simp)
+  rankAtStalk_eq := hr i
 
 @[simp]
 theorem toSubmodule_piComponent (i : ι) :
