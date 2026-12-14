@@ -83,32 +83,6 @@ private theorem riemannSphereSquare_cubeScale_ne {y : Fin 2 → I} (hy : y ∈ C
     exact div_ne_zero (mul_ne_zero two_ne_zero (mul_ne_zero (Complex.ofReal_ne_zero.2 ht.ne')
       (squareCenterOffset_ne_zero_of_mem hy))) (Complex.ofReal_ne_zero.2 hr.ne')
 
-/-- The radial factor of the standard sphere on the square shrunk by `1 / 2`. -/
-private def shrinkScale (y : Fin 2 → I) : ℝ :=
-  (√(1 - cubeRadius (cubeScale (1 / 2) y) ^ 2))⁻¹
-
-private theorem shrinkScale_pos (y : Fin 2 → I) : 0 < shrinkScale y :=
-  inv_pos.2 (Real.sqrt_pos.2 (one_sub_cubeRadius_sq_pos
-    (cubeScale_notMem_boundary (by norm_num) (by norm_num) y)))
-
-private theorem continuous_shrinkScale : Continuous shrinkScale :=
-  (continuous_const.sub ((continuous_cubeRadius.comp (continuous_cubeScale.comp
-    (continuous_const.prodMk continuous_id))).pow 2)).sqrt.inv₀
-      fun y ↦ (Real.sqrt_pos.2 (one_sub_cubeRadius_sq_pos
-        (cubeScale_notMem_boundary (by norm_num) (by norm_num) y))).ne'
-
-/-- On the square shrunk by `1 / 2`, the standard sphere is the positive multiple
-`TauCeti.shrinkScale y` of the offset from the centre. -/
-private theorem riemannSphereSquare_cubeScale_half (y : Fin 2 → I) :
-    riemannSphereSquare (cubeScale (1 / 2) y) =
-      (((shrinkScale y : ℂ) * squareCenterOffset y : ℂ) : OnePoint ℂ) := by
-  rw [riemannSphereSquare_apply_of_notMem
-      (cubeScale_notMem_boundary (by norm_num) (by norm_num) y),
-    squareCenterOffset_cubeScale (by norm_num) (by norm_num), shrinkScale, Complex.ofReal_inv]
-  push_cast
-  congr 1
-  ring
-
 /-- The map `y ↦ 2 c` of the square to the Riemann sphere, for the offset `c` from the centre. -/
 private def squareAffine : C(ULift.{0} (I^(Fin 2)), OnePoint ℂ) :=
   ⟨fun y ↦ ((2 * squareCenterOffset y.down : ℂ) : OnePoint ℂ), by fun_prop⟩
@@ -122,18 +96,28 @@ private def squareShrinkSphere : C(ULift.{0} (I^(Fin 2)), OnePoint ℂ) :=
 private def squareSphere : C(ULift.{0} (I^(Fin 2)), OnePoint ℂ) :=
   ⟨fun y ↦ riemannSphereSquare y.down, by fun_prop⟩
 
-/-- Straightening the radial factor: the straight line from `2 c` to `TauCeti.shrinkScale y • c`
-in `ℂ`. -/
+/-- Straightening the radial factor: the straight line from `2 c` to `s • c` in `ℂ`, for the
+radial factor `s = TauCeti.sphereScale (TauCeti.cubeScale (1 / 2) y)` of the standard sphere. -/
 private def squareAffineHomotopy : squareAffine.Homotopy squareShrinkSphere where
-  toFun p := (((((1 - p.1 : ℝ) * 2 + p.1 * shrinkScale p.2.down : ℝ) : ℂ) *
+  toFun p := (((((1 - p.1 : ℝ) * 2 + p.1 * sphereScale (cubeScale (1 / 2) p.2.down) : ℝ) : ℂ) *
     squareCenterOffset p.2.down : ℂ) : OnePoint ℂ)
   continuous_toFun := by
-    have := continuous_shrinkScale
+    have : Continuous fun p : I × ULift.{0} (I^(Fin 2)) ↦
+        sphereScale (cubeScale (1 / 2) p.2.down) :=
+      (continuous_iff_continuousAt.2 fun y ↦
+        (continuousAt_sphereScale (cubeScale_notMem_boundary (by norm_num) (by norm_num) y)).comp
+          (continuous_cubeScale.comp (continuous_const.prodMk continuous_id)).continuousAt).comp
+        (continuous_uliftDown.comp continuous_snd)
     fun_prop
   map_zero_left y := by simp [squareAffine]
   map_one_left y := by
-    simp only [squareShrinkSphere, ContinuousMap.coe_mk, riemannSphereSquare_cubeScale_half]
-    simp
+    have h := riemannSphereSquare_eq_sphereScale
+      (cubeScale_notMem_boundary (s := 1 / 2) (by norm_num) (by norm_num) y.down)
+    rw [squareCenterOffset_cubeScale (by norm_num) (by norm_num)] at h
+    simp only [squareShrinkSphere, ContinuousMap.coe_mk, h]
+    congr 1
+    push_cast
+    ring
 
 /-- Shrinking the square towards its centre. -/
 private def squareShrinkHomotopy : squareShrinkSphere.Homotopy squareSphere where
@@ -170,9 +154,12 @@ private theorem singularHomologyMap_squareSphere_eq :
     (g₁ := TopCat.ofHom squareShrinkSphere) squareAffineHomotopy
     fun τ y hy h ↦ ?_).congr_singularHomologyMap R 2).symm
   · have hc := squareCenterOffset_ne_zero_of_mem hy
-    have hs := shrinkScale_pos y.down
+    have hs : 0 < sphereScale (cubeScale (1 / 2) y.down) := by
+      rw [sphereScale_def]
+      exact inv_pos.2 (Real.sqrt_pos.2 (one_sub_cubeRadius_sq_pos
+        (cubeScale_notMem_boundary (by norm_num) (by norm_num) y.down)))
     -- The coefficient `(1 - τ) 2 + τ s` of the offset is positive.
-    have hpos : 0 < (1 - (τ : ℝ)) * 2 + τ * shrinkScale y.down := by
+    have hpos : 0 < (1 - (τ : ℝ)) * 2 + τ * sphereScale (cubeScale (1 / 2) y.down) := by
       rcases eq_or_lt_of_le (unitInterval.le_one τ) with h1 | h1
       · simpa [h1] using hs
       · nlinarith [mul_nonneg (unitInterval.nonneg τ) hs.le]
