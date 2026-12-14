@@ -25,7 +25,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
-# High-weight vector-valued Poincare series
+# Estimates for high-weight vector-valued Poincare series
 
 This file constructs the high-weight vector-valued modular form used in the
 Knopp--Mason existence theorem.  The output weight is part of the construction:

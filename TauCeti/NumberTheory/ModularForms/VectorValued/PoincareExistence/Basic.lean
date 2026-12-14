@@ -5,7 +5,14 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.VectorValued.PoincareExistenceBasic
+public import TauCeti.NumberTheory.ModularForms.VectorValued.PoincareExistence.Estimates
+
+/-!
+# High-weight vector-valued Poincare series
+
+This file completes the high-weight Poincare construction from the foundational representation,
+primitive-row, and seed material in `PoincareExistence.Estimates`.
+-/
 
 @[expose] public section
 
@@ -13,13 +20,6 @@ open Complex Matrix MatrixGroups ModularGroup UpperHalfPlane
 open scoped Manifold MatrixGroups Topology
 
 namespace TauCeti
-
-/-!
-# High-weight vector-valued Poincare series
-
-This file completes the high-weight Poincare construction from the foundational representation,
-primitive-row, and seed material in `PoincareExistenceBasic`.
--/
 
 /-- An exponential seed built from a translation eigenvector has the required translation
 covariance.  No distinctness hypothesis on the eigenvalue is used. -/
@@ -260,7 +260,7 @@ theorem norm_poincareTerm_le_of_polynomialGrowth_of_seed_bound {d : ℕ}
     (B : ℝ) (hseed : ∀ τ, ‖seed τ‖ ≤ B)
     (cd : PrimitiveBottomRow) (τ : ℍ) :
     ‖poincareTerm ρ k seed cd τ‖ ≤
-      ‖denom cd.completion τ‖ ^ (-k) * (C * ‖cd.1‖ ^ m * B) := by
+      ‖denom cd.completion τ‖ ^ (-k) * (C * ‖cd.val‖ ^ m * B) := by
   rw [poincareTerm, poincareTermAt, norm_smul]
   rw [norm_zpow]
   apply mul_le_mul_of_nonneg_left _ (by positivity)
@@ -269,10 +269,10 @@ theorem norm_poincareTerm_le_of_polynomialGrowth_of_seed_bound {d : ℕ}
         ‖(ρ cd.completion⁻¹).toContinuousLinearMap‖ *
           ‖seed (cd.completion • τ)‖ :=
       (ρ cd.completion⁻¹).toContinuousLinearMap.le_opNorm _
-    _ ≤ (C * ‖cd.1‖ ^ m) * B :=
-      mul_le_mul (hgrowth.2 cd) (hseed (cd.completion • τ))
-        (norm_nonneg _) (mul_nonneg hgrowth.1 (by positivity))
-    _ = C * ‖cd.1‖ ^ m * B := rfl
+    _ ≤ (C * ‖cd.val‖ ^ m) * B :=
+      mul_le_mul (hgrowth.right cd) (hseed (cd.completion • τ))
+        (norm_nonneg _) (mul_nonneg hgrowth.left (by positivity))
+    _ = C * ‖cd.val‖ ^ m * B := rfl
 
 /-- The pointwise majorant for a nonnegative-frequency exponential seed. -/
 theorem norm_poincareTerm_le_of_polynomialGrowth {d : ℕ}
@@ -280,7 +280,7 @@ theorem norm_poincareTerm_le_of_polynomialGrowth {d : ℕ}
     (hgrowth : HasPolynomialCompletionGrowth ρ m C) {r : ℝ} (hr : 0 ≤ r)
     (b : Fin d → ℂ) (cd : PrimitiveBottomRow) (τ : ℍ) :
     ‖poincareTerm ρ k (poincareSeed r b) cd τ‖ ≤
-      ‖denom cd.completion τ‖ ^ (-k) * (C * ‖cd.1‖ ^ m * ‖b‖) :=
+      ‖denom cd.completion τ‖ ^ (-k) * (C * ‖cd.val‖ ^ m * ‖b‖) :=
   norm_poincareTerm_le_of_polynomialGrowth_of_seed_bound ρ k hgrowth
     (poincareSeed r b) ‖b‖ (norm_poincareSeed_le hr b) cd τ
 
@@ -292,7 +292,7 @@ theorem norm_poincareEigenTerm_le_of_polynomialGrowth {d : ℕ}
     (cd : PrimitiveBottomRow) (τ : ℍ) :
     ‖poincareTerm ρ k (poincareEigenSeed E offset) cd τ‖ ≤
       ‖denom cd.completion τ‖ ^ (-k) *
-        (C * ‖cd.1‖ ^ m * ∑ j, ‖E.basis j‖) :=
+        (C * ‖cd.val‖ ^ m * ∑ j, ‖E.basis j‖) :=
   norm_poincareTerm_le_of_polynomialGrowth_of_seed_bound ρ k hgrowth
     (poincareEigenSeed E offset) (∑ j, ‖E.basis j‖)
       (norm_poincareEigenSeed_le E offset hfreq) cd τ
@@ -309,26 +309,26 @@ theorem norm_poincareEigenTerm_le_on_verticalStrip {d : ℕ}
     ‖poincareTerm ρ k (poincareEigenSeed E offset) cd τ‖ ≤
       (EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) *
         (C * ∑ j, ‖E.basis j‖)) *
-          ‖cd.1‖ ^ (-((k : ℝ) - (m : ℝ))) := by
+          ‖cd.val‖ ^ (-((k : ℝ) - (m : ℝ))) := by
   have hdenom : ‖denom cd.completion τ‖ ^ (-k) ≤
-      EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) * ‖cd.1‖ ^ (-k) := by
+      EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) * ‖cd.val‖ ^ (-k) := by
     rw [cd.denom_completion]
     simpa only [← Real.rpow_intCast, Int.cast_neg] using
-      (EisensteinSeries.summand_bound_of_mem_verticalStrip hk cd.1 hB hτ)
+      (EisensteinSeries.summand_bound_of_mem_verticalStrip hk cd.val hB hτ)
   calc
     ‖poincareTerm ρ k (poincareEigenSeed E offset) cd τ‖ ≤
         ‖denom cd.completion τ‖ ^ (-k) *
-          (C * ‖cd.1‖ ^ m * ∑ j, ‖E.basis j‖) :=
+          (C * ‖cd.val‖ ^ m * ∑ j, ‖E.basis j‖) :=
       norm_poincareEigenTerm_le_of_polynomialGrowth ρ k hgrowth E offset hfreq cd τ
-    _ = (‖denom cd.completion τ‖ ^ (-k) * ‖cd.1‖ ^ m) *
+    _ = (‖denom cd.completion τ‖ ^ (-k) * ‖cd.val‖ ^ m) *
           (C * ∑ j, ‖E.basis j‖) := by ring
-    _ ≤ ((EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) * ‖cd.1‖ ^ (-k)) *
-          ‖cd.1‖ ^ m) * (C * ∑ j, ‖E.basis j‖) := by
-      apply mul_le_mul_of_nonneg_right _ (mul_nonneg hgrowth.1 (by positivity))
+    _ ≤ ((EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) * ‖cd.val‖ ^ (-k)) *
+          ‖cd.val‖ ^ m) * (C * ∑ j, ‖E.basis j‖) := by
+      apply mul_le_mul_of_nonneg_right _ (mul_nonneg hgrowth.left (by positivity))
       exact mul_le_mul_of_nonneg_right hdenom (by positivity)
     _ = (EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) *
           (C * ∑ j, ‖E.basis j‖)) *
-            ‖cd.1‖ ^ (-((k : ℝ) - (m : ℝ))) := by
+            ‖cd.val‖ ^ (-((k : ℝ) - (m : ℝ))) := by
       rw [← cd.zpow_mul_pow_eq_rpow_sub k m]
       ring
 
@@ -417,7 +417,7 @@ theorem parityWeight_emod_two (k : ℤ) (n : ℕ) :
 weight increases through one parity class. -/
 theorem tendsto_poincareEigenTerm_parityWeight_zero {d : ℕ}
     (ρ : FullModularGroupRepresentation d) (k : ℤ) (E : TranslationEigenbasis ρ)
-    (cd : PrimitiveBottomRow) (hc : cd.1 0 ≠ 0) (j : Fin d) :
+    (cd : PrimitiveBottomRow) (hc : cd.val 0 ≠ 0) (j : Fin d) :
     Filter.Tendsto (fun n : ℕ ↦ poincareTerm ρ (parityWeight k n)
       (poincareEigenSeed E E.canonicalOffset) cd (E.canonicalCuspSample j))
       Filter.atTop (𝓝 0) := by
@@ -656,12 +656,12 @@ theorem PoincareNormallyConverges.of_norm_le_rpow {d : ℕ}
     {q : ℝ} (hq : 2 < q)
     (hbound : ∀ K : Set ℂ, K ⊆ {z : ℂ | 0 < z.im} → IsCompact K →
       ∃ D : ℝ, ∀ cd : PrimitiveBottomRow, ∀ z ∈ K,
-        ‖poincareTermOn ρ k seed cd z‖ ≤ D * ‖cd.1‖ ^ (-q)) :
+        ‖poincareTermOn ρ k seed cd z‖ ≤ D * ‖cd.val‖ ^ (-q)) :
     PoincareNormallyConverges ρ k seed := by
   apply SummableLocallyUniformlyOn_of_locally_bounded isOpen_upperHalfPlaneSet
   intro K hK hKc
   obtain ⟨D, hD⟩ := hbound K hK hKc
-  refine ⟨fun cd : PrimitiveBottomRow ↦ D * ‖cd.1‖ ^ (-q), ?_, hD⟩
+  refine ⟨fun cd : PrimitiveBottomRow ↦ D * ‖cd.val‖ ^ (-q), ?_, hD⟩
   exact ((EisensteinSeries.summable_one_div_norm_rpow hq).subtype
     (fun x : Fin 2 → ℤ ↦ IsCoprime (x 0) (x 1))).mul_left D
 
@@ -676,7 +676,7 @@ theorem poincareEigenSeries_normalConvergence_of_polynomialGrowth {d : ℕ}
     PoincareNormallyConverges ρ k (poincareEigenSeed E offset) := by
   have hk0 : 0 ≤ (k : ℝ) := by
     have hm0 : 0 ≤ (m : ℝ) := by positivity
-    linarith
+    linarith [hm0]
   apply PoincareNormallyConverges.of_norm_le_rpow ρ k
     (poincareEigenSeed E offset) hk
   intro K hK hKc
@@ -713,14 +713,14 @@ theorem norm_poincareEigenSeries_le_on_verticalStrip {d : ℕ}
     ‖poincareSeries ρ k (poincareEigenSeed E offset) τ‖ ≤
       (EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) *
         (C * ∑ j, ‖E.basis j‖)) *
-      ∑' cd : PrimitiveBottomRow, ‖cd.1‖ ^ (-((k : ℝ) - (m : ℝ))) := by
+      ∑' cd : PrimitiveBottomRow, ‖cd.val‖ ^ (-((k : ℝ) - (m : ℝ))) := by
   let D := EisensteinSeries.r ⟨⟨A, B⟩, hB⟩ ^ (-(k : ℝ)) *
     (C * ∑ j, ‖E.basis j‖)
   have hk0 : 0 ≤ (k : ℝ) := by
     have hm0 : 0 ≤ (m : ℝ) := by positivity
-    linarith
+    linarith [hm0]
   have hbase : Summable (fun cd : PrimitiveBottomRow ↦
-      ‖cd.1‖ ^ (-((k : ℝ) - (m : ℝ)))) :=
+      ‖cd.val‖ ^ (-((k : ℝ) - (m : ℝ)))) :=
     (EisensteinSeries.summable_one_div_norm_rpow hk).subtype
       (fun x : Fin 2 → ℤ ↦ IsCoprime (x 0) (x 1))
   unfold poincareSeries
@@ -744,7 +744,7 @@ theorem poincareCanonicalEigenSeries_exists_exponential_cusp_bound {d : ℕ}
   let V :=
     (EisensteinSeries.r ⟨⟨(1 : ℝ), (1 : ℝ)⟩, by norm_num⟩ ^ (-(k : ℝ)) *
       (C * ∑ j, ‖E.basis j‖)) *
-    ∑' cd : PrimitiveBottomRow, ‖cd.1‖ ^ (-((k : ℝ) - (m : ℝ)))
+    ∑' cd : PrimitiveBottomRow, ‖cd.val‖ ^ (-((k : ℝ) - (m : ℝ)))
   have hnorm := poincareCanonicalEigenSeries_normalConvergence_of_polynomialGrowth
     ρ k hk hgrowth E
   obtain ⟨Ct, hCt, htranslate⟩ := E.exists_norm_map_zpow_le
@@ -821,12 +821,12 @@ theorem highPoincareWeight_sub_nat_gt_two (w : ℤ) (m : ℕ) :
       simp [highPoincareWeight]
       have hn : (0 : ℝ) ≤ n := by positivity
       have hm : (0 : ℝ) ≤ m := by positivity
-      linarith
+      linarith [hn, hm]
   | negSucc n =>
       simp [highPoincareWeight]
       have hn : (0 : ℝ) ≤ n := by positivity
       have hm : (0 : ℝ) ≤ m := by positivity
-      linarith
+      linarith [hn, hm]
 
 /-- For every requested parity, some explicit high weight gives compact-normal convergence of
 the canonical eigenbasis Poincare series. -/
@@ -865,7 +865,7 @@ theorem tendsto_poincareEigenSeries_canonicalCuspSample {d : ℕ}
       (if cd = primitiveBottomRowNegOne then s else 0)
   have hone : primitiveBottomRowOne ≠ primitiveBottomRowNegOne := by
     intro h
-    have hh := congrArg (fun cd : PrimitiveBottomRow ↦ cd.1 1) h
+    have hh := congrArg (fun cd : PrimitiveBottomRow ↦ cd.val 1) h
     norm_num [primitiveBottomRowOne, primitiveBottomRowNegOne] at hh
   have hab (cd : PrimitiveBottomRow) : Filter.Tendsto
       (fun n : ℕ ↦ poincareTerm ρ (parityWeight k n)
@@ -890,7 +890,7 @@ theorem tendsto_poincareEigenSeries_canonicalCuspSample {d : ℕ}
             hcentral (by simpa using hparity) _
         rw [heq]
         simp [g, hone.symm]
-      · have hc : cd.1 0 ≠ 0 := by
+      · have hc : cd.val 0 ≠ 0 := by
           intro hc
           rcases cd.eq_one_or_negOne_of_apply_zero hc with h | h
           · exact hpos h
@@ -1214,7 +1214,7 @@ theorem exists_highWeightPoincareForm {d : ℕ}
       dsimp only [k, parityWeight]
       push_cast
       have hn : (0 : ℝ) ≤ n := by positivity
-      linarith
+      linarith [hn]
     linarith
   have hnorm : PoincareNormallyConverges ρ k
       (poincareEigenSeed E E.canonicalOffset) :=
