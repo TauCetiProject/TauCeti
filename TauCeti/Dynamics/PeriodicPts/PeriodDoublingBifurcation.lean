@@ -129,7 +129,11 @@ private noncomputable def doubledLin (P : E →L[ℝ] E) : E × E →L[ℝ] E ×
   P.prodMap P - (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E)
 
 private theorem doubledLin_apply (P : E →L[ℝ] E) (z : E × E) :
-    doubledLin P z = (P z.1 - z.2, P z.2 - z.1) := rfl
+    doubledLin P z = (P z.1 - z.2, P z.2 - z.1) := by
+  obtain ⟨x, y⟩ := z
+  simp only [doubledLin, sub_apply, ContinuousLinearMap.coe_prodMap', Prod.map_apply,
+    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.prodComm_apply, Prod.swap,
+    Prod.mk_sub_mk]
 
 variable {P : E →L[ℝ] E}
 
@@ -150,7 +154,9 @@ private theorem ker_doubledLin (h1 : Injective ((P - 1 : E →L[ℝ] E) : E → 
   · rintro ⟨hu, hw⟩
     -- `(P - 1) ((P + 1) u) = P (P u) - u = P w - u = 0`.
     have h0 : (P + 1) u = 0 := h1 (by simp [hu, hw, add_comm])
-    have hu' : u ∈ LinearMap.ker ((P + 1 : E →L[ℝ] E) : E →ₗ[ℝ] E) := h0
+    have hu' : u ∈ LinearMap.ker ((P + 1 : E →L[ℝ] E) : E →ₗ[ℝ] E) := by
+      rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+      exact h0
     rw [hker, Submodule.mem_span_singleton] at hu'
     obtain ⟨c, rfl⟩ := hu'
     refine ⟨c, Prod.ext rfl ?_⟩
@@ -411,7 +417,9 @@ private theorem exists_mem_nhds_setOf_periodDoublingFamily_eq_zero
     (contDiffAt_uncurry_periodDoublingFamily hφ hp)
     (hfix.mono fun s hs ↦ by simp [periodDoublingFamily_apply, hs])
     (σ := ContinuousLinearEquiv.prodComm ℝ E E) (τ := ContinuousLinearEquiv.prodComm ℝ E E)
-    (fun _ ↦ rfl) (fun _ ↦ rfl) (Eventually.of_forall fun q ↦ doubled_swap _ _)
+    (fun _ ↦ by simp) (fun _ ↦ by simp) (Eventually.of_forall fun q ↦ by
+      simpa only [periodDoublingFamily, ContinuousLinearEquiv.coe_coe,
+        ContinuousLinearEquiv.prodComm_apply] using doubled_swap _ q.2)
     (hF₁ ▸ ker_doubledLin h1.1 hker) (by simp) (hF₁ ▸ range_doubledLin h1.2 hrange)
     (fun y ↦ by simp) hw (by rw [hκF]; exact mul_ne_zero four_ne_zero hκ0)
   rw [hκF] at h
