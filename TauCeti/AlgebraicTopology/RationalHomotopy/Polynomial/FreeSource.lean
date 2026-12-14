@@ -92,10 +92,10 @@ theorem homotopic_of_generator_boundaries [Invertible (2 : K)]
     (hdb : ∀ i, dA (b i) = f₁ (x i) - f₀ (x i)) : f₀.Homotopic f₁ := by
   let z (i : ι) := boundaryCycle 𝒜 dA (deg i) (f₀ (x i)) (b i)
   have hz (i : ι) := boundaryCycle_mem hA (f₀.map_mem (hx.mem i)) (hb i)
-  have hdz (i : ι) := boundaryCycle_closed hA (f₀.map_mem (hx.mem i)) (hb i)
-    (by
-      change dA (f₀ (x i)) = 0
-      rw [f₀.map_d, hdx, map_zero])
+  have hclosed (i : ι) : dA (f₀ (x i)) = 0 := by
+    simpa only [hdx, map_zero] using f₀.map_d (x i)
+  have hdz (i : ι) :=
+    boundaryCycle_closed hA (f₀.map_mem (hx.mem i)) (hb i) (hclosed i)
   have hTc : ∀ {p q : ℤ} {u v},
       u ∈ gradedTensorGrading 𝒜 (trivSqZeroExtGrading K K[X] K[X]) p →
       v ∈ gradedTensorGrading 𝒜 (trivSqZeroExtGrading K K[X] K[X]) q →

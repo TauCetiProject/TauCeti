@@ -26,7 +26,8 @@ variable (R : Type*) [CommRing R]
 -- One selector for a two-sheet algebra gives its kernel, localization, and product split.
 -- Use the public names in the section-selector namespace explicitly.
 example : ∃ e : Fin 2 → R, IsIdempotentElem e ∧
-    RingHom.ker (Pi.evalAlgHom R (fun _ : Fin 2 ↦ R) 0) = Ideal.span {1 - e} ∧
+    RingHom.ker (Pi.evalAlgHom R (fun _ : Fin 2 ↦ R) 0 : (Fin 2 → R) →+* R) =
+      Ideal.span {1 - e} ∧
     (let _ := (Pi.evalAlgHom R (fun _ : Fin 2 ↦ R) 0).toRingHom.toAlgebra;
       IsLocalization.Away e R) ∧
     ∃ E : (Fin 2 → R) ≃ₐ[R] R × ((Fin 2 → R) ⧸ Ideal.span {e}),

@@ -56,12 +56,21 @@ is the smooth matrix carrier of `SO(n)` with the operator topology selected by
   `[s, z] ↦ (π(s), z²)` is onto, with kernel `{1, [1, -1]}`.
 * `CliffordAlgebra.spinCGroup.isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange`:
   the map `[s, z] ↦ (π(s), z²)` is a smooth local diffeomorphism.
-* `CliffordAlgebra.spinCGroup.coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv`: the
-  isomorphism of tangent Lie algebras is the differential of `[s, z] ↦ (π(s), z²)`.
+* `CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_def` and
+  `CliffordAlgebra.spinCGroup.coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv`: the
+  isomorphism of tangent Lie algebras is the one induced by the local diffeomorphism
+  (`MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt`), the differential of
+  `[s, z] ↦ (π(s), z²)`.
 * `CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie`,
   `CliffordAlgebra.spinCGroup.fst_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie`,
   `CliffordAlgebra.spinCGroup.snd_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie`: it
   and its two components preserve brackets.
+* `spinCGroup.groupLieAlgebraEquivOfIsLocalDiffeomorphAt_groupLieAlgebraMap_ofCircle`,
+  `CliffordAlgebra.spinCGroup.groupLieAlgebraEquivOfIsLocalDiffeomorphAt_symm_zero_prod`: for any
+  homomorphism `Spinᶜ(n) → H × U(1)` that is a local diffeomorphism at the identity and sends the
+  central circle `[1, z]` to `(1, z²)`, such as `[s, z] ↦ (π(s), z²)` into `SO(n) × U(1)` or
+  `O(n) × U(1)`, the induced isomorphism of tangent Lie algebras sends a tangent vector `v` of the
+  central circle to `(0, 2 v)`, and its inverse sends `(0, v)` to `v / 2`.
 * `spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_ofCircle`,
   `CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod`:
   the isomorphism sends a tangent vector `v` of the central circle `[1, z]` to `(0, 2 v)`, so its
@@ -264,6 +273,16 @@ def realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv :
     |>.groupLieAlgebraEquivOfIsLocalDiffeomorphAt
       (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) (by simp)
 
+/-- The isomorphism `spinᶜ(n) ≃ so(n) × u(1)` is the isomorphism of tangent Lie algebras induced by
+the local diffeomorphism `[s, z] ↦ (π(s), z²)`, in the form taken by the generic `Spinᶜ` connection
+form API. -/
+theorem realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_def :
+    realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ =
+      MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt
+        (realToSpecialOrthogonalProdDetSmoothRange n hQ).toMonoidHom
+        (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) (by simp) :=
+  (rfl)
+
 /-- The isomorphism `spinᶜ(n) ≃ so(n) × u(1)` is the differential at the identity of
 `[s, z] ↦ (π(s), z²)`. -/
 theorem coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv :
@@ -308,6 +327,61 @@ theorem snd_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie (a b : GroupL
 
 /-! ### The central direction -/
 
+section CentralDirection
+
+variable {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
+  {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners ℝ EH HH}
+  {H : Type*} [Group H] [TopologicalSpace H] [ChartedSpace HH H]
+
+/-- **The central circle under a homomorphism that squares it.** If `φ : Spinᶜ(n) → H × U(1)` is a
+local diffeomorphism at the identity sending the central circle `[1, z]` to `(1, z²)`, the induced
+isomorphism `spinᶜ(n) ≃ Lie(H) × u(1)` sends the tangent vector `v` of the central circle to
+`(0, 2 v)`. -/
+theorem groupLieAlgebraEquivOfIsLocalDiffeomorphAt_groupLieAlgebraMap_ofCircle
+    {φ : G →* H × Circle} (hφ : IsLocalDiffeomorphAt IC (IH.prod (𝓡 1)) ∞ φ 1)
+    (hφι : ∀ z, φ (ofCircle (realCliffordForm n 0) hQ z) = (1, z ^ 2))
+    (v : GroupLieAlgebra (𝓡 1) Circle) :
+    φ.groupLieAlgebraEquivOfIsLocalDiffeomorphAt hφ (by simp)
+        ((ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC v) =
+      (0, (2 : ℝ) • v) := by
+  have hι : MDifferentiableAt (𝓡 1) IC (ofCircle (realCliffordForm n 0) hQ) 1 :=
+    (contMDiff_realOfCircle n hQ 1).mdifferentiableAt (by simp)
+  have hcomp : ⇑(φ.comp (ofCircle (realCliffordForm n 0) hQ)) =
+      fun z : Circle ↦ ((1 : H), z ^ 2) :=
+    funext hφι
+  rw [← ContinuousLinearEquiv.coe_coe, MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt,
+    ← ContinuousLinearMap.comp_apply,
+    ← MonoidHom.groupLieAlgebraMap_comp _ _ (hφ.mdifferentiableAt (by simp)) hι,
+    MonoidHom.groupLieAlgebraMap_apply, hcomp, mfderiv_prodMk mdifferentiableAt_const
+      ((contMDiff_pow (I := 𝓡 1) (n := ∞) 2).mdifferentiableAt (by simp)), mfderiv_const]
+  -- The first zero is that of the model space of `H`, the second that of its tangent Lie
+  -- algebra, which is the model space by definition.
+  exact Prod.ext rfl (GroupLieAlgebra.mfderiv_sq_one_apply v)
+
+/-- **The inverse of `spinᶜ(n) ≃ Lie(H) × u(1)` on `u(1)`.** If `φ : Spinᶜ(n) → H × U(1)` is a local
+diffeomorphism at the identity sending the central circle `[1, z]` to `(1, z²)`, the inverse of the
+induced isomorphism of tangent Lie algebras sends `(0, v)` to the tangent vector `v / 2` of the
+central circle. The factor `1 / 2` is the inverse of the derivative `2` of `z ↦ z²`. -/
+theorem groupLieAlgebraEquivOfIsLocalDiffeomorphAt_symm_zero_prod
+    {φ : G →* H × Circle} (hφ : IsLocalDiffeomorphAt IC (IH.prod (𝓡 1)) ∞ φ 1)
+    (hφι : ∀ z, φ (ofCircle (realCliffordForm n 0) hQ z) = (1, z ^ 2))
+    (v : GroupLieAlgebra (𝓡 1) Circle) :
+    (φ.groupLieAlgebraEquivOfIsLocalDiffeomorphAt hφ (by simp)).symm (0, v) =
+      (ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC ((2 : ℝ)⁻¹ • v) := by
+  refine (ContinuousLinearEquiv.symm_apply_eq _).2 ?_
+  rw [groupLieAlgebraEquivOfIsLocalDiffeomorphAt_groupLieAlgebraMap_ofCircle n hQ hφ hφι,
+    smul_inv_smul₀ two_ne_zero]
+  -- The two zeros are those of the tangent Lie algebra of `H` and of its model space.
+  rfl
+
+end CentralDirection
+
+/-- The central circle `[1, z]` goes to `(1, z²)` under `[s, z] ↦ (π(s), z²)`. -/
+theorem realToSpecialOrthogonalProdDetSmoothRange_ofCircle (z : Circle) :
+    realToSpecialOrthogonalProdDetSmoothRange n hQ (ofCircle (realCliffordForm n 0) hQ z) =
+      (1, z ^ 2) := by
+  simp [det_ofCircle]
+
 /-- **The central circle in `spinᶜ(n) ≃ so(n) × u(1)`.** The differential of `[s, z] ↦ (π(s), z²)`
 sends the tangent vector `v` of the central circle `[1, z]` to `(0, 2 v)`: the central circle has
 trivial rotation part and determinant `z²`. -/
@@ -315,25 +389,9 @@ theorem realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_of
     (v : GroupLieAlgebra (𝓡 1) Circle) :
     realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ
         ((ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC v) =
-      (0, (2 : ℝ) • v) := by
-  have hι : MDifferentiableAt (𝓡 1) IC (ofCircle (realCliffordForm n 0) hQ) 1 :=
-    (contMDiff_realOfCircle n hQ 1).mdifferentiableAt (by simp)
-  have hφ : MDifferentiableAt IC IT (realToSpecialOrthogonalProdDetSmoothRange n hQ :
-      G →* SpecialOrthogonalUnitsRange(n) × Circle) 1 :=
-    (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1).mdifferentiableAt
-      (by simp)
-  have hcomp : ⇑((realToSpecialOrthogonalProdDetSmoothRange n hQ : G →* _).comp
-      (ofCircle (realCliffordForm n 0) hQ)) =
-        fun z : Circle ↦ ((1 : SpecialOrthogonalUnitsRange(n)), z ^ 2) := by
-    funext z
-    simp [det_ofCircle]
-  rw [← ContinuousLinearEquiv.coe_coe, coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv,
-    ← ContinuousLinearMap.comp_apply, ← MonoidHom.groupLieAlgebraMap_comp _ _ hφ hι,
-    MonoidHom.groupLieAlgebraMap_apply, hcomp, mfderiv_prodMk mdifferentiableAt_const
-      ((contMDiff_pow (I := 𝓡 1) (n := ∞) 2).mdifferentiableAt (by simp)), mfderiv_const]
-  -- The first zero is that of the model space of `SO(n)`, the second that of its tangent Lie
-  -- algebra, which is the model space by definition.
-  exact Prod.ext rfl (GroupLieAlgebra.mfderiv_sq_one_apply v)
+      (0, (2 : ℝ) • v) :=
+  groupLieAlgebraEquivOfIsLocalDiffeomorphAt_groupLieAlgebraMap_ofCircle n hQ _
+    (realToSpecialOrthogonalProdDetSmoothRange_ofCircle n hQ) v
 
 /-- **The inverse of `spinᶜ(n) ≃ so(n) × u(1)` on `u(1)`.** An infinitesimal change `v` of the
 determinant character lifts to the central circle with half its size: `(0, v)` corresponds to the
@@ -342,12 +400,9 @@ derivative `2` of `z ↦ z²`. -/
 theorem realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod
     (v : GroupLieAlgebra (𝓡 1) Circle) :
     (realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ).symm (0, v) =
-      (ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC ((2 : ℝ)⁻¹ • v) := by
-  refine (ContinuousLinearEquiv.symm_apply_eq _).2 ?_
-  rw [realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_ofCircle,
-    smul_inv_smul₀ two_ne_zero]
-  -- The two zeros are those of the tangent Lie algebra of `SO(n)` and of its model space.
-  rfl
+      (ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC ((2 : ℝ)⁻¹ • v) :=
+  groupLieAlgebraEquivOfIsLocalDiffeomorphAt_symm_zero_prod n hQ _
+    (realToSpecialOrthogonalProdDetSmoothRange_ofCircle n hQ) v
 
 /-- **The determinant direction acts with half the central weight.** If the central circle acts on
 a complex representation `V` of `Spinᶜ(n)` with weight `k`, `[1, z] • v = z ^ k • v`, then the

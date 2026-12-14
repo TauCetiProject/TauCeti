@@ -129,12 +129,8 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
             (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) g₁ q).toLinearMap
           (hY₂.signedMorseBoundary 𝔬₂' hg₂ R)) ∘ₗ
       hY₀.signedMorseDiagonalMap hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' hg₁ hg₂ R)
-  (hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ = 0)
-  (hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ = 0)
-  (hsq₂ : hX₂.signedMorseBoundary 𝔬₂ hf₂ ℤ ∘ₗ hX₂.signedMorseBoundary 𝔬₂ hf₂ ℤ = 0)
-  (hsq₀' : hY₀.signedMorseBoundary 𝔬₀' hg₀ ℤ ∘ₗ hY₀.signedMorseBoundary 𝔬₀' hg₀ ℤ = 0)
-  (hsq₁' : hY₁.signedMorseBoundary 𝔬₁' hg₁ ℤ ∘ₗ hY₁.signedMorseBoundary 𝔬₁' hg₁ ℤ = 0)
-  (hsq₂' : hY₂.signedMorseBoundary 𝔬₂' hg₂ ℤ ∘ₗ hY₂.signedMorseBoundary 𝔬₂' hg₂ ℤ = 0)
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale) (h₀' : hY₀.IsMorseSmale)
+  (h₁' : hY₁.IsMorseSmale) (h₂' : hY₂.IsMorseSmale)
   (hcomm₀ : hY₀.signedMorseBoundary 𝔬₀' hg₀ ℤ ∘ₗ hX₀.signedContinuationMap hY₀ 𝔬₀ 𝔬₀' Ψ₀ hg₀ ℤ =
     hX₀.signedContinuationMap hY₀ 𝔬₀ 𝔬₀' Ψ₀ hg₀ ℤ ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ)
   (hcomm₁ : hY₁.signedMorseBoundary 𝔬₁' hg₁ ℤ ∘ₗ hX₁.signedContinuationMap hY₁ 𝔬₁ 𝔬₁' Ψ₁ hg₁ ℤ =
@@ -151,11 +147,11 @@ theorem signedContinuationCochainMap_f_signedMorseCochainCupProduct {i j n : ℕ
     (hn : i + j = n)
     (a : ({q : criticalPoints 𝓘(ℝ, E) g₁ // manifoldMorseIndex 𝓘(ℝ, E) g₁ q = i} →₀ ℤ) →ₗ[ℤ] R)
     (b : ({r : criticalPoints 𝓘(ℝ, E) g₂ // manifoldMorseIndex 𝓘(ℝ, E) g₂ r = j} →₀ ℤ) →ₗ[ℤ] R) :
-    (signedContinuationCochainMap hsq₀ hsq₀' hcomm₀ R).f n
+    (signedContinuationCochainMap h₀ h₀' hcomm₀ R).f n
         (hY₀.signedMorseCochainCupProduct hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' hg₁ hg₂ R i j n hn a b) =
       hX₀.signedMorseCochainCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R i j n hn
-          ((signedContinuationCochainMap hsq₁ hsq₁' hcomm₁ R).f i a)
-          ((signedContinuationCochainMap hsq₂ hsq₂' hcomm₂ R).f j b) +
+          ((signedContinuationCochainMap h₁ h₁' hcomm₁ R).f i a)
+          ((signedContinuationCochainMap h₂ h₂' hcomm₂ R).f j b) +
         signedMorseCochainRestriction f₀ R n
           (hY₀.signedMorseCupProduct hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' hg₁ hg₂ R
               (signedMorseCochainExtension g₁ R i a) (signedMorseCochainExtension g₂ R j b) ∘ₗ
@@ -173,14 +169,14 @@ theorem signedContinuationCochainMap_f_signedMorseCochainCupProduct {i j n : ℕ
 
 /-- **The integral Morse cup product is natural under continuation when it is natural on cocycles
 up to coboundaries.** Let `R` be a commutative ring, let the integral Morse diagonals of the triples
-`(X₀; X₁, X₂)` and `(Y₀; Y₁, Y₂)` be chain maps and the integral Morse boundaries of the six
-pseudo-gradients square to zero, so that the integral Morse cup products on cohomology with
-coefficients in `R` are defined, and let the integral continuation maps `Φᵢ` along `Ψᵢ` commute
-with the integral Morse boundaries, so that they induce maps `Φᵢ^*` on Morse cohomology. Suppose
-that for all `R`-linear forms `a` and `b` on the Morse chains of `g₁` and `g₂` with coefficients in
-`R` vanishing on boundaries, the difference `(a ∪' b) ∘ Φ₀ - (a ∘ Φ₁) ∪ (b ∘ Φ₂)` is a linear form
-composed with the Morse boundary of `f₀`. Then for classes `α` and `β` of degrees `i` and `j`,
-`Φ₀^* (α ∪' β) = Φ₁^* α ∪ Φ₂^* β` in the Morse cohomology of `f₀` with coefficients in `R`. -/
+`(X₀; X₁, X₂)` and `(Y₀; Y₁, Y₂)` be chain maps and the six pseudo-gradients be Morse–Smale, so that
+the integral Morse cup products on cohomology with coefficients in `R` are defined, and let the
+integral continuation maps `Φᵢ` along `Ψᵢ` commute with the integral Morse boundaries, so that they
+induce maps `Φᵢ^*` on Morse cohomology. Suppose that for all `R`-linear forms `a` and `b` on the
+Morse chains of `g₁` and `g₂` with coefficients in `R` vanishing on boundaries, the difference
+`(a ∪' b) ∘ Φ₀ - (a ∘ Φ₁) ∪ (b ∘ Φ₂)` is a linear form composed with the Morse boundary of `f₀`.
+Then for classes `α` and `β` of degrees `i` and `j`, `Φ₀^* (α ∪' β) = Φ₁^* α ∪ Φ₂^* β` in the Morse
+cohomology of `f₀` with coefficients in `R`. -/
 theorem homologyMap_signedMorseCohomologyCupProduct_of_exists
     (hnat : ∀ (a : (criticalPoints 𝓘(ℝ, E) g₁ →₀ R) →ₗ[R] R)
       (b : (criticalPoints 𝓘(ℝ, E) g₂ →₀ R) →ₗ[R] R),
@@ -193,33 +189,33 @@ theorem homologyMap_signedMorseCohomologyCupProduct_of_exists
             (b ∘ₗ hX₂.signedContinuationMap hY₂ 𝔬₂ 𝔬₂' Ψ₂ hg₂ R) =
         φ ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R)
     {i j n : ℕ} (hn : i + j = n)
-    (α : (hY₁.signedMorseCochainComplex 𝔬₁' hg₁ R hsq₁').homology i)
-    (β : (hY₂.signedMorseCochainComplex 𝔬₂' hg₂ R hsq₂').homology j) :
-    (HomologicalComplex.homologyMap (signedContinuationCochainMap hsq₀ hsq₀' hcomm₀ R) n).hom
-        (signedMorseCohomologyCupProduct hY₀ hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' hg₀ hg₁ hg₂ R hΔ' hsq₀' hsq₁'
-          hsq₂' i j n hn α β) =
-      signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R hΔ hsq₀ hsq₁ hsq₂ i j n
-        hn ((HomologicalComplex.homologyMap (signedContinuationCochainMap hsq₁ hsq₁' hcomm₁ R)
+    (α : (h₁'.signedMorseCochainComplex 𝔬₁' hg₁ R).homology i)
+    (β : (h₂'.signedMorseCochainComplex 𝔬₂' hg₂ R).homology j) :
+    (HomologicalComplex.homologyMap (signedContinuationCochainMap h₀ h₀' hcomm₀ R) n).hom
+        (signedMorseCohomologyCupProduct hY₀ hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' hg₀ hg₁ hg₂ R hΔ' h₀' h₁'
+          h₂' i j n hn α β) =
+      signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R hΔ h₀ h₁ h₂ i j n
+        hn ((HomologicalComplex.homologyMap (signedContinuationCochainMap h₁ h₁' hcomm₁ R)
           i).hom α)
-        ((HomologicalComplex.homologyMap (signedContinuationCochainMap hsq₂ hsq₂' hcomm₂ R) j).hom
+        ((HomologicalComplex.homologyMap (signedContinuationCochainMap h₂ h₂' hcomm₂ R) j).hom
           β) := by
   rw [signedMorseCohomologyCupProduct_def, signedMorseCohomologyCupProduct_def]
   refine CochainComplex.homologyMap_moduleCatHomologyMap₂_of_sub_mem_range _ _ _ _ _ _ _ (n - 1)
     hn (fun a b ha hb ↦ ?_) α β
   obtain ⟨φ, hφ⟩ := hnat _ _
     (signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff a |>.2 <|
-      (signedMorseCochainComplex_d_apply hsq₁' i a).symm.trans ha)
+      (h₁'.signedMorseCochainComplex_d_apply i a).symm.trans ha)
     (signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff b |>.2 <|
-      (signedMorseCochainComplex_d_apply hsq₂' j b).symm.trans hb)
+      (h₂'.signedMorseCochainComplex_d_apply j b).symm.trans hb)
   -- On graded cocycles the naturality defect is the restriction of `φ ∘ ∂₀` to degree `n`, which
   -- is a coboundary. The defect formula applies the cochain maps through the coercion
   -- `ConcreteCategory.hom` and types cochains as additive maps, while the goal uses
   -- `ModuleCat.Hom.hom` on the terms of the cochain complexes. These agree only by definition, so
   -- `rw` cannot match them and the formula is transported along `▸` instead.
   have hsub := sub_eq_iff_eq_add'.mpr
-    ((signedContinuationCochainMap_f_signedMorseCochainCupProduct hsq₀ hsq₁ hsq₂ hsq₀' hsq₁' hsq₂'
+    ((signedContinuationCochainMap_f_signedMorseCochainCupProduct h₀ h₁ h₂ h₀' h₁' h₂'
       hcomm₀ hcomm₁ hcomm₂ hn a b).trans (congrArg (_ + signedMorseCochainRestriction f₀ R n ·) hφ))
-  exact hsub ▸ signedMorseCochainRestriction_comp_signedMorseBoundary_mem_range hsq₀ n φ
+  exact hsub ▸ h₀.signedMorseCochainRestriction_comp_signedMorseBoundary_mem_range n φ
 
 /-- **The integral Morse cup product is natural under continuation when a continuation homotopy
 exists.** Under the hypotheses of `homologyMap_signedMorseCohomologyCupProduct_of_exists`, suppose
@@ -247,18 +243,18 @@ theorem homologyMap_signedMorseCohomologyCupProduct_of_homotopy
             (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) g₁ q).toLinearMap)
           (b ∘ₗ hY₂.signedMorseBoundary 𝔬₂' hg₂ R))
     {i j n : ℕ} (hn : i + j = n)
-    (α : (hY₁.signedMorseCochainComplex 𝔬₁' hg₁ R hsq₁').homology i)
-    (β : (hY₂.signedMorseCochainComplex 𝔬₂' hg₂ R hsq₂').homology j) :
-    (HomologicalComplex.homologyMap (signedContinuationCochainMap hsq₀ hsq₀' hcomm₀ R) n).hom
-        (signedMorseCohomologyCupProduct hY₀ hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' hg₀ hg₁ hg₂ R hΔ' hsq₀' hsq₁'
-          hsq₂' i j n hn α β) =
-      signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R hΔ hsq₀ hsq₁ hsq₂ i j n
-        hn ((HomologicalComplex.homologyMap (signedContinuationCochainMap hsq₁ hsq₁' hcomm₁ R)
+    (α : (h₁'.signedMorseCochainComplex 𝔬₁' hg₁ R).homology i)
+    (β : (h₂'.signedMorseCochainComplex 𝔬₂' hg₂ R).homology j) :
+    (HomologicalComplex.homologyMap (signedContinuationCochainMap h₀ h₀' hcomm₀ R) n).hom
+        (signedMorseCohomologyCupProduct hY₀ hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' hg₀ hg₁ hg₂ R hΔ' h₀' h₁'
+          h₂' i j n hn α β) =
+      signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R hΔ h₀ h₁ h₂ i j n
+        hn ((HomologicalComplex.homologyMap (signedContinuationCochainMap h₁ h₁' hcomm₁ R)
           i).hom α)
-        ((HomologicalComplex.homologyMap (signedContinuationCochainMap hsq₂ hsq₂' hcomm₂ R) j).hom
+        ((HomologicalComplex.homologyMap (signedContinuationCochainMap h₂ h₂' hcomm₂ R) j).hom
           β) :=
   -- On forms vanishing on boundaries the last two terms of the homotopy formula vanish.
-  homologyMap_signedMorseCohomologyCupProduct_of_exists hΔ hΔ' hsq₀ hsq₁ hsq₂ hsq₀' hsq₁' hsq₂'
+  homologyMap_signedMorseCohomologyCupProduct_of_exists hΔ hΔ' h₀ h₁ h₂ h₀' h₁' h₂'
     hcomm₀ hcomm₁ hcomm₂ (fun a b ha hb ↦ ⟨K a b, by simp [hK, ha, hb]⟩) hn α β
 
 end IsAdaptedPseudoGradient

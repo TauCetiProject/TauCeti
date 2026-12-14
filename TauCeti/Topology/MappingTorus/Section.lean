@@ -53,6 +53,11 @@ descended from it (`TauCeti.MappingTorus.descend_sectionCylinderMap`). A family 
 * `TauCeti.SeamedPath.sectionLoop φ`: the section of a seamed path as a free loop of the mapping
   torus, parametrized by the unit circle.
 
+## Main results
+
+* `TauCeti.SeamedPath.reflFiberProj_comp_sectionLoop`: the free loop of the section of a seamed
+  path of the identity projects to the free loop of the path.
+
 ## References
 
 * S. Dostoglou and D. A. Salamon, *Self-dual instantons and holomorphic curves*, Ann. of Math. 139
@@ -355,6 +360,17 @@ theorem sectionLoop_apply (γ : SeamedPath φ) (z : Circle) :
 theorem sectionLoop_unitToCircle (γ : SeamedPath φ) (t : I) :
     sectionLoop φ γ (unitToCircle t) = mk φ (γ.val t) t := by
   rw [sectionLoop_apply, homeomorphCircle_symm_unitToCircle, sectionHomeomorph_apply]
+
+/-- **The section of a seamed path of the identity projects to the path**: the free loop
+`exp (2πit) ↦ [γ t, t]` of the mapping torus `F × S¹`, projected to `F`, is the free loop
+`exp (2πit) ↦ γ t`. -/
+theorem reflFiberProj_comp_sectionLoop (γ : SeamedPath ⇑(Homeomorph.refl F)) :
+    MappingTorus.reflFiberProj.comp (sectionLoop (Homeomorph.refl F) γ) =
+      reflFreeLoopHomeomorph F γ := by
+  ext z
+  obtain ⟨t, rfl⟩ := unitToCircle_surjective z
+  rw [ContinuousMap.comp_apply, sectionLoop_unitToCircle, MappingTorus.reflFiberProj_mk,
+    reflFreeLoopHomeomorph_unitToCircle]
 
 end SeamedPath
 

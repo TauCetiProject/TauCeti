@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.Polynomial.BigOperators
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Algebra.MvPolynomial.PDeriv
+import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Top coefficients of affine line restrictions
@@ -30,6 +32,15 @@ Over a domain, a polynomial that vanishes at more points of a line than its tota
 restricts to zero on the line (`MvPolynomial.aeval_C_add_C_mul_X_eq_zero_of_eval_eq_zero`), so it
 vanishes on the whole line (`MvPolynomial.eval_eq_zero_of_eval_eq_zero_on_line`). This is the step
 the polynomial method takes on every line, for example in Dvir's bound for Kakeya sets.
+
+Restricting to lines through the origin also detects homogeneity and bounds the total degree.
+Over an infinite domain, `MvPolynomial.isHomogeneous_iff_forall_eval_smul` says that `p` is
+homogeneous of degree `n` exactly when `eval (a • x) p = a ^ n • eval x p` for all `a` and `x`.
+Over any domain, the scalars `a` may be restricted to an infinite subset
+(`MvPolynomial.isHomogeneous_of_forall_eval_smul`), for instance to the integers in
+characteristic zero. Over an infinite domain, if the restriction of `p` to every line through the
+origin has degree at most `d`, then `p` has total degree at most `d`
+(`MvPolynomial.totalDegree_le_of_forall_natDegree_aeval_C_mul_X_le`).
 -/
 
 public section
@@ -85,6 +96,13 @@ theorem eval_aeval_C_add_C_mul_X (p : MvPolynomial σ R) (a v : σ → R) (t : R
     funext i
     simp [mul_comm]
   rw [heq, aeval_eq_eval, hpoint]
+
+/-- Evaluation of the restriction to a line through the origin is evaluation at the corresponding
+point. -/
+@[simp]
+theorem eval_aeval_C_mul_X (p : MvPolynomial σ R) (v : σ → R) (t : R) :
+    (aeval (fun i ↦ Polynomial.C (v i) * Polynomial.X) p).eval t = eval (t • v) p := by
+  simpa only [Pi.zero_apply, map_zero, zero_add] using eval_aeval_C_add_C_mul_X p 0 v t
 
 /-- Restriction to an affine line, after changing coefficients, has degree at most the original
 total degree. -/
@@ -247,6 +265,55 @@ theorem eval_eq_zero_of_eval_eq_zero_on_line (p : MvPolynomial σ A) (z y : σ �
     (t : A) : eval (z + t • y) p = 0 := by
   rw [← eval_aeval_C_add_C_mul_X, p.aeval_C_add_C_mul_X_eq_zero_of_eval_eq_zero z y T hT hzero,
     Polynomial.eval_zero]
+
+/-- Over a domain, a polynomial `p` is homogeneous of degree `n` as soon as scaling the point by
+`a` scales its value by `a ^ n` for every `a` in an infinite set of scalars. -/
+theorem isHomogeneous_of_forall_eval_smul (p : MvPolynomial σ A) {n : ℕ} {S : Set A}
+    (hS : S.Infinite) (h : ∀ a ∈ S, ∀ x : σ → A, eval (a • x) p = a ^ n • eval x p) :
+    p.IsHomogeneous n := by
+  have : Infinite A := hS.to_type
+  -- The restriction of `p` to the line through `x` agrees with the monomial `eval x p • t ^ n`
+  -- at every `t ∈ S`, hence equals it, so its coefficient of degree `m ≠ n`, the degree-`m`
+  -- component evaluated at `x`, vanishes.
+  have hcomp : ∀ m ≠ n, homogeneousComponent m p = 0 := by
+    intro m hm
+    refine MvPolynomial.funext fun x => ?_
+    have hQ : aeval (fun i ↦ Polynomial.C (x i) * Polynomial.X) p =
+        Polynomial.monomial n (eval x p) :=
+      Polynomial.eq_of_infinite_eval_eq _ _ <| hS.mono fun a ha => by
+        simpa [smul_eq_mul, mul_comm (eval x p)] using h a ha x
+    rw [map_zero, ← coeff_aeval_C_mul_X, hQ, Polynomial.coeff_monomial_of_ne _ hm]
+  have hp : p = homogeneousComponent n p := by
+    conv_lhs => rw [← sum_homogeneousComponent p]
+    refine Finset.sum_eq_single n (fun m _ hm => hcomp m hm) fun hn => ?_
+    exact homogeneousComponent_eq_zero n p (by simpa [Nat.lt_succ_iff] using hn)
+  rw [hp]
+  exact homogeneousComponent_isHomogeneous n p
+
+variable [Infinite A]
+
+/-- Over an infinite domain, a polynomial whose restriction to every line through the origin has
+degree at most `d` has total degree at most `d`. Over a finite field with `q` elements this fails:
+`X₀ ^ q * X₁ - X₀ * X₁ ^ q` restricts to zero on every line through the origin. -/
+theorem totalDegree_le_of_forall_natDegree_aeval_C_mul_X_le (p : MvPolynomial σ A) {d : ℕ}
+    (h : ∀ v : σ → A, (aeval (fun i ↦ Polynomial.C (v i) * Polynomial.X) p).natDegree ≤ d) :
+    p.totalDegree ≤ d := by
+  -- The homogeneous components of degree above `d` vanish at every point, hence vanish; the one
+  -- in the total degree of a nonzero polynomial does not.
+  by_contra! hlt
+  refine homogeneousComponent_totalDegree_ne_zero p (by rintro rfl; simp at hlt)
+    (MvPolynomial.funext fun v => ?_)
+  rw [map_zero, ← coeff_aeval_C_mul_X]
+  exact Polynomial.coeff_eq_zero_of_natDegree_lt ((h v).trans_lt hlt)
+
+/-- Over an infinite domain, a polynomial is homogeneous of degree `n` exactly when scaling the
+point by `a` scales its value by `a ^ n`. The reverse implication needs infinitely many scalars:
+over a finite field with `q` elements, `X ^ q - X` vanishes everywhere without being
+homogeneous. -/
+theorem isHomogeneous_iff_forall_eval_smul {p : MvPolynomial σ A} {n : ℕ} :
+    p.IsHomogeneous n ↔ ∀ (a : A) (x : σ → A), eval (a • x) p = a ^ n • eval x p :=
+  ⟨fun hp a x => (hp.eval_smul a x).trans (smul_eq_mul _ _).symm,
+    fun h => p.isHomogeneous_of_forall_eval_smul Set.infinite_univ fun a _ x => h a x⟩
 
 end IsDomain
 

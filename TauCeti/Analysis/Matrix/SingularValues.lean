@@ -41,10 +41,12 @@ matrix, with independently prescribed determinants
 the singular value decomposition.
 
 The singular values of an `m × n` matrix vanish from index `min (card m) (card n)` on
-(`Matrix.singularValues_toEuclideanLin_eq_zero_of_min_le`). The rank is the number of nonzero
-singular values (`Matrix.rank_eq_card_support_singularValues`), the squared Frobenius norm is the
-sum of the squared singular values (`Matrix.frobenius_norm_sq_eq_sum_sq_singularValues`), and the
-singular values of a Hermitian matrix are the absolute values of its eigenvalues
+(`Matrix.singularValues_toEuclideanLin_eq_zero_of_min_le`), and they agree with those of its
+conjugate transpose (`Matrix.singularValues_toEuclideanLin_conjTranspose`). The rank is the
+number of nonzero singular values (`Matrix.rank_eq_card_support_singularValues`), the squared
+Frobenius norm is the sum of the squared singular values
+(`Matrix.frobenius_norm_sq_eq_sum_sq_singularValues`), and the singular values of a Hermitian
+matrix are the absolute values of its eigenvalues
 (`Matrix.IsHermitian.singularValues_eq_abs_eigenvalues₀`).
 
 ## References
@@ -360,6 +362,18 @@ theorem singularValues_toEuclideanLin_eq_zero_of_min_le (A : Matrix m n 𝕜) {i
   rcases min_le_iff.mp hi with hm | hn
   · exact LinearMap.singularValues_of_finrank_le_right _ (by rwa [finrank_euclideanSpace])
   · exact LinearMap.singularValues_of_finrank_le _ (by rwa [finrank_euclideanSpace])
+
+/-- A matrix and its conjugate transpose have the same singular values. -/
+@[simp]
+theorem singularValues_toEuclideanLin_conjTranspose [DecidableEq m] (A : Matrix m n 𝕜) :
+    (toEuclideanLin Aᴴ).singularValues = (toEuclideanLin A).singularValues := by
+  rw [toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.singularValues_adjoint]
+
+/-- A real matrix and its transpose have the same singular values. -/
+@[simp]
+theorem singularValues_toEuclideanLin_transpose [DecidableEq m] (A : Matrix m n ℝ) :
+    (toEuclideanLin Aᵀ).singularValues = (toEuclideanLin A).singularValues := by
+  rw [← conjTranspose_eq_transpose_of_trivial, singularValues_toEuclideanLin_conjTranspose]
 
 /-- The rank of `A` is the number of its nonzero singular values. -/
 theorem rank_eq_card_support_singularValues (A : Matrix m n 𝕜) :

@@ -27,6 +27,11 @@ weighted collection of points is specified on a finite set with prescribed multi
   sigma type `Σ i, Fin (N i)` gives `∑ i, replicate (N i) (a i)`.
 * `Multiset.count_sum_replicate`: the multiplicity of `b` in `∑ a ∈ s, replicate (f a) a` is
   `f b` when `b ∈ s` and `0` otherwise.
+* `Multiset.mem_sum_nsmul_singleton`, `Multiset.count_sum_nsmul_singleton`,
+  `Multiset.toFinset_sum_nsmul_singleton`: the same for a family, the multiset
+  `∑ i ∈ s, l i • {u i}` listing the values `u i` with multiplicities `l i`. A value of positive
+  multiplicity belongs to it, its multiplicity is `l i` when `u` is injective on `s`, and its
+  underlying finite set is the image of `s` when every `l i` is positive.
 * `Multiset.eq_replicate_sum_div_of_forall_eq`: a multiset of positive naturals all equal to `k`
   is `replicate (s.sum / k) k`, its number of parts being read off from its sum.
 -/
@@ -67,6 +72,29 @@ otherwise. -/
 theorem count_sum_replicate [DecidableEq α] (s : Finset α) (f : α → ℕ) (b : α) :
     (∑ a ∈ s, replicate (f a) a).count b = if b ∈ s then f b else 0 := by
   simp [count_sum', count_replicate]
+
+/-- A value `u i`, `i ∈ s`, of nonzero multiplicity `l i` belongs to `∑ j ∈ s, l j • {u j}`. -/
+theorem mem_sum_nsmul_singleton {ι : Type*} {s : Finset ι} {u : ι → α} {l : ι → ℕ} {i : ι}
+    (hi : i ∈ s) (hl : l i ≠ 0) : u i ∈ ∑ j ∈ s, l j • ({u j} : Multiset α) :=
+  mem_sum.2 ⟨i, hi, mem_nsmul.2 ⟨hl, mem_singleton_self _⟩⟩
+
+/-- When `u` is injective on `s`, the value `u i`, `i ∈ s`, occurs `l i` times in
+`∑ j ∈ s, l j • {u j}`. -/
+theorem count_sum_nsmul_singleton [DecidableEq α] {ι : Type*} {s : Finset ι} {u : ι → α}
+    (l : ι → ℕ) (hu : Set.InjOn u s) {i : ι} (hi : i ∈ s) :
+    (∑ j ∈ s, l j • ({u j} : Multiset α)).count (u i) = l i := by
+  rw [count_sum', Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ count_eq_zero.2 fun h ↦
+    hji (hu hj hi (mem_singleton.1 (mem_of_mem_nsmul h)).symm)]
+  simp
+
+/-- When every multiplicity `l i`, `i ∈ s`, is nonzero, the values occurring in
+`∑ j ∈ s, l j • {u j}` are those of `u` on `s`. -/
+theorem toFinset_sum_nsmul_singleton [DecidableEq α] {ι : Type*} {s : Finset ι} {u : ι → α}
+    {l : ι → ℕ} (hl : ∀ i ∈ s, l i ≠ 0) :
+    (∑ j ∈ s, l j • ({u j} : Multiset α)).toFinset = s.image u := by
+  ext w
+  simp only [mem_toFinset, mem_sum, mem_nsmul, mem_singleton, Finset.mem_image]
+  exact ⟨fun ⟨i, hi, _, hw⟩ ↦ ⟨i, hi, hw.symm⟩, fun ⟨i, hi, hw⟩ ↦ ⟨i, hi, hl i hi, hw.symm⟩⟩
 
 /-- A multiset of positive naturals all of whose elements equal `k` consists of `s.sum / k`
 copies of `k`: the number of parts is read off from their sum. -/

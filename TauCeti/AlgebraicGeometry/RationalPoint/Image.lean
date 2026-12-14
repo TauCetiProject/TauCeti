@@ -5,9 +5,10 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Mathlib.AlgebraicGeometry.Noetherian
 import Mathlib.AlgebraicGeometry.PullbackCarrier
+public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
+public import TauCeti.AlgebraicGeometry.RationalPoint.Over
 public import TauCeti.Topology.Constructible.Jacobson
 
 /-!
@@ -26,6 +27,13 @@ image of a quasi-compact morphism from a locally finite-type scheme, and the sur
 quasi-compact morphism from a locally finite-type scheme.
 These comparisons allow rational orbit calculations to control the full constructible image of an
 algebraic orbit morphism.
+
+Over an algebraically closed field, a rational point in the image of a locally closed subset
+lifts into that subset when the rational fibre is locally of finite type. This is
+`exists_comp_eq_and_mem_of_mem_image` for schemes and `exists_point_comp_eq_of_mem_image` in
+the slice over the field. For a universally closed morphism,
+`mem_fiberSubsetOpen_iff_forall_rationalPoint` tests membership in the fibre-containment open
+by checking all rational lifts of the point.
 
 The proofs use Mathlib's `pointOfClosedPoint` and Chevalley theorem. Lifting a rational point
 along a morphism locally of finite type rests on the fact that a nonempty fibre locally of finite
@@ -58,6 +66,24 @@ theorem _root_.IsLocallyClosed.exists_rationalPoint_mem {s : Set Y} (hs : IsLoca
   exact ⟨pointOfClosedPoint π y hyclosed, pointOfClosedPoint_comp π y hyclosed,
     (pointOfClosedPoint_apply π y hyclosed _).symm ▸ hys⟩
 
+/-- A point over an algebraically closed field lifts into a locally closed set if it belongs to the
+image of that set and its fibre is locally of finite type. -/
+theorem exists_comp_eq_and_mem_of_mem_image (f : X ⟶ Y) {s : Set X} (hs : IsLocallyClosed s)
+    (p : Spec (.of k) ⟶ Y) [LocallyOfFiniteType (pullback.snd f p)]
+    (hp : p (IsLocalRing.closedPoint k) ∈ f '' s) :
+    ∃ q : Spec (.of k) ⟶ X, q ≫ f = p ∧ q (IsLocalRing.closedPoint k) ∈ s := by
+  obtain ⟨x, hx, hxp⟩ := hp
+  obtain ⟨z, hzx, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := f) (g := p) x
+    (IsLocalRing.closedPoint k) hxp
+  let a := pullback.fst f p
+  let b := pullback.snd f p
+  have hne : (a ⁻¹' s).Nonempty := ⟨z, Set.mem_preimage.mpr (hzx.symm ▸ hx)⟩
+  obtain ⟨q, hq, hqs⟩ := (hs.preimage a.continuous).exists_rationalPoint_mem b hne
+  refine ⟨q ≫ a, ?_, ?_⟩
+  · rw [Category.assoc, pullback.condition, ← Category.assoc, hq, Category.id_comp]
+  · let t : Spec (.of k) := IsLocalRing.closedPoint k
+    exact (q.comp_apply a t).symm ▸ Set.mem_preimage.mp hqs
+
 /-- For an algebraically closed field `k` and a morphism `f : X ⟶ Y` locally of finite type between
 arbitrary schemes, a `k`-point `p : Spec k ⟶ Y` lifts along `f` to a `k`-point of `X` if and only
 if its image point lies in the image of `f`. -/
@@ -67,13 +93,10 @@ theorem exists_comp_eq_iff_mem_range (f : X ⟶ Y) [LocallyOfFiniteType f]
   constructor
   · rintro ⟨q, rfl⟩
     exact ⟨q (IsLocalRing.closedPoint k), (q.comp_apply f _).symm⟩
-  · rintro ⟨x, hx⟩
-    obtain ⟨z, -, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := f) (g := p) x
-      (IsLocalRing.closedPoint k) hx
-    obtain ⟨s, hs, -⟩ := IsLocallyClosed.exists_rationalPoint_mem (Y := pullback f p)
-      (isOpen_univ.isLocallyClosed) (pullback.snd f p) ⟨z, trivial⟩
-    exact ⟨s ≫ pullback.fst f p, by
-      rw [Category.assoc, pullback.condition, ← Category.assoc, hs, Category.id_comp]⟩
+  · intro hp
+    obtain ⟨q, hq, -⟩ := f.exists_comp_eq_and_mem_of_mem_image isClosed_univ.isLocallyClosed p
+      (by simpa only [Set.image_univ] using hp)
+    exact ⟨q, hq⟩
 
 /-- Inclusion between constructible subsets of a locally finite-type scheme over an
 algebraically closed field can be tested on rational points. -/
@@ -155,3 +178,47 @@ theorem surjective_iff_forall_rationalPoint [QuasiCompact f] :
 end FiniteType
 
 end AlgebraicGeometry.Scheme.Hom
+
+open CategoryTheory MonoidalCategory
+
+namespace CategoryTheory.Over.Hom
+
+open AlgebraicGeometry
+
+universe u
+
+variable {k : Type u} [Field k] [IsAlgClosed k]
+
+local notation "pt" => IsLocalRing.closedPoint k
+
+/-- A rational point over an algebraically closed field lifts into a locally closed set when the
+point belongs to its image and the rational fibre is locally of finite type. -/
+theorem exists_point_comp_eq_of_mem_image
+    {A B : Over (Spec (.of k))} (f : A ⟶ B) {Z : Set A.left} (hZ : IsLocallyClosed Z)
+    (y : 𝟙_ (Over (Spec (.of k))) ⟶ B) [LocallyOfFiniteType (pullback.snd f.left y.left)]
+    (hy : y.left pt ∈ f.left '' Z) :
+    ∃ x : 𝟙_ (Over (Spec (.of k))) ⟶ A, x ≫ f = y ∧ x.left pt ∈ Z := by
+  obtain ⟨x, hy', hx⟩ := f.left.exists_comp_eq_and_mem_of_mem_image hZ y.left hy
+  have hw : x ≫ A.hom = 𝟙 _ := by
+    rw [← Over.w f, ← Category.assoc, hy', Over.w y, Over.tensorUnit_hom]
+  exact ⟨Over.homMk x hw, Over.OverMorphism.ext hy', hx⟩
+
+/-- Membership in the fibre-containment open at a rational point over an algebraically
+closed field can be tested on rational lifts when the rational fibre is locally of finite type. -/
+theorem mem_fiberSubsetOpen_iff_forall_rationalPoint
+    {A B : Over (Spec (.of k))} (f : A ⟶ B) [UniversallyClosed f.left] (V : A.left.Opens)
+    (y : 𝟙_ (Over (Spec (.of k))) ⟶ B) [LocallyOfFiniteType (pullback.snd f.left y.left)] :
+    y.left pt ∈ f.left.fiberSubsetOpen V ↔
+      ∀ x : 𝟙_ (Over (Spec (.of k))) ⟶ A, x ≫ f = y → x.left pt ∈ V := by
+  constructor
+  · intro h x hx
+    exact (f.left.mem_fiberSubsetOpen V _).mp h _ (by rw [← f.point_comp_apply, hx])
+  · intro h
+    by_contra hn
+    rw [← SetLike.mem_coe, Scheme.Hom.coe_fiberSubsetOpen, Set.mem_compl_iff] at hn
+    obtain ⟨x, hx, hxV⟩ :=
+      f.exists_point_comp_eq_of_mem_image V.isOpen.isClosed_compl.isLocallyClosed y
+      (Classical.not_not.mp hn)
+    exact hxV (h x hx)
+
+end CategoryTheory.Over.Hom
