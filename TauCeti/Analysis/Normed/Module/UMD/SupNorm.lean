@@ -47,12 +47,15 @@ with loss at most the number of coordinates to the power `1 / p.toReal`. The exp
 is finite; the index type may be empty. -/
 theorem CubeBound.pi {C : ℝ≥0} (h : ∀ i, CubeBound 𝕜 (E i) p C) (hp : p ≠ ∞) :
     CubeBound 𝕜 (∀ i, E i) p (C * (Fintype.card ι : ℝ≥0) ^ (1 / p.toReal)) := by
+  -- Mathlib's lpPiLpₗᵢ requires NontriviallyNormedField; here 𝕜 is any NormedField.
+  -- Addition and scalar multiplication are pointwise on both wrappers, so their laws are rfl.
   let T : (∀ i, E i) →ₗ[𝕜] lp E p :=
-    { toFun x := ⟨x, Memℓp.all x⟩
+    { toFun x := Equiv.lpPiLp.symm (WithLp.toLp p x)
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
   have hnorm (x : ∀ i, E i) : ‖T x‖ = ‖WithLp.toLp p x‖ := by
-    exact (equiv_lpPiLp_norm (T x)).symm
+    rw [← equiv_lpPiLp_norm]
+    exact congrArg norm (Equiv.apply_symm_apply Equiv.lpPiLp (WithLp.toLp p x))
   have hlo (x : ∀ i, E i) : ‖x‖ ≤ 1 * ‖T x‖ := by
     rw [one_mul, hnorm]
     exact PiLp.norm_ofLp_le (WithLp.toLp p x)
@@ -74,8 +77,7 @@ theorem beta_pi_le_card_rpow_mul (hp : p ≠ ∞) :
     beta 𝕜 (∀ i, E i) p ≤
       (Fintype.card ι : ℝ≥0∞) ^ (1 / p.toReal) * ⨆ i, beta 𝕜 (E i) p := by
   by_cases hi : IsEmpty ι
-  · let := hi
-    simp [beta_of_indiscreteTopology]
+  · simp [beta_of_indiscreteTopology]
   have : Nonempty ι := not_isEmpty_iff.mp hi
   have hcard : (Fintype.card ι : ℝ≥0∞) ≠ 0 := by
     exact_mod_cast Fintype.card_ne_zero
@@ -98,7 +100,7 @@ theorem beta_pi_scalar_le {𝕜 : Type*} [RCLike 𝕜] (ι : Type*) [Fintype ι]
     beta 𝕜 (ι → 𝕜) (.ofReal p) ≤
       (Fintype.card ι : ℝ≥0∞) ^ (1 / p) *
         .ofReal (max p (Real.conjExponent p) - 1) := by
-  let : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.2 hp.le⟩
+  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.2 hp.le⟩
   calc
     _ ≤ (Fintype.card ι : ℝ≥0∞) ^ (1 / (ENNReal.ofReal p).toReal) *
         ⨆ _ : ι, beta 𝕜 𝕜 (.ofReal p) := beta_pi_le_card_rpow_mul ENNReal.ofReal_ne_top
