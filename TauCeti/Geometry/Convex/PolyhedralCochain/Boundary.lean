@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Basic
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.Face
+public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
 public import TauCeti.LinearAlgebra.Alternating.Conormal.Wedge
-import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Facet
 
 /-!
@@ -28,10 +28,14 @@ and cells with lineality.
 ## Attribution
 
 Adapted from `Mei/Geometry/Convex/PolyhedralCochain/Facet.lean`,
-`Mei/Geometry/Convex/PolyhedralCochain/Coboundary.lean` and
+`Mei/Geometry/Convex/PolyhedralCochain/Coboundary.lean`,
+`Mei/Geometry/Convex/PolyhedralCochain/Sweep/Boundary.lean` and
 `Mei/Analysis/Convex/Exposed/Orientation.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+The complex membership and presentation support lemmas are adapted from
+`Mei/Geometry/Convex/PolyhedralCochain/Stokes/Facet.lean` and
+`Mei/Geometry/Convex/PolyhedralCochain/Stokes/Joint.lean` at the same commit.
 Original author: Codex. Original copyright: Mei contributors.
 -/
 
@@ -52,7 +56,9 @@ private theorem carrier_not_subset_of_finrank_vectorSpan_lt (σ : OrientedCell h
   have := h.finiteDimensional
   exact fun hsub => hd.not_ge (Submodule.finrank_mono (vectorSpan_mono ℝ hsub))
 
-private theorem exists_outward (σ : OrientedCell h k) {F G : Set V}
+/-- A set of smaller affine dimension misses a point of the cell. The displacement
+from such a point to a point of any nonempty subset of the cell lies in its direction. -/
+theorem exists_outward (σ : OrientedCell h k) {F G : Set V}
     (hG : G ⊆ σ.carrier) (hne : G.Nonempty)
     (hd : finrank ℝ (vectorSpan ℝ F) < finrank ℝ (vectorSpan ℝ σ.carrier)) :
     ∃ x ∈ σ.carrier, ∃ y ∈ G, x ∉ F ∧ y - x ∈ (affineSpan ℝ σ.carrier).direction := by
@@ -150,6 +156,42 @@ theorem contract_boundaryFacet (σ : OrientedCell h k) {F : Set V}
       rw [Module.Ray.contract_neg _ hw]
       exact congrArg Neg.neg
         (Module.Ray.contract_wedgeCovector _ _ _ _ hle hlker hdim hv hpos)
+
+/-- An outward displacement prepended to a frame evaluates the boundary orientation
+with the negative of the parent's sign on that frame. -/
+theorem evalSign_boundaryFacet_vecCons (σ : OrientedCell h k) {F : Set V}
+    (hF : IsExposed ℝ σ.carrier F) (hne : F.Nonempty)
+    (hd : finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ σ.carrier))
+    {l : V →L[ℝ] ℝ} (hl : F = l.toExposed σ.carrier)
+    {v : V} (hv : v ∈ (affineSpan ℝ σ.carrier).direction) (hpos : 0 < l v)
+    (u : Fin k → V) :
+    (σ.boundaryFacet hF hne hd).orientation.evalSign (Matrix.vecCons v u) =
+      -σ.orientation.evalSign u := by
+  simpa only [Ray.evalSign_contract, Ray.evalSign_neg] using
+    congrArg (fun o => Ray.evalSign o u) (σ.contract_boundaryFacet hF hne hd hl hv hpos)
+
+/-- An oriented facet has the signed boundary orientation if contracting by an
+outward tangent vector gives the reversed orientation of the parent. -/
+theorem eq_boundaryFacet_of_contract (σ : OrientedCell h k)
+    (τ : OrientedCell h (k + 1)) (hF : IsExposed ℝ σ.carrier τ.carrier)
+    (hd : finrank ℝ (vectorSpan ℝ τ.carrier) + 1 = finrank ℝ (vectorSpan ℝ σ.carrier))
+    {l : V →L[ℝ] ℝ} (hl : τ.carrier = l.toExposed σ.carrier)
+    {v : V} (hv : v ∈ (affineSpan ℝ σ.carrier).direction) (hpos : 0 < l v)
+    (he : τ.orientation.contract τ.isConormal τ.finrank_quotient_direction v (by
+      exact l.notMem_direction_affineSpan_of_eq_toExposed hl hpos.ne') = -σ.orientation) :
+    τ = σ.boundaryFacet hF τ.nonempty hd := by
+  let F := σ.boundaryFacet hF τ.nonempty hd
+  have hc : F.carrier = τ.carrier := σ.boundaryFacet_carrier hF τ.nonempty hd
+  have hnot := l.notMem_direction_affineSpan_of_eq_toExposed hl hpos.ne'
+  have ho : F.orientation.IsConormal (affineSpan ℝ τ.carrier).direction := hc ▸ F.isConormal
+  apply OrientedCell.ext hc.symm
+  apply (Module.Ray.contract_eq_contract_iff _ _ τ.isConormal ho
+    τ.finrank_quotient_direction v hnot).mp
+  calc
+    _ = -σ.orientation := he
+    _ = F.orientation.contract F.isConormal F.finrank_quotient_direction v (by rwa [hc]) :=
+      (σ.contract_boundaryFacet hF τ.nonempty hd hl hv hpos).symm
+    _ = _ := Module.Ray.contract_congr _ _ _ _ _ _ _ _ _ rfl
 
 /-- Reversing the parent orientation reverses its signed boundary facet. -/
 @[simp]
@@ -277,6 +319,61 @@ theorem boundaryFacet_mem_boundaryFacets (σ : OrientedCell h k) {F : Set V}
     σ.boundaryFacet hF hne hd ∈ σ.boundaryFacets :=
   (σ.mem_boundaryFacets _).mpr ⟨F, hF, hne, hd, rfl⟩
 
+/-- Forgetting the sign identifies the signed boundary facets with the nonempty
+exposed facets of the support. -/
+def boundaryFacetsEquiv (σ : OrientedCell h k) :
+    σ.boundaryFacets ≃ {F : Set V // F.Nonempty ∧ IsExposed ℝ σ.carrier F ∧
+      finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ σ.carrier)} where
+  toFun τ := ⟨τ.val.carrier, by
+    obtain ⟨F, hF, hne, hd, he⟩ := (σ.mem_boundaryFacets τ.val).mp τ.property
+    have hc := (congrArg OrientedCell.carrier he).trans (σ.boundaryFacet_carrier hF hne hd)
+    rw [hc]
+    exact ⟨hne, hF, hd⟩⟩
+  invFun F := ⟨σ.boundaryFacet F.property.2.1 F.property.1 F.property.2.2,
+    σ.boundaryFacet_mem_boundaryFacets F.property.2.1 F.property.1 F.property.2.2⟩
+  left_inv τ := by
+    rcases τ with ⟨τ, hτ⟩
+    obtain ⟨F, hF, hne, hd, rfl⟩ := (σ.mem_boundaryFacets τ).mp hτ
+    exact Subtype.ext (by simp only [boundaryFacet_carrier])
+  right_inv F := Subtype.ext (σ.boundaryFacet_carrier F.property.2.1 F.property.1 F.property.2.2)
+
+/-- The unsigned facet has the same support as the signed facet. -/
+@[simp]
+theorem coe_boundaryFacetsEquiv_apply (σ : OrientedCell h k) (τ : σ.boundaryFacets) :
+    (σ.boundaryFacetsEquiv τ : Set V) = τ.val.carrier := (rfl)
+
+/-- The inverse gives the exposed facet its boundary orientation. -/
+@[simp]
+theorem coe_boundaryFacetsEquiv_symm_apply (σ : OrientedCell h k)
+    (F : {F : Set V // F.Nonempty ∧ IsExposed ℝ σ.carrier F ∧
+      finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ σ.carrier)}) :
+    (σ.boundaryFacetsEquiv.symm F).val =
+      σ.boundaryFacet F.property.2.1 F.property.1 F.property.2.2 := (rfl)
+
+/-- The support of a signed boundary facet is exposed in the parent support. -/
+theorem isExposed_of_mem_boundaryFacets (σ : OrientedCell h k)
+    {τ : OrientedCell h (k + 1)} (hτ : τ ∈ σ.boundaryFacets) :
+    IsExposed ℝ σ.carrier τ.carrier := by
+  simpa only [coe_boundaryFacetsEquiv_apply] using
+    (σ.boundaryFacetsEquiv ⟨τ, hτ⟩).property.2.1
+
+/-- Two signed boundary facets of a cell with the same support are equal. -/
+theorem carrier_injOn_boundaryFacets (σ : OrientedCell h k) :
+    Set.InjOn carrier (σ.boundaryFacets : Set (OrientedCell h (k + 1))) := by
+  intro τ hτ υ hυ he
+  have he' : σ.boundaryFacetsEquiv ⟨τ, hτ⟩ = σ.boundaryFacetsEquiv ⟨υ, hυ⟩ :=
+    Subtype.ext (by simpa only [coe_boundaryFacetsEquiv_apply])
+  exact congrArg Subtype.val (σ.boundaryFacetsEquiv.injective he')
+
+/-- Transversality to a cell implies transversality to every boundary facet. -/
+theorem notMem_direction_of_mem_boundaryFacets (σ : OrientedCell h k)
+    {τ : OrientedCell h (k + 1)} (hτ : τ ∈ σ.boundaryFacets) {v : V}
+    (hv : v ∉ (affineSpan ℝ σ.carrier).direction) :
+    v ∉ (affineSpan ℝ τ.carrier).direction := by
+  have hsub := (σ.boundaryFacetsEquiv ⟨τ, hτ⟩).property.2.1.subset
+  rw [coe_boundaryFacetsEquiv_apply] at hsub
+  exact fun hvτ => hv (AffineSubspace.direction_le (affineSpan_mono ℝ hsub) hvτ)
+
 /-- The relative frontier of a cell is covered by its signed facets. -/
 theorem intrinsicFrontier_eq_biUnion_boundaryFacets (σ : OrientedCell h k) :
     intrinsicFrontier ℝ σ.carrier = ⋃ τ ∈ σ.boundaryFacets, τ.carrier := by
@@ -291,6 +388,17 @@ theorem intrinsicFrontier_eq_biUnion_boundaryFacets (σ : OrientedCell h k) :
   · rintro ⟨τ, hτ, hx⟩
     obtain ⟨F, hF, _, hd, rfl⟩ := (σ.mem_boundaryFacets τ).mp hτ
     exact ⟨F, hF, by simpa only [boundaryFacet_carrier] using hx, hd⟩
+
+/-- A signed boundary facet is a cell of the complex whenever its parent is. -/
+theorem mem_cellsOfCodimension_of_mem_boundaryFacets (σ : OrientedCell h k)
+    (C : FinitePolyhedralComplex h) (hσ : σ.carrier ∈ C.cells)
+    {τ : OrientedCell h (k + 1)} (hτ : τ ∈ σ.boundaryFacets) :
+    τ.carrier ∈ C.cellsOfCodimension (k + 1) := by
+  obtain ⟨F, hF, hne, hd, rfl⟩ := (σ.mem_boundaryFacets τ).mp hτ
+  rw [FinitePolyhedralComplex.mem_cellsOfCodimension, boundaryFacet_carrier]
+  refine ⟨C.face_closed _ hσ _ ⟨hne, hF⟩, ?_⟩
+  have hdim := (σ.boundaryFacet hF hne hd).finrank_direction_add
+  rwa [boundaryFacet_carrier] at hdim
 
 open Classical in
 /-- Reversing a cell reverses every signed facet. -/
@@ -377,6 +485,25 @@ theorem coboundaryPresentation_single (σ : OrientedCell h k) (c : E) :
       ∑ τ ∈ σ.boundaryFacets, Finsupp.single τ c := by
   simp only [coboundaryPresentation, Finsupp.lsum_single, LinearMap.sum_apply,
     Finsupp.lsingle_apply]
+
+/-- The boundary presentation sums the oriented facets of each source cell with its coefficient. -/
+theorem coboundaryPresentation_apply (f : OrientedCell h k →₀ E) :
+    coboundaryPresentation (R := R) f =
+      ∑ σ ∈ f.support, ∑ τ ∈ σ.boundaryFacets, Finsupp.single τ (f σ) := by
+  simp only [coboundaryPresentation, Finsupp.lsum_apply, Finsupp.sum, LinearMap.sum_apply,
+    Finsupp.lsingle_apply]
+
+/-- Every cell occurring in the signed boundary presentation is a facet of a source cell
+with nonzero coefficient. -/
+theorem exists_mem_boundaryFacets_of_mem_support_coboundaryPresentation
+    (f : OrientedCell h k →₀ E) {τ : OrientedCell h (k + 1)}
+    (hτ : τ ∈ (coboundaryPresentation (R := R) f).support) :
+    ∃ σ ∈ f.support, τ ∈ σ.boundaryFacets := by
+  classical
+  rw [coboundaryPresentation_apply] at hτ
+  obtain ⟨σ, hσ, hτ'⟩ := Finsupp.mem_support_finsetSum τ hτ
+  obtain ⟨υ, hυ, hτυ⟩ := Finsupp.mem_support_finsetSum τ hτ'
+  exact ⟨σ, hσ, Finset.mem_singleton.mp (Finsupp.support_single_subset hτυ) ▸ hυ⟩
 
 /-- The boundary presentation represents the sum of the signed facet cochains
 of the source cells. -/

@@ -183,7 +183,7 @@ theorem existsUnique_unitsQuotientDiff_eq
   have h : unitsQuotientDiff E (g - unitsQuotientPrimitive E f) = 0 := by
     simp [hg.1]
   have hc := (unitsQuotientDiff_eq_zero_iff E _).mp h
-  simp only [ContinuousMap.sub_apply, hg.2, unitsQuotientPrimitive_apply_one, sub_self,
+  simp only [sub_apply, hg.2, unitsQuotientPrimitive_apply_one, sub_self,
     ContinuousMap.const_zero] at hc
   exact sub_eq_zero.mp hc
 

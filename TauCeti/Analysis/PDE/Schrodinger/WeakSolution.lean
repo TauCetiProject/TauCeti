@@ -213,8 +213,9 @@ theorem inner_toLp_schrodingerDuhamel (hG : LocallyIntegrableOn G (Ici 0)) (φ :
   rw [SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq,
     SchwartzMap.laplacian_eq_fourierMultiplierCLM_laplacianSymbol,
     SchwartzMap.fourierMultiplierCLM_apply, FourierTransform.fourier_fourierInv_eq]
-  filter_upwards [(𝓕 φ).coeFn_toLp 2, (SchwartzMap.smulLeftCLM F (laplacianSymbol : E → ℝ)
-    (𝓕 φ)).coeFn_toLp 2] with ξ h₁ h₂
+  filter_upwards [(𝓕 φ).coeFn_toLp two_ne_zero,
+    (SchwartzMap.smulLeftCLM F (laplacianSymbol : E → ℝ) (𝓕 φ)).coeFn_toLp two_ne_zero]
+    with ξ h₁ h₂
   rw [h₂, h₁, SchwartzMap.smulLeftCLM_apply_apply hasTemperateGrowth_laplacianSymbol,
     Complex.coe_smul]
 

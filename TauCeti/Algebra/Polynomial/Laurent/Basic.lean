@@ -576,6 +576,12 @@ theorem units_map_mapRingHom_genericUnit {B : Type*} [Semiring B] (f : A →+* B
 
 end GenericUnit
 
+/-- Evaluating at a unit `x` sends the generic unit to `x`. -/
+@[simp]
+theorem units_map_eval₂_genericUnit {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A →+* B)
+    (x : Bˣ) : Units.map (eval₂ f x : A[T;T⁻¹] →* B) (genericUnit A) = x :=
+  Units.ext <| by simp [eval₂_T]
+
 variable (A : Type*) [CommSemiring A]
 
 /-- Mapping the generic unit along a Laurent-polynomial algebra map gives the unit represented

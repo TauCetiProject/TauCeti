@@ -24,6 +24,8 @@ concatenation `f 0 ++ ⋯ ++ f (n - 1)` of lists.
   `[f (b - 1), …, f 0]` is `b - a` copies of `c` followed by `[f (a - 1), …, f 0]`.
 * `List.count_map_range'`: the list `[f s, …, f (s + n - 1)]` contains `c` once for each
   `j ∈ [s, s + n)` with `f j = c`.
+* `List.count_map_range`: the list `[f 0, …, f (n - 1)]` contains `c` once for each `j < n`
+  with `f j = c`.
 * `List.exists_eq_flatMap_range_append`: a prefix of `f 0 ++ ⋯ ++ f (n - 1)` is
   `f 0 ++ ⋯ ++ f (x - 1)` followed by a prefix of `f x`, for some `x ≤ n`.
 -/
@@ -54,6 +56,11 @@ theorem count_map_range' {α : Type*} [DecidableEq α] (f : ℕ → α) (s n : �
     ((range' s n).map f).count c = ((Finset.Ico s (s + n)).filter fun j => f j = c).card := by
   rw [count, countP_map, countP_eq_length_filter, Nat.Ico_eq_range']
   simp [Finset.card, Finset.filter_val, Function.comp_def, _root_.beq_eq_decide]
+
+/-- The list `[f 0, …, f (n - 1)]` contains `c` once for each `j < n` with `f j = c`. -/
+theorem count_map_range {α : Type*} [DecidableEq α] (f : ℕ → α) (n : ℕ) (c : α) :
+    ((range n).map f).count c = ((Finset.range n).filter fun j => f j = c).card := by
+  rw [range_eq_range', count_map_range', zero_add, Nat.Ico_zero_eq_range]
 
 /-- A prefix of the concatenation `f 0 ++ ⋯ ++ f (n - 1)` is `f 0 ++ ⋯ ++ f (x - 1)` followed by
 a prefix of `f x`, for some `x ≤ n`. -/

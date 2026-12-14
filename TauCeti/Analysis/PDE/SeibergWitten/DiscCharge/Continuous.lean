@@ -11,6 +11,9 @@ public import TauCeti.Topology.Circle.Loop
 import Mathlib.Geometry.Manifold.SmoothApprox
 import Mathlib.Analysis.Complex.Tietze
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Contour.Winding.Number.Degree
 import TauCeti.Topology.Circle.Degree.Disc
 import TauCeti.Topology.Circle.Normalize
