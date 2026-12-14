@@ -132,16 +132,6 @@ theorem ae_tendsto_spectralMeasure_gaussianEnsemble_of_hasLaw
     (fun _ h ↦ isMinOn_logarithmicEnergy_sq_div_two_iff.1 h) fun n ↦
       hasLaw_spectralMeasure_gaussianEnsemble hβ (hG n)
 
-/-- For `x < 2`, every minimizer of the energy for the potential `x ^ 2 / 2` charges `(x, ∞)`: it
-is the standard semicircle law, whose support contains `2`. -/
-private theorem pos_apply_Ioi_of_isMinOn_logarithmicEnergy_sq_div_two {x : ℝ} (hx : x < 2)
-    (μ : ProbabilityMeasure ℝ) (hμ : IsMinOn (logarithmicEnergy fun x : ℝ ↦ x ^ 2 / 2) Set.univ μ) :
-    0 < (μ : Measure ℝ) (Set.Ioi x) := by
-  rw [isMinOn_logarithmicEnergy_sq_div_two_iff.1 hμ]
-  refine (Measure.mem_support_iff_forall (μ := semicircleReal 0 1) 2).1 ?_ _ (Ioi_mem_nhds hx)
-  rw [support_semicircleReal]
-  norm_num
-
 /-- **The left tail of the GOE and GUE largest eigenvalue at speed `N²`.** Let each array `G n`
 have independent standard Gaussian coordinates. For `x < 2` there is `c > 0` such that the largest
 eigenvalue of `gaussianEnsemble β N (G n)`, `N = n + 1`, is at most `x` with probability
