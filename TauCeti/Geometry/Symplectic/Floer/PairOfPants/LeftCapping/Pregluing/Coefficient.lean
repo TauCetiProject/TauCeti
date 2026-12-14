@@ -60,11 +60,15 @@ The statement reduces to the gluing of a Floer cylinder at an end of the pair of
   near every point for `R > 1`, so there the coefficient fields of `D_{w_R}` and of `D_u` are
   equal.
 
-The two weight comparisons hold for any map pre-glued at an end of the capped surface that is `u`
-on the disc `|w| < 1/2`, and are stated so
-(`memLp_floerConformalJetCoeff_cylindricalWeight_of_cappedCylindricalWeight`,
-`ae_floerConformalJetCoeff_cappedCylindricalWeight_of_cylindricalWeight`, in the namespace
-`TauCeti.SymplecticForm`); the recentred output end uses them too.
+The two weight comparisons are stated generally, and the recentred output end uses them too (in
+the namespace `TauCeti.SymplecticForm`).
+`memLp_floerConformalJetCoeff_cylindricalWeight_of_cappedCylindricalWeight` turns an essential
+bound for `ρ_c` on the capped surface into one for `ρ` on the pair of pants, for the coefficient
+field along any `C¹` map; it involves no pre-glued map.
+`ae_floerConformalJetCoeff_cappedCylindricalWeight_of_cylindricalWeight` transfers essential
+bounds from `ρ` on the pair of pants to `ρ_c` on the capped surface for any map whose coefficient
+field for `ρ_c` agrees with that of `u` on the disc of radius `1/2` about `0`, such as a map
+pre-glued at an end of the capped surface that is `u` on that disc.
 
 Fed into the linear gluing theorems, this gives the linear input of the Newton iteration that
 glues the broken configuration: if `D_u` and `D_v` have bounded right inverses, then for every
