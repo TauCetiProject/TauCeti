@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PositiveDefinite.CircleMoment
 import TauCeti.Analysis.Bochner.Herglotz
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!
 # Positive-definite sequences with a singular Toeplitz section
@@ -52,15 +51,14 @@ theorem exists_finset_of_not_posDef_toeplitzSection {φ : ℤ → ℂ} (hφ : Is
     (posDef_toeplitzSection_circleMoment_iff μ (n + 1)).not.mp (hφμ ▸ hn)
   -- keep the points of positive mass, with their masses as weights
   set s := t.filter fun z ↦ 0 < μ.real {z}
+  have hμt : μ = ∑ z ∈ t, ENNReal.ofReal (μ.real {z}) • dirac z := by
+    simpa [measureReal_def] using ae_mem_finset_iff.mp (ae_iff.mpr ht)
   have hrep (k : ℤ) : φ k = ∑ z ∈ s, (μ.real {z} : ℂ) * (z : ℂ) ^ k := by
-    have hint : IntegrableOn (fun z : Circle ↦ (z : ℂ) ^ k) t μ :=
-      (Continuous.integrable_of_hasCompactSupport (by fun_prop (disch := simp))
-        (.of_compactSpace _)).integrableOn
-    have hμt : ∫ z : Circle, (z : ℂ) ^ k ∂μ = ∫ z in t, (z : ℂ) ^ k ∂μ := by
-      rw [restrict_eq_self_of_ae_mem (ae_iff.mpr ht)]
-    rw [hμ, hμt, setIntegral_finset t hint, Finset.sum_filter_of_ne fun z _ hz ↦
-      (measureReal_nonneg).lt_of_ne' fun h0 ↦ hz (by simp [h0])]
-    simp [Complex.real_smul]
+    rw [hφμ]
+    nth_rw 1 [hμt]
+    rw [circleMoment_finset_sum_smul_dirac t (fun _ _ ↦ measureReal_nonneg),
+      Finset.sum_filter_of_ne fun z _ hz ↦
+        (measureReal_nonneg).lt_of_ne' fun h0 ↦ hz (by simp [h0])]
   have hw (z : Circle) (hz : z ∈ s) : 0 < μ.real {z} := (Finset.mem_filter.mp hz).2
   refine ⟨s, fun z ↦ μ.real {z},
     (Finset.card_filter_le _ _).trans (Nat.lt_succ_iff.mp (not_le.mp htn)), hw, hrep, fun m ↦ ?_⟩

@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.Algebra.Polynomial.OfFn
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
@@ -229,17 +230,13 @@ theorem rank_toeplitzSection_circleMoment (μ : Measure Circle) [IsFiniteMeasure
   set V := Matrix.rectVandermonde (fun z : μ.support ↦ conj ((z : Circle) : ℂ)) 1 n
   have hker : T.mulVecLin.ker = V.mulVecLin.ker := by
     ext x
-    rw [LinearMap.mem_ker, LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVecLin_apply,
-      toeplitzSection_circleMoment_mulVec_eq_zero_iff, funext_iff, Subtype.forall]
+    simp only [T, LinearMap.mem_ker, Matrix.mulVecLin_apply,
+      toeplitzSection_circleMoment_mulVec_eq_zero_iff]
+    simp only [V, funext_iff, Matrix.rectVandermonde_one_mulVec, Subtype.forall, Pi.zero_apply]
     refine forall₂_congr fun z _ ↦ ?_
-    rw [Matrix.rectVandermonde_one_mulVec, Pi.zero_apply]
     rw [← (starRingEnd ℂ).injective.eq_iff]
     simp [mul_comm]
-  have h₁ := LinearMap.finrank_range_add_finrank_ker T.mulVecLin
-  have h₂ := LinearMap.finrank_range_add_finrank_ker V.mulVecLin
-  rw [Matrix.finrank_range_mulVecLin, hker] at h₁
-  rw [Matrix.finrank_range_mulVecLin] at h₂
-  rw [show T.rank = V.rank by omega, Matrix.rank_rectVandermonde_one
+  rw [Matrix.rank_eq_of_ker_mulVecLin_eq hker, Matrix.rank_rectVandermonde_one
     (v := fun z : μ.support ↦ conj ((z : Circle) : ℂ))
     ((starRingEnd ℂ).injective.comp (Circle.coe_injective.comp Subtype.val_injective)),
     ENat.card_coe_set_eq]
