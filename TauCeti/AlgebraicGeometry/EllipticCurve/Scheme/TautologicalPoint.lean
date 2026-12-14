@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.LaurentExpansion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Eval
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
@@ -128,7 +129,7 @@ theorem opensRange_tautologicalPoint : W.tautologicalPoint.opensRange =
 theorem SpecMap_evalAlgHom_tautologicalPoint {x y : R} (h : W.toAffine.Equation x y) :
     Spec.map (CommRingCat.ofHom (Affine.CoordinateRing.evalAlgHom (W := W.toAffine) (A := R)
         (x := x) (y := y)
-        (by rw [show Affine.baseChange W.toAffine R = W.toAffine from map_id _]; exact h) :
+        (by rw [Affine.baseChange_self]; exact h) :
           W.toAffine.CoordinateRing →+* R)) ≫ W.tautologicalPoint =
       W.projModelAffinePoint h := by
   rw [tautologicalPoint_def, SpecMap_projModelPoint, projModelAffinePoint_def,

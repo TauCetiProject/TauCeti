@@ -281,15 +281,12 @@ theorem coe_projModelCodimensionOnePointEquivPlace_symm_ofPrime
   -- the closed point of `Spec 𝒪_v` goes to the prime of the functions vanishing at `v`, that is `𝔭`
   have hmem (r : W.toAffine.CoordinateRing) :
       φ r ∈ IsLocalRing.maximalIdeal v.integers ↔ r ∈ 𝔭.asIdeal := by
-    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, Place.isUnit_iff_valuation_eq_one,
-      ← Place.valuation_ofPrime_algebraMap_lt_one_iff K W.toAffine.FunctionField]
     have hval : v.valuation (φ r : W.projModel.functionField) =
         (Place.ofPrime K W.toAffine.FunctionField 𝔭).valuation
           (algebraMap W.toAffine.CoordinateRing W.toAffine.FunctionField r) := by
       simp [hv, φ]
-    rw [hval]
-    exact ⟨fun h ↦ lt_of_le_of_ne ((Place.mem_integers_iff _).mp
-      (Place.algebraMap_mem_integers_ofPrime K _ 𝔭 r)) h, ne_of_lt⟩
+    rw [Place.mem_maximalIdeal_iff_valuation_lt_one, hval,
+      Place.valuation_ofPrime_algebraMap_lt_one_iff]
   rw [hy', hy]
   -- a point of `Spec` is its prime ideal, and `Spec.map φ` acts by `Ideal.comap φ`
   exact (Scheme.Hom.comp_apply _ _ _).trans
@@ -299,6 +296,7 @@ theorem coe_projModelCodimensionOnePointEquivPlace_symm_ofPrime
 structure morphism of `projModel W` corresponding to `P : W.toAffine.Point` under
 `projModelPointsEquiv` sends the point of `Spec K` to `projModelDegreeOnePoint P`, the
 codimension-one point of the place of `P`. -/
+@[simp]
 theorem coe_projModelPointsEquiv_symm_apply (P : W.toAffine.Point) (s : Spec (.of K)) :
     (W.projModelPointsEquiv.symm P).val s = (W.projModelDegreeOnePoint P).val := by
   cases P with
@@ -307,11 +305,11 @@ theorem coe_projModelPointsEquiv_symm_apply (P : W.toAffine.Point) (s : Spec (.o
       congrArg Subtype.val (W.projModelPointsEquiv.symm_apply_eq.mpr
         W.projModelPointsEquiv_projModelZero.symm)
     rw [coe_projModelDegreeOnePoint_zero, coe_projModelZeroPoint,
-      show (.zero : W.toAffine.Point) = 0 from rfl, hs]
+      ← Affine.Point.zero_def, hs]
     exact congrArg (fun t ↦ W.projModelZero t) (Subsingleton.elim _ _)
   | some x y h =>
     have h' : (Affine.baseChange W.toAffine K).toAffine.Equation x y := by
-      rw [show Affine.baseChange W.toAffine K = W.toAffine from map_id _]; exact h.1
+      rw [Affine.baseChange_self]; exact h.1
     -- the section is `Spec` of evaluation at `(x, y)`, whose kernel is the ideal of the point
     have hker : Ideal.comap (Affine.CoordinateRing.evalAlgHom h' :
         W.toAffine.CoordinateRing →+* K) s.asIdeal =
@@ -332,6 +330,7 @@ theorem coe_projModelPointsEquiv_symm_apply (P : W.toAffine.Point) (s : Spec (.o
 `projModel W` sends the point of `Spec K` to `projModelDegreeOnePoint` of the point
 `Projective.Point.toAffine W P` of `W`: the place at infinity if `P₂ = 0`, and the place of
 `(P₀ / P₂, P₁ / P₂)` otherwise. -/
+@[simp]
 theorem projModelPoint_id_apply {P : Fin 3 → K}
     (hP : (W.toProjective.map (RingHom.id K)).Equation P) {i : Fin 3} (hi : IsUnit (P i))
     (s : Spec (.of K)) :
