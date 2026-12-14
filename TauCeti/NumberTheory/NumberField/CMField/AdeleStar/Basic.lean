@@ -94,10 +94,12 @@ infinite adeles only needs `E` to be an algebraic CM field.
   `Matrix.map_star_infiniteAdeleToComplex`: read in `ℂ` at an infinite place
   (`TauCeti.infiniteAdeleToComplex`), conjugation of infinite adeles and of matrices over them is
   complex conjugation.
-* `TauCeti.CMType.completionEmbedding_star_apply`, `TauCeti.CMType.infiniteAdeleToComplex_star`:
+* `TauCeti.CMType.completionEmbedding_star_apply`, `TauCeti.CMType.infiniteAdeleToComplex_star`,
+  `Matrix.map_star_cmInfiniteAdeleToComplex`, `TauCeti.CMType.ext_infiniteAdeleToComplex`,
+  `Matrix.ext_map_cmInfiniteAdeleToComplex`, `TauCeti.CMType.infiniteAdeleHomeomorphPi`:
   read in `ℂ` through the embedding `Φ_w` of a CM type `Φ` above `w`
-  (`TauCeti.CMType.infiniteAdeleToComplex`), conjugation of infinite adeles is complex
-  conjugation.
+  (`TauCeti.CMType.infiniteAdeleToComplex`), conjugation of infinite adeles and matrices over them
+  is complex conjugation, and these components identify `E_∞ ≃ₜ ∏_w ℂ`.
 * `NumberField.InfiniteAdeleRing.norm_apply_le_one_of_star_dotProduct_self_eq_one`: the entries
   of a vector `u` over the infinite adeles with `u* u = 1` have norm at most one at every place.
 
@@ -742,5 +744,62 @@ theorem infiniteAdeleToComplex_star (w : InfinitePlace E) (a : InfiniteAdeleRing
     Φ.infiniteAdeleToComplex w (star a) = star (Φ.infiniteAdeleToComplex w a) := by
   rw [infiniteAdeleToComplex_apply, infiniteAdeleToComplex_apply, completionEmbedding_star_apply,
     starRingEnd_apply]
+
+/-- Read in `ℂ` through `Φ_w`, the star (conjugate transpose) of a square matrix over `E_∞` is
+the star of its image. -/
+@[simp]
+theorem _root_.Matrix.map_star_cmInfiniteAdeleToComplex {n : Type*}
+    (M : Matrix n n (InfiniteAdeleRing E)) (w : InfinitePlace E) :
+    (star M).map (Φ.infiniteAdeleToComplex w) = star (M.map (Φ.infiniteAdeleToComplex w)) := by
+  rw [Matrix.star_eq_conjTranspose, Matrix.star_eq_conjTranspose,
+    Matrix.conjTranspose_map _ (Φ.infiniteAdeleToComplex_star w)]
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- Infinite adeles are equal when their images in `ℂ` through `Φ_w` agree at every infinite
+place `w`. -/
+theorem ext_infiniteAdeleToComplex {a b : InfiniteAdeleRing E}
+    (h : ∀ w : InfinitePlace E, Φ.infiniteAdeleToComplex w a = Φ.infiniteAdeleToComplex w b) :
+    a = b :=
+  funext fun w ↦ (Φ.completionEmbedding w).injective <| by
+    simpa only [infiniteAdeleToComplex_apply] using h w
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- Matrices over the infinite adeles are equal when their images in `ℂ` through `Φ_w` agree at
+every infinite place `w`. -/
+theorem _root_.Matrix.ext_map_cmInfiniteAdeleToComplex {m n : Type*}
+    {M N : Matrix m n (InfiniteAdeleRing E)}
+    (h : ∀ w : InfinitePlace E,
+      M.map (Φ.infiniteAdeleToComplex w) = N.map (Φ.infiniteAdeleToComplex w)) :
+    M = N :=
+  Matrix.ext fun i j ↦ Φ.ext_infiniteAdeleToComplex fun w ↦ by
+    simpa only [Matrix.map_apply] using congr_fun₂ (h w) i j
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- The homeomorphism `E_∞ ≃ₜ ∏_w ℂ` reading the component at each infinite place `w` through the
+embedding `Φ_w` of the CM type `Φ`. -/
+def infiniteAdeleHomeomorphPi : InfiniteAdeleRing E ≃ₜ (InfinitePlace E → ℂ) :=
+  Homeomorph.piCongrRight fun w ↦
+    { toEquiv := (Φ.completionRingEquiv w).toEquiv
+      continuous_toFun :=
+        (Φ.continuous_completionEmbedding w).congr fun z ↦ (Φ.completionRingEquiv_apply w z).symm
+      continuous_invFun := Φ.continuous_completionRingEquiv_symm w }
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- The component at `w` of `Φ.infiniteAdeleHomeomorphPi a` is `Φ.infiniteAdeleToComplex w a`. -/
+@[simp]
+theorem infiniteAdeleHomeomorphPi_apply (a : InfiniteAdeleRing E) (w : InfinitePlace E) :
+    Φ.infiniteAdeleHomeomorphPi a w = Φ.infiniteAdeleToComplex w a := by
+  rw [infiniteAdeleHomeomorphPi, Homeomorph.piCongrRight_apply, infiniteAdeleToComplex_apply]
+  exact Φ.completionRingEquiv_apply w (a w)
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- Reading the component at `w` of `Φ.infiniteAdeleHomeomorphPi.symm x` through `Φ_w` recovers
+`x w`. -/
+@[simp]
+theorem completionEmbedding_infiniteAdeleHomeomorphPi_symm_apply (x : InfinitePlace E → ℂ)
+    (w : InfinitePlace E) :
+    Φ.completionEmbedding w (Φ.infiniteAdeleHomeomorphPi.symm x w) = x w := by
+  rw [← infiniteAdeleToComplex_apply, ← infiniteAdeleHomeomorphPi_apply]
+  exact congr_fun (Φ.infiniteAdeleHomeomorphPi.apply_symm_apply x) w
 
 end TauCeti.CMType
