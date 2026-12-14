@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.PointSubgroupClosure
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Divisibility
 
 /-!
-# Closures of the prime-to-characteristic and prime-power torsion of an abelian variety
+# Closures of prime-to-characteristic and `ℓ`-power torsion (`ℓ` invertible) of abelian varieties
 
 Let `A` be an abelian variety over an algebraically closed field `K`. The subgroup
 `A.primeToCharTorsion` of rational points killed by some `n` that is nonzero in `K` (in

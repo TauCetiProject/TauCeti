@@ -7,9 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Geometrically.Connected
-public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
+public import TauCeti.AlgebraicGeometry.RationalPoint.Over
 public import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
@@ -25,11 +24,12 @@ ambient group scheme.
 
 Two rational points lie in the same connected component exactly when they lie in the same coset
 of the rational points of the identity component
-(`CategoryTheory.Grp.connectedComponent_pointValue_eq_iff`). Hence, when the group scheme has
-finitely many connected components, the rational points of the identity component form a subgroup
-of finite index in the rational points
-(`CategoryTheory.Grp.finiteIndex_identityComponentPoints`), and a rational point that is an `n`-th
-power of a rational point for every `n > 0` lies in the identity component
+(`CategoryTheory.Grp.connectedComponent_pointValue_eq_iff`), and these rational points form a
+normal subgroup (`CategoryTheory.Grp.normal_identityComponentPoints`). Hence, when the group
+scheme has finitely many connected components, the rational points of the identity component
+form a subgroup of finite index in the rational points
+(`CategoryTheory.Grp.finiteIndex_identityComponentPoints`), and a rational point that is an
+`n`-th power of a rational point for every `n > 0` lies in the identity component
 (`CategoryTheory.Grp.mem_identityComponentPoints_of_forall_exists_pow_eq`).
 
 ## References
@@ -260,15 +260,26 @@ coset of the rational points of the identity component. -/
 theorem connectedComponent_pointValue_eq_iff (p q : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) :
     connectedComponent (Over.pointValue p) = connectedComponent (Over.pointValue q) ↔
       p⁻¹ * q ∈ G.identityComponentPoints := by
-  -- Left translation by `p⁻¹` is a homeomorphism sending `p` to `1` and `q` to `p⁻¹ * q`.
-  let e := Scheme.homeoOfIso ((Over.forget _).mapIso (TauCeti.leftTranslation p⁻¹))
-  have he (r : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) :
-      e (Over.pointValue r) = Over.pointValue (p⁻¹ * r) := by
-    rw [Over.pointValue_mul, Scheme.homeoOfIso_apply, Functor.mapIso_hom, Over.forget_map,
-      TauCeti.leftTranslation_hom]
   rw [mem_identityComponentPoints_iff_mem_connectedComponent, ← Over.pointValue_one,
-    ← connectedComponent_eq_iff_mem, eq_comm, ← e.injective.image_injective.eq_iff,
-    e.image_connectedComponent, e.image_connectedComponent, he, he, inv_mul_cancel]
+    ← connectedComponent_eq_iff_mem, eq_comm]
+  -- Left translation by `p⁻¹` sends `p` to `1` and `q` to `p⁻¹ * q`; translation by `p` undoes it.
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa only [TauCeti.MonObj.comp_mulLeft, toUnit_unit, Category.id_comp, inv_mul_cancel] using
+      Over.connectedComponent_pointValue_comp_eq (TauCeti.MonObj.mulLeft p⁻¹) h
+  · simpa only [TauCeti.MonObj.comp_mulLeft, toUnit_unit, Category.id_comp, mul_one,
+      mul_inv_cancel_left] using
+      Over.connectedComponent_pointValue_comp_eq (TauCeti.MonObj.mulLeft p) h
+
+/-- The rational points of the identity component form a normal subgroup. -/
+instance normal_identityComponentPoints : G.identityComponentPoints.Normal where
+  conj_mem n hn g := by
+    -- Conjugation by `g` fixes `1`, so it preserves the connected component of `1`.
+    have h := Over.connectedComponent_pointValue_comp_eq (GrpObj.mulRight g⁻¹).hom
+      (Over.connectedComponent_pointValue_comp_eq (TauCeti.MonObj.mulLeft g)
+        ((G.connectedComponent_pointValue_eq_iff 1 n).2 (by rwa [inv_one, one_mul])))
+    simp only [TauCeti.MonObj.comp_mulLeft, TauCeti.comp_mulRight_hom, toUnit_unit,
+      Category.id_comp, mul_one, mul_inv_cancel] at h
+    simpa only [inv_one, one_mul] using (G.connectedComponent_pointValue_eq_iff 1 _).1 h
 
 /-- If `G` has finitely many connected components, the rational points of its identity component
 form a subgroup of finite index in the rational points of `G`. -/

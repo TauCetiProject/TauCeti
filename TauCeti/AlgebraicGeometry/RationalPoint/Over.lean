@@ -14,7 +14,8 @@ public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 
 Global points of a scheme over a field are morphisms from the monoidal unit of the slice.
 The underlying point `Over.pointValue p` of a rational point `p` is the image of the closed point
-of the field spectrum. When the scheme is a monoid object, the underlying point of a product
+of the field spectrum; a morphism preserves equality of the connected components of underlying
+points. When the scheme is a monoid object, the underlying point of a product
 `p * q` of rational points is the image of the underlying point of `q` under left multiplication
 by `p`, and the underlying point of `1` is that of the unit `η`.
 
@@ -47,6 +48,16 @@ theorem pointValue_comp {X Y : Over (Spec (.of k))} (p : 𝟙_ (Over (Spec (.of 
     (f : X ⟶ Y) : pointValue (p ≫ f) = f.left (pointValue p) :=
   (rfl)
 
+/-- A morphism sends rational points whose underlying points lie in the same connected component
+to rational points whose underlying points lie in the same connected component. -/
+theorem connectedComponent_pointValue_comp_eq {X Y : Over (Spec (.of k))} (f : X ⟶ Y)
+    {p q : 𝟙_ (Over (Spec (.of k))) ⟶ X}
+    (h : connectedComponent (pointValue p) = connectedComponent (pointValue q)) :
+    connectedComponent (pointValue (p ≫ f)) = connectedComponent (pointValue (q ≫ f)) := by
+  rw [pointValue_comp, pointValue_comp]
+  exact connectedComponent_eq (f.left.continuous.image_connectedComponent_subset _
+    ⟨_, h ▸ mem_connectedComponent, rfl⟩)
+
 /-- The underlying point of a product of rational points of a monoid object is the image of the
 underlying point of the second factor under left multiplication by the first. -/
 theorem pointValue_mul {X : Over (Spec (.of k))} [MonObj X] (p q : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
@@ -61,35 +72,28 @@ theorem pointValue_one {X : Over (Spec (.of k))} [MonObj X] :
 
 end CategoryTheory.Over
 
-/-- Evaluate a composite of a rational point and a morphism. -/
-theorem CategoryTheory.Over.Hom.point_comp_apply {A B : Over (Spec (.of k))}
-    (f : A ⟶ B) (a : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
-    (a ≫ f).left pt = f.left (a.left pt) := by
-  rw [Over.comp_left]
-  exact a.left.comp_apply f.left pt
-
 /-- Left translation by a rational point evaluated at another is right translation by the
 second point evaluated at the first. -/
 theorem CategoryTheory.Over.Hom.leftTranslation_apply_point {G : Over (Spec (.of k))}
     [GrpObj G] (a b : 𝟙_ (Over (Spec (.of k))) ⟶ G) :
     (TauCeti.leftTranslation a).hom.left (b.left pt) =
       (GrpObj.mulRight b).hom.left (a.left pt) := by
-  rw [← Over.Hom.point_comp_apply, TauCeti.comp_leftTranslation_hom_eq_comp_mulRight,
-    Over.Hom.point_comp_apply]
+  rw [← Over.pointValue_comp, TauCeti.comp_leftTranslation_hom_eq_comp_mulRight,
+    Over.pointValue_comp]
 
 /-- Evaluate the section that fixes the left factor at a rational point. -/
 theorem CategoryTheory.Over.Hom.point_lift_const_left_apply {A B : Over (Spec (.of k))}
     (a : 𝟙_ (Over (Spec (.of k))) ⟶ A) (b : 𝟙_ (Over (Spec (.of k))) ⟶ B) :
     (lift (toUnit B ≫ a) (𝟙 B)).left (b.left pt) = (lift a b).left pt := by
-  rw [← Over.Hom.point_comp_apply, comp_lift]
-  simp
+  rw [← Over.pointValue_comp, comp_lift]
+  simp [Over.pointValue]
 
 /-- Evaluate the section that fixes the right factor at a rational point. -/
 theorem CategoryTheory.Over.Hom.point_lift_const_right_apply {A B : Over (Spec (.of k))}
     (a : 𝟙_ (Over (Spec (.of k))) ⟶ A) (b : 𝟙_ (Over (Spec (.of k))) ⟶ B) :
     (lift (𝟙 A) (toUnit A ≫ b)).left (a.left pt) = (lift a b).left pt := by
-  rw [← Over.Hom.point_comp_apply, comp_lift]
-  simp
+  rw [← Over.pointValue_comp, comp_lift]
+  simp [Over.pointValue]
 
 namespace TauCeti.RationalPoint
 

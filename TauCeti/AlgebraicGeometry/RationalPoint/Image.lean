@@ -31,7 +31,8 @@ algebraic orbit morphism.
 Over an algebraically closed field, a rational point in the image of a locally closed subset
 lifts into that subset when the rational fibre is locally of finite type. This is
 `exists_comp_eq_and_mem_of_mem_image` for schemes and `exists_point_comp_eq_of_mem_image` in
-the slice over the field. For a universally closed morphism,
+the slice over the field; for a surjective morphism every rational point lifts
+(`exists_point_comp_eq_of_surjective`). For a universally closed morphism,
 `mem_fiberSubsetOpen_iff_forall_rationalPoint` tests membership in the fibre-containment open
 by checking all rational lifts of the point.
 
@@ -203,6 +204,16 @@ theorem exists_point_comp_eq_of_mem_image
     rw [← Over.w f, ← Category.assoc, hy', Over.w y, Over.tensorUnit_hom]
   exact ⟨Over.homMk x hw, Over.OverMorphism.ext hy', hx⟩
 
+/-- Over an algebraically closed field, a rational point lifts along a surjective morphism whose
+rational fibre is locally of finite type. -/
+theorem exists_point_comp_eq_of_surjective
+    {A B : Over (Spec (.of k))} (f : A ⟶ B) [Surjective f.left]
+    (y : 𝟙_ (Over (Spec (.of k))) ⟶ B) [LocallyOfFiniteType (pullback.snd f.left y.left)] :
+    ∃ x : 𝟙_ (Over (Spec (.of k))) ⟶ A, x ≫ f = y := by
+  obtain ⟨x, hx, -⟩ := f.exists_point_comp_eq_of_mem_image isClosed_univ.isLocallyClosed y
+    (by rw [Set.image_univ]; exact f.left.surjective _)
+  exact ⟨x, hx⟩
+
 /-- Membership in the fibre-containment open at a rational point over an algebraically
 closed field can be tested on rational lifts when the rational fibre is locally of finite type. -/
 theorem mem_fiberSubsetOpen_iff_forall_rationalPoint
@@ -212,7 +223,7 @@ theorem mem_fiberSubsetOpen_iff_forall_rationalPoint
       ∀ x : 𝟙_ (Over (Spec (.of k))) ⟶ A, x ≫ f = y → x.left pt ∈ V := by
   constructor
   · intro h x hx
-    exact (f.left.mem_fiberSubsetOpen V _).mp h _ (by rw [← f.point_comp_apply, hx])
+    exact (f.left.mem_fiberSubsetOpen V _).mp h _ (by rw [← Over.pointValue_comp, hx])
   · intro h
     by_contra hn
     rw [← SetLike.mem_coe, Scheme.Hom.coe_fiberSubsetOpen, Set.mem_compl_iff] at hn

@@ -173,9 +173,12 @@ theorem exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι
     refine ⟨r, (cancel_mono i).1 ?_⟩
     simpa only [IsMonHom.monoidHom_apply] using (map_pow (IsMonHom.monoidHom i _) r n).trans hyx
   obtain ⟨r, rfl⟩ := (closureGroup A H).mem_identityComponentPoints_iff.1 hq
-  refine ⟨r ≫ (A.pointSubgroupClosureIdentityComponentIso H).inv.hom.hom, ?_⟩
-  rw [toOverHom_pointSubgroupClosureIdentityComponentι, Category.assoc,
-    ← Grp.comp_hom_hom_assoc, Iso.inv_hom_id, Grp.id_hom_hom, Category.id_comp, Category.assoc]
+  -- The comparison isomorphism is an isomorphism in `Over (Spec K)`, through `Grp.forget`.
+  have : IsIso (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom :=
+    inferInstanceAs (IsIso ((Grp.forget _).map (A.pointSubgroupClosureIdentityComponentIso H).hom))
+  refine ⟨r ≫ inv (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom, ?_⟩
+  rw [toOverHom_pointSubgroupClosureIdentityComponentι, Category.assoc, IsIso.inv_hom_id_assoc,
+    Category.assoc]
 
 /-- Let `H` be a subgroup of rational points of `A` in which every point is an `n`-th power of a
 point of `H` for every `n > 0`. Then the Zariski closure of `H` is connected: it is the image of

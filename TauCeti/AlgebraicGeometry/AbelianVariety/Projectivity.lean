@@ -88,7 +88,7 @@ private theorem iSup_preimage_mulRight_inf_preimage_mulRight_inv
     have hcomp : q ≫ g = q⁻¹ ≫ f := by
       dsimp only [g]
       rw [Hom.inv_def, Category.assoc]
-    rw [← Over.Hom.point_comp_apply g q, hcomp, Over.Hom.point_comp_apply]
+    rw [← Over.pointValue_comp q g, hcomp, Over.pointValue_comp]
   apply Opens.mem_iSup.mpr
   refine ⟨q, ?_, ?_⟩
   · exact (mulRight q).hom.left.mem_preimage.mpr (hpoint q ▸ hamem.1)

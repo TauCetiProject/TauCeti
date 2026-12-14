@@ -11,7 +11,6 @@ public import Mathlib.GroupTheory.Divisible
 
 import Mathlib.Algebra.Category.Grp.Injective
 import Mathlib.Data.Nat.Factorization.Induction
-import Mathlib.Data.Nat.GCD.Basic
 import TauCeti.GroupTheory.Divisible.FactorialRoots
 
 /-!

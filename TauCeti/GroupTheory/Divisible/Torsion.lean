@@ -8,6 +8,8 @@ module
 public import TauCeti.GroupTheory.Divisible.Basic
 public import Mathlib.GroupTheory.Torsion
 
+import TauCeti.GroupTheory.OrderOfElement.Basic
+
 /-!
 # Torsion subgroups of divisible abelian groups
 
@@ -21,28 +23,12 @@ group. This allows all natural indices, including zero and composite indices.
 * `TauCeti.AddCommGroup.isDivisible_primaryComponent_of_surjective_prime_nsmul`: surjectivity
   at the prime divisors of `p` suffices for divisibility of the `p`-primary component.
 * `TauCeti.AddCommGroup.isDivisible_primaryComponent`: every primary component is divisible.
-* `TauCeti.exists_pow_pow_eq_of_coprime`: an element `x` of a monoid with `x ^ k = 1` is an
-  `r`-th power of a power of `x` when `r` is coprime to `k`.
 * `TauCeti.CommGroup.exists_mem_primaryComponent_pow_eq_of_surjective_prime_pow`: if raising to
   the power `q` is surjective for every prime divisor `q` of `p`, then every element of the
   `p`-primary component has an `m`-th root in the `p`-primary component for every `m > 0`.
 -/
 
 public section
-
-namespace TauCeti
-
-/-- An element `x` of a monoid with `x ^ k = 1` is an `r`-th power of a power of `x` when `r` is
-coprime to `k`. -/
-@[to_additive /-- An element `x` of an additive monoid with `k • x = 0` is `r` times a multiple of
-`x` when `r` is coprime to `k`. -/]
-theorem exists_pow_pow_eq_of_coprime {G : Type*} [Monoid G] {x : G} {k r : ℕ}
-    (hx : x ^ k = 1) (hrk : r.Coprime k) : ∃ m : ℕ, (x ^ m) ^ r = x := by
-  obtain ⟨m, hm⟩ :=
-    exists_pow_eq_self_of_coprime (hrk.coprime_dvd_right (orderOf_dvd_of_pow_eq_one hx))
-  exact ⟨m, (pow_right_comm x m r).trans hm⟩
-
-end TauCeti
 
 namespace TauCeti.CommGroup
 

@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
-public import Mathlib.GroupTheory.Torsion
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.GroupTheory.Divisible.Torsion
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
-# Divisibility of the torsion of an abelian variety
+# Divisibility of the prime-to-characteristic torsion of an abelian variety
 
 Let `A` be an abelian variety over an algebraically closed field `K`. For every `n` that is
 nonzero in `K`, multiplication by `n` is an isogeny, so every rational point of `A` is an `n`-th
@@ -30,6 +30,10 @@ nonzero in `K`, so `A.primeToCharTorsion` is then the whole torsion subgroup.
 
 * `AbelianVariety.exists_pow_eq_of_natCast_ne_zero`: over an algebraically closed field, every
   rational point is an `n`-th power of a rational point when `n` is nonzero in `K`.
+* `AbelianVariety.primeToCharTorsion_le_torsion`, `AbelianVariety.primeToCharTorsion_eq_torsion`
+  and `AbelianVariety.primaryComponent_le_primeToCharTorsion`: `A.primeToCharTorsion` consists of
+  torsion points, is all of the torsion in characteristic zero, and contains the `ℓ`-primary
+  component for every `ℓ` that is nonzero in `K`.
 * `AbelianVariety.exists_mem_primeToCharTorsion_pow_eq`: `A.primeToCharTorsion` is divisible.
 * `AbelianVariety.exists_mem_primaryComponent_pow_eq`: the `ℓ`-primary component of the rational
   points is divisible for every prime `ℓ` that is nonzero in `K`.
@@ -55,13 +59,8 @@ theorem exists_pow_eq_of_natCast_ne_zero [IsAlgClosed K] {n : ℕ} (hn : (n : K)
   -- `[n]` is an isogeny, so it is surjective.
   have h := isIsogeny_mulBy_of_ne_zero A (n := n) (by rwa [Int.cast_natCast])
   have := h.isFinite
-  have := h.surjective
-  have hx : x.left (IsLocalRing.closedPoint K) ∈
-      (Hom.toOverHom (mulBy A n)).left '' (Set.univ : Set A.toOver.left) := by
-    rw [Set.image_univ, Set.range_eq_univ.mpr (Hom.toSchemeHom (mulBy A n)).surjective]
-    trivial
-  obtain ⟨y, hy, -⟩ := (Hom.toOverHom (mulBy A n)).exists_point_comp_eq_of_mem_image
-    isClosed_univ.isLocallyClosed x hx
+  have : Surjective (Hom.toOverHom (mulBy A n)).left := h.surjective
+  obtain ⟨y, hy⟩ := (Hom.toOverHom (mulBy A n)).exists_point_comp_eq_of_surjective x
   exact ⟨y, by rw [← zpow_natCast, ← comp_toOverHom_mulBy, hy]⟩
 
 /-- The subgroup of rational points of `A` killed by some natural number `n` that is nonzero in
@@ -86,6 +85,29 @@ nonzero in `K` kills it. -/
 theorem mem_primeToCharTorsion_iff {x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver} :
     x ∈ A.primeToCharTorsion ↔ ∃ n : ℕ, (n : K) ≠ 0 ∧ x ^ n = 1 :=
   Iff.rfl
+
+/-- Every point of `A.primeToCharTorsion` is a torsion point. -/
+theorem primeToCharTorsion_le_torsion :
+    A.primeToCharTorsion ≤ CommGroup.torsion (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) := by
+  intro x hx
+  obtain ⟨n, hn, hxn⟩ := mem_primeToCharTorsion_iff.1 hx
+  exact (CommGroup.mem_torsion x).2 (isOfFinOrder_iff_pow_eq_one.2
+    ⟨n, Nat.pos_of_ne_zero fun h ↦ hn (by rw [h, Nat.cast_zero]), hxn⟩)
+
+/-- In characteristic zero, `A.primeToCharTorsion` is the whole torsion subgroup. -/
+theorem primeToCharTorsion_eq_torsion [CharZero K] :
+    A.primeToCharTorsion = CommGroup.torsion (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) := by
+  refine le_antisymm primeToCharTorsion_le_torsion fun x hx ↦ ?_
+  obtain ⟨n, hn, hxn⟩ := isOfFinOrder_iff_pow_eq_one.1 ((CommGroup.mem_torsion x).1 hx)
+  exact mem_primeToCharTorsion_iff.2 ⟨n, Nat.cast_ne_zero.2 hn.ne', hxn⟩
+
+/-- For every `ℓ` that is nonzero in `K`, the `ℓ`-primary component of the rational points lies in
+`A.primeToCharTorsion`. -/
+theorem primaryComponent_le_primeToCharTorsion {ℓ : ℕ} (hℓK : (ℓ : K) ≠ 0) :
+    CommGroup.primaryComponent (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) ℓ ≤ A.primeToCharTorsion := by
+  intro x hx
+  obtain ⟨k, hk⟩ := CommGroup.mem_primaryComponent.1 hx
+  exact mem_primeToCharTorsion_iff.2 ⟨ℓ ^ k, by rw [Nat.cast_pow]; exact pow_ne_zero k hℓK, hk⟩
 
 variable [IsAlgClosed K]
 
